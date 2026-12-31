@@ -5,6 +5,7 @@
  */
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
 import { oparcieWModelu } from '../oparcie.ts';
+import { szerokoscKrzyzulca, wytrzymaloscWezla } from '../kratownica/index.ts';
 import { oparta, zamocowana } from '../podpory.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import { poleKola } from '../przekroj/prety.ts';
@@ -260,10 +261,10 @@ export function szerokoscOparcia({ pasy, otwor, srodniki, kawalki }: Geometria):
 /** Reakcja rozłożona na powierzchnię podparcia i ukośne pasmo betonu, które do niej dochodzi. */
 const docisk: Warunek = ({ model, przypadki, analiza }, slad) => {
   const { geometria, beton: { fck }, projekt: { belka, zbrojenie } } = model;
+  const beton = { fck, fcd: fcd(model) };
   const opis = { id: 'docisk', nazwa: 'Docisk nad podporą', grupa: 'nosnosc', punkt: '6.7, 6.5.4(4)', warunek: 'max', jednostka: 'MPa' } as const;
   const reakcje = obwiedniaReakcji(model, przypadki, 'sgn');
   const b = szerokoscOparcia(geometria);
-  const niPrim = 1 - fck / 250;
 
   const kandydaci = belka.podpory.flatMap((podpora, nr): NaciskNaPodpore[] => {
     const R = reakcje[nr]!.Rmax;
@@ -273,7 +274,7 @@ const docisk: Warunek = ({ model, przypadki, analiza }, slad) => {
     const sigma = (R * 1e3) / (a * b);
     const znak = koniecBelki(model, podpora);
 
-    if (znak === null) return [{ podpora, R, a, sigma, krzyzulec: null, granica: niPrim * fcd(model), sigmaMax: sigma }];
+    if (znak === null) return [{ podpora, R, a, sigma, krzyzulec: null, granica: wytrzymaloscWezla('CCC', beton), sigmaMax: sigma }];
     // Nad podporą skrajną z siłą spotykają się pręty rozciągane, więc beton jest słabszy, a płaski krzyżulec wchodzi w węzeł wąskim pasem.
     const os = zaokraglijX(podpora.x);
     const i = znak > 0 ? model.x.lastIndexOf(os) : model.x.indexOf(os);
@@ -285,10 +286,10 @@ const docisk: Warunek = ({ model, przypadki, analiza }, slad) => {
     const sin = 1 / Math.hypot(1, cot);
     const dolne = zbrojenie.prety.flatMap((g, k) => (g.polozenie === 'dol' && (znak > 0 ? g.odX <= 0 : g.doX >= belka.dlugosc) ? model.prety[k]!.map((p) => p.y) : []));
     const u = dolne.length > 0 ? Math.max(...dolne) - Math.min(...dolne) : 0;
-    const a2 = a * sin + u * cot * sin;
+    const a2 = szerokoscKrzyzulca({ docisk: a, wysokosc: u }, { sin, cos: cot * sin });
     const krzyzulec = { cot, sin, u, a2, sigma: (R * 1e3) / sin / (a2 * b) };
 
-    return [{ podpora, R, a, sigma, krzyzulec, granica: 0.85 * niPrim * fcd(model), sigmaMax: Math.max(sigma, krzyzulec.sigma) }];
+    return [{ podpora, R, a, sigma, krzyzulec, granica: wytrzymaloscWezla('CCT', beton), sigmaMax: Math.max(sigma, krzyzulec.sigma) }];
   });
 
   if (kandydaci.length === 0) return nieDotyczy({ ...opis, opis: 'Podpory przegubowe mają szerokość 0. Wpisz szerokość podparcia, żeby sprawdzić docisk.' });

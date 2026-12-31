@@ -1,4 +1,5 @@
 import { coZmienia, liczbyW } from '../co-zmienia.ts';
+import { wytrzymaloscKrzyzulca } from '../kratownica/index.ts';
 import { Liczba, podstaw, wpisz, type ZrodloLiczby } from '../liczba.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { zamocowana } from '../podpory.ts';
@@ -202,7 +203,7 @@ interface Krzyzulec {
 
 function krzyzulce(k: PlytaZModelem): Krzyzulec[] {
   const { plyta, model, obwiednia } = k;
-  const wytrzymalosc = ni(model) * fcd(model);
+  const wytrzymalosc = wytrzymaloscKrzyzulca({ fck: model.beton.fck, fcd: fcd(model) }, 'rozciagany');
   const wszystkie = sciagi(k, obwiednia);
 
   const sila = (podpora: Podpora, znak: 1 | -1): number => {
