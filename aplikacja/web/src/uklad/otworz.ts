@@ -1,12 +1,12 @@
 /** Droga z konstrukcji do jej pręta: rygiel otwiera się jak belka, a słup we własnym widoku. */
 import { mnoznikiElementu, ramaWKombinacjach, zestawZKombinacji, type KombinacjaRamy, type KomorkaRygla, type Uklad } from '@strzemie/uklady';
-import { otworzPret, useUklad } from '../stan/uklad.ts';
+import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { otworzSlupRamy } from '../slup/otworz.ts';
 import { wynikSlupa } from '../slup/wynik.ts';
-import { otwartyPret } from './otwarty-pret.ts';
+import { otworzRygiel } from './otwarty-pret.ts';
 import { rysowanie, ustaw } from './stan.ts';
 import { podjedzDoPreta } from './widok.ts';
 import { jestObliczona, wynikRamy } from './wynik.ts';
@@ -15,15 +15,15 @@ import { jestObliczona, wynikRamy } from './wynik.ts';
 export function otworzRygielZKombinacja(u: Uklad, id: string, { xOdPoczatkuRygla: x, kombinacja }: Pick<KomorkaRygla, 'xOdPoczatkuRygla' | 'kombinacja'>, opis: string): void {
   const r = ramaWKombinacjach(u);
   if (!r.ok) return;
-  const otwarty = otwartyPret(u, id);
   const mnozniki = mnoznikiElementu(r, kombinacja);
   const { widok, stan } = useWidok.getState();
-  otworzPret({
-    ...otwarty,
-    // Na początku listy bywa jeszcze zerowy ciężar własny. Po zmianie schematów lista jest inna i ta kombinacja już jej nie dotyczy.
-    pokazany: (sily) => { const przed = sily.length - mnozniki.length; if (przed !== 0 && przed !== 1) return undefined; const w = new Float64Array(sily.length); w.set(mnozniki, przed); return w; },
-    uwaga: `Kombinacja: ${opis}. ${otwarty.uwaga}`,
-    zamknij: () => { otwarty.zamknij(); useWidok.setState({ widok, stan, panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null }); },
+  otworzRygiel(id, {
+    wlasne: ({ uwaga }) => ({
+      // Na początku listy bywa jeszcze zerowy ciężar własny. Po zmianie schematów lista jest inna i ta kombinacja już jej nie dotyczy.
+      pokazany: (sily) => { const przed = sily.length - mnozniki.length; if (przed !== 0 && przed !== 1) return undefined; const w = new Float64Array(sily.length); w.set(mnozniki, przed); return w; },
+      uwaga: `Kombinacja: ${opis}. ${uwaga}`,
+    }),
+    powrot: () => useWidok.setState({ widok, stan, panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null }),
   });
   useWidok.setState({ widok: '3d', stan: 'sgn', panel: 'przekroj', otwarte: null, zaznaczenie: null, x: null, xPrzypiety: Math.round(x * 100) / 100 });
 }
@@ -44,7 +44,7 @@ export function otworzPretRamy(id: string): void {
   podjedzDoPreta(() => {
     ustaw({ otwierany: null, narzedzie: null, zaznaczone: { co: 'prety', ids: [id] } });
     if (slup) return otworzSlupRamy(id);
-    otworzPret(otwartyPret(uklad, id));
+    otworzRygiel(id);
     useWidok.setState({ widok: '3d', panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null });
   });
 }

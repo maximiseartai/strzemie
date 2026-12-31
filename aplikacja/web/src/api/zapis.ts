@@ -7,13 +7,13 @@ import type { Uklad } from '@strzemie/uklady';
 import {
   dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, jeszczeNicNieZapisano, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc,
 } from '../stan/dokument.ts';
-import { usePowierzchnia } from '../stan/powierzchnia.ts';
-import { useProjekt, type Zrodlo } from '../stan/projekt.ts';
+import { krokiPowierzchni } from '../stan/powierzchnia.ts';
+import { krokiSamejBelki, type Zrodlo } from '../stan/projekt.ts';
 import type { Json } from '@strzemie/edycja/json';
 import { nicNieNarysowano } from '@strzemie/edycja/pusty-rysunek';
 import { slowa } from '@strzemie/edycja/slowa';
-import { useTeczka } from '../stan/teczka.ts';
-import { useUklad } from '../stan/uklad.ts';
+import { krokiTeczki } from '../stan/teczka.ts';
+import { krokiUkladu } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import {
   nazwaPliku, serwer, sprawdzTresc, trescZTekstu, type Magazyn, type Odpowiedz, type PowodBraku, type WpisListy, type ZapisanyProjekt,
@@ -421,12 +421,14 @@ const dopiszDoListy = ({ projekt: surowy, zrodlo, praca }: Odlozone): Promise<bo
   return odp.stan !== 'brakZapisu';
 });
 
-/** Ta sama praca pod inną nazwą. Historia cofania zostaje. */
+/** Ta sama praca pod inną nazwą. Historia cofania zostaje, także pod nową nazwą. */
 function podmien(tresc: Tresc): void {
-  if (jestPowierzchnia(tresc)) usePowierzchnia.setState({ powierzchnia: tresc });
-  else if (jestTeczka(tresc)) useTeczka.setState({ teczka: tresc });
-  else if (jestUkladem(tresc)) useUklad.setState({ uklad: tresc });
-  else useProjekt.setState({ projekt: tresc });
+  const { nazwa } = tresc;
+
+  if (jestPowierzchnia(tresc)) krokiPowierzchni.podmienWszedzie((p) => (p === krokiPowierzchni.teraz() ? tresc : { ...p, nazwa }));
+  else if (jestTeczka(tresc)) krokiTeczki.podmienWszedzie((t) => (t === krokiTeczki.teraz() ? tresc : { ...t, nazwa }));
+  else if (jestUkladem(tresc)) krokiUkladu.podmienWszedzie((u) => (u === krokiUkladu.teraz() ? tresc : { ...u, nazwa }));
+  else krokiSamejBelki.podmienWszedzie((p) => (p === krokiSamejBelki.teraz() ? tresc : { ...p, nazwa }));
 }
 
 /** Rozstrzygnięcie konfliktu: moja wersja zastępuje nowszą, nowsza zastępuje moją albo zostają obie. */

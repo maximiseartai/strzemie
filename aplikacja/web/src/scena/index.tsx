@@ -1,12 +1,12 @@
 /** Belka 3D połączona ze stanem aplikacji: mapa kolorów, przecięcie, ugięcie, przeciąganie i pękanie. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { domyslnaPodloga, powiekszenieSkrecenia, zbudujModel, type PolaStanu } from '@strzemie/silnik';
-import { dodaj, dodajPrzegub, LIMITY } from '../dane/edycja.ts';
+import { dodaj, dodajPrzegub, edytuj, LIMITY } from '../dane/edycja.ts';
 import { useOgien } from '../pozar/stan.ts';
 import { useAnaliza, useDwaKierunki, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { katObciazenia, maKierunek, ugiecieWypadkowe, zKatem } from '@strzemie/edycja/kierunki';
 import { chwilePekania } from '../stan/pokaz.ts';
-import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
+import { odwolajGestBelki, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzElement, otworzPrzekroj, pokazPanel, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
 import { odpowiedzNaPytanie, useZniszczenie, zdanieChwili, zgadnij } from '../stan/zniszczenie.ts';
 import { reakcjePodpor, stanReakcji } from '../wykresy/reakcje.ts';
@@ -137,29 +137,13 @@ function przesun(z: Zaznaczenie, x: number, koniec: boolean): void {
   if (koniec) zakonczGest();
 }
 
-/** Belka sprzed obracania razem z historią, żeby Esc i powrót w to samo miejsce nie zostawiały pustego kroku cofania. */
-let przedObrotem: Pick<ReturnType<typeof useProjekt.getState>, 'projekt' | 'przeszlosc' | 'przyszlosc'> | null = null;
-
+/** Zawsze od belki sprzed ruchu, więc przejście przez pion nie gubi wysokości ani „działa w obie strony”. */
 function obroc(id: string, kat: number, koniec: 'nie' | 'tak' | 'odwolaj'): void {
   const klucz = `obroc:${id}`;
-  if (koniec === 'nie') {
-    const { projekt, przeszlosc, przyszlosc, gest } = useProjekt.getState();
-    const sprzed = gest === klucz && przedObrotem ? przedObrotem : { projekt, przeszlosc, przyszlosc };
 
-    przedObrotem = sprzed;
-    // Zawsze od belki sprzed ruchu, więc przejście przez pion nie gubi wysokości ani „działa w obie strony”.
-    const baza = sprzed.projekt;
-    zmienProjekt((p) => {
-      const teraz = p.obciazenia.find((o) => o.id === id);
-      return teraz && katObciazenia(teraz) !== kat ? { ...baza, obciazenia: baza.obciazenia.map((o) => (o.id === id && maKierunek(o) ? zKatem(o, kat) : o)) } : p;
-    }, klucz);
-    return;
-  }
-  if (useProjekt.getState().gest !== klucz || !przedObrotem) return;
-  const przed = przedObrotem.projekt.obciazenia.find((o) => o.id === id);
-  if (koniec === 'odwolaj' || (przed && katObciazenia(przed) === kat)) useProjekt.setState({ ...przedObrotem, gest: null });
-  else zakonczGest();
-  przedObrotem = null;
+  if (koniec === 'nie') edytuj(klucz, (p) => ({ ...p, obciazenia: p.obciazenia.map((o) => (o.id === id && maKierunek(o) && katObciazenia(o) !== kat ? zKatem(o, kat) : o)) }));
+  else if (koniec === 'odwolaj') odwolajGestBelki(klucz);
+  else if (useProjekt.getState().gest === klucz) zakonczGest();
 }
 
 /** Powiększenie zmienia się dopiero po puszczeniu, bo inaczej większe obciążenie mogłoby wyglądać na mniejsze skręcenie. null = nic belki nie skręca. */

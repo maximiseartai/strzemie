@@ -48,7 +48,7 @@ Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową
 | Tekst z dokumentu wchodzi do zdania błędu tylko jako cytat | typ `Zdanie` w `zdanie.ts` |
 | Narzędzie do odczytu nie zmienia dokumentu | typ i lista `DOZWOLONE` w `typ.ts` |
 | Jedno wywołanie to jeden krok cofania | `umowa.test.ts`, `zmien.test.ts` |
-| n cofnięć i n ponowień wraca przez te same dokumenty, także w otwartym elemencie i na zmianę z człowiekiem | `aplikacja/web/testy/cofanie-w-elemencie.test.ts` |
+| Każde cofnięcie i ponowienie to dokładnie jedna zmiana, także w otwartym elemencie, po powrocie i na zmianę z człowiekiem | `aplikacja/web/testy/cofanie-w-elemencie.test.ts` |
 | Każde pole ma polską nazwę, a liczba jednostkę | `umowa.test.ts` |
 | Opisy mieszczą się w 12 000 znaków, a wynik w 8 KB | `umowa.test.ts` |
 | Dowolne wartości kończą się zmianą albo zdaniem, co poprawić | `losowe.test.ts`, więcej ziaren: `STRZEMIE_ZIAREN=60` |

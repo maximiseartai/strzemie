@@ -42,7 +42,7 @@ export default function Porownanie({ cechy }: { cechy: readonly Cecha[] }) {
 
 function Tresc({ cechy }: { cechy: readonly Cecha[] }) {
   const projekt = useProjekt((s) => s.projekt);
-  const poczatek = useProjekt((s) => s.przeszlosc[0] ?? null);
+  const poczatek = useProjekt((s) => (s.okno ? s.okno.naPoczatku() : (s.przeszlosc[0] ?? null)));
   const ksztalt = usePorownanie((s) => s.ksztalt);
   const tryb = usePorownanie((s) => (s.tryb === 'zmiana' && poczatek ? 'zmiana' : 'ksztalt'));
   const para = tryb === 'zmiana' && poczatek ? paraZmian(poczatek, projekt) : paraKsztaltow(projekt, ksztalt);

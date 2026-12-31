@@ -6,8 +6,7 @@ import { LIMITY, MIN_ODCINEK_M, dodaj, edytuj, zmienRaz } from '../dane/edycja.t
 import { Element, Pole, Uwagi, Wiecej, Zaznacznik } from '../dane/pola.tsx';
 import css from '../dane/dane.module.css';
 import { liczba, zJednostka } from '../format.ts';
-import { powiadom } from '../api/powiadomienia.tsx';
-import { cofnijDo } from '../prety/zastosuj.ts';
+import { powiedzOZmianie } from '../api/dymek-cofania.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { Dodaj, Dymek, Przycisk } from '../ui/index.tsx';
 import { dodajStrop, obciazeniaZeStropu, zeStropem } from './edycja.ts';
@@ -26,7 +25,7 @@ function dodajZPowiadomieniem(): void {
   dodaj('obciazenie', dodajStrop);
   const zostaly = new Set(useProjekt.getState().projekt.obciazenia.map((o) => o.id));
   const zastapione = przed.obciazenia.filter((o) => !zostaly.has(o.id)).map((o) => `„${o.nazwa}”`);
-  if (zastapione.length > 0) powiadom({ tytul: `Strop zastąpił ${zastapione.join(' i ')}`, przycisk: 'Cofnij', onPrzycisk: () => cofnijDo(przed) });
+  if (zastapione.length > 0) powiedzOZmianie(`Strop zastąpił ${zastapione.join(' i ')}`);
 }
 
 export function DodajStrop() {

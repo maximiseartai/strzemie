@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { ZnakKonstrukcji } from '../ui/znaki.tsx';
 import {
-  cofnijNaEkranie, jestBelka, jestUkladem, useDokument, useNaEkraniePowierzchnia, useNaEkranieStrop, useNaEkranieUklad, zakoncz, zmienNazwe,
+  jestBelka, jestUkladem, useDokument, useNaEkraniePowierzchnia, useNaEkranieStrop, useNaEkranieUklad, przerwijNaEkranie, zakoncz, zmienNazwe,
 } from '../stan/dokument.ts';
 import { MA_AGENTA } from '../agent/wlacz.ts';
 import {
@@ -133,24 +133,24 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
   );
 }
 
+function klawiszNazwy(e: KeyboardEvent<HTMLInputElement>): void {
+  if (e.key === 'Escape') przerwijNaEkranie('nazwa');
+
+  if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+}
+
 /** Pusta nazwa nie trafia do projektu, po wyjściu z pola wraca ostatnia poprawna. */
 function PoleNazwy({ ref, onKoniec }: { ref: RefObject<HTMLInputElement | null>; onKoniec: () => void }) {
   const poczatkowa = useDokument((d) => d.tresc.nazwa);
   const [tekst, ustaw] = useState(poczatkowa);
-  const [zmieniana, ustawZmieniana] = useState(false);
   useLayoutEffect(() => { wymagane(ref.current, 'element strony').select(); }, [ref]);
-  const klawisz = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape' && zmieniana) cofnijNaEkranie();
-    if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
-  };
   return (
     <input
-      ref={ref} className={css.pole} aria-label="Nazwa belki" value={tekst} maxLength={120} autoComplete="off" spellCheck={false} onKeyDown={klawisz}
+      ref={ref} className={css.pole} aria-label="Nazwa belki" value={tekst} maxLength={120} autoComplete="off" spellCheck={false} onKeyDown={klawiszNazwy}
       onChange={(e) => {
         const nowa = e.target.value;
         ustaw(nowa);
         if (nowa.trim() === '') return;
-        ustawZmieniana(true);
         zmienNazwe(nowa);
       }}
       onBlur={() => {

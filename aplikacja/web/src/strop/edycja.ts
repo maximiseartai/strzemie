@@ -2,8 +2,7 @@
 import {
   nowyProjekt, obciazeniaStropu, projektStartowy, ZAWARTOSC_STROPU, zgodneZeStropem, type Obciazenie, type Projekt, type Strop,
 } from '@strzemie/silnik';
-import { LIMITY, stropObciazenia, wolnyId } from '../dane/edycja.ts';
-import { useProjekt } from '../stan/projekt.ts';
+import { LIMITY, stropObciazenia, wolnyId } from '@strzemie/edycja/belka';
 import { wymagane } from '@strzemie/silnik/krotki';
 
 export const obciazeniaZeStropu = (p: Pick<Projekt, 'obciazenia'>, id: string): Obciazenie[] => p.obciazenia.filter((o) => stropObciazenia(o)?.id === id);
@@ -40,19 +39,11 @@ export function dodajStrop(p: Projekt): { projekt: Projekt; id: string } {
 
 /** Rozkład z płyty na czterech bokach zależy od długości przęseł, a αA od powierzchni, więc po zmianie belki liczą się od nowa. */
 export function przeliczStropy(p: Projekt, przed: Projekt): Projekt {
+  if (p.belka === przed.belka) return p;
   const stropy = new Map(p.obciazenia.flatMap((o) => { const s = stropObciazenia(o); return s ? [[s.id, s] as const] : []; }));
   return [...stropy.values()].reduce((q, s) => {
     const zgodny = (r: Projekt) => zgodneZeStropem(s, r.belka, obciazeniaZeStropu(r, s.id));
     // Wartość zmieniona wprost zostaje taka, jaką ktoś wpisał.
     return zgodny(przed) && !zgodny(q) ? zeStropem(q, s) : q;
   }, p);
-}
-
-/** Podporę można przesunąć na bryle i na schemacie, które o stropie nie wiedzą, dlatego pilnujemy zmian belki tutaj. */
-export function pilnujStropow(): void {
-  useProjekt.subscribe((s, przed) => {
-    if (s.projekt.belka === przed.projekt.belka || s.sesja !== przed.sesja) return;
-    const projekt = przeliczStropy(s.projekt, przed.projekt);
-    if (projekt !== s.projekt) useProjekt.setState({ projekt });
-  });
 }

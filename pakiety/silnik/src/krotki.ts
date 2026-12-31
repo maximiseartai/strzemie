@@ -28,17 +28,30 @@ export function paryWKolo<T extends Rzecz>(lista: readonly T[]): [T, T][] {
   const [pierwszy] = lista;
   const koniec = lista.at(-1);
 
-  return pierwszy === undefined || koniec === undefined ? [] : [...kolejnePary(lista), [koniec, pierwszy]];
+  if (pierwszy === undefined || koniec === undefined) return [];
+  const pary = kolejnePary(lista);
+
+  pary.push([koniec, pierwszy]);
+
+  return pary;
 }
 
 export function trojkiWKolo<T extends Rzecz>(lista: readonly T[]): [T, T, T][] {
-  const trojki: [T, T, T][] = [];
-  let poprzedni = lista.at(-1);
+  const [pierwszy, ...dalsze] = lista;
+  const koniec = lista.at(-1);
 
-  for (const [ten, nastepny] of paryWKolo(lista)) {
-    if (poprzedni !== undefined) trojki.push([poprzedni, ten, nastepny]);
-    poprzedni = ten;
+  if (pierwszy === undefined || koniec === undefined) return [];
+  const trojki: [T, T, T][] = [];
+  let przed: T = koniec;
+  let ten: T = pierwszy;
+
+  for (const po of dalsze) {
+    trojki.push([przed, ten, po]);
+    przed = ten;
+    ten = po;
   }
+
+  trojki.push([przed, ten, pierwszy]);
 
   return trojki;
 }
