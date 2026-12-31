@@ -3,14 +3,14 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { expect, test as podstawa, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import type { Projekt } from '@strzemie/silnik';
 import { jestObok } from './lista.ts';
+import { REPO, SERWER_TESTOW } from './sciezki.ts';
 import { wytrzyma, zSila } from './silnik.ts';
 import { sluchajZdarzen } from './zdarzenia.ts';
 
-const KATALOG = resolve(import.meta.dirname, '../../..');
 
 export class Serwer {
   adres = '';
@@ -22,8 +22,8 @@ export class Serwer {
 
   /** Za pierwszym razem port wybiera system. Po zatrzymaniu serwer wraca na ten sam. */
   async uruchom(): Promise<void> {
-    const proces = spawn(process.execPath, ['--import', 'tsx', 'aplikacja/serwer/src/main.ts'], {
-      cwd: KATALOG, stdio: ['ignore', 'pipe', 'inherit'],
+    const proces = spawn(process.execPath, [SERWER_TESTOW], {
+      cwd: REPO, stdio: ['ignore', 'pipe', 'inherit'],
       env: { ...process.env, STRZEMIE_BAZA: this.baza, STRZEMIE_PORT: this.adres ? new URL(this.adres).port : '0' },
     });
 
@@ -79,8 +79,17 @@ function bylTuJuz(): void {
   } catch { /* przeglądarka bez pamięci od razu pokazuje belkę */ }
 }
 
+function bezPikseliBryly(): void {
+  document.addEventListener('DOMContentLoaded', () => { document.documentElement.dataset['bryla'] = 'bez pikseli'; });
+
+  for (const rysuj of ['drawArrays', 'drawElements', 'drawRangeElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+    Object.assign(WebGL2RenderingContext.prototype, { [rysuj]: () => undefined });
+  }
+}
+
 interface Zaplecze {
   serwer: Serwer;
+  rysujBryle: boolean;
   /** Pierwsze uruchomienie: program jeszcze nic nie pamięta. */
   pierwszyRaz: boolean;
   /** Komunikaty konsoli, które w tym teście są skutkiem tego, co robi test, na przykład wyłączonego serwera. */
@@ -90,7 +99,7 @@ interface Zaplecze {
 }
 
 /** Pilnuje konsoli i szerokości od otwarcia do końca testu. Zwraca sprawdzenie na koniec. */
-async function pilnuj(okno: BrowserContext, spodziewane: RegExp | null, pierwszyRaz = false): Promise<() => void> {
+async function pilnuj(okno: BrowserContext, { spodziewane, rysujBryle, pierwszyRaz }: Pick<Zaplecze, 'spodziewane' | 'rysujBryle' | 'pierwszyRaz'>): Promise<() => void> {
   const bledy: string[] = [];
   okno.on('console', (m) => { if (m.type() === 'error') bledy.push(m.text()); });
   okno.on('weberror', (e) => {
@@ -101,11 +110,14 @@ async function pilnuj(okno: BrowserContext, spodziewane: RegExp | null, pierwszy
 
   if (!pierwszyRaz) await okno.addInitScript(bylTuJuz);
 
+  if (!rysujBryle) await okno.addInitScript(bezPikseliBryly);
+
   return () => expect(bledy.filter((b) => !spodziewane?.test(b)), 'błędy w konsoli i przewijanie strony w bok').toEqual([]);
 }
 
 export const test = podstawa.extend<Zaplecze>({
   spodziewane: [null, { option: true }],
+  rysujBryle: [false, { option: true }],
   pierwszyRaz: [false, { option: true }],
   // Playwright wymaga tu rozpakowania, nawet pustego.
   serwer: async ({}, use) => {
@@ -117,17 +129,17 @@ export const test = podstawa.extend<Zaplecze>({
     await rm(katalog, { recursive: true, force: true });
   },
   baseURL: async ({ serwer }, use) => use(serwer.adres),
-  context: async ({ context, spodziewane, pierwszyRaz }, use, info) => {
+  context: async ({ context, spodziewane, rysujBryle, pierwszyRaz }, use, info) => {
     const dolaczZdarzenia = process.env['ZDARZENIA'] ? await sluchajZdarzen(context) : null;
 
-    const bezBledow = await pilnuj(context, spodziewane, pierwszyRaz);
+    const bezBledow = await pilnuj(context, { spodziewane, rysujBryle, pierwszyRaz });
     await use(context);
     await dolaczZdarzenia?.(info);
     bezBledow();
   },
-  drugieOkno: async ({ browser, baseURL, spodziewane }, use) => {
+  drugieOkno: async ({ browser, baseURL, spodziewane, rysujBryle }, use) => {
     const okno = await browser.newContext({ baseURL: baseURL! });
-    const bezBledow = await pilnuj(okno, spodziewane);
+    const bezBledow = await pilnuj(okno, { spodziewane, rysujBryle, pierwszyRaz: false });
     await use(await okno.newPage());
     await okno.close();
     bezBledow();
@@ -245,6 +257,13 @@ export const poKlatkach = (page: Page, ile: number): Promise<void> => page.evalu
 }), ile);
 
 export const przerwaWGescie = (page: Page, ms: number): Promise<void> => page.waitForTimeout(ms);
+
+export async function piksele(co: Page | Locator, opcje: Parameters<Page['screenshot']>[0] = {}): Promise<string> {
+  const strona = 'page' in co ? co.page() : co;
+  expect(await strona.evaluate(() => document.documentElement.dataset['bryla']), 'ten test czyta obraz, więc potrzebuje test.use({ rysujBryle: true })').toBeUndefined();
+
+  return (await co.screenshot(opcje)).toString('base64');
+}
 
 /** Czeka, aż odczyt przestanie się zmieniać. Na klatki, a nie na czas, bo na wolnej maszynie jedna klatka trwa prawie sekundę. */
 export async function ustoi<T>(page: Page, odczyt: () => Promise<T>, takiSam: (a: T, b: T) => boolean = (a, b) => a === b): Promise<T> {

@@ -4,7 +4,7 @@ import { stropHali, zTeczka, type Teczka } from '@strzemie/strop';
 import { wroclaw } from '../../../pakiety/strop/testy/pomoc.ts';
 import { naRysunku, obrazStoi } from './rysownik.ts';
 import { odczytaj } from './lista.ts';
-import { expect, KLATKA, odpowiedz, otworzWidok, przeciagnij, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -21,8 +21,6 @@ const zapisany = async (page: Page, serwer: Serwer): Promise<Teczka> => {
 
 /** Gdzie na ekranie jest punkt stropu, z tej samej kamery, którą widać. */
 const naEkranie = (page: Page, p: Punkt) => naRysunku(rysunek(page), p);
-
-const obrazStropu = async (page: Page): Promise<string> => (await rysunek(page).screenshot()).toString('base64');
 
 async function nowyStrop(page: Page): Promise<void> {
   await page.goto('/');
@@ -97,7 +95,7 @@ test('strop z zajęć we Wrocławiu z pliku: klik w podłogę pokazuje na stykac
   await expect(page.locator('[role="dialog"], [role="menu"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(rysunek(page).locator('[data-styk]')).toHaveCount(0);
-  await ustoi(page, () => obrazStropu(page));
+  await obrazStoi(rysunek(page));
   const gdzie = await naEkranie(page, { x: 2.3, y: 4.325, z: 6.4 });
   await page.mouse.click(...gdzie);
   // 8,26 i 15,89 kN/m oraz 80,82 i 129,25 kN stoją w obliczeniach prowadzącego (research/22c, 6.1).

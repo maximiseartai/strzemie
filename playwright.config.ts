@@ -1,8 +1,13 @@
 import { defineConfig } from '@playwright/test';
 
 const CI = Boolean(process.env.CI);
-/** Bryła rysuje się przez WebGL. Na Macu robi to karta graficzna, a maszyna bez karty liczy obraz procesorem. */
-const OBRAZ = process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+
+const KARTA_GRAFICZNA = ['--use-angle=metal', '--ignore-gpu-blocklist'];
+
+const PROCESOR_LICZY_TYLKO_BRYLE_A_NIE_CALA_STRONE = ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'];
+
+const OBRAZ = process.platform === 'darwin' ? KARTA_GRAFICZNA : PROCESOR_LICZY_TYLKO_BRYLE_A_NIE_CALA_STRONE;
+
 const KOMPUTER = { viewport: { width: 1440, height: 900 } };
 
 export default defineConfig({

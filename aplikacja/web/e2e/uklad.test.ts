@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { Uklad } from '@strzemie/uklady';
 import { odczytaj } from './lista.ts';
 import { narzedzie, naEkranie, Reka, rysunek } from './rysownik.ts';
-import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, przerwaWGescie, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, piksele, przerwaWGescie, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 const p = (x: number, y: number, z = 0) => ({ x, y, z });
@@ -35,6 +35,31 @@ async function rama(page: Page): Promise<Reka> {
   return r;
 }
 
+test.describe('ruch na prawdziwym obrazie', () => {
+  test.use({ rysujBryle: true });
+
+  test('w trakcie rysowania zdanie mówi, co dalej, a konstrukcja, która się nie trzyma, kołysze się i ma poprawkę', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Narysuj sam' }).click();
+    await expect(odpowiedz(page)).toHaveText('Narysuj pierwszy pręt');
+    const r = new Reka(page);
+    for (const q of [p(0, 0), p(0, 4), p(6, 4), p(6, 0)]) await r.kliknij(await naEkranie(page, q));
+    await r.klawisz('Escape');
+    await expect(odpowiedz(page)).toHaveText('Dodaj podpory');
+    await r.klawisz('u');
+    await r.kliknij(await naEkranie(page, p(0, 0)));
+    await expect(odpowiedz(page)).toHaveText('Konstrukcja się nie trzyma');
+    await expect(page.getByText('Brakuje więzi: 1.')).toBeVisible();
+    const obraz = () => piksele(rysunek(page).locator('canvas'));
+    const pierwsza = await obraz();
+    await expect.poll(async () => (await obraz()) !== pierwsza).toBe(true);
+    await page.getByRole('button', { name: 'Zatrzymaj ruch' }).click();
+    await page.getByRole('button', { name: 'Utwierdź A' }).click();
+    await expect(odpowiedz(page)).toHaveText('Stoi. Dodaj obciążenie');
+    await expect(page.getByText('Statycznie wyznaczalna.')).toBeVisible();
+  });
+});
+
 test.describe('mysz', () => {
   tylkoMysza();
 
@@ -51,27 +76,6 @@ test.describe('mysz', () => {
     await expect(odpowiedz(page)).toHaveText(/^Belka wytrzyma/);
     await zMenu(page, 'Nowa konstrukcja');
     await expect(page.getByRole('button', { name: 'Kratownica' })).toBeVisible();
-  });
-
-  test('w trakcie rysowania zdanie mówi, co dalej, a konstrukcja, która się nie trzyma, kołysze się i ma poprawkę', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Narysuj sam' }).click();
-    await expect(odpowiedz(page)).toHaveText('Narysuj pierwszy pręt');
-    const r = new Reka(page);
-    for (const q of [p(0, 0), p(0, 4), p(6, 4), p(6, 0)]) await r.kliknij(await naEkranie(page, q));
-    await r.klawisz('Escape');
-    await expect(odpowiedz(page)).toHaveText('Dodaj podpory');
-    await r.klawisz('u');
-    await r.kliknij(await naEkranie(page, p(0, 0)));
-    await expect(odpowiedz(page)).toHaveText('Konstrukcja się nie trzyma');
-    await expect(page.getByText('Brakuje więzi: 1.')).toBeVisible();
-    const obraz = async () => (await rysunek(page).locator('canvas').screenshot()).toString('base64');
-    const pierwsza = await obraz();
-    await expect.poll(async () => (await obraz()) !== pierwsza).toBe(true);
-    await page.getByRole('button', { name: 'Zatrzymaj ruch' }).click();
-    await page.getByRole('button', { name: 'Utwierdź A' }).click();
-    await expect(odpowiedz(page)).toHaveText('Stoi. Dodaj obciążenie');
-    await expect(page.getByText('Statycznie wyznaczalna.')).toBeVisible();
   });
 
   test('każdy krok da się cofnąć i ponowić, aż do pustej kartki', async ({ page, serwer }) => {

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { Plyta, Powierzchnia, Tarcza } from '@strzemie/powierzchnie';
 import { naRysunku } from './rysownik.ts';
 import { odczytaj, teksty } from './lista.ts';
-import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, piksele, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -32,6 +32,24 @@ const wPodporach = (page: Page) => teksty(page.locator('[data-nitek]'));
 const PO_DZIESIEC = ['810,0\u202fkN10 nitek', '810,0\u202fkN10 nitek'];
 const okno = (p: Powierzchnia) => { const [o] = p.otwory; return o?.ksztalt === 'wielokat' ? o.naroza.map((v) => [v.x, v.y]) : []; };
 const tylkoMysza = () => test.beforeEach(({ isMobile }) => { test.skip(isMobile, 'Palec ma własny test.'); });
+
+test.describe('ruch na prawdziwym obrazie', () => {
+  test.use({ rysujBryle: true });
+
+  test('ściana na samych rolkach odjeżdża, a jeden przycisk ją zatrzymuje', async ({ page }) => {
+    await otworz(page, 'Ściana');
+    await page.mouse.click(...(await naEkranie(page, 0.2, -0.08)));
+    await przycisk(page, 'Przesuwna').click();
+    await expect(odpowiedz(page)).toHaveText('Ściana się nie trzyma');
+    await expect(page.getByText('Ściana może odjechać w bok')).toBeVisible();
+    await expect(page.locator('[data-nitek]')).toHaveCount(0);
+    const obraz = () => piksele(rysunek(page).locator('canvas'));
+    const pierwszy = await obraz();
+    await expect.poll(async () => (await obraz()) !== pierwszy).toBe(true);
+    await przycisk(page, 'Zablokuj w poziomie').click();
+    await expect(odpowiedz(page)).toHaveText('Jedna nitka niesie 81\u202fkN');
+  });
+});
 
 test.describe('ściana', () => {
   tylkoMysza();
@@ -158,20 +176,6 @@ test.describe('ściana', () => {
     // Wpisana liczba przesuwa okno dokładnie.
     await wpisz(page.getByRole('region', { name: 'Okno' }).getByRole('textbox', { name: 'Od lewej, m' }), '0,75');
     await expect.poll(async () => okno(await zapisana<Tarcza>(page, serwer))[0]).toEqual([0.75, 1]);
-  });
-
-  test('ściana na samych rolkach odjeżdża, a jeden przycisk ją zatrzymuje', async ({ page }) => {
-    await otworz(page, 'Ściana');
-    await page.mouse.click(...(await naEkranie(page, 0.2, -0.08)));
-    await przycisk(page, 'Przesuwna').click();
-    await expect(odpowiedz(page)).toHaveText('Ściana się nie trzyma');
-    await expect(page.getByText('Ściana może odjechać w bok')).toBeVisible();
-    await expect(page.locator('[data-nitek]')).toHaveCount(0);
-    const obraz = async () => (await rysunek(page).locator('canvas').screenshot()).toString('base64');
-    const pierwszy = await obraz();
-    await expect.poll(async () => (await obraz()) !== pierwszy).toBe(true);
-    await przycisk(page, 'Zablokuj w poziomie').click();
-    await expect(odpowiedz(page)).toHaveText('Jedna nitka niesie 81\u202fkN');
   });
 
   test('kreska przez ścianę pokazuje naprężenie na całej wysokości i idzie za ręką', async ({ page }) => {

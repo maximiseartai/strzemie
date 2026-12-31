@@ -1,6 +1,8 @@
 /** Belki nie da się zgubić. Ruchy są takie jak na nagraniu, na którym znikała, a wynik czytamy z pikseli obrazu. */
 import type { Page } from '@playwright/test';
-import { dane, expect, otworzGrupe, otworzWidok, test, ustoi, zamknijGrupe } from './zaplecze.ts';
+import { dane, expect, otworzGrupe, otworzWidok, piksele, test, ustoi, zamknijGrupe } from './zaplecze.ts';
+
+test.use({ rysujBryle: true });
 
 interface Obraz {
   /** Część obrazu zajęta przez beton, obciążenia i podpory. */
@@ -32,7 +34,7 @@ const SAM_OBRAZ = 'body * { visibility: hidden } canvas { visibility: visible !i
 async function zmierz(page: Page): Promise<Obraz> {
   const clip = await wolne(page);
   const styl = await page.addStyleTag({ content: SAM_OBRAZ });
-  const png = (await page.screenshot({ scale: 'css', clip })).toString('base64');
+  const png = await piksele(page, { scale: 'css', clip });
   await styl.evaluate((e) => (e as Element).remove());
   return page.evaluate(async (obraz) => {
     const mapa = await createImageBitmap(await (await fetch(`data:image/png;base64,${obraz}`)).blob());
@@ -116,7 +118,7 @@ async function gesty(page: Page) {
   };
 }
 
-test('każdy gest rusza obrazem, belka z niego nie znika, a przycisk, dwuklik i klawisz 0 pokazują ją znowu całą', async ({ page }) => {
+async function zObrazemZOtwarcia(page: Page) {
   await page.goto('/');
   const naStarcie = await poRuchu(page);
   cala(naStarcie, 'po otwarciu');
@@ -124,14 +126,19 @@ test('każdy gest rusza obrazem, belka z niego nie znika, a przycisk, dwuklik i 
   const g = await gesty(page);
 
   const przycisk = page.getByRole('button', { name: 'Cała belka' });
+  await expect(przycisk).toBeHidden();
 
-  const przyblizObokUchwytuPrzekroju = async (kiedy: string) => {
+  const przyblizObokUchwytuPrzekroju = async () => {
     await g.przybliz([0.7, 0.55], 2);
-    await expect(przycisk, kiedy).toBeVisible();
+    await expect(przycisk).toBeVisible();
   };
 
-  await expect(przycisk).toBeHidden();
-  await przyblizObokUchwytuPrzekroju('przed przesunięciem');
+  return { naStarcie, g, przycisk, przyblizObokUchwytuPrzekroju };
+}
+
+test('przesuwana z bliska belka idzie za ręką i nie schodzi ze środka, a przycisk oddaje obraz z otwarcia', async ({ page }) => {
+  const { naStarcie, g, przycisk, przyblizObokUchwytuPrzekroju } = await zObrazemZOtwarcia(page);
+  await przyblizObokUchwytuPrzekroju();
 
   const zBliska = await poRuchu(page);
   expect.soft(zBliska.naSrodku, 'po przybliżeniu na środku jest belka').toBe(true);
@@ -146,14 +153,19 @@ test('każdy gest rusza obrazem, belka z niego nie znika, a przycisk, dwuklik i 
   await przycisk.click();
   await expect(przycisk).toBeHidden();
   expect.soft(await poRuchu(page), 'po przycisku obraz jest taki jak po otwarciu').toEqual(naStarcie);
+});
 
-  await przyblizObokUchwytuPrzekroju('przed dwuklikiem');
+test('dwuklik w tło pokazuje całą belkę', async ({ page }) => {
+  const { g, przycisk, przyblizObokUchwytuPrzekroju } = await zObrazemZOtwarcia(page);
+  await przyblizObokUchwytuPrzekroju();
   await g.przesun([0.1, 0.85], [0.95, 0.5]);
   await poRuchu(page);
   await g.dwaRazy([0.04, 0.9]);
   await expect(przycisk, 'po dwukliku w tło').toBeHidden();
-  await poRuchu(page);
+});
 
+test('obracana belka jest cały czas cała, a klawisz 0 oddaje obraz z otwarcia', async ({ page }) => {
+  const { naStarcie, g } = await zObrazemZOtwarcia(page);
   await g.obroc([0.05, 0.9], [0.5, 0.2], (o) => cala(o, 'w trakcie obrotu'));
 
   const obrocona = await poRuchu(page);
