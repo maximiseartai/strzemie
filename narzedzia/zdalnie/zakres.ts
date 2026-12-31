@@ -1,0 +1,67 @@
+import { wybierzTesty } from '../szybko/wybierz-testy.ts';
+
+const NIE_ZMIENIA_PROGRAMU = /\.md$|\.test\.ts$|^\.agents\/|^\.gitignore$|^narzedzia\/(?:kolejka|lint|modele|oxlint|proba|szybko|testy|zdalnie)\//u;
+
+const TEZ_BEZ_WPLYWU = new Map([
+  ['przegladarka', /^aplikacja\/pulpit\/|^weryfikacja\/|^narzedzia\/(?:szybkosc|vitest)\//u],
+  ['pulpit', /^aplikacja\/web\/e2e\/|^weryfikacja\/|^narzedzia\/(?:szybkosc|vitest)\//u],
+  ['szybkosc', /^aplikacja\/(?:pulpit|web\/e2e)\/|^weryfikacja\/|^narzedzia\/vitest\//u],
+  ['weryfikacja', /^aplikacja\/|^narzedzia\/(?:szybkosc|vitest)\//u],
+]);
+
+const WLASNE_TESTY = new Map([
+  ['przegladarka', /^aplikacja\/web\/e2e\//u],
+  ['pulpit', /^aplikacja\/pulpit\/e2e\//u],
+]);
+
+const PLAYWRIGHT_WIDZI_IMPORT = /^aplikacja\/web\/e2e\/.*\.ts$|^(?:pakiety|aplikacja)\/[^/]+\/testy\/.*\.ts$/u;
+
+export const PLIK_E2E = /^aplikacja\/web\/e2e\/.*\.test\.ts$/u;
+
+const SPRAWDZAJA_TESTY_NARZEDZI = /^narzedzia\/(?!vitest\/)|^\.agents\/|^\.github\/|^\.oxlintrc\.json$/u;
+
+const TEST_NARZEDZI = /^narzedzia\/testy\//u;
+
+const CZYTA_Z_DYSKU = /\b(?:readFile|readdir|glob|execFile|spawn)(?:Sync)?\(/u;
+
+export type Zakres = { readonly ile: 'wszystko' | 'nic'; readonly dlaczego: string } | { readonly ile: 'pliki'; readonly dlaczego: string; readonly pliki: readonly string[] };
+
+export interface Testy {
+  readonly dla: ReadonlyMap<string, readonly string[]>;
+  readonly tresci: ReadonlyMap<string, string>;
+}
+
+export function zakresTestow(zmienione: readonly string[], { dla, tresci }: Testy): Zakres {
+  if (zmienione.length === 0) return { ile: 'nic', dlaczego: 'nic się nie zmieniło' };
+  const narzedzia = zmienione.filter((plik) => SPRAWDZAJA_TESTY_NARZEDZI.test(plik));
+  const { wszystkie, dlaczego, testy } = wybierzTesty(zmienione.filter((plik) => !narzedzia.includes(plik)), dla);
+
+  if (wszystkie) return { ile: 'wszystko', dlaczego };
+  const bezGrafu = [...tresci].flatMap(([plik, tresc]) => (CZYTA_Z_DYSKU.test(tresc) || (narzedzia.length > 0 && TEST_NARZEDZI.test(plik)) ? [plik] : []));
+
+  return { ile: 'pliki', dlaczego: `${dlaczego}, a ${bezGrafu.length} czyta pliki z dysku albo sprawdza narzędzia`, pliki: [...new Set([...testy, ...narzedzia.flatMap((plik) => dla.get(plik) ?? []), ...bezGrafu])].toSorted() };
+}
+
+export function istotneDla(zadanie: string, zmienione: readonly string[]): string[] {
+  return zmienione.filter((plik) => WLASNE_TESTY.get(zadanie)?.test(plik) === true || (!NIE_ZMIENIA_PROGRAMU.test(plik) && TEZ_BEZ_WPLYWU.get(zadanie)?.test(plik) !== true));
+}
+
+export async function zakresPrzegladarki(zmienione: readonly string[], testyZeZmianaWImportach: () => Promise<readonly string[]>): Promise<Zakres> {
+  const istotne = istotneDla('przegladarka', zmienione);
+  const wProgramie = istotne.find((plik) => !PLAYWRIGHT_WIDZI_IMPORT.test(plik));
+
+  if (wProgramie !== undefined) return { ile: 'wszystko', dlaczego: `${wProgramie} zmienia program` };
+  const pliki = istotne.length === 0 ? [] : await testyZeZmianaWImportach();
+
+  return pliki.length === 0 ? { ile: 'nic', dlaczego: 'zmiana jej nie dotyka' } : { ile: 'pliki', dlaczego: `zmieniły się tylko testy, ${pliki.length} plików`, pliki };
+}
+
+export function zakresCalegoZadania(zadanie: string, zmienione: readonly string[]): Zakres {
+  const [pierwszy] = istotneDla(zadanie, zmienione);
+
+  return pierwszy === undefined ? { ile: 'nic', dlaczego: 'zmiana go nie dotyka' } : { ile: 'wszystko', dlaczego: `zmienił się ${pierwszy}` };
+}
+
+export function ileCzesci(czesciCalosci: number, praca: { readonly wybranaS: number; readonly calaS: number }): number {
+  return Math.min(czesciCalosci, Math.max(1, Math.ceil((czesciCalosci * praca.wybranaS) / praca.calaS)));
+}

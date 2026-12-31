@@ -30,8 +30,16 @@ function rozne(a: readonly string[], b: readonly string[]): string[] {
   return [...a.filter((plik) => !b.includes(plik)), ...b.filter((plik) => !a.includes(plik))];
 }
 
+function wybrane(wszystkie: readonly string[], tylko: readonly string[]): readonly string[] {
+  const obce = tylko.filter((plik) => !wszystkie.includes(plik));
+
+  if (obce.length > 0) throw new Error(`Nie ma takich plików z testami: ${obce.join(', ')}.`);
+
+  return tylko.length === 0 ? wszystkie : wszystkie.filter((plik) => tylko.includes(plik));
+}
+
 if (import.meta.main) {
-  const wszystkie = wszystkiePliki();
+  const wszystkie = wybrane(wszystkiePliki(), process.argv.slice(3));
 
   const czesc = wczytajCzesc(process.argv[2] ?? '1/1');
 

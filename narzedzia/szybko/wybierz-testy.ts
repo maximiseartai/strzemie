@@ -2,7 +2,7 @@ const WSZYSTKO_OD_NICH_ZALEZY = ['pakiety/silnik/', 'pakiety/uklady/', 'narzedzi
 
 const W_GRAFIE_IMPORTOW = /^(?:pakiety|aplikacja|narzedzia)\/.*\.(?:ts|tsx|css|mjs)$/u;
 
-const BEZ_WPLYWU_NA_TESTY = /\.md$|^\.gitignore$|^aplikacja\/web\/e2e\/|^\.github\/|^narzedzia\/lint\/dlug\.json$/u;
+const BEZ_WPLYWU_NA_TESTY = /\.md$|^\.gitignore$|^aplikacja\/(?:web|pulpit)\/e2e\/|^\.github\/|^narzedzia\/lint\/dlug\.json$/u;
 
 export interface Wybor {
   readonly wszystkie: boolean;
@@ -27,7 +27,7 @@ export function wybierzTesty(zmienione: readonly string[], testyDla: ReadonlyMap
     }
   }
 
-  const testy = [...new Set(istotne.flatMap((plik) => testyDla.get(plik) ?? []))].toSorted();
+  const testy = [...new Set(zmienione.flatMap((plik) => testyDla.get(plik) ?? []))].toSorted();
 
   return { wszystkie: false, dlaczego: `od zmiany zależy ${testy.length} plików z testami`, testy };
 }
