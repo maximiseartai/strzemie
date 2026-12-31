@@ -6,13 +6,16 @@ import { z } from 'zod';
 import { jestUkladem, type Cel } from '../cel.ts';
 import { czytaj } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
-import { najwiekszeSily, policzonyUklad, reakcjeUkladu } from '../rodzaje/uklad.ts';
+import { policzonyUklad } from '../rodzaje/sily-ramy.ts';
+import { reakcjeUkladu } from '../rodzaje/uklad.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
-import { krok, liczba, warunek, zKrok, zLiczba, zWarunek, type Liczba, type Warunek } from '../wspolne.ts';
+import { krok, liczba, warunek, zKrok, zLiczba, zdania, zWarunek, type Liczba, type Warunek } from '../wspolne.ts';
 
 const NAJWIECEJ_WARUNKOW = 24;
 
 const NAJWIECEJ_KROKOW = 40;
+
+const ZLOZONE: ReadonlySet<string> = new Set(['strop', 'konstrukcja z prętów']);
 
 const UZYTKOWE = ['A', 'B', 'C', 'D', 'E', 'F', 'Gp', 'H'] as const satisfies readonly IdOddzialywania[];
 
@@ -129,10 +132,10 @@ function liniaWplywuBelki(c: Cel, p: Extract<Pytanie, { o: 'linia_wplywu' }>): O
 function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
   switch (p.o) {
     case 'warunki': {
-      const { sprawdzenia, bledy, uwagi } = c.rachunek();
+      const { sprawdzenia, bledy, niesprawdzone, nieObejmuje, uwagi } = c.rachunek();
       const wazne = sprawdzenia.toSorted((a, b) => Number(b.status === 'przekroczone') - Number(a.status === 'przekroczone') || b.wytezenie - a.wytezenie);
 
-      return { warunki: wazne.slice(0, NAJWIECEJ_WARUNKOW).map(warunek), zdania: [...bledy, ...uwagi, ...(wazne.length > NAJWIECEJ_WARUNKOW ? [`Pokazano ${NAJWIECEJ_WARUNKOW} z ${wazne.length} warunków, od najgorszego.${c.elementy.length > 0 ? ' Resztę podaje to samo pytanie z polem element.' : ''}`] : [])] };
+      return { warunki: wazne.slice(0, NAJWIECEJ_WARUNKOW).map(warunek), zdania: [...bledy, ...niesprawdzone, ...(ZLOZONE.has(c.co) ? ['Zastrzeżenia podaje stan.'] : [...nieObejmuje, ...new Set(zdania(uwagi))]), ...(wazne.length > NAJWIECEJ_WARUNKOW ? [`Pokazano ${NAJWIECEJ_WARUNKOW} z ${wazne.length} warunków, od najgorszego.${ZLOZONE.has(c.co) ? ' Resztę podaje to samo pytanie z polem element.' : ''}`] : [])] };
     }
 
     case 'kroki': {
@@ -144,19 +147,7 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
       return { kroki: kroki.slice(0, NAJWIECEJ_KROKOW).map(krok) };
     }
 
-    case 'sily': {
-      if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
-        const u = c.tresc;
-        const { w, ostrzezenia } = policzonyUklad(u);
-
-        if (p.x !== undefined) throw new BladNarzedzia('Miejsce x podaje się razem z polem element, czyli prętem.');
-
-        return { liczby: u.prety.slice(0, 20).flatMap((q) => najwiekszeSily(u, w, q.id)), zdania: ostrzezenia };
-      }
-
-      return { liczby: silyBelki(c, p.x) };
-    }
-
+    case 'sily': return { liczby: c.sily(p.x) ?? silyBelki(c, p.x), ...(jestUkladem(c.tresc) && { zdania: policzonyUklad(c.tresc).ostrzezenia }) };
     case 'reakcje': return reakcje(c);
     case 'mechanika': return mechanika(c);
     case 'linia_wplywu': return liniaWplywuBelki(c, p);

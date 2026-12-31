@@ -3,18 +3,17 @@ import {
   dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, przesunNaroze, usun, ustawLezenie, ustawOtwor, ustawPochodzenie, zCiezarem, zmienPromien, type RodzajPodparcia,
 } from '@strzemie/edycja/powierzchnia';
 import { jestPoliczone, licz, podpowiedz, type Policzone } from '@strzemie/edycja/powierzchnia-wynik';
+import { ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import type { IdOddzialywania } from '@strzemie/silnik';
 import { policzKratowniceWKombinacjach, WARSTWY, type Kratownica, type Powierzchnia, type Punkt, type Warstwa } from '@strzemie/powierzchnie';
 import { ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
-import { liczba, nieLiczy, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
+import { informacja, liczba, nieLiczy, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
 
 const PODPARCIA = { tarcza: ['nieprzesuwna', 'przesuwna', 'krawedz'], plyta: ['podparta', 'utwierdzona', 'slup'] } as const satisfies Record<Powierzchnia['praca'], readonly RodzajPodparcia[]>;
 
 const NAZWA_WARSTWY: Record<Warstwa, string> = { dolX: 'dołem wzdłuż x', dolY: 'dołem wzdłuż y', goraX: 'górą wzdłuż x', goraY: 'górą wzdłuż y' };
-
-const NIE_SPRAWDZA = { tarcza: 'Rys i zakotwienia ściągów w ścianie program nie sprawdza.', plyta: 'Rys, przebicia i ścinania w płycie program nie sprawdza.' } as const;
 
 const policzona = (p: Powierzchnia): ReturnType<typeof licz> => licz({ powierzchnia: p, wReku: false, gestosc: 1, kratownica: false, kombinacje: null });
 
@@ -32,7 +31,7 @@ function rachunek(p: Powierzchnia): Rachunek {
   if (w.praca === 'plyta') {
     const zaGesto = WARSTWY.filter((v) => w.zbrojenie?.prety[v] === 'zaGesto').map((v) => `Pręty ${NAZWA_WARSTWY[v]} musiałyby stać za gęsto. Płyta jest za cienka.`);
 
-    return { sprawdzenia: [], bledy: zaGesto, uwagi: [NIE_SPRAWDZA.plyta, ...zdania(w.uwagi), ...zdania(w.zbrojenie?.uwagi ?? [])], kroki: (id) => {
+    return { sprawdzenia: [], bledy: zaGesto, niesprawdzone: [], nieObejmuje: [ZASTRZEZENIE_POWIERZCHNI.plyta], uwagi: [...w.uwagi, ...(w.zbrojenie?.uwagi ?? [])], kroki: (id) => {
       const v = WARSTWY.find((q) => q === id);
 
       return v ? w.zbrojenie?.kroki[v] ?? [] : [];
@@ -43,7 +42,8 @@ function rachunek(p: Powierzchnia): Rachunek {
 
   return {
     sprawdzenia: [], bledy: s && !s.policzona.wRownowadze ? ['Kratownica w ścianie nie jest w równowadze.'] : [],
-    uwagi: [NIE_SPRAWDZA.tarcza, ...zdania(w.zbrojenie?.uwagi ?? []), ...zdania(s?.policzona.uwagi ?? []), ...(s && !w.dokument.kratownica ? ['Kratownicę podpowiedział program, nikt jej nie zmieniał.'] : [])], kroki: () => s?.policzona.kroki ?? [],
+    niesprawdzone: [], nieObejmuje: [ZASTRZEZENIE_POWIERZCHNI.tarcza],
+    uwagi: [...(w.zbrojenie?.uwagi ?? []), ...(s?.policzona.uwagi ?? []), ...(s && !w.dokument.kratownica ? [informacja('Kratownicę podpowiedział program, nikt jej nie zmieniał.')] : [])], kroki: () => s?.policzona.kroki ?? [],
   };
 }
 

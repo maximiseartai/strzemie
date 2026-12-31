@@ -5,12 +5,14 @@ import {
 } from '@strzemie/edycja/slup';
 import { krokiWarunkuSlupa } from '@strzemie/edycja/kroki-warunku';
 import { pret } from '@strzemie/edycja/uklad';
-import { zapasSlupa } from '@strzemie/silnik';
+import { PRETY_PRZYKLADOWE, zastrzezenieSlupa } from '@strzemie/edycja/zastrzezenia';
+import { zapasSlupa, type DaneSlupa } from '@strzemie/silnik';
 import { zSlup } from '@strzemie/strop';
-import { krokiSlupaUkladu, policzSlupUkladu, zElementSlup, zMaterial, type Uklad } from '@strzemie/uklady';
+import { ID_SLUPA, krokiSlupaUkladu, policzSlupUkladu, zElementSlup, zMaterial, type Uklad } from '@strzemie/uklady';
 import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
-import { nieLiczy, zdania, type Rachunek } from '../wspolne.ts';
+import { informacja, liczba, nieLiczy, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
+import { silyWPretach } from './sily-ramy.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
 
 const SILY = ['N', 'H', 'Hbok', 'gora', 'dol', 'goraBok', 'dolBok'] as const satisfies readonly (keyof SilyZestawu)[];
@@ -24,14 +26,14 @@ export function rachunekSlupa(u0: Uklad, idPreta: string): Rachunek {
   const w = policzSlupUkladu(u, e.id);
 
   if (!w.ok) return nieLiczy(zdania(w.uwagi));
-  const uwagi = zdania(w.wynik.uwagi);
+  const { uwagi } = w.wynik;
 
   return {
-    sprawdzenia: w.wynik.sprawdzenia, bledy: [], zapas: () => {
+    sprawdzenia: w.wynik.sprawdzenia, bledy: [], niesprawdzone: [], nieObejmuje: [zastrzezenieSlupa(e.odpornosc !== undefined)], zapas: () => {
       const { mnoznik, zestaw } = zapasSlupa(w.dane);
 
       return { mnoznik, zrodlo: `potem wyczerpie się nośność przy zestawie „${w.dane.zestawy[zestaw]?.nazwa ?? ''}”` };
-    }, uwagi: przyklad ? ['Zbrojenie słupa jest przykładowe, nikt go jeszcze nie wybrał.', ...uwagi] : uwagi,
+    }, uwagi: przyklad ? [informacja(PRETY_PRZYKLADOWE), ...uwagi] : uwagi,
     kroki: (id) => krokiWarunkuSlupa(w, id)?.kroki ?? krokiSlupaUkladu(w).filter((r) => r.id === 'slup-konstrukcja').flatMap((r) => r.czesci.flatMap((c) => c.kroki)),
   };
 }
@@ -47,11 +49,33 @@ export function daneSlupa(u0: Uklad, idPreta: string, sam: boolean): PolaJson {
   };
 }
 
+const NAJWIECEJ_ZESTAWOW = 12;
+
+function silyZestawow({ zestawy }: Pick<DaneSlupa, 'zestawy'>, x: number | undefined): Liczba[] {
+  if (x !== undefined) throw new BladNarzedzia('Siły słupa są podane na dole i na górze. Pomiń x.');
+
+  return zestawy.slice(0, NAJWIECEJ_ZESTAWOW).flatMap(({ nazwa, N, pion, bok }) => {
+    const zrodlo = `zestaw sił „${nazwa}”`;
+    const wBok = pion !== bok && Math.abs(bok.poczatek) + Math.abs(bok.koniec) > 0 ? [liczba('M w bok na dole', -bok.poczatek, 'kNm', zrodlo), liczba('M w bok na górze', -bok.koniec, 'kNm', zrodlo)] : [];
+
+    return [liczba('N, ściskanie dodatnie', N, 'kN', zrodlo), liczba('M na dole', -pion.poczatek, 'kNm', zrodlo), liczba('M na górze', -pion.koniec, 'kNm', zrodlo), ...wBok];
+  });
+}
+
+export function silySamegoSlupa(u: Uklad, x: number | undefined): Liczba[] {
+  const w = policzSlupUkladu(u, zSlupem(u, ID_SLUPA).e.id);
+
+  if (!w.ok) throw new BladNarzedzia(zdania(w.uwagi).join(' '));
+
+  return silyZestawow(w.dane, x);
+}
+
 export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
   co: 'słup',
   dane: (u) => daneSlupa(u, idPreta, sam),
   czesci: (u) => (sam ? u.przypadki.map((p, nr) => ({ id: String(nr), co: `zestaw sił ${p.nazwa}` })) : []),
   rachunek: (u) => rachunekSlupa(u, idPreta),
+  sily: (u, x) => (sam ? silySamegoSlupa(u, x) : silyWPretach(u, idPreta, x)),
   ustaw: (u, kroki, wartosc, gdzie) => {
     const [a, b, c] = kroki;
 

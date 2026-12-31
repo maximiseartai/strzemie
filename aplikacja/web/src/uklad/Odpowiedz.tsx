@@ -16,6 +16,7 @@ import { otwartyPret } from './otwarty-pret.ts';
 import { jestKratownica, jestZelbetowy, konce, nazwaPreta, odleglosc, pret, rola, uporzadkuj, wPrecie } from '@strzemie/edycja/uklad';
 import { otworzPretRamy } from './otworz.ts';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
+import { LICZONA_SPREZYSCIE } from '@strzemie/edycja/zastrzezenia';
 import { schematy } from './schematy.ts';
 import { policzObwiednie } from './Schematy.tsx';
 import { useRysowanie, type Pokaz } from './stan.ts';
@@ -104,8 +105,8 @@ function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, telefon: b
   if (w.stan !== 'gotowe' && w.stan !== 'bezObciazen') return '';
   const { stopien } = w.policzony.wyznaczalnosc;
   if (typeof co === 'object') { const s = schematy(u).find((q) => q.p.id === co.schemat)!; return `${s.symbol}, ${zMalej(s.nazwa).replace(/\.$/, '')}. Bez współczynników.`; }
-  if (w.obwiednia) return `${Z_KOMBINACJI[w.obwiednia.stan]} Liczona sprężyście, bez rys w betonie.`;
-  const sprezyscie = w.stan === 'gotowe' && u.prety.some((p) => jestZelbetowy(u, p)) ? ' Liczona sprężyście, bez rys w betonie.' : '';
+  if (w.obwiednia) return `${Z_KOMBINACJI[w.obwiednia.stan]} ${LICZONA_SPREZYSCIE}`;
+  const sprezyscie = w.stan === 'gotowe' && u.prety.some((p) => jestZelbetowy(u, p)) ? ` ${LICZONA_SPREZYSCIE}` : '';
   return `${stopien === 0 ? 'Statycznie wyznaczalna.' : `Statycznie niewyznaczalna, stopień ${stopien}.`}${sprezyscie}`;
 }
 

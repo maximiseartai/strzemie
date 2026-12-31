@@ -44,7 +44,6 @@ export default function Obciazenia() {
       {obciazenia.length < LIMITY.obciazenia ? null : <p className={css.dopisek}>To już {LIMITY.obciazenia} obciążeń, więcej nie można dodać.</p>}
       <Przyciski>
         {obciazenia.length < LIMITY.obciazenia ? <DodajObciazenie /> : null}
-        {/* Warstwy podłogi należą do płyty ze stropu, a pożaru płyty program nie sprawdza. */}
         {obciazenia.length < LIMITY.obciazenia - 1 && !plyta && !obciazenia.some(zeStropu) ? <DodajStrop /> : null}
         {plyta ? null : <WejsciePozaru />}
       </Przyciski>

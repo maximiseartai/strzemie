@@ -2,16 +2,18 @@ import { jestPolami, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { krokiStopy, sladPlyty, zPlyta, zProjekt, type Projekt } from '@strzemie/silnik';
 import { krokiWarunkuSlupa, rozdzialWarunku } from '@strzemie/edycja/kroki-warunku';
 import { ustawHale, ustawLiczbe, wymiarHali } from '@strzemie/edycja/linie';
+import { PRETY_PRZYKLADOWE, zastrzezenieElementu } from '@strzemie/edycja/zastrzezenia';
 import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, usunElement, type NowyElement } from '@strzemie/edycja/polaczenia';
 import {
-  bezPretow, bilans, ileSztuk, kluczSztuki, nazwaElementu, policzSily, projektZSilami, przelicz, rzutTeczki, silySztuki, sprawdzElement, ustawGrubosc, zeStropu, zRzutem, zSlup, zStopa, type Element, type Sily, type Teczka, type WynikElementu,
+  bezPretow, bilans, ileSztuk, kluczSztuki, maPierwszeZbrojenie, nazwaElementu, policzSily, projektZSilami, przelicz, rzutTeczki, silySztuki, sprawdzElement, ukladSlupa, ustawGrubosc, zeStropu, zRzutem, zSlup, zStopa, type Element, type Sily, type Teczka, type WynikElementu,
 } from '@strzemie/strop';
 import { z } from 'zod';
 import { jestSurowe, przyjmij, ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
-import { opisPretow } from '@strzemie/edycja/slup';
-import { liczba, nieLiczy, zaokraglij, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
+import { opisPretow, przykladoweZbrojenie } from '@strzemie/edycja/slup';
+import { informacja, liczba, nieLiczy, zaokraglij, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, pretyBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
+import { silySamegoSlupa } from './slup.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
 
 const NAJWEZSZE_POLE = 0.6;
@@ -41,19 +43,22 @@ export const elementStropu = (t: Teczka, id: string): Element => {
   return e;
 };
 
-export function rachunekWyniku(e: Element, w: WynikElementu | null): Rachunek {
+export function rachunekWyniku(e: Element, w: WynikElementu | null, zPozarem: boolean): Rachunek {
   if (!w) return nieLiczy(['Tego elementu nie da się policzyć, bo coś nad nim jest niepołączone albo zepsute.']);
 
-  if (bezPretow(e)) return { sprawdzenia: [], bledy: [], uwagi: [BRAK_PRETOW], kroki: () => [] };
-  const sztuki = ileSztuk(e) > 1 ? [`Liczby dotyczą sztuki, która dostaje najwięcej, z ${ileSztuk(e)} takich samych.`] : [];
-  const zUwagami = (r: Rachunek): Rachunek => ({ ...r, uwagi: [...r.uwagi, ...sztuki] });
+  const nieObejmuje = [zastrzezenieElementu(e, zPozarem)];
+
+  if (bezPretow(e)) return { sprawdzenia: [], bledy: [], niesprawdzone: [BRAK_PRETOW], nieObejmuje, uwagi: [informacja(PRETY_PRZYKLADOWE)], kroki: () => [] };
+  const przyklad = e.rodzaj === 'belka' && maPierwszeZbrojenie(e.projekt) ? [informacja(PRETY_PRZYKLADOWE)] : [];
+  const sztuki = ileSztuk(e) > 1 ? [informacja(`Liczby dotyczą sztuki, która dostaje najwięcej, z ${ileSztuk(e)} takich samych.`)] : [];
+  const zUwagami = (r: Omit<Rachunek, 'niesprawdzone' | 'nieObejmuje'>): Rachunek => ({ ...r, niesprawdzone: [], nieObejmuje, uwagi: [...przyklad, ...r.uwagi, ...sztuki] });
 
   if (w.rodzaj === 'belka') return zUwagami(rachunekBelki(w.wersje[w.miarodajny]!.wynik));
 
   if (w.rodzaj === 'plyta') {
     const { wynik } = w.wersje[w.miarodajny]!;
 
-    return wynik.ok ? zUwagami({ sprawdzenia: wynik.analiza.sprawdzenia, bledy: [], uwagi: zdania(wynik.analiza.uwagi), kroki: (id) => sladPlyty(wynik, id) }) : nieLiczy(zdania(wynik.uwagi));
+    return wynik.ok ? zUwagami({ sprawdzenia: wynik.analiza.sprawdzenia, bledy: [], uwagi: wynik.analiza.uwagi, kroki: (id) => sladPlyty(wynik, id) }) : nieLiczy(zdania(wynik.uwagi));
   }
 
   if (w.rodzaj === 'slup') {
@@ -61,7 +66,7 @@ export function rachunekWyniku(e: Element, w: WynikElementu | null): Rachunek {
 
     if (!wynik) return nieLiczy(['Na tym słupie nic nie stoi.']);
 
-    return wynik.ok ? zUwagami({ sprawdzenia: wynik.wynik.sprawdzenia, bledy: [], uwagi: zdania(wynik.wynik.uwagi), kroki: (id) => krokiWarunkuSlupa(wynik, id)?.kroki ?? [] }) : nieLiczy(zdania(wynik.uwagi));
+    return wynik.ok ? zUwagami({ sprawdzenia: wynik.wynik.sprawdzenia, bledy: [], uwagi: wynik.wynik.uwagi, kroki: (id) => krokiWarunkuSlupa(wynik, id)?.kroki ?? [] }) : nieLiczy(zdania(wynik.uwagi));
   }
 
   const { wynik } = w.wersje[w.miarodajny]!;
@@ -69,19 +74,22 @@ export function rachunekWyniku(e: Element, w: WynikElementu | null): Rachunek {
   if (!wynik) return nieLiczy(['Na tej stopie nic nie stoi.']);
 
   return wynik.ok ? zUwagami({
-    sprawdzenia: wynik.wynik.sprawdzenia, bledy: [], uwagi: zdania(wynik.wynik.uwagi), kroki: (id) => krokiStopy(wynik.dane, wynik.wynik).filter((r) => r.id === rozdzialWarunku(id)).flatMap((r) => r.czesci.flatMap((c) => c.kroki)),
+    sprawdzenia: wynik.wynik.sprawdzenia, bledy: [], uwagi: wynik.wynik.uwagi, kroki: (id) => krokiStopy(wynik.dane, wynik.wynik).filter((r) => r.id === rozdzialWarunku(id)).flatMap((r) => r.czesci.flatMap((c) => c.kroki)),
   }) : nieLiczy(zdania(wynik.uwagi));
 }
+
+const zNazwa = (e: Element, zdanie: string): string => `${nazwaElementu(e)}: ${zdanie}`;
 
 export function rachunekStropu(t: Teczka): Rachunek {
   const { sily, sprawdzone } = przelicz(t);
 
   if (!sily.ok) return nieLiczy(['Elementy stropu obciążają się w kółko. Usuń jedno z połączeń.']);
-  const wyniki = t.elementy.map((e) => ({ e, r: rachunekWyniku(e, sprawdzone.get(e.id) ?? null) }));
+  const wyniki = t.elementy.map((e) => ({ e, r: rachunekWyniku(e, sprawdzone.get(e.id) ?? null, t.ustawienia.odpornosc !== undefined) }));
+  const wazne = wyniki.flatMap(({ e, r }) => r.uwagi.flatMap((u) => (u.poziom === 'informacja' && u.tresc !== PRETY_PRZYKLADOWE ? [] : [{ ...u, tresc: zNazwa(e, u.tresc) }])));
 
   return {
-    sprawdzenia: wyniki.flatMap(({ e, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${e.id}/${s.id}`, nazwa: `${nazwaElementu(e)}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ e, r }) => r.bledy.map((b) => `${nazwaElementu(e)}: ${b}`)),
-    uwagi: wyniki.flatMap(({ e, r }) => r.uwagi.filter((u) => u === BRAK_PRETOW).map((u) => `${nazwaElementu(e)}: ${u}`)),
+    sprawdzenia: wyniki.flatMap(({ e, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${e.id}/${s.id}`, nazwa: zNazwa(e, s.nazwa) }))), bledy: wyniki.flatMap(({ e, r }) => r.bledy.map((b) => zNazwa(e, b))),
+    niesprawdzone: wyniki.flatMap(({ e, r }) => r.niesprawdzone.map((n) => zNazwa(e, n))), nieObejmuje: wyniki.flatMap(({ e, r }) => r.nieObejmuje.map((n) => zNazwa(e, n))), uwagi: [...sily.uwagi, ...wazne],
     kroki: (id) => {
       const [e, ...reszta] = id.split('/');
 
@@ -279,7 +287,7 @@ export const edytorElementu = (id: string): Edytor<Teczka> => {
 
       return [...swoje, ...polaczenia];
     },
-    rachunek: (t) => rachunekWyniku(elementStropu(t, id), sprawdzElement(t, policzSily(t), id)),
+    rachunek: (t) => rachunekWyniku(elementStropu(t, id), sprawdzElement(t, policzSily(t), id), t.ustawienia.odpornosc !== undefined),
     ustaw: (t, kroki, wartosc, gdzie) => {
       const e = elementStropu(t, id);
 
@@ -306,6 +314,17 @@ export const edytorElementu = (id: string): Edytor<Teczka> => {
       return { d, id: nowe };
     },
     usun: (t, idCzesci) => zBelka(t, (p) => usunZBelki(p, idCzesci)),
+    sily: (t, x) => {
+      const e = elementStropu(t, id);
+
+      if (e.rodzaj !== 'slup') return null;
+      const sily = policzSily(t);
+      const s = silySztuki(sily, id, najgorszaSztuka(t, sily, e));
+
+      if (!s) throw new BladNarzedzia('Na tym słupie nic nie stoi.');
+
+      return silySamegoSlupa(ukladSlupa(t, s, przykladoweZbrojenie(e.slup.przekroj)), x);
+    },
     belka: (t) => {
       const e = elementStropu(t, id);
       const w = sprawdzElement(t, policzSily(t), id);

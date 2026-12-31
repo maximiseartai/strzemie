@@ -146,3 +146,37 @@ test('strona Agent: polecenie dla każdego programu, ostatnie zmiany, wyłączni
   await page.getByRole('button', { name: 'Wyłącz agenta' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agent jest wyłączony');
 });
+
+const OGLADANE = [
+  { rodzaj: 'rama' }, { rodzaj: 'rama', otworz: 'CD' }, { rodzaj: 'rama', otworz: 'AC' }, { rodzaj: 'rama_projektu' }, { rodzaj: 'slup' }, { rodzaj: 'stopa' }, { rodzaj: 'strop' }, { rodzaj: 'strop', otworz: 'zebro' }, { rodzaj: 'strop', otworz: 'slup' },
+  { rodzaj: 'sciana' }, { rodzaj: 'plyta' },
+] as const satisfies readonly { rodzaj: string; otworz?: string }[];
+
+const ZASTRZEZENIE = /nie sprawdza|bez rys|przykładowe/;
+
+test('zastrzeżenia, które widać przy odpowiedzi, dostaje też agent, a „spełnione” mówi dopiero, gdy wszystko sprawdzono', async ({ page, serwer }, { project }) => {
+  test.skip(project.name !== 'chromium', 'to samo zdanie w każdej przeglądarce');
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  let { wersja } = await a.wolaj('stan');
+
+  for (const { rodzaj, ...co } of OGLADANE) {
+    const element = 'otworz' in co ? co.otworz : undefined;
+    ({ wersja } = await a.wolaj('dokument', { wersja, zrob: { co: 'nowy', rodzaj } }));
+
+    if (element !== undefined) ({ wersja } = await a.wolaj('ekran', { wersja, otworz: element }));
+    const { werdykt } = await a.wolaj('stan', element === undefined ? {} : { element });
+    const odAgenta = [...werdykt.nieObejmuje, ...werdykt.doWyjasnienia].join(' ');
+    const panel = page.getByRole('region', { name: 'Odpowiedź' });
+    await expect(panel.getByRole('heading', { level: 1 })).not.toHaveText(/^(Liczę|Sprawdzam)/);
+
+    if (rodzaj !== 'strop' || element !== undefined) await expect(panel.getByText(ZASTRZEZENIE).first(), `${rodzaj} ${element ?? ''}`).toBeVisible();
+    const zdania = (await panel.locator('p').allInnerTexts()).flatMap((t) => t.split(/(?<=\.)\s+/)).filter((z) => ZASTRZEZENIE.test(z));
+
+    for (const zdanie of zdania) expect(odAgenta, `${rodzaj} ${element ?? ''}`).toContain(zdanie.replaceAll(/\s+/g, ' '));
+    expect(werdykt.spelnione === true && werdykt.niesprawdzone.length + werdykt.niePoliczono.length > 0).toBe(false);
+  }
+
+  await a.zamknij();
+});

@@ -31,6 +31,7 @@ export interface Edytor<D> {
   usun(d: D, id: string): D;
   popraw?(d: D, nr: number): D;
   belka?(d: D): Belka;
+  sily?(d: D, x: number | undefined): Liczba[] | null;
 }
 
 export const nieDodaje = (co: string, umie: readonly string[]) => (rodzaj: string): never => {

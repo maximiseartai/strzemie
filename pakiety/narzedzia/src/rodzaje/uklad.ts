@@ -1,19 +1,22 @@
 import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
-import { analizuj, ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, zPrzekroj } from '@strzemie/silnik';
+import { analizuj, ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Uwaga, zPrzekroj } from '@strzemie/silnik';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
-import { rygielRamy, daSieOtworzyc } from '@strzemie/edycja/rygiel';
+import { czemuBezOceny, maWybraneZbrojenie, oceniaProgram } from '@strzemie/edycja/ocena-pretow';
+import { LICZONA_SPREZYSCIE, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
+import { maPrzykladoweZbrojenie, rygielRamy } from '@strzemie/edycja/rygiel';
 import { zeStopaRamy } from '@strzemie/edycja/stopa';
 import { daSieOtworzycSlup, podstawa } from '@strzemie/edycja/slup';
 import {
   dlugosc, dodajMoment, dodajPret, dodajRozlozone, dodajSchemat, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt,
   ustawPochodzenie, zCiezarem, zObwiednia, type IdKierunku, type Miejsce, type Punkt, type UkladZId,
 } from '@strzemie/edycja/uklad';
-import { krokiUkladu, ostrzezenia, policzUklad, reakcjaWezla, skrajne, stanTeraz, zmienUklad, type Policzony, type Pret, type Uklad } from '@strzemie/uklady';
+import { krokiUkladu, ostrzezenia, policzUklad, ramaWKombinacjach, reakcjaWezla, stanTeraz, zmienUklad, type Policzony, type Pret, type Uklad } from '@strzemie/uklady';
 import { przyjmijUklad } from '../czytnik.ts';
 import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
-import { liczba, zaokraglij, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
+import { informacja, liczba, zaokraglij, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { rachunekBelki } from './belka.ts';
+import { najwiekszeWPretach, silyWPretach } from './sily-ramy.ts';
 import { rachunekSlupa } from './slup.ts';
 import { idStopy } from '../okno.ts';
 import { rachunekStopy } from './stopa.ts';
@@ -33,28 +36,37 @@ const opisPrzekroju = (u: Uklad, p: Pret): string => {
   return s?.rodzaj === 'kolo' ? `koło ⌀${s.srednica}` : (s && 'nazwa' in s && s.nazwa) || p.przekroj;
 };
 
+const ostrzezeniaRamy = (u: Uklad): Uwaga[] => {
+  const r = ramaWKombinacjach(u);
+
+  return r.ok ? ostrzezenia(r) : [];
+};
+
 export function rachunekPreta(u: Uklad, id: string): Rachunek {
   const p = pret(u, id);
 
   if (daSieOtworzycSlup(u, p)) return rachunekSlupa(u, id);
   const rygiel = rygielRamy(u, id);
+  const r = rachunekBelki(rygiel.popraw(analizuj(rygiel.poczatek, undefined, rygiel.sily(rygiel.poczatek) ?? undefined)));
 
-  return rachunekBelki(rygiel.popraw(analizuj(rygiel.poczatek, undefined, rygiel.sily(rygiel.poczatek) ?? undefined)));
+  return { ...r, nieObejmuje: [rygiel.uwaga, ...r.nieObejmuje], uwagi: [...(maPrzykladoweZbrojenie(rygiel.poczatek) ? [informacja(PRETY_PRZYKLADOWE)] : []), ...ostrzezeniaRamy(u), ...r.uwagi] };
 }
 
-export const zZelbetu = (u: Uklad): Pret[] => u.prety.filter((p) => daSieOtworzyc(u, p) || daSieOtworzycSlup(u, p));
+export const zZelbetu = (u: Uklad): Pret[] => u.prety.filter((p) => oceniaProgram(u, p));
 
-export interface PoliczonyUklad {
-  readonly w: Policzony;
-  readonly ostrzezenia: string[];
-}
+function niesprawdzonePrety(u: Uklad): string[] {
+  const bezZbrojenia = zZelbetu(u).filter((p) => !maWybraneZbrojenie(u, p)).map((p) => p.id);
 
-export function policzonyUklad(u: Uklad): PoliczonyUklad {
-  const w = policzUklad(u);
+  const pozaProgramem = Map.groupBy(u.prety.flatMap((p) => {
+    const czemu = czemuBezOceny(u, p);
 
-  if (!w.ok) throw new BladNarzedzia(zdania(w.uwagi).join(' '));
+    return czemu === null ? [] : [{ id: p.id, czemu }];
+  }), (q) => q.czemu);
 
-  return { w, ostrzezenia: zdania(ostrzezenia(w)) };
+  return [
+    ...(bezZbrojenia.length > 0 ? [`Pręty ${bezZbrojenia.join(', ')} nie mają jeszcze wybranego zbrojenia, więc ich nośności nie sprawdzono. Słupom daje je dobierz z polem element, ryglowi zmien z polem element.`] : []),
+    ...[...pozaProgramem].map(([czemu, prety]) => `${prety.map((q) => q.id).join(', ')}: ${czemu}`),
+  ];
 }
 
 function rachunekUkladu(u: Uklad): Rachunek {
@@ -63,12 +75,10 @@ function rachunekUkladu(u: Uklad): Rachunek {
   if (!w.ok) {
     const poprawki = w.mechanizm?.poprawki.map((q, i) => `${i} = ${JSON.stringify(q)}`) ?? [];
 
-    return { sprawdzenia: [], bledy: [...zdania(w.uwagi), ...(poprawki.length > 0 ? [`Pomoże jedna z poprawek, w zmien {co: popraw, nr}: ${poprawki.join('; ')}`] : [])], uwagi: [], kroki: () => [] };
+    return { sprawdzenia: [], bledy: [...zdania(w.uwagi), ...(poprawki.length > 0 ? [`Pomoże jedna z poprawek, w zmien {co: popraw, nr}: ${poprawki.join('; ')}`] : [])], niesprawdzone: [], nieObejmuje: [], uwagi: [], kroki: () => [] };
   }
 
-  const uzbrojone = new Set((u.elementy ?? []).flatMap((e) => ('prety' in e ? e.prety : [])));
-  const elementy = zZelbetu(u).filter((p) => uzbrojone.has(p.id));
-  const bez = zZelbetu(u).filter((p) => !uzbrojone.has(p.id)).map((p) => p.id);
+  const elementy = zZelbetu(u).filter((p) => maWybraneZbrojenie(u, p));
 
   const wyniki = [
     ...elementy.map((p) => ({ id: p.id, nazwa: nazwaPreta(u, p), r: rachunekPreta(u, p.id) })),
@@ -77,24 +87,15 @@ function rachunekUkladu(u: Uklad): Rachunek {
 
   return {
     sprawdzenia: wyniki.flatMap(({ id, nazwa, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${id}/${s.id}`, nazwa: `${nazwa}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ nazwa, r }) => r.bledy.map((b) => `${nazwa}: ${b}`)),
-    uwagi: [...new Set([...zdania(ostrzezenia(w)), ...zdania(w.uwagi)]), ...(bez.length > 0 ? [`Pręty ${bez.join(', ')} nie mają jeszcze wybranego zbrojenia, więc ich nośności nie sprawdzono. Słupom daje je dobierz z polem element, ryglowi zmien z polem element.`] : [])],
+    niesprawdzone: niesprawdzonePrety(u),
+    nieObejmuje: [...(zZelbetu(u).length > 0 ? [LICZONA_SPREZYSCIE] : []), ...wyniki.flatMap(({ nazwa, r }) => r.nieObejmuje.map((n) => `${nazwa}: ${n}`))],
+    uwagi: [...ostrzezenia(w), ...w.uwagi, ...wyniki.flatMap(({ nazwa, r }) => ostrzezenia(r).map((q) => ({ ...q, tresc: `${nazwa}: ${q.tresc}` })))],
     kroki: (id) => {
       const [p, ...reszta] = id.split('/');
 
       return reszta.length > 0 ? wyniki.find((q) => q.id === p)?.r.kroki(reszta.join('/')) ?? [] : krokiUkladu(w).flatMap((r) => r.czesci.flatMap((c) => c.kroki));
     },
   };
-}
-
-export function najwiekszeSily(u: Uklad, w: Policzony, id: string): Liczba[] {
-  const nr = u.prety.findIndex((p) => p.id === id);
-  const teraz = stanTeraz(w);
-
-  return ([['M', 'kNm'], ['V', 'kN'], ['N', 'kN']] as const).flatMap(([co, j]) => {
-    const { min, max } = skrajne(w, teraz, nr, co);
-
-    return [liczba(`${co} najmniejsze w ${id}, x = ${zaokraglij(min.x)} m`, min.wartosc, j, 'obciążenia bez współczynników'), liczba(`${co} największe w ${id}, x = ${zaokraglij(max.x)} m`, max.wartosc, j, 'obciążenia bez współczynników')];
-  });
 }
 
 export function reakcjeUkladu(u: Uklad, w: Policzony): Liczba[] {
@@ -113,18 +114,6 @@ const daneUkladu = (u: Uklad): PolaJson => ({
   wezly: u.wezly.map((q) => `${q.id} (${q.x}, ${q.y}${q.z === 0 ? '' : `, ${q.z}`})${q.podpora ? ' podparty' : ''}`),
   prety: u.prety.map((p) => `${p.id}: ${rola(u, p)}, ${zaokraglij(dlugosc(u, p))} m, ${opisPrzekroju(u, p)}`), ...(u.obwiednia && { schematy: u.przypadki.map(opisSchematu) }),
 });
-
-const NAJWIECEJ_PRETOW_W_STANIE = 12;
-
-function najwiekszeWPretach(u: Uklad): Liczba[] {
-  const w = policzUklad(u);
-
-  if (!w.ok) return [];
-  const co = jestKratownica(u) ? 'N' : 'M';
-
-  return u.prety.map((p) => najwiekszeSily(u, w, p.id).filter((l) => l.co.startsWith(`${co} `)).reduce((a, b) => (Math.abs(b.wartosc) > Math.abs(a.wartosc) ? b : a)))
-    .toSorted((a, b) => Math.abs(b.wartosc) - Math.abs(a.wartosc)).slice(0, NAJWIECEJ_PRETOW_W_STANIE);
-}
 
 function czesciUkladu(u: Uklad): Czesc[] {
   return u.obciazenia.map((o) => {
@@ -224,6 +213,7 @@ export const edytorUkladu: Edytor<Uklad> = {
   czesci: czesciUkladu,
   rachunek: rachunekUkladu,
   liczby: najwiekszeWPretach,
+  sily: (u, x) => silyWPretach(u, null, x),
   ustaw: (u, kroki, wartosc, gdzie) => {
     const [a, b, c] = kroki;
 

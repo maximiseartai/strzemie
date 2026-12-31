@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { ArrowLeft, ChevronDown, Lightbulb } from 'lucide-react';
-import { czegoNieSprawdza, zakresSlupa, type PropozycjaSlupa, type Sprawdzenie } from '@strzemie/silnik';
+import type { PropozycjaSlupa, Sprawdzenie } from '@strzemie/silnik';
+import { PRETY_PRZYKLADOWE, zastrzezenieSlupa } from '@strzemie/edycja/zastrzezenia';
 import { dobierzZbrojenieSlupa } from '@strzemie/uklady';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { liczba, stanWykorzystania, wykorzystanie } from '../format.ts';
@@ -77,7 +78,7 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
         </Przyciski>
         <Dobor idPreta={idPreta} />
       </div>
-      <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? 'Pręty są przykładowe. ' : ''}{czegoNieSprawdza(zakresSlupa(w.e.odpornosc !== undefined))}</p>
+      <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? `${PRETY_PRZYKLADOWE} ` : ''}{zastrzezenieSlupa(w.e.odpornosc !== undefined)}</p>
       <Collapsible.Panel className={css.warunki}><Warunki sprawdzenia={sprawdzenia} zapas={w.zapas.mnoznik} /></Collapsible.Panel>
     </Collapsible.Root>
   );

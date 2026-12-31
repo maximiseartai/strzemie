@@ -5,6 +5,7 @@ import {
 import {
   dodajObciazenie, dodajPodpore, dodajPrety, dodajPrzegub, dodajStrzemiona, LIMITY, NAZWA_RODZAJU, popraw, ustawPodpore, ustawPrzegub, usun, zLiterami, zmienDlugosc, zmienPodpore, zmienPrzegub, type CzescBelki,
 } from '@strzemie/edycja/belka';
+import { ZASTRZEZENIE_BELKI } from '@strzemie/edycja/zastrzezenia';
 import { ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { nieLiczy, zaokraglij, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
@@ -47,7 +48,7 @@ export const polaBelki = (p: Projekt): PolaJson => ({ ...p, dlugosc: p.belka.dlu
 export function rachunekBelki(w: WynikAnalizy): Rachunek {
   if (!w.ok) return nieLiczy([...zdania(w.uwagi), ...(w.mechanizm ? [`Pomoże jedna z poprawek, w zmien {co: popraw, nr}: ${w.mechanizm.poprawki.map((q, i) => `${i} = ${JSON.stringify(q)}`).join('; ')}`] : [])]);
 
-  return { sprawdzenia: w.analiza.sprawdzenia, bledy: [], uwagi: zdania(w.analiza.uwagi), kroki: (id) => sladObliczen(w, id), zapas: () => {
+  return { sprawdzenia: w.analiza.sprawdzenia, bledy: [], niesprawdzone: [], nieObejmuje: [ZASTRZEZENIE_BELKI], uwagi: w.analiza.uwagi, kroki: (id) => sladObliczen(w, id), zapas: () => {
     const { mnoznik, przyczyna } = zapasBelki(w);
 
     return { mnoznik, zrodlo: `potem wyczerpie się ${przyczyna ?? 'nośność'}` };

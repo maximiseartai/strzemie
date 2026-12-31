@@ -26,6 +26,7 @@ import { ustaw, useEkran, zaznacz, type Narzedzie, type Pokaz } from './stan.ts'
 import { Szczyt } from './Szczyt.tsx';
 import { wartoscObciazenia, zWartoscia } from './wpisy.ts';
 import { bezWspolczynnikow, pusta, WSPOLCZYNNIKI } from '@strzemie/edycja/powierzchnia-wzory';
+import { ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, pretDoRownowagi, useWynik } from './wynik.ts';
 import css from './powierzchnia.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
@@ -60,7 +61,6 @@ function klawiszPola(e: KeyboardEvent): void {
 // ---------------------------------------------------------------- odpowiedź
 
 interface Zdanie { tekst: string; pod: string; zle: boolean; zlePod?: boolean }
-const NIE_SPRAWDZA = { tarcza: 'Liczona bez rys. Zakotwienia ściągów program nie sprawdza.', plyta: 'Liczona bez rys. Przebicia i ścinania program nie sprawdza.' } as const;
 
 /** Kratownica bez przekątnych stoi tylko pod niektórymi układami obciążeń, więc jej ściągi nie obejmują pozostałych. */
 function nieStoi(p: Powierzchnia, mnozniki: readonly number[]): string {
@@ -81,7 +81,7 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
   if (wynik.praca === 'tarcza') {
     const [od, dokad] = wynik.naNitke;
     // Dwa obciążenia, które nie dzielą się na całe nitki, dają nitki o kilka procent różne.
-    const nitki: Zdanie = { tekst: dokad - od < 0.005 * dokad ? `Jedna nitka niesie ${bezZer(od, 1)}\u202fkN` : `Jedna nitka niesie około ${zapis((od + dokad) / 2, dokad < 10 ? 1 : 0)}\u202fkN`, zle: false, pod: `Policzone w podporze dają jej reakcję.${maCiezar(p) ? ' Ciężar ściany zbiera się po drodze, więc jest w reakcji, a nitek nie ma.' : ''} ${NIE_SPRAWDZA.tarcza}` };
+    const nitki: Zdanie = { tekst: dokad - od < 0.005 * dokad ? `Jedna nitka niesie ${bezZer(od, 1)}\u202fkN` : `Jedna nitka niesie około ${zapis((od + dokad) / 2, dokad < 10 ? 1 : 0)}\u202fkN`, zle: false, pod: `Policzone w podporze dają jej reakcję.${maCiezar(p) ? ' Ciężar ściany zbiera się po drodze, więc jest w reakcji, a nitek nie ma.' : ''} ${ZASTRZEZENIE_POWIERZCHNI.tarcza}` };
     // Zanim powstanie kratownica nowego kształtu, na ścianie płyną nitki, więc i zdanie mówi o nich.
     if (pokaz !== 'kratownica') return nitki;
     const k = kratownicaNaEkranie(p);
@@ -94,11 +94,11 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
     const roznica = p.praca === 'tarcza' && p.kratownica && wzor !== undefined ? q.masaSciagow - wzor : null;
     const obok = roznica === null ? '' : Math.abs(roznica) < 0.5 ? 'Tyle samo co podpowiedź.' : `${zapis(Math.abs(roznica), 0)}\u202fkg ${roznica < 0 ? 'mniej' : 'więcej'} niż podpowiedź.`;
     const zle = zla?.tresc ?? (q.nieStoi && nieStoi(p, q.nieStoi));
-    return { tekst: `Ściągi ważą ${zapis(q.masaSciagow, 0)}\u202fkg`, zle: false, pod: zle ?? `${obok} ${NIE_SPRAWDZA.tarcza}`.trim(), zlePod: zle !== null };
+    return { tekst: `Ściągi ważą ${zapis(q.masaSciagow, 0)}\u202fkg`, zle: false, pod: zle ?? `${obok} ${ZASTRZEZENIE_POWIERZCHNI.tarcza}`.trim(), zlePod: zle !== null };
   }
   // O szczycie pod siłą w punkcie mówi osobny blok pod narzędziami, a przy prętach to on zdecydował o rozstawie.
   const uwaga = [...wynik.uwagi, ...(wynik.zbrojenie?.uwagi.filter((u) => u.poziom === 'blad' || (pokaz === 'prety' && u.pole !== '')) ?? [])][0];
-  const pod = uwaga ? uwaga.tresc : NIE_SPRAWDZA.plyta;
+  const pod = uwaga ? uwaga.tresc : ZASTRZEZENIE_POWIERZCHNI.plyta;
   if (pokaz === 'momenty') {
     let naj = 0;
     for (let i = kierunek === 'x' ? 0 : 1; i < 3 * wynik.siatka.wierzcholki; i += 3) naj = Math.max(naj, Math.abs(wynik.momenty[i]!));

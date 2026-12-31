@@ -1,0 +1,54 @@
+import { jestKratownica, zObwiednia } from '@strzemie/edycja/uklad';
+import { zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
+import { oknoWPamieci } from '@strzemie/narzedzia';
+import { policzStopeUkladu, type Uklad } from '@strzemie/uklady';
+import { describe, expect, it } from 'vitest';
+import { rozmowa } from '../../../pakiety/narzedzia/testy/pomoc.ts';
+import { startowaStopa } from '../src/stopa/model.ts';
+import { odpowiedz } from '../src/stopa/slowa.ts';
+import { obwiednie } from '../src/uklad/obwiednia.ts';
+import { coWidac } from '../src/uklad/stan.ts';
+import { jestObliczona, widziany, wynikRamy } from '../src/uklad/wynik.ts';
+
+const CYFRY = 4;
+
+const DO_POKAZANIA_KNM = 0.05;
+
+const RAMY = ['rama', 'pietra', 'projekt', 'rama3d', 'kratownica', 'luk', 'ruszt'] as const satisfies readonly IdZaczatku[];
+
+interface ZNaglowka {
+  readonly ile: number;
+  readonly pret: string;
+}
+
+function zNaglowka(u: Uklad): ZNaglowka {
+  const co = coWidac(u, null);
+  const w = widziany(u, wynikRamy(u), co, co === 'obwiednia' ? obwiednie(u, 'sgn') : null);
+
+  if (!jestObliczona(w)) throw new Error(`Rama się nie liczy: ${w.stan}`);
+  const { M, N } = w.naj;
+  const glowna = !jestKratownica(u) && M.wartosc > DO_POKAZANIA_KNM ? M : N;
+
+  return { ile: Math.abs(glowna.wartosc), pret: glowna.pret };
+}
+
+const stan = (u: Uklad) => rozmowa(undefined, oknoWPamieci(u, 'okno', false)).wolaj('stan');
+
+describe.each(RAMY)('%s', (id) => {
+  const zwykla = zbudujZaczatek(id);
+
+  it.each([['taka, jaka powstaje', zwykla], ['z obwiednią', zObwiednia(zwykla)], ['z trzy razy większym obciążeniem', { ...zObwiednia(zwykla), obciazenia: zwykla.obciazenia.map((o) => ('q1' in o ? { ...o, q1: 3 * o.q1, q2: 3 * o.q2 } : o)) }]] as const)('%s: największa siła z nagłówka stoi w stanie na pierwszym miejscu', async (_, u) => {
+    const { ile, pret } = zNaglowka(u);
+    const [pierwsza] = (await stan(u)).liczby;
+    expect(Math.abs(pierwsza!.wartosc)).toBe(Number(ile.toPrecision(CYFRY)));
+    expect(pierwsza!.co).toContain(` w ${pret},`);
+  });
+});
+
+it('zdanie o tym, czego program nie sprawdza przy stopie, jest też w werdykcie agenta', async () => {
+  const u = startowaStopa();
+  const { pod, zle } = odpowiedz(policzStopeUkladu(u, u.elementy![0]!.id));
+  expect(zle).toBeNull();
+  const { werdykt } = await stan(u);
+  expect(werdykt.nieObejmuje.some((zdanie) => pod.endsWith(zdanie)), pod).toBe(true);
+});

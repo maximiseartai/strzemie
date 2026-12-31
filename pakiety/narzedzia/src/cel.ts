@@ -8,14 +8,14 @@ import { daSieOtworzycSlup, ID_SLUPA } from '@strzemie/edycja/slup';
 import { daSieOtworzyc, rygielRamy } from '@strzemie/edycja/rygiel';
 import { analizuj, zProjekt, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
 import { idStopy } from './okno.ts';
-import { edytorBelki, polaBelki, poprawBelke, rachunekBelki } from './rodzaje/belka.ts';
+import { edytorBelki, polaBelki, poprawBelke } from './rodzaje/belka.ts';
 import { edytorPowierzchni } from './rodzaje/powierzchnia.ts';
 import { edytorSlupa } from './rodzaje/slup.ts';
 import { edytorStopy } from './rodzaje/stopa.ts';
 import { edytorElementu, edytorStropu, elementStropu } from './rodzaje/strop.ts';
 import type { Belka, Czesc, Edytor } from './rodzaje/typ.ts';
 import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from './rodzaje/schematy.ts';
-import { edytorUkladu, zZelbetu } from './rodzaje/uklad.ts';
+import { edytorUkladu, rachunekPreta, zZelbetu } from './rodzaje/uklad.ts';
 import { jestSurowe, krokiSciezki, przyjmij } from './sciezka.ts';
 import { BladNarzedzia, opisBledow } from './typ.ts';
 import type { Liczba, Rachunek } from './wspolne.ts';
@@ -58,6 +58,7 @@ export interface Cel {
   rachunek(): Rachunek;
   liczby(): Liczba[];
   belka(): Belka;
+  sily(x: number | undefined): Liczba[] | null;
   ustaw(gdzie: string, wartosc: Json): Tresc;
   dodaj(rodzaj: string, dane: PolaJson): { tresc: Tresc; id: string };
   usun(id: string): Tresc;
@@ -84,7 +85,7 @@ const edytorRygla = (id: string): Edytor<Uklad> => {
     dane: (u) => ({ element: id, ...edytorBelki.dane(rygielRamy(u, id).poczatek) }),
     pola: (u) => polaBelki(rygielRamy(u, id).poczatek),
     czesci: (u) => edytorBelki.czesci(rygielRamy(u, id).poczatek).map((c) => (c.id.startsWith('z-ramy-') ? { ...c, co: `${c.co}, z ramy, nie zmienia się tutaj` } : c)),
-    rachunek: (u) => rachunekBelki(analiza(u).wynik),
+    rachunek: (u) => rachunekPreta(u, id),
     ustaw: (u, kroki, wartosc, gdzie) => {
       if (kroki[0] === 'dlugosc' || (kroki[0] === 'belka' && (kroki[1] === 'dlugosc' || kroki[1] === 'podpory'))) throw new BladNarzedzia('Długość i podpory rygla należą do ramy: ustaw węzeł albo prety.<id>.dlugosc bez pola element.');
 
@@ -132,6 +133,7 @@ function sprawdzone(o: RodzajOpisu, rodzaj: string, dane: PolaJson): PolaJson {
 function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, elementy: readonly string[]): Cel {
   return {
     rodzaj, co: e.co, tresc: d, elementy, dane: () => e.dane(d), czesci: () => e.czesci(d), rachunek: () => e.rachunek(d), liczby: () => e.liczby?.(d) ?? [],
+    sily: (x) => e.sily?.(d, x) ?? null,
     belka: () => {
       if (!e.belka) throw new BladNarzedzia(`To pytanie dotyczy belki, a wybrany jest ${e.co}.${elementy.length > 0 ? ` Podaj element: ${elementy.join(', ')}.` : ''}`);
 

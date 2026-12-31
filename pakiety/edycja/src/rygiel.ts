@@ -4,6 +4,7 @@ import {
 import {
   katyKierunku, kierunekSily, osiePreta, parametryWRamie, policzBezOstrzezen, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
 } from '@strzemie/uklady';
+import { SILY_RYGLA_Z_RAMY } from './zastrzezenia.ts';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
   czesciObciazenia, dlugosc, gabaryt, jestPionowy, jestZelbetowy, konce, nazwaPreta, nowyId, pret, rola, uporzadkuj, ustawBeton, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
@@ -349,6 +350,6 @@ export function rygielRamy(u0: Uklad, id: string): Rygiel {
     },
     popraw: (w) => (w.ok && zespolony ? { ...w, analiza: { ...w.analiza, sprawdzenia: w.analiza.sprawdzenia.filter((s) => s.id !== 'odrywanie' && s.id !== 'docisk') } } : w),
     slupy,
-    uwaga: 'Siły są z ramy liczonej sprężyście. Jej ugięcia z rysami i smukłości rygla program jeszcze nie sprawdza.',
+    uwaga: SILY_RYGLA_Z_RAMY,
   };
 }

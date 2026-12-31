@@ -1,6 +1,7 @@
 import { type PolaJson } from '@strzemie/edycja/json';
 import { ksztalt, modelStopy, wysokosc, type Ksztalt } from '@strzemie/edycja/stopa';
 import { rozdzialWarunku } from '@strzemie/edycja/kroki-warunku';
+import { zastrzezenieStopy } from '@strzemie/edycja/zastrzezenia';
 import { krokiStopy, zKsztaltStopy } from '@strzemie/silnik';
 import { policzStopeUkladu, zElementStopa, type Uklad } from '@strzemie/uklady';
 import { przyjmij, ustawPole } from '../sciezka.ts';
@@ -15,7 +16,7 @@ export function rachunekStopy(u: Uklad, wezel: string | null): Rachunek {
 
   if (!w.ok) return nieLiczy(zdania(w.uwagi));
 
-  return { sprawdzenia: w.wynik.sprawdzenia, bledy: [], uwagi: zdania(w.wynik.uwagi), kroki: (id) => krokiStopy(w.dane, w.wynik).filter((r) => r.id === rozdzialWarunku(id)).flatMap((r) => r.czesci.flatMap((c) => c.kroki)) };
+  return { sprawdzenia: w.wynik.sprawdzenia, bledy: [], niesprawdzone: [], nieObejmuje: [zastrzezenieStopy(w.wynik)], uwagi: w.wynik.uwagi, kroki: (id) => krokiStopy(w.dane, w.wynik).filter((r) => r.id === rozdzialWarunku(id)).flatMap((r) => r.czesci.flatMap((c) => c.kroki)) };
 }
 
 function zgodna(po: Uklad, chciane: number, jest: number, gdzie: string): Uklad {

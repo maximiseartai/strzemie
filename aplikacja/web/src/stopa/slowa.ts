@@ -1,4 +1,5 @@
-import { czegoNieSprawdza, type Sprawdzenie, type WynikStopy } from '@strzemie/silnik';
+import type { Sprawdzenie, WynikStopy } from '@strzemie/silnik';
+import { zastrzezenieStopy } from '@strzemie/edycja/zastrzezenia';
 import { wykorzystanie } from '../format.ts';
 import type { StopaUkladu } from '@strzemie/uklady';
 
@@ -48,7 +49,7 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
     return { zdanie, pod: zle.opis.replace(`${zdanie}. `, ''), zle, blad: false };
   }
   const naj = naLiscie(r.wynik.sprawdzenia).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
-  return { zdanie: 'Stopa spełnia warunki', pod: `${KROTKO.find(([id]) => id.test(naj.id))?.[1] ?? naj.nazwa} ${wykorzystanie(naj.wytezenie)}. ${czegoNieSprawdza(r.wynik.nieObejmuje)}`, zle: null, blad: false };
+  return { zdanie: 'Stopa spełnia warunki', pod: `${KROTKO.find(([id]) => id.test(naj.id))?.[1] ?? naj.nazwa} ${wykorzystanie(naj.wytezenie)}. ${zastrzezenieStopy(r.wynik)}`, zle: null, blad: false };
 }
 
 export const jestPrzebita = ({ przebicie }: WynikStopy): boolean => (przebicie?.wytezenie ?? 0) > 1;
