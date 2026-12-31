@@ -9,7 +9,9 @@ import { indeks, tex } from './zapis.ts';
 export function rozdzialSilyKrytycznej({ model }: Policzony, w: Wyboczenie): Rozdzial {
   const sciskane = model.prety.filter((p) => w.N[p.nr]! < 0);
   const wspolne = { wezly: [], sily: [] };
-  if (w.mnoznik === null) return { id: 'silaKrytyczna', tytul: 'Siła krytyczna', uwaga: 'Żaden pręt nie jest ściskany, więc układ się nie wyboczy.', czesci: [] };
+  const powod = w.uwagi.map((u) => u.tresc).join(' ') || 'Żaden pręt nie jest ściskany, więc układ się nie wyboczy.';
+
+  if (w.mnoznik === null) return { id: 'silaKrytyczna', tytul: 'Siła krytyczna', uwaga: powod, czesci: [] };
   const { mnoznik } = w;
   return {
     id: 'silaKrytyczna', tytul: 'Siła krytyczna', uwaga: null,

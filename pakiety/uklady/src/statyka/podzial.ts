@@ -4,6 +4,7 @@ import type { Osie } from '../osie.ts';
 import type { Wezel } from '../schemat.ts';
 import type { ObciazeniePrzypadku, RozlozoneObciazenia } from './obciazenia.ts';
 import { NA_PRZEDZIAL, SKLADOWE, type ObciazeniePreta } from './pret.ts';
+import type { Stan } from './rozwiaz.ts';
 import { dlugoscFali, KROK_WYKRESU, type SilaPodluzna } from './pret-sciskany.ts';
 
 /** N w każdym przedziale każdego pręta ze stanu, który je już ma. */
@@ -38,18 +39,24 @@ export function sredniaN(granice: Float64Array, sila: SilaPodluzna): number {
 
 export interface Podzielony {
   model: Model;
+  pierwsze: Int32Array;
   granice: Float64Array[];
   sily: SilaPodluzna[];
 }
 
-/** Każdy pręt jako `ile` równych kawałków. Kawałki leżą po kolei, a węzły układu zachowują swoje numery. */
-export function podzielPrety(model: Model, granice: readonly Float64Array[], sily: readonly SilaPodluzna[], ile: number): Podzielony {
-  if (ile === 1) return { model, granice: [...granice], sily: [...sily] };
+/** Każdy pręt jako kilka równych kawałków. Kawałki leżą po kolei, a węzły układu zachowują swoje numery. */
+export function podzielPrety(model: Model, granice: readonly Float64Array[], sily: readonly SilaPodluzna[], kawalki: (p: PretModelu) => number): Podzielony {
+  const ileKawalkow = model.prety.map(kawalki);
+  const pierwsze = new Int32Array(ileKawalkow.length + 1);
+  ileKawalkow.forEach((n, nr) => { pierwsze[nr + 1] = pierwsze[nr]! + n; });
+
+  if (ileKawalkow.every((n) => n === 1)) return { model, pierwsze, granice: [...granice], sily: [...sily] };
   const wezly: Wezel[] = [...model.wezly];
   const osieWezlow: (Osie | null)[] = [...model.osieWezlow];
   const wynik: Pick<Podzielony, 'granice' | 'sily'> = { granice: [], sily: [] };
   const prety = model.prety.flatMap((p): PretModelu[] => {
     const [a, b] = [model.wezly[p.od]!, model.wezly[p.do]!];
+    const ile = ileKawalkow[p.nr]!;
     const h = p.L / ile;
     const pierwszy = wezly.length;
     for (let i = 1; i < ile; i++) {
@@ -64,14 +71,103 @@ export function podzielPrety(model: Model, granice: readonly Float64Array[], sil
       const konce = new Float64Array(12).fill(Infinity);
       if (i === 0) konce.set(p.konce.subarray(0, 6), 0);
       if (i === ile - 1) konce.set(p.konce.subarray(6, 12), 6);
-      return { ...p, nr: p.nr * ile + i, od: i === 0 ? p.od : pierwszy + i - 1, do: i === ile - 1 ? p.do : pierwszy + i, L: h, konce };
+
+      return { ...p, nr: pierwsze[p.nr]! + i, od: i === 0 ? p.od : pierwszy + i - 1, do: i === ile - 1 ? p.do : pierwszy + i, L: h, konce };
     });
   });
-  return { model: { ...model, wezly, osieWezlow, prety }, ...wynik };
+
+  return { model: { ...model, wezly, osieWezlow, prety }, pierwsze, ...wynik };
+}
+
+export interface PodzieloneObciazenia extends Pick<Podzielony, 'model' | 'pierwsze'> {
+  obciazenia: RozlozoneObciazenia;
+  zPreta(sily: readonly SilaPodluzna[]): SilaPodluzna[];
+}
+
+function najblizszeGranice(g: Float64Array, ile: number): number[] {
+  const L = g[g.length - 1]!;
+  const wynik = [0];
+
+  for (let i = 1, j = 0; i < ile; i++) {
+    while (j < g.length - 1 && g[j]! < (i * L) / ile) j++;
+
+    if (j > wynik.at(-1)! && j < g.length - 1) wynik.push(j);
+  }
+
+  return [...wynik, g.length - 1];
+}
+
+export function podzielWPrzedzialach(model: Model, { przypadki, granice, pominiete }: RozlozoneObciazenia, kawalki: (p: PretModelu) => number): PodzieloneObciazenia {
+  const ciecia = model.prety.map((p) => najblizszeGranice(granice[p.nr]!, kawalki(p)));
+  const pierwsze = new Int32Array(ciecia.length + 1);
+  ciecia.forEach((c, nr) => { pierwsze[nr + 1] = pierwsze[nr]! + c.length - 1; });
+
+  if (ciecia.every((c) => c.length === 2)) return { model, pierwsze, obciazenia: { przypadki, granice, pominiete }, zPreta: (sily) => [...sily] };
+  const wezly: Wezel[] = [...model.wezly];
+  const osieWezlow: (Osie | null)[] = [...model.osieWezlow];
+
+  const prety = model.prety.flatMap((p): PretModelu[] => {
+    const [a, b] = [model.wezly[p.od]!, model.wezly[p.do]!];
+    const [g, c] = [granice[p.nr]!, ciecia[p.nr]!];
+
+    const nowe = c.slice(1, -1).map((j) => {
+      const t = g[j]! / p.L;
+      osieWezlow.push(null);
+
+      return wezly.push({ id: `${p.dane.id}/${j}`, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t }) - 1;
+    });
+
+    const numery = [p.od, ...nowe, p.do];
+
+    return c.slice(1).map((j, i): PretModelu => {
+      const konce = new Float64Array(12).fill(Infinity);
+
+      if (i === 0) konce.set(p.konce.subarray(0, 6), 0);
+
+      if (j === g.length - 1) konce.set(p.konce.subarray(6, 12), 6);
+
+      return { ...p, nr: pierwsze[p.nr]! + i, od: numery[i]!, do: numery[i + 1]!, L: g[j]! - g[c[i]!]!, konce };
+    });
+  });
+
+  const naKawalki = <T>(f: (nr: number, od: number, dokad: number, ostatni: boolean) => T): T[] =>
+    ciecia.flatMap((c, nr) => c.slice(1).map((j, i) => f(nr, c[i]!, j, j === granice[nr]!.length - 1)));
+
+  return {
+    model: { ...model, wezly, osieWezlow, prety }, pierwsze,
+    zPreta: (sily) => naKawalki((nr, od, dokad) => sily[nr]!.subarray(3 * od, 3 * dokad)),
+    obciazenia: {
+      pominiete, granice: naKawalki((nr, od, dokad) => granice[nr]!.slice(od, dokad + 1).map((x) => x - granice[nr]![od]!)),
+      przypadki: przypadki.map((c) => ({
+        ...c, wezly: Float64Array.from({ length: 6 * wezly.length }, (_, i) => c.wezly[i] ?? 0),
+        ruchPodpor: c.ruchPodpor && Float64Array.from({ length: 6 * wezly.length }, (_, i) => c.ruchPodpor![i] ?? 0),
+        prety: naKawalki((nr, od, dokad, ostatni) => {
+          const o = c.prety[nr];
+
+          if (!o) return null;
+          const skoki = o.skoki && o.skoki.slice(SKLADOWE * od, SKLADOWE * (dokad + 1));
+
+          if (!ostatni) skoki?.fill(0, SKLADOWE * (dokad - od));
+
+          return { ...o, skoki, ciagle: o.ciagle && o.ciagle.subarray(2 * SKLADOWE * od, 2 * SKLADOWE * dokad) };
+        }),
+      })),
+    },
+  };
+}
+
+export function sklejStan({ prety, wezly }: Model, pierwsze: Int32Array, s: Stan): Stan {
+  const konce = new Float64Array(12 * prety.length);
+  prety.forEach((_, nr) => {
+    konce.set(s.konce.subarray(12 * pierwsze[nr]!, 12 * pierwsze[nr]! + 6), 12 * nr);
+    konce.set(s.konce.subarray(12 * pierwsze[nr + 1]! - 6, 12 * pierwsze[nr + 1]!), 12 * nr + 6);
+  });
+
+  return { ruch: s.ruch.slice(0, 6 * wezly.length), reakcje: s.reakcje.slice(0, 6 * wezly.length), konce, laczniki: s.laczniki, W: s.W };
 }
 
 /** N na odcinku pręta, z granicami od zera. */
-function wytnij(granice: Float64Array, sila: SilaPodluzna, od: number, dokad: number): { granice: Float64Array; sila: SilaPodluzna } {
+export function wytnij(granice: Float64Array, sila: SilaPodluzna, od: number, dokad: number): { granice: Float64Array; sila: SilaPodluzna } {
   const g = [0];
   const s: number[] = [];
   const prog = 1e-9 * granice[granice.length - 1]!;
