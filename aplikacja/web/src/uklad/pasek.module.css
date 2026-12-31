@@ -1,6 +1,10 @@
 /* Zdanie i to, co pod nim, mają zawsze tyle samo miejsca, więc narzędzia stoją w czasie rysowania w miejscu. */
 .zdania {
-  min-height: calc(2.3 * var(--t-3) + var(--odstep-kontrolki) + 3 * var(--t-2));
+  --wiersze-pod: 2;
+  min-height: calc(2.3 * var(--t-3) + var(--odstep-kontrolki) + 1.5 * var(--wiersze-pod) * var(--t-2));
+}
+.zdania[data-miejsce='stopa'] {
+  --wiersze-pod: 4;
 }
 .zdania h1 {
   min-height: 0;
