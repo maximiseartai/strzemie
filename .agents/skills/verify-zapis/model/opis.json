@@ -95,7 +95,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "5e281d2124e3",
+  "potwierdzono": "0d630e567fce",
   "skroty": {
     "aplikacja/web/src/api/zapis.ts#odlozNiezapisana": "233624af1fc919ed",
     "aplikacja/web/src/api/zapis.ts#zamienPoZapisie": "d20634333f919017",
@@ -106,8 +106,9 @@
     "aplikacja/web/src/api/zapis.ts#zapiszKopie": "77c618e4dd338896",
     "aplikacja/web/src/api/zapis.ts#ponawiajBezSerwera": "ee60ef8e59da7c93",
     "aplikacja/web/src/api/zapis.ts#sprawdzKopieZLista": "03ca8043bcb261cb",
-    "aplikacja/web/src/api/zapis.ts#uruchomZapis": "44983b21acb2b4a4",
-    "aplikacja/web/src/api/odlozone.ts#zabierzSwoje": "fe453e66286c51ab",
+    "aplikacja/web/src/api/zapis.ts#otworzOstatniZListyGdyPamiecOknaZniknela": "951998c257f89430",
+    "aplikacja/web/src/api/zapis.ts#uruchomZapis": "55e16bf855ea1c94",
+    "aplikacja/web/src/api/odlozone.ts#zabierzSwoje": "f9c7652d2eea9f18",
     "aplikacja/web/src/api/odlozone.ts#odlozDoPowrotuKarty": "e9f0dab433fddb24",
     "aplikacja/web/src/api/odlozone.ts#odlozPrzyZmianieBelki": "ee527d3a2a96d892",
     "aplikacja/web/src/api/odlozone.ts#zapiszOdlozone": "00963aefaae9f118",
