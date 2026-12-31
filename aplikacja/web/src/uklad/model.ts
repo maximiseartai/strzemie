@@ -4,7 +4,7 @@
  * Węzłów nikt nie stawia, powstają na końcach prętów. Koniec, który dotyka pręta, jest z nim połączony. Nazwa pręta to litery jego węzłów,
  * więc silnik w swoich zdaniach mówi o tym samym, co widać na ekranie.
  */
-import { ID_CIEZARU_WLASNEGO, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
+import { ID_CIEZARU_WLASNEGO, KOMBINACYJNE, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import { zKlimatem } from '@strzemie/klimat';
 import {
   ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad, type Wektor, type Wezel,
@@ -821,8 +821,6 @@ export function zParametrami(u: Uklad, przed: Parametry, po: Parametry): Uklad {
 
   return zmienione.length === 0 ? u : { ...u, obwiednia: { ...u.obwiednia, ...Object.fromEntries(zmienione.map((k) => [k, po[k]])) } };
 }
-
-const KOMBINACYJNE = ['kombinacja', 'gammaGsup', 'gammaGinf', 'gammaQ', 'ksi', 'szachownica'] as const satisfies readonly (keyof Parametry)[];
 
 export const pochodzenie = (u: Uklad, o: ObciazenieUkladu): IdOddzialywania => u.przypadki.find((p) => p.id === o.przypadek)!.dzialanie;
 

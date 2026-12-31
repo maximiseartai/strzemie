@@ -1142,7 +1142,7 @@
   "pakiety/strop/src/rzut.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/no-unknown-parameters":2,"anti-slop/require-readable-spacing":21,"repo/bez-komentarzy":11,"unicorn/consistent-function-scoping":2,"unicorn/no-array-sort":1},
   "pakiety/strop/src/schemat.ts": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":26},
   "pakiety/strop/src/sily.ts": {"anti-slop/require-readable-spacing":55,"repo/bez-komentarzy":25,"unicorn/consistent-function-scoping":1},
-  "pakiety/strop/src/slup.ts": {"anti-slop/require-readable-spacing":11,"repo/bez-komentarzy":8,"unicorn/consistent-function-scoping":1},
+  "pakiety/strop/src/slup.ts": {"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":7,"unicorn/consistent-function-scoping":1},
   "pakiety/strop/src/sprawdz.ts": {"anti-slop/no-known-value-widening":5,"repo/bez-komentarzy":26,"unicorn/consistent-function-scoping":1},
   "pakiety/strop/src/zbuduj.ts": {"anti-slop/require-readable-spacing":20,"repo/bez-komentarzy":9,"unicorn/consistent-function-scoping":5},
   "pakiety/strop/src/zebranie.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/require-readable-spacing":43,"unicorn/consistent-function-scoping":2,"unicorn/no-array-sort":2},

@@ -6,7 +6,7 @@
  * dla każdego z osobna najgorszy układ wybiera się wprost z listy skutków przypadków. Regułę zna `kombinacje.ts` silnika.
  */
 import {
-  najgorszyUkladStanu, nowyProjekt, PARAMETRY_PL, zbudujModel as zbudujModelBelki, type Model as ModelBelki, type Parametry, type Przypadek, type StanKombinacji, type Uwaga,
+  KOMBINACYJNE, najgorszyUkladStanu, PARAMETRY_PL, type Parametry, type ParametryKombinacji, type Przypadek, type StanKombinacji, type Sytuacja, type Uwaga, type WarunkiKombinacji,
 } from '@strzemie/silnik';
 import { ciagPreta } from './ciagi.ts';
 import { przechylRamy, stanyPrzechylu, type Przechyl } from './imperfekcje.ts';
@@ -50,8 +50,7 @@ export interface RamaWKombinacjach {
   wersje: readonly WersjaRamy[];
   przechyl: Przechyl | null;
   parametry: ParametryKombinacji;
-  /** To, o co pytają kombinacje silnika: współczynniki i rodzaj każdego przypadku, bez sił. */
-  model: ModelBelki;
+  /** Rodzaj każdego przypadku, bez sił. */
   przypadki: readonly Przypadek[];
   uwagi: Uwaga[];
 }
@@ -64,10 +63,6 @@ export interface KombinacjaRamy {
   /** Po jednym na `opis`, razem ze zwrotem, więc ujemny znaczy przeciwną stronę. */
   mnozniki: number[];
 }
-
-const KOMBINACYJNE = ['kombinacja', 'gammaGsup', 'gammaGinf', 'gammaQ', 'ksi', 'szachownica'] as const satisfies readonly (keyof Parametry)[];
-
-export type ParametryKombinacji = Pick<Parametry, (typeof KOMBINACYJNE)[number]>;
 
 const tylkoKombinacyjne = (p: Partial<Parametry>): ParametryKombinacji => Object.fromEntries(KOMBINACYJNE.map((k) => [k, p[k] ?? PARAMETRY_PL[k]])) as ParametryKombinacji;
 
@@ -105,7 +100,6 @@ function policzRame(uklad: Uklad, parametry: ParametryKombinacji, przechyl: Prze
 
   return {
     ok: true, rama, uwagi: ostrzezenia(rama), opis, przechyl: jaki, wersje: wersjeRamy(rama, jaki), parametry,
-    model: zbudujModelBelki({ ...nowyProjekt(), parametry: { ...PARAMETRY_PL, ...parametry } }),
     przypadki: opis.map(({ zrodlo, przeslo, zwrot }): Przypadek => ({ ...tozsamosc(zrodlo, przeslo, zwrot), ...BEZ_SIL })),
   };
 }
@@ -141,9 +135,11 @@ export function skutki({ rama: { stany }, opis }: Pick<RamaWKombinacjach, 'rama'
   return Float64Array.from(opis, ({ zwrot }, k) => (zwrot ?? 1) * (f(stany[k]!) + (dodatek ? znak * f(dodatek[k]!) : 0)));
 }
 
+export const warunkiRamy = ({ parametry }: Pick<RamaWKombinacjach, 'parametry'>, sytuacja?: Sytuacja): WarunkiKombinacji => ({ projekt: { parametry }, ...(sytuacja && { sytuacja }) });
+
 /** Układ jednej wersji, w którym podany skutek jest największy. @param dzialajace z `skutki` */
-export function najgorszaWWersji(r: RamaWKombinacjach, { strona }: WersjaRamy, stan: StanKombinacji, dzialajace: Float64Array, sytuacja?: 'trwala' | 'wyjatkowa'): KombinacjaRamy & { skutek: number } {
-  const { mnozniki, skutek } = najgorszyUkladStanu(sytuacja ? { ...r.model, sytuacja } : r.model, r.przypadki, stan, dzialajace);
+export function najgorszaWWersji(r: RamaWKombinacjach, { strona }: WersjaRamy, stan: StanKombinacji, dzialajace: Float64Array, sytuacja?: Sytuacja): KombinacjaRamy & { skutek: number } {
+  const { mnozniki, skutek } = najgorszyUkladStanu(warunkiRamy(r, sytuacja), r.przypadki, stan, dzialajace);
 
   return { strona, skutek, mnozniki: Array.from(mnozniki, (c, k) => c * (r.opis[k]!.zwrot ?? 1)) };
 }
