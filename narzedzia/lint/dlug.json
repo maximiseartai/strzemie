@@ -1129,7 +1129,7 @@
   "pakiety/strop/src/droga.ts": {"anti-slop/require-readable-spacing":17,"repo/bez-komentarzy":14},
   "pakiety/strop/src/drogi.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/require-readable-spacing":11,"repo/bez-komentarzy":5,"unicorn/no-array-sort":1},
   "pakiety/strop/src/graf.ts": {"anti-slop/require-readable-spacing":25,"repo/bez-komentarzy":12,"unicorn/consistent-function-scoping":1,"unicorn/no-array-reverse":1},
-  "pakiety/strop/src/index.ts": {"anti-slop/require-readable-spacing":17,"repo/bez-komentarzy":1},
+  "pakiety/strop/src/index.ts": {"anti-slop/require-readable-spacing":16,"repo/bez-komentarzy":1},
   "pakiety/strop/src/na-uklad.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/no-object-parameters":2,"anti-slop/no-unknown-parameters":2,"anti-slop/no-unsafe-dictionary-type":1,"anti-slop/require-readable-spacing":31,"no-shadow":1,"repo/bez-komentarzy":21,"unicorn/consistent-function-scoping":6},
   "pakiety/strop/src/nad-zebrem.ts": {"anti-slop/require-readable-spacing":15,"repo/bez-komentarzy":5},
   "pakiety/strop/src/odpornosc.ts": {"anti-slop/require-readable-spacing":2},

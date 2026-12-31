@@ -111,6 +111,8 @@ export { oparcieWModelu, oparcieWPlycie, oparcieWProjekcie, type Oparcie } from 
 
 export { rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
 
+export { szerokosciWspolpracujace, type PolowyPlyty, type SzerokoscWMiejscu } from './przekroj/szerokosc-polki.ts';
+
 export { silyZTablic, wspolczynnikiTablic, type SilyZTablic, type WierszTablic } from './statyka/tablice.ts';
 
 
