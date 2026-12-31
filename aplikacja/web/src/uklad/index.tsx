@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { BookOpen, Eye } from 'lucide-react';
 import { Granica } from '../powloka/Granica.tsx';
 import { ArkuszKlimatu } from '../klimat/Arkusz.tsx';
-import { KolumnaKlimatu } from '../klimat/Kolumna.tsx';
+import { DaneKlimatu, OdpowiedzKlimatu } from '../klimat/Kolumna.tsx';
 import { ZPaskami, type ZakladkaPaska } from '../powloka/Paski.tsx';
 import { useUklad as useUkladOkna, useZasloniete } from '../powloka/uklad.ts';
 import { useUklad } from '../stan/uklad.ts';
@@ -11,7 +11,8 @@ import { useWidok } from '../stan/widok.ts';
 import { useKlawisze } from './klawisze.ts';
 import { jestKratownica } from './model.ts';
 import { wspolnyProfil } from './profil.ts';
-import { Kolumna } from './Narzedzia.tsx';
+import { Rysowanie } from './Narzedzia.tsx';
+import { Odpowiedz } from './Odpowiedz.tsx';
 import NormaRamy from './Norma.tsx';
 import { ObliczeniaRamy } from './Obliczenia.tsx';
 import { Plotno } from './Plotno.tsx';
@@ -50,9 +51,8 @@ export default function EkranKonstrukcji() {
   if (!uklad) return null;
   const naKlimacie = widok === 'klimat';
   const Dokument = naKlimacie ? ArkuszKlimatu : widok === 'wykresy' ? WykresyKonstrukcji : widok === 'obliczenia' && zObwiednia ? ObliczeniaRamy : null;
-  const Lewa = naKlimacie ? KolumnaKlimatu : Kolumna;
   return (
-    <ZPaskami srodek={Dokument ? 'dokument' : 'bryla'} szczegoly={zObwiednia ? Z_NORMA : SZCZEGOLY} kolumna={<Granica><Lewa telefon={telefon} /></Granica>}>
+    <ZPaskami srodek={Dokument ? 'dokument' : 'bryla'} szczegoly={zObwiednia ? Z_NORMA : SZCZEGOLY} odpowiedz={naKlimacie ? <OdpowiedzKlimatu /> : <Odpowiedz telefon={telefon} />} dane={naKlimacie ? <DaneKlimatu /> : <Rysowanie telefon={telefon} />}>
       <Granica>{Dokument ? <Dokument telefon={telefon} /> : <Rysunek telefon={telefon} />}</Granica>
     </ZPaskami>
   );

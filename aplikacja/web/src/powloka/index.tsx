@@ -91,16 +91,11 @@ export default function Powloka() {
 function Belka() {
   const telefon = useUklad() === 'telefon';
   const widok = useWidok((s) => s.widok);
-  const daneWidoczne = useWidok((s) => {
-    if (!telefon) return true;
-    if (s.panel !== null || s.otwarte === 'warunki') return false;
-    return s.widok === '3d' || s.otwarte !== null;
-  });
-  const grupaNaTelefonie = useWidok((s) => telefon && s.otwarte !== null);
+  const otwarte = useWidok((s) => s.otwarte);
   const zRamy = useDokument((d) => !jestBelka(d.tresc));
   const Widok = WIDOKI.find((w) => w.id === widok)?.Widok;
   return (
-    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} kolumna={<Granica><Odpowiedz />{daneWidoczne && !grupaNaTelefonie && !zRamy ? <ZnajdzBelke /> : null}{daneWidoczne ? <Dane /> : null}</Granica>}>
+    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} otwarte={otwarte} odpowiedz={<Odpowiedz />} dane={<>{(telefon && otwarte !== null) || zRamy ? null : <ZnajdzBelke />}<Dane /></>}>
       <Granica><Suspense fallback={<Wczytywanie />}>{Widok ? <div className={css.widok}><Widok /></div> : <Bryla />}</Suspense></Granica>
     </ZPaskami>
   );

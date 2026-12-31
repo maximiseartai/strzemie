@@ -10,7 +10,6 @@ import { liczba, zJednostka } from '../format.ts';
 import { nowaPowierzchnia } from '../api/zapis.ts';
 import { pusta as pustaPowierzchnia } from '../powierzchnia/wzory.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
-import { useWidok } from '../stan/widok.ts';
 import { Wiecej } from '../dane/pola.tsx';
 import { useUklad as useUkladOkna } from '../powloka/uklad.ts';
 import { KRESKA, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
@@ -30,7 +29,7 @@ import {
 } from './model.ts';
 import { maNaprezenia, otworzNaprezenia } from './naprezenia.ts';
 import { dodajOsiadanie, trzymaneRuchy } from './osiadanie.ts';
-import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx';
+import { NastepnyKrok, pierwszaZla, useOceny } from './Odpowiedz.tsx';
 import { maWlasnyWidok, otworzPretRamy } from './otworz.ts';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
 import { PolaOsi } from './Osie.tsx';
@@ -58,26 +57,20 @@ const NARZEDZIA: readonly { id: Narzedzie; nazwa: string; znak: Znak }[] = [
   { id: 'sila', nazwa: 'Siła', znak: ZNAK_OBCIAZENIA.sila }, { id: 'rozlozone', nazwa: 'Obciążenie', znak: ZNAK_OBCIAZENIA.liniowe }, { id: 'moment', nazwa: 'Moment', znak: ZNAK_OBCIAZENIA.moment },
 ];
 
-export function Kolumna({ telefon }: { telefon: boolean }) {
+export function Rysowanie({ telefon }: { telefon: boolean }) {
   const jestZaznaczenie = useRysowanie((s) => s.zaznaczone !== null);
   const rysuje = useRysowanie((s) => s.narzedzie !== null);
   const u = useUklad((s) => s.uklad)!;
   const lista = u.obwiednia ? <Schematy u={u} /> : null;
-  // Wykresy i zestawienia biorą na telefonie cały ekran, tak jak przy belce. Narzędzia i dane czekają pod rysunkiem.
-  const samoZdanie = useWidok((s) => telefon && s.widok !== '3d');
-  if (samoZdanie) return <Odpowiedz telefon />;
   return (
-    <>
-      <Odpowiedz telefon={telefon} />
-      <section className={css.pasek} aria-label="Rysowanie" onKeyDown={klawiszPola}>
-        {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, więc rysunek nie zmienia wysokości, a potem do zaznaczonej rzeczy. */}
-        {telefon && rysuje ? <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone zwiezle /></>
-          : telefon && jestZaznaczenie ? <Zaznaczone />
-            // Rama ze schematami jest już narysowana, więc najpierw stoi to, co się z niej czyta, a narzędzia czekają niżej.
-              : lista && !telefon ? <>{lista}<Zaznaczone /><NastepnyKrok /><Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><DaneKonstrukcji /></>
-                : <><Narzedzia />{lista}<NastepnyKrok /><PolaZaczatku /><OpcjeNarzedzia /><Zaznaczone /><DaneKonstrukcji /></>}
-      </section>
-    </>
+    <section className={css.pasek} aria-label="Rysowanie" onKeyDown={klawiszPola}>
+      {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, więc rysunek nie zmienia wysokości, a potem do zaznaczonej rzeczy. */}
+      {telefon && rysuje ? <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone zwiezle /></>
+        : telefon && jestZaznaczenie ? <Zaznaczone />
+          // Rama ze schematami jest już narysowana, więc najpierw stoi to, co się z niej czyta, a narzędzia czekają niżej.
+            : lista && !telefon ? <>{lista}<Zaznaczone /><NastepnyKrok /><Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><DaneKonstrukcji /></>
+              : <><Narzedzia />{lista}<NastepnyKrok /><PolaZaczatku /><OpcjeNarzedzia /><Zaznaczone /><DaneKonstrukcji /></>}
+    </section>
   );
 }
 
