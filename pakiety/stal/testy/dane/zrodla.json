@@ -7,7 +7,8 @@
   "SX003": {
     "zrodlo": "Access Steel SX003a, belka wolnopodparta z pośrednimi stężeniami bocznymi, https://www.piks.com.pl/wp-content/uploads/2015/05/SX003a-EN-PL.pdf",
     "profil": "IPE 400", "gatunek": "S235", "L": 15, "obliczeniowe": 8.71, "stezenia": [2.5, 5, 7.5, 10, 12.5],
-    "wynik": { "A": 84.46, "Iy": 23130, "Iz": 1318, "It": 51.08, "Iw": 490000, "WelY": 1156, "WplY": 1307, "MEd": 244.97, "VEd": 65.33, "smuklosc_pasa": 4.79, "smuklosc_srodnika": 38.49, "McRd": 307.15 }
+    "wynik": { "A": 84.46, "Iy": 23130, "Iz": 1318, "It": 51.08, "Iw": 490000, "WelY": 1156, "WplY": 1307, "MEd": 244.97, "VEd": 65.33, "smuklosc_pasa": 4.79, "smuklosc_srodnika": 38.49, "McRd": 307.15 },
+    "uproszczona": { "Ifz": 658.34, "Afz": 31.54, "ifz": 4.57, "lambda1": 93.9, "lambdaF": 0.583, "granica": 0.627 }
   },
   "SX007": {
     "zrodlo": "Access Steel SX007a, belka z bocznym stężeniem w punkcie przyłożenia obciążenia, https://www.piks.com.pl/wp-content/uploads/2015/05/SX007a-EN-PL.pdf",

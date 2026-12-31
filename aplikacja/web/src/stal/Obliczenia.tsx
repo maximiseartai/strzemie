@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, GraduationCap } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
-import type { GrupaKrokow } from '@strzemie/stal';
+import { krokiUproszczone, zwichrzenieUproszczone, type GrupaKrokow } from '@strzemie/stal';
 import type { BelkaStalowaUkladu } from '@strzemie/uklady';
-import { wykorzystanie } from '../format.ts';
+import { wykorzystanie, zJednostka } from '../format.ts';
 import { stopkaKartki } from '../obliczenia/norma.ts';
 import { Tok } from '../obliczenia/Slad.tsx';
 import { Tekst } from '../obliczenia/Tekst.tsx';
@@ -26,11 +26,14 @@ export function Obliczenia({ b }: { b: BelkaStalowaUkladu }) {
     lista.current?.querySelector(`[data-rozdzial="${CSS.escape(wskazane)}"]`)?.scrollIntoView({ block: 'start' });
   }, [wskazane]);
 
+  const uproszczona = zwichrzenieUproszczone(b.belka, b.wynik);
+  const kroki = b.kroki.flatMap((g) => (g.id === 'stal-zwichrzenie' ? [g, krokiUproszczone(b.belka, b.wynik)!] : [g]));
+
   return (
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
       <ListaZwijanych.Calosc multiple value={otwarte} onValueChange={ustawOtwarte}>
-        {b.kroki.map((g) => <Rozdzial key={g.id} g={g} s={b.sprawdzenia.find((q) => q.id === g.id) ?? null} nauka={nauka} onNauka={ustawNauke} />)}
+        {kroki.map((g) => <Rozdzial key={g.id} g={g} s={b.sprawdzenia.find((q) => q.id === g.id) ?? null} sama={g.id === 'zwichrzenie-uproszczone' && uproszczona ? zJednostka(uproszczona.MbRdKNm, 'moment') : null} nauka={nauka} onNauka={ustawNauke} />)}
       </ListaZwijanych.Calosc>
       <div className={css.norma}>
         <p>{stopkaKartki(['stal'])}</p>
@@ -40,13 +43,14 @@ export function Obliczenia({ b }: { b: BelkaStalowaUkladu }) {
   );
 }
 
-function Rozdzial({ g, s, nauka, onNauka }: { g: GrupaKrokow; s: Sprawdzenie | null; nauka: boolean; onNauka: (tak: boolean) => void }) {
+function Rozdzial({ g, s, sama, nauka, onNauka }: { g: GrupaKrokow; s: Sprawdzenie | null; sama: string | null; nauka: boolean; onNauka: (tak: boolean) => void }) {
   return (
     <ListaZwijanych.Pozycja value={g.id} className={css.pozycja} data-status={s?.status} data-rozdzial={g.id}>
       <ListaZwijanych.Tytul render={<h3 />}>
         <ListaZwijanych.Naglowek className={css.naglowek}>
           <span className={css.nazwa}>{g.nazwa}</span>
           {s ? <Porownanie s={s} /> : null}
+          {sama ? <span className={css.porownanie}>{sama}</span> : null}
           <ChevronDown size={16} className={css.strzalka} aria-hidden />
         </ListaZwijanych.Naglowek>
       </ListaZwijanych.Tytul>

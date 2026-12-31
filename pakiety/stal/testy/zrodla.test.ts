@@ -5,6 +5,7 @@ import { policzBelke, type BelkaStalowa } from '../src/belka.ts';
 import { zwichrzenieZEnergii, type SilaSkupiona } from '../src/energia.ts';
 import { E_MPA, G_MPA } from '../src/gatunki.ts';
 import { nosnoscScinaniaN, nosnoscZginaniaNmm, poleScinania } from '../src/nosnosc.ts';
+import { zwichrzenieUproszczone } from '../src/pas-zastepczy.ts';
 import { przekrojDwuteowy, type PrzekrojDwuteowy } from '../src/przekroj.ts';
 import { obciazenieBelki } from '../src/obciazenie.ts';
 import { wspolczynnikZwichrzenia, type KrzywaZwichrzenia } from '../src/zwichrzenie.ts';
@@ -13,7 +14,7 @@ type Liczby = Record<string, number>;
 
 interface Zrodla {
   SX001: { profil: string; L: number; rozstaw: number; stale: number; zmienne: number; kc: number; wynik: Liczby };
-  SX003: { profil: string; L: number; obliczeniowe: number; stezenia: number[]; wynik: Liczby };
+  SX003: { profil: string; L: number; obliczeniowe: number; stezenia: number[]; wynik: Liczby; uproszczona: Liczby };
   SX007: { przekroj: PrzekrojDwuteowy; fy: number; L: number; wlasny: number; sila: number; kc: number; wynik: Liczby };
   JRC: { przyklady: { nazwa: string; WplY: number; fy: number; Mcr: number; krzywa: KrzywaZwichrzenia; wynik: Liczby; odchylka: number }[] };
   SN003: { momentyNaKoncach: [number, number][]; poprzeczne: { nazwa: string; obciazenie: 'rownomierne' | 'sila'; utwierdzona: boolean; C1: number; C2: number }[] };
@@ -62,6 +63,39 @@ it('SX003: stężenia co 2,5 m sprawiają, że o belce 15 m decyduje przekrój, 
 
   porownaj({ ...charakterystyki(p), MEd: w.MEdKNm, VEd: w.VEdKN, smuklosc_pasa: w.klasa.pas.smuklosc, smuklosc_srodnika: w.klasa.srodnik.smuklosc, McRd: w.McRdKNm }, wynik, 0.002);
   expect(w.MbRdKNm).toBeGreaterThan(w.MEdKNm);
+});
+
+it('SX003, metoda uproszczona: źródło zwalnia belkę z obliczeń z granicą 0,5, a z polską granicą 0,4 trzeba ją policzyć i też wystarcza', () => {
+  const { profil, L, obliczeniowe, stezenia, uproszczona } = zrodla.SX003;
+  const p = przekrojDwuteowy(profil)!;
+  const belka = { rozpietoscM: L, przekroj: p, gatunek: 'S235', obliczenioweKNm: obliczeniowe, charakterystyczneKNm: obliczeniowe, ktoTrzyma: { rodzaj: 'belki', gdzieM: stezenia }, obciazenieNa: 'gornyPas', metoda: 'walcowane', ugiecieGraniczne: 250 } as const;
+  const z = zwichrzenieUproszczone(belka, policz(belka))!;
+
+  porownaj({ Ifz: z.przekroj.I / 1e4, Afz: z.przekroj.A / 100, ifz: z.przekroj.i / 10, lambda1: z.lambda1, lambdaF: z.lambdaF / z.kc, granica: (z.granica * 0.5) / 0.4 }, uproszczona, 0.003);
+  expect(z.lambdaF).toBeGreaterThan(z.granica);
+  expect(z.MbRdKNm).toBeLessThan(policz(belka).McRdKNm);
+  expect(z.MbRdKNm).toBeGreaterThan(z.najwiekszyKNm);
+});
+
+const obciazona = (nazwa: string, L: number, obliczenioweKNm: number) => {
+  const belka = { rozpietoscM: L, przekroj: przekrojDwuteowy(nazwa)!, gatunek: 'S235', obliczenioweKNm, charakterystyczneKNm: obliczenioweKNm, ktoTrzyma: { rodzaj: 'nikt' }, obciazenieNa: 'gornyPas', metoda: 'walcowane', ugiecieGraniczne: 250 } as const;
+  const w = policz(belka);
+
+  return { dokladna: w.MbRdKNm, uproszczona: zwichrzenieUproszczone(belka, w)!.MbRdKNm, przekroju: w.McRdKNm };
+};
+
+it('metoda uproszczona jest ostrożniejsza: belka obciążona do nośności z momentu krytycznego jej nie spełnia, a krótka i gruba spełnia obie', () => {
+  for (const nazwa of ['IPE 200', 'IPE 300', 'IPE 400', 'HEB 200']) {
+    for (const L of [5, 6, 8, 10]) {
+      const q = (8 * obciazona(nazwa, L, 1).dokladna) / L ** 2;
+
+      expect(obciazona(nazwa, L, q).uproszczona, `${nazwa}, ${L} m`).toBeLessThan(obciazona(nazwa, L, q).dokladna);
+    }
+  }
+
+  const { dokladna, uproszczona, przekroju } = obciazona('HEB 300', 2, 400);
+
+  expect([dokladna, uproszczona]).toEqual([przekroju, przekroju]);
 });
 
 it('SX007: siła w środku, w miejscu, które coś trzyma z boku. C1 ze źródła pomija spaczenie, więc moment z energii jest od niego do 4% większy', () => {

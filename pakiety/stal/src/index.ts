@@ -12,7 +12,9 @@ export { ciezarBelkiKNm, obciazenieBelki, type ObciazenieBelki, type SkladnikObc
 
 export { sprawdzeniaBelki, type IdSprawdzeniaStali } from './sprawdzenia.ts';
 
-export { krokiBelki, type GrupaKrokow, type PasStropu } from './kroki.ts';
+export { krokiBelki, krokiUproszczone, type GrupaKrokow, type PasStropu } from './kroki.ts';
+
+export { zwichrzenieUproszczone, type PasZastepczy } from './pas-zastepczy.ts';
 
 export { belkaZProfilem, dobierzProfil, probaProfilu, type BelkaBezProfilu, type Dobor, type ProbaProfilu } from './dobor.ts';
 

@@ -72,30 +72,42 @@ export function trzymanieZBoku(kto: KtoTrzymaPas, { h }: PrzekrojDwuteowy): Trzy
 }
 
 function najgorszyZeScinaniem({ rozpietoscM: L, obliczenioweKNm: q, przekroj }: BelkaStalowa, W: number, fy: number): WynikBelki['zeScinaniem'] {
-  if (scinanieKN(q, L, 0) * KN <= 0.5 * nosnoscScinaniaN(przekroj, fy)) return null;
+  const polowaNosnosciKN = (0.5 * nosnoscScinaniaN(przekroj, fy)) / KN;
+  const [naPodporze, dokadM] = [scinanieKN(q, L, 0), L / 2 - polowaNosnosciKN / q];
+
+  if (naPodporze <= polowaNosnosciKN) return null;
 
   return Array.from({ length: PRZEKROJOW_NA_POLOWIE + 1 }, (_, i) => {
-    const xM = (L / 2) * (i / PRZEKROJOW_NA_POLOWIE);
+    const xM = dokadM * (i / PRZEKROJOW_NA_POLOWIE);
     const [MEdKNm, VEdKN] = [momentKNm(q, L, xM), scinanieKN(q, L, xM)];
 
     return { xM, MEdKNm, VEdKN, MVRdKNm: nosnoscZeScinaniemNmm(przekroj, W, fy, VEdKN * KN) / KNM };
   }).reduce((a, b) => (b.MEdKNm / b.MVRdKNm > a.MEdKNm / a.MVRdKNm ? b : a));
 }
 
-function najostrzejszyOdcinek({ rozpietoscM: L, obliczenioweKNm: q, ktoTrzyma }: BelkaStalowa): { odcinekM: readonly [number, number]; Cm: number } {
+export interface OdcinekBelki {
+  odcinekM: readonly [number, number];
+  Cm: number;
+  najwiekszyKNm: number;
+}
+
+export function odcinkiMiedzyStezeniami({ rozpietoscM: L, obliczenioweKNm: q, ktoTrzyma }: BelkaStalowa): OdcinekBelki[] {
   const punkty = ktoTrzyma.rodzaj === 'belki' ? ktoTrzyma.gdzieM.filter((x) => x > 0 && x < L).toSorted((a, b) => a - b) : [];
   const granice = [0, ...punkty, L];
 
-  const odcinki = granice.slice(1).map((b, i) => {
+  return granice.slice(1).map((b, i) => {
     const a = granice[i]!;
     const [Ma, Mb, Ms] = [a, b, (a + b) / 2].map((x) => momentKNm(q, L, x)) as [number, number, number];
 
-    return { odcinekM: [a, b] as const, Cm: rownowaznyMoment([Ma, Mb], Ms), najwiekszy: Math.max(Ma, Mb, a < L / 2 && L / 2 < b ? momentKNm(q, L, L / 2) : 0) };
+    return { odcinekM: [a, b] as const, Cm: rownowaznyMoment([Ma, Mb], Ms), najwiekszyKNm: Math.max(Ma, Mb, a < L / 2 && L / 2 < b ? momentKNm(q, L, L / 2) : 0) };
   });
+}
 
-  const szczyt = Math.max(...odcinki.map((o) => o.najwiekszy));
+function najostrzejszyOdcinek(belka: BelkaStalowa): OdcinekBelki {
+  const odcinki = odcinkiMiedzyStezeniami(belka);
+  const szczyt = Math.max(...odcinki.map((o) => o.najwiekszyKNm));
 
-  return odcinki.filter((o) => o.najwiekszy >= szczyt * (1 - 1e-9)).reduce((a, b) => (b.Cm > a.Cm ? b : a));
+  return odcinki.filter((o) => o.najwiekszyKNm >= szczyt * (1 - 1e-9)).reduce((a, b) => (b.Cm > a.Cm ? b : a));
 }
 
 function policzZwichrzenie(belka: BelkaStalowa, W: number, fy: number, MEdKNm: number): WynikZwichrzenia | null {

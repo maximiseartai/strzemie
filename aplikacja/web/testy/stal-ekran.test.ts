@@ -139,7 +139,9 @@ describe('pasek belki stalowej', () => {
     expect(b.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !b.kroki.some((g) => g.id === s.id))).toEqual([]);
 
     Object.assign(useUklad.getInitialState(), { uklad: zmienElementStalowy(START, { metoda: 'ogolna' }) });
-    expect(html(createElement(NormaStali))).toMatch(/Metoda.*Ogólna.*Strop leży na.*Górny pas.*Ugięcie do L \//);
+    expect(html(createElement(NormaStali))).toMatch(/Metoda.*Ogólna.*Strop leży na.*Górny pas.*Dokładnie.*kNm.*W uproszczeniu.*48,1 kNm.*Ugięcie do L \//);
+    expect(tekst).toMatch(/Zwichrzenie metodą uproszczoną 48,1 kNm/);
+    expect(html(createElement(Obliczenia, { b: policz(PRZYPADKI.płyta) }))).not.toContain('uproszczoną');
     expect(html(createElement(WidokStali))).toContain('Strop');
   });
 

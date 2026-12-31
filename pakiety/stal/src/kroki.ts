@@ -3,13 +3,14 @@ import type { BelkaStalowa, WynikBelki, WynikZwichrzenia } from './belka.ts';
 import { E_MPA, G_MPA } from './gatunki.ts';
 import type { KlasaScianki } from './klasa.ts';
 import { ETA_SCINANIA, poleScinania, redukcjaOdScinania, wysokoscSrodnika } from './nosnosc.ts';
+import { ALFA_KRZYWEJ_C, MODYFIKACJA, zwichrzenieUproszczone } from './pas-zastepczy.ts';
 import type { PrzekrojDwuteowy } from './przekroj.ts';
 import type { IdSprawdzeniaStali } from './sprawdzenia.ts';
 import type { ObciazenieBelki } from './obciazenie.ts';
 import { BETA, IMPERFEKCJA, LAMBDA_LT0, momentKrytycznyZeWzoru } from './zwichrzenie.ts';
 
 export interface GrupaKrokow {
-  id: IdSprawdzeniaStali | 'obciazenie' | 'przekroj';
+  id: IdSprawdzeniaStali | 'obciazenie' | 'przekroj' | 'zwichrzenie-uproszczone';
   nazwa: string;
   kroki: Krok[];
 }
@@ -32,6 +33,19 @@ interface ZebraneObciazenie {
   o: ObciazenieBelki;
   pas: PasStropu | null;
 }
+
+interface Granica {
+  wartosc: number;
+  tex: string;
+}
+
+function najwyzej(tex: string, wartosc: number, granice: readonly Granica[]): string {
+  const [najostrzejsza] = granice.filter((g) => g.wartosc < wartosc).toSorted((a, b) => a.wartosc - b.wartosc);
+
+  return najostrzejsza ? S`\min\left(${tex}; ${najostrzejsza.tex}\right)` : tex;
+}
+
+const JEDEN: Granica = { wartosc: 1, tex: '1' };
 
 const suma = (liczby: readonly number[]): string => liczby.map((v) => t(v)).join(' + ');
 
@@ -98,7 +112,7 @@ function krokiScinania({ rozpietoscM: L, obliczenioweKNm: q, przekroj: p }: Belk
     {
       symbol: 'A_v', nazwa: 'Pole czynne przy ścinaniu', punkt: '6.2.6(3)', jednostka: 'cm²', wynik: Av / 100, opis: 'Siłę poprzeczną niesie środnik z kawałkiem pasów przy wyokrągleniach.',
       wzor: zeSrodnika ? S`A_v = \eta \cdot h_w \cdot t_w` : S`A_v = A - 2 b t_f + (t_w + 2 r) t_f`,
-      podstawienie: zeSrodnika ? S`${t(ETA_SCINANIA)} \cdot ${t(wysokoscSrodnika(p))} \cdot ${t(p.tw)}` : S`${t(p.A, 0)} - 2 \cdot ${t(p.b)} \cdot ${t(p.tf)} + (${t(p.tw)} + 2 \cdot ${t(p.r)}) \cdot ${t(p.tf)}`,
+      podstawienie: zeSrodnika ? S`${t(ETA_SCINANIA)} \cdot ${t(wysokoscSrodnika(p))} \cdot ${t(p.tw)} \cdot 10^{-2}` : S`\left[${t(p.A, 0)} - 2 \cdot ${t(p.b)} \cdot ${t(p.tf)} + (${t(p.tw)} + 2 \cdot ${t(p.r)}) \cdot ${t(p.tf)}\right] \cdot 10^{-2}`,
     },
     {
       symbol: 'V_{pl,Rd}', nazwa: 'Nośność przy ścinaniu', punkt: '6.2.6(2) (6.18)', jednostka: 'kN', wynik: w.VplRdKN, opis: 'Stal płynie od ścinania przy naprężeniu √3 razy mniejszym niż od rozciągania.',
@@ -166,12 +180,13 @@ function krokiMomentuKrytycznego({ przekroj: p, rozpietoscM: L, ktoTrzyma, obcia
 function krokiWspolczynnika(p: PrzekrojDwuteowy, z: WynikZwichrzenia): KrokRachunku[] {
   const alfa = IMPERFEKCJA[z.krzywa];
   const [l, walcowane] = [t(z.lambda, 3), z.metoda === 'walcowane'];
+  const zWzoru = (beta: number): number => 1 / (z.fi + Math.sqrt(z.fi ** 2 - beta * z.lambda ** 2));
   const smuklyProfil = `h/b = ${t(p.h / p.b).replace('{,}', ',')}, więc krzywa ${z.krzywa} i α = ${t(alfa).replace('{,}', ',')}.`;
 
   if (!walcowane) {
     return [
       { symbol: S`\Phi_{LT}`, nazwa: 'Wielkość pomocnicza', punkt: '6.3.2.2 (6.56)', jednostka: '', wynik: z.fi, opis: smuklyProfil, wzor: S`\Phi_{LT} = 0{,}5\left[1 + \alpha_{LT}(\bar\lambda_{LT} - 0{,}2) + \bar\lambda_{LT}^2\right]`, podstawienie: S`0{,}5\left[1 + ${t(alfa)} \cdot (${l} - 0{,}2) + ${l}^2\right]` },
-      { symbol: S`\chi_{LT}`, nazwa: 'Współczynnik zwichrzenia', punkt: '6.3.2.2 (6.56)', jednostka: '', wynik: z.chi, opis: 'Tyle zostaje z nośności belki, która może uciec w bok.', wzor: S`\chi_{LT} = \frac{1}{\Phi_{LT} + \sqrt{\Phi_{LT}^2 - \bar\lambda_{LT}^2}} \le 1`, podstawienie: S`\frac{1}{${t(z.fi, 3)} + \sqrt{${t(z.fi, 3)}^2 - ${l}^2}}` },
+      { symbol: S`\chi_{LT}`, nazwa: 'Współczynnik zwichrzenia', punkt: '6.3.2.2 (6.56)', jednostka: '', wynik: z.chi, opis: 'Tyle zostaje z nośności belki, która może uciec w bok.', wzor: S`\chi_{LT} = \frac{1}{\Phi_{LT} + \sqrt{\Phi_{LT}^2 - \bar\lambda_{LT}^2}} \le 1`, podstawienie: najwyzej(S`\frac{1}{${t(z.fi, 3)} + \sqrt{${t(z.fi, 3)}^2 - ${l}^2}}`, zWzoru(1), [JEDEN]) },
     ];
   }
 
@@ -179,10 +194,10 @@ function krokiWspolczynnika(p: PrzekrojDwuteowy, z: WynikZwichrzenia): KrokRachu
 
   return [
     { symbol: S`\Phi_{LT}`, nazwa: 'Wielkość pomocnicza', punkt: '6.3.2.3 (6.57)', jednostka: '', wynik: z.fi, opis: `Profil walcowany, ${smuklyProfil}`, wzor: S`\Phi_{LT} = 0{,}5\left[1 + \alpha_{LT}(\bar\lambda_{LT} - 0{,}4) + 0{,}75\,\bar\lambda_{LT}^2\right]`, podstawienie: S`0{,}5\left[1 + ${t(alfa)} \cdot (${l} - ${t(LAMBDA_LT0)}) + ${t(BETA)} \cdot ${l}^2\right]` },
-    { symbol: S`\chi_{LT}`, nazwa: 'Współczynnik zwichrzenia', punkt: '6.3.2.3 (6.57)', jednostka: '', wynik: z.chi, opis: 'Tyle zostaje z nośności belki, która może uciec w bok.', wzor: S`\chi_{LT} = \frac{1}{\Phi_{LT} + \sqrt{\Phi_{LT}^2 - 0{,}75\,\bar\lambda_{LT}^2}} \le \min\left(1; \frac{1}{\bar\lambda_{LT}^2}\right)`, podstawienie: S`\frac{1}{${t(z.fi, 3)} + \sqrt{${t(z.fi, 3)}^2 - 0{,}75 \cdot ${l}^2}}` },
+    { symbol: S`\chi_{LT}`, nazwa: 'Współczynnik zwichrzenia', punkt: '6.3.2.3 (6.57)', jednostka: '', wynik: z.chi, opis: 'Tyle zostaje z nośności belki, która może uciec w bok.', wzor: S`\chi_{LT} = \frac{1}{\Phi_{LT} + \sqrt{\Phi_{LT}^2 - 0{,}75\,\bar\lambda_{LT}^2}} \le \min\left(1; \frac{1}{\bar\lambda_{LT}^2}\right)`, podstawienie: najwyzej(S`\frac{1}{${t(z.fi, 3)} + \sqrt{${t(z.fi, 3)}^2 - 0{,}75 \cdot ${l}^2}}`, zWzoru(BETA), [JEDEN, { wartosc: 1 / z.lambda ** 2, tex: S`\frac{1}{${l}^2}` }]) },
     { symbol: 'k_c', nazwa: 'Poprawka na kształt wykresu momentów', punkt: 'NA.17 i tabl. B.3', jednostka: '', wynik: z.kc, opis: `Między miejscami, w których coś trzyma belkę, od ${t(a).replace('{,}', ',')} do ${t(b).replace('{,}', ',')} m, moment nie wszędzie jest największy.`, wzor: S`k_c = \sqrt{C_{mLT}}`, podstawienie: S`\sqrt{${t(z.Cm, 3)}}` },
-    { symbol: 'f', nazwa: 'Złagodzenie', punkt: '6.3.2.3(2)', jednostka: '', wynik: z.f, opis: 'Im bardziej moment maleje ku podporom, tym łagodniejsze zwichrzenie.', wzor: S`f = 1 - 0{,}5(1 - k_c)\left[1 - 2(\bar\lambda_{LT} - 0{,}8)^2\right] \le 1`, podstawienie: S`1 - 0{,}5 \cdot (1 - ${t(z.kc, 3)}) \cdot \left[1 - 2 \cdot (${l} - 0{,}8)^2\right]` },
-    { symbol: S`\chi_{LT,mod}`, nazwa: 'Współczynnik zwichrzenia po poprawce', punkt: '6.3.2.3(2) (6.58)', jednostka: '', wynik: z.chiMod, opis: 'Ten współczynnik idzie do nośności.', wzor: S`\chi_{LT,mod} = \frac{\chi_{LT}}{f} \le 1`, podstawienie: S`\frac{${t(z.chi, 3)}}{${t(z.f, 3)}}` },
+    { symbol: 'f', nazwa: 'Złagodzenie', punkt: '6.3.2.3(2)', jednostka: '', wynik: z.f, opis: 'Im bardziej moment maleje ku podporom, tym łagodniejsze zwichrzenie.', wzor: S`f = 1 - 0{,}5(1 - k_c)\left[1 - 2(\bar\lambda_{LT} - 0{,}8)^2\right] \le 1`, podstawienie: najwyzej(S`1 - 0{,}5 \cdot (1 - ${t(z.kc, 3)}) \cdot \left[1 - 2 \cdot (${l} - 0{,}8)^2\right]`, 1 - 0.5 * (1 - z.kc) * (1 - 2 * (z.lambda - 0.8) ** 2), [JEDEN]) },
+    { symbol: S`\chi_{LT,mod}`, nazwa: 'Współczynnik zwichrzenia po poprawce', punkt: '6.3.2.3(2) (6.58)', jednostka: '', wynik: z.chiMod, opis: 'Ten współczynnik idzie do nośności.', wzor: S`\chi_{LT,mod} = \frac{\chi_{LT}}{f} \le 1`, podstawienie: najwyzej(S`\frac{${t(z.chi, 3)}}{${t(z.f, 3)}}`, z.chi / z.f, [JEDEN]) },
   ];
 }
 
@@ -217,4 +232,39 @@ export function krokiBelki(belka: BelkaStalowa, w: WynikBelki, obciazenie?: Zebr
   ];
 
   return grupy.flatMap((g) => (g.kroki.length > 0 ? [{ ...g, kroki: wgNormy('EC3-1-1:2006', g.kroki) }] : []));
+}
+
+const polskie = (tex: string): string => tex.replace('{,}', ',');
+
+export function krokiUproszczone(belka: BelkaStalowa, w: WynikBelki): GrupaKrokow | null {
+  const z = zwichrzenieUproszczone(belka, w);
+
+  if (!z) return null;
+  const { przekroj: p } = belka;
+  const pozaPasami = S`\tfrac{2}{3} \cdot ${t(wysokoscSrodnika(p))}`;
+  const [a, b] = z.odcinekM;
+  const [ifz, lambdaF] = [t(z.przekroj.i / CM), t(z.lambdaF, 3)];
+  const naCalej = a === 0 && b === belka.rozpietoscM;
+
+  const kroki: KrokRachunku[] = [
+    { symbol: 'I_{f,z}', nazwa: 'Moment bezwładności pasa z kawałkiem środnika', punkt: '6.3.2.4(1)B', jednostka: 'cm⁴', wynik: z.przekroj.I / CM4, opis: 'Górny pas razem z 1/3 ściskanej części środnika pracuje jak osobny słup, który chce się wyboczyć w bok.', wzor: S`I_{f,z} = \tfrac{1}{2} \left(I_z - \tfrac{2}{3} h_w \tfrac{t_w^3}{12}\right)`, podstawienie: S`\tfrac{1}{2} \left(${t(p.Iz / CM4, 1)} \cdot 10^4 - ${pozaPasami} \cdot \tfrac{${t(p.tw)}^3}{12}\right) \cdot 10^{-4}` },
+    { symbol: 'A_{f,z}', nazwa: 'Pole pasa z kawałkiem środnika', punkt: '6.3.2.4(1)B', jednostka: 'cm²', wynik: z.przekroj.A / CM2, opis: 'Ten sam kawałek przekroju.', wzor: S`A_{f,z} = \tfrac{1}{2} \left(A - \tfrac{2}{3} h_w t_w\right)`, podstawienie: S`\tfrac{1}{2} \left(${t(p.A, 0)} - ${pozaPasami} \cdot ${t(p.tw)}\right) \cdot 10^{-2}` },
+    { symbol: 'i_{f,z}', nazwa: 'Promień bezwładności pasa', punkt: '6.3.2.4(1)B', jednostka: 'cm', wynik: z.przekroj.i / CM, opis: 'Im szerszy pas, tym trudniej go wyboczyć.', wzor: S`i_{f,z} = \sqrt{\frac{I_{f,z}}{A_{f,z}}}`, podstawienie: S`\sqrt{\frac{${t(z.przekroj.I / CM4, 1)}}{${t(z.przekroj.A / CM2)}}}` },
+    {
+      symbol: S`\bar\lambda_f`, nazwa: 'Smukłość pasa', punkt: '6.3.2.4(1)B (6.59)', jednostka: '', wynik: z.lambdaF,
+      opis: naCalej ? 'Pas jest wolny na całej belce. k_c = 0,94 jest z tablicy 6.6 dla równomiernego obciążenia.' : `Pas jest wolny od ${polskie(t(a))} do ${polskie(t(b))} m, a k_c = ${polskie(t(z.kc, 3))} wynika z wykresu momentów na tym odcinku.`,
+      wzor: S`\bar\lambda_f = \frac{k_c L_c}{i_{f,z} \cdot \pi \sqrt{E / f_y}}`, podstawienie: S`\frac{${t(z.kc, 3)} \cdot ${t((b - a) * 100, 0)}}{${ifz} \cdot ${t(z.lambda1, 1)}}`,
+    },
+    { symbol: S`\bar\lambda_{c0} \tfrac{M_{c,Rd}}{M_{Ed}}`, nazwa: 'Smukłość, przy której nic nie trzeba sprawdzać', punkt: '6.3.2.4(1)B (6.59), NA.18', jednostka: '', wynik: z.granica, opis: z.lambdaF <= z.granica ? 'Przy takim obciążeniu pas nie ucieknie, więc liczy się cała nośność przekroju.' : 'Pas jest smuklejszy, więc nośność trzeba zmniejszyć.', wzor: S`0{,}4 \cdot \frac{M_{c,Rd}}{M_{Ed}}`, podstawienie: S`0{,}4 \cdot \frac{${t(w.McRdKNm, 1)}}{${t(z.najwiekszyKNm, 1)}}` },
+  ];
+
+  if (z.lambdaF > z.granica) {
+    kroki.push(
+      { symbol: S`\Phi`, nazwa: 'Wielkość pomocnicza', punkt: '6.3.1.2 (6.49)', jednostka: '', wynik: z.fi, opis: 'Krzywa wyboczenia c, więc α = 0,49.', wzor: S`\Phi = 0{,}5\left[1 + \alpha(\bar\lambda_f - 0{,}2) + \bar\lambda_f^2\right]`, podstawienie: S`0{,}5\left[1 + ${t(ALFA_KRZYWEJ_C)} \cdot (${lambdaF} - 0{,}2) + ${lambdaF}^2\right]` },
+      { symbol: S`\chi`, nazwa: 'Współczynnik wyboczenia pasa', punkt: '6.3.1.2 (6.49)', jednostka: '', wynik: z.chi, opis: 'Tyle zostaje z nośności pasa, który może uciec w bok.', wzor: S`\chi = \frac{1}{\Phi + \sqrt{\Phi^2 - \bar\lambda_f^2}}`, podstawienie: S`\frac{1}{${t(z.fi, 3)} + \sqrt{${t(z.fi, 3)}^2 - ${lambdaF}^2}}` },
+      { symbol: 'M_{b,Rd}', nazwa: 'Nośność na zwichrzenie', punkt: '6.3.2.4(2)B (6.60), NA.19', jednostka: 'kNm', wynik: z.MbRdKNm, opis: 'Ta metoda nie liczy momentu krytycznego, więc zwykle daje mniej niż dokładna.', wzor: S`M_{b,Rd} = k_{fl} \cdot \chi \cdot M_{c,Rd} \le M_{c,Rd}`, podstawienie: najwyzej(S`${t(MODYFIKACJA)} \cdot ${t(z.chi, 3)} \cdot ${t(w.McRdKNm, 1)}`, MODYFIKACJA * z.chi * w.McRdKNm, [{ wartosc: w.McRdKNm, tex: t(w.McRdKNm, 1) }]) },
+    );
+  }
+
+  return { id: 'zwichrzenie-uproszczone', nazwa: 'Zwichrzenie metodą uproszczoną', kroki: wgNormy('EC3-1-1:2006', kroki) };
 }

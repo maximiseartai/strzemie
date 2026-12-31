@@ -68,6 +68,9 @@ test('z listy warunków przechodzi się do rachunku, a metoda z zakładki Norma 
   await page.getByRole('option', { name: /^Ogólna/ }).click();
   await expect(odpowiedz(page)).toHaveText(zdanie(zmienElementStalowy(ustawKtoTrzyma(START, 'belki'), { metoda: 'ogolna' })));
   await bezUwag(page);
+  await page.getByRole('button', { name: /^W uproszczeniu, 6\.3\.2\.4/ }).click();
+  await expect(page.getByRole('button', { name: /^Zwichrzenie metodą uproszczoną/ })).toHaveAttribute('aria-expanded', 'true');
+  await bezUwag(page);
 });
 
 const uchwyt = (page: Page): Locator => page.getByRole('slider', { name: 'Belka poprzeczna 1' });

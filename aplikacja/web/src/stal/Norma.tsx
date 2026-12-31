@@ -1,9 +1,14 @@
+import { Sigma, Zap } from 'lucide-react';
 import { elementStalowy, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
-import type { BelkaStalowa } from '@strzemie/stal';
-import { UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki } from '@strzemie/uklady';
+import { zwichrzenieUproszczone, type BelkaStalowa } from '@strzemie/stal';
+import { UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu } from '@strzemie/uklady';
 import { ZPowrotem } from '../dane/pola.tsx';
+import { zJednostka } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
+import { pokazObliczenia } from '../stan/widok.ts';
 import { PoleUkladu, PoleWyboruUkladu } from '../uklad/Pola.tsx';
+import { WierszPrzejscia } from '../ui/przejscia.tsx';
+import { wynikBelki } from './wynik.ts';
 import css from '../powloka/norma.module.css';
 
 const METODY: readonly { wartosc: BelkaStalowa['metoda']; etykieta: string; opis: string }[] = [
@@ -19,16 +24,34 @@ export default function NormaStali() {
 
   if (!u) return null;
   const e = zalozeniaBelki(elementStalowy(u));
+  const w = wynikBelki(u);
 
   return (
     <div className={css.norma}>
       <h3>Zwichrzenie</h3>
       <PoleWyboruUkladu nazwa="Metoda" wartosc={e.metoda} opcje={METODY} onZmiana={(metoda) => zmienUklad((q) => zmienElementStalowy(q, { metoda }))} />
       <PoleWyboruUkladu nazwa="Strop leży na" wartosc={e.obciazenieNa} opcje={NA_CZYM} onZmiana={(obciazenieNa) => zmienUklad((q) => zmienElementStalowy(q, { obciazenieNa }))} />
+      {w.ok ? <DwieDrogi b={w} /> : null}
       <h3>Ugięcie</h3>
       <ZPowrotem zmienione={e.ugiecieGraniczne !== UGIECIE_BELKI_STROPOWEJ} domyslna={`L/${UGIECIE_BELKI_STROPOWEJ}`} onPowrot={() => zmienUklad((q) => zmienElementStalowy(q, { ugiecieGraniczne: UGIECIE_BELKI_STROPOWEJ }))}>
         <PoleUkladu nazwa="Ugięcie do L /" jednostka="" krok={50} miejsca={0} min={100} max={1000} wartosc={e.ugiecieGraniczne} zmien={(q, ugiecieGraniczne) => zmienElementStalowy(q, { ugiecieGraniczne })} />
       </ZPowrotem>
     </div>
+  );
+}
+
+function DwieDrogi({ b }: { b: BelkaStalowaUkladu }) {
+  const uproszczona = zwichrzenieUproszczone(b.belka, b.wynik);
+
+  if (!uproszczona || !b.wynik.zwichrzenie) return null;
+
+  return (
+    <>
+      <h3>Nośność na zwichrzenie</h3>
+      <div className={css.przejscie}>
+        <WierszPrzejscia znak={Sigma} nazwa="Dokładnie" stan={zJednostka(b.wynik.MbRdKNm, 'moment')} onClick={() => pokazObliczenia('stal-zwichrzenie')} />
+        <WierszPrzejscia znak={Zap} nazwa="W uproszczeniu, 6.3.2.4" stan={zJednostka(uproszczona.MbRdKNm, 'moment')} onClick={() => pokazObliczenia('zwichrzenie-uproszczone')} />
+      </div>
+    </>
   );
 }

@@ -101,10 +101,11 @@ def belka(d):
     Vpl = Av * fy / sqrt(3)
     wynik = {'klasa': kl, 'qEd': q, 'MEd': MEd / 1e6, 'VEd': VEd / 1e3, 'McRd': Mc / 1e6, 'VplRd': Vpl / 1e3, 'w': 5 / 384 * (gk + qk) * L**4 / (E * p['Iy'])}
     if VEd > Vpl / 2:
-        x = np.linspace(0, L / 2, 20001)
+        x = np.linspace(0, L / 2 - Vpl / (2 * q), 20001)
         V, M = q * (L / 2 - x), q * x * (L - x) / 2
-        rho = np.where(V > Vpl / 2, np.minimum(1, (2 * V / Vpl - 1) ** 2), 0)
-        wynik['zeScinaniem'] = float(np.max(M / np.minimum(Mc, (p['Wpl'] - rho * ((h - 2 * tf) * tw) ** 2 / (4 * tw)) * fy)))
+        rho = np.minimum(1, (2 * V / Vpl - 1) ** 2)
+        wykorzystanie = M / np.minimum(Mc, (p['Wpl'] - rho * ((h - 2 * tf) * tw) ** 2 / (4 * tw)) * fy)
+        wynik['zeScinaniem'] = float(np.max(wykorzystanie))
     trzyma = d['trzyma'] if d['trzyma'] == 'plyta' else [1000 * s for s in d['trzyma']]
     Mcr = moment_krytyczny(p, L, q, h, h / 2 if d['naPasie'] else 0, trzyma)
     if Mcr is None or Mcr > 25 * Mc:

@@ -1057,7 +1057,7 @@
   "pakiety/silnik/testy/roznica.test.ts": {"anti-slop/require-readable-spacing":12,"no-shadow":1,"repo/bez-komentarzy":8,"unicorn/consistent-function-scoping":1},
   "pakiety/silnik/testy/rozrysowanie.test.ts": {"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":5,"unicorn/consistent-function-scoping":1},
   "pakiety/silnik/testy/sgn-przyklady.test.ts": {"anti-slop/no-chained-type-assertions":1,"anti-slop/no-conditional-empty-object-spread":3,"anti-slop/no-known-value-widening":6,"anti-slop/no-unsafe-dictionary-type":1,"anti-slop/require-readable-spacing":47,"repo/bez-komentarzy":14,"unicorn/consistent-function-scoping":4,"unicorn/no-array-sort":2},
-  "pakiety/silnik/testy/sgn.test.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":77,"no-underscore-dangle":1,"oxc/approx-constant":1,"repo/bez-komentarzy":51,"unicorn/consistent-function-scoping":16},
+  "pakiety/silnik/testy/sgn.test.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":72,"no-underscore-dangle":1,"oxc/approx-constant":1,"repo/bez-komentarzy":50,"unicorn/consistent-function-scoping":16},
   "pakiety/silnik/testy/sgu-pola.test.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":14,"repo/bez-komentarzy":7,"unicorn/consistent-function-scoping":2},
   "pakiety/silnik/testy/sgu-przekroj.test.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":20,"repo/bez-komentarzy":5},
   "pakiety/silnik/testy/sgu-przyklady.test.ts": {"anti-slop/no-known-value-widening":8,"anti-slop/require-readable-spacing":34,"repo/bez-komentarzy":14,"unicorn/consistent-function-scoping":1},
