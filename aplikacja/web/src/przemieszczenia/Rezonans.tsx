@@ -35,9 +35,8 @@ export function TabelaRezonansu({ ocena }: { ocena: OcenaRezonansu }) {
         <thead>
           <tr>
             <th scope="col">Częstość</th>
-            <th scope="col">Strefa {zakres(STREFA_REZONANSU.od, STREFA_REZONANSU.do)} ω</th>
+            <th scope="col">Strefa, rad/s</th>
             <th scope="col">p/ω</th>
-            <th scope="col">Siła</th>
           </tr>
         </thead>
         <tbody>
@@ -45,13 +44,12 @@ export function TabelaRezonansu({ ocena }: { ocena: OcenaRezonansu }) {
             <tr key={q.numer}>
               <th scope="row"><Wzor tex={`\\omega_{${q.numer}} = ${tex4(q.omegaRadNaS)}`} /></th>
               <td>{W4(q.strefaRadNaS.od)} do {W4(q.strefaRadNaS.do)}</td>
-              <td>{trzyCyfry(q.stosunek)}</td>
-              <td>{q.polozenie === 'poza strefą' ? q.polozenie : <b className={css.wStrefie}>{q.polozenie}</b>}</td>
+              <td>{trzyCyfry(q.stosunek)}, {q.polozenie === 'poza strefą' ? q.polozenie : <b className={css.wStrefie}>{q.polozenie}</b>}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p>Źródła podają różne granice, a program bierze najszersze. „Na granicy” znaczy, że mieści się tylko w szerszych.</p>
+      <p>Strefa sięga {zakres(STREFA_REZONANSU.od, STREFA_REZONANSU.do)} ω. Źródła podają różne granice, a program bierze najszersze. „Na granicy” znaczy, że p leży w szerszej strefie, a w węższej już nie.</p>
       <ul>
         {ZRODLA_STREFY.map((z) => (
           <li key={z.zrodlo}>{zakres(z.od, z.do)}: {z.url ? <a className={css.odnosnik} href={z.url} target="_blank" rel="noreferrer">{z.zrodlo}</a> : z.zrodlo}</li>
