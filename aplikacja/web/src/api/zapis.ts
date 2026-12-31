@@ -19,7 +19,7 @@ import {
   nazwaPliku, serwer, sprawdzTresc, trescZTekstu, type Magazyn, type Odpowiedz, type PowodBraku, type WpisListy, type ZapisanyProjekt,
 } from './klient.ts';
 import { odbierzLink, skopiujLink } from './link.ts';
-import { odloz, pilnujOdlozonych, zabierzSwoje, zPraca, type Odlozone } from './odlozone.ts';
+import { odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSwoje, zapiszOdlozone, zPraca, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
 import { nowyNumerPoKazdejZmianie, pracaNadKopia, wrocDoPracy } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
@@ -89,6 +89,14 @@ function powrot(): () => void {
   };
 }
 
+const doOdlozenia = (s: Dokument): Odlozone => ({ projekt: s.tresc, zrodlo: s.zrodlo, praca: nowyNumerPoKazdejZmianie() });
+
+function odlozNiezapisana(): void {
+  const s = dokument();
+
+  if (!jestZapisany(s)) odlozPrzyZmianieBelki(doOdlozenia(s));
+}
+
 /**
  * Otwiera projekt. Niezapisane zmiany poprzedniego nie giną: można do niego wrócić razem z historią cofania.
  */
@@ -131,6 +139,7 @@ async function zamienPoZapisie<T>(przygotuj: () => Promise<T | null>, podstaw: (
     if (nowe === null) return 'nie ma czego otworzyć';
 
     if (wszystkoNaListe && !naLiscie(dokument())) return 'nie zapisano poprzedniego';
+    odlozNiezapisana();
     podstaw(nowe);
 
     return 'zamieniono';
@@ -473,6 +482,21 @@ function zapiszKopie(): void {
 /** Przerwa w pracy, po której zmiany trafiają na listę, ms. */
 const CISZA = 1200;
 
+const PONOW_BEZ_SERWERA_PO_MS = 5000;
+
+function ponawiajBezSerwera(): void {
+  let zegar: ReturnType<typeof setTimeout> | undefined;
+
+  const zaplanuj = (): void => {
+    clearTimeout(zegar);
+
+    if (useZapis.getState().brak !== 'serwer') return;
+    zegar = setTimeout(() => void odswiezListe().then(() => (useZapis.getState().brak === null ? zapiszOdlozone(dopiszDoListy) : undefined)).then(zaplanuj), PONOW_BEZ_SERWERA_PO_MS);
+  };
+
+  useZapis.subscribe((s, przed) => { if (s.brak !== przed.brak) zaplanuj(); });
+}
+
 /** Odtwarza pracę sprzed odświeżenia i od tej chwili zapisuje każdą zmianę. Wywoływane raz, przy starcie. */
 export function uruchomZapis(): void {
   try {
@@ -516,10 +540,11 @@ export function uruchomZapis(): void {
     zapiszKopie();
     const s = dokument();
 
-    if (!jestZapisany(s)) odloz({ projekt: s.tresc, zrodlo: s.zrodlo, praca: nowyNumerPoKazdejZmianie() });
+    if (!jestZapisany(s)) odlozDoPowrotuKarty(doOdlozenia(s));
   });
   window.addEventListener('pageshow', zabierzSwoje);
   pilnujOdlozonych(dopiszDoListy);
+  ponawiajBezSerwera();
   // Serwer uruchomiony w międzyczasie zauważamy, gdy użytkownik wraca do okna.
   window.addEventListener('focus', () => {
     if (useZapis.getState().brak) void odswiezListe();
