@@ -50,7 +50,7 @@ for (const karta of KARTY) {
       await stoi(page);
       const { bledy, tabeleWBok } = await coWidac(page);
 
-      expect.soft(bledy, `${dokument} na najwęższym oknie`).toEqual([]);
+      expect.soft([...bledy, ...await bledyOdstepow(page)], `${dokument} na najwęższym oknie`).toEqual([]);
       expect.soft(tabeleWBok, `${dokument} na najwęższym oknie: tabela przewija się w bok`).toEqual([]);
     }
   });

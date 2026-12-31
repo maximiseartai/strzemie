@@ -8,6 +8,8 @@ const PROCESOR_LICZY_TYLKO_BRYLE_A_NIE_CALA_STRONE = ['--use-angle=swiftshader-w
 
 const OBRAZ = process.platform === 'darwin' ? KARTA_GRAFICZNA : PROCESOR_LICZY_TYLKO_BRYLE_A_NIE_CALA_STRONE;
 
+const PASKI_PRZEWIJANIA_WIDAC_JAK_NA_WINDOWSIE = ['--hide-scrollbars'];
+
 const KOMPUTER = { viewport: { width: 1440, height: 900 } };
 
 const MALY_LAPTOP = { viewport: { width: 1264, height: 607 } };
@@ -25,7 +27,7 @@ export default defineConfig({
   reporter: CI ? [['github'], ['list']] : 'list',
   use: { actionTimeout: CI ? 20_000 : 7_000, locale: 'pl-PL', timezoneId: 'Europe/Warsaw', trace: 'retain-on-failure' },
   projects: [
-    { name: 'chromium', testIgnore: UKLAD_MALEGO_LAPTOPA, use: { browserName: 'chromium', ...KOMPUTER, launchOptions: { args: OBRAZ } } },
-    { name: 'maly-laptop', testMatch: UKLAD_MALEGO_LAPTOPA, use: { browserName: 'chromium', ...MALY_LAPTOP, launchOptions: { args: OBRAZ } } },
+    { name: 'chromium', testIgnore: UKLAD_MALEGO_LAPTOPA, use: { browserName: 'chromium', ...KOMPUTER, launchOptions: { args: OBRAZ, ignoreDefaultArgs: PASKI_PRZEWIJANIA_WIDAC_JAK_NA_WINDOWSIE } } },
+    { name: 'maly-laptop', testMatch: UKLAD_MALEGO_LAPTOPA, use: { browserName: 'chromium', ...MALY_LAPTOP, launchOptions: { args: OBRAZ, ignoreDefaultArgs: PASKI_PRZEWIJANIA_WIDAC_JAK_NA_WINDOWSIE } } },
   ],
 });

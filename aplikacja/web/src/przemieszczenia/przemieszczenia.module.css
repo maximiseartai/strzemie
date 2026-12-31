@@ -4,7 +4,6 @@
   inset: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .plotno {
   position: relative;
