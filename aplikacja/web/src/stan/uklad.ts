@@ -30,6 +30,7 @@ export interface OtwartyPret {
   przyjmij(belka: Projekt): Projekt;
   /** Koniec pracy w belce. Praca, którą ktoś w całości cofnął, nie zostawia pustego kroku w historii. */
   zamknij(): void;
+  otworzPonownie(): void;
   /** Siły z ramy na stacjach tej belki. null = konstrukcja z nią nie stoi albo belka liczy siły sama. */
   sily(belka: Projekt): Przypadek[] | null;
   /** Własne obliczenia elementu, który nie jest zwykłą belką. */
@@ -72,6 +73,7 @@ export interface ZeStropu {
   /** Wpisuje zmieniony układ do stropu i oddaje go z siłami po tej zmianie. Ten sam układ = siły zostały. */
   przyjmij(uklad: Uklad): Uklad;
   zamknij(): void;
+  otworzPonownie(): void;
 }
 
 interface StanUkladu {

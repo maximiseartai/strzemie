@@ -8,16 +8,17 @@ import { sprawdzTresc } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import { odswiezListe, otworzOdAgenta, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, jestZapisany, useZapis, zapiszJako } from '../api/zapis.ts';
 import {
-  cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, naZmianeDokumentu, ponowNaEkranie, zakoncz, type Tresc,
+  cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, moznaKrok, naZmianeDokumentu, zakoncz, zrobKrok, type Tresc,
 } from '../stan/dokument.ts';
 import { usePowierzchnia, zmienPowierzchnie } from '../stan/powierzchnia.ts';
 import { useProjekt, zmienProjekt } from '../stan/projekt.ts';
 import { slowa } from '@strzemie/edycja/slowa';
 import { useTeczka, zmienTeczke } from '../stan/teczka.ts';
-import { useUklad, wrocDoStropu, zamknijPret, zmienUklad } from '../stan/uklad.ts';
+import { useUklad, zmienUklad } from '../stan/uklad.ts';
+import { zmienPodElementem } from '../stan/w-elemencie.ts';
 import { useWidok } from '../stan/widok.ts';
 import { otworzWczytane, useZadania } from '../zadania/stan.ts';
-import { ekranTeraz, otworzNaEkranie, ustawEkran, zrobZrzut } from './ekran.ts';
+import { ekranTeraz, ustawEkran, zrobZrzut } from './ekran.ts';
 
 export interface Zlecenie {
   kto: string;
@@ -80,20 +81,6 @@ function koniecGestu(): Promise<boolean> {
   });
 }
 
-const zOtwartymElementem = async (zmiana: () => void): Promise<void> => {
-  const { pret, zeStropu } = useUklad.getState();
-  const element = (pret ?? zeStropu)?.element;
-  const { widok } = useWidok.getState();
-
-  if (pret) zamknijPret();
-  else if (zeStropu) wrocDoStropu();
-  zmiana();
-
-  if (!element) return;
-  await otworzNaEkranie(element.id, element.nr);
-  useWidok.setState({ widok });
-};
-
 function wstaw(tresc: Tresc): void {
   if (jestPowierzchnia(tresc)) zmienPowierzchnie(() => tresc);
   else if (jestTeczka(tresc)) zmienTeczke(() => tresc);
@@ -103,39 +90,19 @@ function wstaw(tresc: Tresc): void {
 
 const tenSamRodzaj = (a: Tresc, b: Tresc): boolean => [jestBelka, jestUkladem, jestTeczka].every((f) => f(a) === f(b)) && (!jestPowierzchnia(a) || !jestPowierzchnia(b) || a.praca === b.praca);
 
-const historia = (kierunek: 'przeszlosc' | 'przyszlosc'): readonly Tresc[] => {
-  const { tresc } = dokument();
+function jakoAgent(opis: string, zmiana: () => void): Odpowiedz {
+  zmieniaAgent = opis;
 
-  if (jestPowierzchnia(tresc)) return usePowierzchnia.getState()[kierunek];
+  try {
+    zmiana();
+  } finally {
+    zmieniaAgent = null;
+  }
 
-  if (jestTeczka(tresc)) return useTeczka.getState()[kierunek];
-
-  return jestUkladem(tresc) ? useUklad.getState()[kierunek] : useProjekt.getState()[kierunek];
-};
-
-async function cofnijDo(przed: Tresc): Promise<void> {
-  if (!historia('przeszlosc').includes(przed)) return;
-  await zOtwartymElementem(() => { while (historia('przeszlosc').includes(przed)) cofnijNaEkranie(); });
+  return zrobiono(wersja());
 }
 
-async function jakoAgent(opis: string, zmiana: () => void): Promise<Odpowiedz> {
-  let poZmianie = wersja();
-  await zOtwartymElementem(() => {
-    zmieniaAgent = opis;
-
-    try {
-      zmiana();
-    } finally {
-      zmieniaAgent = null;
-    }
-
-    poZmianie = wersja();
-  });
-
-  return zrobiono(poZmianie);
-}
-
-async function zapiszZmiane(surowa: Json, opis: string, kto: string): Promise<Odpowiedz> {
+function zapiszZmiane(surowa: Json, opis: string, kto: string): Odpowiedz {
   const nowa = sprawdzTresc(surowa);
 
   if (!nowa.ok) return odmowa(`Nic nie zmieniono. ${nowa.powod}`);
@@ -146,18 +113,18 @@ async function zapiszZmiane(surowa: Json, opis: string, kto: string): Promise<Od
 
   if (po === przed) return { stan: 'nic' };
   zakoncz();
-  const wynik = await jakoAgent(`agent: ${opis}`, () => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis })));
+  const wynik = jakoAgent(`agent: ${opis}`, () => zmienPodElementem(() => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis }))));
 
   if (useWidok.getState().strona === 'nowa') useWidok.setState({ strona: 'belka' });
-  powiadom({ tytul: `Agent: ${opis}`, przycisk: 'Cofnij', onPrzycisk: () => void cofnijDo(przed) });
+  powiadom({ tytul: `Agent: ${opis}`, przycisk: 'Cofnij', onPrzycisk: cofnijNaEkranie });
 
   return wynik;
 }
 
-async function wHistorii(kierunek: 'cofnij' | 'ponow'): Promise<Odpowiedz> {
-  if (historia(kierunek === 'cofnij' ? 'przeszlosc' : 'przyszlosc').length === 0) return { stan: 'nic' };
+function wHistorii(co: 'cofnij' | 'ponow'): Odpowiedz {
+  const kierunek = co === 'cofnij' ? 'przeszlosc' : 'przyszlosc';
 
-  return jakoAgent(kierunek === 'cofnij' ? 'agent cofnął zmianę' : 'agent ponowił zmianę', kierunek === 'cofnij' ? cofnijNaEkranie : ponowNaEkranie);
+  return moznaKrok(kierunek) ? jakoAgent(co === 'cofnij' ? 'agent cofnął zmianę' : 'agent ponowił zmianę', () => zrobKrok(kierunek)) : { stan: 'nic' };
 }
 
 async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promise<Odpowiedz> {
@@ -214,7 +181,7 @@ function migawka(): Odpowiedz {
 
   return {
     stan: 'migawka', wersja: wersja(), tresc, ekran: ekranTeraz(),
-    historia: { cofnij: historia('przeszlosc').length > 0, ponow: historia('przyszlosc').length > 0 },
+    historia: { cofnij: moznaKrok('przeszlosc'), ponow: moznaKrok('przyszlosc') },
     ...(tryb === 'uklada' && ukladane && useWidok.getState().strona === 'zadania' && { zadanie: ukladane.zadanie }),
   };
 }

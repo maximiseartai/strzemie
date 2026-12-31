@@ -1,11 +1,19 @@
 import type { Tresc } from '@strzemie/dokumenty';
-import type { Odpowiedz, Polecenie } from '@strzemie/narzedzia/okno';
+import { ustawPrzekroj } from '@strzemie/edycja/slup';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
+import { NARZEDZIA, nowePropozycje, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { stropHali } from '@strzemie/strop';
+import { ID_SLUPA } from '@strzemie/uklady';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ekranTeraz, otworzNaEkranie } from '../src/agent/ekran.ts';
 import { wykonaj } from '../src/agent/okno.ts';
 import { nowaBelka, otworzZapisany, useZapis, zapisz } from '../src/api/zapis.ts';
-import { dokument } from '../src/stan/dokument.ts';
-import { otworzProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
+import { cofnijNaEkranie, dokument, ponowNaEkranie } from '../src/stan/dokument.ts';
+import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
+import { otworzTeczke } from '../src/stan/teczka.ts';
+import { otworzUklad, useUklad, zakonczGestUkladu, zmienUklad } from '../src/stan/uklad.ts';
+import { moznaPodElementem } from '../src/stan/w-elemencie.ts';
 
 interface Wpis {
   id: string;
@@ -94,4 +102,107 @@ it('gdy bieżącego dokumentu nie da się zapisać, agent niczego nie otwiera', 
   vi.stubGlobal('fetch', async () => { throw new TypeError('brak sieci'); });
   expect(await zlec({ ...OTWARCIA.otworz, wersja: await wersja() })).toMatchObject({ stan: 'odmowa', powod: expect.stringContaining('nie udało się zapisać') });
   expect(dokument().tresc.nazwa).toBe('Belka człowieka');
+});
+
+const agent = async (dzialanie: { co: 'cofnij' | 'ponow' } | { co: 'ustaw'; element?: string; gdzie: string; wartosc: number }): Promise<void> => {
+  await NARZEDZIA.find((n) => n.nazwa === 'zmien')!.wykonaj({ wersja: await wersja(), dzialania: [dzialanie] }, { okno: { wykonaj: zlec }, kto: 'Próba', przerwij: new AbortController().signal, propozycje: nowePropozycje() });
+};
+
+interface Otwarty {
+  id: string;
+  tresc: () => void;
+  czlowiek: (h: number) => void;
+  szerokosc: string;
+  naEkranie: () => { b: number; h: number };
+}
+
+const wymiaryBelki = () => {
+  const { przekroj: q } = useProjekt.getState().projekt;
+
+  return { b: 'b' in q ? q.b : 'bw' in q ? q.bw : 0, h: q.h };
+};
+
+const ELEMENTY = {
+  'rygiel ramy': { id: 'CD', tresc: () => otworzUklad(zbudujZaczatek('rama')), czlowiek: wysokosc, szerokosc: 'przekroj.b', naEkranie: wymiaryBelki },
+  'żebro stropu': {
+    id: 'zebro', tresc: () => otworzTeczke(stropHali()), szerokosc: 'przekroj.bw', naEkranie: wymiaryBelki,
+    czlowiek: (h) => {
+      zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h } as Projekt['przekroj'] }));
+      zakonczGest();
+    },
+  },
+  'słup stropu': {
+    id: 'slup', tresc: () => otworzTeczke(stropHali()), szerokosc: 'przekroj.b',
+    czlowiek: (h) => {
+      zmienUklad((u) => ustawPrzekroj(u, ID_SLUPA, { ksztalt: 'prostokat', b: 400, h }));
+      zakonczGestUkladu();
+    },
+    naEkranie: () => {
+      const [przekroj] = useUklad.getState().uklad!.przekroje;
+
+      return przekroj?.rodzaj === 'ksztalt' && przekroj.ksztalt.ksztalt === 'prostokat' ? { b: przekroj.ksztalt.b, h: przekroj.ksztalt.h } : { b: 0, h: 0 };
+    },
+  },
+} satisfies { readonly [nazwa: string]: Otwarty };
+
+function doPoczatku(): number {
+  let ile = 0;
+
+  for (; moznaPodElementem('przeszlosc') || (useUklad.getState().pret ? useProjekt : useUklad).getState().przeszlosc.length > 0; ile++) cofnijNaEkranie();
+
+  return ile;
+}
+
+describe.each(Object.entries(ELEMENTY))('%s otwarty na ekranie', (_, e) => {
+  beforeEach(async () => {
+    e.tresc();
+    expect(await otworzNaEkranie(e.id)).toBe(true);
+
+    for (const h of [620, 640, 660]) e.czlowiek(h);
+  });
+
+  it('jedno cofnięcie agenta zabiera jedną zmianę człowieka, a nie całą jego pracę', async () => {
+    const wzor = [660, 640, 620];
+
+    for (const h of wzor) {
+      expect(e.naEkranie().h).toBe(h);
+      await agent({ co: 'cofnij' });
+    }
+
+    for (const h of wzor.toReversed()) {
+      await agent({ co: 'ponow' });
+      expect(e.naEkranie().h).toBe(h);
+    }
+
+    expect(ekranTeraz().otwartyElement?.id).toBe(e.id);
+  });
+
+  it('po zmianie agenta człowiek cofa w elemencie najpierw ją, potem swoje kroki, i na tym koniec', async () => {
+    const poczatek = structuredClone(dokument().tresc);
+    await agent({ co: 'ustaw', element: e.id, gdzie: e.szerokosc, wartosc: 450 });
+    expect(e.naEkranie()).toEqual({ b: 450, h: 660 });
+    cofnijNaEkranie();
+    expect(e.naEkranie()).toMatchObject({ h: 660 });
+    expect(dokument().tresc).toEqual(poczatek);
+    ponowNaEkranie();
+    expect(e.naEkranie()).toEqual({ b: 450, h: 660 });
+    e.czlowiek(700);
+    const widziane: number[] = [];
+
+    for (let i = 0; i < 4; i++) {
+      cofnijNaEkranie();
+      widziane.push(e.naEkranie().h);
+    }
+
+    expect(widziane).toEqual([660, 660, 640, 620]);
+    expect(doPoczatku()).toBe(1);
+    expect(ekranTeraz().otwartyElement?.id).toBe(e.id);
+  });
+
+  it('dwa cofnięcia agenta po jego zmianie zabierają ją i jeden krok człowieka', async () => {
+    await agent({ co: 'ustaw', element: e.id, gdzie: e.szerokosc, wartosc: 450 });
+    await agent({ co: 'cofnij' });
+    await agent({ co: 'cofnij' });
+    expect(e.naEkranie().h).toBe(640);
+  });
 });

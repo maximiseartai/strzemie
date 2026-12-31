@@ -28,7 +28,7 @@ export function otworzElement(id: string, nr?: number): void {
   } else {
     const otwarty = otwartyElement(teczka, id, sztuka, ktora);
     if (!otwarty) return;
-    otworzPret({ ...otwarty, zamknij: () => { otwarty.zamknij(); naStrop(); } });
+    otworzPret({ ...otwarty, zamknij: () => { otwarty.zamknij(); naStrop(); }, otworzPonownie: () => otworzElement(id, sztuka) });
   }
   useWidok.setState({ ...NA_POCZATEK, strona: 'belka', widok: '3d' });
 }
@@ -52,6 +52,7 @@ function otworzWlasnyEkran(t0: Teczka, e0: SlupAlboStopa, nr: number, ktora: 'na
       return zSilamiStropu(u, uklad(wpisz(t0, e), e)!);
     },
     zamknij: () => { zakonczPraceWElemencie(); naStrop(); },
+    otworzPonownie: () => otworzElement(e0.id, nr),
   });
   return true;
 }
