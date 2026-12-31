@@ -76,6 +76,8 @@ export { skutekPomylki, skutkiPomylek, type SkutekPomylki, type StanBelkiZPomylk
 
 export { zdanieLiczby, zdanieSkutku } from './pomylka/slowa.ts';
 
+export type { OdcinekDrogi } from './nieliniowa/po-peknieciu.ts';
+
 export * from './domyslne.ts';
 
 export * from './statyka/belka.ts';

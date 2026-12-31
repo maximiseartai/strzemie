@@ -22,7 +22,7 @@ const WLASNE: Record<IdPomylki, Partial<Record<StalyWerdykt, string>>> = {
     szerokaRysa: 'Nie spadnie, bo przęsła przejmą część pracy, ale nad podporą otworzy się szeroka rysa.',
   },
   coDrugieStrzemie: {
-    prawieNic: 'Prawie nic się nie zmieni. Ta belka zniszczy się od zginania, zanim zabraknie jej strzemion.',
+    prawieNic: 'Prawie nic się nie zmieni. Zanim ta belka pęknie, pręty popłyną, więc ostrzeże rysami i ugięciem.',
   },
   zgubionyPret: {
     prawieNic: 'Prawie nic się nie zmieni. Pozostałe pręty wystarczą.',
@@ -49,7 +49,7 @@ function bezOstrzezenia({ przed, po }: SkutekPomylki): string {
   const ile = Math.round(PRZYPADKOW * po.rozklad.bezOstrzezenia);
   const uniesie = wyraznieMniej(przed.rozklad, po.rozklad) ? 'Uniesie wyraźnie mniej i' : 'Uniesie prawie tyle samo, ale';
 
-  return `${uniesie} ${ile === PRZYPADKOW ? 'prawie zawsze' : `w ${ile} przypadkach na ${PRZYPADKOW}`} pęknie bez ostrzeżenia.`;
+  return `${uniesie} ${ile === PRZYPADKOW ? 'prawie zawsze' : `w ${ile} ${ile === 1 ? 'przypadku' : 'przypadkach'} na ${PRZYPADKOW}`} pęknie bez ostrzeżenia.`;
 }
 
 export function zdanieSkutku(skutek: SkutekPomylki): string {

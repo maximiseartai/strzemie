@@ -113,6 +113,7 @@ export interface PropsBryly {
   zmianaZbrojenia?: ZmianaNaOczach | null;
   nazwa?: string;
   bezNapisow?: boolean;
+  spokojna?: boolean;
 }
 
 const NIC_NIE_ZASLANIA: Zaslonieta = { prawo: 0, dol: 0 };
@@ -156,7 +157,7 @@ export function Bryla(props: PropsBryly) {
 function Obraz({
   model, pola, mapa, ogien = null, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
   reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
-  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onPrzegub, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, mechanizm = null, pasek, patrz = null, onSpojrzenie = nic, onKierunek = nic, onGotowa = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, zmianaZbrojenia = null, nazwa = 'Belka w trzech wymiarach', bezNapisow = false, onUtrata,
+  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onPrzegub, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, mechanizm = null, pasek, patrz = null, onSpojrzenie = nic, onKierunek = nic, onGotowa = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, zmianaZbrojenia = null, nazwa = 'Belka w trzech wymiarach', bezNapisow = false, spokojna = false, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
   useEffect(() => gest(plotno.current), []);
@@ -324,7 +325,7 @@ function Obraz({
         >
           <Zawartosc
             most={most} zasoby={zasoby} model={model} dane={dane} strzemiona={narysowane} wyposazenie={wyposazenie} rosnaceObciazenie={wProbie} mapa={mapa} ogien={ogien}
-            skala={mechanizm ? 1 : skalaUgiecia} mechanizm={mechanizm !== null} skalaSkretu={skalaSkretu} rysy={rysy} pelny={pelny} pokaz={pokaz} podloga={podloga} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={zRamka} zaslonieta={zaslonieta} zmianaZbrojenia={zmianaZbrojenia}
+            skala={mechanizm ? 1 : skalaUgiecia} mechanizm={mechanizm !== null} skalaSkretu={skalaSkretu} rysy={rysy} pelny={pelny} pokaz={pokaz} podloga={podloga} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={zRamka} zaslonieta={zaslonieta} zmianaZbrojenia={zmianaZbrojenia} spokojna={spokojna}
             wykres={daneWykresu ? (dwaKierunki ? 'obie' : 'pion') : null} dwaKierunki={dwaKierunki}
           />
         </Canvas>

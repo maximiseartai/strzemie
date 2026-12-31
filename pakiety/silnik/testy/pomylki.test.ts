@@ -4,7 +4,7 @@ import { trescPliku } from '../../../weryfikacja/laboratorium/rozrzut.ts';
 import { dwaPrzeslaZPythona, odchylka, porownajPomylki, projektZPythona, wczytajPomylki } from '../../../weryfikacja/pomylki.ts';
 import { nosnoscProby, POMYLKI, probaModelu, skutekPomylki, zbudujModel, zdanieLiczby, zdanieSkutku, type IdPomylki, type Projekt, type SkutekPomylki, type Werdykt } from '../src/index.ts';
 import { nosnosciOsobno } from '../src/nieliniowa/osobno.ts';
-import { fazyBelki, mnoznikZawalenia, type FazaBelki } from '../src/nieliniowa/po-peknieciu.ts';
+import { drogaDoZawalenia, fazyBelki, mnoznikZawalenia, type FazaBelki } from '../src/nieliniowa/po-peknieciu.ts';
 import { kwantylNormalny, rozkladZawalenia } from '../src/pomylka/rozklad.ts';
 import { liniowe, swobodna, wspornik } from './pomoc.ts';
 
@@ -73,6 +73,10 @@ describe('belka po pęknięciu nad podporą', () => {
     };
 
     expect(fazy(bezGornych).map((f) => f.pekaNad?.id ?? null)).toEqual(['B', 'C', null]);
+    const droga = drogaDoZawalenia(fazy(bezGornych));
+
+    expect(droga.map((o) => o.doMnoznika)).toEqual(droga.map((o) => o.doMnoznika).toSorted((a, b) => a - b));
+    expect(droga.at(-1)!.projekt.belka.przeguby).toHaveLength(2);
     expect(fazy(typowa('wspornik'))).toHaveLength(1);
     expect(fazy(typowa('z wysięgnikiem'))).toHaveLength(1);
   });
@@ -184,6 +188,38 @@ describe('co mówi program', () => {
     expect(s.werdykt).toBe('bezOstrzezenia');
     expect(s.po.rozklad.mediana / s.przed.rozklad.mediana).toBeGreaterThan(0.85);
     expect(zdanieSkutku(s)).toMatch(/^Uniesie prawie tyle samo, ale w \d przypadkach na 10 pęknie bez ostrzeżenia\.$/);
+  });
+
+  it('pokaz ścięcia pokazuje ścięcie, a nośność osłabia nie bardziej, niż bywało w badaniach', () => {
+    const doPokazania = belki.flatMap((b) => {
+      const w = skutekPomylki(projektZPythona(b), 'coDrugieStrzemie');
+
+      return w.ok && w.skutek.werdykt === 'bezOstrzezenia' ? [w.skutek] : [];
+    });
+
+    expect(doPokazania.length).toBeGreaterThan(4);
+
+    for (const { projekt, nosnoscScinaniaRazyWPokazie, po } of doPokazania) {
+      const w = probaModelu(zbudujModel(projekt), { materialy: 'srednie', nosnoscScinaniaRazy: nosnoscScinaniaRazyWPokazie });
+
+      expect(w.ok && w.proba.postac).toBe('scinanie');
+      expect(nosnoscScinaniaRazyWPokazie).toBeGreaterThan(0.7);
+      expect(nosnoscScinaniaRazyWPokazie).toBeLessThanOrEqual(1);
+      expect(w.ok && w.proba.mnoznikGraniczny).toBeGreaterThan(po.rozklad.szeroko[0]);
+      expect(w.ok && w.proba.mnoznikGraniczny).toBeLessThan(po.rozklad.szeroko[1]);
+    }
+  });
+
+  it('ścięcie po popłynięciu prętów to nie jest pęknięcie bez ostrzeżenia', () => {
+    const [faza] = fazy(skutek(typowa('podciąg'), 'coDrugieStrzemie').projekt);
+    const { zginanie } = faza.osobno;
+    const zeScinaniem = (mnoznik: number): FazaBelki => ({ ...faza, osobno: { ...faza.osobno, scinanie: { ...faza.osobno.scinanie, mnoznik, ciezarWlasnyDoObciazen: zginanie.ciezarWlasnyDoObciazen } } });
+    const [przedPlynieciem, poPlynieciu, dawnoPo] = [0.7 * zginanie.mnoznikPlyniecia, 0.99 * zginanie.mnoznik, 2 * zginanie.mnoznik].map((m) => rozkladZawalenia([zeScinaniem(m)]).bezOstrzezenia);
+
+    expect(zginanie.mnoznikPlyniecia).toBeLessThan(zginanie.mnoznik);
+    expect(przedPlynieciem).toBeGreaterThan(0.9);
+    expect(poPlynieciu).toBeLessThan(przedPlynieciem!);
+    expect(dawnoPo).toBe(0);
   });
 
   it('ta sama pomyłka kończy się różnie: wspornik spada, balkon stoi do pierwszej rysy, dwa przęsła niosą dalej', () => {

@@ -12,6 +12,7 @@ interface Wpis<T extends string> {
   Widok: ComponentType;
   /** Moduł jeszcze nic nie rysuje, więc nie ma do niego wejścia. Po zbudowaniu widoku usuń to pole. */
   pusty?: true;
+  zaczynaPytaniem?: true;
 }
 
 type Wczytaj = () => Promise<{ default: ComponentType }>;
@@ -96,7 +97,7 @@ export const WIDOKI_SLUPA: Readonly<Record<Exclude<WidokBelki, '3d' | 'rzut' | '
 /** Strony, które otwiera przycisk albo menu. Nazwa i powrót do belki stoją na początku lewego paska. */
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka' | 'nowa'>>[] = [
   { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', znak: Weight, Widok: widok(() => import('../uniesie/index.tsx')) },
-  { id: 'pomylka', nazwa: 'Błąd na budowie', znak: HardHat, Widok: widok(() => import('../pomylka/index.tsx')) },
+  { id: 'pomylka', nazwa: 'Błąd na budowie', zaczynaPytaniem: true, znak: HardHat, Widok: widok(() => import('../pomylka/index.tsx')) },
   { id: 'znajdz', nazwa: 'Znajdź belkę', znak: Search, Widok: widok(() => import('../znajdz/index.tsx')) },
   { id: 'prety', nazwa: 'Rozrysowanie prętów', znak: ZnakPretow, Widok: widok(() => import('../prety/index.tsx')) },
   { id: 'klocki', nazwa: 'Dowolny przekrój', znak: ZnakKlockow, Widok: widok(() => import('../klocki/index.tsx')) },

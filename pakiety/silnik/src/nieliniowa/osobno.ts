@@ -15,11 +15,13 @@ export interface NosnoscZginania extends NosnoscSposobu {
   postac: RodzajZdarzenia;
   zbrojonyPoRozciaganej: boolean;
   plynelyPrety: boolean;
+  mnoznikPlyniecia: number;
 }
 
 export interface NosnosciOsobno {
   zginanie: NosnoscZginania;
   scinanie: NosnoscSposobu;
+  wytezenieScinaniemPrzedPlynieciem: number;
 }
 
 export type WynikOsobno = { ok: true; osobno: NosnosciOsobno } | { ok: false; powod: string };
@@ -28,7 +30,11 @@ const NAJWIEKSZY_MNOZNIK = 1e4;
 
 const POLOWIEN = 48;
 
+const POLOWIEN_PLYNIECIA = 20;
+
 const KROK_WSTECZ = 1e-2;
+
+const TUZ_PRZED = 0.98;
 
 function udzialCiezaru({ x }: Model, ciezar: Tablica, obciazenia: Tablica, miejsce: number): number {
   const stacja = stacjaPrzy(x, miejsce);
@@ -76,6 +82,23 @@ function nosnoscScinania(model: Model, belka: Obciazona): NosnoscSposobu {
   return { mnoznik: nosi, x, strona, ciezarWlasnyDoObciazen: udzialCiezaru(model, ciezarWlasny.V, obciazenia.V, x) };
 }
 
+function poczatekPlyniecia({ graniczny: { przed }, przekroje, stanPrzy }: Obciazona): number {
+  const plynie = (mnoznik: number): boolean => stanPrzy(mnoznik).sily.M.some((v, i) => Math.abs(v) >= przekroje.w(i, v).My);
+
+  if (!plynie(przed)) return przed;
+
+  let [jeszczeNie, juz] = [0, przed];
+
+  for (let i = 0; i < POLOWIEN_PLYNIECIA; i++) {
+    const srodek = (jeszczeNie + juz) / 2;
+
+    if (plynie(srodek)) juz = srodek;
+    else jeszczeNie = srodek;
+  }
+
+  return juz;
+}
+
 function podWlasnymCiezarem({ podWlasnymCiezarem: miejsce, powod }: Extract<Doprowadzona, { ok: false }>, model: Model): WynikOsobno {
   if (!miejsce) return { ok: false, powod };
 
@@ -83,7 +106,7 @@ function podWlasnymCiezarem({ podWlasnymCiezarem: miejsce, powod }: Extract<Dopr
   const strona = 'strona' in ksztalt ? ksztalt.strona : 'dol';
   const zbrojonyPoRozciaganej = model.sekcje.some((s) => x >= s.odX && x <= s.doX && s.prety.some((p) => (strona === 'dol' ? p.y <= model.geometria.h / 2 : p.y >= model.geometria.h / 2)));
 
-  return { ok: true, osobno: { zginanie: { mnoznik: 0, ciezarWlasnyDoObciazen: 0, x, strona, postac: rodzaj, zbrojonyPoRozciaganej, plynelyPrety: false }, scinanie: { mnoznik: Infinity, x, strona, ciezarWlasnyDoObciazen: 0 } } };
+  return { ok: true, osobno: { zginanie: { mnoznik: 0, ciezarWlasnyDoObciazen: 0, x, strona, postac: rodzaj, zbrojonyPoRozciaganej, plynelyPrety: false, mnoznikPlyniecia: 0 }, scinanie: { mnoznik: Infinity, x, strona, ciezarWlasnyDoObciazen: 0 }, wytezenieScinaniemPrzedPlynieciem: 0 } };
 }
 
 export function nosnosciOsobno(model: Model): WynikOsobno {
@@ -97,15 +120,17 @@ export function nosnosciOsobno(model: Model): WynikOsobno {
   const { M } = stanPrzy(po).sily;
   const stacja = M.reduce((naj, v, i) => (model.x[i] === x && Math.abs(v) >= Math.abs(naj < 0 ? 0 : M[naj]!) ? i : naj), -1);
   const { plyniecie, zbrojonyPoRozciaganej } = przekroje.w(stacja, M[stacja]!);
+  const mnoznikPlyniecia = poczatekPlyniecia(belka);
 
   return {
     ok: true,
     osobno: {
       zginanie: {
         mnoznik: przed, ciezarWlasnyDoObciazen: udzialCiezaru(model, ciezarWlasny.M, obciazenia.M, x), x, strona: M[stacja]! < 0 ? 'gora' : 'dol',
-        postac: rodzaj, zbrojonyPoRozciaganej, plynelyPrety: plyniecie !== null,
+        postac: rodzaj, zbrojonyPoRozciaganej, plynelyPrety: plyniecie !== null, mnoznikPlyniecia,
       },
       scinanie: nosnoscScinania(model, belka),
+      wytezenieScinaniemPrzedPlynieciem: stanPrzy(TUZ_PRZED * mnoznikPlyniecia).scinanie().kratownica.reduce((naj, v) => (v > naj ? v : naj), 0),
     },
   };
 }

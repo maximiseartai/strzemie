@@ -24,6 +24,7 @@ export interface Zaslonieta {
   prawo: number;
   dol: number;
   pasek?: boolean;
+  ciasno?: boolean;
   /** Prawda, gdy ktoś właśnie ciągnie krawędź paska. Obraz idzie wtedy za ręką, a każda inna zmiana jest płynna, w czasie i krzywej paska. */
   wReku?: boolean;
 }
@@ -33,6 +34,7 @@ export interface Okno extends OknoKamery {
   pasek: boolean;
   /** Czy za końcem belki stoją wartości obciążeń rozłożonych. */
   podpisy: boolean;
+  ciasno?: boolean;
 }
 
 const katy = (obrot: number, wzniesienie: number): Katy => ({ obrot: MathUtils.degToRad(obrot), wzniesienie: MathUtils.degToRad(wzniesienie) });
@@ -59,6 +61,8 @@ export const PASEK_OD = 224;
 const PRZED_KRAWEDZIA = 4;
 /** Miejsce na podpis siły, px. */
 const NAD_BELKA = 36;
+
+const CIASNO = { nad: 40, pod: 12 } as const;
 /** W bardzo niskim albo wąskim obrazie odstępy zabierają najwyżej taką jego część. */
 const NAJWYZEJ_ODSTEPOW = 0.6;
 
@@ -153,11 +157,11 @@ const brzeg = ({ szer, lewo, prawo }: Okno) => MathUtils.lerp(BRZEG.waskie, BRZE
 
 /** Część obrazu, której nic nie zasłania, bez odstępów od krawędzi, px. */
 export function wolneMiejsce(okno: Okno, k: Katy): Pole {
-  const { szer, wys, lewo, prawo, dol, pasek, podpisy } = okno;
+  const { szer, wys, lewo, prawo, dol, pasek, podpisy, ciasno } = okno;
   const szerokie = MathUtils.smoothstep(szer - lewo - prawo, OD_WASKIEGO, DO_SZEROKIEGO);
   // Wartości stoją za tym końcem belki, który jest dalej od środka. Widać je z obu stron, ale nie wtedy, gdy patrzy się wzdłuż belki albo z góry.
   const zBoku = Math.cos(k.obrot) * Math.cos(k.wzniesienie);
-  const naPodpis = podpisy ? MathUtils.lerp(PODPIS.waskie, PODPIS.szerokie, szerokie) * MathUtils.smoothstep(Math.abs(zBoku), 0.1, 0.3) : 0;
+  const naPodpis = podpisy && !ciasno ? MathUtils.lerp(PODPIS.waskie, PODPIS.szerokie, szerokie) * MathUtils.smoothstep(Math.abs(zBoku), 0.1, 0.3) : 0;
   const pod = MathUtils.lerp(!pasek ? POD_BELKA.zLegenda : wys >= PASEK_OD ? POD_BELKA.zPaskiem : POD_BELKA.bezNiczego, POD_BELKA.szerokie, szerokie);
   const os = (od: number, calosc: number, przed: number, za: number) => {
     const u = Math.min(1, (NAJWYZEJ_ODSTEPOW * calosc) / (przed + za));
@@ -165,7 +169,7 @@ export function wolneMiejsce(okno: Okno, k: Katy): Pole {
   };
   const b = brzeg(okno);
   const [lewa, wolnaSzer] = os(lewo, szer - lewo - prawo, b + (zBoku < 0 ? naPodpis : 0), b + (zBoku > 0 ? naPodpis : 0));
-  const [gora, wolnaWys] = os(0, wys - dol, NAD_BELKA, pod);
+  const [gora, wolnaWys] = ciasno ? os(0, wys - dol, CIASNO.nad, CIASNO.pod) : os(0, wys - dol, NAD_BELKA, pod);
   return { lewa, gora, szer: wolnaSzer, wys: wolnaWys };
 }
 
@@ -189,11 +193,15 @@ function miejsceNaBelce(o: Pick<Obiekt, 'srodek' | 'odleglosc'> & { naBelke: (p:
 // ---------------------------------------------------------------- gotowe widoki
 
 /** Z której strony patrzy kamera. Zawsze na całą belkę, także przeciętą. */
-export function katyWidoku(widok: IdWidoku, model: Model, { szer, wys, lewo, prawo }: Okno, dwaKierunki: boolean, przeciety: boolean): Katy {
+const PRAWIE_Z_BOKU = { obrot: 14, wzniesienie: 11 } as const;
+
+export function katyWidoku(widok: IdWidoku, model: Model, { szer, wys, lewo, prawo, ciasno }: Okno, dwaKierunki: boolean, przeciety: boolean): Katy {
   switch (widok) {
     case 'start': {
       // Im bardziej wzdłuż belki, tym większa jest powierzchnia cięcia. Jeszcze dalej zasłaniałaby ją odcięta część.
       if (przeciety) return katy(62, 16);
+
+      if (ciasno) return katy(PRAWIE_Z_BOKU.obrot, PRAWIE_Z_BOKU.wzniesienie);
       // Smukła belka z boku byłaby kreską, więc im smuklejsza i im węższe okno, tym bardziej patrzymy wzdłuż niej.
       const { dlugosc: L, podpory } = model.projekt.belka;
       const wolna = szer - lewo - prawo;

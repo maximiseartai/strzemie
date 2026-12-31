@@ -25,7 +25,7 @@ test('druga belka zjeżdża spod pierwszej, traci co drugie strzemię i staje ob
   await otworzPomylke(page);
 
   await expect(page.getByRole('group', { name: 'Belka jak w projekcie' })).toBeVisible();
-  await expect(zPomylka(page)).not.toHaveAttribute('data-pod');
+  await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
   await expect(zPomylka(page)).toContainText(mozliwa('coDrugieStrzemie').zmiana);
   await expect(page.getByRole('radio', { name: NAZWY_POMYLEK.coDrugieStrzemie })).toBeChecked();
   await expect(page.getByRole('radio')).toHaveCount(POMYLKI.length);
@@ -58,14 +58,67 @@ test.describe('mniej ruchu', () => {
   test('druga belka od razu stoi obok, bez zjazdu', async ({ page }) => {
     await page.goto('/');
     await otworzPomylke(page);
-    await expect(zPomylka(page)).not.toHaveAttribute('data-pod');
+    await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
     await expect(zPomylka(page)).toHaveCSS('transition-duration', '0s');
+  });
+
+  test('zamiast filmu są kolejne nieruchome chwile', async ({ page }) => {
+    await page.goto('/');
+    await otworzPomylke(page);
+
+    const dalej = page.getByRole('button', { name: 'Następna chwila' });
+
+    while (await dalej.isVisible()) await dalej.click();
+
+    await expect(page.getByRole('button', { name: 'Od nowa' })).toBeVisible();
+    await expect(page.getByText(mozliwa('coDrugieStrzemie').skutek)).toBeVisible();
   });
 });
 
-test('strona nie ma błędów dostępności', async ({ page }) => {
+const suwak = (page: Page) => page.getByRole('slider', { name: 'Obciążenie obu belek' });
+
+const skutek = (page: Page) => page.getByRole('status').filter({ hasText: mozliwa('coDrugieStrzemie').skutek });
+
+const KOLEJNE_CHWILE = ['obciążenie z projektu', 'tuż przed pęknięciem', 'po pęknięciu'] as const;
+
+async function doPekniecia(page: Page): Promise<void> {
+  for (const chwila of KOLEJNE_CHWILE) await test.step(chwila, () => page.keyboard.press('ArrowRight'));
+
+  await expect(skutek(page)).toHaveCount(1);
+}
+
+test('ten sam ciężar rośnie na obu belkach, a o wyniku program mówi dopiero, gdy belka z pomyłką pęknie', async ({ page }) => {
   await page.goto('/');
   await otworzPomylke(page);
-  await expect(zPomylka(page)).not.toHaveAttribute('data-pod');
+  await expect(suwak(page)).toHaveAttribute('aria-valuetext', 'Bez obciążenia');
+  await expect(skutek(page)).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Dokładaj obciążenie' }).click();
+  await expect.poll(async () => Number(await suwak(page).inputValue())).toBeGreaterThan(20);
+  await page.getByRole('button', { name: 'Zatrzymaj' }).click();
+  const stoi = await suwak(page).inputValue();
+  await expect(page.getByRole('button', { name: 'Dokładaj dalej' })).toBeVisible();
+  expect(await suwak(page).inputValue()).toBe(stoi);
+  await expect(skutek(page)).toHaveCount(0);
+
+  await suwak(page).focus();
+
+  await doPekniecia(page);
+
+  await expect(page.getByText(mozliwa('coDrugieStrzemie').liczba)).toBeVisible();
+  await expect(page.getByRole('list', { name: /na 10 pęka bez ostrzeżenia|na 10 belek pęka bez ostrzeżenia/ })).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(skutek(page)).toHaveCount(0);
+});
+
+test('strona nie ma błędów dostępności, także po pęknięciu', async ({ page }) => {
+  await page.goto('/');
+  await otworzPomylke(page);
+  await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
   await bezUwag(page, 'Błąd na budowie', { takzeLekkie: true });
+  await suwak(page).focus();
+
+  await doPekniecia(page);
+
+  await bezUwag(page, 'Błąd na budowie po pęknięciu', { takzeLekkie: true });
 });

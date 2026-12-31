@@ -45,14 +45,23 @@ export function fazyBelki(projekt: Projekt): WynikFaz {
   return { ok: true, fazy: dalej?.ok ? [faza, ...dalej.fazy] : [{ ...faza, pekaNad: null }] };
 }
 
-export function mnoznikZawalenia(fazy: readonly FazaBelki[]): number {
-  let nosi = 0;
+export interface OdcinekDrogi {
+  projekt: Projekt;
+  doMnoznika: number;
+}
 
-  for (const { osobno: { zginanie, scinanie } } of fazy) {
-    nosi = Math.max(nosi, Math.min(zginanie.mnoznik, scinanie.mnoznik));
+export function drogaDoZawalenia(fazy: readonly FazaBelki[]): OdcinekDrogi[] {
+  const droga: OdcinekDrogi[] = [];
+
+  for (const { projekt, osobno: { zginanie, scinanie } } of fazy) {
+    const doMnoznika = Math.min(zginanie.mnoznik, scinanie.mnoznik);
+
+    if (droga.length === 0 || doMnoznika > droga.at(-1)!.doMnoznika) droga.push({ projekt, doMnoznika });
 
     if (scinanie.mnoznik < zginanie.mnoznik) break;
   }
 
-  return nosi;
+  return droga;
 }
+
+export const mnoznikZawalenia = (fazy: readonly FazaBelki[]): number => drogaDoZawalenia(fazy).at(-1)?.doMnoznika ?? 0;

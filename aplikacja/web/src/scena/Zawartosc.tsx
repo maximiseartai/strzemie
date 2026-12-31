@@ -65,6 +65,7 @@ export interface PropsZawartosci {
   /** Belka nie stoi, więc kołysze się tak, jak pozwalają podpory, a w miejscu zostaje jej ślad. */
   mechanizm: boolean;
   zmianaZbrojenia: ZmianaNaOczach | null;
+  spokojna: boolean;
 }
 
 /** Od takiego cosinusa kąta między osią belki a kierunkiem patrzenia widać już właściwie samo jej czoło. */
@@ -100,7 +101,7 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
         <group ref={zbrojenie}>
           {p.zmianaZbrojenia ? (
             <ZbrojenieWZmianie
-              key={p.zmianaZbrojenia.klucz} przed={p.zmianaZbrojenia.przed} po={model} trwa={p.zmianaZbrojenia.trwa} opoznienieS={p.zmianaZbrojenia.opoznienieS}
+              key={p.zmianaZbrojenia.klucz} przed={p.zmianaZbrojenia.przed} po={model} trwa={p.zmianaZbrojenia.trwa} odRazu={p.zmianaZbrojenia.odRazu} opoznienieS={p.zmianaZbrojenia.opoznienieS}
               onKoniec={p.zmianaZbrojenia.onKoniec} spadek={p.podloga} zasoby={zasoby}
             />
           ) : (
@@ -154,17 +155,22 @@ const KOLORY_SCENY = {
   uChwyt: 'var(--chwyt)', uChwytMocny: 'color-mix(in oklab, var(--chwyt) 50%, var(--tekst))', uCien: 'var(--tekst)', uTlo: 'var(--tlo)', uWykres: 'var(--dane-3)',
 } as const;
 
-function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosci }: PropsZawartosci) {
+const KOLORY_SPOKOJNE = {
+  ...KOLORY_SCENY,
+  uChwyt: 'color-mix(in oklab, var(--tekst) 50%, var(--tlo))', uChwytMocny: 'color-mix(in oklab, var(--tekst) 50%, var(--tlo))', uBeton: 'color-mix(in oklab, var(--tekst) 5%, var(--tlo))',
+} as const satisfies Record<keyof typeof KOLORY_SCENY, string>;
+
+function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosci, spokojna }: PropsZawartosci) {
   const { uniformy: u, rozklad } = zasoby;
   const { width, height } = useThree((s) => s.size);
 
   useLayoutEffect(() => {
-    for (const [uniform, kolor] of Object.entries(KOLORY_SCENY)) {
+    for (const [uniform, kolor] of Object.entries(spokojna ? KOLORY_SPOKOJNE : KOLORY_SCENY)) {
       u[uniform as keyof typeof KOLORY_SCENY].value.set(naHex(kolor));
     }
     NAPREZENIA.forEach((k, i) => naOklab(naHex(k), u.uNaprezenia.value[i]));
     skalaPrzekroju(mapa, model)?.kolory.forEach((k, i) => naOklab(naHex(k), u.uMapa.value[i]));
-  }, [u, mapa, model]);
+  }, [u, mapa, model, spokojna]);
 
   useLayoutEffect(() => {
     const { geometria, projekt } = model;

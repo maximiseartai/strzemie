@@ -64,13 +64,18 @@ function Lewy({ schowany, telefon, strona, children }: { schowany: boolean; tele
   );
 }
 
+const wroc = (): void => useWidok.setState({ strona: 'belka' });
+
 /** Gdzie jestem i jak stąd wyjść, na każdej stronie z menu tak samo. Powrót prowadzi do widoku, z którego ktoś przyszedł. */
 function NazwaStrony() {
-  const nazwa = useWidok((s) => STRONY.find((q) => q.id === s.strona)?.nazwa);
+  const strona = useWidok((s) => STRONY.find((q) => q.id === s.strona));
+
+  if (strona?.zaczynaPytaniem) return <div className={css.nazwaStrony}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={wroc}>Wróć do belki</Przycisk></div>;
+
   return (
     <div className={css.nazwaStrony}>
-      <Przycisk znak={ArrowLeft} ikona="Wróć do belki (Esc)" onClick={() => useWidok.setState({ strona: 'belka' })} />
-      <span aria-current="page">{nazwa}</span>
+      <Przycisk znak={ArrowLeft} ikona="Wróć do belki (Esc)" onClick={wroc} />
+      <span aria-current="page">{strona?.nazwa}</span>
     </div>
   );
 }

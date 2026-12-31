@@ -11,12 +11,14 @@ export interface Rozklad {
   bezOstrzezenia: number;
   podSwoimObciazeniem: number;
   udzial: Record<SposobPekniecia, number>;
+  scinanieRazyPrzyScieciu: number | null;
 }
 
 interface Losowanie {
   mnoznik: number;
   sposob: SposobPekniecia;
   ostrzega: boolean;
+  scinanieRazy: number;
 }
 
 const KWANTYLI = ROZRZUT_LABORATORIOW.zginanie.kwantyle.length;
@@ -38,19 +40,22 @@ const ROZCIAGANIE_BETONU = Array.from({ length: KWANTYLI }, (_, i) => Math.max(0
 const przeskalowana = ({ mnoznik, ciezarWlasnyDoObciazen }: NosnoscSposobu, razy: number): number => (mnoznik === Infinity ? Infinity : Math.max(0, razy * mnoznik + (razy - 1) * ciezarWlasnyDoObciazen));
 
 function zawalenie(fazy: readonly FazaBelki[], nrZginania: number, nrScinania: number): Losowanie {
-  let nosi: Losowanie = { mnoznik: 0, sposob: 'zginanie', ostrzega: false };
+  let nosi: Losowanie = { mnoznik: 0, sposob: 'zginanie', ostrzega: false, scinanieRazy: 1 };
 
   for (const [nr, { osobno: { zginanie, scinanie }, model }] of fazy.entries()) {
     const zeStrzemionami = model.sekcje.some((s) => s.strzemiona && scinanie.x >= s.odX && scinanie.x <= s.doX);
-    const odZginania = przeskalowana(zginanie, (zginanie.zbrojonyPoRozciaganej ? ROZRZUT_LABORATORIOW.zginanie.kwantyle : ROZCIAGANIE_BETONU)[nrZginania]!);
-    const odScinania = przeskalowana(scinanie, ROZRZUT_LABORATORIOW[zeStrzemionami ? 'scinanieZeStrzemionami' : 'scinanieBezStrzemion'].kwantyle[nrScinania]!);
+    const zginanieRazy = (zginanie.zbrojonyPoRozciaganej ? ROZRZUT_LABORATORIOW.zginanie.kwantyle : ROZCIAGANIE_BETONU)[nrZginania]!;
+    const odZginania = przeskalowana(zginanie, zginanieRazy);
+    const plynie = przeskalowana({ ...zginanie, mnoznik: zginanie.mnoznikPlyniecia }, zginanieRazy);
+    const scinanieRazy = ROZRZUT_LABORATORIOW[zeStrzemionami ? 'scinanieZeStrzemionami' : 'scinanieBezStrzemion'].kwantyle[nrScinania]!;
+    const odScinania = przeskalowana(scinanie, scinanieRazy);
     const scietaPierwsza = odScinania < odZginania;
     const mnoznik = scietaPierwsza ? odScinania : odZginania;
 
     if (mnoznik > nosi.mnoznik || nr === 0) {
       const odPretow: SposobPekniecia = zginanie.zbrojonyPoRozciaganej ? 'zginanie' : 'pekniecieBetonu';
 
-      nosi = { mnoznik, sposob: scietaPierwsza ? 'scinanie' : nr > 0 ? 'osobnePrzesla' : odPretow, ostrzega: !scietaPierwsza && zginanie.plynelyPrety };
+      nosi = { mnoznik, sposob: scietaPierwsza ? 'scinanie' : nr > 0 ? 'osobnePrzesla' : odPretow, ostrzega: zginanie.plynelyPrety && (!scietaPierwsza || odScinania > plynie), scinanieRazy };
     }
 
     if (scietaPierwsza) break;
@@ -68,10 +73,12 @@ export function rozkladZawalenia(fazy: readonly FazaBelki[]): Rozklad {
   const rosnaco = losowania.map((q) => q.mnoznik).toSorted((a, b) => a - b);
   const kwantyl = (p: number): number => rosnaco[Math.floor(p * rosnaco.length)]!;
   const czesc = (czy: (q: Losowanie) => boolean): number => losowania.filter(czy).length / losowania.length;
+  const przyScieciu = losowania.flatMap((q) => (q.sposob === 'scinanie' && !q.ostrzega ? [q.scinanieRazy] : [])).toSorted((a, b) => a - b);
   const zakres = ([od, dokad]: readonly [number, number]) => [kwantyl(od), kwantyl(dokad)] as const;
 
   return {
     mediana: kwantyl(0.5), typowo: zakres(DZIEWIEC_NA_DZIESIEC), szeroko: zakres(PRAWIE_WSZYSTKIE), bezOstrzezenia: czesc((q) => !q.ostrzega), podSwoimObciazeniem: czesc((q) => q.mnoznik < 1),
     udzial: { zginanie: czesc((q) => q.sposob === 'zginanie'), scinanie: czesc((q) => q.sposob === 'scinanie'), pekniecieBetonu: czesc((q) => q.sposob === 'pekniecieBetonu'), osobnePrzesla: czesc((q) => q.sposob === 'osobnePrzesla') },
+    scinanieRazyPrzyScieciu: przyScieciu[przyScieciu.length >> 1] ?? null,
   };
 }

@@ -48,7 +48,7 @@
 
 .belki {
   display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr)) auto;
   height: 100%;
 }
 .belka {
@@ -61,29 +61,85 @@
     transform 600ms var(--ease-in-out),
     opacity 120ms ease;
 }
-.belka[data-pod] {
+.belka[data-etap='pod'] {
   opacity: 0;
   transform: translateY(-100%);
 }
 .belka figcaption {
   position: absolute;
-  top: var(--odstep-grupy);
+  top: var(--odstep-kontrolki);
   right: 0;
   padding: 0 var(--brzeg);
   font-weight: 600;
-  text-align: center;
   pointer-events: none;
+}
+
+.podBelkami {
+  min-height: calc(var(--cel) + 2 * var(--odstep-grupy));
+  padding: var(--odstep-grupy) var(--brzeg);
+}
+.sterowanie {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) 14rem;
+  align-items: center;
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
+}
+.ile {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.wynik {
+  display: grid;
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-czesci) var(--brzeg);
+}
+.wynik:empty {
+  display: none;
+}
+.skutek {
+  font-weight: 600;
+}
+.dziesiec {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--odstep-kontrolki);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dziesiec svg {
+  display: block;
+  width: 100%;
+}
+.dziesiec path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-width: 3;
+}
+.dziesiec [data-peknieta] path {
+  stroke: var(--tekst);
 }
 
 @media (max-width: 47.99em) {
   .pytanie {
-    padding-block: 0 var(--odstep-grupy);
+    padding-block: 0 var(--odstep-kontrolki);
   }
   .belki {
-    height: 28rem;
+    grid-template-rows: repeat(2, 11rem) auto;
+    height: auto;
+  }
+  .podBelkami {
+    padding-block: var(--odstep-kontrolki);
+  }
+  .sterowanie {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wynik {
+    padding: var(--odstep-grupy) 0 var(--odstep-kontrolki);
   }
   .lista {
-    padding-block: var(--odstep-grupy) var(--odstep-konca);
+    padding-block: var(--odstep-kontrolki) var(--odstep-konca);
   }
 }
 @media (prefers-reduced-motion: reduce) {

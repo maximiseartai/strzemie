@@ -28,6 +28,7 @@ import { przygotujRedystrybucje } from './zgodnosc.ts';
 
 export interface OpcjeProby {
   materialy: Materialy;
+  nosnoscScinaniaRazy?: number;
 }
 
 /** Belka, której nie da się zbadać, to zwykły wynik z powodem gotowym do pokazania. */
@@ -65,8 +66,8 @@ export interface Obciazona {
 }
 
 /** To samo co `proba`, ale dla gotowego modelu, np. z wytrzymałościami zmierzonymi w laboratorium. */
-export function probaModelu(pelny: Model, { materialy }: OpcjeProby): WynikProby {
-  const obciazona = doprowadzDoZniszczenia(pelny, materialy);
+export function probaModelu(pelny: Model, { materialy, nosnoscScinaniaRazy }: OpcjeProby): WynikProby {
+  const obciazona = doprowadzDoZniszczenia(pelny, materialy, znajdzZniszczenie, nosnoscScinaniaRazy);
   if (!obciazona.ok) return obciazona;
   const model: Model = pelny.przestrzen ? { ...pelny, przestrzen: null } : pelny;
   const { przekroje, graniczny, stanPrzy, skret, reakcjePrzy } = obciazona.belka;
@@ -156,7 +157,7 @@ function najdluzszaCzesc(model: Model): number {
 
 export type Doprowadzona = { ok: true; belka: Obciazona } | { ok: false; powod: string; podWlasnymCiezarem?: Miejsce };
 
-export function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy, szukaj: SzukanieZniszczenia = znajdzZniszczenie): Doprowadzona {
+export function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy, szukaj: SzukanieZniszczenia = znajdzZniszczenie, nosnoscScinaniaRazy = 1): Doprowadzona {
   if (pelny.przestrzen && !samKatownik(pelny)) return { ok: false, powod: TYLKO_W_PIONIE };
   const model: Model = pelny.przestrzen ? { ...pelny, przestrzen: null } : pelny;
   const przypadki = przypadkiPodstawowe(model);
@@ -178,7 +179,7 @@ export function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy, szuka
   const zmiekczenie = materialy === 'srednie' ? VECCHIO_COLLINS : HSU_MO;
   const skrecanie = (sekcja: number) => (prawaSkrecania[sekcja] ??= prawoSkrecania(model, model.sekcje[sekcja]!, model.beton.Ecm, zmiekczenie));
   const skret = (i: number, T: number) => Math.sign(T) * skrecanie(model.sekcjaStacji[i]!).skret(Math.abs(T));
-  const policzScinanie = materialy === 'srednie' ? przygotujScinanie(model, skrecanie)
+  const policzScinanie = materialy === 'srednie' ? przygotujScinanie(model, skrecanie, nosnoscScinaniaRazy)
     : (sily: SilyWewnetrzne, nosnoscM: (i: number) => number) => stanScinania(model, sily, nosnoscM);
   const sprezyste = (mnoznik: number): SilyWewnetrzne => {
     const suma = (a: Float64Array, b: Float64Array) => a.map((v, i) => v + mnoznik * b[i]!);

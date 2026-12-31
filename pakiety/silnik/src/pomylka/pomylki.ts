@@ -57,7 +57,7 @@ function klatkaDoGoryNogami(projekt: Projekt): BelkaZPomylka {
   const naDruga = { dol: 'gora', gora: 'dol', bok: 'bok' } as const;
   const prety = projekt.zbrojenie.prety.map((g) => wSrodniku(g, naDruga[g.polozenie]));
 
-  return { ok: true, projekt: zPretami(projekt, prety), zmiana: 'Klatka zbrojenia leży do góry nogami: pręty z dołu są na górze.' };
+  return { ok: true, projekt: zPretami(projekt, prety), zmiana: 'Klatka do góry nogami: pręty z dołu na górze' };
 }
 
 const siegaDo = ({ odX, doX }: GrupaPretow, x: number): boolean => odX <= x + TUZ_PRZY && doX >= x - TUZ_PRZY;
@@ -80,7 +80,7 @@ function gorneNaDole(projekt: Projekt): BelkaZPomylka {
   return {
     ok: true,
     projekt: zPretami(projekt, prety.map((g) => (id.has(g.id) ? { ...wSrodniku(g, 'dol'), warstwa: wolnaWarstwa(g, dolne) } : g))),
-    zmiana: `Pręty ${[...new Set(przelozone.map(opisGrupy))].join(' i ')} leżą na dole zamiast na górze.`,
+    zmiana: `Pręty ${[...new Set(przelozone.map(opisGrupy))].join(' i ')} na dole zamiast na górze`,
   };
 }
 
@@ -92,7 +92,7 @@ function coDrugieStrzemie(projekt: Projekt): BelkaZPomylka {
   const strzemiona = zbrojenie.strzemiona.map((s) => ({ ...s, rozstaw: 2 * s.rozstaw }));
   const [najgestsze] = zbrojenie.strzemiona.map((s) => s.rozstaw).toSorted((a, b) => a - b);
 
-  return { ok: true, projekt: { ...projekt, zbrojenie: { ...zbrojenie, strzemiona } }, zmiana: `Strzemiona stoją co ${zapisKrotko(2 * najgestsze!)}\u202fmm tam, gdzie miały być co ${zapisKrotko(najgestsze!)}\u202fmm.` };
+  return { ok: true, projekt: { ...projekt, zbrojenie: { ...zbrojenie, strzemiona } }, zmiana: `Strzemiona co ${zapisKrotko(2 * najgestsze!)}\u202fmm zamiast co ${zapisKrotko(najgestsze!)}\u202fmm` };
 }
 
 const poleGrupy = ({ liczba, srednica }: GrupaPretow): number => liczba * srednica ** 2;
@@ -108,7 +108,7 @@ function zgubionyPret(projekt: Projekt, { x, strona }: NosnoscZginania): BelkaZP
   return {
     ok: true,
     projekt: zPretami(projekt, reszta === 0 ? prety.filter((g) => g.id !== nosna.id) : prety.map((g) => (g.id === nosna.id ? { ...g, liczba: reszta } : g))),
-    zmiana: reszta === 0 ? `Brakuje jedynego pręta fi ${zapisKrotko(nosna.srednica)} ${strona === 'dol' ? 'na dole' : 'na górze'}.` : `Jest ${opisGrupy({ ...nosna, liczba: reszta })} zamiast ${opisGrupy(nosna)}.`,
+    zmiana: reszta === 0 ? `Bez jedynego pręta fi ${zapisKrotko(nosna.srednica)} ${strona === 'dol' ? 'na dole' : 'na górze'}` : `Pręty ${opisGrupy({ ...nosna, liczba: reszta })} zamiast ${opisGrupy(nosna)}`,
   };
 }
 
@@ -124,7 +124,7 @@ function pretyOsiadly(projekt: Projekt): BelkaZPomylka {
 
   if (zaSrodkiem) return { ok: false, powod: 'Belka jest tak niska, że przy dwa razy większej otulinie pręty minęłyby jej środek.' };
 
-  return { ok: true, projekt: zmieniony, zmiana: `Pręty ${nadPodporami.length === 0 ? 'dolne' : 'górne'} są ${zapisKrotko(2 * otulina)}\u202fmm od brzegu betonu zamiast ${zapisKrotko(otulina)}\u202fmm.` };
+  return { ok: true, projekt: zmieniony, zmiana: `Pręty ${nadPodporami.length === 0 ? 'dolne' : 'górne'} ${zapisKrotko(2 * otulina)}\u202fmm od brzegu zamiast ${zapisKrotko(otulina)}\u202fmm` };
 }
 
 function slabszyBeton(projekt: Projekt): BelkaZPomylka {
@@ -136,7 +136,7 @@ function slabszyBeton(projekt: Projekt): BelkaZPomylka {
 
   if (nizsza === beton) return { ok: false, powod: `${beton} to najsłabsza klasa, jaką zna program.` };
 
-  return { ok: true, projekt: { ...projekt, materialy: { ...projekt.materialy, beton: nizsza } }, zmiana: `Przyjechał beton ${nizsza} zamiast ${beton}.` };
+  return { ok: true, projekt: { ...projekt, materialy: { ...projekt.materialy, beton: nizsza } }, zmiana: `Beton ${nizsza} zamiast ${beton}` };
 }
 
 export function zPomylka(projekt: Projekt, pomylka: IdPomylki, zginanie: NosnoscZginania): BelkaZPomylka {

@@ -19,6 +19,7 @@ export interface StrzemieWZmianie {
 }
 
 export interface TypStrzemionWZmianie {
+  klucz: string;
   srednica: number;
   osie: PunktOsi[][];
   strzemiona: StrzemieWZmianie[];
@@ -70,7 +71,7 @@ export function zmianaZbrojenia(przed: Model, po: Model): ZmianaZbrojenia {
 
   for (const { srednica, ramiona, indeksStrefy, x } of miejscaStrzemion(przed)) {
     const klucz = `${srednica}/${ramiona}`;
-    const typ = typy.get(klucz) ?? { srednica, osie: osieStrzemienia(przed, srednica, ramiona), strzemiona: [] };
+    const typ = typy.get(klucz) ?? { klucz, srednica, osie: osieStrzemienia(przed, srednica, ramiona), strzemiona: [] };
     const nowe = nowaStrefa.get(przed.projekt.zbrojenie.strzemiona[indeksStrefy]!.id) ?? [];
     const dokad = dokadKazdy(x, nowe);
 
@@ -80,6 +81,10 @@ export function zmianaZbrojenia(przed: Model, po: Model): ZmianaZbrojenia {
 
   return { prety, typy: [...typy.values()] };
 }
+
+const WIDOCZNE_PRZESUNIECIE_M = 0.005;
+
+export const zmieniaMiejsce = ({ y, dokad }: PretWZmianie): boolean => dokad === null || Math.abs(dokad.y - y) > WIDOCZNE_PRZESUNIECIE_M;
 
 const przytnij = (v: number): number => Math.min(Math.max(v, 0), 1);
 

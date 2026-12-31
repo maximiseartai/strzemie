@@ -1,5 +1,5 @@
 import { probaModelu } from '../nieliniowa/proba.ts';
-import { fazyBelki, mnoznikZawalenia, type FazaBelki } from '../nieliniowa/po-peknieciu.ts';
+import { drogaDoZawalenia, fazyBelki, mnoznikZawalenia, type FazaBelki, type OdcinekDrogi } from '../nieliniowa/po-peknieciu.ts';
 import type { Projekt } from '../schemat.ts';
 import type { KrokProby, Tablica } from '../wyniki.ts';
 import { miarkaBelki, type Miarka } from './miarka.ts';
@@ -31,6 +31,8 @@ export interface SkutekPomylki {
   przed: StanBelkiZPomylka;
   po: StanBelkiZPomylka;
   werdykt: Werdykt;
+  nosnoscScinaniaRazyWPokazie: number;
+  droga: OdcinekDrogi[];
 }
 
 export type WynikPomylki = { ok: true; skutek: SkutekPomylki } | { ok: false; powod: string };
@@ -41,7 +43,7 @@ const RACZEJ = 2 / 3;
 
 const POLOWA = 0.5;
 
-const ZAUWAZALNIE = 0.2;
+const ZAUWAZALNIE = 0.1;
 
 const WYRAZNY_UBYTEK = 0.15;
 
@@ -104,6 +106,12 @@ export function ocenSkutek({ rozklad: przed, podSwoim: rysyPrzed }: StanBelkiZPo
   return rysyPrzed && rysyPo && rysyPo.rysaMm >= WIDOCZNA_RYSA_MM && rysyPo.rysaMm > RAZY_SZERSZE_RYSY * rysyPrzed.rysaMm ? 'szerszeRysy' : 'prawieNic';
 }
 
+const ZAPAS_POKAZU = 0.999;
+
+function abyPokazacSciecie({ fazy: [{ osobno: { zginanie, scinanie, wytezenieScinaniemPrzedPlynieciem } }], rozklad: { scinanieRazyPrzyScieciu } }: StanBelkiZPomylka): number {
+  return scinanieRazyPrzyScieciu === null || scinanie.mnoznik < zginanie.mnoznikPlyniecia ? 1 : Math.min(1, scinanieRazyPrzyScieciu, ZAPAS_POKAZU * wytezenieScinaniemPrzedPlynieciem);
+}
+
 function zPomylkaNa(projekt: Projekt, pomylka: IdPomylki, przed: ReturnType<typeof zbadanaBelka>): WynikPomylki {
   if (!przed.ok) return przed;
 
@@ -115,7 +123,11 @@ function zPomylkaNa(projekt: Projekt, pomylka: IdPomylki, przed: ReturnType<type
 
   const po = zbadanaBelka(belka.projekt);
 
-  return po.ok ? { ok: true, skutek: { pomylka, projekt: belka.projekt, zmiana: belka.zmiana, przed: przed.stan, po: po.stan, werdykt: ocenSkutek(przed.stan, po.stan) } } : po;
+  if (!po.ok) return po;
+
+  const werdykt = ocenSkutek(przed.stan, po.stan);
+
+  return { ok: true, skutek: { pomylka, projekt: belka.projekt, zmiana: belka.zmiana, przed: przed.stan, po: po.stan, werdykt, droga: drogaDoZawalenia(po.stan.fazy), nosnoscScinaniaRazyWPokazie: werdykt === 'bezOstrzezenia' ? abyPokazacSciecie(po.stan) : 1 } };
 }
 
 export const skutekPomylki = (projekt: Projekt, pomylka: IdPomylki): WynikPomylki => zPomylkaNa(projekt, pomylka, zbadanaBelka(projekt));

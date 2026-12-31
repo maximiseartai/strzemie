@@ -428,6 +428,20 @@ void main() {
   ${WYJSCIE}
 }`;
 
+const WYROZNIENIE_F = `
+uniform vec3 uWyroznienie, uTlo;
+void main() {
+  if (vMat.x > uCiecie) discard;
+  vec3 kolor = uWyroznienie;
+#ifdef PRZERYWANY
+  if (fract(vRura.x / 0.07) > 0.55) discard;
+  kolor = mix(uTlo, kolor, 0.7);
+#endif
+  vec3 v = normalize(cameraPosition - vSwiat);
+  gl_FragColor = vec4(oswietl(kolor, normalize(vN), v, 0.1, 30.0), 1.0);
+  ${WYJSCIE}
+}`;
+
 /* Obrys wskazanego elementu: ta sama bryła odwrócona na lewą stronę i pogrubiona o stałą liczbę pikseli. */
 const obrysV = (atrybuty: string, wybrany: string) => /* glsl */ `
 ${atrybuty}
@@ -826,6 +840,13 @@ export function utworzZasoby() {
       const m = zWariantem(material(STRZEMIE_V, STAL + STRZEMIE_F, {}, { uFi: { value: srednica / 1000 }, uPolki: { value: polki ? 1 : 0 } }), przestrzen);
       dwoiste.push(m);
       m.addEventListener('dispose', () => { if (dwoiste.includes(m)) dwoiste.splice(dwoiste.indexOf(m), 1); });
+      return m;
+    },
+    materialWyrozniony(co: 'pret' | 'strzemie', kolorWyroznienia: Color, przerywany: boolean): ShaderMaterial {
+      const m = zWariantem(material(co === 'pret' ? PRET_V : STRZEMIE_V, STAL + WYROZNIENIE_F, przerywany ? { defines: { PRZERYWANY: '1' } } : {}, { uWyroznienie: { value: kolorWyroznienia }, uFi: { value: 0 } }), przestrzen);
+      dwoiste.push(m);
+      m.addEventListener('dispose', () => { if (dwoiste.includes(m)) dwoiste.splice(dwoiste.indexOf(m), 1); });
+
       return m;
     },
     zwolnij(): void {
