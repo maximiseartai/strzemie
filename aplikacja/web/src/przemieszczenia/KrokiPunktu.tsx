@@ -9,6 +9,7 @@ import {
 } from '@strzemie/metody';
 import { grot, luk } from '../schemat/ksztalty.ts';
 import { Wzor } from '../obliczenia/Wzor.tsx';
+import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { jednostkaRuchu, literaTex, nazwaKierunku, ruch, W4 } from './liczby.ts';
@@ -29,7 +30,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
   const policzone = useMemo(() => (zadanie.ok ? {
     praca: przemieszczenie(zadanie, przyczyny, kierunek, ciecia), rzeczywisty: odPrzyczyn(zadanie.wynik, przyczyny), jednostkowy: stanJednostkowy(zadanie, kierunek),
   } : null), [zadanie, przyczyny, kierunek, ciecia]);
-  if (!zadanie.ok || !policzone) return null;
+  if (!zadanie.ok || !policzone) return <Ostrzezenia z={[zadanie]} />;
   const { praca, rzeczywisty, jednostkowy } = policzone;
   const nazwaPunktu = 'wezel' in punkt ? punkt.wezel : kratownica ? punkt.pret : zadanie.wezel;
   const co = `${literaTex(kierunek)}_{${texNazwy(nazwaPunktu)}}`;
@@ -52,6 +53,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
           {n > 0 ? (
             <Przyciski><Przycisk znak={GitBranch} aria-pressed={redukcja} onClick={() => ustaw({ redukcja: !redukcja, ciecia: [] })}>Twierdzenie redukcyjne</Przycisk></Przyciski>
           ) : null}
+          {redukcja ? <Ostrzezenia z={[zadanie]} /> : null}
           {n > 0 ? <p>{redukcja ? 'Siła 1 stoi na układzie podstawowym, więc jej wykres jest prosty do narysowania. Przemieszczenie wychodzi to samo.' : 'Siła 1 stoi na tym samym układzie, więc jej wykres trzeba by najpierw policzyć metodą sił.'}</p> : null}
         </>
       ),
