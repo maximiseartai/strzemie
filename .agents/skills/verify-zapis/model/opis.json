@@ -93,12 +93,12 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "2145bfe5a63d",
+  "potwierdzono": "a9627a92cdd6",
   "skroty": {
     "aplikacja/web/src/api/zapis.ts#odlozNiezapisana": "233624af1fc919ed",
     "aplikacja/web/src/api/zapis.ts#zamienPoZapisie": "d20634333f919017",
     "aplikacja/web/src/api/zapis.ts#zapisz": "a5c35179db061377",
-    "aplikacja/web/src/api/zapis.ts#wyslijToCoNaEkranie": "e726fdd663d14981",
+    "aplikacja/web/src/api/zapis.ts#wyslijToCoNaEkranie": "eedcaf545439a2cd",
     "aplikacja/web/src/api/zapis.ts#dopiszDoListy": "799f46c5d92a7cac",
     "aplikacja/web/src/api/zapis.ts#rozwiazKonflikt": "9b4fa5b181645cc8",
     "aplikacja/web/src/api/zapis.ts#zapiszKopie": "77c618e4dd338896",
