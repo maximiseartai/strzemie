@@ -23,8 +23,8 @@ Potem(s) ==
 NowoOtwarta(b) == [belka |-> b, poprzednia |-> "otwarto", ruch |-> NIC, stan |-> "liczy", pomiar |-> NIC, wynik |-> NIC, wybor |-> NIC, filmOd |-> NIC, film |-> NIC]
 
 JakaByla(z) ==
-  CASE z.stan = "liczy" -> IF z.poprzednia = "otwarto" THEN "niosla" ELSE z.poprzednia
-    [] z.stan \in {"bezOceny", "niesie"} -> "niosla"
+  CASE z.stan \in {"liczy", "nieudana"} -> IF z.poprzednia = "otwarto" THEN "niosla" ELSE z.poprzednia
+    [] z.stan = "niesie" -> "niosla"
     [] OTHER -> "pekala"
 
 PomiarNiesie(z) == IF z.stan = "niesie" THEN z.belka ELSE z.pomiar
@@ -44,7 +44,7 @@ MozePytac(s) == s.gdzie = "belka"
 Ocen(s, b, w) ==
   LET z == [s.zapis EXCEPT !.pomiar = NIC]
       naOczach == z.poprzednia = "niosla"
-  IN IF ~w.proba THEN [z EXCEPT !.stan = "bezOceny"]
+  IN IF ~w.proba THEN [z EXCEPT !.stan = "nieudana"]
      ELSE IF b \in Niosace THEN [z EXCEPT !.stan = "niesie", !.wynik = b]
      ELSE IF naOczach /\ ~s.bezPytan /\ MozePytac(s) THEN [z EXCEPT !.stan = "pytanie", !.wynik = b]
      ELSE [z EXCEPT !.stan = "czekaNaFilm", !.wynik = b, !.filmOd = IF naOczach THEN "dokladaCiezar" ELSE "poWszystkim"]
@@ -57,7 +57,7 @@ OInnej(s, b) == s.zapis.belka # b
 
 PoBadaniu(s, b, w) ==
   IF s.gest \/ OInnej(s, b) THEN s
-  ELSE LET z == IF s.zapis.stan \in {"liczy", "bezOceny"} THEN Ocen(s, b, w) ELSE s.zapis
+  ELSE LET z == IF s.zapis.stan \in {"liczy", "nieudana"} THEN Ocen(s, b, w) ELSE s.zapis
        IN [s EXCEPT !.zapis = ZFilmem([z EXCEPT !.ruch = NowszyRuch(s.zapis, b, w)])]
 
 PoPomiarze(s, b, w) ==

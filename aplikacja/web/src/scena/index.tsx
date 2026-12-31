@@ -58,7 +58,7 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
   // Przecięcie pokazuje naprężenia w całej belce, więc na jego czas kawałki znikają.
   const film = wiadomo.stan === 'film' && !ciecie ? wiadomo : null;
   const pokaz = film?.pokaz ?? null;
-  const bezFilmu = wiadomo.stan === 'bezFilmu' ? zdanieBezFilmu(model, wiadomo) : null;
+  const bezFilmu = zdanieBezFilmu(model, wiadomo);
   /** Od pytania do ostatniej klatki pod belką jest pasek. Pęknięcie widać zawsze w prawdziwej skali, więc powiększenie znika, zanim się zacznie. */
   const zPaskiem = pytanie !== null || pokaz !== null;
   const zaslonieta = useMemo(

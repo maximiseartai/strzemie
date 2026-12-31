@@ -230,19 +230,14 @@
       "nazwa": "awaria próby milczy",
       "gdzie": "pekanie.ts ocen, ruch === awaria",
       "zamien": [
-        "IF ~w.proba THEN [z EXCEPT !.stan = \"bezOceny\"]",
-        "IF ~w.proba THEN [z EXCEPT !.stan = \"bezOceny\" ]"
+        "IF ~w.proba THEN [z EXCEPT !.stan = \"nieudana\"]",
+        "IF ~w.proba THEN [z EXCEPT !.stan = \"bezOceny\"]"
       ],
       "lamie": "NieudanaProbaMaZdanie",
       "konfiguracja": "Pekanie-szeroko.cfg"
     }
   ],
-  "znane": {
-    "NieudanaProbaMaZdanie": {
-      "konfiguracja": "Pekanie-szeroko.cfg",
-      "co": "Próba wywraca się dwa razy: na ekranie zostaje samo zdanie z normy i nikt nie mówi, że nie sprawdzono, czy belka pęka."
-    }
-  },
+  "znane": {},
   "potwierdzono": "fa7ebf3516b4",
   "skroty": {
     "aplikacja/web/src/stan/pekanie.ts#nowoOtwarta": "d6685bc9868da62e",

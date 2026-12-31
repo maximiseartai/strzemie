@@ -250,7 +250,7 @@ export function zdanieNaGorze(): string {
 
 export function zdaniePodBelka(): string | null {
   const [w, { model }] = [wiadomo(), policzona()];
-  const zdanie = w.stan === 'film' ? zdanieKoncowe(model, w.pokaz, w.wybor) : w.stan === 'bezFilmu' ? zdanieBezFilmu(model, w) : null;
+  const zdanie = w.stan === 'film' ? zdanieKoncowe(model, w.pokaz, w.wybor) : zdanieBezFilmu(model, w);
 
   return zdanie?.replaceAll('\u202F', ' ') ?? null;
 }

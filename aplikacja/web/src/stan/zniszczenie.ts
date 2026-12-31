@@ -180,6 +180,7 @@ const POWOD: Record<Mechanizm, string> = {
 export function zdanieOPeknieciu(model: Model, w: CoWiadomo): string | null {
   switch (w.stan) {
     case 'liczy':
+    case 'nieudana':
     case 'bezOceny':
     case 'niesie':
     case 'pytanie': return null;
@@ -213,7 +214,11 @@ const DLACZEGO_BEZ_FILMU: Record<BrakRuchu, string> = {
   awaria: 'Filmu nie ma, bo nie udało się go policzyć.',
 };
 
-export const zdanieBezFilmu = (model: Model, w: Extract<CoWiadomo, { stan: 'bezFilmu' }>): string => `${gdzieDlaczegoIWybor(model, w, w.wybor, BEZ_FILMU)} ${DLACZEGO_BEZ_FILMU[w.dlaczego]}`;
+export function zdanieBezFilmu(model: Model, w: CoWiadomo): string | null {
+  if (w.stan === 'nieudana') return 'Nie udało się sprawdzić, czy belka pęka. Każda zmiana sprawdza to od nowa.';
+
+  return w.stan === 'bezFilmu' ? `${gdzieDlaczegoIWybor(model, w, w.wybor, BEZ_FILMU)} ${DLACZEGO_BEZ_FILMU[w.dlaczego]}` : null;
+}
 
 /** Zdanie do obrazu w tej chwili. */
 export function zdanieChwili(model: Model, pokaz: Pokaz, wybor: number | null): string {

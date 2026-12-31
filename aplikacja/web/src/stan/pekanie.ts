@@ -18,6 +18,7 @@ interface PoPytaniu extends Pekajaca {
 export type CoWiadomo =
   | { readonly stan: 'liczy'; readonly niesieWedlugPomiaru: Projekt | null }
   | { readonly stan: 'bezOceny'; readonly proba: Proba | null }
+  | { readonly stan: 'nieudana' }
   | { readonly stan: 'niesie'; readonly proba: Proba }
   | (Pekajaca & { readonly stan: 'pytanie'; readonly x: number | null })
   | (PoPytaniu & { readonly stan: 'czekaNaFilm' })
@@ -54,7 +55,8 @@ export const nowoOtwarta = ({ projekt, sesja }: Pick<NaEkranie, 'projekt' | 'ses
 
 function jakaByla({ poprzednia, wiadomo }: Zapis): Poprzednia {
   switch (wiadomo.stan) {
-    case 'liczy': return poprzednia === 'otwarto' ? 'niosla' : poprzednia;
+    case 'liczy':
+    case 'nieudana': return poprzednia === 'otwarto' ? 'niosla' : poprzednia;
     case 'bezOceny':
     case 'niesie': return 'niosla';
     case 'pytanie':
@@ -76,7 +78,9 @@ export function poZmianie(z: Zapis, { projekt, sesja, gest }: NaEkranie): Zapis 
 export const poPomiarze = (z: Zapis, { projekt, niesie }: { readonly projekt: Projekt; readonly niesie: boolean }): Zapis =>
   (z.wiadomo.stan === 'liczy' ? { ...z, wiadomo: { stan: 'liczy', niesieWedlugPomiaru: niesie ? projekt : null } } : z);
 
-function ocen({ poprzednia }: Zapis, { proba, powod }: Badanie, { wolnoPytac, probaRozstrzyga }: Okolicznosci): CoWiadomo {
+function ocen({ poprzednia }: Zapis, { proba, powod, ruch }: Badanie, { wolnoPytac, probaRozstrzyga }: Okolicznosci): CoWiadomo {
+  if (!proba && ruch === 'awaria') return { stan: 'nieudana' };
+
   if (!proba || !probaRozstrzyga()) return { stan: 'bezOceny', proba };
 
   if (proba.mnoznikGraniczny > 1) return { stan: 'niesie', proba };
@@ -112,7 +116,7 @@ function zFilmem(z: Zapis, { bezRuchu }: Pick<Okolicznosci, 'bezRuchu'>): Zapis 
 }
 
 export function poBadaniu(z: Zapis, badanie: Badanie, okolicznosci: Okolicznosci): Zapis {
-  const nieoceniona = z.wiadomo.stan === 'liczy' || z.wiadomo.stan === 'bezOceny';
+  const nieoceniona = z.wiadomo.stan === 'liczy' || z.wiadomo.stan === 'nieudana' || z.wiadomo.stan === 'bezOceny';
   const wiadomo = nieoceniona ? ocen(z, badanie, okolicznosci) : z.wiadomo;
 
   return zFilmem({ ...z, wiadomo, ruch: jestRuchem(z.ruch) ? z.ruch : badanie.ruch }, okolicznosci);
@@ -138,4 +142,4 @@ export function pytajJeszczeRaz(z: Zapis): Zapis {
 
 export const mowiZeNiesie = (w: CoWiadomo): boolean => w.stan === 'niesie' || (w.stan === 'liczy' && w.niesieWedlugPomiaru !== null);
 
-export const probaTej = (w: CoWiadomo): Proba | null => (w.stan === 'liczy' ? null : w.proba);
+export const probaTej = (w: CoWiadomo): Proba | null => (w.stan === 'liczy' || w.stan === 'nieudana' ? null : w.proba);
