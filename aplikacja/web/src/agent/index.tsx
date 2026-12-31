@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bot, Check, Copy, KeyRound, Power, PowerOff } from 'lucide-react';
+import { Bot, Check, ChevronDown, Copy, KeyRound, Power, PowerOff } from 'lucide-react';
 import { ZPaskami } from '../powloka/Paski.tsx';
 import { useDokument } from '../stan/dokument.ts';
 import { KRESKA, Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
@@ -78,7 +78,7 @@ export default function Agent() {
             <section aria-label={program.nazwa}>
               <h2>{program.gdzie}</h2>
               <DoSkopiowania key={program.id} tekst={program.tresc(stan)} />
-              {program.adresem ? <details><summary>Połącz adresem</summary><DoSkopiowania tekst={program.adresem(stan)} /><Przyciski><Przycisk znak={KeyRound} onClick={() => void wez('/token', {})}>Wymień token</Przycisk></Przyciski></details> : null}
+              {program.adresem ? <details><summary>Połącz adresem<ChevronDown size={16} aria-hidden /></summary><DoSkopiowania tekst={program.adresem(stan)} /><Przyciski><Przycisk znak={KeyRound} onClick={() => void wez('/token', {})}>Wymień token</Przycisk></Przyciski></details> : null}
             </section>
             <Zmiany />
             <p className={css.kiedy}>Strzemię nie jest powiązane z twórcami tych programów.</p>

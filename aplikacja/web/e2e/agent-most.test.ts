@@ -188,6 +188,7 @@ test('usunięcie projektu czeka na kliknięcie człowieka', async ({ page, serwe
   await page.getByLabel('Zamknij powiadomienie').click();
   expect((await odmowione).stan).toBe('odmowa');
   expect(await serwer.lista()).toHaveLength(1);
+  await expect(page.getByText(/^Agent chce usunąć/)).toHaveCount(0);
   const zgoda = usun();
   await page.getByRole('button', { name: 'Usuń', exact: true }).click();
   expect((await zgoda).stan).toBe('zrobiono');

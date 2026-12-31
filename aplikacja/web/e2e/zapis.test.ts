@@ -148,6 +148,7 @@ test('belka zapisana do pliku wraca z niego taka sama, a zły plik niczego nie p
 test('zmiana z karty zamkniętej od razu po wpisaniu trafia na listę z drugiego okna, a odświeżona karta nie zostawia drugiego wpisu', async ({ page, context, serwer }) => {
   await page.goto('/');
   await zmienNazwe(page, 'Zostaje otwarta');
+  await expect.poll(async () => (await serwer.lista()).map((w) => w.nazwa)).toEqual(['Zostaje otwarta']);
   const druga = await context.newPage();
   await druga.goto('/');
   await zMenu(druga, 'Nowa belka');

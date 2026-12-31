@@ -70,10 +70,19 @@
   margin-top: var(--odstep-grupy);
 }
 .dokument summary {
+  display: flex;
+  align-items: center;
+  gap: var(--odstep-rzeczy);
   width: fit-content;
   min-height: var(--cel);
-  align-content: center;
   cursor: pointer;
+}
+.dokument summary svg {
+  color: var(--tekst-2);
+  transition: rotate 160ms ease;
+}
+.dokument details[open] summary svg {
+  rotate: 180deg;
 }
 .warunki {
   display: grid;

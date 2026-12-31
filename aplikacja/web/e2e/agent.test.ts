@@ -81,7 +81,7 @@ test('śnieg na ramie i grubość płyty zmienione przez agenta są w notce do d
   await a.wolaj('oddaj', { format: 'notka' });
   await expect(notka.getByText(/Z pomocą agenta AI \(Claude Code\).*dodano śnieg i wiatr/)).toBeVisible();
   await page.getByRole('button', { name: 'Zamknij opis' }).click();
-  const plyta = await a.wolaj('dokument', { wersja: zeSniegiem.wersja, zrob: { co: 'nowy', rodzaj: 'płyta', nazwa: 'Płyta' } });
+  const plyta = await a.wolaj('dokument', { wersja: zeSniegiem.wersja, zrob: { co: 'nowy', rodzaj: 'plyta', nazwa: 'Płyta' } });
   await a.wolaj('zmien', { wersja: plyta.wersja, dzialania: [{ co: 'ustaw', gdzie: 'grubosc', wartosc: 210 }] });
   await a.wolaj('oddaj', { format: 'notka' });
   await expect(notka.getByText(/Z pomocą agenta AI \(Claude Code\).*→ 210 mm/)).toBeVisible();
