@@ -970,7 +970,7 @@
   "pakiety/silnik/src/slup/zapas.ts": {"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":5},
   "pakiety/silnik/src/statyka/belka.ts": {"anti-slop/no-known-value-widening":3,"anti-slop/require-readable-spacing":158,"no-underscore-dangle":1,"repo/bez-komentarzy":80,"unicorn/consistent-function-scoping":2,"unicorn/no-array-sort":1},
   "pakiety/silnik/src/statyka/calkowanie.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":4},
-  "pakiety/silnik/src/statyka/kombinacje.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/no-runtime-typeof":4,"anti-slop/require-readable-spacing":152,"repo/bez-komentarzy":68,"unicorn/consistent-function-scoping":1},
+  "pakiety/silnik/src/statyka/kombinacje.ts": {"anti-slop/no-runtime-typeof":4,"anti-slop/require-readable-spacing":151,"repo/bez-komentarzy":68,"unicorn/consistent-function-scoping":1},
   "pakiety/silnik/src/statyka/linie-wplywu.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":51,"repo/bez-komentarzy":32,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":1},
   "pakiety/silnik/src/statyka/moment-podporowy.ts": {"anti-slop/require-readable-spacing":34,"repo/bez-komentarzy":20,"unicorn/no-array-sort":1},
   "pakiety/silnik/src/statyka/niezmiennosc.ts": {"anti-slop/require-readable-spacing":54,"oxc/no-accumulating-spread":3,"repo/bez-komentarzy":31,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":3},

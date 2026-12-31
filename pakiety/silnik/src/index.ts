@@ -67,6 +67,8 @@ export * from './statyka/belka.ts';
 
 export * from './statyka/kombinacje.ts';
 
+export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trwanie.ts';
+
 export * from './dane/oddzialywania.ts';
 
 export * from './dane/przyklady.ts';

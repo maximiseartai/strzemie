@@ -10,6 +10,7 @@ import { sinCos } from '../przekroj/kierunek.ts';
 import type { IdOddzialywania, Parametry } from '../schemat.ts';
 import type { RuchPodpor, IdStanu, Obwiednia, Sytuacja, Tablica, ZakresReakcji } from '../wyniki.ts';
 import { ID_OSIADANIA, type Przypadek, type StanSprezysty } from './belka.ts';
+import { BEZ_WAGI, JEDNAKOWA, nalezyDoGrupy, type GrupaTrwania, type WagaKombinacji } from './trwanie.ts';
 
 /** Stan, w którym program szuka najgorszego układu. `teraz` to jeden układ, więc nie ma czego szukać. */
 export type StanKombinacji = Exclude<IdStanu, 'teraz'>;
@@ -21,6 +22,13 @@ export type ParametryKombinacji = Pick<Parametry, (typeof KOMBINACYJNE)[number]>
 export interface WarunkiKombinacji {
   projekt: { parametry: ParametryKombinacji };
   sytuacja?: Sytuacja;
+  waga?: WagaKombinacji;
+}
+
+export interface NajgorszyUklad {
+  skutek: number;
+  mnozniki: Float64Array;
+  trwanie: GrupaTrwania;
 }
 
 /** Obwiednia nośności: najbardziej niekorzystny skutek osobno w każdej stacji i dla każdej siły. */
@@ -296,7 +304,7 @@ export function odrywanie(model: WarunkiKombinacji, przypadki: readonly Przypade
  */
 export function najgorszyUkladStanu(
   model: WarunkiKombinacji, przypadki: readonly Przypadek[], stan: StanKombinacji, skutki: ArrayLike<number>,
-): { skutek: number; mnozniki: Float64Array } {
+): NajgorszyUklad {
   const zestaw = zbudujZestaw(model, przypadki);
   return najgorszyUklad(zestaw, regulyStanu(model, zestaw, stan), skutki);
 }
@@ -430,6 +438,7 @@ interface Regula {
   wyjatkowe: boolean;
   /** Której wersji konstrukcji dotyczy. */
   wersja?: string | undefined;
+  trwanie: GrupaTrwania;
 }
 
 type ParametrySgn = Omit<ParametryKombinacji, 'szachownica'>;
@@ -438,10 +447,10 @@ function regulySgn({ projekt: { parametry: p }, sytuacja }: { projekt: { paramet
   // 6.11b. Norma daje jej mniejsze współczynniki materiałów, więc `sgn/sytuacje.ts` liczy ją osobno.
   const wyjatkowa: Regula = {
     staleNiekorzystne: 1, staleKorzystne: 1, osiadanieKorzystne: 0,
-    wiodace: ({ psi1 }) => psi1, towarzyszace: ({ psi2 }) => psi2, wyjatkowe: true,
+    wiodace: ({ psi1 }) => psi1, towarzyszace: ({ psi2 }) => psi2, wyjatkowe: true, trwanie: BEZ_WAGI,
   };
   if (sytuacja === 'wyjatkowa') return [wyjatkowa];
-  const podstawowa = { staleNiekorzystne: p.gammaGsup, staleKorzystne: p.gammaGinf, osiadanieKorzystne: 0, wyjatkowe: false };
+  const podstawowa = { staleNiekorzystne: p.gammaGsup, staleKorzystne: p.gammaGinf, osiadanieKorzystne: 0, wyjatkowe: false, trwanie: BEZ_WAGI };
   const towarzyszace = ({ psi0 }: Psi) => p.gammaQ * psi0;
   const reguly: Regula[] = p.kombinacja === '6.10'
     ? [{ ...podstawowa, wiodace: () => p.gammaQ, towarzyszace }]
@@ -457,7 +466,9 @@ function regulyStanu(model: WarunkiKombinacji, zestaw: Zestaw, stan: StanKombina
   const { wersje } = zestaw;
   // Odchyłek pionu nie bierze się do użytkowalności, 5.2(3), więc tam zostaje wersja podstawowa.
   if (stan !== 'sgn') return [{ ...REGULY_SGU[stan], wersja: wersje[0] }];
-  const reguly = regulySgn(model, zestaw);
+  const podstawowe = regulySgn(model, zestaw);
+  const reguly = (model.waga ?? JEDNAKOWA).flatMap((trwanie) => podstawowe.map((r) => ({ ...r, trwanie })));
+
   return wersje.length === 0 ? reguly : wersje.flatMap((wersja) => reguly.map((r) => ({ ...r, wersja })));
 }
 
@@ -465,10 +476,10 @@ function regulyStanu(model: WarunkiKombinacji, zestaw: Zestaw, stan: StanKombina
 const regulaRownowagi = ({ gammaQ }: ParametryKombinacji, { wersje }: Zestaw): Regula => ({
   wersja: wersje[0],
   staleNiekorzystne: GAMMA_EQU.niekorzystne, staleKorzystne: GAMMA_EQU.korzystne, osiadanieKorzystne: 0,
-  wiodace: () => gammaQ, towarzyszace: ({ psi0 }) => gammaQ * psi0, wyjatkowe: false,
+  wiodace: () => gammaQ, towarzyszace: ({ psi0 }) => gammaQ * psi0, wyjatkowe: false, trwanie: BEZ_WAGI,
 });
 
-const SGU = { staleNiekorzystne: 1, staleKorzystne: 1, osiadanieKorzystne: 1, wyjatkowe: false };
+const SGU = { staleNiekorzystne: 1, staleKorzystne: 1, osiadanieKorzystne: 1, wyjatkowe: false, trwanie: BEZ_WAGI };
 
 const REGULY_SGU: Record<Exclude<StanKombinacji, 'sgn'>, Regula> = {
   /** 6.14b */
@@ -483,7 +494,7 @@ const REGULY_SGU: Record<Exclude<StanKombinacji, 'sgn'>, Regula> = {
  * Część obciążenia, o której kombinacja decyduje osobno. Działa jeden z wariantów, a wariant to przypadki działające razem.
  * `czesciami` znaczy, że z wybranego wariantu działają tylko te przypadki, które szkodzą: wiatr wieje w jedną stronę naraz, ale nie na każde przęsło.
  */
-type Jednostka = { warianty: number[][]; czesciami?: true; wersja?: string } & (
+type Jednostka = { dzialanie: IdOddzialywania; warianty: number[][]; czesciami?: true; wersja?: string } & (
   | { rola: 'stale'; osiadanie: boolean }
   | { rola: 'zmienne'; grupa: GrupaZmienna; psi: Psi }
   | { rola: 'wyjatkowe' }
@@ -533,7 +544,7 @@ function nowyZestaw(przypadki: readonly OpisPrzypadku[], szachownica: boolean): 
     const wDwieStrony = !przejazd && numery.some((k) => przypadki[k]!.zwrot === -1);
     const zwrot = (z: 1 | -1) => numery.filter((k) => przypadki[k]!.zwrot === z);
     const warianty = wykluczanie !== undefined ? wCalosci(przypadki, numery) : przejazd ? numery.map((k) => [k]) : wDwieStrony ? [zwrot(1), zwrot(-1)] : [numery];
-    const wspolne = { warianty, ...(wersja !== undefined && { wersja }) };
+    const wspolne = { dzialanie, warianty, ...(wersja !== undefined && { wersja }) };
     switch (oddzialywanie.grupa) {
       case 'stale':
         return [{ rola: 'stale', osiadanie: idObciazenia === ID_OSIADANIA, ...wspolne }];
@@ -573,8 +584,8 @@ function wCalosci(przypadki: readonly OpisPrzypadku[], numery: readonly number[]
   return [...warianty.values()];
 }
 
-/** Czy jednostka należy do innej wersji konstrukcji niż ta, której dotyczy reguła. */
-const zInnejWersji = (j: Jednostka, r: Regula): boolean => j.wersja !== undefined && j.wersja !== r.wersja;
+/** Czy reguła dotyczy innej wersji konstrukcji albo krótszych obciążeń nie bierze. */
+const pozaRegula = (j: Jednostka, r: Regula): boolean => (j.wersja !== undefined && j.wersja !== r.wersja) || !nalezyDoGrupy(r.trwanie, j.dzialanie);
 
 /** Reguła rozpisana na jednostki zestawu, żeby w każdej stacji zostało samo dodawanie. Daje te same liczby co `najgorsza`. */
 interface RegulaWLiczbach {
@@ -586,17 +597,18 @@ interface RegulaWLiczbach {
   /** Numer grupy w `Zestaw.grupy`, -1 = nie jest zmienna, -2 = wyjątkowa. */
   grupa: Int8Array;
   wyjatkowe: boolean;
+  waga: number;
   zyski: Float64Array;
 }
 
 const wLiczbach = ({ jednostki, grupy }: Zestaw, r: Regula): RegulaWLiczbach => {
   const w: RegulaWLiczbach = {
     niekorzystny: new Float64Array(jednostki.length), korzystny: new Float64Array(jednostki.length), wiodacy: new Float64Array(jednostki.length),
-    grupa: new Int8Array(jednostki.length).fill(-1), wyjatkowe: r.wyjatkowe, zyski: new Float64Array(grupy.length),
+    grupa: new Int8Array(jednostki.length).fill(-1), wyjatkowe: r.wyjatkowe, waga: r.trwanie.waga, zyski: new Float64Array(grupy.length),
   };
   jednostki.forEach((j, k) => {
-    // Zera we wszystkich mnożnikach znaczą, że jednostki w tej wersji nie ma.
-    if (zInnejWersji(j, r)) return;
+    // Zera we wszystkich mnożnikach znaczą, że jednostki w tej regule nie ma.
+    if (pozaRegula(j, r)) return;
     if (j.rola === 'stale') [w.niekorzystny[k], w.korzystny[k]] = [r.staleNiekorzystne, j.osiadanie ? r.osiadanieKorzystne : r.staleKorzystne];
     else if (j.rola === 'wyjatkowe') w.grupa[k] = -2;
     else {
@@ -607,7 +619,7 @@ const wLiczbach = ({ jednostki, grupy }: Zestaw, r: Regula): RegulaWLiczbach => 
   return w;
 };
 
-function najgorszaWLiczbach({ niekorzystny, korzystny, wiodacy, grupa, wyjatkowe, zyski }: RegulaWLiczbach, skutki: Float64Array): number {
+function najgorszaWLiczbach({ niekorzystny, korzystny, wiodacy, grupa, wyjatkowe, waga, zyski }: RegulaWLiczbach, skutki: Float64Array): number {
   let skala = 0;
   for (let k = 0; k < skutki.length; k++) skala = Math.max(skala, Math.abs(skutki[k]!));
   const prog = -1e-9 * skala;
@@ -629,7 +641,7 @@ function najgorszaWLiczbach({ niekorzystny, korzystny, wiodacy, grupa, wyjatkowe
     for (let g = 1; g < zyski.length; g++) if (zyski[g]! > naj) naj = zyski[g]!;
     suma += naj;
   }
-  return najWyjatkowe > -Infinity ? suma + najWyjatkowe : suma;
+  return waga * (najWyjatkowe > -Infinity ? suma + najWyjatkowe : suma);
 }
 
 /** Najmniejszy i największy skutek w każdym miejscu, każdy z własnego układu. @param skutki po jednej tablicy na przypadek */
@@ -671,7 +683,7 @@ function zlozZakresy(zakresy: readonly Zakres[], reguly: readonly RegulaWLiczbac
 }
 
 /** Układ, który daje największy skutek w jednym miejscu, rozpisany na przypadki. */
-function najgorszyUklad(zestaw: Zestaw, reguly: readonly Regula[], skutki: ArrayLike<number>): { skutek: number; mnozniki: Float64Array } {
+function najgorszyUklad(zestaw: Zestaw, reguly: readonly Regula[], skutki: ArrayLike<number>): NajgorszyUklad {
   const dzialajace = zestaw.jednostki.map((j) => j.warianty.reduce((a, b) => (sumaWariantu(j, b, skutki) > sumaWariantu(j, a, skutki) ? b : a)));
   const wMiejscu = Float64Array.from(dzialajace, (w, k) => sumaWariantu(zestaw.jednostki[k]!, w, skutki));
   const regula = reguly.reduce((a, b) => (najgorsza(zestaw, b, wMiejscu) > najgorsza(zestaw, a, wMiejscu) ? b : a));
@@ -679,7 +691,7 @@ function najgorszyUklad(zestaw: Zestaw, reguly: readonly Regula[], skutki: Array
   const skutek = najgorsza(zestaw, regula, wMiejscu, mnoznikiJednostek);
   const mnozniki = new Float64Array(skutki.length);
   dzialajace.forEach((wariant, j) => { for (const k of wariant) if (dziala(zestaw.jednostki[j]!, skutki[k]!)) mnozniki[k] = mnoznikiJednostek[j]!; });
-  return { skutek, mnozniki };
+  return { skutek, mnozniki, trwanie: regula.trwanie };
 }
 
 /** Czy przypadek z wybranego wariantu bierze udział w układzie. */
@@ -782,7 +794,7 @@ function najgorsza({ jednostki, grupy }: Zestaw, r: Regula, skutki: Float64Array
   let wyjatkowe = -1;
   for (let k = 0; k < jednostki.length; k++) {
     const j = jednostki[k]!;
-    if (zInnejWersji(j, r)) continue;
+    if (pozaRegula(j, r)) continue;
     const s = skutki[k]!;
     const niekorzystne = s >= prog;
     switch (j.rola) {
@@ -812,7 +824,7 @@ function najgorsza({ jednostki, grupy }: Zestaw, r: Regula, skutki: Float64Array
     suma += zyski[wiodaca];
     if (mnozniki) {
       jednostki.forEach((j, k) => {
-        if (j.rola === 'zmienne' && j.grupa === wiodaca && skutki[k]! >= prog && !zInnejWersji(j, r)) mnozniki[k] = r.wiodace(j.psi);
+        if (j.rola === 'zmienne' && j.grupa === wiodaca && skutki[k]! >= prog && !pozaRegula(j, r)) mnozniki[k] = r.wiodace(j.psi);
       });
     }
   }
@@ -820,5 +832,5 @@ function najgorsza({ jednostki, grupy }: Zestaw, r: Regula, skutki: Float64Array
     suma += skutki[wyjatkowe]!;
     if (mnozniki) mnozniki[wyjatkowe] = 1;
   }
-  return suma;
+  return r.trwanie.waga * suma;
 }
