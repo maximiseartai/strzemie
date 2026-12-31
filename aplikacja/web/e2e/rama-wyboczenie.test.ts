@@ -1,6 +1,6 @@
 import { statecznoscRamy, policzUklad } from '@strzemie/uklady';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { bezUwag } from './axe.ts';
 import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { rysunek } from './rysownik.ts';

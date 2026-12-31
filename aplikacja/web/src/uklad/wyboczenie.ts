@@ -1,8 +1,8 @@
 import { NORMY, type IdNormy } from '@strzemie/silnik';
 import { zapis, zapisKrotko } from '@strzemie/silnik/zapis';
 import { PROGI_DRUGIEGO_RZEDU, ramaWKombinacjach, skladKombinacji, statecznoscRamy, type StatecznoscRamy, type Uklad, type WynikStatecznosci } from '@strzemie/uklady';
-import { jestKratownica, nazwaPreta, pret } from './model.ts';
-import { opisKombinacji } from './schematy.ts';
+import { jestKratownica, nazwaPreta, pret } from '@strzemie/edycja/uklad';
+import { opisKombinacji } from '@strzemie/edycja/schematy';
 import type { Obliczona } from './wynik.ts';
 
 export interface WyboczenieNaEkranie {

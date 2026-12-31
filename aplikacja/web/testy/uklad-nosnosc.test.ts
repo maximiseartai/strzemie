@@ -3,13 +3,13 @@ import { nosnoscRamy, stalaNosnosc, type NosnoscRamy } from '@strzemie/metody';
 import type { PrzekrojUkladu, Uklad } from '@strzemie/uklady';
 import { p, policz, uklad, UTWIERDZENIE, w } from '../../../pakiety/uklady/testy/pomoc.ts';
 import { PIERWSZA } from '../src/kamera/rzut.ts';
-import { ustawProfil } from '../src/uklad/model.ts';
+import { ustawProfil } from '@strzemie/edycja/uklad';
 import { ksztaltMechanizmu, momentyPrzekrojow, policzNosnosc, przegubyNaRysunku, wierszePrzegubow, zalozeniaNosnosci, zdanieMechanizmu, zdanieNosnosci } from '../src/uklad/nosnosc-ramy.ts';
 import { obwiednie } from '../src/uklad/obwiednia.ts';
-import { PARAMETRY_RAMY, ramaProjektu } from '../src/uklad/rama-projektu.ts';
+import { PARAMETRY_RAMY, ramaProjektu } from '@strzemie/edycja/rama-projektu';
 import { kolkaPrzegubow, sciezkaRuchu } from '../src/uklad/RuchRamy.tsx';
 import { jestObliczona, widziany, wynikRamy } from '../src/uklad/wynik.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const portal = (H: number, V: number): Uklad => uklad({
   wezly: [w('A', 0, 0, UTWIERDZENIE), w('B', 0, 4), w('C', 6, 4), w('D', 6, 0, UTWIERDZENIE)], prety: [p('AB', 'A', 'B'), p('BC', 'B', 'C'), p('DC', 'D', 'C')],

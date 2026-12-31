@@ -5,7 +5,7 @@ import { liczba, zapis } from '../format.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { Przycisk, Pusto } from '../ui/index.tsx';
 import cssWykresow from '../wykresy/wykresy.module.css';
-import { jestKratownica } from './model.ts';
+import { jestKratownica } from '@strzemie/edycja/uklad';
 import { CZESCI_RUCHU, rownomiernie, RysunekRuchu, type KsztaltPreta } from './RuchRamy.tsx';
 import css from './ruch.module.css';
 import { policzWyboczenie, wierszeWyboczenia, zalozeniaWyboczenia, zdanieDrugiegoRzedu, zdanieKratownicy, zdanieWyboczenia } from './wyboczenie.ts';

@@ -4,11 +4,11 @@ import { nosnosciZelbetu, nosnoscRamy, stalaNosnosc, type NosnoscPreta, type Nos
 import { ciagPreta, ramaWKombinacjach, skladKombinacji, type Pret, type PrzekrojUkladu, type Uklad } from '@strzemie/uklady';
 import { odmiana } from '../dane/opisy.ts';
 import { zJednostka } from '../format.ts';
-import { belkaZPreta } from './belka.ts';
-import { materialPreta } from './material.ts';
-import { dlugosc, dlugoscCiagu, nazwaPreta, pret, rola, typyPretow } from './model.ts';
+import { belkaZPreta } from '@strzemie/edycja/rygiel';
+import { materialPreta } from '@strzemie/edycja/material';
+import { dlugosc, dlugoscCiagu, nazwaPreta, pret, rola, typyPretow } from '@strzemie/edycja/uklad';
 import type { KsztaltPreta, PrzegubNaRysunku } from './RuchRamy.tsx';
-import { opisKombinacji } from './schematy.ts';
+import { opisKombinacji } from '@strzemie/edycja/schematy';
 import type { GatunekProfili } from './stan.ts';
 import { punktNormy, razySlownie } from './wyboczenie.ts';
 import type { Obliczona } from './wynik.ts';
