@@ -13,6 +13,7 @@
     "src",
     "testy",
     "e2e",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "playwright.instalator.config.ts"
   ]
 }
