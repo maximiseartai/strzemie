@@ -8,11 +8,12 @@ import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { PoleLiczbowe, Przycisk, Wybor } from '../ui/index.tsx';
 import { ZnakObciazenia, ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
 import { dana, W4 } from './liczby.ts';
-import { useMoje, type Podstawa } from './obliczenia.ts';
+import { useMoje } from './moje.ts';
+import type { Podstawa } from './obliczenia.ts';
 import { ruchPodporyZadania, streszczenieObciazen } from './pola-obciazenia.ts';
 import { PolaObciazen } from './PolaObciazen.tsx';
 import { Sztywnosci } from './Sztywnosci.tsx';
-import { ustaw, usePrzemieszczenia, zakonczZmiane, zmienZadanie } from './stan.ts';
+import { kopiaZ, przywrocZadanie, usePrzemieszczenia, zakonczZmiane, zmienZadanie } from './stan.ts';
 import { Temperatura } from './Temperatura.tsx';
 import { temperaturyPreta, zRuchemPodpory, type RuchPodpory, type Temperatury, type Zadanie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
@@ -23,10 +24,8 @@ export type Zmien = (zmiana: (z: Zadanie) => Zadanie, gest?: string) => void;
 export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
   const [otwarta, otworz] = useState<string | null>(null);
   const moje = useMoje();
-  const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
-  const kopia = usePrzemieszczenia((s) => s.kopia !== null && (s.zrodlo !== 'moja' || s.zBelki === moje));
+  const zmienione = usePrzemieszczenia((s) => kopiaZ(s, moje) !== null);
   const { zadanie, uklad, EI, litery } = podstawa;
-  const zmien: Zmien = (zmiana, gest) => zmienZadanie(zadanie, zmiana, gest ?? null, zrodlo === 'moja' ? moje : null);
   const { temperatury: pomiary } = zadanie;
   const sily = obciazeniaOd(uklad, 'sily');
   const grupa = (id: string, znak: Znak, nazwa: string, streszczenie: string, tresc: ReactNode) => (
@@ -34,11 +33,11 @@ export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
   );
   return (
     <section className={css.dane} aria-label="Dane zadania">
-      {grupa('sily', ZnakObciazenia, 'Siły', streszczenieObciazen(uklad, 'sily'), sily.length === 0 ? <p>Bez sił konstrukcję poruszy tylko temperatura albo podpora.</p> : <PolaObciazen obciazenia={sily} uklad={uklad} zmien={zmien} />)}
-      {grupa('temperatura', Thermometer, 'Temperatura', pomiary ? rozneTemperatury(uklad, pomiary) : streszczenieObciazen(uklad, 'temperatura'), <Temperatura pomiary={pomiary} uklad={uklad} zmien={zmien} />)}
-      {grupa('osiadania', ArrowDownToLine, 'Osiadanie podpór', streszczenieObciazen(uklad, 'osiadanie'), <Osiadania uklad={uklad} zmien={zmien} />)}
-      {grupa('sztywnosci', ZnakPrzekroju, 'Sztywność prętów', zadanie.profile ? [...new Set(zadanie.profile.grupy.map((g) => g.profil.nazwa))].join(' i ') : `${W4(EI)}\u202f${litery === 'EA' ? 'kN' : 'kNm²'}`, <Sztywnosci podstawa={podstawa} zmien={zmien} />)}
-      {kopia ? <div className={css.powrot}><Przycisk znak={RotateCcw} onClick={() => ustaw((s) => ({ kopia: null, przeszlosc: [...s.przeszlosc, s.kopia], przyszlosc: [], gest: null }))}>Przywróć dane</Przycisk></div> : null}
+      {grupa('sily', ZnakObciazenia, 'Siły', streszczenieObciazen(uklad, 'sily'), sily.length === 0 ? <p>Bez sił konstrukcję poruszy tylko temperatura albo podpora.</p> : <PolaObciazen obciazenia={sily} uklad={uklad} zmien={zmienZadanie} />)}
+      {grupa('temperatura', Thermometer, 'Temperatura', pomiary ? rozneTemperatury(uklad, pomiary) : streszczenieObciazen(uklad, 'temperatura'), <Temperatura pomiary={pomiary} uklad={uklad} zmien={zmienZadanie} />)}
+      {grupa('osiadania', ArrowDownToLine, 'Osiadanie podpór', streszczenieObciazen(uklad, 'osiadanie'), <Osiadania uklad={uklad} zmien={zmienZadanie} />)}
+      {grupa('sztywnosci', ZnakPrzekroju, 'Sztywność prętów', zadanie.profile ? [...new Set(zadanie.profile.grupy.map((g) => g.profil.nazwa))].join(' i ') : `${W4(EI)}\u202f${litery === 'EA' ? 'kN' : 'kNm²'}`, <Sztywnosci podstawa={podstawa} zmien={zmienZadanie} />)}
+      {zmienione ? <div className={css.powrot}><Przycisk znak={RotateCcw} onClick={przywrocZadanie}>Przywróć dane</Przycisk></div> : null}
     </section>
   );
 });
