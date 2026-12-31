@@ -1,0 +1,8 @@
+{
+  "test": "aplikacja/web/e2e/c1-zrzuty.test.ts",
+  "projekt": "chromium",
+  "testow": 1,
+  "powtorzen": [
+    1
+  ]
+}

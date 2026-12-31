@@ -1,6 +1,8 @@
-import { domyslnaGrupa, GRUNTY, maTablice, odczytajZTablic, type Grunt, type ProfilGruntu, type RodzajGruntu, type WarstwaGruntu } from '@strzemie/silnik';
+import { domyslnaGrupa, GRUNTY, maTablice, odczytajZTablic, type Grunt, type ProfilGruntu, type PrzyjetaWarstwa, type RodzajGruntu, type WarstwaGruntu } from '@strzemie/silnik';
 
 const DO_SETNYCH = 100;
+
+const TEN_SAM_STROP = 1e-6;
 
 export const doCentymetra = (v: number): number => Math.round(v * DO_SETNYCH) / DO_SETNYCH;
 
@@ -24,20 +26,39 @@ export function nowaWarstwa(rodzaj: RodzajGruntu, strop: number): WarstwaGruntu 
   return odczytajZTablic({ rodzaj, strop, ...DO_ZASTAPIENIA, ...cecha });
 }
 
-export function naProfil(grunt: Grunt, glebokosc: number): ProfilGruntu {
+interface DoProfilu {
+  readonly grunt: Grunt;
+  readonly glebokosc: number;
+  readonly przyjete: readonly PrzyjetaWarstwa[];
+}
+
+function zTablicy({ rodzaj, stan, konsolidacja, wilgotnosc }: PrzyjetaWarstwa['grunt'], strop: number): WarstwaGruntu {
+  return odczytajZTablic({ rodzaj, strop, ...DO_ZASTAPIENIA, stan, ...(konsolidacja && { konsolidacja }), ...(wilgotnosc && { wilgotnosc }) });
+}
+
+function zModulem(przyjeta: PrzyjetaWarstwa | undefined, domyslny: RodzajGruntu): Pick<WarstwaGruntu, 'rodzaj' | 'M0' | 'M'> {
+  if (przyjeta === undefined) return { rodzaj: domyslny };
+  const { rodzaj, parametry: { M0, M } } = przyjeta.grunt;
+
+  return { rodzaj, M0, M };
+}
+
+export function naProfil({ grunt, glebokosc, przyjete }: DoProfilu): ProfilGruntu {
   if (grunt.rodzaj === 'profil') return grunt;
 
-  const granica = doCentymetra(glebokosc + 1);
-
-  if (grunt.rodzaj === 'opor') return { rodzaj: 'profil', warstwy: [nowaWarstwa('piasekSredni', 0), nowaWarstwa('glinaPiaszczysta', granica)] };
+  if (grunt.rodzaj === 'opor') return { rodzaj: 'profil', warstwy: [przyjete[0] ? zTablicy(przyjete[0].grunt, 0) : nowaWarstwa('piasekSredni', 0)] };
 
   const { ciezar, ciezarPod = ciezar, fi, c, cu, woda, tarcie, slabsza } = grunt;
-  const nosna = { rodzaj: c > 0 ? 'glinaPiaszczysta' : 'piasekSredni', fi, c, ...(cu === undefined ? null : { cu }) } as const;
-  const podStopa = ciezarPod === ciezar ? [] : [{ ...nosna, strop: glebokosc, ciezar: ciezarPod }];
+  const wSpodzie = slabsza !== undefined && slabsza.strop <= glebokosc + TEN_SAM_STROP;
+  const podStopa = wSpodzie ? undefined : przyjete.find(({ warstwa }) => warstwa === 1);
+  const glebiej = przyjete.find(({ warstwa }) => warstwa === (wSpodzie ? 1 : 2));
+  const nosna = { ...zModulem(podStopa, c > 0 ? 'glinaPiaszczysta' : 'piasekSredni'), fi, c, ...(cu === undefined ? null : { cu }) };
 
   return {
     rodzaj: 'profil', ...(woda === undefined ? null : { woda }), ...(tarcie === undefined ? null : { tarcie }),
-    warstwy: [{ ...nosna, strop: 0, ciezar }, ...podStopa, slabsza === undefined ? nowaWarstwa('glinaPiaszczysta', granica) : { rodzaj: 'glina', ...slabsza }],
+    warstwy: [
+      { ...nosna, strop: 0, ciezar }, ...(ciezarPod === ciezar ? [] : [{ ...nosna, strop: glebokosc, ciezar: ciezarPod }]), ...(slabsza === undefined ? [] : [{ ...zModulem(glebiej, 'glina'), ...slabsza }]),
+    ],
   };
 }
 
@@ -50,7 +71,5 @@ export function naRodzaj(warstwa: WarstwaGruntu, rodzaj: RodzajGruntu): WarstwaG
 }
 
 export const bezWarstwy = (warstwy: readonly WarstwaGruntu[], nr: number): WarstwaGruntu[] => warstwy.toSpliced(nr, 1).map((warstwa, i) => (i === 0 ? { ...warstwa, strop: 0 } : warstwa));
-
-const TEN_SAM_STROP = 1e-6;
 
 export const zWarstwa = (warstwy: readonly WarstwaGruntu[], nowa: WarstwaGruntu): WarstwaGruntu[] => [...warstwy.filter(({ strop }) => Math.abs(strop - nowa.strop) > TEN_SAM_STROP), nowa].toSorted((a, b) => a.strop - b.strop);

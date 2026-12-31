@@ -24,10 +24,10 @@ const rozdzial = async (page: Page, nazwa: RegExp, id: string): Promise<Locator>
 async function profilZKarty(page: Page): Promise<void> {
   await wiersz(page, 'Grunt').click();
   await page.getByRole('button', { name: 'Warstwy', exact: true }).click();
-  await dane(page).getByRole('button', { name: /^Piasek średni/ }).click();
+  await dane(page).getByRole('button', { name: /^Ił/ }).click();
   await wybierz(page, 'Rodzaj gruntu', /^Piasek drobny/);
   await wpisz(pole(page, /^Zagęszczenie ID/), '0,55');
-  await dane(page).getByRole('button', { name: /^Glina piaszczysta/ }).click();
+  await page.getByRole('button', { name: 'Dodaj: Warstwa niżej' }).click();
   await wpisz(pole(page, /^Plastyczność IL/), '0,35');
   await wybierz(page, 'Pochodzenie', /^B,/);
   await wpisz(pole(page, /^Od terenu/), '2,4');
@@ -89,7 +89,7 @@ test('projekt z fundamentowania od karty tematu: wszystkie czternaście kroków'
     await page.getByRole('button', { name: 'Dobierz najmniejszą' }).click();
     await expect(page.getByRole('status').filter({ hasText: /^(?:Było|Mniejsza)/ })).toBeVisible({ timeout: 20_000 });
     await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
-    await expect(page.getByRole('region', { name: 'Odpowiedź' })).not.toContainText('osiadania,');
+    await expect(page.getByRole('region', { name: 'Odpowiedź' })).not.toContainText('gruntu z tablic');
   });
 
   await test.step('14: profil ze stopą, układ sił i naprężenia w głąb', async () => {

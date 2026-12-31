@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { GRUNTY, podlozeStopy, type DaneStopy, type OsiadanieStopy, type ProfilGruntu, type WarstwaGruntu } from '@strzemie/silnik';
+import { GRUNTY, type OsiadanieStopy, type ProfilGruntu, type WarstwaGruntu } from '@strzemie/silnik';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 import { TabelaNaKartki } from '../notka/TabelaNaKartki.tsx';
 import notka from '../notka/notka.module.css';
@@ -48,16 +48,14 @@ export function TabelaGruntu({ warstwy, woda }: ProfilGruntu) {
 
 const klasaKolumny = (nazwa: string): string | undefined => (nazwa === 'Warstwa' ? notka.doLewej : undefined);
 
-export function WarstewkiNaKartce({ dane, wynik }: { dane: DaneStopy; wynik: OsiadanieStopy }) {
-  const { warstwy } = podlozeStopy(dane)!;
-
+export function WarstewkiNaKartce({ wynik }: { wynik: OsiadanieStopy }) {
   const kolumny = kolumnyOsiadania(wynik);
 
   return (
     <TabelaNaKartki
       nazwa="Osiadanie warstewka po warstewce"
       naglowek={<tr>{kolumny.map(({ nazwa, indeks = '', jednostka = '' }) => <th key={nazwa + indeks} scope="col" className={klasaKolumny(nazwa)}>{nazwa}{indeks ? <sub>{indeks}</sub> : null}{jednostka ? `, ${jednostka}` : ''}</th>)}</tr>}
-      wiersze={wynik.warstewki.map((w) => <tr key={w.od}>{komorkiWarstewki(w, warstwy, wynik).map((v, i) => <td key={i} className={klasaKolumny(kolumny[i]!.nazwa)}>{v}</td>)}</tr>)}
+      wiersze={wynik.warstewki.map((w) => <tr key={w.od}>{komorkiWarstewki(w, wynik).map((v, i) => <td key={i} className={klasaKolumny(kolumny[i]!.nazwa)}>{v}</td>)}</tr>)}
       dopisek={`Razem s = ${zapis(wynik.s, 2)} mm. Głębokość liczy się od terenu.`}
     />
   );

@@ -116,12 +116,13 @@ describe('osiadanie w stopie', () => {
     expect(zOpcjami({ najwiekszeOsiadanie: 1 }).sprawdzenia.find(({ id }) => id === 'osiadanieStopy')!.status).toBe('przekroczone');
   });
 
-  it('bez modułu warstwy w zasięgu mówi, której brakuje, a bez warstw milczy lista, a nie wynik', () => {
-    const { M0: _, M: __, ...bezModulu } = GLINA;
+  it('torfu nie ma w tablicach, więc bez modułu M₀ w zasięgu program mówi, co wpisać, a niżej torf mu nie przeszkadza', () => {
+    const { M0: _, M: __, ...glina } = GLINA;
+    const bezModulu = { ...glina, rodzaj: 'torf' } as const;
     const { osiadanie, uwagi, nieObejmuje, sprawdzenia } = policzStope(zadanie([PIASEK, bezModulu]));
 
     expect(osiadanie).toBeNull();
-    expect(uwagi.find(({ pole }) => pole === 'grunt.M0')!.tresc).toContain('glina');
+    expect(uwagi.map(({ tresc }) => tresc).join(' ')).toContain('Wpisz moduł M₀, który ma torf, a program policzy osiadanie.');
     expect(nieObejmuje.some(({ id }) => id === 'osiadanie')).toBe(true);
     expect(sprawdzenia.some(({ id }) => id === 'osiadanieStopy')).toBe(false);
     expect(policzStope(zadanie([PIASEK, { ...bezModulu, strop: 30 }])).osiadanie).not.toBeNull();

@@ -12,11 +12,15 @@ export type SprawdzanyElement = 'plyta' | 'belka' | 'slup' | 'stopa' | 'belkaSta
 export type KazdyMaZakres<Rodzaj extends SprawdzanyElement> = Rodzaj;
 
 export const OSIADANIE: NieObejmuje = {
-  id: 'osiadanie', dopelniacz: 'osiadania', punkt: 'EC7, 6.6.2', tresc: 'Nie wiadomo, ile stopa osiądzie i czy równo z sąsiednimi.',
+  id: 'osiadanie', dopelniacz: 'osiadania', punkt: 'EC7, 6.6.2', tresc: 'Warstwa pod stopą nie ma modułu M₀ i nie ma go w tablicach. Wpisz go, a program policzy osiadanie.',
+};
+
+export const ROZNICA_OSIADAN: NieObejmuje = {
+  id: 'roznicaOsiadan', dopelniacz: 'różnicy osiadań', punkt: 'EC7, 6.6.2(13), (15)', tresc: 'Sąsiednie stopy mogą osiąść inaczej, a stopa z momentem także się przechyli.',
 };
 
 export const SLABSZA_WARSTWA: NieObejmuje = {
-  id: 'slabszaWarstwa', dopelniacz: 'słabszej warstwy głębiej', punkt: 'EC7, 6.5.2.2(5)', tresc: 'Sprawdzona jest tylko warstwa pod stopą. Słabsza głębiej może zdecydować o wymiarach.',
+  id: 'slabszaWarstwa', dopelniacz: 'słabszej warstwy głębiej', punkt: 'EC7, 6.5.2.2(5)', tresc: 'Głębiej jest przyjęty taki sam grunt jak pod stopą. Słabszy może zdecydować o wymiarach, więc gdy tam leży, wpisz warstwy.',
 };
 
 const POZAR_SLUPA: NieObejmuje = { id: 'pozarSlupa', dopelniacz: 'pożaru', punkt: 'PN-EN 1992-1-2', tresc: 'Nie wybrano klasy odporności ogniowej, więc pożar nie jest sprawdzony.' };
@@ -29,7 +33,7 @@ export const ZAKRES_ELEMENTU: Readonly<Record<Exclude<SprawdzanyElement, 'slup'>
   belka: [
     { id: 'ugieciePodpor', dopelniacz: 'ugięcia elementów, na których leży', tresc: 'Podpory uginają się tylko wtedy, gdy ktoś poda ich sztywność albo osiadanie.' },
   ],
-  stopa: [OSIADANIE, SLABSZA_WARSTWA],
+  stopa: [ROZNICA_OSIADAN],
   belkaStalowa: [
     { id: 'polaczeniaStali', dopelniacz: 'połączeń', punkt: 'PN-EN 1993-1-8', tresc: 'Śrub, spoin i blach, którymi belka trzyma się podciągu albo słupa, nikt tu nie liczy.' },
     { id: 'montaz', dopelniacz: 'montażu', tresc: 'Dopóki beton płyty nie zwiąże, górnego pasa nic nie trzyma. Ten czas trzeba sprawdzić osobno.' },

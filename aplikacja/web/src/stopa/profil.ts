@@ -1,9 +1,9 @@
-import { bezWarstwy, doCentymetra, nowaWarstwa } from '@strzemie/edycja/profil-gruntu';
+import { bezWarstwy, doCentymetra, naProfil, nowaWarstwa } from '@strzemie/edycja/profil-gruntu';
 import { GRUNTY, type ProfilGruntu, type WarstwaGruntu } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 
 import { metry } from './opis.ts';
-import { stopaZ, zmienElement } from './model.ts';
+import { policzona, stopaZ, zmienElement } from './model.ts';
 import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJCIENSZA = 0.1;
@@ -15,6 +15,13 @@ const zProfilem = (u: Uklad, zmiana: (profil: ProfilGruntu) => ProfilGruntu): Uk
 
   return grunt.rodzaj === 'profil' ? zmienElement(u, { grunt: zmiana(grunt) }) : u;
 };
+
+export function naWarstwy(u: Uklad): Uklad {
+  const { grunt, stopa: { glebokosc } } = stopaZ(u);
+  const policzone = policzona(u);
+
+  return zmienElement(u, { grunt: naProfil({ grunt, glebokosc, przyjete: (policzone.ok && policzone.wynik.osiadanie?.przyjete) || [] }) });
+}
 
 const naWarstwach = (u: Uklad, zmiana: (warstwy: readonly WarstwaGruntu[]) => WarstwaGruntu[]): Uklad => zProfilem(u, (profil) => ({ ...profil, warstwy: zmiana(profil.warstwy) }));
 

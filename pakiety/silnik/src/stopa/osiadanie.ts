@@ -1,7 +1,9 @@
 import { pl, tex, texKrotko as t } from '../sgn/wspolne.ts';
+import { wymagane } from '../wymagane.ts';
 import type { Krok } from '../wyniki.ts';
 
 import type { DaneStopy, OpcjeStopy } from './dane.ts';
+import type { PrzyjetaWarstwa } from './grunt-przyjety.ts';
 import type { KombinacjaStopy } from './obciazenia.ts';
 import { naprezenieEfektywne, type Podloze, type WarstwaPodloza } from './podloze.ts';
 
@@ -49,6 +51,8 @@ export interface OsiadanieStopy extends PrzebiegOsiadania {
   readonly nacisk: number;
   readonly pierwotneWSpodzie: number;
   readonly granica: number;
+  readonly podloze: Podloze;
+  readonly przyjete: readonly PrzyjetaWarstwa[];
 }
 
 export type BrakOsiadania = { readonly bezModulu: string };
@@ -152,23 +156,30 @@ export function policzOsiadanie({ podstawa, nacisk, pierwotne, warstwy, odprezen
   }
 }
 
-export function osiadanieStopy({ stopa, opcje }: Pick<DaneStopy, 'stopa' | 'opcje'>, podloze: Podloze, kombinacje: readonly KombinacjaStopy[]): OsiadanieStopy | BrakOsiadania {
-  const { glebokosc: D, rodzaj, stopnie: [rzut] } = stopa;
-  const { L, B } = rzut!;
+export function podstawaOsiadania({ glebokosc: D, rodzaj, stopnie: [rzut] }: DaneStopy['stopa']): PodstawaOsiadania {
+  const { L, B } = wymagane(rzut, 'podstawa stopy');
+
+  return rodzaj === 'lawa' ? { L: null, B, D } : { L: Math.max(L, B), B: Math.min(L, B), D };
+}
+
+type WGruncie = Pick<OsiadanieStopy, 'podloze' | 'przyjete'>;
+
+export function osiadanieStopy({ stopa, opcje }: Pick<DaneStopy, 'stopa' | 'opcje'>, { podloze, przyjete }: WGruncie, kombinacje: readonly KombinacjaStopy[]): OsiadanieStopy | BrakOsiadania {
+  const { L, B } = wymagane(stopa.stopnie[0], 'podstawa stopy');
+  const podstawa = podstawaOsiadania(stopa);
   const sily = kombinacje.map(({ charakterystyczne }) => charakterystyczne.efektywne.V);
-  const kombinacja = sily.indexOf(Math.max(...sily));
-  const nacisk = Math.max(0, sily[kombinacja]!) / (L * B);
+  const najwieksza = Math.max(...sily);
+  const nacisk = Math.max(0, najwieksza) / (L * B);
+  const przebieg = policzOsiadanie({ podstawa, nacisk, pierwotne: (z) => naprezenieEfektywne(podloze, z), warstwy: podloze.warstwy, odprezenie: opcje.odprezenie });
 
-  const przebieg = policzOsiadanie({
-    podstawa: rodzaj === 'lawa' ? { L: null, B, D } : { L: Math.max(L, B), B: Math.min(L, B), D }, nacisk, pierwotne: (z) => naprezenieEfektywne(podloze, z), warstwy: podloze.warstwy, odprezenie: opcje.odprezenie,
-  });
+  if ('bezModulu' in przebieg) return przebieg;
 
-  return 'bezModulu' in przebieg ? przebieg : { ...przebieg, kombinacja, nacisk, pierwotneWSpodzie: naprezenieEfektywne(podloze, D), granica: opcje.najwiekszeOsiadanie };
+  return { ...przebieg, kombinacja: sily.indexOf(najwieksza), nacisk, pierwotneWSpodzie: naprezenieEfektywne(podloze, podstawa.D), granica: opcje.najwiekszeOsiadanie, podloze, przyjete };
 }
 
 const krokOsiadania = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string, wzor: string, podstawienie: string, punkt: string = METODA): Krok => ({ symbol, nazwa, opis, wynik, jednostka, wzor, podstawienie, punkt });
 
-function krokiPelzania({ warstwy }: Podloze, { pelzanie, warstewki }: OsiadanieStopy): Krok[] {
+function krokiPelzania({ podloze: { warstwy }, pelzanie, warstewki }: OsiadanieStopy): Krok[] {
   const pierwsza = warstewki.find((w) => w.pelzanie > 0);
 
   const { rodzaj, M0 = 0, nazwa } = (pierwsza && warstwy[pierwsza.warstwa]) ?? { rodzaj: null, nazwa: '' };
@@ -193,8 +204,8 @@ function krokiPelzania({ warstwy }: Podloze, { pelzanie, warstewki }: OsiadanieS
   ];
 }
 
-export function krokiOsiadania({ stopa, opcje }: Pick<DaneStopy, 'stopa' | 'opcje'>, podloze: Podloze, wynik: OsiadanieStopy): Krok[] {
-  const { s, zasieg, nacisk, pierwotneWSpodzie, granica, warstewki } = wynik;
+export function krokiOsiadania({ stopa, opcje }: Pick<DaneStopy, 'stopa' | 'opcje'>, wynik: OsiadanieStopy): Krok[] {
+  const { podloze, s, zasieg, nacisk, pierwotneWSpodzie, granica, warstewki } = wynik;
   const { L, B } = stopa.stopnie[0]!;
   const lawa = stopa.rodzaj === 'lawa';
   const pierwsza = warstewki[0]!;
@@ -222,7 +233,7 @@ export function krokiOsiadania({ stopa, opcje }: Pick<DaneStopy, 'stopa' | 'opcj
       'z_{max}', 'Jak głęboko sięga osiadanie', `Do głębokości, na której dodatkowe naprężenie spada do 20% pierwotnego. Gdy tuż niżej leży grunt co najmniej dwa razy sztywniejszy, liczy się do końca miękkiej warstwy. Ostatnia warstewka leży w warstwie: ${podloze.warstwy[ostatnia.warstwa]!.nazwa}.`, zasieg, 'm',
       String.raw`\sigma_{zd} \le 0{,}2 \cdot \sigma'_{z\gamma}`, String.raw`${tex(Math.max(0, naKoncu * nacisk - naKoncu * pierwotneWSpodzie), 2)} \le 0{,}2 \cdot ${tex(naprezenieEfektywne(podloze, stopa.glebokosc + zasieg), 2)}`, ZASIEG.punkt,
     ),
-    ...krokiPelzania(podloze, wynik),
+    ...krokiPelzania(wynik),
     krokOsiadania('s', 'Osiadanie', `Suma ${warstewki.length} warstewek.${wynik.pelzanie > 0 ? ' Razem z tym, co torf albo namuł osiądą przez 50 lat.' : ''} ${s <= granica ? 'Nie przekracza granicy.' : 'Przekracza granicę. Powiększ stopę albo posadów ją głębiej.'}`, s, 'mm', String.raw`s = \sum s_i \le s_{max}`, `${tex(s, 2)} \\le ${pl(granica, 0)}`, 'EC7, zał. H(4)'),
   ];
 }

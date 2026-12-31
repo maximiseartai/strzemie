@@ -87,10 +87,10 @@ test('zadanie z Wrocławia: słup przebija stopę bliżej, niż sprawdza rozwią
   expect(e.sily![0]!.sily).toEqual({ rodzaj: 'obliczeniowe', razem: { V: 4463, H: { L: 3.48, B: 3.48 }, M: { L: 12.6, B: 12.6 } } });
 });
 
-test('słabsza warstwa głębiej i strefa przemarzania zmieniają odpowiedź, a bez nich ekran mówi, czego nie sprawdził', async ({ page, serwer }) => {
+test('słabsza warstwa głębiej i strefa przemarzania zmieniają odpowiedź, a bez warstw osiadanie ma liczbę i mówi, skąd jest', async ({ page, serwer }) => {
   await otworz(page);
   const odpowiedzZOpisem = page.getByRole('region', { name: 'Odpowiedź' });
-  await expect(odpowiedzZOpisem).toContainText('Program nie sprawdza osiadania ani słabszej warstwy głębiej.');
+  await expect(odpowiedzZOpisem).toContainText(/Osiadanie, \d+,\d\smm, jest dla gruntu z tablic, bo nie podano warstw z badań\./);
   await wiersz(page, 'Kształt').click();
   await wybierz(page, 'Miejscowość', 'Suwałki');
   await expect(odpowiedzZOpisem).toContainText('grunt przemarza do 1,4 m');
@@ -109,8 +109,12 @@ test('słabsza warstwa głębiej i strefa przemarzania zmieniają odpowiedź, a 
 
 test('profil gruntu: dwie słabsze warstwy, woda pod ciśnieniem i granica w ręku', async ({ page, serwer }) => {
   await otworz(page);
-  await wiersz(page, 'Grunt').click();
-  await page.getByRole('button', { name: 'Warstwy', exact: true }).click();
+  await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: 'Wpisz warstwy gruntu' }).click();
+  await expect(page.getByRole('region', { name: 'Odpowiedź' })).not.toContainText('gruntu z tablic');
+  await page.getByRole('region', { name: 'Dane stopy' }).getByRole('button', { name: /^Ił/ }).click();
+  await wybierz(page, 'Rodzaj gruntu', 'Piasek średni, Ps');
+  await page.getByRole('button', { name: 'Dodaj: Warstwa niżej' }).click();
+  await wpisz(pole(page, /^Od terenu/), '2,2');
   await page.getByRole('button', { name: 'Dodaj: Warstwa niżej' }).click();
   await wpisz(pole(page, /^Od terenu/), '3,6');
   await page.getByRole('checkbox', { name: 'Woda pod ciśnieniem' }).check();

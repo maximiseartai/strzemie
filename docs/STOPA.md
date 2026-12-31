@@ -64,7 +64,7 @@ liniaObwodu(dane, a): PunktRzutu[][]       // sam rysunek obwodu, już przycięt
 odporGruntu({ L, B }, V, e): Odpor | null  // naroża, płaszczyzna, dociskana część, jej udział
 ```
 
-`wynik.osiadanie` ma sumę, zasięg i tabelę warstewek, a `null` znaczy, że go nie policzono: wtedy w `wynik.nieObejmuje` stoi pozycja `osiadanie`, a uwaga `grunt.M0` mówi, której warstwie brakuje modułu.
+`wynik.osiadanie` ma sumę, zasięg, tabelę warstewek i podłoże, z którego je policzono. `przyjete` to lista warstw, którym program sam dobrał grunt z tablic. Gdy nie jest pusta, uwaga `grunt.M0` nazywa ten grunt, a warunek ma `przyjete: 'grunt.warstwy'`: ponad granicą jest pytaniem o warstwy, a nie przekroczeniem, więc nie zmienia doboru stopy. `null` zostaje tylko dla gruntu bez modułu i bez tablic, na przykład torfu. Wtedy ostrzeżenie mówi, której warstwie wpisać M₀.
 
 `wynik.kombinacje[wynik.miarodajna]` to kombinacja do pierwszego rysunku. Każdy wynik niesie numer swojej kombinacji, bo zbrojenie, przebicie i grunt mogą mieć różne. `sprawdzenia` to zwykłe `Sprawdzenie[]` belki.
 
@@ -155,6 +155,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 - **Warstewki** mają najwyżej 1/8 krótszego boku, choć PN-81 pozwala na 1/2. Osiadanie wychodzi wtedy do 3% większe niż przy bardzo gęstym podziale.
 - **Odprężenie** od wykopu liczy się tak jak nacisk pod sztywną stopą, bo to daje osiadanie większe niż rozkład pod wiotkim wykopem. Oba sposoby i pominięcie przy budowie do roku są w założeniach.
 - **Torf i namuł** osiadają dalej, choć nacisk już nie rośnie (6.6.2(4)). Norma nie podaje wzoru, więc C_α to część C_c z badań Mesriego ([2006][me]), po bezpiecznej stronie 0,07 w torfie i 0,06 w namule, a C_c wynika z modułu: 2,303·σ′/M₀. Czas liczy się od 3 miesięcy do 50 lat.
+- **Osiadanie bez podanych warstw** (`grunt-przyjety.ts`). Dla każdego gruntu z tablic PN-81, w każdej grupie i wilgotności, program szuka najsłabszego stanu, który pod tą stopą, przy sile w środku, ma jeszcze podany opór razy γ_R;v (zał. D.4). Gdy podano φ i c zamiast oporu, szuka stanu o tej samej nośności, w gruncie sypkim albo spoistym, zależnie od c i c_u. Bierze ten grunt, w którym stopa osiądzie najbardziej, i przyjmuje go także głębiej. Osiadanie jest więc górnym oszacowaniem dla gruntów z tablic. Stan jest odczytany co 0,01, co zmienia wynik o mniej niż 4%. Opór dopuszczalny porównuje się z siłami charakterystycznymi, więc prawdziwy grunt ma większy zapas i osiądzie mniej. Gdy opór jest mniejszy niż w najsłabszym gruncie z tablic, zdanie mówi, że stopa może osiąść bardziej.
 - **Ława** osiada jak nieskończone pasmo. Podstawienie długości 1 m, na którą zbiera się obciążenie, daje osiadanie od 2,5 do 4 razy za małe.
 - **Dobór** szuka najmniejszego rzutu przy najniższej stopie, która wystarcza. Nad słabszą warstwą większa stopa bywa gorsza, bo nacisk rozchodzi się wtedy mniej, więc szerokości sprawdza po kolei. Prętami nie ratuje przebicia, a przy ścinaniu próbuje najpierw zagiąć ich końce. Wynik jest zawsze płaski.
 

@@ -153,7 +153,8 @@ describe('to, co mówi silnik, trafia do opisu', () => {
     expect(naKoncu).toEqual(wynik.nieObejmuje.map((u) => u.tresc));
     expect(przyPozycji.filter((t) => naKoncu.includes(t))).toEqual([]);
     expect(wynik.uwagi.every((u) => przyPozycji.includes(u.tresc) || naKoncu.includes(u.tresc))).toBe(true);
-    expect(punkty(zaprojektowana(), 'Poz. 4. Stopa pod słupem B').join(' ')).toContain('Nie wiadomo, ile stopa osiądzie');
+    expect(punkty(zaprojektowana(), 'Poz. 4. Stopa pod słupem B').join(' ')).toContain('Sąsiednie stopy mogą osiąść inaczej');
+    expect(przyPozycji.join(' ')).toContain('Nie podano warstw gruntu, więc osiadanie');
   });
 });
 

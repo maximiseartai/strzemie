@@ -9,7 +9,8 @@ import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
 import { useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { ZnakGruntu } from '../ui/znaki.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
 import { DaneStopy } from './Dane.tsx';
 import { dobierz } from './dobor.ts';
@@ -17,6 +18,7 @@ import { otworzGrupe } from './klawisze.ts';
 import { policzona, stopaZ, zmienElement } from './model.ts';
 import { wymiary } from './opis.ts';
 import { wroc } from './otworz.ts';
+import { naWarstwy } from './profil.ts';
 import { naLiscie, odpowiedz, przekroczone } from './slowa.ts';
 import { useStopa } from './stan.ts';
 import { Ostrzezenia } from './Uwagi.tsx';
@@ -59,6 +61,7 @@ export function Odpowiedz({ u }: { u: Uklad }) {
         </div>
         <p role="status" className="tylko-czytnik">{ogloszone}</p>
         {r.ok ? <Ostrzezenia uwagi={r.wynik.uwagi} /> : null}
+        {r.ok && (r.wynik.osiadanie?.przyjete.length ?? 0) > 0 ? <Przyciski><Przycisk znak={ZnakGruntu} onClick={() => { zmienUklad(naWarstwy); otworzGrupe('grunt'); }}>Wpisz warstwy gruntu</Przycisk></Przyciski> : null}
         {r.ok ? <Zwijane.Tresc><Warunki sprawdzenia={r.wynik.sprawdzenia} /></Zwijane.Tresc> : null}
       </Zwijane.Calosc>
     </PanelElementu>

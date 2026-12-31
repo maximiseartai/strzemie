@@ -1,7 +1,7 @@
 import { nieDotyczy, sprawdzenie, zeroJedynkowe } from '../sgn/wspolne.ts';
 import { zeZrodlem, type ZeZrodlem } from '../normy.ts';
 import type { Sprawdzenie } from '../wyniki.ts';
-import { bezPowtorzen, OSIADANIE, SLABSZA_WARSTWA, type NieObejmuje, type CzegoNieObejmuje } from '../zakres.ts';
+import { bezPowtorzen, OSIADANIE, ROZNICA_OSIADAN, SLABSZA_WARSTWA, type NieObejmuje, type CzegoNieObejmuje } from '../zakres.ts';
 
 import type { DaneStopy, KierunekStopy } from './dane.ts';
 import { numerWarstwyPod, podlozeStopy } from './podloze.ts';
@@ -56,10 +56,6 @@ const ODPOR_LINIOWY: NieObejmuje = {
 
 const POZA_ZASIEGIEM: NieObejmuje = {
   id: 'pozaZasiegiem', dopelniacz: 'warstw głębiej niż dwie szerokości stopy', tresc: 'Warstw głębiej niż dwie szerokości stopy pod spodem się nie sprawdza. To zasada z zajęć.',
-};
-
-const ROZNICA_OSIADAN: NieObejmuje = {
-  id: 'roznicaOsiadan', dopelniacz: 'różnicy osiadań', punkt: 'EC7, 6.6.2(13), (15)', tresc: 'Sąsiednie stopy mogą osiąść inaczej, a stopa z momentem także się przechyli.',
 };
 
 const SASIEDNIE_STOPY: NieObejmuje = {
@@ -148,7 +144,7 @@ export function ocenyStopy(stopa: DaneStopy) {
   };
 }
 
-export const zakresStopy = (dane: Pick<DaneStopy, 'grunt'>, zOsiadaniem = false): CzegoNieObejmuje => [zOsiadaniem ? ROZNICA_OSIADAN : OSIADANIE, ...slabszaWarstwa(dane)];
+export const zakresStopy = (zOsiadaniem: boolean): CzegoNieObejmuje => [zOsiadaniem ? ROZNICA_OSIADAN : OSIADANIE];
 
 const NOSNOSC_GRUNTU: ReadonlySet<RodzajSprawdzeniaStopy> = new Set(['naprezeniePodStopa', 'nosnoscZOdplywem', 'nosnoscBezOdplywu', 'wyparcieDna']);
 

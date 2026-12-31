@@ -71,7 +71,7 @@ function porownaj(q: Przypadek): void {
   dodaj('ile warstw głębiej', grunt.warstwy.length, w.glebiej.length, 1);
 
   if (w.osiadanie) {
-    const przebieg = osiadanieStopy(dane, podloze, [k]);
+    const przebieg = osiadanieStopy(dane, { podloze, przyjete: [] }, [k]);
     const policzone = 'bezModulu' in przebieg ? { s: Infinity, zasieg: Infinity } : przebieg;
 
     dodaj('osiadanie', policzone.s, w.osiadanie.s);

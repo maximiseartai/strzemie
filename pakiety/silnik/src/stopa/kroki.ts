@@ -7,6 +7,7 @@ import { nosnoscGruntu, obrot, podanyOpor, przesuw } from './grunt.ts';
 import { krokiGlebokosci, krokiSztywnosci, parametryWarstw, type CzescRachunku } from './kroki-danych.ts';
 import { krokiCiezaru, krokiPodstawy } from './obciazenia.ts';
 import type { WynikStopy } from './ocena.ts';
+import { krokiPrzyjetego } from './grunt-przyjety.ts';
 import { krokiOsiadania } from './osiadanie.ts';
 import { podlozeStopy } from './podloze.ts';
 import { nazwaWarstwy, nosnoscWarstwy } from './slabsza.ts';
@@ -76,7 +77,10 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
       g.warstwy.map((n) => kroki(w(nazwaWarstwy(n), n.kombinacja), (slad) => nosnoscWarstwy(dane, podloze, n.warstwa, kombinacje[n.kombinacja]!, n.warunki, slad))),
       czegoNieObejmuje(wynik.sprawdzenia, 'nosnoscWarstwy'),
     )] : []),
-    ...(wynik.osiadanie && podloze ? [rozdzial('osiadanie', 'Osiadanie', [{ nazwa: w('Metoda naprężeń', wynik.osiadanie.kombinacja), kroki: krokiOsiadania(dane, podloze, wynik.osiadanie) }], czegoNieObejmuje(wynik.sprawdzenia, 'osiadanieStopy'))] : []),
+    ...(wynik.osiadanie ? [rozdzial('osiadanie', 'Osiadanie', [
+      ...(wynik.osiadanie.przyjete.length > 0 ? [{ nazwa: 'Grunt przyjęty z tablic', kroki: krokiPrzyjetego(dane, wynik.osiadanie) }] : []),
+      { nazwa: w('Metoda naprężeń', wynik.osiadanie.kombinacja), kroki: krokiOsiadania(dane, wynik.osiadanie) },
+    ], czegoNieObejmuje(wynik.sprawdzenia, 'osiadanieStopy'))] : []),
     rozdzial('przesuw', 'Przesuw i obrót', [
       ...(g.przesuw ? [kroki(w('Przesuw', g.przesuw.kombinacja), (slad) => przesuw(dane, kombinacje[g.przesuw!.kombinacja]!, g.przesuw!.warunki, slad))] : []),
       kroki(w('Obrót przez krawędź', g.obrot.kombinacja), (slad) => obrot(dane, kombinacje[g.obrot.kombinacja]!, slad)),
@@ -127,6 +131,7 @@ function porownanie({ lico, wGlebi, trapezowe }: { lico: number; wGlebi: number;
 const ROZDZIAL_POLA: readonly (readonly [pole: RegExp, id: RozdzialStopy['id']])[] = [
   [/^(?:stopa\.(?:glebokosc|naziom|wysokosc)|grunt\.(?:stan|warstwy))/, 'dane'],
   [/^grunt\.tarcie/, 'przesuw'],
+  [/^grunt\.M0/, 'osiadanie'],
   [/^grunt/, 'grunt'],
   [/^stopa\.zbrojenie/, 'zginanie'],
   [/^stopa\.slup/, 'polaczenie'],

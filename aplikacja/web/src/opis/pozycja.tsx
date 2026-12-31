@@ -536,7 +536,7 @@ function zeStopy(k: Kontekst, s: PoliczonaStopa | null): RozdzialyRachunku {
   const grunt = s?.dane.grunt;
   const wierszGruntu = grunt ? opisGruntu(grunt) : null;
   const osiadanie = s?.wynik.osiadanie;
-  const bezOsiadania = s?.wynik.nieObejmuje.find(({ id }) => id === 'osiadanie');
+  const oOsiadaniu = (s?.wynik.uwagi.find(({ pole }) => pole === 'grunt.M0') ?? s?.wynik.nieObejmuje.find(({ id }) => id === 'osiadanie'))?.tresc;
 
   return {
     geometria: wCzesciach('geometria', [
@@ -553,7 +553,7 @@ function zeStopy(k: Kontekst, s: PoliczonaStopa | null): RozdzialyRachunku {
     ]),
     statyka: wCzesciach('statyka', [...p.silyPrzedWykresami, ...wDziale('statyka')]),
     nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', krokiWybranych('nosnosc'))] : zdanie(BEZ_PRETOW),
-    uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...wCzesciach('kroki', krokiWybranych('uzytkowalnosc')), ...(s && pelne && osiadanie && 'warstewki' in osiadanie ? wCzesciach('osiadanie', [<WarstewkiNaKartce key="warstewki" dane={s.dane} wynik={osiadanie} />]) : []), ...(bezOsiadania ? zdanie(bezOsiadania.tresc) : [])],
+    uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...wCzesciach('kroki', krokiWybranych('uzytkowalnosc')), ...(s && pelne && osiadanie && 'warstewki' in osiadanie ? wCzesciach('osiadanie', [<WarstewkiNaKartce key="warstewki" wynik={osiadanie} />]) : []), ...(oOsiadaniu ? zdanie(oOsiadaniu) : [])],
     przyjete: s ? [
       ...wCzesciach('przyjete', [
         <div key="stopa" className={css.przyjete}>

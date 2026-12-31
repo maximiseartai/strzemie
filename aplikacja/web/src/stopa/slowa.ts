@@ -1,6 +1,6 @@
 import { rodzajSprawdzenia, type RodzajSprawdzeniaStopy, type Sprawdzenie, type WynikStopy } from '@strzemie/silnik';
-import { zastrzezenieStopy } from '@strzemie/edycja/zastrzezenia';
-import { wykorzystanie } from '../format.ts';
+import { wykorzystanie, zJednostka } from '../format.ts';
+import { jestPytaniem } from '../powloka/werdykt.ts';
 import type { StopaUkladu } from '@strzemie/uklady';
 
 /** To samo zdanie stoi przy współczynnikach w zakładce Norma i przy nośności gruntu w Obliczeniach. */
@@ -47,12 +47,21 @@ const miejsce = (s: Sprawdzenie): number => KOLEJNOSC.indexOf(skutek(s));
 export const przekroczone = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[] => sprawdzenia.filter((s) => s.status === 'przekroczone').sort((a, b) => miejsce(a) - miejsce(b) || b.wytezenie - a.wytezenie);
 
 /** Warunki z zapasem. Przepisy konstrukcyjne widać dopiero, gdy trzeba coś zrobić, tak samo jak przy belce. */
-export const naLiscie = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[] => sprawdzenia.filter((s) => s.status === 'przekroczone' || (s.status !== 'nieDotyczy' && s.grupa !== 'konstrukcja'));
+export const naLiscie = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[] => sprawdzenia.filter((s) => s.status === 'przekroczone' || jestPytaniem(s) || (s.status !== 'nieDotyczy' && s.grupa !== 'konstrukcja'));
 
 /** Krótko, bo stoi w zdaniu pod odpowiedzią. */
 const KROTKO: Partial<Record<RodzajSprawdzeniaStopy, string>> = {
   naprezeniePodStopa: 'Nacisk na grunt', nosnoscZOdplywem: 'Nośność gruntu', nosnoscBezOdplywu: 'Nośność gruntu', scinanieStopy: 'Ścinanie', odrywanieStopy: 'Odrywanie', rdzenStopy: 'Rdzeń', rdzenZeZmiennymi: 'Rdzeń', obrotStopy: 'Obrót',
 };
+
+function oOsiadaniu({ osiadanie }: Pick<WynikStopy, 'osiadanie'>): string {
+  if (osiadanie === null || osiadanie.przyjete.length === 0) return '';
+  const { s, granica } = osiadanie;
+
+  return s > granica
+    ? ` Osiadanie w gruncie z tablic, ${zJednostka(s, 'ugiecie')}, przekracza ${zJednostka(granica, 'ugiecie')}. Wpisz warstwy z badań podłoża.`
+    : ` Osiadanie, ${zJednostka(s, 'ugiecie')}, jest dla gruntu z tablic, bo nie podano warstw z badań.`;
+}
 
 export interface OdpowiedzStopy {
   zdanie: string;
@@ -71,10 +80,11 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
     return { zdanie, pod: zle.opis.replace(`${zdanie}. `, ''), zle, blad: false };
   }
   const { sprawdzenia } = r.wynik;
-  const naj = naLiscie(sprawdzenia).filter((s) => s.rosnieZObciazeniem).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
+  const naj = naLiscie(sprawdzenia).filter((s) => s.rosnieZObciazeniem && !jestPytaniem(s)).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
   const nazwa = KROTKO[rodzajSprawdzenia(naj.id)] ?? naj.nazwa;
+  const spelnia = sprawdzenia.some(jestPytaniem) ? 'Bez osiadania stopa spełnia warunki' : 'Stopa spełnia warunki';
 
-  return { zdanie: r.pominiete.length > 0 ? `Stopa bez pominiętego obciążenia ma wykorzystanie ${wykorzystanie(naj.wytezenie)}` : 'Stopa spełnia warunki', pod: `Najbliżej granicy jest ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}, ${wykorzystanie(naj.wytezenie)}. ${zastrzezenieStopy(r.wynik)}`, zle: null, blad: false };
+  return { zdanie: r.pominiete.length > 0 ? `Stopa bez pominiętego obciążenia ma wykorzystanie ${wykorzystanie(naj.wytezenie)}` : spelnia, pod: `Najbliżej granicy jest ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}, ${wykorzystanie(naj.wytezenie)}.${oOsiadaniu(r.wynik)}`, zle: null, blad: false };
 }
 
 export const jestPrzebita = ({ przebicie }: WynikStopy): boolean => (przebicie?.wytezenie ?? 0) > 1;

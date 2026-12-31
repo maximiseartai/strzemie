@@ -116,6 +116,22 @@ function krokCiezaruPodSpodem(D: number, klin: number, podloze: Podloze, wynik: 
   )];
 }
 
+interface WspolczynnikiNosnosci extends Readonly<Record<'Nq' | 'Nc' | 'Ng' | 'sq' | 'sc' | 'sg', number>> {}
+
+function wspolczynnikiNosnosci(fi: number, stosunek: number): WspolczynnikiNosnosci {
+  const tg = Math.tan(fi);
+  const Nq = Math.exp(Math.PI * tg) * Math.tan(Math.PI / 4 + fi / 2) ** 2;
+  const sq = 1 + stosunek * Math.sin(fi);
+
+  return { Nq, Nc: (Nq - 1) / tg, Ng: 2 * (Nq - 1) * tg, sq, sc: (sq * Nq - 1) / (Nq - 1), sg: 1 - 0.3 * stosunek };
+}
+
+export function oporOsiowy({ fi, c, ciezar }: Pick<WarstwaPodloza, 'fi' | 'c' | 'ciezar'>, { L, B, D }: { readonly L: number | null; readonly B: number; readonly D: number }): number {
+  const { Nq, Nc, Ng, sq, sc, sg } = wspolczynnikiNosnosci(stopnie(fi), L === null ? 0 : B / L);
+
+  return c * Nc * sc + ciezar * D * Nq * sq + 0.5 * ciezar * B * Ng * sg;
+}
+
 /** D.4, opór na jednostkę pola, kPa. */
 function zOdplywem(
   dane: DaneStopy, { podloze, warstwa: g }: WGruncie, k: KombinacjaStopy, { V, H, pole, Bp, stosunek, krotszy }: { V: number; H: number; pole: PoleEfektywne; Bp: number; stosunek: number; krotszy: 'L' | 'B' }, slad?: Krok[],
@@ -123,12 +139,7 @@ function zOdplywem(
   const fi = stopnie(g.fi);
   const tg = Math.tan(fi);
   const { qEf, gammaEf, klin } = gruntObok(dane, podloze);
-  const Nq = Math.exp(Math.PI * tg) * Math.tan(Math.PI / 4 + fi / 2) ** 2;
-  const Nc = (Nq - 1) / tg;
-  const Ng = 2 * (Nq - 1) * tg;
-  const sq = 1 + stosunek * Math.sin(fi);
-  const sg = 1 - 0.3 * stosunek;
-  const sc = (sq * Nq - 1) / (Nq - 1);
+  const { Nq, Nc, Ng, sq, sc, sg } = wspolczynnikiNosnosci(fi, stosunek);
   // Kąt θ mierzy się od dłuższego boku L′.
   const { H: skladowe } = k.charakterystyczne.slup;
   const [HB, HL] = krotszy === 'B' ? [skladowe.B, skladowe.L] : [skladowe.L, skladowe.B];

@@ -39,4 +39,4 @@ export { betonStropu, rzutTeczki, zalozeniaTeczki, zPodloga, zRzutem, type Beton
 export { ciezarPodlogi, jednaLiczba, jedyneObciazenie, opisaneWarstwy, warstwyObciazenia, zWarstwami, type ObciazeniePodlogi } from './podloga.ts';
 export { stropHali } from './przyklad.ts';
 
-export { najdluzszyZakresStop } from './zakres.ts';
+export { gruntyStop } from './zakres.ts';

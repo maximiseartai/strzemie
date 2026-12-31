@@ -1,5 +1,7 @@
 import { CIEZAR_WODY } from './podloze.ts';
-import { GRUNTY, type RodzajGruntu, type WarstwaGruntu } from './profil.ts';
+import { klucze } from '../krotki.ts';
+
+import { GRUNTY, RODZAJE_GRUNTU, type RodzajGruntu, type WarstwaGruntu } from './profil.ts';
 
 type GrupaSpoistych = 'A' | 'B' | 'C' | 'D';
 
@@ -80,6 +82,16 @@ const ZAGESZCZENIE = { od: 0.2, dokad: 1 } as const;
 
 const PLASTYCZNOSC = { od: 0, dokad: 0.75 } as const;
 
+const SETNE = 100;
+
+const stanyCoSetna = ({ od, dokad }: { readonly od: number; readonly dokad: number }): number[] => {
+  const pierwszy = Math.round(od * SETNE);
+
+  return Array.from({ length: Math.round(dokad * SETNE) - pierwszy + 1 }, (_, i) => (pierwszy + i) / SETNE);
+};
+
+export const STANY_OD_NAJSLABSZEGO = { sypki: stanyCoSetna(ZAGESZCZENIE), spoisty: stanyCoSetna(PLASTYCZNOSC).toReversed() } as const;
+
 const PROG_ZAGESZCZENIA = [0.67, 0.33] as const;
 
 const PROG_PLASTYCZNOSCI = [0, 0.25, 0.5] as const;
@@ -146,6 +158,16 @@ export function parametryZTablic({ rodzaj, stan, konsolidacja = domyslnaGrupa(ro
 }
 
 export const maTablice = (rodzaj: RodzajGruntu): boolean => SYPKIE[rodzaj] !== undefined || SPOISTE[rodzaj] !== undefined;
+
+const GRUPY_NIEILASTYCH = ['A', 'B', 'C'] as const satisfies readonly GrupaSpoistych[];
+
+export const CECHY_Z_TABLIC: readonly Omit<CechaGruntu, 'stan'>[] = RODZAJE_GRUNTU.flatMap((rodzaj): Omit<CechaGruntu, 'stan'>[] => {
+  if (SYPKIE[rodzaj]) return klucze(WILGOTNOSC).map((wilgotnosc) => ({ rodzaj, wilgotnosc }));
+
+  if (!SPOISTE[rodzaj]) return [];
+
+  return (GRUNTY[rodzaj].grupa === 'ilasty' ? (['D'] as const) : GRUPY_NIEILASTYCH).map((konsolidacja) => ({ rodzaj, konsolidacja }));
+});
 
 const LICZONE: readonly Odczytywana[] = ['ciezar', 'ciezarPodWoda', 'fi', 'c', 'M0', 'M'];
 

@@ -1,13 +1,13 @@
 /** Obliczenia stopy krok po kroku, w kolejności z zajęć. Wygląd i „Krok po kroku” są te same co przy belce. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, GraduationCap } from 'lucide-react';
-import { krokiStopy, podlozeStopy, type DaneStopy, type Grunt, type RozdzialStopy, type Sprawdzenie, type WarstwaPodloza, type WynikStopy } from '@strzemie/silnik';
+import { krokiStopy, type DaneStopy, type Grunt, type RozdzialStopy, type Sprawdzenie, type WynikStopy } from '@strzemie/silnik';
 import { wykorzystanie } from '../format.ts';
 import { Tok } from '../obliczenia/Slad.tsx';
 import { RozdzialyZPozycji } from '../obliczenia/ZPozycji.tsx';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { relacja, zapiszPare } from '../obliczenia/zapis.ts';
-import { nazwaOceny } from '../powloka/werdykt.ts';
+import { nazwaOceny, widoczny } from '../powloka/werdykt.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { pokazPanel, useWidok } from '../stan/widok.ts';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
@@ -51,7 +51,7 @@ export function Obliczenia() {
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
       <ListaZwijanych.Calosc multiple value={otwarte} onValueChange={ustawOtwarte}>
-        {rozdzialy.map((q) => <Rozdzial key={q.id} r={q} sprawdzenia={r.wynik.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && rozdzialWarunku(s.id) === q.id)} nauka={nauka} onNauka={ustawNauke} zProfilem={r.dane.grunt.rodzaj !== 'opor'} wynik={r.wynik} dane={r.dane} grunt={r.dane.grunt} warstwy={podlozeStopy(r.dane)?.warstwy ?? []} />)}
+        {rozdzialy.map((q) => <Rozdzial key={q.id} r={q} sprawdzenia={r.wynik.sprawdzenia.filter((s) => widoczny(s) && rozdzialWarunku(s.id) === q.id)} nauka={nauka} onNauka={ustawNauke} zProfilem={r.dane.grunt.rodzaj !== 'opor'} wynik={r.wynik} dane={r.dane} grunt={r.dane.grunt} />)}
       </ListaZwijanych.Calosc>
       <RozdzialyZPozycji rozdzialy={zStropu} nauka={nauka} onNauka={ustawNauke} />
       <div className={css.norma}>
@@ -62,7 +62,7 @@ export function Obliczenia() {
   );
 }
 
-function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem, wynik, dane, grunt, warstwy }: { wynik: WynikStopy; dane: DaneStopy; grunt: Grunt; warstwy: readonly WarstwaPodloza[]; r: RozdzialStopy; sprawdzenia: readonly Sprawdzenie[]; nauka: boolean; onNauka: (tak: boolean) => void; zProfilem: boolean }) {
+function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem, wynik, dane, grunt }: { wynik: WynikStopy; dane: DaneStopy; grunt: Grunt; r: RozdzialStopy; sprawdzenia: readonly Sprawdzenie[]; nauka: boolean; onNauka: (tak: boolean) => void; zProfilem: boolean }) {
   const naj = sprawdzenia.length > 0 ? sprawdzenia.reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a)) : null;
   const zle = sprawdzenia.filter((s) => s.status === 'przekroczone');
   const para = naj && zapiszPare(naj.wartosc, naj.granica, naj.jednostka);
@@ -106,7 +106,7 @@ function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem, wynik, dane, grun
           ) : null}
           {r.id === 'dane' && grunt.rodzaj === 'profil' ? <TabelaParametrow profil={grunt} /> : null}
           {r.id === 'warstwy' ? <TabelaWarstw wynik={wynik} /> : null}
-          {r.id === 'osiadanie' && osiadanie ? <TabelaOsiadania wynik={osiadanie} warstwy={warstwy} /> : null}
+          {r.id === 'osiadanie' && osiadanie ? <TabelaOsiadania wynik={osiadanie} /> : null}
           {r.id === 'polaczenie' ? <PretySlupaWStopie dane={dane} wynik={wynik} nauka={nauka} /> : null}
           {r.czesci.map((c) => <section key={c.nazwa} className={cssStopy.czesc}><h4>{c.nazwa}</h4><Tok kroki={c.kroki} nauka={nauka} /></section>)}
         </div>

@@ -1,6 +1,6 @@
 import { czegoNieSprawdza, ZAKRES_ELEMENTU, zakresSlupa, type WynikStopy } from '@strzemie/silnik';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
-import { najdluzszyZakresStop, type Element } from '@strzemie/strop';
+import { gruntyStop, type Element } from '@strzemie/strop';
 import { maBeton, type Uklad } from '@strzemie/uklady';
 
 export const liczonaSprezyscie = (u: Uklad): string => (maBeton(u) ? 'Liczona sprężyście, bez rys w betonie.' : 'Liczona sprężyście.');
@@ -30,12 +30,17 @@ export const UZYTKOWALNOSC_POWIERZCHNI = {
 
 export const zastrzezenieSlupa = (zPozarem: boolean): string => czegoNieSprawdza(zakresSlupa(zPozarem));
 
-export const zastrzezenieStopy = ({ nieObejmuje }: Pick<WynikStopy, 'nieObejmuje'>): string => czegoNieSprawdza(nieObejmuje);
+export const zastrzezenieStopy = ({ nieObejmuje, uwagi }: Pick<WynikStopy, 'nieObejmuje' | 'uwagi'>): string =>
+  [...uwagi.filter(({ pole }) => pole === 'grunt.M0').map(({ tresc }) => tresc), czegoNieSprawdza(nieObejmuje.filter(({ id }) => id !== 'osiadanie'))].filter((zdanie) => zdanie !== '').join(' ');
+
+const OSIADANIE_STOP_Z_TABLIC = 'Nie podano warstw gruntu, więc osiadanie stóp jest dla najbardziej ściśliwego gruntu z tablic, który pasuje do podanych danych.';
 
 export function zastrzezenieStop(elementy: readonly Element[]): string | null {
-  const zakres = najdluzszyZakresStop(elementy);
+  const grunty = gruntyStop(elementy);
 
-  return zakres && czegoNieSprawdza(zakres);
+  if (grunty.length === 0) return null;
+
+  return [...(grunty.some(({ rodzaj }) => rodzaj !== 'profil') ? [OSIADANIE_STOP_Z_TABLIC] : []), czegoNieSprawdza(ZAKRES_ELEMENTU.stopa)].join(' ');
 }
 
 export function zastrzezenieElementu(e: Element, zPozarem: boolean): string {

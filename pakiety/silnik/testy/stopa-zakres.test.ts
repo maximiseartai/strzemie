@@ -31,7 +31,7 @@ describe('słabsza warstwa', () => {
     expect(Math.abs(grunt.slabsza!.Rd / 385 - 1)).toBeLessThan(0.01);
     expect(sprawdzenia.find(({ id }) => id === 'nosnoscWarstwy-2')!.wytezenie).toBeGreaterThan(2.5 * grunt.zOdplywem!.wytezenie);
     expect(uwagi.map(({ pole }) => pole)).not.toContain('grunt.slabsza');
-    expect(czegoNieSprawdza(nieObejmuje)).toBe('Program nie sprawdza osiadania.');
+    expect(czegoNieSprawdza(nieObejmuje)).toBe('Program nie sprawdza różnicy osiadań.');
   });
 
   it('taki sam grunt niżej daje co najmniej ten sam opór co pod stopą', () => {

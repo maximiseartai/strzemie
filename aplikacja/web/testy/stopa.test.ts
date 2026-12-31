@@ -94,10 +94,10 @@ it('ława ma siły na metr, a powrót do stopy wraca do sił ze słupa', () => {
   expect(stopaZ(ustawKsztalt(lawa, 'plaska'))).toEqual(stopaZ(startowaStopa()));
 });
 
-it('stopa startowa spełnia warunki i mówi, czego program nie sprawdza', () => {
+it('stopa startowa spełnia warunki, a osiadanie bez podanych warstw ma liczbę i mówi, skąd jest', () => {
   const { zdanie, pod } = odpowiedz(policzona(startowaStopa()));
   expect(zdanie).toBe('Stopa spełnia warunki');
-  expect(pod).toMatch(/^Najbliżej granicy jest nacisk na grunt, \d+%\. Program nie sprawdza osiadania ani słabszej warstwy głębiej\.$/);
+  expect(pod).toMatch(/^Najbliżej granicy jest nacisk na grunt, \d+%\. Osiadanie, \d+,\d\u202Fmm, jest dla gruntu z tablic, bo nie podano warstw z badań\.$/);
 });
 
 const PRETY_SLUPA = { zbrojenie: przykladoweZbrojenie({ ksztalt: 'prostokat', b: 300, h: 450 }), stal: 'B500SP', wzdluzL: 'h' } as const;

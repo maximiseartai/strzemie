@@ -1,4 +1,4 @@
-import type { OsiadanieStopy, WarstwaPodloza, Warstewka } from '@strzemie/silnik';
+import type { OsiadanieStopy, Warstewka } from '@strzemie/silnik';
 
 import { zapis } from '../format.ts';
 
@@ -20,13 +20,13 @@ const KOLUMNY: readonly KolumnaOsiadania[] = [
 
 export const kolumnyOsiadania = ({ pelzanie }: Pick<OsiadanieStopy, 'pelzanie'>): readonly KolumnaOsiadania[] => (pelzanie > 0 ? [...KOLUMNY.slice(0, -1), Z_PELZANIEM, ...KOLUMNY.slice(-1)] : KOLUMNY);
 
-export function komorkiWarstewki({ od, dokad, warstwa, pierwotne, eta, dodatkowe, wtorne, pelzanie, s }: Warstewka, warstwy: readonly WarstwaPodloza[], wynik: Pick<OsiadanieStopy, 'pelzanie'>): string[] {
-  const { nazwa, M0 = 0, M = M0 } = wymagane(warstwy[warstwa], 'warstwa');
+export function komorkiWarstewki({ od, dokad, warstwa, pierwotne, eta, dodatkowe, wtorne, pelzanie, s }: Warstewka, wynik: Pick<OsiadanieStopy, 'pelzanie' | 'podloze'>): string[] {
+  const { nazwa, M0 = 0, M = M0 } = wymagane(wynik.podloze.warstwy[warstwa], 'warstwa');
 
   return [zapis(od, 2), zapis(dokad, 2), nazwa, zapis(pierwotne, 1), zapis(eta, 3), zapis(dodatkowe, 1), zapis(wtorne, 1), zapis(M0, 0), zapis(M, 0), ...(wynik.pelzanie > 0 ? [zapis(pelzanie, 2)] : []), zapis(s, 2)];
 }
 
-export function TabelaOsiadania({ wynik, warstwy }: { wynik: OsiadanieStopy; warstwy: readonly WarstwaPodloza[] }) {
+export function TabelaOsiadania({ wynik }: { wynik: OsiadanieStopy }) {
   const { warstewki, s } = wynik;
 
   const kolumny = kolumnyOsiadania(wynik);
@@ -38,7 +38,7 @@ export function TabelaOsiadania({ wynik, warstwy }: { wynik: OsiadanieStopy; war
           <tr>{kolumny.map(({ nazwa, indeks = '', jednostka = '' }) => <th key={nazwa + indeks} scope="col">{nazwa}{indeks === '' ? null : <sub>{indeks}</sub>}<span>{jednostka}</span></th>)}</tr>
         </thead>
         <tbody>
-          {warstewki.map((w) => <tr key={w.od}>{komorkiWarstewki(w, warstwy, wynik).map((v, i) => <td key={i}>{v}</td>)}</tr>)}
+          {warstewki.map((w) => <tr key={w.od}>{komorkiWarstewki(w, wynik).map((v, i) => <td key={i}>{v}</td>)}</tr>)}
         </tbody>
         <tfoot>
           <tr><th scope="row" colSpan={kolumny.length - 1}>Razem</th><td>{zapis(s, 2)}</td></tr>

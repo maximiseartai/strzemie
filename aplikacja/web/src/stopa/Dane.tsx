@@ -18,7 +18,7 @@ import {
   zmienBryle, zmienElement, zmienZestaw, zRamy, type Bryla, type Ksztalt,
 } from './model.ts';
 import { wymiary } from './opis.ts';
-import { naProfil } from '@strzemie/edycja/profil-gruntu';
+import { naWarstwy } from './profil.ts';
 import { SlabszaWarstwa } from './SlabszaWarstwa.tsx';
 import { useStopa, type Grupa } from './stan.ts';
 import { Miejscowosc, Posadzka } from './Teren.tsx';
@@ -135,7 +135,7 @@ interface PoleNieobowiazkowe {
 }
 
 function PolaGruntu({ u }: { u: Uklad }) {
-  const { grunt: g, stopa: { glebokosc } } = stopaZ(u);
+  const { grunt: g } = stopaZ(u);
   // Kto przełączy się tam i z powrotem, nie traci wpisanych liczb.
   const [drugi, ustawDrugi] = useState<typeof g | null>(null);
   /** Liczba, której można nie znać. Bez niej program mówi, czego nie sprawdził. */
@@ -152,7 +152,7 @@ function PolaGruntu({ u }: { u: Uklad }) {
         onZmiana={(rodzaj) => {
           if (rodzaj === g.rodzaj) return;
           ustawDrugi(g);
-          const nowy: typeof g = drugi?.rodzaj === rodzaj ? drugi : rodzaj === 'profil' ? naProfil(g, glebokosc) : rodzaj === 'opor' ? { rodzaj, q: 300, wartosc: 'obliczeniowy', tarcie: 20 } : { rodzaj, ciezar: 19, fi: 30, c: 0 };
+          const nowy: typeof g = drugi?.rodzaj === rodzaj ? drugi : rodzaj === 'profil' ? stopaZ(naWarstwy(u)).grunt : rodzaj === 'opor' ? { rodzaj, q: 300, wartosc: 'obliczeniowy', tarcie: 20 } : { rodzaj, ciezar: 19, fi: 30, c: 0 };
           zmienUklad((q) => zmienElement(q, { grunt: nowy }));
         }}
       />
