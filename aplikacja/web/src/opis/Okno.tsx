@@ -21,6 +21,7 @@ export interface Wybor {
 
 interface Props {
   readonly projekt: string;
+  readonly norma?: string | undefined;
   readonly czesci: readonly CzescOpisu[];
   readonly zloz: (wybor: Wybor) => Sekcja[];
 }
@@ -37,7 +38,7 @@ export function OknoOpisu({ onZamknij, ...props }: Props & { onZamknij: () => vo
   );
 }
 
-function Zawartosc({ projekt, czesci, zloz }: Props) {
+function Zawartosc({ projekt, norma, czesci, zloz }: Props) {
   const [data] = useState(() => formatDaty.format(new Date()));
   const [zakres, ustawZakres] = useState<Zakres>('skrot');
   const [wybrane, ustawWybrane] = useState<ReadonlySet<string>>(() => new Set(czesci.map((c) => c.id)));
@@ -67,7 +68,7 @@ function Zawartosc({ projekt, czesci, zloz }: Props) {
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij opis" />} />
       </header>
       <div ref={stol} className={notka.stol} tabIndex={0} role="region" aria-label="Podgląd opisu">
-        <div className={notka.kartki} data-rysunek="" style={{ zoom: skala }}><Strony sekcje={sekcje} strony={strony} projekt={projekt} data={data} /></div>
+        <div className={notka.kartki} data-rysunek="" style={{ zoom: skala }}><Strony sekcje={sekcje} strony={strony} projekt={projekt} data={data} norma={norma} /></div>
       </div>
       <Miara ref={miara} sekcje={sekcje} />
     </>

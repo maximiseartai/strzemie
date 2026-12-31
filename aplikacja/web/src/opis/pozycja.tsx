@@ -272,7 +272,7 @@ function zeStopy(k: Kontekst, s: Extract<StopaUkladu, { ok: true }> | null): Roz
       ...otulina(k),
       ...krokiRozdzialow(kroki, ['dane'], nowe),
     ]),
-    statyka: wCzesciach('statyka', [...p.silyPrzedWykresami, ...krokiRozdzialow(kroki, ['obciazenia', 'naprezenia'], nowe)]),
+    statyka: wCzesciach('statyka', [...p.silyPrzedWykresami, ...krokiRozdzialow(kroki, p.silySaWTabeli ? ['naprezenia'] : ['obciazenia', 'naprezenia'], nowe)]),
     nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', krokiRozdzialow(kroki, ['grunt', 'przesuw', 'zginanie', 'zakotwienie', 'przebicie', 'scinanie'], nowe))] : zdanie(BEZ_PRETOW),
     uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...zdanie('Osiadania program nie liczy.')],
     przyjete: s ? [

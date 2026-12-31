@@ -7,6 +7,8 @@ import { zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
 
 const RAMY = ['projekt', 'rama', 'pietra', 'rama3d'] as const satisfies readonly IdZaczatku[];
 
+const ZERO_Z_MINUSEM = /[-\u2212]0(?:(?:,|\{,\})0+)?(?![\d,{])/;
+
 const rygle = (u: Uklad): string[] => [...new Set(ciagiPretow(u).values())].flatMap(([id]) => (daSieOtworzyc(u, pret(u, id!)) ? [id!] : []));
 
 function otworz(u: Uklad, id: string) {
@@ -31,6 +33,18 @@ describe('rygiel otwarty z ramy', () => {
 
       for (const s of wynik.analiza.sprawdzenia) expect(() => sladObliczen(wynik, s.id), `${id}, ${s.id}`).not.toThrow();
     }
+  });
+
+  it.each(RAMY)('%s: zero w kroku nie ma minusa', (rama) => {
+    const u = zbudujZaczatek(rama);
+
+    const zMinusem = rygle(u).flatMap((id) => {
+      const { wynik } = otworz(u, id);
+
+      return wynik.analiza.sprawdzenia.flatMap((s) => sladObliczen(wynik, s.id).map((k) => `${k.podstawienie} ${k.opis}`).filter((t) => ZERO_Z_MINUSEM.test(t)));
+    });
+
+    expect(zMinusem.slice(0, 3)).toEqual([]);
   });
 
   it.each(RAMY)('%s: siły mówią o przęśle belki, a nie o pręcie ramy', (rama) => {

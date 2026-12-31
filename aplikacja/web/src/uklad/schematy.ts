@@ -157,10 +157,10 @@ export const mnoznikSlownie = (v: number): string => bezZer(Math.abs(v), 4);
 /** Tyle nazw prętów da się jeszcze przeczytać w jednym wierszu. */
 const PRETOW_W_NAWIASIE = 3;
 
-const gdzieDziala = (u: Uklad, { prety, mnoznik }: SkladnikKombinacji): string => {
+const gdzieDziala = (u: Uklad, { prety, mnoznik }: SkladnikKombinacji, najwyzejNazw: number): string => {
   const nazwy = prety && [...new Set(prety.map((id) => nazwaRygla(u, pret(u, id)).replace(/^\S+ /, '')))];
 
-  return [...(nazwy === null ? [] : [nazwy.length <= PRETOW_W_NAWIASIE ? nazwy.join(', ') : `na ${nazwy.length} prętach`]), ...(mnoznik < 0 ? ['w drugą stronę'] : [])].join(', ');
+  return [...(nazwy === null ? [] : [nazwy.length <= najwyzejNazw ? nazwy.join(', ') : `na ${nazwy.length} prętach`]), ...(mnoznik < 0 ? ['w drugą stronę'] : [])].join(', ');
 };
 
 /** Schematy, w których coś jest. Pusty niczego do kombinacji nie wnosi. */
@@ -171,14 +171,14 @@ export const czynne = (u: Uklad, sklad: readonly SkladnikKombinacji[]): Skladnik
 };
 
 /** „1,35·STA1 + 1,5·EKSP1 (BC) + 0,75·SN2”, w kolejności listy schematów. */
-export function opisKombinacji(u: Uklad, sklad: readonly SkladnikKombinacji[], strona: KombinacjaRamy['strona'] = 'prosta'): string {
+export function opisKombinacji(u: Uklad, sklad: readonly SkladnikKombinacji[], strona: KombinacjaRamy['strona'] = 'prosta', najwyzejNazw = PRETOW_W_NAWIASIE): string {
   const wgPrzypadku = new Map(czynne(u, sklad).map((s) => [s.przypadek, s]));
 
   const wyrazy = schematy(u).flatMap(({ p, symbol }) => {
     const s = wgPrzypadku.get(p.id);
 
     if (!s) return [];
-    const gdzie = gdzieDziala(u, s);
+    const gdzie = gdzieDziala(u, s, najwyzejNazw);
 
     return [`${mnoznikSlownie(s.mnoznik)}·${symbol}${gdzie ? ` (${gdzie})` : ''}`];
   });

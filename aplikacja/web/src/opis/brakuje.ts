@@ -5,6 +5,10 @@ import type { OpisStropu, PozycjaOpisu } from './tresc.ts';
 
 export const RYSUNEK_BELKI = 'Rysunek zbrojenia i wykaz stali. Są w programie po otwarciu tego elementu: Drukuj, a potem Rozrysowanie prętów.';
 
+export const O_SLUPIE = ['Zakotwienie prętów słupa w stopie i ich zakład z prętami wypuszczonymi ze stopy.', 'Rysunek zbrojenia słupa i wykaz stali.'] as const;
+
+export const O_STOPIE = ['Osiadanie, według rozdziału 6.6 normy PN-EN 1997-1.', 'Rysunek zbrojenia stopy i wykaz stali.'] as const;
+
 const warstwyJednaLiczba = ({ elementy }: Teczka): boolean =>
   elementy.some((e) => e.rodzaj === 'plyta' && e.plyta.obciazenia.some((o) => o.dzialanie === 'G' && !(o.rodzaj === 'liniowe' && o.zeStropu)));
 
@@ -31,15 +35,10 @@ function elementu(t: Teczka, e: Element): string[] {
       ...(t.polaczenia.some((p) => p.do.element === e.id && p.do.x !== undefined) ? ['Skręcanie, gdy elementy dochodzą tylko z jednej strony albo mają różne rozpiętości.'] : []),
       RYSUNEK_BELKI,
     ];
-    case 'slup': return [
-      ...(e.slup.obciazenia.length === 0 ? ['Siły z wyższych kondygnacji i z dachu. Ten słup niesie tylko jeden strop.'] : []),
-      'Zakotwienie prętów słupa w stopie i ich zakład z prętami wypuszczonymi ze stopy.',
-      'Rysunek zbrojenia słupa i wykaz stali.',
-    ];
+    case 'slup': return [...(e.slup.obciazenia.length === 0 ? ['Siły z wyższych kondygnacji i z dachu. Ten słup niesie tylko jeden strop.'] : []), ...O_SLUPIE];
     case 'stopa': return [
       ...(e.stopa.ustawienia?.grunt ? [] : ['Opór gruntu. Program przyjął 250 kPa, a prawdziwa wartość jest w badaniach podłoża.']),
-      'Osiadanie, według rozdziału 6.6 normy PN-EN 1997-1.',
-      'Rysunek zbrojenia stopy i wykaz stali.',
+      ...O_STOPIE,
     ];
     default: return e satisfies never;
   }

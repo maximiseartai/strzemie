@@ -81,6 +81,7 @@ export function kartkaStropu(o: OpisStropu, p: PozycjaOpisu): PozycjaKartki {
     obciazenia: <ZebranieObciazen key="obciazenia" o={o} p={p} />,
     silyPrzedWykresami: silyPrzedWykresami({ o, p }),
     silyPoWykresach: lezy ? [<OddajeDalej key="dalej" o={o} p={p} />] : [],
+    silySaWTabeli: false,
     szerokoscPlytyM: e.rodzaj === 'plyta' && o.sily.ok ? dlugoscPlyty(p.sily, o.sily) : undefined,
   };
 }

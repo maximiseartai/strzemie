@@ -20,6 +20,7 @@ export interface PozycjaKartki {
   readonly silyPrzedWykresami: readonly ReactNode[];
   readonly silyPoWykresach: readonly ReactNode[];
   readonly szerokoscPlytyM: number | undefined;
+  readonly silySaWTabeli: boolean;
 }
 
 export const tytulPozycji = ({ nr, nazwa }: Pick<PozycjaKartki, 'nr' | 'nazwa'>): string => `Poz. ${nr}. ${nazwa}`;

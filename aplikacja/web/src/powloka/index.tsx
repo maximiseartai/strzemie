@@ -15,6 +15,7 @@ import { jestBelka, useDokument, useNaEkraniePowierzchnia, useNaEkranieStopa, us
 import { naStope } from '../stan/na-stope.ts';
 import { useSlupNaEkranie } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
+import { useWydruk } from '../stan/wydruk.ts';
 import { DostawcaDymkow, KRESKA } from '../ui/index.tsx';
 import { Granica } from './Granica.tsx';
 import Naglowek, { Zakladki } from './Naglowek.tsx';
@@ -33,6 +34,10 @@ const Scena = lazy(() => import('../scena/index.tsx'));
 const Notka = lazy(() => import('../notka/index.tsx'));
 const OpisStropu = lazy(() => import('../opis/index.tsx'));
 
+const OpisRamy = lazy(() => import('../opis/rama/index.tsx'));
+
+const KARTKI = { notka: Notka, strop: OpisStropu, rama: OpisRamy } as const;
+
 uruchomZapis();
 naStope.otworz = (sily) => void import('../stopa/otworz.ts').then((m) => m.otworzZeSlupa(sily));
 naStope.otworzWRamie = (wezel) => void import('../stopa/otworz.ts').then((m) => m.otworzStopeRamy(wezel));
@@ -48,10 +53,12 @@ export default function Powloka() {
   const strop = useNaEkranieStrop();
   const powierzchnia = useNaEkraniePowierzchnia();
   const [notka, ustawNotke] = useState(false);
+
+  const DoWydruku = KARTKI[useWydruk() ?? 'notka'];
+
   const telefon = useUklad() === 'telefon';
   const zDokumentu = powierzchnia ? EkranPowierzchni : strop ? EkranStropu : slup ? EkranSlupa : stopa ? EkranStopy : konstrukcja ? EkranKonstrukcji : undefined;
   const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? zDokumentu);
-  const DoWydruku = strop ? OpisStropu : Notka;
   const krawedz = usePaski((s) => s.wReku);
   useSkroty();
   useUpuszczonyPlik();

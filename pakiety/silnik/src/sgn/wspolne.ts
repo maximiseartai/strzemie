@@ -15,14 +15,16 @@ export const przeciwna = (strona: Strona): Strona => (strona === 'dol' ? 'gora' 
 
 // --- Zapis śladu ---
 
+const zeroBezMinusa = (v: number, miejsca: number): string => v.toFixed(miejsca).replace(/^-(?=[0.]+$)/, '');
+
 /** Liczba w LaTeX-u z przecinkiem dziesiętnym. */
-export const tex = (v: number, miejsca = 1): string => v.toFixed(miejsca).replace('.', '{,}');
+export const tex = (v: number, miejsca = 1): string => zeroBezMinusa(v, miejsca).replace('.', '{,}');
 
 /** To samo bez zer na końcu: 62,5 zamiast 62,50. */
-export const texKrotko = (v: number, miejsca = 2): string => tex(v, miejsca).replace(/(\{,\}\d*?)0+$/, '$1').replace(/\{,\}$/, '').replace(/^-0$/, '0');
+export const texKrotko = (v: number, miejsca = 2): string => tex(v, miejsca).replace(/(\{,\}\d*?)0+$/, '$1').replace(/\{,\}$/, '');
 
 /** Liczba w zwykłym zdaniu. */
-export const pl = (v: number, miejsca = 0): string => v.toFixed(miejsca).replace('.', ',');
+export const pl = (v: number, miejsca = 0): string => zeroBezMinusa(v, miejsca).replace('.', ',');
 
 /** Ilość, której brakuje albo którą trzeba dodać. W górę, żeby zaokrąglona rada nie była za mała ani zerowa. */
 export const wGore = (v: number, miejsca = 0): string => {
