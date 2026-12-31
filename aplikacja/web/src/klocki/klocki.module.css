@@ -252,6 +252,16 @@
   align-items: start;
   gap: var(--o-3) var(--o-4);
 }
+.cienkie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-2);
+  padding-top: var(--o-3);
+  overflow-x: auto;
+}
+.cienkie h3 {
+  font-size: var(--t-2);
+}
 .odwrotnie {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

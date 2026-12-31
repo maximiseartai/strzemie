@@ -367,6 +367,10 @@ test('linie wpływu: rama, belka i kratownica, siła w ręku i droga do wzoru', 
   await expect(krok(page, 'podstawowyLinii')).toContainText('SSN');
   await expect((await otworzKrok(page, 'tablicaLinii')).getByRole('row')).toHaveCount(11);
 
+  await wybierz(page, 'Szukana wielkość', 'Ugięcie punktu α');
+  await expect((await otworzKrok(page, 'jedynkaWMiejscu')).getByRole('group', { name: /^Wykres od siły 1/ })).toBeVisible();
+  await expect((await otworzKrok(page, 'ugiecieDrogi')).getByRole('region')).toHaveCount(2);
+
   await wybierz(page, 'Układ', 'Kratownica');
   await wybierz(page, 'Szukana wielkość', 'Siła w pręcie D2');
   await expect(zdanie(page)).toHaveText('Rzędna 0,8');

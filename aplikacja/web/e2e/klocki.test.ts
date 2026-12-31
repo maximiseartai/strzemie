@@ -301,3 +301,29 @@ test('wyboczenie z pytaniem odwrotnym: skala przekroju, długość i momenty z t
   await pytanie.getByRole('button', { name: /^Ustaw 2,12/ }).click();
   await expect(karta.getByRole('textbox', { name: 'Długość L, m' })).toHaveValue('2,12');
 });
+
+test('skręcana skrzynka: obok dokładnych naprężeń stoi wzór Bredta z zajęć', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Wyczyść' }).click();
+  await kafelek(page, 'Prostokąt').click();
+
+  for (const [nazwa, wartosc] of [['Szerokość, mm', '100'], ['Wysokość, mm', '160']] as const) {
+    await page.getByRole('textbox', { name: nazwa }).fill(wartosc);
+    await page.keyboard.press('Enter');
+  }
+
+  await page.getByRole('button', { name: 'Odejmij', exact: true }).click();
+  await kafelek(page, 'Prostokąt').click();
+
+  for (const [nazwa, wartosc] of [['Szerokość, mm', '88'], ['Wysokość, mm', '144'], ['Od lewej, mm', '6'], ['Od dołu, mm', '8']] as const) {
+    await page.getByRole('textbox', { name: nazwa }).fill(wartosc);
+    await page.keyboard.press('Enter');
+  }
+
+  await patrz(page, 'Naprężenia');
+  await page.getByRole('button', { name: 'Wzdłuż, w bok i skręcanie' }).click();
+  await page.getByRole('textbox', { name: 'Moment skręcający, kNm' }).fill('4');
+
+  const najcienszaScianka = 4e6 / (2 * 94 * 152 * 6);
+  await expect(page.getByRole('region', { name: 'Skręcanie ze wzoru dla cienkich ścianek' })).toContainText(`tak jak na zajęciach: ${najcienszaScianka.toFixed(2).replace('.', ',')} MPa`);
+});

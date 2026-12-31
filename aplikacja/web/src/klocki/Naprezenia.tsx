@@ -15,6 +15,7 @@ import { mpa } from './liczby.ts';
 import { dobierz, doWyboru, kluczSzukanej, najgorszy, ocena, punkty, type PunktZNaprezeniem } from './naprezenia.ts';
 import { rzut, sciezka, type Rzut } from './rzut.ts';
 import { MATERIALY, useKlocki, zakonczGest, zmien, type Hipoteza, type Material } from './stan.ts';
+import { CienkieScianki } from './CienkieScianki.tsx';
 import type { useSkrecanie } from './Wyniki.tsx';
 import tabele from '../przekroj/przekroj.module.css';
 import rdzen from '../przekroj/rdzen.module.css';
@@ -291,6 +292,7 @@ export function TabelaPunktow({ p, lista, wybrany, onWybierz, uchwyt }: { p: Prz
         {lista.length > 1 ? <Przycisk znak={X} onClick={() => { ustaw(miejsca().filter((_, i) => i !== wybrany)); onWybierz(0); }}>Usuń {lista[wybrany]?.litera}</Przycisk> : null}
         {reczne ? <Przycisk znak={RotateCcw} onClick={() => ustaw(null)}>Punkty z programu</Przycisk> : null}
       </Przyciski>
+      <CienkieScianki />
     </div>
   );
 }

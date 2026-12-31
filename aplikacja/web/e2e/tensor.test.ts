@@ -38,6 +38,7 @@ test('tensor z wykładu: naprężenia główne, hipotezy, płaszczyzna i odkszta
   await expect(odpowiedzi(page)).toContainText(`Huber daje ${czteryCyfry(hipotezaHubera(Z_WYKLADU))} MPa, a Treska ${czteryCyfry(hipotezaTreski(Z_WYKLADU))} MPa`);
   await expect(page.locator('[data-krok-metody="niezmienniki"] h3')).toContainText('866');
   await expect((await otworzKrok(page, 'glowne')).getByRole('region')).toHaveCount(2);
+  await expect((await otworzKrok(page, 'aksjator')).getByRole('region', { name: 'Dewiator w kierunkach głównych jako dwa czyste ścinania' })).toContainText(czteryCyfry(glowne(Z_WYKLADU).wartosci[0] - (120 - 69 - 96) / 3));
 
   const eps = odksztalceniaZNaprezen(Z_WYKLADU, { EMPa: 210_000, nu: 0.3 });
   await expect(await otworzKrok(page, 'hooke')).toContainText(czteryCyfry(2000 * eps['12']));

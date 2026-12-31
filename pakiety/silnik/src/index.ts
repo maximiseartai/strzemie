@@ -47,6 +47,8 @@ export { krokiRdzenia, osieGlowne, sladKlockow, type KrokRdzenia, type OsieGlown
 
 export { krokiPunktuKlockow } from './przekroj/punkt-klockow-kroki.ts';
 
+export { najwiekszeCienkoscienneMPa, wSciancePodMomentemMPa, wzorCienkoscienny, type ScianaOtwarta, type ScianaZamknieta, type WzorCienkoscienny } from './przekroj/cienkoscienne.ts';
+
 export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klockow.ts';
 
 export { krokiWyboczenia, naprezenieKrytyczne, smukloscGraniczna, wyboczenieKlockow, type PretSciskany, type Wyboczenie } from './przekroj/wyboczenie-klockow.ts';
