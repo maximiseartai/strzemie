@@ -2,7 +2,9 @@
 import type { Json } from '@strzemie/edycja/json';
 import { slowa } from '@strzemie/edycja/slowa';
 import { idTakzeBezHttps } from './nowe-id.ts';
-import { sprawdzTresc, type Magazyn, type Odpowiedz, type ZapisanyProjekt } from './klient.ts';
+import { dopiszRownowazna, ocenZapis, polaczPochodzenie, taSamaTresc, type Pochodzenie } from '@strzemie/dokumenty';
+import type { Tresc } from '../stan/dokument.ts';
+import { sprawdzTresc, type Magazyn, type Odpowiedz, type WpisListy, type ZapisanyProjekt } from './klient.ts';
 
 const BELKI = 'belki';
 const SZUFLADY = 'szuflady';
@@ -64,7 +66,7 @@ async function wykonaj<T>(sklad: string, tryb: IDBTransactionMode, praca: Praca<
 
 // ---------------------------------------------------------------- belki
 
-type Rekord = Omit<ZapisanyProjekt, 'projekt'> & { projekt: Json };
+type Rekord = Omit<ZapisanyProjekt, 'projekt'> & { projekt: Json; pochodzenie?: Pochodzenie };
 
 const wpis = ({ id, nazwa, rewizja, zmieniono }: Rekord) => ({ id, nazwa, rewizja, zmieniono });
 
@@ -76,10 +78,29 @@ function odczytany(r: Rekord): { stan: 'ok'; dane: ZapisanyProjekt } | { stan: '
     : { stan: 'odmowa', tresc: `${slowa(r.projekt).uszkodzony} albo pochodzi z nowszej wersji programu. ${wynik.powod}` };
 }
 
-function konfliktZ(r: Rekord): Odpowiedz<never> {
-  const nowszy = odczytany(r);
+async function wobecZapisanego(s: IDBObjectStore, stary: Rekord, rewizja: number | null, projekt: Tresc, nowe?: Pochodzenie): Promise<Odpowiedz<WpisListy>> {
+  const ocena = ocenZapis({ rewizja: stary.rewizja, pochodzenie: stary.pochodzenie ?? null }, { rewizja, pochodzenie: nowe ?? null });
 
-  return nowszy.stan === 'ok' ? { stan: 'konflikt', aktualny: nowszy.dane } : nowszy;
+  if (ocena === 'jestJuzZapisana') return { stan: 'ok', dane: wpis(stary) };
+
+  if (ocena === 'zapisz') {
+    const r: Rekord = { id: stary.id, nazwa: projekt.nazwa, rewizja: stary.rewizja + 1, zmieniono: new Date().toISOString(), projekt, ...(nowe && { pochodzenie: polaczPochodzenie(stary.pochodzenie ?? null, nowe) }) };
+    await wynik(s.put(r));
+
+    return { stan: 'ok', dane: wpis(r) };
+  }
+
+  const nowszy = odczytany(stary);
+
+  if (nowszy.stan !== 'ok') return nowszy;
+
+  if (ocena === 'konflikt' && taSamaTresc(nowszy.dane.projekt, projekt)) {
+    if (stary.pochodzenie && nowe) await wynik(s.put({ ...stary, pochodzenie: dopiszRownowazna(stary.pochodzenie, nowe) }));
+
+    return { stan: 'ok', dane: wpis(stary) };
+  }
+
+  return { stan: ocena, aktualny: nowszy.dane };
 }
 
 /** Usunięte w tej karcie, do cofnięcia. */
@@ -94,21 +115,17 @@ export const przegladarka: Magazyn = {
     const r = await wynik<Rekord | undefined>(s.get(id));
     return r ? odczytany(r) : { stan: 'brakProjektu' };
   }),
-  dodaj: (projekt, id = idTakzeBezHttps()) => wykonaj(BELKI, 'readwrite', async (s) => {
+  dodaj: (projekt, id = idTakzeBezHttps(), pochodzenie) => wykonaj(BELKI, 'readwrite', async (s) => {
     const jest = await wynik<Rekord | undefined>(s.get(id));
 
-    if (jest) return konfliktZ(jest);
-    const r: Rekord = { id, nazwa: projekt.nazwa, rewizja: 1, zmieniono: new Date().toISOString(), projekt };
+    if (jest) return wobecZapisanego(s, jest, null, projekt, pochodzenie);
+    const r: Rekord = { id, nazwa: projekt.nazwa, rewizja: 1, zmieniono: new Date().toISOString(), projekt, ...(pochodzenie && { pochodzenie }) };
     await wynik(s.add(r));
     return { stan: 'ok', dane: wpis(r) };
   }),
-  zapisz: (id, rewizja, projekt) => wykonaj(BELKI, 'readwrite', async (s) => {
+  zapisz: (id, rewizja, projekt, pochodzenie) => wykonaj(BELKI, 'readwrite', async (s) => {
     const stary = await wynik<Rekord | undefined>(s.get(id));
-    if (!stary) return { stan: 'brakProjektu' };
-    if (stary.rewizja !== rewizja) return konfliktZ(stary);
-    const r: Rekord = { id, nazwa: projekt.nazwa, rewizja: rewizja + 1, zmieniono: new Date().toISOString(), projekt };
-    await wynik(s.put(r));
-    return { stan: 'ok', dane: wpis(r) };
+    return stary ? wobecZapisanego(s, stary, rewizja, projekt, pochodzenie) : { stan: 'brakProjektu' };
   }),
   usun: (id) => wykonaj(BELKI, 'readwrite', async (s) => {
     const r = await wynik<Rekord | undefined>(s.get(id));

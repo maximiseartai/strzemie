@@ -74,19 +74,33 @@ export interface Okno extends Karta {
   strona: Strona;
 }
 
+export interface ZapisNaSerwerze {
+  readonly okno: number;
+  readonly id: string;
+  readonly rewizja: number;
+  readonly projekt: Json;
+  readonly odmiana: string | undefined;
+}
+
+export interface Podgladacz {
+  zapisano(z: ZapisNaSerwerze): void;
+  odmowiono(okno: number): void;
+  odlozono(okno: number, klucz: string, tekst: string): void;
+}
+
 interface OdpowiedzSieci {
   readonly ok: boolean;
   readonly status: number;
   json(): Promise<Json>;
 }
 
-const pamiec = (m: Map<string, string>, zmieniono: (klucz: string) => void = () => undefined) => ({
+const pamiec = (m: Map<string, string>, zmieniono: (klucz: string, wartosc: string) => void) => ({
   get length() { return m.size; },
   key: (i: number) => [...m.keys()][i] ?? null,
   getItem: (k: string) => m.get(k) ?? null,
   setItem: (k: string, v: string) => {
     m.set(k, v);
-    zmieniono(k);
+    zmieniono(k, v);
   },
   removeItem: (k: string) => { m.delete(k); },
 });
@@ -99,6 +113,7 @@ export class Swiat {
   dziala = true;
   readonly okna: Okno[] = [];
   readonly bledy: unknown[] = [];
+  podglada: Podgladacz | null = null;
   private readonly api = utworzApi(this.magazyn);
   private readonly wspolna = new Map<string, string>([['strzemie.roboczy', 'null']]);
   private readonly siec: Siec;
@@ -212,13 +227,13 @@ export class Swiat {
       if (bezZapytania || bezOdpowiedzi) this.zaplanuj(PRZEKROCZONY_CZAS_MS, () => zle(new Error('Przekroczony czas.')), okno);
 
       if (bezZapytania) return;
-      this.polacz('serwer', () => this.serwer(adres, method, body as string | undefined)).then(({ status, tekst }) => {
+      this.polacz('serwer', () => this.serwer(okno.nr, adres, method, body as string | undefined)).then(({ status, tekst }) => {
         if (!bezOdpowiedzi) this.zaplanuj(0, () => ok({ ok: status < 300, status, json: async () => (tekst === '' ? null : zJson.parse(jsonOkna.parse(tekst))) }), okno);
       }, (e: Error) => { this.zaplanuj(0, () => zle(e), okno); });
     });
   }
 
-  private async serwer(adres: string, method: string, body: string | undefined): Promise<{ status: number; tekst: string }> {
+  private async serwer(okno: number, adres: string, method: string, body: string | undefined): Promise<{ status: number; tekst: string }> {
     const sciezka = adres.replace(/^\/api/, '');
     const [, klucz, co, nr] = /^\/agent\/okna(?:\/([^/]+)\/(\w+)(?:\/(\d+))?)?$/.exec(sciezka) ?? [];
 
@@ -234,7 +249,18 @@ export class Swiat {
 
     const odp = await this.api.fetch(new Request(`${ADRES}${sciezka}`, { method, ...(body !== undefined && { body, headers: { 'content-type': 'application/json' } }) }));
 
-    return { status: odp.status, tekst: await odp.text() };
+    const tekst = await odp.text();
+
+    if (odp.status === 409) this.podglada?.odmowiono(okno);
+
+    if (odp.ok && body !== undefined && sciezka.startsWith('/projekty')) {
+      const wyslane = JSON.parse(body) as { projekt: Json; pochodzenie?: { odmiana: string } };
+      const { id, rewizja } = JSON.parse(tekst) as { id?: string; rewizja: number };
+
+      if (id !== undefined) this.podglada?.zapisano({ okno, id, rewizja, projekt: wyslane.projekt, odmiana: wyslane.pochodzenie?.odmiana });
+    }
+
+    return { status: odp.status, tekst };
   }
 
   private zrodloZdarzen(okno: Karta) {
@@ -296,6 +322,10 @@ export class Swiat {
     for (const okno of this.okna) if (okno !== nadawca && okno.zyje) this.zaplanuj(1, () => { for (const f of okno.sluchacze.get('storage') ?? []) f({ key }); }, okno);
   }
 
+  kopiaDla(sesja: ReadonlyMap<string, string>): string | undefined {
+    return sesja.get('strzemie.roboczy') ?? this.wspolna.get('strzemie.roboczy');
+  }
+
   otworz(sesja = new Map<string, string>()): Okno {
     const karta: Karta = { nr: this.okna.length, zyje: true, zamrozoneDo: 0, sesja, sluchacze: new Map(), gest: false };
     const nasluchuj = { addEventListener: (co: string, f: () => void) => { karta.sluchacze.set(co, (karta.sluchacze.get(co) ?? new Set()).add(f)); }, removeEventListener: (co: string, f: () => void) => { karta.sluchacze.get(co)?.delete(f); } };
@@ -304,7 +334,10 @@ export class Swiat {
     const lokacja = { hash: '', hostname: 'localhost', pathname: '/', search: '', href: `${ADRES}/` };
 
     const globalne = {
-      ...nasluchuj, location: lokacja, history: { replaceState: () => undefined }, navigator: { hardwareConcurrency: 2, locks: this.zamki(karta) }, sessionStorage: pamiec(sesja), localStorage: pamiec(this.wspolna, (key) => this.powiedzInnym(karta, key)), console: { ...console, error: (...a: unknown[]) => this.bledy.push(a) },
+      ...nasluchuj, location: lokacja, history: { replaceState: () => undefined }, navigator: { hardwareConcurrency: 2, locks: this.zamki(karta) }, sessionStorage: pamiec(sesja, (key, v) => this.podglada?.odlozono(karta.nr, key, v)), localStorage: pamiec(this.wspolna, (key, v) => {
+        this.podglada?.odlozono(karta.nr, key, v);
+        this.powiedzInnym(karta, key);
+      }), console: { ...console, error: (...a: unknown[]) => this.bledy.push(a) },
       document: { ...nasluchuj, visibilityState: 'visible', querySelectorAll: () => [], documentElement: { style: {} }, createElement: () => ({ style: {} }) }, matchMedia: () => ({ matches: false, ...nasluchuj }), crypto, performance, URL, TextEncoder, TextDecoder, Blob, structuredClone,
       requestAnimationFrame: (f: () => void) => {
         this.zaplanuj(16, f, karta);

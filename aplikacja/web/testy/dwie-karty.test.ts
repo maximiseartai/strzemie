@@ -1,5 +1,7 @@
 import type vm from 'node:vm';
+import type { Projekt } from '@strzemie/silnik';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { Pochodzenie } from './symulacja/pochodzenie.ts';
 import { Swiat, zbudujStrone, type Okno, type Siec } from './symulacja/swiat.ts';
 
 const DOBRA_SIEC: Siec = { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0, najwolniej: 60 };
@@ -109,4 +111,100 @@ it('dwie karty otwarte na belce, której nikt nie ruszył, to dwie osobne prace'
   nazwij(druga, 'Taras');
   await s.biegnij(DO_KONCA_MS);
   expect([naLiscie(s), pytania(s)]).toEqual([['Garaż', 'Taras'], 0]);
+});
+
+const naWysokosc = ({ strona }: Okno, h: number): void => {
+  strona.zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h } as Projekt['przekroj'] }));
+  strona.zakonczGest();
+};
+
+async function dwieKartyPo600(): Promise<{ s: Swiat; pierwsza: Okno; druga: Okno }> {
+  const s = new Swiat(skrypt, 1, DOBRA_SIEC);
+  const pierwsza = s.otworz();
+
+  for (const h of [550, 600]) {
+    await s.biegnij(3000);
+    naWysokosc(pierwsza, h);
+  }
+
+  await s.biegnij(3000);
+  const druga = s.otworz();
+  await s.biegnij(3000);
+
+  return { s, pierwsza, druga };
+}
+
+describe('wartość, która już kiedyś była', () => {
+  it('druga karta wraca do niej, a pierwsza zmienia coś innego: jest pytanie, a w bazie dalej to, co zapisała druga', async () => {
+    const { s, pierwsza, druga } = await dwieKartyPo600();
+    naWysokosc(druga, 550);
+    await s.biegnij(3000);
+    nazwij(pierwsza, 'Nazwa z pierwszej');
+    await s.biegnij(DO_KONCA_MS);
+    expect(pierwsza.strona.useZapis.getState().konflikt?.projekt).toMatchObject({ przekroj: { h: 550 } });
+    expect(s.projekty()).toMatchObject([{ przekroj: { h: 550 } }]);
+  });
+  it('zmiana zrobiona zaraz po wyborze „moja wersja” też trafia do bazy', async () => {
+    const { s, pierwsza, druga } = await dwieKartyPo600();
+    naWysokosc(druga, 550);
+    await s.biegnij(3000);
+    nazwij(pierwsza, 'Nazwa z pierwszej');
+    await s.biegnij(3000);
+    void pierwsza.strona.rozwiazKonflikt('moja');
+    naWysokosc(pierwsza, 650);
+    await s.biegnij(DO_KONCA_MS);
+    expect(s.projekty()).toMatchObject([{ nazwa: 'Nazwa z pierwszej', przekroj: { h: 650 } }]);
+    expect(pytania(s)).toBe(0);
+  });
+  it('pierwsza karta cofa zmianę, którą druga wzięła z kopii i zapisała: w bazie jest wersja po cofnięciu', async () => {
+    const { s, pierwsza } = await dwieKartyPo600();
+    naWysokosc(pierwsza, 650);
+    await s.biegnij(1000);
+    s.otworz();
+    await s.biegnij(150);
+    pierwsza.strona.cofnijNaEkranie();
+    await s.biegnij(DO_KONCA_MS);
+    expect([s.projekty().map((p) => (p.przekroj as { h: number }).h), pytania(s)]).toEqual([[600], 0]);
+  });
+});
+
+describe('serwer nie odmawia karcie, która kłóciłaby się tylko ze sobą', () => {
+  it.each([['nowa belka', 0], ['zmieniona belka', 1]] as const)('%s: odświeżenie, zanim wróciła odpowiedź na zapis', async (_, wczesniejsze) => {
+    const s = new Swiat(skrypt, 1, DOBRA_SIEC);
+    const sledzone = new Pochodzenie(s);
+    const karta = sledzone.otworz();
+    await s.biegnij(3000);
+
+    for (let i = 0; i < wczesniejsze; i++) {
+      naWysokosc(karta, 550);
+      await s.biegnij(3000);
+    }
+
+    naWysokosc(karta, 600);
+    let zapisana = 0;
+
+    for (; s.projekty().every((p) => p.przekroj.ksztalt !== 'prostokat' || p.przekroj.h !== 600) && zapisana < 3000; zapisana++) await s.biegnij(1);
+    sledzone.zamknij(karta);
+    const po = sledzone.otworz(karta.sesja);
+    await s.biegnij(5000);
+    naWysokosc(po, 500);
+    await s.biegnij(DO_KONCA_MS);
+    sledzone.podsumuj();
+    expect([sledzone.problemy, sledzone.odmowy, s.projekty().length]).toEqual([[], 0, 1]);
+  });
+  it.each([0, 200, 500, 900, 1210, 1230, 1260])('karta zamknięta %i ms po zmianie, a obok leży druga', async (kiedy) => {
+    const s = new Swiat(skrypt, 1, DOBRA_SIEC);
+    const sledzone = new Pochodzenie(s);
+    const karta = sledzone.otworz();
+    await s.biegnij(3000);
+    naWysokosc(karta, 550);
+    await s.biegnij(3000);
+    sledzone.otworz();
+    naWysokosc(karta, 600);
+    await s.biegnij(kiedy);
+    sledzone.zamknij(karta);
+    await s.biegnij(DO_KONCA_MS);
+    sledzone.podsumuj();
+    expect([sledzone.problemy, sledzone.odmowy, s.projekty().map((p) => (p.przekroj as { h: number }).h)]).toEqual([[], 0, [600]]);
+  });
 });
