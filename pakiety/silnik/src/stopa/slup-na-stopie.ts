@@ -1,5 +1,5 @@
 import { poleKola } from '../przekroj/prety.ts';
-import type { MaterialyGraniczne } from '../przekroj/ukosnie.ts';
+import { srodekNaciskuBetonu, type MaterialyGraniczne } from '../przekroj/ukosnie.ts';
 import { stosunek } from '../sgn/wspolne.ts';
 import { dlugoscZakotwienia } from '../sgn/zakotwienie.ts';
 import type { DaneSlupa, PretySlupa, PrzekrojSlupa } from '../slup/dane.ts';
@@ -317,9 +317,13 @@ export function dociskSlupa(dane: DaneStopy, sytuacja: Sytuacja, sily: SilyWStyk
 
   const sigma = najmniejsze(przekroj.materialy.fcd, (fcdSlupa) => wystarcza({ ...przekroj, materialy: { ...przekroj.materialy, fcd: fcdSlupa } }, sily));
 
-  const { nosnosc: { opis } } = wytezeniePrzekroju({ ...przekroj, materialy: { ...przekroj.materialy, fcd: sigma } }, sily);
+  const materialy: MaterialyGraniczne = { ...przekroj.materialy, fcd: sigma };
 
-  const odRownowagi = opis && opis.Fc > 0 ? wOsiachStopy(przekroj.slup, opis.srodekNaciskuBetonu) : W_SRODKU;
+  const { nosnosc: { stan } } = wytezeniePrzekroju({ ...przekroj, materialy }, sily);
+
+  const srodek = stan && srodekNaciskuBetonu(przekroj.geometria.ukosny, materialy, stan);
+
+  const odRownowagi = srodek ? wOsiachStopy(przekroj.slup, srodek) : W_SRODKU;
 
   const zRownowagi = { mimosrod: odRownowagi, powierzchnia: powierzchniaDocisku(dane, odRownowagi) };
 
