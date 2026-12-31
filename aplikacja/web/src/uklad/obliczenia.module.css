@@ -3,7 +3,7 @@
   align-content: start;
   gap: var(--o-5);
   height: 100%;
-  padding: var(--o-4) var(--o-4) var(--o-5);
+  padding: var(--o-3) var(--brzeg) var(--o-5);
   overflow: auto;
 }
 /* Przełącznik przycina swoje rogi, więc bez podanej wysokości siatka ściska go do zera. */

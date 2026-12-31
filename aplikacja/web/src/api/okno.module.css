@@ -24,6 +24,9 @@
     transform var(--czas-okno) var(--ease-out),
     opacity var(--czas-okno) var(--ease-out);
 }
+.okno:focus-visible {
+  outline: 0;
+}
 .okno[data-szerokie] {
   width: min(56rem, calc(100vw - 2 * var(--o-3)));
   max-height: min(48rem, calc(100dvh - 2 * var(--o-4)));

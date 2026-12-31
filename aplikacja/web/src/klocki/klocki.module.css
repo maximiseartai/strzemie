@@ -173,7 +173,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--o-4);
-  padding: var(--o-4) var(--brzeg) var(--o-5);
+  padding: var(--o-3) var(--brzeg) var(--o-5);
 }
 .obok {
   display: grid;
