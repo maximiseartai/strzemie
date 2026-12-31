@@ -121,7 +121,7 @@ function MalyRzut({ r }: { r: Rzut }) {
   const wzdluz = r.podciagi === 'dlugosc';
   const skala = Math.min(120 / r.dlugosc, 62 / r.szerokosc);
   const [w, h] = [r.dlugosc * skala, r.szerokosc * skala];
-  const P = (x: number, z: number) => (wzdluz ? [x * skala, z * skala] : [z * skala, h - x * skala]) as [number, number];
+  const P = (x: number, z: number): [number, number] => (wzdluz ? [x * skala, z * skala] : [z * skala, h - x * skala]);
   const linia = (a: [number, number], b: [number, number]) => `M${zKropka(a[0])} ${zKropka(a[1])}L${zKropka(b[0])} ${zKropka(b[1])}`;
   return (
     <svg viewBox={`-3 -3 ${w + 6} ${h + 6}`} aria-hidden>

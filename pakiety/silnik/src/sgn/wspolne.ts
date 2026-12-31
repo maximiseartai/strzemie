@@ -10,6 +10,7 @@ import type { ZwezonaPolka } from '../przekroj/wspolpraca.ts';
 import type { GrupaPretow, Parametry, Projekt } from '../schemat.ts';
 import type { Krok, Tablica } from '../wyniki.ts';
 import { pl, tex, texKrotko } from '../zapis.ts';
+import { szerokoscPolki } from './polka-kroki.ts';
 import { gamma, granicaStali, zBetonu } from './zrodla.ts';
 
 export type { Strona } from '../przekroj/geometria.ts';
@@ -89,17 +90,17 @@ export function fywd(model: Model, slad?: Krok[]): number {
 }
 
 /** Krok śladu dla ściskanej półki, którą norma pozwala liczyć tylko w części. Bez zwężenia nic nie zapisuje. */
-export const opiszZwezenie = ({ zwezone }: Pick<Sekcja, 'zwezone'>, rozciagana: Strona, slad: Krok[] | undefined): void => opiszPolke(zwezone?.[rozciagana]?.polka, slad);
+export const opiszZwezenie = ({ zwezone }: Pick<Sekcja, 'zwezone'>, rozciagana: Strona, slad: Krok[] | undefined, model?: Model): void => opiszPolke(zwezone?.[rozciagana]?.polka, slad, model);
 
 /** To samo dla dowolnej zwężonej półki, na przykład rozciąganej w zbrojeniu minimalnym. */
-export function opiszPolke(q: ZwezonaPolka | null | undefined, slad: Krok[] | undefined): void {
+export function opiszPolke(q: ZwezonaPolka | null | undefined, slad: Krok[] | undefined, model?: Model): void {
   if (!q || !brakuje(slad, 'b_{eff}')) return;
   const wysieg = String.raw`\min(0{,}2 \cdot b_i + 0{,}1 \cdot l_0; 0{,}2 \cdot l_0; b_i)`;
   slad.push({
     symbol: 'b_{eff}', punkt: '5.3.2.1(3) (5.7), (5.7a)', jednostka: 'mm', wynik: q.bw + q.ile * q.bEff,
     opis: `Szerokość współpracująca półki. Podana półka wystaje ${pl(q.b)} mm poza środnik, więcej niż 0,2·l0 = ${pl(200 * q.l0)} mm, więc jej dalsza część nie pracuje. l0 = ${pl(q.l0, 2)} m to odległość miejsc, w których moment jest zerem (rys. 5.2).`,
     wzor: String.raw`b_{eff} = b_w + ${q.ile === 2 ? String.raw`2 \cdot ` : ''}${wysieg}`,
-    podstawienie: String.raw`${tex(q.bw, 0)} + ${q.ile === 2 ? String.raw`2 \cdot ` : ''}\min(0{,}2 \cdot ${tex(q.b, 0)} + 0{,}1 \cdot ${tex(q.l0 * 1000, 0)}; 0{,}2 \cdot ${tex(q.l0 * 1000, 0)}; ${tex(q.b, 0)})`,
+    ...szerokoscPolki(q, model?.projekt),
   });
 }
 

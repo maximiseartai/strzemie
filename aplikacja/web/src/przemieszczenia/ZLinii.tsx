@@ -153,7 +153,7 @@ export function ZLinii({ gora }: PropsWlasnychDanych) {
         <label className={css.poleWzoru}>
           <span>{sztywnosc}·w(x), kNm³</span>
           <span className={POLE.ramka} data-blad={powod === null ? undefined : ''}>
-            <Input className={POLE.wejscie} value={wzor} spellCheck={false} autoComplete="off" autoCapitalize="off" aria-invalid={powod !== null || undefined} aria-describedby={powod === null ? undefined : idBledu} onValueChange={(v) => zmien({ wzor: String(v) })} />
+            <Input className={POLE.wejscie} value={wzor} spellCheck={false} autoComplete="off" autoCapitalize="off" aria-invalid={powod !== null || undefined} aria-describedby={powod === null ? undefined : idBledu} onValueChange={(v) => zmien({ wzor: v })} />
           </span>
           {powod === null ? <small>Pisz tak: x^4 - 3x^3 + 2x. To, co w zadaniu stoi przed kreską ułamka z {sztywnosc}.</small> : <small id={idBledu} data-blad="">{powod}</small>}
         </label>

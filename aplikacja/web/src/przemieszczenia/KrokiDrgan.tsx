@@ -8,7 +8,7 @@ import { bezResztek, type Rachunek } from '@strzemie/uklady';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
-import { macierzTex, Szeroki, wektorTex } from './KrokiMacierzy.tsx';
+import { macierzTex, podatnosciTex, Szeroki, wektorTex } from './KrokiMacierzy.tsx';
 import { krokJedynek, SilyBezwladnosci } from './KrokiJedynek.tsx';
 import { krokOrtogonalnosci, krokPostaci } from './KrokiPostaci.tsx';
 import { W4 } from './liczby.ts';
@@ -59,7 +59,7 @@ export const KrokiDrgan = memo(function KrokiDrgan({ d, wymuszenie: w, czestosc,
       tresc: (
         <>
           <Wzor tex={`q_i = A_i\\cos\\omega t, \\qquad \\lambda = \\frac{m\\omega^2}{${litery}}, \\qquad m = ${tex4(1000 * m0)}\\;\\text{kg}`} />
-          <Szeroki opis="Problem własny" tex={`\\left(${macierzTex(jeden, 1)} - \\lambda\\,${macierzTex(B, 1)}\\right)${wektorTex(d.stopnie.map((_, i) => `A_{${i + 1}}`))} = \\mathbf 0`} />
+          <Szeroki opis="Problem własny" tex={`\\left(${macierzTex(jeden, 1)} - \\lambda\\,${podatnosciTex(B, 1)}\\right)${wektorTex(d.stopnie.map((_, i) => `A_{${i + 1}}`))} = \\mathbf 0`} />
           <Wzor tex={`\\det\\bigl(${n === 1 ? `1 - ${tex4(B[0]![0]!)}\\lambda` : '\\mathbf 1 - \\lambda\\,\\mathbf B'}\\bigr) = 0 \\;\\Rightarrow\\; ${d.postacie.slice(0, 3).map((q, i) => `\\lambda_{${i + 1}} = ${tex4(q.lambda)}`).join(',\\; ')}`} />
           <table className={css.skladniki}>
             <thead><tr><th scope="col">Częstość</th><th scope="col"><Wzor tex="\lambda" /></th><th scope="col">rad/s</th><th scope="col">Hz</th><th scope="col">Okres, s</th></tr></thead>

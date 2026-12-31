@@ -15,7 +15,7 @@ let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
 
 let naRzucie = false;
 
-let naTelefonie = false;
+let malyZnacznik = false;
 
 /** Dłuższy bok hali leży na rzucie poziomo, więc strop z podciągami w poprzek jest obrócony. */
 export const jestObrocony = (rzut: { x0: number; x1: number; z0: number; z1: number }): boolean => rzut.z1 - rzut.z0 > rzut.x1 - rzut.x0 + 1e-6;
@@ -29,9 +29,9 @@ export const kierunek = (id: IdWidoku, obrot: boolean): Katy => {
 export const WIDOKI_STROPU: readonly IdWidoku[] = ['start', 'bok', 'przod', 'gora'];
 
 /** Miejsce na opisy wokół rysunku, px. Na rzucie stoją tam osie i wymiary. */
-const MARGINESY: Record<'rzut' | 'bryly', { duzy: Marginesy; telefon: Marginesy }> = {
-  rzut: { duzy: { lewo: 148, prawo: 48, gora: 104, dol: 48 }, telefon: { lewo: 108, prawo: 28, gora: 76, dol: 20 } },
-  bryly: { duzy: { lewo: 72, prawo: 104, gora: 56, dol: 56 }, telefon: { lewo: 36, prawo: 28, gora: 36, dol: 24 } },
+const MARGINESY: Record<'rzut' | 'bryly', { duzy: Marginesy; waski: Marginesy }> = {
+  rzut: { duzy: { lewo: 148, prawo: 48, gora: 104, dol: 48 }, waski: { lewo: 108, prawo: 28, gora: 76, dol: 20 } },
+  bryly: { duzy: { lewo: 72, prawo: 104, gora: 56, dol: 56 }, waski: { lewo: 36, prawo: 28, gora: 36, dol: 24 } },
 };
 
 interface NaEkranie {
@@ -39,7 +39,7 @@ interface NaEkranie {
   rzecz: OgladaneRownolegle;
 }
 
-export function ogladanyStrop(teczka: Teczka, rzut: boolean, waski: boolean, rozsuniecie: number, telefon = waski): NaEkranie | null {
+export function ogladanyStrop(teczka: Teczka, rzut: boolean, waski: boolean, rozsuniecie: number, maly = waski): NaEkranie | null {
   const sily = silyStropu(teczka);
 
   if (!sily.ok || teczka.elementy.length === 0) return null;
@@ -54,8 +54,8 @@ export function ogladanyStrop(teczka: Teczka, rzut: boolean, waski: boolean, roz
     obrot,
     rzecz: rownolegle({
       punkty: rzut ? [od, dokad] : naroza, czesci: rzut ? trojkatyPudla(od, dokad) : elementy.flatMap((e) => trojkatyPudla(e.od, e.do)),
-      marginesy: MARGINESY[rzut ? 'rzut' : 'bryly'][waski ? 'telefon' : 'duzy'],
-      znacznik: rzut ? null : { telefon, nadDolemRysunku: 0, widoki: WIDOKI_STROPU.map((id) => kierunek(id, obrot)), napisy: (k) => ulozenia.flatMap((b) => uchwytGrubosci(teczka, b, rzutKamery(k)) ?? []).map((q) => poleTekstu(q.podpis)) },
+      marginesy: MARGINESY[rzut ? 'rzut' : 'bryly'][waski ? 'waski' : 'duzy'],
+      znacznik: rzut ? null : { maly, nadDolemRysunku: 0, widoki: WIDOKI_STROPU.map((id) => kierunek(id, obrot)), napisy: (k) => ulozenia.flatMap((b) => uchwytGrubosci(teczka, b, rzutKamery(k)) ?? []).map((q) => poleTekstu(q.podpis)) },
       naciagniecie: waski ? 10 : 20, najwiecejPxNaMetr: 90, najmniejszyWycinek: 1,
     }),
   };
@@ -67,9 +67,9 @@ function naEkranie(): NaEkranie | null {
   const { teczka } = useTeczka.getState();
   const waski = okno.szer - okno.lewo - okno.prawo < 600;
   const { rozsuniecie } = strop();
-  const klucz = [teczka, naRzucie, waski, naTelefonie, rozsuniecie];
+  const klucz = [teczka, naRzucie, waski, malyZnacznik, rozsuniecie];
 
-  if (!ostatnia || klucz.some((v, i) => v !== ostatnia!.klucz[i])) ostatnia = { klucz, strop: teczka && ogladanyStrop(teczka, naRzucie, waski, rozsuniecie, naTelefonie) };
+  if (!ostatnia || klucz.some((v, i) => v !== ostatnia!.klucz[i])) ostatnia = { klucz, strop: teczka && ogladanyStrop(teczka, naRzucie, waski, rozsuniecie, malyZnacznik) };
 
   return ostatnia.strop;
 }
@@ -80,10 +80,10 @@ function strona(obrot: boolean): Katy {
   return naRzucie ? kierunek('gora', obrot) : kamera ? kierunek(kamera, obrot) : katyKamery(useKamera.getState());
 }
 
-export function ustawMiejsce(nowe: Okno, { rzut, telefon }: { rzut: boolean; telefon: boolean }, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
+export function ustawMiejsce(nowe: Okno, { rzut, waski }: { rzut: boolean; waski: boolean }, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
   const innyWidok = rzut !== naRzucie && !pierwszyRaz;
   okno = nowe;
-  naTelefonie = telefon;
+  malyZnacznik = waski;
   naRzucie = rzut;
   const s = naEkranie();
 

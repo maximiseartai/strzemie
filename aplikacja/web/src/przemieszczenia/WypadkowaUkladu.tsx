@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { NumberField } from '@base-ui/react/number-field';
 import { LocateFixed, Plus, Trash2 } from 'lucide-react';
 import { bladWzglednyProcent, tex4, wypadkowaSil, wykreslnie, type PunktM, type SilaWPunkcie, type WypadkowaSil, type Wykreslnie } from '@strzemie/metody';
+import { ostatni, pierwszy } from '@strzemie/silnik/wspolne';
 import { doCyfr, doMiejsc } from '@strzemie/silnik/zapis';
 import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
@@ -14,7 +15,7 @@ import { ArkuszWlasnychDanych, type PropsWlasnychDanych } from './Arkusz.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { dana, W4 } from './liczby.ts';
 import { lamana, type Punkt } from './rysunek/index.ts';
-import { rozsunNapisy } from './rysunek/rozsun-napisy.ts';
+import { rozsunWRamce } from './rysunek/rozsun-napisy.ts';
 import { Tabela } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
@@ -30,7 +31,7 @@ export interface UkladSil {
 
 const NAJWIECEJ_SIL = 8;
 
-const INDEKSY = '₀₁₂₃₄₅₆₇₈';
+const INDEKSY = '₁₂₃₄₅₆₇₈';
 
 const NA_STOPNIE = 180 / Math.PI;
 
@@ -48,7 +49,13 @@ const zmien = (zmiana: (u: UkladSil) => UkladSil): void => ustaw((s) => ({ uklad
 
 const zmienSile = (i: number, zmiana: Partial<SilaNaRysunku>): void => zmien((u) => ({ ...u, sily: u.sily.map((s, k) => (k === i ? { ...s, ...zmiana } : s)) }));
 
-const nazwa = (i: number): string => `P${INDEKSY[i + 1]!}`;
+const dolozSile = (): void => zmien((u) => {
+  const wzor = ostatni(u.sily, 'siła');
+
+  return { ...u, sily: [...u.sily, { ...wzor, xM: wzor.xM + 1 }] };
+});
+
+const nazwa = (i: number): string => `P${INDEKSY.charAt(i)}`;
 
 const stopnie = (kat: number): string => `${W4(doCyfr(kat, 4))}°`;
 
@@ -77,26 +84,37 @@ function Odpowiedz({ w }: { w: WypadkowaSil }) {
   );
 }
 
-const pole = (etykieta: string, czyja: string, jednostka: string, krok: number, wartosc: number, onZmiana: (v: number) => void, min = -1e4, max = 1e4) => <PoleLiczbowe etykieta={etykieta} nazwa={`${czyja}, ${etykieta}`} jednostka={jednostka} krok={krok} min={min} max={max} miejsca={3} wartosc={wartosc} onZmiana={onZmiana} />;
+interface OpisPola {
+  etykieta: string;
+  jednostka: string;
+  krok: number;
+  zakres?: readonly [number, number];
+}
+
+const [WARTOSC, KAT, MIEJSCE_X, MIEJSCE_Y] = [
+  { etykieta: 'Wartość', jednostka: 'kN', krok: 1, zakres: [0, 1e4] }, { etykieta: 'Kąt α', jednostka: '°', krok: SIATKA_KATA, zakres: [-360, 360] }, { etykieta: 'Miejsce x', jednostka: 'm', krok: 0.5 }, { etykieta: 'Miejsce y', jednostka: 'm', krok: 0.5 },
+] as const satisfies readonly OpisPola[];
+
+const pole = (czyja: string, { etykieta, jednostka, krok, zakres: [min, max] = [-1e4, 1e4] }: OpisPola, wartosc: number, onZmiana: (v: number) => void) => <PoleLiczbowe etykieta={etykieta} nazwa={`${czyja}, ${etykieta}`} jednostka={jednostka} krok={krok} min={min} max={max} miejsca={3} wartosc={wartosc} onZmiana={onZmiana} />;
 
 function Dane({ uklad: { sily, A } }: { uklad: UkladSil }) {
   return (
     <section className={css.dane} aria-label="Dane układu sił">
       {sily.map((s, i) => (
         <WierszDanych key={i} znak={ZnakSil} nazwa={nazwa(i)} streszczenie={`${dana(s.PkN)}\u202fkN, ${dana(s.katStopnie)}°`}>
-          {pole('Wartość', nazwa(i), 'kN', 1, s.PkN, (PkN) => zmienSile(i, { PkN }), 0)}
-          {pole('Kąt α', nazwa(i), '°', SIATKA_KATA, s.katStopnie, (katStopnie) => zmienSile(i, { katStopnie }), -360, 360)}
-          {pole('Miejsce x', nazwa(i), 'm', 0.5, s.xM, (xM) => zmienSile(i, { xM }))}
-          {pole('Miejsce y', nazwa(i), 'm', 0.5, s.yM, (yM) => zmienSile(i, { yM }))}
+          {pole(nazwa(i), WARTOSC, s.PkN, (PkN) => zmienSile(i, { PkN }))}
+          {pole(nazwa(i), KAT, s.katStopnie, (katStopnie) => zmienSile(i, { katStopnie }))}
+          {pole(nazwa(i), MIEJSCE_X, s.xM, (xM) => zmienSile(i, { xM }))}
+          {pole(nazwa(i), MIEJSCE_Y, s.yM, (yM) => zmienSile(i, { yM }))}
           {sily.length > 1 ? <Przyciski><Przycisk znak={Trash2} onClick={() => zmien((u) => ({ ...u, sily: u.sily.filter((_, k) => k !== i) }))}>Usuń {nazwa(i)}</Przycisk></Przyciski> : null}
         </WierszDanych>
       ))}
       <WierszDanych znak={LocateFixed} nazwa="Punkt A" streszczenie={`x = ${dana(A.xM)}, y = ${dana(A.yM)}\u202fm`}>
-        {pole('Miejsce x', 'Punkt A', 'm', 0.5, A.xM, (xM) => zmien((u) => ({ ...u, A: { ...u.A, xM } })))}
-        {pole('Miejsce y', 'Punkt A', 'm', 0.5, A.yM, (yM) => zmien((u) => ({ ...u, A: { ...u.A, yM } })))}
+        {pole('Punkt A', MIEJSCE_X, A.xM, (xM) => zmien((u) => ({ ...u, A: { ...u.A, xM } })))}
+        {pole('Punkt A', MIEJSCE_Y, A.yM, (yM) => zmien((u) => ({ ...u, A: { ...u.A, yM } })))}
       </WierszDanych>
       <div className={css.podanaLinia}>
-        {sily.length < NAJWIECEJ_SIL ? <Przyciski><Przycisk znak={Plus} onClick={() => zmien((u) => ({ ...u, sily: [...u.sily, { ...u.sily.at(-1)!, xM: u.sily.at(-1)!.xM + 1 }] }))}>Siła</Przycisk></Przyciski> : null}
+        {sily.length < NAJWIECEJ_SIL ? <Przyciski><Przycisk znak={Plus} onClick={dolozSile}>Siła</Przycisk></Przyciski> : null}
         <p>Kąt liczy się od osi x: 0° to w prawo, 90° w górę, a −90° w dół. Siłę można chwycić na rysunku, a jej kierunek zmienić za drugi koniec.</p>
       </div>
     </section>
@@ -155,7 +173,7 @@ function Plan({ uklad: { sily, A }, w }: { uklad: UkladSil; w: WypadkowaSil }) {
   const ruch = (x: number, y: number, dokladnie: boolean): PunktM => naSiatce(naMetry(x, y), dokladnie ? SIATKA_DOKLADNA_M : SIATKA_M);
   const obrot = lukGrotu(a[0], a[1], 30, 30, w.razem.momentKNm > 0 ? 200 : 340, w.razem.momentKNm > 0 ? 440 : 100, 10);
 
-  useLayoutEffect(() => rozsunNapisy(element.current!));
+  useLayoutEffect(() => rozsunWRamce(element));
 
   return (
     <div ref={ramka} className={css.plotno}>
@@ -229,7 +247,8 @@ function RysunekWykreslny({ uklad: { sily }, g, w }: { uklad: UkladSil; g: Wykre
   const [ramkaSil, szerSil] = useSzerokosc(320);
   const dzialajace = sily.flatMap((s, i) => (s.PkN > 0 ? [{ s, i }] : []));
   const zalamania = g.sznur.flatMap((b) => (b.do ? [b.do] : []));
-  const plan = kadr([...sily, ...[...zalamania, ...(g.naWypadkowej ? [g.naWypadkowej] : [])].filter((p) => Math.hypot(p.xM - sily[0]!.xM, p.yM - sily[0]!.yM) < NAJDALEJ_M)], szerPlanu, WYS_WYKRESLNIE, MARGINES_WYKRESLNIE);
+  const punktPierwszej = pierwszy(sily, 'siła');
+  const plan = kadr([...sily, ...[...zalamania, ...(g.naWypadkowej ? [g.naWypadkowej] : [])].filter((p) => Math.hypot(p.xM - punktPierwszej.xM, p.yM - punktPierwszej.yM) < NAJDALEJ_M)], szerPlanu, WYS_WYKRESLNIE, MARGINES_WYKRESLNIE);
   const zakres = Math.max(...g.wielobokSil.flat().map(Math.abs), ...g.biegun.map(Math.abs), 1e-9);
   const wskali = kadr([...g.wielobokSil, g.biegun].map((q) => wSkali(q, zakres)), szerSil, WYS_WYKRESLNIE, MARGINES_WYKRESLNIE);
   const sil = (q: Punkt): Punkt => wskali.px(wSkali(q, zakres));
@@ -257,8 +276,8 @@ function RysunekWykreslny({ uklad: { sily }, g, w }: { uklad: UkladSil; g: Wykre
         <div ref={ramkaSil} className={css.plotno}>
           <svg className={css.wykreslny} width={szerSil} height={WYS_WYKRESLNIE} role="img" aria-label={`Wielobok sił, ${w.rodzaj === 'sila' ? `bok zamykający to wypadkowa ${W4(w.WkN)} kN` : 'zamknięty'}`}>
             {g.wielobokSil.map((q, nr) => <path key={nr} className={css.sznur} data-skrajny={nr === 0 || nr === g.wielobokSil.length - 1 || undefined} d={lamana([O, sil(q)])} />)}
-            {dzialajace.map(({ i }, nr) => <SilaMiedzy key={i} od={sil(g.wielobokSil[nr]!)} dokad={sil(g.wielobokSil[nr + 1]!)} podpis={nazwa(i)} zDalaOd={O} />)}
-            {w.rodzaj === 'sila' ? <SilaMiedzy od={sil([0, 0])} dokad={sil(g.wielobokSil.at(-1)!)} podpis={null} zDalaOd={O} /> : null}
+            {g.bokiSil.map((b, nr) => <SilaMiedzy key={nr} od={sil(b.od)} dokad={sil(b.do)} podpis={nazwa(dzialajace[nr]?.i ?? nr)} zDalaOd={O} />)}
+            {w.rodzaj === 'sila' ? <SilaMiedzy od={sil([0, 0])} dokad={sil(g.zamykajacy)} podpis={null} zDalaOd={O} /> : null}
             <circle className={css.poczatekWypadkowej} cx={O[0]} cy={O[1]} r={4} /><text className={css.kat} x={O[0] + 9} y={O[1] - 7}>O</text>
           </svg>
         </div>
@@ -286,7 +305,7 @@ function Odczyt({ etykieta, jednostka, zRachunku }: { etykieta: string; jednostk
 
 const wNawiasie = (v: number): string => (v < 0 ? `(${tex4(v)})` : tex4(v));
 
-function krokMomentow({ sily, A }: UkladSil, w: WypadkowaSil): KrokMetody {
+function krokMomentow({ A }: UkladSil, w: WypadkowaSil): KrokMetody {
   return {
     id: 'momentyUkladu', tytul: 'Moment układu względem A', wynik: `M_A = ${tex4(w.razem.momentKNm)}\\;\\text{kNm}`, pytanie: { co: 'M_A', wartosc: w.razem.momentKNm, jednostka: 'kNm' },
     tresc: (
@@ -295,7 +314,7 @@ function krokMomentow({ sily, A }: UkladSil, w: WypadkowaSil): KrokMetody {
         <Tabela nazwa="Momenty sił względem punktu A">
           <thead><tr><th scope="col">Siła</th><th scope="col">x − x<sub>A</sub>, m</th><th scope="col">y − y<sub>A</sub>, m</th><th scope="col">Moment, kNm</th></tr></thead>
           <tbody>
-            {sily.map((s, i) => <tr key={i}><th scope="row">{nazwa(i)}</th><td>{W4(s.xM - A.xM)}</td><td>{W4(s.yM - A.yM)}</td><td><b>{W4(w.sily[i]!.momentKNm)}</b></td></tr>)}
+            {w.sily.map((s, i) => <tr key={i}><th scope="row">{nazwa(i)}</th><td>{W4(s.sila.xM - A.xM)}</td><td>{W4(s.sila.yM - A.yM)}</td><td><b>{W4(s.momentKNm)}</b></td></tr>)}
             <tr><th scope="row">Suma</th><td /><td /><td><b>{W4(w.razem.momentKNm)}</b></td></tr>
           </tbody>
         </Tabela>
@@ -333,7 +352,7 @@ function kroki(uklad: UkladSil, w: WypadkowaSil, g: Wykreslnie | null): KrokMeto
           <Tabela nazwa="Rzuty sił">
             <thead><tr><th scope="col">Siła</th><th scope="col">P, kN</th><th scope="col">α</th><th scope="col">P<sub>x</sub>, kN</th><th scope="col">P<sub>y</sub>, kN</th></tr></thead>
             <tbody>
-              {uklad.sily.map((s, i) => <tr key={i}><th scope="row">{nazwa(i)}</th><td>{dana(s.PkN)}</td><td>{dana(s.katStopnie)}°</td><td><b>{W4(w.sily[i]!.poziomoKN)}</b></td><td><b>{W4(w.sily[i]!.pionowoKN)}</b></td></tr>)}
+              {w.sily.map((s, i) => <tr key={i}><th scope="row">{nazwa(i)}</th><td>{dana(s.sila.PkN)}</td><td>{dana(s.sila.katStopnie)}°</td><td><b>{W4(s.poziomoKN)}</b></td><td><b>{W4(s.pionowoKN)}</b></td></tr>)}
               <tr><th scope="row">Suma</th><td /><td /><td><b>{W4(Wx)}</b></td><td><b>{W4(Wy)}</b></td></tr>
             </tbody>
           </Tabela>

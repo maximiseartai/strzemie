@@ -4,6 +4,7 @@
  */
 import { bezResztek, jestKratownica, najwiekszyModul, ostrzezenia, policzUklad, rachunek, type ObciazenieUkladu, type Policzony, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { ukladRownan } from './lancuch.ts';
+import { wOsiach } from './macierze.ts';
 import { bezWydluzen } from './metodaPrzemieszczen.ts';
 import { sztywnoscPorownawcza } from './metodaSil.ts';
 import { rozpiszPrace, type Praca } from './praca.ts';
@@ -190,7 +191,7 @@ export function problemWlasny(delta: readonly (readonly number[])[], M: readonly
     for (let k = 0; k < j; k++) s -= L[i]![k]! * L[j]![k]!;
     L[i]![j] = i === j ? Math.sqrt(Math.max(s, 0)) : s / L[j]![j]!;
   }
-  const S = L.map((_, a) => Float64Array.from(L, (_q, b) => { let s = 0; for (let i = a; i < n; i++) for (let k = b; k < n; k++) s += L[i]![a]! * M[i]![k]! * L[k]![b]!; return s; }));
+  const S = wOsiach(M, L.map((wiersz) => [...wiersz])).map((wiersz) => Float64Array.from(wiersz));
   const V = L.map((_, i) => Float64Array.from(L, (_q, j) => Number(i === j)));
   for (let obieg = 0; obieg < 60; obieg++) {
     let poza = 0;

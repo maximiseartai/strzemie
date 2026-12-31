@@ -27,7 +27,7 @@ export interface Surowe {
   readonly surowe: Json;
 }
 
-export const jestSurowe = <D extends PolaJson>(v: D | Surowe): v is Surowe => 'surowe' in v;
+export const jestSurowe = (v: PolaJson | Surowe): v is Surowe => 'surowe' in v;
 
 export const scalone = (stare: Json, nowe: Json): Json => (jestPolami(stare) && jestPolami(nowe) ? { ...stare, ...Object.fromEntries(Object.entries(nowe).map(([k, v]) => [k, scalone(stare[k], v)])) } : nowe);
 

@@ -1,4 +1,4 @@
-/* Słup jest wąski i wysoki, więc obok niego mieści się to, co mówi, czy wytrzyma. Oba obrazy widać naraz, także na telefonie. */
+/* Słup jest wąski i wysoki, więc obok niego mieści się to, co mówi, czy wytrzyma. Oba obrazy widać naraz. */
 .trojwymiar {
   display: grid;
   grid-template: 'slup wykres' minmax(0, 1fr) 'slup przekroj' auto / minmax(0, 2fr) minmax(0, 3fr);
@@ -165,21 +165,4 @@
 .obszar {
   height: 100%;
   container-type: inline-size;
-}
-@media (max-width: 37.49em) {
-  .obszar {
-    position: relative;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .trojwymiar {
-    grid-template: 'slup wykres' minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 7fr);
-  }
-  .wykres {
-    grid-template-rows: minmax(0, 1fr);
-    padding: 0 var(--odstep-kontrolki) var(--odstep-kontrolki) 0;
-  }
-  .naglowek {
-    display: none;
-  }
 }

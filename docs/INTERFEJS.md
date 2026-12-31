@@ -13,7 +13,7 @@ Przy sprzeczności wygrywa ten plik.
 | Rzeczy do chwycenia | Tylko one są w kolorze `--chwyt` | Użytkownik od razu widzi, co może ruszyć |
 | Spełnione | Nie ma koloru, także blisko granicy. Kolor pojawia się dopiero po przekroczeniu | Ekran bez problemów jest spokojny, a czerwony od razu widać. Bliskość granicy pokazuje miara i procent |
 | Nie spełnia normy, a pęka | Dwie różne rzeczy i dwa różne zdania. Norma bierze wytrzymałości obliczeniowe, a pęknięcie liczy próba na średnich. Belka, która nie spełnia normy, ale uniosłaby obciążenie, zostaje na obrazie cała | Belka przeciążona o 10% względem normy zwykle nie pęka, a ktoś, kto zobaczy ją połamaną, przestanie wierzyć programowi |
-| Pękanie | Rusza po puszczeniu obciążenia, nigdy w trakcie. Najpierw pytanie „gdzie?”, potem jedno zwolnione ujęcie w prawdziwej skali. Kamera i podpis stoją. Chwycenie zatrzymuje, zmiana danych kończy od razu. Na telefonie pytanie czeka, aż ktoś zamknie grupę, w której wpisuje liczby | Zgadywanie przed pokazem uczy, samo oglądanie prawie nie |
+| Pękanie | Rusza po puszczeniu obciążenia, nigdy w trakcie. Najpierw pytanie „gdzie?”, potem jedno zwolnione ujęcie w prawdziwej skali. Kamera i podpis stoją. Chwycenie zatrzymuje, zmiana danych kończy od razu. | Zgadywanie przed pokazem uczy, samo oglądanie prawie nie |
 | Powiększenie ugięcia | Stałe dla wymiarów belki, zwykle 10 razy. Dopiero tuż nad podłogą rośnie wolniej. Skręcenie ma własne powiększenie i podany prawdziwy kąt | Większe obciążenie zawsze wygląda na większe ugięcie, a sztywny balkon na sztywny |
 | Zapis | Dzieje się sam, 1,2 s po ostatniej zmianie. Góra pokazuje stan, nie przycisk | Nikt nie traci pracy i nie musi o niej pamiętać |
 | Za długie liczenie | Ruch pękającej belki liczymy najwyżej 5 s, potem jedno zdanie zamiast filmu | Tak długo liczy się tylko belka nierealnie cienka, a czekający ekran wygląda na zepsuty |
@@ -40,6 +40,7 @@ Osoba, która otwiera program pierwszy raz, ma zobaczyć belkę, obciążenie i 
 - Element, bez którego początkujący nadal rozumie ekran, nie należy do poziomu 0.
 - Nic nie ginie: każda funkcja zostaje, ale schowana ma widoczne, przewidywalne wejście.
 - Przekroczony warunek zawsze przebija się na poziom 0: z nazwą, miejscem i przyciskiem, który otwiera rzecz do zmiany.
+- Druk nie wie więcej niż ekran. Każda liczba z opisu i z notki stoi też w Obliczeniach tego elementu, a `testy/druk-i-ekran.test.ts` porównuje je wszystkie. Dział obliczeń otwiera się po nazwie (`sprawdzenie` w `stan/widok.ts`), więc każdy przycisk może do niego zaprowadzić.
 - To, co belki nie dotyczy, nie istnieje na ekranie. Skręcanie pojawia się dopiero wtedy, gdy coś ją skręca, drugi kierunek dopiero wtedy, gdy coś działa w bok, a nowe grupy warunków (pożar, zmęczenie) dopiero po włączeniu.
 - Ta sama liczba stoi na ekranie w jednym miejscu.
 - Miejsce, w którym nie ma czego pokazać, to `Pusto` z `ui/`: jedno zdanie i to, co można zrobić.
@@ -60,7 +61,7 @@ Najpierw badanie narzędzi, które już ją mają: jak wygląda i jak się nią 
 
 ## Skala wizualna
 
-Wartości stoją tylko w `aplikacja/web/src/styl/tokeny.css`. Test `aplikacja/web/testy/styl.test.ts` zgłasza plik i wiersz, gdy ktoś użyje koloru, pisma albo grubości spoza skali, a `npm run lint` odstęp, linię, ramkę i promień. Test dostępności mierzy na każdym ekranie, w trzech szerokościach, czy sąsiednie rzeczy dzieli co najmniej 4 px, czy napisy na siebie nie wchodzą i czy palec ma 44 px.
+Wartości stoją tylko w `aplikacja/web/src/styl/tokeny.css`. Test `aplikacja/web/testy/styl.test.ts` zgłasza plik i wiersz, gdy ktoś użyje koloru, pisma albo grubości spoza skali, a `npm run lint` odstęp, linię, ramkę i promień. Test dostępności mierzy na każdym ekranie, w trzech szerokościach, czy sąsiednie rzeczy dzieli co najmniej 4 px i czy napisy na siebie nie wchodzą.
 Nowej wartości się nie dodaje. Bierze się najbliższą, a gdy żadna nie pasuje, poprawia się układ.
 
 | Token | Wartość | Do czego |
@@ -87,7 +88,7 @@ Gradient jest tylko na samej bryle i w legendzie mapy. Róż, czerwień, dwa nap
 | Linie i ramki | 1 i 2 px | Cienka linia (`--linia`) dzieli, mocniejsza (`--linia-mocna`) oddziela wynik i nagłówek tabeli. Ramka 1 px (`--ramka-pola`) czeka na wartość, a 2 px (`--ramka-wybrana`) znaczy, że rzecz jest wybrana albo w użyciu |
 | Promień | 6 px, a dla uchwytu pełne koło | Okrągłe jest tylko to, co się chwyta: uchwyt na bryle i uchwyt krawędzi paska |
 | Znak | 20 px (`--znak`), kreska 1,75 | Stoi przed słowem. Strzałki i ptaszki mają 16 px z kreską 2, bo tylko dopowiadają |
-| Cel | 32 px, na dotyku 44 px (`--cel`) | Mniejszy znak dostaje większe pole dotyku, a nie większy rysunek |
+| Cel | 32 px (`--cel`) | Mniejszy znak dostaje większe pole kliknięcia, a nie większy rysunek |
 | Pole | 144 px (`--pole`) | Każde pole ma tę samą szerokość, dwa w wierszu dzielą ją na pół, więc wartości stoją w kolumnie |
 
 Rzeczy, które się klika, są cztery i każda wygląda inaczej:
@@ -128,7 +129,7 @@ Wartość obciążenia rozłożonego stoi za końcem belki, nie na strzałkach. 
 
 Odpowiedź to jedno zdanie, po kliknięciu lista warunków. W pasku zwykłej szerokości ma zawsze miejsce na dwa wiersze, więc dane pod nią stoją, gdy zdanie się skraca. „Nie wytrzyma” mówimy tylko o nośności. Za duże ugięcie to „wytrzyma, ale za bardzo się ugnie”. Klik w warunek prowadzi do jego obliczeń. Zdanie pod wierszem ma tylko warunek, który pyta albo wymaga zmiany na rysunku.
 Dane: otwarta jest najwyżej jedna rzecz, grupa albo lista warunków. Pola zaczynają się równo z nazwą grupy, a strzałki elementów stoją w kolumnie znaków. Klik w rzecz na bryle lub schemacie otwiera jej grupę, także gdy pasek był schowany.
-Klik w belkę otwiera przekrój, klik w pręt przekrój i edycję pręta. Na telefonie pręt jest cieńszy niż palec, więc dotknięcie belki otwiera przekrój, a pręt wybiera się w nim.
+Klik w belkę otwiera przekrój, klik w pręt przekrój i edycję pręta.
 
 ### Paski i ich krawędzie
 
@@ -140,15 +141,14 @@ Klik w belkę otwiera przekrój, klik w pręt przekrój i edycję pręta. Na tel
 | Po otwarciu programu | tak jak go zostawiono | zawsze zamknięty | zawsze zamknięty |
 
 - Bryła leży pod paskami na całym oknie, więc jej płótno nigdy nie zmienia rozmiaru. Paski mówią kamerze tylko, ile zasłaniają (`useZasloniete` w `powloka/uklad.ts`). Dokumenty, czyli Wykresy, Próba, Obliczenia i strony z menu, stoją między paskami.
-- Krawędź to linia 1 px z różowym uchwytem w połowie. Trafia się w nią w 9 px, na dotyku w 25. Pod kursorem, w fokusie i w ręku cała linia jest różowa.
+- Krawędź to linia 1 px z różowym uchwytem w połowie. Trafia się w nią w 9 px. Pod kursorem, w fokusie i w ręku cała linia jest różowa.
 - Pasek idzie za ręką bez opóźnienia, trzyma się swojego minimum, a znika dopiero poniżej jego połowy i wraca w tym samym ruchu. Dwuklik przywraca szerokość domyślną. Z klawiatury: strzałki 16 px, z Shift 64 px, Home, End, a Enter chowa pasek i oddaje fokus przyciskowi na górze.
 - Belka dostaje co najmniej 480 px, a w oknie węższym niż 760 px tyle, ile zostaje obok najwęższego lewego paska. Gdy brakuje miejsca, najpierw zwęża się prawy pasek, potem lewy. Zapamiętana jest szerokość wybrana, a nie ta, na którą pozwoliło ciasne okno, więc po jego poszerzeniu wraca.
 - Szerokości i schowany lewy pasek pamięta przeglądarka. Uszkodzony zapis i brak dostępu do pamięci dają wartości domyślne.
 - Schowany lewy pasek zostawia na górze krótką odpowiedź. Klik w nią przywraca pasek.
 - Pasek wjeżdża w `--czas-okno`, a chowa się w 200 ms, po krzywej `--ease-drawer`, i kamera rusza się razem z nim. Dokument między paskami zmienia miejsce od razu, bo dane się nie animują.
 
-Od 1100 px prawy pasek stoi z prawej, od 600 px pod bryłą, z poziomą krawędzią. W tym zakresie podpis widoku schodzi pod jego znak. Próg 600 px jest zmierzony: tam układ komputera jeszcze się mieści, a pół ekranu najmniejszego laptopa ma 638 px. Rysunek, na który zostaje mniej niż 544 px, ma mniejsze marginesy i niższe wykresy na prętach.
-Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod bryłą jest jedno miejsce: dane, otwarta grupa albo szczegóły (46% wysokości). Krawędzi się tam nie ciągnie. Gdy grupa albo szczegóły są otwarte, następny krok ustępuje im miejsca, a zdanie zostaje.
+Od 1100 px prawy pasek stoi z prawej, od 600 px pod bryłą, z poziomą krawędzią. W tym zakresie podpis widoku schodzi pod jego znak. Próg 600 px jest zmierzony: tam układ komputera jeszcze się mieści, a pół ekranu najmniejszego laptopa ma 638 px. Węższa strona się nie robi: kto na pół ekranu powiększy ją do 150%, przewija ją w bok, a reguła `repo/tylko-komputer` nie wpuszcza układu na telefon. Rysunek, na który zostaje mniej niż 544 px, ma mniejsze marginesy i niższe wykresy na prętach.
 
 ### Podpory i przeguby
 
@@ -180,7 +180,7 @@ Jedno prawo ruchu dla belki i każdej innej konstrukcji: `kamera/prawo.ts` (gran
 Podstawa: badanie siatki i znacznika osi w dziewięciu programach. Katalog `siatka/` i `kamera/ZnacznikOsi.tsx`. Mają je wszystkie konstrukcje oprócz belki.
 
 - **Znacznik XYZ** stoi w lewym dolnym rogu rysunku i obraca się z kamerą. X idzie w prawo, Y w głąb, Z w górę, tak jak w Robocie, SAF i w pliku, który zapisujemy (`testy/siatka.test.ts` porównuje to z `pakiety/wymiana`). Osie są wielkie, bo małe y i z to osie przekroju, i szare, bo czerwony znaczy przekroczenie.
-- Klik w literę albo w ścianę między osiami ustawia widok od tej strony, a drugi klik wraca do widoku z ukosa. Pociągnięcie za znacznik obraca obraz także z piórem w ręku. Zastąpił „Patrz” i „Skąd patrzę”, więc jest jedno miejsce. Na telefonie jest jednym przyciskiem z listą stron.
+- Klik w literę albo w ścianę między osiami ustawia widok od tej strony, a drugi klik wraca do widoku z ukosa. Pociągnięcie za znacznik obraca obraz także z piórem w ręku. Zastąpił „Patrz” i „Skąd patrzę”, więc jest jedno miejsce.
 - **Różowa ściana** znacznika to płaszczyzna, w której teraz się rysuje.
 - **Liczba jest ważniejsza niż znacznik.** W czterech nazwanych widokach kadr odsuwa rysunek od znacznika o tyle, ile trzeba, żeby żaden napis pod nim nie leżał (`kamera/miejsce-znacznika.ts`). Każda konstrukcja musi podać kadrowi swoje napisy, bo bez nich się nie kompiluje. Gdy odsunięcie zabrałoby ponad ćwierć rysunku albo gdy ktoś obrócił lub przybliżył obraz, znika znacznik (`kamera/useUstepuje.ts`). Pilnuje tego `testy/miejsce-znacznika.test.ts` na wszystkich gotowych konstrukcjach.
 - **Liczby na wykresie stoją także w ruchu.** Napis szuka miejsca tylko wśród prętów i krzywych, które leżą obok niego (`ui/sasiedztwo.ts`), a wszystko, co nie zależy od kamery, liczy się raz na wynik (`ui/raz.ts`). Ruch kamery nad ramą 200 i 400 prętów mierzy `testy/pomiary.ts` w `npm run szybkosc`.
@@ -213,7 +213,6 @@ Podstawa: badanie, jak rysuje się konstrukcje w innych programach. Katalog `ukl
 - **Konstrukcja, która nie stoi**, rusza się tak, jak pozwalają jej podpory, a pod zdaniem stoją zmiany, z których każda sama wystarcza.
 - **Rygiel jak belka.** „Otwórz rygiel BC” albo dwuklik: kamera podjeżdża, reszta ramy blednie i zostają wszystkie widoki belki. Belka bierze siły z ramy, a nowy przekrój od razu wraca do ramy i zmienia jej siły. Zbrojenie na początku jest przykładowe i ekran to mówi, dopóki ktoś go nie zmieni. Cała praca w belce to po powrocie jeden krok cofania.
 - **Czego nie sprawdzamy**, mówi jedno zdanie obok odpowiedzi: przy ramie, że liczy się jak sprężysta, przy ryglu, że bez ugięcia z rysami i smukłości, przy słupie, że bez rys, pożaru i zakotwienia w stopie. O pręcie, którego nośności program nie liczy, nigdy nie mówimy „wytrzyma”.
-- **Na telefonie** pod rysunkiem jest jedno miejsce: narzędzie, a potem zaznaczona rzecz. Palec trafia w węzeł z większej odległości niż mysz, a dwa palce przesuwają i przybliżają rysunek.
 
 ### Rama z obwiednią
 
@@ -221,7 +220,7 @@ Podstawa: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md), rozdział „Kombina
 
 - **Pierwszy widok to obwiednia momentów** na jasnych prętach, bez obciążeń i wymiarów, bo należą do schematów. Zdanie podaje największą wartość ze wszystkich kombinacji.
 - **Lista schematów jest kluczem kombinacji.** Po lewej stoją STA1, EKSP1, SN1, WIATR1, tak jak w projektach na studiach. Przy tych, które działają we wskazanym miejscu, stoi mnożnik, a reszta blednie. Bez kursora lista mówi o miejscu z największą wartością. Osobnej tabeli z setkami kombinacji nie ma.
-- **Kursor na wykresie** podaje wartość ze znakiem i jej kombinację, i przyciąga się do podpisanych wartości. Na telefonie robi to dotknięcie, a dymek stoi u góry, bo przy palcu zasłaniałby ramę.
+- **Kursor na wykresie** podaje wartość ze znakiem i jej kombinację, i przyciąga się do podpisanych wartości.
 - **Schemat** pokazuje swoje obciążenie i swój wykres, bez współczynników. Obciążenie położone przy wybranym schemacie należy do niego, a położone przy obwiedni do pierwszego zmiennego i ekran tam przechodzi. Esc wraca do obwiedni.
 - **Temperatura ma własny schemat.** Przycisk przy pręcie sam go zakłada, dwa takie schematy działają jeden naraz, a siła dodana przy oglądanej temperaturze trafia na schemat sił.
 - **Osiadanie podpory** też ma własny schemat. Pola pokazują tylko ruchy, które podpora trzyma, a kombinacja bierze osiadanie wtedy, gdy szkodzi.
@@ -229,7 +228,6 @@ Podstawa: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md), rozdział „Kombina
 - **Obliczenia** to trzy tabele: rygle, słupy, stopy. Każda liczba ma własną kombinację. Klik otwiera rygiel, słup albo stopę z tą kombinacją, a powrót prowadzi do tabeli. Element i tak sprawdza wszystkie zestawy, więc tabela niczego za nikogo nie wybiera. Mimośród stoi przy słupie tylko dla porównania z zajęciami.
 - **Nic się nie przepisuje.** Rygiel, słup i stopa czytają siły z ramy przy każdej zmianie, a dokument ich nie przechowuje.
 - **Duża rama** liczy obwiednię w osobnym wątku. Do tego czasu na ekranie stoi poprzednia, a w trakcie ruchu ręki liczy się tylko najnowsza.
-- **Na telefonie** wykresy i tabele mają cały ekran pod zdaniem, a schematy i narzędzia stoją pod rysunkiem w widoku 3D.
 
 Co wzięliśmy z innych programów: z Robota i RFEM-a relacje gotowe od pochodzenia obciążenia, zamiast tabeli do wypełnienia; z Soldisa wartość w punkcie podpisaną swoją kombinacją; ze SCIA podział na „razem” i „jeden naraz” oraz klucz kombinacji. SkyCiv ostrzega, że obwiednia nie jest jednym stanem obciążenia, i dlatego w naszych tabelach siły towarzyszące są zawsze z tej samej kombinacji co skrajna. Nasze jest to, że kluczem jest sama lista schematów, a z liczby w tabeli wchodzi się do elementu.
 
@@ -243,14 +241,13 @@ Podstawa: [KLIMAT.md](KLIMAT.md). Katalog `klimat/`. Widok ramy, wejście obok �
 - **Samo obejrzenie niczego nie zmienia.** „Połóż na ramie” to jeden krok cofania. Potem układy zmieniają się razem z ramą.
 - **Lista schematów** zwija kilkanaście układów wiatru do tego, który działa we wskazanym miejscu.
 - **Czego nie wiemy**, mówi zdanie na końcu: załączników krajowych z 2010 r. nie sprawdziliśmy u źródła.
-- **Na telefonie** pola stoją pod rysunkiem, a pod nimi kroki.
 
 ### Słup
 
 Katalog `slup/`. Dokument to układ z elementem `slup`, więc zapis, link i cofanie są te same co w konstrukcji z prętów.
 
 - **Wejścia.** Karta na starcie, słup kliknięty w ramie („Otwórz jak słup”, dwuklik, Enter), podpora belki („Policz słup pod belką”) i rygiel z ramy („Otwórz słup”). Każde ma powrót tam, skąd ktoś przyszedł. Samo obejrzenie słupa niczego w ramie nie zmienia. O słupie i stopie ze stropu mówi rozdział „Strop”.
-- **Dwa obrazy naraz.** Słup jest wąski, więc obok niego stoi krzywa nośności. To odstępstwo od „sama bryła i nic poza nią”: dopiero oba razem mówią, czy słup wytrzyma i ile brakuje do granicy. Na telefonie też stoją obok siebie, a przekrój przechodzi do grupy Zbrojenie.
+- **Dwa obrazy naraz.** Słup jest wąski, więc obok niego stoi krzywa nośności. To odstępstwo od „sama bryła i nic poza nią”: dopiero oba razem mówią, czy słup wytrzyma i ile brakuje do granicy.
 - **Krzywa.** Różowy punkt to siła i moment z obciążeń, ciemny to ten sam słup z imperfekcją i drugim rzędem. Strzałka między nimi jest tym, co słup dokłada sobie sam, a przerywana kreska za nią zapasem. Kursor na krzywej pokazuje jej punkt w przekroju, a w pięciu miejscach także nazwę z zajęć.
 - **Kierunek.** Wykres sam wybiera kierunek, który daje odpowiedź. W smukłym słupie bywają to oba naraz, nawet gdy obciążenie zgina go w jednym, bo w drugim działa drugi rząd.
 - **Znak momentu.** Dodatni, gdy siła leży na prawo od osi albo bliżej patrzącego. Prawa strona wykresu, przekroju i słupa to ta sama strona.
@@ -270,13 +267,12 @@ Podstawa: [STOPA.md](STOPA.md). Katalog `stopa/`. Część kalkulatorów stóp o
 - **Obręcz przebicia** jest na bryle zawsze, a złapana odsłania stożek, który słup by wyciął, i obie liczby. Ten sam obwód stoi w rzucie i na wykresie. Dwuklik wraca do najgorszego.
 - **Kombinacja** jest jedna na wszystkich rysunkach i ma podpis pod bryłą. Zaczyna się od najgorszej dla gruntu. Kto złapał siłę, zostaje przy tej, którą trzymał, bo inaczej po puszczeniu odskoczyłaby mu spod ręki. O przebiciu mówi zawsze kombinacja, która o nim decyduje.
 - **Grunt** ma trzy wejścia: podany opór, φ i c albo warstwy. Warstwa to jeden wiersz z deseniem, nazwą i zasięgiem, a pola otwiera jedna naraz. Z I_D albo I_L program wpisuje resztę parametrów i mówi, że są z PN-81. Własna liczba je zastępuje.
-- **Profil** stoi obok wykresów w skali. Każda sprawdzana płaszczyzna, czyli spód i strop każdej głębszej warstwy, ma swój procent, a ta, która decyduje, jest gruba i podpisana. Bryła fundamentu zastępczego stoi na wybranej warstwie, a bez wyboru na najgorszej. Granice warstw, wodę i spód ciągnie się ręką. Przełącznik nad nim zamienia procenty na wykres osiadania: z lewej nacisk gruntu, z prawej to, co dokłada stopa, a na dole suma i zasięg. Tabela warstewek stoi w Obliczeniach. Na telefonie profil staje pierwszy, gdy otwarty jest Grunt.
+- **Profil** stoi obok wykresów w skali. Każda sprawdzana płaszczyzna, czyli spód i strop każdej głębszej warstwy, ma swój procent, a ta, która decyduje, jest gruba i podpisana. Bryła fundamentu zastępczego stoi na wybranej warstwie, a bez wyboru na najgorszej. Granice warstw, wodę i spód ciągnie się ręką. Przełącznik nad nim zamienia procenty na wykres osiadania: z lewej nacisk gruntu, z prawej to, co dokłada stopa, a na dole suma i zasięg. Tabela warstewek stoi w Obliczeniach.
 - **Wykresy** to rzut, przekrój i przebicie. Nacisk w rzucie ma pięć równych pasm, bo gradient należy do bryły. Wybór „W licu / 0,15 za licem” ma w sobie oba momenty.
 - **Zdanie** mówi „Stopa spełnia warunki”, nigdy „wytrzyma”, a obok stoi, czego program nie sprawdza. Listę oddaje silnik, więc słabsza warstwa znika z niej, gdy ktoś ją poda. Ostrzeżenia stoją pod zdaniem, a reszta uwag przy polach, których dotyczy.
 - **Dobierz najmniejszą** liczy w osobnym wątku i jest jednym krokiem cofania. Ciemny jest wtedy, gdy stopa czegoś nie spełnia.
 - **Podejście 2\*** znamy z cytatu z polskiego załącznika do Eurokodu 7, a nie z jego tekstu. Mówi to jedno zdanie w zakładce Norma i przy nośności gruntu w Obliczeniach.
 - **Ze słupa** przychodzi się z gotowymi zestawami sił (`stan/na-stope.ts`), a wraca strzałką nad odpowiedzią. Stopa jest wtedy osobnym dokumentem. Pod słupem ramy z obwiednią jest jej częścią: siły są do odczytania, bo zmienia się je w ramie.
-- **Na telefonie** wymiary stoją w wierszu pod rysunkiem, a na nim pojawia się tylko ten, który ktoś właśnie zmienia.
 
 ### Belka stalowa
 
@@ -308,7 +304,6 @@ Podstawa: [STROP.md](STROP.md) i projekty z zajęć z konstrukcji betonowych. Ka
 - **Dwie metody w płycie.** Nad prętami płyty stoi wybór „Sprężyście” albo „Po wyrównaniu”, a pod nim oba momenty obok siebie, w najbardziej obciążonym przęśle i nad podporą. Komplet miejsc jest w opisie obliczeń.
 - **Odporność ogniowa** to jeden wiersz pod listą, dla całego stropu. Każdy element pokazuje potem to samo, co pokazałby otwarty osobno. Gdy tablica nie obejmuje słupa, zdanie na górze mówi „Bez pożaru strop spełnia warunki” i dlaczego.
 - **Strzałka reakcji** zaznaczonej sztuki jest uchwytem. Pociągnięta na inny element opiera na nim podporę. Element, na którym nie da się oprzeć, się nie podświetla. Bez myszy to samo robi lista przy podporze.
-- **Na telefonie** zaznaczona rzecz staje przed listą, a zestawienie zajmuje cały ekran.
 - **Opis obliczeń** (katalog `opis/`) otwiera `Drukuj`: założenia, a potem pozycja za pozycją, zawsze w tej samej kolejności rozdziałów. To te same kartki A4 co notka. Pod „Pozycje” wybiera się, co ma w nim być i czy wystarczy skrót, czy potrzebne są pełne kroki. Kroki dają te same funkcje co ekran Obliczenia, więc drugiego opisu nie ma. Litery są takie, jakie wybrano na ekranie Obliczenia, μ albo A₀. Ten sam krok, na przykład f_cd, stoi w pozycji raz. U góry każdej kartki stoi pozycja i rozdział, bo w pełnych krokach jeden rozdział zajmuje czasem kilka kartek. Przed ostatnią kartką jest zestawienie wybranych elementów z ich prętami (`zestawienie.tsx`). Ostatnia kartka mówi, czego program nie sprawdził i co trzeba dopisać samemu. Podgląd opisu, notki i rysunków wie, kiedy jest gotowy: podział jest z tej treści, a kroje są wczytane. Mówi o tym `aria-busy` na podglądzie. `Drukuj` i zapis PDF czekają na ten stan (`druk/gotowosc.ts`), a przycisk ma wtedy napis „Układam kartki”. Kartkę zmniejsza `transform`, bo `zoom` układa tekst od nowa i podgląd rozchodził się z wydrukiem.
 - **Opis obliczeń ramy** (katalog `opis/rama/`) jest zbudowany z tych samych części. Pierwsza pozycja to cała rama: przekroje, warstwy stropów na ryglach, śnieg i wiatr, wymiary wstępne, schematy z wykresem obok obciążenia, zasady kombinacji, obwiednie i tabele rygli, słupów i stóp. Dalej idą te rygle, słupy i stopy, którym ktoś dobrał zbrojenie. Warstwy stropu stoją w opisie tylko wtedy, gdy nadal dają obciążenie, które jest w ramie. Pręty na zginanie rygla liczą się z momentu i siły N z tej samej kombinacji. Każda kombinacja z tabel ma numer K i jest rozpisana słowami z nazwami wszystkich prętów, żeby dało się ją policzyć w innym programie. Każda wartość obciążenia jest na rysunku, a gdy brakuje na nią miejsca, stoi o wiersz wyżej. Kratownica, łuk i ruszt mają ten sam opis bez części, których nie liczą.
 - **Opis słupa, stopy, ściany i płyty.** Każdy opis składa ten sam `OpisDokumentu` (`opis/Dokument.tsx`): założenia, pozycje i lista rzeczy do dopisania. Każda pozycja ma te same sześć rozdziałów, a rozdział bez treści mówi, że nic w nim nie ma. Samodzielny słup i stopa to rama bez pozycji ramy. Słup albo stopa otwarte z ramy drukują od razu swoją pozycję, a resztę wybiera się pod „Pozycje”. Ściana ma w opisie drogę siły i kratownicę z siłami, a płyta warstwice momentów i ugięcia oraz pręty w rzucie.
@@ -478,7 +473,7 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Rysunki: kopiuj, PNG, SVG albo wszystkie w jednym pliku | w oknie opisu, notki i rysunku zbrojenia obok `Drukuj`, a na ekranie nad wykresami | `images` |
 | Zapisz rysunek: kopiuj, PNG albo SVG | prawy, `Przekrój`, po rozwinięciu liczb, a w punkcie i w fazach od razu, bo liczby już stoją | `download` |
 | Założenia normy, stany obciążeń, tabela wyników | prawy, `Norma` | `download` przy tabeli |
-| Linie wpływu, skrót L | Wykresy, przy tytule pierwszego wykresu obok `Tabela`, a na telefonie w wierszu nad nim | własny `wplyw`, wciśnięty wraca do wykresów |
+| Linie wpływu, skrót L | Wykresy, przy tytule pierwszego wykresu obok `Tabela` | własny `wplyw`, wciśnięty wraca do wykresów |
 | Najgorsze ustawienie siły i obciążenia rozłożonego | Linie wpływu, pod rysunkiem | `arrow-down-to-line`, własny `obciazenie` |
 | Układ i reakcje | Obliczenia, na końcu | `scale` |
 | Wpisz światło i oparcia | Układ i reakcje, pod rozpiętością, a pola w grupie „Długość i podpory”, pod „Więcej o belce” | `podpory` |
@@ -518,7 +513,7 @@ Konstrukcja z prętów:
 | Powiel w głąb | lewy, przy płaskiej ramie | własny `w-glab` |
 | Na płasko, W przestrzeni | lewy, na pustej kartce | |
 | Podeprzyj na dole, Postaw na słupach | lewy, następny krok, gdy nie ma podpór | własne `podpora`, `slup` |
-| Współrzędne X, Y, Z | obok znacznika osi, z piórem w ręku, Enter, a na telefonie „Wpisz współrzędne” pod rysunkiem | `crosshair` |
+| Współrzędne X, Y, Z | obok znacznika osi, z piórem w ręku, Enter | `crosshair` |
 | Osie konstrukcyjne | lewy, z piórem w ręku | `grid-2x2` |
 | Żelbet albo Stal, w kratownicy Rura albo Inny profil | lewy, z piórem w ręku i przy zaznaczonym pręcie | |
 | Połącz, Połóż na | lewy, po kliknięciu skrzyżowania | `combine`, `layers-2` |
@@ -581,7 +576,7 @@ Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widok
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
-   Na schemacie każdy rząd obciążeń ma własne miejsce, a nad nim własną linię na podpis, więc z liczbą obciążeń rośnie schemat, a nie ścisk. Powyżej czterech rzędów, a w niskim oknie i na telefonie trzech, dalsze obciążenia pokazuje jedno pasmo z ich sumą, na przykład „Razem 6 innych”, a kliknięcie otwiera listę. Zaznaczone obciążenie ma zawsze swój rząd i podpis. Podczas przeciągania belka stoi, a nowy rząd pojawia się po puszczeniu. Podpisy sił stoją u góry i łączą je z siłami linie, które się nie krzyżują, a gdy brakuje miejsca, najpierw znikają nazwy, a potem podpisy najmniejszych sił.
+   Na schemacie każdy rząd obciążeń ma własne miejsce, a nad nim własną linię na podpis, więc z liczbą obciążeń rośnie schemat, a nie ścisk. Powyżej czterech rzędów, a w niskim oknie trzech, dalsze obciążenia pokazuje jedno pasmo z ich sumą, na przykład „Razem 6 innych”, a kliknięcie otwiera listę. Zaznaczone obciążenie ma zawsze swój rząd i podpis. Podczas przeciągania belka stoi, a nowy rząd pojawia się po puszczeniu. Podpisy sił stoją u góry i łączą je z siłami linie, które się nie krzyżują, a gdy brakuje miejsca, najpierw znikają nazwy, a potem podpisy najmniejszych sił.
    Przełącznik „To obciążenie / Obwiednia” stoi przy tytule i ma w sobie obie największe liczby: bez współczynników i tę, która trafia do Obliczeń. Stany użytkowe zostają w zakładce Norma. W obwiedni szczyt nad podporą pośrednią jest ścięty na jej szerokości, a obok stoją dwie podpisane liczby: „w osi” i „w licu” albo „ścięty”. Przy liczbie pod kursorem mały schemat pokazuje, które przęsła są wtedy obciążone. Na czerwono jest to, co naprawdę przekracza warunek, czyli obwiednia przesunięta o a_l.
    Po kliknięciu „Linie wpływu” wykresy i schemat ustępują jednemu rysunkowi. Różowa siła 1 kN stoi na belce i tylko ją się chwyta, a przekrój przesuwa się znacznikiem na osi. Linia stoi, a pod siłą i w przekroju zmienia się ta sama liczba. Przy momencie widać też zwykły wykres od tej siły, bo te dwa rysunki najłatwiej pomylić. Dodatnie rzędne idą w dół, jak w materiałach Politechniki Poznańskiej. Skala nie zależy od miejsca siły.
 3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte, a norma stoi na końcu. Długi wzór łamie się po znaku działania i nigdy nie jest ucięty. Przy ugięciu „Ugięcie w czasie” odsłania wykres od obciążenia do 50 lat na osi logarytmicznej. Suwak staje tylko w chwilach, które policzył silnik. Na końcu, pod nagłówkiem „Jak na studiach”, stoi zwinięte to, co się tam oddaje: układ i reakcje, siły w przedziałach, wymiarowanie, przekrój i rdzeń. Wymiarowanie to jedna tabela z wierszem na każde przęsło i podporę: M_Ed, μ, ξ, A_s i pręty, które belka tam ma. Wskazany wiersz zaznacza swoje miejsce na belce nad tabelą, a wybrany ma pod nią swój rachunek. Gdy dobrane pręty nie mieszczą się w jednym rzędzie, przed krokami stoi krótka tabela podejść: założone położenie, d, zbrojenie i szerokość, której zabrakło. Wymiary wstępne to też tabela: wiersz na szerokość, a w nim wysokość z założonego stopnia zbrojenia i proporcja b/h. Program zaznacza tę, która leży najbliżej środka zwykłego zakresu, a szare są te poza nim. Projektowanie strzemion ma ten sam układ: tabela z wierszem na każdy koniec przęsła, a nad nią belka z dobranymi strzemionami i wykres V, na którym różowy wymiar pokazuje, dokąd strzemiona wynikają z obliczeń. Obejrzane kalkulatory podają jeden rozstaw dla jednego przekroju i żaden nie pokazuje tego odcinka. cot θ wybiera się nad rysunkiem i jest to to samo założenie co w zakładce Norma, bo strzemiona sprawdza się przy tym kącie, przy którym się je dobrało. Każda zwinięta część wygląda jak warunek nad nią: wiersz, a na końcu strzałka. Rysy i ugięcie dwiema drogami stawiają obok siebie uproszczenie z normy i to, co program liczy zawsze. Niespełnione uproszczenie nie jest czerwone, bo znaczy tylko tyle, że trzeba policzyć dokładnie. Litery i kolejność kroków wybiera się przy tytule grupy: z większości podręczników albo z ćwiczeń w Poznaniu. To słownik i lista przestawień w `obliczenia/oznaczenia.ts`, które działają na gotowych krokach silnika, więc liczby są te same, a wybór pamięta przeglądarka. Tam przy wzorze stoi sama nazwa wielkości, a jej sens jest w dymku (`Pojecie` w `obliczenia/`).
@@ -592,7 +587,7 @@ Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bry
 `Dowolny przekrój` (katalog `klocki/`): dla kogoś, kto ma sam przekrój, bez belki i bez normy. Klocki to figury i profile z tablic, dodane albo odjęte. Trzy spojrzenia w lewym pasku, każde ze swoim pytaniem: Klocki, Rdzeń, Naprężenia. Rysunek stoi na środku, liczby obok niego, a pod nim to, co oddaje się w projekcie.
 Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie danych ma stałe litery wymiarów i zmienia belkę. Dowolny przekrój niczego w belce nie zmienia i prowadzi do niego ósmy kafelek. Pręt ramy z jednego materiału też się w nim otwiera, z siłami z miejsca największego naprężenia. Własny przekrój użytkownika czeka wtedy z boku i wraca razem z powrotem do ramy. Dymek kafelka mówi jednym zdaniem, dlaczego belka żelbetowa takiego przekroju nie przyjmie.
 
-- Nowy klocek staje na górze i na środku, a kursor czeka w pierwszym polu, więc teownik powstaje bez przesuwania. Na telefonie kursor nie wchodzi sam, bo klawiatura zasłoniłaby rysunek.
+- Nowy klocek staje na górze i na środku, a kursor czeka w pierwszym polu, więc teownik powstaje bez przesuwania.
 - Klocek przykleja się krawędzią do krawędzi i środkiem do osi z 8 pikseli, niezależnie od skali. Alt wyłącza przyklejanie. Siatki nie ma, bo narzędzia z siatką każą trafiać liczbami w to, co widać gołym okiem.
 - Zmieniony wymiar nie rozkleja przekroju: stoi ten brzeg, którym klocek do czegoś przylega, a sąsiedzi jadą za tym, który się rusza.
 - Odległości mierzy się zawsze od lewego dolnego rogu przekroju, jak na zajęciach. Rysunek pod palcem się przy tym nie przesuwa.
@@ -600,7 +595,6 @@ Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie
 - Moment skręcający jest wśród sił, których na początku nie widać. Po wpisaniu τ dzieli się na część od siły poprzecznej i od skręcania, na przekroju stają obie strzałki, a prostokąt dostaje osiem punktów: naroża i środki boków. W innym kształcie dochodzi najgorsze miejsce na brzegu, ale nigdy ostre naroże wklęsłe, bo tam teoria daje nieskończoność.
 - Liczby mają cztery cyfry znaczące, tyle ile na kartce. Klocek odjęty ma w tabeli minus.
 - Uwaga o klockach mówi, co z tego wynika dla liczb, i nazywa je po numerach.
-- Na telefonie rysunek zostaje na górze, gdy przewija się to, co pod nim, a ustępuje, gdy ktoś pisze.
 
 `Znajdź belkę` (katalog `znajdz/`): rozpiętość i obciążenie na wejściu, najlepsza belka na wyjściu. Szybki algorytm przegląda w wątkach wszystkie przekroje ze wszystkimi prętami i strzemionami, a silnik potwierdza te, które widać na liście i na brzegu chmury.
 
@@ -610,7 +604,7 @@ Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie
 - **Bieżąca belka.** Pola zaczynają się od jej rozpiętości i obciążeń. Siłę algorytm liczy jak obciążenie równomierne, które obciąża belkę co najmniej tak samo, a silnik tam, gdzie stoi. Dopóki nikt nie zmieni liczb, belka zachowuje swoje obciążenia. O kształcie, podporach i obciążeniach spoza zakresu mówi jedno zdanie, a szuka się tego, co się da.
 - **Ceny** są przykładowe i mówi to oś oraz przycisk, pod którym się je zmienia.
 - „Najmniej stali”, a nie „najlżejsza”, bo belka z najmniejszą ilością stali jest zwykle najcięższa.
-- `Weź tę belkę` wstawia ją jako jedną zmianę, więc cofnięcie przywraca poprzednią. Na telefonie pola i odpowiedź stoją nad chmurą, a ograniczenia pod nią.
+- `Weź tę belkę` wstawia ją jako jedną zmianę, więc cofnięcie przywraca poprzednią.
 
 `Szybki algorytm` (katalog `algorytm/`): pierwsze zdanie mówi, że algorytm szuka, a silnik potwierdza, bo dwa razy wzięto go za coś, co liczy belkę. Potem różnica od silnika w tej belce i w teście, szybkość i kod, a na końcu pierwsza wersja, której program nie używa, z kodem A, B i C. Liczby czyta się z plików w `algorytm/wyniki/`.
 `Stan naprężenia` (katalog `tensor/`): tensor 3 × 3 wpisany wprost, w naprężeniach albo w odkształceniach. Kostkę obraca się ręką, suwakiem albo przyciskiem „Usuń ścinanie”, a strzałki ścinania maleją na oczach i w kierunkach głównych znikają. Punkty 1, 2 i 3 między kołami Mohra to jej ścianki, więc wtedy schodzą na oś σ. „Płaszczyzna” tnie kostkę i rozkłada f na σ i τ. Osie ma jak na wykładach: x₁ do patrzącego, x₂ w prawo, x₃ w górę. Odkształcenia z przemieszczeń i równania równowagi liczą się z wielomianów, które czyta zamknięty rozbiór zapisu, a nie wykonywany kod.
@@ -630,7 +624,7 @@ Przy momencie skręcającym obok dokładnych naprężeń stoi wzór z zajęć: B
 `Przemieszczenia` (katalog `przemieszczenia/`): zadania z mechaniki budowli na belce, ramie i kratownicy, liczone przez `pakiety/metody`. To ekran zadania, a nie projektu: bez ciężaru własnego, współczynników, normy i rys, a liczby mają cztery cyfry znaczące, więc nie idą przez `format.ts`, tylko przez `przemieszczenia/liczby.ts`.
 U góry stoi konstrukcja, która naprawdę się przemieszcza, z podanym powiększeniem, a pod nią rozwiązanie w krokach, w kolejności z zajęć. Różowe jest to, co się chwyta: punkt prowadzony po prętach, znaki więzi do zdjęcia, siła X i kreska podziału wykresu. X i koniec konstrukcji idą za ręką jeden do jednego, a szczelina zatrzaskuje się na zerze.
 Metoda to pozycja w `METODY` i lista kroków (`Krok.tsx`), a nie nowy ekran. Lewy pasek, dane i oznaczenia daje każdej `Arkusz.tsx`. On też pokazuje ostrzeżenia rachunku, dlatego wymaga `uwagi` od każdej metody.
-W „Reakcje i siły wewnętrzne” różowy przekrój idzie po prętach. Część, od której liczy się x, jest gruba, druga jest cieniem, a w przekroju stoją N, T i M w tę stronę, w którą naprawdę działają. Pod rysunkiem każdy pręt ma swoje przedziały: wzory, wartości na brzegach i ekstremum, w tej samej tabeli co belka w Obliczeniach (`obliczenia/PrzedzialSil.tsx`). x biegnie od lewej i od dołu, a „Licz od C” go odwraca. Reakcje wychodzą z równań dobranych tak, żeby każde dawało od razu jedną. Na telefonie liczby z przekroju stoją pod rysunkiem, bo palec zasłania miejsce obok.
+W „Reakcje i siły wewnętrzne” różowy przekrój idzie po prętach. Część, od której liczy się x, jest gruba, druga jest cieniem, a w przekroju stoją N, T i M w tę stronę, w którą naprawdę działają. Pod rysunkiem każdy pręt ma swoje przedziały: wzory, wartości na brzegach i ekstremum, w tej samej tabeli co belka w Obliczeniach (`obliczenia/PrzedzialSil.tsx`). x biegnie od lewej i od dołu, a „Licz od C” go odwraca. Reakcje wychodzą z równań dobranych tak, żeby każde dawało od razu jedną.
 W metodzie przemieszczeń w węźle stoi blokada z ramieniem. Ramię jest styczne do pręta i idzie za ręką, a łuk przy węźle pokazuje moment, który blokada trzyma: krótszy, cieńszy i w końcu żaden. `End` zwalnia jedną blokadę przy pozostałych zamkniętych, więc naciskany na przemian prowadzi do wyniku tak jak metoda Crossa. Znak momentu na końcu pręta i strona rozciągana to dwie różne kolumny.
 W ujęciu macierzowym obok konstrukcji stoi mapa macierzy K. Klik w pręt zapala jego pola na mapie, w tablicy powiązań i w tabeli z liczbami, a wskazane pole przesuwa węzeł o 1 i pokazuje, z których prętów jest suma. Trzy ruchy prowadzą do końca: skreśl podpory, rozwiąż, pokaż siły.
 W nośności granicznej różowe kółko stoi tam, gdzie przekrój może się uplastycznić. Klik stawia przegub, drugi go zabiera, a w obciążonym przęśle przegub się przesuwa. Mechanizm rusza sam i da się go zatrzymać. Pod nim stoi wykres momentów z liniami M_pl, a w pasku przedział, w którym leży nośność: od dołu ze statyki, od góry z pracy. Gdy się zejdą, zdanie zmienia się z „Najwyżej” na „Nośność graniczna”.
@@ -663,7 +657,7 @@ W liniach wpływu po konstrukcji jedzie siła 1, a pod drogą stoi linia z rzęd
 W stateczności rama kołysze się w postaci wyboczenia, a pod nią stoi krzywa: ile razy większe jest wychylenie od tej samej małej siły z boku. Suwak przesuwa obciążenie aż do siły krytycznej. Liczby przy siłach to krotności P, a wynik ma postać P_kr = k·EI, jak na egzaminie. Wzory z funkcjami α′, β′, γ′ i α″ liczą siłę krytyczną osobno od silnika, a gdy nie obejmują konstrukcji, ekran to mówi.
 W drganiach masę się szarpie, a osobny suwak obok pręta przesuwa ją po konstrukcji. Po puszczeniu wyższe postacie gasną pierwsze. Pod konstrukcją stoi krzywa wzmocnienia z częstością siły do przesuwania i strefą rezonansu. Obok wyniku zawsze stoi p/ω najbliższej częstości i granice strefy, bo samo „tak” albo „nie” nie mówi, ile brakuje. Źródła podają różne granice i strefę wybiera się w kroku o rezonansie. Na początku stoi najszersza, a kto weźmie węższą, między nią a najszerszą i tak czyta „Blisko rezonansu”. Siła działa na masę albo obok niej i wtedy ma własny suwak. Naprężenia dochodzą, gdy pręty mają profile. Ekran podaje, ile razy wolniej niż naprawdę drga rysunek. Przy `prefers-reduced-motion` konstrukcja stoi wychylona w obie strony naraz.
 Od punktu idzie strzałka do miejsca, w którym się znalazł, a δ przy niej podaje wypadkową i kąt do poziomu. Klik prowadzi do szkicu ze składowymi. Gdy punkt idzie tylko w pionie albo w poziomie, δ nie ma, bo powtarzałaby składową.
-W przegubie każda strona obraca się inaczej, więc przy punkcie stoją obroty obu prętów i obrót wzajemny Δφ, a moment jednostkowy staje na wybranym pręcie. Temperaturę podaje się na zewnątrz i w środku, a pręt, obok którego jest inaczej, wybiera się z listy i dostaje własną parę. Konstrukcja z rysunku, która ma już temperaturę, pokazuje ją w panelu jako różnicę i ogrzanie każdego pręta, bo panel czyta ten sam układ co wynik. Na telefonie składowe stoją pod rysunkiem.
+W przegubie każda strona obraca się inaczej, więc przy punkcie stoją obroty obu prętów i obrót wzajemny Δφ, a moment jednostkowy staje na wybranym pręcie. Temperaturę podaje się na zewnątrz i w środku, a pręt, obok którego jest inaczej, wybiera się z listy i dostaje własną parę. Konstrukcja z rysunku, która ma już temperaturę, pokazuje ją w panelu jako różnicę i ogrzanie każdego pręta, bo panel czyta ten sam układ co wynik.
 Sztywność prętów jest wpisana albo z profili. Profile mają grupy, bo słup i rygiel rzadko są takie same: pierwsza grupa to reszta prętów, a w następnych klika się te, które do nich należą. Przyjęte profile i naprężenia są wtedy krokami rozwiązania.
 Pierwszą pozycją na liście układów jest to, co jest otwarte: „Moja belka” albo „Moja konstrukcja” z rysunku. Ekran bierze ją przez `useMoje` i nigdy jej nie zmienia. Przy więcej niż sześciu blokadach napis ma tylko ta, która trzyma najwięcej, i ta w ręku. „Krok po kroku” zakrywa następny krok i najpierw pyta o liczbę. Moment leży po stronie rozciąganej i nie ma znaku, siły podłużne i poprzeczne mają znak w kółku, a kratownica zamiast pól ma kolor i liczbę przy pręcie. Zmiany danych zostają na tym ekranie: belka z programu dostaje kopię, a ⌘Z cofa najpierw je.
 Rysunek płaskiego układu (`przemieszczenia/rysunek/`) nie zna stanu ekranu ani gestów i nadaje się do każdego widoku z ramą.
@@ -689,7 +683,6 @@ To ta sama strona co dawne „Pręty na budowę”, a nie trzecia obok niej i Wy
 `Zadanie dla studentów` (katalog `zadania/`): jedna strona dla dwóch osób.
 Wykładowca klika liczbę przy belce i od razu ma ją zmienną, w proponowanym zakresie. Okienko pozwala poprawić od, do i co. Największe zdanie mówi, ile różnych belek z tego wyjdzie, a pod belką stoją trzy przykłady. Trzy części, `Dane`, `Pytania` i `Klucz`, to wiersze lewego paska, takie jak dane belki. Pod nimi jest jeden ciemny przycisk: druk.
 Student dostaje link albo plik i wpisuje numer z listy. Widzi belkę, dane i puste pola. Wyniku program sam nie pokazuje: mówi o nim dopiero przycisk „Pokaż w programie, z wynikami”. Największe zdanie wskazuje pierwszą pomyłkę. Zła odpowiedź ma znak i pogrubienie, bez czerwieni, bo czerwony znaczy przekroczenie.
-Na telefonie belka stoi przed polami na wyniki, a to, co się rozdaje, na końcu.
 
 Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w notce przy założeniach, a w opisie stropu na ostatniej kartce. Na żadnym ekranie.
 
@@ -714,7 +707,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | Obciążenie ze stropu | `strop/`: warstwy i użytkowanie zamieniają się w zwykłe obciążenia belki, a na liście są jednym wierszem |
 | Rama, słup albo stopa w zadaniu | Wpis w `ELEMENTY` w `pakiety/zadania`, opis w [ZADANIA.md](ZADANIA.md), a na ekranie jej rysunek i fakty na kartkę obok `zadania/Rysunek.tsx` i `zadania/karta.ts` |
 | Obliczenie dłuższe niż klatka | Wątek: pęknięcie w `stan/liczydlo.ts`, przegląd belek na kilku wątkach w `znajdz/praca.ts`, reszta w `uniesie/usePraca.ts`. Ekran pokazuje poprzedni wynik, aż przyjdzie nowy. Wątek, którego nie potrzebuje pierwszy ekran, rusza przy pierwszym użyciu, a jego kod wchodzi do pliku widoku (`?worker&inline`), żeby działał bez serwera |
-| Nowy rodzaj konstrukcji | Karta w `KARTY` w `uklad/Start.tsx`, pole `rodzaj` w dokumencie, `otworzTresc` w `stan/dokument.ts`, ekran obok `EkranKonstrukcji` w `powloka/index.tsx`. Oddaje on `ZPaskami` osobno `odpowiedz` i `dane`, a powłoka na telefonie stawia dane tylko pod rysunkiem albo w otwartej grupie, więc wykresy i obliczenia mają cały ekran |
+| Nowy rodzaj konstrukcji | Karta w `KARTY` w `uklad/Start.tsx`, pole `rodzaj` w dokumencie, `otworzTresc` w `stan/dokument.ts`, ekran obok `EkranKonstrukcji` w `powloka/index.tsx`. Oddaje on `ZPaskami` osobno `odpowiedz` i `dane` |
 | Pole słupa albo stopy, które ma się zapisywać w stropie | `na-uklad.ts` w `pakiety/strop`: lista pól i odczyt z układu. Ekrany łączy `teczka/ekrany.ts`, a `useZeStropu()` mówi ekranowi, że należy do stropu |
 | Element, który otwiera się jak belka, a nią nie jest | `OtwartyPret` w `stan/uklad.ts`: własne `analizuj`, własne pola w `grupy` i rodzaje obciążeń, których nie przyjmuje |
 | Gotowa konstrukcja do wyboru | `ZACZATKI` w `uklad/zaczatki.ts`. Obrazek karty powstaje z niej sam |

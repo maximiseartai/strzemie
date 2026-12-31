@@ -1,21 +1,25 @@
 import { miejscaDlaCyfr, zapisKrotko } from '@strzemie/silnik/zapis';
 import type { Uklad } from '@strzemie/uklady';
-import { CYFR, NAJWIECEJ_MIEJSC, type Liczba, type Miejsce, type RodzajElementu } from './slad.ts';
+import { CYFR, NAJWIECEJ_MIEJSC, type LiczbaZMiejscem, type LiczbaZWzorem, type Miejsce, type RodzajElementu } from './slad.ts';
 import type { Zdanie } from './zdanie.ts';
 
 export type Kierunek = 'rosnie' | 'maleje' | 'bezZmian';
 
 export type Odpowiedz =
-  | { readonly rodzaj: 'liczba'; readonly co: Zdanie; readonly wlasciwa: Liczba }
-  | { readonly rodzaj: 'zmiana'; readonly co: Zdanie; readonly przed: Liczba; readonly po: Liczba }
-  | { readonly rodzaj: 'znak'; readonly decyduje: Liczba; readonly dodatnia: Zdanie; readonly ujemna: Zdanie }
-  | { readonly rodzaj: 'porownanie'; readonly lewa: Liczba; readonly prawa: Liczba; readonly coLewa: Zdanie; readonly coPrawa: Zdanie; readonly wieksza: Zdanie; readonly nieWieksza: Zdanie }
-  | { readonly rodzaj: 'najwieksza'; readonly co: Zdanie; readonly przed: Liczba | null; readonly opcje: readonly { readonly nazwa: Zdanie; readonly ile: Liczba }[] }
-  | { readonly rodzaj: 'skad'; readonly wlasciwa: Liczba; readonly inne: readonly Liczba[] };
+  | { readonly rodzaj: 'liczba'; readonly co: Zdanie; readonly wlasciwa: LiczbaZMiejscem }
+  | { readonly rodzaj: 'zmiana'; readonly co: Zdanie; readonly przed: LiczbaZMiejscem; readonly po: LiczbaZMiejscem }
+  | { readonly rodzaj: 'znak'; readonly decyduje: LiczbaZMiejscem; readonly dodatnia: Zdanie; readonly ujemna: Zdanie }
+  | { readonly rodzaj: 'porownanie'; readonly lewa: LiczbaZMiejscem; readonly prawa: LiczbaZMiejscem; readonly coLewa: Zdanie; readonly coPrawa: Zdanie; readonly wieksza: Zdanie; readonly nieWieksza: Zdanie }
+  | { readonly rodzaj: 'najwieksza'; readonly co: Zdanie; readonly przed: LiczbaZMiejscem | null; readonly opcje: readonly { readonly nazwa: Zdanie; readonly ile: LiczbaZMiejscem }[] }
+  | { readonly rodzaj: 'skad'; readonly wlasciwa: LiczbaZMiejscem; readonly inne: readonly LiczbaZMiejscem[] };
 
 export type WidokZmiany = 'przekrojRygla' | 'rygielZBoku' | 'przekrojSlupa' | 'rama' | 'stopa';
 
+export type Skladnik = readonly [teraz: LiczbaZWzorem, ...warianty: LiczbaZWzorem[]];
+
 export interface Zmiana {
+  readonly powod: Zdanie;
+  readonly skladniki: readonly [Skladnik, ...Skladnik[]];
   readonly widok: WidokZmiany;
   readonly przed: Uklad;
   readonly warianty: readonly { readonly nazwa: Zdanie; readonly u: Uklad }[];
@@ -29,7 +33,7 @@ export interface Pytanie {
   readonly zmiana: Zmiana | null;
   readonly tresc: Zdanie;
   readonly odpowiedz: Odpowiedz;
-  readonly krok: Liczba;
+  readonly krok: LiczbaZMiejscem;
 }
 
 export type OdpowiedzStudenta = { readonly rodzaj: 'nieWiem' } | { readonly rodzaj: 'liczba'; readonly wartosc: number } | { readonly rodzaj: 'wybor'; readonly nr: number };
@@ -49,7 +53,7 @@ const DOBRZE = 0.03;
 
 const BLISKO = 0.1;
 
-export function kierunek(przed: Liczba, po: Liczba): Kierunek {
+export function kierunek(przed: LiczbaZMiejscem, po: LiczbaZMiejscem): Kierunek {
   const skala = Math.max(Math.abs(przed.wartosc), Math.abs(po.wartosc));
   const zmiana = Math.abs(po.wartosc) - Math.abs(przed.wartosc);
 
@@ -87,7 +91,7 @@ export function wlasciwyNr(o: Exclude<Odpowiedz, { rodzaj: 'liczba' }>): number 
   }
 }
 
-const miejscaPorownania = (a: Liczba, b: Liczba): number => Math.max(...[a, b].map((l) => miejscaDlaCyfr(l.wartosc, CYFR, NAJWIECEJ_MIEJSC)));
+const miejscaPorownania = (a: LiczbaZMiejscem, b: LiczbaZMiejscem): number => Math.max(...[a, b].map((l) => miejscaDlaCyfr(l.wartosc, CYFR, NAJWIECEJ_MIEJSC)));
 
 export function odpowiedzSlownie(o: Odpowiedz): string {
   switch (o.rodzaj) {
@@ -111,17 +115,23 @@ export function odpowiedzSlownie(o: Odpowiedz): string {
   }
 }
 
-export function liczbyZmiany({ odpowiedz: o }: Pytanie): readonly (Liczba | null)[] {
+export function liczbyZmiany({ odpowiedz: o }: Pytanie): readonly (LiczbaZMiejscem | null)[] {
   if (o.rodzaj === 'zmiana') return [o.przed, o.po];
 
   return o.rodzaj === 'najwieksza' ? [o.przed, ...o.opcje.map((q) => q.ile)] : [];
+}
+
+export function skladnik(...liczby: readonly (LiczbaZWzorem | null | undefined)[]): Skladnik | null {
+  const [teraz, ...warianty] = liczby.flatMap((l) => l ?? []);
+
+  return teraz && 1 + warianty.length === liczby.length ? [teraz, ...warianty] : null;
 }
 
 const NA_STYKU = 0.03;
 
 const NA_PROCENTY = 100;
 
-const roznica = (a: Liczba, b: Liczba): number => Math.abs(Math.abs(a.wartosc) - Math.abs(b.wartosc)) / Math.max(Math.abs(a.wartosc), Math.abs(b.wartosc), Number.EPSILON);
+const roznica = (a: LiczbaZMiejscem, b: LiczbaZMiejscem): number => Math.abs(Math.abs(a.wartosc) - Math.abs(b.wartosc)) / Math.max(Math.abs(a.wartosc), Math.abs(b.wartosc), Number.EPSILON);
 
 function naStyku(o: Odpowiedz): string | null {
   if (o.rodzaj !== 'porownanie') return null;
@@ -143,8 +153,8 @@ export function jestJednoznaczne({ odpowiedz: o }: Pytanie): boolean {
   return o.opcje.every((q) => q === najlepsza || roznica(q.ile, najlepsza.ile) >= NA_STYKU);
 }
 
-export function ocen({ odpowiedz: o, krok }: Pytanie, studenta: OdpowiedzStudenta): Ocena {
-  const wspolne = { naStyku: naStyku(o), odpowiedz: odpowiedzSlownie(o), dlaczego: krok.opis, miejsce: o.rodzaj === 'zmiana' ? o.przed.miejsce : krok.miejsce, zrodlo: krok.zrodlo };
+export function ocen({ odpowiedz: o, krok, zmiana }: Pytanie, studenta: OdpowiedzStudenta): Ocena {
+  const wspolne = { naStyku: naStyku(o), odpowiedz: odpowiedzSlownie(o), dlaczego: zmiana?.powod.tekst ?? krok.opis, miejsce: o.rodzaj === 'zmiana' ? o.przed.miejsce : krok.miejsce, zrodlo: krok.zrodlo };
 
   if (o.rodzaj === 'liczba') {
     if (studenta.rodzaj !== 'liczba') return { ...wspolne, wynik: 'nieWiem' };

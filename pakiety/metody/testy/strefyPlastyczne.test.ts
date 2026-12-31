@@ -1,34 +1,40 @@
+import { wymagane } from '@strzemie/silnik/wspolne';
 import type { Uklad } from '@strzemie/uklady';
 import { describe, expect, it } from 'vitest';
 import { losowe } from '../../silnik/testy/pomoc.ts';
 import { p, PRZEGUB, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.ts';
-import { nosnoscStatyczna, przygotujNosnosc, stalaNosnosc, strefyPlastyczne, wPunkcie, type StrefaPlastyczna } from '../src/index.ts';
+import { nosnoscStatyczna, przygotujNosnosc, stalaNosnosc, strefyPlastyczne, wPunkcie, type Rozklad, type StrefaPlastyczna, type ZadanieGraniczne } from '../src/index.ts';
 
 const PROSTOKAT = 2 / 3;
 
 const odSrodka = (M: number): number => 4 * Math.sqrt((1 - M) / 2);
+
+const graniczny = (z: ZadanieGraniczne): Rozklad => wymagane(nosnoscStatyczna(z), 'nośność graniczna').rozklad;
 
 function strefy(u: Uklad, Mpl: number, sprezystaCzesc: number): StrefaPlastyczna[] {
   const z = przygotujNosnosc(u, u.prety.map(() => stalaNosnosc(Mpl)));
 
   if (!z.ok) throw new Error(z.powod);
 
-  return strefyPlastyczne(z.zadanie, nosnoscStatyczna(z.zadanie)!.rozklad, sprezystaCzesc);
+  return strefyPlastyczne(z.zadanie, graniczny(z.zadanie), sprezystaCzesc);
 }
 
 describe('długość stref plastycznych przy obciążeniu granicznym', () => {
   it('belka swobodna z siłą w środku: L·(1 − M_el/M₀), dla prostokąta trzecia część rozpiętości', () => {
     const belka = uklad({ wezly: [w('A', 0, 0, PRZEGUB), w('B', 6, 0, WALEK)], prety: [p('AB', 'A', 'B')], obciazenia: [{ rodzaj: 'sila', prety: ['AB'], x: 3, P: 1 }] });
 
-    expect(strefy(belka, 40, PROSTOKAT)).toEqual([{ pret: 0, od: expect.closeTo(2, 7), do: expect.closeTo(4, 7), rozciaga: 'dol', szczyt: { x: expect.closeTo(3, 7), MkNm: expect.closeTo(40, 4) } }]);
+    const [strefa, ...inne] = strefy(belka, 40, PROSTOKAT);
+
+    expect([strefa?.od, strefa?.do, strefa?.szczyt.x, strefa?.szczyt.MkNm]).toEqual([expect.closeTo(2, 7), expect.closeTo(4, 7), expect.closeTo(3, 7), expect.closeTo(40, 4)]);
+    expect([strefa?.pret, strefa?.rozciaga, inne]).toEqual([0, 'dol', []]);
   });
 
   it('belka swobodna pod q: L/√k, gdzie k to współczynnik kształtu', () => {
     const belka = uklad({ wezly: [w('A', 0, 0, PRZEGUB), w('B', 6, 0, WALEK)], prety: [p('AB', 'A', 'B')], obciazenia: [{ rodzaj: 'liniowe', prety: ['AB'], x1: 0, x2: 6, q1: 1, q2: 1 }] });
-    const [strefa] = strefy(belka, 40, PROSTOKAT);
+    const strefa = wymagane(strefy(belka, 40, PROSTOKAT)[0], 'strefa');
 
-    expect(strefa!.do - strefa!.od).toBeCloseTo(6 * Math.sqrt(1 - PROSTOKAT), 5);
-    expect(strefa!.szczyt).toEqual({ x: expect.closeTo(3, 5), MkNm: expect.closeTo(40, 4) });
+    expect(strefa.do - strefa.od).toBeCloseTo(6 * Math.sqrt(1 - PROSTOKAT), 5);
+    expect([strefa.szczyt.x, strefa.szczyt.MkNm]).toEqual([expect.closeTo(3, 5), expect.closeTo(40, 4)]);
   });
 
   it('belka utwierdzona pod q: moment to M₀ − 8·M₀·(2x/L)²·2/8, więc w środku i przy obu końcach', () => {
@@ -55,7 +61,7 @@ describe('długość stref plastycznych przy obciążeniu granicznym', () => {
       const z = przygotujNosnosc(belka, belka.prety.map(() => stalaNosnosc(Mpl)));
 
       if (!z.ok) throw new Error(z.powod);
-      const { rozklad } = nosnoscStatyczna(z.zadanie)!;
+      const rozklad = graniczny(z.zadanie);
       const gotowe = strefyPlastyczne(z.zadanie, rozklad, sprezystaCzesc);
 
       expect(gotowe.length).toBeGreaterThan(0);

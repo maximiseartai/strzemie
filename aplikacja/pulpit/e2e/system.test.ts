@@ -34,7 +34,7 @@ test('PDF ma prawdziwe kartki A4, a zapis do pliku pyta o miejsce', async ({ odS
   await zacznijOdBelki(okno);
   const pdf = join(miejsce.dom, 'notka.pdf');
   await app.evaluate(({ dialog, session }, filePath) => {
-    dialog.showSaveDialog = (async () => ({ canceled: false, filePath })) as typeof dialog.showSaveDialog;
+    dialog.showSaveDialog = (async () => ({ canceled: false, filePath }));
     session.defaultSession.on('will-download', (_e, plik) => {
       Object.assign(globalThis, { zapis: plik.getSaveDialogOptions() });
       plik.setSavePath(filePath.replace('notka.pdf', 'belka.json'));
@@ -171,7 +171,7 @@ test('strona nie wychodzi poza program', async ({ odSrodka }) => {
   });
   expect(wynik).toEqual({ adres: 'strzemie://app/', node: ['undefined', 'undefined'], most: ['sluchaj', 'zapiszPdf', 'zapisane'], poza: 404, obca: false, powiadomienia: 'denied' });
   expect(await app.evaluate(() => (globalThis as unknown as { otwarte: string[] }).otwarte)).toEqual(['https://example.com/a']);
-  expect(await app.windows()).toHaveLength(1);
+  expect(app.windows()).toHaveLength(1);
 });
 
 test('inny program dostaje adres i token po stdio, a bez tokenu nic', async ({ otworz, miejsce }) => {

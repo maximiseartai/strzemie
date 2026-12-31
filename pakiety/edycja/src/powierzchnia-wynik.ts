@@ -1,9 +1,10 @@
 import {
-  doborPretow, kombinacjeSgn, krokiZbrojenia, mnoznikiTeraz, momentyWKombinacjach, nitki, podpowiedzKratownice, policz, policzKratowniceWKombinacjach, stanPlyty, stanTarczy, trajektorie, WARSTWY, zbrojeniePlyty, zbrojenieTarczy,
+  doborPretow, kombinacjeSgn, krokiZbrojenia, mnoznikiTeraz, nitki, podpowiedzKratownice, policz, policzKratowniceWKombinacjach, stanPlyty, stanTarczy, trajektorie, WARSTWY, zasadyZbrojeniaTarczy, zbrojeniePlyty,
   type Kratownica, type NiePoliczona, type Nitka, type Plyta, type PoliczonaTarcza, type PretyNaMetr, type ReakcjaPlyty, type ReakcjaTarczy, type SilaWNarozu, type Siatka, type Tarcza, type Trajektorie, type Powierzchnia, type Warstwa, type ZbrojeniePlyty,
   type ZbrojenieTarczy,
 } from '@strzemie/powierzchnie';
 import type { Krok, Uwaga } from '@strzemie/silnik';
+import { razNaDokument } from './policzony-raz.ts';
 
 export interface Zlecenie {
   powierzchnia: Powierzchnia;
@@ -64,10 +65,14 @@ export function odNajwiekszej(p: Tarcza): number[][] {
 
 const naOsobno = (w: PoliczonaTarcza): Float64Array[] => w.dokument.przypadki.map((_, i, lista) => stanTarczy(w, lista.map((__, j) => (i === j ? 1 : 0))).naprezenia);
 
+const NA_ZWYKLEJ_SIATCE = 1;
+
+const tarczaNaZwyklejSiatce = razNaDokument((p: Tarcza) => policz(p, { gestosc: NA_ZWYKLEJ_SIATCE }));
+
 export type Podpowiedz = { kratownica: Kratownica; masa: number } | null;
 
 export function podpowiedz(p: Tarcza): Podpowiedz {
-  const w = policz(p);
+  const w = tarczaNaZwyklejSiatce(p);
 
   if (!w.ok) return null;
   const kombinacje = odNajwiekszej(p);
@@ -96,19 +101,18 @@ export function wPodporze({ dokument: p, nitki: lista, reakcje }: Pick<WynikTarc
 
 export function licz({ powierzchnia: p, wReku, gestosc, kratownica, kombinacje }: Zlecenie): Wynik {
   if (p.praca === 'tarcza') {
-    const w = policz(p, { gestosc });
+    const w = gestosc === NA_ZWYKLEJ_SIATCE ? tarczaNaZwyklejSiatce(p) : policz(p, { gestosc });
 
     if (!w.ok) return w;
     const teraz = mnoznikiTeraz(p);
     const stan = stanTarczy(w, teraz);
     const linie = nitki(w, stan, teraz, ILE_NITEK);
-    const zbrojenie = wReku ? null : zbrojenieTarczy(w, []);
 
     return {
       praca: 'tarcza', dokument: p, siatka: w.siatka, naprezenia: stan.naprezenia, reakcje: stan.reakcje, nitki: linie, naNitke: [Math.min(...linie.map((q) => q.sila)), Math.max(...linie.map((q) => q.sila))],
       trajektorie: kratownica && !wReku ? trajektorie(w, stan) : null,
       kombinacje: kombinacje ?? (wReku ? [teraz] : odNajwiekszej(p)), odPrzypadkow: wReku ? null : naOsobno(w),
-      zbrojenie: zbrojenie && { minimalne: zbrojenie.minimalne, rozstaw: zbrojenie.rozstaw, uwagi: zbrojenie.uwagi },
+      zbrojenie: wReku ? null : zasadyZbrojeniaTarczy(p),
     };
   }
 
@@ -119,7 +123,7 @@ export function licz({ powierzchnia: p, wReku, gestosc, kratownica, kombinacje }
   let zbrojenie: WynikPlyty['zbrojenie'] = null;
 
   if (!wReku) {
-    const z = zbrojeniePlyty(w, momentyWKombinacjach(w, kombinacjeSgn(p).map((k) => k.mnozniki)));
+    const z = zbrojeniePlyty(w);
     zbrojenie = {
       As: z.As, najwieksze: z.najwieksze, minimalne: z.minimalne, rozstaw: z.rozstaw, uwagi: z.uwagi, prety: doborPretow(z, p.zbrojenie.srednica),
       kroki: Object.fromEntries(WARSTWY.map((k) => [k, krokiZbrojenia(p, z, k)])) as Record<Warstwa, Krok[]>,

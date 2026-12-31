@@ -56,6 +56,25 @@ const opisBelki = ({ podpory, ...belka }: Model['projekt']['belka']): unknown =>
 const DOCIAZENIE = 1.15;
 const PROBY = 8;
 
+function przyNajmniejszymZawalajacym<W extends { readonly zawalona: boolean }>(policz: (stopien: number) => W): W {
+  const pierwsza = policz(0);
+
+  if (pierwsza.zawalona) return pierwsza;
+  let [stoi, zawala, wynik] = [0, PROBY - 1, policz(PROBY - 1)];
+
+  if (!wynik.zawalona) return wynik;
+
+  while (zawala - stoi > 1) {
+    const srodek = Math.floor((stoi + zawala) / 2);
+    const wSrodku = policz(srodek);
+
+    if (wSrodku.zawalona) [zawala, wynik] = [srodek, wSrodku];
+    else stoi = srodek;
+  }
+
+  return wynik;
+}
+
 /**
  * Bez podanego mnożnika obciążenie rośnie, aż belka naprawdę się zawali. Silnik kończy próbę, gdy wyczerpie się pierwszy przekrój,
  * a belka ciągła albo taka z grubymi prętami trzyma się jeszcze wtedy na tym, co zostało.
@@ -77,8 +96,7 @@ export function ruchZniszczenia(model: Model, proba: Proba, opcje: OpcjeRuchu = 
     });
     return { los, uklad, naKlatke, zapis, zawalona: czyZawalona(zapis, podloga) };
   };
-  let wynik = policz(1);
-  for (let i = 1; i < PROBY && !wynik.zawalona && opcje.mnoznik === undefined && opcje.obciazenie !== 'silownik'; i++) wynik = policz(DOCIAZENIE ** i);
+  const wynik = opcje.mnoznik === undefined && opcje.obciazenie !== 'silownik' ? przyNajmniejszymZawalajacym((stopien) => policz(DOCIAZENIE ** stopien)) : policz(1);
   const { los, uklad, naKlatke, zapis, zawalona } = wynik;
   const { klatki } = zapis;
 

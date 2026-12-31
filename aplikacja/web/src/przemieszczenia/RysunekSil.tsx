@@ -7,9 +7,7 @@ import { flushSync } from 'react-dom';
 import type { Policzony, UkladZmienny, WiezUkladu } from '@strzemie/uklady';
 import { kluczWiezi, nalozenie, odPrzyczyn, przyczynaObciazenia, szczeliny, wiezi, wspolczynnik, type MetodaSil } from '@strzemie/metody';
 import { grot, luk } from '../schemat/ksztalty.ts';
-import { TELEFON } from '../stan/widok.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
-import { useZapytanie } from '../ui/kursor.tsx';
 import { KOLYSANIE_MS, useKolysanie, wychylenie } from '../stan/kolysanie.ts';
 import { dana, zJednostka } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
@@ -86,10 +84,8 @@ export function RysunekSil({ podstawa, wynik, metoda, mechanizm, X, najwyzej }: 
   const wszystkie = useMemo(() => wiezi(wynik), [wynik]);
   const klucze = new Set(zdjete.map(kluczWiezi));
   const belka = jestBelka(uklad);
-  const telefon = useZapytanie(TELEFON);
-  // Napis przy X potrzebuje miejsca za konstrukcją, a na telefonie staje po tej stronie, po której się mieści.
-  const boki = telefon ? 62 : belka ? 90 : 132;
-  const margines = { gora: (telefon ? 108 : 84) + wysokoscPieter(uklad), prawo: telefon || belka ? boki : 168, dol: belka ? 158 : 150, lewo: telefon || !belka ? boki : 70 };
+  const boki = belka ? 90 : 132;
+  const margines = { gora: (84) + wysokoscPieter(uklad), prawo: belka ? boki : 168, dol: belka ? 158 : 150, lewo: !belka ? boki : 70 };
   const czynna = metoda && metoda.zdjete.length > 0 ? metoda : null;
   // Skala rysunku zależy od szczeliny, z którą się zaczęło, więc podczas ciągnięcia stoi.
   const naStart = useMemo(() => (czynna ? odPrzyczyn(czynna.podstawowy, przyczyny) : odPrzyczyn(wynik, przyczyny)), [czynna, wynik, przyczyny]);
@@ -112,7 +108,7 @@ export function RysunekSil({ podstawa, wynik, metoda, mechanizm, X, najwyzej }: 
               </>
             )}
             <PodpisyPretow podstawa={podstawa} rzut={rzut} /><Nazwy uklad={uklad} rzut={rzut} />
-            {kratownica ? null : <Wymiary {...(telefon ? { bezWysokosci: true } : {})} uklad={uklad} rzut={rzut} odstep={{ dol: belka ? 146 : 84, prawo: telefon ? 34 : 136 }} zapis={dana} />}
+            {kratownica ? null : <Wymiary {...({})} uklad={uklad} rzut={rzut} odstep={{ dol: belka ? 146 : 84, prawo: 136 }} zapis={dana} />}
             {wszystkie.map((w) => {
               const m = miejsceWiezi(uklad, w, rzut);
               return <ZnakWiezi key={kluczWiezi(w)} m={m} odsun={odsuniecie(m, uklad)} zdjeta={klucze.has(kluczWiezi(w))} />;

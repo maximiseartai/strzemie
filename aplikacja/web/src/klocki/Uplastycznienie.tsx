@@ -40,7 +40,7 @@ function Otwarte({ naPlanszy }: { naPlanszy: PrzekrojKlockow }) {
   return wynik.ok ? <Policzone p={p} u={wynik.wynik} f={f} /> : <p role="status">{POWODY[wynik.powod]}</p>;
 }
 
-function zdanie(u: Uplastyczniony, r: RdzenSprezysty | null, M: number, Mel: number, M0: number): string {
+function zdanie(u: Uplastyczniony, r: RdzenSprezysty | null, { M, Mel, M0 }: { M: number; Mel: number; M0: number }): string {
   if (!r) return `Tyle ten przekrój nie przeniesie. Najwięcej to M₀ = ${cyfry(M0)} kNm.`;
 
   if (r.polowaMm === 0) return 'Płynie cały przekrój. Większego momentu już nie przeniesie.';
@@ -65,7 +65,7 @@ function Policzone({ p, u, f }: { p: PrzekrojKlockow; u: Uplastyczniony; f: numb
 
   return (
     <div className={css.cienkie}>
-      <p role="status" className={css.skutek}>{zdanie(u, r, M, Mel, M0)}</p>
+      <p role="status" className={css.skutek}>{zdanie(u, r, { M, Mel, M0 })}</p>
       <div className={css.grupa}>
         <PoleLiczbowe etykieta="Moment zginający" jednostka="kNm" wartosc={M} krok={1} min={0} max={1e9} miejsca={3} onZmiana={ustaw} />
         <label className={css.suwakMomentu}>
@@ -93,7 +93,7 @@ function RysunekStref({ p, u: { dolMm, goraMm }, r, f, MKNm }: { p: PrzekrojKloc
   const zero = Math.min(Math.max(r.osMm, dolMm), goraMm);
   const [gora, dol] = MKNm > 0 ? ['Sciskana', 'Rozciagana'] as const : ['Rozciagana', 'Sciskana'] as const;
   const pas = (od: number, dokad: number, klasa: string | undefined) => (dokad - od > 1e-9 ? <rect x={0} width={PRZEKROJ_DO} y={rz.y(dokad)} height={(dokad - od) * skala} className={klasa} /> : null);
-  const poleWykresu = (punkty: readonly number[]): string => `${lamana([[SRODEK_SIGMY, rz.y(punkty[0]!)], ...punkty.map((y) => [px(y), rz.y(y)] as const), [SRODEK_SIGMY, rz.y(punkty.at(-1)!)]])}Z`;
+  const poleWykresu = (punkty: readonly number[]): string => `${lamana([[SRODEK_SIGMY, rz.y(Math.max(...punkty))], ...punkty.map((y) => [px(y), rz.y(y)] as const), [SRODEK_SIGMY, rz.y(Math.min(...punkty))]])}Z`;
   const plynie = r.odMm > dolMm + 1e-6 || r.doMm < goraMm - 1e-6;
 
   return (

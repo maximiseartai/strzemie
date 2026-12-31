@@ -17,11 +17,14 @@ function strefyPreta({ wynik, stan }: Rozklad['rachunek'], pret: number, granica
   return przedzialyPreta(wynik, stan, pret, 'M').flatMap(({ od, do: dokad, a }) => {
     const dlugosc = dokad - od;
     const przesuniety = (o: number) => a.map((v, k) => (k === 0 ? v - o : v));
-    const szczyty = miejscaZerowe(Float64Array.from({ length: a.length - 1 }, (_, k) => (k + 1) * a[k + 1]!), dlugosc);
+    const szczyty = miejscaZerowe(a.map((v, k) => k * v).subarray(1), dlugosc);
     const ciecia = [0, ...miejscaZerowe(przesuniety(granica.dol), dlugosc), ...miejscaZerowe(przesuniety(-granica.gora), dlugosc), dlugosc].toSorted((p, q) => p - q);
 
-    return ciecia.slice(1).flatMap((koniec, i): StrefaPlastyczna[] => {
-      const poczatek = ciecia[i]!;
+    let dotad = 0;
+
+    return ciecia.flatMap((koniec): StrefaPlastyczna[] => {
+      const poczatek = dotad;
+      dotad = koniec;
       const M = wartosc(a, (poczatek + koniec) / 2);
 
       if (koniec - poczatek < NAJKROTSZA || (M <= granica.dol && M >= -granica.gora)) return [];

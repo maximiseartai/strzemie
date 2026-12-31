@@ -90,6 +90,10 @@ const jestPrzezroczyste = (wypelnienie: string): boolean => wypelnienie === 'non
 const kolkaPrzyciskow = (ramka: HTMLElement): Pole[] => [...ramka.querySelectorAll(':scope > svg :is([role="button"], [role="slider"], [data-uchwyt]) circle')]
   .flatMap((kolko) => (jestPrzezroczyste(getComputedStyle(kolko).fill) ? [] : [poleElementu(kolko)]));
 
+export const rozsunWRamce = ({ current }: { readonly current: HTMLElement | null }): void => {
+  if (current) rozsunNapisy(current);
+};
+
 export function rozsunNapisy(ramka: HTMLElement): void {
   const teksty = [...ramka.querySelectorAll<SVGTextElement>(':scope > svg text')];
   const karty = [...ramka.querySelectorAll<HTMLElement>('[data-karta]')];

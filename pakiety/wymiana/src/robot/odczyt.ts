@@ -102,7 +102,7 @@ export function wczytajRobot(json: unknown): Wczytane<UkladZPliku> {
     const zwykle = c.rekordy.filter((q) => q !== ciezar);
 
     if (drugie.length > 0) uwagi.dodaj('ostrzezenie', 'Ciężar własny jest w tym przypadku więcej niż raz. Liczymy każdy, tak jak Robot.', c.nazwa);
-    zwykle.forEach((q, i) => obciazenia.push(...obciazenieRobota(q, naPretach, uwagi).map((o, k) => ({ ...o, id: `${id}-${i + 1}${k > 0 ? `-${k + 1}` : ''}`, przypadek: id }) as ObciazenieUkladu)));
+    zwykle.forEach((q, i) => obciazenia.push(...obciazenieRobota(q, naPretach, uwagi).map((o, k) => ({ ...o, id: `${id}-${i + 1}${k > 0 ? `-${k + 1}` : ''}`, przypadek: id }))));
   }
 
   if (new Set(przypadki.flatMap((p) => p.grupa ?? [])).size < przypadki.filter((p) => p.grupa !== undefined).length) uwagi.dodaj('informacja', 'Z układów śniegu i z układów wiatru działa u nas jeden naraz.');

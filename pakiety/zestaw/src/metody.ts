@@ -62,7 +62,7 @@ function opiszCzas(ns: readonly number[]): Czas {
 export function metodyBazowe(pokazowy: Zestaw, czasNa: Zestaw | null): MetodaDoOceny[] {
   const kody: KodDoOceny[] = [
     ...LINIE_BAZOWE.map(({ id, nazwa, wielkosc, oblicz }): KodDoOceny => ({
-      id, nazwa, rodzaj: 'wzor', wielkosci: [wielkosc], zrodlo: `export ${oblicz}`, nazwy: { ...NAZWY_JAWNE, wyjscia: [wielkosc] }, zasady: 'zwolniony',
+      id, nazwa, rodzaj: 'wzor', wielkosci: [wielkosc], zrodlo: `export ${oblicz.toString()}`, nazwy: { ...NAZWY_JAWNE, wyjscia: [wielkosc] }, zasady: 'zwolniony',
     })),
     {
       id: 'potegowy', nazwa: `wzór potęgowy z ${pokazowy.rekordy.length} belek`, rodzaj: 'potegowy', wielkosci: WIELKOSCI,

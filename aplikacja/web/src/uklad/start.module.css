@@ -51,7 +51,7 @@
     padding-block: var(--odstep-kontrolki);
   }
   .karta svg {
-    max-height: 13dvh;
+    max-height: 13vh;
   }
 }
 .kreska {
@@ -89,20 +89,6 @@
 @media (hover: hover) and (pointer: fine) {
   .karta:hover {
     box-shadow: var(--ramka-wskazana);
-  }
-}
-@media (max-width: 37.49em) {
-  .start {
-    align-content: start;
-    gap: var(--odstep-czesci);
-    padding: var(--odstep-grupy);
-  }
-  .karty {
-    grid-template-columns: 1fr 1fr;
-    gap: var(--odstep-kontrolki);
-  }
-  .karta {
-    padding: var(--odstep-kontrolki);
   }
 }
 @media (prefers-reduced-motion: reduce) {

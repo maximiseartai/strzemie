@@ -307,7 +307,7 @@ describe('ślad obliczeń', () => {
       for (const k of kroki) {
         expect(`${k.symbol}${k.wzor}${k.podstawienie}${k.opis}${k.nazwa}`).not.toMatch(/NaN|undefined|null|\[object/);
         expect(k.nazwa).toBeTruthy();
-        for (const pole of [k.symbol, k.wzor, k.podstawienie]) expect([...pole].reduce((n, z) => n + (z === '{' ? 1 : z === '}' ? -1 : 0), 0), pole).toBe(0);
+        for (const pole of [k.symbol, k.wzor, k.podstawienie]) expect(Array.from(pole).reduce((n, z) => n + (z === '{' ? 1 : z === '}' ? -1 : 0), 0), pole).toBe(0);
       }
       const wynik = (id: string, symbol: string) => rozdzialy.find((q) => q.id === id)!.czesci.flatMap((c) => c.kroki).findLast((k) => k.symbol === symbol)?.wynik;
       const s = (id: string) => w.sprawdzenia.find((q) => q.id === id)!;

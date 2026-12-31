@@ -18,7 +18,7 @@ export { policzBezOstrzezen, policzUklad } from './policz.ts';
 
 export * from './wyniki.ts';
 
-export { bezResztek, najwiekszyModul, skalaRuchu, skalaSil, ZNIKOME, type SkalaRuchu } from './zero.ts';
+export { bezResztek, bezResztekRazem, najwiekszyModul, skalaRuchu, skalaSil, ZNIKOME, type SkalaRuchu } from './zero.ts';
 
 export type { Stan } from './statyka/rozwiaz.ts';
 
@@ -73,7 +73,7 @@ export {
 
 export { ID_STOPY, nowaStopa, policzStopeUkladu, silyZRamy, slupStopy, zmienSlupStopy, type StopaUkladu, type StopaZSilami } from './stopa.ts';
 
-export { bezCiezaruBelki, policzBelkeStalowa, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type WynikBelkiStalowej } from './belka-stalowa.ts';
+export { bezCiezaruBelki, policzBelkeStalowa, RACHUNKI_STALI, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type WynikBelkiStalowej } from './belka-stalowa.ts';
 
 export * from './gotowe.ts';
 

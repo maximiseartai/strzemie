@@ -18,7 +18,7 @@ async function otworz(page: Page, konstrukcja: string): Promise<void> {
 async function pobierz(page: Page, przycisk: string): Promise<{ nazwa: string; tresc: Uint8Array<ArrayBuffer> }> {
   const [plik] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), rysunki(page).getByRole('button', { name: przycisk, exact: true }).click()]);
 
-  return { nazwa: plik.suggestedFilename(), tresc: new Uint8Array(await readFile((await plik.path())!)) };
+  return { nazwa: plik.suggestedFilename(), tresc: new Uint8Array(await readFile(await plik.path())) };
 }
 
 test('wykres ramy z ekranu zapisuje się pod swoją nazwą, z tytułem i jasnym wypełnieniem', async ({ page }) => {

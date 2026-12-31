@@ -73,7 +73,7 @@ describe('rama się zmienia, a śnieg i wiatr za nią', () => {
 
     for (const zmieniony of zmiany) {
       const po = zUklad.parse(zKlimatem(zmieniony));
-      const odNowa = polozony(usunKlimat(zmieniony), zmieniony.klimat!);
+      const odNowa = polozony(usunKlimat(zmieniony), zmieniony.klimat);
       expect(po.przypadki).toEqual(odNowa.przypadki);
       expect(new Map(po.obciazenia.map((o) => [o.id, o]))).toEqual(new Map(odNowa.obciazenia.map((o) => [o.id, o])));
       expect(zKlimatem(po)).toEqual(po);

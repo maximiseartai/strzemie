@@ -1,3 +1,5 @@
+import { odczytajJson } from '@strzemie/silnik/granica';
+import { z } from 'zod';
 import { create } from 'zustand';
 
 const KLUCZ = 'strzemie.siatka';
@@ -18,18 +20,16 @@ interface StanSiatki extends Zapamietane {
 
 const NIC: Zapamietane = { widac: null, rozstaw: null };
 
+const zZapamietane = z.object({ widac: z.boolean().nullable().catch(null), rozstaw: z.number().nullable().catch(null) });
+
 const poprawny = (v: number | null): number | null => (v !== null && v >= NAJMNIEJSZY_ROZSTAW_M && v <= NAJWIEKSZY_ROZSTAW_M ? v : null);
 
 export function odczytajSiatke(tekst: string | null): Zapamietane {
   if (tekst === null) return NIC;
 
-  try {
-    const dane: Partial<Zapamietane> | null = JSON.parse(tekst);
+  const w = odczytajJson(zZapamietane, tekst);
 
-    return { widac: dane?.widac === true || dane?.widac === false ? dane.widac : null, rozstaw: poprawny(Number(dane?.rozstaw ?? Number.NaN)) };
-  } catch {
-    return NIC;
-  }
+  return w.ok ? { widac: w.dane.widac, rozstaw: poprawny(w.dane.rozstaw) } : NIC;
 }
 
 function zPamieci(): Zapamietane {

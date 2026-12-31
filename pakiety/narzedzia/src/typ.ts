@@ -40,7 +40,7 @@ function oknoDla<D extends Dostep>(okno: Okno, dostep: D): OknoDla<D> {
     return okno.wykonaj(p, z);
   } };
 
-  return ograniczone as OknoDla<D>;
+  return ograniczone;
 }
 
 export interface Propozycje {

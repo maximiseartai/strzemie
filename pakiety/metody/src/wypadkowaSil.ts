@@ -1,3 +1,4 @@
+import { ostatni, pierwszy, wymagane } from '@strzemie/silnik/wspolne';
 import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 
 export interface PunktM {
@@ -19,7 +20,7 @@ export interface SkladoweSily {
 export type RodzajWypadkowej = 'sila' | 'para' | 'rownowaga';
 
 export interface WypadkowaSil {
-  sily: SkladoweSily[];
+  sily: (SkladoweSily & { sila: SilaWPunkcie })[];
   razem: SkladoweSily;
   rodzaj: RodzajWypadkowej;
   WkN: number;
@@ -46,7 +47,7 @@ const suma = (liczby: readonly number[]): number => {
 };
 
 export function wypadkowaSil(zadane: readonly SilaWPunkcie[], A: PunktM): WypadkowaSil {
-  const sily = zadane.map((s) => skladoweSily(s, A));
+  const sily = zadane.map((s) => ({ ...skladoweSily(s, A), sila: s }));
   const razem = { poziomoKN: suma(sily.map((s) => s.poziomoKN)), pionowoKN: suma(sily.map((s) => s.pionowoKN)), momentKNm: suma(sily.map((s) => s.momentKNm)) };
   const WkN = Math.hypot(razem.poziomoKN, razem.pionowoKN);
   const rodzaj = WkN > 0 ? 'sila' : razem.momentKNm === 0 ? 'rownowaga' : 'para';
@@ -62,6 +63,8 @@ type Wektor = readonly [number, number];
 
 export interface Wykreslnie {
   wielobokSil: Wektor[];
+  bokiSil: { od: Wektor; do: Wektor }[];
+  zamykajacy: Wektor;
   biegun: Wektor;
   sznur: { od: PunktM; kierunek: Wektor; do: PunktM | null }[];
   naWypadkowej: PunktM | null;
@@ -85,10 +88,11 @@ const ODLEGLOSCI_BIEGUNA = [0.6, 0.9, 1.3] as const;
 
 function wielobokSil(sily: readonly SkladoweSily[]): Wektor[] {
   const wierzcholki: Wektor[] = [[0, 0]];
+  let [x, y] = [0, 0];
 
   for (const { poziomoKN, pionowoKN } of sily) {
-    const [x, y] = wierzcholki.at(-1)!;
-    wierzcholki.push([x + poziomoKN, y + pionowoKN]);
+    [x, y] = [x + poziomoKN, y + pionowoKN];
+    wierzcholki.push([x, y]);
   }
 
   return wierzcholki;
@@ -107,33 +111,39 @@ function najlepszyBiegun(wierzcholki: readonly Wektor[], sily: readonly Skladowe
 
   const najostrzej = (biegun: Wektor): number => {
     const promienie = wierzcholki.map((q) => odejmij(q, biegun));
-    const zSilami = sily.flatMap(({ poziomoKN, pionowoKN }, i) => [sinusKata(promienie[i]!, [poziomoKN, pionowoKN]), sinusKata(promienie[i + 1]!, [poziomoKN, pionowoKN])]);
+    const zSilami = promienie.flatMap((promien, i) => [sily[i - 1], sily[i]].flatMap((s) => (s ? [sinusKata(promien, [s.poziomoKN, s.pionowoKN])] : [])));
 
-    return Math.min(...zSilami, sinusKata(promienie[0]!, promienie.at(-1)!) || 1);
+    return Math.min(...zSilami, sinusKata(pierwszy(promienie, 'promień'), ostatni(promienie, 'promień')) || 1);
   };
 
   return kandydaci.reduce((a, b) => (najostrzej(b) > najostrzej(a) + NIC ? b : a));
 }
 
 export function wykreslnie(zadane: readonly SilaWPunkcie[]): Wykreslnie | null {
-  const dzialajace = zadane.filter((s) => s.PkN > 0);
+  const dzialajace = zadane.flatMap((s) => (s.PkN > 0 ? [{ punkt: s, sila: skladoweSily(s, s) }] : []));
 
   if (dzialajace.length === 0) return null;
-  const sily = dzialajace.map((s) => skladoweSily(s, s));
+  const sily = dzialajace.map((s) => s.sila);
   const wierzcholki = wielobokSil(sily);
   const biegun = najlepszyBiegun(wierzcholki, sily);
   const promienie = wierzcholki.map((q) => odejmij(q, biegun));
-  const zalamania: PunktM[] = [{ xM: dzialajace[0]!.xM, yM: dzialajace[0]!.yM }];
+  const { xM, yM } = pierwszy(dzialajace, 'siła').punkt;
+  const poczatek: PunktM = { xM, yM };
+  const sznur: Wykreslnie['sznur'] = [];
+  let zalamanie = poczatek;
 
-  for (const [i, s] of dzialajace.entries()) if (i > 0) zalamania.push(przeciecie(zalamania.at(-1)!, promienie[i]!, s, [sily[i]!.poziomoKN, sily[i]!.pionowoKN]));
+  for (const [i, kierunek] of promienie.entries()) {
+    const nastepna = i === 0 ? null : dzialajace[i];
+    const dokad = nastepna ? przeciecie(zalamanie, kierunek, nastepna.punkt, [nastepna.sila.poziomoKN, nastepna.sila.pionowoKN]) : null;
+    sznur.push({ od: zalamanie, kierunek, do: dokad });
+    zalamanie = dokad ?? zalamanie;
+  }
 
-  const [pierwszy, ostatni] = [promienie[0]!, promienie.at(-1)!];
+  const [pierwszyPromien, ostatniPromien] = [pierwszy(promienie, 'promień'), ostatni(promienie, 'promień')];
 
-  return {
-    wielobokSil: wierzcholki, biegun,
-    sznur: promienie.map((kierunek, i) => ({ od: zalamania[Math.max(i - 1, 0)]!, kierunek, do: i > 0 && i < zalamania.length ? zalamania[i]! : null })),
-    naWypadkowej: sinusKata(pierwszy, ostatni) < NIC ? null : przeciecie(zalamania[0]!, pierwszy, zalamania.at(-1)!, ostatni),
-  };
+  const bokiSil = sily.map((_, i) => ({ od: wymagane(wierzcholki[i], 'wierzchołek wieloboku'), do: wymagane(wierzcholki[i + 1], 'wierzchołek wieloboku') }));
+
+  return { wielobokSil: wierzcholki, bokiSil, zamykajacy: ostatni(wierzcholki, 'wierzchołek wieloboku'), biegun, sznur, naWypadkowej: sinusKata(pierwszyPromien, ostatniPromien) < NIC ? null : przeciecie(poczatek, pierwszyPromien, zalamanie, ostatniPromien) };
 }
 
 export const bladWzglednyProcent = (zRysunku: number, zRachunku: number): number | null => (zRachunku === 0 ? null : (100 * Math.abs(zRysunku - zRachunku)) / Math.abs(zRachunku));

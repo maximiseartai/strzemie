@@ -50,7 +50,7 @@ describe('tabela obciążeń pozycji', () => {
 
   it('warstwy podłogi stoją osobno, każda ze swoją grubością i ciężarem', () => {
     const strop: Strop = { id: 's', nazwa: 'Podłoga', warstwy: [{ nazwa: 'Jastrych', grubosc: 50, ciezar: 21 }, { nazwa: 'Sufit', g: 0.3 }], uzytkowanie: 'B', q: 3, scianki: 0.8, rozklad: { rodzaj: 'pasmo', szerokosc: 1 } };
-    const t = zPlyta(wroclaw(), (p) => ({ ...p, ciezarWlasny: true, obciazenia: obciazeniaStropu(strop, p.belka) as Plyta['obciazenia'] }));
+    const t = zPlyta(wroclaw(), (p) => ({ ...p, ciezarWlasny: true, obciazenia: obciazeniaStropu(strop, p.belka) }));
     const [q] = tabele(t, 'plyta');
     expect(q!.wiersze.map((w) => [w.nazwa, w.charakterystyczne])).toEqual([['Ciężar płyty', 2.5], ['Jastrych', expect.closeTo(1.05, 9)], ['Sufit', 0.3], ['Podłoga, użytkowe', expect.closeTo(3.8, 9)]]);
     expect(q!.razem.charakterystyczne).toBeCloseTo(7.65, 9);
@@ -67,7 +67,7 @@ describe('tabela obciążeń pozycji', () => {
   });
 
   it('to, czego nie da się zsumować, jest nazwane, a nie pominięte po cichu', () => {
-    const t = zObciazeniem({ id: 't', nazwa: 'Słońce', dzialanie: 'temperatura', rodzaj: 'temperatura', roznica: 10 } as Obciazenie);
+    const t = zObciazeniem({ id: 't', nazwa: 'Słońce', dzialanie: 'temperatura', rodzaj: 'temperatura', roznica: 10 });
     expect(zbierzObciazenia(t, policzSily(t), 'plyta')!.pozaTabela).toEqual(['Słońce']);
   });
 

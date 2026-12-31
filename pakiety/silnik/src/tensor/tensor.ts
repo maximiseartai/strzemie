@@ -14,7 +14,7 @@ export type Os = (typeof OSIE)[number];
 
 const NA_MIEJSCU: readonly (readonly [Skladowa, Skladowa, Skladowa])[] = [['11', '12', '13'], ['12', '22', '23'], ['13', '23', '33']];
 
-export const skladowa = (i: Os, j: Os): Skladowa => NA_MIEJSCU[i]![j]!;
+export const skladowa = (i: Os, j: Os): Skladowa => NA_MIEJSCU[i]![j];
 
 const wKazdejOsi = <T>(f: (os: Os) => T): [T, T, T] => [f(0), f(1), f(2)];
 
@@ -213,15 +213,15 @@ interface ObrotWokolOsi {
 
 function osIKat(od: Macierz3, dokad: Macierz3): ObrotWokolOsi {
   const przejscie = wKazdejOsi((i) => wKazdejOsi((j) => OSIE.reduce<number>((suma, k) => suma + dokad[k][i] * od[k][j], 0)));
-  const slad = przejscie[0]![0]! + przejscie[1]![1]! + przejscie[2]![2]!;
+  const slad = przejscie[0][0] + przejscie[1][1] + przejscie[2][2];
   const kat = Math.acos(Math.min(Math.max((slad - 1) / 2, -1), 1));
-  const skosna: Wektor3 = [przejscie[2]![1]! - przejscie[1]![2]!, przejscie[0]![2]! - przejscie[2]![0]!, przejscie[1]![0]! - przejscie[0]![1]!];
+  const skosna: Wektor3 = [przejscie[2][1] - przejscie[1][2], przejscie[0][2] - przejscie[2][0], przejscie[1][0] - przejscie[0][1]];
 
   if (dlugosc(skosna) > 1e-6) return { os: razyLiczba(skosna, 1 / dlugosc(skosna)), kat };
 
   if (kat < 1) return { os: [0, 0, 1], kat: 0 };
 
-  const kolumna = OSIE.map((j) => wKazdejOsi((i) => (przejscie[i]![j]! + Number(i === j)) / 2)).reduce((a, b) => (dlugosc(b) > dlugosc(a) ? b : a));
+  const kolumna = OSIE.map((j) => wKazdejOsi((i) => (przejscie[i][j] + Number(i === j)) / 2)).reduce((a, b) => (dlugosc(b) > dlugosc(a) ? b : a));
 
   return { os: razyLiczba(kolumna, 1 / dlugosc(kolumna)), kat: Math.PI };
 }

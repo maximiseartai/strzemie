@@ -128,8 +128,3 @@
     background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }
 }
-@media (max-width: 37.49em) {
-  .strona {
-    padding: var(--odstep-grupy);
-  }
-}

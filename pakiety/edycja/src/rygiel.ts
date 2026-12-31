@@ -132,11 +132,11 @@ function naBelce(u: Uklad, o: Extract<ObciazenieUkladu, { prety: string[] }>, os
   const lokalnie: Wektor = wzgledem === 'preta' ? k : [w(0), w(1), w(2)];
   const razem = { ...wspolne, mimosrod: o.mimosrod ?? 0, ...(obustronny && { obustronne: obustronny }), ...katyLokalne(lokalnie) };
 
-  if (bez.rodzaj !== 'liniowe') return { ...bez, ...razem } as Obciazenie;
+  if (bez.rodzaj !== 'liniowe') return { ...bez, ...razem };
   const { naRzut, ...liniowe } = bez;
   const rzut = naRzut ? Math.sqrt(Math.max(0, 1 - lokalnie[0] ** 2)) : 1;
 
-  return { ...liniowe, q1: liniowe.q1 * rzut, q2: liniowe.q2 * rzut, ...razem } as Obciazenie;
+  return { ...liniowe, q1: liniowe.q1 * rzut, q2: liniowe.q2 * rzut, ...razem };
 }
 
 function doKonca(z: Projekt['zbrojenie'], L: number): Projekt['zbrojenie'] {
@@ -306,7 +306,7 @@ function zObciazeniami(u: Uklad, id: string, przed: Projekt, po: Projekt): Uklad
 
     if ('obustronne' in reszta) delete reszta.obustronne;
     const zKierunkiem = o.rodzaj === 'sila' || o.rodzaj === 'liniowe' || o.rodzaj === 'moment';
-    nowy = { ...s.u, obciazenia: [...s.u.obciazenia, { ...reszta, ...(nazwa !== NAZWY[o.rodzaj] && { nazwa }), przypadek: s.id, prety: [...rygiel], ...(zKierunkiem && pochyly && { wzgledem: 'preta' }) } as ObciazenieUkladu] };
+    nowy = { ...s.u, obciazenia: [...s.u.obciazenia, { ...reszta, ...(nazwa !== NAZWY[o.rodzaj] && { nazwa }), przypadek: s.id, prety: [...rygiel], ...(zKierunkiem && pochyly && { wzgledem: 'preta' }) }] };
   }
 
   return uporzadkuj(nowy);

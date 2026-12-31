@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { ArrowDownToLine, Plus, RotateCw, Ruler, Trash2 } from 'lucide-react';
 import {
-  linie, nazwaCialaTarcz, niezmiennosc, rozwiazTarcze, SCHEMATY_TARCZ, skupione, tarczeJakoPrety, tex4,
+  nazwaCialaTarcz, niezmiennosc, rozpietosc, rozwiazTarcze, SCHEMATY_TARCZ, skupione, tarczeJakoPrety, tex4,
   type ObciazenieTarczy, type RozwiazanieTarcz, type SchematTarcz,
 } from '@strzemie/metody';
+import { pierwszy, wymagane } from '@strzemie/silnik/wspolne';
 import { doMiejsc } from '@strzemie/silnik/zapis';
 import { policzBezOstrzezen } from '@strzemie/uklady';
 import { WierszDanych } from '../dane/WierszDanych.tsx';
@@ -17,7 +18,7 @@ import { dana, W4 } from './liczby.ts';
 import { RysunekTarcz } from './RysunekTarcz.tsx';
 import { Tabela } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
-import { zadanieTarcz, type ZadanieTarcz } from './zadanie-tarcz.ts';
+import { schematNr, zadanieTarcz, type ZadanieTarcz } from './zadanie-tarcz.ts';
 import css from './przemieszczenia.module.css';
 
 const zmien = (zmiana: (z: ZadanieTarcz) => ZadanieTarcz): void => ustaw((s) => ({ ukladTarcz: zmiana(s.ukladTarcz) }));
@@ -32,9 +33,9 @@ const SCHEMATY = SCHEMATY_TARCZ.map((s, i) => ({ wartosc: String(i), etykieta: `
 
 const KIERUNKI = [{ wartosc: 'poziomo', etykieta: 'Poziomy odcinek, w dół' }, { wartosc: 'pionowo', etykieta: 'Pionowy odcinek, w prawo' }] as const;
 
-const INDEKSY = '₀₁₂₃₄₅₆₇₈₉';
+const INDEKSY = '₁₂₃₄₅₆₇₈₉';
 
-const zIndeksem = (litera: string, i: number): string => `${litera}${INDEKSY[i + 1]!}`;
+const zIndeksem = (litera: string, i: number): string => `${litera}${INDEKSY.charAt(i)}`;
 
 const NAZWY: Record<ObciazenieTarczy['rodzaj'], string> = { sila: 'Siła', moment: 'Moment', ciagle: 'Obciążenie ciągłe' };
 
@@ -81,7 +82,8 @@ function Odstepy({ nazwa, litera, odstepy, onZmiana }: { nazwa: string; litera: 
 const NAJWIECEJ_OBCIAZEN = 6;
 
 function Dane({ zadanie: { odstepyPoziomoM, odstepyPionowoM, obciazenia }, schemat }: { zadanie: ZadanieTarcz; schemat: SchematTarcz }) {
-  const [xM, yM] = [doMiejsc(odstepyPoziomoM[0]! / 2, 2), linie(odstepyPionowoM).at(-1)!];
+  const pierwszyOdstepM = pierwszy(odstepyPoziomoM, 'wymiar w poziomie');
+  const [xM, yM] = [doMiejsc(pierwszyOdstepM / 2, 2), rozpietosc(odstepyPionowoM)];
 
   return (
     <section className={css.dane} aria-label="Dane układu tarcz">
@@ -92,7 +94,7 @@ function Dane({ zadanie: { odstepyPoziomoM, odstepyPionowoM, obciazenia }, schem
         {obciazenia.length < NAJWIECEJ_OBCIAZEN ? (
           <Przyciski>
             <Przycisk znak={Plus} onClick={() => doloz({ rodzaj: 'sila', tarcza: 0, xM, yM, PkN: 5, katStopnie: -90 })}>Siła</Przycisk>
-            <Przycisk znak={Plus} onClick={() => doloz({ rodzaj: 'ciagle', tarcza: 0, xM: 0, yM, dlugoscM: odstepyPoziomoM[0]!, kierunek: 'poziomo', qKNm: 4 })}>Ciągłe</Przycisk>
+            <Przycisk znak={Plus} onClick={() => doloz({ rodzaj: 'ciagle', tarcza: 0, xM: 0, yM, dlugoscM: pierwszyOdstepM, kierunek: 'poziomo', qKNm: 4 })}>Ciągłe</Przycisk>
             <Przycisk znak={Plus} onClick={() => doloz({ rodzaj: 'moment', tarcza: 0, xM, yM, MkNm: 5 })}>Moment</Przycisk>
           </Przyciski>
         ) : null}
@@ -155,11 +157,9 @@ const wNawiasie = (v: number): string => (v < 0 ? `(${tex4(v)})` : tex4(v));
 
 const niezerowe = (wyrazy: readonly string[]): string => zPlusem(wyrazy.filter(Boolean)) || '0';
 
-function RownaniaTarczy({ nr, schemat, sily, obciazenia }: { nr: number; schemat: SchematTarcz; sily: Sily; obciazenia: readonly ObciazenieTarczy[] }) {
-  const { nazwa } = schemat.tarcze[nr]!;
-  const wiezi = sily.naTarcze[nr]!;
+function RownaniaTarczy({ nr, nazwa, wiezi, obciazenia }: { nr: number; nazwa: string; wiezi: Sily['naTarcze'][number]; obciazenia: readonly ObciazenieTarczy[] }) {
   const swoje = obciazenia.flatMap((o) => (o.tarcza === nr ? [skupione(o)] : []));
-  const biegun = wiezi[0]!.punkt;
+  const biegun = pierwszy(wiezi, 'więź tarczy').punkt;
   const symbol = (litera: 'H' | 'V', punkt: string): string => `${litera}_{${punkt}}^{${nazwa}}`;
 
   const momenty = wiezi.flatMap(({ punkt }) => {
@@ -194,7 +194,7 @@ function krokiSil(schemat: SchematTarcz, zadanie: ZadanieTarcz, r: RozwiazanieTa
       tresc: sily ? (
         <>
           <p>Każdą tarczę wycina się z układu, a w miejscu więzi stawia siły H w prawo i V w górę. {3 * schemat.tarcze.length} równań wystarcza, bo pręt przenosi tylko siłę wzdłuż siebie, a sąsiednie tarcze działają na siebie przeciwnie. Zacznij od tarczy z najmniejszą liczbą niewiadomych.</p>
-          {schemat.tarcze.map((t, nr) => <RownaniaTarczy key={t.nazwa} nr={nr} schemat={schemat} sily={sily} obciazenia={zadanie.obciazenia} />)}
+          {schemat.tarcze.map((t, nr) => <RownaniaTarczy key={t.nazwa} nr={nr} nazwa={t.nazwa} wiezi={wymagane(sily.naTarcze[nr], `siły na tarczę ${t.nazwa}`)} obciazenia={zadanie.obciazenia} />)}
           <p>Moment zgodny z zegarem jest dodatni.</p>
         </>
       ) : null,
@@ -223,7 +223,7 @@ function krokiSil(schemat: SchematTarcz, zadanie: ZadanieTarcz, r: RozwiazanieTa
 export function UkladTarczSztywnych({ gora }: PropsWlasnychDanych) {
   const zadanie = usePrzemieszczenia((s) => s.ukladTarcz);
   const { nr, odstepyPoziomoM, odstepyPionowoM, obciazenia } = zadanie;
-  const schemat = useMemo(() => ({ ...SCHEMATY_TARCZ[nr]!, odstepyPoziomoM, odstepyPionowoM }), [nr, odstepyPoziomoM, odstepyPionowoM]);
+  const schemat = useMemo(() => ({ ...schematNr(nr), odstepyPoziomoM, odstepyPionowoM }), [nr, odstepyPoziomoM, odstepyPionowoM]);
   const r = useMemo(() => rozwiazTarcze(schemat, obciazenia), [schemat, obciazenia]);
   const dowod = useMemo(() => krokDowodu(schemat, r), [schemat, r]);
   const odpowiedz = <><Wybor nazwa="Schemat" wartosc={String(nr)} opcje={SCHEMATY} onZmiana={(wybrany) => ustaw({ ukladTarcz: zadanieTarcz(Number(wybrany)) })} /><Odpowiedz r={r} /></>;

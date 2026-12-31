@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { utilityProcess, type UtilityProcess } from 'electron';
+import { agentPulpitu } from './agent.ts';
 import type { DoSerwera, OdSerwera, PowodAwarii } from './umowa-serwera.ts';
 
 export class BladSerwera extends Error {
@@ -67,7 +68,7 @@ export function uruchomSerwer(plikBazy: string, port: number, onAdres: (p: Polac
       // Kto jeszcze czekał na ten start, czeka na następny.
       start.resolve(polaczenie);
     });
-    nowy.postMessage({ typ: 'start', plikBazy, port, token } satisfies DoSerwera);
+    nowy.postMessage({ typ: 'start', plikBazy, port, token, agent: agentPulpitu({ program: process.execPath, kod: import.meta.dirname, plikBazy, env: process.env }) } satisfies DoSerwera);
     return [nowy, start.promise];
   }
 

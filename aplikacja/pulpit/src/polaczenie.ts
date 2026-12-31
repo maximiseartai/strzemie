@@ -1,6 +1,6 @@
 /**
  * Polecenie, które działa w trybie Node zainstalowanej aplikacji i wypisuje na wyjście adres i token otwartego Strzemienia.
- * Tą samą drogą uruchomi się serwer MCP po stdio, opis w docs/PULPIT.md.
+ * Tą samą drogą uruchamia się serwer MCP po stdio, opis w docs/PULPIT.md.
  */
 import { katalogDanych } from './dane.ts';
 import { odczytajPolaczenie } from './plik-polaczenia.ts';

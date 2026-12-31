@@ -205,7 +205,7 @@ function WykresZRzedna({ rachunek: { wynik, stan }, wielkosc, iloczyn, czynna, b
         const f = czynna === null ? null : iloczyn!.figury[czynna]!;
         const o = f && iloczyn!.odcinki[f.odcinek]!;
         const p = o && pretNaEkranie(uklad, o.pret, rzut);
-        const [od, dokad] = p ? [naOdcinku(p, o, f!.srodek, 0), naOdcinku(p, o, f!.srodek, f!.rzedna * px)] : [null, null];
+        const [od, dokad] = p ? [naOdcinku(p, o, f.srodek, 0), naOdcinku(p, o, f.srodek, f.rzedna * px)] : [null, null];
         return (
           <>
             <Schemat uklad={uklad} rzut={rzut} cien /><Podpory uklad={uklad} rzut={rzut} /><Przeguby uklad={uklad} rzut={rzut} />

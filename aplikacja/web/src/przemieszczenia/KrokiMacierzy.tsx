@@ -26,6 +26,12 @@ const NAZWA: Record<TypElementu, string> = { sztywny: 'sztywny z obu stron', prz
 
 export const macierzTex = (A: readonly (readonly number[])[], przez: number, skala = przez): string => `\\begin{bmatrix}${A.map((w) => w.map((v) => tex4(bezResztek(v, skala) / przez)).join(' & ')).join(' \\\\ ')}\\end{bmatrix}`;
 
+export const podatnosciTex = (delta: readonly (readonly number[])[], EI: number): string => {
+  const razyEI = delta.map((w) => w.map((v) => v * EI));
+
+  return macierzTex(razyEI, 1, najwiekszyModul(razyEI.flat()));
+};
+
 export const wektorTex = (v: readonly (number | string)[]): string => {
   const skala = najwiekszyModul(v.flatMap((q) => (Number.isFinite(Number(q)) ? [Number(q)] : [])));
 

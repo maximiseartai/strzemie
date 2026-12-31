@@ -1315,55 +1315,6 @@ figure > figcaption {
     grid-area: strzalka;
   }
 }
-
-@media (max-width: 37.49em) {
-  /* W przegubie składowych jest pięć i zasłoniłyby całą ramę. */
-  .odczyt {
-    position: static;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--odstep-rzeczy);
-    margin: 0 var(--brzeg) var(--odstep-grupy);
-  }
-  .odczyt button {
-    min-height: var(--cel);
-    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
-  }
-  /* Na małym rysunku liczby zasłoniłyby konstrukcję, a palec zasłania miejsce obok przekroju. */
-  .odczytPrzekroju {
-    position: static;
-    display: flex;
-    justify-content: space-between;
-    margin: 0 var(--brzeg) var(--odstep-grupy);
-    padding: var(--odstep-kontrolki);
-  }
-  .arkusz {
-    position: relative;
-    inset: auto;
-    overflow: visible;
-  }
-  .trescKroku {
-    padding-left: 0;
-  }
-  .figury,
-  .skladniki {
-    position: relative;
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  .szeroki > .skladniki {
-    display: table;
-    max-width: none;
-    overflow: visible;
-  }
-  :is(.figury, .skladniki) :is(th, td) {
-    padding-inline: var(--odstep-rzeczy);
-  }
-  .figury button {
-    gap: var(--odstep-rzeczy);
-  }
-}
 .maleNiewiadome {
   width: min(100%, 26rem);
 }

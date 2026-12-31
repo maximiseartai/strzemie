@@ -1,3 +1,4 @@
+import { wymagane } from '@strzemie/silnik/wspolne';
 import { ukladRownan } from './lancuch.ts';
 
 export type BrzegPlyty = 'utwierdzony' | 'podparty' | 'swobodny';
@@ -31,6 +32,16 @@ export interface RozwiazaniePlyty {
   obciazenieKN: number;
   stan: (rM: number) => StanPlyty;
 }
+
+const staleOd = (x: readonly number[], od: number): StaleC => {
+  const [C1, C2, C3, C4] = x.slice(od);
+
+  return [wymagane(C1, 'stała C1'), wymagane(C2, 'stała C2'), wymagane(C3, 'stała C3'), wymagane(C4, 'stała C4')];
+};
+
+const razyStala = (C: number, ile: () => number): number => (C === 0 ? 0 : C * ile());
+
+const roznica = (a: readonly number[], b: readonly number[]): number[] => a.map((v, i) => v - wymagane(b[i], 'współczynnik warunku'));
 
 export type WynikPlyty = { ok: true; plyta: RozwiazaniePlyty } | { ok: false; powod: 'bezPodpory' | 'wymiary' };
 
@@ -84,8 +95,8 @@ export function rozwiazPlyte(p: PlytaKolowa): WynikPlyty {
   const szczegolne = (qKNm2 * a ** 4) / (64 * D);
   const r = ukladRownan(2 * FUNKCJI);
 
-  const wiersz = (strefa: 0 | 1, rM: number, odczyt: Odczyt, znak = 1): number[] => {
-    const wartosci = funkcje(rM / a, a).map((q) => znak * odczyt(q, rM));
+  const wiersz = (strefa: 0 | 1, rM: number, odczyt: Odczyt): number[] => {
+    const wartosci = funkcje(rM / a, a).map((q) => odczyt(q, rM));
     const zera = wartosci.map(() => 0);
 
     return strefa === 0 ? [...wartosci, ...zera] : [...zera, ...wartosci];
@@ -109,13 +120,13 @@ export function rozwiazPlyte(p: PlytaKolowa): WynikPlyty {
     dodaj([0, 0, 0, 1, 0, 0, 0, 0], (silaWSrodkuKN * a ** 2) / (8 * Math.PI * D));
   } else naBrzegu(0, b, brzegi.wewnetrzny, momentyKNm.wewnetrzny);
 
-  for (const [odczyt, skok] of [[ugiecie, 0], [obrot, 0], [Mr, 0], [Qr, -pierscien.pKNm]] as const) dodaj(wiersz(1, c, odczyt).map((v, i) => v + wiersz(0, c, odczyt, -1)[i]!), skok);
+  for (const [odczyt, skok] of [[ugiecie, 0], [obrot, 0], [Mr, 0], [Qr, -pierscien.pKNm]] as const) dodaj(roznica(wiersz(1, c, odczyt), wiersz(0, c, odczyt)), skok);
   naBrzegu(1, a, brzegi.zewnetrzny, momentyKNm.zewnetrzny);
 
-  const x = r.rozwiazanie();
-  const stale = [[x[0]!, x[1]!, x[2]!, x[3]!], [x[4]!, x[5]!, x[6]!, x[7]!]] as const;
+  const x = [...r.rozwiazanie()];
+  const stale = [staleOd(x, 0), staleOd(x, FUNKCJI)] as const;
 
-  const wMiejscu = (rM: number, strefa: 0 | 1, odczyt: Odczyt): number => funkcje(rM / a, a).reduce((s, q, i) => s + (stale[strefa][i] === 0 ? 0 : stale[strefa][i]! * odczyt(q, rM)), odQ(rM, odczyt));
+  const wMiejscu = (rM: number, strefa: 0 | 1, odczyt: Odczyt): number => funkcje(rM / a, a).reduce((s, q, i) => s + razyStala(wymagane(stale[strefa][i], 'stała rozwiązania'), () => odczyt(q, rM)), odQ(rM, odczyt));
 
   const stan = (rM: number): StanPlyty => {
     const miejsce = Math.max(rM, a * NAJBLIZEJ_SRODKA);

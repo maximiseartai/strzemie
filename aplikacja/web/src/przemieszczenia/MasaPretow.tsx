@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, Weight } from 'lucide-react';
-import { drganiaZMasa, grupaPreta, podzielPrety, pretCalosci, ruchElementu, tex4, type DrganiaZMasa, type Element, type MasaElementu, type ProfilePretow, type WyrazMasy } from '@strzemie/metody';
+import { drganiaZMasa, grupaPreta, podzielPrety, pretCalosci, ruchElementu, tex4, type DrganiaZMasa, type Element, type MasaElementu, type PostacDrgan, type ProfilePretow, type WyrazMasy } from '@strzemie/metody';
+import { pierwszy, wymagane } from '@strzemie/silnik/wspolne';
 import { doCyfr } from '@strzemie/silnik/zapis';
 import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
@@ -21,9 +22,11 @@ const MASA_NA_POCZATEK = 30;
 
 const KG_NA_M_Z_CM2_STALI = 0.785;
 
-const masaNaStart = (profile: ProfilePretow | null | undefined, pret: string): number => (profile ? KG_NA_M_Z_CM2_STALI * profile.grupy[grupaPreta(profile, pret)]!.profil.A : MASA_NA_POCZATEK);
+const masaNaStart = (profile: ProfilePretow | null | undefined, pret: string): number => (profile ? KG_NA_M_Z_CM2_STALI * wymagane(profile.grupy[grupaPreta(profile, pret)], `profil pręta ${pret}`).profil.A : MASA_NA_POCZATEK);
 
 const [POKAZANE_POSTACIE, NAJDALEJ_PX, PROBEK, GESTY_PODZIAL] = [3, 46, 24, 8];
+
+const wybranaPostac = (d: DrganiaZMasa, nr: number): PostacDrgan => wymagane(d.postacie[nr], `postać ${nr + 1}`);
 
 const nazwaPostaci = (nr: number): string => `Postać ${nr + 1}`;
 
@@ -51,7 +54,7 @@ function DaneMasy({ prety, masa }: { prety: readonly string[]; masa: (pret: stri
 
   return (
     <section className={css.dane} aria-label="Masa prętów">
-      <WierszDanych znak={Weight} nazwa="Masa prętów" streszczenie={wartosci.length === 1 ? `${W4(wartosci[0]!)}\u202fkg/m` : 'różna'}>
+      <WierszDanych znak={Weight} nazwa="Masa prętów" streszczenie={wartosci.length === 1 ? `${W4(pierwszy(wartosci, 'masa pręta'))}\u202fkg/m` : 'różna'}>
         {prety.map((id) => <PoleLiczbowe key={id} etykieta={`Pręt ${id}`} jednostka="kg/m" krok={5} min={0.1} max={1e5} miejsca={2} wartosc={doCyfr(masa(id), 5)} onZmiana={(v) => ustaw((s) => ({ masyPretow: { ...s.masyPretow, [id]: v } }))} />)}
       </WierszDanych>
     </section>
@@ -61,7 +64,7 @@ function DaneMasy({ prety, masa }: { prety: readonly string[]; masa: (pret: stri
 function Policzone({ d, masa, podstawa, gora, najwyzej, dane }: Omit<PropsMetody, 'wynik'> & { d: DrganiaZMasa; masa: (pret: string) => number; dane: React.ReactNode }) {
   const wybrana = Math.min(usePrzemieszczenia((s) => s.postac) ?? 0, Math.min(d.postacie.length, POKAZANE_POSTACIE) - 1);
   const gra = useKolysanie((s) => s.gra);
-  const postac = d.postacie[wybrana]!;
+  const postac = wybranaPostac(d, wybrana);
 
   const odpowiedz = (
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
@@ -102,7 +105,7 @@ function liniePostaci(d: DrganiaZMasa, wybrana: number, rzut: Rzut): (ile: numbe
 
   const punkty = elementy.map((e) => {
     const p = pretNaEkranie(uklad, e.nr, rzut);
-    const ruch = ruchElementu(e, d.postacie[wybrana]!.q);
+    const ruch = ruchElementu(e, wybranaPostac(d, wybrana).q);
 
     return Array.from({ length: PROBEK + 1 }, (_, i) => {
       const x = (e.L * i) / PROBEK;
@@ -165,7 +168,7 @@ function MacierzMas({ d, e, m }: { d: DrganiaZMasa; e: Element; m: MasaElementu 
 const MIEJSC_NA_PRECIE = 5;
 
 function PostacNaPrecie({ d, e, wybrana }: { d: DrganiaZMasa; e: Element; wybrana: number }) {
-  const ruch = ruchElementu(e, d.postacie[wybrana]!.q);
+  const ruch = ruchElementu(e, wybranaPostac(d, wybrana).q);
 
   return (
     <>
@@ -183,23 +186,24 @@ function PostacNaPrecie({ d, e, wybrana }: { d: DrganiaZMasa; e: Element; wybran
 function KrokiMasy({ podstawa, d, wybrana, masa }: { podstawa: Podstawa; d: DrganiaZMasa; wybrana: number; masa: (pret: string) => number }) {
   const element = usePrzemieszczenia((s) => s.element);
   const { metoda: m } = d;
-  const e = m.elementy.find((k) => k.nr === element) ?? m.elementy[0]!;
+  const macierz = d.elementy.find((k) => k.element.nr === element) ?? pierwszy(d.elementy, 'pręt');
+  const e = macierz.element;
 
   const gesto = useMemo(() => {
-    const w = drganiaZMasa(podzielPrety(podstawa.uklad, GESTY_PODZIAL), masa);
+    const w = drganiaZMasa(podzielPrety(podstawa.uklad, GESTY_PODZIAL), masa, POKAZANE_POSTACIE);
 
     return w.ok ? w.drgania.postacie : [];
   }, [podstawa.uklad, masa]);
 
-  const nieznane = m.wolne.map((i) => symbolPrzemieszczenia(m.przemieszczenia[i]!));
-  const postac = d.postacie[wybrana]!;
+  const nieznane = m.wolne.map((i) => symbolPrzemieszczenia(wymagane(m.przemieszczenia[i], 'przemieszczenie węzła')));
+  const postac = wybranaPostac(d, wybrana);
 
   const kroki: KrokMetody[] = [
     {
       id: 'stopnieMasy', tytul: 'Przemieszczenia węzłów', wynik: `n = ${m.wolne.length}`, pytanie: { co: 'n', wartosc: m.wolne.length, jednostka: '' },
       tresc: <><p>Jeden pręt to jeden element, a niewiadome to przemieszczenia węzłów, których nie trzyma podpora. Ile niewiadomych, tyle częstości.</p><Szeroki opis="Niewiadome przemieszczenia" tex={`\\mathbf q = ${wektorTex(nieznane)}`} /></>,
     },
-    { id: 'macierzMas', tytul: 'Macierze mas prętów', tresc: <MacierzMas d={d} e={e} m={d.elementy[e.nr]!} /> },
+    { id: 'macierzMas', tytul: 'Macierze mas prętów', tresc: <MacierzMas d={d} e={e} m={macierz} /> },
     {
       id: 'macierzeUkladu', tytul: 'Macierze całej konstrukcji',
       tresc: (
@@ -212,7 +216,7 @@ function KrokiMasy({ podstawa, d, wybrana, masa }: { podstawa: Podstawa; d: Drga
       ),
     },
     {
-      id: 'czestosciMasy', tytul: 'Częstości drgań własnych', wynik: `\\omega_1 = ${tex4(d.postacie[0]!.omega)}\\;\\tfrac{\\text{rad}}{\\text{s}}`, pytanie: { co: '\\omega_1', wartosc: d.postacie[0]!.omega, jednostka: 'rad/s' },
+      id: 'czestosciMasy', tytul: 'Częstości drgań własnych', wynik: `\\omega_1 = ${tex4(d.postacie[0].omega)}\\;\\tfrac{\\text{rad}}{\\text{s}}`, pytanie: { co: '\\omega_1', wartosc: d.postacie[0].omega, jednostka: 'rad/s' },
       tresc: (
         <>
           <Wzor tex="\left(\mathbf K - \omega^2\mathbf M\right)\mathbf q = \mathbf 0 \quad\Rightarrow\quad \det\left(\mathbf K - \omega^2\mathbf M\right) = 0" />
@@ -220,7 +224,7 @@ function KrokiMasy({ podstawa, d, wybrana, masa }: { podstawa: Podstawa; d: Drga
             <thead><tr><th scope="col">Postać</th><th scope="col">ω, rad/s</th><th scope="col">f, Hz</th><th scope="col">T, s</th></tr></thead>
             <tbody>{d.postacie.map((p, i) => <tr key={i}><th scope="row">{i + 1}</th><td><b>{W4(p.omega)}</b></td><td>{W4(p.omega / 2 / Math.PI)}</td><td>{W4((2 * Math.PI) / p.omega)}</td></tr>)}</tbody>
           </Tabela>
-          <Szeroki opis={`Wektor własny postaci ${wybrana + 1}`} tex={`\\mathbf q_{${wybrana + 1}} = ${wektorTex(m.wolne.map((i) => postac.q[i]!))}`} />
+          <Szeroki opis={`Wektor własny postaci ${wybrana + 1}`} tex={`\\mathbf q_{${wybrana + 1}} = ${wektorTex(m.wolne.map((i) => wymagane(postac.q[i], 'amplituda')))}`} />
         </>
       ),
     },
@@ -231,7 +235,7 @@ function KrokiMasy({ podstawa, d, wybrana, masa }: { podstawa: Podstawa; d: Drga
         <>
           <Tabela nazwa="Jeden element na pręt i gęsty podział">
             <thead><tr><th scope="col">Postać</th><th scope="col">1 element</th><th scope="col">{GESTY_PODZIAL} elementów</th><th scope="col">Za dużo o</th></tr></thead>
-            <tbody>{d.postacie.slice(0, POKAZANE_POSTACIE).map((p, i) => <tr key={i}><th scope="row">{i + 1}</th><td>{W4(p.omega)}</td><td>{W4(gesto[i]!.omega)}</td><td><b>{W4(doCyfr(100 * (p.omega / gesto[i]!.omega - 1), 2))}%</b></td></tr>)}</tbody>
+            <tbody>{d.postacie.slice(0, POKAZANE_POSTACIE).map((p, i) => ({ rzadko: p.omega, gesto: wymagane(gesto[i], 'postać przy gęstym podziale').omega })).map((p, i) => <tr key={i}><th scope="row">{i + 1}</th><td>{W4(p.rzadko)}</td><td>{W4(p.gesto)}</td><td><b>{W4(doCyfr(100 * (p.rzadko / p.gesto - 1), 2))}%</b></td></tr>)}</tbody>
           </Tabela>
           <p>Kształt pręta jest tu narzucony przez jego końce, więc konstrukcja wydaje się sztywniejsza i drga szybciej. Pierwsza postać wychodzi dobrze, a wyższe coraz gorzej.</p>
         </>

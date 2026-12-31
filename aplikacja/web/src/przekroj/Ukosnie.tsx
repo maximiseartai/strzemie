@@ -25,7 +25,7 @@ export function osNaRysunku({ os, naroza = [] }: Pick<StanPrzekroju, 'os' | 'nar
   const [sx, sy] = [u.z(sciskane.z) - srodek[0], u.y(sciskane.y) - srodek[1]];
   const znak = Math.sign(-ky * sx + kx * sy) || 1;
   const [nx, ny] = [-ky * znak * D, kx * znak * D];
-  const pole = (w: 1 | -1) => `M${[p, q, [q[0] + w * nx, q[1] + w * ny], [p[0] + w * nx, p[1] + w * ny]].map(([x, y]) => `${zKropka(x!)} ${zKropka(y!)}`).join('L')}Z`;
+  const pole = (w: 1 | -1) => `M${[p, q, [q[0] + w * nx, q[1] + w * ny], [p[0] + w * nx, p[1] + w * ny]].map(([x, y]) => `${zKropka(x)} ${zKropka(y)}`).join('L')}Z`;
   // Na rysunku kreska wystaje poza beton tylko trochę.
   const naBetonie = naroza.map((n) => (u.z(n.z) - srodek[0]) * kx + (u.y(n.y) - srodek[1]) * ky);
   const odcinek = (t: number): Punkt => [srodek[0] + kx * t, srodek[1] + ky * t];

@@ -239,7 +239,7 @@ export function zRelacja(p: BezRelacji & { grupa?: unknown; dowolnie?: unknown; 
 
   if (jestKlimatyczne(dzialanie)) return { ...bez, dzialanie, ...(policzony && { zKlimatu: policzony }), ...relacja };
 
-  return { ...bez, dzialanie, ...('grupa' in relacja && dzialanie !== 'G' && { grupa: relacja.grupa }) } as PrzypadekUkladu;
+  return { ...bez, dzialanie, ...('grupa' in relacja && dzialanie !== 'G' && { grupa: relacja.grupa }) };
 }
 
 const zeWspolnych = { id, nazwa, przypadek: id };
@@ -429,6 +429,16 @@ const zKtoTrzymaPas = z.discriminatedUnion('trzyma', [
 
 export type KtoTrzymaPasUkladu = z.infer<typeof zKtoTrzymaPas>;
 
+type Granice = readonly [od: number, dokad: number];
+
+export const GRANICE_BELKI_STALOWEJ = { rozpietosc: [1, 30], rozstaw: [0.3, 15], ugiecieGraniczne: [100, 1000] } as const satisfies Record<string, Granice>;
+
+const [ODWROTNOSC_OD, ODWROTNOSC_DO] = GRANICE_BELKI_STALOWEJ.ugiecieGraniczne;
+
+const ILE_WOLNO_SIE_UGIAC = `Ugięcie belki stalowej ogranicza się od L/${ODWROTNOSC_OD} do L/${ODWROTNOSC_DO}.`;
+
+const zUgiecieStali = z.number().min(ODWROTNOSC_OD, ILE_WOLNO_SIE_UGIAC).max(ODWROTNOSC_DO, ILE_WOLNO_SIE_UGIAC);
+
 export const zElementBelkaStalowa = z.object({
   id,
   nazwa: z.string().max(120).optional(),
@@ -438,7 +448,7 @@ export const zElementBelkaStalowa = z.object({
   gornyPas: zKtoTrzymaPas,
   obciazenieNa: z.enum(['gornyPas', 'os']).optional(),
   metoda: z.enum(['walcowane', 'ogolna']).optional(),
-  ugiecieGraniczne: dodatnia.optional(),
+  ugiecieGraniczne: zUgiecieStali.optional(),
 });
 
 export type ElementBelkaStalowa = z.infer<typeof zElementBelkaStalowa>;
@@ -450,6 +460,8 @@ export type ElementUkladu = z.infer<typeof zElement>;
 export type RodzajElementuUkladu = KazdyMaZakres<ElementUkladu['rodzaj']>;
 
 export const MATERIAL_ELEMENTU = { belka: 'zelbet', slup: 'zelbet', stopa: 'zelbet', belkaStalowa: 'stal' } as const satisfies Record<ElementUkladu['rodzaj'], RodzajMaterialu>;
+
+export type ElementStalowy = { [R in keyof typeof MATERIAL_ELEMENTU]: (typeof MATERIAL_ELEMENTU)[R] extends 'stal' ? R : never }[keyof typeof MATERIAL_ELEMENTU];
 
 /** Element, który leży na prętach, a nie pod węzłem. */
 export type ElementPretow = Exclude<ElementUkladu, { rodzaj: 'stopa' }>;

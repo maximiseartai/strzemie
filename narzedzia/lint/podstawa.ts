@@ -6,7 +6,7 @@ import { KOMENTARZ } from './reszta.ts';
 
 export const PLIK_DLUGU = 'narzedzia/lint/dlug.json';
 
-export const REGULY_STYLU = 'narzedzia/lint/odstepy.ts';
+export const REGULY_POZA_OXLINTEM = ['narzedzia/lint/odstepy.ts', 'narzedzia/lint/punkty-norm.ts'] as const;
 
 const ZADANA_PODSTAWA = process.env['DLUG_PODSTAWA'];
 
@@ -60,7 +60,7 @@ export function podwyzszenia(dlug: Dlug, podstawa: Podstawa): Przekroczenie[] {
 
   const dawneReguly = wlaczoneReguly(git('show', `${podstawa.commit}:${KONFIGURACJA}`) ?? '{}');
 
-  const dawneRegulyStylu = git('show', `${podstawa.commit}:${REGULY_STYLU}`) ?? '';
+  const dawnePozaOxlintem = REGULY_POZA_OXLINTEM.map((plik) => git('show', `${podstawa.commit}:${plik}`) ?? '').join('\n');
 
-  return wyzsze.filter(({ regula }) => dawneReguly.has(regula) || dawneRegulyStylu.includes(`'${regula}'`));
+  return wyzsze.filter(({ regula }) => dawneReguly.has(regula) || dawnePozaOxlintem.includes(`'${regula}'`));
 }

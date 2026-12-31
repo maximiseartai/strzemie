@@ -13,7 +13,7 @@ interface Props {
   okno: Okno;
   zakres: Zakres;
   podloga: number;
-  telefon: boolean;
+  waski: boolean;
   rysowana?: Plaszczyzna | null;
   domyslnie?: boolean;
   poczatek?: Punkt;
@@ -33,7 +33,7 @@ function naKlawisz(e: KeyboardEvent): void {
   przelaczSiatke();
 }
 
-export function Siatka({ k, okno, zakres, podloga, telefon, rysowana = null, domyslnie = false, poczatek = ZERO, zajete = NIC }: Props) {
+export function Siatka({ k, okno, zakres, podloga, waski, rysowana = null, domyslnie = false, poczatek = ZERO, zajete = NIC }: Props) {
   const widac = useSiatka(widacSiatke);
   const podany = useSiatka((s) => s.rozstaw);
 
@@ -45,7 +45,7 @@ export function Siatka({ k, okno, zakres, podloga, telefon, rysowana = null, dom
   }, []);
 
   const pole = { x0: okno.lewo, x1: okno.szer - okno.prawo, y0: 0, y1: okno.wys - okno.dol };
-  const linie = widac && okno.szer > 0 ? linieSiatki({ k, plaszczyzna: rysowana ?? plaszczyznaTla(k, podloga), zakres, poczatek, pole, rozstaw: { podany, dotyk: telefon } }) : null;
+  const linie = widac && okno.szer > 0 ? linieSiatki({ k, plaszczyzna: rysowana ?? plaszczyznaTla(k, podloga), zakres, poczatek, pole, rozstaw: { podany, dotyk: waski } }) : null;
   const krok = linie?.krok;
 
   useLayoutEffect(() => { if (krok !== undefined) ustawKrokNaEkranie(krok); }, [krok]);

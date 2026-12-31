@@ -12,7 +12,7 @@ export const glownyIloczyn = (p: Praca): Praca['mnozenia'][number] | undefined =
 export const pozostaleIloczyny = (p: Praca): Praca['mnozenia'] => p.mnozenia.filter((m) => m !== glownyIloczyn(p));
 export const maPozostale = (p: Praca): boolean => pozostaleIloczyny(p).length + p.sprezyny.length + p.ogrzania.length + p.osiadania.length > 0;
 
-/** Tabela, która na telefonie bywa szersza od ekranu. Przewija się wtedy sama i da się do niej dojść klawiaturą. */
+/** Tabela, która bywa szersza od swojej kolumny. Przewija się wtedy sama i da się do niej dojść klawiaturą. */
 export const Tabela = ({ nazwa, children }: { nazwa: string; children: ReactNode }) => <div className={css.szeroki} tabIndex={0} role="region" aria-label={nazwa}><table className={css.skladniki}>{children}</table></div>;
 
 const RUCH = { x: 'poziomo', y: 'pionowo', wokolZ: 'obrót' } as Record<string, string>;

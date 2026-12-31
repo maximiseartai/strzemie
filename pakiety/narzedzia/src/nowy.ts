@@ -8,10 +8,9 @@ import { startowaStopa } from '@strzemie/edycja/stopa';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import { projektStartowy } from '@strzemie/silnik';
 import { ciezarPodlogi, dwaWarianty, jednaLiczba, teczkaZRzutu, zalozeniaDomyslne } from '@strzemie/strop';
-import type { WartosciParametrow } from '@strzemie/uklady';
+import { GRANICE_BELKI_STALOWEJ, type WartosciParametrow } from '@strzemie/uklady';
 import { cel } from './cel.ts';
 import { poprawnaTresc } from './czytnik.ts';
-import { GRANICE_BELKI_STALOWEJ } from './rodzaje/belka-stalowa.ts';
 import { BladNarzedzia } from './typ.ts';
 import { cudze, idy, zdanie } from './zdanie.ts';
 
@@ -54,7 +53,7 @@ function strop(w: Wymiary): Tresc {
 
 export const ZACZATKI_NOWEGO = {
   belka: { parametry: [{ klucz: 'dlugosc', opis: 'm, od 0,5 do 60' }], zbuduj: (w) => zmienDlugosc(projektStartowy(), liczbaZ(w, 'dlugosc', 6, 0.5, 60)) },
-  belka_stalowa: { parametry: [{ klucz: 'rozpietosc', opis: 'm, od 1 do 30' }], zbuduj: (w) => ustawRozpietoscBelki(belkaStalowaNaStart(), liczbaZ(w, 'rozpietosc', 6, ...GRANICE_BELKI_STALOWEJ.rozpietosc)) },
+  belka_stalowa: { parametry: [{ klucz: 'rozpietosc', opis: `m, od ${GRANICE_BELKI_STALOWEJ.rozpietosc.join(' do ')}` }], zbuduj: (w) => ustawRozpietoscBelki(belkaStalowaNaStart(), liczbaZ(w, 'rozpietosc', 6, ...GRANICE_BELKI_STALOWEJ.rozpietosc)) },
   rama: zPrzesuwania('rama'),
   rama_pietrowa: zPrzesuwania('pietra'),
   rama_projektu: zPrzesuwania('projekt'),

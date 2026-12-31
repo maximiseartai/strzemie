@@ -6,6 +6,7 @@ import type { PrzekrojZKlockow } from './klocki.ts';
 import { suma, ZERO, type Calki } from './kontur.ts';
 import { przekrojKlockow, type PrzekrojKlockow } from './naprezenia-klockow.ts';
 import { calkiKomorki, type Obszar } from './pasma-klockow.ts';
+import { ostatni, pierwszy, wymagane } from '../wymagane.ts';
 
 const PODZIALOW = 60;
 
@@ -33,17 +34,20 @@ export type WynikUplastycznienia = { ok: true; wynik: Uplastycznienie } | { ok: 
 type PonizejLinii = (y: number) => Calki;
 
 function ponizejLinii({ pasma }: Obszar): PonizejLinii {
-  const narastajaco = [ZERO];
+  const zCalkami: (Obszar['pasma'][number] & { pod: Calki })[] = [];
+  let razem = ZERO;
 
-  for (const { komorki, y0, y1 } of pasma) narastajaco.push(komorki.reduce((c, k) => suma(c, calkiKomorki(k, y0, y1)), narastajaco.at(-1)!));
+  for (const pasmo of pasma) {
+    zCalkami.push({ ...pasmo, pod: razem });
+    razem = pasmo.komorki.reduce((c, k) => suma(c, calkiKomorki(k, pasmo.y0, pasmo.y1)), razem);
+  }
 
   return (y) => {
-    const i = pasma.findIndex((p) => y < p.y1);
+    const pasmo = zCalkami.find((p) => y < p.y1);
 
-    if (i < 0) return narastajaco.at(-1)!;
-    const { y0, komorki } = pasma[i]!;
+    if (!pasmo) return razem;
 
-    return y <= y0 ? narastajaco[i]! : komorki.reduce((c, k) => suma(c, calkiKomorki(k, y0, y)), narastajaco[i]!);
+    return y <= pasmo.y0 ? pasmo.pod : pasmo.komorki.reduce((c, k) => suma(c, calkiKomorki(k, pasmo.y0, y)), pasmo.pod);
   };
 }
 
@@ -60,7 +64,7 @@ function znajdzZero(rosnaca: (v: number) => number, od: number, dokad: number): 
   return (a + b) / 2;
 }
 
-const zakresWysokosci = ({ pasma }: Obszar): [number, number] => [pasma[0]!.y0, pasma.at(-1)!.y1];
+const zakresWysokosci = ({ pasma }: Obszar): [number, number] => [pierwszy(pasma, 'pasmo przekroju').y0, ostatni(pasma, 'pasmo przekroju').y1];
 
 interface Rozlozony {
   wynik: Uplastycznienie;
@@ -163,21 +167,40 @@ export const sigmaUplastyczniona = ({ osMm, polowaMm }: RdzenSprezysty, fMPa: nu
 
 const cyfry = (liczba: Liczba): Czlon => wpiszKrotko(liczba, miejscaDlaCyfr(liczba.wartosc, 4, 4));
 
-function skladniki({ klocki }: Pick<PrzekrojZKlockow, 'klocki'>): number[] {
+const SKLADNIKI = {
+  I: { nazwa: 'Moment bezwładności', jednostka: 'cm⁴' }, zMax: { nazwa: 'Odległość skrajnego włókna', jednostka: 'cm' }, A: { nazwa: 'Pole przekroju', jednostka: 'cm²' },
+  osPlastyczna: { nazwa: 'Wysokość osi plastycznej', jednostka: 'cm' }, gora: { nazwa: 'Ramię górnej połówki', jednostka: 'cm' }, dol: { nazwa: 'Ramię dolnej połówki', jednostka: 'cm' },
+} as const;
+
+type Skladniki = Record<keyof typeof SKLADNIKI, number>;
+
+const KOLEJNO = ['I', 'zMax', 'A', 'osPlastyczna', 'gora', 'dol'] as const satisfies readonly (keyof Skladniki)[];
+
+const NIC: Skladniki = { I: 0, zMax: 0, A: 0, osPlastyczna: 0, gora: 0, dol: 0 };
+
+function skladniki({ klocki }: Pick<PrzekrojZKlockow, 'klocki'>): Skladniki {
   const p = przekrojKlockow(klocki);
 
-  if (!p) return [];
+  if (!p) return NIC;
   const { osSprezystaMm, osPlastycznaMm, dolMm, goraMm, poleGoryMm2, ramieGoryMm, ramieDoluMm } = rozlozony(p).wynik;
 
-  return [p.Ix / 1e4, Math.max(goraMm - osSprezystaMm, osSprezystaMm - dolMm) / 10, (2 * poleGoryMm2) / 100, (osPlastycznaMm - dolMm) / 10, ramieGoryMm / 10, ramieDoluMm / 10];
+  return { I: p.Ix / 1e4, zMax: Math.max(goraMm - osSprezystaMm, osSprezystaMm - dolMm) / 10, A: (2 * poleGoryMm2) / 100, osPlastyczna: (osPlastycznaMm - dolMm) / 10, gora: ramieGoryMm / 10, dol: ramieDoluMm / 10 };
 }
 
-const NAZWY_SKLADNIKOW = [['Moment bezwładności', 'cm⁴'], ['Odległość skrajnego włókna', 'cm'], ['Pole przekroju', 'cm²'], ['Wysokość osi plastycznej', 'cm'], ['Ramię górnej połówki', 'cm'], ['Ramię dolnej połówki', 'cm']] as const;
+const wKolejnosci = (s: Skladniki): number[] => KOLEJNO.map((co) => s[co]);
 
 export function krokiUplastycznienia(przekroj: Pick<PrzekrojZKlockow, 'klocki' | 'material'>): Krok[] {
   const { klocki, material: { f } } = Liczba.dane(przekroj);
-  const zrodla = coZmienia(przekroj, liczbyW(klocki), skladniki);
-  const [I, zMax, A, osPlastyczna, gora, dol] = skladniki(przekroj).map((v, i) => Liczba.zRachunku(NAZWY_SKLADNIKOW[i]![0], v, NAZWY_SKLADNIKOW[i]![1], zrodla[i]!)) as [Liczba, Liczba, Liczba, Liczba, Liczba, Liczba];
+  const wartosci = skladniki(przekroj);
+  const zrodla = coZmienia(przekroj, liczbyW(klocki), (d) => wKolejnosci(skladniki(d)));
+
+  const liczba = (co: keyof Skladniki): Liczba => {
+    const { nazwa, jednostka } = SKLADNIKI[co];
+
+    return Liczba.zRachunku(nazwa, wartosci[co], jednostka, wymagane(zrodla[KOLEJNO.indexOf(co)], `źródła liczby ${nazwa}`));
+  };
+
+  const [I, zMax, A, osPlastyczna, gora, dol] = [liczba('I'), liczba('zMax'), liczba('A'), liczba('osPlastyczna'), liczba('gora'), liczba('dol')];
 
   const Wel: Krok = { ...Z_MECHANIKI, symbol: 'W_{el}', nazwa: 'Wskaźnik sprężysty', opis: 'Z niego liczy się moment, przy którym płynie dopiero skrajne włókno.', wzor: 'W_{el} = \\frac{I_y}{z_{max}}', ...podstaw`\frac{${cyfry(I)}}{${cyfry(zMax)}}`, wynik: I.wartosc / zMax.wartosc, jednostka: 'cm³' };
   const Mel: Krok = { ...Z_MECHANIKI, symbol: 'M_{el}', nazwa: 'Moment sprężysty', opis: 'Do tej wartości cały przekrój jest sprężysty.', wzor: 'M_{el} = W_{el}\\,f', ...podstaw`\frac{${cyfry(Liczba.zKroku(Wel))} \cdot ${cyfry(f)}}{1000}`, wynik: momentPrzekroju(Wel.wynik, f.wartosc), jednostka: 'kNm' };

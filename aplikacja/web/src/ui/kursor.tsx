@@ -5,6 +5,8 @@ import { zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useXPrzekroju } from '../stan/analiza.ts';
 import { przypnijX, useWidok, wskazX } from '../stan/widok.ts';
+import { NAJWEZSZY_PROGRAM } from './najwezszy-program.ts';
+import { REM } from './rem.ts';
 import css from './kursor.module.css';
 
 /** Ruch krótszy niż tyle pikseli to kliknięcie. */
@@ -30,7 +32,7 @@ const naZmianeOkna = (zmiana: () => void) => {
 };
 /** Wymiary okna, px. */
 export const useOkno = (): { szerokosc: number; wysokosc: number } => ({
-  szerokosc: useSyncExternalStore(naZmianeOkna, () => window.innerWidth, () => 0), wysokosc: useSyncExternalStore(naZmianeOkna, () => window.innerHeight, () => 0),
+  szerokosc: useSyncExternalStore(naZmianeOkna, () => Math.max(window.innerWidth, NAJWEZSZY_PROGRAM * REM), () => 0), wysokosc: useSyncExternalStore(naZmianeOkna, () => window.innerHeight, () => 0),
 });
 
 /** Zestaw wysokości z research/04 7.7: wysoki od 860 px okna. */

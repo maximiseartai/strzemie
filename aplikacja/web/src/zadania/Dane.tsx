@@ -6,7 +6,6 @@ import type { Parametr, Pole, Wariant, Zadanie } from '@strzemie/zadania';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { PISMO, PISMO_TRESCI, szerokoscTekstu } from '../ui/etykiety.ts';
 import { NAKLADKA, PoleLiczbowe, Przycisk, Przyciski } from '../ui/index.tsx';
-import { useZapytanie } from '../ui/kursor.tsx';
 import { bladZakresu, mozeDojsc, takSamoJak, zacznijZmieniac, zmienne, zmienParametr, zostawStala, type Zmienne } from '@strzemie/edycja/zadanie';
 import { wartosc, wartoscPola, zakresParametru, zJednostka } from './opis.ts';
 import { Podpis, szerokoscNapisu } from './pola.tsx';
@@ -20,14 +19,13 @@ export function Dane({ zadanie, policzone }: { zadanie: Zadanie; policzone: { za
   const { wzor } = zadanie;
   const z = useMemo(() => zmienne(zadanie), [zadanie]);
   const [ref, szerokosc] = useSzerokosc(800);
-  const cel = useZapytanie('(pointer: coarse)') ? 44 : 32;
   const napis = useCallback((pole: Pole) => napisLiczby(pole, z, zadanie), [z, zadanie]);
   const szerokoscPodpisu = useCallback((pole: Pole | null, nazwa: string) => (nazwa ? szerokoscTekstu(nazwa, PISMO) + 8 : 0) + (pole ? szerokoscTekstu(napis(pole), PISMO_TRESCI) + 20 : 0), [napis]);
   return (
     <>
       <section ref={ref} aria-label="Liczby, które można zmieniać">
         <Rysunek
-          projekt={wzor} szerokosc={szerokosc} rozmiar="duzy" cel={cel} opis={`Belka: ${wzor.nazwa}`} szerokoscPodpisu={szerokoscPodpisu}
+          projekt={wzor} szerokosc={szerokosc} rozmiar="duzy" cel={32} opis={`Belka: ${wzor.nazwa}`} szerokoscPodpisu={szerokoscPodpisu}
           podpis={(pole, nazwa) => <span className={css.liczbaNaBelce}>{nazwa ? <span>{nazwa}</span> : null}{pole ? <Liczba pole={pole} z={z} zadanie={zadanie} /> : null}</span>}
         />
         <dl className={css.obokBelki}>

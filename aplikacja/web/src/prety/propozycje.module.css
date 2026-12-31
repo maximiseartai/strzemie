@@ -15,7 +15,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--odstep-grupy);
   width: min(56rem, calc(100vw - 2 * var(--odstep-grupy)));
-  max-height: calc(100dvh - 2 * var(--odstep-konca));
+  max-height: calc(100vh - 2 * var(--odstep-konca));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--odstep-grupy) var(--odstep-czesci) 0;
@@ -128,25 +128,6 @@
   bottom: 0;
   padding: var(--odstep-kontrolki) 0 var(--odstep-grupy);
   background: var(--tlo);
-}
-
-@media (max-width: 37.49em) {
-  .okno {
-    top: var(--odstep-grupy);
-    max-height: calc(100dvh - 2 * var(--odstep-grupy));
-    padding: var(--odstep-grupy) var(--odstep-grupy) 0;
-  }
-  .lista label {
-    grid-template-columns: 1rem minmax(0, 1fr);
-  }
-  .masa {
-    grid-column: 2;
-    font-weight: 400;
-  }
-  .belki {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--odstep-kontrolki);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .okno[data-starting-style],

@@ -1,12 +1,13 @@
 import { useLayoutEffect } from 'react';
-import { linie, skupione, type ObciazenieTarczy, type PodporaTarczy, type PunktSchematu, type ReakcjaPodpory, type RozwiazanieTarcz, type SchematTarcz } from '@strzemie/metody';
+import { linie, punktWezelka, rozpietosc, skupione, type ObciazenieTarczy, type PodporaTarczy, type PunktSchematu, type ReakcjaPodpory, type RozwiazanieTarcz, type SchematTarcz } from '@strzemie/metody';
+import { wymagane } from '@strzemie/silnik/wspolne';
 import { doMiejsc } from '@strzemie/silnik/zapis';
 import { Uchwyt } from '../przekroj/Uchwyt.tsx';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { grot, kreskowanie, kreskowanieSciany, luk as lukGrotu } from '../schemat/ksztalty.ts';
 import { dana, W4 } from './liczby.ts';
 import { lamana, type Punkt } from './rysunek/index.ts';
-import { rozsunNapisy } from './rysunek/rozsun-napisy.ts';
+import { rozsunWRamce } from './rysunek/rozsun-napisy.ts';
 import css from './przemieszczenia.module.css';
 
 const [NAJNIZEJ, NAJWYZEJ, NAD, POD, LEWO, PRAWO] = [440, 660, 74, 104, 132, 132];
@@ -26,7 +27,7 @@ interface RzutSchematu extends Rzut {
 }
 
 function rzutSchematu({ odstepyPoziomoM, odstepyPionowoM }: SchematTarcz, szer: number, najwyzej: number): RzutSchematu {
-  const [Lx, Ly] = [linie(odstepyPoziomoM).at(-1)!, linie(odstepyPionowoM).at(-1)!];
+  const [Lx, Ly] = [rozpietosc(odstepyPoziomoM), rozpietosc(odstepyPionowoM)];
   const wys = Math.min(Math.max(NAD + POD + ((szer - LEWO - PRAWO) * Ly) / Lx, NAJNIZEJ), najwyzej);
   const skala = Math.min((szer - LEWO - PRAWO) / Lx, (wys - NAD - POD) / Ly);
   const [x0, y0] = [LEWO + (szer - LEWO - PRAWO - Lx * skala) / 2, wys - POD - (wys - NAD - POD - Ly * skala) / 2];
@@ -41,7 +42,7 @@ const odOdcinka = ([x, y]: Punkt, [x0, y0]: Punkt, [x1, y1]: Punkt): number => {
   return Math.hypot(x - x0 - t * dx, y - y0 - t * dy);
 };
 
-const boki = (p: readonly Punkt[]): (readonly [Punkt, Punkt])[] => p.map((a, i) => [a, p[(i + 1) % p.length]!]);
+const boki = (p: readonly Punkt[]): (readonly [Punkt, Punkt])[] => p.map((a, i) => [a, wymagane(p[(i + 1) % p.length], 'wierzchołek obrysu')]);
 
 const wSrodku = ([x, y]: Punkt, p: readonly Punkt[]): boolean => boki(p).filter(([[x0, y0], [x1, y1]]) => y0 > y !== y1 > y && x < x0 + ((x1 - x0) * (y - y0)) / (y1 - y0)).length % 2 === 1;
 
@@ -66,7 +67,9 @@ interface Strony {
 }
 
 function strony({ odstepyPoziomoM, odstepyPionowoM }: SchematTarcz, { xM, yM }: Pick<PunktSchematu, 'xM' | 'yM'>): Strony {
-  return { wLewo: xM === 0 || (xM < linie(odstepyPoziomoM).at(-1)! / 2 && yM === linie(odstepyPionowoM).at(-1)!), wGore: yM === linie(odstepyPionowoM).at(-1)! };
+  const wGore = yM === rozpietosc(odstepyPionowoM);
+
+  return { wGore, wLewo: xM === 0 || (wGore && xM < rozpietosc(odstepyPoziomoM) / 2) };
 }
 
 function Podpora({ schemat, rodzaj, punkt, r }: { schemat: SchematTarcz; rodzaj: PodporaTarczy['rodzaj']; punkt: PunktSchematu; r: Rzut }) {
@@ -159,15 +162,31 @@ function StrzalkaReakcji({ koniec: [x, y], kierunek: [ux, uy], opis, naBoku: [tx
   return <g><g className={css.strzalkaReakcji}><path d={lamana([[x - ux * STRZALKA, y - uy * STRZALKA], [x - ux * 8, y - uy * 8]])} /><path d={grot(x, y, ux, uy, 11)} /></g><text className={css.kat} x={tx} y={ty} textAnchor={kotwica}>{opis}</text></g>;
 }
 
+interface OdstepNaRysunku {
+  srodek: number;
+  odstep: number;
+}
+
+function srodki(odstepyM: readonly number[]): OdstepNaRysunku[] {
+  let od = 0;
+
+  return odstepyM.map((odstep) => {
+    const srodek = od + odstep / 2;
+    od += odstep;
+
+    return { srodek, odstep };
+  });
+}
+
 function Wymiary({ schemat: { odstepyPoziomoM, odstepyPionowoM }, r }: { schemat: SchematTarcz; r: Rzut }) {
-  const [xs, ys] = [linie(odstepyPoziomoM), linie(odstepyPionowoM)];
-  const [yLinii, xLinii] = [r.y(0) + 78, r.x(xs.at(-1)!) + 84];
+  const [prawo, gora] = [r.x(rozpietosc(odstepyPoziomoM)), r.y(rozpietosc(odstepyPionowoM))];
+  const [yLinii, xLinii] = [r.y(0) + 78, prawo + 84];
 
   return (
     <g className={css.wymiaryTarcz}>
-      <path d={`M${r.x(0)} ${yLinii}H${r.x(xs.at(-1)!)}${xs.map((m) => `M${r.x(m) - 4} ${yLinii + 4}l8 -8`).join('')}M${xLinii} ${r.y(0)}V${r.y(ys.at(-1)!)}${ys.map((m) => `M${xLinii - 4} ${r.y(m) + 4}l8 -8`).join('')}`} />
-      {odstepyPoziomoM.map((o, i) => <text key={`a${i}`} x={(r.x(xs[i]!) + r.x(xs[i + 1]!)) / 2} y={yLinii + 16} textAnchor="middle">{dana(o)}</text>)}
-      {odstepyPionowoM.map((o, i) => <text key={`b${i}`} x={xLinii + 9} y={(r.y(ys[i]!) + r.y(ys[i + 1]!)) / 2 + 4}>{dana(o)}</text>)}
+      <path d={`M${r.x(0)} ${yLinii}H${prawo}${linie(odstepyPoziomoM).map((m) => `M${r.x(m) - 4} ${yLinii + 4}l8 -8`).join('')}M${xLinii} ${r.y(0)}V${gora}${linie(odstepyPionowoM).map((m) => `M${xLinii - 4} ${r.y(m) + 4}l8 -8`).join('')}`} />
+      {srodki(odstepyPoziomoM).map(({ srodek, odstep }) => <text key={`a${srodek}`} x={r.x(srodek)} y={yLinii + 16} textAnchor="middle">{dana(odstep)}</text>)}
+      {srodki(odstepyPionowoM).map(({ srodek, odstep }) => <text key={`b${srodek}`} x={xLinii + 9} y={r.y(srodek) + 4}>{dana(odstep)}</text>)}
     </g>
   );
 }
@@ -191,15 +210,15 @@ export function RysunekTarcz({ schemat, r: { punkty, sily }, obciazenia, zSilami
   const r = rzutSchematu(schemat, szer, zSilami ? NAJWYZEJ : NAJNIZEJ);
   const wgKlucza = new Map(punkty.map((p) => [p.klucz, p]));
   const [xs, ys] = [linie(schemat.odstepyPoziomoM), linie(schemat.odstepyPionowoM)];
-  const naEkranie = ([pion, poziom]: readonly [number, number]): Punkt => [r.x(xs[pion]!), r.y(ys[poziom]!)];
+  const naEkranie = ([pion, poziom]: readonly [number, number]): Punkt => [r.x(wymagane(xs[pion], 'pionowa linia schematu')), r.y(wymagane(ys[poziom], 'pozioma linia schematu'))];
 
-  useLayoutEffect(() => rozsunNapisy(element.current!));
+  useLayoutEffect(() => rozsunWRamce(element));
 
   return (
     <div ref={ramka} className={css.plotno}>
       <svg className={css.wykreslny} width={szer} height={r.wys} role="group" aria-label={zSilami ? 'Rysunek zestawieniowy z reakcjami i siłami w prętach' : `Układ ${schemat.tarcze.length} tarcz z obciążeniem`}>
         <Wymiary schemat={schemat} r={r} />
-        {schemat.podpory.map((p) => <Podpora key={`${p.punkt.join(':')} ${p.rodzaj}`} schemat={schemat} rodzaj={p.rodzaj} punkt={wgKlucza.get(p.punkt.join(':'))!} r={r} />)}
+        {schemat.podpory.map((p) => <Podpora key={`${p.punkt.join(':')} ${p.rodzaj}`} schemat={schemat} rodzaj={p.rodzaj} punkt={punktWezelka(wgKlucza, p.punkt)} r={r} />)}
         {schemat.tarcze.map((t) => {
           const p = t.obrys.map(naEkranie);
 

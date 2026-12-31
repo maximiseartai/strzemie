@@ -13,7 +13,7 @@ import { zapytajONosnosc, zbadaj, type Badanie } from './liczydlo.ts';
 import { KROTKIE_DOJSCIE, trzyChwile, utworzPokaz, type Pokaz } from './pokaz.ts';
 import { useProjekt } from './projekt.ts';
 import { doProby } from './uklad.ts';
-import { TELEFON, useWidok } from './widok.ts';
+import { useWidok } from './widok.ts';
 
 interface StanZniszczenia {
   /** Przy ilu obecnych obciążeniach belka pęka. Do 1 = pęka już teraz. null = jeszcze nie wiadomo albo nie da się zbadać. */
@@ -56,8 +56,7 @@ function mozePytac(): boolean {
   return strona === 'belka' && widok === '3d' && panel === null;
 }
 
-/** Na telefonie otwarta grupa zajmuje pół ekranu. Ktoś właśnie w niej pracuje, więc pytanie czeka, aż ją zamknie. */
-const grupaZaslania = (): boolean => !['warunki', null].includes(useWidok.getState().otwarte) && window.matchMedia(TELEFON).matches;
+const grupaZaslania = (): boolean => false;
 let pytanieCzeka = false;
 
 function zapytaj(): void {

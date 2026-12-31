@@ -35,7 +35,7 @@ import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
 import { jestObliczona, naRysunku, powiekszenie, WYCHYLENIE, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
 import { otworzPretRamy } from './otworz.ts';
-import { useSzerokoscRysunku, useUklad as useUkladOkna } from '../powloka/uklad.ts';
+import { useSzerokoscRysunku } from '../powloka/uklad.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
@@ -49,7 +49,7 @@ export interface Zaslonieta {
 
 const LEGENDA_OBOK_ZNACZNIKA_PX = 640;
 
-export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boolean }) {
+export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }) {
   const dokument = useUklad((s) => s.uklad)!;
   const { co, wynik } = useWidziany(dokument);
   const u = naRysunku(dokument, co);
@@ -65,26 +65,25 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   useLayoutEffect(() => {
     const el = ref.current!;
     const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }), jednymPalcem: () => (rysowanie().narzedzie ? 'przesuniecie' : 'obrot') });
-    podlaczEkran({ element: el, poGescie: podjedzGdyTrzeba, telefon });
+    podlaczEkran({ element: el, poGescie: podjedzGdyTrzeba, waski });
     poKazdymWpisie(podjedzGdyTrzeba);
     return () => {
       odlacz();
       podlaczEkran(null);
     };
-  }, [telefon]);
+  }, [waski]);
 
-  const naTelefonie = useUkladOkna() === 'telefon';
   const legendaPodZnacznikiem = useSzerokoscRysunku() < LEGENDA_OBOK_ZNACZNIKA_PX;
-  const dolRysunku = zaslonietyDol + (naTelefonie || legendaPodZnacznikiem ? NA_LEGENDE_PX : 0);
+  const dolRysunku = zaslonietyDol + (legendaPodZnacznikiem ? NA_LEGENDE_PX : 0);
   const widok = useRysowanie((s) => s.widok);
   const rysowana = useRysowana(u, k);
   // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
   const gotowy = useRef(false);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, { waski: telefon, znacznikObokLegendy: naTelefonie }, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, waski, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, naTelefonie, dolRysunku]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, waski, dolRysunku]);
 
   const osie = useRysowanie((s) => s.osie);
   const miesciSie = useMemo(() => naKartce(kartkaRysownika(naroznikiOsi(osie)), u.wezly), [osie, u.wezly]);
@@ -95,39 +94,39 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   // Skala ugięcia stoi, dopóki coś jest w ręku.
   useLayoutEffect(() => { if (!wReku) ustaw({ skala: powiekszenie(u, wynik) }); }, [u, wynik, wReku]);
 
-  const r = useMemo(() => rozmiesc(u, k, telefon), [u, k, telefon]);
+  const r = useMemo(() => rozmiesc(u, k, waski), [u, k, waski]);
 
   const zajete = useMemo(
-    () => [...r.podpisy.map((p) => p.pole), poleZnacznika({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, { telefon: naTelefonie, nadDolemRysunku: naTelefonie ? -NA_LEGENDE_PX : 0 })],
-    [r, szer, wys, zaslonieteLewo, zaslonietePrawo, dolRysunku, naTelefonie],
+    () => [...r.podpisy.map((p) => p.pole), poleZnacznika({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, { maly: false, nadDolemRysunku: 0 })],
+    [r, szer, wys, zaslonieteLewo, zaslonietePrawo, dolRysunku],
   );
 
   const calosc = wReku || szer === 0 || !k.czesc;
   // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt konstrukcji.
   return (
     <div
-      ref={podlacz} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(dokument)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie ?? undefined} data-ciagnie={ciagnie || undefined} data-kursor={useKursor(u, telefon)}
+      ref={podlacz} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(dokument)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie ?? undefined} data-ciagnie={ciagnie || undefined} data-kursor={useKursor(u)}
       {...GESTY}
       onDoubleClick={(e) => {
         if (rysowanie().narzedzie === 'pret') return ustaw({ od: null, cel: null });
         const el = ref.current!.getBoundingClientRect();
         const gdzie = [e.clientX - el.left, e.clientY - el.top] as const;
-        const p = wezelPod(u, k, gdzie, promien(telefon)) === null ? pretPod(u, k, gdzie, promien(telefon)) : null;
+        const p = wezelPod(u, k, gdzie, promien()) === null ? pretPod(u, k, gdzie, promien()) : null;
         if (p) otworzPretRamy(p.id);
-        else if (wezelPod(u, k, gdzie, promien(telefon)) === null) pokazCalosc();
+        else if (wezelPod(u, k, gdzie, promien()) === null) pokazCalosc();
       }}
     >
-      <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} telefon={telefon} rysowana={rysowana} zajete={zajete} />
-      <OsieNaRysunku u={u} k={k} telefon={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} />
+      <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} waski={waski} rysowana={rysowana} zajete={zajete} />
+      <OsieNaRysunku u={u} k={k} waski={waski} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} />
       {szer > 0 ? <Bryly u={u} wynik={wynik} szer={szer} wys={wys} /> : null}
-      <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} telefon={telefon} szer={szer} wys={wys} />
+      <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} waski={waski} szer={szer} wys={wys} />
       <Wskazowka k={k} />
       <PoleWpisu />
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} telefon={naTelefonie} lewo={zaslonieteLewo} dol={naTelefonie ? zaslonietyDol : dolRysunku} />
-      {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, telefon)} uGory={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
-      <Wspolrzedne lewo={zaslonieteLewo} dol={naTelefonie ? zaslonietyDol : dolRysunku} telefon={naTelefonie} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} maly={false} lewo={zaslonieteLewo} dol={dolRysunku} />
+      {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, waski)} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
+      <Wspolrzedne lewo={zaslonieteLewo} dol={dolRysunku} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cała konstrukcja</Przycisk></div>}
-      {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} telefon={telefon} /></div> : null}
+      {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} waski={waski} /></div> : null}
     </div>
   );
 }
@@ -135,11 +134,11 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
 const opis = (u: Uklad): string => `Rysunek konstrukcji, prętów: ${u.prety.length}, podpór: ${u.wezly.filter((w) => w.podpora).length}, obciążeń: ${u.obciazenia.length}`;
 
 /** Co zrobi naciśnięcie w tym miejscu. */
-function useKursor(u: Uklad, telefon: boolean): 'chwyt' | 'wybor' | undefined {
+function useKursor(u: Uklad): 'chwyt' | 'wybor' | undefined {
   const kursor = useRysowanie((s) => (s.narzedzie || s.ciagnie ? null : s.kursor));
   const k = useKamera();
   if (!kursor) return undefined;
-  return wezelPod(u, k, kursor, promien(telefon)) !== null ? 'chwyt' : pretPod(u, k, kursor, promien(telefon)) ? 'wybor' : undefined;
+  return wezelPod(u, k, kursor, promien()) !== null ? 'chwyt' : pretPod(u, k, kursor, promien()) ? 'wybor' : undefined;
 }
 
 // ---------------------------------------------------------------- bryły
@@ -246,14 +245,13 @@ const SKALA: Record<Wielkosc, Pick<Skala, 'tytul' | 'wielkosc' | 'kolory' | 'slo
   V: { tytul: 'Siła poprzeczna', wielkosc: 'sila', kolory: RAMPA, slowoDol: null, slowoGora: null },
   N: { tytul: 'Siła podłużna', wielkosc: 'sila', kolory: NAPREZENIA, slowoDol: 'ściskanie', slowoGora: 'rozciąganie' },
 };
-function LegendaKolorow({ wynik, telefon }: { wynik: Obliczona; telefon: boolean }) {
+function LegendaKolorow({ wynik, waski }: { wynik: Obliczona; waski: boolean }) {
   const kolory = useRysowanie((s) => s.kolory);
   if (kolory === null) return null;
   const naj = Math.abs(wynik.naj[kolory].wartosc);
   if (naj < 1e-6) return null;
   const { tytul, ...reszta } = SKALA[kolory];
-  // Ściskanie i rozciąganie same mówią, o jaką siłę chodzi, a na telefonie nazwa już się nie mieści.
-  return <Legenda nazwa={telefon && kolory === 'N' ? '' : tytul} skala={{ tytul, ...reszta, dol: kolory === 'N' ? -naj : 0, gora: naj, ponad: '' }} znacznik={null} przekracza={false} onKlik={() => pokazPanel('widok')} />;
+  return <Legenda nazwa={waski && kolory === 'N' ? '' : tytul} skala={{ tytul, ...reszta, dol: kolory === 'N' ? -naj : 0, gora: naj, ponad: '' }} znacznik={null} przekracza={false} onKlik={() => pokazPanel('widok')} />;
 }
 
 function podgladWpisu(rodzaj: Wpis['rodzaj'], tekst: string): string {

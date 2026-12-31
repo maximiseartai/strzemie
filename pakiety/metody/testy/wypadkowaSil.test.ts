@@ -1,10 +1,13 @@
+import { wymagane } from '@strzemie/silnik/wspolne';
 import { describe, expect, it } from 'vitest';
 import { losowe } from '../../silnik/testy/pomoc.ts';
-import { bladWzglednyProcent, wypadkowaSil, wykreslnie, type PunktM, type SilaWPunkcie } from '../src/index.ts';
+import { bladWzglednyProcent, wypadkowaSil, wykreslnie, type PunktM, type SilaWPunkcie, type Wykreslnie } from '../src/index.ts';
 
 const POCZATEK: PunktM = { xM: 0, yM: 0 };
 
-const sila = (xM: number, yM: number, PkN: number, katStopnie: number): SilaWPunkcie => ({ xM, yM, PkN, katStopnie });
+const sila = (...[xM, yM, PkN, katStopnie]: readonly [xM: number, yM: number, PkN: number, katStopnie: number]): SilaWPunkcie => ({ xM, yM, PkN, katStopnie });
+
+const rysunek = (uklad: readonly SilaWPunkcie[]): Wykreslnie => wymagane(wykreslnie(uklad), 'wielobok sił');
 
 const losowyUklad = (r: ReturnType<typeof losowe>): SilaWPunkcie[] => Array.from({ length: Math.floor(r.miedzy(2, 7)) }, () => sila(r.miedzy(-5, 5), r.miedzy(-5, 5), r.miedzy(0.5, 20), r.miedzy(-180, 180)));
 
@@ -51,12 +54,12 @@ describe('sposób wykreślny', () => {
 
     for (let i = 0; i < 200; i++) {
       const uklad = losowyUklad(r);
-      const [w, g] = [wypadkowaSil(uklad, POCZATEK), wykreslnie(uklad)!];
-      const koniec = g.wielobokSil.at(-1)!;
+      const [w, g] = [wypadkowaSil(uklad, POCZATEK), rysunek(uklad)];
+      const przeciecie = wymagane(g.naWypadkowej, 'przecięcie skrajnych boków');
 
-      expect(Math.hypot(...koniec)).toBeCloseTo(w.WkN, 9);
+      expect(Math.hypot(...g.zamykajacy)).toBeCloseTo(w.WkN, 9);
 
-      const odProstej = ((g.naWypadkowej!.xM - w.najblizejA.xM) * w.razem.pionowoKN - (g.naWypadkowej!.yM - w.najblizejA.yM) * w.razem.poziomoKN) / w.WkN;
+      const odProstej = ((przeciecie.xM - w.najblizejA.xM) * w.razem.pionowoKN - (przeciecie.yM - w.najblizejA.yM) * w.razem.poziomoKN) / w.WkN;
 
       expect(Math.abs(odProstej)).toBeLessThan(1e-6);
     }
@@ -64,17 +67,17 @@ describe('sposób wykreślny', () => {
 
   it('każdy bok sznura jest równoległy do swojego promienia i załamuje się na linii siły', () => {
     const uklad = [sila(0, 3, 6, -40), sila(2, 4, 5, -90), sila(4, 3, 4, 200)];
-    const g = wykreslnie(uklad)!;
+    const g = rysunek(uklad);
 
     expect(g.sznur).toHaveLength(4);
 
     for (const [i, bok] of g.sznur.entries()) {
-      const [x, y] = g.wielobokSil[i]!;
+      const [x, y] = wymagane(g.wielobokSil[i], 'wierzchołek');
 
       expect(bok.kierunek).toEqual([x - g.biegun[0], y - g.biegun[1]]);
 
       if (!bok.do) continue;
-      const s = uklad[i]!;
+      const s = wymagane(uklad[i], 'siła');
       const kat = (s.katStopnie * Math.PI) / 180;
 
       expect((bok.do.xM - s.xM) * Math.sin(kat) - (bok.do.yM - s.yM) * Math.cos(kat)).toBeCloseTo(0, 9);
@@ -83,9 +86,9 @@ describe('sposób wykreślny', () => {
   });
 
   it('para sił zamyka wielobok sił, a skrajne boki sznura są równoległe', () => {
-    const g = wykreslnie([sila(0, 0, 7, 30), sila(0, 2, 7, 210)])!;
+    const g = rysunek([sila(0, 0, 7, 30), sila(0, 2, 7, 210)]);
 
-    expect(Math.hypot(...g.wielobokSil.at(-1)!)).toBeCloseTo(0, 9);
+    expect(Math.hypot(...g.zamykajacy)).toBeCloseTo(0, 9);
     expect(g.naWypadkowej).toBeNull();
   });
 });

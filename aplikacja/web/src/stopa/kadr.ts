@@ -14,14 +14,13 @@ import { stanStopy, ustaw } from './stan.ts';
 
 let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
 
-let telefon = false;
+let naWaskim = false;
 
-/** Strzałka siły i jej wartość stoją nad słupem, a liczba nacisku pod wykresem, px. Na telefonie każdy piksel wysokości należy do stopy. */
+/** Strzałka siły i jej wartość stoją nad słupem, a liczba nacisku pod wykresem, px. */
 const STRZALKA = { duza: 72, mala: 40 } as const;
 
 export const strzalka = (t: boolean): number => (t ? STRZALKA.mala : STRZALKA.duza);
 
-/** Niżej jest tylko obok otwartej listy warunków na telefonie, a tam czyta się listę, px. */
 export const NAJNIZSZY_RYSUNEK = 240;
 
 function rogi(o: Obraz, skala: number): Punkt[] {
@@ -34,10 +33,10 @@ function rogi(o: Obraz, skala: number): Punkt[] {
   return [...naOkolo(p.L / 2 + m, p.B / 2 + m, 0), ...naOkolo(p.L / 2, p.B / 2, -gleboko), ...naOkolo(p.L / 2, p.B / 2, o.h), { x: s.L, y: o.h + nadStopa(o), z: s.B }];
 }
 
-export function ogladanaStopa(o: Obraz, skala: number, naTelefonie: boolean): OgladaneRownolegle {
+export function ogladanaStopa(o: Obraz, skala: number, waski: boolean): OgladaneRownolegle {
   const [p] = o.stopa.stopnie as [Obraz['stopa']['stopnie'][number]];
   const { przesuniecie: s } = o.stopa;
-  const boki = naTelefonie ? 28 : 56;
+  const boki = waski ? 28 : 56;
 
   return rownolegle({
     punkty: rogi(o, skala),
@@ -45,9 +44,9 @@ export function ogladanaStopa(o: Obraz, skala: number, naTelefonie: boolean): Og
       ...trojkatyPudla({ x: -p.L / 2, y: 0, z: -p.B / 2 }, { x: p.L / 2, y: o.h, z: p.B / 2 }),
       ...trojkatyPudla({ x: s.L - o.c.L / 2, y: o.h, z: s.B - o.c.B / 2 }, { x: s.L + o.c.L / 2, y: o.h + nadStopa(o), z: s.B + o.c.B / 2 }),
     ],
-    marginesy: { lewo: boki, prawo: boki, gora: strzalka(naTelefonie) + (naTelefonie ? 24 : 40), dol: naTelefonie ? 20 : 28 },
-    znacznik: { telefon: naTelefonie, nadDolemRysunku: 0, napisy: (k) => podpisyNacisku({ o, k, skala, E: (x, y, z) => rzut(k)({ x, y, z }) }).map(poleTekstu) },
-    naciagniecie: naTelefonie ? 10 : 20, najwiecejPxNaMetr: 420, najmniejszyWycinek: 0.3,
+    marginesy: { lewo: boki, prawo: boki, gora: strzalka(waski) + (waski ? 24 : 40), dol: waski ? 20 : 28 },
+    znacznik: { maly: waski, nadDolemRysunku: 0, napisy: (k) => podpisyNacisku({ o, k, skala, E: (x, y, z) => rzut(k)({ x, y, z }) }).map(poleTekstu) },
+    naciagniecie: waski ? 10 : 20, najwiecejPxNaMetr: 420, najmniejszyWycinek: 0.3,
   });
 }
 
@@ -55,7 +54,7 @@ function rzeczNaEkranie(): Ogladane | null {
   const { uklad } = useUklad.getState();
   const { kombinacja, skala } = stanStopy();
 
-  return uklad && ogladanaStopa(obraz(uklad, kombinacja), skala, telefon);
+  return uklad && ogladanaStopa(obraz(uklad, kombinacja), skala, naWaskim);
 }
 
 const strona = () => {
@@ -64,9 +63,9 @@ const strona = () => {
   return katyKamery(widok ? KIERUNKI_KAMERY[widok] : useKamera.getState());
 };
 
-export function ustawMiejsce(nowe: Okno, naTelefonie: boolean, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
+export function ustawMiejsce(nowe: Okno, waski: boolean, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
   okno = nowe;
-  telefon = naTelefonie;
+  naWaskim = waski;
   const rzecz = rzeczNaEkranie();
 
   if (!rzecz) return;

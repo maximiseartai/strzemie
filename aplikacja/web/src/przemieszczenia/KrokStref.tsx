@@ -53,11 +53,11 @@ interface Granice {
 
 function rdzenPrzy(rdzenie: readonly RdzenPrzyMomencie[], { dolMm, goraMm }: Uplastycznienie, udzial: number): Granice {
   const i = rdzenie.findIndex((r) => r.udzialM0 <= udzial);
+  const [a, b] = [rdzenie[i - 1], rdzenie[i]];
 
-  if (i < 0) return { odMm: dolMm, doMm: goraMm };
+  if (!b) return { odMm: dolMm, doMm: goraMm };
 
-  if (i === 0) return rdzenie[0]!;
-  const [a, b] = [rdzenie[i - 1]!, rdzenie[i]!];
+  if (!a) return b;
   const t = (a.udzialM0 - udzial) / (a.udzialM0 - b.udzialM0);
 
   return { odMm: a.odMm + t * (b.odMm - a.odMm), doMm: a.doMm + t * (b.doMm - a.doMm) };
@@ -72,8 +72,9 @@ interface PropsStref {
 function Strefy({ z, rozklad, przekroj: { p, u, M0, Mel } }: PropsStref) {
   const strefy = useMemo(() => strefyPlastyczne(z, rozklad, Mel / M0), [z, rozklad, Mel, M0]);
   const rdzenie = useMemo(() => rdzenieOdPlastycznego(p, u, RDZENI), [p, u]);
-  const prety = z.uklad.prety.flatMap(({ id }, nr) => (strefy.some((s) => s.pret === nr) ? [{ id, nr }] : []));
-  const najdluzszy = Math.max(...prety.map(({ nr }) => z.wynik.model.prety[nr]!.L));
+  const prety = z.wynik.model.prety.flatMap(({ nr, L, dane: { id } }) => (strefy.some((s) => s.pret === nr) ? [{ id, nr, L }] : []));
+  const najdluzszy = Math.max(...prety.map((q) => q.L));
+  const nazwa = new Map(prety.map(({ nr, id }) => [nr, id]));
   const w = (nr: number, x: number): Granice => rdzenPrzy(rdzenie, u, Math.abs(wPunkcie(rozklad.rachunek, nr, 'M', x)) / M0);
 
   const zostajeCm = ({ szczyt: { MkNm } }: StrefaPlastyczna): number => {
@@ -88,9 +89,9 @@ function Strefy({ z, rozklad, przekroj: { p, u, M0, Mel } }: PropsStref) {
       <Wzor tex={`M_{el} = \\frac{M_0}{k} = \\frac{${tex4(M0)}}{${tex4(M0 / Mel)}} = ${tex4(Mel)}\\;\\text{kNm}`} />
       <Tabela nazwa="Strefy plastyczne wzdłuż prętów">
         <thead><tr><th scope="col">Pręt</th><th scope="col">Od, m</th><th scope="col">Do, m</th><th scope="col">Długość, m</th><th scope="col">Najmniej sprężystego, cm</th></tr></thead>
-        <tbody>{strefy.map((s) => <tr key={`${s.pret} ${s.od}`}><th scope="row">{z.uklad.prety[s.pret]!.id}</th><td>{W4(s.od)}</td><td>{W4(s.do)}</td><td><b>{W4(s.do - s.od)}</b></td><td>{W4(zostajeCm(s))}</td></tr>)}</tbody>
+        <tbody>{strefy.map((s) => <tr key={`${s.pret} ${s.od}`}><th scope="row">{nazwa.get(s.pret)}</th><td>{W4(s.od)}</td><td>{W4(s.do)}</td><td><b>{W4(s.do - s.od)}</b></td><td>{W4(zostajeCm(s))}</td></tr>)}</tbody>
       </Tabela>
-      {prety.map(({ id, nr }) => <PasPreta key={id} id={id} strefy={strefy.filter((s) => s.pret === nr)} L={z.wynik.model.prety[nr]!.L} najdluzszy={najdluzszy} u={u} granice={(x) => w(nr, x)} />)}
+      {prety.map(({ id, nr, L }) => <PasPreta key={id} id={id} strefy={strefy.filter((s) => s.pret === nr)} L={L} najdluzszy={najdluzszy} u={u} granice={(x) => w(nr, x)} />)}
       <p>Kolor to materiał, który płynie: ściskany albo rozciągany. Wysokość przekroju jest na rysunku powiększona.</p>
     </>
   );

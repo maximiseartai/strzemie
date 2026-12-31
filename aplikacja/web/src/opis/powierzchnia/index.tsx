@@ -22,7 +22,7 @@ const NIE_SPRAWDZA = {
 
 const ZALOZENIA: DoDopisania = { tytul: 'Założenia', punkty: ['Opis obiektu i miejsca tego elementu.', 'Skąd są obciążenia. Pokaż warstwy, ich ciężary i to, co przychodzi z wyższych pięter.', 'Skąd wzięła się grubość, zanim policzono nośność.'] };
 
-function dokumentPowierzchni(o: OpisPowierzchni): DokumentOpisu {
+export function dokumentPowierzchni(o: OpisPowierzchni): DokumentOpisu {
   const naglowek: NaglowekKartki = { id: 'powierzchnia', nr: 1, nazwa: o.nazwa, zdanie: o.zdanie, zle: o.zle, dopisek: '', uwagi: o.uwagi };
 
   return {

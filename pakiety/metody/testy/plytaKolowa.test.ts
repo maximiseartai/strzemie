@@ -58,7 +58,11 @@ describe(TIMOSHENKO, () => {
   it('moment na brzegu płyty podpartej: wszędzie M_r = M_φ = M', () => {
     const plyta = policz({ momentyKNm: { wewnetrzny: 0, zewnetrzny: 12 } });
 
-    for (const r of [0, 1, 2.9]) expect(plyta.stan(r)).toMatchObject({ MrKNm: expect.closeTo(12, 8), MfiKNm: expect.closeTo(12, 8), QrKNm: expect.closeTo(0, 9) });
+    for (const r of [0, 1, 2.9]) {
+      const { MrKNm, MfiKNm, QrKNm } = plyta.stan(r);
+
+      expect([MrKNm, MfiKNm, QrKNm]).toEqual([expect.closeTo(12, 8), expect.closeTo(12, 8), expect.closeTo(0, 9)]);
+    }
   });
 
   it('pierścień z momentami na obu brzegach: wzór na M_r z rozdziału o płycie z otworem', () => {
@@ -86,7 +90,7 @@ function rungeKutta(p: PlytaKolowa, plyta: RozwiazaniePlyty): NaBrzegu {
   const [dr, eps] = [(R - b) / KROKOW, 1e-6];
   let [w, fi, Mr] = [poczatek.ugiecieMm / 1000, (plyta.stan(b + eps).ugiecieMm - poczatek.ugiecieMm) / 1000 / eps, poczatek.MrKNm];
 
-  const pochodne = (r: number, f: number, M: number): readonly [number, number, number] => {
+  const pochodne = ({ r, f, M }: { r: number; f: number; M: number }): readonly [number, number, number] => {
     const krzywizna = -M / sztywnosc - (p.nu * f) / r;
     const Mfi = -sztywnosc * (f / r + p.nu * krzywizna);
 
@@ -95,10 +99,10 @@ function rungeKutta(p: PlytaKolowa, plyta: RozwiazaniePlyty): NaBrzegu {
 
   for (let i = 0; i < KROKOW; i++) {
     const r = b + i * dr;
-    const k1 = pochodne(r, fi, Mr);
-    const k2 = pochodne(r + dr / 2, fi + (dr / 2) * k1[1], Mr + (dr / 2) * k1[2]);
-    const k3 = pochodne(r + dr / 2, fi + (dr / 2) * k2[1], Mr + (dr / 2) * k2[2]);
-    const k4 = pochodne(r + dr, fi + dr * k3[1], Mr + dr * k3[2]);
+    const k1 = pochodne({ r, f: fi, M: Mr });
+    const k2 = pochodne({ r: r + dr / 2, f: fi + (dr / 2) * k1[1], M: Mr + (dr / 2) * k1[2] });
+    const k3 = pochodne({ r: r + dr / 2, f: fi + (dr / 2) * k2[1], M: Mr + (dr / 2) * k2[2] });
+    const k4 = pochodne({ r: r + dr, f: fi + dr * k3[1], M: Mr + dr * k3[2] });
     [w, fi, Mr] = [w + (dr / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), fi + (dr / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]), Mr + (dr / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2])];
   }
 

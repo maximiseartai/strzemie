@@ -5,7 +5,7 @@ import { elementStalowy, profilBelki, rozpietoscBelki, stropBelki, ustawProfilBe
 import { najblizszyWSerii, seriaProfilu } from '@strzemie/edycja/profil-stalowy';
 import { ulozStrop } from '@strzemie/edycja/warstwy-rygla';
 import { SERIE_BELEK, type GatunekStali, type SeriaBelek } from '@strzemie/stal';
-import type { Uklad } from '@strzemie/uklady';
+import { GRANICE_BELKI_STALOWEJ, type Uklad } from '@strzemie/uklady';
 import { zapis, zJednostka } from '../format.ts';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
@@ -21,6 +21,8 @@ const GATUNKI = { S235: 'S235', S275: 'S275', S355: 'S355', S420: 'S420', S460: 
 const OPCJE_GATUNKOW = Object.values(GATUNKI).map((g) => ({ wartosc: g, etykieta: g }));
 
 const OPCJE_SERII = SERIE_BELEK.map((id) => ({ wartosc: id, etykieta: SERIE[id].przedrostek, opis: SERIE[id].nazwa }));
+
+const zakres = (co: 'rozpietosc' | 'rozstaw') => ({ min: GRANICE_BELKI_STALOWEJ[co][0], max: GRANICE_BELKI_STALOWEJ[co][1] });
 
 const naM2 = (v: number): string => `${zapis(v, 2)}\u202fkN/m²`;
 
@@ -41,8 +43,8 @@ export function DaneBelki({ u }: { u: Uklad }) {
   return (
     <div>
       <WierszStali grupa="rozpietosc" znak={ZNAK_GRUPY.belka} nazwa="Rozpiętość" streszczenie={strop ? `${zJednostka(L, 'polozenie')} co ${zJednostka(strop.rozklad.szerokosc, 'polozenie')}` : zJednostka(L, 'polozenie')}>
-        <PoleUkladu nazwa="Rozpiętość" jednostka="m" wartosc={L} miejsca={2} min={1} max={30} zmien={ustawRozpietoscBelki} />
-        {strop ? <PoleUkladu nazwa="Rozstaw belek" jednostka="m" wartosc={strop.rozklad.szerokosc} miejsca={2} min={0.3} max={15} zmien={(q, a) => ustawRozstawBelek(q, strop, a)} /> : null}
+        <PoleUkladu nazwa="Rozpiętość" jednostka="m" wartosc={L} miejsca={2} {...zakres('rozpietosc')} zmien={ustawRozpietoscBelki} />
+        {strop ? <PoleUkladu nazwa="Rozstaw belek" jednostka="m" wartosc={strop.rozklad.szerokosc} miejsca={2} {...zakres('rozstaw')} zmien={(q, a) => ustawRozstawBelek(q, strop, a)} /> : null}
       </WierszStali>
       {strop ? <WierszeStropu strop={strop} L={L} /> : null}
       <WierszStali grupa="profil" znak={ZNAK_GRUPY.przekroj} nazwa="Profil" streszczenie={profil}>

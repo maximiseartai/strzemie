@@ -45,9 +45,9 @@ test('przeciąganie zmienia mimośród, oś obojętną i liczby w tej samej klat
     el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientX: r.x + r.width / 2 + 14, clientY: r.y + r.height / 2 - 14 }));
     return [a, stan()];
   });
-  expect(po!.sila).not.toBe(przed!.sila);
-  expect(po!.liczby).not.toEqual(przed!.liczby);
-  expect(po!.pole).not.toBe(przed!.pole);
+  expect(po.sila).not.toBe(przed.sila);
+  expect(po.liczby).not.toEqual(przed.liczby);
+  expect(po.pole).not.toBe(przed.pole);
   await page.mouse.up();
 });
 

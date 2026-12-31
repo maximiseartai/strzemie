@@ -8,6 +8,7 @@ import {
   ukladyPodstawowe, wspolczynnik, znaczenieMetodySil, wykresJednostkowy, wykresPrzyczyny, wyrazWolny, type MetodaSil, type MetodaZapisu, type Oznaczenia, type Przyczyna, type Rownania,
 } from '@strzemie/metody';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
+import { wymagane } from '@strzemie/silnik/wspolne';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { jednostkaWykresu, krokKontroli, wezelWiezi } from './KrokKontroli.tsx';
@@ -178,7 +179,7 @@ const najpierwObciazenie = ({ uczelnia }: Oznaczenia): boolean => uczelnia === '
 
 const kolejnoscStanow = <S,>(o: Oznaczenia, stany: readonly S[], ileJedynek: number): S[] => (najpierwObciazenie(o) ? [...stany.slice(ileJedynek), ...stany.slice(0, ileJedynek)] : [...stany]);
 
-export const symbolZdjetej = (m: MetodaSil, i: number): string => symbolWiezi(m.zdjete[i]!, wezelWiezi(m));
+export const symbolZdjetej = (m: MetodaSil, i: number): string => symbolWiezi(wymagane(m.zdjete[i], `więź ${i + 1}`), wezelWiezi(m));
 
 const kolor = (wielkosc: 'M' | 'N', nr: number | null): ZnakStanu | undefined => {
   if (wielkosc === 'N') return undefined;
@@ -274,7 +275,7 @@ function TabelaNalozenia({ metoda: m, r, po, przyczyny, oznaczenia: o, wielkosc 
     // Siła w pręcie kratownicy jest na całej długości ta sama.
     return wielkosc === 'N' ? [{ gdzie: p.id, ...od! }] : [{ gdzie: `${p.od}, pręt ${p.id}`, ...od! }, { gdzie: `${p.do}, pręt ${p.id}`, ...dokad! }];
   }), [m, stany, po, wielkosc]);
-  const skala = najwiekszyModul(wiersze.flatMap((w) => [w.razem, w.p]));
+  const skala = najwiekszyModul(wiersze.flatMap((w) => [w.razem, w.p, ...r.X.map((X, i) => X * wymagane(w.x[i], 'rzędna od X'))]));
   const zero = (v: number) => bezResztek(v, skala);
   return (
     <div className={css.przewijana} tabIndex={0} role="region" aria-label="Wartości w punktach">

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { indeksPrzyczyny, jedynkaZMetodySil, nalozenie, tex4, type Drgania, type Oznaczenia } from '@strzemie/metody';
+import { wymagane } from '@strzemie/silnik/wspolne';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { grot } from '../schemat/ksztalty.ts';
 import type { KrokMetody } from './Krok.tsx';
@@ -19,7 +20,7 @@ export function SilyBezwladnosci({ d: { uklad, stopnie } }: { d: Drgania }) {
         <>
           <Schemat uklad={uklad} rzut={rzut} /><Podpory uklad={uklad} rzut={rzut} />
           {stopnie.map((s, i) => {
-            const wezel = uklad.wezly[s.nr]!;
+            const wezel = wymagane(uklad.wezly[s.nr], `węzeł ${s.wezel}`);
             const [x, y] = rzut.px(wezel.x, wezel.y);
             const [ux, uy] = s.kierunek === 'x' ? [1, 0] as const : [0, 1] as const;
             const [ax, ay] = [x + ux * (OD_MASY_PX + DLUGOSC_PX), y + uy * (OD_MASY_PX + DLUGOSC_PX)];
@@ -41,7 +42,8 @@ export function SilyBezwladnosci({ d: { uklad, stopnie } }: { d: Drgania }) {
 function ZMetodySil({ d, o }: { d: Drgania; o: Oznaczenia }) {
   const [wybrany, wybierz] = useState(0);
   const nr = Math.min(wybrany, d.stopnie.length - 1);
-  const wynik = useMemo(() => jedynkaZMetodySil(d, nr), [d, nr]);
+  const stopien = wymagane(d.stopnie[nr], `stopień swobody ${nr + 1}`);
+  const wynik = useMemo(() => jedynkaZMetodySil(d, stopien), [d, stopien]);
   const po = useMemo(() => wynik && nalozenie(wynik.metoda, ['sily'], wynik.rownania.X), [wynik]);
 
   if (!wynik || !po) return <p>Tego układu nie udało się rozłożyć na układ statycznie wyznaczalny.</p>;

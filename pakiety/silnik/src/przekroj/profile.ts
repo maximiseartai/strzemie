@@ -78,7 +78,7 @@ const otwor = (k: Kontur): Kontur => k.toReversed().map(odwrocona);
 
 /** @param polowa sama górna połowa dwuteownika, przecięta w środku wysokości */
 export function konturyProfilu({ seria, wymiary }: Profil, polowa = false): Kontur[] {
-  const w = wymiary as readonly [number, number, number, number, number, number, number, number];
+  const w = wymiary as readonly [number, number, number, number, number, r2?: number, nachylenie?: number, xtf?: number];
   switch (seria) {
     case 'IPE': case 'HEA': case 'HEB': case 'IPN': {
       const [h, b, tw, tf, r1, r2 = 0, nachylenie = 0, xtf = b / 4] = w;

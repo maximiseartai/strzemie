@@ -184,7 +184,7 @@ export function brylaPodpor(p: Powierzchnia): Bufor {
   const h = p.grubosc / 2000;
   for (const v of p.podpory) {
     if (p.praca === 'plyta' && v.rodzaj === 'slup' && 'a' in v && typeof v.a === 'number') {
-      const [a, b] = [v.a / 2000, (v.b as number) / 2000];
+      const [a, b] = [v.a / 2000, v.b / 2000];
       klocek([{ x: v.x - a, y: v.y - b }, { x: v.x + a, y: v.y - b }, { x: v.x + a, y: v.y + b }, { x: v.x - a, y: v.y + b }], -h - PODPARCIE, -h - 0.01);
       continue;
     }

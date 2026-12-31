@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { rozwiazPlyte, tex4, type BrzegPlyty, type PlytaKolowa, type RozwiazaniePlyty, type StanPlyty, type WynikPlyty } from '@strzemie/metody';
+import { pierwszy } from '@strzemie/silnik/wspolne';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { grot, kreskowanie, kreskowanieSciany } from '../schemat/ksztalty.ts';
@@ -8,7 +9,7 @@ import { ArkuszWlasnychDanych, type PropsWlasnychDanych } from './Arkusz.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { dana, W4 } from './liczby.ts';
 import { lamana, type Punkt } from './rysunek/index.ts';
-import { rozsunNapisy } from './rysunek/rozsun-napisy.ts';
+import { rozsunWRamce } from './rysunek/rozsun-napisy.ts';
 import { Tabela } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
@@ -101,7 +102,7 @@ const [WYS_PRZEKROJU, WYS_WYKRESU, POLOWA, LEWY, PRAWY, GRUBOSC_PX, SILA_PX] = [
 
 function Przekroj({ p, x, y }: { p: PlytaKolowa; x: (r: number) => number; y: number }) {
   const { promienM: a, promienOtworuM: b, brzegi, pierscien, qKNm2, silaWSrodkuKN } = p;
-  const strzalka = (px: number, wartosc: number, dlugosc: number, klucz: string) => <path key={klucz} d={`${lamana([[px, y - dlugosc], [px, y]])}${wartosc > 0 ? grot(px, y, 0, 1, 8) : grot(px, y - dlugosc, 0, -1, 8)}`} />;
+  const strzalka = ({ px, wartosc, dlugosc, klucz }: { px: number; wartosc: number; dlugosc: number; klucz: string }) => <path key={klucz} d={`${lamana([[px, y - dlugosc], [px, y]])}${wartosc > 0 ? grot(px, y, 0, 1, 8) : grot(px, y - dlugosc, 0, -1, 8)}`} />;
   const kawalki = b > 0 ? [[-a, -b], [b, a]] as const : [[-a, a]] as const;
   const strzalekQ = (od: number, dokad: number): number => Math.max(Math.round((x(dokad) - x(od)) / 28), 1);
 
@@ -120,9 +121,9 @@ function Przekroj({ p, x, y }: { p: PlytaKolowa; x: (r: number) => number; y: nu
       {[1, -1].map((s) => podpora(s * a, brzegi.zewnetrzny, s > 0 ? 1 : -1))}
       {b > 0 ? [1, -1].map((s) => podpora(s * b, brzegi.wewnetrzny, s > 0 ? -1 : 1)) : null}
       <g className={css.strzalkaSily} strokeWidth={1.25}>
-        {qKNm2 === 0 ? null : kawalki.map(([od, dokad]) => <g key={od}><path d={`M${x(od)} ${y - 20}H${x(dokad)}`} />{Array.from({ length: strzalekQ(od, dokad) + 1 }, (_, i) => strzalka(x(od) + ((x(dokad) - x(od)) * i) / strzalekQ(od, dokad), qKNm2, 20, `${od} ${i}`))}</g>)}
-        {pierscien.pKNm === 0 ? null : [1, -1].map((s) => strzalka(x(s * pierscien.promienM), pierscien.pKNm, SILA_PX + 14, `p${s}`))}
-        {silaWSrodkuKN === 0 || b > 0 ? null : strzalka(x(0), silaWSrodkuKN, SILA_PX + 22, 'P')}
+        {qKNm2 === 0 ? null : kawalki.map(([od, dokad]) => <g key={od}><path d={`M${x(od)} ${y - 20}H${x(dokad)}`} />{Array.from({ length: strzalekQ(od, dokad) + 1 }, (_, i) => strzalka({ px: x(od) + ((x(dokad) - x(od)) * i) / strzalekQ(od, dokad), wartosc: qKNm2, dlugosc: 20, klucz: `${od} ${i}` }))}</g>)}
+        {pierscien.pKNm === 0 ? null : [1, -1].map((s) => strzalka({ px: x(s * pierscien.promienM), wartosc: pierscien.pKNm, dlugosc: SILA_PX + 14, klucz: `p${s}` }))}
+        {silaWSrodkuKN === 0 || b > 0 ? null : strzalka({ px: x(0), wartosc: silaWSrodkuKN, dlugosc: SILA_PX + 22, klucz: 'P' })}
       </g>
       {qKNm2 === 0 ? null : <text className={css.kat} x={x(-a) - 6} y={y - 14} textAnchor="end">q = {dana(Math.abs(qKNm2))}</text>}
       {pierscien.pKNm === 0 ? null : <text className={css.kat} x={x(pierscien.promienM) + 6} y={y - SILA_PX - 8}>p = {dana(Math.abs(pierscien.pKNm))} kN/m</text>}
@@ -135,10 +136,11 @@ function Rysunek({ p, plyta: { stan } }: { p: PlytaKolowa; plyta: RozwiazaniePly
   const [ramka, szer, element] = useSzerokosc(900);
   const x = (r: number): number => LEWY + ((szer - LEWY - PRAWY) * (r + p.promienM)) / (2 * p.promienM);
   const rs = promienie(p);
+  const rs0 = pierwszy(rs, 'promień');
   const wyniki = rs.map((r) => ({ r, s: stan(r) }));
   const wys = WYS_PRZEKROJU + WYKRESY.length * WYS_WYKRESU;
 
-  useLayoutEffect(() => rozsunNapisy(element.current!));
+  useLayoutEffect(() => rozsunWRamce(element));
 
   return (
     <div ref={ramka} className={css.plotno}>
@@ -149,11 +151,11 @@ function Rysunek({ p, plyta: { stan } }: { p: PlytaKolowa; plyta: RozwiazaniePly
           const naj = najwieksza(rs, (r) => stan(r)[id]);
           const y = (v: number): number => os + ((wDol ? 1 : -1) * v * POLOWA) / (Math.abs(naj.v) || 1);
           const krzywa = (s: 1 | -1): Punkt[] => wyniki.map(({ r, s: q }) => [x(s * r), y(q[id])]);
-          const podpisy = [...new Set([rs[0]!, p.promienM, naj.rM])].flatMap((r) => (Math.abs(stan(r)[id]) > NIEWIDOCZNE * Math.abs(naj.v) ? [{ r, v: stan(r)[id] }] : []));
+          const podpisy = [...new Set([rs0, p.promienM, naj.rM])].flatMap((r) => (Math.abs(stan(r)[id]) > NIEWIDOCZNE * Math.abs(naj.v) ? [{ r, v: stan(r)[id] }] : []));
 
           return (
             <g key={id}>
-              {([1, -1] as const).map((s) => <path key={s} className={css.poleLinii} d={`${lamana([[x(s * rs[0]!), os], ...krzywa(s), [x(s * p.promienM), os]])}Z`} />)}
+              {([1, -1] as const).map((s) => <path key={s} className={css.poleLinii} d={`${lamana([[x(s * rs0), os], ...krzywa(s), [x(s * p.promienM), os]])}Z`} />)}
               {([1, -1] as const).map((s) => <path key={`l${s}`} className={css.liniaWplywu} d={lamana(krzywa(s))} />)}
               <path className={css.osKrzywej} d={lamana([[x(-p.promienM), os], [x(p.promienM), os]])} />
               <text className={css.nazwaWezla} x={x(-p.promienM) - 8} y={os + 4} textAnchor="end">{nazwa.replace('_r', 'ᵣ').replace('_φ', 'ᵩ').split(',')[0]}</text>
@@ -175,7 +177,7 @@ const NA_ILE_CZESCI = 8;
 function kroki(p: PlytaKolowa, plyta: RozwiazaniePlyty): KrokMetody[] {
   const { promienM: a, promienOtworuM: b, gruboscMm, EGPa, nu, brzegi, momentyKNm, qKNm2, silaWSrodkuKN, pierscien } = p;
   const { sztywnoscKNm: D, strefy, stan, reakcje, obciazenieKN } = plyta;
-  const od = promienie(p)[0]!;
+  const od = pierwszy(promienie(p), 'promień');
   const miejsca = Array.from({ length: NA_ILE_CZESCI + 1 }, (_, i) => od + ((a - od) * i) / NA_ILE_CZESCI);
   const reakcja = [...(reakcje.zewnetrzna === null ? [] : [`2\\pi \\cdot ${tex4(a)} \\cdot ${tex4(reakcje.zewnetrzna)}`]), ...(reakcje.wewnetrzna === null ? [] : [`2\\pi \\cdot ${tex4(b)} \\cdot ${reakcje.wewnetrzna < 0 ? `(${tex4(reakcje.wewnetrzna)})` : tex4(reakcje.wewnetrzna)}`])].join(' + ');
   const glowna = reakcje.zewnetrzna ?? reakcje.wewnetrzna ?? 0;

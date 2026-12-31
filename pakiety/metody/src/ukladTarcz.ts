@@ -1,3 +1,4 @@
+import { ostatni, wymagane } from '@strzemie/silnik/wspolne';
 import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import { ukladRownan } from './lancuch.ts';
 
@@ -82,13 +83,19 @@ const kluczWezelka = ([pion, poziom]: Wezelek): string => `${pion}:${poziom}`;
 
 export const linie = (odstepyM: readonly number[]): number[] => {
   const wynik = [0];
+  let razem = 0;
 
-  for (const o of odstepyM) wynik.push(wynik.at(-1)! + o);
+  for (const o of odstepyM) {
+    razem += o;
+    wynik.push(razem);
+  }
 
   return wynik;
 };
 
 const wiezyPodpory: Record<RodzajPodporyTarczy, readonly (readonly [number, number])[]> = { przegub: [[1, 0], [0, 1]], pretPionowy: [[0, 1]], pretPoziomy: [[1, 0]] };
+
+export const rozpietosc = (odstepyM: readonly number[]): number => ostatni(linie(odstepyM), 'linia schematu');
 
 export function punktySchematu({ odstepyPoziomoM, odstepyPionowoM, tarcze, prety, podpory }: SchematTarcz): Map<string, PunktSchematu> {
   const [xs, ys] = [linie(odstepyPoziomoM), linie(odstepyPionowoM)];
@@ -98,7 +105,7 @@ export function punktySchematu({ odstepyPoziomoM, odstepyPionowoM, tarcze, prety
   const wezelki = new Map([...wiezione, ...wspolne].map((w) => [kluczWezelka(w), w]));
   const poKolei = [...wezelki].toSorted(([, [x1, y1]], [, [x2, y2]]) => y2 - y1 || x1 - x2);
 
-  return new Map(poKolei.map(([klucz, [pion, poziom]], i) => [klucz, { klucz, nazwa: LITERY[i] ?? `Z${i - LITERY.length + 1}`, xM: xs[pion]!, yM: ys[poziom]! }]));
+  return new Map(poKolei.map(([klucz, [pion, poziom]], i) => [klucz, { klucz, nazwa: LITERY[i] ?? `Z${i - LITERY.length + 1}`, xM: wymagane(xs[pion], 'pionowa linia schematu'), yM: wymagane(ys[poziom], 'pozioma linia schematu') }]));
 }
 
 export interface ObciazenieSkupione {
@@ -125,6 +132,10 @@ interface Niewiadome {
   razem: number;
 }
 
+export const punktyTarczy = ({ obrys }: TarczaUkladu, punkty: ReadonlyMap<string, PunktSchematu>): PunktSchematu[] => [...punkty.values()].filter((p) => obrys.some((w) => kluczWezelka(w) === p.klucz));
+
+export const punktWezelka = (punkty: ReadonlyMap<string, PunktSchematu>, w: Wezelek): PunktSchematu => wymagane(punkty.get(kluczWezelka(w)), `punkt schematu ${kluczWezelka(w)}`);
+
 function niewiadome({ tarcze, prety, podpory }: SchematTarcz, punkty: ReadonlyMap<string, PunktSchematu>): Niewiadome {
   let razem = 0;
 
@@ -134,16 +145,16 @@ function niewiadome({ tarcze, prety, podpory }: SchematTarcz, punkty: ReadonlyMa
     return razem - ile;
   };
 
-  const naTarcze = tarcze.flatMap((t, tarcza) => [...new Set(t.obrys.map(kluczWezelka))].flatMap((k) => (punkty.has(k) ? [{ tarcza, punkt: punkty.get(k)!, nr: kolejne(2) }] : [])));
+  const naTarcze = tarcze.flatMap((t, tarcza) => punktyTarczy(t, punkty).map((punkt) => ({ tarcza, punkt, nr: kolejne(2) })));
 
   const wPretach = prety.map(([a, b]) => {
-    const [od, dokad] = [punkty.get(kluczWezelka(a))!, punkty.get(kluczWezelka(b))!];
+    const [od, dokad] = [punktWezelka(punkty, a), punktWezelka(punkty, b)];
     const L = Math.hypot(dokad.xM - od.xM, dokad.yM - od.yM);
 
     return { od, do: dokad, nr: kolejne(1), kierunek: [(dokad.xM - od.xM) / L, (dokad.yM - od.yM) / L] as const };
   });
 
-  const wPodporach = podpory.map(({ punkt, rodzaj }) => ({ punkt: punkty.get(kluczWezelka(punkt))!, rodzaj, nr: kolejne(wiezyPodpory[rodzaj].length) }));
+  const wPodporach = podpory.map(({ punkt, rodzaj }) => ({ punkt: punktWezelka(punkty, punkt), rodzaj, nr: kolejne(wiezyPodpory[rodzaj].length) }));
 
   return { naTarcze, prety: wPretach, podpory: wPodporach, razem };
 }
@@ -164,11 +175,11 @@ interface Zebrane {
 
 function rownania(schemat: SchematTarcz, n: Niewiadome, punkty: ReadonlyMap<string, PunktSchematu>, obciazenia: readonly ObciazenieTarczy[], rozmiarM: number): Zebrane[] {
   const nowe = (wyrazy: readonly (readonly [number, number])[], prawa = 0): Zebrane => {
-    const wiersz = new Float64Array(n.razem);
+    const suma = new Map<number, number>();
 
-    for (const [nr, v] of wyrazy) wiersz[nr]! += v;
+    for (const [nr, v] of wyrazy) suma.set(nr, (suma.get(nr) ?? 0) + v);
 
-    return { wiersz, prawa };
+    return { wiersz: Float64Array.from({ length: n.razem }, (_, nr) => suma.get(nr) ?? 0), prawa };
   };
 
   const tarcz = schemat.tarcze.flatMap((_, t) => {
@@ -197,7 +208,7 @@ export function rozwiazTarcze(schemat: SchematTarcz, obciazenia: readonly Obciaz
   const punkty = punktySchematu(schemat);
   const n = niewiadome(schemat, punkty);
   const liczba = policzWiezi(schemat, n, punkty);
-  const rozmiarM = Math.max(linie(schemat.odstepyPoziomoM).at(-1)!, linie(schemat.odstepyPionowoM).at(-1)!);
+  const rozmiarM = Math.max(rozpietosc(schemat.odstepyPoziomoM), rozpietosc(schemat.odstepyPionowoM));
   const warunki = rownania(schemat, n, punkty, obciazenia, rozmiarM);
   const r = ukladRownan(n.razem, NIEZALEZNE);
 
@@ -210,7 +221,7 @@ export function rozwiazTarcze(schemat: SchematTarcz, obciazenia: readonly Obciaz
 
   const x = r.rozwiazanie();
   const skala = najwiekszyModul([...x]);
-  const v = (nr: number): number => bezResztek(x[nr]!, skala);
+  const v = (nr: number): number => bezResztek(wymagane(x[nr], 'siła w więzi'), skala);
 
   return {
     ...wynik,

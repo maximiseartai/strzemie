@@ -105,7 +105,7 @@ describe('ocena odpowiedzi', () => {
   });
 });
 
-const calyTekst = (p: Pytanie): string => [p.tresc.tekst, ...opcje(p.odpowiedz), odpowiedzSlownie(p.odpowiedz), p.krok.opis, p.krok.zrodlo].join(' ');
+const calyTekst = (p: Pytanie): string => [p.tresc.tekst, ...opcje(p.odpowiedz), odpowiedzSlownie(p.odpowiedz), p.krok.opis, p.krok.zrodlo, p.zmiana?.powod.tekst ?? ''].join(' ');
 
 describe('losowe ramy', () => {
   it.each([1, 2, 5, 8])('rama %d: każda odpowiedź istnieje, ma źródło i wychodzi tak samo policzona od nowa', (ziarno) => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { losowe } from './pomoc.ts';
+import { ostatni, wymagane } from '../src/wymagane.ts';
 import { sprawdzDroge, wszystkieZDrogi } from './sprawdz-droge.ts';
 import {
   krokiUplastycznienia, Liczba, momentPrzekroju, PROFILE, przekrojKlockow, rdzenieOdPlastycznego, rdzenSprezysty, sigmaUplastyczniona, uplastycznienie, wskaznikPlastyczny,
@@ -15,8 +16,10 @@ interface Policzony {
   u: Uplastycznienie;
 }
 
+const zKlockow = (klocki: readonly Klocek[]): PrzekrojKlockow => wymagane(przekrojKlockow(klocki), 'przekrój');
+
 function policz(klocki: readonly Klocek[]): Policzony {
-  const p = przekrojKlockow(klocki)!;
+  const p = zKlockow(klocki);
   const w = uplastycznienie(p);
 
   if (!w.ok) throw new Error(w.powod);
@@ -54,14 +57,13 @@ describe('moment graniczny ze wzorów zamkniętych', () => {
 
 describe('wskaźnik plastyczny z tablic kształtowników', () => {
   it.each([['IPE 300', 628.4], ['HEB 200', 642.5], ['HEA 300', 1383], ['I 300', 762], ['C 200', 228], ['RK 100x100x5', 66.4], ['RO 114.3x5', 59.8]] as const)('%s ma w tablicach %d cm³', (nazwa, Wpl) => {
-    const profil = PROFILE.get(nazwa);
+    const policzony = wskaznikPlastyczny(wymagane(PROFILE.get(nazwa), nazwa));
 
-    expect(profil, nazwa).toBeDefined();
-    expect(wskaznikPlastyczny(profil!)! / Wpl).toBeCloseTo(1, 2);
+    expect(wymagane(policzony, `wskaźnik ${nazwa}`) / Wpl).toBeCloseTo(1, 2);
   });
 
   it('kątownik zgina się na ukos, więc jednej liczby nie ma', () => {
-    expect(wskaznikPlastyczny([...PROFILE.values()].find((q) => q.seria === 'LR')!)).toBeNull();
+    expect(wskaznikPlastyczny(wymagane([...PROFILE.values()].find((q) => q.seria === 'LR'), 'kątownik'))).toBeNull();
   });
 });
 
@@ -80,7 +82,7 @@ function zPaskow(szerokosc: (y: number) => number, od: number, dokad: number, si
 describe('strefa sprężysta', () => {
   it.each([1, 1.1, 1.25, 1.4, 1.49])('prostokąt przy M = %d·M_el ma strefę h·√(3 − 2M/M_el)', (razy) => {
     const { p, u } = policz([prostokat(100, 240)]);
-    const r = rdzenSprezysty(p, u, 235, razy * momentPrzekroju(u.WelCm3, 235))!;
+    const r = wymagane(rdzenSprezysty(p, u, 235, razy * momentPrzekroju(u.WelCm3, 235)), 'strefa sprężysta');
 
     expect(r.doMm - r.odMm).toBeCloseTo(240 * Math.sqrt(3 - 2 * razy), 4);
   });
@@ -99,7 +101,7 @@ describe('strefa sprężysta', () => {
     const rdzenie = rdzenieOdPlastycznego(p, u, 12);
 
     expect(rdzenie.at(0)).toMatchObject({ udzialM0: 1, odMm: u.osPlastycznaMm, doMm: u.osPlastycznaMm });
-    expect(rdzenie.at(-1)!.udzialM0).toBeCloseTo(2 / 3, 9);
+    expect(ostatni(rdzenie, 'rdzeń').udzialM0).toBeCloseTo(2 / 3, 9);
 
     for (const { udzialM0, odMm, doMm } of rdzenie) expect(doMm - odMm).toBeCloseTo(240 * Math.sqrt(3 * (1 - udzialM0)), 4);
   });
@@ -121,7 +123,7 @@ describe('strefa sprężysta', () => {
       const { p, u } = policz(klocki);
       const [f, znak] = [r.miedzy(100, 500), r.z([1, -1])];
       const MKNm = znak * momentPrzekroju(u.WelCm3 + (u.WplCm3 - u.WelCm3) * r.miedzy(0.02, 0.98), f);
-      const zebrane = zPaskow(szerokosc, od, dokad, sigmaUplastyczniona(rdzenSprezysty(p, u, f, MKNm)!, f, MKNm));
+      const zebrane = zPaskow(szerokosc, od, dokad, sigmaUplastyczniona(wymagane(rdzenSprezysty(p, u, f, MKNm), 'strefa sprężysta'), f, MKNm));
 
       expect(Math.abs(zebrane.N) / zebrane.najwiekszaSila).toBeLessThan(1e-3);
       expect(zebrane.MKNm / MKNm).toBeCloseTo(1, 3);
@@ -130,8 +132,8 @@ describe('strefa sprężysta', () => {
 });
 
 it('przekrój niesymetryczny i klocki, które na siebie zachodzą, dostają powód zamiast liczby', () => {
-  expect(uplastycznienie(przekrojKlockow([prostokat(20, 200, 0, 100), prostokat(100, 20, 60, 10)])!)).toEqual({ ok: false, powod: 'ukosnie' });
-  expect(uplastycznienie(przekrojKlockow([prostokat(20, 200), prostokat(100, 20)])!)).toEqual({ ok: false, powod: 'zachodza' });
+  expect(uplastycznienie(zKlockow([prostokat(20, 200, 0, 100), prostokat(100, 20, 60, 10)]))).toEqual({ ok: false, powod: 'ukosnie' });
+  expect(uplastycznienie(zKlockow([prostokat(20, 200), prostokat(100, 20)]))).toEqual({ ok: false, powod: 'zachodza' });
 });
 
 it('ceownik ma tylko poziomą oś symetrii i to wystarcza', () => {

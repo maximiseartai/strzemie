@@ -122,7 +122,7 @@ function zapiszZmiane(surowa: Json, opis: string, kto: string): Odpowiedz {
   const { tresc: przed } = dokument();
 
   if (!tenSamRodzaj(przed, nowa.tresc)) return odmowa(zdanie`Nic nie zmieniono. Na ekranie jest ${cudze(slowa(przed).mianownik)}, a zmiana dotyczy czegoś innego.`);
-  const po = zachowajWspolne(przed, { ...nowa.tresc, agent: przed.agent } as Tresc);
+  const po = zachowajWspolne(przed, { ...nowa.tresc, agent: przed.agent });
 
   if (po === przed) return { stan: 'nic' };
   zakoncz();

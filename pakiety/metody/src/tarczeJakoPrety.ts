@@ -1,5 +1,6 @@
+import { pierwszy } from '@strzemie/silnik/wspolne';
 import { OGRANICZENIA, type Uklad } from '@strzemie/uklady';
-import { punktySchematu, skupione, type ObciazenieTarczy, type PunktSchematu, type SchematTarcz, type Wezelek } from './ukladTarcz.ts';
+import { punktWezelka, punktyTarczy, punktySchematu, skupione, type ObciazenieTarczy, type SchematTarcz } from './ukladTarcz.ts';
 
 type Wezel = Uklad['wezly'][number];
 
@@ -12,14 +13,14 @@ const WOLNE = { x: 'wolny', y: 'wolny', z: 'wolny', wokolX: 'wolny', wokolY: 'wo
 const trzyma = (tak: boolean): 'zablokowany' | 'wolny' => (tak ? 'zablokowany' : 'wolny');
 
 export const nazwaCialaTarcz = (prety: readonly string[]): string => {
-  const [rodzaj, nazwa] = prety[0]!.split(' ');
+  const pret = pierwszy(prety, 'pręt tarczy');
+  const [rodzaj, nazwa] = pret.split(' ');
 
-  return rodzaj === 'pręt' ? prety[0]! : `tarcza ${nazwa}`;
+  return rodzaj === 'pręt' ? pret : `tarcza ${nazwa}`;
 };
 
 export function tarczeJakoPrety(schemat: SchematTarcz, obciazenia: readonly ObciazenieTarczy[]): Uklad {
   const punkty = punktySchematu(schemat);
-  const punkt = ([pion, poziom]: Wezelek): PunktSchematu | undefined => punkty.get(`${pion}:${poziom}`);
   const przegub = { obrot: 'wolny' } as const;
   const wezly: Wezel[] = [];
   const prety: Pret[] = [];
@@ -31,8 +32,9 @@ export function tarczeJakoPrety(schemat: SchematTarcz, obciazenia: readonly Obci
     wezly.push({ id: nazwa, x: xM, y: yM, z: 0, ...(rodzaje.length > 0 && { podpora: { wiezy } }) });
   }
 
-  for (const [tarcza, { nazwa, obrys }] of schemat.tarcze.entries()) {
-    const naTarczy = [...new Set(obrys.map(punkt))].flatMap((p) => (p ? [p] : []));
+  for (const [tarcza, opis] of schemat.tarcze.entries()) {
+    const { nazwa } = opis;
+    const naTarczy = punktyTarczy(opis, punkty);
     const srodek = `środek ${nazwa}`;
     const sredni = (os: 'xM' | 'yM', i: 0 | 1): number => naTarczy.reduce((s, p) => s + p[os], 0) / naTarczy.length + NIE_W_NAROZU[i];
     wezly.push({ id: srodek, x: sredni('xM', 0), y: sredni('yM', 1), z: 0 });
@@ -47,7 +49,10 @@ export function tarczeJakoPrety(schemat: SchematTarcz, obciazenia: readonly Obci
     }
   }
 
-  for (const [a, b] of schemat.prety) prety.push({ id: `pręt ${punkt(a)!.nazwa}${punkt(b)!.nazwa}`, od: punkt(a)!.nazwa, do: punkt(b)!.nazwa, przekroj: '1', koniecOd: przegub, koniecDo: przegub });
+  for (const [a, b] of schemat.prety) {
+    const [od, dokad] = [punktWezelka(punkty, a).nazwa, punktWezelka(punkty, b).nazwa];
+    prety.push({ id: `pręt ${od}${dokad}`, od, do: dokad, przekroj: '1', koniecOd: przegub, koniecDo: przegub });
+  }
 
   return {
     rodzaj: 'uklad', wersja: 2, nazwa: 'Układ tarcz', ruchy: [...OGRANICZENIA.plaski], wezly, prety, materialy: [], przekroje: [{ id: '1', rodzaj: 'sztywnosc', EI: 1e4, EA: 1e5 }],

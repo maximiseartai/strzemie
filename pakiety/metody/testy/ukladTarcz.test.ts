@@ -1,3 +1,4 @@
+import { wymagane } from '@strzemie/silnik/wspolne';
 import { policzUklad, skalaSil, stanTeraz } from '@strzemie/uklady';
 import { describe, expect, it } from 'vitest';
 import { losowe } from '../../silnik/testy/pomoc.ts';
@@ -6,7 +7,9 @@ import { nazwaCialaTarcz, niezmiennosc, obciazenieStartowe, rozwiazTarcze, SCHEM
 
 const numerowane = SCHEMATY_TARCZ.map((schemat, i) => [i + 1, schemat] as const);
 
-const dowod = (schemat: SchematTarcz) => niezmiennosc(policz(tarczeJakoPrety(schemat, [])).model, nazwaCialaTarcz)!;
+const dowod = (schemat: SchematTarcz) => wymagane(niezmiennosc(policz(tarczeJakoPrety(schemat, [])).model, nazwaCialaTarcz), 'dowód niezmienności');
+
+const silyUkladu = (...dane: Parameters<typeof rozwiazTarcze>) => wymagane(rozwiazTarcze(...dane).sily, 'siły w więzach');
 
 describe('szesnaście schematów z ćwiczeń', () => {
   it.each(numerowane)('schemat %d: więzi jest tyle co stopni swobody, a reguły dwóch i trzech tarcz dowodzą niezmienności', (_, schemat) => {
@@ -41,7 +44,7 @@ describe('szesnaście schematów z ćwiczeń', () => {
         if (skala > 5e3) continue;
 
         for (const { od, do: dokad, silaKN } of nasze.sily.prety) {
-          const pret = wynik.model.numerPreta.get(`pręt ${od.nazwa}${dokad.nazwa}`)!;
+          const pret = wymagane(wynik.model.numerPreta.get(`pręt ${od.nazwa}${dokad.nazwa}`), 'pręt ramy');
 
           expect(Math.abs(wPunkcie({ wynik, stan: rama, mnozniki: [1] }, pret, 'N', 0) - silaKN) / skala, `schemat ${nr}, pręt ${od.nazwa}${dokad.nazwa}`).toBeLessThan(1e-5);
           porownane++;
@@ -54,13 +57,13 @@ describe('szesnaście schematów z ćwiczeń', () => {
 
   it.each(numerowane)('schemat %d: każda tarcza i cały układ są w równowadze', (_, schemat) => {
     const obciazenia = obciazenieStartowe(schemat);
-    const { sily } = rozwiazTarcze(schemat, obciazenia);
+    const sily = silyUkladu(schemat, obciazenia);
     const [Fx, Fy] = [6, -10];
 
-    expect(sily!.reakcje.reduce((s, q) => s + q.poziomoKN, 0)).toBeCloseTo(-Fx, 8);
-    expect(sily!.reakcje.reduce((s, q) => s + q.pionowoKN, 0)).toBeCloseTo(-Fy, 8);
+    expect(sily.reakcje.reduce((s, q) => s + q.poziomoKN, 0)).toBeCloseTo(-Fx, 8);
+    expect(sily.reakcje.reduce((s, q) => s + q.pionowoKN, 0)).toBeCloseTo(-Fy, 8);
 
-    for (const [t, naTarczy] of sily!.naTarcze.entries()) {
+    for (const [t, naTarczy] of sily.naTarcze.entries()) {
       const swoje = obciazenia.flatMap((o) => (o.rodzaj === 'sila' && o.tarcza === t ? [{ xM: o.xM, yM: o.yM, X: o.katStopnie === 0 ? o.PkN : 0, Y: o.katStopnie === -90 ? -o.PkN : 0 }] : []));
       const wszystkie = [...swoje, ...naTarczy.map((q) => ({ xM: q.punkt.xM, yM: q.punkt.yM, X: q.poziomoKN, Y: q.pionowoKN }))];
 
@@ -75,7 +78,7 @@ const BELKA: SchematTarcz = { odstepyPoziomoM: [2, 3], odstepyPionowoM: [1], tar
 
 describe('układy, które nie stoją albo mają za dużo więzi', () => {
   it('trzy równoległe pręty podporowe: liczba więzi się zgadza, a tarcza i tak odjedzie', () => {
-    const { liczba, stan, sily } = rozwiazTarcze({ ...BELKA, podpory: [[0, 0], [1, 0], [2, 0]].map(([x, y]) => ({ punkt: [x!, y!] as const, rodzaj: 'pretPionowy' })) }, []);
+    const { liczba, stan, sily } = rozwiazTarcze({ ...BELKA, podpory: [0, 1, 2].map((x) => ({ punkt: [x, 0], rodzaj: 'pretPionowy' })) }, []);
 
     expect([liczba.wiezi, liczba.stopniSwobody, stan, sily]).toEqual([3, 3, 'chwiejny', null]);
   });
@@ -98,7 +101,7 @@ describe('układy, które nie stoją albo mają za dużo więzi', () => {
 });
 
 it('belka z siłą: reakcje Pb/L i Pa/L', () => {
-  const { sily } = rozwiazTarcze({ ...BELKA, podpory: [{ punkt: [0, 0], rodzaj: 'przegub' }, { punkt: [2, 0], rodzaj: 'pretPionowy' }] }, [{ rodzaj: 'ciagle', tarcza: 0, xM: 0, yM: 1, dlugoscM: 2, kierunek: 'poziomo', qKNm: 5 }]);
+  const sily = silyUkladu({ ...BELKA, podpory: [{ punkt: [0, 0], rodzaj: 'przegub' }, { punkt: [2, 0], rodzaj: 'pretPionowy' }] }, [{ rodzaj: 'ciagle', tarcza: 0, xM: 0, yM: 1, dlugoscM: 2, kierunek: 'poziomo', qKNm: 5 }]);
 
-  expect(sily!.reakcje.map((q) => [q.poziomoKN, q.pionowoKN])).toEqual([[0, expect.closeTo(8, 9)], [0, expect.closeTo(2, 9)]]);
+  expect(sily.reakcje.map((q) => [q.poziomoKN, q.pionowoKN])).toEqual([[0, expect.closeTo(8, 9)], [0, expect.closeTo(2, 9)]]);
 });

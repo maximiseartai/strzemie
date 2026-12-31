@@ -23,7 +23,7 @@ function* znaczniki(xml: string, nazwa: string): Generator<[atrybuty: string, wn
 const atrybut = (a: string, nazwa: string): string | undefined => { const m = new RegExp(`(?:^|\\s)${nazwa}="([^"]*)"`).exec(a); return m ? zXml(m[1]!) : undefined; };
 const tekst = (xml: string): string => [...znaczniki(xml.replace(/<(?:\w+:)?rPh[\s\S]*?<\/(?:\w+:)?rPh>/g, ''), 't')].map(([, t]) => zXml(t)).join('');
 
-const kolumna = (adres: string): number => [...adres.replace(/\d+$/, '')].reduce((s, z) => 26 * s + z.charCodeAt(0) - 64, 0) - 1;
+const kolumna = (adres: string): number => Array.from(adres.replace(/\d+$/, '')).reduce((s, z) => 26 * s + z.charCodeAt(0) - 64, 0) - 1;
 const litery = (k: number): string => (k < 26 ? '' : litery(Math.floor(k / 26) - 1)) + String.fromCharCode(65 + (k % 26));
 
 export async function czytajXlsx(bajty: Uint8Array<ArrayBuffer>): Promise<Arkusz[]> {

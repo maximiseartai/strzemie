@@ -1,14 +1,17 @@
+import { wymagane } from '@strzemie/silnik/wspolne';
 import type { ObciazenieTarczy, PodporaTarczy, RodzajPodporyTarczy, SchematTarcz, TarczaUkladu, Wezelek } from './ukladTarcz.ts';
 
 const RZYMSKIE = ['I', 'II', 'III', 'IV'] as const;
+
+const rzymska = (i: number): string => wymagane(RZYMSKIE[i], `numer tarczy ${i + 1}`);
 
 type Obrys = readonly Wezelek[];
 
 const prostokat = ([x0, y0]: Wezelek, [x1, y1]: Wezelek, naBokach: { dol?: readonly number[]; gora?: readonly number[] } = {}): Obrys => [[x0, y0], ...(naBokach.dol ?? []).map((x): Wezelek => [x, y0]), [x1, y0], [x1, y1], ...(naBokach.gora ?? []).toReversed().map((x): Wezelek => [x, y1]), [x0, y1]];
 
-const pelne = (...obrysy: readonly Obrys[]): TarczaUkladu[] => obrysy.map((obrys, i) => ({ nazwa: RZYMSKIE[i]!, obrys }));
+const pelne = (...obrysy: readonly Obrys[]): TarczaUkladu[] => obrysy.map((obrys, i) => ({ nazwa: rzymska(i), obrys }));
 
-const pretowe = (...obrysy: readonly Obrys[]): TarczaUkladu[] => obrysy.map((obrys, i) => ({ nazwa: RZYMSKIE[i]!, obrys, otwarta: true }));
+const pretowe = (...obrysy: readonly Obrys[]): TarczaUkladu[] => obrysy.map((obrys, i) => ({ nazwa: rzymska(i), obrys, otwarta: true }));
 
 const podpory = (...opis: readonly (readonly [Wezelek, ...RodzajPodporyTarczy[]])[]): PodporaTarczy[] => opis.flatMap(([punkt, ...rodzaje]) => rodzaje.map((rodzaj) => ({ punkt, rodzaj })));
 
@@ -100,13 +103,15 @@ export const SCHEMATY_TARCZ: readonly SchematTarcz[] = [
 const suma = (odstepy: readonly number[], ile: number): number => odstepy.slice(0, ile).reduce((s, v) => s + v, 0);
 
 export function obciazenieStartowe({ tarcze, odstepyPoziomoM, odstepyPionowoM }: SchematTarcz): ObciazenieTarczy[] {
-  const naTarczy = (tarcza: number, PkN: number, katStopnie: number): ObciazenieTarczy => {
-    const { obrys } = tarcze[tarcza]!;
+  const naTarczy = (tarcza: number, sila: { PkN: number; katStopnie: number }): ObciazenieTarczy => {
+    const { obrys } = wymagane(tarcze[tarcza], `tarcza ${tarcza + 1}`);
     const najwyzej = Math.max(...obrys.map(([, y]) => y));
-    const [skrajny, drugi] = obrys.filter(([, y]) => y === najwyzej).map(([x]) => suma(odstepyPoziomoM, x)).toSorted((a, b) => b - a);
+    const naGorze = obrys.flatMap(([x, y]) => (y === najwyzej ? [suma(odstepyPoziomoM, x)] : []));
+    const skrajny = Math.max(...naGorze);
+    const drugi = Math.max(...naGorze.filter((x) => x < skrajny));
 
-    return { rodzaj: 'sila', tarcza, xM: drugi === undefined ? skrajny! : (skrajny! + drugi) / 2, yM: suma(odstepyPionowoM, najwyzej), PkN, katStopnie };
+    return { rodzaj: 'sila', tarcza, xM: Number.isFinite(drugi) ? (skrajny + drugi) / 2 : skrajny, yM: suma(odstepyPionowoM, najwyzej), ...sila };
   };
 
-  return [naTarczy(0, 10, -90), naTarczy(tarcze.length - 1, 6, 0)];
+  return [naTarczy(0, { PkN: 10, katStopnie: -90 }), naTarczy(tarcze.length - 1, { PkN: 6, katStopnie: 0 })];
 }

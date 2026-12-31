@@ -1,4 +1,5 @@
-import { obciazenieStartowe, SCHEMATY_TARCZ, type ObciazenieTarczy } from '@strzemie/metody';
+import { obciazenieStartowe, SCHEMATY_TARCZ, type ObciazenieTarczy, type SchematTarcz } from '@strzemie/metody';
+import { wymagane } from '@strzemie/silnik/wspolne';
 
 export interface ZadanieTarcz {
   nr: number;
@@ -7,8 +8,10 @@ export interface ZadanieTarcz {
   obciazenia: readonly ObciazenieTarczy[];
 }
 
+export const schematNr = (nr: number): SchematTarcz => wymagane(SCHEMATY_TARCZ[nr], `schemat ${nr + 1}`);
+
 export const zadanieTarcz = (nr: number): ZadanieTarcz => {
-  const schemat = SCHEMATY_TARCZ[nr]!;
+  const schemat = schematNr(nr);
 
   return { nr, odstepyPoziomoM: schemat.odstepyPoziomoM, odstepyPionowoM: schemat.odstepyPionowoM, obciazenia: obciazenieStartowe(schemat) };
 };

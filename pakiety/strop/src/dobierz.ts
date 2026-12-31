@@ -249,5 +249,5 @@ function dobranaStopa(t: Teczka, stopa: Stopa, sztuki: readonly SilySztuki[], co
     const [{ B, L, h }] = wieksza.stopa.stopnie as [(typeof wieksza.stopa.stopnie)[number]];
     return { ...reszta, B, L, wysokosc: h, zbrojenie: wieksza.stopa.zbrojenie, ...(Object.keys(ustawienia).length > 0 && { ustawienia }) };
   }
-  return { ...stopa, zbrojenie: (prety?.stopa ?? dane?.stopa)?.zbrojenie ?? stopa.zbrojenie } as Stopa;
+  return { ...stopa, zbrojenie: (prety?.stopa ?? dane?.stopa)?.zbrojenie ?? stopa.zbrojenie };
 }

@@ -4,11 +4,11 @@ Agent (Claude Code, Codex, T3 Code, Antigravity albo inny klient MCP) pracuje w 
 
 ## Jak połączyć
 
-1. `npm start`, potem menu pod nazwą belki, `Agent`, `Włącz agenta`.
+1. Otwórz aplikację na komputer albo uruchom `npm start`, potem menu pod nazwą belki, `Agent`, `Włącz agenta`.
 2. Skopiuj polecenie dla swojego programu i wklej je w terminalu.
 3. Napisz agentowi na przykład „zrób strop 20 na 13 metrów i dobierz pręty”.
 
-Zmianę położenia katalogu z programem albo danych poznaje się po tym, że agent nie startuje: trzeba skopiować polecenie jeszcze raz. Po aktualizacji Strzemienia agenta uruchamia się ponownie. W wersji na stronie agenta nie ma, bo potrzebuje on programu na tym samym komputerze.
+Aplikacja na komputer nie potrzebuje do tego Node ([PULPIT.md](PULPIT.md)). Zmianę położenia katalogu z programem albo danych poznaje się po tym, że agent nie startuje: trzeba skopiować polecenie jeszcze raz. Po aktualizacji Strzemienia agenta uruchamia się ponownie. W wersji na stronie agenta nie ma, bo potrzebuje on programu na tym samym komputerze.
 
 ## Czego nie zrobi
 
@@ -55,6 +55,7 @@ Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową
 | Nic nie ginie przy dwóch oknach, spóźnionych odpowiedziach, zamkniętej karcie, restarcie programu i ruchu człowieka | `aplikacja/web/testy/agent-symulacja.test.ts` |
 | Tylko ten komputer, z tokenem, bez obcych stron | `aplikacja/serwer/testy/agent.test.ts` |
 | Wyłączony agent nie ma adresu, pliku ani kodu na stronie | `aplikacja/web/e2e/agent-most.test.ts` |
+| Polecenie ze strony działa w zainstalowanej aplikacji, bez Node | `aplikacja/pulpit/e2e/agent.test.ts` |
 
 ## Nowe narzędzie
 
