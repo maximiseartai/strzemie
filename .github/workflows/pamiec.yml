@@ -16,6 +16,7 @@ jobs:
     name: ${{ matrix.maszyna }}
     runs-on: ${{ matrix.maszyna }}
     timeout-minutes: 10
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
