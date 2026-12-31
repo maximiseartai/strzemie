@@ -1,3 +1,4 @@
+import type { PrzekrojStalowy } from './przekroj-stalowy.ts';
 import type { PrzekrojDwuteowy } from './przekroj.ts';
 
 export type MetodaZwichrzenia = 'walcowane' | 'ogolna';
@@ -16,6 +17,8 @@ const krepy = ({ h, b }: Pick<PrzekrojDwuteowy, 'h' | 'b'>): boolean => h / b <=
 
 export const krzywaZwichrzenia = (p: Pick<PrzekrojDwuteowy, 'h' | 'b'>, metoda: MetodaZwichrzenia): KrzywaZwichrzenia =>
   (metoda === 'walcowane' ? (krepy(p) ? 'b' : 'c') : krepy(p) ? 'a' : 'b');
+
+export const krzywaDowolnego = (p: PrzekrojStalowy, metoda: MetodaZwichrzenia): KrzywaZwichrzenia => (p.rodzaj === 'dwuteownik' ? krzywaZwichrzenia(p, metoda) : 'd');
 
 export interface WspolczynnikZwichrzenia {
   lambda: number;

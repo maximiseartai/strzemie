@@ -1,18 +1,19 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { CZASY, wierszCzasu } from '../ci/czasy.ts';
+import { mojaCzesc, wczytajCzesc, zCzasem } from '../ci/podzial.ts';
 import { ustapEkranowi } from '../ustap-ekranowi.ts';
+import { zmienionyKod } from './deklaracje.ts';
 import { regulyKonfiguracji, wczytajModele, zostawReguly, type Model } from './opis.ts';
-import { policzSkroty, zmienione } from './skroty.ts';
-import { sprawdzModel, znajdzNarzedzia, type Narzedzia, type Werdykt } from './tlc.ts';
+import { PROB_NARAZ_NA_GITHUBIE, sprawdzModel, znajdzNarzedzia, type Narzedzia, type Werdykt } from './tlc.ts';
 import { brakiUmiejetnosci } from './umiejetnosc.ts';
 
 const KATALOG = join(import.meta.dirname, '../..');
 
-const NARAZ = process.env.CI === undefined ? 2 : availableParallelism();
+const NARAZ = process.env.CI === undefined ? 2 : PROB_NARAZ_NA_GITHUBIE;
 
 interface Proba {
   readonly opis: string;
@@ -46,11 +47,12 @@ async function przeprowadz(narzedzia: Narzedzia, kolejka: readonly Proba[]): Pro
 
   await Promise.all(Array.from({ length: NARAZ }, async () => {
     for (let proba = czekaja.shift(); proba !== undefined; proba = czekaja.shift()) {
-      const werdykt = await sprawdzModel(narzedzia, proba);
+      const start = performance.now();
+      const werdykt = await sprawdzModel(narzedzia, { ...proba, watkow: proba.spodziewane === 'trzyma' ? NARAZ : 1 });
       const dobrze = werdykt.stan === proba.spodziewane;
 
       if (!dobrze) zle += 1;
-      console.log(`${dobrze ? 'ok ' : 'ZLE'} ${proba.opis}: ${opisWerdyktu(werdykt)}`);
+      console.log(`${dobrze ? 'ok ' : 'ZLE'} ${proba.opis}: ${opisWerdyktu(werdykt)}\n${wierszCzasu('modele', proba.opis, (performance.now() - start) / 1000)}`);
     }
   }));
 
@@ -60,7 +62,11 @@ async function przeprowadz(narzedzia: Narzedzia, kolejka: readonly Proba[]): Pro
 const zDysku = (plik: string): string => readFileSync(join(KATALOG, plik), 'utf8');
 
 function zCommita(commit: string): (plik: string) => string {
-  return (plik) => execFileSync('git', ['show', `${commit}:${plik}`], { cwd: KATALOG, encoding: 'utf8', maxBuffer: 2 ** 28 });
+  return (plik) => {
+    const { status, stdout } = spawnSync('git', ['show', `${commit}:${plik}`], { cwd: KATALOG, encoding: 'utf8', maxBuffer: 2 ** 28 });
+
+    return status === 0 ? stdout : '';
+  };
 }
 
 function potwierdz({ obszar, plikOpisu, opis }: Model): void {
@@ -68,25 +74,20 @@ function potwierdz({ obszar, plikOpisu, opis }: Model): void {
 
   if (niezapisane !== '') throw new Error(`${obszar}: potwierdza się commit, a ten kod nie jest jeszcze zapisany:\n${niezapisane}`);
   const commit = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { cwd: KATALOG, encoding: 'utf8' }).trim();
-  writeFileSync(join(KATALOG, plikOpisu), `${JSON.stringify({ ...opis, potwierdzono: commit, skroty: policzSkroty(opis.kod, zDysku) }, null, 2)}\n`);
+  zmienionyKod(opis.kod, zDysku, zDysku);
+  writeFileSync(join(KATALOG, plikOpisu), `${JSON.stringify({ ...opis, potwierdzono: commit, skroty: undefined }, null, 2)}\n`);
 }
 
 function rozjazdy({ obszar, opis }: Model): string[] {
-  const miejsca = zmienione(opis.skroty, policzSkroty(opis.kod, zDysku));
+  if (spawnSync('git', ['cat-file', '-e', `${opis.potwierdzono}^{commit}`], { cwd: KATALOG }).status !== 0) return [`${obszar}: potwierdzonego commita ${opis.potwierdzono || '(brak)'} nie ma w historii. Potwierdź model na zapisanym kodzie.`];
+  const miejsca = zmienionyKod(opis.kod, zCommita(opis.potwierdzono), zDysku);
 
   return miejsca.length === 0 ? [] : [`${obszar}: od ${opis.potwierdzono} zmienił się kod, na którym stoi model:\n  ${miejsca.join('\n  ')}\n  Przeczytaj zmianę i .agents/skills/verify-${obszar}/SKILL.md. Popraw model albo potwierdź, że nadal opisuje kod: npm run modele -- ${obszar} --potwierdz`];
 }
 
-function potwierdzonyCommitKlamie({ obszar, opis }: Model): string[] {
-  if (spawnSync('git', ['cat-file', '-e', `${opis.potwierdzono}^{commit}`], { cwd: KATALOG }).status !== 0) return [`${obszar}: potwierdzonego commita ${opis.potwierdzono || '(brak)'} nie ma w historii. Potwierdź model na zapisanym kodzie.`];
-  const inne = zmienione(opis.skroty, policzSkroty(opis.kod, zCommita(opis.potwierdzono)));
-
-  return inne.length === 0 ? [] : [`${obszar}: w commicie ${opis.potwierdzono} ten kod wyglądał inaczej niż w potwierdzonych skrótach:\n  ${inne.join('\n  ')}\n  Potwierdź jeszcze raz na zapisanym kodzie.`];
-}
-
 ustapEkranowi();
 
-const { positionals, values } = parseArgs({ allowPositionals: true, options: { potwierdz: { type: 'boolean', default: false } } });
+const { positionals, values } = parseArgs({ allowPositionals: true, options: { potwierdz: { type: 'boolean', default: false }, czesc: { type: 'string', default: '1/1' } } });
 
 const modele = wczytajModele(KATALOG, positionals);
 
@@ -95,9 +96,13 @@ if (values.potwierdz) {
   modele.forEach(potwierdz);
 }
 
-const stareModele = values.potwierdz ? [] : modele.flatMap((m) => [...rozjazdy(m), ...potwierdzonyCommitKlamie(m), ...brakiUmiejetnosci({ tresc: m.umiejetnosc, wszystkiePliki: m.wszystkiePliki, opis: m.opis }).map((brak) => `${m.obszar}: SKILL.md. ${brak}`)]);
+const stareModele = values.potwierdz ? [] : modele.flatMap((m) => [...rozjazdy(m), ...brakiUmiejetnosci({ tresc: m.umiejetnosc, wszystkiePliki: m.wszystkiePliki, opis: m.opis }).map((brak) => `${m.obszar}: SKILL.md. ${brak}`)]);
 
-const kolejka = modele.flatMap(proby);
+const wszystkie = modele.flatMap(proby);
+
+const mojeOpisy = new Set(mojaCzesc(zCzasem(wszystkie.map(({ opis }) => opis), CZASY.modele), wczytajCzesc(values.czesc), NARAZ));
+
+const kolejka = wszystkie.filter(({ opis }) => mojeOpisy.has(opis));
 
 const zle = await przeprowadz(await znajdzNarzedzia(), kolejka);
 

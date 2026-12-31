@@ -12,6 +12,7 @@ import { NazwaUkladu } from './NazwaUkladu.tsx';
 import { PrzekrojHali } from './Rysunek.tsx';
 import { miastoUstawien, useKlimat, useUstawienia } from './stan.ts';
 import css from './klimat.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Co = 'snieg' | 'wiatr';
 
@@ -22,7 +23,7 @@ const PIERWSZY: Record<Co, string> = { snieg: 'SN1', wiatr: 'WIATR1' };
 const wybierz = (wybrany: string): void => useKlimat.setState({ wybrany });
 
 export function ArkuszKlimatu() {
-  const u = useUklad((s) => s.uklad)!;
+  const u = wymagane(useUklad((s) => s.uklad), 'otwarta rama');
   const ustawienia = useUstawienia(u);
   const wybrany = useKlimat((s) => s.wybrany) ?? PIERWSZY.snieg;
   const co: Co = wybrany.startsWith('WIATR') ? 'wiatr' : 'snieg';

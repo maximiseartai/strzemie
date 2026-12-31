@@ -13,22 +13,28 @@ import { BEZ_OGRANICZEN, useZnajdz, type Kryterium } from './stan.ts';
 import { wymien } from '@strzemie/edycja/znajdz/z-belki';
 import type { Punkt } from '@strzemie/edycja/znajdz/wybor';
 import css from './znajdz.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const PIERWSZA: Record<Kryterium, string> = { koszt: 'Najtańsza belka', stal: 'Najmniej stali', wysokosc: 'Najniższa belka' };
 
+const NIEUDANE = { przeglad: 'Przegląd belek się nie udał.', silnik: 'Silnik nie sprawdził tych belek.' } as const;
+
 interface Props {
   ustalone: Ustalone | null;
+  nieudane: keyof typeof NIEUDANE | null;
   /** Czy ta odpowiedź dotyczy liczb, które stoją teraz w polach. Przez ułamek sekundy po zmianie jeszcze nie. */
   aktualna: boolean;
   /** Najniższa belka, która wystarcza, także spoza ograniczeń, mm. null = żadna. */
   najnizsza: number | null;
 }
 
-export default function Odpowiedz({ ustalone, aktualna, najnizsza }: Props) {
+export default function Odpowiedz({ ustalone, nieudane, aktualna, najnizsza }: Props) {
+  if (nieudane) return <Odpowiada tekst="Nie udało się znaleźć belki" zle tytul="Nie udało się znaleźć belki"><p>{NIEUDANE[nieudane]} Zmień którąś wartość, a program spróbuje jeszcze raz.</p></Odpowiada>;
+
   if (!ustalone) return <section className={css.odpowiedz} aria-label="Odpowiedź" />;
   const { wybrana, wskazany, kryterium, przeglad: { zlecenie } } = ustalone;
   if (!wybrana) return <Zadna najnizsza={najnizsza} L={zlecenie.zadanie.L / 1000} />;
-  const { przekroczone, najblizej, koszt, stal } = ocenaWariantu(wybrana.wariant)!;
+  const { przekroczone, najblizej, koszt, stal } = wymagane(ocenaWariantu(wybrana.wariant), 'ocena wariantu');
   const dobra = przekroczone.length === 0;
   const naglowek = `${!dobra ? 'Silnik odrzuca' : wskazany ? 'Wybrana belka' : PIERWSZA[kryterium]} ${wymiary(wybrana)}`;
   return (

@@ -11,7 +11,7 @@ import { useKlawisze } from './klawisze.ts';
 import NormaStopy from './Norma.tsx';
 import { Obliczenia } from './Obliczenia.tsx';
 import { Rysunek } from './Rysunek.tsx';
-import { odNowa, stanStopy } from './stan.ts';
+import { odNowa } from './stan.ts';
 import WidokStopy from './Widok.tsx';
 import { WykresyStopy } from './Wykresy.tsx';
 import css from '../powloka/uklad.module.css';
@@ -35,9 +35,8 @@ export default function EkranStopy() {
     sesja = teraz;
     // Stopę z ramy ustawiło już wejście, razem z kombinacją.
     if (stopa !== null) return;
-    const { powrot } = stanStopy();
-    odNowa({ powrot: powrot?.sesja === numer ? powrot : null });
-  }, [teraz, numer, stopa]);
+    odNowa();
+  }, [teraz, stopa]);
   // Zamykany ekran rysuje się jeszcze raz, zanim zniknie, a dokumentu już wtedy nie ma.
   if (!uklad?.elementy?.some((e) => e.rodzaj === 'stopa')) return null;
   const Dokument = widok === 'wykresy' ? WykresyStopy : widok === 'obliczenia' ? Obliczenia : null;

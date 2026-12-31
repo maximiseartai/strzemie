@@ -22,8 +22,11 @@ export type WynikRamy =
   | { stan: 'nieStoi'; mechanizm: UkladZmienny }
   | { stan: 'blad'; tresc: string }
   | { stan: 'bezObciazen' | 'gotowe'; policzony: Policzony; uwagi: Uwaga[]; teraz: Stan; naj: Record<Wielkosc, Najwieksza>; /** Największe przesunięcie, mm. */ ruch: number; /** Gdy widać obwiednię. Nie jest jednym stanem, więc nie ma odkształcenia. */ obwiednia?: Obwiednie };
+
+export type Widziany = WynikRamy | { stan: 'liczyObwiednie' | 'obwiedniaNieudana' };
+
 export type Obliczona = Extract<WynikRamy, { policzony: Policzony }>;
-export const jestObliczona = (w: WynikRamy): w is Obliczona => 'policzony' in w;
+export const jestObliczona = (w: Widziany): w is Obliczona => 'policzony' in w;
 
 const pamiec = new WeakMap<Uklad, WynikRamy>();
 export function wynikRamy(u: Uklad): WynikRamy {
@@ -59,10 +62,14 @@ function zeStanem(u: Uklad, policzony: Policzony, teraz: Stan, stan: Obliczona['
 const zeSchematu = new WeakMap<Obliczona, Map<string, Obliczona>>();
 const zObwiedni = new WeakMap<Obwiednie, Obliczona>();
 /** Ta sama konstrukcja z tym, co ktoś wybrał z listy: z jednym schematem albo z obwiednią. */
-export function widziany(u: Uklad, w: WynikRamy, co: Pokaz, o: Obwiednie | null): WynikRamy {
+export function widziany(u: Uklad, w: WynikRamy, co: Pokaz, o: Obwiednie | 'liczy' | null): Widziany {
   if (!jestObliczona(w) || co === 'razem') return w;
   if (co === 'obwiednia') {
-    if (!o) return w;
+    if (w.stan === 'bezObciazen') return w;
+
+    if (o === null) return { stan: 'obwiedniaNieudana' };
+
+    if (o === 'liczy') return { stan: 'liczyObwiednie' };
     let z = zObwiedni.get(o);
     if (!z) {
       const naj = (q: Wielkosc): Najwieksza => o.skrajne.reduce<Najwieksza>((a, s, nr) => {
@@ -102,7 +109,7 @@ export const widoczny = (u: Uklad): Uklad => naRysunku(u, coWidac(u, rysowanie()
 /** Największe ugięcie na obrazie jest taką częścią konstrukcji. */
 const NA_OBRAZIE = 0.035;
 /** Powiększenie z szeregu 1, 2, 5, 10 i tak dalej. */
-export function powiekszenie(u: Uklad, w: WynikRamy): number {
+export function powiekszenie(u: Uklad, w: Widziany): number {
   if (!jestObliczona(w) || w.ruch < 1e-6) return 1;
   const chce = (NA_OBRAZIE * wymiar(u) * 1000) / w.ruch;
   const rzad = 10 ** Math.floor(Math.log10(Math.max(chce, 1)));

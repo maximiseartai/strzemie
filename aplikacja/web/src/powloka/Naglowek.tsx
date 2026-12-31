@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { ZnakKonstrukcji } from '../ui/znaki.tsx';
 import {
-  cofnijNaEkranie, jestBelka, jestUkladem, useDokument, useNaEkraniePowierzchnia, useNaEkranieStrop, useNaEkranieUklad, zakoncz, zmienNazwe,
+  jestBelka, jestUkladem, useDokument, useNaEkraniePowierzchnia, useNaEkranieStrop, useNaEkranieUklad, przerwijNaEkranie, zakoncz, zmienNazwe,
 } from '../stan/dokument.ts';
 import { MA_AGENTA } from '../agent/wlacz.ts';
 import {
@@ -28,6 +28,7 @@ import { LEWY, PRAWY, PRZYCISK_LEWEGO, PRZYCISK_PRAWEGO } from './Paski.tsx';
 import { przelaczLewy, SKROT } from './skroty.ts';
 import { STRONY, zakladkiNaEkranie } from './widoki.ts';
 import css from './naglowek.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Na ekranie jest rysunek całości, a nie jedna belka: konstrukcja z prętów, strop, ściana albo płyta. */
 function useCalosc(): boolean {
@@ -132,24 +133,24 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
   );
 }
 
+function klawiszNazwy(e: KeyboardEvent<HTMLInputElement>): void {
+  if (e.key === 'Escape') przerwijNaEkranie('nazwa');
+
+  if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+}
+
 /** Pusta nazwa nie trafia do projektu, po wyjściu z pola wraca ostatnia poprawna. */
 function PoleNazwy({ ref, onKoniec }: { ref: RefObject<HTMLInputElement | null>; onKoniec: () => void }) {
   const poczatkowa = useDokument((d) => d.tresc.nazwa);
   const [tekst, ustaw] = useState(poczatkowa);
-  const [zmieniana, ustawZmieniana] = useState(false);
-  useLayoutEffect(() => { ref.current!.select(); }, [ref]);
-  const klawisz = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape' && zmieniana) cofnijNaEkranie();
-    if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
-  };
+  useLayoutEffect(() => { wymagane(ref.current, 'element strony').select(); }, [ref]);
   return (
     <input
-      ref={ref} className={css.pole} aria-label="Nazwa belki" value={tekst} maxLength={120} autoComplete="off" spellCheck={false} onKeyDown={klawisz}
+      ref={ref} className={css.pole} aria-label="Nazwa belki" value={tekst} maxLength={120} autoComplete="off" spellCheck={false} onKeyDown={klawiszNazwy}
       onChange={(e) => {
         const nowa = e.target.value;
         ustaw(nowa);
         if (nowa.trim() === '') return;
-        ustawZmieniana(true);
         zmienNazwe(nowa);
       }}
       onBlur={() => {
@@ -239,7 +240,7 @@ function DoDruku({ onNotka, onRysunek, onKomplet }: Wydruki) {
 }
 
 function PozycjaStrony({ id }: { id: (typeof STRONY)[number]['id'] }) {
-  const { nazwa, znak } = STRONY.find((s) => s.id === id)!;
+  const { nazwa, znak } = wymagane(STRONY.find((s) => s.id === id), 'strona');
   return <Pozycja znak={znak} onClick={() => useWidok.setState({ strona: id })}>{nazwa}</Pozycja>;
 }
 

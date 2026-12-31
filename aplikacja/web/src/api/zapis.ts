@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import { projektStartowy, type Projekt } from '@strzemie/silnik';
 import { ocenZapis, type Pochodzenie } from '@strzemie/dokumenty';
-import { odczytajJson } from '@strzemie/silnik/granica';
+import { odczytaj, odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Teczka } from '@strzemie/strop';
@@ -10,22 +10,23 @@ import type { Uklad } from '@strzemie/uklady';
 import {
   dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, jeszczeNicNieZapisano, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc,
 } from '../stan/dokument.ts';
-import { usePowierzchnia } from '../stan/powierzchnia.ts';
-import { useProjekt, zZrodlo, type Zrodlo } from '../stan/projekt.ts';
+import { krokiPowierzchni } from '../stan/powierzchnia.ts';
+import { krokiSamejBelki, zZrodlo, type Zrodlo } from '../stan/projekt.ts';
 import { zJson, type Json } from '@strzemie/edycja/json';
 import { nicNieNarysowano } from '@strzemie/edycja/pusty-rysunek';
 import { slowa } from '@strzemie/edycja/slowa';
-import { useTeczka } from '../stan/teczka.ts';
-import { useUklad } from '../stan/uklad.ts';
+import { krokiTeczki } from '../stan/teczka.ts';
+import { krokiUkladu } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import {
   nazwaPliku, serwer, sprawdzTresc, trescZTekstu, type Magazyn, type Odpowiedz, type PowodBraku, type WpisListy, type ZapisanyProjekt,
 } from './klient.ts';
 import { odbierzLink, skopiujLink } from './link.ts';
-import { odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSwoje, zapiszOdlozone, zPraca, type Odlozone } from './odlozone.ts';
+import { cosCzekaNaZapis, odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSwoje, zapiszOdlozone, zPraca, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
-import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje, type Praca } from './praca.ts';
+import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, rozpoznajTenDokument, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje, type Praca } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Rozstrzyga to budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy belek. */
 export const W_PRZEGLADARCE = import.meta.env.MODE === 'strona';
@@ -108,9 +109,14 @@ function zamien(tresc: Tresc, zrodlo: Zrodlo | null, doZapisania = false): void 
   otworzTresc(tresc, zrodlo, doZapisania);
   useWidok.setState(naEkranie(tresc));
   zamknijOkno();
+  przypomnijONiezapisanej(poprzedni, wroc, `Otwarto „${tresc.nazwa}”`);
+}
+
+function przypomnijONiezapisanej(poprzedni: Dokument, wroc: () => void, tytul: string): void {
   if (jestZapisany(poprzedni)) return;
+
   powiadom({
-    tytul: `Otwarto „${tresc.nazwa}”`,
+    tytul,
     opis: `W „${poprzedni.tresc.nazwa}” zostały niezapisane zmiany.`,
     czas: 20_000,
     przycisk: 'Wróć do tamtej',
@@ -149,7 +155,27 @@ async function zamienPoZapisie<T>(przygotuj: () => Promise<T | null>, podstaw: (
   }
 }
 
-const wrocPoZapisie = (wroc: () => void): Promise<Zamiana> => zamienPoZapisie(async () => wroc, (f) => f());
+function odpowiedzNaPytanieOWersje(): Promise<void> {
+  return new Promise((gotowe) => {
+    const przestan = useZapis.subscribe(({ konflikt }) => {
+      if (konflikt) return;
+      przestan();
+      gotowe();
+    });
+  });
+}
+
+export async function wrocPoZapisie(wroc: () => void): Promise<void> {
+  const nadalOpuszczany = rozpoznajTenDokument();
+
+  const podstaw = (): void => {
+    const [poprzedni, doTamtej] = [dokument(), powrot()];
+    wroc();
+    przypomnijONiezapisanej(poprzedni, doTamtej, `Na ekranie jest znowu „${dokument().tresc.nazwa}”`);
+  };
+
+  while ((await zamienPoZapisie(async () => podstaw, (f) => f(), { wolno: nadalOpuszczany, wszystkoNaListe: false })) === 'czeka konflikt') await odpowiedzNaPytanieOWersje();
+}
 
 /** Zapis dzieje się sam, więc bez tego na liście stanęłoby kilka belek o tej samej nazwie. */
 async function zWolnaNazwa<T extends Tresc>(projekt: T, wlasneId?: string): Promise<T> {
@@ -245,6 +271,8 @@ export const czekaZLinku = ({ tresc, zrodlo }: Pick<Dokument, 'tresc' | 'zrodlo'
 
 const naLiscie = (d: Dokument): boolean => jestZapisany(d) && !czekaZLinku(d);
 
+export const wszystkoNaLiscie = (): boolean => naLiscie(dokument()) && !cosCzekaNaZapis();
+
 /** Belka od kogoś innego niczego nie zastępuje: poprzednia zostaje na liście, a ta trafia na nią dopiero po zmianie albo na życzenie. */
 async function otworzZLinku(dane: Json): Promise<void> {
   const wynik = sprawdzTresc(dane);
@@ -274,7 +302,7 @@ const Z_LINKU: Record<string, (dane: Json) => void | Promise<void>> = {
 async function otworzLink(): Promise<void> {
   const link = await odbierzLink();
   if (link === null) return;
-  if (link !== 'uszkodzony' && Object.hasOwn(Z_LINKU, link.rodzaj)) await Z_LINKU[link.rodzaj]!(link.dane);
+  if (link !== 'uszkodzony' && Object.hasOwn(Z_LINKU, link.rodzaj)) await wymagane(Z_LINKU[link.rodzaj], 'dane z linku')(link.dane);
   else powiadom({ tytul: 'Nie można otworzyć linku', opis: 'Jest niepełny albo uszkodzony. Skopiuj go jeszcze raz w całości.', czas: 10_000 });
 }
 
@@ -297,7 +325,18 @@ export async function nowaBelka(): Promise<void> {
 
 /** Nowa konstrukcja z prętów, także pusta kartka. */
 export async function nowaKonstrukcja(uklad: Uklad): Promise<void> {
-  await zamienPoZapisie(() => zWolnaNazwa(uklad), (nowa) => zamien(nowa, null));
+  await nowaKonstrukcjaZPowrotem(uklad);
+}
+
+export async function nowaKonstrukcjaZPowrotem(uklad: Uklad): Promise<(() => void) | null> {
+  let wroc: (() => void) | null = null;
+
+  await zamienPoZapisie(() => zWolnaNazwa(uklad), (nowa) => {
+    wroc = powrot();
+    zamien(nowa, null);
+  });
+
+  return wroc;
 }
 
 /** Nowa ściana albo płyta, także pusta kartka. */
@@ -487,12 +526,14 @@ const dopiszDoListy = ({ projekt: surowy, zrodlo, praca }: Odlozone): Promise<bo
   return odp.stan !== 'brakZapisu';
 });
 
-/** Ta sama praca pod inną nazwą. Historia cofania zostaje. */
+/** Ta sama praca pod inną nazwą. Historia cofania zostaje, także pod nową nazwą. */
 function podmien(tresc: Tresc): void {
-  if (jestPowierzchnia(tresc)) usePowierzchnia.setState({ powierzchnia: tresc });
-  else if (jestTeczka(tresc)) useTeczka.setState({ teczka: tresc });
-  else if (jestUkladem(tresc)) useUklad.setState({ uklad: tresc });
-  else useProjekt.setState({ projekt: tresc });
+  const { nazwa } = tresc;
+
+  if (jestPowierzchnia(tresc)) krokiPowierzchni.podmienWszedzie((p) => (p === krokiPowierzchni.teraz() ? tresc : { ...p, nazwa }));
+  else if (jestTeczka(tresc)) krokiTeczki.podmienWszedzie((t) => (t === krokiTeczki.teraz() ? tresc : { ...t, nazwa }));
+  else if (jestUkladem(tresc)) krokiUkladu.podmienWszedzie((u) => (u === krokiUkladu.teraz() ? tresc : { ...u, nazwa }));
+  else krokiSamejBelki.podmienWszedzie((p) => (p === krokiSamejBelki.teraz() ? tresc : { ...p, nazwa }));
 }
 
 /** Rozstrzygnięcie konfliktu: moja wersja zastępuje nowszą, nowsza zastępuje moją albo zostają obie. */
@@ -551,15 +592,21 @@ const zKopia = z.object({ projekt: zJson, zrodlo: zZrodlo.nullable().catch(null)
 
 const zPamiecKarty = z.union([z.literal(NIKT_TU_NIE_BYL), zKopia]);
 
-/** Karta pamięta własną kopię, żeby odświeżenie nie pokazało pracy z drugiego okna. Po zamknięciu karty zostaje kopia wspólna. */
-function odczytajKopie(): z.infer<typeof zPamiecKarty> | null {
-  try {
-    const w = odczytajJson(zPamiecKarty, sessionStorage.getItem(KLUCZ) ?? localStorage.getItem(KLUCZ) ?? JSON.stringify(NIKT_TU_NIE_BYL));
+interface KopiaOkna {
+  readonly kopia: z.infer<typeof zPamiecKarty> | null;
+  readonly odswiezona: boolean;
+}
 
-    return w.ok ? w.dane : null;
+/** Karta pamięta własną kopię, żeby odświeżenie nie pokazało pracy z drugiego okna. Po zamknięciu karty zostaje kopia wspólna. */
+function odczytajKopie(): KopiaOkna {
+  try {
+    const wKarcie = odczytaj(z.string(), sessionStorage.getItem(KLUCZ));
+    const w = odczytajJson(zPamiecKarty, wKarcie.ok ? wKarcie.dane : (localStorage.getItem(KLUCZ) ?? JSON.stringify(NIKT_TU_NIE_BYL)));
+
+    return { kopia: w.ok ? w.dane : null, odswiezona: wKarcie.ok };
   } catch {
     // Przeglądarka bez pamięci nie wie, czy ktoś już tu był. Zaczyna od belki, zamiast pytać przy każdym odświeżeniu.
-    return null;
+    return { kopia: null, odswiezona: false };
   }
 }
 
@@ -596,6 +643,34 @@ function ponawiajBezSerwera(): void {
   useZapis.subscribe((s, przed) => { if (s.brak !== przed.brak) zaplanuj(); });
 }
 
+async function sprawdzKopieZLista({ id, rewizja }: Zrodlo): Promise<void> {
+  const { tresc } = dokument();
+
+  const { odmiana } = nowyNumerPoKazdejZmianie();
+
+  const odp = await pytaj(magazyn.odczytaj(id));
+
+  if (odp.stan !== 'ok' || dokument().tresc !== tresc) return;
+
+  const tyleSamoNaLiscie = odp.dane.odmiana === undefined ? odp.dane.rewizja === rewizja : odp.dane.odmiana === odmiana;
+
+  if (tyleSamoNaLiscie) return;
+  jeszczeNicNieZapisano();
+  await zapisz();
+}
+
+async function otworzOstatniZListyGdyPamiecOknaZniknela(): Promise<void> {
+  const odp = await pytaj(magazyn.lista());
+
+  const [ostatni] = odp.stan === 'ok' ? odp.dane : [];
+
+  const { sesja, zmieniony } = dokument();
+
+  if (ostatni && useWidok.getState().strona === 'nowa' && sesja === 0 && !zmieniony) {
+    await otworzZapisany(ostatni.id);
+  }
+}
+
 function wrocDoKopii({ projekt, zrodlo, zapisany, zLinku, praca }: z.infer<typeof zKopia>): void {
   const wynik = sprawdzTresc(projekt);
 
@@ -610,12 +685,20 @@ function wrocDoKopii({ projekt, zrodlo, zapisany, zLinku, praca }: z.infer<typeo
 
 /** Odtwarza pracę sprzed odświeżenia i od tej chwili zapisuje każdą zmianę. Wywoływane raz, przy starcie. */
 export function uruchomZapis(): void {
-  const kopia = odczytajKopie();
+  const { kopia, odswiezona } = odczytajKopie();
 
   // Kto przyszedł z linkiem, wie, co chce zobaczyć.
-  if (kopia === NIKT_TU_NIE_BYL && location.hash.length < 2) useWidok.setState({ strona: 'nowa' });
+  if (kopia === NIKT_TU_NIE_BYL && location.hash.length < 2) {
+    useWidok.setState({ strona: 'nowa' });
+    void otworzOstatniZListyGdyPamiecOknaZniknela();
+  }
 
-  if (kopia !== null && kopia !== NIKT_TU_NIE_BYL) wrocDoKopii(kopia);
+  if (kopia !== null && kopia !== NIKT_TU_NIE_BYL) {
+    wrocDoKopii(kopia);
+    const { zrodlo } = dokument();
+
+    if (zrodlo && kopia.zapisany && !odswiezona) void sprawdzKopieZLista(zrodlo);
+  }
 
   let zegarKopii: ReturnType<typeof setTimeout> | undefined;
   let zegarZapisu: ReturnType<typeof setTimeout> | undefined;

@@ -5,7 +5,7 @@ import type { Vector3 } from 'three';
 import { PISMO, PISMO_TRESCI, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rozstawPodpisy } from './etykiety.ts';
 import type { Zaslonieta } from './kadr.ts';
-import type { Most, PoleEtykiety } from './most.ts';
+import type { KoniecRuchu, Most } from './most.ts';
 import type { MiejsceEtykiety } from './obciazenia.ts';
 import css from './scena.module.css';
 import { naEkran, punktNaObrazie } from './wskazanie.ts';
@@ -49,7 +49,7 @@ interface Props {
   L: number;
   onFokus: (z: Zaznaczenie) => void;
   onOtworz: (z: Zaznaczenie) => void;
-  onPrzesun: ((z: Zaznaczenie, x: number, koniec: boolean) => void) | null;
+  onPrzesun: ((z: Zaznaczenie, x: number, koniec: KoniecRuchu) => void) | null;
   /** Obraca obciążenie wokół belki o krok w górę albo w dół. */
   onObroc: ((z: Zaznaczenie, krok: number, koniec: boolean) => void) | null;
   /** Największe wartości wykresu na bryle. Ustępują miejsca obciążeniom i niczego się za nie nie chwyta. */
@@ -76,7 +76,7 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
       const pismo = szer < WASKI ? PISMO : PISMO_TRESCI;
       el.toggleAttribute('data-waski', szer < WASKI);
       // Patrząc z góry albo wzdłuż belki, wartości zasłaniałyby przekrój.
-      const [kx, ky, kz] = [8, 9, 10].map((i) => kamera.matrixWorld.elements[i]!) as [number, number, number];
+      const { elements: { 8: kx, 9: ky, 10: kz } } = kamera.matrixWorld;
       const zBoku = Math.abs(kz) >= 0.3;
       const widac = (ku: Vector3 | undefined) => (ku ? Math.abs(ku.x * kx + ku.y * ky + ku.z * kz) < NA_WPROST * ku.length() && Math.abs(kx) < NA_WPROST : zBoku);
       const naObrazie = (miejsca: readonly MiejsceEtykiety[]) => miejsca.map(({ punkt, strona }) => ({ ...punktNaObrazie(punkt, kamera, szer, wys), strona }));
@@ -93,14 +93,14 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
         })),
         ...biezace.current.wyniki.map((e) => ({ element: BEZ_ELEMENTU, szerokosc: szerokosc(e.tekst), aktywny: false, omija, ukryty: !widac(e.ku), miejsca: naObrazie(e.miejsca()) })),
       ], szer, wys, biezace.current.zaslonieta);
-      const wezly = el.children as HTMLCollectionOf<HTMLElement>;
       pola.forEach((p, i) => {
-        const wezel = wezly[i];
-        if (!wezel) return;
+        const wezel = el.children[i];
+
+        if (!(wezel instanceof HTMLElement)) return;
         wezel.toggleAttribute('data-widoczna', p !== null);
         if (p) wezel.style.transform = `translate(${zKropka(p.lewa)}px, ${zKropka(p.gora)}px)`;
       });
-      most.etykiety = pola.filter((p) => p !== null && p.element !== BEZ_ELEMENTU) as PoleEtykiety[];
+      most.etykiety = pola.flatMap((p) => (p !== null && p.element !== BEZ_ELEMENTU ? [p] : []));
     };
     most.nakladki.add(rozstaw);
     return () => void most.nakladki.delete(rozstaw);
@@ -111,7 +111,7 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
     const krok = e.shiftKey ? 0.5 : e.altKey ? 0.01 : 0.05;
     const nowe: Record<string, number> = { ArrowLeft: q.x - krok, ArrowRight: q.x + krok, Home: 0, End: L };
     const x = nowe[e.key];
-    if (x !== undefined) onPrzesun?.(q.z, Math.round(x * 100) / 100, false);
+    if (x !== undefined) onPrzesun?.(q.z, Math.round(x * 100) / 100, 'nie');
     else if (OBRACAJACE.has(e.key) && onObroc && q.z.rodzaj === 'obciazenie') onObroc(q.z, (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 45 : e.altKey ? 1 : 5), false);
     else if (e.key === 'Enter') onOtworz(q.z);
     else return;
@@ -127,7 +127,7 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
           role="slider" tabIndex={etykiety.findIndex((e) => e.z.id === q.z.id && e.z.rodzaj === q.z.rodzaj) === i ? 0 : -1}
           aria-label={q.opis} aria-valuemin={0} aria-valuemax={L} aria-valuenow={q.x} aria-valuetext={q.tekst}
           onFocus={() => onFokus(q.z)} onKeyDown={(e) => klawisz(e, q)} onKeyUp={(e) => {
-            if (PRZESUWAJACE.has(e.key)) onPrzesun?.(q.z, q.x, true);
+            if (PRZESUWAJACE.has(e.key)) onPrzesun?.(q.z, q.x, 'tak');
             else if (OBRACAJACE.has(e.key)) onObroc?.(q.z, 0, true);
           }}
         >

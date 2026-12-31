@@ -181,18 +181,6 @@ function zeSpisu(stopa: Stopa, a: ElementStopa, b: ElementStopa): Stopa {
 
 // ---------------------------------------------------------------- tylko to, co ktoś zmienił
 
-/** Układ z ekranu z siłami, które strop daje po ostatniej zmianie. Ten sam obiekt = siły zostały. */
-export function zSilamiStropu(u: Uklad, zeStropu: Uklad): Uklad {
-  const sily = ({ przypadki, obciazenia, kombinacje, elementy }: Uklad) => {
-    const [e] = elementy!;
-    return { przypadki, obciazenia, kombinacje, element: e?.rodzaj === 'stopa' ? { sily: e.sily } : e?.rodzaj === 'slup' ? { udzialDlugotrwaly: e.udzialDlugotrwaly } : {} };
-  };
-  const [stare, nowe] = [sily(u), sily(zeStropu)];
-  if (teSame(stare, nowe)) return u;
-  const { element, ...reszta } = nowe;
-  return { ...u, ...bezPustych(reszta), elementy: u.elementy!.map((e, i) => (i === 0 ? { ...e, ...element } : e)) };
-}
-
 const wez = <T extends object, K extends keyof T>(o: T, pola: readonly K[]): Pick<T, K> => Object.fromEntries(pola.map((k) => [k, o[k]])) as Pick<T, K>;
 /** Schemat pozwala zapisać pole puste, a układ odróżnia je od braku pola. */
 const bezPustych = <T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefined> } => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as { [K in keyof T]: Exclude<T[K], undefined> };

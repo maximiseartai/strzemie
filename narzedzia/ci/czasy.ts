@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import type { Czasy } from './podzial.ts';
 
-export const RODZAJE = ['testy', 'porownania', 'szybkosc'] as const;
+export const RODZAJE = ['testy', 'porownania', 'szybkosc', 'modele'] as const;
 
 export type Rodzaj = (typeof RODZAJE)[number];
 
@@ -17,7 +17,7 @@ export const PLIK_CZASOW = join(import.meta.dirname, 'czasy.json');
 
 export const CZASY: Readonly<Record<Rodzaj, Czasy>> = JSON.parse(readFileSync(PLIK_CZASOW, 'utf8'));
 
-const WIERSZ = /Czas\((testy|porownania|szybkosc)\): (.+): ([\d.]+) s$/u;
+const WIERSZ = new RegExp(String.raw`Czas\((${RODZAJE.join('|')})\): (.+): ([\d.]+) s$`, 'u');
 
 export function wierszCzasu(rodzaj: Rodzaj, nazwa: string, czasS: number): string {
   return `Czas(${rodzaj}): ${nazwa}: ${czasS.toFixed(1)} s`;

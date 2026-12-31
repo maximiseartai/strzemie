@@ -1,4 +1,6 @@
 /** Web Worker z rozpoznaniem powodu. */
-import { policz, type Zadanie } from './licz.ts';
+import { odpowiadaj } from '../stan/pracownik.ts';
+import { policz } from './licz.ts';
+import type { UmowaRoznicy } from './useLicz.ts';
 
-onmessage = ({ data }: MessageEvent<Zadanie>) => postMessage(policz(data));
+odpowiadaj<UmowaRoznicy>(policz);

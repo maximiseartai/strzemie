@@ -64,15 +64,15 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     id: 'modele',
     polecenie: 'npm run modele',
     dowod: { wzor: /^Modele: (\d+) obszarów/gmu, licz: 'liczba', najmniej: globSync('.agents/skills/verify-*/model/opis.json').length, czego: 'obszarów' },
-    rdzenie: 2,
-    github: TYPY_LINT_BUDOWA,
+    rdzenie: 4,
+    github: { zadanie: 'Modele', czesci: 2, wyborCzesci: (czesc, ileCzesci) => ` -- --czesc=${czesc}/${ileCzesci}` },
   },
   {
     id: 'testy',
     polecenie: 'node narzedzia/ci/testy.ts',
     ...TESTY_VITEST,
     rdzenie: 4,
-    github: { zadanie: 'Testy', czesci: 11, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Testy', czesci: 10, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
   },
   {
     id: 'weryfikacja',

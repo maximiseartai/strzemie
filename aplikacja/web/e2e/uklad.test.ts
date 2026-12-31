@@ -92,7 +92,7 @@ test.describe('mysz', () => {
     expect(await zapisany(page, serwer)).toEqual(pelna);
   });
 
-  test('ciągnięty węzeł zmienia obraz, wykres i zdanie w tej samej klatce, a Esc w połowie niczego nie psuje', async ({ page }) => {
+  test('ciągnięty węzeł zmienia obraz, wykres i zdanie w tej samej klatce', async ({ page }) => {
     await rama(page);
     await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
     await page.getByRole('group', { name: 'Rysunek na konstrukcji' }).getByText('Moment zginający').click();
@@ -120,6 +120,28 @@ test.describe('mysz', () => {
     await page.keyboard.press('ControlOrMeta+z');
     await expect(odpowiedz(page)).toHaveText('Moment do 71,5 kNm w ryglu BC');
   });
+
+  for (const [czym, przerwij] of [
+    ['Esc', async (page: Page) => page.keyboard.press('Escape')],
+    ['wyjście z okna', async (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')))],
+  ] as const) {
+    test(`${czym} w połowie ciągnięcia odkłada węzeł na miejsce, a dalszy ruch myszy niczego nie zmienia`, async ({ page }) => {
+      await rama(page);
+      const [x, y] = await naEkranie(page, p(6, 4));
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 90, y, { steps: 5 });
+      await expect(odpowiedz(page)).not.toHaveText('Moment do 71,5 kNm w ryglu BC');
+      await przerwij(page);
+      await expect(odpowiedz(page)).toHaveText('Moment do 71,5 kNm w ryglu BC');
+      await page.mouse.move(x + 180, y + 40, { steps: 5 });
+      await page.mouse.up();
+      await page.mouse.move(x + 60, y + 80, { steps: 5 });
+      await expect(odpowiedz(page)).toHaveText('Moment do 71,5 kNm w ryglu BC');
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(odpowiedz(page), 'cofa się to, co było przed ciągnięciem').not.toHaveText('Moment do 71,5 kNm w ryglu BC');
+    });
+  }
 
   test('rygiel otwiera się jak belka z siłami z ramy, a zmiana przekroju wraca do ramy i cofa się jednym krokiem', async ({ page, serwer }) => {
     await rama(page);

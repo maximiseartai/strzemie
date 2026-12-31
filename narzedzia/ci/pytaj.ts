@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
@@ -9,6 +9,8 @@ import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 
 const SWIEZE_MS = 5000;
+
+const JEDEN_PYTA_MS = 20_000;
 
 const PAMIETAJ_MS = 24 * 3_600_000;
 
@@ -76,6 +78,20 @@ function zapomnijStare(katalog: string, teraz: number): void {
   }
 }
 
+function ktosJuzPyta(plik: string, teraz: number): boolean {
+  const znak = `${plik}.pyta`;
+
+  if (teraz - (statSync(znak, { throwIfNoEntry: false })?.mtimeMs ?? teraz) > JEDEN_PYTA_MS) rmSync(znak, { force: true });
+
+  try {
+    closeSync(openSync(znak, 'wx'));
+
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 function koniecLimitu({ kod, naglowek }: Odpowiedz, teraz: number): number | undefined {
   if (kod !== 403 && kod !== 429) return undefined;
   const poSekundach = naglowek('Retry-After');
@@ -97,7 +113,9 @@ export function pytajacy({ wyslij, katalog, teraz }: Swiat): (sciezka: string, s
     const przerwa = wczytaj(zPrzerwa, plikPrzerwy);
 
     if (przerwa && teraz() < przerwa.doKiedy) throw new LimitWyczerpany(przerwa.doKiedy);
-    const odpowiedz = rozbierz(await wyslij(sciezka, pamietane?.etag));
+
+    if (pamietane && ktosJuzPyta(plik, Date.now())) return pamietane.tresc;
+    const odpowiedz = rozbierz(await wyslij(sciezka, pamietane?.etag).finally(() => rmSync(`${plik}.pyta`, { force: true })));
 
     if (odpowiedz.kod === 304 && pamietane) {
       zapisz(plik, { ...pamietane, kiedy: teraz() });
@@ -132,10 +150,10 @@ const wyslijPrzezGh: Swiat['wyslij'] = async (sciezka, etag) =>
 
 export const pytaj = pytajacy({ wyslij: wyslijPrzezGh, katalog: join(process.env['XDG_CACHE_HOME'] ?? join(homedir(), '.cache'), 'strzemie/github'), teraz: Date.now });
 
-export async function pytajCierpliwie(sciezka: string): Promise<string> {
+export async function pytajCierpliwie(sciezka: string, swiezeMs?: number): Promise<string> {
   for (;;) {
     try {
-      return await pytaj(sciezka);
+      return await pytaj(sciezka, swiezeMs);
     } catch (e) {
       if (!(e instanceof LimitWyczerpany)) throw e;
       console.log(`${e.message} Czekam, przebieg na GitHubie idzie dalej.`);

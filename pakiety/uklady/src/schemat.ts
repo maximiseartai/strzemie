@@ -11,7 +11,7 @@ import {
   GATUNKI_KONSTRUKCYJNE, GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, wGranicach, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zSladAgenta, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type RodzajMaterialu, type Wiez,
 } from '@strzemie/silnik';
 import { zapis } from '@strzemie/silnik/zapis';
-import { przekrojDwuteowy } from '@strzemie/stal';
+import { przekrojDwuteowy, przekrojStalowy } from '@strzemie/stal';
 import { z } from 'zod';
 import { zUstawieniaKlimatu } from './klimat.ts';
 import { rodzajMaterialuPreta } from './material-preta.ts';
@@ -452,6 +452,8 @@ export const zElementBelkaStalowa = z.object({
   obciazenieNa: z.enum(['gornyPas', 'os']).optional(),
   metoda: z.enum(['walcowane', 'ogolna']).optional(),
   ugiecieGraniczne: zUgiecieStali.optional(),
+  oparcie: wGranicach('oparcie').optional(),
+  zebra: z.literal(true).optional(),
 });
 
 export type ElementBelkaStalowa = z.infer<typeof zElementBelkaStalowa>;
@@ -475,6 +477,17 @@ export function jestProfilemBelki(p: PrzekrojUkladu | undefined): boolean {
   const profil = p?.rodzaj === 'wlasny' && p.nazwa !== undefined ? przekrojDwuteowy(p.nazwa) : null;
 
   return p?.rodzaj === 'wlasny' && profil !== null && Math.abs((100 * p.A) / profil.A - 1) < TABLICE_I_STATYKA && Math.abs((1e4 * p.I) / profil.Iy - 1) < TABLICE_I_STATYKA;
+}
+
+export function jestPrzekrojemStali(p: PrzekrojUkladu | undefined): boolean {
+  if (p === undefined || p.rodzaj === 'sztywnosc') return false;
+
+  if (p.rodzaj !== 'wlasny') return true;
+  const zTablic = p.nazwa === undefined ? null : przekrojStalowy(p.nazwa);
+
+  if (!zTablic) return p.h !== undefined;
+
+  return Math.abs((100 * p.A) / zTablic.A - 1) < TABLICE_I_STATYKA && (zTablic.rodzaj === 'katownik' || Math.abs((1e4 * p.I) / zTablic.Iy - 1) < TABLICE_I_STATYKA);
 }
 
 const zKsztaltUkladu = z.object({
@@ -676,7 +689,7 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
 
     if (e.rodzaj === 'belka' && (p?.rodzaj !== 'ksztalt' || !zSwojegoMaterialu)) zle(['elementy', i], `Element ${e.id} jest żelbetowy, więc potrzebuje kształtu przekroju i klasy betonu.`);
 
-    if (e.rodzaj === 'belkaStalowa' && (!zSwojegoMaterialu || !jestProfilemBelki(p))) zle(['elementy', i], `Belka ${e.id} jest stalowa, więc potrzebuje materiału „Stal” i profilu IPE, HEA albo HEB z tablic.`);
+    if (e.rodzaj === 'belkaStalowa' && (!zSwojegoMaterialu || !jestPrzekrojemStali(p))) zle(['elementy', i], `Element ${e.id} jest stalowy, więc potrzebuje materiału „Stal” i profilu o wymiarach z tablic albo własnego przekroju z wysokością h.`);
 
     if (e.rodzaj === 'slup') {
       const okragly = p?.rodzaj === 'kolo';

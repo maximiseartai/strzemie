@@ -5,30 +5,28 @@
  * Kolejność: puszczenie obciążenia, pytanie „gdzie pęknie?”, pęknięcie, zdanie z powodem. W trakcie przeciągania nic nie pęka.
  */
 import { create } from 'zustand';
-import { trafienie, trzyma, zamocowana, type Mechanizm, type Model, type Proba, type Projekt } from '@strzemie/silnik';
+import { gdzieIDlaczego, trafienie, trzyma, zamocowana, type Mechanizm, type Model, type Proba, type Projekt } from '@strzemie/silnik';
 import { z } from 'zod';
 import { zJednostka } from '../format.ts';
 import { podwazaReszte } from '../powloka/werdykt.ts';
 import { analizaProjektu } from './analiza.ts';
-import { zapytajONosnosc, zbadaj, type Badanie } from './liczydlo.ts';
+import { zapytajONosnosc, zbadaj, type BrakRuchu } from './liczydlo.ts';
 import { zPamieci } from './pamiec-przegladarki.ts';
-import { KROTKIE_DOJSCIE, trzyChwile, utworzPokaz, type Pokaz } from './pokaz.ts';
+import {
+  moznaZgadywac, NIC_NIE_WIADOMO, nowoOtwarta, poBadaniu, poPomiarze, poPytaniu, poWskazaniu, poZmianie, pytajJeszczeRaz, type CoWiadomo, type NaEkranie, type Okolicznosci, type Zapis,
+} from './pekanie.ts';
+import { trzyChwile, type Pokaz } from './pokaz.ts';
 import { useProjekt } from './projekt.ts';
 import { doProby } from './uklad.ts';
 import { useWidok } from './widok.ts';
 
-interface StanZniszczenia {
-  /** Przy ilu obecnych obciążeniach belka pęka. Do 1 = pęka już teraz. null = jeszcze nie wiadomo albo nie da się zbadać. */
-  mnoznik: number | null;
-  /** Ostatnia zbadana belka. Z niej są położenia rys. */
-  zbadana: { projekt: Projekt; proba: Proba } | null;
-  /** Belka pod obecnym obciążeniem jest pęknięta albo właśnie pęka. */
-  pokaz: Pokaz | null;
-  /** Miejsce, które użytkownik wskazał w pytaniu. */
-  wybor: number | null;
-}
+const useZapis = create<{ readonly zapis: Zapis }>(() => ({ zapis: nowoOtwarta(useProjekt.getState()) }));
 
-export const useZniszczenie = create<StanZniszczenia>(() => ({ mnoznik: null, zbadana: null, pokaz: null, wybor: null }));
+const oTej = ({ belka, wiadomo }: Zapis, projekt: Projekt): CoWiadomo => (belka === projekt ? wiadomo : NIC_NIE_WIADOMO);
+
+export const coWiadomoO = (projekt: Projekt): CoWiadomo => oTej(useZapis.getState().zapis, projekt);
+
+export const useCoWiadomoO = (projekt: Projekt): CoWiadomo => useZapis((s) => oTej(s.zapis, projekt));
 
 export const mniejRuchu = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -50,166 +48,108 @@ function zapamietajBezPytan(tak: boolean): void {
 /** Pytanie ma sens tylko wtedy, gdy widać całą belkę i nic obok nie zdradza odpowiedzi. */
 function mozePytac(): boolean {
   const { strona, widok, panel } = useWidok.getState();
+
   return strona === 'belka' && widok === '3d' && panel === null;
 }
 
-const grupaZaslania = (): boolean => false;
-let pytanieCzeka = false;
-
-function zapytaj(): void {
-  pytanieCzeka = grupaZaslania();
-  if (pytanieCzeka) return;
-  // Lista warunków zdradza odpowiedź.
-  const zamknij = useWidok.getState().otwarte === 'warunki';
-  useWidok.setState({ pytanie: { x: null }, pekniecie: null, x: null, ciecie: false, ...(zamknij ? { otwarte: null } : {}) });
+function odslonBelke(): void {
+  const { otwarte } = useWidok.getState();
+  const listaWarunkowZdradzaOdpowiedz = otwarte === 'warunki';
+  useWidok.setState({ x: null, ciecie: false, otwarte: listaWarunkowZdradzaOdpowiedz ? null : otwarte });
 }
 
+function zmienZapis(zmiana: (dotad: Zapis) => Zapis): void {
+  const { zapis } = useZapis.getState();
+  const nowy = zmiana(zapis);
+
+  if (nowy === zapis) return;
+
+  if (nowy.wiadomo.stan === 'pytanie' && zapis.wiadomo.stan !== 'pytanie') odslonBelke();
+  useZapis.setState({ zapis: nowy });
+}
+
+export const wskazMiejscePekniecia = (x: number): void => zmienZapis((dotad) => poWskazaniu(dotad, x));
+
 /** Odpowiedź na pytanie. null = „Pokaż od razu”. */
-export function odpowiedzNaPytanie(x: number | null): void {
-  if (!useWidok.getState().pytanie) return;
-  zapamietajBezPytan(x === null);
-  useWidok.setState({ pytanie: null, x: null });
-  useZniszczenie.setState({ wybor: x });
-  pokazPekniecie(CHWILA_PO_PYTANIU);
+export function odpowiedzNaPytanie(wybor: number | null): void {
+  if (coWiadomoO(useProjekt.getState().projekt).stan !== 'pytanie') return;
+  zapamietajBezPytan(wybor === null);
+  useWidok.setState({ x: null });
+  zmienZapis((dotad) => poPytaniu(dotad, { wybor, filmOd: 'tuzPrzedPeknieciem' }, { bezRuchu: mniejRuchu }));
 }
 
 export function zgadnij(): void {
+  if (!moznaZgadywac(coWiadomoO(useProjekt.getState().projekt))) return;
   zapamietajBezPytan(false);
-  if (!useZniszczenie.getState().pokaz) return;
-  useZniszczenie.setState({ pokaz: null, wybor: null });
-  useWidok.setState((s) => ({ widok: '3d', panel: null, otwarte: grupaZaslania() ? null : s.otwarte }));
-  zapytaj();
+  useWidok.setState({ widok: '3d', panel: null });
+  zmienZapis(pytajJeszczeRaz);
 }
 
-// ---------------------------------------------------------------- pęknięcie
-
-/** Belka stoi już pod pełnym obciążeniem, więc po pytaniu nie zaczynamy od połowy, tylko tuż przed pęknięciem, s. */
-const CHWILA_PO_PYTANIU = -0.3;
-
-/** Rusza, gdy ruch jest policzony. Bez podanej chwili belka jest od razu pęknięta. */
-let czekaNaRuch: { od: number | null } | null = null;
-
-function pokazPekniecie(od: number | null): void {
-  czekaNaRuch = { od };
-  const { projekt } = useProjekt.getState();
-  zbadaj('belka', doProby(projekt), 'srednie', 'gdyPeka', (b) => przyjmijRuch(projekt, b));
+/** Kto odszedł od belki w trakcie pytania, nie odpowiada na nie. Po powrocie widzi ją pękniętą. */
+function odejdzOdPytania(): void {
+  if (!mozePytac()) zmienZapis((dotad) => poPytaniu(dotad, { wybor: null, filmOd: 'poWszystkim' }, { bezRuchu: mniejRuchu }));
 }
 
-function przyjmijRuch(projekt: Projekt, { proba, powod, ruch }: Badanie): void {
-  if (!czekaNaRuch || !proba || !ruch || useProjekt.getState().projekt !== projekt) return;
-  const { od } = czekaNaRuch;
-  czekaNaRuch = null;
-  if (ruch === 'przerwany') {
-    useWidok.setState({ pekniecie: { zdanie: ZA_CIENKA, odtworz: null } });
-    return;
-  }
-  const { przebieg } = ruch;
-  const pokaz = utworzPokaz({ proba, ...ruch }, KROTKIE_DOJSCIE, powod !== null);
-  if (od === null || mniejRuchu()) pokaz.ustaw(przebieg.czas);
-  else {
-    pokaz.ustaw(od);
-    pokaz.graj();
-  }
-  useZniszczenie.setState({ pokaz });
-  useWidok.setState({ pekniecie: { zdanie: ZDANIE[przebieg.mechanizm], odtworz: () => odtworz(pokaz) } });
-}
-
-function odtworz(pokaz: Pokaz): void {
+export function obejrzyjOdPoczatku(pokaz: Pokaz): void {
   useWidok.setState({ strona: 'belka', widok: '3d' });
+
   if (mniejRuchu()) pokaz.ustaw(trzyChwile(pokaz.przebieg)[0]);
   else pokaz.odPoczatku();
 }
 
-/** Wraca cała belka, w tej samej klatce. */
-function przywrocCala(): void {
-  czekaNaRuch = null;
-  if (useZniszczenie.getState().pokaz) useZniszczenie.setState({ pokaz: null, wybor: null });
-  const { pekniecie, pytanie } = useWidok.getState();
-  if (pekniecie || pytanie) useWidok.setState({ pekniecie: null, pytanie: null });
-}
-
 // ---------------------------------------------------------------- kiedy
-
-/**
- * Czy belka niosła, zanim ktoś ją ostatnio zmienił. Film jest tylko przy przejściu z „niesie” na „pęka”.
- * null = nowa belka, której nikt jeszcze nie zbadał. Kto zmienił ją szybciej, niż program zdążył policzyć, też ma zobaczyć pytanie i film.
- */
-let niosla: boolean | null = null;
-let sesja: number | null = null;
 
 /** Próba zakłada to samo co norma: długą belkę, która zgina się w jednej płaszczyźnie. Tarczy ani belki, która wygina się w bok, nie zbada. */
 export const daSieZbadac = (projekt: Projekt): boolean => {
   const w = analizaProjektu(doProby(projekt));
+
   return w.ok && !w.analiza.sprawdzenia.some(podwazaReszte);
 };
 
 /** Próba zgina belkę tylko w pionie. Dla belki, która zgina się też w bok, jej wynik byłby zawyżony, więc na bryle nic z niego nie pokazujemy. */
-const tylkoWPionie = (projekt: Projekt): boolean => {
+const probaRozstrzyga = (projekt: Projekt): boolean => {
   const w = analizaProjektu(doProby(projekt));
-  return w.ok && w.model.przestrzen === null;
+
+  return w.ok && w.model.przestrzen === null && !w.analiza.sprawdzenia.some(podwazaReszte);
 };
 
-/** Użytkownik puścił obciążenie albo zatwierdził liczbę. */
-function ustal(projekt: Projekt): void {
-  const nowaBelka = useProjekt.getState().sesja !== sesja;
-  // Kto poprawia belkę, zanim zobaczył pytanie, nadal ma je przed sobą.
-  const nioslaPrzedtem = !nowaBelka && (niosla !== false || pytanieCzeka);
-  if (nowaBelka) {
-    niosla = null;
-    pytanieCzeka = false;
-  }
-  sesja = useProjekt.getState().sesja;
-  // Pierwsze liczenie zawsze z ruchem, bo przeglądarka tłumaczy wtedy kod i przy pierwszym pęknięciu nie każe na siebie czekać.
-  const ruch = nowaBelka ? 'zawsze' : 'gdyPeka';
-  let pierwszaOdpowiedz = true;
-  zbadaj('belka', doProby(projekt), 'srednie', ruch, (b) => {
-    const { projekt: biezacy, gest } = useProjekt.getState();
-    if (biezacy !== projekt || gest !== null) return;
-    if (pierwszaOdpowiedz) {
-      pierwszaOdpowiedz = false;
-      const mnoznik = daSieZbadac(projekt) && tylkoWPionie(projekt) ? (b.proba?.mnoznikGraniczny ?? null) : null;
-      niosla = mnoznik === null || mnoznik > 1;
-      useZniszczenie.setState({ mnoznik, zbadana: b.proba && { projekt, proba: b.proba } });
-      if (niosla) {
-        pytanieCzeka = false;
-        przywrocCala();
-        return;
-      }
-      if (nioslaPrzedtem && !bezPytan() && mozePytac()) zapytaj();
-      else czekaNaRuch = { od: nioslaPrzedtem ? -Infinity : null };
-    }
-    przyjmijRuch(projekt, b);
+const okolicznosci = (projekt: Projekt): Okolicznosci => ({ wolnoPytac: !bezPytan() && mozePytac(), bezRuchu: mniejRuchu, probaRozstrzyga: () => probaRozstrzyga(projekt) });
+
+/** Pierwsze liczenie zawsze z ruchem, bo przeglądarka tłumaczy wtedy kod i przy pierwszym pęknięciu nie każe na siebie czekać. */
+function zbadajBelke({ belka, poprzednia }: Zapis): void {
+  zbadaj('belka', doProby(belka), 'srednie', poprzednia === 'otwarto' ? 'zawsze' : 'gdyPeka', (b) => {
+    if (useProjekt.getState().gest !== null) return;
+    zmienZapis((dotad) => (dotad.belka === belka ? poBadaniu(dotad, b, okolicznosci(belka)) : dotad));
   });
 }
 
-useProjekt.subscribe((s, przed) => {
-  const zmieniony = s.projekt !== przed.projekt;
-  if (!zmieniony && !(przed.gest !== null && s.gest === null)) return;
-  if (s.gest === null) {
-    // Belka, która już leży, czeka na wynik tak, jak leży. Film, także zatrzymany, i pytanie dotyczą poprzedniej belki, więc kończą się od razu.
-    const { pokaz } = useZniszczenie.getState();
-    if ((pokaz && pokaz.miejsce < 1) || useWidok.getState().pytanie) przywrocCala();
-    ustal(s.projekt);
-    return;
-  }
-  przywrocCala();
-  const { gest, projekt } = s;
+/** W trakcie ruchu odpowiedź bywa o położeniu sprzed kilku milisekund. To nadal lepsze niż wynik sprzed ruchu. Po puszczeniu liczy się tylko ta o belce z ekranu. */
+function zmierz(projekt: Projekt, gest: string): void {
   zapytajONosnosc(doProby(projekt), (mnoznik) => {
-    // Podczas przeciągania odpowiedź dotyczy położenia sprzed kilku milisekund. To nadal lepsze niż wynik sprzed gestu.
-    if (useProjekt.getState().gest === gest) useZniszczenie.setState({ mnoznik: daSieZbadac(projekt) && tylkoWPionie(projekt) ? mnoznik : null });
+    const teraz = useProjekt.getState();
+
+    if (teraz.gest !== gest && teraz.projekt !== projekt) return;
+    zmienZapis((dotad) => poPomiarze(dotad, { projekt, niesie: mnoznik !== null && mnoznik > 1 && probaRozstrzyga(projekt) }));
   });
-});
+}
 
-// Kto odszedł od belki w trakcie pytania, nie odpowiada na nie. Po powrocie widzi ją pękniętą.
-useWidok.subscribe((s, przed) => {
-  if ((s.pytanie || pytanieCzeka) && (s.widok !== przed.widok || s.strona !== przed.strona || s.panel !== przed.panel) && !mozePytac()) {
-    pytanieCzeka = false;
-    useWidok.setState({ pytanie: null });
-    pokazPekniecie(null);
-  } else if (pytanieCzeka && !grupaZaslania()) zapytaj();
-});
+/** Rygiel ramy po każdej zmianie dostaje z niej siły, więc ta sama belka przychodzi drugi raz. */
+function poZmianieBelki(s: NaEkranie, przed: NaEkranie): void {
+  const puszczono = przed.gest !== null && s.gest === null;
+  const { zapis } = useZapis.getState();
 
-if (typeof Worker !== 'undefined') ustal(useProjekt.getState().projekt);
+  if (!puszczono && s.projekt === zapis.belka && s.sesja === zapis.sesja) return;
+  zmienZapis((dotad) => poZmianie(dotad, s));
+
+  if (s.gest === null) zbadajBelke(useZapis.getState().zapis);
+  else zmierz(s.projekt, s.gest);
+}
+
+useProjekt.subscribe(poZmianieBelki);
+
+useWidok.subscribe(odejdzOdPytania);
+
+if (typeof Worker !== 'undefined') zbadajBelke(useZapis.getState().zapis);
 
 // ---------------------------------------------------------------- słowa
 
@@ -223,8 +163,6 @@ const ZDANIE: Record<Mechanizm, string> = {
   pekniecieBezPretow: 'Belka pęka: nie ma w niej prętów',
 };
 
-const ZA_CIENKA = 'Belka pęka, ale jest za cienka, żeby pokazać jak';
-
 const POWOD: Record<Mechanizm, string> = {
   zginanie: 'tam zgina się najmocniej, a pręty już się wydłużyły',
   zerwaniePretow: 'tam zgina się najmocniej, a prętów jest za mało',
@@ -235,14 +173,48 @@ const POWOD: Record<Mechanizm, string> = {
   pekniecieBezPretow: 'tam zgina się najmocniej, a prętów nie ma',
 };
 
-/** Zdanie po wszystkim: gdzie i dlaczego, a gdy ktoś zgadywał, także obok jego odpowiedzi. Bez ocen. */
-export function zdanieKoncowe(model: Model, { proba, przebieg, podWlasnymCiezarem = false }: Pick<Pokaz, 'proba' | 'przebieg'> & Partial<Pokaz>, wybor: number | null): string {
-  const mocujaca = model.projekt.belka.podpory.find((p) => zamocowana(p) && Math.abs(p.x - przebieg.x) < 1e-3);
-  const gdzie = !mocujaca ? `w ${zJednostka(przebieg.x, 'polozenie')}` : trzyma(mocujaca.wiezy.pion) ? 'przy ścianie' : 'przy łyżwie';
-  const pekla = `ękła ${gdzie}, bo ${POWOD[przebieg.mechanizm]}.${podWlasnymCiezarem ? ' Nie uniosłaby nawet samej siebie.' : ''}`;
+/** Zdanie, które stoi przy belce od chwili, gdy wiadomo, że pęka, także bez filmu. */
+export function zdanieOPeknieciu(model: Model, w: CoWiadomo): string | null {
+  switch (w.stan) {
+    case 'liczy':
+    case 'nieudana':
+    case 'bezOceny':
+    case 'niesie':
+    case 'pytanie': return null;
+    case 'czekaNaFilm':
+    case 'film':
+    case 'bezFilmu': return ZDANIE[gdzieIDlaczego(model, w.proba).mechanizm];
+  }
+}
+
+const PO_FILMIE = { peka: 'ękła', mozeTakze: 'Mogła pęknąć także tutaj', nieUnosi: 'Nie uniosłaby nawet samej siebie.' };
+
+const BEZ_FILMU = { peka: 'ęka', mozeTakze: 'Może pęknąć także tutaj', nieUnosi: 'Nie unosi nawet samej siebie.' };
+
+function gdzieDlaczegoIWybor(model: Model, { proba, podWlasnymCiezarem = false }: { readonly proba: Proba; readonly podWlasnymCiezarem?: boolean }, wybor: number | null, slowa: typeof PO_FILMIE): string {
+  const { x, mechanizm } = gdzieIDlaczego(model, proba);
+  const mocujaca = model.projekt.belka.podpory.find((p) => zamocowana(p) && Math.abs(p.x - x) < 1e-3);
+  const gdzie = !mocujaca ? `w ${zJednostka(x, 'polozenie')}` : trzyma(mocujaca.wiezy.pion) ? 'przy ścianie' : 'przy łyżwie';
+  const pekla = `${slowa.peka} ${gdzie}, bo ${POWOD[mechanizm]}.${podWlasnymCiezarem ? ` ${slowa.nieUnosi}` : ''}`;
+
   if (wybor === null) return `P${pekla}`;
   const twoj = `Twój wybór: ${zJednostka(wybor, 'polozenie')}.`;
-  return trafienie(model, proba, wybor) === 'takze' ? `${twoj} Mogła pęknąć także tutaj, a p${pekla}` : `${twoj} P${pekla}`;
+
+  return trafienie(model, proba, wybor) === 'takze' ? `${twoj} ${slowa.mozeTakze}, a p${pekla}` : `${twoj} P${pekla}`;
+}
+
+/** Zdanie po wszystkim: gdzie i dlaczego, a gdy ktoś zgadywał, także obok jego odpowiedzi. Bez ocen. */
+export const zdanieKoncowe = (model: Model, pokaz: Pick<Pokaz, 'proba'> & Partial<Pokaz>, wybor: number | null): string => gdzieDlaczegoIWybor(model, pokaz, wybor, PO_FILMIE);
+
+const DLACZEGO_BEZ_FILMU: Record<BrakRuchu, string> = {
+  przerwany: 'Filmu nie ma, bo dla tak cienkiej belki liczyłby się za długo.',
+  awaria: 'Filmu nie ma, bo nie udało się go policzyć.',
+};
+
+export function zdanieBezFilmu(model: Model, w: CoWiadomo): string | null {
+  if (w.stan === 'nieudana') return 'Nie udało się sprawdzić, czy belka pęka. Każda zmiana sprawdza to od nowa.';
+
+  return w.stan === 'bezFilmu' ? `${gdzieDlaczegoIWybor(model, w, w.wybor, BEZ_FILMU)} ${DLACZEGO_BEZ_FILMU[w.dlaczego]}` : null;
 }
 
 /** Zdanie do obrazu w tej chwili. */

@@ -1,7 +1,7 @@
 /** Rysunek ściany albo płyty: bryła, a na niej droga siły, podpisy i to, co ktoś właśnie rysuje. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Maximize } from 'lucide-react';
-import { polePlyty, poleTarczy, wPunkciePlyty, wPunkcieTarczy, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
+import { naprezeniaWWierzcholkach, polePlyty, wPunkciePlyty, wPunkcieTarczy, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
 import { Legenda } from '../scena/Legenda.tsx';
 import { RAMPA, type Skala } from '../scena/mapy.ts';
 import { KOLYSANIE_MS, useKolysanie, wychylenie } from '../stan/kolysanie.ts';
@@ -13,6 +13,7 @@ import { W_ROGU_RYSUNKU } from '../kamera/miejsce-znacznika.ts';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zUkosa } from '../kamera/rzut.ts';
 import { BETON, brylaKsztaltu, brylaPodpor, brylaSiatki, mieszaj, rampa, utworzRysunek, type Rysunek3D } from './bryla.ts';
+import { otwartePole } from '../gest/w-reku.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
 import { jestPoliczone, type Policzone } from '@strzemie/edycja/powierzchnia-wynik';
 import { wymiar } from '@strzemie/edycja/powierzchnia';
@@ -29,6 +30,7 @@ import { useRozmiar } from '../ui/rozmiar.ts';
 import cssRysunku from '../uklad/rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Zaslonieta { zaslonieteLewo: number; zaslonietePrawo: number; zaslonietyDol: number; krawedzWReku: boolean }
 
@@ -36,7 +38,7 @@ export interface Zaslonieta { zaslonieteLewo: number; zaslonietePrawo: number; z
 const LEGENDA = 44;
 
 export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }) {
-  const p = usePowierzchnia((s) => s.powierzchnia)!;
+  const p = wymagane(usePowierzchnia((s) => s.powierzchnia), 'otwarta tarcza albo płyta');
   const { wynik, dobry, podpowiedz } = useWynik();
   const k = useKamera();
   const [podlacz, { szer, wys }, ref] = useRozmiar();
@@ -48,7 +50,7 @@ export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }
   const zLegenda = p.praca === 'plyta' ? pokaz !== 'prety' : mapa !== null && pokaz === 'nitki';
 
   useLayoutEffect(() => {
-    const el = ref.current!;
+    const el = wymagane(ref.current, 'element strony');
     const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }), jednymPalcem: () => (ekran().narzedzie ? 'przesuniecie' : 'obrot') });
     podlaczEkran({ element: el, waski, poGescie: () => odswiezObraz(false) });
     return () => {
@@ -112,13 +114,13 @@ interface Barwione { wartosci: Float32Array; naj: number; skala: Pick<Skala, 'ty
 function barwione(w: Policzone, pokaz: string, kierunek: 'x' | 'y', mapa: 'sigma1' | 'sigma2' | null): Barwione | null {
   if (w.praca === 'tarcza') {
     if (mapa === null || pokaz !== 'nitki') return null;
-    const v = poleTarczy({ siatka: w.siatka } as Parameters<typeof poleTarczy>[0], { naprezenia: w.naprezenia } as Parameters<typeof poleTarczy>[1], mapa).map((q) => Math.max(mapa === 'sigma2' ? -q : q, 0));
+    const v = naprezeniaWWierzcholkach(w, w, mapa).map((q) => Math.max(mapa === 'sigma2' ? -q : q, 0));
     // W narożach otworów naprężenie rośnie bez końca, więc skala kończy się tam, gdzie jest 98% ściany.
-    const naj = v.toSorted()[Math.floor(0.98 * (v.length - 1))]!;
+    const naj = wymagane(v.toSorted()[Math.floor(0.98 * (v.length - 1))], 'wartość');
     return { wartosci: v, naj, skala: { tytul: mapa === 'sigma2' ? 'Ściskanie' : 'Rozciąganie', wielkosc: 'sigmaBetonu' } };
   }
   if (pokaz === 'prety') return null;
-  const v = polePlyty({ siatka: w.siatka } as Parameters<typeof polePlyty>[0], { momenty: w.momenty, ruch: w.ruch } as Parameters<typeof polePlyty>[1], pokaz === 'ugiecie' ? 'ugiecie' : kierunek === 'x' ? 'Mx' : 'My').map(Math.abs);
+  const v = polePlyty(w, w, pokaz === 'ugiecie' ? 'ugiecie' : kierunek === 'x' ? 'Mx' : 'My').map(Math.abs);
   return { wartosci: v, naj: v.reduce((a, b) => Math.max(a, b), 0), skala: pokaz === 'ugiecie' ? { tytul: 'Ugięcie', wielkosc: 'ugiecie' } : { tytul: `Moment wzdłuż ${kierunek}`, wielkosc: 'moment' } };
 }
 
@@ -131,7 +133,7 @@ function Bryly({ p, w, szer, wys }: { p: Powierzchnia; w: Policzone | null; szer
   const gra = useKolysanie((s) => s.gra);
   const ukosem = zUkosa(k);
   useLayoutEffect(() => {
-    rysunek.current = utworzRysunek(plotno.current!);
+    rysunek.current = utworzRysunek(wymagane(plotno.current, 'płótno'));
     return () => {
       rysunek.current?.zwolnij();
       rysunek.current = null;
@@ -147,8 +149,8 @@ function Bryly({ p, w, szer, wys }: { p: Powierzchnia; w: Policzone | null; szer
     if (p.obrys.length === 0) b.beton(null);
     else if (w?.praca === 'plyta' && stoi && (kolory || jestWygieta())) {
       const { ruch } = w;
-      b.beton(brylaSiatki(w.siatka, p, (i) => (kolory && kolory.naj > 1e-9 ? rampa(kolory.wartosci[i]! / kolory.naj) : BETON()), jestWygieta() ? (i) => -skala * ruch[3 * i]! : null));
-    } else if (w && kolory && kolory.naj > 1e-9) b.beton(brylaSiatki(w.siatka, p, (i) => { const v = Math.min(kolory.wartosci[i]! / kolory.naj, 1); return mieszaj('var(--tlo)', mapa === 'sigma1' ? 'var(--rozciaganie)' : 'var(--sciskanie)', 0.06 + 0.5 * v); }, null));
+      b.beton(brylaSiatki(w.siatka, p, (i) => (kolory && kolory.naj > 1e-9 ? rampa(wymagane(kolory.wartosci[i], 'wartość') / kolory.naj) : BETON()), jestWygieta() ? (i) => -skala * wymagane(ruch[3 * i], 'ruch') : null));
+    } else if (w && kolory && kolory.naj > 1e-9) b.beton(brylaSiatki(w.siatka, p, (i) => { const v = Math.min(wymagane(kolory.wartosci[i], 'wartość') / kolory.naj, 1); return mieszaj('var(--tlo)', mapa === 'sigma1' ? 'var(--rozciaganie)' : 'var(--sciskanie)', 0.06 + 0.5 * v); }, null));
     else b.beton(brylaKsztaltu(p));
     b.podpory(p.praca === 'plyta' || ukosem ? brylaPodpor(p) : null);
     // Dopóki nikt nie dodał podpory, nie ma się co ruszać: pierwszy ruch pokazuje, czego brakuje, a nie że niczego jeszcze nie ma.
@@ -204,12 +206,13 @@ function wPunkcie(w: Policzone, m: Punkt, pokaz: string, kierunek: 'x' | 'y', ma
 function PoleWpisu() {
   const wpis = useEkran((s) => s.wpis);
   const pole = useRef<HTMLInputElement>(null);
+  useEffect(() => (wpis ? otwartePole() : undefined), [wpis !== null]);
   useEffect(() => {
     podlaczPole(pole.current);
     if (!wpis) return;
-    pole.current!.value = wpis.tekst;
-    pole.current!.focus({ preventScroll: true });
-    if (wpis.bezZmian) pole.current!.select();
+    wymagane(pole.current, 'pole').value = wpis.tekst;
+    wymagane(pole.current, 'pole').focus({ preventScroll: true });
+    if (wpis.bezZmian) wymagane(pole.current, 'pole').select();
   }, [wpis]);
   const naRysunek = useCallback(() => document.querySelector<HTMLElement>('[data-rysunek]')?.focus({ preventScroll: true }), []);
   if (!wpis) return null;

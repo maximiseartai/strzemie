@@ -6,6 +6,7 @@ import { PoleLiczbowe, Wybor } from '../ui/index.tsx';
 import type { KrokMetody } from './Krok.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const PRET_NA_POCZATEK = { srednicaMm: 12, EGPa: 205 };
 
@@ -15,16 +16,16 @@ function Wydluzenie({ uklad, rachunek }: { uklad: Uklad; rachunek: Rachunek }) {
   const wybrany = usePrzemieszczenia((s) => s.pretRittera);
   const [{ srednicaMm, EGPa }, ustawPret] = useState(PRET_NA_POCZATEK);
   const sily = uklad.prety.map((_, nr) => wPunkcie(rachunek, nr, 'N', 0));
-  const najmocniejszy = sily.reduce((naj, N, i) => (Math.abs(N) > Math.abs(sily[naj]!) + 1e-9 ? i : naj), 0);
+  const najmocniejszy = sily.reduce((naj, N, i) => (Math.abs(N) > Math.abs(wymagane(sily[naj], 'siły pręta')) + 1e-9 ? i : naj), 0);
   const wskazany = uklad.prety.findIndex((p) => p.id === wybrany);
   const nr = wskazany === -1 ? najmocniejszy : wskazany;
-  const [NkN, dlugoscM] = [sily[nr]!, rachunek.wynik.model.prety[nr]!.L];
+  const [NkN, dlugoscM] = [wymagane(sily[nr], 'siły pręta'), wymagane(rachunek.wynik.model.prety[nr], 'pręt').L];
   const { poleCm2, naprezenieMPa, wydluzenieMm } = wydluzeniePretaOkraglego({ NkN, dlugoscM, srednicaMm, EGPa });
 
   return (
     <>
       <div className={css.danePreta}>
-        <Wybor nazwa="Pręt do wydłużenia" wartosc={uklad.prety[nr]!.id} opcje={uklad.prety.map((p) => ({ wartosc: p.id, etykieta: `Pręt ${p.id}` }))} onZmiana={(pretRittera) => ustaw({ pretRittera })} />
+        <Wybor nazwa="Pręt do wydłużenia" wartosc={wymagane(uklad.prety[nr], 'pręt').id} opcje={uklad.prety.map((p) => ({ wartosc: p.id, etykieta: `Pręt ${p.id}` }))} onZmiana={(pretRittera) => ustaw({ pretRittera })} />
         <PoleLiczbowe etykieta="Średnica pręta" jednostka="mm" krok={1} min={1} max={1000} miejsca={1} wartosc={srednicaMm} onZmiana={(v) => ustawPret({ srednicaMm: v, EGPa })} />
         <PoleLiczbowe etykieta="Sprężystość E" jednostka="GPa" krok={5} min={0.1} max={10_000} miejsca={2} wartosc={EGPa} onZmiana={(v) => ustawPret({ srednicaMm, EGPa: v })} />
       </div>

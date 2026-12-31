@@ -5,6 +5,7 @@ import type { AnalizaPozarowa, Model } from '@strzemie/silnik';
 import { obrazTemperatury } from '../pozar/obraz.ts';
 import { poczatkowaMinuta, useSuwak } from '../pozar/stan.ts';
 import type { Zasoby } from './shadery.ts';
+import { daneTekstury } from './dane-tekstury.ts';
 
 export function Temperatura({ model, pozar, zasoby }: { model: Model; pozar: AnalizaPozarowa; zasoby: Zasoby }) {
   const invalidate = useThree((s) => s.invalidate);
@@ -15,7 +16,7 @@ export function Temperatura({ model, pozar, zasoby }: { model: Model; pozar: Ana
     const { z: [z0, z1], y: [y0, y1] } = obraz;
     uPoleT.value.set(y0 / 1000, z0 / 1000, 1000 / (y1 - y0), 1000 / (z1 - z0));
     const przepisz = () => {
-      obraz.wpisz(useSuwak.getState().minuta ?? poczatkowa, temperatura.image.data as Float32Array);
+      obraz.wpisz(useSuwak.getState().minuta ?? poczatkowa, daneTekstury(temperatura));
       temperatura.needsUpdate = true;
       invalidate();
     };

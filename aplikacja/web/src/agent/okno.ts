@@ -2,24 +2,26 @@ import type { Json } from '@strzemie/edycja/json';
 import {
   CZEKAJ_NA_GEST_MS, KOMUNIKATY, niepewna, odmowa, ZAPAS_NA_ODPOWIEDZ_MS, type Niepewna, type Odpowiedz, type Polecenie, type PowodKonfliktu,
 } from '@strzemie/narzedzia/okno';
-import { cudze, cytat, nic } from '@strzemie/narzedzia/zdanie';
+import { cudze, cytat, nic, type NicSieNieStalo } from '@strzemie/narzedzia/zdanie';
 import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edycja/slad';
 import { zadanieZDanych, type Zadanie } from '@strzemie/zadania';
 import { sprawdzTresc } from '../api/klient.ts';
+import { powiedzOZmianie } from '../api/dymek-cofania.ts';
 import { powiadom, zapytaj } from '../api/powiadomienia.tsx';
 import { odswiezListe, otworzOdAgenta, otworzPraceAgenta, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, useZapis, zapiszJako, type Kopia, type Usuniecie } from '../api/zapis.ts';
 import {
-  cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, moznaKrok, naZmianeDokumentu, zakoncz, zrobKrok, type Tresc,
+  cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, moznaKrok, naZmianeDokumentu, ponowNaEkranie, zakoncz, type Tresc,
 } from '../stan/dokument.ts';
-import { usePowierzchnia, zmienPowierzchnie } from '../stan/powierzchnia.ts';
-import { useProjekt, zmienProjekt } from '../stan/projekt.ts';
+import { zmienPowierzchnie } from '../stan/powierzchnia.ts';
+import { zmienProjekt } from '../stan/projekt.ts';
 import { slowa } from '@strzemie/edycja/slowa';
-import { useTeczka, zmienTeczke } from '../stan/teczka.ts';
-import { useUklad, zmienUklad } from '../stan/uklad.ts';
-import { zmienPodElementem } from '../stan/w-elemencie.ts';
+import { zmienTeczke } from '../stan/teczka.ts';
+import { zmienUklad } from '../stan/uklad.ts';
+import type { Kierunek } from '../stan/kroki.ts';
 import { wydruk } from '../stan/wydruk.ts';
 import { useWidok } from '../stan/widok.ts';
 import { otworzWczytane, useZadania, zmienZadanie } from '../zadania/stan.ts';
+import { useWReku, zajete } from '../gest/w-reku.ts';
 import { ekranTeraz, ustawEkran, zrobZrzut } from './ekran.ts';
 
 export interface Zlecenie {
@@ -79,15 +81,7 @@ const zrobiono = (naWersji: string): Odpowiedz => ({ stan: 'zrobiono', wersja: n
 
 const konflikt = (): Odpowiedz => ({ stan: 'konflikt', wersja: wersja(), zmieniono: ostatniaZmiana });
 
-const trwaGest = (): boolean => {
-  const { pret, zeStropu, gest } = useUklad.getState();
-
-  if (pret) return useProjekt.getState().gest !== null;
-
-  if (zeStropu) return gest !== null;
-
-  return [gest, useProjekt.getState().gest, useTeczka.getState().gest, usePowierzchnia.getState().gest].some((g) => g !== null);
-};
+const trwaGest = (): boolean => zajete() || dokument().gest !== null;
 
 function koniecGestu(): Promise<boolean> {
   if (!trwaGest()) return Promise.resolve(true);
@@ -100,7 +94,10 @@ function koniecGestu(): Promise<boolean> {
     };
 
     const zegar = setTimeout(() => oddaj(false), CZEKAJ_NA_GEST_MS);
-    const przestan = naZmianeDokumentu(() => { if (!trwaGest()) oddaj(true); });
+    const sprawdz = (): void => { if (!trwaGest()) oddaj(true); };
+
+    const slucha = [naZmianeDokumentu(sprawdz), useWReku.subscribe(sprawdz)];
+    const przestan = (): void => slucha.forEach((koniec) => koniec());
   });
 }
 
@@ -125,17 +122,6 @@ function jakoAgent(opis: PowodKonfliktu, zmiana: () => void): Odpowiedz {
   return zrobiono(wersja());
 }
 
-function powiedzOZmianie(opis: string): void {
-  const { tresc: po } = dokument();
-  const { bezPrzycisku } = powiadom({ tytul: `Agent: ${opis}`, przycisk: 'Cofnij', onPrzycisk: cofnijNaEkranie, onZamknij: () => przestan() });
-
-  const przestan = naZmianeDokumentu(() => {
-    if (dokument().tresc === po) return;
-    przestan();
-    bezPrzycisku();
-  });
-}
-
 function zapiszZmiane(surowa: Json, opis: string, kto: string): Odpowiedz {
   const nowa = sprawdzTresc(surowa);
 
@@ -147,18 +133,23 @@ function zapiszZmiane(surowa: Json, opis: string, kto: string): Odpowiedz {
 
   if (po === przed) return { stan: 'nic' };
   zakoncz();
-  const wynik = jakoAgent('agent zmienił dokument', () => zmienPodElementem(() => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis }))));
+  const wynik = jakoAgent('agent zmienił dokument', () => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis })));
 
   if (useWidok.getState().strona === 'nowa') useWidok.setState({ strona: 'belka' });
-  powiedzOZmianie(opis);
+  powiedzOZmianie(`Agent: ${opis}`);
 
   return wynik;
 }
 
-function wHistorii(co: 'cofnij' | 'ponow'): Odpowiedz {
-  const kierunek = co === 'cofnij' ? 'przeszlosc' : 'przyszlosc';
+const HISTORIA = {
+  cofnij: { krok: cofnijNaEkranie, zmiana: 'agent cofnął zmianę' },
+  ponow: { krok: ponowNaEkranie, zmiana: 'agent ponowił zmianę' },
+} as const satisfies Record<Kierunek, { readonly krok: () => void; readonly zmiana: PowodKonfliktu }>;
 
-  return moznaKrok(kierunek) ? jakoAgent(co === 'cofnij' ? 'agent cofnął zmianę' : 'agent ponowił zmianę', () => zrobKrok(kierunek)) : { stan: 'nic' };
+function wHistorii(co: Kierunek): Odpowiedz {
+  const { krok, zmiana } = HISTORIA[co];
+
+  return moznaKrok(co) ? jakoAgent(zmiana, krok) : { stan: 'nic' };
 }
 
 async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promise<Odpowiedz> {
@@ -166,7 +157,7 @@ async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promis
 
   switch (stan) {
     case 'zamieniono': return zrobiono(wersja());
-    case 'zmienił człowiek': return konflikt();
+    case 'zmienił człowiek': return zmienilCzlowiek();
     case 'czeka konflikt': return odmowa(CZEKA_KONFLIKT);
     case 'nie zapisano poprzedniego': return odmowa(nic`Niczego nie otwarto. Dokumentu, który jest teraz w oknie, nie udało się zapisać, a otwarcie innego by go zgubiło. Powiedz o tym użytkownikowi.`);
     case 'nie ma czego otworzyć': return odmowa(nic`Nie otwarto tego projektu. Id podaje stan z zapisane.`);
@@ -182,8 +173,8 @@ async function otworzTresc({ tresc: surowa, opis, praca }: Extract<Polecenie, { 
 
   const popraw = (poprawiona: Tresc): void => {
     zakoncz();
-    jakoAgent('agent zmienił dokument', () => zmienPodElementem(() => wstaw(poprawiona)));
-    powiedzOZmianie(opis);
+    jakoAgent('agent zmienił dokument', () => wstaw(poprawiona));
+    powiedzOZmianie(`Agent: ${opis}`);
   };
 
   return poOtwarciu(praca === undefined ? otworzOdAgenta(tresc, wolno) : otworzPraceAgenta(praca, tresc, { wolno, popraw }));
@@ -212,7 +203,7 @@ const PO_USUNIECIU: PoWyniku<Usuniecie> = {
 const PO_KOPII: PoWyniku<Kopia> = {
   'kopia na ekranie': () => zrobiono(wersja()),
   'zapisano, a na ekranie co innego': zrobiono,
-  'zmienił człowiek': konflikt,
+  'zmienił człowiek': zmienilCzlowiek,
   'nie zapisano': () => odmowa(nic`Nie zapisano kopii. Powód jest w oknie Strzemienia.`),
   'nie wiadomo': () => niepewna(KOMUNIKATY.nieWiadomoCzySkopiowano),
 };
@@ -236,13 +227,30 @@ function migawka(): Odpowiedz {
 
   return {
     stan: 'migawka', wersja: wersja(), tresc, ekran: ekranTeraz(),
-    historia: { cofnij: moznaKrok('przeszlosc'), ponow: moznaKrok('przyszlosc') },
+    historia: dokument().mozna,
     ...(zadanie && { zadanie }),
   };
 }
 
+function zakazZadania(): NicSieNieStalo | null {
+  if (useZadania.getState().tryb === 'rozwiazuje') return KOMUNIKATY.zadanieStudenta;
+  const { tresc } = dokument();
+
+  return jestBelka(tresc) && tresc.zadanieOdProwadzacego ? KOMUNIKATY.belkaZZadania : null;
+}
+
+const otwartoZadanie = (): boolean => zakazZadania() !== null;
+
+function zmienilCzlowiek(): Odpowiedz {
+  const zakaz = zakazZadania();
+
+  return zakaz ? odmowa(zakaz) : konflikt();
+}
+
 export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise<Odpowiedz> {
-  if (useZadania.getState().tryb === 'rozwiazuje') return odmowa(KOMUNIKATY.zadanieStudenta);
+  const naPoczatku = zakazZadania();
+
+  if (naPoczatku) return odmowa(naPoczatku);
 
   if (p.co === 'migawka') return migawka();
 
@@ -251,12 +259,15 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
   if (p.wersja !== wersja()) return konflikt();
 
   if (!(await koniecGestu())) return { stan: 'zajete' };
+  const poCzekaniu = zakazZadania();
+
+  if (poCzekaniu) return odmowa(poCzekaniu);
 
   if (p.wersja !== wersja()) return konflikt();
 
   if (Date.now() > wazneDo) return niepewna(KOMUNIKATY.nieOdpowiada);
 
-  const wolno = (): boolean => p.wersja === wersja() && !trwaGest();
+  const wolno = (): boolean => p.wersja === wersja() && !trwaGest() && !otwartoZadanie();
 
   switch (p.co) {
     case 'zapisz': return zapiszZmiane(p.tresc, p.opis, kto);
@@ -267,10 +278,12 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
     case 'zapiszKopie': return PO_KOPII[await zapiszJako(p.nazwa, wolno)](p.wersja);
     case 'usunZapisany': return usunZapisany(p.id, p.wersja, wazneDo);
     case 'ekran': {
-      const blad = await ustawEkran(p.zmiana);
+      const blad = await ustawEkran(p.zmiana, otwartoZadanie);
 
       if (blad) return blad;
       const zrzut = p.zrzut ? await zrobZrzut() : null;
+
+      if (otwartoZadanie()) return niepewna(KOMUNIKATY.zadanieWTrakcie);
 
       return { stan: 'ekran', wersja: p.wersja, ekran: ekranTeraz(), ...(zrzut && { zrzut }) };
     }

@@ -7,6 +7,7 @@ import { bezResztek, skalaSil,
 } from '@strzemie/uklady';
 import { trzyma } from '@strzemie/silnik';
 import { znakPodpory, type Znak } from '../../schemat/symbole.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type Punkt = readonly [number, number];
 export type WielkoscWykresu = Extract<Wielkosc, 'M' | 'V' | 'N'>;
@@ -45,13 +46,13 @@ export interface PretNaEkranie {
   dol: Punkt;
 }
 
-const wezelUkladu = (u: Uklad, id: string) => u.wezly.find((w) => w.id === id)!;
+const wezelUkladu = (u: Uklad, id: string) => wymagane(u.wezly.find((w) => w.id === id), 'węzeł');
 
 export function pretNaEkranie(uklad: Uklad, nr: number, rzut: Rzut): PretNaEkranie {
-  const p = uklad.prety[nr]!;
+  const p = wymagane(uklad.prety[nr], 'pręt');
   const [a, b] = [wezelUkladu(uklad, p.od), wezelUkladu(uklad, p.do)];
   const { L, osie } = osiePreta(a, b, p.obrot);
-  return { id: p.id, a: rzut.px(a.x, a.y), b: rzut.px(b.x, b.y), L, wzdluz: [osie[0]!, -osie[1]!], dol: [-osie[3]!, osie[4]!] };
+  return { id: p.id, a: rzut.px(a.x, a.y), b: rzut.px(b.x, b.y), L, wzdluz: [wymagane(osie[0], 'oś pręta'), -wymagane(osie[1], 'oś pręta')], dol: [-wymagane(osie[3], 'oś pręta'), wymagane(osie[4], 'oś pręta')] };
 }
 
 /** Miejsce na pręcie w odległości `x` od początku, odsunięte o `odsun` px w stronę dołu przekroju. */
@@ -72,9 +73,9 @@ const strona = (w: WielkoscWykresu): 1 | -1 => (w === 'M' ? 1 : -1);
  * Na kartce jest dodatnia, gdy obraca pręt zgodnie z zegarem, i prawy słup narysowany z góry na dół ma ten sam znak co narysowany z dołu.
  */
 export function przedzialyNaRysunku(wynik: Policzony, stan: Stan, nr: number, wielkosc: WielkoscWykresu): Przedzial[] {
-  const { osie: o } = wynik.model.prety[nr]!;
+  const { osie: o } = wymagane(wynik.model.prety[nr], 'pręt');
   const przedzialy = przedzialyPreta(wynik, stan, nr, wielkosc);
-  return wielkosc !== 'V' || o[0]! * o[4]! - o[1]! * o[3]! > 0 ? przedzialy : przedzialy.map((p) => ({ ...p, a: p.a.map((v) => -v) }));
+  return wielkosc !== 'V' || wymagane(o[0], 'obciążenie') * wymagane(o[4], 'obciążenie') - wymagane(o[1], 'obciążenie') * wymagane(o[3], 'obciążenie') > 0 ? przedzialy : przedzialy.map((p) => ({ ...p, a: p.a.map((v) => -v) }));
 }
 
 const NA_KRZYWEJ = 12;
@@ -83,7 +84,7 @@ const NA_KRZYWEJ = 12;
 function przebieg(wynik: Policzony, stan: Stan, nr: number, wielkosc: WielkoscWykresu): { x: number; v: number }[] {
   return przedzialyNaRysunku(wynik, stan, nr, wielkosc).flatMap(({ od, do: dokad, a }) => {
     const h = dokad - od;
-    const krzywy = Math.max(Math.abs(a[2]!) * h ** 2, Math.abs(a[3]!) * h ** 3) > 1e-6 * Math.max(Math.abs(a[0]!), Math.abs(a[1]!) * h, 1e-9);
+    const krzywy = Math.max(Math.abs(wymagane(a[2], 'wartość')) * h ** 2, Math.abs(wymagane(a[3], 'wartość')) * h ** 3) > 1e-6 * Math.max(Math.abs(wymagane(a[0], 'wartość')), Math.abs(wymagane(a[1], 'wartość')) * h, 1e-9);
     const ile = krzywy ? NA_KRZYWEJ : 1;
     return Array.from({ length: ile + 1 }, (_, i) => ({ x: od + (h * i) / ile, v: wartosc(a, (h * i) / ile) }));
   });
@@ -115,12 +116,12 @@ export function rzedne(wynik: Policzony, stan: Stan, nr: number, wielkosc: Wielk
   let nachylenie = NaN;
   for (const { od, do: dokad, a } of przedzialy) {
     const h = dokad - od;
-    const pochodna = Float64Array.from({ length: a.length - 1 }, (_, k) => (k + 1) * a[k + 1]!);
+    const pochodna = Float64Array.from({ length: a.length - 1 }, (_, k) => (k + 1) * wymagane(a[k + 1], 'wartość'));
     // Granica, na której nic się nie dzieje, bierze się z innego obciążenia i nie jest punktem charakterystycznym.
     const poprzednia = lista.at(-1);
-    const gladko = poprzednia && Math.abs(poprzednia.wartosc - a[0]!) <= 1e-6 * Math.max(Math.abs(a[0]!), 1e-3) && Math.abs(nachylenie - a[1]!) <= 1e-5 * Math.max(Math.abs(a[1]!), 1e-3) && poprzednia.x > 0;
+    const gladko = poprzednia && Math.abs(poprzednia.wartosc - wymagane(a[0], 'wartość')) <= 1e-6 * Math.max(Math.abs(wymagane(a[0], 'wartość')), 1e-3) && Math.abs(nachylenie - wymagane(a[1], 'wartość')) <= 1e-5 * Math.max(Math.abs(wymagane(a[1], 'wartość')), 1e-3) && poprzednia.x > 0;
     if (gladko) lista.pop();
-    else dodaj(od, a[0]!, false);
+    else dodaj(od, wymagane(a[0], 'wartość'), false);
     for (const t of miejscaZerowe(pochodna, h)) dodaj(od + t, wartosc(a, t), true);
     dodaj(dokad, wartosc(a, h), false);
     nachylenie = wartosc(pochodna, h);
@@ -154,14 +155,14 @@ export function sciezkaOdksztalcona(wynik: Policzony, stan: Stan, nr: number, rz
   const k = (powiekszenie * rzut.skala) / 1000;
   return lamana(Array.from({ length: ile + 1 }, (_, i) => {
     const [x, y] = punktPreta(p, (p.L * i) / ile);
-    return [x + k * d[3 * i]!, y - k * d[3 * i + 1]!];
+    return [x + k * wymagane(d[3 * i], 'wartość'), y - k * wymagane(d[3 * i + 1], 'wartość')];
   }));
 }
 
 /** Przesunięcie węzła na ekranie, px. */
 export function przesuniecieWezla(stan: Stan, nr: number, rzut: Rzut, powiekszenie: number): Punkt {
   const k = powiekszenie * rzut.skala;
-  return [k * stan.ruch[6 * nr]!, -k * stan.ruch[6 * nr + 1]!];
+  return [k * wymagane(stan.ruch[6 * nr], 'ruch'), -k * wymagane(stan.ruch[6 * nr + 1], 'ruch')];
 }
 
 /** Okrągłe powiększenie, przy którym największe przesunięcie ma najwyżej `najwyzej` px. */
@@ -191,24 +192,26 @@ export interface PodporaNaEkranie {
 /** Kierunek, w którym układ odchodzi od węzła: średnia z kierunków prętów. */
 function odWezla(uklad: Uklad, id: string): Punkt {
   const w = wezelUkladu(uklad, id);
-  const suma = uklad.prety.reduce(([x, y], p): [number, number] => {
+
+  return uklad.prety.reduce<Punkt>(([x, y], p) => {
     const drugi = p.od === id ? p.do : p.do === id ? p.od : null;
     if (drugi === null) return [x, y];
     const q = wezelUkladu(uklad, drugi);
     const L = Math.hypot(q.x - w.x, q.y - w.y);
     return [x + (q.x - w.x) / L, y + (q.y - w.y) / L];
-  }, [0, 0] as [number, number]);
-  return suma;
+  }, [0, 0]);
 }
 
 /** Znak podpory z wykładów, ten sam co przy belce, obrócony tak, jak stoi w układzie. null = węzeł nie jest podparty. */
 export function podporaNaEkranie(uklad: Uklad, id: string, rzut: Rzut, polowaPreta = 2): PodporaNaEkranie | null {
   const w = wezelUkladu(uklad, id);
-  const v = w.podpora?.wiezy;
+  const { podpora } = w;
+  const v = podpora?.wiezy;
+
   if (!v || !(trzyma(v.x) || trzyma(v.y) || trzyma(v.wokolZ))) return null;
   const [x, y] = rzut.px(w.x, w.y);
   const [dx, dy] = odWezla(uklad, id);
-  const wlasny = -(w.podpora!.obrot?.z ?? 0);
+  const wlasny = -(podpora.obrot?.z ?? 0);
   const rysuj = (wiezy: Parameters<typeof znakPodpory>[0]['wiezy'], obrot: number, strona: -1 | 0 | 1, pol = polowaPreta): PodporaNaEkranie =>
     ({ wezel: id, x, y, obrot, znak: znakPodpory({ wiezy }, { x: 0, yGora: -pol, yDol: pol, strona }) });
   if (v.wokolZ === 'zablokowany') {

@@ -27,6 +27,10 @@ describe('szybkie sprawdzenie', () => {
     expect(wybierzTesty(['pakiety/strop/src/dobierz.ts', plik], GRAF)).toMatchObject({ wszystkie: true, dlaczego: expect.stringContaining(plik) });
   });
 
+  it('pomoc testów przeglądarki puszcza te zwykłe testy, które ją importują', () => {
+    expect(wybierzTesty(['aplikacja/web/e2e/schematy.ts', 'aplikacja/web/e2e/krok.ts'], new Map([['aplikacja/web/e2e/schematy.ts', ['aplikacja/web/testy/uklad-belka.test.ts']]]))).toMatchObject({ wszystkie: false, testy: ['aplikacja/web/testy/uklad-belka.test.ts'] });
+  });
+
   it('sama dokumentacja nie wymaga testów', () => {
     expect(wybierzTesty(['README.md'], GRAF)).toMatchObject({ wszystkie: false, testy: [] });
   });

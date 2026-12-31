@@ -7,6 +7,7 @@ import { ksztalty, ZOSTAJE, type KsztaltCzesci } from './ksztalt.ts';
 import { odlamki } from './odlamki.ts';
 import { czestosc, NAJGLEBIEJ } from './opor.ts';
 import { rodzajPodpory, trzyma, zamocowana } from '../podpory.ts';
+import { rozpoznaj } from './miejsca.ts';
 import { losowe, ziarnoZ } from './pekniecie.ts';
 import { lyzwa } from './polaczenia.ts';
 import { calkuj, type Zapis } from './ruch.ts';
@@ -15,7 +16,7 @@ import type { Zlacze } from './zlacze.ts';
 
 export type * from './typy.ts';
 export type { KsztaltCzesci } from './ksztalt.ts';
-export { brzegPekniecia, polowaZmiazdzenia, srodekPekniecia } from './pekniecie.ts';
+export { brzegPekniecia, polowaZmiazdzenia, srodekPekniecia, ziarnoZ } from './pekniecie.ts';
 export { nierownoscPrzelomu, polozenieOdlamka, punktCzesci } from './odlamki.ts';
 export { obrocPrzekroj, powiekszenieSkrecenia } from './skrecenie.ts';
 export { szczelina } from './polaczenia.ts';
@@ -132,6 +133,8 @@ const czyZawalona = ({ ruch, klatki, chwile }: Zapis, podloga: number): boolean 
   chwile.some((c) => c.rodzaj === 'uderzenie') || ruch.some((r) => r[1]! - r[4 * klatki - 3]! > 0.15 * podloga || Math.abs(r[4 * klatki - 1]!) > 0.09 || Math.abs(r[4 * klatki - 2]! - r[2]!) > 0.1);
 
 const miejsce = ({ zniszczenie: z }: Proba): number => (z.rodzaj === 'rysaUkosna' ? z.xSrodka : z.x);
+
+export const gdzieIDlaczego = (model: Model, proba: Proba): Pick<PrzebiegZniszczenia, 'x' | 'mechanizm'> => ({ x: miejsce(proba), mechanizm: rozpoznaj(model, proba) });
 
 function opiszPekniecie(model: Model, p: Pekniecie, z: Zlacze, u: UkladRuchu, zapis: Zapis): Pekniecie {
   const h = model.geometria.h / 1000;

@@ -30,6 +30,7 @@ import type { MiejsceNaPrecie } from './Przesuwka.tsx';
 import { useSymbole } from './stan.ts';
 import { Wykresy } from './Wykresy.tsx';
 import { Tabela } from './Skladniki.tsx';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const PUNKTOW_NA_PRECIE = 4;
 
@@ -124,8 +125,8 @@ function krokRittera(linia: LiniaUkladu, sila: MiejsceNaPrecie): KrokMetody[] {
   if (wielkosc.co !== 'sila' || !stan) return [];
 
   const przekroj = przekrojRittera(stan, wielkosc.pret);
-  const pret = linia.uklad.prety.find((p) => p.id === sila.pret)!;
-  const wezel = sila.x < linia.wynik.model.prety[linia.wynik.model.numerPreta.get(sila.pret)!]!.L / 2 ? pret.od : pret.do;
+  const pret = wymagane(linia.uklad.prety.find((p) => p.id === sila.pret), 'pręt');
+  const wezel = sila.x < wymagane(linia.wynik.model.prety[wymagane(linia.wynik.model.numerPreta.get(sila.pret), 'numer pręta')], 'pręt').L / 2 ? pret.od : pret.do;
 
   return [{
     id: 'ritterLinii',
@@ -225,14 +226,14 @@ function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil, litery: Liter
         <>
           <Wzor tex={`${symbol}(x) = ${symbol}^{(0)}(x)${jedynki.map((v, i) => (bezResztek(v, najwiekszyModul(jedynki)) === 0 ? '' : ` ${v < 0 ? '-' : '+'} ${Math.abs(Math.abs(v) - 1) < 1e-6 ? '' : `${tex4(Math.abs(v))}\\,`}X_{${i + 1}}(x)`)).join('')}`} />
           <p>Indeks 0 oznacza układ podstawowy. Liczba przy X to wielkość w stanie X = 1.</p>
-          {linia.odcinki.map((o, nr) => <Szeroki key={`${o.id} ${o.od}`} opis={`Wynik na pręcie ${o.id}`} tex={`${zakres(o)} ${symbol}^{(0)} = ${wzor(podstawowa[nr]!, skalaLinii(podstawowa))}, \\qquad ${symbol} = ${wzor(o, skalaLinii(linia.odcinki))}`} />)}
+          {linia.odcinki.map((o, nr) => <Szeroki key={`${o.id} ${o.od}`} opis={`Wynik na pręcie ${o.id}`} tex={`${zakres(o)} ${symbol}^{(0)} = ${wzor(wymagane(podstawowa[nr], 'postać podstawowa'), skalaLinii(podstawowa))}, \\qquad ${symbol} = ${wzor(o, skalaLinii(linia.odcinki))}`} />)}
         </>
       ),
     },
   ];
 }
 
-const rzedna = (odcinki: readonly OdcinekToru[], nr: number, t: number): number => bezResztek(wartoscSzescianu(odcinki[nr]!.a, t), skalaLinii(odcinki));
+const rzedna = (odcinki: readonly OdcinekToru[], nr: number, t: number): number => bezResztek(wartoscSzescianu(wymagane(odcinki[nr], 'odcinek wykresu').a, t), skalaLinii(odcinki));
 
 function krokTablicy(linia: LiniaUkladu, droga: DrogaMetodaSil | null): KrokMetody {
   const razy = linia.wielkosc.co === 'przemieszczenie' ? 1000 : 1;

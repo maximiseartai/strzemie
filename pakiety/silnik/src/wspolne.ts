@@ -7,7 +7,7 @@ export {
 } from './normy.ts';
 
 export {
-  bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby, zrodlaWprost,
+  bezZrodel, ciag, czlon, droga, krokiDrogi, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby, zrodlaWprost,
   type BrakZrodel, type Czlon, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
@@ -19,7 +19,9 @@ export { charakterystyki, type Charakterystyki } from './przekroj/charakterystyk
 
 export { sinCos } from './przekroj/kat.ts';
 
-export { zlozKlocki, type Klocek, type PrzekrojZKlockow, type Zlozony } from './przekroj/klocki.ts';
+export { konturyKlocka, zlozKlocki, type Klocek, type PrzekrojZKlockow, type Zlozony } from './przekroj/klocki.ts';
+
+export { naLuku, type Kontur, type XY } from './przekroj/kontur.ts';
 
 export { poleKlockow, przekrojKlockow, sigmaKlockow, tauPoWysokosci, type PrzekrojKlockow, type SilyKlockow, type StanKlocka } from './przekroj/naprezenia-klockow.ts';
 

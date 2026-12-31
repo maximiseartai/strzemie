@@ -184,5 +184,7 @@ export const KOMUNIKATY = {
   nieWiadomoCzyUsunieto: nieWiadomo(zdanie`Serwer Strzemienia nie potwierdził usunięcia. ${NIE_POWTARZAJ}`),
   czescPrzeniesiona: nieWiadomo(zdanie`Część projektów z pracy bez okna jest już otwarta w oknie Strzemienia. Reszta przejdzie przy następnym wywołaniu, a tego polecenia nie wykonano.`),
   zajete: nic`Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.`,
-  zadanieStudenta: nic`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam.`,
+  zadanieStudenta: nic`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam. Do innej pracy wystarczy, że je zamknie.`,
+  belkaZZadania: nic`Na ekranie jest belka z zadania od prowadzącego, więc agent jej nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam. Do innej pracy wystarczy, że otworzy inną belkę.`,
+  zadanieWTrakcie: nieWiadomo(zdanie`W trakcie tego polecenia użytkownik otworzył zadanie od prowadzącego. Ekran mógł się już zmienić, więc polecenia nie powtarzaj. Wywołaj stan i sprawdź.`),
 } as const;

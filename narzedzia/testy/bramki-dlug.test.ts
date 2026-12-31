@@ -10,6 +10,8 @@ const DWA_KOMENTARZE = '// powód\nexport const a = 1; // drugi\n';
 
 const CZYSTY = 'export const a = 1;\n';
 
+const dlugZNowym = (nowy: number): string => JSON.stringify({ [STARY]: { 'repo/bez-komentarzy': 1 }, [NOWY]: { 'repo/bez-komentarzy': nowy } });
+
 afterAll(posprzataj);
 
 describe.concurrent('stary plik nie może mieć więcej uwag niż zapisano', () => {
@@ -101,6 +103,24 @@ describe.concurrent('zapisany dług może tylko maleć', () => {
 
     expect((await repo.lint(przed)).wyjscie).toContain('zapisano 2, a wcześniej było 1');
     expect((await repo.lint('0123456789abcdef0123456789abcdef01234567')).kod).toBe(1);
+  });
+
+  it('w trakcie wciągania main dług z main nie jest nowy, a wyższy niż na main dalej nie przechodzi', async ({ expect }) => {
+    const repo = await repoZDlugiem({ [STARY]: JEDEN_KOMENTARZ });
+
+    const galaz = (await repo.git('branch', '--show-current')).wyjscie.trim();
+
+    await repo.git('switch', '--quiet', 'main');
+    await repo.zapisz({ [NOWY]: JEDEN_KOMENTARZ, [DLUG]: dlugZNowym(1) });
+    await repo.commit();
+    await repo.git('switch', '--quiet', galaz);
+    await repo.git('merge', '--no-commit', '--no-ff', 'main');
+
+    const lint = await repo.lint();
+
+    expect(lint.kod, lint.wyjscie).toBe(0);
+    await repo.zapisz({ [NOWY]: DWA_KOMENTARZE, [DLUG]: dlugZNowym(2) });
+    expect((await repo.lint()).wyjscie).toContain('zapisano 2, a wcześniej było 1');
   });
 
   it('w trakcie scalania main wolno tyle, ile ma już scalany main, i ani jednej uwagi więcej', async ({ expect }) => {

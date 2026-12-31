@@ -1,6 +1,7 @@
 import { GRUNTY, type RodzajGruntu } from '@strzemie/silnik';
 
 import css from './profil.module.css';
+import { klucze } from '@strzemie/silnik/krotki';
 
 type Grupa = (typeof GRUNTY)[RodzajGruntu]['grupa'];
 
@@ -16,7 +17,7 @@ const DESENIE: Readonly<Record<Grupa, string>> = {
   organiczny: 'M1 5q2 -3 4 0q2 3 4 0M4 11q2 -3 4 0',
 };
 
-const GRUPY = Object.keys(DESENIE) as Grupa[];
+const GRUPY = klucze(DESENIE);
 
 export const idDesenia = (przedrostek: string, rodzaj: RodzajGruntu | null): string => `${przedrostek}-${rodzaj === null ? 'piaszczysty' : GRUNTY[rodzaj].grupa}`;
 

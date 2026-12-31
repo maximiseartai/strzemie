@@ -359,7 +359,7 @@ export interface Analiza {
 
 /** Belka, której nie da się policzyć (na przykład mechanizm), to zwykły wynik z powodem, nie wyjątek. */
 export type WynikAnalizy =
-  | { ok: true; model: Model; analiza: Analiza; /** Siły z ramy, do której należy belka. Biorą je też ślad obliczeń i zapas. */ zUkladu?: readonly Przypadek[] }
+  | { ok: true; model: Model; analiza: Analiza; /** Siły z ramy, do której należy belka. Biorą je też ślad obliczeń i zapas. */ zUkladu?: readonly Przypadek[]; pominiete?: readonly Uwaga[] }
   /** `mechanizm` ma belka, która nie stoi: co się w niej rusza i co wystarczy zmienić. */
   | { ok: false; uwagi: Uwaga[]; mechanizm: UkladZmienny | null };
 

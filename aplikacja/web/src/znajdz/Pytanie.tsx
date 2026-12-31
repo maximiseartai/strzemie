@@ -13,6 +13,7 @@ import { CENY_PRZYKLADOWE, ogranicz, useZnajdz, type Ograniczenia } from './stan
 import { ROZPIETOSC_M, wymien, type ZBelki } from '@strzemie/edycja/znajdz/z-belki';
 import type { Szukane } from '@strzemie/edycja/znajdz/zlecenie';
 import css from './znajdz.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const zmien = useZnajdz.setState;
 const NAJWIEKSZE_OBCIAZENIE = 300;
@@ -54,8 +55,8 @@ interface PropsOgraniczen {
 export function Narzucone({ szukane: { kategoria, otulina }, betony, ograniczenia }: PropsOgraniczen) {
   return (
     <section className={css.narzucone} aria-label="Ograniczenia">
-      <Pole nazwa="Nie wyższa niż" jednostka="mm" wartosc={ograniczenia.h} miejsca={0} krok={50} min={WYSOKOSCI[0]!} max={NAJWYZSZA} onZmiana={(h) => ogranicz({ h })} />
-      <Pole nazwa="Nie szersza niż" jednostka="mm" wartosc={ograniczenia.b} miejsca={0} krok={50} min={SZEROKOSCI[0]!} max={NAJSZERSZA} onZmiana={(b) => ogranicz({ b })} />
+      <Pole nazwa="Nie wyższa niż" jednostka="mm" wartosc={ograniczenia.h} miejsca={0} krok={50} min={wymagane(WYSOKOSCI[0], 'wysokość')} max={NAJWYZSZA} onZmiana={(h) => ogranicz({ h })} />
+      <Pole nazwa="Nie szersza niż" jednostka="mm" wartosc={ograniczenia.b} miejsca={0} krok={50} min={wymagane(SZEROKOSCI[0], 'szerokość')} max={NAJSZERSZA} onZmiana={(b) => ogranicz({ b })} />
       <PoleWyboru
         nazwa="Beton" wartosc={ograniczenia.beton === null ? DOWOLNY : String(ograniczenia.beton)}
         opcje={[{ wartosc: DOWOLNY, etykieta: 'Dowolny' }, ...betony.map((fck) => ({ wartosc: String(fck), etykieta: klasa(fck) }))]}
@@ -91,7 +92,7 @@ function Dodatkowe({ kategoria, otulina, betony }: { kategoria: IdOddzialywania;
       <Rozwiniete otwarte={otwarte === 'ceny'}>
         {cena('Stal', 'zł/kg', ceny.stal, 0.5, (stal) => zmien({ ceny: { ...ceny, stal } }))}
         {cena('Deskowanie', 'zł/m²', ceny.deskowanie, 5, (deskowanie) => zmien({ ceny: { ...ceny, deskowanie } }))}
-        {betony.map((fck) => cena(`Beton ${klasa(fck)}`, 'zł/m³', ceny.beton[fck]!, 10, (v) => zmien({ ceny: { ...ceny, beton: { ...ceny.beton, [fck]: v } } })))}
+        {betony.map((fck) => cena(`Beton ${klasa(fck)}`, 'zł/m³', wymagane(ceny.beton[fck], 'beton'), 10, (v) => zmien({ ceny: { ...ceny, beton: { ...ceny.beton, [fck]: v } } })))}
         {ceny === CENY_PRZYKLADOWE ? null : <Przycisk znak={RotateCcw} onClick={() => zmien({ ceny: CENY_PRZYKLADOWE })}>Wróć do przykładowych</Przycisk>}
       </Rozwiniete>
       <Rozwiniete otwarte={otwarte === 'wiecej'}>

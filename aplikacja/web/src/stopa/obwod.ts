@@ -1,6 +1,7 @@
 /** Obwód przebicia, na który ktoś patrzy: wskazany ręką albo najgorszy. */
 import { najdalszyObwod, przebicieNaObwodzie, type ObwodPrzebicia, type Podparcie } from '@strzemie/silnik';
 import type { Obraz } from './przestrzen.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Obwod {
   o: ObwodPrzebicia;
@@ -21,7 +22,7 @@ export function obwodNaRysunku({ policzone }: Obraz, wskazany: number | null): O
   const najdalej = najdalszyObwod(dane, p.podparcie, p.d);
   const a = Math.min(wskazany ?? p.krytyczny?.a ?? najdalej / 2, najdalej);
   // Kombinacja jest ta, która decyduje o przebiciu, a nie ta z rysunku nacisku, bo pytanie brzmi, czy słup przebije stopę.
-  const o = przebicieNaObwodzie(dane, wynik.ciezar, wynik.kombinacje[p.kombinacja]!, a, p.podparcie);
+  const o = przebicieNaObwodzie(dane, wynik.ciezar, wymagane(wynik.kombinacje[p.kombinacja], 'kombinacja'), a, p.podparcie);
   return o && { o, podparcie: p.podparcie, najdalej, d: p.d / 1000, najgorszy: p.krytyczny?.a ?? null };
 }
 

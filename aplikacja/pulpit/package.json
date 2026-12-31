@@ -13,7 +13,7 @@
     "buduj": "node zbuduj.mjs",
     "start": "node zbuduj.mjs && electron .",
     "spakuj": "node zbuduj.mjs && electron-builder --dir",
-    "paczki": "node zbuduj.mjs && node pakuj.mjs",
+    "paczki": "node zbuduj.mjs && node pakuj.ts",
     "typy": "tsc -p .",
     "test": "playwright test",
     "instalator:test": "playwright test -c playwright.instalator.config.ts"

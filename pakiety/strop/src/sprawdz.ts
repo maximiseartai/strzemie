@@ -100,7 +100,7 @@ export type WynikElementu = {
 export type SkrotWyniku = Pick<WynikElementu, 'rodzaj' | 'wejscie' | 'miarodajny'> & { wersje: WynikSztuk[] };
 
 /** Dokument elementu i siły każdej różnej sztuki. */
-interface Wejscie {
+export interface Wejscie {
   dokument: SilySztuki['dokument'];
   skladanie: Teczka['ustawienia']['skladanie'];
   odpornosc: KlasaTablicy | null;
@@ -142,7 +142,13 @@ function wejscie(teczka: Teczka, sily: Extract<Sily, { ok: true }>, element: Ele
   return { dokument: sily.sztuki.get(`${element.id}#0`)!.dokument, skladanie, odpornosc: teczka.ustawienia.odpornosc ?? null, sily: [...wersje].map(([liczby, nry]) => ({ nry, liczby })) };
 }
 
-const teSame = (a: Wejscie, b: Wejscie): boolean => a.dokument === b.dokument && a.skladanie === b.skladanie && a.odpornosc === b.odpornosc && a.sily.length === b.sily.length
+export function wejscieElementu(teczka: Teczka, sily: Sily, id: string): Wejscie | null {
+  const element = teczka.elementy.find((e) => e.id === id);
+
+  return sily.ok && element && !sily.nieliczone.has(id) ? wejscie(teczka, sily, element) : null;
+}
+
+export const teSameWejscia = (a: Wejscie, b: Wejscie): boolean => a.dokument === b.dokument && a.skladanie === b.skladanie && a.odpornosc === b.odpornosc && a.sily.length === b.sily.length
   && a.sily.every((s, i) => s.liczby === b.sily[i]!.liczby && s.nry.length === b.sily[i]!.nry.length && s.nry.every((n, k) => n === b.sily[i]!.nry[k]));
 
 const NIC = { wytezenie: 0, decyduje: null, naGranicy: null } as const;
@@ -246,7 +252,7 @@ export function stanElementu(teczka: Teczka, sily: Sily, sprawdzone: Sprawdzone,
   if (!w) return { stan: 'nieaktualny', powod: 'Jeszcze niesprawdzony.' };
   const teraz = wejscie(teczka, sily, element);
 
-  if (!teSame(w.wejscie, teraz)) return { stan: 'nieaktualny', powod: w.wejscie.dokument !== teraz.dokument ? 'Zmienił się sam element.' : w.wejscie.odpornosc !== teraz.odpornosc ? 'Zmieniła się odporność ogniowa.' : 'Zmieniły się siły, które dostaje.' };
+  if (!teSameWejscia(w.wejscie, teraz)) return { stan: 'nieaktualny', powod: w.wejscie.dokument !== teraz.dokument ? 'Zmienił się sam element.' : w.wejscie.odpornosc !== teraz.odpornosc ? 'Zmieniła się odporność ogniowa.' : 'Zmieniły się siły, które dostaje.' };
   const { decyduje, wytezenie, blad } = w.wersje[w.miarodajny]!;
 
   return wytezenie > 1 ? { stan: 'przekroczony', powod: decyduje?.opis ?? blad ?? 'Tego elementu nie da się policzyć.' } : { stan: 'policzony', powod: decyduje?.opis ?? 'Nic nie obciąża tego elementu.' };
@@ -260,7 +266,7 @@ export function doSprawdzenia(teczka: Teczka, sily: Sily, sprawdzone: Sprawdzone
   return kolejnosc.filter((id) => {
     const w = sprawdzone.get(id);
 
-    return !sily.nieliczone.has(id) && (!w || !teSame(w.wejscie, wejscie(teczka, sily, teczka.elementy.find((e) => e.id === id)!)));
+    return !sily.nieliczone.has(id) && (!w || !teSameWejscia(w.wejscie, wejscie(teczka, sily, teczka.elementy.find((e) => e.id === id)!)));
   });
 }
 

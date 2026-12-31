@@ -22,6 +22,7 @@ import type { Sposob } from '../druk/zapis.ts';
 import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
 import wlasne from './rdzen.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Siła, którą użytkownik ustawił. Nie należy do belki i nie zmienia projektu. */
 interface Proba {
@@ -50,7 +51,7 @@ export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZa
   // Belka z siłą podłużną ma własny punkt: siła i moment w tym miejscu działają jak jedna siła na mimośrodzie.
   const zBelki = useMemo((): (Proba & { rozciaga: boolean }) | null => {
     if (!przekroj?.N || Math.abs(przekroj.N) < 0.05) return null;
-    const punkt = punktSily(p, { N: przekroj.N * 1e3, M: przekroj.M * 1e6, Mbok: (przekroj.Mbok ?? 0) * 1e6 })!;
+    const punkt = wymagane(punktSily(p, { N: przekroj.N * 1e3, M: przekroj.M * 1e6, Mbok: (przekroj.Mbok ?? 0) * 1e6 }), 'punkt przyłożenia siły');
     return { P: Math.abs(przekroj.N), e: mimosrodPunktu(p, punkt), rozciaga: przekroj.N > 0 };
   }, [przekroj, p]);
   const { P, e } = proba ?? zBelki ?? { P: silaNaStart(geometria.A), e: mimosrodNaStart(p, rdzen) };
@@ -65,7 +66,7 @@ export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZa
       <div ref={ramka} className={`${css.czescRysunku} ${wlasne.czesc}`}>
         <RysunekRdzenia
           ref={rysunek} geometria={geometria} p={p} rdzen={rdzen} szerokosc={szerokosc} uchwyt={uchwyt} prety={prety} osie={szczegoly}
-          proba={{ stan, e, rozciaga, onPrzesun: (nowy) => ustawProbe({ P, e: nowy }) }} opis={`Rdzeń przekroju. Siła ${opisMimosrodu(e)}. ${zdanie}`}
+          proba={{ stan, e, rozciaga, onPrzesun: (nowy) => ustawProbe({ P, e: nowy }), zapamietaj: () => () => ustawProbe(proba) }} opis={`Rdzeń przekroju. Siła ${opisMimosrodu(e)}. ${zdanie}`}
         />
         <p className={wlasne.zdanie} role="status">{zdanie}</p>
         <div className={wlasne.pola}>
@@ -77,7 +78,7 @@ export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZa
       <Przyciski>
         <Przycisk znak={Table2} aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>Charakterystyki</Przycisk>
         {zBelki && proba ? <Przycisk znak={RotateCcw} onClick={() => ustawProbe(null)}>Siła z tej belki</Przycisk> : null}
-        {szczegoly ? <ZapisRysunku onZapisz={(sposob) => onZapisz(rysunek.current!, sposob)} /> : null}
+        {szczegoly ? <ZapisRysunku onZapisz={(sposob) => onZapisz(wymagane(rysunek.current, 'rysunek'), sposob)} /> : null}
       </Przyciski>
       {szczegoly ? (
         <>
@@ -94,7 +95,7 @@ export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZa
                   <th scope="row">
                     <Pojecie
                       wTekscie uchwyt={uchwyt} tytul="Ściskanie, które usuwa rozciąganie"
-                      tresc={`Belkę zgina tu ${zJednostka(Math.abs(przekroj!.M), 'moment')}. Od takiej siły w środku ciężkości żadna krawędź nie byłaby rozciągana. Tak działa sprężenie.`}
+                      tresc={`Belkę zgina tu ${zJednostka(Math.abs(wymagane(przekroj, 'przekrój').M), 'moment')}. Od takiej siły w środku ciężkości żadna krawędź nie byłaby rozciągana. Tak działa sprężenie.`}
                     >
                       Bez rozciągania od
                     </Pojecie>, <span className={css.cichy}>kN</span>
@@ -121,7 +122,7 @@ interface PropsRysunku {
   p: PrzekrojSprezysty;
   rdzen: readonly Punkt[];
   /** Siła i to, co robi z przekrojem. null = sam kształt z rdzeniem, na papier. */
-  proba: { stan: StanOdSily; e: Mimosrod; rozciaga: boolean; tylkoSciskanie?: boolean; onPrzesun: (e: Mimosrod) => void } | null;
+  proba: { stan: StanOdSily; e: Mimosrod; rozciaga: boolean; tylkoSciskanie?: boolean; onPrzesun: (e: Mimosrod) => void; zapamietaj: () => () => void } | null;
   szerokosc: number;
   /** Największa wysokość przekroju na rysunku, px. */
   najwyzej?: number;
@@ -176,7 +177,7 @@ export function Strefy({ stan, pole, obrys, wycinek, zaOsia = css.strefaRozciaga
 }
 
 /** Siła, jej mimośród, oś obojętna i liczby w narożach. */
-function Sila({ proba: { stan, rozciaga, tylkoSciskanie = false, onPrzesun }, sila, geometria, p, pole, rdzen, yNazwy, uchwyt }: {
+function Sila({ proba: { stan, rozciaga, tylkoSciskanie = false, onPrzesun, zapamietaj }, sila, geometria, p, pole, rdzen, yNazwy, uchwyt }: {
   proba: NonNullable<PropsRysunku['proba']>; sila: ReturnType<typeof miejsceSily>; geometria: KsztaltRysunku; p: PrzekrojSprezysty; pole: PoleRysunku;
   rdzen: readonly { x: number; y: number }[]; yNazwy: number; uchwyt: UchwytDymkow;
 }) {
@@ -193,7 +194,7 @@ function Sila({ proba: { stan, rozciaga, tylkoSciskanie = false, onPrzesun }, si
       <OsObojetna stan={stan} zaOsia={tylkoSciskanie ? 'odrywa się i nic nie przenosi' : 'jest rozciągana'} pole={pole} beton={{ x0: pole.z(dokad), y0: pole.y(geometria.h), x1: pole.z(od), y1: pole.y(0) }} zajete={zajete} uchwyt={uchwyt} />
       <Mimosrodowo x0={x0} y0={y0} sila={sila} uchwyt={uchwyt} />
       <Naroza liczby={liczby} uchwyt={uchwyt} />
-      <Uchwyt {...sila} co="sila" onPrzesun={(x, y, dokladnie) => onPrzesun(mimosrodZEkranu(p, pole, x, y, dokladnie))}><ZnakSily rozciaga={rozciaga} /></Uchwyt>
+      <Uchwyt {...sila} co="sila" zapamietaj={zapamietaj} onPrzesun={(x, y, dokladnie) => onPrzesun(mimosrodZEkranu(p, pole, x, y, dokladnie))}><ZnakSily rozciaga={rozciaga} /></Uchwyt>
     </>
   );
 }
@@ -235,7 +236,7 @@ function OsieGlowne({ p, pole, uchwyt }: { p: PrzekrojSprezysty; pole: PoleRysun
   const c = charakterystyki(p);
   const srodek = { x: pole.z(p.zc), y: pole.y(p.yc) };
   const ukosny = Math.abs(c.kat) > 0.05 && Math.abs(Math.abs(c.kat) - 90) > 0.05;
-  const [pierwsza, druga] = [prostaWPolu(srodek, c.kat, pole)!, prostaWPolu(srodek, c.kat + 90, pole)!];
+  const [pierwsza, druga] = [wymagane(prostaWPolu(srodek, c.kat, pole), 'prosta w polu rysunku'), wymagane(prostaWPolu(srodek, c.kat + 90, pole), 'prosta w polu rysunku')];
   const lezy = Math.abs(c.kat) <= 45;
   const [pozioma, pionowa] = lezy ? [pierwsza, druga] : [druga, pierwsza];
   const [a, b] = ukosny ? (lezy ? ['1', '2'] : ['2', '1']) : ['y', 'z'];

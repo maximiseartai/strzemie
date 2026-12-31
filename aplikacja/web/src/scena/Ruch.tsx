@@ -16,6 +16,7 @@ import { utworzPola } from './pola.ts';
 import { utworzRozpad, type MaterialyRozpadu } from './rozpad.ts';
 import type { Rysa } from './rysy.ts';
 import type { Zasoby } from './shadery.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   most: Most;
@@ -51,7 +52,7 @@ export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skala
   const latwo = useMemo(() => krzywa(getComputedStyle(plotno).getPropertyValue('--ease-in-out')), [plotno]);
   const { uniformy: u, pola: tekstura, materialy } = zasoby;
 
-  const rozpad = useMemo(() => pokaz && utworzRozpad(zasoby, materialyRozpadu, model, pokaz.przebieg, pokaz.siatki, pokaz.proba.kroki.at(-1)!.pola, rysy), [zasoby, materialyRozpadu, model, pokaz, rysy]);
+  const rozpad = useMemo(() => pokaz && utworzRozpad(zasoby, materialyRozpadu, model, pokaz.przebieg, pokaz.siatki, wymagane(pokaz.proba.kroki.at(-1), 'krok próby').pola, rysy), [zasoby, materialyRozpadu, model, pokaz, rysy]);
   useEffect(() => () => rozpad?.zwolnij(), [rozpad]);
   useEffect(() => pokaz?.sluchaj(invalidate), [pokaz, invalidate]);
   const kroki = useMemo(() => pokaz && krokiProby(model, pokaz), [model, pokaz]);
@@ -102,7 +103,7 @@ export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skala
     if (wKawalkach) rozpad.ustaw(pokaz.t);
     else {
       u.uIleBryl.value = 1;
-      u.uBryly.value[0]!.set(0, model.projekt.belka.dlugosc, Math.max(...model.geometria.pasma.map((q) => q.b)) / 2000, podloga);
+      wymagane(u.uBryly.value[0], 'wartość dla shadera').set(0, model.projekt.belka.dlugosc, Math.max(...model.geometria.pasma.map((q) => q.b)) / 2000, podloga);
     }
   };
   // Etykiety i trafianie myszą czytają obraz jeszcze przed następną klatką.
@@ -133,7 +134,7 @@ function krokiProby(model: Model, { proba }: Pokaz): (udzial: number) => Float32
   const policzone = new Map<number, Float32Array<ArrayBuffer>>();
   const krok = (k: number) => {
     let t = policzone.get(k);
-    if (!t) policzone.set(k, (t = utworzPola(model, proba.kroki[k]!.pola, null)));
+    if (!t) policzone.set(k, (t = utworzPola(model, wymagane(proba.kroki[k], 'krok próby').pola, null)));
     return t;
   };
   // Dwie tablice na zmianę: po innej tablicy karta graficzna poznaje, że trzeba ją wczytać.
@@ -145,13 +146,13 @@ function krokiProby(model: Model, { proba }: Pokaz): (udzial: number) => Float32
     if (b === 0) return krok(0);
     if (b < 0 || udzial >= 1) return krok(proba.kroki.length - 1);
     const [t1, t2] = [krok(b - 1), krok(b)];
-    const [m1, m2] = [proba.kroki[b - 1]!.mnoznik, proba.kroki[b]!.mnoznik];
+    const [m1, m2] = [wymagane(proba.kroki[b - 1], 'krok próby').mnoznik, wymagane(proba.kroki[b], 'krok próby').mnoznik];
     const v = (m - m1) / Math.max(m2 - m1, 1e-12);
-    if (m === ostatni) return posrednie[0]!;
+    if (m === ostatni) return wymagane(posrednie[0], 'punkt pośredni');
     ostatni = m;
     posrednie.reverse();
-    const t = posrednie[0]!;
-    for (let i = 0; i < t.length; i++) t[i] = t1[i]! + (t2[i]! - t1[i]!) * v;
+    const t = wymagane(posrednie[0], 'punkt pośredni');
+    for (let i = 0; i < t.length; i++) t[i] = wymagane(t1[i], 'wartość') + (wymagane(t2[i], 'wartość') - wymagane(t1[i], 'wartość')) * v;
     return t;
   };
 }

@@ -2,7 +2,7 @@ import type { ParametryKombinacji, Sprawdzenie } from '@strzemie/silnik/wspolne'
 import { policzBelke, type BelkaStalowa } from './belka.ts';
 import { przekrojeSerii, type PrzekrojDwuteowy, type SeriaBelek } from './przekroj.ts';
 import { sprawdzeniaBelki, type IdSprawdzeniaStali } from './sprawdzenia.ts';
-import { obciazenieBelki, type ObciazenieBelki, type SkladnikObciazenia } from './obciazenie.ts';
+import { obciazenieBelki, stropNaBelce, type ObciazenieBelki, type SkladnikObciazenia } from './obciazenie.ts';
 
 export type BelkaBezProfilu = Omit<BelkaStalowa, 'przekroj' | 'obliczenioweKNm' | 'charakterystyczneKNm'> & { skladniki: readonly SkladnikObciazenia[]; parametry: ParametryKombinacji };
 
@@ -23,7 +23,9 @@ export function belkaZProfilem({ skladniki, parametry, ...reszta }: BelkaBezProf
   const obciazenie = obciazenieBelki(skladniki, przekroj, parametry);
   const { obliczenioweKNm, charakterystyczneKNm } = obciazenie;
 
-  return { obciazenie, belka: { ...reszta, przekroj, obliczenioweKNm, charakterystyczneKNm } };
+  const strop = stropNaBelce(obciazenie.skladniki);
+
+  return { obciazenie, belka: { ...reszta, przekroj, obliczenioweKNm, charakterystyczneKNm, ...(strop && { strop }) } };
 }
 
 export function probaProfilu(dane: BelkaBezProfilu, przekroj: PrzekrojDwuteowy): ProbaProfilu {

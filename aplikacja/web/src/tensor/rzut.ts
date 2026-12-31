@@ -34,11 +34,13 @@ export interface Sciana {
   widoczna: boolean;
 }
 
+const POZOSTALE_OSIE: Record<Os, readonly [Os, Os]> = { 0: [1, 2], 1: [0, 2], 2: [0, 1] };
+
 const OBIEG = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
 
 export function scianyKostki(osie: Macierz3): Sciana[] {
   return OSIE.flatMap((os) => ([1, -1] as const).map((strona): Sciana => {
-    const [a, b] = OSIE.filter((q) => q !== os) as [Os, Os];
+    const [a, b] = POZOSTALE_OSIE[os];
     const normalna = naProstych([strona, osie[os]]);
 
     return {
@@ -55,7 +57,7 @@ export function przekrojKostki(normalna: Wektor3): Wektor3[] {
   const punkty: Wektor3[] = [];
 
   for (const os of OSIE) {
-    const [a, b] = OSIE.filter((q) => q !== os) as [Os, Os];
+    const [a, b] = POZOSTALE_OSIE[os];
 
     for (const i of [-1, 1]) {
       for (const j of [-1, 1]) {

@@ -16,6 +16,7 @@ import { ustaw, usePrzemieszczenia, zakonczZmiane, zmienZadanie } from './stan.t
 import { Temperatura } from './Temperatura.tsx';
 import { temperaturyPreta, zRuchemPodpory, type RuchPodpory, type Temperatury, type Zadanie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type Zmien = (zmiana: (z: Zadanie) => Zadanie, gest?: string) => void;
 
@@ -45,14 +46,19 @@ export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
 function rozneTemperatury(uklad: Uklad, t: Temperatury): string {
   const rozne = [...new Set(uklad.prety.flatMap((q) => temperaturyPreta(uklad, q, t)))].toSorted((a, b) => b - a);
 
-  return rozne.length === 1 ? dana(rozne[0]!, '°C') : `${rozne.slice(0, -1).map((v) => dana(v)).join(', ')} i ${dana(rozne.at(-1)!, '°C')}`;
+  return rozne.length === 1 ? dana(wymagane(rozne[0], 'długość'), '°C') : `${rozne.slice(0, -1).map((v) => dana(v)).join(', ')} i ${dana(wymagane(rozne.at(-1), 'długość'), '°C')}`;
 }
 
 const RUCHY = [{ ruch: 'x', nazwa: 'W prawo', jednostka: 'mm', znak: 1 }, { ruch: 'y', nazwa: 'W dół', jednostka: 'mm', znak: -1 }, { ruch: 'wokolZ', nazwa: 'Obrót zgodnie z zegarem', jednostka: 'mrad', znak: -1 }] as const;
 
 /** Podpora może się przesunąć i obrócić tylko tam, gdzie coś trzyma. W pozostałych kierunkach jej ruch niczego nie zmienia. */
 function Osiadania({ uklad, zmien }: { uklad: Uklad; zmien: Zmien }) {
-  const podparte = uklad.wezly.filter((w) => w.podpora && RUCHY.some((r) => trzyma(w.podpora!.wiezy[r.ruch])));
+  const podparte = uklad.wezly.flatMap(({ id, podpora }) => {
+    const ruchy = podpora ? RUCHY.filter((r) => trzyma(podpora.wiezy[r.ruch])) : [];
+
+    return ruchy.length > 0 ? [{ id, ruchy }] : [];
+  });
+
   const [wybrana, wybierz] = useState(podparte[0]?.id ?? '');
   const w = podparte.find((q) => q.id === wybrana) ?? podparte[0];
   if (!w) return null;
@@ -62,7 +68,7 @@ function Osiadania({ uklad, zmien }: { uklad: Uklad; zmien: Zmien }) {
   return (
     <>
       <Wybor nazwa="Podpora" wartosc={w.id} opcje={podparte.map((q) => ({ wartosc: q.id, etykieta: `Podpora ${q.id}` }))} onZmiana={wybierz} />
-      {RUCHY.filter((r) => trzyma(w.podpora!.wiezy[r.ruch])).map((r) => (
+      {w.ruchy.map((r) => (
         <PoleLiczbowe key={`${w.id}-${r.ruch}`} etykieta={r.nazwa} jednostka={r.jednostka} wartosc={r.znak * ruch[r.ruch] || 0} krok={1} miejsca={2} onZmiana={(v) => nadaj(r.ruch, r.znak * v || 0)} onKoniec={zakonczZmiane} />
       ))}
     </>

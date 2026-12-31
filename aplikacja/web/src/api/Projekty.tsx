@@ -120,7 +120,7 @@ function Pliki() {
       ) : null}
       <Przycisk znak={Copy} onClick={() => ustawKopie(true)}>Zapisz kopię</Przycisk>
       <Przycisk znak={Download} onClick={zapiszDoPliku}>Zapisz do pliku</Przycisk>
-      <Przycisk znak={FolderInput} onClick={() => wejscie.current!.click()}>Otwórz z pliku</Przycisk>
+      <Przycisk znak={FolderInput} onClick={() => wejscie.current?.click()}>Otwórz z pliku</Przycisk>
       <input
         ref={wejscie} type="file" accept=".json,application/json" hidden
         onChange={(e) => {

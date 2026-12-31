@@ -18,7 +18,7 @@ export function rachunekStopy(u: Uklad, wezel: string | null): Rachunek {
 
   if (!w.ok) return nieLiczy(zdania(w.uwagi));
 
-  return { sprawdzenia: w.wynik.sprawdzenia, bledy: [], niesprawdzone: [], nieObejmuje: [zastrzezenieStopy(w.wynik)], uwagi: w.wynik.uwagi, kroki: (id) => krokiStopy(w.dane, w.wynik).filter((r) => r.id === rozdzialWarunku(id)).flatMap((r) => r.czesci.flatMap((c) => c.kroki)) };
+  return { sprawdzenia: w.wynik.sprawdzenia, bledy: [], niesprawdzone: zdania(w.pominiete), nieObejmuje: [zastrzezenieStopy(w.wynik)], uwagi: w.wynik.uwagi, kroki: (id) => krokiStopy(w.dane, w.wynik).filter((r) => r.id === rozdzialWarunku(id)).flatMap((r) => r.czesci.flatMap((c) => c.kroki)) };
 }
 
 function zgodna(po: Uklad, chciane: number, jest: number, gdzie: string): Uklad {

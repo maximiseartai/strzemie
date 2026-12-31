@@ -37,7 +37,7 @@ const NAJWIECEJ_ZDARZEN = 20_000;
 export async function zbudujStrone(): Promise<vm.Script> {
   const wynik = await build({
     configFile: false, logLevel: 'error', mode: 'production', define: { 'process.env.NODE_ENV': '"production"' }, root: resolve(import.meta.dirname, '../..'), resolve: { alias: { '@base-ui/react/toast': resolve(import.meta.dirname, 'powiadomienia.ts') } },
-    build: { write: false, minify: false, lib: { entry: resolve(import.meta.dirname, 'wejscie.ts'), formats: ['iife'], name: 'okno' }, rolldownOptions: { external: [/\/(teczka|slup|stopa|powierzchnia)\/(otworz|widok|stan|kadr)\.ts$/, /\/uklad\/widok\.ts$/] } },
+    build: { write: false, minify: false, lib: { entry: resolve(import.meta.dirname, 'wejscie.ts'), formats: ['iife'], name: 'okno' }, rolldownOptions: { external: [/\/(teczka|slup|stopa|powierzchnia)\/(otworz|widok|stan|kadr)\.ts$/, /\/uklad\/(otworz|widok)\.ts$/] } },
   });
 
   const [paczka] = Array.isArray(wynik) ? wynik : [wynik];
@@ -417,6 +417,22 @@ export class Swiat {
     okno.zyje = false;
 
     for (const z of this.zerwania) if (z.okno === okno) this.zaplanuj(this.opoznienie(), z.zerwij);
+  }
+
+  pamiecNaDysku(): ReadonlyMap<string, string> {
+    return new Map(this.wspolna);
+  }
+
+  wyrwijWtyczke(pamiecNaDysku: ReadonlyMap<string, string>): void {
+    for (const okno of this.okna) {
+      okno.zyje = false;
+    }
+
+    this.wspolna.clear();
+
+    for (const [klucz, wartosc] of pamiecNaDysku) {
+      this.wspolna.set(klucz, wartosc);
+    }
   }
 
   odswiez(okno: Okno): Okno {
