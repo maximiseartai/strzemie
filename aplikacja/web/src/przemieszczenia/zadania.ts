@@ -12,16 +12,16 @@ import { klucze, wPare, wymagane } from '@strzemie/silnik/krotki';
  * °C. `naZewnatrz` to strona dalsza od środka konstrukcji, a w belce góra. Pręt, obok którego jest inaczej, ma własną parę: góra i dół przekroju,
  * czyli w pręcie pionowym lewa i prawa strona.
  */
-export interface Temperatury { naZewnatrz: number; wSrodku: number; montaz: number; prety?: Readonly<Record<string, readonly [gora: number, dol: number]>> }
+export type Temperatury = { naZewnatrz: number; wSrodku: number; montaz: number; prety?: Readonly<Record<string, readonly [gora: number, dol: number]>> };
 
 export type RuchPodpory = Record<'x' | 'y' | 'wokolZ', number>;
 
-export interface Zadanie {
+export type Zadanie = {
   uklad: Uklad;
   temperatury: Temperatury | null;
   /** Profile w grupach prętów zamiast sztywności zapisanych w układzie. */
   profile?: ProfilePretow | null;
-}
+};
 
 const wiez = (trzymany: true | number | undefined): Wiez => (trzymany === undefined ? 'wolny' : trzymany === true ? 'zablokowany' : { sztywnosc: trzymany });
 
@@ -129,6 +129,10 @@ function zadanieZUkladu({ elementy: _e, kombinacje: _k, ...uklad }: Uklad): Zada
   return { temperatury: null, uklad: zdejmijCiezar(uklad) };
 }
 export const zadanieZ = (moje: BelkaAlboUklad): Zadanie => (jestUkladem(moje) ? zadanieZUkladu(moje) : zadanieZBelki(moje));
+
+export type Zrodlo = 'moja' | IdPrzykladu;
+
+export const zadanieZeZrodla = (zrodlo: Zrodlo, moje: BelkaAlboUklad): Zadanie => (zrodlo === 'moja' ? zadanieZ(moje) : { uklad: PRZYKLADY[zrodlo].uklad(), temperatury: null });
 
 /** Belka obrócona wokół osi o kąt pośredni zgina się w dwóch płaszczyznach naraz, więc nie jest zadaniem płaskim. */
 export const zginaSieUkosnie = ({ prety }: Uklad): boolean => prety.some((q) => (q.obrot ?? 0) % 90 !== 0);

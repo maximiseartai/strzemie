@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import {
-  ciagnij, ekran, filmDobiegaKonca, kodWatkuSieNieWczytuje, migawka, mija5Sekund, obliczeniaSieWykladaja, otworz, pokazOdRazu, przychodzi, pusc, wskaz, wszystkoPrzychodzi, zacznijOdNowa, zdanieNaGorze, zdaniePodBelka,
+  ciagnij, cofnij, ekran, filmDobiegaKonca, kodWatkuSieNieWczytuje, migawka, mija5Sekund, obliczeniaSieWykladaja, odwolaj, otworz, pokazOdRazu, ponow, przychodzi, pusc, wskaz, wszystkoPrzychodzi, zacznijOdNowa, zdanieNaGorze, zdaniePodBelka,
   zgadnij, zmien,
 } from './pekanie-program.ts';
 
@@ -51,6 +51,22 @@ it('powrót do belki, która niesie i jeszcze się liczy, nie kończy się filme
   wskaz();
   wszystkoPrzychodzi();
   expect(ekran()).toMatchObject({ belka: 'mocna', stan: 'niesie', wynik: 'mocna', film: null, liczy: null });
+});
+
+it('Cofnij, Ponów i Esc oddają tę samą belkę, więc program od razu wie, czy niesie, i niczego nie liczy od nowa', () => {
+  const zbadanaMocna = { belka: 'mocna', stan: 'niesie', wynik: 'mocna' };
+  zacznijOdNowa('mocna');
+  wszystkoPrzychodzi();
+  ciagnij('slaba');
+  odwolaj();
+  expect(ekran()).toMatchObject(zbadanaMocna);
+  wszystkoPrzychodzi();
+  zmien('slaba');
+  wszystkoPrzychodzi();
+  cofnij();
+  expect(ekran()).toMatchObject({ ...zbadanaMocna, liczy: null });
+  ponow();
+  expect(ekran()).toMatchObject({ belka: 'slaba', wynik: 'slaba', liczy: null });
 });
 
 it('nowo otwarta belka jest cała, a „Zgadnij, gdzie” nie pyta o nią, dopóki program jej nie zbada', () => {

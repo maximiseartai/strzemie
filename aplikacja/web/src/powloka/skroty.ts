@@ -42,8 +42,19 @@ function klawisz(e: KeyboardEvent): void {
     void zapisz(true);
     return;
   }
-  const wOknie = e.target instanceof Element && e.target.closest('[role="dialog"], [role="menu"], [role="listbox"]') !== null;
-  if (wOknie || piszeTekst(e.target)) return;
+
+  if (piszeTekst(e.target)) return;
+  const jestW = (okno: string): boolean => e.target instanceof Element && e.target.closest(okno) !== null;
+
+  if (polecenie && (litera === 'z' || litera === 'y')) {
+    e.preventDefault();
+
+    if (!jestW('[role="dialog"]')) historia()[e.shiftKey || litera === 'y' ? 'ponow' : 'cofnij']();
+
+    return;
+  }
+
+  if (jestW('[role="dialog"], [role="menu"], [role="listbox"]')) return;
   if (e.key === 'Escape') {
     if (!e.defaultPrevented) zamknijNajblizsze();
     return;
@@ -52,11 +63,8 @@ function klawisz(e: KeyboardEvent): void {
     e.preventDefault();
     return;
   }
-  if (polecenie && (litera === 'z' || litera === 'y')) {
-    e.preventDefault();
-    if (e.shiftKey || litera === 'y') historia().ponow();
-    else historia().cofnij();
-  } else if (!e.metaKey && !e.ctrlKey && (e.key === 'Delete' || e.key === 'Backspace')) {
+
+  if (!e.metaKey && !e.ctrlKey && (e.key === 'Delete' || e.key === 'Backspace')) {
     const { zaznaczenie, strona } = useWidok.getState();
     if (strona === 'klocki') {
       const { zaznaczony } = useKlocki.getState();

@@ -74,5 +74,5 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 - Które zmiany widać w którym elemencie, poza dwoma przypadkami: słup przy otwartym żebrze i obciążenie jednego rygla przy otwartym drugim.
 - Słupa i stopy otwartych w ramie. To widoki tego samego dokumentu bez okna. Gdy cofnięcie usunie taki słup albo stopę z ramy, element się zamyka, a pilnuje tego `verify-ekran`. Samo otwarcie stopy, której jeszcze nie było, jest zmianą i kasuje Ponów.
 - Adresu powrotu: na który ekran wraca zamknięty element.
-- Zadań z przemieszczeń. Mają własną historię w `przemieszczenia/stan.ts` i nie korzystają z `kroki.ts`.
+- Zadań z mechaniki. Stoją na tym samym `kroki.ts`, ale ich kroki są osobne od dokumentu: Cofnij na tym ekranie cofa najpierw zadanie. Kopia zadania i jej kroki liczą się tylko przy belce, z której powstały. Pilnuje tego `cofanie-zadania.test.ts`.
 - Dłuższych dróg. Losowe, po 30 kroków, sprawdza `cofanie-w-elemencie.test.ts`.
