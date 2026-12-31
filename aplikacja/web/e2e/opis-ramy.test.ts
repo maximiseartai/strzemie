@@ -97,6 +97,9 @@ test('kratownica drukuje siły bez zapowiedzi normy betonu, a pusta kartka nie m
 test('siatka, osie i znacznik z ekranu nie trafiają na kartkę, a litera węzła stoi na niej raz', async ({ page, isMobile }) => {
   await otworz(page, 'Rama w 3D');
   await page.keyboard.press('r');
+
+  if (isMobile) await page.getByRole('button', { name: 'Więcej o pręcie' }).click();
+
   await page.getByRole('button', { name: 'Osie konstrukcyjne' }).click();
   await expect(page.locator('[data-siatka]')).toBeAttached();
   await expect(page.locator('[data-osie]')).toBeAttached();

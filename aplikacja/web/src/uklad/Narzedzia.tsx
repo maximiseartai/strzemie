@@ -11,6 +11,7 @@ import { nowaPowierzchnia } from '../api/zapis.ts';
 import { pusta as pustaPowierzchnia } from '../powierzchnia/wzory.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
+import { Wiecej } from '../dane/pola.tsx';
 import { useUklad as useUkladOkna } from '../powloka/uklad.ts';
 import { KRESKA, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import {
@@ -80,17 +81,23 @@ function klawiszPola(e: KeyboardEvent): void {
 
 function Narzedzia() {
   const wybrane = useRysowanie((s) => s.narzedzie);
-  const zGory = useRysowanie((s) => s.widok === 'gora');
+  const telefon = useUkladOkna() === 'telefon';
   const pusta = useUklad((s) => s.uklad!.prety.length === 0);
+
   return (
     <div className={css.narzedzia} role="group" aria-label="Narzędzia">
       {NARZEDZIA.map(({ id, nazwa, znak }) => (
         <Przycisk key={id} znak={znak} aria-pressed={wybrane === id} title={KLAWISZ[id] ? `Klawisz ${KLAWISZ[id]}` : undefined} aria-keyshortcuts={KLAWISZ[id]} onClick={() => wybierzNarzedzie(wybrane === id ? null : id)}>{nazwa}</Przycisk>
       ))}
-      {/* Na pustej kartce tym samym piórem powstaje też ściana, a gdy patrzy się z góry, płyta. */}
-      {pusta ? <Przycisk znak={ZnakObrysu} title="Dwa rogi albo róg po rogu" onClick={() => void nowaPowierzchnia(pustaPowierzchnia(zGory ? 'plyta' : 'tarcza'))}>{zGory ? 'Płyta' : 'Ściana'}</Przycisk> : null}
+      {pusta && !telefon ? <ScianaAlboPlyta /> : null}
     </div>
   );
+}
+
+function ScianaAlboPlyta() {
+  const zGory = useRysowanie((s) => s.widok === 'gora');
+
+  return <Przycisk znak={ZnakObrysu} title="Dwa rogi albo róg po rogu" onClick={() => void nowaPowierzchnia(pustaPowierzchnia(zGory ? 'plyta' : 'tarcza'))}>{zGory ? 'Płyta' : 'Ściana'}</Przycisk>;
 }
 
 // ---------------------------------------------------------------- zaczątek
@@ -140,14 +147,18 @@ function OpcjeNarzedzia() {
   }
 }
 
+const NIC: readonly string[] = [];
+
 const JAK_RYSUJESZ = [{ wartosc: 'plasko', etykieta: 'Na płasko' }, { wartosc: 'przestrzen', etykieta: 'W przestrzeni' }] as const;
 
 function OpcjePreta() {
   const telefon = useUkladOkna() === 'telefon';
-  const { plaszczyzna, poziom, kratownica, od, profil } = useRysowanie();
+  const { plaszczyzna, poziom, kratownica, od, profil, osie } = useRysowanie();
   const ukosem = useKamera((k) => zUkosa(k));
   const u = useUklad((s) => s.uklad)!;
   const krata = u.prety.length > 0 ? jestKratownica(u) : kratownica;
+  const rzadsze = <><PolaOsi telefon={telefon} /><WyborProfilu profil={profil} kratownica={krata} onZmiana={(p) => ustaw({ profil: p })} /></>;
+
   return (
     <div className={css.pola}>
       {u.prety.length === 0 ? <Segmenty nazwa="Jak rysujesz" wartosc={ukosem ? 'przestrzen' : 'plasko'} opcje={JAK_RYSUJESZ} onZmiana={(jak) => patrz(jak === 'przestrzen' ? 'start' : 'bok')} /> : null}
@@ -171,8 +182,7 @@ function OpcjePreta() {
         nazwa="Węzły" wartosc={krata ? 'krata' : 'sztywne'} odRazu={4} opcje={zeZnakiem([{ wartosc: 'sztywne', nazwa: 'Sztywne węzły', Znak: ZnakWezla }, { wartosc: 'krata', nazwa: 'Kratownica', Znak: ZnakKraty }])}
         onZmiana={(v) => { ustaw({ kratownica: v === 'krata', kolory: v === 'krata' ? 'N' : 'M' }); if (u.prety.length > 0) zmienUklad((q) => ustawKratownice(q, v === 'krata')); }}
       />
-      <PolaOsi telefon={telefon} />
-      <WyborProfilu profil={profil} kratownica={krata} onZmiana={(p) => ustaw({ profil: p })} />
+      {telefon ? <Wiecej nazwa="Więcej o pręcie" pola={NIC} zmienione={osie !== null || profil !== null} obok={u.prety.length === 0 ? <ScianaAlboPlyta /> : null}>{rzadsze}</Wiecej> : rzadsze}
     </div>
   );
 }

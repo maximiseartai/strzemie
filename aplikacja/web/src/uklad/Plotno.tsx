@@ -72,8 +72,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
     };
   }, [telefon]);
 
-  const zLegenda = useRysowanie((s) => s.kolory !== null);
-  const dolRysunku = zaslonietyDol + (telefon && zLegenda ? LEGENDA : 0);
+  const dolRysunku = zaslonietyDol + (telefon ? POD_RYSUNKIEM : 0);
   const widok = useRysowanie((s) => s.widok);
   const rysowana = useRysowana(u, k);
   // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
@@ -116,9 +115,9 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
       <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} telefon={telefon} szer={szer} wys={wys} />
       <Wskazowka k={k} />
       <PoleWpisu />
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} telefon={telefon} lewo={zaslonieteLewo} dol={dolRysunku} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} telefon={telefon} lewo={zaslonieteLewo} dol={telefon ? zaslonietyDol : dolRysunku} />
       {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, telefon)} uGory={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
-      <Wspolrzedne lewo={zaslonieteLewo} dol={dolRysunku} telefon={telefon} />
+      <Wspolrzedne lewo={zaslonieteLewo} dol={telefon ? zaslonietyDol : dolRysunku} telefon={telefon} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cała konstrukcja</Przycisk></div>}
       {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} telefon={telefon} /></div> : null}
     </div>
@@ -240,7 +239,7 @@ const SKALA: Record<Wielkosc, Pick<Skala, 'tytul' | 'wielkosc' | 'kolory' | 'slo
   N: { tytul: 'Siła podłużna', wielkosc: 'sila', kolory: NAPREZENIA, slowoDol: 'ściskanie', slowoGora: 'rozciąganie' },
 };
 /** Na telefonie legenda zajmuje całą szerokość, więc rysunek kończy się nad nią, px. */
-const LEGENDA = 52;
+const POD_RYSUNKIEM = 52;
 function LegendaKolorow({ wynik, telefon }: { wynik: Obliczona; telefon: boolean }) {
   const kolory = useRysowanie((s) => s.kolory);
   if (kolory === null) return null;

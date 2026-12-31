@@ -32,6 +32,10 @@ async function wskaz(page: Page, dotyk: boolean, [prawo, gora, glab]: Miejsce): 
   await (dotyk ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
 }
 
+async function rzadszeOpcje(page: Page, isMobile: boolean): Promise<void> {
+  if (isMobile) await page.getByRole('button', { name: 'Więcej o pręcie' }).click();
+}
+
 async function wPrzestrzeni(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: 'Narysuj sam' }).click();
@@ -73,6 +77,7 @@ test('słup w górę, rygiel w głąb i koniec ze współrzędnych, a przy kurso
 
   if (isMobile) await expect(rysunek(page).getByRole('button'), 'dotknięcie obok przycisku trafia w przycisk, więc na rysunku stoi tylko znacznik osi').toHaveCount(1);
 
+  await rzadszeOpcje(page, isMobile);
   await page.getByRole('button', { name: 'Wpisz współrzędne' }).click();
   await page.getByRole('textbox', { name: 'Koniec pręta, m' }).fill('5 4 2,5');
   await expect(page.getByText(/^X\s5, Y\s4, Z\s2,5$/)).toBeVisible();
@@ -83,6 +88,7 @@ test('słup w górę, rygiel w głąb i koniec ze współrzędnych, a przy kurso
 
 test('osie konstrukcyjne i profil stalowy: słupy stoją na skrzyżowaniach osi, których nie ma na siatce', async ({ page, isMobile, serwer }) => {
   await wPrzestrzeni(page);
+  await rzadszeOpcje(page, isMobile);
   await page.getByRole('button', { name: 'Osie konstrukcyjne' }).click();
   await page.getByRole('textbox', { name: /^Osie 1, 2/ }).fill('5,4');
   await page.getByRole('textbox', { name: /^Osie A, B/ }).fill('4,2');

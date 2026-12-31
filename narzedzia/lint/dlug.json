@@ -581,7 +581,7 @@
   "aplikacja/web/src/ui/znaki.tsx": {"anti-slop/require-readable-spacing":45,"repo/bez-komentarzy":26},
   "aplikacja/web/src/uklad/DymekKombinacji.tsx": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":6},
   "aplikacja/web/src/uklad/Nakladka.tsx": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":17,"no-underscore-dangle":1,"repo/bez-komentarzy":12,"unicorn/no-array-sort":1},
-  "aplikacja/web/src/uklad/Narzedzia.tsx": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":41,"repo/bez-komentarzy":23},
+  "aplikacja/web/src/uklad/Narzedzia.tsx": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":39,"repo/bez-komentarzy":22},
   "aplikacja/web/src/uklad/Norma.tsx": {"anti-slop/no-array-filter-map":1,"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":1,"unicorn/consistent-function-scoping":2},
   "aplikacja/web/src/uklad/Obliczenia.tsx": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":8},
   "aplikacja/web/src/uklad/Odpowiedz.tsx": {"anti-slop/no-known-value-widening":2,"anti-slop/no-runtime-typeof":2,"no-shadow":1,"no-underscore-dangle":1,"repo/bez-komentarzy":13},
