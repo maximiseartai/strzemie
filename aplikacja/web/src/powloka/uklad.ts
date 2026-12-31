@@ -1,6 +1,9 @@
 /** Szerokości pasków: te, które wybrał użytkownik, i te, które się teraz mieszczą. */
 import { useMemo } from 'react';
+import { odczytajJson } from '@strzemie/silnik/granica';
+import { z } from 'zod';
 import { create } from 'zustand';
+import { doPamieci, zPamieci } from '../stan/pamiec-przegladarki.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useOkno, useZapytanie } from '../ui/kursor.tsx';
 import { REM } from '../ui/rem.ts';
@@ -80,30 +83,21 @@ export const znika = (id: IdPaska, chciana: number): boolean => chciana < ZAPADK
 
 const KLUCZ = 'strzemie-paski';
 
+const zWymiar = z.number().nullable().catch(null);
+
+const zPaskow = z.object({ lewy: zWymiar, prawy: zWymiar, dol: zWymiar, lewySchowany: z.boolean().catch(false) });
+
 /** Zapis bywa uszkodzony, z innej wersji albo niedostępny. Każda zła wartość wraca wtedy do domyślnej, osobno. */
 export function odczytaj(zapis: string | null): Wymiary & { lewySchowany: boolean } {
-  let dane: Partial<Record<string, unknown>> = {};
-  try {
-    const wczytane: unknown = JSON.parse(zapis ?? '{}');
-    if (typeof wczytane === 'object' && wczytane !== null) dane = wczytane;
-  } catch { /* zostają wartości domyślne */ }
+  const w = odczytajJson(zPaskow, zapis ?? '{}');
   const wymiar = (id: IdPaska): number => {
-    const v = dane[id];
-    return typeof v === 'number' && Number.isFinite(v) ? wZakresie(id, v) : ZAKRES[id].domyslnie;
+    const v = w.ok ? w.dane[id] : null;
+    return v === null ? ZAKRES[id].domyslnie : wZakresie(id, v);
   };
-  return { lewy: wymiar('lewy'), prawy: wymiar('prawy'), dol: wymiar('dol'), lewySchowany: dane.lewySchowany === true };
+  return { lewy: wymiar('lewy'), prawy: wymiar('prawy'), dol: wymiar('dol'), lewySchowany: w.ok && w.dane.lewySchowany };
 }
 
-/** Przeglądarka z zablokowaną pamięcią rzuca wyjątek już przy samym dostępie. */
-function pamiec<T>(zrob: (p: Storage) => T): T | null {
-  try {
-    return zrob(globalThis.localStorage);
-  } catch {
-    return null;
-  }
-}
-
-const zapamietane = odczytaj(pamiec((p) => p.getItem(KLUCZ)));
+const zapamietane = odczytaj(zPamieci(KLUCZ, z.string()));
 
 interface StanPaskow {
   /** Wybrane przez użytkownika, rem. */
@@ -120,7 +114,7 @@ useWidok.setState({ lewySchowany: zapamietane.lewySchowany });
 function zapamietaj(): void {
   const { wybrane, wReku } = usePaski.getState();
   // W trakcie ciągnięcia zmienia się co klatkę, a zapis należy się temu, na czym ktoś się zatrzymał.
-  if (wReku === null) pamiec((p) => p.setItem(KLUCZ, JSON.stringify({ ...wybrane, lewySchowany: useWidok.getState().lewySchowany })));
+  if (wReku === null) doPamieci(KLUCZ, JSON.stringify({ ...wybrane, lewySchowany: useWidok.getState().lewySchowany }));
 }
 usePaski.subscribe((s, przed) => { if (s.wybrane !== przed.wybrane || s.wReku !== przed.wReku) zapamietaj(); });
 useWidok.subscribe((s, przed) => { if (s.lewySchowany !== przed.lewySchowany) zapamietaj(); });

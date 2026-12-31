@@ -2,6 +2,8 @@ import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import { create } from 'zustand';
 
+import { doPamieci, zPamieci } from '../stan/pamiec-przegladarki.ts';
+
 const KLUCZ = 'strzemie.siatka';
 
 const NAJWIEKSZY_ROZSTAW_M = 100;
@@ -32,27 +34,12 @@ export function odczytajSiatke(tekst: string | null): Zapamietane {
   return w.ok ? { widac: w.dane.widac, rozstaw: poprawny(w.dane.rozstaw) } : NIC;
 }
 
-function zPamieci(): Zapamietane {
-  try {
-    return odczytajSiatke(globalThis.localStorage.getItem(KLUCZ));
-  } catch {
-    return NIC;
-  }
-}
-
-function doPamieci({ widac, rozstaw }: Zapamietane): void {
-  try {
-    globalThis.localStorage.setItem(KLUCZ, JSON.stringify({ widac, rozstaw }));
-  } catch {
-    return;
-  }
-}
-
-export const useSiatka = create<StanSiatki>(() => ({ ...zPamieci(), domyslnie: false, krokNaEkranie: 1 }));
+export const useSiatka = create<StanSiatki>(() => ({ ...odczytajSiatke(zPamieci(KLUCZ, z.string())), domyslnie: false, krokNaEkranie: 1 }));
 
 const zapisz = (zmiana: Partial<Zapamietane>): void => {
   useSiatka.setState(zmiana);
-  doPamieci(useSiatka.getState());
+  const { widac, rozstaw } = useSiatka.getState();
+  doPamieci(KLUCZ, JSON.stringify({ widac, rozstaw }));
 };
 
 export const widacSiatke = ({ widac, domyslnie }: StanSiatki): boolean => widac ?? domyslnie;
