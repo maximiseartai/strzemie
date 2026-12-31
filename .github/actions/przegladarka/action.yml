@@ -1,0 +1,45 @@
+name: Przeglądarka
+description: Testy przetworzone przez Playwrighta i jego przeglądarka z pamięci podręcznej, którą zapisuje main
+inputs:
+  chromium:
+    description: Czy potrzebna jest przeglądarka, bo program na komputer ma własną
+    default: "true"
+  zapisz:
+    description: Czy zapisać to, czego w pamięci nie było
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - id: chromium
+      if: inputs.chromium == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+    - if: inputs.chromium == 'true' && steps.chromium.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright install --only-shell chromium
+    - if: inputs.chromium == 'true' && inputs.zapisz == 'true' && steps.chromium.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+    - shell: bash
+      run: echo 'PLAYWRIGHT_TRANSFORM_CACHE_DIR=${{ github.workspace }}/.tmp/playwright' >> "$GITHUB_ENV"
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: .tmp/playwright
+        key: przetworzone-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+        restore-keys: przetworzone-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+    - if: inputs.zapisz == 'true' && inputs.chromium == 'true'
+      shell: bash
+      run: npx playwright test --list > /dev/null
+    - if: inputs.zapisz == 'true'
+      shell: bash
+      working-directory: aplikacja/pulpit
+      run: ../../node_modules/.bin/playwright test --list > /dev/null
+    - if: inputs.zapisz == 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: .tmp/playwright
+        key: przetworzone-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
