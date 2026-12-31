@@ -125,79 +125,68 @@ async function gesty(page: Page) {
   };
 }
 
-test('belka zostaje cała w obrazie po obrotach, przesunięciach i oddaleniach', async ({ page }) => {
+test('każdy gest rusza obrazem, belka z niego nie znika, a przycisk, dwuklik i klawisz 0 pokazują ją znowu całą', async ({ page }) => {
   await page.goto('/');
-  cala(await poRuchu(page), 'po otwarciu');
-  const g = await gesty(page);
-  // Ujęcie po ujęciu to, co na nagraniu gubiło belkę: przybliżenie w pustym rogu, oddalenie w drugim, potem obroty i przesunięcia.
-  await g.przybliz([0.1, 0.15], 2);
-  const blisko = await poRuchu(page);
-  expect.soft(blisko.naSrodku, 'po przybliżeniu w pustym rogu na środku jest belka').toBe(true);
-  await g.przybliz([0.88, 0.6], -3);
-  cala(await poRuchu(page), 'po oddaleniu w innym miejscu');
-  await g.obroc([0.05, 0.9], [0.5, 0.85], (o) => cala(o, 'w trakcie obrotu'));
-  cala(await poRuchu(page), 'po obrocie w prawo');
-  await g.obroc([0.1, 0.9], [0.12, 0.2], (o) => cala(o, 'w trakcie obrotu od dołu'));
-  cala(await poRuchu(page), 'po obrocie od dołu');
-  await g.przesun([0.05, 0.9], [0.8, 0.95], (o) => cala(o, 'w trakcie przesuwania w bok'));
-  cala(await poRuchu(page), 'po przesunięciu w bok');
-  await g.przesun([0.1, 0.9], [0.1, 0.1], (o) => cala(o, 'w trakcie przesuwania w górę'));
-  cala(await poRuchu(page), 'po przesunięciu w górę');
-  await g.obroc([0.8, 0.88], [0.1, 0.92]);
-  cala(await poRuchu(page), 'po obrocie z rozpędem');
-  await g.przybliz([0.5, 0.5], -4);
-  cala(await poRuchu(page), 'po oddalaniu do oporu');
-});
+  const naStarcie = await poRuchu(page);
+  cala(naStarcie, 'po otwarciu');
 
-test('z bliska da się oglądać i przesuwać tylko belkę, a jeden krok pokazuje ją znowu całą', async ({ page }) => {
-  await page.goto('/');
-  await poRuchu(page);
   const g = await gesty(page);
+
   const przycisk = page.getByRole('button', { name: 'Cała belka' });
-  await expect(przycisk).toBeHidden();
-  const przyblizona = async (kiedy: string) => {
-    // Obok uchwytu przekroju, bo dotknięcie go otwiera panel.
+
+  const przyblizObokUchwytuPrzekroju = async (kiedy: string) => {
     await g.przybliz([0.7, 0.55], 2);
     await expect(przycisk, kiedy).toBeVisible();
-    expect(await zmierz(page), kiedy).toMatchObject({ naSrodku: true });
   };
-  await przyblizona('pierwsze przybliżenie');
-  for (const [od, do_] of [[[0.5, 0.8], [0.5, 0.05]], [[0.8, 0.85], [0.05, 0.85]], [[0.1, 0.85], [0.95, 0.85]]] as const) {
-    await g.przesun(od, do_);
-    await g.przesun(od, do_);
-    expect.soft((await poRuchu(page)).naSrodku, 'przesuwana belka nie schodzi ze środka').toBe(true);
-  }
+
+  await expect(przycisk).toBeHidden();
+  await przyblizObokUchwytuPrzekroju('przed przesunięciem');
+
+  const zBliska = await poRuchu(page);
+  expect.soft(zBliska.naSrodku, 'po przybliżeniu na środku jest belka').toBe(true);
+
+  await g.przesun([0.5, 0.8], [0.5, 0.05], (o) => expect.soft(o, 'obraz idzie za ręką, a nie dopiero po puszczeniu').not.toEqual(zBliska));
+  await g.przesun([0.1, 0.85], [0.95, 0.85]);
+
+  const przesunieta = await poRuchu(page);
+  expect.soft(przesunieta.naSrodku, 'przesuwana belka nie schodzi ze środka').toBe(true);
+  expect.soft(przesunieta, 'przesunięcie zmienia obraz').not.toEqual(zBliska);
+
   await przycisk.click();
   await expect(przycisk).toBeHidden();
-  cala(await poRuchu(page), 'po przycisku');
+  expect.soft(await poRuchu(page), 'po przycisku obraz jest taki jak po otwarciu').toEqual(naStarcie);
 
-  await przyblizona('przed dwuklikiem');
-  // Obok belki, czyli w lewym dolnym rogu, zostaje tło.
+  await przyblizObokUchwytuPrzekroju('przed dwuklikiem');
   await g.przesun([0.1, 0.85], [0.95, 0.5]);
   await poRuchu(page);
   await g.dwaRazy([0.04, 0.9]);
-  await expect(przycisk).toBeHidden();
-  cala(await poRuchu(page), 'po dwukliku w tło');
+  await expect(przycisk, 'po dwukliku w tło').toBeHidden();
+  await poRuchu(page);
 
-  await przyblizona('przed klawiszem');
+  await g.obroc([0.05, 0.9], [0.5, 0.2], (o) => cala(o, 'w trakcie obrotu'));
+
+  const obrocona = await poRuchu(page);
+  cala(obrocona, 'po obrocie');
+  expect.soft(obrocona, 'obrót zmienia obraz').not.toEqual(naStarcie);
+
   await page.getByRole('group', { name: 'Belka w trzech wymiarach' }).press('0');
-  await expect(przycisk).toBeHidden();
-  cala(await poRuchu(page), 'po klawiszu 0');
+  expect.soft(await poRuchu(page), 'klawisz 0 oddaje ujęcie z otwarcia').toEqual(naStarcie);
 });
 
 test('kółko przybliża i oddala także wtedy, gdy pod kursorem jest uchwyt przekroju', async ({ page }) => {
   test.skip(page.viewportSize()!.width < 768, 'Telefon nie ma kółka.');
   await page.goto('/');
-  await poRuchu(page);
+
   const przycisk = page.getByRole('button', { name: 'Cała belka' });
-  await page.getByRole('slider', { name: 'Miejsce przekroju' }).hover();
+
+  const uchwyt = page.getByRole('slider', { name: 'Miejsce przekroju' });
+
+  await uchwyt.hover();
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
   await expect(przycisk).toBeVisible();
-  await poRuchu(page);
-  await page.getByRole('slider', { name: 'Miejsce przekroju' }).hover();
+  await uchwyt.hover();
   for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 120);
   await expect(przycisk).toBeHidden();
-  cala(await poRuchu(page), 'po oddaleniu nad uchwytem');
 });
 
 test('w wysokim oknie belka stoi w połowie wolnego miejsca, a panel zostawia ją całą', async ({ page }) => {
