@@ -7,14 +7,17 @@ import { parseArgs, promisify, stripVTControlCharacters } from 'node:util';
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 
+import { pytaj, pytajCierpliwie } from '../ci/pytaj.ts';
 import { commitZPlikiem, git, niezapisane } from '../proba/galaz.ts';
 import { coPadlo, DOMYSLNE, GALAZ, PLIK_PRZEBIEGU, przebiegNaZadanie, zModelami } from './przebieg.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
-const CO_ILE_PYTAC_MS = 6000;
+const CO_ILE_PYTAC_MS = 10_000;
 
 const CZEKAJ_NA_POCZATEK_MS = 120_000;
+
+const CZEKAJ_NA_KONIEC_MS = 90 * 60_000;
 
 const NAJDLUZEJ_PRZEPUSZCZAJ_BRAMKE_MS = 400_000;
 
@@ -22,9 +25,8 @@ const zPrzebiegi = z.object({ workflow_runs: z.array(z.object({ id: z.number(), 
 
 const zZadania = z.object({ jobs: z.array(z.object({ id: z.number(), name: z.string(), status: z.string(), conclusion: z.string().nullable() })) });
 
-async function gh<Schemat extends z.ZodType>(schemat: Schemat, sciezka: string): Promise<z.output<Schemat>> {
-  const { stdout } = await promisify(execFile)('gh', ['api', `repos/{owner}/{repo}/actions/${sciezka}`], { maxBuffer: 2 ** 28 });
-  const w = odczytajJson(schemat, stdout);
+async function gh<Schemat extends z.ZodType>(schemat: Schemat, sciezka: string, droga = pytajCierpliwie): Promise<z.output<Schemat>> {
+  const w = odczytajJson(schemat, await droga(sciezka));
 
   if (!w.ok) throw new Error(`GitHub odpowiedział inaczej niż zwykle: ${w.powod}`);
 
@@ -32,12 +34,12 @@ async function gh<Schemat extends z.ZodType>(schemat: Schemat, sciezka: string):
 }
 
 async function bramkaCzekaNaMaszyny(): Promise<boolean> {
-  const { workflow_runs: przebiegi } = await gh(zPrzebiegi, 'runs?branch=kolejka/kandydat&per_page=1');
+  const { workflow_runs: przebiegi } = await gh(zPrzebiegi, 'runs?branch=kolejka/kandydat&per_page=1', pytaj);
   const [bramka] = przebiegi;
 
   if (!bramka || bramka.status === 'completed') return false;
 
-  return (await gh(zZadania, `runs/${bramka.id}/jobs?per_page=100`)).jobs.some(({ status }) => status === 'queued');
+  return (await gh(zZadania, `runs/${bramka.id}/jobs?per_page=100`, pytaj)).jobs.some(({ status }) => status === 'queued');
 }
 
 async function przepuscBramke(): Promise<void> {
@@ -61,7 +63,7 @@ async function poczekaj(sha: string): Promise<{ readonly id: number; readonly ht
     if (przebieg && !pokazany) console.log(`Liczy GitHub: ${przebieg.html_url}`);
     pokazany ||= przebieg !== undefined;
 
-    if (!przebieg && performance.now() - start > CZEKAJ_NA_POCZATEK_MS) throw new Error('GitHub nie zaczął liczyć.');
+    if (!przebieg && performance.now() - start > (pokazany ? CZEKAJ_NA_KONIEC_MS : CZEKAJ_NA_POCZATEK_MS)) throw new Error(pokazany ? 'GitHub przestał odpowiadać na pytania o ten przebieg.' : 'GitHub nie zaczął liczyć.');
     await setTimeout(CO_ILE_PYTAC_MS);
   }
 }
