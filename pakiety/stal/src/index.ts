@@ -4,7 +4,7 @@ export { przekrojDwuteowy, przekrojeSerii, SERIE_BELEK, type PrzekrojDwuteowy, t
 
 export { klasaPrzyZginaniu, type Klasa, type KlasaPrzekroju, type KlasaScianki } from './klasa.ts';
 
-export { zwichrzenieZEnergii, type BelkaNaZwichrzenie, type PunktPostaci, type SilaSkupiona, type TrzymanieZBoku, type Zwichrzenie } from './energia.ts';
+export { zwichrzenieZEnergii, type BelkaNaZwichrzenie, type KoniecZBoku, type PunktPostaci, type SilaSkupiona, type TrzymanieZBoku, type Zwichrzenie } from './energia.ts';
 
 export { policzBelke, type BelkaStalowa, type KtoTrzymaPas, type WynikBelki, type WynikZwichrzenia } from './belka.ts';
 
@@ -19,3 +19,13 @@ export { zwichrzenieUproszczone, type PasZastepczy } from './pas-zastepczy.ts';
 export { belkaZProfilem, dobierzProfil, probaProfilu, type BelkaBezProfilu, type Dobor, type ProbaProfilu } from './dobor.ts';
 
 export { krzywaWyboczeniaWBok, wychyleniePasa, type KrzywaWyboczenia, type WychyleniePasa } from './wychylenie.ts';
+
+export { policzPret, type PretStalowy, type StatecznoscPreta, type WynikPreta } from './pret.ts';
+
+export { GAMMA_M0, GAMMA_M1 } from './gatunki.ts';
+
+export { sprawdzeniaPreta, type UgieciePreta } from './pret-sprawdzenia.ts';
+
+export type { NazwaSily, PrzedzialSil, ZestawSilPreta } from './sily-preta.ts';
+
+export { krokiPreta } from './pret-kroki.ts';

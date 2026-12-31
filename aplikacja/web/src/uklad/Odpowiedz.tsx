@@ -2,10 +2,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CloudSnow, Lock, Pause, Play, Plus } from 'lucide-react';
 import { halaZRamy } from '@strzemie/klimat';
+import { wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import { liczonaSprezyscie } from '@strzemie/edycja/zastrzezenia';
 import { zapasBelki, type StanKombinacji } from '@strzemie/silnik';
 import { odpowiedzStali } from '../stal/slowa.ts';
-import { ciagPreta, policzBelkeStalowa, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
+import { ciagPreta, opisPretaStalowego, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { zJednostka } from '../format.ts';
@@ -20,7 +21,7 @@ import { ZnakPodpory, ZnakPrzekroju, ZnakSlupa, ZnakWykresow, type Znak } from '
 import { wynikSlupa } from '../slup/wynik.ts';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { otwartyPret } from './otwarty-pret.ts';
-import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaPreta, nazwaRygla, pret, rola, uporzadkuj, wPrecie } from '@strzemie/edycja/uklad';
+import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaPoRoli, nazwaPreta, nazwaRygla, pret, rola, uporzadkuj, wPrecie } from '@strzemie/edycja/uklad';
 import { otworzPretRamy } from './otworz.ts';
 import { naSlupach, podeprzyjNaDole } from './podparcie.ts';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
@@ -64,12 +65,12 @@ function ocen(u: Uklad): OcenaRygla[] {
       }
 
       if (e.rodzaj === 'belkaStalowa') {
-        const w = policzBelkeStalowa(u, e.id);
+        const w = wynikPretaStalowego(u, e.id);
 
         if (!w.ok) return [];
         const { zdanie, przekroczony } = odpowiedzStali(w);
 
-        return [{ pret: id, wytrzyma: przekroczony === null, zdanie: zdanie.replace(w.belka.przekroj.nazwa, nazwaRygla(u, p)) }];
+        return [{ pret: id, wytrzyma: przekroczony === null, zdanie: zdanie.replace(opisPretaStalowego(w).przekroj.nazwa, nazwaPoRoli(u, p)) }];
       }
 
       if (!daSieOtworzyc(u, p)) return [];
