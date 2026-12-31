@@ -7,7 +7,7 @@ import { Segmenty } from '../ui/index.tsx';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { ustawDroge } from './Dane.tsx';
 import { podparcie } from './model.ts';
-import { useRozmiar } from './rozmiar.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import { ksztaltWyboczenia } from './Schemat.tsx';
 import { useSlup, type PropsWidoku } from './useSlup.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
@@ -33,7 +33,7 @@ function Rysunki({ w, idPreta, nr, sam, telefon }: PropsWidoku) {
   const d = w.s.dlugosci[q];
   const { smuklosc: s } = z.kierunki[q];
   const { kierunki } = w.s.dane;
-  const [ref, { szer, wys }] = useRozmiar<HTMLDivElement>();
+  const [ref, { szer, wys }] = useRozmiar();
   const slupki = useMemo(() => drogi(d), [d]);
   const L = w.s.dane.l;
   const [od, dokad] = [Math.min(0, ...slupki.map((p) => p.od)), Math.max(L, ...slupki.map((p) => p.od + p.do))];

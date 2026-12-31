@@ -25,6 +25,7 @@ import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
 import { jestObliczona, naRysunku, powiekszenie, WYCHYLENIE, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
 import { otworzPretRamy } from './otworz.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
 
@@ -41,8 +42,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   const u = naRysunku(dokument, co);
   const miejsce = useKombinacja(dokument, wynik);
   const k = useKamera();
-  const ref = useRef<HTMLDivElement>(null);
-  const [{ szer, wys }, ustawRozmiar] = useState({ szer: 0, wys: 0 });
+  const [podlacz, { szer, wys }, ref] = useRozmiar();
   const narzedzie = useRysowanie((s) => s.narzedzie);
   const ciagnie = useRysowanie((s) => s.ciagnie !== null);
   const wReku = useRysowanie((s) => s.ciagnie !== null || s.od !== null);
@@ -50,15 +50,10 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
 
   useLayoutEffect(() => {
     const el = ref.current!;
-    const zmierz = () => ustawRozmiar((r) => (r.szer === el.clientWidth && r.wys === el.clientHeight ? r : { szer: el.clientWidth, wys: el.clientHeight }));
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
     const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }), jednymPalcem: () => (rysowanie().narzedzie ? 'przesuniecie' : 'obrot') });
     podlaczEkran({ element: el, poGescie: podjedzGdyTrzeba, telefon });
     poKazdymWpisie(podjedzGdyTrzeba);
     return () => {
-      obserwator.disconnect();
       odlacz();
       podlaczEkran(null);
     };
@@ -85,7 +80,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt konstrukcji.
   return (
     <div
-      ref={ref} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(dokument)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie ?? undefined} data-ciagnie={ciagnie || undefined} data-kursor={useKursor(u, telefon)}
+      ref={podlacz} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(dokument)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie ?? undefined} data-ciagnie={ciagnie || undefined} data-kursor={useKursor(u, telefon)}
       {...GESTY}
       onDoubleClick={(e) => {
         if (rysowanie().narzedzie === 'pret') return ustaw({ od: null, cel: null });

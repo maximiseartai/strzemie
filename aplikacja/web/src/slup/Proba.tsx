@@ -12,7 +12,7 @@ import { Przycisk, Pusto } from '../ui/index.tsx';
 import { ZnakObciazenia, ZnakPekniecia, ZnakUgiecia, type Znak } from '../ui/znaki.tsx';
 import { ksztalt } from './ksztalt.ts';
 import { useKierunek, WyborKierunku } from './Nosnosc.tsx';
-import { useRozmiar } from './rozmiar.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import { Slup3D } from './Slup3D.tsx';
 import { useSlup, type PropsWidoku } from './useSlup.ts';
 import { naGranicy, naWykresie, type PoliczonySlup } from './wynik.ts';
@@ -78,8 +78,8 @@ function Stanowisko({ w, nr, sam, telefon, granica }: PropsWidoku & { granica: n
   }, [gra]);
   const prowadz = (m: number) => { ustawGra(false); ustaw(Math.min(Math.max(m, 0), koniec)); };
   const wyczerpany = mnoznik >= granica * (1 - 1e-6);
-  const [refW, wykres] = useRozmiar<HTMLDivElement>();
-  const [refO, os] = useRozmiar<HTMLDivElement>();
+  const [refW, wykres] = useRozmiar();
+  const [refO, os] = useRozmiar();
 
   const przystanki: Przystanek[] = [{ nazwa: 'Koniec nośności', mnoznik: granica, znak: ZnakPekniecia }, ...(krytyczny !== null ? [{ nazwa: 'Wyboczenie', mnoznik: krytyczny, znak: ZnakUgiecia }] : [])];
   return (

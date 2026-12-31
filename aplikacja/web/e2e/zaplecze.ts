@@ -88,18 +88,13 @@ interface Zaplecze {
   drugieOkno: Page;
 }
 
-const POMIAR_ODLOZONY_DO_NASTEPNEJ_KLATKI = 'ResizeObserver loop completed with undelivered notifications.';
-
 /** Pilnuje konsoli i szerokości od otwarcia do końca testu. Zwraca sprawdzenie na koniec. */
 async function pilnuj(okno: BrowserContext, spodziewane: RegExp | null, pierwszyRaz = false): Promise<() => void> {
   const bledy: string[] = [];
   okno.on('console', (m) => { if (m.type() === 'error') bledy.push(m.text()); });
   okno.on('weberror', (e) => {
     const { message, stack } = e.error();
-
-    if (message !== POMIAR_ODLOZONY_DO_NASTEPNEJ_KLATKI) {
-      bledy.push(stack || message);
-    }
+    bledy.push(stack || message);
   });
   await okno.addInitScript(pilnujSzerokosci);
 
