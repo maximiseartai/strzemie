@@ -98,6 +98,24 @@ describe('belka krótsza niż trzy wysokości, jedno przęsło pod obciążeniem
     expect(mocniej('sgu-rysa', String.raw`\sigma_s`)).toBeCloseTo((1e6 * 900 * L ** 2) / 8 / (z * AS), 0);
   });
 
+  it('pod siłą w środku strzemiona podwieszają jej część, więc krzyżulec stoi bardziej stromo niż wprost od siły, 6.5.2(3) i 6.2.3(3) (6.8)', () => {
+    const P = 450;
+    const { krok: pod } = policz(swobodna(L, [sila('P', 'G', L / 2, P)], wysoka));
+    const strzemion = ((2 * Math.PI * 8 ** 2) / 4 / 150) * FYD;
+    expect(pod('krzyzulecTarczy', String.raw`\cot\theta_{pas}`)).toBeCloseTo((1000 * L) / 2 / z, 6);
+    expect(pod('krzyzulecTarczy', String.raw`\cot\theta`)).toBeCloseTo((1000 * 1.35 * P) / 2 / (strzemion * z), 6);
+    expect((1000 * 1.35 * P) / 2 / (strzemion * z)).toBeLessThan((1000 * L) / 2 / z);
+    const { krok: slabo } = policz(swobodna(L, [sila('P', 'G', L / 2, 100)], wysoka));
+    expect(slabo('krzyzulecTarczy', String.raw`\cot\theta`)).toBe(1);
+  });
+
+  it('nad podporą pośrednią węzeł ma wysokość ściskanego pasa, 6.5.4(4) i rys. 6.26', () => {
+    const { w, krok: nad } = policz(belkaNaPodporach([0, 2, 4], 4, g(200, 4), wysoka));
+    const nadPodpora = -Math.min(...w.analiza.sgn.Mmin);
+    const zGora = 0.5 * H * (1.9 - H / 2000);
+    expect(nad('krzyzulecTarczy', 'u')).toBeCloseTo((1e6 * nadPodpora) / zGora / (B * NI_PRIM * FCD), 6);
+  });
+
   it('bez szerokości podpory mówi, ile ma mieć', () => {
     const { jeden: bezPodpor } = policz(swobodna(L, g(G, L), (p) => {
       wysoka(p);

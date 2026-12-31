@@ -116,7 +116,7 @@ def policz(p):
         sciag.append(M_dol * 1e6 / (z_dol * pole['dol'] * fyd))
         for strona, w in enumerate((a, z)):
             V, druga = Vabs[w, 1 - strona], Vabs[w, strona]
-            z_t, M_gora = z_dol, 0
+            z_t, M_gora, u = z_dol, 0, 0
             if ciagle[strona]:
                 obok = 1000 * p['przesla'][k + (1 if strona else -1)]
                 # Belka do trzech przęseł nie ma podpór środkowych innych niż pierwsza pośrednia.
@@ -124,12 +124,18 @@ def policz(p):
                 M_gora = max(0, -Mmin[w].min())
                 sciag.append(M_gora * 1e6 / (z_gora * pole['gora'] * fyd))
                 z_t = min(z_dol, z_gora)
+                # Rys. 6.26: nad podporą pośrednią dolny pas jest ściskany, więc węzeł ma wysokość, która mieści jego siłę.
+                u = 1e6 * M_gora / z_gora / (b * ni * fcd)
             else:
                 druga = 0
                 kotwione.append(M_dol * 1000 / z_dol)
             odleglosc = min(max(1000 * (M_dol + M_gora) / V, l / 4), l)
             a1 = p['podpora'] * V / (V + druga)
-            krzyzulec.append(1000 * V * (1 + (odleglosc / z_t)**2) / (a1 * b))
+            strzemion = 2 * np.pi * p['strzemiona']['srednica']**2 / 4 / p['strzemiona']['rozstaw'] * fyd
+            # Strzemiona podwieszają część siły, więc krzyżulec nie musi leżeć bardziej płasko, niż wynika z (6.8), ani stać bardziej stromo niż 45°.
+            cot = min(odleglosc / z_t, max(1, 1000 * V / (strzemion * z_t)))
+            sin = 1 / np.hypot(1, cot)
+            krzyzulec.append(1000 * V / (sin * (a1 * sin + u * cot * sin) * b))
     s = p['strzemiona']
     return {
         **p, 'dlugosc': L, 'osie': osie, 'silaX': P and P['x'],

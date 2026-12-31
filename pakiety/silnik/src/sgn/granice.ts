@@ -221,7 +221,7 @@ const docisk: Warunek = ({ model, przypadki, analiza }, slad) => {
   const { geometria, beton: { fck }, projekt: { belka } } = model;
   const beton = { fck, fcd: fcd(model) };
   const praca = PracaTarcz.belki(model);
-  const nachylone = praca ? krzyzulceTarcz(praca, analiza.sgn) : [];
+  const nachylone = praca ? krzyzulceTarcz(model, praca, analiza.sgn) : [];
   const opis = { id: 'docisk', nazwa: 'Docisk nad podporą', grupa: 'nosnosc', punkt: '6.7, 6.5.4(4)', warunek: 'max', jednostka: 'MPa' } as const;
   const reakcje = obwiedniaReakcji(model, przypadki, 'sgn');
   const b = szerokoscOparcia(geometria);

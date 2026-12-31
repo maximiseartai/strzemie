@@ -35,7 +35,7 @@
    "wyniki": {
     "momentNadPodpora": 995.6702170698517,
     "sciag": 9.505468060490735,
-    "krzyzulec": 58.21256297167623,
+    "krzyzulec": 34.97828764052172,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -83,7 +83,7 @@
    "wyniki": {
     "momentNadPodpora": 1481.9837367766686,
     "sciag": 5.262540195121336,
-    "krzyzulec": 79.89595433568192,
+    "krzyzulec": 35.61622992877863,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -129,7 +129,7 @@
    "wyniki": {
     "momentNadPodpora": 57.031716579585826,
     "sciag": 0.16047079614903587,
-    "krzyzulec": 12.138853555073625,
+    "krzyzulec": 9.852602633739568,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -179,7 +179,7 @@
    "wyniki": {
     "momentNadPodpora": 109.45196027924155,
     "sciag": 1.3623993432237622,
-    "krzyzulec": 66.02892760623712,
+    "krzyzulec": 21.00653002442553,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -227,7 +227,7 @@
    "wyniki": {
     "momentNadPodpora": 343.92119877273547,
     "sciag": 0.7547390984811098,
-    "krzyzulec": 62.89432032223542,
+    "krzyzulec": 30.166254606405335,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -271,7 +271,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.14006828543149316,
-    "krzyzulec": 1.9039082411619113,
+    "krzyzulec": 1.9039082411619115,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -315,7 +315,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 2.402984656039286,
-    "krzyzulec": 30.313000547346853,
+    "krzyzulec": 30.31300054734685,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -361,7 +361,7 @@
    "wyniki": {
     "momentNadPodpora": 16.015335821370574,
     "sciag": 0.06825980317065493,
-    "krzyzulec": 2.223954538004438,
+    "krzyzulec": 2.195083308589904,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -411,7 +411,7 @@
    "wyniki": {
     "momentNadPodpora": 800.8263859746772,
     "sciag": 0.9760477773920344,
-    "krzyzulec": 62.467451807151456,
+    "krzyzulec": 40.23313417219524,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -461,7 +461,7 @@
    "wyniki": {
     "momentNadPodpora": 510.3358914692148,
     "sciag": 2.172959044544505,
-    "krzyzulec": 135.05206923459014,
+    "krzyzulec": 56.99590306302758,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -509,7 +509,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 1.2154222220340951,
-    "krzyzulec": 8.915880402154198,
+    "krzyzulec": 8.915880402154194,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -559,7 +559,7 @@
    "wyniki": {
     "momentNadPodpora": 1458.3703833100267,
     "sciag": 9.718771266395347,
-    "krzyzulec": 120.0219672336018,
+    "krzyzulec": 48.993111751781186,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -607,7 +607,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.9213160571214406,
-    "krzyzulec": 18.09548063292192,
+    "krzyzulec": 18.095480632921916,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -655,7 +655,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 3.58288535211675,
-    "krzyzulec": 25.23327278418242,
+    "krzyzulec": 25.233272784182425,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -703,7 +703,7 @@
    "wyniki": {
     "momentNadPodpora": 68.14823365207776,
     "sciag": 0.23795957048043367,
-    "krzyzulec": 8.515050734606271,
+    "krzyzulec": 6.656782514297086,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -751,7 +751,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 3.110703870771212,
-    "krzyzulec": 10.539648598545979,
+    "krzyzulec": 10.53964859854598,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -797,7 +797,7 @@
    "wyniki": {
     "momentNadPodpora": 345.37264554651705,
     "sciag": 0.7815646987593983,
-    "krzyzulec": 32.52553862322509,
+    "krzyzulec": 27.524875243433574,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -845,7 +845,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 2.3767837101431035,
-    "krzyzulec": 23.825704940152754,
+    "krzyzulec": 23.825704940152757,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -889,7 +889,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.5265983458488013,
-    "krzyzulec": 5.503921360747618,
+    "krzyzulec": 5.503921360747617,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -937,7 +937,7 @@
    "wyniki": {
     "momentNadPodpora": 458.6092222003966,
     "sciag": 3.4690640021785275,
-    "krzyzulec": 40.08951250848491,
+    "krzyzulec": 19.052345030452216,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -987,7 +987,7 @@
    "wyniki": {
     "momentNadPodpora": 166.92057291893497,
     "sciag": 3.256664604102864,
-    "krzyzulec": 45.82144730686498,
+    "krzyzulec": 31.822754892372497,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -1031,7 +1031,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.3303615262034778,
-    "krzyzulec": 3.4044752929691557,
+    "krzyzulec": 3.404475292969155,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -1081,7 +1081,7 @@
    "wyniki": {
     "momentNadPodpora": 438.7059943761444,
     "sciag": 1.2504874219444866,
-    "krzyzulec": 142.37495049743148,
+    "krzyzulec": 50.04657734613829,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -1133,7 +1133,7 @@
    "wyniki": {
     "momentNadPodpora": 1475.9560156188616,
     "sciag": 9.02295746009252,
-    "krzyzulec": 39.58483579263006,
+    "krzyzulec": 24.640004467811643,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -1177,7 +1177,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.6161698985727988,
-    "krzyzulec": 11.037705340029051,
+    "krzyzulec": 11.037705340029053,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -1229,7 +1229,7 @@
    "wyniki": {
     "momentNadPodpora": 725.5921271941291,
     "sciag": 2.4709222614472997,
-    "krzyzulec": 109.78944241093092,
+    "krzyzulec": 53.585073796800465,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -1279,7 +1279,7 @@
    "wyniki": {
     "momentNadPodpora": 399.57540233102867,
     "sciag": 1.3587542399567445,
-    "krzyzulec": 29.86992294368713,
+    "krzyzulec": 21.587038521472646,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -1329,7 +1329,7 @@
    "wyniki": {
     "momentNadPodpora": 2236.7006894808733,
     "sciag": 4.724768702755057,
-    "krzyzulec": 107.867410488253,
+    "krzyzulec": 42.62042475113829,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -1379,7 +1379,7 @@
    "wyniki": {
     "momentNadPodpora": 303.11828583597617,
     "sciag": 2.201773545554699,
-    "krzyzulec": 23.257810049796632,
+    "krzyzulec": 18.109213173054822,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -1427,7 +1427,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 2.294864772832634,
-    "krzyzulec": 52.39588403538709,
+    "krzyzulec": 52.395884035387084,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -1471,7 +1471,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.08776945507180037,
-    "krzyzulec": 1.8894972316117302,
+    "krzyzulec": 1.88949723161173,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -1519,7 +1519,7 @@
    "wyniki": {
     "momentNadPodpora": 896.112914422745,
     "sciag": 2.479424336866124,
-    "krzyzulec": 32.85089340135317,
+    "krzyzulec": 23.39798101732957,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -1659,7 +1659,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 3.8786145172044226,
-    "krzyzulec": 26.090295761742002,
+    "krzyzulec": 26.090295761742,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -1703,7 +1703,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.14019275848319743,
-    "krzyzulec": 2.3663671338302317,
+    "krzyzulec": 2.366367133830232,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -1749,7 +1749,7 @@
    "wyniki": {
     "momentNadPodpora": 1061.2765572509834,
     "sciag": 1.2387941746966855,
-    "krzyzulec": 26.99311134733793,
+    "krzyzulec": 19.609289924053716,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -1795,7 +1795,7 @@
    "wyniki": {
     "momentNadPodpora": 155.57175369596044,
     "sciag": 0.5647012641964252,
-    "krzyzulec": 12.10220700364125,
+    "krzyzulec": 9.219099426979021,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -1845,7 +1845,7 @@
    "wyniki": {
     "momentNadPodpora": 1492.3950470544771,
     "sciag": 6.128416050130366,
-    "krzyzulec": 58.10147959385568,
+    "krzyzulec": 37.141675031812774,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -1893,7 +1893,7 @@
    "wyniki": {
     "momentNadPodpora": 71.34051555665759,
     "sciag": 0.5004361163882812,
-    "krzyzulec": 7.807568311724564,
+    "krzyzulec": 6.94211588018134,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -1989,7 +1989,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.9042663620173235,
-    "krzyzulec": 9.259448737136696,
+    "krzyzulec": 9.2594487371367,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -2033,7 +2033,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 1.4967962491306859,
-    "krzyzulec": 8.95484161635442,
+    "krzyzulec": 8.954841616354418,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -2077,7 +2077,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.07182082286737959,
-    "krzyzulec": 0.947610650313332,
+    "krzyzulec": 0.9476106503133326,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -2127,7 +2127,7 @@
    "wyniki": {
     "momentNadPodpora": 389.6339156541662,
     "sciag": 2.334717322186417,
-    "krzyzulec": 21.6518504254861,
+    "krzyzulec": 11.590553927797242,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -2173,7 +2173,7 @@
    "wyniki": {
     "momentNadPodpora": 21.951478262246034,
     "sciag": 0.6763870731737975,
-    "krzyzulec": 4.6657320887614775,
+    "krzyzulec": 4.4818617088602934,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -2225,7 +2225,7 @@
    "wyniki": {
     "momentNadPodpora": 54.75001464015112,
     "sciag": 0.6989391335293664,
-    "krzyzulec": 9.67064718828139,
+    "krzyzulec": 8.2283544650734,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -2273,7 +2273,7 @@
    "wyniki": {
     "momentNadPodpora": 103.66954209917672,
     "sciag": 1.2488380982955711,
-    "krzyzulec": 8.874313720151028,
+    "krzyzulec": 7.767022275159009,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -2319,7 +2319,7 @@
    "wyniki": {
     "momentNadPodpora": 2553.982114839353,
     "sciag": 5.420598707471847,
-    "krzyzulec": 230.92648202733983,
+    "krzyzulec": 75.49017402467237,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -2371,7 +2371,7 @@
    "wyniki": {
     "momentNadPodpora": 246.90304147373917,
     "sciag": 1.1682767852518778,
-    "krzyzulec": 61.143027174299,
+    "krzyzulec": 24.483068501852266,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -2415,7 +2415,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.05963840140975436,
-    "krzyzulec": 1.3862367031823788,
+    "krzyzulec": 1.3862367031823783,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -2467,7 +2467,7 @@
    "wyniki": {
     "momentNadPodpora": 619.2194203729546,
     "sciag": 4.607132025926165,
-    "krzyzulec": 58.932551298321584,
+    "krzyzulec": 33.95059591927117,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -2517,7 +2517,7 @@
    "wyniki": {
     "momentNadPodpora": 79.59303918635251,
     "sciag": 1.400080228372598,
-    "krzyzulec": 20.711668366487196,
+    "krzyzulec": 16.169147110631016,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -2569,7 +2569,7 @@
    "wyniki": {
     "momentNadPodpora": 762.9264939010845,
     "sciag": 5.213087813586959,
-    "krzyzulec": 59.131449366680194,
+    "krzyzulec": 29.527221388311983,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -2619,7 +2619,7 @@
    "wyniki": {
     "momentNadPodpora": 1208.8321377192738,
     "sciag": 2.3756105521715765,
-    "krzyzulec": 46.047768508050595,
+    "krzyzulec": 23.092560468114495,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -2719,7 +2719,7 @@
    "wyniki": {
     "momentNadPodpora": 759.9529055823353,
     "sciag": 2.0742546228269134,
-    "krzyzulec": 69.2035260206907,
+    "krzyzulec": 38.747671473066006,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -2767,7 +2767,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.5976415503309577,
-    "krzyzulec": 8.980907764438877,
+    "krzyzulec": 8.980907764438873,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -2811,7 +2811,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.6164040915465463,
-    "krzyzulec": 5.445958678811154,
+    "krzyzulec": 5.445958678811153,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -2861,7 +2861,7 @@
    "wyniki": {
     "momentNadPodpora": 575.2825253578853,
     "sciag": 3.116501532003269,
-    "krzyzulec": 48.54409446774962,
+    "krzyzulec": 29.45103799179173,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -2955,7 +2955,7 @@
    "wyniki": {
     "momentNadPodpora": 126.78557781624887,
     "sciag": 1.5281661398484485,
-    "krzyzulec": 29.47389592904997,
+    "krzyzulec": 22.14482240164842,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -2999,7 +2999,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.07058455060163481,
-    "krzyzulec": 1.1781578261901922,
+    "krzyzulec": 1.1781578261901924,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -3043,7 +3043,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.20025113672239583,
-    "krzyzulec": 2.7515312500002254,
+    "krzyzulec": 2.751531250000225,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -3089,7 +3089,7 @@
    "wyniki": {
     "momentNadPodpora": 136.4996629490946,
     "sciag": 0.5129207188081945,
-    "krzyzulec": 14.99241690300317,
+    "krzyzulec": 12.220829442986302,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -3133,7 +3133,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.07058152486657282,
-    "krzyzulec": 1.044420000000074,
+    "krzyzulec": 1.0444200000000738,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -3179,7 +3179,7 @@
    "wyniki": {
     "momentNadPodpora": 899.0513232732167,
     "sciag": 1.1564880729393054,
-    "krzyzulec": 68.04155250548159,
+    "krzyzulec": 34.354743416905585,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -3227,7 +3227,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.22350055524921286,
-    "krzyzulec": 6.017826637080413,
+    "krzyzulec": 6.017826637080414,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -3273,7 +3273,7 @@
    "wyniki": {
     "momentNadPodpora": 18.902303416216967,
     "sciag": 0.08354382633199463,
-    "krzyzulec": 2.0331233602311154,
+    "krzyzulec": 2.004382201414763,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -3321,7 +3321,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 2.723354959997568,
-    "krzyzulec": 35.3700018322942,
+    "krzyzulec": 35.37000183229419,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -3371,7 +3371,7 @@
    "wyniki": {
     "momentNadPodpora": 109.93231922310432,
     "sciag": 1.759909715597705,
-    "krzyzulec": 60.91250903053142,
+    "krzyzulec": 45.814659043614604,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -3421,7 +3421,7 @@
    "wyniki": {
     "momentNadPodpora": 740.0924062779235,
     "sciag": 1.1696499158289209,
-    "krzyzulec": 67.52700329142351,
+    "krzyzulec": 35.370203655106295,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -3467,7 +3467,7 @@
    "wyniki": {
     "momentNadPodpora": 108.59266050626849,
     "sciag": 0.530781194725961,
-    "krzyzulec": 37.87675949247218,
+    "krzyzulec": 31.486670130272998,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -3517,7 +3517,7 @@
    "wyniki": {
     "momentNadPodpora": 889.444896128523,
     "sciag": 5.986878522119542,
-    "krzyzulec": 190.02811621630102,
+    "krzyzulec": 55.81459722534949,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -3611,7 +3611,7 @@
    "wyniki": {
     "momentNadPodpora": 191.10734365601562,
     "sciag": 2.186905731859334,
-    "krzyzulec": 25.041459117428126,
+    "krzyzulec": 19.510354038016537,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -3659,7 +3659,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.37395224294165413,
-    "krzyzulec": 14.518724673693418,
+    "krzyzulec": 14.518724673693416,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -3707,7 +3707,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 1.9459339752408977,
-    "krzyzulec": 14.632982772860718,
+    "krzyzulec": 14.632982772860723,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -3755,7 +3755,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 2.406426527385109,
-    "krzyzulec": 38.15927512512261,
+    "krzyzulec": 38.15927512512262,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -3801,7 +3801,7 @@
    "wyniki": {
     "momentNadPodpora": 622.4012249926449,
     "sciag": 3.782707811502132,
-    "krzyzulec": 30.880169916060822,
+    "krzyzulec": 23.81288662361648,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -3853,7 +3853,7 @@
    "wyniki": {
     "momentNadPodpora": 554.1763179923139,
     "sciag": 0.8102833466339424,
-    "krzyzulec": 30.02162995326765,
+    "krzyzulec": 21.792356177420235,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -3903,7 +3903,7 @@
    "wyniki": {
     "momentNadPodpora": 134.48036468723853,
     "sciag": 1.2919010864509974,
-    "krzyzulec": 63.53067364641601,
+    "krzyzulec": 28.113498564248637,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -3951,7 +3951,7 @@
    "wyniki": {
     "momentNadPodpora": 1077.2915583476365,
     "sciag": 1.1645224388518693,
-    "krzyzulec": 41.92653245779032,
+    "krzyzulec": 22.24069962231391,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -3999,7 +3999,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 1.0069960966910496,
-    "krzyzulec": 27.74898368297894,
+    "krzyzulec": 27.748983682978942,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -4179,7 +4179,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 2.1526543663617006,
-    "krzyzulec": 20.120870128160146,
+    "krzyzulec": 20.120870128160142,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -4231,7 +4231,7 @@
    "wyniki": {
     "momentNadPodpora": 672.1506746522094,
     "sciag": 3.087914601643303,
-    "krzyzulec": 49.36717329382941,
+    "krzyzulec": 31.207218553833123,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -4279,7 +4279,7 @@
    "wyniki": {
     "momentNadPodpora": 712.8389874346223,
     "sciag": 1.3377553064496255,
-    "krzyzulec": 58.22331213973031,
+    "krzyzulec": 27.550799795932477,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -4329,7 +4329,7 @@
    "wyniki": {
     "momentNadPodpora": 67.84181935493065,
     "sciag": 0.17206560434867582,
-    "krzyzulec": 26.53334888378162,
+    "krzyzulec": 19.947355190342016,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -4379,7 +4379,7 @@
    "wyniki": {
     "momentNadPodpora": 480.4090547211258,
     "sciag": 2.048945975857922,
-    "krzyzulec": 107.4727480847781,
+    "krzyzulec": 31.32186224991797,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -4423,7 +4423,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.2835135092632522,
-    "krzyzulec": 6.480012109221007,
+    "krzyzulec": 6.480012109221008,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -4471,7 +4471,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 1.693351029476736,
-    "krzyzulec": 54.12268423947279,
+    "krzyzulec": 54.12268423947278,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -4517,7 +4517,7 @@
    "wyniki": {
     "momentNadPodpora": 254.01882287197893,
     "sciag": 0.9123025415361196,
-    "krzyzulec": 18.077305445632764,
+    "krzyzulec": 13.564494912982553,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -4561,7 +4561,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.24103410189221577,
-    "krzyzulec": 13.653166326660255,
+    "krzyzulec": 13.653166326660253,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -4605,7 +4605,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.5695188753683684,
-    "krzyzulec": 9.641480501537124,
+    "krzyzulec": 9.641480501537126,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -4653,7 +4653,7 @@
    "wyniki": {
     "momentNadPodpora": 282.37776310446185,
     "sciag": 0.8065715631836984,
-    "krzyzulec": 7.438139485209704,
+    "krzyzulec": 6.816049578858427,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -4701,7 +4701,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 3.835397909643898,
-    "krzyzulec": 23.29031346482847,
+    "krzyzulec": 23.290313464828465,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -4749,7 +4749,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 3.009781558807875,
-    "krzyzulec": 68.14223789466111,
+    "krzyzulec": 68.14223789466112,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -4797,7 +4797,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 1.051554705292018,
-    "krzyzulec": 17.987955946942225,
+    "krzyzulec": 17.987955946942222,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -4847,7 +4847,7 @@
    "wyniki": {
     "momentNadPodpora": 1816.6737920010914,
     "sciag": 4.138297683235984,
-    "krzyzulec": 105.40770265577909,
+    "krzyzulec": 37.44981922202456,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -4893,7 +4893,7 @@
    "wyniki": {
     "momentNadPodpora": 41.874396278660505,
     "sciag": 0.32814602352742067,
-    "krzyzulec": 7.355073077634675,
+    "krzyzulec": 6.998079326711451,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -4945,7 +4945,7 @@
    "wyniki": {
     "momentNadPodpora": 56.93801331458746,
     "sciag": 2.0202369391444632,
-    "krzyzulec": 35.87876052248941,
+    "krzyzulec": 29.10813177426616,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -4993,7 +4993,7 @@
    "wyniki": {
     "momentNadPodpora": 2820.2699738029037,
     "sciag": 8.595836504708883,
-    "krzyzulec": 60.84071628207951,
+    "krzyzulec": 36.20350196343506,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -5041,7 +5041,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 2.9260480461790705,
-    "krzyzulec": 16.937205949584982,
+    "krzyzulec": 16.93720594958498,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -5093,7 +5093,7 @@
    "wyniki": {
     "momentNadPodpora": 307.14705168730836,
     "sciag": 2.651395423556807,
-    "krzyzulec": 39.65306403047464,
+    "krzyzulec": 22.327100758402953,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -5143,7 +5143,7 @@
    "wyniki": {
     "momentNadPodpora": 309.9804603312225,
     "sciag": 1.2703086683942348,
-    "krzyzulec": 122.210683360537,
+    "krzyzulec": 64.05422040649786,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -5187,7 +5187,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.024362746046198553,
-    "krzyzulec": 1.0099804432217923,
+    "krzyzulec": 1.0099804432217925,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -5233,7 +5233,7 @@
    "wyniki": {
     "momentNadPodpora": 58.4511176235632,
     "sciag": 0.39405273036620875,
-    "krzyzulec": 21.40368408789417,
+    "krzyzulec": 17.304316732219423,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -5281,7 +5281,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 1.8605744014327512,
-    "krzyzulec": 15.613453885659078,
+    "krzyzulec": 15.613453885659084,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
@@ -5329,7 +5329,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 1.1641945691032063,
-    "krzyzulec": 23.752587492419135,
+    "krzyzulec": 23.752587492419142,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -5381,7 +5381,7 @@
    "wyniki": {
     "momentNadPodpora": 80.68979689046648,
     "sciag": 0.4068755617009027,
-    "krzyzulec": 14.705628834431872,
+    "krzyzulec": 11.96791268788202,
     "granicaKrzyzulca": 9.642857142857144,
     "granicaWezla": 13.660714285714286,
     "kotwione": [
@@ -5431,7 +5431,7 @@
    "wyniki": {
     "momentNadPodpora": 140.71196717611306,
     "sciag": 0.7126728679387916,
-    "krzyzulec": 26.88406907746728,
+    "krzyzulec": 20.45258580154284,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -5481,7 +5481,7 @@
    "wyniki": {
     "momentNadPodpora": 312.7865649561987,
     "sciag": 3.8110350484923323,
-    "krzyzulec": 78.08343614783487,
+    "krzyzulec": 52.94291848319351,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -5573,7 +5573,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 1.5734703767522162,
-    "krzyzulec": 35.86883015234457,
+    "krzyzulec": 35.868830152344565,
     "granicaKrzyzulca": 7.885714285714287,
     "granicaWezla": 11.171428571428573,
     "kotwione": [
@@ -5621,7 +5621,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 1.6810705966045294,
-    "krzyzulec": 65.49202773961366,
+    "krzyzulec": 65.49202773961368,
     "granicaKrzyzulca": 14.4,
     "granicaWezla": 20.4,
     "kotwione": [
@@ -5709,7 +5709,7 @@
    "wyniki": {
     "momentNadPodpora": 0,
     "sciag": 0.9979206680908598,
-    "krzyzulec": 31.114235884679527,
+    "krzyzulec": 31.11423588467954,
     "granicaKrzyzulca": 11.314285714285717,
     "granicaWezla": 16.02857142857143,
     "kotwione": [
