@@ -25,11 +25,13 @@
     "lint:dlug": "node narzedzia/lint/sprawdz.ts --zapisz",
     "test": "vitest run",
     "szybkosc": "node narzedzia/szybkosc/szybkosc.ts",
+    "szybkosc:miara": "node narzedzia/szybkosc/sprawdz-miare.ts",
     "test:e2e": "playwright test",
     "czasy:e2e": "node narzedzia/ci/pobierz-czasy-e2e.ts",
     "czas:ci": "node narzedzia/ci/czas-ci.ts",
     "szybko": "node narzedzia/szybko/szybko.ts",
     "bramka": "node narzedzia/bramka/uruchom.ts",
+    "proba": "node narzedzia/proba/proba.ts",
     "kolejka": "node narzedzia/kolejka/uruchom.ts",
     "prepare": "node narzedzia/hooki/wlacz.ts",
     "weryfikacja": "node weryfikacja/wszystkie.mjs"

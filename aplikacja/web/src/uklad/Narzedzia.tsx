@@ -385,7 +385,7 @@ function DaneKonstrukcji() {
   const otworz = (id: NonNullable<typeof otwarte>) => (o: boolean) => ustaw({ otwarte: o ? id : null });
   return (
     <>
-      <div className={css.dane}>
+      <div>
         <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={typy.length === 1 ? nazwaKsztaltuPreta(typy[0]!) : `${typy.length} typy`} klawisz="K" otwarty={otwarte === 'ksztalt'} onZmiana={otworz('ksztalt')}><Typy u={u} typy={typy} /></Wiersz>
         <Wiersz znak={ZnakPreta} nazwa="Pręty" streszczenie={String(u.prety.length)} klawisz="P" otwarty={otwarte === 'prety'} onZmiana={otworz('prety')}>
           <ul className={css.lista}>

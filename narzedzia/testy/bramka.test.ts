@@ -64,6 +64,7 @@ function przebieg(sha: string, trwaS = 100, reszta: Partial<Przebieg> = {}): Prz
     head_sha: sha,
     head_branch: 'kolejka/kandydat',
     html_url: 'https://example.com/1',
+    path: '.github/workflows/sprawdz.yml',
     run_started_at: '2026-12-31T01:00:00Z',
     updated_at: new Date(Date.parse('2026-12-31T01:00:00Z') + trwaS * 1000).toISOString(),
     ...reszta,
@@ -165,7 +166,7 @@ describe('część na GitHubie', () => {
 
     return bramka(czysteRepo(), [DOBRE, ZDALNE], {
       wymagane: ['testy', 'lint'],
-      zdalnie: (sha, zdalne) => sprawdzNaGitHubie({ przebiegi: () => Promise.resolve(przebiegi(sha)), zadania: () => Promise.resolve(zadania) }, sha, zdalne, zegar),
+      zdalnie: (sha, zdalne) => sprawdzNaGitHubie({ przebiegi: () => Promise.resolve(przebiegi(sha)), zadania: () => Promise.resolve(zadania), dziennik: () => Promise.resolve('') }, sha, zdalne, zegar),
     });
   }
 
@@ -212,7 +213,7 @@ describe('część na GitHubie', () => {
     const czerwone = await bramka(katalog, [tutejsze, ZDALNE], {
       wymagane: ['testy', 'lint'],
       zdalnie: (sha, zdalne) =>
-        sprawdzNaGitHubie({ przebiegi: () => Promise.resolve([przebieg(sha)]), zadania: () => Promise.resolve([zadanie('Lint, część 1', 'failure')]) }, sha, zdalne),
+        sprawdzNaGitHubie({ przebiegi: () => Promise.resolve([przebieg(sha)]), zadania: () => Promise.resolve([zadanie('Lint, część 1', 'failure')]), dziennik: () => Promise.resolve('') }, sha, zdalne),
     });
 
     expect(czerwone.wynik).toBe('FAIL');

@@ -12,7 +12,7 @@ export interface Komorka { nazwa: string; wartosc: ReactNode }
 /** Nagłówki nad listą. Każda komórka ma też własną nazwę dla czytnika, a na telefonie widać ją przy liczbie. */
 export function Lista({ kolumny, children }: { kolumny: readonly string[]; children: ReactNode }) {
   return (
-    <Accordion.Root multiple className={css.lista} style={{ '--ile': kolumny.length } as CSSProperties}>
+    <Accordion.Root multiple style={{ '--ile': kolumny.length } as CSSProperties}>
       <div className={css.kolumny} aria-hidden><span />{kolumny.map((k) => <span key={k}>{k}</span>)}<span /></div>
       {children}
     </Accordion.Root>

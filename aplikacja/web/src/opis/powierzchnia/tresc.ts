@@ -13,7 +13,7 @@ export interface ZKratownica {
 export type StanPowierzchni =
   | { readonly stan: 'sciana'; readonly w: WynikTarczy; readonly kratownica: ZKratownica | 'szuka' | 'nieMa' }
   | { readonly stan: 'plyta'; readonly w: WynikPlyty }
-  | { readonly stan: 'bezWyniku'; readonly powod: string };
+  | { readonly stan: 'bezWyniku'; readonly powod: string; readonly liczy: boolean };
 
 export interface OpisPowierzchni {
   readonly p: Powierzchnia;
@@ -27,11 +27,11 @@ export interface OpisPowierzchni {
 const NAZWA = { tarcza: 'Ściana', plyta: 'Płyta' } as const;
 
 function stanPowierzchni(p: Powierzchnia, wynik: Wynik | null): StanPowierzchni {
-  if (p.podpory.length === 0) return { stan: 'bezWyniku', powod: `${NAZWA[p.praca]} nie ma podpór, więc nie ma w niej sił.` };
+  if (p.podpory.length === 0) return { stan: 'bezWyniku', powod: `${NAZWA[p.praca]} nie ma podpór, więc nie ma w niej sił.`, liczy: false };
 
-  if (!wynik) return { stan: 'bezWyniku', powod: 'Program jeszcze liczy.' };
+  if (!wynik) return { stan: 'bezWyniku', powod: 'Program jeszcze liczy.', liczy: true };
 
-  if (!jestPoliczone(wynik)) return { stan: 'bezWyniku', powod: `${NAZWA[p.praca]} się nie trzyma. ${wynik.uwagi.map((u) => u.tresc).join(' ')}` };
+  if (!jestPoliczone(wynik)) return { stan: 'bezWyniku', powod: `${NAZWA[p.praca]} się nie trzyma. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`, liczy: false };
 
   if (wynik.praca === 'plyta') return { stan: 'plyta', w: wynik };
   const k = kratownicaNaEkranie(p);

@@ -57,6 +57,9 @@ export function bledyStylu(plik: string, tresc: string): string[] {
 
     if (SUROWY_KOLOR.test(wartosc)) blad('kolor spoza tokenów');
 
+
+    if (wlasciwosc === 'zoom') blad('zoom układa tekst od nowa, więc zmniejsz przez transform');
+
     if (wlasciwosc === 'font-size' && !/^(?:var\(--t-[123]\)|inherit)$/.test(wartosc) && !(plik === 'styl/baza.css' && wartosc === '0.8em')) blad('pismo spoza skali');
 
     if (wlasciwosc === 'font' && wartosc !== 'inherit') blad('pismo spoza skali');

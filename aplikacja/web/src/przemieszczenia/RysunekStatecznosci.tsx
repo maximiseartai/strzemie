@@ -84,7 +84,7 @@ export function RysunekStatecznosci({ podstawa: { uklad }, s, udzial, najwyzej }
   const wychyleniePx = wychylenieNaEkranie(razyWiekszeWychylenie(s, udzial * s.mnoznikKrytyczny));
 
   return (
-    <Plotno uklad={uklad} margines={{ gora: 84 + wysokoscPieter(uklad), prawo: boki, dol: 78, lewo: boki }} najwyzej={najwyzej} opis="Rama wychylona w postaci wyboczenia" poczatkowa={900} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={{ gora: 84 + wysokoscPieter(uklad), prawo: boki, dol: 78, lewo: boki }} najwyzej={najwyzej} opis="Rama wychylona w postaci wyboczenia" poczatkowa={900}>
       {(rzut) => (
         <>
           <Schemat uklad={uklad} rzut={rzut} cien />

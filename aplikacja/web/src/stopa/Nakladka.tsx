@@ -3,6 +3,7 @@ import { liniaObwodu, wysokoscStopy, type KierunekStopy } from '@strzemie/silnik
 import type { Uklad } from '@strzemie/uklady';
 import { zapis, zJednostka } from '../format.ts';
 import { useZeStropu } from '../stan/uklad.ts';
+import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { useKamera } from '../kamera/ekran.ts';
 import { naPlaszczyznie, osieKamery, rzut, rzutKierunku, type Kamera, type Px } from '../kamera/rzut.ts';
 import type { Punkt } from '../uklad/model.ts';
@@ -90,20 +91,35 @@ function Nacisk({ o, k, E, telefon, skala, najnizej }: Wspolne & { skala: number
   const najmniejszy = widoczne.reduce((x, y) => (y.sigma < x.sigma ? y : x));
   const liczby = najwiekszy.sigma - najmniejszy.sigma < 1 ? [widoczne[0]!] : [najwiekszy, ...(najmniejszy.sigma > 1 ? [najmniejszy] : [])];
   const zGory = Math.cos(k.el) < 0.15;
+
+  const podpisy = liczby.map((q) => {
+    const [x, y] = dol(q.L, q.B, q.sigma);
+
+    return { klucz: `${q.L}/${q.B}`, x, y: Math.min(y + (zGory ? -6 : 18), najnizej), tekst: zJednostka(q.sigma, 'nacisk'), zle: granica !== null && q.sigma > granica };
+  });
+
   return (
     <g>
       {zGory ? null : strzalki.map((q) => { const [x, y0] = E(q.L, 0, q.B); const [, y1] = dol(q.L, q.B, q.sigma); return <g key={`${q.L}/${q.B}`} className={css.strzalkaGruntu}><path d={`M${n(x)} ${n(y1)}V${n(y0 + 6)}`} /><Grot x={x} y={y0} gora /></g>; })}
-      {granica !== null && !zGory ? <Granica punkty={[dol(-a, b, granica), dol(a, b, granica), dol(a, -b, granica)]} zle={odpor.max > granica} tekst={telefon ? '' : `opór ${zJednostka(granica, 'nacisk')}`} /> : null}
-      {liczby.map((q) => { const [x, y] = dol(q.L, q.B, q.sigma); return <text key={`${q.L}/${q.B}`} className={css.liczbaNacisku} data-zle={(granica !== null && q.sigma > granica) || undefined} x={n(x)} y={n(Math.min(y + (zGory ? -6 : 18), najnizej))} textAnchor="middle">{zJednostka(q.sigma, 'nacisk')}</text>; })}
+      {granica !== null && !zGory ? <Granica punkty={[dol(-a, b, granica), dol(a, b, granica), dol(a, -b, granica)]} zle={odpor.max > granica} tekst={telefon ? '' : `opór ${zJednostka(granica, 'nacisk')}`} stoja={podpisy} /> : null}
+      {podpisy.map((q) => <text key={q.klucz} className={css.liczbaNacisku} data-zle={q.zle || undefined} x={n(q.x)} y={n(q.y)} textAnchor="middle">{q.tekst}</text>)}
     </g>
   );
 }
-function Granica({ punkty, zle, tekst }: { punkty: Px[]; zle: boolean; tekst: string }) {
-  // Liczby nacisku stoją przy rogach, więc podpis zajmuje środek krótszego boku.
+interface NapisNaRysunku {
+  x: number;
+  y: number;
+  tekst: string;
+}
+
+const lezaNaSobie = (a: NapisNaRysunku, b: NapisNaRysunku): boolean => Math.abs(a.y - b.y) < PISMO && Math.abs(a.x - b.x) < (szerokoscTekstu(a.tekst, PISMO) + szerokoscTekstu(b.tekst, PISMO)) / 2 + 4;
+
+function Granica({ punkty, zle, tekst, stoja }: { punkty: Px[]; zle: boolean; tekst: string; stoja: readonly NapisNaRysunku[] }) {
   const [a, b, c] = punkty as [Px, Px, Px];
-  const [d, e] = Math.hypot(b[0] - a[0], b[1] - a[1]) < Math.hypot(c[0] - b[0], c[1] - b[1]) ? [a, b] : [b, c];
-  const [x, y] = [(d[0] + e[0]) / 2, (d[1] + e[1]) / 2];
-  return <g><path className={css.granica} data-zle={zle || undefined} d={sciezka(punkty, false)} /><text className={css.opis} x={n(x)} y={n(y + 18)} textAnchor="middle">{tekst}</text></g>;
+  const odKrotszego = ([[a, b], [b, c]] as const).toSorted(([p, q], [r, s]) => Math.hypot(q[0] - p[0], q[1] - p[1]) - Math.hypot(s[0] - r[0], s[1] - r[1]));
+  const napis = odKrotszego.map(([d, e]): NapisNaRysunku => ({ x: (d[0] + e[0]) / 2, y: (d[1] + e[1]) / 2 + 18, tekst })).find((q) => !stoja.some((r) => lezaNaSobie(q, r)));
+
+  return <g><path className={css.granica} data-zle={zle || undefined} d={sciezka(punkty, false)} />{napis ? <text className={css.opis} x={n(napis.x)} y={n(napis.y)} textAnchor="middle">{tekst}</text> : null}</g>;
 }
 
 /** W rombie siła dociska całą podstawę. W elipsie odrywa się najwyżej połowa. */
