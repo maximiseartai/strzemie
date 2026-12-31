@@ -8,6 +8,7 @@
  * Reszta silnika liczy siły od obciążeń zupełnie inną drogą. Testy porównują obie.
  */
 import { zaokraglijX, type Model } from '../model.ts';
+import { podatnoscNaScinanie } from '../tarcza/czesci.ts';
 import type { ObciazenieProste } from './belka.ts';
 import { rozloz, rozwiaz } from './ogolny.ts';
 import { podzialZginania } from './uklad.ts';
@@ -22,6 +23,7 @@ export type WielkoscWplywu =
 export interface OdcinekLinii {
   od: number;
   do: number;
+  readonly sciecie: number;
   a: readonly [number, number, number, number];
 }
 
@@ -50,6 +52,11 @@ interface Wymuszenie {
   sila?: number;
 }
 
+interface BelkaZWezlami {
+  readonly wezly: readonly Wezel[];
+  readonly naScinanie: number;
+}
+
 /** Momenty (przez EI) i ugięcia na obu końcach każdego odcinka. */
 type Konce = readonly [Ma: number, Mb: number, wa: number, wb: number];
 
@@ -68,6 +75,8 @@ function wezlyBelki(model: Model): Wezel[] | null {
   }));
 }
 
+const scinanieDoEI = (model: Model): number => podatnoscNaScinanie(model) * model.beton.Ecm * model.geometria.I * 1e-9;
+
 /** Lista z węzłem w miejscu `x` i jego numer. */
 function zWezlem(wezly: readonly Wezel[], x: number): [Wezel[], number] {
   const i = wezly.findIndex((w) => w.x >= x);
@@ -78,7 +87,7 @@ function zWezlem(wezly: readonly Wezel[], x: number): [Wezel[], number] {
 type Wyraz = readonly [niewiadoma: number, wspolczynnik: number];
 
 /** Belka o EI = 1 z wymuszeniem w węźle `gdzie`. W każdym węźle są cztery równania, a na końcach belki po dwa. */
-function rozwiazBelke(wezly: readonly Wezel[], gdzie: number, z: Wymuszenie): Konce[] {
+function rozwiazBelke({ wezly, naScinanie }: BelkaZWezlami, gdzie: number, z: Wymuszenie): Konce[] {
   const m = wezly.length - 1;
   const n = 4 * m;
   const A = new Float64Array(n * n);
@@ -93,8 +102,8 @@ function rozwiazBelke(wezly: readonly Wezel[], gdzie: number, z: Wymuszenie): Ko
   const V = (k: number): Wyraz[] => [[4 * k + 1, 1 / dl(k)], [4 * k, -1 / dl(k)]];
   const cieciwa = (k: number): Wyraz[] => [[4 * k + 3, 1 / dl(k)], [4 * k + 2, -1 / dl(k)]];
   /** Obrót na lewym końcu odcinka (po prawej stronie węzła) i na prawym. */
-  const obrotP = (k: number): Wyraz[] => [...cieciwa(k), [4 * k, dl(k) / 3], [4 * k + 1, dl(k) / 6]];
-  const obrotL = (k: number): Wyraz[] => [...cieciwa(k), [4 * k, -dl(k) / 6], [4 * k + 1, -dl(k) / 3]];
+  const obrotP = (k: number): Wyraz[] => [...cieciwa(k), [4 * k, dl(k) / 3], [4 * k + 1, dl(k) / 6], ...razy(V(k), -naScinanie)];
+  const obrotL = (k: number): Wyraz[] => [...cieciwa(k), [4 * k, -dl(k) / 6], [4 * k + 1, -dl(k) / 3], ...razy(V(k), -naScinanie)];
 
   wezly.forEach((w, i) => {
     const { osiadanie = 0, obrot = 0, uskok = 0, zalamanie = 0, podporaZ, sila = 0 } = i === gdzie ? z : {};
@@ -127,36 +136,39 @@ function rozwiazBelke(wezly: readonly Wezel[], gdzie: number, z: Wymuszenie): Ko
 
 /** Linia wpływu jednej wielkości. null = nie da się jej policzyć w samym pionie albo nie ma takiej podpory. */
 export function liniaWplywu(model: Model, w: WielkoscWplywu): LiniaWplywu | null {
-  const belka = wezlyBelki(model);
-  if (!belka) return null;
+  const wezlyModelu = wezlyBelki(model);
+  if (!wezlyModelu) return null;
+  const naScinanie = scinanieDoEI(model);
+  const linia = (wezly: readonly Wezel[], gdzie: number, z: Wymuszenie): LiniaWplywu => ksztalt({ wezly, naScinanie }, rozwiazBelke({ wezly, naScinanie }, gdzie, z));
+
   if ('idPodpory' in w) {
-    const gdzie = belka.findIndex((q) => q.podpora !== null && model.projekt.belka.podpory[q.podpora]!.id === w.idPodpory);
+    const gdzie = wezlyModelu.findIndex((q) => q.podpora !== null && model.projekt.belka.podpory[q.podpora]!.id === w.idPodpory);
     if (gdzie < 0) return null;
-    return ksztalt(belka, rozwiazBelke(belka, gdzie, w.rodzaj === 'R' ? { osiadanie: 1 } : { obrot: -1 }));
+    return linia(wezlyModelu, gdzie, w.rodzaj === 'R' ? { osiadanie: 1 } : { obrot: -1 });
   }
-  const [wezly, i] = zWezlem(belka, zaokraglijX(w.x));
+  const [wezly, i] = zWezlem(wezlyModelu, zaokraglijX(w.x));
   const [poczatek, koniec] = [i === 0, i === wezly.length - 1];
   const M = w.rodzaj === 'M';
   // Na końcu belki po drugiej stronie przekroju zostaje sama podpora, więc zamiast części belki rusza się ona.
   if (poczatek || koniec) {
     const znak = poczatek === M ? -1 : 1;
-    return ksztalt(wezly, rozwiazBelke(wezly, i, M ? { obrot: znak } : { osiadanie: znak }));
+    return linia(wezly, i, M ? { obrot: znak } : { osiadanie: znak });
   }
   const podporaZ = w.strona === 'lewa' ? 'prawa' : 'lewa';
-  return ksztalt(wezly, rozwiazBelke(wezly, i, M ? { zalamanie: -1, podporaZ } : { uskok: 1, podporaZ }));
+  return linia(wezly, i, M ? { zalamanie: -1, podporaZ } : { uskok: 1, podporaZ });
 }
 
 /** Współczynniki, które na długości odcinka zmieniają rzędną o mniej, są zaokrągleniem. */
 const ZERO = 1e-12;
 
-function ksztalt(wezly: readonly Wezel[], konce: readonly Konce[]): LiniaWplywu {
+function ksztalt({ wezly, naScinanie }: BelkaZWezlami, konce: readonly Konce[]): LiniaWplywu {
   const skala = konce.reduce((s, [, , wa, wb]) => Math.max(s, Math.abs(wa), Math.abs(wb)), 0) || 1;
   return konce.map(([Ma, Mb, wa, wb], k): OdcinekLinii => {
     const [od, dokad] = [wezly[k]!.x, wezly[k + 1]!.x];
     const L = dokad - od;
     const a = [wa, (wb - wa) / L + (L * (2 * Ma + Mb)) / 6, -Ma / 2, (Ma - Mb) / (6 * L)] as const;
     const czysty = (v: number, n: number) => (Math.abs(v) * L ** n < ZERO * skala ? 0 : v);
-    return { od, do: dokad, a: [czysty(a[0], 0), czysty(a[1], 1), czysty(a[2], 2), czysty(a[3], 3)] };
+    return { od, do: dokad, sciecie: czysty((naScinanie * (Mb - Ma)) / L, 1), a: [czysty(a[0], 0), czysty(a[1], 1), czysty(a[2], 2), czysty(a[3], 3)] };
   });
 }
 
@@ -168,6 +180,8 @@ const nachylenie = ({ od, a }: OdcinekLinii, x: number): number => {
   const t = x - od;
   return a[1] + t * (2 * a[2] + 3 * t * a[3]);
 };
+
+const obrot = (o: OdcinekLinii, x: number): number => nachylenie(o, x) - o.sciecie;
 
 /** Odcinki, które stykają się w `x`. W środku odcinka to dwa razy ten sam. */
 function przy(linia: LiniaWplywu, x: number): [OdcinekLinii, OdcinekLinii] {
@@ -264,7 +278,7 @@ export function wynikZLinii(linia: LiniaWplywu, obciazenia: readonly ObciazenieP
     if (o.kierunek !== 'pion') continue;
     switch (o.typ) {
       case 'sila': suma += o.wartosc * rzedna(linia, o.x).prawa; break;
-      case 'moment': suma += o.wartosc * nachylenie(przy(linia, o.x)[1], o.x); break;
+      case 'moment': suma += o.wartosc * obrot(przy(linia, o.x)[1], o.x); break;
       case 'liniowe':
       case 'momentRozlozony': {
         const k = (o.q2 - o.q1) / (o.x2 - o.x1);
@@ -273,7 +287,7 @@ export function wynikZLinii(linia: LiniaWplywu, obciazenia: readonly ObciazenieP
           if (od >= dokad) continue;
           const q0 = o.q1 + k * (od - o.x1);
           if (o.typ === 'liniowe') suma += calka(c, od, dokad, q0, k);
-          else suma += calka({ od: c.od, do: c.do, a: [c.a[1], 2 * c.a[2], 3 * c.a[3], 0] }, od, dokad, q0, k);
+          else suma += calka({ od: c.od, do: c.do, sciecie: 0, a: [c.a[1] - c.sciecie, 2 * c.a[2], 3 * c.a[3], 0] }, od, dokad, q0, k);
         }
         break;
       }
@@ -294,7 +308,7 @@ export function podSilaJednostkowa(model: Model, x: number): PodSila | null {
   const belka = wezlyBelki(model);
   if (!belka) return null;
   const [wezly, i] = zWezlem(belka, zaokraglijX(x));
-  const konce = rozwiazBelke(wezly, i, { sila: 1 });
+  const konce = rozwiazBelke({ wezly, naScinanie: scinanieDoEI(model) }, i, { sila: 1 });
   return {
     M: konce.flatMap(([Ma, Mb], k): PodSila['M'] => [[wezly[k]!.x, Ma], [wezly[k + 1]!.x, Mb]]),
     V: konce.flatMap(([Ma, Mb], k): PodSila['V'] => {

@@ -1,5 +1,5 @@
 /** Słup samodzielny: układ z jednym prętem. Albo z siłami na głowicy, albo z siłami, które ktoś już policzył i chce tylko sprawdzić słup. */
-import { nowyProjekt, OPCJE_SLUPA, PARAMETRY_PL, type GatunekStali, type KlasaBetonu, type Parametry, type PrzekrojSlupa, type Wiez, type ZbrojenieSlupa } from '@strzemie/silnik';
+import { najkrotszyZaklad, nowyProjekt, OPCJE_SLUPA, PARAMETRY_PL, strzemionaNaZakladzie, type GatunekStali, type KlasaBetonu, type Parametry, type PrzekrojSlupa, type Wiez, type ZbrojenieSlupa } from '@strzemie/silnik';
 import { zUklad, type ElementSlup, type ObciazenieUkladu, type Uklad, type WiezyWezla } from './schemat.ts';
 
 export const ID_SLUPA = 'slup';
@@ -48,7 +48,7 @@ function domyslneZbrojenie(p: PrzekrojSlupa): ZbrojenieSlupa {
   const [srednica, mniejszy] = [20, p.ksztalt === 'kolo' ? p.srednica : Math.min(p.b, p.h)];
   const rozstaw = Math.min(20 * srednica, mniejszy, 400);
   return {
-    otulina: 30, strzemiona: { srednica: 8, rozstaw: Math.floor(rozstaw / 10) * 10, rozstawPrzyKoncach: Math.floor((0.6 * rozstaw) / 10) * 10, spinki: false },
+    otulina: 30, strzemiona: { ...strzemionaNaZakladzie({ srednica, dlugosc: najkrotszyZaklad(srednica), najcienszeStrzemie: 8, rozstaw, przyKoncach: 0.6 * rozstaw }), spinki: false },
     prety: p.ksztalt === 'kolo' ? { uklad: 'okrag', liczba: 6, srednica } : { uklad: 'boki', dol: { liczba: 2, srednica }, gora: { liczba: 2, srednica }, przod: { liczba: 0, srednica }, tyl: { liczba: 0, srednica } },
   };
 }

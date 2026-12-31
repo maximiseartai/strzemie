@@ -85,6 +85,7 @@ test('gdy obliczenie filmu się wywróci, pod belką stoi, gdzie i dlaczego pęk
   await page.getByRole('button', { name: /^Cofnij/ }).click();
   await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
   await expect(page.getByText('Filmu nie ma, bo nie udało się go policzyć')).toBeHidden();
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('belka utwierdzona w obu ścianach też pęka na oczach, zamiast zostawić pustą stronę', async ({ page }) => {
@@ -127,20 +128,30 @@ for (const [nazwa, gdzie] of [['Belka Gerbera', /^Pękła w \d,\d\d\sm, bo /], [
   });
 }
 
-test('płyta stropu przeciążona w danych stropu leży pęknięta, gdy ktoś ją otworzy, a mniejsze obciążenie oddaje całą', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Strop', exact: true }).click();
-  await wpisz(page.getByRole('textbox', { name: 'Użytkowe, kN/m²' }), '30');
-  await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: '3D', exact: true }).click();
-  await page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: /^Płyta stropu/ }).click();
-  await expect(odpowiedz(page)).toHaveText(/^Płyta stropu pęka: /);
-  await expect(page.getByRole('slider', { name: 'Chwila pęknięcia' })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText(/^Pękła w \d+,\d\d\sm, bo /)).toBeVisible();
-  await page.getByRole('button', { name: 'Jeszcze raz' }).click();
-  await expect(page.getByRole('button', { name: 'Zatrzymaj' })).toBeVisible();
-  await expect(page.getByText('Tego nie udało się narysować.')).toBeHidden();
-  await page.getByRole('button', { name: 'Strop hali' }).click();
-  await wpisz(page.getByRole('textbox', { name: 'Użytkowe, kN/m²' }), '6');
-  await page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: /^Płyta stropu/ }).click();
-  await expect(page.getByRole('slider', { name: 'Miejsce przekroju' })).toBeVisible();
+test.describe('z ekranu startowego', () => {
+  test.use({ pierwszyRaz: true });
+
+  test('płyta stropu przeciążona w danych stropu leży pęknięta, gdy ktoś ją otworzy, a mniejsze obciążenie oddaje całą', async ({ page }) => {
+    const widok = (nazwa: 'Rzut' | '3D') => page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: nazwa, exact: true }).click();
+
+    const plytaPrzyUzytkowym = async (q: string): Promise<void> => {
+      await wpisz(page.getByRole('textbox', { name: 'Użytkowe, kN/m²' }), q);
+      await widok('3D');
+      await page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: /^Płyta stropu/ }).click();
+    };
+
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Strop', exact: true }).click();
+    await plytaPrzyUzytkowym('30');
+    await expect(odpowiedz(page)).toHaveText(/^Płyta stropu pęka: /);
+    await expect(page.getByRole('slider', { name: 'Chwila pęknięcia' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/^Pękła w \d+,\d\d\sm, bo /)).toBeVisible();
+    await page.getByRole('button', { name: 'Jeszcze raz' }).click();
+    await expect(page.getByRole('button', { name: 'Zatrzymaj' })).toBeVisible();
+    await expect(page.getByText('Tego nie udało się narysować.')).toBeHidden();
+    await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: 'Strop hali' }).click();
+    await widok('Rzut');
+    await plytaPrzyUzytkowym('6');
+    await expect(page.getByRole('slider', { name: 'Miejsce przekroju' })).toBeVisible();
+  });
 });

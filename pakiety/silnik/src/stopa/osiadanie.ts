@@ -13,6 +13,10 @@ const CZESCI_SZEROKOSCI = 8;
 
 const METODA = 'PN-81/B-03020, 3.5';
 
+export const PELZANIE_GRUNTU = { wskaznik: { torf: 0.07, namul: 0.06 }, lat: 50, poczatek: 0.25 } as const;
+
+const ZRODLO_PELZANIA = 'PN-EN 1997-1, 6.6.2(4)';
+
 const NA_GRANICY = 1e-9;
 
 export interface PodstawaOsiadania {
@@ -29,11 +33,13 @@ export interface Warstewka {
   readonly eta: number;
   readonly dodatkowe: number;
   readonly wtorne: number;
+  readonly pelzanie: number;
   readonly s: number;
 }
 
 export interface PrzebiegOsiadania {
   readonly s: number;
+  readonly pelzanie: number;
   readonly zasieg: number;
   readonly warstewki: readonly Warstewka[];
 }
@@ -47,7 +53,7 @@ export interface OsiadanieStopy extends PrzebiegOsiadania {
 
 export type BrakOsiadania = { readonly bezModulu: string };
 
-type Moduly = Pick<WarstwaPodloza, 'strop' | 'nazwa' | 'M0' | 'M'>;
+type Moduly = Pick<WarstwaPodloza, 'strop' | 'nazwa' | 'M0' | 'M'> & { readonly rodzaj?: WarstwaPodloza['rodzaj'] };
 
 export interface DaneOsiadania {
   readonly podstawa: PodstawaOsiadania;
@@ -85,6 +91,20 @@ export function rozkladPodSrodkiem({ L, B }: PodstawaOsiadania, z: number): numb
   return (kat + Math.sin(kat)) / Math.PI;
 }
 
+const wskaznikPelzania = (rodzaj: WarstwaPodloza['rodzaj']): number => (rodzaj === 'torf' || rodzaj === 'namul' ? PELZANIE_GRUNTU.wskaznik[rodzaj] : 0);
+
+interface PelzajacyGrunt {
+  readonly rodzaj: WarstwaPodloza['rodzaj'];
+  readonly M0: number;
+  readonly naprezenie: number;
+}
+
+export function pelzanieGruntu({ rodzaj, M0, naprezenie }: PelzajacyGrunt): number {
+  const { lat, poczatek } = PELZANIE_GRUNTU;
+
+  return ((wskaznikPelzania(rodzaj) * Math.LN10 * naprezenie) / M0) * Math.log10(lat / poczatek);
+}
+
 const numerWarstwy = (warstwy: readonly Moduly[], z: number): number => Math.max(0, warstwy.findLastIndex(({ strop }) => strop <= z + NA_GRANICY));
 
 export function policzOsiadanie({ podstawa, nacisk, pierwotne, warstwy, odprezenie, krok = podstawa.B / CZESCI_SZEROKOSCI, doSpaguMiekkiej = true }: DaneOsiadania): PrzebiegOsiadania | BrakOsiadania {
@@ -108,23 +128,25 @@ export function policzOsiadanie({ podstawa, nacisk, pierwotne, warstwy, odprezen
   };
 
   const warstewki: Warstewka[] = [];
-  let [od, s] = [D, 0];
+  let [od, s, pelzanie] = [D, 0, 0];
 
   for (;;) {
     const warstwa = numerWarstwy(warstwy, od);
-    const { M0, M = M0, nazwa } = warstwy[warstwa]!;
+    const { M0, M = M0, nazwa, rodzaj = null } = warstwy[warstwa]!;
 
     if (M0 === undefined || M === undefined) return { bezModulu: nazwa };
 
     const dokad = Math.min(od + krok, warstwy[warstwa + 1]?.strop ?? Infinity);
     const srodek = (od + dokad) / 2;
     const { eta, dodatkowe, wtorne } = naprezenia(srodek - D);
-    const wWarstewce = (dokad - od) * (dodatkowe / M0 + wtorne / M);
+    const zPelzania = dodatkowe > 0 ? (dokad - od) * pelzanieGruntu({ rodzaj, M0, naprezenie: pierwotne(srodek) + dodatkowe }) : 0;
+    const wWarstewce = (dokad - od) * (dodatkowe / M0 + wtorne / M) + zPelzania;
 
     s += wWarstewce;
-    warstewki.push({ od, dokad, warstwa, pierwotne: pierwotne(srodek), eta, dodatkowe, wtorne, s: wWarstewce });
+    pelzanie += zPelzania;
+    warstewki.push({ od, dokad, warstwa, pierwotne: pierwotne(srodek), eta, dodatkowe, wtorne, pelzanie: zPelzania, s: wWarstewce });
 
-    if (!siegaDalej(dokad, warstwa) || dokad - D > ZASIEG.najglebiej) return { s, zasieg: dokad - D, warstewki };
+    if (!siegaDalej(dokad, warstwa) || dokad - D > ZASIEG.najglebiej) return { s, pelzanie, zasieg: dokad - D, warstewki };
 
     od = dokad;
   }
@@ -145,6 +167,31 @@ export function osiadanieStopy({ stopa, opcje }: Pick<DaneStopy, 'stopa' | 'opcj
 }
 
 const krokOsiadania = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string, wzor: string, podstawienie: string, punkt: string = METODA): Krok => ({ symbol, nazwa, opis, wynik, jednostka, wzor, podstawienie, punkt });
+
+function krokiPelzania({ warstwy }: Podloze, { pelzanie, warstewki }: OsiadanieStopy): Krok[] {
+  const pierwsza = warstewki.find((w) => w.pelzanie > 0);
+
+  const { rodzaj, M0 = 0, nazwa } = (pierwsza && warstwy[pierwsza.warstwa]) ?? { rodzaj: null, nazwa: '' };
+
+  if (!pierwsza) return [];
+
+  const [wskaznik, naprezenie] = [wskaznikPelzania(rodzaj), pierwsza.pierwotne + pierwsza.dodatkowe];
+
+  const { lat, poczatek } = PELZANIE_GRUNTU;
+
+  const naDekade = (wskaznik * Math.LN10 * naprezenie) / M0;
+
+  return [
+    krokOsiadania(
+      String.raw`C_{\alpha\varepsilon,1}`, 'O ile grunt osiada przy dziesięć razy dłuższym czasie', `${nazwa}, pierwsza warstewka. Torf i namuł osiadają dalej, choć nacisk już nie rośnie. Stosunek C_α do C_c jest z badań Mesriego, w torfie najwyżej 0,07, w namule 0,06.`, naDekade, '‰',
+      String.raw`C_{\alpha\varepsilon} = \frac{C_\alpha}{C_c} \cdot \frac{2{,}303 \cdot \sigma'_z}{M_0}`, String.raw`${tex(wskaznik, 2)} \cdot \frac{2{,}303 \cdot ${tex(naprezenie, 1)}}{${t(M0)}}`, ZRODLO_PELZANIA,
+    ),
+    krokOsiadania(
+      's_c', 'Osiadanie od pełzania', 'Suma po warstewkach torfu i namułu przez 50 lat. Przyjęto, że zwykłe osiadanie kończy się po 3 miesiącach, bo im wcześniej, tym więcej czasu zostaje na pełzanie.', pelzanie, 'mm',
+      String.raw`s_c = \sum C_{\alpha\varepsilon,i} \cdot h_i \cdot \log\frac{t}{t_p}`, String.raw`\log\frac{${t(lat)}}{${t(poczatek)}} = ${tex(Math.log10(lat / poczatek), 2)}`, ZRODLO_PELZANIA,
+    ),
+  ];
+}
 
 export function krokiOsiadania({ stopa, opcje }: Pick<DaneStopy, 'stopa' | 'opcje'>, podloze: Podloze, wynik: OsiadanieStopy): Krok[] {
   const { s, zasieg, nacisk, pierwotneWSpodzie, granica, warstewki } = wynik;
@@ -175,6 +222,7 @@ export function krokiOsiadania({ stopa, opcje }: Pick<DaneStopy, 'stopa' | 'opcj
       'z_{max}', 'Jak głęboko sięga osiadanie', `Do głębokości, na której dodatkowe naprężenie spada do 20% pierwotnego. Gdy tuż niżej leży grunt co najmniej dwa razy sztywniejszy, liczy się do końca miękkiej warstwy. Ostatnia warstewka leży w warstwie: ${podloze.warstwy[ostatnia.warstwa]!.nazwa}.`, zasieg, 'm',
       String.raw`\sigma_{zd} \le 0{,}2 \cdot \sigma'_{z\gamma}`, String.raw`${tex(Math.max(0, naKoncu * nacisk - naKoncu * pierwotneWSpodzie), 2)} \le 0{,}2 \cdot ${tex(naprezenieEfektywne(podloze, stopa.glebokosc + zasieg), 2)}`, ZASIEG.punkt,
     ),
-    krokOsiadania('s', 'Osiadanie', `Suma ${warstewki.length} warstewek. ${s <= granica ? 'Nie przekracza granicy.' : 'Przekracza granicę. Powiększ stopę albo posadów ją głębiej.'}`, s, 'mm', String.raw`s = \sum s_i \le s_{max}`, `${tex(s, 2)} \\le ${pl(granica, 0)}`, 'EC7, zał. H(4)'),
+    ...krokiPelzania(podloze, wynik),
+    krokOsiadania('s', 'Osiadanie', `Suma ${warstewki.length} warstewek.${wynik.pelzanie > 0 ? ' Razem z tym, co torf albo namuł osiądą przez 50 lat.' : ''} ${s <= granica ? 'Nie przekracza granicy.' : 'Przekracza granicę. Powiększ stopę albo posadów ją głębiej.'}`, s, 'mm', String.raw`s = \sum s_i \le s_{max}`, `${tex(s, 2)} \\le ${pl(granica, 0)}`, 'EC7, zał. H(4)'),
   ];
 }

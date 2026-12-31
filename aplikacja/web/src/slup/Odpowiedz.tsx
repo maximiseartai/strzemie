@@ -50,7 +50,7 @@ function Powrot() {
 }
 
 /** Co zmienić, gdy warunku nie rozwiążą same pręty. */
-const DO_ZMIANY: readonly [RegExp, GrupaSlupa, string][] = [[/^slupCzySciana$/, 'ksztalt', 'Zmień kształt'], [/^(otulina|rozstaw|srednicaStrzemion|odcinek|pretyTrzymane)/, 'zbrojenie', 'Zmień strzemiona i otulinę'], [/^scinanie/, 'zbrojenie', 'Zagęść strzemiona']];
+const DO_ZMIANY: readonly [RegExp, GrupaSlupa, string][] = [[/^slupCzySciana$/, 'ksztalt', 'Zmień kształt'], [/^(otulina|rozstaw|srednicaStrzemion|strzemionaZakladu|odcinek|pretyTrzymane)/, 'zbrojenie', 'Zmień strzemiona i otulinę'], [/^scinanie/, 'zbrojenie', 'Zagęść strzemiona']];
 
 function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
   const { sprawdzenia } = w.s.wynik;

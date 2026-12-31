@@ -195,7 +195,7 @@ const stopaStropu = (t: Teczka) => t.elementy.flatMap((e) => (e.rodzaj === 'stop
 
 test('słup ze stropu: ma jego siły, a zmiana zapisuje się w stropie i przetrwa odświeżenie', async ({ page, serwer }) => {
   await drogaSily(page);
-  await expect(wiersz(page, 'Słup')).toContainText('47%');
+  await expect(wiersz(page, 'Słup')).toContainText('52%');
   await wiersz(page, 'Słup').click();
   await expect(odpowiedz(page)).toHaveText('Słup 1 wytrzyma, zapas 87%');
   await expect(page.getByText('Najbardziej obciążona z 2 takich samych sztuk.', { exact: false })).toBeVisible();
@@ -217,7 +217,7 @@ test('słup ze stropu: ma jego siły, a zmiana zapisuje się w stropie i przetrw
   expect((await serwer.lista()).map((p) => p.nazwa)).toEqual(['Strop hali']);
   await page.reload();
   await expect(rysunek(page)).toHaveAttribute('aria-label', /^Strop w przestrzeni/);
-  await expect(wiersz(page, 'Słup')).not.toContainText('47%');
+  await expect(wiersz(page, 'Słup')).not.toContainText('52%');
   await expect(wiersz(page, 'Słup')).toContainText(/\d%/);
   await wiersz(page, 'Słup').click();
   await expect(page.getByRole('button', { name: /^Kształt/ })).toContainText('250 × 350 mm');

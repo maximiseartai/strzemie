@@ -1,6 +1,6 @@
 import { Worker } from 'node:worker_threads';
-import { BladNarzedzia, KOMUNIKATY, odmowa, type Okno, type WynikNarzedzia } from '@strzemie/narzedzia';
-import { zdanie, zZdania, type Zdanie } from '@strzemie/narzedzia/zdanie';
+import { BladNarzedzia, KOMUNIKATY, NIE_POWTARZAJ, niepewna, tylkoCzyta, type Okno, type WynikNarzedzia } from '@strzemie/narzedzia';
+import { nic, nieWiadomo, zdanie, zZdania, type Zdanie } from '@strzemie/narzedzia/zdanie';
 import type { Wykonawca } from './mcp.ts';
 import type { DoWatku, ZWatku } from './wykonawca.ts';
 
@@ -9,21 +9,24 @@ const NAJDLUZEJ_MS = 90_000;
 interface Zlecone {
   kto: string;
   przerwij: AbortSignal;
+  wyslaloZmiane: boolean;
   ok(w: WynikNarzedzia): void;
   zle(e: Error): void;
 }
+
+const przerwane = (czemu: Zdanie, { wyslaloZmiane }: Pick<Zlecone, 'wyslaloZmiane'>): BladNarzedzia => new BladNarzedzia(wyslaloZmiane ? nieWiadomo(zdanie`${czemu} ${NIE_POWTARZAJ}`) : nic`${czemu} Nic nie zmieniono.`);
 
 export function wykonawcaWWatku(okno: Okno): Wykonawca & { zamknij(): void } {
   const zlecone = new Map<number, Zlecone>();
   let watek: Worker | null = null;
   let nr = 0;
 
-  const przerwijWszystko = (tresc: Zdanie): void => {
+  const przerwijWszystko = (czemu: Zdanie): void => {
     const dawny = watek;
     watek = null;
     void dawny?.terminate();
 
-    for (const z of zlecone.values()) z.zle(new BladNarzedzia(tresc));
+    for (const z of zlecone.values()) z.zle(przerwane(czemu, z));
     zlecone.clear();
   };
 
@@ -34,7 +37,8 @@ export function wykonawcaWWatku(okno: Okno): Wykonawca & { zamknij(): void } {
       const z = zlecone.get(m.co === 'okno' ? m.zlecenie : m.nr);
 
       if (m.co === 'okno') {
-        const wykonane = z ? okno.wykonaj(m.polecenie, z) : Promise.resolve(odmowa(KOMUNIKATY.nieOdpowiada));
+        if (z && !tylkoCzyta(m.polecenie)) z.wyslaloZmiane = true;
+        const wykonane = z ? okno.wykonaj(m.polecenie, z) : Promise.resolve(niepewna(KOMUNIKATY.nieOdpowiada));
         void wykonane.then((odpowiedz) => w.postMessage({ co: 'okno', nr: m.nr, odpowiedz } satisfies DoWatku));
 
         return;
@@ -45,7 +49,7 @@ export function wykonawcaWWatku(okno: Okno): Wykonawca & { zamknij(): void } {
       if (m.co === 'wynik') z?.ok(m.wynik);
       else z?.zle(m.dlaAgenta ? new BladNarzedzia(zZdania.parse(m.tresc)) : new Error(m.tresc));
     });
-    w.on('error', () => { if (watek === w) przerwijWszystko(zdanie`Obliczenie się nie powiodło. Spróbuj jeszcze raz.`); });
+    w.on('error', () => { if (watek === w) przerwijWszystko(zdanie`Obliczenie się nie powiodło.`); });
 
     return w;
   };
@@ -55,7 +59,7 @@ export function wykonawcaWWatku(okno: Okno): Wykonawca & { zamknij(): void } {
       const numer = ++nr;
       const zegar = setTimeout(() => przerwijWszystko(zdanie`Obliczenie trwało za długo i zostało przerwane.`), NAJDLUZEJ_MS);
       zegar.unref();
-      zlecone.set(numer, { kto, przerwij, ok: (w) => {
+      zlecone.set(numer, { kto, przerwij, wyslaloZmiane: false, ok: (w) => {
         clearTimeout(zegar);
         ok(w);
       }, zle: (e) => {

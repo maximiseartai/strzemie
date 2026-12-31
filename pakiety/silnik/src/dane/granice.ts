@@ -14,7 +14,7 @@ const g = (nazwa: string, zakres: Zakres, jednostka = ''): Granica => ({ nazwa, 
 export const GRANICE = {
   gammaC: g('Współczynnik betonu γC', [1, 3]), gammaS: g('Współczynnik stali γS', [1, 3]), alfaCC: g('Współczynnik αcc', [0.5, 1]), alfaCT: g('Współczynnik αct', [0.5, 1]), cotTheta: g('Nachylenie krzyżulców cot θ', [1, 2.5]),
   gammaGsup: g('Współczynnik γG,sup', [1, 3]), gammaGinf: g('Współczynnik γG,inf', [0.5, 1.5]), gammaQ: g('Współczynnik γQ', [1, 3]), ksi: g('Redukcja ξ', [0.5, 1]),
-  rysa: g('Graniczna szerokość rysy', [0.05, 1], 'mm'), ugiecie: g('Mianownik ugięcia L/n', [50, 2000]), mnoznik: g('Mnożnik kombinacji', [-100, 100]), wspolczynnikGruntu: g('Współczynnik do gruntu', [0.5, 3]), sredniWspolczynnik: g('Średni współczynnik', [1, 2]),
+  rysa: g('Graniczna szerokość rysy', [0.05, 1], 'mm'), ugiecie: g('Mianownik ugięcia L/n', [50, 2000]), czescZmiennych: g('Część obciążeń zmiennych ψ', [0, 1]), mnoznik: g('Mnożnik kombinacji', [-100, 100]), wspolczynnikGruntu: g('Współczynnik do gruntu', [0.5, 3]), sredniWspolczynnik: g('Średni współczynnik', [1, 2]),
 
   dlugoscBelki: g('Długość belki', [0.2, 60], 'm'), naBelce: g('Położenie na belce', [0, 60], 'm'), pojazd: g('Położenie pojazdu', [-100, 2000], 'm'), wUkladzie: g('Współrzędna', [-10_000, 10_000], 'm'), naPrecie: g('Położenie na pręcie', [0, 10_000], 'm'),
   dlugoscWyboczeniowa: g('Długość wyboczeniowa', [0.1, 100], 'm'), kat: g('Kąt', [-360, 360], '°'),

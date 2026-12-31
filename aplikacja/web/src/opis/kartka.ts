@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
 import type { RozpietoscPrzesla, SilyZTablic, Sprawdzenie, SzerokoscWMiejscu } from '@strzemie/silnik';
-import type { SlupNadStopa } from '../stan/uklad.ts';
 import type { Rachunek } from './tresc.ts';
 import type { WstepneKartki } from './wstepne.ts';
 
@@ -30,7 +29,6 @@ export interface PozycjaKartki {
   readonly szerokoscPlytyM: number | undefined;
   readonly silySaWTabeli: boolean;
   readonly doZbrojenia?: readonly MiejsceZSilami[] | null;
-  readonly slupNaStopie?: SlupNadStopa | null;
   readonly wstepne?: WstepneKartki | null;
   readonly swiatlo?: readonly RozpietoscPrzesla[];
   readonly tablice?: SilyZTablic | null;

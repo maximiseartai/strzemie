@@ -7,7 +7,7 @@
  * Kod wyjścia: 0 = wszystko w tolerancji, 1 = przekroczenie albo wielkość bez porównania.
  */
 import { readFileSync } from 'node:fs';
-import { analizuj, przypadkiPodstawowe, ukladStatyczny, zbudujModel, zlozStan, zProjekt } from '@strzemie/silnik';
+import { analizuj, przypadkiPodstawowe, ukladStatyczny, zbudujModel, zlozStan, zProjekt, uginaSieOdScinania } from '@strzemie/silnik';
 import { odczytaj } from './porownaj.ts';
 
 /** Ułamek największej wartości w belce. Ustalone przed pierwszym porównaniem, tak jak w `porownaj.ts`. */
@@ -18,12 +18,15 @@ const TOLERANCJE = {
 } as const;
 type Wielkosc = keyof typeof TOLERANCJE;
 
+type Statyka = Record<'M' | 'V' | 'N' | 'w', number[]> & { reakcje: Record<'R' | 'M' | 'wzdluz', number>[] };
+
 interface Dane {
   EI: number;
   EA: number;
   stoja: {
     id: string; stopien: number; projekt: unknown; x: number[]; strona: ('L' | 'P' | '')[];
-    statyka: Record<'M' | 'V' | 'N' | 'w', number[]> & { reakcje: Record<'R' | 'M' | 'wzdluz', number>[] };
+    statyka: Statyka;
+    zeScinaniem: Statyka | null;
   }[];
   leza: { id: string; brakuje: number; chwiejny: boolean; projekt: unknown }[];
 }
@@ -34,6 +37,8 @@ const wpisy: { wielkosc: Wielkosc; belka: string; miejsce: string; silnik: numbe
 const dodaj = (wielkosc: Wielkosc, belka: string, miejsce: string, silnik: number, odniesienie: number, skala = 1) =>
   wpisy.push({ wielkosc, belka, miejsce, silnik, odniesienie, odchylka: Number.isFinite(silnik) ? Math.abs(silnik - odniesienie) / skala : Infinity });
 const najwieksza = (...t: number[][]) => Math.max(1e-6, ...t.flat().map(Math.abs));
+
+let zeScinaniem = 0;
 
 for (const b of dane.stoja.filter((q) => !wybrana || q.id === wybrana)) {
   const projekt = zProjekt.parse(b.projekt);
@@ -46,7 +51,11 @@ for (const b of dane.stoja.filter((q) => !wybrana || q.id === wybrana)) {
   dodaj('rozpoznany mechanizm', b.id, 'stoi', 0, 0);
   dodaj('stopień niewyznaczalności', b.id, '', ukladStatyczny(projekt).stopien, b.stopien);
   const { sily, ugiecie, reakcje } = zlozStan(przypadki.wartosc, new Float64Array(przypadki.wartosc.length).fill(1));
-  const { statyka: s } = b;
+  const s = uginaSieOdScinania(model) ? b.zeScinaniem : b.statyka;
+
+  if (!s) throw new Error(`${b.id}: belka krótka jak tarcza, a podpory.py nie policzyło jej ze ścinaniem.`);
+
+  if (s === b.zeScinaniem) zeScinaniem++;
   // Skalą sił jest też moment na metr belki, żeby wartość bliska zeru nie była dzielona przez drugą bliską zeru.
   const L = projekt.belka.dlugosc;
   const skalaV = najwieksza(s.V, s.reakcje.map((r) => r.R), [najwieksza(s.M) / L]);
@@ -78,7 +87,7 @@ for (const b of dane.leza.filter((q) => !wybrana || q.id === wybrana)) {
 }
 
 let zle = false;
-console.log(`\nPodpory i przeguby: ${dane.stoja.length} belek, które stoją (${dane.stoja.filter((b) => b.stopien === 0).length} statycznie wyznaczalnych), i ${dane.leza.length}, które nie stoją, PyNite i numpy`);
+console.log(`\nPodpory i przeguby: ${dane.stoja.length} belek, które stoją (${dane.stoja.filter((b) => b.stopien === 0).length} statycznie wyznaczalnych), i ${dane.leza.length}, które nie stoją, krótkich ze ścinaniem ${zeScinaniem}, PyNite i numpy`);
 for (const nazwa of Object.keys(TOLERANCJE) as Wielkosc[]) {
   const w = wpisy.filter((q) => q.wielkosc === nazwa).sort((p, q) => q.odchylka - p.odchylka);
   const poza = w.filter((q) => q.odchylka > TOLERANCJE[nazwa]);

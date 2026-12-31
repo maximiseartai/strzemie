@@ -310,6 +310,7 @@ export interface MaterialyGraniczne {
   epsCu2: number;
   n: number;
   fyd: number;
+  fydSciskania?: number;
   Es: number;
 }
 
@@ -354,10 +355,12 @@ const odksztalceniaGraniczne = ({ epsC2, epsCu2 }: MaterialyGraniczne, H: number
   return [epsC2 + k * (1 - epsC2 / epsCu2) * H, k];
 };
 
+const doPotegi = (u: number, n: number): number => (n === 2 ? u * u : u ** n);
+
 /** Siły w stanie granicznym: [N, M, M_bok] względem środka ciężkości. */
 function silyGraniczne(p: PrzekrojUkosny, m: MaterialyGraniczne, { cos, sin, vMin, H }: Kierunek, t: number, wynik: Float64Array): void {
   const [skrot, k] = odksztalceniaGraniczne(m, H, t);
-  const { fcd, epsC2, n, fyd, Es } = m;
+  const { fcd, epsC2, n, fyd, fydSciskania = fyd, Es } = m;
   const e0 = -skrot - k * vMin;
   const [cy, cz] = [-cos, sin];
   let F = 0, Fv = 0, Fw = 0;
@@ -403,16 +406,19 @@ function silyGraniczne(p: PrzekrojUkosny, m: MaterialyGraniczne, { cos, sin, vMi
   }
   let Sy = cy * Fv - cz * Fw;
   let Sz = cz * Fv + cy * Fw;
+
   for (const { y, z, As, trzymany } of p.prety) {
     const eps = e0 + k * (cy * y + cz * z);
-    let f: number;
-    if (eps >= 0) f = As * Math.min(Es * eps, fyd);
-    else if (!trzymany) continue;
-    else f = As * ((-eps >= epsC2 ? fcd : fcd * (1 - (1 + eps / epsC2) ** n)) - Math.min(-Es * eps, fyd));
+
+    if (eps < 0 && !trzymany) continue;
+
+    const f = As * (eps >= 0 ? Math.min(Es * eps, fyd) : fcd * (1 - doPotegi(Math.max(0, 1 + eps / epsC2), n)) - Math.min(-Es * eps, fydSciskania));
+
     F += f;
     Sy += f * y;
     Sz += f * z;
   }
+
   wynik[0] = F;
   wynik[1] = -Sy;
   wynik[2] = Sz;
@@ -498,6 +504,16 @@ export interface OpisStanuGranicznego {
   odksztalcenia: Odksztalcenia;
 }
 
+export function srodekNaciskuBetonu(p: PrzekrojUkosny, m: MaterialyGraniczne, { kat, t }: Pick<PunktGraniczny, 'kat' | 't'>): OpisStanuGranicznego['sciskanie'] | null {
+  const samBeton = new Float64Array(3);
+
+  silyGraniczne({ ...p, prety: [] }, m, kierunekKrzywizny(p, kat), t, samBeton);
+
+  const [sila = 0, moment = 0, momentBok = 0] = samBeton;
+
+  return sila < 0 ? { y: -moment / sila, z: momentBok / sila } : null;
+}
+
 export function opiszStanGraniczny(p: PrzekrojUkosny, m: MaterialyGraniczne, { kat, t }: PunktGraniczny): OpisStanuGranicznego {
   const kierunek = kierunekKrzywizny(p, kat);
   const { cos, sin, vMin, H } = kierunek;
@@ -522,6 +538,7 @@ export function opiszStanGraniczny(p: PrzekrojUkosny, m: MaterialyGraniczne, { k
   // M = -ΣF·y i M_bok = ΣF·z, a ściskanie ma przeciwny znak niż rozciąganie.
   const sciskanie = Fc > 0 ? { y: (Sy + w[1]!) / Fc, z: (Sz - w[2]!) / Fc } : { y: 0, z: 0 };
   const rozciaganie = Fs > 0 ? { y: Sy / Fs, z: Sz / Fs } : { y: 0, z: 0 };
+
   return {
     x: k > 0 ? skrot / k : Infinity, d1, epsStali: k * d1 - skrot, epsBetonu: -skrot, Fs, Fc, AsRozciagane_mm2,
     // Gdy nic nie jest rozciągane, ramię mierzymy do pręta, który pierwszy zacząłby się rozciągać.
@@ -529,6 +546,8 @@ export function opiszStanGraniczny(p: PrzekrojUkosny, m: MaterialyGraniczne, { k
     odksztalcenia: { e0: -skrot - k * vMin, ky: -k * cos, kz: k * sin },
   };
 }
+
+const TEN_SAM_KIERUNEK = 1e-12;
 
 /**
  * Stan graniczny, w którym moment ma ten sam kierunek co zadany, przy stałej sile podłużnej. Kąt osi obojętnej szukamy w pełnym kole:
@@ -546,6 +565,9 @@ export function stanWKierunku(p: PrzekrojUkosny, m: MaterialyGraniczne, { N, M, 
   const KROK = Math.PI / 18;
   let a = punktGraniczny(p, m, N, cel);
   let ra = roznica(a);
+
+  if (Math.abs(ra) < TEN_SAM_KIERUNEK) return a;
+
   const zwrot = ra > 0 ? -1 : 1;
   for (let i = 1; i <= 36; i++) {
     let b = punktGraniczny(p, m, N, a.kat + zwrot * KROK, a.t);
@@ -556,7 +578,7 @@ export function stanWKierunku(p: PrzekrojUkosny, m: MaterialyGraniczne, { N, M, 
       for (let j = 0; j < 60 && Math.abs(b.kat - a.kat) > 1e-13 && rb !== ra; j++) {
         const s = punktGraniczny(p, m, N, a.kat + ((b.kat - a.kat) * ra) / (ra - rb), a.t);
         const rs = roznica(s);
-        if (Math.abs(rs) < 1e-12) return s;
+        if (Math.abs(rs) < TEN_SAM_KIERUNEK) return s;
         if (rs * ra > 0) {
           [a, ra] = [s, rs];
           if (strona === 1) rb /= 2;

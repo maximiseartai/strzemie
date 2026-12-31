@@ -1,12 +1,12 @@
 import { coZmienia, liczbyW } from '../co-zmienia.ts';
 import { czlon, Liczba, nieDecyduje, podstaw, Wybor, wpisz, type Podstawione, type ZrodloLiczby } from '../liczba.ts';
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
-import { przypadkiPodstawowe, type Przypadek } from '../statyka/belka.ts';
+import type { Przypadek } from '../statyka/belka.ts';
 import { ramaPrzypadkow } from '../statyka/zrodla-ramy.ts';
 import { obwiedniaSgn } from '../statyka/kombinacje.ts';
 import type { Model } from '../model.ts';
 import type { Krok } from '../wyniki.ts';
-import { jestZPrawej, kotwica, przebuduj, stacjaW } from './miejsce.ts';
+import { jestZPrawej, kotwica, przebuduj, przypadkiPoZmianie, stacjaW } from './miejsce.ts';
 import { A, B, C, smukloscW, type MimosrodyPlaszczyzny } from './sciskanie.ts';
 import { tyleSamo, type ObciazonaBelka } from './skutek-obciazen.ts';
 import { sciskanieBelki } from './ukosnie.ts';
@@ -69,11 +69,11 @@ function zeZrodlami({ belka: { model, przypadki }, mimosrody, plaszczyzna, i, na
 
   const [gdzie, zPrawej] = [kotwica(model, model.x[i] ?? Number.NaN), jestZPrawej(model, i)];
 
-  const dlaModelu = (m: Model, znane: readonly Przypadek[] | null = rama && przypadki): readonly number[] => {
-    const nowe = znane ? { ok: true as const, wartosc: znane } : przypadkiPodstawowe(m);
-    const po = nowe.ok ? wielkosci(sciskanieBelki(m, nowe.wartosc, obwiedniaSgn(m, nowe.wartosc))?.[plaszczyzna], stacjaW(m, gdzie.wModelu(m), zPrawej)) : null;
+  const dlaModelu = (m: Model, znane: readonly Przypadek[] | null = null): readonly number[] => {
+    const nowe = znane ?? przypadkiPoZmianie(model, m, przypadki);
+    const po = nowe ? wielkosci(sciskanieBelki(m, nowe, obwiedniaSgn(m, nowe))?.[plaszczyzna], stacjaW(m, gdzie.wModelu(m), zPrawej)) : null;
 
-    return KLUCZE.map((klucz) => po?.[klucz] ?? Number.NaN);
+    return KLUCZE.map((klucz) => po?.[klucz] ?? (rama && !nowe ? teraz?.[klucz] : undefined) ?? Number.NaN);
   };
 
   const szukaj = () => (znalezione ??= coZmienia(model.projekt, liczbyW(Liczba.dane(model.projekt)), (p) => dlaModelu(przebuduj(model, p))));

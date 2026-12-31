@@ -1,5 +1,5 @@
 /** Słup na ekranie: zmiany dokumentu, znaki momentów, otwieranie słupa z ramy i siły dla stopy. */
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
 import { zUklad, type Uklad } from '@strzemie/uklady';
 import {
@@ -10,6 +10,7 @@ import { silyNaStope } from '../src/slup/na-stope.ts';
 import { krzywa, miedzyTrzema, naWykresie, najgorszyKierunek, wynikSlupa, wytezenieNaWysokosci, type PoliczonySlup } from '../src/slup/wynik.ts';
 import { CZESCI, ksztalt, naObrazie, powiekszenie } from '../src/slup/ksztalt.ts';
 import { slupPodBelka } from '../src/slup/z-belki.ts';
+import { policzona, stopaPodSlup } from '../src/stopa/model.ts';
 import { pret } from '@strzemie/edycja/uklad';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 
@@ -161,6 +162,26 @@ describe('siły na stopę', () => {
     expect(s.zestawy.every((z) => z.sily.rodzaj === 'charakterystyczne')).toBe(true);
     expect(s.zestawy.length).toBeGreaterThan(1);
     expect(s.zestawy.length).toBeLessThanOrEqual(6);
+  });
+  it.each([[0, 'h'], [90, 'b']] as const)('stopa dostaje te same pręty, stal i beton, co słup obrócony o %i°, a połączenie liczy się z nich', (obrot, wzdluzL) => {
+    const w = policz({ ...start, prety: start.prety.map((p) => ({ ...p, obrot })) });
+
+    const zeSlupa = silyNaStope(w, 'Słup');
+
+    assert(zeSlupa);
+
+    const stopa = policzona(stopaPodSlup(zeSlupa));
+
+    assert(stopa.ok);
+
+    const { slupNaStopie } = stopa.dane;
+
+    expect(stopa.wynik.polaczenie.skadPrety).toBe('podane');
+    expect(slupNaStopie?.wzdluzL).toBe(wzdluzL);
+    expect(slupNaStopie?.dane.zbrojenie).toEqual(w.e.zbrojenie);
+    expect(slupNaStopie?.dane.stal).toEqual(w.s.dane.stal);
+    expect(slupNaStopie?.dane.beton).toEqual(w.s.dane.beton);
+    expect(slupNaStopie?.dane.przekroj).toEqual(w.s.dane.przekroj);
   });
   it('słup, który stoi na innym słupie, nie ma stopy', () => {
     const pietra = zbudujZaczatek('pietra');

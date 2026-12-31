@@ -6,7 +6,9 @@ import { losowyUklad as losowaBelka } from '../../silnik/testy/losowe-podpory.ts
 import { dodajBelke, silyUkladu, sprawdzSily, wczytajRobot, wczytajSaf, zapiszRobot, zapiszSaf } from '../src/index.ts';
 import { ATRAPY, maPythona, python } from './python.ts';
 
-const belki: Uklad[] = [...PRZYKLADY.map((p) => p.projekt), ...Array.from({ length: 100 }, (_, i) => losowaBelka(i + 1))].map((p) => ukladZBelki(zProjekt.parse(p))).filter((u) => policzUklad(u).ok);
+const bezScinania = ({ scinanie: _nieMaGoWPlikach, ...uklad }: Uklad): Uklad => uklad;
+
+const belki: Uklad[] = [...PRZYKLADY.map((p) => p.projekt), ...Array.from({ length: 100 }, (_, i) => losowaBelka(i + 1))].map((p) => bezScinania(ukladZBelki(zProjekt.parse(p)))).filter((u) => policzUklad(u).ok);
 
 describe('belki z galerii i losowe', () => {
   it('SAF tam i z powrotem', async () => {

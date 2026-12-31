@@ -90,8 +90,10 @@ const zOdmiana = (r: Rekord): WpisZOdmiana => {
 /** Zapis mógł zostawić nowszy program w innej karcie albo ktoś zmienił go ręcznie. Nieczytelnego nie kasujemy ani nie nadpisujemy. */
 function odczytany(r: Rekord): { stan: 'ok'; dane: ZapisanyProjekt } | { stan: 'odmowa'; tresc: string } {
   const wynik = sprawdzTresc(r.projekt);
+  const pochodzenie = zPochodzenieAlboBrak.parse(r.pochodzenie);
+
   return wynik.ok
-    ? { stan: 'ok', dane: { ...zOdmiana(r), projekt: wynik.tresc, zmiany: [...wynik.zmiany] } }
+    ? { stan: 'ok', dane: { ...zOdmiana(r), ...(pochodzenie && { przodkowie: pochodzenie.przodkowie }), projekt: wynik.tresc, zmiany: [...wynik.zmiany] } }
     : { stan: 'odmowa', tresc: `${slowa(r.projekt).uszkodzony} albo pochodzi z nowszej wersji programu. ${wynik.powod}` };
 }
 

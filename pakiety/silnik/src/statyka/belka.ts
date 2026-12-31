@@ -6,12 +6,14 @@
  */
 import type { PoprawkaPrzypadku } from '../sgu/po-rysach.ts';
 import { ID_CIEZARU_WLASNEGO, ID_OSIADANIA } from '../dane/oddzialywania.ts';
+import { element } from '../krotki.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { sinCos } from '../przekroj/kat.ts';
 import { obrotBelki, skladowe, type Plaszczyzna } from '../przekroj/kierunek.ts';
 import type { IdOddzialywania, Obciazenie } from '../schemat.ts';
 import type { Reakcja, RuchPodpor, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { dodajLiniowe, dodajMoment, dodajMomentRozlozony, dodajSile, domknij, nowePole, pulaTablic, type Pole } from './pole.ts';
+import { podatnoscNaScinanie } from '../tarcza/czesci.ts';
 import {
   blad, ostatniaStacja, pierwszaStacja, podzialSkrecania, podzialWzdluz, podzialZginania, podzialZginaniaWBok, skokWMiejscu,
   type Podzial, type Wezel, type WynikStatyki,
@@ -224,7 +226,7 @@ export function calkujKrzywizne(model: Model, krzywizna: Tablica, mnoznikOsiadan
   const w = new Float64Array(n);
   // Podpora sprężysta stoi już tam, gdzie ją wcisnęła reakcja, więc od tej chwili liczy się jak sztywna.
   const { osiadania, obroty } = ruchWezlow(model, podzial, mnoznikOsiadan, plaszczyzna, podatne);
-  uzgodnij(przygotujZgodnosc(usztywnij(podzial), model.x, new Float64Array(n).fill(1)), {
+  uzgodnij(przygotujZgodnosc(usztywnij(podzial), { x: model.x, podatnosc: new Float64Array(n).fill(1), naScinanie: 0 }), {
     M: krzywizna.slice(), V: new Float64Array(n), qa: zera, qb: zera, wymuszona: 0,
     momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania, obroty,
   }, w);
@@ -244,6 +246,12 @@ const POPRAWKI = 4;
 /** Kończymy, gdy poprawka jest mniejsza niż ta część największego momentu. */
 const DOKLADNOSC_POPRAWKI = 2e-3;
 
+const wzrostPodatnosci = ({ beton: { Ecm }, geometria: { I } }: Model, podatnosc: Tablica): number => {
+  const najsztywniej = podatnosc.reduce((naj, f) => (f > 0 ? Math.min(naj, f) : naj), Infinity);
+
+  return Number.isFinite(najsztywniej) ? Math.max(1, najsztywniej * Ecm * I * 1e-9) : 1;
+};
+
 /**
  * Ugięcie belki zarysowanej, mm. Momenty `M` policzono dla stałej sztywności, a zarysowane odcinki są bardziej podatne, więc krzywizna od nich
  * nie pasuje do podpór. W belce ciągłej momenty nad podporami zmieniają się wtedy o tyle, żeby belka znów leżała na wszystkich, a
@@ -256,9 +264,30 @@ export function przygotujUgiecie(
   const { x } = model;
   const n = x.length;
   const zera = new Float64Array(n);
-  const wyznaczalna = przygotujZgodnosc(podzial, x, new Float64Array(n).fill(1)).nadliczbowe === 0;
+  const naScinanie = podatnoscNaScinanie(model, plaszczyzna);
+  const wyznaczalna = przygotujZgodnosc(podzial, { x, podatnosc: new Float64Array(n).fill(1), naScinanie }).nadliczbowe === 0;
+
+  const samoSciecie = (M: Tablica, zPelzaniem: number): Tablica => {
+    const w = new Float64Array(n);
+    uzgodnij(przygotujZgodnosc(usztywnij(podzial), { x, podatnosc: zera, naScinanie: zPelzaniem }), {
+      M: M.slice(), V: new Float64Array(n), qa: zera, qb: zera, wymuszona: 0, momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania: new Float64Array(podzial.wezly.length),
+    }, w);
+
+    return naMilimetry(w);
+  };
+
   return (M, { krzywizna, podatnosc }, prawo, podatne) => {
-    if (wyznaczalna) return calkujKrzywizne(model, krzywizna, 1, plaszczyzna, podatne);
+    const zPelzaniem = naScinanie * wzrostPodatnosci(model, podatnosc);
+
+    if (wyznaczalna) {
+      const zgiecie = calkujKrzywizne(model, krzywizna, 1, plaszczyzna, podatne);
+
+      if (naScinanie === 0) return zgiecie;
+      const sciecie = samoSciecie(M, zPelzaniem);
+
+      return zgiecie.map((v, i) => v + element(sciecie, i));
+    }
+
     const { osiadania, obroty } = ruchWezlow(model, podzial, 1, plaszczyzna, podatne);
     const w = new Float64Array(n);
     const moment = M.slice();
@@ -278,7 +307,7 @@ export function przygotujUgiecie(
       }
       const poprawka = doZgodnosci.map((v) => -v);
       const V = new Float64Array(n);
-      uzgodnij(przygotujZgodnosc(podzial, x, f), {
+      uzgodnij(przygotujZgodnosc(podzial, { x, podatnosc: f, naScinanie: zPelzaniem }), {
         M: doZgodnosci, V, qa: zera, qb: zera, wymuszona: 0, momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania, obroty,
       }, w);
       let [najwieksza, zPoprzednia] = [0, 0];
@@ -708,7 +737,7 @@ function solver(model: Model, uklad: Uklad, podatnosc: Tablica) {
 
 function solverPlaski(model: Model, { zginanie, skrecanie }: Uklad, podatnosc: Tablica) {
   const { x, projekt } = model;
-  const zgodnosc: Zgodnosc = przygotujZgodnosc(zginanie, x, podatnosc);
+  const zgodnosc: Zgodnosc = przygotujZgodnosc(zginanie, { x, podatnosc, naScinanie: podatnoscNaScinanie(model) });
   const bezOsiadan = new Float64Array(zginanie.wezly.length);
 
   return (definicje: readonly Definicja[], mnozniki: ArrayLike<number>): StanSprezysty => {
@@ -808,7 +837,7 @@ function solverPrzestrzenny(model: Model, uklad: Uklad, podatnosc: Tablica) {
   /** Podatności na zginanie w osi i między osiami względem samego 1/EI w pionie. Bez dewiacji pierwsza to dokładnie 1. */
   const [wPionie, wBokWzgledem, sprzezenie] = D === 0 ? [1, I / Ibok, 0] : [(I * Ibok) / wyznacznik, (I * I) / wyznacznik, (I * D) / wyznacznik];
   const plaszczyzna = (podzial: Podzial, mnoznik: number, ktora: Plaszczyzna) => ({
-    podzial, ktora, zgodnosc: przygotujZgodnosc(podzial, x, mnoznik === 1 ? podatnosc : podatnosc.map((v) => v * mnoznik)), wplyw: sprzezenie / mnoznik,
+    podzial, ktora, zgodnosc: przygotujZgodnosc(podzial, { x, podatnosc: mnoznik === 1 ? podatnosc : podatnosc.map((v) => v * mnoznik), naScinanie: podatnoscNaScinanie(model, ktora) }), wplyw: sprzezenie / mnoznik,
   });
   const pion = plaszczyzna(uklad.zginanie, uklad.bok ? wPionie : 1, 'pion');
   const bok = uklad.bok && plaszczyzna(uklad.bok, wBokWzgledem, 'bok');

@@ -6,6 +6,7 @@ import { zJson, zPolaJson, type PolaJson } from '@strzemie/edycja/json';
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { BladNarzedzia, INSTRUKCJA, LIMIT_TRESCI, NARZEDZIA, type Dostep, type WynikNarzedzia } from '@strzemie/narzedzia';
+import { nic } from '@strzemie/narzedzia/zdanie';
 import { jestPrzywitaniem, klientZWiadomosci, klientZWiersza, NIEZNANY_AGENT } from './klient.ts';
 import { doDziennika } from '../dziennik.ts';
 
@@ -21,7 +22,7 @@ interface OpcjeMcp {
 
 const PAMIEC_LISTY = { ttlMs: 5 * 60 * 1000, cacheScope: 'private' } as const;
 
-const NASZ_BLAD = 'Strzemię nie wykonało polecenia z własnej winy. Szczegóły są w konsoli programu.';
+const NASZ_BLAD = nic`Strzemię nie wykonało polecenia z własnej winy. Szczegóły są w konsoli programu.`;
 
 const ADNOTACJE: Record<Dostep, { readOnlyHint: boolean; idempotentHint: boolean }> = {
   odczyt: { readOnlyHint: true, idempotentHint: true }, zapis: { readOnlyHint: false, idempotentHint: false }, otwarcie: { readOnlyHint: false, idempotentHint: false }, widok: { readOnlyHint: false, idempotentHint: true },

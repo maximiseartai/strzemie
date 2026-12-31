@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 
-import { PARAMETRY_LICZONE, type KlasaBetonu, type LiczoneW, type ParametrLiczony } from '@strzemie/silnik';
+import { PARAMETRY_LICZONE, type KlasaBetonu, type LiczoneW, type ParametrLiczony, type RodzajWezla } from '@strzemie/silnik';
 
 import { porownajPomiary, zDwochKlas, type Pomiar } from '../../silnik/testy/parametry-krajowe-pomoc.ts';
-import { policz, policzKratownice, wytrzymalosci, zasadyZbrojeniaTarczy, zbrojeniePlyty, type Kratownica, type RodzajWezla, type Tarcza } from '../src/index.ts';
+import { policz, policzKratownice, wytrzymalosci, zasadyZbrojeniaTarczy, zbrojeniePlyty, type Kratownica, type Tarcza } from '../src/index.ts';
 import { zbrojenieMinimalnePlyty, zbrojenieTarczyWStanach } from '../src/zbrojenie.ts';
 
 import { belkaSciana, plyta, prostokat } from './pomoc.ts';

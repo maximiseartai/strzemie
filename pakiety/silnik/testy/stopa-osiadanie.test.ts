@@ -108,7 +108,7 @@ describe('osiadanie w stopie', () => {
 
     expect(osiadanie!.nacisk).toBeCloseTo(kombinacje[osiadanie!.kombinacja]!.charakterystyczne.efektywne.V / 4.8, 9);
     expect(sprawdzenia.find(({ id }) => id === 'osiadanieStopy')).toMatchObject({ grupa: 'uzytkowalnosc', jednostka: 'mm', granica: OPCJE_STOPY.najwiekszeOsiadanie, wartosc: osiadanie!.s });
-    expect(nieObejmuje.map(({ id }) => id)).toEqual(['roznicaOsiadan', 'polaczenieZeSlupem']);
+    expect(nieObejmuje.map(({ id }) => id)).toEqual(['roznicaOsiadan']);
   });
 
   it('granicę i odprężenie zmienia się w założeniach', () => {

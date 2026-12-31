@@ -1,3 +1,5 @@
+export type { ParametrKrajowy, ParametryPominiete, WartoscKrajowa } from './dane/parametry-krajowe.ts';
+
 export { NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna } from './dane/material.ts';
 
 export { ID_CIEZARU_WLASNEGO, ID_OSIADANIA, KOMBINACJA_PL, KOMBINACYJNE, TABELA_ODDZIALYWAN, type Oddzialywanie, type ParametryKombinacji, type Psi } from './dane/oddzialywania.ts';

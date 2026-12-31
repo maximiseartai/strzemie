@@ -1,6 +1,7 @@
 import { coZmienia, liczbyW } from '../co-zmienia.ts';
 import { Liczba, type ZrodloLiczby } from '../liczba.ts';
 import { zaokraglijX, zbudujModel, type Model } from '../model.ts';
+import { przypadkiPodstawowe, type Przypadek } from '../statyka/belka.ts';
 import type { StrefaPodpory } from '../statyka/moment-podporowy.ts';
 
 export interface Kotwica {
@@ -93,6 +94,19 @@ export function kotwica(model: Model, x: number): Kotwica {
   const k = dokladnaKotwica(model, x);
 
   return { ...k, wModelu: (m) => zaokraglijX(k.wModelu(m)) };
+}
+
+export function przypadkiPoZmianie(stary: Model, nowy: Model, przypadki: readonly Przypadek[]): readonly Przypadek[] | null {
+  if (przypadki.some((p) => p.zUkladu)) return stary.x.length === nowy.x.length && stary.x.every((v, i) => v === nowy.x[i]) ? przypadki : null;
+  const nowe = przypadkiPodstawowe(nowy);
+
+  return nowe.ok ? nowe.wartosc : null;
+}
+
+export function danePrzekroju(projekt: Model['projekt']): readonly Liczba[] {
+  const { przekroj, zbrojenie, materialy } = Liczba.dane(projekt);
+
+  return [...liczbyW(przekroj), ...liczbyW(zbrojenie), ...liczbyW({ kruszywo: materialy.kruszywo })];
 }
 
 export function stacjaW({ x }: Pick<Model, 'x'>, miejsce: number, zPrawej: boolean): number {

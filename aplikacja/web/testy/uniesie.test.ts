@@ -53,7 +53,7 @@ describe('wstawiony wynik daje na głównym ekranie około 100%', () => {
   const najwieksze = (p: Projekt, zUgieciem: boolean) => {
     const w = analizuj(p);
     if (!w.ok) throw new Error('nie policzono');
-    return Math.max(...w.analiza.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !/^(granicaBelki|smukloscBoczna)$/.test(s.id) && (s.grupa === 'nosnosc' || s.id === 'zakotwienieNaPodporze'
+    return Math.max(...w.analiza.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && s.id !== 'smukloscBoczna' && (s.grupa === 'nosnosc' || s.id === 'zakotwienieNaPodporze'
       || (zUgieciem && s.grupa === 'uzytkowalnosc' && !/^sgu-(as-min|boki|beton-quasi)/.test(s.id)))).map((s) => s.wytezenie));
   };
 

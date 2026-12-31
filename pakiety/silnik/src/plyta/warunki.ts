@@ -14,13 +14,14 @@ import { ogienPlyty, type PowodSwobodnej } from '../pozar/plyty-i-slupy.ts';
 import { minimumPodluzne } from '../sgn/konstrukcja.ts';
 import { miejscaWymiarowania } from '../sgn/wymiarowanie.ts';
 import { fyd, nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wGore, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
-import { warunkiGrup } from '../sgn/zakotwienie.ts';
+import { jestPretemPrzesla } from '../sgn/pret-przesla.ts';
+import { warunkiGrup, zakotwieniaGrup } from '../sgn/zakotwienie.ts';
 import { dlugoscZaLicem, koniecPreta } from '../sgn/zakotwienie-podpory.ts';
 import { nosnoscZginania } from '../sgn/zginanie.ts';
 import type { Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';
-import { Liczba, podstaw, wpisz } from '../liczba.ts';
+import { krokCalegoSciagu } from '../tarcza/kroki.ts';
+import { PracaTarcz } from '../tarcza/tarcze.ts';
 import { krotszeNizPlyta } from './krotkie-przeslo.ts';
-import { krotkieRysy, krotkiKrzyzulec, krotkiSciag, silaSciagu } from './krotkie-warunki.ts';
 import { poleNaMetr } from './model.ts';
 import type { Plyta } from './schemat.ts';
 import { DUZE_WYROWNANIE, sprawdzMetode } from './wyrownanie.ts';
@@ -229,12 +230,13 @@ const dochodzi = (plyta: Plyta, o: Oparcie, g: { odX: number; doX: number }, zap
   zaLicem(plyta, o, g) >= (o.skrajna && o.podpora.szerokosc === 0 ? -plyta.zbrojenie.otulina : zapas);
 
 const doprowadzeniePretow: Warunek = ({ plyta, model }, slad) => {
+  const lbd = zakotwieniaGrup(model);
   const opis = { id: 'plyta-doprowadzeniePretow', nazwa: 'Pręty dolne doprowadzone do podpór', grupa: 'konstrukcja', punkt: '9.3.1.2(1), 9.2.1.5', warunek: 'min', jednostka: 'cm²/m' } as const;
   const n = najgorszy(oparcia(model).flatMap((o) => {
     const wPolowie = dolneWPrzesle(model, o);
     if (wPolowie === 0) return [];
     const czesc = o.skrajna ? 0.5 : 0.25;
-    const jest = plyta.zbrojenie.prety.reduce((As, g) => (g.polozenie === 'dol' && g.odX < Math.max(o.podpora.x, o.sasiad) && g.doX > Math.min(o.podpora.x, o.sasiad)
+    const jest = plyta.zbrojenie.prety.reduce((As, g, nr) => (g.polozenie === 'dol' && jestPretemPrzesla({ od: g.odX, do: g.doX }, { lico: o.lico, drugiKoniec: o.sasiad }, lbd[nr] ?? Infinity)
       && dochodzi(plyta, o, g, (o.skrajna ? 0 : 10 * g.srednica) - 1e-6) ? As + poleNaMetr(g) : As), 0);
     return [{ o, wPolowie, czesc, jest }];
   }), (c) => (c.czesc * c.wPolowie) / c.jest);
@@ -260,6 +262,7 @@ const zakotwienieNaPodporze: Warunek = ({ plyta, model, obwiednia }, slad) => {
   if (skrajne.length === 0) return nieDotyczy({ ...opis, opis: 'Płyta nie kończy się na podporze przegubowej.' });
   if (skrajne.every((o) => o.podpora.szerokosc === 0)) return nieDotyczy({ ...opis, opis: 'Podpory skrajne mają szerokość 0. Wpisz szerokość podparcia, żeby sprawdzić zakotwienie.' });
   const warunki = warunkiGrup(model);
+  const praca = PracaTarcz.belki(model);
   const n = najgorszy(skrajne.filter((o) => o.podpora.szerokosc > 0).flatMap((o) => {
     const os = zaokraglijX(o.podpora.x);
     const i = o.znak > 0 ? model.x.lastIndexOf(os) : model.x.indexOf(os);
@@ -267,15 +270,13 @@ const zakotwienieNaPodporze: Warunek = ({ plyta, model, obwiednia }, slad) => {
     const grupy = plyta.zbrojenie.prety.flatMap((g, nr) => (g.polozenie === 'dol' && zaLicem(plyta, o, g) > 0 ? [{ g, nr }] : []));
     const As = grupy.reduce((s, { g }) => s + poleNaMetr(g), 0);
     // Płyta nie ma strzemion, więc a_l = d (9.3.1.1(4)), a ramię to 0,9·d.
-    const zKrzyzulca = V / 0.9;
-    const sciag = silaSciagu({ plyta, model, obwiednia }, o.podpora, o.znak);
-    const calySciag = sciag !== null && sciag.F > zKrzyzulca;
-    const F = calySciag ? sciag.F : zKrzyzulca;
+    const calySciag = praca?.silaSciagu(obwiednia, i) ?? null;
+    const F = calySciag ?? V / 0.9;
     const sigmaSd = As > 0 ? (F * 1e3) / As : Infinity;
-    if (As === 0) return [{ o, V, F, calySciag, As, sigmaSd, nr: -1, dostepne: 0, koniec: { lbd: 1, dostepne: 0, zagiety: false } }];
+    if (As === 0) return [{ o, i, V, F, calySciag, As, sigmaSd, nr: -1, dostepne: 0, koniec: { lbd: 1, dostepne: 0, zagiety: false } }];
     return grupy.map(({ g, nr }) => {
       const dostepne = zaLicem(plyta, o, g);
-      return { o, V, F, calySciag, As, sigmaSd, nr, dostepne, koniec: koniecPreta(model, nr, warunki[nr]!, sigmaSd, dostepne, o.podpora.zakotwienie !== undefined) };
+      return { o, i, V, F, calySciag, As, sigmaSd, nr, dostepne, koniec: koniecPreta(model, nr, warunki[nr]!, sigmaSd, dostepne, o.podpora.zakotwienie !== undefined) };
     });
   }), (c) => c.koniec.lbd / c.koniec.dostepne)!;
   const { podpora } = n.o;
@@ -283,10 +284,7 @@ const zakotwienieNaPodporze: Warunek = ({ plyta, model, obwiednia }, slad) => {
     return sprawdzenie({ ...opis, wartosc: 100, granica: 0, x: podpora.x, opis: { dobrze: '', zle: `Żaden pręt dolny nie wchodzi za lico podpory ${podpora.id}. Przedłuż pręty do końca płyty.` } });
   }
   if (slad) {
-    slad.push(n.calySciag ? {
-      symbol: 'F_{Ed}', punkt: '9.7(3)', jednostka: 'kN/m', wynik: n.F, opis: `Krótkie przęsło działa jak tarcza, więc pręty dolne ciągną do samej podpory ${podpora.id} pełną siłą i całą trzeba tam zakotwić.`,
-      wzor: 'F_{Ed} = F_t', ...podstaw`${wpisz(Liczba.zRachunku('Siła w ściągu', n.F, 'kN/m', [Liczba.dane(plyta).grubosc]))}`,
-    } : {
+    slad.push(praca && n.calySciag !== null ? { ...krokCalegoSciagu({ model, ramie: praca.ramie(n.i, 'dol'), calySciag: n.calySciag, FE: n.F }), jednostka: 'kN/m' } : {
       symbol: 'F_{Ed}', punkt: '9.2.1.4(2) (9.3), 9.3.1.1(4)', jednostka: 'kN/m', wynik: n.F,
       opis: `Siła, którą pręty dolne mają zakotwioną nad podporą ${podpora.id}, choć moment jest tam zerowy. W płycie bez strzemion a_l = d, a z = 0,9·d.`,
       wzor: String.raw`F_{Ed} = |V_{Ed}| \cdot \frac{a_l}{z}`, podstawienie: String.raw`${tex(n.V, 2)} \cdot \frac{1}{0{,}9}`,
@@ -371,10 +369,8 @@ const WARUNKI = {
 const POZA_9_3: ReadonlySet<string> = new Set(['plyta-otulina', 'pozar-plyta', 'plyta-wyrownanie']);
 const wybrany = (id: string, { plyta }: KontekstPlyty): boolean => (id === 'pozar-plyta' ? plyta.odpornosc !== undefined : id !== 'plyta-wyrownanie' || plyta.metoda === 'plastyczna');
 
-const KROTKIE = { 'plyta-krotkiSciag': krotkiSciag, 'plyta-krotkiKrzyzulec': krotkiKrzyzulec, 'plyta-krotkieRysy': krotkieRysy } satisfies Record<string, (k: KontekstPlyty, slad?: Krok[]) => Sprawdzenie | null>;
-
 export const warunkiPlyty = (k: KontekstPlyty): Sprawdzenie[] =>
-  [...Object.values(KROTKIE).flatMap((w) => w(k) ?? []), ...Object.entries<Warunek>(WARUNKI).flatMap(([id, w]) => (wybrany(id, k) ? [w(k)] : []))];
+  Object.entries<Warunek>(WARUNKI).flatMap(([id, w]) => (wybrany(id, k) ? [w(k)] : []));
 
 /** Najgrubsza płyta budynku, której nie trzeba sprawdzać na rysy, 7.3.3(1), mm. */
 const BEZ_SPRAWDZANIA_RYS = 200;
@@ -399,7 +395,7 @@ export function rysyNieWymagane(s: Sprawdzenie): Sprawdzenie {
 
 /** null = to nie jest warunek płyty, tylko sprawdzenie wspólne z belką. */
 export function sladWarunkuPlyty(k: KontekstPlyty, id: string): Krok[] | null {
-  const warunek = Object.entries<(k: KontekstPlyty, slad?: Krok[]) => Sprawdzenie | null>({ ...WARUNKI, ...KROTKIE }).find(([klucz]) => klucz === id)?.[1];
+  const warunek = Object.entries<Warunek>(WARUNKI).find(([klucz]) => klucz === id)?.[1];
   if (!warunek) return null;
   const slad: Krok[] = [];
   warunek(k, slad);

@@ -23,6 +23,7 @@ export interface WpisZOdmiana extends WpisListy {
 
 export interface ZapisanyProjekt extends WpisZOdmiana {
   readonly zmiany?: readonly string[];
+  przodkowie?: readonly string[];
   projekt: Tresc;
 }
 
@@ -163,8 +164,9 @@ export function otworzMagazyn(sciezka: string): Magazyn {
     const { tresc, ...wpis } = w;
 
     const { tresc: projekt, zmiany } = otworzZapisanaZTekstu(tresc);
+    const pochodzenie = pochodzenieWersji(id, wpis.rewizja);
 
-    return { ...zOdmiana(wpis, pochodzenieWersji(id, wpis.rewizja)), projekt, ...(zmiany.length > 0 && { zmiany }) };
+    return { ...zOdmiana(wpis, pochodzenie), ...(pochodzenie && { przodkowie: pochodzenie.przodkowie }), projekt, ...(zmiany.length > 0 && { zmiany }) };
   };
 
   const zPochodzeniem = (w: WpisListy, stare: Pochodzenie | null, nowe: Pochodzenie | undefined): WpisZOdmiana => {

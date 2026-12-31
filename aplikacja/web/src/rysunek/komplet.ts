@@ -1,4 +1,4 @@
-import { rysunekPlytyStropu, rysunekSlupa, rysunekStopy, wykazStali, type RysunekZbrojenia, type SlupyPodpor, type SpisStali, type Wykaz, type WynikAnalizy } from '@strzemie/silnik';
+import { rysunekPlytyStropu, rysunekSlupa, wykazStali, type RysunekZbrojenia, type SlupyPodpor, type SpisStali, type Wykaz, type WynikAnalizy } from '@strzemie/silnik';
 import { dlugoscPlyty, ileSztuk, type Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
 import { rygielRamy } from '@strzemie/edycja/rygiel';
@@ -6,10 +6,8 @@ import { wymien, opisStropu, type PozycjaOpisu, type Rachunek } from '../opis/tr
 import { opisRamy, type PozycjaRamy } from '../opis/rama/tresc.ts';
 import { roznePrzekroje, type Przekroj } from '../prety/uklad.ts';
 import { jestPlyta } from '../stan/analiza.ts';
-import type { SlupNadStopa } from '../stan/uklad.ts';
-import { slupNaWezle, slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import { rygielNadSlupem, slupyPodBelka } from '../teczka/sasiedzi.ts';
-import { otoczenieWRamie, PRZYKLADOWE, PRZYKLADOWY_SLUP, zOstrzezeniem } from './zrodla.ts';
+import { otoczenieWRamie, PRZYKLADOWE, zeStrzemionamiStopy, zOstrzezeniem } from './zrodla.ts';
 
 export interface BelkaDoRysunku {
   readonly wynik: Extract<WynikAnalizy, { ok: true }>;
@@ -62,11 +60,10 @@ function belka(r: Extract<Rachunek, { rodzaj: 'belka' }>, slupy: SlupyPodpor): N
   return wykaz.pozycje.length === 0 ? { powod: NIKT_NIE_DOBRAL } : { rysunek: { rodzaj: 'belka', belka: { wynik: r.wynik, wykaz, przekroje: roznePrzekroje(r.wynik.model), slupy } } };
 }
 
-function stopa(r: Extract<Rachunek, { rodzaj: 'stopa' }>, nadNia: SlupNadStopa | null, nazwa: string): Narysowany {
+function stopa(r: Extract<Rachunek, { rodzaj: 'stopa' }>, nazwa: string): Narysowany {
   if (!r.wynik?.ok) return { powod: r.wynik ? NIE_DA_SIE_POLICZYC : NIKT_NIE_DOBRAL };
-  const rysunek = rysunekStopy(r.wynik.dane, nadNia, nazwa);
 
-  return naArkuszu(zOstrzezeniem({ ...rysunek, uwagi: [...(nadNia?.przyklad ? [PRZYKLADOWY_SLUP] : []), ...rysunek.uwagi] }, false, r.wynik.wynik.sprawdzenia), nazwa);
+  return naArkuszu(zOstrzezeniem(zeStrzemionamiStopy(r.wynik, nazwa), false, r.wynik.wynik.sprawdzenia), nazwa);
 }
 
 type OtoczenieRysunku = Parameters<typeof rysunekSlupa>[1];
@@ -89,7 +86,7 @@ function zeStropu(t: Teczka, p: PozycjaOpisu, { slupyIdaWyzej }: OpcjeKompletu):
     case 'plyta': return r.wynik.ok && jestPlyta(r.wynik) && sily.ok ? naArkuszu(zOstrzezeniem(rysunekPlytyStropu(r.wynik, dlugoscPlyty(p.sily, sily)), false, p.sprawdzenia), nazwa) : { powod: NIE_DA_SIE_POLICZYC };
     case 'belka': return belka(r, slupyPodBelka(t, e.id, sztuka));
     case 'slup': return slup(r, { nazwa, dol: null, gora: rygielNadSlupem(t, e.id, sztuka), wyzej: slupyIdaWyzej }, false);
-    case 'stopa': return stopa(r, slupWStropie(t, sily, e.id, sztuka), nazwa);
+    case 'stopa': return stopa(r, nazwa);
     case 'belkaStalowa': return { powod: BEZ_RYSUNKU_STALI };
     default: return r satisfies never;
   }
@@ -104,7 +101,7 @@ function zRamy(u: Uklad, { element: e, rachunek: r, nazwa, przyklad }: PozycjaRa
     }
 
     case 'slup': return e.rodzaj === 'slup' ? slup(r, otoczenieWRamie(u, e, nazwa), przyklad) : { powod: NIE_DA_SIE_POLICZYC };
-    case 'stopa': return stopa(r, e.rodzaj === 'stopa' ? slupNaWezle(u, e.wezel) : null, nazwa);
+    case 'stopa': return stopa(r, nazwa);
     case 'plyta': return { powod: NIE_DA_SIE_POLICZYC };
     case 'belkaStalowa': return { powod: BEZ_RYSUNKU_STALI };
     default: return r satisfies never;

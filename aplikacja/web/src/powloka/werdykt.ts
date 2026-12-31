@@ -20,7 +20,7 @@ type Skutek = 'niePoliczymy' | 'nieWytrzyma' | 'zawiedzieWOgniu' | 'oderwieSie' 
 const WAGA: Record<Skutek, number> = { niePoliczymy: 5, nieWytrzyma: 4, zawiedzieWOgniu: 3, oderwieSie: 2, przeszkadza: 1, niezgodna: 0 };
 
 function skutek(s: Sprawdzenie): Skutek {
-  if (/^(granicaBelki|smukloscBoczna)$/.test(s.id)) return 'niePoliczymy';
+  if (s.id === 'smukloscBoczna') return 'niePoliczymy';
   if (s.id === 'odrywanie') return 'oderwieSie';
   if (czyPozar(s.id)) return 'zawiedzieWOgniu';
   // Silnik trzyma to wśród warunków konstrukcyjnych, ale pręty, których nic nie trzyma nad podporą, po prostu się wysuną.
@@ -167,7 +167,7 @@ const NAZWA_OCENY: Record<Sprawdzenie['status'], string> = { spelnione: NAZWA_ST
 export const nazwaOceny = (s: Sprawdzenie): string => (jestPytaniem(s) ? 'Pytanie' : NAZWA_OCENY[s.status]);
 
 /** Pytania „czy tak wolno liczyć” i przepisy konstrukcyjne nie mają zapasu, więc widać je dopiero, gdy trzeba coś zrobić. */
-const milczyGdySpelnione = (s: Sprawdzenie): boolean => s.grupa === 'konstrukcja' || /^(granicaBelki|smukloscBoczna)$/.test(s.id);
+const milczyGdySpelnione = (s: Sprawdzenie): boolean => s.grupa === 'konstrukcja' || s.id === 'smukloscBoczna';
 
 /**
  * Warunki, które dotyczą tej belki. Lista powstaje z wyniku silnika: nowe sprawdzenie nośności lub użytkowania pojawia się

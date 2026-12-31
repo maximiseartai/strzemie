@@ -398,7 +398,7 @@ obietnica('AgentNieZaslaniaZadania', 'agent zmienia widok i robi zrzut, a studen
   await otworzLink(okno);
   vi.advanceTimersByTime(1000);
 
-  return { jest: { agent: await agent, strona: okno.useWidok.getState().strona }, powinno: { agent: { stan: 'odmowa', powod: KOMUNIKATY.zadanieWTrakcie }, strona: 'zadania' } };
+  return { jest: { agent: await agent, strona: okno.useWidok.getState().strona }, powinno: { agent: { stan: 'nieWiadomo', powod: KOMUNIKATY.zadanieWTrakcie }, strona: 'zadania' } };
 });
 
 obietnica('AgentNieZaslaniaZadania', 'agent układa zadanie i czeka na koniec przeciągania, a student klika link', async () => {

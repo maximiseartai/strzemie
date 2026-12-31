@@ -302,7 +302,7 @@ describe('ślad obliczeń', () => {
       const d = stopa(losowa(r));
       const w = policzStope(d);
       const rozdzialy = krokiStopy(d, w);
-      expect(rozdzialy.map((q) => q.id)).toEqual(['dane', 'obciazenia', 'naprezenia', 'grunt', 'przesuw', 'zginanie', 'zakotwienie', 'przebicie', 'scinanie']);
+      expect(rozdzialy.map((q) => q.id)).toEqual(['dane', 'obciazenia', 'naprezenia', 'grunt', 'przesuw', 'zginanie', 'zakotwienie', 'przebicie', 'scinanie', 'rysy', 'polaczenie']);
       const kroki = rozdzialy.flatMap((q) => q.czesci.flatMap((c) => c.kroki));
       for (const k of kroki) {
         expect(`${k.symbol}${k.wzor}${k.podstawienie}${k.opis}${k.nazwa}`).not.toMatch(/NaN|undefined|null|\[object/);

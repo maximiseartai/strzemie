@@ -14,7 +14,7 @@ const zapas = (p: Projekt) => {
 const wytrzymuje = (p: Projekt, m: number): boolean => {
   const { gammaGsup, gammaGinf, gammaQ } = p.parametry;
   return policz({ ...p, parametry: { ...p.parametry, gammaGsup: gammaGsup * m, gammaGinf: gammaGinf * m, gammaQ: gammaQ * m } }).analiza.sprawdzenia
-    .every((s) => s.grupa !== 'nosnosc' || s.status !== 'przekroczone' || ['granicaBelki', 'smukloscBoczna', 'odrywanie'].includes(s.id));
+    .every((s) => s.grupa !== 'nosnosc' || s.status !== 'przekroczone' || ['smukloscBoczna', 'odrywanie'].includes(s.id));
 };
 const smukla = () => swobodna(18, [liniowe('g', 'G', 4, 0, 18)], (p) => { p.przekroj = { ksztalt: 'prostokat', b: 180, h: 900 }; p.zbrojenie.strzemiona[0]!.rozstaw = 100; });
 

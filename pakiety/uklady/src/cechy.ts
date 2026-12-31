@@ -1,6 +1,6 @@
 /** Sztywność i ciężar pręta z jego przekroju i materiału. Tutaj kończą się milimetry i MPa: wszystko dalej jest w kN i m. */
 import {
-  betonKlasy, betonWWieku, betonZBadan, betonZKruszywem, DOMYSLNE, geometriaPrzekroju, skrecanieSprezyste, type Beton, type Geometria, type Przekroj,
+  betonKlasy, betonWWieku, betonZBadan, betonZKruszywem, DOMYSLNE, geometriaPrzekroju, poleScinaneWBok, poleScinaneWPionie, skrecanieSprezyste, type Beton, type Przekroj,
 } from '@strzemie/silnik';
 import type { Material, PrzekrojUkladu } from './schemat.ts';
 
@@ -41,53 +41,19 @@ const ALFA_T_BETONU = 10e-6;
 const ALFA_T_STALI = 12e-6;
 const POISSON_STALI = 0.3;
 
-const PODZIAL = 400;
-
-/**
- * Pole, które przy stałym naprężeniu odkształciłoby się od siły poprzecznej tak samo jak przekrój: I²/∫(S²/b)dy. Dla prostokąta 5/6 pola,
- * dla przekroju z półkami prawie sam środnik. @param szerokosc wymiar przekroju w poprzek siły w odległości `t` od jego początku
- */
-function poleScinane(od: number, dokad: number, srodek: number, I: number, szerokosc: (t: number) => number): number {
-  const krok = (dokad - od) / PODZIAL;
-  let S = 0;
-  let suma = 0;
-  for (let i = 0; i < PODZIAL; i++) {
-    const t = od + (i + 0.5) * krok;
-    const b = szerokosc(t);
-    const pol = (b * krok * (t - srodek)) / 2;
-    S += pol;
-    if (b > 0) suma += (S * S * krok) / b;
-    S += pol;
-  }
-  return (I * I) / suma;
-}
-
 /** @param d m */
 function zKola(d: number): Ksztalt {
   const [A, I] = [(Math.PI * d ** 2) / 4, (Math.PI * d ** 4) / 64];
   return { A, I, Ibok: I, D: 0, J: 2 * I, Av: 0.9 * A, AvBok: 0.9 * A, yc: d / 2, yScinania: d / 2, zc: 0, h: d, b: d };
 }
 
-/** Wysokość betonu na pionowej prostej z = const. */
-const wysokoscPrzy = ({ kawalki }: Geometria) => (z: number): number => kawalki.reduce((s, { y0, y1, dol, gora }) => {
-  // Boki kawałka są proste, więc część wysokości wewnątrz niego to przedział.
-  let [a, b] = [0, 1];
-  for (const [p, q, znak] of [[dol.od, gora.od, 1], [dol.do, gora.do, -1]] as const) {
-    const [f0, f1] = [znak * (z - p), znak * (z - q)];
-    if (f0 < 0 && f1 < 0) return s;
-    if (f0 < 0) a = Math.max(a, f0 / (f0 - f1));
-    if (f1 < 0) b = Math.min(b, f0 / (f0 - f1));
-  }
-  return s + Math.max(0, b - a) * (y1 - y0);
-}, 0);
-
 function zGeometrii(przekroj: Przekroj): Ksztalt {
   const g = geometriaPrzekroju(przekroj);
   const { od, do: dokad } = g.szerokoscCalkowita;
   return {
     A: g.A * 1e-6, I: g.I * 1e-12, Ibok: g.Ibok * 1e-12, D: g.D * 1e-12, J: skrecanieSprezyste(g).J * 1e-12,
-    Av: poleScinane(0, g.h, g.yc, g.I, (y) => g.szerokosc(y)) * 1e-6,
-    AvBok: poleScinane(od, dokad, g.zc, g.Ibok, wysokoscPrzy(g)) * 1e-6,
+    Av: poleScinaneWPionie(g) * 1e-6,
+    AvBok: poleScinaneWBok(g) * 1e-6,
     yc: g.yc / 1000, yScinania: g.yScinania / 1000, zc: g.zc / 1000, h: g.h / 1000, b: (dokad - od) / 1000,
   };
 }

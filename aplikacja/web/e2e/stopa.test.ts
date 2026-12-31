@@ -90,7 +90,7 @@ test('zadanie z Wrocławia: słup przebija stopę bliżej, niż sprawdza rozwią
 test('słabsza warstwa głębiej i strefa przemarzania zmieniają odpowiedź, a bez nich ekran mówi, czego nie sprawdził', async ({ page, serwer }) => {
   await otworz(page);
   const odpowiedzZOpisem = page.getByRole('region', { name: 'Odpowiedź' });
-  await expect(odpowiedzZOpisem).toContainText('Program nie sprawdza osiadania, słabszej warstwy głębiej ani połączenia ze słupem.');
+  await expect(odpowiedzZOpisem).toContainText('Program nie sprawdza osiadania ani słabszej warstwy głębiej.');
   await wiersz(page, 'Kształt').click();
   await wybierz(page, 'Miejscowość', 'Suwałki');
   await expect(odpowiedzZOpisem).toContainText('grunt przemarza do 1,4 m');

@@ -3,14 +3,15 @@ import type { Tresc } from '@strzemie/dokumenty';
 import { z } from 'zod';
 import { cel, type Cel } from '../cel.ts';
 import { poprawnaTresc } from '../czytnik.ts';
-import { czytaj, ZMIENIL_TUZ_PO, zrobione } from '../czytaj.ts';
+import { czytaj, otwarty, ZMIENIL_TUZ_PO } from '../czytaj.ts';
+import { zrobione } from '../zrobione.ts';
 import { zWersjaArgumentu } from '../okno.ts';
 import { teSame } from '@strzemie/edycja/slad';
 import { dodano, krotko, ustawiono, usunieto, wartoscPola } from '../slowami.ts';
 import { kluczPropozycji, odczytajIdPropozycji, policzPropozycje } from '../propozycje.ts';
 import { BladNarzedzia, narzedzie, type Propozycje } from '../typ.ts';
 import { werdykt, zWerdykt } from '../wspolne.ts';
-import { cudze, zdanie } from '../zdanie.ts';
+import { cudze, nic, zdanie } from '../zdanie.ts';
 
 const element = z.string().optional().describe('rygiel, słup albo stopa ramy, element stropu');
 
@@ -51,7 +52,7 @@ function ustaw(c: Cel, tresc: Tresc, { element: gdzieJest, gdzie, wartosc }: Ext
 
   if (!bezSkutku || (bylo === undefined && wartosc === null)) return po;
   const ile = bylo === undefined || jestLista(bylo) || jestPolami(bylo) ? zdanie`` : zdanie`: ${cudze(krotko(bylo))}`;
-  throw new BladNarzedzia(zdanie`Nic nie zmieniono. ${cudze(gdzie)} zostaje bez zmian${ile}. Program liczy to sam albo nie przyjmuje tej wartości.`);
+  throw new BladNarzedzia(nic`Nic nie zmieniono. ${cudze(gdzie)} zostaje bez zmian${ile}. Program liczy to sam albo nie przyjmuje tej wartości.`);
 }
 
 function wykonajJedno(przed: Tresc, { tresc, opisy, dodane }: Praca, d: Dzialanie, wersja: string, propozycje: Propozycje, nr: number): Praca {
@@ -109,19 +110,20 @@ export const zmien = narzedzie({
   wejscie: z.object({ wersja: zWersjaArgumentu, dzialania: z.array(zDzialanie).min(1).max(40), naProbe: z.boolean().optional() }),
   wynik: z.object({ wersja: z.string(), zmieniono: z.boolean(), zmiany: z.array(z.string()), dodane: z.array(z.string()).describe('id nowych części, po kolei'), przed: zWerdykt, po: zWerdykt }),
   wykonaj: async ({ wersja, dzialania, naProbe }, otoczenie) => {
-    const { okno, przerwij, propozycje } = otoczenie;
+    const { przerwij, propozycje } = otoczenie;
     const m = await czytaj(otoczenie, { wersja, takzePusty: true });
 
     if (m.wersja !== wersja) zrobione({ stan: 'konflikt', wersja: m.wersja, zmieniono: 'dokument zmienił się po tamtym odczycie' });
     const przed = werdykt(m.cel.rachunek());
     const [pierwsze] = dzialania;
 
-    if (dzialania.length === 1 && (pierwsze!.co === 'cofnij' || pierwsze!.co === 'ponow')) {
+    if (dzialania.length === 1 && (pierwsze?.co === 'cofnij' || pierwsze?.co === 'ponow')) {
       if (naProbe) throw new BladNarzedzia(zdanie`Cofania nie pokazuje się na próbę.`);
-      const nowa = zrobione(await okno.wykonaj({ co: pierwsze!.co, wersja }, otoczenie));
-      const po = await czytaj(otoczenie, { wersja, takzePusty: true });
+      const { co } = pierwsze;
 
-      return { wersja: nowa, zmieniono: true, zmiany: [pierwsze!.co === 'cofnij' ? 'cofnięto ostatnią zmianę' : 'ponowiono zmianę', ...(po.wersja === nowa ? [] : [ZMIENIL_TUZ_PO])], dodane: [], przed, po: werdykt(po.cel.rachunek()) };
+      return otoczenie.zlecIOdczytaj({ co, wersja }, ({ wersja: nowa, migawka }) => ({
+        wersja: nowa, zmieniono: true, zmiany: [co === 'cofnij' ? 'cofnięto ostatnią zmianę' : 'ponowiono zmianę', ...(migawka.wersja === nowa ? [] : [ZMIENIL_TUZ_PO])], dodane: [], przed, po: werdykt(otwarty(migawka).cel.rachunek()),
+      }));
     }
 
     const praca = dzialania.reduce<Praca>((p, d, nr) => wykonajJedno(m.tresc, p, d, wersja, propozycje, nr), { tresc: m.tresc, opisy: [], dodane: [] });
@@ -133,6 +135,6 @@ export const zmien = narzedzie({
 
     if (naProbe) return { wersja, zmieniono: false, ...skutek };
 
-    return { wersja: zrobione(await okno.wykonaj({ co: 'zapisz', wersja, tresc, opis: (zmiany.join('; ') || 'poprawki w dokumencie').slice(0, NAJDLUZSZY_OPIS) }, otoczenie)), zmieniono: true, ...skutek };
+    return otoczenie.zlec({ co: 'zapisz', wersja, tresc, opis: (zmiany.join('; ') || 'poprawki w dokumencie').slice(0, NAJDLUZSZY_OPIS) }, ({ wersja: nowa }) => ({ wersja: nowa, zmieniono: true, ...skutek }));
   },
 });

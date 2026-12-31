@@ -17,6 +17,7 @@ import type { Przypadek } from '../statyka/belka.ts';
 import { najgorszyUkladStanu, obwiedniaMomentow, zlozStan, type Zakres } from '../statyka/kombinacje.ts';
 import { jedenUklad, zmniejszNadPodporami } from '../statyka/moment-podporowy.ts';
 import { podzialZginania, type Odcinek } from '../statyka/uklad.ts';
+import { zastepczeUzytkowe } from '../tarcza/zastepcze.ts';
 import { TABELA_ODDZIALYWAN } from '../dane/oddzialywania.ts';
 import type { Obwiednia, PolaStanu, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { krzywiznaTemperatury, polaWarunkow, warunkiStanu, type Opcje } from './pola.ts';
@@ -71,7 +72,8 @@ export function przygotujUzytkowanie(model: Model, przypadki: readonly Przypadek
   const wOsi = { charakterystyczna: obwiedniaMomentow(model, przypadki, 'charakterystyczna'), quasiStala: obwiedniaMomentow(model, przypadki, 'quasiStala') };
   const doPrzekrojow = (stan: StanUzytkowy) => {
     const { Mmin: min, Mmax: max, nadPodporami } = zmniejszNadPodporami(model, przypadki, { Mmin: wOsi[stan].min, Mmax: wOsi[stan].max }, stan);
-    return { min, max, ...(nadPodporami && { nadPodporami }) };
+
+    return zastepczeUzytkowe(model, warunkiStanu(model, stan).prawo, { min, max, ...(nadPodporami && { nadPodporami }) });
   };
   const momenty = { charakterystyczna: doPrzekrojow('charakterystyczna'), quasiStala: doPrzekrojow('quasiStala') };
   // Ugięcie to całka z pełnego wykresu, bo tylko on jest w równowadze z obciążeniem. Rysy, które je powiększają, też są więc z niego.
@@ -112,11 +114,13 @@ export function przygotujUzytkowanie(model: Model, przypadki: readonly Przypadek
   const zMomentemWLicu = (stan: StanUzytkowy, mnozniki: ArrayLike<number>, pola: PolaStanu): PolaStanu => {
     const { M } = pola.sily;
     const { Mmin, nadPodporami } = zmniejszNadPodporami<Pick<Obwiednia, 'Mmin' | 'Mmax' | 'nadPodporami'>>(model, przypadki, { Mmin: M, Mmax: M }, stan, jedenUklad(mnozniki));
-    if (!nadPodporami) return pola;
+    const wTarczach = zastepczeUzytkowe(model, warunkiStanu(model, stan).prawo, { min: Mmin, max: Mmin }).min;
+
+    if (!nadPodporami && wTarczach === Mmin) return pola;
     const sily = { ...pola.sily, M: Mmin };
-    const w = policzPola[stan](sily, { zakres: 'przekroje', ...(stan === 'quasiStala' && { Mrys: wPrzekrojach }) });
+    const w = policzPola[stan]({ ...sily, M: wTarczach }, { zakres: 'przekroje', ...(stan === 'quasiStala' && { Mrys: wPrzekrojach }) });
     return {
-      ...pola, sily, nadPodporami, sigmaBetonuGora: w.sigmaBetonuGora, sigmaBetonuDol: w.sigmaBetonuDol, sigmaPretow: w.sigmaPretow, yOsi: w.yOsi, rysa: w.rysa, rozstawRys: w.rozstawRys,
+      ...pola, sily, ...(nadPodporami && { nadPodporami }), sigmaBetonuGora: w.sigmaBetonuGora, sigmaBetonuDol: w.sigmaBetonuDol, sigmaPretow: w.sigmaPretow, yOsi: w.yOsi, rysa: w.rysa, rozstawRys: w.rozstawRys,
       zarysowany: w.zarysowany.map((z, i) => z || (pola.rozstawRysSkosnych[i]! > 0 ? 2 : 0)),
     };
   };

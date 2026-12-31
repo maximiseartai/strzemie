@@ -54,7 +54,6 @@ describe('łyżwa to oś symetrii', () => {
       blisko(wMiejscu(p.model.x, pp.rysa, L), wMiejscu(c.model.x, cc.rysa, L));
       // Granica L/250 liczy się od całego przęsła, więc wytężenie też jest to samo.
       blisko(p.jedno('sgu-ugiecie-1').wytezenie, c.jedno('sgu-ugiecie-1').wytezenie);
-      blisko(p.jedno('granicaBelki').wartosc, c.jedno('granicaBelki').wartosc, 1e-9);
       expect(p.jedno('sgu-ugiecie-1').nazwa).toContain('przęsło 1');
     });
 

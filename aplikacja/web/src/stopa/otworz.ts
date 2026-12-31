@@ -14,10 +14,10 @@ import { otwartaRama } from './podstawa.ts';
 
 const NA_BRYLE = { strona: 'belka', widok: '3d', panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null, sprawdzenie: null } as const;
 
-export async function otworzZeSlupa({ nazwa, slup, beton, zestawy, uwaga }: SilyNaStope): Promise<void> {
-  const gotowa = stopaPodSlup({ nazwa, slup, beton, zestawy, uwaga });
+export async function otworzZeSlupa(zeSlupa: SilyNaStope): Promise<void> {
+  const gotowa = stopaPodSlup(zeSlupa);
 
-  if (!(await otworzObok(gotowa, nazwa))) return;
+  if (!(await otworzObok(gotowa, zeSlupa.nazwa))) return;
   // Takiej stopy nie da się odtworzyć bez słupa, więc trafia na listę od razu, a nie po pierwszej zmianie.
   jeszczeNicNieZapisano();
   odNowa();

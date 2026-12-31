@@ -75,7 +75,7 @@ interface Sprezyna {
 function niewiadomeBelki({ x }: Model, podzial: Podzial): Niewiadome {
   const n = x.length;
   if (!podzial.ogolny) {
-    const z = przygotujZgodnosc(podzial, x, new Float64Array(n).fill(1));
+    const z = przygotujZgodnosc(podzial, { x, podatnosc: new Float64Array(n).fill(1), naScinanie: 0 });
     if (!('niewiadoma' in z)) throw new Error('Zwykła belka trafiła do układu ogólnego.');
     const { niewiadoma, nadliczbowe } = z;
     const [lewy, prawy] = [0, 1].map((): Wplyw => ({ nr: new Int16Array(n).fill(-1), udzial: new Float64Array(n) })) as [Wplyw, Wplyw];

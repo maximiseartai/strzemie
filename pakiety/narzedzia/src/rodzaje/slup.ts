@@ -32,7 +32,7 @@ export function rachunekSlupa(u0: Uklad, idPreta: string): Rachunek {
   const { uwagi } = w.wynik;
 
   return {
-    sprawdzenia: w.wynik.sprawdzenia, bledy: [], niesprawdzone: zdania(w.sily.pominiete), nieObejmuje: [zastrzezenieSlupa(e.odpornosc !== undefined)], zapas: () => {
+    sprawdzenia: w.wynik.sprawdzenia, bledy: [], niesprawdzone: zdania(w.sily.pominiete), nieObejmuje: [zastrzezenieSlupa(e.odpornosc !== undefined)].filter((z) => z !== ''), zapas: () => {
       const { mnoznik, zestaw } = zapasSlupa(w.dane);
 
       return { mnoznik, zrodlo: `potem wyczerpie się nośność przy zestawie „${w.dane.zestawy[zestaw]?.nazwa ?? ''}”` };

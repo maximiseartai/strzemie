@@ -24,6 +24,7 @@ from belki import _grupa, _liniowe, _projekt, _strefa
 from oblicz import zaokraglij
 from podpory import B, ECM, H, W, Z, braki, projekt_belki, stopien, uklad
 from statyka import _podzial, _rozloz
+from timoszenko import moze_byc_krotka, ze_scinaniem
 
 ZIARNO = 2030
 ILE = 120
@@ -82,6 +83,18 @@ def belka(r: random.Random, nr: str, L: float, podpory: list[dict], przeguby: li
     przekroj = wolne()
     miejsca = [0.0, L, *(wolne() for _ in range(MIEJSC - 2))]
     punkty = [wolne() for _ in range(12)]
+    dane = {'przekroj': przekroj, 'miejsca': miejsca, 'punkty': punkty}
+    krotka = moze_byc_krotka(L, [q['x'] for q in (*podpory, *przeguby)], H)
+    return {'id': nr, 'stopien': int(stopien(podpory, przeguby)), 'projekt': projekt, 'przekroj': przekroj, **wyniki(projekt, m, xs, dane), 'zeScinaniem': wyniki_ze_scinaniem(projekt, dane) if krotka else None}
+
+
+def wyniki_ze_scinaniem(projekt: dict, dane: dict) -> dict:
+    with ze_scinaniem():
+        return wyniki(projekt, *model(projekt), dane)
+
+
+def wyniki(projekt: dict, m: FEModel3D, xs: list[float], dane: dict) -> dict:
+    przekroj, miejsca, punkty = dane['przekroj'], dane['miejsca'], dane['punkty']
     for o in projekt['obciazenia']:
         if o['rodzaj'] == 'liniowe':
             for i, a, b, od, do in _rozloz(xs, o['x1'], o['x2'], o['q1'], o['q2']):
@@ -96,7 +109,6 @@ def belka(r: random.Random, nr: str, L: float, podpory: list[dict], przeguby: li
         m.add_load_combo(f's{k}', {f's{k}': 1})
     m.analyze_linear(check_stability=False)
     return {
-        'id': nr, 'stopien': int(stopien(podpory, przeguby)), 'projekt': projekt, 'przekroj': przekroj,
         'wplyw': [{'x': x, **sily(m, xs, przekroj, f's{k}'), 'reakcje': reakcje(m, xs, projekt, f's{k}')} for k, x in enumerate(miejsca)],
         'punkty': [{'x': x, **sily(m, xs, x, 'q')} for x in punkty],
         'reakcje': reakcje(m, xs, projekt, 'q'),

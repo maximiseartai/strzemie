@@ -5,6 +5,7 @@ import { pl, sprawdzenie, tex, texKrotko as t, wGore, zeroJedynkowe } from '../s
 import type { Krok, Sprawdzenie } from '../wyniki.ts';
 import type { DaneSlupa } from './dane.ts';
 import type { GeometriaSlupa, PretSlupa } from './przekroj.ts';
+import { warunkiZakladu } from './zaklad.ts';
 
 const FI_MIN = 6;
 
@@ -141,6 +142,7 @@ export function warunkiKonstrukcyjne(dane: DaneSlupa, g: GeometriaSlupa, NEd: nu
       opis: { dobrze: strzemiona.spinki ? 'Pręty między narożami trzymają spinki.' : 'Każdy pręt leży blisko naroża strzemienia, więc nie wyboczy się na zewnątrz.', zle: `Pręt leży ${pl(najdalej)} mm od najbliższego naroża strzemienia, a wolno 150 mm. Dodaj spinki albo drugie strzemię.` },
     }));
   }
+  wynik.push(...warunkiZakladu(dane, g, slad));
   krok({
     symbol: 'c_{nom}', nazwa: 'Otulina', punkt: '4.4.1.1(2) (4.1)', jednostka: 'mm', wynik: w.otulina, opis: 'Otulina strzemienia potrzebna z powodu korozji i przyczepności, razem z odchyłką wykonania.',
     wzor: String.raw`c_{nom} = \max(c_{min,b}; c_{min,dur}; 10) + \Delta c_{dev}`, podstawienie: String.raw`\max(${t(w.przyczepnosc)}; ${t(w.trwalosc)}; 10) + ${t(w.odchylka)}`,

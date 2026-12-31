@@ -4,6 +4,7 @@
  * Norma daje dwie równoprawne drogi, 4.1(1): tablice i obliczenie. Program liczy obie i nigdy ich nie uśrednia.
  * Wymaganie jest spełnione, gdy spełnia je którakolwiek.
  */
+import { opiszOslabienie } from '../tarcza/zastepcze.ts';
 import { nazwaBetonu } from '../materialy.ts';
 import type { Model } from '../model.ts';
 import { trzyma, zamocowana } from '../podpory.ts';
@@ -603,6 +604,7 @@ function sladZginania(o: PrzekrojWOgniu, z: ZginanieWPozarze, klatka: number, sl
       });
     } else {
       slad.push(...kroki);
+      opiszOslabienie(o.model, { i: p.stacja, strona: p.strona, symbol: 'M_{Rd,fi}', MRd }, slad);
     }
   }
 

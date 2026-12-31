@@ -75,7 +75,7 @@ const miejscaWStrefie = ({ od, do: dokad, rozstaw }: StrefaStrzemion): number[] 
 
 const rozne = (wartosci: readonly number[]): number[] => [...new Set(wartosci.map((v) => Math.round(v)))].toSorted((a, b) => a - b);
 
-function ksztaltStrzemienia({ przekroj, zbrojenie: { otulina, strzemiona: { srednica } } }: DaneSlupa): Ksztalt {
+export function ksztaltStrzemienia({ przekroj, zbrojenie: { otulina } }: Pick<DaneSlupa, 'przekroj' | 'zbrojenie'>, srednica: number): Ksztalt {
   if (przekroj.ksztalt === 'kolo') return strzemieOkragle(przekroj.srednica - 2 * otulina, srednica);
   const [y, z] = [przekroj.h / 2 - otulina - srednica / 2, przekroj.b / 2 - otulina - srednica / 2];
 
@@ -116,7 +116,7 @@ export function wykazSlupa(dane: DaneSlupa, o: OtoczenieSlupa): WykazSlupa {
   const strefy = strefyStrzemion(poziomy.dol, poziomy.spod, { dol: Math.max(odcinek, naZakladzie), gora: odcinek, rozstaw: s.rozstaw, gesty: s.rozstawPrzyKoncach });
   const strzemiona = rozne(strefy.flatMap(miejscaWStrefie));
   const poprzeczna = (rodzaj: 'strzemie' | 'spinka', ksztalt: Ksztalt): Sztuka => ({ rodzaj, srednica: s.srednica, gatunek: dane.stalStrzemion.gatunek, ksztalt });
-  const strzemie = poprzeczna('strzemie', ksztaltStrzemienia(dane));
+  const strzemie = poprzeczna('strzemie', ksztaltStrzemienia(dane, dane.zbrojenie.strzemiona.srednica));
   const spinki = gdzieSpinki(dane, g.prety).map((q) => ({ ...q, sztuka: poprzeczna('spinka', spinka((q.wzdluz === 'h' ? g.h : g.b) - 2 * otulina, s.srednica)) }));
   const spis = zlozSpis([...ulozone.map(({ sztuka }) => ({ ...sztuka, liczba: 1 })), ...[strzemie, ...spinki.map((q) => q.sztuka)].map((sztuka) => ({ ...sztuka, liczba: strzemiona.length }))]);
 

@@ -1,4 +1,6 @@
-import { nowyProjekt, type Proba, type Projekt } from '@strzemie/silnik';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
+import { nowyProjekt, type Proba, type Projekt, type PrzebiegZniszczenia } from '@strzemie/silnik';
+import { stropHali } from '@strzemie/strop';
 import { expect, vi } from 'vitest';
 
 import type { CoWiadomo } from '../src/stan/pekanie.ts';
@@ -6,11 +8,17 @@ import type { ZWatku } from '../src/stan/pracownik.ts';
 import type { KawalekProby, Zlecenie } from '../src/stan/zniszczenie.worker.ts';
 import { pracownikWTescie, reczneWatki } from './reczny-watek.ts';
 
-const NAZWY = ['mocna', 'slaba', 'krucha'] as const;
-
 export type Nazwa = (typeof NAZWY)[number];
 
 export type Miejsce = 'belka' | 'panel' | 'inny';
+
+export interface Wejscie {
+  readonly otworz: (nazwa: Nazwa) => void;
+  readonly zmien: (nazwa: Nazwa, gest?: string) => void;
+  readonly ktora: (projekt: Projekt) => Nazwa | undefined;
+}
+
+const NAZWY = ['mocna', 'slaba', 'krucha'] as const;
 
 const GEST = 'przesun:sila';
 
@@ -37,11 +45,102 @@ const oddane = new WeakMap<Zlecenie, number>();
 
 const schowek = new Map<string, string>();
 
-vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), addEventListener: () => {} });
 
 vi.stubGlobal('localStorage', { getItem: (klucz: string) => schowek.get(klucz) ?? null, setItem: (klucz: string, wartosc: string) => void schowek.set(klucz, wartosc), removeItem: (klucz: string) => void schowek.delete(klucz) });
 
 await import('../src/stan/zniszczenie.worker.ts');
+
+const { otworzTresc } = await import('../src/stan/dokument.ts');
+
+const { odwolajGestBelki, otworzProjekt, useProjekt, zakonczGest, zmienProjekt } = await import('../src/stan/projekt.ts');
+
+const { krokiTeczki } = await import('../src/stan/teczka.ts');
+
+const { doProby, krokiUkladu } = await import('../src/stan/uklad.ts');
+
+const { ostatniKrok } = await import('../src/proba/zdarzenia.ts');
+
+const { utworzPola } = await import('../src/scena/pola.ts');
+
+const { materialyRozpadu, utworzRozpad } = await import('../src/scena/rozpad.ts');
+
+const { rysyZProby } = await import('../src/scena/rysy.ts');
+
+const { utworzZasoby } = await import('../src/scena/shadery.ts');
+
+const { otworzElement } = await import('../src/teczka/otworz.ts');
+
+const { otworzRygiel } = await import('../src/uklad/otwarty-pret.ts');
+
+const JAK_BELKA: Wejscie = {
+  otworz: (nazwa) => otworzProjekt(BELKI[nazwa], null),
+  zmien: (nazwa, gest) => zmienProjekt(() => BELKI[nazwa], gest),
+  ktora: (projekt) => NAZWY.find((n) => BELKI[n] === projekt),
+};
+
+type Obciaz = (L: number) => { readonly x1: number; readonly x2: number; readonly q: number };
+
+interface Element<D> {
+  readonly dokument: D;
+  readonly otworz: (dokument: D) => void;
+  readonly podmien: (dokument: D, gest?: string) => void;
+  readonly teraz: () => D | null;
+  readonly przeciazenia: Readonly<Record<Exclude<Nazwa, 'mocna'>, Obciaz>>;
+}
+
+function jakElement<D>({ dokument, otworz, podmien, teraz, przeciazenia }: Element<D>): Wejscie {
+  const znak = (nazwa: Nazwa): string => `za-duzo-${nazwa}`;
+
+  const zPrzeciazeniem = (nazwa: Exclude<Nazwa, 'mocna'>): D => {
+    otworz(dokument);
+    const { x1, x2, q } = przeciazenia[nazwa](useProjekt.getState().projekt.belka.dlugosc);
+    zmienProjekt((p) => ({ ...p, obciazenia: [...p.obciazenia, { id: znak(nazwa), nazwa: 'Za dużo', dzialanie: 'A', rodzaj: 'liniowe', x1, x2, q1: q, q2: q, mimosrod: 0 }] }));
+    zakonczGest();
+
+    return teraz() ?? expect.fail('Dokument zniknął z ekranu.');
+  };
+
+  const dokumenty: Readonly<Record<Nazwa, D>> = { mocna: dokument, slaba: zPrzeciazeniem('slaba'), krucha: zPrzeciazeniem('krucha') };
+
+  return {
+    otworz: (nazwa) => otworz(dokumenty[nazwa]),
+    zmien: (nazwa, gest) => podmien(dokumenty[nazwa], gest),
+    ktora: ({ obciazenia }) => NAZWY.find((n) => obciazenia.some((o) => o.id === znak(n))) ?? 'mocna',
+  };
+}
+
+const naCalej = (q: number): Obciaz => (L) => ({ x1: 0, x2: L, q });
+
+const naPierwszejPolowie = (q: number): Obciaz => (L) => ({ x1: 0, x2: L / 2, q });
+
+const zeStropu = (id: string, q: number): Wejscie => jakElement({
+  dokument: stropHali(), teraz: krokiTeczki.teraz, podmien: (t, gest) => krokiTeczki.zmien(() => t, gest),
+  otworz: (t) => {
+    otworzTresc(t, null);
+    otworzElement(id);
+  },
+  przeciazenia: { slaba: naCalej(q), krucha: naPierwszejPolowie(2 * q) },
+});
+
+const WEJSCIA = {
+  belka: () => JAK_BELKA,
+  'płyta stropu': () => zeStropu('plyta', 60),
+  'żebro stropu': () => zeStropu('zebro', 200),
+  'podciąg stropu': () => zeStropu('podciag', 400),
+  'rygiel ramy': () => jakElement({
+    dokument: zbudujZaczatek('rama'), teraz: krokiUkladu.teraz, podmien: (u, gest) => krokiUkladu.zmien(() => u, gest),
+    otworz: (u) => {
+      otworzTresc(u, null);
+      otworzRygiel('CD');
+    },
+    przeciazenia: { slaba: naCalej(400), krucha: naPierwszejPolowie(800) },
+  }),
+} satisfies Readonly<Record<string, () => Wejscie>>;
+
+export type NazwaWejscia = keyof typeof WEJSCIA;
+
+let wejscie: Wejscie = JAK_BELKA;
 
 const znakZlecenia = (nazwa: Nazwa, zlecenie: Zlecenie): string => `${nazwa} ${zlecenie.co === 'proba' ? zlecenie.ruch : 'nosnosc'}`;
 
@@ -62,18 +161,21 @@ async function policzPrawdziwymKodem(nazwa: Nazwa, zlecenie: Zlecenie): Promise<
   policzone.set(znakZlecenia(nazwa, zlecenie), odpowiedzi);
 }
 
-for (const nazwa of NAZWY) {
-  const projekt = BELKI[nazwa];
-  await policzPrawdziwymKodem(nazwa, { co: 'nosnosc', projekt });
-  await policzPrawdziwymKodem(nazwa, { co: 'proba', projekt, materialy: 'srednie', ruch: 'gdyPeka', nosnoscScinaniaRazy: 1 });
-  await policzPrawdziwymKodem(nazwa, { co: 'proba', projekt, materialy: 'srednie', ruch: 'zawsze', nosnoscScinaniaRazy: 1 });
+async function policzWszystkie(): Promise<void> {
+  policzone.clear();
+
+  for (const nazwa of NAZWY) {
+    wejscie.otworz(nazwa);
+    const projekt = doProby(useProjekt.getState().projekt);
+    await policzPrawdziwymKodem(nazwa, { co: 'nosnosc', projekt });
+    await policzPrawdziwymKodem(nazwa, { co: 'proba', projekt, materialy: 'srednie', ruch: 'gdyPeka', nosnoscScinaniaRazy: 1 });
+    await policzPrawdziwymKodem(nazwa, { co: 'proba', projekt, materialy: 'srednie', ruch: 'zawsze', nosnoscScinaniaRazy: 1 });
+  }
 }
 
 vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
 const { NAJDLUZEJ_MS, zbadaj } = await import('../src/stan/liczydlo.ts');
-
-const { odwolajGestBelki, otworzProjekt, useProjekt, zakonczGest, zmienProjekt } = await import('../src/stan/projekt.ts');
 
 const { useWidok } = await import('../src/stan/widok.ts');
 
@@ -88,7 +190,7 @@ const { mowiZeNiesie, moznaZgadywac, probaTej } = await import('../src/stan/peka
 const { coWiadomoO, obejrzyjOdPoczatku, odpowiedzNaPytanie, zdanieBezFilmu, zdanieKoncowe, zdanieOPeknieciu, zgadnij } = await import('../src/stan/zniszczenie.ts');
 
 const nazwaBelki = (projekt: Projekt): Nazwa => {
-  const nazwa = NAZWY.find((n) => BELKI[n] === projekt);
+  const nazwa = wejscie.ktora(projekt);
 
   if (nazwa === undefined) throw new Error('Na ekranie jest belka spoza testu.');
 
@@ -152,11 +254,11 @@ export function kodWatkuSieNieWczytuje(): void {
 
 export const watekUstepuje = (): void => watki.liczacy().skonczPoKawalku();
 
-export const zmien = (nazwa: Nazwa): void => zmienProjekt(() => BELKI[nazwa]);
+export const zmien = (nazwa: Nazwa): void => wejscie.zmien(nazwa);
 
-export const otworz = (nazwa: Nazwa): void => otworzProjekt(BELKI[nazwa], null);
+export const otworz = (nazwa: Nazwa): void => wejscie.otworz(nazwa);
 
-export const ciagnij = (nazwa: Nazwa): void => zmienProjekt(() => BELKI[nazwa], GEST);
+export const ciagnij = (nazwa: Nazwa): void => wejscie.zmien(nazwa, GEST);
 
 export const pusc = zakonczGest;
 
@@ -216,6 +318,29 @@ function gdzie(): Miejsce {
   return panel === null ? 'belka' : 'panel';
 }
 
+const zasoby = utworzZasoby();
+
+const materialy = materialyRozpadu(zasoby);
+
+const narysowane = new WeakSet<Proba | PrzebiegZniszczenia>();
+
+function razNaZawsze(co: Proba | PrzebiegZniszczenia, rysuj: () => void): void {
+  if (narysowane.has(co)) return;
+  rysuj();
+  narysowane.add(co);
+}
+
+export function narysuj(): void {
+  const w = wiadomo();
+
+  if (w.stan !== 'pytanie' && w.stan !== 'film') return;
+  const { model } = policzona();
+  const pola = ostatniKrok(w.proba).pola;
+  razNaZawsze(w.proba, () => void utworzPola(model, pola, null));
+
+  if (w.stan === 'film') razNaZawsze(w.pokaz.przebieg, () => utworzRozpad(zasoby, materialy, model, w.pokaz.przebieg, w.pokaz.siatki, pola, rysyZProby(model, w.proba)).zwolnij());
+}
+
 export interface Ekran {
   readonly belka: Nazwa;
   readonly gest: boolean;
@@ -272,10 +397,21 @@ const ILE_WYPYCHA_Z_PAMIECI = 6;
 
 const NIE_DO_ZBADANIA: ZWatku<KawalekProby> = { co: 'calosc', wynik: { co: 'proba', proba: null, powod: 'Belka na niby.' } };
 
+function oddajResztki(): void {
+  while (naStole()) oddaj(NIE_DO_ZBADANIA);
+}
+
+export async function wybierzWejscie(nazwa: NazwaWejscia): Promise<void> {
+  oddajResztki();
+  wejscie = WEJSCIA[nazwa]();
+  oddajResztki();
+  await policzWszystkie();
+}
+
 export function zacznijOdNowa(nazwa: Nazwa): void {
   zakonczGest();
 
-  while (naStole()) oddaj(NIE_DO_ZBADANIA);
+  oddajResztki();
 
   for (let i = 0; i < ILE_WYPYCHA_Z_PAMIECI; i += 1) {
     zbadaj('sprzatanie', { ...BELKI.mocna }, 'srednie', 'gdyPeka', () => {});
@@ -286,3 +422,5 @@ export function zacznijOdNowa(nazwa: Nazwa): void {
   useWidok.setState({ ...WIDOK.belka, x: null });
   otworz(nazwa);
 }
+
+await policzWszystkie();
