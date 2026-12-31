@@ -121,7 +121,7 @@ interface PropsRysunku {
   p: PrzekrojSprezysty;
   rdzen: readonly Punkt[];
   /** Siła i to, co robi z przekrojem. null = sam kształt z rdzeniem, na papier. */
-  proba: { stan: StanOdSily; e: Mimosrod; rozciaga: boolean; onPrzesun: (e: Mimosrod) => void } | null;
+  proba: { stan: StanOdSily; e: Mimosrod; rozciaga: boolean; tylkoSciskanie?: boolean; onPrzesun: (e: Mimosrod) => void } | null;
   szerokosc: number;
   /** Największa wysokość przekroju na rysunku, px. */
   najwyzej?: number;
@@ -147,7 +147,7 @@ export function RysunekRdzenia({ ref, geometria, p, rdzen, proba, szerokosc, naj
   return (
     <svg ref={ref} className={css.rysunek} width={pole.szerokosc} height={pole.wysokosc} role="group" aria-label={opis}>
       <defs><clipPath id={id}><path d={obrys} clipRule="evenodd" /></clipPath></defs>
-      {proba ? <Strefy stan={proba.stan} pole={pole} obrys={obrys} wycinek={id} /> : <path d={obrys} className={css.beton} />}
+      {proba ? <Strefy stan={proba.stan} pole={pole} obrys={obrys} wycinek={id} zaOsia={proba.tylkoSciskanie ? css.beton : css.strefaRozciagana} /> : <path d={obrys} className={css.beton} />}
       <path d={obrys} className={css.obrys} />
       {prety?.map((q) => <circle key={`${q.y}:${q.z}`} cx={pole.z(q.z)} cy={pole.y(q.y)} r={Math.max((q.srednica * pole.skala) / 2, 1.5)} className={css.pretTlo} />)}
       <Pojecie uchwyt={uchwyt} tytul="Rdzeń przekroju" tresc={OPIS_RDZENIA}>
@@ -164,19 +164,19 @@ export function RysunekRdzenia({ ref, geometria, p, rdzen, proba, szerokosc, naj
 const zEpsilon = ({ naroza }: Pick<StanOdSily, 'naroza'>) => naroza.map((n) => ({ ...n, epsilon: n.sigma }));
 
 /** Ściskana i rozciągana część betonu, gdy cały pracuje. */
-export function Strefy({ stan, pole, obrys, wycinek }: { stan: Pick<StanOdSily, 'os' | 'naroza' | 'min' | 'max'>; pole: PoleRysunku; obrys: string; wycinek: string }) {
+export function Strefy({ stan, pole, obrys, wycinek, zaOsia = css.strefaRozciagana }: { zaOsia?: string | undefined; stan: Pick<StanOdSily, 'os' | 'naroza' | 'min' | 'max'>; pole: PoleRysunku; obrys: string; wycinek: string }) {
   const strefy = stan.os && stan.min !== stan.max
     ? osNaRysunku({ os: stan.os, naroza: zEpsilon(stan) }, { ...pole, gora: 0, dol: pole.wysokosc, przekroj: { od: 0, do: pole.szerokosc } }) : null;
   return (
     <g clipPath={`url(#${wycinek})`}>
-      {strefy ? <><path className={css.strefaSciskana} d={strefy.sciskana} /><path className={css.strefaRozciagana} d={strefy.rozciagana} /></>
+      {strefy ? <><path className={css.strefaSciskana} d={strefy.sciskana} /><path className={zaOsia} d={strefy.rozciagana} /></>
         : <path className={stan.max > 0 ? css.strefaRozciagana : stan.min < 0 ? css.strefaSciskana : css.beton} d={obrys} />}
     </g>
   );
 }
 
 /** Siła, jej mimośród, oś obojętna i liczby w narożach. */
-function Sila({ proba: { stan, rozciaga, onPrzesun }, sila, geometria, p, pole, rdzen, yNazwy, uchwyt }: {
+function Sila({ proba: { stan, rozciaga, tylkoSciskanie = false, onPrzesun }, sila, geometria, p, pole, rdzen, yNazwy, uchwyt }: {
   proba: NonNullable<PropsRysunku['proba']>; sila: ReturnType<typeof miejsceSily>; geometria: KsztaltRysunku; p: PrzekrojSprezysty; pole: PoleRysunku;
   rdzen: readonly { x: number; y: number }[]; yNazwy: number; uchwyt: UchwytDymkow;
 }) {
@@ -190,7 +190,7 @@ function Sila({ proba: { stan, rozciaga, onPrzesun }, sila, geometria, p, pole, 
   const { od, do: dokad } = geometria.szerokoscCalkowita;
   return (
     <>
-      <OsObojetna stan={stan} pole={pole} beton={{ x0: pole.z(dokad), y0: pole.y(geometria.h), x1: pole.z(od), y1: pole.y(0) }} zajete={zajete} uchwyt={uchwyt} />
+      <OsObojetna stan={stan} zaOsia={tylkoSciskanie ? 'odrywa się i nic nie przenosi' : 'jest rozciągana'} pole={pole} beton={{ x0: pole.z(dokad), y0: pole.y(geometria.h), x1: pole.z(od), y1: pole.y(0) }} zajete={zajete} uchwyt={uchwyt} />
       <Mimosrodowo x0={x0} y0={y0} sila={sila} uchwyt={uchwyt} />
       <Naroza liczby={liczby} uchwyt={uchwyt} />
       <Uchwyt {...sila} co="sila" onPrzesun={(x, y, dokladnie) => onPrzesun(mimosrodZEkranu(p, pole, x, y, dokladnie))}><ZnakSily rozciaga={rozciaga} /></Uchwyt>
@@ -200,13 +200,13 @@ function Sila({ proba: { stan, rozciaga, onPrzesun }, sila, geometria, p, pole, 
 
 const OS = 'oś obojętna';
 
-function OsObojetna({ stan, pole, beton, zajete, uchwyt }: { stan: StanOdSily; pole: PoleRysunku; beton: Prostokat; zajete: readonly Prostokat[]; uchwyt: UchwytDymkow }) {
+function OsObojetna({ stan, zaOsia, pole, beton, zajete, uchwyt }: { stan: StanOdSily; zaOsia: string; pole: PoleRysunku; beton: Prostokat; zajete: readonly Prostokat[]; uchwyt: UchwytDymkow }) {
   const os = stan.os && stan.min !== stan.max ? osWPolu(stan.os, pole) : null;
   if (!os) return null;
   const [x1, y1, x2, y2] = os;
   const podpis = miejscePodpisu(OS, os, pole, beton, zajete);
   return (
-    <Pojecie uchwyt={uchwyt} tytul="Oś obojętna" tresc="Na tej linii siła nie daje żadnego naprężenia. Gdy linia leży poza przekrojem, cały jest ściskany. Gdy go przetnie, część za nią jest rozciągana.">
+    <Pojecie uchwyt={uchwyt} tytul="Oś obojętna" tresc={`Na tej linii siła nie daje żadnego naprężenia. Gdy linia leży poza przekrojem, cały jest ściskany. Gdy go przetnie, część za nią ${zaOsia}.`}>
       <line x1={x1} y1={y1} x2={x2} y2={y2} className={css.pole} stroke="transparent" strokeWidth="12" data-pomocnicze="" />
       <line x1={x1} y1={y1} x2={x2} y2={y2} className={css.os} />
       <text x={podpis.x} y={podpis.y} className={css.objasniony} textAnchor="middle">{OS}</text>

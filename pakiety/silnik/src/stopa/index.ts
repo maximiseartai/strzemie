@@ -12,6 +12,13 @@ export { krokiStopy } from './kroki.ts';
 export { ciezarStopy } from './obciazenia.ts';
 export type { CiezarStopy, KombinacjaStopy, StanPodstawy, WypadkowaPodstawy } from './obciazenia.ts';
 export { policzStope, type Najgorszy, type WynikGruntu, type WynikStopy } from './ocena.ts';
+export { dociskPodstawy, type Docisk, type ObrysyPodstawy } from './docisk.ts';
+
+export {
+  krokiNacisku, krokiNajwezszej, krokiSilZNaprezen, naciskFundamentu, najwezszaPodstawa, silyZNaprezen,
+  type BrylaNadPodstawa, type FundamentZBryl, type NaciskFundamentu, type NajwezszaPodstawa, type NaprezeniaNaKrawedziach, type SilaNaFundamencie, type SilyZNaprezen, type SkladnikNacisku,
+} from './fundament-z-bryl.ts';
+
 export { odporGruntu, poleEfektywne, type Odpor, type PoleEfektywne } from './odpor.ts';
 export { przytnij, wartosc as naciskW, type PunktRzutu, type RozkladNacisku } from './pole.ts';
 

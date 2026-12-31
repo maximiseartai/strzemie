@@ -262,3 +262,15 @@ test('zginanie ze skręcaniem: osiem punktów prostokąta, dwie części τ i wz
   await expect(page.getByText('Wskaźnik na skręcanie')).toBeVisible();
   await expect(page.getByText('106,2')).not.toHaveCount(0);
 });
+
+test('przekrój, który przenosi tylko ściskanie: siła poza rdzeniem odrywa jego część', async ({ page }) => {
+  await otworz(page);
+  await patrz(page, 'Rdzeń');
+  const mimosrod = page.getByRole('textbox', { name: 'Mimośród w górę, mm' });
+  await mimosrod.fill('-40');
+  await expect(page.getByText('Część przekroju jest rozciągana.')).toBeVisible();
+  await page.getByRole('button', { name: 'Tylko ściskanie' }).click();
+  await expect(page.getByText(/^Dociska [\d,]+% przekroju, reszta się odrywa\./)).toBeVisible();
+  await mimosrod.fill('900');
+  await expect(page.getByText('Siła wychodzi poza przekrój, więc nic jej nie zrównoważy.')).toBeVisible();
+});

@@ -23,6 +23,8 @@ export { silyWMiejscu, stacjaPrzy, type Miejsce } from './przekroj/w-miejscu.ts'
 
 export * from './przekroj/rdzen.ts';
 
+export { stanBezRozciagania, type StanBezRozciagania } from './przekroj/bez-rozciagania.ts';
+
 export { charakterystyki, sladPrzekroju, type Charakterystyki } from './przekroj/charakterystyki.ts';
 
 export {
