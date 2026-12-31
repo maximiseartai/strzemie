@@ -133,9 +133,10 @@ function skadPole(model: Model, sekcja: Sekcja, pret: PretWPrzekroju): Pick<Pret
   }
 
   const grupa = Liczba.dane(model.projekt).zbrojenie.prety[indeksGrupy]!;
+  const ktorego = grupa.polozenie === 'gora' ? 'górnego' : 'dolnego';
   const zakotwionyCaly = As === poleKola(srednica);
 
-  return { zakotwionyCaly, liczba: grupa.liczba, pole: zakotwionyCaly ? Liczba.zRachunku('Pole pręta', As, 'mm²', [grupa.srednica]) : poleZakotwione(model, sekcja, pret) };
+  return { zakotwionyCaly, liczba: grupa.liczba, pole: zakotwionyCaly ? Liczba.zRachunku(`Pole pręta ${ktorego}`, As, 'mm²', [grupa.srednica]) : poleZakotwione(model, sekcja, pret) };
 }
 
 function pretyZeZrodlami(model: Model, sekcja: Sekcja, strona: Strona): PretZeZrodlami[] {

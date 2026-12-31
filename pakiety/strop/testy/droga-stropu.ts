@@ -54,10 +54,10 @@ export const obraz = (sztuka: SztukaStropu) => (surowy: Teczka): Obraz | null =>
   const miejsce = gotowe && miejsceZginania(gotowe.slad);
 
   if (!miejsce) return null;
-  const strop = new DrogaStropu(t, sily);
+  const strop = new DrogaStropu(t, sily).zna(sztuka, ...gotowe.dokumenty);
   const oddane = [sztuka, ...nadSztuka(t, sztuka)].flatMap((q, i) => strop.dostaje(q).map((l, j) => [`${i}.${j} ${'nazwa' in l.pochodzenie ? l.pochodzenie.nazwa : ''}`, l] as const));
 
-  return { liczby: new Map([...gotowe.slad.kroki.map((k) => [k.symbol, Liczba.zKroku(k)] as const), ...oddane]), miejsce, droga: (l) => strop.droga(l, sztuka, ...gotowe.dokumenty) };
+  return { liczby: new Map([...gotowe.slad.kroki.map((k) => [k.symbol, Liczba.zKroku(k)] as const), ...oddane]), miejsce, droga: (l) => strop.droga(l) };
 };
 
 const WYBORY: readonly InneWybory[] = [

@@ -7,7 +7,7 @@ export {
 } from './normy.ts';
 
 export {
-  bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby,
+  bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby, zrodlaWprost,
   type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
