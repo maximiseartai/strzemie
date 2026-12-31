@@ -56,8 +56,6 @@ interface Skutki {
 }
 
 const ZNANE: Skutki = {
-  'pytanie o usunięcie wisi, agent słyszy „Nic nie zrobiono”, a Ty klikasz Usuń': { obietnica: 'NicNieUsunieto', agentSlyszy: /nie potwierdził.*Nic nie zrobiono/, aNaprawde: (p) => !p.naLiscie().includes('Stary') },
-  'serwer nie przyjął usunięcia, a agent słyszy, że usunięto': { obietnica: 'UsunietoZnaczyUsunieto', agentSlyszy: /^zrobiono$/, aNaprawde: (p) => p.naLiscie().includes('Stary') },
   'kopia się zapisała, ale odpowiedź zginęła': { obietnica: 'KopiiNieMa', agentSlyszy: /^Nie zapisano kopii/, aNaprawde: (p) => p.naLiscie().includes('Kopia') },
   'odświeżasz okno, zanim agent doczyta belkę, którą właśnie otworzył': { obietnica: 'PoZmianieNieMowiNic', agentSlyszy: /Nic nie zrobiono/, aNaprawde: () => naEkranie('Od agenta') },
   'program pada, gdy nowy proces agenta otworzył belkę': { obietnica: 'PoUrwaniuNieMowiNic', agentSlyszy: /Nic nie zrobiono/, aNaprawde: () => naEkranie('Od agenta') },

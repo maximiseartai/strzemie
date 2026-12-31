@@ -67,30 +67,54 @@ async function scena(ziarno = 1, dajAgenta: (s: Swiat) => OknoAgenta = oknoAgent
   return { s, okno, siec, stary, agent, wersja: migawka.wersja };
 }
 
-describe('znane naruszenia na zbudowanej stronie, z prawdziwą bazą i siecią', () => {
-  it('NicNieUsunieto: wracasz po kawie i klikasz Usuń, a agent dawno usłyszał, że nic nie zrobiono', async () => {
+describe('usuwanie na zbudowanej stronie, z prawdziwą bazą i siecią', () => {
+  it('pytanie znika razem z odliczaniem, także gdy okno jest w tle, a agent słyszy prawdę', async () => {
     const { s, okno, wersja, stary, agent } = await scena();
     const r = wolaj(agent, 'dokument', { wersja, zrob: { co: 'usun', id: stary } });
     await s.biegnij(CZEKAJ_NA_CZLOWIEKA_MS + 1000);
-    expect([r.tekst, naLiscie(s)]).toEqual([expect.stringMatching(/Nic nie zrobiono/), ['Moja', 'Stary']]);
+    expect([r.tekst, okno.strona.kliknij('Usuń')]).toEqual([expect.stringMatching(/nie potwierdził.*Nic nie zrobiono/), false]);
     await s.biegnij(PRZERWA_NA_KAWE_MS);
-    expect(okno.strona.kliknij('Usuń')).toBe(true);
-    await s.biegnij(2000);
-    expect(naLiscie(s)).toEqual(['Moja']);
+    expect(naLiscie(s)).toEqual(['Moja', 'Stary']);
   });
 
-  it('UsunietoZnaczyUsunieto: serwer nie dostał polecenia, projekt został, a agent słyszy, że usunięto', async () => {
+  it('gdy uśpione okno budzi się po czasie, klik niczego nie usuwa, a agent wcześniej usłyszał, że nie wiadomo', async () => {
+    const { s, okno, wersja, stary, agent } = await scena();
+    const r = wolaj(agent, 'dokument', { wersja, zrob: { co: 'usun', id: stary } });
+    await s.biegnij(2000);
+    okno.zamrozoneDo = s.teraz + PRZERWA_NA_KAWE_MS;
+    await s.biegnij(PRZERWA_NA_KAWE_MS - 1);
+    expect(r.tekst).toMatch(/Nie wiadomo, czy zmiana doszła.*Wywołaj stan i sprawdź/);
+    expect(okno.strona.kliknij('Usuń')).toBe(true);
+    await s.biegnij(20_000);
+    expect(naLiscie(s)).toEqual(['Moja', 'Stary']);
+  });
+
+  it.each([
+    ['polecenie', 'zgubioneZapytania', ['Moja', 'Stary']],
+    ['odpowiedź', 'zgubioneOdpowiedzi', ['Moja']],
+  ] as const)('gdy zginie %s, agent słyszy, że nie wiadomo', async (_, co, lista) => {
     const { s, okno, siec, wersja, stary, agent } = await scena();
     const r = wolaj(agent, 'dokument', { wersja, zrob: { co: 'usun', id: stary } });
     await s.biegnij(2000);
-    siec.zgubioneZapytania = 1;
+    siec[co] = 1;
     okno.strona.kliknij('Usuń');
     await s.biegnij(1);
-    siec.zgubioneZapytania = 0;
+    siec[co] = 0;
     await s.biegnij(20_000);
-    expect([r.tekst, naLiscie(s)]).toEqual(['zrobiono', ['Moja', 'Stary']]);
+    expect([r.tekst, naLiscie(s)]).toEqual([expect.stringMatching(/nie potwierdził usunięcia. Nie wiadomo.*Wywołaj stan i sprawdź/), lista]);
   });
 
+  it('po kliknięciu na czas projekt znika, a agent to wie', async () => {
+    const { s, okno, wersja, stary, agent } = await scena();
+    const r = wolaj(agent, 'dokument', { wersja, zrob: { co: 'usun', id: stary } });
+    await s.biegnij(30_000);
+    okno.strona.kliknij('Usuń');
+    await s.biegnij(5000);
+    expect([r.tekst, naLiscie(s)]).toEqual(['zrobiono', ['Moja']]);
+  });
+});
+
+describe('znane naruszenia na zbudowanej stronie, z prawdziwą bazą i siecią', () => {
   it('KopiiNieMa: odpowiedź serwera ginie, agent słyszy „Nie zapisano kopii” i przy powtórce są dwie', async () => {
     const { s, siec, wersja, agent } = await scena();
     siec.zgubioneOdpowiedzi = 1;

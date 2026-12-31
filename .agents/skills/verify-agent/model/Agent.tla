@@ -7,7 +7,7 @@ VARIABLES rozmowa, okno, ekran, ty, pamiec
 
 vars == <<rozmowa, okno, ekran, ty, pamiec>>
 
-Nic == {"konflikt", "zajete", "niePotwierdzono", "nieOtwarto", "nieZapisanoKopii", "oknaJuzNieMa", "programZamkniety"}
+Nic == {"konflikt", "zajete", "niePotwierdzono", "nieUsunieto", "nieOtwarto", "nieZapisanoKopii", "oknaJuzNieMa", "programZamkniety"}
 
 Doczytywane == {"cofnij", "otworz", "kopia", "usun"}
 
@@ -19,7 +19,7 @@ Obecny == [co |-> ekran.co, twoje |-> ekran.twoje, kopia |-> ekran.kopia]
 
 Init ==
   /\ \E zna \in ZnaOkno: rozmowa = [stan |-> "mysli", co |-> "nic", slyszy |-> "nic", weszlo |-> FALSE, urwana |-> FALSE, znaOkno |-> zna, wersja |-> 1, widzial |-> [co |-> "moja", twoje |-> 1, kopia |-> FALSE]]
-  /\ okno = [polaczenie |-> "jest", krok |-> "brak", niesie |-> Pusto, minelo |-> FALSE, skutek |-> 0, obce |-> FALSE, podReka |-> FALSE, wziete |-> [co |-> "nic", twoje |-> 0, kopia |-> FALSE]]
+  /\ okno = [polaczenie |-> "jest", krok |-> "brak", niesie |-> Pusto, minelo |-> FALSE, skutek |-> 0, obce |-> FALSE, podReka |-> FALSE, poCzasie |-> FALSE, wziete |-> [co |-> "nic", twoje |-> 0, kopia |-> FALSE]]
   /\ \E g \in GestNaStarcie: ekran = [co |-> "moja", twoje |-> 1, kopia |-> FALSE, wersja |-> 1, gest |-> g]
   /\ ty = [ruchy |-> 0, awarie |-> 0, otwierasz |-> FALSE, przy |-> 0, moje |-> 1, zapisane |-> 0, zapisuje |-> 0, zadanie |-> "wspolne"]
   /\ pamiec = [przeniesione |-> 0, naraz |-> FALSE, otwarte |-> [p \in 1..Prace |-> 0], rozmowy |-> [r \in Rozmowy |-> [krok |-> "wolna", wersja |-> 0, praca |-> 0, ile |-> 0, slyszy |-> "nic", wywolania |-> 0]]]
@@ -119,12 +119,12 @@ KopiaNieZapisana ==
 
 ListaPrzyszla ==
   /\ okno.krok = "szukaNaLiscie"
-  /\ okno' = [okno EXCEPT !.krok = "pyta"]
+  /\ okno' = [okno EXCEPT !.krok = IF okno.minelo THEN "brak" ELSE "pyta"]
   /\ UNCHANGED <<rozmowa, ekran, ty, pamiec>>
 
 KlikaszUsun ==
   /\ okno.krok = "pyta"
-  /\ okno' = [okno EXCEPT !.krok = "usuwa"]
+  /\ okno' = IF okno.minelo THEN [okno EXCEPT !.krok = "brak"] ELSE [okno EXCEPT !.krok = "usuwa", !.poCzasie = okno.minelo]
   /\ UNCHANGED <<rozmowa, ekran, ty, pamiec>>
 
 PytanieZnika ==
@@ -141,7 +141,8 @@ ProjektNieUsuniety ==
   /\ okno.krok = "usuwa"
   /\ ty.awarie < Awarie
   /\ ty' = [ty EXCEPT !.awarie = @ + 1]
-  /\ okno' = Odpowiada(okno, "zrobiono", rozmowa.wersja)
+  /\ \/ okno' = Odpowiada(okno, "nieUsunieto", 0)
+     \/ \E dotarlo \in BOOLEAN: okno' = Odpowiada([okno EXCEPT !.skutek = IF dotarlo THEN @ + 1 ELSE @], "nieWiadomo", 0)
   /\ UNCHANGED <<rozmowa, ekran, pamiec>>
 
 OdpowiedzDochodzi ==
@@ -165,7 +166,7 @@ OdpowiedzGinie ==
 
 SerwerMaDosc ==
   /\ rozmowa.stan = "czeka"
-  /\ rozmowa' = [rozmowa EXCEPT !.stan = "wie", !.slyszy = IF rozmowa.co = "usun" THEN "niePotwierdzono" ELSE "nieWiadomo"]
+  /\ rozmowa' = [rozmowa EXCEPT !.stan = "wie", !.slyszy = "nieWiadomo"]
   /\ okno' = [okno EXCEPT !.minelo = TRUE, !.krok = IF @ = "odpowiada" THEN "brak" ELSE @, !.niesie = Pusto]
   /\ UNCHANGED <<ekran, ty, pamiec>>
 
@@ -369,6 +370,8 @@ WOdpowiedziZOkna == ~rozmowa.weszlo /\ ~rozmowa.urwana
 NicNieZmieniono == SlyszyNic /\ WOdpowiedziZOkna /\ rozmowa.co \in {"zapisz", "cofnij", "otworz", "uloz"} => okno.skutek = 0
 
 NicNieUsunieto == SlyszyNic /\ WOdpowiedziZOkna /\ rozmowa.co = "usun" => okno.skutek = 0
+
+SpoznionyKlikNicNieUsuwa == ~okno.poCzasie
 
 KopiiNieMa == SlyszyNic /\ WOdpowiedziZOkna /\ rozmowa.co = "kopia" => okno.skutek = 0
 

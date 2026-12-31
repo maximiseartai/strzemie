@@ -17,7 +17,7 @@ import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, pretyBelki, rachunekBe
 import { zWarstwyPodlogi } from './schematy.ts';
 import { silySamegoSlupa, statecznoscPreta } from './slup.ts';
 import { dodana, jakoLiczba, jakoNapis, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
-import { cudze, idy, zdanie } from '../zdanie.ts';
+import { cudze, idy, nic, zdanie } from '../zdanie.ts';
 
 const NAJWEZSZE_POLE = 0.6;
 
@@ -161,7 +161,7 @@ function zmianaPodlogi(t: Teczka, kroki: readonly string[], wartosc: Json, gdzie
 function ustawPodloge(t: Teczka, kroki: readonly string[], wartosc: Json, gdzie: string): Teczka {
   const nowa = zPodloga(t, zmianaPodlogi(t, kroki, wartosc, gdzie));
 
-  if (!nowa) throw new BladNarzedzia(zdanie`Nic nie zmieniono. Płyta nie ma jednego takiego obciążenia na całej długości, więc nie wiadomo, które zmienić. Zmień je w obciążeniach płyty.`);
+  if (!nowa) throw new BladNarzedzia(nic`Nic nie zmieniono. Płyta nie ma jednego takiego obciążenia na całej długości, więc nie wiadomo, które zmienić. Zmień je w obciążeniach płyty.`);
 
   return nowa;
 }

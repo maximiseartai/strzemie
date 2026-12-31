@@ -1,5 +1,5 @@
-import { czekaNaCzlowieka, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia/okno';
-import { zdanie } from '@strzemie/narzedzia/zdanie';
+import { czekaNaCzlowieka, NIE_POWTARZAJ, niepewna, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia/okno';
+import { nieWiadomo, zdanie } from '@strzemie/narzedzia/zdanie';
 import { bladDoKonsoli } from '../dziennik.ts';
 import { dokument } from '../stan/dokument.ts';
 import { ustawIdOkna, wykonaj } from './okno.ts';
@@ -72,7 +72,7 @@ async function obsluz(klucz: string, { nr, ...zlecenie }: Extract<Zdarzenie, { c
   const odpowiedz = await wykonaj(zlecenie).catch((cause: Error): Odpowiedz => {
     bladDoKonsoli(cause);
 
-    return { stan: 'odmowa', powod: zdanie`Strzemię nie wykonało polecenia z własnej winy. Szczegóły są w konsoli przeglądarki.` };
+    return niepewna(nieWiadomo(zdanie`Strzemię przerwało polecenie z własnej winy. Szczegóły są w konsoli przeglądarki. ${NIE_POWTARZAJ}`));
   });
 
   await wyslij(`/okna/${klucz}/odpowiedzi/${nr}`, odpowiedz);

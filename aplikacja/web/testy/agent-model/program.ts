@@ -11,6 +11,7 @@ import { otworzMagazyn } from '../../../serwer/src/baza.ts';
 import { wykonaj } from '../../src/agent/okno.ts';
 import { polacz, rozlacz } from '../../src/agent/polaczenie.ts';
 import * as powiadomienia from '../../src/api/powiadomienia.tsx';
+import { pytanieZTerminem, type Przyciski } from '../../src/api/pytanie.ts';
 import { otworzZapisany, useZapis, zapisz } from '../../src/api/zapis.ts';
 import { dokument, jestBelka } from '../../src/stan/dokument.ts';
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../../src/stan/projekt.ts';
@@ -51,11 +52,6 @@ interface Wywolania {
   readonly [co: string]: { readonly nazwa: string; readonly argumenty: PolaJson };
 }
 
-interface Pytanie {
-  tak(): void;
-  nie(): void;
-}
-
 let ostatniZegar = 0;
 
 const nicNieRob = (): void => undefined;
@@ -71,7 +67,7 @@ const zeZnakiem = (p: Projekt, id: string): Projekt => ({ ...p, obciazenia: [...
 const belka = (nazwa: string, ...znaki: string[]): Projekt => znaki.reduce(zeZnakiem, { ...nowyProjekt(), nazwa });
 
 const SLOWA: readonly (readonly [RegExp, string])[] = [
-  [/Dokument ma już wersję/, 'konflikt'], [/właśnie coś przesuwa/, 'zajete'], [/nie potwierdził/, 'niePotwierdzono'], [/^Niczego nie otwarto/, 'nieOtwarto'], [/^Nie zapisano kopii/, 'nieZapisanoKopii'],
+  [/Dokument ma już wersję/, 'konflikt'], [/właśnie coś przesuwa/, 'zajete'], [/nie potwierdził tego.*Nic nie zrobiono/, 'niePotwierdzono'], [/^Serwer nie usunął/, 'nieUsunieto'], [/^Niczego nie otwarto/, 'nieOtwarto'], [/^Nie zapisano kopii/, 'nieZapisanoKopii'],
   [/^Tego okna już nie ma.*Nic nie zrobiono/, 'oknaJuzNieMa'], [/zostało zamknięte.*nic nie zmieniono/, 'programZamkniety'], [/Nie wiadomo, czy zmiana doszła/, 'nieWiadomo'], [/żadne jego okno nie jest otwarte/, 'bezOkna'],
 ];
 
@@ -98,7 +94,7 @@ export class Program {
   private zdarzenia: ZdarzenieOkna[] = [];
   private powiedzOknu: (co: string, data: string) => void = nicNieRob;
   private odlacz: () => void = nicNieRob;
-  private pytanie: Pytanie | null = null;
+  private pytanie: Przyciski | null = null;
   private samo: Zapytanie | null = null;
   private dziala = true;
   private polaczenie = 'jest';
@@ -137,7 +133,14 @@ export class Program {
     KlikaszUsun: () => this.odpowiedzNaPytanie('tak'),
     PytanieZnika: () => this.odpowiedzNaPytanie('nie'),
     ProjektUsuniety: () => this.zalatw(this.wez('DELETE')),
-    ProjektNieUsuniety: () => this.wez('DELETE').zgub(),
+    ProjektNieUsuniety: async (jak) => {
+      const z = this.wez('DELETE');
+
+      if (jak === 'odmowa') return z.oddaj(Response.json({ blad: 'Nie wolno.' }, { status: 400 }));
+
+      if (jak === 'dotarlo') await this.naSerwerze(z);
+      z.zgub();
+    },
     OdpowiedzDochodzi: () => this.doreczOdpowiedz(),
     OdpowiedzGinie: () => { for (const o of this.odpowiedzi.splice(0)) o.zgub(); },
     SerwerMaDosc: () => {
@@ -218,13 +221,15 @@ export class Program {
     vi.stubGlobal('EventSource', this.zrodloZdarzen());
     this.podgladajCzekanieNaGest();
 
-    const powiadom = vi.spyOn(powiadomienia, 'powiadom').mockImplementation(({ przycisk, onPrzycisk = nicNieRob, onZamknij = nicNieRob }) => {
-      if (przycisk === 'Usuń') this.pytanie = { tak: onPrzycisk, nie: onZamknij };
+    const powiadom = vi.spyOn(powiadomienia, 'powiadom').mockReturnValue({ bezPrzycisku: nicNieRob });
 
-      return { bezPrzycisku: nicNieRob };
-    });
+    const zapytaj = vi.spyOn(powiadomienia, 'zapytaj').mockImplementation(({ doKiedy }) => pytanieZTerminem(doKiedy, (przyciski) => {
+      this.pytanie = przyciski;
 
-    this.sprzataj.push(() => powiadom.mockRestore());
+      return () => this.odpowiedzNaPytanie('nie');
+    }));
+
+    this.sprzataj.push(() => powiadom.mockRestore(), () => zapytaj.mockRestore());
     useZapis.setState({ konflikt: null, brak: null, lista: null, okno: null });
     otworzProjekt(belka('Moja', 'moja', 'c-1'), null, true);
     zmienProjekt((p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 300, h: 620 } }), gest ? 'przesun:start' : null);
@@ -388,7 +393,7 @@ export class Program {
     if (zapis) await this.zalatw(this.wezZapis());
   }
 
-  private odpowiedzNaPytanie(jak: keyof Pytanie): void {
+  private odpowiedzNaPytanie(jak: keyof Przyciski): void {
     this.pytanie?.[jak]();
     this.pytanie = null;
   }

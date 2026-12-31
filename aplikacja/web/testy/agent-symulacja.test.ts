@@ -281,7 +281,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
 
     if (z.odpowiedz && ['konflikt', 'zajete', 'nic'].includes(z.odpowiedz.stan) && z.wykonano.length > 0) zle(`${id} ma odpowiedź „${z.odpowiedz.stan}”, a weszło`);
 
-    if (z.odpowiedz?.stan === 'odmowa' && !/Nie wiadomo, czy/.test(z.odpowiedz.powod) && z.wykonano.length > 0) zle(`${id} odmówiono („${z.odpowiedz.powod}”), a weszło`);
+    if (z.odpowiedz?.stan === 'odmowa' && z.wykonano.length > 0) zle(`${id} odmówiono („${z.odpowiedz.powod}”), a weszło`);
   }
 
   const wszystkie = [...s.projekty(), ...zywe().map((o) => o.strona.dokument().tresc as Projekt), ...(stdio.wPamieci() as readonly Projekt[])];

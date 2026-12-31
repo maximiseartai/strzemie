@@ -107,6 +107,7 @@
     "repo/sztywne-czekanie": "error",
     "repo/jedno-przewijanie": "error",
     "repo/lista-gotowa": "error",
+    "repo/nic-tylko-z-dowodem": "error",
     "repo/jeden-zamek-przegladarek": "error",
     "repo/dane-przez-granice": "error",
     "repo/straznik-sprawdza": "error",

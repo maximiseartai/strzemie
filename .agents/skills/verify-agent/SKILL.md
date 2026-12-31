@@ -13,6 +13,7 @@ Agent wysyła polecenie, a odpowiedź wraca po chwili. W tej chwili człowiek pr
 | --- | --- | --- |
 | `NicNieZmieniono` | Po „nic nie zmieniono” i „niczego nie otwarto” rysunek i lista są takie, jak były. | Agent powtarza zmianę i wchodzi ona dwa razy. |
 | `NicNieUsunieto` | Po „nie potwierdził, nic nie zrobiono” projekt zostaje na liście, także później. | Agent mówi, że projekt jest, a jego nie ma. |
+| `SpoznionyKlikNicNieUsuwa` | Klik w pytanie, na które agent już nie czeka, niczego nie usuwa. | Projekt znika długo po rozmowie, o której nikt nie pamięta. |
 | `KopiiNieMa` | Po „nie zapisano kopii” kopii nie ma na liście. | Dwie takie same kopie. |
 | `PoZmianieNieMowiNic` | Gdy okno potwierdziło zmianę, agent nie usłyszy, że nic nie zrobiono. | Jak wyżej: druga taka sama zmiana. |
 | `PoUrwaniuNieMowiNic` | Po urwanej rozmowie „nic nie zrobiono” pada tylko wtedy, gdy to prawda. | Jak wyżej. |
@@ -30,7 +31,11 @@ Agent wysyła polecenie, a odpowiedź wraca po chwili. W tej chwili człowiek pr
 | `DwieRozmowyNaraz` | Dwa wywołania naraz niczego nie podwajają i nie gubią. | Jak wyżej. |
 | `NicNiePrzeniesiono` | Po „nic nie zmieniono” przy przenoszeniu żadna praca nie weszła na ekran. | Na ekranie jest belka, o której agent nie wie. |
 
-Pierwsze pięć razem znaczy: „nic” to zawsze „nic”. Są osobno, żeby znane naruszenie jednej nie zasłoniło nowego błędu w drugiej.
+`NicNieZmieniono`, `NicNieUsunieto`, `KopiiNieMa`, `PoZmianieNieMowiNic` i `PoUrwaniuNieMowiNic` razem znaczą: „nic” to zawsze „nic”. Są osobno, żeby znane naruszenie jednej nie zasłoniło nowego błędu w drugiej.
+
+## Dwa rodzaje zdań
+
+Zdanie „Nic nie zrobiono” tworzy tylko `nic`, a „Nie wiadomo, wywołaj stan i sprawdź” tylko `nieWiadomo` (`pakiety/narzedzia/src/zdanie.ts`). To dwa różne typy: `odmowa` przyjmuje pierwszy, `niepewna` drugi. Most po wysłaniu polecenia może sam oddać tylko `Niepewna`, a wynik „nie wiadomo” z zapisu musi stać się `Niepewna`. Lint `repo/nic-tylko-z-dowodem` nie przepuści tego zdania napisanego inaczej.
 
 ## Uruchomienie
 
@@ -49,18 +54,19 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Agent.tla`, kon
 
 ## Znane naruszenia
 
-Stoją w `znane` w `model/opis.json`, każde z drogą i testem „znane naruszenie”. Po naprawie test pada i mówi, co usunąć. Wtedy popraw krok w modelu, usuń wpis ze `znane` i sprawdź, że mutacja tej obietnicy ją łamie. Dla `NicNieUsunieto`, `BrakOdpowiedziNiePodwaja`, `DwieRozmowyNaraz` i `NicNiePrzeniesiono` mutacja do czasu naprawy niczego nie dowodzi, bo obietnica pada i bez niej.
+Stoją w `znane` w `model/opis.json`, każde z drogą i testem „znane naruszenie”. Po naprawie test pada i mówi, co usunąć. Wtedy popraw krok w modelu, usuń wpis ze `znane` i sprawdź, że mutacja tej obietnicy ją łamie. Dla `BrakOdpowiedziNiePodwaja`, `DwieRozmowyNaraz` i `NicNiePrzeniesiono` mutacja do czasu naprawy niczego nie dowodzi, bo obietnica pada i bez niej.
 
 ## Czy Twoja zmiana tego dotyczy
 
 | Kod | Na czym opiera się model |
 | --- | --- |
-| `most.ts` `nowyMost` | Odlicza 15 s, a przy usuwaniu 45 s. Po tym czasie odpowiada sam, a okno pracuje dalej. Zniknięcie okna kończy polecenie słowami „nie wiadomo”. |
+| `most.ts` `nowyMost` | Odlicza 15 s, a przy usuwaniu 45 s. Po tym czasie i po zniknięciu okna odpowiada sam, zawsze „nie wiadomo”, a okno pracuje dalej. |
 | `okno-programu.ts` `oknoProgramu` | Urwane połączenie daje „nie wiadomo”, ale proces, który nie widział jeszcze okna, odpowiada z pamięci. Praca bez okna przechodzi po jednej i liczy się dopiero po odpowiedzi. |
 | `index.ts` `utworzAgenta` | Zerwany strumień odłącza okno, a zamknięcie programu najpierw kończy rozpoczęte odpowiedzi. |
 | `agent/okno.ts` `wykonaj`, `koniecGestu` | Wersja jest sprawdzana przed czekaniem na koniec ruchu i po nim. Między tym sprawdzeniem a zmianą rysunku nic się nie wciśnie. |
-| `agent/okno.ts` `usunZapisany` | Po kliknięciu nikt nie sprawdza, czy agent jeszcze czeka. |
-| `api/powiadomienia.tsx` `powiadom` | Pytanie może wisieć dowolnie długo: najechanie, fokus i okno w tle zatrzymują odliczanie. |
+| `agent/okno.ts` `usunZapisany`, `PO_USUNIECIU` | Brak odpowiedzi serwera to „nie wiadomo”, a jego odmowa to „nic”. |
+| `api/pytanie.ts` `pytanieZTerminem` | Pytanie ma własny termin, 2 s przed końcem czekania serwera. Uśpione okno może je pokazać dłużej, ale klik po terminie znaczy „nie”. |
+| `api/powiadomienia.tsx` `zapytaj` | Powiadomienia zatrzymują odliczanie, gdy okno jest w tle, więc pytanie nie korzysta z ich zegara. |
 | `agent/polaczenie.ts` `polacz`, `obsluz` | Polecenia idą po kolei, a usuwanie nie trzyma kolejki. Po ponownym połączeniu okno ma nowy numer, więc stare wersje przestają pasować. |
 | `zapis.ts` `zamienPoZapisie`, `zapiszJako`, `usunZListy` | Zapis, kopia i usuwanie stoją w jednej kolejce. Przed otwarciem okno pyta jeszcze raz, czy wolno. |
 | `narzedzia/src/czytaj.ts`, `dokument.ts`, `zmien.ts` | Po otwarciu, kopii, usunięciu i cofnięciu narzędzie czyta dokument drugi raz i to ten odczyt decyduje o słowach. |

@@ -14,6 +14,14 @@ const zZdania = z.string().brand<'zdanie'>();
 
 export type Zdanie = z.output<typeof zZdania>;
 
+const zNicSieNieStalo = z.string().brand<'zdanie'>().brand<'nic się nie stało'>();
+
+export type NicSieNieStalo = z.output<typeof zNicSieNieStalo>;
+
+const zNieWiadomo = z.string().brand<'zdanie'>().brand<'nie wiadomo'>();
+
+export type NieWiadomo = z.output<typeof zNieWiadomo>;
+
 type Stale<T extends string> = Partial<Record<T, 1>> extends Record<T, 1 | undefined> ? never : T;
 
 type Wstawka<T> = T extends number | Zdanie ? T : T extends string ? Stale<T> : never;
@@ -22,9 +30,15 @@ const MIEJSCA = 4;
 
 const naTekst = (v: number | string | undefined): string => (Number.isFinite(v) ? zapisKrotko(Number(v), MIEJSCA) : String(v ?? ''));
 
-export function zdanie<const T extends readonly (number | string)[]>(stale: TemplateStringsArray, ...wstawki: { readonly [K in keyof T]: Wstawka<T[K]> }): Zdanie {
-  return zZdania.parse(stale.reduce((calosc, czesc, i) => `${calosc}${naTekst(wstawki[i - 1])}${czesc}`));
-}
+type Wstawki<T extends readonly (number | string)[]> = { readonly [K in keyof T]: Wstawka<T[K]> };
+
+const zloz = (stale: TemplateStringsArray, wstawki: readonly (number | string)[]): string => stale.reduce((calosc, czesc, i) => `${calosc}${naTekst(wstawki[i - 1])}${czesc}`);
+
+export const zdanie = <const T extends readonly (number | string)[]>(stale: TemplateStringsArray, ...wstawki: Wstawki<T>): Zdanie => zZdania.parse(zloz(stale, wstawki));
+
+export const nic = <const T extends readonly (number | string)[]>(stale: TemplateStringsArray, ...wstawki: Wstawki<T>): NicSieNieStalo => zNicSieNieStalo.parse(zloz(stale, wstawki));
+
+export const nieWiadomo = <T extends Zdanie>(coSieStalo: T extends NicSieNieStalo ? never : T): NieWiadomo => zNieWiadomo.parse(`${coSieStalo} Wywołaj stan i sprawdź.`);
 
 const bezCudzyslowow = (tekst: string, limit: number): string => {
   const wJednymWierszu = tekst.replaceAll(/[„”“"«»]/gu, '’').replaceAll(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ');
@@ -50,4 +64,4 @@ export const adresStrony = (adres: string): Zdanie => (ADRES.test(adres) ? zZdan
 
 export const razem = (...zdania: readonly (Zdanie | null)[]): Zdanie => zZdania.parse(zdania.filter((q) => q !== null).join(' '));
 
-export { zZdania };
+export { zNicSieNieStalo, zNieWiadomo, zZdania };

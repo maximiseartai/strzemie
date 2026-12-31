@@ -23,7 +23,7 @@ import { czemuPusto } from './pusty.ts';
 import { jestSurowe, krokiSciezki, przyjmij } from './sciezka.ts';
 import { BladNarzedzia, opisBledow } from './typ.ts';
 import { nieLiczy, type Liczba, type Rachunek } from './wspolne.ts';
-import { cudze, idy, zdanie } from './zdanie.ts';
+import { cudze, idy, nic, zdanie } from './zdanie.ts';
 
 export type RodzajDokumentu = 'belka' | 'belka stalowa' | 'konstrukcja' | 'słup' | 'stopa' | 'strop' | 'ściana' | 'płyta';
 
@@ -129,7 +129,7 @@ function sprawdzone(o: RodzajOpisu, rodzaj: string, dane: PolaJson): PolaJson {
   if (!schemat) throw new BladNarzedzia(zdanie`${o} nie przyjmuje ${cudze(rodzaj)}. Można dodać: ${idy(Object.keys(dodawane))}.`);
   const w = schemat.safeParse(dane);
 
-  if (!w.success) throw new BladNarzedzia(zdanie`Nic nie zmieniono. Dodawane ${cudze(rodzaj)} jest złe: ${opisBledow(w.error)} Pola podaje opis z czego: ${o} i dodaj: ${cudze(rodzaj)}.`);
+  if (!w.success) throw new BladNarzedzia(nic`Nic nie zmieniono. Dodawane ${cudze(rodzaj)} jest złe: ${opisBledow(w.error)} Pola podaje opis z czego: ${o} i dodaj: ${cudze(rodzaj)}.`);
 
   return dane;
 }

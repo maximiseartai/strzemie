@@ -443,11 +443,17 @@ export async function rozwiazKonflikt(wybor: 'moja' | 'nowsza' | 'obie'): Promis
   else await zapiszJako(nazwaKopii(tresc.nazwa));
 }
 
-/** Usunięta otwarta belka znika też z ekranu, inaczej następny zapis utworzyłby ją od nowa. Prawda = zniknęła. */
-export async function usunZListy(wpis: WpisListy): Promise<boolean> {
+export type Usuniecie = 'usunięto' | 'usunięto otwarty' | 'nie usunięto' | 'nie wiadomo';
+
+/** Usunięta otwarta belka znika też z ekranu, inaczej następny zapis utworzyłby ją od nowa. */
+export async function usunZListy(wpis: WpisListy): Promise<Usuniecie> {
   const odp = await wKolejce(() => pytaj(magazyn.usun(wpis.id)));
+
   if (odp.stan === 'odmowa') powiadom({ tytul: 'Nie usunięto projektu', opis: odp.tresc });
-  if (odp.stan !== 'ok' && odp.stan !== 'brakProjektu') return false;
+
+  if (odp.stan === 'brakZapisu' && odp.powod === 'serwer') return 'nie wiadomo';
+
+  if (odp.stan !== 'ok' && odp.stan !== 'brakProjektu') return 'nie usunięto';
   useZapis.setState((s) => ({ lista: s.lista?.filter((w) => w.id !== wpis.id) ?? null }));
   const wroc = migawka();
   const byl = dokument().zrodlo?.id === wpis.id;
@@ -465,7 +471,7 @@ export async function usunZListy(wpis: WpisListy): Promise<boolean> {
     },
   });
 
-  return byl;
+  return byl ? 'usunięto otwarty' : 'usunięto';
 }
 
 // ---------------------------------------------------------------- kopia robocza

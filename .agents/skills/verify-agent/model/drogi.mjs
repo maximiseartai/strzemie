@@ -9,8 +9,9 @@ const FOLDER = import.meta.dirname;
 
 const OPOWIESCI = {
   'agent zmienia rysunek, a Ty nic nie ruszasz': ['AgentZleca zapisz', 'PolecenieDochodzi', 'OdpowiedzDochodzi'],
-  'pytanie o usunięcie wisi, agent słyszy „Nic nie zrobiono”, a Ty klikasz Usuń': ['AgentZleca usun', 'PolecenieDochodzi', 'ListaPrzyszla', 'SerwerMaDosc', 'KlikaszUsun', 'ProjektUsuniety'],
-  'serwer nie przyjął usunięcia, a agent słyszy, że usunięto': ['AgentZleca usun', 'PolecenieDochodzi', 'ListaPrzyszla', 'KlikaszUsun', 'ProjektNieUsuniety', 'OdpowiedzDochodzi', 'AgentDoczytuje', 'OdczytDochodzi'],
+  'klikasz Usuń, gdy agent już nie czeka': ['AgentZleca usun', 'PolecenieDochodzi', 'ListaPrzyszla', 'SerwerMaDosc', 'KlikaszUsun'],
+  'serwer nie przyjął usunięcia': ['AgentZleca usun', 'PolecenieDochodzi', 'ListaPrzyszla', 'KlikaszUsun', 'ProjektNieUsuniety odmowa', 'OdpowiedzDochodzi'],
+  'serwer usunął, ale odpowiedź zginęła': ['AgentZleca usun', 'PolecenieDochodzi', 'ListaPrzyszla', 'KlikaszUsun', 'ProjektNieUsuniety dotarlo', 'OdpowiedzDochodzi'],
   'otwierasz inną belkę, gdy agent robi kopię': ['AgentZleca kopia', 'OtwieraszInny', 'PolecenieDochodzi', 'InnySieOtwiera', 'KopiaZapisana', 'OdpowiedzDochodzi', 'AgentDoczytuje', 'OdczytDochodzi'],
   'zmieniasz belkę, gdy kopia agenta czeka na poprzedni zapis': ['AgentZleca kopia', 'ZapisujeSieSamo', 'PolecenieDochodzi', 'ZmieniaszCos', 'SamoSieZapisalo', 'KopiaZapisana', 'OdpowiedzDochodzi', 'AgentDoczytuje', 'OdczytDochodzi'],
   'kopia się zapisała, ale odpowiedź zginęła': ['AgentZleca kopia', 'PolecenieDochodzi', 'KopiaNieZapisana dotarla', 'OdpowiedzDochodzi'],
@@ -79,6 +80,8 @@ const zDopiskiem = (akcja, po, przed) => {
   if (rozmowa !== -1) return `${akcja} ${rozmowa + 1}`;
   if (akcja === 'AgentZleca') return `${akcja} ${po.rozmowa.co}`;
   if (akcja === 'ZamykaszAlboOdswiezasz') return `${akcja} ${po.okno.polaczenie}`;
+  if (akcja === 'ProjektNieUsuniety') return `${akcja} ${po.okno.skutek > przed.okno.skutek ? 'dotarlo' : po.okno.niesie.co === 'nieUsunieto' ? 'odmowa' : 'zginelo'}`;
+
   if (akcja === 'PoprzedniZapisany') return po.ty.awarie > przed.ty.awarie ? `${akcja} nieudany` : akcja;
 
   return akcja === 'KopiaNieZapisana' && po.okno.skutek === 1 ? `${akcja} dotarla` : akcja;

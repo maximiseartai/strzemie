@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { build } from 'vite';
 import { zJson, type Json } from '@strzemie/edycja/json';
-import { KOMUNIKATY, odmowa, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
+import { KOMUNIKATY, niepewna, odmowa, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import type { Projekt } from '@strzemie/silnik';
 import { nowyMost, type MostOkien, type ZdarzenieOkna } from '../../../serwer/src/agent/most.ts';
 import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from '../../../serwer/src/agent/dowod.ts';
@@ -427,7 +427,7 @@ export class Swiat {
   zlec(polecenie: Polecenie, kto = 'Agent'): Promise<Odpowiedz> {
     if (!this.dziala) return Promise.resolve(odmowa(KOMUNIKATY.programZamkniety));
     const zerwane = Promise.withResolvers<Odpowiedz>();
-    const zerwij = () => zerwane.resolve(odmowa(KOMUNIKATY.zamknietoWTrakcie));
+    const zerwij = () => zerwane.resolve(niepewna(KOMUNIKATY.zamknietoWTrakcie));
     this.wToku.add(zerwij);
 
     return Promise.race([zerwane.promise, this.most.wykonaj(polecenie, { kto, przerwij: new AbortController().signal })]).finally(() => this.wToku.delete(zerwij));

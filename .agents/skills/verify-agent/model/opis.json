@@ -2,6 +2,7 @@
   "obietnice": {
     "NicNieZmieniono": "Gdy okno odpowiada agentowi, że nic nie zmieniono albo niczego nie otwarto, Twój rysunek i lista są takie, jak były.",
     "NicNieUsunieto": "Gdy agent słyszy, że nie potwierdzono usunięcia i nic nie zrobiono, projekt zostaje na liście, także później.",
+    "SpoznionyKlikNicNieUsuwa": "Klik w pytanie, na które agent już nie czeka, niczego nie usuwa.",
     "KopiiNieMa": "Gdy agent słyszy, że nie zapisano kopii, kopii nie ma na liście.",
     "PoZmianieNieMowiNic": "Gdy okno potwierdziło zmianę, agent na końcu nie słyszy, że nic nie zrobiono, choćby okno zaraz potem zniknęło.",
     "PoUrwaniuNieMowiNic": "Gdy rozmowa urwała się w połowie, agent słyszy „nic nie zrobiono” tylko wtedy, gdy naprawdę nic się nie stało.",
@@ -24,7 +25,6 @@
       "nowyMost"
     ],
     "aplikacja/serwer/src/agent/okno-programu.ts": [
-      "TYLKO_CZYTA",
       "bezOkna",
       "oknoProgramu"
     ],
@@ -39,6 +39,7 @@
       "wHistorii",
       "poOtwarciu",
       "otworzTresc",
+      "PO_USUNIECIU",
       "usunZapisany",
       "wykonaj"
     ],
@@ -48,7 +49,7 @@
       "obsluz"
     ],
     "aplikacja/web/src/api/powiadomienia.tsx": [
-      "powiadom"
+      "zapytaj"
     ],
     "aplikacja/web/src/api/zapis.ts": [
       "zamienPoZapisie",
@@ -64,7 +65,9 @@
       "CZEKAJ_NA_CZLOWIEKA_MS",
       "CZEKAJ_NA_GEST_MS",
       "czekaNaCzlowieka",
-      "KOMUNIKATY"
+      "KOMUNIKATY",
+      "tylkoCzyta",
+      "ZAPAS_NA_ODPOWIEDZ_MS"
     ],
     "pakiety/narzedzia/src/czytaj.ts": [
       "czytaj",
@@ -78,6 +81,9 @@
     ],
     "pakiety/narzedzia/src/narzedzia/zadanie.ts": [
       "zadanie"
+    ],
+    "aplikacja/web/src/api/pytanie.ts": [
+      "pytanieZTerminem"
     ]
   },
   "mutacje": [
@@ -85,11 +91,41 @@
       "nazwa": "brak odpowiedzi na czas mówi, że nic nie zmieniono",
       "gdzie": "most.ts wykonaj, KOMUNIKATY.nieOdpowiada",
       "zamien": [
-        "THEN \"niePotwierdzono\" ELSE \"nieWiadomo\"]",
-        "THEN \"niePotwierdzono\" ELSE \"zajete\"]"
+        "!.slyszy = \"nieWiadomo\"]\n  /\\ okno' = [okno EXCEPT !.minelo",
+        "!.slyszy = \"zajete\"]\n  /\\ okno' = [okno EXCEPT !.minelo"
       ],
       "lamie": "NicNieZmieniono",
       "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "po 45 s serwer sam mówi, że nic nie zrobiono",
+      "gdzie": "most.ts wykonaj, czlowiekMogl",
+      "zamien": [
+        "!.slyszy = \"nieWiadomo\"]\n  /\\ okno' = [okno EXCEPT !.minelo",
+        "!.slyszy = \"niePotwierdzono\"]\n  /\\ okno' = [okno EXCEPT !.minelo"
+      ],
+      "lamie": "NicNieUsunieto",
+      "konfiguracja": "Agent-usuwa.cfg"
+    },
+    {
+      "nazwa": "spóźniony klik dalej usuwa",
+      "gdzie": "api/pytanie.ts pytanieZTerminem, minelo",
+      "zamien": [
+        "okno' = IF okno.minelo THEN [okno EXCEPT !.krok = \"brak\"] ELSE [okno",
+        "okno' = [okno"
+      ],
+      "lamie": "SpoznionyKlikNicNieUsuwa",
+      "konfiguracja": "Agent-usuwa.cfg"
+    },
+    {
+      "nazwa": "brak odpowiedzi serwera liczy się jak odmowa usunięcia",
+      "gdzie": "zapis.ts usunZListy, brakZapisu",
+      "zamien": [
+        "THEN @ + 1 ELSE @], \"nieWiadomo\", 0)\n  /\\ UNCHANGED <<rozmowa, ekran, pamiec>>\n\nOdpowiedzDochodzi",
+        "THEN @ + 1 ELSE @], \"nieUsunieto\", 0)\n  /\\ UNCHANGED <<rozmowa, ekran, pamiec>>\n\nOdpowiedzDochodzi"
+      ],
+      "lamie": "NicNieUsunieto",
+      "konfiguracja": "Agent-usuwa.cfg"
     },
     {
       "nazwa": "zamknięcie pytania liczy się jak zgoda",
@@ -273,14 +309,6 @@
     }
   ],
   "znane": {
-    "NicNieUsunieto": {
-      "konfiguracja": "Agent-usuwa.cfg",
-      "co": "Po 45 s agent słyszy „Nic nie zrobiono”, a pytanie w oknie dalej wisi, bo gdy okno jest w tle, powiadomienie nie odlicza czasu. Klikasz Usuń później i projekt znika."
-    },
-    "UsunietoZnaczyUsunieto": {
-      "konfiguracja": "Agent-usuwa.cfg",
-      "co": "Serwer nie przyjął usunięcia, projekt został na liście, a agent słyszy, że usunięto."
-    },
     "KopiiNieMa": {
       "konfiguracja": "Agent-szeroko.cfg",
       "co": "Kopia się zapisała, ale odpowiedź serwera zginęła. Agent słyszy „Nie zapisano kopii” i przy powtórce robi drugą."
@@ -314,42 +342,45 @@
       "co": "Pierwsza praca weszła na ekran, przy drugiej zmieniasz rysunek. Agent słyszy „Nic nie zmieniono”."
     }
   },
-  "potwierdzono": "040ea1f177e3",
+  "potwierdzono": "cf8f12943abf",
   "skroty": {
-    "aplikacja/serwer/src/agent/most.ts#nowyMost": "3284f7c1233b532f",
-    "aplikacja/serwer/src/agent/okno-programu.ts#TYLKO_CZYTA": "81481c8f4f00e355",
+    "aplikacja/serwer/src/agent/most.ts#nowyMost": "2568f2cb6a2437b3",
     "aplikacja/serwer/src/agent/okno-programu.ts#bezOkna": "d3c8908379f4d240",
-    "aplikacja/serwer/src/agent/okno-programu.ts#oknoProgramu": "a590d3f34e04ac52",
+    "aplikacja/serwer/src/agent/okno-programu.ts#oknoProgramu": "8e3ee15b25f1bdfc",
     "aplikacja/serwer/src/agent/index.ts#utworzAgenta": "68b8584badc1f02b",
     "aplikacja/web/src/agent/okno.ts#ustawIdOkna": "222286f67b37e302",
     "aplikacja/web/src/agent/okno.ts#trwaGest": "33e434a55734d323",
     "aplikacja/web/src/agent/okno.ts#koniecGestu": "52965a9ab1ec313c",
-    "aplikacja/web/src/agent/okno.ts#zapiszZmiane": "7662066aa9ae704d",
+    "aplikacja/web/src/agent/okno.ts#zapiszZmiane": "3107e4711d08c397",
     "aplikacja/web/src/agent/okno.ts#wHistorii": "fd6b39df3e2209fb",
-    "aplikacja/web/src/agent/okno.ts#poOtwarciu": "bf88e578ad3b3a12",
-    "aplikacja/web/src/agent/okno.ts#otworzTresc": "d41ed82da6559774",
-    "aplikacja/web/src/agent/okno.ts#usunZapisany": "f90ba4cffbed5947",
-    "aplikacja/web/src/agent/okno.ts#wykonaj": "d87acdb3c8c38aed",
+    "aplikacja/web/src/agent/okno.ts#poOtwarciu": "7ac987a01f3aa860",
+    "aplikacja/web/src/agent/okno.ts#otworzTresc": "e5fbe4ac95677703",
+    "aplikacja/web/src/agent/okno.ts#PO_USUNIECIU": "a8adb668639592ca",
+    "aplikacja/web/src/agent/okno.ts#usunZapisany": "3c125a7fcaee191f",
+    "aplikacja/web/src/agent/okno.ts#wykonaj": "32e4f036cede6e94",
     "aplikacja/web/src/agent/polaczenie.ts#rozlacz": "5cb2397ed6d25b9d",
     "aplikacja/web/src/agent/polaczenie.ts#polacz": "3924ac739dfc02da",
-    "aplikacja/web/src/agent/polaczenie.ts#obsluz": "4d70d75b0ae9f4b4",
-    "aplikacja/web/src/api/powiadomienia.tsx#powiadom": "0e42b1932b87b52f",
+    "aplikacja/web/src/agent/polaczenie.ts#obsluz": "37dad13e1a060f64",
+    "aplikacja/web/src/api/powiadomienia.tsx#zapytaj": "9efa90c8877600b4",
     "aplikacja/web/src/api/zapis.ts#zamienPoZapisie": "d20634333f919017",
     "aplikacja/web/src/api/zapis.ts#otworzOdAgenta": "4973fce91145e2da",
     "aplikacja/web/src/api/zapis.ts#otworzZapisanyOdAgenta": "29d84c023f0803ee",
     "aplikacja/web/src/api/zapis.ts#zapisz": "a5c35179db061377",
     "aplikacja/web/src/api/zapis.ts#zapiszJako": "a56a78be0a9e0daf",
-    "aplikacja/web/src/api/zapis.ts#wyslijToCoNaEkranie": "53b5bce993cdae56",
-    "aplikacja/web/src/api/zapis.ts#usunZListy": "6f74025030e978da",
+    "aplikacja/web/src/api/zapis.ts#wyslijToCoNaEkranie": "e726fdd663d14981",
+    "aplikacja/web/src/api/zapis.ts#usunZListy": "8876f6f4abf8c4f6",
     "pakiety/narzedzia/src/okno.ts#CZEKAJ_NA_OKNO_MS": "54cb026292b7973f",
     "pakiety/narzedzia/src/okno.ts#CZEKAJ_NA_CZLOWIEKA_MS": "1351dd5659998949",
     "pakiety/narzedzia/src/okno.ts#CZEKAJ_NA_GEST_MS": "d410441142c7185d",
     "pakiety/narzedzia/src/okno.ts#czekaNaCzlowieka": "c059ad0abe8822ea",
-    "pakiety/narzedzia/src/okno.ts#KOMUNIKATY": "426b3b41d299ec7f",
-    "pakiety/narzedzia/src/czytaj.ts#czytaj": "5a3d1cc5a56b8930",
-    "pakiety/narzedzia/src/czytaj.ts#zrobione": "85cc408bc221a052",
+    "pakiety/narzedzia/src/okno.ts#KOMUNIKATY": "daffc9e6e52a7198",
+    "pakiety/narzedzia/src/okno.ts#tylkoCzyta": "b90cd00bbc7342dc",
+    "pakiety/narzedzia/src/okno.ts#ZAPAS_NA_ODPOWIEDZ_MS": "c65960696d6915c6",
+    "pakiety/narzedzia/src/czytaj.ts#czytaj": "6b44e41434387904",
+    "pakiety/narzedzia/src/czytaj.ts#zrobione": "eff3c23c653953f9",
     "pakiety/narzedzia/src/narzedzia/dokument.ts#dokument": "3eb401f4d4879e38",
     "pakiety/narzedzia/src/narzedzia/zmien.ts#zmien": "64eff8759f179e5a",
-    "pakiety/narzedzia/src/narzedzia/zadanie.ts#zadanie": "835a1632850ca183"
+    "pakiety/narzedzia/src/narzedzia/zadanie.ts#zadanie": "835a1632850ca183",
+    "aplikacja/web/src/api/pytanie.ts#pytanieZTerminem": "973c38de6f641787"
   }
 }

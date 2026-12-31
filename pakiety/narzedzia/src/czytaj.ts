@@ -4,7 +4,7 @@ import { trescZOkna } from './czytnik.ts';
 import { czemuPusto } from './pusty.ts';
 import { oknoWersji, KOMUNIKATY, zWersja, type Migawka, type Odpowiedz, type Zlecajacy } from './okno.ts';
 import { BladNarzedzia, type OknoOdczytu } from './typ.ts';
-import { cudze, idy, zdanie } from './zdanie.ts';
+import { cudze, idy, nic, zdanie } from './zdanie.ts';
 
 export type Otwarty = Omit<Migawka, 'tresc'> & { tresc: Tresc; cel: Cel };
 
@@ -23,7 +23,7 @@ export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOd
 
   if (m.stan === 'brakOkna') throw new BladNarzedzia(KOMUNIKATY.brakOkna(m.adres));
 
-  if (m.stan === 'odmowa') throw new BladNarzedzia(m.powod);
+  if (m.stan === 'odmowa' || m.stan === 'nieWiadomo') throw new BladNarzedzia(m.powod);
 
   if (m.stan !== 'migawka') throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);
 
@@ -44,10 +44,11 @@ export function zrobione(o: Odpowiedz): string {
   switch (o.stan) {
     case 'zrobiono':
     case 'ekran': return o.wersja;
-    case 'konflikt': throw new BladNarzedzia(zdanie`Nic nie zmieniono. Dokument ma już wersję ${idy([o.wersja])}, bo ${o.zmieniono}. Wywołaj stan i zdecyduj, czy zmiana nadal ma sens.`);
+    case 'konflikt': throw new BladNarzedzia(nic`Nic nie zmieniono. Dokument ma już wersję ${idy([o.wersja])}, bo ${o.zmieniono}. Wywołaj stan i zdecyduj, czy zmiana nadal ma sens.`);
     case 'zajete': throw new BladNarzedzia(KOMUNIKATY.zajete);
-    case 'nic': throw new BladNarzedzia(zdanie`Nic się nie zmieniło: dokument jest już taki albo nie ma czego cofnąć.`);
-    case 'odmowa': throw new BladNarzedzia(o.powod);
+    case 'nic': throw new BladNarzedzia(nic`Nic się nie zmieniło: dokument jest już taki albo nie ma czego cofnąć.`);
+    case 'odmowa':
+    case 'nieWiadomo': throw new BladNarzedzia(o.powod);
     case 'brakOkna': throw new BladNarzedzia(KOMUNIKATY.brakOkna(o.adres));
     case 'migawka':
     case 'zapisane': throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);

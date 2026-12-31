@@ -1,6 +1,6 @@
 import { zJson } from '@strzemie/edycja/json';
 import { z } from 'zod';
-import { adresStrony, zdanie, zZdania, type Zdanie } from './zdanie.ts';
+import { adresStrony, nic, nieWiadomo, zdanie, zNicSieNieStalo, zNieWiadomo, type NicSieNieStalo, type NieWiadomo } from './zdanie.ts';
 
 export const LIMIT_TRESCI = 1024 * 1024;
 
@@ -9,6 +9,8 @@ export const CZEKAJ_NA_OKNO_MS = 15_000;
 export const CZEKAJ_NA_CZLOWIEKA_MS = 45_000;
 
 export const CZEKAJ_NA_GEST_MS = 2_000;
+
+export const ZAPAS_NA_ODPOWIEDZ_MS = 2_000;
 
 export const zIdOkna = z.string().regex(/^[a-z0-9]{1,12}$/);
 
@@ -68,6 +70,8 @@ export type Polecenie = z.infer<typeof zPolecenie>;
 
 export const czekaNaCzlowieka = ({ co }: Pick<Polecenie, 'co'>): boolean => co === 'usunZapisany';
 
+export const tylkoCzyta = ({ co }: Pick<Polecenie, 'co'>): boolean => co === 'migawka' || co === 'zapisane';
+
 export const oknoPolecenia = (p: Polecenie): string | undefined => ('wersja' in p ? oknoWersji(p.wersja) : p.okno);
 
 export const zEkran = z.object({
@@ -106,7 +110,8 @@ export const zOdpowiedz = z.discriminatedUnion('stan', [
   z.object({ stan: z.literal('konflikt'), wersja: zWersja, zmieniono: z.enum(POWODY_KONFLIKTU) }),
   z.object({ stan: z.literal('zajete') }),
   z.object({ stan: z.literal('nic') }),
-  z.object({ stan: z.literal('odmowa'), powod: zZdania }),
+  z.object({ stan: z.literal('odmowa'), powod: zNicSieNieStalo }),
+  z.object({ stan: z.literal('nieWiadomo'), powod: zNieWiadomo }),
   z.object({ stan: z.literal('brakOkna'), adres: z.string() }),
   z.object({ stan: z.literal('zapisane'), lista: z.array(zZapisany) }),
   z.object({ stan: z.literal('ekran'), wersja: zWersja, ekran: zEkran, zrzut: z.object({ typ: z.string(), base64: z.string() }).optional() }),
@@ -125,17 +130,27 @@ export interface Okno {
   wykonaj(polecenie: Polecenie, zlecajacy: Zlecajacy): Promise<Odpowiedz>;
 }
 
-export const odmowa = (powod: Zdanie): Odpowiedz => ({ stan: 'odmowa', powod });
+export type Odmowa = Extract<Odpowiedz, { stan: 'odmowa' }>;
+
+export type Niepewna = Extract<Odpowiedz, { stan: 'nieWiadomo' }>;
+
+export const odmowa = (powod: NicSieNieStalo): Odmowa => ({ stan: 'odmowa', powod });
+
+export const niepewna = (powod: NieWiadomo): Niepewna => ({ stan: 'nieWiadomo', powod });
+
+export const NIE_POWTARZAJ = zdanie`Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj.`;
 
 export const KOMUNIKATY = {
-  wylaczony: zdanie`Agent jest wyłączony w Strzemieniu. Poproś użytkownika, żeby go włączył: menu pod nazwą, Agent.`,
+  wylaczony: nic`Agent jest wyłączony w Strzemieniu. Poproś użytkownika, żeby go włączył: menu pod nazwą, Agent.`,
   brakOkna: (adres: string) => zdanie`Strzemię działa, ale żadne jego okno nie jest otwarte. Poproś użytkownika, żeby otworzył ${adresStrony(adres)}, i wywołaj stan jeszcze raz.`,
-  nieMaTegoOkna: zdanie`Tego okna już nie ma: zamknięto je albo odświeżono. Nic nie zrobiono. Wywołaj stan i użyj nowej wersji.`,
-  zamknietoWTrakcie: zdanie`Okno zamknięto albo odświeżono w trakcie. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.`,
-  nicNieOtwarto: (adres: string | null): Zdanie => zdanie`${adres === null ? zdanie`Strzemię nie jest uruchomione` : zdanie`Strzemię działa pod adresem ${adresStrony(adres)}, ale nikt go nie otworzył`}, więc nie wiadomo, nad czym pracuje użytkownik. Nic nie policzono. Poproś użytkownika, żeby otworzył Strzemię, albo zacznij nowy dokument przez dokument.`,
-  programZamkniety: zdanie`Strzemię zostało zamknięte razem z dokumentem, na którym pracujesz. Nic nie policzono i nic nie zmieniono. Poproś użytkownika, żeby je uruchomił i otworzył jego okno, a potem wywołaj stan.`,
-  nieOdpowiada: zdanie`Okno nie odpowiedziało na czas. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.`,
-  czlowiekNieOdpowiedzial: zdanie`Użytkownik nie potwierdził tego w oknie Strzemienia. Nic nie zrobiono.`,
-  zajete: zdanie`Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.`,
-  zadanieStudenta: zdanie`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam.`,
+  nieMaTegoOkna: nic`Tego okna już nie ma: zamknięto je albo odświeżono. Nic nie zrobiono. Wywołaj stan i użyj nowej wersji.`,
+  zamknietoWTrakcie: nieWiadomo(zdanie`Okno zamknięto albo odświeżono w trakcie. ${NIE_POWTARZAJ}`),
+  nicNieOtwarto: (adres: string | null): NicSieNieStalo => nic`${adres === null ? zdanie`Strzemię nie jest uruchomione` : zdanie`Strzemię działa pod adresem ${adresStrony(adres)}, ale nikt go nie otworzył`}, więc nie wiadomo, nad czym pracuje użytkownik. Nic nie policzono. Poproś użytkownika, żeby otworzył Strzemię, albo zacznij nowy dokument przez dokument.`,
+  programZamkniety: nic`Strzemię zostało zamknięte razem z dokumentem, na którym pracujesz. Nic nie policzono i nic nie zmieniono. Poproś użytkownika, żeby je uruchomił i otworzył jego okno, a potem wywołaj stan.`,
+  nieOdpowiada: nieWiadomo(zdanie`Okno nie odpowiedziało na czas. ${NIE_POWTARZAJ}`),
+  czlowiekNieOdpowiedzial: nic`Użytkownik nie potwierdził tego w oknie Strzemienia. Nic nie zrobiono.`,
+  czlowiekMogl: nieWiadomo(zdanie`Użytkownik nie odpowiedział na czas albo usuwanie jeszcze trwa. ${NIE_POWTARZAJ}`),
+  nieWiadomoCzyUsunieto: nieWiadomo(zdanie`Serwer Strzemienia nie potwierdził usunięcia. ${NIE_POWTARZAJ}`),
+  zajete: nic`Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.`,
+  zadanieStudenta: nic`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam.`,
 } as const;

@@ -10,7 +10,7 @@ import { dodano, krotko, ustawiono, usunieto, wartoscPola } from '../slowami.ts'
 import { kluczPropozycji, odczytajIdPropozycji, policzPropozycje } from '../propozycje.ts';
 import { BladNarzedzia, narzedzie, type Propozycje } from '../typ.ts';
 import { werdykt, zWerdykt } from '../wspolne.ts';
-import { cudze, zdanie } from '../zdanie.ts';
+import { cudze, nic, zdanie } from '../zdanie.ts';
 
 const element = z.string().optional().describe('rygiel, słup albo stopa ramy, element stropu');
 
@@ -51,7 +51,7 @@ function ustaw(c: Cel, tresc: Tresc, { element: gdzieJest, gdzie, wartosc }: Ext
 
   if (!bezSkutku || (bylo === undefined && wartosc === null)) return po;
   const ile = bylo === undefined || jestLista(bylo) || jestPolami(bylo) ? zdanie`` : zdanie`: ${cudze(krotko(bylo))}`;
-  throw new BladNarzedzia(zdanie`Nic nie zmieniono. ${cudze(gdzie)} zostaje bez zmian${ile}. Program liczy to sam albo nie przyjmuje tej wartości.`);
+  throw new BladNarzedzia(nic`Nic nie zmieniono. ${cudze(gdzie)} zostaje bez zmian${ile}. Program liczy to sam albo nie przyjmuje tej wartości.`);
 }
 
 function wykonajJedno(przed: Tresc, { tresc, opisy, dodane }: Praca, d: Dzialanie, wersja: string, propozycje: Propozycje, nr: number): Praca {

@@ -3,9 +3,9 @@ import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edyc
 import { projektStartowy } from '@strzemie/silnik';
 import { wczytanaTresc } from './czytnik.ts';
 import { KOMUNIKATY, odmowa, oknoPolecenia, type Odpowiedz, type Okno, type Polecenie, type PowodKonfliktu } from './okno.ts';
-import { zdanie } from './zdanie.ts';
+import { nic } from './zdanie.ts';
 
-const BRAK_OKNA = zdanie`To działa tylko w oknie Strzemienia, a żadne nie jest otwarte. Poproś użytkownika, żeby uruchomił i otworzył Strzemię.`;
+const BRAK_OKNA = nic`To działa tylko w oknie Strzemienia, a żadne nie jest otwarte. Poproś użytkownika, żeby uruchomił i otworzył Strzemię.`;
 
 export interface OknoWPamieci extends Okno {
   tresc(): Tresc;

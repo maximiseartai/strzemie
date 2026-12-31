@@ -1,4 +1,4 @@
-import { KOMUNIKATY, odmowa, oknoWPamieci, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
+import { KOMUNIKATY, niepewna, oknoWPamieci, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import { nowyProjekt } from '@strzemie/silnik';
 import { z } from 'zod';
 import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from '../../../serwer/src/agent/dowod.ts';
@@ -47,7 +47,7 @@ export class Przenoszenie {
     OtwarcieWrocilo: (r) => this.wraca(r),
     KonfliktWrocil: (r) => this.wraca(r),
     PrzenoszenieBezOdpowiedzi: (r) => {
-      r.wDrodze = odmowa(KOMUNIKATY.nieOdpowiada);
+      r.wDrodze = niepewna(KOMUNIKATY.nieOdpowiada);
 
       return this.wraca(r);
     },
@@ -92,7 +92,7 @@ export class Przenoszenie {
   }
 
   private static krokRozmowy({ pytanie, wDrodze, wynik }: Rozmowa): string {
-    if (wynik) return wynik.stan === 'migawka' ? 'przeniesiono' : wynik.stan === 'odmowa' ? 'nieWiadomo' : wynik.stan;
+    if (wynik) return wynik.stan === 'migawka' ? 'przeniesiono' : wynik.stan;
 
     if (!pytanie) return 'wolna';
 
