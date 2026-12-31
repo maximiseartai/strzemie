@@ -218,6 +218,11 @@
     --kolumny: 3;
   }
 }
+@container lewy (max-width: 18em) {
+  .wybor[data-kolumny='3'] {
+    --kolumny: 2;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .opcja:active,
   .wyniki > button:active {
