@@ -54,3 +54,14 @@ test('ekran startowy mieści się cały na małym laptopie, razem z pytaniem i o
   await expect(page.getByRole('button', { name: 'Narysuj sam' })).toBeInViewport({ ratio: 1 });
   expect((await coWidac(page)).bledy).toEqual([]);
 });
+
+for (const karta of ['Rama z projektu', 'Rama w 3D']) {
+  test(`${karta}: na wykresach małego laptopa liczby się nie zlewają, a pod momentem widać tytuł następnego wykresu`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: karta, exact: true }).click();
+    await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: 'Wykresy' }).click();
+    await expect(page.getByText(/siła poprzeczna, kN$/i)).toBeInViewport({ ratio: 1 });
+    await stoi(page);
+    expect(await bledyOdstepow(page)).toEqual([]);
+  });
+}
