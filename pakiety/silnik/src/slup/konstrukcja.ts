@@ -1,3 +1,4 @@
+import { wZalaczniku } from '../dane/parametry-krajowe.ts';
 import { minOdstepPretow } from '../przekroj/prety.ts';
 import { otulinaSlupa } from '../otulina.ts';
 import { pl, sprawdzenie, tex, texKrotko as t, wGore, zeroJedynkowe } from '../sgn/wspolne.ts';
@@ -7,7 +8,7 @@ import type { GeometriaSlupa, PretSlupa } from './przekroj.ts';
 
 const FI_MIN = 6;
 
-const SKAD_FI_MIN = 'Tyle podaje załącznik krajowy (NA.2.7 w Ap3:2018), a sama norma zaleca 8 mm.';
+const SKAD_FI_MIN = `Tyle podaje załącznik krajowy (${wZalaczniku('9.5.2(1)')}), a sama norma zaleca 8 mm.`;
 
 /** (9.12N) i 9.5.2(3). */
 const [Z_SILY, RHO_MIN, RHO_MAX, RHO_MAX_ZAKLAD] = [0.1, 0.002, 0.04, 0.08];

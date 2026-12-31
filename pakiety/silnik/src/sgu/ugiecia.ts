@@ -87,6 +87,8 @@ export function ugieciaPrzesel(model: Model, ugiecie: Tablica, strzalka = 0, bok
   return { przesla, wykorzystanie };
 }
 
+export const K_SMUKLOSCI = { swobodne: 1, skrajne: 1.3, srodkowe: 1.5, wspornik: 0.4 } as const;
+
 /**
  * Podstawowa smukłość graniczna (7.16) dla σs = 310 MPa.
  * @param ro stopień zbrojenia rozciąganego, `roPrim` ściskanego
@@ -184,15 +186,15 @@ export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacj
 
 /** Tablica 7.4N: wspornik 0,4, przęsło swobodne 1,0, skrajne 1,3, wewnętrzne 1,5. */
 function wspolczynnikK(model: Model, { rodzaj, prowadzony, konce }: Przeslo, numer: number): number {
-  if (rodzaj !== 'przeslo' && !prowadzony) return 0.4;
+  if (rodzaj !== 'przeslo' && !prowadzony) return K_SMUKLOSCI.wspornik;
   const podzial = podzialZginania(model);
-  if (!podzial.ok) return 1;
+  if (!podzial.ok) return K_SMUKLOSCI.swobodne;
   const { przesla } = podzial.wartosc;
   const sasiednie = [przesla[numer - 2], przesla[numer]];
   // Przegub w przęśle zabiera mu pomoc sąsiada. O tym, jak bardzo, tablica nie mówi, więc bierzemy przęsło swobodne.
-  if (model.projekt.belka.przeguby?.some((g) => g.zwalnia.obrot && g.x >= model.x[konce[0].prawa]! - 1e-6 && g.x <= (model.x[konce[1].lewa] ?? 0) + 1e-6)) return 1;
+  if (model.projekt.belka.przeguby?.some((g) => g.zwalnia.obrot && g.x >= model.x[konce[0].prawa]! - 1e-6 && g.x <= (model.x[konce[1].lewa] ?? 0) + 1e-6)) return K_SMUKLOSCI.swobodne;
   // Podpora, która tylko hamuje obrót, pomaga mniej niż ciągłość, na którą liczy tablica.
   const ciagly = konce.map((w, i) => (w.sztywnoscObrotu === Infinity && w.sztywnosc > 0) || (w.sztywnosc > 0 && sasiednie[i]?.rodzaj === 'przeslo'));
   const ciagle = prowadzony ? 2 * Number(ciagly.some(Boolean)) : Number(ciagly[0]) + Number(ciagly[1]);
-  return [1, 1.3, 1.5][ciagle]!;
+  return ciagle === 0 ? K_SMUKLOSCI.swobodne : ciagle === 1 ? K_SMUKLOSCI.skrajne : K_SMUKLOSCI.srodkowe;
 }
