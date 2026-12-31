@@ -38,7 +38,7 @@ Przejęty kawałek cudzego kodu ma jeden wiersz: `// Licencja MIT, © 2026 Autor
 
 ## Zanim zmiana trafi do main
 
-1. W trakcie pracy: `npm run szybko`, czyli typy, lint i testy dotknięte zmianą. Hook przed commitem sprawdza typy i lint.
+1. W trakcie pracy: `npm run szybko`, czyli typy, lint i testy dotknięte zmianą. Hook przed commitem sprawdza typy i lint. Więcej niż 60 plików z testami naraz liczy GitHub: `npm run zdalnie`, domyślnie wszystkie testy, typy, lint i budowa, a po nazwie także `przegladarka`, `weryfikacja`, `pulpit`, `szybkosc`. Trwa 2–3 minuty i nie wysyła maili.
 2. Przed oddaniem wciągnij bieżący main i zapisz commit.
 3. Koordynator wypycha commit na gałąź kandydata i uruchamia `npm run bramka`. Wszystko liczy GitHub na tym samym commicie: testy, szybkość wobec main, ekrany w Chromium i gotowy program na Windowsie i Linuksie. Na komputerze nic nie biegnie, a pojedyncze sprawdzenie można puścić u siebie po nazwie, na przykład `npm run bramka -- szybkosc`. Do main wchodzi tylko commit, przy którym wypisała PASS.
 4. Test e2e pada tylko na GitHubie albo raz na jakiś czas: `npm run proba -- <plik testu>[:wiersz] --ile 40`. Puszcza go na maszynach GitHuba, mówi, ile razy przeszedł, i pokazuje zdarzenia przed porażką. Na Macu przeglądarki biegną po jednych w całym systemie: `npm run test:e2e -- --project=chromium <plik testu>`, a układ na małym laptopie z `--project=maly-laptop`. Kto zastanie zamek, używa próby.

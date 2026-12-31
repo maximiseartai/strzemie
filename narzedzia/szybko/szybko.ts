@@ -32,8 +32,14 @@ const [dobreTypyILint, testyDla] = await Promise.all([puscNaraz(...TYPY_I_LINT),
 
 const { wszystkie, dlaczego, testy } = wybierzTesty(zmienione, testyDla);
 
-console.log(`Testy: ${wszystkie ? 'wszystkie' : 'dotknięte zmianą'}, bo ${dlaczego}. Przeglądarkę i weryfikację sprawdzi bramka.`);
+console.log(`Testy: ${wszystkie ? 'wszystkie' : 'dotknięte zmianą'}, bo ${dlaczego}. ${wszystkie ? 'Liczy je GitHub.' : 'Przeglądarkę i weryfikację sprawdzi bramka.'}`);
 
-const kodTestow = wszystkie || testy.length > 0 ? spawnSync('npx', ['vitest', 'run', '--maxWorkers=4', ...testy], { stdio: 'inherit' }).status : 0;
+const puscTesty = (): number | null => {
+  if (wszystkie) return spawnSync(process.execPath, ['narzedzia/zdalnie/zdalnie.ts', 'testy', '--z-niezapisanymi'], { stdio: 'inherit' }).status;
+
+  return testy.length > 0 ? spawnSync('npx', ['vitest', 'run', '--maxWorkers=4', ...testy], { stdio: 'inherit', env: { ...process.env, STRZEMIE_WSZYSTKO_TUTAJ: '1' } }).status : 0;
+};
+
+const kodTestow = puscTesty();
 
 process.exitCode = dobreTypyILint && kodTestow === 0 ? 0 : 1;
