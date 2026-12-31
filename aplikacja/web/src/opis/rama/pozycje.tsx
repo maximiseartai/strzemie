@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ramaWKombinacjach, zestawZKombinacji, type ElementSlup, type ElementStopa, type KombinacjaRamy, type KomorkaRygla, type SlupUkladu, type StopaUkladu, type Uklad } from '@strzemie/uklady';
+import { odmiana } from '../../dane/opisy.ts';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { Kawalki } from '../../notka/Strony.tsx';
@@ -8,6 +9,7 @@ import { dlugoscCiagu, pret } from '../../uklad/model.ts';
 import { najgorszeSlupy, najgorszeStopy, najwiekszyMomentRygla, SKRAJNE_SLUPA, ZESTAW_STOPY, zPlaszczyzny } from '../../uklad/zestawienia.ts';
 import type { PozycjaKartki, WierszListy } from '../kartka.ts';
 import { ObciazeniaPreta } from './obciazenia.tsx';
+import { geometriaSamegoSlupa, PodaneSilySlupa, PodaneSilyStopy } from './samodzielny.tsx';
 import { kombinacjaSlowami } from './spis.ts';
 import { modul, naKartki } from './Tabele.tsx';
 import type { OpisRamy, PozycjaRamy } from './tresc.ts';
@@ -56,22 +58,23 @@ function numeryWSkrocie({ zestawienia: z }: OpisRamy, e: ElementSlup, s: SlupUkl
 }
 
 function zestawySlupa(o: OpisRamy, e: ElementSlup, s: SlupUkladu, pelne: boolean): ReactNode[] {
-  const { u } = o;
+  const { u, samodzielny } = o;
   const { dane, wynik, mnozniki, strony } = s;
-  const kombinacja = wKombinacjach(u, e);
-  const [dol, gora] = [pret(u, e.prety[0]!).od, pret(u, e.prety.at(-1)!).do];
+  const kombinacja: Kombinacja = samodzielny ? () => '' : wKombinacjach(u, e);
+  const zeZnakiem = (M: number): string => liczba(samodzielny ? -M : M, 'moment');
+  const [dol, gora] = samodzielny ? ['na dole', 'u góry'] : [`przy ${pret(u, e.prety[0]!).od}`, `przy ${pret(u, e.prety.at(-1)!).do}`];
   const wBok = dane.zestawy.some(({ bok }) => Math.max(Math.abs(bok.poczatek), Math.abs(bok.koniec)) > 0.05);
   const widoczne = pelne ? null : numeryWSkrocie(o, e, s);
 
   return naKartki({
-    nazwa: 'Zestawy sił z poz. 1, obliczeniowe',
+    nazwa: samodzielny ? 'Siły w słupie w każdym zestawie, obliczeniowe' : 'Zestawy sił z poz. 1, obliczeniowe',
     dopisek: widoczne && widoczne.size < dane.zestawy.length ? `Słup sprawdza ${dane.zestawy.length} zestawów. Tu są skrajne i ten, który decyduje, a w pełnych krokach wszystkie.` : `Słup sprawdza wszystkie te zestawy, razem ${dane.zestawy.length}.`,
-    naglowek: <tr><th scope="col">Zestaw</th><th scope="col">N, kN</th><th scope="col">M przy {dol}, kNm</th><th scope="col">M przy {gora}, kNm</th>{wBok ? <><th scope="col">M<sub>z</sub> przy {dol}</th><th scope="col">M<sub>z</sub> przy {gora}</th></> : null}<th scope="col">V, kN</th><th scope="col">Wykorzystanie</th></tr>,
+    naglowek: <tr><th scope="col">Zestaw</th><th scope="col">N, kN</th><th scope="col">M {dol}, kNm</th><th scope="col">M {gora}, kNm</th>{wBok ? <><th scope="col">M<sub>z</sub> {dol}</th><th scope="col">M<sub>z</sub> {gora}</th></> : null}<th scope="col">V, kN</th><th scope="col">Wykorzystanie</th></tr>,
     wiersze: dane.zestawy.flatMap((z, i) => (widoczne && !widoczne.has(i) ? [] : [
       <tr key={z.id}>
         <th scope="row">{i === wynik.miarodajny ? <b>{z.nazwa}, decyduje</b> : z.nazwa}<small>{kombinacja({ mnozniki: mnozniki[i]!, strona: strony[i]! })}</small></th>
-        <td>{liczba(z.N, 'sila')}</td><td>{liczba(z.pion.poczatek, 'moment')}</td><td>{liczba(z.pion.koniec, 'moment')}</td>
-        {wBok ? <><td>{liczba(z.bok.poczatek, 'moment')}</td><td>{liczba(z.bok.koniec, 'moment')}</td></> : null}
+        <td>{liczba(z.N, 'sila')}</td><td>{zeZnakiem(z.pion.poczatek)}</td><td>{zeZnakiem(z.pion.koniec)}</td>
+        {wBok ? <><td>{zeZnakiem(z.bok.poczatek)}</td><td>{zeZnakiem(z.bok.koniec)}</td></> : null}
         <td>{liczba(z.V?.pion ?? NaN, 'sila')}</td><td><b>{wykorzystanie(wynik.zestawy[i]!.wytezenie)}</b></td>
       </tr>,
     ])),
@@ -102,19 +105,18 @@ function zebranieStopy({ element, dane, wynik: { kombinacje, ciezar } }: Policzo
   const wlasne = [{ nazwa: 'Ciężar stopy', sila: ciezar.beton }, { nazwa: 'Słup między stopą a posadzką', sila: ciezar.slup }, { nazwa: 'Grunt nad stopą', sila: ciezar.zasypka }, { nazwa: 'Naziom', sila: ciezar.naziom }].filter((q) => q.sila > 0);
 
   return (
-    <Kawalki>
-      <TabelaNaKartki
-        nazwa="W spodzie stopy, przy największej sile"
-        naglowek={<tr><th scope="col">Obciążenie</th><th scope="col">Charakterystyczne, kN</th><th scope="col">γ</th><th scope="col">Obliczeniowe, kN</th></tr>}
-        wiersze={[
-          <tr key="slup"><th scope="row">Siła ze słupa<small>{element.sily[naj.zestaw]!.nazwa}</small></th><td>–</td><td>–</td><td>{liczba(naj.obliczeniowe.slup.V, 'sila')}</td></tr>,
-          ...wlasne.map((q) => <tr key={q.nazwa}><th scope="row">{q.nazwa}</th><td>{liczba(q.sila, 'sila')}</td><td>{zapis(g, 2)}</td><td>{liczba(q.sila * g, 'sila')}</td></tr>),
-          ...(ciezar.wypor > 0 ? [<tr key="wypor"><th scope="row">Wypór wody</th><td>{liczba(-ciezar.wypor, 'sila')}</td><td>–</td><td>{liczba(naj.obliczeniowe.efektywne.V - naj.obliczeniowe.calkowite.V, 'sila')}</td></tr>] : []),
-          <tr key="razem"><th scope="row"><b>Razem</b></th><td /><td /><td><b>{liczba(naj.obliczeniowe.efektywne.V, 'sila')}</b></td></tr>,
-        ]}
-        dopisek={`Stopa ma ${zJednostka(dane.stopa.glebokosc, 'polozenie')} do spodu, licząc od posadzki. Sprawdza ${kombinacje.length} układów sił, a nie tylko ten.`}
-      />
-    </Kawalki>
+    <TabelaNaKartki
+      key="zebranie"
+      nazwa="W spodzie stopy, przy największej sile"
+      naglowek={<tr><th scope="col">Obciążenie</th><th scope="col">Charakterystyczne, kN</th><th scope="col">γ</th><th scope="col">Obliczeniowe, kN</th></tr>}
+      wiersze={[
+        <tr key="slup"><th scope="row">Siła ze słupa<small>{element.sily[naj.zestaw]!.nazwa}</small></th><td>–</td><td>–</td><td>{liczba(naj.obliczeniowe.slup.V, 'sila')}</td></tr>,
+        ...wlasne.map((q) => <tr key={q.nazwa}><th scope="row">{q.nazwa}</th><td>{liczba(q.sila, 'sila')}</td><td>{zapis(g, 2)}</td><td>{liczba(q.sila * g, 'sila')}</td></tr>),
+        ...(ciezar.wypor > 0 ? [<tr key="wypor"><th scope="row">Wypór wody</th><td>{liczba(-ciezar.wypor, 'sila')}</td><td>–</td><td>{liczba(naj.obliczeniowe.efektywne.V - naj.obliczeniowe.calkowite.V, 'sila')}</td></tr>] : []),
+        <tr key="razem"><th scope="row"><b>Razem</b></th><td /><td /><td><b>{liczba(naj.obliczeniowe.efektywne.V, 'sila')}</b></td></tr>,
+      ]}
+      dopisek={`Stopa ma ${zJednostka(dane.stopa.glebokosc, 'polozenie')} do spodu, licząc od terenu. Sprawdza ${kombinacje.length} ${odmiana(kombinacje.length, 'układ', 'układy', 'układów')} sił${kombinacje.length > 1 ? ', a nie tylko ten' : ''}.`}
+    />
   );
 }
 
@@ -139,10 +141,11 @@ const geometriaSlupa = (u: Uklad, e: ElementSlup): WierszListy[] => [
   ['Wysokość', zJednostka(dlugoscCiagu(u, e.prety), 'polozenie')], ['Między węzłami', `${pret(u, e.prety[0]!).od} i ${pret(u, e.prety.at(-1)!).do}`],
 ];
 
-function geometriaStopy({ stopa: { stopnie } }: ElementStopa): WierszListy[] {
+function geometriaStopy({ stopa: { stopnie, rodzaj } }: ElementStopa, samodzielny: boolean): WierszListy[] {
   const { L, B } = stopnie[0]!;
+  const podstawa: WierszListy = rodzaj === 'lawa' ? ['Szerokość', `${zapis(B, 2)}\u202fm, liczona na metr długości`] : ['Podstawa', `${zapis(B, 2)} × ${zapis(L, 2)}\u202fm, B × L${samodzielny ? '' : ', L leży wzdłuż ramy'}`];
 
-  return [['Podstawa', `${zapis(B, 2)} × ${zapis(L, 2)}\u202fm, L leży wzdłuż ramy`], ['Wysokość', zJednostka(stopnie.reduce((h, s) => h + s.h, 0), 'polozenie')]];
+  return [podstawa, ['Wysokość', zJednostka(stopnie.reduce((h, s) => h + s.h, 0), 'polozenie')]];
 }
 
 const NIC = <Kawalki><p>Bez wyniku.</p></Kawalki>;
@@ -150,24 +153,28 @@ const NIC = <Kawalki><p>Bez wyniku.</p></Kawalki>;
 type TrescElementu = Pick<PozycjaKartki, 'geometria' | 'obciazenia' | 'silyPrzedWykresami'>;
 
 function tresc(o: OpisRamy, { element: e, rachunek: r }: PozycjaRamy, pelne: boolean): TrescElementu {
-  const { u, bezSchematow: w } = o;
+  const { u, bezSchematow: w, samodzielny } = o;
 
   if (e.rodzaj === 'stopa') {
     const s = r.rodzaj === 'stopa' && r.wynik?.ok ? r.wynik : null;
 
-    return { geometria: geometriaStopy(e), obciazenia: s ? zebranieStopy(s) : NIC, silyPrzedWykresami: [...silyStopy(o, e), ...(s && pelne ? wszystkieUklady(s) : [])] };
+    return {
+      geometria: geometriaStopy(e, samodzielny),
+      obciazenia: s ? <Kawalki>{[...(samodzielny ? [<PodaneSilyStopy key="podane" s={s} />] : []), zebranieStopy(s)]}</Kawalki> : NIC,
+      silyPrzedWykresami: [...silyStopy(o, e), ...(s && (pelne || samodzielny) ? wszystkieUklady(s) : [])],
+    };
   }
 
   const obciazenia = w ? <ObciazeniaPreta u={u} w={w} idPreta={e.prety[0]!} /> : NIC;
 
   if (e.rodzaj === 'belka') return { geometria: [['Między węzłami', `${pret(u, e.prety[0]!).od} i ${pret(u, e.prety.at(-1)!).do}`]], obciazenia, silyPrzedWykresami: silyRygla(o, e.prety[0]!) };
 
-  return { geometria: geometriaSlupa(u, e), obciazenia, silyPrzedWykresami: r.rodzaj === 'slup' && r.wynik?.ok ? zestawySlupa(o, e, r.wynik, pelne) : [] };
+  return { geometria: samodzielny ? geometriaSamegoSlupa(u, e) : geometriaSlupa(u, e), obciazenia: samodzielny ? <Kawalki><PodaneSilySlupa u={u} /></Kawalki> : obciazenia, silyPrzedWykresami: r.rodzaj === 'slup' && r.wynik?.ok ? zestawySlupa(o, e, r.wynik, pelne) : [] };
 }
 
 export function kartkaRamy(o: OpisRamy, p: PozycjaRamy, pelne: boolean): PozycjaKartki {
   return {
     id: p.element.id, nr: p.nr, nazwa: p.nazwa, zdanie: p.zdanie, zle: p.zle, dopisek: p.przyklad ? 'Zbrojenie przykładowe, nikt go jeszcze nie dobrał.' : '', rachunek: p.rachunek, sprawdzenia: p.sprawdzenia,
-    odpornosc: p.element.rodzaj === 'slup' ? p.element.odpornosc : p.element.rodzaj === 'belka' ? (p.element.pozar?.wymagana ?? undefined) : undefined, wymiary: p.wymiary, silyPoWykresach: [], szerokoscPlytyM: undefined, silySaWTabeli: true, ...tresc(o, p, pelne),
+    odpornosc: p.element.rodzaj === 'slup' ? p.element.odpornosc : p.element.rodzaj === 'belka' ? (p.element.pozar?.wymagana ?? undefined) : undefined, wymiary: p.wymiary, silyPoWykresach: [], szerokoscPlytyM: undefined, silySaWTabeli: !o.samodzielny, ...tresc(o, p, pelne),
   };
 }

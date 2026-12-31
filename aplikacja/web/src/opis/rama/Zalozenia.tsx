@@ -10,6 +10,7 @@ import { Lista } from '../pozycja.tsx';
 import { decydujacy } from '../Zalozenia.tsx';
 import { nazwaMaterialu } from './przekroje.ts';
 import { RysunekRamy } from './Rysunek.tsx';
+import { materialyStopy } from './samodzielny.tsx';
 import { NR_RAMY, type OpisRamy, type PozycjaRamy } from './tresc.ts';
 
 const RYSUNEK_NAJWYZEJ_PX = 380;
@@ -31,12 +32,12 @@ const wytezenie = ({ sprawdzenia }: PozycjaRamy): string => {
   return s ? wykorzystanie(s.wytezenie) : '–';
 };
 
-function TabelaPozycji({ nazwa, pozycje }: OpisRamy) {
+function TabelaPozycji({ nazwa, pozycje, samodzielny }: OpisRamy) {
   return (
     <table className={notka.tabela}>
       <thead><tr><th scope="col">Poz.</th><th scope="col" className={notka.doLewej}>Element</th><th scope="col">Wymiary</th><th scope="col">Wykorzystanie</th><th scope="col" className={notka.doLewej}>Decyduje</th></tr></thead>
       <tbody>
-        <tr><td>{NR_RAMY}</td><th scope="row" className={notka.doLewej}>{nazwa}</th><td>–</td><td>–</td><td className={notka.doLewej}>daje siły pozostałym</td></tr>
+        {samodzielny ? null : <tr><td>{NR_RAMY}</td><th scope="row" className={notka.doLewej}>{nazwa}</th><td>–</td><td>–</td><td className={notka.doLewej}>daje siły pozostałym</td></tr>}
         {pozycje.map((p) => (
           <tr key={p.nr} data-status={p.zle ? 'przekroczone' : undefined}>
             <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{p.wymiary}</td><td><b>{wytezenie(p)}</b></td><td className={notka.doLewej}>{decydujacy(p.sprawdzenia)?.nazwa ?? ''}</td>
@@ -47,9 +48,14 @@ function TabelaPozycji({ nazwa, pozycje }: OpisRamy) {
   );
 }
 
+const ZAOKRAGLENIA: WierszListy = ['Zaokrąglenia', 'dopiero w zapisie, więc iloczyn liczb z kartki może się różnić na ostatnim miejscu'];
+
 const jedyne = (co: readonly string[]): string => [...new Set(co)].join(', ');
 
-function materialy({ u, pozycje }: OpisRamy): WierszListy[] {
+function materialy({ u, pozycje, samodzielny }: OpisRamy): WierszListy[] {
+  const [pierwszy] = pozycje;
+
+  if (samodzielny && pierwszy?.element.rodzaj === 'stopa') return [...materialyStopy(pierwszy.element), ZAOKRAGLENIA];
   const { alfaCC, gammaC, gammaS } = parametryWRamie(u);
 
   const elementy = pozycje.flatMap(({ element }) => (element.rodzaj === 'stopa' ? [] : [element]));
@@ -67,15 +73,15 @@ function materialy({ u, pozycje }: OpisRamy): WierszListy[] {
     ['Materiał', <Tekst key="m">{jedyne(betony)}</Tekst>],
     ...stale.map((s): WierszListy => ['Stal', <Tekst key="s">{`${s.gatunek}, f_yk = ${zJednostka(s.fyk, 'sigmaStali')}, do obliczeń f_yd = ${zapis(s.fyk / gammaS, 1)}\u202fMPa`}</Tekst>]),
     ...(ekspozycje ? [['Środowisko', ekspozycje] as const] : []),
-    ['Statyka', 'sprężysta, pierwszego rzędu, w osiach prętów, bez rys w betonie'],
-    ['Zaokrąglenia', 'dopiero w zapisie, więc iloczyn liczb z kartki może się różnić na ostatnim miejscu'],
+    ...(samodzielny ? [] : [['Statyka', 'sprężysta, pierwszego rzędu, w osiach prętów, bez rys w betonie'] as const]),
+    ZAOKRAGLENIA,
   ];
 }
 
 export function ZalozeniaRamy({ o, szerokosc }: { o: OpisRamy; szerokosc: number }) {
   return (
     <Kawalki>
-      {o.u.prety.length > 0 ? <RysunekRamy u={o.u} warstwa={{ co: 'plan', nazwyPretow: nazwyPretow(o) }} szer={szerokosc} najwyzej={RYSUNEK_NAJWYZEJ_PX} opis={`Schemat ramy: ${o.u.nazwa}`} /> : null}
+      {o.u.prety.length > 0 && !o.samodzielny ? <RysunekRamy u={o.u} warstwa={{ co: 'plan', nazwyPretow: nazwyPretow(o) }} szer={szerokosc} najwyzej={RYSUNEK_NAJWYZEJ_PX} opis={`Schemat ramy: ${o.u.nazwa}`} /> : null}
       {o.pozycje.length > 0 ? <TabelaPozycji {...o} /> : null}
       <Lista wiersze={materialy(o)} />
     </Kawalki>

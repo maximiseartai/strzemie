@@ -176,8 +176,10 @@ export const pokazSlup = (slup: string | null): void => useUklad.setState({ slup
 export function stopaNaEkranie({ uklad, pret, slup, stopa }: Pick<StanUkladu, 'uklad' | 'pret' | 'slup' | 'stopa'>): string | null {
   if (!uklad?.elementy || pret || slup !== null) return null;
   const stopy = uklad.elementy.flatMap((e) => (e.rodzaj === 'stopa' ? [e] : []));
-  return (uklad.prety.length === 1 && !uklad.obwiednia ? stopy[0] : stopy.find((e) => e.wezel === stopa))?.id ?? null;
+  return (jestSamaStopa(uklad) ? stopy[0] : stopy.find((e) => e.wezel === stopa))?.id ?? null;
 }
+
+export const jestSamaStopa = ({ prety, obwiednia, elementy }: Pick<Uklad, 'prety' | 'obwiednia' | 'elementy'>): boolean => prety.length === 1 && !obwiednia && elementy?.some((e) => e.rodzaj === 'stopa') === true;
 export const pokazStope = (stopa: string | null): void => useUklad.setState({ stopa, slup: null, gest: null });
 
 export function otworzPret(pret: OtwartyPret): void {

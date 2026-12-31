@@ -15,7 +15,7 @@ interface Wpis<T extends string> {
 }
 
 type Wczytaj = () => Promise<{ default: ComponentType }>;
-const wczytania: (() => Promise<unknown>)[] = [() => import('../notka/index.tsx'), () => import('../opis/index.tsx'), () => import('../opis/rama/index.tsx'), () => import('../uniesie/Belka.tsx')];
+const wczytania: (() => Promise<unknown>)[] = [() => import('../notka/index.tsx'), () => import('../opis/index.tsx'), () => import('../opis/rama/index.tsx'), () => import('../opis/powierzchnia/index.tsx'), () => import('../uniesie/Belka.tsx')];
 
 /** React trzyma napis o wczytywaniu co najmniej 300 ms, także dla kodu, który już jest. Pobrany widok omija więc `lazy` i otwiera się od razu. */
 function widok(wczytaj: Wczytaj): ComponentType {

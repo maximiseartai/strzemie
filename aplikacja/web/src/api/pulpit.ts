@@ -20,7 +20,7 @@ export function sluchajPulpitu(otworzNotke: () => void): void {
   const zKartkami = (zrob: () => void): void => {
     if (saKartki()) zrob();
     else if (wydruk() !== null) otworzNotke();
-    else powiadom({ tytul: 'Do druku jest na razie belka, rama i strop' });
+    else powiadom({ tytul: 'Najpierw coś narysuj' });
   };
   /** W polu tekstowym cofa się pisanie, a wszędzie indziej zmiana w projekcie. Tak samo rozdziela to skrót klawiszowy. */
   const wHistorii = (co: 'cofnij' | 'ponow'): void => {

@@ -46,6 +46,7 @@ function elementu(t: Teczka, e: Element): string[] {
 
 const doPoprawienia = (p: PozycjaOpisu): string[] => {
   if (p.stan === 'bezPretow') return ['Pręty. Nikt ich jeszcze nie dobrał, więc nośności nie ma.'];
+
   return p.zle ? ['Najpierw popraw ten element: co najmniej jeden warunek jest przekroczony.'] : [];
 };
 

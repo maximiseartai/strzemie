@@ -1,6 +1,8 @@
 import { analizuj, type Sprawdzenie } from '@strzemie/silnik';
 import { ciagiPretow, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
 import { daSieOtworzycSlup, zSlupem } from '../../slup/model.ts';
+import { jestSamaStopa, jestSamymSlupem } from '../../stan/uklad.ts';
+import { ksztalt } from '../../stopa/model.ts';
 import { metry } from '../../stopa/opis.ts';
 import { daSieOtworzyc, otwartyPret } from '../../uklad/belka.ts';
 import { jestKratownica, nazwaPreta, nazwaRygla, pret } from '../../uklad/model.ts';
@@ -39,13 +41,18 @@ export interface OpisRamy {
   readonly zestawienia: Zestawienia | null;
   readonly pozycje: readonly PozycjaRamy[];
   readonly bezPretow: BezPretow;
+  readonly samodzielny: boolean;
 }
 
 const KOLEJNOSC = ['belka', 'slup', 'stopa'] as const satisfies readonly ElementUkladu['rodzaj'][];
 
 export const nazwaStopy = (wezel: string): string => `Stopa pod słupem ${wezel}`;
 
+const jestSamodzielny = (u: Uklad): boolean => jestSamymSlupem(u) || jestSamaStopa(u);
+
 function nazwaElementu(u: Uklad, e: ElementUkladu): string {
+  if (jestSamodzielny(u)) return e.rodzaj === 'slup' ? 'Słup' : e.rodzaj === 'stopa' && ksztalt(e.stopa) === 'lawa' ? 'Ława' : 'Stopa';
+
   switch (e.rodzaj) {
     case 'belka': return nazwaRygla(u, pret(u, e.prety[0]!));
     case 'slup': return nazwaPreta(u, pret(u, e.prety[0]!));
@@ -118,13 +125,15 @@ function zloz(u: Uklad): OpisRamy {
   const policzona = w.stan === 'gotowe' ? w : null;
   const z = policzona && u.obwiednia ? zestawienia(u, 'sgn') : null;
   const widok = policzona && widziany(u, policzona, z ? 'obwiednia' : 'razem', z ? obwiednie(u, 'sgn') : null);
-  const elementy = policzona ? KOLEJNOSC.flatMap((rodzaj) => (u.elementy ?? []).filter((e) => e.rodzaj === rodzaj)) : [];
+  const samodzielny = jestSamodzielny(u);
+  const pierwszy = samodzielny ? NR_RAMY : NR_RAMY + 1;
+  const elementy = policzona || samodzielny ? KOLEJNOSC.flatMap((rodzaj) => (u.elementy ?? []).filter((e) => e.rodzaj === rodzaj)) : [];
 
   return {
     u, nazwa: nazwaKonstrukcji(u), bezSchematow, zestawienia: z, bezPretow: bezPretow(u, z),
     sily: widok && jestObliczona(widok) ? widok : null,
     powod: w.stan === 'gotowe' ? null : w.stan === 'blad' ? w.tresc : POWODY[w.stan],
-    pozycje: elementy.map((e, i) => pozycja(u, e, NR_RAMY + 1 + i)),
+    pozycje: elementy.map((e, i) => pozycja(u, e, pierwszy + i)), samodzielny,
   };
 }
 

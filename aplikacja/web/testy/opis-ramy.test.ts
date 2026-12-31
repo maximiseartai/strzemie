@@ -3,7 +3,7 @@ import { obwiedniaRamy, policzUklad, ramaWKombinacjach, reakcjaWezla, wykresPret
 import { polozKlimat } from '@strzemie/klimat';
 import { losowaRama } from '../../../pakiety/uklady/testy/losowa-rama.ts';
 import { doDopisaniaRamy } from '../src/opis/rama/brakuje.ts';
-import { wartosciObciazen } from '../src/opis/rama/Rysunek.tsx';
+import { wartosciObciazen } from '../src/opis/podpisy.ts';
 import { spisKombinacji } from '../src/opis/rama/spis.ts';
 import { kombinacjeZestawien } from '../src/opis/rama/Tabele.tsx';
 import { opisRamy } from '../src/opis/rama/tresc.ts';
@@ -140,7 +140,7 @@ describe('schemat obciążeń na kartce', () => {
   it.each(uklad.przypadki.map((p) => p.id))('%s: każda wartość jest podpisana i żadne dwie na siebie nie wchodzą', (id) => {
     const u = { ...uklad, obciazenia: uklad.obciazenia.filter((o) => o.przypadek === id) };
     const r = rozmiesc(u, kadruj(u, { lewo: 0, prawo: 315, gora: 0, dol: 236 }, KIERUNKI_KAMERY.bok, true, 0, false), true);
-    const podpisy = wartosciObciazen(r);
+    const podpisy = wartosciObciazen(r, 5);
 
     expect(podpisy.map((p) => p.klucz).toSorted()).toEqual(r.podpisy.flatMap((p) => (p.cel.co === 'wartosc' ? [p.klucz] : [])).toSorted());
 

@@ -1,10 +1,11 @@
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
+import { wartosciObciazen } from '../podpisy.ts';
 import { PISMO, rozstawPodpisy, szerokoscTekstu, type PodpisWMiejscu } from '../../ui/etykiety.ts';
 import { KIERUNKI_KAMERY, type Kamera, type Px } from '../../uklad/kamera.ts';
 import { jestPrzegubem, wWezle } from '../../uklad/model.ts';
 import { Obciazenia, Podpory } from '../../uklad/Nakladka.tsx';
 import { przegubyPretow } from '../../uklad/przeguby.ts';
-import { kadruj, obrysRysunku, rozmiesc, type Podpis, type Rozmieszczenie } from '../../uklad/rozmieszczenie.ts';
+import { kadruj, obrysRysunku, rozmiesc, type Rozmieszczenie } from '../../uklad/rozmieszczenie.ts';
 import { obwiedniaPretow, wykresPretow, type WykresNaPrecie } from '../../uklad/wykres.ts';
 import type { Obliczona, Wielkosc } from '../../uklad/wynik.ts';
 import cssRysunku from '../../uklad/rysunek.module.css';
@@ -35,6 +36,8 @@ const ZAPAS_NA_WYKRES_PX = 20;
 
 const BRZEG_PX = 3;
 
+const NAD_GROTEM_PX = 5;
+
 export function RysunekRamy({ u, warstwa, szer, najwyzej, opis }: Props) {
   const naRysunku: Uklad = warstwa.co === 'obciazenia' ? u : { ...u, obciazenia: BEZ_OBCIAZEN };
   const nalozone = warstwa.co === 'wykres' ? warstwa.rzednaPx + ZAPAS_NA_WYKRES_PX : 0;
@@ -42,7 +45,7 @@ export function RysunekRamy({ u, warstwa, szer, najwyzej, opis }: Props) {
   const k = kadruj(naRysunku, { lewo: 0, prawo: szer, gora: 0, dol: najwyzej }, stronaRysunku(u), true, nalozone, zWymiarami);
   const r = rozmiesc(naRysunku, k, true);
   const wykresy = warstwa.co === 'wykres' ? wykresyPretow(u, k, warstwa) : [];
-  const wartosci = warstwa.co === 'obciazenia' ? wartosciObciazen(r) : [];
+  const wartosci = warstwa.co === 'obciazenia' ? wartosciObciazen(r, NAD_GROTEM_PX) : [];
   const { y0, y1 } = zPodpisami(zWykresami(obrysRysunku(naRysunku, k, true, 0, zWymiarami), wykresy), wartosci);
   const wys = Math.ceil(y1 - y0) + 2 * BRZEG_PX;
 
@@ -81,25 +84,6 @@ function Wezly({ u, r }: { u: Uklad; r: Rozmieszczenie }) {
 }
 
 const Tekst = ({ p, klasa }: { p: PodpisWMiejscu; klasa: string | undefined }) => <text className={klasa} x={p.x} y={p.y} textAnchor={p.kotwica}>{p.tekst}</text>;
-
-const WIERSZ_WYZEJ_PX = 15;
-
-const NAJWIECEJ_WIERSZY = 6;
-
-const NAD_GROTEM_PX = 5;
-
-export function wartosciObciazen({ podpisy }: Pick<Rozmieszczenie, 'podpisy'>): readonly Podpis[] {
-  let wWierszach = podpisy.flatMap((podpis) => (podpis.cel.co === 'wartosc' ? [{ podpis: { ...podpis, y: podpis.y - NAD_GROTEM_PX }, waga: 1 }] : []));
-
-  for (let wiersz = 1; wiersz < NAJWIECEJ_WIERSZY; wiersz++) {
-    const miejsca = rozstawPodpisy(wWierszach);
-
-    if (miejsca.size === wWierszach.length) break;
-    wWierszach = wWierszach.map((q) => (miejsca.has(q.podpis) ? q : { ...q, podpis: { ...q.podpis, y: q.podpis.y - WIERSZ_WYZEJ_PX } }));
-  }
-
-  return [...rozstawPodpisy(wWierszach).values()];
-}
 
 const wykresyPretow = (u: Uklad, k: Kamera, { w, wielkosc, rzednaPx, liczby }: Extract<Warstwa, { co: 'wykres' }>): readonly WykresNaPrecie[] =>
   w.obwiednia ? obwiedniaPretow(u, w, w.obwiednia, k, wielkosc, rzednaPx) : wykresPretow(u, w, k, wielkosc, rzednaPx, liczby);

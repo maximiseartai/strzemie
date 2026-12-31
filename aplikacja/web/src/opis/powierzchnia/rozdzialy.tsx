@@ -1,0 +1,217 @@
+import type { ReactNode } from 'react';
+import { pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
+import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
+import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
+import type { WynikPlyty, WynikTarczy } from '../../powierzchnia/licz.ts';
+import { bezPowtorzen, krokiZNaglowkiem } from '../kroki.tsx';
+import { Lista, wCzesciach, zdanie, type Rozdzialy } from '../pozycja.tsx';
+import { DanePowierzchni, obciazeniaPowierzchni, tabelaPodpor } from './dane.tsx';
+import { RysunekPowierzchni, skrajne, type WielkoscPlyty } from './Rysunek.tsx';
+import type { OpisPowierzchni, StanPowierzchni, ZKratownica } from './tresc.ts';
+import css from './powierzchnia.module.css';
+
+const NAJWYZEJ_PX = { ksztalt: 400, caly: 340, obok: 300 } as const;
+
+const ODSTEP_PX = 16;
+
+const polowa = (szerokosc: number): number => Math.floor((szerokosc - ODSTEP_PX) / 2);
+
+const BEZ_WYNIKU = 'Bez wyniku.';
+
+function reakcje(p: Powierzchnia, w: WynikTarczy | WynikPlyty): ReactNode {
+  const nr = (id: string): number => p.podpory.findIndex((v) => v.id === id) + 1;
+
+  const wiersze = w.praca === 'tarcza'
+    ? w.reakcje.map((r) => ({ klucz: r.idPodpory, nazwa: `Podpora ${nr(r.idPodpory)}`, pion: r.y, poziom: r.x }))
+    : [...w.reakcje.map((r) => ({ klucz: r.idPodpory, nazwa: `Podpora ${nr(r.idPodpory)}`, pion: r.R, poziom: 0 })), ...(w.naroza.length > 0 ? [{ klucz: 'naroza', nazwa: 'Naroża razem', pion: w.naroza.reduce((s, r) => s + r.R, 0), poziom: 0 }] : [])];
+
+  const wPoziomie = w.praca === 'tarcza';
+
+  return (
+    <TabelaNaKartki
+      key="reakcje" nazwa="Reakcje od wszystkich obciążeń naraz, bez współczynników"
+      naglowek={<tr><th scope="col">Podpora</th><th scope="col">W górę, kN</th>{wPoziomie ? <th scope="col">W prawo, kN</th> : null}</tr>}
+      wiersze={[
+        ...wiersze.map((r) => <tr key={r.klucz}><th scope="row">{r.nazwa}</th><td>{liczba(r.pion, 'sila')}</td>{wPoziomie ? <td>{liczba(r.poziom, 'sila')}</td> : null}</tr>),
+        <tr key="razem"><th scope="row"><b>Razem</b></th><td><b>{liczba(wiersze.reduce((s, r) => s + r.pion, 0), 'sila')}</b></td>{wPoziomie ? <td><b>{liczba(wiersze.reduce((s, r) => s + r.poziom, 0), 'sila')}</b></td> : null}</tr>,
+      ]}
+      {...(!wPoziomie && w.naroza.length > 0 ? { dopisek: 'Ujemna siła w narożach mówi, że płyta chce się tam unieść i trzeba ją przytrzymać.' } : undefined)}
+    />
+  );
+}
+
+const nitkiSlowami = ({ naNitke: [od, dokad] }: WynikTarczy): string => `Każda linia niesie około ${zapis((od + dokad) / 2, 1)}\u202fkN. Gdzie linie się zbiegają, tam naprężenie jest większe.`;
+
+function statykaSciany(p: Powierzchnia, w: WynikTarczy, szerokosc: number): ReactNode[] {
+  return [
+    ...(w.nitki.length > 0 ? [<figure key="nitki" className={css.rysunek}><h3>Droga siły do podpór</h3><RysunekPowierzchni p={p} warstwa={{ co: 'nitki', w }} szer={szerokosc} najwyzej={NAJWYZEJ_PX.caly} opis="Droga siły w ścianie" /><figcaption>{nitkiSlowami(w)}</figcaption></figure>] : []),
+    reakcje(p, w),
+  ];
+}
+
+const nazwaPreta = ({ od, do: dokad }: { readonly od: string; readonly do: string }): string => `${od}–${dokad}`;
+
+const NIEISTOTNA_KN = 0.05;
+
+function nosnoscSciany(p: Powierzchnia, { k, wynik: q }: ZKratownica, szerokosc: number): ReactNode[] {
+  const krzyzulce = q.prety.filter((r) => r.N < -NIEISTOTNA_KN).toSorted((a, b) => a.N - b.N);
+  const wezly = q.wezly.flatMap((v) => (v.docisk ? [{ id: v.id, rodzaj: v.rodzaj, ...v.docisk }] : []));
+
+  return [
+    <figure key="krata" className={css.rysunek}>
+      <h3>Model kratownicowy, siły obliczeniowe</h3>
+      <RysunekPowierzchni p={p} warstwa={{ co: 'kratownica', k, wynik: q }} szer={szerokosc} najwyzej={NAJWYZEJ_PX.caly} opis="Kratownica w ścianie" />
+      <figcaption>Przy każdym pręcie stoi największa siła ze wszystkich kombinacji. Przy ściągach stoją też pręty.</figcaption>
+    </figure>,
+    <TabelaNaKartki
+      key="krzyzulce" nazwa="Krzyżulce, ściskany beton"
+      naglowek={<tr><th scope="col">Krzyżulec</th><th scope="col">Siła, kN</th><th scope="col">Szerokość, mm</th><th scope="col">Naprężenie, MPa</th><th scope="col">Granica, MPa</th><th scope="col">Wykorzystanie</th></tr>}
+      wiersze={krzyzulce.map((r) => (
+        <tr key={r.id} data-status={r.krzyzulec && r.krzyzulec.wytezenie > 1 ? 'przekroczone' : undefined}>
+          <th scope="row">{nazwaPreta(r)}</th><td>{liczba(-r.N, 'sila')}</td>
+          {r.krzyzulec ? <><td>{liczba(r.krzyzulec.szerokosc, 'wymiar')}</td><td>{liczba(r.krzyzulec.sigma, 'sigmaBetonu')}</td><td>{liczba(r.krzyzulec.granica, 'sigmaBetonu')}</td><td><b>{wykorzystanie(r.krzyzulec.wytezenie)}</b></td></> : <td colSpan={4}>w środku ściany, ma miejsce, żeby się rozłożyć</td>}
+        </tr>
+      ))}
+    />,
+    ...(wezly.length > 0 ? [
+      <TabelaNaKartki
+        key="wezly" nazwa="Węzły przy podporach i pod siłami"
+        naglowek={<tr><th scope="col">Węzeł</th><th scope="col">Rodzaj</th><th scope="col">Naprężenie, MPa</th><th scope="col">Granica, MPa</th><th scope="col">Wykorzystanie</th></tr>}
+        wiersze={wezly.map((v) => <tr key={v.id} data-status={v.wytezenie > 1 ? 'przekroczone' : undefined}><th scope="row">{v.id}</th><td>{v.rodzaj}</td><td>{liczba(v.sigma, 'sigmaBetonu')}</td><td>{liczba(v.granica, 'sigmaBetonu')}</td><td><b>{wykorzystanie(v.wytezenie)}</b></td></tr>)}
+        dopisek="CCC to węzeł z samymi krzyżulcami, CCT z jednym ściągiem, a CTT z dwoma, 6.5.4(4)."
+      />,
+    ] : []),
+  ];
+}
+
+function przyjeteSciany(p: Powierzchnia, w: WynikTarczy, { wynik: q }: ZKratownica): ReactNode[] {
+  const siatka = w.zbrojenie && pretyNaMetr(w.zbrojenie.minimalne / 2, 8, w.zbrojenie.rozstaw);
+  const sciagi = q.prety.flatMap((r) => (r.sciag && r.sciag.sila > NIEISTOTNA_KN ? [{ ...r.sciag, id: r.id, nazwa: nazwaPreta(r) }] : [])).toSorted((a, b) => b.sila - a.sila);
+
+  return [
+    <TabelaNaKartki
+      key="sciagi" nazwa="Ściągi"
+      naglowek={<tr><th scope="col">Ściąg</th><th scope="col">Siła, kN</th><th scope="col">Trzeba, cm²</th><th scope="col">Przyjęto</th></tr>}
+      wiersze={sciagi.map((r) => <tr key={r.id}><th scope="row">{r.nazwa}</th><td>{liczba(r.sila, 'sila')}</td><td>{liczba(r.As, 'pole')}</td><td><b>{r.prety}⌀{liczba(p.zbrojenie.srednica, 'wymiar')}</b></td></tr>)}
+      dopisek={`Stal ściągów waży ${zJednostkaKg(q.masaSciagow)} bez zakotwień.`}
+    />,
+    ...(siatka ? [<Lista key="siatka" wiersze={[['Siatka', `⌀${liczba(siatka.srednica, 'wymiar')} co ${zJednostka(siatka.rozstaw, 'wymiar')} w obu kierunkach, z każdej strony ściany, 9.7`]]} />] : []),
+  ];
+}
+
+const zJednostkaKg = (v: number): string => `${zapis(v, 0)}\u202fkg`;
+
+const WYKRESY_PLYTY = [
+  { wielkosc: 'Mx', tytul: 'Moment wzdłuż x, kNm na metr' }, { wielkosc: 'My', tytul: 'Moment wzdłuż y, kNm na metr' }, { wielkosc: 'Mxy', tytul: 'Moment skręcający, kNm na metr' }, { wielkosc: 'ugiecie', tytul: 'Ugięcie bez rys, mm' },
+] as const satisfies readonly { wielkosc: WielkoscPlyty; tytul: string }[];
+
+function statykaPlyty(p: Powierzchnia, w: WynikPlyty, szerokosc: number): ReactNode[] {
+  return [
+    <div key="warstwice" className={css.obok}>
+      {WYKRESY_PLYTY.map(({ wielkosc, tytul }) => (
+        <figure key={wielkosc}><h3>{tytul}</h3><RysunekPowierzchni p={p} warstwa={{ co: 'izolinie', w, wielkosc }} szer={polowa(szerokosc)} najwyzej={NAJWYZEJ_PX.obok} opis={tytul} /></figure>
+      ))}
+    </div>,
+    <p key="opis">Od wszystkich obciążeń naraz, bez współczynników. Przy momentach wzdłuż x i y linia ciągła znaczy, że rozciągany jest dół płyty, a przerywana, że góra. Największy moment to {zJednostka(Math.max(...(['Mx', 'My'] as const).flatMap((k) => { const s = skrajne(w, k);
+
+ return [s.najwiecej, -s.najmniej]; })), 'moment')} na metr.</p>,
+    reakcje(p, w),
+  ];
+}
+
+const NAZWA_WARSTWY: Record<Warstwa, string> = { dolX: 'Dołem wzdłuż x', dolY: 'Dołem wzdłuż y', goraX: 'Górą wzdłuż x', goraY: 'Górą wzdłuż y' };
+
+const potrzebne = (w: WynikPlyty): Warstwa[] => (w.zbrojenie ? WARSTWY.filter((k) => w.zbrojenie!.prety[k] !== null) : []);
+
+function nosnoscPlyty(w: WynikPlyty): ReactNode[] {
+  const z = w.zbrojenie;
+
+  if (!z) return [<p key="liczy">Program jeszcze liczy.</p>];
+
+  if (potrzebne(w).length === 0) return [<p key="nic">Bez obciążenia płyta nie potrzebuje prętów.</p>];
+
+  return [
+    <TabelaNaKartki
+      key="warstwy" nazwa="Pręty na zginanie, w miejscu największego momentu"
+      naglowek={<tr><th scope="col">Warstwa</th><th scope="col">Miejsce</th><th scope="col">m<sub>Ed</sub>, kNm/m</th><th scope="col">Trzeba, cm²/m</th><th scope="col">Minimum, cm²/m</th><th scope="col">Przyjęto, cm²/m</th></tr>}
+      wiersze={potrzebne(w).map((k) => {
+        const { As, miejsce, momenty } = z.najwieksze[k];
+        const prety = z.prety[k];
+
+        return (
+          <tr key={k} data-status={prety === 'zaGesto' ? 'przekroczone' : undefined}>
+            <th scope="row">{NAZWA_WARSTWY[k]}</th><td>{zapis(miejsce.x, 2)}; {zapis(miejsce.y, 2)}</td><td>{zapis(woodArmer(...momenty)[k], 2)}</td><td>{liczba(As, 'pole')}</td><td>{liczba(z.minimalne[k.endsWith('X') ? 'x' : 'y'], 'pole')}</td>
+            <td><b>{prety === 'zaGesto' || !prety ? 'za gęsto' : liczba(prety.As, 'pole')}</b></td>
+          </tr>
+        );
+      })}
+      dopisek="Miejsce to x i y od lewego dolnego rogu, w metrach. Moment skręcający jest już doliczony do obu kierunków, więc decydować może naroże."
+    />,
+  ];
+}
+
+function przyjetePlyty(p: Powierzchnia, w: WynikPlyty, szerokosc: number): ReactNode[] {
+  const z = w.zbrojenie;
+
+  if (!z) return [];
+  const strony = (['dol', 'gora'] as const).filter((s) => potrzebne(w).some((k) => k.startsWith(s) && z.prety[k] !== 'zaGesto'));
+
+  return [
+    <Lista
+      key="lista" wiersze={potrzebne(w).map((k) => {
+        const q = z.prety[k];
+
+        return [NAZWA_WARSTWY[k], !q || q === 'zaGesto' ? 'pręty tej średnicy stałyby za gęsto' : `⌀${liczba(q.srednica, 'wymiar')} co ${zJednostka(q.rozstaw, 'wymiar')}`];
+      })}
+    />,
+    <div key="prety" className={css.obok}>
+      {strony.map((strona) => <figure key={strona}><h3>{strona === 'dol' ? 'Pręty dołem' : 'Pręty górą'}</h3><RysunekPowierzchni p={p} warstwa={{ co: 'prety', w, strona }} szer={polowa(szerokosc)} najwyzej={NAJWYZEJ_PX.obok} opis={strona === 'dol' ? 'Pręty dolne w rzucie' : 'Pręty górne w rzucie'} /></figure>)}
+    </div>,
+  ];
+}
+
+function krokiPowierzchni(s: StanPowierzchni): ReactNode[] {
+  const nowe = bezPowtorzen();
+
+  if (s.stan === 'plyta') return potrzebne(s.w).flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, nowe(s.w.zbrojenie!.kroki[k])));
+
+  return s.stan === 'sciana' && s.kratownica !== 'szuka' && s.kratownica !== 'nieMa' ? krokiZNaglowkiem('krata', <h3>Najmocniejszy ściąg, węzeł i krzyżulec</h3>, nowe(s.kratownica.wynik.kroki)) : [];
+}
+
+const UZYTKOWALNOSC = {
+  sciana: 'Rys i ugięcia ściany program nie sprawdza. Rysy ogranicza siatka przy powierzchniach, 9.7.',
+  plyta: 'Ugięcie w statyce jest sprężyste i bez rys. Prawdziwe, po latach, jest kilka razy większe, a tego program dla płyty dowolnego kształtu nie liczy. Rys też nie sprawdza.',
+} as const;
+
+type CzesciWyniku = Pick<Rozdzialy, 'statyka' | 'nosnosc' | 'uzytkowalnosc' | 'przyjete'>;
+
+function zWyniku({ p, s, zdanie: oWyniku }: OpisPowierzchni, szerokosc: number): CzesciWyniku {
+  switch (s.stan) {
+    case 'bezWyniku': return { statyka: zdanie(s.powod), nosnosc: zdanie(BEZ_WYNIKU), uzytkowalnosc: zdanie(BEZ_WYNIKU), przyjete: zdanie(BEZ_WYNIKU) };
+    case 'sciana': {
+      const statyka = wCzesciach('statyka', statykaSciany(p, s.w, szerokosc));
+      const uzytkowalnosc = zdanie(UZYTKOWALNOSC.sciana);
+
+      if (s.kratownica === 'szuka' || s.kratownica === 'nieMa') return { statyka, nosnosc: zdanie(oWyniku), uzytkowalnosc, przyjete: zdanie(BEZ_WYNIKU) };
+
+      return { statyka, nosnosc: wCzesciach('nosnosc', nosnoscSciany(p, s.kratownica, szerokosc)), uzytkowalnosc, przyjete: wCzesciach('przyjete', przyjeteSciany(p, s.w, s.kratownica)) };
+    }
+
+    case 'plyta': return {
+      statyka: wCzesciach('statyka', statykaPlyty(p, s.w, szerokosc)), nosnosc: wCzesciach('nosnosc', nosnoscPlyty(s.w)), uzytkowalnosc: zdanie(UZYTKOWALNOSC.plyta), przyjete: wCzesciach('przyjete', przyjetePlyty(p, s.w, szerokosc)),
+    };
+    default: return s satisfies never;
+  }
+}
+
+export function rozdzialyPowierzchni(o: OpisPowierzchni, pelne: boolean, szerokosc: number): Rozdzialy {
+  const { p } = o;
+  const zWynikiem = zWyniku(o, szerokosc);
+
+  return {
+    geometria: wCzesciach('geometria', [<RysunekPowierzchni key="ksztalt" p={p} warstwa={{ co: 'ksztalt' }} szer={szerokosc} najwyzej={NAJWYZEJ_PX.ksztalt} opis={`${o.nazwa} z wymiarami i obciążeniem`} />, <DanePowierzchni key="dane" p={p} />, ...tabelaPodpor(p)]),
+    obciazenia: wCzesciach('obciazenia', obciazeniaPowierzchni(p)),
+    ...zWynikiem,
+    nosnosc: [...zWynikiem.nosnosc, ...(pelne ? wCzesciach('kroki', krokiPowierzchni(o.s)) : [])],
+  };
+}

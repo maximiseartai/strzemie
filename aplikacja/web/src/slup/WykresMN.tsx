@@ -17,7 +17,7 @@ import { zKropka } from '@strzemie/silnik/zapis';
 export type NaPrzesuniecie = (M: number, N: number, dokladnie: boolean) => void;
 
 interface Props {
-  w: PoliczonySlup;
+  w: Pick<PoliczonySlup, 's'>;
   nr: number;
   kierunek: Kierunek;
   szer: number;
@@ -200,7 +200,7 @@ function przyN(punkty: readonly PunktDrogi[], N: number, znak: 1 | -1): number {
 }
 
 /** Punkty, o które pyta się na zajęciach, mają nazwę, gdy kursor stoi tuż obok. */
-function nazwijPunkt({ s: { wynik } }: PoliczonySlup, k: Kierunek, { znak }: { znak: 1 | -1 }, odleglosc: (p: PunktDrogi) => number): string | null {
+function nazwijPunkt({ s: { wynik } }: Pick<PoliczonySlup, 's'>, k: Kierunek, { znak }: { znak: 1 | -1 }, odleglosc: (p: PunktDrogi) => number): string | null {
   if (k === 'ukosnie') return null;
   const blisko = wynik.krzywe[k].charakterystyczne.filter((c) => c.strona === 0 || c.strona === -znak).map((c) => ({ id: c.id, ile: odleglosc({ M: -c.M, N: c.N }) })).sort((a, b) => a.ile - b.ile)[0];
   return blisko && blisko.ile < 16 ? PUNKTY_KRZYWEJ[blisko.id].nazwa : null;

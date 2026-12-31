@@ -23,6 +23,7 @@ interface Props {
   readonly projekt: string;
   readonly norma?: string | undefined;
   readonly czesci: readonly CzescOpisu[];
+  readonly naStart: string | undefined;
   readonly zloz: (wybor: Wybor) => Sekcja[];
 }
 
@@ -38,10 +39,10 @@ export function OknoOpisu({ onZamknij, ...props }: Props & { onZamknij: () => vo
   );
 }
 
-function Zawartosc({ projekt, norma, czesci, zloz }: Props) {
+function Zawartosc({ projekt, norma, czesci, naStart, zloz }: Props) {
   const [data] = useState(() => formatDaty.format(new Date()));
   const [zakres, ustawZakres] = useState<Zakres>('skrot');
-  const [wybrane, ustawWybrane] = useState<ReadonlySet<string>>(() => new Set(czesci.map((c) => c.id)));
+  const [wybrane, ustawWybrane] = useState<ReadonlySet<string>>(() => new Set(naStart === undefined ? czesci.map((c) => c.id) : [naStart]));
   const zapisLiter = useZapis((s) => s.zapis);
   const sekcje = useMemo(() => zloz({ wybrane, pelne: zakres === 'kroki', zapisLiter }), [zloz, wybrane, zakres, zapisLiter]);
   const { miara, strony } = usePodzial(sekcje);

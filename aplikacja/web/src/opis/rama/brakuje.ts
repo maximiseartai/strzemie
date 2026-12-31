@@ -60,9 +60,11 @@ function oPozycji({ element, przyklad, zle, sprawdzenia }: PozycjaRamy): string[
   ];
 }
 
+const O_SAMODZIELNYM: DoDopisania = { tytul: 'Założenia', punkty: ['Opis obiektu i miejsca tego elementu.', 'Skąd są siły. Pokaż rachunek albo opis konstrukcji, z której przychodzą.', 'Skąd wzięły się wymiary, zanim policzono nośność.'] };
+
 export function doDopisaniaRamy(o: OpisRamy, wybrane: ReadonlySet<string>): DoDopisania[] {
   return [
-    { tytul: tytulPozycji({ nr: NR_RAMY, nazwa: o.nazwa }), punkty: oRamie(o) },
+    o.samodzielny ? O_SAMODZIELNYM : { tytul: tytulPozycji({ nr: NR_RAMY, nazwa: o.nazwa }), punkty: oRamie(o) },
     ...o.pozycje.flatMap((p) => (wybrane.has(p.element.id) ? [{ tytul: tytulPozycji(p), punkty: oPozycji(p) }] : [])),
   ];
 }

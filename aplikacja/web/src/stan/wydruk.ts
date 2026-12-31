@@ -1,22 +1,18 @@
 import { useSyncExternalStore } from 'react';
 import { naEkraniePowierzchnia, naEkranieStrop, naEkranieUklad, naZmianeDokumentu } from './dokument.ts';
-import { slupNaEkranie, stopaNaEkranie, useUklad } from './uklad.ts';
+import { usePowierzchnia } from './powierzchnia.ts';
+import { useUklad } from './uklad.ts';
 
-export type Wydruk = 'notka' | 'strop' | 'rama';
-
-function wydrukKonstrukcji(): Wydruk | null {
-  const stan = useUklad.getState();
-  const rama = slupNaEkranie(stan) === null && stopaNaEkranie(stan) === null && stan.uklad !== null && stan.uklad.prety.length > 0;
-
-  return rama ? 'rama' : null;
-}
+export type Wydruk = 'notka' | 'strop' | 'rama' | 'powierzchnia';
 
 export function wydruk(): Wydruk | null {
-  if (naEkraniePowierzchnia()) return null;
+  if (naEkraniePowierzchnia()) return usePowierzchnia.getState().powierzchnia!.obrys.length > 0 ? 'powierzchnia' : null;
 
   if (naEkranieStrop()) return 'strop';
 
-  return naEkranieUklad() ? wydrukKonstrukcji() : 'notka';
+  if (!naEkranieUklad()) return 'notka';
+
+  return (useUklad.getState().uklad?.prety.length ?? 0) > 0 ? 'rama' : null;
 }
 
 export const useWydruk = (): Wydruk | null => useSyncExternalStore(naZmianeDokumentu, wydruk, wydruk);

@@ -1,5 +1,5 @@
 /** Układ całej aplikacji: góra, środek z bryłą albo dokumentem i dwa paski po bokach. */
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
@@ -15,7 +15,7 @@ import { jestBelka, useDokument, useNaEkraniePowierzchnia, useNaEkranieStopa, us
 import { naStope } from '../stan/na-stope.ts';
 import { useSlupNaEkranie } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { useWydruk } from '../stan/wydruk.ts';
+import { useWydruk, type Wydruk } from '../stan/wydruk.ts';
 import { DostawcaDymkow, KRESKA } from '../ui/index.tsx';
 import { Granica } from './Granica.tsx';
 import Naglowek, { Zakladki } from './Naglowek.tsx';
@@ -36,7 +36,9 @@ const OpisStropu = lazy(() => import('../opis/index.tsx'));
 
 const OpisRamy = lazy(() => import('../opis/rama/index.tsx'));
 
-const KARTKI = { notka: Notka, strop: OpisStropu, rama: OpisRamy } as const;
+const OpisPowierzchni = lazy(() => import('../opis/powierzchnia/index.tsx'));
+
+const KARTKI = { notka: Notka, strop: OpisStropu, rama: OpisRamy, powierzchnia: OpisPowierzchni } as const satisfies Record<Wydruk, ComponentType<{ onZamknij: () => void }>>;
 
 uruchomZapis();
 naStope.otworz = (sily) => void import('../stopa/otworz.ts').then((m) => m.otworzZeSlupa(sily));

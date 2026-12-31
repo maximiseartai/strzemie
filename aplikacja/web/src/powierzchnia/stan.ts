@@ -56,16 +56,17 @@ interface Ekran {
   skala: number;
   /** Rośnie, gdy siła ma jeszcze raz przepłynąć po nitkach. */
   przeplyw: number;
+  wOpisie: boolean;
 }
 
 const NA_START: Ekran = {
   narzedzie: null, zaznaczone: null, wskazane: null, pioro: [], cel: null, odWezla: null, kursor: null, prostokat: null, ciagnie: null, pokaz: 'nitki', kierunek: 'x', strona: 'dol', mapa: null, widok: 'bok', podpora: 'nieprzesuwna',
-  sila: 100, rozlozone: 10, otwarte: null, wpis: null, kreska: [{ x: 0.5, y: 0 }, { x: 0.5, y: 1 }], skala: 1, przeplyw: 0,
+  sila: 100, rozlozone: 10, otwarte: null, wpis: null, kreska: [{ x: 0.5, y: 0 }, { x: 0.5, y: 1 }], skala: 1, przeplyw: 0, wOpisie: false,
 };
 export const useEkran = create<Ekran>(() => NA_START);
 export const ekran = (): Ekran => useEkran.getState();
 export const ustaw = (z: Partial<Ekran>): void => useEkran.setState(z);
-export const odNowa = (z: Partial<Ekran> = {}): void => useEkran.setState(({ przeplyw }) => ({ ...NA_START, przeplyw: przeplyw + 1, ...z }));
+export const odNowa = (z: Partial<Ekran> = {}): void => useEkran.setState(({ przeplyw, wOpisie }) => ({ ...NA_START, przeplyw: przeplyw + 1, wOpisie, ...z }));
 export const zaznacz = (zaznaczone: Zaznaczenie | null): void => ustaw({ zaznaczone });
 export const odlozPioro = (): void => ustaw({ pioro: [], cel: null, odWezla: null, prostokat: null });
 export const jestZaznaczone = (z: Zaznaczenie | null, co: Zaznaczenie['co'], id: string): boolean => z?.co === co && z.id === id;
