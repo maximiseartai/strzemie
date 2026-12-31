@@ -51,7 +51,7 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
   const e = sila?.e[k] ?? 0;
   const eRys = Math.min(Math.max(e, -0.6 * a[k]), 0.6 * a[k]);
   const ciezar = policzone?.wynik.ciezar;
-  const woda = policzone?.dane.grunt.rodzaj === 'parametry' ? policzone.dane.grunt.woda : undefined;
+  const woda = policzone && policzone.dane.grunt.rodzaj !== 'opor' ? policzone.dane.grunt.woda : undefined;
   const yPreta = (q: KierunekStopy) => (z.otulina + (z.dolem === q ? 0 : z[z.dolem].srednica) + z[q].srednica / 2) / 1000;
   const kropki = Array.from({ length: z[drugi].liczba }, (_, i) => -a[k] / 2 + (z.otulina + z[drugi].srednica / 2) / 1000 + ((a[k] - (2 * z.otulina + z[drugi].srednica) / 1000) * i) / (z[drugi].liczba - 1));
   const [od, dokad] = zakresWysokosci(u);

@@ -8,10 +8,12 @@ import { ciezarStopy, kombinacjeStopy, type CiezarStopy, type KombinacjaStopy } 
 import { przebicieStopy, type PrzebicieStopy } from './przebicie.ts';
 import { uwagiPrzemarzania } from './przemarzanie.ts';
 import { cm2, KIERUNKI_PRACY, podparcia, pretyStopy, type PretyKierunku } from './przekroje.ts';
-import { maSlabsza, nosnoscSlabszej, type NosnoscSlabszej } from './slabsza.ts';
+import { numerWarstwyPod, podlozeStopy } from './podloze.ts';
+import { nazwaWarstwy, nosnoscNajgorsza, warstwyGlebiej, type NosnoscWarstwy } from './slabsza.ts';
+import { wyparcieDna, type WyparcieDna } from './wyparcie.ts';
 import { zakotwienieStopy, type ZakotwienieStopy } from './zakotwienie.ts';
 import { kierunkiPretow, rozstawPretow, scinanieStopy, zginanieStopy, type ScinanieStopy, type ZginanieStopy } from './zginanie.ts';
-import { ocenyStopy, zakresStopy, type SprawdzenieStopy } from './zakres.ts';
+import { bezCuPodStopa, ocenyStopy, zakresStopy, znaGlebiej, type SprawdzenieStopy } from './zakres.ts';
 
 /** Wynik warunku w kombinacji, w której jest najgorzej. `kombinacja` to numer w `WynikStopy.kombinacje`. */
 export type Najgorszy<T> = T & { kombinacja: number };
@@ -21,7 +23,9 @@ export interface WynikGruntu {
   opor: Najgorszy<PodanyOpor> | null;
   zOdplywem: Najgorszy<NosnoscGruntu> | null;
   bezOdplywu: Najgorszy<NosnoscGruntu> | null;
-  slabsza: Najgorszy<NosnoscSlabszej> | null;
+  warstwy: readonly Najgorszy<NosnoscWarstwy>[];
+  slabsza: Najgorszy<NosnoscWarstwy> | null;
+  wyparcie: WyparcieDna | null;
   /** Najgorszy z warunków z odpływem i bez. null = nie ma siły poziomej albo nie podano tarcia. */
   przesuw: Najgorszy<Przesuw> | null;
   obrot: Najgorszy<Obrot>;
@@ -69,17 +73,17 @@ const mimosrod = (dane: DaneStopy, k: KombinacjaStopy): [number, number] => {
 /** Same warunki gruntu: wymiary podstawy, bez zbrojenia. Dobór woła to tysiące razy. */
 export function ocenGrunt(dane: DaneStopy, kombinacje: readonly KombinacjaStopy[]): WynikGruntu {
   const { grunt: g } = dane;
-  const parametry = g.rodzaj === 'parametry' ? g : null;
+  const podloze = podlozeStopy(dane);
+  const podSpodem = podloze?.warstwy[numerWarstwyPod(podloze, dane.stopa.glebokosc)];
+  const warstwy = podloze === null ? [] : warstwyGlebiej(dane, podloze).sprawdzane.map((nr) => najgorszy(kombinacje, (k) => nosnoscNajgorsza(dane, podloze, nr, k), wytezenie)!);
   const tylkoStale = kombinacje.some((k) => k.mnozniki?.Q === 0) ? (k: KombinacjaStopy) => k.mnozniki?.Q === 0 : () => true;
   return {
     opor: g.rodzaj === 'opor' ? najgorszy(kombinacje, (k) => podanyOpor(dane, g, k), wytezenie) : null,
-    zOdplywem: parametry && najgorszy(kombinacje, (k) => nosnoscGruntu(dane, parametry, k, 'zOdplywem'), wytezenie),
-    bezOdplywu: parametry?.cu === undefined ? null : najgorszy(kombinacje, (k) => nosnoscGruntu(dane, parametry, k, 'bezOdplywu'), wytezenie),
-    slabsza: maSlabsza(g) ? najgorszy(kombinacje, (k) => {
-      const [zOdplywem, bezOdplywu] = [nosnoscSlabszej(dane, g, k, 'zOdplywem'), g.slabsza.cu === undefined ? null : nosnoscSlabszej(dane, g, k, 'bezOdplywu')];
-
-      return bezOdplywu !== null && bezOdplywu.wytezenie > zOdplywem.wytezenie ? bezOdplywu : zOdplywem;
-    }, wytezenie) : null,
+    zOdplywem: podloze && najgorszy(kombinacje, (k) => nosnoscGruntu(dane, podloze, k, 'zOdplywem'), wytezenie),
+    bezOdplywu: podloze === null || podSpodem?.cu === undefined ? null : najgorszy(kombinacje, (k) => nosnoscGruntu(dane, podloze, k, 'bezOdplywu'), wytezenie),
+    warstwy,
+    slabsza: warstwy.toSorted((a, b) => b.wytezenie - a.wytezenie)[0] ?? null,
+    wyparcie: podloze && wyparcieDna(dane, podloze),
     przesuw: najgorszy(kombinacje, (k) => {
       if (k.obliczeniowe.H === 0) return null;
       const [a, b] = [przesuw(dane, k, 'zOdplywem'), przesuw(dane, k, 'bezOdplywu')];
@@ -125,11 +129,11 @@ const NA_ZAJECIACH = 1 / 6;
 
 const NAZWY_KIERUNKOW: Record<KierunekStopy, string> = { L: 'wzdłuż L', B: 'wzdłuż B' };
 
-export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu, slabsza, przesuw: p, obrot: o, rdzenOdStalych, odrywanie, rdzenZeZmiennymi }: WynikGruntu, kombinacje: readonly KombinacjaStopy[]): SprawdzenieStopy[] {
+export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu, warstwy, wyparcie, przesuw: p, obrot: o, rdzenOdStalych, odrywanie, rdzenZeZmiennymi }: WynikGruntu, kombinacje: readonly KombinacjaStopy[]): SprawdzenieStopy[] {
 
   const { sprawdzenie, nieDotyczy } = ocenyStopy(dane);
 
-  const { opcje, grunt: g } = dane;
+  const { opcje } = dane;
   const wspolne = (k: number) => ({ grupa: 'nosnosc', warunek: 'max', x: null, ...wyjatkowa(kombinacje[k]!) }) as const;
   const nosnosc = (id: 'nosnoscZOdplywem' | 'nosnoscBezOdplywu', nazwa: string, punkt: string, w: Najgorszy<NosnoscGruntu>) => sprawdzenie({
     id, nazwa, punkt, jednostka: 'kN', wartosc: w.Vd, granica: w.Rd, wytezenie: w.wytezenie, ...wspolne(w.kombinacja),
@@ -144,16 +148,20 @@ export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu
     })] : []),
     ...(zOdplywem ? [nosnosc('nosnoscZOdplywem', 'Nośność gruntu z odpływem', 'EC7, 6.5.2, zał. D.4', zOdplywem)] : []),
     ...(bezOdplywu ? [nosnosc('nosnoscBezOdplywu', 'Nośność gruntu bez odpływu', 'EC7, 6.5.2, zał. D.3', bezOdplywu)] : []),
-    ...(slabsza ? [sprawdzenie({
-      id: 'nosnoscSlabszej', nazwa: 'Nośność słabszej warstwy', punkt: `EC7, 6.5.2.2(5), zał. ${slabsza.warunki === 'zOdplywem' ? 'D.4' : 'D.3'}`, jednostka: 'kN', wartosc: slabsza.Vd, granica: slabsza.Rd, wytezenie: slabsza.wytezenie, ...wspolne(slabsza.kombinacja),
-      opis: { dobrze: 'Słabsza warstwa głębiej też wytrzyma.', zle: 'Stopa przebije mocniejszy grunt i wciśnie się w słabszą warstwę. Powiększ ją albo posadów płycej, dalej od tej warstwy.' },
+    ...warstwy.map((n) => sprawdzenie({
+      id: `nosnoscWarstwy-${n.warstwa}`, nazwa: nazwaWarstwy(n), punkt: `EC7, 6.5.2.2(5), zał. ${n.warunki === 'zOdplywem' ? 'D.4' : 'D.3'}`, jednostka: 'kN', wartosc: n.Vd, granica: n.Rd, wytezenie: n.wytezenie, ...wspolne(n.kombinacja),
+      opis: { dobrze: 'Ta warstwa głębiej też wytrzyma.', zle: 'Stopa przebije mocniejszy grunt i wciśnie się w słabszą warstwę. Powiększ ją albo posadów płycej, dalej od tej warstwy.' },
+    })),
+    ...(wyparcie ? [sprawdzenie({
+      id: 'wyparcieDna', nazwa: 'Wyparcie dna wykopu', punkt: 'EC7, 10.2', jednostka: 'kPa', wartosc: wyparcie.cisnienie, granica: wyparcie.ciezar, wytezenie: wyparcie.wytezenie, grupa: 'nosnosc', warunek: 'max', x: null,
+      opis: { dobrze: 'Grunt pod wykopem utrzyma wodę pod ciśnieniem.', zle: 'Woda pod ciśnieniem wypchnie dno wykopu. Posadów stopę płycej albo obniż wodę na czas budowy.' },
     })] : []),
     p ? sprawdzenie({
       id: 'przesuwStopy', nazwa: 'Przesuw', punkt: 'EC7, 6.5.3', jednostka: 'kN', wartosc: p.Hd, granica: p.Rd, wytezenie: p.wytezenie, ...wspolne(p.kombinacja),
       opis: { dobrze: 'Tarcie pod stopą trzyma ją w miejscu.', zle: 'Siła pozioma przesunie stopę. Dociąż ją, powiększ albo przejmij siłę ściągiem.' },
     }) : nieDotyczy({
       id: 'przesuwStopy', nazwa: 'Przesuw', punkt: 'EC7, 6.5.3', jednostka: 'kN', grupa: 'nosnosc', warunek: 'max',
-      opis: kombinacje.some((k) => k.obliczeniowe.H > 0) && katTarcia(g) === null ? 'Jest siła pozioma, ale nie podano kąta tarcia pod stopą, więc przesuw nie jest sprawdzony.' : 'Nie ma siły poziomej.',
+      opis: kombinacje.some((k) => k.obliczeniowe.H > 0) && katTarcia(dane) === null ? 'Jest siła pozioma, ale nie podano kąta tarcia pod stopą, więc przesuw nie jest sprawdzony.' : 'Nie ma siły poziomej.',
     }),
     sprawdzenie({
       id: 'obrotStopy', nazwa: 'Obrót przez krawędź', punkt: 'EC7, 2.4.7.2', jednostka: 'kNm', wartosc: dst, granica: stb, wytezenie: o.wytezenie, ...wspolne(o.kombinacja),
@@ -243,13 +251,13 @@ function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
   const uwagi: Uwaga[] = [];
   const dodaj = (poziom: Uwaga['poziom'], pole: string, tresc: string) => uwagi.push({ poziom, pole, tresc });
   if (w.kombinacje.some((k) => !k.obliczeniowe.efektywne.odpor)) dodaj('blad', 'stopa.stopnie', 'Siła wypada poza podstawę, więc stopa się przewraca i zbrojenia nie da się policzyć. Powiększ ją albo przesuń pod siłę.');
-  if (grunt.rodzaj === 'parametry' && grunt.cu === undefined && grunt.c > 0) dodaj('ostrzezenie', 'grunt.cu', 'Nie podano wytrzymałości bez odpływu, więc nośność spoistego gruntu zaraz po obciążeniu nie jest sprawdzona.');
+  if (bezCuPodStopa(dane)) dodaj('ostrzezenie', 'grunt.cu', 'Nie podano wytrzymałości bez odpływu, więc nośność spoistego gruntu zaraz po obciążeniu nie jest sprawdzona.');
   if (grunt.rodzaj === 'opor' && grunt.tarcie === undefined && w.kombinacje.some((k) => k.obliczeniowe.H > 0)) dodaj('ostrzezenie', 'grunt.tarcie', 'Podaj kąt tarcia pod stopą, żeby program sprawdził przesuw.');
 
   const gora = Math.max(w.zginanie.L?.MGora ?? 0, w.zginanie.B?.MGora ?? 0);
 
   if (gora > 0) dodaj('informacja', 'stopa.zbrojenie', `Część stopy odrywa się od gruntu i wisi na słupie. Górę rozciąga moment ${pl(gora, 1)} kNm, a górnych prętów program nie dobiera.`);
-  if (!maSlabsza(grunt)) dodaj('informacja', 'grunt.slabsza', SLABSZA_WARSTWA.tresc);
+  if (!znaGlebiej(grunt)) dodaj('informacja', 'grunt.slabsza', SLABSZA_WARSTWA.tresc);
   uwagi.push(...uwagiPrzemarzania(stopa.glebokosc, stopa.przemarzanie), ...uwagiObciazeniaTerenu(dane, w));
 
   const { wartosc } = w.grunt.rdzenZeZmiennymi;
@@ -267,11 +275,13 @@ function uwagiObciazeniaTerenu(dane: DaneStopy, { grunt, kombinacje }: BezListy)
   const { naziom = 0 } = dane.stopa;
   const { zOdplywem } = grunt;
 
-  if (naziom === 0 || staleZObuStron(dane.stopa) > 0 || dane.grunt.rodzaj !== 'parametry' || !zOdplywem) {
+  if (naziom === 0 || staleZObuStron(dane.stopa) > 0 || !zOdplywem) {
     return [];
   }
 
-  const zObuStron = nosnoscGruntu({ ...dane, stopa: { ...dane.stopa, naziomZObuStron: true } }, dane.grunt, kombinacje[zOdplywem.kombinacja]!, 'zOdplywem');
+  const podloze = podlozeStopy(dane)!;
+
+  const zObuStron = nosnoscGruntu({ ...dane, stopa: { ...dane.stopa, naziomZObuStron: true } }, podloze, kombinacje[zOdplywem.kombinacja]!, 'zOdplywem');
 
   return [{
     poziom: 'informacja', pole: 'stopa.naziom',

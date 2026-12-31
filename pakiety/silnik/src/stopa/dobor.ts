@@ -45,17 +45,22 @@ export function dobierzStope(dane: DaneStopy, opcje: OpcjeDoboruStopy = OPCJE_DO
   return { ok: false, powod };
 }
 
-/** Większa stopa nie jest gorsza dla gruntu, więc przy każdej długości najmniejszą szerokość znajduje połowienie. */
+/**
+ * Dla gruntu tuż pod spodem większa stopa nie jest gorsza, więc najmniejszą szerokość znajduje połowienie. Głębsza warstwa bywa gorsza pod większą
+ * stopą, bo nacisk rozchodzi się wtedy mniej, dlatego od tej szerokości w górę sprawdzamy każdą po kolei.
+ */
 function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: DaneStopy, { modul, proporcja, najwiekszyBok }: OpcjeDoboruStopy): { L: number; B: number } | null {
   const { stopa: { rodzaj, slup, przesuniecie } } = dane;
   const c = wymiarySlupa(slup);
   const najmniej = (k: KierunekStopy) => wGoreDo(c[k] + 2 * Math.abs(przesuniecie[k]), modul);
   const najwiecej = Math.floor(najwiekszyBok / modul + 1e-9);
-  const dobra = (nL: number, nB: number): boolean => {
+  const zle = (nL: number, nB: number): string[] => {
     const d = stopaO(rodzaj === 'lawa' ? 1 : zaokraglij(nL * modul), zaokraglij(nB * modul));
     const kombinacje = kombinacjeStopy(d, ciezarStopy(d));
-    return sprawdzeniaGruntu(d, ocenGrunt(d, kombinacje), kombinacje).every((s) => s.status !== 'przekroczone');
+    return sprawdzeniaGruntu(d, ocenGrunt(d, kombinacje), kombinacje).filter((s) => s.status === 'przekroczone').map((s) => s.id);
   };
+
+  const dobraPodSpodem = (nL: number, nB: number): boolean => zle(nL, nB).every((id) => GLEBIEJ.test(id));
   let naj: { nL: number; nB: number } | null = null;
   const lepsza = (nL: number, nB: number) => !naj || nL * nB < naj.nL * naj.nB || (nL * nB === naj.nL * naj.nB && Math.abs(nL - nB) < Math.abs(naj.nL - naj.nB));
   for (let nL = rodzaj === 'lawa' ? 1 : najmniej('L'); nL <= (rodzaj === 'lawa' ? 1 : najwiecej); nL++) {
@@ -67,17 +72,23 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
       // Szersza od dotychczasowej najlepszej już jej nie poprawi.
       if (naj) kon = Math.min(kon, Math.floor((naj.nL * naj.nB) / nL));
     }
-    if (od > kon || !dobra(nL, kon)) continue;
+    if (od > kon || !dobraPodSpodem(nL, kon)) continue;
+
+    const najszersza = kon;
+
     while (od < kon) {
       const srodek = (od + kon) >> 1;
-      if (dobra(nL, srodek)) kon = srodek; else od = srodek + 1;
+      if (dobraPodSpodem(nL, srodek)) kon = srodek; else od = srodek + 1;
     }
-    if (lepsza(nL, kon)) naj = { nL, nB: kon };
+    while (kon <= najszersza && zle(nL, kon).length > 0) kon++;
+    if (kon <= najszersza && lepsza(nL, kon)) naj = { nL, nB: kon };
   }
   if (!naj) return null;
   const { nL, nB } = naj as { nL: number; nB: number };
   return { L: rodzaj === 'lawa' ? 1 : zaokraglij(nL * modul), B: zaokraglij(nB * modul) };
 }
+
+const GLEBIEJ = /^nosnoscWarstwy-/;
 
 /** Warunki, które zależą od prętów. Reszta mówi już, że stopa jest za niska. */
 const OD_PRETOW = /^(zginanie|zakotwienie|minimum|rozstaw|odstep)Stopy-/;

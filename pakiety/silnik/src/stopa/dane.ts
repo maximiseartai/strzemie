@@ -11,6 +11,7 @@ import type { Beton, Stal } from '../materialy.ts';
 import type { Parametry } from '../schemat.ts';
 import type { Krok } from '../wyniki.ts';
 
+import { zProfilGruntu } from './profil.ts';
 import { zPrzemarzanie } from './przemarzanie.ts';
 
 const dodatnia = z.number().positive();
@@ -118,6 +119,7 @@ export const zGrunt = z.discriminatedUnion('rodzaj', [
     woda: nieujemna.optional(),
     slabsza: zSlabszaWarstwa.optional(),
   }),
+  zProfilGruntu,
 ]);
 export type Grunt = z.infer<typeof zGrunt>;
 

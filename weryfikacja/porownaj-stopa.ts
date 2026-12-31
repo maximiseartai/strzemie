@@ -13,12 +13,13 @@ import {
 import { nosnoscGruntu } from '../pakiety/silnik/src/stopa/grunt.ts';
 import { przebicieStopy } from '../pakiety/silnik/src/stopa/przebicie.ts';
 import { podparcia } from '../pakiety/silnik/src/stopa/przekroje.ts';
-import { maSlabsza, nosnoscSlabszej } from '../pakiety/silnik/src/stopa/slabsza.ts';
+import { podlozeStopy } from '../pakiety/silnik/src/stopa/podloze.ts';
+import { nosnoscWarstwy } from '../pakiety/silnik/src/stopa/slabsza.ts';
 import { scinanieStopy, zginanieStopy } from '../pakiety/silnik/src/stopa/zginanie.ts';
 
 /** Ułamek wartości albo podanej skali. Ustalone przed pierwszym porównaniem. Siatka w Pythonie ma 500 × 500 pól i stąd większość odchyłki momentów i ścinania. */
 const TOLERANCJE = {
-  'siła i mimośród': 1e-6, 'naprężenia w narożach': 1e-3, 'dociskana część': 5e-3, 'R_k z odpływem': 1e-6, 'R_k bez odpływu': 1e-6, 'R_k słabszej z odpływem': 1e-6, 'R_k słabszej bez odpływu': 1e-6, 'moment wspornika': 2e-3, 'moment na trapezie': 1e-2,
+  'siła i mimośród': 1e-6, 'naprężenia w narożach': 1e-3, 'dociskana część': 5e-3, 'R_k z odpływem': 1e-6, 'R_k bez odpływu': 1e-6, 'ile warstw głębiej': 0, 'R_k głębszych warstw': 1e-6, 'R_k głębszych bez odpływu': 1e-6, 'moment wspornika': 2e-3, 'moment na trapezie': 1e-2,
   'ścinanie': 3e-3, 'długość obwodu': 1e-3, 'wskaźnik obwodu': 2e-3, 'siła przebijająca': 3e-3, 'naprężenie na obwodzie': 3e-3, 'nośność na przebicie': 1e-6, 'najgorszy obwód': 3e-3,
 } as const;
 type Wielkosc = keyof typeof TOLERANCJE;
@@ -32,7 +33,7 @@ interface Przypadek {
   stale: SilyStopy;
   zmienne: SilyStopy;
   wynik: {
-    V: number; e: [number, number]; naroza: number[]; udzial: number; RkZ: number; RkBez: number; RkSlabszejZ?: number; RkSlabszejBez?: number; momenty: Record<KierunekStopy, number>; trapezy: Record<KierunekStopy, number>; scinanie: number | null;
+    V: number; e: [number, number]; naroza: number[]; udzial: number; RkZ: number; RkBez: number; glebiej: { nr: number; RkZ: number; RkBez: number }[]; momenty: Record<KierunekStopy, number>; trapezy: Record<KierunekStopy, number>; scinanie: number | null;
     obwody: Obwod[]; przebicie: number; vRdc: number;
   };
 }
@@ -49,7 +50,7 @@ function porownaj(q: Przypadek): void {
     zestawy: [{ id: 'z', nazwa: 'z', sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: q.stale, zmienne: q.zmienne } }], opcje: OPCJE_STOPY,
   };
   const { wynik: w } = q;
-  const { ciezar, kombinacje } = policzStope(dane);
+  const { ciezar, kombinacje, grunt } = policzStope(dane);
   const k = kombinacje.find((x) => x.nazwa === '1,35·G + 1,5·Q') ?? kombinacje[0]!;
   const { L, B } = dane.stopa.stopnie[0]!;
   const { V, e, odpor } = k.obliczeniowe.efektywne;
@@ -60,13 +61,15 @@ function porownaj(q: Przypadek): void {
   w.naroza.forEach((s, i) => dodaj('naprężenia w narożach', odpor!.naroza[i]!.sigma, s, max));
   dodaj('dociskana część', odpor!.udzial, w.udzial, 1);
   if (odpor!.udzial < 1) licznik.oderwane++;
-  if (dane.grunt.rodzaj !== 'parametry') throw new Error('grunt');
-  dodaj('R_k z odpływem', nosnoscGruntu(dane, dane.grunt, k, 'zOdplywem').Rk, w.RkZ, Math.max(w.RkZ, 1));
-  dodaj('R_k bez odpływu', nosnoscGruntu(dane, dane.grunt, k, 'bezOdplywu').Rk, w.RkBez, Math.max(w.RkBez, 1));
+  const podloze = podlozeStopy(dane)!;
 
-  if (maSlabsza(dane.grunt) && w.RkSlabszejZ !== undefined && w.RkSlabszejBez !== undefined) {
-    dodaj('R_k słabszej z odpływem', nosnoscSlabszej(dane, dane.grunt, k, 'zOdplywem').Rk, w.RkSlabszejZ, Math.max(w.RkSlabszejZ, 1));
-    dodaj('R_k słabszej bez odpływu', nosnoscSlabszej(dane, dane.grunt, k, 'bezOdplywu').Rk, w.RkSlabszejBez, Math.max(w.RkSlabszejBez, 1));
+  dodaj('R_k z odpływem', nosnoscGruntu(dane, podloze, k, 'zOdplywem').Rk, w.RkZ, Math.max(w.RkZ, 1));
+  dodaj('R_k bez odpływu', nosnoscGruntu(dane, podloze, k, 'bezOdplywu').Rk, w.RkBez, Math.max(w.RkBez, 1));
+  dodaj('ile warstw głębiej', grunt.warstwy.length, w.glebiej.length, 1);
+
+  for (const { nr, RkZ, RkBez } of w.glebiej) {
+    dodaj('R_k głębszych warstw', nosnoscWarstwy(dane, podloze, nr, k, 'zOdplywem').Rk, RkZ, Math.max(RkZ, 1));
+    dodaj('R_k głębszych bez odpływu', nosnoscWarstwy(dane, podloze, nr, k, 'bezOdplywu').Rk, RkBez, Math.max(RkBez, 1));
   }
 
   for (const kier of ['L', 'B'] as const) {

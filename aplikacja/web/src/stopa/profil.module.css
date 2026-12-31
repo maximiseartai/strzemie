@@ -1,0 +1,116 @@
+.desen {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+  stroke-width: 0.75;
+  stroke-linecap: round;
+}
+.probka {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid color-mix(in oklab, var(--tekst) 15%, transparent);
+  border-radius: var(--r);
+}
+.warstwa,
+.nieobowiazkowe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o-1);
+}
+.naglowek {
+  display: flex;
+  align-items: center;
+  gap: var(--o-1);
+}
+.przelacznik {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--o-2);
+  min-width: 0;
+  min-height: var(--cel);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.przelacznik > span:first-of-type {
+  flex: 1;
+}
+.przelacznik > svg:last-child {
+  flex: none;
+}
+.przelacznik[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.zasieg {
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.tlo {
+  fill: var(--tlo);
+}
+.tlo[data-wybrana] {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.granica {
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+.zastepczy {
+  fill: color-mix(in oklab, var(--dane-3) 15%, transparent);
+  stroke: var(--dane-3);
+  stroke-dasharray: 5 4;
+}
+.plaszczyzna {
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+.plaszczyzna[data-decyduje] {
+  stroke-width: 5;
+}
+.plaszczyzna[data-zle] {
+  stroke: var(--zle);
+}
+.wykorzystanie {
+  fill: var(--dane-3);
+  font-weight: 600;
+}
+.wykorzystanie[data-zle] {
+  fill: var(--zle);
+}
+.wykorzystanie,
+.nazwa,
+.cechy,
+.poziom {
+  paint-order: stroke;
+  stroke: var(--tlo);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.nazwa {
+  fill: var(--tekst);
+  font-weight: 600;
+}
+.cechy {
+  fill: var(--tekst-2);
+}
+.poziom {
+  fill: var(--tekst);
+}
+.woda {
+  fill: none;
+  stroke: var(--sciskanie);
+  stroke-width: 1.5;
+}
+.znakWody {
+  fill: var(--tlo);
+  stroke: var(--sciskanie);
+  stroke-width: 1.5;
+}
+.znakWody[data-nawiercona] {
+  fill: var(--sciskanie);
+}
+.liczbaWody {
+  fill: var(--sciskanie);
+}

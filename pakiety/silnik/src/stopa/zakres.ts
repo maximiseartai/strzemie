@@ -3,17 +3,19 @@ import type { Sprawdzenie } from '../wyniki.ts';
 import { bezPowtorzen, OSIADANIE, POLACZENIE_ZE_SLUPEM, SLABSZA_WARSTWA, type NieObejmuje, type CzegoNieObejmuje } from '../zakres.ts';
 
 import type { DaneStopy, KierunekStopy } from './dane.ts';
+import { numerWarstwyPod, podlozeStopy } from './podloze.ts';
+import { warstwyGlebiej } from './slabsza.ts';
 
 type RodzajSprawdzeniaPretow = 'zginanieStopy' | 'zakotwienieStopy' | 'minimumStopy' | 'rozstawStopy' | 'odstepStopy';
 
-type RodzajSprawdzeniaBryly = 'naprezeniePodStopa' | 'nosnoscZOdplywem' | 'nosnoscBezOdplywu' | 'nosnoscSlabszej' | 'przesuwStopy' | 'obrotStopy' | 'odrywanieStopy' | 'rdzenStopy' | 'rdzenZeZmiennymi'
+type RodzajSprawdzeniaBryly = 'naprezeniePodStopa' | 'nosnoscZOdplywem' | 'nosnoscBezOdplywu' | 'wyparcieDna' | 'przesuwStopy' | 'obrotStopy' | 'odrywanieStopy' | 'rdzenStopy' | 'rdzenZeZmiennymi'
   | 'przebicieStopy' | 'przebiciePrzyLicu' | 'scinanieStopy' | 'otulinaStopy' | 'srednicaStopy';
 
-export type IdSprawdzeniaStopy = RodzajSprawdzeniaBryly | `${RodzajSprawdzeniaPretow}-${KierunekStopy}`;
+export type IdSprawdzeniaStopy = RodzajSprawdzeniaBryly | `${RodzajSprawdzeniaPretow}-${KierunekStopy}` | `nosnoscWarstwy-${number}`;
 
-type BezKierunku<Id extends string> = Id extends `${infer Rodzaj}-${KierunekStopy}` ? Rodzaj : Id;
+type BezKoncowki<Id extends string> = Id extends `${infer Rodzaj}-${KierunekStopy | number}` ? Rodzaj : Id;
 
-type RodzajSprawdzeniaStopy = BezKierunku<IdSprawdzeniaStopy>;
+export type RodzajSprawdzeniaStopy = BezKoncowki<IdSprawdzeniaStopy>;
 
 export interface SprawdzenieStopy extends Sprawdzenie {
   readonly nieObejmuje: readonly NieObejmuje[];
@@ -35,8 +37,8 @@ const BEZ_ODPLYWU: NieObejmuje = {
   id: 'bezOdplywu', dopelniacz: 'nośności bez odpływu', punkt: 'EC7, zał. D.3', tresc: 'Nie podano wytrzymałości bez odpływu, więc nośność spoistego gruntu zaraz po obciążeniu nie jest sprawdzona.',
 };
 
-const SLABSZA_BEZ_ODPLYWU: NieObejmuje = {
-  id: 'slabszaBezOdplywu', dopelniacz: 'słabszej warstwy bez odpływu', punkt: 'EC7, zał. D.3', tresc: 'Słabszą warstwę sprawdzono tylko z odpływem, bo nie podano jej wytrzymałości bez odpływu.',
+const WARSTWA_BEZ_ODPLYWU: NieObejmuje = {
+  id: 'warstwaBezOdplywu', dopelniacz: 'głębszych warstw bez odpływu', punkt: 'EC7, zał. D.3', tresc: 'Spoistą warstwę głębiej sprawdzono tylko z odpływem, bo nie podano jej wytrzymałości bez odpływu.',
 };
 
 const PARCIE_NA_BOK: NieObejmuje = {
@@ -51,20 +53,42 @@ const ZARYSOWANIE: NieObejmuje = {
   id: 'rysyStopy', dopelniacz: 'rys', punkt: '7.3', tresc: 'Szerokość rys od spodu stopy nie jest sprawdzana.',
 };
 
-const slabszaWarstwa = ({ grunt }: Pick<DaneStopy, 'grunt'>): readonly NieObejmuje[] => (grunt.rodzaj === 'parametry' && grunt.slabsza ? [] : [SLABSZA_WARSTWA]);
+const POZA_ZASIEGIEM: NieObejmuje = {
+  id: 'pozaZasiegiem', dopelniacz: 'warstw głębiej niż dwie szerokości stopy', tresc: 'Warstw głębiej niż dwie szerokości stopy pod spodem się nie sprawdza. To zasada z zajęć.',
+};
 
-const podStopa = (dane: DaneStopy): readonly NieObejmuje[] => [...slabszaWarstwa(dane), WODA_POD_CISNIENIEM, NIEROWNY_TEREN, SKARPA];
+const TARCIE_KORKA: NieObejmuje = {
+  id: 'tarcieKorka', dopelniacz: 'tarcia na ścianach wykopu', punkt: 'EC7, 10.2(2)', tresc: 'Tarcia, które też trzyma dno wykopu, program nie dolicza.',
+};
 
-function zOdplywem(dane: DaneStopy): readonly NieObejmuje[] {
-  const { grunt } = dane;
+export const znaGlebiej = (grunt: DaneStopy['grunt']): boolean => grunt.rodzaj === 'profil' || (grunt.rodzaj === 'parametry' && grunt.slabsza !== undefined);
 
-  return grunt.rodzaj === 'parametry' && grunt.c > 0 && grunt.cu === undefined ? [...podStopa(dane), BEZ_ODPLYWU] : podStopa(dane);
+export function bezCuPodStopa(dane: DaneStopy): boolean {
+  const podloze = podlozeStopy(dane);
+  const warstwa = podloze?.warstwy[numerWarstwyPod(podloze, dane.stopa.glebokosc)];
+
+  return warstwa !== undefined && warstwa.spoista && warstwa.cu === undefined;
 }
 
-function naSlabszej({ grunt }: DaneStopy): readonly NieObejmuje[] {
-  const spoistaBezCu = grunt.rodzaj === 'parametry' && grunt.slabsza !== undefined && grunt.slabsza.c > 0 && grunt.slabsza.cu === undefined;
+const slabszaWarstwa = ({ grunt }: Pick<DaneStopy, 'grunt'>): readonly NieObejmuje[] => (znaGlebiej(grunt) ? [] : [SLABSZA_WARSTWA]);
 
-  return spoistaBezCu ? [WODA_POD_CISNIENIEM, SLABSZA_BEZ_ODPLYWU] : [WODA_POD_CISNIENIEM];
+const wodaPodCisnieniem = ({ grunt }: DaneStopy): readonly NieObejmuje[] => (grunt.rodzaj === 'profil' ? [] : [WODA_POD_CISNIENIEM]);
+
+function pozaZasiegiem(dane: DaneStopy): readonly NieObejmuje[] {
+  const podloze = podlozeStopy(dane);
+
+  return podloze !== null && warstwyGlebiej(dane, podloze).pozaZasiegiem.length > 0 ? [POZA_ZASIEGIEM] : [];
+}
+
+const podStopa = (dane: DaneStopy): readonly NieObejmuje[] => [...slabszaWarstwa(dane), ...pozaZasiegiem(dane), ...wodaPodCisnieniem(dane), NIEROWNY_TEREN, SKARPA];
+
+const zOdplywem = (dane: DaneStopy): readonly NieObejmuje[] => (bezCuPodStopa(dane) ? [...podStopa(dane), BEZ_ODPLYWU] : podStopa(dane));
+
+function naWarstwie(dane: DaneStopy): readonly NieObejmuje[] {
+  const podloze = podlozeStopy(dane)!;
+  const spoistaBezCu = warstwyGlebiej(dane, podloze).sprawdzane.some((nr) => podloze.warstwy[nr]!.spoista && podloze.warstwy[nr]!.cu === undefined);
+
+  return [...wodaPodCisnieniem(dane), ...(spoistaBezCu ? [WARSTWA_BEZ_ODPLYWU] : [])];
 }
 
 const zawsze = (...lista: readonly NieObejmuje[]) => (): readonly NieObejmuje[] => lista;
@@ -73,7 +97,8 @@ const ZAKRES_SPRAWDZENIA: Readonly<Record<RodzajSprawdzeniaStopy, (dane: DaneSto
   naprezeniePodStopa: podStopa,
   nosnoscZOdplywem: zOdplywem,
   nosnoscBezOdplywu: podStopa,
-  nosnoscSlabszej: naSlabszej,
+  nosnoscWarstwy: naWarstwie,
+  wyparcieDna: zawsze(TARCIE_KORKA),
   przesuwStopy: zawsze(PARCIE_NA_BOK),
   obrotStopy: zawsze(PARCIE_NA_BOK),
   odrywanieStopy: zawsze(ODPOR_LINIOWY),
@@ -91,9 +116,9 @@ const ZAKRES_SPRAWDZENIA: Readonly<Record<RodzajSprawdzeniaStopy, (dane: DaneSto
   srednicaStopy: zawsze(),
 };
 
-const PRZED_KIERUNKIEM = /-[LB]$/;
+const KONCOWKA = /-(?:[LB]|\d+)$/;
 
-const rodzajSprawdzenia = (id: IdSprawdzeniaStopy): RodzajSprawdzeniaStopy => id.replace(PRZED_KIERUNKIEM, '') as RodzajSprawdzeniaStopy;
+export const rodzajSprawdzenia = (id: string): RodzajSprawdzeniaStopy => id.replace(KONCOWKA, '') as RodzajSprawdzeniaStopy;
 
 type DoOceny<Ocen extends (dane: never) => Sprawdzenie> = Omit<Parameters<Ocen>[0], 'id'> & { readonly id: IdSprawdzeniaStopy };
 
@@ -109,8 +134,8 @@ export function ocenyStopy(stopa: DaneStopy) {
 
 export const zakresStopy = (dane: Pick<DaneStopy, 'grunt'>): CzegoNieObejmuje => [OSIADANIE, ...slabszaWarstwa(dane), POLACZENIE_ZE_SLUPEM];
 
-const GRUNTU: ReadonlySet<string> = new Set<IdSprawdzeniaStopy>(['naprezeniePodStopa', 'nosnoscZOdplywem', 'nosnoscBezOdplywu', 'nosnoscSlabszej']);
+const GRUNTU: ReadonlySet<string> = new Set<IdSprawdzeniaStopy>(['naprezeniePodStopa', 'nosnoscZOdplywem', 'nosnoscBezOdplywu', 'wyparcieDna']);
 
 export function czegoNieObejmujeNosnosc(sprawdzenia: readonly SprawdzenieStopy[]): string {
-  return bezPowtorzen(sprawdzenia.flatMap(({ id, nieObejmuje }) => (GRUNTU.has(id) ? nieObejmuje : []))).map(({ tresc }) => tresc).join(' ');
+  return bezPowtorzen(sprawdzenia.flatMap(({ id, nieObejmuje }) => (GRUNTU.has(id) || id.startsWith('nosnoscWarstwy') ? nieObejmuje : []))).map(({ tresc }) => tresc).join(' ');
 }

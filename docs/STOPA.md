@@ -30,7 +30,8 @@ interface DaneStopy {
     zbrojenie: { otulina; wprostNaGruncie?; dolem: 'L' | 'B'; L: { liczba; srednica }; B: { liczba; srednica }; zagiecie? };
   };
   grunt: { rodzaj: 'opor'; q; wartosc: 'obliczeniowy' | 'dopuszczalny'; tarcie? }
-       | { rodzaj: 'parametry'; ciezar; ciezarPod?; fi; c; cu?; tarcie?; woda?; slabsza?: { strop; ciezar; fi; c; cu? } };
+       | { rodzaj: 'parametry'; ciezar; ciezarPod?; fi; c; cu?; tarcie?; woda?; slabsza?: { strop; ciezar; fi; c; cu? } }
+       | { rodzaj: 'profil'; warstwy: { rodzaj; strop; ciezar; ciezarPodWoda?; fi; c; cu?; wodaUstabilizowana? }[]; woda?; tarcie? };
   zestawy: ZestawSilStopy[];
   beton; stal; ciezar; kruszywo; parametry; wspolczynniki; opcje;
 }
@@ -44,7 +45,9 @@ interface ZestawSilStopy {
 - **Znaki.** Dodatnie H i M dociskają krawędź po dodatniej stronie, więc M i H·h się dodają. `silyZReakcji(reakcjaWezla(...))` zamienia reakcję układu: L leży wzdłuż x, B wzdłuż z.
 - **Zestaw** to siły, które występują naraz, jak w słupie. Największe V i największe M z różnych układów to dwa zestawy. Każdy liczy się z większym i mniejszym współczynnikiem przy stałych, ze zmiennymi i bez nich.
 - **Posadzka** zawsze waży na stopie. Opór gruntu podnosi tylko ta, która leży na stałe z obu stron. Zmienna oporu nie podnosi i nie trzyma stopy przed przesuwem ani obrotem. W starym zapisie brak pola znaczy „nie wiadomo”, więc opór wychodzi mniejszy niż dawniej, a uwaga podaje obie liczby.
-- **Słabsza warstwa** ma strop liczony od terenu. Woda i ciężar gruntu nad nią są te same co dla stopy.
+- **Grunt ma jeden model** (`podloze.ts`): warstwy, a w nich naprężenie całkowite i ciśnienie wody na każdej głębokości. Naprężenie efektywne to ich różnica. Parametry bez warstw zamieniają się na ten sam model, więc opór pod stopą i pod każdą głębszą warstwą liczy jedna funkcja.
+- **Woda pod ciśnieniem** należy do warstwy, z której wypływa: jej strop to zwierciadło nawiercone, a `wodaUstabilizowana` poziom, do którego się podnosi. W warstwie nad nią ciśnienie zmienia się liniowo, więc przepływ w górę sam zmniejsza ciężar gruntu.
+- **Głębsze warstwy** sprawdza się do dwóch szerokości pod spodem. O tych niżej mówi uwaga. Nacisk rozchodzi się tak jak w gruncie spoistym, gdy choć jedna warstwa po drodze jest spoista.
 - **Ława** to pasek ściany o długości 1 m: `L = 1`, słup `L = 1000`. Ten sam kod, bez przebicia i bez kierunku L, a B′/L′ jest w niej zerem.
 
 ## Kontrakt dla ekranu
@@ -104,6 +107,8 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | Podejście 2* | zał. krajowy Ap2:2010, NA.2.6 | **z drugiej ręki:** cytat w materiałach uczelni, [Olsztyn][o], [InterSoft][a], [SGGW][sg]. Tekstu Ap2 nie otworzyłem, sklep PKN ma przerwę do 3.01.2027 |
 | Słabsza warstwa: trzeba sprawdzić | EC7, 6.5.2.2(5) | norma. Nie mówi, jak daleko rozchodzi się nacisk |
 | Fundament zastępczy: b = h/4, a głębiej niż bok h/3, w gruncie sypkim h/3 i 2h/3 | metoda z PN-81/B-03020 | z materiałów uczelni. Opór liczy ta sama funkcja co pod stopą |
+| Głębsze warstwy do 2B pod spodem | zasada z zajęć | norma nie podaje głębokości |
+| Wyparcie dna wykopu, 1,0 i 0,9 | EC7, 10.2 i tabl. A.15 | norma |
 | Posadzka w oporze tylko stała | EC7, zał. D.2, q′ | norma liczy q′ jako nacisk nadkładu, a warunek „na stałe i z obu stron” to własny wniosek |
 | Strefy przemarzania 0,8 do 1,4 m | PN-81/B-03020, rys. 1 | odczytane z mapy dla 51 miast. Na granicy stref program bierze głębszą, to reguła własna |
 | Obrót 1,1 / 0,9 / 1,5 | EQU, zał. A | z drugiej ręki: [InterSoft][a] |
@@ -129,7 +134,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 - **Stopa schodkowa:** każdy stopień jest podparciem dla niższego, z jego wysokością. Ścinanie bierze lepszy z dwóch prostokątów, które mieszczą się w przekroju.
 - **Woda** odejmuje wypór i zmniejsza ciężar gruntu, a poniżej spodu działa stopniowo na głębokość równą szerokości stopy.
 - **Kąt tarcia pod stopą** bez podanej wartości to 2/3 φ′. Parcia na bok stopy nie liczymy.
-- **Dobór** szuka najmniejszego rzutu przy najniższej stopie, która wystarcza. Prętami nie ratuje przebicia, a przy ścinaniu próbuje najpierw zagiąć ich końce. Wynik jest zawsze płaski.
+- **Dobór** szuka najmniejszego rzutu przy najniższej stopie, która wystarcza. Nad słabszą warstwą większa stopa bywa gorsza, bo nacisk rozchodzi się wtedy mniej, więc szerokości sprawdza po kolei. Prętami nie ratuje przebicia, a przy ścinaniu próbuje najpierw zagiąć ich końce. Wynik jest zawsze płaski.
 
 ## Co sprawdzono
 
@@ -139,7 +144,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | --- | ---: | ---: | ---: |
 | naprężenia w narożach | 1200 | 0,000001% | 0,1% |
 | nośność gruntu z odpływem i bez | 600 | 0,000001% | 0,0001% |
-| nośność słabszej warstwy z odpływem i bez | 400 | 0,000002% | 0,0001% |
+| nośność głębszych warstw z odpływem i bez, z wodą pod ciśnieniem | 556 | 0,000002% | 0,0001% |
 | moment wspornika prostokątnego | 600 | 0,001% | 0,2% |
 | moment wspornika trapezowego | 600 | 0,19% | 1% |
 | ścinanie, przegląd wszystkich przekrojów, co czwarta stopa z zagiętymi prętami | 289 | 0,001% | 0,3% |
@@ -147,7 +152,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | naprężenie na obwodzie | 1114 | 0,24% | 0,3% |
 | wykorzystanie na najgorszym obwodzie | 300 | 0,15% | 0,3% |
 
-Porównanie znalazło dwa błędy, już poprawione: łuk obwodu był zbyt zgrubny, a przegląd gubił drugi szczyt tam, gdzie obwód dochodzi do krawędzi. Oba rachunki tak samo rozumieją obwód ucięty, więc to przyjęcie sprawdza tylko równowaga, a nie badania.
+Porównanie znalazło trzy błędy, już poprawione: łuk obwodu był zbyt zgrubny, przegląd gubił drugi szczyt tam, gdzie obwód dochodzi do krawędzi, a grunt poniżej zwierciadła, z którego woda przesiąka w dół, liczył się jako suchy. Oba rachunki tak samo rozumieją obwód ucięty, więc to przyjęcie sprawdza tylko równowaga, a nie badania.
 
 Własności w `stopa-wlasnosci.test.ts`: zgodność z `rdzen.ts` w rdzeniu, wzór trójkąta i ostrosłupa poza nim, równowaga przy 2000 mimośrodach, ciągłość przy wyjściu z rdzenia, symetria, większa stopa nie jest gorsza dla gruntu, ława jako granica długiej stopy, dobór bez zapasu większego niż moduł.
 
@@ -186,8 +191,6 @@ Każda uwaga silnika musi stanąć w rozdziale kroków. Pilnuje tego `stopa-zakr
 ## Czego nie ma
 
 - Osiadania i obrotu od osiadania. Olsztyn liczy oba.
-- Wody pod ciśnieniem w głębszej warstwie. Program mówi, że jej nie uwzględnia.
-- Więcej niż jednej słabszej warstwy i jej rysunku pod stopą.
 - Zbrojenia na przebicie, górnych prętów, stopy kielichowej, trapezowej i betonowej bez zbrojenia.
 - Docisku słupa do stopy (6.7), prętów startowych i ich zakładu.
 - Rozdziału prętów na pasma środkowe i skrajne, o który pytają Olsztyn i Wrocław.

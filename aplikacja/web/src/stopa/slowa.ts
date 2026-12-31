@@ -1,4 +1,4 @@
-import { czegoNieSprawdza, type RozdzialStopy, type Sprawdzenie, type WynikStopy } from '@strzemie/silnik';
+import { czegoNieSprawdza, rodzajSprawdzenia, type RodzajSprawdzeniaStopy, type RozdzialStopy, type Sprawdzenie, type WynikStopy } from '@strzemie/silnik';
 import { wykorzystanie } from '../format.ts';
 import type { StopaUkladu } from '@strzemie/uklady';
 
@@ -6,19 +6,35 @@ import type { StopaUkladu } from '@strzemie/uklady';
 export const SKAD_WSPOLCZYNNIKI = 'Współczynniki dla gruntu są z tablicy A.5 Eurokodu 7, zestaw R2. Podejście 2* znamy z cytatu z polskiego załącznika, a samego załącznika jeszcze nie otworzyliśmy.';
 
 /** Od najważniejszego: co się stanie ze stopą, gdy ten warunek nie jest spełniony. */
-const SKUTKI: readonly [RegExp, string][] = [
-  [/^obrotStopy$/, 'Stopa się przewróci'],
-  [/^nosnoscSlabszej$/, 'Słabsza warstwa nie wytrzyma nacisku'],
-  [/^(naprezeniePodStopa|nosnosc)/, 'Grunt nie wytrzyma nacisku'],
-  [/^przebicie/, 'Słup przebije stopę'],
-  [/^scinanieStopy$/, 'Stopa pęknie na całej szerokości'],
-  [/^zginanieStopy/, 'Za mało prętów w stopie'],
-  [/^zakotwienieStopy/, 'Pręty wyciągną się z betonu'],
-  [/^przesuwStopy$/, 'Stopa się przesunie'],
-  [/^odrywanieStopy$/, 'Stopa za bardzo się odrywa'],
-  [/^rdzen/, 'Stopa będzie się przechylać'],
-];
-const miejsce = (s: Sprawdzenie): number => { const i = SKUTKI.findIndex(([id]) => id.test(s.id)); return i < 0 ? SKUTKI.length : i; };
+const SKUTKI: Readonly<Record<RodzajSprawdzeniaStopy, string>> = {
+  obrotStopy: 'Stopa się przewróci',
+  nosnoscWarstwy: 'Słabsza warstwa nie wytrzyma nacisku',
+  naprezeniePodStopa: 'Grunt nie wytrzyma nacisku',
+  nosnoscZOdplywem: 'Grunt nie wytrzyma nacisku',
+  nosnoscBezOdplywu: 'Grunt nie wytrzyma nacisku',
+  wyparcieDna: 'Woda wypchnie dno wykopu',
+  przebicieStopy: 'Słup przebije stopę',
+  przebiciePrzyLicu: 'Słup przebije stopę',
+  scinanieStopy: 'Stopa pęknie na całej szerokości',
+  zginanieStopy: 'Za mało prętów w stopie',
+  zakotwienieStopy: 'Pręty wyciągną się z betonu',
+  przesuwStopy: 'Stopa się przesunie',
+  odrywanieStopy: 'Stopa za bardzo się odrywa',
+  rdzenStopy: 'Stopa będzie się przechylać',
+  rdzenZeZmiennymi: 'Stopa będzie się przechylać',
+  minimumStopy: 'Stopa nie spełnia przepisów',
+  rozstawStopy: 'Stopa nie spełnia przepisów',
+  odstepStopy: 'Stopa nie spełnia przepisów',
+  otulinaStopy: 'Stopa nie spełnia przepisów',
+  srednicaStopy: 'Stopa nie spełnia przepisów',
+};
+
+const KOLEJNOSC = Object.values(SKUTKI);
+
+/** Co się stanie ze stopą, gdy ten warunek nie jest spełniony. To samo zdanie mówi o niej strop. */
+export const skutek = ({ id }: Pick<Sprawdzenie, 'id'>): string => SKUTKI[rodzajSprawdzenia(id)];
+
+const miejsce = (s: Sprawdzenie): number => KOLEJNOSC.indexOf(skutek(s));
 
 export const przekroczone = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[] => sprawdzenia.filter((s) => s.status === 'przekroczone').sort((a, b) => miejsce(a) - miejsce(b) || b.wytezenie - a.wytezenie);
 
@@ -26,10 +42,9 @@ export const przekroczone = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[]
 export const naLiscie = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[] => sprawdzenia.filter((s) => s.status === 'przekroczone' || (s.status !== 'nieDotyczy' && s.grupa !== 'konstrukcja'));
 
 /** Krótko, bo stoi w zdaniu pod odpowiedzią. */
-const KROTKO: readonly [RegExp, string][] = [[/^naprezeniePodStopa$/, 'Nacisk na grunt'], [/^nosnoscSlabszej$/, 'Słabsza warstwa'], [/^nosnosc/, 'Nośność gruntu'], [/^scinanieStopy$/, 'Ścinanie'], [/^odrywanieStopy$/, 'Odrywanie'], [/^rdzen/, 'Rdzeń'], [/^obrotStopy$/, 'Obrót']];
-
-/** Co się stanie ze stopą, gdy ten warunek nie jest spełniony. To samo zdanie mówi o niej strop. */
-export const skutek = (zle: Sprawdzenie): string => SKUTKI[miejsce(zle)]?.[1] ?? 'Stopa nie spełnia przepisów';
+const KROTKO: Partial<Record<RodzajSprawdzeniaStopy, string>> = {
+  naprezeniePodStopa: 'Nacisk na grunt', nosnoscZOdplywem: 'Nośność gruntu', nosnoscBezOdplywu: 'Nośność gruntu', scinanieStopy: 'Ścinanie', odrywanieStopy: 'Odrywanie', rdzenStopy: 'Rdzeń', rdzenZeZmiennymi: 'Rdzeń', obrotStopy: 'Obrót',
+};
 
 export interface OdpowiedzStopy {
   zdanie: string;
@@ -48,14 +63,18 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
     return { zdanie, pod: zle.opis.replace(`${zdanie}. `, ''), zle, blad: false };
   }
   const naj = naLiscie(r.wynik.sprawdzenia).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
-  return { zdanie: 'Stopa spełnia warunki', pod: `${KROTKO.find(([id]) => id.test(naj.id))?.[1] ?? naj.nazwa} ${wykorzystanie(naj.wytezenie)}. ${czegoNieSprawdza(r.wynik.nieObejmuje)}`, zle: null, blad: false };
+  return { zdanie: 'Stopa spełnia warunki', pod: `${KROTKO[rodzajSprawdzenia(naj.id)] ?? naj.nazwa} ${wykorzystanie(naj.wytezenie)}. ${czegoNieSprawdza(r.wynik.nieObejmuje)}`, zle: null, blad: false };
 }
 
 /** Rozdział obliczeń, w którym stoi dany warunek. */
-const ROZDZIAL: readonly [RegExp, RozdzialStopy['id']][] = [
-  [/^(naprezeniePodStopa|nosnosc)/, 'grunt'], [/^(przesuwStopy|obrotStopy)$/, 'przesuw'], [/^(odrywanieStopy|rdzenStopy|rdzenZeZmiennymi)$/, 'naprezenia'], [/^zakotwienieStopy/, 'zakotwienie'], [/^przebicie/, 'przebicie'], [/^scinanieStopy$/, 'scinanie'],
-];
-/** Rozstaw, otulina i zbrojenie minimalne dotyczą dolnych prętów. */
-export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => ROZDZIAL.find(([wzor]) => wzor.test(id))?.[1] ?? 'zginanie';
+const ROZDZIAL: Readonly<Record<RodzajSprawdzeniaStopy, RozdzialStopy['id']>> = {
+  naprezeniePodStopa: 'grunt', nosnoscZOdplywem: 'grunt', nosnoscBezOdplywu: 'grunt', nosnoscWarstwy: 'grunt', wyparcieDna: 'grunt',
+  przesuwStopy: 'przesuw', obrotStopy: 'przesuw',
+  odrywanieStopy: 'naprezenia', rdzenStopy: 'naprezenia', rdzenZeZmiennymi: 'naprezenia',
+  zakotwienieStopy: 'zakotwienie', przebicieStopy: 'przebicie', przebiciePrzyLicu: 'przebicie', scinanieStopy: 'scinanie',
+  zginanieStopy: 'zginanie', minimumStopy: 'zginanie', rozstawStopy: 'zginanie', odstepStopy: 'zginanie', otulinaStopy: 'zginanie', srednicaStopy: 'zginanie',
+};
+
+export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => ROZDZIAL[rodzajSprawdzenia(id)];
 
 export const jestPrzebita = ({ przebicie }: WynikStopy): boolean => (przebicie?.wytezenie ?? 0) > 1;

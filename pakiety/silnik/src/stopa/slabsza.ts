@@ -1,26 +1,23 @@
-import { tex, texKrotko as t } from '../sgn/wspolne.ts';
+import { pl, tex, texKrotko as t } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 
-import type { DaneStopy, Grunt, WKierunkach } from './dane.ts';
+import type { DaneStopy, WKierunkach } from './dane.ts';
 import { nosnoscGruntu, type NosnoscGruntu, type Warunki } from './grunt.ts';
-import { CIEZAR_WODY, type KombinacjaStopy, type StanPodstawy, type WypadkowaPodstawy } from './obciazenia.ts';
+import type { KombinacjaStopy, StanPodstawy, WypadkowaPodstawy } from './obciazenia.ts';
 import { odporGruntu } from './odpor.ts';
-
-type Parametry = Extract<Grunt, { rodzaj: 'parametry' }>;
-
-export type GruntZeSlabsza = Parametry & { slabsza: NonNullable<Parametry['slabsza']> };
+import { cisnienieWody, naprezenieCalkowite, numerWarstwyPod, type Podloze } from './podloze.ts';
 
 export interface FundamentZastepczy {
+  readonly strop: number;
   readonly h: number;
   readonly poszerzenie: WKierunkach<number>;
   readonly rzut: WKierunkach<number>;
   readonly ciezarBryly: number;
   readonly wyporBryly: number;
   readonly stopa: DaneStopy;
-  readonly grunt: Parametry;
 }
 
-export type NosnoscSlabszej = NosnoscGruntu & { readonly zastepczy: FundamentZastepczy };
+export type NosnoscWarstwy = NosnoscGruntu & { readonly warstwa: number; readonly nazwa: string; readonly zastepczy: FundamentZastepczy };
 
 const POSZERZENIE = {
   punkt: 'metoda fundamentu zastępczego, jak na zajęciach',
@@ -28,34 +25,47 @@ const POSZERZENIE = {
   spoisty: { plytko: 1 / 4, gleboko: 1 / 3 },
 } as const;
 
-export const maSlabsza = (grunt: Grunt): grunt is GruntZeSlabsza => grunt.rodzaj === 'parametry' && grunt.slabsza !== undefined;
+const ZASIEG_W_SZEROKOSCIACH = 2;
 
-const jestSpoisty = ({ c, cu }: Parametry): boolean => c > 0 || cu !== undefined;
+const wPelnychDziesiatkach = (z: number): boolean => Math.abs(z * 10 - Math.round(z * 10)) < 1e-6;
 
-export function fundamentZastepczy(dane: DaneStopy, grunt: GruntZeSlabsza): FundamentZastepczy {
-  const { stopa } = dane;
-  const { slabsza, woda, ciezar } = grunt;
+export const nazwaWarstwy = ({ nazwa, zastepczy: { strop } }: Pick<NosnoscWarstwy, 'nazwa' | 'zastepczy'>): string => `${nazwa} na ${pl(strop, wPelnychDziesiatkach(strop) ? 1 : 2)} m`;
+
+export interface WarstwyGlebiej {
+  readonly sprawdzane: readonly number[];
+  readonly pozaZasiegiem: readonly number[];
+}
+
+export function warstwyGlebiej({ stopa }: Pick<DaneStopy, 'stopa'>, podloze: Podloze): WarstwyGlebiej {
   const { glebokosc: D, rodzaj, stopnie: [podstawa] } = stopa;
-  const pod = grunt.ciezarPod ?? ciezar;
-  const strop = Math.max(D, slabsza.strop);
+  const szerokosc = rodzaj === 'lawa' ? podstawa!.B : Math.min(podstawa!.L, podstawa!.B);
+  const numery = podloze.warstwy.map((_, nr) => nr).slice(numerWarstwyPod(podloze, D) + 1);
+  const wZasiegu = (nr: number): boolean => podloze.warstwy[nr]!.strop <= D + ZASIEG_W_SZEROKOSCIACH * szerokosc;
+
+  return { sprawdzane: numery.filter(wZasiegu), pozaZasiegiem: numery.filter((nr) => !wZasiegu(nr)) };
+}
+
+export function fundamentZastepczy(dane: DaneStopy, podloze: Podloze, warstwa: number): FundamentZastepczy {
+  const { stopa } = dane;
+  const { glebokosc: D, rodzaj, stopnie: [podstawa] } = stopa;
+  const { strop } = podloze.warstwy[warstwa]!;
   const h = strop - D;
-  const udzial = POSZERZENIE[jestSpoisty(grunt) ? 'spoisty' : 'sypki'];
+  const poDrodze = podloze.warstwy.slice(numerWarstwyPod(podloze, D), warstwa);
+  const udzial = POSZERZENIE[poDrodze.some(({ spoista }) => spoista) ? 'spoisty' : 'sypki'];
   const wBok = (bok: number): number => h * (h <= bok ? udzial.plytko : udzial.gleboko);
   const poszerzenie = { L: rodzaj === 'lawa' ? 0 : wBok(podstawa!.L), B: wBok(podstawa!.B) };
   const rzut = { L: podstawa!.L + poszerzenie.L, B: podstawa!.B + poszerzenie.B };
   const pole = rzut.L * rzut.B;
-  const wWodzie = woda === undefined ? 0 : Math.max(0, strop - Math.max(woda, D));
 
   return {
-    h, poszerzenie, rzut, ciezarBryly: pole * h * pod, wyporBryly: pole * wWodzie * CIEZAR_WODY,
+    strop, h, poszerzenie, rzut,
+    ciezarBryly: pole * (naprezenieCalkowite(podloze, strop) - naprezenieCalkowite(podloze, D)),
+    wyporBryly: pole * (cisnienieWody(podloze, strop) - cisnienieWody(podloze, D)),
     stopa: { ...dane, stopa: { ...stopa, glebokosc: strop, stopnie: [{ ...rzut, h: strop }] } },
-    grunt: {
-      rodzaj: 'parametry', ciezar: (ciezar * D + pod * h) / strop, ciezarPod: slabsza.ciezar, fi: slabsza.fi, c: slabsza.c, ...(slabsza.cu === undefined ? null : { cu: slabsza.cu }), ...(woda === undefined ? null : { woda }),
-    },
   };
 }
 
-function naStropieSlabszej({ h, rzut, ciezarBryly, wyporBryly }: FundamentZastepczy, stan: StanPodstawy, gamma: number): StanPodstawy {
+function naStropieWarstwy({ h, rzut, ciezarBryly, wyporBryly }: FundamentZastepczy, stan: StanPodstawy, gamma: number): StanPodstawy {
   const { H } = stan.slup;
 
   const przenies = ({ V, M }: WypadkowaPodstawy, bryla: number): WypadkowaPodstawy => {
@@ -71,28 +81,38 @@ function naStropieSlabszej({ h, rzut, ciezarBryly, wyporBryly }: FundamentZastep
 
 const krok = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string, wzor: string, podstawienie: string): Krok => ({ symbol, nazwa, opis, wynik, jednostka, wzor, podstawienie, punkt: POSZERZENIE.punkt });
 
-function krokiZastepczego({ h, poszerzenie, rzut, ciezarBryly }: FundamentZastepczy, { stopa: { stopnie: [podstawa] } }: DaneStopy, grunt: GruntZeSlabsza): Krok[] {
+function krokiZastepczego({ strop, h, poszerzenie, rzut, ciezarBryly }: FundamentZastepczy, { stopa: { glebokosc: D, stopnie: [podstawa] } }: DaneStopy): Krok[] {
   const dzielnik = poszerzenie.B > 0 ? h / poszerzenie.B : 0;
 
   return [
-    krok('h', 'Od spodu stopy do słabszej warstwy', 'Tyle mocniejszego gruntu rozkłada nacisk na boki.', h, 'm', 'h = z_s - D', `${t(grunt.slabsza.strop)} - ${t(grunt.slabsza.strop - h)}`),
-    krok('b', 'Poszerzenie', 'Nacisk rozchodzi się na boki, więc na słabszej warstwie stoi szerszy fundament. W gruncie spoistym rozchodzi się mniej.', poszerzenie.B, 'm', String.raw`b = \frac{h}{${t(dzielnik, 2)}}`, String.raw`\frac{${t(h)}}{${t(dzielnik, 2)}}`),
+    krok('h', 'Od spodu stopy do tej warstwy', 'Tyle gruntu rozkłada nacisk na boki.', h, 'm', 'h = z_s - D', `${t(strop)} - ${t(D)}`),
+    krok('b', 'Poszerzenie', 'Nacisk rozchodzi się na boki, więc na tej warstwie stoi szerszy fundament. W gruncie spoistym rozchodzi się mniej.', poszerzenie.B, 'm', String.raw`b = \frac{h}{${t(dzielnik, 2)}}`, String.raw`\frac{${t(h)}}{${t(dzielnik, 2)}}`),
     krok('B_z', 'Szerokość fundamentu zastępczego', 'Stopa razem z bryłą gruntu pod nią.', rzut.B, 'm', 'B_z = B + b', `${t(podstawa!.B)} + ${tex(poszerzenie.B, 3)}`),
     ...(poszerzenie.L > 0 ? [krok('L_z', 'Długość fundamentu zastępczego', 'Tak samo w drugim kierunku.', rzut.L, 'm', 'L_z = L + b_L', `${t(podstawa!.L)} + ${tex(poszerzenie.L, 3)}`)] : []),
-    krok('G_{bg}', 'Ciężar bryły gruntu', 'Bryła pod stopą też ciąży na słabszej warstwie.', ciezarBryly, 'kN', String.raw`G_{bg} = L_z \cdot B_z \cdot h \cdot \gamma`, String.raw`${tex(rzut.L, 3)} \cdot ${tex(rzut.B, 3)} \cdot ${t(h)} \cdot ${t(grunt.ciezarPod ?? grunt.ciezar)}`),
+    krok('G_{bg}', 'Ciężar bryły gruntu', 'Bryła pod stopą też ciąży na tej warstwie.', ciezarBryly, 'kN', String.raw`G_{bg} = L_z \cdot B_z \cdot (\sigma(z_s) - \sigma(D))`, String.raw`${tex(rzut.L, 3)} \cdot ${tex(rzut.B, 3)} \cdot ${tex(ciezarBryly / (rzut.L * rzut.B), 2)}`),
   ];
 }
 
-export function nosnoscSlabszej(dane: DaneStopy, grunt: GruntZeSlabsza, kombinacja: KombinacjaStopy, warunki: Warunki, slad?: Krok[]): NosnoscSlabszej {
-  const zastepczy = fundamentZastepczy(dane, grunt);
+export function nosnoscWarstwy(dane: DaneStopy, podloze: Podloze, warstwa: number, kombinacja: KombinacjaStopy, warunki: Warunki, slad?: Krok[]): NosnoscWarstwy {
+  const zastepczy = fundamentZastepczy(dane, podloze, warstwa);
 
   const przeniesiona: KombinacjaStopy = {
     ...kombinacja,
-    charakterystyczne: naStropieSlabszej(zastepczy, kombinacja.charakterystyczne, 1),
-    obliczeniowe: naStropieSlabszej(zastepczy, kombinacja.obliczeniowe, kombinacja.gammaCiezaru),
+    charakterystyczne: naStropieWarstwy(zastepczy, kombinacja.charakterystyczne, 1),
+    obliczeniowe: naStropieWarstwy(zastepczy, kombinacja.obliczeniowe, kombinacja.gammaCiezaru),
   };
 
-  slad?.push(...krokiZastepczego(zastepczy, dane, grunt));
+  slad?.push(...krokiZastepczego(zastepczy, dane));
 
-  return { ...nosnoscGruntu(zastepczy.stopa, zastepczy.grunt, przeniesiona, warunki, slad), zastepczy };
+  return { ...nosnoscGruntu(zastepczy.stopa, podloze, przeniesiona, warunki, slad), warstwa, nazwa: podloze.warstwy[warstwa]!.nazwa, zastepczy };
+}
+
+export function nosnoscNajgorsza(dane: DaneStopy, podloze: Podloze, warstwa: number, kombinacja: KombinacjaStopy): NosnoscWarstwy {
+  const zOdplywem = nosnoscWarstwy(dane, podloze, warstwa, kombinacja, 'zOdplywem');
+
+  if (podloze.warstwy[warstwa]!.cu === undefined) return zOdplywem;
+
+  const bezOdplywu = nosnoscWarstwy(dane, podloze, warstwa, kombinacja, 'bezOdplywu');
+
+  return bezOdplywu.wytezenie > zOdplywem.wytezenie ? bezOdplywu : zOdplywem;
 }

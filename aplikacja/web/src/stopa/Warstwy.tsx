@@ -1,0 +1,99 @@
+import { GRUNTY, RODZAJE_GRUNTU, type ProfilGruntu, type RodzajGruntu, type WarstwaGruntu } from '@strzemie/silnik';
+import type { Uklad } from '@strzemie/uklady';
+import { ChevronDown, Plus, Trash2 } from 'lucide-react';
+
+import { zmienUklad } from '../stan/uklad.ts';
+import { Dodaj, Przycisk } from '../ui/index.tsx';
+import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from '../uklad/Pola.tsx';
+
+import { Probka } from './Desen.tsx';
+import { dodajWarstwe, nowaWarstwa, ustawStrop, ustawWode, usunWarstwe, zakresStropu, zasiegWarstwy, zmienWarstwe } from './profil.ts';
+import css from './profil.module.css';
+import { ustaw, useStopa } from './stan.ts';
+
+const OPCJE = RODZAJE_GRUNTU.map((rodzaj) => ({ wartosc: rodzaj, etykieta: `${GRUNTY[rodzaj].nazwa}, ${GRUNTY[rodzaj].skrot}` }));
+
+type Nieobowiazkowa = 'cu' | 'ciezarPodWoda' | 'wodaUstabilizowana';
+
+interface OpisPola {
+  readonly klucz: Nieobowiazkowa;
+  readonly pytanie: string;
+  readonly nazwa: string;
+  readonly jednostka: string;
+  readonly od: number;
+  readonly krok: number;
+  readonly domyslnie: (warstwa: WarstwaGruntu) => number;
+}
+
+const NIEOBOWIAZKOWE: readonly OpisPola[] = [
+  { klucz: 'ciezarPodWoda', pytanie: 'Znam ciężar pod wodą', nazwa: 'Ciężar pod wodą γ′', jednostka: 'kN/m³', od: 1, krok: 0.1, domyslnie: ({ ciezar }) => Math.round((ciezar - 9.81) * 10) / 10 },
+  { klucz: 'cu', pytanie: 'Sprawdź bez odpływu', nazwa: 'Wytrzymałość bez odpływu', jednostka: 'kPa', od: 1, krok: 5, domyslnie: () => 60 },
+  { klucz: 'wodaUstabilizowana', pytanie: 'Woda pod ciśnieniem', nazwa: 'Ustabilizowana na', jednostka: 'm', od: -10, krok: 0.1, domyslnie: ({ strop }) => Math.round(strop * 5) / 10 },
+];
+
+const BEZ_CISNIENIA = NIEOBOWIAZKOWE.filter(({ klucz }) => klucz !== 'wodaUstabilizowana');
+
+function naRodzaj(warstwa: WarstwaGruntu, rodzaj: RodzajGruntu): WarstwaGruntu {
+  return GRUNTY[rodzaj].grupa === GRUNTY[warstwa.rodzaj].grupa ? { ...warstwa, rodzaj } : nowaWarstwa(rodzaj, warstwa.strop);
+}
+
+function przelacz(warstwa: WarstwaGruntu, { klucz, domyslnie }: OpisPola, tak: boolean): WarstwaGruntu {
+  const { [klucz]: _, ...bez } = warstwa;
+
+  return tak ? { ...bez, [klucz]: domyslnie(warstwa) } : bez;
+}
+
+function PolaWarstwy({ profil, nr }: { profil: ProfilGruntu; nr: number }) {
+  const warstwa = profil.warstwy[nr]!;
+  const [od, dokad] = zakresStropu(profil, nr);
+  const liczba = (klucz: 'ciezar' | 'fi' | 'c' | Nieobowiazkowa) => (u: Uklad, wartosc: number): Uklad => zmienWarstwe(u, nr, (w) => ({ ...w, [klucz]: wartosc }));
+
+  return (
+    <>
+      <PoleWyboruUkladu nazwa="Rodzaj gruntu" wartosc={warstwa.rodzaj} opcje={OPCJE} onZmiana={(rodzaj) => zmienUklad((u) => zmienWarstwe(u, nr, (w) => naRodzaj(w, rodzaj)))} />
+      {nr === 0 ? null : <PoleUkladu nazwa="Od terenu" jednostka="m" krok={0.1} miejsca={2} min={od} max={dokad} wartosc={warstwa.strop} zmien={(u, strop) => ustawStrop(u, nr, strop)} />}
+      <PoleUkladu nazwa="Ciężar γ" jednostka="kN/m³" krok={0.5} miejsca={1} min={5} max={30} wartosc={warstwa.ciezar} zmien={liczba('ciezar')} />
+      <PoleUkladu nazwa="Kąt tarcia φ′" jednostka="°" krok={1} miejsca={1} min={1} max={50} wartosc={warstwa.fi} zmien={liczba('fi')} />
+      <PoleUkladu nazwa="Spójność c′" jednostka="kPa" krok={1} miejsca={1} min={0} max={500} wartosc={warstwa.c} zmien={liczba('c')} />
+      {(nr === 0 ? BEZ_CISNIENIA : NIEOBOWIAZKOWE).map((pole) => (
+        <div key={pole.klucz} className={css.nieobowiazkowe}>
+          <ZaznacznikUkladu nazwa={pole.pytanie} wartosc={warstwa[pole.klucz] !== undefined} onZmiana={(tak) => zmienUklad((u) => zmienWarstwe(u, nr, (w) => przelacz(w, pole, tak)))} />
+          {warstwa[pole.klucz] === undefined ? null : <PoleUkladu nazwa={pole.nazwa} jednostka={pole.jednostka} krok={pole.krok} miejsca={2} min={pole.od} max={pole.klucz === 'cu' ? 1000 : 50} wartosc={warstwa[pole.klucz]!} zmien={liczba(pole.klucz)} />}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function Warstwa({ profil, nr, otwarta }: { profil: ProfilGruntu; nr: number; otwarta: boolean }) {
+  const { nazwa } = GRUNTY[profil.warstwy[nr]!.rodzaj];
+
+  return (
+    <section className={css.warstwa} aria-label={`${nazwa}, ${zasiegWarstwy(profil, nr)}`}>
+      <div className={css.naglowek}>
+        <button type="button" className={css.przelacznik} aria-expanded={otwarta} onClick={() => ustaw({ warstwa: otwarta ? null : nr })}>
+          <Probka rodzaj={profil.warstwy[nr]!.rodzaj} />
+          <span>{nazwa}</span>
+          <span className={css.zasieg}>{zasiegWarstwy(profil, nr)}</span>
+          <ChevronDown size={16} aria-hidden />
+        </button>
+        {otwarta && profil.warstwy.length > 1 ? <Przycisk znak={Trash2} ikona={`Usuń: ${nazwa}`} onClick={() => { ustaw({ warstwa: null }); zmienUklad((u) => usunWarstwe(u, nr)); }} /> : null}
+      </div>
+      {otwarta ? <PolaWarstwy profil={profil} nr={nr} /> : null}
+    </section>
+  );
+}
+
+export function Warstwy({ profil }: { profil: ProfilGruntu }) {
+  const otwarta = useStopa((s) => s.warstwa);
+  const { woda, warstwy } = profil;
+
+  return (
+    <>
+      {warstwy.map((warstwa, nr) => <Warstwa key={`${nr}-${warstwa.rodzaj}`} profil={profil} nr={nr} otwarta={otwarta === nr} />)}
+      <Przycisk znak={Plus} onClick={() => { ustaw({ warstwa: warstwy.length }); zmienUklad(dodajWarstwe); }}><Dodaj />Warstwa niżej</Przycisk>
+      <ZaznacznikUkladu nazwa="Woda gruntowa" wartosc={woda !== undefined} onZmiana={(tak) => zmienUklad((u) => ustawWode(u, tak ? 1.5 : undefined))} />
+      {woda === undefined ? null : <PoleUkladu nazwa="Od terenu do wody" jednostka="m" krok={0.1} miejsca={2} min={0} max={50} wartosc={woda} zmien={ustawWode} />}
+    </>
+  );
+}

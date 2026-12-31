@@ -6,7 +6,7 @@ import type { IdWidoku } from '../scena/kadr.ts';
 import { policzona } from './model.ts';
 
 export type Pokaz = 'nacisk' | 'przebicie' | 'zginanie';
-export type Uchwycone = 'sila' | 'bokL' | 'bokB' | 'wysokosc' | 'glebokosc' | 'slup' | 'obwod';
+export type Uchwycone = 'sila' | 'bokL' | 'bokB' | 'wysokosc' | 'glebokosc' | 'slup' | 'obwod' | 'woda' | `warstwa-${number}`;
 export type Grupa = 'warunki' | 'ksztalt' | 'grunt' | 'sily' | 'zbrojenie' | 'materialy';
 
 interface StanStopy {
@@ -25,11 +25,12 @@ interface StanStopy {
   /** Strona, z której patrzymy. null = ktoś obrócił rysunek ręką. */
   widok: IdWidoku | null;
   otwarte: Grupa | null;
+  warstwa: number | null;
   /** Skąd ktoś tu przyszedł. Żyje do zamknięcia karty. */
   powrot: { nazwa: string; /** Dokument, do którego należy powrót. */ sesja: number; wroc: () => void } | null;
 }
 
-const PIERWSZY: StanStopy = { pokaz: 'nacisk', kombinacja: null, obwod: null, kierunek: 'L', ciagnie: null, skala: 300, przechyl: true, widok: 'start', otwarte: null, powrot: null };
+const PIERWSZY: StanStopy = { pokaz: 'nacisk', kombinacja: null, obwod: null, kierunek: 'L', ciagnie: null, skala: 300, przechyl: true, widok: 'start', otwarte: null, warstwa: null, powrot: null };
 export const useStopa = create<StanStopy>(() => PIERWSZY);
 export const stanStopy = useStopa.getState;
 export const ustaw = (zmiana: Partial<StanStopy>): void => useStopa.setState(zmiana);

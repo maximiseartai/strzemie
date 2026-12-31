@@ -13,7 +13,7 @@ test.use({ pierwszyRaz: true });
 
 const uchwyt = (page: Page, co: string): Locator => page.locator(`[data-uchwyt="${co}"]`);
 /** Pole, w które trafia mysz i palec. */
-const chwyt = (page: Page, co: 'sila' | 'bokL' | 'bokB' | 'wysokosc' | 'slup'): Locator => uchwyt(page, co).locator('[class*="_pole_"]').first();
+const chwyt = (page: Page, co: 'sila' | 'bokL' | 'bokB' | 'wysokosc' | 'slup' | `warstwa-${number}`): Locator => uchwyt(page, co).locator('[class*="_pole_"]').first();
 const zapisana = async (page: Page, serwer: Serwer): Promise<ElementStopa> => {
   await expect(page.getByText('Zapisano', { exact: true })).toBeAttached();
   return ((await serwer.projekt()) as unknown as Uklad).elementy![0] as ElementStopa;
@@ -107,6 +107,41 @@ test('słabsza warstwa głębiej i strefa przemarzania zmieniają odpowiedź, a 
   expect(grunt).toMatchObject({ rodzaj: 'parametry', slabsza: { fi: 8 } });
   await page.getByRole('checkbox', { name: 'Słabsza warstwa głębiej' }).uncheck();
   await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
+});
+
+test('profil gruntu: dwie słabsze warstwy, woda pod ciśnieniem i granica w ręku', async ({ page, serwer, isMobile }) => {
+  await otworz(page);
+  await wiersz(page, 'Grunt').click();
+  await page.getByRole('button', { name: 'Warstwy', exact: true }).click();
+  await page.getByRole('button', { name: 'Dodaj: Warstwa niżej' }).click();
+  await wpisz(pole(page, /^Od terenu/), '3,6');
+  await page.getByRole('checkbox', { name: 'Woda pod ciśnieniem' }).check();
+  await wpisz(pole(page, /^Ustabilizowana na/), '1');
+
+  await otworzWidok(page, 'Wykresy');
+
+  const profil = page.getByRole('region', { name: 'Grunt' });
+
+  await expect(profil.getByRole('group').first()).toHaveAttribute('aria-label', /Glina piaszczysta od 2,2 m, Piasek średni od 3,6 m\. Decyduje strop warstwy na 2,2 m/);
+  await expect(profil.locator('[data-plaszczyzna]')).toHaveCount(3);
+  await przeciagnij(page, chwyt(page, 'warstwa-1'), 0, 30);
+  await expect(uchwyt(page, 'warstwa-1')).toHaveAttribute('aria-valuetext', /^2,[4-9]\d? m pod terenem$/);
+
+  const { grunt } = await zapisana(page, serwer);
+
+  if (grunt.rodzaj !== 'profil') throw new Error(grunt.rodzaj);
+
+  expect(grunt.warstwy.map(({ rodzaj }) => rodzaj)).toEqual(['piasekSredni', 'glinaPiaszczysta', 'piasekSredni']);
+  expect(grunt.warstwy[1]!.strop).toBeGreaterThan(2.3);
+  expect(grunt.warstwy[2]!.wodaUstabilizowana).toBe(1);
+
+  await wpisz(pole(page, /^Ustabilizowana na/), '-3');
+  await expect(odpowiedz(page)).toHaveText('Woda wypchnie dno wykopu');
+
+  if (isMobile) await wiersz(page, 'Grunt').click();
+
+  await page.getByRole('region', { name: 'Przebicie' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('region', { name: 'Przebicie' }).getByRole('slider')).toBeInViewport();
 });
 
 test('siła w ręku odsuwa się od środka, część stopy się odrywa, a cofnięcie to jeden krok', async ({ page, serwer }) => {
