@@ -3,6 +3,7 @@ import { MATERIAL_ELEMENTU, type Uklad } from '@strzemie/uklady';
 import { SZER_TRESCI } from '../../notka/skala.ts';
 import { stopkaKartki } from '../../obliczenia/norma.ts';
 import { zSlupem } from '@strzemie/edycja/slup';
+import { useStalWTle } from '../../uklad/stal-w-tle.ts';
 import { slupNaEkranie, stopaNaEkranie, useUklad } from '../../stan/uklad.ts';
 import { BEZ_NORMY, OpisDokumentu, type CzescDokumentu, type DokumentOpisu } from '../Dokument.tsx';
 import { tytulPozycji } from '../kartka.ts';
@@ -16,13 +17,14 @@ import { ZalozeniaRamy } from './Zalozenia.tsx';
 
 const RAMA = 'rama';
 
-export function dokumentRamy(o: OpisRamy): DokumentOpisu {
-  const calosc: CzescDokumentu = { id: RAMA, nazwa: tytulPozycji({ nr: NR_RAMY, nazwa: o.nazwa }), sekcje: (wybor) => sekcjeRamy(o, wybor, SZER_TRESCI) };
+export function dokumentRamy(o: OpisRamy, liczyStal = false): DokumentOpisu {
+  const calosc: CzescDokumentu = { id: RAMA, nazwa: tytulPozycji({ nr: NR_RAMY, nazwa: o.nazwa }), sekcje: (wybor) => sekcjeRamy(o, { ...wybor, liczyStal }, SZER_TRESCI) };
 
   const [pierwszy, ...reszta] = o.pozycje.map((p) => MATERIAL_ELEMENTU[p.element.rodzaj]);
 
   return {
     nazwa: o.u.nazwa,
+    liczy: liczyStal,
     norma: pierwszy ? stopkaKartki([pierwszy, ...reszta]) : BEZ_NORMY,
     zalozenia: <ZalozeniaRamy o={o} szerokosc={SZER_TRESCI} />,
     czesci: [
@@ -36,7 +38,8 @@ export function dokumentRamy(o: OpisRamy): DokumentOpisu {
 
 function Dokument({ u, tylko, onZamknij }: { u: Uklad; tylko: string | undefined; onZamknij: () => void }) {
   const o = opisRamy(u);
-  const dokument = useMemo(() => dokumentRamy(o), [o]);
+  const liczyStal = useStalWTle(u, true) !== null;
+  const dokument = useMemo(() => dokumentRamy(o, liczyStal), [o, liczyStal]);
 
   return <OpisDokumentu dokument={dokument} tylko={o.samodzielny ? undefined : tylko} onZamknij={onZamknij} />;
 }

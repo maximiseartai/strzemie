@@ -318,7 +318,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
   const ids = new Set(prety.flatMap((q) => ciagPreta(u, q.id)));
   const jeden = prety.length === 1;
   const { wynik, co } = useWidziany(u);
-  const oceny = useOceny(u);
+  const { oceny } = useOceny(u);
   const rygiel = ciagPreta(u, p.id);
   const ocena = oceny.find((o) => o.pret === rygiel[0]);
   const s = u.przekroje.find((q) => q.id === p.przekroj)!;

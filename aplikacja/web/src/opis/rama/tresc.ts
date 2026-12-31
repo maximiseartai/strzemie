@@ -1,6 +1,6 @@
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { ciagiPretow, opisPretaStalowego, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
-import { stalowe, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
+import { ciagiPretow, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
+import { skrotPretaStalowego, stalowe, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import { daSieOtworzycSlup, zSlupem } from '@strzemie/edycja/slup';
 import { jestSamaBelkaStalowa, jestSamaStopa, jestSamymSlupem } from '../../stan/uklad.ts';
 import { ksztalt } from '../../stopa/model.ts';
@@ -45,7 +45,7 @@ export interface StalWRamie {
 }
 
 export interface OpisRamy {
-  readonly stalowe: readonly StalWRamie[];
+  readonly stalowe: () => readonly StalWRamie[];
   readonly u: Uklad;
   readonly nazwa: string;
   readonly bezSchematow: Obliczona | null;
@@ -138,13 +138,13 @@ function staloweBezPozycji(u: Uklad): StalWRamie[] {
   const zPozycja = new Set((u.elementy ?? []).map((e) => e.id));
 
   return stalowe(u).filter((e) => !zPozycja.has(e.id)).flatMap((e) => {
-    const w = wynikPretaStalowego(u, e.id);
+    const skrot = skrotPretaStalowego(u, e.id);
 
-    if (!w.ok) return [];
-    const { przekroj, gatunek, dlugoscM } = opisPretaStalowego(w);
-    const decyduje = w.sprawdzenia.reduce((a, b) => (b.grupa !== 'konstrukcja' && b.wytezenie > a.wytezenie ? b : a));
+    if (!skrot) return [];
+    const { profil, gatunek, dlugoscM, sprawdzenia } = skrot;
+    const decyduje = sprawdzenia.reduce((a, b) => (b.grupa !== 'konstrukcja' && b.wytezenie > a.wytezenie ? b : a));
 
-    return [{ id: e.id, nazwa: nazwaElementu(u, e), profil: przekroj.nazwa, gatunek, dlugoscM, wytezenie: decyduje.wytezenie, decyduje: decyduje.nazwa }];
+    return [{ id: e.id, nazwa: nazwaElementu(u, e), profil, gatunek, dlugoscM, wytezenie: decyduje.wytezenie, decyduje: decyduje.nazwa }];
   });
 }
 
@@ -162,7 +162,7 @@ function zloz(u: Uklad): OpisRamy {
     u, nazwa: nazwaKonstrukcji(u), bezSchematow, zestawienia: z, bezPretow: bezPretow(u, z),
     sily: widok && jestObliczona(widok) ? widok : null,
     powod: w.stan === 'gotowe' ? null : w.stan === 'blad' ? w.tresc : POWODY[w.stan],
-    pozycje: elementy.map((e, i) => pozycja(u, e, pierwszy + i)), samodzielny, stalowe: policzona ? staloweBezPozycji(u) : [],
+    pozycje: elementy.map((e, i) => pozycja(u, e, pierwszy + i)), samodzielny, stalowe: () => (policzona ? staloweBezPozycji(u) : []),
   };
 }
 

@@ -91,8 +91,8 @@ function podZdaniem(u: Uklad, w: Widziany, co: Pokaz, ciag: boolean, wPrzestrzen
 export function Odpowiedz() {
   const u = useUklad((s) => s.uklad)!;
   const { co, wynik: w } = useWidziany(u);
-  const oceny_ = useOceny(u);
-  const zla = pierwszaZla(oceny_);
+  const { oceny, postepStali } = useOceny(u);
+  const zla = pierwszaZla(oceny);
   const tekst = zdanie(u, w, zla);
   const pod = podZdaniem(u, w, co, useRysowanie((s) => s.od !== null && s.ciagnie === null), useKamera((k) => zUkosa(k)));
   const czerwone = w.stan === 'nieStoi' || w.stan === 'blad' || w.stan === 'obwiedniaNieudana' || (w.stan === 'gotowe' && zla !== undefined);
@@ -106,6 +106,7 @@ export function Odpowiedz() {
       <div className={cssPaska.zdania}>
         <h1 className={css.zdanie} data-zle={czerwone || undefined}>{tekst}</h1>
         {pod ? <p className={cssPaska.podZdaniem}><NazwaUkladu>{pod}</NazwaUkladu></p> : null}
+        {postepStali && w.stan === 'gotowe' ? <p className={cssPaska.podZdaniem}>Sprawdzam, czy pręty stalowe wytrzymają: {postepStali.policzono} z {postepStali.wszystkich}.</p> : null}
       </div>
       {jestObliczona(w) ? <Ostrzezenia z={[w]} /> : null}
       <p role="status" className="tylko-czytnik">{ogloszone}</p>
@@ -117,7 +118,7 @@ export function Odpowiedz() {
 export function NastepnyKrok() {
   const u = useUklad((s) => s.uklad)!;
   const { co, wynik: w } = useWidziany(u);
-  const zla = pierwszaZla(useOceny(u));
+  const zla = pierwszaZla(useOceny(u).oceny);
   const wolne = useRysowanie((s) => s.zaznaczone?.co !== 'prety' && s.od === null);
 
   if (w.stan === 'nieStoi') return <div className={cssPaska.krok} data-krok=""><Poprawki u={u} mechanizm={w.mechanizm} /></div>;

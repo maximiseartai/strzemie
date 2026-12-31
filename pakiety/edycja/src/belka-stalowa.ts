@@ -1,7 +1,7 @@
 import { ID_CIEZARU_WLASNEGO, MATERIALY_WARSTW, OPIS_UZYTKOWANIA, type Strop, type Warstwa } from '@strzemie/silnik';
 import { dobierzProfil, przekrojDwuteowy, SERIE_BELEK, type Dobor } from '@strzemie/stal';
 import {
-  bezCiezaruBelki, elementyStalowe, OGRANICZENIA, policzBelkeStalowa, policzBelkeStropowa, STAL, taSamaRama, type BelkaStalowaUkladu, type ElementBelkaStalowa, type KtoTrzymaPasUkladu, type Uklad, type WiezyWezla, type WynikBelkiStalowej, type WynikBelkiStropowej,
+  bezCiezaruBelki, elementyStalowe, OGRANICZENIA, opisPretaStalowego, policzBelkeStalowa, policzBelkeStropowa, STAL, taSamaRama, type BelkaStalowaUkladu, type ElementBelkaStalowa, type KtoTrzymaPasUkladu, type OpisPretaStalowego, type PretStalowyUkladu, type Uklad, type WiezyWezla, type WynikBelkiStalowej, type WynikBelkiStropowej,
 } from '@strzemie/uklady';
 import { przekrojProfilu } from './profil-stalowy.ts';
 import { ustawProfil } from './uklad.ts';
@@ -159,9 +159,29 @@ export function stalowe(u: Uklad): readonly ElementBelkaStalowa[] {
   return jest;
 }
 
+type Policzona = BelkaStalowaUkladu | PretStalowyUkladu;
+
+export interface SkrotStali extends Pick<Policzona, 'sprawdzenia' | 'pominiete'>, Pick<OpisPretaStalowego, 'gatunek' | 'dlugoscM'> {
+  readonly profil: string;
+}
+
+export function skrotStali(w: Policzona): SkrotStali {
+  const { przekroj, gatunek, dlugoscM } = opisPretaStalowego(w);
+
+  return { profil: przekroj.nazwa, gatunek, dlugoscM, sprawdzenia: w.sprawdzenia, pominiete: w.pominiete };
+}
+
+export type SkrotPreta = readonly [id: string, skrot: SkrotStali | null];
+
+interface PretWPamieci {
+  readonly pytanie: string;
+  readonly wynik: WynikBelkiStalowej | null;
+  readonly skrot: SkrotStali | null;
+}
+
 interface PoliczoneWRamie {
   readonly u: Uklad;
-  readonly prety: Map<string, { readonly pytanie: string; readonly wynik: WynikBelkiStalowej }>;
+  readonly prety: Map<string, PretWPamieci>;
 }
 
 const PAMIETANE_RAMY = 3;
@@ -177,18 +197,37 @@ function policzoneWRamie(u: Uklad): PoliczoneWRamie['prety'] {
 
 const pytanieOPret = (u: Uklad, id: string): string => JSON.stringify([stalowe(u).find((e) => e.id === id), (u.elementy ?? []).some((e) => e.id === id)]);
 
-export function policzonyPretStalowy(u: Uklad, id: string): WynikBelkiStalowej | null {
+function wPamieci(u: Uklad, id: string): PretWPamieci | null {
   const jest = policzoneWRamie(u).get(id);
 
-  return jest?.pytanie === pytanieOPret(u, id) ? jest.wynik : null;
+  return jest?.pytanie === pytanieOPret(u, id) ? jest : null;
 }
+
+export const policzonyPretStalowy = (u: Uklad, id: string): WynikBelkiStalowej | null => wPamieci(u, id)?.wynik ?? null;
 
 export function wynikPretaStalowego(u: Uklad, id: string): WynikBelkiStalowej {
   const wynik = policzonyPretStalowy(u, id) ?? policzBelkeStalowa(u, id);
-  policzoneWRamie(u).set(id, { pytanie: pytanieOPret(u, id), wynik });
+  policzoneWRamie(u).set(id, { pytanie: pytanieOPret(u, id), wynik, skrot: wynik.ok ? skrotStali(wynik) : null });
 
   return wynik;
 }
+
+export function skrotPretaStalowego(u: Uklad, id: string): SkrotStali | null {
+  const jest = wPamieci(u, id);
+
+  if (jest) return jest.skrot;
+  const wynik = wynikPretaStalowego(u, id);
+
+  return wynik.ok ? skrotStali(wynik) : null;
+}
+
+export function zapamietajSkroty(u: Uklad, skroty: readonly SkrotPreta[]): void {
+  const prety = policzoneWRamie(u);
+
+  for (const [id, skrot] of skroty) if (!wPamieci(u, id)) prety.set(id, { pytanie: pytanieOPret(u, id), wynik: null, skrot });
+}
+
+export const niepoliczoneStalowe = (u: Uklad): readonly string[] => stalowe(u).flatMap((e) => (wPamieci(u, e.id) ? [] : [e.id]));
 
 export const elementStaliPreta = (u: Uklad, pret: string): ElementBelkaStalowa | null => stalowe(u).find((e) => e.prety.includes(pret)) ?? null;
 

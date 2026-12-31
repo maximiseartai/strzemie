@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { stalowe, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
+import { skrotPretaStalowego, stalowe } from '@strzemie/edycja/belka-stalowa';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { nazwaPoRoli, nazwaPreta, nazwaRygla, pret } from '@strzemie/edycja/uklad';
 import { zapasBelki } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
-import { opisPretaStalowego, type ElementUkladu, type Uklad } from '@strzemie/uklady';
+import type { ElementUkladu, Uklad } from '@strzemie/uklady';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { wynikSlupa } from '../slup/wynik.ts';
-import { odpowiedzStali } from '../stal/slowa.ts';
+import { odpowiedzZeSkrotu } from '../stal/slowa.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { otwartyPret } from './otwarty-pret.ts';
 import { useCzekaNaPoprawki } from './poprawki.ts';
+import { useStalWTle, type PostepStali } from './stal-w-tle.ts';
 
 export interface OcenaRygla {
   pret: string;
@@ -37,12 +38,12 @@ function policzOcene(u: Uklad, e: DoOceny): OcenaRygla[] {
     }
 
     case 'belkaStalowa': {
-      const w = wynikPretaStalowego(u, e.id);
+      const skrot = skrotPretaStalowego(u, e.id);
 
-      if (!w.ok) return [];
-      const o = odpowiedzStali(w);
+      if (!skrot) return [];
+      const o = odpowiedzZeSkrotu(skrot, nazwaPoRoli(u, p));
 
-      return [{ pret: id, wytrzyma: o.przekroczony === null, zdanie: o.zdanie.replace(opisPretaStalowego(w).przekroj.nazwa, nazwaPoRoli(u, p)) }];
+      return [{ pret: id, wytrzyma: o.przekroczony === null, zdanie: o.zdanie }];
     }
 
     case 'belka': {
@@ -96,14 +97,21 @@ export function ocenPorcjami(u: Uklad, gotowe: (o: OcenaRygla[]) => void): () =>
   return () => clearTimeout(zegar);
 }
 
-export function useOceny(u: Uklad): readonly OcenaRygla[] {
+export interface OcenyNaEkranie {
+  readonly oceny: readonly OcenaRygla[];
+  readonly postepStali: PostepStali | null;
+}
+
+export function useOceny(u: Uklad): OcenyNaEkranie {
   const wReku = useUklad((s) => s.gest !== null);
   const czeka = useCzekaNaPoprawki(u, !wReku && Boolean(u.elementy?.length));
+  const postepStali = useStalWTle(u, !wReku);
+  const gotowe = !wReku && !czeka && postepStali === null;
   const [wynik, ustaw] = useState<{ u: Uklad; oceny: OcenaRygla[] } | null>(null);
 
-  useEffect(() => (wReku || czeka ? undefined : ocenPorcjami(u, (oceny) => ustaw({ u, oceny }))), [u, wReku, czeka]);
+  useEffect(() => (gotowe ? ocenPorcjami(u, (oceny) => ustaw({ u, oceny })) : undefined), [u, gotowe]);
 
-  return wynik?.u === u ? wynik.oceny : [];
+  return { oceny: wynik?.u === u ? wynik.oceny : [], postepStali };
 }
 
 export const pierwszaZla = (o: readonly OcenaRygla[]): OcenaRygla | undefined => o.find((q) => !q.wytrzyma);

@@ -1,11 +1,10 @@
 import type { Sprawdzenie } from '@strzemie/silnik';
 import type { IdSprawdzeniaStali } from '@strzemie/stal';
-import { opisPretaStalowego, type OpisPretaStalowego } from '@strzemie/uklady';
+import { skrotStali, type SkrotStali } from '@strzemie/edycja/belka-stalowa';
+import type { OpisPretaStalowego } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
 import { zapasSlowami } from '../powloka/werdykt.ts';
 import { POWIEKSZENIE_UGIECIA, type KsztaltBelki } from './ksztalt.ts';
-
-type WynikStali = Parameters<typeof opisPretaStalowego>[0];
 
 type SprawdzenieStali = Sprawdzenie & { id: IdSprawdzeniaStali };
 
@@ -39,10 +38,14 @@ export interface OdpowiedzStali {
 const najwazniejszy = (lista: readonly SprawdzenieStali[]): SprawdzenieStali | null =>
   NAJPIERW.flatMap((id) => lista.filter((s) => s.id === id && s.status === 'przekroczone'))[0] ?? null;
 
-export function odpowiedzStali(b: WynikStali): OdpowiedzStali {
-  const { sprawdzenia, pominiete } = b;
+export function odpowiedzStali(b: Parameters<typeof skrotStali>[0]): OdpowiedzStali {
+  const skrot = skrotStali(b);
+
+  return odpowiedzZeSkrotu(skrot, skrot.profil);
+}
+
+export function odpowiedzZeSkrotu({ sprawdzenia, pominiete }: Pick<SkrotStali, 'sprawdzenia' | 'pominiete'>, nazwa: string): OdpowiedzStali {
   const przekroczony = najwazniejszy(sprawdzenia);
-  const { nazwa } = opisPretaStalowego(b).przekroj;
 
   if (przekroczony) return { zdanie: `${nazwa} ${NIE_WYTRZYMA[przekroczony.id]}`, przekroczony };
   const najwiecej = Math.max(...sprawdzenia.map((s) => (s.grupa === 'nosnosc' ? s.wytezenie : 0)));

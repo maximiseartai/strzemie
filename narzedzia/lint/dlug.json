@@ -647,7 +647,7 @@
   "aplikacja/web/src/uklad/Narzedzia.tsx": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":34,"repo/bez-komentarzy":18,"typescript/consistent-type-assertions":11,"typescript/no-non-null-assertion":14},
   "aplikacja/web/src/uklad/Norma.tsx": {"anti-slop/no-array-filter-map":1,"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":1,"typescript/no-non-null-assertion":3,"unicorn/consistent-function-scoping":2},
   "aplikacja/web/src/uklad/Obliczenia.tsx": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":8,"typescript/no-non-null-assertion":1},
-  "aplikacja/web/src/uklad/Odpowiedz.tsx": {"anti-slop/no-known-value-widening":2,"anti-slop/no-runtime-typeof":2,"no-underscore-dangle":1,"repo/bez-komentarzy":10,"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":6},
+  "aplikacja/web/src/uklad/Odpowiedz.tsx": {"anti-slop/no-known-value-widening":2,"anti-slop/no-runtime-typeof":2,"repo/bez-komentarzy":10,"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":6},
   "aplikacja/web/src/uklad/Osie.tsx": {"typescript/no-non-null-assertion":1},
   "aplikacja/web/src/uklad/Plotno.tsx": {"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":37,"repo/bez-komentarzy":13,"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":19},
   "aplikacja/web/src/uklad/Pola.tsx": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":3,"repo/warianty-zamiast-worka":1},
