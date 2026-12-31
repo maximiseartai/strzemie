@@ -158,7 +158,7 @@ test('moment nad podciągiem wraca, gdy podciąg jest wyższy', async ({ page })
   await expect(zdanie).toContainText(/to 57 zamiast 103/);
 });
 
-test('strony przechodzą axe bez poważnych naruszeń', async ({ page }) => {
+test('dostępność: porównanie z innym wynikiem', async ({ page }) => {
   await page.goto('/');
   await zMenu(page, 'Porównaj z innym wynikiem');
   await bezUwag(page, 'pusta');
@@ -170,6 +170,10 @@ test('strony przechodzą axe bez poważnych naruszeń', async ({ page }) => {
   await page.getByRole('button', { name: 'Wklej tabelę' }).click();
   await pole(page, 'Tabela z siłami').fill('x;M\n0;0\n3;150\n4;abc\n6;0');
   await bezUwag(page, 'tabela');
+});
+
+test('dostępność: belka z Robota i zadanie o podciągu', async ({ page }) => {
+  await page.goto('/');
   await zMenu(page, 'Belka z Robota');
   await bezUwag(page, 'Robot bez pliku');
   await page.getByLabel('Plik z Robota').setInputFiles(plik('uszkodzony'));

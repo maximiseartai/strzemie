@@ -65,7 +65,7 @@ for (const okno of [null, { width: 820, height: 1000 }]) {
   });
 }
 
-test('gotowa rama, otwarte wiersze i zaznaczony pręt, węzeł i obciążenie', async ({ page }) => {
+test('gotowa rama i otwarte wiersze', async ({ page }) => {
   await otworz(page, 'Rama');
   await bezUwag(page);
 
@@ -73,7 +73,11 @@ test('gotowa rama, otwarte wiersze i zaznaczony pręt, węzeł i obciążenie', 
     await page.getByRole('button', { name: new RegExp(`^${wiersz}.*\\d`) }).click();
     await bezUwag(page);
   }
+});
 
+test('rama: zaznaczone obciążenie, pręt i wszystko naraz', async ({ page }) => {
+  await otworz(page, 'Rama');
+  await page.getByRole('button', { name: /^Obciążenia.*\d/ }).click();
   await page.getByRole('button', { name: /^Obciążenie, rygiel/ }).click();
   await bezUwag(page);
   await page.keyboard.press('Escape');
@@ -85,7 +89,7 @@ test('gotowa rama, otwarte wiersze i zaznaczony pręt, węzeł i obciążenie', 
   await bezUwag(page);
 });
 
-test('wykresy, prawy pasek i rygiel otwarty jak belka', async ({ page }) => {
+test('rama: wykresy i tabele', async ({ page }) => {
   await otworz(page, 'Rama');
   await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: 'Wykresy' }).click();
   await expect(page.getByRole('img', { name: /^Moment zginający/ })).toBeVisible();
@@ -93,8 +97,10 @@ test('wykresy, prawy pasek i rygiel otwarty jak belka', async ({ page }) => {
   await page.getByRole('button', { name: 'Tabela', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Tabele wyników' })).toBeVisible();
   await bezUwag(page);
-  await page.getByRole('button', { name: 'Wykresy', exact: true }).last().click();
-  await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: '3D' }).click();
+});
+
+test('rama: prawy pasek i rygiel otwarty jak belka', async ({ page }) => {
+  await otworz(page, 'Rama');
   await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
   await bezUwag(page);
   await page.getByRole('banner').getByRole('button', { name: 'Schowaj', exact: true }).click();
