@@ -120,9 +120,9 @@ function krokiUkosneKryteria(g: GeometriaSlupa, z: ZestawSil, { pion, bok }: Rec
     symbol: String.raw`\frac{\lambda_y}{\lambda_z}`, nazwa: 'Stosunek smukłości', punkt: '5.8.9(3) (5.38a)', jednostka: '', wynik: u.smuklosci, opis: `Ma być nie większy niż 2. ${u.smuklosci <= 2 ? 'Jest dobrze.' : 'Nie jest.'}`,
     wzor: String.raw`\max\left(\frac{\lambda_y}{\lambda_z}; \frac{\lambda_z}{\lambda_y}\right) \le 2`, podstawienie: String.raw`\frac{${tex(Math.max(pion.smuklosc.lambda, bok.smuklosc.lambda))}}{${tex(Math.min(pion.smuklosc.lambda, bok.smuklosc.lambda))}}`,
   }, {
-    symbol: String.raw`\frac{e_y/h}{e_z/b}`, nazwa: 'Stosunek mimośrodów', punkt: '5.8.9(3) (5.38b)', jednostka: '', wynik: u.mimosrody,
+    symbol: String.raw`\frac{e_y/b}{e_z/h}`, nazwa: 'Stosunek mimośrodów', punkt: '5.8.9(3) (5.38b)', jednostka: '', wynik: u.mimosrody,
     opis: `Mniejszy względny mimośród do większego. Do 0,2 słup pracuje prawie tylko w jednym kierunku. Imperfekcja stoi w tym, w którym szkodzi bardziej.`,
-    wzor: String.raw`\frac{\min(e_y/b_{eq}; e_z/h_{eq})}{\max(e_y/b_{eq}; e_z/h_{eq})} \le 0{,}2`,
+    wzor: String.raw`\frac{\min(e_y/b; e_z/h)}{\max(e_y/b; e_z/h)} \le 0{,}2`,
     podstawienie: ((w: [number, number]) => String.raw`\frac{${tex(Math.min(...w), 4)}}{${tex(Math.max(...w), 4)}}`)([(Math.abs(u.MEd.bok) * 1e3) / N / g.b, (Math.abs(u.MEd.pion) * 1e3) / N / g.h]),
   }];
 }
