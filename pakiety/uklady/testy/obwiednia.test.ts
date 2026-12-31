@@ -50,9 +50,11 @@ function wypisana(u: Uklad, nr: number, sila: (typeof SILY)[number], gestosc: nu
   return { x, min, max, ile: kombinacje.length };
 }
 
+const PRZECHYLY: readonly ('norma' | 'zajecia' | null)[] = [null, 'norma', 'zajecia'];
+
 describe('obwiednia i wszystkie kombinacje wypisane po kolei', () => {
   it.each(ramy)('losowa rama %i', (ziarno) => {
-    const przechyl = ([null, 'norma', 'zajecia'] as const)[ziarno % 3]!;
+    const przechyl = PRZECHYLY[ziarno % PRZECHYLY.length] ?? null;
     const parametry = ziarno % 4 === 0 ? { ...PARAMETRY_PL, kombinacja: '6.10' as const } : PARAMETRY_PL;
     const u = losowaRama(ziarno, { kombinacja: parametry.kombinacja, ...(przechyl && { przechyl }) });
     const r = policzona(u);

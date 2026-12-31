@@ -384,7 +384,7 @@ function Obciazenie({ u, o, zwiezle }: { u: Uklad; o: ObciazenieUkladu; zwiezle:
       ) : null}
       {'x' in o && o.rodzaj !== 'pojazd' ? <PoleUkladu nazwa={`Od ${od}`} jednostka="m" wartosc={o.x} min={0} max={L} zmien={(s, v) => zmien((q) => ({ ...q, x: v }) as ObciazenieUkladu)(s)} /> : null}
       {maKierunek(o) ? <Kierunek wartosc={ktoryKierunek(u, o)} onZmiana={(k) => zmienUklad(zmien((q) => (maKierunek(q) ? wKierunku(u, q, k) : q)))} /> : null}
-      {naPochylym && o.rodzaj === 'liniowe' ? <ZaznacznikUkladu nazwa="Na metr rzutu, jak śnieg" wartosc={o.naRzut ?? false} onZmiana={(naRzut) => zmienUklad(zmien(({ ...q }) => { if ('naRzut' in q) delete q.naRzut; return { ...q, ...(naRzut && { naRzut }) }; }))} /> : null}
+      {naPochylym ? <ZaznacznikUkladu nazwa="Na metr rzutu, jak śnieg" wartosc={o.naRzut ?? false} onZmiana={(naRzut) => zmienUklad(zmien(({ ...q }) => { if ('naRzut' in q) delete q.naRzut; return { ...q, ...(naRzut && { naRzut }) }; }))} /> : null}
       {o.rodzaj === 'temperatura' ? <PolaTemperatury u={u} o={o} /> : null}
       {o.rodzaj === 'osiadanie' ? <PolaOsiadania key={o.id} u={u} o={o} /> : null}
       <UwagiObciazenia u={u} id={o.id} />

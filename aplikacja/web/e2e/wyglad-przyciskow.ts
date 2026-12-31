@@ -119,7 +119,7 @@ function porownajWygladZDzialaniem(): string[] {
       return r.width > 0 && r.height > 0 && (r.top < gora - LUZ_WIERSZA || r.bottom > dol + LUZ_WIERSZA) && getComputedStyle(el).pointerEvents !== 'none';
     });
 
-    if (wystaje) bledy.add(`element wzoru wystaje poza wiersz i łapie klik: ${(wzor.textContent ?? '').slice(0, 40)}`);
+    if (wystaje) bledy.add(`element wzoru wystaje poza wiersz i łapie klik: ${wzor.textContent.slice(0, 40)}`);
   }
 
   const cosWidac = (el: Element, dokad: Element): boolean => {

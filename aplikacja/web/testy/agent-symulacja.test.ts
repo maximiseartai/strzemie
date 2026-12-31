@@ -54,6 +54,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   const zPamieci: string[] = [];
   let numer = 0;
   const praca = { koniec: false };
+  const trwa = (): boolean => !praca.koniec;
   const los = (od: number, dokad: number): number => od + Math.floor(s.los() * (dokad - od));
   const czekaj = (ms: number): Promise<void> => new Promise((ok) => { s.zaplanuj(ms, ok); });
 
@@ -139,7 +140,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
     let widzialOkno = false;
     let znane: string | undefined;
 
-    while (!praca.koniec) {
+    while (trwa()) {
       await czekaj(los(50, 2500));
       const pytanie = { co: 'migawka', ...(znane !== undefined && s.los() < 0.5 && { okno: znane }) } as const;
       const m = await wyslij(pytanie);
@@ -159,10 +160,10 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   };
 
   const program = async (): Promise<void> => {
-    while (!praca.koniec) {
+    while (trwa()) {
       await czekaj(los(15_000, 60_000));
 
-      if (praca.koniec) return;
+      if (!trwa()) return;
       s.zatrzymajSerwer(s.los() < 0.5 ? 'zamknięty' : 'zabity');
       slad('program stoi');
       await czekaj(los(200, 12_000));
@@ -175,7 +176,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   const zywe = (): Okno[] => s.okna.filter((o) => o.zyje);
 
   const czlowiek = async (): Promise<void> => {
-    while (!praca.koniec) {
+    while (trwa()) {
       await czekaj(los(200, 4000));
       const okno = zywe()[Math.floor(s.los() * zywe().length)];
 

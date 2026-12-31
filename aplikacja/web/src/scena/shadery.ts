@@ -833,7 +833,7 @@ export function utworzZasoby() {
   const dwoiste: ShaderMaterial[] = Object.values(materialy);
   let przestrzen = false;
   const zWariantem = (m: ShaderMaterial, tak: boolean): ShaderMaterial => {
-    const { PRZESTRZEN: _, ...reszta } = m.defines ?? {};
+    const { PRZESTRZEN: _, ...reszta } = m.defines;
     m.defines = tak ? { ...reszta, PRZESTRZEN: '1' } : reszta;
     m.needsUpdate = true;
     return m;

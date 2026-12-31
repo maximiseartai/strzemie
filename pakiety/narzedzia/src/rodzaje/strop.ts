@@ -153,6 +153,7 @@ function zmianaPodlogi(t: Teczka, kroki: readonly string[], wartosc: Json, gdzie
   switch (kroki[0]) {
     case 'obciazenieZmienne': return { q: jakoLiczba(wartosc, gdzie) };
     case 'obciazenieStale': return { warstwy: jednaLiczba(jakoLiczba(wartosc, gdzie)) };
+    case undefined:
     default: return { warstwy: przyjmij(ustawPole({ warstwyPodlogi: [...zalozeniaTeczki(t).warstwy] }, kroki, wartosc), zPodlogaStropu).warstwyPodlogi };
   }
 }

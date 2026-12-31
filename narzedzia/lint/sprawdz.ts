@@ -16,7 +16,11 @@ import { wiedzaWRepo } from './wiedza.ts';
 import { DRUGI_RACHUNEK, pozaWlascicielem } from './wlasciciele.ts';
 import { zmienionePliki } from './zmienione.ts';
 
-const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, PRZEWIJANIE, RZAD_PRZYCISKOW, TYLKO_KOMPUTER, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK, GRANICA_MATERIALOW, BLIZNIACZE_NAZWY, 'typescript/no-explicit-any'];
+const ZAWSZE_ZERO = [
+  'typescript/no-explicit-any', 'typescript/switch-exhaustiveness-check', 'typescript/no-unnecessary-condition', 'typescript/no-unnecessary-type-assertion', 'repo/straznik-sprawdza', 'no-console',
+];
+
+const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, PRZEWIJANIE, RZAD_PRZYCISKOW, TYLKO_KOMPUTER, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK, GRANICA_MATERIALOW, BLIZNIACZE_NAZWY, ...ZAWSZE_ZERO];
 
 const NAJWYZEJ_WIERSZY = 8;
 
