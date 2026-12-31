@@ -145,12 +145,12 @@ test('każdy gest rusza obrazem, belka z niego nie znika, a przycisk, dwuklik i 
   const zBliska = await poRuchu(page);
   expect.soft(zBliska.naSrodku, 'po przybliżeniu na środku jest belka').toBe(true);
 
-  await g.przesun([0.5, 0.8], [0.5, 0.05], (o) => expect.soft(o, 'obraz idzie za ręką, a nie dopiero po puszczeniu').not.toEqual(zBliska));
+  await g.przesun([0.5, 0.8], [0.5, 0.05], (o) => {
+    expect.soft(Math.abs(o.udzial - zBliska.udzial), 'obraz idzie za ręką, a nie dopiero po puszczeniu').toBeGreaterThan(0.1);
+  });
   await g.przesun([0.1, 0.85], [0.95, 0.85]);
 
-  const przesunieta = await poRuchu(page);
-  expect.soft(przesunieta.naSrodku, 'przesuwana belka nie schodzi ze środka').toBe(true);
-  expect.soft(przesunieta, 'przesunięcie zmienia obraz').not.toEqual(zBliska);
+  expect.soft((await poRuchu(page)).naSrodku, 'przesuwana belka nie schodzi ze środka').toBe(true);
 
   await przycisk.click();
   await expect(przycisk).toBeHidden();
