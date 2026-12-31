@@ -7,15 +7,15 @@ import { gest } from '../ui/gest.ts';
 import { Dymek, KRESKA, NAKLADKA } from '../ui/index.tsx';
 import { ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';
 import { reka } from './ekran.ts';
+import { WYMIARY_ZNACZNIKA } from './miejsce-znacznika.ts';
 import { OSIE_XYZ, WZDLUZ_OSI, type WidokWzdluzOsi } from './osie.ts';
 import { iloczyn, osieKamery, type Kamera } from './rzut.ts';
+import { useUstepuje } from './useUstepuje.ts';
 import css from './znacznik.module.css';
 
 const ZNAK: Record<IdWidoku, Znak> = { start: ZnakZUkosa, bok: ZnakZBoku, przod: ZnakZPrzodu, gora: ZnakZGory };
 
 const PROG_OBROTU_PX = 4;
-
-const WYMIARY = { duzy: { pole: 104, os: 39, sciana: 20, kolo: 12 }, telefon: { pole: 64, os: 18, sciana: 13, kolo: 8 } } as const;
 
 interface Props {
   k: Kamera;
@@ -30,7 +30,7 @@ interface Props {
 
 const opis = (id: IdWidoku) => WIDOKI_KAMERY.find((w) => w.id === id)!;
 
-type Wymiary = (typeof WYMIARY)[keyof typeof WYMIARY];
+type Wymiary = (typeof WYMIARY_ZNACZNIKA)[keyof typeof WYMIARY_ZNACZNIKA];
 
 function naTarczy(k: Kamera, { pole }: Wymiary) {
   const { prawo, gora } = osieKamery(k);
@@ -61,15 +61,17 @@ function Rysunek({ k, w, rysowana, wskazana, onSciana }: { k: Kamera; w: Wymiary
 }
 
 export function ZnacznikOsi({ telefon, lewo, dol, ...reszta }: Props) {
+  const miejsce = useRef<HTMLDivElement>(null);
+  const ustepuje = useUstepuje(miejsce);
   const styl = { left: lewo, bottom: dol } satisfies CSSProperties;
 
-  return <div className={css.miejsce} style={styl} data-znacznik-osi="">{telefon ? <NaTelefonie {...reszta} /> : <NaKomputerze {...reszta} />}</div>;
+  return <div ref={miejsce} className={css.miejsce} style={styl} data-znacznik-osi="" data-ustepuje={ustepuje || undefined}>{telefon ? <NaTelefonie {...reszta} /> : <NaKomputerze {...reszta} />}</div>;
 }
 
 type Srodek = Omit<Props, 'telefon' | 'lewo' | 'dol'>;
 
 function NaKomputerze({ k, widok, patrz, rysowana = null, wzdluzOsi = WZDLUZ_OSI }: Srodek) {
-  const w = WYMIARY.duzy;
+  const w = WYMIARY_ZNACZNIKA.duzy;
   const nacisniety = useRef<{ x: number; y: number } | null>(null);
   const { oko } = osieKamery(k);
   const T = naTarczy(k, w);
@@ -111,7 +113,7 @@ function NaKomputerze({ k, widok, patrz, rysowana = null, wzdluzOsi = WZDLUZ_OSI
 }
 
 function NaTelefonie({ k, widok, patrz, rysowana = null }: Srodek) {
-  const w = WYMIARY.telefon;
+  const w = WYMIARY_ZNACZNIKA.telefon;
   const T = naTarczy(k, w);
 
   return (

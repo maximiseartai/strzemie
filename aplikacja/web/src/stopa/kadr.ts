@@ -4,9 +4,11 @@ import { useUklad } from '../stan/uklad.ts';
 import { obrazUstawionyRecznie, patrzZ, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera } from '../kamera/ekran.ts';
 import type { Ogladane, Okno } from '../kamera/prawo.ts';
 import { rownolegle, trojkatyPudla, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
-import { katyKamery, KIERUNKI_KAMERY } from '../kamera/rzut.ts';
+import { katyKamery, KIERUNKI_KAMERY, rzut } from '../kamera/rzut.ts';
+import { poleTekstu } from '../ui/etykiety.ts';
 import type { Punkt } from '../uklad/model.ts';
 import { POBOCZE } from './bryla.ts';
+import { podpisyNacisku } from './podpisy.ts';
 import { glebokoscNacisku, nadStopa, nowaSkala, obraz, type Obraz } from './przestrzen.ts';
 import { stanStopy, ustaw } from './stan.ts';
 
@@ -44,6 +46,7 @@ export function ogladanaStopa(o: Obraz, skala: number, naTelefonie: boolean): Og
       ...trojkatyPudla({ x: s.L - o.c.L / 2, y: o.h, z: s.B - o.c.B / 2 }, { x: s.L + o.c.L / 2, y: o.h + nadStopa(o), z: s.B + o.c.B / 2 }),
     ],
     marginesy: { lewo: boki, prawo: boki, gora: strzalka(naTelefonie) + (naTelefonie ? 24 : 40), dol: naTelefonie ? 20 : 28 },
+    znacznik: { telefon: naTelefonie, nadDolemRysunku: 0, napisy: (k) => podpisyNacisku({ o, k, skala, E: (x, y, z) => rzut(k)({ x, y, z }) }).map(poleTekstu) },
     naciagniecie: naTelefonie ? 10 : 20, najwiecejPxNaMetr: 420, najmniejszyWycinek: 0.3,
   });
 }

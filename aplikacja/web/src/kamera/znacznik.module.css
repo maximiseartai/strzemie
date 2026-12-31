@@ -4,7 +4,13 @@
   padding: var(--odstep-kontrolki);
   transition:
     left var(--czas-okno) var(--ease-drawer),
-    bottom var(--czas-okno) var(--ease-drawer);
+    bottom var(--czas-okno) var(--ease-drawer),
+    opacity 120ms ease,
+    visibility 120ms;
+}
+.miejsce[data-ustepuje]:not(:hover, :has(:focus-visible)) {
+  visibility: hidden;
+  opacity: 0;
 }
 .znacznik {
   position: relative;

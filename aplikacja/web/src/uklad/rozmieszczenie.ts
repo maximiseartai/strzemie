@@ -7,7 +7,7 @@ import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, poleNachodzi, poleTekstu, szerokoscTekstu, type PoleTekstu } from '../ui/etykiety.ts';
 import { kadrCalosci, type Okno } from '../kamera/prawo.ts';
-import { kameraKadru, kartkaRysownika, naKartce, ogladanaKartka, rownolegle, zPodpisami, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
+import { kameraKadru, kartkaRysownika, naKartce, ogladanaKartka, rownolegle, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
 import { katyKamery, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from '../kamera/rzut.ts';
 import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, pret, wartoscObciazenia, wezel, wWezle, type Os, type Punkt } from './model.ts';
 import { jestSciana, katZnaku, wiezyZnaku } from './podpory.ts';
@@ -514,6 +514,8 @@ const NACIAGNIECIE = { duzy: 20, telefon: 10 } as const;
 const NAJBLIZEJ = 100;
 const NAJMNIEJSZY_WYCINEK_M = 1.2;
 
+export const POD_RYSUNKIEM_NA_TELEFONIE = 52;
+
 export interface SposobRysowania {
   telefon: boolean;
   nalozone: number;
@@ -521,6 +523,7 @@ export interface SposobRysowania {
   zJednostkami?: boolean;
   rysuje?: boolean;
   zOsiami?: readonly Punkt[];
+  zeZnacznikiem?: boolean;
 }
 
 const rogiPudla = (wezly: readonly Punkt[]): Punkt[] => {
@@ -530,7 +533,7 @@ const rogiPudla = (wezly: readonly Punkt[]): Punkt[] => {
   return [0, -1].flatMap((i) => [0, -1].flatMap((j) => [0, -1].map((l) => ({ x: x.at(i)!, y: y.at(j)!, z: z.at(l)! }))));
 };
 
-export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true, rysuje = false, zOsiami = [] }: SposobRysowania): OgladaneRownolegle {
+export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true, rysuje = false, zOsiami = [], zeZnacznikiem = true }: SposobRysowania): OgladaneRownolegle {
   const kartka = kartkaRysownika(zOsiami);
 
   if (u.wezly.length === 0) return ogladanaKartka(kartka);
@@ -539,18 +542,24 @@ export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednos
 
   const ekran = telefon ? 'telefon' : 'duzy';
   const luz = LUZ[ekran];
-  const rzecz = rownolegle({
+
+  return rownolegle({
     punkty: rysuje ? [...u.wezly, ...rogiPudla([...u.wezly, ...zOsiami])] : u.wezly, czesci: u.prety.length > 0 ? u.prety.map((p) => konce(u, p)) : u.wezly.map((w): Czesc => [w, w]),
     marginesy: { lewo: luz, prawo: luz, gora: luz, dol: luz }, naciagniecie: NACIAGNIECIE[ekran], najwiecejPxNaMetr: NAJBLIZEJ, najmniejszyWycinek: NAJMNIEJSZY_WYCINEK_M,
-  });
-  return zPodpisami(rzecz, (k) => {
-    const { wezly: w, ...o } = obrysRysunku(u, k, telefon, nalozone, zWymiarami, zJednostkami);
-    return { lewo: w.x0 - o.x0, prawo: o.x1 - w.x1, gora: w.y0 - o.y0, dol: o.y1 - w.y1 };
+    zmierzPodpisy(k) {
+      const { wezly: w, ...o } = obrysRysunku(u, k, telefon, nalozone, zWymiarami, zJednostkami);
+
+      return { lewo: w.x0 - o.x0, prawo: o.x1 - w.x1, gora: w.y0 - o.y0, dol: o.y1 - w.y1 };
+    },
+    znacznik: zeZnacznikiem ? {
+      telefon, nadDolemRysunku: telefon ? -POD_RYSUNKIEM_NA_TELEFONIE : 0,
+      napisy: (k) => rozmiesc(u, k, telefon, zJednostkami).podpisy.filter((p) => !p.ukryty && (zWymiarami || p.cel.co !== 'wymiar')).map(poleTekstu),
+    } : null,
   });
 }
 
 export function kadruj(u: Uklad, okno: Pick<Okno, 'szer' | 'wys'>, strona: Pick<Kamera, 'az' | 'el'>, sposob: SposobRysowania): Kamera {
-  const [rzecz, pole, katy] = [ogladanyUklad(u, sposob), { ...okno, lewo: 0, prawo: 0, dol: 0 }, katyKamery(strona)];
+  const [rzecz, pole, katy] = [ogladanyUklad(u, { ...sposob, zeZnacznikiem: false }), { ...okno, lewo: 0, prawo: 0, dol: 0 }, katyKamery(strona)];
   return kameraKadru(katy, kadrCalosci(rzecz, pole, katy, rzecz.podpisy?.(pole, katy) ?? null));
 }
 
