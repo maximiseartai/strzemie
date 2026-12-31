@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { BookOpen, ChevronDown, GraduationCap, ListChecks } from 'lucide-react';
-import type { Krok, Sprawdzenie } from '@strzemie/silnik';
+import type { Sprawdzenie } from '@strzemie/silnik';
 import { krokiWarunkuSlupa } from '@strzemie/edycja/kroki-warunku';
 import { drugiRzad, krokiSlupaUkladu, rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej, wyboczenie, type Rozdzial } from '@strzemie/uklady';
 import { wykorzystanie, zapis } from '../format.ts';

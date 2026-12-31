@@ -14,8 +14,8 @@ const PODPORY = Object.keys(RODZAJE_PODPOR) as IdRodzajuPodpory[];
 const PRZEGUBY = Object.keys(RODZAJE_PRZEGUBOW) as IdRodzajuPrzegubu[];
 const DO_DODANIA = ['podpora', 'przegub', 'prety', 'strzemiona', 'obciazenie'] as const;
 
-export function opisObciazenia({ id: _, ...o }: Obciazenie): string {
-  const { zeStropu, ...pola } = o as typeof o & { zeStropu?: unknown };
+export function opisObciazenia(o: Obciazenie): string {
+  const { id: _, zeStropu, ...pola } = o as typeof o & { zeStropu?: unknown };
   return `obciążenie ${JSON.stringify(zaokraglijWszystko(pola))}${zeStropu ? ', zebrane ze stropu' : ''}`;
 }
 

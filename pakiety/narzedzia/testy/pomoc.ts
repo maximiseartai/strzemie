@@ -1,6 +1,7 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { BladNarzedzia, NARZEDZIA, nowePropozycje, oknoWPamieci, type OknoWPamieci, type WynikNarzedzia } from '../src/index.ts';
 
+export const bezSladu = (t: Tresc): Omit<Tresc, 'agent'> => { const { agent: _, ...reszta } = t; return reszta; };
 export type Wynik = Record<string, any>;
 
 export function rozmowa(tresc?: Tresc, okno: OknoWPamieci = oknoWPamieci(tresc, 'okno', false)) {

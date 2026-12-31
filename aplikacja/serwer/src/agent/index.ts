@@ -1,10 +1,12 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
-import { LIMIT_TRESCI, zPolecenie } from '@strzemie/narzedzia/okno';
+import { LIMIT_TRESCI, zPolecenie } from '@strzemie/narzedzia';
 import { z } from 'zod';
 import { drzwiAgenta, tylkoWlasnaStrona } from './drzwi.ts';
+import { mcpPoHttp } from './mcp.ts';
 import { nowyMost, type ZdarzenieOkna } from './most.ts';
+import { wykonawcaWWatku } from './wykonawca.ts';
 import { nowyToken, odczytajPlik, sciezkaPlikuAgenta, usunPlik, zapiszPlik } from './plik.ts';
 
 export interface OpcjeAgenta {
@@ -77,8 +79,13 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
   dlaStrony.post('/okna/:klucz/uzyte', async (c) => c.json({ jest: most.uzyte(c.req.param('klucz'), zOkno.parse(await c.req.json()).nazwa) }));
   dlaStrony.onError((_, c) => c.json({ blad: 'Złe zapytanie.' }, 400));
 
+  const wykonawca = wykonawcaWWatku(most);
+  const mcp = mcpPoHttp({ wykonawca, wersja, polaczono: (kto) => polaczono(kto, 'HTTP') });
+  const drzwi = drzwiAgenta(() => token);
   const dlaAgenta = new Hono();
-  dlaAgenta.use('/okno', drzwiAgenta(() => token), bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
+  dlaAgenta.use('/mcp', drzwi);
+  dlaAgenta.all('/mcp', (c) => mcp(c.req.raw));
+  dlaAgenta.use('/okno', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
   dlaAgenta.post('/okno', async (c) => {
     const zlecenie = zZlecenieStdio.safeParse(await c.req.json().catch(() => null));
     if (!zlecenie.success) return c.text('Złe zapytanie.', 400);
@@ -96,6 +103,7 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
     },
     zamknij: () => {
       most.zamknij();
+      wykonawca.zamknij();
       if (token !== null && odczytajPlik(plik)?.adres === adres) zapiszPlik(plik, { token, adres: null, wersja });
     },
   };

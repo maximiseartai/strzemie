@@ -1,5 +1,5 @@
 /** Zdania o stopie. „Wytrzyma” nie pada nigdy, bo osiadania i połączenia ze słupem program nie sprawdza. */
-import type { RozdzialStopy, Sprawdzenie, WynikStopy } from '@strzemie/silnik';
+import type { Sprawdzenie, WynikStopy } from '@strzemie/silnik';
 import { wykorzystanie } from '../format.ts';
 import type { StopaUkladu } from '@strzemie/uklady';
 

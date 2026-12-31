@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Tresc } from '@strzemie/dokumenty';
 import { wczytajTresc } from '@strzemie/dokumenty';
 import { BladNarzedzia } from '../src/index.ts';
 import { nowyDokument, RODZAJE_NOWEGO } from '../src/nowy.ts';
 import { OPISY } from '../src/rodzaje/schematy.ts';
-import { rozmowa } from './pomoc.ts';
+import { bezSladu, rozmowa } from './pomoc.ts';
 
 const ZIAREN = Number(process.env.STRZEMIE_ZIAREN ?? 6);
 const KROKOW = 14;
@@ -24,7 +23,6 @@ const sciezki = (v: unknown, gdzie: string[] = []): string[] => {
   if (typeof v === 'object' && v !== null) return Object.entries(v).flatMap(([k, w]) => [...(gdzie.length > 0 || k !== 'id' ? [[...gdzie, k].join('.')] : []), ...sciezki(w, [...gdzie, k])]);
   return [];
 };
-const bezSladu = ({ agent: _, ...t }: Tresc) => t;
 
 describe.each(RODZAJE_NOWEGO)('losowe działania: %s', (rodzaj) => {
   it.each(Array.from({ length: ZIAREN }, (_, i) => i + 1))('ziarno %i: każde to jeden krok, który da się cofnąć, albo zdanie, co poprawić', async (ziarno) => {

@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
-import type { Tresc } from '@strzemie/dokumenty';
 import { koduj } from '@strzemie/edycja/kod';
 import { nowyDokument, type RodzajNowego } from '../src/nowy.ts';
 import { OPISY, type RodzajOpisu } from '../src/rodzaje/schematy.ts';
-import { rozmowa } from './pomoc.ts';
+import { bezSladu, rozmowa } from './pomoc.ts';
 
-const bezSladu = ({ agent: _, ...t }: Tresc) => t;
 const NOWY: Record<RodzajOpisu, RodzajNowego> = { belka: 'belka', konstrukcja: 'rama_pietrowa', słup: 'slup', stopa: 'stopa', strop: 'strop', ściana: 'sciana', płyta: 'plyta' };
 
 describe.each(Object.entries(OPISY) as [RodzajOpisu, (typeof OPISY)[RodzajOpisu]][])('przykłady z opisu: %s', (rodzaj, { przyklady }) => {

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import {
   CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_OKNO_MS, KOMUNIKATY, odmowa, oknoWersji, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie, type Zlecajacy,
-} from '@strzemie/narzedzia/okno';
+} from '@strzemie/narzedzia';
 
 export interface ZlecenieOkna {
   nr: number;
