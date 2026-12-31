@@ -21,6 +21,6 @@ export async function puscNaraz(...programy: readonly (readonly string[])[]): Pr
 
 const TYPY = ['narzedzia/typy.ts', '--pomin-bez-zaleznosci'];
 
-export const TYPY_I_LINT = [TYPY, ['narzedzia/lint/sprawdz.ts']];
+export const TYPY_I_LINT = [TYPY, ['narzedzia/lint/sprawdz.ts', '--zmienione-od-main']];
 
 export const PRZED_COMMITEM = [TYPY, ['narzedzia/lint/sprawdz.ts', '--zmienione']];
