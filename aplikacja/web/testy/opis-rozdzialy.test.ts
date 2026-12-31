@@ -183,6 +183,22 @@ describe('rysy i ugięcie dwiema drogami', () => {
   });
 });
 
+const opisZebra = (bf: number): string => {
+  const t = stropHali();
+  const o = opisStropu({ ...t, elementy: t.elementy.map((e) => (e.id === 'zebro' && e.rodzaj === 'belka' && e.projekt.przekroj.ksztalt === 'teowy' ? { ...e, projekt: { ...e.projekt, przekroj: { ...e.projekt.przekroj, bf } } } : e)) });
+
+  return wydruk(sekcjePozycji({ p: kartkaStropu(o, o.pozycje.find((q) => q.nazwa === 'Żebro')!), pelne: false, zapisLiter: 'mi', szerokosc: SZEROKOSC }));
+};
+
+describe('szerokość współpracująca półki w opisie stropu', () => {
+  it('żebro co 2,25 m: 1776 mm w skrajnym przęśle, 1630 w środkowym i 1059 nad podporą', () => {
+    expect(opisZebra(1050)).toMatch(/Przęsło AB 5,63 m 1 ?776 mm .*Przęsło BC 4,90 m 1 ?630 mm .*Podpora B 2,04 m 1 ?059 mm/);
+    expect(opisZebra(1050)).toContain('Nigdzie nie jest większa od współpracującej.');
+  });
+
+  it('za szeroka półka: opis mówi, gdzie tyle nie współpracuje', () => { expect(opisZebra(1700)).toContain('To więcej, niż współpracuje tu: przęsło BC, podpora B, podpora C.'); });
+});
+
 describe('siły z tablic w opisie stropu', () => {
   it('żebro i podciąg mają je obok sił z programu, a płyta z sześcioma przęsłami nie', () => {
     const o = opisStropu(stropHali());
