@@ -944,7 +944,7 @@
   "aplikacja/web/testy/uklad-pomoc.ts": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":3,"typescript/consistent-type-assertions":1},
   "aplikacja/web/testy/uklad-profil.test.ts": {"repo/dane-przez-granice":1,"typescript/no-non-null-assertion":11},
   "aplikacja/web/testy/uklad-ruchy.test.ts": {"typescript/no-non-null-assertion":4,"typescript/no-unsafe-assignment":1},
-  "aplikacja/web/testy/uklad-tabele.test.ts": {"typescript/no-non-null-assertion":11},
+  "aplikacja/web/testy/uklad-tabele.test.ts": {"typescript/no-non-null-assertion":10},
   "aplikacja/web/testy/uklad-warstwy.test.ts": {"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":14,"typescript/no-unsafe-return":1},
   "aplikacja/web/testy/uklad-wyboczenie.test.ts": {"typescript/no-non-null-assertion":8,"typescript/no-unsafe-assignment":3},
   "aplikacja/web/testy/uklad-wymuszenia.test.ts": {"typescript/consistent-type-assertions":5,"typescript/no-non-null-assertion":24,"typescript/no-unnecessary-condition":1},

@@ -18,6 +18,8 @@ export { policzBezOstrzezen, policzUklad } from './policz.ts';
 
 export * from './wyniki.ts';
 
+export { ramaPoRysach, wPlaszczyznie, type MomentyKoncow, type PretPoRysach, type PunktPreta, type RamaPoRysach } from './po-rysach.ts';
+
 export { bezResztek, bezResztekRazem, najwiekszyModul, skalaRuchu, skalaSil, ZNIKOME, type SkalaRuchu } from './zero.ts';
 
 export type { Stan } from './statyka/rozwiaz.ts';

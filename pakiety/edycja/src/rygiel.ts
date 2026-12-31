@@ -1,10 +1,11 @@
 import {
-  geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Sprawdzenie, type Tablica, type WynikAnalizy,
+  geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type CiagleKonce, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Sprawdzenie, type Tablica, type WynikAnalizy,
 } from '@strzemie/silnik';
 import {
   ciagPreta, katyKierunku, kierunekSily, osiePreta, parametryWRamie, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
 } from '@strzemie/uklady';
 import { zdaniePasma } from './pasmo-ugiecia.ts';
+import { poprawkiRamy, type PoprawkiPreta } from './rama-po-rysach.ts';
 import { SILY_RYGLA_Z_RAMY } from './zastrzezenia.ts';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
@@ -44,7 +45,7 @@ const zaokraglone = (z: Projekt['zbrojenie']) => JSON.stringify(z, (k, v) => (k 
 export const maPrzykladoweZbrojenie = ({ zbrojenie, przekroj, belka }: Pick<Projekt, 'zbrojenie' | 'przekroj' | 'belka'>): boolean =>
   zaokraglone(zbrojenie) === zaokraglone(przykladoweZbrojenie(przekroj, belka.dlugosc));
 
-function elementPreta(u: Uklad, id: string): ElementBelka {
+export function elementPreta(u: Uklad, id: string): ElementBelka {
   const jest = u.elementy?.find((e) => 'prety' in e && e.prety.includes(id));
 
   if (jest?.rodzaj === 'belka') return jest;
@@ -329,11 +330,47 @@ function wzgledemPodpor({ x, projekt: { belka: { podpory } } }: Model, w: Tablic
 }
 
 function silyZRamy(u: Uklad, id: string, belka: Projekt): Przypadek[] | null {
-  const model = zbudujModel(belka);
-  const e = elementPreta(u, id);
-  const zElementem: Uklad = { ...u, elementy: [e] };
-
   if (!policzonyRaz(u).ok) return null;
+
+  const model = zbudujModel(belka);
+
+  const [pierwszy, ...dalsze] = zPoprawkami(silyNaModelu({ u, e: elementPreta(u, id), model }), poprawkiRamy(u).get(id)?.(model.x));
+
+  return pierwszy ? [{ ...pierwszy, ciagleKonce: ciagleKonce(u, id) }, ...dalsze] : null;
+}
+
+const sztywno = (p: Pret, koniec: string): boolean => (p.od === koniec ? p.koniecOd : p.koniecDo)?.obrot !== 'wolny';
+
+function ciagleKonce(u: Uklad, id: string): CiagleKonce {
+  const { prety, od, do: dokad } = rygielPreta(u, id);
+  const [pierwszy, ostatni] = [prety[0], prety.at(-1)];
+  const dalej = (koniec: string, moj: Pret | undefined): boolean => moj !== undefined && sztywno(moj, koniec) && wWezle(u, koniec).some((q) => !prety.includes(q) && rola(u, q) === 'rygiel' && sztywno(q, koniec));
+
+  return [dalej(od, pierwszy), dalej(dokad, ostatni)];
+}
+
+function zPoprawkami(przypadki: Przypadek[], poprawki: PoprawkiPreta | undefined): Przypadek[] {
+  if (!poprawki) return przypadki;
+
+  const { odObciazen, zCalejRamy } = poprawki;
+  const dodane = przypadki.length - odObciazen.length;
+
+  return przypadki.map((p, k) => {
+    const odObciazeniaKNm = odObciazen[k - dodane];
+
+    return odObciazeniaKNm ? { ...p, poRysach: { odObciazeniaKNm, ...(k === dodane && { zCalejRamy }) } } : p;
+  });
+}
+
+export interface SilyNaModelu {
+  readonly u: Uklad;
+  readonly e: ElementBelka;
+  readonly model: Model;
+}
+
+export function silyNaModelu({ u, e, model }: SilyNaModelu): Przypadek[] {
+  const belka = model.projekt;
+  const zElementem: Uklad = { ...u, elementy: [e] };
   const n = model.x.length;
 
   const przypadki = przypadkiElementu(zElementem, e.id, model).map((p): Przypadek => {

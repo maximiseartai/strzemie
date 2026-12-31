@@ -181,6 +181,8 @@ export { dwieDrogi, sredniceZTablicy, type DrogaUproszczona, type DwieDrogi } fr
 
 export { sciankiNaBelce, type Scianki } from './sgu/scianki.ts';
 
+export { mnoznikiOdniesienia, przygotujPrzekrojePoRysach, type PoprawkaPrzypadku, type PrzekrojePoRysach, type PrzygotowanePrzekroje, type StanPoRysach } from './sgu/po-rysach.ts';
+
 export { ugieciaPoLatach, type PrzyrostPoSciankach, type UgieciePoLatach } from './sgu/ugiecia-po-latach.ts';
 
 export { CZASY, ugiecieWCzasie, type CzescWCzasie, type OpcjeCzasu, type UgiecieWCzasie } from './sgu/w-czasie.ts';

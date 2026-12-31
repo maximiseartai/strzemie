@@ -171,6 +171,8 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 // sgu/dwie-drogi.ts      dwieDrogi(wynik): największa średnica z tablicy 7.2N i smukłość l/d obok dokładnej rysy i ugięcia, dla tego samego miejsca
 // sgu/scianki.ts         sciankiNaBelce(projekt): czy na belce staną ścianki. Gdy nikt tego nie podał, sprawdzenie ma `przyjete` i jest pytaniem
+// sgu/po-rysach.ts       sztywność przekroju po zarysowaniu z siłą podłużną i to, jak poprawka momentów z całej ramy wchodzi do ugięcia rygla.
+//                        Zgodność węzłów liczą uklady/po-rysach.ts, a składa ją z rygli i słupów edycja/rama-po-rysach.ts
 // sgu/w-czasie.ts        ugiecieWCzasie(wynik): ugięcie z zakresem od obciążenia do 50 lat. Kilkadziesiąt ugięć, więc tylko na żądanie
 
 // nieliniowa/krzywa-mk.ts  krzywaMK(model, sekcja, strona, materialy): KrzywaMK

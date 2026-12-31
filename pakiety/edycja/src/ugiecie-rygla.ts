@@ -8,6 +8,7 @@ import { zdaniePasma } from './pasmo-ugiecia.ts';
 
 export interface UgiecieRygla extends UgieciePoLatach {
   readonly zbrojeniePrzykladowe: boolean;
+  readonly momentyPoRysach: boolean;
 }
 
 function policz(u: Uklad, id: string): UgiecieRygla | null {
@@ -17,7 +18,7 @@ function policz(u: Uklad, id: string): UgiecieRygla | null {
   const sily = rygiel.sily(rygiel.poczatek);
   const [najwieksze] = (sily && ugieciaPoLatach(rygiel.poczatek, sily)) ?? [];
 
-  return najwieksze ? { ...najwieksze, zbrojeniePrzykladowe: maPrzykladoweZbrojenie(rygiel.poczatek) } : null;
+  return najwieksze ? { ...najwieksze, zbrojeniePrzykladowe: maPrzykladoweZbrojenie(rygiel.poczatek), momentyPoRysach: sily?.some((p) => p.poRysach) ?? false } : null;
 }
 
 const policzone = razNaDokument<Uklad, Map<string, UgiecieRygla | null>>(() => new Map());
@@ -50,4 +51,4 @@ export function wierszeUgieciaRygla({ mm, wGore, granicaMm, mianownik, przyrost 
   ];
 }
 
-export const opisUgieciaRygla = (w: UgiecieRygla): string => `Od obciążeń prawie stałych, z rysami i pełzaniem, od prostej między końcami rygla.${w.przyrost ? ' Przyrost liczy się od wykonania ścianek.' : ''} ${zdaniePasma({ ugiecieMm: w.mm, rozpietoscM: w.rozpietoscM, wysokoscM: w.wysokoscM })}`;
+export const opisUgieciaRygla = (w: UgiecieRygla): string => `Od obciążeń prawie stałych, z rysami i pełzaniem, od prostej między końcami rygla. Momenty są z ramy ${w.momentyPoRysach ? 'po zarysowaniu' : 'bez rys'}.${w.przyrost ? ' Przyrost liczy się od wykonania ścianek.' : ''} ${zdaniePasma({ ugiecieMm: w.mm, rozpietoscM: w.rozpietoscM, wysokoscM: w.wysokoscM })}`;
