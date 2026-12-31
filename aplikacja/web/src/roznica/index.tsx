@@ -40,8 +40,8 @@ export default function Roznica() {
       </ZPaskami>
     );
   }
-  const rozpoznanie = gotowe && gotowe.zadanie.projekt === projekt && liczby.length > 0 ? gotowe.wynik?.rozpoznanie ?? null : null;
-  const powody = gotowe && gotowe.zadanie.projekt === projekt ? gotowe.wynik?.powody ?? [] : [];
+  const rozpoznanie = gotowe && gotowe.pytanie.projekt === projekt && liczby.length > 0 ? gotowe.wynik?.rozpoznanie ?? null : null;
+  const powody = gotowe && gotowe.pytanie.projekt === projekt ? gotowe.wynik?.powody ?? [] : [];
   const wybrany = wybor(wlaczony?.klucz ?? null, rozpoznanie, powody);
   /** Tylko te założenia, których powody są włączone. Linia Strzemienia staje tam, gdzie prowadzą. */
   const dzialaja = wybrany && wlaczony?.klucz === wybrany.klucz ? wlaczony.powody : [];
@@ -61,11 +61,11 @@ export default function Roznica() {
     <ZPaskami strona srodek="dokument" kolumna={(
       <>
         <div>
-          <Zdanie rozpoznanie={rozpoznanie} aktualne={gotowe?.zadanie === zadanie} />
+          <Zdanie rozpoznanie={rozpoznanie} aktualne={gotowe?.pytanie === zadanie} />
           {tabela ? <Tabela tabela={tabela} odczytana={odczytana} sprawdzenie={sprawdzenie} />
             : <Pytanie rachunek={rachunek} widoczne={zPol.widoczne} onTabela={() => useRoznica.setState({ tabela: { tekst: '', odwrocM: null, przypadek: null }, wlaczony: null })} />}
         </div>
-        <Dlaczego rachunek={rachunek} rozpoznanie={rozpoznanie} liczby={gotowe?.zadanie.liczby ?? BRAK} powody={powody} zTabeli={tabela !== null} />
+        <Dlaczego rachunek={rachunek} rozpoznanie={rozpoznanie} liczby={gotowe?.pytanie.liczby ?? BRAK} powody={powody} zTabeli={tabela !== null} />
       </>
     )}>
       <div className={css.srodek}>
