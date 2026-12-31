@@ -18,6 +18,7 @@ import {
   nazwaPliku, serwer, sprawdzTresc, trescZTekstu, type Magazyn, type Odpowiedz, type PowodBraku, type WpisListy, type ZapisanyProjekt,
 } from './klient.ts';
 import { odbierzLink, skopiujLink } from './link.ts';
+import { odloz, pilnujOdlozonych, zabierzSwoje, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
 import { przegladarka } from './przegladarka.ts';
 
@@ -102,7 +103,7 @@ function zamien(tresc: Tresc, zrodlo: Zrodlo | null, doZapisania = false): void 
     opis: `W „${poprzedni.tresc.nazwa}” zostały niezapisane zmiany.`,
     czas: 20_000,
     przycisk: 'Wróć do tamtej',
-    onPrzycisk: wroc,
+    onPrzycisk: () => void wrocPoZapisie(wroc),
   });
 }
 
@@ -136,6 +137,8 @@ async function zamienPoZapisie<T>(przygotuj: () => Promise<T | null>, podstaw: (
   }
 }
 
+const wrocPoZapisie = (wroc: () => void): Promise<Zamiana> => zamienPoZapisie(async () => wroc, (f) => f());
+
 /** Zapis dzieje się sam, więc bez tego na liście stanęłoby kilka belek o tej samej nazwie. */
 async function zWolnaNazwa<T extends Tresc>(projekt: T): Promise<T> {
   const odp = await pytaj(magazyn.lista());
@@ -167,7 +170,7 @@ function otworzKopie(kopia: Tresc, slowa: string, zPowrotem: boolean, doZapisani
     // Zapisana belka czeka w Projektach, więc powiadomienie nie musi długo zasłaniać tego, co jest pod nim.
     ...(jestZapisany(poprzedni) ? {} : { opis: `W „${poprzedni.tresc.nazwa}” zostały niezapisane zmiany.`, czas: 20_000 }),
     przycisk: 'Wróć do tamtej',
-    onPrzycisk: wroc,
+    onPrzycisk: () => void wrocPoZapisie(wroc),
   });
 }
 
@@ -319,7 +322,7 @@ function odcisk(tresc: Tresc): string {
 }
 
 /** Gdzie stoi projekt, którego ostatniego zapisu nikt nie potwierdził: z numerem, który ten zapis mu nadał, albo na liście, jeżeli był nowy. */
-async function poNiepotwierdzonym(projekt: Tresc, zrodlo: Zrodlo | null): Promise<Zrodlo | null> {
+async function poNiepotwierdzonym(projekt: Tresc, zrodlo: Zrodlo | null, doszly: string | null): Promise<Zrodlo | null> {
   let kandydaci = zrodlo ? [zrodlo.id] : [];
   if (!zrodlo) {
     const lista = await pytaj(magazyn.lista());
@@ -327,7 +330,7 @@ async function poNiepotwierdzonym(projekt: Tresc, zrodlo: Zrodlo | null): Promis
   }
   for (const id of kandydaci) {
     const odp = await pytaj(magazyn.odczytaj(id));
-    if (odp.stan === 'ok' && odcisk(odp.dane.projekt) === wyslane) return { id, rewizja: odp.dane.rewizja };
+    if (odp.stan === 'ok' && [doszly, odcisk(projekt)].includes(odcisk(odp.dane.projekt))) return { id, rewizja: odp.dane.rewizja };
   }
   return zrodlo;
 }
@@ -349,6 +352,8 @@ export const zapiszJako = (nazwa: string): Promise<boolean> => wKolejce(async ()
   return zapisany;
 });
 
+const nazwaKopii = (nazwa: string): string => `${nazwa.slice(0, 110)} (kopia)`;
+
 /** Jedno zdanie o tym, dlaczego nie ma dokąd zapisać. */
 export const BRAK: Record<PowodBraku, string> = {
   serwer: 'Serwer nie odpowiada.',
@@ -360,7 +365,7 @@ export const BRAK: Record<PowodBraku, string> = {
 async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Promise<boolean> {
   const { sesja, tresc: zrodlowa } = dokument();
   const niepotwierdzone = wyslane;
-  const cel = niepotwierdzone !== null && !kopia ? await poNiepotwierdzonym(projekt, zrodlo) : zrodlo;
+  const cel = niepotwierdzone !== null && !kopia ? await poNiepotwierdzonym(projekt, zrodlo, niepotwierdzone) : zrodlo;
   wyslane = odcisk(projekt);
   let odp = await pytaj(cel ? magazyn.zapisz(cel.id, cel.rewizja, projekt) : magazyn.dodaj(projekt));
   // Nowsza wersja to nasz własny zapis, na który odpowiedź nie doszła. Nie ma o co pytać.
@@ -394,6 +399,21 @@ async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Pro
   }
 }
 
+const dopiszDoListy = ({ projekt: surowy, zrodlo, wyslane: doszly }: Odlozone): Promise<boolean> => wKolejce(async () => {
+  const w = sprawdzTresc(surowy);
+
+  if (!w.ok) return true;
+  const { tresc } = w;
+  const cel = await poNiepotwierdzonym(tresc, zrodlo, doszly);
+  let odp = await pytaj(cel ? magazyn.zapisz(cel.id, cel.rewizja, tresc) : magazyn.dodaj(tresc));
+
+  if (odp.stan === 'konflikt') odp = await pytaj(magazyn.dodaj({ ...tresc, nazwa: nazwaKopii(tresc.nazwa) }));
+
+  if (odp.stan === 'brakProjektu') odp = await pytaj(magazyn.dodaj(tresc));
+
+  return odp.stan !== 'brakZapisu';
+});
+
 /** Ta sama praca pod inną nazwą. Historia cofania zostaje. */
 function podmien(tresc: Tresc): void {
   if (jestPowierzchnia(tresc)) usePowierzchnia.setState({ powierzchnia: tresc });
@@ -410,7 +430,7 @@ export async function rozwiazKonflikt(wybor: 'moja' | 'nowsza' | 'obie'): Promis
   useZapis.setState({ konflikt: null });
   if (wybor === 'moja') await wKolejce(() => wyslij(tresc, { id: konflikt.id, rewizja: konflikt.rewizja }));
   else if (wybor === 'nowsza') zamien(konflikt.projekt, { id: konflikt.id, rewizja: konflikt.rewizja });
-  else await zapiszJako(`${tresc.nazwa.slice(0, 110)} (kopia)`);
+  else await zapiszJako(nazwaKopii(tresc.nazwa));
 }
 
 /** Usunięta otwarta belka znika też z ekranu, inaczej następny zapis utworzyłby ją od nowa. Prawda = zniknęła. */
@@ -478,7 +498,7 @@ export function uruchomZapis(): void {
     const wynik = sprawdzTresc(kopia?.projekt);
     if (kopia && wynik.ok) {
       if (kopia.zLinku) zLinkow.add(wynik.tresc);
-      wyslane = kopia.wyslane ?? null;
+      wyslane = kopia.wyslane ?? (kopia.zapisany ? null : odcisk(wynik.tresc));
       otworzTresc(wynik.tresc, kopia.zrodlo ?? null, !kopia.zapisany);
     }
   } catch {
@@ -502,7 +522,15 @@ export function uruchomZapis(): void {
     zegarKopii = setTimeout(zapiszKopie, 400);
     zaplanujZapis();
   });
-  window.addEventListener('pagehide', zapiszKopie);
+  zabierzSwoje();
+  window.addEventListener('pagehide', () => {
+    zapiszKopie();
+    const s = dokument();
+
+    if (!jestZapisany(s)) odloz({ projekt: s.tresc, zrodlo: s.zrodlo, wyslane });
+  });
+  window.addEventListener('pageshow', zabierzSwoje);
+  pilnujOdlozonych(dopiszDoListy);
   // Serwer uruchomiony w międzyczasie zauważamy, gdy użytkownik wraca do okna.
   window.addEventListener('focus', () => {
     if (useZapis.getState().brak) void odswiezListe();

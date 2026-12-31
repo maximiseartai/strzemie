@@ -211,7 +211,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
         pilnuj(s.odswiez(okno));
       }
       else if (co < 0.84) okno.zamrozoneDo = s.teraz + los(3000, 40_000);
-      else if (co < 0.88 && zywe().length > 1 && okno.strona.jestZapisany(okno.strona.dokument())) {
+      else if (co < 0.88) {
         slad(`zamknięcie okna ${okno.nr}`);
         s.zamknij(okno);
       }
@@ -242,6 +242,8 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
 
   if (!s.dziala) s.uruchomSerwer();
   Object.assign(siec, { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0 });
+
+  if (zywe().length === 0) pilnuj(s.otworz());
 
   for (const okno of zywe()) {
     okno.zamrozoneDo = 0;

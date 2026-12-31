@@ -66,7 +66,7 @@ interface Karta {
   zyje: boolean;
   zamrozoneDo: number;
   sesja: Map<string, string>;
-  sluchacze: Map<string, Set<() => void>>;
+  sluchacze: Map<string, Set<(e?: { key: string }) => void>>;
   gest: boolean;
 }
 
@@ -80,7 +80,16 @@ interface OdpowiedzSieci {
   json(): Promise<Json>;
 }
 
-const pamiec = (m: Map<string, string>) => ({ getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } });
+const pamiec = (m: Map<string, string>, zmieniono: (klucz: string) => void = () => undefined) => ({
+  get length() { return m.size; },
+  key: (i: number) => [...m.keys()][i] ?? null,
+  getItem: (k: string) => m.get(k) ?? null,
+  setItem: (k: string, v: string) => {
+    m.set(k, v);
+    zmieniono(k);
+  },
+  removeItem: (k: string) => { m.delete(k); },
+});
 
 export class Swiat {
   teraz = 1_800_000_000_000;
@@ -270,6 +279,23 @@ export class Swiat {
   }
   readonly zerwania: { okno: Karta; zerwij: () => void }[] = [];
 
+  private readonly trzymane = new Map<string, Karta>();
+
+  private zamki(okno: Karta) {
+    return {
+      request: async (nazwa: string, _: { ifAvailable: true }, praca: (zamek: { name: string } | null) => Promise<void>): Promise<void> => {
+        if (this.trzymane.get(nazwa)?.zyje) return praca(null);
+        this.trzymane.set(nazwa, okno);
+
+        try { await praca({ name: nazwa }); } finally { this.trzymane.delete(nazwa); }
+      },
+    };
+  }
+
+  private powiedzInnym(nadawca: Karta, key: string): void {
+    for (const okno of this.okna) if (okno !== nadawca && okno.zyje) this.zaplanuj(1, () => { for (const f of okno.sluchacze.get('storage') ?? []) f({ key }); }, okno);
+  }
+
   otworz(sesja = new Map<string, string>()): Okno {
     const karta: Karta = { nr: this.okna.length, zyje: true, zamrozoneDo: 0, sesja, sluchacze: new Map(), gest: false };
     const nasluchuj = { addEventListener: (co: string, f: () => void) => { karta.sluchacze.set(co, (karta.sluchacze.get(co) ?? new Set()).add(f)); }, removeEventListener: (co: string, f: () => void) => { karta.sluchacze.get(co)?.delete(f); } };
@@ -278,7 +304,7 @@ export class Swiat {
     const lokacja = { hash: '', hostname: 'localhost', pathname: '/', search: '', href: `${ADRES}/` };
 
     const globalne = {
-      ...nasluchuj, location: lokacja, history: { replaceState: () => undefined }, navigator: { hardwareConcurrency: 2 }, sessionStorage: pamiec(sesja), localStorage: pamiec(this.wspolna), console: { ...console, error: (...a: unknown[]) => this.bledy.push(a) },
+      ...nasluchuj, location: lokacja, history: { replaceState: () => undefined }, navigator: { hardwareConcurrency: 2, locks: this.zamki(karta) }, sessionStorage: pamiec(sesja), localStorage: pamiec(this.wspolna, (key) => this.powiedzInnym(karta, key)), console: { ...console, error: (...a: unknown[]) => this.bledy.push(a) },
       document: { ...nasluchuj, visibilityState: 'visible', querySelectorAll: () => [], documentElement: { style: {} }, createElement: () => ({ style: {} }) }, matchMedia: () => ({ matches: false, ...nasluchuj }), crypto, performance, URL, TextEncoder, TextDecoder, Blob, structuredClone,
       requestAnimationFrame: (f: () => void) => {
         this.zaplanuj(16, f, karta);
