@@ -1,9 +1,9 @@
 import { mnoznikiOdniesienia, poleKola, przygotujPrzekrojePoRysach, zbudujModel, type Model, type PoprawkaPrzypadku, type Projekt, type Przekroj, type Przypadek, type PrzekrojePoRysach, type PrzygotowanePrzekroje, type StanPoRysach, type Tablica } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
-import { ciagPreta, ramaPoRysach, ramaWKombinacjach, wPlaszczyznie, zlozStany, type ElementBelka, type ElementSlup, type MomentyKoncow, type Policzony, type Pret, type PretPoRysach, type RamaPoRysach, type RamaWKombinacjach, type Stan, type Uklad } from '@strzemie/uklady';
+import { ciagPreta, obrotWPlaszczyznie, osiePreta, ramaPoRysach, ramaWKombinacjach, wPlaszczyznie, zlozStany, type ElementBelka, type ElementSlup, type MomentyKoncow, type Policzony, type Pret, type PretPoRysach, type RamaPoRysach, type RamaWKombinacjach, type Stan, type Uklad } from '@strzemie/uklady';
 import { belkaZPreta, daSieOtworzyc, elementPreta, silyNaModelu } from './rygiel.ts';
 import { betonSlupa, daSieOtworzycSlup, przekrojSlupa, zSlupem } from './slup.ts';
-import { dlugosc, jestZelbetowy, pret } from './uklad.ts';
+import { dlugosc, jestZelbetowy, konce, pret } from './uklad.ts';
 
 export interface PoprawkiPreta {
   readonly odObciazen: readonly PoprawkaPrzypadku['odObciazeniaKNm'][];
@@ -44,12 +44,27 @@ interface PrzekrojZastepczy {
   readonly gora: { readonly liczba: number; readonly srednica: number };
 }
 
+const zginaSieWPionie = (u: Uklad, id: string): boolean => obrotWPlaszczyznie(osiePreta(...konce(u, pret(u, id)), pret(u, id).obrot).osie) === 'obrot';
+
 function prostokatSlupa(u: Uklad, id: string, { zbrojenie: { otulina, prety, strzemiona } }: ElementSlup): PrzekrojZastepczy | null {
   const p = przekrojSlupa(u, pret(u, id));
 
   if (!p) return null;
 
-  if (p.ksztalt === 'prostokat') return prety.uklad === 'boki' ? { przekroj: p, otulina, dol: prety.dol, gora: prety.gora } : null;
+  if (p.ksztalt === 'prostokat') {
+    if (prety.uklad !== 'boki') return null;
+
+    if (zginaSieWPionie(u, id)) return { przekroj: p, otulina, dol: prety.dol, gora: prety.gora };
+
+    const bokZNarozami = (miedzy: { readonly liczba: number; readonly srednica: number }) => {
+      const pole = poleKola(prety.dol.srednica) + poleKola(prety.gora.srednica) + miedzy.liczba * poleKola(miedzy.srednica);
+      const liczba = 2 + miedzy.liczba;
+
+      return { liczba, srednica: Math.sqrt((4 * pole) / (Math.PI * liczba)) };
+    };
+
+    return { przekroj: { ksztalt: 'prostokat', b: p.h, h: p.b }, otulina, dol: bokZNarozami(prety.przod), gora: bokZNarozami(prety.tyl) };
+  }
 
   if (prety.uklad !== 'okrag') return null;
 
@@ -108,6 +123,9 @@ function bezPrzechylu(u: Uklad): Uklad {
 
 function czlon(u: Uklad, { id }: Pret): Czlon | null {
   const rygiel = daSieOtworzyc(u, pret(u, id));
+
+  if (rygiel && !zginaSieWPionie(u, id)) return null;
+
   const zrodlo = rygiel ? { belka: belkaZPreta(u, id), e: elementPreta(u, id) } : belkaZeSlupa(u, id);
 
   if (!zrodlo) return null;
@@ -117,7 +135,8 @@ function czlon(u: Uklad, { id }: Pret): Czlon | null {
 
   if (!sily.ok) return null;
 
-  const przypadki = sily.przypadki.map((p): Przypadek => ({ ...p, sily: { ...p.sily, bok: null } }));
+  const wPionie = zginaSieWPionie(u, id);
+  const przypadki = sily.przypadki.map((p): Przypadek => ({ ...p, sily: { ...p.sily, M: wPionie ? p.sily.M : (p.sily.bok?.M ?? new Float64Array(p.sily.M.length)), bok: null } }));
 
   return { id, model, kawalki: kawalkiCzlonu(u, rygiel ? ciagPreta(u, id) : [id]), przekroje: przygotujPrzekrojePoRysach({ model, przypadki }) };
 }

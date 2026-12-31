@@ -52,6 +52,7 @@ interface ElementRamy {
   readonly A: Macierz;
   readonly sztywnosc: Macierz;
   readonly strona: 1 | -1;
+  readonly moment: 'M' | 'Mbok';
   readonly rysy: PretPoRysach | undefined;
 }
 
@@ -117,11 +118,13 @@ export function ramaPoRysach(wynik: Policzony, prety: ReadonlyMap<number, PretPo
 
   const elementy = model.prety.map((pret): ElementRamy => {
     const rysy = prety.get(pret.nr);
-    const [c = 0, s = 0, , y1 = 0, y2 = 0] = pret.osie;
+    const [c = 0, s = 0, , y1 = 0, y2 = 0, , z1 = 0, z2 = 0] = pret.osie;
+    const wPionie = obrotWPlaszczyznie(pret.osie) === 'obrot';
+    const odRozciaganej = wPionie ? [y1, y2] as const : [-z1, -z2] as const;
 
     return {
       pret, rysy, A: wydluzeniaOdRuchow(pret), stopnie: [pret.od, pret.do].flatMap((w) => [0, 1, 2].map((k) => RUCHOW * w + k)),
-      sztywnosc: sztywnoscZPodatnosci(podatnoscPreta(pret, rysy)), strona: y2 * c - y1 * s > 0 ? 1 : -1,
+      sztywnosc: sztywnoscZPodatnosci(podatnoscPreta(pret, rysy)), strona: odRozciaganej[1] * c - odRozciaganej[0] * s > 0 ? 1 : -1, moment: wPionie ? 'M' : 'Mbok',
     };
   });
 
@@ -168,10 +171,10 @@ export function ramaPoRysach(wynik: Policzony, prety: ReadonlyMap<number, PretPo
   };
 
   return {
-    odObciazenia: (stan) => uzgodnij(({ pret: { nr, L, cechy }, strona }, rysy) => {
-      const EI = cechy.E * cechy.I;
+    odObciazenia: (stan) => uzgodnij(({ pret: { nr, L, cechy }, strona, moment }, rysy) => {
+      const EI = cechy.E * (moment === 'M' ? cechy.I : cechy.Ibok);
       const N = calkaSil(przedzialyPreta(wynik, stan, nr, 'N'), rysy, L, () => rysy.podatnoscWzdluz1KN - 1 / cechy.EA);
-      const M = calkaSil(przedzialyPreta(wynik, stan, nr, 'M'), rysy, L, (p) => strona * (p.podatnosc1M_KNm - 1 / EI));
+      const M = calkaSil(przedzialyPreta(wynik, stan, nr, moment), rysy, L, (p) => strona * (p.podatnosc1M_KNm - 1 / EI));
 
       return [N.suma, M.doPoczatku, M.doKonca];
     }),
