@@ -3,7 +3,8 @@ import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
 import { koduj } from '@strzemie/edycja/kod';
 import { nowyDokument, type RodzajNowego } from '../src/nowy.ts';
 import { OPISY, type RodzajOpisu } from '../src/rodzaje/schematy.ts';
-import { bezSladu, rozmowa } from './pomoc.ts';
+import { oknoWPamieci } from '../src/index.ts';
+import { bezSladu, rozmowa, type Wynik } from './pomoc.ts';
 
 const NOWY: Record<RodzajOpisu, RodzajNowego> = { belka: 'belka', konstrukcja: 'rama_pietrowa', słup: 'slup', stopa: 'stopa', strop: 'strop', ściana: 'sciana', płyta: 'plyta' };
 
@@ -76,6 +77,28 @@ describe('lista działań', () => {
     const w = await k.wolaj('zmien', { wersja: await k.wersja(), naProbe: true, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 250 }] });
     expect(w).toMatchObject({ zmieniono: false, po: { spelnione: false } });
     expect(k.okno.krokow()).toBe(0);
+  });
+});
+
+describe('dobór i zadanie', () => {
+  it('dobory dwóch słupów ramy wchodzą jedną listą, razem z inną zmianą', async () => {
+    const k = rozmowa(nowyDokument('rama', {}, undefined));
+    const [a, b] = await Promise.all(['AC', 'BD'].map(async (element) => (await k.wolaj('dobierz', { czego: 'zbrojenie', element })).propozycje[0].propozycja as string));
+    const w = await k.zmien({ co: 'ustaw', element: 'CD', gdzie: 'zbrojenie.otulina', wartosc: 30 }, { co: 'przyjmij', propozycja: a }, { co: 'przyjmij', propozycja: b });
+    expect(w.po).toMatchObject({ spelnione: true, doWyjasnienia: expect.not.arrayContaining([expect.stringMatching(/wybranego zbrojenia/)]) });
+    expect(k.okno.krokow()).toBe(1);
+  });
+  it('dobór całego dokumentu po innej zmianie jest odrzucony', async () => {
+    const k = rozmowa(nowyDokument('strop', {}, undefined));
+    const { propozycje: [p] } = await k.wolaj('dobierz', { czego: 'zbrojenie' });
+    expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'ustaw', gdzie: 'nazwa', wartosc: 'Inny' }, { co: 'przyjmij', propozycja: p.propozycja }] })).toMatch(/pierwszym działaniem/);
+  });
+  it('klucz zadania daje różne dane i wyniki dla całej grupy w jednym wywołaniu', async () => {
+    const k = rozmowa(projektStartowy(), { ...oknoWPamieci(projektStartowy(), 'okno', false), wykonaj: async (p, kto) => (p.co === 'uloz' ? { stan: 'zrobiono', wersja: 'okno.1' } : oknoWPamieci(projektStartowy(), 'okno', false).wykonaj(p, kto)) });
+    const { klucz } = await k.wolaj('zadanie', { wersja: 'okno.1', zakresy: [{ pole: 'przeslo:0', od: 5, do: 8, co: 0.1 }], pytania: ['M_Ed', 'A_s1'], klucz: 30 });
+    expect(new Set(klucz.dane['Rozpiętość AB, m']).size).toBe(30);
+    expect(klucz.wyniki.map((w: Wynik) => [w.co, w.jednostka, w.kolejno.length])).toEqual([['Moment obliczeniowy, rozciągany dół', 'kNm', 30], ['Potrzebne pole prętów, pręty dolne', expect.any(String), 30]]);
+    expect(JSON.stringify(klucz).length).toBeLessThan(2000);
   });
 });
 

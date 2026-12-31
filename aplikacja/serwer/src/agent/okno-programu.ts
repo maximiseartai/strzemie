@@ -17,6 +17,12 @@ export interface OknoProgramu extends Okno {
 export function oknoProgramu(plik: string, wersja: string): OknoProgramu {
   const pamiec = oknoWPamieci(undefined, ID_PAMIECI);
   let doPrzeniesienia = false;
+  let byloOkno = false;
+
+  const bezOkna = (o: OdProgramu): { adres: string | null } | null => {
+    if (o.stan === 'nieDziala') return { adres: null };
+    return o.odpowiedz.stan === 'brakOkna' && !byloOkno ? { adres: o.odpowiedz.adres } : null;
+  };
 
   const wyslij = async (kto: string, polecenie: Polecenie | null, przerwij?: AbortSignal): Promise<OdProgramu> => {
     const dane = odczytajPlik(plik);
@@ -29,12 +35,14 @@ export function oknoProgramu(plik: string, wersja: string): OknoProgramu {
     if (!odp.ok) return { stan: 'odpowiedz', odpowiedz: odmowa(await odp.text()) };
     const w = zOdProgramu.safeParse(await odp.json());
     if (!w.success || w.data.wersja !== wersja) return { stan: 'odpowiedz', odpowiedz: odmowa(inneWersje(w.success ? w.data.wersja : 'inną', wersja)) };
-    return { stan: 'odpowiedz', odpowiedz: w.data.odpowiedz ?? { stan: 'nic' } };
+    const { odpowiedz } = w.data;
+    byloOkno ||= odpowiedz?.stan === 'migawka';
+    return { stan: 'odpowiedz', odpowiedz: odpowiedz ?? { stan: 'nic' } };
   };
 
   const przenies = async (kto: string, przerwij: AbortSignal): Promise<Odpowiedz | null> => {
     const teraz = await wyslij(kto, { co: 'migawka' }, przerwij);
-    if (teraz.stan === 'nieDziala') return null;
+    if (teraz.stan === 'nieDziala' || bezOkna(teraz)) return null;
     if (teraz.odpowiedz.stan !== 'migawka') return teraz.odpowiedz;
     const po = await wyslij(kto, { co: 'otworz', wersja: teraz.odpowiedz.wersja, tresc: pamiec.tresc(), opis: 'projekt z pracy bez okna' }, przerwij);
     if (po.stan === 'nieDziala') return null;
@@ -52,10 +60,11 @@ export function oknoProgramu(plik: string, wersja: string): OknoProgramu {
         if (przeniesione && dotyczyPamieci(polecenie)) return odmowa(`Strzemię już działa i ten projekt jest teraz otwarty w jego oknie, w wersji ${przeniesione.wersja}. Nic więcej nie zmieniono. Powtórz to z tą wersją.`);
       }
       const o = await wyslij(kto, polecenie, przerwij);
-      if (o.stan === 'odpowiedz') return o.odpowiedz;
+      const brak = bezOkna(o);
+      if (o.stan === 'odpowiedz' && !brak) return o.odpowiedz;
       const wynik = await pamiec.wykonaj(polecenie, zlecajacy);
       if (wynik.stan === 'zrobiono') doPrzeniesienia = true;
-      return wynik;
+      return wynik.stan === 'migawka' && brak ? { ...wynik, bezOkna: brak } : wynik;
     },
     przedstaw: async (kto) => { await wyslij(kto, null); },
   };

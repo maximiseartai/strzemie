@@ -9,6 +9,7 @@ export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOd
   if (wersja !== undefined && !zWersja.safeParse(wersja).success) throw new BladNarzedzia(`„${wersja}” nie jest wersją. Weź ją z ostatniego wyniku stan albo zmien.`);
   const id = wersja === undefined ? idOkna : oknoWersji(wersja);
   const m = await okno.wykonaj({ co: 'migawka', ...(id !== undefined && { okno: id }) }, { kto, przerwij });
+  if (m.stan === 'brakOkna') throw new BladNarzedzia(KOMUNIKATY.brakOkna(m.adres));
   if (m.stan === 'odmowa') throw new BladNarzedzia(m.powod);
   if (m.stan !== 'migawka') throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);
   const tresc = poprawnaTresc(m.tresc);
@@ -23,10 +24,15 @@ export function zrobione(o: Odpowiedz): string {
     case 'zajete': throw new BladNarzedzia(KOMUNIKATY.zajete);
     case 'nic': throw new BladNarzedzia('Nic się nie zmieniło: dokument jest już taki albo nie ma czego cofnąć.');
     case 'odmowa': throw new BladNarzedzia(o.powod);
+    case 'brakOkna': throw new BladNarzedzia(KOMUNIKATY.brakOkna(o.adres));
     case 'migawka':
     case 'zapisane': throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);
     default: return o satisfies never;
   }
 }
 
-export const zSkadZmiany = (m: Pick<Migawka, 'bezOkna' | 'ekran'>): string => (m.bezOkna ? 'bez okna: Strzemię nie jest uruchomione, więc liczę w pamięci i niczego nie widać na ekranie. Projekt oddasz linkiem przez oddaj' : m.ekran.widoczne ? 'w oknie Strzemienia' : 'w oknie Strzemienia, które jest teraz w tle');
+export function zSkadZmiany({ bezOkna, ekran }: Pick<Migawka, 'bezOkna' | 'ekran'>): string {
+  if (!bezOkna) return ekran.widoczne ? 'w oknie Strzemienia' : 'w oknie Strzemienia, które jest teraz w tle';
+  const pamiec = 'więc liczę w pamięci i niczego nie widać na ekranie. Projekt oddasz linkiem przez oddaj';
+  return bezOkna.adres ? `bez okna: Strzemię działa, ale nikt go nie otworzył, ${pamiec}. Gdy użytkownik otworzy ${bezOkna.adres}, następne wywołanie pokaże tam ten projekt` : `bez okna: Strzemię nie jest uruchomione, ${pamiec}`;
+}

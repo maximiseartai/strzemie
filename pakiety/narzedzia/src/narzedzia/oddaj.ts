@@ -48,7 +48,7 @@ export const oddaj = narzedzie({
     const m = await czytaj(otoczenie, { wersja, element });
     if (format === 'link') {
       const { agent: _, ...tresc } = m.tresc;
-      return { wersja: m.wersja, link: `${m.adres ?? ADRES_DOMYSLNY}/#${slowa(tresc).link}=${await koduj(m.tresc)}`, uwagi: [m.bezOkna ? 'Link otworzy się na tym komputerze po uruchomieniu Strzemienia (npm start).' : 'Link otwiera się na tym komputerze, bo program działa tu lokalnie. Cały projekt jest w linku.'] };
+      return { wersja: m.wersja, link: `${m.adres ?? m.bezOkna?.adres ?? ADRES_DOMYSLNY}/#${slowa(tresc).link}=${await koduj(m.tresc)}`, uwagi: [m.bezOkna?.adres === null ? 'Link otworzy się na tym komputerze po uruchomieniu Strzemienia (npm start).' : 'Link otwiera się na tym komputerze, bo program działa tu lokalnie. Cały projekt jest w linku.'] };
     }
     if (format === 'notka') {
       zrobione(await otoczenie.okno.wykonaj({ co: 'notka', wersja: m.wersja }, otoczenie));

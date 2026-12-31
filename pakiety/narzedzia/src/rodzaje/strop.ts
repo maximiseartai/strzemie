@@ -8,8 +8,9 @@ import {
 import { z } from 'zod';
 import { jestObiektem, jestSurowe, przyjmij, ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
+import { opisPretow } from '@strzemie/edycja/slup';
 import { liczba, nieLiczy, zaokraglij, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
-import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
+import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, pretyBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
 
 const NAJWEZSZE_POLE = 0.6;
@@ -60,12 +61,13 @@ export function rachunekStropu(t: Teczka): Rachunek {
   };
 }
 
+const BEZ_PRETOW = 'prętów nikt nie wybrał';
 const wymiary = (e: Element): string => {
   switch (e.rodzaj) {
     case 'plyta': return `grubość ${e.plyta.grubosc} mm, ${e.plyta.belka.dlugosc} m, ${e.plyta.zbrojenie.prety.map((p) => `${p.polozenie} ⌀${p.srednica} co ${p.rozstaw}`).join(', ')}`;
-    case 'belka': return `${JSON.stringify(e.projekt.przekroj)}, ${e.projekt.belka.dlugosc} m`;
-    case 'slup': return `${JSON.stringify(e.slup.przekroj)}, wysokość ${e.slup.wysokosc} m`;
-    case 'stopa': return `${e.stopa.B} × ${e.stopa.L} m, wysokość ${e.stopa.wysokosc} m`;
+    case 'belka': return `${JSON.stringify(e.projekt.przekroj)}, ${e.projekt.belka.dlugosc} m, ${pretyBelki(e.projekt)}`;
+    case 'slup': return `${JSON.stringify(e.slup.przekroj)}, wysokość ${e.slup.wysokosc} m, ${e.slup.zbrojenie ? `${opisPretow(e.slup.zbrojenie.prety)}, strzemiona ⌀${e.slup.zbrojenie.strzemiona.srednica} co ${e.slup.zbrojenie.strzemiona.rozstaw}` : BEZ_PRETOW}`;
+    case 'stopa': return `${e.stopa.B} × ${e.stopa.L} m, wysokość ${e.stopa.wysokosc} m, ${e.stopa.zbrojenie ? `wzdłuż L ${e.stopa.zbrojenie.L.liczba}⌀${e.stopa.zbrojenie.L.srednica}, wzdłuż B ${e.stopa.zbrojenie.B.liczba}⌀${e.stopa.zbrojenie.B.srednica}` : BEZ_PRETOW}`;
     default: return e satisfies never;
   }
 };
@@ -88,7 +90,7 @@ function bilansStropu(t: Teczka): Liczba[] {
 }
 
 function czesciStropu(t: Teczka): Czesc[] {
-  return t.polaczenia.length > 24 ? [{ id: '', co: `${t.polaczenia.length} połączeń. Połączenia jednego elementu podaje stan z polem element.` }] : t.polaczenia.map((p) => ({ id: p.id, co: `połączenie ${p.z.element}${p.z.nr ? ` nr ${p.z.nr}` : ''}, podpora ${p.z.podpora} na ${p.do.element}${p.do.nr ? ` nr ${p.do.nr}` : ''}${p.do.x === undefined ? '' : `, x = ${p.do.x} m`}` }));
+  return t.polaczenia.length > 24 ? [{ id: '', co: `${t.polaczenia.length} połączeń. Połączenia jednego elementu podaje stan z polem element.` }] : t.polaczenia.map((p) => ({ id: p.id, co: `połączenie ${p.z.element}${p.z.nr ? ` nr ${p.z.nr}` : ''}, podpora ${p.z.podpora} na ${p.do.element}${p.do.nr ? ` nr ${p.do.nr}` : ''}${p.do.x === undefined ? '' : `, x = ${zaokraglij(p.do.x)} m`}` }));
 }
 
 const zRzutu = (t: Teczka) => {

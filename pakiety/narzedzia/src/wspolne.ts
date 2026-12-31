@@ -50,6 +50,9 @@ export const zLiczba = z.object({ co: z.string().min(1), wartosc: zZmierzona, je
 export type Liczba = z.output<typeof zLiczba>;
 export const liczba = (co: string, wartosc: number, jednostka: string, zrodlo: string): Liczba => ({ co, wartosc: zmierzona(wartosc), jednostka, zrodlo });
 
+export const zKolejneLiczby = z.object({ co: z.string().min(1), kolejno: z.array(zZmierzona), jednostka: z.string(), zrodlo: z.string().min(1) });
+export const kolejneLiczby = (co: string, wartosci: readonly number[], jednostka: string, zrodlo: string): z.output<typeof zKolejneLiczby> => ({ co, kolejno: wartosci.map(zmierzona), jednostka, zrodlo });
+
 export const zKrok = z.object({ symbol: z.string(), opis: z.string(), wzor: z.string(), podstawienie: z.string(), wynik: zZmierzona, jednostka: z.string(), punkt: z.string() });
 export const krok = (k: Krok): z.output<typeof zKrok> => ({ symbol: k.symbol, opis: k.nazwa ?? k.opis, wzor: k.wzor, podstawienie: k.podstawienie, wynik: zmierzona(k.wynik), jednostka: k.jednostka, punkt: k.punkt });
 
@@ -69,6 +72,15 @@ export interface Rachunek {
 export const nieLiczy = (bledy: readonly string[]): Rachunek => ({ sprawdzenia: [], bledy, uwagi: [], kroki: () => [] });
 export const zdania = (uwagi: readonly Uwaga[]): string[] => uwagi.map((u) => u.tresc);
 
+const bezMiejsca = (nazwa: string): string => nazwa.replace(/, (przęsło|podpora|wspornik) \S+$/, '');
+function pytaniaRazem(pytania: readonly Sprawdzenie[]): string[] {
+  const grupy = Map.groupBy(pytania, (s) => bezMiejsca(s.nazwa));
+  return [...grupy.values()].map((g) => {
+    const [naj, ...reszta] = g.toSorted((a, b) => b.wytezenie - a.wytezenie);
+    return `${naj!.nazwa} (${naj!.id}): ${naj!.opis}${reszta.length > 0 ? ` To najgorsze z ${g.length} takich miejsc.` : ''}`;
+  });
+}
+
 export function werdykt({ sprawdzenia, bledy, uwagi }: Pick<Rachunek, 'sprawdzenia' | 'bledy' | 'uwagi'>): Werdykt {
   const zle = sprawdzenia.filter((s) => s.status === 'przekroczone').toSorted((a, b) => b.wytezenie - a.wytezenie);
   const pytania = sprawdzenia.filter((s) => s.status !== 'przekroczone' && (s.wytezenie > 1 || s.przyjete !== undefined));
@@ -76,6 +88,6 @@ export function werdykt({ sprawdzenia, bledy, uwagi }: Pick<Rachunek, 'sprawdzen
   const naj = zle[0] ?? wiazace[0];
   return {
     spelnione: zle.length > 0 ? false : bledy.length > 0 || sprawdzenia.length === 0 ? null : true, przekroczone: zle.map(skrot), niePoliczono: [...bledy], decyduje: naj ? skrot(naj) : null,
-    doWyjasnienia: [...pytania.map((s) => `${s.nazwa} (${s.id}): ${s.opis}`), ...uwagi],
+    doWyjasnienia: [...pytaniaRazem(pytania), ...uwagi],
   };
 }

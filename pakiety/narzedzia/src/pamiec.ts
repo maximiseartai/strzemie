@@ -4,7 +4,7 @@ import { projektStartowy } from '@strzemie/silnik';
 import { poprawnaTresc } from './cel.ts';
 import { odmowa, type Odpowiedz, type Okno, type Polecenie } from './okno.ts';
 
-const BRAK_OKNA = 'To działa tylko w oknie Strzemienia, a Strzemię nie jest uruchomione. Poproś użytkownika, żeby je uruchomił i otworzył.';
+const BRAK_OKNA = 'To działa tylko w oknie Strzemienia, a żadne nie jest otwarte. Poproś użytkownika, żeby uruchomił i otworzył Strzemię.';
 
 export interface OknoWPamieci extends Okno {
   tresc(): Tresc;
@@ -26,7 +26,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
     if (p.co === 'migawka') {
       return {
         stan: 'migawka', wersja: wersja(), tresc: structuredClone(teraz), ekran: { strona: 'dokument', widok: '3d', otwartyElement: null, zaznaczone: null, widoczne: true }, historia: { cofnij: przeszlosc.length > 0, ponow: przyszlosc.length > 0 },
-        ...(bezOkna && { bezOkna }),
+        ...(bezOkna && { bezOkna: { adres: null } }),
       };
     }
     if (p.co === 'zapisane') return odmowa(BRAK_OKNA);

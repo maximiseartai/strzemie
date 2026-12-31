@@ -60,7 +60,7 @@ export function nowyMost(adres: () => string, zegar: Zegar = ZEGAR_SYSTEMU): Mos
   const wybierz = (p: Polecenie): Otwarte | Odpowiedz => {
     const id = 'wersja' in p ? oknoWersji(p.wersja) : p.okno;
     const [ostatnie] = podlaczone();
-    if (!ostatnie) return odmowa(KOMUNIKATY.brakOkna(adres()));
+    if (!ostatnie) return { stan: 'brakOkna', adres: adres() };
     if (id === undefined) return ostatnie;
     const wskazane = okna.get(id);
     return wskazane?.nadaj ? wskazane : odmowa(KOMUNIKATY.nieMaTegoOkna);

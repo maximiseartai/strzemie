@@ -45,7 +45,7 @@ function rachunekUkladu(u: Uklad): Rachunek {
   const wyniki = elementy.map((p) => ({ p, r: rachunekPreta(u, p.id) }));
   return {
     sprawdzenia: wyniki.flatMap(({ p, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${p.id}/${s.id}`, nazwa: `${nazwaPreta(u, p)}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ p, r }) => r.bledy.map((b) => `${nazwaPreta(u, p)}: ${b}`)),
-    uwagi: [...zdania(w.uwagi), ...(bez.length > 0 ? [`Pręty ${bez.join(', ')} nie mają jeszcze wybranego zbrojenia, więc ich nośności nie sprawdzono.`] : [])],
+    uwagi: [...zdania(w.uwagi), ...(bez.length > 0 ? [`Pręty ${bez.join(', ')} nie mają jeszcze wybranego zbrojenia, więc ich nośności nie sprawdzono. Słupom daje je dobierz z polem element, ryglowi zmien z polem element.`] : [])],
     kroki: (id) => { const [p, ...reszta] = id.split('/'); return reszta.length > 0 ? rachunekPreta(u, p!).kroki(reszta.join('/')) : krokiUkladu(w).flatMap((r) => r.czesci.flatMap((c) => c.kroki)); },
   };
 }

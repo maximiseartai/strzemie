@@ -55,16 +55,20 @@ describe('stdio bez okna', () => {
     const po = await wolaj(k, 'zmien', { wersja: stan.dane.wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 610 }] });
     expect(po.blad).toBe(false);
     expect((await wolaj(k, 'oddaj', { format: 'link' })).dane.link).toMatch(/^http:\/\/localhost:4310\/#belka=/);
-    expect((await wolaj(k, 'ekran', { wersja: po.dane.wersja, widok: 'wykresy' })).tekst).toMatch(/nie jest uruchomione/);
+    expect((await wolaj(k, 'ekran', { wersja: po.dane.wersja, widok: 'wykresy' })).tekst).toMatch(/żadne nie jest otwarte/);
 
     const drugi = await program(undefined, p.katalog);
-    expect((await wolaj(k, 'stan')).tekst).toMatch(/żadne jego okno nie jest otwarte.*http/);
-    const { okno } = await udawaneOkno(drugi);
+    const bezOkna = await wolaj(k, 'stan');
+    expect(bezOkna.dane).toMatchObject({ wersja: po.dane.wersja, gdzie: expect.stringMatching(/nikt go nie otworzył.*http:/) });
+    expect((await wolaj(k, 'oddaj', { format: 'link' })).dane.link).toMatch(new RegExp(`^${drugi.adres}/#belka=`));
+    const { okno, zamknij } = await udawaneOkno(drugi);
     const dalej = await wolaj(k, 'zmien', { wersja: po.dane.wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.b', wartosc: 400 }] });
     expect(dalej.tekst).toMatch(/projekt jest teraz otwarty w jego oknie/);
     expect(okno.tresc()).toMatchObject({ przekroj: { h: 610 } });
     const wOknie = await wolaj(k, 'stan');
     expect(wOknie.dane.gdzie).toBe('w oknie Strzemienia');
+    zamknij();
+    await expect.poll(async () => (await wolaj(k, 'stan')).tekst).toMatch(/żadne jego okno nie jest otwarte.*http/);
     await k.close();
     await drugi.zamknij();
     posprzataj(drugi);

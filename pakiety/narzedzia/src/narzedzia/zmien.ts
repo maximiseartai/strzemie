@@ -25,7 +25,7 @@ interface Praca {
   dodane: string[];
 }
 
-function wykonajJedno({ tresc, opisy, dodane }: Praca, d: Dzialanie, wersja: string, propozycje: Propozycje, nr: number): Praca {
+function wykonajJedno(przed: Tresc, { tresc, opisy, dodane }: Praca, d: Dzialanie, wersja: string, propozycje: Propozycje, nr: number): Praca {
   switch (d.co) {
     case 'ustaw': {
       const c = cel(tresc, d.element);
@@ -42,11 +42,11 @@ function wykonajJedno({ tresc, opisy, dodane }: Praca, d: Dzialanie, wersja: str
     }
     case 'popraw': return { tresc: cel(tresc).popraw(d.nr), opisy: [...opisy, 'poprawiono podparcie'], dodane };
     case 'przyjmij': {
-      if (nr > 0) throw new BladNarzedzia('przyjmij musi być pierwszym działaniem na liście, bo propozycja dotyczy dokumentu sprzed zmian.');
       const p = odczytajIdPropozycji(d.propozycja);
-      const wybrana = propozycje.daj(kluczPropozycji(wersja, p.element, p.czego, p.granice), () => policzPropozycje(tresc, p.element, p.czego, p.granice))[p.nr];
+      const wybrana = propozycje.daj(kluczPropozycji(wersja, p.element, p.czego, p.granice), () => policzPropozycje(przed, p.element, p.czego, p.granice))[p.nr];
       if (!wybrana) throw new BladNarzedzia(`Nie ma propozycji „${d.propozycja}”. Wywołaj dobierz jeszcze raz.`);
-      return { tresc: wybrana.tresc, opisy: [...opisy, `propozycja silnika: ${krotko(wybrana.opis)}`], dodane };
+      if (nr > 0 && !wybrana.doInnej) throw new BladNarzedzia('przyjmij musi być tu pierwszym działaniem na liście, bo ta propozycja zmienia cały dokument sprzed zmian.');
+      return { tresc: nr > 0 ? poprawnaTresc(wybrana.doInnej!(tresc)) : wybrana.tresc, opisy: [...opisy, `${p.element === undefined ? '' : `${p.element}: `}propozycja silnika: ${krotko(wybrana.opis)}`], dodane };
     }
     case 'cofnij':
     case 'ponow': throw new BladNarzedzia(`${d.co} musi być jedynym działaniem na liście.`);
@@ -79,7 +79,7 @@ export const zmien = narzedzie({
       const po = await czytaj(otoczenie, { wersja });
       return { wersja: po.wersja, zmieniono: true, zmiany: [pierwsze!.co === 'cofnij' ? 'cofnięto ostatnią zmianę' : 'ponowiono zmianę'], dodane: [], przed, po: werdykt(po.cel.rachunek()) };
     }
-    const praca = dzialania.reduce<Praca>((p, d, nr) => wykonajJedno(p, d, wersja, propozycje, nr), { tresc: m.tresc, opisy: [], dodane: [] });
+    const praca = dzialania.reduce<Praca>((p, d, nr) => wykonajJedno(m.tresc, p, d, wersja, propozycje, nr), { tresc: m.tresc, opisy: [], dodane: [] });
     const tresc = poprawnaTresc(praca.tresc);
     const po = werdykt(cel(tresc).rachunek());
     przerwij.throwIfAborted();

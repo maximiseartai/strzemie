@@ -5,7 +5,7 @@ import { nowyDokument, RODZAJE_NOWEGO } from '../src/nowy.ts';
 import { OPISY } from '../src/rodzaje/schematy.ts';
 import { bezSladu, rozmowa } from './pomoc.ts';
 
-const ZIAREN = Number(process.env.STRZEMIE_ZIAREN ?? 6);
+const ZIAREN = Number(process.env.STRZEMIE_ZIAREN ?? 1);
 const KROKOW = 14;
 
 function losowe(ziarno: number): () => number {

@@ -69,7 +69,7 @@ export const zOdpowiedz = z.discriminatedUnion('stan', [
     historia: z.object({ cofnij: z.boolean(), ponow: z.boolean() }),
     zadanie: z.unknown().optional(),
     adres: z.string().optional(),
-    bezOkna: z.boolean().optional(),
+    bezOkna: z.object({ adres: z.string().nullable() }).optional(),
     inneOkna: z.array(z.object({ okno: z.string(), nazwa: z.string() })).optional(),
   }),
   z.object({ stan: z.literal('zrobiono'), wersja: zWersja }),
@@ -77,6 +77,7 @@ export const zOdpowiedz = z.discriminatedUnion('stan', [
   z.object({ stan: z.literal('zajete') }),
   z.object({ stan: z.literal('nic') }),
   z.object({ stan: z.literal('odmowa'), powod: z.string() }),
+  z.object({ stan: z.literal('brakOkna'), adres: z.string() }),
   z.object({ stan: z.literal('zapisane'), lista: z.array(zZapisany) }),
   z.object({ stan: z.literal('ekran'), wersja: zWersja, ekran: zEkran, zrzut: z.object({ typ: z.string(), base64: z.string() }).optional() }),
 ]);

@@ -11,6 +11,7 @@ import { szukane, zloz } from '@strzemie/edycja/znajdz/zlecenie';
 import { ID_SLUPA } from '@strzemie/edycja/slup';
 import { dobierzStrop, nazwaElementu } from '@strzemie/strop';
 import { dobierzZbrojenieSlupa, policzSlupUkladu, policzStopeUkladu, type Uklad } from '@strzemie/uklady';
+import { pretyBelki } from './rodzaje/belka.ts';
 import { cel, jestBelka, jestStropem, jestUkladem, type Cel } from './cel.ts';
 import { BladNarzedzia } from './typ.ts';
 import { liczba, type Liczba } from './wspolne.ts';
@@ -20,13 +21,14 @@ export type CoDobrac = (typeof DO_DOBRANIA)[number];
 
 export interface Propozycja {
   tresc: Tresc;
+  doInnej?(t: Tresc): Tresc;
   opis: string;
   zmiany: string[];
   liczby: Liczba[];
 }
 
 const NAJWIECEJ = 3;
-const opisWymiarow = ({ przekroj, materialy, zbrojenie }: Projekt): string => `${JSON.stringify(przekroj)}, ${materialy.beton}, ${zbrojenie.prety.map((g) => `${g.polozenie} ${g.liczba}⌀${g.srednica}`).join(', ')}, ${zbrojenie.strzemiona.map((s) => `strzemiona ⌀${s.srednica} co ${s.rozstaw}`).join(', ')}`;
+const opisWymiarow = ({ przekroj, materialy, zbrojenie }: Projekt): string => `${JSON.stringify(przekroj)}, ${materialy.beton}, ${pretyBelki({ zbrojenie })}`;
 
 function zbrojenieBelki(p: Projekt): Propozycja[] {
   const { propozycje, przekroczone } = dobierzZbrojenie(p);
@@ -74,7 +76,7 @@ function zbrojenieSlupa(u0: Uklad, id: string): Propozycja[] {
   const { propozycje, uwaga } = dobierzZbrojenieSlupa(s);
   if (propozycje.length === 0) throw new BladNarzedzia(uwaga ?? 'Żadne zbrojenie nie wystarczy. Powiększ słup.');
   return propozycje.map((q) => ({
-    tresc: zmienZbrojenie(u, id, () => q.zbrojenie), opis: `${opisPretow(q.zbrojenie.prety)}, strzemiona ⌀${q.zbrojenie.strzemiona.srednica} co ${q.zbrojenie.strzemiona.rozstaw} mm`, zmiany: [q.powod === 'najmniejStali' ? 'Najmniej stali.' : 'Najmniej prętów.'],
+    tresc: zmienZbrojenie(u, id, () => q.zbrojenie), doInnej: (t) => (jestUkladem(t) ? zmienZbrojenie(zSlupem(t, id).u, id, () => q.zbrojenie) : t), opis: `${opisPretow(q.zbrojenie.prety)}, strzemiona ⌀${q.zbrojenie.strzemiona.srednica} co ${q.zbrojenie.strzemiona.rozstaw} mm`, zmiany: [q.powod === 'najmniejStali' ? 'Najmniej stali.' : 'Najmniej prętów.'],
     liczby: [liczba('pole prętów', q.As / 100, 'cm²', 'dobór słupa'), liczba('wytężenie', q.wytezenie, '', 'dobór słupa')],
   }));
 }
