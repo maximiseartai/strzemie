@@ -147,5 +147,5 @@ export function policzBelkeStropowa(u: Uklad, idElementu: string): WynikBelkiStr
   const { wynik } = policzona;
   const pas = pasStropu(u, element.prety, L);
 
-  return { ok: true, rodzaj: 'rownomierna', sily, element, belka, obciazenie, pas, parametry: r.parametry, pominiete: sily.pominiete, wynik, sprawdzenia: sprawdzeniaBelki(belka, wynik), kroki: krokiBelki(belka, wynik, { o: obciazenie, pas }) };
+  return { ok: true, rodzaj: 'rownomierna', sily, element, belka, obciazenie, pas, parametry: r.parametry, pominiete: sily.pominiete, wynik, sprawdzenia: sprawdzeniaBelki(belka, wynik), kroki: krokiBelki(belka, wynik, { o: obciazenie, pas, parametry: r.parametry }) };
 }

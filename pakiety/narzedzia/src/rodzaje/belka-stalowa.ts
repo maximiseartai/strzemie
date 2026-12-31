@@ -6,7 +6,7 @@ import { jestLiczba, jestLista, jestTekstem, type Json, type PolaJson } from '@s
 import { ZASTRZEZENIE_BELKI_STALOWEJ } from '@strzemie/edycja/zastrzezenia';
 import { ulozStrop } from '@strzemie/edycja/warstwy-rygla';
 import { ID_CIEZARU_WLASNEGO, type Krok, type Strop } from '@strzemie/silnik';
-import { krokiUproszczone, przekrojDwuteowy, SERIE_BELEK } from '@strzemie/stal';
+import { przekrojDwuteowy, SERIE_BELEK } from '@strzemie/stal';
 import { GRANICE_BELKI_STALOWEJ, zalozeniaBelki, zElementBelkaStalowa, type BelkaStalowaUkladu, type PretStalowyUkladu, type Uklad } from '@strzemie/uklady';
 import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
@@ -23,9 +23,7 @@ const zUstawieniaStali = zElementBelkaStalowa.pick({ gatunek: true, obciazenieNa
 const USTAWIENIA: ReadonlySet<string> = new Set(Object.keys(zUstawieniaStali.shape));
 
 function krokiStali(b: BelkaStalowaUkladu | PretStalowyUkladu, id: string): readonly Krok[] {
-  const grupa = b.kroki.find((g) => g.id === id)?.kroki ?? [];
-
-  return id === 'stal-zwichrzenie' && b.rodzaj === 'rownomierna' ? [...grupa, ...(krokiUproszczone(b.belka, b.wynik)?.kroki ?? [])] : grupa;
+  return b.kroki.flatMap((g) => (g.id === id || (id === 'stal-zwichrzenie' && g.id === 'zwichrzenie-uproszczone') ? g.kroki : []));
 }
 
 export function rachunekStali(u: Uklad, idElementu = elementStalowy(u).id): Rachunek {

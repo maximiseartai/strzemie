@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, GraduationCap } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { krokiUproszczone, zwichrzenieUproszczone, type GrupaKrokow } from '@strzemie/stal';
+import { zwichrzenieUproszczone, type GrupaKrokow } from '@strzemie/stal';
 import type { BelkaStalowaUkladu } from '@strzemie/uklady';
 import { wykorzystanie, zJednostka } from '../format.ts';
 import { stopkaKartki } from '../obliczenia/norma.ts';
@@ -27,13 +27,12 @@ export function Obliczenia({ b }: { b: BelkaStalowaUkladu }) {
   }, [wskazane]);
 
   const uproszczona = zwichrzenieUproszczone(b.belka, b.wynik);
-  const kroki = b.kroki.flatMap((g) => (g.id === 'stal-zwichrzenie' ? [g, krokiUproszczone(b.belka, b.wynik)!] : [g]));
 
   return (
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
       <ListaZwijanych.Calosc multiple value={otwarte} onValueChange={ustawOtwarte}>
-        {kroki.map((g) => <Rozdzial key={g.id} g={g} s={b.sprawdzenia.find((q) => q.id === g.id) ?? null} sama={g.id === 'zwichrzenie-uproszczone' && uproszczona ? zJednostka(uproszczona.MbRdKNm, 'moment') : null} nauka={nauka} onNauka={ustawNauke} />)}
+        {b.kroki.map((g) => <Rozdzial key={g.id} g={g} s={b.sprawdzenia.find((q) => q.id === g.id) ?? null} sama={g.id === 'zwichrzenie-uproszczone' && uproszczona ? zJednostka(uproszczona.MbRdKNm, 'moment') : null} nauka={nauka} onNauka={ustawNauke} />)}
       </ListaZwijanych.Calosc>
       <div className={css.norma}>
         <p>{stopkaKartki(['stal'])}</p>

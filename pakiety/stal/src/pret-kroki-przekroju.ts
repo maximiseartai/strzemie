@@ -4,7 +4,7 @@ import type { KlasaZSila } from './klasa.ts';
 import type { PoleWspolpracujace, ScianaSmukla } from './pole-wspolpracujace.ts';
 import { gammaM0, gdzie, zEC3, zSilZestawu, zSrodnikow, type OpisywanyPret, znaczaco, type Slad } from './pret-slad.ts';
 import { opisyScianek, wymiaryScianek, zapisPolaScinania, zapisSkrecania, zapisWykladnika, zapisZSila } from './pret-kroki-ksztaltu.ts';
-import { najgrubszaScianka, type PrzekrojPreta } from './pret.ts';
+import type { PrzekrojPreta } from './pret.ts';
 import { KN, KNM } from './sily-preta.ts';
 import { NAJMNIEJ_ZOSTAJE } from './przekroj-w-silach.ts';
 import { jestZamkniety, plastycznieZSila, polaScinania, wskaznikW } from './zasady-przekroju.ts';
@@ -28,14 +28,22 @@ const NAPRAWDE = 1e-9;
 
 const ILE_SCIANEK = { norma: 'EC3-1-5:2008', punkt: '4.3(3)' } as const;
 
-export function krokiMaterialu({ pret, dane, wynik: { fy, statecznosc } }: OpisywanyPret, { krok }: Slad): Material {
+export interface OpisywanaStal {
+  gatunek: string;
+  wybor: Wybor;
+  najgrubszaMm: number;
+  fy: number;
+  epsilon: number;
+}
+
+export function krokiMaterialu({ gatunek, wybor, najgrubszaMm, fy, epsilon: wartosc }: OpisywanaStal, { krok }: Slad): Material {
   const granica = krok({
-    symbol: 'f_y', nazwa: 'Granica plastyczności', punkt: 'tabl. 3.1', jednostka: 'MPa', wynik: fy, opis: `Stal ${pret.gatunek}, ${najgrubszaScianka(pret.przekroj) > 40 ? 'ścianki grubsze niż 40 mm' : 'ścianki do 40 mm'}.`, wzor: 'f_y',
-    ...podstaw`${wpisz(Liczba.zNormy(fy, { norma: 'EC3-1-1:2006', punkt: 'tabl. 3.1', jednostka: 'MPa' }, Wybor.zPola(dane, 'gatunek'), ...wymiaryScianek(dane.przekroj)), 0)}`,
+    symbol: 'f_y', nazwa: 'Granica plastyczności', punkt: 'tabl. 3.1', jednostka: 'MPa', wynik: fy, opis: `Stal ${gatunek}, ${najgrubszaMm > 40 ? 'ścianki grubsze niż 40 mm' : 'ścianki do 40 mm'}.`, wzor: 'f_y',
+    ...podstaw`${wpisz(Liczba.zNormy(fy, { norma: 'EC3-1-1:2006', punkt: 'tabl. 3.1', jednostka: 'MPa' }, wybor), 0)}`,
   });
 
   const epsilon = krok({
-    symbol: S`\varepsilon`, nazwa: 'Poprawka na gatunek stali', punkt: 'tabl. 5.2', jednostka: BEZ, wynik: statecznosc.klasa.epsilon, opis: 'Mocniejsza stal płynie dopiero przy większym naprężeniu, więc ścianka ma więcej okazji, żeby się wybrzuszyć.',
+    symbol: S`\varepsilon`, nazwa: 'Poprawka na gatunek stali', punkt: 'tabl. 5.2', jednostka: BEZ, wynik: wartosc, opis: 'Mocniejsza stal płynie dopiero przy większym naprężeniu, więc ścianka ma więcej okazji, żeby się wybrzuszyć.',
     wzor: S`\varepsilon = \sqrt{\frac{235}{f_y}}`, ...podstaw`\sqrt{\frac{${zEC3(235, 'tabl. 5.2')}}{${wpisz(granica, 0)}}}`,
   });
 

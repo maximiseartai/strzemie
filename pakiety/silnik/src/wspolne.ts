@@ -35,7 +35,7 @@ export type { IdOddzialywania } from './schemat.ts';
 
 export { nieDotyczy, sprawdzenie, stosunek, zeroJedynkowe } from './sprawdzenie.ts';
 
-export { najgorszyUkladStanu, wyszukiwarka, type NajgorszyUklad, type StanKombinacji, type WarunkiKombinacji, type Wyszukiwarka, type Zakres } from './statyka/kombinacje.ts';
+export { najgorszyUkladStanu, wyszukiwarka, zCzegoMnoznik, type NajgorszyUklad, type StanKombinacji, type WarunkiKombinacji, type Wyszukiwarka, type Zakres } from './statyka/kombinacje.ts';
 
 export type { Przypadek } from './statyka/belka.ts';
 

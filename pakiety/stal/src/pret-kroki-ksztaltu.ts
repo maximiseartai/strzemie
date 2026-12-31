@@ -15,6 +15,14 @@ export function wymiaryScianek(p: DanePrzekrojuPreta): readonly Liczba[] {
   return 't' in p ? [p.b, p.h, p.t] : [p.b, p.h];
 }
 
+type WymiarSrodnika = 'hw' | 'tw' | 'bf' | 'tf';
+
+export function zrodlaSrodnika(p: DanePrzekrojuPreta): Readonly<Record<WymiarSrodnika, readonly Liczba[]>> {
+  if ('tf' in p) return { hw: [p.h, p.tf], tw: [p.tw], bf: [p.b], tf: [p.tf] };
+
+  return 't' in p ? { hw: [p.h, p.t], tw: [p.t], bf: [p.b], tf: [p.t] } : { hw: [p.h], tw: [p.b], bf: [p.b], tf: [p.h] };
+}
+
 export interface OpisScianki {
   symbol: string;
   nazwa: string;

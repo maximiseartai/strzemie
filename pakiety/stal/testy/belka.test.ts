@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KOMBINACJA_PL } from '@strzemie/silnik/wspolne';
-import { belkaZProfilem, dobierzProfil, krokiBelki, krokiUproszczone, policzBelke, probaProfilu, przekrojDwuteowy, przekrojeSerii, SERIE_BELEK, sprawdzeniaBelki, type BelkaBezProfilu, type KtoTrzymaPas, type WynikBelki } from '../src/index.ts';
+import { belkaZProfilem, dobierzProfil, krokiBelki, policzBelke, probaProfilu, przekrojDwuteowy, przekrojeSerii, SERIE_BELEK, sprawdzeniaBelki, type BelkaBezProfilu, type KtoTrzymaPas, type WynikBelki } from '../src/index.ts';
 import { policzTex } from '../../silnik/testy/policz-tex.ts';
 import { klasaPrzyZginaniu } from '../src/klasa.ts';
 import { nosnoscZeScinaniemNmm, nosnoscScinaniaN } from '../src/nosnosc.ts';
@@ -118,7 +118,7 @@ describe('ślad obliczeń', () => {
       const policzona = policzBelke(belka);
 
       if (!policzona.ok) continue;
-      const kroki = krokiBelki(belka, policzona.wynik, { pas: { rozstawM: 2.5, staleKNm2: 4, zmienneKNm2: 3 }, o: obciazenie }).flatMap((g) => g.kroki);
+      const kroki = krokiBelki(belka, policzona.wynik, { pas: { rozstawM: 2.5, staleKNm2: 4, zmienneKNm2: 3 }, o: obciazenie, parametry: KOMBINACJA_PL }).flatMap((g) => g.kroki);
 
 
       for (const k of [...kroki, ...sprawdzeniaBelki(belka, policzona.wynik)]) expect(k.norma ?? k.skad, k.punkt).toMatch(/^(?:EC3-1-1:2006|EC3-1-5:2008|EC0:2004|mechanika|literatura)$/);
@@ -135,15 +135,14 @@ describe('ślad obliczeń', () => {
 
       if (!policzona.ok) continue;
 
-      for (const g of [...krokiBelki(belka, policzona.wynik, { pas: null, o: obciazenie }), krokiUproszczone(belka, policzona.wynik)]) {
-        for (const k of g?.kroki ?? []) {
-          if (!('wynik' in k)) continue;
+      for (const g of krokiBelki(belka, policzona.wynik, { pas: null, o: obciazenie, parametry: KOMBINACJA_PL })) {
+        for (const k of g.kroki) {
           const liczby = k.podstawienie.split('=').at(-1)!;
 
           if (liczby.includes(String.raw`\text`)) continue;
           const wartosc = policzTex(k.podstawienie.includes('=') ? liczby.replace(/\}$/, '') : liczby);
 
-          expect(Math.abs(wartosc - k.wynik), `${p.nazwa}, ${g!.nazwa}: ${k.symbol} = ${k.podstawienie} = ${wartosc}, zapisano ${k.wynik}`).toBeLessThanOrEqual(Math.max(0.006 * Math.abs(k.wynik), 0.006));
+          expect(Math.abs(wartosc - k.wynik), `${p.nazwa}, ${g.nazwa}: ${k.symbol} = ${k.podstawienie} = ${wartosc}, zapisano ${k.wynik}`).toBeLessThanOrEqual(Math.max(0.006 * Math.abs(k.wynik), 0.006));
         }
       }
     }

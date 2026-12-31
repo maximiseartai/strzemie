@@ -14,7 +14,9 @@ export { ciezarBelkiKNm, jestPubliczne, obciazenieBelki, stropNaBelce, type Obci
 
 export { sprawdzeniaBelki, type IdSprawdzeniaStali } from './sprawdzenia.ts';
 
-export { krokiBelki, krokiUproszczone, type GrupaKrokow, type PasStropu } from './kroki.ts';
+export { krokiBelki, type GrupaKrokow } from './kroki.ts';
+
+export type { PasStropu, ZebraneObciazenie } from './kroki-obciazenia.ts';
 
 export { zwichrzenieUproszczone, type PasZastepczy } from './pas-zastepczy.ts';
 
