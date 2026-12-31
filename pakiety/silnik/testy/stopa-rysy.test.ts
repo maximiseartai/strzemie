@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dobierzStope, krokiStopy, policzStope, type DaneStopy, type SilyStopy, type WynikStopy } from '../src/stopa/index.ts';
+import { dobierzPretyStopy, dobierzStope, krokiStopy, policzStope, type DaneStopy, type SilyStopy, type WynikStopy } from '../src/stopa/index.ts';
 
 import { losowe } from './pomoc.ts';
 import { obliczeniowe, sily, stopa, zestaw, type Zadanie } from './stopa-pomoc.ts';
@@ -183,6 +183,16 @@ describe('stopa schodkowa', () => {
 });
 
 describe('dobór i losowe stopy', () => {
+  it('przy stałych wymiarach dobór dokłada prętów, aż rysy się zmieszczą, zamiast podwyższać stopę', () => {
+    const { opcje, ...reszta } = dane({ zestawy: [zestaw(sily(1300))] });
+
+    const [luzna, zwykla] = [10, 0.3].map((wMax) => dobierzPretyStopy({ ...reszta, opcje, parametry: { ...reszta.parametry, wMax } })?.wynik);
+
+    expect(luzna && rysy(luzna).w).toBeGreaterThan(0.3);
+    expect(zwykla && rysy(zwykla).w).toBeLessThanOrEqual(0.3);
+    expect(zwykla?.prety.L.As).toBeGreaterThan(luzna?.prety.L.As ?? Infinity);
+  });
+
   it('dobrana stopa ma rysy w granicy, także gdy całe obciążenie działa stale', () => {
     const r = losowe(7341);
 

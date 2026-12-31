@@ -44,7 +44,7 @@ export function dobierzSlup(dane: DaneSlupa, symetria: 'obie' | 'brak' = 'obie')
     const probny = { ...dane, zbrojenie: k.zbrojenie };
     const { geometria: g, sprawdzenia, zestawy, miarodajny } = ocenSlup(probny);
     // Otuliny i wymiarów przekroju dobór nie zmienia, więc ich błędów nie zrzuca na pręty.
-    if (sprawdzenia.some((s) => s.status === 'przekroczone' && s.id !== 'otulinaSlupa' && s.id !== 'slupCzySciana')) return null;
+    if (sprawdzenia.some((s) => s.status === 'przekroczone' && s.id !== 'otulinaSlupa' && s.id !== 'slupCzySciana' && s.id !== 'skrocenieSlupa')) return null;
     return { ...k, rho: k.As / g.A, wytezenie: zestawy[miarodajny]!.wytezenie, powod: 'najmniejStali' };
   };
   const mozliwe = kandydaci.filter((k) => {

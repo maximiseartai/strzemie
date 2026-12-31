@@ -172,7 +172,7 @@ describe('słup i stopa na własnych ekranach', () => {
     wejdz(stropHali(), 'slup');
     zmienUklad((q) => zmienElementSlupa(ustawPrzekroj(q, ID_SLUPA, { ksztalt: 'kolo', srednica: 400 }), ID_SLUPA, (e) => ({ ...e, metoda: 'sztywnosc' })));
     const w = wynikSlupa(useUklad.getState().uklad!, ID_SLUPA);
-    expect(w.ok && Math.max(...w.s.wynik.sprawdzenia.filter((s) => s.grupa === 'nosnosc').map((s) => s.wytezenie))).toBeCloseTo(wykorzystanie(teczka(), 'slup'), 9);
+    expect(w.ok && Math.max(...w.s.wynik.sprawdzenia.filter((s) => s.grupa !== 'konstrukcja').map((s) => s.wytezenie))).toBeCloseTo(wykorzystanie(teczka(), 'slup'), 9);
     // Ze słupa prosto na stopę, która pod nim stoi. Ona też należy do stropu.
     useUklad.getState().zeStropu!.naStope!();
     expect(useUklad.getState().zeStropu!.nazwa).toBe('Stopa 1');

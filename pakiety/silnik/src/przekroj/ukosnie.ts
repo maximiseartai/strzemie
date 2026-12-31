@@ -536,6 +536,8 @@ export function opiszStanGraniczny(p: PrzekrojUkosny, m: MaterialyGraniczne, { k
   };
 }
 
+const TEN_SAM_KIERUNEK = 1e-12;
+
 /**
  * Stan graniczny, w którym moment ma ten sam kierunek co zadany, przy stałej sile podłużnej. Kąt osi obojętnej szukamy w pełnym kole:
  * przy niesymetrycznych prętach oś potrafi przejść za pion. null = przy tej sile żaden moment w tym kierunku się nie mieści.
@@ -552,6 +554,9 @@ export function stanWKierunku(p: PrzekrojUkosny, m: MaterialyGraniczne, { N, M, 
   const KROK = Math.PI / 18;
   let a = punktGraniczny(p, m, N, cel);
   let ra = roznica(a);
+
+  if (Math.abs(ra) < TEN_SAM_KIERUNEK) return a;
+
   const zwrot = ra > 0 ? -1 : 1;
   for (let i = 1; i <= 36; i++) {
     let b = punktGraniczny(p, m, N, a.kat + zwrot * KROK, a.t);
@@ -562,7 +567,7 @@ export function stanWKierunku(p: PrzekrojUkosny, m: MaterialyGraniczne, { N, M, 
       for (let j = 0; j < 60 && Math.abs(b.kat - a.kat) > 1e-13 && rb !== ra; j++) {
         const s = punktGraniczny(p, m, N, a.kat + ((b.kat - a.kat) * ra) / (ra - rb), a.t);
         const rs = roznica(s);
-        if (Math.abs(rs) < 1e-12) return s;
+        if (Math.abs(rs) < TEN_SAM_KIERUNEK) return s;
         if (rs * ra > 0) {
           [a, ra] = [s, rs];
           if (strona === 1) rb /= 2;
