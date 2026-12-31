@@ -53,6 +53,14 @@ function wierszeTabel(kawalki: readonly Element[]): Map<number, number[]> {
   }));
 }
 
+function przyZmianieWysokosci(miara: Element, zmierz: () => void): () => void {
+  const obserwator = new ResizeObserver(zmierz);
+
+  for (const czesc of miara.children) obserwator.observe(czesc);
+
+  return () => obserwator.disconnect();
+}
+
 export function usePodzial(sekcje: readonly Sekcja[]): { miara: RefObject<HTMLDivElement | null>; strony: Fragment[][] } {
   const miara = useRef<HTMLDivElement>(null);
   const [strony, ustaw] = useState<Fragment[][]>([]);
@@ -74,12 +82,13 @@ export function usePodzial(sekcje: readonly Sekcja[]): { miara: RefObject<HTMLDi
     }), wysokosc(el));
     ustaw((stare) => (JSON.stringify(stare) === JSON.stringify(nowe) ? stare : nowe));
   }, [sekcje]);
+
   useLayoutEffect(() => {
     zmierz();
-    // Kroje wzorów wczytują się dopiero przy pierwszym użyciu i zmieniają wysokość tekstu.
-    document.fonts.addEventListener('loadingdone', zmierz);
-    return () => document.fonts.removeEventListener('loadingdone', zmierz);
+
+    return przyZmianieWysokosci(miara.current!, zmierz);
   }, [zmierz]);
+
   return { miara, strony };
 }
 
@@ -94,9 +103,10 @@ export function usePierwszyPasujacy(warianty: readonly ReactNode[]): { miara: Re
       const nr = [...el.children].findIndex((e) => e.getBoundingClientRect().height <= el.clientHeight + LUZ);
       ustaw(nr < 0 ? warianty.length - 1 : nr);
     };
+
     zmierz();
-    document.fonts.addEventListener('loadingdone', zmierz);
-    return () => document.fonts.removeEventListener('loadingdone', zmierz);
+
+    return przyZmianieWysokosci(miara.current!, zmierz);
   }, [warianty]);
   return { miara, wybrany };
 }

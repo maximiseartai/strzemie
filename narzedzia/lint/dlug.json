@@ -152,7 +152,7 @@
   "aplikacja/web/src/notka/Pozar.tsx": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":1},
   "aplikacja/web/src/notka/Rdzen.tsx": {"anti-slop/require-readable-spacing":1,"repo/bez-komentarzy":3},
   "aplikacja/web/src/notka/Sily.tsx": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":3,"unicorn/no-array-sort":1},
-  "aplikacja/web/src/notka/Strony.tsx": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":13,"repo/bez-komentarzy":7},
+  "aplikacja/web/src/notka/Strony.tsx": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":6},
   "aplikacja/web/src/notka/Strop.tsx": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":1},
   "aplikacja/web/src/notka/Warunki.tsx": {"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":5,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/src/notka/Wykres.tsx": {"anti-slop/no-array-filter-map":3,"anti-slop/require-readable-spacing":13,"repo/bez-komentarzy":4},
