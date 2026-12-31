@@ -6,11 +6,9 @@ import { jestKratownica, ostrzezenia, osOdksztalcona, policzBezOstrzezen, policz
 import {
   dzialaPrzyczyna, kierunkiPunktu, odPrzyczyn, PRZYCZYNY, rodzajKierunku, symbole, sztywnoscPorownawcza, wedlugPrzyczyn, type Kierunek, type LiterySztywnosci, type Przyczyna, type Punkt,
 } from '@strzemie/metody';
-import type { BelkaAlboUklad } from '../stan/dokument.ts';
-import { useProjekt } from '../stan/projekt.ts';
-import { useUklad } from '../stan/uklad.ts';
-import { usePrzemieszczenia, type Przyczyny } from './stan.ts';
-import { PRZYKLADY, zadanieZ, zlozUklad, type Zadanie } from './zadania.ts';
+import { useMoje } from './moje.ts';
+import { kopiaZ, usePrzemieszczenia, type Przyczyny } from './stan.ts';
+import { zadanieZeZrodla, zlozUklad, type Zadanie } from './zadania.ts';
 import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Podstawa {
@@ -29,20 +27,10 @@ export interface Podstawa {
   litery: LiterySztywnosci;
 }
 
-/** To, co jest otwarte w programie: belka albo konstrukcja z prętów. Pręt otwarty jak belka jest belką. */
-export function useMoje(): BelkaAlboUklad {
-  const projekt = useProjekt((s) => s.projekt);
-  return useUklad((s) => (s.uklad && !s.pret ? s.uklad : null)) ?? projekt;
-}
-
 export function usePodstawa(): Podstawa {
   const moje = useMoje();
-  const { zrodlo, kopia, zBelki, wybrana, sztywnosc } = usePrzemieszczenia(useShallow((s) => ({ zrodlo: s.zrodlo, kopia: s.kopia, zBelki: s.zBelki, wybrana: s.przyczyny, sztywnosc: symbole(s.oznaczenia).sztywnosc })));
-  const zadanie = useMemo((): Zadanie => {
-    // Kopia belki żyje tak długo jak belka, z której powstała.
-    if (kopia && (zrodlo !== 'moja' || zBelki === moje)) return kopia;
-    return zrodlo === 'moja' ? zadanieZ(moje) : { uklad: PRZYKLADY[zrodlo].uklad(), temperatury: null };
-  }, [kopia, zBelki, zrodlo, moje]);
+  const { zrodlo, kopia, wybrana, sztywnosc } = usePrzemieszczenia(useShallow((s) => ({ zrodlo: s.zrodlo, kopia: kopiaZ(s, moje), wybrana: s.przyczyny, sztywnosc: symbole(s.oznaczenia).sztywnosc })));
+  const zadanie = useMemo((): Zadanie => kopia ?? zadanieZeZrodla(zrodlo, moje), [kopia, zrodlo, moje]);
   const policzone = useMemo(() => {
     const uklad = wedlugPrzyczyn(zlozUklad(zadanie));
     const wynik = policzUklad(uklad);
@@ -60,7 +48,7 @@ export function useStartowyPunkt(): ReturnType<typeof najdalej> | null {
   const moje = useMoje();
   const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
   return useMemo(() => {
-    const wynik = policzBezOstrzezen(wedlugPrzyczyn(zrodlo === 'moja' ? zadanieZ(moje).uklad : PRZYKLADY[zrodlo].uklad()));
+    const wynik = policzBezOstrzezen(wedlugPrzyczyn(zadanieZeZrodla(zrodlo, moje).uklad));
     return wynik.ok ? najdalej(wynik) : null;
   }, [zrodlo, moje]);
 }

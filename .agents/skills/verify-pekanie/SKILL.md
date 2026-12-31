@@ -57,7 +57,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Pekanie.tla` i 
 | `zniszczenie.ts` `odejdzOdPytania` | Odejście od belki w trakcie pytania kończy je, a po powrocie belka leży pęknięta. |
 | `liczydlo.ts` | Zbadana belka odpowiada od razu z pamięci. Próba przychodzi raz, film po niej. Awaria nie zostaje w pamięci. |
 | `kolejka-watku.ts` | Wątek liczy jedno naraz, a od każdego pytającego czeka tylko najnowsze pytanie. Kto wraca do liczonej belki, dostaje od razu to, co już policzono. Film, na który nikt nie czeka, wątek porzuca po próbie. Po awarii kolejka raz próbuje sama. |
-| `wykonawcy.ts`, `pracownik.ts` | Wątek po awarii jest nowy, a wiadomość ze starego przepada. |
+| `wykonawcy.ts`, `pracownik.ts` | Wątek po awarii jest nowy, a wiadomość ze starego przepada. Wątek, który milczy 30 s, liczy się jak awaria. W trakcie filmu wcześniej mija granica 5 s. |
 | `zniszczenie.worker.ts` | Najpierw próba, potem film, a film tylko dla belki, która pęka, albo dla pierwszego badania. |
 | `projekt.ts`, `dokument.ts` `migawka` | Cofnięcie i „Wróć do tamtej” oddają tę samą belkę, a nie jej kopię. |
 

@@ -4,22 +4,16 @@ import { momentyPrzedIPo, skadZmianaMomentow, zalozeniaMomentowPoRysach, zdanieZ
 import { liczba } from '../format.ts';
 import { useKamera } from '../kamera/ekran.ts';
 import { useUklad } from '../stan/uklad.ts';
-import { poleTekstu } from '../ui/etykiety.ts';
 import { Pusto } from '../ui/index.tsx';
 import { useRozmiar } from '../ui/rozmiar.ts';
-import { nazwyWezlow } from './nazwy.ts';
 import { PasekWykresow } from './PasekWykresow.tsx';
 import { coPoPorazce, useCzekaNaPoprawki } from './poprawki.ts';
-import { kadruj, rozmiesc } from './rozmieszczenie.ts';
 import css from './ruch.module.css';
 import cssRysunku from './rysunek.module.css';
-import { SZEROKI_WYKRES_OD_PX, wykresPretow, zLiczbamiNaRysunku } from './wykres.ts';
+import { ulozWykres } from './uloz-wykres.ts';
+import { wykresPretow } from './wykres.ts';
 import cssWykresow from './wykresy.module.css';
 import { zeStanem } from './wynik.ts';
-
-const RZEDNA_PX = { szeroki: 60, waski: 30 } as const;
-
-const MIEJSCE_NA_LICZBY_PX = 24;
 
 interface NaEkranie {
   readonly sesja: number;
@@ -44,11 +38,7 @@ function useMomentyPrzedIPo(u: Uklad, liczySie: boolean): NaEkranie | null {
 
 function RysunekMomentow({ u, m }: { u: Uklad; m: MomentyPrzedIPo }) {
   const [podlacz, { szer, wys }] = useRozmiar();
-  const jak = szer < SZEROKI_WYKRES_OD_PX ? 'waski' : 'szeroki';
-  const rzedna = RZEDNA_PX[jak];
-  const bez = useMemo((): Uklad => ({ ...u, obciazenia: [] }), [u]);
   const [az, el] = [useKamera((s) => s.az), useKamera((s) => s.el)];
-  const k = useMemo(() => (szer > 0 ? kadruj(bez, { szer, wys }, { az, el }, { waski: true, nalozone: rzedna + MIEJSCE_NA_LICZBY_PX, zWymiarami: false }) : null), [bez, szer, wys, az, el, rzedna]);
 
   const stany = useMemo(() => {
     const [przed, po] = [zeStanem(u, m.wynik, m.przed, 'gotowe'), zeStanem(u, m.wynik, m.po, 'gotowe')];
@@ -57,24 +47,23 @@ function RysunekMomentow({ u, m }: { u: Uklad; m: MomentyPrzedIPo }) {
     return { przed: { ...przed, naj: wspolna }, po: { ...po, naj: wspolna } };
   }, [u, m]);
 
-  const r = k && rozmiesc(bez, k, false);
-  const [przed, po] = k ? [wykresPretow(u, stany.przed, k, 'M', rzedna, 'najwieksza'), wykresPretow(u, stany.po, k, 'M', rzedna, jak === 'waski' ? 'najwieksza' : 'wszystkie').map((q) => zLiczbamiNaRysunku(q, szer))] : [[], []];
-  const nazwy = k && r ? nazwyWezlow(bez, k, { ...r, podpisy: [] }, new Set(), po.flatMap((q) => q.podpisy.map(poleTekstu))) : [];
+  const po = useMemo(() => (szer > 0 ? ulozWykres({ u, w: stany.po, id: 'M', pole: { szer, wys }, strona: { az, el }, podpisyNaWaskim: 'najwieksza' }) : null), [u, stany, szer, wys, az, el]);
+  const przed = po ? wykresPretow(u, stany.przed, po.k, 'M', po.rzedna, 'najwieksza') : [];
 
   return (
     <div ref={podlacz} className={css.rysunek}>
-      {r ? (
+      {po ? (
         <svg width={szer} height={wys} role="img" aria-label="Moment zginający przed zarysowaniem i po nim" className={cssRysunku.nakladka}>
-          {po.map((q) => <path key={q.pret} className={cssRysunku.wykres} d={q.d} />)}
+          {po.linie.map((q) => <path key={q.pret} className={cssRysunku.wykres} d={q.d} />)}
           <path className={css.przedRysami} d={przed.map((q) => q.d).join('')} />
           {u.prety.map((p) => {
-            const [a, b] = [r.wezly.get(p.od), r.wezly.get(p.do)];
+            const [a, b] = [po.r.wezly.get(p.od), po.r.wezly.get(p.do)];
 
             return a && b ? <line key={p.id} className={cssWykresow.pret} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} /> : null;
           })}
-          {r.podpory.map((p) => <g key={p.wezel} className={cssWykresow.podpora} transform={p.transform}><path className={cssWykresow.podloze} d={p.znak.podloze} /><path d={p.znak.kreski + p.znak.naBelce} /></g>)}
-          {nazwy.map(({ wezel, x, y }) => <text key={wezel} className={cssRysunku.litera} data-nazwa={wezel} x={x} y={y}>{wezel}</text>)}
-          {po.flatMap((q) => q.podpisy.map((p) => <text key={`${q.pret}${p.x}${p.y}`} className={cssRysunku.rzedna} x={p.x} y={p.y} textAnchor={p.kotwica}>{p.tekst}</text>))}
+          {po.r.podpory.map((p) => <g key={p.wezel} className={cssWykresow.podpora} transform={p.transform}><path className={cssWykresow.podloze} d={p.znak.podloze} /><path d={p.znak.kreski + p.znak.naBelce} /></g>)}
+          {po.nazwy.map(({ wezel, x, y }) => <text key={wezel} className={cssRysunku.litera} data-nazwa={wezel} x={x} y={y}>{wezel}</text>)}
+          {po.linie.flatMap((q) => q.podpisy.map((p) => <text key={`${q.pret}${p.x}${p.y}`} className={cssRysunku.rzedna} x={p.x} y={p.y} textAnchor={p.kotwica}>{p.tekst}</text>))}
         </svg>
       ) : null}
     </div>

@@ -1,32 +1,31 @@
 /** Na co patrzy ktoś na tym ekranie i co w zadaniu zmienił. Belka z programu zostaje nietknięta: pierwsza zmiana robi jej kopię tutaj. */
+import { teSame } from '@strzemie/edycja/slad';
 import { create } from 'zustand';
 import type { WiezUkladu } from '@strzemie/uklady';
 import { kluczWiezi, STREFA_DOMYSLNA, symbole, type Ciecie, type Czestosc, type GdzieSila, type IdStrefy, type Kierunek, type KierunekNaLuku, type Luk, type Masa, type Miejsce, type Oznaczenia, type PlytaKolowa, type Przyczyna, type Punkt, type SkalaPostaci, type Symbole } from '@strzemie/metody';
-import type { Tresc } from '../stan/dokument.ts';
-import { useHistoriaZadania } from '../stan/historia-zadania.ts';
+import { naZmianeDokumentu, type BelkaAlboUklad } from '../stan/dokument.ts';
+import { useHistoriaZadania, type HistoriaZadania } from '../stan/historia-zadania.ts';
+import { BEZ_HISTORII, historiaZ, krokiW, type PolaHistorii } from '../stan/kroki.ts';
+import { moje } from './moje.ts';
 import { zapamietajOznaczenia, zapamietaneOznaczenia } from './pamiec-oznaczen.ts';
-import type { IdPrzykladu, Zadanie } from './zadania.ts';
+import { zadanieZeZrodla, type Zadanie, type Zrodlo } from './zadania.ts';
 import type { PrzekrojBelki } from './KrokStref.tsx';
 import { zadanieTarcz, type ZadanieTarcz } from './zadanie-tarcz.ts';
 import type { UkladSil } from './WypadkowaUkladu.tsx';
 import type { WykresMomentow } from './ZMomentow.tsx';
 
-export type Zrodlo = 'moja' | IdPrzykladu;
 /** Kolejne metody z zajęć dopisuje się tutaj i w `METODY`. */
 export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania' | 'statecznosc' | 'linie' | 'wzajemnosc' | 'ugiecie' | 'luk' | 'wypadkowa' | 'tarcze' | 'plytaKolowa' | 'masaPretow';
 export type Przyczyny = Przyczyna | 'razem';
 
 export type LiczbyMacierzy = 'przezSztywnosc' | 'wprost';
 
-interface StanEkranu {
+interface StanEkranu extends PolaHistorii<Zadanie | null> {
   zrodlo: Zrodlo;
   /** Zmieniona kopia. null = zadanie prosto ze źródła. */
   kopia: Zadanie | null;
-  /** Belka albo konstrukcja, z której powstała kopia. Jej zmiana w programie kasuje kopię. */
-  zBelki: Tresc | null;
-  przeszlosc: (Zadanie | null)[];
-  przyszlosc: (Zadanie | null)[];
-  gest: string | null;
+  /** Belka albo konstrukcja, z której powstała kopia. Kopia i jej kroki cofania dotyczą tylko tej belki. */
+  zBelki: BelkaAlboUklad | null;
 
   metoda: Metoda;
   przyczyny: Przyczyny;
@@ -99,7 +98,7 @@ interface StanEkranu {
 const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, przekrojMpl: null, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, masyPretow: {}, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, ukladTarcz: zadanieTarcz(0), plytaKolowa: { promienM: 3, promienOtworuM: 0, gruboscMm: 200, EGPa: 30, nu: 0.2, brzegi: { wewnetrzny: 'swobodny', zewnetrzny: 'podparty' }, qKNm2: 8, silaWSrodkuKN: 0, pierscien: { promienM: 1.5, pKNm: 0 }, momentyKNm: { wewnetrzny: 0, zewnetrzny: 0 } }, ukladSil: { sily: [{ xM: 0, yM: 3, PkN: 4, katStopnie: -45, grotWPunkcie: true }, { xM: 2, yM: 4, PkN: 3, katStopnie: -90, grotWPunkcie: true }, { xM: 4, yM: 3, PkN: 5, katStopnie: 210, grotWPunkcie: true }, { xM: 0.5, yM: 0.5, PkN: 2, katStopnie: 225, grotWPunkcie: false }], A: { xM: 2.5, yM: 1 } }, luk: { promienM: 4, katStopnie: 90, EI: 20_000, wolnyKoniec: 'zBoku', sily: { poziomoKN: 0, pionowoKN: 10, momentKNm: 0 }, podpartyNaKoncu: null }, szukaneNaLuku: 'pionowo', ugiecie: { wykresM: { punkty: [{ xM: 0, MkNm: 4 }, { xM: 2, MkNm: 10 }, { xM: 5, MkNm: 0 }], wygieciaKNm: [0, 0] }, znam: 'obciazenie', zapis: 'liczby', metrowWL: null, miejsce: null, wzor: '2x^4 - 12x^3 + 54x', L: 3, x: 1 }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
-  zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,
+  ...BEZ_HISTORII, zrodlo: 'moja', kopia: null, zBelki: null,
   metoda: 'punkt', przyczyny: 'razem', strefa: STREFA_DOMYSLNA, skalaPostaci: 'pierwsza', oznaczenia: zapamietaneOznaczenia(), nauka: false, otwarte: ['mnozenie', 'podstawowy', 'skn', 'powiazania', 'mechanizmy', 'stopnie', 'przedzialy', 'metodaWezlow'],
   ...NA_START,
 }));
@@ -118,45 +117,57 @@ export function wybierzOznaczenia(oznaczenia: Oznaczenia): void {
   zapamietajOznaczenia(oznaczenia);
 }
 
-export const otworzZadanie = (zrodlo: Zrodlo): void => ustaw({ zrodlo, kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null, przyczyny: 'razem', ...NA_START });
+export const otworzZadanie = (zrodlo: Zrodlo): void => ustaw({ ...BEZ_HISTORII, zrodlo, kopia: null, zBelki: null, przyczyny: 'razem', ...NA_START });
 export const wybierzMetode = (metoda: Metoda): void => ustaw({ metoda, odsloniete: 0, ciecia: [], kontrola: null, para: '1,1' });
 
-const LIMIT = 100;
+const kroki = krokiW(usePrzemieszczenia, (s) => historiaZ(s.kopia, s), ({ teraz, ...h }) => ({ kopia: teraz, ...h }));
 
-/** Zmienia zadanie. Zmiany z tym samym `gest` cofają się razem. */
-export function zmienZadanie(teraz: Zadanie, zmiana: (z: Zadanie) => Zadanie, gest: string | null = null, zBelki: Tresc | null = null): void {
-  ustaw((s) => ({
-    kopia: zmiana(teraz), zBelki, gest, przyszlosc: [],
-    przeszlosc: gest !== null && gest === s.gest ? s.przeszlosc : [...s.przeszlosc, s.kopia].slice(-LIMIT),
-  }));
-}
-export const zakonczZmiane = (): void => ustaw({ gest: null });
+type SkadKopia = Pick<StanEkranu, 'zrodlo' | 'kopia' | 'zBelki'>;
 
-function cofnijZadanie(): boolean {
-  const { przeszlosc, przyszlosc, kopia } = usePrzemieszczenia.getState();
-  const poprzednia = przeszlosc.at(-1);
+const zTejBelki = ({ zrodlo, zBelki }: SkadKopia, belka: BelkaAlboUklad): boolean => zrodlo !== 'moja' || zBelki === belka;
 
-  if (poprzednia === undefined) return false;
-  ustaw({ kopia: poprzednia, przeszlosc: przeszlosc.slice(0, -1), przyszlosc: [kopia, ...przyszlosc], gest: null });
-  return true;
-}
-function ponowZadanie(): boolean {
-  const { przeszlosc, przyszlosc, kopia } = usePrzemieszczenia.getState();
-  const [nastepna] = przyszlosc;
+export const kopiaZ = (s: SkadKopia, belka: BelkaAlboUklad): Zadanie | null => (zTejBelki(s, belka) ? s.kopia : null);
 
-  if (nastepna === undefined) return false;
-  ustaw({ kopia: nastepna, przyszlosc: przyszlosc.slice(1), przeszlosc: [...przeszlosc, kopia], gest: null });
-  return true;
+export function zmienZadanie(zmiana: (z: Zadanie) => Zadanie, gest?: string): void {
+  const s = usePrzemieszczenia.getState();
+  const belka = moje();
+  const zeZrodla = zadanieZeZrodla(s.zrodlo, belka);
+
+  if (!zTejBelki(s, belka)) ustaw({ ...BEZ_HISTORII, kopia: null, zBelki: belka });
+
+  kroki.zmien((kopia) => {
+    const nowe = zmiana(kopia ?? zeZrodla);
+
+    return teSame(nowe, zeZrodla) ? null : nowe;
+  }, gest);
 }
 
-const KROK = { cofnij: cofnijZadanie, ponow: ponowZadanie };
+export const przywrocZadanie = (): void => kroki.zmien(() => null);
+
+export const zakonczZmiane = (): void => kroki.zakoncz();
 
 const STOS = { cofnij: 'przeszlosc', ponow: 'przyszlosc' } as const;
 
+const mozna: HistoriaZadania['mozna'] = (kierunek) => {
+  const s = usePrzemieszczenia.getState();
+
+  return zTejBelki(s, moje()) && s[STOS[kierunek]].length > 0;
+};
+
 useHistoriaZadania.setState({
-  krok: (kierunek) => KROK[kierunek](),
-  mozna: (kierunek) => usePrzemieszczenia.getState()[STOS[kierunek]].length > 0,
-  naZmiane: usePrzemieszczenia.subscribe,
+  mozna,
+  krok: (kierunek) => {
+    const jest = mozna(kierunek);
+
+    if (jest) kroki[kierunek]();
+
+    return jest;
+  },
+  naZmiane: (f) => {
+    const koniec = [usePrzemieszczenia.subscribe(f), naZmianeDokumentu(f)];
+
+    return () => koniec.forEach((k) => k());
+  },
 });
 
 /** Klik w więź zdejmuje ją, a drugi klik wstawia z powrotem. */

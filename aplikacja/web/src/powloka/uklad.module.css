@@ -19,7 +19,6 @@
   inset: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .naOsi {
   max-width: 80rem;

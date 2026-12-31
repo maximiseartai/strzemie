@@ -196,13 +196,6 @@
     transform var(--czas-lista) var(--ease-out),
     opacity var(--czas-lista) var(--ease-out);
 }
-.lista::-webkit-scrollbar {
-  width: 8px;
-}
-.lista::-webkit-scrollbar-thumb {
-  border-radius: var(--r-chwyt);
-  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-}
 .lista[data-starting-style],
 .lista[data-ending-style] {
   opacity: 0;

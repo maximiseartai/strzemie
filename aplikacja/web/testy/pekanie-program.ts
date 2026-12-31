@@ -73,11 +73,11 @@ vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
 const { NAJDLUZEJ_MS, zbadaj } = await import('../src/stan/liczydlo.ts');
 
-const { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } = await import('../src/stan/projekt.ts');
+const { odwolajGestBelki, otworzProjekt, useProjekt, zakonczGest, zmienProjekt } = await import('../src/stan/projekt.ts');
 
 const { useWidok } = await import('../src/stan/widok.ts');
 
-const { migawka } = await import('../src/stan/dokument.ts');
+const { cofnijNaEkranie, migawka, ponowNaEkranie } = await import('../src/stan/dokument.ts');
 
 const { analizaProjektu } = await import('../src/stan/analiza.ts');
 
@@ -159,6 +159,12 @@ export const otworz = (nazwa: Nazwa): void => otworzProjekt(BELKI[nazwa], null);
 export const ciagnij = (nazwa: Nazwa): void => zmienProjekt(() => BELKI[nazwa], GEST);
 
 export const pusc = zakonczGest;
+
+export const odwolaj = (): void => odwolajGestBelki(GEST);
+
+export const cofnij = cofnijNaEkranie;
+
+export const ponow = ponowNaEkranie;
 
 export const wskaz = (): void => odpowiedzNaPytanie(MIEJSCE_WYBORU[nazwaBelki(useProjekt.getState().projekt)]);
 

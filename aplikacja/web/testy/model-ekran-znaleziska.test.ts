@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import * as modulPowiadomien from '../src/api/powiadomienia.tsx';
 import { historia } from '../src/powloka/historia.ts';
 import { usePrzemieszczenia, zmienZadanie } from '../src/przemieszczenia/stan.ts';
-import { zadanieZBelki } from '../src/przemieszczenia/zadania.ts';
 import { dokument } from '../src/stan/dokument.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
 import { stopaNaEkranie, slupNaEkranie, useUklad, zakonczGestUkladu, zmienUklad } from '../src/stan/uklad.ts';
@@ -215,8 +214,7 @@ it('Mechanika budowli: „Cofnij” w nagłówku cofa zmianę zadania, a nie bel
   zmienProjekt((p) => ({ ...p, nazwa: 'Zmieniona wcześniej' }));
   zakonczGest();
   useWidok.setState({ strona: 'przemieszczenia' });
-  const { projekt } = useProjekt.getState();
-  zmienZadanie(zadanieZBelki(projekt), (z) => ({ ...z }), null, projekt);
+  zmienZadanie((z) => ({ ...z, temperatury: { naZewnatrz: -20, wSrodku: 20, montaz: 10 } }));
   historia().cofnij();
   expect([useProjekt.getState().projekt.nazwa, usePrzemieszczenia.getState().przeszlosc.length]).toEqual(['Zmieniona wcześniej', 0]);
   historia().ponow();

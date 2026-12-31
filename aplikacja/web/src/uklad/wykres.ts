@@ -1,6 +1,6 @@
 /** Wykres sił narysowany na pręcie. Moment leży po stronie rozciąganej, tak jak na zajęciach. */
 import { ciagPreta, osiePreta, przedzialyPreta, skrajne, wartosc, wiersz, type Policzony, type Stan, type Uklad } from '@strzemie/uklady';
-import { PISMO, poleTekstu, szerokoscTekstu, type PodpisWMiejscu } from '../ui/etykiety.ts';
+import { PISMO, szerokoscTekstu, type PodpisWMiejscu } from '../ui/etykiety.ts';
 import { odcinkiKrzywych, rozstawObokLinii, type OdcinekRysunku, type PodpisPrzyLinii } from '../ui/obok-linii.ts';
 import { razNa } from '@strzemie/edycja/raz';
 import { osieKamery, rzut, rzutKierunku, type Kamera, type Px } from '../kamera/rzut.ts';
@@ -30,18 +30,6 @@ export interface WykresNaPrecie {
   pret: string;
   d: string;
   podpisy: PodpisWMiejscu[];
-}
-
-export const SZEROKI_WYKRES_OD_PX = 544;
-
-export function zLiczbamiNaRysunku(wykres: WykresNaPrecie, szer: number): WykresNaPrecie {
-  return {
-    ...wykres, podpisy: wykres.podpisy.map((p) => {
-      const { x0, x1 } = poleTekstu(p);
-
-      return { ...p, x: p.x + Math.max(-x0, 0) - Math.max(x1 - szer, 0) };
-    }),
-  };
 }
 
 const NA_PRZEDZIAL = 12;
