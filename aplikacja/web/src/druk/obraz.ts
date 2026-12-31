@@ -143,11 +143,12 @@ export async function samodzielnySvg(zrodlo: SVGSVGElement, { margines, podpis, 
   const pole = { x: x - margines * naX, y: y - (margines + pasek) * naY, width: szer * naX, height: wys * naY };
 
   for (const [nazwa, wartosc] of Object.entries({ xmlns: SVG, width: szer, height: wys, viewBox: `${pole.x} ${pole.y} ${pole.width} ${pole.height}` })) kopia.setAttribute(nazwa, String(wartosc));
+  const podpisOsi = os && osPodSpodem(os, { x, y: y + hUkladzie, naX, naY });
   const styl = getComputedStyle(zrodlo);
   const tytul = podpis === null ? [] : [element('text', { x, y: y - (PODPIS_PX - 8) * naY, fill: dlaKazdegoProgramu(styl.color), 'font-family': styl.fontFamily, 'font-size': styl.fontSize, 'font-weight': 600 }, podpis)];
   kopia.prepend(element('style', {}, await osadzoneKroje(zrodlo, pamiec)), element('rect', { ...pole, fill: tlo }), ...tytul);
 
-  if (os) kopia.append(osPodSpodem(os, { x, y: y + hUkladzie, naX, naY }));
+  if (podpisOsi) kopia.append(podpisOsi);
 
   return new Blob([new XMLSerializer().serializeToString(kopia)], { type: 'image/svg+xml' });
 }

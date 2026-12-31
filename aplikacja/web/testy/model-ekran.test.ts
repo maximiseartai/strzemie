@@ -10,7 +10,7 @@ const MODEL = new URL('../../../.agents/skills/verify-ekran/model/', import.meta
 const OD_NOWA = 'node .agents/skills/verify-ekran/model/drogi.mjs';
 
 const zWidac = z.strictObject({
-  dok: z.string(), strona: z.string(), widok: z.string(), pret: z.boolean(), slup: z.boolean(), stopa: z.boolean(), kartki: z.enum(['brak', 'ukladaja', 'gotowe']), wybieraPdf: z.string(), pytanieO: z.string(), skutek: z.string(),
+  dok: z.string(), strona: z.string(), widok: z.string(), pret: z.boolean(), slup: z.boolean(), stopa: z.boolean(), kartki: z.enum(['brak', 'ukladaja', 'gotowe']), doZapisania: z.number(), pytanieO: z.string(), skutek: z.string(), wyszlo: z.array(z.string()),
 });
 
 const zAkcja = z.string().refine((a): a is Akcja => jestAkcja(a), 'Tego kroku modelu nie ma w program-z-ekranem.ts.');
@@ -55,7 +55,7 @@ describe.each(swiaty)('$swiat', ({ poczatek, drogi }) => {
     expect(program.widac()).toEqual(poczatek);
 
     for (const [nr, [akcja, zmiany]] of droga.entries()) {
-      wModelu = zWidac.parse({ ...wModelu, skutek: 'nic', ...zmiany });
+      wModelu = zWidac.parse({ ...wModelu, skutek: 'nic', wyszlo: [], ...zmiany });
       expect(await program.krok(akcja, wModelu), `krok ${nr + 1}: ${akcja}`).toEqual(bezSladuModelu(wModelu));
     }
   });

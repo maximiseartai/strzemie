@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as modulPowiadomien from '../src/api/powiadomienia.tsx';
 import { historia } from '../src/powloka/historia.ts';
 import { usePrzemieszczenia, zmienZadanie } from '../src/przemieszczenia/stan.ts';
@@ -18,8 +18,6 @@ afterAll(() => program.zamknij());
 
 beforeEach(() => program.odNowa());
 
-afterEach(() => vi.restoreAllMocks());
-
 const SPOKOJNIE = { widok: '3d', pytanieO: 'nic' } as const;
 
 async function idz(...kroki: readonly Akcja[]): Promise<string> {
@@ -31,6 +29,8 @@ async function idz(...kroki: readonly Akcja[]): Promise<string> {
 }
 
 const RAMA_NA_EKRANIE = ['ZaczynaszPustaKartke', 'RysujeszPret'] as const satisfies readonly Akcja[];
+
+const powiedziano = () => vi.mocked(modulPowiadomien.powiadom).mock.calls.map(([p]) => p.tytul);
 
 const nazwaElementu = (): string => dokument().tresc.nazwa;
 
@@ -113,11 +113,10 @@ describe('powrót z osobnego dokumentu nie gubi pracy', () => {
   });
 
   it('serwer nie odpowiada: po powrocie do słupa zmieniona stopa czeka odłożona, a program o niej mówi', async () => {
-    const powiadomienia = vi.spyOn(modulPowiadomien, 'powiadom');
     const moja = await zmienionaStopa();
     await idz('WracaszZOsobnego', 'NieMaDokadZapisac');
     expect([...program.pamiec.wpisy.values()].filter((w) => w.includes(moja))).toHaveLength(1);
-    expect(powiadomienia.mock.lastCall?.[0]).toMatchObject({ opis: `W „${moja}” zostały niezapisane zmiany.`, przycisk: 'Wróć do tamtej' });
+    expect(vi.mocked(modulPowiadomien.powiadom).mock.lastCall?.[0]).toMatchObject({ opis: `W „${moja}” zostały niezapisane zmiany.`, przycisk: 'Wróć do tamtej' });
   });
 
   it('zmiana stopy dopisana, gdy powrót czeka na zapis, też jest na liście', async () => {
@@ -140,22 +139,45 @@ describe('powrót z osobnego dokumentu nie gubi pracy', () => {
 });
 
 describe('druk', () => {
-  it.fails('Cofnij z menu przy otwartym opisie opróżnia rysunek: na kartkach nie ma innej belki', async () => {
-    await idz(...RAMA_NA_EKRANIE, 'OtwieraszKartki', 'CofaszPodKartkami');
-    expect([useWidok.getState().notka, wydruk(), useProjekt.getState().projekt.nazwa]).not.toEqual([true, null, 'Belka stropowa']);
+  beforeEach(() => { vi.mocked(modulPowiadomien.powiadom).mockClear(); });
+
+  it('Cofnij z menu opróżnia rysunek przy otwartym opisie: podgląd się zamyka i mówi dlaczego', async () => {
+    await idz(...RAMA_NA_EKRANIE, 'KlikaszDrukujWNaglowku', 'CofaszPodKartkami');
+    expect([useWidok.getState().notka, wydruk(), powiedziano()]).toEqual([false, null, ['Zamknięto podgląd']]);
   });
 
-  it.fails('Drukuj z menu na pytaniu „Co chcesz policzyć?” nie układa belki, której nikt nie wybrał', async () => {
-    await idz('MenuOtwieraKartki');
-    expect(useWidok.getState().notka).toBe(false);
+  it('Drukuj z menu na pytaniu „Co chcesz policzyć?” nie układa belki, której nikt nie wybrał', async () => {
+    await idz('MenuDrukuje');
+    expect([useWidok.getState().notka, powiedziano()]).toEqual([false, ['Najpierw wybierz, co chcesz policzyć']]);
   });
 
-  it.fails('Drukuj, zanim kartki są gotowe, i zamknięcie podglądu: nic się nie drukuje', async () => {
-    expect(await idz('WybieraszBelke', 'OtwieraszKartki', 'KlikaszDrukuj', 'KartkiUlozone', 'ZamykaszKartki', 'RuszaZlecenie')).toBe('nic');
+  const OTWARTE_KARTKI = ['WybieraszBelke', 'KlikaszDrukujWNaglowku'] as const satisfies readonly Akcja[];
+
+  it('Drukuj, zanim kartki są gotowe, i zamknięcie podglądu: nic się nie drukuje, a program to mówi', async () => {
+    await idz(...OTWARTE_KARTKI, 'KlikaszDrukuj', 'KartkiUlozone', 'ZamykaszKartki');
+    vi.runAllTimers();
+    expect([program.widac().wyszlo, powiedziano()]).toEqual([['zdanie'], ['Nic nie wydrukowano']]);
   });
 
-  it.fails('Drukuj, a potem PDF z menu, zanim kartki są gotowe: powstaje jedno i drugie', async () => {
-    expect(await idz('WybieraszBelke', 'OtwieraszKartki', 'KlikaszDrukuj', 'MenuZapisujePdf')).toBe('nic');
+  it('Drukuj, a potem PDF z menu, zanim kartki są gotowe: powstaje jedno i drugie', async () => {
+    await idz(...OTWARTE_KARTKI, 'KlikaszDrukuj', 'ZapisujeszPdf', 'KartkiUlozone', 'RuszajaZlecenia');
+    expect(program.widac().wyszlo).toEqual(['druk']);
+    await idz('PdfWPamieci', 'WybieraszMiejsceNaPdf');
+    expect(program.widac().wyszlo).toEqual(['pdf']);
+  });
+
+  it('dokument zmienia się, zanim kartki są gotowe: żadne zlecenie nie bierze nowej wersji, a program to mówi', async () => {
+    await idz(...OTWARTE_KARTKI, 'KlikaszDrukuj', 'ZapisujeszPdf');
+    vi.mocked(modulPowiadomien.powiadom).mockClear();
+    await idz('ZmieniaszZakres');
+    expect(powiedziano()).toEqual(['Nic nie wydrukowano', 'Plik PDF nie powstał']);
+    await idz('KartkiUlozone', 'RuszajaZlecenia');
+    expect(program.widac().wyszlo).toEqual([]);
+  });
+
+  it.each([['agent zmienia dokument', 'AgentZmieniaDokument'], ['ktoś zamyka podgląd', 'ZamykaszKartki']] as const)('PDF powstaje, a w tym czasie %s: w pliku jest to, co było w podglądzie', async (_, akcja) => {
+    await idz(...OTWARTE_KARTKI, 'KartkiUlozone', 'RuszajaZlecenia', 'ZapisujeszPdf', akcja, 'PdfWPamieci', 'WybieraszMiejsceNaPdf');
+    expect(program.widac().wyszlo).toEqual(['pdf']);
   });
 });
 

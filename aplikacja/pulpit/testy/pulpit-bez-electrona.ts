@@ -3,7 +3,12 @@ import { registerHooks } from 'node:module';
 import { join } from 'node:path';
 import { setImmediate as nastepnyObrot } from 'node:timers/promises';
 
-type Nasluch = (zdarzenie: { readonly senderFrame: { readonly url: string } }, nazwa: string) => void;
+interface Zdarzenie {
+  readonly senderFrame: { readonly url: string };
+  readonly sender: { readonly printToPDF: () => Promise<string> };
+}
+
+type Nasluch = (zdarzenie: Zdarzenie, nazwa: string) => Promise<void>;
 
 const ATRAPA = 'atrapa:electron';
 
@@ -22,7 +27,7 @@ let naEkranie = 'podgląd z chwili kliknięcia';
 const nic = (): void => undefined;
 
 class OknoNaNiby {
-  readonly webContents = { on: nic, send: nic, setWindowOpenHandler: nic, printToPDF: () => Promise.resolve(naEkranie) };
+  readonly webContents = { on: nic, send: nic, setWindowOpenHandler: nic };
 
   readonly on = nic;
 
@@ -37,7 +42,7 @@ const electron = {
   Menu: { setApplicationMenu: nic, buildFromTemplate: nic },
   clipboard: {},
   dialog: { showSaveDialog: () => wybor.promise },
-  ipcMain: { on: (kanal: string, f: Nasluch) => nasluch.set(kanal, f) },
+  ipcMain: { on: nic, handle: (kanal: string, f: Nasluch) => nasluch.set(kanal, f) },
   protocol: { registerSchemesAsPrivileged: nic, handle: nic },
   screen: { getPrimaryDisplay: () => EKRAN, getAllDisplays: () => [EKRAN] },
   session: { defaultSession: { on: nic, setPermissionRequestHandler: nic, setPermissionCheckHandler: nic, webRequest: { onBeforeRequest: nic } } },
@@ -60,8 +65,7 @@ const wPliku = (): string => readFileSync(plik, { encoding: 'utf8', flag: 'a+' }
 
 async function wybierzMiejsceGdyDokumentSieZmienil(): Promise<void> {
   await doczekaj(() => nasluch.has('pulpit-pdf'));
-  nasluch.get('pulpit-pdf')?.({ senderFrame: { url: 'strzemie://app/' } }, 'notka.pdf');
-  await nastepnyObrot();
+  await nasluch.get('pulpit-pdf')?.({ senderFrame: { url: 'strzemie://app/' }, sender: { printToPDF: () => Promise.resolve(naEkranie) } }, 'notka.pdf');
   naEkranie = 'inny dokument, a kartki jeszcze się układają';
   wybor.resolve({ filePath: plik });
   await doczekaj(() => wPliku() !== '');

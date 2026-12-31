@@ -5,7 +5,7 @@ description: "Sprawdza każdą kolejność zdarzeń na ekranie: zakładki, otwar
 
 # Czy widać to, co otwarto, i czy drukuje się to, co widać
 
-Komputer przechodzi wszystkie kolejności kliknięć w dziewięciu małych światach. Na papierze i na ekranie nie może stać nic, czego człowiek nie otworzył.
+Komputer przechodzi wszystkie kolejności kliknięć w siedmiu małych światach. Na papierze i na ekranie nie może stać nic, czego człowiek nie otworzył.
 
 ## Obietnice
 
@@ -18,10 +18,10 @@ Komputer przechodzi wszystkie kolejności kliknięć w dziewięciu małych świa
 | `BelkaNadSlupemNieGinie`, `SlupPodBelkaNieGinie`, `StopaPodSlupemNieGinie` | Zmiana zostaje, gdy ktoś przejdzie z belki do słupa, ze słupa do stopy albo z powrotem: na ekranie, na liście albo odłożona na dysku. | Ginie praca, a program nic nie mówi. |
 | `KazdyDokumentNaSwoimMiejscu` | „Zostaw moją” zapisuje dokument, o który program pytał. | Słup zapisuje się w miejscu stopy i giną obie wersje stopy. |
 | `OsobnyOddajeWidok` | Powrót do belki albo słupa oddaje zakładkę, z której ktoś wyszedł. | Szuka miejsca, w którym pracował. |
-| `NaKartkachOtwartyDokument`, `DrukujeszToCoWybrano` | Na kartkach jest dokument z ekranu, wybrany przez człowieka. | Do projektu trafia cudza belka. |
+| `NaKartkachOtwartyDokument`, `DrukujeszToCoWybrano`, `DrukujeszToCoKliknieto` | Na kartkach jest dokument z ekranu, wybrany przez człowieka, a drukuje się ta wersja, przy której ktoś kliknął. | Do projektu trafia cudza belka albo wersja, której nikt nie widział. |
 | `DrukCzekaNaKartki`, `ZamkniecieKasujeDruk`, `PoZamknieciuNicSieNieDrukuje` | Drukuje się tylko otwarty podgląd ułożony do końca. | Ucięte wzory albo druk samego okna programu. |
 | `PdfJestTymCoWPodgladzie`, `WordJestZJednejWersji` | Plik to jedna wersja: ta z podglądu. | Pierwsze strony są o jednej belce, a ostatnie o drugiej. |
-| `ZlecenieNieGinie` | Każde kliknięte „Drukuj” i „Zapisz jako PDF” coś daje. | Przycisk, który nic nie robi. |
+| `ZlecenieNieGinie` | Każde kliknięte „Drukuj” i „Zapisz jako PDF” kończy się drukiem, plikiem albo zdaniem, dlaczego nic nie wyszło. | Przycisk, który nic nie robi. |
 
 ## Uruchomienie
 
@@ -47,18 +47,21 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Ekran.tla`, kon
 | `api/praca.ts` `rozpoznajTenDokument` | Droga powrotu należy do dokumentu, także po „Weź nowszą”, gdy zmienia się sesja. |
 | `api/zapis.ts` `zamienPoZapisie`, `wrocPoZapisie`, `rozwiazKonflikt` | Najpierw zapis, potem wejście. Zmiana dopisana w trakcie zaczyna próbę od nowa, a niezapisany dokument idzie na dysk. Powrót czeka na odpowiedź o wersję, bo odpowiedź dotyczy tego, co jest na ekranie. |
 | `api/zapis.ts` `naEkranie`, `powrot` | Belka otwarta na ekran zostaje w swojej zakładce, a powrót oddaje zakładkę sprzed wyjścia. |
-| `powloka/index.tsx` `KARTKI`, `stan/wydruk.ts` `wydruk` | Gdy nie ma czego drukować, okno kartek pokazuje notkę belki z `stan/projekt.ts`. |
-| `druk/gotowosc.ts` | Na kartki czeka jedno zlecenie. Gdy są gotowe, rusza w następnym zadaniu przeglądarki. |
+| `druk/okno-kartek.ts`, `powloka/index.tsx` `KARTKI`, `stan/wydruk.ts` `wydruk` | Kartki otwierają się tylko wtedy, gdy jest co drukować i ktoś wybrał, co liczy. Gdy rysunek zrobi się pusty, podgląd się zamyka. |
+| `druk/zlecenia.ts` | Zlecenia czekają w kolejce i pamiętają wersję kartek z chwili kliknięcia. Inna wersja albo zamknięty podgląd odwołuje je zdaniem. Gdy kartki są gotowe, ruszają w następnym zadaniu przeglądarki, a przy każdym kroku pytają o to od nowa. |
+| `druk/wydanie.ts` `Wydanie` | Wydanie to kopia kartek poza Reactem. Nie zmieni jej dokument ani zamknięte okno. |
+| `druk/ListaRysunkow.tsx`, `druk/zapis.ts`, `druk/obraz.ts` | Komplet rysunków bierze wydanie z chwili kliknięcia, a pojedynczy rysunek kopiuje się cały, zanim program na cokolwiek zaczeka. |
+| `notka/index.tsx`, `opis/Okno.tsx` `wersja` | Wersja kartek to dokument i wybór użytkownika. Sam podział na kartki jej nie zmienia. |
 | `notka/Strony.tsx` `usePodzial` | Kartki są gotowe dopiero wtedy, gdy zmierzono dokładnie tę treść, która jest na ekranie. |
-| `api/pulpit.ts` | „Drukuj” z menu najpierw otwiera kartki. Przy otwartych kartkach działa jak przycisk. |
-| `docx/Przycisk.tsx`, `docx/index.ts` `pobierzDoWorda` | Strony czyta po kolei z żywego okna, a między rysunkami czeka. |
-| `pulpit/src/main.ts` `zapiszPdf` | Drukuje do pliku dopiero po wyborze miejsca i nie pyta strony, co teraz pokazuje. |
+| `api/pulpit.ts` | „Drukuj” z menu najpierw otwiera kartki. Przy otwartych kartkach działa jak przycisk. PDF dostaje wydanie, które stoi na stronie, aż plik będzie w pamięci. |
+| `docx/Przycisk.tsx`, `docx/index.ts` `pobierzDoWorda` | Strony czyta po kolei, a między rysunkami czeka. Dlatego przyjmuje tylko `Wydanie`. |
+| `pulpit/src/main.ts` `zapiszPdf` | Plik powstaje od razu, a potem program pyta, gdzie go zapisać. |
 
 `model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził model. Gdy funkcja się zmieni, `npm run modele` ją wymieni. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- ekran --potwierdz`. Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, użyj `/maintain-formal-verification-skill`.
 
 ## Światy
 
-`Ruchy` w pliku `.cfg` mówią, co wolno robić. W światach spokojnych (`powroty`, `druk`, `kolejka`) trzymają wszystkie obietnice, więc nowy błąd widać tam od razu. Pozostałe dokładają jedną rzecz: agenta, stronę „Przed obroną”, podjazd kamery, drugie okno, pośpiech. Tam stoją znane naruszenia z `opis.json`. W `osobne` jest wszystko naraz: pośpiech, brak serwera i drugie okno.
+`Ruchy` w pliku `.cfg` mówią, co wolno robić. W światach spokojnych (`powroty`) trzymają wszystkie obietnice, więc nowy błąd widać tam od razu. Pozostałe dokładają jedną rzecz: agenta, stronę „Przed obroną”, podjazd kamery. Tam stoją znane naruszenia z `opis.json`. W `osobne` jest wszystko naraz: pośpiech, brak serwera i drugie okno. W `druk` też: agent zmienia dokument, ktoś otwiera plik, cofa z menu i zleca druk razem z PDF.
 
 ## Gdy obietnica pada
 
@@ -78,8 +81,7 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 - Stropu, ściany, płyty, belki stalowej i elementów otwartych ze stropu. Mają własne drogi w `teczka/otworz.ts`.
 - Prawego paska, zaznaczenia i chowania pasków (`powloka/Krawedz.tsx`, `powloka/uklad.ts`).
 - Tego, co dzieje się w środku stron: rozmowy w `obrona/stan.ts` i zadania w `przemieszczenia/stan.ts`. O przycisku „Cofnij” na stronie „Mechanika budowli” jest osobny test w `model-ekran-znaleziska.test.ts`.
-- Drugiego okna kartek: rozrysowania prętów, rysunku zbrojenia i zadań. Przy nich „Notka” z menu nie robi nic.
-- Zbierania rysunków do PNG i SVG. Czyta żywe okno tak samo jak Word.
+- Drugiego okna kartek: rozrysowania prętów, rysunku zbrojenia i zadań. Biorą te same zlecenia i to samo wydanie, ale model ma jedno okno.
 - Wyglądu kartek. Test mówi, kiedy rusza druk, a nie jak wygląda. To sprawdza `e2e/wydruk-gotowy.test.ts`.
 - Kliknięcia zakładki w czasie, gdy kamera podjeżdża.
 - „Cofasz” to w modelu cofanie aż do pustej kartki, a „rysujesz” to cała policzona rama. Zapis w tle jest jednym krokiem, bo jego środek sprawdza `verify-zapis`.

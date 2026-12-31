@@ -11,8 +11,8 @@ const TU = import.meta.dirname;
 const BEZ_OGRANICZENIA = 99;
 
 const SWIATY = [
+  { konfiguracja: 'Ekran-druk.cfg', krokow: 10, bez: ['word'] },
   { konfiguracja: 'Ekran.cfg', krokow: BEZ_OGRANICZENIA },
-  { konfiguracja: 'Ekran-niecierpliwie.cfg', krokow: 9, bez: ['word'] },
   { konfiguracja: 'Ekran-powroty.cfg', krokow: BEZ_OGRANICZENIA },
   { konfiguracja: 'Ekran-rysunek.cfg', krokow: BEZ_OGRANICZENIA },
   { konfiguracja: 'Ekran-obrona.cfg', krokow: 9 },
@@ -22,7 +22,7 @@ const SWIATY = [
 
 const NAJDLUZSZA_DROGA = 16;
 
-const POROWNYWANE = ['dok', 'strona', 'widok', 'pret', 'slup', 'stopa', 'kartki', 'wybieraPdf', 'pytanieO', 'skutek'];
+const POROWNYWANE = ['dok', 'strona', 'widok', 'pret', 'slup', 'stopa', 'kartki', 'doZapisania', 'pytanieO', 'skutek', 'wyszlo'];
 
 const wczytaj = (plik) => readFileSync(join(TU, plik), 'utf8');
 
@@ -43,11 +43,21 @@ function graf({ java, jar }, { konfiguracja, krokow, bez = [] }) {
   return kropki;
 }
 
-function stan(etykieta) {
-  const pary = etykieta.replaceAll('\\\\', '\\').replaceAll('\\"', '"').split('\\n').map((w) => /^\/\\ (\w+) = (.*)$/u.exec(w)).filter((m) => m !== null);
-  const wszystkie = Object.fromEntries(pary.map(([, nazwa, wartosc]) => [nazwa, wartosc === 'TRUE' ? true : wartosc === 'FALSE' ? false : wartosc.replaceAll('"', '')]));
+function odczytajWartosc(wartosc) {
+  if (wartosc === 'TRUE' || wartosc === 'FALSE') return wartosc === 'TRUE';
 
-  return { widac: Object.fromEntries(POROWNYWANE.map((p) => [p, wszystkie[p]])), naraz: wszystkie.rusza.split(',').length, ukryte: `${wszystkie.idzie} ${wszystkie.probaPisze} ${wszystkie.ruszono} ${wszystkie.mojaWDrodze}` };
+  if (wartosc.startsWith('<<')) return [...wartosc.matchAll(/\[/gu)].length;
+
+  if (wartosc.startsWith('{')) return [...wartosc.matchAll(/"([^"]+)"/gu)].map(([, w]) => w).toSorted();
+
+  return wartosc.replaceAll('"', '');
+}
+
+function stan(etykieta) {
+  const pary = etykieta.replaceAll('\\\\', '\\').replaceAll('\\"', '"').split(/\\n(?=\/\\ )/u).map((w) => /^\/\\ (\w+) = (.*)$/u.exec(w.replaceAll('\\n', ' '))).filter((m) => m !== null);
+  const wszystkie = Object.fromEntries(pary.map(([, nazwa, wartosc]) => [nazwa, odczytajWartosc(wartosc)]));
+
+  return { widac: Object.fromEntries(POROWNYWANE.map((p) => [p, wszystkie[p]])), ukryte: [wszystkie.idzie, wszystkie.probaPisze, wszystkie.ruszono, wszystkie.mojaWDrodze, wszystkie.czekaja, wszystkie.budzik, wszystkie.pdf].join(' ').replaceAll(/\d/gu, '') };
 }
 
 function odczytaj(kropki) {
@@ -72,15 +82,15 @@ function odczytaj(kropki) {
   return { stany, kroki, start };
 }
 
-const ZLE = /inn|niewidoczny|podmieniony|zgin|bez kartek|zgubione/u;
+const ZLE = /inn|niewidoczny|podmieniony|cudzym/u;
 
-function wybierzDrogi({ stany, kroki, start }) {
+function wybierzDrogi({ stany, kroki, start }, przejscia) {
   const skad = new Map([[start, null]]);
   const kolejka = [start];
 
   for (const z of kolejka) {
     for (const k of ZLE.test(stany.get(z).widac.skutek) ? [] : kroki.get(z) ?? []) {
-      if (skad.has(k.do) || stany.get(k.do).naraz > 1) continue;
+      if (skad.has(k.do)) continue;
       skad.set(k.do, { z, akcja: k.akcja });
       kolejka.push(k.do);
     }
@@ -89,7 +99,7 @@ function wybierzDrogi({ stany, kroki, start }) {
   const klucz = (z, k) => {
     const [a, b] = [stany.get(z).widac, stany.get(k.do).widac];
 
-    return [k.akcja, stany.get(z).ukryte, a.dok, a.strona, a.pret, a.slup, a.stopa, a.kartki, a.wybieraPdf, b.widok, b.skutek].join('|');
+    return [k.akcja, stany.get(z).ukryte, a.dok, a.strona, a.pret, a.slup, a.stopa, a.kartki, a.doZapisania > 0, b.kartki, b.widok, b.skutek, b.wyszlo].join('|');
   };
 
   const doPrzejscia = new Map();
@@ -104,7 +114,6 @@ function wybierzDrogi({ stany, kroki, start }) {
     return droga;
   };
 
-  const przejscia = new Set();
   const drogi = [];
 
   for (const [k0, { z, k }] of [...doPrzejscia].toReversed()) {
@@ -130,7 +139,7 @@ function wybierzDrogi({ stany, kroki, start }) {
 
     return droga.map((q) => {
       const nowy = stany.get(q.do).widac;
-      const zmiany = Object.fromEntries(POROWNYWANE.filter((p) => nowy[p] !== (p === 'skutek' ? 'nic' : widac[p])).map((p) => [p, nowy[p]]));
+      const zmiany = Object.fromEntries(POROWNYWANE.filter((p) => (p === 'wyszlo' ? nowy[p].length > 0 : nowy[p] !== (p === 'skutek' ? 'nic' : widac[p]))).map((p) => [p, nowy[p]]));
       widac = nowy;
 
       return [q.akcja, zmiany];
@@ -141,9 +150,11 @@ function wybierzDrogi({ stany, kroki, start }) {
 if (import.meta.main) {
   const narzedzia = await znajdzNarzedzia();
 
+  const przejscia = new Set();
+
   const drogi = SWIATY.map((swiat) => {
     const g = odczytaj(graf(narzedzia, swiat));
-    const wybrane = wybierzDrogi(g);
+    const wybrane = wybierzDrogi(g, przejscia);
     console.log(`${swiat.konfiguracja}: ${g.stany.size} stanów, ${wybrane.length} dróg, ${wybrane.reduce((s, d) => s + d.length, 0)} kroków`);
 
     return { swiat: swiat.konfiguracja, poczatek: g.stany.get(g.start).widac, drogi: wybrane };

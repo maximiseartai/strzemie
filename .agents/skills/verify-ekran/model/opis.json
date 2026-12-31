@@ -11,14 +11,15 @@
     "StopaPodSlupemNieGinie": "Zmiana w stopie pod słupem zostaje, gdy ktoś wróci do słupa: na ekranie, na liście albo odłożona na dysku.",
     "KazdyDokumentNaSwoimMiejscu": "Odpowiedź na pytanie o wersję zapisuje dokument, o który program pytał, a nie inny, który wszedł na ekran.",
     "OsobnyOddajeWidok": "Po „Wróć” ze słupa pod belką albo ze stopy pod słupem jest ta zakładka, z której ktoś wyszedł.",
-    "NaKartkachOtwartyDokument": "Na kartkach do druku jest dokument z ekranu, a nie belka, która została pod spodem.",
+    "NaKartkachOtwartyDokument": "Na kartkach do druku jest dokument z ekranu, a nie belka, która została pod spodem. Gdy nie ma czego drukować, podgląd się zamyka.",
     "DrukujeszToCoWybrano": "Kartki powstają dopiero wtedy, gdy ktoś wybrał, co liczy.",
     "DrukCzekaNaKartki": "Na drukarkę idą tylko kartki ułożone do końca, z wczytanymi krojami.",
+    "DrukujeszToCoKliknieto": "Drukują się kartki z tej wersji dokumentu, przy której ktoś kliknął „Drukuj”.",
     "ZamkniecieKasujeDruk": "Zamknięcie podglądu odwołuje druk, który czekał na kartki, więc nic nie wyjdzie samo przy następnym otwarciu.",
     "PoZamknieciuNicSieNieDrukuje": "Kto zamknął podgląd, nie zobaczy już okna drukarki.",
     "PdfJestTymCoWPodgladzie": "W pliku PDF jest to, co było w podglądzie, gdy ktoś kliknął „Zapisz jako PDF”.",
     "WordJestZJednejWersji": "Plik Worda pokazuje jedną wersję dokumentu od pierwszej do ostatniej strony.",
-    "ZlecenieNieGinie": "Każde kliknięte „Drukuj” i „Zapisz jako PDF” kończy się drukiem albo plikiem."
+    "ZlecenieNieGinie": "Każde kliknięte „Drukuj” i „Zapisz jako PDF” kończy się drukiem, plikiem albo zdaniem, dlaczego nic nie wyszło."
   },
   "kod": {
     "aplikacja/web/src/stan/widok.ts": [
@@ -104,13 +105,41 @@
       "rozwiazKonflikt"
     ],
     "aplikacja/web/src/api/pulpit.ts": [
-      "saKartki",
+      "zapiszPdf",
+      "zKartkami",
       "sluchajPulpitu"
     ],
-    "aplikacja/web/src/druk/gotowosc.ts": [
-      "gdyKartkiGotowe",
+    "aplikacja/web/src/druk/zlecenia.ts": [
+      "odwolaj",
+      "wykonajNastepne",
+      "zlec",
       "drukuj",
-      "useGotowosc"
+      "jestPodglad",
+      "usePodglad"
+    ],
+    "aplikacja/web/src/druk/wydanie.ts": [
+      "wPowlokachPrzodkow",
+      "Wydanie"
+    ],
+    "aplikacja/web/src/druk/okno-kartek.ts": [
+      "zamknijKartki",
+      "otworzKartki"
+    ],
+    "aplikacja/web/src/druk/ListaRysunkow.tsx": [
+      "Lista"
+    ],
+    "aplikacja/web/src/druk/zapis.ts": [
+      "rysunkiZWydania",
+      "pobierzWszystkie"
+    ],
+    "aplikacja/web/src/druk/obraz.ts": [
+      "samodzielnySvg"
+    ],
+    "aplikacja/web/src/notka/index.tsx": [
+      "Zawartosc"
+    ],
+    "aplikacja/web/src/opis/Okno.tsx": [
+      "Zawartosc"
     ],
     "aplikacja/web/src/notka/Strony.tsx": [
       "usePodzial"
@@ -122,7 +151,8 @@
       "pobierzDoWorda"
     ],
     "aplikacja/pulpit/src/main.ts": [
-      "zapiszPdf"
+      "zapiszPdf",
+      "zapiszGotowyPdf"
     ]
   },
   "mutacje": [
@@ -186,93 +216,6 @@
       "konfiguracja": "Ekran-powroty.cfg"
     },
     {
-      "nazwa": "„Drukuj” w nagłówku nie znika przy pustym rysunku",
-      "gdzie": "powloka/Naglowek.tsx, wydruk === null",
-      "zamien": [
-        "  /\\ strona \\in {\"dokument\", \"obrona\"}\n  /\\ kartki = \"brak\"\n  /\\ ~podjezdza\n  /\\ Wydruk # \"nic\"\n",
-        "  /\\ strona \\in {\"dokument\", \"obrona\"}\n  /\\ kartki = \"brak\"\n  /\\ ~podjezdza\n"
-      ],
-      "lamie": "NaKartkachOtwartyDokument",
-      "konfiguracja": "Ekran-druk.cfg"
-    },
-    {
-      "nazwa": "„Drukuj” w nagłówku stoi już przy pytaniu, co liczyć",
-      "gdzie": "powloka/Naglowek.tsx, strona === 'nowa'",
-      "zamien": [
-        "  /\\ strona \\in {\"dokument\", \"obrona\"}\n  /\\ kartki = \"brak\"\n  /\\ ~podjezdza\n  /\\ Wydruk",
-        "  /\\ kartki = \"brak\"\n  /\\ ~podjezdza\n  /\\ Wydruk"
-      ],
-      "lamie": "DrukujeszToCoWybrano",
-      "konfiguracja": "Ekran-druk.cfg"
-    },
-    {
-      "nazwa": "druk nie pyta, czy kartki są gotowe",
-      "gdzie": "druk/gotowosc.ts gdyKartkiGotowe",
-      "zamien": [
-        "  IF kartki # \"ukladaja\"\n",
-        "  IF TRUE\n"
-      ],
-      "lamie": "DrukCzekaNaKartki"
-    },
-    {
-      "nazwa": "odłożony druk rusza, choć kartki układają się od nowa",
-      "gdzie": "druk/gotowosc.ts useGotowosc, gdyKartkiGotowe w setTimeout",
-      "zamien": [
-        "rusza' = rusza \\ {co} /\\ Zlec(co)",
-        "rusza' = rusza \\ {co} /\\ Wykonaj(co) /\\ UNCHANGED zlecenie"
-      ],
-      "lamie": "DrukCzekaNaKartki"
-    },
-    {
-      "nazwa": "zamknięty podgląd zostawia czekający druk",
-      "gdzie": "druk/gotowosc.ts useGotowosc, sprzątanie przy zamknięciu",
-      "zamien": [
-        "  /\\ kartki' = \"brak\"\n  /\\ zlecenie' = \"brak\"\n",
-        "  /\\ kartki' = \"brak\"\n  /\\ zlecenie' = zlecenie\n"
-      ],
-      "lamie": "ZamkniecieKasujeDruk"
-    },
-    {
-      "nazwa": "podgląd da się zamknąć między ułożeniem kartek a drukiem",
-      "gdzie": "druk/gotowosc.ts useGotowosc, setTimeout",
-      "zamien": [
-        "  /\\ (word = \"nie\" /\\ rusza = {}) \\/ Niecierpliwie\n",
-        ""
-      ],
-      "lamie": "PoZamknieciuNicSieNieDrukuje",
-      "konfiguracja": "Ekran-druk.cfg"
-    },
-    {
-      "nazwa": "okno zapisu PDF nie zatrzymuje podglądu",
-      "gdzie": "pulpit main.ts zapiszPdf, okno nadrzędne w showSaveDialog",
-      "zamien": [
-        "  /\\ kartki = \"gotowe\"\n  /\\ wybieraPdf = \"nie\"\n  /\\ word",
-        "  /\\ kartki = \"gotowe\"\n  /\\ word"
-      ],
-      "lamie": "PdfJestTymCoWPodgladzie",
-      "konfiguracja": "Ekran-druk.cfg"
-    },
-    {
-      "nazwa": "„Word” działa, zanim kartki są gotowe",
-      "gdzie": "docx/Przycisk.tsx PrzyciskWorda, disabled",
-      "zamien": [
-        "  /\\ kartki = \"gotowe\"\n  /\\ word = \"nie\"",
-        "  /\\ kartki # \"brak\"\n  /\\ word = \"nie\""
-      ],
-      "lamie": "WordJestZJednejWersji",
-      "konfiguracja": "Ekran-druk.cfg"
-    },
-    {
-      "nazwa": "gotowe kartki kasują zlecenie, zamiast je wykonać",
-      "gdzie": "druk/gotowosc.ts useGotowosc, zlecenie",
-      "zamien": [
-        "rusza' = IF zlecenie = \"brak\" THEN rusza ELSE rusza \\cup {zlecenie}",
-        "rusza' = rusza"
-      ],
-      "lamie": "ZlecenieNieGinie",
-      "konfiguracja": "Ekran-kolejka.cfg"
-    },
-    {
       "nazwa": "przejście nie sprawdza, czy ktoś zmienił dokument w trakcie zapisu",
       "gdzie": "api/zapis.ts zamienPoZapisie, dokument().tresc !== tresc",
       "zamien": [
@@ -294,8 +237,8 @@
       "nazwa": "powrót nie czeka na odpowiedź, więc zmiana stopy zostaje w pytaniu bez ekranu",
       "gdzie": "api/zapis.ts wrocPoZapisie, odpowiedzNaPytanieOWersje",
       "zamien": [
-        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
-        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ UNCHANGED <<strona, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
+        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
+        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<strona, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
       ],
       "lamie": "StopaPodSlupemNieGinie"
     },
@@ -303,8 +246,8 @@
       "nazwa": "powrót nie czeka na odpowiedź, więc „moja” zapisuje słup w miejscu stopy",
       "gdzie": "api/zapis.ts wrocPoZapisie, odpowiedzNaPytanieOWersje",
       "zamien": [
-        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
-        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ UNCHANGED <<strona, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
+        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
+        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<strona, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
       ],
       "lamie": "KazdyDokumentNaSwoimMiejscu"
     },
@@ -316,6 +259,106 @@
         "THEN \"3d\" ELSE \"3d\""
       ],
       "lamie": "OsobnyOddajeWidok"
+    },
+    {
+      "nazwa": "pusty rysunek nie zamyka podglądu",
+      "gdzie": "druk/okno-kartek.ts naZmianeDokumentu",
+      "zamien": [
+        "  /\\ PodgladZnika({\"zdanie\"})\n",
+        "  /\\ NowaWersja\n"
+      ],
+      "lamie": "NaKartkachOtwartyDokument",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "kartki otwierają się przy pytaniu, co liczyć",
+      "gdzie": "druk/okno-kartek.ts otworzKartki, strona nowa",
+      "zamien": [
+        "  /\\ IF strona = \"nowa\" \\/ Wydruk = \"nic\"\n",
+        "  /\\ IF Wydruk = \"nic\"\n"
+      ],
+      "lamie": "DrukujeszToCoWybrano",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "zlecenie nie pyta, czy kartki są gotowe",
+      "gdzie": "druk/zlecenia.ts wykonajNastepne, podglad.gotowy",
+      "zamien": [
+        "kartki' # \"gotowe\" \\/ p.trwa",
+        "kartki' = \"brak\" \\/ p.trwa"
+      ],
+      "lamie": "DrukCzekaNaKartki",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "zlecenie nie pamięta wersji, przy której je kliknięto",
+      "gdzie": "druk/zlecenia.ts usePodglad, z.wersja",
+      "zamien": [
+        "  /\\ kartki' = \"ukladaja\"\n  /\\ czekaja' = <<>>\n  /\\ budzik' = FALSE\n  /\\ wyszlo' = Odwolane\n",
+        "  /\\ kartki' = \"ukladaja\"\n  /\\ czekaja' = czekaja\n  /\\ budzik' = FALSE\n  /\\ wyszlo' = {}\n"
+      ],
+      "lamie": "DrukujeszToCoKliknieto",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "zamknięty podgląd zostawia czekające zlecenia",
+      "gdzie": "druk/zlecenia.ts usePodglad, sprzątanie przy zamknięciu",
+      "zamien": [
+        "  /\\ kartki' = \"brak\"\n  /\\ czekaja' = <<>>\n",
+        "  /\\ kartki' = \"brak\"\n  /\\ czekaja' = czekaja\n"
+      ],
+      "lamie": "ZamkniecieKasujeDruk",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "zamknięty podgląd wykonuje czekające zlecenia, zamiast je odwołać",
+      "gdzie": "druk/zlecenia.ts usePodglad, sprzątanie przy zamknięciu",
+      "zamien": [
+        "  /\\ wyszlo' = Odwolane \\cup dodatkowo\n",
+        "  /\\ wyszlo' = Zamowione(czekaja) \\cup dodatkowo\n"
+      ],
+      "lamie": "PoZamknieciuNicSieNieDrukuje",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "PDF bierze żywą stronę zamiast wydania",
+      "gdzie": "api/pulpit.ts zapiszPdf, Wydanie.zrob",
+      "zamien": [
+        "[pdf EXCEPT !.trwa = FALSE]",
+        "[pdf EXCEPT !.trwa = FALSE, !.wersja = wersja, !.ulozona = (kartki = \"gotowe\")]"
+      ],
+      "lamie": "PdfJestTymCoWPodgladzie",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "Word bierze żywą stronę zamiast wydania",
+      "gdzie": "docx/Przycisk.tsx PrzyciskWorda, Wydanie.zrob",
+      "zamien": [
+        "IF word.wersja = word.kliknieta",
+        "IF wersja = word.kliknieta"
+      ],
+      "lamie": "WordJestZJednejWersji",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "na kartki czeka tylko jedno zlecenie",
+      "gdzie": "druk/zlecenia.ts zlec, czekaja",
+      "zamien": [
+        "WykonajNastepne(Append(czekaja, [co |-> co, wersja |-> wersja]), pdf, {})",
+        "WykonajNastepne(<<[co |-> co, wersja |-> wersja]>>, pdf, {})"
+      ],
+      "lamie": "ZlecenieNieGinie",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "odwołane zlecenie nic nie mówi",
+      "gdzie": "druk/zlecenia.ts odwolaj",
+      "zamien": [
+        "Odwolane == IF czekaja = <<>> THEN {} ELSE {\"zdanie\"}",
+        "Odwolane == {}"
+      ],
+      "lamie": "ZlecenieNieGinie",
+      "konfiguracja": "Ekran-druk.cfg"
     }
   ],
   "znane": {
@@ -338,30 +381,6 @@
     "OtwartyDokumentZostaje": {
       "konfiguracja": "Ekran.cfg",
       "co": "Dokument zmieniony w chwili, gdy kamera podjeżdża do rygla, zastępuje rygiel z poprzedniej ramy."
-    },
-    "NaKartkachOtwartyDokument": {
-      "konfiguracja": "Ekran.cfg",
-      "co": "Cofnięcie z menu przy otwartym opisie opróżnia rysunek i na kartkach staje belka spod spodu."
-    },
-    "DrukujeszToCoWybrano": {
-      "konfiguracja": "Ekran.cfg",
-      "co": "„Drukuj” z menu aplikacji przy pytaniu, co liczyć, układa przykładową belkę."
-    },
-    "PdfJestTymCoWPodgladzie": {
-      "konfiguracja": "Ekran.cfg",
-      "co": "PDF powstaje po wyborze miejsca, więc zmiana agenta w tym czasie trafia do pliku, także z kartkami w trakcie układania."
-    },
-    "WordJestZJednejWersji": {
-      "konfiguracja": "Ekran-niecierpliwie.cfg",
-      "co": "Plik Worda czyta kolejne strony z żywego okna, więc zmiana w trakcie zapisu skleja dwie wersje."
-    },
-    "PoZamknieciuNicSieNieDrukuje": {
-      "konfiguracja": "Ekran-niecierpliwie.cfg",
-      "co": "Podgląd zamknięty zaraz po ułożeniu kartek i tak otwiera okno drukarki, już bez kartek."
-    },
-    "ZlecenieNieGinie": {
-      "konfiguracja": "Ekran-niecierpliwie.cfg",
-      "co": "Drugie zlecenie zastępuje pierwsze, które czeka na kartki, i pierwsze przepada bez słowa."
     }
   },
   "potwierdzono": "3d683186cca9",

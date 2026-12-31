@@ -43,6 +43,7 @@ const PRZED_POMIAREM = { szer: 1200, wys: 0 };
 function Zawartosc({ zadanie, warianty, dlaStudenta = false }: Props) {
   const [co, ustawCo] = useState<Co>('kartki');
   const [stol, { szer: miejsce }] = useRozmiarTresci(PRZED_POMIAREM);
+  const wersja = useMemo(() => ({ zadanie, warianty, co }), [zadanie, warianty, co]);
   return (
     <>
       <header className={css.pasek}>
@@ -51,7 +52,7 @@ function Zawartosc({ zadanie, warianty, dlaStudenta = false }: Props) {
         <PrzyciskDruku>Drukuj {co}</PrzyciskDruku>
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij podgląd" />} />
       </header>
-      <PodgladDruku ref={stol} nazwa="Podgląd kartek" kartka={co === 'klucz' ? A4_POZIOM : A4_PION} skala={Math.min(miejsce / KARTKA[co], 1)} gotowy={useKrojeWczytane()} klasaStolu={css.stol} klasaKartek={css.kartki}>
+      <PodgladDruku ref={stol} nazwa="Podgląd kartek" kartka={co === 'klucz' ? A4_POZIOM : A4_PION} skala={Math.min(miejsce / KARTKA[co], 1)} wersja={wersja} gotowy={useKrojeWczytane()} klasaStolu={css.stol} klasaKartek={css.kartki}>
           {co === 'kartki' ? warianty.map((w) => <Kartka key={w.numer} zadanie={zadanie} w={w} />) : <StronyKlucza zadanie={zadanie} warianty={warianty} />}
       </PodgladDruku>
     </>

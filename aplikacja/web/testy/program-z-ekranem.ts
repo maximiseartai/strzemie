@@ -1,6 +1,6 @@
 import { setImmediate as nastepnyObrot } from 'node:timers/promises';
 import { createRoot, flushSync } from '@react-three/fiber';
-import { createElement } from 'react';
+import { createElement, type RefObject } from 'react';
 import { vi } from 'vitest';
 import { z } from 'zod';
 import { zJson, type Json } from '@strzemie/edycja/json';
@@ -19,7 +19,9 @@ import { wykonaj } from '../src/agent/okno.ts';
 import type { Polecenie, Pulpit, Wiadomosc } from '../src/api/pulpit-umowa.ts';
 import { powrotStad } from '../src/api/obok.ts';
 import { jestZapisany, nowaKonstrukcja, otworzPlik, rozwiazKonflikt, useZapis, zapisz } from '../src/api/zapis.ts';
-import { drukuj, useGotowosc } from '../src/druk/gotowosc.ts';
+import { otworzKartki, zamknijKartki } from '../src/druk/okno-kartek.ts';
+import * as modulPowiadomien from '../src/api/powiadomienia.tsx';
+import { drukuj, usePodglad, type Podglad, type Wyjscie } from '../src/druk/zlecenia.ts';
 import { pokazWObliczeniach } from '../src/obrona/otworz.ts';
 import { silyNaStope } from '../src/slup/na-stope.ts';
 import { otworzSlupRamy, wrocDoRamy } from '../src/slup/otworz.ts';
@@ -162,8 +164,8 @@ class PamiecKarty implements Storage {
   clear(): void { this.wpisy.clear(); }
 }
 
-const Podglad = ({ gotowy }: { gotowy: boolean }): null => {
-  useGotowosc(gotowy);
+const OtwartyPodglad = (podglad: Podglad): null => {
+  usePodglad(podglad);
 
   return null;
 };
@@ -178,18 +180,29 @@ export interface Widac {
   readonly slup: boolean;
   readonly stopa: boolean;
   readonly kartki: StanKartek;
-  readonly wybieraPdf: string;
+  readonly doZapisania: number;
   readonly pytanieO: string;
   readonly skutek: string;
+  readonly wyszlo: readonly string[];
 }
 
 export type Cel = Pick<Widac, 'widok' | 'pytanieO'>;
+
+interface Wersja {
+  readonly tresc: Tresc;
+  readonly okno: Wydruk | null;
+  readonly zakres: number;
+}
+
+const ZDANIA = new Set(['Nic nie wydrukowano', 'Plik PDF nie powstał', 'Zamknięto podgląd', 'Najpierw wybierz, co chcesz policzyć', 'Najpierw coś narysuj']);
 
 const NIC = 'nic';
 
 const DZIAL = 'zginanie';
 
 const ODLOZONE = 'strzemie.czeka.';
+
+const elementNaNiby = () => ({ parentElement: null, append: () => undefined, setAttribute: () => undefined, remove: () => undefined });
 
 const trescKartek = (): Tresc => (wydruk() === null || wydruk() === 'notka' ? useProjekt.getState().projekt : dokument().tresc);
 
@@ -208,19 +221,31 @@ export class Program {
 
   private wybrana = false;
 
-  private ulozone: Tresc | null = null;
+  private sesjaPliku: number | null = null;
 
-  private otwarteOkno: Wydruk | null = null;
+  private ulozona: Wersja | null = null;
 
-  private pdf: { readonly tresc: Tresc; zmieniony: boolean } | null = null;
+  private wersja: Wersja = { tresc: projektStartowy(), okno: null, zakres: 0 };
+
+  private zakres = 0;
+
+  private readonly klikniete: Record<Wyjscie, Wersja[]> = { druk: [], pdf: [] };
+
+  private readonly wydania = new Set<Wersja>();
+
+  private piszePdf: { readonly kliknieta: Wersja | undefined; readonly gotowe: () => void } | null = null;
+
+  private readonly doZapisania: boolean[] = [];
+
+  private readonly wyszlo = new Set<string>();
+
+  private readonly kartkiNaStronie: RefObject<Element | null> = { current: null };
 
   private readonly moje = new Map<string, string>();
 
   private nrZmiany = 0;
 
   private skutek = NIC;
-
-  private zlecone: string[] = [];
 
   private wDrodze: Promise<void> | null = null;
 
@@ -231,26 +256,33 @@ export class Program {
   async uruchom(): Promise<void> {
     const pulpit: Pulpit = {
       sluchaj: (odbierz) => { this.polecenia = odbierz; },
-      zapiszPdf: () => {
-        this.zlecone = this.zlecone.filter((co) => co !== 'pdf');
-        this.pdf ??= { tresc: trescKartek(), zmieniony: false };
-      },
+      zapiszPdf: () => new Promise((gotowe) => { this.piszePdf = { kliknieta: this.klikniete.pdf.shift(), gotowe }; }),
       zapisane: () => undefined,
     };
 
     await this.react.configure({ gl: BEZ_KARTY_GRAFICZNEJ, frameloop: 'never', size: { width: 1, height: 1, top: 0, left: 0 } });
     vi.stubGlobal('pulpit', pulpit);
+    vi.spyOn(modulPowiadomien, 'powiadom').mockImplementation(({ tytul }) => {
+      if (ZDANIA.has(tytul)) this.wyszlo.add('zdanie');
+
+      if (tytul === 'Nic nie wydrukowano') this.klikniete.druk.pop();
+
+      if (tytul === 'Plik PDF nie powstał') this.klikniete.pdf.pop();
+
+      return { bezPrzycisku: () => undefined };
+    });
     const { sluchajPulpitu } = await import('../src/api/pulpit.ts');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), addEventListener: () => undefined, print: () => this.drukarka() });
-    vi.stubGlobal('document', { visibilityState: 'visible', activeElement: null, querySelector: () => (useWidok.getState().notka ? {} : null) });
+    vi.stubGlobal('document', this.strona());
+    this.kartkiNaStronie.current = document.createElement('div');
 
     for (const pole of ['HTMLElement', 'HTMLTextAreaElement', 'HTMLInputElement']) vi.stubGlobal(pole, EventTarget);
     vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => this.klatki.push(f));
     vi.stubGlobal('fetch', this.serwer.odpowiedz);
     vi.stubGlobal('localStorage', this.pamiec);
     vi.stubGlobal('sessionStorage', new PamiecKarty());
-    sluchajPulpitu(() => useWidok.setState({ notka: true }));
+    sluchajPulpitu();
     await this.odNowa();
   }
 
@@ -266,7 +298,12 @@ export class Program {
     this.moje.clear();
     this.pamiec.clear();
     this.skutek = NIC;
-    [this.wybrana, this.ulozone, this.pdf, this.zlecone, this.wDrodze, this.dokad] = [false, null, null, [], null, null];
+    this.piszePdf?.gotowe();
+    this.doZapisania.length = 0;
+    [this.klikniete.druk, this.klikniete.pdf] = [[], []];
+    this.wyszlo.clear();
+    this.sesjaPliku = null;
+    [this.wybrana, this.ulozona, this.piszePdf, this.wDrodze, this.dokad] = [false, null, null, null, null];
     useZapis.setState({ okno: null, lista: null, brak: null, odrzucony: false, konflikt: null });
     ustaw({ otwierany: null });
     otworzUklad(RAMA);
@@ -288,35 +325,39 @@ export class Program {
   zamknij(): void {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   }
 
   async krok(akcja: Akcja, cel: Cel): Promise<Widac> {
     this.skutek = NIC;
-    const przed = trescKartek();
+    this.wyszlo.clear();
     const trwa = KROKI[akcja](this, cel);
 
     if (trwa) await trwa;
 
-    if (this.pdf && trescKartek() !== przed) this.pdf.zmieniony = true;
     this.pokazKartki();
     this.sprawdzMojeZmiany();
-    const po = this.widac();
 
-    return this.kartki() === 'ukladaja' && this.zlecone.length > 1 && vi.getTimerCount() === 0 ? { ...po, skutek: this.poUlozeniuKartek() } : po;
+    return this.widac();
   }
 
   widac(): Widac {
     const { uklad, pret, slup, stopa } = useUklad.getState();
     const { strona, widok } = useWidok.getState();
-    const belka = dokument().tresc.nazwa === Z_PLIKU ? 'z pliku' : this.wybrana ? 'belka' : 'startowa';
+    const belka = dokument().sesja === this.sesjaPliku ? 'z pliku' : this.wybrana ? 'belka' : 'startowa';
     const zPretow = uklad && (uklad.prety.length === 0 ? 'pusta' : jestSamymSlupem(uklad) ? 'slup' : uklad.prety.length > 1 ? 'rama' : powrotStad() ? 'stopa' : 'stopa bez powrotu');
 
     const dok = pret ? 'rama' : (zPretow ?? belka);
 
     return {
       dok, strona: strona === 'belka' ? 'dokument' : strona, widok, pret: pret !== null, slup: slup !== null, stopa: stopa !== null,
-      kartki: this.kartki(), wybieraPdf: this.pdf === null ? 'nie' : this.pdf.zmieniony ? 'po zmianie' : 'tak', pytanieO: useZapis.getState().konflikt === null ? 'nic' : dok, skutek: this.skutek,
+      kartki: this.kartki(), doZapisania: this.doZapisania.length, pytanieO: useZapis.getState().konflikt === null ? 'nic' : dok, skutek: this.skutek, wyszlo: [...this.wyszlo].toSorted(),
     };
+  }
+
+  async otwieraszPlik(): Promise<void> {
+    await otworzPlik(new File([JSON.stringify({ ...projektStartowy(), nazwa: Z_PLIKU })], 'z-pliku.json'));
+    this.sesjaPliku = dokument().sesja;
   }
 
   wybierasz(): void {
@@ -328,30 +369,36 @@ export class Program {
     this.polecenia({ polecenie });
   }
 
-  zlec(co: 'druk' | 'pdf'): void {
-    this.zlecone.push(co);
+  zlec(co: Wyjscie): void {
+    this.klikniete[co].push(this.wersja);
 
     if (co === 'druk') drukuj();
     else this.menu('zapiszPdf');
-
   }
 
   ulozKartki(): void {
-    this.ulozone = trescKartek();
+    this.ulozona = this.wersja;
   }
 
   zmienZakres(): void {
-    this.ulozone = null;
+    this.zakres += 1;
+  }
+
+  async pdfWPamieci(): Promise<void> {
+    const wPliku = [...this.wydania].at(-1) ?? this.wersja;
+    const { kliknieta, gotowe } = wymagany(this.piszePdf, 'PDF w toku');
+    this.piszePdf = null;
+    this.doZapisania.push(wPliku === kliknieta);
+    gotowe();
+    await nastepnyObrot();
   }
 
   wybierzMiejsceNaPdf(): void {
-    const { tresc, zmieniony } = wymagany(this.pdf, 'okno zapisu PDF');
-    this.skutek = !zmieniony && this.kartki() === 'gotowe' && tresc === trescKartek() ? 'pdf' : 'pdf inny niz podglad';
-    this.pdf = null;
+    this.wyszlo.add(this.doZapisania.shift() ? 'pdf' : 'pdf inny niz podglad');
   }
 
   zrezygnujZPdf(): void {
-    this.pdf = null;
+    this.doZapisania.shift();
   }
 
   stanObraz(): void {
@@ -454,32 +501,35 @@ export class Program {
   }
 
   private kartki(): StanKartek {
-    return useWidok.getState().notka ? (this.ulozone === trescKartek() ? 'gotowe' : 'ukladaja') : 'brak';
+    return useWidok.getState().notka ? (this.ulozona === this.wersja ? 'gotowe' : 'ukladaja') : 'brak';
   }
 
   private pokazKartki(): void {
-    const { notka } = useWidok.getState();
+    const okno = useWidok.getState().notka ? wydruk() : null;
+    const tresc = trescKartek();
 
-    const okno = notka ? (wydruk() ?? 'notka') : null;
-
-    if (!notka) this.ulozone = null;
-
-    if (okno !== this.otwarteOkno && vi.getTimerCount() === 0) this.zlecone = [];
-    this.otwarteOkno = okno;
-    flushSync(() => this.react.render(okno === null ? null : createElement(Podglad, { key: okno, gotowy: this.kartki() === 'gotowe' })));
+    if (tresc !== this.wersja.tresc || okno !== this.wersja.okno || this.zakres !== this.wersja.zakres) this.wersja = { tresc, okno, zakres: this.zakres };
+    const { wersja, kartkiNaStronie: kartki } = this;
+    flushSync(() => this.react.render(okno === null ? null : createElement(OtwartyPodglad, { key: okno, wersja, gotowy: this.kartki() === 'gotowe', kartki })));
   }
 
   private drukarka(): void {
-    this.zlecone = this.zlecone.filter((co) => co !== 'druk');
-    this.skutek = { gotowe: 'druk', ukladaja: 'druk nieulozony', brak: 'druk bez kartek' }[this.kartki()];
+    if (this.kartki() !== 'gotowe') this.wyszlo.add(`druk, a kartki: ${this.kartki()}`);
+    else this.wyszlo.add(this.klikniete.druk.shift() === this.wersja ? 'druk' : 'druk innej wersji');
   }
 
-  private poUlozeniuKartek(): string {
-    this.ulozKartki();
-    this.pokazKartki();
-    vi.runAllTimers();
-
-    return this.zlecone.length === 0 ? NIC : 'zgubione zlecenie';
+  private strona() {
+    return {
+      visibilityState: 'visible', activeElement: null, createElement: elementNaNiby,
+      importNode: elementNaNiby,
+      body: {
+        append: (korzen: { remove: () => void }) => {
+          const { wersja } = this;
+          this.wydania.add(wersja);
+          korzen.remove = () => void this.wydania.delete(wersja);
+        },
+      },
+    };
   }
 
   private sprawdzMojeZmiany(): void {
@@ -566,7 +616,7 @@ const KROKI = {
   },
   Cofasz: () => cofaszDoPustejKartki(cofnijNaEkranie),
   CofaszPodKartkami: (p) => cofaszDoPustejKartki(() => p.menu('cofnij')),
-  OtwieraszPlik: () => otworzPlik(new File([JSON.stringify({ ...projektStartowy(), nazwa: Z_PLIKU })], 'z-pliku.json')),
+  OtwieraszPlik: (p) => p.otwieraszPlik(),
   ZmieniaszZakladke: (_, { widok }) => otworzZakladke(wymagany(ZAKLADKI.get(widok), 'zakładka')),
   OtwieraszRygielZRysunku: (p) => {
     p.stanObraz();
@@ -589,15 +639,16 @@ const KROKI = {
   WracaszZRygla: () => zamknijPret(),
   WracaszZeSlupa: () => wrocDoRamy(),
   WracaszZeStopy: () => wroc(),
-  OtwieraszKartki: () => useWidok.setState({ notka: true }),
-  MenuOtwieraKartki: (p) => p.menu('drukuj'),
+  KlikaszDrukujWNaglowku: () => otworzKartki(),
+  MenuDrukuje: (p) => p.menu('drukuj'),
   KlikaszDrukuj: (p) => p.zlec('druk'),
-  MenuZapisujePdf: (p) => p.zlec('pdf'),
+  ZapisujeszPdf: (p) => p.zlec('pdf'),
   KartkiUlozone: (p) => p.ulozKartki(),
-  RuszaZlecenie: () => void vi.advanceTimersToNextTimer(),
+  RuszajaZlecenia: () => void vi.advanceTimersToNextTimer(),
+  PdfWPamieci: (p) => p.pdfWPamieci(),
   ZmieniaszZakres: (p) => p.zmienZakres(),
   AgentZmieniaDokument: () => agentZmienia(),
-  ZamykaszKartki: () => useWidok.setState({ notka: false }),
+  ZamykaszKartki: () => zamknijKartki(),
   WybieraszMiejsceNaPdf: (p) => p.wybierzMiejsceNaPdf(),
   RezygnujeszZPdf: (p) => p.zrezygnujZPdf(),
   ZmieniaszOsobny: (p) => p.nazwijPoSwojemu(),
