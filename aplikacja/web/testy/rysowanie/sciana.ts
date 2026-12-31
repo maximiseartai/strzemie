@@ -6,6 +6,7 @@ import { useKamera } from '../../src/kamera/ekran.ts';
 import { KLAWISZ, useKlawisze, wybierzNarzedzie } from '../../src/powierzchnia/klawisze.ts';
 import { Plotno } from '../../src/powierzchnia/Plotno.tsx';
 import { naEkran } from '../../src/powierzchnia/przestrzen.ts';
+import { rozmiesc } from '../../src/powierzchnia/rozmieszczenie.ts';
 import { ekran, odNowa, type Narzedzie } from '../../src/powierzchnia/stan.ts';
 import { pokazCalosc, ustawMiejsce } from '../../src/powierzchnia/widok.ts';
 import { wartoscObciazenia } from '../../src/powierzchnia/wpisy.ts';
@@ -85,7 +86,7 @@ export const ekranSciany: Ekran = {
 
     return {
       narzedzie: narzedzie === null ? 'brak' : (NAZWY.get(narzedzie) ?? narzedzie), pioro: pioro.length > 0, domkniety: false, wybrane: coWybrane(),
-      krok: usePowierzchnia.getState().gest !== null, pole: wpis === null ? 'brak' : wpis.nazwa === 'Wymiary' ? 'dlugosc' : 'wartosc', prety: sciana().obrys.length > 0,
+      krok: usePowierzchnia.getState().gest !== null, pole: wpis === null ? 'brak' : wpis.nazwa === 'Wymiary' ? 'dlugosc' : 'wartosc', prety: sciana().obrys.length > 0, usunieta: false,
     };
   },
   ile: () => ({ podpory: sciana().podpory.length, przeguby: 0, obciazenia: sciana().obciazenia.map((o) => ({ id: o.id, rodzaj: o.rodzaj === 'sila' ? 'sila' : 'rozlozone', wartosc: wartoscObciazenia(o).v })) }),
@@ -102,27 +103,32 @@ export const ekranSciany: Ekran = {
 
     return narzedzie === 'obrys' ? 'pret' : 'stawia';
   },
-  wcisnij: (trzyma, najpierwNajedz) => {
-    if (trzyma === 'pret' && ekran().pioro.length === 0) poczatek = sciana().obrys.length === 0 ? { x: 0, y: 0 } : wolneMiejsce();
-    const px = trzyma === 'rzecz' ? naEkranie(sciana().obrys[2] ?? nieMa()) : trzyma === 'stawia' ? naKrawedzi() : trzyma === 'tlo' ? ([1150, 780] as const) : naEkranie(ekran().pioro.length === 0 ? poczatek : nastepnyRog());
+  wcisnij: (trzyma, cel) => {
+    const od = ekran().pioro.at(-1);
 
-    if (najpierwNajedz) mysz.najedz(plotno(), px);
+    if (trzyma === 'pret' && ekran().pioro.length === 0) poczatek = sciana().obrys.length === 0 ? { x: 0, y: 0 } : wolneMiejsce();
+    const px = cel === 'toSamo' && od ? naEkranie(od) : trzyma === 'rzecz' ? naEkranie(sciana().obrys[2] ?? nieMa()) : trzyma === 'stawia' ? naKrawedzi() : trzyma === 'tlo' ? ([1150, 780] as const) : naEkranie(ekran().pioro.length === 0 ? poczatek : nastepnyRog());
+
+    mysz.najedz(plotno(), px);
     mysz.wcisnij(plotno(), px);
   },
   rusz: (trzyma) => {
     const [x, y] = mysz.gdzie();
     mysz.najedz(plotno(), trzyma === 'rzecz' ? naEkranie(dokad()) : trzyma === 'pret' ? naEkranie(nastepnyRog()) : [x, y + 20]);
   },
-  pusc: (cel) => {
-    const od = ekran().pioro.at(-1);
-    mysz.pusc(plotno(), cel === 'toSamo' && od ? naEkranie(od) : mysz.gdzie());
-  },
+  pusc: () => mysz.pusc(plotno()),
   otworzPole: nieMa,
   wpisz: () => {
-    const wartosc = ekran().zaznaczone?.co === 'obciazenie';
-    klawisz(wartosc ? '2' : '0');
-    wpiszWPole(wartosc ? liczba() : sciana().obrys.length === 0 ? `${SZEROKOSC} ${WYSOKOSC}` : '0,6 0,8');
+    klawisz('2');
+    wpiszWPole(ekran().wpis?.nazwa === 'Wartość' ? liczba() : sciana().obrys.length === 0 ? `${SZEROKOSC} ${WYSOKOSC}` : '0,6 0,8');
   },
   enter: () => klawisz('Enter'),
   escWPolu: () => klawisz('Escape'),
 };
+
+export function chwycPodpore(): void {
+  const [podpora] = rozmiesc(sciana(), useKamera.getState(), false, null).podpory;
+  const { pole } = podpora ?? nieMa();
+  mysz.wcisnij(plotno(), [(pole.x0 + pole.x1) / 2, (pole.y0 + pole.y1) / 2]);
+  mysz.najedz(plotno(), [(pole.x0 + pole.x1) / 2 + 60, (pole.y0 + pole.y1) / 2 + 60]);
+}

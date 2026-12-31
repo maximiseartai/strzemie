@@ -1,6 +1,5 @@
 /** Kreska przez ścianę albo płytę, a na niej wykres: jak naprawdę rozkłada się naprężenie na wysokości ściany i moment na szerokości płyty. */
-import { useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { flushSync } from 'react-dom';
+import { useMemo, useRef, type KeyboardEvent } from 'react';
 import { przecietaPlyta, przecietaTarcza, type Powierzchnia, type Przeciecie, type Punkt } from '@strzemie/powierzchnie';
 import { zapis, zJednostka } from '../format.ts';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
@@ -13,6 +12,8 @@ import { doCm, obszar } from '@strzemie/edycja/powierzchnia';
 import { ekran, ustaw, useEkran } from './stan.ts';
 import { useWynik, znajdz } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
+import { Chwytany } from '../gest/Chwytany.tsx';
+import type { Ruchy } from '../gest/useCiagniecie.ts';
 import css from './wykresy.module.css';
 import cssRysunku from '../uklad/rysunek.module.css';
 import { wPare, wymagane } from '@strzemie/silnik/krotki';
@@ -38,10 +39,12 @@ export function WykresPowierzchni() {
   return <Kreska p={p} w={dobry} />;
 }
 
+const pusc = () => ustaw({ ciagnie: null });
+
 function Kreska({ p, w }: { p: Powierzchnia; w: Policzone }) {
   const [podlacz, { szer, wys }, ref] = useRozmiar();
   const kreska = useEkran((s) => s.kreska);
-  const wReku = useRef<{ ktory: 0 | 1 | 'cala'; od: Punkt; start: readonly [Punkt, Punkt] } | null>(null);
+  const chwyt = useRef<{ od: Punkt; start: readonly [Punkt, Punkt] }>({ od: { x: 0, y: 0 }, start: kreska });
   const c = obszar(p.obrys);
   const [L, H] = [c.x1 - c.x0, c.y1 - c.y0];
   const s = Math.max(Math.min((szer - 2 * (ZAPAS.x)) / L, (wys - 2 * (ZAPAS.y)) / H), 1);
@@ -65,19 +68,22 @@ function Kreska({ p, w }: { p: Powierzchnia; w: Policzone }) {
     if (Math.hypot((nowy.x - drugi.x) * L, (nowy.y - drugi.y) * H) < 0.2) return;
     ustaw({ kreska: ktory === 0 ? [nowy, drugi] : [drugi, nowy] });
   };
-  const gdzie = (e: PointerEvent): Punkt => { const r = wymagane(ref.current, 'element strony').getBoundingClientRect(); return zPx(e.clientX - r.left, e.clientY - r.top); };
-  const nacisnij = (ktory: 0 | 1 | 'cala') => (e: PointerEvent<SVGElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    wReku.current = { ktory, od: gdzie(e), start: ekran().kreska };
-    ustaw({ ciagnie: 'kreska' });
-  };
-  const rusz = (e: PointerEvent) => {
-    const q = wReku.current;
-    if (!q) return;
-    const m = gdzie(e);
-    flushSync(() => przesun(q.ktory, q.start, { x: m.x - q.od.x, y: m.y - q.od.y }, e.altKey));
-  };
-  const pusc = () => { wReku.current = null; ustaw({ ciagnie: null }); };
+  const gdzie = (e: { readonly clientX: number; readonly clientY: number }): Punkt => { const r = wymagane(ref.current, 'element strony').getBoundingClientRect(); return zPx(e.clientX - r.left, e.clientY - r.top); };
+  const ruchy = (ktory: 0 | 1 | 'cala'): Ruchy<SVGGElement> => ({
+    zacznij: (e) => {
+      const { kreska: start } = ekran();
+      chwyt.current = { od: gdzie(e), start };
+      ustaw({ ciagnie: 'kreska' });
+
+      return () => ustaw({ kreska: start, ciagnie: null });
+    },
+    rusz: (e) => {
+      const { od, start } = chwyt.current;
+      const m = gdzie(e);
+      przesun(ktory, start, { x: m.x - od.x, y: m.y - od.y }, e.altKey);
+    },
+    pusc,
+  });
   const klawisz = (ktory: 0 | 1 | 'cala') => (e: KeyboardEvent) => {
     const r = KROKI_STRZALEK.get(e.key);
 
@@ -87,7 +93,7 @@ function Kreska({ p, w }: { p: Powierzchnia; w: Policzone }) {
     const o = e.shiftKey ? 0.5 : e.altKey ? 0.01 : 0.1;
     przesun(ktory, ekran().kreska, { x: r.x * o, y: r.y * o }, true);
   };
-  const uchwyt = (ktory: 0 | 1 | 'cala', nazwa: string) => ({ onPointerDown: nacisnij(ktory), onPointerMove: rusz, onPointerUp: pusc, onPointerCancel: pusc, onKeyDown: klawisz(ktory), tabIndex: 0, role: 'slider', 'aria-label': nazwa, 'aria-valuenow': doCm(ktory === 'cala' ? (a.x + b.x) / 2 : (ktory === 0 ? a : b).x), 'aria-valuetext': miejsceSlownie(ktory === 'cala' ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : (ktory === 0 ? a : b)) });
+  const uchwyt = (ktory: 0 | 1 | 'cala', nazwa: string) => ({ ruchy: ruchy(ktory), onKeyDown: klawisz(ktory), tabIndex: 0, role: 'slider', 'aria-label': nazwa, 'aria-valuenow': doCm(ktory === 'cala' ? (a.x + b.x) / 2 : (ktory === 0 ? a : b).x), 'aria-valuetext': miejsceSlownie(ktory === 'cala' ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : (ktory === 0 ? a : b)) });
   const petle = petleZ(p);
   const sciezka = petle.map((n) => `M${n.map((q) => E(q).map((v) => Math.round(v * 10) / 10).join(' ')).join('L')}Z`).join('');
   const [A, B] = [E(a), E(b)];
@@ -105,8 +111,8 @@ function Kreska({ p, w }: { p: Powierzchnia; w: Policzone }) {
             <path className={rysunek.dodatnie ? (p.praca === 'tarcza' ? css.rozciaganie : css.moment) : ''} d={rysunek.dodatnie} />
             <path className={p.praca === 'tarcza' ? css.sciskanie : css.moment} d={rysunek.ujemne} />
             <line className={css.kreska} x1={A[0]} y1={A[1]} x2={B[0]} y2={B[1]} />
-            <line className={css.chwytKreski} x1={A[0]} y1={A[1]} x2={B[0]} y2={B[1]} {...uchwyt('cala', 'Kreska')} />
-            {([{ i: 0, koniec: A }, { i: 1, koniec: B }] as const).map(({ i, koniec: [x, y] }) => <g key={i} className={css.uchwyt} {...uchwyt(i, `Koniec kreski ${i + 1}`)}><circle className={css.pole2} cx={x} cy={y} r={20} /><circle className={cssRysunku.wezel} cx={x} cy={y} r={6} /></g>)}
+            <Chwytany className={css.chwytKreski} {...uchwyt('cala', 'Kreska')}><line x1={A[0]} y1={A[1]} x2={B[0]} y2={B[1]} /></Chwytany>
+            {([{ i: 0, koniec: A }, { i: 1, koniec: B }] as const).map(({ i, koniec: [x, y] }) => <Chwytany key={i} className={css.uchwyt} {...uchwyt(i, `Koniec kreski ${i + 1}`)}><circle className={css.pole2} cx={x} cy={y} r={20} /><circle className={cssRysunku.wezel} cx={x} cy={y} r={6} /></Chwytany>)}
             {rysunek.podpisy.map((q) => <text key={q.tekst + q.x} className={css.wartosc} x={Math.min(Math.max(q.x, 30), szer - 30)} y={q.y} textAnchor="middle">{q.tekst}</text>)}
           </svg>
         ) : null}

@@ -14,6 +14,7 @@ export interface NaRysunku {
   readonly krok: boolean;
   readonly pole: string;
   readonly prety: boolean;
+  readonly usunieta: boolean;
 }
 
 export interface Ile {
@@ -36,16 +37,16 @@ export interface Ekran {
   readonly ile: () => Ile;
   readonly wybierz: (narzedzie: string) => void;
   readonly coChwyci: (cel: string) => Trzyma;
-  readonly wcisnij: (trzyma: Trzyma, najpierwNajedz: boolean) => void;
+  readonly wcisnij: (trzyma: Trzyma, cel: string) => void;
   readonly rusz: (trzyma: Trzyma) => void;
-  readonly pusc: (cel: string, trzyma: Trzyma) => void;
+  readonly pusc: () => void;
   readonly otworzPole: () => void;
-  readonly wpisz: (trzyma: Trzyma) => void;
+  readonly wpisz: () => void;
   readonly enter: () => void;
   readonly escWPolu: () => void;
 }
 
-export const BEZ_NARZEDZI = { narzedzie: 'brak', pioro: false, domkniety: false, wybrane: 'nic', prety: true } as const;
+export const BEZ_NARZEDZI = { narzedzie: 'brak', pioro: false, domkniety: false, wybrane: 'nic', prety: true, usunieta: false } as const;
 
 export const NIC_NIE_STANELO: Ile = { podpory: 0, przeguby: 0, obciazenia: [] };
 

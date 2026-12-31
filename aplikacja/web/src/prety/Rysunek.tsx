@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { licaPodpor, oparcieWModelu, oparta, zamocowana, type Model, type Pozycja, type SlupPrzyPodporze, type SlupyPodpor, type Wykaz } from '@strzemie/silnik';
 import { zapis } from '../format.ts';
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
+import { stukniecie } from '../gest/bez-ruchu.ts';
 import css from './prety.module.css';
 import { gruboscSciany, PODPORA, ulozPrzekroj, wWidoku, type Przekroj, type UkladPrzekroju, type UkladWidoku } from './uklad.ts';
 import { kolejnePary, wymagane } from '@strzemie/silnik/krotki';
@@ -37,7 +38,7 @@ export const pozycjaNr = ({ pozycje }: Wykaz, nr: number): Pozycja => wymagane(p
 export const wskazuje = (nr: number, { nr: wskazany, onWskaz }: Wskazywanie, indeksGrupy?: number) => ({
   onPointerEnter: (e: { pointerType: string }) => { if (e.pointerType === 'mouse') onWskaz(nr, indeksGrupy); },
   onPointerLeave: (e: { pointerType: string }) => { if (e.pointerType === 'mouse') onWskaz(null); },
-  onPointerUp: (e: { pointerType: string }) => { if (e.pointerType !== 'mouse') onWskaz(wskazany === nr ? null : nr, indeksGrupy); },
+  onPointerDown: stukniecie(() => onWskaz(wskazany === nr ? null : nr, indeksGrupy)),
 });
 
 function Czesc({ nr, grupa, wskazywanie, wyrozniona = false, children }: { nr: number; grupa?: number; wskazywanie: Wskazywanie | undefined; wyrozniona?: boolean; children: ReactNode }) {

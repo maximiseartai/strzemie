@@ -1,4 +1,5 @@
 /** Belka 3D połączona ze stanem aplikacji: mapa kolorów, przecięcie, ugięcie, przeciąganie i pękanie. */
+import type { KoniecRuchu } from './most.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { domyslnaPodloga, powiekszenieSkrecenia, zbudujModel, type PolaStanu } from '@strzemie/silnik';
 import { dodaj, dodajPrzegub, edytuj, LIMITY } from '../dane/edycja.ts';
@@ -132,9 +133,13 @@ function nowyPrzegub(x: number): void {
   if ((useProjekt.getState().projekt.belka.przeguby?.length ?? 0) < LIMITY.przeguby) dodaj('przegub', (p) => dodajPrzegub(p, x));
 }
 
-function przesun(z: Zaznaczenie, x: number, koniec: boolean): void {
-  zmienProjekt((p) => przesunElement(p, z, x), `przesun:${z.id}`);
-  if (koniec) zakonczGest();
+function przesun(z: Zaznaczenie, x: number, koniec: KoniecRuchu): void {
+  const krok = `przesun:${z.id}`;
+
+  if (koniec === 'odwolaj') return odwolajGestBelki(krok);
+  zmienProjekt((p) => przesunElement(p, z, x), krok);
+
+  if (koniec === 'tak') zakonczGest();
 }
 
 /** Zawsze od belki sprzed ruchu, więc przejście przez pion nie gubi wysokości ani „działa w obie strony”. */

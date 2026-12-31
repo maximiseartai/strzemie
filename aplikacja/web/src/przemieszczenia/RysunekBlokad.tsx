@@ -2,7 +2,7 @@
  * Układ podstawowy metody przemieszczeń do ręki. W węźle stoi blokada z ramieniem: obraca się razem z ręką, a pręty wyginają się za nią.
  * Łuk przy węźle to moment, którym blokada go trzyma. Maleje, w miarę jak węzeł dochodzi do swojego położenia, i znika.
  */
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Uklad } from '@strzemie/uklady';
 import { kierunekPodpory, przyczynaObciazenia, reakcjeBlokad, rownaniaPrzemieszczen, stanPrzy, type MetodaPrzemieszczen } from '@strzemie/metody';
@@ -16,7 +16,8 @@ import { Powiekszenie } from './Powiekszenie.tsx';
 import {
   dobierzPowiekszenie, lamana, Nazwy, Obciazenia, Odksztalcona, okragle, Podpis, Podpory, pretNaEkranie, przesuniecieWezla, Schemat, Wymiary, wysokoscPieter, type Punkt, type Rzut,
 } from './rysunek/index.ts';
-import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { ustaw, usePrzemieszczenia, zapamietaj } from './stan.ts';
+import { useCiagniecie } from '../gest/useCiagniecie.ts';
 import css from './przemieszczenia.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
 import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
@@ -99,8 +100,7 @@ function Blokada({ i, m, z, R, czesc, zNapisem, rzut, szer, powiekszenie, przesu
 }) {
   const niewiadoma = wymagane(m.niewiadome[i], 'niewiadoma');
   const { uklad } = m;
-  const [trzymany, ustawTrzymany] = useState(false);
-  const start = useRef<{ x: number; y: number; z: number; kat: number } | null>(null);
+  const start = useRef({ x: 0, y: 0, z: 0, kat: 0 });
   const nr = uklad.wezly.findIndex((w) => w.id === niewiadoma.wezel);
   const wezel = wymagane(uklad.wezly[nr], 'węzeł');
   const obrot = niewiadoma.co === 'obrot';
@@ -123,24 +123,21 @@ function Blokada({ i, m, z, R, czesc, zNapisem, rzut, szer, powiekszenie, przesu
   const nadaj = (nowe: number) => flushSync(() => ustaw({ z: z.map((q, k) => (k === i ? nowe : q)) }));
   /** Zatrzaskuje się tylko pod ręką. Krok z klawiatury jest mniejszy od zapadki i nigdy by z niej nie wyszedł. */
   const zZapadka = (nowe: number) => nadaj(Math.abs((nowe - puszcza) * pxNa) < ZAPADKA ? puszcza : nowe);
-  const kat = (e: PointerEvent<SVGGElement>) => { const r = ramkaRysunku(e); return Math.atan2(e.clientY - r.top - srodek[1], e.clientX - r.left - srodek[0]); };
-  const chwyc = (e: PointerEvent<SVGGElement>) => {
-    if (e.button !== 0 || !e.isPrimary) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    e.currentTarget.focus({ preventScroll: true });
-    start.current = { x: e.clientX, y: e.clientY, z: v, kat: kat(e) - alfa };
-    ustawTrzymany(true);
-  };
-  const prowadz = (e: PointerEvent<SVGGElement>) => {
-    const s = start.current;
-    if (!s) return;
-    if (!obrot) { zZapadka(s.z + ((e.clientX - s.x) * kierunek[0] + (e.clientY - s.y) * kierunek[1]) / pxNa); return; }
-    const nowy = Math.atan2(Math.sin(kat(e) - s.kat), Math.cos(kat(e) - s.kat));
-    zZapadka(Math.tan(Math.min(Math.max(nowy, -1.2), 1.2)) / powiekszenie);
-  };
-  const pusc = () => { start.current = null; ustawTrzymany(false); };
-  // Ostatni ruch palca bywa dostarczony dopiero razem z puszczeniem.
-  const odloz = (e: PointerEvent<SVGGElement>) => { prowadz(e); pusc(); };
+  const kat = (e: Pick<PointerEvent<SVGGElement>, 'clientX' | 'clientY' | 'currentTarget'>) => { const r = ramkaRysunku(e); return Math.atan2(e.clientY - r.top - srodek[1], e.clientX - r.left - srodek[0]); };
+  const { trzymany, onPointerDown } = useCiagniecie<SVGGElement>({
+    zacznij: (e) => {
+      e.currentTarget.focus({ preventScroll: true });
+      start.current = { x: e.clientX, y: e.clientY, z: v, kat: kat(e) - alfa };
+
+      return zapamietaj();
+    },
+    rusz: (e) => {
+      const s = start.current;
+      if (!obrot) return zZapadka(s.z + ((e.clientX - s.x) * kierunek[0] + (e.clientY - s.y) * kierunek[1]) / pxNa);
+      const nowy = Math.atan2(Math.sin(kat(e) - s.kat), Math.cos(kat(e) - s.kat));
+      zZapadka(Math.tan(Math.min(Math.max(nowy, -1.2), 1.2)) / powiekszenie);
+    },
+  });
   const klawisz = (e: KeyboardEvent) => {
     const krok = (e.shiftKey ? 10 : 1) / pxNa;
     const nowe = { ArrowRight: v + krok, ArrowDown: v + krok, ArrowLeft: v - krok, ArrowUp: v - krok, Home: 0, End: puszcza }[e.key];
@@ -165,7 +162,7 @@ function Blokada({ i, m, z, R, czesc, zNapisem, rzut, szer, powiekszenie, przesu
       {nic ? <circle className={css.zamknieta} cx={srodek[0]} cy={srodek[1]} r={obrot ? 7 : 10} pointerEvents="none" /> : obrot ? <LukMomentu srodek={srodek} kierunek={wezel.podpora ? wolny : [-wolny[0], -wolny[1]]} czesc={czesc} /> : <SilaPodpory srodek={srodek} kierunek={kierunek} bok={bok} czesc={czesc} />}
       <g
         role="slider" tabIndex={0} aria-label={obrot ? `Blokada obrotu w ${niewiadoma.wezel}` : `Dodana podpora w ${niewiadoma.wezel}`} aria-valuemin={-1e6} aria-valuemax={1e6} aria-valuenow={Math.round(v * 1e6) / 1e3}
-        aria-valuetext={`${tekst}, ${trzyma}`} className={css.silaX} data-trzymany={trzymany || undefined} onPointerDown={chwyc} onPointerMove={prowadz} onPointerUp={odloz} onPointerCancel={pusc} onKeyDown={klawisz}
+        aria-valuetext={`${tekst}, ${trzyma}`} className={css.silaX} data-trzymany={trzymany || undefined} onPointerDown={onPointerDown} onKeyDown={klawisz}
       >
         {obrot ? <Klin srodek={srodek} uchwyt={uchwyt} /> : <DodanaPodpora srodek={srodek} uchwyt={uchwyt} kierunek={kierunek} bok={bok} />}
         <circle className={css.poleChwytu} cx={uchwyt[0]} cy={uchwyt[1]} r={22} />

@@ -1,10 +1,9 @@
 /** Konstrukcja, która przemieszcza się naprawdę, z punktem do prowadzenia po prętach. Przy punkcie stoi, o ile się przesunął i obrócił. */
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useMemo, useRef, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { bezResztek, osOdksztalcona, skalaRuchu, type Policzony, type SkalaRuchu } from '@strzemie/uklady';
 import { kierunkiPunktu, obrotPrzekroju, obrotPrzyPrzegubie, odPrzyczyn, przyczynaObciazenia, stronaKierunku, type Kierunek, type Punkt } from '@strzemie/metody';
 import { grot } from '../schemat/ksztalty.ts';
-import { PROG_RUCHU } from '../ui/kursor.tsx';
 import { otworzKrok } from './Krok.tsx';
 import { dana, literaRuchu, nazwaKierunku, ruch, ruchSlowami } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
@@ -12,7 +11,10 @@ import { jestBelka, Plotno } from './Plotno.tsx';
 import { PodpisyPretow } from './Podpisy.tsx';
 import { Powiekszenie } from './Powiekszenie.tsx';
 import { dobierzPowiekszenie, najblizszyPunkt, Nazwy, Obciazenia, Odksztalcona, Podpory, pretNaEkranie, punktPreta, Schemat, Wymiary, wysokoscPieter, type Rzut } from './rysunek/index.ts';
-import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { ustaw, usePrzemieszczenia, zapamietaj } from './stan.ts';
+import { Chwytany } from '../gest/Chwytany.tsx';
+import type { Ruch } from '../gest/useCiagniecie.ts';
+import { useWReku } from '../gest/w-reku.ts';
 import { stopnie, wypadkowa, type Kierunkowa } from './Wypadkowa.tsx';
 import css from './przemieszczenia.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
@@ -66,13 +68,12 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
     k === 'poziomo' ? przesuniecie[0] : k === 'pionowo' ? -przesuniecie[1] : stronaKierunku(k) !== null && 'wezel' in punkt ? obrotPrzyPrzegubie(wynik, stan, punkt.wezel, k) : obrotPrzekroju(wynik, stan, m.nr, srodek)])), [uklad, wynik, stan, punkt, przesuniecie, m.nr, srodek]);
 
   const chwyt = useRef<SVGGElement>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const [trzymany, ustawTrzymany] = useState(false);
+  const trzymany = useWReku((s) => s.co !== null);
   const belka = jestBelka(uklad);
   const pietra = wysokoscPieter(uklad);
   const margines = { gora: (belka ? 84 : 72) + pietra + (0), prawo: belka ? 40 : 112, dol: belka ? 158 : 84, lewo: belka ? 40 : 84 };
 
-  const wskaz = (e: PointerEvent<SVGElement>, rzut: Rzut) => {
+  const wskaz = (e: Ruch<SVGElement>, rzut: Rzut) => {
     const r = ramkaRysunku(e);
     const q = najblizszyPunkt(uklad, rzut, [e.clientX - r.left, e.clientY - r.top]);
     const p = wymagane(wynik.model.prety[q.pret], 'pręt');
@@ -128,21 +129,18 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
         const [px, py] = [x + przesuniecie[0] * k, y - przesuniecie[1] * k];
         return (
           <g>
-            <rect
-              width={szer} height={wys} className={css.tlo}
-              onPointerDown={(e) => {
-                if (e.button !== 0 || !e.isPrimary) return;
-                start.current = { x: e.clientX, y: e.clientY };
+            <Chwytany
+              ruchy={{
+                zacznij: () => () => undefined,
+                rusz: () => undefined,
               }}
-              onPointerUp={(e) => {
-                const s = start.current;
-                start.current = null;
-                // Klik w pręt albo tuż obok stawia tam punkt.
-                if (!s || Math.hypot(e.clientX - s.x, e.clientY - s.y) > PROG_RUCHU * 2) return;
+              klik={(e) => {
                 const { nowy, odleglosc } = wskaz(e, rzut);
                 if (odleglosc < 26) przesun(nowy);
               }}
-            />
+            >
+              <rect width={szer} height={wys} className={css.tlo} />
+            </Chwytany>
             <Schemat uklad={uklad} rzut={rzut} cien />
             <Podpory uklad={uklad} rzut={rzut} />
             <Obciazenia uklad={uklad} rzut={rzut} zapis={dana} pokaz={(o) => przyczyny.includes(przyczynaObciazenia(o))} />
@@ -152,24 +150,21 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
             {kratownica ? null : <Wymiary uklad={uklad} rzut={rzut} odstep={{ dol: belka ? 144 : 70, prawo: 84 }} zapis={dana} />}
             {obracany ? <path className={css.wybranyPret} d={(() => { const q = pretNaEkranie(uklad, m.nr, rzut); return `M${q.a[0]} ${q.a[1]}L${q.b[0]} ${q.b[1]}`; })()} /> : null}
             <Droga od={[x, y]} do={[px, py]} />
-            <g
+            <Chwytany
+              ruchy={{
+                zacznij: (e) => {
+                  e.currentTarget.focus({ preventScroll: true });
+
+                  return zapamietaj();
+                },
+                rusz: (e) => przesun(wskaz(e, rzut).nowy),
+              }}
               ref={chwyt} role="slider" tabIndex={0} aria-label="Punkt na konstrukcji" aria-valuemin={0} aria-valuemax={Math.round(calosc * 100) / 100} aria-valuenow={Math.round(m.droga * 100) / 100}
-              aria-valuetext={`${nazwa}, ${nazwaKierunku(kierunek)} ${ruch(wartosci.get(kierunek) ?? 0, kierunek, najwiekszy)}`} className={css.punkt} data-trzymany={trzymany || undefined} onKeyDown={klawisz}
-              onPointerDown={(e) => {
-                if (e.button !== 0 || !e.isPrimary) return;
-                e.currentTarget.setPointerCapture(e.pointerId);
-                e.currentTarget.focus({ preventScroll: true });
-                ustawTrzymany(true);
-              }}
-              onPointerMove={(e) => {
-                if (!trzymany) return;
-                przesun(wskaz(e, rzut).nowy);
-              }}
-              onPointerUp={(e) => { if (trzymany) przesun(wskaz(e, rzut).nowy); ustawTrzymany(false); }} onPointerCancel={() => ustawTrzymany(false)}
+              aria-valuetext={`${nazwa}, ${nazwaKierunku(kierunek)} ${ruch(wartosci.get(kierunek) ?? 0, kierunek, najwiekszy)}`} className={css.punkt} onKeyDown={klawisz}
             >
               <circle className={css.poleChwytu} cx={x} cy={y} r={22} />
               <circle className={css.uchwyt} cx={x} cy={y} r={8} />
-            </g>
+            </Chwytany>
           </g>
         );
       }}

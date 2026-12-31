@@ -5,6 +5,7 @@ import Schemat from '../schemat/index.tsx';
 import { policzUklad, type Uklad } from '../schemat/uklad.ts';
 import { useDwaKierunki, useRzut } from '../stan/analiza.ts';
 import { NAZWA_RZUTU, rzutBelki } from '@strzemie/edycja/kierunki';
+import { useWReku } from '../gest/w-reku.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Segmenty } from '../ui/index.tsx';
@@ -23,7 +24,7 @@ const WYS_PRZELACZNIKA = 3 * REM;
 
 function useUkladPozaRuchem(os: OsX): Uklad {
   const projekt = useProjekt((s) => s.projekt);
-  const wReku = useProjekt((s) => s.gest === 'przeciaganie');
+  const wReku = useWReku((s) => s.co === 'schemat');
   const rzut = useRzut();
   const wysokie = useWysokieOkno();
   const zaznaczone = useWidok((s) => (s.zaznaczenie?.rodzaj === 'obciazenie' ? s.zaznaczenie.id : null));

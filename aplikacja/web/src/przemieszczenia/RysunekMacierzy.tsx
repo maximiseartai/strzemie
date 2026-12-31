@@ -2,6 +2,7 @@
  * Konstrukcja i jej macierz obok siebie. Klik w pręt zapala pola, do których dokłada, a wskazane pole kᵢⱼ przesuwa węzeł o 1 w kierunku j
  * i pokazuje reakcję w kierunku i, bo tym ta liczba jest.
  */
+import { najechanie } from '../gest/najechanie.ts';
 import { useMemo, type KeyboardEvent } from 'react';
 import { bezResztek, type Uklad } from '@strzemie/uklady';
 import { przyczynaObciazenia, stanPrzyQ, wszystkiePrzemieszczenia, zredukowany, type KoniecElementu, type MetodaMacierzowa } from '@strzemie/metody';
@@ -136,7 +137,7 @@ function Mapa({ m, litery }: { m: MetodaMacierzowa; litery: string }) {
   };
   return (
     <figure className={css.mapa}>
-      <svg width={rozmiar} height={rozmiar} role="img" aria-label={`Macierz K, ${n} na ${n}. ${czynny ? `Zapalone pola pręta ${czynny.id}: przemieszczenia ${czynny.numery.map((q) => q + 1).join(', ')}.` : ''}`} onPointerMove={wskaz} onPointerDown={wskaz} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustaw({ pole: null }); }}>
+      <svg width={rozmiar} height={rozmiar} role="img" aria-label={`Macierz K, ${n} na ${n}. ${czynny ? `Zapalone pola pręta ${czynny.id}: przemieszczenia ${czynny.numery.map((q) => q + 1).join(', ')}.` : ''}`} {...najechanie(wskaz, () => ustaw({ pole: null }))} onPointerDown={wskaz}>
         {m.przemieszczenia.map((_, i) => (bok >= 14 ? (
           <g key={i} className={css.opisMapy} data-czynny={(pole ? pole.includes(i) : czynny?.numery.includes(i)) || undefined}>
             <text x={OPIS + (i + 0.5) * bok} y={12} textAnchor="middle">{i + 1}</text><text x={OPIS - 5} y={OPIS + (i + 0.5) * bok + 4} textAnchor="end">{i + 1}</text>

@@ -2,7 +2,7 @@
  * Chmura dobrych belek: w poziomie wysokość, w pionie koszt albo masa stali. Każdy punkt to jeden przekrój z najlepszym zbrojeniem, jakie
  * w nim wystarcza. Po chmurze jeździ się wskaźnikiem albo strzałkami, a różową kreską przycina się wysokość.
  */
-import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import { ladnaLiczba, podzialki, type Zakres } from '../wykresy/skala.ts';
 import { zapis } from '../format.ts';
 import { gest, gestWBok } from '../ui/gest.ts';
@@ -13,6 +13,8 @@ import { klasa, wartosc, wymiary } from './slowa.ts';
 import { ogranicz, useZnajdz, type Kryterium, type Ograniczenia, type Wskazany } from './stan.ts';
 import { klucz, type Punkt } from '@strzemie/edycja/znajdz/wybor';
 import { useRozmiar } from '../ui/rozmiar.ts';
+import { najechanie } from '../gest/najechanie.ts';
+import { useCiagniecie, type Ruch } from '../gest/useCiagniecie.ts';
 import css from './wykres.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
 import { wymagane } from '@strzemie/silnik/krotki';
@@ -60,6 +62,8 @@ const wskaz = (p: Punkt): void => useZnajdz.setState({ wskazany: klucz(p) });
 
 const PRZED_POMIAREM = { szer: 800, wys: 480 };
 
+type Wskazujacy = Pick<Ruch, 'clientX' | 'clientY' | 'pointerType'>;
+
 export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przykladowe, brzeg, wybrany }: Props) {
   const [podlacz, { szer: w, wys: h }, ref] = useRozmiar(PRZED_POMIAREM);
   const [zakresy, ustawZakresy] = useState<Partial<Record<Kryterium, Zakres>>>({});
@@ -79,7 +83,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
   const [wZakresie, odciete] = useMemo(() => [kropki(naEkranie.filter((q) => q.widoczny)), kropki(naEkranie.filter((q) => !q.widoczny))], [naEkranie]);
   const srednica = Math.max(4, Math.min(7, pasmo / 9));
 
-  const najblizszy = (e: PointerEvent): Punkt | null => {
+  const najblizszy = (e: Wskazujacy): Punkt | null => {
     const r = wymagane(ref.current, 'element strony').getBoundingClientRect();
     const [x, y] = [e.clientX - r.left, e.clientY - r.top];
     let naj: Punkt | null = null;
@@ -90,7 +94,8 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
     }
     return naj;
   };
-  const przesun = (e: PointerEvent) => najedz(((p) => p && klucz(p))(najblizszy(e)));
+
+  const przesun = (e: Wskazujacy) => najedz(((p) => p && klucz(p))(najblizszy(e)));
 
   /** W lewo i w prawo na najlepszą belkę innej wysokości, w górę i w dół po belkach tej samej. */
   const klawisz = (e: KeyboardEvent) => {
@@ -115,12 +120,41 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
     const i = Math.round((x - BRZEG.lewy) / pasmo) - 1;
     return wymagane(WYSOKOSCI[Math.min(Math.max(i, 0), WYSOKOSCI.length - 1)], 'wysokość');
   };
-  const ciagnie = (e: PointerEvent) => {
-    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const x = Math.min(Math.max(e.clientX - wymagane(ref.current, 'element strony').getBoundingClientRect().left, BRZEG.lewy + pasmo), w - BRZEG.prawy);
-    ciagnij(x);
-    ogranicz({ h: wysokoscPod(x) });
-  };
+
+  const wybieranie = useCiagniecie<HTMLDivElement>({
+    zacznij: (e) => {
+      przesun(e);
+
+      return () => najedz(null);
+    },
+    rusz: przesun,
+    pusc: (e) => {
+      const p = najblizszy(e);
+
+      if (p) wskaz(p);
+
+      if (e.pointerType === 'touch') najedz(null);
+    },
+  });
+
+  const granica = useCiagniecie<HTMLDivElement>({
+    zacznij: () => {
+      const { h: przedtem } = ograniczenia;
+      najedz(null);
+
+      return () => {
+        ciagnij(null);
+        ogranicz({ h: przedtem });
+      };
+    },
+    rusz: (e) => {
+      const x = Math.min(Math.max(e.clientX - wymagane(ref.current, 'element strony').getBoundingClientRect().left, BRZEG.lewy + pasmo), w - BRZEG.prawy);
+      ciagnij(x);
+      ogranicz({ h: wysokoscPod(x) });
+    },
+    pusc: () => ciagnij(null),
+  });
+
   const klawiszLinii = (e: KeyboardEvent) => {
     const nowa = { ArrowLeft: ograniczenia.h - KROK, ArrowDown: ograniczenia.h - KROK, ArrowRight: ograniczenia.h + KROK, ArrowUp: ograniczenia.h + KROK, Home: NAJNIZSZA, End: NAJWYZSZA }[e.key];
     if (nowa === undefined) return;
@@ -151,21 +185,13 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
       <div
         ref={gestWBok} className={css.pole} role="slider" tabIndex={0} aria-label="Belka na wykresie" aria-valuemin={NAJNIZSZA} aria-valuemax={NAJWYZSZA} aria-valuenow={wybrany?.h ?? NAJNIZSZA}
         aria-valuetext={wybrany ? `${wymiary(wybrany)}, ${klasa(wybrany.fck)}, ${ile(wybrany, kryterium).slownie}` : 'żadna'}
-        onKeyDown={klawisz} onPointerMove={przesun} onPointerLeave={() => najedz(null)} onPointerCancel={() => najedz(null)}
-        onPointerDown={(e) => { if (e.pointerType === 'touch') przesun(e); }}
-        onPointerUp={(e) => {
-          const p = najblizszy(e);
-          if (p && e.button === 0) wskaz(p);
-          if (e.pointerType === 'touch') najedz(null);
-        }}
+        onKeyDown={klawisz} {...najechanie(przesun, () => najedz(null))} onPointerDown={wybieranie.onPointerDown}
       />
       <div
         ref={gest} className={css.granica} role="slider" tabIndex={0} aria-label="Nie wyższa niż" aria-orientation="horizontal"
         aria-valuemin={NAJNIZSZA} aria-valuemax={NAJWYZSZA} aria-valuenow={ograniczenia.h} aria-valuetext={`${ograniczenia.h} mm`}
         data-wreku={ciagnieta !== null || undefined} style={{ transform: `translateX(${linia}px)`, top: BRZEG.gora - 8, bottom: BRZEG.dol }}
-        onKeyDown={klawiszLinii} onPointerMove={ciagnie}
-        onPointerDown={(e) => { if (e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); najedz(null); } }}
-        onPointerUp={() => ciagnij(null)} onPointerCancel={() => ciagnij(null)}
+        onKeyDown={klawiszLinii} onPointerDown={granica.onPointerDown}
       />
       {/* Z lewej stoi tytuł osi, więc blisko niego podpis przechodzi na drugą stronę kreski. */}
       <span className={css.podpisGranicy} style={linia > 320 || linia > w / 2 ? { right: w - linia } : { left: Math.max(linia, TYTUL_OSI) }}>najwyżej {ograniczenia.h} mm</span>

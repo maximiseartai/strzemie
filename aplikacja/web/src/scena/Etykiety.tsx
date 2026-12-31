@@ -5,7 +5,7 @@ import type { Vector3 } from 'three';
 import { PISMO, PISMO_TRESCI, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rozstawPodpisy } from './etykiety.ts';
 import type { Zaslonieta } from './kadr.ts';
-import type { Most } from './most.ts';
+import type { KoniecRuchu, Most } from './most.ts';
 import type { MiejsceEtykiety } from './obciazenia.ts';
 import css from './scena.module.css';
 import { naEkran, punktNaObrazie } from './wskazanie.ts';
@@ -49,7 +49,7 @@ interface Props {
   L: number;
   onFokus: (z: Zaznaczenie) => void;
   onOtworz: (z: Zaznaczenie) => void;
-  onPrzesun: ((z: Zaznaczenie, x: number, koniec: boolean) => void) | null;
+  onPrzesun: ((z: Zaznaczenie, x: number, koniec: KoniecRuchu) => void) | null;
   /** Obraca obciążenie wokół belki o krok w górę albo w dół. */
   onObroc: ((z: Zaznaczenie, krok: number, koniec: boolean) => void) | null;
   /** Największe wartości wykresu na bryle. Ustępują miejsca obciążeniom i niczego się za nie nie chwyta. */
@@ -111,7 +111,7 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
     const krok = e.shiftKey ? 0.5 : e.altKey ? 0.01 : 0.05;
     const nowe: Record<string, number> = { ArrowLeft: q.x - krok, ArrowRight: q.x + krok, Home: 0, End: L };
     const x = nowe[e.key];
-    if (x !== undefined) onPrzesun?.(q.z, Math.round(x * 100) / 100, false);
+    if (x !== undefined) onPrzesun?.(q.z, Math.round(x * 100) / 100, 'nie');
     else if (OBRACAJACE.has(e.key) && onObroc && q.z.rodzaj === 'obciazenie') onObroc(q.z, (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 45 : e.altKey ? 1 : 5), false);
     else if (e.key === 'Enter') onOtworz(q.z);
     else return;
@@ -127,7 +127,7 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
           role="slider" tabIndex={etykiety.findIndex((e) => e.z.id === q.z.id && e.z.rodzaj === q.z.rodzaj) === i ? 0 : -1}
           aria-label={q.opis} aria-valuemin={0} aria-valuemax={L} aria-valuenow={q.x} aria-valuetext={q.tekst}
           onFocus={() => onFokus(q.z)} onKeyDown={(e) => klawisz(e, q)} onKeyUp={(e) => {
-            if (PRZESUWAJACE.has(e.key)) onPrzesun?.(q.z, q.x, true);
+            if (PRZESUWAJACE.has(e.key)) onPrzesun?.(q.z, q.x, 'tak');
             else if (OBRACAJACE.has(e.key)) onObroc?.(q.z, 0, true);
           }}
         >

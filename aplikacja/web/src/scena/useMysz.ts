@@ -1,10 +1,14 @@
-/** Mysz i dotyk na obrazie: wskazywanie, klikanie i przeciąganie. Obrót i przybliżanie należą do kamery. */
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { Ray, Vector2, Vector3 } from 'three';
 import type { Zaznaczenie } from '../stan/widok.ts';
-import type { Most, PoleEtykiety } from './most.ts';
+import { obrazWReku } from '../gest/obraz.ts';
+import { sluchajNajechania } from '../gest/najechanie.ts';
+import { chwyc, type Rzecz } from '../gest/w-reku.ts';
+import { W_REKU_BELKA, type KoniecRuchu, type Most, type PoleEtykiety, type Sterowanie } from './most.ts';
 import { polozenieElementu } from './przesuwanie.ts';
 import { naBelce, trafBelke, trafElement, wzdluzBelki, type Cel, type Wskazanie } from './wskazanie.ts';
+
+type RekaObrazu = Sterowanie['reka'];
 
 export interface Kursor {
   x: number;
@@ -18,13 +22,11 @@ export interface Obsluga {
   onKlik: (w: Wskazanie | null) => void;
   /** Dwa kliknięcia obok belki. */
   onDwuklikObok: () => void;
-  /** Przeciąganie obciążenia lub podpory. `koniec` zamyka krok cofania. */
-  onPrzesun: ((z: Zaznaczenie, x: number, koniec: boolean) => void) | null;
+  onPrzesun: ((z: Zaznaczenie, x: number, koniec: KoniecRuchu) => void) | null;
   /** Wskazywanie miejsca na belce zamiast klikania: przycisk albo palec prowadzi obwódkę, a puszczenie zatwierdza. */
   onWybor: ((x: number, koniec: boolean) => void) | null;
 }
 
-const PROG_KLIKU = 4;
 /** Drugie kliknięcie w tym czasie i w tej odległości to dwuklik, ms i px. */
 const DWUKLIK = { czas: 350, odleglosc: 24 } as const;
 const SIATKA = 0.05;
@@ -63,10 +65,7 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let wcisniety: { x: number; y: number; ruszony: boolean } | null = null;
-    let wybierany: { x: number; polozenie: (x: number, y: number) => number } | null = null;
     let poprzedniKlik: { x: number; y: number; t: number } | null = null;
-    let ciagniety: { z: Zaznaczenie; polozenie: (x: number, y: number) => number; poczatek: number; ostatnie: number } | null = null;
 
     const traf = (e: PointerEvent): Wskazanie | null => {
       const { most, cel } = biezaca.current;
@@ -104,114 +103,109 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       onWskaz(w, kursor(e), false);
     };
 
-    /** Drugi palec to gest kamery. Obciążenie, na które trafił pierwszy, wraca na miejsce, a kamera dostaje oba palce. */
-    const oddajKamerze = (e: PointerEvent) => {
-      const { most, onPrzesun, onWskaz } = biezaca.current;
-      if (ciagniety && wcisniety?.ruszony) onPrzesun?.(ciagniety.z, ciagniety.poczatek, true);
-      if (ciagniety) onWskaz(null, kursor(e), false);
-      ciagniety = null;
-      wybierany = null;
-      if (most.sterowanie) most.sterowanie.wlaczone = true;
-      wcisniety = { x: e.clientX, y: e.clientY, ruszony: true };
-    };
-    const naWcisniecie = (e: PointerEvent) => {
-      if (wcisniety && e.pointerType === 'touch' && !e.isPrimary) {
-        oddajKamerze(e);
-        return;
-      }
-      wcisniety = { x: e.clientX, y: e.clientY, ruszony: false };
-      const { most, cel, onPrzesun, onWybor } = biezaca.current;
-      if (e.button !== 0 || !most.sterowanie) return;
+    const klik = (e: PointerEvent): void => {
+      const { onKlik, onDwuklikObok } = biezaca.current;
       const w = traf(e);
-      if (onWybor && w && w.rodzaj !== 'element') {
-        most.sterowanie.wlaczone = false;
-        el.setPointerCapture(e.pointerId);
-        const { projekt: { belka }, geometria: { yc, szerokoscCalkowita } } = cel.model;
-        const start = { x: w.x, clientX: e.clientX, clientY: e.clientY };
-        wybierany = { x: w.x, polozenie: sledzOs(most, el, yc / 1000, szerokoscCalkowita.do / 1000, start, belka.dlugosc) };
-        onWybor(w.x, false);
-        return;
-      }
-      if (!onPrzesun || w?.rodzaj !== 'element' || most.sterowanie.jedzie()) return;
-      const q = cel.elementy.find((k) => k.zaznaczenie === w.zaznaczenie);
-      const punkt = q?.punkty[0];
-      if (!q || !punkt) return;
-      const { projekt } = cel.model;
-      const x = polozenieElementu(projekt, w.zaznaczenie) ?? punkt.x;
-      const { y, z } = naBelce(cel, q, punkt);
-      // Kamera nasłuchuje na tym samym obrazie, więc trzeba ją uprzedzić, zanim dostanie to zdarzenie.
-      most.sterowanie.wlaczone = false;
-      el.setPointerCapture(e.pointerId);
-      el.dataset.kursor = 'ciagniecie';
-      ciagniety = {
-        z: w.zaznaczenie, poczatek: x, ostatnie: x,
-        polozenie: sledzOs(most, el, y, z, { x, clientX: e.clientX, clientY: e.clientY }, projekt.belka.dlugosc),
-      };
-    };
-    const naRuch = (e: PointerEvent) => {
-      if (wcisniety && Math.hypot(e.clientX - wcisniety.x, e.clientY - wcisniety.y) > PROG_KLIKU) wcisniety.ruszony = true;
-      if (wybierany) {
-        wybierany.x = wybierany.polozenie(e.clientX, e.clientY);
-        biezaca.current.onWybor?.(wybierany.x, false);
-        return;
-      }
-      if (ciagniety) {
-        if (!wcisniety?.ruszony) return;
-        const surowe = ciagniety.polozenie(e.clientX, e.clientY);
-        ciagniety.ostatnie = e.altKey ? surowe : Math.round(surowe / SIATKA) * SIATKA;
-        biezaca.current.onPrzesun?.(ciagniety.z, ciagniety.ostatnie, false);
-        biezaca.current.onWskaz({ rodzaj: 'element', zaznaczenie: ciagniety.z, x: ciagniety.ostatnie }, kursor(e), true);
-        return;
-      }
-      if (e.pointerType === 'touch') return;
-      if (e.buttons === 0) pokaz(traf(e), e);
-      else if (wcisniety?.ruszony) biezaca.current.onWskaz(null, kursor(e), false);
-    };
-    const naPuszczenie = (e: PointerEvent) => {
-      const { most, onKlik, onDwuklikObok, onPrzesun, onWybor } = biezaca.current;
-      if (wybierany) {
-        if (most.sterowanie) most.sterowanie.wlaczone = true;
-        const { x } = wybierany;
-        wybierany = null;
-        wcisniety = null;
-        if (e.type === 'pointerup') onWybor?.(x, true);
-        return;
-      }
-      const klik = wcisniety && !wcisniety.ruszony && e.type === 'pointerup' && e.button === 0;
-      if (ciagniety) {
-        if (wcisniety?.ruszony) onPrzesun?.(ciagniety.z, ciagniety.ostatnie, true);
-        if (most.sterowanie) most.sterowanie.wlaczone = true;
-        ciagniety = null;
-      }
-      wcisniety = null;
-      if (e.type !== 'pointerup') return;
-      const w = traf(e);
-      if (klik) {
-        onKlik(w);
-        // `dblclick` przychodzi też wtedy, gdy pierwsze kliknięcie trafiło w belkę, a na dotyku nie wszędzie.
-        const p = poprzedniKlik;
-        const drugi = !w && p !== null && e.timeStamp - p.t < DWUKLIK.czas && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DWUKLIK.odleglosc;
-        if (drugi) onDwuklikObok();
-        poprzedniKlik = w || drugi ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp };
-      }
-      if (klik || e.pointerType !== 'touch') pokaz(w, e);
-    };
-    const naWyjscie = (e: PointerEvent) => {
-      if (!ciagniety && e.pointerType !== 'touch') biezaca.current.onWskaz(null, kursor(e), false);
+      onKlik(w);
+      // `dblclick` przychodzi też wtedy, gdy pierwsze kliknięcie trafiło w belkę, a na dotyku nie wszędzie.
+      const p = poprzedniKlik;
+      const drugi = !w && p !== null && e.timeStamp - p.t < DWUKLIK.czas && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DWUKLIK.odleglosc;
+
+      if (drugi) onDwuklikObok();
+      poprzedniKlik = w || drugi ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp };
+      pokaz(w, e);
     };
 
-    const przechwyt = { capture: true };
-    el.addEventListener('pointerdown', naWcisniecie, przechwyt);
-    el.addEventListener('pointermove', naRuch);
-    el.addEventListener('pointerup', naPuszczenie);
-    el.addEventListener('pointercancel', naPuszczenie);
-    el.addEventListener('pointerleave', naWyjscie);
+    const wybierane = (e: PointerEvent, w: Exclude<Wskazanie, { rodzaj: 'element' }>): Rzecz => {
+      const { most, cel, onWybor } = biezaca.current;
+      const { projekt: { belka }, geometria: { yc, szerokoscCalkowita } } = cel.model;
+      const polozenie = sledzOs(most, el, yc / 1000, szerokoscCalkowita.do / 1000, { x: w.x, clientX: e.clientX, clientY: e.clientY }, belka.dlugosc);
+      let { x } = w;
+      onWybor?.(x, false);
+
+      return {
+        rusz: (r) => {
+          x = polozenie(r.clientX, r.clientY);
+          biezaca.current.onWybor?.(x, false);
+        },
+        pusc: () => biezaca.current.onWybor?.(x, true),
+        odwolaj: () => biezaca.current.onWybor?.(w.x, false),
+      };
+    };
+
+    const ciagniete = (e: PointerEvent, z: Zaznaczenie): Rzecz | null => {
+      const { most, cel } = biezaca.current;
+      const q = cel.elementy.find((k) => k.zaznaczenie === z);
+      const punkt = q?.punkty[0];
+      if (!q || !punkt) return null;
+      const { projekt } = cel.model;
+      const poczatek = polozenieElementu(projekt, z) ?? punkt.x;
+      const { y, z: glebokosc } = naBelce(cel, q, punkt);
+      const polozenie = sledzOs(most, el, y, glebokosc, { x: poczatek, clientX: e.clientX, clientY: e.clientY }, projekt.belka.dlugosc);
+      let x = poczatek;
+      el.dataset.kursor = 'ciagniecie';
+
+      return {
+        rusz: (r) => {
+          const surowe = polozenie(r.clientX, r.clientY);
+          x = r.altKey ? surowe : Math.round(surowe / SIATKA) * SIATKA;
+          biezaca.current.onPrzesun?.(z, x, 'nie');
+          biezaca.current.onWskaz({ rodzaj: 'element', zaznaczenie: z, x }, kursor(r), true);
+        },
+        pusc: (r, ruszyl) => {
+          if (!ruszyl) return klik(r);
+          biezaca.current.onPrzesun?.(z, x, 'tak');
+          pokaz(traf(r), r);
+        },
+        odwolaj: () => {
+          biezaca.current.onPrzesun?.(z, poczatek, 'odwolaj');
+          biezaca.current.onWskaz(null, kursor(e), false);
+        },
+      };
+    };
+
+    const cosPodRamieniem = (e: PointerEvent, jedzie: boolean): Rzecz | null => {
+      const { onPrzesun, onWybor } = biezaca.current;
+      if (e.button !== 0) return null;
+      const w = traf(e);
+
+      if (onWybor && w && w.rodzaj !== 'element') return wybierane(e, w);
+
+      return onPrzesun && w?.rodzaj === 'element' && !jedzie ? ciagniete(e, w.zaznaczenie) : null;
+    };
+
+    const zKamera = (reka: RekaObrazu, rzecz: Rzecz): Rzecz => ({
+      ...rzecz,
+      pusc: (e, ruszyl) => {
+        reka.pusc(e);
+        rzecz.pusc(e, ruszyl);
+      },
+      odwolaj: () => {
+        if (!reka.oburacz) reka.odloz();
+        rzecz.odwolaj();
+      },
+    });
+
+    const naWcisniecie = (e: PointerEvent) => {
+      const { sterowanie } = biezaca.current.most;
+      if (!sterowanie?.reka.przyjmie(e)) return;
+      const { reka } = sterowanie;
+      const rzecz = reka.maPalec ? null : cosPodRamieniem(e, sterowanie.jedzie());
+      const lewyAlboPalec = e.pointerType === 'touch' || e.button === 0;
+      reka.poloz(e, rzecz ? 'rzecz' : lewyAlboPalec ? 'obrot' : 'przesuniecie');
+
+      chwyc(e, el, rzecz ? W_REKU_BELKA : 'obraz', () => (rzecz ? zKamera(reka, rzecz) : obrazWReku(reka, {
+        klik: (r) => { if (r.button === 0) klik(r); },
+        wRuchu: (tak) => { if (tak) biezaca.current.onWskaz(null, kursor(e), false); },
+      })));
+    };
+
+    const przestan = sluchajNajechania(el, (e) => pokaz(traf(e), e), (e) => biezaca.current.onWskaz(null, kursor(e), false));
+    el.addEventListener('pointerdown', naWcisniecie, { capture: true });
+
     return () => {
-      el.removeEventListener('pointerdown', naWcisniecie, przechwyt);
-      el.removeEventListener('pointermove', naRuch);
-      el.removeEventListener('pointerup', naPuszczenie);
-      el.removeEventListener('pointercancel', naPuszczenie);
-      el.removeEventListener('pointerleave', naWyjscie);
+      el.removeEventListener('pointerdown', naWcisniecie, { capture: true });
+      przestan();
     };
   }, [ref]);
 }

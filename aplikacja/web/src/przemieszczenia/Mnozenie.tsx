@@ -2,7 +2,7 @@
  * Dwa wykresy i ich iloczyn. Wykres od obciążenia jest podzielony na figury z numerami, a każdy numer ma swój wiersz: pole razy rzędna
  * wykresu jednostkowego pod środkiem ciężkości. Wskazana figura zapala się na obu rysunkach naraz.
  */
-import { useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Scissors } from 'lucide-react';
 import { wartosc, type Policzony, type Rachunek, type Uklad } from '@strzemie/uklady';
@@ -21,6 +21,8 @@ import {
 import css from './przemieszczenia.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
 import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
+import { Chwytany } from '../gest/Chwytany.tsx';
+import type { Ruch } from '../gest/useCiagniecie.ts';
 
 interface Props {
   rzeczywisty: Rachunek;
@@ -232,31 +234,29 @@ function WykresZRzedna({ rachunek: { wynik, stan }, wielkosc, iloczyn, czynna, b
 
 /** Różowa kreska w poprzek pręta: dzieli wykres w tym miejscu i jeździ po całym pręcie. */
 function Uchwyt({ c, wynik, rzut, onZmiana }: { c: Ciecie; wynik: Policzony; rzut: Rzut; onZmiana: (c: Ciecie) => void }) {
-  const [trzymany, ustawTrzymany] = useState(false);
   const p = pretNaEkranie(wynik.model.uklad, c.pret, rzut);
   const [g, d] = [punktPreta(p, c.x, -NAJWYZSZA_RZEDNA - 8), punktPreta(p, c.x, NAJWYZSZA_RZEDNA + 8)];
   const x = (v: number) => onZmiana({ ...c, x: Math.min(Math.max(Math.round(v * 100) / 100, 0.05), p.L - 0.05) });
-  const prowadz = (e: PointerEvent<SVGGElement>) => {
+  const prowadz = (e: Ruch<SVGGElement>) => {
     const r = ramkaRysunku(e);
     const t = ((e.clientX - r.left - p.a[0]) * p.wzdluz[0] + (e.clientY - r.top - p.a[1]) * p.wzdluz[1]) / rzut.skala;
     flushSync(() => x(t));
   };
   return (
-    <g
-      role="slider" tabIndex={0} aria-label="Miejsce podziału na figury" aria-valuemin={0} aria-valuemax={doCyfr(p.L, 4)} aria-valuenow={c.x} aria-valuetext={dana(c.x, 'm')} className={css.punkt} data-trzymany={trzymany || undefined}
+    <Chwytany
+      ruchy={{ zacznij: () => () => onZmiana(c), rusz: prowadz }}
+      role="slider" tabIndex={0} aria-label="Miejsce podziału na figury" aria-valuemin={0} aria-valuemax={doCyfr(p.L, 4)} aria-valuenow={c.x} aria-valuetext={dana(c.x, 'm')} className={css.punkt}
       onKeyDown={(e: KeyboardEvent) => {
         const krok = { ArrowLeft: -0.05, ArrowRight: 0.05, ArrowUp: -0.05, ArrowDown: 0.05 }[e.key];
         if (krok === undefined) return;
         e.preventDefault();
         x(c.x + krok * (e.shiftKey ? 10 : 1));
       }}
-      onPointerDown={(e) => { if (e.button === 0 && e.isPrimary) { e.currentTarget.setPointerCapture(e.pointerId); ustawTrzymany(true); } }}
-      onPointerMove={(e) => { if (trzymany) prowadz(e); }} onPointerUp={(e) => { if (trzymany) prowadz(e); ustawTrzymany(false); }} onPointerCancel={() => ustawTrzymany(false)}
     >
       <line className={css.poleKreski} x1={g[0]} y1={g[1]} x2={d[0]} y2={d[1]} />
       <line className={css.kreskaPodzialu} x1={g[0]} y1={g[1]} x2={d[0]} y2={d[1]} />
       <circle className={css.uchwyt} cx={g[0]} cy={g[1]} r={7} />
-    </g>
+    </Chwytany>
   );
 }
 

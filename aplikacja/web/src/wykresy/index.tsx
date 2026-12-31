@@ -118,8 +118,8 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
     );
   }
 
-  const doPretow = plyta ? null : <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onPointerDown={(e) => e.stopPropagation()} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
-  const przyciski = <Przyciski>{doPretow}{zamiast}<div onPointerDown={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()}><Rysunki tresc={() => <WykresyNaPapierze projekt={projekt} dane={dane} stan={stan} />} nazwa={projekt.nazwa} samZnak /></div></Przyciski>;
+  const doPretow = plyta ? null : <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
+  const przyciski = <Przyciski>{doPretow}{zamiast}<Rysunki tresc={() => <WykresyNaPapierze projekt={projekt} dane={dane} stan={stan} />} nazwa={projekt.nazwa} samZnak /></Przyciski>;
   const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={wymagane(dane[0], 'dane').wielkosc} />;
 
   return (

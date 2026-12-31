@@ -361,6 +361,16 @@ Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: b
 | Esc | cofa po jednym poziomie: prawy pasek, strona z menu, zaznaczenie, grupa |
 | ⌘Z, ⇧⌘Z | cofnij, ponów. Gdy krok nie dotyczył otwartej belki, słupa albo stopy, ekran wraca na rysunek, żeby było widać, co się zmieniło |
 
+Gdy trzymasz rzecz na jakimkolwiek rysunku:
+
+| Zdarzenie | Działanie |
+| --- | --- |
+| Esc, przejście do innego okna | rzecz wraca na miejsce, a Cofnij jest takie jak przed chwytem |
+| przycisk puszczony poza oknem programu | rzecz zostaje tam, dokąd ją dociągnięto |
+| Delete | usuwa trzymaną rzecz jednym krokiem cofania |
+| cyfra przy pręcie albo obrysie | kończy ciągnięcie i otwiera pole długości. Enter albo klik stawia jeden pręt w stronę kursora |
+| każdy inny klawisz | najpierw puszcza rzecz tam, gdzie jest, a potem robi swoje |
+
 Na rysunku konstrukcji litery grup należą do niej, a reszta działa tak samo.
 
 | Klawisz | Działanie |
@@ -389,7 +399,7 @@ Na stropie:
 | strzałki na samym rysunku | zaznaczają następną sztukę, od góry stropu w dół i z powrotem |
 | Enter | otwiera zaznaczoną sztukę |
 | Delete | usuwa zaznaczony element |
-| Esc | przerywa gest, zdejmuje siłę albo zaznaczenie, a w otwartym elemencie wraca do stropu |
+| Esc | zdejmuje siłę albo zaznaczenie, a w otwartym elemencie wraca do stropu |
 
 Na belce stalowej:
 
@@ -398,7 +408,7 @@ Na belce stalowej:
 | D, O, Q, K, M | rozpiętość, strop, użytkowe, profil, stal |
 | strzałki na belce poprzecznej | ruch o 5 cm, z Alt o 1 cm |
 | Delete | usuwa belkę poprzeczną |
-| Esc | przerywa ruch, a potem zamyka otwartą grupę |
+| Esc | zamyka otwartą grupę |
 
 Na ścianie i płycie:
 
@@ -735,6 +745,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
 | `siatka/` | siatka pod rysunkiem: kreski i liczby, zapamiętany wybór i przełącznik do zakładki Widok |
+| `gest/` | jedyne miejsce, które śledzi wskaźnik: rzecz w ręku, ciągnięcie, najechanie i ruch obrazu |
 | `kamera/` | jedyna kamera programu i znacznik osi. `prawo.ts` zna granice i ruch, `reka.ts` gesty, `rownolegla.ts` rzut równoległy i kształt konstrukcji, a `ekran.ts` łączy je z ekranem |
 | `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel, `schematy.ts` zna symbole i relacje schematów, a `obwiednia.ts` pamięta policzoną obwiednię |
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |

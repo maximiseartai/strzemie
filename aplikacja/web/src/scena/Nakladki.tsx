@@ -4,6 +4,7 @@ import { MoveHorizontal } from 'lucide-react';
 import { Vector3 } from 'three';
 import { zJednostka } from '../format.ts';
 import { NAKLADKA } from '../ui/index.tsx';
+import { chwyc } from '../gest/w-reku.ts';
 import { gest } from '../ui/gest.ts';
 import type { Most } from './most.ts';
 import type { Opis } from './opis.ts';
@@ -63,16 +64,24 @@ export function UchwytPrzekroju({ most, cel, x, onX, onWybor, nazwa, krok: krokS
   const L = cel.model.projekt.belka.dlugosc;
   const b = Math.max(...cel.model.geometria.pasma.map((p) => p.b)) / 2000;
   const ref = usePrzypiecie(most, () => miejsceUchwytu(most, cel, x));
-  const ruch = useRef<((x: number, y: number) => number) | null>(null);
-  const ustaw = (v: number) => onX(Math.min(Math.max(Math.round(v * 100) / 100, 0), L));
+  const zaokr = (v: number): number => Math.min(Math.max(Math.round(v * 100) / 100, 0), L);
 
   const naWcisniecie = (e: ZdarzenieWskaznika<HTMLDivElement>) => {
     const obraz = ref.current?.offsetParent;
     if (e.button !== 0 || !(obraz instanceof HTMLElement) || most.sterowanie?.jedzie()) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    ruch.current = sledzOs(most, obraz, 0, b, { x, clientX: e.clientX, clientY: e.clientY }, L);
+    const polozenie = sledzOs(most, obraz, 0, b, { x, clientX: e.clientX, clientY: e.clientY }, L);
+    let teraz = x;
     // Samo kliknięcie też otwiera przekrój w tym miejscu.
     onX(x);
+
+    chwyc(e.nativeEvent, e.currentTarget, 'przekroj', () => ({
+      rusz: (r) => {
+        teraz = zaokr(polozenie(r.clientX, r.clientY));
+        onX(teraz);
+      },
+      pusc: () => onWybor?.(teraz),
+      odwolaj: () => onX(x),
+    }));
   };
   const naKlawisz = (e: KeyboardEvent) => {
     if (e.key === 'Enter') (onWybor ?? onX)(x);
@@ -84,7 +93,7 @@ export function UchwytPrzekroju({ most, cel, x, onX, onWybor, nazwa, krok: krokS
     if (v === undefined) return;
     e.preventDefault();
     e.stopPropagation();
-    ustaw(v);
+    onX(zaokr(v));
   };
   return (
     <div ref={ref} className={css.przypiete}>
@@ -92,12 +101,6 @@ export function UchwytPrzekroju({ most, cel, x, onX, onWybor, nazwa, krok: krokS
         ref={gest} className={css.uchwyt} role="slider" tabIndex={0} aria-label={nazwa}
         aria-valuemin={0} aria-valuemax={L} aria-valuenow={x} aria-valuetext={zJednostka(x, 'polozenie')}
         onPointerDown={naWcisniecie}
-        onPointerMove={(e) => ruch.current && ustaw(ruch.current(e.clientX, e.clientY))}
-        onPointerUp={() => {
-          if (ruch.current) onWybor?.(x);
-          ruch.current = null;
-        }}
-        onPointerCancel={() => { ruch.current = null; }}
         onKeyDown={naKlawisz}
       >
         <MoveHorizontal size={16} aria-hidden />

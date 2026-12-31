@@ -17,7 +17,7 @@ import { dana, W4 } from './liczby.ts';
 import { lamana, type Punkt } from './rysunek/index.ts';
 import { rozsunWRamce } from './rysunek/rozsun-napisy.ts';
 import { Tabela } from './Skladniki.tsx';
-import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { ustaw, usePrzemieszczenia, zapamietaj } from './stan.ts';
 import css from './przemieszczenia.module.css';
 
 export interface SilaNaRysunku extends SilaWPunkcie {
@@ -197,13 +197,13 @@ function Plan({ uklad: { sily, A }, w }: { uklad: UkladSil; w: WypadkowaSil }) {
           return (
             <g key={i}>
               <Strzalka od={poczatekSily} kierunek={u} dlugosc={dlugosc} />
-              <Uchwyt x={punkt[0]} y={punkt[1]} co="punkt" onPrzesun={(x, y, dokladnie) => zmienSile(i, ruch(x, y, dokladnie))}>{null}</Uchwyt>
-              <Uchwyt x={zaKoncem[0]} y={zaKoncem[1]} co="sila" onPrzesun={obroc}>{null}</Uchwyt>
+              <Uchwyt x={punkt[0]} y={punkt[1]} co="punkt" zapamietaj={zapamietaj} onPrzesun={(x, y, dokladnie) => zmienSile(i, ruch(x, y, dokladnie))}>{null}</Uchwyt>
+              <Uchwyt x={zaKoncem[0]} y={zaKoncem[1]} co="sila" zapamietaj={zapamietaj} onPrzesun={obroc}>{null}</Uchwyt>
               <text className={css.kat} x={podpis[0]} y={podpis[1] + 4} textAnchor={naZewnatrz[0] > 0.3 ? 'start' : naZewnatrz[0] < -0.3 ? 'end' : 'middle'} pointerEvents="none">{nazwa(i)} = {dana(s.PkN)} kN</text>
             </g>
           );
         })}
-        <Uchwyt x={a[0]} y={a[1]} co="punkt" onPrzesun={(x, y, dokladnie) => zmien((u) => ({ ...u, A: ruch(x, y, dokladnie) }))}><text className={css.literaUchwytu} y="4.5" textAnchor="middle">A</text></Uchwyt>
+        <Uchwyt x={a[0]} y={a[1]} co="punkt" zapamietaj={zapamietaj} onPrzesun={(x, y, dokladnie) => zmien((u) => ({ ...u, A: ruch(x, y, dokladnie) }))}><text className={css.literaUchwytu} y="4.5" textAnchor="middle">A</text></Uchwyt>
       </svg>
     </div>
   );

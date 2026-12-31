@@ -36,7 +36,7 @@ function przesuwanie(w: PoliczonySlup, nr: number, kierunek: Kierunek): { rusz: 
   const wolno = mozliwe(w.u);
   return {
     koniec: zakonczGestUkladu,
-    rusz: (M, N, dokladnie) => zmienUklad((u) => {
+    rusz: (M, N, { dokladnie, gest }) => zmienUklad((u) => {
       const s = odczytajSily(u, nr);
       const nowe: Partial<SilyZestawu> = { N: Math.max(0, Math.round(N / (dokladnie ? 1 : 10)) * (dokladnie ? 1 : 10)) };
       const ustaw = (gora: 'gora' | 'goraBok', dol: 'dol' | 'dolBok', v: number) => {
@@ -55,7 +55,7 @@ function przesuwanie(w: PoliczonySlup, nr: number, kierunek: Kierunek): { rusz: 
         else { ustaw('gora', 'dol', (a / teraz) * m); if (b !== 0) ustaw('goraBok', 'dolBok', (b / teraz) * m); }
       }
       return zmienSily(u, nr, nowe);
-    }, 'punkt'),
+    }, gest),
   };
 }
 

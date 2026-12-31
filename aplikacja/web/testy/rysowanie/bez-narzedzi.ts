@@ -11,16 +11,16 @@ import { rzut } from '../../src/kamera/rzut.ts';
 import { OsXKontekst, utworzOsX } from '../../src/os-x.ts';
 import Schemat from '../../src/schemat/index.tsx';
 import { policzUklad } from '../../src/schemat/uklad.ts';
-import { cofnij, useProjekt } from '../../src/stan/projekt.ts';
+import { odwolajGestBelki, useProjekt } from '../../src/stan/projekt.ts';
 import { useTeczka } from '../../src/stan/teczka.ts';
-import { useUklad } from '../../src/stan/uklad.ts';
+import { useUklad, zmienUklad } from '../../src/stan/uklad.ts';
 import { useWidok } from '../../src/stan/widok.ts';
 import { useKlawisze as useKlawiszeStali } from '../../src/stal/klawisze.ts';
 import { useKlawisze as useKlawiszeStropu } from '../../src/teczka/klawisze.ts';
 import { Plotno } from '../../src/teczka/Plotno.tsx';
 import { odNowa } from '../../src/teczka/stan.ts';
 import { Uchwyt } from '../../src/uklad/Uchwyt.tsx';
-import { aktywny, klatka, Pole, znajdz, znajdzWszystkie } from './atrapa-dom.ts';
+import { aktywny, Pole, znajdz, znajdzWszystkie } from './atrapa-dom.ts';
 import { BEZ_NARZEDZI, NIC_NIE_STANELO, nieMa, poKolei, type Ekran } from './ekran.ts';
 import { klawisz, mysz, wpiszWPole } from './mysz.ts';
 
@@ -88,10 +88,7 @@ export const ekranBelki: Ekran = {
     chwycone = 400;
     mysz.wcisnij(znajdz('[data-klucz="P:calosc"]'), [chwycone, 50]);
   },
-  rusz: () => {
-    mysz.najedz(znajdz('svg'), [chwycone + oIlePx(), 50]);
-    klatka();
-  },
+  rusz: () => mysz.najedz(znajdz('svg'), [chwycone + oIlePx(), 50]),
   pusc: () => mysz.pusc(znajdz('svg')),
   otworzPole: () => {
     znajdz('[data-klucz="P:cala:wartosc"]').focus();
@@ -117,7 +114,9 @@ export function ciagnijDrugiUchwyt(): void {
   mysz.pusc(drugi);
 }
 
-const uchwytDo = (klucz: string) => createElement(Uchwyt<Uklad>, { klucz, nazwa: klucz, przed: () => useUklad.getState().uklad ?? nieMa(), ruch: przesuniety, klawisz: () => null, children: null });
+const usunietyUchwytem = (u: Uklad): Uklad => ({ ...u, wezly: u.wezly.map((w) => ({ ...w, x: w.x + 1 })) });
+
+const uchwytDo = (klucz: string) => createElement(Uchwyt<Uklad>, { klucz, nazwa: klucz, onUsun: () => zmienUklad(usunietyUchwytem), przed: () => useUklad.getState().uklad ?? nieMa(), ruch: przesuniety, klawisz: () => null, children: null });
 
 export const ekranUchwytu: Ekran = {
   ...BEZ_POLA,
@@ -155,7 +154,7 @@ export const ekranPanelu: Ekran = {
   wpisz: () => wpiszWPole(liczba()),
   enter: () => aktywny().blur(),
   escWPolu: () => {
-    if (krokBelki()) cofnij();
+    odwolajGestBelki();
     aktywny().blur();
   },
 };

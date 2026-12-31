@@ -60,7 +60,7 @@ function WBelce({ uchwyt, onZapisz, material, onMaterial, wynik, przekroj }: Pro
     <>
       <div ref={ramka} className={`${css.czescRysunku} ${rdzen.czesc}`}>
         <RysunekPunktu
-          ref={rysunek} ksztalt={projekt.przekroj} geometria={geometria} pole={pole} punkt={punkt} kostka={kostka} fct={fct} szerokosc={szerokosc} uchwyt={uchwyt} onPrzesun={wybierz}
+          ref={rysunek} ksztalt={projekt.przekroj} geometria={geometria} pole={pole} punkt={punkt} kostka={kostka} fct={fct} szerokosc={szerokosc} uchwyt={uchwyt} onPrzesun={wybierz} zapamietaj={() => () => wybierz(wybrany)}
           prety={samBeton ? [] : wierszePretow(projekt, przekroj, przekroj.x)} strefa={samBeton ? null : strefaStrzemion(projekt, przekroj.x)} skrecany={przekroj.tau.skrecanie.length > 0}
         />
         <p className={rdzen.zdanie} role="status">{zdanie}</p>
@@ -91,12 +91,13 @@ interface PropsRysunku {
   szerokosc: number;
   uchwyt: UchwytDymkow;
   onPrzesun: (p: PunktBetonu) => void;
+  zapamietaj: () => () => void;
   prety: readonly Wiersz[];
   strefa: StrefaStrzemion | null;
   skrecany: boolean;
 }
 
-function RysunekPunktu({ ref, ksztalt, geometria, pole, punkt, kostka, fct, szerokosc, uchwyt, onPrzesun, prety, strefa, skrecany }: PropsRysunku) {
+function RysunekPunktu({ ref, ksztalt, geometria, pole, punkt, kostka, fct, szerokosc, uchwyt, onPrzesun, zapamietaj, prety, strefa, skrecany }: PropsRysunku) {
   const id = useId();
   const u = utworzUklad(ksztalt, szerokosc, 'naprezenia');
   const bok: Kolumna = { od: u.sigma.od, do: szerokosc - 1 };
@@ -115,7 +116,7 @@ function RysunekPunktu({ ref, ksztalt, geometria, pole, punkt, kostka, fct, szer
       <Strefy stan={rozkladSigma(pole, geometria)} pole={{ ...u, szerokosc: u.przekroj.do, wysokosc: u.dol }} obrys={obrys} wycinek={id} />
       <path d={obrys} className={css.obrys} />
       <ZBoku u={u} kolumna={bok} geometria={geometria} pole={pole} punkt={punkt} kostka={kostka} fct={fct} prety={prety} strefa={strefa} os={os} uchwyt={uchwyt} />
-      <Uchwyt x={x} y={y} co="punkt" onPrzesun={(px, py, dokladnie) => onPrzesun(punktZEkranu(geometria, pole, u, px, py, dokladnie))}>
+      <Uchwyt x={x} y={y} co="punkt" zapamietaj={zapamietaj} onPrzesun={(px, py, dokladnie) => onPrzesun(punktZEkranu(geometria, pole, u, px, py, dokladnie))}>
         <circle r="2" className={wlasne.srodek} />
       </Uchwyt>
       {skrecany || widok === 'gory' ? <KierunekTau x={x} y={y} tau={pole(punkt).tau} /> : null}

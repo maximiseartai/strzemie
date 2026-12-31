@@ -104,6 +104,12 @@ export const usePrzemieszczenia = create<StanEkranu>(() => ({
 }));
 export const ustaw = usePrzemieszczenia.setState;
 
+export function zapamietaj(): () => void {
+  const teraz = usePrzemieszczenia.getState();
+
+  return () => ustaw(teraz);
+}
+
 export const useSymbole = (): Symbole => symbole(usePrzemieszczenia((s) => s.oznaczenia));
 
 export function wybierzOznaczenia(oznaczenia: Oznaczenia): void {

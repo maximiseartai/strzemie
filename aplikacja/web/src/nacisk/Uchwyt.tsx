@@ -1,4 +1,6 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
+import { Chwytany } from '../gest/Chwytany.tsx';
+import type { Ruch } from '../gest/useCiagniecie.ts';
 import type { PunktRzutu } from '@strzemie/silnik';
 import { dana } from '../przemieszczenia/liczby.ts';
 import css from './nacisk.module.css';
@@ -25,14 +27,13 @@ interface PropsUchwytu {
 }
 
 export function Uchwyt({ nazwa, px: [x, y], gdzie, najdalej, skala, wPoprzek = false, onZmiana }: PropsUchwytu) {
-  const [chwyt, chwyc] = useState<{ x: number; y: number; gdzie: PunktRzutu } | null>(null);
+  const chwyt = useRef({ x: 0, y: 0, gdzie });
   const ustaw = (L: number, B: number) => onZmiana({ L: obciete(L, najdalej.L), B: wPoprzek ? obciete(B, najdalej.B) : gdzie.B });
 
-  const prowadz = (e: PointerEvent<SVGGElement>) => {
-    if (!chwyt) return;
-
+  const prowadz = (e: Ruch<SVGGElement>) => {
+    const { x: x0, y: y0, gdzie: skad } = chwyt.current;
     const przyciagnij = (v: number): number => (Math.abs(naSiatce(v) - v) * skala < MAGNES_PX ? naSiatce(v) : v);
-    ustaw(przyciagnij(chwyt.gdzie.L + (e.clientX - chwyt.x) / skala), przyciagnij(chwyt.gdzie.B - (e.clientY - chwyt.y) / skala));
+    ustaw(przyciagnij(skad.L + (e.clientX - x0) / skala), przyciagnij(skad.B - (e.clientY - y0) / skala));
   };
 
   const klawisz = (e: KeyboardEvent) => {
@@ -48,7 +49,15 @@ export function Uchwyt({ nazwa, px: [x, y], gdzie, najdalej, skala, wPoprzek = f
   const odSrodka = `${dana(gdzie.L, 'm')} od środka${wPoprzek ? `, w poprzek ${dana(gdzie.B, 'm')}` : ''}`;
 
   return (
-    <g
+    <Chwytany
+      ruchy={{
+        zacznij: (e) => {
+          chwyt.current = { x: e.clientX, y: e.clientY, gdzie };
+
+          return () => onZmiana(gdzie);
+        },
+        rusz: prowadz,
+      }}
       role="slider"
       tabIndex={0}
       aria-label={nazwa}
@@ -57,20 +66,10 @@ export function Uchwyt({ nazwa, px: [x, y], gdzie, najdalej, skala, wPoprzek = f
       aria-valuenow={gdzie.L}
       aria-valuetext={odSrodka}
       className={css.chwytany}
-      data-trzymany={chwyt !== null || undefined}
       onKeyDown={klawisz}
-      onPointerDown={(e) => {
-        if (e.button !== 0 || !e.isPrimary) return;
-
-        e.currentTarget.setPointerCapture(e.pointerId);
-        chwyc({ x: e.clientX, y: e.clientY, gdzie });
-      }}
-      onPointerMove={prowadz}
-      onPointerUp={() => chwyc(null)}
-      onPointerCancel={() => chwyc(null)}
     >
       <circle className={css.poleChwytu} cx={x} cy={y} r={22} />
       <circle className={css.uchwyt} cx={x} cy={y} r={7} />
-    </g>
+    </Chwytany>
   );
 }

@@ -4,6 +4,8 @@ import { Check } from 'lucide-react';
 import { WIDOKI_KAMERY, type IdWidoku } from '../scena/kadr.ts';
 import type { Os, Punkt } from '@strzemie/edycja/uklad';
 import { gest } from '../ui/gest.ts';
+import { obrazPoRuszeniu } from '../gest/obraz.ts';
+import { chwyc } from '../gest/w-reku.ts';
 import { Dymek, KRESKA, NAKLADKA } from '../ui/index.tsx';
 import { ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';
 import { reka } from './ekran.ts';
@@ -16,8 +18,6 @@ import css from './znacznik.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
 
 const ZNAK: Record<IdWidoku, Znak> = { start: ZnakZUkosa, bok: ZnakZBoku, przod: ZnakZPrzodu, gora: ZnakZGory };
-
-const PROG_OBROTU_PX = 4;
 
 interface Props {
   k: Kamera;
@@ -73,30 +73,20 @@ function NaMiejscu({ okno, miejsce, ...reszta }: Props) {
 
 type Srodek = Omit<Props, 'okno' | 'miejsce'>;
 
+const wcisnij = (e: PointerEvent) => {
+  e.stopPropagation();
+
+  if (e.button === 0) chwyc(e.nativeEvent, e.currentTarget, 'obraz', () => obrazPoRuszeniu(reka), { przejmuje: 'w ruchu', prog: 'jak przy kliknieciu' });
+};
+
 function Duzy({ k, widok, patrz, rysowana = null, wzdluzOsi = WZDLUZ_OSI }: Srodek) {
   const w = WYMIARY_ZNACZNIKA.duzy;
-  const nacisniety = useRef<{ x: number; y: number } | null>(null);
   const { oko } = osieKamery(k);
   const T = naTarczy(k, w);
   const przelacz = (id: IdWidoku) => patrz(widok === id ? 'start' : id);
 
-  const wcisnij = (e: PointerEvent) => {
-    e.stopPropagation();
-    nacisniety.current = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
-  };
-
-  const rusz = (e: PointerEvent) => {
-    const od = nacisniety.current;
-
-    if (!od || Math.hypot(e.clientX - od.x, e.clientY - od.y) < PROG_OBROTU_PX) return;
-
-    nacisniety.current = null;
-
-    if (reka.przyjmie(e)) reka.poloz(e, 'obrot');
-  };
-
   return (
-    <div ref={gest} className={css.znacznik} role="group" aria-label="Skąd patrzysz" onPointerDown={wcisnij} onPointerMove={rusz} onPointerUp={() => { nacisniety.current = null; }} onDoubleClick={(e) => e.stopPropagation()}>
+    <div ref={gest} className={css.znacznik} role="group" aria-label="Skąd patrzysz" onPointerDown={wcisnij} onDoubleClick={(e) => e.stopPropagation()}>
       <Rysunek k={k} w={w} rysowana={rysowana} wskazana={(os) => wzdluzOsi[os]} onSciana={(os) => przelacz(wzdluzOsi[os])} />
       {OSIE_XYZ.toSorted((a, b) => iloczyn(a.kierunek, oko) - iloczyn(b.kierunek, oko)).map(({ litera, os, kierunek }) => {
         const { nazwa, klawisz } = opis(wzdluzOsi[os]);

@@ -7,7 +7,7 @@ import { stanStopy, ustaw, type Uchwycone } from './stan.ts';
 import css from './rysunek.module.css';
 import { otwartaRama } from './podstawa.ts';
 
-export { Kolko, odwolajRuch } from '../uklad/Uchwyt.tsx';
+export { Kolko } from '../uklad/Uchwyt.tsx';
 
 /** Stan z chwili chwycenia. Ruch liczy się zawsze od niego, więc zaokrąglenia się nie zbierają. */
 export interface Przed {

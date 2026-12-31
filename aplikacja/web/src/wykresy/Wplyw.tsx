@@ -2,8 +2,7 @@
  * Linia wpływu: siłę 1 kN prowadzi się po belce, a linia stoi. Wysokość linii pod siłą to zawsze ta sama liczba, którą widać w przekroju
  * albo przy podporze, i zmienia się w tej samej klatce, w której rusza się ręka.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
-import { flushSync } from 'react-dom';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { ArrowDownToLine } from 'lucide-react';
 import { najgorszeUstawienie, podSilaJednostkowa, rzedna, type LiniaWplywu, type Model, type Podpora, type Projekt, type Ustawienie } from '@strzemie/silnik';
 import { zapis, zJednostka } from '../format.ts';
@@ -12,7 +11,7 @@ import { useOsX, type OsX } from '../os-x.ts';
 import { grot, ksztaltPasma, strzalkiPasma } from '../schemat/ksztalty.ts';
 import { stronaPodpory, znakPodpory, znakPrzegubu } from '../schemat/symbole.ts';
 import { useXPrzekroju } from '../stan/analiza.ts';
-import { przypnijX, wskazX } from '../stan/widok.ts';
+import { przypnijX, useWidok, wskazX } from '../stan/widok.ts';
 import { PISMO, PLYTKA, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Przycisk, Wybor } from '../ui/index.tsx';
 import { Kursor, miejsceKursora } from '../ui/kursor.tsx';
@@ -23,6 +22,7 @@ import { podzialki, utrzymajZakres, type Zakres } from './skala.ts';
 import { gdzieRozlozone, gdzieSila, miejscaRzednej, opisyWplywu, policzLinie, punktyLinii, useWplyw, zapiszWynikSily, type OpisWplywu } from './wplyw.ts';
 import { WYS_OSI } from './wysokosci.ts';
 import wspolne from './wykresy.module.css';
+import { useCiagniecie } from '../gest/useCiagniecie.ts';
 import css from './wplyw.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
 import { wymagane } from '@strzemie/silnik/krotki';
@@ -65,25 +65,36 @@ export function Wplyw({ projekt, model, miejsce, zamiast }: { projekt: Projekt; 
   useEffect(() => gestWBok(pole.current), []);
   const uchwyt = useRef<SVGGElement>(null);
   const znacznik = useRef<HTMLDivElement>(null);
-  const [trzymana, ustawTrzymana] = useState<'sila' | 'przekroj' | null>(null);
+  const [chwycone, ustawChwycone] = useState<'sila' | 'przekroj'>('sila');
   const magnesy = useMemo(() => [...projekt.belka.podpory, ...(projekt.belka.przeguby ?? [])].map((p) => p.x), [projekt.belka]);
   useEffect(() => () => wskazX(null), []);
 
-  const prowadz = (e: PointerEvent, co: 'sila' | 'przekroj') => {
+  const prowadz = (e: { readonly clientX: number }, co: 'sila' | 'przekroj') => {
     const px = e.clientX - wymagane(pole.current, 'pole').getBoundingClientRect().left;
     const gdzie = miejsceKursora(os, px, co === 'sila' && wPrzekroju ? [...magnesy, x0] : magnesy);
-    // Przeglądarka podaje ruch tuż przed narysowaniem klatki, a React domyślnie rysuje dopiero po niej.
-    flushSync(() => (co === 'sila' ? useWplyw.setState({ sila: gdzie, rozlozone: null }) : przypnijX(gdzie)));
+
+    if (co === 'sila') useWplyw.setState({ sila: gdzie, rozlozone: null });
+    else przypnijX(gdzie);
   };
-  const chwyc = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || !e.isPrimary) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    // Znacznik przekroju stoi na osi pod wykresem. Wszystko powyżej należy do siły.
-    const co = wPrzekroju && e.clientY - wymagane(pole.current, 'pole').getBoundingClientRect().top > dol ? 'przekroj' : 'sila';
-    ustawTrzymana(co);
-    (co === 'sila' ? uchwyt : znacznik).current?.focus({ preventScroll: true });
-    prowadz(e, co);
-  };
+
+  const { trzymany, onPointerDown } = useCiagniecie<HTMLDivElement>({
+    zacznij: (e) => {
+      const co = wPrzekroju && e.clientY - wymagane(pole.current, 'pole').getBoundingClientRect().top > dol ? 'przekroj' : 'sila';
+      const [{ xPrzypiety }, przedtem] = [useWidok.getState(), { sila, rozlozone }];
+      ustawChwycone(co);
+      (co === 'sila' ? uchwyt : znacznik).current?.focus({ preventScroll: true });
+      prowadz(e, co);
+
+      return () => {
+        useWplyw.setState(przedtem);
+        przypnijX(xPrzypiety);
+      };
+    },
+    rusz: (e) => prowadz(e, chwycone),
+  });
+
+  const trzymana = trzymany ? chwycone : null;
+
   const klawisz = (e: KeyboardEvent) => {
     const krok = e.shiftKey ? 0.5 : e.altKey ? 0.01 : 0.05;
     const nowe = { ArrowLeft: x - krok, ArrowRight: x + krok, Home: 0, End: os.L }[e.key];
@@ -123,10 +134,7 @@ export function Wplyw({ projekt, model, miejsce, zamiast }: { projekt: Projekt; 
         // Przeglądarka pokazuje obrys także po fokusie ustawionym z kodu, a przy chwytaniu myszą wystarcza kolor.
         onPointerDownCapture={() => { wymagane(pole.current, 'pole').dataset.mysz = ''; }}
         onKeyDownCapture={() => { delete wymagane(pole.current, 'pole').dataset.mysz; }}
-        onPointerDown={chwyc}
-        onPointerMove={(e) => { if (trzymana) prowadz(e, trzymana); }}
-        onPointerUp={(e) => { if (trzymana) prowadz(e, trzymana); ustawTrzymana(null); }}
-        onPointerCancel={() => ustawTrzymana(null)}
+        onPointerDown={onPointerDown}
         onMouseDown={(e) => e.preventDefault()}
       >
         <svg className={wspolne.wykres} width={os.szerokosc} height={dol} role="group" aria-label={`Linia wpływu. ${opis.etykieta}. ${[plus, minus].flatMap((u) => (u ? [`${zapiszWynikSily(u.sila.rzedna, miejsca, opis.wynik)}, gdy siła 1 kN stoi ${gdzieSila(u.sila)}`] : [])).join('. ')}.`}>

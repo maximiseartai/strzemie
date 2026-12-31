@@ -4,8 +4,8 @@ import type { IdWidoku } from '../scena/kadr.ts';
 import { usePowierzchnia, zmienPowierzchnie } from '../stan/powierzchnia.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useKamera } from '../kamera/ekran.ts';
-import { domknij, postawRog } from './gesty.ts';
-import { doCm, przesunOtwor, przesunWezel, usun, usunZKratownicy } from '@strzemie/edycja/powierzchnia';
+import { domknij, postawRog, usunRzecz } from './gesty.ts';
+import { doCm, przesunOtwor, przesunWezel } from '@strzemie/edycja/powierzchnia';
 import { rozmiesc } from './rozmieszczenie.ts';
 import { ekran, odlozPioro, ustaw, zaznacz, type Narzedzie } from './stan.ts';
 import { patrz } from './widok.ts';
@@ -28,14 +28,9 @@ export function wybierzNarzedzie(narzedzie: Narzedzie | null): void {
 }
 
 export function usunZaznaczone(): void {
-  const { zaznaczone: z } = ekran();
-  if (!z || z.co === 'naroze') return;
-  zmienPowierzchnie((p) => {
-    if (z.co !== 'wezel' && z.co !== 'pret') return usun(p, z.id);
-    const k = kratownicaNaEkranie(p);
-    return k && p.praca === 'tarcza' ? { ...p, kratownica: usunZKratownicy(k, z.co, z.id) } : p;
-  });
-  zaznacz(null);
+  const { zaznaczone } = ekran();
+
+  if (zaznaczone) usunRzecz(zaznaczone);
 }
 
 /** Zaznaczone okno i węzeł przesuwają się też strzałkami: 10 cm, z Shift 50 cm, z Alt 1 cm. */

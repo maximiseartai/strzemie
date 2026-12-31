@@ -2,7 +2,7 @@
  * Konstrukcja przecięta w jednym miejscu. Część, od której liczy się x, zostaje, druga robi się cieniem, a w przekroju stoją siły, którymi ta
  * druga trzyma pierwszą. Z tego rysunku powstaje każdy wzór N, T i M.
  */
-import { useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useMemo, type KeyboardEvent, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Rachunek, Uklad } from '@strzemie/uklady';
 import { odcietaCzesc, przyczynaObciazenia, reakcjePodpor, silyWPrzekroju, type Reakcja, type WzoryPreta } from '@strzemie/metody';
@@ -14,7 +14,8 @@ import {
   lamana, najblizszyPunkt, Nazwy, Obciazenia, Podpis, Podpory, pretNaEkranie, Przeguby, punktPreta, rozstaw, Schemat, SilyWPretach, Wymiary, wysokoscPieter, type PodpisRysunku, type Punkt, type Rzut,
 } from './rysunek/index.ts';
 import { gdzie, odPoczatku, type Ciecie } from './SilyWewnetrzne.tsx';
-import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { ustaw, usePrzemieszczenia, zapamietaj } from './stan.ts';
+import { Chwytany } from '../gest/Chwytany.tsx';
 import css from './przemieszczenia.module.css';
 import { wPare, wymagane } from '@strzemie/silnik/krotki';
 import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
@@ -31,7 +32,6 @@ const marginesy = (uklad: Uklad) => {
 };
 
 export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, prety, ciecie, najwyzej }: { podstawa: Podstawa; rachunek: Rachunek; prety: readonly WzoryPreta[]; ciecie: Ciecie; najwyzej: number }) {
-  const [trzymany, ustawTrzymany] = useState(false);
   const { wzory, x } = ciecie;
   const poprzeczna = usePrzemieszczenia((s) => s.oznaczenia.poprzeczna);
   const reakcje = useMemo(() => reakcjePodpor(rachunek), [rachunek]);
@@ -46,7 +46,7 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
     const bliska = zapadki.find((z) => Math.abs(z - nowe) * skala < ZAPADKA);
     flushSync(() => ustaw({ przekroj: { pret: p.pret, x: bliska ?? Math.min(Math.max(Math.round(nowe / KROK) * KROK, 0), p.L) } }));
   };
-  const wskaz = (e: MouseEvent<SVGElement>, rzut: Rzut) => {
+  const wskaz = (e: Pick<MouseEvent<SVGElement>, 'clientX' | 'clientY' | 'currentTarget'>, rzut: Rzut) => {
     const r = ramkaRysunku(e);
     return najblizszyPunkt(uklad, rzut, [e.clientX - r.left, e.clientY - r.top]);
   };
@@ -89,16 +89,22 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
             <ReakcjeNaRysunku uklad={uklad} reakcje={reakcje} rzut={rzut} wCzesci={(id) => czesc === null || czesc.wezly.has(wymagane(rachunek.wynik.model.numerWezla.get(id), 'numer węzła'))} />
             <Nazwy uklad={uklad} rzut={rzut} /><Wymiary uklad={uklad} rzut={rzut} odstep={{ dol: 104, prawo: 92 }} zapis={dana} />
             <SilyPrzekroju miejsce={[cx, cy]} wzdluz={wzory.odKonca ? [-p.wzdluz[0], -p.wzdluz[1]] : p.wzdluz} dol={p.dol} sily={sily} litera={poprzeczna} />
-            <g
-              role="slider" tabIndex={0} aria-label="Przekrój" aria-valuemin={0} aria-valuemax={Math.round(calosc * 100) / 100} aria-valuenow={Math.round((przed + x) * 100) / 100} className={css.punkt} data-trzymany={trzymany || undefined}
+            <Chwytany
+              ruchy={{
+                zacznij: (e) => {
+                  e.currentTarget.focus({ preventScroll: true });
+
+                  return zapamietaj();
+                },
+                rusz: (e) => { const q = wskaz(e, rzut); postaw(q.pret, { x: q.x, skala: rzut.skala }); },
+              }}
+              role="slider" tabIndex={0} aria-label="Przekrój" aria-valuemin={0} aria-valuemax={Math.round(calosc * 100) / 100} aria-valuenow={Math.round((przed + x) * 100) / 100} className={css.punkt}
               aria-valuetext={`pręt ${wzory.pret}, ${gdzie(wzory, sily.x)}: N ${W4(sily.N)}, ${poprzeczna} ${W4(sily.T)}, M ${W4(sily.M)}`} onKeyDown={klawisz}
-              onPointerDown={(e) => { if (e.button !== 0 || !e.isPrimary) return; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus({ preventScroll: true }); ustawTrzymany(true); }}
-              onPointerMove={(e) => { if (trzymany) { const q = wskaz(e, rzut); postaw(q.pret, { x: q.x, skala: rzut.skala }); } }} onPointerUp={() => ustawTrzymany(false)} onPointerCancel={() => ustawTrzymany(false)}
             >
               <circle className={css.poleChwytu} cx={cx} cy={cy} r={22} />
               <path className={css.kreskaPrzekroju} d={lamana([[cx - p.dol[0] * 15, cy - p.dol[1] * 15], [cx + p.dol[0] * 15, cy + p.dol[1] * 15]])} />
               <circle className={css.uchwyt} cx={cx} cy={cy} r={8} />
-            </g>
+            </Chwytany>
           </g>
         );
       }}

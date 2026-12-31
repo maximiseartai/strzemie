@@ -1,5 +1,5 @@
 /** Belka z boku: obciążenia, podpory i zbrojenie na wspólnej osi x. Tu się chwyta, przesuwa i dodaje, a kliknięcie otwiera edycję. */
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Projekt } from '@strzemie/silnik';
 import { dodajPrzegub, LIMITY } from '../dane/edycja.ts';
 import { zJednostka } from '../format.ts';
@@ -20,6 +20,7 @@ import { RuchUkladu } from './RuchUkladu.tsx';
 import { Podpory, Przeguby, Reakcje, Strefy, Wymiary } from './Podpory.tsx';
 import { PoleWartosci } from './PoleWartosci.tsx';
 import { policzUklad, type Aktywne, type NieruchomePodczasRuchu } from './uklad.ts';
+import { najechanie } from '../gest/najechanie.ts';
 import { useGesty, type AdresWartosci } from './useGesty.ts';
 import css from './schemat.module.css';
 import { element, wymagane } from '@strzemie/silnik/krotki';
@@ -66,7 +67,7 @@ export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasR
   const [edycja, ustawEdycje] = useState<AdresWartosci | null>(null);
   const [doFokusu, ustawDoFokusu] = useState<string | null>(null);
   const [wskazanaPodpora, wskazPodpore] = useState<string | null>(null);
-  const { ruch, chwyc, trwa, naSvg } = useGesty(os, svg, rzut);
+  const { ruch, chwyc } = useGesty(os, svg, rzut);
 
   const aktywne = useMemo((): Aktywne | null => {
     if (ruch?.rodzaj === 'wartosc') return { ...ruch.adres, dopisek: '' };
@@ -205,24 +206,12 @@ export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasR
       <svg
         ref={svg} width={os.szerokosc} height={wysokosc} role="group" aria-label="Schemat belki"
         onMouseDown={(e) => e.preventDefault()}
-        {...naSvg}
-        onPointerMove={(e: PointerEvent) => {
-          if (trwa()) naSvg.onPointerMove(e);
-          else if (e.pointerType !== 'touch') {
-            wskazX(miejsceKursora(os, e.clientX - wymagane(svg.current, 'element strony').getBoundingClientRect().left, miejscaKursora));
-          }
-        }}
-        onPointerLeave={() => wskazX(null)}
+        {...najechanie<SVGSVGElement>((e) => wskazX(miejsceKursora(os, e.clientX - e.currentTarget.getBoundingClientRect().left, miejscaKursora)), () => wskazX(null))}
       >
-        <Dodawanie os={os} svg={svg} yGora={yGora} trwaGest={trwa} onDodaj={dodaj} />
+        <Dodawanie os={os} svg={svg} yGora={yGora} onDodaj={dodaj} />
         <rect
           className={css.podBelka} x={0} y={yGora} width={os.szerokosc} height={wysokosc - yGora}
           {...wskazywanie}
-          onPointerMove={(e) => {
-            if (trwa()) return;
-            e.stopPropagation();
-            wskazywanie.onPointerMove(e);
-          }}
         />
         <g pointerEvents="none">
           <Belka przekroj={projekt.przekroj} zbrojenie={projekt.zbrojenie} projekt={projekt} os={os} yGora={yGora} yDol={yDol} zaznaczone={zaznaczoneId} rzut={rzut} />

@@ -21,7 +21,7 @@ import { Etykiety, type Etykieta } from './Etykiety.tsx';
 import { WIDOKI_KAMERY, type IdWidoku, type Zaslonieta } from './kadr.ts';
 import { Legenda } from './Legenda.tsx';
 import { NAZWA_MAPY, opisSkali, skalaBetonu, skalaPrzekroju, skalaStali } from './mapy.ts';
-import { nowyMost, type Most } from './most.ts';
+import { nowyMost, type Most, type KoniecRuchu } from './most.ts';
 import { DymekSceny, miejsceUchwytu, UchwytPrzekroju } from './Nakladki.tsx';
 import { rosnaceObciazenie, rozstawWyposazenie, wysokoscPodpor, type MiejsceEtykiety, type Wyposazenie } from './obciazenia.ts';
 import { miejsceObciazenia, napisPodpory, napisPrzegubu, opisz, podsumowanie, type Kontekst } from './opis.ts';
@@ -81,7 +81,7 @@ export interface PropsBryly {
   /** Klawiatura stanęła na elemencie. */
   onFokus?: (z: Zaznaczenie) => void;
   /** Przeciąganie obciążenia lub podpory. Bez tego propsa stoją w miejscu. */
-  onPrzesun?: (z: Zaznaczenie, x: number, koniec: boolean) => void;
+  onPrzesun?: (z: Zaznaczenie, x: number, koniec: KoniecRuchu) => void;
   /** Klawisz G: nowy przegub w miejscu przekroju. */
   onPrzegub?: ((x: number) => void) | undefined;
   /** Obracanie obciążenia wokół belki. Bez tego propsa zaznaczone obciążenie nie ma uchwytu. */

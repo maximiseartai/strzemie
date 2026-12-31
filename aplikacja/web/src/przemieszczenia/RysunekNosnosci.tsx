@@ -2,7 +2,7 @@
  * Mechanizm do złożenia ręką. Różowe kółka to miejsca, w których przekrój może się uplastycznić: klik stawia przegub, a pod obciążeniem ciągłym
  * da się go przesuwać. Gdy przegubów jest dość, konstrukcja rusza, a pod nią stoi wykres momentów, który z tego mechanizmu wynika.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Uklad } from '@strzemie/uklady';
 import { kandydaci, przyczynaObciazenia, ustawPrzeguby, wPunkcie, type Kandydat, type Mechanizm, type Miejsce, type NosnoscPreta, type Rozklad, type ZadanieGraniczne } from '@strzemie/metody';
@@ -12,7 +12,8 @@ import { jestBelka, Plotno } from './Plotno.tsx';
 import {
   lamana, naWykresie, najblizszyPunkt, Nazwy, Obciazenia, Podpis, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, skalaWykresu, Wykres, wysokoscPieter, type Punkt, type Rzut,
 } from './rysunek/index.ts';
-import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { ustaw, usePrzemieszczenia, zapamietaj } from './stan.ts';
+import { useCiagniecie } from '../gest/useCiagniecie.ts';
 import css from './przemieszczenia.module.css';
 import { doCyfr } from '@strzemie/silnik/zapis';
 import { wymagane } from '@strzemie/silnik/krotki';
@@ -20,8 +21,6 @@ import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 const WYCHYLENIE = 40;
 const ZAPADKA = 4;
-/** Ruch mniejszy od tego to klik, który zabiera przegub, px. */
-const KLIK = 4;
 
 const toSamo = (a: Miejsce, b: Miejsce): boolean => a.pret === b.pret && Math.abs(a.x - b.x) < 1e-6;
 /**
@@ -81,8 +80,6 @@ export function RysunekNosnosci({ zadanie: z, m, rozklad, przeguby, najwyzej, ob
 
 function Przegub({ z, k, stoi, przeguby, zapadki, rzut }: { z: ZadanieGraniczne; k: Kandydat; stoi: Miejsce | undefined; przeguby: readonly Miejsce[]; zapadki: readonly number[]; rzut: Rzut }) {
   const { uklad, wynik: { model } } = z;
-  const [trzymany, ustawTrzymany] = useState(false);
-  const start = useRef<{ x: number; y: number; ruszony: boolean } | null>(null);
   const L = wymagane(model.prety[k.pret], 'pręt').L;
   const x = stoi?.x ?? k.x;
   const p = pretNaEkranie(uklad, k.pret, rzut);
@@ -104,21 +101,13 @@ function Przegub({ z, k, stoi, przeguby, zapadki, rzut }: { z: ZadanieGraniczne;
     const v = (zapadka && [najlepsze ?? NaN, ...zapadki].find((q) => Math.abs(w - q) * rzut.skala < ZAPADKA)) || w;
     flushSync(() => ustaw((s) => ({ przeguby: s.przeguby.map((q) => (q.pret === k.pret && stoi && Math.abs(q.x - stoi.x) < 1e-9 ? { pret: k.pret, x: v } : q)) })));
   };
-  const chwyc = (e: PointerEvent<SVGGElement>) => {
-    if (!k.ruchome || !stoi || e.button !== 0 || !e.isPrimary) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    start.current = { x: e.clientX, y: e.clientY, ruszony: false };
-    ustawTrzymany(true);
-  };
-  const prowadz = (e: PointerEvent<SVGGElement>) => {
-    const s = start.current;
-    if (!s) return;
-    if (!s.ruszony && Math.hypot(e.clientX - s.x, e.clientY - s.y) < KLIK) return;
-    s.ruszony = true;
-    const r = ramkaRysunku(e);
-    postaw(najblizszyPunkt({ ...uklad, prety: [wymagane(uklad.prety[k.pret], 'pręt')] }, rzut, [e.clientX - r.left, e.clientY - r.top]).x, true);
-  };
-  const pusc = (e: PointerEvent<SVGGElement>) => { const klik = start.current && !start.current.ruszony && e.type === 'pointerup'; start.current = null; ustawTrzymany(false); if (klik) zabierz(); };
+  const { trzymany, onPointerDown } = useCiagniecie<SVGGElement>({
+    zacznij: () => (k.ruchome && stoi ? zapamietaj() : null),
+    rusz: (e) => {
+      const r = ramkaRysunku(e);
+      postaw(najblizszyPunkt({ ...uklad, prety: [wymagane(uklad.prety[k.pret], 'pręt')] }, rzut, [e.clientX - r.left, e.clientY - r.top]).x, true);
+    },
+  }, () => zabierz());
   const klawisz = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ' || (stoi && (e.key === 'Delete' || e.key === 'Backspace'))) { e.preventDefault(); przelacz(); return; }
     if (!k.ruchome || !stoi) return;
@@ -134,7 +123,7 @@ function Przegub({ z, k, stoi, przeguby, zapadki, rzut }: { z: ZadanieGraniczne;
     <g
       role={suwak ? 'slider' : 'button'} tabIndex={0} aria-label={suwak ? `Przegub plastyczny na ${wymagane(uklad.prety[k.pret], 'pręt').id}` : nazwa} className={suwak ? css.silaX : css.wiez} data-przegub="" data-stoi={stoi ? '' : undefined} data-trzymany={trzymany || undefined}
       {...(suwak ? { 'aria-valuemin': 0, 'aria-valuemax': L, 'aria-valuenow': Math.round(x * 1000) / 1000, 'aria-valuetext': nazwaMiejsca(uklad, { pret: k.pret, x }, L) } : { 'aria-pressed': stoi !== undefined, onClick: przelacz })}
-      onPointerDown={chwyc} onPointerMove={prowadz} onPointerUp={pusc} onPointerCancel={pusc} onKeyDown={klawisz}
+      onPointerDown={onPointerDown} onKeyDown={klawisz}
     >
       <circle className={css.poleChwytu} cx={srodek[0]} cy={srodek[1]} r={k.ruchome ? 22 : 15} />
       {suwak ? <path className={css.strzalkiRuchu} d={[-1, 1].map((s) => lamana([[srodek[0] + p.wzdluz[0] * s * 14 - p.dol[0] * 4, srodek[1] + p.wzdluz[1] * s * 14 - p.dol[1] * 4], [srodek[0] + p.wzdluz[0] * s * 18, srodek[1] + p.wzdluz[1] * s * 18], [srodek[0] + p.wzdluz[0] * s * 14 + p.dol[0] * 4, srodek[1] + p.wzdluz[1] * s * 14 + p.dol[1] * 4]])).join('')} /> : null}

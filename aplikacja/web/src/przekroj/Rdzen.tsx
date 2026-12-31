@@ -66,7 +66,7 @@ export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZa
       <div ref={ramka} className={`${css.czescRysunku} ${wlasne.czesc}`}>
         <RysunekRdzenia
           ref={rysunek} geometria={geometria} p={p} rdzen={rdzen} szerokosc={szerokosc} uchwyt={uchwyt} prety={prety} osie={szczegoly}
-          proba={{ stan, e, rozciaga, onPrzesun: (nowy) => ustawProbe({ P, e: nowy }) }} opis={`Rdzeń przekroju. Siła ${opisMimosrodu(e)}. ${zdanie}`}
+          proba={{ stan, e, rozciaga, onPrzesun: (nowy) => ustawProbe({ P, e: nowy }), zapamietaj: () => () => ustawProbe(proba) }} opis={`Rdzeń przekroju. Siła ${opisMimosrodu(e)}. ${zdanie}`}
         />
         <p className={wlasne.zdanie} role="status">{zdanie}</p>
         <div className={wlasne.pola}>
@@ -122,7 +122,7 @@ interface PropsRysunku {
   p: PrzekrojSprezysty;
   rdzen: readonly Punkt[];
   /** Siła i to, co robi z przekrojem. null = sam kształt z rdzeniem, na papier. */
-  proba: { stan: StanOdSily; e: Mimosrod; rozciaga: boolean; tylkoSciskanie?: boolean; onPrzesun: (e: Mimosrod) => void } | null;
+  proba: { stan: StanOdSily; e: Mimosrod; rozciaga: boolean; tylkoSciskanie?: boolean; onPrzesun: (e: Mimosrod) => void; zapamietaj: () => () => void } | null;
   szerokosc: number;
   /** Największa wysokość przekroju na rysunku, px. */
   najwyzej?: number;
@@ -177,7 +177,7 @@ export function Strefy({ stan, pole, obrys, wycinek, zaOsia = css.strefaRozciaga
 }
 
 /** Siła, jej mimośród, oś obojętna i liczby w narożach. */
-function Sila({ proba: { stan, rozciaga, tylkoSciskanie = false, onPrzesun }, sila, geometria, p, pole, rdzen, yNazwy, uchwyt }: {
+function Sila({ proba: { stan, rozciaga, tylkoSciskanie = false, onPrzesun, zapamietaj }, sila, geometria, p, pole, rdzen, yNazwy, uchwyt }: {
   proba: NonNullable<PropsRysunku['proba']>; sila: ReturnType<typeof miejsceSily>; geometria: KsztaltRysunku; p: PrzekrojSprezysty; pole: PoleRysunku;
   rdzen: readonly { x: number; y: number }[]; yNazwy: number; uchwyt: UchwytDymkow;
 }) {
@@ -194,7 +194,7 @@ function Sila({ proba: { stan, rozciaga, tylkoSciskanie = false, onPrzesun }, si
       <OsObojetna stan={stan} zaOsia={tylkoSciskanie ? 'odrywa się i nic nie przenosi' : 'jest rozciągana'} pole={pole} beton={{ x0: pole.z(dokad), y0: pole.y(geometria.h), x1: pole.z(od), y1: pole.y(0) }} zajete={zajete} uchwyt={uchwyt} />
       <Mimosrodowo x0={x0} y0={y0} sila={sila} uchwyt={uchwyt} />
       <Naroza liczby={liczby} uchwyt={uchwyt} />
-      <Uchwyt {...sila} co="sila" onPrzesun={(x, y, dokladnie) => onPrzesun(mimosrodZEkranu(p, pole, x, y, dokladnie))}><ZnakSily rozciaga={rozciaga} /></Uchwyt>
+      <Uchwyt {...sila} co="sila" zapamietaj={zapamietaj} onPrzesun={(x, y, dokladnie) => onPrzesun(mimosrodZEkranu(p, pole, x, y, dokladnie))}><ZnakSily rozciaga={rozciaga} /></Uchwyt>
     </>
   );
 }

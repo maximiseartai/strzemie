@@ -1,7 +1,8 @@
 /** Uchwyt, którym obraca się zaznaczone obciążenie wokół belki. Kółko jest na ogonie strzałki i jeździ po łuku. */
-import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useRef } from 'react';
+import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef } from 'react';
 import { Vector2, Vector3 } from 'three';
 import { zapis } from '../format.ts';
+import { chwyc } from '../gest/w-reku.ts';
 import { gest } from '../ui/gest.ts';
 import type { Most } from './most.ts';
 import type { Obracane } from './obciazenia.ts';
@@ -70,7 +71,6 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
   const luk = useRef<SVGPathElement>(null);
   const kreski = useRef<SVGPathElement>(null);
   const lacznik = useRef<SVGPathElement>(null);
-  const ciagniety = useRef<{ wskaznik: number; dx: number; dy: number; kat: number; klatka: number; zdarzenie: { x: number; y: number; alt: boolean } | null } | null>(null);
 
   const punkt = (k: number, r = obracane.promien): Vector3 => {
     const a = ((k - obrot) * Math.PI) / 180;
@@ -109,58 +109,26 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
     return () => void most.nakladki.delete(ustaw);
   }, [most, obracane]);
 
-  const przetworz = () => {
-    const c = ciagniety.current;
-    if (!c?.zdarzenie) return;
-    const { x, y, alt } = c.zdarzenie;
-    c.zdarzenie = null;
-    const { naEkranie: na, onKat: zmien } = biezace.current;
-    const nowy = przyciagnijKat(katPodWskaznikiem(na, { x: x + c.dx, y: y + c.dy }, c.kat), alt);
-    if (nowy === c.kat) return;
-    c.kat = nowy;
-    zmien(nowy);
-  };
-  const pusc = (odwolaj: boolean) => {
-    const c = ciagniety.current;
-    if (!c) return;
-    cancelAnimationFrame(c.klatka);
-    if (!odwolaj) przetworz();
-    ciagniety.current = null;
-    if (odwolaj) biezace.current.onOdwolaj();
-    else biezace.current.onKoniec(c.kat);
-  };
-  // Esc w trakcie wraca do kąta sprzed ruchu. Musi zadziałać przed skrótem, który zamyka panel.
-  useEffect(() => {
-    const naKlawisz = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== 'Escape' || !ciagniety.current) return;
-      e.preventDefault();
-      e.stopPropagation();
-      pusc(true);
-    };
-    window.addEventListener('keydown', naKlawisz, true);
-    return () => {
-      window.removeEventListener('keydown', naKlawisz, true);
-      // Obciążenie mogło zniknąć w połowie ruchu. Krok cofania nie może wtedy zostać otwarty.
-      if (ciagniety.current) pusc(false);
-    };
-  }, []);
-
   const naWcisniecie = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || ciagniety.current || most.sterowanie?.jedzie()) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    if (e.button !== 0 || most.sterowanie?.jedzie()) return;
     e.currentTarget.focus({ preventScroll: true });
     e.preventDefault();
     // Kółko zostaje pod palcem tam, gdzie je złapano, a nie przeskakuje na jego środek.
     const p = biezace.current.naEkranie(kat);
-    ciagniety.current = { wskaznik: e.pointerId, dx: p.x - e.clientX, dy: p.y - e.clientY, kat, klatka: 0, zdarzenie: null };
-  };
-  const naRuch = (e: PointerEvent) => {
-    const c = ciagniety.current;
-    if (c?.wskaznik !== e.pointerId) return;
-    const czeka = c.zdarzenie !== null;
-    c.zdarzenie = { x: e.clientX, y: e.clientY, alt: e.altKey };
-    // Kilka ruchów w jednej klatce to jedno przeliczenie belki.
-    if (!czeka) c.klatka = requestAnimationFrame(przetworz);
+    const [dx, dy] = [p.x - e.clientX, p.y - e.clientY];
+    let teraz = kat;
+
+    chwyc(e.nativeEvent, e.currentTarget, 'kat', () => ({
+      rusz: (r) => {
+        const { naEkranie: na, onKat: zmien } = biezace.current;
+        const nowy = przyciagnijKat(katPodWskaznikiem(na, { x: r.clientX + dx, y: r.clientY + dy }, teraz), r.altKey);
+        if (nowy === teraz) return;
+        teraz = nowy;
+        zmien(nowy);
+      },
+      pusc: () => biezace.current.onKoniec(teraz),
+      odwolaj: () => biezace.current.onOdwolaj(),
+    }));
   };
   const naKlawisz = (e: KeyboardEvent) => {
     const krok = e.altKey ? 1 : e.shiftKey ? MAGNES : SIATKA;
@@ -177,7 +145,7 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
       <div ref={kolko} className={css.przypiete}>
         <div
           ref={gest} className={css.kolko} role="slider" tabIndex={0} aria-label={`${nazwa}, kąt od pionu`} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={kat} aria-valuetext={`${zapis(kat, 0)} stopni`}
-          onPointerDown={naWcisniecie} onPointerMove={naRuch} onPointerUp={() => pusc(false)} onPointerCancel={() => pusc(true)} onLostPointerCapture={() => pusc(false)}
+          onPointerDown={naWcisniecie}
           onKeyDown={naKlawisz} onKeyUp={(e) => { if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End') onKoniec(kat); }}
         />
       </div>

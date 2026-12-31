@@ -8,6 +8,7 @@ import { KLAWISZ, useKlawisze, wybierzNarzedzie } from '../../src/uklad/klawisze
 import { Plotno } from '../../src/uklad/Plotno.tsx';
 import { odNowa, rysowanie, type Narzedzie } from '../../src/uklad/stan.ts';
 import { pokazCalosc, ustawMiejsce } from '../../src/uklad/widok.ts';
+import { trzymaCos } from '../../src/gest/w-reku.ts';
 import { znajdz } from './atrapa-dom.ts';
 import { nieMa, poKolei, type Ekran, type Px } from './ekran.ts';
 import { klawisz, mysz, wpiszWPole } from './mysz.ts';
@@ -31,11 +32,15 @@ const rama = (nazwa: string): Uklad => ({
 
 const PRETOW = rama('').prety.length;
 
+const PRETY_PRZY_TRZYMANYM = 2;
+
 const uklad = (): Uklad => useUklad.getState().uklad ?? nieMa();
 
 const naEkranie = (q: Punkt): Px => rzut(useKamera.getState())(q);
 
 const TRZYMANY = p(21, H);
+
+const ID_TRZYMANEGO = rama('').wezly.find((w) => w.x === TRZYMANY.x && w.y === TRZYMANY.y)?.id;
 
 const swiezyWezel = poKolei(SLUPY.slice(0, 7).flatMap((x) => [p(x, 0), p(x, H)]));
 
@@ -49,6 +54,10 @@ const liczba = poKolei(['21', '22', '23', '24', '25', '26', '27', '28', '29']);
 
 const PLOTNO = '[data-rysunek]';
 
+const PUSTY_ROG = [1150, 780] as const;
+
+let usunieta = false;
+
 const plotno = () => znajdz(PLOTNO);
 
 const WYBRANE = new Map([['wezly', 'wezel'], ['obciazenie', 'obciazenie']]);
@@ -61,7 +70,11 @@ export const ekranRamy: Ekran = {
   wZakladce: '3d',
   innaZakladka: 'Digit2',
   tensamRysunek: 'Digit1',
-  nowy: rama,
+  nowy: (nazwa) => {
+    usunieta = false;
+
+    return rama(nazwa);
+  },
   poOtwarciu: (pierwszy) => {
     odNowa({ narzedzie: pierwszy ? 'pret' : null });
     ustawMiejsce({ szer: 1200, wys: 800, lewo: 0, prawo: 0, dol: 0 }, false, { pierwszyRaz: true, krawedzWReku: false });
@@ -69,10 +82,12 @@ export const ekranRamy: Ekran = {
   },
   widac: () => {
     const { narzedzie, od, ostatni, zaznaczone, wpis } = rysowanie();
+    usunieta ||= !uklad().wezly.some((w) => w.id === ID_TRZYMANEGO);
 
     return {
       narzedzie: narzedzie ?? 'brak', pioro: od !== null, domkniety: ostatni?.samZamkniety === true, wybrane: zaznaczone === null ? 'nic' : (WYBRANE.get(zaznaczone.co) ?? zaznaczone.co),
-      krok: useUklad.getState().gest !== null, pole: wpis?.rodzaj ?? 'brak', prety: uklad().prety.length > PRETOW || uklad().nazwa.startsWith('Drugi'),
+      krok: useUklad.getState().gest !== null, pole: wpis?.rodzaj ?? 'brak', usunieta,
+      prety: uklad().prety.length > PRETOW - (usunieta ? PRETY_PRZY_TRZYMANYM : 0) || uklad().nazwa.startsWith('Drugi'),
     };
   },
   ile: () => {
@@ -98,27 +113,23 @@ export const ekranRamy: Ekran = {
 
     return narzedzie === 'podpora' ? 'maluje' : 'stawia';
   },
-  wcisnij: (trzyma, najpierwNajedz) => {
-    const px = naEkranie(trzyma === 'rzecz' ? TRZYMANY : trzyma === 'maluje' ? swiezyWezel() : trzyma === 'stawia' ? swiezyRygiel() : wolneMiejsce());
+  wcisnij: (trzyma, cel) => {
+    const { od } = rysowanie();
+    const px = trzyma === 'tlo' ? PUSTY_ROG : naEkranie(cel === 'stojace' ? swiezyWezel() : cel === 'toSamo' && od ? od : trzyma === 'rzecz' ? TRZYMANY : trzyma === 'maluje' ? swiezyWezel() : trzyma === 'stawia' ? swiezyRygiel() : wolneMiejsce());
 
-    if (najpierwNajedz) mysz.najedz(plotno(), px);
+    mysz.najedz(plotno(), px);
     mysz.wcisnij(plotno(), px);
   },
   rusz: (trzyma) => {
     const [x, y] = mysz.gdzie();
     mysz.najedz(plotno(), trzyma === 'rzecz' ? naEkranie(dokad()) : trzyma === 'maluje' ? naEkranie(swiezyWezel()) : trzyma === 'stawia' ? [x, y + 20] : naEkranie(wolneMiejsce()));
   },
-  pusc: (cel) => {
-    const { od } = rysowanie();
-    mysz.pusc(plotno(), cel === 'stojace' ? naEkranie(swiezyWezel()) : cel === 'toSamo' && od ? naEkranie(od) : mysz.gdzie());
-  },
+  pusc: () => mysz.pusc(plotno()),
   otworzPole: nieMa,
-  wpisz: (trzyma) => {
-    const wartosc = rysowanie().zaznaczone?.co === 'obciazenie';
-
-    if (!wartosc && trzyma === 'nic') mysz.najedz(plotno(), naEkranie(wolneMiejsce()));
-    klawisz(wartosc ? '2' : '0');
-    wpiszWPole(wartosc ? liczba() : '0,4');
+  wpisz: () => {
+    if (!trzymaCos()) mysz.najedz(plotno(), naEkranie(wolneMiejsce()));
+    klawisz('2');
+    wpiszWPole(rysowanie().wpis?.rodzaj === 'wartosc' ? liczba() : '0,4');
   },
   enter: () => klawisz('Enter'),
   escWPolu: () => klawisz('Escape'),

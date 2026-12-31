@@ -13,15 +13,17 @@ import { wymagane } from '@strzemie/silnik/krotki';
 let pole: HTMLInputElement | null = null;
 export const podlaczPole = (p: HTMLInputElement | null): void => { pole = p; };
 
-export function zatwierdzWpis(): void {
+export function zatwierdzWpis(): boolean {
   const { wpis } = ekran();
-  if (!wpis) return;
+  if (!wpis) return false;
   const tekst = pole?.value ?? '';
   ustaw({ wpis: null });
   const liczby = czytajLiczby(tekst);
-  if (liczby.length === 0 || (wpis.bezZmian && tekst === wpis.tekst)) return;
+  if (liczby.length === 0 || (wpis.bezZmian && tekst === wpis.tekst)) return false;
   wpis.zatwierdz(liczby);
   zakonczGestPowierzchni();
+
+  return true;
 }
 
 const wartosc = (o: Obciazenie): { v: number; jednostka: string } => (o.rodzaj === 'sila' ? { v: o.P, jednostka: 'kN' } : { v: o.q, jednostka: o.rodzaj === 'powierzchniowe' ? 'kN/m²' : 'kN/m' });

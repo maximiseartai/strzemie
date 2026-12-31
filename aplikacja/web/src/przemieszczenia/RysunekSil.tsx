@@ -18,7 +18,9 @@ import { Powiekszenie } from './Powiekszenie.tsx';
 import {
   dobierzPowiekszenie, lamana, Nazwy, Obciazenia, Odksztalcona, Podpis, Podpory, pretNaEkranie, przesuniecieWezla, Schemat, Wymiary, wysokoscPieter, type Punkt, type Rzut,
 } from './rysunek/index.ts';
-import { przelaczWiez, ustaw, usePrzemieszczenia } from './stan.ts';
+import { przelaczWiez, ustaw, usePrzemieszczenia, zapamietaj } from './stan.ts';
+import { Chwytany } from '../gest/Chwytany.tsx';
+import type { Ruch } from '../gest/useCiagniecie.ts';
 import css from './przemieszczenia.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
 import { wPlaszczyznie } from './w-plaszczyznie.ts';
@@ -160,8 +162,7 @@ function SilaX({ i, metoda, podstawa, X, rzut, szer, powiekszenie, stan, m }: {
   const { przyczyny } = podstawa;
   const luka = wymagane(szczeliny(metoda, przyczyny, X)[i], 'szczelina');
   const naJednostke = wspolczynnik(metoda, i, i);
-  const [trzymany, ustawTrzymany] = useState(false);
-  const start = useRef<{ x: number; y: number; X: number } | null>(null);
+  const start = useRef({ x: 0, y: 0, X: 0 });
   const obrot = m.kierunek === null;
   const pxNa = powiekszenie * (obrot ? RAMIE : rzut.skala);
   const dalekie = przesuniecieWezla(stan, wymagane(metoda.podstawowy.model.numerWezla.get(m.wezel), 'numer węzła'), rzut, powiekszenie);
@@ -174,22 +175,18 @@ function SilaX({ i, metoda, podstawa, X, rzut, szer, powiekszenie, stan, m }: {
   const nadaj = (x: number) => flushSync(() => ustaw((s) => ({ X: s.X.map((v, k) => (k === i ? x : v)) })));
   /** Zatrzaskuje się tylko pod ręką. Krok z klawiatury jest mniejszy od zapadki i nigdy by z niej nie wyszedł. */
   const zZapadka = (x: number) => nadaj(Math.abs((x - zamyka) * naJednostke * pxNa) < ZAPADKA ? zamyka : x);
-  const chwyc = (e: PointerEvent<SVGGElement>) => {
-    if (e.button !== 0 || !e.isPrimary) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    e.currentTarget.focus({ preventScroll: true });
-    start.current = { x: e.clientX, y: e.clientY, X: wymagane(X[i], 'siła nadliczbowa') };
-    ustawTrzymany(true);
+  const ruchy = {
+    zacznij: (e: PointerEvent<SVGGElement>) => {
+      e.currentTarget.focus({ preventScroll: true });
+      start.current = { x: e.clientX, y: e.clientY, X: wymagane(X[i], 'siła nadliczbowa') };
+
+      return zapamietaj();
+    },
+    rusz: (e: Ruch) => {
+      const s = start.current;
+      zZapadka(s.X + ((e.clientX - s.x) * os[0] + (e.clientY - s.y) * os[1]) / (naJednostke * pxNa));
+    },
   };
-  const prowadz = (e: PointerEvent) => {
-    const s = start.current;
-    if (!s) return;
-    const px = (e.clientX - s.x) * os[0] + (e.clientY - s.y) * os[1];
-    zZapadka(s.X + px / (naJednostke * pxNa));
-  };
-  const pusc = () => { start.current = null; ustawTrzymany(false); };
-  // Ostatni ruch palca bywa dostarczony dopiero razem z puszczeniem.
-  const odloz = (e: PointerEvent) => { prowadz(e); pusc(); };
   const klawisz = (e: KeyboardEvent) => {
     const krok = (e.shiftKey ? 10 : 1) / (naJednostke * pxNa);
     const wGore = Math.abs(os[1]) >= Math.abs(os[0]) ? -Math.sign(os[1]) : Math.sign(os[0]);
@@ -233,17 +230,17 @@ function SilaX({ i, metoda, podstawa, X, rzut, szer, powiekszenie, stan, m }: {
         </g>
       ) : null}
       {zamknieta ? <circle className={css.zamknieta} cx={koniec[0]} cy={koniec[1]} r={7} pointerEvents="none" /> : null}
-      <g
+      <Chwytany
+        ruchy={ruchy}
         role="slider" tabIndex={0} aria-label={`Siła X${i + 1} w miejscu zdjętej więzi w ${m.wezel}`} aria-valuemin={-1e6} aria-valuemax={1e6} aria-valuenow={Math.round(wymagane(X[i], 'siła nadliczbowa') * 1000) / 1000}
-        aria-valuetext={`${tekst}, ${brakuje}`} className={css.silaX} data-trzymany={trzymany || undefined}
-        onPointerDown={chwyc} onPointerMove={prowadz} onPointerUp={odloz} onPointerCancel={pusc} onKeyDown={klawisz}
+        aria-valuetext={`${tekst}, ${brakuje}`} className={css.silaX} onKeyDown={klawisz}
       >
         <path className={css.trzonX} d={linia} />
         <path className={css.grotX} d={groty} />
         <circle className={css.poleChwytu} cx={koniec[0]} cy={koniec[1]} r={obrot ? 0 : 22} />
         <circle className={css.poleChwytu} cx={uchwyt[0]} cy={uchwyt[1]} r={22} />
         <circle className={css.uchwyt} cx={uchwyt[0]} cy={uchwyt[1]} r={8} />
-      </g>
+      </Chwytany>
       <g className={css.nazwaX}><Podpis {...napis} y={uchwyt[1] - (nad ? 29 : 2)} tekst={tekst} mocny /></g>
       <Podpis {...napis} y={uchwyt[1] + (nad ? -14 : 13)} tekst={brakuje} />
     </g>

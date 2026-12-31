@@ -2,43 +2,40 @@
  * Mysz i palec na ścianie i płycie. Rzecz pod ręką idzie za nią jeden do jednego, a liczenie dogania ją w wątku.
  * Jeden gest to jedno cofnięcie, a przerwany nie zostawia śladu.
  */
-import type { PointerEvent } from 'react';
-import { flushSync } from 'react-dom';
 import type { Kratownica, Otwor, Powierzchnia, Punkt } from '@strzemie/powierzchnie';
-import { odwolajGestPowierzchni, usePowierzchnia, zakonczGestPowierzchni, zmienPowierzchnie } from '../stan/powierzchnia.ts';
-import { obrazJedzie, reka, useKamera } from '../kamera/ekran.ts';
-import type { Trzyma } from '../kamera/reka.ts';
+import { gestyRysunku, type RzeczNaRysunku, type Tlo, type Wcisniecie } from '../gest/rysunek.ts';
+import { usePowierzchnia, zmienPowierzchnie } from '../stan/powierzchnia.ts';
+import { useKamera } from '../kamera/ekran.ts';
 import type { Px } from '../kamera/rzut.ts';
 import { krokSiatki, promien } from '../uklad/przyciaganie.ts';
 import { ugiecieNaObrazie } from './obraz.ts';
 import {
-  doCm, dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, najblizszaKrawedz, obszar, obszarOtworu, odleglosc, przesunNaroze, przesunOtwor, przesunPoKrawedzi, przesunWezel, rogi, wSrodku, wytnijDrzwi, zmienPromien,
+  doCm, dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, najblizszaKrawedz, obszar, obszarOtworu, odleglosc, przesunNaroze, przesunOtwor, przesunPoKrawedzi, przesunWezel, rogi, usun, usunZKratownicy, wSrodku, wytnijDrzwi, zmienPromien,
 } from '@strzemie/edycja/powierzchnia';
 import { naEkran, zEkranu } from './przestrzen.ts';
 import { rozmiesc, wPolu, type Podpis, type Rozmieszczenie } from './rozmieszczenie.ts';
-import { ekran, odlozPioro, poplyn, ustaw, zaznacz, type Zaznaczenie } from './stan.ts';
+import { ekran, odlozPioro, poplyn, ustaw, zaznacz, type Narzedzie, type Zaznaczenie } from './stan.ts';
 import { pokazCalosc } from './widok.ts';
 import { otworzWpis, zatwierdzWpis } from './wpisy.ts';
 import { kratownicaNaEkranie } from './wynik.ts';
 import { wymagane } from '@strzemie/silnik/krotki';
 
-type Gest =
-  | { co: 'obraz'; trzyma: Trzyma }
-  | { co: 'podpis'; podpis: Podpis }
-  | { co: 'pioro'; start: Punkt | null }
-  | { co: 'postaw' }
-  | { co: 'pret'; od: string | Punkt | null }
-  | { co: 'rzecz'; z: Zaznaczenie; /** Od miejsca złapania do środka rzeczy, m. */ odsun: Punkt; otwor: Otwor | null; skad: Punkt; klucz: string }
-  | { co: 'wybor'; z: Zaznaczenie };
+interface Ciagnieta {
+  readonly z: Zaznaczenie;
+  readonly odsun: Punkt;
+  readonly otwor: Otwor | null;
+  readonly skad: Punkt;
+}
 
-interface WReku { gest: Gest; od: Px; dotyk: boolean; ruszyl: boolean }
+type NarzedzieStawiajace = Exclude<Narzedzie, 'obrys' | 'pret'>;
 
-/** Krótszy ruch jest kliknięciem, px. */
-const PROG = { mysz: 4, dotyk: 10 } as const;
+const CYFRA = /^[0-9,-]$/;
+
+const USUWA = new Set(['Delete', 'Backspace']);
+
 /** Z tylu pikseli rzecz przyciąga się do osi i do sąsiada. */
 const MAGNES = 8;
 
-let wReku: WReku | null = null;
 let podlaczony: { element: HTMLElement; waski: boolean; poGescie: () => void } | null = null;
 export function podlaczEkran(e: typeof podlaczony): void {
   podlaczony = e;
@@ -47,7 +44,6 @@ export function podlaczEkran(e: typeof podlaczony): void {
 const teraz = (): Powierzchnia => wymagane(usePowierzchnia.getState().powierzchnia, 'otwarta tarcza albo płyta');
 const kamera = () => useKamera.getState();
 const px = (a: Px, b: Px): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const miejscePx = (e: { clientX: number; clientY: number }): Px => { const r = wymagane(podlaczony, 'ekran rysunku').element.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const rozmieszczenie = (p: Powierzchnia): Rozmieszczenie => { const { zaznaczone, pokaz } = ekran(); return rozmiesc(p, kamera(), podlaczony?.waski ?? false, zaznaczone?.co === 'otwor' && pokaz !== 'kratownica' ? zaznaczone.id : null, ugiecieNaObrazie()); };
 const naKartce = (gdzie: Px): Punkt | null => zEkranu(teraz(), kamera(), gdzie);
 
@@ -111,26 +107,7 @@ function traf(gdzie: Px, dotyk: boolean): (Punkt & { rowno?: Partial<Punkt>; zam
   return { ...wynik, ...(Object.keys(rowno).length > 0 && { rowno }) };
 }
 
-// ---------------------------------------------------------------- początek
-
-function zacznij(gdzie: Px, dotyk: boolean, e: PointerEvent): Gest {
-  const { narzedzie, pioro, odWezla } = ekran();
-  if (e.button === 1 || e.button === 2) return { co: 'obraz', trzyma: 'przesuniecie' };
-  const podpis = pioro.length === 0 && odWezla === null ? podpisPod(gdzie) : undefined;
-  if (podpis) return { co: 'podpis', podpis };
-  if (narzedzie === 'obrys') return { co: 'pioro', start: pioro.length > 0 ? null : traf(gdzie, dotyk) };
-  if (narzedzie === 'pret') { const z = podKursorem(gdzie, dotyk); return { co: 'pret', od: odWezla ?? (z?.co === 'wezel' ? z.id : naKartce(gdzie)) }; }
-  if (narzedzie) return { co: 'postaw' };
-  const z = podKursorem(gdzie, dotyk);
-  const q = naKartce(gdzie);
-  if (!z || !q) return { co: 'obraz', trzyma: 'obrot' };
-  const p = teraz();
-  const klucz = `${z.co}:${z.id}:${e.timeStamp}`;
-  if (z.co === 'pret') return { co: 'wybor', z };
-  const srodek = miejsce(p, z);
-  if (!srodek) return { co: 'wybor', z };
-  return { co: 'rzecz', z, klucz, skad: q, odsun: { x: srodek.x - q.x, y: srodek.y - q.y }, otwor: z.co === 'otwor' ? wymagane(p.otwory.find((o) => o.id === z.id), 'otwór') : null };
-}
+// ---------------------------------------------------------------- ciągnięta rzecz
 
 /** Gdzie teraz jest rzecz, którą da się przesunąć. null = można ją tylko zaznaczyć. */
 function miejsce(p: Powierzchnia, z: Zaznaczenie): Punkt | null {
@@ -145,67 +122,6 @@ function miejsce(p: Powierzchnia, z: Zaznaczenie): Punkt | null {
 }
 const poKrawedzi = (p: Powierzchnia, z: Zaznaczenie): boolean => [...p.podpory, ...p.obciazenia].some((u) => u.id === z.id && 's' in u);
 
-function nacisnij(e: PointerEvent): void {
-  if (!podlaczony || !usePowierzchnia.getState().powierzchnia || !reka.przyjmie(e)) return;
-  if (e.target instanceof Element && e.target.closest('[data-wpis], button')) return;
-  const gdzie = miejscePx(e);
-  const dotyk = e.pointerType === 'touch';
-  if (ekran().wpis) zatwierdzWpis();
-  if (document.activeElement instanceof HTMLElement && document.activeElement !== podlaczony.element) document.activeElement.blur();
-  podlaczony.element.dataset['mysz'] = '';
-  podlaczony.element.focus({ preventScroll: true });
-  const wLocie = obrazJedzie();
-
-  reka.poloz(e, 'rzecz');
-  if (reka.oburacz) return przerwij();
-  let gest = zacznij(gdzie, dotyk, e);
-  // Podpora i siła na krawędzi mają swoje miejsce na niej, a nie w dwóch osiach.
-  if (gest.co === 'wybor' && poKrawedzi(teraz(), gest.z)) gest = { co: 'rzecz', z: gest.z, klucz: `${gest.z.id}:${e.timeStamp}`, skad: { x: 0, y: 0 }, odsun: { x: 0, y: 0 }, otwor: null };
-
-  if (wLocie && gest.co === 'rzecz') gest = { co: 'obraz', trzyma: 'obrot' };
-
-  if (gest.co === 'obraz') reka.trzymaj(gest.trzyma);
-  wReku = { gest, od: gdzie, dotyk, ruszyl: false };
-}
-
-function przerwij(): void {
-  if (wReku?.gest.co === 'rzecz' && wReku.ruszyl) odwolajGestPowierzchni();
-  if (wReku?.gest.co === 'pioro' && wReku.gest.start) odlozPioro();
-  zakonczGestPowierzchni();
-  wReku = null;
-  ustaw({ ciagnie: null, prostokat: null });
-}
-
-// ---------------------------------------------------------------- w trakcie
-
-function rusz(e: PointerEvent): void {
-  if (!podlaczony || !usePowierzchnia.getState().powierzchnia) return;
-  const gdzie = miejscePx(e);
-  if (reka.rusz(e)) return;
-  if (!wReku) {
-    if (e.pointerType === 'touch') return;
-    const { narzedzie } = ekran();
-    const wskazane = narzedzie === null || narzedzie === 'pret' ? podKursorem(gdzie, false) : null;
-    return ustaw({ kursor: gdzie, cel: narzedzie === 'obrys' ? traf(gdzie, false) : null, ...(zmienioneWskazanie(wskazane) && { wskazane }) });
-  }
-  const { gest, od, dotyk } = wReku;
-  if (!wReku.ruszyl && px(gdzie, od) < (dotyk ? PROG.dotyk : PROG.mysz)) return;
-  wReku.ruszyl = true;
-  switch (gest.co) {
-    case 'pioro': if (gest.start) ustaw({ kursor: gdzie, pioro: [gest.start], cel: traf(gdzie, dotyk) }); return;
-    case 'postaw': {
-      if (ekran().narzedzie !== 'rozlozone' || teraz().praca !== 'plyta') return;
-      const [a, b] = [naKartce(od), naKartce(gdzie)];
-      return a && b ? ustaw({ prostokat: [wPlycie(a), wPlycie(b)] }) : undefined;
-    }
-    case 'pret': return ustaw({ kursor: gdzie, odWezla: gest.od });
-    case 'rzecz': return ciagnij(gest, gdzie, e.altKey);
-    case 'obraz':
-    case 'podpis':
-    case 'wybor': return;
-    default: return gest satisfies never;
-  }
-}
 const zmienioneWskazanie = (w: Zaznaczenie | null): boolean => { const s = ekran().wskazane; return s?.co !== w?.co || s?.id !== w?.id; };
 const wPlycie = (q: Punkt): Punkt => { const c = obszar(teraz().obrys); return { x: doCm(Math.min(Math.max(q.x, c.x0), c.x1)), y: doCm(Math.min(Math.max(q.y, c.y0), c.y1)) }; };
 
@@ -215,10 +131,9 @@ function domagnesuj(v: number, linie: readonly number[], naMetr: number): number
   return Math.abs(naj - v) * naMetr < MAGNES ? naj : v;
 }
 
-function ciagnij(gest: Extract<Gest, { co: 'rzecz' }>, gdzie: Px, bezMagnesu: boolean): void {
+function ciagnij({ z, odsun, otwor, skad }: Ciagnieta, krok: string, gdzie: Px, bezMagnesu: boolean): void {
   const m = naKartce(gdzie);
   if (!m) return;
-  const { z, odsun, klucz, otwor, skad } = gest;
   const s = kamera().s;
   const cel = { x: m.x + odsun.x, y: m.y + odsun.y };
   if (ekran().ciagnie !== z.co) ustaw({ ciagnie: z.co, zaznaczone: z.co === 'otwor' || z.co === 'wezel' ? z : ekran().zaznaczone });
@@ -251,62 +166,183 @@ function ciagnij(gest: Extract<Gest, { co: 'rzecz' }>, gdzie: Px, bezMagnesu: bo
     if (z.co === 'naroze') {
       const kolo = p.otwory.find((o) => o.id === z.id);
       if (kolo?.ksztalt === 'kolo') return zmienPromien(p, z.id, odleglosc(kolo, m));
-      const krok = krokSiatki(s, false);
+      const oczko = krokSiatki(s, false);
       const wzory = [...p.obrys, ...p.otwory.flatMap((o) => (o.ksztalt === 'wielokat' ? o.naroza : []))].filter((v) => v.id !== z.id);
-      const os = (v: number, linie: number[]) => { if (bezMagnesu) return doCm(v); const w = domagnesuj(v, linie, s); return w !== v ? w : doCm(Math.round(v / (krok / 2)) * (krok / 2)); };
+      const os = (v: number, linie: number[]) => { if (bezMagnesu) return doCm(v); const w = domagnesuj(v, linie, s); return w !== v ? w : doCm(Math.round(v / (oczko / 2)) * (oczko / 2)); };
       return przesunNaroze(p, z.id, { x: os(cel.x, wzory.map((v) => v.x)), y: os(cel.y, wzory.map((v) => v.y)) });
     }
     return przesunPoKrawedzi(p, z.id, poKrawedzi(p, z) ? m : cel);
-  }, klucz);
+  }, krok);
 }
 
-// ---------------------------------------------------------------- koniec
+export function usunRzecz(z: Zaznaczenie): void {
+  if (z.co === 'naroze') return;
+  zmienPowierzchnie((p) => {
+    if (z.co !== 'wezel' && z.co !== 'pret') return usun(p, z.id);
+    const k = kratownicaNaEkranie(p);
+    return k && p.praca === 'tarcza' ? { ...p, kratownica: usunZKratownicy(k, z.co, z.id) } : p;
+  });
+  zaznacz(null);
+}
 
-function pusc(e: PointerEvent): void {
-  if (!podlaczony) return;
-  reka.pusc(e);
-  const trwal = wReku;
-  if (!trwal) return;
-  if (e.type === 'pointercancel') return przerwij();
-  wReku = null;
-  zakoncz(trwal, miejscePx(e));
-  ustaw({ ciagnie: null, prostokat: null, ...(trwal.dotyk && { kursor: null }) });
-  zakonczGestPowierzchni();
-  if (trwal.ruszyl && (trwal.gest.co === 'rzecz' || trwal.gest.co === 'pioro')) {
-    poplyn();
-    podlaczony.poGescie();
-  }
+// ---------------------------------------------------------------- co można mieć w ręku
+
+type Ruchy = Pick<RzeczNaRysunku, 'pusc'> & Partial<Pick<RzeczNaRysunku, 'rusz' | 'odwolaj' | 'klawisz'>>;
+
+const PUSTE_RECE = { ciagnie: null, prostokat: null } as const;
+
+function rzecz({ dotyk }: Wcisniecie, { rusz, pusc, odwolaj, klawisz }: Ruchy): RzeczNaRysunku {
+  const { zaznaczone } = ekran();
+
+  return {
+    co: 'rzecz',
+    rusz: (gdzie, dokladnie) => rusz?.(gdzie, dokladnie),
+    pusc: (gdzie, ruszyl) => {
+      pusc(gdzie, ruszyl);
+      ustaw({ ...PUSTE_RECE, ...(dotyk && { kursor: null }) });
+    },
+    odwolaj: () => {
+      ustaw({ ...PUSTE_RECE, zaznaczone });
+      odwolaj?.();
+    },
+    ...(klawisz && { klawisz }),
+  };
+}
+
+function poRuchu(): void {
+  poplyn();
+  podlaczony?.poGescie();
 }
 
 /** Tyle może minąć między dwoma dotknięciami tego samego miejsca, ms. */
 const DWUKLIK = 400;
 let poprzedni: { gdzie: Px; czas: number } | null = null;
 
-function zakoncz({ gest, od, dotyk, ruszyl }: WReku, gdzie: Px): void {
-  switch (gest.co) {
-    case 'podpis':
-      if (ruszyl) return;
-      if (gest.podpis.cel.co === 'wartosc') zaznacz({ co: 'obciazenie', id: gest.podpis.cel.id });
-      return otworzWpis(gest.podpis);
-    case 'pioro': {
-      const cel = traf(gdzie, dotyk);
-      if (!cel) return;
-      if (ruszyl && gest.start) return domknij([gest.start, cel]);
-      const t = performance.now();
-      const drugiRaz = poprzedni !== null && t - poprzedni.czas < DWUKLIK && px(gdzie, poprzedni.gdzie) < promien(dotyk);
-      poprzedni = drugiRaz ? null : { gdzie, czas: t };
-      const { pioro } = ekran();
-      if (drugiRaz && pioro.length > 2) return domknij(pioro);
-      return postawRog(cel);
-    }
-    case 'pret': return koniecPreta(gest.od, gdzie, dotyk, ruszyl);
-    case 'postaw': return postaw(od, ruszyl);
-    case 'rzecz':
-    case 'wybor': return ruszyl && gest.co === 'rzecz' ? undefined : zaznacz(gest.z);
-    case 'obraz': return reka.ruszyla || gest.trzyma !== 'obrot' ? undefined : zaznacz(null);
-    default: return gest satisfies never;
-  }
+function klikPiora(gdzie: Px, dotyk: boolean): void {
+  const cel = traf(gdzie, dotyk);
+  if (!cel) return;
+  const t = performance.now();
+  const drugiRaz = poprzedni !== null && t - poprzedni.czas < DWUKLIK && px(gdzie, poprzedni.gdzie) < promien(dotyk);
+  poprzedni = drugiRaz ? null : { gdzie, czas: t };
+  const { pioro } = ekran();
+
+  if (drugiRaz && pioro.length > 2) return domknij(pioro);
+  postawRog(cel);
 }
+
+function pioroWReku(w: Wcisniecie): RzeczNaRysunku {
+  const { dotyk } = w;
+  const { pioro, cel } = ekran();
+  const start = pioro.length > 0 ? null : traf(w.gdzie, dotyk);
+
+  return rzecz(w, {
+    rusz: (gdzie) => { if (start) ustaw({ kursor: gdzie, pioro: [start], cel: traf(gdzie, dotyk) }); },
+    pusc: (gdzie, ruszyl) => {
+      const koniec = ruszyl && start ? traf(gdzie, dotyk) : null;
+
+      if (start && koniec) domknij([start, koniec]);
+      else klikPiora(gdzie, dotyk);
+
+      if (ruszyl) poRuchu();
+    },
+    odwolaj: () => ustaw({ pioro, cel }),
+    klawisz: (key) => (CYFRA.test(key) && ekran().pioro.length > 0 ? { co: 'oddaje', przedtem: () => ustaw(PUSTE_RECE) } : 'puszcza'),
+  });
+}
+
+function pretWReku(w: Wcisniecie): RzeczNaRysunku {
+  const { odWezla } = ekran();
+  const z = podKursorem(w.gdzie, w.dotyk);
+  const od = odWezla ?? (z?.co === 'wezel' ? z.id : naKartce(w.gdzie));
+
+  return rzecz(w, {
+    rusz: (gdzie) => ustaw({ kursor: gdzie, odWezla: od }),
+    pusc: (gdzie, ruszyl) => koniecPreta(od, gdzie, w.dotyk, ruszyl),
+    odwolaj: () => ustaw({ odWezla }),
+  });
+}
+
+const stawianie = (w: Wcisniecie, narzedzie: NarzedzieStawiajace): RzeczNaRysunku => rzecz(w, {
+  rusz: (gdzie) => {
+    if (narzedzie !== 'rozlozone' || teraz().praca !== 'plyta') return;
+    const [a, b] = [naKartce(w.gdzie), naKartce(gdzie)];
+    if (a && b) ustaw({ prostokat: [wPlycie(a), wPlycie(b)] });
+  },
+  pusc: (_, ruszyl) => postaw(narzedzie, w.gdzie, ruszyl),
+});
+
+const ciagnieta = (w: Wcisniecie, co: Ciagnieta): RzeczNaRysunku => rzecz(w, {
+  rusz: (gdzie, dokladnie) => ciagnij(co, w.krok, gdzie, dokladnie),
+  pusc: (_, ruszyl) => {
+    if (ruszyl) poRuchu();
+    else zaznacz(co.z);
+  },
+  klawisz: (key) => (USUWA.has(key) && co.z.co !== 'naroze' ? { co: 'zamiast', zrob: () => usunRzecz(co.z) } : 'puszcza'),
+});
+
+const TLO: Tlo = { co: 'obrot', klik: () => zaznacz(null) };
+
+function zacznij(w: Wcisniecie): RzeczNaRysunku | Tlo {
+  const { gdzie, dotyk, obrazStoi } = w;
+  const { narzedzie, pioro, odWezla } = ekran();
+  const podpis = pioro.length === 0 && odWezla === null ? podpisPod(gdzie) : undefined;
+
+  if (podpis) return rzecz(w, {
+    pusc: (_, ruszyl) => {
+      if (ruszyl) return;
+
+      if (podpis.cel.co === 'wartosc') zaznacz({ co: 'obciazenie', id: podpis.cel.id });
+      otworzWpis(podpis);
+    },
+  });
+
+  if (narzedzie === 'obrys') return pioroWReku(w);
+
+  if (narzedzie === 'pret') return pretWReku(w);
+
+  if (narzedzie) return stawianie(w, narzedzie);
+  const z = podKursorem(gdzie, dotyk);
+  const q = naKartce(gdzie);
+
+  if (!z || !q) return TLO;
+  const p = teraz();
+
+  // Podpora i siła na krawędzi mają swoje miejsce na niej, a nie w dwóch osiach.
+  if (poKrawedzi(p, z)) return obrazStoi ? ciagnieta(w, { z, skad: { x: 0, y: 0 }, odsun: { x: 0, y: 0 }, otwor: null }) : TLO;
+  const srodek = z.co === 'pret' ? null : miejsce(p, z);
+
+  if (!srodek) return rzecz(w, { pusc: () => zaznacz(z) });
+
+  return obrazStoi ? ciagnieta(w, { z, skad: q, odsun: { x: srodek.x - q.x, y: srodek.y - q.y }, otwor: p.otwory.find((o) => z.co === 'otwor' && o.id === z.id) ?? null }) : TLO;
+}
+
+function najedz(gdzie: Px, dotyk: boolean): void {
+  if (dotyk) return;
+  const { narzedzie } = ekran();
+  const wskazane = narzedzie === null || narzedzie === 'pret' ? podKursorem(gdzie, false) : null;
+  ustaw({ kursor: gdzie, cel: narzedzie === 'obrys' ? traf(gdzie, false) : null, ...(zmienioneWskazanie(wskazane) && { wskazane }) });
+}
+
+function poWpisie(gdzie: Px, dotyk: boolean): 'zuzylo klik' | 'gest zaczyna sie' {
+  const { wpis, pioro } = ekran();
+  if (!wpis) return 'gest zaczyna sie';
+  const stawiaRog = wpis.nazwa === 'Wymiary' && pioro.length > 0;
+
+  if (stawiaRog) ustaw({ cel: traf(gdzie, dotyk) });
+
+  return zatwierdzWpis() && stawiaRog ? 'zuzylo klik' : 'gest zaczyna sie';
+}
+
+export const GESTY = gestyRysunku({
+  element: () => podlaczony?.element ?? null,
+  gotowy: () => usePowierzchnia.getState().powierzchnia !== null,
+  zatwierdzWpis: poWpisie,
+  zacznij,
+  najedz,
+  odjedz: () => ustaw({ kursor: null, wskazane: null, cel: null }),
+});
+
+// ---------------------------------------------------------------- pióro i nowe rzeczy
 
 /** Drugi róg na ukos to od razu prostokąt, a róg w tym samym poziomie albo pionie to początek obrysu narożnik po narożniku. */
 export function postawRog(q: Punkt & { zamyka?: boolean }): void {
@@ -341,8 +377,8 @@ export function domknij(punkty: readonly Punkt[]): void {
   poplyn();
 }
 
-function postaw(od: Px, ruszyl: boolean): void {
-  const { narzedzie, podpora, sila, rozlozone, prostokat } = ekran();
+function postaw(narzedzie: NarzedzieStawiajace, od: Px, ruszyl: boolean): void {
+  const { podpora, sila, rozlozone, prostokat } = ekran();
   const q = naKartce(od);
   const p = teraz();
   if (!q || p.obrys.length === 0) return;
@@ -368,17 +404,3 @@ function koniecPreta(od: string | Punkt | null, gdzie: Px, dotyk: boolean, ruszy
   if (nowa !== k) zmienPowierzchnie(() => ({ ...p, kratownica: nowa }));
   odlozPioro();
 }
-
-// ---------------------------------------------------------------- dla ekranu
-
-/** Kształt idzie za ręką w tej samej klatce, więc zmiana trafia na ekran, zanim zdarzenie się skończy. */
-const odRazu = (f: (e: PointerEvent) => void) => (e: PointerEvent) => flushSync(() => f(e));
-export const GESTY = {
-  onPointerDown: odRazu(nacisnij),
-  onPointerMove: odRazu(rusz),
-  onPointerUp: odRazu(pusc),
-  onPointerCancel: odRazu(pusc),
-  onBlur: (e: { currentTarget: HTMLElement }) => { delete e.currentTarget.dataset['mysz']; },
-  onPointerLeave: (e: PointerEvent) => { if (!wReku && e.pointerType !== 'touch') ustaw({ kursor: null, wskazane: null, cel: null }); },
-  onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
-};

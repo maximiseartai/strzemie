@@ -39,7 +39,7 @@ export function Arkusz({ wynik, wykaz, szerokosc, przekroje, slupy, wskazywanie,
   const r = useMemo(() => rozrysujPrety(model, analiza), [model, analiza]);
   const u = ulozWidok(model, wykaz, { szerokosc, obwiednia: r ? (szerokosc < 560 ? NISKA : WYSOKA) : 0 });
   const svg = useRef<SVGSVGElement>(null);
-  const { ruch, chwyc, naSvg } = useGesty({ doPx: u.x }, svg, 'boku', MAGNESY);
+  const { ruch, chwyc } = useGesty({ doPx: u.x }, svg, 'boku', MAGNESY);
   const cel = ruch?.rodzaj === 'polozenie' && ruch.cel.co === 'pret' ? ruch.cel : null;
   // Numery nadaje się od najdłuższego pręta, więc w trakcie ciągnięcia ten sam pręt może dostać inny.
   const ciagniety = cel ? projekt.zbrojenie.prety.findIndex((g) => g.id === cel.id) : null;
@@ -48,7 +48,7 @@ export function Arkusz({ wynik, wykaz, szerokosc, przekroje, slupy, wskazywanie,
   return (
     <Widok
       model={model} wykaz={wykaz} u={u} przekroje={przekroje} slupy={slupy} wskazywanie={ciagniety === null ? wskazywanie : { ...wskazywanie, nr: nrGrupy(ciagniety), onWskaz: () => undefined }}
-      gesty={{ ref: svg, ...naSvg, 'data-ciagnie': cel ? '' : undefined }}
+      gesty={{ ref: svg, 'data-ciagnie': cel ? '' : undefined }}
     >
       {r && u.obwiednia ? <Obwiednia analiza={analiza} r={r} x={u.x} szerokosc={u.szerokosc} pas={u.obwiednia} wskazana={wskazana} ciagniety={cel?.koniec ?? null} /> : null}
       {konceNaRysunku(u, projekt).map(({ indeksGrupy, koniec, px, py }) => (

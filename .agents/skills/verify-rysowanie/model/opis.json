@@ -213,40 +213,7 @@
       "konfiguracja": "Rysowanie-szeroko.cfg"
     }
   ],
-  "znane": {
-    "NicNieJedzieSamo": {
-      "konfiguracja": "Rysowanie.cfg",
-      "co": "Kto puści przycisk w innym oknie albo zmieni zakładkę w połowie ciągnięcia, po powrocie ma rzecz przyklejoną do kursora."
-    },
-    "PuszczoneKonczyKrok": {
-      "konfiguracja": "Rysowanie-szeroko.cfg",
-      "co": "Po takim zgubionym puszczeniu agent czeka i odpowiada, że okno jest zajęte, a inne uchwyty nie reagują do Esc."
-    },
-    "OdwolanyGestNicNieZostawia": {
-      "konfiguracja": "Rysowanie.cfg",
-      "co": "W ramie i na ścianie Esc z wciśniętym przyciskiem nie przerywa gestu: siła, pręt albo obrys i tak staje, a na ścianie zamiast siły staje obciążenie rozłożone."
-    },
-    "GestKonczyTymCzymZaczal": {
-      "konfiguracja": "Rysowanie.cfg",
-      "co": "Klawisz innego narzędzia w trakcie przeciągania podpory sprawia, że następne węzły dostają przeguby."
-    },
-    "JednoPociagniecieJedenPret": {
-      "konfiguracja": "Rysowanie.cfg",
-      "co": "Długość wpisana w trakcie ciągnięcia pręta dokłada drugi pręt obok tego z kursora."
-    },
-    "WpisanaLiczbaNieGinie": {
-      "konfiguracja": "Rysowanie-szeroko.cfg",
-      "co": "Wymiary wpisane w trakcie ciągnięcia obrysu ściany giną z błędem, a długość wpisywana w ramie ginie, gdy agent otworzy inny dokument."
-    },
-    "ZmianaAgentaNieZnika": {
-      "konfiguracja": "Rysowanie-szeroko.cfg",
-      "co": "W belce i na uchwycie ruch liczy się od treści sprzed chwytu, więc kasuje to, co agent zapisał po chwycie. Esc w polu wartości kasuje to także z historii."
-    },
-    "KazdyDokumentMaSwojaTresc": {
-      "konfiguracja": "Rysowanie-szeroko.cfg",
-      "co": "Gdy agent otworzy inną belkę, zanim chwycona rzecz ruszy, ruch wpisuje do niej treść poprzedniej."
-    }
-  },
+  "znane": {},
   "potwierdzono": "040ea1f177e3",
   "skroty": {
     "aplikacja/web/src/uklad/gesty.ts#zacznij": "b0a3176f791d4ae7",

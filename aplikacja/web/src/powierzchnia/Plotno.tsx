@@ -13,6 +13,7 @@ import { W_ROGU_RYSUNKU } from '../kamera/miejsce-znacznika.ts';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zUkosa } from '../kamera/rzut.ts';
 import { BETON, brylaKsztaltu, brylaPodpor, brylaSiatki, mieszaj, rampa, utworzRysunek, type Rysunek3D } from './bryla.ts';
+import { otwartePole } from '../gest/w-reku.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
 import { jestPoliczone, type Policzone } from '@strzemie/edycja/powierzchnia-wynik';
 import { wymiar } from '@strzemie/edycja/powierzchnia';
@@ -205,6 +206,7 @@ function wPunkcie(w: Policzone, m: Punkt, pokaz: string, kierunek: 'x' | 'y', ma
 function PoleWpisu() {
   const wpis = useEkran((s) => s.wpis);
   const pole = useRef<HTMLInputElement>(null);
+  useEffect(() => (wpis ? otwartePole() : undefined), [wpis !== null]);
   useEffect(() => {
     podlaczPole(pole.current);
     if (!wpis) return;

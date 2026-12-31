@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 type Sluchacz = (zdarzenie: Event) => void;
 
-type Opcje = boolean | { readonly capture?: boolean };
+type Opcje = boolean | { readonly capture?: boolean; readonly signal?: AbortSignal };
 
 interface Zapisany {
   readonly typ: string;
@@ -23,11 +23,16 @@ let szerokosc = 0;
 
 export const ustawSzerokosc = (px: number): void => { szerokosc = px; };
 
+const zatrzymane = new WeakSet<Event>();
+
 class Nadawca {
   sluchacze: readonly Zapisany[] = [];
 
   addEventListener(typ: string, sluchacz: Sluchacz, opcje: Opcje = false): void {
-    this.sluchacze = [...this.sluchacze, { typ, sluchacz, wDol: opcje === true || (opcje !== false && opcje.capture === true) }];
+    const zapisany = { typ, sluchacz, wDol: opcje === true || (opcje !== false && opcje.capture === true) };
+    this.sluchacze = [...this.sluchacze, zapisany];
+
+    if (opcje !== true && opcje !== false) opcje.signal?.addEventListener('abort', () => { this.sluchacze = this.sluchacze.filter((s) => s !== zapisany); });
   }
 
   removeEventListener(typ: string, sluchacz: Sluchacz): void {
@@ -35,7 +40,7 @@ class Nadawca {
   }
 
   wywolaj(zdarzenie: Event, wDol: boolean): void {
-    for (const s of this.sluchacze) if (s.typ === zdarzenie.type && s.wDol === wDol) s.sluchacz(zdarzenie);
+    for (const s of this.sluchacze) if (s.typ === zdarzenie.type && s.wDol === wDol && !zatrzymane.has(zdarzenie)) s.sluchacz(zdarzenie);
   }
 }
 
@@ -213,12 +218,20 @@ export class Element extends Wezel {
     return { left: 0, top: 0, width: 0, height: 0 };
   }
 
-  setPointerCapture(): void {}
+  get isConnected(): boolean {
+    return cialo.contains(this);
+  }
 
-  releasePointerCapture(): void {}
+  setPointerCapture(): void {
+    przechwyc(this);
+  }
+
+  releasePointerCapture(): void {
+    if (przechwycony === this) pusc(this);
+  }
 
   hasPointerCapture(): boolean {
-    return false;
+    return przechwycony === this;
   }
 
   focus(): void {
@@ -267,10 +280,30 @@ const utworz = (przestrzen: string, nazwa: string): Element => new (nazwa === 'i
 
 const cialo = new Element('body', HTML);
 
+let przechwycony: Element | null = null;
+
+const przechwyc = (element: Element): void => { przechwycony = element; };
+
+function pusc(gdzie: Element | typeof dokument): void {
+  przechwycony = null;
+  nadaj('lostpointercapture', gdzie, { pointerId: 1, pointerType: 'mouse', buttons: 0 });
+}
+
+export const odejdzDoInnegoOkna = (): void => nadaj('blur', okno, {});
+
+export const zgubWskaznik = (): void => przechwycony?.releasePointerCapture();
+
+export function powiedzOZnikniecu(): void {
+  if (przechwycony?.isConnected === false) pusc(dokument);
+}
+
+export const podWskaznikiem = (element: Element | null): Element => przechwycony ?? element ?? cialo;
+
 const bezRuchu = { matches: true, addEventListener: () => undefined, removeEventListener: () => undefined };
 
 const okno = Object.assign(new Nadawca(), {
   HTMLIFrameElement: class extends Element {},
+  HTMLElement: Element,
   matchMedia: () => bezRuchu,
   getComputedStyle: () => ({ getPropertyValue: () => '0ms' }),
   location: { search: '', hash: '', href: 'http://localhost/', pathname: '/' },
@@ -284,17 +317,17 @@ const dokument = Object.assign(new Nadawca(), {
   querySelector: (selektor: string): Element | null => cialo.querySelector(selektor),
 });
 
-type Dane = Record<string, string | number | boolean | Wezel | null>;
+type Dane = Record<string, string | number | boolean | Wezel | null | (() => void)>;
 
-export function nadaj(typ: string, cel: Element, dane: Dane): void {
+export function nadaj(typ: string, cel: Element | typeof dokument | typeof okno, dane: Dane): void {
   const zdarzenie = new Event(typ, { bubbles: true, cancelable: true });
-  Object.defineProperties(zdarzenie, Object.fromEntries(Object.entries({ ...dane, target: cel }).map(([nazwa, value]) => [nazwa, { value }])));
-  const droga: Nadawca[] = [dokument, okno];
+  Object.defineProperties(zdarzenie, Object.fromEntries(Object.entries({ ...dane, target: cel, stopImmediatePropagation: () => { zatrzymane.add(zdarzenie); zdarzenie.stopPropagation(); } }).map(([nazwa, value]) => [nazwa, { value }])));
+  const droga: Nadawca[] = cel === okno ? [okno] : [dokument, okno];
 
-  for (let w: Wezel | null = cialo.contains(cel) ? cel : null, i = 0; w !== null; w = w.parentNode, i++) droga.splice(i, 0, w);
+  for (let w: Wezel | null = cel instanceof Element && cialo.contains(cel) ? cel : null, i = 0; w !== null; w = w.parentNode, i++) droga.splice(i, 0, w);
 
   for (const [wDol, kolejno] of [[true, droga.toReversed()], [false, droga]] as const) {
-    for (const nadawca of kolejno) if (!zdarzenie.cancelBubble) nadawca.wywolaj(zdarzenie, wDol);
+    for (const nadawca of kolejno) if (!zdarzenie.cancelBubble && !zatrzymane.has(zdarzenie)) nadawca.wywolaj(zdarzenie, wDol);
   }
 }
 
@@ -317,15 +350,6 @@ export function znajdz(selektor: string): Element {
   return element;
 }
 
-let klatki: readonly FrameRequestCallback[] = [];
-
-export function klatka(): void {
-  const teraz = klatki;
-  klatki = [];
-
-  for (const narysuj of teraz) narysuj(performance.now());
-}
-
 const obserwator = class {
   observe(): void {}
 
@@ -335,11 +359,7 @@ const obserwator = class {
 for (const [nazwa, wartosc] of Object.entries({
   window: Object.assign(okno, { document: dokument }), document: dokument, Element, HTMLElement: Element, SVGElement: Element, HTMLInputElement: Pole, HTMLButtonElement: Przycisk, HTMLTextAreaElement: class extends Element {},
   ResizeObserver: obserwator, MutationObserver: obserwator, matchMedia: okno.matchMedia, getComputedStyle: okno.getComputedStyle, CSS: { escape: (tekst: string) => tekst },
-  requestAnimationFrame: (narysuj: FrameRequestCallback) => {
-    klatki = [...klatki, narysuj];
-
-    return klatki.length;
-  },
+  requestAnimationFrame: () => 0,
   cancelAnimationFrame: () => undefined,
   reportError: (blad: Error) => { bledy = [...bledy, blad.message]; },
 })) vi.stubGlobal(nazwa, wartosc);

@@ -5,6 +5,7 @@ import type { Pokaz } from '../stan/pokaz.ts';
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { ZnakObciazenia, ZnakPekniecia, ZnakPlyniecia, ZnakRys, type Znak } from '../ui/znaki.tsx';
+import { suwak as suwakZKoncem } from '../gest/bez-ruchu.ts';
 import css from './droga.module.css';
 import type { Prowadzenie } from './prowadzenie.ts';
 import type { Przystanek, RodzajPrzystanku } from './zdarzenia.ts';
@@ -60,7 +61,7 @@ export function Droga({ pokaz, przystanki, prowadzenie, szerokosc, opis }: Props
         {przystanki.map((p, i) => <i key={p.nazwa} className={css.punkt} data-za={i < zaNami || undefined} style={{ left: px(p.mnoznik) }} />)}
         <input
           ref={suwak} type="range" min={0} max={100 * koniec} step="any" defaultValue={0} aria-label="Obciążenie" aria-valuetext={tekst}
-          onPointerDown={prowadzenie.chwyc} onPointerUp={prowadzenie.pusc} onPointerCancel={prowadzenie.pusc}
+          onPointerDown={suwakZKoncem(prowadzenie.chwyc, prowadzenie.pusc)}
           onInput={(e) => prowadzenie.prowadz(Number(e.currentTarget.value) / 100)} onKeyDown={prowadzenie.klawisz}
         />
       </div>
