@@ -109,6 +109,8 @@ describe('rama w milimetrach i niutonach', () => {
   });
 });
 
+const zObciazeniem = (tresc: string) => czytajStr(`ROBOT97\nRAMa PŁAska\nJEDnostki\nDŁUgość=mm SIŁa=kN\nWĘZły\n 1 0 0\nOBCiążenie\nPRZypadek # 1 TEMP1\n${tresc}`)!;
+
 describe('uszkodzony plik', () => {
   const m = plik('uszkodzony');
 
@@ -116,8 +118,14 @@ describe('uszkodzony plik', () => {
     expect(m.niezrozumiane.map((n) => [n.linia, n.powod])).toEqual([
       [9, 'Węzeł to numer i dwie współrzędne.'], [13, 'To element powierzchniowy, a nie pręt.'],
       [16, 'Przy podporze nie znam „QQ=5”. Resztę linii przyjąłem.'], [20, '„-1O” to nie jest liczba.'], [21, 'Siła na pręcie nie ma położenia X.'],
-      [22, 'Przy obciążeniu nie znam „HAK=”.'], [23, 'Tego rodzaju obciążenia nie znam: „TEMperatura”.'], [24, 'Nie wiem, czy to obciążenie węzłów, czy prętów.'],
+      [22, 'Przy obciążeniu nie znam „HAK=”.'],
     ]);
+  });
+
+  it('temperaturę i ruch podpory poznaje po wartościach, także pod nagłówkiem, którego nie zna', () => {
+    expect(zObciazeniem('TERmika\n 1do3 TX=20 TZ=-5').przypadki[0]!.obciazenia).toMatchObject([{ rodzaj: 'temperatura', prety: [1, 2, 3], stopnie: { TX: 20, TZ: -5 } }]);
+    expect(zObciazeniem('TERmika\n 2 UZ=-10 RY=0.002').przypadki[0]!.obciazenia).toMatchObject([{ rodzaj: 'ruchPodpory', wezly: [2], ruch: { UZ: -0.01, RY: 0.002 } }]);
+    expect(zObciazeniem('TERmika\n 1 QX=3').niezrozumiane.map((n) => n.powod)).toEqual(['Tego rodzaju obciążenia nie znam: „TERmika”.', 'Nie wiem, czy to obciążenie węzłów, czy prętów.']);
   });
 
   it('reszta pliku dalej działa', () => expect(belka(m).projekt.obciazenia).toMatchObject([{ x1: 0, x2: 6, q1: 10 }]));

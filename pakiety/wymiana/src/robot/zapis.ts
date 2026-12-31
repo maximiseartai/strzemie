@@ -1,5 +1,5 @@
 /** Układ Strzemienia jako plik, z którego `strzemie_robot.py` buduje model w Robocie. */
-import { trzyma, type Wczytane, type Wiez } from '@strzemie/silnik';
+import { PROFILE, trzyma, type Wczytane, type Wiez } from '@strzemie/silnik';
 import { kierunekSily, osMomentu, RUCHY, type KoniecPreta, type Ruch, type Uklad, type Wektor } from '@strzemie/uklady';
 import { dlugosc, naZwPionie, razy } from '../osie.ts';
 import { doZapisu, momentWPrecie, naOsie, rozlozNaPrety, silaWPrecie, wiezyWPrzestrzeni } from '../skladowe.ts';
@@ -38,7 +38,7 @@ export function zapiszRobot(dokument: Uklad): Wczytane<ZapisRobota> {
   const podpory: Robot['podpory'] = [];
   const wezly = uklad.wezly.map((w): Robot['wezly'][number] => {
     const [x, y, z] = naZwPionie([w.x, w.y, w.z]);
-    if ([w.podpora?.obrot?.x, w.podpora?.obrot?.y, w.podpora?.obrot?.z].some((k) => k)) uwagi.dodaj('blad', 'Podpory obróconej do Robota nie zapiszemy.', w.id);
+    if ([w.podpora?.obrot?.x, w.podpora?.obrot?.y, w.podpora?.obrot?.z].some((k) => k)) uwagi.dodaj('blad', 'Podpory pod kątem innym niż wielokrotność 90° do Robota nie zapiszemy.', w.id);
     const wiezy = plaska ? w.podpora?.wiezy : wiezyWPrzestrzeni(uklad, w);
     const podpora = wiezy && Object.values(wiezy).some(trzyma) ? `Podpora ${w.id}` : null;
     if (wiezy && podpora) podpory.push({ nazwa: podpora, stale: RUCHY_ROBOTA.map((r) => wiezy[r] === 'zablokowany'), sprezyny: RUCHY_ROBOTA.map((r) => sprezyna(wiezy[r])), obrot: [0, 0, 0] });
@@ -64,6 +64,7 @@ export function zapiszRobot(dokument: Uklad): Wczytane<ZapisRobota> {
       const k = zrodlo.rodzaj === 'ksztalt' ? zrodlo.ksztalt : null;
       przekroje.set(nazwa, {
         nazwa, material, AX: A, IX: J, IY: I, IZ: Ibok, ...(k?.ksztalt === 'prostokat' && { prostokat: [k.b / 1000, k.h / 1000] }),
+        ...(zrodlo.rodzaj === 'wlasny' && zrodlo.nazwa && PROFILE.has(zrodlo.nazwa) && { profil: zrodlo.nazwa }),
         ...(k?.ksztalt === 'teowy' && k.polka === 'gora' && { teowy: [k.bw / 1000, k.h / 1000, k.bf / 1000, k.hf / 1000] }),
       });
     }

@@ -83,7 +83,7 @@ export function wczytajRobot(json: unknown): Wczytane<UkladZPliku> {
       return { id, rodzaj: 'ksztalt', ksztalt: { ksztalt: 'teowy', bw, h, bf, hf, polka: 'gora' } };
     }
 
-    return { id, rodzaj: 'wlasny', nazwa: p.nazwa.slice(0, 80), A: p.AX * 1e4, I: p.IY * 1e8, ...(p.IZ > 0 && { Ibok: p.IZ * 1e8 }), ...(p.IX > 0 && { J: p.IX * 1e8 }) };
+    return { id, rodzaj: 'wlasny', nazwa: p.profil ?? p.nazwa.slice(0, 80), A: p.AX * 1e4, I: p.IY * 1e8, ...(p.IZ > 0 && { Ibok: p.IZ * 1e8 }), ...(p.IX > 0 && { J: p.IX * 1e8 }) };
   });
 
   const przypadki: Uklad['przypadki'] = [];
@@ -272,9 +272,9 @@ function obciazenieRobota({ typ, obiekty, wartosci: w }: RekordRobota, { wezly, 
     }
 
     case 'I_LRT_BAR_THERMAL':
-      if (w.I_BTRV_TY || w.I_BTRV_TZ) uwagi.dodaj('ostrzezenie', 'Nierównego ogrzania pręta nie wczytujemy, bo nie wiemy, którą stronę Robot uważa za cieplejszą. Wczytaliśmy samo ogrzanie równomierne.');
+      if (w.I_BTRV_TY) uwagi.dodaj('ostrzezenie', 'Różnicy temperatury między bokami pręta nie wczytujemy, bo nie wiemy, który bok Robot uważa za cieplejszy.');
 
-      return naPretach((p) => [{ rodzaj: 'temperatura', prety: [p.id], roznica: 0, rownomierna: w.I_BTRV_TX ?? 0 }]);
+      return naPretach((p) => [{ rodzaj: 'temperatura', prety: [p.id], roznica: w.I_BTRV_TZ ?? 0, rownomierna: w.I_BTRV_TX ?? 0 }]);
     default:
       uwagi.dodaj('ostrzezenie', 'Tego rodzaju obciążenia z Robota nie umiemy wczytać, więc go nie ma.', typ);
 

@@ -88,6 +88,8 @@ export function dzialanieZNazwy(nazwa: string): IdOddzialywania | null {
   if (/^(?:WIA|WIND|VENT)/.test(n)) return 'wiatr';
   if (/^(?:EKS|UZY|Q(?![A-Z])|LL|LIVE|EXPL|ZM)/.test(n)) return 'A';
   if (/^(?:TEMP)/.test(n)) return 'temperatura';
+
+  if (/^(?:WYJ|ACC)/.test(n)) return 'wyjatkowe';
   return null;
 }
 
@@ -102,7 +104,7 @@ export function przekrojZNazwy(nazwa: string, material: string): Przekroj | null
 }
 
 const DAWNE_KLASY: Record<string, KlasaBetonu> = { B15: 'C12/15', B20: 'C16/20', B25: 'C20/25', B30: 'C25/30', B37: 'C30/37', B45: 'C35/45', B50: 'C40/50', B55: 'C45/55' };
-function betonZNazwy(material: string): KlasaBetonu | null {
+export function betonZNazwy(material: string): KlasaBetonu | null {
   const n = uprosc(material).replace(/\s/g, '');
   return KLASY_BETONU.find((k) => n.includes(k)) ?? DAWNE_KLASY[/B\d\d/.exec(n)?.[0] ?? ''] ?? null;
 }
@@ -177,7 +179,7 @@ export function belkaZRobota(m: ModelStr, ciag: CiagPretow, dzialania: ReadonlyM
   let pominieteKierunki = false;
   for (const c of m.przypadki) {
     const dzialanie = dzialania.get(c.nr);
-    const dotyczy = c.obciazenia.some((o) => (o.rodzaj === 'wezel' ? o.wezly.some((w) => ciag.wezly.some((v) => v.nr === w)) : o.prety.length === 0 || o.prety.some((q) => moje.has(q))));
+    const dotyczy = c.obciazenia.some((o) => ('wezly' in o ? o.wezly.some((w) => ciag.wezly.some((v) => v.nr === w)) : o.prety.length === 0 || o.prety.some((q) => moje.has(q))));
     if (!dotyczy) continue;
     if (!dzialanie && c.obciazenia.some((o) => o.rodzaj !== 'ciezar')) { uwaga('ostrzezenie', 'obciazenia', `Przypadek ${c.nr} „${c.nazwa}” nie ma wybranego rodzaju obciążenia, więc go pominąłem.`); continue; }
     const wspolne = { nazwa: (c.nazwa || `Przypadek ${c.nr}`).slice(0, 80), dzialanie: dzialanie ?? ('G' as const) };
@@ -199,6 +201,11 @@ export function belkaZRobota(m: ModelStr, ciag: CiagPretow, dzialania: ReadonlyM
         if (ile > 0 && ile < moje.size) uwaga('ostrzezenie', 'ciezarWlasny', 'Ciężar własny w pliku mają tylko niektóre pręty belki. W Strzemieniu waży cała.');
         if (ile > 0) p.ciezarWlasny = true;
         if (ile > 0 && o.razy !== 1) uwaga('ostrzezenie', 'ciezarWlasny', `Ciężar własny ma w pliku mnożnik ${pl(o.razy)}, a tu liczy się raz.`);
+        continue;
+      }
+
+      if (o.rodzaj === 'temperatura' || o.rodzaj === 'ruchPodpory') {
+        uwaga('ostrzezenie', 'obciazenia', `Przypadek ${c.nr} ma ${o.rodzaj === 'temperatura' ? 'temperaturę' : 'osiadanie podpory'}. Do belki tego nie przeniosłem, otwórz plik jako ramę.`);
         continue;
       }
       if (o.rodzaj === 'wezel') {

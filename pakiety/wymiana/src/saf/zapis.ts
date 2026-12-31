@@ -78,7 +78,7 @@ export async function zapiszSaf(dokument: Uklad, sily: readonly WierszSil[] = []
   const nazwaPodpory = (wezel: string) => `Sn ${wezel}`;
 
   const podpory = uklad.wezly.flatMap((w): Wiersz[] => {
-    if (w.podpora && maZnaczacyObrot(w.podpora, nieruchome)) uwagi.dodaj('blad', 'SAF nie zna podpory obróconej względem osi układu.', w.id);
+    if (w.podpora && maZnaczacyObrot(w.podpora, nieruchome)) uwagi.dodaj('blad', 'SAF nie zna podpory pod kątem innym niż wielokrotność 90°.', w.id);
     const wiezy = wiezyWPrzestrzeni(uklad, w);
 
     if (!RUCHY.some((r) => trzyma(wiezy[r]))) return [];

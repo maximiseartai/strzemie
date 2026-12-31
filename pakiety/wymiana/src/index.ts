@@ -8,3 +8,9 @@ export { zapiszRobot, type ZapisRobota } from './robot/zapis.ts';
 export { polaczMcp, type KlientMcp, type Lacze, type Narzedzie } from './soldis/mcp.ts';
 export { NARZEDZIA_SOLDISA, policzWSoldisie, wykonajSkrypt, type Dialekt } from './soldis/soldis.ts';
 export { dodajBelke } from './belka.ts';
+
+export { wczytajStr, zapiszStr, type DoDopisania, type ZapisStr } from './robot/str.ts';
+
+export type { JezykRobota } from './robot/slowa.ts';
+
+export { zapiszXlsx, type Arkusz, type Komorka } from './xlsx.ts';
