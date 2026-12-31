@@ -3,7 +3,7 @@
  * mechanizm daje oszacowanie od góry, a rozkład momentów, który nigdzie nie przekracza M_pl, od dołu. Gdy są równe, zadanie jest zamknięte.
  * Oba rachunki są osobne: kinematyka nie zna momentów, a statyka nie zna ruchu.
  */
-import { jestKratownica, miejscaZerowe, ostrzezenia, policzUklad, przedzialyPreta, rachunek, wartosc, zlozStany, type Policzony, type PretModelu, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
+import { bezResztek, jestKratownica, miejscaZerowe, ostrzezenia, policzUklad, przedzialyPreta, rachunek, wartosc, zlozStany, type Policzony, type PretModelu, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { iloczyn2, kierunekPodpory, osiePretaKartki, razy2, silyWezla, suma2, type OsieKartki, type Plaski } from './kartka.ts';
 import { ukladRownan, type Rownanie } from './lancuch.ts';
 import { bezWydluzen } from './metodaPrzemieszczen.ts';
@@ -124,7 +124,7 @@ export function mechanizm({ uklad, wynik: { model }, wynik, nosnosci }: ZadanieG
   for (let k = 0; k < n && r.rzad() < n; k++) r.dodaj(rownanie([[k, 1]], 1));
   const x = r.rozwiazanie();
   const skala = x.reduce((m, v, k) => (k < K ? Math.max(m, Math.abs(v)) : m), 0) || x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-  const z = (v: number) => (Math.abs(v) < 1e-10 * skala ? 0 : v / skala);
+  const z = (v: number) => bezResztek(v, skala) / skala;
   const u = (p: number): Plaski => [z(x[2 * p]!), z(x[2 * p + 1]!)];
   const ruch = kawalki.map((k, i): Kawalek => ({ pret: k.pret.nr, od: k.od, do: k.do, uOd: u(k.a), uDo: u(k.b), obrot: z(x[K + i]!) }));
   const prace = praceObciazen(wynik, ruch, (nr) => z(x[W + nr]!));

@@ -4,9 +4,10 @@ import { zbudujModel, type Model, type PretModelu } from './model.ts';
 import { iloczyn, wiersz, type Osie, type Wektor } from './osie.ts';
 import type { Uklad } from './schemat.ts';
 import { wyznaczalnosc, znajdzMechanizm } from './statyka/niezmiennosc.ts';
-import { rozlozObciazenia, type Pominiete } from './statyka/obciazenia.ts';
-import { przygotuj, rozwiazUklad, type Nieprzejete } from './statyka/rozwiaz.ts';
+import { rozlozObciazenia, type Pominiete, type ObciazeniePrzypadku } from './statyka/obciazenia.ts';
+import { przygotuj, rozwiazUklad, type Nieprzejete, type Stan } from './statyka/rozwiaz.ts';
 import { zbudujSiatke } from './statyka/siatka.ts';
+import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI } from './statyka/pret.ts';
 import type { WynikUkladu } from './wyniki.ts';
 
 /** Od takiej części największej siły brak równowagi w węźle może już zmienić cyfry, które ktoś czyta. Mniejszy to zwykłe zaokrąglenie. */
@@ -24,8 +25,10 @@ export function policzUklad(uklad: Uklad): WynikUkladu {
   const obciazenia = rozlozObciazenia(model);
   const { stany, przedzialy, nieprzejete, niedokladnosc } = rozwiazUklad(gotowy, obciazenia);
   if (nieprzejete.length > 0) return { ok: false, uwagi: nieprzejete.map((n) => uwagaNieprzejetej(model, n)), mechanizm: null };
+  const wyznaczalny = wyznaczalnosc(gotowy, 0);
+
   return {
-    ok: true, model, stany, obciazenia, przedzialy, niedokladnosc, wyznaczalnosc: wyznaczalnosc(gotowy, 0),
+    ok: true, model, stany: stany.map((s, i) => (wyznaczalny.stopien === 0 && jestBezSil(obciazenia.przypadki[i]!) ? bezSil(s) : s)), obciazenia, przedzialy, niedokladnosc, wyznaczalnosc: wyznaczalny,
     uwagi: [
       ...obciazenia.pominiete.map((p) => uwagaPominietego(uklad, p)),
       ...(niedokladnosc > NIEDOKLADNE ? [{ poziom: 'ostrzezenie', pole: 'prety', tresc: 'Sztywności w układzie różnią się tak bardzo, że wynik traci dokładność. Sprawdź najsztywniejsze i najsłabsze pręty.' } satisfies Uwaga] : []),
@@ -34,6 +37,16 @@ export function policzUklad(uklad: Uklad): WynikUkladu {
 }
 
 export const policzBezOstrzezen = (uklad: Uklad): WynikUkladu => policzUklad(uklad);
+
+const jestBezSil = ({ prety, wezly }: ObciazeniePrzypadku): boolean => wezly.every((v) => v === 0) && prety.every((o) => !o?.skoki && !o?.ciagle);
+
+const PRZEMIESZCZENIA: ReadonlySet<string> = new Set(['u', 'w', 'wbok', 'fi']);
+
+const jestSila = (i: number): boolean => !PRZEMIESZCZENIA.has(WIELKOSCI[Math.floor((i % NA_PRZEDZIAL) / WSPOLCZYNNIKI)]!);
+
+function bezSil({ ruch, reakcje, konce, laczniki, W }: Stan): Stan {
+  return { ruch, reakcje: reakcje.map(() => 0), konce: konce.map(() => 0), laczniki: laczniki.map(() => 0), W: W.map((v, i) => (jestSila(i) ? 0 : v)) };
+}
 
 /**
  * W układzie z ograniczeniem każda oś pręta musi leżeć cała w kierunkach, w których węzły się ruszają, albo cała poza nimi. Inaczej węzły

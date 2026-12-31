@@ -69,6 +69,7 @@
     "repo/bez-komentarzy": "error",
     "repo/jeden-limit-czasu": "error",
     "repo/ostrzezenia-rachunku": "error",
+    "repo/jedno-zero": "error",
     "import/default": "off",
     "import/no-unassigned-import": [
       "error",

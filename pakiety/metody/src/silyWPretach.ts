@@ -3,7 +3,7 @@
  * tylko x liczy się od wybranego końca, a siła poprzeczna ma znak z zajęć: dodatnia obraca kawałek pręta zgodnie z zegarem.
  */
 import { wzorPrzedzialu } from '@strzemie/silnik';
-import { miejscaZerowe, pochodna, przedzialyPreta, wartosc, type Rachunek } from '@strzemie/uklady';
+import { bezResztek, miejscaZerowe, pochodna, przedzialyPreta, wartosc, type Rachunek } from '@strzemie/uklady';
 
 export const SILY_PRETA = ['N', 'T', 'M'] as const;
 export type SilaPreta = (typeof SILY_PRETA)[number];
@@ -41,9 +41,6 @@ export interface WzoryPreta {
   przedzialy: PrzedzialPreta[];
 }
 
-/** Mniejszy ułamek największej siły w układzie to zaokrąglenie. */
-const SLAD = 1e-7;
-
 /** Współczynniki a(s + znak·t) przy potęgach t. */
 function przesun(a: ArrayLike<number>, s: number, znak: 1 | -1): number[] {
   return Array.from(a, (_, k) => {
@@ -62,8 +59,6 @@ const STOPIEN: Record<SilaPreta, number> = { N: 2, T: 2, M: 3 };
 
 type Surowy = Pick<PrzedzialPreta, 'od' | 'do' | 'wspolczynniki'>;
 const w = (p: Surowy, q: SilaPreta, x: number): number => wartosc(Float64Array.from(p.wspolczynniki[q]), x - p.od);
-/** Tam, gdzie siła przechodzi przez zero, zostaje z rachunku resztka, która na ekranie wyglądałaby jak wynik. */
-const bezResztek = (v: number, skala: number): number => (Math.abs(v) < SLAD * skala ? 0 : v);
 const wszystkie = (p: Surowy, x: number, skala: number) => ({ N: bezResztek(w(p, 'N', x), skala), T: bezResztek(w(p, 'T', x), skala), M: bezResztek(w(p, 'M', x), skala) });
 
 /** @param odwrocone pręty, na których ktoś woli liczyć x od drugiego końca */
@@ -94,7 +89,7 @@ export function silyWPretach(r: Rachunek, odwrocone: ReadonlySet<string> = new S
 
 /** Wyraz, który na całym przedziale nic nie daje, jest zaokrągleniem i nie ma go we wzorze. */
 const oczysc = (p: Surowy, skala: number): Surowy => ({
-  ...p, wspolczynniki: Object.fromEntries(SILY_PRETA.map((q) => [q, p.wspolczynniki[q].map((v, k) => (Math.abs(v) * (p.do - p.od) ** k < SLAD * skala ? 0 : v))])) as Surowy['wspolczynniki'],
+  ...p, wspolczynniki: Object.fromEntries(SILY_PRETA.map((q) => [q, p.wspolczynniki[q].map((v, k) => (bezResztek(v * (p.do - p.od) ** k, skala) === 0 ? 0 : v))])) as Surowy['wspolczynniki'],
 });
 
 /** Granica, na której wzór się nie zmienia, pochodzi z obciążenia, którego teraz nie ma. */

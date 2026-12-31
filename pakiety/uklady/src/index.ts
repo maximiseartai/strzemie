@@ -5,6 +5,9 @@ export type { CechyPreta } from './cechy.ts';
 export { zbudujModel, type Model, type PretModelu } from './model.ts';
 export { policzBezOstrzezen, policzUklad } from './policz.ts';
 export * from './wyniki.ts';
+
+export { bezResztek, najwiekszyModul, skalaRuchu, skalaSil, ZNIKOME, type SkalaRuchu } from './zero.ts';
+
 export type { Stan } from './statyka/rozwiaz.ts';
 export { kondensuj, macierzPreta, przejdz, silyWyjsciowe, WIELKOSCI, type Kondensacja, type ObciazeniePreta, type Wielkosc } from './statyka/pret.ts';
 export { wolneRuchy, type UkladZmienny, type Wyznaczalnosc } from './statyka/niezmiennosc.ts';

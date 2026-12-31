@@ -1,4 +1,5 @@
 /** Kontrola kinematyczna: przemieszczenie, które znamy, policzone jeszcze raz na innym układzie podstawowym. Ta sama dla każdej metody. */
+import { bezResztek } from '@strzemie/uklady';
 import type { WiezUkladu } from '@strzemie/uklady';
 import { doCyfr, kluczWiezi, PROG_KONTROLI, tex4, texNazwy, type Kontrola } from '@strzemie/metody';
 import { Wzor } from '../obliczenia/Wzor.tsx';
@@ -46,7 +47,7 @@ export function krokKontroli({ uklad, EI, litery, kratownica }: Podstawa, mozliw
           nazwy={{ rzeczywisty: `${M}^{(n)}`, jednostkowy: `\\bar{${M}}^{(0)}`, wynik: symbol(k.wiez) }} jednostki={kratownica ? { rzeczywisty: 'kN', jednostkowy: '–' } : { rzeczywisty: 'kNm', jednostkowy: jednostkaWykresu(k.wiez) }}
         />
         {maPozostale(k.praca) ? <PozostaleSkladniki praca={k.praca} uklad={k.jednostkowy.wynik.model.uklad} EI={EI} litery={litery} jednostka="10⁻³" /> : null}
-        <Wzor tex={`${symbol(k.wiez)} = \\frac{${tex4(doCyfr(k.praca.razem * EI, 2))}}{${litery}} \\approx ${tex4(k.znane)}, \\qquad \\text{błąd} = \\frac{${tex4(doCyfr(Math.abs(k.reszta) * EI, 2))}}{${tex4(k.najwiekszy * EI)}} \\cdot 100\\% = ${tex4(doProcentu(k.blad))}\\%`} />
+        <Wzor tex={`${symbol(k.wiez)} = \\frac{${tex4(doCyfr(bezResztek(k.praca.razem, k.najwiekszy) * EI, 2))}}{${litery}} \\approx ${tex4(k.znane)}, \\qquad \\text{błąd} = \\frac{${tex4(doCyfr(Math.abs(bezResztek(k.reszta, k.najwiekszy)) * EI, 2))}}{${tex4(k.najwiekszy * EI)}} \\cdot 100\\% = ${tex4(doProcentu(k.blad))}\\%`} />
         <p data-dobrze={dobrze || undefined}>{dobrze ? 'Do 1% największego składnika to zaokrąglenie, więc rozwiązanie jest dobre.' : 'Ponad 1% największego składnika to już nie zaokrąglenie. Gdzieś jest błąd.'}</p>
       </>
     ),
