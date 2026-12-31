@@ -150,7 +150,7 @@ function Ciezary({ o: { policzone, stopa, h }, X, Y, lewo, slup, s, naziom }: { 
   const c = policzone!.wynik.ciezar;
   const x = X((lewo + slup) / 2);
   const wolne = (slup - lewo) * s;
-  if (wolne < 60) return null;
+  if (wolne < 88) return null;
   const wiersz = (tekst: string, y: number) => <text key={tekst} className={css.opis} x={n(x)} y={n(y + 4)} textAnchor="middle">{tekst}</text>;
   const zasypka = stopa.glebokosc - h;
   return (
