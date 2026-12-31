@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 
-import { przypadkiPodstawowe, type Projekt, type StanSprezysty } from '../src/index.ts';
+import { analizuj, przypadkiPodstawowe, type Projekt, type StanSprezysty } from '../src/index.ts';
 import { zbudujModel } from '../src/model.ts';
 
 import { belkaNaPodporach, liniowe } from './pomoc.ts';
@@ -60,6 +60,19 @@ describe('odkształcenie od siły poprzecznej, gdy przęsło jest krótsze niż 
     });
 
     expect(wMiejscu(w, w.stan.ugiecie, 1.2)).toBeCloseTo(1000 * ((Q * 1.2 ** 4) / 8 / w.EI + (Q * 1.2 ** 2) / 2 / w.GA), 6);
+  });
+
+  it('krótka belka obrócona wokół osi i ogrzana z jednej strony ma ugięcie w obu kierunkach, a nie pustą liczbę', () => {
+    const w = analizuj(belkaNaPodporach([0, 1.4], 1.4, [{ id: 't', nazwa: 't', dzialanie: 'temperatura', rodzaj: 'temperatura', roznica: 15 }], (p) => {
+      niska(p);
+      p.belka.obrot = -80;
+      p.ciezarWlasny = true;
+      p.zbrojenie.prety = [];
+    }));
+
+    assert(w.ok);
+    expect(w.analiza.stany.teraz.ugiecie.every(Number.isFinite)).toBe(true);
+    expect(Math.max(...w.analiza.stany.teraz.ugiecie.map(Math.abs))).toBeGreaterThan(0);
   });
 
   it('podpory bardzo sztywne, ale sprężyste, dają to samo inną drogą rachunku', () => {
