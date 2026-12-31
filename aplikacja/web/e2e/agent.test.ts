@@ -43,7 +43,7 @@ async function klient(serwer: Serwer) {
   return { wolaj, wolajZObrazem, odmowa, zamknij: () => k.close() };
 }
 
-test('od rozmowy do ekranu: agent tworzy strop, zmienia go, dobiera pręty, pokazuje i cofa', async ({ page, serwer }) => {
+async function stropOdAgenta(page: Page, serwer: Serwer) {
   await page.goto('/');
   await wlacz(page);
   const a = await klient(serwer);
@@ -51,6 +51,12 @@ test('od rozmowy do ekranu: agent tworzy strop, zmienia go, dobiera pręty, poka
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ostatnio połączył się Claude Code');
   const nowy = await a.wolaj('dokument', { wersja: stan.wersja, zrob: { co: 'nowy', rodzaj: 'strop', wymiary: { dlugosc: 20, szerokosc: 13 }, nazwa: 'Strop 20 na 13' } });
   await expect(menuBelki(page)).toHaveText('Strop 20 na 13');
+
+  return { a, nowy };
+}
+
+test('od rozmowy do ekranu: agent tworzy strop, zmienia go i dobiera pręty, a notka mówi, co zmienił', async ({ page, serwer }) => {
+  const { a, nowy } = await stropOdAgenta(page, serwer);
   const po = await a.wolaj('zmien', { wersja: nowy.wersja, dzialania: [{ co: 'ustaw', gdzie: 'obciazenieZmienne', wartosc: 3 }] });
   const propozycja = await a.wolaj('dobierz', { czego: 'wymiary' });
   const dobrany = await a.wolaj('zmien', { wersja: po.wersja, dzialania: [{ co: 'przyjmij', propozycja: propozycja.propozycje[0]!.propozycja }] });
@@ -60,9 +66,12 @@ test('od rozmowy do ekranu: agent tworzy strop, zmienia go, dobiera pręty, poka
 
   await a.wolaj('oddaj', { format: 'notka' });
   await expect(page.getByRole('region', { name: 'Podgląd opisu' }).getByText(/Z pomocą agenta AI \(Claude Code\).*obciążenie zmienne 5 → 3 kN\/m²/)).toBeVisible();
-  await page.getByRole('button', { name: 'Zamknij opis' }).click();
+  await a.zamknij();
+});
 
-  const ekran = await a.wolaj('ekran', { wersja: dobrany.wersja, otworz: 'zebro' });
+test('agent otwiera żebro stropu na ekranie, zmienia je i cofa', async ({ page, serwer }) => {
+  const { a, nowy } = await stropOdAgenta(page, serwer);
+  const ekran = await a.wolaj('ekran', { wersja: nowy.wersja, otworz: 'zebro' });
   expect(ekran.otwartyElement).toMatch(/^zebro/);
   const wOtwartym = await a.wolaj('zmien', { wersja: ekran.wersja, dzialania: [{ co: 'ustaw', element: 'zebro', gdzie: 'przekroj.h', wartosc: 550 }] });
   await expect(page.getByRole('button', { name: /^Kształt/ })).toContainText('550');
@@ -135,12 +144,12 @@ test('powiadomienie o zmianie agenta cofa ją przyciskiem, a po zmianie człowie
   const powiadomienia = page.getByRole('region', { name: 'Powiadomienia' });
   const cofnij = powiadomienia.getByRole('button', { name: 'Cofnij', exact: true });
   const naWysokosc = async (h: number) => a.wolaj('zmien', { wersja: (await a.wolaj('stan')).wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: h }] });
-  await naWysokosc(620);
-  await expect(ksztalt).toContainText('620');
+  await a.wolaj('ekran', { wersja: (await a.wolaj('stan')).wersja, strona: 'dokument', widok: '3d' });
+  await expect(ksztalt).toContainText('300 × 500');
   await naWysokosc(640);
   await expect(ksztalt).toContainText('640');
   await cofnij.click();
-  await expect(ksztalt).toContainText('620');
+  await expect(ksztalt).toContainText('300 × 500');
   await naWysokosc(660);
   await expect(cofnij).toBeVisible();
   await otworzGrupe(page, 'Kształt');
