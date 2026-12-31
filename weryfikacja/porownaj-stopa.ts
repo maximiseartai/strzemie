@@ -13,11 +13,12 @@ import {
 import { nosnoscGruntu } from '../pakiety/silnik/src/stopa/grunt.ts';
 import { przebicieStopy } from '../pakiety/silnik/src/stopa/przebicie.ts';
 import { podparcia } from '../pakiety/silnik/src/stopa/przekroje.ts';
+import { maSlabsza, nosnoscSlabszej } from '../pakiety/silnik/src/stopa/slabsza.ts';
 import { scinanieStopy, zginanieStopy } from '../pakiety/silnik/src/stopa/zginanie.ts';
 
 /** Ułamek wartości albo podanej skali. Ustalone przed pierwszym porównaniem. Siatka w Pythonie ma 500 × 500 pól i stąd większość odchyłki momentów i ścinania. */
 const TOLERANCJE = {
-  'siła i mimośród': 1e-6, 'naprężenia w narożach': 1e-3, 'dociskana część': 5e-3, 'R_k z odpływem': 1e-6, 'R_k bez odpływu': 1e-6, 'moment wspornika': 2e-3, 'moment na trapezie': 1e-2,
+  'siła i mimośród': 1e-6, 'naprężenia w narożach': 1e-3, 'dociskana część': 5e-3, 'R_k z odpływem': 1e-6, 'R_k bez odpływu': 1e-6, 'R_k słabszej z odpływem': 1e-6, 'R_k słabszej bez odpływu': 1e-6, 'moment wspornika': 2e-3, 'moment na trapezie': 1e-2,
   'ścinanie': 3e-3, 'długość obwodu': 1e-3, 'wskaźnik obwodu': 2e-3, 'siła przebijająca': 3e-3, 'naprężenie na obwodzie': 3e-3, 'nośność na przebicie': 1e-6, 'najgorszy obwód': 3e-3,
 } as const;
 type Wielkosc = keyof typeof TOLERANCJE;
@@ -31,7 +32,7 @@ interface Przypadek {
   stale: SilyStopy;
   zmienne: SilyStopy;
   wynik: {
-    V: number; e: [number, number]; naroza: number[]; udzial: number; RkZ: number; RkBez: number; momenty: Record<KierunekStopy, number>; trapezy: Record<KierunekStopy, number>; scinanie: number | null;
+    V: number; e: [number, number]; naroza: number[]; udzial: number; RkZ: number; RkBez: number; RkSlabszejZ?: number; RkSlabszejBez?: number; momenty: Record<KierunekStopy, number>; trapezy: Record<KierunekStopy, number>; scinanie: number | null;
     obwody: Obwod[]; przebicie: number; vRdc: number;
   };
 }
@@ -62,6 +63,12 @@ function porownaj(q: Przypadek): void {
   if (dane.grunt.rodzaj !== 'parametry') throw new Error('grunt');
   dodaj('R_k z odpływem', nosnoscGruntu(dane, dane.grunt, k, 'zOdplywem').Rk, w.RkZ, Math.max(w.RkZ, 1));
   dodaj('R_k bez odpływu', nosnoscGruntu(dane, dane.grunt, k, 'bezOdplywu').Rk, w.RkBez, Math.max(w.RkBez, 1));
+
+  if (maSlabsza(dane.grunt) && w.RkSlabszejZ !== undefined && w.RkSlabszejBez !== undefined) {
+    dodaj('R_k słabszej z odpływem', nosnoscSlabszej(dane, dane.grunt, k, 'zOdplywem').Rk, w.RkSlabszejZ, Math.max(w.RkSlabszejZ, 1));
+    dodaj('R_k słabszej bez odpływu', nosnoscSlabszej(dane, dane.grunt, k, 'bezOdplywu').Rk, w.RkSlabszejBez, Math.max(w.RkSlabszejBez, 1));
+  }
+
   for (const kier of ['L', 'B'] as const) {
     const z = zginanieStopy(dane, ciezar, k, kier);
     // Mały moment to różnica dużych liczb, więc skalą jest siła razy bok.

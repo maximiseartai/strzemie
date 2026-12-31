@@ -105,8 +105,10 @@ export function odporNetto(dane: DaneStopy, ciezar: CiezarStopy, k: KombinacjaSt
   const { odpor } = k.obliczeniowe.efektywne;
   if (!odpor) return null;
   const { L, B } = dane.stopa.stopnie[0]!;
-  const g = k.gammaCiezaru / (L * B);
-  const wlasny: RozkladNacisku = { p0: g * (ciezar.razem - ciezar.wypor), L: (12 * g * ciezar.M.L) / (L * L), B: (12 * g * ciezar.M.B) / (B * B) };
+  const g = k.gammaCiezaru;
+  const pole = L * B;
+  const { V, M } = k.obliczeniowe.naziomZmienny;
+  const wlasny: RozkladNacisku = { p0: (g * (ciezar.razem - ciezar.wypor) + V) / pole, L: (12 * (g * ciezar.M.L + M.L)) / (pole * L * L), B: (12 * (g * ciezar.M.B + M.B)) / (pole * B * B) };
   if (odpor.udzial === 1) {
     const { p0, L: pL, B: pB } = odpor.plaszczyzna;
     const plaszczyzna = { p0: p0 - wlasny.p0, L: pL - wlasny.L, B: pB - wlasny.B };

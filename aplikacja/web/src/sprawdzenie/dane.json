@@ -2431,6 +2431,9 @@
 {"tytul":"Zgodność wzorów na ścinanie i skręcanie z innymi programami to słaby dowód","skutek":"Różnica zero znaczy, że wszyscy tak samo przepisali wzór z normy. Czy wzór jest dobry, pokazują laboratoria.","znaleziony":"2026-12-30","naprawiony":null},
 {"tytul":"Ugięcia zarysowanej belki ciągłej nie porównaliśmy z innym programem","skutek":"Porównanie obejmuje belki, w których siły nie zależą od rys.","znaleziony":"2026-12-30","naprawiony":null},
 {"tytul":"Ugięcie zaraz po obciążeniu wychodzi za duże","skutek":"W 12 elementach z jednego laboratorium rachunek zawyżał je średnio o połowę. Po 380 dniach błąd miał od −11 do +5%. Dłuższych pomiarów nie mamy.","znaleziony":"2026-12-30","naprawiony":null},
+{"tytul":"Posadzka nad stopą zawsze podnosiła nośność gruntu","skutek":"Wolno ją doliczyć tylko wtedy, gdy leży na stałe z obu stron. Pod słupem hali z posadzką 6 kPa opór wychodził 5048 zamiast 4249 kN.","znaleziony":"2026-12-31","naprawiony":"2026-12-31"},
+{"tytul":"Ekran stopy nie pokazywał ostrzeżeń z obliczeń","skutek":"Program wiedział na przykład, że nie podano wytrzymałości gruntu bez odpływu, ale nigdzie tego nie pisał.","znaleziony":"2026-12-31","naprawiony":"2026-12-31"},
+{"tytul":"O słabszej warstwie głębiej pod stopą program milczał","skutek":"Sprawdzał tylko grunt tuż pod nią. Teraz mówi o tym, a znaną słabszą warstwę da się podać.","znaleziony":"2026-12-31","naprawiony":"2026-12-31"},
 {"tytul":"Między strefami strzemion zostawała za duża przerwa","skutek":"Na rysunku i w wykazie brakowało strzemienia: przerwa miała 405 mm, a norma pozwalała na 343. Program sprawdzał tylko wpisany rozstaw.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
 {"tytul":"O rozciąganej półce szerszej niż pręty program milczał","skutek":"Rysę liczył tylko przy prętach. W belce ciągłej z półką 1300 mm wychodziło 0,24 mm zamiast 0,45.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
 {"tytul":"Ścinanie w belce ciągłej bywało za małe","skutek":"Program brał pręty z tej strony, po której moment bywa większy, a nie z tej, którą rozciąga obciążenie dające siłę. Brakowało do 29%.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
@@ -2458,5 +2461,5 @@
 {"tytul":"Przy sile z boku i w pożarze szeroka półka bywa liczona w całości","skutek":"Norma pozwala wziąć tylko część bardzo szerokiej półki. Przy samym obciążeniu w dół program ją zwęża, a w tych dwóch przypadkach tylko ostrzega, więc nośność może wyjść za duża.","znaleziony":"2026-12-30","naprawiony":null},
 {"tytul":"Pożar i próba do zniszczenia liczą tylko siły w pionie","skutek":"Przy sile z boku lub wzdłuż belki czas w pożarze jest w rzeczywistości krótszy, a próby program nie robi. W obu miejscach o tym mówi.","znaleziony":"2026-12-30","naprawiony":null}
 ],
-"data": "2026-12-30"
+"data": "2026-12-31"
 }

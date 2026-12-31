@@ -18,6 +18,7 @@ import { wymiary } from './opis.ts';
 import { wroc } from './otworz.ts';
 import { naLiscie, odpowiedz, przekroczone } from './slowa.ts';
 import { useStopa } from './stan.ts';
+import { Ostrzezenia } from './Uwagi.tsx';
 import css from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
 
@@ -63,6 +64,7 @@ function Odpowiedz({ u }: { u: Uklad }) {
           <p className={cssPaska.podZdaniem}>{[pod, zeStropu?.uwaga, zeStropu?.przyklad(u) ? 'Pręty są przykładowe.' : ''].filter(Boolean).join(' ')}</p>
         </div>
         <p role="status" className="tylko-czytnik">{ogloszone}</p>
+        {r.ok ? <Ostrzezenia uwagi={r.wynik.uwagi} /> : null}
         {r.ok ? <Collapsible.Panel className={css.warunki}><Warunki sprawdzenia={r.wynik.sprawdzenia} /></Collapsible.Panel> : null}
       </Collapsible.Root>
     </section>
