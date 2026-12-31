@@ -102,6 +102,7 @@ interface Wspolne {
 - **Rząd dokładności.** Ugięcie tarczy zbiega z rzędem 4, jej naprężenia z rzędem 2, ugięcie i momenty płyty z rzędem 2.
 - **Płyta, która leży.** Zadanie sprowadza się do ugięć na podporach i dopiero na tej małej macierzy szukamy miejsc, w których płyta puszcza.
 - **Największe zbrojenie płyty** nie bierze się ze środka słupa, bo norma pozwala wziąć moment w jego licu (5.3.2.2(3)), ani z pasa o szerokości jednej grubości wokół wklęsłego naroża, bo tam moment zależy od siatki. O narożu mówi osobna uwaga. Szczyt pod siłą bez śladu zostaje, dopóki ktoś nie poda jej pola.
+- **Brzeg, który udaje łuk.** Wielokąt podparty na prostych krawędziach nie zbiega do płyty okrągłej: w narożu dwóch krawędzi płyta nie może się obrócić, więc im więcej boków, tym bliżej utwierdzenia (paradoks Babuški). Przy 24 bokach moment w środku to 53% tego, co w kole. Podpora z `luk: true` trzyma więc średnie ugięcie krawędzi, a nie każdy jej punkt, i wynik zbiega do (3 + ν)·q·a²/16 z rzędem 2.
 - **Wklęsłe naroże podpartej płyty.** Węzeł w nim może się obracać. Zablokowany usztywniał całą płytę o 3%.
 
 ## Kombinacje

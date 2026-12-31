@@ -8,6 +8,7 @@ import {
 } from './mes/plyta.ts';
 import { kolejnoscWezlow, naBrzeg, niezrownowazone, podporaSredniej, rozloz, rozwiazPelny, zBrzegu, type Rozklad, type Wklad } from './mes/rownania.ts';
 import { bezZabkow, rozkladWzdluz, ruchyBezOporu, sztywnoscWiezi, SZTYWNA, type Blokada, type RozkladReakcji } from './mes/wspolne.ts';
+import { momentWSrodkuKola, podporyNaLukach, trzymaSrednio } from './luk.ts';
 import { momentyWWezlach, type StanKrawedzi } from './mes/wygladzanie.ts';
 import { bladKsztaltu, podwojnePole, wklesleNaroza, type Plyta, type PodporaPlyty, type Punkt } from './schemat.ts';
 import { krawedzieKsztaltu, naKrawedzi, wBetonie, zakresNaKrawedzi, zbudujSiatke, type Bok, type Krawedz, type Siatka } from './siatka/index.ts';
@@ -20,6 +21,7 @@ interface PodporaNaSiatce {
   boki: Bok[];
   /** Udział węzłów w średnim ugięciu nad słupem. */
   udzial: Map<number, number>;
+  sztywnoscSredniej: number | null;
   sztywnosc: number;
 }
 
@@ -105,37 +107,50 @@ export function policzPlyte(p: Plyta, { gestosc = 1 }: OpcjeObliczen = {}): Poli
   };
   // Oś węzła należy do krawędzi, która blokuje w nim obrót. Sprężysta tylko korzysta z tego, co zostało. Podpora, na której płyta tylko leży,
   // obrotu nie blokuje: gdy płyta dotyka jej w jednym węźle, byłoby to utwierdzenie.
-  for (const v of p.podpory) if (v.rodzaj !== 'slup' && v.ugiecie === 'zablokowany') {
+  for (const v of p.podpory) if (v.rodzaj !== 'slup' && v.ugiecie === 'zablokowany' && !trzymaSrednio(v)) {
     for (const b of v.rodzaj === 'linia' ? siatka.linie.get(v.id)! : bokiKrawedzi(siatka, v)) for (const w of [b.a, b.b]) wzdluz(w, katBoku(siatka, b), !v.tylkoDociska);
   }
+  const trzymajSrednie = (udzial: ReadonlyMap<number, number>, k: number) => {
+    dodatkowe.push(podporaSredniej(Int32Array.from(udzial.keys(), (w) => 3 * w), Float64Array.from(udzial.values()), k));
+  };
+
   const podpory = p.podpory.map((v): PodporaNaSiatce => {
     const s = sztywnoscWiezi(v.ugiecie);
     if (v.rodzaj === 'slup') {
       const pol = { x: v.a / 2000, y: v.b / 2000 };
       const udzial = naWielokacie(siatka, prostokatWokol(v, pol));
-      if (s > 0 && udzial.size > 0) dodatkowe.push(podporaSredniej(Int32Array.from(udzial.keys(), (w) => 3 * w), Float64Array.from(udzial.values()), s === Infinity ? (SZTYWNA * sztywnosc.D) / Math.max(pol.x, pol.y, h) ** 2 : s));
-      return { podpora: v, boki: [], udzial, sztywnosc: s };
+      const sztywnoscSredniej = s === Infinity ? (SZTYWNA * sztywnosc.D) / Math.max(pol.x, pol.y, h) ** 2 : s;
+      if (s > 0 && udzial.size > 0) trzymajSrednie(udzial, sztywnoscSredniej);
+      return { podpora: v, boki: [], udzial, sztywnoscSredniej, sztywnosc: s };
     }
     const boki = v.rodzaj === 'linia' ? siatka.linie.get(v.id)! : bokiKrawedzi(siatka, v);
     const obrot = v.rodzaj === 'linia' ? 0 : sztywnoscWiezi(v.obrot);
+    const srednio = trzymaSrednio(v);
     for (const b of boki) {
       for (const w of [b.a, b.b]) {
-        if (s < Infinity) wzdluz(w, katBoku(siatka, b), false);
-        if (s === Infinity) { if (v.tylkoDociska) odrywalne.add(w); else { zablokowane[3 * w] = 1; trzymane.add(w); } }
+        if (s < Infinity || srednio) wzdluz(w, katBoku(siatka, b), false);
+        if (s === Infinity && !srednio) { if (v.tylkoDociska) odrywalne.add(w); else { zablokowane[3 * w] = 1; trzymane.add(w); } }
         if (obrot === Infinity) zablokowane[3 * w + 1] = zablokowane[3 * w + 2] = 1;
       }
       const l = b.do - b.od;
       if (s > 0 && s < Infinity) dodatkowe.push({ ruchy: Int32Array.of(3 * b.a, 3 * b.b), k: Float64Array.of((s * l) / 3, (s * l) / 6, (s * l) / 6, (s * l) / 3) });
       if (obrot > 0 && obrot < Infinity) dodatkowe.push({ ruchy: Int32Array.of(3 * b.a + 2, 3 * b.b + 2), k: Float64Array.of((obrot * l) / 3, (obrot * l) / 6, (obrot * l) / 6, (obrot * l) / 3) });
     }
-    return { podpora: v, boki, udzial: new Map(), sztywnosc: s };
+    if (!srednio) return { podpora: v, boki, udzial: new Map(), sztywnoscSredniej: null, sztywnosc: s };
+
+    const udzial = udzialNaBokach(boki);
+    const sztywnoscSredniej = (SZTYWNA * sztywnosc.D) / Math.max(dlugoscBokow(boki) / 2, h) ** 2;
+
+    trzymajSrednie(udzial, sztywnoscSredniej);
+
+    return { podpora: v, boki, udzial, sztywnoscSredniej, sztywnosc: s };
   });
   for (const w of trzymane) odrywalne.delete(w);
   const elementy = ruchyElementow(siatka);
   const macierze = macierzeElementow(siatka, sztywnosc, os);
   const rozklad = rozloz(kolejnoscWezlow(siatka, false), RUCHOW, zablokowane, elementy, NA_ELEMENT, macierze, dodatkowe, Int32Array.from(odrywalne, (w) => 3 * w));
   if (!rozklad) return blad('Płyta się nie trzyma. Dodaj podporę.', 'podpory');
-  const uwagi: Uwaga[] = [];
+  const uwagi = uwagiOLukach(p, ni);
   return {
     ok: true, praca: 'plyta', dokument: p, siatka, sztywnosc, uwagi, obciazenia: silyPrzypadkow(p, siatka, znajdz, uwagi), podpory, os,
     elementy, macierze, rozklad, znajdz,
@@ -144,6 +159,36 @@ export function policzPlyte(p: Plyta, { gestosc = 1 }: OpcjeObliczen = {}): Poli
       return { utwierdzona: (s) => utwierdzone.some((v) => 'krawedz' in v && s >= (v.od ?? 0) - 1e-9 && s <= (v.do ?? k.dlugosc) + 1e-9) };
     }),
   };
+}
+
+const dlugoscBokow = (boki: readonly Bok[]): number => boki.reduce((l, b) => l + b.do - b.od, 0);
+
+function udzialNaBokach(boki: readonly Bok[]): Map<number, number> {
+  const dlugosc = dlugoscBokow(boki);
+  const udzial = new Map<number, number>();
+
+  for (const b of boki) for (const w of [b.a, b.b]) udzial.set(w, (udzial.get(w) ?? 0) + (b.do - b.od) / (2 * dlugosc));
+
+  return udzial;
+}
+
+const poPolsku = (v: number, cyfry: number): string => String(Number(v.toPrecision(cyfry))).replace('.', ',');
+
+function uwagiOLukach(p: Plyta, poisson: number): Uwaga[] {
+  return podporyNaLukach(p).flatMap(({ luk, podpory }): Uwaga[] => {
+    const pytana = podpory.find((v) => v.luk === undefined);
+
+    if (!pytana) return [];
+
+    const promien = `${poPolsku(luk.promien, 3)}\u202fm`;
+    const pole = `podpory.${p.podpory.indexOf(pytana)}`;
+
+    if (!luk.caly || p.otwory.length > 0) return [{ poziom: 'ostrzezenie', pole, tresc: `Krawędzie układają się w łuk o promieniu ${promien}, a liczą się jako proste. Zaznacz, czy brzeg to łuk. Moment w środku płyty będzie wtedy większy.` }];
+
+    const M = `${poPolsku(momentWSrodkuKola(luk.promien, poisson), 3)}\u202fkNm/m`;
+
+    return [{ poziom: 'ostrzezenie', pole, tresc: `Krawędzie układają się w koło o promieniu ${promien}, a liczą się jako proste, więc moment w środku wychodzi za mały. W kole od 1\u202fkN/m² jest tam ${M}. Zaznacz, czy brzeg to łuk.` }];
+  });
 }
 
 const katBoku = ({ x, y }: Siatka, { a, b }: Bok): number => Math.atan2(y[b]! - y[a]!, x[b]! - x[a]!);
@@ -308,7 +353,7 @@ function zbierzReakcje(w: PoliczonaPlyta, ruch: Float64Array, r: Float64Array): 
   // Moment skręcający wzdłuż podpartej krawędzi to to samo co para sił w sąsiednich węzłach (Thomson i Tait), więc przechodzi do reakcji.
   const wGore = new Map<number, number>();
   const dodaj = (v: number, R: number) => wGore.set(v, (wGore.get(v) ?? 0) + R);
-  const sztywne = w.podpory.filter((v) => v.sztywnosc === Infinity && v.boki.length > 0);
+  const sztywne = w.podpory.filter((v) => v.sztywnosc === Infinity && v.sztywnoscSredniej === null && v.boki.length > 0);
   for (const { boki } of sztywne) for (const v of new Set(boki.flatMap((b) => [b.a, b.b]))) if (!wGore.has(v)) dodaj(v, -r[3 * v]!);
   if (w.sztywnosc.S !== null) for (const { boki } of sztywne) {
     const dlugosc = new Map<number, number>();
@@ -326,15 +371,13 @@ function zbierzReakcje(w: PoliczonaPlyta, ruch: Float64Array, r: Float64Array): 
   for (const { boki, podpora } of sztywne) for (const v of new Set(boki.flatMap((b) => [b.a, b.b]))) przyWezle.set(v, [...(przyWezle.get(v) ?? []), podpora.id]);
   const zostaje = new Map(wGore);
   const oddane = new Set<number>();
-  const reakcje = w.podpory.map(({ podpora, boki, udzial, sztywnosc }): ReakcjaPlyty => {
-    if (podpora.rodzaj === 'slup') {
-      let srednia = 0;
-      for (const [v, c] of udzial) srednia += c * ruch[3 * v]!;
-      const h = w.dokument.grubosc / 1000;
-      return { idPodpory: podpora.id, R: srednia * (sztywnosc === Infinity ? (SZTYWNA * w.sztywnosc.D) / Math.max(podpora.a / 2000, podpora.b / 2000, h) ** 2 : sztywnosc), miejsce: { x: podpora.x, y: podpora.y }, rozklad: null };
-    }
+  const reakcje = w.podpory.map(({ podpora, boki, udzial, sztywnoscSredniej, sztywnosc }): ReakcjaPlyty => {
+    let zeSredniej = 0;
+    for (const [v, c] of udzial) zeSredniej += c * ruch[3 * v]! * (sztywnoscSredniej ?? 0);
+    if (podpora.rodzaj === 'slup') return { idPodpory: podpora.id, R: zeSredniej, miejsce: { x: podpora.x, y: podpora.y }, rozklad: null };
     const sily = new Map<number, number>();
-    if (sztywnosc < Infinity) for (const b of boki) {
+    if (sztywnoscSredniej !== null) for (const [v, c] of udzial) sily.set(v, c * zeSredniej);
+    else if (sztywnosc < Infinity) for (const b of boki) {
       const [l, ua, ub] = [b.do - b.od, ruch[3 * b.a]!, ruch[3 * b.b]!];
       sily.set(b.a, (sily.get(b.a) ?? 0) + (sztywnosc * l * (2 * ua + ub)) / 6);
       sily.set(b.b, (sily.get(b.b) ?? 0) + (sztywnosc * l * (ua + 2 * ub)) / 6);

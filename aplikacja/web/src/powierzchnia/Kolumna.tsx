@@ -2,7 +2,7 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Circle, Lock, Pause, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
 import type { IdOddzialywania } from '@strzemie/silnik';
-import { pretyNaMetr, WARSTWY, type Kratownica, type Plyta, type Powierzchnia, type Tarcza, type Warstwa } from '@strzemie/powierzchnie';
+import { pretyNaMetr, trzymaSrednio, WARSTWY, type Kratownica, type Plyta, type Powierzchnia, type Tarcza, type Warstwa } from '@strzemie/powierzchnie';
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
 import { OPCJE_BETONU, OPCJE_POCHODZENIA, OPCJE_STALI } from '../dane/opisy.ts';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
@@ -17,8 +17,8 @@ import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { KLAWISZ, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
 import { jestPoliczone, type Policzone, type Wynik, type WynikTarczy } from './licz.ts';
 import {
-  bezKratownicy, dodajRozlozone, krawedz, lezy, linie, maCiezar, obszar, obszarOtworu, pochodzenie, podeprzyjZwykle, przesunNaroze, przesunWezel, rodzajPodpory, ustawLezenie, ustawOtwor, ustawPochodzenie, wPodkladce, zCiezarem, zmienObciazenie, zmienPodpore,
-  zmienPromien, zmienRodzajPodpory, type Obciazenie, type Podpora, type RodzajPodparcia,
+  bezKratownicy, brzegPlyty, dodajRozlozone, krawedz, lezy, linie, maCiezar, obszar, obszarOtworu, pochodzenie, podeprzyjZwykle, przesunNaroze, przesunWezel, rodzajPodpory, ustawBrzeg, ustawLezenie, ustawOtwor, ustawPochodzenie, wPodkladce, zCiezarem, zmienObciazenie, zmienPodpore,
+  zmienPromien, zmienRodzajPodpory, type Brzeg, type Obciazenie, type Podpora, type RodzajPodparcia,
 } from './model.ts';
 import { SLABY } from './Nakladka.tsx';
 import { najwiekszeUgiecie } from './obraz.ts';
@@ -155,10 +155,26 @@ function CoWidac({ p }: { p: Powierzchnia }) {
   return (
     <div className={css.blok}>
       <Segmenty<Pokaz> nazwa="Co widać na płycie" wartosc={pokaz} opcje={[{ wartosc: 'ugiecie', etykieta: etykieta(ZnakUgiecia, 'Ugięcie') }, { wartosc: 'momenty', etykieta: etykieta(ZnakWykresow, 'Momenty') }, { wartosc: 'prety', etykieta: etykieta(ZnakPretow, 'Pręty') }]} onZmiana={pokazNaRysunku} />
-      {pokaz === 'ugiecie' && p.podpory.some((v) => v.rodzaj === 'krawedz') ? <Naroza p={p} /> : null}
+      <WyborBrzegu p={p} />
+      {pokaz === 'ugiecie' && p.podpory.some((v) => v.rodzaj === 'krawedz' && !trzymaSrednio(v)) ? <Naroza p={p} /> : null}
       {pokaz === 'momenty' ? <Segmenty<'x' | 'y'> nazwa="Kierunek" wartosc={kierunek} opcje={[{ wartosc: 'x', etykieta: 'Wzdłuż x' }, { wartosc: 'y', etykieta: 'Wzdłuż y' }]} onZmiana={(v) => ustaw({ kierunek: v })} /> : null}
       {pokaz === 'prety' ? <><Segmenty<'dol' | 'gora'> nazwa="Które pręty" wartosc={strona} opcje={[{ wartosc: 'dol', etykieta: 'Dołem' }, { wartosc: 'gora', etykieta: 'Górą' }]} onZmiana={(v) => ustaw({ strona: v })} /><LiczbyPretow p={p} w={w} strona={strona} /></> : null}
     </div>
+  );
+}
+
+function WyborBrzegu({ p }: { p: Plyta }) {
+  const brzeg = brzegPlyty(p);
+
+  if (brzeg === null) return null;
+
+  return (
+    <Segmenty<Brzeg>
+      nazwa="Brzeg płyty"
+      wartosc={brzeg}
+      opcje={[{ wartosc: 'luk', etykieta: 'Brzeg to łuk' }, { wartosc: 'proste', etykieta: 'Proste krawędzie' }]}
+      onZmiana={(v) => zmienPowierzchnie((q) => (q.praca === 'plyta' ? ustawBrzeg(q, v === 'luk') : q))}
+    />
   );
 }
 
