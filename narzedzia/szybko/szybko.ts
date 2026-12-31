@@ -1,8 +1,10 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { globSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 
 import { createVitest } from 'vitest/node';
 
+import { minut, PLIKI_TESTOW, porownajDla } from '../vitest/gdzie-szybciej.ts';
 import { puscNaraz, TYPY_I_LINT } from './naraz.ts';
 import { wybierzTesty } from './wybierz-testy.ts';
 
@@ -32,14 +34,21 @@ const [dobreTypyILint, testyDla] = await Promise.all([puscNaraz(...TYPY_I_LINT),
 
 const { wszystkie, dlaczego, testy } = wybierzTesty(zmienione, testyDla);
 
-console.log(`Testy: ${wszystkie ? 'wszystkie' : 'dotknięte zmianą'}, bo ${dlaczego}. ${wszystkie ? 'Liczy je GitHub.' : 'Przeglądarkę i weryfikację sprawdzi bramka.'}`);
+console.log(`Testy: ${wszystkie ? 'wszystkie' : 'dotknięte zmianą'}, bo ${dlaczego}. Przeglądarkę i weryfikację sprawdzi bramka.`);
 
-const puscTesty = (): number | null => {
-  if (wszystkie) return spawnSync(process.execPath, ['narzedzia/zdalnie/zdalnie.ts', 'testy', '--z-niezapisanymi'], { stdio: 'inherit' }).status;
+async function puscTesty(): Promise<number | null> {
+  if (!wszystkie && testy.length === 0) return 0;
+  const { gdzie, tutajS, naGitHubieS } = await porownajDla(wszystkie ? globSync(PLIKI_TESTOW) : testy);
 
-  return testy.length > 0 ? spawnSync('npx', ['vitest', 'run', '--maxWorkers=4', ...testy], { stdio: 'inherit', env: { ...process.env, STRZEMIE_WSZYSTKO_TUTAJ: '1' } }).status : 0;
-};
+  if (gdzie === 'GitHub') {
+    console.log(`Tutaj trwałoby to około ${minut(tutajS)}, na GitHubie około ${minut(naGitHubieS)}.`);
 
-const kodTestow = puscTesty();
+    return spawnSync(process.execPath, ['narzedzia/zdalnie/zdalnie.ts', 'testy', '--z-niezapisanymi'], { stdio: 'inherit' }).status;
+  }
+
+  return spawnSync('npx', ['vitest', 'run', '--maxWorkers=4', ...testy], { stdio: 'inherit', env: { ...process.env, STRZEMIE_TESTY_TUTAJ: '1' } }).status;
+}
+
+const kodTestow = await puscTesty();
 
 process.exitCode = dobreTypyILint && kodTestow === 0 ? 0 : 1;

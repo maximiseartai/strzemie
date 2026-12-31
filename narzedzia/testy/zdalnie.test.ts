@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-import { plikiZPolecenia } from '../vitest/caly-zestaw.ts';
+import { gdzieSzybciej, plikiZPolecenia } from '../vitest/gdzie-szybciej.ts';
 import { coPadlo, przebiegNaZadanie } from '../zdalnie/przebieg.ts';
 
 const SPRAWDZ = readFileSync('.github/workflows/sprawdz.yml', 'utf8');
@@ -44,4 +44,20 @@ it.each([
   [['-t', 'zapis', 'pakiety'], 2],
 ])('polecenie z %j to %i plików', (argumenty, ile) => {
   expect(plikiZPolecenia(argumenty, PLIKI)).toHaveLength(ile);
+});
+
+it.each([
+  ['cały zestaw na bardzo zajętym komputerze', { pracaS: 1776, rdzenie: 16, obciazenie: 55, zajeteMaszyny: 20 }, 'GitHub'],
+  ['kilka plików na bardzo zajętym komputerze', { pracaS: 60, rdzenie: 16, obciazenie: 55, zajeteMaszyny: 0 }, 'tutaj'],
+  ['średni zestaw na wolnym komputerze', { pracaS: 400, rdzenie: 16, obciazenie: 3, zajeteMaszyny: 0 }, 'tutaj'],
+  ['średni zestaw, gdy na GitHubie trzeba czekać', { pracaS: 400, rdzenie: 16, obciazenie: 55, zajeteMaszyny: 120 }, 'tutaj'],
+  ['cały zestaw bez internetu', { pracaS: 1776, rdzenie: 16, obciazenie: 55, zajeteMaszyny: null }, 'tutaj'],
+] as const)('%s', (_, warunki, gdzie) => {
+  expect(gdzieSzybciej(warunki).gdzie).toBe(gdzie);
+});
+
+it('szacunek zgadza się z pomiarem: ósma część zestawu trwała tutaj 97 s przy obciążeniu 52', () => {
+  const { tutajS } = gdzieSzybciej({ pracaS: 1776 / 8, rdzenie: 16, obciazenie: 52, zajeteMaszyny: 0 });
+  expect(tutajS).toBeGreaterThan(97 * 0.75);
+  expect(tutajS).toBeLessThan(97 * 1.25);
 });
