@@ -16,7 +16,8 @@ import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
 import { wplywyNaNaroza } from '../sgu/przekroj-ukosny.ts';
 import { przerwyStrzemion, type Przerwa } from '../strzemiona.ts';
 import { najmniejszeD, nieDotyczy, opiszPolke, pl, polePretow, polozeniePreta, sprawdzenie, tex, wGore, wysokoscUzyteczna, type Strona } from './wspolne.ts';
-import { odstepWSwietle, warunkiGrup } from './zakotwienie.ts';
+import { jestPretemPrzesla } from './pret-przesla.ts';
+import { odstepWSwietle, warunkiGrup, zakotwieniaGrup } from './zakotwienie.ts';
 import { dlugoscZaLicem, koniecPreta } from './zakotwienie-podpory.ts';
 import { sprawdzKoncePrzyPrzegubach } from './zakotwienie-przegubu.ts';
 
@@ -474,6 +475,7 @@ function zaLicem(model: Model, styk: Styk, g: { odX: number; doX: number }): num
 const doprowadzeniePretow: Warunek = (k, slad) => {
   const { model } = k;
   const { zbrojenie, belka } = model.projekt;
+  const lbd = zakotwieniaGrup(model);
   const opis = { id: 'doprowadzeniePretow', nazwa: 'Pręty dolne doprowadzone do podpór', grupa: 'konstrukcja', punkt: '9.2.1.4(1), 9.2.1.5', warunek: 'min', jednostka: 'cm²' } as const;
   /** Dolne pręty w przęśle od `x` do `sasiad` i te z nich, które dochodzą do `x`. Pręt przecięty w przegubie to osobne kawałki. */
   const wOdcinku = ({ x, sasiad, gdzie, lico = x }: { x: number; sasiad: number; gdzie: string; lico?: number }, dochodzi: (g: GrupaPretow, k: { odX: number; doX: number }) => boolean) => {
@@ -482,7 +484,7 @@ const doprowadzeniePretow: Warunek = (k, slad) => {
     const wPrzesle = Math.max(0, ...sekcjeRozciagane(k, 'dol', a, b).map(({ sekcja }) => polePretow(model, sekcja, 'dol')));
     if (wPrzesle === 0) return [];
     const doprowadzone = zbrojenie.prety.reduce((As, g, nr) => (g.polozenie === 'dol'
-      && model.kawalki[nr]!.some((k) => k.od < Math.max(lico, sasiad) - 1e-9 && k.do > Math.min(lico, sasiad) + 1e-9 && dochodzi(g, { odX: k.od, doX: k.do })) ? As + g.liczba * poleKola(g.srednica) : As), 0);
+      && model.kawalki[nr]!.some((k) => jestPretemPrzesla(k, { lico, drugiKoniec: sasiad }, lbd[nr] ?? Infinity) && dochodzi(g, { odX: k.od, doX: k.do })) ? As + g.liczba * poleKola(g.srednica) : As), 0);
     return [{ x, gdzie, wPrzesle, doprowadzone }];
   };
   const kandydaci = [

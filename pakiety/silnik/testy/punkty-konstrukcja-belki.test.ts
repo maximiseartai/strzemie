@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { analizujPlyte, nowaPlyta, sladObliczen, type GrupaPretow, type Projekt } from '../src/index.ts';
 
-import { belkaNaPodporach, liniowe, policz, przegubowe, swobodna } from './pomoc.ts';
+import { belkaNaPodporach, liniowe, losowe, policz, przegubowe, swobodna } from './pomoc.ts';
 
 const L = 6;
 
@@ -117,5 +117,32 @@ describe('dolne pręty płyty doprowadzone do podpory pośredniej, 9.2.1.5 i 9.3
 
   it.each([['lewe', 3, 4.125 - 0.08], ['prawe', 3.875 + 0.08, 5]])('pręty jednego przęsła nie zastąpią tych z drugiego: za krótkie %s', (_, lewe, prawe) => {
     expect(doPodpory(lewe, prawe)).toMatchObject({ status: 'przekroczone', x: 4, wartosc: 0 });
+  });
+});
+
+type Dolne = Pick<GrupaPretow, 'odX' | 'doX' | 'liczba'>;
+
+const doPosredniej = (osie: number[], dolne: readonly Dolne[]) => policz(belkaNaPodporach(osie, osie.at(-1) ?? 0, [liniowe('g', 'G', 10, 0, osie.at(-1) ?? 0)], (p) => {
+  p.zbrojenie.prety = [...p.zbrojenie.prety.filter(({ polozenie }) => polozenie === 'gora'), ...dolne.map((d, i): GrupaPretow => ({ ...d, id: `d${i}`, polozenie: 'dol', warstwa: 1, srednica: 16 }))];
+})).jedno('doprowadzeniePretow');
+
+describe('pręt należy do przęsła, w które wchodzi na długość zakotwienia, 9.2.1.5', () => {
+  it('w losowych belkach prętów, które kończą się w przęśle, nie zastępują pręty sąsiada, choćby wystawały za lico', () => {
+    const { miedzy, z } = losowe(921);
+
+    for (let i = 0; i < 60; i++) {
+      const [lewe, prawe] = [miedzy(3, 7), miedzy(3, 7)];
+
+      const [koniec, wystaje] = [lewe - miedzy(0.6, 1.5), miedzy(0, 0.15)];
+
+      const [krotkie, sasiada] = [{ odX: 0, doX: koniec, liczba: z([2, 3, 4]) }, { odX: lewe - 0.125 - wystaje, doX: lewe + prawe, liczba: 4 }];
+
+      expect(doPosredniej([0, lewe, lewe + prawe], [krotkie, sasiada]), `belka ${i}`).toMatchObject({ status: 'przekroczone', wartosc: 0, x: lewe });
+    }
+  });
+
+  it('pręt przez obie strony podpory i pręt połączony na zakład należą do obu przęseł', () => {
+    expect(doPosredniej([0, 5, 10], [{ odX: 0, doX: 10, liczba: 4 }]).wytezenie).toBeCloseTo(0.25, 9);
+    expect(doPosredniej([0, 5, 10], [{ odX: 0, doX: 5.2, liczba: 4 }, { odX: 3.8, doX: 10, liczba: 4 }]).status).not.toBe('przekroczone');
   });
 });
