@@ -75,6 +75,10 @@ export class Wybor {
     return new Wybor(String(widok[pole]), { dokument: miejsce.dokument, sciezka: [...miejsce.sciezka, pole] });
   }
 
+  static zMiejsca(miejsce: MiejsceWDokumencie, wartosc: string): Wybor {
+    return new Wybor(wartosc, miejsce);
+  }
+
   get miejsce(): MiejsceWDokumencie { return this.#miejsce; }
 }
 
@@ -91,6 +95,14 @@ export class Liczba {
 
   static dane<T extends Dokument>(dokument: T): Dane<T> {
     return Liczba.#widok(dokument, { dokument, sciezka: [] });
+  }
+
+  static zMiejsca(miejsce: MiejsceWDokumencie): ZrodloLiczby | null {
+    const wartosc = miejsce.sciezka.reduce<Dokument | string | number | undefined>((v, krok) => (Object(v) === v ? new Map<string, Dokument | string | number>(Object.entries(v as Dokument)).get(krok) : undefined), miejsce.dokument);
+
+    if (Number.isFinite(wartosc)) return new Liczba(Number(wartosc), '', { rodzaj: 'dane', ...miejsce });
+
+    return wartosc === undefined || Object(wartosc) === wartosc ? null : Wybor.zMiejsca(miejsce, String(wartosc));
   }
 
   static zNormy(wartosc: number, { norma, punkt, jednostka = '' }: { norma: IdNormy; punkt: string; jednostka?: string }, ...z: readonly ZrodloLiczby[]): Liczba {
@@ -227,7 +239,11 @@ export function zrodlaLiczby(liczba: Liczba): readonly ZrodloLiczby[] | null {
   }
 }
 
-export function droga(koniec: Liczba): Droga {
+export type SkadDana = (miejsce: MiejsceWDokumencie) => readonly ZrodloLiczby[] | null;
+
+const zDokumentu: SkadDana = () => null;
+
+export function droga(koniec: Liczba, skad: SkadDana = zDokumentu): Droga {
   const [byly, urwana] = [new Set<ZrodloLiczby>(), [] as Liczba[]];
   const dane = new Map<Dokument, Map<string, MiejsceWDokumencie>>();
 
@@ -242,16 +258,14 @@ export function droga(koniec: Liczba): Droga {
     if (byly.has(zrodlo)) continue;
     byly.add(zrodlo);
 
-    if (zrodlo instanceof Wybor) {
-      zapisz(zrodlo.miejsce);
-      continue;
-    }
+    const miejsce = zrodlo instanceof Wybor ? zrodlo.miejsce : zrodlo.pochodzenie.rodzaj === 'dane' ? zrodlo.pochodzenie : null;
+    const wyzej = miejsce && skad(miejsce);
 
-    if (zrodlo.pochodzenie.rodzaj === 'dane') zapisz(zrodlo.pochodzenie);
-    const dalej = zrodlaLiczby(zrodlo);
+    if (miejsce && !wyzej) zapisz(miejsce);
+    const dalej = wyzej ?? (zrodlo instanceof Liczba ? zrodlaLiczby(zrodlo) : []);
 
-    if (dalej) doPrzejscia.push(...dalej);
-    else urwana.push(zrodlo);
+    if (dalej && !(wyzej && wyzej.length === 0)) doPrzejscia.push(...dalej);
+    else if (zrodlo instanceof Liczba) urwana.push(zrodlo);
   }
 
   return { liczby: [...byly].filter((q) => q instanceof Liczba), dane: [...dane.values()].flatMap((q) => [...q.values()]), urwana };

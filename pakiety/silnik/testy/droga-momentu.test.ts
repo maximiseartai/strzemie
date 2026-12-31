@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Liczba, nowyProjekt, zbudujModel, type Model, type Obciazenie, type Projekt } from '../src/index.ts';
-import { sladSprawdzenia } from '../src/sgn/index.ts';
-import { przypadkiPodstawowe } from '../src/statyka/belka.ts';
-import { obwiedniaSgn } from '../src/statyka/kombinacje.ts';
-import { zmniejszNadPodporami } from '../src/statyka/moment-podporowy.ts';
-import type { Krok } from '../src/wyniki.ts';
-import { jakPracuje } from './jak-pracuje.ts';
+import { Liczba, nowyProjekt, type Obciazenie, type Projekt } from '../src/index.ts';
 import { liniowe, losowe, przegubowe, sila } from './pomoc.ts';
+import { miejsceZginania, sladZginania } from './slad-zginania.ts';
 import { sprawdzDroge, wszystkieZDrogi, type Obraz } from './sprawdz-droge.ts';
 
 function losowaBelka(ziarno: number): Projekt {
@@ -31,42 +26,13 @@ function losowaBelka(ziarno: number): Projekt {
   };
 }
 
-interface SladZginania {
-  readonly model: Model;
-  readonly kroki: readonly Krok[];
-}
-
-function sladZginania(projekt: Projekt): SladZginania | null {
-  if (!analizowalny(projekt)) return null;
-  const model = zbudujModel(projekt);
-  const przypadki = przypadkiPodstawowe(model);
-
-  if (!przypadki.ok) return null;
-
-  return { model, kroki: sladSprawdzenia(model, zmniejszNadPodporami(model, przypadki.wartosc, obwiedniaSgn(model, przypadki.wartosc)), 'zginanie', przypadki.wartosc) };
-}
-
-const analizowalny = ({ belka: { dlugosc, podpory } }: Projekt): boolean => podpory.every((p) => p.x <= dlugosc);
-
-const krok = ({ kroki }: SladZginania, symbol: string): Liczba => Liczba.zKroku(kroki.find((k) => k.symbol === symbol)!);
-
-const moment = (projekt: Projekt): Liczba => krok(sladZginania(projekt)!, 'M_{Ed}');
+const moment = (projekt: Projekt): Liczba => Liczba.zKroku(sladZginania(projekt)!.kroki.find((k) => k.symbol === 'M_{Ed}')!);
 
 function obraz(projekt: Projekt): Obraz | null {
   const slad = sladZginania(projekt);
+  const miejsce = slad && miejsceZginania(slad);
 
-  if (!slad) return null;
-  const { model, kroki } = slad;
-  const liczby = wszystkieZDrogi(kroki.map(Liczba.zKroku));
-  const przekroje = [...liczby].filter(([nazwa]) => nazwa.startsWith('Przekrój'));
-
-  if (przekroje.length !== 1) return null;
-  const [[gdzie, { wartosc: x }]] = przekroje as [[string, Liczba]];
-  const wPolu = /(?:w przęśle|na wsporniku)$/u.test(gdzie) ? ((x / projekt.belka.dlugosc) * 1e4).toFixed(0) : '';
-  const strona = kroki.some((k) => k.symbol === 'A_{s1}' && k.opis.includes('(dół')) ? 'dol' : 'gora';
-  const sekcja = model.sekcje.find((s) => s.odX <= x && x <= s.doX)!;
-
-  return { liczby, miejsce: JSON.stringify([gdzie, wPolu, strona, jakPracuje(model, sekcja, strona), [...liczby.keys()].map((k) => k.replace(/ w x = .*$/u, '')).toSorted()]) };
+  return miejsce ? { liczby: wszystkieZDrogi(slad.kroki.map(Liczba.zKroku)), miejsce } : null;
 }
 
 const NAD_PODPORA_BEZ_ZRODEL: ReadonlySet<string> = new Set(['oś', 'lico', 'podp'].map((gdzie) => String.raw`M_{\text{${gdzie}}}`));
