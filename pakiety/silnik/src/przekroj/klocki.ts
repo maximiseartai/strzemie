@@ -53,9 +53,9 @@ export const zPrzekrojZKlockow = z.object({
   /** Punkty, w których sprawdza się naprężenia, w układzie klocków. null = dobrane przez program. */
   punkty: z.array(z.object({ x: liczba, y: liczba })).max(8).nullable(),
   /** Siła próbna do rdzenia: kN bez znaku i mimośród w mm. null = dobrana przez program. */
-  proba: z.object({ P: z.number().min(0).max(1e9), wBok: liczba, wGore: liczba }).nullable(),
+  proba: z.object({ P: z.number().min(0).max(1e9), wBok: liczba, wGore: liczba, tylkoSciskanie: z.boolean().optional() }).nullable(),
   /** Pręt ściskany osiowo: długość w m, współczynniki długości wyboczeniowej wokół y i z oraz granica proporcjonalności w MPa. E i f są z materiału. */
-  slup: z.object({ L: z.number().positive().max(1e3), miY: z.number().positive().max(10), miZ: z.number().positive().max(10), RH: z.number().positive().max(1e5) }).optional(),
+  slup: z.object({ L: z.number().positive().max(1e3), miY: z.number().positive().max(10), miZ: z.number().positive().max(10), RH: z.number().positive().max(1e5), podane: z.object({ poleCm2: z.number().positive().max(1e6), IyCm4: z.number().positive().max(1e10), IzCm4: z.number().positive().max(1e10) }).optional() }).optional(),
 });
 
 export type PrzekrojZKlockow = z.infer<typeof zPrzekrojZKlockow>;

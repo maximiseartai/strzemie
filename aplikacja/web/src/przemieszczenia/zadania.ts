@@ -53,6 +53,11 @@ export const PRZYKLADY = {
     uklad: () => zadanie('Belka na trzech podporach', 17_000, [1, 1.5], [w('A', 0, 0, UTWIERDZENIE), w('B', 5, 0, PRZESUWNA), w('C', 9, 0, PRZESUWNA)], [p('A', 'B', '2'), p('B', 'C')],
       [{ rodzaj: 'liniowe', prety: ['AB'], x1: 0, x2: 5, q1: 12, q2: 12 }, { rodzaj: 'sila', prety: ['BC'], x: 2, P: 12 }]),
   },
+  belkaZWysiegnikiem: {
+    nazwa: 'Belka z wysięgnikiem',
+    uklad: () => zadanie('Belka z wysięgnikiem', 8000, [1], [w('A', 0, 0, NIEPRZESUWNA), w('B', 6, 0, PRZESUWNA), w('C', 8, 0)], [p('A', 'B'), p('B', 'C')],
+      [{ rodzaj: 'liniowe', prety: ['AB'], x1: 0, x2: 4, q1: 9, q2: 9 }, { rodzaj: 'silaWezla', wezel: 'C', P: 8 }]),
+  },
   rama: {
     nazwa: 'Rama ze słupem i ryglem',
     uklad: () => zadanie('Rama ze słupem i ryglem', 33_000, [1], [w('A', 0, 0, UTWIERDZENIE), w('B', 0, 4), w('C', 5, 4, PRZESUWNA)], [p('A', 'B'), p('B', 'C')],

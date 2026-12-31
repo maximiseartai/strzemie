@@ -45,7 +45,7 @@
 }
 .wybor [aria-pressed='true'] {
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-  color: var(--tekst);
+  font-weight: 600;
 }
 .rysunek {
   position: relative;

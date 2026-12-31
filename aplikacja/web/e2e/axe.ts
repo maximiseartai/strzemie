@@ -7,7 +7,7 @@ import { expect, test } from './zaplecze.ts';
 
 const TELEFON_DO = 768;
 
-const SREDNIE_OKNO = { width: 900, height: 800 };
+const SREDNIE_OKNO = { width: 820, height: 800 };
 
 type Naruszenie = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number];
 

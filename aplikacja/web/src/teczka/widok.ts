@@ -14,7 +14,7 @@ let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
 let naRzucie = false;
 
 /** Dłuższy bok hali leży na rzucie poziomo, więc strop z podciągami w poprzek jest obrócony. */
-const obrocony = (rzut: { x0: number; x1: number; z0: number; z1: number }): boolean => rzut.z1 - rzut.z0 > rzut.x1 - rzut.x0 + 1e-6;
+export const jestObrocony = (rzut: { x0: number; x1: number; z0: number; z1: number }): boolean => rzut.z1 - rzut.z0 > rzut.x1 - rzut.x0 + 1e-6;
 
 const kierunek = (id: IdWidoku, obrot: boolean): Katy => {
   const baza = obrot ? -Math.PI / 2 : 0;
@@ -42,7 +42,7 @@ export function ogladanyStrop(teczka: Teczka, rzut: boolean, telefon: boolean, r
   const [od, dokad] = [{ x: x0, y: 0, z: z0 }, { x: x1, y: 0, z: z1 }];
 
   return {
-    obrot: obrocony({ x0, x1, z0, z1 }),
+    obrot: jestObrocony({ x0, x1, z0, z1 }),
     rzecz: rownolegle({
       punkty: rzut ? [od, dokad] : naroza, czesci: rzut ? trojkatyPudla(od, dokad) : elementy.flatMap((e) => trojkatyPudla(e.od, e.do)),
       marginesy: MARGINESY[rzut ? 'rzut' : 'bryly'][telefon ? 'telefon' : 'duzy'], naciagniecie: telefon ? 10 : 20, najwiecejPxNaMetr: 90, najmniejszyWycinek: 1,

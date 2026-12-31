@@ -13,6 +13,8 @@ Kod: `pakiety/silnik/src/stopa/`. Liczy stopę i ławę tak, jak student oddaje 
 
 **Wybór: B.** Odpór liczy się raz na kombinację (`odpor.ts`), a zginanie, ścinanie, przebicie i zakotwienie tylko pytają o niego.
 
+Płaszczyznę nacisku znajduje `dociskPodstawy` (`docisk.ts`) dla dowolnego obrysu, także z otworem. Grunt nie ciągnie, więc σ = max(0; p₀ + L·x + B·y), a trzy liczby wynikają z trzech równań równowagi. To najniższy punkt wypukłej funkcji ½∫σ² − V·p(e), dlatego rozwiązanie jest jedno i metoda Newtona zawsze do niego dochodzi. Z tej samej funkcji korzystają strona „Nacisk na grunt” i rdzeń dowolnego przekroju.
+
 ## Dane
 
 Bryła, grunt i głębokości w m, słup i pręty w mm, siły w kN, naprężenia w gruncie w kPa.

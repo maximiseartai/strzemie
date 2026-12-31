@@ -118,7 +118,7 @@ export function TwierdzeniaOWzajemnosci({ podstawa, wynik, gora, najwyzej }: Pro
 
   const dane = (
     <section className={css.dane} aria-label="Dwa stany">
-      <div className={css.trescGrupy}>
+      <div className={css.wyborStanow}>
         {([a!, b!] as const).map(({ wybrane }, nr) => (
           <Wybor key={nr} nazwa={`Stan ${nr + 1}`} wartosc={wybrane.klucz} opcje={mozliwe.map((q) => ({ wartosc: q.klucz, etykieta: q.etykieta(GRECKIE[nr]!) }))} onZmiana={(klucz) => zmienDzialanie(nr === 0 ? 0 : 1, klucz)} />
         ))}
@@ -171,7 +171,7 @@ function RysunekStanu({ w, nr, wynik, punkty, najwyzej, onPunkt }: PropsRysunku)
   return (
     <figure className={css.podMechanizmem}>
       <figcaption><b>Stan {nr + 1}</b> <Wzor tex={`${symbolStanu(w, nr)} = ${tex4(razy * odpowiedz)}${jednostka ? `\\;\\text{${jednostka}}` : ''}`} /></figcaption>
-      <Plotno uklad={w.uklad} margines={{ gora: 84, prawo: belka ? 60 : 84, dol: belka ? 104 : 72, lewo: belka ? 60 : 84 }} najwyzej={najwyzej} opis={`Stan ${nr + 1}: konstrukcja odkształcona`} poczatkowa={440} svg={{ className: css.glowny }}>
+      <Plotno uklad={w.uklad} margines={{ gora: 84, prawo: belka ? 60 : 84, dol: belka ? 104 : 72, lewo: belka ? 60 : 84 }} najwyzej={najwyzej} opis={`Stan ${nr + 1}: konstrukcja odkształcona`} poczatkowa={440}>
         {(rzut) => (
           <>
             <Schemat uklad={w.uklad} rzut={rzut} cien />

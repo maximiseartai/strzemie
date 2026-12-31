@@ -3,6 +3,7 @@ import type { Uklad } from '@strzemie/uklady';
 import { liczba } from '../format.ts';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { useWidok } from '../stan/widok.ts';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { Kopiuj } from '../wykresy/Kopiuj.tsx';
 import { rysowanie, ustaw } from './stan.ts';
 import { tabeleDoSchowka, tabeleKonstrukcji, type KolumnaTabeli, type TabelaKonstrukcji, type WierszTabeli } from './tabele.ts';
@@ -41,7 +42,7 @@ function Tabela({ t: { nazwa, skad, pierwsza, druga, kolumny, wiersze } }: { t: 
       <tbody>
         {wiersze.map((w, i) => (
           <tr key={w.klucz} data-zaznaczony={rysowanie().zaznaczone?.ids.some((id) => id === w.rzecz.id) || undefined} onClick={() => pokazNaRysunku(w.rzecz)}>
-            <th scope="row">{wiersze[i - 1]?.nazwa === w.nazwa ? <span className="tylko-czytnik">{w.nazwa}</span> : <button type="button">{w.nazwa}</button>}</th>
+            <th scope="row">{wiersze[i - 1]?.nazwa === w.nazwa ? <span className="tylko-czytnik">{w.nazwa}</span> : <Odnosnik>{w.nazwa}</Odnosnik>}</th>
             {druga ? <td className={css.miejsce}>{w.miejsce}</td> : null}
             {w.wartosci.map((v, j) => <td key={kolumny[j]!.naglowek}>{liczba(v, kolumny[j]!.format)}</td>)}
           </tr>

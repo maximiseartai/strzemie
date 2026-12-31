@@ -1,6 +1,7 @@
 /** Długie obliczenia poza wątkiem ekranu. Podczas przeciągania liczy się zawsze najnowsze zadanie, a pośrednie przepadają. */
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import type { Dobor, Projekt, UgiecieWCzasie } from '@strzemie/silnik';
+import { kolejkaWatku, rozgrzejPoBryle, useWynikZWatku } from '../stan/kolejka-watku.ts';
 import type { WynikUniesie, ZadanieUniesie } from './licz.ts';
 
 interface Prace {
@@ -20,52 +21,13 @@ export interface Gotowe<R extends Rodzaj> {
   wynik: Prace[R]['wynik'] | null;
 }
 
-interface Czekajace {
-  zlecenie: Zlecenie;
-  oddaj: (wynik: Odpowiedz['wynik'] | null) => void;
-}
+const obliczenia = kolejkaWatku<Zlecenie, Odpowiedz>(() => new Worker(new URL('./pracownik.ts', import.meta.url), { type: 'module' }));
 
-let pracownik: Worker | null = null;
-let trwa: Czekajace | null = null;
-const nastepne = new Map<Rodzaj, Czekajace>();
+rozgrzejPoBryle(obliczenia);
 
-function wyslij(c: Czekajace): void {
-  pracownik ??= uruchom();
-  trwa = c;
-  pracownik.postMessage(c.zlecenie);
-}
-
-function uruchom(): Worker {
-  const w = new Worker(new URL('./pracownik.ts', import.meta.url), { type: 'module' });
-  const oddaj = (wynik: Odpowiedz['wynik'] | null) => {
-    trwa?.oddaj(wynik);
-    trwa = null;
-    for (const [rodzaj, c] of nastepne) {
-      nastepne.delete(rodzaj);
-      wyslij(c);
-      break;
-    }
-  };
-  w.onmessage = ({ data }: MessageEvent<Odpowiedz>) => oddaj(data.wynik);
-  w.onerror = () => oddaj(null);
-  return w;
-}
-
-// Kod obliczeń pobiera się dopiero po bryle, żeby jej nie opóźniał, ale zanim ktoś o niego poprosi: gdy serwer się zatrzyma, będzie za późno.
-if (typeof Worker !== 'undefined') {
-  const poBryle = () => void import('../scena/index.tsx').catch(() => undefined).then(() => { pracownik ??= uruchom(); });
-  if (document.readyState === 'complete') poBryle();
-  else window.addEventListener('load', poBryle, { once: true });
-}
-
-/** Ostatni gotowy wynik. null = jeszcze żadnego nie ma. `zadanie` musi mieć stałą referencję, dopóki pytanie jest to samo. */
 export function usePraca<R extends Rodzaj>(rodzaj: R, zadanie: Prace[R]['zadanie'] | null): Gotowe<R> | null {
-  const [gotowe, ustaw] = useState<Gotowe<R> | null>(null);
-  useEffect(() => {
-    if (!zadanie) return;
-    const c: Czekajace = { zlecenie: { rodzaj, zadanie } as Zlecenie, oddaj: (wynik) => ustaw({ zadanie, wynik: wynik as Prace[R]['wynik'] | null }) };
-    if (trwa) nastepne.set(rodzaj, c);
-    else wyslij(c);
-  }, [rodzaj, zadanie]);
-  return gotowe;
+  const zlecenie = useMemo(() => (zadanie === null ? null : { rodzaj, zadanie } as Zlecenie), [rodzaj, zadanie]);
+  const gotowe = useWynikZWatku(obliczenia, zlecenie);
+
+  return useMemo(() => gotowe && { zadanie: gotowe.pytanie.zadanie as Prace[R]['zadanie'], wynik: (gotowe.wynik?.wynik ?? null) as Prace[R]['wynik'] | null }, [gotowe]);
 }

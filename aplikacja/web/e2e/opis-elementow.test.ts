@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { odczytaj } from './lista.ts';
 import { kartki, pozaKartka, poUlozeniu } from './papier.ts';
 import { doDruku, expect, odpowiedz, test, zMenu } from './zaplecze.ts';
 
@@ -19,7 +20,7 @@ async function otworzOpis(page: Page, isMobile: boolean, zRysunkiem: boolean): P
 async function listaMoglabyStacWyzej(arkusze: Locator): Promise<boolean> {
   await poUlozeniu(arkusze.page());
 
-  return arkusze.evaluateAll((artykuly) => {
+  return odczytaj(arkusze, (artykuly) => {
     const LUZ_PX = 8;
     const [przedostatnia, ostatnia] = artykuly.slice(-2).map((a) => a.children[1]!) as [Element, Element];
 
@@ -28,7 +29,7 @@ async function listaMoglabyStacWyzej(arkusze: Locator): Promise<boolean> {
     const wolne = przedostatnia.getBoundingClientRect().bottom - przedostatnia.lastElementChild!.getBoundingClientRect().bottom;
 
     return ostatnia.firstElementChild!.getBoundingClientRect().height <= wolne + LUZ_PX * skala - 1;
-  });
+  }, 2);
 }
 
 async function pokazPelneKroki(page: Page): Promise<void> {

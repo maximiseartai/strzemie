@@ -229,7 +229,7 @@ const [WYS, GORA, DOL, NAJWIEKSZE] = [156, 14, 34, 8];
 /** Ile razy drgania są większe od przesunięcia pod tą samą siłą, która nie drga. Przy każdej częstości własnej krzywa ucieka w górę. */
 export function KrzywaRezonansu({ d, wymuszenie: w, jednostka }: { d: Drgania; wymuszenie: Wymuszenie; jednostka: JednostkaCzestosci }) {
   const strefaZeZrodla = usePrzemieszczenia((s) => s.strefa);
-  const [ramka, szer] = useSzerokosc(900);
+  const [podlacz, szer, ramka] = useSzerokosc(900);
   const [trzymany, ustawTrzymany] = useState(false);
   useEffect(() => gestWBok(ramka.current), [ramka]);
   const koniec = Math.max(1.35 * d.postacie[Math.min(d.postacie.length, 3) - 1]!.omega, 1.1 * w.p);
@@ -252,7 +252,7 @@ export function KrzywaRezonansu({ d, wymuszenie: w, jednostka }: { d: Drgania; w
   return (
     <figure className={css.rezonans}>
       <figcaption><b>Ile razy większe drgania</b> <span>przy tej częstości siły</span></figcaption>
-      <div ref={ramka}>
+      <div ref={podlacz}>
         <svg width={szer} height={WYS} role="group" aria-label="Krzywa wzmocnienia">
           {ocenRezonans(d, w.p, strefaZeZrodla).postacie.map(({ omegaRadNaS, strefaRadNaS: strefa }, i) => (strefa.od < koniec ? (
             <g key={i} pointerEvents="none">

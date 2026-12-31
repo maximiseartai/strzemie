@@ -252,6 +252,26 @@
   align-items: start;
   gap: var(--odstep-grupy) var(--odstep-czesci);
 }
+.cienkie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--odstep-kontrolki);
+  padding-top: var(--odstep-grupy);
+  overflow-x: auto;
+}
+.cienkie h3 {
+  font-size: var(--t-2);
+}
+.odwrotnie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--odstep-kontrolki);
+  padding-top: var(--odstep-grupy);
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.odwrotnie > .grupa {
+  max-width: 24rem;
+}
 .podparcie {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);

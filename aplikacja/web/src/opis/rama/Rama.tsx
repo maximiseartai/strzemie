@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { TABELA_ODDZIALYWAN, type StanKombinacji } from '@strzemie/silnik';
-import { krokiPrzechylu, parametryWRamie, reakcjaWezla, type ObciazenieUkladu, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
+import { krokiPrzechylu, maBeton, parametryWRamie, reakcjaWezla, type ObciazenieUkladu, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
 import { liczba, zapis } from '../../format.ts';
 import { NazwaUkladu } from '../../klimat/NazwaUkladu.tsx';
 import notka from '../../notka/notka.module.css';
 import { Kawalki, type Sekcja } from '../../notka/Strony.tsx';
 import { jestKratownica, nazwaPreta, rola } from '../../uklad/model.ts';
-import { grupaPochodzenia, jestPusty, relacje, schematy, type Schemat } from '../../uklad/schematy.ts';
+import { NAZWA_SCHEMATU_OSIADAN } from '../../uklad/osiadanie.ts';
+import { grupaPochodzenia, jestPusty, relacje, schematy, type RelacjaPochodzenia, type Schemat } from '../../uklad/schematy.ts';
 import { bezZer } from '../../uklad/rozmieszczenie.ts';
 import { silyPreta } from '../../uklad/wykres.ts';
 import { jestObliczona, naRysunku, widziany, type Obliczona, type Wielkosc } from '../../uklad/wynik.ts';
@@ -95,7 +96,7 @@ function RysunekSchematu({ u, w, s, szerokosc, pelne: wPelnych, zSilami }: { u: 
   );
 }
 
-const JAK_RAZEM = { stale: 'wszystkie naraz, zawsze', jeden: 'najwyżej jeden naraz, zawsze w całości', dowolnie: 'każdy zestaw, który szkodzi' } as const;
+const JAK_RAZEM: Record<RelacjaPochodzenia['jak'], string> = { zawsze: 'wszystkie naraz, zawsze', gdySzkodzi: 'tylko wtedy, gdy szkodzi', jedenNaraz: 'najwyżej jeden naraz, zawsze w całości', dowolnie: 'każdy zestaw, który szkodzi' };
 
 function wspolczynniki(u: Uklad): WierszListy[] {
   const p = parametryWRamie(u);
@@ -119,11 +120,11 @@ function TabelaRelacji({ u }: { u: Uklad }) {
           {relacje(u).map((r) => {
             const { nazwa, psi, gamma } = TABELA_ODDZIALYWAN[r.dzialanie];
             const grupa = grupaPochodzenia(r.dzialanie);
-            const g = grupa === 'stale' ? `${zapis(gammaGsup, 2)} albo ${zapis(gammaGinf, 2)}` : zapis(grupa === 'wyjatkowe' ? gamma.niekorzystne : gammaQ, 2);
+            const g = r.jak === 'gdySzkodzi' ? zapis(gammaGsup, 2) : grupa === 'stale' ? `${zapis(gammaGsup, 2)} albo ${zapis(gammaGinf, 2)}` : zapis(grupa === 'wyjatkowe' ? gamma.niekorzystne : gammaQ, 2);
 
             return (
-              <tr key={r.dzialanie}>
-                <th scope="row">{nazwa}</th><td className={notka.doLewej}>{wymien(r.symbole)}</td><td className={notka.doLewej}>{JAK_RAZEM[grupa === 'stale' ? 'stale' : r.jedenNaraz ? 'jeden' : 'dowolnie']}</td><td>{g}</td>
+              <tr key={r.symbole[0]}>
+                <th scope="row">{r.jak === 'gdySzkodzi' ? NAZWA_SCHEMATU_OSIADAN : nazwa}</th><td className={notka.doLewej}>{wymien(r.symbole)}</td><td className={notka.doLewej}>{JAK_RAZEM[r.jak]}</td><td>{g}</td>
                 {psi ? [psi.psi0, psi.psi1, psi.psi2].map((v, i) => <td key={i}>{zapis(v, 1)}</td>) : <td colSpan={3}>–</td>}
               </tr>
             );
@@ -137,7 +138,10 @@ function TabelaRelacji({ u }: { u: Uklad }) {
 function przechyl(r: RamaWKombinacjach, pelne: boolean): ReactNode[] {
   if (!r.przechyl) return [<p key="przechyl">Rama jest liczona jako prosta, bez odchyłek od pionu.</p>];
   const { theta, sposob } = r.przechyl;
-  const zdanie = <p key="przechyl">Obok ramy prostej liczy się rama krzywa w prawo i w lewo o 1/{zapis(1 / theta, 0)}, {sposob === 'norma' ? 'według 5.2(5) i (8) PN-EN 1992-1-1' : 'bez zmniejszania, jak na zajęciach'}. To siły poziome θ·N w węzłach, tak samo jak przesunięcie węzłów.</p>;
+  const wedlugNormy = maBeton(r.rama.model.uklad) ? 'według 5.2(5) i (8) PN-EN 1992-1-1' : 'policzone z wysokości ramy i liczby słupów';
+  const podstawa = sposob === 'norma' ? wedlugNormy : 'bez zmniejszania, jak na zajęciach';
+
+  const zdanie = <p key="przechyl">Obok ramy prostej liczy się rama krzywa w prawo i w lewo o 1/{zapis(1 / theta, 0)}, {podstawa}. To siły poziome θ·N w węzłach, tak samo jak przesunięcie węzłów.</p>;
   const [kat] = krokiPrzechylu(r.rama, r.przechyl, r.opis.map(() => 1)).kroki;
 
   return pelne && kat ? [zdanie, ...krokiZNaglowkiem('theta', <h3>Przechył ramy</h3>, [kat])] : [zdanie];

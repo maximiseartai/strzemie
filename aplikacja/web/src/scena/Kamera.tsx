@@ -61,6 +61,8 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     const p = poprzednio.current;
     biezacy.current = obiekt;
     poprzednio.current = { okno, obiekt, podloga, dwaKierunki, przeciety, dlugosc };
+    plotno.dataset.kadr = '';
+
     const inna = p === null || Math.max(dlugosc / p.dlugosc, p.dlugosc / dlugosc) > INNA_BELKA;
     // Zmiana okna lub wymiarów belki przestawia obraz od razu. To, co robi się samo, na przykład podłoga niżej tuż przed pęknięciem, jest płynne.
     const skok = !inna && (pasek !== p.okno.pasek || podloga !== p.podloga || dwaKierunki !== p.dwaKierunki);
@@ -81,6 +83,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     most.kamera = kamera;
     most.sterowanie = {
       wlaczone: most.sterowanie?.wlaczone ?? true,
+      jedzie: () => !ruch.prawieNaMiejscu,
       ustawWidok: (id) => ustaw(id, false),
       obroc: (obrot, wzniesienie) => { widok.current = null; oglosKierunek(null); ruch.krokObrotu(obrot, wzniesienie); invalidate(); },
       calosc: () => { ruch.wroc(); invalidate(); },
@@ -109,6 +112,10 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     ustawKamere(kamera, ruch.ujecie(), biezacy.current, ruch.okno);
     if (czesc.current !== ruch.czesc) most.naCzesc((czesc.current = ruch.czesc));
     for (const przesun of most.nakladki) przesun();
+
+    const kadr = plynie.current ? '' : `${ruch.okno.szer} ${ruch.okno.wys}`;
+    if (plotno.dataset.kadr !== kadr) plotno.dataset.kadr = kadr;
+
     if (plynie.current) invalidate();
   }, -1);
   return null;

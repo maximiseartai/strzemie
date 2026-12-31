@@ -19,6 +19,7 @@ export interface StanObrazu {
 export interface Sterowanie {
   /** Fałsz, gdy ręka trzyma coś na belce, a nie obraz. */
   wlaczone: boolean;
+  jedzie: () => boolean;
   /** Cała belka z wybranej strony. */
   ustawWidok: (widok: IdWidoku) => void;
   /** Cała belka z tej strony, z której ktoś właśnie patrzy. */

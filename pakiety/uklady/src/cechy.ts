@@ -137,20 +137,32 @@ export function betonMaterialu(m: Extract<Material, { rodzaj: 'beton' }>): { bet
   return { beton28, beton: m.betonZBadan ? beton28 : betonWWieku(beton28, m.wiek ?? 28, m.cement ?? DOMYSLNE.cement) };
 }
 
-function sprezystosc(m: Material): Pick<CechyPreta, 'E' | 'G' | 'alfaT'> & { ciezar: number } {
+export interface CechyMaterialu {
+  eMPa: number;
+  gMPa: number;
+  alfaT: number;
+  ciezarKNm3: number;
+}
+
+export function cechyMaterialu(m: Material): CechyMaterialu {
   if (m.rodzaj === 'wlasny') {
     const { E, G = E / (2 * (1 + POISSON_STALI)), alfaT = ALFA_T_STALI, ciezar = 0 } = m;
-    return { E: E * 1e3, G: G * 1e3, alfaT, ciezar };
+
+    return { eMPa: E, gMPa: G, alfaT, ciezarKNm3: ciezar };
   }
   const { Ecm } = betonMaterialu(m).beton;
-  return { E: Ecm * 1e3, G: (Ecm * 1e3) / (2 * (1 + POISSON_BETONU)), alfaT: ALFA_T_BETONU, ciezar: m.ciezar };
+
+  return { eMPa: Ecm, gMPa: Ecm / (2 * (1 + POISSON_BETONU)), alfaT: ALFA_T_BETONU, ciezarKNm3: m.ciezar };
 }
+
+const NA_KPA = 1e3;
 
 /** @param scinanie czy siła poprzeczna też wygina pręt */
 export function cechyPreta(przekroj: PrzekrojUkladu, material: Material | undefined, scinanie: boolean): CechyPreta {
   if (przekroj.rodzaj === 'sztywnosc') return zeSztywnosci(przekroj);
   if (!material) throw new Error(`Przekrój ${przekroj.id} nie ma materiału.`);
   const k = ksztalt(przekroj);
-  const { E, G, alfaT, ciezar } = sprezystosc(material);
+  const { eMPa, gMPa, alfaT, ciezarKNm3: ciezar } = cechyMaterialu(material);
+  const [E, G] = [eMPa * NA_KPA, gMPa * NA_KPA];
   return { ...k, ...(!scinanie && { Av: Infinity, AvBok: Infinity }), E, G, EA: E * k.A, GJ: G * k.J, alfaT, ciezar: ciezar * k.A };
 }

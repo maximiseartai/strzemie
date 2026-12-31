@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { krojeWczytane, sledzKroje } from '../druk/gotowosc.ts';
 import { NORMA_NA_KARTCE, STATUS_NORMY } from '../obliczenia/norma.ts';
 import { LUZ, rozlozNaStrony, type Fragment } from './strony.ts';
+import { mierzTerazIPoZmianie } from '../ui/rozmiar.ts';
 import css from './notka.module.css';
 
 export interface Sekcja {
@@ -71,14 +72,11 @@ function usePomiar(miara: RefObject<HTMLDivElement | null>, zmierz: (el: HTMLDiv
 
     const odRazuNaKartkach = (): void => flushSync(jezeliWidac);
 
-    jezeliWidac();
-    const obserwator = new ResizeObserver(odRazuNaKartkach);
-
-    for (const czesc of miara.current!.children) obserwator.observe(czesc);
+    const przestan = mierzTerazIPoZmianie(miara.current!.children, jezeliWidac, odRazuNaKartkach);
     const koniec = sledzKroje(() => { if (!zKrojami && krojeWczytane()) odRazuNaKartkach(); });
 
     return () => {
-      obserwator.disconnect();
+      przestan();
       koniec();
     };
   }, [miara, zmierz]);
@@ -171,7 +169,7 @@ export function Strony({ sekcje, strony, projekt, data, norma = `${NORMA_NA_KART
     // Kartki nie mają własnej tożsamości poza kolejnością.
     <article key={nr} className={css.strona} aria-label={`Strona ${nr + 1} z ${strony.length}`}>
       <header className={css.naglowekStrony}><span>{projekt}</span>{rozdzial(fragmenty) ? <span>{rozdzial(fragmenty)}</span> : null}<time>{data}</time></header>
-      <div className={css.tresc}>
+      <div>
         {fragmenty.map(({ klucz, ...zakres }) => {
           const s = wgKlucza.get(klucz);
 

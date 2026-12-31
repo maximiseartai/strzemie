@@ -11,6 +11,7 @@ export interface PodpisPrzyLinii {
   wzdluz: PunktRysunku;
   naOsi: PunktRysunku;
   swojPret: OdcinekRysunku;
+  tylkoNaPrecie?: boolean;
 }
 
 interface Prostokat {
@@ -77,11 +78,15 @@ export function rozstawObokLinii(podpisy: readonly PodpisPrzyLinii[], prety: rea
   const zajete: Prostokat[] = stoja.map(prostokat);
   const miejsca = new Map<PodpisWMiejscu, PodpisWMiejscu>();
 
-  for (const { podpis, naZewnatrz: [zx, zy], wzdluz: [wx, wy], naOsi, swojPret } of podpisy.toSorted((a, b) => b.waga - a.waga)) {
+  for (const { podpis, naZewnatrz: [zx, zy], wzdluz: [wx, wy], naOsi, swojPret, tylkoNaPrecie = false } of podpisy.toSorted((a, b) => b.waga - a.waga)) {
+    const [[ax, ay], [bx, by]] = swojPret;
+    const najdalejWzdluz = tylkoNaPrecie ? Math.hypot(bx - ax, by - ay) / 2 : Infinity;
     let najlepszy: { podpis: PodpisWMiejscu; pole: Prostokat; kara: number } | null = null;
 
     for (const { dalej, bok, kara: odleglosc } of PRZESUNIECIA) {
       if (najlepszy && odleglosc >= najlepszy.kara) break;
+
+      if (Math.abs(bok) > najdalejWzdluz) continue;
       const proba = { ...podpis, x: podpis.x + zx * dalej + wx * bok, y: podpis.y + zy * dalej + wy * bok };
       const pole = prostokat(proba);
 

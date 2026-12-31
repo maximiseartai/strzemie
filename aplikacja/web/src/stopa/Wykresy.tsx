@@ -1,5 +1,5 @@
 /** Trzy płaskie rysunki stopy, takie jak na kartce: rzut z naciskiem i siłą, przekrój z ciężarami i przebicie na każdym obwodzie. */
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { KierunekStopy } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
@@ -13,6 +13,7 @@ import { Profil } from './Profil.tsx';
 import { obraz } from './przestrzen.ts';
 import { Rzut } from './Rzut.tsx';
 import { ustaw, useStopa } from './stan.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
 
 export function WykresyStopy() {
@@ -56,20 +57,11 @@ export function WykresyStopy() {
 }
 
 function Rysunek({ tytul, opis, obok, children }: { tytul: string; opis?: string | undefined; obok?: ReactNode; children: (szer: number, wys: number) => ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [{ szer, wys }, ustawRozmiar] = useState({ szer: 0, wys: 0 });
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    const zmierz = () => ustawRozmiar((r) => (r.szer === el.clientWidth && r.wys === el.clientHeight ? r : { szer: el.clientWidth, wys: el.clientHeight }));
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
-    return () => obserwator.disconnect();
-  }, []);
+  const [podlacz, { szer, wys }] = useRozmiar();
   return (
     <section className={css.wykres} aria-label={tytul}>
       <header><h2>{tytul}</h2>{opis ? <span className={css.opis}>{opis}</span> : null}{obok}</header>
-      <div ref={ref} className={css.pole}>{szer > 0 && wys > 0 ? children(szer, wys) : null}</div>
+      <div ref={podlacz} className={css.pole}>{szer > 0 && wys > 0 ? children(szer, wys) : null}</div>
     </section>
   );
 }

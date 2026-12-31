@@ -92,7 +92,7 @@ export function LinieWplywu({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
 
   const dane = (
     <section className={css.dane} aria-label="Linia wpływu">
-      <div className={css.trescGrupy}>
+      <div className={css.wyborStanow}>
         <Wybor nazwa="Szukana wielkość" wartosc={szukana.klucz} opcje={szukane.map((q) => ({ wartosc: q.klucz, etykieta: q.etykieta }))} onZmiana={(klucz) => zmien({ szukana: klucz })} />
       </div>
       <WierszDanych znak={Spline} nazwa="Droga siły" streszczenie={tor.join(', ')}>

@@ -1,5 +1,5 @@
 import { czyPozar, TABELA_ODDZIALYWAN } from '@strzemie/silnik';
-import { jestKlimatyczne, type ElementUkladu, type Uklad } from '@strzemie/uklady';
+import { jestKlimatyczne, maBeton, type ElementUkladu, type Uklad } from '@strzemie/uklady';
 import { slupNaWezle } from '../../stopa/slup-nad-stopa.ts';
 import { pret } from '../../uklad/model.ts';
 import { RYSUNEK_BELKI, RYSUNEK_ELEMENTU } from '../brakuje.ts';
@@ -49,7 +49,7 @@ function oRamie({ u, bezPretow, zestawienia, powod }: OpisRamy): string[] {
     ...oStalych(u),
     ...oKlimacie(u),
     ...(powod === null && !zestawienia ? ['Kombinacje i obwiednia. Rama jest policzona bez współczynników, dopóki nie wybierzesz „Obwiednia kombinacji”.'] : []),
-    ...(powod === null ? ['Drugi rząd całej ramy i jej ugięcie w bok. Rama jest liczona sprężyście i bez rys, a drugi rząd ma każdy słup osobno.'] : []),
+    ...(powod === null ? [`Drugi rząd całej ramy i jej ugięcie w bok. ${maBeton(u) ? 'Rama jest liczona sprężyście i bez rys, a drugi rząd ma każdy słup osobno.' : 'Rama jest liczona sprężyście, w pierwszym rzędzie.'}`] : []),
     ...oZbrojeniu(bezPretow),
   ];
 }

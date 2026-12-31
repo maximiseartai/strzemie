@@ -2,7 +2,7 @@
  * Chmura dobrych belek: w poziomie wysokość, w pionie koszt albo masa stali. Każdy punkt to jeden przekrój z najlepszym zbrojeniem, jakie
  * w nim wystarcza. Po chmurze jeździ się wskaźnikiem albo strzałkami, a różową kreską przycina się wysokość.
  */
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ladnaLiczba, podzialki, type Zakres } from '../wykresy/skala.ts';
 import { zapis } from '../format.ts';
 import { gest, gestWBok } from '../ui/gest.ts';
@@ -12,6 +12,7 @@ import { RysunekPrzekroju } from './RysunekPrzekroju.tsx';
 import { klasa, wartosc, wymiary } from './slowa.ts';
 import { ogranicz, useZnajdz, type Kryterium, type Ograniczenia, type Wskazany } from './stan.ts';
 import { klucz, type Punkt } from './wybor.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykres.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
 
@@ -56,17 +57,10 @@ function ile(p: Punkt, kryterium: Kryterium): { slownie: string; liczba: string 
 const kropki = (t: readonly { x: number; y: number }[]): string => t.map(({ x, y }) => `M${zKropka(x)} ${zKropka(y)}h.01`).join('');
 const wskaz = (p: Punkt): void => useZnajdz.setState({ wskazany: klucz(p) });
 
+const PRZED_POMIAREM = { szer: 800, wys: 480 };
+
 export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przykladowe, brzeg, wybrany }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [{ w, h }, ustawRozmiar] = useState({ w: 800, h: 480 });
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    const zmierz = () => { if (el.clientWidth > 0) ustawRozmiar({ w: el.clientWidth, h: el.clientHeight }); };
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
-    return () => obserwator.disconnect();
-  }, []);
+  const [podlacz, { szer: w, wys: h }, ref] = useRozmiar(PRZED_POMIAREM);
   const [zakresy, ustawZakresy] = useState<Partial<Record<Kryterium, Zakres>>>({});
   const zakres = useMemo(() => osWartosci(zakresy[kryterium] ?? null, punkty.map((p) => p.y)), [punkty, kryterium, zakresy]);
   if (zakresy[kryterium] !== zakres) ustawZakresy({ ...zakresy, [kryterium]: zakres });
@@ -134,7 +128,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
   };
 
   return (
-    <div ref={ref} className={css.wykres}>
+    <div ref={podlacz} className={css.wykres}>
       <svg width={w} height={h} role="img" aria-label={opis(brzeg, kryterium)}>
         {podzialki(zakres).map((v) => (
           <g key={v}>
@@ -143,8 +137,8 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
           </g>
         ))}
         {WYSOKOSCI.filter((wys) => wys % (pasmo < 32 ? 200 : 100) === 0).map((wys) => <text key={wys} x={px(wys)} y={dol + 20} textAnchor="middle">{wys}</text>)}
-        <text className={css.tytul} x={0} y={16}>{kryterium === 'stal' ? 'Stal w kg' : `Koszt w zł${przykladowe ? ', ceny przykładowe' : ''}`}</text>
-        <text className={css.tytul} x={w - BRZEG.prawy} y={h - 6} textAnchor="end">Wysokość belki w mm</text>
+        <text x={0} y={16}>{kryterium === 'stal' ? 'Stal w kg' : `Koszt w zł${przykladowe ? ', ceny przykładowe' : ''}`}</text>
+        <text x={w - BRZEG.prawy} y={h - 6} textAnchor="end">Wysokość belki w mm</text>
         <path className={css.odciete} d={odciete} strokeWidth={srednica} />
         <path className={css.dobre} d={wZakresie} strokeWidth={srednica} />
         <polyline className={css.brzeg} points={brzeg.map((p) => { const { x, y } = miejsce(p); return `${x},${y}`; }).join(' ')} />

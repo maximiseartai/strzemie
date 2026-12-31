@@ -398,11 +398,11 @@ export function drogaMetodaSil(linia: LiniaUkladu): DrogaMetodaSil | null {
   return { metoda, zdjete, delta, deltaP, X, podstawowa, jedynki, razem: kombinacja(podstawowa, [[1, podstawowa], ...X.map((x, i) => [jedynki[i]!, x] as const)]) };
 }
 
-export function stanOdJedynki(linia: LiniaUkladu, pret: string, x: number): Rachunek | null {
+export function stanOdJedynki(linia: LiniaUkladu, pret: string, x: number, kierunek: 'poziomo' | 'pionowo' = 'pionowo'): Rachunek | null {
   const { model } = linia.wynik;
   const p = model.prety[model.numerPreta.get(pret)!]!;
   const naWezle = przezWezly(linia.wynik, p.nr);
-  const wspolne = { id: 'jedynka', przypadek: 'jedynka', P: 1 };
+  const wspolne = { id: 'jedynka', przypadek: 'jedynka', P: 1, ...(kierunek === 'poziomo' && { pochylenie: 90 }) };
 
   const wynik = policzUklad({
     ...linia.uklad,
