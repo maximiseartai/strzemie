@@ -6,7 +6,8 @@ import { wymagane } from '@strzemie/silnik/krotki';
 
 export type Czesc = readonly [P3, P3] | readonly [P3, P3, P3];
 
-export interface Znacznik extends MiejsceZnacznika {
+export interface Znacznik {
+  miejsce?: MiejsceZnacznika;
   napisy: (k: Kamera) => readonly PoleTekstu[];
   widoki?: readonly Katy[];
 }
@@ -135,7 +136,7 @@ function miejsceNaPodpisy(rzecz: OgladaneRownolegle, zmierz: OpisRzeczy['zmierzP
   };
 }
 
-function miejsceTakzeNaZnacznik(rzecz: OgladaneRownolegle, podpisy: MiejsceNaPodpisy, { napisy, widoki = NAZWANE_WIDOKI, ...miejsce }: Znacznik): MiejsceNaPodpisy {
+function miejsceTakzeNaZnacznik(rzecz: OgladaneRownolegle, podpisy: MiejsceNaPodpisy, { napisy, widoki = NAZWANE_WIDOKI, miejsce }: Znacznik): MiejsceNaPodpisy {
   let policzone: { okno: Okno; widok: Katy; odsuniecie: Odsuniecie } | null = null;
 
   const odsuniecie = (okno: Okno, widok: Katy): Odsuniecie => {

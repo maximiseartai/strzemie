@@ -414,7 +414,7 @@ export const zElementStopa = z.object({
   wspolczynniki: zWspolczynnikiGruntu.partial().optional(),
   opcje: zOpcjeStopy.partial().optional(),
   /** Brak = z obwiedni ramy, w której stoi ten słup, liczone od nowa przy każdej zmianie. */
-  sily: z.array(zZestawSilStopy).min(1).max(20).optional(),
+  sily: z.array(zZestawSilStopy).min(1).max(200).optional(),
   /** Skąd są siły, gdy nie wpisano ich ręcznie, i co trzeba o nich wiedzieć. */
   skadSily: z.object({ nazwa: z.string().max(120), uwaga: z.string().max(400).optional() }).optional(),
 });

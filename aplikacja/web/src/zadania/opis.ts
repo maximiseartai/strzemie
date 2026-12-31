@@ -6,7 +6,6 @@ import { odmiana } from '../dane/opisy.ts';
 import { zapis } from '../format.ts';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 
-
 export const wartosc = (v: Wartosc): string => (typeof v === 'number' ? zapisKrotko(v, 3) : String(v));
 export const zJednostka = (v: Wartosc, jednostka = ''): string => `${wartosc(v)}${jednostka && `\u202f${jednostka}`}`;
 

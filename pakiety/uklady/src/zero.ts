@@ -13,6 +13,12 @@ export const najwiekszyModul = (wartosci: Iterable<number>): number => {
   return naj;
 };
 
+export function bezResztekRazem(wartosci: readonly number[]): number[] {
+  const skala = najwiekszyModul(wartosci);
+
+  return wartosci.map((v) => bezResztek(v, skala));
+}
+
 function rozmiar({ model: { wezly } }: Policzony): number {
   const rozpietosc = (os: 'x' | 'y' | 'z') => {
     const polozenia = wezly.map((w) => w[os]);

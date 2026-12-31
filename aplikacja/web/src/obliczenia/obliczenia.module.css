@@ -223,8 +223,15 @@
 .wynik {
   white-space: nowrap;
 }
-.wzor {
+.wzor,
+.krok[data-droga='poza'] {
   color: var(--tekst-2);
+}
+.krok[data-droga='poza'] .wynik strong {
+  font-weight: 400;
+}
+.krok[data-droga='wybrany'] {
+  background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
 }
 .wynik strong {
   position: relative;

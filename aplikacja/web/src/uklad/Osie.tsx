@@ -13,7 +13,6 @@ import css from './osie.module.css';
 
 const POLA = [{ os: 'x', nazwa: 'Osie 1, 2 w prawo' }, { os: 'z', nazwa: 'Osie A, B w głąb' }] as const satisfies readonly { os: OsPozioma; nazwa: string }[];
 
-
 function zmienOsie(osie: OsieKonstrukcyjne | null): void {
   ustaw({ osie });
   pokazCalosc();

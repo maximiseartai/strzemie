@@ -20,6 +20,6 @@ export function ogladanaPowierzchnia(p: Powierzchnia, waski: boolean): OgladaneR
 
   return rownolegle({
     punkty: rogiBryly(p), czesci: trojkatyZDziurami(petle).map(([a, b, c]): Czesc => [wymagane(punkty[a], 'punkt wykresu'), wymagane(punkty[b], 'punkt wykresu'), wymagane(punkty[c], 'punkt wykresu')]),
-    marginesy: NA_PODPISY_I_PODPORY[p.praca][waski ? 'waski' : 'duzy'], znacznik: { maly: waski, nadDolemRysunku: 0, napisy: (k) => napisyPowierzchni(p, k, waski) }, naciagniecie: waski ? 10 : 20, najwiecejPxNaMetr: 260, najmniejszyWycinek: 0.6,
+    marginesy: NA_PODPISY_I_PODPORY[p.praca][waski ? 'waski' : 'duzy'], znacznik: { napisy: (k) => napisyPowierzchni(p, k, waski) }, naciagniecie: waski ? 10 : 20, najwiecejPxNaMetr: 260, najmniejszyWycinek: 0.6,
   });
 }

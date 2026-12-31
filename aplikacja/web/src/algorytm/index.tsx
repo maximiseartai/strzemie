@@ -142,7 +142,6 @@ function Szybkosc() {
 
 // ---------------------------------------------------------------- pierwsza wersja
 
-
 const blad = (v: number): string => `${zapis(v, v < 10 ? 1 : 0)}%`;
 /** Tylko po niebezpiecznej stronie: za duża nośność albo za mała rysa i ugięcie. Różnica niewidoczna w tabeli to żadna pomyłka. */
 const grozny = (v: number | null): string => (v === null || v < 0.05 ? 'żadna' : blad(v));

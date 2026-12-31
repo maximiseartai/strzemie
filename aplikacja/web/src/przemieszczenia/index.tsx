@@ -27,6 +27,10 @@ import { SilyWewnetrzne } from './SilyWewnetrzne.tsx';
 import { Statecznosc } from './Statecznosc.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
+import { WypadkowaUkladu } from './WypadkowaUkladu.tsx';
+import { MasaPretow } from './MasaPretow.tsx';
+import { PlytaKolowaEkran } from './PlytaKolowaEkran.tsx';
+import { UkladTarczSztywnych } from './UkladTarczSztywnych.tsx';
 import { TwierdzeniaOWzajemnosci } from './Wzajemnosc.tsx';
 import { ZLinii } from './ZLinii.tsx';
 import { ZMomentow } from './ZMomentow.tsx';
@@ -38,6 +42,8 @@ import { klucze, wymagane } from '@strzemie/silnik/krotki';
 type OpisMetody = { nazwa: string } & ({ Ekran: (p: PropsMetody) => ReactNode; rysunek: number } | { WlasneDane: (p: PropsWlasnychDanych) => ReactNode });
 
 const METODY: Record<Metoda, OpisMetody> = {
+  wypadkowa: { nazwa: 'Wypadkowa układu sił', WlasneDane: WypadkowaUkladu },
+  tarcze: { nazwa: 'Układ tarcz', WlasneDane: UkladTarczSztywnych },
   wewnetrzne: { nazwa: 'Reakcje i siły wewnętrzne', Ekran: SilyWewnetrzne, rysunek: 0.54 },
   punkt: { nazwa: 'Przemieszczenie punktu', Ekran: Punkt, rysunek: 0.5 },
   ugiecie: { nazwa: 'Linia ugięcia', Ekran: LiniaUgiecia, rysunek: 0.46 },
@@ -47,8 +53,10 @@ const METODY: Record<Metoda, OpisMetody> = {
   przemieszczenia: { nazwa: 'Metoda przemieszczeń', Ekran: Przemieszczen, rysunek: 0.54 },
   macierzowa: { nazwa: 'Metoda przemieszczeń, macierzowo', Ekran: Macierzowa, rysunek: 0.46 },
   drgania: { nazwa: 'Drgania z masami', Ekran: Drgania, rysunek: 0.42 },
+  masaPretow: { nazwa: 'Drgania z masą prętów', Ekran: MasaPretow, rysunek: 0.42 },
   nosnosc: { nazwa: 'Nośność graniczna', Ekran: Nosnosc, rysunek: 0.46 },
   statecznosc: { nazwa: 'Stateczność ramy', Ekran: Statecznosc, rysunek: 0.46 },
+  plytaKolowa: { nazwa: 'Płyta kołowa', WlasneDane: PlytaKolowaEkran },
   linie: { nazwa: 'Linie wpływu', Ekran: LinieWplywu, rysunek: 0.5 },
   wzajemnosc: { nazwa: 'Twierdzenia o wzajemności', Ekran: TwierdzeniaOWzajemnosci, rysunek: 0.4 },
 };

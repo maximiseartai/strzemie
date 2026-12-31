@@ -3,6 +3,7 @@ import { Maximize, RotateCcw } from 'lucide-react';
 import type { BelkaStalowaUkladu, Uklad } from '@strzemie/uklady';
 import { podlaczObraz, useKamera } from '../kamera/ekran.ts';
 import { OBRACANIE } from '../kamera/obracanie.ts';
+import { W_ROGU_RYSUNKU } from '../kamera/miejsce-znacznika.ts';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { Legenda } from '../scena/Legenda.tsx';
 import { NAPREZENIA } from '../scena/mapy.ts';
@@ -75,7 +76,7 @@ export function Rysunek({ u, b, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, 
     <div ref={podlacz} className={css.rysunek} role="group" aria-label="Rysunek belki stalowej" data-rysunek="" data-kamera={JSON.stringify(k)} {...OBRACANIE} onDoubleClick={pokazCalosc}>
       <Siatka k={k} okno={okno} zakres={zakres} podloga={podloga} waski={false} />
       {zmierzone ? <><Plotno o={wKlatce} szer={szer} wys={wys} /><Nakladka u={u} o={wKlatce} k={k} szer={szer} wys={wys} /></> : null}
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} maly={false} lewo={zaslonieteLewo} dol={zaslonietyDol + LEGENDA} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} okno={okno} miejsce={W_ROGU_RYSUNKU} />
       {zPrzyciskiem ? <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={pokazCalosc}>Cała belka</Przycisk></div> : null}
       <div className={css.coWidac} style={{ left: zaslonieteLewo, right: zaslonietePrawo + (zPrzyciskiem ? PRZYCISK_CALEJ_BELKI_PX : 0) }}><CoWidac ksztalt={o.ksztalt} ugiecieMm={b.wynik.ugiecieMm} /></div>
       <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaStali fy={b.wynik.fy} /></div>

@@ -20,7 +20,7 @@ import { zakresWokol } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
 import { Przycisk } from '../ui/index.tsx';
 import { utworzBryle, type BrylaSlupa } from './bryla.ts';
-import { NAD_LEGENDA_PX, ogladanySlup, opis, PODPIS_W_PODSTAWIE, punkt, SILA } from './kadr.ts';
+import { OBOK_WYKRESU, ogladanySlup, opis, PODPIS_W_PODSTAWIE, punkt, SILA } from './kadr.ts';
 import { mozliwe, zmienSily } from '@strzemie/edycja/slup';
 import { zRamy } from './otworz.ts';
 import { patrz } from './patrz.ts';
@@ -65,6 +65,7 @@ export function Slup3D({ w, nr, sam, proba }: Props) {
     };
   }, []);
 
+  const okno = { szer, wys, lewo: 0, prawo: 0, dol: 0 };
   const widziany = useRef(false);
   // Kadr zależy od wymiarów słupa, a nie od sił, więc strzałka w ręku nie rusza obrazem.
   const wymiary = JSON.stringify([szer, wys, o.dol, o.L, o.przekroj, o.naDole, o.naGorze, o.sasiedzi.length]);
@@ -74,7 +75,7 @@ export function Slup3D({ w, nr, sam, proba }: Props) {
     const katy = katyKamery(strona ? KIERUNKI_KAMERY[strona] : useKamera.getState());
     const zRysunkuRamy = zRamy.jest;
     zRamy.jest = false;
-    const [okno, rzecz] = [{ szer, wys, lewo: 0, prawo: 0, dol: 0 }, ogladanySlup(o)] as const;
+    const rzecz = ogladanySlup(o);
     if (zRysunkuRamy) ustawObraz(okno, rzecz, { krawedzWReku: true, plynnie: true });
     else ustawNoweMiejsce(okno, rzecz);
     if (zRysunkuRamy) patrzZ(katy);
@@ -198,10 +199,10 @@ export function Slup3D({ w, nr, sam, proba }: Props) {
       onPointerDown={odRazu(nacisnij)} onPointerMove={odRazu(rusz)} onPointerUp={odRazu(pusc)} onPointerCancel={odRazu(pusc)} onContextMenu={(e) => e.preventDefault()}
       onDoubleClick={wrocDoCalosci}
     >
-      <Siatka k={k} waski={false} okno={{ szer, wys, lewo: 0, prawo: 0, dol: 0 }} zakres={zakres} poczatek={punkt(o.dol)} podloga={o.dol[1]} />
+      <Siatka k={k} waski={false} okno={okno} zakres={zakres} poczatek={punkt(o.dol)} podloga={o.dol[1]} />
       <canvas ref={plotno} className={css.plotno} />
       {srodek && o.mimosrody ? <Sily k={k} mimosrody={o.mimosrody} wychylenie={punkt(o.przesuniecie.slice(-3))} srodek={srodek} z={z} wolno={wolno} szer={szer} wGore={o.naGorze === 'blok' ? 0.3 * k.s * Math.cos(k.el) : 0} onKlawisz={strzalkami} /> : null}
-      <ZnacznikOsi k={k} maly={false} widok={widok} patrz={patrz} lewo={0} dol={NAD_LEGENDA_PX} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} okno={okno} miejsce={OBOK_WYKRESU} />
       {calosc ? null : <div className={css.calosc}><Przycisk znak={Maximize} onClick={wrocDoCalosci}>Cały słup</Przycisk></div>}
       {kolory && szer >= 300 ? <div className={css.legenda}><Legenda nazwa="Wytężenie" skala={{ tytul: 'Wytężenie', wielkosc: 'procent', dol: 0, gora: 100, kolory: RAMPA, slowoDol: null, slowoGora: null, ponad: 'przekroczone' }} znacznik={null} przekracza={z.wytezenie > 1} onKlik={() => pokazPanel('widok')} /></div> : null}
     </div>

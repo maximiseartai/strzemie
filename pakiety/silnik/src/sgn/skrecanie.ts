@@ -37,7 +37,7 @@ export function odlegloscOsiPretow(model: Model, sekcja: Sekcja): number {
     const strona = polozeniePreta(model, p);
     if (strona === 'dol') dol = Math.min(dol, p.y);
     else if (strona === 'gora') gora = Math.min(gora, h - p.y);
-    else bok = Math.min(bok, p.z - zakresSrodnika(srodniki[0]!, h, p.y, 0).od, zakresSrodnika(srodniki.at(-1)!, h, p.y, 0).do - p.z);
+    else bok = Math.min(bok, p.z - zakresSrodnika(srodniki[0], h, p.y, 0).od, zakresSrodnika(srodniki.at(-1)!, h, p.y, 0).do - p.z);
   }
   const jest = (c: number) => (c === Infinity ? 0 : c);
   return Math.max(0, jest(dol), jest(gora), jest(bok));

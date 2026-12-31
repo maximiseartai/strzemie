@@ -123,6 +123,25 @@ describe.concurrent('zapisany dług może tylko maleć', () => {
     expect((await repo.lint()).wyjscie).toContain('zapisano 2, a wcześniej było 1');
   });
 
+  it('w trakcie scalania main wolno tyle, ile ma już scalany main, i ani jednej uwagi więcej', async ({ expect }) => {
+    const repo = await repoZDlugiem({ [STARY]: JEDEN_KOMENTARZ });
+
+    await repo.zapisz({ [NOWY]: CZYSTY });
+    await repo.commit();
+    await repo.git('switch', '--quiet', 'main');
+    await repo.zapisz({ [STARY]: DWA_KOMENTARZE, [DLUG]: (await repo.czytaj(DLUG)).replace(':1}', ':2}') });
+    await repo.commit();
+    await repo.git('switch', '--quiet', 'praca');
+    await repo.git('merge', '--quiet', '--no-commit', '--no-ff', 'main');
+
+    const { kod, wyjscie } = await repo.lint();
+
+    expect(kod, wyjscie).toBe(0);
+
+    await repo.zapisz({ [STARY]: `${DWA_KOMENTARZE}// trzeci\n`, [DLUG]: (await repo.czytaj(DLUG)).replace(':2}', ':3}') });
+    expect((await repo.lint()).wyjscie).toContain('zapisano 3, a wcześniej było 2');
+  });
+
   it('liczba, która nie jest liczbą', async ({ expect }) => {
     const repo = await repoZDlugiem({ [STARY]: JEDEN_KOMENTARZ });
 

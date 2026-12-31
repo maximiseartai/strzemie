@@ -24,7 +24,7 @@ import {
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { wezelWiezi } from './KrokKontroli.tsx';
-import { macierzTex, Szeroki } from './KrokiMacierzy.tsx';
+import { podatnosciTex, Szeroki } from './KrokiMacierzy.tsx';
 import { dana, W4 } from './liczby.ts';
 import type { MiejsceNaPrecie } from './Przesuwka.tsx';
 import { useSymbole } from './stan.ts';
@@ -44,7 +44,7 @@ function wielomianTex(wspolczynniki: readonly number[]): string {
   return wyrazy.length === 0 ? '0' : wyrazy.join(' ').replace(/^\+ /, '').replace(/^- /, '-');
 }
 
-const wzor = (o: OdcinekToru, linia: readonly OdcinekToru[], razy = 1): string => wielomianTex(wzorOdPoczatkuPreta(o, skalaLinii(linia)).map((v) => razy * v));
+const wzor = (o: OdcinekToru, skala: number, razy = 1): string => wielomianTex(wzorOdPoczatkuPreta(o, skala).map((v) => razy * v));
 
 const jestZerowa = (odcinki: readonly OdcinekToru[]): boolean => odcinki.every((o) => o.a.every((v) => v === 0));
 
@@ -82,7 +82,7 @@ function krokReakcji(linia: LiniaUkladu, droga: DrogaRownowagi, sila: MiejsceNaP
       <>
         <p>Siła 1 stoi w odległości x od początku pręta. Z równowagi każda reakcja jest prostą funkcją x.</p>
         {droga.reakcje.map(({ symbol, odcinki }) => (
-          <div key={symbol}>{jestZerowa(odcinki) ? <Wzor tex={`${symbol} = 0`} /> : odcinki.map((o) => <Szeroki key={`${o.id} ${o.od}`} opis={`Reakcja na pręcie ${o.id}`} tex={`${zakres(o)} ${symbol}(x) = ${wzor(o, odcinki)}`} />)}</div>
+          <div key={symbol}>{jestZerowa(odcinki) ? <Wzor tex={`${symbol} = 0`} /> : odcinki.map((o) => <Szeroki key={`${o.id} ${o.od}`} opis={`Reakcja na pręcie ${o.id}`} tex={`${zakres(o)} ${symbol}(x) = ${wzor(o, skalaLinii(odcinki))}`} />)}</div>
         ))}
         {rownania ? (
           <>
@@ -110,7 +110,7 @@ function krokCzesci(linia: LiniaUkladu, droga: DrogaRownowagi): KrokMetody[] {
           <Szeroki
             key={`${odcinek.id} ${odcinek.od}`}
             opis={`Przedział na pręcie ${odcinek.id}`}
-            tex={`${zakres(odcinek)} ${symbol} = ${wyrazy.length === 0 ? '0' : wyrazy.map((w, i) => `${w.ramie < 0 ? '-' : i === 0 ? '' : '+'} ${w.symbol}${Math.abs(Math.abs(w.ramie) - 1) < 1e-9 ? '' : ` \\cdot ${tex4(Math.abs(w.ramie))}`}`).join(' ')} = ${wzor(odcinek, linia.odcinki)}${podpory.length > 0 ? `\\qquad (\\text{część z podporą ${podpory.join(' i ')}})` : ''}`}
+            tex={`${zakres(odcinek)} ${symbol} = ${wyrazy.length === 0 ? '0' : wyrazy.map((w, i) => `${w.ramie < 0 ? '-' : i === 0 ? '' : '+'} ${w.symbol}${Math.abs(Math.abs(w.ramie) - 1) < 1e-9 ? '' : ` \\cdot ${tex4(Math.abs(w.ramie))}`}`).join(' ')} = ${wzor(odcinek, skalaLinii(linia.odcinki))}${podpory.length > 0 ? `\\qquad (\\text{część z podporą ${podpory.join(' i ')}})` : ''}`}
           />
         ))}
       </>
@@ -172,7 +172,7 @@ function krokiUgieciaDrogi(linia: LiniaUkladu, litery: LiterySztywnosci): KrokMe
       tresc: (
         <>
           <p>Linia wpływu to ugięcie prętów, po których jedzie siła. {linia.kratownica ? 'Węzły przesuwają się od wydłużeń prętów, a między węzłami droga jest prosta.' : `Wykres od siły 1 całkuje się dwa razy, bo ${litery} v″ = −M̄, a stałe wychodzą z podpór.`}</p>
-          {linia.odcinki.map((o) => <Szeroki key={`${o.id} ${o.od}`} opis={`Ugięcie na pręcie ${o.id}`} tex={`${zakres(o)} ${litery}\\,\\delta_\\alpha = ${wzor(o, linia.odcinki, EI)}`} />)}
+          {linia.odcinki.map((o) => <Szeroki key={`${o.id} ${o.od}`} opis={`Ugięcie na pręcie ${o.id}`} tex={`${zakres(o)} ${litery}\\,\\delta_\\alpha = ${wzor(o, skalaLinii(linia.odcinki), EI)}`} />)}
         </>
       ),
     },
@@ -180,7 +180,7 @@ function krokiUgieciaDrogi(linia: LiniaUkladu, litery: LiterySztywnosci): KrokMe
 }
 
 function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil, litery: LiterySztywnosci, stopien: string): KrokMetody[] {
-  const { metoda, delta, deltaP, X, podstawowa, jedynki, zdjete } = droga;
+  const { metoda, delta, deltaP, X, skale, podstawowa, jedynki, zdjete } = droga;
   const symbol = symbolSzukanej(linia);
   const { EI } = metoda;
   const nazwa = wezelWiezi({ uklad: linia.uklad });
@@ -193,7 +193,7 @@ function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil, litery: Liter
       tresc: (
         <>
           <Wzor tex={zdjete.map((w, i) => `X_{${i + 1}} = ${symbolWiezi(w, nazwa)}`).join(',\\qquad ')} />
-          <Wzor tex={`[\\delta] = \\frac{1}{${litery}}\\,${macierzTex(delta.map((w) => w.map((v) => v * EI)), 1)}`} />
+          <Wzor tex={`[\\delta] = \\frac{1}{${litery}}\\,${podatnosciTex(delta, EI)}`} />
           <p>Te współczynniki nie zależą od miejsca siły, więc liczy się je raz.</p>
         </>
       ),
@@ -205,7 +205,7 @@ function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil, litery: Liter
         <>
           <Wzor tex="\delta_{iP}(x) = \delta_{Pi}(x)" />
           <p>Z twierdzenia Maxwella ugięcie w miejscu siły od X = 1 jest tym samym co przesunięcie po kierunku X od siły 1. Wystarcza więc jedna linia ugięcia zamiast osobnego wykresu dla każdego położenia.</p>
-          {deltaP.map((odcinki, i) => odcinki.map((o) => <Szeroki key={`${i} ${o.id} ${o.od}`} opis={`Ugięcie od X${i + 1} na pręcie ${o.id}`} tex={`${zakres(o)} ${litery}\\,\\delta_{${i + 1}P} = ${wzor(o, odcinki, EI)}`} />))}
+          {deltaP.map((odcinki, i) => odcinki.map((o) => <Szeroki key={`${i} ${o.id} ${o.od}`} opis={`Ugięcie od X${i + 1} na pręcie ${o.id}`} tex={`${zakres(o)} ${litery}\\,\\delta_{${i + 1}P} = ${wzor(o, skale.deltaP, EI)}`} />))}
         </>
       ),
     },
@@ -215,7 +215,7 @@ function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil, litery: Liter
       tresc: (
         <>
           <Wzor tex={X.length === 1 ? 'X_1(x) = -\\frac{\\delta_{1P}(x)}{\\delta_{11}}' : '[\\delta]\\,\\{X(x)\\} = -\\{\\delta_P(x)\\}'} />
-          {X.map((odcinki, i) => odcinki.map((o) => <Szeroki key={`${i} ${o.id} ${o.od}`} opis={`X${i + 1} na pręcie ${o.id}`} tex={`${zakres(o)} X_{${i + 1}} = ${wzor(o, odcinki)}`} />))}
+          {X.map((odcinki, i) => odcinki.map((o) => <Szeroki key={`${i} ${o.id} ${o.od}`} opis={`X${i + 1} na pręcie ${o.id}`} tex={`${zakres(o)} X_{${i + 1}} = ${wzor(o, skale.X)}`} />))}
         </>
       ),
     },
@@ -226,7 +226,7 @@ function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil, litery: Liter
         <>
           <Wzor tex={`${symbol}(x) = ${symbol}^{(0)}(x)${jedynki.map((v, i) => (bezResztek(v, najwiekszyModul(jedynki)) === 0 ? '' : ` ${v < 0 ? '-' : '+'} ${Math.abs(Math.abs(v) - 1) < 1e-6 ? '' : `${tex4(Math.abs(v))}\\,`}X_{${i + 1}}(x)`)).join('')}`} />
           <p>Indeks 0 oznacza układ podstawowy. Liczba przy X to wielkość w stanie X = 1.</p>
-          {linia.odcinki.map((o, nr) => <Szeroki key={`${o.id} ${o.od}`} opis={`Wynik na pręcie ${o.id}`} tex={`${zakres(o)} ${symbol}^{(0)} = ${wzor(wymagane(podstawowa[nr], 'postać podstawowa'), podstawowa)}, \\qquad ${symbol} = ${wzor(o, linia.odcinki)}`} />)}
+          {linia.odcinki.map((o, nr) => <Szeroki key={`${o.id} ${o.od}`} opis={`Wynik na pręcie ${o.id}`} tex={`${zakres(o)} ${symbol}^{(0)} = ${wzor(wymagane(podstawowa[nr], 'postać podstawowa'), skalaLinii(podstawowa))}, \\qquad ${symbol} = ${wzor(o, skalaLinii(linia.odcinki))}`} />)}
         </>
       ),
     },

@@ -3,7 +3,7 @@
  * bezwładności liczą się z tego samego brzegu co w dowolnym przekroju, więc profil ma w całym programie jedne liczby.
  * Wymiary: EN 10365 (IPE, HEA, HEB, UPE, IPN i UPN), wcześniej DIN 1025, DIN 1026-1 i DIN 1026-2, a rury PN-EN 10210-2.
  */
-import { PROFILE, profileSerii, przekrojKlockow, type IdSerii } from '@strzemie/silnik';
+import { profil, profileSerii, przekrojKlockow, type IdSerii } from '@strzemie/silnik';
 import { miejscaZerowe, pochodna, policzBezOstrzezen, przedzialyPreta, wartosc, type Rachunek, type Uklad } from '@strzemie/uklady';
 import { odPrzyczyn, wedlugPrzyczyn, type Przyczyna } from './zadanie.ts';
 
@@ -46,7 +46,7 @@ export function profilZTablic(nazwa: string, rodzina: RodzinaProfili): Profil {
   let p = policzone.get(nazwa);
   if (!p) {
     const q = przekrojKlockow([{ id: nazwa, ksztalt: { rodzaj: 'profil', nazwa, polowa: false }, x: 0, y: 0, obrot: 0, odbity: false, odjety: false }])!;
-    const h = PROFILE.get(nazwa)!.wymiary[0]!;
+    const { h } = profil(nazwa).wymiary;
     p = { nazwa, rodzina, h, A: q.A / 100, I: q.Ix / 1e4, W: q.Ix / 1e4 / (h / 20) };
     policzone.set(nazwa, p);
   }

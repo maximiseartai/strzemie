@@ -46,7 +46,7 @@ export function ogladanaStopa(o: Obraz, skala: number, waski: boolean): Ogladane
       ...trojkatyPudla({ x: s.L - o.c.L / 2, y: o.h, z: s.B - o.c.B / 2 }, { x: s.L + o.c.L / 2, y: o.h + nadStopa(o), z: s.B + o.c.B / 2 }),
     ],
     marginesy: { lewo: boki, prawo: boki, gora: strzalka(waski) + (waski ? 24 : 40), dol: waski ? 20 : 28 },
-    znacznik: { maly: waski, nadDolemRysunku: 0, napisy: (k) => podpisyNacisku({ o, k, skala, E: (x, y, z) => rzut(k)({ x, y, z }) }).map(poleTekstu) },
+    znacznik: { napisy: (k) => podpisyNacisku({ o, k, skala, E: (x, y, z) => rzut(k)({ x, y, z }) }).map(poleTekstu) },
     naciagniecie: waski ? 10 : 20, najwiecejPxNaMetr: 420, najmniejszyWycinek: 0.3,
   });
 }

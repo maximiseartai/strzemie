@@ -7,6 +7,7 @@ import { naGrunt } from './grunt.ts';
 import { nazwaSztuki, silaSkladnikow } from './opisy.ts';
 import { useSily } from './stan.ts';
 import css from './obliczenia.module.css';
+import cssSkladanej from '../ui/skladana.module.css';
 
 interface Styk {
   klucz: string;
@@ -50,7 +51,7 @@ export function Obliczenia() {
       <section>
         <h2>Siły na stykach</h2>
         <p className={css.dopisek}>Charakterystyczne, największe na każdym styku. {t.ustawienia.droga === 'pasmo' ? 'Z pasma, po połowie przęsła z każdej strony.' : 'Reakcje belki ciągłej.'}</p>
-        <div className={css.przewin} tabIndex={0} role="region" aria-label="Siły na stykach">
+        <div className={`${css.przewin} ${css.styki}`} tabIndex={0} role="region" aria-label="Siły na stykach">
           <table>
             <thead><tr><th scope="col">Skąd</th><th scope="col">Dokąd</th><th scope="col">Stałe</th><th scope="col">Zmienne</th><th scope="col"><span className="tylko-czytnik">Jednostka</span></th></tr></thead>
             <tbody>
@@ -80,6 +81,10 @@ export function Obliczenia() {
 
 const ZESTAW = { Nmax: 'Największa siła', Mmax: 'Największy moment', Mmin: 'Najmniejszy moment' } as const;
 
+const SILY_ZESTAWU = [
+  { kolumna: 'N góra, kN', co: 'N', format: 'sila' }, { kolumna: 'M góra, kNm', co: 'M', format: 'moment' }, { kolumna: 'N dół, kN', co: 'Ndol', format: 'sila' }, { kolumna: 'M dół, kNm', co: 'Mdol', format: 'moment' }, { kolumna: 'H, kN', co: 'H', format: 'sila' },
+] as const;
+
 function Zestawy({ t, e, sily }: { t: Teczka; e: Extract<Element, { rodzaj: 'slup' | 'stopa' }>; sily: Sily }) {
   const { parametry } = e.rodzaj === 'slup' ? e.slup : e.stopa;
   const wszystkie = Array.from({ length: ileSztuk(e) }, (_, nr) => silySztuki(sily, e.id, nr)).filter((s): s is SilySztuki => s?.przekroje != null)
@@ -91,10 +96,14 @@ function Zestawy({ t, e, sily }: { t: Teczka; e: Extract<Element, { rodzaj: 'slu
     <section>
       <h2>{nazwaSztuki(t, e.id, naj.nr)}</h2>
       <p className={css.dopisek}>Obliczeniowe, {e.rodzaj === 'slup' ? 'w głowicy i w podstawie, z ciężarem słupa' : 'na wierzchu i w spodzie, z ciężarem stopy, zasypką i posadzką'}.</p>
-      <div className={css.przewin} tabIndex={0} role="region" aria-label={`Siły: ${nazwaElementu(e)}`}>
+      <div className={`${css.przewin} ${cssSkladanej.poTrzy}`} tabIndex={0} role="region" aria-label={`Siły: ${nazwaElementu(e)}`}>
         <table>
-          <thead><tr><th scope="col">Zestaw</th><th scope="col">N góra, kN</th><th scope="col">M góra, kNm</th><th scope="col">N dół, kN</th><th scope="col">M dół, kNm</th><th scope="col">H, kN</th></tr></thead>
-          <tbody>{naj.zestawy.map((z) => <tr key={z.id}><th scope="row">{ZESTAW[z.id]}</th><td>{liczba(z.N, 'sila')}</td><td>{liczba(z.M, 'moment')}</td><td>{liczba(z.Ndol, 'sila')}</td><td>{liczba(z.Mdol, 'moment')}</td><td>{liczba(z.H, 'sila')}</td></tr>)}</tbody>
+          <thead><tr><th scope="col">Zestaw</th>{SILY_ZESTAWU.map(({ kolumna }) => <th key={kolumna} scope="col">{kolumna}</th>)}</tr></thead>
+          <tbody>
+            {naj.zestawy.map((z) => (
+              <tr key={z.id}><th scope="row">{ZESTAW[z.id]}</th>{SILY_ZESTAWU.map(({ kolumna, co, format }) => <td key={kolumna}>{liczba(z[co], format)}</td>)}</tr>
+            ))}
+          </tbody>
         </table>
       </div>
       {e.rodzaj === 'slup' ? <p>{zdanieZawyzenia(naj.z)}</p> : grunt ? <p>{grunt.nazwa}: {grunt.wartosc}.</p> : null}

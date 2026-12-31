@@ -78,7 +78,7 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
     return naBelce(cel, { kx: srodek.x, zaznaczenie: { rodzaj: 'obciazenie', id: obracane.id } }, new Vector3(srodek.x, srodek.y + r * Math.cos(a), srodek.z - r * Math.sin(a)));
   };
   const naEkranie = (k: number, r?: number): Vector2 => {
-    const obraz = wymagane(kolko.current?.offsetParent, 'obraz belki');
+    const obraz = wymagane(kolko.current?.offsetParent ?? null, 'obraz belki');
 
     return naEkran(punkt(k, r), wymagane(most.kamera, 'kamera'), obraz.clientWidth, obraz.clientHeight);
   };

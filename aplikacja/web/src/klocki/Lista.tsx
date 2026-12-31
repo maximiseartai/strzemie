@@ -3,8 +3,8 @@ import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Re
 import { NumberField } from '@base-ui/react/number-field';
 import { ChevronRight, Copy, Eraser, FlipHorizontal2, LayoutGrid, RotateCw, Trash2, X } from 'lucide-react';
 import {
-  jestDwuteownikiem, konturyKlocka, PROFILE, profileSerii, ramkaCalosci, SERIE, wymiaryKlocka,
-  type IdSerii, type Klocek, type KsztaltKlocka,
+  jestDwuteownikiem, konturyKlocka, profil, profileSerii, ramkaCalosci, SERIE, wymiaryKlocka,
+  type Klocek, type KsztaltKlocka,
 } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
 import { POLE, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
@@ -14,6 +14,7 @@ import { usun, useKlocki, zakonczGest, zaznacz, zmien, zmienKlocki } from './sta
 import { rzut, sciezka } from './rzut.ts';
 import { doloz, GOTOWE, lustrzany, nazwaKlocka, nazwaProfilu, obrocony, wymiar, wymiaryDoZmiany, zmienKsztalt, zWymiarem } from './uklad.ts';
 import { noweId, zBelki } from '@strzemie/edycja/klocki-przekroju';
+import { najblizszyWSerii } from '@strzemie/edycja/profil-stalowy';
 import { bezWierzcholka, odleglosci, wierzcholki, zWierzcholkiem } from './wymiary.ts';
 import kafelki from '../przekroj/wymiary.module.css';
 import css from './klocki.module.css';
@@ -193,19 +194,14 @@ function Polozenie({ k, klocki, podmien }: { k: Klocek; klocki: readonly Klocek[
 const SERIE_OPCJE = klucze(SERIE).map((id) => ({ wartosc: id, etykieta: SERIE[id].nazwa }));
 
 function WyborProfilu({ ksztalt, onZmiana }: { ksztalt: Extract<KsztaltKlocka, { rodzaj: 'profil' }>; onZmiana: (k: KsztaltKlocka) => void }) {
-  const profil = PROFILE.get(ksztalt.nazwa)!;
-  const rozmiary = useMemo(() => profileSerii(profil.seria).map((p) => ({ wartosc: p.nazwa, etykieta: nazwaProfilu(p.nazwa) })), [profil.seria]);
-  /** W nowej serii zostaje ta sama wysokość, jeżeli jest. */
-  const zSerii = (seria: IdSerii) => {
-    const lista = profileSerii(seria);
-    const wysokosc = profil.wymiary[0]!;
-    return lista.reduce((a, b) => (Math.abs(b.wymiary[0]! - wysokosc) < Math.abs(a.wymiary[0]! - wysokosc) ? b : a)).nazwa;
-  };
+  const wybrany = profil(ksztalt.nazwa);
+  const rozmiary = useMemo(() => profileSerii(wybrany.seria).map((p) => ({ wartosc: p.nazwa, etykieta: nazwaProfilu(p.nazwa) })), [wybrany.seria]);
+
   return (
     <>
       <Wybor nazwa="Rozmiar" wartosc={ksztalt.nazwa} opcje={rozmiary} onZmiana={(nazwa) => onZmiana({ ...ksztalt, nazwa })} />
-      <Wybor nazwa="Rodzaj profilu" wartosc={profil.seria} opcje={SERIE_OPCJE} onZmiana={(seria) => onZmiana({ ...ksztalt, nazwa: zSerii(seria), polowa: ksztalt.polowa && jestDwuteownikiem({ ...profil, seria }) })} />
-      {jestDwuteownikiem(profil) ? (
+      <Wybor nazwa="Rodzaj profilu" wartosc={wybrany.seria} opcje={SERIE_OPCJE} onZmiana={(seria) => onZmiana({ ...ksztalt, nazwa: najblizszyWSerii(ksztalt.nazwa, seria), polowa: ksztalt.polowa && jestDwuteownikiem({ ...wybrany, seria }) })} />
+      {jestDwuteownikiem(wybrany) ? (
         <Segmenty nazwa="Część dwuteownika" wartosc={ksztalt.polowa ? 'polowa' : 'caly'} opcje={[{ wartosc: 'caly', etykieta: 'Cały' }, { wartosc: 'polowa', etykieta: 'Przecięty w połowie' }]} onZmiana={(v) => onZmiana({ ...ksztalt, polowa: v === 'polowa' })} />
       ) : null}
     </>

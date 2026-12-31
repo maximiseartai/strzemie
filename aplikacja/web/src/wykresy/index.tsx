@@ -19,7 +19,7 @@ import { daneWykresu, najwiekszyBezwzglednie, NAZWA_SKUTKU, wartosciW, WIELKOSCI
 import { Tabela } from './Tabela.tsx';
 import { Wykres } from './Wykres.tsx';
 import { WykresyNaPapierze } from './WykresyNaPapierze.tsx';
-import { rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
+import { jestCiasno, rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
 import css from './wykresy.module.css';
 import { REM } from '../ui/rem.ts';
 import { ZnakPretow, ZnakWplywu, type Znak } from '../ui/znaki.tsx';
@@ -31,7 +31,11 @@ import { element, wymagane } from '@strzemie/silnik/krotki';
 /** Poniżej tej szerokości przełącznik ma jeden wiersz, a przyciski drugi, px. */
 const DWA_WIERSZE = 740;
 
-const wysPrzyciskow = (szerokosc: number): number => (szerokosc < 560 ? 7 : szerokosc < DWA_WIERSZE ? 5.5 : 3.75) * REM;
+const wysPrzyciskow = (szerokosc: number): number => (szerokosc < DWA_WIERSZE ? 5.5 : 3.75) * REM;
+
+const OBOK_TYTULU_OD_PX = 860;
+
+const ZE_ZNAKAMI_OD_PX = 560;
 
 const WYS_PRZYCISKOW_PRZY_TYTULE = 1.25 * REM;
 
@@ -80,13 +84,15 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   const stan = useWidok((s) => s.stan);
   const plyta = useJestPlyta();
   const rzut = useRzut();
-  const wielkosci = wielkosciWykresow(analiza, stan, rzut).join();
   const dane = useMemo(() => wielkosciWykresow(analiza, stan, rzut).map((w) => daneWykresu(w, analiza, stan, rzut)), [analiza, stan, rzut]);
   const miejsca = useMemo(() => miejscaCharakterystyczne(projekt, dane), [projekt, dane]);
   const podpory = useMemo(() => projekt.belka.podpory.map((p) => p.x), [projekt.belka.podpory]);
   // W węższym oknie przełącznik i przyciski nie mieszczą się obok tytułu, więc mają własny wiersz.
-  const osobno = os.szerokosc < 940;
-  const wysokosci = useMemo(() => rozdzielWysokosc(miejsce - (osobno ? wysPrzyciskow(os.szerokosc) : WYS_PRZYCISKOW_PRZY_TYTULE), dane.map((d) => d.wielkosc)), [miejsce, osobno, os.szerokosc, wielkosci]);
+  const osobno = os.szerokosc < OBOK_TYTULU_OD_PX;
+  const wielkosciNaEkranie = useMemo(() => dane.map((d) => d.wielkosc), [dane]);
+  const naWykresy = miejsce - (osobno ? wysPrzyciskow(os.szerokosc) : WYS_PRZYCISKOW_PRZY_TYTULE);
+  const wysokosci = useMemo(() => rozdzielWysokosc(naWykresy, wielkosciNaEkranie), [naWykresy, wielkosciNaEkranie]);
+  const ciasno = jestCiasno(naWykresy, wielkosciNaEkranie);
 
   const [maWplyw, wplyw, tabela] = [useMaLinieWplywu(), useWidacWplyw(), useWidok((s) => s.naWykresach === 'tabela')];
 
@@ -117,8 +123,8 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={wymagane(dane[0], 'dane').wielkosc} />;
 
   return (
-    <div className={css.zestaw}>
-      {osobno ? <div className={css.przyciski} data-dwa={os.szerokosc < DWA_WIERSZE || undefined}>{wybor}{przyciski}</div> : null}
+    <div className={css.zestaw} data-ciasno={ciasno || undefined}>
+      {osobno ? <div className={css.przyciski} data-dwa={os.szerokosc < DWA_WIERSZE || undefined} data-bez-znakow={os.szerokosc < ZE_ZNAKAMI_OD_PX || undefined}>{wybor}{przyciski}</div> : null}
       <PoleKursora dane={dane} miejsca={miejsca.map((m) => m.x)} maksimum={() => najwiekszyBezwzglednie(wymagane(dane[0], 'dane'))}>
         {dane.map((d, i) => (
           <Wykres

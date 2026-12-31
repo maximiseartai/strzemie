@@ -9,6 +9,7 @@ import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { pokazPanel } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { podlaczObraz, rysujNaObrazie, useKamera } from '../kamera/ekran.ts';
+import { W_ROGU_RYSUNKU } from '../kamera/miejsce-znacznika.ts';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zUkosa } from '../kamera/rzut.ts';
 import { BETON, brylaKsztaltu, brylaPodpor, brylaSiatki, mieszaj, rampa, utworzRysunek, type Rysunek3D } from './bryla.ts';
@@ -57,14 +58,14 @@ export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }
     };
   }, [waski]);
 
-  const dolRysunku = zaslonietyDol + (zLegenda ? LEGENDA : 0);
+  const okno = { szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + (zLegenda ? LEGENDA : 0) };
   // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
   const gotowy = useRef(false);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, waski, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce(okno, waski, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, waski, dolRysunku]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, waski, zLegenda]);
 
   useLayoutEffect(() => rysujNaObrazie(narzedzie === 'obrys' ? 1 : null), [narzedzie === 'obrys']);
   useLayoutEffect(() => odswiezObraz(ciagnie !== null || pioro.length > 0), [p, ciagnie, pioro.length > 0]);
@@ -92,11 +93,11 @@ export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }
       {...GESTY}
       onDoubleClick={() => { if (ekran().narzedzie === null && ekran().wskazane === null) pokazCalosc(); }}
     >
-      <Tlo p={p} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} waski={waski} />
+      <Tlo p={p} k={k} okno={okno} waski={waski} />
       {szer > 0 ? <Bryly p={p} w={w} szer={szer} wys={wys} /> : null}
       {szer > 0 ? <Nakladka p={p} k={k} E={E} wysokosc={wysokosc} r={r} w={w} kratownica={kratownica} stoi={stoi} waski={waski} szer={szer} wys={wys} /> : null}
       <PoleWpisu />
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={narzedzie === 'obrys' ? plaszczyznaKsztaltu(p.praca).os : null} maly={waski} lewo={zaslonieteLewo} dol={dolRysunku} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={narzedzie === 'obrys' ? plaszczyznaKsztaltu(p.praca).os : null} okno={okno} miejsce={W_ROGU_RYSUNKU} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>{p.praca === 'tarcza' ? 'Cała ściana' : 'Cała płyta'}</Przycisk></div>}
       {w && stoi && zLegenda ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow p={p} w={w} waski={waski} /></div> : null}
     </div>

@@ -183,7 +183,8 @@ function usePoleCelu<T extends HTMLElement>(sciezka: string | undefined): RefObj
   const cel = useCel((s) => sciezka !== undefined && s.pole === sciezka);
   useEffect(() => {
     if (!cel) return;
-    wymagane(ref.current, 'element strony').querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
+    const pole: HTMLElement | null = ref.current;
+    wymagane(pole, 'element strony').querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
     useCel.setState({ pole: null });
     void przewinPoRozwinieciu(() => ref.current, { block: 'center' });
   }, [cel]);

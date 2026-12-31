@@ -21,16 +21,16 @@ function git(...argumenty: readonly string[]): string | undefined {
   return status === 0 ? stdout : undefined;
 }
 
+const zeScalanymCommitem = (): readonly string[] => (git('rev-parse', '--quiet', '--verify', 'MERGE_HEAD') === undefined ? ['HEAD'] : ['HEAD', 'MERGE_HEAD']);
+
+const wspolnyZ = (galaz: string): string | undefined => git('merge-base', galaz, ...zeScalanymCommitem());
+
 function wspolnyCommit(): string | undefined {
-  const obieStronyScalenia = git('rev-parse', '--verify', '--quiet', 'MERGE_HEAD') === undefined ? ['HEAD'] : ['HEAD', 'MERGE_HEAD'];
-
-  const wspolnyZ = (galaz: string): string | undefined => git('merge-base', galaz, ...obieStronyScalenia)?.trim();
-
   if (ZADANA_PODSTAWA === undefined || ZADANA_PODSTAWA === '') {
-    return wspolnyZ('origin/main') ?? wspolnyZ('main') ?? git('rev-parse', 'HEAD')?.trim();
+    return (wspolnyZ('origin/main') ?? wspolnyZ('main') ?? git('rev-parse', 'HEAD'))?.trim();
   }
 
-  const commit = wspolnyZ(ZADANA_PODSTAWA);
+  const commit = wspolnyZ(ZADANA_PODSTAWA)?.trim();
 
   if (commit === undefined) {
     throw new Error(`Nie ma z czym porównać długu, bo w tej kopii repo brakuje „${ZADANA_PODSTAWA}”.`);

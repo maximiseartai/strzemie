@@ -73,7 +73,6 @@ export function Widok({ model, wykaz, u, przekroje = [], slupy, wskazywanie, zmi
           return <Slup key={p.id} lewy={x(lewy)} prawy={x(prawy)} gora={y(h)} dol={y(0)} slup={slup} />;
         }
 
-
         if (!oparta(p) && !zamocowana(p)) return null;
         if (oparta(p)) {
           const { krawedzie_m: [lewa, prawa] } = oparcieWModelu(model, p);
