@@ -1,3 +1,4 @@
+import { HOST } from './adres.ts';
 import { mcpPoStdio } from './mcp.ts';
 import { oknoProgramu } from './okno-programu.ts';
 import { odczytajPlik, sciezkaPlikuAgenta } from './plik.ts';
@@ -5,6 +6,8 @@ import { wykonawcaNaMiejscu } from './wykonawca.ts';
 import { WERSJA_PROGRAMU } from '../wersja.ts';
 
 console.log = console.error;
+
+for (const zmienna of ['NO_PROXY', 'no_proxy']) process.env[zmienna] = HOST;
 
 const [katalogDanych] = process.argv.slice(2);
 

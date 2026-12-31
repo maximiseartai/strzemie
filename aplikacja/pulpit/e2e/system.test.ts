@@ -111,6 +111,30 @@ test('uszkodzona baza to jedno zdanie, a plik zostaje obok', async ({ otworz, mi
   await zamknij();
 });
 
+test('zmienna NODE_OPTIONS nie dokłada kodu ani do okna, ani do polecenia agenta', async ({ otworz, miejsce }) => {
+  const slady = join(miejsce.dom, 'slady');
+  const obcy = join(miejsce.dom, 'obcy.cjs');
+  await mkdir(slady);
+  await writeFile(obcy, `require('node:fs').writeFileSync(${JSON.stringify(join(slady, 'wszedl'))}, '')`);
+  miejsce.env['NODE_OPTIONS'] = `--require=${obcy.replaceAll('\\', '/')}`;
+
+  const { kod, wyjscie } = await uruchomDoKonca(plikProgramu(katalogProgramu()), { ...miejsce.env, ELECTRON_RUN_AS_NODE: '1' }, ['--eval', 'console.error(6 * 7)']);
+  expect(wyjscie.trim()).toBe('42');
+  expect(kod).toBe(BEZ_AWARII);
+
+  const { okno, zamknij } = await otworz();
+  await zacznijOdBelki(okno);
+  await zamknij();
+  expect(await readdir(slady)).toEqual([]);
+});
+
+test('--inspect nie otwiera programu na debuger', async ({ otworz }) => {
+  const { okno, wyjscie, zamknij } = await otworz(['--inspect=0']);
+  await zacznijOdBelki(okno);
+  await zamknij();
+  expect(wyjscie()).not.toContain('Debugger listening');
+});
+
 test('zajęty port to jedno zdanie i koniec programu', async ({ miejsce }) => {
   const zajety = createServer().listen(0, '127.0.0.1');
   await once(zajety, 'listening');

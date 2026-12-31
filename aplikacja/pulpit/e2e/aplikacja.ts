@@ -18,6 +18,7 @@ export interface Otwarty {
   okno: Page;
   /** O co program zapytał w oknach systemu i co w nich powiedział. */
   pytania(): string[];
+  wyjscie(): string;
   /** Zamyka program tak jak ⌘Q albo krzyżyk i czeka, aż skończy. */
   zamknij(): Promise<void>;
 }
@@ -45,7 +46,7 @@ export const test = podstawa.extend<Zaplecze>({
 
       otwarte.push(program);
 
-      return { okno: program.okno, zamknij: program.zamknij, pytania: () => program.wyjscie().split('\n').filter((w) => /projekt/.test(w)) };
+      return { okno: program.okno, zamknij: program.zamknij, wyjscie: program.wyjscie, pytania: () => program.wyjscie().split('\n').filter((w) => /projekt/.test(w)) };
     });
 
     if (info.status !== info.expectedStatus) await info.attach('wyjście programu', { body: otwarte.map((program) => program.wyjscie()).join('\n'), contentType: 'text/plain' });

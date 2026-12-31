@@ -221,6 +221,13 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
     }
   };
 
+  const odpowiedzNaPytania = async (): Promise<void> => {
+    for (let i = 0; i < 6 && zywe().some((o) => o.strona.useZapis.getState().konflikt); i++) {
+      for (const o of zywe()) if (o.strona.useZapis.getState().konflikt) void o.strona.rozwiazKonflikt('obie');
+      await s.biegnij(CISZA_MS);
+    }
+  };
+
   const stdio = s.agentStdio();
   const naPoczatku = s.los();
 
@@ -253,13 +260,11 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
 
   await s.biegnij(CISZA_MS);
 
-  for (let i = 0; i < 6 && zywe().some((o) => o.strona.useZapis.getState().konflikt); i++) {
-    for (const o of zywe()) if (o.strona.useZapis.getState().konflikt) void o.strona.rozwiazKonflikt('obie');
-    await s.biegnij(CISZA_MS);
-  }
+  await odpowiedzNaPytania();
 
   if (zywe().length === 0) pilnuj(s.otworz());
   await s.biegnij(CISZA_MS);
+  await odpowiedzNaPytania();
 
   for (const [id, z] of zlecone) {
     if (z.wPamieci) {
