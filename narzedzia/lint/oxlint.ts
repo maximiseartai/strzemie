@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 
 import { JADRA, wolnoWJadrze } from './jadra.ts';
 import type { Uwaga } from './reszta.ts';
@@ -31,8 +31,10 @@ const PROGRAM = resolve(import.meta.dirname, '../../node_modules/.bin/oxlint');
 
 const LIMIT_WYJSCIA = 2 ** 29;
 
+const ZE_SPRAWDZANIEM_TYPOW_OBOK = { ...process.env, PATH: [dirname(PROGRAM), process.env['PATH']].join(delimiter) };
+
 function uruchom(argumenty: readonly string[]): string {
-  const { stdout, stderr, error } = spawnSync(PROGRAM, argumenty, { encoding: 'utf8', maxBuffer: LIMIT_WYJSCIA });
+  const { stdout, stderr, error } = spawnSync(PROGRAM, argumenty, { encoding: 'utf8', maxBuffer: LIMIT_WYJSCIA, env: ZE_SPRAWDZANIEM_TYPOW_OBOK });
 
   if (error !== undefined || !stdout.startsWith('{')) {
     throw new Error(`Oxlint nie dał wyniku: ${error?.message ?? ''}${stdout}${stderr}`);
