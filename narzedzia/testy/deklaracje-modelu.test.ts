@@ -68,33 +68,45 @@ const SLOWO = /(?<!<\/?[\p{L}\p{N}_$.]*|[\p{L}\p{N}_$])[\p{L}_$][\p{L}\p{N}_$]*/
 
 const SLOWA_JEZYKA = new Set('abstract as async await boolean break case catch class const continue default delete do else export extends false finally for from function get if import in infer instanceof interface is keyof let new null number of readonly return satisfies set static string switch this throw true try type typeof undefined unique unknown var void while yield'.split(' '));
 
-const slowaWiersza = (wiersz: string): RegExpExecArray[] => (/^\s*(?:\/\/|\/?\*)/u.test(wiersz) ? [] : [...wiersz.matchAll(SLOWO)].filter(([slowo]) => !SLOWA_JEZYKA.has(slowo)));
+const WYRAZENIE = /(?<=[=(,:!&|?[]\s*)\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\[])+\/[a-z]*/gu;
+
+const bezWyrazen = (wiersz: string): string => wiersz.replaceAll(WYRAZENIE, (wyrazenie) => ' '.repeat(wyrazenie.length));
+
+const slowaWiersza = (wiersz: string): RegExpExecArray[] => (/^\s*(?:\/\/|\/?\*)/u.test(wiersz) ? [] : [...bezWyrazen(wiersz).matchAll(SLOWO)].filter(([slowo]) => !SLOWA_JEZYKA.has(slowo)));
 
 const DEKLARACJA = /^(?:(?:export|default|async|abstract|declare) )*(?:function|const|let|class|interface|type|enum)\b/u;
 
 describe('zmiana jednego znaku w każdym wierszu pliku, na którym stoi model, wychodzi pod nazwą tej funkcji', () => {
-  const pliki = wczytajModele(KATALOG, []).flatMap(({ obszar, opis }) => Object.entries(opis.kod).map(([plik, nazwy]) => ({ obszar, plik, nazwy })));
+  const zModeli = wczytajModele(KATALOG, []).flatMap(({ opis }) => Object.entries(opis.kod));
+  const pliki = [...Map.groupBy(zModeli, ([plik]) => plik)].map(([plik, wpisy]) => ({ plik, nazwy: new Set(wpisy.flatMap(([, nazwy]) => nazwy)) }));
 
-  it.each(pliki)('$obszar: $plik', ({ plik, nazwy }) => {
+  it.each(pliki)('$plik', ({ plik, nazwy }) => {
     const wiersze = readFileSync(join(KATALOG, plik), 'utf8').split('\n');
     const deklaracje = czytajDeklaracje(plik, wiersze.join('\n'));
-    const niezauwazone: string[] = [];
     let naglowek = '';
 
-    for (const [nr, wiersz] of wiersze.entries()) {
+    const zmiany = wiersze.flatMap((wiersz, nr) => {
       if (/^[\p{L}_$]/u.test(wiersz)) naglowek = wiersz;
       const slowo = slowaWiersza(wiersz).at(-1);
 
-      if (!slowo || /^(?:import|export (?:type )?[{*])/u.test(naglowek)) continue;
+      if (!slowo || /^(?:import|export (?:type )?[{*])/u.test(naglowek)) return [];
       const koniecSlowa = slowo.index + slowo[0].length;
-      const jest = czytajDeklaracje(plik, wiersze.with(nr, `${wiersz.slice(0, koniecSlowa)}ź${wiersz.slice(koniecSlowa)}`).join('\n'));
       const zNaglowka = slowaWiersza(naglowek).map(([s]) => s).filter((s) => deklaracje.has(s));
-      const czyje = DEKLARACJA.test(naglowek) ? zNaglowka : [PRZY_WCZYTANIU];
 
-      if (czyje.every((nazwa) => jest.get(nazwa) === deklaracje.get(nazwa))) niezauwazone.push(`${nr + 1}: ${wiersz}`);
-    }
+      return [{ nr, zmieniony: `${wiersz.slice(0, koniecSlowa)}ź${wiersz.slice(koniecSlowa)}`, czyje: DEKLARACJA.test(naglowek) ? zNaglowka : [PRZY_WCZYTANIU] }];
+    });
+
+    const wDeklaracjach = [...Map.groupBy(zmiany, ({ czyje }) => czyje.join(' ')).values()];
+    const najdluzsza = Math.max(0, ...wDeklaracjach.map((jednej) => jednej.length));
+
+    const niezauwazone = Array.from({ length: najdluzsza }, (_, ktora) => wDeklaracjach.flatMap((jednej) => jednej[ktora] ?? [])).flatMap((poJednejWKazdej) => {
+      const zmienione = new Map(poJednejWKazdej.map(({ nr, zmieniony }) => [nr, zmieniony]));
+      const jest = czytajDeklaracje(plik, wiersze.map((wiersz, nr) => zmienione.get(nr) ?? wiersz).join('\n'));
+
+      return poJednejWKazdej.filter(({ czyje }) => czyje.every((nazwa) => jest.get(nazwa) === deklaracje.get(nazwa))).map(({ nr }) => `${nr + 1}: ${wiersze[nr] ?? ''}`);
+    });
 
     expect(niezauwazone).toEqual([]);
-    expect(nazwy.filter((nazwa) => !deklaracje.has(nazwa))).toEqual([]);
+    expect([...nazwy].filter((nazwa) => !deklaracje.has(nazwa))).toEqual([]);
   });
 });
