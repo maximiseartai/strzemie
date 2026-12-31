@@ -63,6 +63,11 @@
   font-size: var(--t-2);
 }
 
+.wyborStanow {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+  padding: var(--odstep-rzeczy) var(--brzeg) var(--odstep-grupy);
+}
 .dane p {
   color: var(--tekst-2);
 }

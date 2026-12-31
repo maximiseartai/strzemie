@@ -44,7 +44,7 @@ export function RysunekLinii({ linia, sila, przekroj, najwyzej, zapis, onSila, o
   const skrajne = [linia.najwieksza, linia.najmniejsza].filter((q) => Math.abs(q.wartosc) * skala > 1);
 
   return (
-    <Plotno uklad={uklad} margines={{ gora: 104, prawo: belka ? 60 : 110, dol: belka ? 128 : 92, lewo: belka ? 60 : 110 }} najwyzej={najwyzej} opis="Linia wpływu na konstrukcji" poczatkowa={900} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={{ gora: 104, prawo: belka ? 60 : 110, dol: belka ? 128 : 92, lewo: belka ? 60 : 110 }} najwyzej={najwyzej} opis="Linia wpływu na konstrukcji" poczatkowa={900}>
       {(rzut) => {
         const [sx, sy] = miejsceNa(rzut, sila.pret, sila.x);
         const rzedna = wartoscLinii(linia, sila.pret, sila.x) ?? 0;

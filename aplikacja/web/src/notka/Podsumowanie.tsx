@@ -58,8 +58,8 @@ export function Podsumowanie({ projekt, wynik, szerokosc, zwiezlosc }: Props) {
         </p>
       </div>
       {analiza && maBok(analiza) ? (['boku', 'gory'] as const satisfies readonly Rzut[]).map((r) => (
-        <div key={r} className={css.schemat}><h3>{NAZWA_RZUTU[r]}</h3><Schemat projekt={rzutBelki(projekt, r)} szerokosc={szerokosc} podpis={podpisObciazenia} zGory={r === 'gory'} /></div>
-      )) : <div className={css.schemat}><Schemat projekt={rzutBelki(projekt, 'boku')} szerokosc={szerokosc} podpis={podpisObciazenia} /></div>}
+        <div key={r}><h3>{NAZWA_RZUTU[r]}</h3><Schemat projekt={rzutBelki(projekt, r)} szerokosc={szerokosc} podpis={podpisObciazenia} zGory={r === 'gory'} /></div>
+      )) : <div><Schemat projekt={rzutBelki(projekt, 'boku')} szerokosc={szerokosc} podpis={podpisObciazenia} /></div>}
       <div className={css.przekrojIDane}>
         {przekroje.map((m) => <Przekroj key={m.rozciagana} projekt={projekt} miejsce={m} szerokosc={przekroje.length > 1 ? Math.min(264, zwiezlosc.rysunek) : zwiezlosc.rysunek} />)}
         <Dane projekt={projekt} />

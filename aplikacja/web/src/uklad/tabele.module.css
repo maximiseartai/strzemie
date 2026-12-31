@@ -27,11 +27,3 @@
 .przewijane tbody tr[data-zaznaczony] {
   background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
 }
-.przewijane th button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}

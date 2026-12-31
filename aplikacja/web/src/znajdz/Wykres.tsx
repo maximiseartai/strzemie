@@ -143,8 +143,8 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
           </g>
         ))}
         {WYSOKOSCI.filter((wys) => wys % (pasmo < 32 ? 200 : 100) === 0).map((wys) => <text key={wys} x={px(wys)} y={dol + 20} textAnchor="middle">{wys}</text>)}
-        <text className={css.tytul} x={0} y={16}>{kryterium === 'stal' ? 'Stal w kg' : `Koszt w zł${przykladowe ? ', ceny przykładowe' : ''}`}</text>
-        <text className={css.tytul} x={w - BRZEG.prawy} y={h - 6} textAnchor="end">Wysokość belki w mm</text>
+        <text x={0} y={16}>{kryterium === 'stal' ? 'Stal w kg' : `Koszt w zł${przykladowe ? ', ceny przykładowe' : ''}`}</text>
+        <text x={w - BRZEG.prawy} y={h - 6} textAnchor="end">Wysokość belki w mm</text>
         <path className={css.odciete} d={odciete} strokeWidth={srednica} />
         <path className={css.dobre} d={wZakresie} strokeWidth={srednica} />
         <polyline className={css.brzeg} points={brzeg.map((p) => { const { x, y } = miejsce(p); return `${x},${y}`; }).join(' ')} />
