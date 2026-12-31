@@ -956,7 +956,7 @@
   "narzedzia/przegladarki/zamek.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/przyklady.mjs": {"anti-slop/require-readable-spacing":16,"repo/bez-komentarzy":5,"repo/dane-przez-granice":1,"typescript/no-unsafe-argument":3,"typescript/no-unsafe-assignment":47,"typescript/no-unsafe-call":21,"typescript/no-unsafe-member-access":95,"typescript/no-unsafe-return":5},
   "narzedzia/szybkosc/na-przemian.ts": {"repo/argumenty-z-nazwa":1},
-  "narzedzia/szybkosc/runda.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":2},
+  "narzedzia/szybkosc/runda.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/szybkosc/szybkosc.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/szybkosc/wersja-odniesienia.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/testy/bramka.test.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
