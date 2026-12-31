@@ -10,6 +10,7 @@ import { przegubNadPodpora, sztywnosc, type Wiez } from '../podpory.ts';
 import { podporaWBok, podporyWzdluz, type Plaszczyzna } from '../przekroj/kierunek.ts';
 import type { Tablica } from '../wyniki.ts';
 import { znajdzLuznaCzesc, znajdzMechanizm, type UkladZmienny } from './niezmiennosc.ts';
+import { plKrotko } from '../zapis.ts';
 
 /** Powód, dla którego belki nie da się policzyć. `opis` jest gotowy do pokazania użytkownikowi. */
 export type BladStatyki =
@@ -262,4 +263,13 @@ export function podzialSkrecania(model: Model): Podzial | null {
 
 export const blad = (b: BladStatyki): { ok: false; blad: BladStatyki } => ({ ok: false, blad: b });
 
-const liczba = (v: number): string => String(Math.round(v * 1000) / 1000).replace('.', ',');
+const liczba = (v: number): string => plKrotko(v, 3);
+
+export function przesloWMiejscu(model: Model, x: number): number | null {
+  const podzial = podzialZginania(model);
+
+  if (!podzial.ok) return null;
+  const nr = podzial.wartosc.przesla.findIndex(({ od, do: dokad }) => model.x[od]! <= x && x <= model.x[dokad]!);
+
+  return nr < 0 ? null : nr;
+}

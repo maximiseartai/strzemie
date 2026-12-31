@@ -73,7 +73,7 @@ export { nowaPodpora, ukladStatyczny, zmienUklad, type UkladStatyczny, type Ukla
 
 export { sztywnoscPodciagu, sztywnoscSlupa, type DwieSztywnosci, type Podciag, type Slup } from './statyka/sztywnosc-podpory.ts';
 
-export type { BladStatyki } from './statyka/uklad.ts';
+export { przesloWMiejscu, type BladStatyki } from './statyka/uklad.ts';
 
 export {
   liniaWplywu, najgorszeUstawienie, podSilaJednostkowa, rzedna, wynikZLinii,
@@ -172,5 +172,7 @@ export * from './slup/index.ts';
 export * from './plyta/index.ts';
 
 export * from './stopa/index.ts';
+
+export * from './tensor/index.ts';
 
 export { czegoNieSprawdza, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';

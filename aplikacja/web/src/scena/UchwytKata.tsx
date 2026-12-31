@@ -2,10 +2,12 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useRef } from 'react';
 import { Vector2, Vector3 } from 'three';
 import { zapis } from '../format.ts';
+import { gest } from '../ui/gest.ts';
 import type { Most } from './most.ts';
 import type { Obracane } from './obciazenia.ts';
 import css from './scena.module.css';
 import { naBelce, naEkran, type Cel } from './wskazanie.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 /** Miejsca, do których kąt sam wskakuje: w dół, w bok, w górę i dokładnie pomiędzy. */
 const MAGNES = 45;
@@ -89,13 +91,13 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
       if (!el?.offsetParent || !most.kamera) return;
       const { naEkranie: na, kat: k } = biezace.current;
       const p = na(k);
-      el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      el.style.transform = `translate(${zKropka(p.x)}px, ${zKropka(p.y)}px)`;
       el.style.visibility = 'visible';
       // Łuk po tej stronie, po której jest obciążenie: od pionu do poziomu i trochę dalej, żeby było widać, że się nie kończy.
       const strona = k < 0 ? -1 : 1;
       const [od, doo] = [-12, Math.max(102, Math.abs(k) + 12)];
       const kroki = Math.ceil((doo - od) / 4);
-      const napisz = (q: Vector2) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+      const napisz = (q: Vector2) => `${zKropka(q.x)} ${zKropka(q.y)}`;
       luk.current!.setAttribute('d', `M${Array.from({ length: kroki + 1 }, (_, i) => napisz(na(strona * (od + ((doo - od) * i) / kroki)))).join('L')}`);
       kreski.current!.setAttribute('d', [0, 45, 90].map((m) => `M${napisz(na(strona * m, 0.95 * obracane.promien))}L${napisz(na(strona * m, 1.05 * obracane.promien))}`).join(''));
       lacznik.current!.setAttribute('d', obracane.odSrodka < 0.99 * obracane.promien ? `M${napisz(na(k, obracane.odSrodka))}L${napisz(p)}` : '');
@@ -172,7 +174,7 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
       <svg className={css.luk} aria-hidden><path ref={luk} data-luk="" /><path ref={kreski} /><path ref={lacznik} /></svg>
       <div ref={kolko} className={css.przypiete}>
         <div
-          className={css.kolko} role="slider" tabIndex={0} aria-label={`${nazwa}, kąt od pionu`} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={kat} aria-valuetext={`${zapis(kat, 0)} stopni`}
+          ref={gest} className={css.kolko} role="slider" tabIndex={0} aria-label={`${nazwa}, kąt od pionu`} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={kat} aria-valuetext={`${zapis(kat, 0)} stopni`}
           onPointerDown={naWcisniecie} onPointerMove={naRuch} onPointerUp={() => pusc(false)} onPointerCancel={() => pusc(true)} onLostPointerCapture={() => pusc(false)}
           onKeyDown={naKlawisz} onKeyUp={(e) => { if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End') onKoniec(kat); }}
         />

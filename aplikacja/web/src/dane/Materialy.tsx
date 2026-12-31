@@ -32,7 +32,7 @@ export default function Materialy() {
       <PoleWyboru nazwa="Stal strzemion" wartosc={m.stalStrzemion} opcje={OPCJE_STALI} uwagi="materialy.stalStrzemion" onZmiana={(stalStrzemion) => zmienRaz(zMaterialami({ stalStrzemion }))} />
       {stalGatunku(m.stalPodluzna).dawna || stalGatunku(m.stalStrzemion).dawna
         ? <p className={css.dopisek}>Dawny gatunek, tylko do oceny istniejących belek.</p> : null}
-      <Wiecej pola={['materialy.betonZBadan', 'srodowisko.ekspozycja', 'srodowisko.okresUzytkowania', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia', 'materialy.cement', 'materialy.rodzajKruszywa', 'materialy.kruszywo', 'materialy.ciezar']}>
+      <Wiecej nazwa="Środowisko i skład betonu" pola={['materialy.betonZBadan', 'srodowisko.ekspozycja', 'srodowisko.okresUzytkowania', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia', 'materialy.cement', 'materialy.rodzajKruszywa', 'materialy.kruszywo', 'materialy.ciezar']}>
         <BetonZOdwiertow m={m} />
         <PoleWyboru nazwa="Ekspozycja" wartosc={sr.ekspozycja} opcje={OPCJE_EKSPOZYCJI} uwagi="srodowisko.ekspozycja" onZmiana={(ekspozycja) => zmienRaz(zeSrodowiskiem({ ekspozycja }))} />
         {RODZAJE_DODATKOWE.map(({ przedrostek, nazwa }) => {

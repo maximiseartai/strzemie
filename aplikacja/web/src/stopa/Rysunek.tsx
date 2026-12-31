@@ -1,6 +1,6 @@
 /** Stopa w przestrzeni: bryła z naciskiem gruntu pod spodem, a na niej siła, krawędzie, słup i obręcz przebicia do chwycenia. */
 import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
-import { Maximize } from 'lucide-react';
+import { Eye, Maximize } from 'lucide-react';
 import { Legenda } from '../scena/Legenda.tsx';
 import { RAMPA } from '../scena/mapy.ts';
 import cssSceny from '../scena/scena.module.css';
@@ -107,7 +107,7 @@ function Podpis({ o, telefon }: { o: Obraz; telefon: boolean }) {
   const nazwa = zestawy.length > 1 ? `${zestawy[k.zestaw]!.nazwa}, ${k.nazwa}` : k.nazwa;
   return (
     <div className={css.podpis}>
-      <button type="button" className={css.kombinacja} title="Zmień kombinację" onClick={() => pokazPanel('widok')}>{nazwa}</button>
+      <button type="button" className={css.kombinacja} title="Zmień kombinację" onClick={() => pokazPanel('widok')}><Eye size={16} aria-hidden />{nazwa}</button>
       <Legenda
         nazwa={telefon ? '' : 'Nacisk gruntu'} skala={{ tytul: 'Nacisk gruntu', wielkosc: 'nacisk', kolory: RAMPA, slowoDol: null, slowoGora: null, dol: 0, gora: skala, ponad: 'Więcej, niż wytrzyma grunt' }}
         znacznik={null} przekracza={o.granica !== null && o.odpor.max > o.granica} onKlik={() => pokazPanel('widok')}

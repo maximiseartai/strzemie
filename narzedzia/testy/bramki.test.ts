@@ -1,12 +1,16 @@
+import { readFile } from 'node:fs/promises';
+
 import { afterAll, describe, it } from 'vitest';
+
+import { ODSTEP } from '../lint/odstepy.ts';
+import { REGULY_STYLU } from '../lint/podstawa.ts';
+import { REGULY } from '../oxlint/repo/index.ts';
 
 import { DLUG, konfiguracja, posprzataj, probneRepo, repoZDlugiem } from './proba-repo.ts';
 
 const STARY = 'pakiety/stary.ts';
 
 const NOWY = 'pakiety/nowy.ts';
-
-const EKRAN = 'aplikacja/web/src/uklad/Plotno.tsx';
 
 const JEDEN_KOMENTARZ = '// powód\nexport const a = 1;\n';
 
@@ -27,34 +31,16 @@ afterAll(posprzataj);
 describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
   const proby: readonly (readonly [string, string, string, string])[] = [
     ['komentarz w TypeScripcie', NOWY, JEDEN_KOMENTARZ, 'repo/bez-komentarzy, jest 1, wolno 0'],
-    ['opis JSDoc', NOWY, '/** opis */\nexport const a = 1;\n', 'repo/bez-komentarzy'],
-    ['komentarz w JSX', 'aplikacja/nowy.tsx', 'export const A = () => <p>{/* x */}</p>;\n', 'repo/bez-komentarzy'],
     ['komentarz w CSS', 'aplikacja/nowy.css', 'a { color: red; } /* x */\n', 'repo/bez-komentarzy'],
     ['komentarz w YAML', '.github/workflows/nowy.yml', 'a: 1 # x\n', 'repo/bez-komentarzy'],
     ['dyrektywa Oxlinta', NOWY, `/* ${WYLACZ_OXLINT} */\nexport const a = 1;\n`, 'repo/dyrektywa-lintu'],
     ['dyrektywa ESLinta nie ukrywa uwag', NOWY, `/* ${WYLACZ_ESLINT} */\ndebugger;\n`, 'no-debugger'],
-    ['własny limit czasu testu', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit.each([1, 2])('x %i', () => {}, 60_000);\n", 'repo/jeden-limit-czasu'],
-    ['własny limit czasu w opcjach', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit('x', { timeout: 60_000 }, () => {});\n", 'repo/jeden-limit-czasu'],
-    ['zwijana część z Base UI poza wspólnym komponentem', EKRAN, "import { Collapsible } from '@base-ui/react/collapsible';\n\nexport const a = Collapsible;\n", 'repo/jedno-zwijanie'],
-    ['zwijana lista z Base UI poza wspólnym komponentem', EKRAN, "import { Accordion } from '@base-ui/react/accordion';\n\nexport const a = Accordion;\n", 'repo/jedno-zwijanie'],
     ['układ, który jedzie pod palcem', 'aplikacja/nowy.css', '.a {\n  transition:\n    opacity 200ms,\n    height 200ms;\n}\n', 'repo/uklad-bez-ruchu'],
-    ['drugi axe', 'aplikacja/web/e2e/nowy.test.ts', "import { AxeBuilder } from '@axe-core/playwright';\n\nexport const a = AxeBuilder;\n", 'repo/jeden-axe'],
-    ['drugi axe wczytany w trakcie', 'aplikacja/web/e2e/nowy.test.ts', "export const a = import('axe-core');\n", 'repo/jeden-axe'],
-    [
-      'ekran, który gubi ostrzeżenia rachunku',
-      'aplikacja/web/src/nowy.ts',
-      "import { policzUklad, type Uklad } from '@strzemie/uklady';\n\nexport const stoi = (u: Uklad) => policzUklad(u).ok;\n",
-      'repo/ostrzezenia-rachunku',
-    ],
-    ['druga kamera: kółko', EKRAN, "document.body.addEventListener('wheel', () => {}, { passive: false });\n", 'repo/jedna-kamera'],
-    ['druga kamera: kółko w React', EKRAN, 'export const A = () => <div onWheel={() => {}} />;\n', 'repo/jedna-kamera'],
-    ['druga kamera: sterowanie z three.js', EKRAN, "import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';\n\nexport const b = OrbitControls;\n", 'repo/jedna-kamera'],
-    ['druga kamera: ruch poza prawem', EKRAN, "import { useKamera } from '../kamera/ekran.ts';\n\nuseKamera.setState({ cx: 0 });\n", 'repo/jedna-kamera'],
-    ['druga kamera: własne prawo ruchu', EKRAN, "import { RuchKamery } from '../kamera/prawo.ts';\n\nexport const ruch = new RuchKamery();\n", 'repo/jedna-kamera'],
     ['1001 wierszy', NOWY, plikOWierszach(1001), 'max-lines, jest 1001, wolno 0'],
     ['badania w repo', 'research/30-nowe.md', '# x\n', 'repo/wiedza-poza-repo'],
     ['nieznany typ pliku', '.eslintignore', 'pakiety\n', 'repo/nieznany-plik'],
     ['błąd składni', NOWY, 'const = ;\n', 'oxlint/blad'],
+    ...Object.entries(REGULY).flatMap(([id, { zle }]) => zle.map(({ nazwa, plik, tresc }) => [nazwa, plik, tresc, `repo/${id}`] as const)),
   ];
 
   for (const [nazwa, plik, tresc, powod] of proby) {
@@ -72,6 +58,17 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
 
       expect((await repo.zapiszDlug()).kod).toBe(1);
       expect(await repo.czytaj(DLUG)).toBe(dlug);
+    });
+  }
+});
+
+describe('każda reguła z narzedzia/oxlint/repo/reguly', () => {
+  for (const [nazwa, { zle }] of Object.entries(REGULY)) {
+    it(`${nazwa} jest włączona i ma przykład złego kodu`, async ({ expect }) => {
+      const { rules } = JSON.parse(await readFile(new URL('../../.oxlintrc.json', import.meta.url), 'utf8'));
+
+      expect(rules).toHaveProperty([`repo/${nazwa}`], 'error');
+      expect(zle.length).toBeGreaterThan(0);
     });
   }
 });
@@ -232,6 +229,26 @@ describe.concurrent('dług można założyć tylko tam, gdzie go nie było', () 
     expect((await repo.lint()).kod).toBe(0);
     await repo.zapisz({ [STARY]: '// powód\nexport const a = 1 as number; // drugi\n' });
     expect((await repo.zapiszDlug()).kod).toBe(1);
+  });
+});
+
+describe.concurrent('reguły stylu mają ten sam dług co reszta', () => {
+  const STYL = 'aplikacja/web/src/a.css';
+
+  const ZLY_STYL = '.a { margin: 3px; }\n';
+
+  it('nowe zakładają dług, a gdy są już w podstawie, ten dług nie rośnie', async ({ expect }) => {
+    const repo = await repoZDlugiem({ [STARY]: CZYSTY });
+
+    await repo.zapisz({ [REGULY_STYLU]: `export const ODSTEP = '${ODSTEP}';\n`, [STYL]: ZLY_STYL });
+    expect((await repo.zapiszDlug()).kod).toBe(0);
+    const zRegulami = await repo.commit();
+
+    expect((await repo.lint(zRegulami)).kod).toBe(0);
+    await repo.zapisz({ [STYL]: `${ZLY_STYL}${ZLY_STYL}` });
+    expect((await repo.lint(zRegulami)).wyjscie).toContain(`${ODSTEP}, jest 2, wolno 1`);
+    await repo.zapisz({ [DLUG]: JSON.stringify({ [STYL]: { [ODSTEP]: 2 } }) });
+    expect((await repo.lint(zRegulami)).wyjscie).toContain('zapisano 2, a wcześniej było 1');
   });
 });
 

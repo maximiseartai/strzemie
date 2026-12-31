@@ -15,25 +15,22 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.glowny {
-  touch-action: pan-y;
-}
 
 /* ---- Lewy pasek ---- */
 
 .gora {
   display: grid;
-  gap: var(--o-3);
-  padding: var(--o-3) var(--brzeg) var(--o-3);
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-grupy);
 }
 .pytanie {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .odpowiedz {
   display: grid;
   justify-items: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .zdanie {
   font-size: var(--t-3);
@@ -46,7 +43,7 @@
 }
 .zywe {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
@@ -66,72 +63,26 @@
   font-size: var(--t-2);
 }
 
-.dane {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-}
-.dane:has(+ .dane) {
-  border-bottom: 0;
-}
-.grupa {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-}
-.grupa h2 button {
-  display: flex;
-  align-items: center;
-  gap: var(--o-2);
-  width: 100%;
-  min-height: var(--wiersz);
-  padding: 0 var(--brzeg);
-  border: 0;
-  background: transparent;
-  font-weight: 400;
-  text-align: left;
-}
-.grupa h2 button[data-panel-open] {
-  font-weight: 600;
-}
-.grupa h2 svg:first-child {
-  flex-shrink: 0;
-  width: var(--znak);
-  height: var(--znak);
-  color: var(--tekst-2);
-}
-.streszczenie {
-  flex: 1;
-  overflow: hidden;
-  color: var(--tekst-2);
-  font-family: var(--kroj-waski);
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.trescGrupy {
-  display: grid;
-  gap: var(--o-2);
-  padding: var(--o-1) var(--brzeg) var(--o-3);
-}
-.trescGrupy p {
+.dane p {
   color: var(--tekst-2);
 }
 .profil {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .grupaPretow {
   display: grid;
-  gap: var(--o-2);
-  padding-top: var(--o-2);
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  gap: var(--odstep-kontrolki);
+  padding-top: var(--odstep-kontrolki);
+  border-top: var(--linia);
 }
 .grupaPretow header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
 }
 .grupaPretow h3 span {
@@ -143,18 +94,23 @@
 }
 .naprezenieGrupy {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .powrot {
-  padding: var(--o-2) var(--brzeg);
+  padding: var(--odstep-kontrolki) var(--brzeg);
 }
 .zapis {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 6rem;
-  gap: var(--o-2);
-  padding: var(--o-3) var(--brzeg);
+  gap: var(--odstep-kontrolki);
+  padding: var(--odstep-grupy) var(--brzeg);
 }
-.zapis h2 {
+.zapisMacierzy {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+  padding: var(--odstep-grupy) var(--brzeg);
+}
+:is(.zapis, .zapisMacierzy) h2 {
   grid-column: 1 / -1;
   color: var(--tekst-2);
   font-weight: 400;
@@ -177,11 +133,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-2) var(--o-4);
+  gap: var(--odstep-kontrolki) var(--odstep-czesci);
 }
 .wypadkowa figcaption {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-width: 0;
 }
 .skladowa,
@@ -226,10 +182,6 @@
   outline: 0;
   cursor: grab;
 }
-.punkt,
-.silaX {
-  touch-action: none;
-}
 .punkt[data-trzymany],
 .silaX[data-trzymany] {
   cursor: grabbing;
@@ -262,20 +214,21 @@
   top: clamp(0px, calc(var(--y) + 14px), calc(100% - var(--ile) * 1.75rem));
   left: clamp(0px, calc(var(--x) + 14px), calc(100% - 15rem));
   display: grid;
-  justify-items: start;
   border-radius: var(--r);
   background: var(--tlo);
+  box-shadow: var(--ramka);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
 }
 .odczyt button {
   min-height: 1.5rem;
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: transparent;
   color: var(--tekst-2);
+  text-align: left;
   white-space: nowrap;
 }
 .odczyt button[aria-pressed='true'] {
@@ -287,8 +240,8 @@
 }
 .powiekszenie {
   position: absolute;
-  top: var(--o-1);
-  right: var(--o-1);
+  top: var(--odstep-rzeczy);
+  right: var(--odstep-rzeczy);
   display: flex;
   align-items: center;
   color: var(--tekst-2);
@@ -378,7 +331,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   padding-right: var(--brzeg);
 }
 .polePreta {
@@ -447,8 +400,8 @@
 .mapa {
   display: grid;
   justify-items: center;
-  gap: var(--o-1);
-  padding-top: var(--o-3);
+  gap: var(--odstep-rzeczy);
+  padding-top: var(--odstep-grupy);
 }
 .mapa svg {
   max-width: 100%;
@@ -515,6 +468,51 @@
   stroke: var(--tekst-2);
   stroke-dasharray: 4 4;
 }
+.krokiTarcz {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+  max-width: 48rem;
+}
+.nazwaTarczy circle {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.nazwaTarczy text {
+  fill: var(--tekst);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-weight: 600;
+}
+.pretRittera,
+.trzonRittera {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 3;
+}
+.trzonRittera {
+  stroke-width: 2;
+}
+.grotRittera {
+  fill: var(--tekst);
+}
+.silaRittera[data-szukana] path {
+  stroke: var(--dane-3);
+}
+.silaRittera[data-szukana] .grotRittera {
+  fill: var(--dane-3);
+}
+.liniaRittera {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-dasharray: 7 4;
+}
+.punktRittera circle {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
 .kreskaPrzekroju {
   stroke: var(--chwyt);
   stroke-width: 2;
@@ -547,9 +545,9 @@
   position: absolute;
   top: clamp(0px, calc(var(--y) + 42px), calc(100% - 4rem));
   left: clamp(0px, calc(var(--x) + 24px), calc(100% - 8rem));
-  padding: var(--o-1) var(--o-2);
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki);
   border-radius: var(--r);
-  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  background: var(--tlo);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
@@ -557,7 +555,7 @@
 }
 .odczytPrzekroju > div {
   display: flex;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .odczytPrzekroju dt {
   width: 0.75rem;
@@ -568,42 +566,88 @@
 }
 .rownaniaReakcji {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   width: min(100%, 48rem);
 }
 .rownaniaReakcji li {
   display: grid;
   grid-template-columns: 6rem minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: var(--o-1) var(--o-3);
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
 }
 .rownaniaReakcji li > div {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
+  min-width: 0;
+}
+.reakcjeStanow {
+  display: grid;
+  gap: var(--odstep-grupy);
+}
+:global(.stan-P),
+:global(.stan-1),
+:global(.stan-2),
+:global(.stan-3),
+:global(.stan-4) {
+  border-bottom: 3px solid var(--dane-3);
+}
+:global(.stan-1) {
+  border-color: var(--sciskanie);
+}
+:global(.stan-2) {
+  border-bottom: 3px dashed var(--rozciaganie);
+}
+:global(.stan-3) {
+  border-bottom: 4px double var(--dane-2);
+}
+:global(.stan-4) {
+  border-bottom: 3px dotted var(--tekst-2);
+}
+.linijka {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
+  align-items: center;
+  max-width: 48rem;
+}
+.spr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
+  align-items: baseline;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--odstep-kontrolki) var(--odstep-grupy);
+  border: 1px solid var(--tekst);
+  border-radius: var(--r);
+}
+.spr > div {
+  display: grid;
+  gap: var(--odstep-rzeczy);
   min-width: 0;
 }
 .wynikiReakcji {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-1) var(--o-4);
+  gap: var(--odstep-rzeczy) var(--odstep-czesci);
 }
 .pretyZWzorami {
   display: grid;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
   width: min(100%, 48rem);
 }
 .pretyZWzorami header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   /* Przycisk jest tylko przy wybranym pręcie, a wiersze pod nim mają stać. */
   min-height: var(--cel);
 }
 .pretyZWzorami h4 button,
 .pary button:not(:has(:global(.katex))) {
   min-height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
@@ -718,7 +762,7 @@
   stroke-dasharray: 2 3;
 }
 .rezonans {
-  padding: 0 var(--brzeg) var(--o-3);
+  padding: 0 var(--brzeg) var(--odstep-grupy);
 }
 .rezonans figcaption span {
   color: var(--tekst-2);
@@ -743,6 +787,9 @@
 .punktKrzywej {
   fill: var(--dane-3);
 }
+.wyborStrefy {
+  width: min(100%, 18rem);
+}
 .wStrefie {
   color: var(--zle);
 }
@@ -754,7 +801,7 @@
 .wierszMasy {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .wierszMasy > :first-child {
   flex: 1;
@@ -764,7 +811,7 @@
 
 .kroki {
   container: kroki / inline-size;
-  padding: 0 var(--brzeg) var(--o-5);
+  padding: 0 var(--brzeg) var(--odstep-konca);
 }
 .nadKrokami {
   position: sticky;
@@ -773,8 +820,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-2) var(--o-3);
-  padding: var(--o-2) 0;
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
+  padding: var(--odstep-kontrolki) 0;
   background: var(--tlo);
 }
 .nadKrokami p {
@@ -786,19 +833,19 @@
 }
 .krok {
   scroll-margin-top: 3.5rem;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .krok:last-child {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .naglowekKroku {
   display: grid;
   grid-template-columns: 1.5rem minmax(0, auto) minmax(0, 1fr) 1rem;
   align-items: center;
-  gap: 0 var(--o-2);
+  gap: 0 var(--odstep-kontrolki);
   width: 100%;
   min-height: 3rem;
-  padding: var(--o-2) 0;
+  padding: var(--odstep-kontrolki) 0;
   border: 0;
   background: transparent;
   font-weight: 400;
@@ -842,9 +889,9 @@
 .trescKroku {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   justify-items: start;
-  padding: var(--o-1) 0 var(--o-4) calc(var(--o-4) + var(--o-2));
+  padding: var(--odstep-rzeczy) 0 var(--odstep-czesci) calc(var(--odstep-czesci) + var(--odstep-kontrolki));
 }
 .trescKroku > * {
   max-width: 100%;
@@ -864,12 +911,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-2) var(--o-3);
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
 }
 .zgadnij > div:first-child {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .zgadnij > div:first-child > div {
   width: var(--pole);
@@ -880,7 +927,7 @@
 .litery {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-1) var(--o-4);
+  gap: var(--odstep-rzeczy) var(--odstep-czesci);
   padding: 0;
   list-style: none;
 }
@@ -889,9 +936,9 @@
 }
 .uklad {
   display: grid;
-  gap: var(--o-2);
-  padding-left: var(--o-3);
-  border-left: 1px solid var(--tekst);
+  gap: var(--odstep-kontrolki);
+  padding-left: var(--odstep-grupy);
+  border-left: var(--linia-mocna);
 }
 
 .blokadyRysunku path {
@@ -901,7 +948,7 @@
 .umowa {
   display: grid;
   justify-items: start;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .umowa svg {
   max-width: 100%;
@@ -930,7 +977,7 @@
 .stany {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .stany {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
@@ -941,7 +988,7 @@
 .mnozenie {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   justify-items: start;
 }
 .mnozenie > .dwaWykresy {
@@ -959,7 +1006,7 @@
 }
 figure > figcaption {
   display: flex;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   align-items: baseline;
 }
 .stany figcaption > span:nth-child(2) {
@@ -1036,7 +1083,7 @@ figure > figcaption {
   border-collapse: collapse;
 }
 :is(.figury, .tabela, .skladniki) :is(th, td) {
-  padding: var(--o-1) var(--o-2);
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki);
   font-weight: 400;
   text-align: right;
   white-space: nowrap;
@@ -1049,10 +1096,10 @@ figure > figcaption {
   color: var(--tekst-2);
 }
 :is(.figury, .tabela, .skladniki) tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .figury tfoot tr {
-  border-top: 1px solid var(--tekst);
+  border-top: var(--linia-mocna);
 }
 :is(.figury, .skladniki) small {
   color: var(--tekst-2);
@@ -1064,7 +1111,7 @@ figure > figcaption {
 .figury button {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
   padding: 0;
   border: 0;
@@ -1081,13 +1128,19 @@ figure > figcaption {
   line-height: 1;
   place-items: center;
 }
+.figury button > b {
+  font-weight: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-underline-offset: 0.25em;
+}
 .figury tr[data-czynna] button > span {
   background: var(--dane-3);
   color: var(--tlo);
 }
 .tabela td button {
   min-height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
@@ -1108,7 +1161,7 @@ figure > figcaption {
   border-collapse: collapse;
 }
 .macierz :is(th, td) {
-  padding: var(--o-1) var(--o-2);
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
   text-align: right;
@@ -1119,10 +1172,10 @@ figure > figcaption {
   color: var(--tekst-2);
 }
 .macierz tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .macierz :is(th, td):nth-last-child(2) {
-  border-left: 1px solid var(--tekst);
+  border-left: var(--linia-mocna);
 }
 .macierz td small {
   display: block;
@@ -1144,7 +1197,7 @@ figure > figcaption {
 }
 .tabela th button {
   min-height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
@@ -1158,11 +1211,11 @@ figure > figcaption {
 .wybory {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .wybory button,
 .pary button {
-  padding: var(--o-2);
+  padding: var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
@@ -1174,7 +1227,7 @@ figure > figcaption {
 .niewiadome {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--o-3);
+  gap: 0 var(--odstep-grupy);
 }
 :is(.wybory, .pary) button[aria-pressed='true'] {
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
@@ -1182,16 +1235,11 @@ figure > figcaption {
 .pary {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .naglowekKroku:not([data-disabled]):hover .tytulKroku,
-  .grupa h2 button:hover > span:first-of-type {
-    text-decoration: underline;
-    text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
-    text-underline-offset: 0.25em;
-  }
   :is(.wybory, .pary, .odczyt, .tabela td, .tabela th) button:hover {
     background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }
@@ -1226,8 +1274,8 @@ figure > figcaption {
     position: static;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--o-1);
-    margin: 0 var(--brzeg) var(--o-3);
+    gap: var(--odstep-rzeczy);
+    margin: 0 var(--brzeg) var(--odstep-grupy);
   }
   .odczyt button {
     min-height: var(--cel);
@@ -1238,8 +1286,8 @@ figure > figcaption {
     position: static;
     display: flex;
     justify-content: space-between;
-    margin: 0 var(--brzeg) var(--o-3);
-    padding: var(--o-2);
+    margin: 0 var(--brzeg) var(--odstep-grupy);
+    padding: var(--odstep-kontrolki);
   }
   .arkusz {
     position: relative;
@@ -1280,9 +1328,24 @@ figure > figcaption {
     overflow: visible;
   }
   :is(.figury, .skladniki) :is(th, td) {
-    padding-inline: var(--o-1);
+    padding-inline: var(--odstep-rzeczy);
   }
   .figury button {
-    gap: var(--o-1);
+    gap: var(--odstep-rzeczy);
   }
+}
+.maleNiewiadome {
+  width: min(100%, 26rem);
+}
+.poleLinii {
+  fill: color-mix(in oklab, var(--dane-1) 50%, var(--tlo));
+}
+.liniaWplywu {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.dwaStany {
+  padding-top: var(--odstep-grupy);
 }

@@ -1,5 +1,6 @@
 /** Własności betonu wg tablicy 3.1 PN-EN 1992-1-1 i stali zbrojeniowej. MPa, odkształcenia bezwymiarowe. */
 import type { BetonZBadan, GatunekStali, KlasaBetonu, KlasaCementu, RodzajKruszywa } from './schemat.ts';
+import { plKrotko } from './zapis.ts';
 
 export interface Beton {
   /** null = beton o zmierzonej wytrzymałości, bez klasy. */
@@ -67,7 +68,7 @@ export const zmierzoneFck = (b: BetonZBadan): number => betonZeSredniej(zmierzon
 export const betonZBadan = (b: BetonZBadan): Beton => betonZeSredniej(Math.min(zmierzonaSrednia(b), NAJMOCNIEJSZY_BETON + 8));
 
 /** Do zdań na ekranie: „C30/37” albo „o f_ck = 14 MPa”, gdy klasy nie ma. */
-export const nazwaBetonu = ({ klasa, fck }: Beton): string => klasa ?? `o f_ck = ${String(Math.round(fck * 10) / 10).replace('.', ',')} MPa`;
+export const nazwaBetonu = ({ klasa, fck }: Beton): string => klasa ?? `o f_ck = ${plKrotko(fck, 1)} MPa`;
 
 /** Ile razy sztywniejszy jest beton z kruszywem z danej skały niż z kwarcytem, 3.1.3(2). */
 export const SZTYWNOSC_KRUSZYWA: Record<RodzajKruszywa, number> = { kwarcyt: 1, wapien: 0.9, piaskowiec: 0.7, bazalt: 1.2 };

@@ -5,6 +5,7 @@
 import { najgorszyUkladStanu, nowyProjekt, zbudujModel, type Model, type Parametry, type Przypadek, type StanKombinacji } from '@strzemie/silnik';
 import type { SilySztuki } from './sily.ts';
 import type { Skladanie } from './schemat.ts';
+import { pl } from '@strzemie/silnik/zapis';
 
 export type IdZestawu = 'Nmax' | 'Mmax' | 'Mmin';
 
@@ -80,7 +81,7 @@ export function zawyzenie(przekroje: NonNullable<SilySztuki['przekroje']>, param
 
 /** Jedno zdanie do pokazania przy słupie. */
 export function zdanieZawyzenia({ zajecia, uklad, udzial }: Zawyzenie): string {
-  const kN = (v: number) => `${v.toFixed(0)} kN`;
+  const kN = (v: number) => `${pl(v)} kN`;
   if (Math.abs(udzial) < 0.005) return `Suma największych reakcji i jeden układ obciążeń dają tyle samo: ${kN(zajecia)}.`;
-  return `Suma największych reakcji to ${kN(zajecia)}, ale nie występują one naraz. Z jednego układu obciążeń wychodzi ${kN(uklad)}, więc suma ${udzial > 0 ? 'zawyża' : 'zaniża'} siłę o ${(Math.abs(udzial) * 100).toFixed(udzial < 0.095 ? 1 : 0).replace('.', ',')}%.`;
+  return `Suma największych reakcji to ${kN(zajecia)}, ale nie występują one naraz. Z jednego układu obciążeń wychodzi ${kN(uklad)}, więc suma ${udzial > 0 ? 'zawyża' : 'zaniża'} siłę o ${pl(Math.abs(udzial) * 100, udzial < 0.095 ? 1 : 0)}%.`;
 }

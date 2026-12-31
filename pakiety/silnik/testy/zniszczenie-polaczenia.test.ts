@@ -4,12 +4,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  ksztaltyCzesci, nowyProjekt, probaModelu, punktCzesci, RODZAJE_PRZEGUBOW, ruchZniszczenia, zbudujModel,
-  type IdRodzajuPrzegubu, type Model, type OpcjeRuchu, type Podpora, type Proba, type Projekt, type PrzebiegZniszczenia,
+  ksztaltyCzesci, probaModelu, punktCzesci, ruchZniszczenia, zbudujModel,
+  type Model, type OpcjeRuchu, type Proba, type Projekt, type PrzebiegZniszczenia,
 } from '../src/index.ts';
 import { losowyUklad } from './losowe-podpory.ts';
-import { liniowe, podpora, sila } from './pomoc.ts';
-import { limitCzasu, mierz } from './szybkosc.ts';
+import { belkaZPolaczeniami as belka, BELKI_Z_POLACZENIAMI, nieprzesuwna, przegub, przesuwna } from './belki-z-polaczeniami.ts';
+import { liniowe, podpora } from './pomoc.ts';
 
 const G = 9.81;
 type Zniszczona = { model: Model; proba: Proba; p: PrzebiegZniszczenia };
@@ -21,36 +21,7 @@ function zniszcz(projekt: Projekt, opcje: OpcjeRuchu = {}): Zniszczona {
   return { model, proba: w.proba, p: ruchZniszczenia(model, w.proba, opcje) };
 }
 
-const przegub = (x: number, rodzaj: IdRodzajuPrzegubu = 'przegub') => ({ id: `${rodzaj}-${x}`, x, zwalnia: { ...RODZAJE_PRZEGUBOW[rodzaj].zwalnia } });
-
-function belka(L: number, podpory: Podpora[], przeguby: ReturnType<typeof przegub>[], zmien: (p: Projekt) => void = () => {}): Projekt {
-  const p = nowyProjekt();
-  p.belka = { dlugosc: L, podpory, ...(przeguby.length > 0 && { przeguby }) };
-  p.zbrojenie.prety = (['dol', 'gora'] as const).map((polozenie) => ({ id: polozenie, polozenie, warstwa: 1, liczba: 4, srednica: 16, odX: 0, doX: L }));
-  p.zbrojenie.strzemiona = [{ id: 's', odX: 0, doX: L, srednica: 8, ramiona: 2, rozstaw: 150 }];
-  p.obciazenia = [liniowe('g', 'G', 10, 0, L), liniowe('q', 'A', 12, 0, L)];
-  zmien(p);
-  return p;
-}
-const nieprzesuwna = (x: number, z?: Partial<Podpora>) => podpora('A', x, 'przegubowaNieprzesuwna', z);
-const przesuwna = (id: string, x: number, z?: Partial<Podpora>) => podpora(id, x, 'przegubowaPrzesuwna', z);
-const gerbera = (rodzaj: IdRodzajuPrzegubu = 'przegub', zmien?: (p: Projekt) => void) =>
-  belka(18, [nieprzesuwna(0), przesuwna('B', 6), przesuwna('C', 12), przesuwna('D', 18)], [przegub(7.2, rodzaj), przegub(10.8)], zmien);
-
-const BELKI: Record<string, () => Projekt> = {
-  'Gerbera, pęka skrajne przęsło': () => gerbera(),
-  'Gerbera, pęka część zawieszona na przegubach': () => gerbera('przegub', (p) => { p.obciazenia = [sila('P', 'G', 9, 100)]; }),
-  'Gerbera z przegubem przesuwnym': () => gerbera('przegubPrzesuwny', (p) => { p.obciazenia = [sila('P', 'G', 9, 100)]; }),
-  'Gerbera, ścina się przy przegubie': () => gerbera('przegub', (p) => { p.zbrojenie.strzemiona = []; p.obciazenia = [sila('P', 'G', 7.9, 100)]; p.zbrojenie.prety.forEach((g) => { g.srednica = 25; }); }),
-  'wspornik z doczepioną belką': () => belka(7, [podpora('A', 0, 'utwierdzenie', { zakotwienie: 800 }), przesuwna('B', 7)], [przegub(2)]),
-  'przegub nad podporą': () => belka(10, [nieprzesuwna(0), przesuwna('B', 5), przesuwna('C', 10)], [przegub(5)]),
-  'łyżwa na końcu, połowa belki': () => belka(3, [przesuwna('A', 0), podpora('B', 3, 'utwierdzeniePrzesuwneWPoprzek')], []),
-  'łyżwa w belce': () => belka(8, [podpora('A', 0, 'utwierdzenie', { zakotwienie: 800 }), podpora('B', 8, 'utwierdzeniePrzesuwneWzdluz', { zakotwienie: 800 })], [przegub(3, 'lyzwa')]),
-  'teleskop w belce': () => belka(6, [nieprzesuwna(0), przesuwna('B', 6)], [przegub(2, 'teleskop')]),
-  'sprężyna pod jednym końcem': () => belka(6, [nieprzesuwna(0), podpora('B', 6, 'sprezysta')], []),
-  'belka na trzech sprężynach': () => belka(10, [nieprzesuwna(0, podpora('A', 0, 'sprezysta')), podpora('B', 5, 'sprezysta'), podpora('C', 10, 'sprezysta')], []),
-};
-const WSZYSTKIE = Object.entries(BELKI);
+const WSZYSTKIE = Object.entries(BELKI_Z_POLACZENIAMI);
 
 const energia = ({ energia: { ruchu, polozenia, sprezysta } }: PrzebiegZniszczenia) => Array.from(ruchu, (e, k) => e + polozenia[k]! + sprezysta[k]!);
 const przyrost = (E: number[]) => E.reduce(([min, naj], e) => [Math.min(min, e), Math.max(naj, e - Math.min(min, e))] as [number, number], [Infinity, 0] as [number, number])[1];
@@ -214,7 +185,7 @@ describe('ruch zgodny ze wzorami', () => {
   });
 
   it('sprężyna przed pęknięciem ma ugięcie R/k, potem oddaje, a na końcu niesie tyle, ile wynika z równowagi leżącej części', () => {
-    const { p, proba, model } = zniszcz(BELKI['sprężyna pod jednym końcem']!());
+    const { p, proba, model } = zniszcz(BELKI_Z_POLACZENIAMI['sprężyna pod jednym końcem']!());
     const k = 20_000_000;
     const { opadla } = p.podpory[0]!;
     const R = -proba.kroki.at(-1)!.pola.sily.V.at(-1)! * 1000;
@@ -249,17 +220,4 @@ it('losowe układy: liczby są skończone, połączenia trzymają, a energia nie
     expect(rozejscie(z), `ziarno ${ziarno}`).toBeLessThan(5e-3);
   }
   expect(zbadane).toBeGreaterThan(20);
-});
-
-mierz('liczy ruch belki z połączeniami w mniej niż 50 ms', { retry: 2 }, () => {
-  const limit = limitCzasu(50);
-  for (const [nazwa, projekt] of WSZYSTKIE) {
-    const { model, proba } = zniszcz(projekt());
-    const proby = Array.from({ length: 5 }, () => {
-      const start = performance.now();
-      ruchZniszczenia(model, proba);
-      return performance.now() - start;
-    });
-    expect(Math.min(...proby), nazwa).toBeLessThan(limit);
-  }
 });

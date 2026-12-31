@@ -5,6 +5,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ladnaLiczba, podzialki, type Zakres } from '../wykresy/skala.ts';
 import { zapis } from '../format.ts';
+import { gest, gestWBok } from '../ui/gest.ts';
 import { NAJWYZSZA, SZEROKOSCI, WYSOKOSCI } from './siatka.ts';
 import { ocenaWariantu } from './praca.ts';
 import { RysunekPrzekroju } from './RysunekPrzekroju.tsx';
@@ -12,6 +13,7 @@ import { klasa, wartosc, wymiary } from './slowa.ts';
 import { ogranicz, useZnajdz, type Kryterium, type Ograniczenia, type Wskazany } from './stan.ts';
 import { klucz, type Punkt } from './wybor.ts';
 import css from './wykres.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const BRZEG = { lewy: 56, prawy: 16, gora: 40, dol: 48 } as const;
 const NAJNIZSZA = WYSOKOSCI[0]!;
@@ -51,7 +53,7 @@ function ile(p: Punkt, kryterium: Kryterium): { slownie: string; liczba: string 
   return { slownie: `${o ? '' : 'około '}${wartosc(y, kryterium)}`, liczba: zapis(y, 0) };
 }
 
-const kropki = (t: readonly { x: number; y: number }[]): string => t.map(({ x, y }) => `M${x.toFixed(1)} ${y.toFixed(1)}h.01`).join('');
+const kropki = (t: readonly { x: number; y: number }[]): string => t.map(({ x, y }) => `M${zKropka(x)} ${zKropka(y)}h.01`).join('');
 const wskaz = (p: Punkt): void => useZnajdz.setState({ wskazany: klucz(p) });
 
 export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przykladowe, brzeg, wybrany }: Props) {
@@ -152,7 +154,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
         {zaznaczony ? <circle className={css.wybrany} cx={zaznaczony.x} cy={zaznaczony.y} r={srednica / 2 + 4} /> : null}
       </svg>
       <div
-        className={css.pole} role="slider" tabIndex={0} aria-label="Belka na wykresie" aria-valuemin={NAJNIZSZA} aria-valuemax={NAJWYZSZA} aria-valuenow={wybrany?.h ?? NAJNIZSZA}
+        ref={gestWBok} className={css.pole} role="slider" tabIndex={0} aria-label="Belka na wykresie" aria-valuemin={NAJNIZSZA} aria-valuemax={NAJWYZSZA} aria-valuenow={wybrany?.h ?? NAJNIZSZA}
         aria-valuetext={wybrany ? `${wymiary(wybrany)}, ${klasa(wybrany.fck)}, ${ile(wybrany, kryterium).slownie}` : 'żadna'}
         onKeyDown={klawisz} onPointerMove={przesun} onPointerLeave={() => najedz(null)} onPointerCancel={() => najedz(null)}
         onPointerDown={(e) => { if (e.pointerType === 'touch') przesun(e); }}
@@ -163,7 +165,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
         }}
       />
       <div
-        className={css.granica} role="slider" tabIndex={0} aria-label="Nie wyższa niż" aria-orientation="horizontal"
+        ref={gest} className={css.granica} role="slider" tabIndex={0} aria-label="Nie wyższa niż" aria-orientation="horizontal"
         aria-valuemin={NAJNIZSZA} aria-valuemax={NAJWYZSZA} aria-valuenow={ograniczenia.h} aria-valuetext={`${ograniczenia.h} mm`}
         data-wreku={ciagnieta !== null || undefined} style={{ transform: `translateX(${linia}px)`, top: BRZEG.gora - 8, bottom: BRZEG.dol }}
         onKeyDown={klawiszLinii} onPointerMove={ciagnie}

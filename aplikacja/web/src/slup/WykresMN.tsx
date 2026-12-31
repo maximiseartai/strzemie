@@ -6,17 +6,18 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from
 import { flushSync } from 'react-dom';
 import { PUNKTY_KRZYWEJ } from '@strzemie/silnik';
 import { liczba, wykorzystanie, zJednostka } from '../format.ts';
-import { bezPrzewijania } from '../przekroj/dotyk.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
+import { gest } from '../ui/gest.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
 import { krzywa, naWykresie, type Kierunek, type PoliczonySlup } from './wynik.ts';
 import css from './wykres.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 /** Punkt w ręku: nowy moment i nowa siła, kNm i kN. */
 export type NaPrzesuniecie = (M: number, N: number, dokladnie: boolean) => void;
 
 interface Props {
-  w: PoliczonySlup;
+  w: Pick<PoliczonySlup, 's'>;
   nr: number;
   kierunek: Kierunek;
   szer: number;
@@ -59,7 +60,7 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
   const [sx, sy] = [(szer - M.lewo - M.prawo) / (Z.M1 - Z.M0), (wys - M.gora - M.dol) / (Z.N1 - Z.N0)];
   const X = (m: number) => M.lewo + (m - Z.M0) * sx;
   const Y = (n: number) => M.gora + (Z.N1 - n) * sy;
-  const linia = (l: readonly PunktDrogi[]) => l.map((q, i) => `${i ? 'L' : 'M'}${X(q.M).toFixed(1)} ${Y(q.N).toFixed(1)}`).join('');
+  const linia = (l: readonly PunktDrogi[]) => l.map((q, i) => `${i ? 'L' : 'M'}${zKropka(X(q.M))} ${zKropka(Y(q.N))}`).join('');
   const d = `${linia(punkty)}Z`;
   const [krokM, krokN] = [podzialka(Z.M1 - Z.M0, waski ? 5 : 7), podzialka(Z.N1 - Z.N0, 6)];
   const kreski = (od: number, dokad: number, krok: number) => Array.from({ length: Math.floor(dokad / krok) - Math.ceil(od / krok) + 1 }, (_, i) => (Math.ceil(od / krok) + i) * krok);
@@ -157,7 +158,7 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
       {Number.isFinite(x1) && !droga?.teraz.poza ? <circle className={css.punkt} data-zle={zle || undefined} data-punkt="razem" cx={Math.min(Math.max(x1, 4), szer - 4)} cy={y} r={6} /> : null}
       {onPrzesun && !droga ? (
         <g
-          ref={bezPrzewijania} className={css.uchwyt} data-chwycony={chwyt ? '' : undefined} data-uchwyt="punkt" transform={`translate(${x0} ${y})`} tabIndex={0} role="button"
+          ref={gest} className={css.uchwyt} data-chwycony={chwyt ? '' : undefined} data-uchwyt="punkt" transform={`translate(${x0} ${y})`} tabIndex={0} role="button"
           aria-label={`Punkt z obciążeń: moment ${zJednostka(p.M0, 'moment')}, siła ${zJednostka(p.N, 'sila')}. Strzałki zmieniają.`}
           onPointerDown={chwyc} onPointerMove={ciagnij} onPointerUp={pusc} onPointerCancel={pusc} onKeyDown={klawisz}
         >
@@ -199,7 +200,7 @@ function przyN(punkty: readonly PunktDrogi[], N: number, znak: 1 | -1): number {
 }
 
 /** Punkty, o które pyta się na zajęciach, mają nazwę, gdy kursor stoi tuż obok. */
-function nazwijPunkt({ s: { wynik } }: PoliczonySlup, k: Kierunek, { znak }: { znak: 1 | -1 }, odleglosc: (p: PunktDrogi) => number): string | null {
+function nazwijPunkt({ s: { wynik } }: Pick<PoliczonySlup, 's'>, k: Kierunek, { znak }: { znak: 1 | -1 }, odleglosc: (p: PunktDrogi) => number): string | null {
   if (k === 'ukosnie') return null;
   const blisko = wynik.krzywe[k].charakterystyczne.filter((c) => c.strona === 0 || c.strona === -znak).map((c) => ({ id: c.id, ile: odleglosc({ M: -c.M, N: c.N }) })).sort((a, b) => a.ile - b.ile)[0];
   return blisko && blisko.ile < 16 ? PUNKTY_KRZYWEJ[blisko.id].nazwa : null;

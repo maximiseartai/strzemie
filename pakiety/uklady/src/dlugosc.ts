@@ -14,6 +14,7 @@ import { zbudujSiatke } from './statyka/siatka.ts';
 import { wyboczenie } from './statyka/wyboczenie.ts';
 import { tex } from './kroki/zapis.ts';
 import { zlozStany, type Policzony } from './wyniki.ts';
+import { zapis } from '@strzemie/silnik/zapis';
 
 /** Jak węzeł na końcu słupa daje się obrócić. */
 export interface PodatnoscWezla {
@@ -253,7 +254,7 @@ export function krokiDlugosci(d: DlugoscWyboczeniowa, sztywnoscRygli: number): {
         ...w.konce.map((q, i): Krok => krok(
           `k_${i + 1}`, `Podatność węzła ${q.wezel}`,
           q.k === Infinity ? 'Nic nie broni słupowi się tu obrócić, więc to przegub.'
-            : `${q.trzymaja.length === 1 && q.trzymaja[0]!.sztywnosc === Infinity ? 'Słup jest tu utwierdzony.' : `Węzeł trzymają: ${q.trzymaja.map((p) => `${p.id} (${Math.round(p.sztywnosc).toLocaleString('pl-PL')} kNm/rad)`).join(', ')}. Rygle mają ${Math.round(100 * sztywnoscRygli)}% sztywności, bo są zarysowane.`}${
+            : `${q.trzymaja.length === 1 && q.trzymaja[0]!.sztywnosc === Infinity ? 'Słup jest tu utwierdzony.' : `Węzeł trzymają: ${q.trzymaja.map((p) => `${p.id} (${zapis(p.sztywnosc, 0)} kNm/rad)`).join(', ')}. Rygle mają ${Math.round(100 * sztywnoscRygli)}% sztywności, bo są zarysowane.`}${
               q.sasiad ? ` ${q.sasiad} wygina się razem ze słupem, więc jego sztywność dolicza się do słupa.` : ''}${q.k < K_MIN ? ' Idealnego utwierdzenia w praktyce nie ma, więc norma zaleca co najmniej 0,1.' : ''}`,
           Math.max(q.k, K_MIN), '', String.raw`k = \frac{\theta}{M} \cdot \frac{EI}{l}`, q.k === Infinity ? String.raw`\infty` : String.raw`\max\left(${tex(q.obrot * 1e6, 2)} \cdot 10^{-6} \cdot ${tex(q.sztywnoscSlupow, 0)}; 0{,}1\right)`, '5.8.3.2(3), (4), (5)')),
         d.stezony ? krok(`l_{0,${os}}`, 'Słup stężony', 'Słup przegubowy ma l₀ = l, a obustronnie utwierdzony l₀ = 0,5·l. Ten leży pomiędzy.', w.l0, 'm',

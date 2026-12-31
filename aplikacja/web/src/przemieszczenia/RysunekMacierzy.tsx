@@ -3,8 +3,8 @@
  * i pokazuje reakcję w kierunku i, bo tym ta liczba jest.
  */
 import { useMemo, type KeyboardEvent } from 'react';
-import type { Uklad } from '@strzemie/uklady';
-import { przyczynaObciazenia, stanPrzyQ, wszystkiePrzemieszczenia, zredukowany, type MetodaMacierzowa } from '@strzemie/metody';
+import { bezResztek, type Uklad } from '@strzemie/uklady';
+import { przyczynaObciazenia, stanPrzyQ, wszystkiePrzemieszczenia, zredukowany, type KoniecElementu, type MetodaMacierzowa } from '@strzemie/metody';
 import { grot, luk } from '../schemat/ksztalty.ts';
 import { TELEFON } from '../stan/widok.ts';
 import { useZapytanie } from '../ui/kursor.tsx';
@@ -16,6 +16,7 @@ import {
   dobierzPowiekszenie, lamana, Obciazenia, Odksztalcona, Podpory, pretNaEkranie, przesuniecieWezla, Przeguby, Schemat, wysokoscPieter, type Punkt, type Rzut,
 } from './rysunek/index.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { zapisMacierzy } from './zapis-macierzy.ts';
 import css from './przemieszczenia.module.css';
 
 const NAJDALEJ = 46;
@@ -39,13 +40,13 @@ function Konstrukcja({ podstawa: { uklad, przyczyny }, m, najwyzej }: { podstawa
   const telefon = useZapytanie(TELEFON);
   const margines = { gora: 78 + wysokoscPieter(uklad), prawo: telefon ? 52 : 64, dol: belka ? 84 : 64, lewo: telefon ? 60 : 64 };
   const wynik = useMemo(() => stanPrzyQ(m, przyczyny, wszystkiePrzemieszczenia(m, przyczyny, zredukowany(m, przyczyny).q)), [m, przyczyny]);
-  const jednostkowy = useMemo(() => (pole ? stanPrzyQ(m, [], m.przemieszczenia.map((_, k) => Number(k === pole[1]))) : null), [m, pole]);
+  const jednostkowy = useMemo(() => (pole && !m.przemieszczenia[pole[1]]!.wPrzegubie ? stanPrzyQ(m, [], m.przemieszczenia.map((_, k) => Number(k === pole[1]))) : null), [m, pole]);
   const widoczny = jednostkowy ?? (etap === 'rozwiazana' ? wynik : null);
   const razy = (rzut: Rzut) => (widoczny ? dobierzPowiekszenie(widoczny.wynik, widoczny.stan, rzut, NAJDALEJ) * (jednostkowy ? 1 : mnoznik) : 1);
   const czynny = m.elementy.find((e) => e.nr === element) ?? null;
   const zapalone = new Set(pole ?? czynny?.numery ?? []);
   return (
-    <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Konstrukcja z numerami przemieszczeń" poczatkowa={620} nad={(rzut) => (widoczny && !jednostkowy ? <Powiekszenie razy={razy(rzut)} /> : null)} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Konstrukcja z numerami przemieszczeń" poczatkowa={620} nad={(rzut) => (widoczny && !jednostkowy ? <Powiekszenie razy={razy(rzut)} /> : null)}>
       {(rzut) => {
         const k = razy(rzut);
         return (
@@ -85,11 +86,22 @@ function Numer({ uklad, nr, nazwa, rzut, wybrany }: { uklad: Uklad; nr: number; 
   );
 }
 
+const OD_PRZEGUBU = 26;
+
+function naPrecie({ uklad }: MetodaMacierzowa, { pret, koniec }: KoniecElementu, rzut: Rzut): Punkt {
+  const { a, b } = pretNaEkranie(uklad, uklad.prety.findIndex((p) => p.id === pret), rzut);
+  const [stad, dokad] = koniec === 'od' ? [a, b] : [b, a];
+  const L = Math.hypot(dokad[0] - stad[0], dokad[1] - stad[1]);
+  const t = Math.min(OD_PRZEGUBU / L, 0.4);
+
+  return [stad[0] + t * (dokad[0] - stad[0]), stad[1] + t * (dokad[1] - stad[1])];
+}
+
 /** Dodatni kierunek przemieszczenia i jego numer. */
 function Strzalka({ m, i, rzut, przesuniecie: [px, py], zapalona, skreslona }: { m: MetodaMacierzowa; i: number; rzut: Rzut; przesuniecie: Punkt; zapalona: boolean; skreslona: boolean }) {
-  const { nr, kierunek } = m.przemieszczenia[i]!;
+  const { nr, kierunek, wPrzegubie } = m.przemieszczenia[i]!;
   const w = m.uklad.wezly[nr]!;
-  const [x0, y0] = rzut.px(w.x, w.y);
+  const [x0, y0] = wPrzegubie ? naPrecie(m, wPrzegubie, rzut) : rzut.px(w.x, w.y);
   const [x, y] = [x0 + px, y0 + py];
   const znak = (): { linia: string; grot: string; napis: Punkt } => {
     if (!kierunek) { const l = luk(x, y, 17, 17, 195, 285, 7); return { ...l, napis: [x - 21, y - 14] }; }
@@ -133,7 +145,7 @@ function Mapa({ m, litery }: { m: MetodaMacierzowa; litery: string }) {
           </g>
         ) : null))}
         {m.przemieszczenia.flatMap((_, i) => m.przemieszczenia.map((_q, j) => {
-          const ile = wPolu(m, i, j).filter((q) => Math.abs(q.ile) > 1e-9 * m.porownawcza).length;
+          const ile = wPolu(m, i, j).filter((q) => bezResztek(q.ile, m.porownawcza) !== 0).length;
           const zapalone = czynny !== undefined && czynny.numery.includes(i) && czynny.numery.includes(j);
           return <rect key={`${i}-${j}`} className={css.polek} data-ile={Math.min(ile, 2)} data-zapalone={zapalone || undefined} data-wskazane={(pole?.[0] === i && pole[1] === j) || undefined} data-skreslone={(etap !== 'calosc' && !(wolne.has(i) && wolne.has(j))) || undefined} x={OPIS + j * bok + 1} y={OPIS + i * bok + 1} width={bok - 2} height={bok - 2} rx={2} />;
         }))}
@@ -144,16 +156,17 @@ function Mapa({ m, litery }: { m: MetodaMacierzowa; litery: string }) {
 }
 
 function OpisPola({ m, litery }: { m: MetodaMacierzowa; litery: string }) {
-  const { element, pole } = usePrzemieszczenia();
+  const { element, pole, liczbyMacierzy } = usePrzemieszczenia();
+  const { wyraz, jednostka } = zapisMacierzy(m, liczbyMacierzy, litery);
   if (pole) {
     const [i, j] = pole;
     const skladniki = wPolu(m, i, j);
     const podpora = i === j ? m.przemieszczenia[i]!.podpora : null;
-    const liczby = [...skladniki.map((q) => W4(q.ile / m.porownawcza)), ...(typeof podpora === 'number' ? [`${W4(podpora / m.porownawcza)} ze sprężyny`] : [])];
+    const liczby = [...skladniki.map((q) => W4(wyraz(q.ile))), ...(typeof podpora === 'number' ? [`${W4(wyraz(podpora))} ze sprężyny`] : [])];
     return (
       <>
-        <b>k<sub>{i + 1},{j + 1}</sub> = {W4(m.K[i]![j]! / m.porownawcza)} {litery}</b>
-        <span>{liczby.length > 1 ? `${liczby.join(' + ').replaceAll('+ \u2212', '\u2212 ')}, pręty ${skladniki.map((q) => q.e.nr + 1).join(' i ')}` : skladniki.length === 1 ? `${m.K[i]![j] === 0 || Math.abs(m.K[i]![j]!) < 1e-9 * m.porownawcza ? 'zero ' : ''}z pręta ${skladniki[0]!.e.nr + 1}` : 'tych węzłów nie łączy żaden pręt'}</span>
+        <b>k<sub>{i + 1},{j + 1}</sub> = {W4(wyraz(m.K[i]![j]!))} {jednostka}</b>
+        <span>{liczby.length > 1 ? `${liczby.join(' + ').replaceAll('+ \u2212', '\u2212 ')}, pręty ${skladniki.map((q) => q.e.nr + 1).join(' i ')}` : skladniki.length === 1 ? `${bezResztek(m.K[i]![j]!, m.porownawcza) === 0 ? 'zero ' : ''}z pręta ${skladniki[0]!.e.nr + 1}` : 'tych węzłów nie łączy żaden pręt'}</span>
       </>
     );
   }

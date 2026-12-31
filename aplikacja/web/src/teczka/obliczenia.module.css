@@ -1,14 +1,14 @@
 .strona {
   display: grid;
   align-content: start;
-  gap: var(--o-5);
+  gap: var(--odstep-konca);
   height: 100%;
-  padding: var(--o-4) var(--o-4) var(--o-5);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
   overflow: auto;
 }
 .strona > section {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   max-width: 52rem;
   min-width: 0;
 }
@@ -27,8 +27,8 @@
 }
 .przewin :is(th, td) {
   height: var(--wiersz);
-  padding: 0 var(--o-3) 0 0;
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  padding: 0 var(--odstep-grupy) 0 0;
+  border-bottom: var(--linia);
   font-weight: 400;
   text-align: left;
 }
@@ -48,8 +48,3 @@
   text-align: left;
 }
 
-@media (max-width: 47.99em) {
-  .strona {
-    padding: var(--o-3);
-  }
-}

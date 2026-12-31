@@ -38,7 +38,7 @@ test('przełącznik pokazuje obie liczby naraz, a w obwiedni szczyt jest ścięt
   await expect(moment.getByText(`w osi ${minus(-b.wOsi)}`).first()).toBeAttached();
   await expect(moment.getByText(`w licu ${minus(-b.przyjety)}`).first()).toBeAttached();
   // Przełącznik sam mówi, co widać, więc pasek obok tego nie powtarza.
-  await expect(page.getByRole('button', { name: /^Rysunki pokazują/ })).toHaveCount(0);
+  await expect(page.getByText(/^Rysunki pokazują/)).toHaveCount(0);
 });
 
 test('pod kursorem w obwiedni widać, które przęsła są wtedy obciążone', async ({ page }) => {

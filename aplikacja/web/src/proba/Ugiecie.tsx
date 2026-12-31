@@ -3,10 +3,12 @@ import { type PointerEvent, useLayoutEffect, useRef } from 'react';
 import { zapis, zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
+import { gest } from '../ui/gest.ts';
 import { naOsi } from './Droga.tsx';
 import type { Prowadzenie } from './prowadzenie.ts';
 import { przyMnozniku, type Przystanek } from './zdarzenia.ts';
 import css from './ugiecie.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 interface Props {
   pokaz: Pokaz;
@@ -32,7 +34,7 @@ export function Ugiecie({ pokaz, przystanki, prowadzenie, szerokosc, wysokosc }:
     const ustaw = () => {
       const ugiecie = przyMnozniku(proba, pokaz.mnoznik, (k) => k.ugiecieMax);
       const x = px(pokaz.mnoznik);
-      kropka.current?.setAttribute('transform', `translate(${x.toFixed(1)} ${py(ugiecie).toFixed(1)})`);
+      kropka.current?.setAttribute('transform', `translate(${zKropka(x)} ${zKropka(py(ugiecie))})`);
       if (!liczba.current) return;
       liczba.current.textContent = zJednostka(ugiecie, 'ugiecie');
       const zLewej = x > 0.5 * szerokosc;
@@ -60,7 +62,7 @@ export function Ugiecie({ pokaz, przystanki, prowadzenie, szerokosc, wysokosc }:
   };
   return (
     <svg
-      className={css.ugiecie} width={szerokosc} height={wysokosc} role="img" aria-label="Ugięcie belki przy każdym obciążeniu"
+      ref={gest} className={css.ugiecie} width={szerokosc} height={wysokosc} role="img" aria-label="Ugięcie belki przy każdym obciążeniu"
       onPointerDown={(e) => { if (e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); prowadzenie.chwyc(); prowadz(e); } }}
       onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) prowadz(e); }}
       onPointerUp={prowadzenie.pusc} onPointerCancel={prowadzenie.pusc}
@@ -73,7 +75,7 @@ export function Ugiecie({ pokaz, przystanki, prowadzenie, szerokosc, wysokosc }:
       ))}
       {przystanki.map((p) => <line key={p.nazwa} className={css.siatka} x1={px(p.mnoznik)} x2={px(p.mnoznik)} y1={0} y2={py(p.ugiecie)} />)}
       <line className={css.wpisane} x1={px(1)} x2={px(1)} y1={0} y2={wysokosc} />
-      <polyline className={css.linia} points={kroki.map((k) => `${px(k.mnoznik).toFixed(1)},${py(k.ugiecieMax).toFixed(1)}`).join(' ')} />
+      <polyline className={css.linia} points={kroki.map((k) => `${zKropka(px(k.mnoznik))},${zKropka(py(k.ugiecieMax))}`).join(' ')} />
       {przystanki.map((p) => <circle key={p.nazwa} className={css.przystanek} cx={px(p.mnoznik)} cy={py(p.ugiecie)} r={4} />)}
       <g ref={kropka} className={css.kropka}>
         <circle r={7} />

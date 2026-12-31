@@ -1,14 +1,14 @@
 .dobor {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   width: 100%;
 }
 .dobor button {
   display: grid;
   gap: 0;
   min-height: var(--cel);
-  padding: var(--o-1) var(--o-2);
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));

@@ -5,22 +5,32 @@ export interface GraniceStrefy {
   do: number;
 }
 
-export interface ZrodloStrefy extends GraniceStrefy {
+export type IdStrefy = 'zajecia' | 'wyklad' | 'kolokwium';
+
+export interface ZrodloStrefy {
+  granice: GraniceStrefy;
+  iloraz: 'p/ω' | 'ω/p';
   zrodlo: string;
   url: string | null;
 }
 
-export const ZRODLA_STREFY: readonly [ZrodloStrefy, ...ZrodloStrefy[]] = [
-  { od: 0.8, do: 1.2, zrodlo: 'wykład z dynamiki budowli, strona 9', url: 'https://przemyslaw.litewka.pracownik.put.poznan.pl/dynamika2.pdf' },
-  { od: 0.75, do: 1.25, zrodlo: 'projekty z drgań na zajęciach z mechaniki budowli w Poznaniu', url: null },
-];
+export const ZRODLA_STREFY: Record<IdStrefy, ZrodloStrefy> = {
+  zajecia: { granice: { od: 0.75, do: 1.25 }, iloraz: 'p/ω', zrodlo: 'projekty z drgań na zajęciach z mechaniki budowli w Poznaniu', url: null },
+  wyklad: { granice: { od: 0.8, do: 1.2 }, iloraz: 'p/ω', zrodlo: 'wykład z dynamiki budowli, strona 9', url: 'https://przemyslaw.litewka.pracownik.put.poznan.pl/dynamika2.pdf' },
+  kolokwium: { granice: { od: 0.8, do: 1.2 }, iloraz: 'ω/p', zrodlo: 'kolokwia z mechaniki budowli w Poznaniu', url: null },
+};
 
-export const najszerszaStrefa = (zrodla: readonly GraniceStrefy[]): GraniceStrefy => ({
-  od: Math.min(...zrodla.map((z) => z.od)),
-  do: Math.max(...zrodla.map((z) => z.do)),
+export const STREFA_DOMYSLNA: IdStrefy = 'zajecia';
+
+export const wzgledemOmegi = ({ granice, iloraz }: Pick<ZrodloStrefy, 'granice' | 'iloraz'>): GraniceStrefy =>
+  iloraz === 'p/ω' ? granice : { od: 1 / granice.do, do: 1 / granice.od };
+
+export const najszerszaStrefa = (strefy: readonly GraniceStrefy[]): GraniceStrefy => ({
+  od: Math.min(...strefy.map((s) => s.od)),
+  do: Math.max(...strefy.map((s) => s.do)),
 });
 
-export const STREFA_REZONANSU = najszerszaStrefa(ZRODLA_STREFY);
+export const NAJSZERSZA_STREFA = najszerszaStrefa(Object.values(ZRODLA_STREFY).map(wzgledemOmegi));
 
 export type PolozenieWobecRezonansu = 'w strefie' | 'na granicy' | 'poza strefą';
 
@@ -42,15 +52,17 @@ const ulamekDrogiDoGranicy = (stosunek: number, strefa: GraniceStrefy): number =
 
 const lezyWStrefie = (stosunek: number, strefa: GraniceStrefy): boolean => ulamekDrogiDoGranicy(stosunek, strefa) <= 1 + 1e-9;
 
-function polozenie(stosunek: number): PolozenieWobecRezonansu {
-  if (!lezyWStrefie(stosunek, STREFA_REZONANSU)) return 'poza strefą';
+function polozenie(stosunek: number, wybrana: GraniceStrefy): PolozenieWobecRezonansu {
+  if (lezyWStrefie(stosunek, wybrana)) return 'w strefie';
 
-  return ZRODLA_STREFY.every((zrodlo) => lezyWStrefie(stosunek, zrodlo)) ? 'w strefie' : 'na granicy';
+  return lezyWStrefie(stosunek, NAJSZERSZA_STREFA) ? 'na granicy' : 'poza strefą';
 }
 
-const drogaDoStrefy = (ocena: OcenaPostaci): number => ulamekDrogiDoGranicy(ocena.stosunek, STREFA_REZONANSU);
+const drogaDoStrefy = (ocena: OcenaPostaci): number => ulamekDrogiDoGranicy(ocena.stosunek, NAJSZERSZA_STREFA);
 
-export function ocenRezonans({ postacie }: Pick<Drgania, 'postacie'>, pRadNaS: number): OcenaRezonansu {
+export function ocenRezonans({ postacie }: Pick<Drgania, 'postacie'>, pRadNaS: number, strefa: IdStrefy = STREFA_DOMYSLNA): OcenaRezonansu {
+  const wybrana = wzgledemOmegi(ZRODLA_STREFY[strefa]);
+
   const oceny = postacie.map(({ omega }, i): OcenaPostaci => {
     const stosunek = pRadNaS / omega;
 
@@ -58,8 +70,8 @@ export function ocenRezonans({ postacie }: Pick<Drgania, 'postacie'>, pRadNaS: n
       numer: i + 1,
       omegaRadNaS: omega,
       stosunek,
-      strefaRadNaS: { od: STREFA_REZONANSU.od * omega, do: STREFA_REZONANSU.do * omega },
-      polozenie: polozenie(stosunek),
+      strefaRadNaS: { od: wybrana.od * omega, do: wybrana.do * omega },
+      polozenie: polozenie(stosunek, wybrana),
     };
   });
 

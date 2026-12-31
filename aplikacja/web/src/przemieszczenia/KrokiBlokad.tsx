@@ -1,9 +1,10 @@
 /** Metoda przemieszczeń w kolejności z zajęć: niewiadome, wzory, łańcuch, stany, współczynniki, równania, siły i dwie kontrole. */
+import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import { memo, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  indeksPrzyczyny, iloczyn2, kontrolaStatyczna, kontroleRozwiazania, odPrzypadku, pracaObciazen, PROG_KONTROLI, rownaniaPrzemieszczen, silyKoncowe, silyWezla, stanPrzy, tex4, texNazwy, wolneRazem, wykresJednostkowy, wykresPrzyczyny,
-  type MetodaPrzemieszczen, type Niewiadoma, type Oznaczenia, type Plaski, type PretMetody, type Przyczyna, type RownaniaPrzemieszczen, type StanMetody, type TypPreta,
+  indeksPrzyczyny, iloczyn2, kontrolaStatyczna, kontroleRozwiazania, odPrzypadku, pracaObciazen, PROG_KONTROLI, rownaniaPrzemieszczen, silyKoncowe, silyWezla, stanPrzy, symbole, symbolStopnia, tex4, texNazwy, wolneRazem, wykresJednostkowy, wykresPrzyczyny,
+  type MetodaPrzemieszczen, type Niewiadoma, type Oznaczenia, type Symbole, type Plaski, type PretMetody, type Przyczyna, type RownaniaPrzemieszczen, type StanMetody, type TypPreta,
 } from '@strzemie/metody';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
@@ -11,18 +12,21 @@ import { luk } from '../schemat/ksztalty.ts';
 import { dana, W4 } from './liczby.ts';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { doProcentu, krokKontroli } from './KrokKontroli.tsx';
+import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
+import { wKolorze, znakStanu } from './kolory-stanow.ts';
 import { razem, zPlusem } from './KrokiSil.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { jestBelka, Plotno } from './Plotno.tsx';
 import { lamana, Nazwy, Podpory, pretNaEkranie, Schemat, type Punkt, type Rzut } from './rysunek/index.ts';
 import { BlokadyNaRysunku } from './RysunekBlokad.tsx';
-import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { ustaw, usePrzemieszczenia, useSymbole } from './stan.ts';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 const naw = (v: number): string => (v < 0 ? `(${tex4(v)})` : tex4(v));
-/** Liczba razy EI: 1,333 EI, a zamiast 1 EI samo EI. */
-const razyEI = (v: number, EI: number): string => { const k = v / EI; return Math.abs(k) < 1e-12 ? '0' : Math.abs(Math.abs(k) - 1) < 1e-9 ? `${k < 0 ? '-' : ''}EI` : `${tex4(k)}\\,EI`; };
+/** Liczba razy sztywność: 1,333 EI, a zamiast 1 EI samo EI. */
+const razySztywnosc = (v: number, EI: number, litery: string): string => { const k = bezResztek(v, EI) / EI; return k === 0 ? '0' : Math.abs(Math.abs(k) - 1) < 1e-9 ? `${k < 0 ? '-' : ''}${litery}` : `${tex4(k)}\\,${litery}`; };
 
 export const symbolNiewiadomej = (z: Niewiadoma): string => (z.co === 'obrot' ? `\\varphi_{${texNazwy(z.wezel)}}` : `${z.ruch === 'x' ? 'u' : 'v'}_{${texNazwy(z.wezel)}}`);
 /** Dwie litery końców pręta: pierwsza mówi, przy którym węźle jest siła. */
@@ -30,9 +34,9 @@ const konce = (p: PretMetody, koniec: 'od' | 'do'): string => { const [a, b] = k
 const naKoncu = (co: string, p: PretMetody, koniec: 'od' | 'do'): string => `${co}_{${konce(p, koniec)}}`;
 const psi = (p: PretMetody): string => naKoncu('\\psi', p, 'od');
 /** Obroty stoją w rad, a przemieszczenia w m, więc w równaniach są pomnożone przez EI. */
-export const rownanieBlokady = (m: MetodaPrzemieszczen, r: RownaniaPrzemieszczen, i: number, jak: 'litery' | 'liczby', indeks: string): string => {
+export const rownanieBlokady = (m: MetodaPrzemieszczen, r: RownaniaPrzemieszczen, i: number, jak: 'litery' | 'liczby', indeks: string, { wBlokadzie, sztywnosc }: Symbole): string => {
   const z = m.niewiadome.map((_, k) => `z_{${k + 1}}`);
-  const lewa = jak === 'litery' ? [...z.map((q, k) => `r_{${i + 1}${k + 1}}${q}`), `R_{${i + 1}${indeks}}`] : [...z.map((q, k) => `${tex4(r.r[i]![k]! / m.EI)}\\,EI${q}`), tex4(r.wolne[i]!)];
+  const lewa = jak === 'litery' ? [...z.map((q, k) => `r_{${i + 1}${k + 1}}${q}`), `${wBlokadzie}_{${i + 1}${indeks}}`] : [...z.map((q, k) => `${tex4(r.r[i]![k]! / m.EI)}\\,${sztywnosc}${q}`), tex4(r.wolne[i]!)];
   return `${zPlusem(lewa)} = 0`;
 };
 
@@ -45,9 +49,9 @@ export function stronaRozciagana(p: PretMetody, koniec: 'od' | 'do', M: number):
 }
 
 /** Wzory transformacyjne na literach. */
-const wzory = (p: PretMetody, zTablic: boolean): { koniec: 'od' | 'do'; tex: string }[] => {
+const wzory = (p: PretMetody, zTablic: boolean, sztywnosc: string): { koniec: 'od' | 'do'; tex: string }[] => {
   const [a, b] = p.konce.map((w) => `\\varphi_{${texNazwy(w)}}`) as [string, string];
-  const [EI, l] = [`EI_{${konce(p, 'od')}}`, `l_{${konce(p, 'od')}}`];
+  const [EI, l] = [`${sztywnosc}_{${konce(p, 'od')}}`, `l_{${konce(p, 'od')}}`];
   const plus = (k: 'od' | 'do') => (zTablic ? ` + ${naKoncu('M^{\\circ}', p, k)}` : '');
   switch (p.typ) {
     case 'utwierdzony': return [
@@ -64,7 +68,7 @@ const wzory = (p: PretMetody, zTablic: boolean): { koniec: 'od' | 'do'; tex: str
 const NAZWA_TYPU: Record<TypPreta, string> = { utwierdzony: 'sztywny z obu stron', przegubDo: 'z przegubem na końcu', przegubOd: 'z przegubem na początku', przegubowy: 'z przegubem z obu stron', wspornik: 'wspornik' };
 const czynneKonce = (p: PretMetody): ('od' | 'do')[] => ({ utwierdzony: ['od', 'do'], przegubDo: ['od'], przegubOd: ['do'], przegubowy: [], wspornik: [] } as const)[p.typ].slice() as ('od' | 'do')[];
 
-interface Wspolne { m: MetodaPrzemieszczen; przyczyny: readonly Przyczyna[]; o: Oznaczenia; indeks: string }
+interface Wspolne { m: MetodaPrzemieszczen; przyczyny: readonly Przyczyna[]; o: Oznaczenia; s: Symbole; indeks: string }
 
 /** Kroki nie zależą od blokad w ręku, więc ciągnięcie ich nie odświeża. */
 export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { podstawa: Podstawa; metoda: MetodaPrzemieszczen }) {
@@ -77,8 +81,10 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
   // Obie kontrole liczą z przemieszczeń zapisanych czterema cyframi, bo takie student przepisuje dalej.
   const statyczna = useMemo(() => kontrolaStatyczna(m, przyczyny, naKartce.z), [m, przyczyny, naKartce]);
   const kontrole = useMemo(() => kontroleRozwiazania(m.wprost, stanPrzy(m, przyczyny, naKartce.z), przyczyny), [m, przyczyny, naKartce]);
-  const indeks = razem(o, przyczyny);
-  const w: Wspolne = { m, przyczyny, o, indeks };
+  const indeks = razem(o, przyczyny, 'przemieszczenia');
+  const s = symbole(o);
+  const skn = symbolStopnia(s.stopienKinematyczny);
+  const w: Wspolne = { m, przyczyny, o, s, indeks };
   const { niewiadome, EI } = m;
   const [obroty, przesuwy] = [niewiadome.filter((z) => z.co === 'obrot'), niewiadome.filter((z) => z.co === 'przesuw')];
   const wsporniki = m.prety.filter((p) => p.typ === 'wspornik');
@@ -87,25 +93,26 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
 
   const kroki: KrokMetody[] = [
     {
-      id: 'skn', tytul: 'Stopień kinematycznej niewyznaczalności', wynik: `\\text{SKN} = ${niewiadome.length}`, pytanie: { co: '\\text{SKN}', wartosc: niewiadome.length, jednostka: '' },
+      id: 'skn', tytul: 'Stopień kinematycznej niewyznaczalności', wynik: `${skn} = ${niewiadome.length}`, pytanie: { co: skn, wartosc: niewiadome.length, jednostka: '' },
       tresc: (
         <>
-          <Wzor tex={`\\text{SKN} = \\Sigma\\varphi + \\Sigma\\Delta = ${obroty.length} + ${przesuwy.length} = ${niewiadome.length}`} />
+          <Wzor tex={`${skn} = \\Sigma\\varphi + \\Sigma\\Delta = ${obroty.length} + ${przesuwy.length} = ${niewiadome.length}`} />
           <ul className={css.litery}>{niewiadome.map((z, i) => <li key={i}><Wzor tex={`z_{${i + 1}} = ${symbolNiewiadomej(z)}`} /> <span>{z.co === 'obrot' ? `obrót węzła ${z.wezel}` : `przesuw węzła ${z.wezel} ${z.ruch === 'x' ? 'w prawo' : 'w dół'}`}</span></li>)}</ul>
           {wsporniki.length > 0 ? <p>{wsporniki.length > 1 ? 'Wsporniki' : 'Wspornik'} {wsporniki.map((p) => p.id).join(' i ')} nie {wsporniki.length > 1 ? 'mają' : 'ma'} niewiadomych. {wsporniki.length > 1 ? 'Ich siły wynikają' : 'Jego siły wynikają'} z równowagi, więc węzeł dostaje je jak zwykłe obciążenie.</p> : null}
         </>
       ),
     },
+    ...krokProfili(podstawa),
     {
       id: 'wzory', tytul: 'Wzory transformacyjne',
       tresc: (
         <>
           <UmowaZnakow />
           <table className={css.skladniki}>
-            <thead><tr><th scope="col">Pręt</th><th scope="col">Połączenie</th><th scope="col">l, m</th><th scope="col">EI</th></tr></thead>
+            <thead><tr><th scope="col">Pręt</th><th scope="col">Połączenie</th><th scope="col">l, m</th><th scope="col">{s.sztywnosc}</th></tr></thead>
             <tbody>{m.prety.map((p) => <tr key={p.id}><th scope="row">{p.id}</th><td>{NAZWA_TYPU[p.typ]}</td><td>{dana(p.L)}</td><td>{W4(p.EI / EI)}</td></tr>)}</tbody>
           </table>
-          <div className={css.uklad}>{m.prety.flatMap((p) => wzory(p, true).map((q) => <Wzor key={`${p.id}-${q.koniec}`} tex={q.tex} />))}</div>
+          <div className={css.uklad}>{m.prety.flatMap((p) => wzory(p, true, s.sztywnosc).map((q) => <Wzor key={`${p.id}-${q.koniec}`} tex={q.tex} />))}</div>
           <p><Wzor tex="M^{\circ}" /> to moment od obciążenia na pręcie, gdy oba węzły stoją w miejscu.</p>
         </>
       ),
@@ -117,22 +124,22 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
     } satisfies KrokMetody] : []),
     {
       id: 'stany', tytul: niewiadome.length > 0 ? 'Stany z = 1 i stan od obciążenia' : 'Stan od obciążenia',
-      pytanie: pierwszy && niewiadome.length > 0 ? { co: `${naKoncu('M', pierwszy, czynneKonce(pierwszy)[0]!)}^{(1)} : EI`, wartosc: m.jednostkowe[0]!.momenty[pierwszy.nr]![czynneKonce(pierwszy)[0]!] / EI, jednostka: '' } : undefined,
+      pytanie: pierwszy && niewiadome.length > 0 ? { co: `${naKoncu('M', pierwszy, czynneKonce(pierwszy)[0]!)}^{(1)} : ${s.sztywnosc}`, wartosc: m.jednostkowe[0]!.momenty[pierwszy.nr]![czynneKonce(pierwszy)[0]!] / EI, jednostka: '' } : undefined,
       tresc: <Stany {...w} wybrany={wybranyStan} />,
     },
     {
-      id: 'wspolczynniki', tytul: 'Reakcje w blokadach', pytanie: niewiadome.length > 0 ? { co: 'r_{11} : EI', wartosc: m.r[0]![0]! / EI, jednostka: '' } : undefined,
+      id: 'wspolczynniki', tytul: 'Reakcje w blokadach', pytanie: niewiadome.length > 0 ? { co: `r_{11} : ${s.sztywnosc}`, wartosc: m.r[0]![0]! / EI, jednostka: '' } : undefined,
       tresc: <Reakcje {...w} para={para} />,
     },
     {
-      id: 'rownania', tytul: 'Układ równań', wynik: niewiadome.length > 0 && niewiadome.length < 5 ? r.z.map((v, i) => `z_{${i + 1}} = \\frac{${tex4(v * EI)}}{EI}`).join(',\\; ') : undefined,
-      pytanie: niewiadome.length > 0 ? { co: 'EIz_1', wartosc: r.z[0]! * EI, jednostka: '' } : undefined,
+      id: 'rownania', tytul: 'Układ równań', wynik: niewiadome.length > 0 && niewiadome.length < 5 ? r.z.map((v, i) => `z_{${i + 1}} = \\frac{${tex4(v * EI)}}{${s.sztywnosc}}`).join(',\\; ') : undefined,
+      pytanie: niewiadome.length > 0 ? { co: `${s.sztywnosc}z_1`, wartosc: r.z[0]! * EI, jednostka: '' } : undefined,
       tresc: (
         <>
-          <div className={css.uklad}>{niewiadome.map((_, i) => <Wzor key={i} tex={rownanieBlokady(m, r, i, 'litery', indeks)} />)}</div>
-          <div className={css.uklad}>{niewiadome.map((_, i) => <Wzor key={i} tex={rownanieBlokady(m, r, i, 'liczby', indeks)} />)}</div>
+          <div className={css.uklad}>{niewiadome.map((_, i) => <Wzor key={i} tex={rownanieBlokady(m, r, i, 'litery', indeks, s)} />)}</div>
+          <div className={css.uklad}>{niewiadome.map((_, i) => <Wzor key={i} tex={rownanieBlokady(m, r, i, 'liczby', indeks, s)} />)}</div>
           <table className={css.skladniki}>
-            <thead><tr><th scope="col">Niewiadoma</th><th scope="col">Razy EI</th><th scope="col"><Pojecie tytul="Rachunek na kartce" tresc="Tyle wychodzi, gdy każdy współczynnik zaokrągli się do czterech cyfr. Taka różnica to nie błąd.">Z r do 4 cyfr</Pojecie></th><th scope="col">Naprawdę</th></tr></thead>
+            <thead><tr><th scope="col">Niewiadoma</th><th scope="col">Razy {s.sztywnosc}</th><th scope="col"><Pojecie tytul="Rachunek na kartce" tresc="Tyle wychodzi, gdy każdy współczynnik zaokrągli się do czterech cyfr. Taka różnica to nie błąd.">Z r do 4 cyfr</Pojecie></th><th scope="col">Naprawdę</th></tr></thead>
             <tbody>{niewiadome.map((z, i) => <tr key={i}><th scope="row"><Wzor tex={`z_{${i + 1}} = ${symbolNiewiadomej(z)}`} /></th><td><b>{W4(r.z[i]! * EI)}</b></td><td>{W4(naKartce.z[i]! * EI)}</td><td>{W4(1000 * r.z[i]!)}{'\u202f'}{z.co === 'obrot' ? 'mrad' : 'mm'}</td></tr>)}</tbody>
           </table>
           {r.z.some((v) => v < 0) ? <p>Minus znaczy, że węzeł obraca się przeciwnie do zegara albo przesuwa w lewo lub w górę.</p> : null}
@@ -154,21 +161,22 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
         <>
           <p>Cała konstrukcja z reakcjami i każdy węzeł osobno, z przemieszczeń zapisanych czterema cyframi.</p>
           <div className={css.uklad}>
-            <Wzor tex={`\\Sigma X = ${tex4(doDwoch(statyczna.X))}\\;\\text{kN} \\approx 0`} /><Wzor tex={`\\Sigma Y = ${tex4(doDwoch(statyczna.Y))}\\;\\text{kN} \\approx 0`} />
-            <Wzor tex={`\\Sigma M_{${texNazwy(m.uklad.wezly[0]!.id)}} = ${tex4(doDwoch(statyczna.M))}\\;\\text{kNm} \\approx 0`} />
-            {statyczna.wezly.map((q) => <Wzor key={q.wezel} tex={`\\text{węzeł ${q.wezel.replaceAll(/[\\{}$&#^_%~]/g, ' ')}:}\\; \\Sigma M = ${tex4(doDwoch(q.M))}\\;\\text{kNm} \\approx 0`} />)}
+            <Wzor tex={`\\Sigma X = ${tex4(doDwoch(statyczna.X, statyczna.najwiekszaSila))}\\;\\text{kN} \\approx 0`} /><Wzor tex={`\\Sigma Y = ${tex4(doDwoch(statyczna.Y, statyczna.najwiekszaSila))}\\;\\text{kN} \\approx 0`} />
+            <Wzor tex={`\\Sigma M_{${texNazwy(m.uklad.wezly[0]!.id)}} = ${tex4(doDwoch(statyczna.M, statyczna.najwiekszyMoment))}\\;\\text{kNm} \\approx 0`} />
+            {statyczna.wezly.map((q) => <Wzor key={q.wezel} tex={`\\text{węzeł ${q.wezel.replaceAll(/[\\{}$&#^_%~]/g, ' ')}:}\\; \\Sigma M = ${tex4(doDwoch(q.M, q.najwiekszy))}\\;\\text{kNm} \\approx 0`} />)}
           </div>
           <p>{bladStatyczny <= PROG_KONTROLI ? 'Reszta jest mniejsza od 1% największego składnika, więc siły są w równowadze.' : 'Reszta przekracza 1% największego składnika. Weź więcej cyfr albo szukaj błędu.'}</p>
         </>
       ),
     },
     krokKontroli(podstawa, kontrole, wybranaKontrola, 'To przemieszczenie znamy, bo trzyma je podpora. Metoda przemieszczeń zakłada zgodność z góry, więc ta kontrola łapie błąd we wzorach i w momentach, a błąd w równaniach pokazuje kontrola statyczna.'),
+    ...krokNaprezen(podstawa, po),
   ];
   // Bez niewiadomych nie ma blokad ani równań, a momenty są od razu gotowe.
   return <Kroki kroki={niewiadome.length > 0 ? kroki : kroki.filter((k) => !['wspolczynniki', 'rownania'].includes(k.id))} />;
 });
 
-const doDwoch = (v: number): number => (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(2)));
+const doDwoch = (v: number, skala: number): number => doCyfr(bezResztek(v, skala), 2);
 
 /** Pręt z dodatnimi momentami i kątami: jedno spojrzenie zamiast zdania o znakach. */
 function UmowaZnakow() {
@@ -242,10 +250,10 @@ function RuchLancucha({ m, i, rzut }: { m: MetodaPrzemieszczen; i: number; rzut:
 
 // ---------------------------------------------------------------- stany
 
-function Stany({ m, przyczyny, o, wybrany }: Wspolne & { wybrany: string }) {
+function Stany({ m, przyczyny, o, s: { sztywnosc }, wybrany }: Wspolne & { wybrany: string }) {
   const stany = [
-    ...m.niewiadome.map((_, i) => ({ id: String(i + 1), tex: `z_{${i + 1}} = 1`, stan: m.jednostkowe[i]!, rachunek: odPrzypadku(m.podstawowy, `z${i + 1}`), nazwa: wykresJednostkowy(o, 'M', i + 1), prz: null })),
-    ...przyczyny.map((p) => ({ id: p, tex: `\\text{stan } ${indeksPrzyczyny(o, p)}`, stan: m.od[p], rachunek: odPrzypadku(m.podstawowy, p), nazwa: wykresPrzyczyny(o, 'M', p), prz: p })),
+    ...m.niewiadome.map((_, i) => ({ id: String(i + 1), tex: `z_{${i + 1}} = 1`, stan: m.jednostkowe[i]!, rachunek: odPrzypadku(m.podstawowy, `z${i + 1}`), nazwa: wKolorze(wykresJednostkowy(o, 'M', i + 1), znakStanu(i)), kolor: znakStanu(i), prz: null })),
+    ...przyczyny.map((p) => ({ id: p, tex: `\\text{stan } ${indeksPrzyczyny(o, p, 'przemieszczenia')}`, stan: m.od[p], rachunek: odPrzypadku(m.podstawowy, p), nazwa: wKolorze(wykresPrzyczyny(o, 'M', p, 'przemieszczenia'), 'P'), kolor: 'P' as const, prz: p })),
   ];
   const s = stany.find((q) => q.id === wybrany) ?? stany[0];
   if (!s) return null;
@@ -256,20 +264,20 @@ function Stany({ m, przyczyny, o, wybrany }: Wspolne & { wybrany: string }) {
       </div>
       <Wykresy
         uklad={m.uklad} puste nad={(rzut) => <BlokadyNaRysunku m={m} rzut={rzut} />}
-        stany={[{ klucz: s.id, nazwa: s.prz ? `${s.nazwa}\\;[\\text{kNm}]` : `${s.nazwa} : EI`, opis: `Momenty w stanie ${s.prz ?? `z${s.id} = 1`}`, rachunek: s.rachunek, wielkosc: 'M', ...(!s.prz && { przez: m.EI }) }]}
+        stany={[{ klucz: s.id, nazwa: s.prz ? `${s.nazwa}\\;[\\text{kNm}]` : `${s.nazwa} : ${sztywnosc}`, opis: `Momenty w stanie ${s.prz ?? `z${s.id} = 1`}`, rachunek: s.rachunek, wielkosc: 'M', stan: s.kolor, ...(!s.prz && { przez: m.EI }) }]}
       />
-      <div className={css.uklad}>{m.prety.filter((p) => p.wLancuchu).flatMap((p) => rozpisane(m, p, s.stan, s.prz).map((tex, i) => <Wzor key={`${p.id}-${i}`} tex={tex} />))}</div>
+      <div className={css.uklad}>{m.prety.filter((p) => p.wLancuchu).flatMap((p) => rozpisane(m, p, s.stan, s.prz, sztywnosc).map((tex, i) => <Wzor key={`${p.id}-${i}`} tex={tex} />))}</div>
       {s.prz === 'sily' && m.prety.some((p) => p.typ === 'wspornik') ? <p>Moment ze wspornika działa na węzeł jak obciążenie, więc wchodzi do reakcji w blokadzie.</p> : null}
     </>
   );
 }
 
 /** Wzór transformacyjny z podstawionymi liczbami albo moment z tablic. */
-function rozpisane(m: MetodaPrzemieszczen, p: PretMetody, s: StanMetody, prz: Przyczyna | null): string[] {
+function rozpisane(m: MetodaPrzemieszczen, p: PretMetody, s: StanMetody, prz: Przyczyna | null, sztywnosc: string): string[] {
   const wynik = s.momenty[p.nr]!;
   const [a, b, kat] = [s.fi[p.od]!, s.fi[p.do]!, s.ruch.psi[p.nr]!];
   const k = p.EI / m.EI;
-  const EI = Math.abs(k - 1) < 1e-9 ? 'EI' : `\\cdot ${tex4(k)}EI`;
+  const EI = Math.abs(k - 1) < 1e-9 ? sztywnosc : `\\cdot ${tex4(k)}${sztywnosc}`;
   const ruszaSie = a !== 0 || b !== 0 || kat !== 0;
   return czynneKonce(p).map((koniec) => {
     const M0 = prz === 'sily' || prz === 'temperatura' ? wynik[koniec] - (ruszaSie ? transformowany(p, koniec, a, b, kat) : 0) : 0;
@@ -278,7 +286,7 @@ function rozpisane(m: MetodaPrzemieszczen, p: PretMetody, s: StanMetody, prz: Pr
     const [swoj, drugi] = koniec === 'od' ? [a, b] : [b, a];
     const nawias = p.typ === 'utwierdzony' ? `2 \\cdot ${naw(swoj)} + ${naw(drugi)} - 3 \\cdot ${naw(kat)}` : `${tex4(swoj)} - ${naw(kat)}`;
     const wzor = `\\frac{${p.typ === 'utwierdzony' ? 2 : 3}${EI}}{${tex4(p.L)}}\\,(${nawias})`;
-    return `${naKoncu('M', p, koniec)} = ${wzor}${M0 !== 0 ? ` + ${naw(M0)}` : ''} = ${prz === 'temperatura' ? `${tex4(wynik[koniec])}\\;\\text{kNm}` : razyEI(wynik[koniec], m.EI)}`;
+    return `${naKoncu('M', p, koniec)} = ${wzor}${M0 !== 0 ? ` + ${naw(M0)}` : ''} = ${prz === 'temperatura' ? `${tex4(wynik[koniec])}\\;\\text{kNm}` : razySztywnosc(wynik[koniec], m.EI, sztywnosc)}`;
   });
 }
 const transformowany = (p: PretMetody, koniec: 'od' | 'do', a: number, b: number, kat: number): number => {
@@ -310,11 +318,11 @@ function tablice(m: MetodaPrzemieszczen, p: PretMetody, koniec: 'od' | 'do', prz
 
 // ---------------------------------------------------------------- reakcje w blokadach
 
-function Reakcje({ m, przyczyny, indeks, para }: Wspolne & { para: string }) {
+function Reakcje({ m, przyczyny, indeks, s: { sztywnosc, wBlokadzie }, para }: Wspolne & { para: string }) {
   const wolne = wolneRazem(m, przyczyny);
   const pary = m.niewiadome.flatMap((_, i) => [
-    ...m.niewiadome.slice(i).map((_z, j) => ({ id: `${i + 1},${i + j + 1}`, i, k: i + j as number | null, tex: `r_{${i + 1}${i + j + 1}}`, wartosc: m.r[i]![i + j]!, wynik: razyEI(m.r[i]![i + j]!, m.EI) })),
-    { id: `${i + 1},P`, i, k: null, tex: `R_{${i + 1}${indeks}}`, wartosc: wolne[i]!, wynik: tex4(wolne[i]!) },
+    ...m.niewiadome.slice(i).map((_z, j) => ({ id: `${i + 1},${i + j + 1}`, i, k: i + j as number | null, tex: `r_{${i + 1}${i + j + 1}}`, wartosc: m.r[i]![i + j]!, wynik: razySztywnosc(m.r[i]![i + j]!, m.EI, sztywnosc) })),
+    { id: `${i + 1},P`, i, k: null, tex: `${wBlokadzie}_{${i + 1}${indeks}}`, wartosc: wolne[i]!, wynik: tex4(wolne[i]!) },
   ]);
   const q = pary.find((p) => p.id === para) ?? pary[0];
   if (!q) return null;
@@ -324,7 +332,7 @@ function Reakcje({ m, przyczyny, indeks, para }: Wspolne & { para: string }) {
       <div className={css.pary} role="group" aria-label="Reakcja do rozpisania">
         {pary.map((p) => (
           <button key={p.id} type="button" aria-pressed={p === q} onClick={() => ustaw({ para: p.id })}>
-            <span className="tylko-czytnik">{p.k === null ? `R${p.i + 1} od obciążenia = ${W4(p.wartosc)}` : `r${p.i + 1}${p.k + 1} = ${W4(p.wartosc / m.EI)} EI`}</span>
+            <span className="tylko-czytnik">{p.k === null ? `${wBlokadzie}${p.i + 1} od obciążenia = ${W4(p.wartosc)}` : `r${p.i + 1}${p.k + 1} = ${W4(p.wartosc / m.EI)} ${sztywnosc}`}</span>
             <span aria-hidden><Wzor tex={`${p.tex} = ${p.wynik}`} /></span>
           </button>
         ))}
@@ -347,7 +355,8 @@ function ZWezla({ m, przyczyny, i, k, tex, wynik }: PropsReakcji) {
   const przy = m.prety.flatMap((p) => czynneKonce(p).filter((q) => p[q] === w).map((q) => ({ p, q, M: momenty[p.nr]![q] })));
   const zewnetrzny = k === null && przyczyny.includes('sily') ? m.wezlowe[w]![2] : 0;
   const sprezyna = m.sprezyny.find((s) => s.wezel === w && !s.kierunek);
-  const liczba = (v: number) => (k === null ? tex4(v) : razyEI(v, m.EI));
+  const { sztywnosc } = useSymbole();
+  const liczba = (v: number) => (k === null ? tex4(v) : razySztywnosc(v, m.EI, sztywnosc));
   const obrot = k === i && sprezyna ? sprezyna.k : k === null && sprezyna && przyczyny.includes('osiadanie') ? -sprezyna.k * sprezyna.oIle : 0;
   return (
     <>
@@ -365,7 +374,8 @@ function ZPracy({ m, przyczyny, i, k, tex, wynik }: PropsReakcji) {
   const prety = m.prety.filter((p) => p.wLancuchu && Math.abs(katy[p.nr]!) > 1e-12 && p.typ !== 'przegubowy');
   const sumaKoncow = (p: PretMetody) => (p.typ === 'utwierdzony' ? `(${naKoncu('M', p, 'od')} + ${naKoncu('M', p, 'do')})` : naKoncu('M', p, czynneKonce(p)[0]!));
   const praca = k === null && przyczyny.includes('sily') ? pracaObciazen(m, i) : [];
-  const liczba = (v: number) => (k === null ? tex4(v) : razyEI(v, m.EI));
+  const { sztywnosc } = useSymbole();
+  const liczba = (v: number) => (k === null ? tex4(v) : razySztywnosc(v, m.EI, sztywnosc));
   const sprezyny = m.sprezyny.reduce((s, q) => {
     if (!q.kierunek) return s;
     const u = k === null ? (przyczyny.includes('osiadanie') ? -q.oIle : 0) : iloczyn2(m.jednostkowe[k]!.ruch.wezly[q.wezel]!, q.kierunek);
@@ -399,8 +409,8 @@ const kierunekSlowem = (sila: Plaski, naj: number): string => (Math.abs(sila[1 -
 
 function Momenty({ m, przyczyny, r, sily, indeks }: Wspolne & { r: RownaniaPrzemieszczen; sily: ReturnType<typeof silyKoncowe> }) {
   const wiersze = m.prety.flatMap((p) => (['od', 'do'] as const).map((k) => ({ p, k, M: sily.prety[p.nr]!.M[k] })));
-  const naj = Math.max(...wiersze.map((q) => Math.abs(q.M)), 1e-9);
-  const zero = (v: number) => (Math.abs(v) < 1e-7 * naj ? 0 : v);
+  const naj = najwiekszyModul(wiersze.map((q) => q.M));
+  const zero = (v: number) => bezResztek(v, naj);
   return (
     <>
       <Wzor tex={`M_{ik} = ${zPlusem([...m.niewiadome.map((_, i) => `M_{ik}^{(${i + 1})} z_{${i + 1}}`), `M_{ik}^{(${indeks})}`])}`} />
@@ -427,8 +437,8 @@ function Momenty({ m, przyczyny, r, sily, indeks }: Wspolne & { r: RownaniaPrzem
 
 function SilyPoprzeczneIPodluzne({ m, przyczyny, o, sily, po }: Wspolne & { sily: ReturnType<typeof silyKoncowe>; po: ReturnType<typeof stanPrzy> }) {
   const T = o.poprzeczna;
-  const najT = Math.max(...sily.prety.flatMap((q) => [q.T.od, q.T.do, q.N.od, q.N.do].map(Math.abs)), 1e-9);
-  const zero = (v: number) => (Math.abs(v) < 1e-7 * najT ? 0 : v);
+  const najT = najwiekszyModul(sily.prety.flatMap((q) => [q.T.od, q.T.do, q.N.od, q.N.do]));
+  const zero = (v: number) => bezResztek(v, najT);
   const pret = m.prety.find((p) => p.typ === 'utwierdzony') ?? m.prety[0]!;
   const w = m.niewiadome[0] ? m.wprost.model.numerWezla.get(m.niewiadome[0].wezel)! : null;
   return (

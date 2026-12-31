@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { ArrowLeft, ChevronDown, ScanSearch } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
-import { stanWykorzystania, wykorzystanie } from '../format.ts';
+import { stanWykorzystania } from '../format.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
-import { nazwaOceny } from '../powloka/werdykt.ts';
 import { useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia, useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
@@ -20,6 +19,7 @@ import { wroc } from './otworz.ts';
 import { naLiscie, odpowiedz, przekroczone } from './slowa.ts';
 import { useStopa } from './stan.ts';
 import { Ostrzezenia } from './Uwagi.tsx';
+import { WierszWarunku } from '../powloka/WierszWarunku.tsx';
 import css from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
 
@@ -78,11 +78,7 @@ function Warunki({ sprawdzenia }: { sprawdzenia: readonly Sprawdzenie[] }) {
     <ul className={css.lista}>
       {[...zle, ...naLiscie(sprawdzenia).filter((s) => !zle.includes(s))].map((s) => (
         <li key={s.id}>
-          <button type="button" data-stan={s.status === 'przekroczone' ? 'zle' : stanWykorzystania(s.wytezenie)} onClick={() => { otworzGrupe(null); pokazObliczenia(s.id); }}>
-            <span>{s.nazwa}</span>
-            <span className={css.procent}>{wykorzystanie(s.wytezenie)}<span className="tylko-czytnik">, {nazwaOceny(s)}</span></span>
-            <span className={css.miara}><span style={{ transform: `scaleX(${Math.min(Math.max(Number.isFinite(s.wytezenie) ? s.wytezenie : 1, 0), 1)})` }} /></span>
-          </button>
+          <WierszWarunku s={s} stan={s.status === 'przekroczone' ? 'zle' : stanWykorzystania(s.wytezenie)} onClick={() => { otworzGrupe(null); pokazObliczenia(s.id); }} />
         </li>
       ))}
     </ul>

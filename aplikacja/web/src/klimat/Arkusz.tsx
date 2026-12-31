@@ -42,7 +42,7 @@ export function ArkuszKlimatu({ telefon }: { telefon: boolean }) {
       {telefon ? <div className={css.pola}><PolaKlimatu u={u} ustawienia={ustawienia} /></div> : null}
       <Rachunek czesc={k[co]} wybrany={wybrany} />
       <p className={css.norma}>
-        Liczone z PN-EN 1991-1-3:2005 i PN-EN 1991-1-4:2008 z polskimi załącznikami z tych wydań. Osobnych załączników z 2010 r. nie sprawdziliśmy u źródła. Jeżeli masz je pod ręką, porównaj strefę, śnieg na gruncie i ciśnienie wiatru, a inne wartości wpisz pod „Więcej”.
+        Liczone z PN-EN 1991-1-3:2005 i PN-EN 1991-1-4:2008 z polskimi załącznikami z tych wydań. Osobnych załączników z 2010 r. nie sprawdziliśmy u źródła. Jeżeli masz je pod ręką, porównaj strefę, śnieg na gruncie i ciśnienie wiatru, a inne wartości wpisz pod „Attyka, dach i własne wartości”.
         {miasto ? ` Strefy dla miasta ${miasto.nazwa} odczytaliśmy z map: ${ZRODLA_MIAST.snieg}, i ${ZRODLA_MIAST.wiatr}. Wysokość to stacja meteorologiczna w tym mieście (${ZRODLA_MIAST.wysokosc}), więc wpisz wysokość swojej działki.` : ''}
       </p>
     </div>

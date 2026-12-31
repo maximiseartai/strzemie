@@ -11,7 +11,7 @@ type Wiersz = Readonly<Record<string, string | number>>;
 interface Zadanie {
   readonly name: string;
   readonly if?: string;
-  readonly needs?: readonly string[];
+  readonly needs?: string | readonly string[];
   readonly strategy?: { readonly matrix: Readonly<Record<string, readonly (string | number)[]>> & { readonly exclude?: readonly Wiersz[] } };
   readonly steps: readonly { readonly run?: string }[];
 }
@@ -38,7 +38,9 @@ function podstaw(tekst: string, wiersz: Wiersz): string {
   return tekst.replaceAll(/\$\{\{ matrix\.(\w+) \}\}/gu, (_, os: string) => String(wiersz[os]));
 }
 
-const biegnie = Object.values(jobs).flatMap((zadanie) =>
+const { sprawdzony, ...sprawdzajace } = jobs;
+
+const biegnie = Object.values(sprawdzajace).flatMap((zadanie) =>
   kombinacje(zadanie).map((wiersz) => ({
     zadanie: podstaw(zadanie.name, wiersz),
     bramka: zadanie.steps.flatMap(({ run = '' }) => (run.startsWith('npm run bramka -- ') ? [podstaw(run.slice('npm run bramka -- '.length), wiersz)] : [])),
@@ -60,6 +62,14 @@ describe('CI puszcza to samo co bramka', () => {
     expect(biegnie.toSorted((a, b) => (a.zadanie < b.zadanie ? -1 : 1))).toEqual(
       [...maBiec].map(([zadanie, sprawdzenia]) => ({ zadanie, bramka: [sprawdzenia.join(' ')] })).toSorted((a, b) => (a.zadanie < b.zadanie ? -1 : 1)),
     );
+  });
+
+  it('drugi raz tego samego commita na main nie sprawdza, ale tylko wtedy, gdy wie, że już przeszedł', () => {
+    expect(sprawdzony).toMatchObject({ if: "github.ref == 'refs/heads/main'" });
+
+    for (const { needs, if: warunek } of Object.values(sprawdzajace)) {
+      expect({ needs, warunek }).toEqual({ needs: 'sprawdzony', warunek: "${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}" });
+    }
   });
 
   it('zostaje zapas do 20 zadań naraz, na które pozwala plan', () => {

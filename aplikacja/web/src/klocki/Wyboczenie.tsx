@@ -8,6 +8,7 @@ import { ZnakSlupa } from '../ui/znaki.tsx';
 import { cyfry } from './liczby.ts';
 import { useKlocki, zakonczGest, zmien } from './stan.ts';
 import css from './klocki.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 type Slup = NonNullable<PrzekrojZKlockow['slup']>;
 /** Stal St3S z zadań: granica proporcjonalności 200 MPa. */
@@ -82,7 +83,7 @@ function Wykres({ d, w }: { d: PretSciskany; w: Wyboczenie }) {
   const najwyzej = 1.25 * d.Re;
   const x = (l: number) => LEWY + ((SZER - LEWY - PRAWY) * l) / koniec;
   const y = (s: number) => WYS - DOL - ((WYS - DOL - GORA) * s) / najwyzej;
-  const linia = (od: number, dokad: number, f: (l: number) => number) => `M${Array.from({ length: 49 }, (_, i) => { const l = od + ((dokad - od) * i) / 48; return `${x(l).toFixed(1)} ${y(f(l)).toFixed(1)}`; }).join('L')}`;
+  const linia = (od: number, dokad: number, f: (l: number) => number) => `M${Array.from({ length: 49 }, (_, i) => { const l = od + ((dokad - od) * i) / 48; return `${zKropka(x(l))} ${zKropka(y(f(l)))}`; }).join('L')}`;
   const euler = (l: number) => (Math.PI ** 2 * d.E * 1e3) / l ** 2;
   const odGory = Math.PI * Math.sqrt((d.E * 1e3) / najwyzej);
   const os = (tresc: ReactNode, px: number, py: number, kotwica: 'end' | 'middle' | 'start') => <text className={css.opisOsi} x={px} y={py} textAnchor={kotwica}>{tresc}</text>;

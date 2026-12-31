@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import type { Uwaga } from '@strzemie/silnik';
 import { jestKratownica, ostrzezenia, osOdksztalcona, policzBezOstrzezen, policzUklad, type Policzony, type Uklad, type WynikUkladu } from '@strzemie/uklady';
 import {
-  dzialaPrzyczyna, kierunkiPunktu, odPrzyczyn, PRZYCZYNY, rodzajKierunku, sztywnoscPorownawcza, wedlugPrzyczyn, type Kierunek, type Przyczyna, type Punkt,
+  dzialaPrzyczyna, kierunkiPunktu, odPrzyczyn, PRZYCZYNY, rodzajKierunku, symbole, sztywnoscPorownawcza, wedlugPrzyczyn, type Kierunek, type LiterySztywnosci, type Przyczyna, type Punkt,
 } from '@strzemie/metody';
 import type { BelkaAlboUklad } from '../stan/dokument.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -25,7 +25,7 @@ export interface Podstawa {
   kratownica: boolean;
   /** Sztywność, przez którą dzieli się wyniki, i jej litery. */
   EI: number;
-  litery: 'EI' | 'EA';
+  litery: LiterySztywnosci;
 }
 
 /** To, co jest otwarte w programie: belka albo konstrukcja z prętów. Pręt otwarty jak belka jest belką. */
@@ -36,7 +36,7 @@ export function useMoje(): BelkaAlboUklad {
 
 export function usePodstawa(): Podstawa {
   const moje = useMoje();
-  const { zrodlo, kopia, zBelki, wybrana } = usePrzemieszczenia(useShallow((s) => ({ zrodlo: s.zrodlo, kopia: s.kopia, zBelki: s.zBelki, wybrana: s.przyczyny })));
+  const { zrodlo, kopia, zBelki, wybrana, sztywnosc } = usePrzemieszczenia(useShallow((s) => ({ zrodlo: s.zrodlo, kopia: s.kopia, zBelki: s.zBelki, wybrana: s.przyczyny, sztywnosc: symbole(s.oznaczenia).sztywnosc })));
   const zadanie = useMemo((): Zadanie => {
     // Kopia belki żyje tak długo jak belka, z której powstała.
     if (kopia && (zrodlo !== 'moja' || zBelki === moje)) return kopia;
@@ -46,12 +46,12 @@ export function usePodstawa(): Podstawa {
     const uklad = wedlugPrzyczyn(zlozUklad(zadanie));
     const wynik = policzUklad(uklad);
     const kratownica = wynik.ok && jestKratownica(wynik);
-    return { uklad, wynik, uwagi: ostrzezenia(wynik), kratownica, dostepne: PRZYCZYNY.filter((p) => dzialaPrzyczyna(uklad, p)), EI: sztywnoscPorownawcza(uklad), litery: kratownica ? 'EA' as const : 'EI' as const };
+    return { uklad, wynik, uwagi: ostrzezenia(wynik), kratownica, dostepne: PRZYCZYNY.filter((p) => dzialaPrzyczyna(uklad, p)), EI: sztywnoscPorownawcza(uklad) };
   }, [zadanie]);
   return useMemo(() => {
     const razem = wybrana === 'razem' || !policzone.dostepne.includes(wybrana);
-    return { zadanie, ...policzone, wybrana: razem ? 'razem' : wybrana, przyczyny: razem ? policzone.dostepne : [wybrana] };
-  }, [zadanie, policzone, wybrana]);
+    return { zadanie, ...policzone, litery: policzone.kratownica ? 'EA' : sztywnosc, wybrana: razem ? 'razem' : wybrana, przyczyny: razem ? policzone.dostepne : [wybrana] };
+  }, [zadanie, policzone, wybrana, sztywnosc]);
 }
 
 /** Domyślny punkt wybiera się z zadania w stanie wyjściowym, więc nie ucieka, gdy ktoś zmienia dane. */

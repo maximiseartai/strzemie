@@ -2,19 +2,22 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { GitBranch } from 'lucide-react';
-import type { Policzony } from '@strzemie/uklady';
+import { bezResztek, skalaRuchu, type Policzony } from '@strzemie/uklady';
 import {
-  liniaUgiecia, NAZWA_PRZYCZYNY, odPrzyczyn, przemieszczenie, przygotujPrzemieszczenie, rodzajKierunku, ruchPunktu, stanJednostkowy, stronaKierunku, stronyPrzegubu, tex4, texNazwy, ukladyPodstawowe, WZAJEMNY, wykresPrzyczyny, wzorLinii,
+  liniaUgiecia, NAZWA_PRZYCZYNY, odPrzyczyn, przemieszczenie, przygotujPrzemieszczenie, rodzajKierunku, ruchPunktu, stanJednostkowy, stronaKierunku, stronyPrzegubu, symbole, tex4, texNazwy, ukladyPodstawowe, WZAJEMNY, wykresPrzyczyny, wzorLinii,
   type Kierunek, type Praca, type Przyczyna, type Punkt, type ZadaniePrzemieszczenia,
 } from '@strzemie/metody';
 import { grot, luk } from '../schemat/ksztalty.ts';
 import { Wzor } from '../obliczenia/Wzor.tsx';
+import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
+import { wKolorze } from './kolory-stanow.ts';
 import { jednostkaRuchu, literaTex, nazwaKierunku, ruch, W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { glownyIloczyn, maPozostale, pozostaleIloczyny, PozostaleSkladniki, sumaTex } from './Skladniki.tsx';
+import { ReakcjeStanow, type StanDoReakcji } from './Reakcje.tsx';
 import { pretNaEkranie, type Rzut } from './rysunek/index.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { Wypadkowa } from './Wypadkowa.tsx';
@@ -29,7 +32,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
   const policzone = useMemo(() => (zadanie.ok ? {
     praca: przemieszczenie(zadanie, przyczyny, kierunek, ciecia), rzeczywisty: odPrzyczyn(zadanie.wynik, przyczyny), jednostkowy: stanJednostkowy(zadanie, kierunek),
   } : null), [zadanie, przyczyny, kierunek, ciecia]);
-  if (!zadanie.ok || !policzone) return null;
+  if (!zadanie.ok || !policzone) return <Ostrzezenia z={[zadanie]} />;
   const { praca, rzeczywisty, jednostkowy } = policzone;
   const nazwaPunktu = 'wezel' in punkt ? punkt.wezel : kratownica ? punkt.pret : zadanie.wezel;
   const co = `${literaTex(kierunek)}_{${texNazwy(nazwaPunktu)}}`;
@@ -43,15 +46,21 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
   const [obrot, strona] = [rodzajKierunku(kierunek) === 'obrot', stronaKierunku(kierunek)];
   const jednostkowa = kierunek === WZAJEMNY ? 'Para momentów 1 w przegubie' : strona ? `Moment 1 przy przegubie, na pręcie ${strona}` : `${obrot ? 'Moment 1' : 'Siła 1'} w punkcie, ${nazwaKierunku(kierunek)}`;
 
+  const odSily1: StanDoReakcji = { klucz: 'jeden', nazwa: wKolorze(nazwaJ, kratownica ? undefined : '1'), slownie: 'Reakcje od siły 1', rachunek: jednostkowy, odJedynki: true };
+  const odObciazenia: StanDoReakcji = { klucz: 'obciazenie', nazwa: wKolorze(nazwaM, kratownica ? undefined : 'P'), slownie: 'Reakcje od obciążenia', rachunek: rzeczywisty, odJedynki: false };
+  const stanyReakcji = n > 0 ? [odSily1] : [odSily1, odObciazenia];
+
   const kroki: KrokMetody[] = [
     {
       id: 'jednostkowy', tytul: kratownica && 'pret' in punkt ? 'Para sił 1/l na końcach pręta' : jednostkowa, wynik: undefined,
       tresc: (
         <>
-          <Wzor tex={wzorPracy(praca, M, nazwaM, nazwaJ, co, litery)} />
+          <Wzor tex={wzorPracy(praca, M, nazwaM, nazwaJ, co, litery, symbole(oznaczenia).ogrzanie.tex)} />
           {n > 0 ? (
             <Przyciski><Przycisk znak={GitBranch} aria-pressed={redukcja} onClick={() => ustaw({ redukcja: !redukcja, ciecia: [] })}>Twierdzenie redukcyjne</Przycisk></Przyciski>
           ) : null}
+          {redukcja ? <Ostrzezenia z={[zadanie]} /> : null}
+          <ReakcjeStanow stany={stanyReakcji} />
           {n > 0 ? <p>{redukcja ? 'Siła 1 stoi na układzie podstawowym, więc jej wykres jest prosty do narysowania. Przemieszczenie wychodzi to samo.' : 'Siła 1 stoi na tym samym układzie, więc jej wykres trzeba by najpierw policzyć metodą sił.'}</p> : null}
         </>
       ),
@@ -61,7 +70,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
       pytanie: praca.mnozenia.length > 0 ? { co: `${co} \\cdot ${litery}`, wartosc: zginanie * EI, jednostka: '' } : undefined,
       tresc: (
         <Mnozenie
-          rzeczywisty={rzeczywisty} jednostkowy={jednostkowy} praca={praca} EI={EI} litery={litery} nazwy={{ rzeczywisty: nazwaM, jednostkowy: nazwaJ, wynik: co }}
+          rzeczywisty={rzeczywisty} jednostkowy={jednostkowy} praca={praca} EI={EI} litery={litery} nazwy={{ rzeczywisty: nazwaM, jednostkowy: nazwaJ, wynik: co }} stany={kratownica ? undefined : { rzeczywisty: 'P', jednostkowy: '1' }}
           jednostki={kratownica ? { rzeczywisty: 'kN', jednostkowy: '–' } : { rzeczywisty: 'kNm', jednostkowy: obrot ? '–' : 'm' }}
           naJednostkowym={(rzut) => <SilaJeden zadanie={zadanie} kierunek={kierunek} rzut={rzut} />} podzial={{ ciecia, onZmiana: (c) => ustaw({ ciecia: c }) }}
         />
@@ -76,9 +85,9 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
       tresc: (
         <>
           <Wzor tex={`M(x) = ${wzorLinii(linia, 0)}`} />
-          <Wzor tex={`EI\\,\\varphi(x) = C - \\int M\\,dx = ${wzorLinii(linia, 1)}`} />
-          <Wzor tex={`EI\\,v(x) = D + C\\,x - \\iint M\\,dx\\,dx = ${wzorLinii(linia, 2)}`} />
-          <Wzor tex={`${linia.warunki.slice(0, 2).map((w) => `${w.co === 'obrot' ? '\\varphi' : 'v'}(${tex4(w.x)}) = 0`).join(',\\; ')} \\;\\Rightarrow\\; C = ${tex4(linia.C)},\\; D = ${tex4(Math.abs(linia.D) < 1e-6 * Math.abs(linia.C) ? 0 : linia.D)}`} />
+          <Wzor tex={`${litery}\\,\\varphi(x) = C - \\int M\\,dx = ${wzorLinii(linia, 1)}`} />
+          <Wzor tex={`${litery}\\,v(x) = D + C\\,x - \\iint M\\,dx\\,dx = ${wzorLinii(linia, 2)}`} />
+          <Wzor tex={`${linia.warunki.slice(0, 2).map((w) => `${w.co === 'obrot' ? '\\varphi' : 'v'}(${tex4(w.x)}) = 0`).join(',\\; ')} \\;\\Rightarrow\\; C = ${tex4(linia.C)},\\; D = ${tex4(bezResztek(linia.D, Math.abs(linia.C)))}`} />
           <p>Wyraz w nawiasie ⟨ ⟩ działa dopiero od swojego miejsca. Przed nim jest zerem.</p>
         </>
       ),
@@ -104,14 +113,14 @@ function nazwaPozostalych(p: Praca): string {
 }
 
 /** Równanie pracy z tymi składnikami, które w zadaniu naprawdę są. */
-export function wzorPracy(p: Praca, M: string, nazwaM: string, nazwaJ: string, co: string, litery: string): string {
+export function wzorPracy(p: Praca, M: string, nazwaM: string, nazwaJ: string, co: string, litery: string, ogrzanie: string): string {
   const N = nazwaJ.replace('{M}', '{N}');
   const skladniki = [
     ...(M === 'N' ? [String.raw`\sum \frac{${nazwaJ}\,${nazwaM}\,l}{EA}`] : p.mnozenia.some((m) => m.wielkosc === 'M') || p.ogrzania.length + p.osiadania.length === 0 ? [String.raw`\sum\!\int \frac{${nazwaJ}\,${nazwaM}}{${litery}}\,dx`] : []),
     ...(M !== 'N' && p.mnozenia.some((m) => m.wielkosc === 'N') ? [String.raw`\sum\!\int \frac{${N}\,${nazwaM.replace('M', 'N')}}{EA}\,dx`] : []),
     ...(p.sprezyny.length > 0 ? [String.raw`\sum \frac{\bar{R}\,R}{k}`] : []),
     ...(p.ogrzania.some((o) => o.wielkosc === 'M') ? [String.raw`\sum\!\int \bar{M}\,\frac{\alpha_t\,\Delta t}{h}\,dx`] : []),
-    ...(p.ogrzania.some((o) => o.wielkosc === 'N') ? [String.raw`\sum\!\int \bar{N}\,\alpha_t\,t_0\,dx`] : []),
+    ...(p.ogrzania.some((o) => o.wielkosc === 'N') ? [String.raw`\sum\!\int \bar{N}\,\alpha_t\,${ogrzanie}\,dx`] : []),
   ];
   return String.raw`\bar{1}\cdot ${co} = ${skladniki.join(' + ') || (p.osiadania.length > 0 ? '' : '0')}${p.osiadania.length > 0 ? String.raw` - \sum \bar{R}\,\Delta` : ''}`;
 }
@@ -153,19 +162,23 @@ function SilaJeden({ zadanie, kierunek, rzut }: { zadanie: ZadaniePrzemieszczeni
 /** Tabela z formularza: przyczyna razy składowa. Klik w liczbę rozpisuje właśnie ją. */
 function Tabela({ zadanie, podstawa: { dostepne, wybrana }, kierunek }: { zadanie: ZadaniePrzemieszczenia; podstawa: Podstawa; kierunek: Kierunek }) {
   const mozliwe = zadanie.kierunki;
-  const wiersze: { id: Przyczyna | 'razem'; nazwa: string; z: Przyczyna[] }[] = [...dostepne.map((p) => ({ id: p, nazwa: NAZWA_PRZYCZYNY[p], z: [p] })), ...(dostepne.length > 1 ? [{ id: 'razem' as const, nazwa: 'Razem', z: dostepne }] : [])];
+  const przyczyny: { id: Przyczyna | 'razem'; nazwa: string; z: Przyczyna[] }[] = dostepne.map((p) => ({ id: p, nazwa: NAZWA_PRZYCZYNY[p], z: [p] }));
+
+  if (dostepne.length > 1) przyczyny.push({ id: 'razem', nazwa: 'Razem', z: dostepne });
+
+  const wiersze = przyczyny.map((w) => ({ ...w, skala: skalaRuchu(zadanie.wynik, odPrzyczyn(zadanie.wynik, w.z).stan) }));
   const maWypadkowa = mozliwe.includes('poziomo') && mozliwe.includes('pionowo');
   return (
     <table className={css.tabela}>
       <thead><tr><th scope="col">Przyczyna</th>{mozliwe.map((k) => <th key={k} scope="col">{nazwaKierunku(k)}</th>)}{maWypadkowa ? <th scope="col">wypadkowa</th> : null}</tr></thead>
       <tbody>
-        {wiersze.map(({ id, nazwa, z }) => (
+        {wiersze.map(({ id, nazwa, z, skala }) => (
           <tr key={id}>
             <th scope="row">{nazwa}</th>
             {mozliwe.map((k) => {
               const v = ruchPunktu(zadanie, z, k);
               const ta = k === kierunek && (id === wybrana || (dostepne.length === 1 && wybrana === 'razem'));
-              return <td key={k}><button type="button" aria-pressed={ta} onClick={() => ustaw({ kierunek: k, przyczyny: id, ciecia: [] })}>{ruch(v, k)}</button></td>;
+              return <td key={k}><button type="button" aria-pressed={ta} onClick={() => ustaw({ kierunek: k, przyczyny: id, ciecia: [] })}>{ruch(v, k, skala)}</button></td>;
             })}
             {maWypadkowa ? <td>{W4(1000 * Math.hypot(ruchPunktu(zadanie, z, 'poziomo'), ruchPunktu(zadanie, z, 'pionowo')))}{'\u202f'}mm</td> : null}
           </tr>

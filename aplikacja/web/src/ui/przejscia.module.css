@@ -1,0 +1,68 @@
+.odnosnik {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-underline-offset: 0.25em;
+}
+
+th > .odnosnik {
+  height: 100%;
+}
+
+.wiersz {
+  display: flex;
+  align-items: center;
+  gap: var(--odstep-kontrolki);
+  width: calc(100% - 2 * var(--odstep-kontrolki));
+  min-height: var(--wiersz);
+  margin: 0 var(--odstep-kontrolki);
+  padding: 0 calc(var(--brzeg) - var(--odstep-kontrolki));
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.wiersz:focus-visible {
+  outline-offset: -2px;
+}
+.wiersz svg {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+}
+.wiersz svg:first-child {
+  width: var(--znak);
+  height: var(--znak);
+}
+.wiersz svg:last-child {
+  margin-left: auto;
+}
+.wiersz span {
+  margin-left: auto;
+  color: var(--tekst-2);
+}
+.wiersz span + svg:last-child {
+  margin-left: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .odnosnik:hover {
+    text-decoration-color: currentColor;
+  }
+  .wiersz:hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+}
+@media (pointer: coarse) {
+  .odnosnik::before {
+    position: absolute;
+    inset: calc(-1 * var(--odstep-kontrolki));
+    content: '';
+  }
+}

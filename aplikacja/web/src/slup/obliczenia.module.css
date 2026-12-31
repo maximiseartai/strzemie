@@ -8,11 +8,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pole);
   align-items: center;
-  gap: var(--o-3);
-  padding-bottom: var(--o-2);
+  gap: var(--odstep-grupy);
+  padding-bottom: var(--odstep-kontrolki);
 }
 .czesc {
-  padding: var(--o-3) 0 0;
+  padding: var(--odstep-grupy) 0 0;
   font-size: var(--t-2);
   font-weight: 600;
 }

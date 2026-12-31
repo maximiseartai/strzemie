@@ -6,7 +6,7 @@ import { dobierzZbrojenieSlupa } from '@strzemie/uklady';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { liczba, stanWykorzystania, wykorzystanie } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
-import { krotko, nazwaOceny, odpowiedz, oPrecie, warunkiBelki, wymagaZdania } from '../powloka/werdykt.ts';
+import { krotko, odpowiedz, oPrecie, warunkiBelki, wymagaZdania } from '../powloka/werdykt.ts';
 import { useKrotka } from '../stan/krotka.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
@@ -19,6 +19,7 @@ import { opisPretow, zmienZbrojenie } from './model.ts';
 import { usePowrot, wrocDoRamy } from './otworz.ts';
 import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
 import type { PoliczonySlup, WynikEkranu } from './wynik.ts';
+import { WierszWarunku } from '../powloka/WierszWarunku.tsx';
 import css from '../powloka/odpowiedz.module.css';
 import cssSlupa from './odpowiedz.module.css';
 
@@ -120,11 +121,7 @@ function Warunki({ sprawdzenia, zapas }: { sprawdzenia: readonly Sprawdzenie[]; 
       <ul className={css.lista}>
         {warunkiBelki(sprawdzenia).map((s) => (
           <li key={s.id}>
-            <button type="button" data-stan={s.status === 'przekroczone' ? 'zle' : stanWykorzystania(s.wytezenie)} onClick={() => pokazObliczenia(s.id)}>
-              <span>{s.nazwa}</span>
-              <span className={css.procent}>{wykorzystanie(s.wytezenie)}<span className="tylko-czytnik">, {nazwaOceny(s)}</span></span>
-              <span className={css.miara}><span style={{ transform: `scaleX(${Math.min(Math.max(s.wytezenie, 0), 1)})` }} /></span>
-            </button>
+            <WierszWarunku s={s} stan={s.status === 'przekroczone' ? 'zle' : stanWykorzystania(s.wytezenie)} onClick={() => pokazObliczenia(s.id)} />
             {wymagaZdania(s) && s.status !== 'przekroczone' ? <div className={css.szczegoly}><p><Tekst>{s.opis}</Tekst></p></div> : null}
           </li>
         ))}

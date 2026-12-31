@@ -80,7 +80,7 @@ test('wartość własna jest podpisana, wchodzi do kroków i da się z niej wró
   await expect(page.getByRole('combobox', { name: 'Strefa śniegu, własna' })).toContainText('2');
   await page.getByRole('button', { name: 'Wróć do wartości domyślnej: strefa 3' }).click();
   await expect(page.getByRole('combobox', { name: 'Strefa śniegu', exact: true })).toContainText('3');
-  await page.getByRole('button', { name: 'Więcej', exact: true }).click();
+  await page.getByRole('button', { name: 'Attyka, dach i własne wartości' }).click();
   await wpisz(pole(page, /^Śnieg na gruncie/), '2');
   await expect(pole(page, /^Śnieg na gruncie, własny/)).toHaveValue('2');
   await expect(odpowiedz(page)).toHaveText(/^Śnieg do 9,6\s*kN\/m/);
@@ -238,7 +238,7 @@ test('dostępność: śnieg i wiatr, z krokami i rzadszymi polami', async ({ pag
   await naKlimat(page, 'Rama z projektu');
   await page.getByRole('button', { name: 'Wiatr', exact: true }).click();
   await uklad(page, /^WIATR\s*3\b/).click();
-  await page.getByRole('button', { name: 'Więcej', exact: true }).click();
+  await page.getByRole('button', { name: 'Attyka, dach i własne wartości' }).click();
   await page.getByRole('button', { name: 'Wiatr w poprzek hali' }).click();
   await expect(page.getByText('PN-EN 1991-1-4, tabl. 7.1').first()).toBeVisible();
   await bezUwag(page);

@@ -37,6 +37,8 @@ export const NIEZNANY = 'repo/nieznany-plik';
 
 export const WIEDZA = 'repo/wiedza-poza-repo';
 
+export const GEST_POZA_WSPOLNYM = 'repo/jeden-gest-palca';
+
 export const UKLAD_W_RUCHU = 'repo/uklad-bez-ruchu';
 
 const DYREKTYWA_LINTU = /\b(?:oxlint|eslint)-(?:disable|enable)/u;
@@ -48,10 +50,6 @@ const CSS: Skladnia = {
   ],
   komentarze: [{ otwarcie: '/*', zamkniecie: '*/' }],
 };
-
-const PRZEJSCIE = /\btransition(?:-property)?\s*:([^;}]*)/gu;
-
-const PRZESUWA_SASIADOW = /\b(?:height|max-height|min-height|block-size|grid-template-rows|margin(?:-\w+)*)\b/u;
 
 const TOML: Skladnia = {
   napisy: [
@@ -131,14 +129,19 @@ const kodJs = wiersze(DYREKTYWA_LINTU, DYREKTYWA, 'Usuń dyrektywę lintu. Popra
 
 const komentarzeCss = komentarzeSkladni(CSS, 'Usuń komentarz CSS.');
 
-const css: Sprawdzenie = (tresc) => [
-  ...komentarzeCss(tresc),
-  ...[...tresc.matchAll(PRZEJSCIE)].flatMap(({ index, 1: wlasnosci = '' }) =>
-    PRZESUWA_SASIADOW.test(wlasnosci)
-      ? [{ linia: numerLinii(tresc, index), regula: UKLAD_W_RUCHU, powod: 'Przejście wysokości albo marginesu przesuwa przyciski pod palcem. Zmień układ od razu, a animuj opacity albo transform.' }]
-      : [],
-  ),
-];
+const gestWCss = wiersze(/\btouch-action\s*:\s*(?:none|pan-)/u, GEST_POZA_WSPOLNYM, 'Usuń touch-action i podłącz element przez gest albo gestWBok z ui/gest.ts. Samo touch-action zostawia w Chrome rozpęd, który połyka następne stuknięcie.');
+
+const PRZEJSCIE = /\btransition(?:-property)?\s*:([^;}]*)/gu;
+
+const PRZESUWA_SASIADOW = /\b(?:height|max-height|min-height|block-size|grid-template-rows|margin(?:-\w+)*)\b/u;
+
+const ukladWRuchu: Sprawdzenie = (tresc) => [...tresc.matchAll(PRZEJSCIE)].flatMap(({ index, 1: wlasnosci = '' }) =>
+  PRZESUWA_SASIADOW.test(wlasnosci)
+    ? [{ linia: numerLinii(tresc, index), regula: UKLAD_W_RUCHU, powod: 'Przejście wysokości albo marginesu przesuwa przyciski pod palcem. Zmień układ od razu, a animuj opacity albo transform.' }]
+    : [],
+);
+
+const css: Sprawdzenie = (tresc) => [...komentarzeCss(tresc), ...gestWCss(tresc), ...ukladWRuchu(tresc)];
 
 function blokiSkryptow(tresc: string): (readonly [number, number])[] {
   const bloki: (readonly [number, number])[] = [];
@@ -223,8 +226,10 @@ const ZAPISANE_PRZEZ_PROGRAM = ['.lock', '.snap'];
 const JESZCZE_BEZ_ZAKAZU = ['.py'];
 
 const SPRAWDZENIA_NAZW = new Map<string, Sprawdzenie>([
+  ['.gitattributes', wiersze(/^\s*#/u, KOMENTARZ, 'Usuń komentarz z .gitattributes.')],
   ['.gitignore', wiersze(/^\s*#/u, KOMENTARZ, 'Usuń komentarz z .gitignore.')],
   ['LICENSE', bezSprawdzania],
+  ['gest-palca.css', komentarzeCss],
   ['pre-commit', wiersze(/^\s*#(?!!)/u, KOMENTARZ, 'Usuń komentarz z hooka.')],
 ]);
 

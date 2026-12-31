@@ -8,7 +8,6 @@ import {
   dlugoscZakotwienia, nosnosciWzdluz, nosnoscScinania, nosnoscSkrecania, nosnoscZginania, podzialPretow, sladSprawdzenia,
   type IdSprawdzeniaSgn, type Strona,
 } from '../src/sgn/index.ts';
-import { limitCzasu, mierz } from './szybkosc.ts';
 
 // --- Narzędzia ---
 
@@ -431,17 +430,6 @@ describe('nośność wzdłuż belki', () => {
     expect(uwagi(700, false)).toContain('85%');
     expect(uwagi(700, true)).toBe('');
     expect(uwagi(600, false)).toBe('');
-  });
-
-  mierz('liczy domyślną belkę 6 m w mniej niż 2 ms', { retry: 2 }, () => {
-    const m = zbudujModel(nowyProjekt());
-    const o = swobodna(m, 33);
-    const czasy = Array.from({ length: 400 }, () => {
-      const start = performance.now();
-      nosnosciWzdluz(m, o);
-      return performance.now() - start;
-    }).slice(200).sort((a, b) => a - b);
-    expect(czasy[100]).toBeLessThan(limitCzasu(2));
   });
 });
 

@@ -1,3 +1,5 @@
+import { zKropka } from '@strzemie/silnik/zapis';
+
 /**
  * Belka, która pękła, na karcie graficznej. Geometria jest stała: każdy wierzchołek zna swoje miejsce w prostej belce i numer części,
  * a w każdej klatce zmienia się tylko kilkanaście liczb. Skąd biorą się te liczby: research/15-animacja-zniszczenia.md, rozdział 3.
@@ -18,7 +20,7 @@ uniform float uRozpad; /* 1 od chwili pęknięcia */
 uniform vec2 uPodpory[8]; /* x podpory i jak nisko jest teraz jej wierzch, m */
 
 vec4 ksztaltCzesci(int i, float x) {
-  float u = clamp(x / uL, 0.0, 1.0) * ${(PROBKI_CZESCI - 1).toFixed(1)};
+  float u = clamp(x / uL, 0.0, 1.0) * ${zKropka(PROBKI_CZESCI - 1)};
   int k = min(int(u), ${PROBKI_CZESCI - 2});
   return mix(texelFetch(uKsztalt, ivec2(k, i), 0), texelFetch(uKsztalt, ivec2(k + 1, i), 0), u - float(k));
 }

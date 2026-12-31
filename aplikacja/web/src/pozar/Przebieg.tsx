@@ -9,6 +9,7 @@ import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
 import { nazwaKlasy, okolo, poMinucie } from './slowa.ts';
 import { nosnoscWChwili, useSuwak } from './stan.ts';
 import css from './pozar.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 interface Props {
   pozar: AnalizaPozarowa;
@@ -44,7 +45,7 @@ export function Przebieg({ pozar, wymagana, minuta, szerokosc }: Props) {
   const px = (min: number) => LEWY + (min / CZAS_MAX) * w;
   const py = (m: number) => GORA + h - (m / zakres.max) * h;
   const godziny = w < 240 ? [0, 120, 240] : [0, 60, 120, 180, 240];
-  const krzywa = chwile.map(({ t, m }) => `${px(t).toFixed(1)},${py(Math.min(m, 2 * NAJWYZEJ)).toFixed(1)}`).join(' ');
+  const krzywa = chwile.map(({ t, m }) => `${zKropka(px(t))},${zKropka(py(Math.min(m, 2 * NAJWYZEJ)))}`).join(' ');
   // Krzywa opada, więc nad przecięciem po prawej jest wolne miejsce. Pod koniec osi zostaje tylko lewa strona, pod linią.
   const naPrawo = koniec !== null && px(koniec) < szerokosc - PODPIS;
   // Nazwy stoją tam, gdzie krzywej nie ma: nad jej niskim końcem albo pod płaskim początkiem, a obciążenie pod swoją linią, zanim krzywa ją przetnie.

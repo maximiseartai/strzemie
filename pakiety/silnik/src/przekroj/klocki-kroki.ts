@@ -9,6 +9,7 @@ import type { Wklad, Zlozony } from './klocki.ts';
 import type { PrzekrojKlockow } from './naprezenia-klockow.ts';
 import { KROK_LUKU, type PunktObrysu } from './pasma-klockow.ts';
 import { rdzenPrzekroju } from './rdzen.ts';
+import { miejscaDlaCyfr } from '../zapis.ts';
 
 export interface OsieGlowne {
   /** Główne momenty bezwładności, mm⁴. Oś 1 to ta z większym. */
@@ -25,7 +26,7 @@ export function osieGlowne({ Ix, Iy, Ixy }: Pick<Zlozony, 'Ix' | 'Iy' | 'Ixy'>):
 
 const [CM, CM2, CM4] = [10, 1e2, 1e4];
 /** Cztery cyfry znaczące, tyle ile na kartce, i nie więcej niż trzy miejsca po przecinku. */
-const cyfry = (v: number): string => texKrotko(v, v === 0 ? 0 : Math.min(3, Math.max(0, 3 - Math.floor(Math.log10(Math.abs(Number(v.toPrecision(4))))))));
+const cyfry = (v: number): string => texKrotko(v, miejscaDlaCyfr(v, 4, 3));
 const wNawiasie = (v: number): string => (v < 0 ? `(${cyfry(v)})` : cyfry(v));
 
 /** Suma ze znakami: klocek odjęty stoi za minusem. */

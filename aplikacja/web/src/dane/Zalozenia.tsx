@@ -9,6 +9,7 @@ import { edytuj, zmienRaz } from './edycja.ts';
 import { zmienioneParametry } from './opisy.ts';
 import { Pole, PoleWyboru, Zaznacznik, ZPowrotem } from './pola.tsx';
 import css from './dane.module.css';
+import { zapisKrotko } from '@strzemie/silnik/zapis';
 
 type Liczbowy = { [K in keyof Parametry]: Parametry[K] extends number ? K : never }[keyof Parametry];
 
@@ -107,7 +108,7 @@ function GammaC({ inna }: { inna: ReactNode }) {
     return Number.isFinite(mnoznik) ? zapasSlowami(mnoznik) : '';
   }), [projekt, gammaC]);
   const opcje = [
-    ...SPORNE.map((v, i) => ({ wartosc: String(v), etykieta: <span className={css.wariant}><span>γ<sub>C</sub> {zapis.format(v)}</span><small>{wyniki[i]}</small></span> })),
+    ...SPORNE.map((v, i) => ({ wartosc: String(v), etykieta: <span className={css.wariant}><span>γ<sub>C</sub> {zapisKrotko(v)}</span><small>{wyniki[i]}</small></span> })),
     { wartosc: 'inna', etykieta: 'Inny' },
   ];
   return (
@@ -124,11 +125,10 @@ function GammaC({ inna }: { inna: ReactNode }) {
   );
 }
 
-const zapis = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 2 });
 
 function domyslna(klucz: keyof Parametry): string {
   const v = PARAMETRY_PL[klucz];
-  if (typeof v === 'number') return zapis.format(v);
+  if (typeof v === 'number') return zapisKrotko(v);
   if (typeof v === 'boolean') return v ? 'włączone' : 'wyłączone';
   return v ?? 'automatyczny';
 }

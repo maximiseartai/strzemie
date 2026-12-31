@@ -11,6 +11,7 @@ import { Strefy } from '../przekroj/Rdzen.tsx';
 import { Uchwyt } from '../przekroj/Uchwyt.tsx';
 import { grot, luk } from '../schemat/ksztalty.ts';
 import { PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { mpa } from './liczby.ts';
 import { dobierz, doWyboru, kluczSzukanej, najgorszy, ocena, punkty, type PunktZNaprezeniem } from './naprezenia.ts';
 import { rzut, sciezka, type Rzut } from './rzut.ts';
@@ -19,6 +20,7 @@ import type { useSkrecanie } from './Wyniki.tsx';
 import tabele from '../przekroj/przekroj.module.css';
 import rdzen from '../przekroj/rdzen.module.css';
 import css from './klocki.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 export function usePunkty(p: PrzekrojKlockow | null): PunktZNaprezeniem[] {
   const sily = useKlocki((s) => s.przekroj.sily);
@@ -247,7 +249,7 @@ function WykresTau({ p, sily, r, od, do: dokad, uchwyt }: PropsWykresu) {
   const najwieksze = rozklad.reduce((a, b) => (Math.abs(b.tau) > Math.abs(a.tau) ? b : a));
   const zero = od + 12;
   const px = najwieksze.tau === 0 ? 0 : (dokad - zero - 48) / Math.abs(najwieksze.tau);
-  const linia = rozklad.map((q) => `${(zero + Math.abs(q.tau) * px).toFixed(1)} ${r.y(q.y).toFixed(1)}`).join('L');
+  const linia = rozklad.map((q) => `${zKropka(zero + Math.abs(q.tau) * px)} ${zKropka(r.y(q.y))}`).join('L');
   return (
     <g>
       <path d={`M${zero} ${r.y(rozklad[0]!.y)}L${linia}L${zero} ${r.y(rozklad.at(-1)!.y)}Z`} className={tabele.poleStycznych} />
@@ -278,7 +280,7 @@ export function TabelaPunktow({ p, lista, wybrany, onWybierz, uchwyt }: { p: Prz
         <tbody>
           {lista.map((q, i) => (
             <tr key={q.litera} className={tabele.wiersz} data-wskazany={i === wybrany || undefined} onClick={() => onWybierz(i)}>
-              <th scope="row"><button type="button" className={tabele.wybierz} aria-pressed={i === wybrany}>{q === zly ? <b>{q.litera}, najgorszy</b> : q.litera}</button></th>
+              <th scope="row"><Odnosnik aria-pressed={i === wybrany}>{q === zly ? <b>{q.litera}, najgorszy</b> : q.litera}</Odnosnik></th>
               <td>{mpa(q.sigma)}</td>{Ms === 0 ? <td>{mpa(q.tau)}</td> : <><td>{mpa(q.tauV)}</td><td>{mpa(q.tauS)}</td></>}
               {(['huber', 'treska'] as const).map((h) => <td key={h} className={tabele.wykorzystanie} data-stan={q[h] > f ? 'zle' : undefined} data-zwykle={h !== hipoteza || undefined}>{mpa(q[h])}</td>)}
             </tr>

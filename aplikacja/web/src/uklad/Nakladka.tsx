@@ -5,7 +5,8 @@ import { zapis } from '../format.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { naPlaszczyznie, naWprost, rzut, rzutKierunku, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
-import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, maPrzegub, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from './model.ts';
+import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from './model.ts';
+import { przegubyPretow } from './przeguby.ts';
 import { krokSiatki, plaszczyznaRobocza, poziomRoboczy, pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { bezZer, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useRysowanie, type Cel, type Zaznaczenie } from './stan.ts';
@@ -37,7 +38,7 @@ export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer,
   const otwierany = useRysowanie((s) => s.otwierany);
   if (otwierany !== null) return null;
   const wysokosc = rzedna(u, telefon);
-  const linie_ = !wykres || !jestObliczona(wynik) ? [] : wynik.obwiednia ? obwiedniaPretow(u, wynik, wynik.obwiednia, k, wykres, wysokosc) : wykresPretow(u, wynik, k, wykres, wysokosc, zObciazeniem ? 'wszystkie' : 'najwieksza');
+  const linie_ = !wykres || !jestObliczona(wynik) ? [] : wynik.obwiednia ? obwiedniaPretow(u, wynik, wynik.obwiednia, k, wykres, wysokosc) : wykresPretow(u, wynik, k, wykres, wysokosc, zObciazeniem ? 'wszystkie' : 'najwieksza', zObciazeniem ? r.podpisy.filter((p) => !p.ukryty && p.cel.co === 'wartosc') : []);
   const obciazenia = zObciazeniem || !wykres;
   return (
     <svg className={css.nakladka} width={szer} height={wys} aria-hidden>
@@ -124,13 +125,7 @@ function Wezly({ u, k, r, zaznaczone, telefon }: { u: Uklad; k: Kamera; r: Rozmi
   const litery = new Set(zaznaczone?.co === 'wezly' ? zaznaczone.ids : zaznaczone?.co === 'prety' ? u.prety.filter((p) => zaznaczone.ids.includes(p.id)).flatMap((p) => [p.od, p.do]) : []);
   return (
     <>
-      {u.prety.flatMap((p) => (['od', 'do'] as const).flatMap((q) => {
-        if (!maPrzegub(p, q) || p.praca || jestPrzegubem(u, p[q])) return [];
-        // Przegub ma stronę: kółko stoi na pręcie, który zwalnia, a nie na węźle.
-        const [a, b] = [r.wezly.get(p[q])!, r.wezly.get(p[q === 'od' ? 'do' : 'od'])!];
-        const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        return [<circle key={p.id + q} className={css.przegub} cx={a[0] + ((b[0] - a[0]) / L) * 10} cy={a[1] + ((b[1] - a[1]) / L) * 10} r={4.5} />];
-      }))}
+      {przegubyPretow(u, r.wezly).map((q) => <circle key={q.klucz} className={css.przegub} cx={q.x} cy={q.y} r={4.5} />)}
       {skrzyzowania(u).map((s) => { const [x, y] = rzut(k)(s.miejsce); return <circle key={s.prety.join()} className={css.mijaSie} cx={x} cy={y} r={6} />; })}
       {(u.laczniki ?? []).map((l) => { const [x, y] = r.wezly.get(l.a)!; return <rect key={l.id} className={css.lezy} x={x - 6} y={y - 6} width={12} height={12} />; })}
       {u.wezly.map((w) => {
@@ -254,7 +249,7 @@ function Strzalka({ k, gdzie: [x, y], kierunek, wyzej }: { k: Kamera; gdzie: Px;
     </g>
   );
 }
-const KIERUNEK_SLOWEM = { dol: 'w dół', gora: 'w górę', prawo: 'w prawo', lewo: 'w lewo', glab: 'w głąb', przod: 'ku sobie' } as const;
+export const KIERUNEK_SLOWEM = { dol: 'w dół', gora: 'w górę', prawo: 'w prawo', lewo: 'w lewo', glab: 'w głąb', przod: 'ku sobie' } as const;
 const dlugoscPodpisu = (t: string): number => szerokoscTekstu(t, PISMO) + 24;
 /** Gdzie stanie przegub: przy bliższym końcu na samym pręcie, a dalej od końców pod kursorem. */
 function srodekKola(u: Uklad, id: string, t: number, E: (p: Punkt) => Px): { cx: number; cy: number } {

@@ -62,3 +62,27 @@ it('z piórem w ręku pozostawiony palec przesuwa obraz, a nie obraca', () => {
   expect(ruch.katy).toEqual({ obrot: 0, wzniesienie: 0 });
   expect(ruch.kadr().px.x).toBeCloseTo(px.x + 50, 3);
 });
+
+const poPuszczeniu = (predkosc: number): number => {
+  const { ruch, reka } = nowa();
+  const CO_MS = 4;
+
+  reka.poloz(w(1, 0, 400, 0, 'pointerdown', 'mouse'), 'obrot');
+
+  for (let i = 1; i <= 8; i++) reka.rusz(w(1, (predkosc * CO_MS * i) / 1000, 400, CO_MS * i, 'pointermove', 'mouse'));
+
+  const wReku = ruch.katy.obrot;
+
+  reka.pusc(w(1, (predkosc * CO_MS * 8) / 1000, 400, CO_MS * 8, 'pointerup', 'mouse'));
+
+  for (let i = 0; i < 600; i++) ruch.krok(1 / 60);
+
+  return Math.abs(ruch.katy.obrot - wReku);
+};
+
+it('najszybsze machnięcie obraca najwyżej o pół obrotu, a zwykłe tak jak dotąd', () => {
+  expect(poPuszczeniu(600) / ((600 * 1.2 * Math.PI * 0.2) / 800)).toBeCloseTo(1, 1);
+  expect(poPuszczeniu(3000) / ((3000 * 1.2 * Math.PI * 0.2) / 800)).toBeCloseTo(1, 1);
+
+  for (const predkosc of [5000, 20_000, 200_000]) expect(poPuszczeniu(predkosc) / Math.PI, `${predkosc} px/s`).toBeCloseTo(1, 2);
+});

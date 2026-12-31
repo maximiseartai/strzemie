@@ -21,6 +21,7 @@ export interface Przebieg {
   readonly status: string;
   readonly conclusion: string | null;
   readonly head_sha: string;
+  readonly head_branch: string;
   readonly html_url: string;
   readonly run_started_at: string;
   readonly updated_at: string;

@@ -1,11 +1,9 @@
 /** Pola paska konstrukcji. Wyglądają tak jak pola belki, tylko zmieniają inny dokument. */
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import type { Uklad } from '@strzemie/uklady';
-import { NaglowekGrupy } from '../dane/pola.tsx';
+import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
-import { Dymek, PoleLiczbowe, Wybor, type OpcjaWyboru } from '../ui/index.tsx';
-import type { Znak } from '../ui/znaki.tsx';
-import { Zwijane } from '../ui/Zwijane.tsx';
+import { PoleLiczbowe, Wybor, type OpcjaWyboru } from '../ui/index.tsx';
 import cssDanych from '../dane/dane.module.css';
 
 interface PropsLiczby {
@@ -34,16 +32,6 @@ export function ZaznacznikUkladu({ nazwa, wartosc, onZmiana }: { nazwa: string; 
   return <label className={cssDanych.zaznacznik}><input type="checkbox" checked={wartosc} onChange={(e) => onZmiana(e.target.checked)} /><span>{nazwa}</span></label>;
 }
 
-/** Wiersz danych z bieżącą wartością, taki sam jak w belce. */
-export function Wiersz({ znak, nazwa, streszczenie, klawisz, otwarty, onZmiana, children }: { znak: Znak; nazwa: string; streszczenie: string; klawisz: string; otwarty: boolean; onZmiana: (o: boolean) => void; children: ReactNode }) {
-  return (
-    <Zwijane.Calosc render={<section />} open={otwarty} onOpenChange={onZmiana}>
-      <h2 className={cssDanych.naglowekGrupy}>
-        <Dymek tresc={`Klawisz ${klawisz}`}>
-          <Zwijane.Naglowek className={cssDanych.przelacznikGrupy} aria-keyshortcuts={klawisz}><NaglowekGrupy znak={znak} nazwa={nazwa} streszczenie={streszczenie} uwag={0} /></Zwijane.Naglowek>
-        </Dymek>
-      </h2>
-      <Zwijane.Tresc><div className={cssDanych.trescGrupy}>{children}</div></Zwijane.Tresc>
-    </Zwijane.Calosc>
-  );
+export function Wiersz({ klawisz, ...reszta }: Omit<ComponentProps<typeof WierszDanych>, 'klawisze'> & { klawisz: string }) {
+  return <WierszDanych {...reszta} klawisze={[klawisz]} />;
 }

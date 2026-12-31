@@ -22,6 +22,8 @@ export type Strona = 'prosta' | 'prawo' | 'lewo' | 'przod' | 'tyl';
 const SLOWNIE: Record<Strona, string> = { prosta: 'rama prosta', prawo: 'przechył w prawo', lewo: 'przechył w lewo', przod: 'przechył do przodu', tyl: 'przechył do tyłu' };
 
 /** Bez przechyłu jest jedna rama, więc nie ma czego dopisywać. */
+export const przechylSlownie = (strona: Strona): string | null => (strona === 'prosta' ? null : SLOWNIE[strona]);
+
 export const zeStrona = ({ wersje }: Pick<RamaWKombinacjach, 'wersje'>, nazwa: string, strona: Strona): string => (wersje.length > 1 ? `${nazwa}, ${SLOWNIE[strona]}` : nazwa);
 
 /** Rama w jednej wersji: siły prostej i `znak` razy odpowiedź na przechył. */

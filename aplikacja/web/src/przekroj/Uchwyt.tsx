@@ -1,8 +1,8 @@
 /** Rzecz na rysunku, którą się chwyta i przesuwa: siła w rdzeniu i punkt w przekroju. Klawiatura ma te same wartości w polach pod rysunkiem. */
 import { useState, type PointerEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { bezPrzewijania } from './dotyk.ts';
 import css from './uchwyt.module.css';
+import { gest } from '../ui/gest.ts';
 
 export function Uchwyt({ x, y, poza = false, co, onPrzesun, children }: {
   x: number; y: number;
@@ -33,7 +33,7 @@ export function Uchwyt({ x, y, poza = false, co, onPrzesun, children }: {
   };
   return (
     <g
-      ref={bezPrzewijania} className={css.uchwyt} data-chwycony={chwyt ? '' : undefined} data-poza={poza || undefined} data-uchwyt={co} aria-hidden transform={`translate(${x} ${y})`}
+      ref={gest} className={css.uchwyt} data-chwycony={chwyt ? '' : undefined} data-poza={poza || undefined} data-uchwyt={co} aria-hidden transform={`translate(${x} ${y})`}
       onPointerDown={chwyc} onPointerMove={ciagnij} onPointerUp={pusc} onPointerCancel={() => ustawChwyt(null)}
     >
       <circle r="16" className={css.pole} data-pomocnicze="" />

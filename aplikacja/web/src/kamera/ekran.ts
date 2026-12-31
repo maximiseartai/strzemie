@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { mniejRuchu } from '../stan/zniszczenie.ts';
+import { gest } from '../ui/gest.ts';
 import { krzywa } from './krzywa.ts';
 import { RuchKamery, type Katy, type Ogladane, type Okno, type P2, type Zmiana } from './prawo.ts';
 import { RekaKamery, type Trzyma } from './reka.ts';
@@ -89,11 +90,13 @@ export function podlaczObraz(e: HTMLElement, zdarzenia: { poObrocie: () => void;
   const styl = getComputedStyle(e);
   ruch.ruchPaska = { czas: Number.parseFloat(styl.getPropertyValue('--czas-okno')) / 1000, krzywa: krzywa(styl.getPropertyValue('--ease-drawer')) };
   const bezKolka = reka.podlaczKolko(e);
+  const bezGestu = gest(e);
 
   return () => {
     const r = e.getBoundingClientRect();
     rogElementu = { x: r.left, y: r.top };
     bezKolka();
+    bezGestu?.();
   };
 }
 
@@ -145,6 +148,8 @@ export function gdyDojedzie(zrob: () => void): void {
 }
 
 export const obrazUstawionyRecznie = (): boolean => ruch.ustawionyRecznie || ruch.przyblizenie > 1.06;
+
+export const obrazJedzie = (): boolean => !ruch.prawieNaMiejscu;
 
 export const caloscSieMiesci = (): boolean => ruch.miesciSie;
 

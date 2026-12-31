@@ -1,27 +1,31 @@
 /** Metoda sił w kolejności z zajęć: stopień, układ podstawowy, stany, współczynniki, równania, nałożenie i kontrola. */
+import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import { memo, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Policzony, WiezUkladu } from '@strzemie/uklady';
 import {
-  doCyfr, doKontroli, indeksPrzyczyny, kluczWiezi, kontrola, nalozenie, odPrzyczyn, odPrzypadku, rownania, stopienNiewyznaczalnosci, symbolWiezi, teSame, tex4,
-  ukladyPodstawowe, wspolczynnik, wykresJednostkowy, wykresPrzyczyny, wyrazWolny, type MetodaSil, type Oznaczenia, type Przyczyna, type Rownania,
+  doCyfr, doKontroli, indeksPrzyczyny, kluczWiezi, kontrola, nalozenie, odPrzyczyn, odPrzypadku, rownania, stopienNiewyznaczalnosci, symbolStopnia, symbolWiezi, teSame, tex4,
+  ukladyPodstawowe, wspolczynnik, wykresJednostkowy, wykresPrzyczyny, wyrazWolny, type MetodaSil, type MetodaZapisu, type Oznaczenia, type Przyczyna, type Rownania,
 } from '@strzemie/metody';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { jednostkaWykresu, krokKontroli, wezelWiezi } from './KrokKontroli.tsx';
 import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
+import { wKolorze, znakStanu, type ZnakStanu } from './kolory-stanow.ts';
 import { W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { Plotno } from './Plotno.tsx';
 import { Podpory, Przeguby, rzedne, Schemat, type WielkoscWykresu } from './rysunek/index.ts';
+import { ReakcjeStanow } from './Reakcje.tsx';
 import { maPozostale, PozostaleSkladniki } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia, wybierzPodstawowy } from './stan.ts';
+import { krokNiezmiennosci } from './Tarcze.tsx';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
 
-export const razem = (o: Oznaczenia, przyczyny: readonly Przyczyna[]): string => (przyczyny.length === 1 ? indeksPrzyczyny(o, przyczyny[0]!) : indeksPrzyczyny(o, 'sily'));
+export const razem = (o: Oznaczenia, przyczyny: readonly Przyczyna[], metoda: MetodaZapisu = 'sily'): string => indeksPrzyczyny(o, przyczyny.length === 1 ? przyczyny[0]! : 'sily', metoda);
 export const zPlusem = (czlony: readonly string[]): string => czlony.map((c, i) => (i > 0 && !c.startsWith('-') ? `+ ${c}` : c)).join(' ');
 
 /** Równanie z literami albo z liczbami. */
@@ -29,7 +33,7 @@ export function rownanieTex(m: MetodaSil, r: Rownania, i: number, jak: 'litery' 
   const X = m.zdjete.map((_, k) => `X_{${k + 1}}`);
   const lewa = jak === 'litery' ? [...X.map((x, k) => `\\delta_{${i + 1}${k + 1}}${x}`), `\\delta_{${i + 1}${indeks}}`]
     : [...X.map((x, k) => `${tex4(r.delta[i]![k]! * m.EI)}\\,${x}`), tex4(r.wolne[i]! * m.EI)];
-  const zero = Math.abs(r.prawa[i]!) < 1e-12 ? '0' : jak === 'litery' ? `\\Delta_{${i + 1}}` : tex4(r.prawa[i]! * m.EI);
+  const zero = r.prawa[i] === 0 ? '0' : jak === 'litery' ? `\\Delta_{${i + 1}}` : tex4(r.prawa[i]! * m.EI);
   return `${zPlusem(lewa)} = ${prawa ?? zero}`;
 }
 
@@ -50,6 +54,7 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
 
   const kroki: KrokMetody[] = [
     krokStopnia(wynik, o),
+    ...krokNiezmiennosci(wynik, o),
     {
       id: 'podstawowy', tytul: 'Układ podstawowy', wynik: m ? m.zdjete.map((w, i) => `X_{${i + 1}} = ${symbolWiezi(w, wezelWiezi(m))}`).join(',\\; ') : undefined,
       tresc: <WyborPodstawowego wynik={wynik} metoda={m} />,
@@ -71,7 +76,7 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
         <>
           <div className={css.uklad}>{m.zdjete.map((_, i) => <Wzor key={i} tex={rownanieTex(m, r, i, 'litery', indeks)} />)}</div>
           <div className={css.uklad}>{m.zdjete.map((_, i) => <Wzor key={i} tex={rownanieTex(m, r, i, 'liczby', indeks)} />)}</div>
-          {litery === 'EI' ? <p>Oba boki pomnożone przez EI.</p> : null}
+          {litery === 'EA' ? null : <p>Oba boki pomnożone przez {litery}.</p>}
           <table className={css.skladniki}>
             <thead><tr><th scope="col">Niewiadoma</th><th scope="col">Dokładnie</th><th scope="col"><Pojecie tytul="Rachunek na kartce" tresc="Tyle wychodzi, gdy każdy współczynnik zaokrągli się do czterech cyfr. Taka różnica to nie błąd.">Z δ do 4 cyfr</Pojecie></th></tr></thead>
             <tbody>{m.zdjete.map((w, i) => <tr key={kluczWiezi(w)}><th scope="row"><Wzor tex={`X_{${i + 1}} = ${symbolWiezi(w, wezelWiezi(m))}`} /></th><td><b>{W4(r.X[i]!)}</b>{'\u202f'}{jednostkaX(w)}</td><td>{W4(naKartce.X[i]!)}</td></tr>)}</tbody>
@@ -95,7 +100,7 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
 export function krokStopnia(wynik: Policzony, o: Oznaczenia): KrokMetody {
   const n = wynik.wyznaczalnosc.stopien;
   const stopien = stopienNiewyznaczalnosci(wynik, o.uczelnia);
-  const symbol = !stopien ? 'n' : stopien.symbol === 'SSN' ? '\\text{SSN}' : stopien.symbol;
+  const symbol = stopien ? symbolStopnia(stopien.symbol) : 'n';
   return {
     id: 'stopien', tytul: 'Stopień statycznej niewyznaczalności', wynik: `${symbol} = ${n}`, pytanie: { co: symbol, wartosc: n, jednostka: '' },
     tresc: stopien ? (
@@ -161,13 +166,28 @@ function bezWiezi(uklad: MetodaSil['uklad'], zdjete: readonly WiezUkladu[]): Met
 
 // ---------------------------------------------------------------- stany
 
+const kolor = (wielkosc: 'M' | 'N', nr: number | null): ZnakStanu | undefined => {
+  if (wielkosc === 'N') return undefined;
+
+  return nr === null ? 'P' : znakStanu(nr);
+};
+
+const jedynka = (o: Oznaczenia, wielkosc: 'M' | 'N', nr: number): string => wKolorze(wykresJednostkowy(o, wielkosc, nr + 1), kolor(wielkosc, nr));
+
+const odObciazenia = (o: Oznaczenia, wielkosc: 'M' | 'N', p: Przyczyna): string => wKolorze(wykresPrzyczyny(o, wielkosc, p), kolor(wielkosc, null));
+
 function Stany({ metoda: m, przyczyny, oznaczenia: o, wielkosc }: { metoda: MetodaSil; przyczyny: readonly Przyczyna[]; oznaczenia: Oznaczenia; wielkosc: 'M' | 'N' }) {
   const stany = useMemo(() => [
-    ...m.zdjete.map((_, i) => ({ klucz: `X${i + 1}`, nazwa: wykresJednostkowy(o, wielkosc, i + 1), opis: `Wykres od X${i + 1} = 1`, rachunek: odPrzypadku(m.podstawowy, `X${i + 1}`), wielkosc })),
-    ...przyczyny.map((p) => ({ klucz: p, nazwa: wykresPrzyczyny(o, wielkosc, p), opis: 'Wykres od obciążenia', rachunek: odPrzyczyn(m.podstawowy, [p]), wielkosc })),
+    ...m.zdjete.map((_, i) => ({ klucz: `X${i + 1}`, nazwa: jedynka(o, wielkosc, i), opis: `Wykres od X${i + 1} = 1`, rachunek: odPrzypadku(m.podstawowy, `X${i + 1}`), wielkosc, stan: kolor(wielkosc, i) })),
+    ...przyczyny.map((p) => ({ klucz: p, nazwa: odObciazenia(o, wielkosc, p), opis: 'Wykres od obciążenia', rachunek: odPrzyczyn(m.podstawowy, [p]), wielkosc, stan: kolor(wielkosc, null) })),
   ], [m, przyczyny, o, wielkosc]);
   const uklad = useMemo(() => bezWiezi(m.uklad, m.zdjete), [m]);
-  return <Wykresy uklad={uklad} stany={stany} puste />;
+  return (
+    <>
+      <Wykresy uklad={uklad} stany={stany} puste />
+      <ReakcjeStanow stany={stany.map((s) => ({ ...s, slownie: s.opis.replace('Wykres', 'Reakcje'), odJedynki: s.klucz.startsWith('X') }))} />
+    </>
+  );
 }
 
 // ---------------------------------------------------------------- współczynniki
@@ -201,6 +221,7 @@ function Wspolczynniki({ metoda: m, r, para, podstawa: { przyczyny, EI, litery, 
       <Mnozenie
         key={wybrana.id} rzeczywisty={rzeczywisty} jednostkowy={jednostkowy} praca={praca} EI={EI} litery={litery}
         nazwy={{ rzeczywisty: k === null ? wykresPrzyczyny(o, M, samaPrzyczyna) : wykresJednostkowy(o, M, k + 1), jednostkowy: wykresJednostkowy(o, M, i + 1), wynik: wybrana.tex }}
+        stany={kratownica ? undefined : { rzeczywisty: k === null ? 'P' : znakStanu(k), jednostkowy: znakStanu(i) }}
         jednostki={kratownica ? { rzeczywisty: k === null ? 'kN' : '–', jednostkowy: '–' } : { rzeczywisty: k === null ? 'kNm' : jednostkaWykresu(m.zdjete[k]!), jednostkowy: jednostkaWykresu(m.zdjete[i]!) }}
       />
       {maPozostale(praca) ? <PozostaleSkladniki praca={praca} uklad={m.podstawowy.model.uklad} EI={EI} litery={litery} jednostka="10⁻³" /> : null}
@@ -220,7 +241,7 @@ function zlozPrace(p: readonly MetodaSil['delta'][number][number][]): MetodaSil[
 function Nalozenie({ metoda: m, r, po, przyczyny, oznaczenia: o, kratownica }: { metoda: MetodaSil; r: Rownania; po: ReturnType<typeof nalozenie>; przyczyny: readonly Przyczyna[]; oznaczenia: Oznaczenia; kratownica: boolean }) {
   const wielkosci: readonly WielkoscWykresu[] = kratownica ? ['N'] : ['M', 'V', 'N'];
   const M = kratownica ? 'N' : 'M';
-  const wzor = `${M} = ${przyczyny.map((p) => wykresPrzyczyny(o, M, p)).join(' + ')} + ${m.zdjete.map((_, i) => `${wykresJednostkowy(o, M, i + 1)}\\,X_{${i + 1}}`).join(' + ')}`;
+  const wzor = `${M} = ${przyczyny.map((p) => odObciazenia(o, M, p)).join(' + ')} + ${m.zdjete.map((_, i) => `${jedynka(o, M, i)}\\,X_{${i + 1}}`).join(' + ')}`;
   return (
     <>
       <Wzor tex={wzor} />
@@ -239,12 +260,12 @@ function TabelaNalozenia({ metoda: m, r, po, przyczyny, oznaczenia: o, wielkosc 
     // Siła w pręcie kratownicy jest na całej długości ta sama.
     return wielkosc === 'N' ? [{ gdzie: p.id, ...od! }] : [{ gdzie: `${p.od}, pręt ${p.id}`, ...od! }, { gdzie: `${p.do}, pręt ${p.id}`, ...dokad! }];
   }), [m, stany, po, wielkosc]);
-  const skala = Math.max(...wiersze.map((w) => Math.abs(w.razem)), ...wiersze.map((w) => Math.abs(w.p)), 1e-9);
-  const zero = (v: number) => (Math.abs(v) < 1e-6 * skala ? 0 : v);
+  const skala = najwiekszyModul(wiersze.flatMap((w) => [w.razem, w.p]));
+  const zero = (v: number) => bezResztek(v, skala);
   return (
     <div className={css.przewijana} tabIndex={0} role="region" aria-label="Wartości w punktach">
       <table className={css.tabela}>
-        <thead><tr><th scope="col">{wielkosc === 'N' ? 'Pręt' : 'Punkt'}</th><th scope="col"><Wzor tex={przyczyny.map((p) => wykresPrzyczyny(o, wielkosc, p)).join('+')} /></th>{m.zdjete.map((_, i) => <th key={i} scope="col"><Wzor tex={`${wykresJednostkowy(o, wielkosc, i + 1)}\\cdot ${tex4(r.X[i]!)}`} /></th>)}<th scope="col"><Wzor tex={wielkosc} /></th></tr></thead>
+        <thead><tr><th scope="col">{wielkosc === 'N' ? 'Pręt' : 'Punkt'}</th><th scope="col"><Wzor tex={przyczyny.map((p) => odObciazenia(o, wielkosc, p)).join('+')} /></th>{m.zdjete.map((_, i) => <th key={i} scope="col"><Wzor tex={`${jedynka(o, wielkosc, i)}\\cdot ${tex4(r.X[i]!)}`} /></th>)}<th scope="col"><Wzor tex={wielkosc} /></th></tr></thead>
         <tbody>
           {wiersze.filter((w) => zero(w.p) !== 0 || zero(w.razem) !== 0 || w.x.some((v) => zero(v) !== 0)).map((w) => (
             <tr key={w.gdzie}><th scope="row">{w.gdzie}</th><td>{W4(zero(w.p))}</td>{w.x.map((v, i) => <td key={i}>{W4(zero(v * r.X[i]!))}</td>)}<td><b>{W4(zero(w.razem))}</b></td></tr>

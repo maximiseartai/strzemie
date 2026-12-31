@@ -11,7 +11,6 @@
   min-height: 0;
   overflow: hidden;
   outline: 0;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -33,14 +32,14 @@
 }
 .calosc {
   position: absolute;
-  top: var(--o-3);
-  right: var(--o-3);
+  top: var(--odstep-grupy);
+  right: var(--odstep-grupy);
 }
 .legenda {
   position: absolute;
-  right: var(--o-3);
-  bottom: var(--o-3);
-  left: var(--o-4);
+  right: var(--odstep-grupy);
+  bottom: var(--odstep-grupy);
+  left: var(--odstep-czesci);
   display: flex;
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
@@ -105,17 +104,17 @@
   display: grid;
   grid-area: wykres;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   min-width: 0;
   min-height: 0;
-  padding: var(--o-3) var(--brzeg) 0 0;
+  padding: var(--odstep-grupy) var(--brzeg) 0 0;
 }
 .naglowek {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-1) var(--o-3);
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
   min-height: var(--cel);
 }
 .poleWykresu {
@@ -131,10 +130,10 @@
   grid-area: przekroj;
   grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
   align-items: center;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
   height: 15rem;
   min-width: 0;
-  padding: var(--o-2) var(--brzeg) var(--o-3) 0;
+  padding: var(--odstep-kontrolki) var(--brzeg) var(--odstep-grupy) 0;
 }
 .poleRysunku {
   height: 100%;
@@ -142,7 +141,7 @@
 }
 .fakty {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   margin: 0;
 }
 .fakty dt {
@@ -177,7 +176,7 @@
   }
   .wykres {
     grid-template-rows: minmax(0, 1fr);
-    padding: 0 var(--o-2) var(--o-2) 0;
+    padding: 0 var(--odstep-kontrolki) var(--odstep-kontrolki) 0;
   }
   .naglowek {
     display: none;
