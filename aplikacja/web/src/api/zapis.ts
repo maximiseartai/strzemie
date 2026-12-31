@@ -1,7 +1,7 @@
 /** Otwieranie i zapis projektu. Zapis dzieje się sam: po `npm start` w bazie na dysku, a w wersji ze strony w tej przeglądarce. */
 import { create } from 'zustand';
 import { projektStartowy, type Projekt } from '@strzemie/silnik';
-import { odczytajJson } from '@strzemie/silnik/granica';
+import { odczytaj, odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Teczka } from '@strzemie/strop';
@@ -10,6 +10,7 @@ import {
   dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, jeszczeNicNieZapisano, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc,
 } from '../stan/dokument.ts';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
+import { zatwierdzPole } from '../stan/niezatwierdzone.ts';
 import { useProjekt, zZrodlo, type Zrodlo } from '../stan/projekt.ts';
 import { zJson, type Json } from '@strzemie/edycja/json';
 import { nicNieNarysowano } from '@strzemie/edycja/pusty-rysunek';
@@ -128,11 +129,13 @@ const CZLOWIEKA: CzyjaZamiana = { wolno: () => true, wszystkoNaListe: false };
 
 async function zamienPoZapisie<T>(przygotuj: () => Promise<T | null>, podstaw: (nowe: T) => void, { wolno, wszystkoNaListe }: CzyjaZamiana = CZLOWIEKA): Promise<Zamiana> {
   for (;;) {
+    zatwierdzPole();
     const { tresc } = dokument();
     await zapisz(wszystkoNaListe);
 
     if (useZapis.getState().konflikt) return 'czeka konflikt';
     const nowe = await przygotuj();
+    zatwierdzPole();
 
     if (!wolno()) return 'zmienił człowiek';
 
@@ -337,7 +340,7 @@ export const zapiszJako = (nazwa: string): Promise<boolean> => wKolejce(async ()
   return zapisany;
 });
 
-const nazwaKopii = (nazwa: string): string => `${nazwa.slice(0, 110)} (kopia)`;
+export const nazwaKopii = (nazwa: string): string => `${nazwa.slice(0, 110)} (kopia)`;
 
 /** Jedno zdanie o tym, dlaczego nie ma dokąd zapisać. */
 export const BRAK: Record<PowodBraku, string> = {
@@ -490,10 +493,10 @@ interface KopiaOkna {
 /** Karta pamięta własną kopię, żeby odświeżenie nie pokazało pracy z drugiego okna. Po zamknięciu karty zostaje kopia wspólna. */
 function odczytajKopie(): KopiaOkna {
   try {
-    const wKarcie = sessionStorage.getItem(KLUCZ);
-    const w = odczytajJson(zPamiecKarty, wKarcie ?? localStorage.getItem(KLUCZ) ?? JSON.stringify(NIKT_TU_NIE_BYL));
+    const wKarcie = odczytaj(z.string(), sessionStorage.getItem(KLUCZ));
+    const w = wKarcie.ok ? odczytajJson(zPamiecKarty, wKarcie.dane) : odczytajJson(zPamiecKarty, localStorage.getItem(KLUCZ) ?? JSON.stringify(NIKT_TU_NIE_BYL));
 
-    return { kopia: w.ok ? w.dane : null, odswiezona: wKarcie !== null };
+    return { kopia: w.ok ? w.dane : null, odswiezona: wKarcie.ok };
   } catch {
     // Przeglądarka bez pamięci nie wie, czy ktoś już tu był. Zaczyna od belki, zamiast pytać przy każdym odświeżeniu.
     return { kopia: null, odswiezona: false };

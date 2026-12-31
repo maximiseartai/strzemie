@@ -4,6 +4,7 @@ import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { dokument, jestBelka, jestPowierzchnia, jestTeczka, naEkranieUklad, type Tresc } from '../stan/dokument.ts';
 import { narysujOdNowa } from '../scena/plotna.ts';
+import { zatwierdzPole } from '../stan/niezatwierdzone.ts';
 import { jestSamaBelkaStalowa, jestSamymSlupem, otworzPret, pokazSlup, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import { otworzElement as zaznaczICzesc, useWidok, type Zaznaczenie } from '../stan/widok.ts';
 
@@ -86,6 +87,8 @@ const kameraDla = async (t: Tresc): Promise<((k: 'start' | 'bok' | 'przod' | 'go
 };
 
 export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu, otwartoZadanie: () => boolean): Promise<Zdanie | null> {
+  if (otworz !== undefined || widok !== undefined) zatwierdzPole();
+
   if (otworz !== undefined && !(await otworzNaEkranie(otworz))) return zdanie`Elementu ${cudze(otworz)} nie da się otworzyć. Otwiera się rygiel albo słup żelbetowej ramy i element stropu, po id z narzędzia stan.`;
 
   if (otwartoZadanie()) return KOMUNIKATY.zadanieWTrakcie;

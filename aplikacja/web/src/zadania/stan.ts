@@ -6,6 +6,7 @@ import { nazwaPliku } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import type { Zapisano } from '../api/przegladarka.ts';
 import { pobierzPlik } from '../api/zapis.ts';
+import { zatwierdzPole } from '../stan/niezatwierdzone.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
@@ -76,8 +77,10 @@ export async function wejdz(): Promise<void> {
   if (wolne() && (await odczytajZapisane()) === 0 && wolne()) ulozZBelki();
 }
 
-const uklada = (u: Omit<Ukladane, 'zmieniono'>, krok: Krok = 'dane'): void =>
-  useZadania.setState({ tryb: 'uklada', krok, ukladane: { ...u, zmieniono: new Date().toISOString() } });
+function uklada(u: Omit<Ukladane, 'zmieniono'>): void {
+  zatwierdzPole();
+  useZadania.setState({ tryb: 'uklada', krok: 'dane', ukladane: { ...u, zmieniono: new Date().toISOString() } });
+}
 
 export function ulozZBelki(projekt: Projekt = useProjekt.getState().projekt): void {
   uklada({ klucz: crypto.randomUUID(), zadanie: noweZadanie(projekt, element(crypto.getRandomValues(new Uint32Array(1)), 0) % 1_000_000), od: 1, ile: 30, rozdane: [] });
@@ -211,6 +214,7 @@ const PRZED_KAZDA_INNA = 0;
 export async function rozwiaz(zadanie: Zadanie, nr: number | null): Promise<void> {
   const klucz = `${zadanie.ziarno}:${zadanie.tytul}`;
   const [student, zapisane] = await Promise.all([studentWPamieci.odczytaj(klucz), odpowiedziWPamieci.wszystkie(poczatekKluczy(klucz))]);
+  zatwierdzPole();
   const { rozwiazywane } = useZadania.getState();
   const naEkranie = rozwiazywane?.klucz === klucz && !rozwiazywane.podglad ? rozwiazywane : null;
   const dawny = student.stan === 'jest' ? student.wartosc : null;

@@ -7,6 +7,7 @@ import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
 import { sluchajPulpitu } from '../api/pulpit.ts';
 import { sluchajLinkow, uruchomZapis } from '../api/zapis.ts';
+import { pilnujNiezatwierdzonych } from '../stan/niezatwierdzone.ts';
 import Dane from '../dane/index.tsx';
 import { CZESCI_BELKI } from '../dane/opisy.ts';
 import Porownanie from '../porownanie/index.tsx';
@@ -50,6 +51,8 @@ const OknoKompletu = lazy(() => import('../rysunek/OknoKompletu.tsx'));
 const RYSUNKI = { jeden: OknoRysunku, komplet: OknoKompletu } as const;
 
 const KARTKI = { notka: Notka, strop: OpisStropu, rama: OpisRamy, powierzchnia: OpisPowierzchni } as const satisfies Record<Wydruk, ComponentType<{ onZamknij: () => void }>>;
+
+pilnujNiezatwierdzonych();
 
 uruchomZapis();
 naStope.otworz = (sily) => void import('../stopa/otworz.ts').then((m) => m.otworzZeSlupa(sily));
