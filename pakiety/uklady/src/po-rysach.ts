@@ -71,7 +71,10 @@ function podatnoscPreta({ L, cechy, konce, osie }: PretModelu, rysy: PretPoRysac
   const [zlaczePoczatku, zlaczeKonca] = OBROT_KONCA[plaszczyzna].map((k) => 1 / wymagane(konce[k], 'połączenie'));
   const wzdluz = (rysy ? rysy.podatnoscWzdluz1KN : 1 / cechy.EA) * L + WZDLUZ.reduce<number>((s, k) => s + 1 / wymagane(konce[k], 'połączenie'), 0);
 
-  return [[wzdluz, 0, 0], [0, calka[0] + wymagane(zlaczePoczatku, 'połączenie'), calka[1]], [0, calka[1], calka[2] + wymagane(zlaczeKonca, 'połączenie')]];
+  const odScinania = 1 / (cechy.G * (plaszczyzna === 'obrot' ? cechy.Av : cechy.AvBok) * L);
+  const sprzezenie = calka[1] - odScinania;
+
+  return [[wzdluz, 0, 0], [0, calka[0] + odScinania + wymagane(zlaczePoczatku, 'połączenie'), sprzezenie], [0, sprzezenie, calka[2] + odScinania + wymagane(zlaczeKonca, 'połączenie')]];
 }
 
 function sztywnoscZPodatnosci(F: Macierz): number[][] {

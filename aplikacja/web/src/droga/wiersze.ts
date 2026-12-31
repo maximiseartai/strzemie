@@ -1,6 +1,6 @@
 import { Liczba, NORMY, zrodlaWprost, type Plyta, type Projekt, type SkadDana, type ZrodloLiczby } from '@strzemie/silnik';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
-import { ileSztuk, nazwaElementu, type Teczka } from '@strzemie/strop';
+import { nazwaElementu, nazwaSztuki, type Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
 import { zaznaczeniePola } from '../dane/uwagi.ts';
 import type { Zaznaczenie } from '../stan/widok.ts';
@@ -102,7 +102,7 @@ function nazwaPolaczenia({ teczka }: Dokumenty, [, nr]: Sciezka): string {
   const z = teczka?.polaczenia[Number(nr)]?.z;
   const element = teczka?.elementy.find((e) => e.id === z?.element);
 
-  return element && z ? `${nazwaElementu(element)}${ileSztuk(element) > 1 ? ` ${(z.nr ?? 0) + 1}` : ''}` : '';
+  return element && z ? nazwaSztuki(element, z.nr) : '';
 }
 
 interface NazwaDanej {

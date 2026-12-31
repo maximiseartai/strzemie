@@ -1,7 +1,7 @@
 import { jestLista, jestPolami, zJson, zPolaJson } from '@strzemie/edycja/json';
 import type { Tresc } from '@strzemie/dokumenty';
 import { z } from 'zod';
-import { cel, type Cel } from '../cel.ts';
+import { cel, jestElement, type Cel } from '../cel.ts';
 import { poprawnaTresc } from '../czytnik.ts';
 import { czytaj, otwarty, ZMIENIL_TUZ_PO } from '../czytaj.ts';
 import { zrobione } from '../zrobione.ts';
@@ -34,7 +34,7 @@ interface Praca {
   dodane: string[];
 }
 
-const maElement = (t: Tresc, id: string | undefined): boolean => id === undefined || cel(t).elementy.includes(id);
+const maElement = (t: Tresc, nazwa: string | undefined): boolean => nazwa === undefined || jestElement(t, nazwa);
 
 const odPoczatku = (przed: Tresc, c: Cel, { element: id, gdzie }: Extract<Dzialanie, { co: 'ustaw' }>): Cel => {
   const poczatek = maElement(przed, id) ? cel(przed, id) : null;

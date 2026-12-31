@@ -15,6 +15,8 @@ export {
 
 export { coZmienia, liczbyW } from './co-zmienia.ts';
 
+export { kluczNazwy } from './dane/nazwa.ts';
+
 export { ostatni, pierwszy, wymagane } from './wymagane.ts';
 
 export { charakterystyki, type Charakterystyki } from './przekroj/charakterystyki.ts';

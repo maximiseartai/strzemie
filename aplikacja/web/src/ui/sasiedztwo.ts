@@ -1,4 +1,4 @@
-import { element, wymagane } from '@strzemie/silnik/krotki';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Obszar {
   x0: number;
@@ -28,10 +28,10 @@ export function sasiedztwo(odcinki: Odcinki): Sasiedztwo {
   let [lewy, prawy, gorny, dolny] = [Infinity, -Infinity, Infinity, -Infinity];
 
   for (let i = 0; i < odcinki.length; i += 2) {
-    lewy = Math.min(lewy, element(odcinki, i));
-    prawy = Math.max(prawy, element(odcinki, i));
-    gorny = Math.min(gorny, element(odcinki, i + 1));
-    dolny = Math.max(dolny, element(odcinki, i + 1));
+    lewy = Math.min(lewy, odcinki[i]!);
+    prawy = Math.max(prawy, odcinki[i]!);
+    gorny = Math.min(gorny, odcinki[i + 1]!);
+    dolny = Math.max(dolny, odcinki[i + 1]!);
   }
 
   const oczek = Math.min(Math.max(Math.ceil(Math.sqrt(ile)), NAJMNIEJ_OCZEK), NAJWIECEJ_OCZEK);
@@ -41,7 +41,7 @@ export function sasiedztwo(odcinki: Odcinki): Sasiedztwo {
 
   const wOczkachOdcinka = (nr: number, zrob: (oczko: number) => void): void => {
     const i = nr * LICZB_NA_ODCINEK;
-    const [ax, ay, bx, by] = [element(odcinki, i), element(odcinki, i + 1), element(odcinki, i + 2), element(odcinki, i + 3)];
+    const [ax, ay, bx, by] = [odcinki[i]!, odcinki[i + 1]!, odcinki[i + 2]!, odcinki[i + 3]!];
     const [k0, k1, w1] = [kolumna(Math.min(ax, bx)), kolumna(Math.max(ax, bx)), wiersz(Math.max(ay, by))];
 
     for (let w = wiersz(Math.min(ay, by)); w <= w1; w++) for (let k = k0; k <= k1; k++) zrob(w * oczek + k);
@@ -49,14 +49,14 @@ export function sasiedztwo(odcinki: Odcinki): Sasiedztwo {
 
   const poczatki = new Int32Array(oczek * oczek + 1);
 
-  for (let nr = 0; nr < ile; nr++) wOczkachOdcinka(nr, (oczko) => { poczatki[oczko + 1] = element(poczatki, oczko + 1) + 1; });
+  for (let nr = 0; nr < ile; nr++) wOczkachOdcinka(nr, (oczko) => { poczatki[oczko + 1] = poczatki[oczko + 1]! + 1; });
 
-  for (let i = 0; i < oczek * oczek; i++) poczatki[i + 1] = element(poczatki, i + 1) + element(poczatki, i);
+  for (let i = 0; i < oczek * oczek; i++) poczatki[i + 1] = poczatki[i + 1]! + poczatki[i]!;
 
   const [wolne, numery] = [poczatki.slice(), new Int32Array(wymagane(poczatki.at(-1), 'początek'))];
 
   for (let nr = 0; nr < ile; nr++) wOczkachOdcinka(nr, (oczko) => {
-    const miejsce = element(wolne, oczko);
+    const miejsce = wolne[oczko]!;
 
     numery[miejsce] = nr;
     wolne[oczko] = miejsce + 1;
@@ -74,8 +74,8 @@ export function sasiedztwo(odcinki: Odcinki): Sasiedztwo {
         for (let k = k0; k <= k1; k++) {
           const oczko = w * oczek + k;
 
-          for (let i = element(poczatki, oczko); i < element(poczatki, oczko + 1); i++) {
-            const nr = element(numery, i);
+          for (let i = poczatki[oczko]!; i < poczatki[oczko + 1]!; i++) {
+            const nr = numery[i]!;
 
             if (pytanyOstatnio[nr] === pytanie) continue;
             pytanyOstatnio[nr] = pytanie;

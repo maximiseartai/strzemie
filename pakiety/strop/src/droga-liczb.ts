@@ -5,7 +5,7 @@ import {
 import { pl } from '@strzemie/silnik/zapis';
 import { CIEZAR_BEZ_PLYTY, osobnePrzesla, podPlyta } from './odpowiedz.ts';
 import { opisaneWarstwy } from './podloga.ts';
-import { ileSztuk, nazwaElementu, type Droga as DrogaReakcji, type Polaczenie, type Teczka } from './schemat.ts';
+import { nazwaSztuki, type Droga as DrogaReakcji, type Polaczenie, type Teczka } from './schemat.ts';
 import { silySztuki, skrajneStyku, type Sily, type SilySztuki } from './sily.ts';
 import { czyZeStyku, idZeStyku, projektZSilami, unoszace } from './sprawdz.ts';
 
@@ -212,7 +212,7 @@ export class DrogaStropu {
     const R = dzialanie === 'G' ? stale : skrajne?.[unosi ? 'min' : 'max'] ?? Number.NaN;
     const wyzej = this.#t.elementy[this.#nrElementu(polaczenie.z.element)]!;
     const nr = polaczenie.z.nr ?? 0;
-    const kto = `${nazwaElementu(wyzej)}${ileSztuk(wyzej) > 1 ? ` ${nr + 1}` : ''}`;
+    const kto = nazwaSztuki(wyzej, nr);
     const jednostka = polaczenie.do.x === undefined ? 'kN/m' : 'kN';
     const liczba = Liczba.zRachunku(`${kto} oddaje ${dzialanie === 'G' ? 'stałe' : unosi ? 'zmienne, które unoszą' : 'zmienne'}`, R, jednostka, () => this.#zUdzialow(polaczenie, { element: wyzej.id, nr }, czesc, R, jednostka));
     this.#reakcje.set(klucz, liczba);
