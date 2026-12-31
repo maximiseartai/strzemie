@@ -22,6 +22,7 @@ import { useMoje, usePodstawa, useStartowyPunkt, wybranyPunkt } from './obliczen
 import { OdpowiedzPunktu, OdpowiedzSil, WyborPrzyczyny } from './Odpowiedz.tsx';
 import { RysunekPunktu } from './RysunekPunktu.tsx';
 import { RysunekSil } from './RysunekSil.tsx';
+import { LukKolowy } from './LukKolowy.tsx';
 import { SilyWewnetrzne } from './SilyWewnetrzne.tsx';
 import { Statecznosc } from './Statecznosc.tsx';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
@@ -36,6 +37,7 @@ const METODY: Record<Metoda, { nazwa: string; Ekran: (p: PropsMetody) => ReactNo
   wewnetrzne: { nazwa: 'Reakcje i siły wewnętrzne', Ekran: SilyWewnetrzne, rysunek: 0.54 },
   punkt: { nazwa: 'Przemieszczenie punktu', Ekran: Punkt, rysunek: 0.5 },
   ugiecie: { nazwa: 'Linia ugięcia', Ekran: LiniaUgiecia, rysunek: 0.46 },
+  luk: { nazwa: 'Łuk kołowy', Ekran: LukKolowy, rysunek: 0.46 },
   // X potrzebuje pod konstrukcją miejsca na szczelinę i strzałkę.
   sily: { nazwa: 'Metoda sił', Ekran: Sily, rysunek: 0.57 },
   przemieszczenia: { nazwa: 'Metoda przemieszczeń', Ekran: Przemieszczen, rysunek: 0.54 },
@@ -64,10 +66,10 @@ export default function Przemieszczenia() {
     </section>
   );
 
-  if (metoda === 'ugiecie' && ugiecie.znam !== 'obciazenie') {
-    const Odwrotnie = ugiecie.znam === 'linia' ? ZLinii : ZMomentow;
+  if (metoda === 'luk' || (metoda === 'ugiecie' && ugiecie.znam !== 'obciazenie')) {
+    const WlasneDane = metoda === 'luk' ? LukKolowy : ugiecie.znam === 'linia' ? ZLinii : ZMomentow;
 
-    return <Odwrotnie gora={<section className={css.pytanie} aria-label="Zadanie"><Wybor nazwa="Metoda" wartosc={metoda} opcje={NAZWY_METOD} onZmiana={wybierzMetode} /></section>} />;
+    return <WlasneDane gora={<section className={css.pytanie} aria-label="Zadanie"><Wybor nazwa="Metoda" wartosc={metoda} opcje={NAZWY_METOD} onZmiana={wybierzMetode} /></section>} />;
   }
 
   const powod = !podstawa.wynik.ok ? podstawa.wynik.uwagi[0]?.tresc ?? 'Tego układu nie da się policzyć.'

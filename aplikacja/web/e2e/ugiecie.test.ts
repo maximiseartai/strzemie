@@ -113,3 +113,18 @@ test('belka fikcyjna daje w punkcie to samo ugięcie co równanie linii ugięcia
   await expect(fikcyjna).toContainText('Wychodzi to samo co z równania linii ugięcia.');
   await expect(fikcyjna.getByRole('group', { name: 'Belka fikcyjna obciążona wykresem momentów' })).toBeVisible();
 });
+
+test('łuk kołowy: całka po kącie, a po dołożeniu podpory koniec nie rusza się w jej kierunku', async ({ page }) => {
+  await otworz(page, PRZYKLADY.belkaZWysiegnikiem.nazwa);
+  await wybierz(page, 'Metoda', 'Łuk kołowy');
+  await page.getByRole('textbox', { name: 'Siła w dół P, kN' }).fill('20');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Poziomo' }).click();
+  await expect(odpowiedz(page).getByRole('heading')).toHaveText('Koniec łuku przesunie się o 32 mm w lewo');
+  await krok(page, 'calkaLuku').locator('h3 button').click();
+  await expect(krok(page, 'calkaLuku').getByRole('row')).toHaveCount(3);
+
+  await wybierz(page, 'Podpora na końcu', 'Podpora trzyma w poziomie');
+  await expect(odpowiedz(page).getByRole('heading')).toHaveText('Koniec łuku nie ruszy się w tym kierunku');
+  await expect(krok(page, 'nadliczbowaLuku')).toBeVisible();
+});

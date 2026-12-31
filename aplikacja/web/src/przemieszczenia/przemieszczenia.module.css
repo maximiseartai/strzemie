@@ -1367,6 +1367,22 @@ figure > figcaption {
 .maleNiewiadome {
   width: min(100%, 26rem);
 }
+.lukKolowy .lukBelki {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 3;
+}
+.lukKolowy .lukUgiety {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+.lukKolowy .promien {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-dasharray: 2 3;
+}
 .danePreta {
   display: grid;
   gap: var(--odstep-kontrolki);
@@ -1390,6 +1406,10 @@ figure > figcaption {
 }
 .odczytanaSila path {
   stroke: var(--tekst);
+}
+.odczytanaSila .momentKonca {
+  fill: none;
+  stroke-width: 2;
 }
 .znaczenie {
   display: grid;

@@ -16,6 +16,8 @@ const NAZWA_FIGURY: Record<CiezarWtorny['figura']['rodzaj'], string> = { trojkat
 
 const [NAJKROTSZA_PX, NAJDLUZSZA_PX] = [16, 44];
 
+const SZEROKOSC_PODPISU_PX = 24;
+
 const nawias = (v: number): string => (v < 0 ? `(${tex4(v)})` : tex4(v));
 
 function ciezarTex({ figura: { wspolczynnik, wysokosc, podstawa }, razySztywnosc, razyEI, xM }: CiezarWtorny, i: number): string {
@@ -70,7 +72,8 @@ function BelkaNaRysunku({ belka: { uklad, ciezary } }: { belka: BelkaFikcyjna })
           {ciezary.map((q, i) => {
             const [x, y] = rzut.px(q.xM, 0);
             const zwrot = Math.sign(q.razyEI);
-            const dlugosc = NAJKROTSZA_PX + (NAJDLUZSZA_PX - NAJKROTSZA_PX) * (Math.abs(q.razyEI) / najwiekszy);
+            const wyzej = ciezary.some((r, k) => k < i && Math.sign(r.razyEI) === zwrot && Math.abs(rzut.px(r.xM, 0)[0] - x) < SZEROKOSC_PODPISU_PX) ? SZEROKOSC_PODPISU_PX * (i % 2) : 0;
+            const dlugosc = wyzej + NAJKROTSZA_PX + (NAJDLUZSZA_PX - NAJKROTSZA_PX) * (Math.abs(q.razyEI) / najwiekszy);
 
             return (
               <g key={i} className={css.odczytanaSila} pointerEvents="none">
