@@ -4,13 +4,15 @@ import { basename, join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { parseArgs, promisify } from 'node:util';
 
-import { przebiegProby, type Przebieg } from '../ci/github.ts';
+import { przebiegCommita, type PrzebiegZListy } from '../ci/lista-przebiegow.ts';
 import { git, niezapisane, zapiszProbe } from './galaz.ts';
 import { PLIK_WYNIKU, podsumuj, rozdziel, type PlanProby, type WynikMaszyny } from './plan.ts';
 
 const UZYCIE = `Puszcza jeden test wiele razy na maszynach GitHuba i mówi, ile razy przeszedł.
 
   npm run proba -- <plik testu>[:wiersz] [--ile 40] [--projekt chromium|maly-laptop] [--maszyn 8] [--z-niezapisanymi]`;
+
+const PLIK_PROBY = '.github/workflows/proba.yml';
 
 const CO_ILE_PYTAC_MS = 10_000;
 
@@ -44,11 +46,11 @@ function ileTestow(wybrany: string): number {
   return Number(/^Total: (\d+) tests? in/mu.exec(stdout)?.[1] ?? 0);
 }
 
-async function poczekaj(sha: string): Promise<Przebieg> {
+async function poczekaj(sha: string): Promise<PrzebiegZListy> {
   const start = performance.now();
 
   for (;;) {
-    const przebieg = await przebiegProby(sha).catch(() => undefined);
+    const przebieg = await przebiegCommita({ sha, plik: PLIK_PROBY }).catch(() => undefined);
 
     if (przebieg?.status === 'completed') {
       return przebieg;
@@ -67,7 +69,7 @@ function sprzatnij(galaz: string): void {
 }
 
 async function przerwij(galaz: string, sha: string): Promise<void> {
-  const przebieg = await przebiegProby(sha).catch(() => undefined);
+  const przebieg = await przebiegCommita({ sha, plik: PLIK_PROBY }).catch(() => undefined);
 
   if (przebieg !== undefined && przebieg.status !== 'completed') {
     spawnSync('gh', ['run', 'cancel', String(przebieg.id)], { stdio: 'inherit' });
