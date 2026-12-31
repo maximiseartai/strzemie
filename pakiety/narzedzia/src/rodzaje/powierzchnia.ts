@@ -3,10 +3,11 @@ import {
   dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, przesunNaroze, usun, ustawLezenie, ustawOtwor, ustawPochodzenie, zCiezarem, zmienPromien, type RodzajPodparcia,
 } from '@strzemie/edycja/powierzchnia';
 import { razNaDokument } from '@strzemie/edycja/policzony-raz';
+import { idPrzebicia, sprawdzeniePrzebicia } from '@strzemie/edycja/przebicie-plyty';
 import { jestPoliczone, licz, podpowiedz, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { UZYTKOWALNOSC_POWIERZCHNI, ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import type { IdOddzialywania } from '@strzemie/silnik';
-import { policzKratowniceWKombinacjach, WARSTWY, type Kratownica, type Powierzchnia, type Punkt, type Warstwa } from '@strzemie/powierzchnie';
+import { krokiPrzebicia, policzKratowniceWKombinacjach, WARSTWY, type Kratownica, type Powierzchnia, type Punkt, type Warstwa } from '@strzemie/powierzchnie';
 import { ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { informacja, liczba, nieLiczy, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
@@ -41,10 +42,15 @@ function rachunek(p: Powierzchnia): Rachunek {
   if (w.praca === 'plyta') {
     const zaGesto = WARSTWY.filter((v) => w.zbrojenie?.prety[v] === 'zaGesto').map((v) => `Pręty ${NAZWA_WARSTWY[v]} musiałyby stać za gęsto. Płyta jest za cienka.`);
 
-    return { sprawdzenia: [], bledy: zaGesto, niesprawdzone: [], nieObejmuje: [ZASTRZEZENIE_POWIERZCHNI.plyta, UZYTKOWALNOSC_POWIERZCHNI.plyta], uwagi: [...w.uwagi, ...(w.zbrojenie?.uwagi ?? [])], kroki: (id) => {
+    const przebicie = w.zbrojenie?.przebicie ?? [];
+
+    return { sprawdzenia: przebicie.map((m) => sprawdzeniePrzebicia(w.dokument, m)), bledy: zaGesto, niesprawdzone: [], nieObejmuje: [ZASTRZEZENIE_POWIERZCHNI.plyta, UZYTKOWALNOSC_POWIERZCHNI.plyta], uwagi: [...w.uwagi, ...(w.zbrojenie?.uwagi ?? [])], kroki: (id) => {
       const v = WARSTWY.find((q) => q === id);
 
-      return v ? w.zbrojenie?.kroki[v] ?? [] : [];
+      if (v) return w.zbrojenie?.kroki[v] ?? [];
+      const m = przebicie.find((q) => `przebicie-${idPrzebicia(q)}` === id);
+
+      return m ? krokiPrzebicia(w.dokument, m) : [];
     } };
   }
 

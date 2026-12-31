@@ -1,6 +1,7 @@
 import { UZYTKOWALNOSC_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import type { ReactNode } from 'react';
-import { pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
+import { coZPrzebiciem, idPrzebicia, miejscePrzebicia, nazwaPrzebicia, przyjetePole, wgWykorzystania } from '@strzemie/edycja/przebicie-plyty';
+import { krokiPrzebicia, pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import type { WynikPlyty, WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
@@ -124,12 +125,38 @@ const NAZWA_WARSTWY: Record<Warstwa, string> = { dolX: 'Dołem wzdłuż x', dolY
 
 const potrzebne = (w: WynikPlyty): Warstwa[] => (w.zbrojenie ? WARSTWY.filter((k) => w.zbrojenie!.prety[k] !== null) : []);
 
+const KOLUMNY_PRZEBICIA = ['V', 'u', 'v', 'vRd'] as const;
+
+function przebicieNaKartce({ dokument, zbrojenie }: WynikPlyty): ReactNode[] {
+  const miejsca = wgWykorzystania(zbrojenie?.przebicie ?? []);
+
+  if (miejsca.length === 0) return [];
+
+  return [
+    <TabelaNaKartki
+      key="przebicie" nazwa="Przebicie przy słupach i pod siłami"
+      naglowek={<tr><th scope="col">Gdzie</th><th scope="col">x; y, m</th><th scope="col">V<sub>Ed</sub>, kN</th><th scope="col">u<sub>1</sub>, m</th><th scope="col">v<sub>Ed</sub>, MPa</th><th scope="col">v<sub>Rd,c</sub>, MPa</th><th scope="col">Wykorzystanie</th></tr>}
+      wiersze={miejsca.map((m) => {
+        const { x, y } = miejscePrzebicia(m);
+        const kolumny = m.rodzaj === 'docisk' ? [liczba(Math.abs(m.V), 'sila'), 'docisk', zapis(m.sigma, 3), zapis(m.fcd, 3)] : [liczba(Math.abs(m.wynik.dane.sila.VEd), 'sila'), zapis(m.wynik.obwod.u, 2), zapis(m.wynik.vEd, 3), zapis(m.wynik.nosnosc.vRdc, 3)];
+
+        return (
+          <tr key={idPrzebicia(m)} data-status={m.wykorzystanie > 1 ? 'przekroczone' : undefined}>
+            <th scope="row">{nazwaPrzebicia(dokument, m)}</th><td>{zapis(x, 2)}; {zapis(y, 2)}</td>{kolumny.map((v, i) => <td key={KOLUMNY_PRZEBICIA[i]}>{v}</td>)}<td><b>{wykorzystanie(m.wykorzystanie)}</b></td>
+          </tr>
+        );
+      })}
+    />,
+    <Lista key="coZPrzebiciem" wiersze={miejsca.map((m) => [nazwaPrzebicia(dokument, m), [coZPrzebiciem(m), przyjetePole(m)].filter((s) => s !== null).join(' ')])} />,
+  ];
+}
+
 function nosnoscPlyty(w: WynikPlyty): ReactNode[] {
   const z = w.zbrojenie;
 
   if (!z) return [<p key="liczy">Program jeszcze liczy.</p>];
 
-  if (potrzebne(w).length === 0) return [<p key="nic">Bez obciążenia płyta nie potrzebuje prętów.</p>];
+  if (potrzebne(w).length === 0) return [<p key="nic">Bez obciążenia płyta nie potrzebuje prętów.</p>, ...przebicieNaKartce(w)];
 
   return [
     <TabelaNaKartki
@@ -148,6 +175,7 @@ function nosnoscPlyty(w: WynikPlyty): ReactNode[] {
       })}
       dopisek="Miejsce to x i y od lewego dolnego rogu, w metrach. Moment skręcający jest już doliczony do obu kierunków, więc decydować może naroże."
     />,
+    ...przebicieNaKartce(w),
   ];
 }
 
@@ -174,7 +202,16 @@ function przyjetePlyty(p: Powierzchnia, w: WynikPlyty, szerokosc: number): React
 function krokiPowierzchni(s: StanPowierzchni): ReactNode[] {
   const nowe = bezPowtorzen();
 
-  if (s.stan === 'plyta') return potrzebne(s.w).flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, nowe(s.w.zbrojenie!.kroki[k])));
+  if (s.stan === 'plyta') {
+    const { zbrojenie: z, dokument } = s.w;
+
+    if (!z) return [];
+
+    return [
+      ...potrzebne(s.w).flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, nowe(z.kroki[k]))),
+      ...wgWykorzystania(z.przebicie).flatMap((m) => krokiZNaglowkiem(`przebicie-${idPrzebicia(m)}`, <h3>Przebicie, {nazwaPrzebicia(dokument, m)}</h3>, nowe(krokiPrzebicia(dokument, m)))),
+    ];
+  }
 
   return s.stan === 'sciana' && s.kratownica !== 'szuka' && s.kratownica !== 'nieMa' ? krokiZNaglowkiem('krata', <h3>Najmocniejszy ściąg, węzeł i krzyżulec</h3>, nowe(s.kratownica.wynik.kroki)) : [];
 }

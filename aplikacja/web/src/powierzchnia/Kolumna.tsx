@@ -2,7 +2,7 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Circle, Lock, Pause, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
 import type { IdOddzialywania } from '@strzemie/silnik';
-import { pretyNaMetr, trzymaSrednio, WARSTWY, type Kratownica, type Plyta, type Powierzchnia, type Tarcza, type Warstwa } from '@strzemie/powierzchnie';
+import { najmniejszaGrubosc, pretyNaMetr, trzymaSrednio, WARSTWY, type Kratownica, type Plyta, type Powierzchnia, type PrzebicieWMiejscu, type Tarcza, type Warstwa } from '@strzemie/powierzchnie';
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
 import { OPCJE_BETONU, OPCJE_POCHODZENIA, OPCJE_STALI } from '../dane/opisy.ts';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
@@ -25,6 +25,7 @@ import { najwiekszeUgiecie } from './obraz.ts';
 import { ustaw, useEkran, zaznacz, type Narzedzie, type Pokaz } from './stan.ts';
 import { Szczyt } from './Szczyt.tsx';
 import { wartoscObciazenia, zWartoscia } from './wpisy.ts';
+import { coZPrzebiciem, idPrzebicia, nazwaPrzebicia, nieWytrzyma, wgWykorzystania } from '@strzemie/edycja/przebicie-plyty';
 import { bezWspolczynnikow, pusta, WSPOLCZYNNIKI } from '@strzemie/edycja/powierzchnia-wzory';
 import { ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, pretDoRownowagi, useWynik } from './wynik.ts';
@@ -69,6 +70,13 @@ function zwyklyDopisek(p: Powierzchnia): string {
   return `Policzone w podporze dają jej reakcję.${ciezar} ${ZASTRZEZENIE_POWIERZCHNI.tarcza}`;
 }
 
+function przebitaPlyta(p: Plyta, m: PrzebicieWMiejscu): string {
+  if (m.rodzaj === 'docisk') return `${nazwaPrzebicia(p, m)}: ${coZPrzebiciem(m)}`;
+  const rada = m.gruboscBezPretowMm === null ? 'Daj większe pole.' : `Wystarczy grubość ${zJednostka(m.gruboscBezPretowMm, 'wymiar')}.`;
+
+  return `${nazwaPrzebicia(p, m)} przebije płytę, wykorzystanie ${wykorzystanie(m.wykorzystanie)}. ${rada}`;
+}
+
 function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x' | 'y', strona: 'dol' | 'gora', rogow: number): Zdanie {
   const nazwa = p.praca === 'tarcza' ? 'Ściana' : 'Płyta';
   if (p.obrys.length === 0) return { tekst: `Narysuj ${p.praca === 'tarcza' ? 'ścianę' : 'płytę'}`, zle: false, pod: rogow === 0 ? 'Wskaż pierwszy róg.' : rogow === 1 ? 'Wskaż przeciwległy róg albo koniec krawędzi.' : 'Wskaż następny róg. Klik w pierwszy zamyka kształt.' };
@@ -96,11 +104,15 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
   }
   // O szczycie pod siłą w punkcie mówi osobny blok pod narzędziami, a przy prętach to on zdecydował o rozstawie.
   const uwaga = [...wynik.uwagi, ...(wynik.zbrojenie?.uwagi.filter((u) => u.poziom === 'blad' || (pokaz === 'prety' && u.pole !== '')) ?? [])][0];
-  const pod = uwaga ? uwaga.tresc : zwyklyDopisek(p);
+  const przebity = wgWykorzystania(wynik.zbrojenie?.przebicie.filter(nieWytrzyma) ?? [])[0];
+  const zle = uwaga?.tresc ?? (przebity && przebitaPlyta(wynik.dokument, przebity));
+  const pod = zle ?? zwyklyDopisek(p);
+
   if (pokaz === 'momenty') {
     let naj = 0;
     for (let i = kierunek === 'x' ? 0 : 1; i < 3 * wynik.siatka.wierzcholki; i += 3) naj = Math.max(naj, Math.abs(wynik.momenty[i]!));
-    return { tekst: `Moment do ${zapis(naj, 1)}\u202fkNm na metr`, pod, zle: false, zlePod: uwaga !== undefined };
+
+    return { tekst: `Moment do ${zapis(naj, 1)}\u202fkNm na metr`, pod, zle: false, zlePod: zle !== undefined };
   }
   if (pokaz === 'prety') {
     const q = wynik.zbrojenie?.prety;
@@ -109,9 +121,11 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
     const [slowo, swoje] = strona === 'dol' ? ['Dołem', [q.dolX, q.dolY]] as const : ['Górą', [q.goraX, q.goraY]] as const;
     const najgesciej = swoje.flatMap((v) => (v && v !== 'zaGesto' ? [v] : [])).sort((x, y) => x.rozstaw - y.rozstaw)[0];
     const tekst = swoje.includes('zaGesto') ? `${slowo} pręty stałyby za gęsto` : najgesciej ? `${slowo} ⌀${liczba(najgesciej.srednica, 'wymiar')} co ${zJednostka(najgesciej.rozstaw, 'wymiar')}` : `${slowo} bez prętów`;
-    return { tekst, pod, zle: false, zlePod: uwaga !== undefined };
+
+    return { tekst, pod, zle: false, zlePod: zle !== undefined };
   }
-  return { tekst: `Płyta ugina się o ${zJednostka(1000 * najwiekszeUgiecie(wynik).dol, 'ugiecie')}`, pod, zle: false, zlePod: uwaga !== undefined };
+
+  return { tekst: `Płyta ugina się o ${zJednostka(1000 * najwiekszeUgiecie(wynik).dol, 'ugiecie')}`, pod, zle: false, zlePod: zle !== undefined };
 }
 
 export function Odpowiedz({ p }: { p: Powierzchnia }) {
@@ -358,7 +372,8 @@ function PolaPodpory({ p, v, w }: { p: Powierzchnia; v: Podpora; w: Policzone | 
   const reakcje: (readonly [string, string])[] = [];
 
   if (w?.praca === 'tarcza') { const r = w.reakcje.find((q) => q.idPodpory === v.id); if (r) { reakcje.push(['Reakcja pionowa', zJednostka(r.y, 'sila')]); if (Math.abs(r.x) > 0.05) reakcje.push(['Reakcja pozioma', zJednostka(r.x, 'sila')]); } }
-  else if (w) { const r = w.reakcje.find((q) => q.idPodpory === v.id); if (r) reakcje.push(['Reakcja', zJednostka(r.R, 'sila')]); }
+
+  else if (w) { const r = w.reakcje.find((q) => q.idPodpory === v.id); if (r) reakcje.push(['Reakcja', zJednostka(r.R, 'sila')]); const m = w.zbrojenie?.przebicie.find((q) => idPrzebicia(q) === v.id); if (m) reakcje.push(['Przebicie płyty', wykorzystanie(m.wykorzystanie)]); }
 
   const l = 'krawedz' in v ? (krawedz(p, v.krawedz)?.dlugosc ?? 0) : 0;
   return (
@@ -439,12 +454,17 @@ function CzescKratownicy({ p, w, co, id }: { p: Tarcza; w: Extract<Policzone, { 
 
 // ---------------------------------------------------------------- dane całości
 
+const NAJCIENSZA_MM = 50;
+
+const NAJGRUBSZA_OTULINA_MM = 200;
+
 const SREDNICE = [6, 8, 10, 12, 14, 16, 20, 25, 32].map((s) => ({ wartosc: String(s), etykieta: `⌀${s}` }));
 
 function Dane({ p }: { p: Powierzchnia }) {
   const otwarte = useEkran((s) => s.otwarte);
   const w = useWynik((s) => (s.wynik && jestPoliczone(s.wynik) ? s.dobry : null));
   const otworz = (id: NonNullable<typeof otwarte>) => (o: boolean) => ustaw({ otwarte: o ? id : null });
+  const srednice = SREDNICE.filter((s) => p.praca === 'tarcza' || najmniejszaGrubosc({ ...p.zbrojenie, srednica: Number(s.wartosc) }) <= p.grubosc);
   const c = obszar(p.obrys);
   const prostokat = linie(p, 'x').length === 2 && linie(p, 'y').length === 2;
   const gotowe = Math.abs(p.parametry.gammaGsup - 1) < 1e-9 && Math.abs(p.parametry.gammaQ - 1) < 1e-9;
@@ -456,13 +476,13 @@ function Dane({ p }: { p: Powierzchnia }) {
           <><Pole nazwa="Długość" jednostka="m" wartosc={c.x1 - c.x0} min={0.3} max={100} zmien={(q, v) => { const [, b] = [q.obrys[0]!, q.obrys.find((n) => n.x > c.x0 + 1e-6)!]; return przesunNaroze(q, b.id, { x: c.x0 + v, y: b.y }); }} />
           <Pole nazwa={p.praca === 'tarcza' ? 'Wysokość' : 'Szerokość'} jednostka="m" wartosc={c.y1 - c.y0} min={0.3} max={100} zmien={(q, v) => { const b = q.obrys.find((n) => n.y > c.y0 + 1e-6)!; return przesunNaroze(q, b.id, { x: b.x, y: c.y0 + v }); }} /></>
         ) : null}
-        <Pole nazwa="Grubość" jednostka="mm" krok={10} miejsca={0} min={50} max={3000} wartosc={p.grubosc} zmien={(q, grubosc) => ({ ...q, grubosc })} />
+        <Pole nazwa="Grubość" jednostka="mm" krok={10} miejsca={0} min={p.praca === 'plyta' ? Math.max(NAJCIENSZA_MM, najmniejszaGrubosc(p.zbrojenie)) : NAJCIENSZA_MM} max={3000} wartosc={p.grubosc} zmien={(q, grubosc) => ({ ...q, grubosc })} />
       </Wiersz>
       <Wiersz znak={ZNAK_GRUPY.materialy} nazwa="Materiały" streszczenie={`${p.materialy.beton}, ⌀${liczba(p.zbrojenie.srednica, 'wymiar')}`} klawisz="M" otwarty={otwarte === 'materialy'} onZmiana={otworz('materialy')}>
         <PoleWyboruUkladu nazwa="Beton" wartosc={p.materialy.beton} opcje={OPCJE_BETONU} onZmiana={(beton) => zmienPowierzchnie((q) => ({ ...q, materialy: { ...q.materialy, beton } }))} />
         <PoleWyboruUkladu nazwa="Stal" wartosc={p.materialy.stal} opcje={OPCJE_STALI} onZmiana={(stal) => zmienPowierzchnie((q) => ({ ...q, materialy: { ...q.materialy, stal } }))} />
-        <PoleWyboruUkladu nazwa="Pręty" wartosc={String(p.zbrojenie.srednica)} opcje={SREDNICE.some((s) => s.wartosc === String(p.zbrojenie.srednica)) ? SREDNICE : [...SREDNICE, { wartosc: String(p.zbrojenie.srednica), etykieta: `⌀${p.zbrojenie.srednica}` }]} onZmiana={(s) => zmienPowierzchnie((q) => ({ ...q, zbrojenie: { ...q.zbrojenie, srednica: Number(s) } }))} />
-        <Pole nazwa="Otulina" jednostka="mm" krok={5} miejsca={0} min={10} max={200} wartosc={p.zbrojenie.otulina} zmien={(q, otulina) => ({ ...q, zbrojenie: { ...q.zbrojenie, otulina } })} />
+        <PoleWyboruUkladu nazwa="Pręty" wartosc={String(p.zbrojenie.srednica)} opcje={srednice.some((s) => s.wartosc === String(p.zbrojenie.srednica)) ? srednice : [...srednice, { wartosc: String(p.zbrojenie.srednica), etykieta: `⌀${p.zbrojenie.srednica}` }]} onZmiana={(s) => zmienPowierzchnie((q) => ({ ...q, zbrojenie: { ...q.zbrojenie, srednica: Number(s) } }))} />
+        <Pole nazwa="Otulina" jednostka="mm" krok={5} miejsca={0} min={10} max={p.praca === 'plyta' ? Math.min(NAJGRUBSZA_OTULINA_MM, p.grubosc / 2 - p.zbrojenie.srednica) : NAJGRUBSZA_OTULINA_MM} wartosc={p.zbrojenie.otulina} zmien={(q, otulina) => ({ ...q, zbrojenie: { ...q.zbrojenie, otulina } })} />
         <Pole nazwa="Współczynnik Poissona" jednostka="" krok={0.05} miejsca={3} min={0} max={0.45} wartosc={p.materialy.poisson ?? 0.2} zmien={(q, poisson) => ({ ...q, materialy: { ...q.materialy, poisson } })} />
         {siatka && siatka.rozstaw > 0 ? <p className={cssPaska.dopisek}>Poza ściągami ściana potrzebuje z każdej strony siatki ⌀{liczba(siatka.srednica, 'wymiar')} co {zJednostka(siatka.rozstaw, 'wymiar')}.</p> : null}
       </Wiersz>

@@ -345,6 +345,19 @@ function silyPrzypadkow(p: Plyta, siatka: Siatka, znajdz: Szukacz, uwagi: Uwaga[
   });
 }
 
+export const odSamegoCiezaru = (w: PoliczonaPlyta): PoliczonaPlyta => ({ ...w, obciazenia: silyPrzypadkow({ ...w.dokument, obciazenia: [] }, w.siatka, w.znajdz, []) });
+
+const PODZIAL_SLUPA = 9;
+
+const probkiBoku = (srodek: number, bokMm: number): number[] => Array.from({ length: PODZIAL_SLUPA }, (_, i) => srodek + ((i + 0.5) / PODZIAL_SLUPA - 0.5) * (bokMm / 1000));
+
+function srodekOparcia(p: Plyta, { x, y, a, b }: Extract<PodporaPlyty, { rodzaj: 'slup' }>): Punkt[] {
+  if (wBetonie(p, { x, y })) return [{ x, y }];
+  const oparte = probkiBoku(x, a).flatMap((px) => probkiBoku(y, b).map((py) => ({ x: px, y: py }))).filter((q) => wBetonie(p, q));
+
+  return oparte.length === 0 ? [] : [{ x: oparte.reduce((s, q) => s + q.x, 0) / oparte.length, y: oparte.reduce((s, q) => s + q.y, 0) / oparte.length }];
+}
+
 function czyStoi(p: Plyta, krawedzie: Krawedz[]): NiePoliczona | null {
   const [cx, cy] = [p.obrys.reduce((s, n) => s + n.x, 0) / p.obrys.length, p.obrys.reduce((s, n) => s + n.y, 0) / p.obrys.length];
   const R = Math.max(...p.obrys.map((n) => Math.hypot(n.x - cx, n.y - cy)));
@@ -352,7 +365,7 @@ function czyStoi(p: Plyta, krawedzie: Krawedz[]): NiePoliczona | null {
   const blokady = p.podpory.flatMap((v): Blokada[] => {
     const w = (q: Punkt): Blokada => [1, (q.x - cx) / R, (q.y - cy) / R];
 
-    const punkty = v.rodzaj === 'slup' ? [{ x: v.x, y: v.y }] : v.rodzaj === 'linia' ? [v.a, v.b] : (() => {
+    const punkty = v.rodzaj === 'slup' ? srodekOparcia(p, v) : v.rodzaj === 'linia' ? [v.a, v.b] : (() => {
       const k = krawedzie.find((q) => q.id === v.krawedz)!;
       const [od, dokad] = zakresNaKrawedzi(v, k.dlugosc);
 
@@ -362,7 +375,7 @@ function czyStoi(p: Plyta, krawedzie: Krawedz[]): NiePoliczona | null {
     const [a, b] = punkty;
     const utwierdzenie: Blokada[] = v.rodzaj === 'krawedz' && v.obrot !== 'wolny' && a && b ? [[0, (b.y - a.y) / Math.hypot(b.x - a.x, b.y - a.y), -(b.x - a.x) / Math.hypot(b.x - a.x, b.y - a.y)]] : [];
 
-    return [...(v.ugiecie === 'wolny' ? [] : punkty.filter((q) => v.rodzaj !== 'slup' || wBetonie(p, q)).map(w)), ...utwierdzenie];
+    return [...(v.ugiecie === 'wolny' ? [] : punkty.map(w)), ...utwierdzenie];
   });
 
   if (ruchyBezOporu(blokady).length === 0) return null;

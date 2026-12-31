@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Siatka } from '@strzemie/powierzchnie';
+import type { Plyta, Siatka } from '@strzemie/powierzchnie';
+import { coZPrzebiciem } from '@strzemie/edycja/przebicie-plyty';
 import { licz } from '@strzemie/edycja/powierzchnia-wynik';
 import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
 import { izolinia, poziomy } from '../src/opis/powierzchnia/izolinie.ts';
@@ -57,6 +58,19 @@ describe('opis ściany i płyty', () => {
     if (o.s.stan !== 'plyta') throw new Error('Płyta się nie liczy.');
     expect(o.zdanie).toMatch(/^Najgęstsze pręty to ⌀10 co \d+\u202fmm\. Płyta bez rys ugina się o \d,\d\u202fmm\.$/);
     expect(o.uwagi.map((u) => u.tresc)).toEqual([...new Set([...o.s.w.uwagi, ...o.s.w.zbrojenie!.uwagi].map((u) => u.tresc))]);
+  });
+
+  it('słup, który przebija płytę, zmienia zdanie nad wydrukiem i podaje grubość, która wystarczy', () => {
+    const slup = { id: 'S', rodzaj: 'slup', x: 3, y: 3, a: 200, b: 200, ugiecie: 'zablokowany' } as const;
+    const p = { ...plytaKwadratowa(), podpory: [...plytaKwadratowa().podpory, slup], zbrojenie: { otulina: 25, srednica: 16 }, obciazenia: [{ id: 'q1', rodzaj: 'powierzchniowe', przypadek: 'z1', q: 22 }] } satisfies Plyta;
+    const o = opisPowierzchni(p, licz({ powierzchnia: p, ...zlecenie }));
+
+    if (o.s.stan !== 'plyta') throw new Error('Płyta się nie liczy.');
+    const [przebity] = o.s.w.zbrojenie?.przebicie ?? [];
+
+    expect(o.zle).toBe(true);
+    expect(o.zdanie).toMatch(/^Słup 5: tu beton nie wytrzyma siły skupionej, wykorzystanie do \d+%\. /);
+    expect(przebity && coZPrzebiciem(przebity)).toMatch(/^Płyta zostanie przebita, wykorzystanie to \d+%\. .*Wystarczy płyta o grubości \d{3}\u202fmm\.$/);
   });
 
   it('bez podpór i bez równowagi mówi powód zamiast wyniku', () => {

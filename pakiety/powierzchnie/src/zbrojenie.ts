@@ -114,6 +114,8 @@ export function wysokosciUzyteczne({ grubosc, zbrojenie: { otulina, srednica, bl
   return blizej === 'x' ? { x: blizsze, y: dalsze } : { x: dalsze, y: blizsze };
 }
 
+export const najmniejszaGrubosc = ({ otulina, srednica }: Powierzchnia['zbrojenie']): number => 2 * (otulina + srednica);
+
 /** Najmniejsze zbrojenie rozciągane płyty, 9.3.1.1(1) i 9.2.1.1(1), cm²/m. */
 export const zbrojenieMinimalnePlyty = (d: number, { beton: { fctm }, fyk }: Wytrzymalosci): number => Math.max((0.26 * fctm) / fyk, 0.0013) * d * 10;
 

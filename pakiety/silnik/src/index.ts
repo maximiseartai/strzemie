@@ -15,7 +15,7 @@ export {
 
 export {
   bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby,
-  type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
+  type BrakZrodel, type Czlon, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
 export { coZmienia, liczbyW } from './co-zmienia.ts';
@@ -248,6 +248,11 @@ export * from './slup/index.ts';
 export * from './plyta/index.ts';
 
 export * from './stopa/index.ts';
+
+export {
+  dlugoscKawalka, gruboscBezZbrojenia, K_MAX as K_MAX_PRZEBICIA, naprezeniaPrzebicia, obwodKrytyczny, potrzebneAswMm2, przebicie, udzialMomentu as udzialMomentuPrzebicia, type BetonPrzebicia, type DanePrzebicia, type Obwod as ObwodKontrolny, type OtworWPlycie, type PoleObciazenia, type PolozeniePola, type PotrzebneZbrojenie, type RzutPlyty,
+  type WynikPrzebicia, type ZbrojenieNaPrzebicie,
+} from './przebicie/index.ts';
 
 export * from './tensor/index.ts';
 
