@@ -4,6 +4,8 @@ import { app } from 'electron';
 /** Wstawia go `zbuduj.mjs` ze zmiennej STRZEMIE_AKTUALIZACJE. */
 declare const ADRES_AKTUALIZACJI: string | null;
 
+export const SZUKA_AKTUALIZACJI = ADRES_AKTUALIZACJI !== null;
+
 export async function sprawdzAktualizacje(): Promise<void> {
   if (ADRES_AKTUALIZACJI !== null && app.isPackaged) {
     const { autoUpdater } = (await import('electron-updater')).default;

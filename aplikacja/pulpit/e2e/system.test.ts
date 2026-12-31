@@ -4,10 +4,12 @@ import { once } from 'node:events';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, type AddressInfo } from 'node:net';
 import { join } from 'node:path';
+import { setTimeout as odczekaj } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { otworzMagazyn } from '../../serwer/src/baza.ts';
 import { expect, nazwaBelki, otworzObciazenia, projekt, test, wpiszSile, zacznijOdBelki, zMenu } from './aplikacja.ts';
 import { katalogProgramu, plikAsar, plikProgramu } from './paczka.ts';
+import { zastawPulapke } from './pulapka-sieciowa.ts';
 
 test('menu jest po polsku i robi to samo co strona', async ({ odSrodka }) => {
   const { app, okno } = await odSrodka();
@@ -148,6 +150,18 @@ test('zestaw belek liczy się w wątkach także z paczki', async ({ odSrodka }) 
     return { status: o.status, tresc: await o.json() as unknown };
   });
   expect(zestaw).toMatchObject({ status: 201, tresc: { liczba: 20, ziarno: 7 } });
+});
+
+test('program od startu do zamknięcia nie łączy się z niczym poza tym komputerem', async ({ otworz }) => {
+  const pulapka = await zastawPulapke();
+
+  const { okno, zamknij } = await otworz([pulapka.przelacznik]);
+
+  await zacznijOdBelki(okno);
+  await odczekaj(3000);
+  await zamknij();
+  await pulapka.zamknij();
+  expect(pulapka.ktoProbowal()).toEqual([]);
 });
 
 test('strona nie wychodzi poza program', async ({ odSrodka }) => {

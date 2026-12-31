@@ -14,6 +14,7 @@ import { zapiszKrok } from './dziennik.ts';
 import { mozeSkonczycOdRazu, skonczBezPorzadkowElectrona } from './koniec.ts';
 import { ustawMenu } from './menu.ts';
 import { opcjeZapisu, utworzOkno, W_TLE, zapytaj, zabezpiecz, zapamietajKatalog, zapisyDoPlikow } from './okno.ts';
+import { nieLaczSieZInternetem } from './bez-internetu.ts';
 import { usunPolaczenie, zapiszPolaczenie } from './plik-polaczenia.ts';
 import { ADRES, jestNasz, katalogStrony, obsluzSchemat, zglosSchemat } from './protokol.ts';
 import { BladSerwera, uruchomSerwer, type Serwer } from './serwer.ts';
@@ -34,7 +35,10 @@ if (W_TLE) app.setActivationPolicy?.('prohibited');
 // Bez karty graficznej, na przykład w maszynie wirtualnej, bryłę policzy procesor. Chromium boi się tego przy obcych stronach, a tu jest tylko nasza.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 app.commandLine.appendSwitch('lang', 'pl');
+
 zglosSchemat();
+
+nieLaczSieZInternetem();
 
 if (app.requestSingleInstanceLock()) {
   // Przed startem okna jeszcze nie ma, a zminimalizowane musi wrócić, żeby było widać, co się otworzyło.

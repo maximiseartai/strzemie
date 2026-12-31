@@ -35,7 +35,6 @@ export function utworzOkno(plikStanu: string): BrowserWindow {
       sandbox: true,
       nodeIntegration: false,
       navigateOnDragDrop: false,
-      // Słowniki pobierałyby się z internetu.
       spellcheck: false,
       devTools: !app.isPackaged,
       backgroundThrottling: !W_TLE,
