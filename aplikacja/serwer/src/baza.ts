@@ -1,7 +1,7 @@
 /** Zapis projektów i zestawów przykładów w SQLite. Jedyny właściciel bazy, reszta serwera widzi tylko funkcje `Magazyn`. */
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { dopiszRownowazna, ocenZapis, polaczPochodzenie, taSamaTresc, wczytajTresc, zPochodzenie, type Pochodzenie, type Tresc } from '@strzemie/dokumenty';
+import { dopiszRownowazna, ocenZapis, pochodzenieAlboBrak, polaczPochodzenie, taSamaTresc, wczytajTresc, type Pochodzenie, type Tresc } from '@strzemie/dokumenty';
 import { jsonNaZestaw, FORMATY, type IdZakresu, type Zestaw } from '@strzemie/zestaw';
 
 export interface WpisListy {
@@ -14,13 +14,17 @@ export interface WpisListy {
 /** Wszystkie dokumenty leżą w jednej tabeli, a rozpoznaje je `wczytajTresc`. */
 export { wczytajTresc, type Tresc };
 
-export interface ZapisanyProjekt extends WpisListy {
+export interface WpisZOdmiana extends WpisListy {
+  odmiana?: string;
+}
+
+export interface ZapisanyProjekt extends WpisZOdmiana {
   projekt: Tresc;
 }
 
 /** `konflikt` = ktoś zapisał nowszą wersję, odsyłamy ją, żeby interfejs mógł pokazać wybór. */
 export type WynikZapisu =
-  | { stan: 'zapisano'; wpis: WpisListy }
+  | { stan: 'zapisano'; wpis: WpisZOdmiana }
   | { stan: 'konflikt' | 'jestWNowszej'; aktualny: ZapisanyProjekt }
   | { stan: 'brak' };
 
@@ -83,6 +87,8 @@ const TABELA_KTOREJ_STARSZY_PROGRAM_NIE_MUSI_ZNAC = `create table if not exists 
   dane text not null
 ) strict;`;
 
+const zOdmiana = (w: WpisListy, p: Pochodzenie | null): WpisZOdmiana => ({ ...w, ...(p && { odmiana: p.odmiana }) });
+
 export function otworzMagazyn(sciezka: string): Magazyn {
   const db = new DatabaseSync(sciezka);
 
@@ -119,26 +125,44 @@ export function otworzMagazyn(sciezka: string): Magazyn {
   const noweZ = (zrodlo: string) => projektyZ(zrodlo).filter((w) => qJest.get(w.id) === undefined);
   const teraz = () => new Date().toISOString();
 
+  const pochodzenieWersji = (id: string, rewizja: number): Pochodzenie | null => {
+    const w = qPochodzenie.get(id, rewizja) as { dane: string } | undefined;
+
+    try {
+      return w ? pochodzenieAlboBrak(JSON.parse(w.dane)) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const wTransakcji = <T>(praca: () => T): T => {
+    db.exec('begin immediate');
+
+    try {
+      const wynik = praca();
+      db.exec('commit');
+
+      return wynik;
+    } catch (blad) {
+      db.exec('rollback');
+      throw blad;
+    }
+  };
+
   const odczytaj = (id: string): ZapisanyProjekt | null => {
     const w = qJeden.get(id) as (WpisListy & { tresc: string }) | undefined;
     if (!w) return null;
     const { tresc, ...wpis } = w;
-    return { ...wpis, projekt: wczytajTresc(JSON.parse(tresc)) };
+    return { ...zOdmiana(wpis, pochodzenieWersji(id, wpis.rewizja)), projekt: wczytajTresc(JSON.parse(tresc)) };
   };
 
-  const pochodzenieWersji = (id: string, rewizja: number): Pochodzenie | null => {
-    const w = qPochodzenie.get(id, rewizja) as { dane: string } | undefined;
-
-    return w ? zPochodzenie.parse(JSON.parse(w.dane)) : null;
-  };
-
-  const zPochodzeniem = (w: WpisListy, stare: Pochodzenie | null, nowe: Pochodzenie | undefined): WpisListy => {
+  const zPochodzeniem = (w: WpisListy, stare: Pochodzenie | null, nowe: Pochodzenie | undefined): WpisZOdmiana => {
     if (nowe) qZapiszPochodzenie.run(w.id, w.rewizja, JSON.stringify(polaczPochodzenie(stare, nowe)));
 
-    return { ...w };
+    return zOdmiana(w, nowe ?? null);
   };
 
-  const wstaw = (id: string, projekt: Tresc, pochodzenie?: Pochodzenie): WpisListy => {
+  const wstaw = (id: string, projekt: Tresc, pochodzenie?: Pochodzenie): WpisZOdmiana => {
     const t = teraz();
 
     return zPochodzeniem(qDodaj.get(id, projekt.nazwa, JSON.stringify(projekt), t, t) as unknown as WpisListy, null, pochodzenie);
@@ -148,7 +172,7 @@ export function otworzMagazyn(sciezka: string): Magazyn {
     const stare = pochodzenieWersji(wpis.id, wpis.rewizja);
     const ocena = ocenZapis({ rewizja: wpis.rewizja, pochodzenie: stare }, { rewizja, pochodzenie: nowe ?? null });
 
-    if (ocena === 'jestJuzZapisana') return { stan: 'zapisano', wpis: { ...wpis } };
+    if (ocena === 'jestJuzZapisana') return { stan: 'zapisano', wpis: zOdmiana(wpis, stare) };
     const tekst = JSON.stringify(projekt);
 
     if (ocena === 'zapisz' && qTaSama.get(wpis.id, wpis.rewizja, tekst)) return { stan: 'zapisano', wpis: zPochodzeniem(wpis, stare, nowe) };
@@ -162,7 +186,7 @@ export function otworzMagazyn(sciezka: string): Magazyn {
     if (ocena === 'konflikt' && taSamaTresc(aktualny.projekt, projekt)) {
       if (stare && nowe) qZapiszPochodzenie.run(wpis.id, wpis.rewizja, JSON.stringify(dopiszRownowazna(stare, nowe)));
 
-      return { stan: 'zapisano', wpis: { ...wpis } };
+      return { stan: 'zapisano', wpis: zOdmiana(wpis, stare) };
     }
 
     return { stan: ocena === 'jestWNowszej' ? ocena : 'konflikt', aktualny };
@@ -172,32 +196,27 @@ export function otworzMagazyn(sciezka: string): Magazyn {
     lista: () => (qLista.all() as unknown as WpisListy[]).map((w) => ({ ...w })),
     odczytaj,
     dodaj: (projekt) => wstaw(randomUUID(), projekt),
-    dodajRaz: (id, projekt, pochodzenie) => {
+    dodajRaz: (id, projekt, pochodzenie) => wTransakcji(() => {
       const wpis = qWpis.get(id) as WpisListy | undefined;
 
       if (wpis) return wobecZapisanego(wpis, null, projekt, pochodzenie);
       const usuniety = qJest.get(id) !== undefined;
 
       return { stan: 'zapisano', wpis: wstaw(usuniety ? randomUUID() : id, projekt, pochodzenie) };
-    },
-    zapisz: (id, rewizja, projekt, pochodzenie) => {
+    }),
+    zapisz: (id, rewizja, projekt, pochodzenie) => wTransakcji(() => {
       const wpis = qWpis.get(id) as WpisListy | undefined;
 
       return wpis ? wobecZapisanego(wpis, rewizja, projekt, pochodzenie) : { stan: 'brak' };
-    },
+    }),
     usun: (id) => qUsun.run(teraz(), id).changes > 0,
     przywroc: (id) => qPrzywroc.run(id).changes > 0,
     ileNowych: (zrodlo) => noweZ(zrodlo).length,
     przenies: (zrodlo) => {
       const nowe = noweZ(zrodlo);
-      db.exec('begin');
-      try {
-        for (const w of nowe) qPrzenies.run(w.id, w.nazwa, w.rewizja, w.tresc, w.utworzono, w.zmieniono);
-        db.exec('commit');
-      } catch (e) {
-        db.exec('rollback');
-        throw e;
-      }
+
+      wTransakcji(() => { for (const w of nowe) qPrzenies.run(w.id, w.nazwa, w.rewizja, w.tresc, w.utworzono, w.zmieniono); });
+
       return nowe.length;
     },
     zestawy: () => (qZestawy.all() as unknown as WpisZestawu[]).map((w) => ({ ...w })),
