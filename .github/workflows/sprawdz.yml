@@ -28,7 +28,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ile=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sprawdz.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq '[.workflow_runs[] | select(.head_branch != "main")] | length')
+          ile=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sprawdz.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq '[.workflow_runs[] | select(.head_branch | startswith("kolejka/"))] | length')
           if [ "$ile" -gt 0 ]; then echo "tak=1" >> "$GITHUB_OUTPUT"; fi
 
   szybkosc:
@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        czesc: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -78,12 +78,12 @@ jobs:
     name: Testy, część ${{ matrix.czesc }}
     needs: sprawdzony
     if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3, 4, 5, 6, 7, 8]
+        czesc: [1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -126,7 +126,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
+        czesc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

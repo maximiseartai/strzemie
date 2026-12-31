@@ -28,10 +28,10 @@ export interface Przebieg {
   readonly updated_at: string;
 }
 
-const POMIARY_POZA_HISTORIA = ['proba/', 'pomiar/'];
+export const KOLEJKA = 'kolejka/';
 
 export function doszedlDoKoncaIToNiePomiar({ conclusion, head_branch: galaz }: Przebieg): boolean {
-  return (conclusion === 'success' || conclusion === 'failure') && !POMIARY_POZA_HISTORIA.some((przedrostek) => galaz.startsWith(przedrostek));
+  return (conclusion === 'success' || conclusion === 'failure') && (galaz === 'main' || galaz.startsWith(KOLEJKA));
 }
 
 export function toKandydat(przebieg: Przebieg): boolean {

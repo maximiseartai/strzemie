@@ -7,7 +7,7 @@ export interface TestE2e {
 
 export type CzasyE2e = Readonly<Record<string, Czasy>>;
 
-export const PRZEGLADAREK_NARAZ = 3;
+export const PRZEGLADAREK_NARAZ = 2;
 
 export const PROJEKTY_E2E: readonly string[] = ['chromium'];
 

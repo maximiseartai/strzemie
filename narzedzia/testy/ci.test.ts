@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 import { SPRAWDZENIA, zadaniaNaGitHubie } from '../bramka/sprawdzenia.ts';
+import { KOLEJKA } from '../ci/github.ts';
 
 type Wiersz = Readonly<Record<string, string | number>>;
 
@@ -13,6 +14,7 @@ interface Zadanie {
   readonly 'runs-on'?: string;
   readonly if?: string;
   readonly needs?: string | readonly string[];
+  readonly 'continue-on-error'?: boolean;
   readonly strategy?: { readonly matrix: Readonly<Record<string, readonly (string | number)[]>> & { readonly include?: readonly Wiersz[] } };
   readonly steps?: readonly { readonly run?: string }[];
 }
@@ -94,6 +96,15 @@ describe('CI puszcza to samo co bramka', () => {
     for (const { needs, if: warunek } of Object.values(sprawdzajace)) {
       expect({ needs, warunek }).toEqual({ needs: 'sprawdzony', warunek: "${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}" });
     }
+  });
+
+  it('za commit na main poręcza tylko zielony kandydat z kolejki, a nie pomiar, który z założenia jest zielony', () => {
+    expect((sprawdzony?.steps ?? []).map(({ run = '' }) => run).join('\n')).toContain(`select(.head_branch | startswith("${KOLEJKA}"))`);
+    expect(Object.entries(sprawdzajace).filter(([, zadanie]) => zadanie['continue-on-error'] !== undefined)).toEqual([]);
+  });
+
+  it('nieudana próba nie jest awarią, o której GitHub zawiadamia mailem', () => {
+    expect(Object.values(wczytaj('proba.yml').jobs).filter(({ strategy }) => strategy !== undefined).map((zadanie) => zadanie['continue-on-error'])).toEqual([true]);
   });
 
   it('kandydat i próba na 8 maszynach mieszczą się w 60 zadaniach naraz, na które pozwala GitHub', () => {
