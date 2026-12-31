@@ -392,8 +392,19 @@ export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestK
     ostatni = `${p.id}${q.id}`;
   }
 
-  return { u: uporzadkuj(u), koniec: b.id, pret: ostatni };
+  return { u: uporzadkuj(kratownica && (u0.prety.length === 0 || jestKratownica(u0)) ? zPodzielonymiOsiowo(u) : u), koniec: b.id, pret: ostatni };
 }
+
+const zPodzielonymiOsiowo = (u: Uklad): Uklad => ({
+  ...u,
+  prety: u.prety.map((p) => {
+    if (p.praca) return p;
+
+    const { koniecOd: _, koniecDo: __, ...reszta } = p;
+
+    return { ...reszta, praca: 'osiowa' };
+  }),
+});
 
 /** Usuwa pręty, węzły, obciążenia i podpory po nazwach. Obciążenie, które leżało też na innych prętach, zostaje na nich. */
 export function usun(u: Uklad, ids: ReadonlySet<string>): Uklad {

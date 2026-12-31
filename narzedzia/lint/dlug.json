@@ -604,7 +604,7 @@
   "aplikacja/web/src/uklad/otworz.ts": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":6},
   "aplikacja/web/src/uklad/pasek.module.css": {"repo/bez-komentarzy":7},
   "aplikacja/web/src/uklad/podpory.ts": {"anti-slop/no-runtime-typeof":3,"anti-slop/require-readable-spacing":12,"repo/bez-komentarzy":9},
-  "aplikacja/web/src/uklad/przyciaganie.ts": {"anti-slop/require-readable-spacing":37,"repo/bez-komentarzy":10,"unicorn/no-array-sort":1},
+  "aplikacja/web/src/uklad/przyciaganie.ts": {"anti-slop/require-readable-spacing":36,"repo/bez-komentarzy":10,"unicorn/no-array-sort":1},
   "aplikacja/web/src/uklad/rama-projektu.ts": {"anti-slop/no-object-parameters":1,"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":3,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/src/uklad/rozmieszczenie.ts": {"anti-slop/no-known-value-widening":4,"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":21,"unicorn/consistent-function-scoping":2},
   "aplikacja/web/src/uklad/rysunek.module.css": {"repo/bez-komentarzy":5},

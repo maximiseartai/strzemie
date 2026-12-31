@@ -72,11 +72,16 @@ export interface Warunki {
   poziom: Punkt;
 }
 
-/** Na czym leży punkt, gdy kursor niczego nie złapał: na wybranej płaszczyźnie, a bez wyboru pierwszy na podłodze i następne na tej najbardziej na wprost. */
-export function plaszczyznaRobocza(k: Kamera, { od, plaszczyzna }: Pick<Warunki, 'od' | 'plaszczyzna'>): Os {
+/** Na czym leży punkt, gdy kursor niczego nie złapał: na wybranej płaszczyźnie, a bez wyboru na podłodze, dopóki pręt zaczyna się na niej, i dalej na tej najbardziej na wprost. */
+export function plaszczyznaRobocza(u: Uklad, k: Kamera, { od, plaszczyzna }: Pick<Warunki, 'od' | 'plaszczyzna'>): Os {
   if (zUkosa(k) && plaszczyzna) return plaszczyzna;
-  return od || !zUkosa(k) || k.el <= 0.1 ? naWprost(k) : 'y';
+
+  if (!zUkosa(k) || k.el <= 0.1) return naWprost(k);
+
+  return !od || od.y <= poziomPodlogi(u, od) ? 'y' : naWprost(k);
 }
+
+const poziomPodlogi = (u: Uklad, od: Punkt): number => (linie(u, 'y')[0] ?? od.y) + 1e-3;
 export function poziomRoboczy(u: Uklad, k: Kamera, os: Os, { od, plaszczyzna, poziom }: Pick<Warunki, 'od' | 'plaszczyzna' | 'poziom'>): number {
   if (od) return od[os];
   if (zUkosa(k)) return plaszczyzna === os ? poziom[os] : os === 'y' ? 0 : (linie(u, os).at(-1) ?? 0);
@@ -101,7 +106,7 @@ export function traf(u: Uklad, k: Kamera, gdzie: Px, w: Warunki): Cel | null {
     const { t: _, ...cel } = naPrecieCo(u, k, p, krok);
     if (!od || odleglosc(cel, od) > 0.01) return cel;
   }
-  const os = plaszczyznaRobocza(k, w);
+  const os = plaszczyznaRobocza(u, k, w);
   const g = naPlaszczyznie(k, gdzie, os, poziomRoboczy(u, k, os, w));
   if (!g) return null;
   const krokNaPlaszczyznie = krokSiatki(pikseliNaPlaszczyznie(k, os), dotyk);

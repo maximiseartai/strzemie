@@ -44,7 +44,7 @@ export interface Cel extends Punkt {
 
 /** Pole z liczbą, które stoi na rysunku. */
 export interface Wpis {
-  rodzaj: 'dlugosc' | 'wymiar' | 'wartosc';
+  rodzaj: 'dlugosc' | 'miejsce' | 'wymiar' | 'wartosc';
   /** Do którego pola prowadzi Tab. */
   klucz: string;
   x: number;

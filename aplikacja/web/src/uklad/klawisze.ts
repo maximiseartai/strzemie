@@ -12,7 +12,7 @@ import { pretPod, traf } from './przyciaganie.ts';
 import { otworzPretRamy } from './otworz.ts';
 import { naKtorySchemat, odlozPioro, rysowanie, ustaw, zaznacz, type Narzedzie } from './stan.ts';
 import { patrz } from './widok.ts';
-import { otworzDlugosc, otworzWartosc } from './wpisy.ts';
+import { otworzDlugosc, otworzMiejsce, otworzWartosc } from './wpisy.ts';
 import { wPolu } from '../ui/w-polu.ts';
 
 export const KLAWISZ: Partial<Record<Narzedzie, string>> = { pret: 'R', podpora: 'U', przegub: 'G', sila: 'S', rozlozone: 'Q' };
@@ -67,6 +67,12 @@ function klawisz(e: KeyboardEvent): void {
   const s = rysowanie();
   if (e.key === 'Delete' || e.key === 'Backspace') {
     usunZaznaczone();
+    return zrobione();
+  }
+
+  if (e.key === 'Enter' && s.narzedzie === 'pret' && !(e.target instanceof HTMLButtonElement)) {
+    otworzMiejsce();
+
     return zrobione();
   }
   // Na przycisku Enter i spacja należą do niego.

@@ -11,7 +11,7 @@ import { nowaPowierzchnia } from '../api/zapis.ts';
 import { pusta as pustaPowierzchnia } from '../powierzchnia/wzory.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { KRESKA, Przycisk, Przyciski } from '../ui/index.tsx';
+import { KRESKA, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import {
   ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, type Znak,
 } from '../ui/znaki.tsx';
@@ -136,6 +136,8 @@ function OpcjeNarzedzia() {
   }
 }
 
+const JAK_RYSUJESZ = [{ wartosc: 'plasko', etykieta: 'Na płasko' }, { wartosc: 'przestrzen', etykieta: 'W przestrzeni' }] as const;
+
 function OpcjePreta() {
   const { plaszczyzna, poziom, kratownica, od } = useRysowanie();
   const ukosem = useKamera((k) => zUkosa(k));
@@ -143,8 +145,9 @@ function OpcjePreta() {
   const krata = u.prety.length > 0 ? jestKratownica(u) : kratownica;
   return (
     <div className={css.pola}>
+      {u.prety.length === 0 ? <Segmenty nazwa="Jak rysujesz" wartosc={ukosem ? 'przestrzen' : 'plasko'} opcje={JAK_RYSUJESZ} onZmiana={(jak) => patrz(jak === 'przestrzen' ? 'start' : 'bok')} /> : null}
       {/* Z boku i z góry płaszczyzna wynika z tego, skąd się patrzy. */}
-      {ukosem ? (
+      {ukosem && (u.prety.length > 0 || od || plaszczyzna) ? (
         <>
           <div className={css.slowa} role="group" aria-label="Na czym rysuję">
             {PLASZCZYZNY.map(({ wartosc, nazwa }) => (

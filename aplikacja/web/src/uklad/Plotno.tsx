@@ -19,10 +19,12 @@ import type { Obwiednie } from './obwiednia.ts';
 import { wymiar } from './podpory.ts';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { rozmiesc } from './rozmieszczenie.ts';
-import { rysowanie, useRysowanie, ustaw } from './stan.ts';
+import { rysowanie, useRysowanie, ustaw, type Wpis } from './stan.ts';
 import { Tlo, useRysowana } from './Tlo.tsx';
 import { odswiezObraz, patrz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
-import { dalej, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
+import { literami, slowami, zLiterami } from './wspolrzedne.ts';
+import { Wspolrzedne } from './Wspolrzedne.tsx';
+import { czytajLiczby, dalej, plaszczyznaWpisu, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
 import { jestObliczona, naRysunku, powiekszenie, WYCHYLENIE, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
@@ -107,6 +109,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
       <PoleWpisu />
       <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} telefon={telefon} lewo={zaslonieteLewo} dol={dolRysunku} />
       {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, telefon)} uGory={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
+      <Wspolrzedne lewo={zaslonieteLewo} dol={dolRysunku} telefon={telefon} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cała konstrukcja</Przycisk></div>}
       {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} telefon={telefon} /></div> : null}
     </div>
@@ -239,6 +242,16 @@ function LegendaKolorow({ wynik, telefon }: { wynik: Obliczona; telefon: boolean
   return <Legenda nazwa={telefon && kolory === 'N' ? '' : tytul} skala={{ tytul, ...reszta, dol: kolory === 'N' ? -naj : 0, gora: naj, ponad: '' }} znacznik={null} przekracza={false} onKlik={() => pokazPanel('widok')} />;
 }
 
+function podgladWpisu(rodzaj: Wpis['rodzaj'], tekst: string): string {
+  const liczby = czytajLiczby(tekst);
+
+  if (liczby.length < 2) return '';
+
+  if (rodzaj === 'miejsce') return zLiterami(liczby, plaszczyznaWpisu());
+
+  return rodzaj === 'dlugosc' ? slowami(liczby, plaszczyznaWpisu()) : '';
+}
+
 function PoleWpisu() {
   const wpis = useRysowanie((s) => s.wpis);
   const pole = useRef<HTMLInputElement>(null);
@@ -256,8 +269,8 @@ function PoleWpisu() {
   return (
     <div className={css.wpis} data-wpis="" style={{ left: wpis.x, top: wpis.y }}>
       <input
-        ref={pole} aria-label={`${wpis.nazwa}, ${wpis.jednostka}`} inputMode={wpis.rodzaj === 'dlugosc' ? 'text' : 'decimal'} autoComplete="off"
-        onInput={(e) => { const [x, y] = e.currentTarget.value.trim().split(/[\s;]+/); ustawPodglad(wpis.rodzaj === 'dlugosc' && y ? `${x} w prawo, ${y} w górę` : ''); }}
+        ref={pole} aria-label={`${wpis.nazwa}, ${wpis.jednostka}`} inputMode={wpis.rodzaj === 'dlugosc' || wpis.rodzaj === 'miejsce' ? 'text' : 'decimal'} placeholder={wpis.rodzaj === 'miejsce' ? literami(zUkosa(useKamera.getState()) ? 3 : 2, plaszczyznaWpisu()) : undefined} autoComplete="off"
+        onInput={(e) => ustawPodglad(podgladWpisu(wpis.rodzaj, e.currentTarget.value))}
         onKeyDown={(e) => {
           e.stopPropagation();
           if (e.key === 'Enter') zatwierdzWpis();

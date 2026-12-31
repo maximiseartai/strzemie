@@ -193,6 +193,9 @@ Podstawa: badanie, jak rysuje się konstrukcje w innych programach. Katalog `ukl
 - **Liczby na rysunku.** Wymiar, wartość siły i obciążenia poprawia się tam, gdzie stoją. Zmiana wymiaru rozsuwa całą konstrukcję, a nie wydłuża jeden pręt na ukos.
 - **Przegub ma stronę.** Klik bliżej końca pręta wstawia przegub tylko w tym pręcie, klik w węzeł we wszystkich.
 - **Z ukosa** pręt idzie wzdłuż jednej z trzech osi, a gdy trzeba, w wybranej płaszczyźnie. Węzeł, do którego przyciąga się kursor, zawsze wygrywa z osią. „Powiel w głąb” robi z płaskiej ramy przestrzenną.
+- **W przestrzeni od pustej kartki.** Na starcie wybiera się „Na płasko” albo „W przestrzeni”. Pręt, który zaczyna się na podłodze, idzie po podłodze, a wyżej w ścianie najbardziej na wprost. Przy kursorze w powietrzu stoi kreska do podłogi, a obok znacznika osi jego X, Y i Z. Klik w nie albo Enter otwiera pole: trzy liczby to X, Y, Z, dwie to osie płaszczyzny rysowania. Długość przy kursorze czyta liczby w tej samej kolejności, jako przesunięcie.
+- **Podpory jednym przyciskiem.** Gdy pręty nie mają podpór, następnym krokiem jest „Podeprzyj na dole”: przeguby pod słupami, pod kratownicą i belką jedna podpora przesuwna, pod samym słupem utwierdzenie. Rzut narysowany na podłodze można postawić na słupach 3 m, a rygiel w powietrzu na słupach do ziemi. Program proponuje tylko to, z czym konstrukcja stoi (`uklad/podparcie.ts`).
+- **Węzeł przed podpisem.** Gdy liczba wymiaru leży na węźle, klik trafia w węzeł. Pociągnięcie z węzła zaczyna tam nowy pręt, choćby trwał inny ciąg.
 - **Pręty, które się mijają**, nie łączą się same. Skrzyżowanie jest zaznaczone i pyta, czy je połączyć, czy położyć jeden na drugim.
 - **Kolor pokazuje moment**, a w kratownicy siłę podłużną, rozciąganie i ściskanie tymi samymi dwoma kolorami co w belce. Nie pokazuje wytężenia, bo rama prosto z kartki nie ma jeszcze zbrojenia. Czerwony ma tylko pręt, który ktoś otworzył, uzbroił i który nie wytrzymał.
 - **Wykres** jest po stronie rozciąganej, jeden naraz, a przy przeciąganiu węzła zmienia się w tej samej klatce.
@@ -332,7 +335,7 @@ Na rysunku konstrukcji litery grup należą do niej, a reszta działa tak samo.
 | T | pręt pod kursorem bierze następny przekrój |
 | K, P, O | kształt, pręty, obciążenia |
 | ⌘A | wszystkie węzły |
-| Enter | otwiera zaznaczony rygiel jak belkę |
+| Enter | otwiera zaznaczony rygiel jak belkę, a z piórem w ręku współrzędne końca pręta |
 | Delete | usuwa zaznaczone |
 | Esc | cofa po jednym poziomie: ciąg prętów, zaznaczenie, narzędzie, grupa, schemat, a w otwartym ryglu powrót do konstrukcji |
 
@@ -455,6 +458,9 @@ Konstrukcja z prętów:
 | Otwórz rygiel | lewy, następny krok i zaznaczony pręt, Enter, dwuklik | `strzemie` |
 | Konstrukcja, czyli powrót z rygla | lewy, początek paska | `arrow-left` |
 | Powiel w głąb | lewy, przy płaskiej ramie | własny `w-glab` |
+| Na płasko, W przestrzeni | lewy, na pustej kartce | |
+| Podeprzyj na dole, Postaw na słupach | lewy, następny krok, gdy nie ma podpór | własne `podpora`, `slup` |
+| Współrzędne X, Y, Z | obok znacznika osi, z piórem w ręku, Enter | |
 | Połącz, Połóż na | lewy, po kliknięciu skrzyżowania | `combine`, `layers-2` |
 | Obwiednia kombinacji | lewy, obok następnego kroku, gdy rama ma obciążenie zmienne | własny `wykresy` |
 | Obwiednia, STA1, EKSP1, SN1, WIATR1 | lewy, lista schematów | własny `wykresy`, a schemat ma symbol z projektu |

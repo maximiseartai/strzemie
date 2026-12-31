@@ -215,6 +215,12 @@
   stroke: var(--chwyt);
   stroke-dasharray: 2 4;
 }
+.nadPodloga line {
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+.nadPodloga .wDol {
+  stroke-dasharray: 2 4;
+}
 .ramka {
   fill: color-mix(in oklab, var(--chwyt) 5%, transparent);
   stroke: var(--chwyt);

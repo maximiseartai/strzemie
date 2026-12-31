@@ -5,7 +5,7 @@ import { zapis } from '../format.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { rzut, rzutKierunku, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
-import { dlugosc, jestPrzegubem, KIERUNKI, konce, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from './model.ts';
+import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from './model.ts';
 import { przegubyPretow } from './przeguby.ts';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { bezZer, type Rozmieszczenie } from './rozmieszczenie.ts';
@@ -173,6 +173,7 @@ function Pioro({ u, k, telefon }: { u: Uklad; k: Kamera; telefon: boolean }) {
       {wskazany && s.narzedzie === 'przegub' ? <circle className={css.przegub} {...srodekKola(u, wskazany.id, naPrecie!.t, E)} r={4.5} /> : null}
       {s.strzalka && s.kursor ? <Strzalka k={k} gdzie={s.kursor} kierunek={s.strzalka} wyzej={wyzej} /> : null}
       {start && zUkosa(k) ? OSIE.map((os) => <line key={os} className={css.prowadnica} data-czynna={cel?.os === os || undefined} {...od(E({ ...start, [os]: start[os] - 30 }), E({ ...start, [os]: start[os] + 30 }))} />) : null}
+      {cel && c && s.narzedzie === 'pret' && zUkosa(k) ? <NadPodloga u={u} cel={cel} E={E} /> : null}
       {cel && c && !cel.os ? Object.keys(cel.rowno ?? {}).map((os) => <Rowno key={os} u={u} os={os as Os} cel={cel} E={E} />) : null}
       {o ? <circle className={css.wezel} cx={o[0]} cy={o[1]} r={5} /> : null}
       {o && c ? <line className={css.duch} {...od(o, c)} /> : null}
@@ -192,6 +193,19 @@ function Pioro({ u, k, telefon }: { u: Uklad; k: Kamera; telefon: boolean }) {
     </>
   );
 }
+function NadPodloga({ u, cel, E }: { u: Uklad; cel: Punkt; E: (p: Punkt) => Px }) {
+  const podloga = linie(u, 'y')[0] ?? 0;
+
+  if (Math.abs(cel.y - podloga) < 0.01) return null;
+
+  const slad = { ...cel, y: podloga };
+  const kreska = (os: 'x' | 'z') => od(E({ ...slad, [os]: slad[os] - SLAD_M }), E({ ...slad, [os]: slad[os] + SLAD_M }));
+
+  return <g className={css.nadPodloga} data-nad-podloga=""><line className={css.wDol} {...od(E(cel), E(slad))} /><line {...kreska('x')} /><line {...kreska('z')} /></g>;
+}
+
+const SLAD_M = 0.25;
+
 /** Siła, zanim ktoś ją puści: idzie w stronę, w którą się ją ciągnie. */
 function Strzalka({ k, gdzie: [x, y], kierunek, wyzej }: { k: Kamera; gdzie: Px; kierunek: IdKierunku; wyzej: number }) {
   const [vx, vy, vz] = KIERUNKI[kierunek];

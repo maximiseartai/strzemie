@@ -1,0 +1,38 @@
+.miejsce {
+  position: absolute;
+  z-index: 1;
+  padding: var(--o-2);
+  pointer-events: none;
+  transition:
+    left var(--czas-okno) var(--ease-drawer),
+    bottom var(--czas-okno) var(--ease-drawer);
+}
+.wspolrzedne {
+  min-height: var(--cel);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.wspolrzedne span {
+  padding: var(--o-1) var(--o-2);
+  border-radius: var(--r);
+  background: var(--tlo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wspolrzedne:hover span {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .miejsce {
+    transition: none;
+  }
+}

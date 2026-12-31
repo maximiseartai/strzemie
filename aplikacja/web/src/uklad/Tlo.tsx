@@ -1,16 +1,33 @@
 import { useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import type { Uklad } from '@strzemie/uklady';
 import type { Okno } from '../kamera/prawo.ts';
 import type { Kamera } from '../kamera/rzut.ts';
 import { zakresWokol, type Plaszczyzna, type Zakres } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
-import { linie, type Os } from './model.ts';
+import { linie, OSIE, type Os, type Punkt } from './model.ts';
 import { plaszczyznaRobocza, poziomRoboczy } from './przyciaganie.ts';
 import { useRysowanie } from './stan.ts';
 
 const PUSTA_KARTKA: Zakres = { x: [-1, 7], y: [0, 4], z: [-5, 1] };
 
 const WOKOL_KONSTRUKCJI_M = 2;
+
+const DO_RYSOWANIA_M = { x: 8, y: 6, z: 6 } as const;
+
+const ROSNIE_CO_M = 2;
+
+export function zakresRysowania(wezly: readonly Punkt[], kursor: Punkt | null): Zakres {
+  if (wezly.length === 0) return PUSTA_KARTKA;
+
+  const { x, y, z } = zakresWokol(kursor ? [...wezly, kursor] : wezly, WOKOL_KONSTRUKCJI_M);
+
+  return {
+    x: [x[0], Math.max(x[1], x[0] + DO_RYSOWANIA_M.x)],
+    y: [y[0], Math.max(y[1], y[0] + DO_RYSOWANIA_M.y)],
+    z: [Math.min(z[0], z[1] - DO_RYSOWANIA_M.z), z[1]],
+  };
+}
 
 export function useRysowana(u: Uklad, k: Kamera): Plaszczyzna | null {
   const rysuje = useRysowanie((s) => s.narzedzie === 'pret' || s.ciagnie !== null);
@@ -21,13 +38,20 @@ export function useRysowana(u: Uklad, k: Kamera): Plaszczyzna | null {
   if (!rysuje) return null;
 
   const w = { od, plaszczyzna, poziom };
-  const os: Os = plaszczyznaRobocza(k, w);
+  const os: Os = plaszczyznaRobocza(u, k, w);
 
   return { os, wartosc: poziomRoboczy(u, k, os, w) };
 }
 
 export function Tlo({ u, k, okno, telefon, rysowana }: { u: Uklad; k: Kamera; okno: Okno; telefon: boolean; rysowana: Plaszczyzna | null }) {
-  const zakres = useMemo(() => (u.wezly.length === 0 ? PUSTA_KARTKA : zakresWokol(u.wezly, WOKOL_KONSTRUKCJI_M)), [u.wezly]);
+  const kursor = useRysowanie(useShallow((s) => (s.cel ? OSIE.map((os) => Math.round(s.cel![os] / ROSNIE_CO_M) * ROSNIE_CO_M) : null)));
+
+  const zakres = useMemo(() => {
+    if (!rysowana && u.wezly.length > 0) return zakresWokol(u.wezly, WOKOL_KONSTRUKCJI_M);
+
+    return zakresRysowania(u.wezly, kursor && { x: kursor[0]!, y: kursor[1]!, z: kursor[2]! });
+  }, [u.wezly, kursor, rysowana]);
+
   const podloga = linie(u, 'y')[0] ?? 0;
 
   return <Siatka k={k} okno={okno} zakres={zakres} podloga={podloga} telefon={telefon} rysowana={rysowana} domyslnie={rysowana !== null || u.prety.length === 0} />;
