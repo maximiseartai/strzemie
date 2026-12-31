@@ -1,5 +1,5 @@
 /** Pomyłki w zebraniu obciążeń, których nie wykryje żadne dalsze sprawdzenie belki. */
-import type { Projekt, Strop, Uwaga } from '@strzemie/silnik';
+import type { Projekt, Strop, Uwaga, Warstwa } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 
 export interface UwagaStropu extends Pick<Uwaga, 'poziom' | 'tresc'> {
@@ -13,6 +13,9 @@ const NAJCIENSZA_PLYTA = 60;
 const NAJLZEJSZY_STROP = 1.5;
 
 const plyta = (nazwa: string): boolean => nazwa === 'Żelbet' || nazwa === 'Beton';
+
+export const uwagiPodlogi = (warstwy: readonly Warstwa[]): UwagaStropu[] => warstwy.flatMap((w, nr): UwagaStropu[] => ('grubosc' in w && plyta(w.nazwa) && w.grubosc >= NAJCIENSZA_PLYTA
+  ? [{ poziom: 'informacja', warstwa: nr, tresc: 'Płytę stropu program liczy osobno, z jej grubości. Zostaw tu tylko beton, który leży na płycie.' }] : []));
 
 export type Niosacy = Pick<Projekt, 'przekroj' | 'ciezarWlasny'> & { materialy: Pick<Projekt['materialy'], 'ciezar'> };
 

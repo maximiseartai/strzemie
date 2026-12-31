@@ -6,6 +6,7 @@
  * 8,5 i 16,5. Z pasma wychodzi w obu to samo, 7,5 i 13,5.
  */
 import type { Projekt, ZbrojenieSlupa } from '@strzemie/silnik';
+import { jednaLiczba } from './podloga.ts';
 import { zalozeniaDomyslne, type Rzut } from './rozstawienie.ts';
 import type { Element, Teczka } from './schemat.ts';
 import { teczkaZRzutu } from './zbuduj.ts';
@@ -54,6 +55,6 @@ function wymiary(e: Element): Element {
 }
 
 export function stropHali(): Teczka {
-  const t = teczkaZRzutu(RZUT, { ...zalozeniaDomyslne(), g: 0.84, q: 6, dzialanie: 'E', beton: 'C25/30' });
+  const t = teczkaZRzutu(RZUT, { ...zalozeniaDomyslne(), warstwy: jednaLiczba(0.84), q: 6, dzialanie: 'E', beton: 'C25/30' });
   return { ...t, nazwa: 'Strop hali', elementy: t.elementy.map(wymiary) };
 }

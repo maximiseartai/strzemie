@@ -65,6 +65,8 @@ const zWarstwyGruntu = zProfilGruntu.shape.warstwy.element.partial().required({ 
 
 export const zStropRygla = liniowe.shape.zeStropu.unwrap().shape.strop;
 
+export const zWarstwyPodlogi = zStropRygla.shape.warstwy;
+
 const [, linioweRamy] = zObciazenieUkladu.options;
 
 const bezStropuWObciazeniu = [linioweRamy.omit({ zeStropu: true }), ...zObciazenieUkladu.options.filter((o) => o !== linioweRamy)];
@@ -140,7 +142,7 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
     schemat: zTeczka.pick({ nazwa: true, ustawienia: true, polaczenia: true }),
     wlasnePola: z.object({
       'rzut.dlugosc': m(), 'rzut.szerokosc': m(), 'rzut.slupy': z.number().int(), 'rzut.podciagi': z.number().int(), 'rzut.zebra': z.number().int(),
-      obciazenieStale: z.number().describe('bez ciężaru stropu'), obciazenieZmienne: z.number(), 'elementy.<id>.plyta.grubosc': z.number().describe('zmienia też półki belek'),
+      obciazenieStale: z.number().describe('bez ciężaru stropu; zastępuje warstwyPodlogi jedną liczbą'), warstwyPodlogi: zWarstwyPodlogi.describe('bez płyty, bo jej ciężar liczy się z grubości; suma daje obciazenieStale'), obciazenieZmienne: z.number(), 'elementy.<id>.plyta.grubosc': z.number().describe('zmienia też półki belek'),
     }),
     dodawane: {
       element: z.strictObject({ rodzaj: z.enum(klucze(NAZWA_NOWEGO)) }),
