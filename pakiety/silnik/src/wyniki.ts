@@ -12,6 +12,7 @@
  * dwa kolejne elementy mają to samo x, pierwszy opisuje lewą stronę, drugi prawą.
  */
 
+import type { BrakZrodel, ZrodlaLiczby } from './liczba.ts';
 import type { Model } from './model.ts';
 import type { SprawdzenieZeZrodlem } from './normy.ts';
 import type { AnalizaPozarowa } from './pozar/index.ts';
@@ -223,6 +224,7 @@ export interface Krok {
   wzor: string;
   /** LaTeX, wzór z podstawionymi liczbami. */
   podstawienie: string;
+  z?: ZrodlaLiczby | BrakZrodel;
   wynik: number;
   jednostka: string;
   punkt: string;
