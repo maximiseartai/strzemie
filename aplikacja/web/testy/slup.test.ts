@@ -4,9 +4,9 @@ import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
 import { zUklad, type Uklad } from '@strzemie/uklady';
 import {
   boki, daSieOtworzycSlup, dodajZestaw, liczbaPretow, mozliwe, odczytajSily, opisPretow, podparcie, PODPARCIA, przekrojSlupa, slupStartowy, ustawPodparcie, ustawPrzekroj, ustawWysokosc, usunZestaw, zmienBeton, zmienSily, zmienZbrojenie,
-  zPretami, zSlupem, type IdPodparcia,
+  zPretami, zSlupem, type IdPodparcia, podstawa,
 } from '@strzemie/edycja/slup';
-import { podstawa, silyNaStope } from '../src/slup/na-stope.ts';
+import { silyNaStope } from '../src/slup/na-stope.ts';
 import { krzywa, miedzyTrzema, naWykresie, najgorszyKierunek, wynikSlupa, wytezenieNaWysokosci, type PoliczonySlup } from '../src/slup/wynik.ts';
 import { CZESCI, ksztalt, naObrazie, powiekszenie } from '../src/slup/ksztalt.ts';
 import { slupPodBelka } from '../src/slup/z-belki.ts';

@@ -27,7 +27,7 @@ const BEZ_TEKSTU = new Set(['checkbox', 'radio', 'button', 'range', 'file']);
  * Pole, w którym klawisze należą do wpisywanego tekstu. Pole liczbowe z zatwierdzoną wartością nim nie jest:
  * po strzałce w górę użytkownik oczekuje, że cofnięcie przywróci belkę.
  */
-function piszeTekst(cel: EventTarget | null): boolean {
+export function piszeTekst(cel: EventTarget | null): boolean {
   if (cel instanceof HTMLTextAreaElement || (cel instanceof HTMLElement && cel.isContentEditable)) return true;
   if (!(cel instanceof HTMLInputElement) || BEZ_TEKSTU.has(cel.type)) return false;
   return cel.ariaRoleDescription !== 'Number field' || [useProjekt, useKlocki, useUklad, useTeczka, usePowierzchnia].some((s) => s.getState().gest !== null);

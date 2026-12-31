@@ -1,23 +1,26 @@
 /** Jedno zdanie: co dalej, a gdy konstrukcja jest gotowa, jak pracuje. Pod nim stopień niewyznaczalności i jeden następny krok. */
 import { useEffect, useState } from 'react';
 import { Lock, Pause, Play, Plus } from 'lucide-react';
-import { analizuj, zapasBelki } from '@strzemie/silnik';
+import { analizuj, zapasBelki, type StanKombinacji } from '@strzemie/silnik';
 import { zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { zJednostka } from '../format.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
-import { ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
+import { ZnakPrzekroju, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
 import { wynikSlupa } from '../slup/wynik.ts';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { otwartyPret } from './otwarty-pret.ts';
 import { jestKratownica, jestZelbetowy, konce, nazwaPreta, odleglosc, pret, rola, uporzadkuj, wPrecie } from '@strzemie/edycja/uklad';
 import { otworzPretRamy } from './otworz.ts';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
-import { useRysowanie } from './stan.ts';
+import { schematy } from './schematy.ts';
+import { policzObwiednie } from './Schematy.tsx';
+import { useRysowanie, type Pokaz } from './stan.ts';
+import { useWidziany } from './useWidziany.ts';
 import { silyPreta } from './wykres.ts';
-import { wynikRamy, type Obliczona, type WynikRamy } from './wynik.ts';
+import type { Obliczona, WynikRamy } from './wynik.ts';
 import css from '../powloka/odpowiedz.module.css';
 import cssPaska from './pasek.module.css';
 
@@ -88,7 +91,10 @@ function zdanie(u: Uklad, w: WynikRamy, zla: OcenaRygla | undefined): string {
   }
 }
 
-function podZdaniem(u: Uklad, w: WynikRamy, ciag: boolean, telefon: boolean): string {
+/** Skąd jest liczba w zdaniu nad spodem. */
+const Z_KOMBINACJI: Record<StanKombinacji, string> = { sgn: 'Największy ze wszystkich kombinacji.', charakterystyczna: 'Największy w kombinacji charakterystycznej.', quasiStala: 'Największy w kombinacji prawie stałej.' };
+
+function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, telefon: boolean): string {
   // Kto rysuje pierwszy raz, nie wie, że po kliknięciu pręt idzie dalej.
   if (ciag) return u.prety.length === 0 ? 'Wskaż jego koniec.' : telefon ? 'Wskaż następny koniec. Drugie dotknięcie kończy.' : 'Wskaż koniec następnego pręta. Esc albo dwuklik kończy.';
   if (w.stan === 'pusto') return 'Zacznij w dowolnym miejscu.';
@@ -96,17 +102,19 @@ function podZdaniem(u: Uklad, w: WynikRamy, ciag: boolean, telefon: boolean): st
   if (w.stan === 'blad') return w.tresc;
   if (w.stan !== 'gotowe' && w.stan !== 'bezObciazen') return '';
   const { stopien } = w.policzony.wyznaczalnosc;
+  if (typeof co === 'object') { const s = schematy(u).find((q) => q.p.id === co.schemat)!; return `${s.symbol}, ${zMalej(s.nazwa).replace(/\.$/, '')}. Bez współczynników.`; }
+  if (w.obwiednia) return `${Z_KOMBINACJI[w.obwiednia.stan]} Liczona sprężyście, bez rys w betonie.`;
   const sprezyscie = w.stan === 'gotowe' && u.prety.some((p) => jestZelbetowy(u, p)) ? ' Liczona sprężyście, bez rys w betonie.' : '';
   return `${stopien === 0 ? 'Statycznie wyznaczalna.' : `Statycznie niewyznaczalna, stopień ${stopien}.`}${sprezyscie}`;
 }
 
 export function Odpowiedz({ telefon }: { telefon: boolean }) {
   const u = useUklad((s) => s.uklad)!;
-  const w = wynikRamy(u);
+  const { co, wynik: w } = useWidziany(u);
   const oceny_ = useOceny(u);
   const zla = pierwszaZla(oceny_);
   const tekst = zdanie(u, w, zla);
-  const pod = podZdaniem(u, w, useRysowanie((s) => s.od !== null && s.ciagnie === null), telefon);
+  const pod = podZdaniem(u, w, co, useRysowanie((s) => s.od !== null && s.ciagnie === null), telefon);
   const czerwone = w.stan === 'nieStoi' || w.stan === 'blad' || (w.stan === 'gotowe' && zla !== undefined);
   const wReku = useUklad((s) => s.gest !== null);
   const [ogloszone, oglos] = useState(tekst);
@@ -125,13 +133,20 @@ export function Odpowiedz({ telefon }: { telefon: boolean }) {
 /** Jeden następny krok. Stoi pod narzędziami, więc one nie zmieniają miejsca, gdy się pojawia. */
 export function NastepnyKrok() {
   const u = useUklad((s) => s.uklad)!;
-  const w = wynikRamy(u);
+  const { co, wynik: w } = useWidziany(u);
   const zla = pierwszaZla(useOceny(u));
   const wolne = useRysowanie((s) => s.zaznaczone?.co !== 'prety' && s.od === null);
   if (w.stan === 'nieStoi') return <div className={cssPaska.krok} data-krok=""><Poprawki u={u} mechanizm={w.mechanizm} /></div>;
-  const rygiel = w.stan === 'gotowe' && wolne ? (zla?.pret ?? najbardziejZginany(u, w)) : null;
+  const rygiel = w.stan === 'gotowe' && wolne && typeof co === 'string' ? (zla?.pret ?? najbardziejZginany(u, w)) : null;
+  // Rama z obciążeniem zmiennym ma kombinacje, a z nich obwiednię. Samo obciążenie stałe nie ma z czego wybierać.
+  const doObwiedni = !u.obwiednia && u.przypadki.length > 1 && u.przypadki.some((p) => p.dzialanie !== 'G');
   return rygiel === null ? null : (
-    <div className={cssPaska.krok} data-krok=""><Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(rygiel)}>Otwórz {zMalej(nazwaPreta(u, pret(u, rygiel)))}{rola(u, pret(u, rygiel)) === 'slup' ? '' : ' jak belkę'}</Przycisk></div>
+    <div className={cssPaska.krok} data-krok="">
+      <Przyciski>
+        <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(rygiel)}>Otwórz {zMalej(nazwaPreta(u, pret(u, rygiel)))}{rola(u, pret(u, rygiel)) === 'slup' ? '' : ' jak belkę'}</Przycisk>
+        {doObwiedni ? <Przycisk znak={ZnakWykresow} onClick={policzObwiednie}>Obwiednia kombinacji</Przycisk> : null}
+      </Przyciski>
+    </div>
   );
 }
 
@@ -187,6 +202,6 @@ function Poprawki({ u, mechanizm }: { u: Uklad; mechanizm: UkladZmienny }) {
 /** To samo zdanie na górze ekranu, gdy lewy pasek jest schowany. */
 export function useKrotkieZdanie(): { tekst: string; zle: boolean } {
   const u = useUklad((s) => s.uklad)!;
-  const w = wynikRamy(u);
+  const { wynik: w } = useWidziany(u);
   return { tekst: zdanie(u, w, undefined), zle: w.stan === 'nieStoi' || w.stan === 'blad' };
 }

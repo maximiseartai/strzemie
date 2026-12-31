@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { KierunekStopy } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import type { IdWidoku } from '../scena/kadr.ts';
-import { policzona } from '@strzemie/edycja/stopa';
+import { policzona } from './model.ts';
 
 export type Pokaz = 'nacisk' | 'przebicie' | 'zginanie';
 export type Uchwycone = 'sila' | 'bokL' | 'bokB' | 'wysokosc' | 'glebokosc' | 'slup' | 'obwod';

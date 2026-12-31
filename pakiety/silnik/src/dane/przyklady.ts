@@ -1,4 +1,4 @@
-/** Przykładowe belki. Plik tworzy narzedzia/przyklady.mjs z research/dane/belki-przykladowe.json, nie edytuj go ręcznie. */
+/** Przykładowe belki. Plik tworzy narzedzia/przyklady.mjs z pakiety/silnik/testy/dane/belki-przykladowe.json, nie edytuj go ręcznie. */
 import type { Projekt } from '../schemat.ts';
 
 export interface Przyklad {

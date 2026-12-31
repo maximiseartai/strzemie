@@ -47,13 +47,15 @@ const liczba = z.number().min(-1e9).max(1e9);
 export const zPrzekrojZKlockow = z.object({
   klocki: z.array(zKlocek).max(60),
   /** kN i kNm, znaki jak w `SilyKlockow`. */
-  sily: z.object({ N: liczba, M: liczba, Mbok: liczba, V: liczba, Vbok: liczba }),
+  sily: z.object({ N: liczba, M: liczba, Mbok: liczba, V: liczba, Vbok: liczba, Ms: liczba.optional() }),
   /** E w GPa, f w MPa. */
   material: z.object({ rodzaj: z.enum(['stal', 'drewno', 'wlasny']), E: z.number().positive().max(1e4), nu: z.number().min(0).max(0.5), f: z.number().positive().max(1e5) }),
   /** Punkty, w których sprawdza się naprężenia, w układzie klocków. null = dobrane przez program. */
   punkty: z.array(z.object({ x: liczba, y: liczba })).max(8).nullable(),
   /** Siła próbna do rdzenia: kN bez znaku i mimośród w mm. null = dobrana przez program. */
   proba: z.object({ P: z.number().min(0).max(1e9), wBok: liczba, wGore: liczba }).nullable(),
+  /** Pręt ściskany osiowo: długość w m, współczynniki długości wyboczeniowej wokół y i z oraz granica proporcjonalności w MPa. E i f są z materiału. */
+  slup: z.object({ L: z.number().positive().max(1e3), miY: z.number().positive().max(10), miZ: z.number().positive().max(10), RH: z.number().positive().max(1e5) }).optional(),
 });
 
 export type PrzekrojZKlockow = z.infer<typeof zPrzekrojZKlockow>;

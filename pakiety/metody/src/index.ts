@@ -6,6 +6,8 @@ export * from './wiezi.ts';
 export * from './metodaSil.ts';
 export * from './zapis.ts';
 export * from './stopien.ts';
+export * from './reakcje.ts';
+export * from './silyWPretach.ts';
 export * from './profile.ts';
 export * from './linia.ts';
 export * from './kartka.ts';

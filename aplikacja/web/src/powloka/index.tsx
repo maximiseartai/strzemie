@@ -5,6 +5,7 @@ import { sluchajAgenta } from '../agent/wlacz.ts';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
+import { sluchajPulpitu } from '../api/pulpit.ts';
 import { sluchajLinkow, uruchomZapis } from '../api/zapis.ts';
 import Dane from '../dane/index.tsx';
 import { CZESCI_BELKI } from '../dane/opisy.ts';
@@ -34,6 +35,7 @@ const Notka = lazy(() => import('../notka/index.tsx'));
 
 uruchomZapis();
 naStope.otworz = (sily) => void import('../stopa/otworz.ts').then((m) => m.otworzZeSlupa(sily));
+naStope.otworzWRamie = (wezel) => void import('../stopa/otworz.ts').then((m) => m.otworzStopeRamy(wezel));
 
 const CECHY = { belki: [...CZESCI_BELKI, CECHA_POZARU], konstrukcji: CZESCI_KONSTRUKCJI, stropu: CZESCI_STROPU, powierzchni: CZESCI_POWIERZCHNI };
 
@@ -54,6 +56,7 @@ export default function Powloka() {
   useUpuszczonyPlik();
   useEffect(sluchajLinkow, []);
   useEffect(sluchajAgenta, []);
+  useEffect(() => sluchajPulpitu(() => useWidok.setState({ notka: true })), []);
   useEffect(() => { document.title = `${nazwa}, Strzemię`; }, [nazwa]);
   return (
     <DostawcaDymkow delay={500}>

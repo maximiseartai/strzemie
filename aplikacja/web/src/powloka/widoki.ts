@@ -1,8 +1,7 @@
 /** Spis widoków. Zakładki powstają z tej listy, więc nowy widok dopisuje się tylko tutaj, a stronę także w menu nagłówka. */
 import { createElement, lazy, useState, type ComponentType } from 'react';
 import { Bot, Box, Calculator, FileInput, Search, Target, Weight, Zap } from 'lucide-react';
-import { jestStopa } from '../stan/dokument.ts';
-import { slupNaEkranie, useUklad } from '../stan/uklad.ts';
+import { slupNaEkranie, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
 import { ZnakKlockow, ZnakPodpor, ZnakPretow, ZnakProby, ZnakPrzemieszczenia, ZnakRoznicy, ZnakRzutu, ZnakWykresow, ZnakZadania, type Znak } from '../ui/znaki.tsx';
 
@@ -57,13 +56,16 @@ export const ZAKLADKI: readonly { id: WidokBelki; nazwa: string; znak: Znak }[] 
 
 /** Konstrukcja z prętów ma tylko te z nich. Pozostałe wracają, gdy jej pręt jest otwarty jak belka. */
 const ZAKLADKI_KONSTRUKCJI: readonly WidokBelki[] = ['3d', 'wykresy'];
+/** Rama z obwiednią ma też obliczenia: zestawienia sił, z których otwiera się rygle, słupy i stopy. */
+const ZAKLADKI_OBWIEDNI: readonly WidokBelki[] = ['3d', 'wykresy', 'obliczenia'];
 /** Stopa ma też własne obliczenia. Próby do zniszczenia nie ma, bo program nie wie, jak pęka stopa. */
 const ZAKLADKI_STOPY: readonly WidokBelki[] = ['3d', 'wykresy', 'obliczenia'];
 /** Zakładki tego, co jest otwarte z dokumentu układu. Słup ma wszystkie cztery, tak jak belka. */
 export function zakladkiKonstrukcji(): readonly WidokBelki[] {
   const stan = useUklad.getState();
   if (slupNaEkranie(stan) !== null) return ZAKLADKI.map((z) => z.id);
-  return jestStopa(stan.uklad) ? ZAKLADKI_STOPY : ZAKLADKI_KONSTRUKCJI;
+  if (stopaNaEkranie(stan) !== null) return ZAKLADKI_STOPY;
+  return stan.uklad?.obwiednia ? ZAKLADKI_OBWIEDNI : ZAKLADKI_KONSTRUKCJI;
 }
 
 /** Strop zaczyna się od rzutu. Jego obliczenia to zestawienie sił na stykach, a nie warunki jednej belki. */

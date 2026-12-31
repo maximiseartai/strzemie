@@ -1,0 +1,78 @@
+.schematy {
+  display: grid;
+  gap: var(--o-2);
+  margin: 0 var(--o-2);
+}
+.schematy ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.schematy > section {
+  margin: 0;
+}
+.dodaj {
+  margin: 0 calc(var(--brzeg) - var(--o-2));
+}
+.wiersz {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  width: 100%;
+  min-height: var(--cel);
+  padding: 0 calc(var(--brzeg) - var(--o-2));
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.wiersz:focus-visible {
+  outline-offset: -2px;
+}
+.wiersz[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+/* Schemat, którego w tej kombinacji nie ma, gaśnie, ale dalej da się go przeczytać i kliknąć. */
+.wiersz[data-dziala='nie'] {
+  color: var(--tekst-2);
+}
+.znak {
+  flex-shrink: 0;
+  width: var(--znak);
+  height: var(--znak);
+}
+.symbol {
+  flex-shrink: 0;
+  width: 3.75rem;
+  font-family: var(--kroj-waski);
+}
+.wiersz[data-dziala='tak'] :is(.symbol, .mnoznik) {
+  font-weight: 600;
+}
+.znak + .nazwa {
+  font-weight: 600;
+}
+.nazwa {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mnoznik {
+  flex-shrink: 0;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.mnoznik small {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+  font-weight: 400;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wiersz:hover:not([aria-pressed='true']) {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+}

@@ -171,6 +171,11 @@ export const zPrzypadek = z.object({
   ciezarWlasny: z.boolean().optional(),
   /** Działa też w przeciwną stronę, jak wiatr. */
   obustronny: z.boolean().optional(),
+  /**
+   * Schematy z tą samą grupą wykluczają się: działa najwyżej jeden i zawsze w całości, jak trzy układy śniegu na jednym dachu.
+   * Brak = przypadek dodaje się do pozostałych, a zmienny dzieli się na pręty i kombinacja bierze te, które szkodzą.
+   */
+  grupa: id.optional(),
 });
 export type PrzypadekUkladu = z.infer<typeof zPrzypadek>;
 
@@ -235,6 +240,16 @@ export type Kombinacja = z.infer<typeof zKombinacja>;
 
 const { belka: { shape: belka }, materialy: { shape: materialy }, srodowisko, zbrojenie, pozar, parametry } = zProjekt.shape;
 
+/**
+ * Jak składać przypadki całej ramy. Biorą to obwiednia i każdy element, więc nie mogą liczyć z innych kombinacji. Pole, którego nie ma,
+ * ma wartość z załącznika krajowego.
+ */
+export const zObwiednia = parametry.pick({ kombinacja: true, gammaGsup: true, gammaGinf: true, gammaQ: true, ksi: true, szachownica: true }).partial().extend({
+  /** Rama krzywa w prawo i w lewo obok prostej: `norma` = θ z 5.2(5), `zajecia` = 1/200 bez zmniejszania. Brak = tylko prosta. */
+  przechyl: z.enum(['norma', 'zajecia']).optional(),
+});
+export type UstawieniaObwiedni = z.infer<typeof zObwiednia>;
+
 /** Belka żelbetowa: ciąg prętów o jednym przekroju i wszystko, czego statyka nie potrzebuje, a potrzebuje norma. */
 export const zElementBelka = z.object({
   id,
@@ -287,7 +302,10 @@ export const zElementSlup = z.object({
   /** Wysokość w świetle rygli, m, l we wzorach (5.15) i (5.16). Brak = między węzłami. */
   wSwietle: dodatnia.optional(),
   metoda: z.enum(['krzywizna', 'sztywnosc']).optional(),
-  /** `mimosrod` = e_i ze wzoru (5.2), `uproszczona` = l₀/400, `przechyl` = siły poziome na całą ramę, 5.2(8). Brak = `mimosrod`. */
+  /**
+   * `mimosrod` = e_i ze wzoru (5.2), `uproszczona` = l₀/400, `przechyl` = siły poziome na całą ramę, 5.2(8).
+   * Brak = `przechyl`, gdy ma go obwiednia ramy, a inaczej `mimosrod`.
+   */
   imperfekcja: z.enum(['mimosrod', 'uproszczona', 'przechyl']).optional(),
   /** A = 0,7 i B = 1,1 w smukłości granicznej, jak wtedy, gdy zbrojenia jeszcze nie ma. */
   przyblizoneAB: z.boolean().optional(),
@@ -299,7 +317,8 @@ export type ElementSlup = z.infer<typeof zElementSlup>;
 
 /**
  * Stopa albo ława pod słupem. Przekrój słupa należy do pręta, który stoi w węźle, więc stopa go nie powtarza. Siły są przepisane z zadania albo
- * oddane przez słup. Stopa trzyma je u siebie, bo zestaw dla gruntu to pary stałe i zmienne z różnych układów, a nie jeden stan konstrukcji.
+ * oddane przez słup, i wtedy stopa trzyma je u siebie, bo zestaw dla gruntu to pary stałe i zmienne z różnych układów, a nie jeden stan
+ * konstrukcji. Stopa w ramie może je też brać wprost z obwiedni.
  */
 export const zElementStopa = z.object({
   id,
@@ -319,7 +338,8 @@ export const zElementStopa = z.object({
   /** Tylko te, które ktoś zmienił. Brak = załącznik krajowy do EC7. */
   wspolczynniki: zWspolczynnikiGruntu.partial().optional(),
   opcje: zOpcjeStopy.partial().optional(),
-  sily: z.array(zZestawSilStopy).min(1).max(20),
+  /** Brak = z obwiedni ramy, w której stoi ten słup, liczone od nowa przy każdej zmianie. */
+  sily: z.array(zZestawSilStopy).min(1).max(20).optional(),
   /** Skąd są siły, gdy nie wpisano ich ręcznie, i co trzeba o nich wiedzieć. */
   skadSily: z.object({ nazwa: z.string().max(120), uwaga: z.string().max(400).optional() }).optional(),
 });
@@ -351,6 +371,8 @@ const zKsztaltUkladu = z.object({
   przypadki: z.array(zPrzypadek).min(1).max(60),
   obciazenia: z.array(zObciazenieUkladu).max(5000),
   kombinacje: z.array(zKombinacja).max(200).optional(),
+  /** Brak = każdy element bierze współczynniki ze swoich `parametry`, a rama jest prosta. */
+  obwiednia: zObwiednia.optional(),
   elementy: z.array(zElement).max(500).optional(),
   agent: zSladAgenta,
 });
@@ -414,6 +436,15 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
         if (o.prety.some((p) => !pret.has(p))) zle(['obciazenia', i, 'prety'], `Obciążenie ${o.id} leży na pręcie, którego nie ma.`);
       } else ciag(['obciazenia', i, 'prety'], `Obciążenie ${o.id}`, o.prety);
     } else if (!wezly.has(o.wezel)) zle(['obciazenia', i, 'wezel'], `Obciążenie ${o.id} działa w węźle ${o.wezel}, którego nie ma.`);
+  });
+  const grupy = new Map<string, PrzypadekUkladu>();
+  u.przypadki.forEach((p, i) => {
+    if (p.grupa === undefined) return;
+    const pierwszy = grupy.get(p.grupa) ?? p;
+    grupy.set(p.grupa, pierwszy);
+    if (p.dzialanie === 'G') zle(['przypadki', i, 'grupa'], `${p.nazwa || p.id}: obciążenie stałe działa zawsze, więc nie może się wykluczać z innym.`);
+    // Kombinacja daje całej grupie jedne ψ.
+    else if (p.dzialanie !== pierwszy.dzialanie) zle(['przypadki', i, 'grupa'], `${p.nazwa || p.id} i ${pierwszy.nazwa || pierwszy.id} się wykluczają, więc muszą mieć to samo pochodzenie.`);
   });
   (u.kombinacje ?? []).forEach((k, i) => {
     for (const p of Object.keys(k.mnozniki)) if (!przypadki.has(p)) zle(['kombinacje', i, 'mnozniki'], `Kombinacja ${k.nazwa} używa przypadku ${p}, którego nie ma.`);

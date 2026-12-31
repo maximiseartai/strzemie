@@ -21,7 +21,7 @@ export async function cialo<S extends z.ZodType>(c: Context, schemat: S, opis = 
   throw new BladDanych(opis, wynik.error.issues.map((i) => ({ sciezka: i.path.join('.'), tresc: i.message })));
 }
 
-export const blad = (c: Context, status: 403 | 404 | 413 | 500, tresc: string) => c.json({ blad: tresc }, status);
+export const blad = (c: Context, status: 401 | 403 | 404 | 413 | 500, tresc: string) => c.json({ blad: tresc }, status);
 
 const DOCZYTAJ_NAJWYZEJ = 16 * 1024 * 1024;
 

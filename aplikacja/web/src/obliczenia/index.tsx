@@ -9,20 +9,25 @@ import { wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { coZmienic } from '../powloka/dzialania.ts';
 import { przyjete, przyjeteZdecydowalo } from '../powloka/przyjete.ts';
 import { nazwaOceny, nazwaWarunku, podwazaReszte, widoczny, wymagaZdania } from '../powloka/werdykt.ts';
-import { useAnaliza } from '../stan/analiza.ts';
+import { jestPlyta, useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzPrzekroj, pokazPanel, useWidok } from '../stan/widok.ts';
-import { KRESKA, Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
+import { KRESKA, Przycisk, Przyciski, Pusto, Segmenty } from '../ui/index.tsx';
+import { DwieDrogi } from './DwieDrogi.tsx';
 import { NORMA, NORMA_POZARU, STATUS_NORMY } from './norma.ts';
+import { ustawZapis, useZapis } from './oznaczenia.ts';
+import { Rozpietosc } from './Rozpietosc.tsx';
 import { Kroki, Slad } from './Slad.tsx';
+import { ProjektowanieStrzemion } from './Strzemiona.tsx';
 import { Przedzialy, Uklad } from './Studia.tsx';
 import { WymiarowanieZginania } from './Wymiarowanie.tsx';
+import { WymiaryWstepne } from './WymiaryWstepne.tsx';
 import { Tekst } from './Tekst.tsx';
 import { WCzasie } from './WCzasie.tsx';
 import { bezZapasu, relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
-import { ZnakPrzedzialow, ZnakPrzekroju, ZnakRdzenia, type Znak } from '../ui/znaki.tsx';
+import { ZnakKsztaltu, ZnakPrzedzialow, ZnakPrzekroju, ZnakRdzenia, ZnakRys, ZnakStrzemienia, type Znak } from '../ui/znaki.tsx';
 
 /** Silnik liczy pożar do nośności, a na liście to osobne pytanie z własną normą. */
 type Grupa = Sprawdzenie['grupa'] | 'pozar';
@@ -60,10 +65,13 @@ export default function Obliczenia() {
         })}
       </Accordion.Root>
       <section className={css.grupa}>
-        <h3 className={css.tytulGrupy}>Jak na studiach</h3>
-        <Zwiniete nazwa="Układ i reakcje" znak={Scale}><Uklad wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
+        <div className={css.zapis}><h3 className={css.tytulGrupy}>Jak na studiach</h3><Oznaczenia /></div>
+        <Zwiniete nazwa="Układ i reakcje" znak={Scale}><Rozpietosc projekt={projekt} /><Uklad wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
         <Zwiniete nazwa="Siły w przedziałach" znak={ZnakPrzedzialow}><Przedzialy wynik={wynik} /></Zwiniete>
+        {jestPlyta(wynik) ? null : <Zwiniete nazwa="Wymiary wstępne" znak={ZnakKsztaltu}><WymiaryWstepne wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>}
         <Zwiniete nazwa="Wymiarowanie na zginanie" znak={PencilRuler}><WymiarowanieZginania wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
+        {jestPlyta(wynik) ? null : <Zwiniete nazwa="Projektowanie strzemion" znak={ZnakStrzemienia}><ProjektowanieStrzemion wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>}
+        {jestPlyta(wynik) ? null : <Zwiniete nazwa="Rysy i ugięcie dwiema drogami" znak={ZnakRys}><DwieDrogi wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>}
         <Zwiniete nazwa="Przekrój i rdzeń" znak={ZnakRdzenia}><KrokiPrzekroju przekroj={projekt.przekroj} /></Zwiniete>
       </section>
       <div className={css.norma}>
@@ -73,6 +81,17 @@ export default function Obliczenia() {
     </div>
   );
 }
+
+/** Litery i kolejność kroków. Liczby są w obu zapisach te same, więc wybór nie należy do belki. */
+const Oznaczenia = () => (
+  <Segmenty
+    nazwa="Oznaczenia w obliczeniach" wartosc={useZapis((s) => s.zapis)} onZmiana={ustawZapis}
+    opcje={[
+      { wartosc: 'mi', etykieta: <>μ, M<sub>lim</sub></>, dymek: 'Litery z większości podręczników' },
+      { wartosc: 'a0', etykieta: <>A<sub>0</sub>, M<sub>Rd,lim</sub></>, dymek: 'Litery i kolejność z ćwiczeń w Poznaniu' },
+    ]}
+  />
+);
 
 /** Od wymiarów przekroju do rdzenia. To nie warunek, więc nie ma ani granicy, ani procentu. */
 function KrokiPrzekroju({ przekroj }: { przekroj: Przekroj }) {

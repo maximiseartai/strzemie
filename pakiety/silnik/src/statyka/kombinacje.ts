@@ -224,7 +224,8 @@ export const GAMMA_EQU = { niekorzystne: 1.1, korzystne: 0.9 } as const;
 
 /** @param przypadki z `przypadkiRownowagi`, bo w EQU ten sam ciężar w jednym przęśle unosi podporę, a w innym ją dociska */
 export function obwiedniaRownowagi(model: Model, przypadki: readonly Przypadek[]): ZakresReakcji[] {
-  return zakresReakcji(zbudujZestaw(model, przypadki), [regulaRownowagi(model.projekt.parametry)], przypadki);
+  const zestaw = zbudujZestaw(model, przypadki);
+  return zakresReakcji(zestaw, [regulaRownowagi(model.projekt.parametry, zestaw)], przypadki);
 }
 
 function zakresReakcji(zestaw: Zestaw, reguly: readonly Regula[], przypadki: readonly Przypadek[]): ZakresReakcji[] {
@@ -269,7 +270,7 @@ export interface Odrywanie {
  */
 export function odrywanie(model: Model, przypadki: readonly Przypadek[], podpora: number, rownowaga: boolean): Odrywanie {
   const zestaw = zbudujZestaw(model, przypadki);
-  const reguly = rownowaga ? [regulaRownowagi(model.projekt.parametry)] : regulyStanu(model, zestaw, 'sgn');
+  const reguly = rownowaga ? [regulaRownowagi(model.projekt.parametry, zestaw)] : regulyStanu(model, zestaw, 'sgn');
   const { mnozniki } = najgorszyUklad(zestaw, reguly, przypadki.map((p) => -p.reakcje[podpora]!.R));
   let unosi = 0;
   let dociska = 0;
@@ -309,7 +310,7 @@ export function wyborSzkodliwych(dzialania: readonly IdOddzialywania[], parametr
  * Sprawdzenia korzystają z obwiedni, bo jeden układ nie jest najgorszy dla każdego przęsła i każdej podpory.
  */
 export function wspolczynnikiStanu(model: Model, przypadki: readonly Przypadek[], stan: IdStanu): Float64Array {
-  if (stan === 'teraz') return Float64Array.from(przypadki, (p) => (p.polozenie === null && p.zwrot !== -1 ? 1 : 0));
+  if (stan === 'teraz') return jakPolozono(przypadki);
 
   const zestaw = zbudujZestaw(model, przypadki);
   const reguly = regulyStanu(model, zestaw, stan);
@@ -324,6 +325,16 @@ export function wspolczynnikiStanu(model: Model, przypadki: readonly Przypadek[]
   }
   const { i, znak } = miarodajna;
   return najgorszyUklad(zestaw, reguly, przypadki.map((p) => znak * p.sily.M[i]!)).mnozniki;
+}
+
+/** Obciążenia tak, jak je położono. Ze schematów, które się wykluczają, działa pierwszy. */
+function jakPolozono(przypadki: readonly Przypadek[]): Float64Array {
+  const wersja = przypadki.find((p) => p.wersja !== undefined)?.wersja;
+  const pierwszy = new Map<string, string>();
+  for (const { grupa, idObciazenia } of przypadki) if (grupa !== undefined && !pierwszy.has(grupa)) pierwszy.set(grupa, idObciazenia);
+  return Float64Array.from(przypadki, (p) => Number(
+    p.polozenie === null && p.zwrot !== -1 && (p.wersja === undefined || p.wersja === wersja) && (p.grupa === undefined || pierwszy.get(p.grupa) === p.idObciazenia),
+  ));
 }
 
 /** Kierunki, w których szukamy największego momentu wypadkowego, stopnie od zginania w pionie. Drugą połowę koła dają minima. */
@@ -409,6 +420,8 @@ interface Regula {
   towarzyszace: (psi: Psi) => number;
   /** Czy działa (jedno naraz) obciążenie wyjątkowe. */
   wyjatkowe: boolean;
+  /** Której wersji konstrukcji dotyczy. */
+  wersja?: string | undefined;
 }
 
 type ParametrySgn = Pick<Parametry, 'kombinacja' | 'gammaGsup' | 'gammaGinf' | 'gammaQ' | 'ksi'>;
@@ -433,11 +446,16 @@ function regulySgn({ projekt: { parametry: p }, sytuacja }: { projekt: { paramet
 }
 
 function regulyStanu(model: Model, zestaw: Zestaw, stan: StanKombinacji): Regula[] {
-  return stan === 'sgn' ? regulySgn(model, zestaw) : [REGULY_SGU[stan]];
+  const { wersje } = zestaw;
+  // Odchyłek pionu nie bierze się do użytkowalności, 5.2(3), więc tam zostaje wersja podstawowa.
+  if (stan !== 'sgn') return [{ ...REGULY_SGU[stan], wersja: wersje[0] }];
+  const reguly = regulySgn(model, zestaw);
+  return wersje.length === 0 ? reguly : wersje.flatMap((wersja) => reguly.map((r) => ({ ...r, wersja })));
 }
 
 /** 6.10 z zestawem A. Osiadanie, które dociska podporę, pomijamy tak jak w nośności. */
-const regulaRownowagi = ({ gammaQ }: Parametry): Regula => ({
+const regulaRownowagi = ({ gammaQ }: Parametry, { wersje }: Zestaw): Regula => ({
+  wersja: wersje[0],
   staleNiekorzystne: GAMMA_EQU.niekorzystne, staleKorzystne: GAMMA_EQU.korzystne, osiadanieKorzystne: 0,
   wiodace: () => gammaQ, towarzyszace: ({ psi0 }) => gammaQ * psi0, wyjatkowe: false,
 });
@@ -457,7 +475,7 @@ const REGULY_SGU: Record<Exclude<StanKombinacji, 'sgn'>, Regula> = {
  * Część obciążenia, o której kombinacja decyduje osobno. Działa jeden z wariantów, a wariant to przypadki działające razem.
  * `czesciami` znaczy, że z wybranego wariantu działają tylko te przypadki, które szkodzą: wiatr wieje w jedną stronę naraz, ale nie na każde przęsło.
  */
-type Jednostka = { warianty: number[][]; czesciami?: true } & (
+type Jednostka = { warianty: number[][]; czesciami?: true; wersja?: string } & (
   | { rola: 'stale'; osiadanie: boolean }
   | { rola: 'zmienne'; grupa: GrupaZmienna; psi: Psi }
   | { rola: 'wyjatkowe' }
@@ -467,6 +485,8 @@ interface Zestaw {
   jednostki: Jednostka[];
   /** Grupy zmienne obecne w projekcie, kandydatki na wiodącą. */
   grupy: GrupaZmienna[];
+  /** Wersje konstrukcji, pierwsza jest podstawowa. Pusta = jest jedna. */
+  wersje: string[];
   szachownica: boolean;
   /** Które przypadki są lustrem poprzedniego. */
   lustra: boolean[];
@@ -488,43 +508,65 @@ function zbudujZestaw(model: Model, przypadki: readonly Przypadek[]): Zestaw {
   return zestaw;
 }
 
-type OpisPrzypadku = Pick<Przypadek, 'idObciazenia' | 'dzialanie' | 'polozenie' | 'zwrot' | 'lustro'>;
+type OpisPrzypadku = Pick<Przypadek, 'idObciazenia' | 'dzialanie' | 'polozenie' | 'zwrot' | 'lustro' | 'grupa' | 'wersja'>;
 
 function nowyZestaw(przypadki: readonly OpisPrzypadku[], szachownica: boolean): Zestaw {
-  const obciazenia = new Map<string, number[]>();
-  przypadki.forEach((p, k) => {
-    const lista = obciazenia.get(p.idObciazenia);
+  const osobne = new Map<string, number[]>();
+  przypadki.forEach(({ wersja = '', grupa, idObciazenia }, k) => {
+    const klucz = JSON.stringify([wersja, grupa === undefined ? 'obciazenie' : 'grupa', grupa ?? idObciazenia]);
+    const lista = osobne.get(klucz);
     if (lista) lista.push(k);
-    else obciazenia.set(p.idObciazenia, [k]);
+    else osobne.set(klucz, [k]);
   });
-  const jednostki = [...obciazenia].flatMap(([id, numery]): Jednostka[] => {
-    const oddzialywanie = TABELA_ODDZIALYWAN[przypadki[numery[0]!]!.dzialanie];
+  const jednostki = [...osobne.values()].flatMap((numery): Jednostka[] => {
+    const { dzialanie, grupa: wykluczanie, idObciazenia, wersja } = przypadki[numery[0]!]!;
+    const oddzialywanie = TABELA_ODDZIALYWAN[dzialanie];
     const przejazd = numery.some((k) => przypadki[k]!.polozenie !== null);
     const wDwieStrony = !przejazd && numery.some((k) => przypadki[k]!.zwrot === -1);
     const zwrot = (z: 1 | -1) => numery.filter((k) => przypadki[k]!.zwrot === z);
-    const warianty = przejazd ? numery.map((k) => [k]) : wDwieStrony ? [zwrot(1), zwrot(-1)] : [numery];
+    const warianty = wykluczanie !== undefined ? wCalosci(przypadki, numery) : przejazd ? numery.map((k) => [k]) : wDwieStrony ? [zwrot(1), zwrot(-1)] : [numery];
+    const wspolne = { warianty, ...(wersja !== undefined && { wersja }) };
     switch (oddzialywanie.grupa) {
       case 'stale':
-        return [{ rola: 'stale', osiadanie: id === ID_OSIADANIA, warianty }];
+        return [{ rola: 'stale', osiadanie: idObciazenia === ID_OSIADANIA, ...wspolne }];
       case 'wyjatkowe':
-        return [{ rola: 'wyjatkowe', warianty }];
+        return [{ rola: 'wyjatkowe', ...wspolne }];
       case 'uzytkowe':
       case 'suwnica':
       case 'snieg':
       case 'wiatr':
       case 'temperatura': {
-        const { grupa, psi } = oddzialywanie;
+        const zmienna = { rola: 'zmienne', grupa: oddzialywanie.grupa, psi: oddzialywanie.psi } as const;
         // Przy szachownicy każde przęsło jest osobną jednostką, inaczej obciążenie działa w całości albo wcale.
-        if (wDwieStrony) return [{ rola: 'zmienne', grupa, psi, warianty, ...(szachownica && { czesciami: true }) }];
-        const osobno = szachownica && !przejazd;
-        return (osobno ? numery.map((k) => [[k]]) : [warianty]).map((w) => ({ rola: 'zmienne', grupa, psi, warianty: w }));
+        if (wykluczanie === undefined && wDwieStrony) return [{ ...zmienna, ...wspolne, ...(szachownica && { czesciami: true }) }];
+        const osobno = szachownica && !przejazd && wykluczanie === undefined;
+        return osobno ? numery.map((k) => ({ ...zmienna, ...wspolne, warianty: [[k]] })) : [{ ...zmienna, ...wspolne }];
       }
       default:
         return oddzialywanie satisfies never;
     }
   });
-  return { jednostki, grupy: [...new Set(jednostki.flatMap((j) => (j.rola === 'zmienne' ? [j.grupa] : [])))], szachownica, lustra: przypadki.map((p) => p.lustro === true), kierunki: new Map() };
+  return {
+    jednostki, grupy: [...new Set(jednostki.flatMap((j) => (j.rola === 'zmienne' ? [j.grupa] : [])))], wersje: [...new Set(przypadki.flatMap((p) => p.wersja ?? []))],
+    szachownica, lustra: przypadki.map((p) => p.lustro === true), kierunki: new Map(),
+  };
 }
+
+/** Każdy schemat grupy, a w nim każdy zwrot i każde ustawienie pojazdu, to jeden wariant z całym swoim obciążeniem. */
+function wCalosci(przypadki: readonly OpisPrzypadku[], numery: readonly number[]): number[][] {
+  const warianty = new Map<string, number[]>();
+  for (const k of numery) {
+    const { idObciazenia, zwrot = 1, polozenie } = przypadki[k]!;
+    const klucz = JSON.stringify([idObciazenia, zwrot, polozenie]);
+    const lista = warianty.get(klucz);
+    if (lista) lista.push(k);
+    else warianty.set(klucz, [k]);
+  }
+  return [...warianty.values()];
+}
+
+/** Czy jednostka należy do innej wersji konstrukcji niż ta, której dotyczy reguła. */
+const zInnejWersji = (j: Jednostka, r: Regula): boolean => j.wersja !== undefined && j.wersja !== r.wersja;
 
 /** Reguła rozpisana na jednostki zestawu, żeby w każdej stacji zostało samo dodawanie. Daje te same liczby co `najgorsza`. */
 interface RegulaWLiczbach {
@@ -545,6 +587,8 @@ const wLiczbach = ({ jednostki, grupy }: Zestaw, r: Regula): RegulaWLiczbach => 
     grupa: new Int8Array(jednostki.length).fill(-1), wyjatkowe: r.wyjatkowe, zyski: new Float64Array(grupy.length),
   };
   jednostki.forEach((j, k) => {
+    // Zera we wszystkich mnożnikach znaczą, że jednostki w tej wersji nie ma.
+    if (zInnejWersji(j, r)) return;
     if (j.rola === 'stale') [w.niekorzystny[k], w.korzystny[k]] = [r.staleNiekorzystne, j.osiadanie ? r.osiadanieKorzystne : r.staleKorzystne];
     else if (j.rola === 'wyjatkowe') w.grupa[k] = -2;
     else {
@@ -730,6 +774,7 @@ function najgorsza({ jednostki, grupy }: Zestaw, r: Regula, skutki: Float64Array
   let wyjatkowe = -1;
   for (let k = 0; k < jednostki.length; k++) {
     const j = jednostki[k]!;
+    if (zInnejWersji(j, r)) continue;
     const s = skutki[k]!;
     const niekorzystne = s >= prog;
     switch (j.rola) {
@@ -759,7 +804,7 @@ function najgorsza({ jednostki, grupy }: Zestaw, r: Regula, skutki: Float64Array
     suma += zyski[wiodaca];
     if (mnozniki) {
       jednostki.forEach((j, k) => {
-        if (j.rola === 'zmienne' && j.grupa === wiodaca && skutki[k]! >= prog) mnozniki[k] = r.wiodace(j.psi);
+        if (j.rola === 'zmienne' && j.grupa === wiodaca && skutki[k]! >= prog && !zInnejWersji(j, r)) mnozniki[k] = r.wiodace(j.psi);
       });
     }
   }

@@ -1,10 +1,11 @@
 import { analizuj, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, zPrzekroj } from '@strzemie/silnik';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { rygielRamy, daSieOtworzyc } from '@strzemie/edycja/rygiel';
-import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
+import { zeStopaRamy } from '@strzemie/edycja/stopa';
+import { daSieOtworzycSlup, podstawa } from '@strzemie/edycja/slup';
 import {
   dlugosc, dodajMoment, dodajPret, dodajRozlozone, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt,
-  ustawPochodzenie, zCiezarem, type IdKierunku, type Miejsce, type Punkt,
+  ustawPochodzenie, zCiezarem, zObwiednia, type IdKierunku, type Miejsce, type Punkt,
 } from '@strzemie/edycja/uklad';
 import { krokiUkladu, policzUklad, reakcjaWezla, skrajne, stanTeraz, zmienUklad, zUklad, type Policzony, type Pret, type Uklad } from '@strzemie/uklady';
 import { jestObiektem, przyjmij, ustawPole } from '../sciezka.ts';
@@ -12,11 +13,13 @@ import { BladNarzedzia } from '../typ.ts';
 import { liczba, zaokraglij, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { rachunekBelki } from './belka.ts';
 import { rachunekSlupa } from './slup.ts';
+import { idStopy } from '../okno.ts';
+import { rachunekStopy } from './stopa.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
 
 const PODPORY = Object.keys(RODZAJE_PODPOR) as IdRodzajuPodpory[];
 const KIERUNKI_ID = Object.keys(KIERUNKI) as IdKierunku[];
-const DO_DODANIA = ['pret', 'podpora', 'przegub', 'obciazenie'] as const;
+const DO_DODANIA = ['pret', 'podpora', 'przegub', 'obciazenie', 'stopa'] as const;
 
 const opisPrzekroju = (u: Uklad, p: Pret): string => {
   const s = u.przekroje.find((q) => q.id === p.przekroj);
@@ -42,11 +45,14 @@ function rachunekUkladu(u: Uklad): Rachunek {
   const uzbrojone = new Set((u.elementy ?? []).flatMap((e) => ('prety' in e ? e.prety : [])));
   const elementy = zZelbetu(u).filter((p) => uzbrojone.has(p.id));
   const bez = zZelbetu(u).filter((p) => !uzbrojone.has(p.id)).map((p) => p.id);
-  const wyniki = elementy.map((p) => ({ p, r: rachunekPreta(u, p.id) }));
+  const wyniki = [
+    ...elementy.map((p) => ({ id: p.id, nazwa: nazwaPreta(u, p), r: rachunekPreta(u, p.id) })),
+    ...(u.elementy ?? []).flatMap((e) => (e.rodzaj === 'stopa' ? [{ id: idStopy(e.wezel), nazwa: `Stopa ${e.wezel}`, r: rachunekStopy(u, e.wezel) }] : [])),
+  ];
   return {
-    sprawdzenia: wyniki.flatMap(({ p, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${p.id}/${s.id}`, nazwa: `${nazwaPreta(u, p)}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ p, r }) => r.bledy.map((b) => `${nazwaPreta(u, p)}: ${b}`)),
+    sprawdzenia: wyniki.flatMap(({ id, nazwa, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${id}/${s.id}`, nazwa: `${nazwa}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ nazwa, r }) => r.bledy.map((b) => `${nazwa}: ${b}`)),
     uwagi: [...zdania(w.uwagi), ...(bez.length > 0 ? [`Pręty ${bez.join(', ')} nie mają jeszcze wybranego zbrojenia, więc ich nośności nie sprawdzono. Słupom daje je dobierz z polem element, ryglowi zmien z polem element.`] : [])],
-    kroki: (id) => { const [p, ...reszta] = id.split('/'); return reszta.length > 0 ? rachunekPreta(u, p!).kroki(reszta.join('/')) : krokiUkladu(w).flatMap((r) => r.czesci.flatMap((c) => c.kroki)); },
+    kroki: (id) => { const [p, ...reszta] = id.split('/'); return reszta.length > 0 ? wyniki.find((q) => q.id === p)?.r.kroki(reszta.join('/')) ?? [] : krokiUkladu(w).flatMap((r) => r.czesci.flatMap((c) => c.kroki)); },
   };
 }
 
@@ -172,10 +178,20 @@ export const edytorUkladu: Edytor<Uklad> = {
         return { d: przelaczPrzegub(u, p.id, jakoTekst(dane.koniec, 'koniec', ['od', 'do'])), id: p.id };
       }
       case 'obciazenie': { const s = dodajObciazenie(u, dane); return { d: s.u, id: s.id }; }
+      case 'stopa': {
+        const { id } = punkt(u, dane.wezel, 'wezel') as Punkt & { id: string };
+        const doly = u.prety.flatMap((p) => (daSieOtworzycSlup(u, p) ? podstawa(u, [p.id]) ?? [] : []));
+        if (!doly.includes(id)) throw new BladNarzedzia(`Stopa staje pod żelbetowym słupem, w węźle z podporą. Takie są: ${doly.join(', ') || 'żadne'}.`);
+        const rama = zObwiednia(u);
+        const po = zeStopaRamy(rama, id);
+        if (po === rama) throw new BladNarzedzia(`Pod węzłem ${id} stopa już jest: ${idStopy(id)}.`);
+        return { d: po, id: idStopy(id) };
+      }
       default: return nieDodaje('Konstrukcja', DO_DODANIA)(rodzaj);
     }
   },
   usun: (u, id) => {
+    if (u.elementy?.some((e) => e.rodzaj === 'stopa' && idStopy(e.wezel) === id)) return { ...u, elementy: u.elementy.filter((e) => e.rodzaj !== 'stopa' || idStopy(e.wezel) !== id) };
     if (![...u.prety, ...u.wezly, ...u.obciazenia].some((q) => q.id === id)) throw new BladNarzedzia(`Nie ma „${id}”. Pręty: ${u.prety.map((p) => p.id).join(', ')}. Obciążenia: ${u.obciazenia.map((o) => o.id).join(', ')}.`);
     const po = usun(u, new Set([id]));
     if (po.prety.length === 0) throw new BladNarzedzia('To był ostatni pręt. Zamiast usuwać wszystko, otwórz nowy dokument.');

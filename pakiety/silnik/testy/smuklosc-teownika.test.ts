@@ -36,8 +36,9 @@ describe('stopień zbrojenia do (7.16) w belce teowej', () => {
     const ro = As / (bw * d);
     const w = analizuj(teowa(6, 30));
     if (!w.ok) throw new Error('statyka');
-    const krok = sladObliczen(w, 'sgu-smuklosc-1').at(-1)!;
-    expect(krok.podstawienie).toContain(String.raw`\rho = ${ro.toFixed(5).replace('.', '{,}')}`);
+    const kroki = sladObliczen(w, 'sgu-smuklosc-1');
+    expect(kroki.find((k) => k.symbol === String.raw`\rho`)!.wynik).toBeCloseTo(ro, 9);
+    expect(kroki.find((k) => k.symbol === String.raw`\delta_1`)!.wynik).toBe(0.8);
     // Tyle samo prętów po obu stronach, a ρ′ bierze się najwyżej jako połowę ρ.
     const podstawowa = smukloscPodstawowa({ K: 1, fck: 30, ro, roPrim: 0.5 * ro });
     expect((jedno('sgu-smuklosc-1').granica * jedno('sgu-stal').wartosc) / 310).toBeCloseTo(0.8 * podstawowa, 6);

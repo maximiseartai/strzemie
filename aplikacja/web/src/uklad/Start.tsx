@@ -6,13 +6,13 @@ import { nowaBelka, nowaKonstrukcja, nowaPowierzchnia, nowyStrop } from '../api/
 import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
 import { slupStartowy } from '@strzemie/edycja/slup';
 import { dokument } from '../stan/dokument.ts';
-import { startowaStopa } from '@strzemie/edycja/stopa';
+import { startowaStopa } from '../stopa/model.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut } from './kamera.ts';
 import { jestKratownica, pustyUklad } from '@strzemie/edycja/uklad';
 import { rozmiesc } from './rozmieszczenie.ts';
-import { odNowa } from './stan.ts';
+import { odNowa, Z_OBWIEDNIA } from './stan.ts';
 import { pokazCalosc } from './widok.ts';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import css from './start.module.css';
@@ -20,7 +20,7 @@ import css from './start.module.css';
 type Karta = 'belka' | 'slup' | 'stopa' | 'strop' | 'sciana' | 'plyta' | IdZaczatku | 'nic';
 const KARTY: readonly { id: Karta; nazwa: string }[] = [
   { id: 'belka', nazwa: 'Belka' }, { id: 'slup', nazwa: 'Słup' }, { id: 'stopa', nazwa: 'Stopa' }, { id: 'strop', nazwa: 'Strop' }, { id: 'sciana', nazwa: 'Ściana' }, { id: 'plyta', nazwa: 'Płyta' },
-  ...(['rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
+  ...(['projekt', 'rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
 ];
 
 async function wybierz(id: Karta): Promise<void> {
@@ -44,7 +44,7 @@ async function wybierz(id: Karta): Promise<void> {
   }
   await nowaKonstrukcja(zbudujZaczatek(id));
   const { uklad } = useUklad.getState();
-  if (uklad) odNowa({ zaczatek: { id, wartosci: ZACZATKI[id].start, uklad }, widok: ZACZATKI[id].zUkosa ? 'start' : 'bok', kolory: jestKratownica(uklad) ? 'N' : 'M', kratownica: jestKratownica(uklad) });
+  if (uklad) odNowa({ zaczatek: { id, wartosci: ZACZATKI[id].start, uklad }, widok: ZACZATKI[id].zUkosa ? 'start' : 'bok', kolory: jestKratownica(uklad) ? 'N' : 'M', kratownica: jestKratownica(uklad), ...(uklad.obwiednia && Z_OBWIEDNIA) });
   pokazCalosc(true);
 }
 

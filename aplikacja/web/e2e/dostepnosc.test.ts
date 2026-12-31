@@ -60,7 +60,7 @@ test('widoki belki i panele', async ({ page }) => {
   await otworzWidok(page, 'Obliczenia');
   await page.getByRole('button', { name: /^Zginanie/ }).click();
   await zbadaj(page, 'obliczenia');
-  for (const nazwa of ['Układ i reakcje', 'Siły w przedziałach', 'Wymiarowanie na zginanie']) await page.getByRole('button', { name: nazwa }).click();
+  for (const nazwa of ['Układ i reakcje', 'Siły w przedziałach', 'Wymiary wstępne', 'Wymiarowanie na zginanie', 'Projektowanie strzemion', 'Rysy i ugięcie dwiema drogami']) await page.getByRole('button', { name: nazwa }).click();
   await zbadaj(page, 'obliczenia ze studiów');
   await otworzWidok(page, '3D');
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');
@@ -218,6 +218,33 @@ test('przemieszczenia i metoda sił', async ({ page }) => {
   await zbadaj(page, 'metoda sił, wszystkie kroki');
   await page.getByRole('button', { name: 'Krok po kroku' }).click();
   await zbadaj(page, 'metoda sił, krok do odgadnięcia');
+});
+
+test('siły wewnętrzne, profile, temperatura pręta i skręcanie przekroju', async ({ page }) => {
+  await zMenu(page, 'Mechanika budowli');
+  const wybierz = async (lista: string, opcja: string) => {
+    await page.getByRole('combobox', { name: lista, exact: true }).click();
+    await page.getByRole('option', { name: opcja, exact: true }).click();
+  };
+  const grupa = (nazwa: RegExp) => page.getByRole('region', { name: 'Dane zadania' }).getByRole('button', { name: nazwa });
+  await wybierz('Układ', 'Rama z przegubem');
+  await grupa(/^Temperatura/).click();
+  await page.getByRole('button', { name: 'Dodaj: Temperatura' }).click();
+  await wybierz('Pręt do temperatury', 'Pręt EC');
+  await page.locator('[data-krok-metody="wynik"] h3 button').click();
+  await zbadaj(page, 'temperatura jednego pręta i szkic wypadkowej');
+  await wybierz('Metoda', 'Reakcje i siły wewnętrzne');
+  await grupa(/^Sztywność/).click();
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await page.locator('[data-krok-metody] h3 button[aria-expanded="false"]').evaluateAll((kroki) => { for (const k of kroki) (k as HTMLElement).click(); });
+  await zbadaj(page, 'siły wewnętrzne z profilami, wszystkie kroki');
+  await page.getByRole('button', { name: /^Wróć do belki/ }).click();
+  await zMenu(page, 'Dowolny przekrój');
+  await page.getByRole('group', { name: 'Na co patrzę' }).getByRole('button', { name: 'Naprężenia' }).click();
+  await page.getByRole('button', { name: 'Wzdłuż, w bok i skręcanie' }).click();
+  await wpisz(page.getByRole('textbox', { name: 'Moment skręcający, kNm' }), '0,3');
+  await page.getByRole('button', { name: 'Wzory i podstawienia' }).click();
+  await zbadaj(page, 'skręcanie przekroju i wzory dla punktu');
 });
 
 /** Każda metoda na belce i na ramie, ze wszystkimi krokami naraz. Kroki, które czekają na ruch, otwierają się po nim. */

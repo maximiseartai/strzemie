@@ -1,27 +1,27 @@
 /** Dane zadania w tych grupach, w których podaje je formularz: siły, temperatura, osiadania i sztywności. Na raz otwarta jest jedna. */
-import { memo, useMemo, useState, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
-import { ArrowDownToLine, ChevronDown, Plus, RotateCcw, Thermometer, Trash2, WandSparkles } from 'lucide-react';
+import { ArrowDownToLine, ChevronDown, Plus, RotateCcw, Thermometer, Trash2 } from 'lucide-react';
 import { trzyma } from '@strzemie/silnik';
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
-import { naprezenie, odPrzyczyn, PROFILE, przyczynaObciazenia, SIGMA_DOP, wedlugPrzyczyn, zProfilem, type Profil } from '@strzemie/metody';
-import { policzUklad } from '@strzemie/uklady';
+import { przyczynaObciazenia } from '@strzemie/metody';
 import { Dodaj, KRESKA, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { ZnakObciazenia, ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
 import { dana, W4 } from './liczby.ts';
 import { useMoje, type Podstawa } from './obliczenia.ts';
+import { Sztywnosci } from './Sztywnosci.tsx';
 import { ustaw, usePrzemieszczenia, zakonczZmiane, zmienZadanie } from './stan.ts';
-import type { Zadanie } from './zadania.ts';
+import { temperaturyPreta, type Temperatury, type Zadanie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
 
-type Zmien = (zmiana: (z: Zadanie) => Zadanie, gest?: string) => void;
+export type Zmien = (zmiana: (z: Zadanie) => Zadanie, gest?: string) => void;
 
 export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
   const [otwarta, otworz] = useState<string | null>(null);
   const moje = useMoje();
   const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
   const kopia = usePrzemieszczenia((s) => s.kopia !== null && (s.zrodlo !== 'moja' || s.zBelki === moje));
-  const { zadanie, uklad, kratownica, EI, litery } = podstawa;
+  const { zadanie, uklad, EI, litery } = podstawa;
   const zmien: Zmien = (zmiana, gest) => zmienZadanie(zadanie, zmiana, gest ?? null, zrodlo === 'moja' ? moje : null);
   const sily = zadanie.uklad.obciazenia.filter((o) => przyczynaObciazenia(o) === 'sily');
   const osiadania = zadanie.uklad.obciazenia.filter((o) => o.rodzaj === 'osiadanie');
@@ -32,9 +32,9 @@ export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
   return (
     <section className={css.dane} aria-label="Dane zadania">
       {grupa('sily', ZnakObciazenia, 'Siły', sily.length === 0 ? 'brak' : String(sily.length), <Sily sily={sily} uklad={zadanie.uklad} zmien={zmien} />)}
-      {grupa('temperatura', Thermometer, 'Temperatura', t ? `${dana(t.naZewnatrz)} i ${dana(t.wSrodku, '°C')}` : 'brak', <Temperatura t={t} belka={uklad.wezly.every((w) => w.y === uklad.wezly[0]!.y)} zmien={zmien} />)}
+      {grupa('temperatura', Thermometer, 'Temperatura', t ? rozneTemperatury(uklad, t) : 'brak', <Temperatura t={t} uklad={uklad} zmien={zmien} />)}
       {grupa('osiadania', ArrowDownToLine, 'Osiadanie podpór', osiadania.length === 0 ? 'brak' : String(osiadania.length), <Osiadania uklad={zadanie.uklad} zmien={zmien} />)}
-      {grupa('sztywnosci', ZnakPrzekroju, 'Sztywność prętów', `${W4(EI)}\u202f${litery === 'EI' ? 'kNm²' : 'kN'}`, <Sztywnosci podstawa={podstawa} zmien={zmien} kratownica={kratownica} />)}
+      {grupa('sztywnosci', ZnakPrzekroju, 'Sztywność prętów', zadanie.profile ? [...new Set(zadanie.profile.grupy.map((g) => g.profil.nazwa))].join(' i ') : `${W4(EI)}\u202f${litery === 'EI' ? 'kNm²' : 'kN'}`, <Sztywnosci podstawa={podstawa} zmien={zmien} />)}
       {kopia ? <div className={css.powrot}><Przycisk znak={RotateCcw} onClick={() => ustaw((s) => ({ kopia: null, przeszlosc: [...s.przeszlosc, s.kopia], przyszlosc: [], gest: null }))}>Przywróć dane</Przycisk></div> : null}
     </section>
   );
@@ -72,20 +72,45 @@ function Sily({ sily, uklad, zmien }: { sily: readonly ObciazenieUkladu[]; uklad
 }
 
 const NA_START = { naZewnatrz: 25, wSrodku: -5, montaz: 5 };
+const WSZYSTKIE = '';
 
-function Temperatura({ t, belka, zmien }: { t: Zadanie['temperatury']; belka: boolean; zmien: Zmien }) {
+/** Zwykle wystarczą dwie strony całej konstrukcji. Pręt, obok którego jest inaczej, wybiera się z listy i dostaje własną parę. */
+function Temperatura({ t, uklad, zmien }: { t: Zadanie['temperatury']; uklad: Uklad; zmien: Zmien }) {
+  const [wybrany, wybierz] = useState(WSZYSTKIE);
   if (!t) return <Przyciski><Przycisk znak={Plus} onClick={() => zmien((z) => ({ ...z, temperatury: NA_START }))}><span><Dodaj />Temperatura</span></Przycisk></Przyciski>;
-  const pole = (nazwa: string, klucz: keyof typeof t) => (
-    <PoleLiczbowe key={klucz} etykieta={nazwa} jednostka="°C" wartosc={t[klucz]} krok={1} miejsca={1} onZmiana={(v) => zmien((z) => ({ ...z, temperatury: { ...z.temperatury!, [klucz]: v } }), `t-${klucz}`)} onKoniec={zakonczZmiane} />
+  const belka = uklad.wezly.every((w) => w.y === uklad.wezly[0]!.y);
+  const pret = uklad.prety.find((q) => q.id === wybrany);
+  const zT = (zmiana: Partial<Temperatury>, gest?: string) => zmien((z) => ({ ...z, temperatury: { ...z.temperatury!, ...zmiana } }), gest);
+  const pole = (nazwa: string, wartosc: number, klucz: string, zmiana: (v: number) => Partial<Temperatury>) => (
+    <PoleLiczbowe key={klucz} etykieta={nazwa} jednostka="°C" wartosc={wartosc} krok={1} miejsca={1} onZmiana={(v) => zT(zmiana(v), `t-${klucz}`)} onKoniec={zakonczZmiane} />
   );
-  const [roznica, srednia] = [t.naZewnatrz - t.wSrodku, (t.naZewnatrz + t.wSrodku) / 2 - t.montaz];
+  const [gora, dol] = pret ? temperaturyPreta(uklad, pret, t) : [t.naZewnatrz, t.wSrodku];
+  const pionowy = pret !== undefined && Math.abs(xWezla(uklad, pret.od) - xWezla(uklad, pret.do)) < 1e-3;
+  const wlasna = pret !== undefined && t.prety?.[pret.id] !== undefined;
   return (
     <>
-      {pole(belka ? 'Nad belką' : 'Na zewnątrz', 'naZewnatrz')}{pole(belka ? 'Pod belką' : 'W środku', 'wSrodku')}{pole('Przy montażu', 'montaz')}
-      <p>Różnica <i>Δt</i> = {dana(Math.abs(roznica), '°C')}, ogrzanie <i>t</i><sub>0</sub> = {dana(srednia, '°C')}</p>
-      <Przyciski><Przycisk znak={Trash2} onClick={() => zmien((z) => ({ ...z, temperatury: null }))}>Bez temperatury</Przycisk></Przyciski>
+      {uklad.prety.length > 1 ? <Wybor nazwa="Pręt do temperatury" wartosc={pret?.id ?? WSZYSTKIE} opcje={[{ wartosc: WSZYSTKIE, etykieta: 'Wszystkie pręty' }, ...uklad.prety.map((q) => ({ wartosc: q.id, etykieta: `Pręt ${q.id}`, ...(t.prety?.[q.id] && { opis: 'inaczej' }) }))]} onZmiana={wybierz} /> : null}
+      {pret ? (
+        <>
+          {pole(pionowy ? 'Z lewej' : 'Nad prętem', gora, `${pret.id}-gora`, (v) => ({ prety: { ...t.prety, [pret.id]: [v, dol] } }))}
+          {pole(pionowy ? 'Z prawej' : 'Pod prętem', dol, `${pret.id}-dol`, (v) => ({ prety: { ...t.prety, [pret.id]: [gora, v] } }))}
+        </>
+      ) : <>{pole(belka ? 'Nad belką' : 'Na zewnątrz', t.naZewnatrz, 'naZewnatrz', (v) => ({ naZewnatrz: v }))}{pole(belka ? 'Pod belką' : 'W środku', t.wSrodku, 'wSrodku', (v) => ({ wSrodku: v }))}</>}
+      {pole('Przy montażu', t.montaz, 'montaz', (v) => ({ montaz: v }))}
+      <p>Różnica <i>Δt</i> = {dana(Math.abs(gora - dol), '°C')}, ogrzanie <i>t</i><sub>0</sub> = {dana((gora + dol) / 2 - t.montaz, '°C')}</p>
+      <Przyciski>
+        {wlasna ? <Przycisk znak={RotateCcw} onClick={() => { const { [pret.id]: _bez, ...prety } = t.prety!; zT({ prety }); }}>Jak przy reszcie</Przycisk> : null}
+        {pret ? null : <Przycisk znak={Trash2} onClick={() => zmien((z) => ({ ...z, temperatury: null }))}>Bez temperatury</Przycisk>}
+      </Przyciski>
     </>
   );
+}
+const xWezla = (uklad: Uklad, id: string): number => uklad.wezly.find((w) => w.id === id)!.x;
+
+/** Różne temperatury z rysunku, od najwyższej, na przykład 40, 25 i −5 °C. */
+function rozneTemperatury(uklad: Uklad, t: Temperatury): string {
+  const rozne = [...new Set(uklad.prety.flatMap((q) => temperaturyPreta(uklad, q, t)))].sort((a, b) => b - a);
+  return rozne.length === 1 ? dana(rozne[0]!, '°C') : `${rozne.slice(0, -1).map((v) => dana(v)).join(', ')} i ${dana(rozne.at(-1)!, '°C')}`;
 }
 
 const RUCHY = [{ ruch: 'x', nazwa: 'W prawo', jednostka: 'mm', znak: 1 }, { ruch: 'y', nazwa: 'W dół', jednostka: 'mm', znak: -1 }, { ruch: 'wokolZ', nazwa: 'Obrót zgodnie z zegarem', jednostka: 'mrad', znak: -1 }] as const;
@@ -110,55 +135,6 @@ function Osiadania({ uklad, zmien }: { uklad: Uklad; zmien: Zmien }) {
       {RUCHY.filter((r) => trzyma(w.podpora!.wiezy[r.ruch])).map((r) => (
         <PoleLiczbowe key={`${w.id}-${r.ruch}`} etykieta={r.nazwa} jednostka={r.jednostka} wartosc={r.znak * (ruch[r.ruch] ?? 0) || 0} krok={1} miejsca={2} onZmiana={(v) => nadaj(r.ruch, r.znak * v || 0)} onKoniec={zakonczZmiane} />
       ))}
-    </>
-  );
-}
-
-const RODZINY = [{ wartosc: 'IPE', etykieta: 'IPE' }, { wartosc: 'HEA', etykieta: 'HEA' }, { wartosc: 'HEB', etykieta: 'HEB' }, { wartosc: 'IN', etykieta: 'IN' }, { wartosc: 'RK', etykieta: 'Rura kwadratowa' }] as const;
-
-/** Najlżejszy profil, w którym największe naprężenie od sił nie przekracza 200 MPa. W układzie niewyznaczalnym siły zależą od profilu, więc liczy się każdy od nowa. */
-function dobierz(uklad: Uklad, rodzina: Profil['rodzina']): Profil | null {
-  return PROFILE.filter((p) => p.rodzina === rodzina).find((p) => sprawdz(uklad, p) <= SIGMA_DOP) ?? null;
-}
-function sprawdz(uklad: Uklad, p: Profil): number {
-  const wynik = policzUklad(wedlugPrzyczyn(zProfilem(uklad, p)));
-  return wynik.ok ? naprezenie(odPrzyczyn(wynik, ['sily']), p).sigma : Infinity;
-}
-
-function Sztywnosci({ podstawa: { zadanie, wynik, EI, litery }, zmien, kratownica }: { podstawa: Podstawa; zmien: Zmien; kratownica: boolean }) {
-  const { uklad } = zadanie;
-  const profil = PROFILE.find((p) => uklad.przekroje.length === 1 && uklad.przekroje[0]!.id === p.nazwa) ?? null;
-  const [rodzina, wybierzRodzine] = useState<Profil['rodzina']>(profil?.rodzina ?? (kratownica ? 'RK' : 'IPE'));
-  const sigma = useMemo(() => (profil ? sprawdz(uklad, profil) : null), [uklad, profil]);
-  const [brak, ustawBrak] = useState(false);
-  const krotnosci = wynik.ok ? wynik.model.prety.map((p) => (kratownica ? p.cechy.EA : p.cechy.E * p.cechy.I) / EI) : [];
-  const nadajKrotnosc = (nr: number, k: number) => zmien((z) => {
-    const id = `typ-${z.uklad.prety[nr]!.id}`;
-    const stary = z.uklad.przekroje.find((p) => p.id === z.uklad.prety[nr]!.przekroj)!;
-    const h = 'h' in stary ? stary.h : stary.rodzaj === 'ksztalt' && 'h' in stary.ksztalt ? stary.ksztalt.h : undefined;
-    return { ...z, uklad: {
-      ...z.uklad, przekroje: [...z.uklad.przekroje.filter((p) => p.id !== id), { id, rodzaj: 'sztywnosc', ...(kratownica ? { EA: k * EI } : { EI: k * EI }), ...(h !== undefined && { h }) }],
-      prety: z.uklad.prety.map((p, i) => (i === nr ? { ...p, przekroj: id } : p)), zapis: kratownica ? undefined : { EI },
-    } as Uklad };
-  }, `krotnosc-${nr}`);
-  const nadajEI = (v: number) => zmien((z) => ({ ...z, uklad: {
-    ...z.uklad, zapis: kratownica ? undefined : { EI: v },
-    przekroje: z.uklad.przekroje.map((p) => (p.rodzaj !== 'sztywnosc' ? p : { ...p, ...(p.EI !== undefined && { EI: (p.EI * v) / EI }), ...(p.EA !== undefined && { EA: (p.EA * v) / EI }) })),
-    wezly: z.uklad.wezly.map((w) => (w.podpora ? { ...w, podpora: { ...w.podpora, wiezy: Object.fromEntries(Object.entries(w.podpora.wiezy).map(([r, k]) => [r, typeof k === 'object' ? { sztywnosc: (k.sztywnosc * v) / EI } : k])) } } : w)),
-  } as Uklad }), 'EI');
-  const wprost = uklad.przekroje.every((p) => p.rodzaj === 'sztywnosc');
-  return (
-    <>
-      {wprost ? <PoleLiczbowe etykieta={litery} jednostka={litery === 'EI' ? 'kNm²' : 'kN'} wartosc={EI} krok={100} min={1} miejsca={0} onZmiana={nadajEI} onKoniec={zakonczZmiane} /> : null}
-      {profil || kratownica ? null : uklad.prety.map((p, nr) => (
-        <PoleLiczbowe key={p.id} etykieta={`Pręt ${p.id}`} jednostka={`· ${litery}`} wartosc={Math.round((krotnosci[nr] ?? 1) * 1e4) / 1e4} krok={0.1} min={0.05} max={50} miejsca={3} onZmiana={(k) => nadajKrotnosc(nr, k)} onKoniec={zakonczZmiane} />
-      ))}
-      <div className={css.profil}>
-        <Wybor nazwa="Rodzina profili" wartosc={rodzina} opcje={RODZINY} onZmiana={(r) => { wybierzRodzine(r); ustawBrak(false); }} />
-        <Przycisk znak={WandSparkles} onClick={() => { const p = dobierz(uklad, rodzina); ustawBrak(!p); if (p) zmien((z) => ({ ...z, uklad: zProfilem(z.uklad, p) })); }}>Dobierz profil</Przycisk>
-      </div>
-      {brak ? <p>Żaden profil z tej rodziny nie utrzyma naprężeń do {SIGMA_DOP} MPa. Wybierz inną.</p> : null}
-      {profil && sigma !== null ? <p>{profil.nazwa} we wszystkich prętach, <i>I</i> = {dana(Number(profil.I.toPrecision(4)), 'cm⁴')}. Największe naprężenie {W4(sigma)}{'\u202f'}MPa przy dopuszczalnych {SIGMA_DOP}.{kratownica ? ' Wyboczenia ściskanych prętów to zadanie nie obejmuje.' : ''}</p> : null}
     </>
   );
 }

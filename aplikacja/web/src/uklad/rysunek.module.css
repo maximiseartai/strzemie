@@ -159,6 +159,41 @@
   font-weight: 600;
 }
 
+.wskazanie {
+  fill: var(--dane-3);
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+}
+.wskazanie circle {
+  stroke: var(--tlo);
+}
+.kombinacja {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: var(--o-1);
+  width: max-content;
+  max-width: 20rem;
+  padding: var(--o-2) var(--o-3);
+  border-radius: var(--r);
+  background: var(--tekst);
+  color: var(--tlo);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+.kombinacja[data-pod] {
+  transform: translate(-50%, 0);
+}
+.kombinacja b {
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+
 /* ---- W ręku ---- */
 
 .siatka {

@@ -253,3 +253,10 @@ export function slupStartowy(): Uklad {
   });
   return [{ gora: 40, dol: 20 }, { gora: 85, dol: 40 }, { gora: -70, dol: -30 }].reduce((s, m, nr) => zmienSily(s, nr, m), u);
 }
+
+/** Węzeł pod słupem, gdy stoi w nim podpora. null = słup stoi na innym słupie. */
+export function podstawa(u: Uklad, prety: readonly string[]): string | null {
+  const wezly = prety.flatMap((id) => konce(u, pret(u, id)));
+  const najnizszy = wezly.reduce((a, b) => (b.y < a.y ? b : a));
+  return najnizszy.podpora ? najnizszy.id : null;
+}

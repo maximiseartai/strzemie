@@ -357,6 +357,9 @@ function uwagiPretowWPolce({ model, momenty: { charakterystyczna: { min } } }: U
   return [];
 }
 
+/** Stacja z najszerszą rysą i układ, od którego powstaje. */
+export const miejsceRysy = (u: Uzytkowanie): { i: number; pole: PolaStanu } => najgorszaStacja(u, 'quasiStala', (p) => p.rysa);
+
 function rysa(u: Uzytkowanie): Zadanie {
   const { model } = u;
   return {
@@ -365,7 +368,7 @@ function rysa(u: Uzytkowanie): Zadanie {
       const { wMax } = model.projekt.parametry;
       const { ekspozycja } = model.projekt.srodowisko;
       const dane = { id: this.id, nazwa: 'Szerokość rysy', grupa, punkt: '7.3.4 (7.8), tabl. 7.1N', warunek: 'max' as const, jednostka: 'mm' };
-      const { i, pole: quasi } = najgorszaStacja(u, 'quasiStala', (p) => p.rysa);
+      const { i, pole: quasi } = miejsceRysy(u);
       if (quasi.rysa[i] === 0) {
         return sprawdzenie({
           ...dane, x: null, wartosc: 0, granica: wMax,

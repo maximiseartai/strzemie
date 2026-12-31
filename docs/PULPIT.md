@@ -1,0 +1,189 @@
+# Aplikacja na komputer
+
+Strzemię jako zwykły program: ikona, okno, projekty na dysku. Bez Node, terminala i przeglądarki. Kod leży w `aplikacja/pulpit`.
+Interfejs i serwer są te same co po `npm start`. Wersja w przeglądarce zostaje na telefon, link i zajęcia.
+
+Niczego jeszcze nie publikujemy. Paczki buduje się u siebie albo przyciskiem na GitHubie.
+
+## Jak zbudować
+
+```sh
+npm install
+npm install --prefix aplikacja/pulpit
+npm run pulpit           # otwiera program z kodu
+npm run pulpit:paczki    # paczki dla systemu, na którym się buduje, w aplikacja/pulpit/paczki
+npm run pulpit:test      # testy zbudowanego programu, bez okien na ekranie
+```
+
+Pulpit ma własny `package-lock.json`, więc kto używa tylko `npm start`, nie pobiera Electrona.
+
+| Plik | Dla kogo | Rozmiar |
+| --- | --- | --- |
+| `Strzemie-…-mac-arm64.dmg` | Mac z procesorem Apple, macOS 13 i nowszy | 92 MB |
+| `Strzemie-…-mac-x64.dmg` | Mac z procesorem Intela | 105 MB |
+| `Strzemie-…-windows-instalator.exe` | Windows 10 i 11, bez praw administratora | 116 MB |
+| `Strzemie-…-windows-przenosne.exe` | pracownia i pendrive, bez instalacji | 105 MB |
+| `Strzemie-…-linux-x64.AppImage` | Linux | 118 MB |
+
+Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Nie był jeszcze uruchomiony.
+
+## Dlaczego Electron, a nie Tauri
+
+| Pytanie | Electron 45 | Tauri 2 |
+| --- | --- | --- |
+| Nasz serwer w Node z `node:sqlite` | działa bez zmian, bo Electron ma w sobie Node 24 | wymaga osobnego programu [obok aplikacji](https://v2.tauri.app/develop/sidecar/), czyli dołączenia Node, albo napisania zapisu od nowa w Ruście |
+| Bryła w WebGL | ten sam Chromium na każdym systemie, ten sam, na którym chodzą testy | [trzy różne silniki](https://v2.tauri.app/reference/webview-versions/): WebView2, WebKit i WebKitGTK, każdy do osobnego sprawdzenia |
+| Rozmiar do pobrania | 92 do 118 MB | sam program kilka MB, ale z dołączonym Node dla Windows (24 do 38 MB) około 30 do 45 MB |
+| Wspólny kod z wersją w przeglądarce | cały | cały interfejs, serwer nie |
+| Aktualizacje i podpis | te same certyfikaty | te same certyfikaty |
+
+Tauri wygrywa tylko rozmiarem. Kosztowałoby to drugą wersję zapisu i sprawdzanie bryły w trzech silnikach, więc zostaje Electron. Tą samą drogą idzie T3 Code.
+
+## Jak to działa
+
+```
+okno (Chromium, piaskownica)          proces główny                       proces serwera
+strzemie://app/        ── pliki ──►   czyta z paczki
+strzemie://app/api/…   ── zapis ──►   dokłada token        ── HTTP ──►    127.0.0.1:losowy port, SQLite
+```
+
+- **Stały adres strony.** Port serwera jest nowy przy każdym starcie, a pamięć strony (kopia robocza, szerokość pasków) należy do adresu. Dlatego okno ma własny adres `strzemie://app/`.
+- **Token** ma 32 losowe bajty, żyje do zamknięcia programu i nie trafia do strony ani na listę procesów. Kto pyta bez niego, dostaje 401.
+- **Serwer w osobnym procesie.** Długie liczenie nie zatrzymuje okna. Gdy serwer padnie, program uruchamia go sam, najwyżej trzy razy w minucie.
+- **Okno pokazuje się dopiero wtedy, gdy strona i serwer są gotowe.** Gdy baza albo port zawiodą, zamiast okna jest jedno zdanie i przyciski. Uszkodzonej bazy program nie kasuje, tylko odkłada ją obok.
+- **Zamknięcie czeka na zapis**, zwykle kilka milisekund, najwyżej 2 s.
+- **Strona wie o aplikacji w jednym pliku**, `aplikacja/web/src/api/pulpit.ts`. Stamtąd idą polecenia z menu, pliki i linki. Zapis do pliku robi tak jak w przeglądarce, a program zamienia go na okno systemu.
+
+### Gdzie są dane
+
+| System | Katalog |
+| --- | --- |
+| Windows | `%APPDATA%\Strzemie` |
+| macOS | `~/Library/Application Support/Strzemie` |
+| Linux | `~/.config/Strzemie` |
+| Wersja przenośna | `Strzemie-dane` obok pliku programu, a gdy nie da się tam pisać, katalog dla Windows |
+
+Otwiera go **Pomoc, Pokaż folder z danymi**. Odinstalowanie programu nie usuwa projektów.
+
+**Projekty z `npm start`.** Przy pierwszym uruchomieniu program szuka dawnej bazy w katalogu domowym i pyta, czy skopiować projekty. Na Macu nie zagląda na Biurko, do Dokumentów ani Pobranych, bo system pytałby o zgodę. Wtedy zostaje **Plik, Dodaj projekty z innej bazy**. Tamta baza się nie zmienia, a powtórzenie niczego nie podwaja.
+
+**Pliki `.json`.** Program dopisuje się do listy „Otwórz za pomocą”, ale nie zostaje domyślnym programem do `.json`, bo nie wszystkie są nasze.
+
+### Nazwa plików bez „ę”
+
+Program nazywa się Strzemię, a jego pliki `Strzemie`. Mac zapisuje „ę” na dwa sposoby, a Electron porównuje nazwy bajt po bajcie i przy różnicy pada na starcie. Pilnuje tego `e2e/przygotuj.ts`. Folder, w którym program leży, może mieć polskie litery.
+
+## Bezpieczeństwo
+
+| Zasada | Gdzie |
+| --- | --- |
+| Piaskownica, `contextIsolation`, bez Node na stronie. Most ma trzy funkcje | `okno.ts`, `preload.ts` |
+| Ta sama ścisła polityka treści co w przeglądarce | `aplikacja/web/vite.config.ts` |
+| Sieć zamknięta: strona nie połączy się z żadnym adresem poza paczką, nawet gdyby zawiodła polityka treści | `zabezpiecz` w `okno.ts` |
+| Obca strona nie otworzy się w oknie. Odnośnik `https` idzie do przeglądarki, każdy inny przepada | jak wyżej |
+| Zgody systemowe odrzucone, poza kopiowaniem do schowka | jak wyżej |
+| Program ładuje kod tylko z `app.asar` i sprawdza jego skrót. `--inspect` i `NODE_OPTIONS` nie działają | bezpieczniki w `electron-builder.yml` |
+
+**Bezpiecznik `runAsNode` zostaje włączony.** Tak uruchamia się polecenia po stdio, a na Windowsie nie ma innej drogi, bo proces okna nie dostaje tam standardowego wejścia. Cena: ktoś, kto i tak może uruchamiać programy na tym koncie, może użyć naszego pliku jako Node. Bez podpisu nic mu to nie daje. Po podpisaniu warto wrócić do tej decyzji.
+
+## Podpis: co widzi student i ile kosztuje spokój
+
+Paczki nie są podpisane, więc każdy system ostrzega przy pierwszym uruchomieniu. To normalne, ale wygląda groźnie.
+
+**Mac.** Komunikat: „Apple nie może zweryfikować, czy „Strzemię” nie zawiera złośliwego oprogramowania”. Trzeba kliknąć **Gotowe**, wejść w **Ustawienia systemowe**, **Prywatność i ochrona**, na dole **Otwórz mimo to**, i potwierdzić **Otwórz**. Robi się to raz ([Apple](https://support.apple.com/pl-pl/102445)).
+
+**Windows, zwykle.** Niebieskie okno „System Windows ochronił ten komputer”. Trzeba kliknąć **Więcej informacji**, a potem **Uruchom mimo to**. Na komputerze uczelni administrator może to wyłączyć ([Microsoft](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)).
+
+**Windows 11 z Inteligentną kontrolą aplikacji.** Program się nie uruchomi i nie ma przycisku, który to obchodzi. Zostaje wyłączyć całą ochronę, czego nie wolno nam nikomu radzić, albo użyć wersji w przeglądarce ([Microsoft](https://support.microsoft.com/pl-pl/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003)). **To najmocniejszy powód, żeby przed rozdaniem programu studentom załatwić podpis albo Microsoft Store.**
+
+**Linux.** Ostrzeżenia nie ma. Plikowi trzeba pozwolić na uruchamianie: prawy przycisk, **Właściwości**, albo `chmod +x`. Na Ubuntu 24.04 i nowszym system może zablokować piaskownicę Chromium ([Ubuntu](https://discourse.ubuntu.com/t/ubuntu-24-04-lts-noble-numbat-release-notes/39890)). Tego nie sprawdziliśmy.
+
+| Droga | Cena | Co daje | Ograniczenia |
+| --- | --- | --- | --- |
+| [Apple Developer Program](https://developer.apple.com/help/account/membership/fee-waivers) | 99 USD rocznie. Uczelnia i organizacja pożytku mogą prosić o zwolnienie, osoba prywatna nie | Mac otwiera program po zwykłym pytaniu, działają aktualizacje | dane osoby albo firmy są w podpisie |
+| [Microsoft Store](https://learn.microsoft.com/en-us/windows/apps/publish/get-started) | 0 zł, także dla osoby prywatnej | paczkę MSIX podpisuje Microsoft, nie ma żadnego ostrzeżenia, aktualizuje Windows | konto z dokumentem tożsamości, ocena przed publikacją, inny format paczki (`appx` w electron-builderze) |
+| [Certum Open Source](https://shop.certum.eu/code-signing.html) | 49 EUR za rok w chmurze | podpis z nazwiskiem autora. Ostrzeżenie zostaje, dopóki program nie zbierze pobrań | tylko osoba prywatna i otwarty kod, więc repozytorium potrzebuje licencji. Bez sprzedaży programu |
+| [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) | od 9,99 USD miesięcznie | jak wyżej, podpis prosto z GitHuba | w Unii tylko firmy i organizacje, nie osoby prywatne |
+| Zwykły certyfikat, na przykład [Certum](https://shop.certum.eu/code-signing.html) | od 209 EUR rocznie | jak wyżej | droższy EV [nie usuwa już ostrzeżenia](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) |
+
+Ceny sprawdzono 31.12.2026, bez VAT. Najtaniej i najskuteczniej na początek: Microsoft Store za darmo dla Windows i konto Apple dla Maca.
+
+**Gdzie wpisać podpis.** Mac: `identity`, `hardenedRuntime: true` i `notarize: true` w `electron-builder.yml`, a w sekretach workflow `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. Windows: `win.azureSignOptions` albo `win.signtoolOptions`. Opis pól: [electron.build](https://www.electron.build/docs/features/code-signing).
+
+## Aktualizacje, wyłączone
+
+Program nie pyta o nowe wersje, a kod, który to robi, nie trafia do paczki. Żeby go włączyć:
+
+1. Podpisz paczki. Bez podpisu Mac nie przyjmie aktualizacji.
+2. Dodaj `zip` do `mac.target`, bo z niego aktualizuje się Mac, i ustaw `publish` na `{ provider: generic, url: … }`.
+3. Zbuduj ze zmienną `STRZEMIE_AKTUALIZACJE=https://…` i wystaw pod tym adresem paczki razem z plikami `latest*.yml`.
+
+Nowa wersja pobiera się wtedy w tle i zakłada przy zamknięciu programu (`aktualizacje.ts`). Wersja przenośna sama się nie zaktualizuje.
+
+## Miejsce na agenta
+
+Port i token są nowe przy każdym starcie, więc nie da się ich wpisać na stałe do innego programu. Otwarte Strzemię zapisuje je w `polaczenie.json` w katalogu danych, tylko dla właściciela konta, i usuwa przy zamknięciu.
+
+Program w trybie Node uruchamia polecenia ze środka paczki, ze zwykłym wejściem i wyjściem, bez okna. Tak działa `polaczenie`, które wypisuje adres i token:
+
+```sh
+# macOS
+ELECTRON_RUN_AS_NODE=1 /Applications/Strzemie.app/Contents/MacOS/Strzemie \
+  /Applications/Strzemie.app/Contents/Resources/app.asar/dist/polaczenie.cjs
+```
+
+```powershell
+# Windows
+$env:ELECTRON_RUN_AS_NODE = 1
+& "$env:LOCALAPPDATA\Programs\strzemie\Strzemie.exe" "$env:LOCALAPPDATA\Programs\strzemie\resources\app.asar\dist\polaczenie.cjs"
+```
+
+Serwer MCP jest w `aplikacja/serwer/src/agent` ([AGENT.md](AGENT.md)), ale działa na razie tylko po `npm start`, a w aplikacji nie ma pozycji `Agent` w menu. Żeby ją dodać:
+
+1. W `zbuduj.mjs` dopisz `aplikacja/serwer/src/agent/stdio.ts` obok `polaczenie`, a `watek.ts` obok `robotnik`.
+2. W `proces-serwera.ts` podaj `uruchomSerwer` pole `agent`: katalog danych, polecenie w trybie Node i wersję. `/mcp` i `/okno` mają własny token, trwały i zapisany w `agent.json`, więc polecenie u użytkownika nie zmienia się przy każdym starcie.
+3. W `agent/polecenia.ts` dopisz zmienną `ELECTRON_RUN_AS_NODE`: `claude mcp add` i `codex mcp add` przyjmują ją jako opcję.
+4. Link z `oddaj` musi zaczynać się od `strzemie://`, bo aplikacja nie wystawia strony pod adresem serwera.
+5. Zmień `MA_AGENTA` w `agent/wlacz.ts`.
+
+ Strona rozmawia z serwerem przez `fetch` pod `/api`, także strumieniem, ale nie przez WebSocket, bo własny adres go nie zna.
+W wersji przenośnej i w AppImage ścieżka do środka programu zmienia się przy każdym starcie, więc tam zostaje adres z `polaczenie.json`.
+
+## Pomiary
+
+MacBook z M4 Max, 31.12.2026, zapisana wcześniej belka, ekran o podwójnej gęstości.
+
+| | Aplikacja | `npm start` |
+| --- | --- | --- |
+| Od uruchomienia do bryły na ekranie | 1,0 s | 0,9 s do startu serwera, 0,4 s strona i czas na otwarcie przeglądarki |
+| Pierwsze uruchomienie po zainstalowaniu | około 2,5 s | budowanie strony, kilka sekund |
+| Zamknięcie | 0,1 do 0,2 s | |
+| Pamięć razem z kartą graficzną | 744 MB | 752 MB z przeglądarką |
+| w tym serwer | 28 MB | 192 MB |
+
+Czas liczy się od uruchomienia pliku programu, bez Findera. Najwięcej pamięci bierze bryła na karcie graficznej, w obu wersjach.
+
+## Czego nie sprawdziliśmy
+
+- **Windows.** Paczki powstały na Macu i mają właściwą budowę, ale nikt ich nie uruchomił.
+- **Mac z procesorem Intela i Linux** tak samo.
+- **Dwuklik w Finderze.** Program uruchamialiśmy wprost z pliku, 120 razy pod rząd bez awarii.
+- **Okno wydruku systemu i skróty z prawdziwej klawiatury.** Testy chodzą bez okna na ekranie.
+
+### Dziesięć minut na Windowsie
+
+1. Uruchom instalator. Nie może zapytać o hasło administratora. Zapisz, co pokazał SmartScreen.
+2. Skrót „Strzemię” jest na pulpicie i w menu Start, z ikoną. Program otwiera się bez pustego okna po drodze.
+3. Wybierz belkę, zmień siłę na 40 kN, od razu zamknij okno krzyżykiem i otwórz program ponownie. Ma być 40 kN.
+4. Obróć bryłę myszą. Ma się ruszać płynnie.
+5. **Plik, Zapisz do pliku.** Otwiera się okno Windows, a nazwa ma polskie litery. Potem prawy przycisk na tym pliku, **Otwórz za pomocą**, Strzemię.
+6. Zmień siłę i naciśnij Ctrl+Z. Ma cofnąć jeden krok, nie dwa. W polu z nazwą belki Ctrl+Z cofa litery.
+7. **Plik, Drukuj** i **Zapisz jako PDF**. Notka ma mieć jedną kartkę A4 bez uciętych brzegów.
+8. Uruchom program drugi raz przy otwartym. Ma wrócić to samo okno.
+9. Uruchom wersję przenośną z pendrive'a. Obok ma powstać `Strzemie-dane`. Zapisz, ile trwa start.
+10. Odinstaluj program i zainstaluj jeszcze raz. Projekty mają zostać.
+
+## Zanim ktoś to opublikuje
+
+- Repozytorium nie ma licencji, a paczka zawiera cudze biblioteki na licencji MIT, których teksty trzeba dołączyć. Licencje Electrona i Chromium już w niej są.
+- „Skopiuj link” daje w aplikacji adres `strzemie://app/#…`, który otworzy się tylko tam, gdzie jest Strzemię. Gdy powstanie publiczna strona, link powinien prowadzić na nią (`adresLinku` w `aplikacja/web/src/api/link.ts`).

@@ -25,7 +25,9 @@ export {
   type PrzekrojKlockow, type PunktWykresu, type SilyKlockow, type StanKlocka,
 } from './przekroj/naprezenia-klockow.ts';
 export { krokiRdzenia, osieGlowne, sladKlockow, type KrokRdzenia, type OsieGlowne } from './przekroj/klocki-kroki.ts';
+export { krokiPunktuKlockow } from './przekroj/punkt-klockow-kroki.ts';
 export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klockow.ts';
+export { krokiWyboczenia, naprezenieKrytyczne, smukloscGraniczna, wyboczenieKlockow, type PretSciskany, type Wyboczenie } from './przekroj/wyboczenie-klockow.ts';
 export { naprezenieHubera, naprezenieTreski, odksztalcenia, type Odksztalcenia } from './przekroj/wytezenie.ts';
 export { strefaSciskana, strefaWStacji, type StrefaSciskana } from './przekroj/strefa-sciskana.ts';
 export { obrotBelki, podporaWBok, podporyWzdluz, przestrzenBelki, skladowe, trzymanaZBoku, trzymaWBok, type Przestrzen, type Skladowe } from './przekroj/kierunek.ts';
@@ -46,12 +48,20 @@ export {
 export { silyWPrzedzialach, wspolczynniki, wzorPrzedzialu, type Przedzial } from './statyka/sily-w-przedzialach.ts';
 export { ukladPrzesel, type PrzesloWUkladzie } from './statyka/uklad-przesel.ts';
 export { type StrefaPodpory } from './statyka/moment-podporowy.ts';
+export { doOsi, rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
 export { ukladKrokami, type UkladKrokami } from './statyka/reakcje-krokami.ts';
 export type { Sklad } from './sgn/wspolne.ts';
-export { bezWymiarowania, miejscaWymiarowania, wymiarujZginanie, type DanaWymiarowania, type MiejsceWymiarowania, type Wymiarowanie } from './sgn/wymiarowanie.ts';
+export { bezWymiarowania, miejscaWymiarowania, wymiarujZginanie, type DanaWymiarowania, type MiejsceWymiarowania, type Podejscie, type Wymiarowanie } from './sgn/wymiarowanie.ts';
+export {
+  bezProjektuStrzemion, zaprojektujStrzemiona, type MiejsceScinania, type ProjektStrzemion, type StanStrzemion, type WymiarowanieScinania,
+} from './sgn/wymiarowanie-scinania.ts';
+export {
+  bezWymiarowWstepnych, momentDoWymiarow, propozycjeWymiarow, PROPORCJA, RO_EKONOMICZNE, wymiaryWstepne, type WymiaryWstepne,
+} from './sgn/wymiary-wstepne.ts';
 export { rozrysujPrety, type KoniecGrupy, type PoziomNosnosci, type Rozrysowanie } from './sgn/rozrysowanie.ts';
 export { zapasBelki } from './zapas.ts';
 export { wspolczynnikiMaterialow } from './sgn/sytuacje.ts';
+export { dwieDrogi, sredniceZTablicy, type DrogaUproszczona, type DwieDrogi } from './sgu/dwie-drogi.ts';
 export { sciankiNaBelce, type Scianki } from './sgu/scianki.ts';
 export { CZASY, ugiecieWCzasie, type CzescWCzasie, type OpcjeCzasu, type UgiecieWCzasie } from './sgu/w-czasie.ts';
 export * from './pozar/index.ts';

@@ -6,7 +6,7 @@
  * musi dać nośność równą sile, na którą je dobrano.
  */
 import { describe, expect, it } from 'vitest';
-import dane from '../../../research/dane/przyklady-przekroje.json' with { type: 'json' };
+import dane from './dane/przyklady-przekroje.json' with { type: 'json' };
 import { geometriaPrzekroju, naprezeniaStyczne, type Geometria, type Krok, type Przekroj } from '../src/index.ts';
 import { nosnoscScinania, nosnoscSkrecania, polaczeniePolki, silaWSciance, stykiPolek } from '../src/sgn/index.ts';
 import { zbrojenieMinimalne } from '../src/sgu/rysy.ts';

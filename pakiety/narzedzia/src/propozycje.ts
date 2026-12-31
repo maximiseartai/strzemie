@@ -1,7 +1,7 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { dobierzPretyStopy, dobierzStope, dobierzZbrojenie, type DaneStopy, type Projekt } from '@strzemie/silnik';
 import { opisPretow, zmienZbrojenie, zSlupem } from '@strzemie/edycja/slup';
-import { stopaZ, wysokosc, zmienElement } from '@strzemie/edycja/stopa';
+import { modelStopy, wysokosc } from '@strzemie/edycja/stopa';
 import { naProjekt } from '@strzemie/edycja/znajdz/projekt';
 import { ocen } from '@strzemie/edycja/znajdz/projekt';
 import { ilePrzekrojow, przejrzyj } from '@strzemie/edycja/znajdz/siatka';
@@ -12,7 +12,7 @@ import { ID_SLUPA } from '@strzemie/edycja/slup';
 import { dobierzStrop, nazwaElementu } from '@strzemie/strop';
 import { dobierzZbrojenieSlupa, policzSlupUkladu, policzStopeUkladu, type Uklad } from '@strzemie/uklady';
 import { pretyBelki } from './rodzaje/belka.ts';
-import { cel, jestBelka, jestStropem, jestUkladem, type Cel } from './cel.ts';
+import { cel, jestBelka, jestStropem, jestUkladem, stopaRamy, type Cel } from './cel.ts';
 import { BladNarzedzia } from './typ.ts';
 import { liczba, type Liczba } from './wspolne.ts';
 
@@ -81,7 +81,8 @@ function zbrojenieSlupa(u0: Uklad, id: string): Propozycja[] {
   }));
 }
 
-function stopa(u: Uklad, czego: CoDobrac): Propozycja[] {
+function stopa(u: Uklad, czego: CoDobrac, wezel: string | null): Propozycja[] {
+  const { stopaZ, zmienElement } = modelStopy(wezel);
   const r = policzStopeUkladu(u, stopaZ(u).id);
   if (!r.ok) throw new BladNarzedzia(r.uwagi.map((q) => q.tresc).join(' '));
   const dane: DaneStopy = r.dane;
@@ -106,11 +107,13 @@ export function policzPropozycje(t: Tresc, element: string | undefined, czego: C
     return [{ tresc: po, opis: 'cały strop, od płyty po stopę', zmiany: zmienione.map((e) => nazwaElementu(e)), liczby: [] }];
   }
   if (jestUkladem(t)) {
-    if (c.rodzaj === 'stopa') return stopa(t, czego);
+    if (c.rodzaj === 'stopa') return stopa(t, czego, null);
+    const pod = element === undefined ? undefined : stopaRamy(t, element);
+    if (pod) return stopa(t, czego, pod.wezel);
     if (czego === 'wymiary') throw new BladNarzedzia('Wymiarów słupa i ramy silnik nie dobiera. Zmień przekrój przez zmien i sprawdź werdykt.');
     if (c.rodzaj === 'słup') return zbrojenieSlupa(t, ID_SLUPA);
     if (element !== undefined && c.co === 'słup') return zbrojenieSlupa(t, element);
-    throw new BladNarzedzia(`Zbrojenie w ramie silnik dobiera tylko dla słupa, podanego w polu element. Pręty rygla zmień przez zmien i sprawdź werdykt. Elementy: ${c.elementy.join(', ')}.`);
+    throw new BladNarzedzia(`Zbrojenie w ramie silnik dobiera tylko dla słupa i stopy, podanych w polu element. Pręty rygla zmień przez zmien i sprawdź werdykt. Elementy: ${c.elementy.join(', ')}.`);
   }
   throw new BladNarzedzia('W ścianie i płycie potrzebne pręty podaje od razu stan, w liczbach. Niczego nie trzeba dobierać.');
 }

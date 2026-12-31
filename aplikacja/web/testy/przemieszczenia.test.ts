@@ -146,4 +146,10 @@ describe('zadania', () => {
     const t = zlozony.obciazenia.flatMap((o) => (o.rodzaj === 'temperatura' ? [[o.roznica, o.rownomierna]] : []));
     expect(t).toEqual([[30, 5], [30, 5], [-30, 5]]);
   });
+
+  it('pręt z własnymi temperaturami: lewa i prawa strona słupa, a reszta ramy bez zmian', () => {
+    const uklad = PRZYKLADY.ramaUkosna.uklad();
+    const zlozony = zlozUklad({ uklad, temperatury: { naZewnatrz: 12, wSrodku: 20, montaz: 8, prety: { CD: [20, 32] } } });
+    expect(zlozony.obciazenia.flatMap((o) => (o.rodzaj === 'temperatura' ? [[o.prety[0], o.roznica, o.rownomierna]] : []))).toEqual([['AB', -8, 8], ['BC', -8, 8], ['CD', -12, 18]]);
+  });
 });

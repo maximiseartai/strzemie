@@ -1,9 +1,9 @@
-import type { Ekran, ZmianaEkranu } from '@strzemie/narzedzia/okno';
+import { idStopy, type Ekran, type ZmianaEkranu } from '@strzemie/narzedzia/okno';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
-import { dokument, jestBelka, jestPowierzchnia, jestStopa, jestTeczka, naEkranieUklad, type Tresc } from '../stan/dokument.ts';
+import { dokument, jestBelka, jestPowierzchnia, jestTeczka, naEkranieUklad, type Tresc } from '../stan/dokument.ts';
 import { narysujOdNowa } from '../scena/plotna.ts';
-import { jestSamymSlupem, otworzPret, pokazSlup, useUklad } from '../stan/uklad.ts';
+import { jestSamymSlupem, otworzPret, pokazSlup, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import { otworzElement as zaznaczICzesc, useWidok, type Zaznaczenie } from '../stan/widok.ts';
 
 const ZRZUT_PX = 1000;
@@ -12,11 +12,12 @@ const CZEKAJ_NA_BRYLE = 40;
 
 export function ekranTeraz(): Ekran {
   const { strona, widok, zaznaczenie } = useWidok.getState();
-  const { pret, zeStropu, slup } = useUklad.getState();
+  const { pret, zeStropu, slup, stopa } = useUklad.getState();
   const otwarty = pret ?? zeStropu;
+  const wRamie = slup !== null ? { id: slup, nr: 0, nazwa: `Słup ${slup}` } : stopa !== null ? { id: idStopy(stopa), nr: 0, nazwa: `Stopa ${stopa}` } : null;
   return {
     strona: strona === 'belka' ? 'dokument' : strona, widok, zaznaczone: zaznaczenie?.id ?? null, widoczne: document.visibilityState === 'visible',
-    otwartyElement: otwarty ? { ...otwarty.element, nazwa: otwarty.nazwa } : naEkranieUklad() && slup !== null ? { id: slup, nr: 0, nazwa: `Słup ${slup}` } : null,
+    otwartyElement: otwarty ? { ...otwarty.element, nazwa: otwarty.nazwa } : naEkranieUklad() ? wRamie : null,
   };
 }
 
@@ -28,6 +29,11 @@ export async function otworzNaEkranie(id: string, nr = 0): Promise<boolean> {
     return true;
   }
   const { uklad } = useUklad.getState();
+  const pod = uklad?.elementy?.find((e) => e.rodzaj === 'stopa' && idStopy(e.wezel) === id);
+  if (pod?.rodzaj === 'stopa') {
+    if (stopaNaEkranie(useUklad.getState()) !== pod.id) (await import('../stopa/otworz.ts')).otworzStopeRamy(pod.wezel);
+    return true;
+  }
   const pret = uklad?.prety.find((p) => p.id === id);
   if (!uklad || !pret) return false;
   if (daSieOtworzycSlup(uklad, pret)) pokazSlup(id);
@@ -51,7 +57,7 @@ const kameraDla = async (t: Tresc): Promise<((k: 'start' | 'bok' | 'przod' | 'go
   if (jestTeczka(t) && !useUklad.getState().zeStropu) return (await import('../teczka/widok.ts')).patrz;
   const { uklad, slup } = useUklad.getState();
   if (uklad && (jestSamymSlupem(uklad) || slup !== null)) { const { ustawStan } = await import('../slup/stan.ts'); return (widok) => ustawStan({ widok }); }
-  return jestStopa(uklad) ? (await import('../stopa/kadr.ts')).patrz : (await import('../uklad/widok.ts')).patrz;
+  return stopaNaEkranie(useUklad.getState()) !== null ? (await import('../stopa/kadr.ts')).patrz : (await import('../uklad/widok.ts')).patrz;
 };
 
 export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu): Promise<string | null> {

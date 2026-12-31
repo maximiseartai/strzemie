@@ -112,11 +112,15 @@ describe('słup w ramie', () => {
     expect(s.przechyl!.m).toBe(3);
     expect(s.wynik.zestawy.every((z) => z.kierunki.pion.mimosrody.ei === 0)).toBe(true);
     const bez = policz(wRamie(rama, ['Słup B1'], { imperfekcja: 'mimosrod' }), 'S');
-    expect(s.dane.zestawy).toHaveLength(2 * bez.dane.zestawy.length);
-    // Przechył w prawo i w lewo jest symetryczny względem ramy bez przechyłu.
-    const [prawo, lewo, prosto] = [s.dane.zestawy[0]!, s.dane.zestawy[1]!, bez.dane.zestawy[0]!];
+    // Prosta, krzywa w prawo i krzywa w lewo, każda ze swoimi najgorszymi układami.
+    expect(new Set(s.strony)).toEqual(new Set(['prosta', 'prawo', 'lewo']));
+    expect(s.dane.zestawy).toHaveLength(3 * bez.dane.zestawy.length);
+    const pierwszy = (strona: string) => s.dane.zestawy[s.strony.findIndex((v) => v === strona)]!;
+    const [prosto, prawo, lewo] = [pierwszy('prosta'), pierwszy('prawo'), pierwszy('lewo')];
+    expect(prosto.pion.koniec).toBeCloseTo(bez.dane.zestawy[0]!.pion.koniec, 9);
     expect((prawo.pion.koniec + lewo.pion.koniec) / 2).toBeCloseTo(prosto.pion.koniec, 6);
     expect(Math.abs(prawo.pion.koniec - lewo.pion.koniec)).toBeGreaterThan(0.01);
+    expect([prosto, prawo, lewo].map((z) => z.nazwa.split(', ').at(-1))).toEqual(['rama prosta', 'przechył w prawo', 'przechył w lewo']);
     const kroki = krokiSlupaUkladu(s);
     expect(kroki.map((r) => r.id)).toContain('przechyl');
   });

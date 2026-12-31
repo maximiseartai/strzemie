@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.baza.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2024",
+      "DOM"
+    ],
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src",
+    "testy",
+    "e2e"
+  ]
+}

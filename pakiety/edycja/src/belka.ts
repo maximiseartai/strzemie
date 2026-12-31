@@ -1,6 +1,6 @@
 /** Zmiany belki wykonywane z panelu danych. Każda zwraca projekt zgodny ze schematem, więc zapis nigdy go nie odrzuci. */
 import {
-  nowaPodpora, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
+  doOsi, geometriaPrzekroju, nowaPodpora, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, rozpietosciPrzesel, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
   type RodzajObciazenia, type StrefaStrzemion, type Strop, type ZmianaUkladu,
 } from '@strzemie/silnik';
 
@@ -62,6 +62,43 @@ export function zmienDlugosc(p: Projekt, nowa: number): Projekt {
         default: return o satisfies never;
       }
     }),
+  };
+}
+
+/**
+ * Światło jednego przęsła albo szerokość podpory, jak z rysunku budowlanego. Zmienia się rozstaw osi, a światła pozostałych przęseł zostają, więc
+ * podpory dalej na prawo jadą razem z końcem belki.
+ */
+export function zmienSwiatlo(p: Projekt, zmiana: { przeslo: number; ln: number } | { podpora: string; szerokosc: number }): Projekt {
+  const { h } = geometriaPrzekroju(p.przekroj);
+  const przesla = rozpietosciPrzesel(p);
+  const szerokosc = (s: Podpora) => ('podpora' in zmiana && zmiana.podpora === s.id ? zmiana.szerokosc : s.szerokosc);
+  const osie = new Map<string, number>();
+  let os = przesla[0]?.lewa.x ?? 0;
+  if (przesla[0]) osie.set(przesla[0].lewa.id, os);
+  for (const [i, { lewa, prawa, ln }] of przesla.entries()) {
+    const swiatlo = 'przeslo' in zmiana && zmiana.przeslo === i ? zmiana.ln : ln;
+    os += Math.max(swiatlo + doOsi(h, szerokosc(lewa)) + doOsi(h, szerokosc(prawa)), MIN_ODSTEP_PODPOR);
+    osie.set(prawa.id, os);
+  }
+  const przed = przesla.at(-1)?.prawa.x ?? 0;
+  const przesuniecie = os - przed;
+  const nowa = Math.round((p.belka.dlugosc + przesuniecie) * 1e4) / 1e4;
+  if (nowa > LIMITY.dlugosc) return p;
+  /** Rzecz między podporami jedzie z najbliższą podporą po lewej. */
+  const przesun = (x: number): number => {
+    const lewa = [...p.belka.podpory].filter((s) => osie.has(s.id) && s.x <= x + 1e-9).sort((a, b) => b.x - a.x)[0];
+    return Math.round((x + (lewa ? osie.get(lewa.id)! - lewa.x : 0)) * 1e4) / 1e4;
+  };
+  const { podpory, przeguby } = p.belka;
+  const q = zmienDlugosc({ ...p, belka: { ...p.belka, podpory: [] } }, nowa);
+  return {
+    ...q,
+    belka: {
+      ...q.belka,
+      podpory: podpory.map((s) => ({ ...s, szerokosc: szerokosc(s), x: Math.min(przesun(s.x), nowa) })),
+      ...(przeguby && { przeguby: przeguby.map((g) => ({ ...g, x: przesun(g.x) })).filter((g) => g.x < nowa) }),
+    },
   };
 }
 

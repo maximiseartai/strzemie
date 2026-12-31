@@ -1,0 +1,133 @@
+.strona {
+  display: grid;
+  align-content: start;
+  gap: var(--o-5);
+  height: 100%;
+  padding: var(--o-4) var(--o-4) var(--o-5);
+  overflow: auto;
+}
+/* Przełącznik przycina swoje rogi, więc bez podanej wysokości siatka ściska go do zera. */
+.strona > :first-child {
+  justify-self: start;
+  min-height: var(--cel);
+}
+.strona > section {
+  display: grid;
+  gap: var(--o-2);
+  max-width: 60rem;
+  min-width: 0;
+}
+.tytul {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--o-3);
+  min-height: var(--cel);
+}
+.tytul h2 {
+  font-weight: 600;
+}
+.przewin {
+  overflow-x: auto;
+}
+.przewin table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.przewin :is(th, td) {
+  padding: var(--o-1) 0 var(--o-1) var(--o-1);
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+}
+.przewin td {
+  /* Od tej wysokości liczy się 100% przycisku, więc wszystkie liczby w wierszu mają tło tej samej wysokości. */
+  height: 1px;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--cel);
+}
+.przewin thead th {
+  padding-right: var(--o-2);
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  white-space: nowrap;
+}
+.przewin th:first-child {
+  padding-right: var(--o-2);
+  position: sticky;
+  left: 0;
+  padding-left: 0;
+  background: var(--tlo);
+  text-align: left;
+  white-space: nowrap;
+}
+.przewin tbody th {
+  line-height: var(--cel);
+}
+.przewin :is(td, th).lewa,
+.przewin td.rama {
+  font-family: inherit;
+  text-align: left;
+}
+.przewin td:not(:has(button)) {
+  padding-right: var(--o-2);
+}
+.rama {
+  color: var(--tekst-2);
+}
+.brak {
+  padding-right: var(--o-2);
+  color: var(--tekst-2);
+}
+/* Każda liczba jest przyciskiem, więc ma to samo szare tło co przyciski. */
+.komorka,
+.otworz {
+  display: inline-grid;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  min-width: 5.5rem;
+  min-height: var(--cel);
+  padding: 0 var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  font-family: inherit;
+  font-variant-numeric: inherit;
+  line-height: var(--cel);
+  text-align: right;
+  transition: background-color 120ms ease;
+}
+.komorka small {
+  margin-top: calc(-1 * var(--o-1));
+  padding-bottom: var(--o-1);
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.komorka:disabled,
+.otworz:disabled {
+  background: transparent;
+  color: inherit;
+}
+.otworz {
+  place-content: center;
+  width: var(--cel);
+  min-width: 0;
+  padding: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .komorka:hover:not(:disabled),
+  .otworz:hover:not(:disabled) {
+    background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  }
+}
+@media (max-width: 47.99em) {
+  .strona {
+    padding: var(--o-3);
+  }
+}

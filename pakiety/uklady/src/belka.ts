@@ -3,15 +3,15 @@
  * a `przypadkiElementu` oddaje siły z układu w postaci, którą biorą kombinacje i sprawdzenia żelbetu w silniku.
  */
 import {
-  ID_CIEZARU_WLASNEGO, ID_OSIADANIA, obrotBelki, przestrzenBelki, trzyma, zaokraglijX, type Model as ModelBelki, type Obciazenie, type Podpora, type Projekt, type Przypadek, type PrzegubBelki,
+  ID_CIEZARU_WLASNEGO, ID_OSIADANIA, obrotBelki, przestrzenBelki, trzyma, trzymanaZBoku, zaokraglijX, type Model as ModelBelki, type Obciazenie, type Podpora, type Projekt, type Przypadek, type PrzegubBelki,
   type Reakcja, type Tablica,
 } from '@strzemie/silnik';
 import { osiePodpory, wiersz } from './osie.ts';
 import { RUCHY, zUklad, type ElementBelka, type ElementPretow, type ElementUkladu, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from './schemat.ts';
 import { wolneRuchy } from './statyka/niezmiennosc.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
-import { policzUklad } from './policz.ts';
-import { wStacjach, type Policzony } from './wyniki.ts';
+import { parametryWRamie, ramaWKombinacjach, tozsamosc, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
+import { wStacjach, zlozStany, type Policzony } from './wyniki.ts';
 
 const [MATERIAL, PRZEKROJ, ELEMENT] = ['beton', 'przekroj', 'belka'];
 const BEZ_WIEZI: PodporaWezla['wiezy'] = { x: 'wolny', y: 'wolny', z: 'wolny', wokolX: 'wolny', wokolY: 'wolny', wokolZ: 'wolny' };
@@ -192,7 +192,7 @@ export function belkaZUkladu(uklad: Uklad, idElementu: string): Projekt {
     },
     przekroj: przekroj.ksztalt, materialy: { ...beton, ciezar, stalPodluzna: e.stalPodluzna, stalStrzemion: e.stalStrzemion },
     srodowisko: { ...e.srodowisko, wiekObciazenia: wiek }, zbrojenie: e.zbrojenie, ciezarWlasny: uklad.przypadki.some((p) => p.ciezarWlasny),
-    ...(e.pozar && { pozar: e.pozar }), obciazenia, parametry: e.parametry,
+    ...(e.pozar && { pozar: e.pozar }), obciazenia, parametry: parametryWRamie(uklad, e.parametry),
   };
 }
 
@@ -201,105 +201,46 @@ export function belkaZUkladu(uklad: Uklad, idElementu: string): Projekt {
 /**
  * Siły elementu z układu na stacjach modelu belki, przypadek po przypadku, tak jak oddaje je `przypadkiPodstawowe`. Obciążenia zmienne są
  * podzielone na pręty układu, na których leżą, żeby kombinacja mogła wybrać najgorsze. Podział drobniejszy od przęseł jest tylko bezpieczny.
+ * Rama z przechyłem oddaje każdy przypadek w trzech wersjach: prosta, krzywa w prawo i krzywa w lewo.
+ *
+ * Siła podłużna i zginanie w bok są w wyniku zawsze, gdy rama je daje, także gdy model belki ich nie przewidział. `analizuj` je wtedy bierze.
  * @param belka model z `zbudujModel(belkaZUkladu(...))`, z jego stacjami i przekrojem
  */
 export function przypadkiElementu(uklad: Uklad, idElementu: string, belka: ModelBelki): Przypadek[] {
   const e = element(uklad, idElementu, 'belka');
-  const { rozdzielony, opis } = rozdziel(uklad);
-  const wynik = policzUklad(rozdzielony);
-  if (!wynik.ok) throw new Error(wynik.uwagi.map((u) => u.tresc).join(' '));
-  const stacje = przypiszStacje(wynik, e, belka.x);
-  return opis.map(({ zrodlo, przeslo, zwrot }, k): Przypadek => ({
-    idObciazenia: zrodlo.id, dzialanie: zrodlo.dzialanie, przeslo, polozenie: null, ...stanElementu(wynik, wynik.stany[k]!, stacje, belka, zwrot ?? 1), ...(zwrot && { zwrot }),
+  const r = ramaWKombinacjach(uklad, e.parametry);
+  if (!r.ok) throw new Error(r.uwagi.map((u) => u.tresc).join(' '));
+  const { rama, opis, wersje } = r;
+  const stacje = przypiszStacje(rama, e, belka);
+  const stany = wersje.flatMap(({ strona, dodatek, znak }) => opis.map((o, k) => {
+    const stan = dodatek ? zlozStany([rama.stany[k]!, dodatek[k]!], [1, znak]) : rama.stany[k]!;
+    return { o, wersja: wersje.length > 1 ? { wersja: strona } : {}, sily: silyElementu(rama, stan, stacje, belka.x, o.zwrot ?? 1) };
+  }));
+  const jest = (f: (s: SilyElementu) => Float64Array[]) => stany.some(({ sily }) => f(sily).some((t) => t.some((v) => v !== 0)));
+  const N = belka.przestrzen?.N || jest((s) => [s.N]);
+  const bok = belka.przestrzen?.bok || (!trzymanaZBoku(belka.projekt) && jest((s) => [s.bM, s.bV]));
+  return stany.map(({ o: { zrodlo, przeslo, zwrot }, wersja, sily }): Przypadek => ({
+    ...tozsamosc(zrodlo, przeslo, zwrot), ...wersja, ...stanElementu(sily, belka.przestrzen || N || bok ? { N, bok } : null),
   }));
 }
 
-export interface OpisPrzypadku {
-  zrodlo: Uklad['przypadki'][number];
-  /** Numer pręta, na którym leży ta część. null = cały przypadek naraz. */
-  przeslo: number | null;
-  zwrot: 1 | -1 | null;
-}
-
-/** Każda część obciążenia zmiennego, o której kombinacja decyduje osobno, dostaje własny przypadek. */
-export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadku[] } {
-  const numer = new Map(uklad.prety.map((p, i) => [p.id, i]));
-  const opis: OpisPrzypadku[] = [];
-  const przypadki: Uklad['przypadki'] = [];
-  const obciazenia: ObciazenieUkladu[] = [];
-  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], przeslo: number | null, lista: readonly ObciazenieUkladu[]) => {
-    for (const zwrot of zrodlo.obustronny ? ([1, -1] as const) : [null]) {
-      const id = `c${przypadki.length}`;
-      opis.push({ zrodlo, przeslo, zwrot });
-      przypadki.push({ id, nazwa: '', dzialanie: zrodlo.dzialanie, ...(zrodlo.ciezarWlasny && { ciezarWlasny: true }) });
-      obciazenia.push(...lista.map((o) => ({ ...o, id: `${id}-${o.id}`, przypadek: id })));
-    }
-  };
-  for (const c of uklad.przypadki) {
-    const swoje = uklad.obciazenia.filter((o) => o.przypadek === c.id);
-    const calosc = c.dzialanie === 'G' || c.ciezarWlasny || swoje.some((o) => o.rodzaj === 'pojazd' || o.rodzaj === 'temperatura');
-    if (calosc) { dodaj(c, null, swoje); continue; }
-    const wezlowe = swoje.filter((o) => !('prety' in o));
-    if (wezlowe.length > 0) dodaj(c, null, wezlowe);
-    const zajete = [...new Set(swoje.flatMap((o) => ('prety' in o ? o.prety : [])))];
-    const czesci = zajete.flatMap((id) => {
-      const naPrecie = swoje.flatMap((o) => ('prety' in o ? wycinek(uklad, o, id) : []));
-      return naPrecie.length > 0 ? [{ id, naPrecie }] : [];
-    });
-    for (const { id, naPrecie } of czesci) dodaj(c, numer.get(id)!, naPrecie);
-    if (wezlowe.length + czesci.length === 0) dodaj(c, null, []);
-  }
-  return { rozdzielony: { ...uklad, przypadki, obciazenia, kombinacje: [], elementy: [] }, opis };
-}
-
-/** Część obciążenia, która leży na jednym pręcie ciągu. */
-function wycinek({ prety, wezly }: Uklad, o: Extract<ObciazenieUkladu, { prety: string[] }>, id: string): ObciazenieUkladu[] {
-  const dlugosc = (nazwa: string) => {
-    const p = prety.find((q) => q.id === nazwa)!;
-    const [a, b] = [p.od, p.do].map((w) => wezly.find((q) => q.id === w)!) as [Wezel, Wezel];
-    return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-  };
-  const nr = o.prety.indexOf(id);
-  if (nr < 0) return [];
-  const od = o.prety.slice(0, nr).reduce((s, q) => s + dlugosc(q), 0);
-  const dokad = od + dlugosc(id);
-  const ostatni = nr === o.prety.length - 1;
-  switch (o.rodzaj) {
-    case 'sila':
-    case 'moment':
-    case 'skrecajacy': return o.x >= od - 1e-6 && (o.x < dokad - 1e-6 || ostatni) ? [{ ...o, prety: [id], x: Math.max(0, o.x - od) }] : [];
-    case 'liniowe': {
-      const c = ciecie(o.x1, o.x2, o.q1, o.q2, od, dokad);
-      return c ? [{ ...o, prety: [id], x1: c.x1, x2: c.x2, q1: c.a, q2: c.b }] : [];
-    }
-    case 'skrecajace_liniowe': {
-      const c = ciecie(o.x1, o.x2, o.t1, o.t2, od, dokad);
-      return c ? [{ ...o, prety: [id], x1: c.x1, x2: c.x2, t1: c.a, t2: c.b }] : [];
-    }
-    case 'pojazd':
-    case 'temperatura': return [o];
-    default: return o satisfies never;
-  }
-}
-
-function ciecie(xa: number, xb: number, qa: number, qb: number, od: number, dokad: number): { x1: number; x2: number; a: number; b: number } | null {
-  const [x1, x2, q1, q2] = xa <= xb ? [xa, xb, qa, qb] : [xb, xa, qb, qa];
-  const [p, k] = [Math.max(x1, od), Math.min(x2, dokad)];
-  if (k - p < 1e-6) return null;
-  const q = (x: number) => q1 + ((q2 - q1) * (x - x1)) / (x2 - x1);
-  return { x1: p - od, x2: k - od, a: q(p), b: q(k) };
+/** Mnożniki listy z `przypadkiElementu` w kombinacji wybranej na obwiedni ramy. */
+export function mnoznikiElementu({ opis, wersje }: Pick<RamaWKombinacjach, 'opis' | 'wersje'>, { strona, mnozniki }: KombinacjaRamy): Float64Array {
+  return Float64Array.from(wersje.flatMap((w) => opis.map(({ zwrot }, k) => (w.strona === strona ? mnozniki[k]! * (zwrot ?? 1) : 0))));
 }
 
 /** Na którym pręcie i w którym jego przedziale leży każda stacja belki. */
 interface Stacje {
   prety: { nr: number; od: number; do: number; pierwsza: number; x: Float64Array; przedzial: Int32Array }[];
+  podpory: readonly Pick<Podpora, 'id' | 'x'>[];
 }
 
 /** Z pary podwojonych stacji pierwsza patrzy z lewej strony, druga z prawej. */
-function przypiszStacje({ model, obciazenia: { granice } }: Policzony, e: ElementBelka, x: Tablica): Stacje {
+function przypiszStacje({ model, obciazenia: { granice } }: Policzony, e: ElementBelka, { x, projekt }: ModelBelki): Stacje {
   let s = 0;
   let i = 0;
   return {
+    podpory: projekt.belka.podpory,
     prety: e.prety.map((id, k) => {
       const nr = model.numerPreta.get(id)!;
       const g = granice[nr]!;
@@ -323,8 +264,13 @@ function przypiszStacje({ model, obciazenia: { granice } }: Policzony, e: Elemen
 
 const RESZTA = 1e-9;
 
-function stanElementu(wynik: Policzony, stan: Stan, { prety }: Stacje, belka: ModelBelki, znak: 1 | -1): Pick<Przypadek, 'sily' | 'ugiecie' | 'ugiecieBok' | 'reakcje'> {
-  const n = belka.x.length;
+/** Siły jednego przypadku na stacjach belki i reakcje jej podpór. */
+interface SilyElementu extends Record<'N' | 'V' | 'M' | 'T' | 'bV' | 'bM' | 'ugiecie' | 'ugiecieBok', Float64Array> {
+  reakcje: (Pick<Reakcja, 'idPodpory' | 'x' | 'R' | 'M' | 'T'> & { bok: { R: number; M: number }; wzdluz: number })[];
+}
+
+function silyElementu(wynik: Policzony, stan: Stan, { prety, podpory }: Stacje, x: Tablica, znak: 1 | -1): SilyElementu {
+  const n = x.length;
   const nowa = () => new Float64Array(n);
   const [N, V, M, T, bV, bM, ugiecie, ugiecieBok] = [nowa(), nowa(), nowa(), nowa(), nowa(), nowa(), nowa(), nowa()];
   const wpisz = (cel: Float64Array, zrodlo: Tablica, od: number) => { for (let i = 0; i < zrodlo.length; i++) cel[od + i] = znak * zrodlo[i]!; };
@@ -333,24 +279,26 @@ function stanElementu(wynik: Policzony, stan: Stan, { prety }: Stacje, belka: Mo
     for (const [cel, zrodlo] of [[N, w.sily.N], [V, w.sily.V], [M, w.sily.M], [T, w.sily.T], [bV, w.sily.bok.V], [bM, w.sily.bok.M], [ugiecie, w.ugiecie], [ugiecieBok, w.ugiecieBok]] as const) wpisz(cel, zrodlo, p.pierwsza);
   }
   // Sprawdzenia pytają, czy siła jest zerem, a z układu równań zero wychodzi z resztą po zaokrągleniach.
-  const L = belka.x[n - 1]!;
+  const L = x[n - 1]!;
   const najwieksza = (...t: Float64Array[]) => t.reduce((m, q) => q.reduce((k, v) => Math.max(k, Math.abs(v)), m), 0);
   const prog = RESZTA * Math.max(najwieksza(N, V, bV), najwieksza(M, bM, T) / L);
   const czysc = (t: Float64Array, ile: number) => { for (let i = 0; i < n; i++) if (Math.abs(t[i]!) < ile) t[i] = 0; };
   for (const t of [N, V, bV]) czysc(t, prog);
   for (const t of [M, bM, T]) czysc(t, prog * L);
-  const { przestrzen, projekt } = belka;
   const osie = wynik.model.prety[prety[0]!.nr]!.osie;
-  const reakcje = projekt.belka.podpory.map((p): Reakcja => {
-    const nr = wynik.model.numerWezla.get(p.id)!;
+  const reakcje = podpory.map(({ id, x: gdzie }) => {
+    const nr = wynik.model.numerWezla.get(id)!;
     const na = (os: 0 | 1 | 2, od: 0 | 3) => znak * wiersz(osie, os).reduce((s, v, k) => s + v * stan.reakcje[6 * nr + od + k]!, 0);
-    return {
-      idPodpory: p.id, x: p.x, R: na(1, 0), M: -na(2, 3), T: -na(0, 3),
-      ...(przestrzen && { bok: przestrzen.bok ? { R: -na(2, 0), M: -na(1, 3) } : null, wzdluz: przestrzen.N ? -na(0, 0) : null }),
-    };
+    return { idPodpory: id, x: gdzie, R: na(1, 0), M: -na(2, 3), T: -na(0, 3), bok: { R: -na(2, 0), M: -na(1, 3) }, wzdluz: -na(0, 0) };
   });
-  return {
-    sily: { M, V, T, ...(przestrzen && { N: przestrzen.N ? N : null, bok: przestrzen.bok ? { M: bM, V: bV } : null }) }, ugiecie, ...(przestrzen && { ugiecieBok: przestrzen.bok ? ugiecieBok : null }), reakcje,
-  };
+  return { N, V, M, T, bV, bM, ugiecie, ugiecieBok, reakcje };
 }
 
+/** @param przestrzen które siły spoza pionu mają się znaleźć w wyniku. null = belka zgina się tylko w pionie */
+function stanElementu({ N, V, M, T, bV, bM, ugiecie, ugiecieBok, reakcje }: SilyElementu, przestrzen: { N: boolean; bok: boolean } | null): Pick<Przypadek, 'sily' | 'ugiecie' | 'ugiecieBok' | 'reakcje'> {
+  if (!przestrzen) return { sily: { M, V, T }, ugiecie, reakcje: reakcje.map(({ idPodpory, x, R, M: Mp, T: Tp }) => ({ idPodpory, x, R, M: Mp, T: Tp })) };
+  return {
+    sily: { M, V, T, N: przestrzen.N ? N : null, bok: przestrzen.bok ? { M: bM, V: bV } : null }, ugiecie, ugiecieBok: przestrzen.bok ? ugiecieBok : null,
+    reakcje: reakcje.map(({ bok, wzdluz, ...r }) => ({ ...r, bok: przestrzen.bok ? bok : null, wzdluz: przestrzen.N ? wzdluz : null })),
+  };
+}

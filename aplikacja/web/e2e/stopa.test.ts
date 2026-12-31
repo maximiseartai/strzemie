@@ -85,7 +85,7 @@ test('zadanie z Wrocławia: słup przebija stopę bliżej, niż sprawdza rozwią
   const e = await zapisana(page, serwer);
   expect(e.stopa.stopnie).toHaveLength(1);
   expect(e.stopa.stopnie[0]!.h).toBeGreaterThan(0.65);
-  expect(e.sily[0]!.sily).toEqual({ rodzaj: 'obliczeniowe', razem: { V: 4463, H: { L: 3.48, B: 3.48 }, M: { L: 12.6, B: 12.6 } } });
+  expect(e.sily![0]!.sily).toEqual({ rodzaj: 'obliczeniowe', razem: { V: 4463, H: { L: 3.48, B: 3.48 }, M: { L: 12.6, B: 12.6 } } });
 });
 
 test('siła w ręku odsuwa się od środka, część stopy się odrywa, a cofnięcie to jeden krok', async ({ page, serwer }) => {
@@ -98,7 +98,7 @@ test('siła w ręku odsuwa się od środka, część stopy się odrywa, a cofni�
   await expect(rzut.getByText(/^odrywa się \d+%$/)).toBeVisible();
   await expect(odpowiedz(page)).toHaveText('Grunt nie wytrzyma nacisku');
   const { sily } = await zapisana(page, serwer);
-  const [{ sily: s }] = sily as [ElementStopa['sily'][number]];
+  const [{ sily: s }] = sily as [NonNullable<ElementStopa['sily']>[number]];
   if (s.rodzaj !== 'charakterystyczne') throw new Error();
   expect(s.stale.M.L).toBeGreaterThan(200);
   expect(s.stale.V).toBe(480);

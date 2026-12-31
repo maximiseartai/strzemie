@@ -9,8 +9,9 @@ import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, maPrzegub, miedzy, odle
 import { krokSiatki, plaszczyznaRobocza, poziomRoboczy, pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { bezZer, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useRysowanie, type Cel, type Zaznaczenie } from './stan.ts';
-import { wykresPretow } from './wykres.ts';
-import { jestObliczona, type WynikRamy } from './wynik.ts';
+import type { WMiejscu } from './obwiednia.ts';
+import { obwiedniaPretow, ukladPreta, wykresPretow } from './wykres.ts';
+import { jestObliczona, type Obliczona, type WynikRamy } from './wynik.ts';
 import css from './rysunek.module.css';
 
 interface Props {
@@ -18,20 +19,26 @@ interface Props {
   k: Kamera;
   r: Rozmieszczenie;
   wynik: WynikRamy;
+  /** Schemat pokazuje obciążenie razem z wykresem, a obwiednia sam wykres, bo obciążeń ma kilka naraz. */
+  zObciazeniem: boolean;
+  /** Miejsce, o którym mówią lista schematów i dymek. */
+  miejsce: WMiejscu | null;
   telefon: boolean;
   szer: number;
   wys: number;
 }
 
-/** Największa rzędna wykresu na konstrukcji, px. */
-export const RZEDNA = 44;
+/** Największa rzędna wykresu na konstrukcji, px. Obwiednia ma dwie krzywe, więc dostaje więcej miejsca, żeby się nie zlały. */
+export const rzedna = (u: Pick<Uklad, 'obwiednia'>, telefon: boolean): number => (u.obwiednia ? (telefon ? 30 : 68) : 44);
 
-export function Nakladka({ u, k, r, wynik, telefon, szer, wys }: Props) {
+export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer, wys }: Props) {
   const zaznaczone = useRysowanie((s) => s.zaznaczone);
   const wykres = useRysowanie((s) => s.wykres);
   const otwierany = useRysowanie((s) => s.otwierany);
   if (otwierany !== null) return null;
-  const linie_ = wykres && jestObliczona(wynik) ? wykresPretow(u, wynik, k, wykres, RZEDNA, 'najwieksza') : [];
+  const wysokosc = rzedna(u, telefon);
+  const linie_ = !wykres || !jestObliczona(wynik) ? [] : wynik.obwiednia ? obwiedniaPretow(u, wynik, wynik.obwiednia, k, wykres, wysokosc) : wykresPretow(u, wynik, k, wykres, wysokosc, zObciazeniem ? 'wszystkie' : 'najwieksza');
+  const obciazenia = zObciazeniem || !wykres;
   return (
     <svg className={css.nakladka} width={szer} height={wys} aria-hidden>
       <Siatka u={u} k={k} telefon={telefon} szer={szer} wys={wys} />
@@ -40,10 +47,11 @@ export function Nakladka({ u, k, r, wynik, telefon, szer, wys }: Props) {
       {/* Wykres, wymiary i strzałki biegłyby przez siebie, więc przy wykresie zostają same podpory. */}
       {wykres ? null : <Wymiary r={r} />}
       <Podpory r={r} />
-      {wykres ? null : <Obciazenia r={r} zaznaczone={zaznaczone} />}
+      {obciazenia ? <Obciazenia r={r} zaznaczone={zaznaczone} /> : null}
       {linie_.flatMap((w) => w.podpisy.map((p) => <text key={`${w.pret}${p.x}`} className={css.rzedna} x={p.x} y={p.y} textAnchor={p.kotwica}>{p.tekst}</text>))}
       <Wezly u={u} k={k} r={r} zaznaczone={zaznaczone} telefon={telefon} />
-      {wykres ? null : <Podpisy r={r} zaznaczone={zaznaczone} />}
+      {obciazenia ? <Podpisy r={r} zaznaczone={zaznaczone} bezWymiarow={wykres !== null} /> : null}
+      {miejsce && jestObliczona(wynik) && wynik.obwiednia && wykres ? <Wskazanie u={u} k={k} w={wynik} m={miejsce} wysokosc={wysokosc} /> : null}
       <Pioro u={u} k={k} telefon={telefon} />
     </svg>
   );
@@ -88,8 +96,8 @@ const Obciazenia = memo(function Obciazenia({ r, zaznaczone }: { r: Rozmieszczen
   ));
 });
 
-const Podpisy = memo(function Podpisy({ r, zaznaczone }: { r: Rozmieszczenie; zaznaczone: Zaznaczenie | null }) {
-  return r.podpisy.map((p) => (p.ukryty ? null : (
+const Podpisy = memo(function Podpisy({ r, zaznaczone, bezWymiarow }: { r: Rozmieszczenie; zaznaczone: Zaznaczenie | null; bezWymiarow: boolean }) {
+  return r.podpisy.map((p) => (p.ukryty || (bezWymiarow && p.cel.co === 'wymiar') ? null : (
     <text
       key={p.klucz} className={p.cel.co === 'wymiar' ? css.wymiar : css.wartosc} x={p.x} y={p.y} textAnchor={p.kotwica}
       data-wybrane={(p.cel.co === 'wartosc' && jestZaznaczone(zaznaczone, 'obciazenie', p.cel.id)) || undefined}
@@ -98,6 +106,12 @@ const Podpisy = memo(function Podpisy({ r, zaznaczone }: { r: Rozmieszczenie; za
     </text>
   )));
 });
+
+/** Rzędna, o której mowa: kreska od pręta do wykresu i kropka na nim. */
+export function Wskazanie({ u, k, w, m: { gdzie, sila }, wysokosc }: { u: Uklad; k: Kamera; w: Obliczona; m: WMiejscu; wysokosc: number }) {
+  const { stopa, szczyt } = ukladPreta(u, k, sila.nr, gdzie.co, Math.abs(w.naj[gdzie.co].wartosc), wysokosc).punkt(gdzie.x, sila.wartosc);
+  return <g className={css.wskazanie}><line {...od(stopa, szczyt)} /><circle cx={szczyt[0]} cy={szczyt[1]} r={4} /></g>;
+}
 
 function Wezly({ u, k, r, zaznaczone, telefon }: { u: Uklad; k: Kamera; r: Rozmieszczenie; zaznaczone: Zaznaczenie | null; telefon: boolean }) {
   const kursor = useRysowanie((s) => (s.ciagnie || s.od ? null : s.kursor));

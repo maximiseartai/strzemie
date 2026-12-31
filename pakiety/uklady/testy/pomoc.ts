@@ -46,7 +46,7 @@ export function uklad({ wezly, prety, obciazenia = [], typy = [{}], reszta = {} 
     przekroje: typy.map((t, i) => ({ id: String(i + 1), rodzaj: 'sztywnosc', EI, ...t })),
     przypadki: [...new Set(['P', ...lista.map((o) => o.przypadek)])].map((id) => ({ id, nazwa: id, dzialanie: 'G' })),
     obciazenia: lista, ...reszta,
-  } satisfies Record<keyof Omit<Uklad, 'scinanie' | 'zapis' | 'laczniki' | 'kombinacje' | 'elementy'>, unknown>);
+  } satisfies Record<keyof Omit<Uklad, 'scinanie' | 'zapis' | 'laczniki' | 'kombinacje' | 'obwiednia' | 'elementy'>, unknown>);
 }
 
 export function policz(u: Uklad): Policzony {

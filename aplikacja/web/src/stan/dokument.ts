@@ -10,7 +10,7 @@ import {
 } from './powierzchnia.ts';
 import { cofnij, otworzProjekt, ponow, potwierdzZapis, useProjekt, zakonczGest, zmienProjekt, type Zrodlo } from './projekt.ts';
 import { cofnijTeczke, otworzTeczke, ponowTeczke, potwierdzZapisTeczki, useTeczka, zakonczGestTeczki, zamknijTeczke, zmienTeczke } from './teczka.ts';
-import { cofnijUklad, otworzUklad, ponowUklad, potwierdzZapisUkladu, useUklad, zakonczGestUkladu, zamknijUklad, zmienUklad } from './uklad.ts';
+import { cofnijUklad, otworzUklad, ponowUklad, potwierdzZapisUkladu, stopaNaEkranie, useUklad, zakonczGestUkladu, zamknijUklad, zmienUklad } from './uklad.ts';
 
 export type { Tresc };
 /** To, co da się rozwiązać jak zadanie z mechaniki. Strop, ściana ani płyta nim nie są. */
@@ -58,9 +58,7 @@ export const naEkranieUklad = (): boolean => {
   const { uklad, pret } = useUklad.getState();
   return uklad !== null && pret === null;
 };
-/** Stopa jest osobnym dokumentem z kawałkiem słupa, więc wystarczy, że w nim jest. */
-export const jestStopa = (u: Uklad | null): boolean => u?.elementy?.some((e) => e.rodzaj === 'stopa') ?? false;
-export const useNaEkranieStopa = (): boolean => useUklad((s) => jestStopa(s.uklad));
+export const useNaEkranieStopa = (): boolean => useUklad((s) => stopaNaEkranie(s) !== null);
 export const useNaEkranieUklad = (): boolean => useUklad((s) => s.uklad !== null && s.pret === null);
 /** Strop na ekranie. Otwarte żebro albo płyta to na ekranie belka, a słup i stopa mają własne ekrany. */
 export const naEkranieStrop = (): boolean => { const { pret, zeStropu } = useUklad.getState(); return useTeczka.getState().teczka !== null && pret === null && zeStropu === null; };

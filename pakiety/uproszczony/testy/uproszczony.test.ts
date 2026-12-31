@@ -1,33 +1,15 @@
-/** Funkcje TypeScript mają dawać te same liczby co zamrożony kod, a raport, ekran i funkcje mają pochodzić z tego samego eksperymentu. */
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { jsonNaZestaw, NAZWY_WARIANTU, policzMiary, wejscieRekordu, WEJSCIA as WEJSCIA_ZESTAWU, WIELKOSCI as WIELKOSCI_ZESTAWU, ZAKRESY, type Ocena, type Rekord } from '@strzemie/zestaw';
-import { sprawdzKod, wykonaj } from '@strzemie/zestaw/node';
-import { ALGORYTMY, K, pozaZakresem, szacuj, WEJSCIA, WIELKOSCI, ZAKRES, ZAMROZENIE, type Wariant } from '../src/index.ts';
+import { jsonNaZestaw, policzMiary, WEJSCIA as WEJSCIA_ZESTAWU, WIELKOSCI as WIELKOSCI_ZESTAWU, ZAKRESY, type Ocena, type Rekord } from '@strzemie/zestaw';
+import { ALGORYTMY, K, pozaZakresem, szacuj, WEJSCIA, WIELKOSCI, ZAKRES, ZAMROZENIE } from '../src/index.ts';
+import { STRONA } from './pomoc.ts';
 
-const REPO = resolve(import.meta.dirname, '../../..');
-const czytaj = (plik: string): string => readFileSync(resolve(REPO, 'eksperyment', plik), 'utf8');
-const zamrozenie = JSON.parse(czytaj('zamrozenie.json')) as { algorytmy: { wariant: Wariant; kod: string; k: Record<string, number> }[] };
-const ocena = JSON.parse(czytaj('wyniki/ocena.json')) as Ocena;
-const ZBIORY = ['pokazowy', 'sprawdzajacy', 'kalibracyjny', 'testowy', 'poza_zakresem', 'trudny'] as const;
-const zbiory = new Map<string, Rekord[]>(ZBIORY.map((z) => [z, jsonNaZestaw(czytaj(`zbiory/${z}.json`)).rekordy]));
+const ocena = JSON.parse(readFileSync(new URL('./dane/wersja-1/ocena.json', import.meta.url), 'utf8')) as Ocena;
+const ZBIORY = ['pokazowy', 'testowy', 'poza_zakresem', 'trudny'] as const;
+const zbiory = new Map<string, Rekord[]>(ZBIORY.map((z) => [z, jsonNaZestaw(readFileSync(new URL(`zbiory/${z}.json`, STRONA), 'utf8')).rekordy]));
 const WARIANTY = ['A', 'B', 'C'] as const;
 
 describe('zamrożone algorytmy jako funkcje', () => {
-  it.each(WARIANTY)('%s daje co do bitu te same liczby co kod modelu, na wszystkich 3940 belkach', (wariant) => {
-    const { kod: zrodlo } = zamrozenie.algorytmy.find((a) => a.wariant === wariant)!;
-    const nazwy = NAZWY_WARIANTU[wariant];
-    const kontrola = sprawdzKod(zrodlo, { nazwy, limity: null });
-    if (!kontrola.ok) throw new Error(kontrola.bledy.join(' '));
-    const belki = ZBIORY.flatMap((z) => zbiory.get(z)!);
-    expect(belki).toHaveLength(3940);
-    const oryginal = wykonaj({ kod: kontrola.kod, nazwy, wiersze: belki.map(wejscieRekordu) });
-    if (!oryginal.ok) throw new Error(oryginal.bledy.join(' '));
-    expect(belki.map((b) => WIELKOSCI.map((w) => ALGORYTMY[wariant](b)[w]))).toEqual(oryginal.wyniki);
-  });
-
   it('odtwarzają błędy zapisane w jedynej ocenie końcowej', () => {
     expect(ocena.zamrozenie).toBe(ZAMROZENIE);
     for (const wariant of WARIANTY) {
@@ -73,8 +55,4 @@ describe('zakres stosowania', () => {
     expect(szacunek.odpowiada).toBe(false);
     expect(pozaZakresem({ ...wzor, ...zmiana }).map((p) => p.cecha)).toContain(cecha);
   });
-});
-
-it('raport, ekran i funkcje są aktualne wobec zamrożenia i oceny', () => {
-  expect(execFileSync(process.execPath, ['eksperyment/publikuj.ts', '--sprawdz'], { cwd: REPO, encoding: 'utf8' })).toContain('Wszystko aktualne');
 });

@@ -6,11 +6,11 @@ import {
   geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Tablica, type WynikAnalizy,
 } from '@strzemie/silnik';
 import {
-  katyKierunku, kierunekSily, osiePreta, policzUklad, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
+  katyKierunku, kierunekSily, osiePreta, parametryWRamie, policzUklad, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
 } from '@strzemie/uklady';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
-  czesciObciazenia, dlugosc, gabaryt, jestPionowy, jestZelbetowy, konce, nazwaPreta, nowyId, pret, rola, uporzadkuj, ustawBeton, ustawKsztalt, wezel, wWezle, zCiezarem, zPrzypadkiem,
+  czesciObciazenia, dlugosc, gabaryt, jestPionowy, jestZelbetowy, konce, nazwaPreta, nowyId, pret, rola, uporzadkuj, ustawBeton, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
 } from './uklad.ts';
 
 export const daSieOtworzyc = (u: Uklad, p: Pret): boolean => jestZelbetowy(u, p) && rola(u, p) === 'rygiel';
@@ -136,7 +136,7 @@ export function belkaZPreta(u: Uklad, id: string): Projekt {
       ...(e.przyrostGraniczny !== undefined && { przyrostGraniczny: e.przyrostGraniczny }), ...(p.obrot && { obrot: p.obrot }),
     },
     przekroj: s.ksztalt, materialy: { ...beton, stalPodluzna: e.stalPodluzna, stalStrzemion: e.stalStrzemion }, srodowisko: { ...e.srodowisko, wiekObciazenia: wiek },
-    zbrojenie: doKonca(e.zbrojenie, L), ...(e.pozar && { pozar: e.pozar }), parametry: e.parametry,
+    zbrojenie: doKonca(e.zbrojenie, L), ...(e.pozar && { pozar: e.pozar }), parametry: parametryWRamie(u, e.parametry),
     // Na pochyłym pręcie ciężar działa ukośnie do przekroju, a belka zna go tylko prosto w dół.
     ciezarWlasny: ciezar && poziomy,
     obciazenia: [...wlasne, ...(ciezar && !poziomy ? [ciezarPochyly(beton.ciezar, s.ksztalt, L, osie)] : []), ...zRamy(u, id, L, lewy, prawy)],
@@ -186,7 +186,7 @@ function zBelki(u0: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
     id: e.id, rodzaj: 'belka', prety: [id], stalPodluzna, stalStrzemion, srodowisko, zbrojenie, parametry: po.parametry, ...(po.pozar && { pozar: po.pozar }),
     ...(stezonaZBoku !== undefined && { stezonaZBoku }), ...(strzalkaOdwrotna !== undefined && { strzalkaOdwrotna }), ...(przyrostGraniczny !== undefined && { przyrostGraniczny }),
   };
-  let u: Uklad = { ...u0, elementy: [...(u0.elementy ?? []).filter((q) => q.id !== e.id), element] };
+  let u: Uklad = zParametrami({ ...u0, elementy: [...(u0.elementy ?? []).filter((q) => q.id !== e.id), element] }, przed.parametry, po.parametry);
   if (JSON.stringify(po.przekroj) !== JSON.stringify(przed.przekroj)) u = ustawKsztalt(u, new Set([id]), po.przekroj);
   if (JSON.stringify([beton, wiek]) !== JSON.stringify([bezStali(przed), przed.srodowisko.wiekObciazenia])) u = ustawBeton(u, id, { rodzaj: 'beton', ...beton, wiek });
   if (po.ciezarWlasny !== przed.ciezarWlasny) u = zCiezarem(u, po.ciezarWlasny);
@@ -208,7 +208,9 @@ function zObciazeniami(u: Uklad, id: string, przed: Projekt, po: Projekt): Uklad
   for (const o of jest) {
     if (zostaly.has(o.id)) continue;
     const { dzialanie, nazwa, ...reszta } = o;
-    const s = zPrzypadkiem(nowy, dzialanie, 'obustronne' in o && o.obustronne);
+    // Poprawione obciążenie zostaje w swoim schemacie. Dwa układy śniegu mają to samo pochodzenie, więc samo pochodzenie nie wystarczy.
+    const swoj = u.przypadki.find((p) => p.id === u.obciazenia.find((q) => q.id === o.id)?.przypadek);
+    const s = swoj?.dzialanie === dzialanie ? { u: nowy, id: swoj.id } : zPrzypadkiem(nowy, dzialanie, 'obustronne' in o && o.obustronne);
     if ('obustronne' in reszta) delete reszta.obustronne;
     const zKierunkiem = o.rodzaj === 'sila' || o.rodzaj === 'liniowe' || o.rodzaj === 'moment';
     nowy = { ...s.u, obciazenia: [...s.u.obciazenia, { ...reszta, ...(nazwa !== NAZWY[o.rodzaj] && { nazwa }), przypadek: s.id, prety: [id], ...(zKierunkiem && pochyly && { wzgledem: 'preta' }) } as ObciazenieUkladu] };
@@ -254,6 +256,8 @@ function silyZRamy(u: Uklad, id: string, belka: Projekt): Przypadek[] | null {
   return przypadki.some((p) => p.idObciazenia === ID_CIEZARU_WLASNEGO) ? przypadki : [{ ...przypadki[0]!, ...zlozStan([przypadki[0]!], [0]), idObciazenia: ID_CIEZARU_WLASNEGO, dzialanie: 'G', przeslo: null }, ...przypadki];
 }
 
+const bezPodluznej = (p: Przypadek): Przypadek => ({ ...p, sily: { ...p.sily, N: null } });
+
 // ---------------------------------------------------------------- dla widoków belki
 
 export interface Rygiel {
@@ -271,7 +275,9 @@ export interface Rygiel {
 export function rygielRamy(u0: Uklad, id: string): Rygiel {
   const poczatek = belkaZPreta(u0, id);
   const uklady = new WeakMap<Projekt, Uklad>();
+  // Próba zgina belkę tylko w pionie, więc bada pręt bez siły podłużnej z ramy, także tej z kombinacji.
   const proby = new WeakMap<Projekt, Projekt>();
+  const doZbadania = new WeakSet<Projekt>();
   const nazwa = nazwaPreta(u0, pret(u0, id));
   const doUkladu = (belka: Projekt): Uklad => {
     let u = uklady.get(belka);
@@ -281,16 +287,17 @@ export function rygielRamy(u0: Uklad, id: string): Rygiel {
   const p = pret(u0, id);
   const slupy = new Map([p.od, p.do].map((w) => [w, slupyWezla(u0, w, p)]));
   const zespolony = [p.od, p.do].every((w) => wezel(u0, w).podpora === undefined);
-  const N = (belka: Projekt) => belka.obciazenia.find((o) => o.id === idZRamy('N'));
   const zUkladu = (u: Uklad): Projekt => (u === u0 ? poczatek : belkaZPreta(u, id));
   return {
     nazwa, poczatek, doUkladu, zUkladu,
-    sily: (belka) => silyZRamy(doUkladu(belka), id, belka),
+    sily: (belka) => { const sily = silyZRamy(doUkladu(belka), id, belka); return doZbadania.has(belka) ? (sily?.map(bezPodluznej) ?? null) : sily; },
     doProby: (belka) => {
-      const sila = N(belka);
-      if (!sila) return belka;
+      if (doZbadania.has(belka)) return belka;
       let bez = proby.get(belka);
-      if (!bez) proby.set(belka, (bez = { ...belka, obciazenia: belka.obciazenia.filter((o) => o !== sila) }));
+      if (!bez) {
+        proby.set(belka, (bez = { ...belka, obciazenia: belka.obciazenia.filter((o) => o.id !== idZRamy('N')) }));
+        doZbadania.add(bez);
+      }
       return bez;
     },
     popraw: (w) => (w.ok && zespolony ? { ...w, analiza: { ...w.analiza, sprawdzenia: w.analiza.sprawdzenia.filter((s) => s.id !== 'odrywanie' && s.id !== 'docisk') } } : w),

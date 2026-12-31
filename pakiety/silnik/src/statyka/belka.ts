@@ -53,6 +53,16 @@ export interface Przypadek extends StanSprezysty {
    * Brak = działa tylko w jedną stronę.
    */
   zwrot?: 1 | -1;
+  /**
+   * Schematy z tą samą grupą wykluczają się, jak trzy układy śniegu na jednym dachu. Działa najwyżej jeden i zawsze w całości.
+   * Brak = o obciążeniu kombinacja decyduje osobno.
+   */
+  grupa?: string;
+  /**
+   * Ta sama konstrukcja policzona inaczej, na przykład krzywa w prawo. W jednym układzie działają tylko przypadki jednej wersji. Pierwsza
+   * na liście jest podstawowa i tylko ją bierze użytkowalność. Brak = przypadek należy do każdej wersji.
+   */
+  wersja?: string;
   /** Poprzedni przypadek na liście z siłami w bok i skręcaniem o przeciwnych znakach, a zginanie w pionie ma ten sam. Pozwala przejść oba naraz. */
   lustro?: true;
 }

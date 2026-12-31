@@ -209,3 +209,58 @@ for (const na of ['Klocki', 'Rdzeń', 'Naprężenia'] as const) {
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((w) => w.html.slice(0, 160)).join(' | ')}`)).toEqual([]);
   });
 }
+
+test('pręt ściskany: dwie płaszczyzny, Euler albo Tetmajer-Jasiński i droga do siły krytycznej', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Ściskanie i wyboczenie' }).click();
+  const karta = page.getByRole('region', { name: 'Ściskanie osiowe' });
+  // Teownik z dwóch prostokątów 20 na 60: I_z = 40 cm⁴, A = 24 cm², więc i_z = 1,291 cm i λ_z = 300 / 1,291.
+  await expect(karta.getByRole('heading')).toHaveText(/^Wyboczy się wokół osi z przy sile 92,12\skN$/);
+  await expect(karta.getByRole('listitem')).toHaveCount(7);
+  await expect(karta).toContainText('Naprężenie krytyczne, Euler');
+  await expect(karta.getByRole('textbox', { name: 'Granica proporcjonalności, MPa' })).toHaveValue('200');
+  const dostepnosc = await new AxeBuilder({ page }).include('section[aria-label="Ściskanie osiowe"]').analyze();
+  expect(dostepnosc.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
+  await karta.getByRole('textbox', { name: 'Długość L, m' }).fill('1');
+  await page.keyboard.press('Enter');
+  await expect(karta).toContainText('Naprężenie krytyczne, Tetmajer-Jasiński');
+  // Utwierdzenie w słabszej płaszczyźnie przenosi wyboczenie do drugiej.
+  await karta.getByRole('combobox', { name: 'Końce, wokół osi z' }).click();
+  await page.getByRole('option', { name: 'Dwa utwierdzenia, μ = 0,5' }).click();
+  await expect(karta.getByRole('heading')).toHaveText(/wokół osi y/);
+  // Lista, która się zamyka, zasłania jeszcze przez chwilę następną.
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await karta.getByRole('combobox', { name: 'Końce, wokół osi y' }).click();
+  await page.getByRole('option', { name: 'Inna μ' }).click();
+  await karta.getByRole('textbox', { name: /^μ wokół osi y/ }).fill('0,2');
+  await page.keyboard.press('Enter');
+  await expect(karta.getByRole('heading')).toHaveText(/wokół osi z/);
+});
+
+test('zginanie ze skręcaniem: osiem punktów prostokąta, dwie części τ i wzory dla wybranego punktu', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Wyczyść' }).click();
+  await kafelek(page, 'Prostokąt').click();
+  for (const [nazwa, wartosc] of [['Szerokość, mm', '60'], ['Wysokość, mm', '120']] as const) {
+    await page.getByRole('textbox', { name: nazwa }).fill(wartosc);
+    await page.keyboard.press('Enter');
+  }
+  await patrz(page, 'Naprężenia');
+  // Na początku widać dwie siły, a reszta jest o jedno kliknięcie dalej.
+  await expect(page.getByRole('textbox', { name: 'Moment skręcający, kNm' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Wzdłuż, w bok i skręcanie' }).click();
+  for (const [nazwa, wartosc] of [['Siła rozciągająca, kN', '-40'], ['Moment w pionie, kNm', '3'], ['Moment w bok, kNm', '1'], ['Siła poprzeczna, kN', '12'], ['Moment skręcający, kNm', '0,8']] as const) {
+    await page.getByRole('textbox', { name: nazwa }).fill(wartosc);
+    await page.keyboard.press('Enter');
+  }
+  const tabela = page.getByRole('table', { name: 'Naprężenia w punktach, MPa' });
+  await expect(tabela.getByRole('row')).toHaveCount(9);
+  // C, prawe górne naroże: σ = 10·(−40/72 − 300/864·6 − 100/216·3), bez τ. D, środek prawego boku: τ_V = 1,5·12/72, τ_s = 80/(0,2459·12·36).
+  await expect(tabela.getByRole('row', { name: /^C/ }).getByRole('cell')).toHaveText(['\u221240,28', '0,00', '0,00', '40,28', '40,28']);
+  await expect(tabela.getByRole('row', { name: /^D/ }).getByRole('cell')).toHaveText(['\u221219,44', '2,50', '7,53', '21,31', '21,89']);
+  await tabela.getByRole('button', { name: 'D', exact: true }).click();
+  await page.getByRole('button', { name: 'Wzory i podstawienia' }).click();
+  await expect(page.getByRole('heading', { name: 'Punkt D z bliska' })).toBeVisible();
+  await expect(page.getByText('Wskaźnik na skręcanie')).toBeVisible();
+  await expect(page.getByText('106,2')).not.toHaveCount(0);
+});

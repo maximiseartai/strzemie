@@ -27,5 +27,5 @@ export function slowa(tresc: unknown): SlowaDokumentu {
 }
 
 /** Nazwa pliku bez znaków, których nie przyjmie Windows. */
-export const nazwaPliku = (nazwa: string, rozszerzenie: 'json' | 'csv' | 'dxf' | 'xlsx'): string =>
+export const nazwaPliku = (nazwa: string, rozszerzenie: 'json' | 'csv' | 'dxf' | 'xlsx' | 'pdf'): string =>
   `${nazwa.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim() || 'belka'}.${rozszerzenie}`;

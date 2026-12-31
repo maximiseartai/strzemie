@@ -22,7 +22,7 @@ interface Przyklad {
   status: 'zgodny' | 'blad_w_zrodle' | 'inna_konwencja' | 'dane_niepelne';
 }
 const { przyklady } = JSON.parse(
-  readFileSync(new URL('../../../research/dane/przyklady-sgu.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('./dane/przyklady-sgu.json', import.meta.url), 'utf8'),
 ) as { przyklady: Przyklad[] };
 
 const ES = 200_000;

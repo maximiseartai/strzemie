@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { nowyProjekt, zProjekt, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
+import { nowyProjekt, rozpietosciPrzesel, zProjekt, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
-  dodajObciazenie, dodajPodpore, dodajPrety, dodajStrzemiona, edytuj, usun, zakresPodpory, zmienDlugosc,
+  dodajObciazenie, dodajPodpore, dodajPrety, dodajStrzemiona, edytuj, usun, zakresPodpory, zmienDlugosc, zmienSwiatlo,
 } from '../src/dane/edycja.ts';
 import { grupaPola, miejsceUwagi, zaznaczeniePola } from '../src/dane/uwagi.ts';
 import { cofnij, otworzProjekt, useProjekt, zakonczGest } from '../src/stan/projekt.ts';
@@ -44,6 +44,47 @@ describe('zmiana długości belki', () => {
     expect(useProjekt.getState().projekt.belka.podpory.at(-1)!.x).toBe(12);
     cofnij();
     expect(useProjekt.getState().projekt.belka.dlugosc).toBe(6);
+  });
+});
+
+describe('rozpiętość ze światła', () => {
+  const belka = (szerokosci: number[]): Projekt => {
+    const p = nowyProjekt();
+    const [wzor] = p.belka.podpory;
+    p.przekroj = { ksztalt: 'prostokat', b: 300, h: 500 };
+    p.belka = { dlugosc: 5 * (szerokosci.length - 1), podpory: szerokosci.map((szerokosc, i) => ({ ...wzor!, id: 'ABC'[i]!, x: 5 * i, szerokosc })) };
+    return p;
+  };
+
+  // Przykłady z https://debug.pi.gr/Default.aspx?ch=518, belka o wysokości 500 mm.
+  it.each([[[250, 300], 3.7, 3.975], [[300, 400], 4, 4.35], [[400, 1000], 4, 4.45]] as const)('oparcia %j mm i światło %f m dają %f m', (oparcia, ln, leff) => {
+    const p = zmienSwiatlo(belka([...oparcia]), { przeslo: 0, ln });
+    expect(p.belka.dlugosc).toBeCloseTo(leff, 6);
+    expect(p.belka.podpory.map((s) => s.x)).toEqual([0, p.belka.dlugosc]);
+    const [q] = rozpietosciPrzesel(p);
+    expect(q!.ln).toBeCloseTo(ln, 6);
+    expect(q!.krok.wynik).toBeCloseTo(leff, 6);
+  });
+
+  it('zmiana jednego przęsła albo oparcia zostawia światła pozostałych i wszystko, co leży na nich', () => {
+    const start = { ...belka([250, 250, 250]), obciazenia: [sila('w pierwszym', 2), sila('w drugim', 7), sila('koniec', 10)] };
+    const swiatla = (p: Projekt) => rozpietosciPrzesel(p).map((q) => Number(q.ln.toFixed(4)));
+    expect(swiatla(start)).toEqual([4.75, 4.75]);
+    const dluzsze = zmienSwiatlo(start, { przeslo: 0, ln: 5.75 });
+    expect([swiatla(dluzsze), dluzsze.belka.podpory.map((s) => s.x), dluzsze.belka.dlugosc]).toEqual([[5.75, 4.75], [0, 6, 11], 11]);
+    const krotsze = zmienSwiatlo(start, { przeslo: 1, ln: 2.75 });
+    expect([swiatla(krotsze), krotsze.belka.podpory.map((s) => s.x)]).toEqual([[4.75, 2.75], [0, 5, 8]]);
+    const szersze = zmienSwiatlo(start, { podpora: 'B', szerokosc: 450 });
+    expect([swiatla(szersze), szersze.belka.podpory.map((s) => s.x), szersze.belka.podpory[1]!.szerokosc]).toEqual([[4.75, 4.75], [0, 5.1, 10.2], 450]);
+    for (const p of [dluzsze, krotsze, szersze]) {
+      expect(zProjekt.safeParse(p).success).toBe(true);
+      expect(polozenia(p).at(-1)).toBe(p.belka.dlugosc);
+    }
+  });
+
+  it('belka z rozpiętością ponad 60 m się nie zmienia', () => {
+    const p = belka([250, 250]);
+    expect(zmienSwiatlo(p, { przeslo: 0, ln: 60 })).toBe(p);
   });
 });
 

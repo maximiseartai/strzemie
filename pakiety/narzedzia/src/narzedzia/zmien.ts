@@ -8,7 +8,7 @@ import { kluczPropozycji, odczytajIdPropozycji, policzPropozycje } from '../prop
 import { BladNarzedzia, narzedzie, type Propozycje } from '../typ.ts';
 import { werdykt, zWerdykt } from '../wspolne.ts';
 
-const element = z.string().optional().describe('rygiel, słup ramy albo element stropu');
+const element = z.string().optional().describe('rygiel, słup albo stopa ramy, element stropu');
 const zDzialanie = z.discriminatedUnion('co', [
   z.object({ co: z.literal('ustaw'), element, gdzie: z.string().describe('ścieżka, na listach po id: przekroj.h, zbrojenie.prety.dol-1.srednica'), wartosc: z.unknown().describe('liczba, tekst, true, obiekt; null usuwa pole') }),
   z.object({ co: z.literal('dodaj'), element, rodzaj: z.string().describe('obciazenie, prety, podpora…'), dane: z.record(z.string(), z.unknown()).describe('pola podaje opis, pominięte dostają zwykłe wartości') }),

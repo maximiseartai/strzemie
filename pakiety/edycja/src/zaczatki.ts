@@ -2,8 +2,9 @@
 import { GOTOWE, wartosciStartowe, zbudujGotowy, type IdGotowego, type ParametrUkladu, type Uklad, type WartosciParametrow } from '@strzemie/uklady';
 import { dodajPret, dodajRozlozone, pustyUklad, uporzadkuj, type Punkt } from './uklad.ts';
 import { ustawPodpore } from './podpory.ts';
+import { PARAMETRY_RAMY, ramaProjektu } from './rama-projektu.ts';
 
-export type IdZaczatku = 'rama' | 'pietra' | 'kratownica' | 'luk' | 'rama3d' | 'ruszt';
+export type IdZaczatku = 'projekt' | 'rama' | 'pietra' | 'kratownica' | 'luk' | 'rama3d' | 'ruszt';
 
 interface Zaczatek {
   nazwa: string;
@@ -38,6 +39,7 @@ function luk({ rozpietosc, strzalka, prety, obciazenie }: Record<string, number>
 }
 
 export const ZACZATKI: Record<IdZaczatku, Zaczatek> = {
+  projekt: { nazwa: 'Rama z projektu', parametry: PARAMETRY_RAMY, start: Object.fromEntries(PARAMETRY_RAMY.map((p) => [p.klucz, p.start])), zbuduj: (w) => ramaProjektu(w as Record<string, number>) },
   rama: { nazwa: 'Rama', ...zSilnika('ramaPortalowa', ['rozpietosc', 'wysokosc', 'kalenica', 'podstawa', 'snieg', 'wiatr'], { rozpietosc: 6, wysokosc: 4, kalenica: 0, snieg: 20, wiatr: 3 }) },
   pietra: { nazwa: 'Rama piętrowa', ...zSilnika('ramaWielopietrowa', ['przesla', 'rozpietosc', 'pietra', 'wysokosc', 'uzytkowe', 'wiatr'], { ramy: 1 }) },
   kratownica: { nazwa: 'Kratownica', ...zSilnika('kratownica', ['rodzaj', 'rozpietosc', 'wysokosc', 'pola', 'sila'], { rozpietosc: 12, wysokosc: 1.5 }) },

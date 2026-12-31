@@ -4,7 +4,7 @@ import { ZPowrotem } from '../dane/pola.tsx';
 import { zapis } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from '../uklad/Pola.tsx';
-import { stopaZ, zmienElement } from '@strzemie/edycja/stopa';
+import { parametryStopy, stopaZ, zmienElement, zmienParametry } from './model.ts';
 import { NAZWY_WSPOLCZYNNIKOW, WSPOLCZYNNIKI } from './opis.ts';
 import { SKAD_WSPOLCZYNNIKI } from './slowa.ts';
 import css from '../powloka/norma.module.css';
@@ -13,7 +13,9 @@ import cssPaska from '../uklad/pasek.module.css';
 const PARAMETRY = [['gammaGsup', 'Stałe, gdy szkodzą'], ['gammaGinf', 'Stałe, gdy pomagają'], ['gammaQ', 'Zmienne'], ['ksi', 'Redukcja ξ w 6.10b'], ['gammaC', 'Beton'], ['gammaS', 'Stal']] as const satisfies readonly (readonly [keyof Parametry, string])[];
 
 export default function NormaStopy() {
-  const e = stopaZ(useUklad((s) => s.uklad)!);
+  const uklad = useUklad((s) => s.uklad)!;
+  const e = stopaZ(uklad);
+  const parametry = parametryStopy(uklad);
   const opcje = { ...OPCJE_STOPY, ...e.opcje } as OpcjeStopy;
   const wspolczynniki = { ...WSPOLCZYNNIKI_GRUNTU_PL, ...e.wspolczynniki } as WspolczynnikiGruntu;
   const zmienOpcje = (zmiana: Partial<OpcjeStopy>) => zmienUklad((u) => zmienElement(u, { opcje: { ...stopaZ(u).opcje, ...zmiana } }));
@@ -34,10 +36,10 @@ export default function NormaStopy() {
       ))}
       <p className={cssPaska.dopisek}>{SKAD_WSPOLCZYNNIKI}</p>
       <h3>Obciążenia i materiały</h3>
-      <PoleWyboruUkladu nazwa="Kombinacja" wartosc={e.parametry.kombinacja} opcje={[{ wartosc: '6.10ab', etykieta: '6.10a i 6.10b' }, { wartosc: '6.10', etykieta: '6.10' }]} onZmiana={(kombinacja) => zmienUklad((u) => zmienElement(u, { parametry: { ...stopaZ(u).parametry, kombinacja } }))} />
+      <PoleWyboruUkladu nazwa="Kombinacja" wartosc={parametry.kombinacja} opcje={[{ wartosc: '6.10ab', etykieta: '6.10a i 6.10b' }, { wartosc: '6.10', etykieta: '6.10' }]} onZmiana={(kombinacja) => zmienUklad((u) => zmienParametry(u, { kombinacja }))} />
       {PARAMETRY.map(([k, nazwa]) => (
-        <ZPowrotem key={k} zmienione={e.parametry[k] !== PARAMETRY_PL[k]} domyslna={zapis(PARAMETRY_PL[k], 2)} onPowrot={() => zmienUklad((u) => zmienElement(u, { parametry: { ...stopaZ(u).parametry, [k]: PARAMETRY_PL[k] } }))}>
-          <PoleUkladu nazwa={nazwa} jednostka="" krok={0.05} miejsca={2} min={0.5} max={3} wartosc={e.parametry[k]} zmien={(u, v) => zmienElement(u, { parametry: { ...stopaZ(u).parametry, [k]: v } })} />
+        <ZPowrotem key={k} zmienione={parametry[k] !== PARAMETRY_PL[k]} domyslna={zapis(PARAMETRY_PL[k], 2)} onPowrot={() => zmienUklad((u) => zmienParametry(u, { [k]: PARAMETRY_PL[k] }))}>
+          <PoleUkladu nazwa={nazwa} jednostka="" krok={0.05} miejsca={2} min={0.5} max={3} wartosc={parametry[k]} zmien={(u, v) => zmienParametry(u, { [k]: v })} />
         </ZPowrotem>
       ))}
     </div>

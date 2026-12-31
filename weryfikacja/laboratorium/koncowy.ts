@@ -13,8 +13,7 @@ import { ocen, porownaj, przedzial } from './miarka/ocena.ts';
 import { zBadanie } from './miarka/odlozone.ts';
 import { przewidz } from './miarka/przewidywanie.ts';
 
-const { values: opcje, positionals: [sciezka] } = parseArgs({ allowPositionals: true, options: { zapisz: { type: 'string' }, przed: { type: 'string' } } });
-if (!sciezka) throw new Error('Podaj plik ze zbiorem odłożonym.');
+const { values: opcje, positionals: [sciezka = plikDanych('zbior-odlozony.json')] } = parseArgs({ allowPositionals: true, options: { zapisz: { type: 'string' }, przed: { type: 'string' } } });
 const tresc = readFileSync(sciezka);
 const { sha256 } = z.object({ sha256: z.string() }).parse(JSON.parse(readFileSync(plikDanych('zbior-zapieczetowany.json'), 'utf8')));
 if (createHash('sha256').update(tresc).digest('hex') !== sha256) throw new Error('To nie jest zbiór odłożony: skrót pliku się nie zgadza.');

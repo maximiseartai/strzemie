@@ -11,15 +11,18 @@ import { Przycisk } from '../ui/index.tsx';
 import { CZESCI, mieszanka, utworzBryle, type Bryla, type WygladPreta } from './bryla.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
 import { przybliz, useKamera, zUkosa } from './kamera.ts';
-import { Nakladka } from './Nakladka.tsx';
+import { DymekKombinacji } from './DymekKombinacji.tsx';
+import { Nakladka, rzedna } from './Nakladka.tsx';
+import type { Obwiednie } from './obwiednia.ts';
 import { wymiar } from '@strzemie/edycja/podpory';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { rozmiesc } from './rozmieszczenie.ts';
 import { rysowanie, useRysowanie, ustaw } from './stan.ts';
 import { jestCalosc, odjedzOdPreta, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce } from './widok.ts';
 import { dalej, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
+import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
-import { jestObliczona, powiekszenie, WYCHYLENIE, wynikRamy, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
+import { jestObliczona, naRysunku, powiekszenie, WYCHYLENIE, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
 import { otworzPretRamy } from './otworz.ts';
 import css from './rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
@@ -32,8 +35,10 @@ export interface Zaslonieta {
 }
 
 export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boolean }) {
-  const u = useUklad((s) => s.uklad)!;
-  const wynik = wynikRamy(u);
+  const dokument = useUklad((s) => s.uklad)!;
+  const { co, wynik } = useWidziany(dokument);
+  const u = naRysunku(dokument, co);
+  const miejsce = useKombinacja(dokument, wynik);
   const k = useKamera();
   const ref = useRef<HTMLDivElement>(null);
   const [{ szer, wys }, ustawRozmiar] = useState({ szer: 0, wys: 0 });
@@ -64,16 +69,17 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
     };
   }, [telefon]);
 
+  const zLegenda = useRysowanie((s) => s.kolory !== null);
   // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
   const gotowy = useRef(false);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ lewo: zaslonieteLewo, prawo: szer - zaslonietePrawo, gora: 0, dol: wys - zaslonietyDol - (telefon ? LEGENDA : 0) }, telefon);
+    ustawMiejsce({ lewo: zaslonieteLewo, prawo: szer - zaslonietePrawo, gora: 0, dol: wys - zaslonietyDol - (telefon && zLegenda ? LEGENDA : 0) }, telefon);
     // Zmiana wysokości paska w trakcie rysowania nie może ruszyć obrazu, w który ktoś właśnie celuje.
     if (gotowy.current && rysowanie().narzedzie === 'pret') podjedzGdyTrzeba();
     else pokazCalosc((!gotowy.current && !odjedzOdPreta()) || krawedzWReku);
     gotowy.current = true;
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, zLegenda]);
 
   // Skala ugięcia stoi, dopóki coś jest w ręku.
   useLayoutEffect(() => { if (!wReku) ustaw({ skala: powiekszenie(u, wynik) }); }, [u, wynik, wReku]);
@@ -83,7 +89,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt konstrukcji.
   return (
     <div
-      ref={ref} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(u)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie ?? undefined} data-ciagnie={ciagnie || undefined} data-kursor={useKursor(u, telefon)}
+      ref={ref} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(dokument)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie ?? undefined} data-ciagnie={ciagnie || undefined} data-kursor={useKursor(u, telefon)}
       {...GESTY}
       onDoubleClick={(e) => {
         if (rysowanie().narzedzie === 'pret') return ustaw({ od: null, cel: null });
@@ -95,8 +101,9 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
       }}
     >
       {szer > 0 ? <Bryly u={u} wynik={wynik} szer={szer} wys={wys} /> : null}
-      <Nakladka u={u} k={k} r={r} wynik={wynik} telefon={telefon} szer={szer} wys={wys} />
+      <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} telefon={telefon} szer={szer} wys={wys} />
       <PoleWpisu />
+      {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, telefon)} uGory={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => { ustaw({ widok: rysowanie().widok }); pokazCalosc(); }}>Cała konstrukcja</Przycisk></div>}
       {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} telefon={telefon} /></div> : null}
     </div>
@@ -121,16 +128,31 @@ const SPOKOJNY = mieszanka('var(--tekst)', 'var(--tlo)', 0.85);
 /** Kolor pręta: moment jedną rampą, a siła podłużna dwoma kolorami, bo ściskanie i rozciąganie to co innego. */
 function kolorPreta(w: Obliczona, nr: number, co: Wielkosc | null): WygladPreta['kolor'] {
   if (co === null || Math.abs(w.naj[co].wartosc) < 1e-6) return () => BEZ_KOLORU;
+  if (w.obwiednia) return kolorObwiedni(w.obwiednia, nr, co, Math.abs(w.naj[co].wartosc));
   const wartosci = [naDlugosci(w.policzony, w.teraz, nr, co, CZESCI), ...(co === 'N' ? [] : [naDlugosci(w.policzony, w.teraz, nr, co === 'M' ? 'Mbok' : 'Vbok', CZESCI)])];
   const naj = Math.abs(w.naj[co].wartosc);
   return (t) => {
     const i = Math.round(t * CZESCI);
     const v = co === 'N' ? wartosci[0]![i]! / naj : Math.max(...wartosci.map((q) => Math.abs(q[i]!))) / naj;
-    if (co === 'N') return Math.abs(v) < 1e-3 ? SPOKOJNY : mieszanka(SPOKOJNY_TON, v < 0 ? 'var(--sciskanie)' : 'var(--rozciaganie)', 0.3 + 0.7 * Math.abs(v));
-    return v < 0.5 ? mieszanka('var(--dane-1)', 'var(--dane-2)', 2 * v) : mieszanka('var(--dane-2)', 'var(--dane-3)', 2 * v - 1);
+    return co === 'N' ? zeZnakiem(v) : naRampie(v);
   };
 }
 const SPOKOJNY_TON = 'var(--tlo)';
+const naRampie = (v: number): string => (v < 0.5 ? mieszanka('var(--dane-1)', 'var(--dane-2)', 2 * v) : mieszanka('var(--dane-2)', 'var(--dane-3)', 2 * v - 1));
+const zeZnakiem = (v: number): string => (Math.abs(v) < 1e-3 ? SPOKOJNY : mieszanka(SPOKOJNY_TON, v < 0 ? 'var(--sciskanie)' : 'var(--rozciaganie)', 0.3 + 0.7 * Math.abs(v)));
+
+/** Kolor mówi o większej z dwóch wartości, bo na nią wymiaruje się przekrój. */
+function kolorObwiedni(o: Obwiednie, nr: number, co: Wielkosc, naj: number): WygladPreta['kolor'] {
+  const { x, sily } = o.prety[nr]!;
+  const { min, max } = sily[co]!;
+  const L = x[x.length - 1]!;
+  return (t) => {
+    let i = 0;
+    while (i < x.length - 1 && x[i]! < t * L) i++;
+    const v = Math.abs(min[i]!) > Math.abs(max[i]!) ? min[i]! : max[i]!;
+    return co === 'N' ? zeZnakiem(v / naj) : naRampie(Math.abs(v) / naj);
+  };
+}
 
 function Bryly({ u, wynik, szer, wys }: { u: Uklad; wynik: WynikRamy; szer: number; wys: number }) {
   const plotno = useRef<HTMLCanvasElement>(null);
@@ -157,7 +179,7 @@ function Bryly({ u, wynik, szer, wys }: { u: Uklad; wynik: WynikRamy; szer: numb
     b.rozmiar(szer, wys);
     const zCokolami = zUkosa(k);
     if (jestObliczona(wynik) && !prosta) {
-      b.zbuduj(u, (_, nr) => ({ przesuniecie: osOdksztalcona(wynik.policzony, wynik.teraz, nr, CZESCI).map((v) => (v * skala) / 1000), kolor: kolorPreta(wynik, nr, kolory) }), otwierany, zCokolami);
+      b.zbuduj(u, (_, nr) => ({ przesuniecie: wynik.obwiednia ? null : osOdksztalcona(wynik.policzony, wynik.teraz, nr, CZESCI).map((v) => (v * skala) / 1000), kolor: kolorPreta(wynik, nr, kolory) }), otwierany, zCokolami);
     } else if (wynik.stan === 'nieStoi' && !prosta) {
       const wychyl = (ile: number) => b.zbuduj(u, wychylony(u, wynik, ile * WYCHYLENIE * wymiar(u)), null, zCokolami);
       if (!gra) wychyl(1);

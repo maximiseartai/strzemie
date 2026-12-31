@@ -12,7 +12,7 @@ import { useUklad } from '../stan/uklad.ts';
 import { pokazPanel, useWidok } from '../stan/widok.ts';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import { ZnakStopy } from '../ui/znaki.tsx';
-import { policzona } from '@strzemie/edycja/stopa';
+import { policzona } from './model.ts';
 import { rozdzialWarunku } from '@strzemie/edycja/kroki-warunku';
 import { SKAD_WSPOLCZYNNIKI } from './slowa.ts';
 import { ustaw, type Pokaz } from './stan.ts';

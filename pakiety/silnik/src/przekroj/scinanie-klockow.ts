@@ -14,6 +14,13 @@ export interface SkrecanieKlockow {
   srodek: XY;
   /** Moment bezwładności na skręcanie, mm⁴. */
   J: number;
+  /**
+   * Naprężenie styczne od momentu 1 Nmm, 1/mm³, w prawo i w górę. Moment dodatni kręci na rysunku przeciwnie do zegara.
+   * W narożu wypukłym jest zerem, a w ostrym narożu wklęsłym teoria daje nieskończoność, więc tam liczba zależy od podziału brzegu.
+   */
+  tau(q: XY): XY;
+  /** Punkty na brzegu, w których szuka się największego naprężenia, bez okolic ostrych naroży wklęsłych. */
+  brzeg: readonly XY[];
 }
 
 /** Tyle odcinków dostaje mniej więcej cały brzeg i najmniej tyle jedna krawędź. */
@@ -86,10 +93,100 @@ function rozwiaz(A: Float64Array, b: Float64Array): Float64Array {
   return b;
 }
 
+/**
+ * Równanie brzegowe w punkcie (x, y): współczynniki przy ω w węzłach dopisuje do `wiersz`, a oddaje prawą stronę ze znanej pochodnej na brzegu.
+ * Całki po odcinkach są ścisłe.
+ */
+function calkiBrzegu(odcinki: readonly Odcinek[], { x, y }: XY, wiersz: Float64Array): number {
+  let prawa = 0;
+  for (const { a, dl, tx, ty, od, do: dokad } of odcinki) {
+    // Współrzędna wzdłuż odcinka i odległość od jego prostej. Normalna na zewnątrz to styczna obrócona w prawo.
+    const [rx, ry] = [a.x - x, a.y - y];
+    const [s1, d] = [rx * tx + ry * ty, rx * ty - ry * tx];
+    const s2 = s1 + dl;
+    const [r1, r2] = [s1 * s1 + d * d, s2 * s2 + d * d];
+    const [ln1, ln2] = [r1 > 1e-18 ? Math.log(r1) / 2 : 0, r2 > 1e-18 ? Math.log(r2) / 2 : 0];
+    const kat = Math.abs(d) < 1e-10 ? 0 : Math.atan(s2 / d) - Math.atan(s1 / d);
+    const K1 = d * (ln2 - ln1);
+    wiersz[od]! += (s2 * kat - K1) / dl;
+    wiersz[dokad]! += (K1 - s1 * kat) / dl;
+    // Pochodna na brzegu, y·n_x - x·n_y ze znakiem minus, to rzut położenia na styczną, więc rośnie liniowo o długość odcinka.
+    const calkaLn = s2 * ln2 - s1 * ln1 - dl + d * kat;
+    const calkaSLn = (r2 * ln2 - r1 * ln1) / 2 - (s2 * s2 - s1 * s1) / 4;
+    prawa += (a.x * tx + a.y * ty - s1) * calkaLn + calkaSLn;
+  }
+  return prawa;
+}
+
+/** Bliżej brzegu niż tyle długości odcinka całki są niedokładne, więc wartość bierze się między samym brzegiem a tą głębokością. */
+const PRZY_BRZEGU = 1.5;
+
+/** Pole naprężeń od skręcania: τ = (∂ω/∂x - y, ∂ω/∂y + x) / J. @param zasieg tak blisko ostrego naroża wklęsłego liczba zależy od podziału, mm */
+function poleSkrecania(odcinki: readonly Odcinek[], wezly: readonly XY[], w: Float64Array, J: number, srodek: XY, zasieg: number): Pick<SkrecanieKlockow, 'tau' | 'brzeg'> {
+  // Na brzegu naprężenie idzie wzdłuż niego, więc wystarcza różnica ω na końcach odcinka.
+  const wzdluz = odcinki.map((o) => ((w[o.do]! - w[o.od]!) / o.dl + o.a.x * o.ty - o.a.y * o.tx) / J);
+  const omega = (q: XY): number => {
+    const wiersz = new Float64Array(wezly.length);
+    const prawa = calkiBrzegu(odcinki, q, wiersz);
+    return (wiersz.reduce((s, v, i) => s + v * w[i]!, 0) - prawa) / (2 * Math.PI);
+  };
+  const dlugoscDo = (o: Odcinek, q: XY) => {
+    const t = Math.min(Math.max((q.x - o.a.x) * o.tx + (q.y - o.a.y) * o.ty, 0), o.dl);
+    return { t, d: Math.hypot(q.x - o.a.x - t * o.tx, q.y - o.a.y - t * o.ty) };
+  };
+  const naBrzegu = (i: number, t: number): XY => {
+    const o = odcinki[i]!;
+    // Różnica ω opisuje środek odcinka. Ku końcowi wartość dochodzi do sąsiada, a w narożu wypukłym do zera.
+    const [koniec, doKonca] = t < o.dl / 2 ? [o.od, t] : [o.do, o.dl - t];
+    const wlasna = wzdluz[i]!;
+    const sasiad = odcinki.findIndex((r, k) => k !== i && (r.od === koniec || r.do === koniec));
+    const r = odcinki[sasiad];
+    let naKoncu = wlasna;
+    if (r) {
+      // Obszar leży po lewej stronie obiegu, więc skręt w lewo to naroże wypukłe.
+      const skret = (o.tx * r.ty - o.ty * r.tx) * (o.do === koniec ? 1 : -1);
+      naKoncu = skret > NAROZE ? 0 : skret < -NAROZE ? wlasna : (wlasna * r.dl + wzdluz[sasiad]! * o.dl) / (o.dl + r.dl);
+    }
+    const v = naKoncu + ((wlasna - naKoncu) * 2 * doKonca) / o.dl;
+    return { x: v * o.tx || 0, y: v * o.ty || 0 };
+  };
+  const wSrodku = (q: XY, h: number): XY => ({
+    x: ((omega({ x: q.x + h, y: q.y }) - omega({ x: q.x - h, y: q.y })) / (2 * h) - q.y) / J, y: ((omega({ x: q.x, y: q.y + h }) - omega({ x: q.x, y: q.y - h })) / (2 * h) + q.x) / J,
+  });
+  const tau = (punkt: XY): XY => {
+    const q = { x: punkt.x - srodek.x, y: punkt.y - srodek.y };
+    let naj = { i: 0, t: 0, d: Infinity };
+    odcinki.forEach((o, i) => { const r = dlugoscDo(o, q); if (r.d < naj.d - 1e-9) naj = { i, ...r }; });
+    const o = odcinki[naj.i]!;
+    const pas = PRZY_BRZEGU * o.dl;
+    if (naj.d >= pas) return wSrodku(q, Math.min(0.2 * naj.d, 0.5));
+    const brzeg = naBrzegu(naj.i, naj.t);
+    if (naj.d < 1e-6) return brzeg;
+    // Między brzegiem a miejscem, w którym całki są już dokładne, naprężenie zmienia się prawie liniowo, także na grubości cienkiej ścianki.
+    const [bx, by] = [o.a.x + naj.t * o.tx, o.a.y + naj.t * o.ty];
+    const glebiej = wSrodku({ x: bx + ((q.x - bx) * pas) / naj.d, y: by + ((q.y - by) * pas) / naj.d }, Math.min(0.2 * pas, 0.5));
+    const u = naj.d / pas;
+    return { x: brzeg.x * (1 - u) + glebiej.x * u, y: brzeg.y * (1 - u) + glebiej.y * u };
+  };
+  const wklesle = odcinki.flatMap((o) => { const r = odcinki.find((q) => q.od === o.do); return r && o.tx * r.ty - o.ty * r.tx < -NAROZE ? [wezly[o.do]!] : []; });
+  const brzeg = odcinki.map((o) => ({ x: o.a.x + (o.tx * o.dl) / 2, y: o.a.y + (o.ty * o.dl) / 2 })).filter((q) => wklesle.every((n) => Math.hypot(n.x - q.x, n.y - q.y) > zasieg)).map((q): XY => ({ x: q.x + srodek.x, y: q.y + srodek.y }));
+  return { tau, brzeg };
+}
+/** Sinus kąta, od którego załamanie brzegu jest narożem, a nie cięciwą łuku. */
+const NAROZE = Math.sin((2 * CIECIWA) + 1e-9);
+
 const GAUSS = [[0.5 - Math.sqrt(0.15), 5 / 18], [0.5, 8 / 18], [0.5 + Math.sqrt(0.15), 5 / 18]] as const;
 
-/** null = przekrój jest w kilku kawałkach albo klocki na siebie zachodzą, więc nie wiadomo, jak się skręca. */
+const zapamietane = new WeakMap<PrzekrojKlockow, SkrecanieKlockow | null>();
+
+/** Układ kilkuset równań liczy się kilkadziesiąt milisekund, więc wynik zostaje przy przekroju. */
 export function skrecanieKlockow(p: PrzekrojKlockow): SkrecanieKlockow | null {
+  if (!zapamietane.has(p)) zapamietane.set(p, policz(p));
+  return zapamietane.get(p)!;
+}
+
+/** null = przekrój jest w kilku kawałkach albo klocki na siebie zachodzą, więc nie wiadomo, jak się skręca. */
+function policz(p: PrzekrojKlockow): SkrecanieKlockow | null {
   const { obszar } = p;
   if (obszar.czesci !== 1 || obszar.zachodza.length > 0 || obszar.wPustym.length > 0) return null;
   const { odcinki, wezly } = podzielBrzeg(brzegObszaru(obszar), p);
@@ -97,24 +194,9 @@ export function skrecanieKlockow(p: PrzekrojKlockow): SkrecanieKlockow | null {
   const A = new Float64Array(n * n);
   const prawa = new Float64Array(n);
   const skala = p.Ix ** 0.25;
-  wezly.forEach(({ x, y }, i) => {
+  wezly.forEach((q, i) => {
     const wiersz = A.subarray(i * n, (i + 1) * n);
-    for (const { a, dl, tx, ty, od, do: dokad } of odcinki) {
-      // Współrzędna wzdłuż odcinka i odległość od jego prostej. Normalna na zewnątrz to styczna obrócona w prawo.
-      const [rx, ry] = [a.x - x, a.y - y];
-      const [s1, d] = [rx * tx + ry * ty, rx * ty - ry * tx];
-      const s2 = s1 + dl;
-      const [r1, r2] = [s1 * s1 + d * d, s2 * s2 + d * d];
-      const [ln1, ln2] = [r1 > 1e-18 ? Math.log(r1) / 2 : 0, r2 > 1e-18 ? Math.log(r2) / 2 : 0];
-      const kat = Math.abs(d) < 1e-10 ? 0 : Math.atan(s2 / d) - Math.atan(s1 / d);
-      const K1 = d * (ln2 - ln1);
-      wiersz[od]! += (s2 * kat - K1) / dl;
-      wiersz[dokad]! += (K1 - s1 * kat) / dl;
-      // Pochodna na brzegu, y·n_x - x·n_y ze znakiem minus, to rzut położenia na styczną, więc rośnie liniowo o długość odcinka.
-      const calkaLn = s2 * ln2 - s1 * ln1 - dl + d * kat;
-      const calkaSLn = (r2 * ln2 - r1 * ln1) / 2 - (s2 * s2 - s1 * s1) / 4;
-      prawa[i]! += (a.x * tx + a.y * ty - s1) * calkaLn + calkaSLn;
-    }
+    prawa[i] = calkiBrzegu(odcinki, q, wiersz);
     // Stałe ω spełnia równanie bez prawej strony, więc suma wiersza jest zerem. To daje wyraz na przekątnej bez liczenia kąta naroża.
     let suma = 0;
     for (let j = 0; j < n; j++) if (j !== i) suma += wiersz[j]!;
@@ -138,5 +220,6 @@ export function skrecanieKlockow(p: PrzekrojKlockow): SkrecanieKlockow | null {
   // Momenty z tych samych cięciw co ω. W cienkiej ściance J to mała różnica dwóch dużych liczb, więc dokładny łuk by ją zepsuł.
   const c = odcinki.reduce((s, o) => suma(s, calkiKrawedzi({ a: o.a, b: { x: o.a.x + o.tx * o.dl, y: o.a.y + o.ty * o.dl } })), ZERO);
   const D = c.Ixx * c.Iyy - c.Ixy * c.Ixy;
-  return { J: c.Ixx + c.Iyy - wq, srodek: { x: p.x + (Iwx * c.Ixy - c.Ixx * Iwy) / D, y: p.y + (c.Iyy * Iwx - c.Ixy * Iwy) / D } };
+  const J = c.Ixx + c.Iyy - wq;
+  return { J, ...poleSkrecania(odcinki, wezly, w, J, p, 0.15 * Math.sqrt(p.A)), srodek: { x: p.x + (Iwx * c.Ixy - c.Ixx * Iwy) / D, y: p.y + (c.Iyy * Iwx - c.Ixy * Iwy) / D } };
 }

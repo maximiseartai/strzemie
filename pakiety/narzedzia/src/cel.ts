@@ -1,11 +1,12 @@
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Teczka } from '@strzemie/strop';
-import type { Uklad } from '@strzemie/uklady';
+import type { ElementStopa, Uklad } from '@strzemie/uklady';
 import { wczytajTresc, type Tresc } from '@strzemie/dokumenty';
 import { daSieOtworzycSlup, ID_SLUPA } from '@strzemie/edycja/slup';
 import { daSieOtworzyc, rygielRamy } from '@strzemie/edycja/rygiel';
 import { analizuj, zProjekt, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
 import { ZodError } from 'zod';
+import { idStopy } from './okno.ts';
 import { edytorBelki, polaBelki, poprawBelke, rachunekBelki } from './rodzaje/belka.ts';
 import { edytorPowierzchni } from './rodzaje/powierzchnia.ts';
 import { edytorSlupa } from './rodzaje/slup.ts';
@@ -25,7 +26,9 @@ export const jestStropem = (t: Tresc): t is Teczka => 'rodzaj' in t && t.rodzaj 
 export const jestPowierzchnia = (t: Tresc): t is Powierzchnia => 'rodzaj' in t && t.rodzaj === 'powierzchnia';
 export const jestBelka = (t: Tresc): t is Projekt => !('rodzaj' in t);
 export const jestSamymSlupem = ({ prety, elementy }: Uklad): boolean => prety.length === 1 && prety[0]!.id === ID_SLUPA && elementy?.[0]?.rodzaj === 'slup';
-export const jestStopa = (u: Uklad): boolean => u.elementy?.some((e) => e.rodzaj === 'stopa') ?? false;
+const stopy = (u: Uklad): ElementStopa[] => (u.elementy ?? []).filter((e) => e.rodzaj === 'stopa');
+export const jestStopa = (u: Uklad): boolean => u.prety.length === 1 && !u.obwiednia && stopy(u).length > 0;
+export const stopaRamy = (u: Uklad, element: string): ElementStopa | undefined => stopy(u).find((e) => idStopy(e.wezel) === element);
 
 export function rodzajDokumentu(t: Tresc): RodzajDokumentu {
   if (jestBelka(t)) return 'belka';
@@ -114,13 +117,15 @@ export function cel(t: Tresc, element?: string): Cel {
   }
   if (jestUkladem(t)) {
     if (rodzaj === 'słup') return zwiaz(edytorSlupa(ID_SLUPA, true), t, rodzaj, []);
-    if (rodzaj === 'stopa') return zwiaz(edytorStopy, t, rodzaj, []);
-    const elementy = zZelbetu(t).map((p) => p.id);
+    if (rodzaj === 'stopa') return zwiaz(edytorStopy(null), t, rodzaj, []);
+    const elementy = [...zZelbetu(t).map((p) => p.id), ...stopy(t).map((e) => idStopy(e.wezel))];
     if (element === undefined) return zwiaz(edytorUkladu, t, rodzaj, elementy);
+    const pod = stopaRamy(t, element);
+    if (pod) return zwiaz(edytorStopy(pod.wezel), t, rodzaj, elementy);
     const pret = t.prety.find((p) => p.id === element);
     if (pret && daSieOtworzycSlup(t, pret)) return zwiaz(edytorSlupa(element, false), t, rodzaj, elementy);
     if (pret && daSieOtworzyc(t, pret)) return zwiaz(edytorRygla(element), t, rodzaj, elementy);
-    throw new BladNarzedzia(`Element „${element}” nie jest żelbetowym ryglem ani słupem. Są: ${elementy.join(', ') || 'żadne'}.`);
+    throw new BladNarzedzia(`Element „${element}” nie jest żelbetowym ryglem, słupem ani stopą. Są: ${elementy.join(', ') || 'żadne'}.`);
   }
   if (element !== undefined) throw new BladNarzedzia(`${rodzaj} nie ma elementów, pomiń pole element.`);
   return jestPowierzchnia(t) ? zwiaz(edytorPowierzchni, t, rodzaj, []) : zwiaz(edytorBelki, t, rodzaj, []);

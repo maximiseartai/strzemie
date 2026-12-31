@@ -1,6 +1,0 @@
-{
-  "model": "claude-opus-5-5",
-  "data": "2026-12-30T15:03:06.155Z",
-  "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
-  "polecenieSha256": "90ca9510c322a51ca9f2706545e4f9e874fa02cff12e59ce5e93eaf1c3d52e21"
-}

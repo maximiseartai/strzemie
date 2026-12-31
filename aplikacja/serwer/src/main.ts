@@ -1,42 +1,27 @@
-/** Start serwera: API pod /api, a gdy istnieje zbudowany interfejs, także strona. */
+/** Serwer dla `npm start`: baza w katalogu programu i strona z tego samego adresu. */
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { serve } from '@hono/node-server';
-import { serveStatic } from '@hono/node-server/serve-static';
-import { Hono } from 'hono';
-import { utworzAgenta } from './agent/index.ts';
-import { utworzApi } from './api.ts';
 import { otworzMagazyn } from './baza.ts';
+import { uruchomSerwer } from './serwer.ts';
 import { WERSJA_PROGRAMU } from './wersja.ts';
 
 const KATALOG = resolve(import.meta.dirname, '../../..');
 const plikBazy = resolve(process.env.STRZEMIE_BAZA ?? resolve(KATALOG, 'dane-uzytkownika/strzemie.db'));
-const port = Number(process.env.STRZEMIE_PORT ?? 4310);
 const strona = resolve(KATALOG, 'aplikacja/web/dist');
 
 mkdirSync(dirname(plikBazy), { recursive: true });
 const magazyn = otworzMagazyn(plikBazy);
 const katalogDanych = dirname(plikBazy);
-const agent = utworzAgenta({
-  katalogDanych, polecenie: [process.execPath, resolve(KATALOG, 'aplikacja/serwer/dist/agent.mjs'), katalogDanych], wersja: WERSJA_PROGRAMU,
+const serwer = await uruchomSerwer(magazyn, {
+  port: Number(process.env.STRZEMIE_PORT ?? 4310), ...(existsSync(strona) ? { strona } : {}),
+  agent: { katalogDanych, polecenie: [process.execPath, resolve(KATALOG, 'aplikacja/serwer/dist/agent.mjs'), katalogDanych], wersja: WERSJA_PROGRAMU },
 });
-const app = new Hono().route('/', agent.dlaAgenta).route('/api/agent', agent.dlaStrony).route('/api', utworzApi(magazyn));
-if (existsSync(strona)) {
-  app.use('*', serveStatic({ root: strona }));
-  app.get('*', serveStatic({ root: strona, path: 'index.html' }));
-}
-
-const serwer = serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, ({ port: p }) => {
-  agent.dziala(`http://localhost:${p}`);
-  console.log(`Strzemię działa na http://localhost:${p}`);
-});
+console.log(`Strzemię działa na http://localhost:${serwer.port}`);
 
 for (const sygnal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(sygnal, () => {
-    agent.zamknij();
-    serwer.close(() => {
-      magazyn.zamknij();
-      process.exit(0);
-    });
+  process.once(sygnal, async () => {
+    await serwer.zamknij();
+    magazyn.zamknij();
+    process.exit(0);
   });
 }

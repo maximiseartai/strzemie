@@ -13,7 +13,7 @@ import { otworzTeczke, useTeczka, zakonczGestTeczki, zmienTeczke } from '../src/
 import { ustawPrzekroj, zmienElement as zmienElementSlupa, zmienZbrojenie, zSlupem } from '@strzemie/edycja/slup';
 import { wynikSlupa } from '../src/slup/wynik.ts';
 import { otworzPret, useUklad, wrocDoStropu, zakonczGestUkladu, zamknijPret, zmienUklad } from '../src/stan/uklad.ts';
-import { policzona, ustawBok, ustawKsztalt } from '@strzemie/edycja/stopa';
+import { policzona, ustawBok, ustawKsztalt } from '../src/stopa/model.ts';
 import { otwartyElement, pasmoPlyty, plytaZPasma, type PasmoPlyty } from '../src/teczka/elementy.ts';
 import { bryly, strumien } from '../src/teczka/geometria.ts';
 import { miejsceLinii, przesunLinie, ustawHale, ustawLiczbe, ustawPrzeslo } from '@strzemie/edycja/linie';

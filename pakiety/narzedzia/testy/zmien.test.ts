@@ -97,6 +97,22 @@ describe('dobór i zadanie', () => {
     expect(w.po).toMatchObject({ spelnione: true, doWyjasnienia: expect.not.arrayContaining([expect.stringMatching(/wybranego zbrojenia/)]) });
     expect(k.okno.krokow()).toBe(1);
   });
+  it('stopy pod dwoma słupami ramy: każda ma swoje siły z ramy i zmienia się osobno', async () => {
+    const k = rozmowa(nowyDokument('rama', {}, undefined));
+    expect((await k.zmien({ co: 'dodaj', rodzaj: 'stopa', dane: { wezel: 'A' } }, { co: 'dodaj', rodzaj: 'stopa', dane: { wezel: 'B' } })).dodane).toEqual(['stopa-A', 'stopa-B']);
+    const bokA = (await k.wolaj('stan', { element: 'stopa-A' })).dane.L;
+    await k.zmien({ co: 'ustaw', element: 'stopa-B', gdzie: 'L', wartosc: 4 });
+    expect((await k.wolaj('stan', { element: 'stopa-B' })).dane.L).toBe(4);
+    expect((await k.wolaj('stan', { element: 'stopa-A' })).dane.L).toBe(bokA);
+    expect((await k.wolaj('stan')).rodzaj).toBe('konstrukcja');
+    const { propozycje: [p] } = await k.wolaj('dobierz', { czego: 'wymiary', element: 'stopa-A' });
+    const po = await k.zmien({ co: 'przyjmij', propozycja: p.propozycja });
+    expect(po.zmieniono).toBe(true);
+    expect((await k.wolaj('stan', { element: 'stopa-A' })).werdykt.spelnione).toBe(true);
+    expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'dodaj', element: 'stopa-A', rodzaj: 'zestaw', dane: {} }] })).toMatch(/przychodzą z ramy/);
+    expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'dodaj', rodzaj: 'stopa', dane: { wezel: 'C' } }] })).toMatch(/Takie są: A, B/);
+    expect((await k.zmien({ co: 'usun', id: 'stopa-A' })).zmieniono).toBe(true);
+  });
   it('dobór całego dokumentu po innej zmianie jest odrzucony', async () => {
     const k = rozmowa(nowyDokument('strop', {}, undefined));
     const { propozycje: [p] } = await k.wolaj('dobierz', { czego: 'zbrojenie' });

@@ -25,13 +25,14 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `pakiety/edycja` | to, co człowiek na ekranie i agent robią z dokumentem tą samą drogą, bez stanu okna: zmiany belki, układu, słupa, stopy, stropu, ściany i płyty, rygiel wycięty z ramy, pytanie dla `Znajdź belkę`, zapis liczb, kod linku i ślad zmian agenta | silnik, uklady, strop, powierzchnie, zadania, zestaw |
 | `pakiety/narzedzia` | dziewięć narzędzi dla agenta AI: schematy, opisy, umowa z oknem i okno w pamięci. Bez ekranu i sieci. Opis: [AGENT.md](AGENT.md) | silnik, uklady, powierzchnie, strop, dokumenty, edycja, zadania, wymiana, zod |
 | `pakiety/klimat` | śnieg i wiatr na ramę hali: ze stref, terenu i wymiarów gotowe schematy w kN/m na prętach układu, z krokami. Opis: [KLIMAT.md](KLIMAT.md) | silnik, uklady, zod |
-| `pakiety/wymiana` | układ i siły z innych programów i do nich: SAF sprawdzony na prawdziwych plikach, Robot i Soldis na razie tylko na atrapach. Opis: [research/26](../research/26-laczenie-programow.md) | silnik, uklady, zod |
+| `pakiety/wymiana` | układ i siły z innych programów i do nich: SAF sprawdzony na prawdziwych plikach, Robot i Soldis na razie tylko na atrapach. | silnik, uklady, zod |
 | `pakiety/metody` | mechanika budowli krok po kroku na układach: przemieszczenia z pracy wirtualnej, metoda sił, metoda przemieszczeń klasyczna i macierzowa, nośność graniczna z mechanizmów i ze statyki, drgania z masami skupionymi, kontrola kinematyczna i statyczna, zapis z trzech uczelni | silnik, uklady |
 | `pakiety/uproszczony` | `szybki.ts`: szybki algorytm, wersja 2. `szukaj.ts`: przegląd setek tysięcy belek tym algorytmem. `algorytmy.ts`: zamrożone kody A, B i C z pierwszego eksperymentu | nic, także nie silnik |
 | `pakiety/zestaw` | zestaw przykładów i ich format, ocena algorytmów, `potwierdz.ts`: silnik potwierdza belkę znalezioną przez przegląd | silnik, uproszczony |
 | `pakiety/zadania` | plik zadania, warianty z numeru na liście, klucz i sprawdzanie liczb studenta, opis w [ZADANIA.md](ZADANIA.md). Bez ekranu | silnik, zod |
 | `aplikacja/serwer` | zapis projektów (SQLite) po `npm start`, API, generator zestawu przykładów, eksport, serwer MCP i most do okna (`src/agent`). Wersja ze strony go nie ma | silnik, uklady, strop, uproszczony, narzedzia |
 | `aplikacja/web` | interfejs, zapis w przeglądarce, belka w linku | silnik, uklady, strop, uproszczony, zadania, zestaw |
+| `aplikacja/pulpit` | aplikacja na komputer: okno, menu, pliki i linki z systemu, paczki. Ten sam interfejs i serwer. Opis: [PULPIT.md](PULPIT.md) | serwer, a z web tylko umowa w `api/pulpit-umowa.ts` |
 | `weryfikacja` | porównanie z bibliotekami Pythona i badaniami laboratoryjnymi | nic z powyższych w obliczeniach |
 
 ## Konwencje
@@ -106,10 +107,14 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 //                     a wykres z osi zostaje w `sgn.nadPodporami`. Rysy i naprężenia biorą przez `sgu/uklady.ts` ten sam moment w licu ze swoją kombinacją, a stany
 //                     do oglądania mają wtedy własne `nadPodporami`. Ugięcie to całka z pełnego wykresu, więc zostaje przy osi. Pożar, belka zginana też w bok
 //                     i użytkowalność belki, która na podporze tylko leży, biorą moment z osi, po bezpiecznej stronie
+// statyka/rozpietosc.ts        rozpietosciPrzesel(projekt): światło każdego przęsła z rozstawu osi i szerokości podpór, 5.3.2.2(1), i krok l_eff
 // statyka/uklad-przesel.ts     ukladPrzesel(model, siła, stacja, znak): które przęsła są obciążone, gdy w tym miejscu jest najwięcej
 
 // sgn/zginanie.ts     nosnoscZginania(model, sekcja, strona: 'dol' | 'gora', slad?): { MRd; x; epsS; d; z; ... }
 // sgn/wymiarowanie.ts wymiarujZginanie(model, analiza, strona): od M_Ed do liczby prętów metodą uproszczoną, prostokąt i teownik. Osobna droga, niczego nie zmienia w wynikach. Miejsca do tabeli daje miejscaWymiarowania(model)
+// sgn/wymiarowanie-scinania.ts zaprojektujStrzemiona(wynik): od siły w odległości d od lica do rozstawu i stref na całej belce. Nośności bierze z `nosnoscScinania`,
+//                     a gotowe strefy sprawdza rachunkiem warunków „Ścinanie” i „Zginanie” i zagęszcza tam, gdzie nośności brakuje
+// sgn/wymiary-wstepne.ts propozycjeWymiarow(model, MEd, ρ): wysokość prostokąta dla każdej szerokości, zanim znane są pręty
 // sgn/rozrysowanie.ts rozrysujPrety(model, analiza): poziomy nośności opisane prętami, a dla końców prętów miejsce, w którym są zbędne, i najkrótszy dozwolony koniec
 // sgn/zaklady.ts      zakladyPreta(model, analiza, grupa, pręt): miejsca i długości zakładów, każda z naprężenia w swoim miejscu
 // sgn/scinanie.ts     stykiPolek(model, sekcja, strona), polaczeniePolki(model, sily, slad?): półka ściskana i rozciągana, 6.2.4
@@ -139,6 +144,7 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // sgu/rysy.ts, sgu/ugiecia.ts, sgu/reologia.ts (pełzanie, skurcz)
 // sgu/przekroj-ukosny.ts, sgu/pola-przestrzenne.ts, sgu/rysy-ukosne.ts, sgu/stan-ukosny.ts   te same stany, gdy belka zgina się w dwóch kierunkach
 
+// sgu/dwie-drogi.ts      dwieDrogi(wynik): największa średnica z tablicy 7.2N i smukłość l/d obok dokładnej rysy i ugięcia, dla tego samego miejsca
 // sgu/scianki.ts         sciankiNaBelce(projekt): czy na belce staną ścianki. Gdy nikt tego nie podał, sprawdzenie ma `przyjete` i jest pytaniem
 // sgu/w-czasie.ts        ugiecieWCzasie(wynik): ugięcie z zakresem od obciążenia do 50 lat. Kilkadziesiąt ugięć, więc tylko na żądanie
 

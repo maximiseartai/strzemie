@@ -4,7 +4,7 @@ import type { Uklad } from '@strzemie/uklady';
 import { losowyUklad } from '../../uklady/testy/losowy-uklad.ts';
 import { EI, p, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.ts';
 import {
-  kontrolaStatyczna, kontroleRozwiazania, metodaPrzemieszczen, odPrzyczyn, pracaObciazen, PROG_KONTROLI, PRZYCZYNY, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stanPrzy, type MetodaPrzemieszczen, type Przyczyna,
+  kierunkiPunktu, kontrolaStatyczna, kontroleRozwiazania, metodaPrzemieszczen, odPrzyczyn, pracaObciazen, PROG_KONTROLI, przemieszczenie, przygotujPrzemieszczenie, PRZYCZYNY, reakcjeBlokad, rownaniaPrzemieszczen, ruchPunktu, silyKoncowe, stanPrzy, type MetodaPrzemieszczen, type Przyczyna,
 } from '../src/index.ts';
 
 const POZNAN = 'https://przemyslaw.litewka.pracownik.put.poznan.pl';
@@ -171,5 +171,50 @@ describe('200 losowych układów: metoda przemieszczeń daje te same siły co si
         stanPrzy(m, przyczyny, z).stan.konce.forEach((v, i) => expect(Math.abs(v - silnik.konce[i]!) / skala, `rysunek, ziarno ${ziarno}`).toBeLessThan(2e-4));
       }
     }
+  });
+});
+
+describe('obrót po dwóch stronach przegubu', () => {
+  /** Dwa wsporniki połączone przegubem, EI = 10 000: siła 30 kN w przegubie dzieli się na nie odwrotnie do podatności l³/3EI. */
+  const gerber = uklad({
+    wezly: [w('A', 0, 0, UTWIERDZENIE), w('C', 2, 0), w('B', 5, 0, UTWIERDZENIE)], prety: [{ ...p('AC', 'A', 'C'), koniecDo: { obrot: 'wolny' } }, p('CB', 'C', 'B')], obciazenia: [{ rodzaj: 'silaWezla', wezel: 'C', P: 30 }],
+  });
+  const z = przygotujPrzemieszczenie(gerber, { wezel: 'C' });
+  if (!z.ok) throw new Error('belka ma stać');
+  const [P1, P2] = [(30 * 27) / 35, (30 * 8) / 35];
+
+  it('każda strona ma swój obrót, a wzajemny jest ich różnicą', () => {
+    expect(z.kierunki).toEqual(['poziomo', 'pionowo', 'obrot:AC', 'obrot:CB', 'obrot:']);
+    const [lewa, prawa] = [(P1 * 4) / (2 * EI), (-P2 * 9) / (2 * EI)];
+    for (const [k, wynik] of [['obrot:AC', lewa], ['obrot:CB', prawa], ['obrot:', prawa - lewa]] as const) {
+      expect(ruchPunktu(z, ['sily'], k)).toBeCloseTo(wynik, 9);
+      expect(przemieszczenie(z, ['sily'], k).razem).toBeCloseTo(wynik, 9);
+    }
+  });
+  it('bez przegubu obrót jest jeden, a przy podporze przegubowej ma go tylko pręt', () => {
+    expect(kierunkiPunktu(gerber, { wezel: 'A' })).toEqual(['poziomo', 'pionowo', 'obrot']);
+    const naPodporze = uklad({ wezly: [w('A', 0, 0, UTWIERDZENIE), w('B', 4, 0, WALEK)], prety: [{ ...p('AB', 'A', 'B'), koniecOd: { obrot: 'wolny' } }], obciazenia: [{ rodzaj: 'liniowe', prety: ['AB'], x1: 0, x2: 4, q1: 6, q2: 6 }] });
+    const q = przygotujPrzemieszczenie(naPodporze, { wezel: 'A' });
+    if (!q.ok) throw new Error('belka ma stać');
+    expect(q.kierunki).toEqual(['poziomo', 'pionowo', 'obrot:AB']);
+    // Belka swobodnie podparta: ql³/24EI.
+    expect(przemieszczenie(q, ['sily'], 'obrot:AB').razem).toBeCloseTo((6 * 64) / (24 * EI), 9);
+  });
+  it('na losowych układach praca wirtualna daje to samo co odkształcenie', () => {
+    let ile = 0;
+    for (let i = 0; i < 150; i++) {
+      // Także z przekrojami obróconymi o 90° i z odkształceniem od ścinania.
+      const plaski = losowyUklad(i, { przestrzen: false });
+      for (const wezel of plaski.wezly.map((q) => q.id)) {
+        const strony = kierunkiPunktu(plaski, { wezel }).filter((k) => k.startsWith('obrot:'));
+        if (strony.length === 0) continue;
+        const q = przygotujPrzemieszczenie(plaski, { wezel });
+        if (!q.ok) continue;
+        const skala = Math.max(...strony.map((k) => Math.abs(ruchPunktu(q, PRZYCZYNY, k))), 1e-6);
+        for (const k of strony) expect(Math.abs(przemieszczenie(q, PRZYCZYNY, k).razem - ruchPunktu(q, PRZYCZYNY, k)) / skala, `${i} ${wezel} ${k}`).toBeLessThan(1e-5);
+        ile += strony.length;
+      }
+    }
+    expect(ile).toBeGreaterThan(100);
   });
 });

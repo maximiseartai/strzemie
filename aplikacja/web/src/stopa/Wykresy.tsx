@@ -4,7 +4,7 @@ import type { KierunekStopy } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { Segmenty } from '../ui/index.tsx';
-import { zmienElement, stopaZ } from '@strzemie/edycja/stopa';
+import { zmienElement, stopaZ } from './model.ts';
 import { obwodNaRysunku } from './obwod.ts';
 import { opisMimosrodu } from './opis.ts';
 import { WykresPrzebicia } from './Przebicie.tsx';

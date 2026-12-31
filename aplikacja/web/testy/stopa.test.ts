@@ -4,7 +4,7 @@ import { odporGruntu, type SilyStopy, type ZestawSilStopy } from '@strzemie/siln
 import { wczytajDokument, type Uklad } from '@strzemie/uklady';
 import {
   ksztalt, ktoreSily, policzona, slupZ, startowaStopa, stopaPodSlup, stopaZ, ustawBok, ustawGlebokosc, ustawKsztalt, ustawMimosrod, ustawPrzesuniecie, ustawSlup, ustawWysokosc, wysokosc, zmienElement,
-} from '@strzemie/edycja/stopa';
+} from '../src/stopa/model.ts';
 import { obwodNaRysunku, odSlupa } from '../src/stopa/obwod.ts';
 import { obraz, przechyl } from '../src/stopa/przestrzen.ts';
 import { podSila, przesunSile, przesunSlup, rozciagnij } from '../src/stopa/ruchy.ts';
@@ -36,7 +36,7 @@ describe('siła w ręku', () => {
 
   it('wartości V i H zostają, a siła nie wypada poza stopę', () => {
     const po = ustawMimosrod(u, 0, { L: 9, B: 0 });
-    const [przed, teraz] = [stopaZ(u).sily[0]!.sily, stopaZ(po).sily[0]!.sily];
+    const [przed, teraz] = [stopaZ(u).sily![0]!.sily, stopaZ(po).sily![0]!.sily];
     if (przed.rodzaj !== 'charakterystyczne' || teraz.rodzaj !== 'charakterystyczne') throw new Error();
     expect([teraz.stale.V, teraz.stale.H, teraz.zmienne]).toEqual([przed.stale.V, przed.stale.H, przed.zmienne]);
     expect(mimosrod(po, 0).L).toBeLessThan(1.3);

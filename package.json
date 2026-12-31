@@ -6,7 +6,8 @@
   "description": "Deterministyczne badanie belek żelbetowych wg PN-EN 1992-1-1",
   "workspaces": [
     "pakiety/*",
-    "aplikacja/*"
+    "aplikacja/serwer",
+    "aplikacja/web"
   ],
   "engines": {
     "node": ">=24"
@@ -14,13 +15,17 @@
   "scripts": {
     "dev": "node narzedzia/uruchom.mjs --dev",
     "start": "node narzedzia/uruchom.mjs",
+    "pulpit": "npm start --prefix aplikacja/pulpit",
+    "pulpit:paczki": "npm run paczki --prefix aplikacja/pulpit",
+    "pulpit:test": "npm test --prefix aplikacja/pulpit",
     "build": "npm run build -w @strzemie/web -w @strzemie/serwer",
     "build:strona": "npm run build -w @strzemie/web -- --mode strona",
     "typy": "npm run typy --workspaces --if-present",
-    "lint": "oxlint --deny-warnings",
+    "lint": "oxlint --deny-warnings && node narzedzia/lint/wiedza.ts",
     "test": "vitest run",
     "szybkosc": "vitest run --config vitest.szybkosc.config.ts",
     "test:e2e": "playwright test",
+    "czasy:e2e": "node narzedzia/ci/pobierz-czasy-e2e.ts",
     "sprawdz": "npm run typy && npm run lint && npm run test && npm run szybkosc && npm run weryfikacja",
     "weryfikacja": "node weryfikacja/wszystkie.mjs"
   },

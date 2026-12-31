@@ -1,6 +1,6 @@
 /** Zebranie obciążeń ze stropu: opublikowane przykłady, bilans obciążenia i zgodność danych z research/dane/obciazenia.json. */
 import { describe, expect, it } from 'vitest';
-import dane from '../../../research/dane/obciazenia.json' with { type: 'json' };
+import dane from './dane/obciazenia.json' with { type: 'json' };
 import {
   alfaA, ciezarWarstwy, MATERIALY_WARSTW, nowyProjekt, obciazeniaStropu, OPIS_UZYTKOWANIA, powierzchniaStropu, SCIANKI, STROPY_GESTOZEBROWE,
   UZYTKOWANIA, ZAWARTOSC_STROPU, zbierzStrop, zgodneZeStropem, zProjekt, type Obciazenie, type Projekt, type Strop, type Warstwa,

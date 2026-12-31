@@ -30,6 +30,15 @@ Kod wyjścia: 0 = zgodne, 1 = przekroczona tolerancja albo wielkość bez porów
 
 Procent największej wartości w układzie. Tolerancje są te same co dla belek i ustalono je przed pierwszym porównaniem. Różnica z OpenSees to przybliżenie trapezu paskami, zob. niżej.
 
+## Obwiednia kombinacji
+
+```
+cd weryfikacja/uklady && uv run obwiednia.py       # obwiednia.json, ok. 7 s, ziarno 20261231
+npx tsx weryfikacja/uklady/porownaj-obwiednia.ts   # z katalogu głównego, ok. 1 s
+```
+
+40 losowych ram: od jednej do trzech naw, jedno albo dwa piętra, dach płaski albo ze spadkiem. Stałe, użytkowe na każdym ryglu, trzy układy śniegu i dwa wiatru, które się wykluczają, w co trzeciej rama krzywa w obie strony. Siły każdej części liczy PyNite, a Python wypisuje wszystkie 69 312 kombinacji i bierze z nich najmniejszą i największą siłę. Silnik wybiera najgorszy układ wprost, bez wypisywania. W 17 490 miejscach różnica nie przekracza 0,0001% największej siły w ramie, przy tolerancji 0,1%.
+
 ## Pułapki bibliotek
 
 Pierwsze porównanie wykazało różnice. Każdą sprawdzono na belce ze wzorem zamkniętym i przyczyna leżała w użyciu biblioteki:

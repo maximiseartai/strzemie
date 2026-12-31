@@ -11,4 +11,4 @@ test-results/
 playwright-report/
 .tmp/
 dane-uzytkownika/
-eksperyment/proby/**/rozmowa.json
+aplikacja/pulpit/paczki/

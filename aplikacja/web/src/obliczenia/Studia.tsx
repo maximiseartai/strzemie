@@ -5,9 +5,9 @@ import { silyWPrzedzialach, trzyma, ukladKrokami, wzorPrzedzialu, type Przedzial
 import { liczba, zJednostka } from '../format.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Pojecie } from './Pojecie.tsx';
+import { PrzedzialSil, type KolumnaSil } from './PrzedzialSil.tsx';
 import { Kroki, Tok } from './Slad.tsx';
 import { Symbol } from './Tekst.tsx';
-import { Wzor } from './Wzor.tsx';
 import css from './studia.module.css';
 
 export type Policzona = Extract<WynikAnalizy, { ok: true }>;
@@ -89,31 +89,16 @@ function wierszePrzedzialu(p: Przedzial, [lewa, prawa]: readonly [boolean, boole
   }));
 }
 
-function PrzedzialBelki({ p, granice }: { p: Przedzial; granice: readonly [boolean, boolean] }) {
-  return (
-    <li className={css.przedzial}>
-      <h4>{liczba(p.od, 'polozenie')} ≤ x ≤ {zJednostka(p.do, 'polozenie')}</h4>
-      <div className={css.wzory}>
-        <Wzor tex={`V(x) = ${wzorPrzedzialu(p, 'V')}`} />
-        <Wzor tex={`M(x) = ${wzorPrzedzialu(p, 'M')}`} />
-      </div>
-      <table className={css.wartosci}>
-        <thead>
-          <tr>
-            <th scope="col"><Pojecie tytul="Położenie x" tresc="Odległość od lewego końca belki.">x</Pojecie> <span>m</span></th>
-            <th scope="col"><Pojecie tytul="Siła poprzeczna V" tresc="Suma sił na lewo od tego miejsca. Dodatnia, gdy pcha lewą część belki w górę.">V</Pojecie> <span>kN</span></th>
-            <th scope="col"><Pojecie tytul="Moment zginający M" tresc="Suma momentów sił na lewo od tego miejsca. Dodatni, gdy rozciąga dół belki. Największy albo najmniejszy jest tam, gdzie V przechodzi przez zero.">M</Pojecie> <span>kNm</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {wierszePrzedzialu(p, granice).map((w) => (
-            <tr key={w.x} data-ekstremum={w.ekstremum || undefined}>
-              <th scope="row">{liczba(w.x, 'polozenie')}{w.ekstremum ? <span className="tylko-czytnik">, ekstremum momentu</span> : null}</th>
-              <td>{liczba(w.V, 'sila')}</td><td>{liczba(w.M, 'moment')}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </li>
-  );
-}
+const KOLUMNY: readonly KolumnaSil[] = [
+  { litera: 'x', jednostka: 'm', tytul: 'Położenie x', opis: 'Odległość od lewego końca belki.' },
+  { litera: 'V', jednostka: 'kN', tytul: 'Siła poprzeczna V', opis: 'Suma sił na lewo od tego miejsca. Dodatnia, gdy pcha lewą część belki w górę.' },
+  { litera: 'M', jednostka: 'kNm', tytul: 'Moment zginający M', opis: 'Suma momentów sił na lewo od tego miejsca. Dodatni, gdy rozciąga dół belki. Największy albo najmniejszy jest tam, gdzie V przechodzi przez zero.' },
+];
+
+const PrzedzialBelki = ({ p, granice }: { p: Przedzial; granice: readonly [boolean, boolean] }) => (
+  <PrzedzialSil
+    zakres={<>{liczba(p.od, 'polozenie')} ≤ x ≤ {zJednostka(p.do, 'polozenie')}</>} kolumny={KOLUMNY}
+    wzory={[`V(x) = ${wzorPrzedzialu(p, 'V')}`, `M(x) = ${wzorPrzedzialu(p, 'M')}`]}
+    wiersze={wierszePrzedzialu(p, granice).map((w) => ({ x: w.x, tekst: liczba(w.x, 'polozenie'), wartosci: [liczba(w.V, 'sila'), liczba(w.M, 'moment')], ekstremum: w.ekstremum }))}
+  />
+);

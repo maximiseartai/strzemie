@@ -6,7 +6,7 @@
  * Zadania na wymiarowanie sprawdzamy odwrotnie: zbrojenie ze źródła musi dać nośność równą sile, na którą je dobrano.
  */
 import { describe, expect, it } from 'vitest';
-import dane from '../../../research/dane/przyklady-obliczeniowe.json' with { type: 'json' };
+import dane from './dane/przyklady-obliczeniowe.json' with { type: 'json' };
 import { betonKlasy, nowyProjekt, poleKola, STALE, zbudujModel, type Model, type Parametry, type PretWPrzekroju, type Przekroj, type Sekcja } from '../src/index.ts';
 import {
   dlugoscZakotwienia, nosnoscScinania, nosnoscSkrecania, nosnoscZginania, polaczeniePolki, sladSprawdzenia,

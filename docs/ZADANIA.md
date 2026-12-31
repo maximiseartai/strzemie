@@ -1,6 +1,6 @@
 # Zadania dla studentów
 
-Wykładowca bierze belkę z ekranu i robi z niej zadanie z innymi danymi dla każdego. Skąd potrzeba i dlaczego tak: [research/22d](../research/22d-studia-magisterskie-i-wykladowcy.md), rozdziały 6 i 7.
+Wykładowca bierze belkę z ekranu i robi z niej zadanie z innymi danymi dla każdego.
 
 ## Zasada
 

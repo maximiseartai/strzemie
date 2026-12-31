@@ -27,8 +27,14 @@ export const dzialaPrzyczyna = (uklad: Uklad, p: Przyczyna): boolean => uklad.ob
 
 /** Węzeł albo miejsce na pręcie, m od jego początku. */
 export type Punkt = { wezel: string } | { pret: string; x: number };
-export const KIERUNKI = ['poziomo', 'pionowo', 'obrot'] as const;
-export type Kierunek = (typeof KIERUNKI)[number];
+const KIERUNKI = ['poziomo', 'pionowo', 'obrot'] as const;
+/** W przegubie każda strona obraca się inaczej, więc przy obrocie stoi pręt, o który pytamy. Bez pręta to obrót wzajemny obu stron. */
+export type StronaPrzegubu = `obrot:${string}`;
+export type Kierunek = (typeof KIERUNKI)[number] | StronaPrzegubu;
+export const WZAJEMNY: StronaPrzegubu = 'obrot:';
+export const rodzajKierunku = (k: Kierunek): (typeof KIERUNKI)[number] => (k === 'poziomo' || k === 'pionowo' ? k : 'obrot');
+/** Pręt po wybranej stronie przegubu, pusty tekst przy obrocie wzajemnym, a null, gdy przekrój w tym miejscu jest jeden. */
+export const stronaKierunku = (k: Kierunek): string | null => (k.startsWith('obrot:') ? k.slice('obrot:'.length) : null);
 
 /** Ruch w układzie współrzędnych i znak, z którym czyta go student: w prawo, w dół i zgodnie z zegarem. */
 export const RUCH_KIERUNKU = { poziomo: { ruch: 'x', znak: 1 }, pionowo: { ruch: 'y', znak: -1 }, obrot: { ruch: 'wokolZ', znak: -1 } } as const;
@@ -61,14 +67,31 @@ export function postawPunkt(uklad: Uklad, punkt: Punkt): { uklad: Uklad; wezel: 
 /** Pręt kratownicy się nie zgina, więc pyta się o obrót całego pręta, a nie przekroju. */
 export const jestPretemKratownicy = (uklad: Uklad, punkt: Punkt): boolean => 'pret' in punkt && uklad.prety.find((p) => p.id === punkt.pret)?.praca === 'osiowa';
 
-/** Czego można szukać w tym miejscu. W węźle z samych przegubów moment nie ma czego zgiąć, więc nie ma tam obrotu. */
+/** Który obrót końca pręta leży w płaszczyźnie rysunku: przekrój obrócony o 90° zgina się w niej na szerokość. */
+const wPlaszczyznie = (p: Uklad['prety'][number]): 'obrot' | 'obrotWBok' => (Math.abs((p.obrot ?? 0) % 180) === 90 ? 'obrotWBok' : 'obrot');
+
+export interface KoniecPrzyPrzegubie { pret: string; koniec: 'od' | 'do'; zwolniony: boolean }
+
+/** Części, które w tym węźle obracają się osobno. Pręty połączone sztywno są jedną częścią i stoi za nie pierwszy z nich. */
+export function stronyPrzegubu(uklad: Uklad, wezel: string): KoniecPrzyPrzegubie[] {
+  const konce = uklad.prety.flatMap((p) => (p.praca === 'osiowa' ? [] : (['od', 'do'] as const).filter((k) => p[k] === wezel).map((koniec): KoniecPrzyPrzegubie => ({ pret: p.id, koniec, zwolniony: (koniec === 'od' ? p.koniecOd : p.koniecDo)?.[wPlaszczyznie(p)] === 'wolny' }))));
+  const sztywny = konce.find((k) => !k.zwolniony);
+  return konce.filter((k) => k.zwolniony || k === sztywny);
+}
+
+/** Czego można szukać w tym miejscu. W węźle kratownicy moment nie ma czego zgiąć, więc nie ma tam obrotu. */
 export function kierunkiPunktu(uklad: Uklad, punkt: Punkt): Kierunek[] {
   if (jestPretemKratownicy(uklad, punkt)) return ['obrot'];
   if ('pret' in punkt) return [...KIERUNKI];
-  const { wezel } = punkt;
-  const podpora = uklad.wezly.find((w) => w.id === wezel)?.podpora?.wiezy.wokolZ ?? 'wolny';
-  const zgina = podpora !== 'wolny' || uklad.prety.some((p) => p.praca !== 'osiowa' && ((p.od === wezel && p.koniecOd?.obrot !== 'wolny') || (p.do === wezel && p.koniecDo?.obrot !== 'wolny')));
-  return zgina ? [...KIERUNKI] : ['poziomo', 'pionowo'];
+  const strony = stronyPrzegubu(uklad, punkt.wezel);
+  if (strony.some((q) => q.zwolniony)) return ['poziomo', 'pionowo', ...strony.map((q): StronaPrzegubu => `obrot:${q.pret}`), ...(strony.length === 2 ? [WZAJEMNY] : [])];
+  return strony.length > 0 || (uklad.wezly.find((w) => w.id === punkt.wezel)?.podpora?.wiezy.wokolZ ?? 'wolny') !== 'wolny' ? [...KIERUNKI] : ['poziomo', 'pionowo'];
+}
+
+function dlugosc(uklad: Uklad, pret: string): number {
+  const p = uklad.prety.find((q) => q.id === pret)!;
+  const [a, b] = [p.od, p.do].map((id) => uklad.wezly.find((w) => w.id === id)!) as [Uklad['wezly'][number], Uklad['wezly'][number]];
+  return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 }
 
 /** Końce pręta kratownicy, jego długość i kierunek, w którym koniec rusza się przy obrocie zgodnym z zegarem. */
@@ -82,7 +105,15 @@ export function obracanyPret(uklad: Uklad, id: string): { od: string; do: string
 /** Obciążenie jednostkowe o zwrocie, w którym student czyta wynik. Obrót pręta kratownicy daje para sił 1/l na jego końcach. */
 export function jednostkowe(uklad: Uklad, punkt: Punkt, wezel: string, kierunek: Kierunek, przypadek: string): ObciazenieUkladu[] {
   const wspolne = { id: `${przypadek}-1`, przypadek, wezel };
-  switch (kierunek) {
+  const strona = stronaKierunku(kierunek);
+  if (strona !== null) {
+    const strony = stronyPrzegubu(uklad, wezel);
+    // Moment 1 stoi tuż przy przegubie, na końcu pręta. Obrót wzajemny daje para momentów: druga strona względem pierwszej.
+    const momenty = strona === '' ? strony.map((q, i) => ({ q, M: i === 0 ? -1 : 1 })) : [{ q: strony.find((k) => k.pret === strona)!, M: 1 }];
+    return momenty.map(({ q, M }, i): ObciazenieUkladu => (q.zwolniony
+      ? { id: `${przypadek}-${i + 1}`, przypadek, rodzaj: 'moment', prety: [q.pret], x: q.koniec === 'od' ? 0 : dlugosc(uklad, q.pret), M } : { ...wspolne, id: `${przypadek}-${i + 1}`, rodzaj: 'momentWezla', M }));
+  }
+  switch (rodzajKierunku(kierunek)) {
     case 'poziomo': return [{ ...wspolne, rodzaj: 'silaWezla', P: 1, pochylenie: 90 }];
     case 'pionowo': return [{ ...wspolne, rodzaj: 'silaWezla', P: 1 }];
     case 'obrot': {
@@ -91,7 +122,7 @@ export function jednostkowe(uklad: Uklad, punkt: Punkt, wezel: string, kierunek:
       return [[od, -1], [dokad, 1]].map(([w, s], i): ObciazenieUkladu => (
         { id: `${przypadek}-${i + 1}`, przypadek, wezel: w as string, rodzaj: 'silaWezla', P: 1 / L, ...katyKierunku([(s as number) * x, (s as number) * y, 0]) }));
     }
-    default: return kierunek satisfies never;
+    default: throw new Error(kierunek);
   }
 }
 

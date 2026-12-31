@@ -40,8 +40,9 @@ export function zlozStany(stany: readonly Stan[], mnozniki: ArrayLike<number>): 
   return { ruch: suma('ruch'), reakcje: suma('reakcje'), konce: suma('konce'), laczniki: suma('laczniki'), W: suma('W') };
 }
 
-/** Wszystkie obciążenia tak, jak je położono. */
-export const stanTeraz = ({ stany }: Policzony): Stan => zlozStany(stany, stany.map(() => 1));
+/** Wszystkie obciążenia tak, jak je położono. Ze schematów, które się wykluczają, działa pierwszy. */
+export const stanTeraz = ({ stany, model: { uklad: { przypadki } } }: Policzony): Stan =>
+  zlozStany(stany, stany.map((_, k) => { const grupa = przypadki[k]?.grupa; return Number(grupa === undefined || przypadki.findIndex((p) => p.grupa === grupa) === k); }));
 
 export function stanKombinacji({ stany, model: { uklad } }: Policzony, idKombinacji: string): Stan {
   const { mnozniki } = uklad.kombinacje!.find((k) => k.id === idKombinacji)!;

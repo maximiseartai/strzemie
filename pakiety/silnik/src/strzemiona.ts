@@ -19,6 +19,9 @@ export interface MiejscaStrzemion {
   rozstaw: number;
 }
 
+/** Rozstawy, które zwykle stosuje się na budowie, mm, od największego. */
+export const ROZSTAWY_STRZEMION = [300, 250, 200, 175, 150, 125, 100, 75] as const;
+
 /** Część strefy, w której strzemiona stoją równo. Zmiana prętów jej nie przerywa. */
 interface Odcinek {
   odX: number;

@@ -27,7 +27,7 @@ interface Schemat {
   wartosci_w_punktach?: Record<'x_mm' | 'M_lewa_kNm' | 'M_prawa_kNm' | 'V_lewa_kN' | 'V_prawa_kN' | 'w_mm', number>[];
 }
 
-const wzory = JSON.parse(readFileSync(new URL('../../../research/dane/schematy-wzory.json', import.meta.url), 'utf8')) as {
+const wzory = JSON.parse(readFileSync(new URL('./dane/schematy-wzory.json', import.meta.url), 'utf8')) as {
   zginanie: Schemat[];
   skrecanie: Schemat[];
 };

@@ -52,8 +52,11 @@ export function metodaSil(zadany: Uklad, zdjete: readonly WiezUkladu[]): MetodaS
   };
 }
 
-/** δᵢₖ razem z podatnością zdjętej sprężyny. */
-export const wspolczynnik = (m: MetodaSil, i: number, k: number): number => m.delta[i]![k]!.razem + (i === k ? m.podatnosci[i]! : 0);
+/** δᵢₖ razem z podatnością zdjętej sprężyny. Współczynnik, który ma być zerem, jest zerem, a nie resztką z prawie nierozciągliwych prętów. */
+export function wspolczynnik(m: MetodaSil, i: number, k: number): number {
+  const d = m.delta[i]![k]!.razem;
+  return i === k ? d + m.podatnosci[i]! : d ** 2 < 1e-14 * Math.abs(m.delta[i]![i]!.razem * m.delta[k]![k]!.razem) ? 0 : d;
+}
 
 export const wyrazWolny = (m: MetodaSil, i: number, przyczyny: readonly Przyczyna[]): number => przyczyny.reduce((s, p) => s + m.wolne[p][i]!.razem, 0);
 const prawaStrona = (m: MetodaSil, i: number, przyczyny: readonly Przyczyna[]): number => (przyczyny.includes('osiadanie') ? m.prawa[i]! : 0);

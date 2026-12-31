@@ -12,7 +12,11 @@ import {
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { krokSiatki, naPrecieCo, pretPod, promien, skrzyzowaniePod, traf, wezelPod, type Warunki } from './przyciaganie.ts';
 import { rozmiesc, type Podpis } from './rozmieszczenie.ts';
-import { odlozPioro, rysowanie, ustaw, zaznacz, type Cel, type Zaznaczenie } from './stan.ts';
+import { rzedna } from './Nakladka.tsx';
+import { gotowa, type Wskazane } from './obwiednia.ts';
+import { coWidac, naKtorySchemat, odlozPioro, rysowanie, ustaw, zaznacz, type Cel, type Zaznaczenie } from './stan.ts';
+import { wskaz } from './wskazywanie.ts';
+import { widoczny } from './wynik.ts';
 import { otworzWartosc, otworzWymiar, zatwierdzWpis } from './wpisy.ts';
 
 type Gest =
@@ -56,8 +60,16 @@ const miejscePx = (e: { clientX: number; clientY: number }): Px => {
   const r = ekran!.element.getBoundingClientRect();
   return [e.clientX - r.left, e.clientY - r.top];
 };
-/** Przy wykresie podpisów nie widać, więc nie ma w co trafić. */
-const podpisPod = ([x, y]: Px): Podpis | undefined => (rysowanie().wykres ? undefined : rozmiesc(uklad(), kamera(), naTelefonie()).podpisy.findLast(({ pole: p }) => x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1));
+/** Przy wykresie podpisów nie widać, więc nie ma w co trafić. Schemat pokazuje obciążenie i wykres naraz. */
+const podpisPod = ([x, y]: Px): Podpis | undefined => (rysowanie().wykres && typeof coWidac(uklad(), rysowanie().pokaz) === 'string' ? undefined : rozmiesc(widoczny(uklad()), kamera(), naTelefonie()).podpisy.findLast(({ pole: p }) => x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1));
+
+/** Miejsce obwiedni pod kursorem. null = nie widać obwiedni albo kursor jest daleko od prętów. */
+function wskazTu(gdzie: Px): Wskazane | null {
+  const { pokaz, stanObwiedni, wykres, kolory } = rysowanie();
+  const u = uklad();
+  const o = coWidac(u, pokaz) === 'obwiednia' ? gotowa(u, stanObwiedni) : null;
+  return o ? wskaz(u, o, kamera(), gdzie, wykres ?? kolory ?? 'M', rzedna(u, naTelefonie())) : null;
+}
 
 // ---------------------------------------------------------------- początek
 
@@ -142,7 +154,7 @@ function rusz(e: PointerEvent): void {
   if (!wReku) {
     if (e.pointerType === 'touch') return;
     const { narzedzie, od } = rysowanie();
-    ustaw({ kursor: gdzie, cel: narzedzie === 'pret' ? traf(uklad(), kamera(), gdzie, warunki(false, od)) : null });
+    ustaw({ kursor: gdzie, cel: narzedzie === 'pret' ? traf(uklad(), kamera(), gdzie, warunki(false, od)) : null, wskazane: narzedzie ? null : wskazTu(gdzie) });
     return;
   }
   const { gest, od, dotyk } = wReku;
@@ -204,6 +216,8 @@ function pusc(e: PointerEvent): void {
   wReku = null;
   const gdzie = miejscePx(e);
   zakoncz(trwal, gdzie);
+  // Palec nie najeżdża, więc dotknięcie wykresu wskazuje miejsce i zostawia je wskazane.
+  if (trwal.dotyk && !trwal.ruszyl && !rysowanie().narzedzie) ustaw({ wskazane: wskazTu(gdzie) });
   ustaw({ strzalka: null, ramka: null, ciagnie: null, ...(trwal.dotyk ? { kursor: null } : {}) });
   zakonczGestUkladu();
   ekran.poGescie();
@@ -336,6 +350,8 @@ function przyloz(gdzie: Px, dotyk: boolean, kierunek: IdKierunku | null): void {
   const k = kamera();
   let u = uklad();
   const { narzedzie, sila, rozlozone, moment } = rysowanie();
+  const schemat = naKtorySchemat(u);
+  const swoje = widoczny(u).obciazenia;
   const r = promien(dotyk) + 4;
   let w = narzedzie === 'rozlozone' ? null : wezelPod(u, k, gdzie, r);
   const s = w === null && narzedzie !== 'rozlozone' ? skrzyzowaniePod(u, k, gdzie, r) : null;
@@ -344,21 +360,21 @@ function przyloz(gdzie: Px, dotyk: boolean, kierunek: IdKierunku | null): void {
   if (w === null && !p) return zaznacz(null);
   if (narzedzie === 'rozlozone') {
     const kier = kierunek ?? rozlozone.kierunek;
-    const jest = u.obciazenia.find((o) => o.rodzaj === 'liniowe' && o.prety.includes(p!.id) && ktoryKierunek(o) === kier);
+    const jest = swoje.find((o) => o.rodzaj === 'liniowe' && o.prety.includes(p!.id) && ktoryKierunek(o) === kier);
     if (jest) return zaznacz({ co: 'obciazenie', ids: [jest.id] });
     ustaw({ rozlozone: { ...rozlozone, kierunek: kier } });
-    return poloz(dodajRozlozone(u, p!.id, rozlozone.q, kier));
+    return poloz(dodajRozlozone(u, p!.id, rozlozone.q, kier, schemat));
   }
   const naPrecie = p && naPrecieCo(u, k, p, krokSiatki(k.s, dotyk));
   const q = p && pret(u, p.id);
   const L = q ? odleglosc(...konce(u, q)) : 0;
   const miejsce: Miejsce = w !== null ? { wezel: w } : naPrecie!.t * L < 1e-3 ? { wezel: q!.od } : (1 - naPrecie!.t) * L < 1e-3 ? { wezel: q!.do } : { pret: p!.id, t: naPrecie!.t };
-  if (narzedzie === 'moment') return poloz(dodajMoment(u, miejsce, moment));
+  if (narzedzie === 'moment') return poloz(dodajMoment(u, miejsce, moment, schemat));
   const kier = kierunek ?? sila.kierunek;
-  const jest = u.obciazenia.find((o) => ((o.rodzaj === 'silaWezla' && 'wezel' in miejsce && o.wezel === miejsce.wezel) || (o.rodzaj === 'sila' && 'pret' in miejsce && o.prety.length === 1 && o.prety[0] === miejsce.pret && Math.abs(o.x - miejsce.t * L) < 1e-3)) && ktoryKierunek(o) === kier);
+  const jest = swoje.find((o) => ((o.rodzaj === 'silaWezla' && 'wezel' in miejsce && o.wezel === miejsce.wezel) || (o.rodzaj === 'sila' && 'pret' in miejsce && o.prety.length === 1 && o.prety[0] === miejsce.pret && Math.abs(o.x - miejsce.t * L) < 1e-3)) && ktoryKierunek(o) === kier);
   if (jest) return zaznacz({ co: 'obciazenie', ids: [jest.id] });
   ustaw({ sila: { ...sila, kierunek: kier } });
-  poloz(dodajSile(u, miejsce, sila.P, kier));
+  poloz(dodajSile(u, miejsce, sila.P, kier, schemat));
 }
 function poloz({ u, id }: ReturnType<typeof dodajSile>): void {
   zmienUklad(() => u);
@@ -375,6 +391,6 @@ export const GESTY = {
   onPointerUp: odRazu(pusc),
   onPointerCancel: odRazu(pusc),
   onBlur: (e: { currentTarget: HTMLElement }) => { delete e.currentTarget.dataset.mysz; },
-  onPointerLeave: (e: PointerEvent) => { if (!wReku && e.pointerType !== 'touch') ustaw({ kursor: null, ...(rysowanie().od ? {} : { cel: null }) }); },
+  onPointerLeave: (e: PointerEvent) => { if (!wReku && e.pointerType !== 'touch') ustaw({ kursor: null, wskazane: null, ...(rysowanie().od ? {} : { cel: null }) }); },
   onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
 };

@@ -1,6 +1,6 @@
 /** Wspólne dla testów belek zginanych w dwóch płaszczyznach. */
-import dane from '../../../research/dane/przyklady-trzy-plaszczyzny.json' with { type: 'json' };
-import daneNM from '../../../research/dane/przyklady-nm-sprezenie.json' with { type: 'json' };
+import dane from './dane/przyklady-trzy-plaszczyzny.json' with { type: 'json' };
+import daneNM from './dane/przyklady-nm-sprezenie.json' with { type: 'json' };
 import { expect } from 'vitest';
 import { zbudujModel, type Model, type Obciazenie, type Projekt, type Przekroj } from '../src/index.ts';
 import { betonUkosny, type MaterialyGraniczne, type PrzekrojUkosny } from '../src/przekroj/ukosnie.ts';

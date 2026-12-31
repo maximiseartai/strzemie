@@ -4,7 +4,7 @@
  * Węzłów nikt nie stawia, powstają na końcach prętów. Koniec, który dotyka pręta, jest z nim połączony. Nazwa pręta to litery jego węzłów,
  * więc silnik w swoich zdaniach mówi o tym samym, co widać na ekranie.
  */
-import { ID_CIEZARU_WLASNEGO, type IdOddzialywania, type Przekroj } from '@strzemie/silnik';
+import { ID_CIEZARU_WLASNEGO, TABELA_ODDZIALYWAN, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import {
   katyKierunku, kierunekSily, OGRANICZENIA, wstawWezel, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
@@ -147,7 +147,8 @@ export function uporzadkuj(u: Uklad): Uklad {
   const prety = new Map(u.prety.map((p) => [p.id, p]));
   const obciazenia = u.obciazenia.filter((o) => ('prety' in o ? o.prety.every((p) => prety.has(p)) : sa.has(o.wezel)));
   const zajete = new Set(obciazenia.map((o) => o.przypadek));
-  const przypadki = u.przypadki.filter((p) => p.ciezarWlasny || zajete.has(p.id));
+  // W ramie z obwiednią schemat najpierw się dodaje, a dopiero potem kładzie na nim obciążenia.
+  const przypadki = u.przypadki.filter((p) => p.ciezarWlasny || zajete.has(p.id) || u.obwiednia);
   const [przekroje, materialy] = [new Set(u.prety.map((p) => p.przekroj)), new Set(u.prety.map((p) => p.material))];
   const laczniki = u.laczniki?.filter((l) => sa.has(l.a) && sa.has(l.b));
   const elementy = u.elementy?.filter((e) => {
@@ -578,11 +579,21 @@ export function zPrzypadkiem(u: Uklad, dzialanie: IdOddzialywania, obustronny = 
   const id = u.przypadki.some((p) => p.id === dzialanie) ? nowyId(u.przypadki, `${dzialanie}-`) : dzialanie;
   return { u: { ...u, przypadki: [...u.przypadki, { id, nazwa: '', dzialanie, ...(obustronny && { obustronny }) }] }, id };
 }
+/** Schemat, na który idzie nowe obciążenie. Bez wskazanego trafia do użytkowych. */
+const naSchemat = (u: Uklad, schemat: string | undefined): { u: Uklad; id: string } => (schemat !== undefined && u.przypadki.some((p) => p.id === schemat) ? { u, id: schemat } : zPrzypadkiem(u, 'A'));
 export function ustawPochodzenie(u: Uklad, id: string, dzialanie: IdOddzialywania): Uklad {
   const o = u.obciazenia.find((q) => q.id === id)!;
   const s = zPrzypadkiem(u, dzialanie, u.przypadki.find((p) => p.id === o.przypadek)!.obustronny);
   return zmienObciazenie(s.u, id, (o) => ({ ...o, przypadek: s.id }));
 }
+/** Współczynniki kombinacji należą do ramy, gdy ma obwiednię. Element zmienia je wtedy wszystkim naraz. */
+export function zParametrami(u: Uklad, przed: Parametry, po: Parametry): Uklad {
+  if (!u.obwiednia) return u;
+  const zmienione = KOMBINACYJNE.filter((k) => przed[k] !== po[k]);
+  return zmienione.length === 0 ? u : { ...u, obwiednia: { ...u.obwiednia, ...Object.fromEntries(zmienione.map((k) => [k, po[k]])) } };
+}
+const KOMBINACYJNE = ['kombinacja', 'gammaGsup', 'gammaGinf', 'gammaQ', 'ksi', 'szachownica'] as const satisfies readonly (keyof Parametry)[];
+
 export const pochodzenie = (u: Uklad, o: ObciazenieUkladu): IdOddzialywania => u.przypadki.find((p) => p.id === o.przypadek)!.dzialanie;
 
 export const maCiezar = (u: Uklad): boolean => u.przypadki.some((p) => p.ciezarWlasny);
@@ -593,23 +604,23 @@ export const zCiezarem = (u: Uklad, tak: boolean): Uklad => uporzadkuj({
 /** Gdzie na konstrukcji: w węźle albo na pręcie, w części jego długości od 0 do 1. */
 export type Miejsce = { wezel: string } | { pret: string; t: number };
 
-export function dodajSile(u0: Uklad, m: Miejsce, P: number, k: IdKierunku): { u: Uklad; id: string } {
-  const { u, id: przypadek } = zPrzypadkiem(u0, 'A');
+export function dodajSile(u0: Uklad, m: Miejsce, P: number, k: IdKierunku, schemat?: string): { u: Uklad; id: string } {
+  const { u, id: przypadek } = naSchemat(u0, schemat);
   const id = nowyId(u.obciazenia, 's');
   const o: ObciazenieUkladu = 'wezel' in m ? { id, przypadek, rodzaj: 'silaWezla', wezel: m.wezel, P, ...katy(k) }
     : { id, przypadek, rodzaj: 'sila', prety: [m.pret], x: doMm(m.t * dlugosc(u, pret(u, m.pret))), P, ...katy(k) };
   return { u: uporzadkuj({ ...u, obciazenia: [...u.obciazenia, o] }), id };
 }
 
-export function dodajRozlozone(u0: Uklad, idPreta: string, q: number, k: IdKierunku): { u: Uklad; id: string } {
-  const { u, id: przypadek } = zPrzypadkiem(u0, 'A');
+export function dodajRozlozone(u0: Uklad, idPreta: string, q: number, k: IdKierunku, schemat?: string): { u: Uklad; id: string } {
+  const { u, id: przypadek } = naSchemat(u0, schemat);
   const id = nowyId(u.obciazenia, 'q');
   const o = wKierunku(u, { id, przypadek, rodzaj: 'liniowe', prety: [idPreta], x1: 0, x2: dlugosc(u, pret(u, idPreta)), q1: q, q2: q }, k);
   return { u: uporzadkuj({ ...u, obciazenia: [...u.obciazenia, o] }), id };
 }
 
-export function dodajMoment(u0: Uklad, m: Miejsce, M: number): { u: Uklad; id: string } {
-  const { u, id: przypadek } = zPrzypadkiem(u0, 'A');
+export function dodajMoment(u0: Uklad, m: Miejsce, M: number, schemat?: string): { u: Uklad; id: string } {
+  const { u, id: przypadek } = naSchemat(u0, schemat);
   const id = nowyId(u.obciazenia, 'm');
   const o: ObciazenieUkladu = 'wezel' in m ? { id, przypadek, rodzaj: 'momentWezla', wezel: m.wezel, M } : { id, przypadek, rodzaj: 'moment', prety: [m.pret], x: doMm(m.t * dlugosc(u, pret(u, m.pret))), M };
   return { u: uporzadkuj({ ...u, obciazenia: [...u.obciazenia, o] }), id };
@@ -629,3 +640,14 @@ const NAZWA_ROLI: Record<Rola, string> = { slup: 'Słup', rygiel: 'Rygiel', pret
 export const nazwaPreta = (u: Uklad, p: Pret): string => `${NAZWA_ROLI[rola(u, p)]} ${p.id}`;
 /** „w ryglu BC”. */
 export const wPrecie = (u: Uklad, p: Pret): string => `w ${{ slup: 'słupie', rygiel: 'ryglu', pret: 'pręcie' }[rola(u, p)]} ${p.id}`;
+
+// ---------------------------------------------------------------- obwiednia
+
+/** Śnieg i wiatr mają kilka układów, z których działa jeden. Użytkowe na dwóch ryglach mogą działać razem albo osobno. */
+export const domyslnieJeden = (d: IdOddzialywania): boolean => ['snieg', 'wiatr'].includes(TABELA_ODDZIALYWAN[d].grupa);
+
+/** Od tej chwili rama ma obwiednię: relacje z pochodzenia i przechył z normy. Kto je zmienił, zostaje przy swoich. */
+export function zObwiednia(u: Uklad): Uklad {
+  if (u.obwiednia) return u;
+  return { ...u, obwiednia: { przechyl: 'norma' }, przypadki: u.przypadki.map((p) => (p.grupa === undefined && domyslnieJeden(p.dzialanie) ? { ...p, grupa: p.dzialanie } : p)) };
+}

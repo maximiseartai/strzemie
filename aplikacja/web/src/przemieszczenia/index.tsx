@@ -1,5 +1,5 @@
 /**
- * Mechanika budowli: przemieszczenia, metoda sił i przemieszczeń, nośność graniczna i drgania, tak jak liczy się je na mechanice budowli. Z lewej pytanie i odpowiedź, w środku konstrukcja, która naprawdę
+ * Mechanika budowli: siły wewnętrzne, przemieszczenia, metoda sił i przemieszczeń, nośność graniczna i drgania, tak jak liczy się je na mechanice budowli. Z lewej pytanie i odpowiedź, w środku konstrukcja, która naprawdę
  * się przemieszcza, a pod nią droga do wyniku krok po kroku.
  */
 import { useEffect, useMemo, type ReactNode } from 'react';
@@ -20,12 +20,14 @@ import { useMoje, usePodstawa, useStartowyPunkt, wybranyPunkt } from './obliczen
 import { OdpowiedzPunktu, OdpowiedzSil, WyborPrzyczyny } from './Odpowiedz.tsx';
 import { RysunekPunktu } from './RysunekPunktu.tsx';
 import { RysunekSil } from './RysunekSil.tsx';
+import { SilyWewnetrzne } from './SilyWewnetrzne.tsx';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
 import { ID_PRZYKLADOW, PRZYKLADY, zginaSieUkosnie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
 
 /** Każda metoda z zajęć to jedna pozycja: nazwa na liście, ekran i część wysokości okna na rysunek. Stateczność dojdzie tu jako następna. */
 const METODY: Record<Metoda, { nazwa: string; Ekran: (p: PropsMetody) => ReactNode; rysunek: number }> = {
+  wewnetrzne: { nazwa: 'Reakcje i siły wewnętrzne', Ekran: SilyWewnetrzne, rysunek: 0.54 },
   punkt: { nazwa: 'Przemieszczenie punktu', Ekran: Punkt, rysunek: 0.5 },
   // X potrzebuje pod konstrukcją miejsca na szczelinę i strzałkę.
   sily: { nazwa: 'Metoda sił', Ekran: Sily, rysunek: 0.57 },

@@ -13,6 +13,7 @@ import { pl, type Strona } from '../sgn/wspolne.ts';
 import { dlugoscZakotwienia } from '../sgn/zakotwienie.ts';
 import { geometriaRys, lukaWPolce } from '../sgu/rysy.ts';
 import { przypadkiPodstawowe } from '../statyka/belka.ts';
+import { ROZSTAWY_STRZEMION } from '../strzemiona.ts';
 import type { Sprawdzenie } from '../wyniki.ts';
 import { wykazStali } from '../wykaz/pozycje.ts';
 import { elementSprawdzenia, opisGrupy, opisStrefy, stacjaSprawdzenia } from './elementy.ts';
@@ -54,7 +55,6 @@ export interface Dobor {
 /** Średnice, które trzyma hurtownia, mm. Źródło: research/dane/stal.json. */
 const SREDNICE = [12, 14, 16, 20, 25, 28, 32] as const;
 const SREDNICE_STRZEMION = [6, 8, 10, 12] as const;
-const ROZSTAWY = [300, 250, 200, 175, 150, 125, 100, 75] as const;
 const NAJWIECEJ_PRETOW = 12;
 const KROK_WYSOKOSCI = 50;
 const KROKOW_WYSOKOSCI = 12;
@@ -377,7 +377,7 @@ function kandydaciStrzemion(s: Stan, cel: Sprawdzenie, droga: Droga): Kandydat[]
   const koszt = (z: StrefaStrzemion) => (droga === 'sztuki' ? (1e3 * z.ramiona) / z.rozstaw : 0) + gestosc(z);
   // Przy zginaniu strzemiona nie niosą siły, tylko trzymają pręty ściskane, więc liczy się sam rozstaw.
   const zNosnosci = cel.grupa === 'nosnosc' && cel.id !== 'zginanie' && Number.isFinite(cel.wytezenie) && !cel.id.startsWith('pozar-');
-  const zestawy = SREDNICE_STRZEMION.flatMap((srednica) => [2, 4, 6].flatMap((ramiona) => ROZSTAWY.map((rozstaw) => ({ srednica, ramiona, rozstaw }))));
+  const zestawy = SREDNICE_STRZEMION.flatMap((srednica) => [2, 4, 6].flatMap((ramiona) => ROZSTAWY_STRZEMION.map((rozstaw) => ({ srednica, ramiona, rozstaw }))));
   if (!strefa) {
     const sekcja = s.model.sekcje[s.model.sekcjaStacji[stacjaSprawdzenia(s, cel)]!]!;
     const puste = s.model.sekcje.filter((q) => q.strzemiona === null);

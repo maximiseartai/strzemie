@@ -35,7 +35,7 @@ test('mówi, że belkę potwierdza silnik, porównuje obie strony, prowadzi do s
   await page.getByRole('link', { name: 'Test, CSV' }).click();
   const pobrany = await pobieranie;
   expect(pobrany.suggestedFilename()).toBe('belki-testowy.csv');
-  expect(await readFile(await pobrany.path(), 'utf8')).toBe(await readFile(resolve(REPO, 'eksperyment/zbiory/testowy.csv'), 'utf8'));
+  expect(await readFile(await pobrany.path(), 'utf8')).toBe(await readFile(resolve(REPO, 'aplikacja/web/src/algorytm/zbiory/testowy.csv'), 'utf8'));
 
   await page.getByRole('main').getByRole('button', { name: 'Znajdź belkę' }).click();
   await expect(odpowiedz(page)).toHaveText(/^Najtańsza belka/, { timeout: 20_000 });

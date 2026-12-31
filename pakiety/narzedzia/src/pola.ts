@@ -5,7 +5,7 @@ const BEZ = '';
 export const POLA: Readonly<Record<string, Pole>> = {
   nazwa: 'nazwa', id: 'nazwa w ścieżkach', rodzaj: 'rodzaj', ksztalt: 'kształt', uwaga: 'uwaga',
   belka: 'belka', przekroj: 'kształt przekroju', materialy: 'materiały', srodowisko: 'środowisko', zbrojenie: 'zbrojenie', parametry: 'współczynniki', opcje: 'ustawienia obliczeń', ustawienia: 'ustawienia',
-  podpory: 'podpory', przeguby: 'przeguby', podpora: 'podpora', przegub: 'przegub', prety: 'pręty', pret: 'pręt', strzemiona: 'strzemiona', obciazenia: 'obciążenia', obciazenie: 'obciążenie', element: 'element', polaczenia: 'połączenia', polaczenie: 'połączenie', otwor: 'otwór', zestaw: 'zestaw sił', zestawy: 'zestawy sił', wezel: 'węzeł',
+  podpory: 'podpory', przeguby: 'przeguby', podpora: 'podpora', przegub: 'przegub', prety: 'pręty', pret: 'pręt', strzemiona: 'strzemiona', obciazenia: 'obciążenia', obciazenie: 'obciążenie', element: 'element', stopa: 'stopa', polaczenia: 'połączenia', polaczenie: 'połączenie', otwor: 'otwór', zestaw: 'zestaw sił', zestawy: 'zestawy sił', wezel: 'węzeł',
 
   'przekroj.h': ['wysokość przekroju', 'mm'], 'przekroj.b': ['szerokość przekroju', 'mm'], 'otwor.h': ['wysokość otworu', 'm'], 'otwor.b': ['szerokość otworu', 'm'], 'otwory.h': ['wysokość otworu', 'm'], 'otwory.b': ['szerokość otworu', 'm'],
   bw: ['szerokość środnika', 'mm'], bf: ['szerokość półki', 'mm'], hf: ['grubość półki', 'mm'], bg: ['szerokość u góry', 'mm'], hg: ['grubość półki górnej', 'mm'], bd: ['szerokość u dołu', 'mm'], hd: ['grubość półki dolnej', 'mm'],
@@ -35,7 +35,7 @@ export const POLA: Readonly<Record<string, Pole>> = {
 
   H: ['siła pozioma', 'kN'], Hbok: ['siła pozioma w bok', 'kN'], 'zestaw.gora': ['moment u góry', 'kNm'], 'zestaw.dol': ['moment u dołu', 'kNm'], 'zestawy.gora': ['moment u góry', 'kNm'], 'zestawy.dol': ['moment u dołu', 'kNm'], goraBok: ['moment u góry w bok', 'kNm'], dolBok: ['moment u dołu w bok', 'kNm'],
   'H.L': ['siła pozioma wzdłuż L', 'kN'], 'H.B': ['siła pozioma wzdłuż B', 'kN'], 'M.L': ['moment wzdłuż L', 'kNm'], 'M.B': ['moment wzdłuż B', 'kNm'], 'slup.L': ['bok słupa wzdłuż L', 'mm'], 'slup.B': ['bok słupa wzdłuż B', 'mm'], 'przesuniecie.L': ['przesunięcie słupa wzdłuż L', 'm'], 'przesuniecie.B': ['przesunięcie słupa wzdłuż B', 'm'], '.L': ['bok L', 'm'], '.B': ['bok B', 'm'],
-  sily: 'siły', stale: 'stałe', zmienne: 'zmienne', razem: 'razem', skadSily: 'skąd siły', sytuacja: 'sytuacja', psi0: ['ψ₀', BEZ], 'sily.srednia': ['średni współczynnik obciążeń', BEZ],
+  sily: 'siły', stale: 'stałe', zmienne: 'zmienne', razem: 'razem', zRamy: 'kombinacja wybrana przez ramę', skadSily: 'skąd siły', sytuacja: 'sytuacja', psi0: ['ψ₀', BEZ], 'sily.srednia': ['średni współczynnik obciążeń', BEZ],
   glebokosc: ['głębokość posadowienia', 'm'], grunt: 'grunt', wartosc: 'rodzaj oporu', fi: ['kąt tarcia gruntu', '°'], c: ['spójność', 'kPa'], cu: ['wytrzymałość bez odpływu', 'kPa'], tarcie: ['kąt tarcia pod stopą', '°'], woda: ['głębokość wody', 'm'], wspolczynniki: 'współczynniki gruntu', gammaRv: ['γ_R wypieranie', BEZ], gammaRh: ['γ_R przesuw', BEZ], gammaGstb: ['γ_G utrzymujące', BEZ], gammaGdst: ['γ_G przewracające', BEZ], gammaQdst: ['γ_Q przewracające', BEZ],
   rdzenOdStalych: 'rdzeń tylko od stałych', wsporniki: 'sposób liczenia wsporników', 'opcje.przekroj': 'przekrój do zginania', 'opcje.ramie': ['ramię sił jako część d', BEZ],
 

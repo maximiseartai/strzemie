@@ -2,7 +2,7 @@
 import { liniaObwodu, przytnij, type Odpor, type PunktRzutu } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { zapis, zJednostka } from '../format.ts';
-import { zakresBoku, zakresPrzesuniecia } from '@strzemie/edycja/stopa';
+import { zakresBoku, zakresPrzesuniecia } from './model.ts';
 import { odSlupa, type Obwod } from './obwod.ts';
 import { metry, mpa, opisMimosrodu } from './opis.ts';
 import { odsuniety, type Obraz } from './przestrzen.ts';

@@ -13,7 +13,7 @@ import { Przycisk } from '../ui/index.tsx';
 import { DaneStopy } from './Dane.tsx';
 import { dobierz } from './dobor.ts';
 import { otworzGrupe } from './klawisze.ts';
-import { policzona, stopaZ, zmienElement } from '@strzemie/edycja/stopa';
+import { policzona, stopaZ, zmienElement } from './model.ts';
 import { wymiary } from './opis.ts';
 import { wroc } from './otworz.ts';
 import { naLiscie, odpowiedz, przekroczone } from './slowa.ts';
@@ -44,7 +44,8 @@ function Odpowiedz({ u }: { u: Uklad }) {
   const r = policzona(u);
   const { zdanie, pod, zle, blad } = odpowiedz(r);
   const otwarte = useStopa((s) => s.otwarte === 'warunki');
-  const powrot = useStopa((s) => s.powrot);
+  const zRamy = useUklad((s) => (s.stopa !== null ? s.uklad!.nazwa : null));
+  const powrot = useStopa((s) => s.powrot?.nazwa) ?? zRamy;
   const zeStropu = useZeStropu();
   // Czytnik słyszy wynik po zakończeniu ruchu, a nie w każdej klatce.
   const wRuchu = useUklad((s) => s.gest !== null);
@@ -53,7 +54,7 @@ function Odpowiedz({ u }: { u: Uklad }) {
   return (
     <section className={css.odpowiedz} aria-label="Odpowiedź">
       <PowrotDoKonstrukcji />
-      {powrot ? <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={() => void wroc()}>{powrot.nazwa}</Przycisk></div> : null}
+      {powrot ? <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={() => void wroc()}>{powrot}</Przycisk></div> : null}
       <Collapsible.Root open={otwarte && !blad} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
         <div className={cssPaska.zdania}>
           <h1 className={css.zdanie} data-zle={zle !== null || blad || undefined}>

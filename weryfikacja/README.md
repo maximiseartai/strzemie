@@ -21,6 +21,10 @@ cd weryfikacja && uv run podpory.py       # wszystkie rodzaje podpór i przeguby
 npx tsx weryfikacja/porownaj-podpory.ts
 cd weryfikacja && uv run studia.py        # linie wpływu, wzory w przedziałach, reakcje i wymiarowanie, ok. 3 s
 npx tsx weryfikacja/porownaj-studia.ts
+cd weryfikacja && uv run strzemiona.py   # projektowanie strzemion od siły do rozstawu, ok. 4 s
+npx tsx weryfikacja/porownaj-strzemiona.ts
+cd weryfikacja && uv run zajecia.py      # wymiary wstępne, uproszczone rysy i ugięcie, ok. 4 s
+npx tsx weryfikacja/porownaj-zajecia.ts
 cd weryfikacja && uv run przegub.py      # pręty przy przegubie i ruch na przegubach, ok. 1 s
 npx tsx weryfikacja/porownaj-przegub.ts
 cd weryfikacja && uv run lico.py         # moment w licu i ze ściętym wierzchołkiem nad podporą, ok. 1 s
@@ -29,6 +33,12 @@ cd weryfikacja && uv run przemieszczenia.py # metoda sił i przemieszczenia, ok.
 npx tsx weryfikacja/porownaj-przemieszczenia.ts
 cd weryfikacja && uv run metody.py       # metoda przemieszczeń, nośność graniczna i drgania, ok. 8 s
 npx tsx weryfikacja/porownaj-metody.ts
+cd weryfikacja && uv run skrecanie.py    # naprężenia od skręcania w przekrojach z klocków, ok. 12 s
+npx tsx weryfikacja/porownaj-skrecanie.ts
+cd weryfikacja && uv run wyboczenie.py   # siła krytyczna pręta z klocków, po klocki.py, ok. 2 s
+npx tsx weryfikacja/porownaj-wyboczenie.ts
+cd weryfikacja && uv run przedzialy.py   # N, T i M w przekrojach ram i reakcje, ok. 7 s
+npx tsx weryfikacja/porownaj-przedzialy.ts
 cd weryfikacja && uv run stopa.py # naprężenia pod stopą, momenty i przebicie
 npx tsx weryfikacja/porownaj-stopa.ts
 cd weryfikacja && uv run strop.py # stropy i płyty: siły między elementami
@@ -49,10 +59,15 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/przestrzenne.json` | 40 belek z obciążeniem z boku, pod kątem i wzdłuż, razem z wartościami odniesienia |
 | `odniesienie/podpory.json` | 160 belek na dowolnych podporach i z przegubami oraz 80 układów, które nie stoją |
 | `odniesienie/studia.json` | 240 belek z siłą 1 kN w 12 miejscach i 240 przekrojów do zwymiarowania |
+| `odniesienie/strzemiona.json` | 240 belek swobodnych, ze wspornikiem i ciągłych, 893 końce przęseł do zaprojektowania strzemion |
+| `odniesienie/zajecia.json` | 240 belek swobodnych do wymiarów wstępnych oraz uproszczonych rys i ugięcia |
 | `odniesienie/przegub.json` | 120 wsporników z doczepioną belką i 12 podwójnych wahadeł |
 | `odniesienie/lico.json` | 100 belek ciągłych z 230 podporami pośrednimi |
 | `odniesienie/przemieszczenia.json` | 160 belek, ram i kratownic z siłami, temperaturą i osiadaniami |
 | `odniesienie/metody.json` | po 60 belek i ram dla metody przemieszczeń klasycznie, macierzowo, nośności granicznej i drgań |
+| `odniesienie/skrecanie.json` | 43 przekroje z rozwiązaniem zamkniętym i 10 profili z siatki trójkątów |
+| `odniesienie/wyboczenie.json` | 120 prętów o przekrojach z `klocki.json`, w dwóch płaszczyznach podpartych różnie |
+| `odniesienie/przedzialy.json` | 80 belek, ram i kratownic: siły w siedmiu przekrojach każdego pręta i reakcje |
 | `roznica/` | drugi program do belek i losowe pomyłki dla `porownaj-roznica.ts`, wyniki w [docs/ROZNICA.md](../docs/ROZNICA.md) |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
@@ -89,6 +104,44 @@ Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo
 
 Siedem zadań z zajęć jest porównanych krok po kroku z rozwiązaniami prowadzących w `pakiety/metody/testy/zadania.test.ts`.
 
+## Wzory w przedziałach ramy i reakcje
+
+`przedzialy.py` nie zna przedziałów: siły w każdym przekroju sumuje z tego, co leży przed nim. Porównanie liczy wzór z tekstu, który widzi student, więc sprawdza też zaokrąglenie współczynników.
+
+| Wielkość, 80 układów od 0 do 4 razy niewyznaczalnych | Porównań | Największa różnica | Tolerancja |
+|---|---:|---:|---:|
+| N, T i M w przekroju | 11 319 | < 0,00001% | 0,001% |
+| to samo z wypisanego wzoru | 11 319 | 0,016 kN i kNm | 0,045 |
+| największy moment pręta | 539 | 0,00003% | 0,001% |
+| reakcje | 385 | < 0,00001% | 0,001% |
+| \|N\|/A + \|M\|/W w dwóch grupach prętów | 149 | 0,00004% | 0,001% |
+| obrót pręta tuż przy przegubie, z odkształcenia i z pracy | 32 | < 0,00001% | 0,01% |
+
+## Skręcanie przekrojów z klocków
+
+Silnik ma na brzegu przekroju funkcję spaczenia i z niej bierze τ. `skrecanie.py` liczy prostokąty szeregiem Saint-Venanta, koła, rury i trójkąty wzorami zamkniętymi, a profile walcowane siatką sectionproperties, tuż pod powierzchnią ścianek.
+
+| Wielkość | Porównań | Największa różnica | Tolerancja |
+|---|---:|---:|---:|
+| τ w prostokątach, kołach, rurach i trójkątach | 398 | 0,35% | 0,4% |
+| moment bezwładności na skręcanie tych figur | 43 | 0,02% | 0,2% |
+| τ w ściankach profili, do siatki | 144 | 0,54% | 1% |
+| moment bezwładności profili, do siatki | 10 | 0,55% | 1% |
+
+W ostrym narożu wklęsłym teoria daje τ nieskończone, więc liczba zależy tam od podziału brzegu. Program nie proponuje takich miejsc do sprawdzenia.
+
+## Pręt ściskany osiowo
+
+`wyboczenie.py` nie zna wzoru Eulera ani współczynników μ. Siłę krytyczną daje najmniejsza wartość własna belki z 40 elementów, osobno w dwóch płaszczyznach, a smukłość graniczną połowienie.
+
+| Wielkość, 120 prętów, 81 smukłych i 39 krępych | Największa różnica | Tolerancja |
+|---|---:|---:|
+| większa z dwóch smukłości | 0,00003% | 0,002% |
+| smukłość graniczna | < 0,00001% | 0,002% |
+| siła krytyczna | 0,00009% | 0,002% |
+
+Na liście ekranu μ dla utwierdzenia i przegubu to 0,7, jak na zajęciach. Dokładnie jest 0,69916, więc siła wychodzi o 0,24% mniejsza.
+
 ## Metoda przemieszczeń, nośność graniczna i drgania
 
 `metody.py` nie układa macierzy sztywności i nie zna wzorów transformacyjnych ani mechanizmów. Siły bierze z równań równowagi i metody sił, przemieszczenia węzłów z pracy wirtualnej, a rᵢₖ z odwróconej macierzy podatności. Nośność graniczną liczy scipy: największy mnożnik, przy którym równania równowagi mają jeszcze rozwiązanie z |M| ≤ M_pl w 240 przekrojach każdego pręta. Dlatego jest o ułamek promila większa od dokładnej. Częstości wychodzą z podatności i mas.
@@ -121,6 +174,30 @@ Zadania z zajęć przeliczone krok po kroku są w `pakiety/metody/testy`. W dwó
 | stopień niewyznaczalności, liczba prętów | 480 | 0 | 0 |
 
 Odchyłka to zaokrąglenie pliku odniesienia do 7 cyfr. ζ_eff porównujemy tam, gdzie ściskany jest sam prostokąt.
+
+## Projektowanie strzemion
+
+`strzemiona.py` losuje 240 belek (ziarno 1231). Siły ma z metody przemieszczeń i równowagi przęseł. Zadania odwrotnego nie rozwiązuje wzorem: cot θ, rozstaw, koniec odcinka ze strzemionami z obliczeń i największe skuteczne pole znajduje połowienie, aż nośność zrówna się z siłą.
+
+| Wielkość, 893 końce przęseł | Porównań | Największa odchyłka | Tolerancja |
+|---|---:|---:|---:|
+| siła w osi i w odległości d od lica, V_Rd,c | 2679 | 0,00005% | 0,01% |
+| cot θ i V_Rd,max | 1232 | 0,00004% | 0,01% |
+| potrzebny rozstaw, odcinek l_w, A_sw,max | 1582 | 0,00005% | 0,01% |
+| rodzaj strzemion, przyjęty rozstaw, rozstaw poza odcinkiem | 1655 | 0 | 0 |
+
+To, że wstawione strzemiona spełniają warunki ścinania i zginania w całej belce, sprawdza na losowych belkach `pakiety/silnik/testy/strzemiona-projekt.test.ts`.
+
+## Wymiary wstępne i uproszczone rysy i ugięcie
+
+`zajecia.py` losuje 240 belek swobodnie podpartych, w tym 65 teowych (ziarno 1231). Wysokość do założonego stopnia zbrojenia znajduje połowienie na równowadze przekroju, a oś obojętną w rysie połowienie momentu statycznego. Pełzanie, tablica 7.2N i wzór (7.16) są napisane od nowa z tekstu normy.
+
+| Wielkość | Porównań | Największa odchyłka | Tolerancja |
+|---|---:|---:|---:|
+| naprężenie w rysie, średnica z tablicy i największa średnica | 417 | 0,00009% | 0,01% |
+| l/d, podstawowa granica, trzy mnożniki i granica | 1440 | 0,00006% | 0,01% |
+| wysokość użyteczna ze stopnia zbrojenia | 131 | 0,00003% | 0,01% |
+| czy tablica sięga, wysokość belki co 5 albo 10 cm | 270 | 0 | 0 |
 
 ## Przegub: pręty i ruch
 

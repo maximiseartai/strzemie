@@ -64,9 +64,10 @@ interface Uklad {
   materialy: ({ rodzaj: 'beton'; beton: KlasaBetonu; ... } | { rodzaj: 'wlasny'; E; G?; ... })[];
   przekroje: ({ rodzaj: 'ksztalt'; ksztalt: Przekroj } | { rodzaj: 'kolo'; srednica } | { rodzaj: 'wlasny'; A; I; ... } | { rodzaj: 'sztywnosc'; EI?; EA?; ... })[];
   prety: { id; od; do; przekroj; material?; obrot?; praca?: 'osiowa'; koniecOd?; koniecDo?: Partial<Record<RuchPreta, Wiez>> }[];
-  przypadki: { id; nazwa; dzialanie: IdOddzialywania; ciezarWlasny?; obustronny? }[];
+  przypadki: { id; nazwa; dzialanie: IdOddzialywania; ciezarWlasny?; obustronny?; grupa? }[];
   obciazenia: ObciazenieUkladu[]; // każde należy do przypadku
   kombinacje?: { id; nazwa; mnozniki: Record<idPrzypadku, number> }[];
+  obwiednia?: { kombinacja?; gammaGsup?; gammaGinf?; gammaQ?; ksi?; szachownica?; przechyl?: 'norma' | 'zajecia' };
   elementy?: ElementUkladu[];     // belka albo słup na ciągu prętów, stopa pod węzłem
   laczniki?: { id; a; b; wiezy: Partial<Record<Ruch, Wiez>> }[]; // dwa węzły w jednym miejscu
   scinanie?: boolean;             // czy ścinanie też wygina pręty
@@ -90,7 +91,7 @@ interface Uklad {
 
 ### Zadania z mechaniki budowli
 
-Wymagania z [research/22b](../research/22b-studia-mechanika-budowli.md):
+Wymagania z zajęć z mechaniki budowli:
 
 | Potrzeba | Zapis |
 | --- | --- |
@@ -131,6 +132,37 @@ Obciążenie pręta to **to samo obciążenie co w belce** (te same pola: `x`, `
 | tarcza | nowa lista `tarcze`: obrys, otwory, grubość, węzły na brzegu | własna siatka, której węzły i macierze dochodzą do tej samej `Siatka` |
 | cięgno, podpora tylko dociskająca | pole pręta albo podpory | powtarzanie obliczeń |
 | mimośród pręta w węźle | pole pręta | sztywne ramię w macierzy pręta |
+
+## Kombinacje i obwiednia całej ramy
+
+Student ma kilka schematów śniegu i wiatru, z których działa najwyżej jeden, i chce wiedzieć, która kombinacja decyduje w każdym miejscu ramy. Dwa pola dokumentu to zapisują. Oba są opcjonalne, wersja dokumentu się nie zmienia, a stary plik daje te same liczby co przedtem.
+
+| Pole | Znaczenie | Brak pola |
+| --- | --- | --- |
+| `przypadki[].grupa` | przypadki z tą samą grupą wykluczają się i każdy działa w całości, na całej ramie naraz. Muszą mieć to samo `dzialanie`, a stałe nie mogą mieć grupy | przypadek dodaje się do pozostałych, a zmienny dzieli się na pręty |
+| `obwiednia` | współczynniki kombinacji i przechył dla całej ramy, wspólne dla obwiedni i każdego elementu. Pominięte pole w środku to załącznik krajowy | każdy element bierze współczynniki ze swoich `parametry`, a rama jest prosta |
+
+Relacje z zajęć w tym zapisie: stałe „i” to zwykłe przypadki `G`, użytkowe „lub” to przypadki bez grupy, śnieg i wiatr „albo” to jedna grupa na każde pochodzenie.
+
+### Jedno źródło sił
+
+`rama.ts` liczy ramę raz i wybiera najgorszy układ dla dowolnego skutku, który jest liniową funkcją stanu: momentu w miejscu x, reakcji, nacisku pod krawędzią stopy. Regułę 6.10, 6.10a i 6.10b zna tylko `kombinacje.ts` silnika.
+
+```
+Uklad ── ramaWKombinacjach ──> RamaWKombinacjach ──┬─ obwiedniaRamy, skrajnaNaPrecie     wykres i podpis
+         przypadki, prosta i dwie krzywe           ├─ zestawienieRygli, Slupow, Stop      tabele
+                                                   ├─ przypadkiElementu ──> analizuj      rygiel
+                                                   ├─ policzSlupUkladu ──> policzSlup     słup
+                                                   └─ silyNaStope ──> policzStope         stopa
+```
+
+- **Kombinacji nie wypisujemy.** Sześć rygli z użytkowym, trzy układy śniegu i dwa wiatru to już tysiące kombinacji. Z grupy bierze się jeden schemat, ten, który najbardziej szkodzi, a wiodące obciążenie wybiera się po tym, ile dodaje.
+- **Przechył** to siły θ·N w węzłach, policzone osobno dla każdego przypadku, więc rama krzywa w prawo i w lewo dalej jest liniowa. To samo co przesunięcie węzłów o y/200. Obwiednia obejmuje trzy ramy, a przy każdej liczbie stoi, z której pochodzi. Słup w takiej ramie nie dostaje imperfekcji drugi raz. Użytkowalność bierze ramę prostą, 5.2(3).
+- **Wersje w silniku.** Rygiel dostaje te trzy ramy jako jedną listę `Przypadek[]` z polem `wersja`. W jednym układzie działają tylko przypadki jednej wersji. Dzięki temu wszystkie sprawdzenia belki biorą przechył bez zmian w sobie.
+- **Siła podłużna i zginanie w bok** z ramy są w przypadkach rygla zawsze, gdy nie są zerem, a `analizuj` włącza wtedy sprawdzenia ze ściskaniem i zginaniem ukośnym. Wcześniej ginęły, gdy na samym ryglu nic nie leżało w tym kierunku.
+- **Stopa bez pola `sily`** bierze zestawy z ramy przy każdym przeliczeniu. Każdy ma siły stałe i zmienne charakterystyczne dla gruntu oraz `zRamy.razem`, czyli dokładnie tę kombinację obliczeniową, którą pokazuje zestawienie. Poza skrajną siłą i momentem są tam największy i najmniejszy nacisk pod każdą krawędzią, bo o stopie potrafi zdecydować układ bez żadnej siły największej.
+- **Kombinacja z zestawienia w ryglu.** `analizuj(projekt, …, pokazany)` rysuje w stanie `sgn` podany układ zamiast najgorszego. Sprawdzenia dalej biorą wszystkie układy, więc wynik się od tego nie zmienia.
+- Trzy ostatnie policzone ramy są zapamiętane. Zmiana zbrojenia albo wymiarów stopy nie liczy ramy od nowa.
 
 ## Belka jako układ
 
@@ -231,12 +263,13 @@ interface ElementSlup {
 | stal przy samym ściskaniu | 400 MPa, bo skrócenie nie przekracza 2‰ |
 | ścinanie | siła poprzeczna z pierwszego rzędu. W kole szerokość jest najmniejsza między pasami, czyli na poziomie rozciąganych prętów, a okrągłe strzemię liczy się z π/4 |
 | zapas | siły rosną razem z imperfekcją i drugim rzędem, więc to nie jest odwrotność wytężenia |
-| zestawy sił | N_max, N_min, M_max i M_min na obu końcach, a do tego siła i moment rosnące razem w kilku proporcjach, bo najgorszy punkt nie musi mieć żadnej z sił największej |
+| zestawy sił | N_max, N_min, M_max i M_min na obu końcach i między nimi, a do tego siła i moment rosnące razem w kilku proporcjach, bo najgorszy punkt nie musi mieć żadnej z sił największej |
 
 ### Kontrakt dla ekranu
 
 ```ts
-policzSlupUkladu(uklad, idElementu): { ok: true; dane; wynik; dlugosci; przechyl; mnozniki; rama } | { ok: false; uwagi }
+policzSlupUkladu(uklad, idElementu): { ok: true; dane; wynik; dlugosci; przechyl; mnozniki; strony; rama } | { ok: false; uwagi }
+zestawZKombinacji(slup, kombinacja): number | null // który zestaw słupa jest tą komórką zestawienia ramy
 policzSlup({ ...dane, zbrojenie })                 // po zmianie samych prętów, 0,3 ms
 wynik.krzywe.pion.punkty                           // zamknięta krzywa M-N, kN i kNm
 wynik.krzywe.pion.charakterystyczne                // punkty z nazwami z PUNKTY_KRZYWEJ
@@ -284,12 +317,14 @@ Rozpisuje je osobny pakiet, `pakiety/metody`. Korzysta z klocków tego silnika i
 | `zadanie.ts` | trzy przyczyny jako trzy przypadki, wybrany punkt, siła jednostkowa |
 | `figury.ts` | dzieli wykres na prostokąty, trójkąty i parabole, a każde pole mnoży przez rzędną pod środkiem ciężkości |
 | `praca.ts` | równanie pracy rozpisane na figury, sprężyny, ogrzanie i osiadania. Test porównuje sumę z `pracaWirtualna` |
-| `przemieszczenie.ts` | przemieszczenie punktu, także z wykresem jednostkowym z układu podstawowego |
+| `przemieszczenie.ts` | przemieszczenie punktu, także z wykresem jednostkowym z układu podstawowego, a w przegubie obrót każdej strony i wzajemny |
 | `wiezi.ts` | więzi do zdjęcia i kilka sprawdzonych układów podstawowych |
 | `metodaSil.ts` | δ, wyrazy wolne, równania, nałożenie, szczelina i kontrola kinematyczna |
+| `silyWPretach.ts` | wzory N, T i M w przedziałach każdego pręta, x od wybranego końca |
+| `reakcje.ts` | reakcje i równania, z których wychodzą. Wartości bierze z silnika, a równania, które dałyby co innego, odrzuca |
 | `linia.ts` | linia ugięcia belki o stałym EI jednym wzorem, z nawiasami Clebscha |
 | `stopien.ts`, `zapis.ts` | wzory i oznaczenia z Poznania, Wrocławia i Szczecina, cztery cyfry znaczące |
-| `profile.ts` | profile i naprężenie do doboru w projekcie |
+| `profile.ts` | grupy prętów z własnym profilem, E i naprężeniem dopuszczalnym, naprężenia w każdej grupie i dobór |
 
 Z czego składa się krok:
 
@@ -305,6 +340,15 @@ Z czego składa się krok:
 Test `wlasnosci.test.ts` przechodzi tę drogę na losowych układach: zdejmuje losowe więzi, liczy δ, rozwiązuje równania i dostaje te same wykresy co solver.
 
 Stan z układu podstawowego nie ma reakcji w miejscu zdjętej więzi, bo siła X jest tam obciążeniem. `nalozenie` wpisuje ją z powrotem jako reakcję, więc sprężyna, którą zdjęto, liczy się w kontroli tak jak na kartce.
+
+### Skąd liczby profili
+
+Mechanika budowli i dowolny przekrój biorą profile z jednego miejsca, `silnik/przekroj/profile-dane.ts`, a A, I i W liczą z tego samego brzegu z zaokrągleniami.
+
+- UPE: h, b, t_w i t_f z EN 10365, takie same jak w DIN 1026-2:2002-10. UPE 200 ma środnik 6,0 mm, a UPE 300 9,5 mm. Tak samo podają je [Peiner Träger](https://www.peiner-traeger.de/fileadmin/mediadb/ptg/produkte/lieferprogramm/ptg_technlp_upe.pdf) i [stahlhandel.pl](https://www.stahlhandel.pl/upload/public/strona/dokumenty/upe.pdf).
+- Na uczelniach krążą też tablice UPE z grubszym środnikiem i większym polem. W normach i katalogach, które udało się znaleźć, takich wymiarów nie ma, więc ich źródła nie znamy. Kto ma liczyć z takich tablic, wybiera „Z innych tablic” i przepisuje A, I, W i h.
+- Przy ceownikach liczymy zginanie względem osi mocniejszej. Skręcania od siły poza środkiem ścinania nie ma.
+- Profil na początek i „Dobierz profile” to najlżejsze z rodziny, przy których |N|/A + |M|/W od sił nie przekracza σ dopuszczalnego. Nowy profil zmienia stosunek sztywności, więc rachunek się powtarza, aż się ustali.
 
 ### Metoda przemieszczeń
 
@@ -352,6 +396,13 @@ ruchWezla(stan, nr), reakcjaWezla(stan, nr)
 zmienUklad(uklad, zmiany), wstawWezel, zmienMiare // mechanizm.poprawki wykonuje zmienUklad
 GOTOWE, wartosciStartowe(id), zbudujGotowy(id, wartosci)
 krokiUkladu(wynik), przekrojRittera(rachunek(wynik), idPreta)
+ramaWKombinacjach(uklad, parametry?, przechyl?): { ok: true; rama; opis; wersje; przechyl; ... } | { ok: false; uwagi }
+obwiedniaRamy(r, stan?, sily?): { prety: { x, przedzial, sily: { M: { min, max }, V, N } }[] } // wykres
+skrajnaNaPrecie(r, stan, sila, nr, znak), skrajnaWMiejscu(r, stan, sila, miejscePreta(r, nr, x), znak): { wartosc; x; kombinacja }
+skladKombinacji(r, kombinacja): { przypadek; nazwa; mnoznik; prety }[] // „1,35·STA1 + 1,5·EKSP1”
+stanKombinacjiRamy(r, kombinacja): Stan, silyOdpowiadajace(r, kombinacja, miejsce, ['N', 'V', 'M'])
+zestawienieRygli(r, stan?), zestawienieSlupow(r, stan?), zestawienieStop(r, stan?), silyNaStope(r, wezel, podstawa?)
+mnoznikiElementu(r, kombinacja) // ta sama kombinacja jako mnożniki listy `Przypadek[]` rygla, dla `analizuj(..., pokazany)`
 // słup, siła krytyczna i drugi rząd: rozdział „Słup”
 ukladZBelki(projekt), belkaZUkladu(uklad, idElementu), przypadkiElementu(uklad, idElementu, model)
 ```
@@ -369,7 +420,9 @@ ukladZBelki(projekt), belkaZUkladu(uklad, idElementu), przypadkiElementu(uklad, 
 | te same w drugim rzędzie | OpenSees z transformacją PDelta | przesunięcia do 0,008%, momenty do 0,07% |
 | krzywa M-N 200 słupów, także ukośnie, 11 765 punktów | structuralcodes 0.8.0 | do 0,05% |
 | słupy z [przykładów](../pakiety/silnik/testy/slup-przyklady.test.ts) | Concrete Centre 5.1 do 5.4, JRC B2, hala z Wrocławia | zgodne, różnice opisane w testach |
-| 13 zadań z wykładów | research/22b i materiały | zgodne |
+| obwiednie M, V, N 40 losowych ram z trzema śniegami, dwoma wiatrami i przechyłem, 17 490 wartości | siły z PyNite i 69 312 kombinacji wypisanych po kolei | do 0,0001% |
+| te same obwiednie w 24 ramach, a w nich rygiel, słup i stopa | wszystkie kombinacje wypisane w teście, zestawienia i sprawdzenia elementów | te same liczby |
+| 13 zadań z wykładów | wyniki z zajęć | zgodne |
 | losowe belki silnika i przykłady jako układy | silnik belek | te same siły, reakcje, ugięcia, obwiednie i sprawdzenia nośności |
 | równowaga, praca wirtualna, metoda sił, Maxwell, obrót całości, podział pręta | same prawa mechaniki | bez wyjątków |
 
@@ -383,5 +436,5 @@ Różnica względem belki: silnik belek ogranicza rozciąganie od ochłodzenia, 
 - W słupie: zakładów i zakotwienia w stopie, rys, pożaru, krótkiego wspornika, metody ogólnej 5.8.6 i przekrojów innych niż prostokąt i koło.
 - Skrępowanego skręcania przekrojów otwartych. Skręcanie jest swobodne, jak w belce.
 - Mimośrodu między środkiem ciężkości a środkiem ścinania pręta w węźle. Siła bez podanej wysokości nie skręca, tak jak w belce.
-- Przejazdu pojazdu i obwiedni kombinacji normy dla całego układu. Element żelbetowy bierze je z silnika belek przez `przypadkiElementu`.
+- Przejazdu pojazdu po ramie, kombinacji sejsmicznej i drugiego rzędu całej ramy w obwiedni. Słup dolicza drugi rząd u siebie.
 - Układu tarcz sztywnych i łuku. Łuk da się dziś narysować jako łamaną.

@@ -4,19 +4,20 @@ import { useShallow } from 'zustand/react/shallow';
 import { GitBranch } from 'lucide-react';
 import type { Policzony } from '@strzemie/uklady';
 import {
-  KIERUNKI, kierunkiPunktu, liniaUgiecia, NAZWA_PRZYCZYNY, odPrzyczyn, przemieszczenie, przygotujPrzemieszczenie, ruchPunktu, stanJednostkowy, tex4, texNazwy, ukladyPodstawowe, wykresPrzyczyny, wzorLinii,
+  liniaUgiecia, NAZWA_PRZYCZYNY, odPrzyczyn, przemieszczenie, przygotujPrzemieszczenie, rodzajKierunku, ruchPunktu, stanJednostkowy, stronaKierunku, stronyPrzegubu, tex4, texNazwy, ukladyPodstawowe, WZAJEMNY, wykresPrzyczyny, wzorLinii,
   type Kierunek, type Praca, type Przyczyna, type Punkt, type ZadaniePrzemieszczenia,
 } from '@strzemie/metody';
 import { grot, luk } from '../schemat/ksztalty.ts';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
-import { JEDNOSTKA_RUCHU, LITERA, NAZWA_KIERUNKU, ruch, W4 } from './liczby.ts';
+import { jednostkaRuchu, literaTex, nazwaKierunku, ruch, W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { glownyIloczyn, maPozostale, pozostaleIloczyny, PozostaleSkladniki, sumaTex } from './Skladniki.tsx';
-import type { Rzut } from './rysunek/index.ts';
+import { pretNaEkranie, type Rzut } from './rysunek/index.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { Wypadkowa } from './Wypadkowa.tsx';
 import css from './przemieszczenia.module.css';
 
 export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Podstawa; wynik: Policzony; punkt: Punkt; kierunek: Kierunek }) {
@@ -31,7 +32,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
   if (!zadanie.ok || !policzone) return null;
   const { praca, rzeczywisty, jednostkowy } = policzone;
   const nazwaPunktu = 'wezel' in punkt ? punkt.wezel : kratownica ? punkt.pret : zadanie.wezel;
-  const co = `${LITERA[kierunek]}_{${texNazwy(nazwaPunktu)}}`;
+  const co = `${literaTex(kierunek)}_{${texNazwy(nazwaPunktu)}}`;
   const M = kratownica ? 'N' : 'M';
   const samaPrzyczyna = przyczyny.length === 1 ? przyczyny[0]! : null;
   const nazwaM = n > 0 ? `${M}^{(n)}` : samaPrzyczyna ? wykresPrzyczyny(oznaczenia, M, samaPrzyczyna) : M;
@@ -39,11 +40,12 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
   const zginanie = glownyIloczyn(praca)?.suma ?? 0;
   // Jeden wzór na całą belkę ma sens tylko przy samych siłach i stałym EI.
   const linia = kierunek !== 'poziomo' && przyczyny.every((p) => p === 'sily') ? liniaUgiecia(rzeczywisty) : null;
-  const jednostkowa = kierunek === 'obrot' ? 'Moment 1' : 'Siła 1';
+  const [obrot, strona] = [rodzajKierunku(kierunek) === 'obrot', stronaKierunku(kierunek)];
+  const jednostkowa = kierunek === WZAJEMNY ? 'Para momentów 1 w przegubie' : strona ? `Moment 1 przy przegubie, na pręcie ${strona}` : `${obrot ? 'Moment 1' : 'Siła 1'} w punkcie, ${nazwaKierunku(kierunek)}`;
 
   const kroki: KrokMetody[] = [
     {
-      id: 'jednostkowy', tytul: kratownica && 'pret' in punkt ? 'Para sił 1/l na końcach pręta' : `${jednostkowa} w punkcie, ${NAZWA_KIERUNKU[kierunek]}`, wynik: undefined,
+      id: 'jednostkowy', tytul: kratownica && 'pret' in punkt ? 'Para sił 1/l na końcach pręta' : jednostkowa, wynik: undefined,
       tresc: (
         <>
           <Wzor tex={wzorPracy(praca, M, nazwaM, nazwaJ, co, litery)} />
@@ -60,14 +62,14 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
       tresc: (
         <Mnozenie
           rzeczywisty={rzeczywisty} jednostkowy={jednostkowy} praca={praca} EI={EI} litery={litery} nazwy={{ rzeczywisty: nazwaM, jednostkowy: nazwaJ, wynik: co }}
-          jednostki={kratownica ? { rzeczywisty: 'kN', jednostkowy: '–' } : { rzeczywisty: 'kNm', jednostkowy: kierunek === 'obrot' ? '–' : 'm' }}
+          jednostki={kratownica ? { rzeczywisty: 'kN', jednostkowy: '–' } : { rzeczywisty: 'kNm', jednostkowy: obrot ? '–' : 'm' }}
           naJednostkowym={(rzut) => <SilaJeden zadanie={zadanie} kierunek={kierunek} rzut={rzut} />} podzial={{ ciecia, onZmiana: (c) => ustaw({ ciecia: c }) }}
         />
       ),
     },
     ...(maPozostale(praca) ? [{
-      id: 'pozostale', tytul: nazwaPozostalych(praca), wynik: tex4(1000 * (praca.razem - zginanie)) + `\\;\\text{${JEDNOSTKA_RUCHU[kierunek]}}`,
-      pytanie: { co: 'suma', wartosc: 1000 * (praca.razem - zginanie), jednostka: JEDNOSTKA_RUCHU[kierunek] }, tresc: <PozostaleSkladniki praca={praca} uklad={zadanie.uklad} EI={EI} litery={litery} jednostka={JEDNOSTKA_RUCHU[kierunek]} />,
+      id: 'pozostale', tytul: nazwaPozostalych(praca), wynik: tex4(1000 * (praca.razem - zginanie)) + `\\;\\text{${jednostkaRuchu(kierunek)}}`,
+      pytanie: { co: 'suma', wartosc: 1000 * (praca.razem - zginanie), jednostka: jednostkaRuchu(kierunek) }, tresc: <PozostaleSkladniki praca={praca} uklad={zadanie.uklad} EI={EI} litery={litery} jednostka={jednostkaRuchu(kierunek)} />,
     }] : []),
     ...(linia ? [{
       id: 'linia', tytul: 'Linia ugięcia całej belki', wynik: undefined,
@@ -82,11 +84,12 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
       ),
     }] : []),
     {
-      id: 'wynik', tytul: 'Przemieszczenie', wynik: `${co} = ${tex4(1000 * praca.razem)}\\;\\text{${JEDNOSTKA_RUCHU[kierunek]}}`, pytanie: { co, wartosc: 1000 * praca.razem, jednostka: JEDNOSTKA_RUCHU[kierunek] },
+      id: 'wynik', tytul: 'Przemieszczenie', wynik: `${co} = ${tex4(1000 * praca.razem)}\\;\\text{${jednostkaRuchu(kierunek)}}`, pytanie: { co, wartosc: 1000 * praca.razem, jednostka: jednostkaRuchu(kierunek) },
       tresc: (
         <>
-          <Wzor tex={sumaTex(co, praca, EI, litery, JEDNOSTKA_RUCHU[kierunek])} />
+          <Wzor tex={sumaTex(co, praca, EI, litery, jednostkaRuchu(kierunek))} />
           <Tabela zadanie={zadanie} podstawa={podstawa} kierunek={kierunek} />
+          {zadanie.kierunki.includes('pionowo') ? <Wypadkowa u={ruchPunktu(zadanie, przyczyny, 'poziomo')} v={ruchPunktu(zadanie, przyczyny, 'pionowo')} wezel={nazwaPunktu} /> : null}
         </>
       ),
     },
@@ -118,25 +121,43 @@ function SilaJeden({ zadanie, kierunek, rzut }: { zadanie: ZadaniePrzemieszczeni
   if (zadanie.uklad.prety.every((p) => p.praca === 'osiowa') && 'pret' in zadanie.punkt) return null;
   const w = zadanie.uklad.wezly.find((q) => q.id === zadanie.wezel)!;
   const [x, y] = rzut.px(w.x, w.y);
-  const l = kierunek === 'obrot' ? luk(x, y, 15, 15, 150, 390, 9) : null;
+  if (rodzajKierunku(kierunek) === 'obrot') {
+    const strona = stronaKierunku(kierunek);
+    const strony = strona === null ? [] : stronyPrzegubu(zadanie.uklad, zadanie.wezel);
+    // Przy przegubie moment stoi na swoim pręcie, a nie w węźle.
+    const momenty = strona === null ? [{ x, y, M: 1 }] : strony.flatMap((q, i) => {
+      if (strona !== '' && q.pret !== strona) return [];
+      const p = pretNaEkranie(zadanie.uklad, zadanie.uklad.prety.findIndex((r) => r.id === q.pret), rzut);
+      const s = q.koniec === 'od' ? 22 : -22;
+      return [{ x: x + s * p.wzdluz[0], y: y + s * p.wzdluz[1], M: strona === '' && i === 0 ? -1 : 1 }];
+    });
+    return (
+      <g pointerEvents="none" className={css.jedynka}>
+        {momenty.map((m) => {
+          const l = m.M > 0 ? luk(m.x, m.y, 15, 15, 150, 390, 9) : luk(m.x, m.y, 15, 15, 30, -210, 9);
+          return <g key={`${m.x} ${m.y}`}><path className={css.trzonJedynki} d={l.linia} /><path d={l.grot} /><text x={m.x + 18} y={m.y - 14}>1</text></g>;
+        })}
+      </g>
+    );
+  }
   const [dx, dy] = kierunek === 'poziomo' ? [1, 0] : [0, 1];
   return (
     <g pointerEvents="none" className={css.jedynka}>
-      <path className={css.trzonJedynki} d={l ? l.linia : `M${x - dx * 40} ${y - dy * 40}L${x - dx * 12} ${y - dy * 12}`} />
-      <path d={l ? l.grot : grot(x - dx * 4, y - dy * 4, dx, dy, 10)} />
-      <text x={l ? x + 18 : x - dx * 40 + (dy ? 6 : 0)} y={l ? y - 14 : y - dy * 40 + (dy ? 8 : -6)}>1</text>
+      <path className={css.trzonJedynki} d={`M${x - dx * 40} ${y - dy * 40}L${x - dx * 12} ${y - dy * 12}`} />
+      <path d={grot(x - dx * 4, y - dy * 4, dx, dy, 10)} />
+      <text x={x - dx * 40 + (dy ? 6 : 0)} y={y - dy * 40 + (dy ? 8 : -6)}>1</text>
     </g>
   );
 }
 
 /** Tabela z formularza: przyczyna razy składowa. Klik w liczbę rozpisuje właśnie ją. */
 function Tabela({ zadanie, podstawa: { dostepne, wybrana }, kierunek }: { zadanie: ZadaniePrzemieszczenia; podstawa: Podstawa; kierunek: Kierunek }) {
-  const mozliwe = KIERUNKI.filter((k) => kierunkiPunktu(zadanie.uklad, zadanie.punkt).includes(k) || zadanie.kierunki.includes(k));
+  const mozliwe = zadanie.kierunki;
   const wiersze: { id: Przyczyna | 'razem'; nazwa: string; z: Przyczyna[] }[] = [...dostepne.map((p) => ({ id: p, nazwa: NAZWA_PRZYCZYNY[p], z: [p] })), ...(dostepne.length > 1 ? [{ id: 'razem' as const, nazwa: 'Razem', z: dostepne }] : [])];
   const maWypadkowa = mozliwe.includes('poziomo') && mozliwe.includes('pionowo');
   return (
     <table className={css.tabela}>
-      <thead><tr><th scope="col">Przyczyna</th>{mozliwe.map((k) => <th key={k} scope="col">{NAZWA_KIERUNKU[k]}</th>)}{maWypadkowa ? <th scope="col">wypadkowa</th> : null}</tr></thead>
+      <thead><tr><th scope="col">Przyczyna</th>{mozliwe.map((k) => <th key={k} scope="col">{nazwaKierunku(k)}</th>)}{maWypadkowa ? <th scope="col">wypadkowa</th> : null}</tr></thead>
       <tbody>
         {wiersze.map(({ id, nazwa, z }) => (
           <tr key={id}>

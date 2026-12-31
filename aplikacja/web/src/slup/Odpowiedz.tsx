@@ -10,12 +10,12 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { krotko, nazwaOceny, odpowiedz, oPrecie, warunkiBelki, wymagaZdania } from '../powloka/werdykt.ts';
 import { useKrotka } from '../stan/krotka.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
-import { jestSamymSlupem, pokazSlup, useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
+import { jestSamymSlupem, useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
 import { nazwaPreta, pret } from '@strzemie/edycja/uklad';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { opisPretow, zmienZbrojenie } from '@strzemie/edycja/slup';
-import { usePowrot } from './otworz.ts';
+import { usePowrot, wrocDoRamy } from './otworz.ts';
 import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
 import type { PoliczonySlup, WynikEkranu } from './wynik.ts';
 import css from '../powloka/odpowiedz.module.css';
@@ -43,7 +43,7 @@ function Powrot() {
   const skad = czyja === sesja ? powrot : null;
   const nazwa = skad?.nazwa ?? rama;
   return nazwa === null ? null : (
-    <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={() => (skad ? skad.wroc(useUklad.getState().uklad!) : pokazSlup(null))}>{nazwa}</Przycisk></div>
+    <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={() => (skad ? skad.wroc(useUklad.getState().uklad!) : wrocDoRamy())}>{nazwa}</Przycisk></div>
   );
 }
 

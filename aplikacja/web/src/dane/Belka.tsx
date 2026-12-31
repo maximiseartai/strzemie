@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import { Plus } from 'lucide-react';
-import { DOMYSLNE, oparta, rodzajPodpory, RODZAJE_PODPOR, trzyma, type Podpora } from '@strzemie/silnik';
+import { DOMYSLNE, oparta, rodzajPodpory, RODZAJE_PODPOR, rozpietosciPrzesel, trzyma, type Podpora } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { Dodaj, Dymek, Przycisk } from '../ui/index.tsx';
-import { LIMITY, bez, dodaj, dodajPodpore, dodajPrzegub, edytuj, ustawPodpore, zakresPodpory, zmienBelke, zmienDlugosc, zmienPodpore, zmienRaz } from './edycja.ts';
+import { LIMITY, bez, dodaj, dodajPodpore, dodajPrzegub, edytuj, ustawPodpore, zakresPodpory, zmienBelke, zmienDlugosc, zmienPodpore, zmienRaz, zmienSwiatlo } from './edycja.ts';
 import { dlugoscZaLicem } from './opisy.ts';
 import { ReakcjePodpory, RuchyPodpory, SlupPodPodpora, WyborPodpory } from './Podpora.tsx';
 import { PoprawkiWGrupie } from './Poprawki.tsx';
@@ -37,7 +37,7 @@ export default function Belka() {
       </ul>
       <Przeguby />
       <Wiecej
-        nazwa="Więcej o belce" pola={['belka.stezonaZBoku', 'belka.przyrostGraniczny', 'belka.strzalkaOdwrotna', 'belka.obrot']}
+        nazwa="Więcej o belce" pola={['belka.swiatlo', 'belka.stezonaZBoku', 'belka.przyrostGraniczny', 'belka.strzalkaOdwrotna', 'belka.obrot']}
         obok={(
           <>
             {podpory.length < LIMITY.podpory ? <Przycisk znak={Plus} onClick={() => dodaj('podpora', dodajPodpore)}><Dodaj />Podpora</Przycisk> : null}
@@ -49,6 +49,7 @@ export default function Belka() {
           </>
         )}
       >
+        <ZeSwiatla />
         <Rzadsze />
       </Wiecej>
     </>
@@ -56,6 +57,32 @@ export default function Belka() {
 }
 
 const bezPola = (klucz: 'stezonaZBoku' | 'przyrostGraniczny' | 'strzalkaOdwrotna' | 'obrot') => zmienRaz((p) => ({ ...p, belka: bez(p.belka, klucz) }));
+
+/** Wymiary z rysunku budowlanego: światło i szerokości oparcia. Program liczy z nich rozstaw osi, a zmieniona szerokość nie rusza światła. */
+function ZeSwiatla() {
+  const belka = useProjekt((s) => s.projekt.belka);
+  const przekroj = useProjekt((s) => s.projekt.przekroj);
+  const przesla = rozpietosciPrzesel({ belka, przekroj });
+  if (przesla.length === 0) return null;
+  const podpory = [przesla[0]!.lewa, ...przesla.map((q) => q.prawa)];
+  return (
+    <>
+      {przesla.map((q, i) => (
+        <Pole
+          key={q.lewa.id} nazwa={<Dymek tresc="Odległość między licami podpór, z rysunku. Długość belki zmieni się razem z nią."><span>Światło{przesla.length > 1 ? ` ${q.lewa.id}–${q.prawa.id}` : ''}</span></Dymek>}
+          jednostka="m" wartosc={q.ln} miejsca={3} krok={0.1} krokDuzy={1} min={0.1} max={LIMITY.dlugosc} {...(i === 0 ? { uwagi: 'belka.swiatlo' } : {})}
+          onZmiana={(ln) => edytuj(`swiatlo:${i}`, (p) => zmienSwiatlo(p, { przeslo: i, ln }))}
+        />
+      ))}
+      {podpory.map((s) => (
+        <Pole
+          key={s.id} nazwa={`Oparcie ${s.id}`} jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} min={0} max={2000}
+          onZmiana={(szerokosc) => edytuj(`oparcie:${s.id}`, (p) => zmienSwiatlo(p, { podpora: s.id, szerokosc }))}
+        />
+      ))}
+    </>
+  );
+}
 
 function Rzadsze() {
   const { stezonaZBoku, przyrostGraniczny, strzalkaOdwrotna, obrot } = useProjekt((s) => s.projekt.belka);
