@@ -1,14 +1,19 @@
-import { dokument, jestPowierzchnia, jestTeczka, jestUkladem } from '../stan/dokument.ts';
+import { NAJWIECEJ_PRZODKOW, type Pochodzenie } from '@strzemie/dokumenty';
+import { dokument, jestPowierzchnia, jestTeczka, jestUkladem, type Tresc } from '../stan/dokument.ts';
 import { idTakzeBezHttps } from './nowe-id.ts';
 
-export interface Praca {
+export interface Praca extends Pochodzenie {
   readonly id: string;
-  readonly odciski: readonly string[];
 }
 
-const NAJWIECEJ_ODCISKOW = 50;
+interface OstemplowanaPraca {
+  readonly praca: Praca;
+  readonly tresc: Tresc;
+}
 
-const prace = new Map<string, Praca>();
+const OSTATNIE_PRACE = 8;
+
+const prace = new Map<string, OstemplowanaPraca>();
 
 function kluczSesjiWSwoimStanie(): string {
   const { tresc, sesja } = dokument();
@@ -17,20 +22,25 @@ function kluczSesjiWSwoimStanie(): string {
   return `${stan} ${sesja}`;
 }
 
-export function praca(): Praca {
+export function wrocDoPracy(praca: Praca): void {
   const klucz = kluczSesjiWSwoimStanie();
-  const jest = prace.get(klucz) ?? { id: idTakzeBezHttps(), odciski: [] };
-  prace.set(klucz, jest);
+  prace.delete(klucz);
+  prace.set(klucz, { praca, tresc: dokument().tresc });
+  const [najdawniejsza] = prace.keys();
 
-  return jest;
+  if (prace.size > OSTATNIE_PRACE && najdawniejsza !== undefined) prace.delete(najdawniejsza);
 }
 
-export const wrocDoPracy = (p: Praca): void => void prace.set(kluczSesjiWSwoimStanie(), p);
+export function nowyNumerPoKazdejZmianie(): Praca {
+  const { tresc } = dokument();
+  const jest = prace.get(kluczSesjiWSwoimStanie());
 
-export function zapamietajOdcisk(odcisk: string): Praca {
-  const { id, odciski } = praca();
-  const po = { id, odciski: [...odciski.filter((o) => o !== odcisk), odcisk].slice(-NAJWIECEJ_ODCISKOW) };
-  wrocDoPracy(po);
+  if (jest?.tresc === tresc) return jest.praca;
+  const przodkowie = jest ? [...jest.praca.przodkowie, jest.praca.odmiana].slice(-NAJWIECEJ_PRZODKOW) : [];
+  const praca = { id: jest?.praca.id ?? idTakzeBezHttps(), odmiana: idTakzeBezHttps(), przodkowie };
+  wrocDoPracy(praca);
 
-  return po;
+  return praca;
 }
+
+export const pracaNadKopia = (): Praca => ({ id: idTakzeBezHttps(), odmiana: idTakzeBezHttps(), przodkowie: [] });

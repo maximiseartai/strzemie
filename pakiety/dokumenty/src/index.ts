@@ -77,3 +77,7 @@ export function wczytajTresc(json: unknown): Tresc {
     throw e instanceof z.ZodError && maNieznanyRodzaj(z.json().catch(null).parse(json), e) ? new Error(Z_NOWSZEGO_PROGRAMU, { cause: e }) : e;
   }
 }
+
+export const taSamaTresc = (a: Tresc, b: Tresc): boolean => JSON.stringify(wczytajTresc(a)) === JSON.stringify(wczytajTresc(b));
+
+export { NAJWIECEJ_PRZODKOW, dopiszRownowazna, ocenZapis, polaczPochodzenie, zPochodzenie, type Pochodzenie } from './pochodzenie.ts';

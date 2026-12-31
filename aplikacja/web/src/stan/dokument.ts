@@ -98,6 +98,13 @@ export function potwierdz(tresc: Tresc, zrodlo: Zrodlo): void {
   else potwierdzZapis(tresc, zrodlo);
 }
 
+export function jeszczeNicNieZapisano(): void {
+  if (usePowierzchnia.getState().powierzchnia) usePowierzchnia.setState({ zapisana: null });
+  else if (useTeczka.getState().teczka) useTeczka.setState({ zapisana: null });
+  else if (useUklad.getState().uklad) useUklad.setState({ zapisany: null });
+  else useProjekt.setState({ zapisany: null });
+}
+
 /** Cały stan pracy, do którego da się wrócić razem z historią cofania. */
 export function migawka(): () => void {
   const [p, u, t, s] = [useProjekt.getState(), useUklad.getState(), useTeczka.getState(), usePowierzchnia.getState()];

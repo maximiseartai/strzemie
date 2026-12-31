@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { STARTOWA, wytrzyma, zSila } from './silnik.ts';
-import { doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzWidok, test, ustawSile, zMenu, zapisana, zmienNazwe, type Serwer } from './zaplecze.ts';
+import { doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzGrupe, otworzWidok, test, ustawSile, wpisz, zMenu, zapisana, zmienNazwe, type Serwer } from './zaplecze.ts';
 
 test('zmieniona belka zapisuje się sama, przetrwa odświeżenie i otwiera się z listy projektów', async ({ page, serwer }) => {
   await page.goto('/');
@@ -17,6 +17,11 @@ test('zmieniona belka zapisuje się sama, przetrwa odświeżenie i otwiera się 
   await expect(menuBelki(page)).toHaveText('Podciąg w garażu');
   await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P: 12 })));
 });
+
+async function naWysokosc(page: Page, h: string): Promise<void> {
+  await otworzGrupe(page, 'Kształt');
+  await wpisz(page.getByRole('textbox', { name: /^Wysokość/ }).first(), h);
+}
 
 /** Zapis dochodzi do serwera, ale odpowiedź nie wraca, zanim ktoś odświeży stronę. Tak jest na wolnym komputerze. */
 for (const [co, pierwszy] of [['zmieniona belka', false], ['nowa belka', true]] as const) {
@@ -65,6 +70,25 @@ test.describe('ta sama belka w dwóch oknach', () => {
     expect(await serwer.projekt()).toEqual(zSila({ P: 20 }));
     return okno;
   }
+
+  test('druga karta wraca do dawnej wysokości, a pierwsza zmienia nazwę: program pyta, a nie nadpisuje', async ({ page, context, serwer, isMobile }) => {
+    test.skip(isMobile, 'dwie karty na komputerze');
+    await page.goto('/');
+
+    for (const h of [550, 600]) {
+      await naWysokosc(page, String(h));
+      await expect.poll(() => serwer.projekt()).toMatchObject({ przekroj: { h } });
+    }
+
+    const druga = await context.newPage();
+    await druga.goto('/');
+    await naWysokosc(druga, '550');
+    await expect.poll(() => serwer.projekt()).toMatchObject({ przekroj: { h: 550 } });
+    await page.bringToFront();
+    await zmienNazwe(page, 'Nazwa z pierwszej');
+    await expect(page.getByRole('dialog', { name: 'Która wersja ma zostać?' })).toBeVisible();
+    expect(await serwer.projekt()).toMatchObject({ przekroj: { h: 550 } });
+  });
 
   test('zapisana moja wersja obok nowszej zostawia obie', async ({ page, drugieOkno, serwer }) => {
     const okno = await skonfliktuj(page, drugieOkno, serwer);
