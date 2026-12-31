@@ -165,6 +165,7 @@ jobs:
           - { system: Linuksie, maszyna: ubuntu-latest, sprawdzenie: pulpit-linux }
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: false
+      PLAYWRIGHT_TRANSFORM_CACHE_DIR: ${{ github.workspace }}/.tmp/playwright
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -172,10 +173,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            aplikacja/pulpit/package-lock.json
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -184,8 +181,25 @@ jobs:
             ~/AppData/Local/electron/Cache
             ~/AppData/Local/electron-builder/Cache
           key: electron-${{ runner.os }}-${{ hashFiles('aplikacja/pulpit/package-lock.json') }}
-      - run: npm ci
-      - run: npm ci --prefix aplikacja/pulpit
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .tmp/playwright
+          key: playwright-ts-${{ matrix.sprawdzenie }}-${{ hashFiles('pakiety/*/src/**', 'aplikacja/serwer/src/**', 'aplikacja/pulpit/e2e/**') }}
+          restore-keys: playwright-ts-${{ matrix.sprawdzenie }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: biblioteki
+        with:
+          path: |
+            node_modules
+            aplikacja/pulpit/node_modules
+          key: biblioteki-${{ matrix.sprawdzenie }}-${{ hashFiles('package-lock.json', 'aplikacja/pulpit/package-lock.json') }}
+      - name: Obie instalacje naraz
+        if: steps.biblioteki.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund & glowna=$!
+          npm ci --no-audit --no-fund --ignore-scripts --prefix aplikacja/pulpit
+          wait $glowna
       - if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm run bramka -- ${{ matrix.sprawdzenie }}
