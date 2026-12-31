@@ -50,7 +50,7 @@ const electron = {
   utilityProcess: { fork: () => ({ on: nic, once: nic, postMessage: nic, kill: nic }) },
 };
 
-Object.assign(globalThis, { electron });
+Object.assign(globalThis, { electron, ADRES_AKTUALIZACJI: null });
 
 registerHooks({
   resolve: (nazwa, kontekst, dalej) => (nazwa === 'electron' ? { url: ATRAPA, shortCircuit: true } : dalej(nazwa, kontekst)),

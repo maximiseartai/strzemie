@@ -54,6 +54,8 @@ const NAJWIECEJ_KLATEK = 2000;
 
 const NAJWIECEJ_OBROTOW = 2000;
 
+const NAJWIECEJ_KROKOW = 50;
+
 const OKNO_RYSUNKU = { szer: 1400, wys: 800, lewo: 320, prawo: 0, dol: 0 } as const;
 
 export function wymagany<T>(wartosc: T | null | undefined, co: string): T {
@@ -266,7 +268,7 @@ export class Program {
     };
 
     await this.react.configure({ gl: BEZ_KARTY_GRAFICZNEJ, frameloop: 'never', size: { width: 1, height: 1, top: 0, left: 0 } });
-    vi.stubGlobal('pulpit', pulpit);
+    vi.stubGlobal('window', { pulpit, matchMedia: () => ({ matches: false }), addEventListener: () => undefined, print: () => this.drukarka() });
     vi.spyOn(modulPowiadomien, 'powiadom').mockImplementation(({ tytul }) => {
       if (ZDANIA.has(tytul)) this.wyszlo.add('zdanie');
 
@@ -278,7 +280,6 @@ export class Program {
     });
     const { sluchajPulpitu } = await import('../src/api/pulpit.ts');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), addEventListener: () => undefined, print: () => this.drukarka() });
     vi.stubGlobal('document', this.strona());
     this.kartkiNaStronie.current = document.createElement('div');
 
@@ -550,7 +551,9 @@ export class Program {
 }
 
 function cofaszDoPustejKartki(cofnij: () => void): void {
-  while (uklad().prety.length > 0) cofnij();
+  for (let i = 0; i < NAJWIECEJ_KROKOW && uklad().prety.length > 0; i++) cofnij();
+
+  if (uklad().prety.length > 0) throw new Error('Cofanie nie doszło do pustej kartki.');
 }
 
 const uklad = (): Uklad => wymagany(useUklad.getState().uklad, 'układ na ekranie');
