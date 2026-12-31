@@ -8,9 +8,10 @@ import { z } from 'zod';
 import { PROJEKTY_E2E } from '../ci/podzial-e2e.ts';
 import { zCzasem, type Czasy } from '../ci/podzial.ts';
 import { testyDlaPlikow } from '../szybko/dotkniete.ts';
+import { dlaczegoWszystkieBezGrafu } from '../szybko/wybierz-testy.ts';
 import { PLIKI_TESTOW } from '../vitest/gdzie-szybciej.ts';
 import type { Wycinek } from './przebieg.ts';
-import { zakresCalegoZadania, zakresPrzegladarki, zakresTestow, ileCzesci, PLIK_E2E, type Zakres } from './zakres.ts';
+import { zakresCalegoZadania, zakresPrzegladarki, zakresTestow, ileCzesci, PLIK_E2E, sprawdzajaToTestyNarzedzi, type Zakres } from './zakres.ts';
 import { najblizszyZaliczony, type OdCzegoLiczyc, type ZadanieWRepo } from './zaliczone.ts';
 
 const E2E = 'aplikacja/web/e2e';
@@ -73,6 +74,9 @@ async function zakresOd(wRepo: ZadanieWRepo, { sha, zmienione }: OdCzegoLiczyc):
   if (zadanie === 'przegladarka') return zakresPrzegladarki(zmienione, { zeZmianaWImportach: async () => testyPrzegladarkiZmienioneOd(repo, sha), ile: plikiTestow(repo, zadanie).length });
 
   if (zadanie !== 'testy') return zakresCalegoZadania(zadanie, zmienione);
+  const wszystkie = dlaczegoWszystkieBezGrafu(zmienione.filter((plik) => !sprawdzajaToTestyNarzedzi(plik)));
+
+  if (wszystkie !== undefined) return { ile: 'wszystko', dlaczego: wszystkie };
   const tresci = new Map(plikiTestow(repo, zadanie).map((plik) => [plik, readFileSync(join(repo, plik), 'utf8')]));
 
   return zakresTestow(zmienione, { dla: await testyDlaPlikow(zmienione), tresci });

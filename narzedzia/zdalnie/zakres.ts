@@ -27,6 +27,8 @@ const CZYTA_Z_DYSKU = /\b(?:readFile|readdir|glob|execFile|spawn)(?:Sync)?\(/u;
 
 export type Zakres = { readonly ile: 'wszystko' | 'nic'; readonly dlaczego: string } | { readonly ile: 'pliki'; readonly dlaczego: string; readonly pliki: readonly string[]; readonly zIlu: number };
 
+export const sprawdzajaToTestyNarzedzi = (plik: string): boolean => SPRAWDZAJA_TESTY_NARZEDZI.test(plik);
+
 export interface Testy {
   readonly dla: ReadonlyMap<string, readonly string[]>;
   readonly tresci: ReadonlyMap<string, string>;
@@ -34,7 +36,7 @@ export interface Testy {
 
 export function zakresTestow(zmienione: readonly string[], { dla, tresci }: Testy): Zakres {
   if (zmienione.length === 0) return { ile: 'nic', dlaczego: 'nic się nie zmieniło' };
-  const narzedzia = zmienione.filter((plik) => SPRAWDZAJA_TESTY_NARZEDZI.test(plik));
+  const narzedzia = zmienione.filter(sprawdzajaToTestyNarzedzi);
   const { wszystkie, dlaczego, testy } = wybierzTesty(zmienione.filter((plik) => !narzedzia.includes(plik)), dla);
 
   if (wszystkie) return { ile: 'wszystko', dlaczego };

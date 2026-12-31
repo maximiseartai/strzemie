@@ -10,18 +10,22 @@ export interface Wybor {
   readonly testy: readonly string[];
 }
 
+export function dlaczegoWszystkieBezGrafu(zmienione: readonly string[]): string | undefined {
+  for (const plik of zmienione.filter((zmieniony) => !BEZ_WPLYWU_NA_TESTY.test(zmieniony))) {
+    if (WSZYSTKO_OD_NICH_ZALEZY.some((katalog) => plik.startsWith(katalog))) return `${plik} liczy się dla wszystkich`;
+
+    if (!W_GRAFIE_IMPORTOW.test(plik)) return `nie wiadomo, co zależy od ${plik}`;
+  }
+
+  return undefined;
+}
+
 export function wybierzTesty(zmienione: readonly string[], testyDla: ReadonlyMap<string, readonly string[]>): Wybor {
-  const istotne = zmienione.filter((plik) => !BEZ_WPLYWU_NA_TESTY.test(plik));
+  const bezGrafu = dlaczegoWszystkieBezGrafu(zmienione);
 
-  for (const plik of istotne) {
-    if (WSZYSTKO_OD_NICH_ZALEZY.some((katalog) => plik.startsWith(katalog))) {
-      return { wszystkie: true, dlaczego: `${plik} liczy się dla wszystkich`, testy: [] };
-    }
+  if (bezGrafu !== undefined) return { wszystkie: true, dlaczego: bezGrafu, testy: [] };
 
-    if (!W_GRAFIE_IMPORTOW.test(plik)) {
-      return { wszystkie: true, dlaczego: `nie wiadomo, co zależy od ${plik}`, testy: [] };
-    }
-
+  for (const plik of zmienione.filter((zmieniony) => !BEZ_WPLYWU_NA_TESTY.test(zmieniony))) {
     if ((testyDla.get(plik) ?? []).length === 0) {
       return { wszystkie: true, dlaczego: `żaden test nie importuje ${plik}, więc może go używać wątek albo osobny program`, testy: [] };
     }
