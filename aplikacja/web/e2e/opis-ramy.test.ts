@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { ramaWKombinacjach, wczytajDokument, zestawienieRygli, zestawienieStop, type RamaWKombinacjach } from '@strzemie/uklady';
 import { ile } from './lista.ts';
-import { kartki, pozaKartka } from './papier.ts';
+import { kartki, pozaKartka, poUlozeniu } from './papier.ts';
 import { pl } from './silnik.ts';
 import { doOpisu, expect, menuBelki, odpowiedz, otworzWidok, test, zMenu, type Serwer } from './zaplecze.ts';
 
@@ -25,11 +25,11 @@ async function otworzOpis(page: Page): Promise<void> {
   await expect(kartkiOpisu(page).first()).toBeVisible();
 }
 
-async function pokazPelneKroki(page: Page): Promise<void> {
+async function pokazWszystkieKroki(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Pozycje' }).click();
-  await page.getByRole('button', { name: 'Pełne kroki' }).click();
+  await page.getByRole('button', { name: 'Wszystkie kroki' }).click();
   await page.keyboard.press('Escape');
-  await expect(kartkiOpisu(page).locator('.katex').first()).toBeAttached();
+  await poUlozeniu(page);
 }
 
 async function policzona(page: Page, serwer: Serwer): Promise<RamaWKombinacjach> {
@@ -72,7 +72,7 @@ test('opis ramy: tabele mają siły z obwiedni, każda kombinacja jest rozpisana
 
   expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => A4));
 
-  await pokazPelneKroki(page);
+  await pokazWszystkieKroki(page);
   expect(await pozaKartka(strony)).toEqual([]);
 });
 

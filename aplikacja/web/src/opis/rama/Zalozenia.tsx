@@ -1,3 +1,4 @@
+import { decydujacy } from '@strzemie/silnik';
 import { ciagiPretow, maBeton, parametryWRamie, type Uklad } from '@strzemie/uklady';
 import { OPCJE_EKSPOZYCJI } from '../../dane/opisy.ts';
 import { wykorzystanie } from '../../format.ts';
@@ -7,7 +8,6 @@ import { TekstNaKartce } from '../../notka/TekstNaKartce.tsx';
 import type { WierszListy } from '../kartka.ts';
 import { MODELE_MATERIALOW, opisBetonu, opisStali } from '../materialy.ts';
 import { Lista } from '../pozycja.tsx';
-import { decydujacy } from '../Zalozenia.tsx';
 import { jestWlasny, opisMaterialu } from '@strzemie/edycja/material';
 import { RysunekRamy } from './Rysunek.tsx';
 import { materialyStopy } from './samodzielny.tsx';

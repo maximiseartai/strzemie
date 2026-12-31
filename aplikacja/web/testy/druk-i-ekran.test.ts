@@ -63,7 +63,7 @@ function narysuj(Ekran: ComponentType): string {
 }
 
 const wydrukuj = ({ czesci }: DokumentOpisu): ReadonlyMap<string, string> => new Map(czesci.map(({ id, sekcje }) =>
-  [id, renderToStaticMarkup(createElement(Fragment, null, sekcje({ pelne: true, zapisLiter: 'mi', wybrane: new Set([id]) }).map((s) => createElement(Fragment, { key: s.klucz }, s.tresc))))]));
+  [id, [true, false].map((pelne) => renderToStaticMarkup(createElement(Fragment, null, sekcje({ pelne, zapisLiter: 'mi', wybrane: new Set([id]) }).map((s) => createElement(Fragment, { key: s.klucz }, s.tresc))))).join('')]));
 
 const ArkuszNaKomputerze = () => createElement(ArkuszKlimatu, { telefon: false });
 

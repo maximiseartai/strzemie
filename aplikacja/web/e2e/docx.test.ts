@@ -50,7 +50,7 @@ test('opis stropu w Wordzie: tabele i wzory są prawdziwe, a rysunki ostre i nie
   await okno.getByRole('button', { name: 'Pozycje' }).click();
 
   for (const nazwa of ['Poz. 1. Płyta stropu', 'Poz. 3. Podciąg', 'Poz. 4. Słup', 'Poz. 5. Stopa']) await page.getByRole('checkbox', { name: nazwa }).uncheck();
-  await page.getByRole('button', { name: 'Pełne kroki' }).click();
+  await page.getByRole('button', { name: 'Wszystkie kroki' }).click();
   await page.keyboard.press('Escape');
 
   const { nazwa, dokument, obraz } = await pobierz(page);

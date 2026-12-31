@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { policzSily, silySztuki, skrajneStyku, stropHali } from '@strzemie/strop';
 import { ile } from './lista.ts';
-import { kartki, pozaKartka } from './papier.ts';
+import { kartki, pozaKartka, poUlozeniu } from './papier.ts';
 import { pl } from './silnik.ts';
 import { doOpisu, expect, odpowiedz, test } from './zaplecze.ts';
 
@@ -40,16 +40,19 @@ test('opis stropu: pięć pozycji z tym samym układem, siły z góry równe si�
   expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => ({ szerokosc: 210, wysokosc: 297 })));
 });
 
-test('w opisie zostają wybrane pozycje, a pełne kroki dokładają rachunek', async ({ page }) => {
+test('w opisie zostają wybrane pozycje, od razu z rachunkiem, który decyduje, a wszystkie kroki dokładają resztę', async ({ page }) => {
   await otworzOpis(page);
   const strony = okno(page).getByRole('article');
   await page.getByRole('button', { name: 'Pozycje' }).click();
   for (const nazwa of ['Założenia', 'Poz. 1. Płyta stropu', 'Poz. 3. Podciąg', 'Poz. 4. Słup', 'Poz. 5. Stopa']) await page.getByRole('checkbox', { name: nazwa }).uncheck();
   await expect(strony.getByRole('heading', { level: 1 })).toHaveText(['Poz. 2. Żebro']);
+  await expect(strony.getByRole('heading', { name: 'Decyduje: połączenie półki ze środnikiem' })).toBeAttached();
   const wSkrocie = await ile(strony);
-  await expect(strony.locator('.katex')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Pełne kroki' }).click();
-  await expect(strony.locator('.katex').first()).toBeAttached();
+  const kroki = strony.locator('[data-krok]');
+  const decydujace = await ile(kroki);
+  await page.getByRole('button', { name: 'Wszystkie kroki' }).click();
+  await ile(kroki, 5 * decydujace);
+  await poUlozeniu(page);
   const kartek = await ile(strony);
   expect(kartek).toBeGreaterThan(wSkrocie);
   await expect(strony.filter({ hasText: 'Poz. 2. Żebro' })).toHaveCount(kartek);

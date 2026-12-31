@@ -4,41 +4,17 @@ import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
-import { licz } from '@strzemie/edycja/powierzchnia-wynik';
-import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
-import { slupStartowy, zmienZbrojenie } from '@strzemie/edycja/slup';
-import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
-import { stropHali, type Teczka } from '@strzemie/strop';
-import type { Uklad } from '@strzemie/uklady';
 import { dlaCzytelnika, maRozkaz, uwagiDlaCzytelnika } from '../src/notka/dla-czytelnika.ts';
 import { zlozSekcje as sekcjeNotki } from '../src/notka/index.tsx';
 import { Podsumowanie, ZWIEZLOSC } from '../src/notka/Podsumowanie.tsx';
 import type { Sekcja } from '../src/notka/Strony.tsx';
 import { zlozSekcje, type DokumentOpisu } from '../src/opis/Dokument.tsx';
-import { dokumentStropu } from '../src/opis/index.tsx';
 import { doDopisania } from '../src/opis/koniec.tsx';
-import { dokumentPowierzchni } from '../src/opis/powierzchnia/index.tsx';
-import { opisPowierzchni } from '../src/opis/powierzchnia/tresc.ts';
-import { dokumentRamy } from '../src/opis/rama/index.tsx';
-import { opisRamy } from '../src/opis/rama/tresc.ts';
-import { opisStropu } from '../src/opis/tresc.ts';
-import { zeStopaRamy } from '../src/stopa/model.ts';
-import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
+import { OPISY } from './opisy.ts';
 
 const wszystkieSekcje = (d: DokumentOpisu): Sekcja[] => zlozSekcje(d, { wybrane: new Set(['zalozenia', ...d.czesci.map((c) => c.id)]), pelne: true, zapisLiter: 'mi' });
 
 const napisy = (sekcje: readonly Sekcja[]): string[] => sekcje.flatMap((s) => [s.tytul ?? '', ...renderToStaticMarkup(createElement(Fragment, null, s.tresc)).replaceAll(/<annotation[\s\S]*?<\/annotation>/g, '').replaceAll(/<\/?(?:p|li|div|h\d|td|th|dd|dt|figcaption|section|tr|figure)[^>]*>/g, '\n').replaceAll(/<[^>]+>/g, '').split('\n')]).flatMap((t) => t.replaceAll(/\s+/g, ' ').trim() || []);
-
-const cienkiStrop = (): Teczka => { const t = stropHali();
-
- return { ...t, elementy: t.elementy.map((e) => (e.rodzaj === 'plyta' ? { ...e, plyta: { ...e.plyta, grubosc: 60 } } : e.rodzaj === 'belka' && e.projekt.przekroj.ksztalt === 'teowy' ? { ...e, projekt: { ...e.projekt, przekroj: { ...e.projekt.przekroj, h: 300 } } } : e)) }; };
-
-function zRyglem(): Uklad {
-  const zeSlupem = zmienZbrojenie(zeStopaRamy(zbudujZaczatek('projekt'), 'B'), 'BE', (z) => ({ ...z, otulina: z.otulina + 5 }));
-  const o = otwartyPret(zeSlupem, 'DE');
-
-  return o.doUkladu({ ...o.poczatek, zbrojenie: { ...o.poczatek.zbrojenie, prety: o.poczatek.zbrojenie.prety.map((g) => ({ ...g, srednica: 12 })) } });
-}
 
 const NOTKI: readonly Projekt[] = [projektStartowy(), { ...projektStartowy(), belka: { ...projektStartowy().belka, dlugosc: 11, podpory: projektStartowy().belka.podpory.map((p) => ({ ...p, x: p.x > 0 ? 11 : 0 })) } }];
 
@@ -47,12 +23,6 @@ function notka(projekt: Projekt): Sekcja[] {
 
   return sekcjeNotki(projekt, wynik, 'obliczenia', wynik.ok ? wynik.analiza.sprawdzenia.map((s) => s.id) : [], createElement(Podsumowanie, { projekt, wynik, szerokosc: 657, zwiezlosc: ZWIEZLOSC[0]! }));
 }
-
-const OPISY: readonly (readonly [string, DokumentOpisu])[] = [
-  ['strop', dokumentStropu(opisStropu(stropHali()))], ['strop za cienki', dokumentStropu(opisStropu(cienkiStrop()))], ['rama z ryglem', dokumentRamy(opisRamy(zRyglem()))], ['słup', dokumentRamy(opisRamy(slupStartowy()))],
-  ...(Object.keys(ZACZATKI) as IdZaczatku[]).map((id) => [ZACZATKI[id].nazwa, dokumentRamy(opisRamy(zbudujZaczatek(id)))] as const),
-  ...[scianaZOknem(), plytaKwadratowa()].map((p) => [p.nazwa, dokumentPowierzchni(opisPowierzchni(p, licz({ powierzchnia: p, wReku: false, gestosc: 1, kratownica: true, kombinacje: null })))] as const),
-];
 
 const DOKUMENTY: readonly (readonly [string, readonly string[]])[] = [...OPISY.map(([nazwa, d]) => [nazwa, napisy(wszystkieSekcje(d))] as const), ...NOTKI.map((p, i) => [`notka ${i + 1}`, napisy(notka(p))] as const)];
 

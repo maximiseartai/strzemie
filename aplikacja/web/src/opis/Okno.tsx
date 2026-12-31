@@ -37,9 +37,9 @@ interface Props {
   readonly doDopisania: (wybrane: ReadonlySet<string>) => readonly PunktyPozycji[];
 }
 
-type Zakres = 'skrot' | 'kroki';
+type Zakres = 'decydujace' | 'wszystkie';
 
-const ZAKRESY = [{ wartosc: 'skrot', etykieta: 'Skrót' }, { wartosc: 'kroki', etykieta: 'Pełne kroki' }] as const satisfies readonly { wartosc: Zakres; etykieta: string }[];
+const ZAKRESY = [{ wartosc: 'decydujace', etykieta: 'Decydujące kroki' }, { wartosc: 'wszystkie', etykieta: 'Wszystkie kroki' }] as const satisfies readonly { wartosc: Zakres; etykieta: string }[];
 
 export function OknoOpisu({ onZamknij, ...props }: Props & { onZamknij: () => void }) {
   return (
@@ -52,10 +52,10 @@ export function OknoOpisu({ onZamknij, ...props }: Props & { onZamknij: () => vo
 function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz, doDopisania }: Props) {
   const [dzisiaj] = useState(() => formatDaty.format(new Date()));
   const { dane, data } = useTytulowa(projekt, dzisiaj);
-  const [zakres, ustawZakres] = useState<Zakres>('skrot');
+  const [zakres, ustawZakres] = useState<Zakres>('decydujace');
   const [wybrane, ustawWybrane] = useState<ReadonlySet<string>>(() => new Set(naStart === undefined ? czesci.map((c) => c.id) : [naStart]));
   const zapisLiter = useZapis((s) => s.zapis);
-  const tresc = useMemo(() => zloz({ wybrane, pelne: zakres === 'kroki', zapisLiter }), [zloz, wybrane, zakres, zapisLiter]);
+  const tresc = useMemo(() => zloz({ wybrane, pelne: zakres === 'wszystkie', zapisLiter }), [zloz, wybrane, zakres, zapisLiter]);
   const sekcje = useMemo(() => zeStronaTytulowa(tresc, projekt, dane, data), [tresc, projekt, dane, data]);
   const { miara, strony, gotowy } = usePodzial(sekcje);
   const [stol, skala] = useSkala();

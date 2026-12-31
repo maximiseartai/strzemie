@@ -2,7 +2,7 @@
  * Sprawdzenia elementów i ich stan. Siły całego stropu liczą się przy każdym ruchu, a sprawdzenia trwają kilkadziesiąt razy dłużej, więc
  * powtarza się je tylko tam, gdzie zmienił się dokument elementu albo siła, którą dostaje.
  */
-import { analizuj, analizujPlyte, geometriaPrzekroju, oparcieWProjekcie, type KlasaTablicy, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
+import { analizuj, analizujPlyte, decydujacy, geometriaPrzekroju, najbardziejWytezone, oparcieWProjekcie, type KlasaTablicy, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
 import { ID_SLUPA, ID_STOPY, policzSlupUkladu, policzStopeUkladu, type StopaUkladu, type WynikSlupaUkladu } from '@strzemie/uklady';
 import { zapisPlyty, zPretamiPlyty } from './nad-zebrem.ts';
 import { materialyStropu, slupNad, ukladSlupa, ukladStopy } from './na-uklad.ts';
@@ -151,13 +151,9 @@ const nieDaSie = (uwagi: readonly Uwaga[]): Ocena => {
 };
 
 function najgorsze(sprawdzenia: readonly Sprawdzenie[]): Ocena {
-  // Pytanie do użytkownika to nie przekroczenie, choć liczba bywa większa od jedności.
-  const liczace = sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !s.przyjete);
-  // Spełniony przepis konstrukcyjny, na przykład otulina, ma zawsze około 100% i jest taki sam w każdej sztuce. Gdyby się liczył, za najgorsze
-  // żebro uchodziłoby pierwsze z brzegu, a nie to, które niesie najwięcej.
-  const zZapasem = liczace.filter((s) => s.grupa !== 'konstrukcja' || s.wytezenie > 1);
+  const decyduje = decydujacy(sprawdzenia) ?? najbardziejWytezone(sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !s.przyjete));
 
-  return (zZapasem.length > 0 ? zZapasem : liczace).reduce<Ocena>((naj, s) => (naj.decyduje === null || s.wytezenie > naj.wytezenie ? { wytezenie: s.wytezenie, decyduje: s } : naj), NIC);
+  return decyduje === null ? NIC : { wytezenie: decyduje.wytezenie, decyduje };
 }
 
 const ocenaBelki = (w: WynikAnalizy | WynikPlyty): Ocena => (w.ok ? najgorsze(w.analiza.sprawdzenia) : nieDaSie(w.uwagi));

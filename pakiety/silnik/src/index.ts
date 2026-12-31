@@ -168,6 +168,8 @@ export { zapasBelki } from './zapas.ts';
 
 export { wspolczynnikiMaterialow } from './sgn/sytuacje.ts';
 
+export { decydujacy, najbardziejWytezone } from './decydujacy.ts';
+
 export { dwieDrogi, sredniceZTablicy, type DrogaUproszczona, type DwieDrogi } from './sgu/dwie-drogi.ts';
 
 export { sciankiNaBelce, type Scianki } from './sgu/scianki.ts';

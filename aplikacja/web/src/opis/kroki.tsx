@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Krok, Sprawdzenie } from '@strzemie/silnik';
+import { decydujacy, type Krok, type Sprawdzenie } from '@strzemie/silnik';
 import { czesciWarunku, KrokSladu } from '../notka/Zalacznik.tsx';
 import { TekstNaKartce } from '../notka/TekstNaKartce.tsx';
 import css from './opis.module.css';
@@ -12,7 +12,7 @@ export interface RozdzialKrokow<Id extends string = string> {
 }
 
 const SKRAJNA_SILA = /^\w (max|min)\b/;
-const zMalej = (t: string): string => (SKRAJNA_SILA.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+export const zMalej = (t: string): string => (SKRAJNA_SILA.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 
 export type BezPowtorzen = (kroki: readonly Krok[]) => Krok[];
 
@@ -44,3 +44,17 @@ export function krokiDzialu<Id extends string, Dzial extends string>(wszystkie: 
 
 export const krokiWarunkow = (warunki: readonly Sprawdzenie[], kroki: (id: string) => readonly Krok[], nowe: BezPowtorzen): ReactNode[] =>
   warunki.flatMap((s) => { const lista = kroki(s.id); return lista.length > 0 ? czesciWarunku(s, nowe(lista), <h3>{s.nazwa}</h3>) : []; });
+
+export interface RachunekWarunku {
+  readonly kroki: readonly Krok[];
+  readonly dlaCzego?: string | undefined;
+}
+
+export function krokiDecydujacego(sprawdzenia: readonly Sprawdzenie[], rachunek: (id: string) => RachunekWarunku | null, nowe: BezPowtorzen): ReactNode[] {
+  const s = decydujacy(sprawdzenia);
+  const r = s && rachunek(s.id);
+
+  if (!s || !r || s.wytezenie === 0 || r.kroki.length === 0) return [];
+
+  return czesciWarunku(s, nowe(r.kroki), <><h3>Decyduje: {zMalej(s.nazwa)}</h3>{r.dlaCzego ? <p>{r.dlaCzego}.</p> : null}</>);
+}

@@ -1,4 +1,4 @@
-import { OPIS_UZYTKOWANIA, PARAMETRY_PL, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { decydujacy, OPIS_UZYTKOWANIA, PARAMETRY_PL, type Projekt } from '@strzemie/silnik';
 import { ileSztuk, materialyStropu, type Element } from '@strzemie/strop';
 import { OPCJE_EKSPOZYCJI } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
@@ -20,7 +20,6 @@ export function wymiaryElementu(e: Element): string {
   }
 }
 
-export const decydujacy = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie | undefined => sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && s.grupa !== 'konstrukcja').toSorted((a, b) => b.wytezenie - a.wytezenie)[0];
 
 function wspolne({ pozycje }: OpisStropu): Pick<Projekt, 'srodowisko' | 'parametry'> | null {
   const e = pozycje.find((p) => p.element.rodzaj === 'plyta' || p.element.rodzaj === 'belka')?.element;
