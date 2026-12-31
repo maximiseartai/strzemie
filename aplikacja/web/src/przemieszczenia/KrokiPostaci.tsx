@@ -6,6 +6,7 @@ import { Segmenty } from '../ui/index.tsx';
 import type { KrokMetody } from './Krok.tsx';
 import { macierzTex, Szeroki, wektorTex } from './KrokiMacierzy.tsx';
 import { ustaw } from './stan.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJWIECEJ_ROWNAN = 4;
 
@@ -37,7 +38,7 @@ export function krokPostaci(d: Drgania, B: readonly (readonly number[])[], skala
         <p>Z równań wychodzą tylko proporcje, więc jedną amplitudę przyjmuje się równą 1. Każda następna postać jest bardziej powyginana.</p>
         <Segmenty nazwa="Skala postaci" wartosc={skala} opcje={SKALE} onZmiana={(skalaPostaci) => ustaw({ skalaPostaci })} />
         {miniatury}
-        {zRownania ? amplitudy.map((A, nr) => (A[0] === 1 ? <Szeroki key={nr} opis={`Równania postaci ${nr + 1}`} tex={rownaniePostaci(B, d.postacie[nr]!, A, nr)} /> : null)) : null}
+        {zRownania ? amplitudy.map((A, nr) => (A[0] === 1 ? <Szeroki key={nr} opis={`Równania postaci ${nr + 1}`} tex={rownaniePostaci(B, wymagane(d.postacie[nr], 'postać drgań'), A, nr)} /> : null)) : null}
       </>
     ),
   };

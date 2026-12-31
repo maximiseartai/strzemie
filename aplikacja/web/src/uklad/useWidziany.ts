@@ -6,7 +6,7 @@ import { kolejkaWatku, useWynikZWatku } from '../stan/kolejka-watku.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { gotowa, jestDuza, najwieksze, obwiednie, wMiejscu, zapamietaj, type Obwiednie, type WMiejscu } from './obwiednia.ts';
 import { coWidac, useRysowanie, type Pokaz } from './stan.ts';
-import { jestObliczona, widziany, wynikRamy, type Widziany } from './wynik.ts';
+import { jestObliczona, widziany, wynikRamy, type Widziany, type NieudanaObwiednia } from './wynik.ts';
 import Pracownik from './obwiednia.worker.ts?worker&inline';
 
 interface PytanieOObwiednie {
@@ -31,7 +31,7 @@ const liczenie = kolejkaWatku<UmowaObwiedni>(() => new Pracownik(), {
   },
 });
 
-export function useObwiednie(u: Uklad, potrzebna: boolean): Obwiednie | 'liczy' | null {
+export function useObwiednie(u: Uklad, potrzebna: boolean): Obwiednie | NieudanaObwiednia | 'liczy' | null {
   const stan = useRysowanie((s) => s.stanObwiedni);
   const sesja = useUklad((s) => s.sesja);
   const czeka = potrzebna && jestDuza(u) && gotowa(u, stan) === undefined;
@@ -44,7 +44,7 @@ export function useObwiednie(u: Uklad, potrzebna: boolean): Obwiednie | 'liczy' 
     if (odpowiedz?.stan === 'nieudane' && odpowiedz.pytanie === pytanie) {
       ostatnia = null;
 
-      return null;
+      return { powod: odpowiedz.powod };
     }
 
     return ostatnia?.sesja === sesja && ostatnia.o?.stan === stan && ostatnia.o.skrajne.length === u.prety.length ? ostatnia.o : 'liczy';

@@ -109,6 +109,7 @@ export type IdStanu = 'teraz' | 'sgn' | 'charakterystyczna' | 'quasiStala';
 
 /** Pola wzdłuż belki dla jednego stanu. To z nich powstają mapy ciepła i podpowiedzi. */
 export interface PolaStanu {
+  x: Tablica;
   sily: SilyWewnetrzne;
   /**
    * W stanach użytkowalności nad podporą zespoloną `sily.M` to moment w jej licu, ten sam co w sprawdzeniach. Tu zostaje wykres z osi, z którego

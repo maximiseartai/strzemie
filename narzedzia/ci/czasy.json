@@ -20,6 +20,7 @@
     "aplikacja/web/testy/algorytm.test.ts": 1.9,
     "aplikacja/web/testy/api-klient.test.ts": 0.7,
     "aplikacja/web/testy/belka-stalowa.test.ts": 1.2,
+    "aplikacja/web/testy/cofanie-obietnice.test.ts": 2.1,
     "aplikacja/web/testy/cofanie-w-elemencie.test.ts": 4.5,
     "aplikacja/web/testy/dane-edycja.test.ts": 0.9,
     "aplikacja/web/testy/dane-klawiatura.test.ts": 0.5,
@@ -55,6 +56,7 @@
     "aplikacja/web/testy/leniwe.test.ts": 0.1,
     "aplikacja/web/testy/liczydlo.test.ts": 0.4,
     "aplikacja/web/testy/miejsce-znacznika.test.ts": 26.9,
+    "aplikacja/web/testy/model-cofanie.test.ts": 9.6,
     "aplikacja/web/testy/model-zapis.test.ts": 2.5,
     "aplikacja/web/testy/notka-csv.test.ts": 0.7,
     "aplikacja/web/testy/notka-strony.test.ts": 0.1,
@@ -563,7 +565,6 @@
     "porownaj-strop.ts": 5.2,
     "porownaj-strzemiona.ts": 4.3,
     "porownaj-studia.ts": 4.4,
-    "porownaj-tarcze.ts": 3.4,
     "porownaj-wyboczenie.ts": 1.5,
     "porownaj-zajecia.ts": 4.1,
     "porownaj.ts": 3.3,
@@ -578,10 +579,11 @@
     "roznica/porownaj-spoza-listy-2.ts": 12.1,
     "roznica/porownaj-spoza-listy-3.ts": 8.8,
     "slupy/porownaj.ts": 4.7,
-    "stal/porownaj-prety.ts": 1.3,
     "stal/porownaj.ts": 0.9,
     "uklady/porownaj-obwiednia.ts": 1.9,
-    "uklady/porownaj.ts": 2.3
+    "uklady/porownaj.ts": 2.3,
+    "porownaj-tarcze.ts": 3.4,
+    "stal/porownaj-prety.ts": 1.3
   },
   "szybkosc": {
     "6 wariantów zadania gerbera": 10.6,
@@ -600,7 +602,6 @@
     "rama płaska 204 pręty z wykresami": 4.3,
     "ruch belki po pęknięciu": 14.3,
     "ruch belki z połączeniami po pęknięciu": 31.2,
-    "ruch belki, której nie zawala żadne obciążenie": 10.7,
     "ruch kamery nad ramą 204 pręty z obwiednią momentów": 9.1,
     "ruch kamery nad ramą 204 pręty z wykresem momentów": 18.8,
     "ruch kamery nad szkieletem 408 prętów z obwiednią momentów": 16.3,
@@ -614,6 +615,7 @@
     "werdykt i liczby ściany z otworem w narzędziu stan": 32.6,
     "wykaz stali belki startowej": 3.3,
     "łańcuch pięciu elementów ze wszystkimi sprawdzeniami po zmianie płyty": 13.4,
+    "ruch belki, której nie zawala żadne obciążenie": 10.7,
     "ściana z otworem, trajektorie, nitki, zbrojenie i kratownica": 12.8
   },
   "modele": {

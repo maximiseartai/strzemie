@@ -2,6 +2,7 @@
 import {
   idKsztaltu, PRZEKROJE_DOMYSLNE, tenSamBeton, zPrzekroj, type IdKsztaltu, type Przekroj,
 } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export const NAZWA_KSZTALTU: Record<IdKsztaltu, string> = {
   prostokat: 'Prostokątny', teowy: 'Teowy', teowyOdwrocony: 'Teowy odwrócony', dwuteowy: 'Dwuteowy', skrzynkowy: 'Skrzynkowy', katowy: 'Kątowy', trapezowy: 'Trapezowy',
@@ -51,7 +52,13 @@ const GRANICE: Record<KluczWymiaru, readonly [number, number]> = {
   skosG: [0, 1000], skosD: [0, 1000], tw: [80, 1400], tg: [40, 2900], td: [40, 2900], wspornik: [0, 3000],
 };
 
-export const wymiar = (p: Przekroj, klucz: KluczWymiaru): number => (p as unknown as Record<KluczWymiaru, number>)[klucz];
+type WymiaryPrzekroju = { readonly ksztalt: string } & Partial<Record<KluczWymiaru, number>>;
+
+export function wymiar(p: Przekroj, klucz: KluczWymiaru): number {
+  const wymiary: WymiaryPrzekroju = p;
+
+  return wymagane(wymiary[klucz], `wymiar ${klucz}`);
+}
 
 /** W teowym `zPrzekroj` nie pilnuje proporcji, więc półka ustępuje środnikowi i wysokości. */
 const dopasuj = (p: Przekroj): Przekroj => (p.ksztalt === 'teowy' ? { ...p, bf: Math.max(p.bf, p.bw), hf: Math.min(p.hf, p.h - 50) } : p);

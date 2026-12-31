@@ -6,6 +6,7 @@
  */
 import { nosnoscProby, type Analiza, type Model } from '@strzemie/silnik';
 import type { BelkaZbadana, Cechy, IdGrupy } from './typy.ts';
+import { element, klucze, wymagane } from '@strzemie/silnik/krotki';
 
 export type Sposob = 'zginanie' | 'scinanie' | 'skrecanie';
 export type Cecha = keyof Cechy;
@@ -43,7 +44,12 @@ const GRUPY: Record<Sposob, (maStrzemiona: boolean) => IdGrupy> = {
 
 /** Jak daleko od siebie leżą dwie belki: 1 = cecha na granicy podobieństwa. Cechy, których źródło nie podaje, nie liczą się. */
 function odleglosci(sposob: Sposob, a: Cechy, b: Cechy): [Cecha, number][] {
-  return (Object.entries(NAJWYZEJ[sposob]) as [Cecha, number][]).flatMap(([cecha, ile]) => {
+  const najwyzej = NAJWYZEJ[sposob];
+
+  return klucze(najwyzej).flatMap((cecha): [Cecha, number][] => {
+    const ile = najwyzej[cecha];
+
+    if (ile === undefined) return [];
     const [x, y] = [a[cecha], b[cecha]];
     if (x === undefined || y === undefined || (x === 0 && y === 0)) return [];
     return [[cecha, Math.abs(Math.log(x / y)) / Math.log(ile)]];
@@ -88,7 +94,7 @@ function odcinekScinania({ M, V }: { M: Float64Array; V: Float64Array }, i: numb
   const obok = V.findIndex((_, k) => dziala(i - k) || dziala(i + k));
   if (obok < 0) return Number.NaN;
   const srodek = dziala(i - obok) ? i - obok : i + obok;
-  const swoj = (k: number) => dziala(k) && V[k]! * V[srodek]! > 0;
+  const swoj = (k: number) => dziala(k) && element(V, k) * element(V, srodek) > 0;
   let [od, do_] = [srodek, srodek + 1];
   while (swoj(od - 1)) od--;
   while (swoj(do_)) do_++;
@@ -105,8 +111,8 @@ export function cechyBelki(model: Model, { stany: { teraz: { sily } } }: Analiza
   const { b, h } = przekroj;
   const { zniszczenie: z } = proba;
   const x = z.rodzaj === 'rysaUkosna' ? z.xSrodka : z.x;
-  const i = model.x.reduce((n, v, k) => (Math.abs(v - x) < Math.abs(model.x[n]! - x) ? k : n), 0);
-  const { prety, strzemiona } = model.sekcje[model.sekcjaStacji[i]!]!;
+  const i = model.x.reduce((n, v, k) => (Math.abs(v - x) < Math.abs(wymagane(model.x[n], 'wartość') - x) ? k : n), 0);
+  const { prety, strzemiona } = wymagane(model.sekcje[wymagane(model.sekcjaStacji[i], 'sekcja stacji')], 'sekcja');
   const pole = (lista: typeof prety) => lista.reduce((s, p) => s + p.As, 0);
   const wspolne = { b, h, fc: model.beton.fcm };
   if (z.rodzaj === 'rysaSpiralna') {

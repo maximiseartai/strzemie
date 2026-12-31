@@ -56,7 +56,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
-  scrollbar-width: thin;
 }
 .dowod > :not(.wykres) {
   max-width: 60rem;

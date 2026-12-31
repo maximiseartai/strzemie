@@ -34,9 +34,9 @@ it('obwiednia: duża rama w tle chodzi tymi samymi drogami co model', async () =
     const ekran = (): string => {
       const o = strona.widac();
 
-      if (o === null) return `nieudane ${pytanie}`;
+      if (!o || o === 'liczy') return 'liczy';
 
-      return o === undefined || o === 'liczy' ? 'liczy' : `liczba ${numerPytania(obwiednie, o)}`;
+      return 'powod' in o ? `nieudane ${pytanie}` : `liczba ${numerPytania(obwiednie, o)}`;
     };
 
     const oddaj = (): void => watki.liczacy().oddaj(({ u }) => pytanieNr(obwiednie, numerPytania(ramy, u)));

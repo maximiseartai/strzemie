@@ -4,7 +4,7 @@ import { domyslnaPodloga, krzywaMK, zbudujModel, type Model, type Proba, type Pr
 import { jednostka, liczba, zapis, zJednostka } from '../format.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { Bryla, Z_PASKIEM } from '../scena/Bryla.tsx';
-import { wPunkcie } from '../scena/pola.ts';
+import { wMiejscu } from '../scena/pola.ts';
 import { wysokoscPodpor } from '../scena/obciazenia.ts';
 import { rysyBelki } from '../scena/rysy.ts';
 import { jestRuchem, zbadaj, type Materialy } from '../stan/liczydlo.ts';
@@ -97,7 +97,7 @@ function Stanowisko({ projekt, model, pokaz, przystanki, materialy, onMaterialy 
   const [ref, szerokosc] = useSzerokosc(800);
   const steruj = useMemo(() => prowadzenie(pokaz, przystanki), [pokaz, przystanki]);
   const suma = useMemo(() => razem(projekt), [projekt]);
-  const rysy = useMemo(() => rysyBelki(model, proba.rysy, ostatniKrok(proba).pola.sily), [model, proba]);
+  const rysy = useMemo(() => rysyBelki(model, proba.rysy, ostatniKrok(proba).pola), [model, proba]);
   const podloga = Math.max(wysokoscPodpor(model), domyslnaPodloga(model, proba));
   // Belkę, która ucieka też w bok, próba bada tak, jakby trzymał ją strop. Silnik mówi, co z tego wynika.
   const zastrzezenie = model.przestrzen === null ? undefined : proba.uwagi.find((u) => u.poziom === 'ostrzezenie' && u.pole.startsWith('przekroj'));
@@ -151,7 +151,7 @@ function PrzekrojWProbie({ model, pokaz, materialy, mnoznik, szerokosc }: { mode
 
   const { x, krzywa } = useMemo(() => {
     const miejsce = miejsceZginania(proba);
-    const M = wPunkcie(proba.x, ostatniKrok(proba).pola.sily.M, miejsce);
+    const M = wMiejscu(ostatniKrok(proba).pola, (q) => q.sily.M, miejsce);
     const sekcja = wymagane(model.sekcje.find((s) => miejsce <= s.doX) ?? model.sekcje.at(-1), 'sekcja belki');
 
     return { x: miejsce, krzywa: krzywaMK(model, sekcja, M < 0 ? 'gora' : 'dol', materialy) };
@@ -171,7 +171,7 @@ function PrzekrojWProbie({ model, pokaz, materialy, mnoznik, szerokosc }: { mode
 
   /** Średnia krzywizna z próby, a moment z krzywej, więc kropka stoi zawsze na linii. */
   const biezacy = () => {
-    const w = (t: 'M' | 'krzywizna') => Math.abs(przyMnozniku(proba, mnoznik(), ({ pola }) => wPunkcie(proba.x, t === 'M' ? pola.sily.M : pola.krzywizna, x)));
+    const w = (t: 'M' | 'krzywizna') => Math.abs(przyMnozniku(proba, mnoznik(), ({ pola }) => wMiejscu(pola, (q) => (t === 'M' ? q.sily.M : q.krzywizna), x)));
 
     if (pokaz.t >= 0) return { x: koniec.x, y: 0 };
     const M = Math.min(w('M'), krzywa.Mu);

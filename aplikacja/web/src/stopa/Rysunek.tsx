@@ -21,6 +21,7 @@ import { obwodNaRysunku, type Obwod } from './obwod.ts';
 import { nowaSkala, obraz, przechyl, type Obraz } from './przestrzen.ts';
 import { ustaw, useStopa } from './stan.ts';
 import css from './rysunek.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Zaslonieta {
   zaslonieteLewo: number;
@@ -33,7 +34,7 @@ interface Zaslonieta {
 const LEGENDA = 52;
 
 export function Rysunek({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }) {
-  const u = useUklad((s) => s.uklad)!;
+  const u = wymagane(useUklad((s) => s.uklad), 'otwarta rama');
   const { kombinacja, obwod, skala, ciagnie, przechyl: przechylona, widok } = useStopa();
   const k = useKamera();
   const [podlacz, { szer, wys }, ref] = useRozmiar();
@@ -43,7 +44,7 @@ export function Rysunek({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean 
   const P = useMemo(() => przechyl(o, skala, przechylona), [o, skala, przechylona]);
 
   useLayoutEffect(() => {
-    const el = ref.current!;
+    const el = wymagane(ref.current, 'element strony');
     const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }) });
     return () => {
       odlacz();
@@ -64,7 +65,7 @@ export function Rysunek({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean 
     gotowy.current = true;
   }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, waski]);
 
-  const { L, B } = o.stopa.stopnie[0]!;
+  const { L, B } = wymagane(o.stopa.stopnie[0], 'stopień swobody');
   const zakres = useMemo(() => zakresWokol([{ x: -L / 2, y: 0, z: -B / 2 }, { x: L / 2, y: o.h, z: B / 2 }], 1), [L, B, o.h]);
   const calosc = ciagnie !== null || szer === 0 || !k.czesc;
   return (
@@ -86,7 +87,7 @@ function Plotno({ o, P, przebicie, szer, wys }: { o: Obraz; P: ReturnType<typeof
   const pokaz = useStopa((s) => s.pokaz);
   const skala = useStopa((s) => s.skala);
   useLayoutEffect(() => {
-    bryla.current = utworzBryleStopy(plotno.current!);
+    bryla.current = utworzBryleStopy(wymagane(plotno.current, 'płótno'));
     return () => {
       bryla.current?.zwolnij();
       bryla.current = null;
@@ -109,7 +110,7 @@ function Podpis({ o, waski }: { o: Obraz; waski: boolean }) {
   if (!o.policzone || !o.odpor) return null;
   const { k } = o.policzone;
   const zestawy = o.policzone.dane.zestawy;
-  const nazwa = zestawy.length > 1 ? `${zestawy[k.zestaw]!.nazwa}, ${k.nazwa}` : k.nazwa;
+  const nazwa = zestawy.length > 1 ? `${wymagane(zestawy[k.zestaw], 'zestaw sił').nazwa}, ${k.nazwa}` : k.nazwa;
   return (
     <div className={css.podpis}>
       <button type="button" className={css.kombinacja} title="Zmień kombinację" onClick={() => pokazPanel('widok')}><Eye size={16} aria-hidden /><span>{nazwa}</span></button>

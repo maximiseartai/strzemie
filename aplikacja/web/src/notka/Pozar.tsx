@@ -1,5 +1,5 @@
 /** Pożar w notce: założenia, wynik z obu dróg normy i nośność w chwili, której wymaga budynek. */
-import type { AnalizaPozarowa, NosnoscWCzasie, PostacWPozarze, Projekt } from '@strzemie/silnik';
+import type { AnalizaPozarowa, Projekt } from '@strzemie/silnik';
 import { zapis, zJednostka } from '../format.ts';
 import { NORMA_POZARU } from '../obliczenia/norma.ts';
 import { TekstNaKartce } from './TekstNaKartce.tsx';
@@ -7,12 +7,18 @@ import { KRUSZYWO, NAZWA_POSTACI, nazwaKlasy, okolo, poMinucie, STRONY } from '.
 import { poczatkowaMinuta, wChwili } from '../pozar/stan.ts';
 import { Kawalki } from './Strony.tsx';
 import css from './notka.module.css';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
 export function Pozar({ projekt, pozar }: { projekt: Projekt; pozar: AnalizaPozarowa }) {
-  const { wymagana, strony, kruszywo, stalNaZimno, wilgotnosc, oslona } = projekt.pozar!;
+  const { wymagana, strony, kruszywo, stalNaZimno, wilgotnosc, oslona } = wymagane(projekt.pozar, 'ustawienia pożaru');
   const { tablica, przebieg } = pozar;
   const minuta = poczatkowaMinuta(projekt, pozar);
-  const postacie = (Object.entries(przebieg) as [PostacWPozarze, NosnoscWCzasie | null][]).flatMap(([id, p]) => (p ? [{ id, p }] : []));
+  const postacie = klucze(przebieg).flatMap((id) => {
+    const p = przebieg[id];
+
+    return p ? [{ id, p }] : [];
+  });
+
   return (
     <Kawalki>
       <p><TekstNaKartce>{pozar.zdanie}</TekstNaKartce></p>

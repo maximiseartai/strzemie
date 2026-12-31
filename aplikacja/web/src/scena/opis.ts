@@ -1,6 +1,6 @@
 /** Słowa o tym, co jest pod kursorem, i podsumowanie sceny dla czytnika ekranu. */
 import { rodzajPodpory, rodzajPrzegubu, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, trzyma } from '@strzemie/silnik';
-import type { AnalizaPozarowa, GrupaPretow, Model, Obciazenie, PolaStanu, StanPrzekroju, Tablica } from '@strzemie/silnik';
+import type { Analiza, AnalizaPozarowa, GrupaPretow, Model, Obciazenie, PolaStanu, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { wykorzystanie, zJednostka, type Wielkosc } from '../format.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import type { ReakcjaPodpory } from '../wykresy/reakcje.ts';
@@ -9,8 +9,9 @@ import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { opiszWPozarze } from './opis-pozaru.ts';
 import { opisKierunku, ugiecieWypadkowe } from '@strzemie/edycja/kierunki';
-import { probka, W_PLASZCZYZNA, W_SKRAJNE, wPunkcie } from './pola.ts';
+import { probka, W_PLASZCZYZNA, W_SKRAJNE, wMiejscu, type WStacjach } from './pola.ts';
 import type { Wskazanie } from './wskazanie.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 /** Dymek: co to jest, jedna liczba i jedno zdanie. Reszta liczb jest w przekroju, który otwiera kliknięcie. */
 export interface Opis {
@@ -25,7 +26,7 @@ export interface Kontekst {
   pola: PolaStanu;
   dane: Float32Array;
   mapa: IdMapy;
-  wytezenie: Tablica | null;
+  wytezenie: Pick<Analiza, 'x' | 'wytezenia'> | null;
   przekroj: StanPrzekroju | null;
   reakcje: readonly ReakcjaPodpory[];
   wytrzymalosci: Wytrzymalosci;
@@ -62,23 +63,22 @@ interface OpisElementu {
 const wiersz = (nazwa: string, wartosc: number, w: Wielkosc) => ({ nazwa, wartosc: zJednostka(wartosc, w) });
 
 /** Wartość mapy wspólnej dla całego przekroju, w jednostce jej skali. */
-export function wartoscMapy({ mapa, model, pola, wytezenie }: Kontekst, x: number): number {
-  const w = (t: Tablica) => wPunkcie(model.x, t, x);
-  if (mapa === 'wytezenie') return wytezenie ? w(wytezenie) * 100 : Number.NaN;
-  if (mapa === 'ugiecie') return Math.abs(w(ugiecieWypadkowe(pola)));
-  return mapa === 'rysy' ? w(pola.rysa) : Number.NaN;
+export function wartoscMapy({ mapa, pola, wytezenie }: Kontekst, x: number): number {
+  if (mapa === 'wytezenie') return wytezenie ? wMiejscu(wytezenie, (q) => q.wytezenia.miarodajne, x) * 100 : Number.NaN;
+  if (mapa === 'ugiecie') return Math.abs(wMiejscu(pola, ugiecieWypadkowe, x));
+  return mapa === 'rysy' ? wMiejscu(pola, (q) => q.rysa, x) : Number.NaN;
 }
 
 /**
  * Naprężenie w jednym pręcie, MPa. Przy zginaniu w dwóch płaszczyznach pręty jednej grupy pracują różnie, więc liczy się miejsce pręta,
  * a silnik w polach podaje tylko najbardziej wytężony. Po uplastycznieniu pręt nie bierze już więcej.
  */
-export function naprezeniePreta(model: Model, pola: PolaStanu, grupa: number, nr: number, x: number, fy: number): number {
+export function naprezeniePreta(model: Model, pola: PolaStanu, { grupa, nr, x, fy }: { grupa: number; nr: number; x: number; fy: number }): number {
   const p = pola.plaszczyzna;
   const pret = model.prety[grupa]?.find((q) => q.nr === nr);
-  if (!p || !pret) return wPunkcie(model.x, pola.sigmaPretow[grupa]!, x);
-  const w = (t: Tablica) => wPunkcie(model.x, t, x);
-  const sigma = (model.stal.Es * (w(p.eps0) + w(p.ky) * pret.y + w(p.kz) * pret.z)) / 1000;
+  if (!p || !pret) return wMiejscu(pola, (q) => wymagane(q.sigmaPretow[grupa], 'naprężenie prętów'), x);
+  const w = (ktore: 'eps0' | 'ky' | 'kz') => wMiejscu(pola, () => p[ktore], x);
+  const sigma = (model.stal.Es * (w('eps0') + w('ky') * pret.y + w('kz') * pret.z)) / 1000;
   return Math.min(Math.max(sigma, -fy), fy);
 }
 
@@ -86,22 +86,21 @@ export function naprezeniePreta(model: Model, pola: PolaStanu, grupa: number, nr
 export function opisz(w: Exclude<Wskazanie, { rodzaj: 'element' }>, k: Kontekst): Opis {
   const { model, pola, dane, wytrzymalosci: f } = k;
   if (k.ogien) return opiszWPozarze(w, model, k.ogien);
-  const wMiejscu = (t: ArrayLike<number>) => wPunkcie(model.x, t, w.x);
   const skala = skalaPrzekroju(k.mapa, model);
   const znacznikPrzekroju = skala ? wartoscMapy(k, w.x) : null;
 
   switch (w.rodzaj) {
     case 'pret': {
-      const g = model.projekt.zbrojenie.prety[w.grupa]!;
-      const sigma = naprezeniePreta(model, pola, w.grupa, w.nr, w.x, f.fy);
+      const g = wymagane(model.projekt.zbrojenie.prety[w.grupa], 'pręt');
+      const sigma = naprezeniePreta(model, pola, { grupa: w.grupa, nr: w.nr, x: w.x, fy: f.fy });
       return {
         tytul: `${POLOZENIE[g.polozenie]} ⌀${g.srednica}, ${zJednostka(sigma, 'sigmaStali')}`, zdanie: stanPreta(sigma, f.fy),
         znacznik: k.mapa === 'stalNaprezenia' ? sigma : znacznikPrzekroju,
       };
     }
     case 'strzemie': {
-      const s = model.projekt.zbrojenie.strzemiona[w.strefa]!;
-      const sigma = wMiejscu(pola.sigmaStrzemion);
+      const s = wymagane(model.projekt.zbrojenie.strzemiona[w.strefa], 'strefa strzemion');
+      const sigma = wMiejscu(pola, (q) => q.sigmaStrzemion, w.x);
       return {
         tytul: `Strzemię ⌀${s.srednica}, ${zJednostka(sigma, 'sigmaStali')}`, zdanie: stanStrzemienia(sigma, f.fyw),
         znacznik: k.mapa === 'stalNaprezenia' ? sigma : znacznikPrzekroju,
@@ -109,8 +108,8 @@ export function opisz(w: Exclude<Wskazanie, { rodzaj: 'element' }>, k: Kontekst)
     }
     case 'beton': {
       const sigma = w.naCieciu && k.przekroj
-        ? zRozkladu(k.przekroj, w.y, w.z) : naprezenieBetonu(dane, model.projekt.belka.dlugosc, model.geometria.h, w.x, w.y, w.z);
-      const zarysowany = wMiejscu(pola.zarysowany) >= 0.5;
+        ? zRozkladu(k.przekroj, w.y, w.z) : naprezenieBetonu(dane, { L: model.projekt.belka.dlugosc, h: model.geometria.h, x: w.x, y: w.y, z: w.z });
+      const zarysowany = wMiejscu(pola, (q) => q.zarysowany, w.x) >= 0.5;
       const zdanie = sigma < -0.02 * f.fc
         ? `Beton ściskany, wykorzystane ${wykorzystanie(-sigma / f.fc)} wytrzymałości.`
         : sigma > 0 && !zarysowany
@@ -139,10 +138,11 @@ function zRozkladu({ beton, naroza }: StanPrzekroju, y: number, z: number): numb
 
 /** Oś obojętna jest pochylona: odkształcenie zmienia się liniowo we wszystkich kierunkach, a naprężenie razem z nim, osobno po każdej stronie osi. */
 function zNarozy(naroza: NonNullable<StanPrzekroju['naroza']>, y: number, z: number): number {
-  const [a] = naroza;
-  const b = naroza.find((p) => Math.abs(p.y - a!.y) > 1)!;
-  const c = naroza.find((p) => Math.abs((b.y - a!.y) * (p.z - a!.z) - (b.z - a!.z) * (p.y - a!.y)) > 1);
-  if (!a || !c) return Number.NaN;
+  const a = wymagane(naroza[0], 'naroże');
+  const b = wymagane(naroza.find((p) => Math.abs(p.y - a.y) > 1), 'naroże');
+  const c = naroza.find((p) => Math.abs((b.y - a.y) * (p.z - a.z) - (b.z - a.z) * (p.y - a.y)) > 1);
+
+  if (!c) return Number.NaN;
   const det = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y);
   const s = ((y - a.y) * (c.z - a.z) - (z - a.z) * (c.y - a.y)) / det;
   const t = ((z - a.z) * (b.y - a.y) - (y - a.y) * (b.z - a.z)) / det;
@@ -152,14 +152,18 @@ function zNarozy(naroza: NonNullable<StanPrzekroju['naroza']>, y: number, z: num
 }
 
 /** To samo co `naprezenieBetonu` w shaderze: dymek ma podawać wartość koloru, na który wskazuje. */
-export function naprezenieBetonu(dane: Float32Array, L: number, h: number, x: number, y: number, z: number): number {
-  const p = [0, 1, 2, 3].map((kanal) => probka(dane, L, W_PLASZCZYZNA, kanal, x)) as [number, number, number, number];
+export function naprezenieBetonu(dane: Float32Array, { L, h, x, y, z }: { L: number; h: number; x: number; y: number; z: number }): number {
+  const kanaly = (nr: number): [number, number, number, number] => [probka(dane, L, nr, 0, x), probka(dane, L, nr, 1, x), probka(dane, L, nr, 2, x), probka(dane, L, nr, 3, x)];
+  const p = kanaly(W_PLASZCZYZNA);
+
   if (p[3] > 0.5) {
     const e = p[0] + (p[1] * y) / 1000 + (p[2] * z) / 1000;
-    const [max, min, przyMax, przyMin] = [0, 1, 2, 3].map((kanal) => probka(dane, L, W_SKRAJNE, kanal, x)) as [number, number, number, number];
+    const [max, min, przyMax, przyMin] = kanaly(W_SKRAJNE);
+
     return e > 0 ? (przyMax * e) / Math.max(max, 1e-6) : (przyMin * e) / Math.min(min, -1e-6);
   }
-  const [gora, dol, zero] = [0, 1, 2].map((kanal) => probka(dane, L, 1, kanal, x)) as [number, number, number];
+  const [gora, dol, zero] = kanaly(1);
+
   if (zero < 0) return dol + ((gora - dol) * y) / h;
   const y0 = zero * 1000;
   return gora < dol ? gora * Math.max((y - y0) / Math.max(h - y0, 0.1), 0) : dol * Math.max((y0 - y) / Math.max(y0, 0.1), 0);
@@ -178,7 +182,7 @@ const nazwaPolaczenia = (g: NonNullable<Model['projekt']['belka']['przeguby']>[n
 /** Etykieta wskazanego przegubu. */
 export const napisPrzegubu = (g: NonNullable<Model['projekt']['belka']['przeguby']>[number]): string => {
   const nazwa = nazwaPolaczenia(g);
-  return nazwa.startsWith('przegub') ? `${nazwa[0]!.toUpperCase()}${nazwa.slice(1)} ${g.id}` : `Przegub ${g.id}, ${nazwa}`;
+  return nazwa.startsWith('przegub') ? `${wymagane(nazwa[0], 'nazwa').toUpperCase()}${nazwa.slice(1)} ${g.id}` : `Przegub ${g.id}, ${nazwa}`;
 };
 
 /** Etykieta wskazanej podpory. */
@@ -218,18 +222,20 @@ function opisObciazenia(o: Obciazenie): OpisElementu {
 /** Gdzie obciążenie stoi. Dopisujemy to do etykiety w trakcie przesuwania. */
 export const miejsceObciazenia = (o: Obciazenie): string => ('x1' in o ? zakres(o) : o.rodzaj === 'temperatura' ? '' : `x ${zJednostka(o.x, 'polozenie')}`);
 
-const skrajna = (t: Tablica, x: Tablica) => {
+const skrajna = <P extends WStacjach>(zapis: P, ktore: (zapis: P) => Tablica) => {
+  const t = ktore(zapis);
   let i = 0;
-  t.forEach((v, k) => { if (Math.abs(v) > Math.abs(t[i]!) || Number.isNaN(t[i]!)) i = k; });
-  return { wartosc: t[i]!, x: x[i]! };
+  t.forEach((v, k) => { if (Math.abs(v) > Math.abs(element(t, i)) || Number.isNaN(element(t, i))) i = k; });
+  return { wartosc: element(t, i), x: element(zapis.x, i) };
 };
 
 /** Cała scena w kilku zdaniach. */
 export function podsumowanie({ model, pola, wytezenie, reakcje }: Kontekst): string {
-  const { projekt, x } = model;
+  const { projekt } = model;
   const { przekroj, zbrojenie, belka } = projekt;
-  const w = skrajna(pola.ugiecie, x);
-  const wBok = pola.bok ? skrajna(pola.bok.ugiecie, x) : null;
+  const w = skrajna(pola, (q) => q.ugiecie);
+  const { bok } = pola;
+  const wBok = bok ? skrajna(pola, () => bok.ugiecie) : null;
   const zdania = [
     `Belka ${zJednostka(belka.dlugosc, 'polozenie')}, przekrój ${przekroj.ksztalt === 'prostokat'
       ? `prostokątny ${przekroj.b} na ${przekroj.h} mm`
@@ -252,9 +258,9 @@ export function podsumowanie({ model, pola, wytezenie, reakcje }: Kontekst): str
     ...(wBok && Math.abs(wBok.wartosc) >= 0.05 ? [`Największe ugięcie w bok ${zJednostka(wBok.wartosc, 'ugiecie')} w ${zJednostka(wBok.x, 'polozenie')}.`] : []),
   ];
   if (wytezenie) {
-    const u = skrajna(wytezenie, x);
+    const u = skrajna(wytezenie, (q) => q.wytezenia.miarodajne);
     zdania.push(`Największe wytężenie ${wykorzystanie(u.wartosc)} w ${zJednostka(u.x, 'polozenie')}.`);
   }
-  if (pola.zarysowany.includes(1)) zdania.push(`Beton jest zarysowany, najszersza rysa ma ${zJednostka(skrajna(pola.rysa, x).wartosc, 'rysa')}.`);
+  if (pola.zarysowany.includes(1)) zdania.push(`Beton jest zarysowany, najszersza rysa ma ${zJednostka(skrajna(pola, (q) => q.rysa).wartosc, 'rysa')}.`);
   return zdania.join(' ');
 }

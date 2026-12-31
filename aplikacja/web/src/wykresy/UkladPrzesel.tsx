@@ -1,11 +1,12 @@
 /** Mały schemat przy liczbie z obwiedni: które przęsła są obciążone, gdy w tym miejscu jest najwięcej. */
 import { ukladPrzesel, type Model, type PrzesloWUkladzie } from '@strzemie/silnik';
 import css from './wykresy.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Dwa stany podwojonej stacji różnią się tylko siłą poprzeczną, więc bierzemy tę po prawej, tak jak liczba obok. */
 export function ukladWMiejscu(model: Model, sila: 'M' | 'V', x: number, znak: 1 | -1): PrzesloWUkladzie[] | null {
   const i = model.x.findLastIndex((v) => v <= x + 1e-9);
-  const blizsza = i + 1 < model.x.length && model.x[i + 1]! - x < x - model.x[i]! ? i + 1 : i;
+  const blizsza = i + 1 < model.x.length && wymagane(model.x[i + 1], 'położenie') - x < x - wymagane(model.x[i], 'położenie') ? i + 1 : i;
   return ukladPrzesel(model, sila, blizsza, znak);
 }
 
@@ -15,7 +16,7 @@ export const szerokoscUkladu = (przesla: readonly PrzesloWUkladzie[]): number =>
 
 /** Belka z podporami, a nad obciążonymi przęsłami pasek obciążenia. Wysokość mieści się w płytce pod liczbą. */
 export function SchematUkladu({ przesla, x, y }: { przesla: readonly PrzesloWUkladzie[]; x: number; y: number }) {
-  const L = przesla.at(-1)!.do;
+  const L = wymagane(przesla.at(-1), 'przęsło').do;
   const szer = szerokoscUkladu(przesla);
   const px = (v: number) => x + (v / L) * szer;
   const opis = `obciążone przęsła: ${przesla.flatMap((p, i) => (p.obciazone ? [i + 1] : [])).join(', ') || 'żadne'}`;

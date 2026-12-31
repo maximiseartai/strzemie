@@ -4,6 +4,7 @@ import { zJednostka } from '../format.ts';
 import { poczatkowaMinuta, useSuwak, wChwili } from '../pozar/stan.ts';
 import { POLOZENIE, type Opis } from './opis.ts';
 import type { Wskazanie } from './wskazanie.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const zostalo = (reszta: number): string => `Zostało ${zJednostka(reszta * 100, 'procent')} wytrzymałości.`;
 
@@ -13,15 +14,15 @@ export function opiszWPozarze(w: Exclude<Wskazanie, { rodzaj: 'element' }>, mode
   const { zbrojenie } = model.projekt;
   switch (w.rodzaj) {
     case 'pret': {
-      const { polozenie, srednica } = zbrojenie.prety[w.grupa]!;
-      const p = pozar.prety[w.grupa]![w.nr]!;
+      const { polozenie, srednica } = wymagane(zbrojenie.prety[w.grupa], 'pręt');
+      const p = wymagane(pozar.prety[w.grupa]?.[w.nr], 'pręt');
       return opis(`${POLOZENIE[polozenie]} ⌀${srednica},`, wChwili(p.T, minuta), zostalo(wChwili(p.reszta, minuta)));
     }
     case 'strzemie': {
       // Strzemię zawodzi tam, gdzie jest najgorętsze.
       const ramiona = pozar.strzemiona[w.strefa]?.ramiona ?? [];
       const T = Math.max(...ramiona.map((r) => wChwili(r.T, minuta)));
-      return opis(`Strzemię ⌀${zbrojenie.strzemiona[w.strefa]!.srednica},`, T, zostalo(Math.min(...ramiona.map((r) => wChwili(r.reszta, minuta)))));
+      return opis(`Strzemię ⌀${wymagane(zbrojenie.strzemiona[w.strefa], 'strefa strzemion').srednica},`, T, zostalo(Math.min(...ramiona.map((r) => wChwili(r.reszta, minuta)))));
     }
     case 'beton': {
       const T = wChwili(przebiegTemperatury(pozar.pole, w.z, w.y), minuta);

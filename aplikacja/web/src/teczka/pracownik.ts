@@ -21,6 +21,6 @@ function zSilami(nr: number, teczka: Teczka): PoliczonaTeczka {
   return ostatnia;
 }
 
-odpowiadaj<UmowaStropu>((pytanie) => (pytanie.rodzaj === 'dobor'
-  ? { rodzaj: 'dobor', teczka: dobierzStrop(pytanie.teczka, pytanie.co) }
+odpowiadaj<UmowaStropu>((pytanie, liczyDalej) => (pytanie.rodzaj === 'dobor'
+  ? { rodzaj: 'dobor', teczka: dobierzStrop(pytanie.teczka, pytanie.co, liczyDalej) }
   : { rodzaj: 'element', ocena: ocen(zSilami(pytanie.nrTeczki, pytanie.teczka), pytanie.id) }));

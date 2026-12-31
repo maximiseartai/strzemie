@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Maximize2, Minimize2, X } from 'lucide-react';
 import { useKrojeWczytane } from '../druk/gotowosc.ts';
@@ -28,9 +28,19 @@ export function OknoKartek({ onZamknij, children }: { onZamknij: () => void; chi
   );
 }
 
-export function PodgladKartek({ tytul, nazwa, format, narzedzia, children }: { tytul: string; nazwa: string; format: Format; narzedzia: ReactNode; children: ReactNode }) {
+interface PropsPodgladu {
+  readonly tytul: string;
+  readonly nazwa: string;
+  readonly format: Format;
+  readonly narzedzia: ReactNode;
+  readonly kartki: readonly TrescKartki[];
+}
+
+export function PodgladKartek({ tytul, nazwa, format, narzedzia, kartki }: PropsPodgladu) {
   const [naturalna, ustawNaturalna] = useState(false);
-  const [stol, { szer: miejsce }, kartki] = useRozmiarTresci(PRZED_POMIAREM);
+  const [stol, { szer: miejsce }, naStole] = useRozmiarTresci(PRZED_POMIAREM);
+  const { dane, data } = useTytulowa(nazwa, formatDaty.format(new Date()));
+  const wersja = useMemo(() => ({ kartki, dane, data }), [kartki, dane, data]);
   const dopasowana = Math.min(miejsce / (KARTKA[format].szerokosc * MM), 1);
 
   return (
@@ -39,12 +49,12 @@ export function PodgladKartek({ tytul, nazwa, format, narzedzia, children }: { t
         <Dialog.Title className={css.tytul}>{tytul}</Dialog.Title>
         {dopasowana < 1 ? <Przycisk znak={naturalna ? Minimize2 : Maximize2} onClick={() => ustawNaturalna(!naturalna)}>{naturalna ? 'Cała kartka' : 'Prawdziwy rozmiar'}</Przycisk> : null}
         {narzedzia}
-        <PolaTytulowej nazwa="Podpis w tabliczce" projekt={nazwa} {...useTytulowa(nazwa, formatDaty.format(new Date()))} />
-        <Rysunki zrodlo={() => kartki.current} nazwa={nazwa} />
+        <PolaTytulowej nazwa="Podpis w tabliczce" projekt={nazwa} dane={dane} data={data} />
+        <Rysunki zrodlo={() => naStole.current} nazwa={nazwa} />
         <PrzyciskDruku nazwa={`${nazwa}, ${tytul.charAt(0).toLowerCase()}${tytul.slice(1)}`} />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij podgląd" />} />
       </header>
-      <PodgladDruku ref={stol} nazwa="Podgląd kartek" kartka={KARTKA[format]} skala={naturalna ? 1 : dopasowana} gotowy={useKrojeWczytane()} klasaStolu={css.stol} klasaKartek={css.kartki}>{children}</PodgladDruku>
+      <PodgladDruku ref={stol} nazwa="Podgląd kartek" kartka={KARTKA[format]} skala={naturalna ? 1 : dopasowana} wersja={wersja} gotowy={useKrojeWczytane()} klasaStolu={css.stol} klasaKartek={css.kartki}><Kartki kartki={kartki} format={format} /></PodgladDruku>
     </>
   );
 }

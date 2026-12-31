@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type { Dobor, Projekt, UgiecieWCzasie } from '@strzemie/silnik';
 import { kolejkaWatku, rozgrzejPoBryle, useWynikZWatku } from '../stan/kolejka-watku.ts';
 import type { PoliczonaPomylka } from '../pomylka/licz.ts';
+import type { PowodPorazki } from '../stan/wykonawcy.ts';
 import type { WynikUniesie, ZadanieUniesie } from './licz.ts';
 
 interface Prace {
@@ -21,7 +22,7 @@ export type Odpowiedz = { [R in Rodzaj]: { rodzaj: R; wynik: Prace[R]['wynik'] }
 export interface Gotowe<R extends Rodzaj> {
   zadanie: Prace[R]['zadanie'];
   wynik: Prace[R]['wynik'] | null;
-  nieudane: boolean;
+  nieudane: PowodPorazki | null;
 }
 
 export interface UmowaPrac {
@@ -46,5 +47,5 @@ export function usePraca<R extends Rodzaj>(rodzaj: R, zadanie: Prace[R]['zadanie
   const zlecenie = useMemo(() => (zadanie === null ? null : ZLEC[rodzaj](zadanie)), [rodzaj, zadanie]);
   const gotowe = useWynikZWatku(obliczenia, zlecenie);
 
-  return useMemo(() => gotowe && { zadanie: gotowe.pytanie.zadanie, wynik: (gotowe.wynik?.wynik ?? null), nieudane: gotowe.stan === 'nieudane' }, [gotowe]);
+  return useMemo(() => gotowe && { zadanie: gotowe.pytanie.zadanie, wynik: (gotowe.wynik?.wynik ?? null), nieudane: gotowe.stan === 'nieudane' ? gotowe.powod : null }, [gotowe]);
 }

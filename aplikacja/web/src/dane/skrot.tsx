@@ -3,11 +3,12 @@ import { useState } from 'react';
 import type { Uwaga } from '@strzemie/silnik';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { Odnosnik } from '../ui/przejscia.tsx';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Pierwsze zdanie i reszta. Kropka w liczbie i w numerze punktu normy zdania nie kończy, bo po niej nie ma wielkiej litery. */
 export function podzielZdania(tresc: string): [pierwsze: string, reszta: string] {
   const m = /^(.+?[.?!])\s+(?=\p{Lu})(.+)$/su.exec(tresc);
-  return m ? [m[1]!, m[2]!] : [tresc, ''];
+  return m ? [wymagane(m[1], 'wartość'), wymagane(m[2], 'wartość')] : [tresc, ''];
 }
 
 /** Błędu nie skracamy, bo mówi, co zrobić, a bez tego belki nie da się policzyć. */

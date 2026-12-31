@@ -6,6 +6,7 @@ import type { StanObrazu } from './most.ts';
 import type { Element } from './bryly.ts';
 import { KOLUMNY, probka, W_BOK, W_PRZESUWU } from './pola.ts';
 import type { PunktOsi, TypStrzemienia } from './zbrojenie.ts';
+import { element, kolejnePary, wymagane } from '@strzemie/silnik/krotki';
 
 export type Wskazanie =
   | { rodzaj: 'pret'; grupa: number; nr: number; x: number }
@@ -75,10 +76,25 @@ function najblizsze(xs: readonly number[], x: number): number {
   let b = xs.length - 1;
   while (b - a > 1) {
     const s = (a + b) >> 1;
-    if (xs[s]! <= x) a = s;
+    if (element(xs, s) <= x) a = s;
     else b = s;
   }
-  return x - xs[a]! < xs[b]! - x ? a : b;
+  return x - element(xs, a) < element(xs, b) - x ? a : b;
+}
+
+interface Najblizsze {
+  readonly d: number;
+  readonly w: Wskazanie | null;
+}
+
+const ODCINKI = new WeakMap<readonly PunktOsi[][], [PunktOsi, PunktOsi][][]>();
+
+function odcinkiOsi(osie: readonly PunktOsi[][]): [PunktOsi, PunktOsi][][] {
+  const gotowe = ODCINKI.get(osie) ?? osie.map((os) => kolejnePary(os));
+
+  ODCINKI.set(osie, gotowe);
+
+  return gotowe;
 }
 
 /** Idzie wzdłuż promienia przez beton i zwraca pierwszy pręt lub strzemię, a gdy ich nie ma, miejsce wejścia w beton. */
@@ -96,8 +112,8 @@ export function trafBelke(cel: Cel, zEkranu: Ray, naPiksel: number): Wskazanie |
   const bMax = Math.max(-szerokoscCalkowita.od, szerokoscCalkowita.do) / 1000;
   let [zapas, zapasWBok] = [0, 0];
   for (let i = 0; i < KOLUMNY; i++) {
-    zapas = Math.max(zapas, Math.abs(obraz.dane[i * 4]!) * obraz.skala);
-    zapasWBok = Math.max(zapasWBok, Math.abs(obraz.dane[(W_BOK * KOLUMNY + i) * 4]!) * obraz.skala);
+    zapas = Math.max(zapas, Math.abs(element(obraz.dane, i * 4)) * obraz.skala);
+    zapasWBok = Math.max(zapasWBok, Math.abs(element(obraz.dane, (W_BOK * KOLUMNY + i) * 4)) * obraz.skala);
   }
   // Skręcony przekrój wystaje poza swój obrys na boki i w pionie.
   const skrecona = obraz.dane.subarray(0, KOLUMNY * 4).some((v, i) => i % 4 === 3 && Math.abs(v * obraz.skret) > 1e-3) ? 0.2 * Math.hypot(h, bMax) : 0;
@@ -114,7 +130,7 @@ export function trafBelke(cel: Cel, zEkranu: Ray, naPiksel: number): Wskazanie |
   const p = new Vector3();
   const m = new Vector3();
   let beton: Wskazanie | null = null;
-  let blisko: { d: number; w: Wskazanie } | null = null;
+  const blisko: Najblizsze = { d: Number.POSITIVE_INFINITY, w: null };
   let bylPozaCieciem = false;
 
   for (let i = 0; i <= kroki; i++) {
@@ -135,39 +151,47 @@ export function trafBelke(cel: Cel, zEkranu: Ray, naPiksel: number): Wskazanie |
     beton ??= { rodzaj: 'beton', x: m.x, y, z: m.z * 1000, naCieciu: false };
 
     const tolerancja = 3 * naPiksel * t;
-    const ocen = (d: number, w: Wskazanie): boolean => {
-      if (d <= 0) { blisko = { d, w }; return true; }
-      if (d <= tolerancja && (!blisko || d < blisko.d)) blisko = { d, w };
-      return false;
+    const ocen = (d: number, w: Wskazanie): Wskazanie | null => {
+      if (d <= 0) return w;
+
+      if (d <= tolerancja && d < blisko.d) Object.assign(blisko, { d, w });
+
+      return null;
     };
-    for (let g = 0; g < grupy.length; g++) {
-      if (m.x < grupy[g]!.odX || m.x > grupy[g]!.doX) continue;
-      for (const pret of model.prety[g]!) {
+
+    for (const [g, { odX, doX }] of grupy.entries()) {
+      if (m.x < odX || m.x > doX) continue;
+      for (const pret of wymagane(model.prety[g], 'pręt')) {
         const d = Math.hypot(y - pret.y, m.z * 1000 - pret.z) - pret.srednica / 2;
-        if (ocen(d / 1000, { rodzaj: 'pret', grupa: g, nr: pret.nr, x: m.x })) return blisko!.w;
+        const trafiony = ocen(d / 1000, { rodzaj: 'pret', grupa: g, nr: pret.nr, x: m.x });
+
+        if (trafiony) return trafiony;
       }
     }
     for (const s of cel.strzemiona) {
       const k = najblizsze(s.x, m.x);
       const fi = s.srednica / 1000;
-      const dx = Math.abs(m.x - s.x[k]!);
+      const dx = Math.abs(m.x - element(s.x, k));
       if (dx > fi * (s.osie.length + 0.5) + tolerancja) continue;
-      for (const os of s.osie) {
-        for (let q = 1; q < os.length; q++) {
-          const d = Math.hypot(m.x - s.x[k]! - os[q]!.dx, odlegloscOdOdcinka(m.y, m.z, os[q - 1]!, os[q]!)) - fi / 2;
-          if (ocen(d, { rodzaj: 'strzemie', strefa: s.strefa[k]!, numer: s.odNumeru + k, x: s.x[k]! })) return blisko!.w;
+      for (const odcinki of odcinkiOsi(s.osie)) {
+        for (const [a, b] of odcinki) {
+          const d = Math.hypot(m.x - element(s.x, k) - b.dx, odlegloscOdOdcinka(m.y, m.z, a, b)) - fi / 2;
+          const trafione = ocen(d, { rodzaj: 'strzemie', strefa: element(s.strefa, k), numer: s.odNumeru + k, x: element(s.x, k) });
+
+          if (trafione) return trafione;
         }
       }
     }
   }
-  return (blisko as { w: Wskazanie } | null)?.w ?? beton;
+
+  return blisko.w ?? beton;
 }
 
 /** Powierzchnia cięcia jest nieprzezroczysta, więc liczy się tylko to, co na niej widać: koło pręta albo beton. */
 function naPowierzchniCiecia(model: Model, x: number, y: number, z: number): Wskazanie {
   const grupy = model.projekt.zbrojenie.prety;
   for (const pret of model.prety.flat()) {
-    const { odX, doX } = grupy[pret.indeksGrupy]!;
+    const { odX, doX } = wymagane(grupy[pret.indeksGrupy], 'grupa prętów');
     if (odX <= x && x <= doX && Math.hypot(y - pret.y, z - pret.z) <= pret.srednica / 2 + 2) {
       return { rodzaj: 'pret', grupa: pret.indeksGrupy, nr: pret.nr, x };
     }
@@ -199,7 +223,7 @@ export function otoczka(punkty: readonly Vector2[]): Vector2[] {
   const pol = (kolejnosc: Vector2[]) => {
     const w: Vector2[] = [];
     for (const q of kolejnosc) {
-      while (w.length > 1 && w.at(-1)!.clone().sub(w.at(-2)!).cross(q.clone().sub(w.at(-1)!)) <= 0) w.pop();
+      while (w.length > 1 && wymagane(w.at(-1), 'punkt otoczki').clone().sub(wymagane(w.at(-2), 'punkt otoczki')).cross(q.clone().sub(wymagane(w.at(-1), 'punkt otoczki'))) <= 0) w.pop();
       w.push(q);
     }
     return w.slice(0, -1);
@@ -208,7 +232,7 @@ export function otoczka(punkty: readonly Vector2[]): Vector2[] {
 }
 
 function wOtoczce(p: Vector2, o: readonly Vector2[]): boolean {
-  return o.length > 2 && o.every((a, i) => o[(i + 1) % o.length]!.clone().sub(a).cross(p.clone().sub(a)) >= 0);
+  return o.length > 2 && o.every((a, i) => wymagane(o[(i + 1) % o.length], 'obciążenie').clone().sub(a).cross(p.clone().sub(a)) >= 0);
 }
 
 /** Obciążenie lub podpora pod kursorem. Zwraca indeks w `elementy` albo -1. */
@@ -223,7 +247,7 @@ export function trafElement(cel: Cel, punkt: Vector2, kamera: PerspectiveCamera,
       return;
     }
     for (let k = 1; k < ekran.length; k++) {
-      const d = odOdcinka(punkt, ekran[k - 1]!, ekran[k]!);
+      const d = odOdcinka(punkt, wymagane(ekran[k - 1], 'punkt na ekranie'), wymagane(ekran[k], 'punkt na ekranie'));
       if (d < najblizej) {
         najblizej = d;
         najlepszy = i;

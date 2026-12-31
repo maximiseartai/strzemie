@@ -8,12 +8,14 @@ import { katyWidoku, obiektZBelki, ustawKamere } from '../src/scena/kadr.ts';
 import { naPasku, skalaBetonu, skalaUgiecia } from '../src/scena/mapy.ts';
 import { rozstawWyposazenie } from '../src/scena/obciazenia.ts';
 import { napisPodpory, stanPreta } from '../src/scena/opis.ts';
-import { KOLUMNY, probka, utworzPola, WIERSZE, wPunkcie } from '../src/scena/pola.ts';
+import { KOLUMNY, probka, utworzPola, WIERSZE, wMiejscu } from '../src/scena/pola.ts';
 import { przesunElement } from '../src/scena/przesuwanie.ts';
 import { BEZ_CIECIA, naOklab } from '../src/scena/shadery.ts';
 import { odksztalc, otoczka, trafBelke, type Cel } from '../src/scena/wskazanie.ts';
 import { osieStrzemienia, typyStrzemion, zbrojeniePolek } from '../src/scena/zbrojenie.ts';
 import { wytrzymalosciStanu } from '../src/stan/wytrzymalosci.ts';
+
+const zeSkokiem = (pole: number[], x: number): number => wMiejscu({ x: Float64Array.from([0, 1, 1, 2]) }, () => pole, x);
 
 const zmieniony = (f: (p: Projekt) => Projekt) => zbudujModel(f(nowyProjekt()));
 
@@ -22,7 +24,7 @@ function przyklad(model = zbudujModel(nowyProjekt())) {
   const pole = (f: (x: number) => number) => Float64Array.from(model.x, f);
   const u = (x: number) => (4 * x * (6 - x)) / 36;
   const pola: PolaStanu = {
-    sily: { M: pole((x) => 100 * u(x)), V: pole((x) => (100 * 4 * (6 - 2 * x)) / 36), T: pole(() => 0) },
+    x: model.x, sily: { M: pole((x) => 100 * u(x)), V: pole((x) => (100 * 4 * (6 - 2 * x)) / 36), T: pole(() => 0) },
     krzywizna: pole(() => 0), ugiecie: pole((x) => 10 * u(x)), zarysowany: Uint8Array.from(model.x, (x) => (x > 1 && x < 5 ? 1 : 0)),
     sigmaBetonuGora: pole((x) => -10 * u(x)), sigmaBetonuDol: pole((x) => (x > 1 && x < 5 ? 0 : 2)),
     sigmaPretow: [pole((x) => 200 * u(x)), pole((x) => (x < 2 ? Number.NaN : -40))],
@@ -193,11 +195,10 @@ describe('strzemiona w innych kształtach', () => {
 
 describe('pola', () => {
   it('na skoku bierze stronę zaczynającą się w tym miejscu, a brak wartości nie psuje sąsiada', () => {
-    const x = Float64Array.from([0, 1, 1, 2]);
-    expect(wPunkcie(x, Float64Array.from([0, 10, -10, 0]), 0.5)).toBe(5);
-    expect(wPunkcie(x, Float64Array.from([0, 10, -10, 0]), 1)).toBe(-10);
-    expect(wPunkcie(x, Float64Array.from([Number.NaN, 7, 7, 9]), 0.5)).toBe(7);
-    expect(wPunkcie(x, Float64Array.from([1, 3, 3, 9]), 2)).toBe(9);
+    expect(zeSkokiem([0, 10, -10, 0], 0.5)).toBe(5);
+    expect(zeSkokiem([0, 10, -10, 0], 1)).toBe(-10);
+    expect(zeSkokiem([Number.NaN, 7, 7, 9], 0.5)).toBe(7);
+    expect(zeSkokiem([1, 3, 3, 9], 2)).toBe(9);
   });
   it('odtwarza ugięcie i jego pochylenie', () => {
     const { dane } = przyklad();
@@ -224,7 +225,7 @@ describe('pola', () => {
   });
   it('nie przepuszcza NaN ani nieskończoności na kartę graficzną', () => {
     const { model, pola } = przyklad();
-    const dane = utworzPola(model, pola, Float64Array.from(model.x, (x) => (x < 3 ? Number.POSITIVE_INFINITY : Number.NaN)));
+    const dane = utworzPola(model, pola, { x: model.x, czescGranicy: Float64Array.from(model.x, (x) => (x < 3 ? Number.POSITIVE_INFINITY : Number.NaN)) });
     expect(dane.every(Number.isFinite)).toBe(true);
     expect(dane).toHaveLength(KOLUMNY * WIERSZE * 4);
   });

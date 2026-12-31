@@ -27,6 +27,7 @@ import { dobierzPowiekszenie, Nazwy, Obciazenia, Odksztalcona, Podpory, pretNaEk
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
 
 const GRECKIE = ['α', 'β'] as const;
 
@@ -54,8 +55,10 @@ function mozliweDzialania(wynik: Policzona): MozliweDzialanie[] {
 }
 
 function domyslnePunkty({ model }: Policzona): [MiejsceNaPrecie, MiejsceNaPrecie] {
-  const [najdluzszy, drugi = najdluzszy] = model.prety.toSorted((a, b) => b.L - a.L);
-  const na = (p: typeof najdluzszy, udzial: number) => ({ pret: p!.dane.id, x: Math.round(20 * udzial * p!.L) / 20 });
+  const poDlugosci = model.prety.toSorted((a, b) => b.L - a.L);
+  const najdluzszy = wymagane(poDlugosci[0], 'pręt');
+  const drugi = poDlugosci[1] ?? najdluzszy;
+  const na = (p: typeof najdluzszy, udzial: number) => ({ pret: p.dane.id, x: Math.round(20 * udzial * p.L) / 20 });
 
   return [na(najdluzszy, drugi === najdluzszy ? 0.3 : 0.5), na(drugi, drugi === najdluzszy ? 0.7 : 0.5)];
 }
@@ -106,21 +109,21 @@ export function TwierdzeniaOWzajemnosci({ podstawa, wynik, gora, najwyzej }: Pro
   const mozliwe = useMemo(() => mozliweDzialania(wynik), [wynik]);
   const domyslne = useMemo(() => domyslnePunkty(wynik), [wynik]);
 
-  const [a, b] = ([0, 1] as const).map((nr) => {
+  const [a, b] = wPare([0, 1] as const, (nr) => {
     const punkt = stan.punkty[nr];
     const jest = punkt && wynik.model.numerPreta.has(punkt.pret) ? punkt : domyslne[nr];
-    const wybrane = mozliwe.find((q) => q.klucz === stan.dzialania[nr]) ?? mozliwe[nr === 0 ? 0 : 2]!;
+    const wybrane = mozliwe.find((q) => q.klucz === stan.dzialania[nr]) ?? wymagane(mozliwe[nr === 0 ? 0 : 2], 'możliwa wartość');
 
     return { punkt: jest, wybrane, dzialanie: wybrane.dzialanie(jest) };
   });
 
-  const policzone = useMemo(() => wzajemnosc(podstawa.uklad, a!.dzialanie, b!.dzialanie), [podstawa.uklad, JSON.stringify([a!.dzialanie, b!.dzialanie])]);
+  const policzone = useMemo(() => wzajemnosc(podstawa.uklad, a.dzialanie, b.dzialanie), [podstawa.uklad, JSON.stringify([a.dzialanie, b.dzialanie])]);
 
   const dane = (
     <section className={css.dane} aria-label="Dwa stany">
       <div className={css.wyborStanow}>
-        {([a!, b!] as const).map(({ wybrane }, nr) => (
-          <Wybor key={nr} nazwa={`Stan ${nr + 1}`} wartosc={wybrane.klucz} opcje={mozliwe.map((q) => ({ wartosc: q.klucz, etykieta: q.etykieta(GRECKIE[nr]!) }))} onZmiana={(klucz) => zmienDzialanie(nr === 0 ? 0 : 1, klucz)} />
+        {[a, b].map(({ wybrane }, nr) => (
+          <Wybor key={nr} nazwa={`Stan ${nr + 1}`} wartosc={wybrane.klucz} opcje={mozliwe.map((q) => ({ wartosc: q.klucz, etykieta: q.etykieta(wymagane(GRECKIE[nr], 'litera grecka')) }))} onZmiana={(klucz) => zmienDzialanie(nr === 0 ? 0 : 1, klucz)} />
         ))}
       </div>
     </section>
@@ -144,7 +147,7 @@ export function TwierdzeniaOWzajemnosci({ podstawa, wynik, gora, najwyzej }: Pro
   return (
     <Arkusz podstawa={podstawa} uwagi={w.uwagi} gora={gora} dane={dane} odpowiedz={odpowiedz}>
       <div className={`${css.dwaRysunki} ${css.dwaStany}`} data-belka={jestBelka(w.uklad) || undefined}>
-        {([0, 1] as const).map((nr) => <RysunekStanu key={nr} w={w} nr={nr} wynik={wynik} punkty={[a!.punkt, b!.punkt]} najwyzej={najwyzej} onPunkt={zmienPunkt} />)}
+        {([0, 1] as const).map((nr) => <RysunekStanu key={nr} w={w} nr={nr} wynik={wynik} punkty={[a.punkt, b.punkt]} najwyzej={najwyzej} onPunkt={zmienPunkt} />)}
       </div>
       <Kroki kroki={[krokTwierdzenia(w), krokStanu(w, 0, podstawa.litery), krokStanu(w, 1, podstawa.litery), krokPorownania(w, podstawa.litery)]} />
     </Arkusz>
@@ -271,7 +274,7 @@ function krokStanu(w: Wzajemnosc, nr: 0 | 1, litery: LiterySztywnosci): KrokMeto
 }
 
 function krokPorownania(w: Wzajemnosc, litery: LiterySztywnosci): KrokMetody {
-  const [pierwszy, drugi] = ([0, 1] as const).map((nr) => {
+  const [pierwszy, drugi] = wPare([0, 1] as const, (nr) => {
     const { razy, jednostka } = wartoscStanu(w, nr);
 
     return `${symbolStanu(w, nr)} = ${tex4(razy * w.stany[nr].odpowiedz)}${jednostka ? `\\;\\text{${jednostka}}` : ''}`;
@@ -282,8 +285,8 @@ function krokPorownania(w: Wzajemnosc, litery: LiterySztywnosci): KrokMetody {
     tytul: 'Porównanie',
     tresc: (
       <>
-        <Wzor tex={pierwszy!} />
-        <Wzor tex={drugi!} />
+        <Wzor tex={pierwszy} />
+        <Wzor tex={drugi} />
         <p data-dobrze>{w.znak === 1 ? 'Liczby są równe, choć stany są zupełnie inne.' : 'Liczby różnią się tylko znakiem, tak jak mówi twierdzenie.'}</p>
         {w.twierdzenie === 'o wzajemności reakcji i przemieszczeń' ? null : <Wzor tex={`\\int \\frac{M^{(1)} M^{(2)}}{${litery}}\\,dx = \\int \\frac{M^{(2)} M^{(1)}}{${litery}}\\,dx`} />}
       </>

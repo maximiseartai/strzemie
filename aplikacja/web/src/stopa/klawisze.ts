@@ -7,19 +7,17 @@ import { wPolu } from '../ui/w-polu.ts';
 import { patrz } from './kadr.ts';
 import { wroc } from './otworz.ts';
 import { stanStopy, ustaw, type Grupa } from './stan.ts';
-import { odwolajRuch } from './Uchwyt.tsx';
+import { klucze } from '@strzemie/silnik/krotki';
 
 export const KLAWISZ = { ksztalt: 'K', grunt: 'G', sily: 'O', zbrojenie: 'Z', materialy: 'M' } as const satisfies Record<Exclude<Grupa, 'warunki'>, string>;
-const GRUPA = Object.fromEntries(Object.entries(KLAWISZ).map(([g, k]) => [k.toLowerCase(), g as Grupa]));
+const GRUPA = new Map<string, Grupa>(klucze(KLAWISZ).map((g) => [KLAWISZ[g].toLowerCase(), g]));
 const KIERUNEK: Partial<Record<string, IdWidoku>> = { Digit0: 'start', Digit1: 'bok', Digit2: 'przod', Digit3: 'gora' };
 
 function klawisz(e: KeyboardEvent): void {
   if (e.defaultPrevented) return;
   const zrobione = () => { e.preventDefault(); e.stopPropagation(); };
   if (e.key === 'Escape') {
-    // Ruch da się odwołać zawsze, a reszta czeka, aż zamknie się pasek i pole.
-    if (odwolajRuch()) zrobione();
-    else if (!wPolu(e.target) && useWidok.getState().panel === null && useWidok.getState().strona === 'belka' && stanStopy().otwarte !== null) {
+    if (!wPolu(e.target) && useWidok.getState().panel === null && useWidok.getState().strona === 'belka' && stanStopy().otwarte !== null) {
       ustaw({ otwarte: null });
       zrobione();
     } else if (!wPolu(e.target) && useWidok.getState().panel === null && useUklad.getState().stopa !== null) {
@@ -34,7 +32,7 @@ function klawisz(e: KeyboardEvent): void {
     patrz(kierunek);
     return zrobione();
   }
-  const grupa = GRUPA[e.key.toLowerCase()];
+  const grupa = GRUPA.get(e.key.toLowerCase());
   if (grupa) {
     otworzGrupe(stanStopy().otwarte === grupa ? null : grupa);
     zrobione();

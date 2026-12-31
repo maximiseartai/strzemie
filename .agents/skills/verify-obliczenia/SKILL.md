@@ -5,7 +5,7 @@ description: "Sprawdza każdą kolejność zdarzeń między ekranem a wątkiem, 
 
 # Czy liczba z wątku pasuje do pytania, które stoi obok
 
-Wszystko, co na ekranie trwa dłużej niż klatkę, liczy się w wątku i wraca przez jedną kolejkę: `stan/kolejka-watku.ts`. Kolejka liczy jedno naraz, z czekających zostawia najnowsze, po awarii sama próbuje jeszcze raz na nowym wątku, a dopiero po drugiej mówi, że się nie udało. Miejsca w programie różnią się tylko zasadami, które jej podają. Model ma tę kolejkę i tabelę `Zasady`.
+Wszystko, co na ekranie trwa dłużej niż klatkę, liczy się w wątku i wraca przez jedną kolejkę: `stan/kolejka-watku.ts`. Kolejka liczy jedno naraz, z czekających zostawia najnowsze, po awarii sama próbuje jeszcze raz na nowym wątku, a dopiero po drugiej mówi, że się nie udało. Wątek, który przez 30 s nie daje znaku życia, traktuje tak samo jak wywrócony. Miejsca w programie różnią się tylko zasadami, które jej podają. Model ma tę kolejkę i tabelę `Zasady`.
 
 Są dwie szkody: liczba stoi przy innym pytaniu niż to, z którego powstała, albo wynik nie przychodzi nigdy i ekran zostaje przy „liczę”.
 
@@ -15,6 +15,7 @@ Są dwie szkody: liczba stoi przy innym pytaniu niż to, z którego powstała, a
 
 | Nazwa w modelu | Co obiecuje program | Szkoda, gdy złamie |
 | --- | --- | --- |
+| `LiczenieMaKoniec` | Każde liczenie kiedyś się kończy: liczbą albo zdaniem. | Wieczne „liczę”, z którego wychodzi się tylko przez zamknięcie programu. |
 | `SuwakMaOdpowiedz` | Gdy nic już się nie liczy, każdy, kto pytał, ma odpowiedź na swoje ostatnie pytanie. | Wieczne „liczę” albo liczba z innej belki, na przykład mniejszy moment pod nazwą obwiedni. |
 | `LiczbaMaSwojPodpis` | Liczba nie jest podpisana pytaniem, z którego nie powstała. | Student przepisuje cudzą liczbę. Dobór prętów cofa zmianę zrobioną po nim. |
 | `ZdanieOPorazceDotyczyObecnego` | „Nie udało się” stoi tylko przy pytaniu, którego dotyczy. | Dobra belka wygląda na zepsutą. |
@@ -43,8 +44,8 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Obliczenia.tla`
 | Kod | Na czym opiera się model |
 | --- | --- |
 | `stan/kolejka-watku.ts` | Jedno pytanie w wątku i po jednym czekającym od każdego pytającego. Kto pyta o to samo, dołącza. Awaria: druga próba, potem `nieudane`, a gdy wszyscy zapytali już o coś innego, cisza. Hak gasi zdanie o porażce przy każdej zmianie pytania, a o liczbę, która już stoi, nie pyta. |
-| `stan/wykonawcy.ts` | Po awarii wątek jest zatrzymany, więc nie odda niczego więcej. Pula oddaje całość dopiero po ostatniej porcji, a awaria jednej porcji zatrzymuje wszystkie wątki. |
-| `stan/pracownik.ts` | Między kawałkami wątek sprawdza prośbę o przerwę. Błąd w trakcie liczenia na raty wraca jako wiadomość `blad`, bo przeglądarka sama go nie zgłosi. |
+| `stan/wykonawcy.ts` | Po awarii wątek jest zatrzymany, więc nie odda niczego więcej. Granica `NAJDLUZSZA_CISZA_MS` liczy się od ostatniej wiadomości z wątku, nie od początku pytania, a w puli osobno dla każdego wątku. Pula oddaje całość dopiero po ostatniej porcji, a awaria jednej porcji zatrzymuje wszystkie wątki. |
+| `stan/pracownik.ts` | Między kawałkami wątek sprawdza prośbę o przerwę. Błąd w trakcie liczenia na raty wraca jako wiadomość `blad`, bo przeglądarka sama go nie zgłosi. `liczyDalej` tylko przesuwa granicę ciszy i nie dochodzi do kolejki. |
 | `stan/liczydlo.ts` | Miejsce `proby`: próba, a po niej ruch, na który czeka się najwyżej 5 s. Pamięć ma tylko udane wyniki. |
 | `zadania/useWarianty.ts`, `zadania/licz.ts` | Miejsce `zadania`: postęp w kawałkach, a między nimi wątek może przerwać. `postep: null` znaczy, że tego zlecenia nie udało się policzyć. Zdania na ekranach zadań sprawdza `verify-zadania`. |
 | `powierzchnia/wynik.ts`, `powierzchnia/pracownik.ts` | Miejsca `sciana` i `szczyt`: obraz przychodzi najpierw zgrubny, a szczyt po jednej siatce. Długie liczenie zatrzymuje się od razu, a nowy dokument odwołuje stare. |
@@ -60,7 +61,7 @@ Miejsce `suwak` to wszystko, co podaje kolejce sam wątek, bez zasad: ile uniesi
 
 ## Nowe obliczenie w tle
 
-Podaj wątek wprost do `kolejkaWatku`, `kolejkaKawalkow` albo `kolejkaPuli` i czytaj go przez `useWynikZWatku`. Obie strony dostają jeden typ umowy. Reguła lintu `repo/jedna-kolejka` nie przepuści własnego wątku, własnej rozmowy z nim ani drugiej kolejki przed wspólną. Jeżeli podajesz zasady, dopisz miejsce do `Zasady` w modelu i jego przejście w testach.
+Podaj wątek wprost do `kolejkaWatku`, `kolejkaKawalkow` albo `kolejkaPuli` i czytaj go przez `useWynikZWatku`. Obie strony dostają jeden typ umowy. Reguła lintu `repo/jedna-kolejka` nie przepuści własnego wątku, własnej rozmowy z nim ani drugiej kolejki przed wspólną. Rachunek, który na szybkim komputerze liczy się jednym ciągiem dłużej niż 1,5 s, ma wołać `liczyDalej` po każdym kroku. Porażka niesie `powod`, a zdanie składa `poPorazce` ze `stan/porazka.ts`: co się stało i co zmienić. Jeżeli podajesz zasady, dopisz miejsce do `Zasady` w modelu i jego przejście w testach.
 
 ## Gdy obietnica pada
 
@@ -73,7 +74,8 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 
 ## Czego model nie obejmuje
 
-- Obliczenia, które nigdy się nie kończy. Limit czasu mają tylko próby po pierwszym kawałku i serwer. Wszędzie indziej model zakłada, że wątek kiedyś odda wynik albo padnie.
+- Rachunku, który bez końca daje znać, że liczy dalej. Znak wolno dać tylko w pętli, która ma koniec.
+- Tego, czy 30 s wystarczy. Pilnuje tego `cisza-rachunkow.test.ts` na największej ramie z suwaków i stropie 60 × 60 m, przeliczając czas na laptop 8 razy wolniejszy.
 - Sensu liczb. Model wie, z którego pytania jest liczba, a nie, czy jest dobra.
 - Stropu w całości. Model śledzi jeden element. Kolejność wielu elementów, dobór i przerwę na czas ciągnięcia sprawdza `po-awarii.test.ts`.
 - Szukania kratownicy. Ma te same zasady co `suwak`, a zdanie po awarii sprawdza `po-awarii.test.ts`.

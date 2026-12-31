@@ -5,13 +5,12 @@ import type { Tresc } from '@strzemie/dokumenty';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
-import {
-  cofnijPowierzchnie, otworzPowierzchnie, ponowPowierzchnie, potwierdzZapisPowierzchni, usePowierzchnia, zakonczGestPowierzchni, zamknijPowierzchnie, zmienPowierzchnie,
-} from './powierzchnia.ts';
-import { cofnij, otworzProjekt, ponow, potwierdzZapis, useProjekt, zakonczGest, zmienProjekt, type Zrodlo } from './projekt.ts';
-import { cofnijTeczke, otworzTeczke, ponowTeczke, potwierdzZapisTeczki, useTeczka, zakonczGestTeczki, zamknijTeczke, zmienTeczke } from './teczka.ts';
-import { cofnijUklad, jestSamaBelkaStalowa, otworzUklad, ponowUklad, potwierdzZapisUkladu, stopaNaEkranie, useUklad, zakonczGestUkladu, zamknijUklad, zmienUklad } from './uklad.ts';
-import { czyJestOtwartyElement, jestKrokPozaElementem, jestKrokWElemencie, krokPodElementem, moznaPodElementem, useMoznaPodElementem, type Kierunek } from './w-elemencie.ts';
+import { teSame } from '@strzemie/edycja/slad';
+import type { Kierunek, Nawigacja } from './kroki.ts';
+import { krokiPowierzchni, otworzPowierzchnie, potwierdzZapisPowierzchni, usePowierzchnia, zamknijPowierzchnie, zmienPowierzchnie } from './powierzchnia.ts';
+import { krokiSamejBelki, otworzProjekt, potwierdzZapis, useProjekt, zmienProjekt, type Zrodlo } from './projekt.ts';
+import { krokiTeczki, otworzTeczke, potwierdzZapisTeczki, useTeczka, zamknijTeczke, zmienTeczke } from './teczka.ts';
+import { jestSamaBelkaStalowa, krokiUkladu, otworzUklad, potwierdzZapisUkladu, stopaNaEkranie, useUklad, zamknijElement, zamknijUklad, zmienUklad } from './uklad.ts';
 
 export type { Tresc };
 /** To, co da się rozwiązać jak zadanie z mechaniki. Strop, ściana ani płyta nim nie są. */
@@ -30,17 +29,24 @@ export interface Dokument {
   sesja: number;
   /** Czy ktoś coś w nim zmienił, odkąd go otwarto. */
   zmieniony: boolean;
+  gest: string | null;
+  mozna: Readonly<Record<Kierunek, boolean>>;
+  kroki: Nawigacja;
 }
+
+type ZHistoria = Pick<ReturnType<typeof useProjekt.getState>, 'zrodlo' | 'sesja' | 'gest'> & { readonly przeszlosc: readonly Tresc[]; readonly przyszlosc: readonly Tresc[] };
+
+const zHistoria = ({ zrodlo, sesja, gest, przeszlosc, przyszlosc }: ZHistoria) => ({ zrodlo, sesja, gest, zmieniony: przeszlosc.length > 0, mozna: { cofnij: przeszlosc.length > 0, ponow: przyszlosc.length > 0 } });
 
 export function dokument(): Dokument {
   const s = usePowierzchnia.getState();
-  if (s.powierzchnia) return { tresc: s.powierzchnia, zapisana: s.zapisana, zrodlo: s.zrodlo, sesja: s.sesja, zmieniony: s.przeszlosc.length > 0 };
+  if (s.powierzchnia) return { ...zHistoria(s), tresc: s.powierzchnia, zapisana: s.zapisana, kroki: krokiPowierzchni };
   const t = useTeczka.getState();
-  if (t.teczka) return { tresc: t.teczka, zapisana: t.zapisana, zrodlo: t.zrodlo, sesja: t.sesja, zmieniony: t.przeszlosc.length > 0 };
+  if (t.teczka) return { ...zHistoria(t), tresc: t.teczka, zapisana: t.zapisana, kroki: krokiTeczki };
   const u = useUklad.getState();
-  if (u.uklad) return { tresc: u.uklad, zapisana: u.zapisany, zrodlo: u.zrodlo, sesja: u.sesja, zmieniony: u.przeszlosc.length > 0 };
+  if (u.uklad) return { ...zHistoria(u), tresc: u.uklad, zapisana: u.zapisany, kroki: krokiUkladu };
   const p = useProjekt.getState();
-  return { tresc: p.projekt, zapisana: p.zapisany, zrodlo: p.zrodlo, sesja: p.sesja, zmieniony: p.przeszlosc.length > 0 };
+  return { ...zHistoria(p), tresc: p.projekt, zapisana: p.zapisany, kroki: krokiSamejBelki };
 }
 
 export function naZmianeDokumentu(f: () => void): () => void {
@@ -126,36 +132,47 @@ export function zmienNazwe(nazwa: string): void {
   else zmienProjekt((p) => ({ ...p, nazwa }), 'nazwa');
 }
 /** Zamyka krok cofania w tym, co jest na ekranie. */
-export function zakoncz(): void {
-  zakonczGestPowierzchni();
-  zakonczGestTeczki();
-  zakonczGestUkladu();
-  zakonczGest();
+export const zakoncz = (): void => dokument().kroki.zakoncz();
+
+export const przerwijNaEkranie = (gest?: string): void => dokument().kroki.przerwij(gest);
+
+const otwartyElement = () => {
+  const { pret, zeStropu } = useUklad.getState();
+
+  return pret ?? zeStropu;
+};
+
+export function sesjaEkranu(): string {
+  const { tresc, sesja } = dokument();
+  const element = otwartyElement()?.element;
+
+  return [jestBelka(tresc) ? 'belka' : tresc.rodzaj, sesja, ...(element ? [useProjekt.getState().sesja, element.id, element.nr] : [])].join(' ');
 }
 
-// W otwartym pręcie cofa się zmiany belki, a nie rysunku, który został pod spodem.
-export const cofnijNaEkranie = (): void => (moznaPodElementem('przeszlosc') ? krokPodElementem('przeszlosc') : naEkraniePowierzchnia() ? cofnijPowierzchnie() : naEkranieStrop() ? cofnijTeczke() : naEkranieUklad() ? cofnijUklad() : cofnij());
-export const ponowNaEkranie = (): void => (moznaPodElementem('przyszlosc') ? krokPodElementem('przyszlosc') : naEkraniePowierzchnia() ? ponowPowierzchnie() : naEkranieStrop() ? ponowTeczke() : naEkranieUklad() ? ponowUklad() : ponow());
-function historiaNaEkranie(kierunek: Kierunek): readonly Tresc[] {
-  if (naEkraniePowierzchnia()) return usePowierzchnia.getState()[kierunek];
+function widacElement() {
+  const { pret, zeStropu, uklad } = useUklad.getState();
+  const { projekt } = useProjekt.getState();
+  const { nazwa } = dokument().tresc;
 
-  if (naEkranieStrop()) return useTeczka.getState()[kierunek];
+  if (pret) return { nazwa, widok: projekt, przyklad: pret.przyklad(projekt) };
 
-  return naEkranieUklad() ? useUklad.getState()[kierunek] : useProjekt.getState()[kierunek];
+  return zeStropu && uklad ? { nazwa, widok: uklad, przyklad: zeStropu.przyklad(uklad) } : null;
 }
 
-export const moznaKrok = (kierunek: Kierunek): boolean => jestKrokPozaElementem(kierunek) || (czyJestOtwartyElement() ? jestKrokWElemencie(kierunek) : historiaNaEkranie(kierunek).length > 0);
+function krok(kierunek: Kierunek): void {
+  const { tresc, kroki } = dokument();
+  const przed = widacElement();
+  kroki[kierunek]();
 
-export function zrobKrok(kierunek: Kierunek): void {
-  if (jestKrokPozaElementem(kierunek)) krokPodElementem(kierunek);
-  else if (moznaKrok(kierunek)) (kierunek === 'przeszlosc' ? cofnijNaEkranie : ponowNaEkranie)();
+  if (przed && dokument().tresc !== tresc && teSame(przed, widacElement())) zamknijElement();
 }
 
-function useHistoriaNaEkranie(kierunek: Kierunek): boolean {
-  const podElementem = useMoznaPodElementem(kierunek);
-  const [powierzchnia, strop, uklad] = [useNaEkraniePowierzchnia(), useNaEkranieStrop(), useNaEkranieUklad()];
-  const [q, t, u, p] = [usePowierzchnia((s) => s[kierunek].length > 0), useTeczka((s) => s[kierunek].length > 0), useUklad((s) => s[kierunek].length > 0), useProjekt((s) => s[kierunek].length > 0)];
-  return podElementem || (powierzchnia ? q : strop ? t : uklad ? u : p);
-}
-export const useMoznaCofnac = (): boolean => useHistoriaNaEkranie('przeszlosc');
-export const useMoznaPonowic = (): boolean => useHistoriaNaEkranie('przyszlosc');
+export const cofnijNaEkranie = (): void => krok('cofnij');
+
+export const ponowNaEkranie = (): void => krok('ponow');
+
+export const moznaKrok = (kierunek: Kierunek): boolean => dokument().mozna[kierunek];
+
+export const useMoznaCofnac = (): boolean => useDokument((d) => d.mozna.cofnij);
+
+export const useMoznaPonowic = (): boolean => useDokument((d) => d.mozna.ponow);

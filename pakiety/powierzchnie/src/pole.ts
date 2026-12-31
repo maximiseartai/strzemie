@@ -26,16 +26,18 @@ export type WielkoscPlyty = (typeof WIELKOSCI_PLYTY)[number];
 const zGlownych = (g: Glowne, ktore: 1 | 2): number => (ktore === 1 ? g.s1 : g.s2);
 
 /** Po jednej wartości na wierzchołek `siatka.trojkaty`, w tej samej kolejności co `siatka.x`. Ruch jest długością przesunięcia. */
-export function poleTarczy({ siatka: { wierzcholki } }: PoliczonaTarcza, { naprezenia: s, ruch }: StanTarczy, wielkosc: WielkoscTarczy): Float32Array {
-  const k = WIELKOSCI_TARCZY.indexOf(wielkosc);
-  return Float32Array.from({ length: wierzcholki }, (_, i) => {
-    if (wielkosc === 'ruch') return 1000 * Math.hypot(ruch[2 * i]!, ruch[2 * i + 1]!);
-    if (k < 3) return s[3 * i + k]! / 1000;
-    return zGlownych(glowne(s[3 * i]!, s[3 * i + 1]!, s[3 * i + 2]!), k === 3 ? 1 : 2) / 1000;
-  });
+export function poleTarczy(w: Pick<PoliczonaTarcza, 'siatka'>, stan: Pick<StanTarczy, 'naprezenia' | 'ruch'>, wielkosc: WielkoscTarczy): Float32Array {
+  if (wielkosc !== 'ruch') return naprezeniaWWierzcholkach(w, stan, wielkosc);
+  const { ruch } = stan;
+  return Float32Array.from({ length: w.siatka.wierzcholki }, (_, i) => 1000 * Math.hypot(ruch[2 * i]!, ruch[2 * i + 1]!));
 }
 
-export function polePlyty({ siatka: { wierzcholki } }: PoliczonaPlyta, { momenty: m, ruch }: StanPlyty, wielkosc: WielkoscPlyty): Float32Array {
+export function naprezeniaWWierzcholkach({ siatka: { wierzcholki } }: Pick<PoliczonaTarcza, 'siatka'>, { naprezenia: s }: Pick<StanTarczy, 'naprezenia'>, wielkosc: Exclude<WielkoscTarczy, 'ruch'>): Float32Array {
+  const k = WIELKOSCI_TARCZY.indexOf(wielkosc);
+  return Float32Array.from({ length: wierzcholki }, (_, i) => (k < 3 ? s[3 * i + k]! / 1000 : zGlownych(glowne(s[3 * i]!, s[3 * i + 1]!, s[3 * i + 2]!), k === 3 ? 1 : 2) / 1000));
+}
+
+export function polePlyty({ siatka: { wierzcholki } }: Pick<PoliczonaPlyta, 'siatka'>, { momenty: m, ruch }: Pick<StanPlyty, 'momenty' | 'ruch'>, wielkosc: WielkoscPlyty): Float32Array {
   const k = WIELKOSCI_PLYTY.indexOf(wielkosc);
   return Float32Array.from({ length: wierzcholki }, (_, i) => {
     if (wielkosc === 'ugiecie') return 1000 * ruch[3 * i]!;

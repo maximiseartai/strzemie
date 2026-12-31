@@ -44,7 +44,7 @@ it('po 5 s od próby oddaje ją bez ruchu, uruchamia nowy wątek i nie liczy tej
   const { NAJDLUZEJ_MS, pytaj } = await liczydlo();
   const [cienka, zwykla] = [kopia(), kopia()];
   pytaj('belka', cienka);
-  vi.advanceTimersByTime(10 * NAJDLUZEJ_MS);
+  vi.advanceTimersByTime(5 * NAJDLUZEJ_MS);
   watki.liczacy().oddajKawalek(() => PEKA);
   pytaj('widokProby', zwykla, 'zawsze');
   vi.advanceTimersByTime(NAJDLUZEJ_MS - 1);

@@ -83,7 +83,7 @@ const zTresci = (tresc: readonly Wtret[]): string => tresc.map((w) => ('tekst' i
 
 const opisKomorki = ({ tresc, kolumn }: { readonly tresc: readonly Wtret[]; readonly kolumn: number }): string => `${zTresci(tresc)}${kolumn > 1 ? `×${kolumn}` : ''}`;
 
-function opisBloku(b: BlokZTresci<Wezel>): string {
+function opisBloku(b: BlokZTresci): string {
   switch (b.rodzaj) {
     case 'naglowek': return `h${b.poziom}: ${zTresci(b.tresc)}`;
     case 'akapit': return `${b.szary ? 'szary' : 'p'}: ${zTresci(b.tresc)}`;
@@ -176,7 +176,7 @@ const BLOKI = DRZEWA.flatMap(({ drzewo, odNowejStrony }) => blokiSekcji(drzewo, 
 
 const OBRAZ: Bajty = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
 
-const bezRysunkow = (b: BlokZTresci<Wezel>): Blok => (b.rodzaj === 'rysunek' ? { rodzaj: 'rysunek', png: OBRAZ, szerokoscMm: 180, wysokoscMm: 60, opis: b.opis, podpis: b.podpis } : b);
+const bezRysunkow = (b: BlokZTresci): Blok => (b.rodzaj === 'rysunek' ? { rodzaj: 'rysunek', png: OBRAZ, szerokoscMm: 180, wysokoscMm: 60, opis: b.opis, podpis: b.podpis } : b);
 
 function slowa(w: Wezel): string {
   if (w.nodeName === '#text') return w.textContent ?? '';

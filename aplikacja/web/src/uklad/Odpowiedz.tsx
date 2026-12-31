@@ -17,6 +17,7 @@ import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPodpory, ZnakPrzekroju, ZnakSlupa, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaRygla, pret, rola, uporzadkuj, wPrecie } from '@strzemie/edycja/uklad';
+import { poPorazce } from '../stan/porazka.ts';
 import { otworzPretRamy } from './otworz.ts';
 import { naSlupach, podeprzyjNaDole } from './podparcie.ts';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
@@ -70,7 +71,7 @@ function podZdaniem(u: Uklad, w: Widziany, co: Pokaz, ciag: boolean, wPrzestrzen
 
   if (w.stan === 'blad') return w.tresc;
 
-  if (w.stan === 'obwiedniaNieudana') return 'Każda zmiana ramy liczy ją od nowa. Pojedyncze schematy widać dalej.';
+  if (w.stan === 'obwiedniaNieudana') return `${poPorazce(w.powod, 'Każda zmiana ramy liczy ją od nowa.', 'Zmniejsz liczbę prętów albo obciążeń.')} Pojedyncze schematy widać dalej.`;
 
   if (w.stan !== 'gotowe' && w.stan !== 'bezObciazen') return '';
   const { stopien } = w.policzony.wyznaczalnosc;

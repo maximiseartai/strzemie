@@ -1,4 +1,4 @@
-import { KLASY_BETONU, Liczba, liczbyW, poruszone, taSama, Wybor, zmienPole, type Projekt, type Przypadek, type ZrodlaRamy, type ZrodloLiczby } from '@strzemie/silnik';
+import { jestCalkowite, KLASY_BETONU, Liczba, liczbyW, poruszone, taSama, Wybor, zmienPole, type Projekt, type Przypadek, type WartoscWRamie, type ZrodlaRamy, type ZrodloLiczby } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 
 export interface RygielZSilami {
@@ -34,8 +34,10 @@ function probyPojedyncze(u: Uklad, liczby: readonly Liczba[], policz: Policz): r
 function probyGrup(u: Uklad, grupy: readonly (readonly Liczba[])[], policz: Policz): readonly Proba[] {
   const liczby = grupy.flat();
 
-  if (liczby.length <= NAJWIECEJ_POJEDYNCZYCH) return probyPojedyncze(u, liczby, policz);
+  return liczby.length <= NAJWIECEJ_POJEDYNCZYCH ? probyPojedyncze(u, liczby, policz) : probyRazem(u, grupy, policz);
+}
 
+function probyRazem(u: Uklad, grupy: readonly (readonly Liczba[])[], policz: Policz): readonly Proba[] {
   return grupy.flatMap((zrodla) => (zrodla.length === 0 ? [] : [{ zrodla, inne: RAZEM.map((razy) => policz(zrodla.reduce((inny, l, i) => zWartoscia(inny, l, l.wartosc * (razy[i % razy.length] ?? 1)), u))) }]));
 }
 
@@ -62,7 +64,30 @@ function jednakoweObciazenia(u: Uklad, id: string): readonly (readonly Liczba[])
   return [...grupy.values()];
 }
 
-export function zrodlaRygla(u: Uklad, policz: Policz): ZrodlaRamy {
+const dajeSieZmienicTroche = ({ pochodzenie }: Liczba): boolean => pochodzenie.rodzaj === 'dane' && !jestCalkowite(pochodzenie.sciezka.at(-1) ?? '');
+
+function wybrane(proby: readonly Proba[], teraz: RygielZSilami, wartosc: WartoscWRamie): readonly ZrodloLiczby[] {
+  const przed = wartosc(teraz.projekt, teraz.przypadki);
+  const zmieniona = (po: RygielZSilami | null): boolean => !po || po.przypadki.length !== teraz.przypadki.length || !taSama(przed, wartosc(po.projekt, po.przypadki));
+
+  return proby.flatMap(({ zrodla, inne }) => (inne.some(zmieniona) ? zrodla : []));
+}
+
+function zrodlaPoRysach(u: Uklad, policz: Policz): (wartosc: WartoscWRamie) => readonly ZrodloLiczby[] {
+  const { wezly, przekroje, materialy, elementy = [], obciazenia } = Liczba.dane(u);
+  const grupy = [liczbyW(wezly), ...przekroje.map(liczbyW), ...materialy.map(liczbyW), ...elementy.map(liczbyW), ...u.przypadki.map((p) => obciazenia.filter((o) => o.przypadek === p.id).flatMap(liczbyW))];
+  let teraz: RygielZSilami | null = null;
+  let proby: readonly Proba[] | null = null;
+
+  return (wartosc) => {
+    teraz ??= policz(u);
+    proby ??= [...probyRazem(u, grupy.map((g) => niezerowe(g).filter(dajeSieZmienicTroche)), policz), ...probyBetonu(u, policz)];
+
+    return teraz ? wybrane(proby, teraz, wartosc) : [];
+  };
+}
+
+export function zrodlaRygla(u: Uklad, policz: Policz, policzPoRysach: Policz): ZrodlaRamy {
   const { wezly, prety, przekroje, materialy, laczniki = [] } = Liczba.dane(u);
   let teraz: RygielZSilami | null = null;
   let wspolne: readonly Proba[] | null = null;
@@ -82,11 +107,9 @@ export function zrodlaRygla(u: Uklad, policz: Policz): ZrodlaRamy {
       const rygiel = (teraz ??= policz(u));
 
       if (!rygiel) return [];
-      const przed = wartosc(rygiel.projekt, rygiel.przypadki);
-      const zmieniona = (po: RygielZSilami | null): boolean => !po || po.przypadki.length !== rygiel.przypadki.length || !taSama(przed, wartosc(po.projekt, po.przypadki));
-      const proby = [...zeWspolnych(), ...(idObciazenia === null ? u.przypadki.flatMap((p) => zObciazenia(p.id)) : zObciazenia(idObciazenia))];
 
-      return proby.flatMap(({ zrodla, inne }) => (inne.some(zmieniona) ? zrodla : []));
+      return wybrane([...zeWspolnych(), ...(idObciazenia === null ? u.przypadki.flatMap((p) => zObciazenia(p.id)) : zObciazenia(idObciazenia))], rygiel, wartosc);
     },
+    coZmieniaPoRysach: zrodlaPoRysach(u, policzPoRysach),
   };
 }

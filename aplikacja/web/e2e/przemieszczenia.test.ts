@@ -100,7 +100,7 @@ test('trzy przyczyny osobno i razem', async ({ page }) => {
   await otworzKrok(page, 'pozostale');
   await expect(krok(page, 'pozostale').getByRole('row')).toHaveCount(2);
   // Cofanie oddaje dane zadania, a nie belkę.
-  await page.keyboard.press('ControlOrMeta+z');
+  await page.getByRole('button', { name: /^Cofnij/ }).click();
   await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByRole('button', { name: 'Osiadanie', exact: true })).toHaveCount(0);
 });
@@ -279,6 +279,28 @@ test('rama z dwoma profilami: grupy, stosunek sztywności, dobór i naprężenia
   await expect(krok(page, 'naprezenia').locator('h3')).toContainText(sigma);
   await wybierz(page, 'Metoda', 'Metoda przemieszczeń, macierzowo');
   await expect(krok(page, 'naprezenia').locator('h3')).toContainText('MPa');
+});
+
+test('⌘Z przy rozwiniętej liście cofa ostatnią zmianę zadania, a nie tekst w polu obok', async ({ page }) => {
+  await otworz(page, 'Rama z ukośnym słupem', 'Metoda sił');
+  await page.getByRole('region', { name: 'Dane zadania' }).getByRole('button', { name: /^Sztywność/ }).click();
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  const dopuszczalne = page.getByRole('textbox', { name: 'Dopuszczalne σ, MPa' });
+  const slupy = page.getByRole('region', { name: 'Grupa 1' }).getByRole('heading');
+
+  for (const mpa of ['5', '150']) {
+    await dopuszczalne.fill(mpa);
+    await page.keyboard.press('Enter');
+  }
+
+  await page.getByRole('region', { name: 'Grupa 2' }).getByRole('button', { name: 'CD', exact: true }).click();
+  await expect(slupy).toHaveText('Grupa 1 AB');
+  await page.getByRole('combobox', { name: 'Rodzina profili, Grupa 1', exact: true }).click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+z');
+
+  await expect(slupy).toHaveText('Grupa 1 AB, CD');
+  await expect(dopuszczalne).toHaveValue('150');
 });
 
 test('zapis z innej uczelni zmienia litery, a nie liczby', async ({ page }) => {

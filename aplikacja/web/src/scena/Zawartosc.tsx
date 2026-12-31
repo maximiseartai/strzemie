@@ -31,6 +31,8 @@ import { POZA_STREFAMI } from './zbrojenie.ts';
 import { usePowielone, useZwalniane, type DaneEgzemplarzy } from './powielone.ts';
 import { ZbrojenieWZmianie, type ZmianaNaOczach } from './ZbrojenieWZmianie.tsx';
 import { wWolnejChwili } from './wolna-chwila.ts';
+import { element, klucze, wymagane } from '@strzemie/silnik/krotki';
+import { daneTekstury } from './dane-tekstury.ts';
 
 export interface PropsZawartosci {
   most: Most;
@@ -146,7 +148,7 @@ function useBlizniaki(zasoby: Zasoby): void {
 
     return () => {
       odwolaj();
-      obok.traverse((o) => { if (o instanceof Mesh || o instanceof LineSegments) (o.material as ShaderMaterial).dispose(); });
+      obok.traverse((o) => { if ((o instanceof Mesh || o instanceof LineSegments) && o.material instanceof ShaderMaterial) o.material.dispose(); });
     };
   }, [gl, scene, camera, zasoby]);
 }
@@ -168,9 +170,9 @@ function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosc
   const { width, height } = useThree((s) => s.size);
 
   useLayoutEffect(() => {
-    for (const [uniform, kolor] of Object.entries(spokojna ? KOLORY_SPOKOJNE : KOLORY_SCENY)) {
-      u[uniform as keyof typeof KOLORY_SCENY].value.set(naHex(kolor));
-    }
+    const kolory = spokojna ? KOLORY_SPOKOJNE : KOLORY_SCENY;
+
+    for (const uniform of klucze(KOLORY_SCENY)) u[uniform].value.set(naHex(kolory[uniform]));
     NAPREZENIA.forEach((k, i) => naOklab(naHex(k), u.uNaprezenia.value[i]));
     skalaPrzekroju(mapa, model)?.kolory.forEach((k, i) => naOklab(naHex(k), u.uMapa.value[i]));
   }, [u, mapa, model, spokojna]);
@@ -203,7 +205,7 @@ function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosc
   }, [u, x, przeciety, mapa, width, height]);
 
   useLayoutEffect(() => {
-    const t = rozklad.image.data as Float32Array;
+    const t = daneTekstury(rozklad);
     const beton = przekroj?.beton ?? [];
     const h = model.geometria.h;
     u.uSkrajne.value.set(0, 0);
@@ -213,7 +215,7 @@ function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosc
     }
     for (let i = 0, k = 0; i < PROBKI_PRZEKROJU; i++) {
       const y = (h * i) / (PROBKI_PRZEKROJU - 1);
-      while (k < beton.length - 2 && beton[k + 1]!.y < y) k++;
+      while (k < beton.length - 2 && wymagane(beton[k + 1], 'beton').y < y) k++;
       const [a, b] = [beton[k], beton[k + 1]];
       t[i] = a && b ? a.sigma + (b.sigma - a.sigma) * Math.min(Math.max((y - a.y) / Math.max(b.y - a.y, 1e-6), 0), 1) : 0;
     }
@@ -242,8 +244,8 @@ function ukosnyRozklad({ naroza = [], beton }: StanPrzekroju, { geometria }: Mod
   punkty.sort((p, q) => p.epsilon - q.epsilon);
   for (let i = 0, k = 0; i < PROBKI_PRZEKROJU; i++) {
     const e = min + ((max - min) * i) / (PROBKI_PRZEKROJU - 1);
-    while (k < punkty.length - 2 && punkty[k + 1]!.epsilon < e) k++;
-    const [p, q] = [punkty[k]!, punkty[k + 1]!];
+    while (k < punkty.length - 2 && wymagane(punkty[k + 1], 'punkt wykresu').epsilon < e) k++;
+    const [p, q] = [wymagane(punkty[k], 'punkt wykresu'), wymagane(punkty[k + 1], 'punkt wykresu')];
     t[i] = p.sigma + (q.sigma - p.sigma) * Math.min(Math.max((e - p.epsilon) / Math.max(q.epsilon - p.epsilon, 1e-9), 0), 1);
   }
   u.uPlaszczyzna.value.set(e0, ky * 1000, kz * 1000);
@@ -324,7 +326,7 @@ function danePretow(model: Model, przerwy: readonly Przerwa[]): DaneEgzemplarzy 
   const pret: number[] = [];
   let numer = 0;
   model.prety.forEach((grupa, g) => {
-    const { odX, doX } = model.projekt.zbrojenie.prety[g]!;
+    const { odX, doX } = wymagane(model.projekt.zbrojenie.prety[g], 'pręt');
     // Belka jest w przegubie przecięta, więc pręt też. Oba kawałki mają ten sam numer i zaznaczają się razem.
     const kawalki = pozaPrzerwami(odX, doX, przerwy);
     for (const { y, z, srednica } of grupa) {
@@ -362,8 +364,8 @@ const StrzemionaTypu = memo(function StrzemionaTypu({ s, zasoby, model }: { s: S
   const dane = useMemo<DaneEgzemplarzy>(() => {
     const widoczne = s.x.flatMap((x, i) => (pozaSzczelina(x, przerwy) ? [i] : []));
     return {
-      macierze: widoczne.map((i) => new Matrix4().makeTranslation(s.x[i]!, 0, 0)),
-      atrybuty: [['aNumer', 1, widoczne.map((i) => s.odNumeru + i)], ['aStrefa', 1, widoczne.map((i) => s.strefa[i]!)]],
+      macierze: widoczne.map((i) => new Matrix4().makeTranslation(element(s.x, i), 0, 0)),
+      atrybuty: [['aNumer', 1, widoczne.map((i) => s.odNumeru + i)], ['aStrefa', 1, widoczne.map((i) => element(s.strefa, i))]],
     };
   }, [s, przerwy]);
   const geometria = () => geometriaStrzemienia(s.osie, s.srednica);
@@ -400,7 +402,7 @@ const IDZIE_CALA = [-1e6, -1e6 + 64] as const;
 const daneWyposazenia = (e: readonly Egzemplarz[], elementy: readonly Element[]): DaneEgzemplarzy => ({
   macierze: e.map((q) => q.macierz),
   atrybuty: [['aJazda', 3, e.flatMap((q) => [...(q.sciska ?? IDZIE_CALA), q.sztywno ? 1 : 0])], ['aCecha', 4, e.flatMap((q) => {
-    const { rodzaj, id } = elementy[q.element]!.zaznaczenie;
+    const { rodzaj, id } = wymagane(elementy[q.element], 'element').zaznaczenie;
     return [q.kx, q.ky, elementy.findIndex((v) => v.zaznaczenie.id === id && v.zaznaczenie.rodzaj === rodzaj), q.neutralny ? 1 : 0];
   })]],
 });
@@ -460,11 +462,11 @@ const Cien = memo(function Cien({ model, zasoby, podloga: H }: { model: Model; z
     uIleStop.value = podpory.length;
     podpory.forEach((p, i) => {
       const naKoncu = p.wiezy.obrot === 'zablokowany' && (p.x === 0 || p.x === L);
-      const stopa: Vector3 = uStopy.value[i]!;
+      const stopa: Vector3 = wymagane(uStopy.value[i], 'wartość dla shadera');
       // Teleskop i łyżwa mają luz między belką a ścianą.
       const luz = trzyma(p.wiezy.wzdluz) && trzyma(p.wiezy.pion) ? 0.05 : 0.24;
       if (naKoncu) stopa.set(p.x + (p.x === 0 ? -1 : 1) * (0.3 + luz) * h, 0.3 * h, b + 0.2 * h);
-      else stopa.set(p.x, Math.max(oparcieWModelu(model, p).doOsiTeoretycznej_m, 0.16 * h), 0.55 * (model.geometria.pasma[0]!.b / 1000));
+      else stopa.set(p.x, Math.max(oparcieWModelu(model, p).doOsiTeoretycznej_m, 0.16 * h), 0.55 * (wymagane(model.geometria.pasma[0], 'pasmo').b / 1000));
     });
   });
   const margines = 4 * H + h;

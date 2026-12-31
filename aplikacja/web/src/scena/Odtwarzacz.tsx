@@ -5,6 +5,7 @@ import { trzyChwile, type Pokaz } from '../stan/pokaz.ts';
 import { Dymek, Przycisk, Segmenty } from '../ui/index.tsx';
 import { mniejRuchu } from './Kamera.tsx';
 import css from './odtwarzacz.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   pokaz: Pokaz;
@@ -83,6 +84,8 @@ export const Tempo = ({ pokaz }: { pokaz: Pokaz }) => (
     <span className={css.podpis}>{`do ${pokaz.zwolnienie} razy wolniej`}</span>
   </Dymek>
 );
+export const ZdaniePodBelka = ({ zdanie }: { zdanie: string }) => <div className={css.odtwarzacz}><Zdanie tekst={zdanie} onZgadnij={undefined} /></div>;
+
 function Zdanie({ tekst, onZgadnij }: { tekst: string; onZgadnij: (() => void) | undefined }) {
   return (
     <div className={css.zdanie}>
@@ -97,12 +100,12 @@ const STANY = [{ wartosc: '0', etykieta: 'Przed' }, { wartosc: '1', etykieta: 'P
 /** Kto poprosił system o mniej ruchu, dostaje trzy nieruchome obrazy tej samej historii. */
 function TrzyStany({ pokaz, nazwa, tekst, onZgadnij }: Pick<Props, 'pokaz' | 'nazwa' | 'onZgadnij'> & { tekst: string }) {
   const chwile = trzyChwile(pokaz.przebieg);
-  const biezacy = String(chwile.reduce((n, t, i) => (Math.abs(t - pokaz.t) < Math.abs(chwile[n]! - pokaz.t) ? i : n), 0)) as '0' | '1' | '2';
+  const { wartosc: biezacy } = wymagane(STANY[chwile.reduce((n, t, i) => (Math.abs(t - pokaz.t) < Math.abs(wymagane(chwile[n], 'chwila') - pokaz.t) ? i : n), 0)], 'chwila');
   return (
     <div className={css.odtwarzacz}>
       <Zdanie tekst={tekst} onZgadnij={biezacy === '2' ? onZgadnij : undefined} />
       <div className={css.stany}>
-        <Segmenty nazwa={nazwa} wartosc={biezacy} opcje={STANY} onZmiana={(n) => pokaz.ustaw(chwile[Number(n)]!)} />
+        <Segmenty nazwa={nazwa} wartosc={biezacy} opcje={STANY} onZmiana={(n) => pokaz.ustaw(wymagane(chwile[Number(n)], 'chwila'))} />
       </div>
     </div>
   );

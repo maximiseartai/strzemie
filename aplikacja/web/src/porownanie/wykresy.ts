@@ -1,5 +1,6 @@
 /** Skąd biorą się wykresy porównania i kiedy siły w obu belkach są te same. */
 import { przekrojW, type StanPrzekroju, type Tablica, type WynikAnalizy } from '@strzemie/silnik';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 type Ok = Extract<WynikAnalizy, { ok: true }>;
 
@@ -11,8 +12,8 @@ export function najmocniejObciazone({ model, analiza }: Ok): { zginanie: StanPrz
   const { sgn } = analiza;
   const miejsce = (max: Tablica, min: Tablica): number => {
     let k = 0;
-    for (let i = 1; i < max.length; i++) if (Math.max(max[i]!, -min[i]!) > Math.max(max[k]!, -min[k]!)) k = i;
-    return model.x[k]!;
+    for (let i = 1; i < max.length; i++) if (Math.max(element(max, i), -element(min, i)) > Math.max(element(max, k), -element(min, k))) k = i;
+    return wymagane(model.x[k], 'położenie');
   };
   const wynik = { ok: true as const, model, analiza };
   return { zginanie: przekrojW(wynik, STAN, miejsce(sgn.Mmax, sgn.Mmin)), scinanie: przekrojW(wynik, STAN, miejsce(sgn.Vmax, sgn.Vmin)) };
@@ -28,12 +29,12 @@ const TO_SAMO = 0.01;
 /** Czy wykres siły jest w obu belkach ten sam. Stacje mogą leżeć gdzie indziej, więc porównujemy wartości w stałych miejscach. */
 export function teSameSily(a: Ok, b: Ok, sila: Sila): boolean {
   const [xa, xb] = [a.analiza.x, b.analiza.x];
-  if (Math.abs(xa.at(-1)! - xb.at(-1)!) > 1e-6) return false;
+  if (Math.abs(wymagane(xa.at(-1), 'położenie') - wymagane(xb.at(-1), 'położenie')) > 1e-6) return false;
   const [ya, yb] = [a.analiza.stany[STAN].sily[sila], b.analiza.stany[STAN].sily[sila]];
   const naj = Math.max(...[ya, yb].map(najwieksza));
   for (let i = 0; i <= PROBKI; i++) {
     // Trochę obok równych części belki, żeby nie trafić w skok pod siłą, który ma dwie wartości.
-    const x = (xa.at(-1)! * (i + 0.37)) / (PROBKI + 1);
+    const x = (wymagane(xa.at(-1), 'położenie') * (i + 0.37)) / (PROBKI + 1);
     if (Math.abs(wartosc(xa, ya, x) - wartosc(xb, yb, x)) > TO_SAMO * naj) return false;
   }
   return true;
@@ -43,7 +44,7 @@ export const najwieksza = (t: Tablica): number => t.reduce((m, v) => (Number.isF
 
 function wartosc(xs: Tablica, t: Tablica, x: number): number {
   let i = 1;
-  while (i < xs.length - 1 && xs[i]! < x) i++;
-  const [a, b] = [xs[i - 1]!, xs[i]!];
-  return b > a ? t[i - 1]! + ((t[i]! - t[i - 1]!) * (x - a)) / (b - a) : t[i]!;
+  while (i < xs.length - 1 && element(xs, i) < x) i++;
+  const [a, b] = [element(xs, i - 1), element(xs, i)];
+  return b > a ? wymagane(t[i - 1], 'wartość') + ((wymagane(t[i], 'wartość') - wymagane(t[i - 1], 'wartość')) * (x - a)) / (b - a) : wymagane(t[i], 'wartość');
 }

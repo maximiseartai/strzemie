@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as czekaj } from 'node:timers/promises';
-import { app, clipboard, dialog, ipcMain, session, shell, type BrowserWindow } from 'electron';
+import { app, clipboard, dialog, ipcMain, session, shell, type BrowserWindow, type WebContents } from 'electron';
 import type { Wiadomosc } from '../../web/src/api/pulpit-umowa.ts';
 import { sprawdzAktualizacje } from './aktualizacje.ts';
 import { NAPIS, opiszAwarie, trescBledu } from './awaria.ts';
@@ -115,8 +115,8 @@ async function start(): Promise<void> {
     zapiszKrok('strona słucha');
     for (const w of czekaja.splice(0)) wyslij(w);
   });
-  ipcMain.on('pulpit-pdf', (e, nazwa: unknown) => {
-    if (jestNasz(e.senderFrame?.url ?? '') && typeof nazwa === 'string') void zapiszPdf(nazwa);
+  ipcMain.handle('pulpit-pdf', async (e, nazwa: unknown) => {
+    if (jestNasz(e.senderFrame?.url ?? '') && typeof nazwa === 'string') await zapiszPdf(e.sender, nazwa);
   });
   nowe.webContents.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument) slucha = false; });
   nowe.webContents.on('render-process-gone', (_e, { reason }) => { if (reason !== 'clean-exit') void poAwariiOkna(); });
@@ -200,12 +200,20 @@ async function otworzLinkZeSchowka(): Promise<void> {
   else powiedz('W schowku nie ma linku do Strzemienia.', 'Skopiuj cały link i spróbuj jeszcze raz.');
 }
 
-async function zapiszPdf(nazwa: string): Promise<void> {
+/** Plik powstaje od razu, z tego, co strona pokazuje w chwili kliknięcia. Rozmiar kartki podaje strona: notka ma A4, a rysunek prętów nawet A1. */
+async function zapiszPdf(kartki: WebContents, nazwa: string): Promise<void> {
+  const plik = await kartki.printToPDF({ preferCSSPageSize: true, printBackground: true }).catch(() => null);
+
+  if (plik) void zapiszGotowyPdf(nazwa, plik);
+  else powiedz('Plik PDF nie powstał.', 'Spróbuj jeszcze raz.');
+}
+
+async function zapiszGotowyPdf(nazwa: string, plik: Buffer): Promise<void> {
   const { filePath } = await dialog.showSaveDialog(okno!, opcjeZapisu(nazwa));
   if (!filePath) return;
+
   try {
-    // Rozmiar kartki podaje strona: notka ma A4, a rysunek prętów nawet A1.
-    await writeFile(filePath, await okno!.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true }));
+    await writeFile(filePath, plik);
     zapamietajKatalog(filePath);
   } catch {
     powiedz('Nie udało się zapisać pliku PDF.', 'Zamknij go, jeżeli jest otwarty w innym programie, albo wybierz inny folder.');

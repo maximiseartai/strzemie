@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, probaModelu, projektStartowy, PRZEKROJE_DOMYSLNE, PRZYKLADY, ruchZniszczenia, zbudujModel, type Obciazenie, type Projekt, type RysaProby } from '@strzemie/silnik';
+import { gdzieIDlaczego, nowyProjekt, probaModelu, projektStartowy, PRZEKROJE_DOMYSLNE, PRZYKLADY, ruchZniszczenia, zbudujModel, type Obciazenie, type Projekt, type RysaProby } from '@strzemie/silnik';
 import { obciazenieTeraz, razem, wytrzymala } from '../src/proba/slowa.ts';
 import { przyMnozniku, przystankiProby } from '../src/proba/zdarzenia.ts';
 import { rosnaceObciazenie, rozstawWyposazenie } from '../src/scena/obciazenia.ts';
 import { przerwyBelki } from '../src/scena/podpory.ts';
 import { KOLUMNY } from '../src/scena/pola.ts';
 import { siatkiRozpadu } from '../src/scena/rozpad-siatki.ts';
-import { ksztaltUkosnej, lamaneRysy, rysyBelki } from '../src/scena/rysy.ts';
+import { ksztaltUkosnej, lamaneRysy, rysyBelki, rysyZProby } from '../src/scena/rysy.ts';
 import { CALE_DOJSCIE, NAJWOLNIEJ, osCzasu, trzyChwile, utworzPokaz } from '../src/stan/pokaz.ts';
 import { probaPodCiezarem } from '../src/stan/wlasny-ciezar.ts';
 import { zdanieKoncowe } from '../src/stan/zniszczenie.ts';
@@ -125,6 +125,15 @@ describe('zdanie po pęknięciu', () => {
   });
 });
 
+it.each(PRZYKLADY_ZE_STUDIOW.map((p) => [p.id, p.projekt] as const))('%s: zdanie bez filmu wskazuje to samo miejsce i ten sam powód co film', (_, projekt) => {
+  const model = zbudujModel(projekt);
+  const w = probaModelu(model, { materialy: 'srednie' });
+
+  if (!w.ok) return;
+  const { x, mechanizm } = ruchZniszczenia(model, w.proba);
+  expect(gdzieIDlaczego(model, w.proba)).toEqual({ x, mechanizm });
+});
+
 describe('rysy', () => {
   const siatka = (zmien: (p: Projekt) => void) => {
     const { model, proba } = zniszcz(zmien);
@@ -186,7 +195,7 @@ describe('rysy', () => {
   });
   describe('spirala przy utwierdzeniu', () => {
     const { model, proba } = zniszcz((p) => { Object.assign(p, structuredClone(PRZYKLADY.find((q) => q.id === 'B3')!.projekt)); });
-    const spirale = rysyBelki(model, proba.rysy, proba.kroki.at(-1)!.pola.sily).filter((r) => r.rodzaj === 'spiralna');
+    const spirale = rysyBelki(model, proba.rysy, proba.kroki.at(-1)!.pola).filter((r) => r.rodzaj === 'spiralna');
     it('jest bardziej stroma tam, gdzie zginanie rozciąga beton', () => {
       // Ręcznie, w x = 0,32 m: M = -37,1 kNm, T = 43,1 kNm. Góra: σ = 37,1·0,25/0,003125 = 2,97 MPa, τ = 43,1/15,71 = 2,74 MPa,
       // więc rysa stoi pod 90° - atan(2·2,74/2,97)/2 = 59°. W połowie wysokości zginanie nie działa i zostaje 45°.
@@ -217,6 +226,13 @@ describe('rysy', () => {
     expect(a).toBeCloseTo(b!, 9);
     expect(lamane.some((l) => l.punkty.every((q) => q.y > 0.499))).toBe(false);
   });
+  it('dopóki próba się liczy, scena ma rysy z poprzedniej belki', () => {
+    const { model, proba } = zniszcz(() => {});
+
+    expect(rysyZProby(model, null)).toEqual(rysyBelki(model, null));
+    expect(rysyZProby(model, proba)).toEqual(rysyBelki(model, proba.rysy, proba.kroki.at(-1)?.pola));
+  });
+
   it('dopóki nowa próba się liczy, zostają rysy z poprzedniej belki, ale nie poza jej końcem', () => {
     siatka((p) => { p.nazwa = 'dluga'; });
     const krotka = zbudujModel({ ...nowyProjekt(), belka: { ...nowyProjekt().belka, dlugosc: 3, podpory: nowyProjekt().belka.podpory.map((q, i) => ({ ...q, x: 3 * i })) } });

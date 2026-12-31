@@ -1,24 +1,27 @@
 /** Belka 3D połączona ze stanem aplikacji: mapa kolorów, przecięcie, ugięcie, przeciąganie i pękanie. */
+import type { KoniecRuchu } from './most.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { domyslnaPodloga, powiekszenieSkrecenia, zbudujModel, type PolaStanu } from '@strzemie/silnik';
-import { dodaj, dodajPrzegub, LIMITY } from '../dane/edycja.ts';
+import { dodaj, dodajPrzegub, edytuj, LIMITY } from '../dane/edycja.ts';
 import { useOgien } from '../pozar/stan.ts';
 import { useAnaliza, useDwaKierunki, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { katObciazenia, maKierunek, ugiecieWypadkowe, zKatem } from '@strzemie/edycja/kierunki';
 import { chwilePekania } from '../stan/pokaz.ts';
-import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
+import { odwolajGestBelki, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzElement, otworzPrzekroj, pokazPanel, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
-import { odpowiedzNaPytanie, useZniszczenie, zdanieChwili, zgadnij } from '../stan/zniszczenie.ts';
+import { moznaZgadywac, probaTej } from '../stan/pekanie.ts';
+import { odpowiedzNaPytanie, useCoWiadomoO, wskazMiejscePekniecia, zdanieBezFilmu, zdanieChwili, zgadnij } from '../stan/zniszczenie.ts';
 import { reakcjePodpor, stanReakcji } from '../wykresy/reakcje.ts';
 import { Bryla } from './Bryla.tsx';
 import type { IdWidoku } from './kadr.ts';
 import { najwieksza, skalaUgiecia } from './mapy.ts';
 import { wytrzymalosciStanu } from '../stan/wytrzymalosci.ts';
 import { wysokoscPodpor } from './obciazenia.ts';
-import { Odtwarzacz } from './Odtwarzacz.tsx';
+import { Odtwarzacz, ZdaniePodBelka } from './Odtwarzacz.tsx';
 import { polaZerowe } from './pola-zerowe.ts';
 import { przesunElement } from './przesuwanie.ts';
-import { rodzajeRys, rysyBelki, rysySchematyczne } from './rysy.ts';
+import { rodzajeRys, rysyBelki, rysySchematyczne, rysyZProby } from './rysy.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface PropsSceny {
   /** Ile obrazu zasłaniają paski, px. */
@@ -47,26 +50,28 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
   const stan = useWidok((s) => s.stan);
   const ciecie = useWidok((s) => s.ciecie);
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
-  const pytanie = useWidok((s) => s.pytanie);
-  const { zbadana, wybor, pokaz: pekajaca } = useZniszczenie();
+  const wiadomo = useCoWiadomoO(projekt);
+  const pytanie = wiadomo.stan === 'pytanie' ? wiadomo : null;
   const powiekszone = useWidok((s) => s.powiekszone);
   const patrz = useWidok((s) => s.patrz);
 
   // Belki bez rozwiązania też nie chowamy: użytkownik ma widzieć, co poprawić.
   const model = useMemo(() => (wynik.ok ? wynik.model : zbudujModel(projekt)), [wynik, projekt]);
   // Przecięcie pokazuje naprężenia w całej belce, więc na jego czas kawałki znikają.
-  const pokaz = ciecie ? null : pekajaca;
+  const film = wiadomo.stan === 'film' && !ciecie ? wiadomo : null;
+  const pokaz = film?.pokaz ?? null;
+  const bezFilmu = zdanieBezFilmu(model, wiadomo);
   /** Od pytania do ostatniej klatki pod belką jest pasek. Pęknięcie widać zawsze w prawdziwej skali, więc powiększenie znika, zanim się zacznie. */
   const zPaskiem = pytanie !== null || pokaz !== null;
   const zaslonieta = useMemo(
-    () => ({ lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol, pasek: zPaskiem, wReku: krawedzWReku }),
-    [zaslonieteLewo, zaslonietePrawo, zaslonietyDol, zPaskiem, krawedzWReku],
+    () => ({ lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol, pasek: zPaskiem || bezFilmu !== null, wReku: krawedzWReku }),
+    [zaslonieteLewo, zaslonietePrawo, zaslonietyDol, zPaskiem, bezFilmu, krawedzWReku],
   );
-  const proba = zbadana?.projekt === projekt ? zbadana.proba : null;
+  const proba = probaTej(wiadomo);
   const pola = useMemo(() => {
     // W pytaniu belka stoi w ostatniej chwili, w której jeszcze niesie.
-    if (pytanie && proba) return proba.kroki.at(-1)!.pola;
-    return wynik.ok ? wynik.analiza.stany[stan] : polaZerowe(projekt, model.x.length);
+    if (pytanie && proba) return wymagane(proba.kroki.at(-1), 'krok próby').pola;
+    return wynik.ok ? wynik.analiza.stany[stan] : polaZerowe(projekt, model.x);
   }, [pytanie !== null, proba, wynik, stan, projekt, model]);
   // Próba bada belkę zginaną w pionie. Gdy silnik jej tu nie robi, rysy stoją co tyle, co wychodzi z normy, a ich miejsca i tak są schematyczne.
   const przestrzenna = wynik.ok && model.przestrzen !== null;
@@ -76,7 +81,7 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
   const { belka, przekroj: ksztalt, zbrojenie, materialy } = projekt;
   const rodzaje = przestrzenna ? rodzajeRys(pola) : '';
   const rysy = useMemo(
-    () => (przestrzenna ? rysyBelki(model, rysySchematyczne(model, pola), pola.sily) : rysyBelki(model, proba?.rysy ?? null, proba?.kroki.at(-1)!.pola.sily)),
+    () => (przestrzenna ? rysyBelki(model, rysySchematyczne(model, pola), pola) : rysyZProby(model, proba)),
     przestrzenna ? [belka, ksztalt, zbrojenie, materialy, rodzaje] : [model, proba, null, null, ''],
   );
   const reakcje = useMemo(() => (wynik.ok ? reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan)) : []), [wynik, projekt, stan]);
@@ -103,21 +108,21 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
 
   const wybierz = (x: number | null, koniec: boolean) => {
     if (koniec) odpowiedzNaPytanie(x);
-    else if (x !== null) useWidok.setState({ pytanie: { x } });
+    else if (x !== null) wskazMiejscePekniecia(x);
   };
 
   return (
     <Bryla
-      model={model} pola={pola} mapa={wynik.ok ? mapa : 'brak'} ogien={ogien} wytezenie={wynik.ok ? wynik.analiza.wytezenia.miarodajne : null}
+      model={model} pola={pola} mapa={wynik.ok ? mapa : 'brak'} ogien={ogien} wytezenie={wynik.ok ? wynik.analiza : null}
       skalaUgiecia={skala} skalaSkretu={skalaSkretu} rysy={rysy} pelny={zPaskiem} pokaz={pokaz} podloga={podloga}
-      x={pytanie ? (pytanie.x ?? projekt.belka.dlugosc / 2) : pokaz ? (wybor ?? xPrzekroju) : xPrzekroju} zRamka={wynik.ok && (pokaz === null || wybor !== null)}
+      x={pytanie ? (pytanie.x ?? projekt.belka.dlugosc / 2) : (film?.wybor ?? xPrzekroju)} zRamka={wynik.ok && film?.wybor !== null}
       przeciety={ciecie} przekroj={przekroj} wytrzymalosci={wytrzymalosci}
       {...(wynik.ok ? { reakcje, onX: otworzPrzekroj } : {})} onWybor={pytanie ? wybierz : undefined}
       zaznaczenie={zaznaczenie} onWskazX={pytanie ? (x) => wybierz(x, false) : wskazX} onZaznacz={klik} onFokus={zaznacz} onPrzesun={przesun} onPrzegub={nowyPrzegub} onKat={obroc} wykres={wykres} wRuchu={wRuchu} dwaKierunki={dwaWKadrze}
       zaslonieta={zaslonieta} mechanizm={wynik.ok ? null : wynik.mechanizm}
-      pasek={pytanie ? <></> : pokaz ? (
-        <Odtwarzacz pokaz={pokaz} nazwa="Chwila pęknięcia" zdanie={() => zdanieChwili(model, pokaz, wybor)} chwile={chwilePekania(pokaz.przebieg)} onZgadnij={wybor === null ? zgadnij : undefined} />
-      ) : null}
+      pasek={pytanie ? <></> : film ? (
+        <Odtwarzacz pokaz={film.pokaz} nazwa="Chwila pęknięcia" zdanie={() => zdanieChwili(model, film.pokaz, film.wybor)} chwile={chwilePekania(film.pokaz.przebieg)} onZgadnij={moznaZgadywac(film) ? zgadnij : undefined} />
+      ) : bezFilmu ? <ZdaniePodBelka zdanie={bezFilmu} /> : null}
       patrz={patrz} onSpojrzenie={spojrzano} onKierunek={zapamietajKierunek} onGotowa={onGotowa} onLegenda={otworzWidok}
     />
   );
@@ -131,32 +136,22 @@ function nowyPrzegub(x: number): void {
   if ((useProjekt.getState().projekt.belka.przeguby?.length ?? 0) < LIMITY.przeguby) dodaj('przegub', (p) => dodajPrzegub(p, x));
 }
 
-function przesun(z: Zaznaczenie, x: number, koniec: boolean): void {
-  zmienProjekt((p) => przesunElement(p, z, x), `przesun:${z.id}`);
-  if (koniec) zakonczGest();
+function przesun(z: Zaznaczenie, x: number, koniec: KoniecRuchu): void {
+  const krok = `przesun:${z.id}`;
+
+  if (koniec === 'odwolaj') return odwolajGestBelki(krok);
+  zmienProjekt((p) => przesunElement(p, z, x), krok);
+
+  if (koniec === 'tak') zakonczGest();
 }
 
-/** Belka sprzed obracania razem z historią, żeby Esc i powrót w to samo miejsce nie zostawiały pustego kroku cofania. */
-let przedObrotem: Pick<ReturnType<typeof useProjekt.getState>, 'projekt' | 'przeszlosc' | 'przyszlosc'> | null = null;
-
+/** Zawsze od belki sprzed ruchu, więc przejście przez pion nie gubi wysokości ani „działa w obie strony”. */
 function obroc(id: string, kat: number, koniec: 'nie' | 'tak' | 'odwolaj'): void {
   const klucz = `obroc:${id}`;
-  if (koniec === 'nie') {
-    const { projekt, przeszlosc, przyszlosc, gest } = useProjekt.getState();
-    if (gest !== klucz) przedObrotem = { projekt, przeszlosc, przyszlosc };
-    // Zawsze od belki sprzed ruchu, więc przejście przez pion nie gubi wysokości ani „działa w obie strony”.
-    const baza = przedObrotem!.projekt;
-    zmienProjekt((p) => {
-      const teraz = p.obciazenia.find((o) => o.id === id);
-      return teraz && katObciazenia(teraz) !== kat ? { ...baza, obciazenia: baza.obciazenia.map((o) => (o.id === id && maKierunek(o) ? zKatem(o, kat) : o)) } : p;
-    }, klucz);
-    return;
-  }
-  if (useProjekt.getState().gest !== klucz || !przedObrotem) return;
-  const przed = przedObrotem.projekt.obciazenia.find((o) => o.id === id);
-  if (koniec === 'odwolaj' || (przed && katObciazenia(przed) === kat)) useProjekt.setState({ ...przedObrotem, gest: null });
-  else zakonczGest();
-  przedObrotem = null;
+
+  if (koniec === 'nie') edytuj(klucz, (p) => ({ ...p, obciazenia: p.obciazenia.map((o) => (o.id === id && maKierunek(o) && katObciazenia(o) !== kat ? zKatem(o, kat) : o)) }));
+  else if (koniec === 'odwolaj') odwolajGestBelki(klucz);
+  else if (useProjekt.getState().gest === klucz) zakonczGest();
 }
 
 /** Powiększenie zmienia się dopiero po puszczeniu, bo inaczej większe obciążenie mogłoby wyglądać na mniejsze skręcenie. null = nic belki nie skręca. */

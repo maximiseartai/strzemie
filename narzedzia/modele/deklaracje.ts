@@ -70,17 +70,22 @@ export function czytajDeklaracje(plik: string, kod: string): ReadonlyMap<string,
   return deklaracje;
 }
 
-type Wczytaj = (plik: string) => string;
+type Wczytaj = (plik: string) => string | null;
 
 const bezLamania = (tresc: string | undefined): string | undefined => tresc?.replaceAll(/\s+/gu, ' ');
 
 export function zmienionyKod(kod: Opis['kod'], wtedy: Wczytaj, dzis: Wczytaj): string[] {
   return Object.entries(kod).flatMap(([plik, nazwy]) => {
-    const dawne = czytajDeklaracje(plik, wtedy(plik));
-    const obecne = czytajDeklaracje(plik, dzis(plik));
-    const znikla = nazwy.find((nazwa) => !obecne.has(nazwa));
+    const [bylo, jest] = [wtedy(plik), dzis(plik)];
 
-    if (znikla !== undefined) throw new Error(`W ${plik} nie ma już „${znikla}”. Popraw tabelę kodu w opis.json i model.`);
+    if (jest === null) return [`${plik}: tego pliku już nie ma. Popraw tabelę kodu w opis.json i model.`];
+    const obecne = czytajDeklaracje(plik, jest);
+    const zniknely = nazwy.filter((nazwa) => !obecne.has(nazwa));
+
+    if (zniknely.length > 0) return zniknely.map((nazwa) => `${plik}: nie ma już „${nazwa}”. Popraw tabelę kodu w opis.json i model.`);
+
+    if (bylo === null) return [`${plik}: ten plik jest nowy, nie było go w potwierdzonym commicie. Przeczytaj go i potwierdź model.`];
+    const dawne = czytajDeklaracje(plik, bylo);
 
     return [...nazwy, PRZY_WCZYTANIU].flatMap((nazwa) => (bezLamania(dawne.get(nazwa)) === bezLamania(obecne.get(nazwa)) ? [] : [`${plik}#${nazwa}`]));
   });

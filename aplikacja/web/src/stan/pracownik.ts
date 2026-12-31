@@ -11,21 +11,37 @@ export interface UmowaKawalkow extends Umowa {
 
 export type DoWatku<Pytanie> = { readonly co: 'policz'; readonly pytanie: Pytanie } | { readonly co: 'przerwij' };
 
-export type ZWatku<Kawalek> = { readonly co: 'kawalek' | 'calosc'; readonly wynik: Kawalek } | { readonly co: 'koniec' | 'blad' };
+export type ZWatku<Kawalek> = { readonly co: 'kawalek' | 'calosc'; readonly wynik: Kawalek } | { readonly co: 'koniec' | 'blad' | 'liczyDalej' };
+
+export type LiczyDalej = () => void;
+
+const ZNAK_NAJWYZEJ_CO_MS = 1000;
+
+function znakZycia(wyslij: (w: { readonly co: 'liczyDalej' }) => void): LiczyDalej {
+  let ostatni = performance.now();
+
+  return () => {
+    const teraz = performance.now();
+
+    if (teraz - ostatni < ZNAK_NAJWYZEJ_CO_MS) return;
+    ostatni = teraz;
+    wyslij({ co: 'liczyDalej' });
+  };
+}
 
 const sluchaj = <Pytanie>(odbierz: (zlecenie: DoWatku<Pytanie>) => void): void => self.addEventListener('message', zNaszegoWatku(odbierz));
 
-export function odpowiadaj<U extends Umowa = never>(policz: (pytanie: NoInfer<U['pytanie']>) => NoInfer<U['odpowiedz']>): void {
+export function odpowiadaj<U extends Umowa = never>(policz: (pytanie: NoInfer<U['pytanie']>, liczyDalej: LiczyDalej) => NoInfer<U['odpowiedz']>): void {
   const wyslij = (w: ZWatku<U['odpowiedz']>): void => self.postMessage(w);
 
   sluchaj<U['pytanie']>((zlecenie) => {
-    if (zlecenie.co === 'policz') wyslij({ co: 'calosc', wynik: policz(zlecenie.pytanie) });
+    if (zlecenie.co === 'policz') wyslij({ co: 'calosc', wynik: policz(zlecenie.pytanie, znakZycia(wyslij)) });
   });
 }
 
 const odbierzWiadomosci = (): Promise<void> => new Promise((dalej) => { setTimeout(dalej); });
 
-export function odpowiadajKawalkami<U extends UmowaKawalkow = never>(policz: (pytanie: NoInfer<U['pytanie']>) => Generator<NoInfer<U['kawalek']>, NoInfer<U['kawalek']> | undefined>, bezKopiowania: (kawalek: NoInfer<U['kawalek']>) => Transferable[] = () => []): void {
+export function odpowiadajKawalkami<U extends UmowaKawalkow = never>(policz: (pytanie: NoInfer<U['pytanie']>, liczyDalej: LiczyDalej) => Generator<NoInfer<U['kawalek']>, NoInfer<U['kawalek']> | undefined>, bezKopiowania: (kawalek: NoInfer<U['kawalek']>) => Transferable[] = () => []): void {
   const przerwanie = { proszone: false };
 
   const wyslij = (w: ZWatku<U['kawalek']>): void => self.postMessage(w, { transfer: 'wynik' in w ? bezKopiowania(w.wynik) : [] });
@@ -42,7 +58,7 @@ export function odpowiadajKawalkami<U extends UmowaKawalkow = never>(policz: (py
     return oddajPoKolei(kawalki);
   };
 
-  const odpowiedz = async (pytanie: U['pytanie']): Promise<void> => oddajPoKolei(policz(pytanie));
+  const odpowiedz = async (pytanie: U['pytanie']): Promise<void> => oddajPoKolei(policz(pytanie, znakZycia(wyslij)));
 
   sluchaj<U['pytanie']>((zlecenie) => {
     przerwanie.proszone = zlecenie.co === 'przerwij';

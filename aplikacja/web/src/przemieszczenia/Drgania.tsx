@@ -14,6 +14,7 @@ import { DaneSily, miejsceObokMas } from './SilaDrgan.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
 import { doCyfr } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJWIECEJ_MAS = 8;
 
@@ -39,7 +40,7 @@ export function Drgania({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
 
     if (!gotowe.ok || podatnoscSily(gotowe.drgania, w) !== null) return w;
     // Masa nie rusza się w tę stronę, więc siła staje tam, gdzie coś zdziała.
-    const s = gotowe.drgania.stopnie.find((q) => q.masa === w.masa) ?? gotowe.drgania.stopnie[0]!;
+    const s = gotowe.drgania.stopnie.find((q) => q.masa === w.masa) ?? wymagane(gotowe.drgania.stopnie[0], 'stopień swobody');
     return { ...w, masa: s.masa, kierunek: s.kierunek };
   }, [w0, gotowe]);
   const dane = <DaneDrgan masy={masy} d={gotowe.ok ? gotowe.drgania : null} w={wymuszenie} wynik={wynik} />;
@@ -61,7 +62,7 @@ function Gotowe({ d, masy, punktSily, wymuszenie: w, czestosc, podstawa, gora, n
 }
 
 function najwiekszeWychylenie({ stopnie }: Policzone, { masa, kierunek }: Wymuszenie, A: readonly number[]): { masa: number; metry: number } {
-  const kandydaci = stopnie.map((s, i) => ({ masa: s.masa, metry: Math.abs(A[i]!), podSila: s.masa === masa && s.kierunek === kierunek }));
+  const kandydaci = stopnie.map((s, i) => ({ masa: s.masa, metry: Math.abs(wymagane(A[i], 'wyraz macierzy A')), podSila: s.masa === masa && s.kierunek === kierunek }));
 
   return kandydaci.find((k) => k.podSila) ?? kandydaci.reduce((a, b) => (b.metry > a.metry ? b : a));
 }
@@ -69,7 +70,7 @@ function najwiekszeWychylenie({ stopnie }: Policzone, { masa, kierunek }: Wymusz
 function Odpowiedz({ d, w, postac, szarpnij }: { d: Policzone; w: Wymuszenie; postac: number | null; szarpnij: () => void }) {
   const gra = useKolysanie((s) => s.gra);
   const opcje = [...d.postacie.slice(0, 3).map((_, i) => ({ wartosc: String(i), etykieta: `Postać ${i + 1}` })), { wartosc: 'sila', etykieta: 'Siła' }];
-  const q = postac === null ? null : d.postacie[postac]!;
+  const q = postac === null ? null : wymagane(d.postacie[postac], 'postać drgań');
   const o = q ? null : odpowiedz(d, w);
   const strefa = usePrzemieszczenia((stan) => stan.strefa);
   const { najblizsza } = ocenRezonans(d, w.p, strefa);
@@ -80,7 +81,7 @@ function Odpowiedz({ d, w, postac, szarpnij }: { d: Policzone; w: Wymuszenie; po
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
       <Segmenty nazwa="Na co patrzeć" wartosc={postac === null ? 'sila' : String(postac)} opcje={opcje} onZmiana={(v) => ustaw({ postac: v === 'sila' ? null : Number(v) })} />
       <h1 className={css.zdanie}>
-        {q ? <span className={css.liczba}>ω<sub>{postac! + 1}</sub> = {zJednostka(q.omega, 'rad/s')}</span> : rezonans ?? (najdalsza ? <>Masa {najdalsza.masa + 1} wychyla się o <span className={css.liczba}>{zJednostka(1000 * najdalsza.metry, 'mm')}</span></> : null)}
+        {q && postac !== null ? <span className={css.liczba}>ω<sub>{postac + 1}</sub> = {zJednostka(q.omega, 'rad/s')}</span> : rezonans ?? (najdalsza ? <>Masa {najdalsza.masa + 1} wychyla się o <span className={css.liczba}>{zJednostka(1000 * najdalsza.metry, 'mm')}</span></> : null)}
       </h1>
       {q ? <p>To {W4(doCyfr(q.omega / 2 / Math.PI, 3))} Hz. Na ekranie {W4(doCyfr(zwolnienie(q.omega), 2))} razy wolniej.</p> : stoi ? <p>W tę stronę konstrukcja nie może się tu wygiąć. Przesuń siłę albo zmień jej kierunek.</p> : <OpisRezonansu o={o} ocena={najblizsza} strefa={strefa} />}
       <Przyciski>
@@ -96,7 +97,7 @@ function DaneDrgan({ masy, d, w, wynik }: { masy: readonly Masa[]; d: Policzone 
   const dodaj = () => {
     // Nowa masa staje tam, gdzie jeszcze żadnej nie ma: w połowie pierwszego wolnego pręta albo w jego ćwiartce.
     const wolny = wynik.model.prety.find((p) => !masy.some((m) => 'pret' in m.punkt && m.punkt.pret === p.dane.id));
-    const p = wolny ?? wynik.model.prety[0]!;
+    const p = wolny ?? wymagane(wynik.model.prety[0], 'pręt');
     zmien([...masy, { punkt: { pret: p.dane.id, x: Math.round(20 * p.L * (wolny ? 0.5 : 0.25)) / 20 }, m: 200 }]);
   };
   const razem = masy.reduce((s, m) => s + m.m, 0);

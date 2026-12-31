@@ -9,6 +9,7 @@ import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { linia, pole, przekroczenia, sciezkaPrzekroczenia, type Skala } from '../wykresy/sciezki.ts';
 import { sciezkaWOsi } from '../wykresy/podporowe.ts';
 import css from './obwiednia.module.css';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   analiza: Analiza;
@@ -45,8 +46,8 @@ export function Obwiednia({ analiza, r, x, szerokosc, pas, wskazana, ciagniety }
     { strona: 'gora', znak: -1, M: Mmin, R: MRdGora },
   ] as const;
   const brak = strony.flatMap(({ znak, M, R, strona }) => przekroczenia(xs, M, R, znak).map((p) => ({ ...p, znak, strona })));
-  const najgorsze = brak.flatMap((p) => p.skutek.map(([gdzie, e], i) => ({ x: gdzie, ile: Math.abs(e) - Math.abs(p.granica[i]![1]), M: e, znak: p.znak }))).reduce<{ x: number; ile: number; M: number; znak: number } | null>((a, b) => (!a || b.ile > a.ile ? b : a), null);
-  const [od, doo] = [x(xs[0]!), x(xs.at(-1)!)];
+  const najgorsze = brak.flatMap((p) => p.skutek.map(([gdzie, e], i) => ({ x: gdzie, ile: Math.abs(e) - Math.abs(wymagane(p.granica[i], 'granica')[1]), M: e, znak: p.znak }))).reduce<{ x: number; ile: number; M: number; znak: number } | null>((a, b) => (!a || b.ile > a.ile ? b : a), null);
+  const [od, doo] = [x(element(xs, 0)), x(wymagane(xs.at(-1), 'położenie'))];
   return (
     <g className={css.obwiednia}>
       <path className={css.wypelnienie} d={pole(xs, sgn.Mmax, sgn.Mmin, x, y)} />
@@ -58,7 +59,7 @@ export function Obwiednia({ analiza, r, x, szerokosc, pas, wskazana, ciagniety }
       <path className={css.wOsi} d={sciezkaWOsi({ x: xs, nadPodporami: sgn.nadPodporami }, x, y)} />
       <Momenty analiza={analiza} x={x} y={y} />
       <Poziomy r={r} x={x} y={y} szerokosc={szerokosc} />
-      {r.konce.map((k) => <Punkt key={`${k.indeksGrupy}/${k.koniec}`} k={k} x={x} y={y} L={xs.at(-1)!} szerokosc={szerokosc} wskazany={wskazana === k.indeksGrupy} ciagniety={ciagniety} />)}
+      {r.konce.map((k) => <Punkt key={`${k.indeksGrupy}/${k.koniec}`} k={k} x={x} y={y} L={wymagane(xs.at(-1), 'położenie')} szerokosc={szerokosc} wskazany={wskazana === k.indeksGrupy} ciagniety={ciagniety} />)}
       {najgorsze ? <Brakuje n={najgorsze} x={x} y={y} szerokosc={szerokosc} /> : null}
     </g>
   );
@@ -89,17 +90,17 @@ function Poziomy({ r, x, y, szerokosc }: { r: Rozrysowanie; x: (m: number) => nu
 function Momenty({ analiza: { x: xs, sgn, reakcje }, x, y }: { analiza: Analiza; x: (m: number) => number; y: Skala }) {
   const podpory = [...reakcje.sgn].map((r) => r.x).sort((a, b) => a - b);
   const miejsca = [
-    ...podpory.slice(1).map((b, i) => ({ od: podpory[i]!, do: b, t: sgn.Mmax, znak: 1 as const })),
+    ...podpory.slice(1).map((b, i) => ({ od: wymagane(podpory[i], 'podpora'), do: b, t: sgn.Mmax, znak: 1 as const })),
     ...podpory.map((p) => ({ od: p, do: p, t: sgn.Mmin, znak: -1 as const })),
   ];
   const najwiekszy = Math.max(...sgn.Mmax, ...sgn.Mmin.map((v) => -v));
   return miejsca.map(({ od, do: doo, t, znak }) => {
     let i = -1;
-    xs.forEach((v, k) => { if (v >= od - 1e-9 && v <= doo + 1e-9 && (i < 0 || znak * t[k]! > znak * t[i]! * (1 + 1e-9))) i = k; });
-    const M = t[i]! * znak;
+    xs.forEach((v, k) => { if (v >= od - 1e-9 && v <= doo + 1e-9 && (i < 0 || znak * wymagane(t[k], 'wartość') > znak * wymagane(t[i], 'wartość') * (1 + 1e-9))) i = k; });
+    const M = wymagane(t[i], 'wartość') * znak;
     // Moment dużo mniejszy od największego nie ma w obwiedni miejsca na liczbę.
     if (M < 0.15 * najwiekszy) return null;
-    return <text key={`${od}/${znak}`} className={css.szczyt} x={x(xs[i]!)} y={y(t[i]!) + (znak > 0 ? -7 : 16)}>{liczba(M, 'moment')}</text>;
+    return <text key={`${od}/${znak}`} className={css.szczyt} x={x(element(xs, i))} y={y(wymagane(t[i], 'wartość')) + (znak > 0 ? -7 : 16)}>{liczba(M, 'moment')}</text>;
   });
 }
 

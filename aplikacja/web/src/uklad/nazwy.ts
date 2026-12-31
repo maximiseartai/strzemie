@@ -21,6 +21,8 @@ const NAJWIECEJ_WEZLOW = 80;
 
 const NAD_WEZLEM = 15;
 
+const CORAZ_DALEJ_PX = [4, 8, 12, 16, 20, 24, 28, 32, 36, 40] as const;
+
 const STRONY = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]] as const;
 
 function przecina([ax, ay]: Px, [bx, by]: Px, { x0, y0, x1, y1 }: PoleTekstu): boolean {
@@ -42,14 +44,26 @@ function przecina([ax, ay]: Px, [bx, by]: Px, { x0, y0, x1, y1 }: PoleTekstu): b
 
 const wokol = ([x, y]: Px, bok: number, gora = bok, dol = bok): PoleTekstu => ({ x0: x - bok, x1: x + bok, y0: y - gora, y1: y + dol });
 
-function przyWezle([x, y]: Px, [wPrawo, wDol]: (typeof STRONY)[number], ileLiter: number): PoleTekstu {
+interface PrzyWezle {
+  readonly wezel: Px;
+  readonly strona: (typeof STRONY)[number];
+  readonly ileLiter: number;
+  readonly dalej: number;
+}
+
+function przyWezle({ wezel: [x, y], strona: [wPrawo, wDol], ileLiter, dalej }: PrzyWezle): PoleTekstu {
   const szer = LITERA.szer * ileLiter;
-  const x0 = wPrawo === 0 ? x - szer / 2 : wPrawo > 0 ? x + OD_WEZLA.x : x - OD_WEZLA.x - szer;
-  const pionowo = wPrawo === 0 ? NAD_WEZLEM : OD_WEZLA.y;
+  const wBok = OD_WEZLA.x + dalej;
+  const x0 = wPrawo === 0 ? x - szer / 2 : wPrawo > 0 ? x + wBok : x - wBok - szer;
+  const pionowo = (wPrawo === 0 ? NAD_WEZLEM : OD_WEZLA.y) + dalej;
   const y0 = wDol > 0 ? y + pionowo : y - pionowo - LITERA.wys;
 
   return { x0, x1: x0 + szer, y0, y1: y0 + LITERA.wys };
 }
+
+type Ocena = (pole: PoleTekstu) => boolean;
+
+const miejsceKoniecznejLitery = (miejsca: readonly PoleTekstu[], { wolne, czytelne }: { readonly wolne: Ocena; readonly czytelne: Ocena }): PoleTekstu | null => miejsca.find(wolne) ?? miejsca.find(czytelne) ?? miejsca[0] ?? null;
 
 export function nazwyWezlow(u: Uklad, k: Kamera, r: Rozmieszczenie, zawsze: ReadonlySet<string>, zajete: readonly PoleTekstu[] = []): NazwaWezla[] {
   const opisywane = u.wezly.length > NAJWIECEJ_WEZLOW ? u.wezly.filter((w) => zawsze.has(w.id)) : u.wezly;
@@ -71,9 +85,11 @@ export function nazwyWezlow(u: Uklad, k: Kamera, r: Rozmieszczenie, zawsze: Read
 
     if (opisane.some((q) => Math.hypot(q[0] - x, q[1] - y) < PROMIEN_WEZLA)) return [];
 
-    const miejsca = STRONY.map((strona) => przyWezle([x, y], strona, id.length));
-    const wolne = miejsca.find((m) => !przeszkody.some((p) => poleNachodzi(m, p)) && !prety.some(([a, b]) => przecina(a, b, m)));
-    const pole = wolne ?? (zawsze.has(id) ? miejsca[0]! : null);
+    const wOdleglosci = (dalej: number): PoleTekstu[] => STRONY.map((strona) => przyWezle({ wezel: [x, y], strona, ileLiter: id.length, dalej }));
+    const czytelne = (m: PoleTekstu): boolean => !przeszkody.some((p) => poleNachodzi(m, p));
+    const wolne = (m: PoleTekstu): boolean => czytelne(m) && !prety.some(([a, b]) => przecina(a, b, m));
+    const obok = wOdleglosci(0);
+    const pole = obok.find(wolne) ?? (zawsze.has(id) ? miejsceKoniecznejLitery([...obok, ...CORAZ_DALEJ_PX.flatMap(wOdleglosci)], { wolne, czytelne }) : null);
 
     if (!pole) return [];
 

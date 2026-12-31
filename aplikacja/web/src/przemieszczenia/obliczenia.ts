@@ -6,11 +6,10 @@ import { jestKratownica, ostrzezenia, osOdksztalcona, policzBezOstrzezen, policz
 import {
   dzialaPrzyczyna, kierunkiPunktu, odPrzyczyn, PRZYCZYNY, rodzajKierunku, symbole, sztywnoscPorownawcza, wedlugPrzyczyn, type Kierunek, type LiterySztywnosci, type Przyczyna, type Punkt,
 } from '@strzemie/metody';
-import type { BelkaAlboUklad } from '../stan/dokument.ts';
-import { useProjekt } from '../stan/projekt.ts';
-import { useUklad } from '../stan/uklad.ts';
-import { usePrzemieszczenia, type Przyczyny } from './stan.ts';
-import { PRZYKLADY, zadanieZ, zlozUklad, type Zadanie } from './zadania.ts';
+import { useMoje } from './moje.ts';
+import { kopiaZ, usePrzemieszczenia, type Przyczyny } from './stan.ts';
+import { zadanieZeZrodla, zlozUklad, type Zadanie } from './zadania.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Podstawa {
   zadanie: Zadanie;
@@ -28,20 +27,10 @@ export interface Podstawa {
   litery: LiterySztywnosci;
 }
 
-/** To, co jest otwarte w programie: belka albo konstrukcja z prętów. Pręt otwarty jak belka jest belką. */
-export function useMoje(): BelkaAlboUklad {
-  const projekt = useProjekt((s) => s.projekt);
-  return useUklad((s) => (s.uklad && !s.pret ? s.uklad : null)) ?? projekt;
-}
-
 export function usePodstawa(): Podstawa {
   const moje = useMoje();
-  const { zrodlo, kopia, zBelki, wybrana, sztywnosc } = usePrzemieszczenia(useShallow((s) => ({ zrodlo: s.zrodlo, kopia: s.kopia, zBelki: s.zBelki, wybrana: s.przyczyny, sztywnosc: symbole(s.oznaczenia).sztywnosc })));
-  const zadanie = useMemo((): Zadanie => {
-    // Kopia belki żyje tak długo jak belka, z której powstała.
-    if (kopia && (zrodlo !== 'moja' || zBelki === moje)) return kopia;
-    return zrodlo === 'moja' ? zadanieZ(moje) : { uklad: PRZYKLADY[zrodlo].uklad(), temperatury: null };
-  }, [kopia, zBelki, zrodlo, moje]);
+  const { zrodlo, kopia, wybrana, sztywnosc } = usePrzemieszczenia(useShallow((s) => ({ zrodlo: s.zrodlo, kopia: kopiaZ(s, moje), wybrana: s.przyczyny, sztywnosc: symbole(s.oznaczenia).sztywnosc })));
+  const zadanie = useMemo((): Zadanie => kopia ?? zadanieZeZrodla(zrodlo, moje), [kopia, zrodlo, moje]);
   const policzone = useMemo(() => {
     const uklad = wedlugPrzyczyn(zlozUklad(zadanie));
     const wynik = policzUklad(uklad);
@@ -59,21 +48,28 @@ export function useStartowyPunkt(): ReturnType<typeof najdalej> | null {
   const moje = useMoje();
   const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
   return useMemo(() => {
-    const wynik = policzBezOstrzezen(wedlugPrzyczyn(zrodlo === 'moja' ? zadanieZ(moje).uklad : PRZYKLADY[zrodlo].uklad()));
+    const wynik = policzBezOstrzezen(wedlugPrzyczyn(zadanieZeZrodla(zrodlo, moje).uklad));
     return wynik.ok ? najdalej(wynik) : null;
   }, [zrodlo, moje]);
+}
+
+interface NajdalejOdMiejsca {
+  readonly d: number;
+  readonly punkt: Punkt;
+  readonly x: number;
+  readonly y: number;
 }
 
 /** Miejsce, które od wszystkich przyczyn rusza się najbardziej, i składowa, która tam przeważa. */
 export function najdalej(wynik: Policzony): { punkt: Punkt; kierunek: Kierunek } {
   const { stan } = odPrzyczyn(wynik, PRZYCZYNY);
   const { uklad } = wynik.model;
-  let naj = { d: -1, punkt: { wezel: uklad.wezly[0]!.id } as Punkt, x: 0, y: 0 };
+  let naj: NajdalejOdMiejsca = { d: -1, punkt: { wezel: wymagane(uklad.wezly[0], 'węzeł').id }, x: 0, y: 0 };
   const kratownica = jestKratownica(wynik);
   wynik.model.prety.forEach((p, nr) => {
     const t = osOdksztalcona(wynik, stan, nr, 10);
     for (let i = 0; i <= 10; i++) {
-      const [x, y] = [t[3 * i]!, t[3 * i + 1]!];
+      const [x, y] = [wymagane(t[3 * i], 'wartość'), wymagane(t[3 * i + 1], 'wartość')];
       const koniec = i === 0 ? p.dane.od : i === 10 ? p.dane.do : null;
       if (kratownica && koniec === null) continue;
       // Równe przesunięcia rozstrzyga węzeł, bo tam zwykle pyta zadanie.
@@ -93,5 +89,5 @@ export function wybranyPunkt(wynik: Policzony, punkt: Punkt | null, kierunek: Ki
   const mozliwe = kierunkiPunktu(uklad, p);
   // Kto patrzył na obrót, w przegubie dostaje obrót pierwszej strony, a poza nim znowu zwykły.
   const taSama = kierunek && (mozliwe.includes(kierunek) ? kierunek : mozliwe.find((k) => rodzajKierunku(k) === rodzajKierunku(kierunek)));
-  return { punkt: p, kierunek: taSama ?? (mozliwe.includes(naj.kierunek) ? naj.kierunek : mozliwe[0]!) };
+  return { punkt: p, kierunek: taSama ?? (mozliwe.includes(naj.kierunek) ? naj.kierunek : wymagane(mozliwe[0], 'możliwa wartość')) };
 }

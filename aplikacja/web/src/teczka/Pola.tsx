@@ -7,8 +7,9 @@ import { edytuj, zmienRaz } from '../dane/edycja.ts';
 import { SREDNICE } from '../dane/opisy.ts';
 import { Liczba, Pole } from '../dane/pola.tsx';
 import { liczba, zapis } from '../format.ts';
-import { useProjekt } from '../stan/projekt.ts';
-import { zamknijPret } from '../stan/uklad.ts';
+import { suwak } from '../gest/bez-ruchu.ts';
+import { useProjekt, zakonczGest } from '../stan/projekt.ts';
+import { zamknijElement } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Dodaj, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { ZnakRzutu } from '../ui/znaki.tsx';
@@ -20,7 +21,7 @@ export function ZRzutu() {
   return (
     <>
       <p>Długość i podpory wynikają z linii na rzucie.</p>
-      <Przyciski><Przycisk znak={ZnakRzutu} onClick={() => { zamknijPret(); useWidok.setState({ widok: 'rzut' }); }}>Zmień na rzucie</Przycisk></Przyciski>
+      <Przyciski><Przycisk znak={ZnakRzutu} onClick={() => { zamknijElement(); useWidok.setState({ widok: 'rzut' }); }}>Zmień na rzucie</Przycisk></Przyciski>
     </>
   );
 }
@@ -106,7 +107,7 @@ function Rozstaw({ nazwa, srednica, rozstaw, max, onSrednica, onRozstaw, onUsun 
       </div>
       <input
         className={css.suwak} type="range" min={70} max={max} step={10} value={Math.min(rozstaw, max)} aria-label={`${nazwa}, rozstaw, mm`} aria-valuetext={`co ${rozstaw} mm`}
-        onChange={(e) => onRozstaw(Number(e.target.value))} onPointerUp={() => useProjekt.setState({ gest: null })} onKeyUp={() => useProjekt.setState({ gest: null })}
+        onChange={(e) => onRozstaw(Number(e.target.value))} onPointerDown={suwak(zakonczGest, zakonczGest)} onKeyUp={zakonczGest}
       />
     </li>
   );

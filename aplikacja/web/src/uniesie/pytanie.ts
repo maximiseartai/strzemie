@@ -1,5 +1,6 @@
 /** Pytanie zadane zwykłymi słowami zamienione na pytanie do silnika. */
 import type { Niewiadoma, Pochodzenie, Projekt, Pytanie } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type Miejsce = 'belka' | 'strop' | 'punkt';
 export type Kategoria = NonNullable<Extract<Pochodzenie, { rodzaj: 'uzytkowe' }>['kategoria']>;
@@ -55,9 +56,9 @@ export function polozenie(s: StanPytania, p: Projekt): number {
   const { dlugosc: L, podpory } = p.belka;
   if (s.x !== null) return Math.min(s.x, L);
   const wolny = balkon(p);
-  if (wolny) return wolny.od === 0 && podpory[0]!.x > 0 ? 0 : wolny.do;
+  if (wolny) return wolny.od === 0 && wymagane(podpory[0], 'podpora').x > 0 ? 0 : wolny.do;
   const x = podpory.map((q) => q.x).sort((a, b) => a - b);
-  const przesla = x.slice(1).map((b, i) => ({ od: x[i]!, do: b }));
+  const przesla = x.slice(1).map((b, i) => ({ od: wymagane(x[i], 'wartość'), do: b }));
   const { od, do: dokad } = przesla.reduce((a, b) => (b.do - b.od > a.do - a.od ? b : a), { od: 0, do: przesla.length > 0 ? 0 : L });
   return Math.round(50 * (od + dokad)) / 100;
 }

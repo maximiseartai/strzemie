@@ -1,13 +1,17 @@
 /** Wspólny kursor x: linia, znacznik z klawiaturą i wskazywanie myszą lub palcem. Używają go schemat i wykresy. */
-import { useRef, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { useSyncExternalStore, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { Pin } from 'lucide-react';
 import { zJednostka } from '../format.ts';
+import { najechanie } from '../gest/najechanie.ts';
+import { nieZDymka } from '../gest/tutaj.ts';
+import { chwyc } from '../gest/w-reku.ts';
 import type { OsX } from '../os-x.ts';
 import { useXPrzekroju } from '../stan/analiza.ts';
 import { przypnijX, useWidok, wskazX } from '../stan/widok.ts';
 import { NAJWEZSZY_PROGRAM } from './najwezszy-program.ts';
 import { REM } from './rem.ts';
 import css from './kursor.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Ruch krótszy niż tyle pikseli to kliknięcie. */
 export const PROG_RUCHU = 3;
@@ -49,6 +53,8 @@ export function miejsceKursora(os: OsX, px: number, magnesy: readonly number[]):
   return najblizszy ?? Math.min(Math.round(os.doX(px) * 100) / 100, os.L);
 }
 
+const naRysunku = (e: PointerEvent): boolean => nieZDymka(e) && e.target instanceof Element && e.target.closest('button') === null;
+
 /**
  * Najechanie wskazuje miejsce, klik przypina, klik w przypięte miejsce odpina, przeciągnięcie przesuwa przypięty kursor.
  * `obszar` to element, którego lewa krawędź jest początkiem osi. `onKlik` zastępuje przypinanie.
@@ -57,45 +63,38 @@ export function useWskazywanie(
   os: OsX, obszar: RefObject<Element | null>, magnesy: readonly number[], znacznik: RefObject<HTMLElement | null>,
   onKlik?: (x: number) => void,
 ) {
-  const nacisk = useRef<{ id: number; px: number; ciagnie: boolean } | null>(null);
-  const pxMyszy = (e: PointerEvent) => e.clientX - obszar.current!.getBoundingClientRect().left;
+  const miejsce = (e: Pick<PointerEvent, 'clientX'>): number => miejsceKursora(os, pxMyszy(e), magnesy);
+  const pxMyszy = (e: Pick<PointerEvent, 'clientX'>): number => e.clientX - wymagane(obszar.current, 'element strony').getBoundingClientRect().left;
+
+  const przypnijAlboOdepnij = (e: Pick<PointerEvent, 'clientX'>): void => {
+    const { xPrzypiety } = useWidok.getState();
+    przypnijX(xPrzypiety !== null && Math.abs(os.doPx(xPrzypiety) - pxMyszy(e)) <= MAGNES_PX ? null : miejsce(e));
+  };
+
   return {
+    ...najechanie((e) => {
+      if (!naRysunku(e)) return;
+      e.stopPropagation();
+      wskazX(miejsce(e));
+    }, () => wskazX(null)),
     onPointerDown(e: PointerEvent) {
-      if (e.button !== 0 || !e.isPrimary) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      nacisk.current = { id: e.pointerId, px: e.clientX, ciagnie: false };
-      znacznik.current?.focus({ preventScroll: true });
-    },
-    onPointerMove(e: PointerEvent) {
-      const n = nacisk.current;
-      if (!n) {
-        if (e.pointerType !== 'touch') wskazX(miejsceKursora(os, pxMyszy(e), magnesy));
-        return;
-      }
-      if (e.pointerId !== n.id || (!n.ciagnie && Math.abs(e.clientX - n.px) < PROG_RUCHU)) return;
-      n.ciagnie = true;
-      przypnijX(miejsceKursora(os, pxMyszy(e), magnesy));
-      wskazX(null);
-    },
-    onPointerUp(e: PointerEvent) {
-      const n = nacisk.current;
-      if (e.pointerId !== n?.id) return;
-      nacisk.current = null;
-      if (n.ciagnie) return;
+      if (e.button !== 0 || !e.isPrimary || !naRysunku(e)) return;
       const { xPrzypiety } = useWidok.getState();
-      const px = pxMyszy(e);
-      if (onKlik) {
-        onKlik(miejsceKursora(os, px, magnesy));
-        return;
-      }
-      const wPrzypiete = xPrzypiety !== null && Math.abs(os.doPx(xPrzypiety) - px) <= MAGNES_PX;
-      przypnijX(wPrzypiete ? null : miejsceKursora(os, px, magnesy));
-    },
-    onPointerCancel() {
-      nacisk.current = null;
-    },
-    onPointerLeave() {
-      if (!nacisk.current) wskazX(null);
+      znacznik.current?.focus({ preventScroll: true });
+
+      chwyc(e.nativeEvent, e.currentTarget, 'kursor', () => ({
+        rusz: (r) => {
+          przypnijX(miejsce(r));
+          wskazX(null);
+        },
+        pusc: (r, ruszyl) => {
+          if (ruszyl) return;
+
+          if (onKlik) onKlik(miejsce(r));
+          else przypnijAlboOdepnij(r);
+        },
+        odwolaj: () => przypnijX(xPrzypiety),
+      }));
     },
     // Domyślne naciśnięcie myszy zabrałoby fokus znacznikowi i zaznaczało tekst podpisów.
     onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault(),

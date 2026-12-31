@@ -146,7 +146,7 @@ export function wymiarujZginanie(
 
   const fc = beton.eta * fcd(model, kroki);
   const fy = fyd(model, kroki);
-  opiszZwezenie(sekcja, strona, kroki);
+  opiszZwezenie(sekcja, strona, kroki, model);
   const NAZWY: Record<string, string> = { 'f_{cd}': 'Wytrzymałość obliczeniowa betonu', 'f_{yd}': 'Granica plastyczności stali', 'b_{eff}': 'Szerokość współpracująca' };
   for (const k of kroki) k.nazwa = NAZWY[k.symbol]!;
 
@@ -288,7 +288,7 @@ export function wymiarujZginanie(
   }
   const min = minimum;
   const zPolka: Krok[] = [];
-  opiszPolke(min.polka, zPolka);
+  opiszPolke(min.polka, zPolka, model);
   kroki.push(...zPolka.map((k) => ({ ...k, nazwa: 'Szerokość współpracująca rozciąganej półki' })));
   dodaj('A_{s,min}', 'Zbrojenie minimalne', AsMin > r.As1 ? 'Większe od potrzebnego na moment, więc to ono decyduje. Bez niego belka pękłaby nagle przy pierwszej rysie.' : 'Mniejsze od potrzebnego na moment, więc nie decyduje.', cm2(AsMin), 'cm²',
     String.raw`A_{s,min} = \max(0{,}26 \cdot \frac{f_{ctm}}{f_{yk}}; 0{,}0013) \cdot b_t \cdot d`,

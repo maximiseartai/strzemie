@@ -2,6 +2,7 @@
 import { DOMYSLNE, oparta, trzyma, trzymaWBok, type Analiza, type IdStanu, type Podpora, type Projekt, type ZakresReakcji } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
 import type { Rzut } from '@strzemie/edycja/kierunki';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type StanReakcji = Exclude<IdStanu, 'teraz'>;
 
@@ -52,7 +53,7 @@ const SKLADOWE: readonly SkladowaReakcji[] = [
 
 /** Te, które widać na rysunku samej podpory. Litery jak na wykładzie. */
 export const SKLADOWE_PODPORY = [
-  { ...SKLADOWE[0]!, litera: 'V' }, { ...SKLADOWE[4]!, litera: 'H' }, { ...SKLADOWE[1]!, litera: 'M' },
+  { ...wymagane(SKLADOWE[0], 'składowa'), litera: 'V' }, { ...wymagane(SKLADOWE[4], 'składowa'), litera: 'H' }, { ...wymagane(SKLADOWE[1], 'składowa'), litera: 'M' },
 ] as const satisfies readonly (SkladowaReakcji & { litera: string })[];
 
 export function skrajne(z: ZakresReakcji, { klucz }: SkladowaReakcji): readonly [min: number, max: number] {

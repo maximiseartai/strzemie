@@ -4,14 +4,16 @@
  */
 import { analizuj, analizujPlyte, obieMetody, poleKola, projektPlyty, type GrupaPretow, type ObieMetody, type Plyta, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
-  bezPretowPlyty, dlugoscPlyty, ileSztuk, maPierwszeZbrojenie, nazwaElementu, plytaZOdpornoscia, policzSily, projektZSilami, rzutTeczki, silySztuki, ustawGrubosc, zeStropu, type Element, type Sily, type SkrotWyniku, type Teczka,
+  bezPretowPlyty, dlugoscPlyty, ileSztuk, maPierwszeZbrojenie, nazwaElementu, plytaZOdpornoscia, projektZSilami, rzutTeczki, silySztuki, ustawGrubosc, zeStropu, type Element, type Sily, type SkrotWyniku, type Teczka,
 } from '@strzemie/strop';
 import { liczba, zJednostka } from '../format.ts';
-import { useTeczka, zakonczPraceWElemencie, zmienTeczke } from '../stan/teczka.ts';
-import { otworzPret, PRACA_W_BELCE, type InnaGrupa, type OtwartyPret } from '../stan/uklad.ts';
+import { oknoNa, type Okno } from '../stan/kroki.ts';
+import { krokiTeczki, useTeczka } from '../stan/teczka.ts';
+import type { InnaGrupa, OtwartyPret } from '../stan/uklad.ts';
 import type { GrupaDanych } from '../stan/widok.ts';
 import { rozdzialyBelkiStropu } from '../opis/z-pozycji.ts';
 import { nazwaSztuki } from './opisy.ts';
+import { silyStropu } from './stan.ts';
 import { slupyPodBelka } from './sasiedzi.ts';
 import { GruboscPlyty, PretyPlyty, ZRzutu } from './Pola.tsx';
 
@@ -56,9 +58,18 @@ function analizaPasma(p: Projekt): ReturnType<typeof analizujPlyte> {
 }
 
 /** W metrze mieści się na przykład 5,26 pręta, a próba zna tylko całe. Dostają więc taką średnicę, żeby pole stali się zgadzało. */
-const doProbyPlyty = (p: Projekt): Projekt => ({
+const zCalychPretow = (p: Projekt): Projekt => ({
   ...p, zbrojenie: { ...p.zbrojenie, prety: (p as PasmoPlyty).zbrojenie.prety.map((g) => ({ ...g, srednica: Math.sqrt((4 * ((poleKola(g.srednica) * 1000) / g.rozstaw / g.liczba)) / Math.PI) })) },
 });
+
+const doZbadania = new WeakMap<Projekt, Projekt>();
+
+function doProbyPlyty(p: Projekt): Projekt {
+  const znana = doZbadania.get(p) ?? zCalychPretow(p);
+  doZbadania.set(p, znana);
+
+  return znana;
+}
 
 export const opisPretowPlyty = (p: Projekt): string => {
   const grupy = (p as PasmoPlyty).zbrojenie.prety.map((g) => `⌀${liczba(g.srednica, 'wymiar')} co ${liczba(g.rozstaw, 'wymiar')}`);
@@ -102,24 +113,23 @@ function podmien(t: Teczka, e: Element): Teczka {
   const zPolkami = e.rodzaj === 'plyta' ? ustawGrubosc(t, e.id, e.plyta.grubosc) : t;
   return { ...zPolkami, elementy: zPolkami.elementy.map((q) => (q.id === e.id ? e : q)) };
 }
-/**
- * Wpisuje element do otwartego stropu i oddaje ten strop. Cała praca w elemencie to jeden krok cofania, a kto wszystko w niej cofnął, dostaje strop
- * sprzed niej, ten sam obiekt. Nazwę stropu da się w tym czasie zmienić, więc bierzemy ją z tego, co jest teraz.
- */
-export function wpisz(t0: Teczka, e: Element): Teczka {
-  zmienTeczke((t) => (t.nazwa === t0.nazwa && t0.elementy.includes(e) ? t0 : podmien(t, e)), PRACA_W_BELCE);
-  return useTeczka.getState().teczka!;
-}
+export const zElementem = (t: Teczka, e: Element | undefined): Teczka => (e ? podmien(t, e) : t);
+
+export const oknoBelki = (id: string, nr: number): Okno<Projekt> => oknoNa(krokiTeczki, {
+  widok: (t) => belkaElementu(t, silyStropu(t), id, nr),
+  wpisz: (t, przed, po) => {
+    const e = t.elementy.find((q) => q.id === id);
+
+    return zElementem(t, e && poZmianach(e, przed, po, rzutTeczki(t) !== null));
+  },
+});
 
 /** Jedno zdanie o tym, którą sztukę widać. */
 export const ktoraSztuka = (e: Element, ktora: 'najgorsza' | 'wskazana'): string => (ileSztuk(e) > 1 ? `${ktora === 'najgorsza' ? 'Najbardziej obciążona' : 'Jedna'} z ${ileSztuk(e)} takich samych sztuk.` : '');
 
-/** To, co w otwartej belce należy do stropu, więc po każdej zmianie wraca z niego. */
-const zeStropuWBelce = ({ obciazenia, belka, ciezarWlasny, zbrojenie: { polki }, pozar }: Projekt) => [obciazenia, belka, ciezarWlasny, polki?.zginaniePlyty, pozar?.wymagana];
-
 function szerokoscPasma(id: string, nr: number): number {
   const t = useTeczka.getState().teczka!;
-  const sily = policzSily(t);
+  const sily = silyStropu(t);
   const sztuka = silySztuki(sily, id, nr);
 
   return sztuka && sily.ok ? dlugoscPlyty(sztuka, sily) : 1;
@@ -128,8 +138,8 @@ function szerokoscPasma(id: string, nr: number): number {
 /** @param ktora która sztuka z kilku: ta, która dostaje najwięcej, albo ta, którą ktoś wskazał */
 export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgorsza' | 'wskazana'): OtwartyPret | null {
   const e0 = t0.elementy.find((e) => e.id === id);
-  const poczatek = belkaElementu(t0, policzSily(t0), id, nr);
-  if (!e0 || !poczatek) return null;
+  const belka = belkaElementu(t0, silyStropu(t0), id, nr);
+  if (!e0 || !belka) return null;
   const plyta = e0.rodzaj === 'plyta';
   const zRzutu = rzutTeczki(t0) !== null;
   const nadNim = [...new Set(t0.polaczenia.filter((p) => p.do.element === id).map((p) => p.z.element))].map((q) => nazwaElementu(t0.elementy.find((e) => e.id === q)!));
@@ -141,21 +151,10 @@ export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgo
     ...(plyta && { przekroj: { streszczenie: (p: Projekt) => zJednostka(p.przekroj.h, 'wymiar'), Tresc: GruboscPlyty }, zbrojenie: { streszczenie: opisPretowPlyty, Tresc: PretyPlyty } }),
   };
   return {
-    element: { id, nr }, nazwa: nazwaSztuki(t0, id, nr), poczatek, zamknij: zakonczPraceWElemencie,
-    otworzPonownie: () => {
-      const { teczka } = useTeczka.getState();
-      const otwarty = teczka && otwartyElement(teczka, id, nr, ktora);
-
-      if (otwarty) otworzPret(otwarty);
-    },
-    przyjmij: (belka) => {
-      const nowa = wpisz(t0, poZmianach(e0, poczatek, belka, zRzutu));
-      const zSilami = nowa === t0 ? poczatek : belkaElementu(nowa, policzSily(nowa), id, nr);
-      return !zSilami || rowne(zeStropuWBelce(zSilami), zeStropuWBelce(belka)) ? belka : zSilami;
-    },
+    element: { id, nr }, nazwa: nazwaSztuki(t0, id, nr),
     czym: plyta ? 'pasmo' : 'belka', policz: plyta ? analizaPasma : (p) => analizuj(p), slupy, grupy, doProby: plyta ? doProbyPlyty : (p) => p, ...(plyta && { bezObciazen: NIE_NA_PLYCIE }),
     przyklad: (p) => !plyta && maPierwszeZbrojenie(p),
-    zPretamiPlyty: e0.rodzaj === 'belka' && poczatek.zbrojenie.polki?.zginaniePlyty !== e0.projekt.zbrojenie.polki?.zginaniePlyty,
+    zPretamiPlyty: e0.rodzaj === 'belka' && belka.zbrojenie.polki?.zginaniePlyty !== e0.projekt.zbrojenie.polki?.zginaniePlyty,
     uwaga: [ktoraSztuka(e0, ktora), skad].filter(Boolean).join(' '),
     rozdzialy: (wynik) => rozdzialyBelkiStropu(useTeczka.getState().teczka ?? t0, id, nr, wynik),
     ...(plyta && { szerokoscPlyty: () => szerokoscPasma(id, nr) }),
