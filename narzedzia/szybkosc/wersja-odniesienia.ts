@@ -47,7 +47,7 @@ function podlaczZaleznosci(katalog: string): void {
 }
 
 function dopiszBrakujacePliki(katalog: string): void {
-  for (const plik of globSync('pakiety/*/testy/**/*.{ts,json}')) {
+  for (const plik of globSync(['pakiety/*/testy/**/*.{ts,json}', 'aplikacja/web/testy/**/*.{ts,json}'])) {
     if (!existsSync(join(katalog, plik))) {
       cpSync(plik, join(katalog, plik), { recursive: true });
     }
@@ -65,7 +65,7 @@ export function przygotujWersje(commit: string): string {
 
   const archiwum = join(katalog, 'zrodla.tar');
 
-  git('archive', '--output', archiwum, commit, 'pakiety', 'package.json', PLIK_ZALEZNOSCI);
+  git('archive', '--output', archiwum, commit, 'pakiety', 'aplikacja/web/src', 'aplikacja/web/testy', 'package.json', PLIK_ZALEZNOSCI);
   execFileSync('tar', ['-xf', archiwum, '-C', katalog]);
 
   if (readFileSync(join(katalog, PLIK_ZALEZNOSCI), 'utf8') === readFileSync(PLIK_ZALEZNOSCI, 'utf8')) {

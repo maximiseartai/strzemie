@@ -1,4 +1,5 @@
 import { PISMO, szerokoscTekstu, type PodpisWMiejscu } from './etykiety.ts';
+import { LICZB_NA_ODCINEK, sasiedztwo, zajeteMiejsca, type Obszar, type Odcinki } from './sasiedztwo.ts';
 
 export type PunktRysunku = readonly [number, number];
 
@@ -12,13 +13,6 @@ export interface PodpisPrzyLinii {
   naOsi: PunktRysunku;
   swojPret: OdcinekRysunku;
   tylkoNaPrecie?: boolean;
-}
-
-interface Prostokat {
-  x0: number;
-  x1: number;
-  y0: number;
-  y1: number;
 }
 
 const ZAPAS = 3;
@@ -43,69 +37,130 @@ const PRZESUNIECIA = NA_ZEWNATRZ.flatMap((dalej) => NA_BOKI.map((bok) => ({ dale
   .filter(({ dalej, bok }) => Math.hypot(dalej, bok) <= NAJDALEJ_OD_SWOJEGO_MIEJSCA)
   .toSorted((a, b) => a.kara - b.kara);
 
-function prostokat({ x, y, tekst, kotwica }: PodpisWMiejscu): Prostokat {
-  const szerokosc = szerokoscTekstu(tekst, PISMO);
+const polePodpisu = (x: number, y: number, szerokosc: number, kotwica: PodpisWMiejscu['kotwica']): Obszar => {
   const x0 = kotwica === 'start' ? x : kotwica === 'end' ? x - szerokosc : x - szerokosc / 2;
 
   return { x0: x0 - ZAPAS, x1: x0 + szerokosc + ZAPAS, y0: y - WYSOKOSC_CYFR - ZAPAS, y1: y + ZAPAS };
-}
+};
 
-const zachodza = (a: Prostokat, b: Prostokat): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+function przecina({ x0, x1, y0, y1 }: Obszar, odcinki: Odcinki, nr: number): boolean {
+  const i = nr * LICZB_NA_ODCINEK;
+  const ax = odcinki[i]!;
+  const ay = odcinki[i + 1]!;
+  const dx = odcinki[i + 2]! - ax;
+  const dy = odcinki[i + 3]! - ay;
+  let wejscie = 0;
+  let wyjscie = 1;
 
-function przecina({ x0, x1, y0, y1 }: Prostokat, [[ax, ay], [bx, by]]: OdcinekRysunku): boolean {
-  let [wejscie, wyjscie] = [0, 1];
+  if (Math.abs(dx) < 1e-9) {
+    if (ax < x0 || ax > x1) return false;
+  } else {
+    const u = (x0 - ax) / dx;
+    const v = (x1 - ax) / dx;
+    wejscie = Math.max(wejscie, Math.min(u, v));
+    wyjscie = Math.min(wyjscie, Math.max(u, v));
+  }
 
-  for (const [p, d, od, dokad] of [[ax, bx - ax, x0, x1], [ay, by - ay, y0, y1]] as const) {
-    if (Math.abs(d) < 1e-9) {
-      if (p < od || p > dokad) return false;
-      continue;
-    }
-
-    const [u, v] = [(od - p) / d, (dokad - p) / d];
-    [wejscie, wyjscie] = [Math.max(wejscie, Math.min(u, v)), Math.min(wyjscie, Math.max(u, v))];
+  if (Math.abs(dy) < 1e-9) {
+    if (ay < y0 || ay > y1) return false;
+  } else {
+    const u = (y0 - ay) / dy;
+    const v = (y1 - ay) / dy;
+    wejscie = Math.max(wejscie, Math.min(u, v));
+    wyjscie = Math.min(wyjscie, Math.max(u, v));
   }
 
   return wejscie < wyjscie;
 }
 
-const strona = ([[ax, ay], [bx, by]]: OdcinekRysunku, [x, y]: PunktRysunku): number => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
+const strona = (ax: number, ay: number, bx: number, by: number, x: number, y: number): number => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
 
-const przecinajaSie = (a: OdcinekRysunku, b: OdcinekRysunku): boolean => strona(a, b[0]) * strona(a, b[1]) < 0 && strona(b, a[0]) * strona(b, a[1]) < 0;
+function przecinajaSie(odcinki: Odcinki, nr: number, [px, py]: PunktRysunku, qx: number, qy: number): boolean {
+  const i = nr * LICZB_NA_ODCINEK;
+  const [ax, ay, bx, by] = [odcinki[i]!, odcinki[i + 1]!, odcinki[i + 2]!, odcinki[i + 3]!];
 
-const srodek = ({ x0, x1, y0, y1 }: Prostokat): PunktRysunku => [(x0 + x1) / 2, (y0 + y1) / 2];
+  return strona(ax, ay, bx, by, px, py) * strona(ax, ay, bx, by, qx, qy) < 0 && strona(px, py, qx, qy, ax, ay) * strona(px, py, qx, qy, bx, by) < 0;
+}
 
-export function rozstawObokLinii(podpisy: readonly PodpisPrzyLinii[], prety: readonly OdcinekRysunku[], wykresy: readonly OdcinekRysunku[], stoja: readonly PodpisWMiejscu[] = []): ReadonlyMap<PodpisWMiejscu, PodpisWMiejscu> {
-  const zajete: Prostokat[] = stoja.map(prostokat);
+const zOdcinkow = (odcinki: readonly OdcinekRysunku[]): Odcinki => Float64Array.from(odcinki.flat(2));
+
+const LICZY_SIE_WYKRESOW = 2;
+
+export function odcinkiKrzywych(krzywe: readonly Float64Array[]): Odcinki {
+  const odcinki = new Float64Array(krzywe.reduce((ile, krzywa) => ile + Math.max(krzywa.length / 2 - 1, 0) * LICZB_NA_ODCINEK, 0));
+  let i = 0;
+
+  for (const krzywa of krzywe) {
+    for (let j = 0; j + 3 < krzywa.length; j += 2) {
+      odcinki[i++] = krzywa[j]!;
+      odcinki[i++] = krzywa[j + 1]!;
+      odcinki[i++] = krzywa[j + 2]!;
+      odcinki[i++] = krzywa[j + 3]!;
+    }
+  }
+
+  return odcinki;
+}
+
+export function rozstawObokLinii(podpisy: readonly PodpisPrzyLinii[], osiePretow: readonly OdcinekRysunku[], wykresy: Odcinki, stoja: readonly PodpisWMiejscu[] = []): ReadonlyMap<PodpisWMiejscu, PodpisWMiejscu> {
+  const zajete = zajeteMiejsca();
   const miejsca = new Map<PodpisWMiejscu, PodpisWMiejscu>();
+  const prety = zOdcinkow(osiePretow);
+  const [obokPretow, obokWykresow] = [sasiedztwo(prety), sasiedztwo(wykresy)];
+
+  for (const { x, y, tekst, kotwica } of stoja) zajete.zajmij(polePodpisu(x, y, szerokoscTekstu(tekst, PISMO), kotwica));
+
+  const zaObcymPretem = (naOsi: PunktRysunku, { x0, x1, y0, y1 }: Obszar, swojPret: OdcinekRysunku): boolean => {
+    const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
+    const droga = { x0: Math.min(naOsi[0], x), x1: Math.max(naOsi[0], x), y0: Math.min(naOsi[1], y), y1: Math.max(naOsi[1], y) };
+
+    return obokPretow.obok(droga, (nr) => osiePretow[nr] !== swojPret && przecinajaSie(prety, nr, naOsi, x, y));
+  };
+
+  const karaZaPrzeciecia = (pole: Obszar): number => {
+    let [przecietych, wykresow] = [0, 0];
+
+    obokPretow.obok(pole, (nr) => {
+      if (przecina(pole, prety, nr)) przecietych++;
+
+      return false;
+    });
+    obokWykresow.obok(pole, (nr) => przecina(pole, wykresy, nr) && ++wykresow === LICZY_SIE_WYKRESOW);
+
+    return PRZECIECIE_PRETA * przecietych + PRZECIECIE_WYKRESU * wykresow;
+  };
 
   for (const { podpis, naZewnatrz: [zx, zy], wzdluz: [wx, wy], naOsi, swojPret, tylkoNaPrecie = false } of podpisy.toSorted((a, b) => b.waga - a.waga)) {
     const [[ax, ay], [bx, by]] = swojPret;
     const najdalejWzdluz = tylkoNaPrecie ? Math.hypot(bx - ax, by - ay) / 2 : Infinity;
-    let najlepszy: { podpis: PodpisWMiejscu; pole: Prostokat; kara: number } | null = null;
+    const szerokosc = szerokoscTekstu(podpis.tekst, PISMO);
+    let najlepszy: { x: number; y: number; pole: Obszar; kara: number } | null = null;
 
     for (const { dalej, bok, kara: odleglosc } of PRZESUNIECIA) {
       if (najlepszy && odleglosc >= najlepszy.kara) break;
 
       if (Math.abs(bok) > najdalejWzdluz) continue;
-      const proba = { ...podpis, x: podpis.x + zx * dalej + wx * bok, y: podpis.y + zy * dalej + wy * bok };
-      const pole = prostokat(proba);
+      const [x, y] = [podpis.x + zx * dalej + wx * bok, podpis.y + zy * dalej + wy * bok];
+      const pole = polePodpisu(x, y, szerokosc, podpis.kotwica);
 
-      if (zajete.some((z) => zachodza(z, pole)) || prety.some((obcy) => obcy !== swojPret && przecinajaSie(obcy, [naOsi, srodek(pole)]))) continue;
-      const kara = odleglosc + PRZECIECIE_PRETA * prety.filter((o) => przecina(pole, o)).length + PRZECIECIE_WYKRESU * Math.min(wykresy.filter((o) => przecina(pole, o)).length, 2);
+      if (!zajete.wolne(pole) || zaObcymPretem(naOsi, pole, swojPret)) continue;
+      const kara = odleglosc + karaZaPrzeciecia(pole);
 
-      if (!najlepszy || kara < najlepszy.kara) najlepszy = { podpis: proba, pole, kara };
+      if (!najlepszy || kara < najlepszy.kara) najlepszy = { x, y, pole, kara };
     }
 
-    if (!najlepszy) {
-      const naPrecie = { ...podpis, x: naOsi[0], y: naOsi[1] + POL_CYFRY, kotwica: 'middle' as const };
-      const pole = prostokat(naPrecie);
-
-      if (zajete.some((z) => zachodza(z, pole))) continue;
-      najlepszy = { podpis: naPrecie, pole, kara: 0 };
+    if (najlepszy) {
+      zajete.zajmij(najlepszy.pole);
+      miejsca.set(podpis, { ...podpis, x: najlepszy.x, y: najlepszy.y });
+      continue;
     }
 
-    zajete.push(najlepszy.pole);
-    miejsca.set(podpis, najlepszy.podpis);
+    const naPrecie = { ...podpis, x: naOsi[0], y: naOsi[1] + POL_CYFRY, kotwica: 'middle' as const };
+    const pole = polePodpisu(naPrecie.x, naPrecie.y, szerokosc, naPrecie.kotwica);
+
+    if (!zajete.wolne(pole)) continue;
+    zajete.zajmij(pole);
+    miejsca.set(podpis, naPrecie);
   }
 
   return miejsca;

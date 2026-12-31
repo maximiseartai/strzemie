@@ -333,7 +333,7 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
     let ostatni: Px = [0, 0];
 
     for (const [i, c] of czesci.entries()) {
-      const p = u.prety.find((q) => q.id === c.prety[0])!;
+      const p = pret(u, c.prety[0]!);
       const { d, dl, e } = naEkranie(p.id);
       const odrywa = ssace.has(o.przypadek) && ciagnieNaZewnatrz(u, p, d);
       const pelna = WYSOKOSC_PASMA * Math.max(dl / k.s, 0.4);
@@ -392,7 +392,7 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
 
     // Ta sama wartość na sąsiednim pręcie jest już podpisana.
     const klucz = o.prety.flatMap((id) => {
-      const p = u.prety.find((q) => q.id === id)!;
+      const p = pret(u, id);
 
       return [p.od, p.do];
     }).map((w) => `${w}:${o.q1}:${o.q2}:${n(e[0])},${n(e[1])}`);

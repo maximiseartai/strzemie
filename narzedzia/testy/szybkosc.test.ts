@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { Pomiar } from '../../pakiety/silnik/testy/szybkosc.ts';
 import { zmierzNaPrzemian, type Zegar } from '../szybkosc/na-przemian.ts';
 import { DOKLADANE_RUNDY, dozwoloneWyjatki, NAJWIECEJ_RUND, PIERWSZE_RUNDY, rozstrzygnij, type Wyrok } from '../szybkosc/rozstrzygnij.ts';
+import { PLIKI_POMIAROW } from '../szybkosc/umowa.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
@@ -153,10 +154,10 @@ describe('pomiar na przemian, z podstawionym zegarem', () => {
   });
 });
 
-describe('pomiary pakietów', async () => {
+describe('pomiary pakietów i ekranu', async () => {
   const pomiary = (
     await Promise.all(
-      globSync('pakiety/*/testy/pomiary.ts', { cwd: KORZEN }).map(async (plik) => {
+      globSync(PLIKI_POMIAROW, { cwd: KORZEN }).map(async (plik) => {
         const { POMIARY }: { readonly POMIARY: readonly Pomiar[] } = await import(join(KORZEN, plik));
 
         return POMIARY;
@@ -172,7 +173,7 @@ describe('pomiary pakietów', async () => {
         return dalej(nazwa, kontekst);
       } });`;
 
-    for (const plik of globSync('pakiety/*/testy/pomiary.ts', { cwd: KORZEN })) {
+    for (const plik of globSync(PLIKI_POMIAROW, { cwd: KORZEN })) {
       const { status, stderr } = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(BEZ_VITESTA)}`, join(KORZEN, plik)], { encoding: 'utf8' });
 
       expect(stderr, plik).not.toContain('Vitest w pomiarach');
@@ -182,7 +183,7 @@ describe('pomiary pakietów', async () => {
 
   it('mają różne nazwy, bo po nazwie szuka się ich na main', () => {
     expect(new Set(pomiary.map(({ nazwa }) => nazwa)).size).toBe(pomiary.length);
-    expect(pomiary.length).toBeGreaterThanOrEqual(26);
+    expect(pomiary.length).toBeGreaterThanOrEqual(29);
   });
 
   it.each(pomiary)('$nazwa: liczy się bez błędu w każdym przypadku', ({ przygotuj, przypadki = 1, grupy = 1 }) => {
