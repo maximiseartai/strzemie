@@ -1,17 +1,8 @@
 import type { Json } from '@strzemie/edycja/json';
 import { randomBytes } from 'node:crypto';
 import {
-  czekaNaCzlowieka, CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_OKNO_MS, KOMUNIKATY, odmowa, oknoPolecenia, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie, type Zlecajacy,
+  czekaNaCzlowieka, CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_OKNO_MS, KOMUNIKATY, odmowa, oknoPolecenia, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie, type ZdarzenieOkna, type Zlecajacy, type ZlecenieOkna,
 } from '@strzemie/narzedzia';
-
-export interface ZlecenieOkna {
-  nr: number;
-  kto: string;
-  wazneDo: number;
-  polecenie: Polecenie;
-}
-
-export type ZdarzenieOkna = { co: 'polecenie'; zlecenie: ZlecenieOkna } | { co: 'odloz' } | { co: 'koniec' };
 
 interface Otwarte {
   id: string;

@@ -1,14 +1,14 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
-import { LIMIT_TRESCI, zPolecenie } from '@strzemie/narzedzia';
+import { LIMIT_TRESCI, zPolecenie, type StanAgenta, type ZdarzenieOkna, type ZgloszoneOkno } from '@strzemie/narzedzia';
 import { z } from 'zod';
 import { odmowaPoCalejTresci } from '../granica.ts';
 import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from './dowod.ts';
 import { tylkoProgramNaTymKomputerze, tylkoWlasnaStrona, tylkoZTokenem } from './drzwi.ts';
 import { mcpPoHttp } from './mcp.ts';
 import { HOST } from './adres.ts';
-import { nowyMost, type ZdarzenieOkna } from './most.ts';
+import { nowyMost } from './most.ts';
 import { wykonawcaWWatku } from './wykonawca-w-watku.ts';
 import { nowyToken, odczytajPlik, ostatniPort, sciezkaPlikuAgenta, sciezkaTokenu, usunPliki, zapiszPliki } from './plik.ts';
 
@@ -18,12 +18,6 @@ export interface OpcjeAgenta {
   srodowisko?: Readonly<Record<string, string>>;
   wersja: string;
   strona?: string;
-}
-
-export interface Polaczenie {
-  kto: string;
-  kiedy: string;
-  droga: 'stdio' | 'HTTP';
 }
 
 export interface Agent {
@@ -53,15 +47,15 @@ export function utworzAgenta({ katalogDanych, polecenie, srodowisko = {}, wersja
   const plik = sciezkaPlikuAgenta(katalogDanych);
   let token = odczytajPlik(plik)?.token ?? null;
   let port: number | null = null;
-  let polaczenie: Polaczenie | null = null;
+  let polaczenie: StanAgenta['polaczenie'] = null;
   const adresStrony = (): string => strona ?? `http://localhost:${port}`;
   const adresZTokenem = (): string | null => (port === null ? null : `http://${HOST}:${port}`);
   const most = nowyMost(adresStrony);
   const zapiszZAdresem = (waznyToken: string, adres: string | null): void => zapiszPliki(katalogDanych, { token: waznyToken, adres, wersja, ...(port !== null && { port }), ...(strona !== undefined && { strona }) });
   const zapisz = (): void => (token === null ? usunPliki(katalogDanych) : zapiszZAdresem(token, adresZTokenem()));
-  const polaczono = (kto: string, droga: Polaczenie['droga']): void => { polaczenie = { kto, droga, kiedy: new Date().toISOString() }; };
+  const polaczono = (kto: string, droga: NonNullable<StanAgenta['polaczenie']>['droga']): void => { polaczenie = { kto, droga, kiedy: new Date().toISOString() }; };
 
-  const stan = () => ({ wlaczony: token !== null, polaczenie, polecenie, srodowisko, plikTokenu: sciezkaTokenu(katalogDanych), windows: process.platform === 'win32', adres: `${adresZTokenem()}/mcp`, okna: most.ile() });
+  const stan = (): StanAgenta => ({ wlaczony: token !== null, polaczenie, polecenie: polecenie && [...polecenie], srodowisko: { ...srodowisko }, plikTokenu: sciezkaTokenu(katalogDanych), windows: process.platform === 'win32', adres: `${adresZTokenem()}/mcp`, okna: most.ile() });
 
   const dlaStrony = new Hono().use(odmowaPoCalejTresci, tylkoWlasnaStrona);
   dlaStrony.get('/', (c) => c.json(stan()));
@@ -83,7 +77,7 @@ export function utworzAgenta({ katalogDanych, polecenie, srodowisko = {}, wersja
 
     return c.json(stan());
   });
-  dlaStrony.post('/okna', async (c) => (token === null ? c.json({ wlaczony: false }) : c.json({ wlaczony: true, ...most.zglos(zOkno.parse(await c.req.json()).nazwa) })));
+  dlaStrony.post('/okna', async (c) => c.json<ZgloszoneOkno>(token === null ? { wlaczony: false } : { wlaczony: true, ...most.zglos(zOkno.parse(await c.req.json()).nazwa) }));
   dlaStrony.get('/okna/:klucz/zdarzenia', async (c, dalej) => {
     await dalej();
     c.res.headers.set('Connection', 'close');

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bot, Check, ChevronDown, Copy, KeyRound, Power, PowerOff } from 'lucide-react';
+import { zStanAgenta, type StanAgenta } from '@strzemie/narzedzia/okno';
 import { ZPaskami } from '../powloka/Paski.tsx';
 import { useDokument } from '../stan/dokument.ts';
 import { KRESKA, Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
-import { maPolecenie, PROGRAMY, programy, type Program, type StanAgenta } from './polecenia.ts';
+import { maPolecenie, PROGRAMY, programy, type Program } from './polecenia.ts';
 import css from './agent.module.css';
 
 const ODSWIEZ_MS = 3000;
@@ -29,7 +30,7 @@ interface Ustawienia {
 async function zapytaj(sciezka = '', tresc?: Ustawienia): Promise<StanAgenta | null> {
   const odp = await fetch(`/api/agent${sciezka}`, tresc && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tresc) }).catch(() => null);
 
-  return odp?.ok ? ((await odp.json()) as StanAgenta) : null;
+  return odp?.ok ? zStanAgenta.safeParse(await odp.json()).data ?? null : null;
 }
 
 const godzina = (iso: string): string => new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
