@@ -1,6 +1,7 @@
 import { betonKlasy } from '@strzemie/silnik';
 import { describe, expect, it } from 'vitest';
-import { doborPretow, kombinacjeSgn, krokiZbrojenia, momentyWKombinacjach, policz, pretyNaMetr, silyWymiarujace, stanPlyty, stanTarczy, szczytyZalezneOdSiatki, woodArmer, zbrojenieNaMoment, zbrojeniePlyty, zbrojenieTarczy } from '../src/index.ts';
+import { doborPretow, kombinacjeSgn, krokiZbrojenia, momentyWKombinacjach, policz, pretyNaMetr, silyWymiarujace, stanPlyty, stanTarczy, szczytyZalezneOdSiatki, woodArmer, zbrojenieNaMoment } from '../src/index.ts';
+import { zbrojeniePlytyWStanach, zbrojenieTarczyWStanach } from '../src/zbrojenie.ts';
 import { belkaSciana, okno, plyta, prostokat } from './pomoc.ts';
 
 /** Losowe pola z ziarnem, żeby test zawsze sprawdzał to samo. */
@@ -41,7 +42,7 @@ describe('Wood i Armer', () => {
     const p = plyta({ obrys: prostokat(6, 6), obciazenia: [{ id: 'q', rodzaj: 'powierzchniowe', przypadek: 'P', q: 12 }], podpory: (['dol', 'prawa', 'gora', 'lewa'] as const).map((krawedz) => ({ id: krawedz, rodzaj: 'krawedz', krawedz, ugiecie: 'zablokowany', obrot: 'wolny' })) });
     const w = policz(p);
     if (!w.ok) throw new Error();
-    const z = zbrojeniePlyty(w, [stanPlyty(w, [1])]);
+    const z = zbrojeniePlytyWStanach(w, [stanPlyty(w, [1])]);
     const { dolX, goraX } = z.najwieksze;
     // W narożu cały moment skręcający idzie w pręty górne i dolne, i jest tam większy niż moment w środku przęsła.
     expect(Math.min(goraX.miejsce.x, 6 - goraX.miejsce.x)).toBeLessThan(0.3);
@@ -68,7 +69,7 @@ describe('załącznik F', () => {
     const p = belkaSciana({ otwory: [okno(2, 1, 1.5, 1.2)] });
     const w = policz(p);
     if (!w.ok) throw new Error();
-    const z = zbrojenieTarczy(w, [stanTarczy(w, [1])]);
+    const z = zbrojenieTarczyWStanach(w, [stanTarczy(w, [1])]);
     expect(z.minimalne).toBeCloseTo(5, 9);
     expect(z.rozstaw).toBe(300);
     expect(z.uwagi.map((u) => u.tresc).join()).toContain('zależy od siatki');
@@ -91,7 +92,7 @@ describe('pręty na metr', () => {
     const p = plyta({ obrys: prostokat(6, 6), zbrojenie: { otulina: 25, srednica }, obciazenia: [{ id: 'q', rodzaj: 'powierzchniowe', przypadek: 'P', q: 15 }], podpory: ['dol', 'prawa', 'gora', 'lewa'].map((krawedz) => ({ id: krawedz, rodzaj: 'krawedz', krawedz, ugiecie: 'zablokowany', obrot })) });
     const w = policz(p);
     if (!w.ok) throw new Error();
-    return { w, z: zbrojeniePlyty(w, [stanPlyty(w, [1])]) };
+    return { w, z: zbrojeniePlytyWStanach(w, [stanPlyty(w, [1])]) };
   };
 
   it('kroki prowadzą do tych samych prętów co dobór, a ich liczby zgadzają się ze sobą', () => {
@@ -132,7 +133,7 @@ describe('pręty na metr', () => {
     });
     const w = policz(p);
     if (!w.ok) throw new Error();
-    const z = zbrojeniePlyty(w, [stanPlyty(w, [1])]);
+    const z = zbrojeniePlytyWStanach(w, [stanPlyty(w, [1])]);
     expect(z.uwagi.filter((u) => u.poziom === 'blad')).toEqual([]);
     expect(z.uwagi.map((u) => u.tresc).join()).toContain('We wklęsłym narożu');
     for (const k of ['goraX', 'goraY', 'dolX', 'dolY'] as const) {

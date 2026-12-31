@@ -782,7 +782,7 @@
   "pakiety/powierzchnie/src/siatka/trojkaty.ts": {"anti-slop/no-array-filter-map":2,"anti-slop/require-readable-spacing":100,"repo/bez-komentarzy":27},
   "pakiety/powierzchnie/src/szkodliwe.ts": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":5},
   "pakiety/powierzchnie/src/tarcza.ts": {"anti-slop/require-readable-spacing":41,"repo/bez-komentarzy":19,"unicorn/consistent-function-scoping":1},
-  "pakiety/powierzchnie/src/zbrojenie.ts": {"anti-slop/require-readable-spacing":55,"no-shadow":2,"repo/bez-komentarzy":50,"unicorn/consistent-function-scoping":1},
+  "pakiety/powierzchnie/src/zbrojenie.ts": {"anti-slop/require-readable-spacing":55,"no-shadow":2,"repo/bez-komentarzy":48,"unicorn/consistent-function-scoping":1},
   "pakiety/powierzchnie/testy/kombinacje.test.ts": {"anti-slop/require-readable-spacing":10,"no-shadow":1,"repo/bez-komentarzy":4},
   "pakiety/powierzchnie/testy/kratownica.test.ts": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/require-readable-spacing":16,"repo/bez-komentarzy":12,"unicorn/consistent-function-scoping":2},
   "pakiety/powierzchnie/testy/linie.test.ts": {"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":2},
