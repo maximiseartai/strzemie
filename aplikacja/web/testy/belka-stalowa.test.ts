@@ -6,7 +6,7 @@ import {
 } from '@strzemie/edycja/belka-stalowa';
 import { czemuBezOceny, oceniaProgram, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { dodajRozlozone, uporzadkuj } from '@strzemie/edycja/uklad';
-import { PRET_POZA_PROGRAMEM } from '@strzemie/edycja/zastrzezenia';
+import { BEZ_WYTRZYMALOSCI } from '@strzemie/edycja/zastrzezenia';
 import { belkaZProfilem, dobierzProfil, przekrojDwuteowy } from '@strzemie/stal';
 import { bezCiezaruBelki, policzBelkeStalowa, policzBelkeStropowa, zbudujGotowy, type BelkaStalowaUkladu, type Uklad } from '@strzemie/uklady';
 import { opisRamy } from '../src/opis/rama/tresc.ts';
@@ -64,13 +64,13 @@ describe('belka stalowa jako rama z jednym prętem', () => {
     }
   });
 
-  it('profilu spoza tablic ani betonu nie da się zapisać jako belki stalowej', () => {
+  it('przekroju, który kłóci się z tablicami, ani aluminium nie da się zapisać jako belki stalowej, a własny przekrój tak', () => {
     const zMiana = (zmiana: Partial<Uklad>) => () => wczytajTresc(JSON.parse(JSON.stringify({ ...START, ...zmiana })));
     const [profil] = START.przekroje;
 
-    expect(zMiana({ przekroje: [{ ...profil!, nazwa: 'IPE 301' } as typeof profil & object] })).toThrow('profilu');
+    expect(zMiana({ przekroje: [{ ...profil!, nazwa: 'Blachownica' } as typeof profil & object] })).not.toThrow();
     expect(zMiana({ przekroje: [{ ...profil!, A: 60 } as typeof profil & object] })).toThrow('profilu');
-    expect(zMiana({ materialy: [{ id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 70_000 }] })).toThrow('stalowa');
+    expect(zMiana({ materialy: [{ id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 70_000 }] })).toThrow('stalowy');
     expect(() => zbudujGotowy('ramaPortalowa')).not.toThrow();
   });
 });
@@ -143,7 +143,10 @@ describe('kto ocenia pręt', () => {
     expect(ocena(skrecana)).toEqual({ ocenia: false, jakZelbet: false, czemuNie: expect.stringContaining('ten układ się nie rusza') });
   });
 
-  it('sam profil stalowy, o którym nikt nie powiedział, kto trzyma pas, dalej nie ma oceny', () => {
-    expect(ocena({ ...START, elementy: [] })).toEqual({ ocenia: false, jakZelbet: false, czemuNie: PRET_POZA_PROGRAMEM });
+  it('sam profil stalowy, bez żadnych ustawień, też ma ocenę, a pręt z samą sztywnością mówi, co mu dać', () => {
+    const naLiterach: Uklad = { ...START, elementy: [], przekroje: START.przekroje.map(({ id }) => ({ id, rodzaj: 'sztywnosc', EI: 1000 })) };
+
+    expect(ocena({ ...START, elementy: [] })).toEqual({ ocenia: true, jakZelbet: false, czemuNie: null });
+    expect(ocena(naLiterach)).toEqual({ ocenia: false, jakZelbet: false, czemuNie: BEZ_WYTRZYMALOSCI });
   });
 });

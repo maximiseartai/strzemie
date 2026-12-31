@@ -18,7 +18,7 @@ import { jakoLiczba, jakoNapis, jakoTekst, nieDodaje, type Edytor } from './typ.
 
 const KTO_TRZYMA = ['nikt', 'belki', 'plyta'] as const;
 
-const zUstawieniaStali = zElementBelkaStalowa.pick({ gatunek: true, obciazenieNa: true, metoda: true, ugiecieGraniczne: true });
+const zUstawieniaStali = zElementBelkaStalowa.pick({ gatunek: true, obciazenieNa: true, metoda: true, ugiecieGraniczne: true, oparcie: true, zebra: true });
 
 const USTAWIENIA: ReadonlySet<string> = new Set(Object.keys(zUstawieniaStali.shape));
 
@@ -54,7 +54,7 @@ function stropDlaAgenta(u: Uklad): PolaJson | undefined {
 function dane(u: Uklad): PolaJson {
   const e = elementStalowy(u);
 
-  return { nazwa: u.nazwa, rozpietosc: rozpietoscBelki(u), profil: profilBelki(u), gatunek: e.gatunek, gornyPas: gornyPas(u), strop: stropDlaAgenta(u), ciezarWlasny: u.przypadki.some((p) => p.id === ID_CIEZARU_WLASNEGO && p.ciezarWlasny), ...zalozeniaBelki(e) };
+  return { nazwa: u.nazwa, rozpietosc: rozpietoscBelki(u), profil: profilBelki(u), gatunek: e.gatunek, gornyPas: gornyPas(u), strop: stropDlaAgenta(u), ciezarWlasny: u.przypadki.some((p) => p.id === ID_CIEZARU_WLASNEGO && p.ciezarWlasny), ...zalozeniaBelki(e), oparcie: e.oparcie, zebra: e.zebra };
 }
 
 function liczby(u: Uklad): Liczba[] {
@@ -134,9 +134,9 @@ export const edytorBelkiStalowej: Edytor<Uklad> = {
     if (a === 'profil') return ustawProfilBelki(u, profil(wartosc));
 
     if (USTAWIENIA.has(a)) {
-      const { gatunek, obciazenieNa, metoda, ugiecieGraniczne } = elementStalowy(u);
+      const { gatunek, obciazenieNa, metoda, ugiecieGraniczne, oparcie, zebra } = elementStalowy(u);
 
-      return zmienElementStalowy(u, przyjmij(ustawPole({ gatunek, obciazenieNa, metoda, ugiecieGraniczne }, kroki, wartosc), zUstawieniaStali));
+      return zmienElementStalowy(u, przyjmij(ustawPole({ gatunek, obciazenieNa, metoda, ugiecieGraniczne, oparcie, zebra }, kroki, wartosc), zUstawieniaStali));
     }
 
     throw new BladNarzedzia(zdanie`Belka stalowa nie ma pola ${cudze(gdzie)}. Pola podaje opis.`);
