@@ -1,7 +1,7 @@
 /** Zapis projektów i zestawów przykładów w SQLite. Jedyny właściciel bazy, reszta serwera widzi tylko funkcje `Magazyn`. */
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { dopiszRownowazna, ocenZapis, zPochodzenieAlboBrak, polaczPochodzenie, taSamaTresc, wczytajTresc, wczytajTrescZTekstu, type Pochodzenie, type Tresc } from '@strzemie/dokumenty';
+import { dopiszRownowazna, ocenZapis, zPochodzenieAlboBrak, polaczPochodzenie, taSamaTresc, wczytajTresc, otworzZapisanaZTekstu, type Pochodzenie, type Tresc } from '@strzemie/dokumenty';
 import { jsonNaZestaw, FORMATY, IDY_ZAKRESOW, type IdZakresu, type Zestaw } from '@strzemie/zestaw';
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
@@ -22,6 +22,7 @@ export interface WpisZOdmiana extends WpisListy {
 }
 
 export interface ZapisanyProjekt extends WpisZOdmiana {
+  readonly zmiany?: readonly string[];
   projekt: Tresc;
 }
 
@@ -161,7 +162,9 @@ export function otworzMagazyn(sciezka: string): Magazyn {
     if (!w) return null;
     const { tresc, ...wpis } = w;
 
-    return { ...zOdmiana(wpis, pochodzenieWersji(id, wpis.rewizja)), projekt: wczytajTrescZTekstu(tresc) };
+    const { tresc: projekt, zmiany } = otworzZapisanaZTekstu(tresc);
+
+    return { ...zOdmiana(wpis, pochodzenieWersji(id, wpis.rewizja)), projekt, ...(zmiany.length > 0 && { zmiany }) };
   };
 
   const zPochodzeniem = (w: WpisListy, stare: Pochodzenie | null, nowe: Pochodzenie | undefined): WpisZOdmiana => {

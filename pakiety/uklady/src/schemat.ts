@@ -477,7 +477,7 @@ export function jestProfilemBelki(p: PrzekrojUkladu | undefined): boolean {
   return p?.rodzaj === 'wlasny' && profil !== null && Math.abs((100 * p.A) / profil.A - 1) < TABLICE_I_STATYKA && Math.abs((1e4 * p.I) / profil.Iy - 1) < TABLICE_I_STATYKA;
 }
 
-const zKsztaltUkladu = z.object({
+export const zKsztaltUkladu = z.object({
   rodzaj: z.literal('uklad'),
   wersja: z.literal(2),
   nazwa: z.string().min(1).max(120),
@@ -515,7 +515,7 @@ export const jestCiagiem = (prety: readonly Pick<Pret, 'od' | 'do'>[]): boolean 
 
 export const LUZ_NA_KONCU_M = 0.01;
 
-const metry = (v: number): string => `${zapis(v, 2)}\u202Fm`;
+export const metry = (v: number): string => `${zapis(v, 2)}\u202Fm`;
 
 interface ZlePole {
   readonly pole: readonly string[];
@@ -537,7 +537,7 @@ function pozaPretem(o: ObciazenieUkladu, dlugosc: (idPreta: string) => number | 
   return zle ? { pole: [zle[0]], tresc: `Obciążenie ${o.nazwa || o.id} sięga ${metry(zle[1])} od początku pręta, a pręt ma ${metry(L)}. Wpisz od 0 do ${metry(L)}.` } : null;
 }
 
-const maWymiar = (s: PrzekrojUkladu | undefined, wymiar: 'h' | 'b'): boolean => s === undefined || (s.rodzaj !== 'sztywnosc' && s.rodzaj !== 'wlasny') || s[wymiar] !== undefined;
+export const maWymiar = (s: PrzekrojUkladu | undefined, wymiar: 'h' | 'b'): boolean => s === undefined || (s.rodzaj !== 'sztywnosc' && s.rodzaj !== 'wlasny') || s[wymiar] !== undefined;
 
 function ogrzanieBezWymiaru({ prety, roznica, roznicaBok = 0 }: Extract<ObciazenieUkladu, { rodzaj: 'temperatura' }>, przekroj: (pret: string) => PrzekrojUkladu | undefined): { readonly pole: string; readonly tresc: string } | null {
   for (const idPreta of prety) {

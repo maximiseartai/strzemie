@@ -4,6 +4,8 @@ export * from './klimat.ts';
 
 export { WERSJA_UKLADU, wczytajDokument, type Dokument } from './wersje.ts';
 
+export { poprawStaryUklad, type PoprawionyUklad, type Zapisane } from './stary-zapis.ts';
+
 export { kierunekSily, osMomentu, osiePodpory, osiePreta, wiersz, type Osie, type Wektor } from './osie.ts';
 
 export { cechyMaterialu, type CechyMaterialu, type CechyPreta } from './cechy.ts';

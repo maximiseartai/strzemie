@@ -5,7 +5,7 @@ import {
 import { cudze, cytat, zdanie, type Zdanie } from '@strzemie/narzedzia/zdanie';
 import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edycja/slad';
 import { zadanieZDanych } from '@strzemie/zadania';
-import { sprawdzTresc } from '../api/klient.ts';
+import { sprawdzNowaTresc } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import { odswiezListe, otworzOdAgenta, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, jestZapisany, useZapis, zapiszJako } from '../api/zapis.ts';
 import {
@@ -116,7 +116,7 @@ function powiedzOZmianie(opis: string): void {
 }
 
 function zapiszZmiane(surowa: Json, opis: string, kto: string): Odpowiedz {
-  const nowa = sprawdzTresc(surowa);
+  const nowa = sprawdzNowaTresc(surowa);
 
   if (!nowa.ok) return odmowa(zdanie`Nic nie zmieniono. ${cytat(nowa.powod)}`);
   const { tresc: przed } = dokument();
@@ -154,7 +154,7 @@ async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promis
 }
 
 async function otworzTresc(surowa: Json, opis: string, kto: string, wolno: () => boolean): Promise<Odpowiedz> {
-  const nowa = sprawdzTresc(surowa);
+  const nowa = sprawdzNowaTresc(surowa);
 
   if (!nowa.ok) return odmowa(zdanie`Niczego nie otwarto. ${cytat(nowa.powod)}`);
 

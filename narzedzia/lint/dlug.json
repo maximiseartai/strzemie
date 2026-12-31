@@ -134,7 +134,7 @@
   "aplikacja/web/src/algorytm/wersja2.ts": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":5},
   "aplikacja/web/src/api/Konflikt.tsx": {"anti-slop/no-array-filter-map":1,"anti-slop/no-unknown-returns":1,"anti-slop/require-readable-spacing":7,"repo/bez-komentarzy":3,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/src/api/Projekty.tsx": {"anti-slop/require-readable-spacing":18,"repo/bez-komentarzy":6,"typescript/no-non-null-assertion":1},
-  "aplikacja/web/src/api/klient.ts": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":8},
+  "aplikacja/web/src/api/klient.ts": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/require-readable-spacing":7,"repo/bez-komentarzy":8},
   "aplikacja/web/src/api/link.ts": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/require-readable-spacing":7,"repo/bez-komentarzy":6},
   "aplikacja/web/src/api/odlozone.ts": {"repo/zapis-po-ciszy":1},
   "aplikacja/web/src/api/okno.module.css": {"repo/bez-komentarzy":2},

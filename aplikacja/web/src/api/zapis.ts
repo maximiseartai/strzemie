@@ -185,6 +185,11 @@ function otworzKopie(kopia: Tresc, slowa: string, zPowrotem: boolean, doZapisani
   });
 }
 
+function powiedzCoPoprawiono(zmiany: readonly string[]): void {
+  if (zmiany.length === 0) return;
+  powiadom({ tytul: 'Program poprawił ten projekt przy otwieraniu', opis: `${zmiany.join(' ')} Siły są takie same jak przedtem.`, czas: 30_000 });
+}
+
 /** Belki z linków, dokładnie takie, jakie przyszły. Zmieniona to już inny obiekt. */
 const zLinkow = new WeakSet<Tresc>();
 
@@ -206,6 +211,7 @@ async function otworzZLinku(dane: Json): Promise<void> {
     const cosBylo = s.sesja > 0 || s.zrodlo !== null || !jestZapisany(s);
     zLinkow.add(kopia);
     otworzKopie(kopia, `Otwarto ${slowa(kopia).biernik} z linku`, cosBylo);
+    powiedzCoPoprawiono(wynik.zmiany);
   });
 
   // Link nie czeka na wybór wersji. Gdy tamtą belkę zmieniono też w innym oknie, zostają obie.
@@ -278,6 +284,7 @@ async function odczytajZapisany(id: string): Promise<ZapisanyProjekt | null> {
 
 function otworzZapisanaWersje(zapisany: ZapisanyProjekt): void {
   zamien(zapisany.projekt, { id: zapisany.id, rewizja: zapisany.rewizja });
+  powiedzCoPoprawiono(zapisany.zmiany);
   zacznijOdTegoCoNaLiscie(zapisany);
 }
 
@@ -291,7 +298,10 @@ export const otworzZapisanyOdAgenta = (id: string, wolno: () => boolean): Promis
 
 export async function otworzPlik(plik: File): Promise<void> {
   const wynik = trescZTekstu(await plik.text());
-  if (wynik.ok) await zamienPoZapisie(async () => wynik.tresc, (tresc) => zamien(tresc, null, true));
+  if (wynik.ok) await zamienPoZapisie(async () => wynik.tresc, (tresc) => {
+    zamien(tresc, null, true);
+    powiedzCoPoprawiono(wynik.zmiany);
+  });
   else powiadom({ tytul: `Nie można otworzyć pliku „${plik.name}”`, opis: wynik.powod, czas: 10_000 });
 }
 
@@ -568,6 +578,7 @@ function wrocDoKopii({ projekt, zrodlo, zapisany, zLinku, praca }: z.infer<typeo
 
   if (zLinku) zLinkow.add(wynik.tresc);
   otworzTresc(wynik.tresc, zrodlo, !zapisany);
+  powiedzCoPoprawiono(wynik.zmiany);
   const nietknieta = zapisany && !zrodlo;
 
   if (praca && !nietknieta) wrocDoPracy(praca);
