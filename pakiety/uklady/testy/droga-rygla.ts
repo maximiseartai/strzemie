@@ -1,6 +1,7 @@
 import { belkaZPreta, rygielRamy } from '@strzemie/edycja/rygiel';
 import { coZmienia, droga, Liczba, liczbyW, sladObliczen, type Projekt, type SkadDana, type ZrodloLiczby } from '@strzemie/silnik';
-import { wszystkieZDrogi, type Obraz } from '../../silnik/testy/sprawdz-droge.ts';
+import { expect } from 'vitest';
+import { sprawdzDroge, wszystkieZDrogi, type Obraz } from '../../silnik/testy/sprawdz-droge.ts';
 import type { Uklad } from '../src/index.ts';
 
 const wartoscPola = (dokument: Projekt, sciezka: readonly string[]): number => liczbyW(Liczba.dane(dokument)).find((l) => l.pochodzenie.rodzaj === 'dane' && l.pochodzenie.sciezka.join('.') === sciezka.join('.'))?.wartosc ?? Number.NaN;
@@ -27,7 +28,7 @@ export function bezSymetrii(u: Uklad): Uklad {
 
 const nazwa = ({ pochodzenie }: Liczba): string => (pochodzenie.rodzaj === 'krok' ? pochodzenie.krok.symbol : 'nazwa' in pochodzenie ? pochodzenie.nazwa : pochodzenie.rodzaj === 'przyjeta' ? pochodzenie.powod : '');
 
-export const obrazRygla = (id: string) => (u: Uklad): Obraz | null => {
+const obrazRygla = (id: string) => (u: Uklad): Obraz | null => {
   const rygiel = rygielRamy(u, id);
   const wynik = rygiel.policz(rygiel.poczatek);
 
@@ -44,3 +45,11 @@ export const obrazRygla = (id: string) => (u: Uklad): Obraz | null => {
     miejsce: JSON.stringify([gdzie, kroki.map((k) => `${k.symbol}${Math.sign(k.wynik)}${k.wzor}${k.opis.replaceAll(/\d+(?:,\d+)?/gu, '#')}`), [...liczby.values()].map(nazwa).toSorted(), prety.map((g) => `${g.polozenie}${g.liczba}x${g.srednica}`)]),
   };
 };
+
+export function swieciTylkoToCoZmieniaRygiel(u: Uklad, id: string): void {
+  const { par, przerzutow, urwane, zapomniane, naDarmo } = sprawdzDroge(u, obrazRygla(id));
+
+  expect({ zapomniane, naDarmo, urwane }).toEqual({ zapomniane: [], naDarmo: [], urwane: [] });
+  expect(par).toBeGreaterThan(400);
+  expect(przerzutow).toBeLessThan(10);
+}
