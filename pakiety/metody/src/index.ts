@@ -51,3 +51,5 @@ export * from './statecznosc.ts';
 export * from './linieWplywu.ts';
 
 export * from './wzajemnosc.ts';
+
+export * from './znaczenie.ts';

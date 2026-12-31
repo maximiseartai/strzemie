@@ -760,7 +760,7 @@
   "pakiety/metody/testy/linia.test.ts": {"anti-slop/require-readable-spacing":3,"unicorn/no-array-sort":1},
   "pakiety/metody/testy/macierzowa.test.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":12,"no-shadow":1,"repo/bez-komentarzy":3,"unicorn/consistent-function-scoping":2},
   "pakiety/metody/testy/nosnosc.test.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":26,"oxc/no-accumulating-spread":1,"repo/bez-komentarzy":8,"unicorn/consistent-function-scoping":2},
-  "pakiety/metody/testy/przemieszczenia.test.ts": {"anti-slop/require-readable-spacing":21,"no-shadow":4,"repo/bez-komentarzy":10,"unicorn/consistent-function-scoping":2},
+  "pakiety/metody/testy/przemieszczenia.test.ts": {"anti-slop/require-readable-spacing":19,"no-shadow":4,"repo/bez-komentarzy":8,"unicorn/consistent-function-scoping":1},
   "pakiety/metody/testy/silyWPretach.test.ts": {"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":7},
   "pakiety/metody/testy/wlasnosci.test.ts": {"anti-slop/require-readable-spacing":19,"repo/bez-komentarzy":3},
   "pakiety/metody/testy/zadania.test.ts": {"anti-slop/require-readable-spacing":22,"repo/bez-komentarzy":18,"unicorn/consistent-function-scoping":3},

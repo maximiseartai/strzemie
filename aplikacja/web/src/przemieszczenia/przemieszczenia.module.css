@@ -1367,6 +1367,16 @@ figure > figcaption {
 .maleNiewiadome {
   width: min(100%, 26rem);
 }
+.znaczenie {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
+  margin: 0;
+}
+.znaczenie dd {
+  margin: 0;
+}
 .poleLinii {
   fill: color-mix(in oklab, var(--dane-1) 50%, var(--tlo));
 }

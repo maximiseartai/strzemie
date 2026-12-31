@@ -285,6 +285,19 @@ test('zapis z innej uczelni zmienia litery, a nie liczby', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'V', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('każde równanie obu metod mówi słowami, czego dotyczy', async ({ page }) => {
+  await otworz(page, 'Rama z ukośnym słupem', 'Metoda sił');
+  await page.getByRole('group', { name: 'Układy podstawowe' }).getByRole('button').first().click();
+  await otworzKrok(page, 'znaczenie');
+  await expect(krok(page, 'znaczenie')).toContainText(/, więc (przesuwy|obroty) od X₁.* i obciążenia dają razem zero\./);
+
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
+  await otworzKrok(page, 'znaczenie');
+  await expect(krok(page, 'znaczenie')).toContainText('naprawdę nie ma, więc jej moment musi być zerem');
+  await krok(page, 'znaczenie').getByRole('button', { name: 'Równanie 2' }).click();
+  await expect(krok(page, 'znaczenie')).toContainText('naprawdę nie ma, więc jej siła musi być zerem');
+});
+
 test('drugi zapis z Poznania: litery w obu metodach i wybór, który zostaje po powrocie', async ({ page }) => {
   await otworz(page, 'Belka na trzech podporach', 'Metoda sił');
   await wybierz(page, 'Oznaczenia z uczelni', 'Poznań, z tarczami');

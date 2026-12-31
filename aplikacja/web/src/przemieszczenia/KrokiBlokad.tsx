@@ -3,7 +3,7 @@ import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import { memo, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  indeksPrzyczyny, iloczyn2, kontrolaStatyczna, kontroleRozwiazania, odPrzypadku, pracaObciazen, PROG_KONTROLI, rownaniaPrzemieszczen, silyKoncowe, silyWezla, stanPrzy, symbole, symbolStopnia, tex4, texNazwy, wolneRazem, wykresJednostkowy, wykresPrzyczyny,
+  indeksPrzyczyny, iloczyn2, kontrolaStatyczna, kontroleRozwiazania, odPrzypadku, pracaObciazen, PROG_KONTROLI, rownaniaPrzemieszczen, silyKoncowe, silyWezla, stanPrzy, symbole, symbolStopnia, tex4, texNazwy, wolneRazem, wykresJednostkowy, wykresPrzyczyny, znaczenieMetodyPrzemieszczen,
   type MetodaPrzemieszczen, type Niewiadoma, type Oznaczenia, type Symbole, type Plaski, type PretMetody, type Przyczyna, type RownaniaPrzemieszczen, type StanMetody, type TypPreta,
 } from '@strzemie/metody';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
@@ -12,6 +12,7 @@ import { luk } from '../schemat/ksztalty.ts';
 import { dana, W4 } from './liczby.ts';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { doProcentu, krokKontroli } from './KrokKontroli.tsx';
+import { krokZnaczenia, type RownanieZeZnaczeniem } from './KrokZnaczenia.tsx';
 import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
 import { wKolorze, znakStanu } from './kolory-stanow.ts';
 import { razem, zPlusem } from './KrokiSil.tsx';
@@ -146,6 +147,7 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
         </>
       ),
     },
+    krokZnaczenia('przemieszczenia', znaczenieBlokad(w)),
     {
       id: 'momenty', tytul: 'Momenty na końcach prętów',
       pytanie: pierwszy ? { co: naKoncu('M', pierwszy, czynneKonce(pierwszy)[0]!), wartosc: sily.prety[pierwszy.nr]!.M[czynneKonce(pierwszy)[0]!], jednostka: 'kNm' } : undefined,
@@ -173,8 +175,13 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
     ...krokNaprezen(podstawa, po),
   ];
   // Bez niewiadomych nie ma blokad ani równań, a momenty są od razu gotowe.
-  return <Kroki kroki={niewiadome.length > 0 ? kroki : kroki.filter((k) => !['wspolczynniki', 'rownania'].includes(k.id))} />;
+  return <Kroki kroki={niewiadome.length > 0 ? kroki : kroki.filter((k) => !['wspolczynniki', 'rownania', 'znaczenie'].includes(k.id))} />;
 });
+
+const znaczenieBlokad = ({ m, przyczyny, indeks, s: { sztywnosc, wBlokadzie } }: Wspolne): RownanieZeZnaczeniem[] => znaczenieMetodyPrzemieszczen(m, przyczyny).map((q, i) => ({
+  ...q, symbole: q.wyrazy.map(({ stan }) => (stan === null ? `${wBlokadzie}_{${i + 1}${indeks}}` : `r_{${i + 1}${stan + 1}}`)), niewiadome: m.niewiadome.map((_, k) => `z_{${k + 1}}`),
+  prawa: '0', wartosci: q.wyrazy.map(({ stan, wartosc }) => (stan === null ? tex4(wartosc) : razySztywnosc(wartosc, m.EI, sztywnosc))),
+}));
 
 const doDwoch = (v: number, skala: number): number => doCyfr(bezResztek(v, skala), 2);
 
