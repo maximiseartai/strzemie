@@ -214,8 +214,8 @@ test('pręt ściskany: dwie płaszczyzny, Euler albo Tetmajer-Jasiński i droga 
   await page.getByRole('button', { name: 'Ściskanie i wyboczenie' }).click();
   const karta = page.getByRole('region', { name: 'Ściskanie osiowe' });
   // Teownik z dwóch prostokątów 20 na 60: I_z = 40 cm⁴, A = 24 cm², więc i_z = 1,291 cm i λ_z = 300 / 1,291.
-  await expect(karta.getByRole('heading')).toHaveText(/^Wyboczy się wokół osi z przy sile 92,12\skN$/);
-  await expect(karta.getByRole('listitem')).toHaveCount(7);
+  await expect(karta.getByRole('heading', { level: 2 })).toHaveText(/^Wyboczy się wokół osi z przy sile 92,12\skN$/);
+  await expect(karta.getByRole('list').first().getByRole('listitem')).toHaveCount(7);
   await expect(karta).toContainText('Naprężenie krytyczne, Euler');
   await expect(karta.getByRole('textbox', { name: 'Granica proporcjonalności, MPa' })).toHaveValue('200');
   await bezUwag(page, 'Ściskanie osiowe', { tylko: 'section[aria-label="Ściskanie osiowe"]', takzeLekkie: true });
@@ -225,14 +225,14 @@ test('pręt ściskany: dwie płaszczyzny, Euler albo Tetmajer-Jasiński i droga 
   // Utwierdzenie w słabszej płaszczyźnie przenosi wyboczenie do drugiej.
   await karta.getByRole('combobox', { name: 'Końce, wokół osi z' }).click();
   await page.getByRole('option', { name: 'Dwa utwierdzenia, μ = 0,5' }).click();
-  await expect(karta.getByRole('heading')).toHaveText(/wokół osi y/);
+  await expect(karta.getByRole('heading', { level: 2 })).toHaveText(/wokół osi y/);
   // Lista, która się zamyka, zasłania jeszcze przez chwilę następną.
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await karta.getByRole('combobox', { name: 'Końce, wokół osi y' }).click();
   await page.getByRole('option', { name: 'Inna μ' }).click();
   await karta.getByRole('textbox', { name: /^μ wokół osi y/ }).fill('0,2');
   await page.keyboard.press('Enter');
-  await expect(karta.getByRole('heading')).toHaveText(/wokół osi z/);
+  await expect(karta.getByRole('heading', { level: 2 })).toHaveText(/wokół osi z/);
 });
 
 test('zginanie ze skręcaniem: osiem punktów prostokąta, dwie części τ i wzory dla wybranego punktu', async ({ page }) => {
