@@ -7,12 +7,12 @@ import type { Model, Sekcja } from '../model.ts';
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
 import { podzialZginania, podzialZginaniaWBok, type Odcinek, type Podzial } from '../statyka/uklad.ts';
 import { wyboczenie } from '../statyka/wyboczenie.ts';
-import type { Krok, Tablica } from '../wyniki.ts';
+import type { Tablica } from '../wyniki.ts';
 import { pasBoczny } from './scinanie-bok.ts';
-import { najmniejszeD, fcd, fyd, tex } from './wspolne.ts';
+import { najmniejszeD, fcd, fyd } from './wspolne.ts';
 
 /** A i B dla nieznanego pełzania i zbrojenia oraz C dla elementu z obciążeniem poprzecznym, czyli dla belki, 5.8.3.1(1). */
-const [A, B, C] = [0.7, 1.1, 0.7];
+export const [A, B, C] = [0.7, 1.1, 0.7];
 /** Rozkład krzywizny zbliżony do sinusa, 5.8.8.2(4). */
 const ROZKLAD_KRZYWIZNY = 10;
 /** Względna siła, przy której przekrój przenosi największy moment, 5.8.8.3(3). */
@@ -129,30 +129,3 @@ function smukloscOdcinka(
 /** Smukłość odcinka, w którym leży stacja. */
 export const smukloscW = ({ odcinki }: MimosrodyPlaszczyzny, i: number): Smuklosc =>
   (odcinki.find((o) => i >= o.od && i <= o.do) ?? odcinki[0]!).smuklosc;
-
-const GDZIE: Record<Plaszczyzna, string> = { pion: 'w pionie', bok: 'w bok' };
-const LITERA: Record<Plaszczyzna, string> = { pion: 'y', bok: 'z' };
-
-/** @param N siła ściskająca w tym miejscu, kN, dodatnia */
-export function opiszMimosrody(model: Model, p: MimosrodyPlaszczyzny, i: number, N: number, slad: Krok[]): void {
-  const s = smukloscW(p, i);
-  const os = LITERA[s.plaszczyzna];
-  slad.push({
-    symbol: String.raw`\lambda_${os}`, punkt: '5.8.3.2(1) (5.14)', jednostka: '', wynik: s.lambda,
-    opis: `Smukłość przy wyginaniu ${GDZIE[s.plaszczyzna]}: długość ${tex(s.l0, 2).replace('{,}', ',')} m, na której ściskana belka mogłaby się wygiąć, względem promienia bezwładności.`,
-    wzor: String.raw`\lambda = \frac{l_0}{i}`, podstawienie: String.raw`\frac{${tex(s.l0 * 1000, 0)}}{${tex((s.l0 * 1000) / s.lambda)}}`,
-  }, {
-    symbol: String.raw`\lambda_{lim,${os}}`, punkt: '5.8.3.1(1) (5.13N)', jednostka: '', wynik: s.granica,
-    opis: s.e2 > 0 ? 'Smukłość jest większa od granicznej, więc trzeba doliczyć moment, który siła wywołuje na ugiętej belce.'
-      : 'Smukłość jest mniejsza od granicznej, więc wpływ ugięcia na moment wolno pominąć.',
-    wzor: String.raw`\lambda_{lim} = \frac{20 \cdot A \cdot B \cdot C}{\sqrt{n}}`, podstawienie: String.raw`\frac{20 \cdot ${tex(A)} \cdot ${tex(B)} \cdot ${tex(C)}}{\sqrt{${tex(s.n, 4)}}}`,
-  });
-  if (p.e2[i]! > 0) {
-    slad.push({
-      symbol: String.raw`M_{2,${os}}`, punkt: '5.8.8.2(3) (5.33), 5.8.8.3 (5.34)', jednostka: 'kNm', wynik: N * p.e2[i]!,
-      opis: `Moment drugiego rzędu ${GDZIE[s.plaszczyzna]}: siła podłużna razy ugięcie, przy którym pręty zaczynają płynąć.`,
-      wzor: String.raw`M_2 = N_{Ed} \cdot K_r \cdot K_\varphi \cdot \frac{\varepsilon_{yd}}{0{,}45 \cdot d} \cdot \frac{l_0^2}{10} \cdot f(x)`,
-      podstawienie: String.raw`${tex(N, 2)} \cdot ${tex(s.Kr, 3)} \cdot ${tex(s.Kfi, 3)} \cdot \frac{${tex((fyd(model) / model.stal.Es) * 1e3, 3)}}{0{,}45 \cdot ${tex(s.d)}} \cdot \frac{${tex(s.l0, 2)}^2}{10} \cdot ${tex(p.e2[i]! / s.e2, 3)}`,
-    });
-  }
-}
