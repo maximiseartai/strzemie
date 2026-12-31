@@ -246,7 +246,7 @@ function zapiszPrzedZamknieciem(o: BrowserWindow): void {
 
 const NAJDLUZSZE_WYSYLANIE_MS = 1500;
 
-const CHWILA_NA_WATEK_ELECTRONA_MS = 100;
+const CHWILA_NA_WATEK_ELECTRONA_MS = 400;
 
 async function stronaWyszla(): Promise<void> {
   await Promise.race([strona?.wszystkoWyszlo(), czekaj(NAJDLUZSZE_WYSYLANIE_MS)]);

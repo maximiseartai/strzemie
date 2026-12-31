@@ -1,28 +1,28 @@
 import type { Json, PolaJson } from '@strzemie/edycja/json';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { NARZEDZIA } from '../src/index.ts';
 import { nowyDokument } from '../src/nowy.ts';
 import { PO_ANGIELSKU, rozmowa } from './pomoc.ts';
-import type { Nazwa } from './wyniki.ts';
+import { PO_NAZWIE, type Nazwa } from './wyniki.ts';
 
 const ZLE_WARTOSCI: readonly Json[] = [null, 0, -1, 1.5, '', 'x', true, [], {}, [1], [{}], { co: 'x' }, { o: 'x' }, { co: 'dodaj' }, { a: { b: 1 } }, 'x'.repeat(300)];
 
-const pola = (nazwa: string): string[] => Object.keys(NARZEDZIA.find((n) => n.nazwa === nazwa)!.wejscie.shape);
+const zNazwa = z.custom<Nazwa>((v) => Object.hasOwn(PO_NAZWIE, z.string().parse(v)));
 
 const dobre = {
   zmien: { wersja: 'okno.1', dzialania: [{ co: 'cofnij' }] }, policz: { pytanie: { o: 'sily' } }, dobierz: { czego: 'zbrojenie' }, oddaj: { format: 'json' }, opis: { czego: 'belka' }, dokument: { wersja: 'okno.1', zrob: { co: 'nowy', rodzaj: 'belka' } }, ekran: { wersja: 'okno.1' }, zadanie: { wersja: 'okno.1' }, stan: {},
 } satisfies Record<Nazwa, PolaJson>;
 
 const powiedzialo = async (nazwa: Nazwa, argumenty: PolaJson): Promise<string | null> => {
-  const n = NARZEDZIA.find((q) => q.nazwa === nazwa)!;
-  const w = n.wejscie.safeParse(argumenty);
+  const w = PO_NAZWIE[nazwa].wejscie.safeParse(argumenty);
 
   return w.success ? null : rozmowa(nowyDokument('belka', {}, undefined)).blad(nazwa, argumenty);
 };
 
-describe.each(NARZEDZIA.map((n) => n.nazwa as Nazwa))('%s', (nazwa) => {
+describe.each(NARZEDZIA.map((n) => zNazwa.parse(n.nazwa)))('%s', (nazwa) => {
   it('na każdą złą wartość w każdym polu odpowiada po polsku i mówi, które to pole', async () => {
-    for (const pole of pola(nazwa)) {
+    for (const pole of Object.keys(PO_NAZWIE[nazwa].wejscie.shape)) {
       for (const wartosc of ZLE_WARTOSCI) {
         const zdanie = await powiedzialo(nazwa, { ...dobre[nazwa], [pole]: wartosc });
 

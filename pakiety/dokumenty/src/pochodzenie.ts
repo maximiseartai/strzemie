@@ -29,11 +29,9 @@ export function ocenZapis(naLiscie: Wersja, nowa: Wersja): Ocena {
   return stara.przodkowie.includes(moja.odmiana) ? 'jestWNowszej' : 'konflikt';
 }
 
-export function pochodzenieAlboBrak(zapisane: z.input<typeof zZapisanePochodzenie> | undefined): Pochodzenie | null {
-  const w = zZapisanePochodzenie.safeParse(zapisane);
-
-  return w.success ? { odmiana: w.data.odmiana, przodkowie: w.data.przodkowie.slice(-NAJWIECEJ_PRZODKOW) } : null;
-}
+export const zPochodzenieAlboBrak = zZapisanePochodzenie
+  .transform(({ odmiana, przodkowie }): Pochodzenie | null => ({ odmiana, przodkowie: przodkowie.slice(-NAJWIECEJ_PRZODKOW) }))
+  .catch(null);
 
 export function polaczPochodzenie(stare: Pochodzenie | null, nowe: Pochodzenie): Pochodzenie {
   const przodkowie = new Set([...(stare ? [...stare.przodkowie, stare.odmiana] : []), ...nowe.przodkowie]);

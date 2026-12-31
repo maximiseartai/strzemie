@@ -2,7 +2,7 @@
 import type { Json } from '@strzemie/edycja/json';
 import { slowa } from '@strzemie/edycja/slowa';
 import { idTakzeBezHttps } from './nowe-id.ts';
-import { dopiszRownowazna, ocenZapis, pochodzenieAlboBrak, polaczPochodzenie, taSamaTresc, type Pochodzenie } from '@strzemie/dokumenty';
+import { dopiszRownowazna, ocenZapis, zPochodzenieAlboBrak, polaczPochodzenie, taSamaTresc, type Pochodzenie } from '@strzemie/dokumenty';
 import type { Tresc } from '../stan/dokument.ts';
 import { sprawdzTresc, type Magazyn, type Odpowiedz, type WpisZOdmiana, type ZapisanyProjekt } from './klient.ts';
 
@@ -71,7 +71,7 @@ type Rekord = Omit<ZapisanyProjekt, 'projekt' | 'odmiana'> & { projekt: Json; po
 const wpis = ({ id, nazwa, rewizja, zmieniono }: Rekord) => ({ id, nazwa, rewizja, zmieniono });
 
 const zOdmiana = (r: Rekord): WpisZOdmiana => {
-  const p = pochodzenieAlboBrak(r.pochodzenie);
+  const p = zPochodzenieAlboBrak.parse(r.pochodzenie);
 
   return { ...wpis(r), ...(p && { odmiana: p.odmiana }) };
 };
@@ -85,7 +85,7 @@ function odczytany(r: Rekord): { stan: 'ok'; dane: ZapisanyProjekt } | { stan: '
 }
 
 async function wobecZapisanego(s: IDBObjectStore, stary: Rekord, rewizja: number | null, projekt: Tresc, nowe?: Pochodzenie): Promise<Odpowiedz<WpisZOdmiana>> {
-  const stare = pochodzenieAlboBrak(stary.pochodzenie);
+  const stare = zPochodzenieAlboBrak.parse(stary.pochodzenie);
   const ocena = ocenZapis({ rewizja: stary.rewizja, pochodzenie: stare }, { rewizja, pochodzenie: nowe ?? null });
 
   if (ocena === 'jestJuzZapisana') return { stan: 'ok', dane: zOdmiana(stary) };

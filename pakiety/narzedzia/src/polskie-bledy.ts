@@ -42,7 +42,9 @@ function polskiKomunikat(i: Blad): string {
     case 'invalid_format': return 'zły zapis';
     case 'not_multiple_of': return `ma być wielokrotnością ${i.divisor}`;
     case 'invalid_union': return 'options' in i && Array.isArray(i.options) ? jednoZ(i.options) : zWariantow(i.errors);
-    default: return 'zła wartość';
+    case 'invalid_key':
+    case 'invalid_element':
+    case 'custom': return 'zła wartość';
   }
 }
 

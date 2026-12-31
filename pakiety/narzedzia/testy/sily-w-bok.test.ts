@@ -19,9 +19,9 @@ const wspornik = (kierunek: 'dol' | 'glab', obrot = 0): Uklad => {
 };
 
 const najwiekszy = async (u: Uklad, co: string, pytanie: PolaJson = { o: 'sily' }): Promise<number> => {
-  const { liczby } = await rozmowa(u).wolaj('policz', { pytanie });
+  const { liczby = [] } = await rozmowa(u).wolaj('policz', { pytanie });
 
-  return Math.max(0, ...liczby!.filter((l) => [`${co} najmniejsze`, `${co} największe`].some((poczatek) => l.co.startsWith(poczatek))).map((l) => Math.abs(l.wartosc)));
+  return Math.max(0, ...liczby.filter((l) => [`${co} najmniejsze`, `${co} największe`].some((poczatek) => l.co.startsWith(poczatek))).map((l) => Math.abs(l.wartosc)));
 };
 
 describe('siły w bok w pręcie, którego węzły leżą w jednej płaszczyźnie', () => {
@@ -37,8 +37,8 @@ describe('siły w bok w pręcie, którego węzły leżą w jednej płaszczyźnie
     expect(await najwiekszy(u, 'M w bok')).toBeCloseTo(M * Math.sin(Math.PI / 6), 1);
   });
   it('płaska rama nie dostaje zerowych sił w bok ani skręcania', async () => {
-    const { liczby } = await rozmowa(wspornik('dol')).wolaj('policz', { pytanie: { o: 'sily' } });
-    expect(new Set(liczby!.map((l) => l.co.split(' ')[0]))).toEqual(new Set(['M', 'V', 'N']));
-    expect(liczby!.some((l) => /w bok|skręcający/.test(l.co))).toBe(false);
+    const { liczby = [] } = await rozmowa(wspornik('dol')).wolaj('policz', { pytanie: { o: 'sily' } });
+    expect(new Set(liczby.map((l) => l.co.split(' ')[0]))).toEqual(new Set(['M', 'V', 'N']));
+    expect(liczby.some((l) => /w bok|skręcający/.test(l.co))).toBe(false);
   });
 });

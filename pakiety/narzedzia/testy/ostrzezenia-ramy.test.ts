@@ -1,6 +1,6 @@
 import type { PolaJson } from '@strzemie/edycja/json';
 import { pustyUklad } from '@strzemie/edycja/uklad';
-import type { Uklad } from '@strzemie/uklady';
+import { zUklad, type Uklad } from '@strzemie/uklady';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { rozmowa } from './pomoc.ts';
 
@@ -24,7 +24,7 @@ beforeAll(async () => {
     { co: 'dodaj', rodzaj: 'obciazenie', dane: { wezel: 'B', P: 100 } },
     { co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'AB', q: 2, kierunek: 'prawo' } },
   );
-  slup = k.okno.tresc() as Uklad;
+  slup = zUklad.parse(k.okno.tresc());
 });
 
 describe('obciążenie, którego silnik nie policzył', () => {

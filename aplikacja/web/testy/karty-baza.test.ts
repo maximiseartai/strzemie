@@ -109,7 +109,7 @@ it('kto wybrał nowszą albo swoją wersję, pracuje dalej bez kolejnych pytań'
       await s.biegnij(NA_ZAPIS_MS);
     }
 
-    expect([wybor, naLiscie(s).toSorted(), pyta(okno)]).toEqual([wybor, wybor === 'obie' ? [620, 700] : [620], false]);
+    expect([wybor, naLiscie(s).toSorted((a, b) => a - b), pyta(okno)]).toEqual([wybor, wybor === 'obie' ? [620, 700] : [620], false]);
   }
 });
 

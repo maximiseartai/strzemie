@@ -1,7 +1,7 @@
 /** Zapis projektów i zestawów przykładów w SQLite. Jedyny właściciel bazy, reszta serwera widzi tylko funkcje `Magazyn`. */
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { dopiszRownowazna, ocenZapis, pochodzenieAlboBrak, polaczPochodzenie, taSamaTresc, wczytajTresc, type Pochodzenie, type Tresc } from '@strzemie/dokumenty';
+import { dopiszRownowazna, ocenZapis, zPochodzenieAlboBrak, polaczPochodzenie, taSamaTresc, wczytajTresc, type Pochodzenie, type Tresc } from '@strzemie/dokumenty';
 import { jsonNaZestaw, FORMATY, type IdZakresu, type Zestaw } from '@strzemie/zestaw';
 
 export interface WpisListy {
@@ -129,7 +129,7 @@ export function otworzMagazyn(sciezka: string): Magazyn {
     const w = qPochodzenie.get(id, rewizja) as { dane: string } | undefined;
 
     try {
-      return w ? pochodzenieAlboBrak(JSON.parse(w.dane)) : null;
+      return w ? zPochodzenieAlboBrak.parse(JSON.parse(w.dane)) : null;
     } catch {
       return null;
     }
