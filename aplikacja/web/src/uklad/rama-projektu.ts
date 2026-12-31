@@ -1,5 +1,5 @@
 /** Rama z projektu: dwie nawy i dwie kondygnacje, a na nich komplet schematów, od ciężaru po dwa kierunki wiatru. */
-import { ciezarWarstwy, ID_CIEZARU_WLASNEGO, type Przekroj, type Strop, type Warstwa } from '@strzemie/silnik';
+import { ciezarWarstwy, ID_CIEZARU_WLASNEGO, MATERIALY_WARSTW, type Przekroj, type Strop, type Warstwa } from '@strzemie/silnik';
 import { zUklad, type ObciazenieUkladu, type ParametrUkladu, type Uklad } from '@strzemie/uklady';
 import { pustyUklad } from './model.ts';
 
@@ -14,9 +14,11 @@ const prostokat = (id: string, b: number, h: number): Uklad['przekroje'][number]
 
 const ROZSTAW_RAM_M = 6;
 
-const WARSTWY_STROPU: readonly Warstwa[] = [{ nazwa: 'Płytki', grubosc: 10, ciezar: 21 }, { nazwa: 'Jastrych', grubosc: 50, ciezar: 21 }, { nazwa: 'Styropian', grubosc: 50, ciezar: 0.4 }];
+const warstwa = (nazwa: (typeof MATERIALY_WARSTW)[number]['nazwa'], grubosc: number): Warstwa => ({ ...MATERIALY_WARSTW.find((m) => m.nazwa === nazwa)!, grubosc });
 
-const WARSTWY_DACHU: readonly Warstwa[] = [{ nazwa: 'Papa, dwa razy', grubosc: 10, ciezar: 11 }, { nazwa: 'Wełna mineralna', grubosc: 200, ciezar: 1.5 }];
+const WARSTWY_STROPU: readonly Warstwa[] = [warstwa('Płytki', 10), warstwa('Jastrych', 50), warstwa('Styropian', 50)];
+
+const WARSTWY_DACHU: readonly Warstwa[] = [warstwa('Papa', 10), warstwa('Wełna twarda', 200)];
 
 function strop(id: string, nazwa: string, warstwy: readonly Warstwa[], naMetr: number, uzytkoweNaMetr: number): Strop | null {
   const plyta = naMetr / ROZSTAW_RAM_M - warstwy.reduce((s, w) => s + ciezarWarstwy(w), 0);
@@ -37,7 +39,7 @@ export function ramaProjektu({ lewa, prawa, wysokosc, stale, uzytkowe, snieg, wi
     const [naStropie, dach] = [`strop${i}`, `dach${i}`];
     // Stropodach jest lżejszy od stropu.
     const staleDachu = Math.round(stale! * 7.5) / 10;
-    const [podloga, pokrycie] = [strop(naStropie, 'Strop', WARSTWY_STROPU, stale!, uzytkowe!), strop(dach, 'Stropodach', WARSTWY_DACHU, staleDachu, 0)];
+    const [podloga, pokrycie] = [strop('strop', 'Strop', WARSTWY_STROPU, stale!, uzytkowe!), strop('dach', 'Stropodach', WARSTWY_DACHU, staleDachu, 0)];
     kladz('stale', naStropie, L, stale!, podloga ? { zeStropu: { czesc: 'stale', strop: podloga } } : {});
     kladz('stale', dach, L, staleDachu, pokrycie ? { zeStropu: { czesc: 'stale', strop: pokrycie } } : {});
     kladz('uzytkowe', naStropie, L, uzytkowe!, podloga ? { zeStropu: { czesc: 'zmienne', strop: podloga } } : {});

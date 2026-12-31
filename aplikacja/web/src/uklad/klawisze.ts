@@ -11,6 +11,7 @@ import { ustawPodpore } from './podpory.ts';
 import { pretPod, traf } from './przyciaganie.ts';
 import { otworzPretRamy } from './otworz.ts';
 import { naKtorySchemat, odlozPioro, rysowanie, ustaw, zaznacz, type Narzedzie } from './stan.ts';
+import { razemZeStropem } from './warstwy.ts';
 import { patrz } from './widok.ts';
 import { otworzDlugosc, otworzMiejsce, otworzWartosc } from './wpisy.ts';
 import { wPolu } from '../ui/w-polu.ts';
@@ -33,7 +34,7 @@ export function usunZaznaczone(): void {
   const { zaznaczone } = rysowanie();
   if (!zaznaczone) return;
   if (zaznaczone.co === 'lacznik') zmienUklad((u) => zespol(u, zaznaczone.ids[0]));
-  else if (zaznaczone.co !== 'skrzyzowanie') zmienUklad((u) => usun(u, new Set<string>(zaznaczone.ids)));
+  else if (zaznaczone.co !== 'skrzyzowanie') zmienUklad((u) => usun(u, new Set<string>(zaznaczone.co === 'obciazenie' ? razemZeStropem(u, zaznaczone.ids[0]) : zaznaczone.ids)));
   zaznacz(null);
 }
 export const usunPodpory = (ids: readonly string[]): void => zmienUklad((u) => ustawPodpore(u, new Set(ids), null));

@@ -899,7 +899,10 @@ export function wKierunku(u: Uklad, o: SilaRamy, k: IdKierunku): SilaRamy {
 export function zPrzypadkiem(u: Uklad, dzialanie: IdOddzialywania, obustronny = false): { u: Uklad; id: string } {
   const jest = u.przypadki.find((p) => p.dzialanie === dzialanie && !p.ciezarWlasny && (p.obustronny ?? false) === obustronny);
 
-  if (jest) return { u, id: jest.id };
+  return jest ? { u, id: jest.id } : nowyPrzypadek(u, dzialanie, obustronny);
+}
+
+export function nowyPrzypadek(u: Uklad, dzialanie: IdOddzialywania, obustronny = false): { u: Uklad; id: string } {
   const id = u.przypadki.some((p) => p.id === dzialanie) ? nowyId(u.przypadki, `${dzialanie}-`) : dzialanie;
 
   return { u: { ...u, przypadki: [...u.przypadki, zRelacja({ id, nazwa: '', ...(obustronny && { obustronny }) }, dzialanie, relacjaNaStart(dzialanie))] }, id };

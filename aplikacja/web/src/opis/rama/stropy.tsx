@@ -26,12 +26,12 @@ function wierszeStropu({ warstwy, uzytkowanie, q, scianki }: Strop): Wiersz[] {
   ];
 }
 
-function naMetrRygla(u: Uklad, { strop, prety }: StropRamy): string {
+function naMetrRygla(u: Uklad, { strop, prety, obciazenia }: StropRamy): string {
   const rygle = [...prety].map((id) => pret(u, id));
   const nazwy = rygle.map((p) => (rola(u, p) === 'rygiel' ? nazwaRygla(u, p) : nazwaPreta(u, p)));
   const samePrety = nazwy.map((n) => n.slice(n.indexOf(' ') + 1));
   const kto = nazwy.length === 1 ? nazwy[0]! : `Rygle ${wymien(samePrety)}`;
-  const { g, q, alfaA, szerokosc, stale, zmienne } = zebraneZeStropu(u, rygle[0]!.id, strop);
+  const { g, q, alfaA, szerokosc, stale, zmienne } = zebraneZeStropu(u, obciazenia[0]!.prety, strop);
   const zbiera = strop.rozklad.rodzaj === 'pasmo' ? `z pasma o szerokości ${zapis(szerokosc, 2)}\u202fm` : `z płyty opartej na czterech bokach, w najszerszym miejscu z ${zapis(szerokosc, 2)}\u202fm`;
   const naMetr = (co: string, m2: number, m: number): string => `${co} ${zapis(m2, 2)} · ${zapis(szerokosc, 2)} = ${zapis(m, 2)}\u202fkN/m`;
   const redukcja = alfaA < 1 ? ` Użytkowe jest zmniejszone współczynnikiem α_A = ${zapis(alfaA, 2)}, 6.3.1.2(10).` : '';
