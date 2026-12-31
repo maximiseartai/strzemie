@@ -1,6 +1,6 @@
 /* Nagłówek panelu jest przyklejony u góry, więc rysunek zatrzymuje się pod nim. */
 .czesc {
-  scroll-margin-top: calc(var(--cel) + 2 * var(--o-2));
+  scroll-margin-top: calc(var(--cel) + 2 * var(--odstep-kontrolki));
 }
 /* Rdzeń leży na kolorze naprężeń, więc rozjaśnia go, a nie zasłania. */
 .rdzen {
@@ -39,16 +39,16 @@
 }
 
 .zdanie {
-  margin: var(--o-1) 0 var(--o-3);
+  margin: var(--odstep-rzeczy) 0 var(--odstep-grupy);
 }
 .pola {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 
 /* W najwęższym panelu długa nazwa łamie się, a liczby zostają widoczne. */
 .tabela tbody th {
-  padding-block: var(--o-1);
+  padding-block: var(--odstep-rzeczy);
   line-height: 1.25;
   white-space: normal;
 }

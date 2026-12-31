@@ -5,11 +5,11 @@
 import { pl, tex, texKrotko as t } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 import type { DaneStopy, Grunt, WKierunkach } from './dane.ts';
-import { CIEZAR_WODY, type KombinacjaStopy, type WypadkowaPodstawy } from './obciazenia.ts';
+import type { KombinacjaStopy, WypadkowaPodstawy } from './obciazenia.ts';
 import { poleEfektywne, type PoleEfektywne } from './odpor.ts';
+import { cisnienieWody, czesciNadkladu, naprezenieCalkowite, naprezenieEfektywne, numerWarstwyPod, podlozeStopy, type Podloze, type WarstwaPodloza } from './podloze.ts';
 import { momentyPola } from './pole.ts';
 
-type Parametry = Extract<Grunt, { rodzaj: 'parametry' }>;
 export type Warunki = 'zOdplywem' | 'bezOdplywu';
 
 const stopnie = (v: number): number => (v * Math.PI) / 180;
@@ -17,14 +17,16 @@ const stopnie = (v: number): number => (v * Math.PI) / 180;
 export const staleZObuStron = ({ naziom = 0, naziomZObuStron = false }: DaneStopy['stopa']): number => (naziomZObuStron ? naziom : 0);
 
 /** Naprężenie w gruncie obok stopy na poziomie spodu i ciężar gruntu pod nią, kPa i kN/m³. `efektywne` = po odjęciu wody. */
-export function gruntObok({ stopa }: DaneStopy, g: Parametry): { q: number; qEf: number; gammaEf: number } {
+export function gruntObok({ stopa }: Pick<DaneStopy, 'stopa'>, podloze: Podloze): { q: number; qEf: number; gammaEf: number; klin: number } {
   const { glebokosc: D, stopnie: [podstawa] } = stopa;
-  const pod = g.ciezarPod ?? g.ciezar;
-  const q = g.ciezar * D + staleZObuStron(stopa);
-  if (g.woda === undefined) return { q, qEf: q, gammaEf: pod };
-  // Klin wypieranego gruntu sięga mniej więcej na szerokość stopy. Woda w tej strefie odciąża go tylko w części.
-  const wKlinie = Math.min(1, Math.max(0, (g.woda - D) / Math.min(podstawa!.L, podstawa!.B)));
-  return { q, qEf: q - CIEZAR_WODY * Math.max(0, D - g.woda), gammaEf: pod - CIEZAR_WODY * (1 - wKlinie) };
+  const posadzka = staleZObuStron(stopa);
+  const klin = stopa.rodzaj === 'lawa' ? podstawa!.B : Math.min(podstawa!.L, podstawa!.B);
+  const naSpodzie = naprezenieEfektywne(podloze, D);
+
+  return {
+    q: naprezenieCalkowite(podloze, D) + posadzka, qEf: Math.max(0, naSpodzie) + posadzka, klin,
+    gammaEf: Math.max(0, (naprezenieEfektywne(podloze, D + klin) - naSpodzie) / klin),
+  };
 }
 
 export interface NosnoscGruntu {
@@ -44,8 +46,9 @@ export const wypadkowa = (k: KombinacjaStopy, ktore: 'charakterystyczne' | 'obli
   k[ktore][warunki === 'zOdplywem' ? 'efektywne' : 'calkowite'];
 
 /** Nośność na wypieranie w jednej kombinacji. */
-export function nosnoscGruntu(dane: DaneStopy, g: Parametry, k: KombinacjaStopy, warunki: Warunki, slad?: Krok[]): NosnoscGruntu {
+export function nosnoscGruntu(dane: DaneStopy, podloze: Podloze, k: KombinacjaStopy, warunki: Warunki, slad?: Krok[]): NosnoscGruntu {
   const { stopa } = dane;
+  const wGruncie = { podloze, warstwa: podloze.warstwy[numerWarstwyPod(podloze, stopa.glebokosc)]! };
   const lawa = stopa.rodzaj === 'lawa';
   const { V, e, odpor } = wypadkowa(k, 'charakterystyczne', warunki);
   const pole = poleEfektywne(stopa.stopnie[0]!, e, lawa);
@@ -64,7 +67,7 @@ export function nosnoscGruntu(dane: DaneStopy, g: Parametry, k: KombinacjaStopy,
       String.raw`\min(${tex(pole.L, 3)}; ${tex(pole.B, 3)})`, 'D.2')] : []),
   );
   const r = pole.A > 0 && odpor
-    ? (warunki === 'zOdplywem' ? zOdplywem(dane, g, k, { V, H, pole, Bp, stosunek, krotszy }, slad) : bezOdplywu(dane, g, { H, pole, stosunek }, slad)) : 0;
+    ? (warunki === 'zOdplywem' ? zOdplywem(dane, wGruncie, k, { V, H, pole, Bp, stosunek, krotszy }, slad) : bezOdplywu(dane, wGruncie, { H, pole, stosunek }, slad)) : 0;
   const Rk = pole.A * r;
   const { gammaRv } = dane.wspolczynniki;
   const Rd = Rk / gammaRv;
@@ -82,13 +85,44 @@ export function nosnoscGruntu(dane: DaneStopy, g: Parametry, k: KombinacjaStopy,
 const krok = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string, wzor: string, podstawienie: string, punkt: string): Krok =>
   ({ symbol, nazwa, opis, wynik, jednostka, wzor, podstawienie, punkt });
 
+interface WGruncie {
+  readonly podloze: Podloze;
+  readonly warstwa: WarstwaPodloza;
+}
+
+function krokNadkladu(stopa: DaneStopy['stopa'], podloze: Podloze, wynik: number, efektywne: boolean): Krok {
+  const { glebokosc: D } = stopa;
+  const [czesci, posadzka, woda] = [czesciNadkladu(podloze, D), staleZObuStron(stopa), efektywne ? cisnienieWody(podloze, D) : 0];
+  const [symbol, suma] = [efektywne ? "q'" : 'q', czesci.length > 1 ? String.raw`\sum \gamma_i \cdot h_i` : String.raw`\gamma \cdot D`];
+  const dodatki = [...(posadzka > 0 ? [['+ p', `+ ${t(posadzka)}`]] : []), ...(woda > 0 ? [['- u', `- ${tex(woda, 2)}`]] : [])];
+  const zapisz = (poczatek: string, i: 0 | 1): string => [poczatek, ...dodatki.map((d) => d[i])].join(' ');
+
+  return krok(
+    symbol, 'Nacisk gruntu obok stopy',
+    efektywne ? 'Grunt leżący obok dociska i nie daje się wypchnąć. Im głębiej stopa, tym lepiej. Ciśnienie wody się odejmuje.' : 'Zaraz po obciążeniu woda nie zdąży odpłynąć, więc liczy się cały ciężar gruntu razem z wodą.',
+    wynik, 'kPa', zapisz(`${symbol} = ${suma}`, 0), zapisz(czesci.map(({ ciezar, h }) => `${t(ciezar)} \\cdot ${t(h)}`).join(' + '), 1), efektywne ? 'D.2' : 'D.3',
+  );
+}
+
+function krokCiezaruPodSpodem(D: number, klin: number, podloze: Podloze, wynik: number): Krok[] {
+  const czesci = czesciNadkladu(podloze, D + klin).length - czesciNadkladu(podloze, D).length;
+  const woda = cisnienieWody(podloze, D + klin);
+
+  if (czesci < 2 && woda === 0) return [];
+
+  return [krok(
+    String.raw`\gamma'`, 'Ciężar gruntu pod stopą', 'Średni na głębokość równą szerokości, bo tak głęboko sięga wypierany klin. Grunt pod wodą waży mniej, bo woda go wypiera.', wynik, 'kN/m³',
+    String.raw`\gamma' = \frac{\sigma'(D + B) - \sigma'(D)}{B}`, String.raw`\frac{${tex(naprezenieEfektywne(podloze, D + klin), 2)} - ${tex(naprezenieEfektywne(podloze, D), 2)}}{${t(klin)}}`, 'D.2',
+  )];
+}
+
 /** D.4, opór na jednostkę pola, kPa. */
 function zOdplywem(
-  dane: DaneStopy, g: Parametry, k: KombinacjaStopy, { V, H, pole, Bp, stosunek, krotszy }: { V: number; H: number; pole: PoleEfektywne; Bp: number; stosunek: number; krotszy: 'L' | 'B' }, slad?: Krok[],
+  dane: DaneStopy, { podloze, warstwa: g }: WGruncie, k: KombinacjaStopy, { V, H, pole, Bp, stosunek, krotszy }: { V: number; H: number; pole: PoleEfektywne; Bp: number; stosunek: number; krotszy: 'L' | 'B' }, slad?: Krok[],
 ): number {
   const fi = stopnie(g.fi);
   const tg = Math.tan(fi);
-  const { qEf, gammaEf } = gruntObok(dane, g);
+  const { qEf, gammaEf, klin } = gruntObok(dane, podloze);
   const Nq = Math.exp(Math.PI * tg) * Math.tan(Math.PI / 4 + fi / 2) ** 2;
   const Nc = (Nq - 1) / tg;
   const Ng = 2 * (Nq - 1) * tg;
@@ -129,10 +163,8 @@ function zOdplywem(
     );
   }
   slad?.push(
-    krok("q'", 'Nacisk gruntu obok stopy', 'Grunt leżący obok dociska i nie daje się wypchnąć. Im głębiej stopa, tym lepiej.', qEf, 'kPa', String.raw`q' = \gamma \cdot D${staleZObuStron(dane.stopa) > 0 ? ' + p' : ''}${g.woda !== undefined && g.woda < dane.stopa.glebokosc ? String.raw` - \gamma_w \cdot (D - z_w)` : ''}`,
-      `${t(g.ciezar)} \\cdot ${t(dane.stopa.glebokosc)}${staleZObuStron(dane.stopa) > 0 ? ` + ${t(staleZObuStron(dane.stopa))}` : ''}${g.woda !== undefined && g.woda < dane.stopa.glebokosc ? String.raw` - 9{,}81 \cdot ${t(dane.stopa.glebokosc - g.woda)}` : ''}`, 'D.2'),
-    ...(g.woda === undefined ? [] : [krok(String.raw`\gamma'`, 'Ciężar gruntu pod stopą', 'Grunt pod wodą waży mniej, bo woda go wypiera.', gammaEf, 'kN/m³', String.raw`\gamma' = \gamma - \gamma_w \cdot \left(1 - \frac{z_w - D}{B}\right)`,
-      String.raw`${t(g.ciezarPod ?? g.ciezar)} - ${tex((g.ciezarPod ?? g.ciezar) - gammaEf, 2)}`, 'D.2')]),
+    krokNadkladu(dane.stopa, podloze, qEf, true),
+    ...krokCiezaruPodSpodem(dane.stopa.glebokosc, klin, podloze, gammaEf),
     krok('r_k', 'Opór na metr kwadratowy', `Trzy składniki: spójność daje ${pl(rc)} kPa, nadkład ${pl(rq)} kPa, ciężar gruntu ${pl(rg)} kPa.`, rc + rq + rg, 'kPa',
       String.raw`r_k = c' \cdot N_c \cdot s_c \cdot i_c + q' \cdot N_q \cdot s_q \cdot i_q + 0{,}5 \cdot \gamma' \cdot B' \cdot N_\gamma \cdot s_\gamma \cdot i_\gamma`,
       String.raw`${t(g.c)} \cdot ${tex(Nc, 2)} \cdot ${tex(sc, 3)} \cdot ${tex(ic, 3)} + ${tex(qEf, 2)} \cdot ${tex(Nq, 2)} \cdot ${tex(sq, 3)} \cdot ${tex(iq, 3)} + 0{,}5 \cdot ${t(gammaEf)} \cdot ${tex(Bp, 3)} \cdot ${tex(Ng, 2)} \cdot ${tex(sg, 3)} \cdot ${tex(ig, 3)}`, 'D.4 (D.2)'),
@@ -141,9 +173,9 @@ function zOdplywem(
 }
 
 /** D.3, opór na jednostkę pola, kPa. */
-function bezOdplywu(dane: DaneStopy, g: Parametry, { H, pole, stosunek }: { H: number; pole: PoleEfektywne; stosunek: number }, slad?: Krok[]): number {
+function bezOdplywu(dane: DaneStopy, { podloze, warstwa: g }: WGruncie, { H, pole, stosunek }: { H: number; pole: PoleEfektywne; stosunek: number }, slad?: Krok[]): number {
   const cu = g.cu!;
-  const { q } = gruntObok(dane, g);
+  const { q } = gruntObok(dane, podloze);
   const granica = pole.A * cu;
   const sc = 1 + 0.2 * stosunek;
   // Większej siły poziomej grunt nie przeniesie, niezależnie od pionowej.
@@ -154,8 +186,7 @@ function bezOdplywu(dane: DaneStopy, g: Parametry, { H, pole, stosunek }: { H: n
     krok('s_c', 'Kształt podstawy', 'Pod kwadratem grunt trzyma mocniej niż pod ławą.', sc, '', String.raw`s_c = 1 + 0{,}2 \cdot \frac{B'}{L'}`, String.raw`1 + 0{,}2 \cdot ${tex(stosunek, 3)}`, 'D.3'),
     ...(H > 0 ? [krok('i_c', 'Nachylenie siły', 'Siła pozioma osłabia grunt. Nie może przekroczyć A′·c_u.', ic, '', String.raw`i_c = \frac{1}{2} \cdot \left(1 + \sqrt{1 - \frac{H_k}{A' \cdot c_u}}\right)`,
       String.raw`\frac{1}{2} \cdot (1 + \sqrt{1 - \frac{${tex(H, 1)}}{${tex(pole.A, 3)} \cdot ${t(cu)}}})`, 'D.3')] : []),
-    krok('q', 'Nacisk gruntu obok stopy', 'Zaraz po obciążeniu woda nie zdąży odpłynąć, więc liczy się cały ciężar gruntu razem z wodą.', q, 'kPa', String.raw`q = \gamma \cdot D${staleZObuStron(dane.stopa) > 0 ? ' + p' : ''}`,
-      `${t(g.ciezar)} \\cdot ${t(dane.stopa.glebokosc)}${staleZObuStron(dane.stopa) > 0 ? ` + ${t(staleZObuStron(dane.stopa))}` : ''}`, 'D.3'),
+    krokNadkladu(dane.stopa, podloze, q, false),
     krok('r_k', 'Opór na metr kwadratowy', 'Wytrzymałość gruntu zaraz po obciążeniu i nacisk obok stopy.', r, 'kPa', String.raw`r_k = (\pi + 2) \cdot c_u \cdot s_c \cdot i_c + q`,
       String.raw`(\pi + 2) \cdot ${t(cu)} \cdot ${tex(sc, 3)} \cdot ${tex(ic, 3)} + ${tex(q, 2)}`, 'D.3 (D.1)'),
   );
@@ -196,7 +227,19 @@ export interface Przesuw {
 }
 
 /** Kąt tarcia między betonem a gruntem, stopnie. null = nie podano i nie ma z czego go wziąć. */
-export const katTarcia = (g: Grunt): number | null => g.tarcie ?? (g.rodzaj === 'parametry' ? (2 / 3) * g.fi : null);
+export function katTarcia(dane: Pick<DaneStopy, 'grunt' | 'stopa'>): number | null {
+  if (dane.grunt.tarcie !== undefined) return dane.grunt.tarcie;
+
+  const warstwa = podSpodem(dane);
+
+  return warstwa === null ? null : (2 / 3) * warstwa.fi;
+}
+
+function podSpodem(dane: Pick<DaneStopy, 'grunt' | 'stopa'>): WarstwaPodloza | null {
+  const podloze = podlozeStopy(dane);
+
+  return podloze === null ? null : podloze.warstwy[numerWarstwyPod(podloze, dane.stopa.glebokosc)]!;
+}
 
 /** Parcia gruntu na bok stopy nie liczymy, bo ktoś może go kiedyś odkopać. */
 export function przesuw(dane: DaneStopy, k: KombinacjaStopy, warunki: Warunki, slad?: Krok[]): Przesuw | null {
@@ -206,26 +249,27 @@ export function przesuw(dane: DaneStopy, k: KombinacjaStopy, warunki: Warunki, s
   const V = zNaziomem - k.charakterystyczne.naziomZmienny.V;
   let Rd: number;
   if (warunki === 'zOdplywem') {
-    const delta = katTarcia(g);
+    const delta = katTarcia(dane);
     if (delta === null) return null;
     Rd = (Math.max(0, V) * Math.tan(stopnie(delta))) / gammaRh;
     slad?.push(
       krok(String.raw`\delta_k`, 'Kąt tarcia pod stopą', g.tarcie !== undefined ? 'Podany w danych.' : 'Dwie trzecie kąta tarcia gruntu. Dla betonu wylanego wprost na grunt norma pozwala przyjąć więcej, φ′ w stanie krytycznym.', delta, '°',
-        g.tarcie !== undefined ? String.raw`\delta_k` : String.raw`\delta_k = \frac{2}{3} \cdot \varphi'`, g.rodzaj === 'parametry' && g.tarcie === undefined ? String.raw`\frac{2}{3} \cdot ${t(g.fi)}` : t(delta), '6.5.3(10)'),
+        g.tarcie !== undefined ? String.raw`\delta_k` : String.raw`\delta_k = \frac{2}{3} \cdot \varphi'`, g.tarcie === undefined ? String.raw`\frac{2}{3} \cdot ${t(1.5 * delta)}` : t(delta), '6.5.3(10)'),
       krok('R_{h,d}', 'Opór na przesuw', 'Tarcie pod stopą. Spójności norma każe nie liczyć. W podejściu 2* siła pionowa jest charakterystyczna.', Rd, 'kN', String.raw`R_{h,d} = \frac{V_k \cdot \tan\delta_k}{\gamma_{R;h}}`,
         String.raw`\frac{${tex(V, 1)} \cdot \tan ${tex(delta, 1)}°}{${t(gammaRh)}}`, '6.5.3 (6.3b)'),
     );
   } else {
-    if (g.rodzaj !== 'parametry' || g.cu === undefined) return null;
+    const cu = podSpodem(dane)?.cu;
+    if (cu === undefined) return null;
     const { L, B } = dane.stopa.stopnie[0]!;
     const Ac = odpor ? L * B * odpor.udzial : 0;
-    const zPola = (Ac * g.cu) / gammaRh;
+    const zPola = (Ac * cu) / gammaRh;
     const Vd = Math.max(0, k.obliczeniowe.calkowite.V - k.obliczeniowe.naziomZmienny.V);
     Rd = Math.min(zPola, 0.4 * Vd);
     slad?.push(
       krok('A_c', 'Pole, które dociska grunt', 'Oderwana część podstawy nie trzyma stopy.', Ac, 'm²', 'A_c', String.raw`${tex(odpor?.udzial ?? 0, 3)} \cdot ${t(L)} \cdot ${t(B)}`, '6.5.3(11)'),
       krok('R_{h,d}', 'Opór na przesuw', 'Pod stopę może dostać się woda albo powietrze, więc opór nie jest większy niż 40% siły pionowej.', Rd, 'kN', String.raw`R_{h,d} = \min\left(\frac{A_c \cdot c_u}{\gamma_{R;h}}; 0{,}4 \cdot V_d\right)`,
-        String.raw`\min(\frac{${tex(Ac, 2)} \cdot ${t(g.cu)}}{${t(gammaRh)}}; 0{,}4 \cdot ${tex(Vd, 1)})`, '6.5.3 (6.4b), (6.5)'),
+        String.raw`\min(\frac{${tex(Ac, 2)} \cdot ${t(cu)}}{${t(gammaRh)}}; 0{,}4 \cdot ${tex(Vd, 1)})`, '6.5.3 (6.4b), (6.5)'),
     );
   }
   const wytezenie = Hd <= 0 ? 0 : Rd > 0 ? Hd / Rd : Infinity;

@@ -1,22 +1,22 @@
 .prety {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   margin: 0;
-  padding: 0 0 var(--o-2);
+  padding: 0 0 var(--odstep-kontrolki);
   list-style: none;
 }
 .momenty {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .momenty table {
   width: 100%;
   border-collapse: collapse;
 }
 .momenty :is(th, td) {
-  padding: var(--o-1) 0 var(--o-1) var(--o-2);
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  padding: var(--odstep-rzeczy) 0 var(--odstep-rzeczy) var(--odstep-kontrolki);
+  border-bottom: var(--linia);
   font-weight: 400;
   text-align: right;
 }
@@ -37,14 +37,14 @@
 .rozstaw {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .pola {
   /* Trzy rzeczy w jednym wierszu, więc pole jest tu węższe niż wszędzie. */
   --pole: 6rem;
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .pola > :first-child {
   flex: 0 0 4.75rem;

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 import { przekroczenia, wczytajDlug, zapiszDlug, zliczUwagi, type Dlug, type Przekroczenie } from './dlug.ts';
+import { sprawdzOdstepy } from './odstepy.ts';
 import { BLAD_OXLINTA, sprawdzOxlintem } from './oxlint.ts';
 import { plikiRepo } from './pliki.ts';
 import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
@@ -16,7 +17,7 @@ function sprawdz(pliki: readonly string[]): Uwaga[] {
   return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pliki.flatMap((plik) => {
     const wczytaj = (): string => readFileSync(plik, 'utf8');
 
-    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj)];
+    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj)];
   })];
 }
 

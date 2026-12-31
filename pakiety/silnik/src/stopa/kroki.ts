@@ -3,10 +3,14 @@ import { pl, tex, texKrotko as t } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 import { KIERUNKI_STOPY, type CzescStopy, type DaneStopy, type RozdzialStopy, type SilyStopy } from './dane.ts';
 import { nosnoscGruntu, obrot, podanyOpor, przesuw } from './grunt.ts';
+import { krokiGlebokosci, krokiSztywnosci, parametryWarstw } from './kroki-danych.ts';
 import { krokiCiezaru, krokiPodstawy } from './obciazenia.ts';
 import type { WynikStopy } from './ocena.ts';
-import { maSlabsza, nosnoscSlabszej } from './slabsza.ts';
-import { czegoNieObejmujeNosnosc } from './zakres.ts';
+import { krokiOsiadania } from './osiadanie.ts';
+import { podlozeStopy } from './podloze.ts';
+import { nazwaWarstwy, nosnoscWarstwy } from './slabsza.ts';
+import { wyparcieDna } from './wyparcie.ts';
+import { czegoNieObejmuje, czegoNieObejmujeNosnosc } from './zakres.ts';
 import { przebicieStopy } from './przebicie.ts';
 import { KIERUNKI_PRACY, materialyStopy } from './przekroje.ts';
 import { zakotwienieStopy } from './zakotwienie.ts';
@@ -22,6 +26,7 @@ const kroki = (nazwa: string, zapisz: (slad: Krok[]) => void): CzescStopy => {
 export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] {
   const { ciezar, kombinacje, grunt: g } = wynik;
   const { grunt } = dane;
+  const podloze = podlozeStopy(dane);
   const praca = KIERUNKI_PRACY(dane);
 
   const rozdzial = (id: RozdzialStopy['id'], tytul: string, czesci: CzescStopy[], ...wlasne: readonly (string | null)[]): RozdzialStopy => {
@@ -38,6 +43,9 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
   return [
     rozdzial('dane', 'Dane i materiały', [
       kroki('Materiały', (slad) => materialyStopy(dane, obl.sytuacja, slad)),
+      ...parametryWarstw(dane),
+      { nazwa: 'Głębokość posadowienia', kroki: krokiGlebokosci(dane) },
+      { nazwa: 'Wysokość i sztywność', kroki: krokiSztywnosci(dane, podloze) },
       { nazwa: 'Ciężar stopy i gruntu', kroki: krokiCiezaru(dane, ciezar) },
     ]),
     rozdzial('obciazenia', 'Siły ze słupa', dane.zestawy.flatMap((z) => (z.sily.rodzaj === 'charakterystyczne'
@@ -47,12 +55,18 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
       { nazwa: `Wartości charakterystyczne${obl.mnozniki?.Q === 0 ? ', same stałe' : ''}`, kroki: krokiPodstawy(dane, ciezar, obl, 'charakterystyczne', true) },
       { nazwa: w('Wartości obliczeniowe', wynik.miarodajna), kroki: krokiPodstawy(dane, ciezar, obl, 'obliczeniowe', true) },
     ], obl.obliczeniowe.efektywne.odpor ? null : 'Siła wypada poza podstawę. Stopa się przewraca, więc naprężeń nie ma.'),
-    rozdzial('grunt', 'Nośność gruntu', grunt.rodzaj === 'opor'
-      ? [kroki(w('Podany opór', g.opor!.kombinacja), (slad) => podanyOpor(dane, grunt, kombinacje[g.opor!.kombinacja]!, slad))]
+    rozdzial('grunt', 'Nośność gruntu', podloze === null || grunt.rodzaj === 'opor'
+      ? [kroki(w('Podany opór', g.opor!.kombinacja), (slad) => podanyOpor(dane, grunt as Extract<typeof grunt, { rodzaj: 'opor' }>, kombinacje[g.opor!.kombinacja]!, slad))]
       : [
-        ...nosnosci.map((n) => kroki(w(n.warunki === 'zOdplywem' ? 'Z odpływem' : 'Bez odpływu', n.kombinacja), (slad) => nosnoscGruntu(dane, grunt, kombinacje[n.kombinacja]!, n.warunki, slad))),
-        ...(g.slabsza && maSlabsza(grunt) ? [krokiSlabszej(w('Słabsza warstwa', g.slabsza.kombinacja), dane, grunt, wynik)] : []),
+        ...nosnosci.map((n) => kroki(w(n.warunki === 'zOdplywem' ? 'Z odpływem' : 'Bez odpływu', n.kombinacja), (slad) => nosnoscGruntu(dane, podloze, kombinacje[n.kombinacja]!, n.warunki, slad))),
+        ...(g.wyparcie ? [kroki('Wyparcie dna wykopu', (slad) => wyparcieDna(dane, podloze, slad))] : []),
       ], czegoNieObejmujeNosnosc(wynik.sprawdzenia)),
+    ...(g.warstwy.length > 0 && podloze ? [rozdzial(
+      'warstwy', 'Głębsze warstwy, fundament zastępczy',
+      g.warstwy.map((n) => kroki(w(nazwaWarstwy(n), n.kombinacja), (slad) => nosnoscWarstwy(dane, podloze, n.warstwa, kombinacje[n.kombinacja]!, n.warunki, slad))),
+      czegoNieObejmuje(wynik.sprawdzenia, 'nosnoscWarstwy'),
+    )] : []),
+    ...(wynik.osiadanie && podloze ? [rozdzial('osiadanie', 'Osiadanie', [{ nazwa: w('Metoda naprężeń', wynik.osiadanie.kombinacja), kroki: krokiOsiadania(dane, podloze, wynik.osiadanie) }], czegoNieObejmuje(wynik.sprawdzenia, 'osiadanieStopy'))] : []),
     rozdzial('przesuw', 'Przesuw i obrót', [
       ...(g.przesuw ? [kroki(w('Przesuw', g.przesuw.kombinacja), (slad) => przesuw(dane, kombinacje[g.przesuw!.kombinacja]!, g.przesuw!.warunki, slad))] : []),
       kroki(w('Obrót przez krawędź', g.obrot.kombinacja), (slad) => obrot(dane, kombinacje[g.obrot.kombinacja]!, slad)),
@@ -94,7 +108,7 @@ function porownanie({ lico, wGlebi, trapezowe }: { lico: number; wGlebi: number;
 }
 
 const ROZDZIAL_POLA: readonly (readonly [pole: RegExp, id: RozdzialStopy['id']])[] = [
-  [/^stopa\.(glebokosc|naziom)/, 'dane'],
+  [/^(?:stopa\.(?:glebokosc|naziom|wysokosc)|grunt\.(?:stan|warstwy))/, 'dane'],
   [/^grunt\.tarcie/, 'przesuw'],
   [/^grunt/, 'grunt'],
   [/^stopa\.zbrojenie/, 'zginanie'],
@@ -106,8 +120,4 @@ function uwagiRozdzialu({ uwagi, sprawdzenia }: WynikStopy, id: RozdzialStopy['i
   const powiedziane = id === 'grunt' ? czegoNieObejmujeNosnosc(sprawdzenia) : '';
 
   return uwagi.flatMap(({ pole, tresc }) => (rozdzialUwagi(pole) === id && !powiedziane.includes(tresc) ? [tresc] : []));
-}
-
-function krokiSlabszej(nazwa: string, dane: DaneStopy, grunt: Parameters<typeof nosnoscSlabszej>[1], { grunt: { slabsza }, kombinacje }: WynikStopy): CzescStopy {
-  return kroki(nazwa, (slad) => nosnoscSlabszej(dane, grunt, kombinacje[slabsza!.kombinacja]!, slabsza!.warunki, slad));
 }

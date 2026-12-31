@@ -173,4 +173,6 @@ export * from './plyta/index.ts';
 
 export * from './stopa/index.ts';
 
+export * from './tensor/index.ts';
+
 export { czegoNieSprawdza, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';

@@ -195,12 +195,15 @@
   flex: 1;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .kombinacja {
+  display: flex;
+  align-items: center;
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
-  margin-left: calc(-1 * var(--o-2));
-  padding: 0 var(--o-2);
+  margin-left: calc(-1 * var(--odstep-kontrolki));
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: var(--tlo);

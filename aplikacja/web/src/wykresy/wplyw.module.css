@@ -1,9 +1,9 @@
 .naglowek {
   display: grid;
-  grid-template: 'tytul wybor powrot' auto 'legenda legenda legenda' auto / auto minmax(0, 1fr) auto;
+  grid-template: 'tytul wybor zamiast' auto 'legenda legenda legenda' auto / auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--o-1) var(--o-3);
-  padding: var(--o-3) var(--o-4) var(--o-2) 0;
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
+  padding: var(--odstep-grupy) var(--odstep-czesci) var(--odstep-kontrolki) 0;
 }
 .wybor {
   width: min(100%, 17rem);
@@ -12,14 +12,14 @@
   display: flex;
   grid-area: legenda;
   flex-wrap: wrap;
-  gap: 0 var(--o-4);
+  gap: 0 var(--odstep-czesci);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
 .legenda > span {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 
 .pole {
@@ -133,8 +133,8 @@
 .ustawienia {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--o-2) var(--o-4);
-  padding: var(--o-3) var(--o-4) 0 var(--o-5);
+  gap: var(--odstep-kontrolki) var(--odstep-czesci);
+  padding: var(--odstep-grupy) var(--odstep-czesci) 0 var(--odstep-konca);
 }
 .ustawienia > div {
   display: contents;
@@ -146,7 +146,7 @@
 .ustawienia dd {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .ustawienia strong {
   font-variant-numeric: tabular-nums;
@@ -161,16 +161,18 @@
 @media (max-width: 68.74em) {
   .ustawienia {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--o-1);
+    gap: var(--odstep-rzeczy);
   }
   .ustawienia dd {
-    margin-bottom: var(--o-2);
+    margin-bottom: var(--odstep-kontrolki);
   }
 }
 @media (max-width: 47.99em) {
   /* Nazwa stoi też w legendzie, tuż pod wyborem. */
   .naglowek {
-    grid-template: 'wybor powrot' auto 'legenda legenda' auto / minmax(0, 1fr) auto;
+    grid-template: 'wybor' auto 'zamiast' auto 'legenda' auto / minmax(0, 1fr);
+    justify-items: start;
+    row-gap: var(--odstep-kontrolki);
     padding-inline: var(--brzeg);
   }
   .tytul {

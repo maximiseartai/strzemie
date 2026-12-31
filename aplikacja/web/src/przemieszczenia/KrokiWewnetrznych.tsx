@@ -2,18 +2,20 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import { krokiUkladu, type Rachunek, type Rozdzial } from '@strzemie/uklady';
-import { reakcjePodpor, rownaniaReakcji, silyWPrzekroju, SILY_PRETA, sprawdzenieReakcji, tex4, wzorSily, type Oznaczenia, type Reakcja, type SilaPreta, type WzoryPreta } from '@strzemie/metody';
+import { reakcjePodpor, silyWPrzekroju, SILY_PRETA, wzorSily, type Oznaczenia, type Reakcja, type SilaPreta, type WzoryPreta } from '@strzemie/metody';
 import { PrzedzialSil, type KolumnaSil } from '../obliczenia/PrzedzialSil.tsx';
 import { Kroki as KrokiRownan } from '../obliczenia/Slad.tsx';
-import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Przycisk } from '../ui/index.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { krokStopnia } from './KrokiSil.tsx';
 import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
+import { Reakcje } from './Reakcje.tsx';
+import { Ritter } from './Ritter.tsx';
 import { odPoczatku, type Ciecie } from './SilyWewnetrzne.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { krokNiezmiennosci, krokSilWPrzegubach } from './Tarcze.tsx';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
 
@@ -29,47 +31,16 @@ export function KrokiWewnetrznych({ podstawa, rachunek: r, prety, ciecie }: { po
 
   const kroki: KrokMetody[] = [
     krokStopnia(r.wynik, o),
-    { id: 'reakcje', tytul: 'Reakcje', pytanie: naj ? { co: naj.symbol, wartosc: naj.wartosc, jednostka: naj.jednostka } : undefined, tresc: <Reakcje rachunek={r} reakcje={reakcje} /> },
+    ...krokNiezmiennosci(r.wynik, o),
+    { id: 'reakcje', tytul: 'Reakcje', pytanie: naj ? { co: naj.symbol, wartosc: naj.wartosc, jednostka: naj.jednostka } : undefined, tresc: <Reakcje rachunek={r} /> },
+    ...krokSilWPrzegubach(r, kratownica),
     ...(metodaWezlow ? [{ id: 'metodaWezlow', tytul: metodaWezlow.tytul, tresc: metodaWezlow.uwaga ? <p>{metodaWezlow.uwaga}</p> : <Wycinki rozdzial={metodaWezlow} /> }] : [{ id: 'przedzialy', tytul: 'Siły w przedziałach', tresc: <Przedzialy prety={prety} ciecie={ciecie} oznaczenia={o} /> }]),
+    ...(kratownica ? [{ id: 'ritter', tytul: 'Metoda Rittera', tresc: <Ritter uklad={uklad} rachunek={r} /> }] : []),
     { id: 'wykresy', tytul: kratownica ? 'Siły w prętach' : `Wykresy M, ${o.poprzeczna} i N`, tresc: <Wykresy uklad={uklad} stany={wykresy} /> },
     ...(kratownica ? [] : [{ id: 'wezly', tytul: 'Sprawdzenie: równowaga węzłów', tresc: <Wycinki rozdzial={rozdzial('wezly')!} /> }]),
     ...krokProfili(podstawa), ...krokNaprezen(podstawa, r),
   ];
   return <Kroki kroki={kroki} />;
-}
-
-// ---------------------------------------------------------------- reakcje
-
-const wynikReakcji = (q: Reakcja): string => `${q.symbol} = ${tex4(q.wartosc)}\\;\\text{${q.jednostka}}`;
-
-function Reakcje({ rachunek: r, reakcje }: { rachunek: Rachunek; reakcje: readonly Reakcja[] }) {
-  const rownania = useMemo(() => rownaniaReakcji(r), [r]);
-  const sprawdzenie = useMemo(() => sprawdzenieReakcji(r), [r]);
-  return (
-    <>
-      {rownania ? (
-        <ol className={css.rownaniaReakcji}>
-          {rownania.map((q) => (
-            <li key={`${q.suma}-${q.czesc?.join() ?? ''}`}>
-              <Wzor tex={`${q.suma} = 0`} />
-              <div>
-                {q.czesc ? <p>Tylko część z podporą {q.czesc.join(' i ')}. W przegubie moment jest zerem.</p> : null}
-                <Wzor tex={`${q.rozpisane} = 0`} />
-              </div>
-              <div>{q.daje.map((d) => <Wzor key={d.symbol} tex={wynikReakcji(d)} />)}</div>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <>
-          <p>{r.wynik.wyznaczalnosc.stopien > 0 ? 'Sama równowaga nie wystarcza. Te reakcje wychodzą z metody sił albo przemieszczeń, a równowaga je sprawdza.' : 'Reakcje z równowagi wszystkich części układu.'}</p>
-          <div className={css.wynikiReakcji}>{reakcje.map((q) => <Wzor key={q.symbol} tex={wynikReakcji(q)} />)}</div>
-        </>
-      )}
-      <div className={css.uklad}>{sprawdzenie.map((q) => <Wzor key={q.suma} tex={`${q.suma} = ${q.rozpisane} = ${tex4(q.wynik)}`} />)}</div>
-      {reakcje.some((q) => q.wartosc < -1e-6) ? <p>H dodatnia działa w prawo, V w górę, a moment zgodnie z zegarem. Minus znaczy, że jest odwrotnie.</p> : null}
-    </>
-  );
 }
 
 // ---------------------------------------------------------------- przedziały

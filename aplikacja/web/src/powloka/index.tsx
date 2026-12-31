@@ -1,6 +1,6 @@
 /** Układ całej aplikacji: góra, środek z bryłą albo dokumentem i dwa paski po bokach. */
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
-import { ArrowRight, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
@@ -16,7 +16,8 @@ import { naStope } from '../stan/na-stope.ts';
 import { useSlupNaEkranie } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useWydruk, type Wydruk } from '../stan/wydruk.ts';
-import { DostawcaDymkow, KRESKA } from '../ui/index.tsx';
+import { DostawcaDymkow } from '../ui/index.tsx';
+import { WierszPrzejscia } from '../ui/przejscia.tsx';
 import { Granica } from './Granica.tsx';
 import Naglowek, { Zakladki } from './Naglowek.tsx';
 import Odpowiedz from './Odpowiedz.tsx';
@@ -102,11 +103,7 @@ function Belka() {
 }
 
 /** Stoi zawsze w tym samym miejscu, nad danymi: kto nie ma jeszcze wymiarów, zaczyna stąd, a nie od ich wpisywania. */
-const ZnajdzBelke = () => (
-  <div className={css.znajdz}>
-    <button type="button" onClick={() => useWidok.setState({ strona: 'znajdz' })}><Search strokeWidth={KRESKA} aria-hidden />Znajdź belkę<ArrowRight size={16} aria-hidden /></button>
-  </div>
-);
+const ZnajdzBelke = () => <WierszPrzejscia znak={Search} nazwa="Znajdź belkę" onClick={() => useWidok.setState({ strona: 'znajdz' })} />;
 
 /** Osobno, żeby ciągnięta krawędź odświeżała tylko bryłę, a nie cały ekran. */
 function Bryla() {

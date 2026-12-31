@@ -2,7 +2,7 @@ import { defineRule, type ESTree } from '@oxlint/plugins';
 
 import type { Przyklad } from '../przyklad.ts';
 
-const ZASADA_ZERA = /\/(?:aplikacja\/web\/src\/przemieszczenia|pakiety\/metody\/src)\/(?!.*[dD]rgan)/;
+const ZASADA_ZERA = /\/(?:aplikacja\/web\/src\/przemieszczenia|pakiety\/metody\/src)\//;
 
 const RESZTKA = 1e-3;
 

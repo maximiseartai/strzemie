@@ -103,7 +103,7 @@ export function PolaKlimatu({ u, ustawienia: k }: { u: Uklad; ustawienia: Ustawi
         <Lista nazwa="Kategoria terenu" wartosc={wiatr.teren} opisyPod opcje={TERENY_WIATRU.map((t) => ({ wartosc: t, etykieta: t, opis: OPIS_TERENU_WIATRU[t] }))} onZmiana={(teren) => zmienKlimat(zWiatrem({ teren }))} />
         <PoleKlimatu nazwa="Rozstaw ram" jednostka="m" krok={0.5} miejsca={2} min={0.5} max={100} wartosc={hala.rozstaw} onZmiana={(rozstaw) => zHala({ rozstaw })} />
         <PoleKlimatu nazwa="Długość budynku" jednostka="m" krok={1} miejsca={1} min={1} max={1000} wartosc={hala.dlugosc} onZmiana={(dlugosc) => zHala({ dlugosc })} />
-        <Przyciski><Przycisk znak={Ellipsis} aria-expanded={wiecej} onClick={() => ustawWiecej(!wiecej)}>Więcej</Przycisk></Przyciski>
+        <Przyciski><Przycisk znak={Ellipsis} aria-expanded={wiecej} onClick={() => ustawWiecej(!wiecej)}>Attyka, dach i własne wartości</Przycisk></Przyciski>
         {wiecej ? (
           <>
             <Lista nazwa="Która rama" wartosc={hala.odSzczytu === undefined ? 'srodek' : 'skrajna'} opcje={[{ wartosc: 'srodek', etykieta: 'W środku hali' }, { wartosc: 'skrajna', etykieta: 'Skrajna' }]} onZmiana={(v) => zmienKlimat(ramaSkrajna(v === 'skrajna'))} />

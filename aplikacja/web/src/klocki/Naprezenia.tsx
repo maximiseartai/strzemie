@@ -11,6 +11,7 @@ import { Strefy } from '../przekroj/Rdzen.tsx';
 import { Uchwyt } from '../przekroj/Uchwyt.tsx';
 import { grot, luk } from '../schemat/ksztalty.ts';
 import { PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { mpa } from './liczby.ts';
 import { dobierz, doWyboru, kluczSzukanej, najgorszy, ocena, punkty, type PunktZNaprezeniem } from './naprezenia.ts';
 import { rzut, sciezka, type Rzut } from './rzut.ts';
@@ -279,7 +280,7 @@ export function TabelaPunktow({ p, lista, wybrany, onWybierz, uchwyt }: { p: Prz
         <tbody>
           {lista.map((q, i) => (
             <tr key={q.litera} className={tabele.wiersz} data-wskazany={i === wybrany || undefined} onClick={() => onWybierz(i)}>
-              <th scope="row"><button type="button" className={tabele.wybierz} aria-pressed={i === wybrany}>{q === zly ? <b>{q.litera}, najgorszy</b> : q.litera}</button></th>
+              <th scope="row"><Odnosnik aria-pressed={i === wybrany}>{q === zly ? <b>{q.litera}, najgorszy</b> : q.litera}</Odnosnik></th>
               <td>{mpa(q.sigma)}</td>{Ms === 0 ? <td>{mpa(q.tau)}</td> : <><td>{mpa(q.tauV)}</td><td>{mpa(q.tauS)}</td></>}
               {(['huber', 'treska'] as const).map((h) => <td key={h} className={tabele.wykorzystanie} data-stan={q[h] > f ? 'zle' : undefined} data-zwykle={h !== hipoteza || undefined}>{mpa(q[h])}</td>)}
             </tr>

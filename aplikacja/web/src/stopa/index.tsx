@@ -14,6 +14,7 @@ import { Rysunek } from './Rysunek.tsx';
 import { odNowa, stanStopy } from './stan.ts';
 import WidokStopy from './Widok.tsx';
 import { WykresyStopy } from './Wykresy.tsx';
+import css from '../powloka/uklad.module.css';
 
 const SZCZEGOLY: readonly ZakladkaPaska[] = [{ id: 'widok', nazwa: 'Widok', Znak: Eye, Tresc: WidokStopy }, { id: 'norma', nazwa: 'Norma', Znak: BookOpen, Tresc: NormaStopy }];
 
@@ -43,7 +44,7 @@ export default function EkranStopy() {
   const Dokument = widok === 'wykresy' ? WykresyStopy : widok === 'obliczenia' ? Obliczenia : null;
   return (
     <ZPaskami srodek={Dokument ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} kolumna={<Granica><Kolumna telefon={telefon} /></Granica>}>
-      <Granica>{Dokument ? <Dokument /> : <Bryla telefon={telefon} />}</Granica>
+      <Granica>{Dokument ? <div className={css.widok}><Dokument /></div> : <Bryla telefon={telefon} />}</Granica>
     </ZPaskami>
   );
 }

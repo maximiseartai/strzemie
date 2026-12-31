@@ -6,7 +6,7 @@ import { Dodaj, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx
 import type { Zmien } from './Dane.tsx';
 import { dana } from './liczby.ts';
 import { PolaObciazen } from './PolaObciazen.tsx';
-import { zakonczZmiane } from './stan.ts';
+import { useSymbole, zakonczZmiane } from './stan.ts';
 import { bezTemperatury, temperaturyPreta, zPomiarami, type Temperatury } from './zadania.ts';
 
 const NA_START: Temperatury = { naZewnatrz: 25, wSrodku: -5, montaz: 5 };
@@ -37,6 +37,7 @@ const xWezla = (uklad: Uklad, id: string): number => uklad.wezly.find((w) => w.i
 
 function Pomiary({ t, uklad, zmien }: { t: Temperatury; uklad: Uklad; zmien: Zmien }) {
   const [wybrany, wybierz] = useState(WSZYSTKIE);
+  const { ogrzanie } = useSymbole();
   const belka = uklad.wezly.every((w) => w.y === uklad.wezly[0]!.y);
   const pret = uklad.prety.find((q) => q.id === wybrany);
 
@@ -60,7 +61,7 @@ function Pomiary({ t, uklad, zmien }: { t: Temperatury; uklad: Uklad; zmien: Zmi
         </>
       ) : <>{pole(belka ? 'Nad belką' : 'Na zewnątrz', t.naZewnatrz, 'naZewnatrz', (v) => ({ naZewnatrz: v }))}{pole(belka ? 'Pod belką' : 'W środku', t.wSrodku, 'wSrodku', (v) => ({ wSrodku: v }))}</>}
       {pole('Przy montażu', t.montaz, 'montaz', (v) => ({ montaz: v }))}
-      <p>Różnica <i>Δt</i> = {dana(Math.abs(gora - dol), '°C')}, ogrzanie <i>t</i><sub>0</sub> = {dana((gora + dol) / 2 - t.montaz, '°C')}</p>
+      <p>Różnica <i>Δt</i> = {dana(Math.abs(gora - dol), '°C')}, ogrzanie <i>{ogrzanie.napis}</i> = {dana((gora + dol) / 2 - t.montaz, '°C')}</p>
       <Przyciski>
         {wlasna ? <Przycisk znak={RotateCcw} onClick={() => zmienPomiary({ prety: Object.fromEntries(Object.entries(t.prety ?? {}).filter(([id]) => id !== pret.id)) })}>Jak przy reszcie</Przycisk> : null}
         {pret ? null : <Przycisk znak={Trash2} onClick={() => zmien(bezTemperatury)}>Bez temperatury</Przycisk>}

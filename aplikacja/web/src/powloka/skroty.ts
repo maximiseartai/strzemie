@@ -9,7 +9,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import { useUklad, wrocDoStropu, zamknijPret } from '../stan/uklad.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
-import { naBryle, otworz, pokazPanel, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
+import { naBryle, otworz, otworzZakladke, pokazPanel, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
 import { historia } from './historia.ts';
 import { przelaczOba } from './Krawedz.tsx';
 import { zakladkiNaEkranie } from './widoki.ts';
@@ -91,7 +91,7 @@ function klawiszPaskow(e: KeyboardEvent): boolean {
     const zakladki = zakladkiNaEkranie(naEkraniePowierzchnia() ? 'powierzchnia' : naEkranieStrop() ? 'strop' : naEkranieUklad() ? 'konstrukcja' : 'belka');
     const zakladka = /^Digit[1-9]$/.test(e.code) ? zakladki[Number(e.code.slice(5)) - 1] : undefined;
     if (!zakladka) return false;
-    useWidok.setState({ strona: 'belka', widok: zakladka.id });
+    otworzZakladke(zakladka.id);
   } else {
     const kierunek = KIERUNEK[e.code];
     const { strona, widok } = useWidok.getState();

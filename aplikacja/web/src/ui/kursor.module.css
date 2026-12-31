@@ -21,8 +21,8 @@
   left: 0;
   display: flex;
   align-items: center;
-  gap: var(--o-1);
-  padding: 0 var(--o-2);
+  gap: var(--odstep-rzeczy);
+  padding: 0 var(--odstep-kontrolki);
   border-radius: var(--r);
   background: var(--tekst);
   color: var(--tlo);

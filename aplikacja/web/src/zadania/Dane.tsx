@@ -4,7 +4,7 @@ import { Popover } from '@base-ui/react/popover';
 import { Equal, Lock, SkipForward } from 'lucide-react';
 import type { Parametr, Pole, Wariant, Zadanie } from '@strzemie/zadania';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
-import { szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, PISMO_TRESCI, szerokoscTekstu } from '../ui/etykiety.ts';
 import { NAKLADKA, PoleLiczbowe, Przycisk, Przyciski } from '../ui/index.tsx';
 import { useZapytanie } from '../ui/kursor.tsx';
 import { bladZakresu, mozeDojsc, takSamoJak, zacznijZmieniac, zmienne, zmienParametr, zostawStala, type Zmienne } from './edycja.ts';
@@ -22,7 +22,7 @@ export function Dane({ zadanie, policzone }: { zadanie: Zadanie; policzone: { za
   const [ref, szerokosc] = useSzerokosc(800);
   const cel = useZapytanie('(pointer: coarse)') ? 44 : 32;
   const napis = useCallback((pole: Pole) => napisLiczby(pole, z, zadanie), [z, zadanie]);
-  const szerokoscPodpisu = useCallback((pole: Pole | null, nazwa: string) => (nazwa ? szerokoscTekstu(nazwa, 13) + 8 : 0) + (pole ? szerokoscTekstu(napis(pole), 16) + 20 : 0), [napis]);
+  const szerokoscPodpisu = useCallback((pole: Pole | null, nazwa: string) => (nazwa ? szerokoscTekstu(nazwa, PISMO) + 8 : 0) + (pole ? szerokoscTekstu(napis(pole), PISMO_TRESCI) + 20 : 0), [napis]);
   return (
     <>
       <section ref={ref} aria-label="Liczby, które można zmieniać">

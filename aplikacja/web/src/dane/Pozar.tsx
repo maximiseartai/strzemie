@@ -1,7 +1,6 @@
 /** Pożar: jedno wejście w obciążeniach, a po włączeniu osobny wiersz danych z wymaganiem i wynikiem. */
 import { useEffect } from 'react';
 import { flushSync } from 'react-dom';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { Flame, Thermometer, X } from 'lucide-react';
 import { KLASY_R, POZAR_PO_WLACZENIU, type AnalizaPozarowa, type KlasaR, type Model, type Projekt, type Uwaga, type UstawieniaPozaru } from '@strzemie/silnik';
 import { zapis } from '../format.ts';
@@ -13,7 +12,8 @@ import { useProjekt } from '../stan/projekt.ts';
 import { otworz, useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { bez, edytuj, zmienRaz } from './edycja.ts';
-import { NaglowekGrupy, Pole, PoleWyboru, TrescUwagi, Wiecej } from './pola.tsx';
+import { Pole, PoleWyboru, TrescUwagi, Wiecej } from './pola.tsx';
+import { WierszDanych } from './WierszDanych.tsx';
 import css from './dane.module.css';
 
 /** Najczęstsze wymaganie dla belki w budynku. Stoi w nazwie przycisku, więc nikt nie dostaje go po cichu. */
@@ -52,34 +52,25 @@ function Wiersz({ pozar, otwarty }: { pozar: UstawieniaPozaru; otwarty: boolean 
   // Uwaga o osłonie stoi przy swoim polu.
   const ogolne = uwagi.filter((u) => u.pole !== 'pozar.oslona');
   return (
-    <Collapsible.Root render={<section />} open={otwarty} onOpenChange={(o) => otworz(o ? 'pozar' : null)}>
-      <h2 className={css.naglowekGrupy}>
-        <Collapsible.Trigger id={ID_WIERSZA} className={css.przelacznikGrupy}>
-          <NaglowekGrupy znak={Flame} nazwa="Pożar" streszczenie={nazwaKlasy(pozar.wymagana)} uwag={otwarty ? 0 : uwagi.length} />
-        </Collapsible.Trigger>
-      </h2>
-      <Collapsible.Panel className={css.panelGrupy}>
-        <div className={css.trescGrupy}>
-          <PoleWyboru
-            nazwa="Wymagana odporność" wartosc={String(pozar.wymagana)} opcje={KLASY}
-            onZmiana={(v) => {
-              zmienRaz(zPozarem({ wymagana: KLASY_R.find((k) => String(k) === v) ?? null }));
-              useSuwak.setState({ minuta: null });
-            }}
-          />
-          <PoleWyboru nazwa="Ogień grzeje" wartosc={pozar.strony} opcje={opcje(STRONY)} onZmiana={(strony) => zmienRaz(zPozarem({ strony }))} />
-          {wynik.ok && wynik.analiza.pozar ? <Wynik model={wynik.model} pozar={wynik.analiza.pozar} wymagana={pozar.wymagana} wOdpowiedzi={przekroczone(wynik.analiza.sprawdzenia)[0]?.id.startsWith('pozar-') ?? false} /> : null}
-          {ogolne.length > 0 ? <ul className={css.uwagi}>{ogolne.map((u) => <TrescUwagi key={u.pole + u.tresc} u={u} />)}</ul> : null}
-          <Wiecej pola={['pozar.oslona']}>
-            <Pole nazwa="Osłona" jednostka="mm betonu" wartosc={pozar.oslona} miejsca={0} krok={5} min={0} max={100} uwagi="pozar.oslona" onZmiana={(oslona) => edytuj('pozar:oslona', zPozarem({ oslona }))} />
-            <Pole nazwa="Wilgotność betonu" jednostka="%" wartosc={pozar.wilgotnosc} miejsca={1} krok={0.5} min={0} max={3} onZmiana={(wilgotnosc) => edytuj('pozar:wilgotnosc', zPozarem({ wilgotnosc }))} />
-            <PoleWyboru nazwa="Kruszywo" wartosc={pozar.kruszywo} opcje={opcje(KRUSZYWO)} onZmiana={(kruszywo) => zmienRaz(zPozarem({ kruszywo }))} />
-            <PoleWyboru nazwa="Pręty walcowane" wartosc={walcowanie(pozar.stalNaZimno)} opcje={WALCOWANIE} onZmiana={(w) => zmienRaz(zPozarem({ stalNaZimno: w === 'gatunek' ? null : w === 'zimno' }))} />
-          </Wiecej>
-          <Przycisk znak={X} onClick={() => { zmienRaz((p) => bez(p, 'pozar')); otworz(null); }}>Nie sprawdzaj pożaru</Przycisk>
-        </div>
-      </Collapsible.Panel>
-    </Collapsible.Root>
+    <WierszDanych idPrzycisku={ID_WIERSZA} znak={Flame} nazwa="Pożar" streszczenie={nazwaKlasy(pozar.wymagana)} uwag={otwarty ? 0 : uwagi.length} otwarty={otwarty} onZmiana={(o) => otworz(o ? 'pozar' : null)}>
+      <PoleWyboru
+        nazwa="Wymagana odporność" wartosc={String(pozar.wymagana)} opcje={KLASY}
+        onZmiana={(v) => {
+          zmienRaz(zPozarem({ wymagana: KLASY_R.find((k) => String(k) === v) ?? null }));
+          useSuwak.setState({ minuta: null });
+        }}
+      />
+      <PoleWyboru nazwa="Ogień grzeje" wartosc={pozar.strony} opcje={opcje(STRONY)} onZmiana={(strony) => zmienRaz(zPozarem({ strony }))} />
+      {wynik.ok && wynik.analiza.pozar ? <Wynik model={wynik.model} pozar={wynik.analiza.pozar} wymagana={pozar.wymagana} wOdpowiedzi={przekroczone(wynik.analiza.sprawdzenia)[0]?.id.startsWith('pozar-') ?? false} /> : null}
+      {ogolne.length > 0 ? <ul className={css.uwagi}>{ogolne.map((u) => <TrescUwagi key={u.pole + u.tresc} u={u} />)}</ul> : null}
+      <Wiecej nazwa="Osłona, beton i pręty" pola={['pozar.oslona']}>
+        <Pole nazwa="Osłona" jednostka="mm betonu" wartosc={pozar.oslona} miejsca={0} krok={5} min={0} max={100} uwagi="pozar.oslona" onZmiana={(oslona) => edytuj('pozar:oslona', zPozarem({ oslona }))} />
+        <Pole nazwa="Wilgotność betonu" jednostka="%" wartosc={pozar.wilgotnosc} miejsca={1} krok={0.5} min={0} max={3} onZmiana={(wilgotnosc) => edytuj('pozar:wilgotnosc', zPozarem({ wilgotnosc }))} />
+        <PoleWyboru nazwa="Kruszywo" wartosc={pozar.kruszywo} opcje={opcje(KRUSZYWO)} onZmiana={(kruszywo) => zmienRaz(zPozarem({ kruszywo }))} />
+        <PoleWyboru nazwa="Pręty walcowane" wartosc={walcowanie(pozar.stalNaZimno)} opcje={WALCOWANIE} onZmiana={(w) => zmienRaz(zPozarem({ stalNaZimno: w === 'gatunek' ? null : w === 'zimno' }))} />
+      </Wiecej>
+      <Przycisk znak={X} onClick={() => { zmienRaz((p) => bez(p, 'pozar')); otworz(null); }}>Nie sprawdzaj pożaru</Przycisk>
+    </WierszDanych>
   );
 }
 

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { expect, menuBelki, otworzSzczegoly, otworzWidok, test, zMenu } from './zaplecze.ts';
 
 const karta = (nazwa: string) => (page: Page) => page.getByRole('button', { name: nazwa, exact: true }).click();
@@ -7,6 +8,16 @@ const karta = (nazwa: string) => (page: Page) => page.getByRole('button', { name
 const kartaIWidok = (nazwa: string, widok: '3D' | 'Wykresy' | 'Próba') => async (page: Page) => {
   await karta(nazwa)(page);
   await otworzWidok(page, widok);
+};
+
+const metoda = (nazwa: string, uklad: string) => async (page: Page) => {
+  await zMenu(page, 'Mechanika budowli');
+
+  for (const [lista, opcja] of [['Układ', uklad], ['Metoda', nazwa]] as const) {
+    await page.getByRole('combobox', { name: lista, exact: true }).click();
+    await page.getByRole('option', { name: opcja, exact: true }).click();
+    await expect(page.getByRole('option')).toHaveCount(0);
+  }
 };
 
 const BELKA = {
@@ -17,6 +28,9 @@ const BELKA = {
   'znajdź belkę': (page: Page) => page.getByRole('main').getByRole('button', { name: 'Znajdź belkę' }).click(),
   'dowolny przekrój': (page: Page) => zMenu(page, 'Dowolny przekrój'),
   'mechanika budowli': (page: Page) => zMenu(page, 'Mechanika budowli'),
+  'linie wpływu': metoda('Linie wpływu', PRZYKLADY.ramaSciskana.nazwa),
+  'stateczność ramy': metoda('Stateczność ramy', PRZYKLADY.ramaSciskana.nazwa),
+  'stan naprężenia': (page: Page) => zMenu(page, 'Stan naprężenia'),
 };
 
 const KONSTRUKCJE = {

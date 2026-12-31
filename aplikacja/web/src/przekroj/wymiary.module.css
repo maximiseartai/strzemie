@@ -1,12 +1,12 @@
 .wybor {
   display: grid;
-  grid-template-columns: repeat(var(--kolumny, 4), minmax(0, 1fr));
-  gap: var(--o-1);
+  grid-template-columns: repeat(var(--kolumny, 4), minmax(max-content, 1fr));
+  gap: var(--odstep-rzeczy) 0;
 }
 .ksztalt {
   display: grid;
   justify-items: center;
-  padding: var(--o-2) 0 var(--o-1);
+  padding: var(--odstep-kontrolki) var(--odstep-rzeczy) var(--odstep-rzeczy);
   border: 0;
   border-radius: var(--r);
   background: transparent;

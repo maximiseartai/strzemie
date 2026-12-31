@@ -11,6 +11,7 @@ import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { pokazObliczenia, useWidok } from '../stan/widok.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { WierszPrzejscia } from '../ui/przejscia.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
 import css from './norma.module.css';
 
@@ -54,9 +55,11 @@ function Konstrukcyjne({ sprawdzenia }: { sprawdzenia: readonly Sprawdzenie[] })
   const [najgorszy] = lista.toSorted((a, b) => Number(b.status === 'przekroczone') - Number(a.status === 'przekroczone') || b.wytezenie - a.wytezenie);
   if (!najgorszy) return null;
   return (
-    <div className={css.wiersz}>
-      <span>Warunki konstrukcyjne</span>
-      <Przycisk znak={ListChecks} onClick={() => pokazObliczenia(najgorszy.id)}>{zle === 0 ? 'Spełnione' : `${zle} ${odmiana(zle, 'przekroczony', 'przekroczone', 'przekroczonych')}`}</Przycisk>
+    <div className={css.przejscie}>
+      <WierszPrzejscia
+        znak={ListChecks} nazwa="Warunki konstrukcyjne" onClick={() => pokazObliczenia(najgorszy.id)}
+        stan={zle === 0 ? 'spełnione' : `${zle} ${odmiana(zle, 'przekroczony', 'przekroczone', 'przekroczonych')}`}
+      />
     </div>
   );
 }

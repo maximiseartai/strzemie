@@ -149,6 +149,8 @@ export function gdyDojedzie(zrob: () => void): void {
 
 export const obrazUstawionyRecznie = (): boolean => ruch.ustawionyRecznie || ruch.przyblizenie > 1.06;
 
+export const obrazJedzie = (): boolean => !ruch.prawieNaMiejscu;
+
 export const caloscSieMiesci = (): boolean => ruch.miesciSie;
 
 interface PoleRysunku {

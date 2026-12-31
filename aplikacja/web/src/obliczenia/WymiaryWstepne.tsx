@@ -5,6 +5,7 @@ import { zmienRaz } from '../dane/edycja.ts';
 import { zapis, zJednostka } from '../format.ts';
 import { Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { ZnakKsztaltu } from '../ui/znaki.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { useZapis, wZapisie } from './oznaczenia.ts';
 import { Pojecie } from './Pojecie.tsx';
 import { Tok } from './Slad.tsx';
@@ -47,7 +48,7 @@ export function WymiaryWstepne({ wynik: { model, analiza }, nauka, onNauka }: Pr
         <tbody>
           {wiersze.map((q) => (
             <tr key={q.b} data-wybrany={q.b === w.b || undefined} data-slaba={!q.proporcjonalna || undefined} onClick={() => wybierz(q.b)}>
-              <th scope="row"><button type="button" aria-pressed={q.b === w.b} aria-label={`Szerokość ${q.b} mm`}>{zapis(q.b, 0)}</button></th>
+              <th scope="row"><Odnosnik aria-pressed={q.b === w.b} aria-label={`Szerokość ${q.b} mm`}>{zapis(q.b, 0)}</Odnosnik></th>
               <td>{nauka ? '?' : zapis(q.d, 0)}</td>
               <td>{nauka ? '?' : zapis(q.h, 0)}</td>
               <td>{nauka ? '?' : zapis(q.proporcja, 2)}</td>

@@ -14,6 +14,7 @@ const otworz = async (page: Page) => {
 /** Bez myszy: strzałki na rysunku wybierają sztukę, tu od dołu stropu. */
 const zaznacz = async (page: Page, nazwa: string) => {
   const rysunek = page.getByRole('group', { name: /^Strop w przestrzeni/ });
+
   for (let i = 0; i < 4 && !(await page.getByRole('region', { name: nazwa, exact: true }).isVisible()); i++) await rysunek.press('ArrowUp');
   await expect(page.getByRole('region', { name: nazwa, exact: true })).toBeVisible();
 };

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
-import { bezWymiarowania, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
+import { bezWymiarowania, GRUNTY, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WarstwaGruntu, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
 import { przesla } from '@strzemie/strop';
 import { krokiSlupaUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
 import { liczba, zapis, zJednostka } from '../format.ts';
@@ -283,6 +283,7 @@ export const KROKI_SLUPA = {
 
 export const KROKI_STOPY = {
   dane: 'geometria', obciazenia: 'statyka', naprezenia: 'statyka', grunt: 'nosnosc', przesuw: 'nosnosc', zginanie: 'nosnosc', zakotwienie: 'nosnosc', przebicie: 'nosnosc', scinanie: 'nosnosc',
+  warstwy: 'nosnosc', osiadanie: 'uzytkowalnosc',
 } as const satisfies Record<RozdzialStopy['id'], DzialKrokow>;
 
 const BEZ_PRETOW = 'Nie ma jeszcze prętów, więc nie ma czego sprawdzić.';
@@ -344,14 +345,23 @@ type Parametry = Extract<Grunt, { rodzaj: 'parametry' }>;
 const wytrzymaloscGruntu = ({ fi, c, cu, ciezar }: Pick<Parametry, 'fi' | 'c' | 'cu' | 'ciezar'>): string =>
   [`φ′ = ${zapisKrotko(fi, 1)}°`, `c′ = ${zapisKrotko(c, 1)} kPa`, ...(cu === undefined ? [] : [`c_u = ${zapisKrotko(cu, 1)} kPa`]), `γ = ${zapisKrotko(ciezar, 1)} kN/m³`].join(', ');
 
+const opisWody = (woda: number | undefined): string => (woda === undefined ? 'Bez wody.' : `Woda ${zapisKrotko(woda)} m pod terenem.`);
+
+function opisWarstwy(w: WarstwaGruntu, nr: number, warstwy: readonly WarstwaGruntu[]): string {
+  const spod = warstwy[nr + 1]?.strop;
+  const zasieg = spod === undefined ? `od ${zapisKrotko(w.strop)} m` : `${zapisKrotko(w.strop)}–${zapisKrotko(spod)} m`;
+
+  return `${GRUNTY[w.rodzaj].nazwa} ${zasieg}: ${wytrzymaloscGruntu(w)}`;
+}
+
 function opisGruntu(g: Grunt): WierszListy {
   switch (g.rodzaj) {
     case 'opor': return ['Opór gruntu', `${zJednostka(g.q, 'nacisk')}, ${g.wartosc === 'obliczeniowy' ? 'obliczeniowy' : 'dopuszczalny'}`];
     case 'parametry': {
-      const woda = g.woda === undefined ? 'Bez wody.' : `Woda ${zapisKrotko(g.woda)} m pod terenem.`;
-
-      return ['Grunt', <Tekst key="grunt">{`${wytrzymaloscGruntu(g)}. ${woda}${g.slabsza ? ` Głębiej słabsza warstwa: ${wytrzymaloscGruntu(g.slabsza)}.` : ''}`}</Tekst>];
+      return ['Grunt', <Tekst key="grunt">{`${wytrzymaloscGruntu(g)}. ${opisWody(g.woda)}${g.slabsza ? ` Głębiej słabsza warstwa: ${wytrzymaloscGruntu(g.slabsza)}.` : ''}`}</Tekst>];
     }
+
+    case 'profil': return ['Grunt od terenu w głąb', <Tekst key="grunt">{`${g.warstwy.map(opisWarstwy).join('. ')}. ${opisWody(g.woda)}`}</Tekst>];
 
     default: return g satisfies never;
   }

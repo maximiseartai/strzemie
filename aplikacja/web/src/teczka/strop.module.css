@@ -11,7 +11,7 @@
 }
 /* Kto rysuje myszą, nie potrzebuje obwódki. Pokazuje się, gdy ktoś przyszedł tu tabulatorem. */
 .rysunek:focus-visible:not([data-mysz]) {
-  outline: 2px solid var(--tekst);
+  outline: var(--obrys);
   outline-offset: -2px;
 }
 .rysunek[data-kursor='podloga'] {
@@ -185,13 +185,13 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border-radius: var(--r);
   background: var(--tlo);
   box-shadow:
-    inset 0 0 0 2px var(--tekst),
+    var(--ramka-wybrana),
     var(--cien);
   transform: translate(-50%, -50%);
 }

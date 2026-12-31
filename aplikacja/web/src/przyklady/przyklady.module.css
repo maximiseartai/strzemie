@@ -2,9 +2,9 @@
   display: grid;
   flex: 1;
   grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   margin: 0;
-  padding: var(--o-3);
+  padding: var(--odstep-grupy);
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
@@ -17,9 +17,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: 9rem;
-  padding: var(--o-3) var(--o-2);
+  padding: var(--odstep-grupy) var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -46,13 +46,13 @@
 }
 .opis {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   justify-items: start;
-  padding: var(--o-3);
+  padding: var(--odstep-grupy);
 }
 /* Na ciemnym dymku główny przycisk jest jasny, bo ma się odróżniać od tła tak samo jak na kartce. */
 .opis button[data-wariant='glowny'] {
-  margin-top: var(--o-1);
+  margin-top: var(--odstep-rzeczy);
   background: var(--tlo);
   color: var(--tekst);
 }

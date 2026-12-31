@@ -1,11 +1,11 @@
 /** Dane zadania w tych grupach, w których podaje je formularz: siły, temperatura, osiadania i sztywności. Na raz otwarta jest jedna. */
 import { memo, useState, type ReactNode } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
-import { ArrowDownToLine, ChevronDown, RotateCcw, Thermometer } from 'lucide-react';
+import { ArrowDownToLine, RotateCcw, Thermometer } from 'lucide-react';
 import { trzyma } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { obciazeniaOd } from '@strzemie/metody';
-import { KRESKA, PoleLiczbowe, Przycisk, Wybor } from '../ui/index.tsx';
+import { WierszDanych } from '../dane/WierszDanych.tsx';
+import { PoleLiczbowe, Przycisk, Wybor } from '../ui/index.tsx';
 import { ZnakObciazenia, ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
 import { dana, W4 } from './liczby.ts';
 import { useMoje, type Podstawa } from './obliczenia.ts';
@@ -29,28 +29,18 @@ export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
   const { temperatury: pomiary } = zadanie;
   const sily = obciazeniaOd(uklad, 'sily');
   const grupa = (id: string, znak: Znak, nazwa: string, streszczenie: string, tresc: ReactNode) => (
-    <Grupa key={id} znak={znak} nazwa={nazwa} streszczenie={streszczenie} otwarta={otwarta === id} onZmiana={(tak) => otworz(tak ? id : null)}>{tresc}</Grupa>
+    <WierszDanych key={id} znak={znak} nazwa={nazwa} streszczenie={streszczenie} otwarty={otwarta === id} onZmiana={(tak) => otworz(tak ? id : null)}>{tresc}</WierszDanych>
   );
   return (
     <section className={css.dane} aria-label="Dane zadania">
       {grupa('sily', ZnakObciazenia, 'Siły', streszczenieObciazen(uklad, 'sily'), sily.length === 0 ? <p>Bez sił konstrukcję poruszy tylko temperatura albo podpora.</p> : <PolaObciazen obciazenia={sily} uklad={uklad} zmien={zmien} />)}
       {grupa('temperatura', Thermometer, 'Temperatura', pomiary ? rozneTemperatury(uklad, pomiary) : streszczenieObciazen(uklad, 'temperatura'), <Temperatura pomiary={pomiary} uklad={uklad} zmien={zmien} />)}
       {grupa('osiadania', ArrowDownToLine, 'Osiadanie podpór', streszczenieObciazen(uklad, 'osiadanie'), <Osiadania uklad={uklad} zmien={zmien} />)}
-      {grupa('sztywnosci', ZnakPrzekroju, 'Sztywność prętów', zadanie.profile ? [...new Set(zadanie.profile.grupy.map((g) => g.profil.nazwa))].join(' i ') : `${W4(EI)}\u202f${litery === 'EI' ? 'kNm²' : 'kN'}`, <Sztywnosci podstawa={podstawa} zmien={zmien} />)}
+      {grupa('sztywnosci', ZnakPrzekroju, 'Sztywność prętów', zadanie.profile ? [...new Set(zadanie.profile.grupy.map((g) => g.profil.nazwa))].join(' i ') : `${W4(EI)}\u202f${litery === 'EA' ? 'kN' : 'kNm²'}`, <Sztywnosci podstawa={podstawa} zmien={zmien} />)}
       {kopia ? <div className={css.powrot}><Przycisk znak={RotateCcw} onClick={() => ustaw((s) => ({ kopia: null, przeszlosc: [...s.przeszlosc, s.kopia], przyszlosc: [], gest: null }))}>Przywróć dane</Przycisk></div> : null}
     </section>
   );
 });
-
-/** @param otwarta brak = grupa otwiera się sama, bo nie należy do harmonijki danych zadania */
-export function Grupa({ znak: ZnakGrupy, nazwa, streszczenie, otwarta, onZmiana, children }: { znak: Znak; nazwa: string; streszczenie: string; otwarta?: boolean; onZmiana?: (tak: boolean) => void; children: ReactNode }) {
-  return (
-    <Collapsible.Root className={css.grupa} {...(otwarta !== undefined && { open: otwarta })} {...(onZmiana && { onOpenChange: onZmiana })}>
-      <h2><Collapsible.Trigger><ZnakGrupy strokeWidth={KRESKA} aria-hidden /><span>{nazwa}</span><span className={css.streszczenie}>{streszczenie}</span><ChevronDown size={16} className={css.strzalka} aria-hidden /></Collapsible.Trigger></h2>
-      <Collapsible.Panel className={css.rozwiniecie}><div className={css.trescGrupy}>{children}</div></Collapsible.Panel>
-    </Collapsible.Root>
-  );
-}
 
 function rozneTemperatury(uklad: Uklad, t: Temperatury): string {
   const rozne = [...new Set(uklad.prety.flatMap((q) => temperaturyPreta(uklad, q, t)))].toSorted((a, b) => b - a);

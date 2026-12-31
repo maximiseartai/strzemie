@@ -166,7 +166,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
       return (
         <>
           {polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }))}
-          <Wiecej pola={[]} zmienione={o.mimosrod !== 0 || o.poziom === 'dolna_polka'}>{mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}{odDolu}
+          <Wiecej nazwa="Mimośród i miejsce" pola={[]} zmienione={o.mimosrod !== 0 || o.poziom === 'dolna_polka'}>{mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}{odDolu}
             {o.poziom === 'dolna_polka' ? (
               <Pole
                 nazwa={<Dymek tresc="Szerokość belki, która dochodzi z boku. Im szersza, tym więcej strzemion podnosi jej siłę."><span>Szerokość żebra</span></Dymek>} jednostka="mm" wartosc={o.szerokoscZebra_mm ?? 0} miejsca={0} krok={10} min={0} max={2000}
@@ -183,7 +183,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
           {polozenie('Początek', 'x1', o.x1, 0, o.x2 - MIN_ODCINEK, (x1) => zmienObciazenie(o, { x1 }))}
           {polozenie('Koniec', 'x2', o.x2, o.x1 + MIN_ODCINEK, L, (x2) => zmienObciazenie(o, { x2 }))}
           {rozne ? naKoncach : null}
-          <Wiecej pola={[]} zmienione={o.mimosrod !== 0 || o.poziom === 'dolna_polka'}>
+          <Wiecej nazwa={rozne ? 'Mimośród i miejsce' : 'Końce, mimośród i miejsce'} pola={[]} zmienione={o.mimosrod !== 0 || o.poziom === 'dolna_polka'}>
             {rozne ? null : naKoncach}
             {mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}
             {odDolu}
@@ -200,7 +200,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
         <>
           {polozenie('Początek', 'x1', o.x1, 0, o.x2 - MIN_ODCINEK, (x1) => zmienObciazenie(o, { x1 }))}
           {polozenie('Koniec', 'x2', o.x2, o.x1 + MIN_ODCINEK, L, (x2) => zmienObciazenie(o, { x2 }))}
-          {rozne ? naKoncach : <Wiecej pola={[]}>{naKoncach}</Wiecej>}
+          {rozne ? naKoncach : <Wiecej nazwa="Różne wartości na końcach" pola={[]}>{naKoncach}</Wiecej>}
         </>
       );
     }
@@ -236,7 +236,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
               <Dodaj />Oś
             </Przycisk>
           ) : null}
-          <Wiecej pola={[]}>
+          <Wiecej nazwa="Siły w bok" pola={[]}>
             <Zaznacznik nazwa="Siły w bok, w obie strony" wartosc={o.poziome !== undefined} onZmiana={(tak) => zmienRaz(zPoziomymi(o, tak ? { H: SILA_POZIOMA * Math.max(...o.osie.map((os) => os.P)), ramie: 0 } : null))} />
             {o.poziome ? (
               <>
@@ -250,7 +250,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
     }
     case 'temperatura':
       return (
-        <Wiecej pola={[]}>
+        <Wiecej nazwa="Przód, tył i cały przekrój" pola={[]}>
           <Pole nazwa={<Dymek tresc="Przód to strona patrzącego na belkę z boku."><span>Przód minus tył</span></Dymek>} jednostka="°C" wartosc={o.roznicaBok ?? 0} miejsca={1} krok={1} min={-200} max={200} onZmiana={(roznicaBok) => edytuj(gest('roznicaBok'), zmienObciazenie(o, { roznicaBok }))} />
           <Pole nazwa={<Dymek tresc="Daje siłę tylko wtedy, gdy wzdłuż trzymają belkę co najmniej dwie podpory."><span>Cały przekrój</span></Dymek>} jednostka="°C" wartosc={o.rownomierna ?? 0} miejsca={1} krok={1} min={-200} max={200} onZmiana={(rownomierna) => edytuj(gest('rownomierna'), zmienObciazenie(o, { rownomierna }))} />
         </Wiecej>

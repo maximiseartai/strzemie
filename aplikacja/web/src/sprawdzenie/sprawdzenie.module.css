@@ -1,15 +1,15 @@
 .zdanie {
-  padding: 0 var(--brzeg) var(--o-3);
+  padding: 0 var(--brzeg) var(--odstep-grupy);
   font-size: var(--t-3);
   line-height: 1.15;
   letter-spacing: -0.015em;
 }
 .czesci {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .czesci p {
-  padding: 0 var(--brzeg) var(--o-1);
+  padding: 0 var(--brzeg) var(--odstep-rzeczy);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
@@ -17,11 +17,11 @@
 .czesci button {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
-  width: calc(100% - 2 * var(--o-2));
+  gap: var(--odstep-kontrolki);
+  width: calc(100% - 2 * var(--odstep-kontrolki));
   min-height: var(--wiersz);
-  margin: 0 var(--o-2);
-  padding: 0 calc(var(--brzeg) - var(--o-2));
+  margin: 0 var(--odstep-kontrolki);
+  padding: 0 calc(var(--brzeg) - var(--odstep-kontrolki));
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -51,11 +51,11 @@
   position: relative;
   display: grid;
   align-content: start;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--o-3) var(--brzeg) var(--o-5);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
   scrollbar-width: thin;
 }
 .dowod > :not(.wykres) {
@@ -63,7 +63,7 @@
 }
 .dowod section {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 
 /* ---- Wykres ---- */
@@ -125,7 +125,7 @@
 .legenda {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--o-4);
+  gap: 0 var(--odstep-czesci);
   margin: 0;
   padding: 0;
   font-size: var(--t-1);
@@ -139,7 +139,7 @@
   display: inline-block;
   width: 0.5rem;
   height: 0.5rem;
-  margin-right: var(--o-2);
+  margin-right: var(--odstep-kontrolki);
 }
 .znak {
   border-radius: var(--r-chwyt);
@@ -152,13 +152,13 @@
   display: inline-block;
   width: 1.25rem;
   height: 2px;
-  margin-right: var(--o-2);
+  margin-right: var(--odstep-kontrolki);
   background: var(--tekst-2);
   vertical-align: middle;
 }
 .znakPasma {
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
-  outline: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  outline: var(--linia);
 }
 .kotwica {
   position: absolute;
@@ -169,7 +169,7 @@
 }
 .trescKarty {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   justify-items: start;
 }
 .trescKarty strong {
@@ -178,7 +178,7 @@
 .trescKarty dl {
   display: grid;
   grid-template-columns: auto auto auto;
-  gap: 0 var(--o-3);
+  gap: 0 var(--odstep-grupy);
   margin: 0;
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
@@ -200,7 +200,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(var(--ile), 7.5rem) 1rem;
   align-items: center;
-  column-gap: var(--o-3);
+  column-gap: var(--odstep-grupy);
   width: 100%;
   text-align: right;
 }
@@ -210,13 +210,13 @@
   font-size: var(--t-1);
 }
 .kolumny {
-  padding-bottom: var(--o-1);
+  padding-bottom: var(--odstep-rzeczy);
 }
 .pozycja {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .pozycja:last-child {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .naglowek {
   min-height: 3rem;
@@ -264,14 +264,14 @@
   opacity: 0;
 }
 .tresc {
-  padding: var(--o-2) 0 var(--o-4);
+  padding: var(--odstep-kontrolki) 0 var(--odstep-czesci);
 }
 .kolumnyPorownan,
 .porownanie {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(3, 7.5rem);
   align-items: baseline;
-  column-gap: var(--o-3);
+  column-gap: var(--odstep-grupy);
 }
 .kolumnyPorownan > :not(:first-child),
 .porownanie > :not(:first-child) {
@@ -290,13 +290,13 @@
   list-style: none;
 }
 .przyklad {
-  padding: var(--o-3) 0 0;
+  padding: var(--odstep-grupy) 0 0;
 }
 .opisPrzykladu {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .opisPrzykladu button {
   flex-shrink: 0;
@@ -326,14 +326,14 @@
 .powody li {
   display: grid;
   grid-template-columns: 3rem minmax(0, 1fr);
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .powody li > :first-child {
   text-align: right;
 }
 .autorzy {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 
 /* ---- Podobne belki i pomyłki ---- */
@@ -348,8 +348,8 @@
 }
 .zestawienie :is(th, td) {
   height: var(--wiersz);
-  padding: 0 0 0 var(--o-3);
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  padding: 0 0 0 var(--odstep-grupy);
+  border-bottom: var(--linia);
   font-weight: 400;
   text-align: right;
 }
@@ -368,8 +368,8 @@
 }
 .bledy {
   display: grid;
-  gap: var(--o-3);
-  margin-top: var(--o-4);
+  gap: var(--odstep-grupy);
+  margin-top: var(--odstep-czesci);
 }
 .bledy p {
   max-width: 60ch;
@@ -391,9 +391,9 @@
   .zestawienie tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--o-3);
-    padding: var(--o-2) 0;
-    border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+    gap: 0 var(--odstep-grupy);
+    padding: var(--odstep-kontrolki) 0;
+    border-bottom: var(--linia);
   }
   .zestawienie :is(th, td) {
     height: auto;
@@ -432,7 +432,7 @@
   }
   .naglowek {
     grid-template-columns: repeat(2, minmax(0, 1fr)) 1rem;
-    padding: var(--o-2) 0;
+    padding: var(--odstep-kontrolki) 0;
     text-align: left;
   }
   .nazwa {
@@ -462,7 +462,7 @@
     text-align: left;
   }
   .zPrzyciskiem .porownanie {
-    padding: var(--o-1) 0;
+    padding: var(--odstep-rzeczy) 0;
   }
   .zPrzyciskiem .porownanie:has(button) > :first-child {
     grid-column: 1 / 3;
@@ -476,11 +476,11 @@
 /* Na telefonie cała strona przewija się razem: zdanie, wejścia, a pod nimi to, co wybrano. */
 @media (max-width: 47.99em) {
   .czesci {
-    padding-bottom: var(--o-3);
+    padding-bottom: var(--odstep-grupy);
   }
   .dowod {
     height: auto;
-    padding: 0 var(--brzeg) var(--o-5);
+    padding: 0 var(--brzeg) var(--odstep-konca);
     overflow: visible;
   }
   .wykres {

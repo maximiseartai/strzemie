@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react';
 import { liczba, zJednostka } from '../format.ts';
 import { naPasku, type Skala } from './mapy.ts';
 import css from './scena.module.css';
@@ -31,5 +32,6 @@ export function Legenda({ nazwa, skala, znacznik, przekracza, onKlik }: Props) {
       <span>{skala.slowoGora} {zJednostka(skala.gora, skala.wielkosc)}</span>
     </>
   );
-  return onKlik ? <button type="button" className={css.legenda} title="Zmień kolory" onClick={onKlik}>{tresc}</button> : <figure className={css.legenda}>{tresc}</figure>;
+
+  return onKlik ? <button type="button" className={css.legenda} title="Zmień kolory" onClick={onKlik}><Eye size={16} aria-hidden />{tresc}</button> : <figure className={css.legenda}>{tresc}</figure>;
 }
