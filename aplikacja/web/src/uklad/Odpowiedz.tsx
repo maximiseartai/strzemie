@@ -31,7 +31,7 @@ import { policzObwiednie } from './Schematy.tsx';
 import { odlozPioro, ustaw as ustawRysowanie, useRysowanie, type Pokaz } from './stan.ts';
 import { useWidziany } from './useWidziany.ts';
 import { silyPreta } from './wykres.ts';
-import { jestObliczona, type Obliczona, type WynikRamy } from './wynik.ts';
+import { jestObliczona, type Obliczona, type Widziany } from './wynik.ts';
 import css from '../powloka/odpowiedz.module.css';
 import cssPaska from './pasek.module.css';
 
@@ -106,12 +106,14 @@ export function useOceny(u: Uklad): readonly OcenaRygla[] {
 /** Ten pręt jest już nazwany w odpowiedzi na górze. */
 export const pierwszaZla = (o: readonly OcenaRygla[]): OcenaRygla | undefined => o.find((q) => !q.wytrzyma);
 
-function zdanie(u: Uklad, w: WynikRamy, zla: OcenaRygla | undefined): string {
+function zdanie(u: Uklad, w: Widziany, zla: OcenaRygla | undefined): string {
   switch (w.stan) {
     case 'pusto': return 'Narysuj pierwszy pręt';
     case 'bezPodpor': return 'Dodaj podpory';
     case 'nieStoi': return 'Konstrukcja się nie trzyma';
     case 'blad': return 'Nie da się policzyć';
+    case 'liczyObwiednie': return 'Liczę obwiednię';
+    case 'obwiedniaNieudana': return 'Nie udało się policzyć obwiedni';
     case 'bezObciazen': return 'Stoi. Dodaj obciążenie';
     case 'gotowe': {
       if (zla) return zla.zdanie;
@@ -131,7 +133,7 @@ function zdanie(u: Uklad, w: WynikRamy, zla: OcenaRygla | undefined): string {
 /** Skąd jest liczba w zdaniu nad spodem. */
 const Z_KOMBINACJI: Record<StanKombinacji, string> = { sgn: 'Największy ze wszystkich kombinacji.', charakterystyczna: 'Największy w kombinacji charakterystycznej.', quasiStala: 'Największy w kombinacji prawie stałej.' };
 
-function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, wPrzestrzeni: boolean): string {
+function podZdaniem(u: Uklad, w: Widziany, co: Pokaz, ciag: boolean, wPrzestrzeni: boolean): string {
   // Kto rysuje pierwszy raz, nie wie, że po kliknięciu pręt idzie dalej.
   if (ciag) return u.prety.length === 0 ? 'Wskaż jego koniec.' : 'Wskaż koniec następnego pręta. Esc albo dwuklik kończy.';
 
@@ -140,6 +142,8 @@ function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, wPrzestrze
   if (w.stan === 'nieStoi') return w.mechanizm.chwiejny ? 'Więzi jest dość, ale źle ustawione.' : `Brakuje więzi: ${w.mechanizm.brakuje}.`;
 
   if (w.stan === 'blad') return w.tresc;
+
+  if (w.stan === 'obwiedniaNieudana') return 'Każda zmiana ramy liczy ją od nowa. Pojedyncze schematy widać dalej.';
 
   if (w.stan !== 'gotowe' && w.stan !== 'bezObciazen') return '';
   const { stopien } = w.policzony.wyznaczalnosc;
@@ -163,7 +167,7 @@ export function Odpowiedz() {
   const zla = pierwszaZla(oceny_);
   const tekst = zdanie(u, w, zla);
   const pod = podZdaniem(u, w, co, useRysowanie((s) => s.od !== null && s.ciagnie === null), useKamera((k) => zUkosa(k)));
-  const czerwone = w.stan === 'nieStoi' || w.stan === 'blad' || (w.stan === 'gotowe' && zla !== undefined);
+  const czerwone = w.stan === 'nieStoi' || w.stan === 'blad' || w.stan === 'obwiedniaNieudana' || (w.stan === 'gotowe' && zla !== undefined);
   const wReku = useUklad((s) => s.gest !== null);
   const [ogloszone, oglos] = useState(tekst);
 
@@ -306,5 +310,5 @@ export function useKrotkieZdanie(): { tekst: string; zle: boolean } {
   const u = useUklad((s) => s.uklad)!;
   const { wynik: w } = useWidziany(u);
 
-  return { tekst: zdanie(u, w, undefined), zle: w.stan === 'nieStoi' || w.stan === 'blad' };
+  return { tekst: zdanie(u, w, undefined), zle: w.stan === 'nieStoi' || w.stan === 'blad' || w.stan === 'obwiedniaNieudana' };
 }

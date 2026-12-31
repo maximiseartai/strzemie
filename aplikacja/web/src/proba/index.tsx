@@ -7,7 +7,7 @@ import { Bryla, Z_PASKIEM } from '../scena/Bryla.tsx';
 import { wPunkcie } from '../scena/pola.ts';
 import { wysokoscPodpor } from '../scena/obciazenia.ts';
 import { rysyBelki } from '../scena/rysy.ts';
-import { zbadaj, type Materialy } from '../stan/liczydlo.ts';
+import { jestRuchem, zbadaj, type Materialy } from '../stan/liczydlo.ts';
 import { CALE_DOJSCIE, utworzPokaz, type Pokaz } from '../stan/pokaz.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -41,13 +41,16 @@ export default function WidokProby() {
   const [brak, ustawBrak] = useState<PropsBraku | null>(null);
   useEffect(() => {
     let aktualne = true;
+    ustawBrak((b) => (b?.nieudane ? null : b));
+
     zbadaj('widokProby', projekt, materialy, 'zawsze', ({ proba, ruch, powod }) => {
       if (!aktualne) return;
 
-      if (!proba || powod) ustawBrak({ powod: powod ?? 'Tej belki nie da się zbadać.', grupa: 'obciazenia', przycisk: 'Zmień obciążenia' });
+      if (ruch === 'awaria') ustawBrak({ powod: 'Nie udało się zbadać tej belki. Każda zmiana bada ją od nowa.', grupa: 'obciazenia', przycisk: 'Zmień obciążenia', nieudane: true });
+      else if (!proba || powod) ustawBrak({ powod: powod ?? 'Tej belki nie da się zbadać.', grupa: 'obciazenia', przycisk: 'Zmień obciążenia' });
       else if (ruch === 'przerwany') ustawBrak({ powod: 'Belka jest za cienka, żeby policzyć, jak pęka.', grupa: 'przekroj', przycisk: 'Zmień przekrój' });
 
-      if (!proba || powod || !ruch || ruch === 'przerwany') return;
+      if (!proba || powod || !jestRuchem(ruch)) return;
       ustawBrak(null);
       ustawZbadana((poprzednia) => {
         const przystanki = przystankiProby(proba);
@@ -75,6 +78,7 @@ export default function WidokProby() {
 }
 
 interface PropsBraku {
+  nieudane?: true;
   powod: string;
   grupa: GrupaDanych;
   przycisk: string;

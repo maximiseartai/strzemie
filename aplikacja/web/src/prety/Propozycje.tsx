@@ -40,10 +40,10 @@ function Tresc({ onZamknij }: { onZamknij: () => void }) {
   return (
     <>
       <header className={css.naglowek}>
-        <Dialog.Title className={css.tytul}>{!gotowe ? 'Szukam zmian' : propozycja ? tytul(propozycja) : 'Program nie znalazł zmiany, która to naprawi'}</Dialog.Title>
+        <Dialog.Title className={css.tytul}>{!gotowe ? 'Szukam zmian' : gotowe.nieudane ? 'Nie udało się poszukać zmian' : propozycja ? tytul(propozycja) : 'Program nie znalazł zmiany, która to naprawi'}</Dialog.Title>
         <Dialog.Close render={<Przycisk znak={X} ikona="Zamknij" />} />
       </header>
-      {gotowe && !propozycja ? <Bezradny zdania={dobor?.przekroczone.map((s) => s.opis) ?? []} /> : null}
+      {gotowe?.nieudane ? <p>Otwórz to okno jeszcze raz, a program spróbuje ponownie.</p> : gotowe && !propozycja ? <Bezradny zdania={dobor?.przekroczone.map((s) => s.opis) ?? []} /> : null}
       {propozycja ? (
         <>
           <fieldset className={css.lista}>

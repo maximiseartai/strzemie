@@ -9,8 +9,8 @@ export {
 export { NAZWY_ZESTAWOW, zawyzenie, zdanieZawyzenia, zestawySil, type IdZestawu, type Zawyzenie, type ZestawSil } from './slup.ts';
 export { materialyStropu, slupZUkladu, stopaZUkladu, ukladSlupa, ukladStopy, zSilamiStropu } from './na-uklad.ts';
 export {
-  bezPretow, czyZeStyku, zeStropu, doSprawdzenia, naGranicyElementu, projektZSilami, przelicz, sprawdzElement, stanElementu,
-  type PoliczonyStrop, type SkrotWyniku, type Sprawdzone, type StanElementu, type WynikElementu, type WynikSztuk,
+  bezPretow, czyZeStyku, zeStropu, doSprawdzenia, naGranicyElementu, projektZSilami, przelicz, sprawdzElement, stanElementu, teSameWejscia, wejscieElementu,
+  type PoliczonyStrop, type SkrotWyniku, type Sprawdzone, type StanElementu, type Wejscie, type WynikElementu, type WynikSztuk,
 } from './sprawdz.ts';
 export { CIEZAR_BEZ_PLYTY } from './odpowiedz.ts';
 export { belkaZOdpornoscia, plytaZOdpornoscia } from './odpornosc.ts';

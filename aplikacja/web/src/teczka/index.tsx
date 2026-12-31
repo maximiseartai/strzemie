@@ -44,7 +44,7 @@ export default function EkranStropu() {
   // Zamykany ekran rysuje się jeszcze raz, zanim zniknie, a dokumentu już wtedy nie ma.
   if (!teczka) return null;
   return (
-    <ZPaskami srodek={widok === 'obliczenia' ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} odpowiedz={widok === 'rzut' ? <KolumnaRzutu /> : <Odpowiedz t={teczka} />} dane={widok === 'rzut' ? null : <Elementy t={teczka} />}>
+    <ZPaskami srodek={widok === 'obliczenia' ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} odpowiedz={widok === 'rzut' ? <KolumnaRzutu /> : <Odpowiedz key={teraz} t={teczka} />} dane={widok === 'rzut' ? null : <Elementy t={teczka} />}>
       <Granica>{widok === 'obliczenia' ? <Obliczenia /> : <Rysunek naRzucie={widok === 'rzut'} />}</Granica>
     </ZPaskami>
   );
