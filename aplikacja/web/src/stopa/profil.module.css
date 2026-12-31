@@ -114,3 +114,17 @@
 .liczbaWody {
   fill: var(--sciskanie);
 }
+.pierwotne {
+  fill: color-mix(in oklab, var(--tekst) 5%, transparent);
+  stroke: var(--tekst-2);
+}
+.dodatkowe {
+  fill: color-mix(in oklab, var(--dane-3) 15%, transparent);
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+}
+.prog {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-dasharray: 3 3;
+}

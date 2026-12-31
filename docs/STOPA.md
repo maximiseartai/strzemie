@@ -31,7 +31,7 @@ interface DaneStopy {
   };
   grunt: { rodzaj: 'opor'; q; wartosc: 'obliczeniowy' | 'dopuszczalny'; tarcie? }
        | { rodzaj: 'parametry'; ciezar; ciezarPod?; fi; c; cu?; tarcie?; woda?; slabsza?: { strop; ciezar; fi; c; cu? } }
-       | { rodzaj: 'profil'; warstwy: { rodzaj; strop; ciezar; ciezarPodWoda?; fi; c; cu?; wodaUstabilizowana? }[]; woda?; tarcie? };
+       | { rodzaj: 'profil'; warstwy: { rodzaj; strop; ciezar; ciezarPodWoda?; fi; c; cu?; M0?; M?; wodaUstabilizowana? }[]; woda?; tarcie? };   // M0 i M w MPa
   zestawy: ZestawSilStopy[];
   beton; stal; ciezar; kruszywo; parametry; wspolczynniki; opcje;
 }
@@ -55,11 +55,13 @@ interface ZestawSilStopy {
 ```ts
 policzStope(dane): WynikStopy              // ok. 2 ms na zestaw, więc nadąża za przeciąganiem
 krokiStopy(dane, wynik): RozdzialStopy[]   // { id; tytul; uwaga; czesci: { nazwa; kroki: Krok[] }[] }, jak w słupie
-dobierzStope(dane, opcje?): { ok: true; stopa; wynik } | { ok: false; powod }  // 0,1 do 0,5 s, w osobnym wątku
+dobierzStope(dane, opcje?): { ok: true; stopa; wynik } | { ok: false; powod }  // 0,1 do 0,5 s, na wielu warstwach do 1 s, w osobnym wątku
 przebicieNaObwodzie(dane, wynik.ciezar, kombinacja, a): ObwodPrzebicia   // obwód wskazany palcem
 liniaObwodu(dane, a): PunktRzutu[][]       // sam rysunek obwodu, już przycięty do stopy
 odporGruntu({ L, B }, V, e): Odpor | null  // naroża, płaszczyzna, dociskana część, jej udział
 ```
+
+`wynik.osiadanie` ma sumę, zasięg i tabelę warstewek, a `null` znaczy, że go nie policzono: wtedy w `wynik.nieObejmuje` stoi pozycja `osiadanie`, a uwaga `grunt.M0` mówi, której warstwie brakuje modułu.
 
 `wynik.kombinacje[wynik.miarodajna]` to kombinacja do pierwszego rysunku. Każdy wynik niesie numer swojej kombinacji, bo zbrojenie, przebicie i grunt mogą mieć różne. `sprawdzenia` to zwykłe `Sprawdzenie[]` belki.
 
@@ -109,6 +111,10 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | Fundament zastępczy: b = h/4, a głębiej niż bok h/3, w gruncie sypkim h/3 i 2h/3 | metoda z PN-81/B-03020 | z materiałów uczelni. Opór liczy ta sama funkcja co pod stopą |
 | Głębsze warstwy do 2B pod spodem | zasada z zajęć | norma nie podaje głębokości |
 | Wyparcie dna wykopu, 1,0 i 0,9 | EC7, 10.2 i tabl. A.15 | norma |
+| Osiadanie: suma warstewek, z obciążeniem wtórnym i modułem M | PN-81/B-03020, 3.5 | norma wycofana, ale jej metody uczy się na zajęciach |
+| Zasięg osiadania, 20% naprężenia pierwotnego | EC7, 6.6.2(6) | norma. Do spągu miękkiej warstwy nad co najmniej dwa razy sztywniejszą: PN-81, 3.5.3 |
+| Rozkład nacisku pod stopą | średnia z rozwiązania Boussinesqa pod całą podstawą | wzór zamknięty, sprawdzony całkowaniem |
+| Największe osiadanie 50 mm | EC7, zał. H(4) | norma, dla zwykłych konstrukcji na osobnych stopach. Można zmienić |
 | Posadzka w oporze tylko stała | EC7, zał. D.2, q′ | norma liczy q′ jako nacisk nadkładu, a warunek „na stałe i z obu stron” to własny wniosek |
 | Strefy przemarzania 0,8 do 1,4 m | PN-81/B-03020, rys. 1 | odczytane z mapy dla 51 miast. Na granicy stref program bierze głębszą, to reguła własna |
 | Obrót 1,1 / 0,9 / 1,5 | EQU, zał. A | z drugiej ręki: [InterSoft][a] |
@@ -134,17 +140,21 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 - **Stopa schodkowa:** każdy stopień jest podparciem dla niższego, z jego wysokością. Ścinanie bierze lepszy z dwóch prostokątów, które mieszczą się w przekroju.
 - **Woda** odejmuje wypór i zmniejsza ciężar gruntu, a poniżej spodu działa stopniowo na głębokość równą szerokości stopy.
 - **Kąt tarcia pod stopą** bez podanej wartości to 2/3 φ′. Parcia na bok stopy nie liczymy.
+- **Warstewki** mają najwyżej 1/8 krótszego boku, choć PN-81 pozwala na 1/2. Osiadanie wychodzi wtedy do 3% większe niż przy bardzo gęstym podziale.
+- **Odprężenie** od wykopu liczy się tak jak nacisk pod sztywną stopą, bo to daje osiadanie większe niż rozkład pod wiotkim wykopem. Oba sposoby i pominięcie przy budowie do roku są w założeniach.
+- **Ława** osiada jak nieskończone pasmo. Podstawienie długości 1 m, na którą zbiera się obciążenie, daje osiadanie od 2,5 do 4 razy za małe.
 - **Dobór** szuka najmniejszego rzutu przy najniższej stopie, która wystarcza. Nad słabszą warstwą większa stopa bywa gorsza, bo nacisk rozchodzi się wtedy mniej, więc szerokości sprawdza po kolei. Prętami nie ratuje przebicia, a przy ścinaniu próbuje najpierw zagiąć ich końce. Wynik jest zawsze płaski.
 
 ## Co sprawdzono
 
-`weryfikacja/stopa.py` losuje 300 stóp (96 z odrywaniem, 493 obwody ucięte krawędzią) i liczy je osobnym kodem: równowaga na 20 000 pasków i na siatce 500 × 500, obwody z shapely, najgorszy obwód przeglądem.
+`weryfikacja/stopa.py` losuje 300 stóp (97 z odrywaniem, 493 obwody ucięte krawędzią) i liczy je osobnym kodem: równowaga na 20 000 pasków i na siatce 500 × 500, obwody z shapely, najgorszy obwód przeglądem.
 
 | Wielkość | Porównań | Największa odchyłka | Tolerancja |
 | --- | ---: | ---: | ---: |
 | naprężenia w narożach | 1200 | 0,000001% | 0,1% |
 | nośność gruntu z odpływem i bez | 600 | 0,000001% | 0,0001% |
 | nośność głębszych warstw z odpływem i bez, z wodą pod ciśnieniem | 556 | 0,000002% | 0,0001% |
+| osiadanie i jego zasięg | 200 | 0,000001% | 0,0001% |
 | moment wspornika prostokątnego | 600 | 0,001% | 0,2% |
 | moment wspornika trapezowego | 600 | 0,19% | 1% |
 | ścinanie, przegląd wszystkich przekrojów, co czwarta stopa z zagiętymi prętami | 289 | 0,001% | 0,3% |
@@ -190,7 +200,7 @@ Każda uwaga silnika musi stanąć w rozdziale kroków. Pilnuje tego `stopa-zakr
 
 ## Czego nie ma
 
-- Osiadania i obrotu od osiadania. Olsztyn liczy oba.
+- Obrotu od nierównego osiadania i wpływu sąsiednich stóp. Olsztyn liczy obrót.
 - Zbrojenia na przebicie, górnych prętów, stopy kielichowej, trapezowej i betonowej bez zbrojenia.
 - Docisku słupa do stopy (6.7), prętów startowych i ich zakładu.
 - Rozdziału prętów na pasma środkowe i skrajne, o który pytają Olsztyn i Wrocław.

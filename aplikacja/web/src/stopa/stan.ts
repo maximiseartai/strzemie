@@ -26,11 +26,12 @@ interface StanStopy {
   widok: IdWidoku | null;
   otwarte: Grupa | null;
   warstwa: number | null;
+  wGruncie: 'nosnosc' | 'osiadanie';
   /** Skąd ktoś tu przyszedł. Żyje do zamknięcia karty. */
   powrot: { nazwa: string; /** Dokument, do którego należy powrót. */ sesja: number; wroc: () => void } | null;
 }
 
-const PIERWSZY: StanStopy = { pokaz: 'nacisk', kombinacja: null, obwod: null, kierunek: 'L', ciagnie: null, skala: 300, przechyl: true, widok: 'start', otwarte: null, warstwa: null, powrot: null };
+const PIERWSZY: StanStopy = { pokaz: 'nacisk', kombinacja: null, obwod: null, kierunek: 'L', ciagnie: null, skala: 300, przechyl: true, widok: 'start', otwarte: null, warstwa: null, wGruncie: 'nosnosc', powrot: null };
 export const useStopa = create<StanStopy>(() => PIERWSZY);
 export const stanStopy = useStopa.getState;
 export const ustaw = (zmiana: Partial<StanStopy>): void => useStopa.setState(zmiana);

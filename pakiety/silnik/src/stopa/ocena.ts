@@ -10,6 +10,7 @@ import { uwagiPrzemarzania } from './przemarzanie.ts';
 import { cm2, KIERUNKI_PRACY, podparcia, pretyStopy, type PretyKierunku } from './przekroje.ts';
 import { numerWarstwyPod, podlozeStopy } from './podloze.ts';
 import { nazwaWarstwy, nosnoscNajgorsza, warstwyGlebiej, type NosnoscWarstwy } from './slabsza.ts';
+import { osiadanieStopy, type OsiadanieStopy } from './osiadanie.ts';
 import { wyparcieDna, type WyparcieDna } from './wyparcie.ts';
 import { zakotwienieStopy, type ZakotwienieStopy } from './zakotwienie.ts';
 import { kierunkiPretow, rozstawPretow, scinanieStopy, zginanieStopy, type ScinanieStopy, type ZginanieStopy } from './zginanie.ts';
@@ -26,6 +27,8 @@ export interface WynikGruntu {
   warstwy: readonly Najgorszy<NosnoscWarstwy>[];
   slabsza: Najgorszy<NosnoscWarstwy> | null;
   wyparcie: WyparcieDna | null;
+  osiadanie: OsiadanieStopy | null;
+  warstwaBezModulu: string | null;
   /** Najgorszy z warunków z odpływem i bez. null = nie ma siły poziomej albo nie podano tarcia. */
   przesuw: Najgorszy<Przesuw> | null;
   obrot: Najgorszy<Obrot>;
@@ -40,6 +43,7 @@ export interface WynikStopy {
   kombinacje: KombinacjaStopy[];
   prety: Record<KierunekStopy, PretyKierunku>;
   grunt: WynikGruntu;
+  osiadanie: OsiadanieStopy | null;
   /** null w kierunku, w którym nic nie wystaje, albo gdy stopa się przewraca. W ławie liczy się tylko B. */
   zginanie: Record<KierunekStopy, Najgorszy<ZginanieStopy> | null>;
   zakotwienie: Record<KierunekStopy, Najgorszy<ZakotwienieStopy> | null>;
@@ -76,7 +80,10 @@ export function ocenGrunt(dane: DaneStopy, kombinacje: readonly KombinacjaStopy[
   const podloze = podlozeStopy(dane);
   const podSpodem = podloze?.warstwy[numerWarstwyPod(podloze, dane.stopa.glebokosc)];
   const warstwy = podloze === null ? [] : warstwyGlebiej(dane, podloze).sprawdzane.map((nr) => najgorszy(kombinacje, (k) => nosnoscNajgorsza(dane, podloze, nr, k), wytezenie)!);
+  const osiadanie = podloze === null ? null : osiadanieStopy(dane, podloze, kombinacje);
+
   const tylkoStale = kombinacje.some((k) => k.mnozniki?.Q === 0) ? (k: KombinacjaStopy) => k.mnozniki?.Q === 0 : () => true;
+
   return {
     opor: g.rodzaj === 'opor' ? najgorszy(kombinacje, (k) => podanyOpor(dane, g, k), wytezenie) : null,
     zOdplywem: podloze && najgorszy(kombinacje, (k) => nosnoscGruntu(dane, podloze, k, 'zOdplywem'), wytezenie),
@@ -84,6 +91,8 @@ export function ocenGrunt(dane: DaneStopy, kombinacje: readonly KombinacjaStopy[
     warstwy,
     slabsza: warstwy.toSorted((a, b) => b.wytezenie - a.wytezenie)[0] ?? null,
     wyparcie: podloze && wyparcieDna(dane, podloze),
+    osiadanie: osiadanie === null || 'bezModulu' in osiadanie ? null : osiadanie,
+    warstwaBezModulu: osiadanie !== null && 'bezModulu' in osiadanie ? osiadanie.bezModulu : null,
     przesuw: najgorszy(kombinacje, (k) => {
       if (k.obliczeniowe.H === 0) return null;
       const [a, b] = [przesuw(dane, k, 'zOdplywem'), przesuw(dane, k, 'bezOdplywu')];
@@ -116,10 +125,10 @@ export function policzStope(dane: DaneStopy): WynikStopy {
       }, wytezenie);
     }).reduce((a, b) => (!a || (b && b.wytezenie > a.wytezenie) ? b : a), null);
   const wynik = {
-    ciezar, kombinacje, prety: pretyStopy(dane), grunt, zginanie, zakotwienie, scinanie, przebicie,
+    ciezar, kombinacje, prety: pretyStopy(dane), grunt, osiadanie: grunt.osiadanie, zginanie, zakotwienie, scinanie, przebicie,
     miarodajna: [grunt.opor, grunt.zOdplywem, grunt.bezOdplywu].filter((w) => w !== null).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a)).kombinacja,
   };
-  return { ...wynik, sprawdzenia: sprawdzenia(dane, wynik), nieObejmuje: zakresStopy(dane), uwagi: uwagiStopy(dane, wynik) };
+  return { ...wynik, sprawdzenia: sprawdzenia(dane, wynik), nieObejmuje: zakresStopy(dane, grunt.osiadanie !== null), uwagi: uwagiStopy(dane, wynik) };
 }
 
 const wyjatkowa = ({ sytuacja }: KombinacjaStopy): { sytuacja?: 'wyjatkowa' } => (sytuacja === 'wyjatkowa' ? { sytuacja } : {});
@@ -129,7 +138,7 @@ const NA_ZAJECIACH = 1 / 6;
 
 const NAZWY_KIERUNKOW: Record<KierunekStopy, string> = { L: 'wzdłuż L', B: 'wzdłuż B' };
 
-export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu, warstwy, wyparcie, przesuw: p, obrot: o, rdzenOdStalych, odrywanie, rdzenZeZmiennymi }: WynikGruntu, kombinacje: readonly KombinacjaStopy[]): SprawdzenieStopy[] {
+export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu, warstwy, wyparcie, osiadanie, przesuw: p, obrot: o, rdzenOdStalych, odrywanie, rdzenZeZmiennymi }: WynikGruntu, kombinacje: readonly KombinacjaStopy[]): SprawdzenieStopy[] {
 
   const { sprawdzenie, nieDotyczy } = ocenyStopy(dane);
 
@@ -171,6 +180,10 @@ export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu
       id: 'odrywanieStopy', nazwa: 'Odrywanie od wszystkich obciążeń', punkt: 'EC7, 6.5.4', jednostka: '', wartosc: odrywanie.wartosc, granica: 1 / 3, ...wspolne(odrywanie.kombinacja),
       opis: { dobrze: 'Co najmniej połowa podstawy dociska grunt.', zle: 'Siła jest dalej niż 1/3 szerokości od środka i stopa odrywa się za bardzo. Powiększ ją albo przesuń pod siłę.' },
     }),
+    ...(osiadanie ? [sprawdzenie({
+      id: 'osiadanieStopy', nazwa: 'Osiadanie', punkt: 'EC7, 6.6.2, zał. H(4)', jednostka: 'mm', wartosc: osiadanie.s, granica: osiadanie.granica, ...wspolne(osiadanie.kombinacja), grupa: 'uzytkowalnosc',
+      opis: { dobrze: 'Stopa osiądzie mniej, niż zniesie zwykła konstrukcja.', zle: 'Stopa osiądzie za bardzo. Powiększ ją albo posadów w sztywniejszym gruncie.' },
+    })] : []),
     ...(opcje.rdzenOdStalych ? [sprawdzenie({
       id: 'rdzenStopy', nazwa: 'Rdzeń od obciążeń stałych', punkt: 'zasada z zajęć', jednostka: '', wartosc: rdzenOdStalych.wartosc, granica: 1 / 6, ...wspolne(rdzenOdStalych.kombinacja), grupa: 'uzytkowalnosc',
       opis: { dobrze: 'Od obciążeń stałych cała podstawa dociska grunt.', zle: 'Już obciążenia stałe odrywają część podstawy, więc stopa będzie się powoli przechylać. Przesuń ją pod siłę albo powiększ.' },
@@ -258,6 +271,7 @@ function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
 
   if (gora > 0) dodaj('informacja', 'stopa.zbrojenie', `Część stopy odrywa się od gruntu i wisi na słupie. Górę rozciąga moment ${pl(gora, 1)} kNm, a górnych prętów program nie dobiera.`);
   if (!znaGlebiej(grunt)) dodaj('informacja', 'grunt.slabsza', SLABSZA_WARSTWA.tresc);
+  if (grunt.rodzaj === 'profil' && w.grunt.warstwaBezModulu !== null) dodaj('informacja', 'grunt.M0', `Osiadania nie policzono, bo ${w.grunt.warstwaBezModulu.toLocaleLowerCase('pl')} nie ma modułu M₀.`);
   uwagi.push(...uwagiPrzemarzania(stopa.glebokosc, stopa.przemarzanie), ...uwagiObciazeniaTerenu(dane, w));
 
   const { wartosc } = w.grunt.rdzenZeZmiennymi;

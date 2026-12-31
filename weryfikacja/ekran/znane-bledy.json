@@ -226,5 +226,11 @@
     "skutek": "Przy sile z boku lub wzdłuż belki czas w pożarze jest w rzeczywistości krótszy, a próby program nie robi. W obu miejscach o tym mówi.",
     "znaleziony": "2026-12-30",
     "naprawiony": null
+  },
+  {
+    "tytul": "Osiadania stopy nie porównaliśmy z pomiarami",
+    "skutek": "Zgadza się z ćwiczeniami i z niezależnym rachunkiem. Prawdziwy grunt osiada inaczej, a norma każe traktować ten wynik jako przybliżenie.",
+    "znaleziony": "2026-12-31",
+    "naprawiony": null
   }
 ]

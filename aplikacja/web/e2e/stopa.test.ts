@@ -122,10 +122,10 @@ test('profil gruntu: dwie słabsze warstwy, woda pod ciśnieniem i granica w rę
 
   const profil = page.getByRole('region', { name: 'Grunt' });
 
-  await expect(profil.getByRole('group').first()).toHaveAttribute('aria-label', /Glina piaszczysta od 2,2 m, Piasek średni od 3,6 m\. Decyduje strop warstwy na 2,2 m/);
+  await expect(profil.getByRole('group', { name: /Glina piaszczysta od 2,2 m, Piasek średni od 3,6 m\. Decyduje strop warstwy na 2,2 m/ })).toBeVisible();
   await expect(profil.locator('[data-plaszczyzna]')).toHaveCount(3);
   await przeciagnij(page, chwyt(page, 'warstwa-1'), 0, 30);
-  await expect(uchwyt(page, 'warstwa-1')).toHaveAttribute('aria-valuetext', /^2,[4-9]\d? m pod terenem$/);
+  await expect(uchwyt(page, 'warstwa-1')).toHaveAttribute('aria-valuetext', /^(?:2,[3-9]|3,[0-5])\d? m pod terenem$/);
 
   const { grunt } = await zapisana(page, serwer);
 
@@ -135,6 +135,12 @@ test('profil gruntu: dwie słabsze warstwy, woda pod ciśnieniem i granica w rę
   expect(grunt.warstwy[1]!.strop).toBeGreaterThan(2.3);
   expect(grunt.warstwy[2]!.wodaUstabilizowana).toBe(1);
 
+  await profil.getByRole('button', { name: /^Osiadanie \d+,\d\s*mm$/ }).click();
+  await expect(profil.locator('[data-osiadanie]')).toContainText(/s = \d+,\d\s*mm, do \d,\d+\s*m/);
+  await otworzWidok(page, 'Obliczenia');
+  await page.getByRole('main').getByRole('button', { name: /^Osiadanie/ }).click();
+  await expect(page.getByRole('region', { name: 'Warstewki' }).getByRole('row').last()).toHaveText(/^Razem\d+,\d\d$/);
+  await otworzWidok(page, 'Wykresy');
   await wpisz(pole(page, /^Ustabilizowana na/), '-3');
   await expect(odpowiedz(page)).toHaveText('Woda wypchnie dno wykopu');
 

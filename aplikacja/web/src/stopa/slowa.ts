@@ -20,6 +20,7 @@ const SKUTKI: Readonly<Record<RodzajSprawdzeniaStopy, string>> = {
   zakotwienieStopy: 'Pręty wyciągną się z betonu',
   przesuwStopy: 'Stopa się przesunie',
   odrywanieStopy: 'Stopa za bardzo się odrywa',
+  osiadanieStopy: 'Stopa osiądzie za bardzo',
   rdzenStopy: 'Stopa będzie się przechylać',
   rdzenZeZmiennymi: 'Stopa będzie się przechylać',
   minimumStopy: 'Stopa nie spełnia przepisów',
@@ -69,7 +70,7 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
 /** Rozdział obliczeń, w którym stoi dany warunek. */
 const ROZDZIAL: Readonly<Record<RodzajSprawdzeniaStopy, RozdzialStopy['id']>> = {
   naprezeniePodStopa: 'grunt', nosnoscZOdplywem: 'grunt', nosnoscBezOdplywu: 'grunt', nosnoscWarstwy: 'grunt', wyparcieDna: 'grunt',
-  przesuwStopy: 'przesuw', obrotStopy: 'przesuw',
+  osiadanieStopy: 'osiadanie', przesuwStopy: 'przesuw', obrotStopy: 'przesuw',
   odrywanieStopy: 'naprezenia', rdzenStopy: 'naprezenia', rdzenZeZmiennymi: 'naprezenia',
   zakotwienieStopy: 'zakotwienie', przebicieStopy: 'przebicie', przebiciePrzyLicu: 'przebicie', scinanieStopy: 'scinanie',
   zginanieStopy: 'zginanie', minimumStopy: 'zginanie', rozstawStopy: 'zginanie', odstepStopy: 'zginanie', otulinaStopy: 'zginanie', srednicaStopy: 'zginanie',

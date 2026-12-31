@@ -17,12 +17,13 @@ import css from './wykresy.module.css';
 
 export function WykresyStopy() {
   const u = useUklad((s) => s.uklad)!;
-  const { kombinacja, obwod, kierunek: wybrany, otwarte } = useStopa();
+  const { kombinacja, obwod, kierunek: wybrany, otwarte, wGruncie } = useStopa();
   const o = useMemo(() => obraz(u, kombinacja), [u, kombinacja]);
   const przebicie = useMemo(() => obwodNaRysunku(o, obwod), [o, obwod]);
   const lawa = o.stopa.rodzaj === 'lawa';
   const kierunek: KierunekStopy = lawa ? 'B' : wybrany;
   const wspornik = o.policzone?.wynik.zginanie[kierunek];
+  const osiadanie = o.policzone?.wynik.osiadanie ?? null;
   const zProfilem = o.policzone !== null && o.policzone.dane.grunt.rodzaj !== 'opor';
   const nazwa = o.policzone && (o.policzone.dane.zestawy.length > 1 ? `${o.policzone.dane.zestawy[o.policzone.k.zestaw]!.nazwa}, ${o.policzone.k.nazwa}` : o.policzone.k.nazwa);
   return (
@@ -44,7 +45,11 @@ export function WykresyStopy() {
           </>
         )}
       >{(szer, wys) => <Przekroj u={u} o={o} kierunek={kierunek} szer={szer} wys={wys} />}</Rysunek>
-      {zProfilem ? <Rysunek tytul="Grunt">{(szer, wys) => <Profil u={u} wynik={o.policzone!.wynik} kierunek={kierunek} szer={szer} wys={wys} />}</Rysunek> : null}
+      {zProfilem ? (
+        <Rysunek tytul="Grunt" obok={osiadanie ? <Segmenty nazwa="Co pokazać w gruncie" wartosc={wGruncie} opcje={[{ wartosc: 'nosnosc', etykieta: 'Nośność' }, { wartosc: 'osiadanie', etykieta: `Osiadanie ${zJednostka(osiadanie.s, 'ugiecie')}` }]} onZmiana={(co) => ustaw({ wGruncie: co })} /> : null}>
+          {(szer, wys) => <Profil u={u} wynik={o.policzone!.wynik} kierunek={kierunek} szer={szer} wys={wys} />}
+        </Rysunek>
+      ) : null}
       {przebicie ? <Rysunek tytul="Przebicie">{(szer, wys) => <WykresPrzebicia o={o} przebicie={przebicie} szer={szer} wys={wys} />}</Rysunek> : null}
     </div>
   );

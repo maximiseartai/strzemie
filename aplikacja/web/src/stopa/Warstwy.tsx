@@ -13,7 +13,7 @@ import { ustaw, useStopa } from './stan.ts';
 
 const OPCJE = RODZAJE_GRUNTU.map((rodzaj) => ({ wartosc: rodzaj, etykieta: `${GRUNTY[rodzaj].nazwa}, ${GRUNTY[rodzaj].skrot}` }));
 
-type Nieobowiazkowa = 'cu' | 'ciezarPodWoda' | 'wodaUstabilizowana';
+type Nieobowiazkowa = 'M0' | 'M' | 'cu' | 'ciezarPodWoda' | 'wodaUstabilizowana';
 
 interface OpisPola {
   readonly klucz: Nieobowiazkowa;
@@ -26,10 +26,14 @@ interface OpisPola {
 }
 
 const NIEOBOWIAZKOWE: readonly OpisPola[] = [
+  { klucz: 'M0', pytanie: 'Znam moduł M₀', nazwa: 'Moduł pierwotny M₀', jednostka: 'MPa', od: 0.1, krok: 1, domyslnie: ({ rodzaj, strop }) => nowaWarstwa(rodzaj, strop).M0! },
+  { klucz: 'M', pytanie: 'Znam moduł wtórny', nazwa: 'Moduł wtórny M', jednostka: 'MPa', od: 0.1, krok: 1, domyslnie: ({ rodzaj, strop, M0 }) => nowaWarstwa(rodzaj, strop).M ?? M0! },
   { klucz: 'ciezarPodWoda', pytanie: 'Znam ciężar pod wodą', nazwa: 'Ciężar pod wodą γ′', jednostka: 'kN/m³', od: 1, krok: 0.1, domyslnie: ({ ciezar }) => Math.round((ciezar - 9.81) * 10) / 10 },
   { klucz: 'cu', pytanie: 'Sprawdź bez odpływu', nazwa: 'Wytrzymałość bez odpływu', jednostka: 'kPa', od: 1, krok: 5, domyslnie: () => 60 },
   { klucz: 'wodaUstabilizowana', pytanie: 'Woda pod ciśnieniem', nazwa: 'Ustabilizowana na', jednostka: 'm', od: -10, krok: 0.1, domyslnie: ({ strop }) => Math.round(strop * 5) / 10 },
 ];
+
+const NAJWIEKSZE: Partial<Record<Nieobowiazkowa, number>> = { cu: 1000, M0: 1000, M: 1000 };
 
 const BEZ_CISNIENIA = NIEOBOWIAZKOWE.filter(({ klucz }) => klucz !== 'wodaUstabilizowana');
 
@@ -58,7 +62,7 @@ function PolaWarstwy({ profil, nr }: { profil: ProfilGruntu; nr: number }) {
       {(nr === 0 ? BEZ_CISNIENIA : NIEOBOWIAZKOWE).map((pole) => (
         <div key={pole.klucz} className={css.nieobowiazkowe}>
           <ZaznacznikUkladu nazwa={pole.pytanie} wartosc={warstwa[pole.klucz] !== undefined} onZmiana={(tak) => zmienUklad((u) => zmienWarstwe(u, nr, (w) => przelacz(w, pole, tak)))} />
-          {warstwa[pole.klucz] === undefined ? null : <PoleUkladu nazwa={pole.nazwa} jednostka={pole.jednostka} krok={pole.krok} miejsca={2} min={pole.od} max={pole.klucz === 'cu' ? 1000 : 50} wartosc={warstwa[pole.klucz]!} zmien={liczba(pole.klucz)} />}
+          {warstwa[pole.klucz] === undefined ? null : <PoleUkladu nazwa={pole.nazwa} jednostka={pole.jednostka} krok={pole.krok} miejsca={2} min={pole.od} max={NAJWIEKSZE[pole.klucz] ?? 50} wartosc={warstwa[pole.klucz]!} zmien={liczba(pole.klucz)} />}
         </div>
       ))}
     </>

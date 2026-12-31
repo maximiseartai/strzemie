@@ -6,6 +6,7 @@ import { wykorzystanie, zapis } from '../format.ts';
 
 import { Desenie, idDesenia } from './Desen.tsx';
 import { slupZ, stopaZ } from './model.ts';
+import { Osiadanie } from './Osiadanie.tsx';
 import { metry } from './opis.ts';
 import cssPlaski from './plaski.module.css';
 import { ustawStrop, ustawWode, zakresStropu } from './profil.ts';
@@ -28,7 +29,7 @@ const NAD_TERENEM = 22;
 
 const CO = { ruch: 0.05, drobno: 0.01 } as const;
 
-interface Uklad2D {
+export interface Uklad2D {
   readonly X: (x: number) => number;
   readonly Y: (z: number) => number;
   readonly s: number;
@@ -189,12 +190,13 @@ export function Profil({ u, wynik, kierunek, szer, wys }: { u: Uklad; wynik: Wyn
   const lista = plaszczyzny(wynik, kierunek, D, bok);
   const wezszy = stopa.rodzaj === 'lawa' ? podstawa!.B : Math.min(podstawa!.L, podstawa!.B);
   const najszerszy = Math.max(...lista.map((p) => p.bok));
-  const doGlebokosci = Math.max(D + 2.2 * wezszy, Math.min(podloze.warstwy.at(-1)!.strop + 0.8, D + 4 * wezszy));
+  const doGlebokosci = Math.max(D + 2.2 * wezszy, Math.min(podloze.warstwy.at(-1)!.strop + 0.8, D + 4 * wezszy), D + 1.15 * (wynik.osiadanie?.zasieg ?? 0));
   const nowa = Math.max(8, Math.min((wys - GORA) / doGlebokosci, (szer - LEWY - NA_GLEBOKOSC - PRAWY) / najszerszy));
   const { s, x0, y0 } = useStojaca({ s: nowa, x0: LEWY + NA_GLEBOKOSC + (szer - LEWY - NA_GLEBOKOSC - PRAWY) / 2, y0: GORA }, `${szer}x${wys}${kierunek}`);
   const uklad: Uklad2D = { X: (x) => x0 + s * x, Y: (z) => y0 + s * z, s, szer, dol: wys };
   const { X, Y } = uklad;
   const decyduje = najgorsza(lista);
+  const osiadanie = useStopa((stan) => stan.wGruncie) === 'osiadanie' ? wynik.osiadanie : null;
   const doRysunku = wynik.grunt.slabsza;
 
   return (
@@ -202,10 +204,10 @@ export function Profil({ u, wynik, kierunek, szer, wys }: { u: Uklad; wynik: Wyn
       <Desenie przedrostek={przedrostek} />
       <Pasy podloze={podloze} uklad={uklad} przedrostek={przedrostek} />
       <path className={cssPlaski.teren} d={`M${LEWY} ${n(Y(0))}H${szer}`} />
-      {doRysunku ? <Zastepczy warstwa={doRysunku} kierunek={kierunek} bok={bok} D={D} uklad={uklad} /> : null}
+      {doRysunku && !osiadanie ? <Zastepczy warstwa={doRysunku} kierunek={kierunek} bok={bok} D={D} uklad={uklad} /> : null}
       <Beton u={u} kierunek={kierunek} uklad={uklad} />
       <Woda podloze={podloze} woda={grunt.rodzaj === 'opor' ? undefined : grunt.woda} uklad={uklad} />
-      {lista.map((p) => (
+      {osiadanie ? <Osiadanie wynik={osiadanie} D={D} uklad={uklad} polowa={Math.min(x0 - LEWY, szer - PRAWY - x0) + NA_GLEBOKOSC - 16} /> : lista.map((p) => (
         <g key={p.id} data-plaszczyzna={p.id}>
           <path className={css.plaszczyzna} data-decyduje={p === decyduje || undefined} data-zle={p.wytezenie > 1 || undefined} d={`M${n(X(-p.bok / 2))} ${n(Y(p.z))}H${n(X(p.bok / 2))}`} />
           <text className={css.wykorzystanie} data-zle={p.wytezenie > 1 || undefined} x={n(X(0))} y={n(Y(p.z)) + 17} textAnchor="middle">{wykorzystanie(p.wytezenie)}{p === decyduje ? ', decyduje' : ''}</text>

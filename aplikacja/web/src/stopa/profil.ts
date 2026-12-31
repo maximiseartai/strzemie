@@ -12,16 +12,16 @@ const DO_SETNYCH = 100;
 
 const zaokraglij = (v: number): number => Math.round(v * DO_SETNYCH) / DO_SETNYCH;
 
-type Cechy = Pick<WarstwaGruntu, 'ciezar' | 'fi' | 'c'>;
+type Cechy = Pick<WarstwaGruntu, 'ciezar' | 'fi' | 'c' | 'M0' | 'M'>;
 
 const NA_POCZATEK = {
-  zwirowy: { ciezar: 18.5, fi: 38, c: 0 },
-  piaszczysty: { ciezar: 17.5, fi: 32, c: 0 },
-  pylasty: { ciezar: 20.5, fi: 15, c: 15 },
-  gliniasty: { ciezar: 20.5, fi: 16, c: 18 },
-  ilasty: { ciezar: 19.5, fi: 10, c: 45 },
-  nasyp: { ciezar: 17, fi: 25, c: 0 },
-  organiczny: { ciezar: 14, fi: 8, c: 8 },
+  zwirowy: { ciezar: 18.5, fi: 38, c: 0, M0: 160, M: 160 },
+  piaszczysty: { ciezar: 17.5, fi: 32, c: 0, M0: 90, M: 100 },
+  pylasty: { ciezar: 20.5, fi: 15, c: 15, M0: 25, M: 40 },
+  gliniasty: { ciezar: 20.5, fi: 16, c: 18, M0: 28, M: 40 },
+  ilasty: { ciezar: 19.5, fi: 10, c: 45, M0: 20, M: 25 },
+  nasyp: { ciezar: 17, fi: 25, c: 0, M0: 20, M: 25 },
+  organiczny: { ciezar: 14, fi: 8, c: 8, M0: 1, M: 2 },
 } as const satisfies Readonly<Record<(typeof GRUNTY)[RodzajGruntu]['grupa'], Cechy>>;
 
 export const nowaWarstwa = (rodzaj: RodzajGruntu, strop: number): WarstwaGruntu => ({ rodzaj, strop, ...NA_POCZATEK[GRUNTY[rodzaj].grupa] });

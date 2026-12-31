@@ -8,18 +8,19 @@
 import { readFileSync } from 'node:fs';
 import { betonKlasy, PARAMETRY_PL, stalGatunku, type KlasaBetonu } from '@strzemie/silnik';
 import {
-  OPCJE_STOPY, policzStope, przebicieNaObwodzie, WSPOLCZYNNIKI_GRUNTU_PL, zGrunt, zStopa, type DaneStopy, type Grunt, type KierunekStopy, type SilyStopy, type Stopa,
+  OPCJE_STOPY, policzStope, przebicieNaObwodzie, WSPOLCZYNNIKI_GRUNTU_PL, zGrunt, zStopa, type DaneStopy, type Grunt, type KierunekStopy, type OpcjeStopy, type SilyStopy, type Stopa,
 } from '../pakiety/silnik/src/stopa/index.ts';
 import { nosnoscGruntu } from '../pakiety/silnik/src/stopa/grunt.ts';
 import { przebicieStopy } from '../pakiety/silnik/src/stopa/przebicie.ts';
 import { podparcia } from '../pakiety/silnik/src/stopa/przekroje.ts';
+import { osiadanieStopy } from '../pakiety/silnik/src/stopa/osiadanie.ts';
 import { podlozeStopy } from '../pakiety/silnik/src/stopa/podloze.ts';
 import { nosnoscWarstwy } from '../pakiety/silnik/src/stopa/slabsza.ts';
 import { scinanieStopy, zginanieStopy } from '../pakiety/silnik/src/stopa/zginanie.ts';
 
 /** Ułamek wartości albo podanej skali. Ustalone przed pierwszym porównaniem. Siatka w Pythonie ma 500 × 500 pól i stąd większość odchyłki momentów i ścinania. */
 const TOLERANCJE = {
-  'siła i mimośród': 1e-6, 'naprężenia w narożach': 1e-3, 'dociskana część': 5e-3, 'R_k z odpływem': 1e-6, 'R_k bez odpływu': 1e-6, 'ile warstw głębiej': 0, 'R_k głębszych warstw': 1e-6, 'R_k głębszych bez odpływu': 1e-6, 'moment wspornika': 2e-3, 'moment na trapezie': 1e-2,
+  'siła i mimośród': 1e-6, 'naprężenia w narożach': 1e-3, 'dociskana część': 5e-3, 'R_k z odpływem': 1e-6, 'R_k bez odpływu': 1e-6, 'ile warstw głębiej': 0, 'R_k głębszych warstw': 1e-6, 'R_k głębszych bez odpływu': 1e-6, 'osiadanie': 1e-6, 'zasięg osiadania': 1e-6, 'moment wspornika': 2e-3, 'moment na trapezie': 1e-2,
   'ścinanie': 3e-3, 'długość obwodu': 1e-3, 'wskaźnik obwodu': 2e-3, 'siła przebijająca': 3e-3, 'naprężenie na obwodzie': 3e-3, 'nośność na przebicie': 1e-6, 'najgorszy obwód': 3e-3,
 } as const;
 type Wielkosc = keyof typeof TOLERANCJE;
@@ -32,8 +33,9 @@ interface Przypadek {
   fck: number;
   stale: SilyStopy;
   zmienne: SilyStopy;
+  odprezenie?: OpcjeStopy['odprezenie'];
   wynik: {
-    V: number; e: [number, number]; naroza: number[]; udzial: number; RkZ: number; RkBez: number; glebiej: { nr: number; RkZ: number; RkBez: number }[]; momenty: Record<KierunekStopy, number>; trapezy: Record<KierunekStopy, number>; scinanie: number | null;
+    V: number; e: [number, number]; naroza: number[]; udzial: number; RkZ: number; RkBez: number; glebiej: { nr: number; RkZ: number; RkBez: number }[]; osiadanie?: { s: number; zasieg: number }; momenty: Record<KierunekStopy, number>; trapezy: Record<KierunekStopy, number>; scinanie: number | null;
     obwody: Obwod[]; przebicie: number; vRdc: number;
   };
 }
@@ -47,10 +49,11 @@ function porownaj(q: Przypadek): void {
     wpisy.push({ wielkosc, id: q.id, odchylka: Number.isFinite(silnik) ? Math.abs(silnik - odniesienie) / Math.max(skala, 1e-12) : Infinity });
   const dane: DaneStopy = {
     stopa: zStopa.parse(q.stopa), grunt: zGrunt.parse(q.grunt), beton: betonKlasy(KLASY[q.fck]!), stal: stalGatunku('B500SP'), ciezar: 25, kruszywo: 16, parametry: PARAMETRY_PL, wspolczynniki: WSPOLCZYNNIKI_GRUNTU_PL,
-    zestawy: [{ id: 'z', nazwa: 'z', sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: q.stale, zmienne: q.zmienne } }], opcje: OPCJE_STOPY,
+    zestawy: [{ id: 'z', nazwa: 'z', sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: q.stale, zmienne: q.zmienne } }], opcje: { ...OPCJE_STOPY, ...(q.odprezenie === undefined ? null : { odprezenie: q.odprezenie }) },
   };
   const { wynik: w } = q;
   const { ciezar, kombinacje, grunt } = policzStope(dane);
+
   const k = kombinacje.find((x) => x.nazwa === '1,35·G + 1,5·Q') ?? kombinacje[0]!;
   const { L, B } = dane.stopa.stopnie[0]!;
   const { V, e, odpor } = k.obliczeniowe.efektywne;
@@ -66,6 +69,14 @@ function porownaj(q: Przypadek): void {
   dodaj('R_k z odpływem', nosnoscGruntu(dane, podloze, k, 'zOdplywem').Rk, w.RkZ, Math.max(w.RkZ, 1));
   dodaj('R_k bez odpływu', nosnoscGruntu(dane, podloze, k, 'bezOdplywu').Rk, w.RkBez, Math.max(w.RkBez, 1));
   dodaj('ile warstw głębiej', grunt.warstwy.length, w.glebiej.length, 1);
+
+  if (w.osiadanie) {
+    const przebieg = osiadanieStopy(dane, podloze, [k]);
+    const policzone = 'bezModulu' in przebieg ? { s: Infinity, zasieg: Infinity } : przebieg;
+
+    dodaj('osiadanie', policzone.s, w.osiadanie.s);
+    dodaj('zasięg osiadania', policzone.zasieg, w.osiadanie.zasieg);
+  }
 
   for (const { nr, RkZ, RkBez } of w.glebiej) {
     dodaj('R_k głębszych warstw', nosnoscWarstwy(dane, podloze, nr, k, 'zOdplywem').Rk, RkZ, Math.max(RkZ, 1));

@@ -54,10 +54,23 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
   const c = wymiarySlupa(slup);
   const najmniej = (k: KierunekStopy) => wGoreDo(c[k] + 2 * Math.abs(przesuniecie[k]), modul);
   const najwiecej = Math.floor(najwiekszyBok / modul + 1e-9);
-  const zle = (nL: number, nB: number): string[] => {
+
+  const sprawdzone = new Map<string, readonly string[]>();
+
+  const zle = (nL: number, nB: number): readonly string[] => {
+    const klucz = `${nL} ${nB}`;
+    const dotad = sprawdzone.get(klucz);
+
+    if (dotad) return dotad;
+
     const d = stopaO(rodzaj === 'lawa' ? 1 : zaokraglij(nL * modul), zaokraglij(nB * modul));
     const kombinacje = kombinacjeStopy(d, ciezarStopy(d));
-    return sprawdzeniaGruntu(d, ocenGrunt(d, kombinacje), kombinacje).filter((s) => s.status === 'przekroczone').map((s) => s.id);
+
+    const przekroczone = sprawdzeniaGruntu(d, ocenGrunt(d, kombinacje), kombinacje).filter((s) => s.status === 'przekroczone').map((s) => s.id);
+
+    sprawdzone.set(klucz, przekroczone);
+
+    return przekroczone;
   };
 
   const dobraPodSpodem = (nL: number, nB: number): boolean => zle(nL, nB).every((id) => GLEBIEJ.test(id));
@@ -88,7 +101,7 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
   return { L: rodzaj === 'lawa' ? 1 : zaokraglij(nL * modul), B: zaokraglij(nB * modul) };
 }
 
-const GLEBIEJ = /^nosnoscWarstwy-/;
+const GLEBIEJ = /^(?:nosnoscWarstwy-|osiadanieStopy$)/;
 
 /** Warunki, które zależą od prętów. Reszta mówi już, że stopa jest za niska. */
 const OD_PRETOW = /^(zginanie|zakotwienie|minimum|rozstaw|odstep)Stopy-/;

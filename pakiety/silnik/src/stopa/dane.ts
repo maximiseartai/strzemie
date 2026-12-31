@@ -180,11 +180,13 @@ export const zOpcjeStopy = z.object({
   /** Czy od samych obciążeń stałych cała podstawa ma dociskać grunt. */
   rdzenOdStalych: z.boolean(),
   rdzenZeZmiennymi: z.boolean(),
+  odprezenie: z.enum(['sztywne', 'wiotkie', 'pominiete']),
+  najwiekszeOsiadanie: dodatnia,
   /** Ramię sił w przekroju jako część d. Gdy z równowagi wychodzi mniejsze, liczy się mniejsze. */
   ramie: dodatnia.max(1),
 });
 export type OpcjeStopy = z.infer<typeof zOpcjeStopy>;
-export const OPCJE_STOPY: OpcjeStopy = { przekroj: 'wGlebi', wsporniki: 'prostokatne', rozklad: 'liniowy', rdzenOdStalych: true, rdzenZeZmiennymi: false, ramie: 0.9 };
+export const OPCJE_STOPY: OpcjeStopy = { przekroj: 'wGlebi', wsporniki: 'prostokatne', rozklad: 'liniowy', rdzenOdStalych: true, rdzenZeZmiennymi: false, odprezenie: 'sztywne', najwiekszeOsiadanie: 50, ramie: 0.9 };
 
 export interface DaneStopy {
   stopa: Stopa;
@@ -208,7 +210,7 @@ export interface CzescStopy {
 }
 
 export interface RozdzialStopy {
-  id: 'dane' | 'obciazenia' | 'naprezenia' | 'grunt' | 'przesuw' | 'zginanie' | 'zakotwienie' | 'przebicie' | 'scinanie';
+  id: 'dane' | 'obciazenia' | 'naprezenia' | 'grunt' | 'osiadanie' | 'przesuw' | 'zginanie' | 'zakotwienie' | 'przebicie' | 'scinanie';
   tytul: string;
   /** Dlaczego rozdział jest pusty albo niepełny. null = nic nie brakuje. */
   uwaga: string | null;

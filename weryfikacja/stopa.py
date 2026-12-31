@@ -71,6 +71,9 @@ def losowa_warstwa(r: random.Random, strop: float) -> dict:
     rodzaj = r.choice(list(RODZAJE))
     ciezar = round(r.uniform(16, 21), 1)
     w = {'rodzaj': rodzaj, 'strop': strop, 'ciezar': ciezar, 'fi': round(r.uniform(5, 35), 1), 'c': round(r.uniform(2, 30), 1) if RODZAJE[rodzaj] else 0, 'cu': round(r.uniform(30, 120), 0)}
+    w['M0'] = round(r.uniform(8, 120), 1)
+    if r.random() < 0.7:
+        w['M'] = round(w['M0'] * r.uniform(1, 1.7), 1)
     if r.random() < 0.6:
         w['ciezarPodWoda'] = round(ciezar - r.uniform(6.5, 9.5), 1)
     return w
@@ -102,6 +105,7 @@ def dodaj_teren(d: dict, nr: int) -> dict:
         }
     if nr % 3 == 1:
         d['grunt'] = losowy_profil(r, s['glebokosc'], szerokosc)
+        d['odprezenie'] = r.choice(['sztywne', 'wiotkie', 'pominiete'])
     return d
 
 
@@ -252,6 +256,49 @@ def nosnosc_glebiej(s: dict, grunt: Grunt, D: float, nr: int, V: float, H: tuple
     return nosnosc({'L': Lz, 'B': Bz, 'posadzka': s['posadzka']}, grunt, strop, Vz, H, e, odplyw)
 
 
+WEZLY, WAGI = np.polynomial.legendre.leggauss(64)
+
+
+def pod_punktem(x: np.ndarray, y: np.ndarray, L: float, B: float, z: float) -> np.ndarray:
+    """Naprężenie w głębi pod punktem (x, y) prostokąta z obciążeniem 1: cztery prostokąty, które mają w nim wspólne naroże."""
+    suma = np.zeros_like(x)
+    for l in (x, L - x):
+        for b in (y, B - y):
+            r = np.sqrt(l * l + b * b + z * z)
+            suma += (np.arctan(l * b / (z * r)) + l * b * z / r * (1 / (l * l + z * z) + 1 / (b * b + z * z))) / (2 * math.pi)
+    return suma
+
+
+def srednio_pod_podstawa(L: float, B: float, z: float) -> float:
+    X, Y = np.meshgrid((WEZLY + 1) / 2 * L, (WEZLY + 1) / 2 * B)
+    return float((pod_punktem(X, Y, L, B, z) * np.outer(WAGI, WAGI)).sum() / 4)
+
+
+def osiadanie(grunt: Grunt, L: float, B: float, D: float, p: float, odprezenie: str) -> dict:
+    """Suma warstewek nie grubszych niż 1/8 krótszego boku, do 20% naprężenia pierwotnego albo do spągu warstwy dwa razy miększej od następnej."""
+    p0, stropy, krok = grunt.efektywne(D), [w['strop'] for w in grunt.warstwy], min(L, B) / 8
+    srodek = (np.array([L / 2]), np.array([B / 2]))
+
+    def naprezenia(z: float) -> tuple[float, float]:
+        od_stopy = srednio_pod_podstawa(L, B, z) * p
+        zdjete = (float(pod_punktem(*srodek, L, B, z)[0]) if odprezenie == 'wiotkie' else srednio_pod_podstawa(L, B, z)) * p0
+        return max(0, od_stopy - zdjete), 0 if odprezenie == 'pominiete' else min(od_stopy, zdjete)
+
+    z, s = D, 0.0
+    while True:
+        nr = grunt.ktora(z)
+        w = grunt.warstwy[nr]
+        nastepny = stropy[nr + 1] if nr + 1 < len(stropy) else math.inf
+        dol = min(z + krok, nastepny)
+        dodatkowe, wtorne = naprezenia((z + dol) / 2 - D)
+        s += (dol - z) * (dodatkowe / w['M0'] + wtorne / w.get('M', w['M0']))
+        z = dol
+        dosc = naprezenia(z - D)[0] <= 0.2 * grunt.efektywne(z)
+        miekka = nastepny < math.inf and z < nastepny - 1e-9 and grunt.warstwy[nr + 1]['M0'] >= 2 * w['M0']
+        if dosc and not miekka:
+            return {'s': s, 'zasieg': z - D}
+
+
 def policz(d: dict) -> dict | None:
     s = d['stopa']
     grunt = Grunt(d)
@@ -291,6 +338,8 @@ def policz(d: dict) -> dict | None:
     wynik['RkZ'], wynik['RkBez'] = (nosnosc(podstawa_stopy, grunt, D, sila, tuple(Hk), tuple(m), o) for sila, m, o in ((efk, ek, True), (Vk + W1, ekc, False)))
     w_zasiegu = [nr for nr in range(grunt.ktora(D) + 1, len(grunt.warstwy)) if grunt.warstwy[nr]['strop'] <= D + 2 * min(L, B) + 1e-12]
     wynik['glebiej'] = [{'nr': nr, 'RkZ': nosnosc_glebiej(podstawa_stopy, grunt, D, nr, efk, tuple(Hk), Mk, True), 'RkBez': nosnosc_glebiej(podstawa_stopy, grunt, D, nr, Vk + W1, tuple(Hk), Mk, False)} for nr in w_zasiegu]
+    if d['grunt']['rodzaj'] == 'profil':
+        wynik['osiadanie'] = osiadanie(grunt, L, B, D, efk / (L * B), d['odprezenie'])
     p = odpor(L, B, ef, *e)
     X, Y, dA = siatka(L, B)
     q = np.maximum(0, p[0] + p[1] * X + p[2] * Y)

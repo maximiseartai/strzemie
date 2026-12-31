@@ -93,10 +93,20 @@ export function zlozPodloze(warstwy: readonly WarstwaPodloza[], woda = Infinity)
   return { warstwy, odcinki };
 }
 
+const zapamietane = new WeakMap<Grunt, { readonly glebokosc: number; readonly podloze: Podloze }>();
+
 export function podlozeStopy({ grunt, stopa: { glebokosc } }: { readonly grunt: Grunt; readonly stopa: Pick<DaneStopy['stopa'], 'glebokosc'> }): Podloze | null {
   if (grunt.rodzaj === 'opor') return null;
 
-  return zlozPodloze(grunt.rodzaj === 'parametry' ? zParametrow(grunt, glebokosc) : zProfilu(grunt), grunt.woda);
+  const poprzednie = zapamietane.get(grunt);
+
+  if (poprzednie?.glebokosc === glebokosc) return poprzednie.podloze;
+
+  const podloze = zlozPodloze(grunt.rodzaj === 'parametry' ? zParametrow(grunt, glebokosc) : zProfilu(grunt), grunt.woda);
+
+  zapamietane.set(grunt, { glebokosc, podloze });
+
+  return podloze;
 }
 
 const wOdcinku = ({ odcinki }: Podloze, z: number): OdcinekPodloza => odcinki.findLast(({ od }) => od <= z + NA_GRANICY) ?? odcinki[0]!;

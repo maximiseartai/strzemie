@@ -5,10 +5,11 @@ import { KIERUNKI_STOPY, type CzescStopy, type DaneStopy, type RozdzialStopy, ty
 import { nosnoscGruntu, obrot, podanyOpor, przesuw } from './grunt.ts';
 import { krokiCiezaru, krokiPodstawy } from './obciazenia.ts';
 import type { WynikStopy } from './ocena.ts';
+import { krokiOsiadania } from './osiadanie.ts';
 import { podlozeStopy } from './podloze.ts';
 import { nazwaWarstwy, nosnoscWarstwy } from './slabsza.ts';
 import { wyparcieDna } from './wyparcie.ts';
-import { czegoNieObejmujeNosnosc } from './zakres.ts';
+import { czegoNieObejmuje, czegoNieObejmujeNosnosc } from './zakres.ts';
 import { przebicieStopy } from './przebicie.ts';
 import { KIERUNKI_PRACY, materialyStopy } from './przekroje.ts';
 import { zakotwienieStopy } from './zakotwienie.ts';
@@ -57,6 +58,7 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
         ...g.warstwy.map((n) => kroki(w(nazwaWarstwy(n), n.kombinacja), (slad) => nosnoscWarstwy(dane, podloze, n.warstwa, kombinacje[n.kombinacja]!, n.warunki, slad))),
         ...(g.wyparcie ? [kroki('Wyparcie dna wykopu', (slad) => wyparcieDna(dane, podloze, slad))] : []),
       ], czegoNieObejmujeNosnosc(wynik.sprawdzenia)),
+    ...(wynik.osiadanie && podloze ? [rozdzial('osiadanie', 'Osiadanie', [{ nazwa: w('Metoda naprężeń', wynik.osiadanie.kombinacja), kroki: krokiOsiadania(dane, podloze, wynik.osiadanie) }], czegoNieObejmuje(wynik.sprawdzenia, 'osiadanieStopy'))] : []),
     rozdzial('przesuw', 'Przesuw i obrót', [
       ...(g.przesuw ? [kroki(w('Przesuw', g.przesuw.kombinacja), (slad) => przesuw(dane, kombinacje[g.przesuw!.kombinacja]!, g.przesuw!.warunki, slad))] : []),
       kroki(w('Obrót przez krawędź', g.obrot.kombinacja), (slad) => obrot(dane, kombinacje[g.obrot.kombinacja]!, slad)),

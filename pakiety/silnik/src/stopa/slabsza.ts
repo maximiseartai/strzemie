@@ -65,7 +65,7 @@ export function fundamentZastepczy(dane: DaneStopy, podloze: Podloze, warstwa: n
   };
 }
 
-function naStropieWarstwy({ h, rzut, ciezarBryly, wyporBryly }: FundamentZastepczy, stan: StanPodstawy, gamma: number): StanPodstawy {
+function naStropieWarstwy({ h, rzut, ciezarBryly, wyporBryly }: FundamentZastepczy, stan: StanPodstawy, gamma: number, doOporu: boolean): StanPodstawy {
   const { H } = stan.slup;
 
   const przenies = ({ V, M }: WypadkowaPodstawy, bryla: number): WypadkowaPodstawy => {
@@ -73,7 +73,7 @@ function naStropieWarstwy({ h, rzut, ciezarBryly, wyporBryly }: FundamentZastepc
     const moment = { L: M.L + H.L * h, B: M.B + H.B * h };
     const e = sila > 0 ? { L: moment.L / sila, B: moment.B / sila } : { L: 0, B: 0 };
 
-    return { V: sila, M: moment, e, odpor: odporGruntu(rzut, sila, e) };
+    return { V: sila, M: moment, e, odpor: doOporu ? odporGruntu(rzut, sila, e) : null };
   };
 
   return { ...stan, calkowite: przenies(stan.calkowite, ciezarBryly), efektywne: przenies(stan.efektywne, ciezarBryly - wyporBryly) };
@@ -98,8 +98,8 @@ export function nosnoscWarstwy(dane: DaneStopy, podloze: Podloze, warstwa: numbe
 
   const przeniesiona: KombinacjaStopy = {
     ...kombinacja,
-    charakterystyczne: naStropieWarstwy(zastepczy, kombinacja.charakterystyczne, 1),
-    obliczeniowe: naStropieWarstwy(zastepczy, kombinacja.obliczeniowe, kombinacja.gammaCiezaru),
+    charakterystyczne: naStropieWarstwy(zastepczy, kombinacja.charakterystyczne, 1, true),
+    obliczeniowe: naStropieWarstwy(zastepczy, kombinacja.obliczeniowe, kombinacja.gammaCiezaru, false),
   };
 
   slad?.push(...krokiZastepczego(zastepczy, dane));

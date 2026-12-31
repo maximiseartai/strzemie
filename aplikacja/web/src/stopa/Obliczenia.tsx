@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Accordion } from '@base-ui/react/accordion';
 import { BookOpen, ChevronDown, GraduationCap } from 'lucide-react';
-import { krokiStopy, type RozdzialStopy, type Sprawdzenie } from '@strzemie/silnik';
+import { krokiStopy, podlozeStopy, type OsiadanieStopy, type RozdzialStopy, type Sprawdzenie, type WarstwaPodloza } from '@strzemie/silnik';
 import { wykorzystanie } from '../format.ts';
 import { Tok } from '../obliczenia/Slad.tsx';
 import { Tekst } from '../obliczenia/Tekst.tsx';
@@ -15,6 +15,7 @@ import { ZnakGruntu, ZnakStopy } from '../ui/znaki.tsx';
 import { policzona } from './model.ts';
 import { rozdzialWarunku, SKAD_WSPOLCZYNNIKI } from './slowa.ts';
 import { ustaw, type Pokaz } from './stan.ts';
+import { TabelaOsiadania } from './TabelaOsiadania.tsx';
 import css from '../obliczenia/obliczenia.module.css';
 import cssStopy from './obliczenia.module.css';
 
@@ -41,7 +42,7 @@ export function Obliczenia() {
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
       <Accordion.Root multiple value={otwarte} onValueChange={ustawOtwarte}>
-        {rozdzialy.map((q) => <Rozdzial key={q.id} r={q} sprawdzenia={r.wynik.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && rozdzialWarunku(s.id) === q.id)} nauka={nauka} onNauka={ustawNauke} zProfilem={r.dane.grunt.rodzaj !== 'opor'} />)}
+        {rozdzialy.map((q) => <Rozdzial key={q.id} r={q} sprawdzenia={r.wynik.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && rozdzialWarunku(s.id) === q.id)} nauka={nauka} onNauka={ustawNauke} zProfilem={r.dane.grunt.rodzaj !== 'opor'} osiadanie={r.wynik.osiadanie} warstwy={podlozeStopy(r.dane)?.warstwy ?? []} />)}
       </Accordion.Root>
       <div className={css.norma}>
         <p>{NORMY}</p>
@@ -51,11 +52,12 @@ export function Obliczenia() {
   );
 }
 
-function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem }: { r: RozdzialStopy; sprawdzenia: readonly Sprawdzenie[]; nauka: boolean; onNauka: (tak: boolean) => void; zProfilem: boolean }) {
+function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem, osiadanie, warstwy }: { osiadanie: OsiadanieStopy | null; warstwy: readonly WarstwaPodloza[]; r: RozdzialStopy; sprawdzenia: readonly Sprawdzenie[]; nauka: boolean; onNauka: (tak: boolean) => void; zProfilem: boolean }) {
   const naj = sprawdzenia.length > 0 ? sprawdzenia.reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a)) : null;
   const zle = sprawdzenia.filter((s) => s.status === 'przekroczone');
   const para = naj && zapiszPare(naj.wartosc, naj.granica, naj.jednostka);
-  const naProfilu = zProfilem && r.id === 'grunt';
+  const wGruncie = r.id === 'osiadanie' ? 'osiadanie' : 'nosnosc';
+  const naProfilu = zProfilem && (r.id === 'grunt' || r.id === 'osiadanie');
   const pokaz = naProfilu ? undefined : NA_BRYLE[r.id];
   return (
     <Accordion.Item value={r.id} className={css.pozycja} data-status={naj?.status} data-rozdzial={r.id}>
@@ -87,10 +89,11 @@ function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem }: { r: RozdzialSt
           {r.czesci.length > 0 ? (
             <Przyciski>
               {pokaz ? <Przycisk znak={ZnakStopy} onClick={() => { ustaw({ pokaz, ...(sprawdzenia.some((s) => s.id === 'zginanieStopy-B' && s === naj) ? { kierunek: 'B' as const } : {}) }); useWidok.setState({ widok: '3d' }); }}>Pokaż na stopie</Przycisk> : null}
-              {naProfilu ? <Przycisk znak={ZnakGruntu} onClick={() => useWidok.setState({ widok: 'wykresy' })}>Pokaż w gruncie</Przycisk> : null}
+              {naProfilu ? <Przycisk znak={ZnakGruntu} onClick={() => { ustaw({ wGruncie }); useWidok.setState({ widok: 'wykresy' }); }}>Pokaż w gruncie</Przycisk> : null}
               <Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => onNauka(!nauka)}>Krok po kroku</Przycisk>
             </Przyciski>
           ) : null}
+          {r.id === 'osiadanie' && osiadanie ? <TabelaOsiadania wynik={osiadanie} warstwy={warstwy} /> : null}
           {r.czesci.map((c) => <section key={c.nazwa} className={cssStopy.czesc}><h4>{c.nazwa}</h4><Tok kroki={c.kroki} nauka={nauka} /></section>)}
         </div>
       </Accordion.Panel>
