@@ -1,4 +1,5 @@
 import { zJson, type Json } from '@strzemie/edycja/json';
+import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 
 const INFORMACJA_KLIENTA = 'io.modelcontextprotocol/clientInfo';
@@ -25,18 +26,8 @@ export function klientZWiadomosci(wiadomosc: Json): string | null {
   return klient.success ? ladnaNazwa(klient.data.name) : null;
 }
 
-const zWiersza = z.string().transform((wiersz, ctx) => {
-  try {
-    return zJson.parse(JSON.parse(wiersz));
-  } catch {
-    ctx.addIssue({ code: 'custom', message: 'To nie jest JSON.' });
-
-    return z.NEVER;
-  }
-});
-
 export function klientZWiersza(wiersz: string): string | null {
-  const wiadomosc = zWiersza.safeParse(wiersz);
+  const wiadomosc = odczytajJson(zJson, wiersz);
 
-  return wiadomosc.success ? klientZWiadomosci(wiadomosc.data) : null;
+  return wiadomosc.ok ? klientZWiadomosci(wiadomosc.dane) : null;
 }

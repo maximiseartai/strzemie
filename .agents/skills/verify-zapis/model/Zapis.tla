@@ -182,6 +182,18 @@ KopiaPoStarcieInnaNizLista(w) ==
   /\ karta' = [karta EXCEPT ![w].zapisana = FALSE]
   /\ UNCHANGED <<lista, kopie, odlozone, schowek, sieroty, dziala, awarie, porzucone, uzyte>>
 
+OstatniaZListyPoStarcie(w) ==
+  /\ dziala
+  /\ karta[w].zyje
+  /\ karta[w].tresc = {}
+  /\ ~karta[w].inna
+  /\ karta[w].zapisana
+  /\ karta[w].lot = Nic
+  /\ karta[w].pyta = Nic
+  /\ lista.rew > 0
+  /\ karta' = [karta EXCEPT ![w] = [PustaKarta EXCEPT !.tresc = lista.tresc, !.przod = lista.przod, !.rew = lista.rew]]
+  /\ UNCHANGED <<lista, kopie, odlozone, schowek, sieroty, dziala, awarie, porzucone, uzyte>>
+
 OtwieraszZListy(w) ==
   /\ dziala
   /\ karta[w].zyje
@@ -217,6 +229,7 @@ Next ==
   \/ \E w \in Okna : OtwieraszInna(w)
   \/ \E w \in Okna : WracaszDoTamtej(w)
   \/ \E w \in Okna : KopiaPoStarcieInnaNizLista(w)
+  \/ \E w \in Okna : OstatniaZListyPoStarcie(w)
   \/ \E w \in Okna : OtwieraszZListy(w)
   \/ \E w \in Okna : PrzyciskPowrotuZnika(w)
   \/ \E w \in Okna : ZamykaszOkno(w)

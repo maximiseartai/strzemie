@@ -1,5 +1,7 @@
 /** Szerokości pasków: te, które wybrał użytkownik, i te, które się teraz mieszczą. */
 import { useMemo } from 'react';
+import { odczytajJson } from '@strzemie/silnik/granica';
+import { z } from 'zod';
 import { create } from 'zustand';
 import { useWidok } from '../stan/widok.ts';
 import { useOkno, useZapytanie } from '../ui/kursor.tsx';
@@ -80,18 +82,15 @@ export const znika = (id: IdPaska, chciana: number): boolean => chciana < ZAPADK
 
 const KLUCZ = 'strzemie-paski';
 
+const zWymiar = (id: IdPaska) => z.number().transform((v) => wZakresie(id, v)).catch(ZAKRES[id].domyslnie);
+
+const zPaski = z.object({ lewy: zWymiar('lewy'), prawy: zWymiar('prawy'), dol: zWymiar('dol'), lewySchowany: z.boolean().catch(false) });
+
 /** Zapis bywa uszkodzony, z innej wersji albo niedostępny. Każda zła wartość wraca wtedy do domyślnej, osobno. */
 export function odczytaj(zapis: string | null): Wymiary & { lewySchowany: boolean } {
-  let dane: Partial<Record<string, unknown>> = {};
-  try {
-    const wczytane: unknown = JSON.parse(zapis ?? '{}');
-    if (typeof wczytane === 'object' && wczytane !== null) dane = wczytane;
-  } catch { /* zostają wartości domyślne */ }
-  const wymiar = (id: IdPaska): number => {
-    const v = dane[id];
-    return typeof v === 'number' && Number.isFinite(v) ? wZakresie(id, v) : ZAKRES[id].domyslnie;
-  };
-  return { lewy: wymiar('lewy'), prawy: wymiar('prawy'), dol: wymiar('dol'), lewySchowany: dane.lewySchowany === true };
+  const wczytane = odczytajJson(zPaski, zapis ?? '{}');
+
+  return wczytane.ok ? wczytane.dane : zPaski.parse({});
 }
 
 /** Przeglądarka z zablokowaną pamięcią rzuca wyjątek już przy samym dostępie. */

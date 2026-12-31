@@ -17,6 +17,7 @@
       "zapiszKopie",
       "ponawiajBezSerwera",
       "sprawdzKopieZLista",
+      "otworzOstatniZListyGdyPamiecOknaZniknela",
       "uruchomZapis"
     ],
     "aplikacja/web/src/api/odlozone.ts": [
@@ -94,7 +95,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "e65966175043",
+  "potwierdzono": "5e281d2124e3",
   "skroty": {
     "aplikacja/web/src/api/zapis.ts#odlozNiezapisana": "233624af1fc919ed",
     "aplikacja/web/src/api/zapis.ts#zamienPoZapisie": "d20634333f919017",
@@ -109,7 +110,7 @@
     "aplikacja/web/src/api/odlozone.ts#zabierzSwoje": "fe453e66286c51ab",
     "aplikacja/web/src/api/odlozone.ts#odlozDoPowrotuKarty": "e9f0dab433fddb24",
     "aplikacja/web/src/api/odlozone.ts#odlozPrzyZmianieBelki": "ee527d3a2a96d892",
-    "aplikacja/web/src/api/odlozone.ts#zapiszOdlozone": "54e50a680061604d",
+    "aplikacja/web/src/api/odlozone.ts#zapiszOdlozone": "00963aefaae9f118",
     "aplikacja/web/src/api/odlozone.ts#pilnujOdlozonych": "e768da7c4814608d",
     "aplikacja/web/src/api/praca.ts#wrocDoPracy": "2dc4b6c37f16e5ec",
     "aplikacja/web/src/api/praca.ts#nowyNumerPoKazdejZmianie": "0cd1c206c72b8089",

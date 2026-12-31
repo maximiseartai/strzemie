@@ -1,6 +1,10 @@
+import { z } from 'zod';
+
 const [LOKALNY, KATALOG, KONIEC] = [0x04034b50, 0x02014b50, 0x06054b50];
 
 const DEFLATE = 8;
+
+const zKawalek = z.instanceof(Uint8Array);
 
 const NAJWIEKSZY_ROZPAKOWANY_B = 300e6;
 
@@ -12,10 +16,11 @@ async function przez(dane: Bajty, strumien: CompressionStream | DecompressionStr
   let ile = 0;
 
   for (let k = await czytnik.read(); !k.done; k = await czytnik.read()) {
-    ile += k.value.length;
+    const kawalek = zKawalek.parse(k.value);
+    ile += kawalek.length;
 
     if (ile > NAJWIEKSZY_ROZPAKOWANY_B) throw new Error('Plik jest za duży.');
-    kawalki.push(k.value);
+    kawalki.push(kawalek);
   }
 
   return sklej(kawalki);
@@ -145,6 +150,6 @@ export async function spakuj(pliki: readonly (readonly [nazwa: string, tresc: st
   return sklej([...wyjscie, ...katalog, k]);
 }
 
-const ENCJA = { '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' } as const;
+const ENCJE: ReadonlyMap<string, string> = new Map([['&', 'amp'], ['<', 'lt'], ['>', 'gt'], ['"', 'quot']]);
 
-export const doXml = (t: string): string => t.replaceAll(/\p{Cc}/gu, (z) => (z === '\n' || z === '\t' || z === '\r' ? z : '')).replaceAll(/[&<>"]/g, (z) => `&${ENCJA[z as keyof typeof ENCJA]};`);
+export const doXml = (t: string): string => t.replaceAll(/\p{Cc}/gu, (znak) => (znak === '\n' || znak === '\t' || znak === '\r' ? znak : '')).replaceAll(/[&<>"]/g, (znak) => `&${ENCJE.get(znak) ?? znak};`);
