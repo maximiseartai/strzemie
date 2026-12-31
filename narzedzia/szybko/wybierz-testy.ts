@@ -2,7 +2,7 @@ const WSZYSTKO_OD_NICH_ZALEZY = ['pakiety/silnik/', 'pakiety/uklady/', 'narzedzi
 
 const W_GRAFIE_IMPORTOW = /^(?:pakiety|aplikacja|narzedzia)\/.*\.(?:ts|tsx|css|mjs)$/u;
 
-const BEZ_WPLYWU_NA_TESTY = /\.md$|^aplikacja\/web\/e2e\/|^\.github\/|^narzedzia\/lint\/dlug\.json$/u;
+const BEZ_WPLYWU_NA_TESTY = /\.md$|^\.gitignore$|^aplikacja\/web\/e2e\/|^\.github\/|^narzedzia\/lint\/dlug\.json$/u;
 
 export interface Wybor {
   readonly wszystkie: boolean;
