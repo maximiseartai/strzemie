@@ -282,7 +282,7 @@ export function zbrojenieMinimalne(model: Model, sekcja: Sekcja, strona: Strona,
   const { geometria, polka: zwezona } = pekajacy(model, sekcja, strona);
   const prosto = { h: geometria.h, pasma: geometria.pasma, prety: sekcja.prety };
   const { h, pasma, prety } = strona === 'dol' ? prosto : odwroc(prosto);
-  opiszPolke(zwezona, slad);
+  opiszPolke(zwezona, slad, model);
   // Rysa może się pojawić i po latach, gdy beton jest już mocny, więc młody wiek nie zmniejsza zbrojenia.
   const { fctm, Ecm } = model.beton28;
   const { fyk, Es } = model.stal;
