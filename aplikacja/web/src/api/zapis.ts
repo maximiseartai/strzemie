@@ -1,7 +1,7 @@
 /** Otwieranie i zapis projektu. Zapis dzieje się sam: po `npm start` w bazie na dysku, a w wersji ze strony w tej przeglądarce. */
 import { create } from 'zustand';
 import { projektStartowy, type Projekt } from '@strzemie/silnik';
-import { odczytajJson } from '@strzemie/silnik/granica';
+import { odczytaj, odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Teczka } from '@strzemie/strop';
@@ -490,12 +490,10 @@ interface KopiaOkna {
 /** Karta pamięta własną kopię, żeby odświeżenie nie pokazało pracy z drugiego okna. Po zamknięciu karty zostaje kopia wspólna. */
 function odczytajKopie(): KopiaOkna {
   try {
-    const wKarcie = odczytajJson(zPamiecKarty.nullable(), sessionStorage.getItem(KLUCZ) ?? 'null');
+    const wKarcie = odczytaj(z.string(), sessionStorage.getItem(KLUCZ));
+    const w = odczytajJson(zPamiecKarty, wKarcie.ok ? wKarcie.dane : (localStorage.getItem(KLUCZ) ?? JSON.stringify(NIKT_TU_NIE_BYL)));
 
-    if (!wKarcie.ok || wKarcie.dane !== null) return { kopia: wKarcie.ok ? wKarcie.dane : null, odswiezona: true };
-    const wspolna = odczytajJson(zPamiecKarty, localStorage.getItem(KLUCZ) ?? JSON.stringify(NIKT_TU_NIE_BYL));
-
-    return { kopia: wspolna.ok ? wspolna.dane : null, odswiezona: false };
+    return { kopia: w.ok ? w.dane : null, odswiezona: wKarcie.ok };
   } catch {
     // Przeglądarka bez pamięci nie wie, czy ktoś już tu był. Zaczyna od belki, zamiast pytać przy każdym odświeżeniu.
     return { kopia: null, odswiezona: false };
