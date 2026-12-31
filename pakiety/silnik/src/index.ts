@@ -15,7 +15,7 @@ export {
 
 export {
   bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby, zrodlaWprost,
-  type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
+  type BrakZrodel, type Czlon, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
 export { coZmienia, liczbyW } from './co-zmienia.ts';
@@ -263,6 +263,19 @@ export * from './slup/index.ts';
 export * from './plyta/index.ts';
 
 export * from './stopa/index.ts';
+
+export { element as liczbaZTablicy } from './krotki.ts';
+
+export { momentRysujacyPasma, pasmoPoLatach, przekrojPasma, rysaPasma, type MomentyPasma, type OtoczeniePasma, type PasmoZginane, type PoLatach, type PretyRozciagane, type RysaPasma, type WarstwaPasma } from './sgu/pasmo.ts';
+
+export { W_MAX_PL } from './sgu/rysy.ts';
+
+export { scinaniePasma, type PasmoScinane, type PretyNaScinanie, type WynikScinaniaPasma, type ZbrojenieNaScinanie } from './sgn/scinanie-pasma.ts';
+
+export {
+  dlugoscKawalka, gruboscBezZbrojenia, K_MAX as K_MAX_PRZEBICIA, najcienszaWystarczajaca, naprezeniaPrzebicia, obwodKrytyczny, potrzebneAswMm2, przebicie, udzialMomentu as udzialMomentuPrzebicia, type BetonPrzebicia, type DanePrzebicia, type Obwod as ObwodKontrolny, type OtworWPlycie, type PoleObciazenia, type PolozeniePola, type PotrzebneZbrojenie, type RzutPlyty,
+  type WynikPrzebicia, type ZbrojenieNaPrzebicie,
+} from './przebicie/index.ts';
 
 export * from './tensor/index.ts';
 

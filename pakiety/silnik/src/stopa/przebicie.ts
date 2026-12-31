@@ -5,15 +5,14 @@
  * Obwód to prostokąt słupa odsunięty o `a`, z łukami w narożach. Część, która wychodzi poza stopę, nie pracuje. Długość i wskaźnik
  * wytrzymałości obwodu liczą się dokładnie z łuków i odcinków, a odpór wewnątrz niego z wielokąta o tym samym polu.
  */
+import { sumaObwodu, udzialMomentu, wskaznik, type Kawalek } from '../przebicie/kawalki.ts';
+import { nosnoscBetonu } from '../przebicie/nosnosc.ts';
 import { tex, texKrotko as t } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 import { drugi, KIERUNKI_STOPY, type DaneStopy, type KierunekStopy, type WKierunkach } from './dane.ts';
 import type { CiezarStopy, KombinacjaStopy } from './obciazenia.ts';
 import { materialyStopy, odporNetto, podparcia, pretyStopy, type OdporNetto, type Podparcie } from './przekroje.ts';
 import { momentyPola, przytnij, wartosc, type PunktRzutu } from './pole.ts';
-
-/** Kawałek obwodu wewnątrz stopy: odcinek albo łuk o środku `s` i promieniu `r` między dwoma kątami od osi L. */
-type Kawalek = { od: PunktRzutu; do: PunktRzutu } | { s: PunktRzutu; r: number; kat: readonly [number, number] };
 
 interface Obwod {
   kawalki: Kawalek[];
@@ -39,7 +38,8 @@ function obwod({ stopa: { stopnie: [podstawa], przesuniecie: p } }: DaneStopy, {
     const utnij = (v: number) => Math.min(granica, Math.max(-granica, v));
     const [x, y] = [{ ...od, [os]: utnij(od[os]) }, { ...kon, [os]: utnij(kon[os]) }];
     if (x[os] !== od[os] || y[os] !== kon[os]) caly = false;
-    if (Math.abs(x[os] - y[os]) > EPS) kawalki.push({ od: x, do: y });
+
+    if (Math.abs(x[os] - y[os]) > EPS) kawalki.push({ rodzaj: 'odcinek', od: x, do: y });
   };
   for (const s of [1, -1] as const) {
     const y = p.B + s * (cy + r);
@@ -56,46 +56,13 @@ function obwod({ stopa: { stopnie: [podstawa], przesuniecie: p } }: DaneStopy, {
       const kon = wy >= r - EPS ? Math.PI / 2 : Math.asin(Math.max(-1, wy / r));
       if (od > 0 || kon < Math.PI / 2) caly = false;
       if (kon - od <= EPS) continue;
-      kawalki.push({ s, r, kat: sx * sy > 0 ? [poczatek + od, poczatek + kon] : [poczatek + Math.PI / 2 - kon, poczatek + Math.PI / 2 - od] });
+      kawalki.push({ rodzaj: 'luk', s, r, kat: sx * sy > 0 ? [poczatek + od, poczatek + kon] : [poczatek + Math.PI / 2 - kon, poczatek + Math.PI / 2 - od] });
     }
   }
-  let [u, SL, SB] = [0, 0, 0];
-  for (const k of kawalki) {
-    if ('s' in k) {
-      const [f, g] = k.kat;
-      u += k.r * (g - f);
-      SL += k.r * (k.s.L * (g - f) + k.r * (Math.sin(g) - Math.sin(f)));
-      SB += k.r * (k.s.B * (g - f) - k.r * (Math.cos(g) - Math.cos(f)));
-    } else {
-      const l = Math.hypot(k.do.L - k.od.L, k.do.B - k.od.B);
-      u += l;
-      SL += (l * (k.od.L + k.do.L)) / 2;
-      SB += (l * (k.od.B + k.do.B)) / 2;
-    }
-  }
-  return { kawalki, u, srodek: u > 0 ? { L: SL / u, B: SB / u } : { ...p }, caly };
-}
 
-/** W = ∫|e|dl względem prostej przez `x0`, (6.40), m². */
-function wskaznik(kawalki: readonly Kawalek[], os: KierunekStopy, x0: number): number {
-  let W = 0;
-  for (const k of kawalki) {
-    if ('s' in k) {
-      const [f, g] = k.kat;
-      // Współrzędna na łuku to c + r·cos(kąt − faza). Znak zmienia się tam, gdzie przecina prostą.
-      const faza = os === 'L' ? 0 : Math.PI / 2;
-      const c = k.s[os] - x0;
-      const F = (x: number) => k.r * (c * x + k.r * Math.sin(x - faza));
-      const zera = Math.abs(c) < k.r ? [Math.acos(-c / k.r), -Math.acos(-c / k.r)].flatMap((z) => [z + faza, z + faza + 2 * Math.PI]).filter((z) => z > f && z < g) : [];
-      const punkty = [f, ...zera.sort((a, b) => a - b), g];
-      for (let i = 1; i < punkty.length; i++) W += Math.abs(F(punkty[i]!) - F(punkty[i - 1]!));
-    } else {
-      const [x, y] = [k.od[os] - x0, k.do[os] - x0];
-      const l = Math.hypot(k.do.L - k.od.L, k.do.B - k.od.B);
-      W += x * y >= 0 ? (l * Math.abs(x + y)) / 2 : (l * (x * x + y * y)) / (2 * Math.abs(x - y));
-    }
-  }
-  return W;
+  const { u, SL, SB } = sumaObwodu(kawalki);
+
+  return { kawalki, u, srodek: u > 0 ? { L: SL / u, B: SB / u } : { ...p }, caly };
 }
 
 /** Tyle boków zastępuje łuk w narożu: przy szukaniu najgorszego obwodu i w gotowym wyniku. */
@@ -115,17 +82,6 @@ function wnetrze({ stopa: { stopnie: [podstawa], przesuniecie: p } }: DaneStopy,
     }));
   const [X, Y] = [podstawa!.L / 2, podstawa!.B / 2];
   return [{ p0: X, L: 1, B: 0 }, { p0: X, L: -1, B: 0 }, { p0: Y, L: 0, B: 1 }, { p0: Y, L: 0, B: -1 }].reduce<PunktRzutu[]>(przytnij, punkty);
-}
-
-/** Tablica 6.1: jaka część momentu idzie w ścinanie. c1 to bok słupa w kierunku mimośrodu. */
-const TABLICA_K = [[0.5, 0.45], [1, 0.6], [2, 0.7], [3, 0.8]] as const;
-export function czescMomentu(c1: number, c2: number): number {
-  const s = c1 / c2;
-  for (let i = 1; i < TABLICA_K.length; i++) {
-    const [[s0, k0], [s1, k1]] = [TABLICA_K[i - 1]!, TABLICA_K[i]!];
-    if (s <= s1) return k0 + ((k1 - k0) * Math.max(0, s - s0)) / (s1 - s0);
-  }
-  return 0.8;
 }
 
 export interface ObwodPrzebicia {
@@ -195,7 +151,7 @@ function naObwodzie({ dane, p, netto, V, M, d, vRdc, vRdMax }: Przygotowane, a: 
   // Przy licu 6.4.5(3) bierze całą siłę ze słupa.
   if (a === 0) dV = 0;
   const VEdRed = Math.max(0, V - dV);
-  const odMomentu = KIERUNKI_STOPY.reduce((s, k) => s + (W[k] > 0 ? (udzial(p, k) * Math.abs(MObwodu[k])) / W[k] : 0), 0);
+  const odMomentu = KIERUNKI_STOPY.reduce((s, k) => s + (W[k] > 0 ? (udzialMomentu(p, k) * Math.abs(MObwodu[k])) / W[k] : 0), 0);
   const naMetr = o.u > 0 ? VEdRed / o.u + odMomentu : 0;
   const vEd = naMetr / d;
   const vRd = a === 0 ? vRdMax : (vRdc * 2 * d) / (a * 1e3);
@@ -207,8 +163,6 @@ function momentUcietego(M: WKierunkach<number>, V: number, slup: PunktRzutu, sro
   return { L: w('L'), B: w('B') };
 }
 
-const udzial = ({ bok, promien }: Podparcie, k: KierunekStopy): number => (promien === null ? czescMomentu(bok[k], bok[drugi(k)]) : 0.6);
-
 function przygotuj(dane: DaneStopy, ciezar: CiezarStopy, k: KombinacjaStopy, p: Podparcie) {
   const netto = odporNetto(dane, ciezar, k);
   if (!netto) return null;
@@ -219,11 +173,10 @@ function przygotuj(dane: DaneStopy, ciezar: CiezarStopy, k: KombinacjaStopy, p: 
   const d = (dW('L') + dW('B')) / 2;
   const roW = (q: KierunekStopy) => prety[q].As / (dane.stopa.stopnie[0]![drugi(q)] * 1e3 * dW(q));
   const ro = Math.min(0.02, Math.sqrt(roW('L') * roW('B')));
-  const kd = Math.min(2, 1 + Math.sqrt(200 / d));
-  const vMin = 0.035 * kd ** 1.5 * Math.sqrt(fck);
-  const vRdc = Math.max((0.18 / gammaC) * kd * Math.cbrt(100 * ro * fck), vMin);
+  const { k: kd, vMin, vRdc, vRdMax } = nosnoscBetonu({ fck, fcd, gammaC }, { d, ro });
   const { slup: { V }, MSlupa: M } = k.obliczeniowe;
-  return { dane, p, netto, V, M, d, vRdc, vRdMax: 0.4 * 0.6 * (1 - fck / 250) * fcd, ro, k: kd, vMin, gammaC };
+
+  return { dane, p, netto, V, M, d, vRdc, vRdMax, ro, k: kd, vMin, gammaC };
 }
 
 /** Jak daleko od lica sięga beton o grubości tego podparcia: 2d, a w stopie schodkowej do krawędzi stopnia, na którym stoi. */
@@ -284,7 +237,7 @@ export function przebicieNaObwodzie(dane: DaneStopy, ciezar: CiezarStopy, k: Kom
 /** Linia obwodu do narysowania, w kawałkach leżących w stopie. Łuk oddaje się punktami. */
 export function liniaObwodu(dane: DaneStopy, a: number, p = podparcia(dane.stopa)[0]!): PunktRzutu[][] {
   return obwod(dane, p, a).kawalki.map((k) => {
-    if (!('s' in k)) return [k.od, k.do];
+    if (k.rodzaj === 'odcinek') return [k.od, k.do];
     const [f, g] = k.kat;
     return Array.from({ length: BOKI_LUKU + 1 }, (_, i) => {
       const x = f + ((g - f) * i) / BOKI_LUKU;
@@ -343,6 +296,6 @@ function krokiMomentu(p: Podparcie, o: ObwodPrzebicia, a: number, V: number): Kr
         prosty && o.a === 0 ? String.raw`\frac{${c1}^2}{2} + ${c1} \cdot ${c2}` : prosty ? String.raw`\frac{${c1}^2}{2} + ${c1} \cdot ${c2} + 2 \cdot ${c2} \cdot ${x} + 4 \cdot ${x}^2 + \pi \cdot ${x} \cdot ${c1}` : tex(o.W[k], 3), '6.4.3(3) (6.40)');
     }),
     krok(String.raw`\beta`, 'Wpływ momentu', `Moment dociska jedną stronę obwodu mocniej niż drugą. k mówi, jaka jego część idzie w ścinanie.${czynne.length > 1 ? ' Wpływy obu kierunków się dodają.' : ''}${o.caly ? '' : ' Obwód jest ucięty, więc moment jest policzony z równowagi: bez tego, co przejmuje grunt wewnątrz.'}`, o.beta, '', String.raw`\beta = 1 + \sum k \cdot \frac{M_{Ed}}{V_{Ed${a === 0 ? '' : ',red'}}} \cdot \frac{u}{W}`,
-      `1 + ${czynne.map((k) => String.raw`${tex(udzial(p, k), 3)} \cdot \frac{${tex(Math.abs(o.M[k]), 1)}}{${tex(V, 1)}} \cdot \frac{${tex(o.u, 3)}}{${tex(o.W[k], 3)}}`).join(' + ')}`, a === 0 ? '6.4.3(3) (6.39)' : '6.4.4(2) (6.51)'),
+      `1 + ${czynne.map((k) => String.raw`${tex(udzialMomentu(p, k), 3)} \cdot \frac{${tex(Math.abs(o.M[k]), 1)}}{${tex(V, 1)}} \cdot \frac{${tex(o.u, 3)}}{${tex(o.W[k], 3)}}`).join(' + ')}`, a === 0 ? '6.4.3(3) (6.39)' : '6.4.4(2) (6.51)'),
   ];
 }
