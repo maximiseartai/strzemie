@@ -280,3 +280,16 @@ test('dostępność: bryła, dane, wykresy, obliczenia i pasek', async ({ page, 
   await page.getByRole('tab', { name: 'Norma' }).click();
   await bezUwag(page);
 });
+
+test('obliczenia stopy przewijają się kółkiem do samego końca, także nad otwartym paskiem', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Na telefonie przewija się cała strona.');
+  await page.setViewportSize({ width: 900, height: 800 });
+  await otworz(page);
+  await otworzWidok(page, 'Obliczenia');
+  await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).last().click();
+  const koniec = page.getByRole('main').getByRole('button', { name: 'Założenia' });
+  await expect(koniec).not.toBeInViewport();
+  await page.getByRole('button', { name: /^Nośność gruntu/ }).hover();
+  await page.mouse.wheel(0, 4000);
+  await expect(koniec).toBeInViewport();
+});

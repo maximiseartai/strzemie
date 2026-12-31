@@ -73,8 +73,8 @@ const przecinajaSie = (a: OdcinekRysunku, b: OdcinekRysunku): boolean => strona(
 
 const srodek = ({ x0, x1, y0, y1 }: Prostokat): PunktRysunku => [(x0 + x1) / 2, (y0 + y1) / 2];
 
-export function rozstawObokLinii(podpisy: readonly PodpisPrzyLinii[], prety: readonly OdcinekRysunku[], wykresy: readonly OdcinekRysunku[]): ReadonlyMap<PodpisWMiejscu, PodpisWMiejscu> {
-  const zajete: Prostokat[] = [];
+export function rozstawObokLinii(podpisy: readonly PodpisPrzyLinii[], prety: readonly OdcinekRysunku[], wykresy: readonly OdcinekRysunku[], stoja: readonly PodpisWMiejscu[] = []): ReadonlyMap<PodpisWMiejscu, PodpisWMiejscu> {
+  const zajete: Prostokat[] = stoja.map(prostokat);
   const miejsca = new Map<PodpisWMiejscu, PodpisWMiejscu>();
 
   for (const { podpis, naZewnatrz: [zx, zy], wzdluz: [wx, wy], naOsi, swojPret } of podpisy.toSorted((a, b) => b.waga - a.waga)) {

@@ -93,7 +93,12 @@
 }
 /* Rysunki kształtów potrzebują miejsca, które pola oddają znakowi grupy. */
 .calaSzerokosc {
+  display: grid;
+  gap: var(--odstep-kontrolki);
   margin-left: calc(-1 * var(--znak) - var(--odstep-kontrolki));
+}
+.calaSzerokosc > button {
+  justify-self: start;
 }
 .trescGrupy > button,
 .szczegoly > button {

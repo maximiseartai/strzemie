@@ -5,7 +5,7 @@ import { odmiana } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
-import { PISMO, PISMO_TRESCI, szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, PISMO_TRESCI, rozstawPodpisy, szerokoscTekstu, type PodpisWMiejscu } from '../ui/etykiety.ts';
 import { krokSiatki } from '../uklad/przyciaganie.ts';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { najwiekszeUgiecie } from './obraz.ts';
@@ -177,6 +177,8 @@ export function Krata({ k, wynik, srednica, E, telefon, zaznaczone, wskazane }: 
 
 // ---------------------------------------------------------------- płyta
 
+const podpis = ([x, y]: Px, tekst: string, dy: number): PodpisWMiejscu => ({ x, y: y + dy, tekst, kotwica: 'middle' });
+
 function WynikiPlyty({ p, w, E, wysokosc, k, telefon }: { p: Powierzchnia; w: WynikPlyty; E: NaEkran; wysokosc: (q: Punkt) => number; k: Kamera; telefon: boolean }) {
   const pokaz = useEkran((s) => s.pokaz);
   const kierunek = useEkran((s) => s.kierunek);
@@ -198,13 +200,32 @@ function WynikiPlyty({ p, w, E, wysokosc, k, telefon }: { p: Powierzchnia; w: Wy
     // Siły skupione w narożach: tyle trzeba, żeby się nie uniosły. Rogi mają je równe, więc liczba stoi przy każdym.
     const sily = w.naroza.filter((q) => q.R < -0.1);
 
+    const zUkosnejStrony = zUkosa(k);
+
+    const przyUgieciu = [
+      ...(dol > 1e-6 ? [podpis(na(punkt(i)), zJednostka(1000 * dol, 'ugiecie'), 20)] : []),
+      ...(w.uniesione.length > 0 && gora > 1e-6 ? [podpis(na(punkt(j)), `${zJednostka(1000 * gora, 'ugiecie')} w górę`, -14)] : []),
+    ];
+
+    const wNarozach = zUkosnejStrony && telefon ? [] : sily.map((q) => {
+      const [x, y] = na(q.miejsce);
+      const { x0, y0 } = obszar(p.obrys);
+      const obok: Px = [x + (q.miejsce.x > x0 + 0.1 ? -30 : 30), y + (q.miejsce.y > y0 + 0.1 ? 22 : -4)];
+
+      return podpis(zUkosnejStrony ? [x, y - 46] : obok, zJednostka(-q.R, 'sila'), 0);
+    });
+
+    const podpisy = rozstawPodpisy([...przyUgieciu.map((q) => ({ podpis: q, waga: 1 })), ...wNarozach.map((q) => ({ podpis: q, waga: 0 }))]);
+
     return (
       <g>
-        {dol > 1e-6 ? <><circle className={css.punkt} cx={na(punkt(i))[0]} cy={na(punkt(i))[1]} r={3} />{napis('dol', na(punkt(i)), zJednostka(1000 * dol, 'ugiecie'), 20)}</> : null}
-        {w.uniesione.length > 0 && gora > 1e-6 ? napis('gora', na(punkt(j)), `${zJednostka(1000 * gora, 'ugiecie')} w górę`, -14) : null}
-        {sily.map((q) => { const [x, y] = na(q.miejsce);
+        {dol > 1e-6 ? <circle className={css.punkt} cx={na(punkt(i))[0]} cy={na(punkt(i))[1]} r={3} /> : null}
+        {zUkosnejStrony ? sily.map((q) => {
+          const [x, y] = na(q.miejsce);
 
- return zUkosa(k) ? <g key={`${q.miejsce.x}${q.miejsce.y}`}><path className={css.trzyma} d={`M${f(x)} ${f(y - 40)}V${f(y - 10)}`} /><path className={css.trzymaGrot} d={grot(x, y - 3, 0, 1, 10)} />{telefon ? null : napis('n', [x, y - 40], zJednostka(-q.R, 'sila'), -6)}</g> : <g key={`${q.miejsce.x}${q.miejsce.y}`}>{napis('n', [x + (q.miejsce.x > obszar(p.obrys).x0 + 0.1 ? -30 : 30), y + (q.miejsce.y > obszar(p.obrys).y0 + 0.1 ? 22 : -4)], zJednostka(-q.R, 'sila'), 0)}</g>; })}
+          return <g key={`${q.miejsce.x}${q.miejsce.y}`}><path className={css.trzyma} d={`M${f(x)} ${f(y - 40)}V${f(y - 10)}`} /><path className={css.trzymaGrot} d={grot(x, y - 3, 0, 1, 10)} /></g>;
+        }) : null}
+        {[...podpisy.values()].map((q) => <text key={`${q.x} ${q.y}`} className={css.wynik} x={q.x} y={q.y} textAnchor={q.kotwica}>{q.tekst}</text>)}
       </g>
     );
   }

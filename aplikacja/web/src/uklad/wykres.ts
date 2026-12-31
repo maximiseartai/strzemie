@@ -39,8 +39,9 @@ const NIEWIDOCZNE = 0.02;
 /**
  * @param wysokosc największa rzędna, px
  * @param podpisy `najwieksza` na każdym pręcie albo `wszystkie`, czyli też na końcach
+ * @param stoja podpisy, które już są na rysunku i zostają na swoim miejscu
  */
-export function wykresPretow(u: Uklad, w: Obliczona, k: Kamera, co: Wielkosc, wysokosc: number, podpisy: 'najwieksza' | 'wszystkie'): WykresNaPrecie[] {
+export function wykresPretow(u: Uklad, w: Obliczona, k: Kamera, co: Wielkosc, wysokosc: number, podpisy: 'najwieksza' | 'wszystkie', stoja: readonly PodpisWMiejscu[] = []): WykresNaPrecie[] {
   const naj = Math.abs(w.naj[co].wartosc);
 
   if (naj < 1e-6) return [];
@@ -107,7 +108,7 @@ export function wykresPretow(u: Uklad, w: Obliczona, k: Kamera, co: Wielkosc, wy
     return { pret: p.id, d, os: pret, linie: [linia], przyLinii: gotowe };
   });
 
-  return rozstaw(wykresy);
+  return rozstaw(wykresy, stoja);
 }
 
 const NAJKROTSZY_Z_PODPISAMI_PX = 40;
@@ -126,8 +127,8 @@ interface WykresZLiniami {
 
 const naOdcinki = (linia: readonly Px[]): OdcinekRysunku[] => linia.slice(1).map((punkt, i) => [linia[i]!, punkt]);
 
-function rozstaw(wykresy: readonly WykresZLiniami[]): WykresNaPrecie[] {
-  const miejsca = rozstawObokLinii(wykresy.flatMap((w) => w.przyLinii), wykresy.map((w) => w.os), wykresy.flatMap((w) => w.linie.flatMap(naOdcinki)));
+function rozstaw(wykresy: readonly WykresZLiniami[], stoja: readonly PodpisWMiejscu[] = []): WykresNaPrecie[] {
+  const miejsca = rozstawObokLinii(wykresy.flatMap((w) => w.przyLinii), wykresy.map((w) => w.os), wykresy.flatMap((w) => w.linie.flatMap(naOdcinki)), stoja);
 
   return wykresy.map(({ pret, d, przyLinii }) => ({ pret, d, podpisy: przyLinii.flatMap((q) => miejsca.get(q.podpis) ?? []) }));
 }
