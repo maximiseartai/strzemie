@@ -8,7 +8,7 @@ export interface RygielZSilami {
 
 interface Proba {
   readonly zrodla: readonly ZrodloLiczby[];
-  readonly inne: readonly (RygielZSilami | null)[];
+  readonly inne: readonly (() => RygielZSilami | null)[];
 }
 
 type Policz = (u: Uklad) => RygielZSilami | null;
@@ -19,6 +19,12 @@ const RAZEM = [1, -1].map((znak) => [1, 1.37, 0.71, 1.93, 0.53].map((ile) => 1 +
 
 const niezerowe = (liczby: readonly Liczba[]): readonly Liczba[] => liczby.filter((l) => l.wartosc !== 0);
 
+function razNaZawsze(policz: () => RygielZSilami | null): () => RygielZSilami | null {
+  let wynik: RygielZSilami | null | undefined;
+
+  return () => (wynik === undefined ? (wynik = policz()) : wynik);
+}
+
 function zWartoscia(u: Uklad, { pochodzenie }: Liczba, wartosc: number): Uklad {
   return pochodzenie.rodzaj === 'dane' ? zmienPole(u, pochodzenie.sciezka, wartosc) : u;
 }
@@ -27,7 +33,7 @@ function probyPojedyncze(u: Uklad, liczby: readonly Liczba[], policz: Policz): r
   return liczby.map((l) => {
     const pole = l.pochodzenie.rodzaj === 'dane' ? l.pochodzenie.sciezka.at(-1) ?? '' : '';
 
-    return { zrodla: [l], inne: poruszone(pole, l.wartosc).map((nowa) => policz(zWartoscia(u, l, nowa))) };
+    return { zrodla: [l], inne: poruszone(pole, l.wartosc).map((nowa) => razNaZawsze(() => policz(zWartoscia(u, l, nowa)))) };
   });
 }
 
@@ -38,7 +44,7 @@ function probyGrup(u: Uklad, grupy: readonly (readonly Liczba[])[], policz: Poli
 }
 
 function probyRazem(u: Uklad, grupy: readonly (readonly Liczba[])[], policz: Policz): readonly Proba[] {
-  return grupy.flatMap((zrodla) => (zrodla.length === 0 ? [] : [{ zrodla, inne: RAZEM.map((razy) => policz(zrodla.reduce((inny, l, i) => zWartoscia(inny, l, l.wartosc * (razy[i % razy.length] ?? 1)), u))) }]));
+  return grupy.flatMap((zrodla) => (zrodla.length === 0 ? [] : [{ zrodla, inne: RAZEM.map((razy) => razNaZawsze(() => policz(zrodla.reduce((inny, l, i) => zWartoscia(inny, l, l.wartosc * (razy[i % razy.length] ?? 1)), u)))) }]));
 }
 
 function probyBetonu(u: Uklad, policz: Policz): readonly Proba[] {
@@ -49,7 +55,7 @@ function probyBetonu(u: Uklad, policz: Policz): readonly Proba[] {
 
     if (m.rodzaj !== 'beton' || widok?.rodzaj !== 'beton') return [];
 
-    return [{ zrodla: [Wybor.zPola(widok, 'beton')], inne: KLASY_BETONU.filter((klasa) => klasa !== m.beton).slice(-1).map((klasa) => policz(zmienPole(u, ['materialy', String(nr), 'beton'], klasa))) }];
+    return [{ zrodla: [Wybor.zPola(widok, 'beton')], inne: KLASY_BETONU.filter((klasa) => klasa !== m.beton).slice(-1).map((klasa) => razNaZawsze(() => policz(zmienPole(u, ['materialy', String(nr), 'beton'], klasa)))) }];
   });
 }
 
@@ -70,7 +76,7 @@ function wybrane(proby: readonly Proba[], teraz: RygielZSilami, wartosc: Wartosc
   const przed = wartosc(teraz.projekt, teraz.przypadki);
   const zmieniona = (po: RygielZSilami | null): boolean => !po || po.przypadki.length !== teraz.przypadki.length || !taSama(przed, wartosc(po.projekt, po.przypadki));
 
-  return proby.flatMap(({ zrodla, inne }) => (inne.some(zmieniona) ? zrodla : []));
+  return proby.flatMap(({ zrodla, inne }) => (inne.some((policzona) => zmieniona(policzona())) ? zrodla : []));
 }
 
 function zrodlaPoRysach(u: Uklad, policz: Policz): (wartosc: WartoscWRamie) => readonly ZrodloLiczby[] {

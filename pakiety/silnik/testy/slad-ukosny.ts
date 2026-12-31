@@ -7,7 +7,7 @@ const KIERUNKI = { pion: {}, bok: { kat: 90 }, wzdluz: { pochylenie: 90 } } as c
 
 const sila = (id: string, dzialanie: Obciazenie['dzialanie'], x: number, P: number, kierunek: keyof typeof KIERUNKI): Obciazenie => ({ id, nazwa: id, dzialanie, rodzaj: 'sila', x, P, mimosrod: 0, ...KIERUNKI[kierunek] });
 
-export function belkaUkosna(ziarno: number, dziala: { readonly wBok: boolean; readonly wzdluz: 'sciska' | 'rozciaga' | null }): Projekt {
+export function belkaUkosna(ziarno: number, dziala: { readonly wBok: boolean; readonly wzdluz: 'sciska' | 'rozciaga' | null; readonly dwieWarstwy?: true }): Projekt {
   const { miedzy, z } = losowe(ziarno * 7919);
   const wzor = nowyProjekt();
   const [b, h, L] = [miedzy(250, 400), miedzy(400, 700), miedzy(4, 8)];
@@ -22,7 +22,12 @@ export function belkaUkosna(ziarno: number, dziala: { readonly wBok: boolean; re
       ...(dziala.wBok ? [liniowe('w', 'wiatr', miedzy(2, 8), 'bok', 0.2 * L)] : []),
       ...(dziala.wzdluz ? [sila('N', 'G', L, wDol * miedzy(100, 500), 'wzdluz'), sila('Nq', 'B', L, wDol * miedzy(50, 200), 'wzdluz')] : []),
     ],
-    zbrojenie: { ...wzor.zbrojenie, prety: (['dol', 'gora'] as const).map((polozenie) => ({ id: polozenie, polozenie, warstwa: 1, liczba: z([3, 4, 5]), srednica: z([16, 20, 25]), odX: 0, doX: L })) },
+    zbrojenie: {
+      ...wzor.zbrojenie, prety: [
+        ...(['dol', 'gora'] as const).map((polozenie) => ({ id: polozenie, polozenie, warstwa: 1, liczba: z([3, 4, 5]), srednica: z([16, 20, 25]), odX: 0, doX: L })),
+        ...(dziala.dwieWarstwy ? [{ id: 'drugaWarstwa', polozenie: 'dol' as const, warstwa: 2, liczba: 2, srednica: 20, odX: 0, doX: L }] : []),
+      ],
+    },
   };
 }
 

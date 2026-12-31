@@ -2,6 +2,8 @@
  * Rysy i ugięcie dwiema drogami, które podaje norma: uproszczoną, 7.3.3 i 7.4.2, i dokładną, 7.3.4 i 7.4.3. Uproszczona nie liczy ani rysy, ani
  * ugięcia, tylko mówi, kiedy nie trzeba ich liczyć. Obie dotyczą tego samego miejsca i momentu, więc wyniki można porównać.
  */
+import { krokiNaprezen } from './naprezenia-kroki.ts';
+import { modulPrzy } from './reologia-kroki.ts';
 import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
 import type { Model } from '../model.ts';
 import { pl, skladPretow, tex, texKrotko as t, type Strona } from '../sgn/wspolne.ts';
@@ -84,13 +86,14 @@ function rysaUproszczona(model: Model, przypadki: readonly Przypadek[]): Pick<Dw
   const sekcja = model.sekcje[model.sekcjaStacji[i]!]!;
   const { prawo } = warunkiStanu(model, 'quasiStala');
   const alfaE = prawo.rodzaj === 'liniowe' ? prawo.alfaE : model.stal.Es / model.beton.Ecm;
-  const kroki: Krok[] = [];
-  const { sigmaS } = naprezeniaUzytkowe(model, sekcja, M, alfaE, true, kroki);
+  const { sigmaS } = naprezeniaUzytkowe(model, sekcja, M, alfaE, true);
   const NAZWY: Record<string, string> = { [String.raw`\alpha_e`]: 'Stal do betonu', 'x_{II}': 'Strefa ściskana w rysie', 'I_{II}': 'Moment bezwładności w rysie', [String.raw`\sigma_s`]: 'Naprężenie w prętach' };
   const moment: Krok = {
     symbol: 'M', nazwa: 'Moment od obciążenia prawie stałego', punkt: 'EN 1990, 6.5.3 (6.16b)', jednostka: 'kNm', wynik: Math.abs(M),
     opis: `W miejscu, w którym rysa jest najszersza, x = ${pl(model.x[i]!, 2)} m. Ten sam moment bierze dokładny rachunek.`, wzor: String.raw`M = M_{qp}(x)`, podstawienie: tex(Math.abs(M), 2),
   };
+  const kroki: Krok[] = [moment];
+  krokiNaprezen({ model, i, alfaE, zarysowany: true, modul: modulPrzy(model, alfaE) }, M, kroki);
   const potrzebne = [moment, ...kroki.filter((k) => NAZWY[k.symbol]).map((k) => ({ ...k, nazwa: NAZWY[k.symbol]! }))];
 
   const { wMax } = model.projekt.parametry;
