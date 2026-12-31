@@ -2,7 +2,8 @@ import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edy
 import {
   dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, przesunNaroze, usun, ustawLezenie, ustawOtwor, ustawPochodzenie, zCiezarem, zmienPromien, type RodzajPodparcia,
 } from '@strzemie/edycja/powierzchnia';
-import { jestPoliczone, licz, podpowiedz, type Policzone } from '@strzemie/edycja/powierzchnia-wynik';
+import { razNaDokument } from '@strzemie/edycja/policzony-raz';
+import { jestPoliczone, licz, podpowiedz, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { UZYTKOWALNOSC_POWIERZCHNI, ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import type { IdOddzialywania } from '@strzemie/silnik';
 import { policzKratowniceWKombinacjach, WARSTWY, type Kratownica, type Powierzchnia, type Punkt, type Warstwa } from '@strzemie/powierzchnie';
@@ -16,13 +17,20 @@ const PODPARCIA = { tarcza: ['nieprzesuwna', 'przesuwna', 'krawedz'], plyta: ['p
 
 const NAZWA_WARSTWY: Record<Warstwa, string> = { dolX: 'dołem wzdłuż x', dolY: 'dołem wzdłuż y', goraX: 'górą wzdłuż x', goraY: 'górą wzdłuż y' };
 
-const policzona = (p: Powierzchnia): ReturnType<typeof licz> => licz({ powierzchnia: p, wReku: false, gestosc: 1, kratownica: false, kombinacje: null });
+const policzona = razNaDokument((p: Powierzchnia) => licz({ powierzchnia: p, wReku: false, gestosc: 1, kratownica: false, kombinacje: null }));
 
-function sciagi(w: Extract<Policzone, { praca: 'tarcza' }>): { k: Kratownica; policzona: ReturnType<typeof policzKratowniceWKombinacjach> } | null {
-  const k = w.dokument.kratownica ?? podpowiedz(w.dokument)?.kratownica;
+const podpowiedziana = razNaDokument(podpowiedz);
+
+interface Sciagi {
+  readonly k: Kratownica;
+  readonly policzona: ReturnType<typeof policzKratowniceWKombinacjach>;
+}
+
+const sciagi = razNaDokument((w: WynikTarczy): Sciagi | null => {
+  const k = w.dokument.kratownica ?? podpowiedziana(w.dokument)?.kratownica;
 
   return k ? { k, policzona: policzKratowniceWKombinacjach(w.dokument, w.kombinacje, k) } : null;
-}
+});
 
 function rachunek(p: Powierzchnia): Rachunek {
   const w = policzona(p);
@@ -153,7 +161,7 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
     }
 
     if (rodzaj === 'pret' && p.praca === 'tarcza') {
-      const k = p.kratownica ?? podpowiedz(p)?.kratownica;
+      const k = p.kratownica ?? podpowiedziana(p)?.kratownica;
 
       if (!k) throw new BladNarzedzia(zdanie`W tej ścianie nie da się ułożyć kratownicy.`);
       const koniec = (v: Json): string | Punkt => (jestTekstem(v) ? v : jestPolami(v) ? punktZ(v) : udalo<Punkt>(null, 'Koniec pręta'));
