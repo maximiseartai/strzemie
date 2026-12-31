@@ -118,8 +118,37 @@ function calkiBrzegu(odcinki: readonly Odcinek[], { x, y }: XY, wiersz: Float64A
   return prawa;
 }
 
-/** Bliżej brzegu niż tyle długości odcinka całki są niedokładne, więc wartość bierze się między samym brzegiem a tą głębokością. */
+/** Bliżej brzegu niż tyle długości odcinka całki są niedokładne, więc wartość bierze się między samym brzegiem a tą głębokością. W cieńszej ściance ta głębokość leży przy drugim brzegu albo za nim, więc wartość bierze się między oboma brzegami. */
 const PRZY_BRZEGU = 1.5;
+
+const miedzy = (a: XY, b: XY, udzial: number): XY => ({ x: a.x * (1 - udzial) + b.x * udzial, y: a.y * (1 - udzial) + b.y * udzial });
+
+interface PunktBrzegu {
+  i: number;
+  t: number;
+  d: number;
+}
+
+function punktBrzegu({ a, tx, ty, dl }: Odcinek, i: number, q: XY): PunktBrzegu {
+  const t = Math.min(Math.max((q.x - a.x) * tx + (q.y - a.y) * ty, 0), dl);
+
+  return { i, t, d: Math.hypot(q.x - a.x - t * tx, q.y - a.y - t * ty) };
+}
+
+const COS_STOZKA_NAPRZECIW = 0.5;
+
+function brzegNaprzeciw(odcinki: readonly Odcinek[], q: XY, wGlab: XY): PunktBrzegu | null {
+  let naj: PunktBrzegu | null = null;
+
+  for (const [i, o] of odcinki.entries()) {
+    const k = punktBrzegu(o, i, q);
+    const wzdluz = (o.a.x + k.t * o.tx - q.x) * wGlab.x + (o.a.y + k.t * o.ty - q.y) * wGlab.y;
+
+    if (wzdluz > COS_STOZKA_NAPRZECIW * k.d && k.d < (naj?.d ?? Infinity)) naj = k;
+  }
+
+  return naj;
+}
 
 /** Pole naprężeń od skręcania: τ = (∂ω/∂x - y, ∂ω/∂y + x) / J. @param zasieg tak blisko ostrego naroża wklęsłego liczba zależy od podziału, mm */
 function poleSkrecania(odcinki: readonly Odcinek[], wezly: readonly XY[], w: Float64Array, J: number, srodek: XY, zasieg: number): Pick<SkrecanieKlockow, 'tau' | 'brzeg'> {
@@ -129,10 +158,6 @@ function poleSkrecania(odcinki: readonly Odcinek[], wezly: readonly XY[], w: Flo
     const wiersz = new Float64Array(wezly.length);
     const prawa = calkiBrzegu(odcinki, q, wiersz);
     return (wiersz.reduce((s, v, i) => s + v * w[i]!, 0) - prawa) / (2 * Math.PI);
-  };
-  const dlugoscDo = (o: Odcinek, q: XY) => {
-    const t = Math.min(Math.max((q.x - o.a.x) * o.tx + (q.y - o.a.y) * o.ty, 0), o.dl);
-    return { t, d: Math.hypot(q.x - o.a.x - t * o.tx, q.y - o.a.y - t * o.ty) };
   };
   const naBrzegu = (i: number, t: number): XY => {
     const o = odcinki[i]!;
@@ -155,18 +180,28 @@ function poleSkrecania(odcinki: readonly Odcinek[], wezly: readonly XY[], w: Flo
   });
   const tau = (punkt: XY): XY => {
     const q = { x: punkt.x - srodek.x, y: punkt.y - srodek.y };
-    let naj = { i: 0, t: 0, d: Infinity };
-    odcinki.forEach((o, i) => { const r = dlugoscDo(o, q); if (r.d < naj.d - 1e-9) naj = { i, ...r }; });
+    const naj = odcinki.reduce((najblizszy: PunktBrzegu, odcinek, i) => {
+      const k = punktBrzegu(odcinek, i, q);
+
+      return k.d < najblizszy.d - 1e-9 ? k : najblizszy;
+    }, { i: 0, t: 0, d: Infinity });
+
     const o = odcinki[naj.i]!;
     const pas = PRZY_BRZEGU * o.dl;
-    if (naj.d >= pas) return wSrodku(q, Math.min(0.2 * naj.d, 0.5));
-    const brzeg = naBrzegu(naj.i, naj.t);
-    if (naj.d < 1e-6) return brzeg;
-    // Między brzegiem a miejscem, w którym całki są już dokładne, naprężenie zmienia się prawie liniowo, także na grubości cienkiej ścianki.
+    if (naj.d < 1e-6) return naBrzegu(naj.i, naj.t);
+
     const [bx, by] = [o.a.x + naj.t * o.tx, o.a.y + naj.t * o.ty];
+    const naprzeciw = brzegNaprzeciw(odcinki, q, { x: (q.x - bx) / naj.d, y: (q.y - by) / naj.d });
+
+    if (naprzeciw && naj.d + naprzeciw.d < 2 * Math.max(pas, PRZY_BRZEGU * odcinki[naprzeciw.i]!.dl)) {
+      return miedzy(naBrzegu(naj.i, naj.t), naBrzegu(naprzeciw.i, naprzeciw.t), naj.d / (naj.d + naprzeciw.d));
+    }
+
+    if (naj.d >= pas) return wSrodku(q, Math.min(0.2 * naj.d, 0.5));
+
     const glebiej = wSrodku({ x: bx + ((q.x - bx) * pas) / naj.d, y: by + ((q.y - by) * pas) / naj.d }, Math.min(0.2 * pas, 0.5));
-    const u = naj.d / pas;
-    return { x: brzeg.x * (1 - u) + glebiej.x * u, y: brzeg.y * (1 - u) + glebiej.y * u };
+
+    return miedzy(naBrzegu(naj.i, naj.t), glebiej, naj.d / pas);
   };
   const wklesle = odcinki.flatMap((o) => { const r = odcinki.find((q) => q.od === o.do); return r && o.tx * r.ty - o.ty * r.tx < -NAROZE ? [wezly[o.do]!] : []; });
   const brzeg = odcinki.map((o) => ({ x: o.a.x + (o.tx * o.dl) / 2, y: o.a.y + (o.ty * o.dl) / 2 })).filter((q) => wklesle.every((n) => Math.hypot(n.x - q.x, n.y - q.y) > zasieg)).map((q): XY => ({ x: q.x + srodek.x, y: q.y + srodek.y }));
