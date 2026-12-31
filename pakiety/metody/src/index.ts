@@ -81,3 +81,5 @@ export { nazwaCialaTarcz, tarczeJakoPrety } from './tarczeJakoPrety.ts';
 export * from './plytaKolowa.ts';
 
 export * from './masaRozlozona.ts';
+
+export { jedynkaZMetodySil, type JedynkaZMetodySil } from './jedynkiDrgan.ts';

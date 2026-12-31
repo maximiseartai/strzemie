@@ -18,7 +18,7 @@ test('drgania z masą prętów: trzy postacie, dwa razy cięższe pręty i cena 
   await zMenu(page, 'Mechanika budowli');
   await wybierz(page, 'Metoda', 'Drgania z masą prętów');
   await wybierz(page, 'Układ', 'Rama ze słupem i ryglem');
-  await expect(odpowiedz(page)).toHaveText(/^ω1 = [\d,]+ rad\/s$/);
+  await expect(odpowiedz(page)).toHaveText(/^ω1 = [\d,]+\srad\/s$/);
   await page.getByRole('button', { name: 'Zatrzymaj' }).click();
 
   for (const id of KROKI) await krok(page, id).locator('h3 button').click();

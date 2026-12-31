@@ -9,6 +9,7 @@ import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { macierzTex, Szeroki, wektorTex } from './KrokiMacierzy.tsx';
+import { krokJedynek, SilyBezwladnosci } from './KrokiJedynek.tsx';
 import { krokOrtogonalnosci, krokPostaci } from './KrokiPostaci.tsx';
 import { W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
@@ -42,10 +43,13 @@ export const KrokiDrgan = memo(function KrokiDrgan({ d, wymuszenie: w, czestosc,
         <>
           <ul className={css.litery}>{d.stopnie.map((q, i) => <li key={i}><Wzor tex={`q_{${i + 1}}`} /> <span>{opisStopnia(q)}</span></li>)}</ul>
           {n < 2 * d.masy.length ? <p>Pręty się nie wydłużają, więc masy ruszają się tylko tam, gdzie konstrukcja może się wygiąć.</p> : null}
+          <SilyBezwladnosci d={d} />
+          <p>W każdej masie stoi siła bezwładności: masa razy przyspieszenie, skierowana przeciwnie do niego. Konstrukcja wygina się od tych sił jak od zwykłego obciążenia.</p>
           {n <= 3 ? d.stopnie.map((_, i) => <Wzor key={i} tex={rownanieRuchuTex(d, i)} />) : <Wzor tex={`q_i(t) = \\Sigma_k\\, \\delta_{ik}\\,\\bigl[-m_k \\ddot q_k(t)\\bigr]`} />}
         </>
       ),
     },
+    ...krokJedynek(d, o),
     {
       id: 'podatnosci', tytul: 'Współczynniki podatności', pytanie: { co: `\\delta_{11}\\cdot ${litery}`, wartosc: d.delta[0]![0]!.razem * EI, jednostka: '' },
       tresc: <Podatnosci d={d} para={para} o={o} litery={litery} obokMasy={obokMasy} kierunekSily={w.kierunek} />,

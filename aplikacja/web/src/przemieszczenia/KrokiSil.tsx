@@ -19,7 +19,7 @@ import { Mnozenie } from './Mnozenie.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { Plotno } from './Plotno.tsx';
 import { Podpory, Przeguby, rzedne, Schemat, type WielkoscWykresu } from './rysunek/index.ts';
-import { ReakcjeStanow } from './Reakcje.tsx';
+import { Reakcje, ReakcjeStanow } from './Reakcje.tsx';
 import { maPozostale, PozostaleSkladniki } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia, wybierzPodstawowy } from './stan.ts';
 import { krokNiezmiennosci } from './Tarcze.tsx';
@@ -62,7 +62,7 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
     },
     ...krokProfili(podstawa),
     {
-      id: 'stany', tytul: kratownica ? 'Siły w prętach od X = 1 i od obciążenia' : 'Wykresy od X = 1 i od obciążenia', czeka,
+      id: 'stany', tytul: `${kratownica ? 'Siły w prętach' : 'Wykresy'} ${najpierwObciazenie(o) ? 'od obciążenia i od X = 1' : 'od X = 1 i od obciążenia'}`, czeka,
       tresc: m ? <Stany metoda={m} przyczyny={przyczyny} oznaczenia={o} wielkosc={M} /> : null,
     },
     {
@@ -91,6 +91,7 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
       id: 'nalozenie', tytul: kratownica ? 'Nałożenie: siły w prętach' : 'Nałożenie: wykresy końcowe', czeka,
       tresc: m && r && po ? <Nalozenie metoda={m} r={r} po={po} przyczyny={przyczyny} oznaczenia={o} kratownica={kratownica} /> : null,
     },
+    { id: 'reakcjeUkladu', tytul: 'Reakcje całego układu', czeka, tresc: m ? <Reakcje rachunek={odPrzyczyn(wynik, przyczyny)} /> : null },
     m && r ? krokKontroli(podstawa, kontrole, wybranaKontrola, 'To przemieszczenie jest znane, a w równaniach jeszcze go nie użyto. Siła 1 stoi na innym układzie podstawowym.')
       : { id: 'kontrola', tytul: 'Kontrola kinematyczna', czeka, tresc: null },
     ...(po ? krokNaprezen(podstawa, po) : []),
@@ -173,6 +174,12 @@ function bezWiezi(uklad: MetodaSil['uklad'], zdjete: readonly WiezUkladu[]): Met
 
 // ---------------------------------------------------------------- stany
 
+const najpierwObciazenie = ({ uczelnia }: Oznaczenia): boolean => uczelnia === 'poznan' || uczelnia === 'poznanTarcze';
+
+const kolejnoscStanow = <S,>(o: Oznaczenia, stany: readonly S[], ileJedynek: number): S[] => (najpierwObciazenie(o) ? [...stany.slice(ileJedynek), ...stany.slice(0, ileJedynek)] : [...stany]);
+
+export const symbolZdjetej = (m: MetodaSil, i: number): string => symbolWiezi(m.zdjete[i]!, wezelWiezi(m));
+
 const kolor = (wielkosc: 'M' | 'N', nr: number | null): ZnakStanu | undefined => {
   if (wielkosc === 'N') return undefined;
 
@@ -183,11 +190,11 @@ const jedynka = (o: Oznaczenia, wielkosc: 'M' | 'N', nr: number): string => wKol
 
 const odObciazenia = (o: Oznaczenia, wielkosc: 'M' | 'N', p: Przyczyna): string => wKolorze(wykresPrzyczyny(o, wielkosc, p), kolor(wielkosc, null));
 
-function Stany({ metoda: m, przyczyny, oznaczenia: o, wielkosc }: { metoda: MetodaSil; przyczyny: readonly Przyczyna[]; oznaczenia: Oznaczenia; wielkosc: 'M' | 'N' }) {
-  const stany = useMemo(() => [
+export function Stany({ metoda: m, przyczyny, oznaczenia: o, wielkosc }: { metoda: MetodaSil; przyczyny: readonly Przyczyna[]; oznaczenia: Oznaczenia; wielkosc: 'M' | 'N' }) {
+  const stany = useMemo(() => kolejnoscStanow(o, [
     ...m.zdjete.map((_, i) => ({ klucz: `X${i + 1}`, nazwa: jedynka(o, wielkosc, i), opis: `Wykres od X${i + 1} = 1`, rachunek: odPrzypadku(m.podstawowy, `X${i + 1}`), wielkosc, stan: kolor(wielkosc, i) })),
     ...przyczyny.map((p) => ({ klucz: p, nazwa: odObciazenia(o, wielkosc, p), opis: 'Wykres od obciążenia', rachunek: odPrzyczyn(m.podstawowy, [p]), wielkosc, stan: kolor(wielkosc, null) })),
-  ], [m, przyczyny, o, wielkosc]);
+  ], m.zdjete.length), [m, przyczyny, o, wielkosc]);
   const uklad = useMemo(() => bezWiezi(m.uklad, m.zdjete), [m]);
   return (
     <>
@@ -245,7 +252,7 @@ function zlozPrace(p: readonly MetodaSil['delta'][number][number][]): MetodaSil[
 
 // ---------------------------------------------------------------- nałożenie
 
-function Nalozenie({ metoda: m, r, po, przyczyny, oznaczenia: o, kratownica }: { metoda: MetodaSil; r: Rownania; po: ReturnType<typeof nalozenie>; przyczyny: readonly Przyczyna[]; oznaczenia: Oznaczenia; kratownica: boolean }) {
+export function Nalozenie({ metoda: m, r, po, przyczyny, oznaczenia: o, kratownica }: { metoda: MetodaSil; r: Rownania; po: ReturnType<typeof nalozenie>; przyczyny: readonly Przyczyna[]; oznaczenia: Oznaczenia; kratownica: boolean }) {
   const wielkosci: readonly WielkoscWykresu[] = kratownica ? ['N'] : ['M', 'V', 'N'];
   const M = kratownica ? 'N' : 'M';
   const wzor = `${M} = ${przyczyny.map((p) => odObciazenia(o, M, p)).join(' + ')} + ${m.zdjete.map((_, i) => `${jedynka(o, M, i)}\\,X_{${i + 1}}`).join(' + ')}`;
