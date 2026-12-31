@@ -5,7 +5,7 @@
  *
  * Znaki jak na zajęciach: przesuw w prawo i w dół, obrót, ψ i moment na końcu pręta zgodnie z zegarem.
  */
-import { jestKratownica, policzUklad, rachunek, zbudujModel, type ObciazenieUkladu, type PodporaWezla, type Policzony, type PretModelu, type Rachunek, type Uklad } from '@strzemie/uklady';
+import { jestKratownica, ostrzezenia, policzUklad, rachunek, zbudujModel, type ObciazenieUkladu, type PodporaWezla, type Policzony, type PretModelu, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import {
   dodajSily, iloczyn2, kierunekPodpory, miejsce, osiePretaKartki, razy2, RUCHY_KARTKI, silyUtwierdzonego, silyWezla, suma2, wypadkowePreta, ZNAK_RUCHU, type Plaski, type RuchKartki, type Sily,
 } from './kartka.ts';
@@ -42,7 +42,7 @@ export interface StanMetody {
   momenty: MomentyKoncow[];
 }
 
-export interface MetodaPrzemieszczen {
+export interface MetodaPrzemieszczen extends ZUwagami {
   /** Zadanie bez wydłużeń prętów i z trzema przyczynami. */
   uklad: Uklad;
   wprost: Policzony;
@@ -227,7 +227,7 @@ export function metodaPrzemieszczen(zadany: Uklad): WynikMetody {
   return {
     ok: true,
     metoda: {
-      uklad, wprost, prety, niewiadome, jednostkowe, od, wezlowe, wyjsciowe, sprezyny, podstawowy: zBlokadami, EI: sztywnoscPorownawcza(uklad),
+      uklad, wprost, uwagi: ostrzezenia(wprost, zBlokadami), prety, niewiadome, jednostkowe, od, wezlowe, wyjsciowe, sprezyny, podstawowy: zBlokadami, EI: sztywnoscPorownawcza(uklad),
       r: niewiadome.map((_, i) => jednostkowe.map((s) => reakcja(i, s, null))),
       wolne: { sily: niewiadome.map((_, i) => reakcja(i, od.sily, 'sily')), temperatura: niewiadome.map((_, i) => reakcja(i, od.temperatura, 'temperatura')), osiadanie: niewiadome.map((_, i) => reakcja(i, od.osiadanie, 'osiadanie')) },
     },

@@ -20,11 +20,11 @@ export function Przemieszczen({ podstawa, gora, najwyzej }: PropsMetody) {
   const gotowa = useMemo(() => metodaPrzemieszczen(podstawa.uklad), [podstawa.uklad]);
   const zReki = usePrzemieszczenia((s) => s.z);
   const oznaczenia = usePrzemieszczenia((s) => s.oznaczenia);
-  if (!gotowa.ok) return <Arkusz podstawa={podstawa} gora={gora} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>Ta metoda tu nie pasuje</h1><p>{gotowa.powod}</p></div>} />;
+  if (!gotowa.ok) return <Arkusz podstawa={podstawa} uwagi={[]} gora={gora} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>Ta metoda tu nie pasuje</h1><p>{gotowa.powod}</p></div>} />;
   const { metoda } = gotowa;
   const z = wReku(metoda, zReki);
   return (
-    <Arkusz podstawa={podstawa} gora={gora} odpowiedz={<Odpowiedz m={metoda} podstawa={podstawa} z={z} o={oznaczenia} />}>
+    <Arkusz podstawa={podstawa} uwagi={metoda.uwagi} gora={gora} odpowiedz={<Odpowiedz m={metoda} podstawa={podstawa} z={z} o={oznaczenia} />}>
       <RysunekBlokad podstawa={podstawa} metoda={metoda} z={z} najwyzej={najwyzej} />
       <KrokiBlokad podstawa={podstawa} metoda={metoda} />
     </Arkusz>

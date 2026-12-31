@@ -44,6 +44,10 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Każda funkcja, która liczy wartość do notki, przyjmuje opcjonalny `slad?: Krok[]` i dopisuje do niego kroki w tej samej ścieżce kodu. Nie ma osobnej funkcji, która opisuje obliczenia.
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
 
+## Ostrzeżenia rachunku
+
+Układ może się policzyć i mimo to mieć ostrzeżenie: część obciążenia leży poza prętem albo wynik traci dokładność. `policzUklad` oddaje je w `uwagi`, a `ostrzezenia(...)` zbiera je z kilku rachunków bez powtórzeń. Kto liczy układ, oddaje je dalej, a pilnuje tego reguła `repo/ostrzezenia-rachunku`. Rachunek pomocniczy, którego ostrzeżenia pokaże inny, woła `policzBezOstrzezen`. Na ekranie stoją pod odpowiedzią: w metodach daje je `Arkusz`, w konstrukcji panel odpowiedzi, a w ryglu, słupie i stopie `PanelElementu`.
+
 ## Kontrakt modułów silnika
 
 ```ts

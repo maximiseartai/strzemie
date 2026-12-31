@@ -2,7 +2,7 @@
  * Drgania z masami skupionymi: stopnie swobody, podatności δᵢₖ jak w metodzie sił, częstości i postacie z problemu własnego, amplitudy przy
  * wymuszeniu harmonicznym, siły bezwładności i momenty dynamiczne. Masy w t, siły w kN, więc wszystko jest w jednym układzie jednostek.
  */
-import { jestKratownica, policzUklad, rachunek, type ObciazenieUkladu, type Policzony, type Rachunek, type Uklad } from '@strzemie/uklady';
+import { jestKratownica, ostrzezenia, policzUklad, rachunek, type ObciazenieUkladu, type Policzony, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { ukladRownan } from './lancuch.ts';
 import { bezWydluzen } from './metodaPrzemieszczen.ts';
 import { sztywnoscPorownawcza } from './metodaSil.ts';
@@ -34,7 +34,7 @@ export interface Postac {
   A: number[];
 }
 
-export interface Drgania {
+export interface Drgania extends ZUwagami {
   uklad: Uklad;
   /** Układ z siłą 1 w każdej współrzędnej, z ciężarem mas i z siłą 1 w każdym kierunku każdej masy. */
   podstawowy: Policzony;
@@ -105,7 +105,7 @@ export function drgania(zadany: Uklad, zadane: readonly Masa[]): WynikDrgan {
   const delta = wybrane.map((a) => wybrane.map((k) => prace[a]![k]!));
   const EI = sztywnoscPorownawcza(zadany);
   const m0 = zadane[0]!.m / 1000;
-  return { ok: true, drgania: { uklad, podstawowy, masy, stopnie, delta, M, m0, EI, postacie: problemWlasny(wybrane.map((a) => wybrane.map((k) => F[a]![k]!)), M).map(({ omega2, A }) => ({ omega: Math.sqrt(omega2), lambda: (m0 * omega2) / EI, A })) } };
+  return { ok: true, drgania: { uklad, uwagi: ostrzezenia(podstawowy), podstawowy, masy, stopnie, delta, M, m0, EI, postacie: problemWlasny(wybrane.map((a) => wybrane.map((k) => F[a]![k]!)), M).map(({ omega2, A }) => ({ omega: Math.sqrt(omega2), lambda: (m0 * omega2) / EI, A })) } };
 }
 
 /** Punkt z zadania na układzie, w którym poprzednie masy podzieliły już pręty. */

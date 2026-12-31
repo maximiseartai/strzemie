@@ -32,7 +32,7 @@ export function Drgania({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
     return { ...w, masa: s.masa, kierunek: s.kierunek };
   }, [w0, gotowe]);
   const dane = <DaneDrgan masy={masy} d={gotowe.ok ? gotowe.drgania : null} w={wymuszenie} obroty={w0.obroty} wynik={wynik} />;
-  if (!gotowe.ok) return <Arkusz podstawa={podstawa} gora={gora} dane={dane} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>To nie zadrga</h1><p>{gotowe.powod}</p></div>} />;
+  if (!gotowe.ok) return <Arkusz podstawa={podstawa} uwagi={[]} gora={gora} dane={dane} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>To nie zadrga</h1><p>{gotowe.powod}</p></div>} />;
   return <Gotowe {...{ podstawa, gora, najwyzej, dane, masy, wymuszenie }} d={gotowe.drgania} />;
 }
 
@@ -41,7 +41,7 @@ function Gotowe({ d, masy, wymuszenie: w, podstawa, gora, najwyzej, dane }: Omit
   const postac = wybrana === null ? null : Math.min(wybrana, d.postacie.length - 1);
   const rysunek = useRef<Szarpniecie>(null);
   return (
-    <Arkusz podstawa={podstawa} gora={gora} dane={dane} odpowiedz={<Odpowiedz d={d} w={w} postac={postac} szarpnij={() => { useKolysanie.setState({ gra: true }); rysunek.current?.szarpnij(); }} />}>
+    <Arkusz podstawa={podstawa} uwagi={d.uwagi} gora={gora} dane={dane} odpowiedz={<Odpowiedz d={d} w={w} postac={postac} szarpnij={() => { useKolysanie.setState({ gra: true }); rysunek.current?.szarpnij(); }} />}>
       <RysunekDrgan ref={rysunek} podstawa={podstawa} d={d} masy={masy} wymuszenie={w} postac={postac} najwyzej={najwyzej} />
       <KrzywaRezonansu d={d} wymuszenie={w} />
       <KrokiDrgan d={d} wymuszenie={w} masy={masy} />

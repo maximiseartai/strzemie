@@ -6,13 +6,14 @@ import {
   geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Tablica,
 } from '@strzemie/silnik';
 import {
-  katyKierunku, kierunekSily, osiePreta, parametryWRamie, policzUklad, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
+  katyKierunku, kierunekSily, osiePreta, parametryWRamie, przypadkiElementu, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
 } from '@strzemie/uklady';
 import { PRACA_W_BELCE, zakonczPraceWBelce, zmienUklad, type OtwartyPret } from '../stan/uklad.ts';
 import { idZRamy, jestZRamy } from '../stan/z-ramy.ts';
 import {
   czesciObciazenia, dlugosc, gabaryt, jestPionowy, jestZelbetowy, konce, nazwaPreta, nowyId, pret, rola, uporzadkuj, ustawBeton, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
 } from './model.ts';
+import { jestObliczona, wynikRamy } from './wynik.ts';
 
 export const daSieOtworzyc = (u: Uklad, p: Pret): boolean => jestZelbetowy(u, p) && rola(u, p) === 'rygiel';
 
@@ -151,9 +152,12 @@ function ciezarPochyly(gamma: number, przekroj: Przekroj, L: number, osie: Float
 
 /** Siły na końcach pręta, gdy każde obciążenie działa tak, jak je położono. Mniejsze od milionowej części największej to resztki zaokrągleń. */
 function zRamy(u: Uklad, id: string, L: number, lewy: boolean, prawy: boolean): Obciazenie[] {
-  const wynik = policzUklad(u);
-  if (!wynik.ok) return [];
-  const { sily } = wykresPreta(wynik, stanTeraz(wynik), wynik.model.numerPreta.get(id)!, 1);
+  const rama = wynikRamy(u);
+
+  if (!jestObliczona(rama)) return [];
+
+  const { policzony: wynik, teraz } = rama;
+  const { sily } = wykresPreta(wynik, teraz, wynik.model.numerPreta.get(id)!, 1);
   const [od, dokad] = [(t: Tablica) => t[0]!, (t: Tablica) => t.at(-1)!];
   const naj = Math.max(...[sily.V, sily.N, sily.bok.V].flatMap((t) => [...t].map(Math.abs)), ...[sily.M, sily.bok.M, sily.T].flatMap((t) => [...t].map((v) => Math.abs(v) / L)));
   // Bez obciążeń zmiennych także to, co przychodzi z ramy, jest stałe.
@@ -238,7 +242,7 @@ function silyZRamy(u: Uklad, id: string, belka: Projekt): Przypadek[] | null {
   const model = zbudujModel(belka);
   const e = elementPreta(u, id);
   const zElementem: Uklad = { ...u, elementy: [e] };
-  if (!policzUklad(zElementem).ok) return null;
+  if (!jestObliczona(wynikRamy(u))) return null;
   const n = model.x.length;
   const przypadki = przypadkiElementu(zElementem, e.id, model).map((p): Przypadek => {
     const { M, V, T, N, bok } = p.sily;

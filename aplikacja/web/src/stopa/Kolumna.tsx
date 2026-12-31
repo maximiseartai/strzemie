@@ -6,6 +6,7 @@ import type { Sprawdzenie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { stanWykorzystania, wykorzystanie } from '../format.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
+import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
 import { nazwaOceny } from '../powloka/werdykt.ts';
 import { useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia, useWidok } from '../stan/widok.ts';
@@ -52,7 +53,7 @@ function Odpowiedz({ u }: { u: Uklad }) {
   const [ogloszone, oglos] = useState(zdanie);
   if (!wRuchu && ogloszone !== zdanie) oglos(zdanie);
   return (
-    <section className={css.odpowiedz} aria-label="Odpowiedź">
+    <PanelElementu>
       <PowrotDoKonstrukcji />
       {powrot ? <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={() => void wroc()}>{powrot}</Przycisk></div> : null}
       <Collapsible.Root open={otwarte && !blad} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
@@ -65,7 +66,7 @@ function Odpowiedz({ u }: { u: Uklad }) {
         <p role="status" className="tylko-czytnik">{ogloszone}</p>
         {r.ok ? <Collapsible.Panel className={css.warunki}><Warunki sprawdzenia={r.wynik.sprawdzenia} /></Collapsible.Panel> : null}
       </Collapsible.Root>
-    </section>
+    </PanelElementu>
   );
 }
 
