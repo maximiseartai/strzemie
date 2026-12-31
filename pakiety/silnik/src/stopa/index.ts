@@ -29,6 +29,8 @@ export { cisnienieWody, naprezenieEfektywne, numerWarstwyPod, podlozeStopy, type
 
 export type { FundamentZastepczy, NosnoscWarstwy } from './slabsza.ts';
 
+export { domyslnaGrupa, KONSOLIDACJA, maTablice, nazwaStanu, odczytajZTablic, parametryZTablic, WILGOTNOSC, zTablic, type ParametryZTablic } from './z-tablic.ts';
+
 export { rozkladPodSztywna, type OsiadanieStopy, type Warstewka } from './osiadanie.ts';
 
 export { rodzajSprawdzenia, zakresStopy, type IdSprawdzeniaStopy, type RodzajSprawdzeniaStopy, type SprawdzenieStopy } from './zakres.ts';

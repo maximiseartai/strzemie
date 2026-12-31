@@ -3,6 +3,7 @@ import { pl, tex, texKrotko as t } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 import { KIERUNKI_STOPY, type CzescStopy, type DaneStopy, type RozdzialStopy, type SilyStopy } from './dane.ts';
 import { nosnoscGruntu, obrot, podanyOpor, przesuw } from './grunt.ts';
+import { krokiGlebokosci, krokiSztywnosci, parametryWarstw } from './kroki-danych.ts';
 import { krokiCiezaru, krokiPodstawy } from './obciazenia.ts';
 import type { WynikStopy } from './ocena.ts';
 import { krokiOsiadania } from './osiadanie.ts';
@@ -42,6 +43,9 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
   return [
     rozdzial('dane', 'Dane i materiały', [
       kroki('Materiały', (slad) => materialyStopy(dane, obl.sytuacja, slad)),
+      ...parametryWarstw(dane),
+      { nazwa: 'Głębokość posadowienia', kroki: krokiGlebokosci(dane) },
+      { nazwa: 'Wysokość i sztywność', kroki: krokiSztywnosci(dane, podloze) },
       { nazwa: 'Ciężar stopy i gruntu', kroki: krokiCiezaru(dane, ciezar) },
     ]),
     rozdzial('obciazenia', 'Siły ze słupa', dane.zestawy.flatMap((z) => (z.sily.rodzaj === 'charakterystyczne'
@@ -104,7 +108,7 @@ function porownanie({ lico, wGlebi, trapezowe }: { lico: number; wGlebi: number;
 }
 
 const ROZDZIAL_POLA: readonly (readonly [pole: RegExp, id: RozdzialStopy['id']])[] = [
-  [/^stopa\.(glebokosc|naziom)/, 'dane'],
+  [/^(?:stopa\.(?:glebokosc|naziom|wysokosc)|grunt\.(?:stan|warstwy))/, 'dane'],
   [/^grunt\.tarcie/, 'przesuw'],
   [/^grunt/, 'grunt'],
   [/^stopa\.zbrojenie/, 'zginanie'],

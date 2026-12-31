@@ -1,4 +1,4 @@
-import { GRUNTY, RODZAJE_GRUNTU, type ProfilGruntu, type RodzajGruntu, type WarstwaGruntu } from '@strzemie/silnik';
+import { GRUNTY, KONSOLIDACJA, maTablice, nazwaStanu, odczytajZTablic, RODZAJE_GRUNTU, WILGOTNOSC, zTablic, type ProfilGruntu, type RodzajGruntu, type WarstwaGruntu } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 
@@ -37,8 +37,39 @@ const NAJWIEKSZE: Partial<Record<Nieobowiazkowa, number>> = { cu: 1000, M0: 1000
 
 const BEZ_CISNIENIA = NIEOBOWIAZKOWE.filter(({ klucz }) => klucz !== 'wodaUstabilizowana');
 
+const jakoOpcje = <T extends string>(nazwy: Readonly<Record<T, string>>) => (Object.keys(nazwy) as T[]).map((wartosc) => ({ wartosc, etykieta: nazwy[wartosc] }));
+
+const GRUPY = jakoOpcje(KONSOLIDACJA);
+
+const WILGOTNOSCI = jakoOpcje(WILGOTNOSC);
+
 function naRodzaj(warstwa: WarstwaGruntu, rodzaj: RodzajGruntu): WarstwaGruntu {
-  return GRUNTY[rodzaj].grupa === GRUNTY[warstwa.rodzaj].grupa ? { ...warstwa, rodzaj } : nowaWarstwa(rodzaj, warstwa.strop);
+  const nowa = nowaWarstwa(rodzaj, warstwa.strop);
+  const tenSamStan = GRUNTY[rodzaj].spoisty === GRUNTY[warstwa.rodzaj].spoisty && maTablice(rodzaj) && warstwa.stan !== undefined;
+  const { wodaUstabilizowana } = warstwa;
+
+  return { ...(tenSamStan ? odczytajZTablic({ ...nowa, stan: warstwa.stan }) : nowa), ...(wodaUstabilizowana === undefined ? null : { wodaUstabilizowana }) };
+}
+
+function CechaWiodaca({ warstwa, nr }: { warstwa: WarstwaGruntu; nr: number }) {
+  const { rodzaj, stan } = warstwa;
+
+  if (!maTablice(rodzaj)) return null;
+
+  const { spoisty } = GRUNTY[rodzaj];
+  const zmien = (zmiana: Partial<WarstwaGruntu>) => (u: Uklad): Uklad => zmienWarstwe(u, nr, (w) => odczytajZTablic({ ...w, ...zmiana }));
+
+  if (stan === undefined) return <ZaznacznikUkladu nazwa={spoisty ? 'Znam IL' : 'Znam ID'} wartosc={false} onZmiana={() => zmienUklad((u) => zmienWarstwe(u, nr, (w) => ({ ...nowaWarstwa(rodzaj, w.strop), ...(w.wodaUstabilizowana === undefined ? null : { wodaUstabilizowana: w.wodaUstabilizowana }) })))} />;
+
+  return (
+    <>
+      <PoleUkladu nazwa={spoisty ? 'Plastyczność IL' : 'Zagęszczenie ID'} jednostka="" krok={0.05} miejsca={2} min={spoisty ? -0.5 : 0} max={1} wartosc={stan} zmien={(u, v) => zmien({ stan: v })(u)} />
+      {spoisty
+        ? <PoleWyboruUkladu nazwa="Pochodzenie" wartosc={warstwa.konsolidacja ?? 'C'} opcje={GRUPY} onZmiana={(konsolidacja) => zmienUklad(zmien({ konsolidacja }))} />
+        : <PoleWyboruUkladu nazwa="Wilgotność" wartosc={warstwa.wilgotnosc ?? 'wilgotny'} opcje={WILGOTNOSCI} onZmiana={(wilgotnosc) => zmienUklad(zmien({ wilgotnosc }))} />}
+      <p className={css.skad}>{zTablic(warstwa) === null ? 'Parametry wpisane ręcznie.' : `${nazwaStanu(warstwa)!.replace(/^./, (z) => z.toLocaleUpperCase('pl'))}. Parametry z PN-81.`}</p>
+    </>
+  );
 }
 
 function przelacz(warstwa: WarstwaGruntu, { klucz, domyslnie }: OpisPola, tak: boolean): WarstwaGruntu {
@@ -55,6 +86,7 @@ function PolaWarstwy({ profil, nr }: { profil: ProfilGruntu; nr: number }) {
   return (
     <>
       <PoleWyboruUkladu nazwa="Rodzaj gruntu" wartosc={warstwa.rodzaj} opcje={OPCJE} onZmiana={(rodzaj) => zmienUklad((u) => zmienWarstwe(u, nr, (w) => naRodzaj(w, rodzaj)))} />
+      <CechaWiodaca warstwa={warstwa} nr={nr} />
       {nr === 0 ? null : <PoleUkladu nazwa="Od terenu" jednostka="m" krok={0.1} miejsca={2} min={od} max={dokad} wartosc={warstwa.strop} zmien={(u, strop) => ustawStrop(u, nr, strop)} />}
       <PoleUkladu nazwa="Ciężar γ" jednostka="kN/m³" krok={0.5} miejsca={1} min={5} max={30} wartosc={warstwa.ciezar} zmien={liczba('ciezar')} />
       <PoleUkladu nazwa="Kąt tarcia φ′" jednostka="°" krok={1} miejsca={1} min={1} max={50} wartosc={warstwa.fi} zmien={liczba('fi')} />

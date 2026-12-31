@@ -9,6 +9,7 @@ import { naciskWPunkcie, type Obraz } from './przestrzen.ts';
 import { KROK, podnies, poglebiaj, przesunSile, przesunSlup, rozciagnij } from './ruchy.ts';
 import { n, sciezka, useStojaca, type Px } from './skala.ts';
 import { ustaw, useStopa } from './stan.ts';
+import { SilyZeSlupa } from './SilyZeSlupa.tsx';
 import { Kolko, Uchwyt } from './Uchwyt.tsx';
 import css from './rysunek.module.css';
 import cssPlaski from './plaski.module.css';
@@ -101,6 +102,7 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
           {Math.abs(e) >= 0.005 ? <text className={css.mimosrod} x={n(X(eRys) + 10)} y={n(Y(ponad) - 12)}>e = {metry(e)} m</text> : null}
         </g>
       ) : null}
+      {policzone ? <SilyZeSlupa slup={policzone.k.obliczeniowe.slup} kierunek={k} x={X(p - c[k] / 2)} y={Y(ponad) - 4} /> : null}
       {granica !== null && odpor ? <g><path className={css.granica} data-zle={odpor.max > granica || undefined} d={`M${n(X(-a[k] / 2))} ${n(y0 + (NACISK * granica) / skalaNacisku)}H${n(X(a[k] / 2))}`} /><text className={css.opis} x={n(x0)} y={n(y0 + (NACISK * granica) / skalaNacisku + 16)} textAnchor="middle">opór {zJednostka(granica, 'nacisk')}</text></g> : null}
     </svg>
   );

@@ -31,7 +31,7 @@ interface DaneStopy {
   };
   grunt: { rodzaj: 'opor'; q; wartosc: 'obliczeniowy' | 'dopuszczalny'; tarcie? }
        | { rodzaj: 'parametry'; ciezar; ciezarPod?; fi; c; cu?; tarcie?; woda?; slabsza?: { strop; ciezar; fi; c; cu? } }
-       | { rodzaj: 'profil'; warstwy: { rodzaj; strop; ciezar; ciezarPodWoda?; fi; c; cu?; M0?; M?; wodaUstabilizowana? }[]; woda?; tarcie? };   // M0 i M w MPa
+       | { rodzaj: 'profil'; warstwy: { rodzaj; strop; ciezar; ciezarPodWoda?; fi; c; cu?; M0?; M?; wodaUstabilizowana?; stan?; konsolidacja?; wilgotnosc? }[]; woda?; tarcie? };   // M0 i M w MPa
   zestawy: ZestawSilStopy[];
   beton; stal; ciezar; kruszywo; parametry; wspolczynniki; opcje;
 }
@@ -47,6 +47,7 @@ interface ZestawSilStopy {
 - **Posadzka** zawsze waży na stopie. Opór gruntu podnosi tylko ta, która leży na stałe z obu stron. Zmienna oporu nie podnosi i nie trzyma stopy przed przesuwem ani obrotem. W starym zapisie brak pola znaczy „nie wiadomo”, więc opór wychodzi mniejszy niż dawniej, a uwaga podaje obie liczby.
 - **Grunt ma jeden model** (`podloze.ts`): warstwy, a w nich naprężenie całkowite i ciśnienie wody na każdej głębokości. Naprężenie efektywne to ich różnica. Parametry bez warstw zamieniają się na ten sam model, więc opór pod stopą i pod każdą głębszą warstwą liczy jedna funkcja.
 - **Woda pod ciśnieniem** należy do warstwy, z której wypływa: jej strop to zwierciadło nawiercone, a `wodaUstabilizowana` poziom, do którego się podnosi. W warstwie nad nią ciśnienie zmienia się liniowo, więc przepływ w górę sam zmniejsza ciężar gruntu.
+- **Cecha wiodąca.** `stan` to I_D gruntu sypkiego albo I_L spoistego. `odczytajZTablic` wpisuje z niego do warstwy ciężary, φ, c i moduły (`z-tablic.ts`). Liczby zapisują się w dokumencie, więc każdą można zmienić ręcznie, a program pozna, że nie jest już z tablicy.
 - **Głębsze warstwy** sprawdza się do dwóch szerokości pod spodem. O tych niżej mówi uwaga. Nacisk rozchodzi się tak jak w gruncie spoistym, gdy choć jedna warstwa po drodze jest spoista.
 - **Ława** to pasek ściany o długości 1 m: `L = 1`, słup `L = 1000`. Ten sam kod, bez przebicia i bez kierunku L, a B′/L′ jest w niej zerem.
 
@@ -111,6 +112,10 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | Fundament zastępczy: b = h/4, a głębiej niż bok h/3, w gruncie sypkim h/3 i 2h/3 | metoda z PN-81/B-03020 | z materiałów uczelni. Opór liczy ta sama funkcja co pod stopą |
 | Głębsze warstwy do 2B pod spodem | zasada z zajęć | norma nie podaje głębokości |
 | Wyparcie dna wykopu, 1,0 i 0,9 | EC7, 10.2 i tabl. A.15 | norma |
+| Parametry z I_D i I_L | PN-81/B-03020, tabl. 1 do 3, rys. 3 do 7 | krzywe odczytane z rysunków śledzeniem linii, co 0,05, z dokładnością do 0,3 kPa i 0,5 MPa. Norma podaje φ i c dla naprężeń całkowitych, a na zajęciach przyjmuje się je jako φ′ i c′: mówi o tym uwaga |
+| Ciężar pod wodą, (1 − n)(ρ_s − ρ_w)g | mechanika | porowatość z wiersza „mokre” tej samej tablicy |
+| Głębokość: przemarzanie tylko w gruntach wysadzinowych | EC7, 6.4(2) | norma. Strefy i najmniejsze 0,5 m są z PN-81/B-03020, 2.2.2 |
+| Wysokość 0,8 do 0,9 wysięgu, h/B ≥ 1/7, K ≤ 1 | zasady z zajęć | stoją w krokach i w uwadze, a nie w warunkach, bo o wysokości decyduje przebicie |
 | Osiadanie: suma warstewek, z obciążeniem wtórnym i modułem M | PN-81/B-03020, 3.5 | norma wycofana, ale jej metody uczy się na zajęciach |
 | Zasięg osiadania, 20% naprężenia pierwotnego | EC7, 6.6.2(6) | norma. Do spągu miękkiej warstwy nad co najmniej dwa razy sztywniejszą: PN-81, 3.5.3 |
 | Rozkład nacisku pod stopą | średnia z rozwiązania Boussinesqa pod całą podstawą | wzór zamknięty, sprawdzony całkowaniem |
@@ -120,7 +125,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | Obrót 1,1 / 0,9 / 1,5 | EQU, zał. A | z drugiej ręki: [InterSoft][a] |
 | Mimośród od wszystkich obciążeń do 1/3 | EC7, 6.5.4 | norma nie zabrania dalej, tylko każe uważać. Warunek dla dwóch kierunków naraz, √(u² + w²) ≤ 1/3, to praktyka niemiecka, **niepotwierdzona** |
 | Rdzeń od samych stałych | zasada z [Olsztyna][o] | nie z normy, można wyłączyć |
-| Rdzeń od stałych i zmiennych | zasada z zajęć | nie z normy, ostrzejsza niż 1/3, można włączyć |
+| Rdzeń od stałych i zmiennych | zasada z zajęć, w PN-81 2.3b i 2.3d | nie z Eurokodu, ostrzejsza niż 1/3, można włączyć |
 | Wspornik 0,15 za licem, z = 0,9d | EC2, 9.8.2.2(3) | [Olsztyn][s], [Wrocław][w], [JRC][j] |
 | Zakotwienie od h/2 | EC2, 9.8.2.2(5) | [JRC][j] |
 | Pręty przy ścinaniu | EC2, 6.2.2(1), rys. 6.3 | liczą się tylko te, które sięgają l_bd + d za przekrój, razem z zagięciem. Ta sama funkcja co w belce |

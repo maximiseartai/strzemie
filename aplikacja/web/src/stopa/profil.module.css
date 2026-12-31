@@ -43,6 +43,9 @@
 .przelacznik[aria-expanded='true'] > svg:last-child {
   transform: rotate(180deg);
 }
+.skad {
+  color: var(--tekst-2);
+}
 .zasieg {
   color: var(--tekst-2);
   font-family: var(--kroj-waski);

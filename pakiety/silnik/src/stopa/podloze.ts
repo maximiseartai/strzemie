@@ -125,7 +125,7 @@ export function cisnienieWody(podloze: Podloze, z: number): number {
 
 export const naprezenieEfektywne = (podloze: Podloze, z: number): number => naprezenieCalkowite(podloze, z) - cisnienieWody(podloze, z);
 
-export const numerWarstwyPod = ({ warstwy }: Podloze, z: number): number => Math.max(0, warstwy.findLastIndex(({ strop }) => strop <= z + NA_GRANICY));
+export const numerWarstwyPod = ({ warstwy }: { readonly warstwy: readonly Pick<WarstwaPodloza, 'strop'>[] }, z: number): number => Math.max(0, warstwy.findLastIndex(({ strop }) => strop <= z + NA_GRANICY));
 
 export function czesciNadkladu({ odcinki }: Podloze, z: number): { readonly ciezar: number; readonly h: number }[] {
   return odcinki.flatMap(({ od, ciezar }, i) => {

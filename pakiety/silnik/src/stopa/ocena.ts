@@ -9,6 +9,9 @@ import { przebicieStopy, type PrzebicieStopy } from './przebicie.ts';
 import { uwagiPrzemarzania } from './przemarzanie.ts';
 import { cm2, KIERUNKI_PRACY, podparcia, pretyStopy, type PretyKierunku } from './przekroje.ts';
 import { numerWarstwyPod, podlozeStopy } from './podloze.ts';
+import { NAJCIENSZA_PODSTAWA } from './kroki-danych.ts';
+import { GRUNTY, type WarstwaGruntu } from './profil.ts';
+import { maTablice, parametryZTablic, zTablic } from './z-tablic.ts';
 import { nazwaWarstwy, nosnoscNajgorsza, warstwyGlebiej, type NosnoscWarstwy } from './slabsza.ts';
 import { osiadanieStopy, type OsiadanieStopy } from './osiadanie.ts';
 import { wyparcieDna, type WyparcieDna } from './wyparcie.ts';
@@ -272,7 +275,7 @@ function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
   if (gora > 0) dodaj('informacja', 'stopa.zbrojenie', `Część stopy odrywa się od gruntu i wisi na słupie. Górę rozciąga moment ${pl(gora, 1)} kNm, a górnych prętów program nie dobiera.`);
   if (!znaGlebiej(grunt)) dodaj('informacja', 'grunt.slabsza', SLABSZA_WARSTWA.tresc);
   if (grunt.rodzaj === 'profil' && w.grunt.warstwaBezModulu !== null) dodaj('informacja', 'grunt.M0', `Osiadania nie policzono, bo ${w.grunt.warstwaBezModulu.toLocaleLowerCase('pl')} nie ma modułu M₀.`);
-  uwagi.push(...uwagiPrzemarzania(stopa.glebokosc, stopa.przemarzanie), ...uwagiObciazeniaTerenu(dane, w));
+  uwagi.push(...uwagiPrzemarzania(stopa.glebokosc, stopa.przemarzanie, jestWysadzinowy(dane)), ...uwagiProfilu(dane), ...uwagiObciazeniaTerenu(dane, w));
 
   const { wartosc } = w.grunt.rdzenZeZmiennymi;
 
@@ -281,9 +284,41 @@ function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
   const h = wysokosc(stopa);
   if (stopa.rodzaj === 'stopa' && Math.max(L, B) > 2.5 * Math.min(L, B)) dodaj('informacja', 'stopa.stopnie', 'Stopa jest bardzo wydłużona i pracuje prawie jak belka. Odpór gruntu może się różnić od liniowego.');
   const wysieg = Math.max(0, ...(['L', 'B'] as const).map((q) => w.zginanie[q]?.wspornik.dlugosc ?? 0));
+
+  if (h < NAJCIENSZA_PODSTAWA * (stopa.rodzaj === 'lawa' ? B : Math.max(L, B)) && wysieg <= 2.5 * h) dodaj('informacja', 'stopa.wysokosc', 'Stopa ma mniej niż 1/7 swojego boku wysokości. Na zajęciach uznaje się ją wtedy za podatną, a nacisk pod nią za nieliniowy.');
   if (wysieg > 2.5 * h) dodaj('ostrzezenie', 'stopa.stopnie', `Stopa jest cienka: wspornik ma ${pl(wysieg / h, 1)} jej wysokości. Ugnie się i nacisk nie będzie liniowy. Podwyższ ją.`);
   return uwagi;
 }
+
+const podStopa = ({ grunt, stopa }: DaneStopy): WarstwaGruntu | null => (grunt.rodzaj === 'profil' ? grunt.warstwy[numerWarstwyPod({ warstwy: grunt.warstwy }, stopa.glebokosc)]! : null);
+
+function jestWysadzinowy(dane: DaneStopy): boolean {
+  const warstwa = podStopa(dane);
+
+  return warstwa === null || GRUNTY[warstwa.rodzaj].spoisty || warstwa.rodzaj === 'piasekPylasty' || warstwa.rodzaj === 'nasyp';
+}
+
+function uwagiProfilu(dane: DaneStopy): Uwaga[] {
+  const { grunt, stopa } = dane;
+  const warstwa = podStopa(dane);
+  const uwagi: Uwaga[] = [];
+
+  if (grunt.rodzaj !== 'opor' && grunt.woda !== undefined && grunt.woda < stopa.glebokosc) uwagi.push({ poziom: 'informacja', pole: 'stopa.glebokosc', tresc: 'Spód leży poniżej wody, więc wykop trzeba odwodnić.' });
+
+  if (grunt.rodzaj !== 'profil' || warstwa === null) return uwagi;
+
+  if (!NOSNE.has(GRUNTY[warstwa.rodzaj].grupa)) uwagi.push({ poziom: 'ostrzezenie', pole: 'grunt.warstwy', tresc: `Pod stopą leży ${GRUNTY[warstwa.rodzaj].nazwa.toLocaleLowerCase('pl')}. Takiego gruntu nie obciąża się bez wymiany albo wzmocnienia. Posadów stopę głębiej.` });
+
+  const pozaWykresem = grunt.warstwy.filter(({ rodzaj, stan }) => stan !== undefined && maTablice(rodzaj) && parametryZTablic({ rodzaj, stan }) === null);
+
+  for (const { rodzaj } of pozaWykresem) uwagi.push({ poziom: 'ostrzezenie', pole: 'grunt.stan', tresc: `${GRUNTY[rodzaj].nazwa} jest w stanie, którego nie ma na wykresach PN-81. Takie parametry trzeba zbadać.` });
+
+  if (grunt.warstwy.some((w) => zTablic(w) !== null)) uwagi.push({ poziom: 'informacja', pole: 'grunt.stan', tresc: 'Parametry są z wykresów PN-81, a nie z badań. Norma podaje tam φ i c dla naprężeń całkowitych, a na zajęciach przyjmuje się je jako φ′ i c′. Prawdziwy projekt wymaga badań gruntu.' });
+
+  return uwagi;
+}
+
+const NOSNE: ReadonlySet<string> = new Set(['zwirowy', 'piaszczysty', 'pylasty', 'gliniasty', 'ilasty']);
 
 function uwagiObciazeniaTerenu(dane: DaneStopy, { grunt, kombinacje }: BezListy): Uwaga[] {
   const { naziom = 0 } = dane.stopa;

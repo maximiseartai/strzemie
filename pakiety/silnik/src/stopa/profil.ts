@@ -56,6 +56,9 @@ export const zWarstwaGruntu = z.object({
   M0: dodatnia.optional(),
   M: dodatnia.optional(),
   wodaUstabilizowana: z.number().optional(),
+  stan: z.number().min(-1).max(1.5).optional(),
+  konsolidacja: z.enum(['A', 'B', 'C', 'D']).optional(),
+  wilgotnosc: z.enum(['maloWilgotny', 'wilgotny', 'mokry']).optional(),
 });
 
 export type WarstwaGruntu = z.infer<typeof zWarstwaGruntu>;
