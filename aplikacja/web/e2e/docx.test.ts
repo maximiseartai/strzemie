@@ -29,18 +29,17 @@ const EMU_NA_MM = 36_000;
 
 async function coNaObrazie(page: Page, png: Uint8Array): Promise<{ readonly szerokosc: number; readonly kolorow: number }> {
   return page.evaluate(async (bajty) => {
-    const obraz = await createImageBitmap(new Blob([new Uint8Array(bajty)], { type: 'image/png' }));
+    const obraz = await createImageBitmap(await (await fetch(`data:image/png;base64,${bajty}`)).blob());
     const plotno = new OffscreenCanvas(obraz.width, obraz.height);
     const pedzel = plotno.getContext('2d')!;
     pedzel.drawImage(obraz, 0, 0);
     const piksele = new Uint32Array(pedzel.getImageData(0, 0, obraz.width, obraz.height).data.buffer);
 
     return { szerokosc: obraz.width, kolorow: new Set(piksele).size };
-  }, [...png]);
+  }, Buffer.from(png).toString('base64'));
 }
 
-test('opis stropu w Wordzie: tabele i wzory są prawdziwe, a rysunki ostre i niepuste', async ({ page }) => {
-  test.slow();
+async function samoZebro(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Strop', exact: true }).click();
 
@@ -50,15 +49,27 @@ test('opis stropu w Wordzie: tabele i wzory są prawdziwe, a rysunki ostre i nie
   await okno.getByRole('button', { name: 'Pozycje' }).click();
 
   for (const nazwa of ['Poz. 1. Płyta stropu', 'Poz. 3. Podciąg', 'Poz. 4. Słup', 'Poz. 5. Stopa']) await page.getByRole('checkbox', { name: nazwa }).uncheck();
+
+  return okno;
+}
+
+test('opis stropu w Wordzie: tabele i wzory są prawdziwe', async ({ page }) => {
+  await samoZebro(page);
   await page.getByRole('button', { name: 'Pełne kroki' }).click();
   await page.keyboard.press('Escape');
 
-  const { nazwa, dokument, obraz } = await pobierz(page);
+  const { nazwa, dokument } = await pobierz(page);
   expect(nazwa).toBe('Strop hali.docx');
   expect(dokument).toContain('Poz. 2. Żebro');
   expect(dokument).not.toContain('Poz. 3. Podciąg spełnia');
   expect(dokument.match(/<w:tbl>/g)!.length).toBeGreaterThan(5);
   expect(dokument.match(/<m:oMathPara>/g)!.length).toBeGreaterThan(50);
+});
+
+test('opis stropu w Wordzie: rysunki są ostre i niepuste', async ({ page }) => {
+  const okno = await samoZebro(page);
+  await page.keyboard.press('Escape');
+  const { dokument, obraz } = await pobierz(page);
 
   const szerokosci = [...dokument.matchAll(/<wp:extent cx="(\d+)"/g)].map(([, cx]) => Number(cx) / EMU_NA_MM);
   expect(szerokosci.length).toBeGreaterThan(3);
