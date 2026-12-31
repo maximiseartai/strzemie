@@ -60,14 +60,15 @@ function suma(dlug: Dlug): number {
   return [...dlug.values()].flatMap((reguly) => [...reguly.values()]).reduce((razem, liczba) => razem + liczba, 0);
 }
 
-function zakoncz(bledy: number, pomyslnie: string): never {
+function zakoncz(bledy: number, pomyslnie: string): void {
   if (bledy > 0) {
     console.error(`\nLint: ${bledy} miejsc do poprawy. Gdzie wpisać powód zamiast komentarza: AGENTS.md.`);
-    process.exit(1);
+    process.exitCode = 1;
+
+    return;
   }
 
   console.log(pomyslnie);
-  process.exit(0);
 }
 
 ustapEkranowi();
@@ -88,7 +89,7 @@ const bezwzgledne = zliczUwagi(uwagi.filter(({ regula }) => NIGDY_W_DLUGU.includ
 
 const podstawa = wczytajPodstawe();
 
-if (process.argv.includes('--zapisz')) {
+function zapiszNowyDlug(): void {
   const nieDoZapisania = przekroczenia(bezwzgledne, new Map());
 
   const wieksze = podstawa === undefined ? [] : podwyzszenia(stan, podstawa).filter(({ regula }) => !NIGDY_W_DLUGU.includes(regula));
@@ -106,35 +107,40 @@ if (process.argv.includes('--zapisz')) {
   zakoncz(nieDoZapisania.length + wieksze.length, `Dług zapisany: ${uwagi.length} uwag w ${stan.size} plikach.`);
 }
 
-const zapisany: Dlug = existsSync(PLIK_DLUGU) ? wczytajDlug(readFileSync(PLIK_DLUGU, 'utf8')) : new Map();
+function porownajZDlugiem(): void {
+  const zapisany: Dlug = existsSync(PLIK_DLUGU) ? wczytajDlug(readFileSync(PLIK_DLUGU, 'utf8')) : new Map();
 
-const dozwolony: Dlug = new Map(
-  [...zapisany].map(([plik, reguly]) => [plik, new Map([...reguly].filter(([regula]) => !NIGDY_W_DLUGU.includes(regula)))]),
-);
+  const dozwolony: Dlug = new Map(
+    [...zapisany].map(([plik, reguly]) => [plik, new Map([...reguly].filter(([regula]) => !NIGDY_W_DLUGU.includes(regula)))]),
+  );
 
-const nadDlug = przekroczenia(stan, dozwolony);
+  const nadDlug = przekroczenia(stan, dozwolony);
 
-wypiszPrzekroczenia(nadDlug, uwagi);
+  wypiszPrzekroczenia(nadDlug, uwagi);
 
-const podniesione = podstawa === undefined ? [] : podwyzszenia(zapisany, podstawa);
+  const podniesione = podstawa === undefined ? [] : podwyzszenia(zapisany, podstawa);
 
-for (const { plik, regula, jest, wolno } of podniesione) {
-  wypisz(`${PLIK_DLUGU}: dług może tylko maleć`, [`${plik}: ${regula}, zapisano ${jest}, a wcześniej było ${wolno}`]);
+  for (const { plik, regula, jest, wolno } of podniesione) {
+    wypisz(`${PLIK_DLUGU}: dług może tylko maleć`, [`${plik}: ${regula}, zapisano ${jest}, a wcześniej było ${wolno}`]);
+  }
+
+  const obecne = new Set(pliki);
+
+  const martwe = [...zapisany.keys()].filter((plik) => !obecne.has(plik));
+
+  if (martwe.length > 0) {
+    wypisz(`${PLIK_DLUGU}: tych plików już nie ma. Uruchom npm run lint:dlug.`, martwe);
+  }
+
+  if (zmienione === null && suma(stan) < suma(zapisany)) {
+    console.log(`Dług zmalał o ${suma(zapisany) - suma(stan)}. Zapisz to: npm run lint:dlug.`);
+  }
+
+  zakoncz(
+    nadDlug.length + podniesione.length + martwe.length,
+    zmienione === null ? `Lint: ${pliki.length} plików, dług ${uwagi.length} uwag w ${stan.size} plikach.` : `Lint: zmienionych plików ${doOxlinta.length}. Pozostałe sprawdza bramka.`,
+  );
 }
 
-const obecne = new Set(pliki);
-
-const martwe = [...zapisany.keys()].filter((plik) => !obecne.has(plik));
-
-if (martwe.length > 0) {
-  wypisz(`${PLIK_DLUGU}: tych plików już nie ma. Uruchom npm run lint:dlug.`, martwe);
-}
-
-if (zmienione === null && suma(stan) < suma(zapisany)) {
-  console.log(`Dług zmalał o ${suma(zapisany) - suma(stan)}. Zapisz to: npm run lint:dlug.`);
-}
-
-zakoncz(
-  nadDlug.length + podniesione.length + martwe.length,
-  zmienione === null ? `Lint: ${pliki.length} plików, dług ${uwagi.length} uwag w ${stan.size} plikach.` : `Lint: zmienionych plików ${doOxlinta.length}. Pozostałe sprawdza bramka.`,
-);
+if (process.argv.includes('--zapisz')) zapiszNowyDlug();
+else porownajZDlugiem();

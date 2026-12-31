@@ -125,6 +125,7 @@
         ]
       }
     ],
+    "unicorn/no-process-exit": "error",
     "unicorn/require-post-message-target-origin": "off"
   },
   "overrides": [

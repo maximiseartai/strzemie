@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { beforeEach, expect, it } from 'vitest';
 
+import { przebiegCommita, type PrzebiegZListy } from '../ci/lista-przebiegow.ts';
 import { LimitWyczerpany, pytajacy } from '../ci/pytaj.ts';
 
 const BEZ_LIMITU = ['HTTP/2.0 403 Forbidden', 'Access-Control-Expose-Headers: ETag, X-RateLimit-Reset', 'X-Ratelimit-Remaining: 0', 'X-Ratelimit-Reset: 900', '', '{"message":"API rate limit exceeded"}'].join('\r\n');
@@ -65,4 +66,23 @@ it('po wyczerpaniu limitu nikt nie pyta, dopóki GitHub go nie odnowi', async ()
 it('inna odmowa mówi, o co pytano i co odpowiedział GitHub', async () => {
   github = 'HTTP/2.0 404 Not Found\r\n\r\n{"message":"Not Found"}';
   await expect(agent()('runs/7')).rejects.toThrow(/404 na runs\/7.*Not Found/u);
+});
+
+it('gdy jeden agent właśnie odświeża odpowiedź, reszta bierze poprzednią, zamiast pytać razem z nim', async () => {
+  await agent()('runs/1');
+  zegar = 60_000;
+  github = odpowiedz('{"status":"completed"}');
+  const naraz = await Promise.all(Array.from({ length: 20 }, () => agent()('runs/1')));
+  expect(wyslane).toHaveLength(2);
+  expect(naraz.filter((tresc) => tresc.includes('completed'))).toHaveLength(1);
+  expect(await agent()('runs/1')).toContain('completed');
+});
+
+const przebieg = (nr: number) => ({ id: nr, status: 'completed', html_url: `https://example.com/${nr}`, path: '.github/workflows/zdalnie.yml', head_sha: `sha${nr}`, head_branch: `zdalnie/${nr}` }) satisfies PrzebiegZListy;
+
+it('dwudziestu agentów czeka na dwadzieścia przebiegów, a do GitHuba idzie jedno pytanie o wspólną listę', async () => {
+  github = odpowiedz(JSON.stringify({ workflow_runs: Array.from({ length: 20 }, (_, nr) => przebieg(nr)) }));
+
+  for (let nr = 0; nr < 20; nr++) expect(await przebiegCommita({ sha: `sha${nr}`, plik: '.github/workflows/zdalnie.yml' }, agent())).toMatchObject({ id: nr });
+  expect(wyslane).toHaveLength(1);
 });
