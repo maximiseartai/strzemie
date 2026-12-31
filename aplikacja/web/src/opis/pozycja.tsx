@@ -24,7 +24,7 @@ import { najgorszyKierunek, type Kierunek } from '../slup/wynik.ts';
 import type { SlupNadStopa } from '../stan/uklad.ts';
 import { PRZYKLADOWY_SLUP } from '../stopa/slowa.ts';
 import { jednakoweMomenty } from '../teczka/momenty.ts';
-import { pominieteZSilami, type MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
+import { jestSilaPodluzna, OPIS_SILY_PODLUZNEJ, pominieteZSilami, type MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
 import { tytulPozycji, type PolkaKartki, type PozycjaKartki, type WierszListy } from './kartka.ts';
 import { otulinaPozycji, TabelaOtuliny } from './Otulina.tsx';
 import { bezPowtorzen, krokiDzialu, krokiWarunkow, krokiZNaglowkiem, type BezPowtorzen } from './kroki.tsx';
@@ -326,7 +326,7 @@ const wspolnaNazwa = ([pierwsza, ...reszta]: readonly string[]): string => {
 
 function TabelaWymiarowania({ miejsca, plyta, zapisLiter }: { miejsca: readonly MiejsceZbrojenia[]; plyta: boolean; zapisLiter: Zapis }) {
   const pole = plyta ? 'cm²/m' : 'cm²';
-  const zSila = miejsca.some(({ w }) => Math.abs(w.NEd ?? 0) > 0.05);
+  const zSila = jestSilaPodluzna(miejsca.map(({ w }) => w));
 
   return (
     <div>
@@ -339,7 +339,7 @@ function TabelaWymiarowania({ miejsca, plyta, zapisLiter }: { miejsca: readonly 
           ))}
         </tbody>
       </table>
-      {zSila ? <p className={notka.dopisek}>Siła podłużna jest z tej samej kombinacji co moment. Dodatnia rozciąga i dokłada prętów, ujemna ściska i ich ujmuje.</p> : null}
+      {zSila ? <p className={notka.dopisek}>{OPIS_SILY_PODLUZNEJ}</p> : null}
     </div>
   );
 }

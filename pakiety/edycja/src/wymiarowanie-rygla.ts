@@ -4,6 +4,12 @@ import { dlugoscCiagu, pret } from './uklad.ts';
 
 export const DZIAL_WYMIAROWANIA = 'wymiarowanie';
 
+export const OPIS_SILY_PODLUZNEJ = 'Siła podłużna jest z tej samej kombinacji co moment. Dodatnia rozciąga i dokłada prętów, ujemna ściska i ich ujmuje.';
+
+const NIEWIDOCZNA_SILA_KN = 0.05;
+
+export const jestSilaPodluzna = (wiersze: readonly (Partial<Pick<SilyWMiejscu, 'NEd'>> | null | undefined)[]): boolean => wiersze.some((w) => Math.abs(w?.NEd ?? 0) > NIEWIDOCZNA_SILA_KN);
+
 export interface MiejsceZSilami extends MiejsceWymiarowania {
   readonly sily: SilyWMiejscu;
 }
