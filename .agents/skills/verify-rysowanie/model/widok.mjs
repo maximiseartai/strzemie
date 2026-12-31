@@ -1,23 +1,18 @@
-const SZKODY = {
-  samo: 'KŁOPOT: węzeł jedzie za kursorem, choć nikt go nie trzyma',
-  mimoEsc: 'KŁOPOT: siła staje mimo Esc',
-  inneNarzedzie: 'KŁOPOT: zamiast podpór pojawiają się przeguby',
-  drugiPret: 'KŁOPOT: z jednego pręta robią się dwa',
-};
+const KLOPOT = 'KŁOPOT: obietnica złamana';
 
 export const title = 'Rysuję ramę: węzeł, pręt, podpora, siła, liczba';
 
 export const colors = { Pręty: 'blue', Podpory: 'teal', Siła: 'orange', Gotowe: 'purple', Kłopot: 'pink' };
 
-export function state({ szkoda, reka, mysz, pole, narzedzie, pioro, dok }) {
-  if (szkoda !== 'nic') return SZKODY[szkoda];
-  if (reka.co === 'rzecz') return mysz ? 'Trzymasz węzeł' : 'Przycisk puszczony w innym oknie';
-  if (pole.co === 'wartosc') return 'Wpisujesz wartość siły';
-  if (pole.co === 'dlugosc') return mysz ? 'Wpisujesz długość, ciągnąc pręt' : 'Pręt już stoi, a pole długości nadal czeka';
-  if (reka.odwolana) return 'Esc, przycisk nadal wciśnięty';
-  if (reka.co === 'maluje') return reka.czym === narzedzie ? 'Przeciągasz po węzłach' : 'Inne narzędzie, przycisk nadal wciśnięty';
-  if (reka.co === 'stawia') return 'Celujesz siłą';
-  if (narzedzie === 'pret') return pioro || reka.co === 'pret' ? 'Pręt idzie za kursorem' : dok.prety ? 'Pręty stoją' : 'Pusta kartka, pióro w ręku';
+const TRZYMANE = { rzecz: 'Trzymasz węzeł', maluje: 'Przeciągasz podporę po węzłach', stawia: 'Celujesz siłą', pret: 'Pręt idzie za kursorem' };
+
+const WPISYWANE = { wartosc: 'Wpisujesz wartość siły', dlugosc: 'Wpisujesz długość pręta' };
+
+export function state({ szkoda, reka, pole, narzedzie, pioro, dok }) {
+  if (szkoda !== 'nic') return KLOPOT;
+  if (pole.co !== 'brak') return WPISYWANE[pole.co];
+  if (reka.co !== 'nic') return TRZYMANE[reka.co];
+  if (narzedzie === 'pret') return pioro ? TRZYMANE.pret : dok.prety ? 'Pręty stoją' : 'Pusta kartka, pióro w ręku';
   if (narzedzie === 'podpora') return dok.stanelo === 'podpora' ? 'Podpory stoją' : 'Pręty stoją';
 
   return { podpora: 'Podpory stoją', sila: 'Siła stoi i ma 10 kN' }[dok.stanelo] ?? 'Rama gotowa';
@@ -26,45 +21,36 @@ export function state({ szkoda, reka, mysz, pole, narzedzie, pioro, dok }) {
 const GRUPA = {
   'Pusta kartka, pióro w ręku': 'Pręty',
   'Pręt idzie za kursorem': 'Pręty',
-  'Wpisujesz długość, ciągnąc pręt': 'Pręty',
-  'Pręt już stoi, a pole długości nadal czeka': 'Pręty',
+  'Wpisujesz długość pręta': 'Pręty',
   'Pręty stoją': 'Pręty',
-  'Przeciągasz po węzłach': 'Podpory',
-  'Inne narzędzie, przycisk nadal wciśnięty': 'Podpory',
+  'Przeciągasz podporę po węzłach': 'Podpory',
   'Podpory stoją': 'Podpory',
   'Celujesz siłą': 'Siła',
-  'Esc, przycisk nadal wciśnięty': 'Siła',
   'Siła stoi i ma 10 kN': 'Siła',
   'Wpisujesz wartość siły': 'Siła',
   'Rama gotowa': 'Gotowe',
   'Trzymasz węzeł': 'Gotowe',
-  'Przycisk puszczony w innym oknie': 'Gotowe',
 };
 
 export const group = (v) => GRUPA[state(v)] ?? 'Kłopot';
 
+const ODWOLUJE = 'Esc albo przejście do innego okna: wraca, jak było';
+
 const STRZALKI = {
-  'Pusta kartka, pióro w ręku': { 'Pręt idzie za kursorem': 'klikasz pierwszy węzeł' },
-  'Pręt idzie za kursorem': {
-    'Wpisujesz długość, ciągnąc pręt': 'piszesz cyfrę, trzymając przycisk',
-    'Pręty stoją': 'puszczasz przycisk w drugim węźle',
-  },
-  'Wpisujesz długość, ciągnąc pręt': { 'Pręt już stoi, a pole długości nadal czeka': 'puszczasz przycisk' },
-  'Pręt już stoi, a pole długości nadal czeka': { [SZKODY.drugiPret]: 'Enter' },
-  'Pręty stoją': { 'Pręt idzie za kursorem': 'klikasz następny węzeł', 'Przeciągasz po węzłach': 'wybierasz Podporę i wciskasz na węźle' },
-  'Przeciągasz po węzłach': { 'Podpory stoją': 'puszczasz', 'Inne narzędzie, przycisk nadal wciśnięty': 'naciskasz S' },
-  'Inne narzędzie, przycisk nadal wciśnięty': { [SZKODY.inneNarzedzie]: 'przeciągasz przez następny węzeł' },
-  'Podpory stoją': { 'Celujesz siłą': 'wybierasz Siłę i wciskasz na ryglu' },
-  'Celujesz siłą': { 'Siła stoi i ma 10 kN': 'puszczasz', 'Esc, przycisk nadal wciśnięty': 'Esc' },
-  'Esc, przycisk nadal wciśnięty': { [SZKODY.mimoEsc]: 'puszczasz' },
-  'Siła stoi i ma 10 kN': { 'Wpisujesz wartość siły': 'piszesz cyfrę' },
-  'Wpisujesz wartość siły': { 'Rama gotowa': 'Enter' },
+  'Pusta kartka, pióro w ręku': { 'Pręt idzie za kursorem': 'klikasz albo ciągniesz' },
+  'Pręt idzie za kursorem': { 'Wpisujesz długość pręta': 'piszesz cyfrę', 'Pręty stoją': 'puszczasz w drugim węźle', 'Pusta kartka, pióro w ręku': ODWOLUJE },
+  'Wpisujesz długość pręta': { 'Pręt idzie za kursorem': 'Enter albo klik: stoi jeden pręt' },
+  'Pręty stoją': { 'Pręt idzie za kursorem': 'klikasz następny węzeł', 'Przeciągasz podporę po węzłach': 'wciskasz Podporę na węźle' },
+  'Przeciągasz podporę po węzłach': { 'Podpory stoją': 'puszczasz', 'Pręty stoją': ODWOLUJE },
+  'Podpory stoją': { 'Celujesz siłą': 'wciskasz Siłę na ryglu', 'Przeciągasz podporę po węzłach': 'wciskasz na następnym węźle' },
+  'Celujesz siłą': { 'Siła stoi i ma 10 kN': 'puszczasz', 'Podpory stoją': ODWOLUJE },
+  'Siła stoi i ma 10 kN': { 'Wpisujesz wartość siły': 'piszesz cyfrę', 'Celujesz siłą': 'wciskasz na następnym ryglu' },
+  'Wpisujesz wartość siły': { 'Rama gotowa': 'Enter', 'Siła stoi i ma 10 kN': 'Esc' },
   'Rama gotowa': { 'Trzymasz węzeł': 'chwytasz węzeł, żeby go poprawić' },
-  'Trzymasz węzeł': { 'Rama gotowa': 'puszczasz', 'Przycisk puszczony w innym oknie': 'przechodzisz do innego okna i tam puszczasz' },
-  'Przycisk puszczony w innym oknie': { [SZKODY.samo]: 'wracasz i ruszasz myszą' },
+  'Trzymasz węzeł': { 'Rama gotowa': 'puszczasz, a Esc odkłada na miejsce' },
 };
 
-const W_MIEJSCU = { Ruszasz: 'ruszasz myszą', Puszczasz: 'puszczasz przycisk', WybieraszNarzedzie: 'wybierasz narzędzie', Wciskasz: 'wciskasz przycisk', WciskaszEsc: 'Esc' };
+const W_MIEJSCU = { Ruszasz: 'ruszasz myszą' };
 
 export function step(zdarzenie, z, na) {
   const [skad, dokad] = [state(z), state(na)];

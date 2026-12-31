@@ -6,8 +6,6 @@ import { join } from 'node:path';
 
 import { znajdzNarzedzia } from '../../../../narzedzia/modele/tlc.ts';
 
-const NAJGLEBIEJ = 9;
-
 type Wartosc = string | number | boolean | { [pole: string]: Wartosc };
 
 interface Stan {
@@ -18,11 +16,10 @@ interface Stan {
   readonly pioro: boolean;
   readonly domkniety: boolean;
   readonly wybrane: string;
-  readonly reka: { readonly co: string; readonly czym: string; readonly ruszyl: boolean; readonly ciag: boolean; readonly odwolana: boolean };
+  readonly reka: { readonly co: string; readonly czym: string; readonly ruszyl: boolean; readonly ciag: boolean };
   readonly krok: boolean;
-  readonly pole: { readonly co: string; readonly wpisane: boolean; readonly wGescie: boolean };
-  readonly dok: { readonly prety: boolean; readonly stanelo: string; readonly agent: boolean; readonly tresc: number };
-  readonly szkoda: string;
+  readonly pole: { readonly co: string; readonly wpisane: boolean };
+  readonly dok: { readonly prety: boolean; readonly stanelo: string; readonly agent: boolean; readonly tresc: number; readonly usunieta: boolean };
 }
 
 interface Krok {
@@ -43,11 +40,10 @@ const naJson = (tla: string): Record<string, Wartosc> =>
 function graf(java: string, jar: string): string {
   const katalog = mkdtempSync(join(tmpdir(), 'strzemie-drogi-'));
   const zrodlo = (plik: string): string => readFileSync(join(import.meta.dirname, plik), 'utf8');
-  const konfiguracja = zrodlo('Rysowanie-szeroko.cfg').replaceAll(/^(?:INVARIANT|VIEW) .*$/gm, '');
+  const konfiguracja = zrodlo('Rysowanie-szeroko.cfg').replaceAll(/^INVARIANT .*$/gm, '');
   writeFileSync(join(katalog, 'Rysowanie.tla'), zrodlo('Rysowanie.tla'));
-  writeFileSync(join(katalog, 'Drogi.tla'), `---- MODULE Drogi ----\nEXTENDS Rysowanie, TLC\nPlytko == TLCGet("level") < ${NAJGLEBIEJ}\n====\n`);
-  writeFileSync(join(katalog, 'Drogi.cfg'), `${konfiguracja}\nCONSTRAINT Plytko\n`);
-  const w = spawnSync(java, ['-XX:+UseSerialGC', '-cp', jar, 'tlc2.TLC', '-workers', '1', '-fp', '0', '-metadir', join(katalog, 'stany'), '-dump', 'dot,actionlabels', join(katalog, 'graf.dot'), 'Drogi'], { cwd: katalog, encoding: 'utf8', maxBuffer: 2 ** 28 });
+  writeFileSync(join(katalog, 'Rysowanie.cfg'), konfiguracja);
+  const w = spawnSync(java, ['-XX:+UseSerialGC', '-cp', jar, 'tlc2.TLC', '-workers', '1', '-fp', '0', '-metadir', join(katalog, 'stany'), '-dump', 'dot,actionlabels', join(katalog, 'graf.dot'), 'Rysowanie'], { cwd: katalog, encoding: 'utf8', maxBuffer: 2 ** 28 });
 
   if (w.status !== 0) throw new Error(w.stdout);
   const dot = readFileSync(join(katalog, 'graf.dot'), 'utf8');
@@ -101,14 +97,22 @@ function czym({ z, na, zdarzenie }: Krok): string {
   return po.domkniety && !przed.domkniety ? 'stojace' : po.pioro === (przed.ekran === 'sciana') && po.narzedzie === przed.narzedzie ? 'toSamo' : 'puste';
 }
 
+function gdzieWcisnac(kroki: readonly Krok[], i: number): string {
+  const [krok, ...potem] = kroki.slice(i);
+  const nastepny = potem.find((k) => k.zdarzenie === 'Puszczasz' || k.zdarzenie === 'Ruszasz');
+  const cel = krok && czym(krok);
+
+  return krok?.zdarzenie === 'Wciskasz' && nastepny?.zdarzenie === 'Puszczasz' && stan(krok.na).reka.co === 'pret' && czym(nastepny) !== '' ? czym(nastepny) : (cel ?? '');
+}
+
 const doPliku = process.argv[2];
 
 const klasa = (k: Krok): string => {
-  const [{ ekran, reka, mysz, rysunek, pole }, { szkoda }] = [stan(k.z), stan(k.na)];
-  const trzyma = reka.co !== 'nic';
-  const zawsze = [ekran, k.zdarzenie, k.zdarzenie === 'WybieraszNarzedzie' ? '' : czym(k), reka.co, trzyma && !mysz, szkoda];
+  const [{ ekran, reka, mysz, rysunek, pole, pioro, domkniety, wybrane, narzedzie, dok }, po] = [stan(k.z), stan(k.na)];
+  const coZdejmieEsc = k.zdarzenie === 'WciskaszEsc' && reka.co === 'nic' ? [pioro, domkniety, wybrane !== 'nic', narzedzie !== 'brak'] : [];
+  const zawsze = [...coZdejmieEsc, ekran, k.zdarzenie, k.zdarzenie === 'WybieraszNarzedzie' ? '' : czym(k), reka.co, reka.ruszyl, reka.ciag, mysz && reka.co === 'nic', pole.co, po.pole.co, po.reka.co];
 
-  return [...zawsze, ...(doPliku === undefined ? [] : [czym(k), reka.odwolana, reka.ruszyl, trzyma && reka.czym !== stan(k.z).narzedzie, rysunek, pole.wGescie])].join();
+  return [...zawsze, ...(doPliku === undefined ? [] : [czym(k), pioro, wybrane, narzedzie, rysunek, dok.agent, dok.usunieta])].join();
 };
 
 const skad = new Map<string, Krok | null>(poczatki.map((id) => [id, null]));
@@ -134,9 +138,9 @@ function droga(ostatni: Krok): Krok[] {
 }
 
 const widac = (id: string): Record<string, Wartosc> => {
-  const { rysunek, narzedzie, pioro, domkniety, wybrane, krok, pole, dok, szkoda } = stan(id);
+  const { rysunek, narzedzie, pioro, domkniety, wybrane, reka, krok, pole, dok } = stan(id);
 
-  return { rysunek, narzedzie, pioro, domkniety, wybrane, krok, pole: pole.co, ...dok, szkoda };
+  return { rysunek, narzedzie, pioro, domkniety, wybrane, trzyma: reka.co !== 'nic', krok, pole: pole.co, ...dok };
 };
 
 const roznica = (przed: Record<string, Wartosc>, po: Record<string, Wartosc>): Record<string, Wartosc> => Object.fromEntries(Object.entries(po).filter(([k, v]) => przed[k] !== v));
@@ -149,7 +153,7 @@ for (const krok of [...klasy.values()].map((k) => ({ k, kroki: droga(k) })).toSo
 
   for (const k of krok.kroki) przeszlo.add(klasa(k));
   const zmienia = (k: Krok): boolean => k.zdarzenie === 'Ruszasz' && ['rzecz', 'maluje'].includes(stan(k.z).reka.co);
-  drogi.push(JSON.stringify({ ekran: stan(krok.k.z).ekran, kroki: krok.kroki.map((k) => [k.zdarzenie, czym(k), { ...roznica(widac(k.z), widac(k.na)), ...(zmienia(k) && { zmienia: true }) }]) }));
+  drogi.push(JSON.stringify({ ekran: stan(krok.k.z).ekran, kroki: krok.kroki.map((k, i) => [k.zdarzenie, gdzieWcisnac(krok.kroki, i), { ...roznica(widac(k.z), widac(k.na)), ...(zmienia(k) && { zmienia: true }) }]) }));
 }
 
 const skrot = createHash('sha256').update(readFileSync(join(import.meta.dirname, 'Rysowanie.tla'))).digest('hex').slice(0, 16);
