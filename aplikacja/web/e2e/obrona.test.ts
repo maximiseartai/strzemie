@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
-import { ulozRozmowe, zadajPytania } from '@strzemie/obrona';
+import { ocen, ulozRozmowe, zadajPytania } from '@strzemie/obrona';
 import { bezUwag } from './axe.ts';
+import { odczytaj } from './lista.ts';
 import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { rysunek } from './rysownik.ts';
 import { expect, test, wpisz, zMenu } from './zaplecze.ts';
@@ -41,6 +42,8 @@ const pozaOknem = (page: Page): Promise<string[]> => page.getByRole('main').eval
   return [...(tresc.scrollTop > 0 ? ['pytanie jest przewinięte'] : []), ...poza.map((e) => e.textContent || e.getAttribute('aria-label') || e.tagName)];
 });
 
+const miejscaRysunkow = (page: Page): Promise<number[]> => odczytaj(page.getByRole('main').locator('svg[role=img]'), (rysunki) => rysunki.map((e) => Math.round(e.getBoundingClientRect().top)));
+
 async function miesciSie(page: Page, co: string): Promise<void> {
   for (const okno of LAPTOPY) {
     await page.setViewportSize(okno);
@@ -57,8 +60,11 @@ test('cała rozmowa na laptopie: pytanie, przyciski i rysunki mieszczą się bez
     await expect(pytanie(page).getByRole('heading')).toHaveText(p.tresc.tekst);
     await expect(pytanie(page)).toContainText(`pytanie ${nr + 1} z ${ROZMOWA.length}`);
     await miesciSie(page, p.id);
+    const przed = await miejscaRysunkow(page);
+
     await przycisk(page, 'Nie wiem').click();
     await expect(pytanie(page).getByRole('button', { name: /^(?:Dalej|Zakończ)$/ })).toBeVisible();
+    expect(await miejscaRysunkow(page), `${p.id}: liczby pod nazwami nie przesuwają rysunków`).toEqual(przed);
     await expect(pytanie(page)).toContainText(p.krok.zrodlo);
     await expect(pytanie(page)).not.toContainText('Źle');
     await miesciSie(page, `${p.id} z odpowiedzią`);
@@ -102,7 +108,7 @@ test('odpowiedź z liczbą i droga do obliczeń: powrót prowadzi do tego samego
   for (const p of ROZMOWA.slice(2)) {
     await expect(pytanie(page).getByRole('heading')).toHaveText(p.tresc.tekst);
     await przycisk(page, 'Nie wiem').click();
-    const { element, wObliczeniach } = p.krok.miejsce;
+    const { element, wObliczeniach } = ocen(p, { rodzaj: 'nieWiem' }).miejsce;
 
     if (wObliczeniach !== null && !otwarte.has(element)) {
       otwarte.add(element);

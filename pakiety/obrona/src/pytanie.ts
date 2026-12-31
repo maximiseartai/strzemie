@@ -144,7 +144,7 @@ export function jestJednoznaczne({ odpowiedz: o }: Pytanie): boolean {
 }
 
 export function ocen({ odpowiedz: o, krok }: Pytanie, studenta: OdpowiedzStudenta): Ocena {
-  const wspolne = { naStyku: naStyku(o), odpowiedz: odpowiedzSlownie(o), dlaczego: krok.opis, miejsce: krok.miejsce, zrodlo: krok.zrodlo };
+  const wspolne = { naStyku: naStyku(o), odpowiedz: odpowiedzSlownie(o), dlaczego: krok.opis, miejsce: o.rodzaj === 'zmiana' ? o.przed.miejsce : krok.miejsce, zrodlo: krok.zrodlo };
 
   if (o.rodzaj === 'liczba') {
     if (studenta.rodzaj !== 'liczba') return { ...wspolne, wynik: 'nieWiem' };
