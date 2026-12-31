@@ -3,7 +3,6 @@
  * Każde bierze najgorszy układ obciążeń dla swojego miejsca (`uklady.ts`), a ślad mówi, który to układ.
  */
 import { DOMYSLNE } from '../domyslne.ts';
-import { Liczba, podstaw, wpisz } from '../liczba.ts';
 import type { Model, Sekcja } from '../model.ts';
 import { wymagane } from '../wymagane.ts';
 import { oparta } from '../podpory.ts';
@@ -11,7 +10,8 @@ import { indeksNajwiekszego, nieDotyczy, pl, sprawdzenie, tex, wGore, type Stron
 import type { Przypadek } from '../statyka/belka.ts';
 import { najgorszyUkladStanu } from '../statyka/kombinacje.ts';
 import { opiszMomentPodporowy } from '../statyka/moment-podporowy.ts';
-import { nazwaCzesci, opisUkladu } from '../statyka/opis-ukladu.ts';
+import { zrodlaNadPodpora } from '../sgn/podpora-kroki.ts';
+import { nazwaCzesci } from '../statyka/opis-ukladu.ts';
 import type { Krok, PolaStanu, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
 import { sprawdzBoki } from './boki.ts';
 import { krzywiznaSrednia, zeta } from './krzywizna.ts';
@@ -26,6 +26,7 @@ import { geometriaScian, rysyScian } from './rysy-ukosne.ts';
 import { sciankiNaBelce } from './scianki.ts';
 import { NAZWA_SCIANY, naprezeniaUkosne, obciazenieStacji, sciskanieNarozy } from './sprawdzenia-ukosne.ts';
 import { odCieciwy, odcinekWBok, smuklosc, ugieciaPrzesel, type UgieciePrzesla } from './ugiecia.ts';
+import { krokiUkladu, krokMomentuPoRysach, krokZUtwierdzenia } from './uklad-kroki.ts';
 import { przygotujUzytkowanie, type StanUzytkowy, type UkladUgiecia, type Uzytkowanie } from './uklady.ts';
 
 export { krzywiznaTemperatury, polaStanu, prawoStanu, type Opcje as OpcjePol } from './pola.ts';
@@ -109,44 +110,17 @@ function krokUkladu(u: Uzytkowanie, stan: StanUzytkowy, i: number, pole: PolaSta
   const { model, przypadki, momenty, ukladStacji } = u;
   const { x } = model;
   if (ukladStacji) {
-    zapiszUklad(model, przypadki, ukladStacji(stan, pole, i), i, stan, slad);
+    krokiUkladu({ model, przypadki, stan, mnozniki: ukladStacji(stan, pole, i), i }, slad);
     return;
   }
   const M = pole.sily.M[i]!;
   const znak = M < 0 ? -1 : 1;
   const j = znak < 0 ? stacjaLica(u, stan, i) : i;
   const podporowy = znak < 0 && momenty[stan].nadPodporami?.podpory.find((p) => x[j]! >= p.od - 1e-9 && x[j]! <= p.do + 1e-9 && Math.abs(p.przyjety + M) <= 1e-9 * p.przyjety);
-  if (podporowy) opiszMomentPodporowy(podporowy, slad);
+  const nadPodpora = podporowy ? opiszMomentPodporowy(podporowy, slad, zrodlaNadPodpora({ model, przypadki, stan }, podporowy)) : null;
   const { mnozniki } = najgorszyUkladStanu(model, przypadki, stan, przypadki.map((p) => znak * p.sily.M[j]!));
-  zapiszUklad(model, przypadki, mnozniki, j, stan, slad);
-  if (slad.at(-1)!.wynik >= M + 1e-9 * Math.abs(M)) {
-    slad.push({
-      symbol: 'M', punkt: '5.3.2.2(3)', jednostka: 'kNm', wynik: M, opis: 'Do rys i naprężeń bierze się ten sam moment co do nośności, tylko z tą kombinacją. Tu decyduje 65% pełnego utwierdzenia.',
-      wzor: String.raw`M = -M_{\text{podp}}`, podstawienie: tex(M, 2),
-    });
-  }
-}
-
-function zapiszUklad(model: Model, przypadki: readonly Przypadek[], mnozniki: ArrayLike<number>, i: number, stan: StanUzytkowy, slad: Krok[]): void {
-  const skladniki = przypadki.map((p, k) => ({ c: mnozniki[k]!, M: p.sily.M[i]! })).filter(({ c, M }) => Math.abs(c * M) > 1e-9);
-  const char = stan === 'charakterystyczna';
-  slad.push({
-    symbol: 'M', punkt: char ? 'EN 1990, 6.5.3 (6.14b)' : 'EN 1990, 6.5.3 (6.16b)', jednostka: 'kNm', wynik: skladniki.reduce((s, { c, M }) => s + c * M, 0),
-    opis: `Moment w x = ${pl(model.x[i]!, 2)} m w układzie, który decyduje. ${opisUkladu(model, przypadki, mnozniki)}`,
-    wzor: char ? String.raw`M = \sum M_G + M_{Q,1} + \sum \psi_0 \cdot M_{Q,i}` : String.raw`M = \sum M_G + \sum \psi_2 \cdot M_{Q,i}`,
-    podstawienie: skladniki.map(({ c, M }) => String.raw`${tex(c, 2)} \cdot (${tex(M, 2)})`).join(' + ') || '0',
-  });
-  const dalsze = [
-    ...(model.przestrzen?.bok ? [{ symbol: 'M_z', jednostka: 'kNm', opis: 'Moment w bok w tym samym układzie i miejscu.', wartosc: (p: Przypadek) => p.sily.bok!.M[i]! }] : []),
-    ...(model.przestrzen?.N ? [{ symbol: 'N', jednostka: 'kN', opis: 'Siła podłużna w tym samym układzie i miejscu, dodatnia rozciąga.', wartosc: (p: Przypadek) => p.sily.N![i]! }] : []),
-  ];
-  for (const { wartosc, ...opis } of dalsze) {
-    const czesci = przypadki.map((p, k) => ({ c: mnozniki[k]!, v: wartosc(p) })).filter(({ c, v }) => Math.abs(c * v) > 1e-9);
-    slad.push({
-      ...opis, punkt: 'EN 1990, 6.5.3', wynik: czesci.reduce((s, { c, v }) => s + c * v, 0),
-      wzor: String.raw`${opis.symbol} = \sum \psi \cdot ${opis.symbol.replace('_z', '')}_{k}`, podstawienie: czesci.map(({ c, v }) => String.raw`${tex(c, 2)} \cdot (${tex(v, 2)})`).join(' + ') || '0',
-    });
-  }
+  krokiUkladu({ model, przypadki, stan, mnozniki, i: j }, slad);
+  if (nadPodpora && slad.at(-1)!.wynik >= M + 1e-9 * Math.abs(M)) krokZUtwierdzenia(M, nadPodpora, slad);
 }
 
 /** Ugięcia każdej części belki, każde w swoim najgorszym układzie. */
@@ -458,8 +432,9 @@ function ugiecie({ model, przypadki }: Uzytkowanie, p: UgieciePrzesla & { uklad:
       const w = Math.abs(p.w);
       if (slad) {
         const i = stacjaNajwiekszegoMomentu(quasi.sily.M, p);
-        zapiszUklad(model, przypadki, mnozniki, i, 'quasiStala', slad);
-        opiszMomentPoRysach(przypadki, wymagane(quasi.sily.M[i], 'moment'), slad);
+        const uklad = { model, przypadki, stan: 'quasiStala', mnozniki, i } as const;
+        krokiUkladu(uklad, slad);
+        krokMomentuPoRysach(uklad, wymagane(quasi.sily.M[i], 'moment'), slad);
         const { alfaE, epsCs, phi } = dlugotrwale(model, slad);
         const { prawo, beta } = warunkiStanu(model, 'quasiStala');
         const wspolne = { prawo, beta, epsCs, phi };
@@ -491,21 +466,6 @@ function ugiecie({ model, przypadki }: Uzytkowanie, p: UgieciePrzesla & { uklad:
       });
     },
   };
-}
-
-function opiszMomentPoRysach(przypadki: readonly Przypadek[], poRysach: number, slad: Krok[]): void {
-  const sprezysty = slad.find((k) => k.symbol === 'M');
-
-  if (!sprezysty || !przypadki.some((p) => p.poRysach)) return;
-
-  const M = Liczba.zKroku(sprezysty);
-  const zmiana = Liczba.zRachunku('Zmiana momentu po zarysowaniu ramy', poRysach - sprezysty.wynik, 'kNm', [M]);
-
-  slad.push({
-    symbol: String.raw`M_{rys}`, punkt: '5.4(3)', jednostka: 'kNm', wynik: poRysach,
-    opis: 'Zarysowany pręt jest bardziej podatny, więc część momentu przechodzi tam, gdzie rama pękła mniej. Program bierze sztywność każdego rygla i słupa po zarysowaniu, z pełzaniem i skurczem, i szuka momentów, przy których węzły znów do siebie pasują.',
-    wzor: String.raw`M_{rys} = M + \Delta M`, ...podstaw`${wpisz(M, 2)} + (${wpisz(zmiana, 2)})`,
-  });
 }
 
 const wKierunkach = ({ skladowe }: UgieciePrzesla): string =>
@@ -563,7 +523,7 @@ function przyrost({ model, przypadki }: Uzytkowanie, { przeslo, uklad, stacja, k
     id: `sgu-przyrost-${przeslo.numer}`,
     wykonaj(slad) {
       const w = przyrostUgiecia({ koncowe, poczatkowe, ...(wBok !== undefined && { wBok }) });
-      if (slad) zapiszUklad(model, przypadki, uklad.mnozniki, stacja, 'quasiStala', slad);
+      if (slad) krokiUkladu({ model, przypadki, stan: 'quasiStala', mnozniki: uklad.mnozniki, i: stacja }, slad);
       slad?.push({
         symbol: String.raw`f_\infty`, punkt: '7.4.3', jednostka: 'mm', wynik: koncowe,
         opis: 'Ugięcie po latach od obciążenia prawie stałego, z pełzaniem i skurczem, w tym układzie i miejscu, w którym belka najbardziej się jeszcze wygnie.',
