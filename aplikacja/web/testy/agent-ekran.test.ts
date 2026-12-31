@@ -1,5 +1,7 @@
+import { maNaprezenia, naprezeniePreta } from '@strzemie/edycja/naprezenia-preta';
 import { zObwiednia } from '@strzemie/edycja/schematy';
 import { jestKratownica } from '@strzemie/edycja/uklad';
+import { policzWyboczenie } from '@strzemie/edycja/wyboczenie';
 import { zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import { oknoWPamieci } from '@strzemie/narzedzia';
 import { policzStopeUkladu, type Uklad } from '@strzemie/uklady';
@@ -53,6 +55,19 @@ describe.each(RAMY)('%s', (id) => {
     const [pierwsza] = (await stan(u)).liczby;
     expect(Math.abs(pierwsza!.wartosc)).toBe(Number(ile.toPrecision(CYFRY)));
     expect(pierwsza!.co).toContain(` w ${pret},`);
+  });
+  it.each([['bez obwiedni', zwykla], ['z obwiednią', zObwiednia(zwykla)]] as const)('%s: mnożnik krytyczny i naprężenia są u agenta takie jak na ekranie', async (_, u) => {
+    const k = rozmowa(undefined, oknoWPamieci(u, 'okno', false));
+    const w = naEkranie(u);
+    const { wynik } = policzWyboczenie(u, w);
+    const { liczby } = await k.wolaj('policz', { pytanie: { o: 'statecznosc' } });
+    expect(liczby!.slice(0, 1).map((l) => l.wartosc)).toEqual(wynik.ok ? [Number(wynik.wynik.mnoznik.toPrecision(CYFRY))] : []);
+
+    for (const p of u.prety.filter((q) => maNaprezenia(u, q))) {
+      const n = naprezeniePreta({ u, w, co: coWidac(u, null) }, p.id, null)!;
+      const [sigma] = (await k.wolaj('policz', { pytanie: { o: 'naprezenia', pret: p.id } })).liczby!;
+      expect(sigma).toMatchObject({ wartosc: Math.abs(n.mpa) < SZUM ? 0 : Number(n.mpa.toPrecision(CYFRY)), jednostka: 'MPa', zrodlo: n.skad });
+    }
   });
   it.each([['bez obwiedni', zwykla], ['z obwiednią', zObwiednia(zwykla)]] as const)('%s: agent dostaje te same tabele, które pokazuje ekran', async (_, u) => {
     const k = rozmowa(undefined, oknoWPamieci(u, 'okno', false));

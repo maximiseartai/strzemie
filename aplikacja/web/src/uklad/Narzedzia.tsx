@@ -27,7 +27,8 @@ import {
   dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, materialNowego, nazwaPreta, nazwaRygla, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
   przesunWezel, rola, RYGIEL, SLUP, jestRura, typyPretow, ustawDlugosc, ustawKratownice, ustawProfil, ustawKsztalt, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
 } from '@strzemie/edycja/uklad';
-import { maNaprezenia, otworzNaprezenia } from './naprezenia.ts';
+import { maNaprezenia } from '@strzemie/edycja/naprezenia-preta';
+import { otworzNaprezenia } from './naprezenia.ts';
 import { nazwaKsztaltuPreta } from './nazwy-przekrojow.ts';
 import { dodajOsiadanie, trzymaneRuchy } from '@strzemie/edycja/osiadanie';
 import { NastepnyKrok, pierwszaZla, useOceny } from './Odpowiedz.tsx';

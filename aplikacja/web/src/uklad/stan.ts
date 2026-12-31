@@ -8,7 +8,7 @@ import type { IdKierunku, Os, Punkt, Skrzyzowanie } from '@strzemie/edycja/uklad
 import type { OsieKonstrukcyjne } from './osie.ts';
 import type { NowaPodpora } from '@strzemie/edycja/podpory';
 import type { IdZaczatku } from '@strzemie/edycja/zaczatki';
-import type { Wielkosc, Wskazane } from './obwiednia.ts';
+import type { Pokaz, Wielkosc, Wskazane } from '@strzemie/edycja/obwiednia';
 import { przyjmujeSily } from '@strzemie/edycja/wymuszenia';
 
 export type Narzedzie = 'pret' | 'podpora' | 'przegub' | 'sila' | 'rozlozone' | 'moment';
@@ -24,8 +24,8 @@ export const GATUNKI_PROFILI = ['235', '275', '355'] as const;
 
 export type GatunekProfili = (typeof GATUNKI_PROFILI)[number];
 
-/** Co jest na rysunku: obwiednia kombinacji, jeden schemat albo wszystkie obciążenia naraz, bez współczynników. */
-export type Pokaz = 'obwiednia' | 'razem' | { schemat: string };
+export type { Pokaz };
+
 /** Schemat, którego już nie ma, i obwiednia, której rama nie ma, ustępują temu, co jest. */
 export function coWidac(u: Pick<Uklad, 'obwiednia' | 'przypadki'>, pokaz: Pokaz | null): Pokaz {
   if (typeof pokaz === 'object' && pokaz !== null && u.przypadki.some((p) => p.id === pokaz.schemat)) return pokaz;

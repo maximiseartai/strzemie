@@ -14,7 +14,7 @@ import { edytorPowierzchni } from './rodzaje/powierzchnia.ts';
 import { edytorSlupa } from './rodzaje/slup.ts';
 import { edytorStopy } from './rodzaje/stopa.ts';
 import { edytorElementu, edytorStropu, elementStropu } from './rodzaje/strop.ts';
-import type { Belka, Czesc, Edytor } from './rodzaje/typ.ts';
+import type { Belka, Czesc, Edytor, Statecznosc } from './rodzaje/typ.ts';
 import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from './rodzaje/schematy.ts';
 import { edytorUkladu, rachunekPreta, zZelbetu } from './rodzaje/uklad.ts';
 import { czemuPusto } from './pusty.ts';
@@ -62,6 +62,7 @@ export interface Cel {
   liczby(): Liczba[];
   belka(): Belka;
   sily(x: number | undefined): Liczba[] | null;
+  statecznosc(): Statecznosc;
   ustaw(gdzie: string, wartosc: Json): Tresc;
   dodaj(rodzaj: string, dane: PolaJson): { tresc: Tresc; id: string };
   usun(id: string): Tresc;
@@ -145,6 +146,11 @@ function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, ele
   return {
     rodzaj, co: e.co, tresc: d, elementy, dane: () => e.dane(d), czesci: () => e.czesci(d), rachunek: () => (pusto === null ? e.rachunek(d) : nieLiczy([pusto])), liczby: () => (pusto === null ? e.liczby?.(d) ?? [] : []),
     sily: (x) => e.sily?.(d, x) ?? null,
+    statecznosc: () => {
+      if (!e.statecznosc) throw new BladNarzedzia(zdanie`Stateczność liczy się dla konstrukcji z prętów i dla słupa, a wybrany jest ${cudze(e.co)}.${rodzaj === 'konstrukcja' ? ' Pomiń pole element.' : rodzaj === 'strop' ? ' Podaj element, który jest słupem.' : ''}`);
+
+      return e.statecznosc(d);
+    },
     belka: () => {
       if (!e.belka) throw new BladNarzedzia(zdanie`To pytanie dotyczy belki, a wybrany jest ${cudze(e.co)}.${elementy.length > 0 ? zdanie` Podaj element: ${idy(elementy)}.` : ''}`);
 

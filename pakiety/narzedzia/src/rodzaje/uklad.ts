@@ -27,6 +27,7 @@ import { rachunekBelki } from './belka.ts';
 import { najwiekszeWPretach, silyWPretach } from './sily-ramy.ts';
 import { zStropRygla } from './schematy.ts';
 import { rachunekSlupa } from './slup.ts';
+import { statecznoscKonstrukcji } from './statecznosc.ts';
 import { idStopy } from '../okno.ts';
 import { rachunekStopy } from './stopa.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
@@ -357,6 +358,7 @@ export const edytorUkladu: Edytor<Uklad> = {
   rachunek: rachunekUkladu,
   liczby: najwiekszeWPretach,
   sily: (u, x) => silyWPretach(u, null, x),
+  statecznosc: statecznoscKonstrukcji,
   ustaw: (u, kroki, wartosc, gdzie) => {
     const [a, b, c] = kroki;
 
