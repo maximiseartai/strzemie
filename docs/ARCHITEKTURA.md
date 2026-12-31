@@ -163,6 +163,10 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 // nieliniowa/krzywa-mk.ts  krzywaMK(model, sekcja, strona, materialy): KrzywaMK
 // nieliniowa/proba.ts      proba(projekt, opcje): Proba
+// nieliniowa/osobno.ts     nosnosciOsobno(model): przy jakim obciążeniu belka się zegnie, a przy jakim zetnie. Mniejsza z nich to wynik próby
+// nieliniowa/po-peknieciu.ts  fazyBelki(projekt): co belka ciągła niesie dalej, gdy pęknie nad podporą. Każde pęknięcie to nowy przegub i nowy rozkład sił
+// pomylka/                 skutekPomylki(projekt, pomylka): ta sama belka z błędem z budowy. Projekt się nie zmienia, pomyłka to osobny projekt.
+//                          rozklad.ts nakłada na wynik rozrzut z laboratoriów, a miarka.ts mówi, czy takie belki w ogóle badano. Bez tego nie ma jednej liczby
 
 // pozar/index.ts      analizaPozarowa(model, zimna, ustawienia): AnalizaPozarowa;  sladPozaru(model, zimna, ustawienia, id). Bez ustawień pożar jest wyłączony
 // pozar/pole.ts       temperatura w przekroju w czasie. Kształt bierze z `kawalki`, więc skrzynka ma prawdziwy otwór
