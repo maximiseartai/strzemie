@@ -88,7 +88,7 @@ export function sprawdzModel({ java, jar }: Narzedzia, { nazwa, specyfikacja, ko
   writeFileSync(join(katalog, `${nazwa}.cfg`), konfiguracja);
 
   return new Promise((gotowe, odrzuc) => {
-    const proces = spawn(java, ['-XX:+UseSerialGC', '-Xshare:auto', '-cp', jar, 'tlc2.TLC', '-workers', '1', '-fp', '0', '-lncheck', 'final', '-metadir', join(katalog, 'stany'), nazwa], { cwd: katalog, stdio: ['ignore', 'pipe', 'pipe'] });
+    const proces = spawn(java, ['-XX:+UseSerialGC', '-Xshare:auto', `-Djava.io.tmpdir=${katalog}`, '-cp', jar, 'tlc2.TLC', '-workers', '1', '-fp', '0', '-lncheck', 'final', '-metadir', join(katalog, 'stany'), nazwa], { cwd: katalog, stdio: ['ignore', 'pipe', 'pipe'] });
     let tekst = '';
 
     for (const strumien of [proces.stdout, proces.stderr]) strumien.setEncoding('utf8').on('data', (kawalek: string) => { tekst += kawalek; });
