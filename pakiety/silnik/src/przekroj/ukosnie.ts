@@ -355,6 +355,8 @@ const odksztalceniaGraniczne = ({ epsC2, epsCu2 }: MaterialyGraniczne, H: number
   return [epsC2 + k * (1 - epsC2 / epsCu2) * H, k];
 };
 
+const doPotegi = (u: number, n: number): number => (n === 2 ? u * u : u ** n);
+
 /** Siły w stanie granicznym: [N, M, M_bok] względem środka ciężkości. */
 function silyGraniczne(p: PrzekrojUkosny, m: MaterialyGraniczne, { cos, sin, vMin, H }: Kierunek, t: number, wynik: Float64Array): void {
   const [skrot, k] = odksztalceniaGraniczne(m, H, t);
@@ -404,20 +406,19 @@ function silyGraniczne(p: PrzekrojUkosny, m: MaterialyGraniczne, { cos, sin, vMi
   }
   let Sy = cy * Fv - cz * Fw;
   let Sz = cz * Fv + cy * Fw;
+
   for (const { y, z, As, trzymany } of p.prety) {
     const eps = e0 + k * (cy * y + cz * z);
-    let f: number;
-    if (eps >= 0) f = As * Math.min(Es * eps, fyd);
-    else if (!trzymany) continue;
-    else {
-      const u = Math.max(0, 1 + eps / epsC2);
 
-      f = As * (fcd * (1 - (n === 2 ? u * u : u ** n)) - Math.min(-Es * eps, fydSciskania));
-    }
+    if (eps < 0 && !trzymany) continue;
+
+    const f = As * (eps >= 0 ? Math.min(Es * eps, fyd) : fcd * (1 - doPotegi(Math.max(0, 1 + eps / epsC2), n)) - Math.min(-Es * eps, fydSciskania));
+
     F += f;
     Sy += f * y;
     Sz += f * z;
   }
+
   wynik[0] = F;
   wynik[1] = -Sy;
   wynik[2] = Sz;
