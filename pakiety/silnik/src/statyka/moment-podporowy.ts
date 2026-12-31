@@ -14,7 +14,7 @@
 import type { Model } from '../model.ts';
 import { oparcieWModelu } from '../oparcie.ts';
 import { niosace, oparta, trzyma } from '../podpory.ts';
-import { pl, tex } from '../sgn/wspolne.ts';
+import { pl, tex } from '../zapis.ts';
 import type { Krok, MomentPodpory, Obwiednia, Tablica } from '../wyniki.ts';
 import type { Przypadek } from './belka.ts';
 import { wyszukiwarka, type StanKombinacji, type Wyszukiwarka } from './kombinacje.ts';

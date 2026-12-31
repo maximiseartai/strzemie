@@ -1,10 +1,11 @@
-import { betonKlasy, stalGatunku, type SilyStopy } from '@strzemie/silnik';
+import type { SilyStopy } from '@strzemie/silnik';
 import type { ElementSlup, ElementStopa, StopaUkladu, Uklad } from '@strzemie/uklady';
-import { liczba, zapis, zJednostka } from '../../format.ts';
+import { liczba, zJednostka } from '../../format.ts';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import { Tekst } from '../../obliczenia/Tekst.tsx';
 import { odczytajSily, podparcie, PODPARCIA, wysokoscSlupa, type SilyZestawu } from '@strzemie/edycja/slup';
 import type { WierszListy } from '../kartka.ts';
+import { opisBetonu, opisStali } from '../materialy.ts';
 
 type KolumnaSil = readonly [pole: keyof SilyZestawu, nazwa: string, wielkosc: 'sila' | 'moment'];
 
@@ -62,11 +63,4 @@ export function PodaneSilyStopy({ s }: { s: PoliczonaStopa }) {
   );
 }
 
-export function materialyStopy({ beton, stal, parametry: p }: ElementStopa): WierszListy[] {
-  const [b, s] = [betonKlasy(beton), stalGatunku(stal)];
-
-  return [
-    ['Beton', <Tekst key="b">{`${beton}, f_ck = ${zJednostka(b.fck, 'sigmaBetonu')}, do obliczeń f_cd = ${zapis((p.alfaCC * b.fck) / p.gammaC, 2)}\u202fMPa`}</Tekst>],
-    ['Stal', <Tekst key="s">{`${stal}, f_yk = ${zJednostka(s.fyk, 'sigmaStali')}, do obliczeń f_yd = ${zapis(s.fyk / p.gammaS, 1)}\u202fMPa`}</Tekst>],
-  ];
-}
+export const materialyStopy = ({ beton, stal, parametry }: ElementStopa): WierszListy[] => [['Beton', <Tekst key="b">{opisBetonu(beton, parametry)}</Tekst>], ['Stal', <Tekst key="s">{opisStali(stal, parametry)}</Tekst>]];

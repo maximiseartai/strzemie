@@ -19,7 +19,7 @@ const tekst = (tresc: ReactNode): string => renderToStaticMarkup(createElement(F
 function kartka(u: Uklad): string {
   const o = opisRamy({ ...u, obwiednia: { ...u.obwiednia, przechyl: 'norma' } });
 
-  return [tekst(createElement(ZalozeniaRamy, { o, szerokosc: 600 })), ...sekcjeRamy(o, true, 600).map((s) => tekst(s.tresc)), ...doDopisaniaRamy(o, new Set(['rama'])).flatMap((d) => d.punkty)].join(' ');
+  return [tekst(createElement(ZalozeniaRamy, { o, szerokosc: 600 })), ...sekcjeRamy(o, { pelne: true, zapisLiter: 'mi' }, 600).map((s) => tekst(s.tresc)), ...doDopisaniaRamy(o, new Set(['rama'])).flatMap((d) => d.punkty)].join(' ');
 }
 
 describe('kartka ramy', () => {

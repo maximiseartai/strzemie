@@ -10,6 +10,7 @@ import { trzyma, zamocowana } from '../podpory.ts';
 import { ilePretow, srednicaStrony } from '../sgn/konstrukcja.ts';
 import type { Strona } from '../sgn/index.ts';
 import { nieDotyczy, pl, polePretow, sprawdzenie, tex } from '../sgn/wspolne.ts';
+import { wgNormy, type SprawdzenieZeZrodlem } from '../normy.ts';
 import type { Krok, Obwiednia, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
 import { iso834 } from './materialy.ts';
 import { CZAS_MAX, KROK_KLATKI, obrysPrzekroju, type PoleTemperatury } from './pole.ts';
@@ -77,7 +78,7 @@ export interface AnalizaPozarowa {
   /** Odpowiedź dla użytkownika. */
   zdanie: string;
   /** Puste bez wymaganej klasy R. */
-  sprawdzenia: Sprawdzenie[];
+  sprawdzenia: SprawdzenieZeZrodlem[];
   uwagi: Uwaga[];
 }
 
@@ -360,10 +361,10 @@ function ocen(
   // Druga droga, która nie wystarczyła, nie jest błędem belki, więc nie może świecić na czerwono.
   const zbedne = (s: Sprawdzenie, tresc: string): Sprawdzenie => (spelnia && s.status === 'przekroczone' ? { ...s, status: 'nieDotyczy', wytezenie: 0, opis: tresc } : s);
 
-  const sprawdzenia = [
+  const sprawdzenia = wgNormy('EC2-1-2:2008', [
     ...obliczenie.map((s) => zbedne(s, `Obliczenie daje ${naOkolo(s.wartosc)}, ale klasę R ${wymagana} potwierdza tablica normy. Obie drogi są równoprawne.`)),
     zbedne(odczyt, `Z tablicy wychodzi ${klasa > 0 ? `tylko R ${klasa}` : 'mniej niż R 30'}, ale klasę R ${wymagana} potwierdza obliczenie. Obie drogi są równoprawne.`),
-  ];
+  ]);
 
   const najgorsze = obliczenie.reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
 

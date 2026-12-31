@@ -9,7 +9,7 @@ const KROTKO = 40;
 
 const MIEJSCA_W_SLADZIE = 4;
 
-const JEDEN_Z = new Map([['podpory', 'podpora'], ['przeguby', 'przegub'], ['wezly', 'węzeł'], ['prety', 'pręt'], ['obciazenia', 'obciążenie'], ['otwory', 'otwór'], ['obrys', 'naroże'], ['zestawy', 'zestaw'], ['materialy', 'materiał'], ['elementy', 'element'], ['warstwy', 'warstwa']]);
+const JEDEN_Z = new Map([['podpory', 'podpora'], ['przeguby', 'przegub'], ['wezly', 'węzeł'], ['prety', 'pręt'], ['obciazenia', 'obciążenie'], ['otwory', 'otwór'], ['obrys', 'naroże'], ['zestawy', 'zestaw'], ['materialy', 'materiał'], ['elementy', 'element'], ['warstwy', 'warstwa'], ['stropy', 'strop']]);
 
 const KOGO_CO = new Map([['podpora', 'podporę'], ['stopa', 'stopę'], ['warstwa', 'warstwę gruntu']]);
 

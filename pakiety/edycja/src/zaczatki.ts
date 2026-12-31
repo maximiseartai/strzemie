@@ -52,7 +52,7 @@ export const ZACZATKI: Record<IdZaczatku, Zaczatek> = {
   ruszt: { nazwa: 'Ruszt', zUkosa: true, ...zSilnika('ruszt', ['wPrawo', 'wGlab', 'dlugosc', 'glebokosc', 'skrzyzowania', 'obciazenie'], {}) },
 };
 
-function nazwijLiterami(u: Uklad): Uklad {
+export function nazwijLiterami(u: Uklad): Uklad {
   const kolejno = u.wezly.toSorted((a, b) => b.z - a.z || a.y - b.y || a.x - b.x);
   const nazwy = new Map(kolejno.map((w, i) => [w.id, `${String.fromCharCode(65 + (i % 26))}${i < 26 ? '' : Math.floor(i / 26)}`]));
   const po = (id: string) => nazwy.get(id)!;

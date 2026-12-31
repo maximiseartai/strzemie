@@ -20,12 +20,25 @@ export interface Warstwa {
 
 const STYL = 'OPIS';
 
-const naAscii = (s: string): string => s.replace(/[øØ⌀]/g, '%%c').replace(/[\u00a0\u202f]/g, ' ')
-  .replace(/[^\x20-\x7e]/g, (c) => `\\U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
+const jakoKod = (znak: string): string => {
+  const kod = znak.codePointAt(0)!;
+
+  return kod > 0xffff ? '?' : `\\U+${kod.toString(16).toUpperCase().padStart(4, '0')}`;
+};
+
+const bezPolecen = (s: string): string => s.replaceAll('%%', '%%%%%%').replace(/\\(?=U\+)/g, jakoKod).replace(/\s+/g, (biale) => (/[\n\r\t]/.test(biale) ? ' ' : biale));
+
+const naAscii = (s: string): string => bezPolecen(s).replace(/[øØ⌀]/g, '%%c').replace(/[\u00a0\u202f]/g, ' ').replace(/[^\x20-\x7e]/gu, jakoKod);
 
 const liczba = (v: number): string => String(Math.round(v * 1e4) / 1e4 || 0);
 
-export function zapiszDxf(elementy: readonly ElementRysunku[], warstwy: readonly Warstwa[]): string {
+const SKALA_BELKI = 20;
+
+const PROPORCJA_OKNA = 1.34;
+
+const ZAPAS_WIDOKU = 1.05;
+
+export function zapiszDxf(elementy: readonly ElementRysunku[], warstwy: readonly Warstwa[], skala = SKALA_BELKI): string {
   const w: string[] = [];
   const grupa = (kod: number, wartosc: string | number) => { w.push(String(kod), typeof wartosc === 'number' && kod < 60 ? liczba(wartosc) : String(wartosc)); };
   const punkt = ([x, y]: Punkt2, przesuniecie = 0) => {
@@ -47,8 +60,9 @@ export function zapiszDxf(elementy: readonly ElementRysunku[], warstwy: readonly
     grupa(0, 'ENDTAB');
   };
 
+  const { min, max } = zasieg(elementy);
+
   sekcja('HEADER', () => {
-    const { min, max } = zasieg(elementy);
     grupa(9, '$ACADVER');
     grupa(1, 'AC1009');
     grupa(9, '$EXTMIN');
@@ -56,9 +70,42 @@ export function zapiszDxf(elementy: readonly ElementRysunku[], warstwy: readonly
     grupa(9, '$EXTMAX');
     punkt(max);
     grupa(9, '$LTSCALE');
-    grupa(40, 20);
+    grupa(40, skala);
   });
   sekcja('TABLES', () => {
+    tabela('VPORT', 1, () => {
+      const plaski = (kod: number, [x, y]: Punkt2) => {
+        grupa(kod, x);
+        grupa(kod + 10, y);
+      };
+
+      const przestrzenny = (kod: number, z: number) => {
+        plaski(kod, [0, 0]);
+        grupa(kod + 20, z);
+      };
+
+      grupa(0, 'VPORT');
+      grupa(2, '*ACTIVE');
+      grupa(70, 0);
+      plaski(10, [0, 0]);
+      plaski(11, [1, 1]);
+      plaski(12, [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2]);
+      plaski(13, [0, 0]);
+      plaski(14, [10, 10]);
+      plaski(15, [10, 10]);
+      przestrzenny(16, 1);
+      przestrzenny(17, 0);
+      grupa(40, ZAPAS_WIDOKU * Math.max(max[1] - min[1], (max[0] - min[0]) / PROPORCJA_OKNA, 1));
+      grupa(41, PROPORCJA_OKNA);
+      grupa(42, 50);
+
+      for (const kod of [43, 44, 50, 51, 71]) grupa(kod, 0);
+      grupa(72, 1000);
+      grupa(73, 1);
+      grupa(74, 3);
+
+      for (const kod of [75, 76, 77, 78]) grupa(kod, 0);
+    });
     tabela('LTYPE', 2, () => {
       for (const [nazwa, opis, kreski] of [['CONTINUOUS', 'ciagla', []], ['DASHED', 'przerywana', [12, -6]]] as const) {
         grupa(0, 'LTYPE');

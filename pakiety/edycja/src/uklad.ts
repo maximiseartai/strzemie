@@ -1,5 +1,5 @@
 import { jestSprezyna } from './wiez.ts';
-import { ID_CIEZARU_WLASNEGO, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
+import { ID_CIEZARU_WLASNEGO, KOMBINACYJNE, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import { zKlimatem } from '@strzemie/klimat';
 import { jestProfilem, przekrojProfilu, wspolnyProfil } from './profil-stalowy.ts';
 import {
@@ -848,7 +848,10 @@ export function wKierunku(u: Uklad, o: SilaRamy, k: IdKierunku): SilaRamy {
 export function zPrzypadkiem(u: Uklad, dzialanie: IdOddzialywania, obustronny = false): UkladZId {
   const jest = u.przypadki.find((p) => p.dzialanie === dzialanie && !p.ciezarWlasny && (p.obustronny ?? false) === obustronny);
 
-  if (jest) return { u, id: jest.id };
+  return jest ? { u, id: jest.id } : nowyPrzypadek(u, dzialanie, obustronny);
+}
+
+export function nowyPrzypadek(u: Uklad, dzialanie: IdOddzialywania, obustronny = false): UkladZId {
   const id = u.przypadki.some((p) => p.id === dzialanie) ? nowyId(u.przypadki, `${dzialanie}-`) : dzialanie;
 
   return { u: { ...u, przypadki: [...u.przypadki, zRelacja({ id, nazwa: '', ...(obustronny && { obustronny }) }, dzialanie, relacjaNaStart(dzialanie))] }, id };
@@ -869,8 +872,6 @@ export function zParametrami(u: Uklad, przed: Parametry, po: Parametry): Uklad {
 
   return zmienione.length === 0 ? u : { ...u, obwiednia: { ...u.obwiednia, ...Object.fromEntries(zmienione.map((k) => [k, po[k]])) } };
 }
-
-const KOMBINACYJNE = ['kombinacja', 'gammaGsup', 'gammaGinf', 'gammaQ', 'ksi', 'szachownica'] as const satisfies readonly (keyof Parametry)[];
 
 export const pochodzenie = (u: Uklad, o: ObciazenieUkladu): IdOddzialywania => u.przypadki.find((p) => p.id === o.przypadek)!.dzialanie;
 

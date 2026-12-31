@@ -13,6 +13,7 @@
     "@strzemie/powierzchnie": "*",
     "@strzemie/silnik": "*",
     "@strzemie/strop": "*",
-    "@strzemie/uklady": "*"
+    "@strzemie/uklady": "*",
+    "zod": "^4.6.7"
   }
 }

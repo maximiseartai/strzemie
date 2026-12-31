@@ -60,8 +60,11 @@ export function przekrojDoSaf(nazwa: string, material: string, p: PrzekrojUkladu
   // Prostokąt o tym samym polu i tym samym momencie bezwładności: program, który czyta sam kształt, dostanie w płaszczyźnie te same siły.
   const h = Math.sqrt((12 * c.I) / c.A);
   const b = c.A / h;
+
+  uwagi.dodaj('informacja', 'Przekrój jest w pliku zastępczym prostokątem o tym samym polu i momencie bezwładności. Siły będą dobre, ale naprężeń i zbrojenia z drugiego programu nie bierz.', p.id);
+
   if (przestrzen && Math.abs((h * b ** 3) / 12 - c.Ibok) > 0.01 * c.Ibok) {
-    uwagi.dodaj('informacja', 'Przekrój podany liczbami zapisujemy jako zastępczy prostokąt. W bok ma inną sztywność niż podana, więc drugi program może ją odczytać inaczej.', p.id);
+    uwagi.dodaj('informacja', 'W bok zastępczy prostokąt ma inną sztywność niż podana. Program, który czyta sam kształt, policzy w bok inne siły.', p.id);
   }
   return { wiersz: { ...wspolne, 'Cross-section Type': 'Parametric', Shape: 'Rectangle', 'Parameters [mm]': wymiary(h * 1000, b * 1000) }, h, b };
 }

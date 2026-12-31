@@ -5,9 +5,11 @@ import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { Kawalki } from '../../notka/Strony.tsx';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
+import { slupNaWezle } from '../../stopa/slup-nad-stopa.ts';
 import { dlugoscCiagu, pret } from '@strzemie/edycja/uklad';
 import { najgorszeSlupy, najgorszeStopy, najwiekszyMomentRygla, SKRAJNE_SLUPA, ZESTAW_STOPY, zPlaszczyzny } from '../../uklad/zestawienia.ts';
-import type { PozycjaKartki, WierszListy } from '../kartka.ts';
+import type { MiejsceZSilami, PozycjaKartki, WierszListy } from '../kartka.ts';
+import { zdanieZPretamiWStopie } from '../tresc.ts';
 import { ObciazeniaPreta } from './obciazenia.tsx';
 import { geometriaSamegoSlupa, PodaneSilySlupa, PodaneSilyStopy } from './samodzielny.tsx';
 import { kombinacjaSlowami } from './spis.ts';
@@ -42,6 +44,19 @@ function silyRygla({ u, zestawienia: z }: OpisRamy, idPreta: string): ReactNode[
     naglowek: <tr><th scope="col">Siła</th><th scope="col">Wartość</th><th scope="col" className={notka.doLewej}>Kombinacja</th></tr>,
     wiersze: wiersze.map((q) => <tr key={q.nazwa}><th scope="row">{q.nazwa}</th><td>{q.wartosc}</td><td className={`${notka.doLewej} ${notka.lamany}`}>{kombinacjaSlowami(u, z.r, q.k.kombinacja)}</td></tr>),
   });
+}
+
+const nadPodpora = (wezel: string, k: KomorkaRygla, od: number, dokad: number): MiejsceZSilami => ({ nazwa: `Podpora ${wezel}`, rodzaj: 'podpora', strona: 'gora', od, do: dokad, sily: { MEd: -k.wartosc, NEd: k.razem.N } });
+
+function zbrojenieRygla({ u, zestawienia: z }: OpisRamy, idPreta: string): Pick<PozycjaKartki, 'doZbrojenia'> {
+  const w = z?.rygle.find((q) => q.prety.includes(idPreta));
+
+  if (!w) return {};
+  const L = dlugoscCiagu(u, w.prety);
+  const [lewy, prawy] = [pret(u, w.prety[0]!).od, pret(u, w.prety.at(-1)!).do];
+  const [zLewej, zPrawej] = [w.MLlico ?? w.ML, w.MPlico ?? w.MP];
+
+  return { doZbrojenia: [nadPodpora(lewy, zLewej, 0, L / 2), { nazwa: 'Przęsło', rodzaj: 'przeslo', strona: 'dol', od: 0, do: L, sily: { MEd: w.Mmax.wartosc, NEd: w.Mmax.razem.N } }, nadPodpora(prawy, zPrawej, L / 2, L)] };
 }
 
 function wKombinacjach(u: Uklad, e: ElementSlup | ElementStopa): Kombinacja {
@@ -150,7 +165,7 @@ function geometriaStopy({ stopa: { stopnie, rodzaj } }: ElementStopa, samodzieln
 
 const NIC = <Kawalki><p>Bez wyniku.</p></Kawalki>;
 
-type TrescElementu = Pick<PozycjaKartki, 'geometria' | 'obciazenia' | 'silyPrzedWykresami'>;
+type TrescElementu = Pick<PozycjaKartki, 'geometria' | 'obciazenia' | 'silyPrzedWykresami' | 'doZbrojenia' | 'slupNaStopie'>;
 
 function tresc(o: OpisRamy, { element: e, rachunek: r }: PozycjaRamy, pelne: boolean): TrescElementu {
   const { u, bezSchematow: w, samodzielny } = o;
@@ -162,19 +177,22 @@ function tresc(o: OpisRamy, { element: e, rachunek: r }: PozycjaRamy, pelne: boo
       geometria: geometriaStopy(e, samodzielny),
       obciazenia: s ? <Kawalki>{[...(samodzielny ? [<PodaneSilyStopy key="podane" s={s} />] : []), zebranieStopy(s)]}</Kawalki> : NIC,
       silyPrzedWykresami: [...silyStopy(o, e), ...(s && (pelne || samodzielny) ? wszystkieUklady(s) : [])],
+      slupNaStopie: samodzielny ? null : slupNaWezle(u, e.wezel),
     };
   }
 
   const obciazenia = w ? <ObciazeniaPreta u={u} w={w} idPreta={e.prety[0]!} /> : NIC;
 
-  if (e.rodzaj === 'belka') return { geometria: [['Między węzłami', `${pret(u, e.prety[0]!).od} i ${pret(u, e.prety.at(-1)!).do}`]], obciazenia, silyPrzedWykresami: silyRygla(o, e.prety[0]!) };
+  if (e.rodzaj === 'belka') return { geometria: [['Między węzłami', `${pret(u, e.prety[0]!).od} i ${pret(u, e.prety.at(-1)!).do}`]], obciazenia, silyPrzedWykresami: silyRygla(o, e.prety[0]!), ...zbrojenieRygla(o, e.prety[0]!) };
 
   return { geometria: samodzielny ? geometriaSamegoSlupa(u, e) : geometriaSlupa(u, e), obciazenia: samodzielny ? <Kawalki><PodaneSilySlupa u={u} /></Kawalki> : obciazenia, silyPrzedWykresami: r.rodzaj === 'slup' && r.wynik?.ok ? zestawySlupa(o, e, r.wynik, pelne) : [] };
 }
 
 export function kartkaRamy(o: OpisRamy, p: PozycjaRamy, pelne: boolean): PozycjaKartki {
+  const zTresci = tresc(o, p, pelne);
+
   return {
-    id: p.element.id, nr: p.nr, nazwa: p.nazwa, zdanie: p.zdanie, zle: p.zle, dopisek: p.przyklad ? 'Zbrojenie przykładowe, nikt go jeszcze nie dobrał.' : '', rachunek: p.rachunek, sprawdzenia: p.sprawdzenia,
-    odpornosc: p.element.rodzaj === 'slup' ? p.element.odpornosc : p.element.rodzaj === 'belka' ? (p.element.pozar?.wymagana ?? undefined) : undefined, wymiary: p.wymiary, silyPoWykresach: [], szerokoscPlytyM: undefined, silySaWTabeli: !o.samodzielny, ...tresc(o, p, pelne),
+    id: p.element.id, nr: p.nr, nazwa: p.nazwa, zdanie: zTresci.slupNaStopie ? zdanieZPretamiWStopie(p.zdanie) : p.zdanie, zle: p.zle, dopisek: p.przyklad ? 'Zbrojenie przykładowe, nikt go jeszcze nie dobrał.' : '', rachunek: p.rachunek, sprawdzenia: p.sprawdzenia,
+    odpornosc: p.element.rodzaj === 'slup' ? p.element.odpornosc : p.element.rodzaj === 'belka' ? (p.element.pozar?.wymagana ?? undefined) : undefined, wymiary: p.wymiary, silyPoWykresach: [], szerokoscPlytyM: undefined, silySaWTabeli: !o.samodzielny, ...zTresci,
   };
 }

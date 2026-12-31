@@ -1,6 +1,6 @@
 /** Spis widoków. Zakładki powstają z tej listy, więc nowy widok dopisuje się tylko tutaj, a stronę także w menu nagłówka. */
 import { createElement, lazy, useState, type ComponentType } from 'react';
-import { Bot, Box, Calculator, FileInput, Rotate3d, Search, Target, Weight, Zap } from 'lucide-react';
+import { Bot, Box, Calculator, FileInput, FileOutput, Rotate3d, Search, Target, Weight, Zap } from 'lucide-react';
 import { slupNaEkranie, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
 import { ZnakGruntu, ZnakKlockow, ZnakPodpor, ZnakPretow, ZnakProby, ZnakPrzemieszczenia, ZnakRoznicy, ZnakRzutu, ZnakWykresow, ZnakZadania, type Znak } from '../ui/znaki.tsx';
@@ -101,7 +101,8 @@ export const STRONY: readonly Wpis<Exclude<Strona, 'belka' | 'nowa'>>[] = [
   { id: 'klocki', nazwa: 'Dowolny przekrój', znak: ZnakKlockow, Widok: widok(() => import('../klocki/index.tsx')) },
   { id: 'zadania', nazwa: 'Zadanie dla studentów', znak: ZnakZadania, Widok: widok(() => import('../zadania/index.tsx')) },
   { id: 'roznica', nazwa: 'Porównaj z innym wynikiem', znak: ZnakRoznicy, Widok: widok(() => import('../roznica/index.tsx')) },
-  { id: 'robot', nazwa: 'Belka z Robota', znak: FileInput, Widok: widok(() => import('../roznica/Robot.tsx')) },
+  { id: 'robot', nazwa: 'Otwórz z Robota albo SAF', znak: FileInput, Widok: widok(() => import('../roznica/Robot.tsx')) },
+  { id: 'wymiana', nazwa: 'Zabierz do Robota', znak: FileOutput, Widok: widok(() => import('../wymiana/index.tsx')) },
   { id: 'podciag', nazwa: 'Żebro na podciągu', znak: ZnakPodpor, Widok: widok(() => import('../roznica/Podciag.tsx')) },
   { id: 'przemieszczenia', nazwa: 'Mechanika budowli', znak: ZnakPrzemieszczenia, Widok: widok(() => import('../przemieszczenia/index.tsx')) },
   { id: 'tensor', nazwa: 'Stan naprężenia', znak: Rotate3d, Widok: widok(() => import('../tensor/index.tsx')) },

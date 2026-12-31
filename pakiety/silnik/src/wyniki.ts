@@ -13,6 +13,7 @@
  */
 
 import type { Model } from './model.ts';
+import type { SprawdzenieZeZrodlem } from './normy.ts';
 import type { AnalizaPozarowa } from './pozar/index.ts';
 import type { Przypadek } from './statyka/belka.ts';
 import type { UkladZmienny } from './statyka/niezmiennosc.ts';
@@ -333,7 +334,7 @@ export interface Analiza {
   reakcje: Record<IdStanu, Reakcja[]>;
   /** Reakcje do wymiarowania słupów i ścian. `rownowaga` to EQU: ile belka dociska podporę, gdy jej własny ciężar okaże się mniejszy. */
   obwiednieReakcji: Record<Exclude<IdStanu, 'teraz'> | 'rownowaga', ZakresReakcji[]>;
-  sprawdzenia: Sprawdzenie[];
+  sprawdzenia: SprawdzenieZeZrodlem[];
   /**
    * Szybkie oszacowanie: odwrotność największego wytężenia nośności, razem z dociskiem, zakotwieniem i statecznością. Te trzy nie rosną
    * proporcjonalnie do obciążenia, więc dokładny mnożnik podaje `zapasBelki`.

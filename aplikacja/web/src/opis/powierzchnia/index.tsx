@@ -4,6 +4,7 @@ import { Kawalki } from '../../notka/Strony.tsx';
 import { SZER_TRESCI } from '../../notka/skala.ts';
 import { ustaw } from '../../powierzchnia/stan.ts';
 import { useWynik } from '../../powierzchnia/wynik.ts';
+import { stopkaKartki } from '../../obliczenia/norma.ts';
 import { usePowierzchnia } from '../../stan/powierzchnia.ts';
 import { OpisDokumentu, type DokumentOpisu } from '../Dokument.tsx';
 import { tytulPozycji } from '../kartka.ts';
@@ -26,6 +27,7 @@ function dokumentPowierzchni(o: OpisPowierzchni): DokumentOpisu {
 
   return {
     nazwa: o.p.nazwa,
+    norma: stopkaKartki(['zelbet']),
     liczy: o.s.stan === 'bezWyniku' ? o.s.liczy : o.s.stan === 'sciana' && o.s.kratownica === 'szuka',
     zalozenia: <Kawalki><MaterialyPowierzchni p={o.p} /></Kawalki>,
     czesci: [{ id: naglowek.id, nazwa: tytulPozycji(naglowek), sekcje: ({ pelne }) => sekcjeKartki(naglowek, rozdzialyPowierzchni(o, pelne, SZER_TRESCI), false) }],

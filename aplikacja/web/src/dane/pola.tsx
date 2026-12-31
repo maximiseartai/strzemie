@@ -197,7 +197,7 @@ export interface PropsLiczby {
  * Pole liczbowe z podpisem i uwagami, które go dotyczą. `uwagi` to ścieżka pola: po niej trafiają tu uwagi i przyciski przy wyniku.
  * `blad` to komunikat o wartości, której nie da się przyjąć, zanim jeszcze powstanie wynik.
  */
-export function Pole({ nazwa, uwagi, blad, ...reszta }: Omit<PropsLiczby, 'nazwa'> & { nazwa: ReactNode; uwagi?: string; blad?: string | undefined }) {
+export function Pole({ nazwa, uwagi, blad, onKoniec = zakonczGest, ...reszta }: Omit<PropsLiczby, 'nazwa'> & { nazwa: ReactNode; uwagi?: string; blad?: string | undefined; onKoniec?: () => void }) {
   const bledy = useContext(UwagiKontekst).get(uwagi ?? '\0')?.filter((u) => u.poziom === 'blad');
   const ref = usePoleCelu<HTMLDivElement>(uwagi);
   // Podpis z symbolem i indeksem nie jest zwykłym napisem, więc z polem wiąże go Field.Label.
@@ -208,7 +208,7 @@ export function Pole({ nazwa, uwagi, blad, ...reszta }: Omit<PropsLiczby, 'nazwa
   );
   return (
     <Field.Root ref={ref}>
-      <PoleLiczbowe etykieta={podpis} {...reszta} stale={reszta.jednostka === 'm'} onKoniec={zakonczGest} blad={[...(blad ? [blad] : []), ...(bledy ?? []).map((u) => u.tresc)].join(' ') || undefined} />
+      <PoleLiczbowe etykieta={podpis} {...reszta} stale={reszta.jednostka === 'm'} onKoniec={onKoniec} blad={[...(blad ? [blad] : []), ...(bledy ?? []).map((u) => u.tresc)].join(' ') || undefined} />
       {blad ? <ul className={css.uwagi}><TrescUwagi u={{ poziom: 'blad', tresc: blad }} /></ul> : null}
       {uwagi ? <Uwagi miejsce={uwagi} /> : null}
     </Field.Root>

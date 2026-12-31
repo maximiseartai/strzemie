@@ -6,7 +6,8 @@ import type { Model } from '../model.ts';
 import { nosnosciWzdluz } from '../sgn/index.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import { obwiedniaSgn } from '../statyka/kombinacje.ts';
-import type { Krok, Nosnosci, Obwiednia, Sprawdzenie } from '../wyniki.ts';
+import type { SprawdzenieZeZrodlem } from '../normy.ts';
+import type { Krok, Nosnosci, Obwiednia } from '../wyniki.ts';
 import { analizaPozarowa, sladPozaru, type AnalizaPozarowa, type IdSprawdzeniaPozaru } from './index.ts';
 import type { UstawieniaPozaru } from './ustawienia.ts';
 
@@ -26,7 +27,7 @@ function wPionie(model: Model, przypadki: readonly Przypadek[]): { model: Model;
   return { model: plaski, zimna: { przypadki: pionowe, sgn, nosnosci: nosnosciWzdluz(plaski, sgn).nosnosci } };
 }
 
-const zZastrzezeniem = (s: Sprawdzenie): Sprawdzenie => ({
+const zZastrzezeniem = (s: SprawdzenieZeZrodlem): SprawdzenieZeZrodlem => ({
   ...s, opis: `${s.opis} ${POMINIETE}`, ...(s.status === 'spelnione' && { status: 'blisko' as const }),
 });
 

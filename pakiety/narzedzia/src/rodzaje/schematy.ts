@@ -63,6 +63,16 @@ const zKlimat = z.strictObject({
 
 const zWarstwyGruntu = zProfilGruntu.shape.warstwy.element.partial().required({ rodzaj: true, strop: true }).strict().describe('pierwsza ma strop 0 i zastępuje dotychczasowy grunt; ciężar, kąt, spójność i moduły pominięte program bierze z tablic dla rodzaju i stanu; od modułów zależy osiadanie');
 
+export const zStropRygla = liniowe.shape.zeStropu.unwrap().shape.strop;
+
+const [, linioweRamy] = zObciazenieUkladu.options;
+
+const bezStropuWObciazeniu = [linioweRamy.omit({ zeStropu: true }), ...zObciazenieUkladu.options.filter((o) => o !== linioweRamy)];
+
+const polaStropu = Object.fromEntries(Object.entries(zStropRygla.omit({ id: true }).shape).map(([k, v]) => [`stropy.<id>.${k}`, v]));
+
+const zNowyStrop = zStropRygla.omit({ id: true, rozklad: true }).partial().extend({ rygle: z.array(z.string()).min(1).describe('na których leży'), szerokosc: z.number().positive().optional().describe('pasma, z którego rygiel zbiera, czyli zwykle rozstaw ram') }).strict().describe('warstwy w kN/m² dają obciążenie rygla w kN/m; czego nie podasz, jest takie jak na ekranie');
+
 const { roznica, roznicaBok, rownomierna } = temperatura.shape;
 
 const zRuch = zObciazenieUkladu.options.find((o) => o.shape.rodzaj.value === 'osiadanie')!.shape as { ruch: z.ZodType };
@@ -92,13 +102,14 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
     ],
   },
   konstrukcja: {
-    schemat: z.object({ materialy: zUklad.shape.materialy, obciazenia: zUklad.shape.obciazenia }),
+    schemat: z.object({ materialy: zUklad.shape.materialy, obciazenia: z.array(z.union(bezStropuWObciazeniu)) }),
     wlasnePola: z.object({
       'prety.<id>.dlugosc': m('rozsuwa konstrukcję'), 'prety.<id>.przekroj': zPrzekroj.describe('cały kształt albo jego pole'), 'prety.<id>.profil': z.string().nullable().describe('np. HEB 200, IPE 300, RK 100x100x5; null = z powrotem beton'), 'prety.<id>.material': zWlasnyMaterial.nullable().describe('null = zwykły beton albo stal'), 'wezly.<id>.x': m(), 'wezly.<id>.y': m(), 'wezly.<id>.z': m(), 'wezly.<id>.podpora': z.enum(PODPORY).nullable().describe('null = bez podpory'),
-      ciezarWlasny: z.boolean(), kratownica: z.boolean(), 'klimat.<pole>': z.unknown().describe('pola jak w dodaj: klimat; klimat null zdejmuje śnieg i wiatr'),
+      ciezarWlasny: z.boolean(), kratownica: z.boolean(), ...polaStropu, 'klimat.<pole>': z.unknown().describe('pola jak w dodaj: klimat; klimat null zdejmuje śnieg i wiatr'),
     }),
     dodawane: {
       klimat: zKlimat,
+      strop: zNowyStrop,
       pret: z.strictObject({ od: koniecPreta, do: koniecPreta, kratownica: z.boolean().optional(), profil: z.string().optional().describe('stalowy, np. HEB 200') }),
       podpora: z.strictObject({ wezel: z.string(), rodzaj: z.enum(PODPORY).optional(), kat: z.number().optional() }),
       przegub: z.union([z.strictObject({ wezel: z.string() }), z.strictObject({ pret: z.string(), koniec: z.enum(['od', 'do']) })]),

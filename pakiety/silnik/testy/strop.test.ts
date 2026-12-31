@@ -162,9 +162,9 @@ describe('dane zgodne z research/dane/obciazenia.json', () => {
     expect(SCIANKI.map((v) => [v.doCiezaru, v.q])).toEqual(dane.sciany_dzialowe_przestawne.map((v) => [v.ciezar_sciany_do_kN_m, v.qk_kN_m2]));
   });
 
-  it('gotowy strop mieszkania waży tyle co płyta 180 mm z podłogą i tynkiem', () => {
+  it.each([['mieszkanie', 'Podłoga mieszkalna z tynkiem sufitu'], ['dach', 'Dach płaski ocieplony, bez balastu']] as const)('gotowy zestaw „%s” waży tyle co płyta 180 mm i „%s”', (gotowy, naPlycie) => {
     const zestaw = (nazwa: string) => dane.warstwy_typowe.find((z) => z.nazwa === nazwa)!.suma_kN_m2;
-    expect(ZAWARTOSC_STROPU.mieszkanie.warstwy.reduce((r, v) => r + ciezarWarstwy(v), 0))
-      .toBeCloseTo(zestaw('Płyta żelbetowa 180 mm') + zestaw('Podłoga mieszkalna z tynkiem sufitu'), 2);
+
+    expect(ZAWARTOSC_STROPU[gotowy].warstwy.reduce((r, v) => r + ciezarWarstwy(v), 0)).toBeCloseTo(zestaw('Płyta żelbetowa 180 mm') + zestaw(naPlycie), 2);
   });
 });

@@ -9,6 +9,7 @@ import type { ComponentType } from 'react';
 import { create } from 'zustand';
 import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
+import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
 import type { GrupaDanych } from './widok.ts';
 
@@ -60,6 +61,10 @@ export interface InnaGrupa {
   Tresc?: ComponentType;
 }
 
+export interface SlupNadStopa extends SlupNaStopie {
+  readonly przyklad: boolean;
+}
+
 /** Słup albo stopa ze stropu na swoim ekranie. Dokumentem zostaje strop, więc układ nie jest nigdzie zapisywany osobno, a każda jego zmiana od razu wraca do stropu. */
 export interface ZeStropu {
   element: ElementNaEkranie;
@@ -70,7 +75,7 @@ export interface ZeStropu {
   /** Otwiera stopę, na której stoi ten słup. null = nie stoi na żadnej. */
   naStope: (() => void) | null;
   rygielNadSlupem?: () => RygielPrzySlupie | null;
-  slupNaStopie?: () => SlupNaStopie | null;
+  slupNaStopie?: () => SlupNadStopa | null;
   /** Nikt nie wybrał jeszcze prętów, więc widać te na początek. */
   przyklad(uklad: Uklad): boolean;
   /** Wpisuje zmieniony układ do stropu i oddaje go z siłami po tej zmianie. Ten sam układ = siły zostały. */
@@ -106,7 +111,7 @@ export const useUklad = create<StanUkladu>(() => PUSTY);
 export function zmienUklad(zmiana: (u: Uklad) => Uklad, gest: string | null = null): void {
   useUklad.setState((s) => {
     if (!s.uklad) return s;
-    const uklad = zmiana(s.uklad);
+    const uklad = przeliczStropyRamy(zmiana(s.uklad), s.uklad);
     if (uklad === s.uklad) return s;
     const kontynuacja = gest !== null && gest === s.gest;
     return { uklad, gest, przeszlosc: kontynuacja ? s.przeszlosc : [...s.przeszlosc, s.uklad].slice(-LIMIT_HISTORII), przyszlosc: [] };

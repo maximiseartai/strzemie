@@ -1,9 +1,13 @@
 import { czyPozar, TABELA_ODDZIALYWAN } from '@strzemie/silnik';
 import { jestKlimatyczne, maBeton, type ElementUkladu, type Uklad } from '@strzemie/uklady';
+import { slupNaWezle } from '../../stopa/slup-nad-stopa.ts';
+import { pret } from '@strzemie/edycja/uklad';
+import { stropyRamy } from '@strzemie/edycja/stropy-ramy';
 import { RYSUNEK_BELKI, RYSUNEK_ELEMENTU } from '../brakuje.ts';
 import { tytulPozycji } from '../kartka.ts';
 import type { DoDopisania } from '../koniec.tsx';
 import { zakresSlowami } from '../tresc.ts';
+import { wstepneRygle } from './wstepne.tsx';
 import { NR_RAMY, type BezPretow, type OpisRamy, type PozycjaRamy } from './tresc.ts';
 
 const maObciazenie = (u: Uklad, id: string): boolean => u.obciazenia.some((o) => o.przypadek === id);
@@ -27,13 +31,22 @@ function oKlimacie(u: Uklad): string[] {
   return reczne ? ['Skąd jest śnieg i wiatr. Wartości wpisano ręcznie, więc pokaż strefę, współczynniki i pola na ścianach i dachu.'] : [];
 }
 
+function oStalych(u: Uklad): string[] {
+  const stale = new Set(u.przypadki.flatMap((p) => (TABELA_ODDZIALYWAN[p.dzialanie].grupa === 'stale' ? [p.id] : [])));
+  const zWarstw = new Set(stropyRamy(u).flatMap((s) => s.obciazenia.map((o) => o.id)));
+  const bezWarstw = u.obciazenia.filter((o) => stale.has(o.przypadek) && !zWarstw.has(o.id));
+
+  if (bezWarstw.length === 0) return [];
+
+  return [bezWarstw.length === u.obciazenia.filter((o) => stale.has(o.przypadek)).length ? 'Skąd są obciążenia stałe w kN/m: warstwy, ich ciężar i rozstaw ram.' : `Skąd są te obciążenia stałe: ${wymien([...new Set(bezWarstw.flatMap((o) => (o.nazwa ? [o.nazwa] : [])))])}. Pozostałe mają warstwy w opisie.`];
+}
+
 function oRamie({ u, bezPretow, zestawienia, powod }: OpisRamy): string[] {
-  const stale = u.przypadki.some((p) => TABELA_ODDZIALYWAN[p.dzialanie].grupa === 'stale' && maObciazenie(u, p.id));
 
   return [
     'Opis obiektu: do czego służy, gdzie ma dylatacje i co trzyma ramy w kierunku prostopadłym do nich.',
-    'Skąd wzięły się wymiary prętów, zanim policzono nośność.',
-    ...(stale ? ['Skąd są obciążenia stałe w kN/m: warstwy, ich ciężar i rozstaw ram.'] : []),
+    ...(wstepneRygle(u).length > 0 ? [] : ['Skąd wzięły się wymiary prętów, zanim policzono nośność.']),
+    ...oStalych(u),
     ...oKlimacie(u),
     ...(powod === null && !zestawienia ? ['Kombinacje i obwiednia. Rama jest policzona bez współczynników, dopóki nie wybierzesz „Obwiednia kombinacji”.'] : []),
     ...(powod === null ? [`Drugi rząd całej ramy i jej ugięcie w bok. ${maBeton(u) ? 'Rama jest liczona sprężyście i bez rys, a drugi rząd ma każdy słup osobno.' : 'Rama jest liczona sprężyście, w pierwszym rzędzie.'}`] : []),
@@ -50,14 +63,20 @@ function oElemencie(e: ElementUkladu): readonly string[] {
   }
 }
 
-function oPozycji({ element, przyklad, zle, sprawdzenia, rachunek }: PozycjaRamy): string[] {
+function zPretamiWStopie({ u, samodzielny, pozycje }: OpisRamy, e: ElementUkladu): boolean {
+  const wezly = e.rodzaj === 'stopa' ? [e.wezel] : e.prety.flatMap((id) => [pret(u, id).od, pret(u, id).do]);
+
+  return !samodzielny && e.rodzaj !== 'belka' && pozycje.some((q) => q.element.rodzaj === 'stopa' && wezly.includes(q.element.wezel) && slupNaWezle(u, q.element.wezel) !== null);
+}
+
+function oPozycji(o: OpisRamy, { element, przyklad, zle, sprawdzenia, rachunek }: PozycjaRamy): string[] {
   const bezPozaru = element.rodzaj === 'belka' && !sprawdzenia.some((s) => czyPozar(s.id));
 
   return [
     ...(przyklad ? ['Zbrojenie jest przykładowe. Nikt go jeszcze nie dobrał.'] : []),
     ...(zle ? ['Najpierw popraw ten element: co najmniej jeden warunek jest przekroczony.'] : []),
     ...(bezPozaru ? ['Odporność ogniowa. Nie wybrano klasy, więc element nie jest sprawdzony w pożarze.'] : []),
-    ...zakresSlowami(rachunek), ...oElemencie(element),
+    ...zakresSlowami(rachunek, zPretamiWStopie(o, element)), ...oElemencie(element),
   ];
 }
 
@@ -66,6 +85,6 @@ const O_SAMODZIELNYM: DoDopisania = { tytul: 'Założenia', punkty: ['Opis obiek
 export function doDopisaniaRamy(o: OpisRamy, wybrane: ReadonlySet<string>): DoDopisania[] {
   return [
     o.samodzielny ? O_SAMODZIELNYM : { tytul: tytulPozycji({ nr: NR_RAMY, nazwa: o.nazwa }), punkty: oRamie(o) },
-    ...o.pozycje.flatMap((p) => (wybrane.has(p.element.id) ? [{ tytul: tytulPozycji(p), punkty: oPozycji(p) }] : [])),
+    ...o.pozycje.flatMap((p) => (wybrane.has(p.element.id) ? [{ tytul: tytulPozycji(p), punkty: oPozycji(o, p) }] : [])),
   ];
 }

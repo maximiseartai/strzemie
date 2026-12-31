@@ -5,6 +5,7 @@ import { oknoWPamieci } from '@strzemie/narzedzia';
 import { policzStopeUkladu, type Uklad } from '@strzemie/uklady';
 import { describe, expect, it } from 'vitest';
 import { rozmowa } from '../../../pakiety/narzedzia/testy/pomoc.ts';
+import { otworzUklad, useUklad, zmienUklad } from '../src/stan/uklad.ts';
 import { startowaStopa } from '../src/stopa/model.ts';
 import { odpowiedz } from '../src/stopa/slowa.ts';
 import { obwiednie } from '../src/uklad/obwiednia.ts';
@@ -70,4 +71,16 @@ it('zdanie o tym, czego program nie sprawdza przy stopie, jest też w werdykcie 
   expect(zle).toBeNull();
   const { werdykt } = await stan(u);
   expect(werdykt.nieObejmuje.some((zdanie) => pod.endsWith(zdanie)), pod).toBe(true);
+});
+
+it('po zmianie agenta okno nie przelicza już stropu na ryglu po swojemu, więc siły są takie, o jakich agent powiedział', async () => {
+  const k = rozmowa(undefined, oknoWPamieci(zbudujZaczatek('rama'), 'okno', false));
+  await k.zmien({ co: 'dodaj', rodzaj: 'strop', dane: { rygle: ['CD'], redukcja: true } });
+  const przed = k.okno.tresc() as Uklad;
+  await k.zmien({ co: 'ustaw', gdzie: 'prety.CD.dlugosc', wartosc: 14 });
+  const odAgenta = k.okno.tresc() as Uklad;
+  expect(odAgenta.obciazenia.filter((o) => o.rodzaj === 'liniowe' && o.zeStropu)).not.toEqual(przed.obciazenia.filter((o) => o.rodzaj === 'liniowe' && o.zeStropu));
+  otworzUklad(przed, null);
+  zmienUklad(() => odAgenta);
+  expect(useUklad.getState().uklad).toEqual(odAgenta);
 });

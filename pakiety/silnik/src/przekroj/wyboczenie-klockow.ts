@@ -2,11 +2,10 @@
  * Pręt ściskany osiowo o przekroju z klocków, tak jak liczy się go na wytrzymałości: smukłość w dwóch płaszczyznach, smukłość graniczna,
  * a potem wzór Eulera albo prosta Tetmajera-Jasińskiego. To nie jest nośność z normy: nie ma imperfekcji ani współczynników.
  */
-import { texKrotko } from '../sgn/wspolne.ts';
-import type { Krok } from '../wyniki.ts';
+import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import { osieGlowne } from './klocki-kroki.ts';
 import type { Zlozony } from './klocki.ts';
-import { miejscaDlaCyfr } from '../zapis.ts';
+import { miejscaDlaCyfr, texKrotko } from '../zapis.ts';
 
 export interface PretSciskany {
   /** m. */
@@ -74,27 +73,27 @@ export function krokiWyboczenia({ A }: Pick<Zlozony, 'A'>, d: PretSciskany, w: W
   return [
     ...w.plaszczyzny.flatMap((q): Krok[] => [
       {
-        symbol: `i_${q.os}`, nazwa: `Promień bezwładności, oś ${q.os}`, opis: 'Mówi, jak daleko od osi leży średnio materiał. Im większy, tym trudniej pręt wygiąć w tę stronę.', punkt: '', jednostka: 'cm',
+        symbol: `i_${q.os}`, nazwa: `Promień bezwładności, oś ${q.os}`, opis: 'Mówi, jak daleko od osi leży średnio materiał. Im większy, tym trudniej pręt wygiąć w tę stronę.', ...Z_MECHANIKI, jednostka: 'cm',
         wzor: `i_${q.os} = \\sqrt{\\frac{I_${q.os}}{A}}`, podstawienie: `\\sqrt{\\frac{${t(q.I / 1e4)}}{${t(a)}}}`, wynik: q.i / 10,
       },
       {
-        symbol: `\\lambda_${q.os}`, nazwa: `Smukłość, oś ${q.os}`, opis: `Długość wyboczeniowa podzielona przez promień bezwładności. Współczynnik μ zależy od podparcia końców przy zginaniu wokół osi ${q.os}.`, punkt: '', jednostka: '',
+        symbol: `\\lambda_${q.os}`, nazwa: `Smukłość, oś ${q.os}`, opis: `Długość wyboczeniowa podzielona przez promień bezwładności. Współczynnik μ zależy od podparcia końców przy zginaniu wokół osi ${q.os}.`, ...Z_MECHANIKI, jednostka: '',
         wzor: `\\lambda_${q.os} = \\frac{\\mu_${q.os}\\,L}{i_${q.os}}`, podstawienie: `\\frac{${t(q.mi)} \\cdot ${t(100 * d.L)}}{${t(q.i / 10)}}`, wynik: q.lambda,
       },
     ]),
     {
-      symbol: '\\lambda_{gr}', nazwa: 'Smukłość graniczna', opis: 'Powyżej niej materiał jest jeszcze sprężysty, gdy pręt się wybacza, więc działa wzór Eulera.', punkt: '', jednostka: '',
+      symbol: '\\lambda_{gr}', nazwa: 'Smukłość graniczna', opis: 'Powyżej niej materiał jest jeszcze sprężysty, gdy pręt się wybacza, więc działa wzór Eulera.', ...Z_MECHANIKI, jednostka: '',
       wzor: '\\lambda_{gr} = \\pi\\sqrt{\\frac{E}{R_H}}', podstawienie: `\\pi\\sqrt{\\frac{${t(E * 1e3)}}{${t(RH)}}}`, wynik: w.lambdaGr,
     },
     w.wzor === 'euler' ? {
-      symbol: '\\sigma_{kr}', nazwa: 'Naprężenie krytyczne, Euler', opis: `Większa smukłość to λ wokół osi ${os} i jest nie mniejsza niż graniczna. Smukłość wchodzi do wzoru w kwadracie.`, punkt: '', jednostka: 'MPa',
+      symbol: '\\sigma_{kr}', nazwa: 'Naprężenie krytyczne, Euler', opis: `Większa smukłość to λ wokół osi ${os} i jest nie mniejsza niż graniczna. Smukłość wchodzi do wzoru w kwadracie.`, ...Z_MECHANIKI, jednostka: 'MPa',
       wzor: '\\sigma_{kr} = \\frac{\\pi^2 E}{\\lambda^2}', podstawienie: `\\frac{\\pi^2 \\cdot ${t(E * 1e3)}}{${t(lambda)}^2}`, wynik: w.sigmaKr,
     } : {
-      symbol: '\\sigma_{kr}', nazwa: 'Naprężenie krytyczne, Tetmajer-Jasiński', opis: `Większa smukłość to λ wokół osi ${os} i jest mniejsza niż graniczna. Euler dałby za dużo, więc bierze się prostą od granicy plastyczności do proporcjonalności.`, punkt: '', jednostka: 'MPa',
+      symbol: '\\sigma_{kr}', nazwa: 'Naprężenie krytyczne, Tetmajer-Jasiński', opis: `Większa smukłość to λ wokół osi ${os} i jest mniejsza niż graniczna. Euler dałby za dużo, więc bierze się prostą od granicy plastyczności do proporcjonalności.`, ...Z_MECHANIKI, jednostka: 'MPa',
       wzor: '\\sigma_{kr} = R_e - (R_e - R_H)\\,\\frac{\\lambda}{\\lambda_{gr}}', podstawienie: `${t(Re)} - (${t(Re)} - ${t(RH)}) \\cdot \\frac{${t(lambda)}}{${t(w.lambdaGr)}}`, wynik: w.sigmaKr,
     },
     {
-      symbol: 'F_{kr}', nazwa: 'Siła krytyczna', opis: 'Przy tej sile prosty pręt przestaje być stateczny. 1 kN/cm² to 10 MPa.', punkt: '', jednostka: 'kN',
+      symbol: 'F_{kr}', nazwa: 'Siła krytyczna', opis: 'Przy tej sile prosty pręt przestaje być stateczny. 1 kN/cm² to 10 MPa.', ...Z_MECHANIKI, jednostka: 'kN',
       wzor: 'F_{kr} = \\sigma_{kr}\\,A', podstawienie: `${t(w.sigmaKr / 10)} \\cdot ${t(a)}`, wynik: w.Fkr,
     },
   ];

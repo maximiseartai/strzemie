@@ -6,6 +6,7 @@ import type { ElementStopa, Uklad } from '@strzemie/uklady';
 import type { Tresc } from '@strzemie/dokumenty';
 import { daSieOtworzycSlup, ID_SLUPA } from '@strzemie/edycja/slup';
 import { daSieOtworzyc, rygielRamy } from '@strzemie/edycja/rygiel';
+import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
 import { analizuj, zProjekt, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
 import { idStopy } from './okno.ts';
 import { edytorBelki, polaBelki, poprawBelke } from './rodzaje/belka.ts';
@@ -131,6 +132,12 @@ function sprawdzone(o: RodzajOpisu, rodzaj: string, dane: PolaJson): PolaJson {
   return dane;
 }
 
+function jakPoZmianieWOknie(przed: Tresc, zmieniona: Json): Tresc {
+  const po = poprawnaTresc(zmieniona);
+
+  return jestUkladem(przed) && jestUkladem(po) ? przeliczStropyRamy(po, przed) : po;
+}
+
 function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, elementy: readonly string[]): Cel {
   return {
     rodzaj, co: e.co, tresc: d, elementy, dane: () => e.dane(d), czesci: () => e.czesci(d), rachunek: () => e.rachunek(d), liczby: () => e.liczby?.(d) ?? [],
@@ -143,18 +150,18 @@ function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, ele
     ustaw: (gdzie, wartosc) => {
       const w = e.ustaw(d, krokiSciezki(gdzie), wartosc, gdzie);
 
-      return poprawnaTresc(jestSurowe(w) ? w.surowe : w);
+      return jakPoZmianieWOknie(d, jestSurowe(w) ? w.surowe : w);
     },
     dodaj: (co, dane) => {
       const s = e.dodaj(d, co, sprawdzone(opisDla(rodzaj, e.co), co, dane));
 
-      return { tresc: poprawnaTresc(s.d), id: s.id };
+      return { tresc: jakPoZmianieWOknie(d, s.d), id: s.id };
     },
-    usun: (id) => poprawnaTresc(e.usun(d, id)),
+    usun: (id) => jakPoZmianieWOknie(d, e.usun(d, id)),
     popraw: (nr) => {
       if (!e.popraw) throw new BladNarzedzia(zdanie`Poprawki są tylko dla belki i konstrukcji, która nie stoi.`);
 
-      return poprawnaTresc(e.popraw(d, nr));
+      return jakPoZmianieWOknie(d, e.popraw(d, nr));
     },
     pola: () => (e.pola ?? e.dane)(d),
   };

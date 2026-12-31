@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   KLASY_BETONU, nowyProjekt, poleKola, zbudujModel,
-  type GrupaPretow, type Model, type Obciazenie, type Obwiednia, type Projekt, type Przekroj, type Sprawdzenie,
+  type GrupaPretow, type Model, type Obciazenie, type Obwiednia, type Projekt, type Przekroj, type SprawdzenieRachunku,
 } from '../src/index.ts';
 import {
   dlugoscZakotwienia, nosnosciWzdluz, nosnoscScinania, nosnoscSkrecania, nosnoscZginania, podzialPretow, sladSprawdzenia,
@@ -54,7 +54,7 @@ function stale(model: Model, { M = 0, V = 0, T = 0 }): Obwiednia {
   return { Mmin: t(Math.min(0, M)), Mmax: t(Math.max(0, M)), Vmin: t(0), Vmax: t(V), Tmin: t(0), Tmax: t(T) };
 }
 
-const wynikDla = (p: Projekt, sily: (m: Model) => Obwiednia, id: string): Sprawdzenie => {
+const wynikDla = (p: Projekt, sily: (m: Model) => Obwiednia, id: string): SprawdzenieRachunku => {
   const m = zbudujModel(p);
   return nosnosciWzdluz(m, sily(m)).sprawdzenia.find((c) => c.id === id)!;
 };
