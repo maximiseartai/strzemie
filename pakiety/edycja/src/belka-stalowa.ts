@@ -130,9 +130,9 @@ export function ustawStezeniaWMetrach(u: Uklad, gdzieM: readonly number[]): Ukla
   return mieszczaSie && odLewej.length <= NAJWIECEJ_STEZEN ? zMiejscami(u, odLewej.map((x) => x / L)) : null;
 }
 
-export function rozstawStezeniaRowno(u: Uklad, ile: number): Uklad {
-  return zMiejscami(u, Array.from({ length: Math.min(ile, NAJWIECEJ_STEZEN) }, (_, i) => (i + 1) / (Math.min(ile, NAJWIECEJ_STEZEN) + 1)));
-}
+export const rownoRozstawione = (ile: number): number[] => Array.from({ length: Math.min(ile, NAJWIECEJ_STEZEN) }, (_, i) => (i + 1) / (Math.min(ile, NAJWIECEJ_STEZEN) + 1));
+
+export const rozstawStezeniaRowno = (u: Uklad, ile: number): Uklad => zMiejscami(u, rownoRozstawione(ile));
 
 function razNaDokument<T>(policz: (u: Uklad, id: string) => T): (u: Uklad, id: string) => T {
   const policzone = new WeakMap<Uklad, Map<string, T>>();
@@ -159,13 +159,13 @@ export function stalowe(u: Uklad): readonly ElementBelkaStalowa[] {
   return jest;
 }
 
-type Policzona = BelkaStalowaUkladu | PretStalowyUkladu;
+export type PoliczonaStal = BelkaStalowaUkladu | PretStalowyUkladu;
 
-export interface SkrotStali extends Pick<Policzona, 'sprawdzenia' | 'pominiete'>, Pick<OpisPretaStalowego, 'gatunek' | 'dlugoscM'> {
+export interface SkrotStali extends Pick<PoliczonaStal, 'sprawdzenia' | 'pominiete'>, Pick<OpisPretaStalowego, 'gatunek' | 'dlugoscM'> {
   readonly profil: string;
 }
 
-export function skrotStali(w: Policzona): SkrotStali {
+export function skrotStali(w: PoliczonaStal): SkrotStali {
   const { przekroj, gatunek, dlugoscM } = opisPretaStalowego(w);
 
   return { profil: przekroj.nazwa, gatunek, dlugoscM, sprawdzenia: w.sprawdzenia, pominiete: w.pominiete };
@@ -231,7 +231,25 @@ export const niepoliczoneStalowe = (u: Uklad): readonly string[] => stalowe(u).f
 
 export const elementStaliPreta = (u: Uklad, pret: string): ElementBelkaStalowa | null => stalowe(u).find((e) => e.prety.includes(pret)) ?? null;
 
-export function ustawStalPreta(u: Uklad, prety: readonly string[], zmiana: Partial<Pick<ElementBelkaStalowa, 'gatunek' | 'gornyPas' | 'obciazenieNa' | 'metoda' | 'ugiecieGraniczne' | 'oparcie' | 'zebra'>>): Uklad {
+export interface StalDokumentu {
+  readonly u: Uklad;
+  readonly e: ElementBelkaStalowa;
+}
+
+const zElementem = new WeakMap<Uklad, Map<string, StalDokumentu>>();
+
+export function zeStala(u: Uklad, e: ElementBelkaStalowa): StalDokumentu {
+  if (u.elementy?.includes(e)) return { u, e };
+  const wDokumencie = zElementem.get(u) ?? new Map<string, StalDokumentu>();
+  const zNim = wDokumencie.get(e.id) ?? { u: { ...u, elementy: [...(u.elementy ?? []), e] }, e };
+  zElementem.set(u, wDokumencie.set(e.id, zNim));
+
+  return zNim;
+}
+
+export type ZmianaStali = Partial<Pick<ElementBelkaStalowa, 'gatunek' | 'gornyPas' | 'obciazenieNa' | 'metoda' | 'ugiecieGraniczne' | 'oparcie' | 'zebra'>>;
+
+export function ustawStalPreta(u: Uklad, prety: readonly string[], zmiana: ZmianaStali): Uklad {
   const zmieniane = stalowe(u).filter((e) => e.prety.some((id) => prety.includes(id)));
   const ich = new Set(zmieniane.map((e) => e.id));
   const reszta = (u.elementy ?? []).filter((e) => !ich.has(e.id));

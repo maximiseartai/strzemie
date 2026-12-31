@@ -9,7 +9,7 @@ import { BEZ_HISTORII, historiaZ, krokiW, type Edycja, type Okno, type PolaHisto
 import { create } from './magazyn.ts';
 import type { Projekt, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie } from '@strzemie/silnik';
 import type { Teczka } from '@strzemie/strop';
-import type { Uklad } from '@strzemie/uklady';
+import { rodzajMaterialuPreta, type Uklad } from '@strzemie/uklady';
 import type { RozdzialZPozycji } from './rozdzial.ts';
 import type { MnoznikiPokazanego } from '@strzemie/edycja/rygiel';
 import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
@@ -94,6 +94,7 @@ interface StanUkladu extends PolaHistorii<Uklad> {
   slup: string | null;
   /** Węzeł, w którym stoi stopa otwarta we własnym widoku. Tak jak słup, zmienia od razu ten dokument. */
   stopa: string | null;
+  stal: string | null;
   zeStropu: ZeStropu | null;
   okno: Okno<Uklad> | null;
   /** Dokąd wraca ekran po zamknięciu elementu. */
@@ -101,7 +102,7 @@ interface StanUkladu extends PolaHistorii<Uklad> {
   odswiezElement: ((gest: string | null) => void) | null;
 }
 
-const PUSTY: StanUkladu = { ...BEZ_HISTORII, uklad: null, zapisany: null, zrodlo: null, sesja: 0, pret: null, slup: null, stopa: null, zeStropu: null, okno: null, powrot: null, odswiezElement: null };
+const PUSTY: StanUkladu = { ...BEZ_HISTORII, uklad: null, zapisany: null, zrodlo: null, sesja: 0, pret: null, slup: null, stopa: null, stal: null, zeStropu: null, okno: null, powrot: null, odswiezElement: null };
 
 export const useUklad = create<StanUkladu>(() => PUSTY);
 
@@ -166,6 +167,18 @@ export function stopaNaEkranie({ uklad, pret, slup, stopa }: Pick<StanUkladu, 'u
   return (jestSamaStopa(uklad) ? stopy[0] : stopy.find((e) => e.wezel === stopa))?.id ?? null;
 }
 
+export function pretStalowyNaEkranie({ uklad, pret, stal }: Pick<StanUkladu, 'uklad' | 'pret' | 'stal'>): string | null {
+  const otwarty = pret === null && stal !== null && uklad?.prety.find((p) => p.id === stal);
+
+  return uklad && otwarty && rodzajMaterialuPreta(uklad, otwarty) === 'stal' ? stal : null;
+}
+
+export function pokazStal(stal: string, powrot?: Powrot): void {
+  const stary = zdejmijElement();
+  krokiUkladu.zakoncz();
+  useUklad.setState({ stal, powrot: powrot ?? stary });
+}
+
 export { jestSamaBelkaStalowa } from '@strzemie/edycja/rodzaj-ukladu';
 
 export const jestSamaStopa = ({ prety, obwiednia, elementy }: Pick<Uklad, 'prety' | 'obwiednia' | 'elementy'>): boolean => prety.length === 1 && !obwiednia && elementy?.some((e) => e.rodzaj === 'stopa') === true;
@@ -176,7 +189,7 @@ export function pokazStope(stopa: string, powrot?: Powrot): void {
 }
 
 function zdejmijElement(): Powrot | null {
-  const { pret, zeStropu, slup, stopa, powrot } = useUklad.getState();
+  const { pret, zeStropu, slup, stopa, stal, powrot } = useUklad.getState();
 
   if (pret) {
     zakonczGest();
@@ -185,9 +198,9 @@ function zdejmijElement(): Powrot | null {
   } else if (zeStropu) {
     zakonczGestUkladu();
     useUklad.setState(PUSTY);
-  } else if (slup !== null || stopa !== null) {
+  } else if (slup !== null || stopa !== null || stal !== null) {
     krokiUkladu.zakoncz();
-    useUklad.setState({ slup: null, stopa: null, powrot: null });
+    useUklad.setState({ slup: null, stopa: null, stal: null, powrot: null });
   }
 
   return powrot;
@@ -263,6 +276,6 @@ useProjekt.subscribe((s, przed) => { if (s.sesja !== przed.sesja && s.okno === n
 
 useUklad.subscribe((s, przed) => { if (s.pret && s.uklad && s.sesja === przed.sesja) pokazPodElementem({ dokument: s.uklad, gest: s.gest }, { dokument: przed.uklad, gest: przed.gest }); });
 
-const zniknalZDokumentu = (s: StanUkladu): boolean => (s.slup !== null && slupNaEkranie(s) === null) || (s.stopa !== null && stopaNaEkranie(s) === null);
+const zniknalZDokumentu = (s: StanUkladu): boolean => (s.slup !== null && slupNaEkranie(s) === null) || (s.stopa !== null && stopaNaEkranie(s) === null) || (s.stal !== null && pretStalowyNaEkranie(s) === null);
 
 useUklad.subscribe((s, przed) => { if (s.uklad !== przed.uklad && s.sesja === przed.sesja && zniknalZDokumentu(s)) zamknijElement(); });

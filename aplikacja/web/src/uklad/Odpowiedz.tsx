@@ -15,6 +15,7 @@ import { useKolysanie } from '../stan/kolysanie.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPodpory, ZnakPrzekroju, ZnakSlupa, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
+import { oceniaProgram, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaRygla, pret, rola, uporzadkuj, wPrecie } from '@strzemie/edycja/uklad';
 import { poPorazce } from '../stan/porazka.ts';
@@ -135,7 +136,7 @@ export function NastepnyKrok() {
   return rygiel === null ? null : (
     <div className={cssPaska.krok} data-krok="">
       <Przyciski>
-        <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(rygiel)}>Otwórz {zMalej(nazwaRygla(u, pret(u, rygiel)))}{rola(u, pret(u, rygiel)) === 'slup' ? '' : ' jak belkę'}</Przycisk>
+        <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(rygiel)}>Otwórz {zMalej(nazwaRygla(u, pret(u, rygiel)))}{rola(u, pret(u, rygiel)) === 'slup' || !otwieraSieJakZelbet(u, pret(u, rygiel)) ? '' : ' jak belkę'}</Przycisk>
         {doObwiedni ? <Przycisk znak={ZnakWykresow} onClick={policzObwiednie}>Obwiednia kombinacji</Przycisk> : null}
         {klimat}
       </Przyciski>
@@ -182,7 +183,7 @@ function najbardziejZginany(u: Uklad, w: Obliczona): string | null {
   let naj: { id: string; M: number; L: number } | null = null;
 
   for (const [nr, p] of u.prety.entries()) {
-    if (!daSieOtworzyc(u, p)) continue;
+    if (!daSieOtworzyc(u, p) && !(rola(u, p) === 'rygiel' && oceniaProgram(u, p))) continue;
     const [M, L] = [silyPreta(w, nr).M, dlugoscCiagu(u, ciagPreta(u, p.id))];
 
     if (!naj || M > naj.M * 1.001 || (M > naj.M * 0.999 && L > naj.L)) naj = { id: p.id, M, L };

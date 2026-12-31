@@ -61,12 +61,14 @@ const BEZ_BADAN = { dlaAutora: 'Skąd jest opór gruntu. Podaj wynik badań pod�
 
 const RYSUNEK_STALI = autor('Rysunek belki stalowej ze stężeniami, połączeniami i wykazem stali. Program go nie rysuje.');
 
+const RYSUNEK_PRETA = autor('Rysunek pręta stalowego z połączeniami i wykazem stali. Program go nie rysuje.');
+
 function oElemencie(e: ElementUkladu, samodzielny: boolean): readonly Luka[] {
   switch (e.rodzaj) {
     case 'belka': return [POLACZENIE_RYGLA];
     case 'slup': return samodzielny ? [RYSUNEK_ELEMENTU] : [];
     case 'stopa': return [...(e.grunt.rodzaj === 'opor' ? [BEZ_BADAN] : []), ...(samodzielny ? [RYSUNEK_ELEMENTU] : [])];
-    case 'belkaStalowa': return [RYSUNEK_STALI];
+    case 'belkaStalowa': return [samodzielny ? RYSUNEK_STALI : RYSUNEK_PRETA];
     default: return e satisfies never;
   }
 }

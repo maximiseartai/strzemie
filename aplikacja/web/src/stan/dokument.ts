@@ -10,7 +10,7 @@ import type { Kierunek, Nawigacja } from './kroki.ts';
 import { krokiPowierzchni, otworzPowierzchnie, potwierdzZapisPowierzchni, usePowierzchnia, zamknijPowierzchnie, zmienPowierzchnie } from './powierzchnia.ts';
 import { krokiSamejBelki, otworzProjekt, potwierdzZapis, useProjekt, zmienProjekt, type Zrodlo } from './projekt.ts';
 import { krokiTeczki, otworzTeczke, potwierdzZapisTeczki, useTeczka, zamknijTeczke, zmienTeczke } from './teczka.ts';
-import { jestSamaBelkaStalowa, krokiUkladu, otworzUklad, potwierdzZapisUkladu, stopaNaEkranie, useUklad, zamknijElement, zamknijUklad, zmienUklad } from './uklad.ts';
+import { jestSamaBelkaStalowa, krokiUkladu, otworzUklad, potwierdzZapisUkladu, pretStalowyNaEkranie, stopaNaEkranie, useUklad, zamknijElement, zamknijUklad, zmienUklad } from './uklad.ts';
 
 export type { Tresc };
 /** To, co da się rozwiązać jak zadanie z mechaniki. Strop, ściana ani płyta nim nie są. */
@@ -67,7 +67,7 @@ export const naEkranieUklad = (): boolean => {
 };
 export const useNaEkranieStopa = (): boolean => useUklad((s) => stopaNaEkranie(s) !== null);
 
-export const useNaEkranieBelkaStalowa = (): boolean => useUklad((s) => s.uklad !== null && s.pret === null && jestSamaBelkaStalowa(s.uklad));
+export const useNaEkranieBelkaStalowa = (): boolean => useUklad((s) => (s.uklad !== null && s.pret === null && jestSamaBelkaStalowa(s.uklad)) || pretStalowyNaEkranie(s) !== null);
 
 export const useNaEkranieUklad = (): boolean => useUklad((s) => s.uklad !== null && s.pret === null);
 /** Strop na ekranie. Otwarte żebro albo płyta to na ekranie belka, a słup i stopa mają własne ekrany. */

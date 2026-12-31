@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react';
 import { Sigma, Zap } from 'lucide-react';
-import { elementStalowy, wynikBelkiStalowej, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
+import { elementStalowy, wynikBelkiStalowej, zmienElementStalowy, type ZmianaStali } from '@strzemie/edycja/belka-stalowa';
 import { zGranic } from '@strzemie/silnik';
 import { OPARCIE_BEZ_DANYCH, zwichrzenieUproszczone, type BelkaStalowa } from '@strzemie/stal';
-import { GRANICE_BELKI_STALOWEJ, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu } from '@strzemie/uklady';
+import { GRANICE_BELKI_STALOWEJ, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type ElementBelkaStalowa, type Uklad } from '@strzemie/uklady';
 import { ZPowrotem } from '../dane/pola.tsx';
 import { zJednostka } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
@@ -23,33 +24,62 @@ const PODPARCIE = [{ wartosc: 'bez', etykieta: 'Bez żebra', opis: 'niesie sam �
 
 const [odL, doL] = GRANICE_BELKI_STALOWEJ.ugiecieGraniczne;
 
+interface PolaZginanego {
+  readonly element: ElementBelkaStalowa;
+  readonly wpisz: (zmiana: ZmianaStali) => void;
+  readonly zmien: (u: Uklad, zmiana: ZmianaStali) => Uklad;
+  readonly coLezy: string;
+  readonly dwieDrogi: ReactNode;
+}
+
+function PolaZginanego({ element, wpisz, zmien, coLezy, dwieDrogi }: PolaZginanego) {
+  const e = zalozeniaBelki(element);
+
+  return (
+    <>
+      <h3>Zwichrzenie</h3>
+      <PoleWyboruUkladu nazwa="Metoda" wartosc={e.metoda} opcje={METODY} onZmiana={(metoda) => wpisz({ metoda })} />
+      <PoleWyboruUkladu nazwa={coLezy} wartosc={e.obciazenieNa} opcje={NA_CZYM} onZmiana={(obciazenieNa) => wpisz({ obciazenieNa })} />
+      {dwieDrogi}
+      <h3>Podpory</h3>
+      <PoleWyboruUkladu nazwa="Środnik nad podporą" wartosc={element.zebra ? 'zebra' : 'bez'} opcje={PODPARCIE} onZmiana={(jak) => wpisz({ zebra: jak === 'zebra' ? true : undefined })} />
+      {element.zebra ? null : (
+        <ZPowrotem zmienione={element.oparcie !== undefined} domyslna={`${OPARCIE_BEZ_DANYCH.szerokoscMm} mm`} onPowrot={() => wpisz({ oparcie: undefined })}>
+          <PoleUkladu nazwa="Szerokość oparcia" jednostka="mm" krok={10} miejsca={0} {...zGranic('oparcie')} wartosc={element.oparcie ?? OPARCIE_BEZ_DANYCH.szerokoscMm} zmien={(q, oparcie) => zmien(q, { oparcie })} />
+        </ZPowrotem>
+      )}
+    </>
+  );
+}
+
+interface PolaNormyStali {
+  readonly element: ElementBelkaStalowa;
+  readonly zmien: (u: Uklad, zmiana: ZmianaStali) => Uklad;
+  readonly zginanie: Pick<PolaZginanego, 'coLezy' | 'dwieDrogi'> | null;
+}
+
+export function PolaNormy({ element, zmien, zginanie }: PolaNormyStali) {
+  const e = zalozeniaBelki(element);
+  const wpisz = (zmiana: ZmianaStali): void => zmienUklad((q) => zmien(q, zmiana));
+
+  return (
+    <div className={css.norma}>
+      {zginanie ? <PolaZginanego element={element} wpisz={wpisz} zmien={zmien} {...zginanie} /> : null}
+      <h3>Ugięcie</h3>
+      <ZPowrotem zmienione={e.ugiecieGraniczne !== UGIECIE_BELKI_STROPOWEJ} domyslna={`L/${UGIECIE_BELKI_STROPOWEJ}`} onPowrot={() => wpisz({ ugiecieGraniczne: UGIECIE_BELKI_STROPOWEJ })}>
+        <PoleUkladu nazwa="Ugięcie do L /" jednostka="" krok={50} miejsca={0} min={odL} max={doL} wartosc={e.ugiecieGraniczne} zmien={(q, ugiecieGraniczne) => zmien(q, { ugiecieGraniczne })} />
+      </ZPowrotem>
+    </div>
+  );
+}
+
 export default function NormaStali() {
   const u = useUklad((s) => s.uklad);
 
   if (!u) return null;
-  const element = elementStalowy(u);
-  const e = zalozeniaBelki(element);
   const w = wynikBelkiStalowej(u);
 
-  return (
-    <div className={css.norma}>
-      <h3>Zwichrzenie</h3>
-      <PoleWyboruUkladu nazwa="Metoda" wartosc={e.metoda} opcje={METODY} onZmiana={(metoda) => zmienUklad((q) => zmienElementStalowy(q, { metoda }))} />
-      <PoleWyboruUkladu nazwa="Strop leży na" wartosc={e.obciazenieNa} opcje={NA_CZYM} onZmiana={(obciazenieNa) => zmienUklad((q) => zmienElementStalowy(q, { obciazenieNa }))} />
-      {w.ok ? <DwieDrogi b={w} /> : null}
-      <h3>Podpory</h3>
-      <PoleWyboruUkladu nazwa="Środnik nad podporą" wartosc={element.zebra ? 'zebra' : 'bez'} opcje={PODPARCIE} onZmiana={(jak) => zmienUklad((q) => zmienElementStalowy(q, { zebra: jak === 'zebra' ? true : undefined }))} />
-      {element.zebra ? null : (
-        <ZPowrotem zmienione={element.oparcie !== undefined} domyslna={`${OPARCIE_BEZ_DANYCH.szerokoscMm} mm`} onPowrot={() => zmienUklad((q) => zmienElementStalowy(q, { oparcie: undefined }))}>
-          <PoleUkladu nazwa="Szerokość oparcia" jednostka="mm" krok={10} miejsca={0} {...zGranic('oparcie')} wartosc={element.oparcie ?? OPARCIE_BEZ_DANYCH.szerokoscMm} zmien={(q, oparcie) => zmienElementStalowy(q, { oparcie })} />
-        </ZPowrotem>
-      )}
-      <h3>Ugięcie</h3>
-      <ZPowrotem zmienione={e.ugiecieGraniczne !== UGIECIE_BELKI_STROPOWEJ} domyslna={`L/${UGIECIE_BELKI_STROPOWEJ}`} onPowrot={() => zmienUklad((q) => zmienElementStalowy(q, { ugiecieGraniczne: UGIECIE_BELKI_STROPOWEJ }))}>
-        <PoleUkladu nazwa="Ugięcie do L /" jednostka="" krok={50} miejsca={0} min={odL} max={doL} wartosc={e.ugiecieGraniczne} zmien={(q, ugiecieGraniczne) => zmienElementStalowy(q, { ugiecieGraniczne })} />
-      </ZPowrotem>
-    </div>
-  );
+  return <PolaNormy element={elementStalowy(u)} zmien={zmienElementStalowy} zginanie={{ coLezy: 'Strop leży na', dwieDrogi: w.ok ? <DwieDrogi b={w} /> : null }} />;
 }
 
 function DwieDrogi({ b }: { b: BelkaStalowaUkladu }) {

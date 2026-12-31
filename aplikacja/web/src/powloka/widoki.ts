@@ -1,7 +1,7 @@
 /** Spis widoków. Zakładki powstają z tej listy, więc nowy widok dopisuje się tylko tutaj, a stronę także w menu nagłówka. */
 import { createElement, lazy, useState, type ComponentType } from 'react';
 import { Bot, Box, Calculator, FileInput, FileOutput, HardHat, MessageCircleQuestionMark, Rotate3d, Search, Target, Weight, Zap } from 'lucide-react';
-import { jestSamaBelkaStalowa, slupNaEkranie, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
+import { jestSamaBelkaStalowa, pretStalowyNaEkranie, slupNaEkranie, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
 import { ZnakGruntu, ZnakKlockow, ZnakPodpor, ZnakPretow, ZnakProby, ZnakPrzemieszczenia, ZnakRoznicy, ZnakRzutu, ZnakWykresow, ZnakZadania, type Znak } from '../ui/znaki.tsx';
 
@@ -67,11 +67,15 @@ const ZAKLADKI_STOPY: readonly WidokBelki[] = ['3d', 'wykresy', 'obliczenia'];
 
 const ZAKLADKI_BELKI_STALOWEJ: readonly WidokBelki[] = ['3d', 'obliczenia'];
 
+const ZAKLADKI_PRETA_STALOWEGO: readonly WidokBelki[] = ['obliczenia'];
+
 /** Zakładki tego, co jest otwarte z dokumentu układu. Słup ma wszystkie cztery, tak jak belka. */
 export function zakladkiKonstrukcji(): readonly WidokBelki[] {
   const stan = useUklad.getState();
   if (slupNaEkranie(stan) !== null) return ZAKLADKI.map((z) => z.id);
   if (stopaNaEkranie(stan) !== null) return ZAKLADKI_STOPY;
+
+  if (pretStalowyNaEkranie(stan) !== null) return ZAKLADKI_PRETA_STALOWEGO;
 
   if (stan.uklad && jestSamaBelkaStalowa(stan.uklad)) return ZAKLADKI_BELKI_STALOWEJ;
 

@@ -39,7 +39,8 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Ekran.tla`, kon
 | Kod | Na czym opiera się model |
 | --- | --- |
 | `stan/uklad.ts` `otworzPret`, `pokazSlup`, `pokazStope`, `zdejmijElement`, `zamknijElement` | Otwarty jest najwyżej jeden element i ma jeden adres powrotu. Każde otwarcie najpierw zdejmuje poprzedni element, a bez nowego adresu bierze stary. |
-| `stan/uklad.ts` `zniknalZDokumentu` | Słup albo stopa, których nie ma już w ramie, zamykają się same i oddają widok. |
+| `stan/uklad.ts` `zniknalZDokumentu` | Słup, stopa albo pręt stalowy, których nie ma już w ramie, zamykają się same i oddają widok. |
+| `stal/otworz.ts` `otworzStalRamy`, `stan/uklad.ts` `pokazStal`, `pretStalowyNaEkranie` | Pręt stalowy ramy otwiera się i zamyka tymi samymi funkcjami co słup, więc w modelu jest słupem. Różni się tylko tym, że ma samą zakładkę „Obliczenia” i na niej się otwiera. Sprawdza to `stal-w-ramie.test.ts`. |
 | `stan/uklad.ts` `slupNaEkranie`, `stopaNaEkranie`, `otworzUklad`, `zamknijUklad` | Rygiel zasłania słup i stopę, a inny dokument zamyka wszystko. |
 | `uklad/powrot.ts` | Adres to strona i widok z chwili otwarcia. Element otwarty z elementu zostawia stary adres, a stopa otwarta ze słupa wraca do zestawienia. Gdy ktoś jest na innej stronie, powrót zmienia sam widok. |
 | `uklad/otworz.ts`, `uklad/otwarty-pret.ts`, `slup/otworz.ts`, `stopa/otworz.ts`, `obrona/otworz.ts`, `agent/ekran.ts` | Człowiek, pytanie „Przed obroną” i agent otwierają tymi samymi funkcjami, więc każdy daje adres. |

@@ -14,7 +14,7 @@ import {
 import type { PowodBraku } from '../api/klient.ts';
 import { otworzPorownanie } from '../porownanie/index.tsx';
 import { useKrotka } from '../stan/krotka.ts';
-import { jestSamaBelkaStalowa, jestSamymSlupem, useSlupNaEkranie, useUklad as useKonstrukcja } from '../stan/uklad.ts';
+import { jestSamaBelkaStalowa, jestSamymSlupem, pretStalowyNaEkranie, useSlupNaEkranie, useUklad as useKonstrukcja } from '../stan/uklad.ts';
 import { otworzZakladke, pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
 import { useJestKomplet, useJestRysunek } from '../stan/rysunek.ts';
 import { useWydruk } from '../stan/wydruk.ts';
@@ -218,9 +218,10 @@ function PrzelacznikPrawego() {
   const konstrukcja = useCalosc();
   const slup = useSlupNaEkranie() !== null;
   const strop = useNaEkranieStrop();
+  const pretStalowy = useKonstrukcja((s) => pretStalowyNaEkranie(s) !== null);
   const znak = otwarty ? PrawyPasekOtwarty : PrawyPasekSchowany;
   return (
-    <Dymek tresc={otwarty ? 'Schowaj (])' : strop ? 'Siatka (])' : slup ? 'Kolory, siatka i norma (])' : konstrukcja ? 'Kolory, wykresy i siatka (])' : 'Kolory, kamera, przekrój i norma (])'}>
+    <Dymek tresc={otwarty ? 'Schowaj (])' : strop ? 'Siatka (])' : pretStalowy ? 'Założenia z normy (])' : slup ? 'Kolory, siatka i norma (])' : konstrukcja ? 'Kolory, wykresy i siatka (])' : 'Kolory, kamera, przekrój i norma (])'}>
       <Przycisk id={PRZYCISK_PRAWEGO} wariant="cichy" znak={znak} aria-label={otwarty ? 'Schowaj' : 'Widok'} aria-expanded={otwarty} aria-controls={PRAWY} onClick={otwarty ? zamknijPanel : () => pokazPanel('widok')}>
         <span className={css.przelacznik}>{otwarty ? 'Schowaj' : 'Widok'}</span>
       </Przycisk>

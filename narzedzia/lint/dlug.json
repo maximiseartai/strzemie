@@ -659,7 +659,7 @@
   "aplikacja/web/src/uklad/Uchwyt.tsx": {"repo/warianty-zamiast-worka":2},
   "aplikacja/web/src/uklad/Widok.tsx": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":2},
   "aplikacja/web/src/uklad/Wskazowka.tsx": {"typescript/no-non-null-assertion":1},
-  "aplikacja/web/src/uklad/WyborProfilu.tsx": {"typescript/no-non-null-assertion":2},
+  "aplikacja/web/src/uklad/WyborProfilu.tsx": {"typescript/no-non-null-assertion":1},
   "aplikacja/web/src/uklad/Wykresy.tsx": {"repo/bez-komentarzy":1,"typescript/no-non-null-assertion":3},
   "aplikacja/web/src/uklad/Wymuszenia.tsx": {"typescript/consistent-type-assertions":1},
   "aplikacja/web/src/uklad/bryla.ts": {"anti-slop/no-shape-in-symbol-names":3,"anti-slop/require-readable-spacing":43,"repo/argumenty-z-nazwa":2,"repo/bez-komentarzy":14,"typescript/consistent-type-assertions":3,"typescript/no-non-null-assertion":30},

@@ -6,7 +6,7 @@ import { useDroga, zamknijDroge } from '../droga/stan.ts';
 import { Granica } from '../powloka/Granica.tsx';
 import { ZPaskami, type ZakladkaPaska } from '../powloka/Paski.tsx';
 import { useZasloniete } from '../powloka/uklad.ts';
-import { useUklad } from '../stan/uklad.ts';
+import { pretStalowyNaEkranie, useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Pusto } from '../ui/index.tsx';
 import { DrogaStali } from './Droga.tsx';
@@ -15,29 +15,42 @@ import { useKlawisze } from './klawisze.ts';
 import NormaStali from './Norma.tsx';
 import { Obliczenia } from './Obliczenia.tsx';
 import { Rysunek } from './Rysunek.tsx';
+import { EkranPreta } from './Pret.tsx';
 import { odNowa } from './stan.ts';
 import WidokStali from './Widok.tsx';
 import css from '../powloka/uklad.module.css';
 
 const SZCZEGOLY: readonly ZakladkaPaska[] = [{ id: 'widok', nazwa: 'Widok', Znak: Eye, Tresc: WidokStali }, { id: 'norma', nazwa: 'Norma', Znak: BookOpen, Tresc: NormaStali }];
 
-let otwarta: number | null = null;
+let otwarta: string | null = null;
+
+function useOdNowaPrzyOtwarciu(stal: string | null): void {
+  const teraz = `${useUklad((s) => s.sesja)}/${stal ?? ''}`;
+
+  useEffect(() => {
+    if (otwarta === teraz) return;
+    otwarta = teraz;
+    odNowa();
+    zamknijDroge();
+  }, [teraz]);
+}
 
 export default function EkranStali() {
-  const { sesja, uklad } = useUklad();
+  const uklad = useUklad((s) => s.uklad);
+  const stal = useUklad(pretStalowyNaEkranie);
+  useKlawisze();
+  useOdNowaPrzyOtwarciu(stal);
+
+  return uklad && stal !== null ? <EkranPreta u={uklad} id={stal} /> : <EkranBelki />;
+}
+
+function EkranBelki() {
+  const uklad = useUklad((s) => s.uklad);
   const widok = useWidok((s) => s.widok);
   const panel = useWidok((s) => s.panel);
   const droga = useDroga((s) => s.otwarta !== null);
-  useKlawisze();
   useEffect(() => { if (panel === 'przekroj') useWidok.setState({ panel: 'widok' }); }, [panel]);
   useEffect(() => { if (widok !== '3d' && widok !== 'obliczenia') useWidok.setState({ widok: '3d' }); }, [widok]);
-
-  useEffect(() => {
-    if (otwarta === sesja) return;
-    otwarta = sesja;
-    odNowa();
-    zamknijDroge();
-  }, [sesja]);
 
   if (!uklad?.elementy?.some((e) => e.rodzaj === 'belkaStalowa')) return null;
   const w = wynikBelkiStalowej(uklad);

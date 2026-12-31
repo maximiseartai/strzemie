@@ -28,11 +28,13 @@ const naM2 = (v: number): string => `${zapis(v, 2)}\u202fkN/m²`;
 
 type GrupaDanychStali = Exclude<Grupa, 'warunki'>;
 
-function WierszStali({ grupa, znak, nazwa, streszczenie, uwag = 0, children }: { grupa: GrupaDanychStali; znak: Znak; nazwa: string; streszczenie: string; uwag?: number; children: ReactNode }) {
+export function WierszStali({ grupa, znak, nazwa, streszczenie, uwag = 0, children }: { grupa: GrupaDanychStali; znak: Znak; nazwa: string; streszczenie: string; uwag?: number; children: ReactNode }) {
   const otwarty = useStal((s) => s.otwarte === grupa);
 
   return <Wiersz znak={znak} nazwa={nazwa} streszczenie={streszczenie} uwag={uwag} klawisz={KLAWISZ[grupa]} otwarty={otwarty} onZmiana={(tak) => otworzGrupe(tak ? grupa : null)}>{children}</Wiersz>;
 }
+
+export const PoleGatunku = ({ gatunek, onZmiana }: { gatunek: GatunekStali; onZmiana: (gatunek: GatunekStali) => void }) => <PoleWyboruUkladu nazwa="Gatunek" wartosc={gatunek} opcje={OPCJE_GATUNKOW} onZmiana={onZmiana} />;
 
 export function DaneBelki({ u }: { u: Uklad }) {
   const { gatunek } = elementStalowy(u);
@@ -52,7 +54,7 @@ export function DaneBelki({ u }: { u: Uklad }) {
         <PoleWyboruUkladu nazwa="Profil" wartosc={profil} opcje={profileSerii(seria).map(({ nazwa }) => ({ wartosc: nazwa, etykieta: nazwa }))} onZmiana={(nazwa) => zmienUklad((q) => ustawProfilBelki(q, nazwa))} />
       </WierszStali>
       <WierszStali grupa="stal" znak={ZNAK_GRUPY.materialy} nazwa="Stal" streszczenie={gatunek}>
-        <PoleWyboruUkladu nazwa="Gatunek" wartosc={gatunek} opcje={OPCJE_GATUNKOW} onZmiana={(g) => zmienUklad((q) => zmienElementStalowy(q, { gatunek: g }))} />
+        <PoleGatunku gatunek={gatunek} onZmiana={(g) => zmienUklad((q) => zmienElementStalowy(q, { gatunek: g }))} />
       </WierszStali>
     </div>
   );

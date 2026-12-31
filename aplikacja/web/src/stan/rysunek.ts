@@ -25,9 +25,9 @@ export const useJestRysunek = (): boolean => useSyncExternalStore(naZmianeDokume
 
 function jestKomplet(): boolean {
   if (naEkranieStrop()) return true;
-  const { uklad } = useUklad.getState();
+  const { uklad, stal } = useUklad.getState();
 
-  return naEkranieUklad() && rysunekNaEkranie() === null && (uklad?.elementy?.length ?? 0) > 0;
+  return naEkranieUklad() && rysunekNaEkranie() === null && stal === null && (uklad?.elementy ?? []).some((e) => e.rodzaj !== 'belkaStalowa');
 }
 
 export const useJestKomplet = (): boolean => useSyncExternalStore(naZmianeDokumentu, jestKomplet, jestKomplet);

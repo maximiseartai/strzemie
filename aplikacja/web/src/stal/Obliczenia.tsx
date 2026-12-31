@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, GraduationCap } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
 import { zwichrzenieUproszczone, type GrupaKrokow } from '@strzemie/stal';
-import type { BelkaStalowaUkladu } from '@strzemie/uklady';
+import type { PoliczonaStal } from '@strzemie/edycja/belka-stalowa';
 import { wykorzystanie, zJednostka } from '../format.ts';
 import { stopkaKartki } from '../obliczenia/norma.ts';
 import { TokZDroga } from '../obliczenia/Slad.tsx';
@@ -14,7 +14,7 @@ import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ListaZwijanych } from '../ui/Zwijane.tsx';
 import css from '../obliczenia/obliczenia.module.css';
 
-export function Obliczenia({ b }: { b: BelkaStalowaUkladu }) {
+export function Obliczenia({ b }: { b: PoliczonaStal }) {
   const [nauka, ustawNauke] = useState(false);
   const wskazane = useWidok((s) => s.sprawdzenie);
   const [otwarte, ustawOtwarte] = useState<string[]>(() => (wskazane === null ? [] : [wskazane]));
@@ -26,7 +26,7 @@ export function Obliczenia({ b }: { b: BelkaStalowaUkladu }) {
     lista.current?.querySelector(`[data-rozdzial="${CSS.escape(wskazane)}"]`)?.scrollIntoView({ block: 'start' });
   }, [wskazane]);
 
-  const uproszczona = zwichrzenieUproszczone(b.belka, b.wynik);
+  const uproszczona = b.rodzaj === 'rownomierna' ? zwichrzenieUproszczone(b.belka, b.wynik) : null;
 
   return (
     <div className={css.arkusz} ref={lista}>

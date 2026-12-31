@@ -5,10 +5,11 @@ import { dwieDrogi, miejscaWymiarowania, pretyGorneWPrzesle, wymiarujPlyte, wymi
 import type { Plyta } from '@strzemie/powierzchnie';
 import { stropHali } from '@strzemie/strop';
 import type { ElementUkladu, Uklad } from '@strzemie/uklady';
-import { belkaStalowaNaStart, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
+import { belkaStalowaNaStart, elementStaliPreta, wynikPretaStalowego, zeStala } from '@strzemie/edycja/belka-stalowa';
 import { KLIMAT_NA_POCZATEK } from '@strzemie/edycja/klimat';
 import { zmienZbrojenie } from '@strzemie/edycja/slup';
 import { zeStopaRamy } from '@strzemie/edycja/stopa';
+import { ustawProfil } from '@strzemie/edycja/uklad';
 import { miejscaZbrojeniaRygla } from '@strzemie/edycja/wymiarowanie-rygla';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { licz, podpowiedz } from '@strzemie/edycja/powierzchnia-wynik';
@@ -142,7 +143,7 @@ function ekranElementu(u: Uklad, e: ElementUkladu): ReadonlySet<string> {
     }
 
     case 'belkaStalowa': {
-      const b = wynikBelkiStalowej(u, e.id);
+      const b = wynikPretaStalowego(u, e.id);
 
       return b.ok ? liczby(narysuj(() => createElement(ObliczeniaStali, { b }))) : new Set();
     }
@@ -191,6 +192,17 @@ describe('każda liczba z druku stoi też na ekranie', () => {
     expect(e?.rodzaj).toBe('belkaStalowa');
     expect(liczby(druk).size).toBeGreaterThan(20);
     expect(brakuje(druk, ekranElementu(u, e!))).toEqual([]);
+  });
+
+  it.each([['rama', ustawProfil(zbudujZaczatek('rama'), new Set(zbudujZaczatek('rama').prety.map((p) => p.id)), 'HEB 240')], ['kratownica', zbudujZaczatek('kratownica')]] as const)('pręty stalowe, %s', (_, rama) => {
+    for (const p of rama.prety.slice(0, 3)) {
+      const element = elementStaliPreta(rama, p.id) ?? expect.fail(`pręt ${p.id} nie jest ze stali`);
+      const { u, e } = zeStala(rama, element);
+      const druk = wydrukuj(dokumentRamy(opisRamy(u))).get(e.id);
+
+      expect(liczby(druk ?? '').size, p.id).toBeGreaterThan(12);
+      expect(brakuje(druk, ekranElementu(u, e)), p.id).toEqual([]);
+    }
   });
 
   it('strop hali: płyta, żebro, podciąg, słup i stopa', () => {

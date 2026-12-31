@@ -25,6 +25,17 @@ interface Props {
   onProfil: (profil: string) => void;
 }
 
+export function PolaProfilu({ profil, onProfil }: { profil: string; onProfil: (profil: string) => void }) {
+  const seria = seriaProfilu(profil);
+
+  return (
+    <>
+      <PoleWyboruUkladu nazwa="Rodzaj" wartosc={seria} opcje={OPCJE_SERII} onZmiana={(nowa) => onProfil(najblizszyWSerii(profil, SERIE_PRETOW.find((id) => id === nowa) ?? seria))} />
+      <PoleWyboruUkladu nazwa="Profil" wartosc={profil} opcje={profileSerii(seria).map(({ nazwa }) => ({ wartosc: nazwa, etykieta: nazwaProfilu(nazwa) }))} onZmiana={onProfil} />
+    </>
+  );
+}
+
 export function WyborProfilu({ profil, kratownica, wlasnyMaterial, onZwykly, onProfil }: Props) {
   const wlasny = wlasnyMaterial && !kratownica;
   const opcje: readonly { wartosc: 'bezProfilu' | 'profil' | 'wlasny'; etykieta: string }[] = wlasny ? [...Z_CZEGO.rama, WLASNY] : Z_CZEGO[kratownica ? 'kratownica' : 'rama'];
@@ -37,10 +48,7 @@ export function WyborProfilu({ profil, kratownica, wlasnyMaterial, onZwykly, onP
     <>
       <Segmenty nazwa="Z czego jest pręt" wartosc={wlasny ? 'wlasny' : profil === null ? 'bezProfilu' : 'profil'} opcje={opcje} onZmiana={wybierz} />
       {profil === null ? null : (
-        <>
-          <PoleWyboruUkladu nazwa="Rodzaj" wartosc={seriaProfilu(profil)} opcje={OPCJE_SERII} onZmiana={(seria) => onProfil(najblizszyWSerii(profil, SERIE_PRETOW.find((id) => id === seria)!))} />
-          <PoleWyboruUkladu nazwa="Profil" wartosc={profil} opcje={profileSerii(seriaProfilu(profil)).map(({ nazwa }) => ({ wartosc: nazwa, etykieta: nazwaProfilu(nazwa) }))} onZmiana={onProfil} />
-        </>
+        <PolaProfilu profil={profil} onProfil={onProfil} />
       )}
     </>
   );

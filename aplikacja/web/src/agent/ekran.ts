@@ -1,8 +1,10 @@
 import { KOMUNIKATY, niepewna, odmowa, type Ekran, type Niepewna, type Odmowa, type ZmianaEkranu } from '@strzemie/narzedzia/okno';
 import { cudze, nic, nieWiadomo, zdanie } from '@strzemie/narzedzia/zdanie';
 import { idStopy, pretyPoNazwie, stopaPoNazwie } from '@strzemie/edycja/nazwy';
+import { elementStaliPreta } from '@strzemie/edycja/belka-stalowa';
+import { oceniaProgram } from '@strzemie/edycja/ocena-pretow';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
-import { nazwaPreta, nazwaStopy } from '@strzemie/edycja/uklad';
+import { nazwaPoRoli, nazwaPreta, nazwaStopy, pret as znajdzPret } from '@strzemie/edycja/uklad';
 import { sztukiPoNazwie } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
@@ -26,9 +28,9 @@ function nazwaSlupa(uklad: Uklad | null, id: string): string {
 
 export function ekranTeraz(): Ekran {
   const { strona, widok, zaznaczenie } = useWidok.getState();
-  const { uklad, pret, zeStropu, slup, stopa } = useUklad.getState();
+  const { uklad, pret, zeStropu, slup, stopa, stal } = useUklad.getState();
   const otwarty = pret ?? zeStropu;
-  const wRamie = slup !== null ? { id: slup, nr: 0, nazwa: nazwaSlupa(uklad, slup) } : stopa !== null ? { id: idStopy(stopa), nr: 0, nazwa: nazwaStopy(stopa) } : null;
+  const wRamie = slup !== null ? { id: slup, nr: 0, nazwa: nazwaSlupa(uklad, slup) } : stopa !== null ? { id: idStopy(stopa), nr: 0, nazwa: nazwaStopy(stopa) } : stal !== null && uklad ? { id: stal, nr: 0, nazwa: nazwaPoRoli(uklad, znajdzPret(uklad, stal)) } : null;
 
   return {
     strona: strona === 'belka' ? 'dokument' : strona, widok, zaznaczone: zaznaczenie?.id ?? null, widoczne: document.visibilityState === 'visible',
@@ -64,6 +66,7 @@ export async function otworzNaEkranie(nazwa: string): Promise<boolean> {
 
   if (daSieOtworzyc(uklad, pret)) (await import('../uklad/otworz.ts')).otworzRygielRamy(pret.id);
   else if (dalsze.length === 0 && daSieOtworzycSlup(uklad, pret)) (await import('../slup/otworz.ts')).otworzSlupRamy(pret.id);
+  else if (oceniaProgram(uklad, pret) && dalsze.every((p) => elementStaliPreta(uklad, pret.id)?.prety.includes(p.id))) (await import('../stal/otworz.ts')).otworzStalRamy(pret.id);
   else return false;
 
   return true;
@@ -102,7 +105,7 @@ const kameraDla = async (t: Tresc): Promise<((k: 'start' | 'bok' | 'przod' | 'go
 export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu, otwartoZadanie: () => boolean): Promise<Odmowa | Niepewna | null> {
   if (otworz !== undefined || widok !== undefined) zatwierdzPole();
 
-  if (otworz !== undefined && !(await otworzNaEkranie(otworz))) return odmowa(nic`Elementu ${cudze(otworz)} nie da się otworzyć. Otwiera się rygiel albo słup żelbetowej ramy i element stropu, po id z narzędzia stan.`);
+  if (otworz !== undefined && !(await otworzNaEkranie(otworz))) return odmowa(nic`Elementu ${cudze(otworz)} nie da się otworzyć. Otwiera się rygiel albo słup żelbetowej ramy, pręt stalowy i element stropu, po id z narzędzia stan.`);
 
   if (otwartoZadanie()) return niepewna(KOMUNIKATY.zadanieWTrakcie);
   const czesc = zaznacz === undefined ? null : czescBelki(zaznacz);

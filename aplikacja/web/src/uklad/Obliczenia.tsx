@@ -11,8 +11,10 @@ import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { otworzStopeRamy } from '../stopa/otworz.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { Dymek, KRESKA, Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
+import { oceniaProgram } from '@strzemie/edycja/ocena-pretow';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { nazwaPreta, nazwaRygla, podSlupem, pret } from '@strzemie/edycja/uklad';
+import { otworzStalRamy } from '../stal/otworz.ts';
 import { otworzRygielZKombinacja, otworzSlupZKombinacja } from './otworz.ts';
 import { opisKombinacji } from '@strzemie/edycja/schematy';
 import { ustaw, useRysowanie } from './stan.ts';
@@ -78,7 +80,7 @@ function Rygle({ u, rygle, opis }: { u: Uklad; rygle: readonly ZestawienieRygla[
         {rygle.map((w) => {
           const p = pret(u, w.pret);
           const nazwa = nazwaRygla(u, p);
-          const otworz = daSieOtworzyc(u, p) ? (k: KomorkaRygla) => () => otworzRygielZKombinacja(u, w.pret, k, opis(k.kombinacja)) : () => null;
+          const otworz = daSieOtworzyc(u, p) ? (k: KomorkaRygla) => () => otworzRygielZKombinacja(u, w.pret, k, opis(k.kombinacja)) : oceniaProgram(u, p) ? () => () => otworzStalRamy(w.pret) : () => null;
           const M = (co: string, k: KomorkaRygla, lico: KomorkaRygla | null = null) => <Komorka nazwa={`${nazwa}, ${co}`} wartosc={modul(k.wartosc, 'moment')} pod={lico ? `w licu ${modul(Math.min(lico.wartosc, 0), 'moment')}` : undefined} k={k.kombinacja} opis={opis} onOtworz={otworz(k)} />;
           const V = (co: string, k: KomorkaRygla) => <Komorka nazwa={`${nazwa}, ${co}`} wartosc={modul(k.wartosc, 'sila')} k={k.kombinacja} opis={opis} onOtworz={otworz(k)} />;
           // Do wymiarowania na zginanie bierze się siłę podłużną z tej samej kombinacji co moment, a nie największą.
@@ -110,7 +112,7 @@ function Slupy({ u, slupy, opis }: { u: Uklad; slupy: readonly ZestawienieSlupa[
         {wiersze.map((w) => {
           const nazwa = nazwaPreta(u, pret(u, w.pret));
           const strona = 'strona' in w ? w.strona : null;
-          const otworz = daSieOtworzycSlup(u, pret(u, w.pret));
+          const otworz = (k: KombinacjaRamy) => (daSieOtworzycSlup(u, pret(u, w.pret)) ? () => otworzSlupZKombinacja(u, w.pret, k) : oceniaProgram(u, pret(u, w.pret)) ? () => otworzStalRamy(w.pret) : null);
           return (
             <tr key={`${w.pret}${strona ?? ''}`}>
               <th scope="row">{nazwa}</th>{strona ? <td className={css.rama} data-pod-nazwa="">{RAMA[strona]}</td> : null}
@@ -120,7 +122,7 @@ function Slupy({ u, slupy, opis }: { u: Uklad; slupy: readonly ZestawienieSlupa[
                 const [N, M] = [-k.razem.N, k.razem.M];
                 // Mimośród, po którym na zajęciach wybiera się zestaw. Tutaj tylko informuje, bo słup sprawdza wszystkie.
                 const e = Math.abs(N) > 0.05 ? `, e ${zapis(Math.abs(M / N), 2)} m` : '';
-                return <Komorka key={co} nazwa={`${nazwa}, ${naglowek}`} wartosc={glowna === 'M' ? liczba(M, 'moment') : liczba(N, 'sila')} pod={`${glowna === 'M' ? `N ${liczba(N, 'sila')}` : `M ${liczba(M, 'moment')}`}${e}`} k={k.kombinacja} opis={opis} onOtworz={otworz ? () => otworzSlupZKombinacja(u, w.pret, k.kombinacja) : null} />;
+                return <Komorka key={co} nazwa={`${nazwa}, ${naglowek}`} wartosc={glowna === 'M' ? liczba(M, 'moment') : liczba(N, 'sila')} pod={`${glowna === 'M' ? `N ${liczba(N, 'sila')}` : `M ${liczba(M, 'moment')}`}${e}`} k={k.kombinacja} opis={opis} onOtworz={otworz(k.kombinacja)} />;
               })}
             </tr>
           );

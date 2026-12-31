@@ -1,9 +1,9 @@
 import { useDeferredValue, useState } from 'react';
 import { ChevronDown, Replace } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { elementStalowy, najlzejszyProfil, NAJWIECEJ_STEZEN, rozstawStezeniaRowno, ustawKtoTrzyma, ustawProfilBelki } from '@strzemie/edycja/belka-stalowa';
+import { elementStalowy, najlzejszyProfil, NAJWIECEJ_STEZEN, rozstawStezeniaRowno, ustawKtoTrzyma, ustawProfilBelki, type PoliczonaStal } from '@strzemie/edycja/belka-stalowa';
 import { ZASTRZEZENIE_BELKI_STALOWEJ } from '@strzemie/edycja/zastrzezenia';
-import type { BelkaStalowaUkladu, Uklad, WynikBelkiStropowej } from '@strzemie/uklady';
+import { opisPretaStalowego, type BelkaStalowaUkladu, type Uklad, type WynikBelkiStropowej } from '@strzemie/uklady';
 import { stanWykorzystania, zapis } from '../format.ts';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
 import { WierszWarunku } from '../powloka/WierszWarunku.tsx';
@@ -14,7 +14,7 @@ import { Przycisk, Segmenty } from '../ui/index.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
 import { DaneBelki } from './Dane.tsx';
 import { otworzGrupe } from './klawisze.ts';
-import { masaNaMetr, odpowiedzStali } from './slowa.ts';
+import { masaNaMetr, odpowiedzStali, odpowiedzZeSkrotu } from './slowa.ts';
 import { useStal } from './stan.ts';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
@@ -54,8 +54,8 @@ function BezOdpowiedzi({ powod }: { powod: string }) {
   );
 }
 
-function ZdanieZWarunkami({ b }: { b: BelkaStalowaUkladu }) {
-  const { zdanie, przekroczony } = odpowiedzStali(b);
+export function ZdanieZWarunkami({ b, nazwa = opisPretaStalowego(b).przekroj.nazwa }: { b: PoliczonaStal; nazwa?: string }) {
+  const { zdanie, przekroczony } = odpowiedzZeSkrotu(b, nazwa);
   const otwarte = useStal((s) => s.otwarte === 'warunki');
   const wRuchu = useUklad((s) => s.gest !== null);
   const [ogloszone, oglos] = useState(zdanie);

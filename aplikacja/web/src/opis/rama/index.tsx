@@ -2,9 +2,10 @@ import { useMemo } from 'react';
 import { MATERIAL_ELEMENTU, type Uklad } from '@strzemie/uklady';
 import { SZER_TRESCI } from '../../notka/skala.ts';
 import { stopkaKartki } from '../../obliczenia/norma.ts';
+import { elementStaliPreta, zeStala } from '@strzemie/edycja/belka-stalowa';
 import { zSlupem } from '@strzemie/edycja/slup';
 import { useStalWTle } from '../../uklad/stal-w-tle.ts';
-import { slupNaEkranie, stopaNaEkranie, useUklad } from '../../stan/uklad.ts';
+import { pretStalowyNaEkranie, slupNaEkranie, stopaNaEkranie, useUklad } from '../../stan/uklad.ts';
 import { BEZ_NORMY, OpisDokumentu, type CzescDokumentu, type DokumentOpisu } from '../Dokument.tsx';
 import { tytulPozycji } from '../kartka.ts';
 import { sekcjePozycji } from '../pozycja.tsx';
@@ -38,7 +39,7 @@ export function dokumentRamy(o: OpisRamy, liczyStal = false): DokumentOpisu {
 
 function Dokument({ u, tylko, onZamknij }: { u: Uklad; tylko: string | undefined; onZamknij: () => void }) {
   const o = opisRamy(u);
-  const liczyStal = useStalWTle(u, true) !== null;
+  const liczyStal = useStalWTle(u, tylko === undefined) !== null;
   const dokument = useMemo(() => dokumentRamy(o, liczyStal), [o, liczyStal]);
 
   return <OpisDokumentu dokument={dokument} tylko={o.samodzielny ? undefined : tylko} onZamknij={onZamknij} />;
@@ -48,9 +49,11 @@ export default function OpisUkladu({ onZamknij }: { onZamknij: () => void }) {
   const u = useUklad((s) => s.uklad);
   const slup = useUklad(slupNaEkranie);
   const stopa = useUklad(stopaNaEkranie);
+  const stal = useUklad(pretStalowyNaEkranie);
 
   if (!u) return null;
-  const otwarty = slup === null ? null : zSlupem(u, slup);
+  const element = stal === null ? null : elementStaliPreta(u, stal);
+  const otwarty = element ? zeStala(u, element) : slup === null ? null : zSlupem(u, slup);
 
   return <Dokument u={otwarty?.u ?? u} tylko={otwarty?.e.id ?? stopa ?? undefined} onZamknij={onZamknij} />;
 }

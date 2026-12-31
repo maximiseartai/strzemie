@@ -2,7 +2,8 @@
 import { mnoznikiElementu, ramaWKombinacjach, zestawZKombinacji, type KombinacjaRamy, type KomorkaRygla, type Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
+import { oceniaProgram, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
+import { otworzStalRamy } from '../stal/otworz.ts';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { otworzSlupRamy } from '../slup/otworz.ts';
 import { wynikSlupa } from '../slup/wynik.ts';
@@ -64,7 +65,7 @@ function odwolajGdyZmieniSieEkran(): () => void {
 export function otworzPretRamy(id: string): void {
   const { uklad } = useUklad.getState();
   const p = uklad?.prety.find((q) => q.id === id);
-  if (!uklad || !p || rysowanie().otwierany || !otwieraSieJakZelbet(uklad, p) || !jestObliczona(wynikRamy(uklad))) return;
+  if (!uklad || !p || rysowanie().otwierany || !oceniaProgram(uklad, p) || !jestObliczona(wynikRamy(uklad))) return;
 
   const slup = daSieOtworzycSlup(uklad, p);
   const przestanPilnowac = odwolajGdyZmieniSieEkran();
@@ -76,6 +77,7 @@ export function otworzPretRamy(id: string): void {
     ustaw({ otwierany: null, narzedzie: null, zaznaczone: { co: 'prety', ids: [id] } });
 
     if (slup) otworzSlupRamy(id);
-    else otworzRygielRamy(id);
+    else if (otwieraSieJakZelbet(uklad, p)) otworzRygielRamy(id);
+    else otworzStalRamy(id);
   });
 }
