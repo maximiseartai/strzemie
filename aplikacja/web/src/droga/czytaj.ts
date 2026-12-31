@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { droga, Liczba, zrodlaKroku, type Krok, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
+import { krokiDrogi, Liczba, zrodlaKroku, type Krok, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
 import { DrogaStropu, policzSily, type Teczka } from '@strzemie/strop';
 import { krokiWarunku } from '../obliczenia/kroki.ts';
 import { jestPlyta, useAnaliza } from '../stan/analiza.ts';
@@ -31,10 +31,10 @@ const NIC_WYZEJ = () => null;
 export function dokumentyDrogi(wynik: Policzona, teczka: Teczka | null, element: OtwartyElement | null): Dokumenty {
   const { projekt } = wynik.model;
 
-  if (!teczka || !element) return { projekt, teczka: null, element: null, skad: NIC_WYZEJ };
+  if (!teczka || !element) return { projekt, teczka: null, element: null, skad: NIC_WYZEJ, zRamy: 'zUkladu' in wynik };
   const { skad } = new DrogaStropu(teczka, policzSily(teczka)).zna({ element: element.id, nr: element.nr }, projekt, ...(jestPlyta(wynik) ? [wynik.plyta] : []));
 
-  return { projekt, teczka, element: element.id, skad };
+  return { projekt, teczka, element: element.id, skad, zRamy: false };
 }
 
 export function czytajDroge(kroki: readonly Krok[], { krok: nr, wglab }: Pick<OtwartaDroga, 'krok' | 'wglab'>, dokumenty: Dokumenty): CzytanaDroga | null {
@@ -57,11 +57,11 @@ export function czytajDroge(kroki: readonly Krok[], { krok: nr, wglab }: Pick<Ot
   return { dokumenty, szlak, liczba, poczatek: pierwszy.symbol, opis: szlak.length === 0 ? pierwszy.opis : liczba.krok?.opis ?? null, symbol: szlak.length === 0 ? pierwszy.symbol : liczba.krok?.symbol ?? null, wiersze: wierszeDrogi(dokumenty, liczba), przekroj_m };
 }
 
-export function krokiNaDrodze(kroki: readonly Krok[], nr: number, { skad }: Dokumenty): ReadonlySet<number> {
+export function krokiNaDrodze(kroki: readonly Krok[], nr: number): ReadonlySet<number> {
   const pierwszy = kroki[nr];
 
   if (!pierwszy) return new Set();
-  const zrodla = new Set(droga(Liczba.zKroku(pierwszy), skad).liczby.flatMap(({ krok }) => (krok?.z ? [krok.z] : [])));
+  const zrodla = new Set([...krokiDrogi(Liczba.zKroku(pierwszy))].flatMap(({ z }) => (z ? [z] : [])));
 
   return new Set(kroki.flatMap((k, i) => (k.z && zrodla.has(k.z) ? [i] : [])));
 }
@@ -89,7 +89,6 @@ export function useCzytanaDroga(): CzytanaDroga | null {
 
 export function useNaDrodze(sprawdzenie: string, kroki: readonly Krok[]): ReadonlySet<number> | null {
   const nr = useDroga((s) => (s.otwarta?.sprawdzenie === sprawdzenie ? s.otwarta.krok : null));
-  const dokumenty = useDokumentyDrogi(nr !== null);
 
-  return useMemo(() => (nr === null || !dokumenty ? null : krokiNaDrodze(kroki, nr, dokumenty)), [nr, kroki, dokumenty]);
+  return useMemo(() => (nr === null ? null : krokiNaDrodze(kroki, nr)), [nr, kroki]);
 }

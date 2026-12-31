@@ -14,11 +14,13 @@ export {
 } from './normy.ts';
 
 export {
-  bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby, zrodlaWprost,
+  bezZrodel, ciag, czlon, droga, krokiDrogi, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby, zrodlaWprost,
   type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
-export { coZmienia, liczbyW } from './co-zmienia.ts';
+export { coZmienia, liczbyW, poruszone, taSama, zmienPole } from './co-zmienia.ts';
+
+export { zapamietajRame, type ZrodlaRamy } from './statyka/zrodla-ramy.ts';
 
 export * from './materialy.ts';
 
