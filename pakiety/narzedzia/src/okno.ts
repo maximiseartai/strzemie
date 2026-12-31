@@ -164,4 +164,5 @@ export const KOMUNIKATY = {
   zajete: zdanie`Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.`,
   zadanieStudenta: zdanie`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam. Do innej pracy wystarczy, że je zamknie.`,
   belkaZZadania: zdanie`Na ekranie jest belka z zadania od prowadzącego, więc agent jej nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam. Do innej pracy wystarczy, że otworzy inną belkę.`,
+  zadanieWTrakcie: zdanie`W trakcie tego polecenia użytkownik otworzył zadanie od prowadzącego. Ekran mógł się już zmienić, więc polecenia nie powtarzaj. Wywołaj stan i sprawdź.`,
 } as const;

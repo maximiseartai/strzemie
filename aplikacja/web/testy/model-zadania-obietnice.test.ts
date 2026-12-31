@@ -390,6 +390,17 @@ obietnica('AgentNieZaslaniaZadania', 'agent otwiera belkę, a w tym czasie stude
   return { jest: { agent: await agent, strona: okno.useWidok.getState().strona }, powinno: { agent: { stan: 'odmowa', powod: KOMUNIKATY.zadanieStudenta }, strona: 'zadania' } };
 });
 
+obietnica('AgentNieZaslaniaZadania', 'agent zmienia widok i robi zrzut, a student klika link: agent nie dostaje zrzutu i słyszy, że ekran mógł się już zmienić', async () => {
+  const okno = await noweOkno();
+  vi.stubGlobal('document', { visibilityState: 'visible', querySelectorAll: () => [] });
+  const agent = okno.wykonaj({ kto: 'Agent', wazneDo: Date.now() + 15_000, polecenie: { co: 'ekran', wersja: await wersjaDlaAgenta(okno), zmiana: { widok: 'wykresy' }, zrzut: true } });
+  await chwila();
+  await otworzLink(okno);
+  vi.advanceTimersByTime(1000);
+
+  return { jest: { agent: await agent, strona: okno.useWidok.getState().strona }, powinno: { agent: { stan: 'odmowa', powod: KOMUNIKATY.zadanieWTrakcie }, strona: 'zadania' } };
+});
+
 obietnica('AgentNieZaslaniaZadania', 'agent układa zadanie i czeka na koniec przeciągania, a student klika link', async () => {
   const okno = await noweOkno();
   const { zmienProjekt, zakonczGest } = await import('../src/stan/projekt.ts');

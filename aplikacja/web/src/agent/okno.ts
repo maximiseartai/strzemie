@@ -145,7 +145,7 @@ async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promis
 
   switch (stan) {
     case 'zamieniono': return zrobiono(wersja());
-    case 'zmienił człowiek': return chybaZeZadanie(konflikt());
+    case 'zmienił człowiek': return zmienilCzlowiek();
     case 'czeka konflikt': return odmowa(CZEKA_KONFLIKT);
     case 'nie zapisano poprzedniego': return odmowa(zdanie`Niczego nie otwarto. Dokumentu, który jest teraz w oknie, nie udało się zapisać, a otwarcie innego by go zgubiło. Powiedz o tym użytkownikowi.`);
     case 'nie ma czego otworzyć': return odmowa(zdanie`Nie otwarto tego projektu. Id podaje stan z zapisane.`);
@@ -205,11 +205,13 @@ function zakazZadania(): Zdanie | null {
   return jestBelka(tresc) && tresc.zadanieOdProwadzacego ? KOMUNIKATY.belkaZZadania : null;
 }
 
-const chybaZeZadanie = (odpowiedz: Odpowiedz): Odpowiedz => {
+const otwartoZadanie = (): boolean => zakazZadania() !== null;
+
+function zmienilCzlowiek(): Odpowiedz {
   const zakaz = zakazZadania();
 
-  return zakaz ? odmowa(zakaz) : odpowiedz;
-};
+  return zakaz ? odmowa(zakaz) : konflikt();
+}
 
 export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise<Odpowiedz> {
   const naPoczatku = zakazZadania();
@@ -231,7 +233,7 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
 
   if (Date.now() > wazneDo) return odmowa(KOMUNIKATY.nieOdpowiada);
 
-  const wolno = (): boolean => p.wersja === wersja() && !trwaGest() && zakazZadania() === null;
+  const wolno = (): boolean => p.wersja === wersja() && !trwaGest() && !otwartoZadanie();
 
   switch (p.co) {
     case 'zapisz': return zapiszZmiane(p.tresc, p.opis, kto);
@@ -247,12 +249,14 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
 
     case 'usunZapisany': return usunZapisany(p.id, p.wersja);
     case 'ekran': {
-      const blad = await ustawEkran(p.zmiana, zakazZadania);
+      const blad = await ustawEkran(p.zmiana, otwartoZadanie);
 
       if (blad) return odmowa(blad);
       const zrzut = p.zrzut ? await zrobZrzut() : null;
 
-      return chybaZeZadanie({ stan: 'ekran', wersja: p.wersja, ekran: ekranTeraz(), ...(zrzut && { zrzut }) });
+      if (otwartoZadanie()) return odmowa(KOMUNIKATY.zadanieWTrakcie);
+
+      return { stan: 'ekran', wersja: p.wersja, ekran: ekranTeraz(), ...(zrzut && { zrzut }) };
     }
 
     case 'pobierz':
