@@ -69,7 +69,7 @@ svg.rysunek {
     grid-template-rows: minmax(0, 1fr);
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .wykresy,
   .wykresy[data-ile='1'] {
     grid-auto-rows: 22rem;

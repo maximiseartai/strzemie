@@ -25,7 +25,7 @@ import { NakladkaStropu } from '../src/teczka/NakladkaStropu.tsx';
 import { silyStropu } from '../src/teczka/stan.ts';
 import { kierunek, ogladanyStrop, WIDOKI_STROPU } from '../src/teczka/widok.ts';
 import { Nakladka as NakladkaUkladu, rzedna } from '../src/uklad/Nakladka.tsx';
-import { ogladanyUklad, POD_RYSUNKIEM_NA_TELEFONIE, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
+import { NA_LEGENDE_PX, ogladanyUklad, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
 import { useRysowanie } from '../src/uklad/stan.ts';
 import { wynikRamy, type Wielkosc } from '../src/uklad/wynik.ts';
 import { zbudujZaczatek, ZACZATKI, type IdZaczatku } from '@strzemie/edycja/zaczatki';
@@ -60,7 +60,7 @@ function rama(id: IdZaczatku, wykres: Wielkosc | null): GotowyRysunek {
 
   return {
     ...ZWYKLY, nazwa: `${ZACZATKI[id].nazwa}${wykres ? `, wykres ${wykres}` : ''}`,
-    okno: (e) => zLegenda(e.telefon ? POD_RYSUNKIEM_NA_TELEFONIE : 0)(e), znacznikNadDolem: (telefon) => (telefon ? -POD_RYSUNKIEM_NA_TELEFONIE : 0),
+    okno: (e) => zLegenda(e.telefon ? NA_LEGENDE_PX : 0)(e), znacznikNadDolem: (telefon) => (telefon ? -NA_LEGENDE_PX : 0),
     rzecz: (e) => rzecz(e, true), samePodpisy: (e) => rzecz(e, false).podpisy,
     nakladka(k, { telefon, szer, wys }) {
       pierwszyStan(useRysowanie, { wykres });

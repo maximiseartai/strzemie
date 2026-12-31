@@ -166,7 +166,7 @@
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .okno {
     --brzeg: var(--odstep-grupy);
   }

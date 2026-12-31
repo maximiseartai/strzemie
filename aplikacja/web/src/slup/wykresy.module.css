@@ -22,7 +22,7 @@
   min-height: 0;
   overflow: hidden;
 }
-@media (min-width: 48em) {
+@media (min-width: 37.5em) {
   .wykresy[data-pietrami] {
     position: relative;
     grid-template-rows: auto auto;
@@ -132,7 +132,7 @@
     fill: color-mix(in oklab, var(--tekst) 5%, transparent);
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .wykresy {
     grid-template-rows: auto auto;
     height: auto;

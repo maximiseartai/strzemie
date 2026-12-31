@@ -79,7 +79,7 @@
     box-shadow: var(--ramka-wskazana);
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .start {
     align-content: start;
     gap: var(--odstep-czesci);

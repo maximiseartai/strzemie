@@ -149,7 +149,7 @@
 }
 
 /* Na telefonie pytanie i odpowiedź stoją nad chmurą, a ograniczenia pod nią. Wysokość przycina się palcem na samej chmurze. */
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .nadChmura {
     flex-shrink: 0;
   }
