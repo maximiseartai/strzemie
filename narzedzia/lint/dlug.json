@@ -983,7 +983,6 @@
   "narzedzia/szybkosc/szybkosc.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/szybkosc/wersja-odniesienia.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/testy/bramka.test.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
-  "narzedzia/testy/bramki.test.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/testy/ci.test.ts": {"repo/warianty-zamiast-worka":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/testy/czas-testu.test.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":2},
   "narzedzia/testy/podzial-e2e.test.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},

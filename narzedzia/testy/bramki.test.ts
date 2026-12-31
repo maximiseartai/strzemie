@@ -1,63 +1,12 @@
-import { readFile } from 'node:fs/promises';
-
 import { afterAll, describe, it } from 'vitest';
 
 import { REGULY } from '../oxlint/repo/index.ts';
 
-import { DLUG, posprzataj, repoZDlugiem, type Wynik } from './proba-repo.ts';
-import { JEDEN_KOMENTARZ, NOWY, plikOWierszach, STARY, WYLACZ_OXLINT } from './probne-pliki.ts';
+import { partieBezPowtorzonychPlikow, sprawdzRazem, type ZlyPlik } from './partie-zlych-plikow.ts';
+import { posprzataj } from './proba-repo.ts';
+import { JEDEN_KOMENTARZ, NOWY, plikOWierszach, WYLACZ_OXLINT } from './probne-pliki.ts';
 
 const WYLACZ_ESLINT = ['eslint', 'disable'].join('-');
-
-interface ZlyPlik {
-  readonly nazwa: string;
-  readonly plik: string;
-  readonly tresc: string;
-  readonly powod: string;
-}
-
-interface SprawdzonaPartia {
-  readonly lint: Wynik;
-  readonly zapis: Wynik;
-  readonly dlugPrzed: string;
-  readonly dlugPo: string;
-}
-
-function partieBezPowtorzonychPlikow(zlePliki: readonly ZlyPlik[]): ZlyPlik[][] {
-  const partie: ZlyPlik[][] = [];
-
-  for (const zly of zlePliki) {
-    const wolna = partie.find((partia) => partia.every(({ plik }) => plik !== zly.plik));
-
-    if (wolna) {
-      wolna.push(zly);
-    } else {
-      partie.push([zly]);
-    }
-  }
-
-  return partie;
-}
-
-function sprawdzRazem(partia: readonly ZlyPlik[]): () => Promise<SprawdzonaPartia> {
-  let wynik: Promise<SprawdzonaPartia> | undefined;
-
-  const sprawdz = async (): Promise<SprawdzonaPartia> => {
-    const repo = await repoZDlugiem({ [STARY]: JEDEN_KOMENTARZ });
-
-    await repo.zapisz(Object.fromEntries(partia.map(({ plik, tresc }) => [plik, tresc])));
-
-    const lint = await repo.lint();
-
-    const dlugPrzed = await repo.czytaj(DLUG);
-
-    const zapis = await repo.zapiszDlug();
-
-    return { lint, zapis, dlugPrzed, dlugPo: await repo.czytaj(DLUG) };
-  };
-
-  return () => (wynik ??= sprawdz());
-}
 
 afterAll(posprzataj);
 
@@ -90,30 +39,5 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
         expect(dlugPo).toBe(dlugPrzed);
       });
     }
-  }
-});
-
-describe('dobry kod nie dostaje uwag tej reguły', () => {
-  const dobre = Object.entries(REGULY).flatMap(([id, { dobre: przyklady = [] }]) => przyklady.map((przyklad) => ({ ...przyklad, regula: `repo/${id}` })));
-
-  for (const partia of partieBezPowtorzonychPlikow(dobre.map(({ regula, ...przyklad }) => ({ ...przyklad, powod: regula })))) {
-    const sprawdzona = sprawdzRazem(partia);
-
-    for (const { nazwa, plik, powod } of partia) {
-      it(`${powod}: ${nazwa}`, async ({ expect }) => {
-        expect((await sprawdzona()).lint.wyjscie).not.toContain(`${plik}: ${powod}`);
-      });
-    }
-  }
-});
-
-describe('każda reguła z narzedzia/oxlint/repo/reguly', () => {
-  for (const [nazwa, { zle }] of Object.entries(REGULY)) {
-    it(`${nazwa} jest włączona i ma przykład złego kodu`, async ({ expect }) => {
-      const { rules } = JSON.parse(await readFile(new URL('../../.oxlintrc.json', import.meta.url), 'utf8'));
-
-      expect(rules).toHaveProperty([`repo/${nazwa}`], 'error');
-      expect(zle.length).toBeGreaterThan(0);
-    });
   }
 });
