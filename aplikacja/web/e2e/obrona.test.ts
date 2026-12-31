@@ -30,7 +30,7 @@ const pozaOknem = (page: Page): Promise<string[]> => page.getByRole('main').eval
   const [tresc] = ekran.querySelectorAll('form');
 
   if (!tresc) return ['nie ma pytania'];
-  const rzeczy = [...tresc.querySelectorAll('h1, button, input'), ...ekran.querySelectorAll('svg[role=img]')];
+  const rzeczy = [...tresc.querySelectorAll('h1, button, input[inputmode]'), ...ekran.querySelectorAll('svg[role=img]')];
 
   const poza = rzeczy.filter((e) => {
     const { top, bottom, right } = e.getBoundingClientRect();
@@ -58,7 +58,7 @@ test('cała rozmowa na laptopie: pytanie, przyciski i rysunki mieszczą się bez
     await expect(pytanie(page)).toContainText(`pytanie ${nr + 1} z ${ROZMOWA.length}`);
     await miesciSie(page, p.id);
     await przycisk(page, 'Nie wiem').click();
-    await expect(przycisk(page, 'Pokaż w obliczeniach')).toBeVisible();
+    await expect(pytanie(page).getByRole('button', { name: /^(?:Dalej|Zakończ)$/ })).toBeVisible();
     await expect(pytanie(page)).toContainText(p.krok.zrodlo);
     await expect(pytanie(page)).not.toContainText('Źle');
     await miesciSie(page, `${p.id} z odpowiedzią`);
@@ -87,6 +87,7 @@ test('odpowiedź z liczbą i droga do obliczeń: powrót prowadzi do tego samego
   await bezUwag(page, 'zła odpowiedź');
   await przycisk(page, 'Dalej').click();
 
+  const otwarte = new Set<string>();
   const zLiczba = ROZMOWA[1]!;
 
   if (zLiczba.odpowiedz.rodzaj !== 'liczba') throw new Error(zLiczba.id);
@@ -95,9 +96,25 @@ test('odpowiedź z liczbą i droga do obliczeń: powrót prowadzi do tego samego
   await wpisz(pytanie(page).getByRole('textbox'), wartosc.toFixed(2).replace('.', ','));
   await expect(pytanie(page)).toContainText('Dobrze');
   await bezUwag(page, 'dobra liczba');
-  await przycisk(page, 'Pokaż w obliczeniach').click();
-  await expect(page.locator('[data-sprawdzenie="wymiarowanie"]').getByRole('button', { name: 'Wymiarowanie na zginanie' })).toHaveAttribute('aria-expanded', 'true');
-  await page.getByRole('main').getByRole('button', { name: /^Wróć|Rama z projektu/ }).first().click();
-  await expect(pytanie(page).getByRole('heading')).toHaveText(zLiczba.tresc.tekst);
-  await expect(pytanie(page)).toContainText('Dobrze');
+  await expect(przycisk(page, 'Pokaż w obliczeniach')).toHaveCount(0);
+  await przycisk(page, 'Dalej').click();
+
+  for (const p of ROZMOWA.slice(2)) {
+    await expect(pytanie(page).getByRole('heading')).toHaveText(p.tresc.tekst);
+    await przycisk(page, 'Nie wiem').click();
+    const { element, wObliczeniach } = p.krok.miejsce;
+
+    if (wObliczeniach !== null && !otwarte.has(element)) {
+      otwarte.add(element);
+      await przycisk(page, 'Pokaż w obliczeniach').click();
+      await expect(page.getByRole('main').locator(`[data-sprawdzenie="${wObliczeniach}"], [data-rozdzial]`).getByRole('button', { expanded: true }).first()).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(pytanie(page).getByRole('heading')).toHaveText(p.tresc.tekst);
+      await expect(pytanie(page)).toContainText(p.krok.zrodlo);
+    }
+
+    await pytanie(page).getByRole('button', { name: /^(?:Dalej|Zakończ)$/ }).click();
+  }
+
+  expect([...otwarte].toSorted()).toEqual(['rygiel', 'slup', 'stopa']);
 });

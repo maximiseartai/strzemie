@@ -16,10 +16,12 @@ export interface Miejsce {
   readonly dzial: string;
   readonly tytul: string;
   readonly symbol: string;
+  readonly wObliczeniach: string | null;
 }
 
 interface Dzial {
   readonly id: string;
+  readonly wObliczeniach: string | null;
   readonly tytul: string;
   readonly kroki: () => readonly Krok[];
   readonly warunek: Sprawdzenie | null;
@@ -56,7 +58,7 @@ export class Liczba {
     const d = slad.dzial(dzial);
     const krok = d?.kroki().find((k) => k.symbol === symbol);
 
-    return d && krok ? new Liczba(krok, { element: slad.element, idElementu: slad.id, nazwaElementu: slad.nazwa, dzial, tytul: d.tytul, symbol }) : null;
+    return d && krok ? new Liczba(krok, { element: slad.element, idElementu: slad.id, nazwaElementu: slad.nazwa, dzial, tytul: d.tytul, symbol, wObliczeniach: d.wObliczeniach }) : null;
   }
 
   static zRozdzialu(slad: Slad, rozdzial: string, symbol: string, ktory: 'pierwszy' | 'ostatni' = 'pierwszy'): Liczba | null {
@@ -75,7 +77,7 @@ export class Liczba {
     const { norma, ...zrodlo } = w;
     const krok = { symbol: '', nazwa: w.nazwa, opis: w.opis, wzor: '', podstawienie: '', wynik, jednostka: co === 'x' ? 'm' : w.jednostka, punkt: w.punkt, norma, ...('skad' in zrodlo && { skad: zrodlo.skad }) } as Krok;
 
-    return new Liczba(krok, { element: slad.element, idElementu: slad.id, nazwaElementu: slad.nazwa, dzial, tytul: d.tytul, symbol: '' });
+    return new Liczba(krok, { element: slad.element, idElementu: slad.id, nazwaElementu: slad.nazwa, dzial, tytul: d.tytul, symbol: '', wObliczeniach: d.wObliczeniach });
   }
 
   get wartosc(): number { return this.#krok.wynik; }
@@ -143,7 +145,7 @@ export class Slad {
       if (!wynik.ok) return null;
 
       return new Slad('rygiel', id, r.nazwa, [
-        ...wynik.analiza.sprawdzenia.map((s): Dzial => ({ id: s.id, tytul: s.nazwa, kroki: dopieroGdyTrzeba(() => sladObliczen(wynik, s.id)), warunek: s })), ...potrzebneZbrojenie(u, id, wynik),
+        ...wynik.analiza.sprawdzenia.map((s): Dzial => ({ id: s.id, wObliczeniach: s.id, tytul: s.nazwa, kroki: dopieroGdyTrzeba(() => sladObliczen(wynik, s.id)), warunek: s })), ...potrzebneZbrojenie(u, id, wynik),
       ]);
     });
   }
@@ -156,8 +158,8 @@ export class Slad {
       if (!s.ok) return null;
 
       return new Slad('slup', id, nazwaPreta(u, pret(u, id)), [
-        ...krokiSlupaUkladu(s).flatMap((r) => r.czesci.map((c, i): Dzial => ({ id: `${r.id}/${i}`, tytul: `${r.tytul}, ${zMalej(c.nazwa)}`, kroki: () => c.kroki, warunek: null }))),
-        ...s.wynik.sprawdzenia.map((q): Dzial => ({ id: q.id, tytul: q.nazwa, kroki: BEZ_KROKOW, warunek: q })),
+        ...krokiSlupaUkladu(s).flatMap((r) => r.czesci.map((c, i): Dzial => ({ id: `${r.id}/${i}`, wObliczeniach: r.id, tytul: `${r.tytul}, ${zMalej(c.nazwa)}`, kroki: () => c.kroki, warunek: null }))),
+        ...s.wynik.sprawdzenia.map((q): Dzial => ({ id: q.id, wObliczeniach: q.id, tytul: q.nazwa, kroki: BEZ_KROKOW, warunek: q })),
       ]);
     });
   }
@@ -171,8 +173,8 @@ export class Slad {
       if (!s?.ok) return null;
 
       return new Slad('stopa', wezel, `Stopa ${wezel}`, [
-        ...krokiStopy(s.dane, s.wynik).flatMap((r) => r.czesci.map((c, i): Dzial => ({ id: `${r.id}/${i}`, tytul: `${r.tytul}, ${zMalej(c.nazwa)}`, kroki: () => c.kroki, warunek: null }))),
-        ...s.wynik.sprawdzenia.map((q): Dzial => ({ id: q.id, tytul: q.nazwa, kroki: BEZ_KROKOW, warunek: q })),
+        ...krokiStopy(s.dane, s.wynik).flatMap((r) => r.czesci.map((c, i): Dzial => ({ id: `${r.id}/${i}`, wObliczeniach: r.id, tytul: `${r.tytul}, ${zMalej(c.nazwa)}`, kroki: () => c.kroki, warunek: null }))),
+        ...s.wynik.sprawdzenia.map((q): Dzial => ({ id: q.id, wObliczeniach: q.id, tytul: q.nazwa, kroki: BEZ_KROKOW, warunek: q })),
       ]);
     });
   }
@@ -183,7 +185,7 @@ export class Slad {
 
       if (!k?.ok || !k.snieg.ok) return null;
 
-      return new Slad('snieg', '', 'Śnieg', k.snieg.rozdzialy.map((r, i): Dzial => ({ id: `snieg/${i}`, tytul: r.tytul, kroki: () => r.kroki, warunek: null })));
+      return new Slad('snieg', '', 'Śnieg', k.snieg.rozdzialy.map((r, i): Dzial => ({ id: `snieg/${i}`, wObliczeniach: 'klimat', tytul: r.tytul, kroki: () => r.kroki, warunek: null })));
     });
   }
 }
@@ -205,7 +207,7 @@ function potrzebneZbrojenie(u: Uklad, id: string, { model, analiza }: Policzona)
   const nad = (dzial: string, wezel: string, k: KomorkaRygla, od: number, dokad: number): Dzial[] => {
     const wynik = wymiarujZginanie(model, analiza, 'gora', { od, do: dokad }, { MEd: -k.wartosc, NEd: k.razem.N });
 
-    return wynik ? [{ id: dzial, tytul: `Potrzebne pręty górne przy węźle ${wezel}`, kroki: () => wynik.kroki, warunek: null }] : [];
+    return wynik ? [{ id: dzial, wObliczeniach: null, tytul: `Potrzebne pręty górne przy węźle ${wezel}`, kroki: () => wynik.kroki, warunek: null }] : [];
   };
 
   return [...nad(NAD_KONCEM.od, poczatek, w.MLlico ?? w.ML, 0, L / 2), ...nad(NAD_KONCEM.do, koniec, w.MPlico ?? w.MP, L / 2, L)];

@@ -88,6 +88,7 @@ export function Zadane({ u, p, miejsce, ostatnie, udzielona, onOdpowiedz, onDale
   const ocena = udzielona && ocen(p, udzielona);
   const odkryte = ocena !== null;
   const zLiczba = p.odpowiedz.rodzaj === 'liczba';
+  const { wObliczeniach: dzial } = p.krok.miejsce;
 
   useEffect(() => { (odkryte ? przyciskDalej : zLiczba ? pole : tresc).current?.focus({ preventScroll: true }); }, [odkryte, zLiczba, przyciskDalej, pole, tresc]);
 
@@ -108,7 +109,7 @@ export function Zadane({ u, p, miejsce, ostatnie, udzielona, onOdpowiedz, onDale
           {ocena ? (
             <>
               <Przycisk ref={przyciskDalej} type="button" znak={ArrowRight} wariant="glowny" onClick={onDalej}>{ostatnie ? 'Zakończ' : 'Dalej'}</Przycisk>
-              <Przycisk type="button" znak={Calculator} onClick={() => pokazWObliczeniach(u, ocena.miejsce)}>Pokaż w obliczeniach</Przycisk>
+              {dzial === null ? null : <Przycisk type="button" znak={Calculator} onClick={() => pokazWObliczeniach(u, ocena.miejsce, dzial)}>Pokaż w obliczeniach</Przycisk>}
             </>
           ) : (
             <>

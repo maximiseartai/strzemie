@@ -91,6 +91,8 @@ describe('ocena odpowiedzi', () => {
       expect(dobrze.wynik, p.id).toBe('dobrze');
       expect(zle, p.id).toMatchObject({ wynik: 'zle', odpowiedz: odpowiedzSlownie(o), miejsce: p.krok.miejsce });
       expect(zle.dlaczego.length, p.id).toBeGreaterThan(10);
+
+      if (o.rodzaj === 'liczba') expect(p.krok.tekst, `${p.id}: krok kończy się tą samą liczbą`).toBe(o.wlasciwa.tekst);
     }
   });
 

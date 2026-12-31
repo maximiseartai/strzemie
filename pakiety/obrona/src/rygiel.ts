@@ -36,12 +36,12 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
   });
 
   for (const [koniec, wezel] of [['do', dokad], ['od', od]] as const) {
-    const [potrzeba, skad] = ['A_{s1}', 'A_{s1,1}'].map((symbol) => Liczba.zeSladu(slad, NAD_KONCEM[koniec], symbol));
+    const potrzeba = Liczba.zeSladu(slad, NAD_KONCEM[koniec], 'A_{s1}');
 
     if (!potrzeba) continue;
     wynik.push({
       ...wspolne, id: 'rygiel-ile-gora', tresc: Zdanie.z('Jakie pole prętów górnych jest potrzebne w ryglu ', nazwa, ' przy węźle ', Nazwa.wezla(u, wezel), '?'),
-      odpowiedz: { rodzaj: 'liczba', co: Zdanie.z('potrzebne pole prętów górnych'), wlasciwa: potrzeba }, krok: skad ?? potrzeba,
+      odpowiedz: { rodzaj: 'liczba', co: Zdanie.z('potrzebne pole prętów górnych'), wlasciwa: potrzeba }, krok: potrzeba,
     });
     break;
   }

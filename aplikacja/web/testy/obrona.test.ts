@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { analizuj, krokiStopy } from '@strzemie/silnik';
+import { analizuj, krokiStopy, sladObliczen } from '@strzemie/silnik';
 import { krokiSlupaUkladu, policzSlupUkladu } from '@strzemie/uklady';
 import { rozdzialWarunku } from '@strzemie/edycja/kroki-warunku';
 import { rygielRamy } from '@strzemie/edycja/rygiel';
@@ -13,9 +13,7 @@ import { liczbyZmiany, ulozRozmowe, wlasciwyNr, zadajPytania, type OdpowiedzStud
 import { losowaRama } from '../../../pakiety/uklady/testy/losowa-rama.ts';
 import { RysunekFigury } from '../src/obrona/Figura.tsx';
 import { figury, MARGINES_FIGURY, rozlozFigury, type Figura } from '../src/obrona/figury.ts';
-import { dzialWObliczeniach } from '../src/obrona/otworz.ts';
 import { dalej, doPowtorki, kolejna, NIEZACZETA, odpowiedz, udzielona, wrocDo, zadane, type Rozmowa } from '../src/obrona/rozmowa.ts';
-import { WYMIAROWANIE } from '../src/stan/widok.ts';
 
 const RAMA = zbudujZaczatek('projekt');
 
@@ -111,33 +109,43 @@ describe('rysunek przed i po', () => {
   });
 });
 
-function dzialy(u: typeof RAMA, { element, idElementu: id }: Pytanie['krok']['miejsce']): readonly string[] {
+type Krok = Pytanie['krok']['krok'];
+
+const zKrokow = (kroki: readonly Krok[]) => kroki.map((k) => k.wynik);
+
+function liczbyWDziale(u: typeof RAMA, { element, idElementu: id }: Pytanie['krok']['miejsce'], dzial: string): readonly number[] {
   if (element === 'rygiel') {
     const r = rygielRamy(u, id);
     const w = analizuj(r.poczatek, undefined, r.sily(r.poczatek)!);
 
-    return w.ok ? [...w.analiza.sprawdzenia.map((s) => s.id), WYMIAROWANIE] : [];
+    return w.ok ? [...zKrokow(sladObliczen(w, dzial)), ...w.analiza.sprawdzenia.flatMap((s) => (s.id === dzial ? [s.wartosc, s.granica] : []))] : [];
   }
 
-  if (element === 'slup') {
-    const { u: zE, e } = zSlupem(u, id);
-    const s = policzSlupUkladu(zE, e.id);
+  const zE = element === 'slup' ? zSlupem(u, id) : null;
+  const s = zE ? policzSlupUkladu(zE.u, zE.e.id) : modelStopy(id).policzona(zeStopaRamy(u, id));
 
-    return s.ok ? [...s.wynik.sprawdzenia.map((q) => q.id), ...krokiSlupaUkladu(s).map((r) => r.id)] : [];
-  }
+  if (!s.ok) return [];
+  const rozdzialy = 'rama' in s ? krokiSlupaUkladu(s) : krokiStopy(s.dane, s.wynik);
+  const rozdzial = element === 'stopa' ? rozdzialWarunku(dzial) : dzial;
 
-  const s = modelStopy(id).policzona(zeStopaRamy(u, id));
-
-  return s.ok ? krokiStopy(s.dane, s.wynik).map((r) => r.id) : [];
+  return [...rozdzialy.flatMap((r) => (r.id === rozdzial ? zKrokow(r.czesci.flatMap((c) => c.kroki)) : [])), ...s.wynik.sprawdzenia.flatMap((q) => (q.id === dzial ? [q.wartosc, q.granica] : []))];
 }
 
-describe('„Pokaż w obliczeniach”', () => {
-  it.each(RAMY.map((u, nr) => ({ nr, u })))('rama $nr: każde pytanie prowadzi do działu, który jest na ekranie obliczeń', ({ u }) => {
-    for (const p of zadajPytania(u)) {
-      const { miejsce } = p.krok;
-      const dzial = dzialWObliczeniach(miejsce);
+const liczbaSprzedZmiany = ({ odpowiedz: o, zmiana, krok }: Pytanie): number | null => (zmiana === null ? krok.wartosc : o.rodzaj === 'zmiana' ? o.przed.wartosc : null);
 
-      expect(dzialy(u, miejsce), p.id).toContain(miejsce.element === 'stopa' ? rozdzialWarunku(dzial) : dzial);
+describe('„Pokaż w obliczeniach”', () => {
+  it.each(RAMY.map((u, nr) => ({ nr, u })))('rama $nr: w otwartym dziale stoi ta sama liczba, a gdzie jej nie ma, tam nie ma przycisku', ({ u }) => {
+    const pytania = zadajPytania(u).filter((p) => p.krok.miejsce.wObliczeniach !== null);
+
+    expect(pytania.length).toBeGreaterThan(8);
+
+    for (const p of pytania) {
+      const liczba = liczbaSprzedZmiany(p);
+      const liczby = liczbyWDziale(u, p.krok.miejsce, p.krok.miejsce.wObliczeniach!);
+
+      expect(liczby.length, p.id).toBeGreaterThan(0);
+
+      if (liczba !== null) expect(Math.min(...liczby.map((v) => Math.abs(v - liczba))), `${p.id}: ${liczba}`).toBeLessThan(1e-6 * Math.max(1, Math.abs(liczba)));
     }
   });
 });

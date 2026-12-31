@@ -2,13 +2,11 @@ import type { Miejsce } from '@strzemie/obrona';
 import type { Uklad } from '@strzemie/uklady';
 import { otworzSlupRamy } from '../slup/otworz.ts';
 import { otworzPret } from '../stan/uklad.ts';
-import { pokazObliczenia, useWidok, WYMIAROWANIE } from '../stan/widok.ts';
+import { pokazObliczenia, useWidok } from '../stan/widok.ts';
 import { otworzStopeRamy } from '../stopa/otworz.ts';
 import { otwartyPret } from '../uklad/otwarty-pret.ts';
 
 const BEZ_ZAZNACZEN = { panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null } as const;
-
-export const dzialWObliczeniach = ({ element, dzial }: Pick<Miejsce, 'element' | 'dzial'>): string => (element === 'rygiel' && dzial.startsWith('zbrojenie/') ? WYMIAROWANIE : dzial.split('/')[0]!);
 
 function otworzRygiel(u: Uklad, id: string): void {
   const otwarty = otwartyPret(u, id);
@@ -23,8 +21,7 @@ function otworzRygiel(u: Uklad, id: string): void {
   });
 }
 
-export function pokazWObliczeniach(u: Uklad, miejsce: Miejsce): void {
-  const { element, idElementu } = miejsce;
+export function pokazWObliczeniach(u: Uklad, { element, idElementu }: Miejsce, dzial: string): void {
 
   if (element === 'snieg') {
     useWidok.setState({ ...BEZ_ZAZNACZEN, strona: 'belka', widok: 'klimat' });
@@ -37,5 +34,5 @@ export function pokazWObliczeniach(u: Uklad, miejsce: Miejsce): void {
   else otworzStopeRamy(idElementu);
 
   useWidok.setState({ ...BEZ_ZAZNACZEN });
-  pokazObliczenia(dzialWObliczeniach(miejsce));
+  pokazObliczenia(dzial);
 }

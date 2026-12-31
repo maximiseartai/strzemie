@@ -9,7 +9,7 @@ import { przyjete, przyjeteZdecydowalo } from '../powloka/przyjete.ts';
 import { nazwaOceny, nazwaWarunku, podwazaReszte, widoczny, wymagaZdania } from '../powloka/werdykt.ts';
 import { jestPlyta, useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { otworzPrzekroj, pokazPanel, useWidok, WYMIAROWANIE } from '../stan/widok.ts';
+import { otworzPrzekroj, pokazPanel, useWidok } from '../stan/widok.ts';
 import { Przycisk, Przyciski, Pusto, Segmenty } from '../ui/index.tsx';
 import { DwieDrogi } from './DwieDrogi.tsx';
 import { NORMA, NORMA_POZARU, STATUS_NORMY } from './norma.ts';
@@ -69,7 +69,7 @@ export default function Obliczenia() {
         <Zwiniete nazwa="Układ i reakcje" znak={Scale}><Rozpietosc projekt={projekt} /><Uklad wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
         <Zwiniete nazwa="Siły w przedziałach" znak={ZnakPrzedzialow}><Przedzialy wynik={wynik} /></Zwiniete>
         {jestPlyta(wynik) ? null : <Zwiniete nazwa="Wymiary wstępne" znak={ZnakKsztaltu}><WymiaryWstepne wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>}
-        <Zwiniete nazwa="Wymiarowanie na zginanie" znak={PencilRuler} miejsce={WYMIAROWANIE} pokaz={otwarte.includes(WYMIAROWANIE)}><WymiarowanieZginania wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
+        <Zwiniete nazwa="Wymiarowanie na zginanie" znak={PencilRuler}><WymiarowanieZginania wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
         {jestPlyta(wynik) ? null : <Zwiniete nazwa="Projektowanie strzemion" znak={ZnakStrzemienia}><ProjektowanieStrzemion wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>}
         {jestPlyta(wynik) ? null : <Zwiniete nazwa="Rysy i ugięcie dwiema drogami" znak={ZnakRys}><DwieDrogi wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>}
         <Zwiniete nazwa="Przekrój i rdzeń" znak={ZnakRdzenia}><KrokiPrzekroju przekroj={projekt.przekroj} /></Zwiniete>
