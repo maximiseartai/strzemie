@@ -15,7 +15,7 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: ~/.cache/ms-playwright
-        key: chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+        key: chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
     - if: inputs.chromium == 'true' && steps.chromium.outputs.cache-hit != 'true'
       shell: bash
       run: npx playwright install --only-shell chromium
@@ -23,14 +23,16 @@ runs:
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: ~/.cache/ms-playwright
-        key: chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+        key: chromium-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
     - shell: bash
       run: echo 'PLAYWRIGHT_TRANSFORM_CACHE_DIR=${{ github.workspace }}/.tmp/playwright' >> "$GITHUB_ENV"
     - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: .tmp/playwright
         key: przetworzone-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-        restore-keys: przetworzone-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+        restore-keys: |
+          przetworzone-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+          przetworzone-${{ runner.os }}-
     - if: inputs.zapisz == 'true' && inputs.chromium == 'true'
       shell: bash
       run: npx playwright test --list > /dev/null

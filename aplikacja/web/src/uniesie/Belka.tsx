@@ -45,7 +45,7 @@ export default function Belka({ projekt, pytanie, odpowiedz }: Props) {
   };
   return (
     <Bryla
-      model={model} pola={analiza.stany.teraz} mapa={decyduje ? mapaWarunku(decyduje.sprawdzenie.id) : 'wytezenie'} wytezenie={analiza.wytezenia.miarodajne}
+      model={model} pola={analiza.stany.teraz} mapa={decyduje ? mapaWarunku(decyduje.sprawdzenie.id) : 'wytezenie'} wytezenie={analiza}
       skalaUgiecia={1} x={decyduje?.sprawdzenie.x ?? projekt.belka.dlugosc / 2} przeciety={false} przekroj={null}
       zaznaczenie={decyduje && zaznaczenie(decyduje.element)} onPrzesun={przesun} zaslonieta={zaslonieta}
     />

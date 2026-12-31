@@ -95,7 +95,7 @@ describe('CI puszcza to samo co bramka', () => {
   });
 
   it('gotowy program sprawdza się na systemie, na którym pracuje użytkownik', () => {
-    expect(biegnie.flatMap(({ maszyna, bramka }) => (bramka.some((polecenie) => polecenie.startsWith('pulpit-')) ? [`${bramka.join(' ')}: ${maszyna}`] : []))).toEqual(['pulpit-windows: windows-latest', 'pulpit-linux: ubuntu-latest']);
+    expect(biegnie.flatMap(({ maszyna, bramka }) => (bramka.some((polecenie) => polecenie.startsWith('pulpit-')) ? [`${bramka.join(' ')}: ${maszyna}`] : []))).toEqual(['pulpit-windows --czesc=1: windows-latest', 'pulpit-windows --czesc=2: windows-latest', 'pulpit-linux: ubuntu-latest']);
   });
 
   it('drugi raz tego samego commita na main nie sprawdza, ale tylko wtedy, gdy wie, że już przeszedł', () => {

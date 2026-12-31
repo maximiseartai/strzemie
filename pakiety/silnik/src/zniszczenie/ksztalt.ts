@@ -12,11 +12,11 @@ export const ZOSTAJE = 0.24;
 
 /**
  * Ugięcie części bez załamania w przegubie, mm: na długości przegubu belkę zastępuje prosta styczna, a całe załamanie zostaje w pęknięciu.
- * Wartości są w stacjach modelu, sensowne tylko od `odX` do `doX`.
+ * Wartości są w stacjach pól, sensowne tylko od `odX` do `doX`.
  */
 function ugiecieBezPrzegubow(model: Model, pola: PolaStanu, pekniecia: readonly Pekniecie[], odX: number, doX: number): Tablica {
   const h = model.geometria.h * MM;
-  const { x } = model;
+  const { x } = pola;
   const w = pola.ugiecie.map((v) => (Number.isFinite(v) ? v : 0));
   const zasieg = 0.45 * h;
   // Część, która zostaje na podporze, nie ma przy niej załamania.
@@ -41,7 +41,8 @@ const naLyzwie = (model: Model, x: number): boolean => model.projekt.belka.podpo
 export interface KsztaltCzesci {
   /** Położenie sztywnej części: przesunięcie jej środka masy i obrót. */
   start: { dx: number; dy: number; obrot: number };
-  /** Wygięcie względem tej prostej, mm, dodatnie w dół, w stacjach modelu. */
+  x: Tablica;
+  /** Wygięcie względem tej prostej, mm, dodatnie w dół, w stacjach `x`. */
   wygiecie: Tablica;
 }
 
@@ -53,7 +54,7 @@ type Zakres = Pick<Cialo, 'odX' | 'doX' | 'nieruchome' | 'cx' | 'cy'>;
  * o tyle popękana belka naprawdę się wydłuża.
  */
 export function ksztalty(model: Model, pola: PolaStanu, pekniecia: readonly Pekniecie[], czesci: readonly Zakres[]): KsztaltCzesci[] {
-  const { x } = model;
+  const { x } = pola;
   const polaczenia = polaczeniaBelki(model).map((g) => g.x);
   const przeciete = (v: number) => polaczenia.some((g) => Math.abs(g - v) < 1e-9);
   const wynik = czesci.map((c): KsztaltCzesci => {
@@ -63,7 +64,7 @@ export function ksztalty(model: Model, pola: PolaStanu, pekniecia: readonly Pekn
     if (prowadzi) {
       // Łyżwa nie daje się części obrócić, więc sztywna część opada prosto, a całe wygięcie jest poza nią.
       const w1 = w0(zaokraglijX(prowadzi.x));
-      return { start: { dx: 0, dy: -w1 * MM, obrot: 0 }, wygiecie: w.map((v) => v - w1) };
+      return { x, start: { dx: 0, dy: -w1 * MM, obrot: 0 }, wygiecie: w.map((v) => v - w1) };
     }
     const podpory = c.nieruchome ? [] : model.projekt.belka.podpory.filter((p) => !lyzwa(p)).map((p) => p.x).filter((v) => v >= c.odX - 1e-6 && v <= c.doX + 1e-6);
     // Część przypięta do sąsiedniej prostuje się po pęknięciu, więc połączenie musi leżeć na jej prostej. Inaczej rozeszłoby się na obrazie.
@@ -80,7 +81,7 @@ export function ksztalty(model: Model, pola: PolaStanu, pekniecia: readonly Pekn
     const xr = podpory[0] ?? (a + b) / 2;
     const dy = -(przy + s * xr) * MM + Math.sin(obrot) * (c.cx - xr) + Math.cos(obrot) * c.cy - c.cy;
     const dx = xr + Math.cos(obrot) * (c.cx - xr) - Math.sin(obrot) * c.cy - c.cx;
-    return { start: c.nieruchome ? { dx: 0, dy: 0, obrot: 0 } : { dx, dy, obrot }, wygiecie: w.map((v, i) => v - przy - s * x[i]!) };
+    return { x, start: c.nieruchome ? { dx: 0, dy: 0, obrot: 0 } : { dx, dy, obrot }, wygiecie: w.map((v, i) => v - przy - s * x[i]!) };
   });
   const yc = model.geometria.yc * MM;
   const naOsi = (i: number, xp: number, y: number) => {
@@ -126,7 +127,7 @@ function doKoncow(x: Tablica, w: Tablica, odX: number | null, doX: number | null
 }
 
 /** Gdzie jest na wygiętej części punkt, który w prostej belce był w (`x`, `y`). Tak samo wygina ją scena. Wymiary w m, w układzie części. */
-export function kotwa({ x: stacje, geometria }: Model, { wygiecie }: KsztaltCzesci, { odX, doX }: Pick<Zakres, 'odX' | 'doX'>, x: number, y: number): { x: number; y: number } {
+export function kotwa({ geometria }: Model, { x: stacje, wygiecie }: KsztaltCzesci, { odX, doX }: Pick<Zakres, 'odX' | 'doX'>, x: number, y: number): { x: number; y: number } {
   const w = wartosc(stacje, wygiecie, x, x >= doX - 1e-9 ? 'lewa' : 'prawa');
   return { x: x + pochylenie(stacje, wygiecie, x, odX, doX) * MM * (y - geometria.yc * MM), y: y - w * MM };
 }

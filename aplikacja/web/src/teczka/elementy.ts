@@ -58,9 +58,18 @@ function analizaPasma(p: Projekt): ReturnType<typeof analizujPlyte> {
 }
 
 /** W metrze mieści się na przykład 5,26 pręta, a próba zna tylko całe. Dostają więc taką średnicę, żeby pole stali się zgadzało. */
-const doProbyPlyty = (p: Projekt): Projekt => ({
+const zCalychPretow = (p: Projekt): Projekt => ({
   ...p, zbrojenie: { ...p.zbrojenie, prety: (p as PasmoPlyty).zbrojenie.prety.map((g) => ({ ...g, srednica: Math.sqrt((4 * ((poleKola(g.srednica) * 1000) / g.rozstaw / g.liczba)) / Math.PI) })) },
 });
+
+const doZbadania = new WeakMap<Projekt, Projekt>();
+
+function doProbyPlyty(p: Projekt): Projekt {
+  const znana = doZbadania.get(p) ?? zCalychPretow(p);
+  doZbadania.set(p, znana);
+
+  return znana;
+}
 
 export const opisPretowPlyty = (p: Projekt): string => {
   const grupy = (p as PasmoPlyty).zbrojenie.prety.map((g) => `⌀${liczba(g.srednica, 'wymiar')} co ${liczba(g.rozstaw, 'wymiar')}`);

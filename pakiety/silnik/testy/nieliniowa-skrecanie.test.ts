@@ -16,7 +16,7 @@ function belka(b: number, h: number, obciazenia: Obciazenie[]): Projekt {
 const teraz = (p: Projekt) => {
   const w = analizuj(p);
   if (!w.ok) throw new Error(w.uwagi[0]!.tresc);
-  return { x: w.analiza.x, ...w.analiza.stany.teraz };
+  return w.analiza.stany.teraz;
 };
 const zbadaj = (p: Projekt): Proba => {
   const w = proba(p, { materialy: 'srednie' });
