@@ -1,7 +1,7 @@
 /** Student: jego belka, dane do policzenia i miejsce na wyniki. Program odpowiada przy każdej liczbie, ale sam żadnej nie podaje. */
 import { useCallback, useMemo, useState } from 'react';
-import { ArrowLeft, Box, Check, CircleAlert, Printer } from 'lucide-react';
-import { NAJWYZSZY_NUMER, sprawdzarka, wielkosciZadania, type Ocena, type Pole, type Wariant, type Zadanie } from '@strzemie/zadania';
+import { ArrowLeft, Box, Check, CircleAlert, Printer, RotateCcw, X } from 'lucide-react';
+import { NAJWYZSZY_NUMER, odciskBelki, sprawdzarka, wielkosciZadania, type Ocena, type Pole, type Wariant, type Zadanie } from '@strzemie/zadania';
 import { otworzPrzyklad } from '../api/zapis.ts';
 import { Symbol, Tekst } from '../obliczenia/Tekst.tsx';
 import { ZPaskami } from '../powloka/Paski.tsx';
@@ -11,43 +11,50 @@ import { zmienne } from '@strzemie/edycja/zadanie';
 import { faktyBelki } from './karta.ts';
 import { Kartki } from './Kartki.tsx';
 import { symbolWielkosci, wielkoscZ, zdanieOceny } from './opis.ts';
+import { KlopotZPamiecia, KLOPOT_STUDENTA } from './KlopotZPamiecia.tsx';
+import { jakoLiczby, jestDoInnejBelki, wpisaneDla } from './odpowiedzi.ts';
 import { Podpis, PustaLiczba, szerokoscNapisu } from './pola.tsx';
 import { Rysunek } from './Rysunek.tsx';
-import { odpowiedz, useZadania, wrocDoUkladania, zmienNumer, type Rozwiazywane } from './stan.ts';
-import { useWarianty } from './useWarianty.ts';
+import { odpowiedz, pokazStart, wrocDoUkladania, zmienNumer, type Rozwiazywane } from './stan.ts';
+import { usePonawiane } from './usePonawiane.ts';
 import css from './zadania.module.css';
 
-export function Rozwiazywanie({ r: { zadanie, numer, odpowiedzi } }: { r: Rozwiazywane }) {
+export function Rozwiazywanie({ r }: { r: Rozwiazywane }) {
+  const { zadanie, numer } = r;
   const zlecenie = useMemo(() => (numer === null ? null : { zadanie, od: numer, ile: 1, podglad: false }), [zadanie, numer]);
-  const liczone = useWarianty(zlecenie);
-  const klucz = liczone && liczone.zlecenie === zlecenie ? liczone.postep?.klucz : undefined;
+  const { liczone, aktualne, nieudane, ponow } = usePonawiane(zlecenie);
+  const klucz = aktualne ? liczone?.postep?.klucz : undefined;
   const wariant = klucz?.[0] ?? null;
   const nieMa = numer !== null && klucz !== undefined && klucz !== null && wariant === null;
   const ocen = useMemo(() => wariant && sprawdzarka(zadanie, wariant), [zadanie, wariant]);
-  const oceny = useMemo(() => ocen?.(odpowiedzi) ?? {}, [ocen, odpowiedzi]);
-  const zUkladania = useZadania((s) => s.ukladane !== null);
+  const belka = useMemo(() => wariant && odciskBelki(wariant.dane), [wariant]);
+  const wpisane = useMemo(() => wpisaneDla(r.odpowiedzi, numer), [r.odpowiedzi, numer]);
+  const doPoprzednich = useMemo(() => new Set(wpisane.filter((o) => jestDoInnejBelki(o, belka)).map((o) => o.wielkosc)), [wpisane, belka]);
+  const oceny = useMemo(() => ocen?.(jakoLiczby(wpisane.filter((o) => !doPoprzednich.has(o.wielkosc)))) ?? {}, [ocen, wpisane, doPoprzednich]);
+  const znakZadania = r.podglad ? {} : { zadanieOdProwadzacego: true as const };
   const [druk, ustawDruk] = useState(false);
   const wyniki = wariant ? (
     <>
-      <Odpowiedzi zadanie={zadanie} odpowiedzi={odpowiedzi} oceny={oceny} />
+      <Odpowiedzi zadanie={zadanie} odpowiedzi={jakoLiczby(wpisane)} oceny={oceny} doPoprzednich={doPoprzednich} onWpisz={(wielkosc, wartosc) => odpowiedz({ wielkosc, wartosc, belka })} />
       <Przyciski>
         <Przycisk znak={Printer} onClick={() => ustawDruk(true)}>Drukuj kartkę</Przycisk>
-        <Przycisk znak={Box} onClick={() => void otworzPrzyklad({ ...wariant.dane, nazwa: `${zadanie.tytul.slice(0, 100)}, numer ${numer}` })}>Pokaż w programie, z wynikami</Przycisk>
+        <Przycisk znak={Box} onClick={() => void otworzPrzyklad({ ...wariant.dane, nazwa: `${zadanie.tytul.slice(0, 100)}, numer ${numer}`, ...znakZadania })}>Pokaż w programie, z wynikami</Przycisk>
       </Przyciski>
     </>
   ) : null;
   return (
     <ZPaskami strona srodek="dokument" kolumna={(
       <div className={css.kolumna}>
-        <div className={css.odpowiedz} role="status"><h1 className={css.zdanie}><Symbol>{naglowek(zadanie, numer, oceny)}</Symbol></h1></div>
+        <div className={css.odpowiedz} role="status"><h1 className={css.zdanie}><Symbol>{doPoprzednich.size > 0 ? 'Twoja belka ma teraz inne dane' : naglowek(zadanie, numer, oceny)}</Symbol></h1></div>
         <div className={css.wierszZapisu}><span>Numer na liście</span><PustaLiczba nazwa="Numer na liście" calkowita wartosc={numer} min={1} max={NAJWYZSZY_NUMER} onZmiana={zmienNumer} /></div>
+        <KlopotZPamiecia slowa={KLOPOT_STUDENTA} />
         {wyniki}
-        {zUkladania ? <Przyciski><Przycisk znak={ArrowLeft} onClick={wrocDoUkladania}>Wróć do układania</Przycisk></Przyciski> : null}
+        <Przyciski>{r.podglad ? <Przycisk znak={ArrowLeft} onClick={wrocDoUkladania}>Wróć do układania</Przycisk> : <Przycisk znak={X} onClick={pokazStart}>Zamknij zadanie</Przycisk>}</Przyciski>
       </div>
     )}
     >
       <div className={css.arkusz}>
-        {wariant ? <BelkaStudenta zadanie={zadanie} w={wariant} /> : <Pusto>{nieMa ? 'Tego numeru nie ma w zadaniu. Sprawdź go na liście.' : numer === null ? 'Tu pojawi się belka z danymi dla tego numeru.' : 'Szukam belki.'}</Pusto>}
+        {wariant ? <BelkaStudenta zadanie={zadanie} w={wariant} /> : nieudane ? <Pusto przyciski={<Przycisk znak={RotateCcw} onClick={ponow}>Spróbuj jeszcze raz</Przycisk>}>Nie udało się policzyć tej belki.</Pusto> : <Pusto>{nieMa ? 'Tego numeru nie ma w zadaniu. Sprawdź go na liście.' : numer === null ? 'Tu pojawi się belka z danymi dla tego numeru.' : 'Szukam belki.'}</Pusto>}
       </div>
       {druk && wariant ? <Kartki zadanie={zadanie} warianty={[wariant]} dlaStudenta onZamknij={() => ustawDruk(false)} /> : null}
     </ZPaskami>
@@ -67,7 +74,15 @@ function naglowek(zadanie: Zadanie, numer: number | null, oceny: Readonly<Record
   return `Na razie dobrze: ${ile} z ${zadanie.pytania.length}`;
 }
 
-function Odpowiedzi({ zadanie, odpowiedzi, oceny }: { zadanie: Zadanie; odpowiedzi: Readonly<Record<string, number>>; oceny: Readonly<Record<string, Ocena>> }) {
+interface PropsOdpowiedzi {
+  readonly zadanie: Zadanie;
+  readonly odpowiedzi: Readonly<Record<string, number>>;
+  readonly oceny: Readonly<Record<string, Ocena>>;
+  readonly doPoprzednich: ReadonlySet<string>;
+  readonly onWpisz: (wielkosc: string, wartosc: number | null) => void;
+}
+
+function Odpowiedzi({ zadanie, odpowiedzi, oceny, doPoprzednich, onWpisz }: PropsOdpowiedzi) {
   const wielkosci = useMemo(() => wielkoscZ(zadanie), [zadanie]);
   const symbol = (id: string) => symbolWielkosci(wielkosci(id), zadanie);
   return (
@@ -80,10 +95,11 @@ function Odpowiedzi({ zadanie, odpowiedzi, oceny }: { zadanie: Zadanie; odpowied
           <li key={wielkosc}>
             <div className={css.wierszZapisu}>
               <b><Symbol>{symbol(wielkosc)}</Symbol></b>
-              <PustaLiczba nazwa={w.nazwa} jednostka={w.jednostka} wartosc={odpowiedzi[wielkosc] ?? null} opisujeJe={id} onZmiana={(v) => odpowiedz(wielkosc, v)} />
+              <PustaLiczba nazwa={w.nazwa} jednostka={w.jednostka} wartosc={odpowiedzi[wielkosc] ?? null} opisujeJe={id} onZmiana={(v) => onWpisz(wielkosc, v)} />
             </div>
             <p className={css.opisWielkosci}>{w.nazwa}</p>
-            <p id={id} className={css.ocena} role="status" data-zla={zla(ocena) || undefined}>
+            <p id={id} className={css.ocena} role="status" data-zla={doPoprzednich.has(wielkosc) || zla(ocena) || undefined}>
+              {doPoprzednich.has(wielkosc) ? <><CircleAlert size={16} aria-hidden /><span>Ta liczba jest do poprzednich danych.</span></> : null}
               {ocena ? <>{zla(ocena) ? <CircleAlert size={16} aria-hidden /> : <Check size={16} aria-hidden />}<span><Tekst>{zdanieOceny(ocena, symbol)}</Tekst></span></> : null}
             </p>
           </li>

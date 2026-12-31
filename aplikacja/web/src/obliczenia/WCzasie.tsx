@@ -41,7 +41,7 @@ export function WCzasie({ numer }: { numer: number }) {
           <Przycisk znak={Info} aria-expanded={zalozenia} onClick={() => pokazZalozenia(!zalozenia)}>Jak to liczymy</Przycisk>
           {zalozenia ? <ul className={css.zalozenia}>{gotowe.wynik.zalozenia.map((z) => <li key={z}><Tekst>{z}</Tekst></li>)}</ul> : null}
         </>
-      ) : gotowe ? <p>Tego ugięcia nie da się policzyć.</p> : null}
+      ) : gotowe ? <p>{gotowe.nieudane ? 'Nie udało się policzyć ugięcia w czasie. Każda zmiana belki liczy je od nowa.' : 'Tego ugięcia nie da się policzyć.'}</p> : null}
     </div>
   );
 }

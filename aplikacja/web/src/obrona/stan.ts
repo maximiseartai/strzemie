@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import { czesciPytan, mozliweElementy, wybierzElementy, type Broniony, type Pytanie } from '@strzemie/obrona';
 import type { Uklad } from '@strzemie/uklady';
-import { kolejna, NIEZACZETA, type Rozmowa } from './rozmowa.ts';
+import { kolejna, NIEZACZETA, zadane, type Rozmowa } from './rozmowa.ts';
 
 interface StanObrony {
   readonly sesja: number;
@@ -81,7 +81,7 @@ export function usePytania(u: Uklad, sesja: number): PytaniaORame {
 
     const przyjmij = (pytania: readonly Pytanie[]): void => {
       ostatnie = { u, o, pytania };
-      zmienRozmowe((r) => (r.rozmowy.length === 0 ? kolejna(r, pytania) : r));
+      zmienRozmowe((r) => (pytania.length > 0 && zadane(r, pytania).length === 0 ? kolejna(r, pytania) : r));
       ustaw(ostatnie);
     };
 

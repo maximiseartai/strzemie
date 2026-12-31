@@ -9,11 +9,18 @@ import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import type { Postep } from './licz.ts';
 import { symbolWielkosci, wartosc, wielkoscZ, wynik } from './opis.ts';
 import { PustaLiczba } from './pola.tsx';
-import { dlaStudenta, rozdano, rozwiaz, zmienNumery, type Ukladane } from './stan.ts';
+import { dlaStudenta, rozdano, zmienNumery, zobaczJakStudent, type Ukladane } from './stan.ts';
 import css from './zadania.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
 
-export function Klucz({ u: { zadanie, od, ile }, klucz, postep }: { u: Ukladane; klucz: readonly Wariant[] | null; postep: Postep | null }) {
+interface PropsKlucza {
+  readonly u: Ukladane;
+  readonly klucz: readonly Wariant[] | null;
+  readonly postep: Postep | null;
+  readonly nieudane: boolean;
+}
+
+export function Klucz({ u: { zadanie, od, ile }, klucz, postep, nieudane }: PropsKlucza) {
   const nastepna = od + ile;
   return (
     <section aria-label="Klucz">
@@ -26,7 +33,7 @@ export function Klucz({ u: { zadanie, od, ile }, klucz, postep }: { u: Ukladane;
         </Przyciski>
       </div>
       {klucz && klucz.length < ile && postep?.roznych.dokladnie ? <p>{klucz.length === 0 ? 'Na te numery nie starczy już różnych belek.' : `Różnych belek starczy tylko dla ${klucz.length} osób.`} Poszerz zakresy albo zmniejsz krok.</p> : null}
-      {klucz === null ? <Pusto>Liczę klucz.</Pusto> : klucz.length > 0 ? (
+      {klucz === null ? <Pusto>{nieudane ? 'Nie udało się policzyć klucza.' : 'Liczę klucz.'}</Pusto> : klucz.length > 0 ? (
         <div className={css.tabelaPrzewijana} tabIndex={0} role="region" aria-label="Tabela klucza">
           <TabelaKlucza zadanie={zadanie} warianty={klucz} zPrzyciskami />
         </div>
@@ -58,7 +65,7 @@ export function TabelaKlucza({ zadanie, warianty, zPrzyciskami = false, wielkosc
             {pytania.map(({ id }) => <td key={id} data-wynik="">{wynik(w.wyniki[id], zadanie.zapis.cyfry)}</td>)}
             {zPrzyciskami ? (
               <td className={css.przyciskiWiersza}>
-                <Przycisk znak={Eye} ikona={`Zobacz numer ${w.numer} tak jak student`} onClick={() => void rozwiaz(zadanie, w.numer)} />
+                <Przycisk znak={Eye} ikona={`Zobacz numer ${w.numer} tak jak student`} onClick={() => zobaczJakStudent(zadanie, w.numer)} />
                 <Przycisk znak={Link} ikona={`Skopiuj link dla numeru ${w.numer}`} onClick={() => { void skopiujLink('zadanie', dlaStudenta(zadanie, w.numer)); rozdano(); }} />
               </td>
             ) : null}

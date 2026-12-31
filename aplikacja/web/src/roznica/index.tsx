@@ -63,7 +63,7 @@ export default function Roznica() {
     <ZPaskami strona srodek="dokument" kolumna={(
       <>
         <div>
-          <Zdanie rozpoznanie={rozpoznanie} aktualne={gotowe?.pytanie === zadanie} />
+          <Zdanie rozpoznanie={rozpoznanie} aktualne={gotowe?.pytanie === zadanie} nieudane={gotowe?.stan === 'nieudane' && gotowe.pytanie === zadanie && liczby.length > 0} />
           {tabela ? <Tabela tabela={tabela} odczytana={odczytana} sprawdzenie={sprawdzenie} />
             : <Pytanie rachunek={rachunek} widoczne={zPol.widoczne} onTabela={() => useRoznica.setState({ tabela: { tekst: '', odwrocM: null, przypadek: null }, wlaczony: null })} />}
         </div>

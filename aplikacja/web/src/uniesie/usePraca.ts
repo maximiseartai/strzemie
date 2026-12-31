@@ -17,19 +17,34 @@ type Rodzaj = keyof Prace;
 export type Zlecenie = { [R in Rodzaj]: { rodzaj: R; zadanie: Prace[R]['zadanie'] } }[Rodzaj];
 export type Odpowiedz = { [R in Rodzaj]: { rodzaj: R; wynik: Prace[R]['wynik'] } }[Rodzaj];
 
-/** Wynik razem z zadaniem, z którego powstał, żeby liczba nigdy nie stała obok innego pytania. null = obliczenie się nie udało. */
+/** Wynik razem z zadaniem, z którego powstał, żeby liczba nigdy nie stała obok innego pytania. */
 export interface Gotowe<R extends Rodzaj> {
   zadanie: Prace[R]['zadanie'];
   wynik: Prace[R]['wynik'] | null;
+  nieudane: boolean;
 }
 
-const obliczenia = kolejkaWatku<Zlecenie, Odpowiedz>(() => new Worker(new URL('./pracownik.ts', import.meta.url), { type: 'module' }));
+export interface UmowaPrac {
+  readonly pytanie: Zlecenie;
+  readonly odpowiedz: Odpowiedz;
+}
+
+type Zlecajace = { readonly [R in Rodzaj]: (zadanie: Prace[R]['zadanie']) => Zlecenie };
+
+const ZLEC: Zlecajace = {
+  uniesie: (zadanie) => ({ rodzaj: 'uniesie', zadanie }),
+  dobor: (zadanie) => ({ rodzaj: 'dobor', zadanie }),
+  wCzasie: (zadanie) => ({ rodzaj: 'wCzasie', zadanie }),
+  pomylki: (zadanie) => ({ rodzaj: 'pomylki', zadanie }),
+};
+
+const obliczenia = kolejkaWatku<UmowaPrac>(() => new Worker(new URL('./pracownik.ts', import.meta.url), { type: 'module' }));
 
 rozgrzejPoBryle(obliczenia);
 
 export function usePraca<R extends Rodzaj>(rodzaj: R, zadanie: Prace[R]['zadanie'] | null): Gotowe<R> | null {
-  const zlecenie = useMemo(() => (zadanie === null ? null : { rodzaj, zadanie } as Zlecenie), [rodzaj, zadanie]);
+  const zlecenie = useMemo(() => (zadanie === null ? null : ZLEC[rodzaj](zadanie)), [rodzaj, zadanie]);
   const gotowe = useWynikZWatku(obliczenia, zlecenie);
 
-  return useMemo(() => gotowe && { zadanie: gotowe.pytanie.zadanie, wynik: (gotowe.wynik?.wynik ?? null) }, [gotowe]);
+  return useMemo(() => gotowe && { zadanie: gotowe.pytanie.zadanie, wynik: (gotowe.wynik?.wynik ?? null), nieudane: gotowe.stan === 'nieudane' }, [gotowe]);
 }

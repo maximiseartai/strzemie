@@ -6,7 +6,7 @@ import { nazwaPrzebicia, nieWytrzyma, wgWykorzystania } from '@strzemie/edycja/p
 import { coZRysa, NAZWA_RYSY, rysyWgWykorzystania, zaSzeroka } from '@strzemie/edycja/rysy-plyty';
 import { coZeScinaniem, nazwaScinania, nieWytrzymaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
 import { najwiekszeUgiecie } from '../../powierzchnia/obraz.ts';
-import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica } from '../../powierzchnia/wynik.ts';
+import { kratownicaNaEkranie, kratownicyNieZnaleziono, podpowiedzDla, policzonaKratownica, useWynik } from '../../powierzchnia/wynik.ts';
 
 export interface ZKratownica {
   readonly k: Kratownica;
@@ -14,7 +14,7 @@ export interface ZKratownica {
 }
 
 export type StanPowierzchni =
-  | { readonly stan: 'sciana'; readonly w: WynikTarczy; readonly kratownica: ZKratownica | 'szuka' | 'nieMa' }
+  | { readonly stan: 'sciana'; readonly w: WynikTarczy; readonly kratownica: ZKratownica | 'szuka' | 'nieMa' | 'nieudana' }
   | { readonly stan: 'plyta'; readonly w: WynikPlyty }
   | { readonly stan: 'bezWyniku'; readonly powod: string; readonly liczy: boolean };
 
@@ -29,10 +29,12 @@ export interface OpisPowierzchni {
 
 const NAZWA = { tarcza: 'Ściana', plyta: 'Płyta' } as const;
 
+export const jestKratownica = (k: Extract<StanPowierzchni, { stan: 'sciana' }>['kratownica']): k is ZKratownica => k !== 'szuka' && k !== 'nieMa' && k !== 'nieudana';
+
 function stanPowierzchni(p: Powierzchnia, wynik: Wynik | null): StanPowierzchni {
   if (p.podpory.length === 0) return { stan: 'bezWyniku', powod: `${NAZWA[p.praca]} nie ma podpór, więc nie ma w niej sił.`, liczy: false };
 
-  if (!wynik) return { stan: 'bezWyniku', powod: 'Program jeszcze liczy.', liczy: true };
+  if (!wynik) return useWynik.getState().nieudany ? { stan: 'bezWyniku', powod: 'Nie udało się tego policzyć.', liczy: false } : { stan: 'bezWyniku', powod: 'Program jeszcze liczy.', liczy: true };
 
   if (!jestPoliczone(wynik)) return { stan: 'bezWyniku', powod: `${NAZWA[p.praca]} się nie trzyma. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`, liczy: false };
 
@@ -40,13 +42,15 @@ function stanPowierzchni(p: Powierzchnia, wynik: Wynik | null): StanPowierzchni 
   const k = kratownicaNaEkranie(p);
   const policzona = k && policzonaKratownica(p, k, wynik);
 
-  return { stan: 'sciana', w: wynik, kratownica: k && policzona ? { k, wynik: policzona } : podpowiedzDla(p) === undefined ? 'szuka' : 'nieMa' };
+  return { stan: 'sciana', w: wynik, kratownica: k && policzona ? { k, wynik: policzona } : kratownicyNieZnaleziono(p) ? 'nieudana' : podpowiedzDla(p) === undefined ? 'szuka' : 'nieMa' };
 }
 
 const najgorszyBeton = ({ prety, wezly }: PoliczonaKratownica): number => Math.max(0, ...prety.map((r) => r.krzyzulec?.wytezenie ?? 0), ...wezly.map((v) => v.docisk?.wytezenie ?? 0));
 
 function oScianie(kratownica: Extract<StanPowierzchni, { stan: 'sciana' }>['kratownica']): Pick<OpisPowierzchni, 'zdanie' | 'zle'> {
   if (kratownica === 'szuka') return { zdanie: 'Program szuka jeszcze kratownicy.', zle: false };
+
+  if (kratownica === 'nieudana') return { zdanie: 'Nie udało się poszukać kratownicy.', zle: true };
 
   if (kratownica === 'nieMa') return { zdanie: 'Program nie znalazł w tej ścianie prostej kratownicy, więc nośności nie ma. Narysuj ją między podporami i siłami.', zle: true };
   const { wynik } = kratownica;
@@ -85,7 +89,7 @@ function oPlycie(w: WynikPlyty): Pick<OpisPowierzchni, 'zdanie' | 'zle'> {
 
 function uwagiPowierzchni(s: StanPowierzchni): readonly Uwaga[] {
   if (s.stan === 'bezWyniku') return [];
-  const zKratownicy = s.stan === 'sciana' && s.kratownica !== 'szuka' && s.kratownica !== 'nieMa' ? s.kratownica.wynik.uwagi : [];
+  const zKratownicy = s.stan === 'sciana' && jestKratownica(s.kratownica) ? s.kratownica.wynik.uwagi : [];
   const wszystkie = [...(s.stan === 'plyta' ? s.w.uwagi : []), ...(s.w.zbrojenie?.uwagi ?? []), ...zKratownicy];
 
   return [...new Map(wszystkie.map((u) => [u.tresc, u])).values()];
