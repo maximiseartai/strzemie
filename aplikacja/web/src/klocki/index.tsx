@@ -18,6 +18,7 @@ import { najgorszy } from './naprezenia.ts';
 import { odRogu } from './uklad.ts';
 import { SlupSciskany } from './Wyboczenie.tsx';
 import { Charakterystyki, Droga, useSkrecanie, Wklady } from './Wyniki.tsx';
+import { PytaniaOPrzekroj } from './PytaniaOPrzekroj.tsx';
 import css from './klocki.module.css';
 
 const SPOJRZENIA = [{ wartosc: 'klocki', etykieta: 'Klocki' }, { wartosc: 'rdzen', etykieta: 'Rdzeń' }, { wartosc: 'naprezenia', etykieta: 'Naprężenia' }] as const;
@@ -52,7 +53,7 @@ export default function Klocki() {
     : spojrzenie === 'naprezenia' ? <TabelaPunktow p={p} lista={lista} wybrany={nr} onWybierz={wybierz} uchwyt={uchwyt} />
       : <Charakterystyki p={odRoguPrzekroju} uchwyt={uchwyt} />;
   const nizej = !p || !odRoguPrzekroju ? null
-    : spojrzenie === 'klocki' ? <><Wklady p={odRoguPrzekroju} /><Droga p={odRoguPrzekroju} /><SlupSciskany p={odRoguPrzekroju} /></>
+    : spojrzenie === 'klocki' ? <><Wklady p={odRoguPrzekroju} /><Droga p={odRoguPrzekroju} /><SlupSciskany p={odRoguPrzekroju} /><PytaniaOPrzekroj p={odRoguPrzekroju} /></>
       : spojrzenie === 'rdzen' ? <DrogaRdzenia p={p} krok={krok} onSposob={onSposob} onKrok={onKrok} />
         : lista[nr] ? <PunktZBliska p={p} q={lista[nr]} uchwyt={uchwyt} szerokosc={szerokosc} /> : null;
   // Na telefonie kroki rdzenia stoją przed charakterystykami, bo to ich dotyczy rysunek nad nimi.

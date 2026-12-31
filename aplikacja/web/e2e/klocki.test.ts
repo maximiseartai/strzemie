@@ -338,3 +338,28 @@ test('skręcana skrzynka: obok dokładnych naprężeń stoi wzór Bredta z zaję
   await expect(kat.getByRole('heading')).not.toHaveText(naMetr!);
   await expect(kat.getByRole('heading')).toHaveText(/^Koniec pręta obróci się o 0,\d+\srad$/);
 });
+
+test('pytania o przekrój: równe momenty, kąt siły, skręcanie i inna oś', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Pytania o przekrój' }).click();
+  const karta = page.getByRole('region', { name: 'Pytania o przekrój' });
+
+  const zapytaj = async (pytanie: string): Promise<void> => {
+    await karta.getByRole('combobox', { name: 'Pytanie' }).click();
+    await page.getByRole('option', { name: pytanie }).click();
+  };
+
+  await karta.getByRole('button', { name: /^Ustaw/ }).click();
+  await expect(karta.getByRole('status')).toContainText('Wtedy każda oś przez środek jest główna.');
+  await zapytaj('Pod jakim kątem siła zgina tak samo w pionie i w bok?');
+  await expect(karta.getByRole('status')).toContainText('° od pionu');
+  await zapytaj('Ile wynosi I względem innej osi?');
+  await karta.getByRole('textbox', { name: 'Znany moment I₁, cm⁴' }).fill('288');
+  await page.keyboard.press('Enter');
+  await expect(karta.getByRole('status')).toHaveText(/^I₂ = 78(,0+)? cm⁴$/);
+  await zapytaj('Czy siła w tym miejscu skręca pręt?');
+  await expect(karta.getByRole('status')).toHaveText('Nie skręca. Siła przechodzi przez środek ścinania.');
+  await karta.getByRole('textbox', { name: 'Linia siły od lewej krawędzi, mm' }).fill('10');
+  await page.keyboard.press('Enter');
+  await expect(karta.getByRole('status')).toContainText('Skręca.');
+});

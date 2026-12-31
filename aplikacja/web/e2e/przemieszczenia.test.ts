@@ -298,7 +298,7 @@ test('każde równanie obu metod mówi słowami, czego dotyczy', async ({ page }
   await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
   await otworzKrok(page, 'znaczenie');
   await expect(krok(page, 'znaczenie')).toContainText('naprawdę nie ma, więc jej moment musi być zerem');
-  await krok(page, 'znaczenie').getByRole('button', { name: 'Równanie 2' }).click();
+  await krok(page, 'znaczenie').getByRole('button', { name: 'Równanie 3' }).click();
   await expect(krok(page, 'znaczenie')).toContainText('naprawdę nie ma, więc jej siła musi być zerem');
 });
 
