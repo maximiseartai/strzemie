@@ -105,6 +105,10 @@ export { zdanieLiczby, zdanieSkutku } from './pomylka/slowa.ts';
 
 export type { OdcinekDrogi } from './nieliniowa/po-peknieciu.ts';
 
+export { poleScinaneWBok, poleScinaneWPionie } from './przekroj/pole-scinane.ts';
+
+export { uginaSieOdScinania } from './tarcza/czesci.ts';
+
 export * from './domyslne.ts';
 
 export * from './statyka/belka.ts';

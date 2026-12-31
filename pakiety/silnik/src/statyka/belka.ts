@@ -11,6 +11,7 @@ import { obrotBelki, skladowe, type Plaszczyzna } from '../przekroj/kierunek.ts'
 import type { IdOddzialywania, Obciazenie } from '../schemat.ts';
 import type { Reakcja, RuchPodpor, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { dodajLiniowe, dodajMoment, dodajMomentRozlozony, dodajSile, domknij, nowePole, pulaTablic, type Pole } from './pole.ts';
+import { podatnoscNaScinanie } from '../tarcza/czesci.ts';
 import {
   blad, ostatniaStacja, pierwszaStacja, podzialSkrecania, podzialWzdluz, podzialZginania, podzialZginaniaWBok, skokWMiejscu,
   type Podzial, type Wezel, type WynikStatyki,
@@ -219,7 +220,7 @@ export function calkujKrzywizne(model: Model, krzywizna: Tablica, mnoznikOsiadan
   const w = new Float64Array(n);
   // Podpora sprężysta stoi już tam, gdzie ją wcisnęła reakcja, więc od tej chwili liczy się jak sztywna.
   const { osiadania, obroty } = ruchWezlow(model, podzial, mnoznikOsiadan, plaszczyzna, podatne);
-  uzgodnij(przygotujZgodnosc(usztywnij(podzial), model.x, new Float64Array(n).fill(1)), {
+  uzgodnij(przygotujZgodnosc(usztywnij(podzial), { x: model.x, podatnosc: new Float64Array(n).fill(1), naScinanie: 0 }), {
     M: krzywizna.slice(), V: new Float64Array(n), qa: zera, qb: zera, wymuszona: 0,
     momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania, obroty,
   }, w);
@@ -251,11 +252,13 @@ export function przygotujUgiecie(
   const { x } = model;
   const n = x.length;
   const zera = new Float64Array(n);
-  const wyznaczalna = przygotujZgodnosc(podzial, x, new Float64Array(n).fill(1)).nadliczbowe === 0;
+  const naScinanie = podatnoscNaScinanie(model, plaszczyzna);
+  const wyznaczalna = naScinanie === 0 && przygotujZgodnosc(podzial, { x, podatnosc: new Float64Array(n).fill(1), naScinanie }).nadliczbowe === 0;
   return (M, { krzywizna, podatnosc }, prawo, podatne) => {
     if (wyznaczalna) return calkujKrzywizne(model, krzywizna, 1, plaszczyzna, podatne);
     const { osiadania, obroty } = ruchWezlow(model, podzial, 1, plaszczyzna, podatne);
     const w = new Float64Array(n);
+    const zPelzaniem = naScinanie * podatnosc.reduce((naj, f) => Math.min(naj, f), Infinity) * model.beton.Ecm * model.geometria.I * 1e-9;
     const moment = M.slice();
     const prog = DOKLADNOSC_POPRAWKI * M.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
     let krok = 1;
@@ -273,7 +276,7 @@ export function przygotujUgiecie(
       }
       const poprawka = doZgodnosci.map((v) => -v);
       const V = new Float64Array(n);
-      uzgodnij(przygotujZgodnosc(podzial, x, f), {
+      uzgodnij(przygotujZgodnosc(podzial, { x, podatnosc: f, naScinanie: zPelzaniem }), {
         M: doZgodnosci, V, qa: zera, qb: zera, wymuszona: 0, momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania, obroty,
       }, w);
       let [najwieksza, zPoprzednia] = [0, 0];
@@ -703,7 +706,7 @@ function solver(model: Model, uklad: Uklad, podatnosc: Tablica) {
 
 function solverPlaski(model: Model, { zginanie, skrecanie }: Uklad, podatnosc: Tablica) {
   const { x, projekt } = model;
-  const zgodnosc: Zgodnosc = przygotujZgodnosc(zginanie, x, podatnosc);
+  const zgodnosc: Zgodnosc = przygotujZgodnosc(zginanie, { x, podatnosc, naScinanie: podatnoscNaScinanie(model) });
   const bezOsiadan = new Float64Array(zginanie.wezly.length);
 
   return (definicje: readonly Definicja[], mnozniki: ArrayLike<number>): StanSprezysty => {
@@ -803,7 +806,7 @@ function solverPrzestrzenny(model: Model, uklad: Uklad, podatnosc: Tablica) {
   /** Podatności na zginanie w osi i między osiami względem samego 1/EI w pionie. Bez dewiacji pierwsza to dokładnie 1. */
   const [wPionie, wBokWzgledem, sprzezenie] = D === 0 ? [1, I / Ibok, 0] : [(I * Ibok) / wyznacznik, (I * I) / wyznacznik, (I * D) / wyznacznik];
   const plaszczyzna = (podzial: Podzial, mnoznik: number, ktora: Plaszczyzna) => ({
-    podzial, ktora, zgodnosc: przygotujZgodnosc(podzial, x, mnoznik === 1 ? podatnosc : podatnosc.map((v) => v * mnoznik)), wplyw: sprzezenie / mnoznik,
+    podzial, ktora, zgodnosc: przygotujZgodnosc(podzial, { x, podatnosc: mnoznik === 1 ? podatnosc : podatnosc.map((v) => v * mnoznik), naScinanie: podatnoscNaScinanie(model, ktora) }), wplyw: sprzezenie / mnoznik,
   });
   const pion = plaszczyzna(uklad.zginanie, uklad.bok ? wPionie : 1, 'pion');
   const bok = uklad.bok && plaszczyzna(uklad.bok, wBokWzgledem, 'bok');

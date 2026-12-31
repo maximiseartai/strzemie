@@ -3,7 +3,7 @@
  * a `przypadkiElementu` oddaje siły z układu w postaci, którą biorą kombinacje i sprawdzenia żelbetu w silniku.
  */
 import {
-  analizuj, ID_CIEZARU_WLASNEGO, ID_OSIADANIA, obrotBelki, przesloWMiejscu, przestrzenBelki, trzyma, trzymanaZBoku, zaokraglijX, zbudujModel, type Model as ModelBelki, type Obciazenie, type Podpora, type Projekt, type Przypadek, type PrzegubBelki,
+  analizuj, ID_CIEZARU_WLASNEGO, ID_OSIADANIA, obrotBelki, przesloWMiejscu, przestrzenBelki, trzyma, trzymanaZBoku, uginaSieOdScinania, zaokraglijX, zbudujModel, type Model as ModelBelki, type Obciazenie, type Podpora, type Projekt, type Przypadek, type PrzegubBelki,
   type Reakcja, type SprawdzenieRachunku, type Tablica,
 } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
@@ -97,7 +97,7 @@ export function ukladZBelki(projekt: Projekt): Uklad {
     ...(belka.przyrostGraniczny !== undefined && { przyrostGraniczny: belka.przyrostGraniczny }), ...(projekt.pozar && { pozar: projekt.pozar }),
   };
   const uklad: Uklad = {
-    rodzaj: 'uklad', wersja: 2, nazwa: projekt.nazwa, wezly, prety, przypadki, obciazenia,
+    rodzaj: 'uklad', wersja: 2, nazwa: projekt.nazwa, wezly, prety, przypadki, obciazenia, ...(uginaSieOdScinania(zbudujModel(projekt)) && { scinanie: true }),
     materialy: [{
       id: MATERIAL, rodzaj: 'beton', beton, kruszywo, ciezar, wiek: wiekObciazenia, ...(betonZBadan && { betonZBadan }), ...(rodzajKruszywa && { rodzajKruszywa }), ...(cement && { cement }),
     }],
