@@ -1,0 +1,67 @@
+name: Biblioteki
+description: Node i biblioteki z pamięci podręcznej, którą zapisuje main, a gdy jej nie ma, z npm
+inputs:
+  pulpit:
+    description: Czy potrzebne są też biblioteki programu na komputer
+    default: "false"
+  electron:
+    description: Czy program na komputer będzie pakowany
+    default: "false"
+  zapisz:
+    description: Czy zapisać to, czego w pamięci nie było
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version: 24
+    - id: glowne
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: node_modules
+        key: biblioteki-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+    - if: steps.glowne.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci --no-audit --no-fund
+    - if: inputs.zapisz == 'true' && steps.glowne.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: node_modules
+        key: biblioteki-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+    - id: pulpit
+      if: inputs.pulpit == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: aplikacja/pulpit/node_modules
+        key: biblioteki-pulpit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('aplikacja/pulpit/package-lock.json') }}
+    - if: inputs.pulpit == 'true' && steps.pulpit.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci --no-audit --no-fund --ignore-scripts --prefix aplikacja/pulpit
+    - if: inputs.pulpit == 'true' && inputs.zapisz == 'true' && steps.pulpit.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: aplikacja/pulpit/node_modules
+        key: biblioteki-pulpit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('aplikacja/pulpit/package-lock.json') }}
+    - id: electron
+      if: inputs.electron == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: |
+          ~/.cache/electron
+          ~/.cache/electron-builder
+          ~/AppData/Local/electron/Cache
+          ~/AppData/Local/electron-builder/Cache
+        key: electron-${{ runner.os }}-${{ hashFiles('aplikacja/pulpit/package-lock.json') }}
+    - if: inputs.electron == 'true' && inputs.zapisz == 'true' && steps.electron.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm run spakuj --prefix aplikacja/pulpit
+    - if: inputs.electron == 'true' && inputs.zapisz == 'true' && steps.electron.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: |
+          ~/.cache/electron
+          ~/.cache/electron-builder
+          ~/AppData/Local/electron/Cache
+          ~/AppData/Local/electron-builder/Cache
+        key: electron-${{ runner.os }}-${{ hashFiles('aplikacja/pulpit/package-lock.json') }}

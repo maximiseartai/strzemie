@@ -1,18 +1,19 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { CZASY, wierszCzasu } from '../ci/czasy.ts';
+import { mojaCzesc, wczytajCzesc, zCzasem } from '../ci/podzial.ts';
 import { ustapEkranowi } from '../ustap-ekranowi.ts';
 import { regulyKonfiguracji, wczytajModele, zostawReguly, type Model } from './opis.ts';
 import { policzSkroty, zmienione } from './skroty.ts';
-import { sprawdzModel, znajdzNarzedzia, type Narzedzia, type Werdykt } from './tlc.ts';
+import { PROB_NARAZ_NA_GITHUBIE, sprawdzModel, znajdzNarzedzia, type Narzedzia, type Werdykt } from './tlc.ts';
 import { brakiUmiejetnosci } from './umiejetnosc.ts';
 
 const KATALOG = join(import.meta.dirname, '../..');
 
-const NARAZ = process.env.CI === undefined ? 2 : availableParallelism();
+const NARAZ = process.env.CI === undefined ? 2 : PROB_NARAZ_NA_GITHUBIE;
 
 interface Proba {
   readonly opis: string;
@@ -46,11 +47,12 @@ async function przeprowadz(narzedzia: Narzedzia, kolejka: readonly Proba[]): Pro
 
   await Promise.all(Array.from({ length: NARAZ }, async () => {
     for (let proba = czekaja.shift(); proba !== undefined; proba = czekaja.shift()) {
-      const werdykt = await sprawdzModel(narzedzia, proba);
+      const start = performance.now();
+      const werdykt = await sprawdzModel(narzedzia, { ...proba, watkow: proba.spodziewane === 'trzyma' ? NARAZ : 1 });
       const dobrze = werdykt.stan === proba.spodziewane;
 
       if (!dobrze) zle += 1;
-      console.log(`${dobrze ? 'ok ' : 'ZLE'} ${proba.opis}: ${opisWerdyktu(werdykt)}`);
+      console.log(`${dobrze ? 'ok ' : 'ZLE'} ${proba.opis}: ${opisWerdyktu(werdykt)}\n${wierszCzasu('modele', proba.opis, (performance.now() - start) / 1000)}`);
     }
   }));
 
@@ -86,7 +88,7 @@ function potwierdzonyCommitKlamie({ obszar, opis }: Model): string[] {
 
 ustapEkranowi();
 
-const { positionals, values } = parseArgs({ allowPositionals: true, options: { potwierdz: { type: 'boolean', default: false } } });
+const { positionals, values } = parseArgs({ allowPositionals: true, options: { potwierdz: { type: 'boolean', default: false }, czesc: { type: 'string', default: '1/1' } } });
 
 const modele = wczytajModele(KATALOG, positionals);
 
@@ -97,7 +99,11 @@ if (values.potwierdz) {
 
 const stareModele = values.potwierdz ? [] : modele.flatMap((m) => [...rozjazdy(m), ...potwierdzonyCommitKlamie(m), ...brakiUmiejetnosci({ tresc: m.umiejetnosc, wszystkiePliki: m.wszystkiePliki, opis: m.opis }).map((brak) => `${m.obszar}: SKILL.md. ${brak}`)]);
 
-const kolejka = modele.flatMap(proby);
+const wszystkie = modele.flatMap(proby);
+
+const mojeOpisy = new Set(mojaCzesc(zCzasem(wszystkie.map(({ opis }) => opis), CZASY.modele), wczytajCzesc(values.czesc), NARAZ));
+
+const kolejka = wszystkie.filter(({ opis }) => mojeOpisy.has(opis));
 
 const zle = await przeprowadz(await znajdzNarzedzia(), kolejka);
 
