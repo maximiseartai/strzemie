@@ -11,10 +11,10 @@ import { useUklad } from '../src/stan/uklad.ts';
 import { ILE_NITEK, jestPoliczone, licz, podpowiedz, wPodporze, type WynikPlyty, type WynikTarczy } from '../src/powierzchnia/licz.ts';
 import {
   dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, NAJWEZEJ, obszar, obszarOtworu, podeprzyjZwykle, przesunNaroze, przesunOtwor, przesunPoKrawedzi, przesunWezel, rozsun, uporzadkuj, ustawLezenie, ustawOtwor, ustawPochodzenie, usun, usunZKratownicy, wytnijDrzwi, zCiezarem,
-} from '../src/powierzchnia/model.ts';
+} from '@strzemie/edycja/powierzchnia';
 import { policzonaKratownica, pretDoRownowagi } from '../src/powierzchnia/wynik.ts';
 import { plytaKwadratowa, pusta, scianaZOknem } from '../src/powierzchnia/wzory.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const poprawny = <P extends Powierzchnia>(p: P): P => { expect(zPowierzchnia.parse(JSON.parse(JSON.stringify(p)))).toEqual(p); return p; };
 const okno = (p: Powierzchnia) => obszarOtworu(p.otwory[0]!);

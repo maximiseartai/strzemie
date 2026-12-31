@@ -8,8 +8,8 @@ import { rzutTeczki, ustawGrubosc, zRzutem, type Teczka } from '@strzemie/strop'
 import { odwolajGestTeczki, useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { naPlaszczyznie, obroc, osieKamery, przesunKamere, przybliz, useKamera, zatrzymajKamere, type Px } from '../uklad/kamera.ts';
 import { bryly, trafiona, type BrylaElementu, type Bryly } from './geometria.ts';
-import { miejsceLinii, przesunLinie, type Linia, type Rodzaj } from './linie.ts';
-import { polacz, przyjmie } from './polaczenia.ts';
+import { miejsceLinii, przesunLinie, type Linia, type Rodzaj } from '@strzemie/edycja/linie';
+import { polacz, przyjmie } from '@strzemie/edycja/polaczenia';
 import { odznacz, postawSile, silyStropu, strop, ustaw, zaznaczSztuke, type SztukaNaEkranie } from './stan.ts';
 
 type Gest =

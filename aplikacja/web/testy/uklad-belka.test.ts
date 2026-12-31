@@ -4,8 +4,8 @@ import { analizuj, proba, zapasBelki, zProjekt, type Projekt, type SilyWewnetrzn
 import { stanTeraz, wykresPreta, zUklad, type Uklad } from '@strzemie/uklady';
 import { punkt, SCHEMATY, ukladZe } from '../e2e/schematy.ts';
 import { belkaZPreta, daSieOtworzyc, maPrzykladoweZbrojenie, otwartyPret } from '../src/uklad/belka.ts';
-import { dodajPret, dodajRozlozone, dodajSile, powielWGlab, pret, pustyUklad, uporzadkuj, zCiezarem, type Punkt } from '../src/uklad/model.ts';
-import { ustawPodpore } from '../src/uklad/podpory.ts';
+import { dodajPret, dodajRozlozone, dodajSile, powielWGlab, pret, pustyUklad, uporzadkuj, zCiezarem, type Punkt } from '@strzemie/edycja/uklad';
+import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { jestZRamy } from '../src/stan/z-ramy.ts';
 import { policzony } from './uklad-pomoc.ts';
 

@@ -7,7 +7,7 @@ import { useWidok } from '../stan/widok.ts';
 import { przerwijGest } from './gesty.ts';
 import { przelaczSile } from './KolumnaRzutu.tsx';
 import { otworzElement } from './otworz.ts';
-import { usunElement } from './polaczenia.ts';
+import { usunElement } from '@strzemie/edycja/polaczenia';
 import { odznacz, silyStropu, strop, ustaw, zaznaczSztuke } from './stan.ts';
 import { patrzNaStrop } from './Widok.tsx';
 

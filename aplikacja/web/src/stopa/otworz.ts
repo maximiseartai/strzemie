@@ -4,7 +4,7 @@ import { powiadom } from '../api/powiadomienia.tsx';
 import type { SilyZeSlupa } from '../stan/na-stope.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { policzona, stopaPodSlup } from './model.ts';
+import { policzona, stopaPodSlup } from '@strzemie/edycja/stopa';
 import { odNowa, stanStopy } from './stan.ts';
 
 const NA_BRYLE = { strona: 'belka', widok: '3d', panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null, sprawdzenie: null } as const;

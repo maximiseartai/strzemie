@@ -8,8 +8,8 @@ import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from './kamera.ts';
-import { czesciObciazenia, gabaryt, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from './model.ts';
-import { jestSciana, katZnaku, wiezyZnaku } from './podpory.ts';
+import { czesciObciazenia, gabaryt, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from '@strzemie/edycja/uklad';
+import { jestSciana, katZnaku, wiezyZnaku } from '@strzemie/edycja/podpory';
 
 /** Liczba bez zbędnych zer: 4, a nie 4,00. */
 export function bezZer(v: number, miejsca = 2): string {

@@ -4,12 +4,10 @@ import { policzSily, type Rzut, type Sily, type Teczka } from '@strzemie/strop';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { mniejRuchu } from '../stan/zniszczenie.ts';
 import { useTeczka } from '../stan/teczka.ts';
-import type { Rodzaj } from './linie.ts';
+import type { Rodzaj } from '@strzemie/edycja/linie';
+import type { SztukaStropu } from '@strzemie/edycja/polaczenia';
 
-export interface SztukaNaEkranie {
-  element: string;
-  nr: number;
-}
+export type SztukaNaEkranie = SztukaStropu;
 
 /** Strzałka reakcji w drodze do innego elementu. */
 export interface Przenoszona {

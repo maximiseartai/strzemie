@@ -5,7 +5,7 @@ import {
 } from 'three';
 import { barwa } from '../uklad/bryla.ts';
 import { osieKamery, type Kamera } from '../uklad/kamera.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import type { Bryly } from './geometria.ts';
 
 export interface RysunekBryl {

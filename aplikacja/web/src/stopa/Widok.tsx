@@ -8,7 +8,7 @@ import { useWidok } from '../stan/widok.ts';
 import { Dymek, KRESKA, Segmenty } from '../ui/index.tsx';
 import { ZnakGruntu, ZnakPrzebicia, ZnakStopy, ZnakWykresow, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';
 import { patrz } from './kadr.ts';
-import { ktoreSily, policzona, stopaZ } from './model.ts';
+import { ktoreSily, policzona, stopaZ } from '@strzemie/edycja/stopa';
 import { numerKombinacji, ustaw, useStopa, type Pokaz } from './stan.ts';
 import css from '../scena/widok.module.css';
 

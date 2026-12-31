@@ -13,7 +13,7 @@ import { Wiersz } from '../uklad/Pola.tsx';
 import { naGrunt } from './grunt.ts';
 import { element, nazwaSztuki, silaSkladnikow, ZNAK_ELEMENTU } from './opisy.ts';
 import { otworzElement } from './otworz.ts';
-import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, przyjmie, rozlaczPetle, usunElement, wezDobrane, type NowyElement } from './polaczenia.ts';
+import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, przyjmie, rozlaczPetle, usunElement, wezDobrane, type NowyElement } from '@strzemie/edycja/polaczenia';
 import { dobierz, stanNaLiscie, useSprawdzanie, type Ocena, type StanNaLiscie } from './sprawdzanie.ts';
 import { odznacz, ustaw, useSily, useStrop, zaznaczSztuke } from './stan.ts';
 import css from './kolumna.module.css';

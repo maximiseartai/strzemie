@@ -9,7 +9,7 @@ import { jestSamymSlupem, useSlupNaEkranie, useUklad, zmienUklad } from '../stan
 import { pokazObliczenia } from '../stan/widok.ts';
 import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 import { Przycisk } from '../ui/index.tsx';
-import { zmienElement } from './model.ts';
+import { zmienElement } from '@strzemie/edycja/slup';
 import { wynikSlupa } from './wynik.ts';
 import css from '../powloka/norma.module.css';
 

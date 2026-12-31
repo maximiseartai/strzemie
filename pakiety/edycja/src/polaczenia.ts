@@ -1,17 +1,21 @@
 /** Zmiany w teczce, które robi się na rysunku: połączenie strzałką reakcji, nowy element i usuwanie. Czyste funkcje. */
 import { nowaPlyta, nowyProjekt } from '@strzemie/silnik';
 import { nazwaElementu, policzSily, ustawGrubosc, type Element, type Polaczenie, type Slup, type Stopa, type Teczka } from '@strzemie/strop';
-import type { SztukaNaEkranie } from './stan.ts';
+
+export interface SztukaStropu {
+  element: string;
+  nr: number;
+}
 
 /** Kto na kim może się oprzeć. To samo sprawdza `pakiety/strop`, tutaj decyduje o tym, co się podświetla. */
 const NA_CZYM: Record<Element['rodzaj'], readonly Element['rodzaj'][]> = { plyta: ['belka'], belka: ['belka', 'slup'], slup: ['belka', 'stopa'], stopa: [] };
 export const przyjmie = (dawca: Element, odbiorca: Element): boolean => NA_CZYM[dawca.rodzaj].includes(odbiorca.rodzaj);
 
-const teSame = (a: { element: string; nr?: number | undefined }, b: SztukaNaEkranie): boolean => a.element === b.element && (a.nr ?? 0) === b.nr;
-const sztuka = ({ element, nr }: SztukaNaEkranie) => (nr > 0 ? { element, nr } : { element });
+const teSame = (a: { element: string; nr?: number | undefined }, b: SztukaStropu): boolean => a.element === b.element && (a.nr ?? 0) === b.nr;
+const sztuka = ({ element, nr }: SztukaStropu) => (nr > 0 ? { element, nr } : { element });
 
 /** Podpora opiera się teraz tutaj, a poprzednie połączenie znika. null = elementy obciążałyby się w kółko. */
-export function polacz(t: Teczka, z: SztukaNaEkranie & { podpora: string }, cel: SztukaNaEkranie & { x?: number }): Teczka | null {
+export function polacz(t: Teczka, z: SztukaStropu & { podpora: string }, cel: SztukaStropu & { x?: number }): Teczka | null {
   const zostaja = t.polaczenia.filter((p) => !(teSame(p.z, z) && p.z.podpora === z.podpora));
   const zajete = new Set(zostaja.map((p) => p.id));
   let i = 1;

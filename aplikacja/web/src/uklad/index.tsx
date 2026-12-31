@@ -7,7 +7,7 @@ import { useUklad as useUkladOkna, useZasloniete } from '../powloka/uklad.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useKlawisze } from './klawisze.ts';
-import { jestKratownica } from './model.ts';
+import { jestKratownica } from '@strzemie/edycja/uklad';
 import { Kolumna } from './Narzedzia.tsx';
 import { Plotno } from './Plotno.tsx';
 import { odNowa, rysowanie } from './stan.ts';

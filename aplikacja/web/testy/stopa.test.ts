@@ -4,7 +4,7 @@ import { odporGruntu, type SilyStopy, type ZestawSilStopy } from '@strzemie/siln
 import { wczytajDokument, type Uklad } from '@strzemie/uklady';
 import {
   ksztalt, ktoreSily, policzona, slupZ, startowaStopa, stopaPodSlup, stopaZ, ustawBok, ustawGlebokosc, ustawKsztalt, ustawMimosrod, ustawPrzesuniecie, ustawSlup, ustawWysokosc, wysokosc, zmienElement,
-} from '../src/stopa/model.ts';
+} from '@strzemie/edycja/stopa';
 import { obwodNaRysunku, odSlupa } from '../src/stopa/obwod.ts';
 import { obraz, przechyl } from '../src/stopa/przestrzen.ts';
 import { podSila, przesunSile, przesunSlup, rozciagnij } from '../src/stopa/ruchy.ts';

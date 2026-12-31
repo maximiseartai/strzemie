@@ -22,6 +22,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `pakiety/powierzchnie` | tarcza i płyta metodą elementów skończonych: siatka, naprężenia i linie sił, zbrojenie, model kratownicowy. Opis: [POWIERZCHNIE.md](POWIERZCHNIE.md) | silnik, uklady, zod |
 | `pakiety/strop` | teczka: płyta, żebro, podciąg, słup i stopa połączone siłami, droga siły do gruntu, rozstawienie z rzutu. Opis: [STROP.md](STROP.md) | silnik, uklady, zod |
 | `pakiety/dokumenty` | jedna lista rodzajów, które program zapisuje. Nowy rodzaj to jeden wpis w `RODZAJE` | silnik, uklady, powierzchnie, strop |
+| `pakiety/edycja` | czyste zmiany dokumentu: belka, układ z prętów, słup, stopa, strop i jego linie, ściana i płyta. Tą samą drogą zmienia go człowiek na ekranie i agent | silnik, uklady, strop, powierzchnie |
 | `pakiety/klimat` | śnieg i wiatr na ramę hali: ze stref, terenu i wymiarów gotowe schematy w kN/m na prętach układu, z krokami. Opis: [KLIMAT.md](KLIMAT.md) | silnik, uklady, zod |
 | `pakiety/wymiana` | układ i siły z innych programów i do nich: SAF sprawdzony na prawdziwych plikach, Robot i Soldis na razie tylko na atrapach. Opis: [research/26](../research/26-laczenie-programow.md) | silnik, uklady, zod |
 | `pakiety/metody` | mechanika budowli krok po kroku na układach: przemieszczenia z pracy wirtualnej, metoda sił, metoda przemieszczeń klasyczna i macierzowa, nośność graniczna z mechanizmów i ze statyki, drgania z masami skupionymi, kontrola kinematyczna i statyczna, zapis z trzech uczelni | silnik, uklady |

@@ -7,8 +7,8 @@ import { cofnijNaEkranie, dokument, naEkranieUklad, zmienNazwe } from '../src/st
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
 import { cofnijUklad, otworzPret, otworzUklad, useUklad, zamknijPret, zmienUklad } from '../src/stan/uklad.ts';
 import { otwartyPret } from '../src/uklad/belka.ts';
-import { dodajPret, pustyUklad, rola } from '../src/uklad/model.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { dodajPret, pustyUklad, rola } from '@strzemie/edycja/uklad';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 let baza: Map<string, { id: string; rewizja: number; nazwa: string; zmieniono: string; projekt: { nazwa: string } }>;
 const json = (tresc: unknown) => new Response(JSON.stringify(tresc));

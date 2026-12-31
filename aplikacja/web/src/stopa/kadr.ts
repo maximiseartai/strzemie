@@ -2,7 +2,7 @@
 import type { IdWidoku } from '../scena/kadr.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { jedz, KIERUNKI_KAMERY, rzut, useKamera, type Kamera } from '../uklad/kamera.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { POBOCZE } from './bryla.ts';
 import { glebokoscNacisku, nadStopa, nowaSkala, obraz, type Obraz } from './przestrzen.ts';
 import { stanStopy, ustaw } from './stan.ts';

@@ -20,17 +20,17 @@ import { KLAWISZ, usunPodpory, usunZaznaczone, wybierzNarzedzie } from './klawis
 import {
   dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, nazwaPreta, pochodzenie, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
   przesunWezel, rola, RYGIEL, SLUP, typyPretow, ustawDlugosc, ustawKratownice, ustawKsztalt, ustawPochodzenie, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
-} from './model.ts';
+} from '@strzemie/edycja/uklad';
 import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx';
 import { maWlasnyWidok, otworzPretRamy } from './otworz.ts';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
-import { jestSciana, katPodpory, rodzajWezla, sprezyna, ustawPodpore, wiezyZnaku, zeSprezyna, type NowaPodpora } from './podpory.ts';
+import { jestSciana, katPodpory, rodzajWezla, sprezyna, ustawPodpore, wiezyZnaku, zeSprezyna, type NowaPodpora } from '@strzemie/edycja/podpory';
 import { znakWokolZera } from './rozmieszczenie.ts';
 import { rysowanie, ustaw, useRysowanie, zaznacz, type Narzedzie } from './stan.ts';
 import { patrz } from './widok.ts';
 import { silyPreta } from './wykres.ts';
 import { jestObliczona, wynikRamy } from './wynik.ts';
-import { ZACZATKI, zbudujZaczatek } from './zaczatki.ts';
+import { ZACZATKI, zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import css from './pasek.module.css';
 import cssPodpory from '../dane/podpora.module.css';
 

@@ -16,7 +16,7 @@ import { Dodaj, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import {
   betonSlupa, dodajZestaw, liczbaPretow, mozliwe, odczytajSily, opisPretow, podparcie, PODPARCIA, SREDNICE, STRZEMIONA, ustawPodparcie, ustawPrzekroj, ustawWysokosc, usunZestaw, wysokoscSlupa, zmienBeton, zmienElement, zmienSily,
   zmienZbrojenie, zPretami, type IdPodparcia, type SilyZestawu,
-} from './model.ts';
+} from '@strzemie/edycja/slup';
 import { podstawa, silyNaStope, silyWPodstawie } from './na-stope.ts';
 import { useKierunek } from './Nosnosc.tsx';
 import { nazwaSlupa } from './Odpowiedz.tsx';

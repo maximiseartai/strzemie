@@ -19,7 +19,7 @@ import { jestPoliczone, type Policzone, type Wynik, type WynikTarczy } from './l
 import {
   bezKratownicy, dodajRozlozone, krawedz, lezy, linie, maCiezar, obszar, obszarOtworu, pochodzenie, podeprzyjZwykle, przesunNaroze, przesunWezel, rodzajPodpory, ustawLezenie, ustawOtwor, ustawPochodzenie, wPodkladce, zCiezarem, zmienObciazenie, zmienPodpore,
   zmienPromien, zmienRodzajPodpory, type Obciazenie, type Podpora, type RodzajPodparcia,
-} from './model.ts';
+} from '@strzemie/edycja/powierzchnia';
 import { SLABY } from './Nakladka.tsx';
 import { najwiekszeUgiecie } from './obraz.ts';
 import { ustaw, useEkran, zaznacz, type Narzedzie, type Pokaz } from './stan.ts';

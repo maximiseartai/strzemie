@@ -2,8 +2,8 @@
 import {
   policzUklad, skrajne, stanTeraz, type Policzony, type Stan, type Uklad, type UkladZmienny,
 } from '@strzemie/uklady';
-import { wartoscObciazenia } from './model.ts';
-import { maPodpory, wymiar } from './podpory.ts';
+import { wartoscObciazenia } from '@strzemie/edycja/uklad';
+import { maPodpory, wymiar } from '@strzemie/edycja/podpory';
 
 export interface Najwieksza {
   wartosc: number;

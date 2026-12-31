@@ -11,7 +11,7 @@ import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { najwiekszeUgiecie } from './obraz.ts';
 import { jestPozioma, wPodporze, type Policzone, type WynikPlyty, type WynikTarczy } from './licz.ts';
 import { naroza } from './bryla.ts';
-import { doCm, obszar, obszarOtworu, rogi, wSrodku } from './model.ts';
+import { doCm, obszar, obszarOtworu, rogi, wSrodku } from '@strzemie/edycja/powierzchnia';
 import { zEkranu, type NaEkran } from './przestrzen.ts';
 import type { Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useEkran, type Zaznaczenie } from './stan.ts';

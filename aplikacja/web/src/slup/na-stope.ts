@@ -3,8 +3,8 @@ import { silyZReakcji, SILY_ZEROWE, type SilyStopy, type Stopa, type ZestawSilSt
 import { reakcjaWezla, type SlupUkladu, type Uklad } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
 import type { SilyZeSlupa } from '../stan/na-stope.ts';
-import { konce, pret } from '../uklad/model.ts';
-import { betonSlupa, przekrojSlupa } from './model.ts';
+import { konce, pret } from '@strzemie/edycja/uklad';
+import { betonSlupa, przekrojSlupa } from '@strzemie/edycja/slup';
 import type { PoliczonySlup } from './wynik.ts';
 
 /** Węzeł pod słupem, gdy stoi w nim podpora. null = słup stoi na innym słupie. */

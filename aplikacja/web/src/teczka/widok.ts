@@ -2,7 +2,7 @@
 import { useTeczka } from '../stan/teczka.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { iloczyn, jedz, osieKamery, useKamera, type Kamera } from '../uklad/kamera.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { bryly } from './geometria.ts';
 import { silyStropu, strop, ustaw } from './stan.ts';
 

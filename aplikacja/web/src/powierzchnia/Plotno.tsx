@@ -12,7 +12,7 @@ import { przybliz, useKamera, zUkosa } from '../uklad/kamera.ts';
 import { BETON, brylaKsztaltu, brylaPodpor, brylaSiatki, mieszaj, rampa, utworzRysunek, type Rysunek3D } from './bryla.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
 import { jestPoliczone, type Policzone } from './licz.ts';
-import { wymiar } from './model.ts';
+import { wymiar } from '@strzemie/edycja/powierzchnia';
 import { Nakladka } from './Nakladka.tsx';
 import { jestWygieta, najwiekszeUgiecie, powiekszenie, ugiecieNaObrazie } from './obraz.ts';
 import { naEkran, zEkranu } from './przestrzen.ts';

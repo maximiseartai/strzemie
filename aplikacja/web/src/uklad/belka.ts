@@ -12,7 +12,7 @@ import { PRACA_W_BELCE, zakonczPraceWBelce, zmienUklad, type OtwartyPret } from 
 import { idZRamy, jestZRamy } from '../stan/z-ramy.ts';
 import {
   czesciObciazenia, dlugosc, gabaryt, jestPionowy, jestZelbetowy, konce, nazwaPreta, nowyId, pret, rola, uporzadkuj, ustawBeton, ustawKsztalt, wezel, wWezle, zCiezarem, zPrzypadkiem,
-} from './model.ts';
+} from '@strzemie/edycja/uklad';
 
 export const daSieOtworzyc = (u: Uklad, p: Pret): boolean => jestZelbetowy(u, p) && rola(u, p) === 'rygiel';
 

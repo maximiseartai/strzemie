@@ -15,7 +15,7 @@ import { KLAWISZ, otworzGrupe } from './klawisze.ts';
 import {
   bezPochodzenia, dodajZestaw, ksztalt, policzona, slupZ, stopaZ, ustawBok, ustawGlebokosc, ustawKsztalt, ustawPrzesuniecie, ustawSlup, ustawWysokosc, usunZestaw, wysokosc, zakresBoku, zakresPrzesuniecia, zakresWysokosci,
   zmienBryle, zmienElement, zmienZestaw, type Bryla, type Ksztalt,
-} from './model.ts';
+} from '@strzemie/edycja/stopa';
 import { wymiary } from './opis.ts';
 import { useStopa, type Grupa } from './stan.ts';
 import css from './dane.module.css';

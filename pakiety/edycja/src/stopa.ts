@@ -1,8 +1,6 @@
 /** Zmiany stopy jako czyste funkcje na dokumencie. Każda pilnuje, żeby słup mieścił się na stopie, a stopa w gruncie, więc rysunek zawsze da się policzyć. */
-import { SILY_ZEROWE, wymiarySlupa, wysokoscStopy, type KierunekStopy, type SilyStopy, type Stopa, type ZestawSilStopy } from '@strzemie/silnik';
+import { SILY_ZEROWE, wymiarySlupa, wysokoscStopy, type KierunekStopy, type KlasaBetonu, type SilyStopy, type Stopa, type ZestawSilStopy } from '@strzemie/silnik';
 import { nowaStopa, policzStopeUkladu, slupStopy, zmienSlupStopy, type ElementStopa, type StopaUkladu, type Uklad } from '@strzemie/uklady';
-
-import type { SilyZeSlupa } from '../stan/na-stope.ts';
 
 export type Slup = Stopa['slup'];
 export type Bryla = ElementStopa['stopa'];
@@ -199,8 +197,20 @@ function zeWstepnymiWymiarami(u: Uklad): Uklad {
   return zmienBryle(po, { zbrojenie: { ...zbrojenie, L: { liczba: pretow, srednica: 16 }, B: { liczba: pretow, srednica: 16 } } });
 }
 
+export interface SilyNaStope {
+  /** Skąd są, na przykład „Słup AB”. */
+  nazwa: string;
+  /** Przekrój słupa w osiach stopy, mm: L wzdłuż osi x układu, B wzdłuż osi z. */
+  slup: Stopa['slup'];
+  beton: KlasaBetonu;
+  /** Co najmniej jeden. Znaki jak w `silyZReakcji`: V w dół, H i M dociskają dodatnią krawędź. Siły są w podstawie słupa, czyli na wierzchu stopy. */
+  zestawy: ZestawSilStopy[];
+  /** Co stopa ma powiedzieć o tych siłach, jednym zdaniem. null = nic. */
+  uwaga: string | null;
+}
+
 /** Stopa z siłami, które oddał słup. */
-export function stopaPodSlup({ nazwa, slup, beton, zestawy, uwaga }: Omit<SilyZeSlupa, 'wroc'>): Uklad {
+export function stopaPodSlup({ nazwa, slup, beton, zestawy, uwaga }: SilyNaStope): Uklad {
   // Najpierw duża podstawa, żeby zmieścił się na niej każdy słup.
   const duza = ustawBok(ustawBok({ ...startowaStopa(), nazwa: `Stopa, ${nazwa.charAt(0).toLocaleLowerCase('pl')}${nazwa.slice(1)}`.slice(0, 120) }, 'L', 8), 'B', 8);
   return zeWstepnymiWymiarami(zmienElement(ustawSlup(duza, slup), { beton, sily: zestawy, skadSily: { nazwa, ...(uwaga && { uwaga }) } }));

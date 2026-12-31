@@ -2,7 +2,7 @@
 import type { Pret, Uklad } from '@strzemie/uklady';
 import { otworzPret, useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { daSieOtworzycSlup } from '../slup/model.ts';
+import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { otworzSlupRamy } from '../slup/otworz.ts';
 import { daSieOtworzyc, otwartyPret } from './belka.ts';
 import { rysowanie, ustaw } from './stan.ts';

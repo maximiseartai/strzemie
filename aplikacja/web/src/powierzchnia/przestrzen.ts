@@ -1,7 +1,7 @@
 /** Gdzie na ekranie leży punkt ściany albo płyty. Ściana stoi w płaszczyźnie x, y, a płyta leży: jej y idzie w głąb, a ugięcie w dół. */
 import type { Powierzchnia, Punkt } from '@strzemie/powierzchnie';
 import { iloczyn, naPlaszczyznie, osieKamery, rzut, type Kamera, type Px } from '../uklad/kamera.ts';
-import { obszar, type Obszar } from './model.ts';
+import { obszar, type Obszar } from '@strzemie/edycja/powierzchnia';
 
 type P3 = { x: number; y: number; z: number };
 type Praca = Powierzchnia['praca'];

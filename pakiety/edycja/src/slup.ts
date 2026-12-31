@@ -7,7 +7,7 @@
  */
 import { geometriaSlupa, nowyProjekt, PARAMETRY_PL, poleKola, type PretySlupa, type PrzekrojSlupa, type ZbrojenieSlupa } from '@strzemie/silnik';
 import { ID_SLUPA, slupNaPodporach, type ElementSlup, type KoniecSlupa, type Material, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
-import { konce, nowyId, odleglosc, pret, rola } from '../uklad/model.ts';
+import { konce, nowyId, odleglosc, pret, rola } from './uklad.ts';
 
 export { ID_SLUPA };
 

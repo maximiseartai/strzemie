@@ -6,7 +6,7 @@ import { liczba, zapis } from '../format.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { useWidok } from '../stan/widok.ts';
 import { PoleLiczbowe, Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
-import { HALA, polaMiedzySlupami, ustawHale, ustawLiczbe, wymiarHali } from './linie.ts';
+import { HALA, polaMiedzySlupami, ustawHale, ustawLiczbe, wymiarHali } from '@strzemie/edycja/linie';
 import { zmienRzut } from './NakladkaRzutu.tsx';
 import { element } from './opisy.ts';
 import { postawSile, silyStropu, strop, ustaw, useSily, useStrop } from './stan.ts';

@@ -2,7 +2,7 @@
 import { osiePreta, przedzialyPreta, skrajne, wartosc, wiersz, type Policzony, type Stan, type Uklad } from '@strzemie/uklady';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rzut, rzutKierunku, type Kamera, type Px } from './kamera.ts';
-import { konce, miedzy } from './model.ts';
+import { konce, miedzy } from '@strzemie/edycja/uklad';
 import { bezZer } from './rozmieszczenie.ts';
 import type { Najwieksza, Obliczona, Wielkosc } from './wynik.ts';
 

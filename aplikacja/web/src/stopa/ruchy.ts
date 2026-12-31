@@ -1,7 +1,7 @@
 /** Co znaczy pociągnięcie każdej rzeczy na stopie, niezależnie od tego, na którym rysunku się ją chwyta. Odległości w metrach od miejsca chwycenia. */
 import type { KierunekStopy } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
-import { ktoreSily, policzona, stopaZ, ustawBok, ustawGlebokosc, ustawMimosrod, ustawPrzesuniecie, ustawWysokosc, wysokosc } from './model.ts';
+import { ktoreSily, policzona, stopaZ, ustawBok, ustawGlebokosc, ustawMimosrod, ustawPrzesuniecie, ustawWysokosc, wysokosc } from '@strzemie/edycja/stopa';
 import type { Przed } from './Uchwyt.tsx';
 
 /** Wymiary na budowie idą co 5 cm. Z Alt co 1 cm. */

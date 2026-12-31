@@ -3,7 +3,7 @@ import { type KierunekStopy } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
 import { useZeStropu } from '../stan/uklad.ts';
-import { zakresBoku, zakresPrzesuniecia, zakresWysokosci } from './model.ts';
+import { zakresBoku, zakresPrzesuniecia, zakresWysokosci } from '@strzemie/edycja/stopa';
 import { metry } from './opis.ts';
 import { naciskWPunkcie, type Obraz } from './przestrzen.ts';
 import { KROK, podnies, poglebiaj, przesunSile, przesunSlup, rozciagnij } from './ruchy.ts';

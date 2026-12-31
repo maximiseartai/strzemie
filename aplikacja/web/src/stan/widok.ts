@@ -1,15 +1,11 @@
 /** To, na co użytkownik patrzy. Nie wpływa na obliczenia i nie jest zapisywane w projekcie. */
 import { create } from 'zustand';
+import type { CzescBelki } from '@strzemie/edycja/belka';
 import type { IdStanu } from '@strzemie/silnik';
 import type { IdWidoku } from '../scena/kadr.ts';
 import type { Rzut } from './kierunki.ts';
 
-export type Zaznaczenie =
-  | { rodzaj: 'obciazenie'; id: string }
-  | { rodzaj: 'podpora'; id: string }
-  | { rodzaj: 'przegub'; id: string }
-  | { rodzaj: 'prety'; id: string }
-  | { rodzaj: 'strzemiona'; id: string };
+export type Zaznaczenie = CzescBelki;
 
 /** Co pokazują kolory na belce 3D. `temperatura` należy do pożaru: razem z nią panel przekroju pokazuje nagrzewanie zamiast naprężeń. */
 export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy' | 'temperatura';

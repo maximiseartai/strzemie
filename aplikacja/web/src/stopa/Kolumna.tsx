@@ -13,7 +13,7 @@ import { Przycisk } from '../ui/index.tsx';
 import { DaneStopy } from './Dane.tsx';
 import { dobierz } from './dobor.ts';
 import { otworzGrupe } from './klawisze.ts';
-import { policzona, stopaZ, zmienElement } from './model.ts';
+import { policzona, stopaZ, zmienElement } from '@strzemie/edycja/stopa';
 import { wymiary } from './opis.ts';
 import { wroc } from './otworz.ts';
 import { naLiscie, odpowiedz, przekroczone } from './slowa.ts';

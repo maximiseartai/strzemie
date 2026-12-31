@@ -8,7 +8,7 @@ import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rzutKierunku, zUkosa, osieKamery, type Kamera, type Px } from '../uklad/kamera.ts';
 import { bezZer, type Kotwica } from '../uklad/rozmieszczenie.ts';
-import { krawedz, linie, naZewnatrz, obszar, obszarOtworu, type Obciazenie, type Podpora } from './model.ts';
+import { krawedz, linie, naZewnatrz, obszar, obszarOtworu, type Obciazenie, type Podpora } from '@strzemie/edycja/powierzchnia';
 import { naEkran, wSwiat, type NaEkran } from './przestrzen.ts';
 
 export interface Pole { x0: number; y0: number; x1: number; y1: number }

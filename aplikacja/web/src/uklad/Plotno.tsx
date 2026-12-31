@@ -12,7 +12,7 @@ import { CZESCI, mieszanka, utworzBryle, type Bryla, type WygladPreta } from './
 import { GESTY, podlaczEkran } from './gesty.ts';
 import { przybliz, useKamera, zUkosa } from './kamera.ts';
 import { Nakladka } from './Nakladka.tsx';
-import { wymiar } from './podpory.ts';
+import { wymiar } from '@strzemie/edycja/podpory';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { rozmiesc } from './rozmieszczenie.ts';
 import { rysowanie, useRysowanie, ustaw } from './stan.ts';

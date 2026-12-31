@@ -1,6 +1,6 @@
 /** Gotowe konstrukcje na start. To zwykłe układy z silnika, tylko z wymiarami w polach, dopóki nikt nie zmieni ich na rysunku. */
 import { GOTOWE, wartosciStartowe, zbudujGotowy, type IdGotowego, type ParametrUkladu, type Uklad, type WartosciParametrow } from '@strzemie/uklady';
-import { dodajPret, dodajRozlozone, pustyUklad, uporzadkuj, type Punkt } from './model.ts';
+import { dodajPret, dodajRozlozone, pustyUklad, uporzadkuj, type Punkt } from './uklad.ts';
 import { ustawPodpore } from './podpory.ts';
 
 export type IdZaczatku = 'rama' | 'pietra' | 'kratownica' | 'luk' | 'rama3d' | 'ruszt';

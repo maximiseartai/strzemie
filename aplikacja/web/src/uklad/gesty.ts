@@ -8,8 +8,8 @@ import { odwolajGest, useUklad, zakonczGestUkladu, zmienUklad } from '../stan/uk
 import { obroc, przesunKamere, przybliz, rzut, rzutKierunku, useKamera, naWprost, zatrzymajKamere, zUkosa, type Px } from './kamera.ts';
 import {
   dodajMoment, dodajPret, dodajRozlozone, dodajSile, KIERUNKI, konce, ktoryKierunek, odleglosc, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, wezelW, type IdKierunku, type Miejsce, type Punkt,
-} from './model.ts';
-import { ustawPodpore } from './podpory.ts';
+} from '@strzemie/edycja/uklad';
+import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { krokSiatki, naPrecieCo, pretPod, promien, skrzyzowaniePod, traf, wezelPod, type Warunki } from './przyciaganie.ts';
 import { rozmiesc, type Podpis } from './rozmieszczenie.ts';
 import { odlozPioro, rysowanie, ustaw, zaznacz, type Cel, type Zaznaczenie } from './stan.ts';

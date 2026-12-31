@@ -5,7 +5,7 @@ import type { Powierzchnia, Punkt, Siatka } from '@strzemie/powierzchnie';
 import { zapis } from '../format.ts';
 import { zmienPowierzchnie } from '../stan/powierzchnia.ts';
 import { Przycisk } from '../ui/index.tsx';
-import { zmienObciazenie, type Obciazenie } from './model.ts';
+import { zmienObciazenie, type Obciazenie } from '@strzemie/edycja/powierzchnia';
 import { zaznacz, useEkran } from './stan.ts';
 import { SIATKI, useSzczyt } from './wynik.ts';
 import css from './powierzchnia.module.css';

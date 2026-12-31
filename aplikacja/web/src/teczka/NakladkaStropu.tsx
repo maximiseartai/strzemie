@@ -5,7 +5,7 @@ import { liczba, zJednostka } from '../format.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rzut as rzutKamery, type Kamera, type Px } from '../uklad/kamera.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { drogaSlowami, type BrylaElementu, type Bryly, type Strumien } from './geometria.ts';
 import { nazwaSztuki, oIle, silaStyku } from './opisy.ts';
 import { silyStropu, ustaw, useStrop } from './stan.ts';

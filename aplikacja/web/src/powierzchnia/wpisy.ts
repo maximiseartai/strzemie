@@ -3,7 +3,7 @@ import { usePowierzchnia, zakonczGestPowierzchni, zmienPowierzchnie } from '../s
 import { useKamera } from '../uklad/kamera.ts';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { czytajLiczby } from '../uklad/wpisy.ts';
-import { obszar, obszarOtworu, rozsun, ustawOtwor, zmienObciazenie, type Obciazenie } from './model.ts';
+import { obszar, obszarOtworu, rozsun, ustawOtwor, zmienObciazenie, type Obciazenie } from '@strzemie/edycja/powierzchnia';
 import { naEkran } from './przestrzen.ts';
 import type { Podpis } from './rozmieszczenie.ts';
 import { ekran, ustaw } from './stan.ts';

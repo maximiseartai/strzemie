@@ -4,7 +4,7 @@ import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
 import { Pusto } from '../ui/index.tsx';
 import { useKamera } from './kamera.ts';
-import { jestKratownica } from './model.ts';
+import { jestKratownica } from '@strzemie/edycja/uklad';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
 import { wykresPretow } from './wykres.ts';
 import { jestObliczona, wynikRamy, type Obliczona, type Wielkosc } from './wynik.ts';

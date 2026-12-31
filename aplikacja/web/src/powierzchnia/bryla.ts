@@ -5,7 +5,7 @@ import {
 import { naKrawedzi, zakresNaKrawedzi, type Otwor, type Powierzchnia, type Punkt, type Siatka } from '@strzemie/powierzchnie';
 import { naHex } from '../ui/kolor.ts';
 import { osieKamery, type Kamera } from '../uklad/kamera.ts';
-import { krawedz, naZewnatrz } from './model.ts';
+import { krawedz, naZewnatrz } from '@strzemie/edycja/powierzchnia';
 import { PODPARCIE, wSwiat } from './przestrzen.ts';
 
 export interface Rysunek3D {

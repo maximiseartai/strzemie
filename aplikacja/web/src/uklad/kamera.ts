@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { mniejRuchu } from '../stan/zniszczenie.ts';
-import type { Os, Punkt } from './model.ts';
+import type { Os, Punkt } from '@strzemie/edycja/uklad';
 
 export interface Kamera {
   /** Obrót wokół pionu i pochylenie, radiany. */

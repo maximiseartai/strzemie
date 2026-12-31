@@ -2,7 +2,7 @@
 import type { WspolczynnikiGruntu } from '@strzemie/silnik';
 import { WSPOLCZYNNIKI_GRUNTU_PL } from '@strzemie/silnik';
 import { liczba, zapis, zJednostka } from '../format.ts';
-import { ksztalt, type Bryla, type Slup } from './model.ts';
+import { ksztalt, type Bryla, type Slup } from '@strzemie/edycja/stopa';
 
 export const metry = (v: number): string => zapis(v, Math.abs(v * 10 - Math.round(v * 10)) < 1e-6 ? 1 : 2);
 export const mpa = (v: number): string => `${zapis(v, 2)}\u202fMPa`;

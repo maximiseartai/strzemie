@@ -1,7 +1,7 @@
 /** Podpory konstrukcji: te same rodzaje i znaki co w belce, tylko z kątem. Więzi z boku dobiera program, bo na płaskim rysunku nikt o nie nie pyta. */
 import { rodzajPodpory, RODZAJE_PODPOR, sztywnosc, type IdRodzajuPodpory, type Wiez, type Wiezy } from '@strzemie/silnik';
 import type { PodporaWezla, Uklad } from '@strzemie/uklady';
-import { konce, linie, OSIE, uporzadkuj, wezel, wWezle } from './model.ts';
+import { konce, linie, OSIE, uporzadkuj, wezel, wWezle } from './uklad.ts';
 
 /** Znaki, które stoją na końcu pręta i są do niego prostopadłe. Pozostałe stoją pod węzłem. */
 export const jestSciana = ({ obrot }: Pick<Wiezy, 'obrot'>): boolean => obrot === 'zablokowany';

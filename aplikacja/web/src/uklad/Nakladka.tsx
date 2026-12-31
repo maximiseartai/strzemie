@@ -5,7 +5,7 @@ import { zapis } from '../format.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { naPlaszczyznie, naWprost, rzut, rzutKierunku, zUkosa, type Kamera, type Px } from './kamera.ts';
-import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, maPrzegub, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from './model.ts';
+import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, maPrzegub, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from '@strzemie/edycja/uklad';
 import { krokSiatki, plaszczyznaRobocza, poziomRoboczy, pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { bezZer, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useRysowanie, type Cel, type Zaznaczenie } from './stan.ts';

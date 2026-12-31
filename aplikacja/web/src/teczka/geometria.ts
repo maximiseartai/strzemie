@@ -5,7 +5,7 @@
  * Rozsunięty strop ma szczeliny między piętrami elementów. Widać wtedy każdy styk i siłę, która przez niego przechodzi.
  */
 import { drogaDoGruntu, ileSztuk, kluczSztuki, type DrogaDoGruntu, type Element, type Polozenie, type SilySztuki, type Sily, type StykDrogi, type Teczka } from '@strzemie/strop';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 
 export type Poziom = 'plyta' | 'zebro' | 'podciag' | 'slup' | 'stopa';
 

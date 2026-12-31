@@ -3,7 +3,7 @@
  * Z naroża wyciąga się nowe. W poprzek boku zmienia się średnica: na zewnątrz rośnie. Boki, które były takie same, zostają takie same.
  */
 import type { GeometriaSlupa, PretSlupa, PretySlupa } from '@strzemie/silnik';
-import { SREDNICE } from './model.ts';
+import { SREDNICE } from '@strzemie/edycja/slup';
 
 type Boki = Extract<PretySlupa, { uklad: 'boki' }>;
 export interface Ruch {

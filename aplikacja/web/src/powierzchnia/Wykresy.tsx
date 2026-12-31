@@ -9,7 +9,7 @@ import { Pusto } from '../ui/index.tsx';
 import type { Px } from '../uklad/kamera.ts';
 import { naroza } from './bryla.ts';
 import { jestPoliczone, type Policzone } from './licz.ts';
-import { doCm, obszar } from './model.ts';
+import { doCm, obszar } from '@strzemie/edycja/powierzchnia';
 import { ekran, ustaw, useEkran } from './stan.ts';
 import { useWynik, znajdz } from './wynik.ts';
 import css from './wykresy.module.css';

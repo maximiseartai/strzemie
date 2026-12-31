@@ -5,7 +5,7 @@ import { usePowierzchnia, zmienPowierzchnie } from '../stan/powierzchnia.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useKamera } from '../uklad/kamera.ts';
 import { domknij, postawRog } from './gesty.ts';
-import { doCm, przesunOtwor, przesunWezel, usun, usunZKratownicy } from './model.ts';
+import { doCm, przesunOtwor, przesunWezel, usun, usunZKratownicy } from '@strzemie/edycja/powierzchnia';
 import { rozmiesc } from './rozmieszczenie.ts';
 import { ekran, odlozPioro, ustaw, zaznacz, type Narzedzie } from './stan.ts';
 import { patrz } from './widok.ts';

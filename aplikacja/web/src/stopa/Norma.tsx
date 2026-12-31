@@ -4,7 +4,7 @@ import { ZPowrotem } from '../dane/pola.tsx';
 import { zapis } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from '../uklad/Pola.tsx';
-import { stopaZ, zmienElement } from './model.ts';
+import { stopaZ, zmienElement } from '@strzemie/edycja/stopa';
 import { NAZWY_WSPOLCZYNNIKOW, WSPOLCZYNNIKI } from './opis.ts';
 import { SKAD_WSPOLCZYNNIKI } from './slowa.ts';
 import css from '../powloka/norma.module.css';

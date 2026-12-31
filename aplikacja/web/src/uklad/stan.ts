@@ -2,9 +2,9 @@
 import { create } from 'zustand';
 import type { Uklad } from '@strzemie/uklady';
 import type { IdWidoku } from '../scena/kadr.ts';
-import type { IdKierunku, Os, Punkt, Skrzyzowanie } from './model.ts';
-import type { NowaPodpora } from './podpory.ts';
-import type { IdZaczatku } from './zaczatki.ts';
+import type { IdKierunku, Os, Punkt, Skrzyzowanie } from '@strzemie/edycja/uklad';
+import type { NowaPodpora } from '@strzemie/edycja/podpory';
+import type { IdZaczatku } from '@strzemie/edycja/zaczatki';
 import type { Wielkosc } from './wynik.ts';
 
 export type Narzedzie = 'pret' | 'podpora' | 'przegub' | 'sila' | 'rozlozone' | 'moment';

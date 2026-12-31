@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { zakonczGestUkladu, zmienUklad, useZeStropu } from '../stan/uklad.ts';
 import { Segmenty } from '../ui/index.tsx';
-import { mozliwe, odczytajSily, opisPretow, zmienSily, type SilyZestawu } from './model.ts';
+import { mozliwe, odczytajSily, opisPretow, zmienSily, type SilyZestawu } from '@strzemie/edycja/slup';
 import { RysunekPrzekroju, useStanPrzekroju } from './Przekroj.tsx';
 import { useRozmiar } from './rozmiar.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
