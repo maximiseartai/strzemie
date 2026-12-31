@@ -18,6 +18,12 @@ export * from './clebsch.ts';
 
 export * from './zLiniiUgiecia.ts';
 
+export { liczbaZUlamka, ulamek, ulamekZLiczby, type Ulamek } from './ulamek.ts';
+
+export * from './literyBelki.ts';
+
+export * from './literyZapis.ts';
+
 export * from './kartka.ts';
 export * from './lancuch.ts';
 export * from './metodaPrzemieszczen.ts';

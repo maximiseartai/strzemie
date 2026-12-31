@@ -6,10 +6,10 @@ import { Kroki, type KrokMetody } from './Krok.tsx';
 import { Szeroki } from './KrokiMacierzy.tsx';
 import { dana, W4 } from './liczby.ts';
 import { Tabela } from './Skladniki.tsx';
-import { useSymbole } from './stan.ts';
+import { usePrzemieszczenia, useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
 
-const SKAD: Record<WarunekClebscha['co'], string> = {
+export const SKAD: Record<WarunekClebscha['co'], string> = {
   silaZaKoncem: 'Za prawym końcem nie ma już siły',
   momentZaKoncem: 'Za prawym końcem nie ma już momentu',
   przegub: 'Przegub nie przenosi momentu',
@@ -25,10 +25,8 @@ function rownanieTex({ wspolczynniki, prawa }: WarunekClebscha, niewiadome: read
   return `${lewa} = ${tex4(prawa)}`;
 }
 
-function warunekTex({ co, x }: WarunekClebscha): string {
-  const miejsce = tex4(x);
-
-  if (co === 'silaZaKoncem') return `V(${miejsce}^+) = 0`;
+export function warunekTex(co: WarunekClebscha['co'], miejsce: string, poprzeczna: string): string {
+  if (co === 'silaZaKoncem') return `${poprzeczna}(${miejsce}^+) = 0`;
 
   if (co === 'momentZaKoncem') return `M(${miejsce}^+) = 0`;
 
@@ -41,7 +39,7 @@ const JEDNOSTKA: Record<NiewiadomaClebscha['co'], string> = { reakcja: 'kN', mom
 
 const konczySieWczesniej = ({ obciazenia, L }: RownanieClebscha): boolean => obciazenia.some((q) => q.stopien >= 2 && q.a > 1e-9 && q.a < L - 1e-9);
 
-function kroki(rownanie: RownanieClebscha, wynik: Policzona, xPunktu: number, sztywnosc: string): KrokMetody[] {
+function kroki(rownanie: RownanieClebscha, wynik: Policzona, xPunktu: number, sztywnosc: string, poprzeczna: string): KrokMetody[] {
   const { niewiadome, warunki, EI } = rownanie;
   const C = niewiadome.find((n) => n.co === 'C')!;
   const D = niewiadome.find((n) => n.co === 'D')!;
@@ -100,7 +98,7 @@ function kroki(rownanie: RownanieClebscha, wynik: Policzona, xPunktu: number, sz
         <>
           <Tabela nazwa="Warunki">
             <thead><tr><th scope="col">Skąd</th><th scope="col">Warunek</th><th scope="col">Równanie</th></tr></thead>
-            <tbody>{warunki.map((q, i) => <tr key={i}><th scope="row">{SKAD[q.co]}</th><td><Wzor tex={warunekTex(q)} /></td><td><Wzor tex={rownanieTex(q, niewiadome)} /></td></tr>)}</tbody>
+            <tbody>{warunki.map((q, i) => <tr key={i}><th scope="row">{SKAD[q.co]}</th><td><Wzor tex={warunekTex(q.co, tex4(q.x), poprzeczna)} /></td><td><Wzor tex={rownanieTex(q, niewiadome)} /></td></tr>)}</tbody>
           </Tabela>
           <p>{reakcji > 2 + niewiadome.filter((n) => n.co === 'zalamanie').length ? 'Belka jest statycznie niewyznaczalna, więc reakcje wychodzą dopiero razem ze stałymi. Osobna metoda sił nie jest potrzebna.' : 'Pierwsze równania to zwykła równowaga, więc reakcje można policzyć osobno. Podpory dają stałe C i D.'}</p>
         </>
@@ -149,6 +147,7 @@ function kroki(rownanie: RownanieClebscha, wynik: Policzona, xPunktu: number, sz
 
 export const KrokiUgiecia = memo(function KrokiUgiecia({ rownanie, wynik, x }: { rownanie: RownanieClebscha; wynik: Policzona; x: number }) {
   const { sztywnosc } = useSymbole();
+  const poprzeczna = usePrzemieszczenia((s) => s.oznaczenia.poprzeczna);
 
-  return <Kroki kroki={kroki(rownanie, wynik, x, sztywnosc)} />;
+  return <Kroki kroki={kroki(rownanie, wynik, x, sztywnosc, poprzeczna)} />;
 });

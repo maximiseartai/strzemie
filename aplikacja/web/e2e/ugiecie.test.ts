@@ -73,3 +73,18 @@ test('z podanej linii ugięcia: obciążenie, siła poprzeczna w punkcie i zły 
   await wzor.fill('3x^4');
   await bezUwag(page, 'linia ugięcia');
 });
+
+test('wynik na literach: dokładne ułamki, a po zmianie L te same ugięcia inaczej zapisane', async ({ page }) => {
+  await otworz(page, PRZYKLADY.belkaZWysiegnikiem.nazwa);
+  await page.getByRole('button', { name: 'Litery', exact: true }).click();
+
+  const wzor = async (id: string) => krok(page, id).locator('h3 annotation').textContent();
+  await expect(krok(page, 'stale').locator('h3 annotation')).toHaveText(String.raw`C = \frac{8\,qL^{3}}{9} - \frac{PL^{2}}{2},\; D = 0`);
+  await expect(krok(page, 'wartosciUgiecia').locator('h3 annotation')).toHaveText(String.raw`w_\alpha = \frac{305\,qL^{4}}{384\,EI} - \frac{9\,PL^{3}}{16\,EI}`);
+
+  await page.getByRole('textbox', { name: 'L to na rysunku, m' }).fill('6');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => wzor('stale')).toContain(String.raw`\frac{8\,qL^{3}}{243}`);
+  await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('od lewego końca');
+  await bezUwag(page, 'linia ugięcia na literach');
+});
