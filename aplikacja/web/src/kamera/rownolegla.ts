@@ -1,12 +1,21 @@
-import { kadrCalosci, odejmij, type Kadr, type Katy, type Marginesy, type Ogladane, type P2, type P3 } from './prawo.ts';
-import { iloczyn, osieKamery, type Kamera } from './rzut.ts';
+import type { PoleTekstu } from '../ui/etykiety.ts';
+import { bliskoWidoku, odsuniecieOdZnacznika, poleZnacznika, type MiejsceZnacznika, type Odsuniecie } from './miejsce-znacznika.ts';
+import { kadrCalosci, odejmij, type Kadr, type Katy, type Marginesy, type Ogladane, type Okno, type P2, type P3 } from './prawo.ts';
+import { iloczyn, katyKamery, KIERUNKI_KAMERY, osieKamery, type Kamera } from './rzut.ts';
 
 export type Czesc = readonly [P3, P3] | readonly [P3, P3, P3];
+
+export interface Znacznik extends MiejsceZnacznika {
+  napisy: (k: Kamera) => readonly PoleTekstu[];
+  widoki?: readonly Katy[];
+}
 
 export interface OpisRzeczy {
   punkty: readonly P3[];
   czesci: readonly Czesc[];
   marginesy: Marginesy;
+  zmierzPodpisy?: (k: Kamera) => Marginesy;
+  znacznik: Znacznik | null;
   naciagniecie: number;
   najwiecejPxNaMetr: number;
   najmniejszyWycinek: number;
@@ -75,7 +84,7 @@ export interface OgladaneRownolegle extends Ogladane {
 }
 
 export function rownolegle(opis: OpisRzeczy): OgladaneRownolegle {
-  const { punkty, czesci, marginesy, naciagniecie, najwiecejPxNaMetr, najmniejszyWycinek } = opis;
+  const { punkty, czesci, marginesy, zmierzPodpisy, znacznik, naciagniecie, najwiecejPxNaMetr, najmniejszyWycinek } = opis;
   const zakres = (os: keyof P3) => [Math.min(...punkty.map((p) => p[os])), Math.max(...punkty.map((p) => p[os]))] as const;
 
   const [x, y, z] = [zakres('x'), zakres('y'), zakres('z')];
@@ -91,7 +100,7 @@ export function rownolegle(opis: OpisRzeczy): OgladaneRownolegle {
     return { x: w('x'), y: w('y'), z: w('z') };
   };
 
-  return {
+  const rzecz: OgladaneRownolegle = {
     punkty, czesci, srodek: { x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2, z: (z[0] + z[1]) / 2 },
     jednostekNaMetr: 1, szerokoscZBoku: x[1] - x[0], najwiekszaSkala: najwiecejPxNaMetr, najmniejszyWycinek,
     rzut: (k, p) => rzutNa(osie(k), p),
@@ -100,20 +109,57 @@ export function rownolegle(opis: OpisRzeczy): OgladaneRownolegle {
     naLinii,
     przyciagnij: (k, p, luz) => (najblizej(czesci, osie(k), rzutNa(osie(k), p)).odleglosc <= luz ? p : naLinii(k, rzutNa(osie(k), p), luz)),
   };
+
+  if (!zmierzPodpisy && !znacznik) return rzecz;
+  const podpisy = miejsceNaPodpisy(rzecz, zmierzPodpisy);
+
+  return { ...rzecz, podpisy: znacznik ? miejsceTakzeNaZnacznik(rzecz, podpisy, znacznik) : podpisy };
 }
 
 const KROKOW_PODPISOW = 3;
 
-export function zPodpisami(rzecz: OgladaneRownolegle, zmierz: (k: Kamera) => Marginesy): OgladaneRownolegle {
-  return {
-    ...rzecz,
-    podpisy(okno, katy) {
-      let marginesy: Marginesy = { lewo: 0, prawo: 0, gora: 0, dol: 0 };
+const BEZ_PODPISOW: Marginesy = { lewo: 0, prawo: 0, gora: 0, dol: 0 };
 
-      for (let i = 0; i < KROKOW_PODPISOW; i++) marginesy = zmierz(kameraKadru(katy, kadrCalosci(rzecz, okno, katy, marginesy)));
+const NAZWANE_WIDOKI: readonly Katy[] = Object.values(KIERUNKI_KAMERY).map(katyKamery);
 
-      return marginesy;
-    },
+type MiejsceNaPodpisy = (okno: Okno, katy: Katy) => Marginesy;
+
+function miejsceNaPodpisy(rzecz: OgladaneRownolegle, zmierz: OpisRzeczy['zmierzPodpisy']): MiejsceNaPodpisy {
+  return (okno, katy) => {
+    let marginesy = BEZ_PODPISOW;
+
+    if (zmierz) for (let i = 0; i < KROKOW_PODPISOW; i++) marginesy = zmierz(kameraKadru(katy, kadrCalosci(rzecz, okno, katy, marginesy)));
+
+    return marginesy;
+  };
+}
+
+function miejsceTakzeNaZnacznik(rzecz: OgladaneRownolegle, podpisy: MiejsceNaPodpisy, { napisy, widoki = NAZWANE_WIDOKI, ...miejsce }: Znacznik): MiejsceNaPodpisy {
+  let policzone: { okno: Okno; widok: Katy; odsuniecie: Odsuniecie } | null = null;
+
+  const odsuniecie = (okno: Okno, widok: Katy): Odsuniecie => {
+    if (policzone?.okno === okno && policzone.widok === widok) return policzone.odsuniecie;
+    const same = podpisy(okno, widok);
+
+    policzone = {
+      okno, widok, odsuniecie: odsuniecieOdZnacznika(poleZnacznika(okno, miejsce), ({ lewo, dol }) => {
+        const kadr = kadrCalosci(rzecz, okno, widok, { ...same, lewo: same.lewo + lewo, dol: same.dol + dol });
+
+        return { skala: kadr.skala, napisy: napisy(kameraKadru(widok, kadr)) };
+      }),
+    };
+
+    return policzone.odsuniecie;
+  };
+
+  return (okno, katy) => {
+    const same = podpisy(okno, katy);
+    const widok = widoki.find((w) => bliskoWidoku(katy, w) > 0);
+
+    if (!widok) return same;
+    const [blisko, { lewo, dol }] = [bliskoWidoku(katy, widok), odsuniecie(okno, widok)];
+
+    return { ...same, lewo: same.lewo + blisko * lewo, dol: same.dol + blisko * dol };
   };
 }
 
@@ -153,7 +199,7 @@ const sciany = ({ od, dokad }: Kartka): Czesc[] => [...trojkatyPudla({ ...od, z:
 
 export const ogladanaKartka = (kartka: Kartka, narysowane: readonly Czesc[] = []): OgladaneRownolegle => rownolegle({
   punkty: trojkatyPudla(kartka.od, kartka.dokad).flat(), czesci: narysowane.length > 0 ? narysowane : sciany(kartka),
-  marginesy: { lewo: 12, prawo: 12, gora: 12, dol: 12 }, naciagniecie: 10, najwiecejPxNaMetr: 60, najmniejszyWycinek: 1.2,
+  marginesy: { lewo: 12, prawo: 12, gora: 12, dol: 12 }, znacznik: null, naciagniecie: 10, najwiecejPxNaMetr: 60, najmniejszyWycinek: 1.2,
 });
 
 export const PUSTA_KARTKA: OgladaneRownolegle = ogladanaKartka(KARTKA);

@@ -4,9 +4,9 @@ import { parametryWRamie, PRZECHYL, przechylRamy, zbudujModel, type Uklad, type 
 import { ZPowrotem } from '../dane/pola.tsx';
 import { zapis } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
-import { zParametrami } from './model.ts';
+import { zParametrami } from '@strzemie/edycja/uklad';
 import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from './Pola.tsx';
-import { relacje, ustawRelacje } from './schematy.ts';
+import { relacje, ustawRelacje } from '@strzemie/edycja/schematy';
 import { ustaw, useRysowanie } from './stan.ts';
 import css from '../powloka/norma.module.css';
 import cssPaska from './pasek.module.css';

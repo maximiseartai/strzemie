@@ -1,8 +1,8 @@
 import type { ObciazenieUkladu } from '@strzemie/uklady';
 import { odmiana } from '../dane/opisy.ts';
 import { liczba, zJednostka, type Wielkosc } from '../format.ts';
-import { ruchyOsiadania } from './osiadanie.ts';
-import { slowemTemperatura } from './wymuszenia.ts';
+import { ruchyOsiadania } from '@strzemie/edycja/osiadanie';
+import { slowemTemperatura } from '@strzemie/edycja/wymuszenia';
 
 const NAJMNIEJSZA_ROZNICA = 1e-9;
 

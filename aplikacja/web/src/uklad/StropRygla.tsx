@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Calculator, Layers, Trash2, UnfoldHorizontal } from 'lucide-react';
 import { alfaA, powierzchniaStropu, type Strop } from '@strzemie/silnik';
-import type { Uklad } from '@strzemie/uklady';
+import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 import css from '../dane/dane.module.css';
 import { Wiecej } from '../dane/pola.tsx';
 import { zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
@@ -12,10 +12,13 @@ import { uwagiStropu, type Niosacy } from '../strop/uwagi.ts';
 import { Dodaj, Dymek, Przycisk, Przyciski } from '../ui/index.tsx';
 import { polozObciazenie } from './gesty.ts';
 import { usunZaznaczone } from './klawisze.ts';
-import { materialPreta } from './material.ts';
-import { maCiezar, pret } from './model.ts';
-import { belkaNaCiagu } from './stropy.ts';
-import { ciagiPodStropem, dodajStropRamie, obciazeniaStropuRamy, pozostaleRygleNaPoziomie, ryglePodStropem, stropZgodny, ulozStrop } from './warstwy.ts';
+import { materialPreta } from '@strzemie/edycja/material';
+import { maCiezar, pret, zmienObciazenie } from '@strzemie/edycja/uklad';
+import { PoleUkladu } from './Pola.tsx';
+import { belkaNaCiagu } from '@strzemie/edycja/stropy-ramy';
+import { ciagiPodStropem, czescStropuSlowem, dodajStropRamie, obciazeniaStropuRamy, pozostaleRygleNaPoziomie, ryglePodStropem, stropZgodny, ulozStrop } from '@strzemie/edycja/warstwy-rygla';
+
+const zWielkiej = (tekst: string): string => `${tekst.charAt(0).toUpperCase()}${tekst.slice(1)}`;
 
 export function DodajStropRamie({ u, rygle }: { u: Uklad; rygle: readonly string[] }) {
   return (
@@ -33,7 +36,22 @@ function niosacyRygiel(u: Uklad, id: string): Niosacy | null {
   return przekroj?.rodzaj === 'ksztalt' && material?.rodzaj === 'beton' ? { przekroj: przekroj.ksztalt, ciezarWlasny: maCiezar(u), materialy: { ciezar: material.ciezar } } : null;
 }
 
-export function StropRygla({ u, strop }: { u: Uklad; strop: Strop }) {
+interface PropsStropu {
+  u: Uklad;
+  strop: Strop;
+  wskazane: ObciazenieUkladu;
+  gdzie: string;
+}
+
+function NaTymRyglu({ wskazane: o, gdzie }: Pick<PropsStropu, 'wskazane' | 'gdzie'>) {
+  const czesc = czescStropuSlowem(o);
+
+  if (o.rodzaj !== 'liniowe' || o.q1 !== o.q2 || czesc === null) return null;
+
+  return <PoleUkladu nazwa={`${zWielkiej(czesc)}, ${gdzie}`} jednostka="kN/m" krok={1} wartosc={o.q1} zmien={(q, v) => zmienObciazenie(q, o.id, (s) => (s.rodzaj === 'liniowe' ? { ...s, q1: v, q2: v } : s))} />;
+}
+
+export function StropRygla({ u, strop, wskazane, gdzie }: PropsStropu) {
   const [warstwyWidoczne, pokazWarstwy] = useState(false);
   const rygle = ryglePodStropem(u, strop.id);
   const obok = pozostaleRygleNaPoziomie(u, rygle);
@@ -53,6 +71,7 @@ export function StropRygla({ u, strop }: { u: Uklad; strop: Strop }) {
       <dl className={wlasne.rachunek}>
         {rachunek(strop, belka, obciazeniaStropuRamy(u, strop.id)).map((w) => <div key={w.nazwa}><dt>{w.nazwa}</dt><dd>{w.dzialanie}</dd><dd className={css.wynik}>{w.wynik}</dd></div>)}
       </dl>
+      <NaTymRyglu wskazane={wskazane} gdzie={gdzie} />
       <ListaUwag uwagi={warstwyWidoczne ? uwagi.filter((v) => v.warstwa === null) : uwagi} />
       {stropZgodny(u, strop) ? null : <div className={css.wartosc}><span>Rygiel ma inne wartości</span><Przycisk znak={Calculator} onClick={() => wybierz({})}>Weź z rachunku</Przycisk></div>}
       <Wiecej nazwa="Oparcie płyty" pola={[]}>

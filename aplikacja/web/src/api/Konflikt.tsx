@@ -6,7 +6,7 @@ import type { Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
 import { Check, Copy, RefreshCw } from 'lucide-react';
 import { jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, useDokument, type Tresc as Dokument } from '../stan/dokument.ts';
-import { slowa } from '../stan/slowa.ts';
+import { slowa } from '@strzemie/edycja/slowa';
 import { Przycisk } from '../ui/index.tsx';
 import type { ZapisanyProjekt } from './klient.ts';
 import { kiedy } from './Projekty.tsx';

@@ -16,11 +16,11 @@ import { polozObciazenie } from './gesty.ts';
 import { PoleWyboruUkladu } from './Pola.tsx';
 import {
   czynne, dodajSchemat, grupaPochodzenia, jestPoprawiony, mnoznikSlownie, nazwijSchemat, powodNieaktualnegoKlimatu, powielSchemat, schematy, usunSchemat, wrocDoPoliczonego, zmienPochodzenie, zObwiednia, type Schemat,
-} from './schematy.ts';
+} from '@strzemie/edycja/schematy';
 import { rysowanie, ustaw, Z_OBWIEDNIA, type Pokaz } from './stan.ts';
 import { useSklad, useWidziany } from './useWidziany.ts';
 import { podjedzGdyTrzeba } from './widok.ts';
-import { ogrzejWszystkie } from './wymuszenia.ts';
+import { ogrzejWszystkie } from '@strzemie/edycja/wymuszenia';
 import css from './schematy.module.css';
 import cssDanych from '../dane/dane.module.css';
 import cssPaska from './pasek.module.css';

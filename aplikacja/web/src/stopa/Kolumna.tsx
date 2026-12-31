@@ -58,7 +58,7 @@ function Odpowiedz({ u }: { u: Uklad }) {
       <PowrotDoKonstrukcji />
       {powrot ? <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={() => void wroc()}>{powrot}</Przycisk></div> : null}
       <Zwijane.Calosc open={otwarte && !blad} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
-        <div className={cssPaska.zdania}>
+        <div className={cssPaska.zdania} data-miejsce="stopa">
           <h1 className={css.zdanie} data-zle={zle !== null || blad || undefined}>
             {blad ? zdanie : <Zwijane.Naglowek>{zdanie}<ChevronDown size={20} aria-label="Pokaż warunki" /></Zwijane.Naglowek>}
           </h1>

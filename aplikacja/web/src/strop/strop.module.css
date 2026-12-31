@@ -3,9 +3,10 @@
   display: flex;
   align-items: center;
   gap: var(--odstep-rzeczy);
-  width: 100%;
+  width: calc(100% + 2 * var(--odstep-rzeczy));
   min-height: var(--cel);
-  padding: 0;
+  margin: 0 calc(-1 * var(--odstep-rzeczy));
+  padding: 0 var(--odstep-rzeczy);
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -52,8 +53,14 @@
 }
 /* Rozwijana lista ucina to, co wystaje, więc zostawia miejsce na ramkę fokusu. */
 .panelWarstw {
+  display: grid;
+  justify-items: start;
+  gap: var(--odstep-kontrolki);
   margin: 0 calc(-1 * var(--odstep-rzeczy));
-  padding: 0 var(--odstep-rzeczy);
+  padding: var(--odstep-kontrolki) var(--odstep-rzeczy) var(--odstep-rzeczy);
+}
+.panelWarstw > ul {
+  width: 100%;
 }
 /* Ciężary warstw stoją w kolumnie, także ten, który się wpisuje. */
 .ciezar,

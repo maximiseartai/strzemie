@@ -16,12 +16,12 @@ import { wstepneRygle, wymiaryWstepneRamy } from '../src/opis/rama/wstepne.tsx';
 import { kartkaStropu } from '../src/opis/strop.tsx';
 import { opisStropu } from '../src/opis/tresc.ts';
 import { czescZestawienia, zestawienieElementow } from '../src/opis/zestawienie.tsx';
-import { zmienZbrojenie } from '../src/slup/model.ts';
+import { zmienZbrojenie } from '@strzemie/edycja/slup';
 import { zeStopaRamy } from '../src/stopa/model.ts';
-import { otwartyPret } from '../src/uklad/belka.ts';
-import { zmienObciazenie, zWartoscia } from '../src/uklad/model.ts';
-import { stropyRamy } from '../src/uklad/stropy.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
+import { zmienObciazenie, zWartoscia } from '@strzemie/edycja/uklad';
+import { stropyRamy } from '@strzemie/edycja/stropy-ramy';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const SZEROKOSC = 700;
 
@@ -181,6 +181,22 @@ describe('rysy i ugięcie dwiema drogami', () => {
 
     for (const d of drogi) for (const napis of [uproszczenie(d), dokladnie(d)]) expect(opis).toContain(napis.replaceAll(/\s/g, ' ').replaceAll('>', '&gt;'));
   });
+});
+
+const opisZebra = (bf: number): string => {
+  const t = stropHali();
+  const o = opisStropu({ ...t, elementy: t.elementy.map((e) => (e.id === 'zebro' && e.rodzaj === 'belka' && e.projekt.przekroj.ksztalt === 'teowy' ? { ...e, projekt: { ...e.projekt, przekroj: { ...e.projekt.przekroj, bf } } } : e)) });
+
+  return wydruk(sekcjePozycji({ p: kartkaStropu(o, o.pozycje.find((q) => q.nazwa === 'Żebro')!), pelne: false, zapisLiter: 'mi', szerokosc: SZEROKOSC }));
+};
+
+describe('szerokość współpracująca półki w opisie stropu', () => {
+  it('żebro co 2,25 m: 1776 mm w skrajnym przęśle, 1630 w środkowym i 1059 nad podporą', () => {
+    expect(opisZebra(1050)).toMatch(/Przęsło AB 5,63 m 1 ?776 mm .*Przęsło BC 4,90 m 1 ?630 mm .*Podpora B 2,04 m 1 ?059 mm/);
+    expect(opisZebra(1050)).toContain('Nigdzie nie jest większa od współpracującej.');
+  });
+
+  it('za szeroka półka: opis mówi, gdzie tyle nie współpracuje', () => { expect(opisZebra(1700)).toContain('To więcej, niż współpracuje tu: przęsło BC, podpora B, podpora C.'); });
 });
 
 describe('siły z tablic w opisie stropu', () => {

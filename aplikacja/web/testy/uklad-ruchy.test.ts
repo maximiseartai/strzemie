@@ -4,7 +4,7 @@ import { ruchyWezla, stanUgiec, ugieciePreta } from '../src/uklad/ruchy.ts';
 import { obwiednie } from '../src/uklad/obwiednia.ts';
 import { jestObliczona, widziany, wynikRamy, type Obliczona } from '../src/uklad/wynik.ts';
 import type { Pokaz } from '../src/uklad/stan.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 function obliczona(u: Uklad, co: Pokaz): Obliczona {
   const w = widziany(u, wynikRamy(u), co, co === 'obwiednia' ? obwiednie(u, 'sgn') : null);

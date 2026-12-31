@@ -8,7 +8,7 @@ import { ZPaskami } from '../powloka/Paski.tsx';
 import { useUklad } from '../powloka/uklad.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
-import { zmienne } from './edycja.ts';
+import { zmienne } from '@strzemie/edycja/zadanie';
 import { faktyBelki } from './karta.ts';
 import { Kartki } from './Kartki.tsx';
 import { symbolWielkosci, zdanieOceny } from './opis.ts';

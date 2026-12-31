@@ -8,7 +8,7 @@ import type { PretySlupa } from '@strzemie/silnik';
 import { liczba, zapis } from '../format.ts';
 import { odwolajGest, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
 import { gest as gestPalca } from '../ui/gest.ts';
-import { zmienZbrojenie, zPretami } from './model.ts';
+import { zmienZbrojenie, zPretami } from '@strzemie/edycja/slup';
 import { poRuchu, zKlawisza, type Ruch } from './prety.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
 import { krzywa, naGranicy, naWykresie, type Kierunek, type PoliczonySlup, type StanNaGranicy } from './wynik.ts';

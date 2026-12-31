@@ -3,7 +3,7 @@ import type { Uklad } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
 import type { Kamera } from '../kamera/rzut.ts';
 import type { WMiejscu } from './obwiednia.ts';
-import { opisKombinacji } from './schematy.ts';
+import { opisKombinacji } from '@strzemie/edycja/schematy';
 import { useRysowanie } from './stan.ts';
 import { ukladPreta } from './wykres.ts';
 import type { Obliczona } from './wynik.ts';

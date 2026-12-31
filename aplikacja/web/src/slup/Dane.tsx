@@ -15,9 +15,9 @@ import { PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from '../uklad
 import { Dodaj, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import {
   betonSlupa, dodajZestaw, liczbaPretow, mozliwe, odczytajSily, opisPretow, podparcie, PODPARCIA, SREDNICE, STRZEMIONA, ustawPodparcie, ustawPrzekroj, ustawWysokosc, usunZestaw, wysokoscSlupa, zmienBeton, zmienElement, zmienSily,
-  zmienZbrojenie, zPretami, type IdPodparcia, type SilyZestawu,
-} from './model.ts';
-import { podstawa, silyNaStope, silyWPodstawie } from './na-stope.ts';
+  zmienZbrojenie, zPretami, type IdPodparcia, type SilyZestawu, podstawa,
+} from '@strzemie/edycja/slup';
+import { silyNaStope, silyWPodstawie } from './na-stope.ts';
 import { useKierunek } from './Nosnosc.tsx';
 import { nazwaSlupa } from './Odpowiedz.tsx';
 import { RysunekPrzekroju } from './Przekroj.tsx';

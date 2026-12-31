@@ -3,10 +3,9 @@ import { MIASTA, usunKlimat, zKlimatem, polozKlimat, type Miasto } from '@strzem
 import type { Uklad, UstawieniaKlimatu } from '@strzemie/uklady';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { zObwiednia } from '../uklad/schematy.ts';
+import { KLIMAT_NA_POCZATEK } from '@strzemie/edycja/klimat';
+import { zObwiednia } from '@strzemie/edycja/schematy';
 import { ustaw, Z_OBWIEDNIA } from '../uklad/stan.ts';
-
-const NA_POCZATEK: UstawieniaKlimatu = { wysokoscNpm: 100, snieg: { strefa: 2, teren: 'normalny' }, wiatr: { strefa: 1, teren: 'II' }, hala: { dlugosc: 48, rozstaw: 6 } };
 
 interface StanKlimatu {
   szkic: UstawieniaKlimatu;
@@ -14,11 +13,11 @@ interface StanKlimatu {
   wybrany: string | null;
 }
 
-export const useKlimat = create<StanKlimatu>(() => ({ szkic: NA_POCZATEK, sesja: -1, wybrany: null }));
+export const useKlimat = create<StanKlimatu>(() => ({ szkic: KLIMAT_NA_POCZATEK, sesja: -1, wybrany: null }));
 
 export function otworzKlimat(wybrany: string | null = null): void {
   const { sesja } = useUklad.getState();
-  useKlimat.setState((s) => ({ szkic: s.sesja === sesja ? s.szkic : NA_POCZATEK, sesja, wybrany }));
+  useKlimat.setState((s) => ({ szkic: s.sesja === sesja ? s.szkic : KLIMAT_NA_POCZATEK, sesja, wybrany }));
   useWidok.setState({ widok: 'klimat', panel: null });
 }
 
@@ -62,13 +61,6 @@ export function zdejmij(): void {
 }
 
 export const miastoUstawien = ({ miejscowosc }: UstawieniaKlimatu): Miasto | undefined => MIASTA.find((m) => m.nazwa === miejscowosc);
-
-export const wMiejscowosci = (nazwa: string | null): Zmiana => (przed) => {
-  const { miejscowosc: _, ...k } = przed;
-  const m = MIASTA.find((q) => q.nazwa === nazwa);
-
-  return m ? { ...k, miejscowosc: m.nazwa, wysokoscNpm: m.stacjaNpm, snieg: { ...k.snieg, strefa: m.snieg }, wiatr: { ...k.wiatr, strefa: m.wiatr } } : k;
-};
 
 export const zeSniegiem = (zmiana: Partial<UstawieniaKlimatu['snieg']>): Zmiana => (k) => ({ ...k, snieg: { ...k.snieg, ...zmiana } });
 

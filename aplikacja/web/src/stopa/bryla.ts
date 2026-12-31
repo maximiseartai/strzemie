@@ -2,7 +2,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, LineBasicMaterial, LineSegments, Mesh, MeshLambertMaterial, ShapeUtils, Vector2 } from 'three';
 import { przytnij, type PunktRzutu, type RozkladNacisku } from '@strzemie/silnik';
 import { barwa, mieszanka, nowyBufor, trojkat, utworzScene, wstaw, type Bufor, type Scena3d, type Trojka } from '../uklad/bryla.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import type { Pokaz } from './stan.ts';
 import { glebokoscNacisku, naciskWPunkcie, nadStopa, odsuniety, type Obraz } from './przestrzen.ts';
 

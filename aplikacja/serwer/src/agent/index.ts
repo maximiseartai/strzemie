@@ -1,0 +1,135 @@
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { streamSSE } from 'hono/streaming';
+import { LIMIT_TRESCI, zPolecenie } from '@strzemie/narzedzia';
+import { z } from 'zod';
+import { odmowaPoCalejTresci } from '../granica.ts';
+import { drzwiAgenta, tylkoWlasnaStrona } from './drzwi.ts';
+import { mcpPoHttp } from './mcp.ts';
+import { nowyMost, type ZdarzenieOkna } from './most.ts';
+import { wykonawcaWWatku } from './wykonawca.ts';
+import { nowyToken, odczytajPlik, sciezkaPlikuAgenta, sciezkaTokenu, usunPliki, zapiszPliki } from './plik.ts';
+
+export interface OpcjeAgenta {
+  katalogDanych: string;
+  polecenie: readonly string[];
+  wersja: string;
+}
+
+export interface Polaczenie {
+  kto: string;
+  kiedy: string;
+  droga: 'stdio' | 'HTTP';
+}
+
+export interface Agent {
+  dlaStrony: Hono;
+  dlaAgenta: Hono;
+  dziala(port: number): void;
+  zamknij(): void;
+}
+
+export const HOST = '127.0.0.1';
+
+const LIMIT_ODPOWIEDZI_OKNA = 8 * LIMIT_TRESCI;
+
+const zNazwa = z.string().max(200);
+
+const zUstawienia = z.strictObject({ wlaczony: z.boolean() });
+
+const zOkno = z.strictObject({ nazwa: zNazwa });
+
+const zZlecenieStdio = z.strictObject({ kto: z.string().min(1).max(80), polecenie: zPolecenie.nullable() });
+
+export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta): Agent {
+  const plik = sciezkaPlikuAgenta(katalogDanych);
+  let token = odczytajPlik(plik)?.token ?? null;
+  let port: number | null = null;
+  let polaczenie: Polaczenie | null = null;
+  const adresStrony = (): string => `http://localhost:${port}`;
+  const adresZTokenem = (): string | null => (port === null ? null : `http://${HOST}:${port}`);
+  const most = nowyMost(adresStrony);
+  const zapisz = (): void => (token === null ? usunPliki(katalogDanych) : zapiszPliki(katalogDanych, { token, adres: adresZTokenem(), wersja }));
+  const polaczono = (kto: string, droga: Polaczenie['droga']): void => { polaczenie = { kto, droga, kiedy: new Date().toISOString() }; };
+
+  const stan = () => ({ wlaczony: token !== null, polaczenie, polecenie, plikTokenu: sciezkaTokenu(katalogDanych), windows: process.platform === 'win32', adres: `${adresZTokenem()}/mcp`, okna: most.ile() });
+
+  const dlaStrony = new Hono().use(odmowaPoCalejTresci, tylkoWlasnaStrona);
+  dlaStrony.get('/', (c) => c.json(stan()));
+  dlaStrony.post('/', async (c) => {
+    const { wlaczony } = zUstawienia.parse(await c.req.json());
+
+    if (wlaczony !== (token !== null)) {
+      token = wlaczony ? nowyToken() : null;
+
+      if (!wlaczony) most.zamknij();
+      zapisz();
+    }
+
+    return c.json(stan());
+  });
+  dlaStrony.post('/token', (c) => {
+    if (token !== null) token = nowyToken();
+    zapisz();
+
+    return c.json(stan());
+  });
+  dlaStrony.post('/okna', async (c) => (token === null ? c.json({ wlaczony: false }) : c.json({ wlaczony: true, ...most.zglos(zOkno.parse(await c.req.json()).nazwa) })));
+  dlaStrony.get('/okna/:klucz/zdarzenia', async (c, dalej) => {
+    await dalej();
+    c.res.headers.set('Connection', 'close');
+  }, (c) => streamSSE(c, async (strumien) => {
+    const koniec = Promise.withResolvers<void>();
+
+    const nadaj = (zdarzenie: ZdarzenieOkna) => {
+      void strumien.writeSSE({ data: JSON.stringify(zdarzenie) }).then(() => { if (zdarzenie.co !== 'polecenie') koniec.resolve(); });
+    };
+
+    const odlacz = most.podlacz(c.req.param('klucz'), nadaj);
+
+    if (!odlacz) return nadaj({ co: 'koniec' });
+    strumien.onAbort(() => {
+      odlacz();
+      koniec.resolve();
+    });
+    await koniec.promise;
+  }));
+  dlaStrony.post('/okna/:klucz/odpowiedzi/:nr', bodyLimit({ maxSize: LIMIT_ODPOWIEDZI_OKNA }), async (c) => c.json({ przyjeto: most.odpowiedz(c.req.param('klucz'), Number(c.req.param('nr')), await c.req.json()) }));
+  dlaStrony.post('/okna/:klucz/uzyte', async (c) => c.json({ jest: most.uzyte(c.req.param('klucz'), zOkno.parse(await c.req.json()).nazwa) }));
+  dlaStrony.onError((_, c) => c.json({ blad: 'Złe zapytanie.' }, 400));
+
+  const wykonawca = wykonawcaWWatku(most);
+  const mcp = mcpPoHttp({ wykonawca, wersja, polaczono: (kto) => polaczono(kto, 'HTTP') });
+  const drzwi = drzwiAgenta(() => token);
+  const dlaAgenta = new Hono();
+
+  for (const sciezka of ['/mcp', '/okno']) dlaAgenta.use(sciezka, odmowaPoCalejTresci);
+  dlaAgenta.use('/mcp', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI }));
+  dlaAgenta.all('/mcp', (c) => mcp(c.req.raw));
+  dlaAgenta.use('/okno', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
+  dlaAgenta.post('/okno', async (c) => {
+    const zlecenie = zZlecenieStdio.safeParse(await c.req.json().catch(() => null));
+
+    if (!zlecenie.success) return c.text('Złe zapytanie.', 400);
+    const { kto, polecenie: p } = zlecenie.data;
+    polaczono(kto, 'stdio');
+
+    return c.json({ wersja, odpowiedz: p && (await most.wykonaj(p, { kto, przerwij: c.req.raw.signal })) });
+  });
+
+  return {
+    dlaStrony,
+    dlaAgenta,
+    dziala: (nowy) => {
+      port = nowy;
+
+      if (token !== null) zapisz();
+    },
+    zamknij: () => {
+      most.zamknij();
+      wykonawca.zamknij();
+
+      if (token !== null && odczytajPlik(plik)?.adres === adresZTokenem()) zapiszPliki(katalogDanych, { token, adres: null, wersja });
+    },
+  };
+}

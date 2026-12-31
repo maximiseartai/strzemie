@@ -1,6 +1,6 @@
 /** Belki nie da się zgubić. Ruchy są takie jak na nagraniu, na którym znikała, a wynik czytamy z pikseli obrazu. */
 import type { Page } from '@playwright/test';
-import { expect, otworzGrupe, otworzWidok, test, ustoi, zamknijGrupe } from './zaplecze.ts';
+import { dane, expect, otworzGrupe, otworzWidok, test, ustoi, zamknijGrupe } from './zaplecze.ts';
 
 interface Obraz {
   /** Część obrazu zajęta przez beton, obciążenia i podpory. */
@@ -34,8 +34,8 @@ async function zmierz(page: Page): Promise<Obraz> {
   const styl = await page.addStyleTag({ content: SAM_OBRAZ });
   const png = (await page.screenshot({ scale: 'css', clip })).toString('base64');
   await styl.evaluate((e) => (e as Element).remove());
-  return page.evaluate(async (dane) => {
-    const mapa = await createImageBitmap(await (await fetch(`data:image/png;base64,${dane}`)).blob());
+  return page.evaluate(async (obraz) => {
+    const mapa = await createImageBitmap(await (await fetch(`data:image/png;base64,${obraz}`)).blob());
     const { width: w, height: h } = mapa;
     const k = new OffscreenCanvas(w, h).getContext('2d')!;
     k.drawImage(mapa, 0, 0);
@@ -199,19 +199,23 @@ test.describe('wolny komputer', () => {
 
   test('miejsce na bryle czyta się z kadru, który pasuje już do okna', async ({ page }) => {
     await page.addInitScript(() => {
-      const [zwykly, pomiarPlotna, zwloka] = [window.setTimeout, 50, 900];
+      const [zwykly, pomiarPlotna, zwloka] = [window.setTimeout, 50, 1500];
       window.setTimeout = ((f: () => void, ms?: number) => zwykly(f, ms === pomiarPlotna ? zwloka : ms)) as typeof window.setTimeout;
     });
 
     await page.goto('/');
     const uchwyt = page.getByRole('slider', { name: 'Miejsce przekroju' });
+    const plotnoNiePasuje = () => page.locator('canvas').first().evaluate((o) => Math.abs(o.clientHeight - o.parentElement!.clientHeight) > 1);
     await expect(uchwyt).toBeVisible();
     await otworzGrupe(page, 'Długość i podpory');
-    await ustoi(page, async () => (await uchwyt.boundingBox())!.y);
+    await dane(page).getByRole('button', { name: 'Dodaj: Podpora' }).click();
+    await dane(page).getByRole('button', { name: 'Dodaj: Przegub' }).click();
+    await expect(page.getByRole('group', { name: 'Rodzaj przegubu' })).toBeVisible();
+    await expect.poll(plotnoNiePasuje).toBe(false);
     await zamknijGrupe(page);
-    await ustoi(page, async () => (await uchwyt.boundingBox())!.y);
+    expect(await plotnoNiePasuje(), 'zaraz po zamknięciu grupy kadr jest jeszcze stary').toBe(true);
 
-    const [plotno, pole] = await page.locator('canvas').first().evaluate((o) => [o.clientHeight, o.parentElement!.clientHeight]);
-    expect(Math.abs(plotno! - pole!)).toBeLessThan(2);
+    await ustoi(page, async () => (await uchwyt.boundingBox())!.y);
+    expect(await plotnoNiePasuje()).toBe(false);
   });
 });

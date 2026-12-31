@@ -14,13 +14,19 @@ interface Powiadomienie {
   czas?: number;
   przycisk?: string;
   onPrzycisk?: () => void;
+  onZamknij?: () => void;
 }
 
-export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk }: Powiadomienie): void {
+interface Pokazane {
+  bezPrzycisku(): void;
+}
+
+export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk, onZamknij }: Powiadomienie): Pokazane {
   const id = menedzer.add({
     title: tytul,
     description: opis,
     timeout: czas,
+    ...(onZamknij && { onClose: onZamknij }),
     ...(przycisk ? {
       actionProps: {
         children: przycisk,
@@ -31,6 +37,8 @@ export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk }: Pow
       },
     } : {}),
   });
+
+  return { bezPrzycisku: () => menedzer.update(id, { actionProps: undefined }) };
 }
 
 export function Powiadomienia() {

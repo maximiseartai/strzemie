@@ -1,21 +1,17 @@
 /** To, na co użytkownik patrzy. Nie wpływa na obliczenia i nie jest zapisywane w projekcie. */
 import { create } from 'zustand';
+import type { CzescBelki } from '@strzemie/edycja/belka';
 import type { IdStanu } from '@strzemie/silnik';
 import type { IdWidoku } from '../scena/kadr.ts';
-import type { Rzut } from './kierunki.ts';
+import type { Rzut } from '@strzemie/edycja/kierunki';
 
-export type Zaznaczenie =
-  | { rodzaj: 'obciazenie'; id: string }
-  | { rodzaj: 'podpora'; id: string }
-  | { rodzaj: 'przegub'; id: string }
-  | { rodzaj: 'prety'; id: string }
-  | { rodzaj: 'strzemiona'; id: string };
+export type Zaznaczenie = CzescBelki;
 
 /** Co pokazują kolory na belce 3D. `temperatura` należy do pożaru: razem z nią panel przekroju pokazuje nagrzewanie zamiast naprężeń. */
 export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy' | 'temperatura';
 
 export type Strona =
-  | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'pomylka' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'tensor' | 'nacisk' | 'roznica' | 'robot' | 'podciag' | 'wymiana';
+  | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'pomylka' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'tensor' | 'nacisk' | 'roznica' | 'robot' | 'podciag' | 'wymiana' | 'agent';
 /** `rzut` ma tylko strop, a `klimat` tylko rama. */
 export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia' | 'rzut' | 'klimat';
 
@@ -72,6 +68,7 @@ interface StanWidoku {
   pekniecie: Pekniecie | null;
   /** Belka zaraz pęknie, a użytkownik ma wskazać gdzie. `x` to miejsce pod kursorem, m. */
   pytanie: { x: number | null } | null;
+  notka: boolean;
 }
 
 export const useWidok = create<StanWidoku>(() => ({
@@ -95,6 +92,7 @@ export const useWidok = create<StanWidoku>(() => ({
   ciecie: false,
   pekniecie: null,
   pytanie: null,
+  notka: false,
 }));
 
 /** Na telefonie pod bryłą jest jedno miejsce, więc otwarcie jednej rzeczy zamyka drugą. */

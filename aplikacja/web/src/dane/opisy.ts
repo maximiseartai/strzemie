@@ -6,7 +6,7 @@ import {
 } from '@strzemie/silnik';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
-import { opisKierunku } from '../stan/kierunki.ts';
+import { opisKierunku } from '@strzemie/edycja/kierunki';
 import type { IdGrupy } from '../stan/widok.ts';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 

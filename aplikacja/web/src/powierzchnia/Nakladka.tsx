@@ -8,11 +8,11 @@ import { zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
 import { PISMO, PISMO_TRESCI, rozstawPodpisy, szerokoscTekstu, type PodpisWMiejscu } from '../ui/etykiety.ts';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { najwiekszeUgiecie } from './obraz.ts';
-import { jestPozioma, wPodporze, type Policzone, type WynikPlyty, type WynikTarczy } from './licz.ts';
+import { jestPozioma, wPodporze, type Policzone, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { naroza } from './otwory.ts';
-import { doCm, obszar, obszarOtworu, rogi, wSrodku } from './model.ts';
+import { doCm, obszar, obszarOtworu, rogi, wSrodku } from '@strzemie/edycja/powierzchnia';
 import { type NaEkran } from './przestrzen.ts';
-import type { Rozmieszczenie } from './rozmieszczenie.ts';
+import { podpisSilyWNarozu, POL_REAKCJI, silaWNarozuOpisana, WIERSZE_REAKCJI, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useEkran, type Zaznaczenie } from './stan.ts';
 import css from './powierzchnia.module.css';
 import cssRysunku from '../uklad/rysunek.module.css';
@@ -205,13 +205,7 @@ function WynikiPlyty({ p, w, E, wysokosc, k, telefon }: { p: Powierzchnia; w: Wy
       ...(w.uniesione.length > 0 && gora > 1e-6 ? [podpis(na(punkt(j)), `${zJednostka(1000 * gora, 'ugiecie')} w górę`, -14)] : []),
     ];
 
-    const wNarozach = zUkosnejStrony && telefon ? [] : sily.map((q) => {
-      const [x, y] = na(q.miejsce);
-      const { x0, y0 } = obszar(p.obrys);
-      const obok: Px = [x + (q.miejsce.x > x0 + 0.1 ? -30 : 30), y + (q.miejsce.y > y0 + 0.1 ? 22 : -4)];
-
-      return podpis(zUkosnejStrony ? [x, y - 46] : obok, zJednostka(-q.R, 'sila'), 0);
-    });
+    const wNarozach = !silaWNarozuOpisana(k, telefon) ? [] : sily.map((q) => podpisSilyWNarozu(p, k, na(q.miejsce), q.miejsce, zJednostka(-q.R, 'sila')));
 
     const podpisy = rozstawPodpisy([...przyUgieciu.map((q) => ({ podpis: q, waga: 2 })), ...wNarozach.map((q) => ({ podpis: q, waga: 1 }))]);
 
@@ -313,8 +307,6 @@ const Warstwice = memo(function Warstwice({ p, E, wysokosc }: { p: Powierzchnia;
 
 // ---------------------------------------------------------------- to, co się chwyta
 
-const POL_REAKCJI = 40;
-
 const WYSOKOSC_REAKCJI = 20;
 
 const podReakcja = (q: Rozmieszczenie['podpisy'][number], r: Rozmieszczenie): boolean =>
@@ -337,11 +329,11 @@ export function Podpory({ p, r, w, telefon, zaznaczone, wskazane, ukosem, szer, 
           {v.znak && !ukosem ? <g transform={v.znak.transform}><path className={cssRysunku.podloze} d={v.znak.znak.podloze} /><path d={v.znak.znak.kreski + v.znak.znak.naBelce} /><path className={cssRysunku.bryly} d={v.znak.znak.bryly} /></g> : null}
         </g>
         {reakcja ? (
-          <text className={css.reakcja} x={x} y={v.podpis[1] + 4} textAnchor="middle" data-nitek={wiersze.reduce((q, r1) => q + r1.ile, 0)}>
+          <text className={css.reakcja} x={x} y={v.podpis[1] + WIERSZE_REAKCJI.pierwszy} textAnchor="middle" data-nitek={wiersze.reduce((q, r1) => q + r1.ile, 0)}>
             {wiersze.map((q, i) => (
               <Fragment key={q.kierunek}>
-                <tspan className={css.liczbaReakcji} x={x} dy={i === 0 ? 0 : 22}>{q.kierunek === 'poziom' ? 'w bok ' : ''}{zJednostka(q.sila, 'sila')}</tspan>
-                <tspan x={x} dy={telefon ? 15 : 17}>{q.ile} {odmiana(q.ile, 'nitka', 'nitki', 'nitek')}</tspan>
+                <tspan className={css.liczbaReakcji} x={x} dy={i === 0 ? 0 : WIERSZE_REAKCJI.nastepnaSila}>{q.kierunek === 'poziom' ? 'w bok ' : ''}{zJednostka(q.sila, 'sila')}</tspan>
+                <tspan x={x} dy={WIERSZE_REAKCJI.nitki[telefon ? 'telefon' : 'duzy']}>{q.ile} {odmiana(q.ile, 'nitka', 'nitki', 'nitek')}</tspan>
               </Fragment>
             ))}
           </text>

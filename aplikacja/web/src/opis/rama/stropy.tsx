@@ -4,8 +4,8 @@ import { zapisKrotko } from '@strzemie/silnik/zapis';
 import { parametryWRamie, type Uklad } from '@strzemie/uklady';
 import { zapis } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
-import { nazwaPreta, nazwaRygla, pret, rola } from '../../uklad/model.ts';
-import { stropyRamy, zebraneZeStropu, type StropRamy } from '../../uklad/stropy.ts';
+import { nazwaPreta, nazwaRygla, pret, rola } from '@strzemie/edycja/uklad';
+import { stropyRamy, zebraneZeStropu, type StropRamy } from '@strzemie/edycja/stropy-ramy';
 import { wymien } from '../tresc.ts';
 import { naKartki } from './Tabele.tsx';
 

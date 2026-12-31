@@ -1,13 +1,21 @@
 import { osiePreta, wiersz } from '@strzemie/uklady';
 import type { WynikZestawu } from '@strzemie/silnik';
 import { rownolegle, trojkatyPudla, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
-import { gabaryt, konce, pret, wWezle, type Punkt } from '../uklad/model.ts';
+import { rzut, type Px } from '../kamera/rzut.ts';
+import { poleTekstu, type PoleTekstu } from '../ui/etykiety.ts';
+import { gabaryt, konce, pret, wWezle, type Punkt } from '@strzemie/edycja/uklad';
 import type { OpisBryly, Sasiad } from './bryla.ts';
 import { ksztalt, naObrazie, powiekszenie } from './ksztalt.ts';
-import { wysokoscSlupa } from './model.ts';
+import { wysokoscSlupa } from '@strzemie/edycja/slup';
 import { miedzyTrzema, wytezenieNaWysokosci, type PoliczonySlup } from './wynik.ts';
 
 export const SILA = { dlugosc: 74, luz: 6 } as const;
+
+export const NAD_LEGENDA_PX = 48;
+
+export const PODPIS_W_PODSTAWIE = { obok: 14, nizej: 5 } as const;
+
+const NAJDLUZSZY_MIMOSROD = 'e 000\u202fmm';
 
 const NAJDALEJ_OD_OSI_M = 1.5;
 
@@ -76,6 +84,12 @@ function skrajnePunkty(o: ReturnType<typeof opis>): Punkt[] {
 
 const MARGINESY = { szeroki: { lewo: 40, prawo: 40, gora: SILA.dlugosc + 48, dol: 56 }, waski: { lewo: 8, prawo: 8, gora: SILA.dlugosc + 30, dol: 12 } } as const;
 
+const podpisyPodstawy = ([x, y]: Px): PoleTekstu[] => {
+  const { obok, nizej } = PODPIS_W_PODSTAWIE;
+
+  return [poleTekstu({ x: x + obok, y: y + nizej, tekst: NAJDLUZSZY_MIMOSROD, kotwica: 'start' }), poleTekstu({ x: x - obok, y: y + nizej, tekst: NAJDLUZSZY_MIMOSROD, kotwica: 'end' })];
+};
+
 export function ogladanySlup(o: OpisBryly, waski: boolean): OgladaneRownolegle {
   const [ex, ey, ez] = [wiersz(o.osie, 0), wiersz(o.osie, 1), wiersz(o.osie, 2)];
   const { h, b } = o.geometria;
@@ -84,6 +98,6 @@ export function ogladanySlup(o: OpisBryly, waski: boolean): OgladaneRownolegle {
   return rownolegle({
     punkty: skrajnePunkty({ ...o, mimosrody: null }),
     czesci: [...trojkatyPudla({ x: 0, y: -h / 2000, z: -b / 2000 }, { x: o.L, y: h / 2000, z: b / 2000 }, wSlupie), ...o.sasiedzi.map((s): Czesc => [punkt(s.od), punkt(s.do)])],
-    marginesy: MARGINESY[waski ? 'waski' : 'szeroki'], naciagniecie: waski ? 8 : 20, najwiecejPxNaMetr: 320, najmniejszyWycinek: (0.35 * Math.max(h, b)) / 1000,
+    marginesy: MARGINESY[waski ? 'waski' : 'szeroki'], znacznik: { telefon: waski, nadDolemRysunku: waski ? 0 : NAD_LEGENDA_PX, napisy: (k) => (waski ? [] : podpisyPodstawy(rzut(k)(punkt(o.dol)))) }, naciagniecie: waski ? 8 : 20, najwiecejPxNaMetr: 320, najmniejszyWycinek: (0.35 * Math.max(h, b)) / 1000,
   });
 }

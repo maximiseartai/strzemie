@@ -6,9 +6,9 @@ import {
 import { MATERIALY, pokazPret, przestawPret, schowajPret, type Material as MaterialKlockow, type PretWPrzekroju } from '../klocki/stan.ts';
 import { zBelki } from '../klocki/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { jestWlasny, materialPreta } from './material.ts';
-import { dlugosc, nazwaPreta, pret } from './model.ts';
-import { opisKombinacji, schematy } from './schematy.ts';
+import { jestWlasny, materialPreta } from '@strzemie/edycja/material';
+import { dlugosc, nazwaPreta, pret } from '@strzemie/edycja/uklad';
+import { opisKombinacji, schematy } from '@strzemie/edycja/schematy';
 import type { Pokaz } from './stan.ts';
 import type { Obliczona } from './wynik.ts';
 

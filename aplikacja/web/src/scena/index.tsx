@@ -4,7 +4,7 @@ import { domyslnaPodloga, powiekszenieSkrecenia, zbudujModel, type PolaStanu } f
 import { dodaj, dodajPrzegub, LIMITY } from '../dane/edycja.ts';
 import { useOgien } from '../pozar/stan.ts';
 import { useAnaliza, useDwaKierunki, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
-import { katObciazenia, maKierunek, ugiecieWypadkowe, zKatem } from '../stan/kierunki.ts';
+import { katObciazenia, maKierunek, ugiecieWypadkowe, zKatem } from '@strzemie/edycja/kierunki';
 import { chwilePekania } from '../stan/pokaz.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzElement, otworzPrzekroj, pokazPanel, TELEFON, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';

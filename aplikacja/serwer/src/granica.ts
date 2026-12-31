@@ -1,5 +1,5 @@
 /** Wejście do serwera: odczyt treści zapytania przez schemat i jednolite odpowiedzi o błędzie. */
-import type { Context } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 
 export class BladDanych extends Error {
@@ -22,3 +22,15 @@ export async function cialo<S extends z.ZodType>(c: Context, schemat: S, opis = 
 }
 
 export const blad = (c: Context, status: 401 | 403 | 404 | 413 | 500, tresc: string) => c.json({ blad: tresc }, status);
+
+const DOCZYTAJ_NAJWYZEJ = 256 * 1024 * 1024;
+
+export const odmowaPoCalejTresci: MiddlewareHandler = async (c, dalej) => {
+  await dalej();
+  const tresc = c.req.raw.body;
+
+  if (c.res.status < 400 || tresc === null || tresc.locked) return;
+  let ile = 0;
+
+  for await (const kawalek of tresc) if ((ile += kawalek.length) > DOCZYTAJ_NAJWYZEJ) break;
+};

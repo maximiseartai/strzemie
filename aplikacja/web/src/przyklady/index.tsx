@@ -5,7 +5,7 @@ import { PRZYKLADY, przestrzenBelki, type Projekt, type Przyklad } from '@strzem
 import { FolderOpen } from 'lucide-react';
 import { zamknijOkno } from '../api/zapis.ts';
 import { zebro } from '../roznica/podciag.ts';
-import { rzutBelki } from '../stan/kierunki.ts';
+import { rzutBelki } from '@strzemie/edycja/kierunki';
 import { useWidok } from '../stan/widok.ts';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { Schemat } from './Schemat.tsx';

@@ -3,16 +3,9 @@ import { silyZReakcji, SILY_ZEROWE, type SilyStopy, type Stopa, type ZestawSilSt
 import { ramaWKombinacjach, reakcjaWezla, silyNaStope as silyStopy, type SlupUkladu, type Uklad } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
 import type { SilyZeSlupa } from '../stan/na-stope.ts';
-import { konce, pret } from '../uklad/model.ts';
-import { betonSlupa, przekrojSlupa } from './model.ts';
+import { pret } from '@strzemie/edycja/uklad';
+import { betonSlupa, podstawa, przekrojSlupa } from '@strzemie/edycja/slup';
 import type { PoliczonySlup } from './wynik.ts';
-
-/** Węzeł pod słupem, gdy stoi w nim podpora. null = słup stoi na innym słupie. */
-export function podstawa(u: Uklad, prety: readonly string[]): string | null {
-  const wezly = prety.flatMap((id) => konce(u, pret(u, id)));
-  const najnizszy = wezly.reduce((a, b) => (b.y < a.y ? b : a));
-  return najnizszy.podpora ? najnizszy.id : null;
-}
 
 const suma = (lista: readonly { sily: SilyStopy; k: number }[]): SilyStopy => lista.reduce((s, { sily, k }) => ({
   V: s.V + k * sily.V, H: { L: s.H.L + k * sily.H.L, B: s.H.B + k * sily.H.B }, M: { L: s.M.L + k * sily.M.L, B: s.M.B + k * sily.M.B },

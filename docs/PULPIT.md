@@ -138,7 +138,15 @@ $env:ELECTRON_RUN_AS_NODE = 1
 & "$env:LOCALAPPDATA\Programs\strzemie\Strzemie.exe" "$env:LOCALAPPDATA\Programs\strzemie\resources\app.asar\dist\polaczenie.cjs"
 ```
 
-Serwer MCP po stdio dodaje się tak samo: plik w `aplikacja/pulpit/src`, wpis obok `polaczenie` w `zbuduj.mjs`, adres z `odczytajPolaczenie`. Trasa `/mcp` dopisana w `aplikacja/serwer/src/serwer.ts` od razu wymaga tokenu. Strona rozmawia z serwerem przez `fetch` pod `/api`, także strumieniem, ale nie przez WebSocket, bo własny adres go nie zna.
+Serwer MCP jest w `aplikacja/serwer/src/agent` ([AGENT.md](AGENT.md)), ale działa na razie tylko po `npm start`, a w aplikacji nie ma pozycji `Agent` w menu. Żeby ją dodać:
+
+1. W `zbuduj.mjs` dopisz `aplikacja/serwer/src/agent/stdio.ts` obok `polaczenie`, a `watek.ts` obok `robotnik`.
+2. W `proces-serwera.ts` podaj `uruchomSerwer` pole `agent`: katalog danych, polecenie w trybie Node i wersję. `/mcp` i `/okno` mają własny token, trwały i zapisany w `agent.json`, więc polecenie u użytkownika nie zmienia się przy każdym starcie.
+3. W `agent/polecenia.ts` dopisz zmienną `ELECTRON_RUN_AS_NODE`: `claude mcp add` i `codex mcp add` przyjmują ją jako opcję.
+4. Link z `oddaj` musi zaczynać się od `strzemie://`, bo aplikacja nie wystawia strony pod adresem serwera.
+5. Zmień `MA_AGENTA` w `agent/wlacz.ts`.
+
+ Strona rozmawia z serwerem przez `fetch` pod `/api`, także strumieniem, ale nie przez WebSocket, bo własny adres go nie zna.
 W wersji przenośnej i w AppImage ścieżka do środka programu zmienia się przy każdym starcie, więc tam zostaje adres z `polaczenie.json`.
 
 ## Pomiary

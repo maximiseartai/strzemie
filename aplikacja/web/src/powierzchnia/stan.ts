@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import type { Punkt } from '@strzemie/powierzchnie';
 import type { IdWidoku } from '../scena/kadr.ts';
-import type { RodzajPodparcia } from './model.ts';
+import type { RodzajPodparcia } from '@strzemie/edycja/powierzchnia';
 
 /** `pret` jest tylko przy kratownicy. */
 export type Narzedzie = 'obrys' | 'podpora' | 'sila' | 'rozlozone' | 'pret';

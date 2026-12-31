@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { MATERIAL_ELEMENTU, type Uklad } from '@strzemie/uklady';
 import { SZER_TRESCI } from '../../notka/skala.ts';
 import { stopkaKartki } from '../../obliczenia/norma.ts';
-import { zSlupem } from '../../slup/model.ts';
+import { zSlupem } from '@strzemie/edycja/slup';
 import { slupNaEkranie, stopaNaEkranie, useUklad } from '../../stan/uklad.ts';
 import { BEZ_NORMY, OpisDokumentu, type CzescDokumentu, type DokumentOpisu } from '../Dokument.tsx';
 import { tytulPozycji } from '../kartka.ts';

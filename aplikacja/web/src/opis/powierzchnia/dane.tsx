@@ -6,7 +6,7 @@ import { liczba, zapis, zJednostka } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import { Tekst } from '../../obliczenia/Tekst.tsx';
-import { obszar, type Obciazenie, type Podpora } from '../../powierzchnia/model.ts';
+import { obszar, type Obciazenie, type Podpora } from '@strzemie/edycja/powierzchnia';
 import type { WierszListy } from '../kartka.ts';
 import { opisBetonu, opisStali } from '../materialy.ts';
 import { Lista } from '../pozycja.tsx';

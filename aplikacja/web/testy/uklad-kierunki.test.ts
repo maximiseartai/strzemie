@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { Uklad } from '@strzemie/uklady';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut, type Kamera } from '../src/kamera/rzut.ts';
 import { spodekProstopadlej, ukosneWzgledem } from '../src/uklad/kierunki.ts';
-import { dodajPret, miedzy, odleglosc, pustyUklad, type Os, type Punkt } from '../src/uklad/model.ts';
+import { dodajPret, miedzy, odleglosc, pustyUklad, type Os, type Punkt } from '@strzemie/edycja/uklad';
 import { nazwyWezlow } from '../src/uklad/nazwy.ts';
 import { traf, type Warunki } from '../src/uklad/przyciaganie.ts';
 import { rozmiesc } from '../src/uklad/rozmieszczenie.ts';
-import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 
 const p = (x: number, y: number, z = 0): Punkt => ({ x, y, z });
 

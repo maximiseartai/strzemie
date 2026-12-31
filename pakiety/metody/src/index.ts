@@ -30,6 +30,9 @@ export * from './lancuch.ts';
 export * from './metodaPrzemieszczen.ts';
 export * from './macierzowa.ts';
 export * from './nosnosc.ts';
+
+export * from './nosnoscRamy.ts';
+
 export * from './zelbet.ts';
 export * from './drgania.ts';
 

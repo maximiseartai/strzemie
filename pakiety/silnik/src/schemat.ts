@@ -292,6 +292,12 @@ export const zParametry = z.object({
   ugiecieGraniczne: dodatnia,
 });
 
+export const zZmianaAgenta = z.object({ kto: z.string().min(1).max(80), kiedy: z.iso.datetime(), co: z.string().min(1).max(300) });
+
+export const zSladAgenta = z.array(zZmianaAgenta).max(100).optional();
+
+export type ZmianaAgenta = z.infer<typeof zZmianaAgenta>;
+
 export const zProjekt = z.object({
   wersja: z.literal(1),
   nazwa: z.string().min(1).max(120),
@@ -351,6 +357,7 @@ export const zProjekt = z.object({
   pozar: zPozar,
   obciazenia: z.array(zObciazenie).max(40),
   parametry: zParametry,
+  agent: zSladAgenta,
 });
 
 export type { Podpora, PrzegubBelki, Wiez, Wiezy } from './podpory.ts';

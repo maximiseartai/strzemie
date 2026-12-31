@@ -18,12 +18,12 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { warunkiBelki, widoczny } from '../powloka/werdykt.ts';
 import { Schemat } from '../przyklady/Schemat.tsx';
 import { jestPlyta } from '../stan/analiza.ts';
-import { opisPretow } from '../slup/model.ts';
+import { opisPretow } from '@strzemie/edycja/slup';
 import { WykresMN } from '../slup/WykresMN.tsx';
 import { najgorszyKierunek, type Kierunek } from '../slup/wynik.ts';
 import type { SlupNadStopa } from '../stan/uklad.ts';
 import { jednakoweMomenty } from '../teczka/momenty.ts';
-import { tytulPozycji, type MiejsceZSilami, type PozycjaKartki, type WierszListy } from './kartka.ts';
+import { tytulPozycji, type MiejsceZSilami, type PolkaKartki, type PozycjaKartki, type WierszListy } from './kartka.ts';
 import { otulinaPozycji, TabelaOtuliny } from './Otulina.tsx';
 import { bezPowtorzen, krokiDzialu, krokiWarunkow, krokiZNaglowkiem, type BezPowtorzen } from './kroki.tsx';
 import { PrzekrojSlupa, PrzekrojStopy } from './Rysunki.tsx';
@@ -150,6 +150,29 @@ const wierszWstepny = ({ wstepne }: PozycjaKartki): WierszListy[] => (wstepne ? 
 
 const krokiWstepne = ({ p: { wstepne }, pelne, zapisLiter }: Kontekst): ReactNode[] => (pelne && wstepne ? krokiZNaglowkiem('wstepne', <h3>Wymiary wstępne</h3>, wZapisie(wstepne.kroki, zapisLiter)) : []);
 
+function oPrzyjetejPolce({ przyjeta, miejsca }: PolkaKartki): string {
+  const wezsze = miejsca.flatMap((m) => (m.bEff < przyjeta - 1 ? [m.nazwa.charAt(0).toLowerCase() + m.nazwa.slice(1)] : []));
+  const calosc = `Do obliczeń przyjęto jedną szerokość, ${mm(przyjeta)}`;
+
+  return wezsze.length === 0 ? `${calosc}. Nigdzie nie jest większa od współpracującej.` : `${calosc}. To więcej, niż współpracuje tu: ${wezsze.join(', ')}. Wpisz mniejszą szerokość półki.`;
+}
+
+function szerokoscPolki({ p: { polka }, pelne }: Kontekst): ReactNode[] {
+  if (!polka) return [];
+
+  return [
+    <div key="polka">
+      <h3>Szerokość współpracująca płyty</h3>
+      <table className={notka.tabela}>
+        <thead><tr><th scope="col">Miejsce</th><th scope="col">l<sub>0</sub></th><th scope="col">b<sub>eff</sub></th></tr></thead>
+        <tbody>{polka.miejsca.map((m) => <tr key={m.nazwa}><th scope="row">{m.nazwa}</th><td>{zJednostka(m.l0, 'polozenie')}</td><td>{mm(m.bEff)}</td></tr>)}</tbody>
+      </table>
+      <p className={notka.dopisek}>{oPrzyjetejPolce(polka)} Wzór (5.7a), 5.3.2.1.</p>
+    </div>,
+    ...(pelne ? polka.miejsca.flatMap((m) => krokiZNaglowkiem(`polka-${m.nazwa}`, <h3>{m.nazwa}, szerokość współpracująca</h3>, m.kroki)) : []),
+  ];
+}
+
 const NAPIS_ROZNICY = 5e-4;
 
 function silyZTablicIProgramu({ p: { tablice }, pelne }: Kontekst): ReactNode[] {
@@ -211,6 +234,7 @@ function zBelki(k: Kontekst, projekt: Projekt, wynik: WynikAnalizy): RozdzialyRa
     ...otulina(k),
     ...(pelne && p.swiatlo && p.swiatlo.length > 0 ? krokiZNaglowkiem('swiatlo', <h3>Rozpiętości ze światła</h3>, p.swiatlo.map((q) => q.krok)) : []),
     ...krokiWstepne(k),
+    ...szerokoscPolki(k),
     ...kroki,
   ]);
 

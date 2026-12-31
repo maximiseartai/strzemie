@@ -1,7 +1,7 @@
 export * from './schemat.ts';
 
 export {
-  oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, niosace, przegubNadPodpora, rodzajPodpory, rodzajPrzegubu, sztywnosc, trzyma, zamocowana,
+  oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, niosace, przegubNadPodpora, rodzajPodpory, rodzajPrzegubu, sztywnosc, trzyma, zamocowana, zPodpora, zPrzegub,
   type IdRodzajuPodpory, type IdRodzajuPrzegubu, type RodzajPodpory, type RodzajPrzegubu,
 } from './podpory.ts';
 
@@ -43,6 +43,9 @@ export { ulozPunkt, type Kontur, type Krawedz, type Ramka, type XY } from './prz
 export { obrysObszaru, obszarKlockow, type Obszar } from './przekroj/pasma-klockow.ts';
 
 export { jestDwuteownikiem, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
+
+export { wskaznikPlastyczny } from './przekroj/wskaznik-plastyczny.ts';
+
 
 export {
   najwiekszaSigma, poleKlockow, przekrojKlockow, punktyDoSprawdzenia, sigmaKlockow, skrajneSigma, tauPoWysokosci, wMaterial, wypadkoweTau, znajdzWymiar,
@@ -118,6 +121,8 @@ export { zasiegPodwieszenia_m } from './sgn/podwieszenie.ts';
 export { oparcieWModelu, oparcieWPlycie, oparcieWProjekcie, type Oparcie } from './oparcie.ts';
 
 export { rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
+
+export { szerokosciWspolpracujace, type PolowyPlyty, type SzerokoscWMiejscu } from './przekroj/szerokosc-polki.ts';
 
 export { silyZTablic, wspolczynnikiTablic, type SilyZTablic, type WierszTablic } from './statyka/tablice.ts';
 

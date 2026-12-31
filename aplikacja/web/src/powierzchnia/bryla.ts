@@ -1,11 +1,12 @@
 /** Beton ściany albo ugięta płyta jako bryła, a pod nią szare podpory. Kamera i kreski należą do rysunku. */
+import { zapamietajRysunek } from '../scena/plotna.ts';
 import {
   BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, HemisphereLight, Matrix4, Mesh, MeshLambertMaterial, OrthographicCamera, Scene, ShapeUtils, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { naKrawedzi, zakresNaKrawedzi, type Powierzchnia, type Punkt, type Siatka } from '@strzemie/powierzchnie';
 import { naHex } from '../ui/kolor.ts';
 import { osieKamery, type Kamera } from '../kamera/rzut.ts';
-import { krawedz, naZewnatrz } from './model.ts';
+import { krawedz, naZewnatrz } from '@strzemie/edycja/powierzchnia';
 import { naroza } from './otwory.ts';
 import { PODPARCIE, wSwiat } from './przestrzen.ts';
 
@@ -75,6 +76,7 @@ export function utworzRysunek(plotno: HTMLCanvasElement): Rysunek3D | null {
       oko.matrixWorld.copy(M);
       oko.matrixWorldInverse.copy(M).invert();
       karta.render(scena, oko);
+      zapamietajRysunek(plotno, () => karta.render(scena, oko));
     },
     rozmiar(w, h) {
       if (w === szer && h === wys) return;

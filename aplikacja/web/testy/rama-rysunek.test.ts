@@ -8,10 +8,10 @@ import { Liczby } from '../src/uklad/Nakladka.tsx';
 import { nazwyWezlow } from '../src/uklad/nazwy.ts';
 import { najwieksze, policzObwiednie, wMiejscu } from '../src/uklad/obwiednia.ts';
 import { kadruj, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
-import { zObwiednia } from '../src/uklad/schematy.ts';
+import { zObwiednia } from '@strzemie/edycja/schematy';
 import { obwiedniaPretow, wykresPretow, type WykresNaPrecie } from '../src/uklad/wykres.ts';
 import { widziany, wynikRamy, type Obliczona } from '../src/uklad/wynik.ts';
-import { ZACZATKI, zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { ZACZATKI, zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const Z_PRZODU = { az: 0, el: 0 } as const;
 

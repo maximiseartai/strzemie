@@ -4,11 +4,14 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
 import { Files, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
+import { sekcjaAgenta } from './agent.tsx';
 import { stopkaKartki } from '../obliczenia/norma.ts';
+import { dokument } from '../stan/dokument.ts';
 import { widoczny } from '../powloka/werdykt.ts';
+import { PrzyciskWorda } from '../docx/Przycisk.tsx';
 import { A4_PION, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
-import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
+import { maBok, maSilePodluzna } from '@strzemie/edycja/kierunki';
 import { useProjekt } from '../stan/projekt.ts';
 import { NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Podsumowanie, ZWIEZLOSC } from './Podsumowanie.tsx';
@@ -65,6 +68,7 @@ function Zawartosc() {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
+        <PrzyciskWorda miara={miara} sekcje={sekcje} nazwa={projekt.nazwa} norma={stopkaKartki(['zelbet'])} gotowy={gotowy && jestWariant} />
         <PrzyciskDruku />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij notkę" />} />
       </header>
@@ -78,8 +82,8 @@ function Zawartosc() {
 }
 
 function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalaczniki: readonly string[], pierwszaStrona: ReactNode): Sekcja[] {
-  const podsumowanie: Sekcja = { klucz: 'podsumowanie', tytul: null, tresc: pierwszaStrona };
-  if (zakres === 'podsumowanie') return [podsumowanie];
+  const podsumowanie: Sekcja[] = [{ klucz: 'podsumowanie', tytul: null, tresc: pierwszaStrona }, ...sekcjaAgenta(dokument().tresc.agent)];
+  if (zakres === 'podsumowanie') return podsumowanie;
   const zalozenia: Sekcja[] = [
     { klucz: 'obciazenia', tytul: 'Obciążenia i kombinacje', odNowejStrony: true, tresc: <Obciazenia projekt={projekt} /> },
     { klucz: 'wspolczynniki', tytul: 'Założenia i współczynniki', tresc: <Wspolczynniki projekt={projekt} /> },
@@ -90,11 +94,11 @@ function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalac
     { klucz: 'znaki', tytul: 'Umowa znaków', tresc: <Znaki wBok={wynik.ok && maBok(wynik.analiza)} podluzna={wynik.ok && maSilePodluzna(wynik.analiza)} /> },
     { klucz: 'norma', tytul: 'Norma i sposób obliczeń', tresc: <Norma /> },
   ];
-  if (!wynik.ok) return [podsumowanie, ...zalozenia, ...koniec];
+  if (!wynik.ok) return [...podsumowanie, ...zalozenia, ...koniec];
   const { analiza } = wynik;
   const wybrane = zakres === 'obliczenia' ? analiza.sprawdzenia.filter((s) => zalaczniki.includes(s.id)) : [];
   return [
-    podsumowanie,
+    ...podsumowanie,
     { klucz: 'sily', tytul: 'Siły i ugięcie', odNowejStrony: true, tresc: <Sily projekt={projekt} analiza={analiza} szerokosc={SZER_TRESCI} /> },
     { klucz: 'rdzen', tytul: 'Przekrój i rdzeń', tresc: <Rdzen przekroj={projekt.przekroj} /> },
     ...(analiza.pozar ? [{ klucz: 'pozar', tytul: 'Pożar', tresc: <Pozar projekt={projekt} pozar={analiza.pozar} /> }] : []),

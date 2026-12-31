@@ -3,9 +3,9 @@ import { geometriaPrzekroju, momentWstepny, TABELA_ODDZIALYWAN, wymiaryWstepne, 
 import { ciagiPretow, type Pret, type Uklad } from '@strzemie/uklady';
 import { zapis } from '../../format.ts';
 import { wZapisie } from '../../obliczenia/oznaczenia.ts';
-import { jestZRamy } from '../../stan/z-ramy.ts';
-import { belkaZPreta, daSieOtworzyc } from '../../uklad/belka.ts';
-import { gabaryt, konce, nazwaPreta, nazwaRygla, pret, rola, wWezle } from '../../uklad/model.ts';
+import { jestZRamy } from '@strzemie/edycja/z-ramy';
+import { belkaZPreta, daSieOtworzyc } from '@strzemie/edycja/rygiel';
+import { gabaryt, konce, nazwaPreta, nazwaRygla, pret, rola, wWezle } from '@strzemie/edycja/uklad';
 import { krokiZNaglowkiem } from '../kroki.tsx';
 import type { Wybor } from '../Okno.tsx';
 import { bezRadyOProporcji, STOPIEN_ZBROJENIA } from '../wstepne.ts';

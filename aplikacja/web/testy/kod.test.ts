@@ -1,7 +1,7 @@
 import { deflateSync } from 'node:zlib';
 import { expect, it } from 'vitest';
 import { nowyProjekt, projektStartowy } from '@strzemie/silnik';
-import { koduj, odkoduj } from '../src/api/kod.ts';
+import { koduj, odkoduj } from '@strzemie/edycja/kod';
 
 it('oddaje te same dane i używa tylko znaków, które wolno mieć w adresie', async () => {
   const dane = [nowyProjekt(), projektStartowy(), { nazwa: 'Żebro „A” ≥ 5 m 🏗', puste: null, tekst: 'x'.repeat(20_000) }];

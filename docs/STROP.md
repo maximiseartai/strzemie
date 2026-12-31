@@ -140,6 +140,7 @@ Strop oddaje się jako jeden dokument z pozycjami. Kolejność pozycji to kolejn
 Oprócz sprawdzeń opis pokazuje to, co na zajęciach oddaje się przed nimi i obok nich:
 
 - **wymiary wstępne** (`opis/wstepne.ts`): płyta z l/30 do l/20, belka z 0,8 momentu belki swobodnej i 1% zbrojenia, słup i stopa z samej siły N. To szacunek, a o wymiarach decyduje sprawdzenie,
+- **szerokość współpracująca** (`szerokosciWspolpracujace`) w każdym przęśle i nad każdą podporą. Światło do następnej belki czyta z połączeń `polowyPlyty`: to przęsła elementu, który na tej belce leży. Opis porównuje wynik z jedną szerokością przyjętą do obliczeń,
 - **siły z tablic** (`silyZTablic`) obok sił z programu, dla 2 do 5 przęseł różnych najwyżej o 20%. Współczynniki liczy równanie trzech momentów, a test porównuje je z drukowanymi. Nad podporą program daje mniejszy moment, bo odejmuje R·t/8, 5.3.2.2(4), a przy siłach skupionych każdy ciężar może mieć w nim γ = 1,00 tam, gdzie pomaga,
 - **rysy i ugięcie dwiema drogami** (`dwieDrogi`), te same liczby co na ekranie Obliczenia,
 - **zakotwienie prętów słupa w stopie** (`zakotwieniePretowSlupa`). Zakotwienie liczy beton stopy, zakład beton słupa, a zagięcie nie pomaga przy ściskaniu, 8.4.1(3). Rysunek zbrojenia bierze te same długości.
