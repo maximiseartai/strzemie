@@ -43,10 +43,10 @@ const STRZALKI = {
   'Pręty stoją': { 'Pręt idzie za kursorem': 'klikasz następny węzeł', 'Przeciągasz podporę po węzłach': 'wciskasz Podporę na węźle' },
   'Przeciągasz podporę po węzłach': { 'Podpory stoją': 'puszczasz', 'Pręty stoją': ODWOLUJE },
   'Podpory stoją': { 'Celujesz siłą': 'wciskasz Siłę na ryglu', 'Przeciągasz podporę po węzłach': 'wciskasz na następnym węźle' },
-  'Celujesz siłą': { 'Siła stoi i ma 10 kN': 'puszczasz', 'Podpory stoją': ODWOLUJE },
+  'Celujesz siłą': { 'Siła stoi i ma 10 kN': 'puszczasz', 'Podpory stoją': ODWOLUJE, 'Rama gotowa': ODWOLUJE, 'Wpisujesz wartość siły': 'piszesz cyfrę: siła staje i czeka na liczbę' },
   'Siła stoi i ma 10 kN': { 'Wpisujesz wartość siły': 'piszesz cyfrę', 'Celujesz siłą': 'wciskasz na następnym ryglu' },
-  'Wpisujesz wartość siły': { 'Rama gotowa': 'Enter', 'Siła stoi i ma 10 kN': 'Esc' },
-  'Rama gotowa': { 'Trzymasz węzeł': 'chwytasz węzeł, żeby go poprawić' },
+  'Wpisujesz wartość siły': { 'Rama gotowa': 'Enter', 'Siła stoi i ma 10 kN': 'Esc', 'Celujesz siłą': 'klikasz następny rygiel: liczba zostaje' },
+  'Rama gotowa': { 'Trzymasz węzeł': 'chwytasz węzeł, żeby go poprawić', 'Celujesz siłą': 'wciskasz następną siłę', 'Wpisujesz wartość siły': 'piszesz cyfrę, żeby poprawić liczbę' },
   'Trzymasz węzeł': { 'Rama gotowa': 'puszczasz, a Esc odkłada na miejsce' },
 };
 
