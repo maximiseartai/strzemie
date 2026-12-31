@@ -19,8 +19,6 @@ export const zWersja = z.string().regex(/^[a-z0-9]{1,12}\.\d{1,9}$/, 'To nie jes
 
 export const zWersjaArgumentu = z.string().max(24);
 
-export const idStopy = (wezel: string): string => `stopa-${wezel}`;
-
 export const oknoWersji = (wersja: string): string => wersja.slice(0, wersja.indexOf('.'));
 
 const opis = z.string().min(1).max(300);

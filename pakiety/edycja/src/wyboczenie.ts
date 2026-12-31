@@ -4,7 +4,7 @@ import {
   drugiRzad, PROGI_DRUGIEGO_RZEDU, ramaWKombinacjach, rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej, skladKombinacji, statecznoscRamy, wyboczenie,
   type Policzony, type Rozdzial, type StatecznoscRamy, type Uklad, type WynikStatecznosci,
 } from '@strzemie/uklady';
-import { jestKratownica, nazwaPreta, pret } from './uklad.ts';
+import { jestKratownica, nazwaRygla, pret } from './uklad.ts';
 import { opisKombinacji } from './schematy.ts';
 import type { RamaNaEkranie } from './obwiednia.ts';
 
@@ -98,7 +98,7 @@ const NAJWIECEJ_PRETOW_KRATY = 8;
 export function wierszeWyboczenia(u: Uklad, { sciskane }: Pick<StatecznoscRamy, 'sciskane'>): WierszWyboczenia[] {
   const slupy = sciskane.filter((c) => c.slup);
 
-  return (slupy.length > 0 ? slupy : sciskane.slice(0, NAJWIECEJ_PRETOW_KRATY)).map(({ prety: [pierwszy, ...reszta], N, Nkr, L, l0, decyduje }) => ({
-    klucz: pierwszy!, nazwa: reszta.length === 0 ? nazwaPreta(u, pret(u, pierwszy!)) : `${nazwaPreta(u, pret(u, pierwszy!))} do ${reszta.at(-1)!}`, N, Nkr, L, l0, decyduje,
+  return (slupy.length > 0 ? slupy : sciskane.slice(0, NAJWIECEJ_PRETOW_KRATY)).map(({ prety: [pierwszy], N, Nkr, L, l0, decyduje }) => ({
+    klucz: pierwszy!, nazwa: nazwaRygla(u, pret(u, pierwszy!)), N, Nkr, L, l0, decyduje,
   }));
 }

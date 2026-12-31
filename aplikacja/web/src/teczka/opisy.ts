@@ -1,5 +1,5 @@
 /** Słowa o stropie: nazwy elementów i sztuk, zapis sił na styku i części do porównania dwóch wersji. */
-import { ileSztuk, nazwaElementu, skrajneStyku, type Element, type Skladniki, type SkrajneStyku, type Teczka } from '@strzemie/strop';
+import { ileSztuk, nazwaElementu, nazwaSztuki as nazwaSztukiElementu, skrajneStyku, type Element, type Skladniki, type SkrajneStyku, type Teczka } from '@strzemie/strop';
 import type { Cecha } from '../api/Konflikt.tsx';
 import { jednostka, liczba, zJednostka } from '../format.ts';
 import { ZnakBelki, ZnakPlyty, ZnakSlupa, ZnakStopy, type Znak } from '../ui/znaki.tsx';
@@ -11,7 +11,7 @@ export const element = (t: Teczka, id: string): Element | undefined => t.element
 /** „Żebro 3”, a gdy takie jest tylko jedno, samo „Żebro”. */
 export function nazwaSztuki(t: Teczka, id: string, nr = 0): string {
   const e = element(t, id);
-  return !e ? id : ileSztuk(e) > 1 ? `${nazwaElementu(e)} ${nr + 1}` : nazwaElementu(e);
+  return e ? nazwaSztukiElementu(e, nr) : id;
 }
 
 export interface SilaSlowami {

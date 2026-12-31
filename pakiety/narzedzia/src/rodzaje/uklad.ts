@@ -1,6 +1,7 @@
 import { jestLista, jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
-import { klucze } from '@strzemie/silnik/krotki';
+import { klucze, ostatni } from '@strzemie/silnik/krotki';
+import { idStopy, oznaczeniaPretow, pretyPoNazwie, stopaPoNazwie, wezelPoNazwie } from '@strzemie/edycja/nazwy';
 import { elementStaliPreta, stalowe, ustawStalPreta, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { czemuBezOceny, maWybraneZbrojenie, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
@@ -17,10 +18,10 @@ import { dodajTemperature, przyjmujeSily } from '@strzemie/edycja/wymuszenia';
 import { dodajStropRamie, razemZeStropem, ryglePodStropem, stropObciazeniaRamy, stropyWUkladzie, stropZgodny, ulozStrop } from '@strzemie/edycja/warstwy-rygla';
 import { daSieOtworzycSlup, podstawa } from '@strzemie/edycja/slup';
 import {
-  dlugosc, dlugoscCiagu, dodajMoment, dodajPret, dodajRozlozone, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt, ustawProfil,
+  dlugosc, dlugoscCiagu, dodajMoment, dodajPret, dodajRozlozone, dodajSile, jestKratownica, KIERUNKI, nazwaPoRoli, nazwaStopy, osadzWezel, oznaczenieCiagu, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt, ustawProfil,
   ustawPochodzenie, zCiezarem, type Miejsce, type Punkt, zmienObciazenie, type UkladZId,
 } from '@strzemie/edycja/uklad';
-import { cechyMaterialu, jestZKlimatu, krokiUkladu, ostrzezenia, policzKonstrukcje, ramaWKombinacjach, zmienUklad, zalozeniaBelki, zElementBelkaStalowa, zObciazenieUkladu, zUstawieniaKlimatu, type ObciazenieUkladu, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
+import { cechyMaterialu, ciagPreta, jestZKlimatu, krokiUkladu, ostrzezenia, policzKonstrukcje, ramaWKombinacjach, zmienUklad, zalozeniaBelki, zElementBelkaStalowa, zObciazenieUkladu, zUstawieniaKlimatu, type ObciazenieUkladu, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
 import { przyjmijUklad } from '../czytnik.ts';
 import { czemuNieZmieniono } from '../pusty.ts';
 import { przyjmij, scalone, ustawPole } from '../sciezka.ts';
@@ -32,8 +33,8 @@ import { ustawPoleStropu } from './pole-stropu.ts';
 import { najwiekszeWPretach, silyWPretach } from './sily-ramy.ts';
 import { zStropRygla } from './schematy.ts';
 import { rachunekSlupa } from './slup.ts';
+import { pretyZNazwy, punktNaPretach, wezelZ } from './prety-z-nazwy.ts';
 import { statecznoscKonstrukcji } from './statecznosc.ts';
-import { idStopy } from '../okno.ts';
 import { rachunekStopy } from './stopa.ts';
 import { dodana, jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
 import { krotko } from '../slowami.ts';
@@ -70,10 +71,14 @@ export function rachunekPreta(u: Uklad, id: string): Rachunek {
   return { ...r, nieObejmuje: [rygiel.uwaga, ...r.nieObejmuje], uwagi: [...(maPrzykladoweZbrojenie(rygiel.poczatek) ? [informacja(PRETY_PRZYKLADOWE)] : []), ...ostrzezeniaRamy(u), ...r.uwagi] };
 }
 
-export const zZelbetu = (u: Uklad): Pret[] => u.prety.filter((p) => otwieraSieJakZelbet(u, p));
+const zZelbetu = (u: Uklad): Pret[] => u.prety.filter((p) => otwieraSieJakZelbet(u, p));
+
+export const oznaczenieElementu = (u: Uklad, p: Pret): string => (rola(u, p) === 'slup' ? p.id : oznaczenieCiagu(u, p));
+
+export const elementyZelbetowe = (u: Uklad): Pret[] => zZelbetu(u).filter((p) => rola(u, p) === 'slup' || ciagPreta(u, p.id)[0] === p.id);
 
 function niesprawdzonePrety(u: Uklad): string[] {
-  const bezZbrojenia = zZelbetu(u).filter((p) => !maWybraneZbrojenie(u, p)).map((p) => p.id);
+  const bezZbrojenia = elementyZelbetowe(u).filter((p) => !maWybraneZbrojenie(u, p)).map((p) => oznaczenieElementu(u, p));
 
   const pozaProgramem = Map.groupBy(u.prety.flatMap((p) => {
     const czemu = czemuBezOceny(u, p);
@@ -102,13 +107,19 @@ function rachunekUkladu(u: Uklad): Rachunek {
     return { sprawdzenia: [], bledy: [...zdania(w.uwagi), ...(poprawki.length > 0 ? [`Pomoże jedna z poprawek, w zmien {co: popraw, nr}: ${poprawki.join('; ')}`] : [])], niesprawdzone: [], nieObejmuje: [], uwagi: [], kroki: () => [] };
   }
 
-  const elementy = zZelbetu(u).filter((p) => maWybraneZbrojenie(u, p));
+  const elementy = elementyZelbetowe(u).filter((p) => maWybraneZbrojenie(u, p));
 
   const wyniki = [
-    ...elementy.map((p) => ({ id: p.id, nazwa: nazwaPreta(u, p), r: rachunekPreta(u, p.id) })),
-    ...(u.elementy ?? []).flatMap((e) => (e.rodzaj === 'stopa' ? [{ id: idStopy(e.wezel), nazwa: `Stopa ${e.wezel}`, r: rachunekStopy(u, e.wezel) }] : [])),
-    ...stalowe(u).filter((e) => wynikPretaStalowego(u, e.id).ok).map((e) => ({ id: e.prety[0]!, nazwa: nazwaPreta(u, pret(u, e.prety[0]!)), r: rachunekStali(u, e.id) })),
+    ...elementy.map((p) => ({ id: oznaczenieElementu(u, p), nazwa: nazwaPoRoli(u, p), r: rachunekPreta(u, p.id) })),
+    ...(u.elementy ?? []).flatMap((e) => (e.rodzaj === 'stopa' ? [{ id: idStopy(e.wezel), nazwa: nazwaStopy(e.wezel), r: rachunekStopy(u, e.wezel) }] : [])),
+    ...stalowe(u).filter((e) => wynikPretaStalowego(u, e.id).ok).map((e) => ({ id: oznaczenieElementu(u, pret(u, e.prety[0]!)), nazwa: nazwaPoRoli(u, pret(u, e.prety[0]!)), r: rachunekStali(u, e.id) })),
   ];
+
+  const wynikCzesci = (nazwa: string): Rachunek | undefined => {
+    const oznaczenia = new Set([nazwa, ...pretyPoNazwie(u, nazwa).map((p) => oznaczenieElementu(u, p))]);
+
+    return wyniki.find((q) => oznaczenia.has(q.id) || q.nazwa === nazwa)?.r;
+  };
 
   return {
     sprawdzenia: wyniki.flatMap(({ id, nazwa, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${id}/${s.id}`, nazwa: `${nazwa}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ nazwa, r }) => r.bledy.map((b) => `${nazwa}: ${b}`)),
@@ -120,7 +131,7 @@ function rachunekUkladu(u: Uklad): Rachunek {
 
       if (id === 'snieg' || id === 'wiatr') return krokiKlimatu(u, id);
 
-      return reszta.length > 0 ? wyniki.find((q) => q.id === p)?.r.kroki(reszta.join('/')) ?? [] : krokiUkladu(w).flatMap((r) => r.czesci.flatMap((c) => c.kroki));
+      return p !== undefined && reszta.length > 0 ? wynikCzesci(p)?.kroki(reszta.join('/')) ?? [] : krokiUkladu(w).flatMap((r) => r.czesci.flatMap((c) => c.kroki));
     },
   };
 }
@@ -175,14 +186,6 @@ function czesciUkladu(u: Uklad): Czesc[] {
   }), ...zKlimatuRazem(u)];
 }
 
-function wezelZ(u: Uklad, id: Json): Uklad['wezly'][number] {
-  const w = u.wezly.find((q) => q.id === id);
-
-  if (!w) throw new BladNarzedzia(zdanie`Nie ma węzła ${cudze(krotko(id))}. Są: ${idy(u.wezly.map((q) => q.id))}.`);
-
-  return w;
-}
-
 function punkt(u: Uklad, v: Json, gdzie: string): Punkt {
   if (jestTekstem(v)) return wezelZ(u, v);
 
@@ -191,30 +194,20 @@ function punkt(u: Uklad, v: Json, gdzie: string): Punkt {
   return { x: jakoLiczba(v.x, `${gdzie}.x`), y: jakoLiczba(v.y, `${gdzie}.y`), z: v.z === undefined ? 0 : jakoLiczba(v.z, `${gdzie}.z`) };
 }
 
-const pretZ = (u: Uklad, id: Json): Pret => {
-  const p = u.prety.find((q) => q.id === id);
-
-  if (!p) throw new BladNarzedzia(zdanie`Nie ma pręta ${cudze(krotko(id))}. Są: ${idy(u.prety.map((q) => q.id))}.`);
-
-  return p;
-};
-
 const pretyZ = (u: Uklad, v: Json, gdzie: string): Pret[] => {
   if (!jestLista(v)) throw new BladNarzedzia(zdanie`${cudze(gdzie)} to lista id prętów.`);
 
-  return v.map((id) => pretZ(u, id));
+  return [...new Set(v.flatMap((nazwa) => pretyZNazwy(u, nazwa)))];
 };
 
 function miejsce(u: Uklad, { wezel, pret: idPreta, x }: PolaJson): Miejsce {
   if (wezel !== undefined) return { wezel: wezelZ(u, wezel).id };
 
-  const p = pretZ(u, idPreta);
-  const L = dlugosc(u, p);
-  const w = x === undefined ? L / 2 : jakoLiczba(x, 'x');
+  const prety = pretyZNazwy(u, idPreta);
+  const polowa = dlugoscCiagu(u, prety.map((p) => p.id)) / 2;
+  const { pret: p, x: naPrecie } = punktNaPretach(u, prety, x === undefined ? polowa : jakoLiczba(x, 'x'));
 
-  if (w < 0 || w > L) throw new BladNarzedzia(zdanie`Pręt ${idy([p.id])} ma ${zaokraglij(L)} m, więc x = ${w} m leży poza nim.`);
-
-  return { pret: p.id, t: w / L };
+  return { pret: p.id, t: naPrecie / dlugosc(u, p) };
 }
 
 const NOWY_SCHEMAT = 'nowy';
@@ -286,10 +279,13 @@ function dodajObciazenie(u0: Uklad, dane: PolaJson): UkladZId {
   const zPochodzeniem = (s: UkladZId): UkladZId => (schemat !== undefined || dzialanie === undefined ? s : { ...s, u: ustawPochodzenie(s.u, s.id, dzialanie) });
 
   if (dane.q !== undefined) {
-    const s = dodajRozlozone(u, pretZ(u, dane.pret).id, jakoLiczba(dane.q, 'q'), kierunek, schemat);
+    const [pierwszy, ...dalsze] = pretyZNazwy(u, dane.pret);
+    const prety = [pierwszy, ...dalsze].map((p) => p.id);
+    const s = dodajRozlozone(u, pierwszy.id, jakoLiczba(dane.q, 'q'), kierunek, schemat);
+    const naCalym = dalsze.length > 0 && { prety, x2: dlugoscCiagu(u, prety) };
     const pola = Object.fromEntries((['x1', 'x2', 'q1', 'q2', 'nazwa'] as const).flatMap((k) => (dane[k] === undefined ? [] : [[k, dane[k]]])));
 
-    return zPochodzeniem({ ...s, u: { ...s.u, obciazenia: s.u.obciazenia.map((o) => (o.id === s.id ? { ...o, ...pola } : o)) } });
+    return zPochodzeniem({ ...s, u: { ...s.u, obciazenia: s.u.obciazenia.map((o) => (o.id === s.id ? { ...o, ...naCalym, ...pola } : o)) } });
   }
 
   if (dane.P !== undefined) return zPochodzeniem(dodajSile(u, miejsce(u, dane), jakoLiczba(dane.P, 'P'), kierunek, schemat));
@@ -381,6 +377,59 @@ function ustawStal(u: Uklad, id: string, kroki: readonly string[], wartosc: Json
   return ustawStalPreta(u, [id], przyjmij(ustawPole(teraz, kroki, wartosc), zUstawieniaStali));
 }
 
+function ustawPolaUkladu(u: Uklad, kroki: readonly string[], wartosc: Json, gdzie: string): Uklad {
+  const [a, b, c] = kroki;
+
+  if (a === 'kratownica') return ustawKratownice(u, wartosc === true);
+
+  if (a === 'ciezarWlasny') return zCiezarem(u, wartosc === true);
+
+  if (a === 'wezly' && b !== undefined && kroki.length === 3) {
+    const w = wezelZ(u, b);
+
+    if (c === 'podpora') return ustawPodpore(u, new Set([b]), wartosc === null ? null : { rodzaj: jakoTekst(wartosc, gdzie, PODPORY), kat: 0, wBok: false });
+
+    if (c === 'x' || c === 'y' || c === 'z') return osadzWezel(przesunWezel(u, b, { ...w, [c]: jakoLiczba(wartosc, gdzie) }), b);
+  }
+
+  if (a === 'prety' && b !== undefined && kroki.length >= 3) {
+    const prety = pretyZNazwy(u, b);
+    const [p, ...dalsze] = prety;
+
+    if (dalsze.length > 0 && c === 'dlugosc') throw new BladNarzedzia(zdanie`${cudze(b)} składa się z prętów ${idy(prety.map((q) => q.id))}. Podaj długość każdego osobno.`);
+
+    if (p.id !== b) return prety.reduce((w, { id }) => ustawPolaUkladu(w, [a, id, ...kroki.slice(2)], wartosc, gdzie), u);
+
+    if (c === 'dlugosc') return ustawDlugosc(u, b, jakoLiczba(wartosc, gdzie));
+
+    if (c === 'profil') return ustawProfil(u, new Set([b]), wartosc === null ? null : nazwaProfilu(wartosc, gdzie));
+
+    if (c === 'material') return ustawCechy(u, p, kroki.slice(3), wartosc);
+
+    if (c === 'stal') return ustawStal(u, b, kroki.slice(3), wartosc);
+
+    if (c === 'przekroj') {
+      const s = u.przekroje.find((q) => q.id === p.przekroj);
+
+      if (kroki.length > 3 && s?.rodzaj !== 'ksztalt') throw new BladNarzedzia(zdanie`Pręt ${idy([b])} nie ma kształtu z betonu. Podaj cały przekrój jako obiekt.`);
+
+      return ustawKsztalt(u, new Set([b]), przyjmij(ustawPole(s?.rodzaj === 'ksztalt' ? s.ksztalt : {}, kroki.slice(3), wartosc), zPrzekroj));
+    }
+  }
+
+  if (a === 'klimat') return ustawKlimat(u, kroki.slice(1), wartosc);
+
+  if (a === 'stropy' && b !== undefined) return ulozStrop(u, ustawPoleStropu(stropZ(u, b), kroki.slice(2), wartosc));
+
+  if (a === 'obciazenia' && b !== undefined && c !== undefined) {
+    if (!u.obciazenia.some((o) => o.id === b)) throw new BladNarzedzia(zdanie`Nie ma obciążenia ${cudze(b)}. Są: ${idy(u.obciazenia.map((o) => o.id))}.`);
+
+    return zmienObciazenie(u, b, (o) => przyjmij(ustawPole(o, kroki.slice(2), wartosc), zObciazenieUkladu));
+  }
+
+  return uporzadkuj(przyjmijUklad(ustawPole(u, kroki, wartosc)));
+}
+
 export const edytorUkladu: Edytor<Uklad> = {
   co: 'konstrukcja z prętów',
   dane: daneUkladu,
@@ -390,53 +439,7 @@ export const edytorUkladu: Edytor<Uklad> = {
   liczby: najwiekszeWPretach,
   sily: (u, x) => silyWPretach(u, null, x),
   statecznosc: statecznoscKonstrukcji,
-  ustaw: (u, kroki, wartosc, gdzie) => {
-    const [a, b, c] = kroki;
-
-    if (a === 'kratownica') return ustawKratownice(u, wartosc === true);
-
-    if (a === 'ciezarWlasny') return zCiezarem(u, wartosc === true);
-
-    if (a === 'wezly' && b !== undefined && kroki.length === 3) {
-      const w = wezelZ(u, b);
-
-      if (c === 'podpora') return ustawPodpore(u, new Set([b]), wartosc === null ? null : { rodzaj: jakoTekst(wartosc, gdzie, PODPORY), kat: 0, wBok: false });
-
-      if (c === 'x' || c === 'y' || c === 'z') return osadzWezel(przesunWezel(u, b, { ...w, [c]: jakoLiczba(wartosc, gdzie) }), b);
-    }
-
-    if (a === 'prety' && b !== undefined && kroki.length >= 3) {
-      const p = pretZ(u, b);
-
-      if (c === 'dlugosc') return ustawDlugosc(u, b, jakoLiczba(wartosc, gdzie));
-
-      if (c === 'profil') return ustawProfil(u, new Set([b]), wartosc === null ? null : nazwaProfilu(wartosc, gdzie));
-
-      if (c === 'material') return ustawCechy(u, p, kroki.slice(3), wartosc);
-
-      if (c === 'stal') return ustawStal(u, b, kroki.slice(3), wartosc);
-
-      if (c === 'przekroj') {
-        const s = u.przekroje.find((q) => q.id === p.przekroj);
-
-        if (kroki.length > 3 && s?.rodzaj !== 'ksztalt') throw new BladNarzedzia(zdanie`Pręt ${idy([b])} nie ma kształtu z betonu. Podaj cały przekrój jako obiekt.`);
-
-        return ustawKsztalt(u, new Set([b]), przyjmij(ustawPole(s?.rodzaj === 'ksztalt' ? s.ksztalt : {}, kroki.slice(3), wartosc), zPrzekroj));
-      }
-    }
-
-    if (a === 'klimat') return ustawKlimat(u, kroki.slice(1), wartosc);
-
-    if (a === 'stropy' && b !== undefined) return ulozStrop(u, ustawPoleStropu(stropZ(u, b), kroki.slice(2), wartosc));
-
-    if (a === 'obciazenia' && b !== undefined && c !== undefined) {
-      if (!u.obciazenia.some((o) => o.id === b)) throw new BladNarzedzia(zdanie`Nie ma obciążenia ${cudze(b)}. Są: ${idy(u.obciazenia.map((o) => o.id))}.`);
-
-      return zmienObciazenie(u, b, (o) => przyjmij(ustawPole(o, kroki.slice(2), wartosc), zObciazenieUkladu));
-    }
-
-    return uporzadkuj(przyjmijUklad(ustawPole(u, kroki, wartosc)));
-  },
+  ustaw: ustawPolaUkladu,
   dodaj: (u, rodzaj, dane) => {
     switch (rodzaj) {
       case 'pret': {
@@ -460,9 +463,11 @@ export const edytorUkladu: Edytor<Uklad> = {
           return dodana(przelaczPrzegubWezla(u, w.id), w.id);
         }
 
-        const p = pretZ(u, dane.pret);
+        const prety = pretyZNazwy(u, dane.pret);
+        const koniec = jakoTekst(dane.koniec, 'koniec', ['od', 'do']);
+        const p = koniec === 'od' ? prety[0] : ostatni(prety);
 
-        return dodana(przelaczPrzegub(u, p.id, jakoTekst(dane.koniec, 'koniec', ['od', 'do'])), p.id);
+        return dodana(przelaczPrzegub(u, p.id, koniec), p.id);
       }
 
       case 'obciazenie': {
@@ -490,14 +495,19 @@ export const edytorUkladu: Edytor<Uklad> = {
     }
   },
   usun: (u, id) => {
-    if (u.elementy?.some((e) => e.rodzaj === 'stopa' && idStopy(e.wezel) === id)) return { ...u, elementy: u.elementy.filter((e) => e.rodzaj !== 'stopa' || idStopy(e.wezel) !== id) };
+    const stopa = stopaPoNazwie(u, id);
+
+    if (stopa) return { ...u, elementy: (u.elementy ?? []).filter((e) => e !== stopa) };
 
     const zeStropu = u.obciazenia.find((o) => stropObciazeniaRamy(o)?.id === id);
 
     if (zeStropu) return usun(u, new Set(razemZeStropem(u, zeStropu.id)));
 
-    if (![...u.prety, ...u.wezly, ...u.obciazenia].some((q) => q.id === id)) throw new BladNarzedzia(zdanie`Nie ma ${cudze(id)}. Pręty: ${idy(u.prety.map((p) => p.id))}. Obciążenia: ${idy(u.obciazenia.map((o) => o.id))}.`);
-    const po = usun(u, new Set(razemZeStropem(u, id)));
+    const nazwane = [...pretyPoNazwie(u, id), wezelPoNazwie(u, id)].flatMap((q) => (q ? [q.id] : []));
+    const usuwane = nazwane.length > 0 ? nazwane : u.obciazenia.some((o) => o.id === id) ? razemZeStropem(u, id) : [];
+
+    if (usuwane.length === 0) throw new BladNarzedzia(zdanie`Nie ma ${cudze(id)}. Pręty: ${idy(oznaczeniaPretow(u))}. Obciążenia: ${idy(u.obciazenia.map((o) => o.id))}.`);
+    const po = usun(u, new Set(usuwane));
 
     if (po.prety.length === 0) throw new BladNarzedzia(zdanie`To był ostatni pręt. Zamiast usuwać wszystko, otwórz nowy dokument.`);
 

@@ -1,7 +1,8 @@
 import { obwiednie, type Pokaz, type RamaNaEkranie } from '@strzemie/edycja/obwiednia';
 import { tabeleKonstrukcji, type IdTabeli, type TabelaKonstrukcji } from '@strzemie/edycja/tabele-ramy';
 import { schematy } from '@strzemie/edycja/schematy';
-import { stanTeraz, type Uklad } from '@strzemie/uklady';
+import { pretyPoNazwie, wezelPoNazwie } from '@strzemie/edycja/nazwy';
+import { ciagPreta, stanTeraz, type Uklad } from '@strzemie/uklady';
 import { z } from 'zod';
 import { BladNarzedzia } from '../typ.ts';
 import { liczba, zmierzona, zZmierzona, type Liczba } from '../wspolne.ts';
@@ -67,9 +68,17 @@ function znajdz(u: Uklad, jaka: IdTabeli, schemat: string | undefined): Znalezio
 
 const naglowek = ({ naglowek: co, jednostka }: TabelaKonstrukcji['kolumny'][number]): string => `${co} [${jednostka}]`;
 
+function idWTabeli(u: Uklad, jaka: IdTabeli, nazwa: string): ReadonlySet<string> {
+  const prety = pretyPoNazwie(u, nazwa).map((p) => p.id);
+  const wezel = wezelPoNazwie(u, nazwa);
+
+  return new Set([nazwa, ...(jaka === 'ugiecia' ? prety.flatMap((id) => ciagPreta(u, id)) : prety), ...(wezel ? [wezel.id] : [])]);
+}
+
 export function tabelaRamy(u: Uklad, jaka: IdTabeli, { id, schemat }: CzescRamy): TabelaZeZdaniami {
   const { tabela, zrodlo } = znajdz(u, jaka, schemat);
-  const wybrane = id === undefined ? tabela.wiersze : tabela.wiersze.filter((w) => w.rzecz.id === id || w.klucz === id);
+  const szukane = id === undefined ? null : idWTabeli(u, jaka, id);
+  const wybrane = szukane === null ? tabela.wiersze : tabela.wiersze.filter((w) => szukane.has(w.rzecz.id) || szukane.has(w.klucz));
 
   if (wybrane.length === 0) throw new BladNarzedzia(zdanie`W tej tabeli nie ma ${cudze(id ?? '')}. Są: ${idy([...new Set(tabela.wiersze.map((w) => w.rzecz.id))])}.`);
 
