@@ -62,6 +62,8 @@ export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klo
 
 export { katSkrecenia, type KatSkrecenia } from './przekroj/kat-skrecenia.ts';
 
+export { wyprowadzenieEulera, wyprowadzenieMomentuStatycznego } from './przekroj/wyprowadzenia.ts';
+
 export { krokiWyboczenia, naprezenieKrytyczne, smukloscGraniczna, wyboczenieKlockow, type PretSciskany, type Wyboczenie } from './przekroj/wyboczenie-klockow.ts';
 
 export {

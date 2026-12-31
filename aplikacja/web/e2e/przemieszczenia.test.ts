@@ -302,6 +302,15 @@ test('każde równanie obu metod mówi słowami, czego dotyczy', async ({ page }
   await expect(krok(page, 'znaczenie')).toContainText('naprawdę nie ma, więc jej siła musi być zerem');
 });
 
+test('twierdzenie redukcyjne: krok z wyprowadzeniem pojawia się razem z układem podstawowym', async ({ page }) => {
+  await otworz(page, 'Rama ze słupem i ryglem');
+  await expect(krok(page, 'redukcyjne')).toHaveCount(0);
+  await otworzKrok(page, 'jednostkowy');
+  await krok(page, 'jednostkowy').getByRole('button', { name: 'Twierdzenie redukcyjne' }).click();
+  await otworzKrok(page, 'redukcyjne');
+  await expect(krok(page, 'redukcyjne')).toContainText('a tam prawdziwy układ się nie rusza');
+});
+
 test('drugi zapis z Poznania: litery w obu metodach i wybór, który zostaje po powrocie', async ({ page }) => {
   await otworz(page, 'Belka na trzech podporach', 'Metoda sił');
   await wybierz(page, 'Oznaczenia z uczelni', 'Poznań, z tarczami');

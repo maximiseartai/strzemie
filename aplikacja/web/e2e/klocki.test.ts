@@ -55,6 +55,9 @@ test('teownik z półkolem: trzy kafelki i liczby z klawiatury', async ({ page }
   await expect(klocek(page, 3)).toHaveAttribute('aria-label', 'Wycięcie 3, Półkole r 20, od lewej 40, od dołu 0 mm');
   await page.getByRole('button', { name: 'Wzory i podstawienia' }).click();
   await expect(page.getByRole('button', { name: 'Krok po kroku' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Figura' }).click();
+  await page.getByRole('option', { name: 'Półkole r 20' }).click();
+  await expect(page.getByRole('region', { name: 'Moment statyczny z definicji' })).toContainText('5,333\u202fcm³');
   // Szerszy środnik zostaje na osi, a wycięcie razem z nim.
   await page.getByRole('list', { name: 'Klocki' }).getByRole('button', { name: /^1 Prostokąt/ }).click();
   await page.getByRole('textbox', { name: 'Szerokość, mm' }).fill('80');
@@ -214,6 +217,8 @@ test('pręt ściskany: dwie płaszczyzny, Euler albo Tetmajer-Jasiński i droga 
   const karta = page.getByRole('region', { name: 'Ściskanie osiowe' });
   // Teownik z dwóch prostokątów 20 na 60: I_z = 40 cm⁴, A = 24 cm², więc i_z = 1,291 cm i λ_z = 300 / 1,291.
   await expect(karta.getByRole('heading', { level: 2 })).toHaveText(/^Wyboczy się wokół osi z przy sile 92,12\skN$/);
+  await karta.getByRole('button', { name: 'Skąd wzór na σkr' }).click();
+  await expect(karta.getByText('Smukłość zamiast długości')).toBeVisible();
   await expect(karta.getByRole('list').first().getByRole('listitem')).toHaveCount(7);
   await expect(karta).toContainText('Naprężenie krytyczne, Euler');
   await expect(karta.getByRole('textbox', { name: 'Granica proporcjonalności, MPa' })).toHaveValue('200');

@@ -2,7 +2,7 @@ import { bezResztek, type WiezUkladu } from '@strzemie/uklady';
 import { kierunekPodpory, type Plaski } from './kartka.ts';
 import { wolneRazem, type MetodaPrzemieszczen, type Niewiadoma } from './metodaPrzemieszczen.ts';
 import { wspolczynnik, wyrazWolny, type MetodaSil } from './metodaSil.ts';
-import type { Praca } from './praca.ts';
+import { rozmiarPracy } from './praca.ts';
 import { sztywnoscWiezi } from './wiezi.ts';
 import type { Przyczyna } from './zadanie.ts';
 
@@ -71,8 +71,6 @@ function ruchWMiejscu({ uklad }: MetodaSil, w: WiezUkladu): RuchWMiejscu {
 
   return { ...PRZESUW, gdzie: w.co === 'koniec' ? w.pret : w.lacznik, powod: 'W tym miejscu układ jest naprawdę połączony', ruch: 'przesuw w miejscu zdjętej więzi' };
 }
-
-const rozmiarPracy = ({ mnozenia, sprezyny, ogrzania, osiadania }: Praca): number => [...mnozenia.flatMap((q) => q.figury), ...sprezyny, ...ogrzania, ...osiadania].reduce((s, q) => s + Math.abs(q.wklad), 0);
 
 const wolnyBezResztek = (m: MetodaSil, i: number, przyczyny: readonly Przyczyna[]): number => bezResztek(wyrazWolny(m, i, przyczyny), przyczyny.reduce((s, p) => s + rozmiarPracy(m.wolne[p][i]!), 0));
 

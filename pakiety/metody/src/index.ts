@@ -55,3 +55,5 @@ export * from './wzajemnosc.ts';
 export * from './znaczenie.ts';
 
 export * from './pracaUkladu.ts';
+
+export * from './redukcyjne.ts';
