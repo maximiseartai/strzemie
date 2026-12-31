@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -59,23 +59,31 @@ async function przeprowadz(narzedzia: Narzedzia, kolejka: readonly Proba[]): Pro
   return zle;
 }
 
-const zDysku = (plik: string): string => readFileSync(join(KATALOG, plik), 'utf8');
+function zDysku(plik: string): string | null {
+  const sciezka = join(KATALOG, plik);
 
-function zCommita(commit: string): (plik: string) => string {
+  return existsSync(sciezka) ? readFileSync(sciezka, 'utf8') : null;
+}
+
+function zCommita(commit: string): (plik: string) => string | null {
   return (plik) => {
     const { status, stdout } = spawnSync('git', ['show', `${commit}:${plik}`], { cwd: KATALOG, encoding: 'utf8', maxBuffer: 2 ** 28 });
 
-    return status === 0 ? stdout : '';
+    return status === 0 ? stdout : null;
   };
 }
 
-function potwierdz({ obszar, plikOpisu, opis }: Model): void {
+function potwierdz({ obszar, plikOpisu, opis }: Model): string[] {
+  const zniknelo = zmienionyKod(opis.kod, zDysku, zDysku);
+
+  if (zniknelo.length > 0) return [`${obszar}: nie potwierdzam, bo tabela kodu wskazuje coś, czego nie ma:\n  ${zniknelo.join('\n  ')}`];
   const niezapisane = execFileSync('git', ['status', '--porcelain', '--', ...Object.keys(opis.kod)], { cwd: KATALOG, encoding: 'utf8' }).trim();
 
-  if (niezapisane !== '') throw new Error(`${obszar}: potwierdza się commit, a ten kod nie jest jeszcze zapisany:\n${niezapisane}`);
+  if (niezapisane !== '') return [`${obszar}: potwierdza się commit, a ten kod nie jest jeszcze zapisany:\n${niezapisane}`];
   const commit = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { cwd: KATALOG, encoding: 'utf8' }).trim();
-  zmienionyKod(opis.kod, zDysku, zDysku);
   writeFileSync(join(KATALOG, plikOpisu), `${JSON.stringify({ ...opis, potwierdzono: commit, skroty: undefined }, null, 2)}\n`);
+
+  return [];
 }
 
 function rozjazdy({ obszar, opis }: Model): string[] {
@@ -93,7 +101,12 @@ const modele = wczytajModele(KATALOG, positionals);
 
 if (values.potwierdz) {
   if (positionals.length === 0) throw new Error('Podaj obszar, który potwierdzasz.');
-  modele.forEach(potwierdz);
+  const odmowy = modele.flatMap(potwierdz);
+
+  if (odmowy.length > 0) {
+    console.error(odmowy.join('\n'));
+    process.exit(1);
+  }
 }
 
 const stareModele = values.potwierdz ? [] : modele.flatMap((m) => [...rozjazdy(m), ...brakiUmiejetnosci({ tresc: m.umiejetnosc, wszystkiePliki: m.wszystkiePliki, opis: m.opis }).map((brak) => `${m.obszar}: SKILL.md. ${brak}`)]);
