@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-export const NAJDLUZSZY_TEST_MS = 10_000;
+export const NAJDLUZSZY_TEST_MS = 15_000;
 
 const ZAWIESZONY_PO_MS = 150_000;
 

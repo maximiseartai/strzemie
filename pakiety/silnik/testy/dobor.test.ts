@@ -132,28 +132,34 @@ describe('dobór zbrojenia', () => {
     expect(d.propozycje[0]!.pozostale).toEqual([]);
   });
 
-  it('losowe belki: każda propozycja robi to, co obiecuje, z prętów handlowych', () => {
+  describe('losowe belki: każda propozycja robi to, co obiecuje, z prętów handlowych', () => {
     const { miedzy, z, los } = losowe(77);
     let propozycji = 0;
-    for (let i = 0; i < 24; i++) {
-      const L = miedzy(4, 7);
-      const zmien = (q: Projekt) => {
-        q.zbrojenie.prety[0]!.srednica = z([12, 16, 20]);
-        q.zbrojenie.prety[1]! = { ...q.zbrojenie.prety[1]!, liczba: 2, srednica: z([10, 12, 16]) };
-        q.zbrojenie.strzemiona[0]!.rozstaw = z([150, 250, 400]);
-        q.zbrojenie.otulina = z([15, 25, 30]);
-      };
-      const obciazenia = (dlugosc: number) => [liniowe('g', 'G', miedzy(5, 25), 0, dlugosc), liniowe('q', 'A', miedzy(5, 20), 0, dlugosc)];
-      const p = los() < 0.2 ? wspornik(L / 3, obciazenia(L / 3), zmien) : los() < 0.4 ? belkaNaPodporach([0, L, 2 * L], 2 * L, obciazenia(2 * L), zmien) : swobodna(L, obciazenia(L), zmien);
-      const d = dobierzZbrojenie(p);
-      sprawdzObietnice(p, d, `belka ${i}`);
-      propozycji += d.propozycje.length;
-      for (const { projekt } of d.propozycje) {
-        const nowe = projekt.zbrojenie.prety.filter((g) => !p.zbrojenie.prety.some((q) => q.id === g.id && q.srednica === g.srednica));
-        for (const g of nowe) expect([12, 14, 16, 20, 25, 28, 32]).toContain(g.srednica);
+    let i = 0;
+
+    it.each([8, 16, 24])('do belki %i', (doIlu) => {
+      for (; i < doIlu; i++) {
+        const L = miedzy(4, 7);
+        const zmien = (q: Projekt) => {
+          q.zbrojenie.prety[0]!.srednica = z([12, 16, 20]);
+          q.zbrojenie.prety[1]! = { ...q.zbrojenie.prety[1]!, liczba: 2, srednica: z([10, 12, 16]) };
+          q.zbrojenie.strzemiona[0]!.rozstaw = z([150, 250, 400]);
+          q.zbrojenie.otulina = z([15, 25, 30]);
+        };
+        const obciazenia = (dlugosc: number) => [liniowe('g', 'G', miedzy(5, 25), 0, dlugosc), liniowe('q', 'A', miedzy(5, 20), 0, dlugosc)];
+        const p = los() < 0.2 ? wspornik(L / 3, obciazenia(L / 3), zmien) : los() < 0.4 ? belkaNaPodporach([0, L, 2 * L], 2 * L, obciazenia(2 * L), zmien) : swobodna(L, obciazenia(L), zmien);
+        const d = dobierzZbrojenie(p);
+        sprawdzObietnice(p, d, `belka ${i}`);
+        propozycji += d.propozycje.length;
+        for (const { projekt } of d.propozycje) {
+          const nowe = projekt.zbrojenie.prety.filter((g) => !p.zbrojenie.prety.some((q) => q.id === g.id && q.srednica === g.srednica));
+          for (const g of nowe) expect([12, 14, 16, 20, 25, 28, 32]).toContain(g.srednica);
+        }
       }
-    }
-    expect(propozycji).toBeGreaterThan(20);
+      expect(i).toBe(doIlu);
+    });
+
+    it('propozycji jest ponad 20', () => { expect(propozycji).toBeGreaterThan(20); });
   });
 
   mierz('do 300 ms dla belki startowej z za słabym zbrojeniem', { retry: 2 }, () => {

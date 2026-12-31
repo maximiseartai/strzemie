@@ -105,7 +105,7 @@ const grupa = (od: number, ile: number, wolne: Parameters<typeof obejdzSilnik>[1
 describe.each([
   { co: 'analiza, ślady, zapas, wykaz, rysunek i próba', wolne: {}, od: 1, ile: 50, porcja: 10, policzonych: 25 },
   { co: 'ile jeszcze uniesie', wolne: { uniesie: true }, od: 2001, ile: 25, porcja: 25, policzonych: 12 },
-  { co: 'dobór zbrojenia', wolne: { dobor: true }, od: 4001, ile: 8, porcja: 2, policzonych: 3 },
+  { co: 'dobór zbrojenia', wolne: { dobor: true }, od: 4001, ile: 8, porcja: 1, policzonych: 3 },
   { co: 'ruch po pęknięciu', wolne: { pekniecie: true }, od: 6001, ile: 35, porcja: 35, policzonych: 17 },
 ])('losowe projekty, $co: żadnego wyjątku i żadnej pustej liczby', ({ wolne, od, ile, porcja, policzonych }) => {
   let razem = 0;
