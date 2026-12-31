@@ -2,10 +2,12 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { noweZadanie } from '@strzemie/edycja/zadanie';
 import { KOMUNIKATY } from '@strzemie/narzedzia/okno';
+import { zadajPytania } from '@strzemie/obrona';
 import { nowyProjekt } from '@strzemie/silnik';
 import { odciskBelki, zapiszZadanie, type Wariant } from '@strzemie/zadania';
 import type { Uklad } from '@strzemie/uklady';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Tresc as TrescObrony } from '../src/obrona/index.tsx';
 import { NIEZACZETA, zadane } from '../src/obrona/rozmowa.ts';
 import { useObrona, usePytania } from '../src/obrona/stan.ts';
 import { Rozwiazywanie } from '../src/zadania/Rozwiazywanie.tsx';
@@ -407,7 +409,7 @@ obietnica('PorazkeLiczeniaWidac', 'wątek liczący pada, a ekran to mówi i daje
   return { jest: { zdanie: /role="status"><p>([^<]+)<\/p>/u.exec(html)?.[1], przyciski: przyciski(html) }, powinno: { zdanie: 'Nie udało się policzyć tej belki.', przyciski: ['Zamknij zadanie', 'Spróbuj jeszcze raz'] } };
 });
 
-obietnica('ChwaliDopieroPoPytaniach', 'student wchodzi na obronę z ramą, która nie stoi, naprawia ją i wraca', async () => {
+obietnica('ObronaZadajePytania', 'student wchodzi na obronę z ramą, która nie stoi, naprawia ją i wraca', async () => {
   const ramy = noweRamyNaObrone();
   useObrona.setState({ sesja: 1, wybrane: {}, rozmowa: NIEZACZETA });
   const hak = await uruchomHak(({ rama }: { readonly rama: Uklad }) => usePytania(rama, 1), { rama: ramy['nie stoi'] });
@@ -422,7 +424,15 @@ obietnica('ChwaliDopieroPoPytaniach', 'student wchodzi na obronę z ramą, któr
   return { jest: { przedNaprawa, zadano }, powinno: { przedNaprawa: 0, zadano: 9 } };
 });
 
-obietnica('ChwaliDopieroPoPytaniach', 'z ramy znika wszystko, o co program pytał: zaczyna się nowa rozmowa, a nie pochwała', async () => {
+obietnica('ChwaliDopieroPoPytaniach', 'pytania są gotowe, ale żadnego jeszcze nie zadano: ekran nie chwali', async () => {
+  const { stoi } = noweRamyNaObrone();
+  useObrona.setState({ rozmowa: NIEZACZETA });
+  const html = renderToStaticMarkup(createElement(TrescObrony, { u: stoi, pytania: zadajPytania(stoi) }));
+
+  return { jest: /<p>([^<]+)<\/p>/u.exec(html)?.[1], powinno: 'Układam pytania o Twoją ramę.' };
+});
+
+obietnica('ObronaZadajePytania', 'z ramy znika wszystko, o co program pytał: zaczyna się nowa rozmowa, a nie pochwała', async () => {
   const { stoi } = noweRamyNaObrone();
   useObrona.setState({ sesja: 1, wybrane: {}, rozmowa: { ...NIEZACZETA, rozmowy: [['pytanie o słup, którego już nie ma']], nr: 1 } });
   const hak = await uruchomHak(({ rama }: { readonly rama: Uklad }) => usePytania(rama, 1), { rama: stoi });

@@ -34,7 +34,7 @@ function Koniec({ lista, ile, onJeszczeRaz }: { lista: readonly DoPowtorki[]; il
   );
 }
 
-function Tresc({ u, pytania }: { u: Uklad; pytania: readonly Pytanie[] | null }) {
+export function Tresc({ u, pytania }: { u: Uklad; pytania: readonly Pytanie[] | null }) {
   const rozmowa = useObrona((s) => s.rozmowa);
 
   if (pytania?.length === 0) return <Pusto>Najpierw popraw ramę tak, żeby program ją policzył. Pytam tylko o to, co jest w obliczeniach.</Pusto>;
