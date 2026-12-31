@@ -59,18 +59,14 @@ export interface ZmianyStropu {
   onKoniec: () => void;
 }
 
-interface PropsPolStropu extends ZmianyStropu {
+interface PropsWarstwStropu extends ZmianyStropu {
   strop: Strop;
   uwagi: readonly UwagaStropu[];
-  podpora: Dopelniacz;
   warstwyWidoczne: boolean;
   onWarstwy: (widoczne: boolean) => void;
 }
 
-export function PolaStropu({ strop, uwagi, podpora, warstwyWidoczne, onWarstwy, wpisz, wybierz, onKoniec }: PropsPolStropu) {
-  const { rozklad: r } = strop;
-  const szerokosc = szerokoscSlowem(r.rodzaj, podpora);
-
+export function PolaWarstwStropu({ strop, uwagi, warstwyWidoczne, onWarstwy, wpisz, wybierz, onKoniec }: PropsWarstwStropu) {
   return (
     <>
       <Segmenty nazwa="Gotowy strop" wartosc={gotowy(strop)} opcje={OPCJE_GOTOWYCH} onZmiana={(g) => { if (g) wybierz(ZAWARTOSC_STROPU[g]); }} />
@@ -78,12 +74,31 @@ export function PolaStropu({ strop, uwagi, podpora, warstwyWidoczne, onWarstwy, 
         warstwy={strop.warstwy} uwagi={uwagi} otwarte={warstwyWidoczne} onOtwarte={onWarstwy} onKoniec={onKoniec}
         onWpisz={(i, warstwy) => wpisz(`warstwa${i}`, { warstwy })} onWybierz={(warstwy) => wybierz({ warstwy })}
       />
+    </>
+  );
+}
+
+export function PolaUzytkowania({ strop, wpisz, wybierz, onKoniec }: ZmianyStropu & { strop: Strop }) {
+  return (
+    <>
       <PoleWyboru nazwa="Pomieszczenie" wartosc={strop.uzytkowanie} opcje={OPCJE_UZYTKOWANIA} onZmiana={(uzytkowanie) => wybierz({ uzytkowanie, q: OPIS_UZYTKOWANIA[uzytkowanie].q })} />
       <Pole
         nazwa={<Dymek tresc={zakresNormy(strop.uzytkowanie)}><span>Użytkowe</span></Dymek>} jednostka="kN/m²" wartosc={strop.q} miejsca={2} krok={0.5} min={0} max={100}
         onZmiana={(q) => wpisz('q', { q })} onKoniec={onKoniec}
       />
       <PoleWyboru nazwa="Lekkie ścianki" wartosc={String(strop.scianki)} opcje={opcjeScianek(strop.scianki)} onZmiana={(v) => wybierz({ scianki: Number(v) })} />
+    </>
+  );
+}
+
+export function PolaStropu({ podpora, ...reszta }: PropsWarstwStropu & { podpora: Dopelniacz }) {
+  const { strop: { rozklad: r }, wpisz, wybierz, onKoniec } = reszta;
+  const szerokosc = szerokoscSlowem(r.rodzaj, podpora);
+
+  return (
+    <>
+      <PolaWarstwStropu {...reszta} />
+      <PolaUzytkowania {...reszta} />
       <Pole
         nazwa={<Dymek tresc={szerokosc.opis}><span>{szerokosc.nazwa}</span></Dymek>} jednostka="m" wartosc={r.szerokosc} miejsca={2} krok={0.1} krokDuzy={1} min={0.1} max={30}
         onZmiana={(v) => wpisz('szerokosc', { rozklad: { ...r, szerokosc: v } })} onKoniec={onKoniec}
@@ -156,7 +171,7 @@ export function Warstwy({ nazwa = 'Warstwy', razem, naPlycie = false, warstwy, u
               />
               {'grubosc' in w ? (
                 <>
-                  <div className={css.polowa}>
+                  <div className={wlasne.grubosc}>
                     <Liczba nazwa={`${w.nazwa}, grubość`} jednostka="mm" wartosc={w.grubosc} miejsca={0} krok={5} krokDuzy={10} min={1} max={2000} onZmiana={(v) => onWpisz(i, zamien(i, { ...w, grubosc: v }))} onKoniec={onKoniec} />
                   </div>
                   <span className={`${css.wynik} ${wlasne.ciezar}`}>{zapis(ciezarWarstwy(w), 2)}</span>

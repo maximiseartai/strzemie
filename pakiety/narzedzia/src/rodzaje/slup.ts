@@ -8,12 +8,13 @@ import { pret } from '@strzemie/edycja/uklad';
 import { PRETY_PRZYKLADOWE, zastrzezenieSlupa } from '@strzemie/edycja/zastrzezenia';
 import { zapasSlupa, type DaneSlupa } from '@strzemie/silnik';
 import { zSlup } from '@strzemie/strop';
-import { ID_SLUPA, krokiSlupaUkladu, policzSlupUkladu, zElementSlup, zMaterial, type Uklad } from '@strzemie/uklady';
+import { ID_SLUPA, krokiSlupaUkladu, policzSlupUkladu, zElementSlup, zMaterial, type SlupUkladu, type Uklad } from '@strzemie/uklady';
 import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { informacja, liczba, nieLiczy, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { silyWPretach } from './sily-ramy.ts';
-import { jakoLiczba, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
+import { statecznoscSlupa } from './statecznosc.ts';
+import { jakoLiczba, jakoTekst, nieDodaje, type Edytor, type Statecznosc } from './typ.ts';
 import { cudze, zdanie, zUwag } from '../zdanie.ts';
 
 const SILY = ['N', 'H', 'Hbok', 'gora', 'dol', 'goraBok', 'dolBok'] as const satisfies readonly (keyof SilyZestawu)[];
@@ -63,13 +64,18 @@ function silyZestawow({ zestawy }: Pick<DaneSlupa, 'zestawy'>, x: number | undef
   });
 }
 
-export function silySamegoSlupa(u: Uklad, x: number | undefined): Liczba[] {
-  const w = policzSlupUkladu(u, zSlupem(u, ID_SLUPA).e.id);
+function policzonySlup(u0: Uklad, idPreta: string): SlupUkladu {
+  const { u, e } = zSlupem(u0, idPreta);
+  const w = policzSlupUkladu(u, e.id);
 
   if (!w.ok) throw new BladNarzedzia(zUwag(w.uwagi));
 
-  return silyZestawow(w.dane, x);
+  return w;
 }
+
+export const silySamegoSlupa = (u: Uklad, x: number | undefined): Liczba[] => silyZestawow(policzonySlup(u, ID_SLUPA).dane, x);
+
+export const statecznoscPreta = (u: Uklad, idPreta: string): Statecznosc => statecznoscSlupa(policzonySlup(u, idPreta));
 
 export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
   co: 'słup',
@@ -77,6 +83,7 @@ export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
   czesci: (u) => (sam ? u.przypadki.map((p, nr) => ({ id: String(nr), co: `zestaw sił ${p.nazwa}` })) : []),
   rachunek: (u) => rachunekSlupa(u, idPreta),
   sily: (u, x) => (sam ? silySamegoSlupa(u, x) : silyWPretach(u, idPreta, x)),
+  statecznosc: (u) => statecznoscPreta(u, idPreta),
   ustaw: (u, kroki, wartosc, gdzie) => {
     const [a, b, c] = kroki;
 

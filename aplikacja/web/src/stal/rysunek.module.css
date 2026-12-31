@@ -1,0 +1,67 @@
+.rysunek {
+  position: relative;
+  height: 100%;
+  container-type: size;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.plotno,
+.nakladka {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.nakladka {
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.linia {
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+.kreska {
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.wymiar {
+  fill: var(--tekst);
+  paint-order: stroke;
+  stroke: var(--tlo);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.poleBelki {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+}
+.miejsce {
+  fill: var(--chwyt);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--tlo);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+g:not(:hover, :focus-visible, [data-chwycony]) > .miejsce[data-ciasno] {
+  visibility: hidden;
+}
+.coWidac {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--odstep-kontrolki);
+  padding: var(--odstep-kontrolki) var(--brzeg);
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+  pointer-events: none;
+}
+.coWidac button {
+  pointer-events: auto;
+}

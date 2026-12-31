@@ -7,6 +7,7 @@ import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, usunElement, type NowyEleme
 import {
   bezPretow, bilans, ciezarPodlogi, ileSztuk, jednaLiczba, kluczSztuki, maPierwszeZbrojenie, nazwaElementu, policzSily, projektZSilami, przelicz, rzutTeczki, silySztuki, sprawdzElement, ukladSlupa, ustawGrubosc, zalozeniaTeczki, zeStropu, zPodloga, zRzutem, zSlup, zStopa, type Element, type Sily, type Teczka, type WynikElementu,
 } from '@strzemie/strop';
+import { ID_SLUPA, type Uklad } from '@strzemie/uklady';
 import { z } from 'zod';
 import { jestSurowe, przyjmij, ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
@@ -14,7 +15,7 @@ import { opisPretow, przykladoweZbrojenie } from '@strzemie/edycja/slup';
 import { informacja, liczba, nieLiczy, zaokraglij, wTekscie, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, pretyBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
 import { zWarstwyPodlogi } from './schematy.ts';
-import { silySamegoSlupa } from './slup.ts';
+import { silySamegoSlupa, statecznoscPreta } from './slup.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
 import { cudze, idy, zdanie } from '../zdanie.ts';
 
@@ -253,6 +254,15 @@ function belkaZSilami(t: Teczka, e: Extract<Element, { rodzaj: 'belka' }>): Proj
   return (s && projektZSilami(t, s)) ?? e.projekt;
 }
 
+function najgorszySlup(t: Teczka, e: Extract<Element, { rodzaj: 'slup' }>): Uklad {
+  const sily = policzSily(t);
+  const s = silySztuki(sily, e.id, najgorszaSztuka(t, sily, e));
+
+  if (!s) throw new BladNarzedzia(zdanie`Na tym słupie nic nie stoi.`);
+
+  return ukladSlupa(t, s, przykladoweZbrojenie(e.slup.przekroj));
+}
+
 export const edytorElementu = (id: string): Edytor<Teczka> => {
   const podmien = (t: Teczka, e: Element): Teczka => ({ ...t, elementy: t.elementy.map((q) => (q.id === id ? e : q)) });
 
@@ -337,13 +347,14 @@ export const edytorElementu = (id: string): Edytor<Teczka> => {
     sily: (t, x) => {
       const e = elementStropu(t, id);
 
-      if (e.rodzaj !== 'slup') return null;
-      const sily = policzSily(t);
-      const s = silySztuki(sily, id, najgorszaSztuka(t, sily, e));
+      return e.rodzaj === 'slup' ? silySamegoSlupa(najgorszySlup(t, e), x) : null;
+    },
+    statecznosc: (t) => {
+      const e = elementStropu(t, id);
 
-      if (!s) throw new BladNarzedzia(zdanie`Na tym słupie nic nie stoi.`);
+      if (e.rodzaj !== 'slup') throw new BladNarzedzia(zdanie`Stateczność liczy się dla słupa. Wybierz element, który jest słupem.`);
 
-      return silySamegoSlupa(ukladSlupa(t, s, przykladoweZbrojenie(e.slup.przekroj)), x);
+      return statecznoscPreta(najgorszySlup(t, e), ID_SLUPA);
     },
     belka: (t) => {
       const e = elementStropu(t, id);

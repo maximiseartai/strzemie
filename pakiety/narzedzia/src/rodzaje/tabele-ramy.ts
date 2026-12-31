@@ -1,4 +1,4 @@
-import { obwiednie, type RamaNaEkranie } from '@strzemie/edycja/obwiednia';
+import { obwiednie, type Pokaz, type RamaNaEkranie } from '@strzemie/edycja/obwiednia';
 import { tabeleKonstrukcji, type IdTabeli, type TabelaKonstrukcji } from '@strzemie/edycja/tabele-ramy';
 import { schematy } from '@strzemie/edycja/schematy';
 import { stanTeraz, type Uklad } from '@strzemie/uklady';
@@ -29,12 +29,13 @@ export interface TabelaZeZdaniami {
 
 const NAJWIECEJ_WIERSZY = 50;
 
-interface ZeZrodlem {
+export interface ZeZrodlem {
   readonly rama: RamaNaEkranie;
+  readonly co: Pokaz;
   readonly zrodlo: string;
 }
 
-function naEkranie(u: Uklad, schemat: string | undefined): ZeZrodlem {
+export function naEkranie(u: Uklad, schemat: string | undefined): ZeZrodlem {
   const { w } = policzonyUklad(u);
 
   if (schemat !== undefined) {
@@ -42,12 +43,12 @@ function naEkranie(u: Uklad, schemat: string | undefined): ZeZrodlem {
 
     if (!wybrany) throw new BladNarzedzia(zdanie`Nie ma schematu ${cudze(schemat)}. Są: ${idy(u.przypadki.map((p) => p.id))}.`);
 
-    return { rama: { policzony: w, teraz: w.stany[u.przypadki.indexOf(wybrany.p)]! }, zrodlo: `sam schemat ${wybrany.symbol}, bez współczynników` };
+    return { rama: { policzony: w, teraz: w.stany[u.przypadki.indexOf(wybrany.p)]! }, co: { schemat: wybrany.p.id }, zrodlo: `sam schemat ${wybrany.symbol}, bez współczynników` };
   }
 
   const obwiednia = u.obwiednia ? obwiednie(u, 'sgn') : null;
 
-  return { rama: { policzony: w, teraz: stanTeraz(w), ...(obwiednia && { obwiednia }) }, zrodlo: BEZ_WSPOLCZYNNIKOW };
+  return { rama: { policzony: w, teraz: stanTeraz(w), ...(obwiednia && { obwiednia }) }, co: obwiednia ? 'obwiednia' : 'razem', zrodlo: BEZ_WSPOLCZYNNIKOW };
 }
 
 interface Znaleziona {

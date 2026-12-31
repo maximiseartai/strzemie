@@ -14,7 +14,7 @@ import { PoleNarzedzia } from './Pola.tsx';
 import { RysunekRuchu } from './RuchRamy.tsx';
 import css from './ruch.module.css';
 import { GATUNKI_PROFILI, rysowanie, ustaw, useRysowanie } from './stan.ts';
-import { policzWyboczenie } from './wyboczenie.ts';
+import { policzWyboczenie } from '@strzemie/edycja/wyboczenie';
 import type { Obliczona } from './wynik.ts';
 
 const OPCJE_GATUNKU = GATUNKI_PROFILI.map((g) => ({ wartosc: g, etykieta: `S${g}` }));

@@ -43,6 +43,7 @@ const NAZWY = {
   rdzenOdStalych: ['rdzeń tylko od stałych'], wsporniki: ['sposób liczenia wsporników'], 'opcje.przekroj': ['przekrój do zginania'], 'opcje.ramie': ['ramię sił jako część d', BEZ],
 
   podparcie: ['podparcie słupa'], wyboczenie: ['wyboczenie'], 'wyboczenie.bok': ['wyboczenie w szerokości przekroju'], l0: ['długość wyboczeniowa', 'm'], stezony: ['stężony'], droga: ['jak oddaje siły'], metoda: ['metoda'], imperfekcja: ['imperfekcja'], przyblizoneAB: ['przybliżone A i B'], udzialDlugotrwaly: ['udział obciążeń długotrwałych', BEZ], pelzanie: ['współczynnik pełzania', BEZ], wSwietle: ['wysokość w świetle', 'm'], sztywnoscRygli: ['udział sztywności zarysowanych rygli', BEZ],
+  rozpietosc: ['rozpiętość', 'm'], gatunek: ['gatunek stali'], trzyma: ['co trzyma górny pas'], gdzie: ['miejsca belek poprzecznych', 'm'], 'strop.rozstaw': ['rozstaw belek', 'm'], obciazenieNa: ['na czym leży obciążenie'],
   grubosc: ['grubość', 'mm'], narozaMogaSieUniesc: ['naroża mogą się unieść'], kratownica: ['pręt kratownicy'], skladanie: ['składanie sił'], nr: ['która sztuka', BEZ],
 
   gammaC: ['γ_C', BEZ], gammaS: ['γ_S', BEZ], alfaCC: ['α_cc', BEZ], alfaCT: ['α_ct', BEZ], cotTheta: ['cot θ', BEZ], cotThetaMin: ['najmniejsze cot θ', BEZ], cotThetaMax: ['największe cot θ', BEZ], kombinacja: ['kombinacja'], gammaGsup: ['γ_G niekorzystne', BEZ], gammaGinf: ['γ_G korzystne', BEZ], gammaQ: ['γ_Q', BEZ], ksi: ['ξ', BEZ], szachownica: ['przęsła na zmianę'], wMax: ['graniczna rysa', 'mm'], ugiecieGraniczne: ['graniczne ugięcie L/n', BEZ],

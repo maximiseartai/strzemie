@@ -6,6 +6,9 @@ import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzo
 import { ogladanySlup, opis } from '../src/slup/kadr.ts';
 import { slupStartowy } from '@strzemie/edycja/slup';
 import { wynikSlupa } from '../src/slup/wynik.ts';
+import { belkaStalowaNaStart, ustawKtoTrzyma, ustawRozpietoscBelki, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
+import { ogladanaBelka } from '../src/stal/kadr.ts';
+import { obrazBelki } from '../src/stal/obraz.ts';
 import { ogladanaStopa } from '../src/stopa/kadr.ts';
 import { startowaStopa } from '../src/stopa/model.ts';
 import { nowaSkala, obraz } from '../src/stopa/przestrzen.ts';
@@ -32,6 +35,14 @@ const stopa = (telefon: boolean) => {
   return ogladanaStopa(o, nowaSkala(o), telefon);
 };
 
+const belkaStalowa = (u = belkaStalowaNaStart()) => () => {
+  const w = wynikBelkiStalowej(u);
+
+  if (!w.ok) throw new Error('Belka stalowa z testu ma się policzyć.');
+
+  return ogladanaBelka(obrazBelki(u, w, true));
+};
+
 const narysowanyStrop = (rozsuniecie: number): Czesc[] => {
   const sily = policzSily(stropHali());
 
@@ -51,4 +62,5 @@ sprawdzWlasnosci({
   'strop złożony': { utworz: (telefon) => ogladanyStrop(stropHali(), false, telefon, 0)!.rzecz, narysowane: narysowanyStrop(0) },
   'rzut stropu': { utworz: (telefon) => ogladanyStrop(stropHali(), true, telefon, 0)!.rzecz },
   stopa: { utworz: stopa }, słup: { utworz: slup },
+  'belka stalowa': { utworz: belkaStalowa(), zmieniona: belkaStalowa(ustawKtoTrzyma(ustawRozpietoscBelki(belkaStalowaNaStart(), 9), 'plyta')) },
 });

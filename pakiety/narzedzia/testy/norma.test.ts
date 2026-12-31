@@ -7,9 +7,11 @@ const ZNAKI: readonly string[] = Object.values(NORMY).map((n) => n.znak);
 
 const ZELBET = 'PN-EN 1992-1-1:2008';
 
+const STAL = 'PN-EN 1993-1-1:2006';
+
 const GRUNT = 'PN-EN 1997-1:2008';
 
-const Z_NORMA = [['belka', [ZELBET]], ['slup', [ZELBET]], ['stopa', [ZELBET, GRUNT]], ['strop', [ZELBET]]] as const satisfies readonly (readonly [RodzajNowego, readonly string[]])[];
+const Z_NORMA = [['belka', [ZELBET]], ['belka_stalowa', [STAL]], ['slup', [ZELBET]], ['stopa', [ZELBET, GRUNT]], ['strop', [ZELBET]]] as const satisfies readonly (readonly [RodzajNowego, readonly string[]])[];
 
 describe.each(Z_NORMA)('%s: norma z wydaniem', (rodzaj, normy) => {
   it('stoi przy każdym warunku i kroku, a wycofana mówi, do kiedy wolno ją stosować', async () => {
@@ -17,7 +19,8 @@ describe.each(Z_NORMA)('%s: norma z wydaniem', (rodzaj, normy) => {
     const { warunki, normy: statusy } = await k.wolaj('policz', { pytanie: { o: 'warunki' } });
     expect(new Set(warunki!.filter((w) => ZNAKI.includes(w.norma)).map((w) => w.norma))).toEqual(new Set(normy));
     expect(warunki!.filter((w) => w.norma === 'źródło nieznane').map((w) => w.zrodlo)).toEqual([]);
-    expect(statusy).toEqual([expect.stringMatching(/^PN-EN 1992-1-1:2008: wycofana .*dopuszczalna do/)]);
+    expect(statusy).toEqual([expect.stringMatching(/: wycofana .*dopuszczalna do/)]);
+    expect(statusy![0]!.startsWith(normy[0])).toBe(true);
 
     for (const { zrodlo } of warunki!.slice(0, 3)) {
       const { kroki } = await k.wolaj('policz', { pytanie: { o: 'kroki', zrodlo } });

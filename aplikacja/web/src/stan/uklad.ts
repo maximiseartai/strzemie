@@ -197,6 +197,8 @@ export function stopaNaEkranie({ uklad, pret, slup, stopa }: Pick<StanUkladu, 'u
   return (jestSamaStopa(uklad) ? stopy[0] : stopy.find((e) => e.wezel === stopa))?.id ?? null;
 }
 
+export { jestSamaBelkaStalowa } from '@strzemie/edycja/rodzaj-ukladu';
+
 export const jestSamaStopa = ({ prety, obwiednia, elementy }: Pick<Uklad, 'prety' | 'obwiednia' | 'elementy'>): boolean => prety.length === 1 && !obwiednia && elementy?.some((e) => e.rodzaj === 'stopa') === true;
 export const pokazStope = (stopa: string | null): void => useUklad.setState({ stopa, slup: null, gest: null });
 

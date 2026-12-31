@@ -1,5 +1,5 @@
 import { jestLiczba, type Json, type PolaJson } from '@strzemie/edycja/json';
-import type { Projekt, WynikAnalizy } from '@strzemie/silnik';
+import type { Krok, Projekt, WynikAnalizy } from '@strzemie/silnik';
 import type { Liczba, Rachunek } from '../wspolne.ts';
 import type { Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
@@ -20,6 +20,12 @@ export interface Dodane<D> {
   readonly id: string;
 }
 
+export interface Statecznosc {
+  readonly liczby: Liczba[];
+  readonly zdania: string[];
+  readonly kroki?: readonly Krok[];
+}
+
 export interface Edytor<D> {
   co: string;
   dane(d: D): PolaJson;
@@ -33,6 +39,7 @@ export interface Edytor<D> {
   popraw?(d: D, nr: number): D;
   belka?(d: D): Belka;
   sily?(d: D, x: number | undefined): Liczba[] | null;
+  statecznosc?(d: D): Statecznosc;
 }
 
 export const nieDodaje = (co: string, umie: readonly string[]) => (rodzaj: string): never => {

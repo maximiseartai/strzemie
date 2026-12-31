@@ -4,7 +4,7 @@ import { NAZWA_NOWEGO } from '@strzemie/edycja/polaczenia';
 import { PODPARCIA } from '@strzemie/edycja/slup';
 import { KIERUNKI } from '@strzemie/edycja/uklad';
 import { zTeczka } from '@strzemie/strop';
-import { zElementSlup, zElementStopa, zObciazenieUkladu, zUklad, zUstawieniaKlimatu } from '@strzemie/uklady';
+import { zElementBelkaStalowa, zElementSlup, zElementStopa, zObciazenieUkladu, zUklad, zUstawieniaKlimatu } from '@strzemie/uklady';
 import { z } from 'zod';
 
 const klucze = <T extends string, W>(o: Record<T, W>): [T, ...T[]] => Object.keys(o) as [T, ...T[]];
@@ -71,7 +71,11 @@ const [, linioweRamy] = zObciazenieUkladu.options;
 
 const bezStropuWObciazeniu = [linioweRamy.omit({ zeStropu: true }), ...zObciazenieUkladu.options.filter((o) => o !== linioweRamy)];
 
-const polaStropu = Object.fromEntries(Object.entries(zStropRygla.omit({ id: true }).shape).map(([k, v]) => [`stropy.<id>.${k}`, v]));
+const poleStropu = { ...zStropRygla.omit({ id: true }).shape, uzytkowanie: zStropRygla.shape.uzytkowanie.describe('ustawia też q z normy') };
+
+const polaStropu = Object.fromEntries(Object.entries(poleStropu).map(([k, v]) => [`stropy.<id>.${k}`, v]));
+
+const { rozklad: _, ...poleStropuBelki } = poleStropu;
 
 const zNowyStrop = zStropRygla.omit({ id: true, rozklad: true }).partial().extend({ rygle: z.array(z.string()).min(1).describe('na których leży'), szerokosc: z.number().positive().optional().describe('pasma, z którego rygiel zbiera, czyli zwykle rozstaw ram') }).strict().describe('warstwy w kN/m² dają obciążenie rygla w kN/m; czego nie podasz, jest takie jak na ekranie');
 
@@ -81,7 +85,7 @@ const zRuch = zObciazenieUkladu.options.find((o) => o.shape.rodzaj.value === 'os
 
 const zWlasnyMaterial = z.strictObject({ E: z.number().positive().optional().describe('samo E zmienia też G w tym samym stosunku'), G: z.number().positive().optional(), alfaT: z.number().nonnegative().optional(), ciezar: z.number().nonnegative().optional() });
 
-export const RODZAJE_OPISU = ['belka', 'konstrukcja', 'słup', 'stopa', 'strop', 'ściana', 'płyta'] as const;
+export const RODZAJE_OPISU = ['belka', 'belka stalowa', 'konstrukcja', 'słup', 'stopa', 'strop', 'ściana', 'płyta'] as const;
 
 export type RodzajOpisu = (typeof RODZAJE_OPISU)[number];
 
@@ -102,6 +106,16 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
       { co: 'dodaj', rodzaj: 'obciazenie', dane: { rodzaj: 'liniowe', nazwa: 'Użytkowe', dzialanie: 'A', q1: 4, q2: 4 } },
       { co: 'dodaj', rodzaj: 'prety', dane: { polozenie: 'dol', liczba: 3, srednica: 20 } },
     ],
+  },
+  'belka stalowa': {
+    schemat: zElementBelkaStalowa.pick({ gatunek: true, obciazenieNa: true, metoda: true, ugiecieGraniczne: true }),
+    wlasnePola: z.object({
+      rozpietosc: m('od 1 do 30'), profil: z.string().describe('IPE, HEA albo HEB, np. IPE 300; najlżejszy podaje dobierz'),
+      'gornyPas.trzyma': z.enum(['nikt', 'belki', 'plyta']).describe('co nie daje mu uciec w bok; belki = jedna w środku'), 'gornyPas.gdzie': z.union([z.array(z.number()), z.number().int()]).describe('miejsca belek poprzecznych od lewej podpory albo ich liczba, wtedy stoją równo'),
+      'strop.rozstaw': m('z tego pasa belka zbiera obciążenie'), ...Object.fromEntries(Object.entries(poleStropuBelki).map(([k, v]) => [`strop.${k}`, v])),
+    }),
+    dodawane: {},
+    przyklady: [{ co: 'ustaw', gdzie: 'rozpietosc', wartosc: 7.5 }, { co: 'ustaw', gdzie: 'gornyPas.gdzie', wartosc: [2.5, 5] }, { co: 'ustaw', gdzie: 'strop.rozstaw', wartosc: 3 }],
   },
   konstrukcja: {
     schemat: z.object({ materialy: zUklad.shape.materialy, obciazenia: z.array(z.union(bezStropuWObciazeniu)) }),

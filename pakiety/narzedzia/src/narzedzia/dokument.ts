@@ -109,7 +109,7 @@ export const dokument = narzedzie({
     })();
 
     const nowa = zrobione(await okno.wykonaj(polecenie, otoczenie));
-    const m = await czytaj(otoczenie, { wersja, takzeBelkaStartowa: true });
+    const m = await czytaj(otoczenie, { wersja, takzeBelkaStartowa: true, takzePusty: true });
 
     if (m.wersja !== nowa) uwagi.push(ZMIENIL_TUZ_PO);
 

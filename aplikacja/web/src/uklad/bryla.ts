@@ -1,7 +1,7 @@
 /** Pręty jako bryły, wygięte razem i pokolorowane tym, jak pracują. Kamera, siatka i podpisy należą do rysunku, tutaj są tylko pręty i cokoły. */
 import { zapamietajRysunek } from '../scena/plotna.ts';
 import {
-  BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, HemisphereLight, Matrix4, Mesh, MeshLambertMaterial, OrthographicCamera, Scene, ShapeUtils, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
+  BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, HemisphereLight, type LineSegments, Matrix4, Mesh, MeshLambertMaterial, OrthographicCamera, Scene, ShapeUtils, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { geometriaPrzekroju, type Przekroj } from '@strzemie/silnik';
 import { osiePreta, wiersz, type Pret, type PrzekrojUkladu, type Uklad } from '@strzemie/uklady';
@@ -159,12 +159,24 @@ export function wstaw(m: Mesh, b: Bufor): void {
   m.geometry = new BufferGeometry();
   m.geometry.setAttribute('position', new BufferAttribute(Float32Array.from(b.miejsca), 3));
   m.geometry.setAttribute('color', new BufferAttribute(Float32Array.from(b.kolory), 3));
-  m.geometry.computeVertexNormals();
+
+  if (b.normalne) m.geometry.setAttribute('normal', new BufferAttribute(Float32Array.from(b.normalne), 3));
+  else m.geometry.computeVertexNormals();
 }
+
+export function wstawLinie(l: LineSegments, { miejsca, kolory }: Bufor): void {
+  l.geometry.dispose();
+  l.geometry = new BufferGeometry();
+  l.geometry.setAttribute('position', new BufferAttribute(Float32Array.from(miejsca), 3));
+  l.geometry.setAttribute('color', new BufferAttribute(Float32Array.from(kolory), 3));
+}
+
+export const wypelnij = (brzeg: readonly (readonly [number, number])[]): Trojka[] => ShapeUtils.triangulateShape(brzeg.map(([x, y]) => new Vector2(x, y)), []) as Trojka[];
 
 export interface Bufor {
   miejsca: number[];
   kolory: number[];
+  normalne?: number[];
 }
 export const nowyBufor = (): Bufor => ({ miejsca: [], kolory: [] });
 export type Trojka = [number, number, number];
@@ -225,7 +237,7 @@ function pretDo(b: Bufor, u: Uklad, p: Pret, s: PrzekrojUkladu, { przesuniecie, 
       trojkat(b, r[j]!, q[n]!, q[j]!, kr, kq, kq);
     }
   }
-  const denko = ShapeUtils.triangulateShape(o.map(([x, y]) => new Vector2(x, y)), []);
+  const denko = wypelnij(o);
   for (const i of [0, pierscienie.length - 1]) for (const [x, y, z] of denko) trojkat(b, pierscienie[i]![x!]!, pierscienie[i]![y!]!, pierscienie[i]![z!]!, barwyMiejsc[i]!, barwyMiejsc[i]!, barwyMiejsc[i]!);
 }
 

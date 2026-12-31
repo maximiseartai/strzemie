@@ -6,7 +6,7 @@ import { PIERWSZA } from '../src/kamera/rzut.ts';
 import { uporzadkuj } from '@strzemie/edycja/uklad';
 import { obwiednie } from '../src/uklad/obwiednia.ts';
 import { CZESCI_RUCHU, rownomiernie, sciezkaRuchu } from '../src/uklad/RuchRamy.tsx';
-import { policzWyboczenie, razySlownie, wierszeWyboczenia, zalozeniaWyboczenia, zdanieDrugiegoRzedu, zdanieKratownicy, zdanieWyboczenia } from '../src/uklad/wyboczenie.ts';
+import { policzWyboczenie, razySlownie, wierszeWyboczenia, zalozeniaWyboczenia, zdanieDrugiegoRzedu, zdanieKratownicy, zdanieWyboczenia } from '@strzemie/edycja/wyboczenie';
 import { jestObliczona, widziany, wynikRamy } from '../src/uklad/wynik.ts';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 

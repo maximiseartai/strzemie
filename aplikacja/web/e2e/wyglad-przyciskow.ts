@@ -12,6 +12,15 @@ function porownajWygladZDzialaniem(): string[] {
   const tloStrony = getComputedStyle(document.body).backgroundColor;
 
   const wyglad = {
+    obcina(el: Element): Element | null {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const { overflowX } = getComputedStyle(p);
+
+        if (overflowX !== 'visible') return overflowX === 'hidden' || overflowX === 'clip' ? p : null;
+      }
+
+      return null;
+    },
     widac(el: Element): boolean {
       const { width, height } = el.getBoundingClientRect();
 
@@ -73,6 +82,16 @@ function porownajWygladZDzialaniem(): string[] {
     if (s.cursor === 'pointer' && !przyciskWWierszu) bledy.add(`ma kursor przycisku, a nic nie robi: ${gdzie(el)}`);
 
     if (wyglad.podkreslony(el)) bledy.add(`podkreślone jak odnośnik, a nic nie robi: ${gdzie(el)}`);
+  }
+
+  for (const pole of korzen.querySelectorAll<HTMLInputElement>('input[aria-roledescription="Number field"]')) {
+    if (wyglad.widac(pole) && pole.scrollWidth > pole.clientWidth + 1) bledy.add(`liczba nie mieści się w polu: „${pole.value}”, ${pole.clientWidth} z ${pole.scrollWidth} px`);
+  }
+
+  for (const kawalek of korzen.querySelectorAll('.katex-html .base')) {
+    const ramy = kawalek.checkVisibility({ visibilityProperty: true }) ? wyglad.obcina(kawalek) : null;
+
+    if (ramy && kawalek.getBoundingClientRect().right > ramy.getBoundingClientRect().right + 1) bledy.add(`wzór jest ucięty: ${(kawalek.closest('.katex')?.querySelector('annotation')?.textContent ?? '').slice(0, 60)}`);
   }
 
   const zakladki = document.querySelector('nav[aria-label="Widok"]');

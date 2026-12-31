@@ -1,5 +1,6 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { dobierzPretyStopy, dobierzStope, dobierzZbrojenie, type DaneStopy, type Projekt } from '@strzemie/silnik';
+import { najlzejszyProfil, ustawProfilBelki, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import { opisPretow, zmienZbrojenie, zSlupem } from '@strzemie/edycja/slup';
 import { modelStopy, wysokosc } from '@strzemie/edycja/stopa';
 import { naProjekt } from '@strzemie/edycja/znajdz/projekt';
@@ -115,6 +116,29 @@ function stopa(u: Uklad, czego: CoDobrac, wezel: string | null): Propozycja[] {
   return [{ tresc: po, ...(wezel !== null && { doInnej: (t: Tresc) => (jestUkladem(t) ? wstaw(t) : t) }), opis: `${podstawa!.L} × ${podstawa!.B} m, wysokość ${wysokosc(stopaZ(po).stopa)} m`, zmiany: [`Zbrojenie ${JSON.stringify(bryla.zbrojenie)}.`], liczby: [] }];
 }
 
+function profilBelkiStalowej(u: Uklad, czego: CoDobrac): Propozycja[] {
+  if (czego === 'zbrojenie') throw new BladNarzedzia(zdanie`Belka stalowa nie ma zbrojenia. Profil dobiera czego: wymiary.`);
+  const b = wynikBelkiStalowej(u);
+
+  if (!b.ok) throw new BladNarzedzia(zUwag(b.uwagi));
+  const { wybrany } = najlzejszyProfil(b);
+
+  if (!wybrany) throw new BladNarzedzia(zdanie`Nie wystarczy żaden IPE, HEA ani HEB. Skróć belkę, zmniejsz rozstaw albo przytrzymaj górny pas.`);
+  const { nazwa } = wybrany.przekroj;
+
+  if (nazwa === b.belka.przekroj.nazwa) throw new BladNarzedzia(zdanie`${cudze(nazwa)} jest już najlżejszym profilem, który wystarczy.`);
+  const { decyduje } = wybrany;
+  const wstaw = (t: Tresc): Tresc => (jestUkladem(t) ? ustawProfilBelki(t, nazwa) : t);
+
+  return [{
+    tresc: wstaw(u), doInnej: wstaw, opis: nazwa, zmiany: ['Najlżejszy z IPE, HEA i HEB, który spełnia wszystkie warunki.'],
+    liczby: [
+      liczba(`ciężar belki, teraz ${b.belka.przekroj.nazwa}`, b.obciazenie.ciezarBelkiKNm, 'kN/m', 'przekrój z tablic'), liczba(`ciężar belki po zmianie na ${nazwa}`, wybrany.obciazenie.ciezarBelkiKNm, 'kN/m', 'przekrój z tablic'),
+      ...(decyduje ? [liczba('najbliżej granicy', decyduje.wytezenie, '', decyduje.nazwa)] : []),
+    ],
+  }];
+}
+
 export function policzPropozycje(t: Tresc, element: string | undefined, czego: CoDobrac, granice: GraniceSzukania): Propozycja[] {
   const c = cel(t, element);
 
@@ -131,6 +155,8 @@ export function policzPropozycje(t: Tresc, element: string | undefined, czego: C
   }
 
   if (jestUkladem(t)) {
+    if (c.rodzaj === 'belka stalowa') return profilBelkiStalowej(t, czego);
+
     if (c.rodzaj === 'stopa') return stopa(t, czego, null);
     const pod = element === undefined ? undefined : stopaRamy(t, element);
 

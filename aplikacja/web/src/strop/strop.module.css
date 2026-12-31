@@ -63,6 +63,13 @@
   width: 100%;
 }
 /* Ciężary warstw stoją w kolumnie, także ten, który się wpisuje. */
+.grubosc {
+  flex-shrink: 0;
+  width: 5rem;
+}
+.grubosc > :first-child {
+  width: 100%;
+}
 .ciezar,
 .ciezarWpisany {
   width: calc((var(--pole) - var(--odstep-kontrolki)) / 2);
