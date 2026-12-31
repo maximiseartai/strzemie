@@ -409,7 +409,11 @@ function silyGraniczne(p: PrzekrojUkosny, m: MaterialyGraniczne, { cos, sin, vMi
     let f: number;
     if (eps >= 0) f = As * Math.min(Es * eps, fyd);
     else if (!trzymany) continue;
-    else f = As * ((-eps >= epsC2 ? fcd : fcd * (1 - (1 + eps / epsC2) ** n)) - Math.min(-Es * eps, fydSciskania));
+    else {
+      const u = Math.max(0, 1 + eps / epsC2);
+
+      f = As * (fcd * (1 - (n === 2 ? u * u : u ** n)) - Math.min(-Es * eps, fydSciskania));
+    }
     F += f;
     Sy += f * y;
     Sz += f * z;
