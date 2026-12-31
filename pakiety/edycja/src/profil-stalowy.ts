@@ -1,4 +1,4 @@
-import { konturyKlocka, PROFILE, profileSerii, przekrojKlockow, skrecanieKlockow, type IdSerii, type Klocek } from '@strzemie/silnik';
+import { konturyKlocka, profil, PROFILE, profileSerii, przekrojKlockow, skrecanieKlockow, type IdSerii, type Klocek } from '@strzemie/silnik';
 import type { PrzekrojUkladu, Uklad } from '@strzemie/uklady';
 
 export const SERIE_PRETOW = ['IPE', 'HEA', 'HEB', 'IPN', 'UPE', 'UPN', 'RK', 'RP', 'RO'] as const satisfies readonly IdSerii[];
@@ -38,7 +38,7 @@ function policz(nazwa: string): ProfilPreta {
   };
 }
 
-function profil(nazwa: string): ProfilPreta {
+function profilPreta(nazwa: string): ProfilPreta {
   const jest = policzone.get(nazwa) ?? policz(nazwa);
 
   policzone.set(nazwa, jest);
@@ -46,11 +46,11 @@ function profil(nazwa: string): ProfilPreta {
   return jest;
 }
 
-export const przekrojProfilu = (nazwa: string): Wlasny => profil(nazwa).przekroj;
+export const przekrojProfilu = (nazwa: string): Wlasny => profilPreta(nazwa).przekroj;
 
 export const jestProfilem = (s: PrzekrojUkladu | undefined): s is Wlasny & { nazwa: string } => s?.rodzaj === 'wlasny' && s.nazwa !== undefined && PROFILE.has(s.nazwa);
 
-export const obrysProfilu = (s: PrzekrojUkladu): [number, number][] | null => (jestProfilem(s) ? profil(s.nazwa).obrys : null);
+export const obrysProfilu = (s: PrzekrojUkladu): [number, number][] | null => (jestProfilem(s) ? profilPreta(s.nazwa).obrys : null);
 
 export function wspolnyProfil(u: Uklad): string | null {
   const [pierwszy, ...reszta] = new Set(u.prety.map((p) => p.przekroj));
@@ -59,10 +59,10 @@ export function wspolnyProfil(u: Uklad): string | null {
   return reszta.length === 0 && jestProfilem(s) ? s.nazwa : null;
 }
 
-export const seriaProfilu = (nazwa: string): IdSerii => PROFILE.get(nazwa)!.seria;
+export const seriaProfilu = (nazwa: string): IdSerii => profil(nazwa).seria;
 
 export function najblizszyWSerii(nazwa: string, seria: IdSerii): string {
-  const wysokosc = PROFILE.get(nazwa)!.wymiary[0]!;
+  const { h } = profil(nazwa).wymiary;
 
-  return profileSerii(seria).reduce((a, b) => (Math.abs(b.wymiary[0]! - wysokosc) < Math.abs(a.wymiary[0]! - wysokosc) ? b : a)).nazwa;
+  return profileSerii(seria).reduce((a, b) => (Math.abs(b.wymiary.h - h) < Math.abs(a.wymiary.h - h) ? b : a)).nazwa;
 }

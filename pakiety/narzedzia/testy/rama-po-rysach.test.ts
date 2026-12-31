@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { rygielRamy } from '@strzemie/edycja/rygiel';
+import { rygielRamy, silyZRamy } from '@strzemie/edycja/rygiel';
 import { ugiecieRygla } from '@strzemie/edycja/ugiecie-rygla';
-import { analizuj, sladObliczen, ugieciaPoLatach, type Przypadek } from '@strzemie/silnik';
+import { sladObliczen, ugieciaPoLatach, type Przypadek } from '@strzemie/silnik';
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { wymagane } from '@strzemie/silnik/wspolne';
 import { describe, expect, it } from 'vitest';
@@ -28,10 +28,14 @@ const porownane = odczytany.dane.flatMap(({ ziarno, ugiecieMm }) => {
 
   return Object.entries(ugiecieMm).map(([id, wzorzecMm]) => {
     const { mm, granicaMm } = wymagane(ugiecieRygla(u, id), `ugięcie: ${id}`);
-    const rygiel = rygielRamy(u, id);
-    const sprezyste = wymagane(rygiel.sily(rygiel.poczatek), 'siły').map(bezRys);
+    const { poczatek } = rygielRamy(u, id);
+    const sily = silyZRamy(u, id, poczatek);
 
-    return { opis: `rama ${ziarno}, ${id}`, wzorzecMm, mm, granicaMm, zMomentowBezRysMm: wymagane(ugieciaPoLatach(rygiel.poczatek, sprezyste)?.[0], 'ugięcie').mm };
+    if (!sily.ok) throw new Error(`${id} nie ma sił.`);
+
+    const sprezyste = sily.przypadki.map(bezRys);
+
+    return { opis: `rama ${ziarno}, ${id}`, wzorzecMm, mm, granicaMm, zMomentowBezRysMm: wymagane(ugieciaPoLatach(poczatek, sprezyste)?.[0], 'ugięcie').mm };
   });
 });
 
@@ -57,8 +61,8 @@ describe('rama po zarysowaniu, 5.4(3), wobec niezależnego rachunku w Pythonie (
 
 describe('krok obliczeń', () => {
   it('przed krzywizną stoi moment po zarysowaniu, a krzywizna jest liczona z niego', () => {
-    const { poczatek, sily } = rygielRamy(ramaPodStalym(4), 'Rygiel A1');
-    const w = analizuj(poczatek, undefined, wymagane(sily(poczatek), 'siły'));
+    const { poczatek, policz } = rygielRamy(ramaPodStalym(4), 'Rygiel A1');
+    const w = policz(poczatek);
 
     if (!w.ok) throw new Error('Rygiel się nie policzył.');
 
@@ -76,8 +80,8 @@ describe('smukłość rygla, 7.4.2, tablica 7.4N', () => {
     ['jednonawowa: na żadnym końcu nie ma dalszego rygla', 4, 'Rygiel A1', '1,0'],
     ['dwunawowa: rygiel idzie dalej za jednym słupem', 1, 'Rygiel A1', '1,3'],
   ])('%s', (_, ziarno, id, K) => {
-    const { poczatek, sily } = rygielRamy(ramaPodStalym(ziarno), id);
-    const w = analizuj(poczatek, undefined, wymagane(sily(poczatek), 'siły'));
+    const { poczatek, policz } = rygielRamy(ramaPodStalym(ziarno), id);
+    const w = policz(poczatek);
 
     if (!w.ok) throw new Error('Rygiel się nie policzył.');
 

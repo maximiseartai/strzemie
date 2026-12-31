@@ -114,14 +114,14 @@ export function policzPlyte(p: Plyta, { gestosc = 1 }: OpcjeObliczen = {}): Poli
 
     if (!blokuj || wklesle.has(w)) return;
 
-    if (Math.abs(Math.sin(kat - os[w]!)) < 1e-6) zablokowane[3 * w + 1] = 1;
+    if (Math.abs(Math.sin(kat - os[w]!)) < TA_SAMA_OS) zablokowane[3 * w + 1] = 1;
     else zablokowane[3 * w + 1] = zablokowane[3 * w + 2] = 1;
   };
 
   // Oś węzła należy do krawędzi, która blokuje w nim obrót. Sprężysta tylko korzysta z tego, co zostało. Podpora, na której płyta tylko leży,
   // obrotu nie blokuje: gdy płyta dotyka jej w jednym węźle, byłoby to utwierdzenie.
   for (const v of p.podpory) if (v.rodzaj !== 'slup' && v.ugiecie === 'zablokowany' && !trzymaSrednio(v)) {
-    for (const b of v.rodzaj === 'linia' ? siatka.linie.get(v.id)! : bokiKrawedzi(siatka, v)) for (const w of [b.a, b.b]) wzdluz(w, katBoku(siatka, b), !v.tylkoDociska);
+    for (const b of v.rodzaj === 'linia' ? siatka.linie.get(v.id)! : bokiKrawedzi(siatka, v)) for (const w of [b.a, b.b]) wzdluz(w, katPodpory(siatka, v, b), !v.tylkoDociska);
   }
 
   const trzymajSrednie = (udzial: ReadonlyMap<number, number>, k: number) => {
@@ -235,6 +235,17 @@ function uwagiOLukach(p: Plyta, poisson: number): Uwaga[] {
 
     return [{ poziom: 'ostrzezenie', pole, tresc: `Krawędzie układają się w koło o promieniu ${promien}, a liczą się jako proste, więc moment w środku wychodzi za mały. W kole od 1\u202fkN/m² jest tam ${M}. Zaznacz, czy brzeg to łuk.` }];
   });
+}
+
+const TA_SAMA_OS = 0.01;
+
+const katOdcinka = (a: Punkt, b: Punkt): number => Math.atan2(b.y - a.y, b.x - a.x);
+
+function katPodpory(siatka: Siatka, v: Exclude<PodporaPlyty, { rodzaj: 'slup' }>, bok: Bok): number {
+  if (v.rodzaj === 'linia') return katOdcinka(v.a, v.b);
+  const k = siatka.krawedzie.find((q) => q.id === v.krawedz);
+
+  return k && !k.kolo ? katOdcinka(k.a, k.b) : katBoku(siatka, bok);
 }
 
 const katBoku = ({ x, y }: Siatka, { a, b }: Bok): number => Math.atan2(y[b]! - y[a]!, x[b]! - x[a]!);

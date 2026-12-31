@@ -6,7 +6,7 @@ import { Segmenty, Wybor } from '../ui/index.tsx';
 import { MM, zlozArkusze, type Arkusze, type Czesc, type Format, type Rysunek } from './arkusz.ts';
 import { Kreski } from './Kreski.tsx';
 import { Obwiednia } from './Obwiednia.tsx';
-import { FORMATY, Kartka, OknoKartek, PodgladKartek } from './OknoKartek.tsx';
+import { FORMATY, Kartki, OknoKartek, PodgladKartek, type TrescKartki } from './OknoKartek.tsx';
 import { PrzekrojPretow, Widok } from './Rysunek.tsx';
 import { TabelaNaKartce } from './Tabela.tsx';
 import type { Przekroj } from './uklad.ts';
@@ -14,45 +14,58 @@ import css from './wydruk.module.css';
 
 type Ok = Extract<WynikAnalizy, { ok: true }>;
 
-interface Props {
-  wynik: Ok;
-  wykaz: Wykaz;
-  przekroje: readonly Przekroj[];
-  slupy: SlupyPodpor | undefined;
-  onZamknij: () => void;
+interface Belka {
+  readonly wynik: Ok;
+  readonly wykaz: Wykaz;
+  readonly przekroje: readonly Przekroj[];
+  readonly slupy: SlupyPodpor | undefined;
+}
+
+type Props = Belka & { readonly onZamknij: () => void };
+
+export interface UlozonaBelka {
+  readonly arkusze: Arkusze;
+  readonly kartki: readonly TrescKartki[];
+}
+
+interface WyborKartek {
+  readonly format: Format;
+  readonly skala?: number | null;
+  readonly obwiednia?: boolean;
+}
+
+export function kartkiBelki({ wynik, wykaz, przekroje, slupy }: Belka, { format, skala = null, obwiednia = true }: WyborKartek): UlozonaBelka {
+  const r = rozrysujPrety(wynik.model, wynik.analiza);
+  const arkusze = zlozArkusze(wynik.model, wykaz, przekroje, format, { skala, zObwiednia: obwiednia && r !== null });
+  const { nazwa, materialy: m, zbrojenie } = wynik.model.projekt;
+  const wspolne = { nazwa, opis: `Beton ${m.beton}, pręty ${m.stalPodluzna}, strzemiona ${m.stalStrzemion}, otulina ${zbrojenie.otulina} mm`, skale: `Belka 1:${arkusze.skalaWidoku}, przekroje 1:${arkusze.skalaPrzekrojow}` };
+
+  return { arkusze, kartki: arkusze.kartki.map((czesci) => ({ ...wspolne, tresc: czesci.map((c, k) => <CzescKartki key={k} c={c} arkusze={arkusze} wynik={wynik} r={r} wykaz={wykaz} przekroje={przekroje} slupy={slupy} />) })) };
 }
 
 export default function Wydruk({ onZamknij, ...props }: Props) {
   return <OknoKartek onZamknij={onZamknij}><Zawartosc {...props} /></OknoKartek>;
 }
 
-function Zawartosc({ wynik, wykaz, przekroje, slupy }: Omit<Props, 'onZamknij'>) {
+function Zawartosc({ wynik, wykaz, przekroje, slupy }: Belka) {
   const [format, ustawFormat] = useState<Format>('A4');
   const [skala, ustawSkale] = useState<number | null>(null);
   const [obwiednia, ustawObwiednie] = useState(true);
-  const r = useMemo(() => rozrysujPrety(wynik.model, wynik.analiza), [wynik]);
-  const arkusze = useMemo(() => zlozArkusze(wynik.model, wykaz, przekroje, format, { skala, zObwiednia: obwiednia && r !== null }), [wynik, wykaz, przekroje, format, skala, obwiednia, r]);
-  const { nazwa, materialy: m, zbrojenie } = wynik.model.projekt;
+  const maObwiednie = useMemo(() => rozrysujPrety(wynik.model, wynik.analiza) !== null, [wynik]);
+  const { arkusze, kartki } = useMemo(() => kartkiBelki({ wynik, wykaz, przekroje, slupy }, { format, skala, obwiednia }), [wynik, wykaz, przekroje, slupy, format, skala, obwiednia]);
 
   return (
     <PodgladKartek
-      tytul="Rozrysowanie prętów" nazwa={nazwa} format={format}
+      tytul="Rozrysowanie prętów" nazwa={wynik.model.projekt.nazwa} format={format}
       narzedzia={(
         <>
-          {r ? <Zaznacznik nazwa="Obwiednia" wartosc={arkusze.widok.obwiednia !== null} onZmiana={ustawObwiednie} /> : null}
+          {maObwiednie ? <Zaznacznik nazwa="Obwiednia" wartosc={arkusze.widok.obwiednia !== null} onZmiana={ustawObwiednie} /> : null}
           <div className={css.skala}><Wybor nazwa="Skala" wartosc={String(arkusze.skalaWidoku)} opcje={arkusze.skale.map((s) => ({ wartosc: String(s), etykieta: `1:${s}` }))} onZmiana={(s) => ustawSkale(Number(s))} /></div>
           <div className={css.formaty}><Segmenty nazwa="Kartka" wartosc={format} opcje={FORMATY} onZmiana={ustawFormat} /></div>
         </>
       )}
     >
-      {arkusze.kartki.map((czesci, i) => (
-        <Kartka
-          key={`${format}/${i}`} nazwa={nazwa} opis={`Beton ${m.beton}, pręty ${m.stalPodluzna}, strzemiona ${m.stalStrzemion}, otulina ${zbrojenie.otulina} mm`}
-          skale={`Belka 1:${arkusze.skalaWidoku}, przekroje 1:${arkusze.skalaPrzekrojow}`} format={format} nr={i + 1} ile={arkusze.kartki.length}
-        >
-          {czesci.map((c, k) => <CzescKartki key={k} c={c} arkusze={arkusze} wynik={wynik} r={r} wykaz={wykaz} przekroje={przekroje} slupy={slupy} />)}
-        </Kartka>
-      ))}
+      <Kartki kartki={kartki} format={format} />
     </PodgladKartek>
   );
 }

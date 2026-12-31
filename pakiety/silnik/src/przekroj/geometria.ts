@@ -5,6 +5,7 @@
  * Wszystko inne (pasma do całek, szerokość, obrys, charakterystyki) z tego wynika, więc obliczenia i rysunki 2D i 3D
  * nie mogą się rozejść.
  */
+import { ostatni, paryWKolo, trojkiWKolo, wymagane, type Niepusta } from '../krotki.ts';
 import type { Przekroj } from '../schemat.ts';
 import { rurySkrzynki, ruryOtwartego, rurySrodnika, ruryTrapezu, type PodzialNaRury } from './rury.ts';
 import { srodekScinania } from './srodek-scinania.ts';
@@ -77,7 +78,7 @@ export interface Geometria {
   pasma: readonly Pasmo[];
   /** Od spodu do góry. Sąsiednie pasy mogą mieć na styku różną szerokość. */
   pasy: readonly Pas[];
-  kawalki: readonly Kawalek[];
+  kawalki: Niepusta<Kawalek>;
   h: number;
   /** Najmniejsza szerokość środnika, w skrzynce suma ścianek. */
   bw: number;
@@ -102,7 +103,7 @@ export interface Geometria {
   obrys: readonly Punkt[];
   otwor: readonly Punkt[] | null;
   /** Jeden, a w skrzynce dwa. */
-  srodniki: readonly Srodnik[];
+  srodniki: Niepusta<Srodnik>;
   /** Puste dla prostokąta i trapezu. */
   polki: readonly Polka[];
   /** Dokładna szerokość betonu na wysokości `y`. Na skoku ta węższa, bo tam naprężenie styczne jest większe. */
@@ -120,9 +121,9 @@ export interface Geometria {
 
 /** To, co odróżnia kształty. Reszta `Geometria` jest wspólna. */
 interface Ksztalt {
-  kawalki: Kawalek[];
+  kawalki: Niepusta<Kawalek>;
   otwor: Punkt[] | null;
-  srodniki: Srodnik[];
+  srodniki: Niepusta<Srodnik>;
   polki: Polka[];
   rury: Geometria['rury'];
 }
@@ -187,29 +188,22 @@ function zSrodnikiem(h: number, bw: number, opis: Partial<Record<Strona, OpisPol
   const srodnik = wokol(0, bw);
   const dol = opis.dol;
   const gora = opis.gora;
-  const kawalki: Kawalek[] = [];
-  const dodaj = (y0: number, y1: number, a: Odcinek, b: Odcinek = a) => {
-    if (y1 > y0) kawalki.push(kawalek(y0, y1, a, b));
-  };
   const y1 = dol?.grubosc ?? 0;
   const y2 = y1 + (dol?.skos ?? 0);
   const y4 = h - (gora?.grubosc ?? 0);
   const y3 = y4 - (gora?.skos ?? 0);
-  if (dol) {
-    dodaj(0, y1, dol.zakres);
-    dodaj(y1, y2, dol.zakres, srodnik);
-  }
-  dodaj(y2, y3, srodnik);
-  if (gora) {
-    dodaj(y3, y4, srodnik, gora.zakres);
-    dodaj(y4, h, gora.zakres);
-  }
-  const polki = ([['dol', dol, 0, y2], ['gora', gora, y3, h]] as const).flatMap(([strona, o, od, dokad]): Polka[] =>
-    (o && o.b > bw ? [{ strona, y0: od, y1: dokad, grubosc: o.grubosc, b: o.b, wysiegi: o.wysiegi }] : []));
+
+  const [dolny, ...wyzsze] = [
+    ...(dol ? [kawalek(0, y1, dol.zakres), kawalek(y1, y2, dol.zakres, srodnik)] : []), kawalek(y2, y3, srodnik), ...(gora ? [kawalek(y3, y4, srodnik, gora.zakres), kawalek(y4, h, gora.zakres)] : []),
+  ].filter((k) => k.y1 > k.y0);
+
+  const wystajace = ([['dol', dol, 0, y2], ['gora', gora, y3, h]] as const).flatMap(([strona, o, y0, doY]) => (o && o.b > bw ? [{ strona, o, y0, doY }] : []));
+  const polki = wystajace.map(({ strona, o, y0, doY }): Polka => ({ strona, y0, y1: doY, grubosc: o.grubosc, b: o.b, wysiegi: o.wysiegi }));
   // Rura musi się mieścić w betonie, więc z półki ze skosem bierzemy tylko prostokąt.
-  const prostokaty = polki.map(({ strona, grubosc }) => ({ strona, grubosc, zakres: opis[strona]!.zakres }));
+  const prostokaty = wystajace.map(({ strona, o }) => ({ strona, grubosc: o.grubosc, zakres: o.zakres }));
+
   return {
-    kawalki, otwor: null, srodniki: [staly(0, bw)], polki,
+    kawalki: [wymagane(dolny, 'kawałek betonu w przekroju'), ...wyzsze], otwor: null, srodniki: [staly(0, bw)], polki,
     rury: (c) => (prostokaty.length === 0 ? rurySrodnika(bw, h, c) : ruryOtwartego({ bw, h, polki: prostokaty }, c)),
   };
 }
@@ -283,12 +277,17 @@ function schodki({ y0, y1, b0, b1 }: Pas, ile: number): Pasmo[] {
 
 /** Obrys z kawałków: prawym bokiem w górę, lewym w dół. */
 function obrysKawalkow(kawalki: readonly Kawalek[]): Punkt[] {
-  const poziomy = new Map<number, Kawalek[]>();
-  for (const k of kawalki) poziomy.set(k.y0, [...(poziomy.get(k.y0) ?? []), k]);
+  const poziomy = new Map<number, Niepusta<Kawalek>>();
+
+  for (const k of kawalki) {
+    const obok = poziomy.get(k.y0);
+    poziomy.set(k.y0, obok ? [...obok, k] : [k]);
+  }
+
   const prawy: Punkt[] = [];
   const lewy: Punkt[] = [];
   for (const [y0, obok] of [...poziomy].sort(([a], [b]) => a - b)) {
-    const { y1 } = obok[0]!;
+    const [{ y1 }] = obok;
     prawy.push({ y: y0, z: Math.max(...obok.map((k) => k.dol.do)) }, { y: y1, z: Math.max(...obok.map((k) => k.gora.do)) });
     lewy.push({ y: y0, z: Math.min(...obok.map((k) => k.dol.od)) }, { y: y1, z: Math.min(...obok.map((k) => k.gora.od)) });
   }
@@ -297,22 +296,18 @@ function obrysKawalkow(kawalki: readonly Kawalek[]): Punkt[] {
 
 /** Usuwa punkty powtórzone i leżące na prostej między sąsiadami. */
 function bezZbednych(punkty: Punkt[]): Punkt[] {
-  const rozne = punkty.filter((p, i) => {
-    const q = punkty[(i + 1) % punkty.length]!;
-    return p.y !== q.y || p.z !== q.z;
-  });
-  return rozne.filter((p, i) => {
-    const a = rozne[(i + rozne.length - 1) % rozne.length]!;
-    const b = rozne[(i + 1) % rozne.length]!;
-    return Math.abs((p.y - a.y) * (b.z - p.z) - (p.z - a.z) * (b.y - p.y)) > 1e-9;
-  });
+  const rozne: Punkt[] = [];
+  const naZalamaniach: Punkt[] = [];
+
+  for (const [p, q] of paryWKolo(punkty)) if (p.y !== q.y || p.z !== q.z) rozne.push(p);
+
+  for (const [a, p, b] of trojkiWKolo(rozne)) if (Math.abs((p.y - a.y) * (b.z - p.z) - (p.z - a.z) * (b.y - p.y)) > 1e-9) naZalamaniach.push(p);
+
+  return naZalamaniach;
 }
 
 const obwod = (punkty: readonly Punkt[]): number =>
-  punkty.reduce((s, a, i) => {
-    const b = punkty[(i + 1) % punkty.length]!;
-    return s + Math.hypot(b.y - a.y, b.z - a.z);
-  }, 0);
+  paryWKolo(punkty).reduce((s, [a, b]) => s + Math.hypot(b.y - a.y, b.z - a.z), 0);
 
 /** Trzy węzły Gaussa na [0, 1]: ścisłe do piątego stopnia, a całki po kawałku o prostych bokach mają najwyżej czwarty. */
 const GAUSS = [[0.5 - Math.sqrt(0.15), 5 / 18], [0.5, 8 / 18], [0.5 + Math.sqrt(0.15), 5 / 18]] as const;
@@ -326,7 +321,7 @@ export function geometriaPrzekroju(p: Przekroj): Geometria {
   const { kawalki, otwor, srodniki, polki, rury } = opiszKsztalt(p);
   const { h } = p;
   const pasy = pasyZKawalkow(kawalki);
-  const czesci = pasy.map(trapez);
+  const czesci = pasy.map((pas) => ({ ...trapez(pas), pas }));
   let A = 0;
   let moment = 0;
   for (const c of czesci) {
@@ -344,12 +339,16 @@ export function geometriaPrzekroju(p: Przekroj): Geometria {
   const nad = (y: number): { A: number; S: number } => {
     let pole = 0;
     let S = 0;
-    pasy.forEach((q, i) => {
-      if (q.y1 <= y) return;
-      const c = q.y0 >= y ? czesci[i]! : trapez({ ...q, y0: y, b0: szerokoscPasa(q, y) });
+
+    for (const cala of czesci) {
+      const { pas } = cala;
+
+      if (pas.y1 <= y) continue;
+      const c = pas.y0 >= y ? cala : trapez({ ...pas, y0: y, b0: szerokoscPasa(pas, y) });
       pole += c.A;
       S += c.A * c.y;
-    });
+    }
+
     return { A: pole, S };
   };
   const obrys = obrysKawalkow(kawalki);
@@ -402,7 +401,8 @@ export function zakresSrodnika({ z, bDol, bGora }: Srodnik, h: number, y: number
  * wypada poza przekrój. Dostaje wtedy miejsce z najbliższej krawędzi, a że się nie mieści, mówią sprawdzenia.
  */
 export function zakresyZ(g: Geometria, poza: number, zasieg: 'srodnik' | 'polka', odstep: number): Odcinek[] {
-  const y = Math.min(Math.max(poza, g.kawalki[0]!.y0), g.kawalki.at(-1)!.y1);
+  const y = Math.min(Math.max(poza, g.kawalki[0].y0), ostatni(g.kawalki).y1);
+
   if (zasieg === 'srodnik') return g.srodniki.map((s) => zakresSrodnika(s, g.h, y, odstep));
   const naWysokosci = g.kawalki.filter((k) => y >= k.y0 && y <= k.y1);
   // Na granicy kawałków liczy się ten węższy.
@@ -429,7 +429,7 @@ export function strzemionaSrodnikow({ srodniki, h }: Geometria, odstep: number):
 /** Naroża osi zamkniętego strzemienia każdej półki. Skos zostaje poza strzemieniem. */
 export function strzemionaPolek({ polki, kawalki }: Geometria, odstep: number): Punkt[][] {
   return polki.map(({ strona }) => {
-    const { y0, y1, dol } = strona === 'dol' ? kawalki[0]! : kawalki.at(-1)!;
+    const { y0, y1, dol } = strona === 'dol' ? kawalki[0] : ostatni(kawalki);
     const [dolny, gorny, lewy, prawy] = [y0 + odstep, y1 - odstep, dol.od + odstep, dol.do - odstep];
     return [{ y: dolny, z: prawy }, { y: gorny, z: prawy }, { y: gorny, z: lewy }, { y: dolny, z: lewy }];
   });

@@ -10,17 +10,18 @@ import { Przycisk } from '../ui/index.tsx';
 import { H_KROK, H_MAX, H_MIN, PLYTA, policzScene, ROZPIETOSC_PODCIAGU, ROZPIETOSC_ZEBRA, szerokoscPodciagu, szerokoscZPlyta, sztywnosc, W_OSI, zebro, type Podciag as Wymiary } from './podciag.ts';
 import Wykres from './Wykres.tsx';
 import css from './roznica.module.css';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 export default function Podciag() {
   const [podciag, ustaw] = useState<Wymiary>({ h: 500, plyta: false });
   // Dopiero po otwarciu strony, bo jej kod pobiera się już przy starcie programu.
-  const [{ sztywna, krzywaSztywna }] = useState(() => { const s = policzScene(null); return { sztywna: s, krzywaSztywna: s.rachunek.krzywa('M', W_OSI)! }; });
+  const [{ sztywna, krzywaSztywna }] = useState(() => { const s = policzScene(null); return { sztywna: s, krzywaSztywna: wymagane(s.rachunek.krzywa('M', W_OSI), 'wykres momentów') }; });
   const k = sztywnosc(podciag);
   const scena = useMemo(() => policzScene(k), [k]);
-  const krzywa = useMemo(() => scena.rachunek.krzywa('M', W_OSI)!, [scena]);
+  const krzywa = useMemo(() => wymagane(scena.rachunek.krzywa('M', W_OSI), 'wykres momentów'), [scena]);
   const podpisy = useMemo(() => [
     { x: ROZPIETOSC_ZEBRA, wartosc: -scena.nadPodciagiem, wzor: -sztywna.nadPodciagiem },
-    { x: scena.rachunek.x[krzywa.dol.indexOf(Math.max(...krzywa.dol))]!, wartosc: scena.wPrzesle, wzor: null },
+    { x: element(scena.rachunek.x, krzywa.dol.indexOf(Math.max(...krzywa.dol))), wartosc: scena.wPrzesle, wzor: null },
   ], [scena, krzywa, sztywna]);
   const b = szerokoscPodciagu(podciag.h);
   const zdanie = `podciąg ${b} na ${podciag.h} milimetrów, moment w jego osi ${liczba(scena.nadPodciagiem, 'moment')} kNm`;

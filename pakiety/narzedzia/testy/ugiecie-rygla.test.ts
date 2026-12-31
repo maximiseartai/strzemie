@@ -1,4 +1,3 @@
-import { analizuj } from '@strzemie/silnik';
 import { pasmoUgiecia, zdaniePasma } from '@strzemie/edycja/pasmo-ugiecia';
 import { daSieOtworzyc, rygielRamy } from '@strzemie/edycja/rygiel';
 import { ugiecieRygla, wierszeUgieciaRygla } from '@strzemie/edycja/ugiecie-rygla';
@@ -17,7 +16,7 @@ describe('ugięcie rygla po latach na losowych ramach', () => {
     for (const id of rygle(u)) {
       const zPanelu = ugiecieRygla(u, id);
       const r = rygielRamy(u, id);
-      const w = r.popraw(analizuj(r.poczatek, undefined, r.sily(r.poczatek) ?? undefined));
+      const w = r.policz(r.poczatek);
 
       if (!w.ok || !zPanelu) throw new Error(`${id} nie ma ugięcia.`);
 

@@ -10,6 +10,7 @@ import { element } from './belka.ts';
 import { parametryWRamie, ramaWKombinacjach, type RamaWKombinacjach } from './rama.ts';
 import { zUklad, type ElementStopa, type Pret, type PrzekrojUkladu, type Uklad } from './schemat.ts';
 import { silyNaStope } from './zestawienia.ts';
+import { pominieteWRamie, uwagiOdmowy } from './zuzycie-sil.ts';
 
 export const ID_STOPY = 'stopa';
 const [WEZEL, GLOWICA, SLUP] = ['podstawa', 'slup', 'slup'] as const;
@@ -65,6 +66,10 @@ export function policzStopeUkladu(uklad: Uklad, idElementu: string): StopaUkladu
   const blad = (pole: string, tresc: string): Uwaga => ({ poziom: 'blad', pole, tresc });
   const r = zapisana.sily ? null : ramaWKombinacjach(uklad, zapisana.parametry);
   if (r && !r.ok) return { ok: false, element: zapisana, uwagi: r.uwagi };
+  const pominiete = r ? pominieteWRamie(r) : [];
+
+  if (pominiete.length > 0) return { ok: false, element: zapisana, uwagi: uwagiOdmowy('stopa', { odmowy: [], pominiete }) };
+
   const e: StopaZSilami = { ...zapisana, sily: zapisana.sily ?? silyZRamy(r!, zapisana) };
   const slup = slupStopy(uklad, e);
   if (!slup) return { ok: false, element: e, uwagi: [blad('stopa.slup', 'Słup nad stopą musi być prostokątny albo okrągły.')] };

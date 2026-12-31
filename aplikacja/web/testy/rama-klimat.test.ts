@@ -129,7 +129,7 @@ describe('dowolna kolejność zmian zostawia dobry dokument', () => {
 
         return r.ok ? r.uklad : u;
       },
-      obciążenie: (u) => dodajRozlozone(u, z(u.prety).id, 5, 'dol', z(u.przypadki.filter((q) => !q.ciezarWlasny))?.id).u,
+      obciążenie: (u) => dodajRozlozone(u, z(u.prety).id, 5, 'dol', z(u.przypadki.filter((q) => !q.ciezarWlasny)).id).u,
       'zmiana obciążenia': (u) => (u.obciazenia.length ? zmienObciazenie(u, z(u.obciazenia).id, (o) => (o.rodzaj === 'liniowe' ? { ...o, q1: 3, q2: 3 } : o)) : u),
       'usunięcie obciążenia': (u) => (u.obciazenia.length ? usun(u, new Set([z(u.obciazenia).id])) : u),
       'węzeł na pręcie': (u) => polacz(u, { miejsce: miedzy(...konce(u, z(u.prety)), 0.2 + 0.6 * los()) }), wymiar: (u) => rozsun(u, z(['x', 'y'] as const), 0, 2 + 6 * los()),
@@ -145,7 +145,7 @@ describe('dowolna kolejność zmian zostawia dobry dokument', () => {
         return a === b ? u : dodajPret(u, a, b).u;
       },
       zbrojenie: (u) => {
-        const q = u.prety.find((k) => { try { return otwartyPret(u, k.id) !== null; } catch { return false; } });
+        const q = u.prety.find((k) => { try { return Boolean(otwartyPret(u, k.id)); } catch { return false; } });
 
         if (!q) return u;
         const o = otwartyPret(u, q.id);

@@ -55,6 +55,17 @@ it('węzeł wstawiony w prosty pręt nie staje się podporą boczną', () => {
   expect(naKoncu(z, 'B') / naKoncu(bez, 'B')).toBeCloseTo(1, 6);
 });
 
+it('siła w bok w narożu idzie wprost w to, co je trzyma, a w prętach nic nie zmienia', () => {
+  const u = rama(2);
+  const bez = { ...u, obciazenia: u.obciazenia.filter((o) => 'prety' in o && o.id === 'o1') };
+  const zSila: Uklad = { ...bez, obciazenia: [...bez.obciazenia, { id: 'z', przypadek: 'P', rodzaj: 'silaWezla', wezel: 'B', P: 25, kat: 90 }] };
+  const [przed, po] = [policz(bez), policz(zSila)];
+
+  expect(po.obciazenia.pominiete).toEqual([]);
+
+  for (const id of ['AB', 'BC', 'CD']) expect(Math.max(...wykres(po, id).map((v, i) => Math.abs(v - wymagane(wykres(przed, id)[i], 'siła'))))).toBeLessThan(1e-6);
+});
+
 it('belka na podporach, które w rysunku płaskim nic nie mówią o skręcaniu, jest na nich trzymana przed obrotem', () => {
   const belka = uklad({ wezly: [w('A', 0, 0, PRZEGUB), w('B', 6, 0, WALEK)], typy: [{ EI: 60_000, EIbok: 15_000, GJ: 14_000, EA: 5e6 }], prety: [p('AB', 'A', 'B')], obciazenia: [{ rodzaj: 'skrecajacy', prety: ['AB'], x: 2, T: 12 }] });
   const T = wykres(policz(belka), 'AB').slice(18, 24);

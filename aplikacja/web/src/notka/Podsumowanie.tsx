@@ -4,7 +4,7 @@ import { geometriaPrzekroju, PARAMETRY_PL, poleNaMetr, type GrupaPretow, type Ob
 import { CIEZAR_BEZ_PLYTY } from '@strzemie/strop';
 import { NAZWA_POLOZENIA, opisKruszywa, poleGrupy, wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
 import { liczba, zJednostka } from '../format.ts';
-import { Tekst } from '../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from './TekstNaKartce.tsx';
 import { dokladnyZapas } from '../stan/analiza.ts';
 import { maBok, NAZWA_RZUTU, rzutBelki, type Rzut } from '@strzemie/edycja/kierunki';
 import { utworzUchwyt } from '../przekroj/Dymki.tsx';
@@ -67,7 +67,7 @@ export function Podsumowanie({ projekt, wynik, szerokosc, zwiezlosc }: Props) {
       {analiza ? <SkrotWarunkow projekt={projekt} sprawdzenia={analiza.sprawdzenia} rady={zwiezlosc.rady} gesto={zwiezlosc.gesto} /> : null}
       {uwagi.length > 0 ? (
         <div className={css.uwagi}>
-          {widoczne.map((u) => <p key={u.pole + u.tresc}><Tekst>{u.tresc}</Tekst></p>)}
+          {widoczne.map((u) => <p key={u.pole + u.tresc}><TekstNaKartce>{u.tresc}</TekstNaKartce></p>)}
           {reszta > 0 ? <p className={css.dopisek}>{widoczne.length > 0 ? 'Pozostałe uwagi' : 'Uwagi'} ({reszta}) są na dalszych stronach notki.</p> : null}
         </div>
       ) : null}
@@ -107,7 +107,7 @@ export function Dane({ projekt }: { projekt: Projekt }) {
   return (
     <dl className={css.dane}>
       <Pozycja nazwa="Przekrój">{s.ksztalt === 'prostokat' ? wymiaryZewnetrzne(s) : `${nazwaKsztaltu(s)} ${s.ksztalt === 'teowy' ? `${liczba(s.bw, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}` : wymiaryZewnetrzne(s)}`}, otulina {zJednostka(zbrojenie.otulina, 'wymiar')}, {srodowisko.ekspozycja}</Pozycja>
-      <Pozycja nazwa="Materiały">{m.betonZBadan ? <Tekst>{betonZOdwiertow(m.betonZBadan)}</Tekst> : m.beton}, {m.stalPodluzna}{m.stalStrzemion === m.stalPodluzna ? '' : `, strzemiona ${m.stalStrzemion}`}{opisKruszywa(m) ? `, ${opisKruszywa(m)}` : ''}</Pozycja>
+      <Pozycja nazwa="Materiały">{m.betonZBadan ? <TekstNaKartce>{betonZOdwiertow(m.betonZBadan)}</TekstNaKartce> : m.beton}, {m.stalPodluzna}{m.stalStrzemion === m.stalPodluzna ? '' : `, strzemiona ${m.stalStrzemion}`}{opisKruszywa(m) ? `, ${opisKruszywa(m)}` : ''}</Pozycja>
       {(['dol', 'gora', 'bok'] as const).map((polozenie) => (prety(polozenie).length === 0 ? null : (
         <Pozycja key={polozenie} nazwa={`Pręty: ${NAZWA_POLOZENIA[polozenie].toLowerCase()}`}>
           {prety(polozenie).map((g) => <div key={g.id}>{opisGrupy(g)}, {zakresX(g.odX, g.doX, L)}</div>)}

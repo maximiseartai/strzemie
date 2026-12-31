@@ -30,15 +30,16 @@ export function rowneMomenty(przekrojPrzy: (v: number) => Zlozony | null, teraz:
 
   if (!znaleziona) return null;
 
-  const przekroj = przekrojPrzy(znaleziona.wartosc)!;
+  const przekroj = przekrojPrzy(znaleziona.wartosc);
 
-  return { wartosc: znaleziona.wartosc, przekroj, osieGlowne: Math.abs(przekroj.Ixy) < TO_SAMO * przekroj.Ix };
+  return przekroj && { wartosc: znaleziona.wartosc, przekroj, osieGlowne: Math.abs(przekroj.Ixy) < TO_SAMO * przekroj.Ix };
 }
 
 export function krokiRownychMomentow({ przekroj: { A, Ix, Iy, wklady }, wartosc }: RowneMomenty, szukanyRozstaw: boolean): Krok[] {
   const [Iy4, Iz4] = [Ix / 1e4, Iy / 1e4];
   const wlasne = wklady.reduce((s, w) => s + w.wlasnyIy, 0) / 1e4;
-  const jednakowe = wklady.every((w) => Math.abs(w.A - wklady[0]!.A) < TO_SAMO * A);
+  const [pierwszy] = wklady;
+  const jednakowe = wklady.every((w) => pierwszy !== undefined && Math.abs(w.A - pierwszy.A) < TO_SAMO * A);
 
   const rozstaw = szukanyRozstaw && jednakowe ? [
     krok('I_z', 'Moment w bok zależy od odległości', 'Własne momenty klocków i ich pola razy kwadrat odległości od wspólnego środka.', Iz4, 'cm⁴', 'I_z = \\sum I_{z,i} + A\\,d^2', `${t(wlasne)} + ${t(A / 100)} \\cdot ${t(wartosc / 10)}^2`),

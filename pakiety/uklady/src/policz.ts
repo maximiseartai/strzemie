@@ -64,9 +64,7 @@ function zObciazeniemWBok(plaski: DoPoliczenia): DoPoliczenia {
 
   if (!uklad.ruchy || plaski.mechanizm) return plaski;
 
-  const pominiete = new Set(rozlozObciazenia(plaski.model).pominiete.flatMap((p) => (p.powod === 'kierunek' ? [p.idObciazenia] : [])));
-
-  if (!uklad.obciazenia.some((o) => 'prety' in o && pominiete.has(o.id))) return plaski;
+  if (!rozlozObciazenia(plaski.model).pominiete.some((p) => p.powod === 'kierunek')) return plaski;
 
   const { ruchy, ...reszta } = uklad;
   const wPrzestrzeni = (widelki: boolean): DoPoliczenia => zbadany(zbudujModel({ ...reszta, wezly: trzymaneWBok(plaski.model, ruchy, widelki) }));
@@ -150,7 +148,7 @@ const POWODY: Record<Pominiete['powod'], { poziom: Uwaga['poziom']; tresc: strin
   przejazd: { poziom: 'informacja', tresc: 'pojazd stoi tam, gdzie go postawiono. Przejazd liczy na razie tylko belka.' },
 };
 
-function uwagaPominietego({ obciazenia, przypadki }: Uklad, { idObciazenia, powod }: Pominiete): Uwaga {
+export function uwagaPominietego({ obciazenia, przypadki }: Uklad, { idObciazenia, powod }: Pominiete): Uwaga {
   const i = obciazenia.findIndex((o) => o.id === idObciazenia);
   const o = obciazenia[i]!;
   const nazwa = o.nazwa || przypadki.find((p) => p.id === o.przypadek)!.nazwa || o.id;

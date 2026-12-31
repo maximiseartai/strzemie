@@ -10,14 +10,20 @@ export const PRZYCISK_Z_UKOSA_WYSTAJE_PX = { prawo: 16, dol: 4 } as const;
 const ODSTEP_OD_NAPISU_PX = 4;
 
 export interface MiejsceZnacznika {
-  maly: boolean;
   nadDolemRysunku: number;
+  duzyOd: { szer: number; wys: number };
 }
 
-export function poleZnacznika({ lewo, wys, dol }: Okno, { maly, nadDolemRysunku }: MiejsceZnacznika): PoleTekstu {
-  const { pole } = WYMIARY_ZNACZNIKA[maly ? 'maly' : 'duzy'];
-  const wystaje = maly ? { prawo: 0, dol: 0 } : PRZYCISK_Z_UKOSA_WYSTAJE_PX;
-  const [x, y] = [lewo + OD_BRZEGU_PX, wys - dol - nadDolemRysunku - OD_BRZEGU_PX];
+export const W_ROGU_RYSUNKU: MiejsceZnacznika = { nadDolemRysunku: 0, duzyOd: { szer: 544, wys: 360 } };
+
+export const rozmiarZnacznika = ({ szer, wys, lewo, prawo, dol }: Okno, { duzyOd }: MiejsceZnacznika = W_ROGU_RYSUNKU): keyof typeof WYMIARY_ZNACZNIKA =>
+  szer - lewo - prawo < duzyOd.szer || wys - dol < duzyOd.wys ? 'maly' : 'duzy';
+
+export function poleZnacznika(okno: Okno, miejsce: MiejsceZnacznika = W_ROGU_RYSUNKU): PoleTekstu {
+  const rozmiar = rozmiarZnacznika(okno, miejsce);
+  const { pole } = WYMIARY_ZNACZNIKA[rozmiar];
+  const wystaje = rozmiar === 'maly' ? { prawo: 0, dol: 0 } : PRZYCISK_Z_UKOSA_WYSTAJE_PX;
+  const [x, y] = [okno.lewo + OD_BRZEGU_PX, okno.wys - okno.dol - miejsce.nadDolemRysunku - OD_BRZEGU_PX];
 
   return { x0: x - ODSTEP_OD_NAPISU_PX, x1: x + pole + wystaje.prawo + ODSTEP_OD_NAPISU_PX, y0: y - pole - ODSTEP_OD_NAPISU_PX, y1: y + wystaje.dol + ODSTEP_OD_NAPISU_PX };
 }

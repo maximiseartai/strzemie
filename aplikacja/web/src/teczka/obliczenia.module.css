@@ -6,6 +6,7 @@
   height: 100%;
   padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
   overflow: auto;
+  container: strona / inline-size;
 }
 .strona > section {
   display: grid;
@@ -49,4 +50,37 @@
   color: var(--tekst-2);
   text-align: left;
 }
-
+@container strona (max-width: 36rem) {
+  .styki :is(table, thead, tbody) {
+    display: block;
+  }
+  .styki tr {
+    display: grid;
+    grid-template: 'skad stale zmienne jednostka' auto 'dokad stale zmienne jednostka' auto / minmax(0, 1fr) 3.5rem 4rem 3rem;
+    align-items: center;
+    padding: var(--odstep-rzeczy) 0;
+    border-bottom: var(--linia);
+  }
+  .styki :is(th, td) {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+  .styki tr > :nth-child(1) {
+    grid-area: skad;
+  }
+  .styki tr > :nth-child(2) {
+    grid-area: dokad;
+    color: var(--tekst-2);
+  }
+  .styki tr > :nth-child(3) {
+    grid-area: stale;
+  }
+  .styki tr > :nth-child(4) {
+    grid-area: zmienne;
+  }
+  .styki tr > :nth-child(5) {
+    grid-area: jednostka;
+    padding-left: var(--odstep-kontrolki);
+  }
+}

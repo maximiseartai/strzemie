@@ -1,16 +1,17 @@
 /** Kto dostaje które numery i jakie wyniki powinny z nich wyjść. */
 import { ArrowRight, Eye, FileSpreadsheet, Link } from 'lucide-react';
-import { csvKlucza, NAJWYZSZY_NUMER, wielkosciZadania, type Wariant, type Zadanie } from '@strzemie/zadania';
+import { csvKlucza, NAJWYZSZY_NUMER, type Wariant, type Zadanie } from '@strzemie/zadania';
 import { nazwaPliku } from '../api/klient.ts';
 import { skopiujLink } from '../api/link.ts';
 import { pobierzPlik } from '../api/zapis.ts';
 import { Symbol } from '../obliczenia/Tekst.tsx';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import type { Postep } from './licz.ts';
-import { symbolWielkosci, wartosc, wynik } from './opis.ts';
+import { symbolWielkosci, wartosc, wielkoscZ, wynik } from './opis.ts';
 import { PustaLiczba } from './pola.tsx';
 import { dlaStudenta, rozdano, rozwiaz, zmienNumery, type Ukladane } from './stan.ts';
 import css from './zadania.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function Klucz({ u: { zadanie, od, ile }, klucz, postep }: { u: Ukladane; klucz: readonly Wariant[] | null; postep: Postep | null }) {
   const nastepna = od + ile;
@@ -21,7 +22,7 @@ export function Klucz({ u: { zadanie, od, ile }, klucz, postep }: { u: Ukladane;
         <label><span>Ile osób</span><PustaLiczba nazwa="Ile osób" calkowita wartosc={ile} min={1} max={NAJWYZSZY_NUMER - od + 1} onZmiana={(v) => v !== null && zmienNumery({ ile: v })} /></label>
         <Przyciski>
           {nastepna <= NAJWYZSZY_NUMER ? <Przycisk znak={ArrowRight} onClick={() => zmienNumery({ od: nastepna, ile: Math.min(ile, NAJWYZSZY_NUMER - nastepna + 1) })}>Następna grupa</Przycisk> : null}
-          <Przycisk znak={FileSpreadsheet} disabled={!klucz?.length} onClick={() => pobierzPlik(csvKlucza(zadanie, klucz!), 'text/csv', nazwaPliku(`${zadanie.tytul}, klucz ${od} do ${od + klucz!.length - 1}`, 'csv'))}>Zapisz do arkusza</Przycisk>
+          <Przycisk znak={FileSpreadsheet} disabled={!klucz?.length} onClick={() => { if (klucz) pobierzPlik(csvKlucza(zadanie, klucz), 'text/csv', nazwaPliku(`${zadanie.tytul}, klucz ${od} do ${od + klucz.length - 1}`, 'csv')); }}>Zapisz do arkusza</Przycisk>
         </Przyciski>
       </div>
       {klucz && klucz.length < ile && postep?.roznych.dokladnie ? <p>{klucz.length === 0 ? 'Na te numery nie starczy już różnych belek.' : `Różnych belek starczy tylko dla ${klucz.length} osób.`} Poszerz zakresy albo zmniejsz krok.</p> : null}
@@ -37,8 +38,8 @@ export function Klucz({ u: { zadanie, od, ile }, klucz, postep }: { u: Ukladane;
 /** Ta sama tabela stoi na ekranie i na wydruku. `wielkosci` wybiera kolumny, gdy wszystkie nie mieszczą się na kartce. */
 export function TabelaKlucza({ zadanie, warianty, zPrzyciskami = false, wielkosci }: { zadanie: Zadanie; warianty: readonly Wariant[]; zPrzyciskami?: boolean; wielkosci?: readonly string[] }) {
   const parametry = Object.entries(zadanie.parametry);
-  const znane = new Map(wielkosciZadania(zadanie).map((w) => [w.id, w]));
-  const pytania = zadanie.pytania.filter((p) => !wielkosci || wielkosci.includes(p.wielkosc)).map((p) => znane.get(p.wielkosc)!);
+  const znana = wielkoscZ(zadanie);
+  const pytania = zadanie.pytania.flatMap((p) => (!wielkosci || wielkosci.includes(p.wielkosc) ? [znana(p.wielkosc)] : []));
   return (
     <table className={css.klucz}>
       <thead>
@@ -53,7 +54,7 @@ export function TabelaKlucza({ zadanie, warianty, zPrzyciskami = false, wielkosc
         {warianty.map((w) => (
           <tr key={w.numer}>
             <th scope="row">{w.numer}</th>
-            {parametry.map(([s]) => <td key={s}>{wartosc(w.parametry[s]!)}</td>)}
+            {parametry.map(([s]) => <td key={s}>{wartosc(wymagane(w.parametry[s], `zmienna ${s}`))}</td>)}
             {pytania.map(({ id }) => <td key={id} data-wynik="">{wynik(w.wyniki[id], zadanie.zapis.cyfry)}</td>)}
             {zPrzyciskami ? (
               <td className={css.przyciskiWiersza}>

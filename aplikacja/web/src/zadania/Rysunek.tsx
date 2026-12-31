@@ -32,14 +32,14 @@ export function Rysunek({ projekt, szerokosc, rozmiar, cel = 32, opis, szerokosc
         {u.pasma.map(({ o, x1, x2, y, h1, h2, podpis: bez }) => (
           <g key={o.id}>
             <path className={schemat.pasmo} d={`M${n(x1)} ${n(y)}V${n(y - Math.abs(h1))}L${n(x2)} ${n(y - Math.abs(h2))}V${n(y)}Z`} />
-            {o.rodzaj === 'liniowe' ? <path className={schemat.znaki} d={strzalkiPasma(x1, x2, y, h1, h2, bez)} /> : null}
+            {o.rodzaj === 'liniowe' ? <path className={schemat.znaki} d={strzalkiPasma({ x1, x2, y, h1, h2 }, bez)} /> : null}
           </g>
         ))}
         <rect className={schemat.belka} x={doPx(0)} y={yGora} width={doPx(L) - doPx(0)} height={yDol - yGora} />
         {u.strzalki.map(({ o, x, od }, i) => {
-          if (o.rodzaj === 'moment' || o.rodzaj === 'skrecajacy') return <path key={i} className={schemat.sila} d={petla(x, (yGora + yDol) / 2, o.rodzaj === 'moment' ? 15 : 7, Math.sign(o.rodzaj === 'moment' ? o.M : o.T))} />;
+          if (o.rodzaj === 'moment' || o.rodzaj === 'skrecajacy') return <path key={i} className={schemat.sila} d={petla({ x, y: (yGora + yDol) / 2 }, o.rodzaj === 'moment' ? 15 : 7, Math.sign(o.rodzaj === 'moment' ? o.M : o.T))} />;
           const wGore = o.rodzaj === 'sila' && o.P < 0;
-          return <path key={i} className={schemat.sila} d={wGore ? strzalka(x, yGora - 2, od, grot) : strzalka(x, od, yGora - 2, grot)} />;
+          return <path key={i} className={schemat.sila} d={wGore ? strzalka({ x, od: yGora - 2, do: od }, grot) : strzalka({ x, od, do: yGora - 2 }, grot)} />;
         })}
         {podpory.map((p) => {
           const z = znakPodpory(p, { x: doPx(p.x), yGora, yDol, strona: stronaPodpory(p.x, L), skala });
@@ -60,23 +60,25 @@ export function Rysunek({ projekt, szerokosc, rozmiar, cel = 32, opis, szerokosc
   );
 }
 
-function strzalkiPasma(x1: number, x2: number, y: number, h1: number, h2: number, [od, dokad]: readonly [number, number]): string {
+type WysokosciPasma = Pick<ReturnType<typeof ulozRysunek>['pasma'][number], 'x1' | 'x2' | 'y' | 'h1' | 'h2'>;
+
+function strzalkiPasma({ x1, x2, y, h1, h2 }: WysokosciPasma, [od, dokad]: readonly [number, number]): string {
   const ile = Math.max(Math.round((x2 - x1) / 24), 1);
   return Array.from({ length: ile + 1 }, (_, i) => {
     const [x, h] = [x1 + ((x2 - x1) * i) / ile, h1 + ((h2 - h1) * i) / ile];
     if (Math.abs(h) < 6 || (x > od && x < dokad)) return '';
-    return h > 0 ? strzalka(x, y - h, y, 2.5) : strzalka(x, y, y + h, 2.5);
+    return h > 0 ? strzalka({ x, od: y - h, do: y }, 2.5) : strzalka({ x, od: y, do: y + h }, 2.5);
   }).join('');
 }
 
 /** Pionowa strzałka z grotem w `dokad`. */
-function strzalka(x: number, od: number, dokad: number, grot: number): string {
+function strzalka({ x, od, do: dokad }: { x: number; od: number; do: number }, grot: number): string {
   const k = Math.sign(od - dokad) * grot * 1.4;
   return `M${n(x)} ${n(od)}V${n(dokad)}M${n(x - grot)} ${n(dokad + k)}L${n(x)} ${n(dokad)}L${n(x + grot)} ${n(dokad + k)}`;
 }
 
 /** Trzy czwarte okręgu z grotem. Dodatni znak obraca zgodnie z ruchem wskazówek zegara. */
-function petla(x: number, y: number, r: number, znak: number): string {
+function petla({ x, y }: { x: number; y: number }, r: number, znak: number): string {
   const k = znak < 0 ? -1 : 1;
   return `M${n(x - k * r)} ${n(y)}A${r} ${r} 0 1 ${k > 0 ? 1 : 0} ${n(x)} ${n(y + r)}M${n(x + k * 4)} ${n(y + r - 4)}L${n(x)} ${n(y + r)}L${n(x + k * 4)} ${n(y + r + 4)}`;
 }

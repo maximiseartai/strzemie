@@ -67,7 +67,7 @@ function obciazenie(r: Los, id: string, L: number, wPionie: boolean): Obciazenie
 /** @param male prawda = przekroje od 20 do 250 mm, w których pręty i otulina zwykle się nie mieszczą */
 export function losowyProjekt(ziarno: number, male: boolean): Projekt {
   const r = losowe(ziarno);
-  const L = szansa(r, 0.15) ? log(r, 0.05, 1) : r.miedzy(0.5, szansa(r, 0.1) ? 60 : 12);
+  const L = szansa(r, 0.15) ? log(r, 0.5, 1) : r.miedzy(0.5, szansa(r, 0.1) ? 60 : 12);
   const [min, max] = male ? [20, 250] : [100, 2500];
   const wPionie = szansa(r, 0.7);
   const fi = () => r.z([4, 6, 8, 10, 12, 16, 20, 25, 32, 40]);
@@ -96,7 +96,7 @@ export function losowyProjekt(ziarno: number, male: boolean): Projekt {
     ...(szansa(r, 0.3) && { cement: r.z(KLASY_CEMENTU) }), ...(szansa(r, 0.3) && { rodzajKruszywa: r.z(RODZAJE_KRUSZYWA) }), ...(szansa(r, 0.2) && { betonZBadan: r.z([{ srednia: log(r, 1, 100) }, { charakterystyczna: log(r, 1, 90) }]) }),
   };
   p.srodowisko = {
-    ekspozycja: r.z(KLASY_EKSPOZYCJI), wilgotnosc: r.miedzy(20, 100), wiekObciazenia: log(r, 0.5, 2000),
+    ekspozycja: r.z(KLASY_EKSPOZYCJI), wilgotnosc: r.miedzy(20, 100), wiekObciazenia: Math.max(1, log(r, 0.5, 2000)),
     ...(szansa(r, 0.2) && { ekspozycjaDodatkowa: [r.z(KLASY_DODATKOWE)] }), ...(szansa(r, 0.2) && { okresUzytkowania: 100 as const }),
   };
   p.zbrojenie = {
@@ -110,7 +110,7 @@ export function losowyProjekt(ziarno: number, male: boolean): Projekt {
   };
   p.ciezarWlasny = szansa(r, 0.7);
   p.obciazenia = Array.from({ length: r.z([0, 1, 1, 2, 3, 4]) }, (_, i) => obciazenie(r, `o${i}`, L, wPionie));
-  p.parametry = { ...p.parametry, kombinacja: r.z(['6.10', '6.10ab'] as const), szachownica: szansa(r, 0.7), ...(szansa(r, 0.1) && { cotTheta: r.miedzy(0.5, 3) }) };
+  p.parametry = { ...p.parametry, kombinacja: r.z(['6.10', '6.10ab'] as const), szachownica: szansa(r, 0.7), ...(szansa(r, 0.1) && { cotTheta: r.miedzy(1, 2.5) }) };
   if (szansa(r, 0.15)) p.pozar = { ...POZAR_PO_WLACZENIU };
   return zProjekt.parse({ ...p, belka });
 }

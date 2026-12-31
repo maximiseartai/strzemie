@@ -605,7 +605,7 @@ function smukloscPrzesla({ model, przypadki, momenty: { charakterystyczna: { max
       const M = obwiednia[i]!;
       const { sigmaS } = naprezeniaUzytkowe(model, sekcjaW(model, i), M, dlugotrwale(model).alfaE, true);
       const s = smuklosc(model, p, i, M, sigmaS, slad, przypadki[0]?.ciagleKonce);
-      const dane = { id: this.id, nazwa: `Smukłość L/d, ${nazwaPrzesla(p)}`, grupa, punkt: '7.4.2 (7.16)', warunek: 'max' as const, jednostka: '' };
+      const dane = { id: this.id, nazwa: `Smukłość L/d, ${nazwaPrzesla(p)}`, grupa, punkt: '7.4.2 (7.16)', warunek: 'max' as const, jednostka: '', rosnieZObciazeniem: true };
       if (!s) return nieDotyczy({ ...dane, opis: 'Metody nie da się użyć, bo po stronie rozciąganej nie ma prętów albo belka nie jest zginana.' });
       const { LdoD: wartosc, graniczna: granica } = s;
       return {

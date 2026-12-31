@@ -2,6 +2,8 @@
  * Brzeg figury z odcinków i łuków okręgu. Osie jak na rysunku: x w prawo, y w górę, mm. Materiał leży po lewej stronie kierunku ruchu,
  * więc obrys biegnie przeciwnie do wskazówek zegara, a brzeg otworu zgodnie z nimi.
  */
+import { kolejnePary, paryWKolo } from '../krotki.ts';
+
 export interface XY {
   x: number;
   y: number;
@@ -21,17 +23,22 @@ export interface Krawedz {
   luk?: Luk;
 }
 
+export interface KrawedzLuku extends Krawedz {
+  luk: Luk;
+}
+
 export type Kontur = Krawedz[];
 
 export const odcinek = (a: XY, b: XY): Krawedz => ({ a, b });
 export const naLuku = ({ s, r, od, kat }: Luk, t: number): XY => ({ x: s.x + r * Math.cos(od + kat * t), y: s.y + r * Math.sin(od + kat * t) });
-export const luk = (s: XY, r: number, od: number, kat: number): Krawedz => {
+
+export const luk = (s: XY, r: number, od: number, kat: number): KrawedzLuku => {
   const l = { s, r, od, kat };
   return { a: naLuku(l, 0), b: naLuku(l, 1), luk: l };
 };
 
 /** Zamknięta łamana. */
-export const wielokatZ = (punkty: readonly XY[]): Kontur => punkty.map((a, i) => odcinek(a, punkty[(i + 1) % punkty.length]!));
+export const wielokatZ = (punkty: readonly XY[]): Kontur => paryWKolo(punkty).map(([a, b]) => odcinek(a, b));
 
 /** Łączy krawędzie odcinkami, a zerowe pomija. */
 export function zamknij(krawedzie: readonly (Krawedz | XY)[]): Kontur {
@@ -52,8 +59,11 @@ export function zamknij(krawedzie: readonly (Krawedz | XY)[]): Kontur {
       ostatni = k.b;
     } else doPunktu(k);
   }
-  const pierwszy = krawedzie[0]!;
-  doPunktu('a' in pierwszy ? pierwszy.a : pierwszy);
+
+  const [pierwszy] = krawedzie;
+
+  if (pierwszy) doPunktu('a' in pierwszy ? pierwszy.a : pierwszy);
+
   return wynik;
 }
 
@@ -69,9 +79,18 @@ export interface Ulozenie {
 /** Dokładne wartości dla wielokrotności 90°, żeby krawędzie obróconych klocków stykały się co do bitu. */
 function sinCos(stopnie: number): [number, number] {
   const cwiartka = ((stopnie % 360) + 360) % 360;
-  if (cwiartka % 90 === 0) return ([[0, 1], [1, 0], [0, -1], [-1, 0]] as const)[cwiartka / 90]!.slice() as [number, number];
-  const a = (stopnie * Math.PI) / 180;
-  return [Math.sin(a), Math.cos(a)];
+
+  switch (cwiartka) {
+    case 0: return [0, 1];
+    case 90: return [1, 0];
+    case 180: return [0, -1];
+    case 270: return [-1, 0];
+    default: {
+      const a = (stopnie * Math.PI) / 180;
+
+      return [Math.sin(a), Math.cos(a)];
+    }
+  }
 }
 
 export function ulozPunkt(u: Ulozenie, p: XY): XY {
@@ -93,7 +112,9 @@ export function ulozKontur(u: Ulozenie, kontur: Kontur): Kontur {
   return u.odbity ? wynik.reverse().map(odwrocona) : wynik;
 }
 
-export const odwrocona = ({ a, b, luk: l }: Krawedz): Krawedz => ({ a: b, b: a, ...(l && { luk: { ...l, od: l.od + l.kat, kat: -l.kat } }) });
+export const odwroconyLuk = ({ a, b, luk: l }: KrawedzLuku): KrawedzLuku => ({ a: b, b: a, luk: { ...l, od: l.od + l.kat, kat: -l.kat } });
+
+export const odwrocona = ({ a, b, luk: l }: Krawedz): Krawedz => (l ? odwroconyLuk({ a, b, luk: l }) : { a: b, b: a });
 
 // ---------------------------------------------------------------- całki po polu
 
@@ -113,8 +134,9 @@ export const suma = (a: Calki, b: Calki, znak = 1): Calki =>
 
 /** Węzły i wagi Gaussa na [0, 1]. Trzy są ścisłe dla odcinka (stopień 4), a osiem na ćwiartce okręgu daje błąd na poziomie zaokrągleń. */
 const GAUSS_3 = [[0.5 - Math.sqrt(0.15), 5 / 18], [0.5, 8 / 18], [0.5 + Math.sqrt(0.15), 5 / 18]] as const;
-const GAUSS_8 = [[0.1834346424956498, 0.362683783378362], [0.525532409916329, 0.3137066458778873], [0.7966664774136267, 0.2223810344533745], [0.9602898564975363, 0.1012285362903763]]
-  .flatMap(([t, w]) => [[(1 - t!) / 2, w! / 2], [(1 + t!) / 2, w! / 2]] as [number, number][]);
+
+const GAUSS_8 = ([[0.1834346424956498, 0.362683783378362], [0.525532409916329, 0.3137066458778873], [0.7966664774136267, 0.2223810344533745], [0.9602898564975363, 0.1012285362903763]] as const)
+  .flatMap(([t, w]): [number, number][] => [[(1 - t) / 2, w / 2], [(1 + t) / 2, w / 2]]);
 
 /**
  * Udział krawędzi w całkach po polu, z twierdzenia Greena: każda całka jest obiegiem ∮ f(x, y) dy. Poziomy odcinek nie wnosi nic.
@@ -181,11 +203,13 @@ export function monotoniczne(k: Krawedz): Krawedz[] {
   const katy = [min, ...ciecia, max];
   if (kat < 0) katy.reverse();
   // Na końcach zostają te same punkty co w sąsiednich krawędziach, a w miejscach podziału współrzędna skrajna jest dokładna.
-  const punkty = katy.map((q, i) => (i === 0 ? k.a : i === katy.length - 1 ? k.b : skrajny(s, r, Math.round(q / (Math.PI / 2)))));
-  return katy.slice(1).map((q, i) => ({ a: punkty[i]!, b: punkty[i + 1]!, luk: { s, r, od: katy[i]!, kat: q - katy[i]! } }));
+  const podzial = katy.map((q, i) => ({ q, punkt: i === 0 ? k.a : i === katy.length - 1 ? k.b : skrajny(s, r, Math.round(q / (Math.PI / 2))) }));
+
+  return kolejnePary(podzial).map(([p1, p2]) => ({ a: p1.punkt, b: p2.punkt, luk: { s, r, od: p1.q, kat: p2.q - p1.q } }));
 }
 
 const skrajny = (s: XY, r: number, cwiartka: number): XY => {
-  const [dx, dy] = ([[1, 0], [0, 1], [-1, 0], [0, -1]] as const)[((cwiartka % 4) + 4) % 4]!;
+  const [dy, dx] = sinCos(90 * cwiartka);
+
   return { x: s.x + dx * r, y: s.y + dy * r };
 };

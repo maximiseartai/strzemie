@@ -105,7 +105,11 @@ function czlon(u: Uklad, { id }: Pret, { opis, wersje }: RamaWKombinacjach): Czl
   if (!zrodlo) return null;
 
   const model = zbudujModel(zrodlo.belka, undefined, { N: true });
-  const przypadki = silyNaModelu({ u, e: zrodlo.e, model }).map((p): Przypadek => ({ ...p, sily: { ...p.sily, bok: null } }));
+  const sily = silyNaModelu({ u, e: zrodlo.e, model });
+
+  if (!sily.ok) return null;
+
+  const przypadki = sily.przypadki.map((p): Przypadek => ({ ...p, sily: { ...p.sily, bok: null } }));
 
   return { id, model, kawalki: kawalkiCzlonu(u, rygiel ? ciagPreta(u, id) : [id]), przekroje: przygotujPrzekrojePoRysach({ model, przypadki }), dodanePrzypadki: przypadki.length - opis.length * wersje.length };
 }

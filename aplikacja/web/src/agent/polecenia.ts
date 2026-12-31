@@ -26,6 +26,8 @@ const zmienne = ({ srodowisko }: StanAgenta): string[] => Object.entries(srodowi
 
 const wTerminalu = ({ polecenie, windows }: ZPoleceniem): string => polecenie.map((s) => slowo(s, windows)).join(' ');
 
+const kreskiKtorychPowerShellNieZje = ({ windows }: StanAgenta): string => (windows ? '"--"' : '--');
+
 const opcje = (opcja: string, s: StanAgenta): string => zmienne(s).map((z) => ` ${opcja} ${z}`).join('');
 
 const zeZmiennymi = (s: ZPoleceniem): string => (s.windows || zmienne(s).length === 0 ? wTerminalu(s) : ['/usr/bin/env', ...zmienne(s), wTerminalu(s)].join(' '));
@@ -48,12 +50,12 @@ export interface Program {
 
 export const PROGRAMY: readonly Program[] = [
   {
-    id: 'claude', nazwa: 'Claude Code', gdzie: W_TERMINALU, tresc: (s) => `claude mcp add --scope user ${NAZWA}${opcje('-e', s)} -- ${wTerminalu(s)}`,
+    id: 'claude', nazwa: 'Claude Code', gdzie: W_TERMINALU, tresc: (s) => `claude mcp add${opcje('-e', s)} --scope user ${NAZWA} ${kreskiKtorychPowerShellNieZje(s)} ${wTerminalu(s)}`,
     adresem: (s) => `claude mcp add --scope user --transport http ${NAZWA} ${s.adres} --header ${naglowek(s)}`,
   },
-  { id: 'codex', nazwa: 'Codex', gdzie: W_TERMINALU, tresc: (s) => `codex mcp add${opcje('--env', s)} ${NAZWA} -- ${wTerminalu(s)}` },
+  { id: 'codex', nazwa: 'Codex', gdzie: W_TERMINALU, tresc: (s) => `codex mcp add${opcje('--env', s)} ${NAZWA} ${kreskiKtorychPowerShellNieZje(s)} ${wTerminalu(s)}` },
   { id: 't3', nazwa: 'T3 Code', gdzie: (s) => `W ustawieniach otwórz Tools, wybierz Add server i wklej to jako polecenie${osobneZmienne(s)}`, tresc: zeZmiennymi },
-  { id: 'antigravity', nazwa: 'Antigravity', gdzie: W_TERMINALU, tresc: (s) => `agy mcp add${opcje('-e', s)} ${NAZWA} -- ${wTerminalu(s)}` },
+  { id: 'antigravity', nazwa: 'Antigravity', gdzie: W_TERMINALU, tresc: (s) => `agy mcp add${opcje('-e', s)} ${NAZWA} ${kreskiKtorychPowerShellNieZje(s)} ${wTerminalu(s)}` },
   { id: 'inny', nazwa: 'Inny program', gdzie: () => 'Wklej do pliku z serwerami MCP tego programu', tresc: wPliku },
 ];
 

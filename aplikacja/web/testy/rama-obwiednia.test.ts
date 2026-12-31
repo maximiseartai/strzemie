@@ -1,6 +1,5 @@
 /** Schematy ramy, jej obwiednia i elementy otwarte z zestawienia: wszędzie ta sama liczba z tej samej kombinacji. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { analizuj } from '@strzemie/silnik';
 import { policzUklad, ramaWKombinacjach, skladKombinacji, zestawienieRygli, zestawienieSlupow, zestawienieStop, zestawZKombinacji, zUklad, type Uklad } from '@strzemie/uklady';
 import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
 import { dodajRozlozone, uporzadkuj } from '@strzemie/edycja/uklad';
@@ -109,7 +108,7 @@ describe('elementy otwarte z zestawienia', () => {
     for (const w of zestawienieRygli(r)) {
       const otwarty = otwartyPret(projekt, w.pret);
       const { poczatek } = otwarty;
-      const analiza = analizuj(poczatek, undefined, otwarty.sily(poczatek)!);
+      const analiza = otwarty.policz(poczatek);
       if (!analiza.ok) throw new Error(analiza.uwagi[0]!.tresc);
       const { sgn, x } = analiza.analiza;
       expect(sgn.Mmin[0]).toBeCloseTo(w.ML.wartosc, 6);
@@ -164,7 +163,7 @@ it('próba do zniszczenia bada rygiel bez siły podłużnej, a norma z nią', ()
   const otwarty = otwartyPret(projekt, 'DE');
   const doProby = otwarty.doProby(otwarty.poczatek);
   expect(otwarty.doProby(doProby)).toBe(doProby);
-  const [norma, proba] = [otwarty.poczatek, doProby].map((b) => analizuj(b, undefined, otwarty.sily(b)!));
+  const [norma, proba] = [otwarty.poczatek, doProby].map((b) => otwarty.policz(b));
   expect(norma!.ok && norma!.model.przestrzen?.N).toBe(true);
   expect(proba!.ok && proba!.model.przestrzen).toBeNull();
 });

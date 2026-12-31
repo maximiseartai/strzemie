@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./okno": "./src/okno.ts",
+    "./pola": "./src/pola.ts",
     "./zdanie": "./src/zdanie.ts"
   },
   "scripts": {

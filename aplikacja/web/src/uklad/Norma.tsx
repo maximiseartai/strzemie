@@ -1,5 +1,5 @@
 /** Zakładka „Norma” ramy: relacje między schematami, przechył i współczynniki. Wszystko ma wartości domyślne, więc zagląda tu tylko ten, kto chce coś zmienić. */
-import { PARAMETRY_PL, TABELA_ODDZIALYWAN, ZDANIE_O_DACHU, type Parametry, type StanKombinacji } from '@strzemie/silnik';
+import { PARAMETRY_PL, TABELA_ODDZIALYWAN, ZDANIE_O_DACHU, type Parametry, type StanKombinacji, zGranic } from '@strzemie/silnik';
 import { dachOsobno, parametryWRamie, PRZECHYL, przechylRamy, zbudujModel, type Uklad, type UstawieniaObwiedni } from '@strzemie/uklady';
 import { ZPowrotem } from '../dane/pola.tsx';
 import { zapis } from '../format.ts';
@@ -17,7 +17,7 @@ const STANY: readonly { wartosc: StanKombinacji; etykieta: string; opis: string 
 ];
 type Liczbowy = 'gammaGsup' | 'gammaGinf' | 'gammaQ' | 'ksi';
 const WSPOLCZYNNIKI: readonly { klucz: Liczbowy; nazwa: string; min: number; max: number }[] = [
-  { klucz: 'gammaGsup', nazwa: 'Stałe γG,sup', min: 1, max: 3 }, { klucz: 'gammaGinf', nazwa: 'Stałe odciążające γG,inf', min: 0.5, max: 1.5 }, { klucz: 'gammaQ', nazwa: 'Zmienne γQ', min: 0, max: 3 }, { klucz: 'ksi', nazwa: 'Redukcja ξ w 6.10b', min: 0.5, max: 1 },
+  { klucz: 'gammaGsup', nazwa: 'Stałe γG,sup', ...zGranic('gammaGsup') }, { klucz: 'gammaGinf', nazwa: 'Stałe odciążające γG,inf', ...zGranic('gammaGinf') }, { klucz: 'gammaQ', nazwa: 'Zmienne γQ', ...zGranic('gammaQ') }, { klucz: 'ksi', nazwa: 'Redukcja ξ w 6.10b', ...zGranic('ksi') },
 ];
 const krotko = (symbole: readonly string[]): string => (symbole.length > 2 ? `${symbole[0]} do ${symbole.at(-1)}` : symbole.join(', '));
 

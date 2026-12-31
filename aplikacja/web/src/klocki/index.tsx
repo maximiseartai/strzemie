@@ -20,6 +20,7 @@ import { Charakterystyki, Droga, useSkrecanie, Wklady } from './Wyniki.tsx';
 import { PytaniaOPrzekroj } from './PytaniaOPrzekroj.tsx';
 import { Uplastycznienie } from './Uplastycznienie.tsx';
 import css from './klocki.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const SPOJRZENIA = [{ wartosc: 'klocki', etykieta: 'Klocki' }, { wartosc: 'rdzen', etykieta: 'Rdzeń' }, { wartosc: 'naprezenia', etykieta: 'Naprężenia' }] as const;
 const PLIKI: Record<Spojrzenie, string> = { klocki: 'Przekrój z klocków', rdzen: 'Przekrój z klocków, rdzeń', naprezenia: 'Przekrój z klocków, naprężenia' };
@@ -43,7 +44,7 @@ export default function Klocki() {
   const nr = Math.min(wybrany ?? (zly ? lista.indexOf(zly) : 0), Math.max(lista.length - 1, 0));
 
   const wysokosc = 440;
-  const zapisz = (sposob: Sposob) => void oddajRysunek({ svg: rysunek.current!, naglowek: podpis(p), plik: PLIKI[spojrzenie] }, sposob);
+  const zapisz = (sposob: Sposob) => void oddajRysunek({ svg: wymagane(rysunek.current, 'rysunek'), naglowek: podpis(p), plik: PLIKI[spojrzenie] }, sposob);
   const wspolne = { ref: rysunek, szerokosc, wysokosc };
   const uwagi = useMemo(() => uwagiKlockow(klocki, p), [klocki, p]);
 

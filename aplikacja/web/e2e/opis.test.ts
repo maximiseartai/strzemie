@@ -1,16 +1,18 @@
 import type { Page } from '@playwright/test';
-import { policzSily, silySztuki, skrajneStyku, stropHali } from '@strzemie/strop';
+import { koduj } from '@strzemie/edycja/kod';
+import { nowaTeczka, policzSily, silySztuki, skrajneStyku, stropHali } from '@strzemie/strop';
+import { belkaCiagla, belkaPrzyGranicy } from '../../../pakiety/silnik/testy/belka-przy-granicy.ts';
 import { ile } from './lista.ts';
-import { kartki, pozaKartka } from './papier.ts';
+import { kartki, pozaKartka, poUlozeniu } from './papier.ts';
 import { pl } from './silnik.ts';
-import { expect, odpowiedz, test } from './zaplecze.ts';
+import { doOpisu, expect, odpowiedz, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
 const okno = (page: Page) => page.getByRole('dialog', { name: 'Opis' });
 
 async function otworzZeStropu(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Drukuj' }).click();
+  await doOpisu(page);
 }
 
 async function otworzOpis(page: Page): Promise<void> {
@@ -35,7 +37,7 @@ test('opis stropu: pięć pozycji z tym samym układem, siły z góry równe si�
   await expect(strony.getByRole('row', { name: /^2 Płyta stropu, użytkowe/ })).toContainText(pl(zmienne[0]!.max, 2));
   await expect(strony.getByRole('img', { name: 'Zbrojenie płyty w przekroju wzdłuż pasma' })).toBeAttached();
   await expect(strony.getByRole('row', { name: /^1 ⌀8 co 190, dolne/ }).getByRole('cell').nth(2)).toHaveText('108');
-  await expect(strony.last()).toContainText('Nie wiadomo, ile stopa osiądzie');
+  await expect(strony.last()).toContainText('Nie sprawdzono: osiadania');
   expect(await pozaKartka(strony)).toEqual([]);
   expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => ({ szerokosc: 210, wysokosc: 297 })));
 });
@@ -58,12 +60,15 @@ test('w opisie zostają tylko wybrane pozycje, a okno się zamyka', async ({ pag
   await expect(okno(page)).toHaveCount(0);
 });
 
-test('pełne kroki dokładają do wybranej pozycji rachunek', async ({ page }) => {
+test('wybrana pozycja ma od razu rachunek, który decyduje, a wszystkie kroki dokładają resztę', async ({ page }) => {
   const strony = await samoZebro(page);
+  await expect(strony.getByRole('heading', { name: 'Decyduje: połączenie półki ze środnikiem' })).toBeAttached();
   const wSkrocie = await ile(strony);
-  await expect(strony.locator('.katex')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Pełne kroki' }).click();
-  await expect(strony.locator('.katex').first()).toBeAttached();
+  const kroki = strony.locator('[data-krok]');
+  const decydujace = await ile(kroki);
+  await page.getByRole('button', { name: 'Wszystkie kroki' }).click();
+  await ile(kroki, 5 * decydujace);
+  await poUlozeniu(page);
   const kartek = await ile(strony);
   expect(kartek).toBeGreaterThan(wSkrocie);
   await expect(strony.filter({ hasText: 'Poz. 2. Żebro' })).toHaveCount(kartek);
@@ -113,3 +118,21 @@ test('opis ma te litery, które wybrano w obliczeniach', async ({ page }) => {
   await expect(naglowki.filter({ hasText: /^A0$/ })).toHaveCount(3);
   await expect(naglowki.filter({ hasText: 'μ' })).toHaveCount(0);
 });
+
+for (const { nazwa, projekt, stan, naLiscie, slowa } of [
+  { nazwa: 'na granicy odrywania', projekt: belkaPrzyGranicy(13), stan: 'policzony', naLiscie: 'na granicy: odrywanie od podpory, 97%', slowa: /na granicy: odrywanie od podpory, 97%/ },
+  { nazwa: 'która się odrywa', projekt: belkaCiagla({ przesla: [1.5, 4], b: 300, h: 500, srednica: 20, stale: 15, zmienne: 8, stezona: true }), stan: 'przekroczony', naLiscie: 'nie spełnia: odrywanie od podpory', slowa: /Odrywanie od podpory/ },
+]) {
+  test(`belka ${nazwa}: lista mówi o tym obok wykorzystania, a zestawienie mieści to na kartce`, async ({ page }) => {
+    await page.goto(`/#strop=${await koduj({ ...nowaTeczka('Belka'), elementy: [{ id: 'a', rodzaj: 'belka', projekt }] })}`);
+    const wiersz = page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: /^Belka stropowa/ });
+    await expect(wiersz.getByRole('img', { name: stan })).toBeVisible();
+
+    await expect(wiersz).toContainText(naLiscie);
+    await expect(odpowiedz(page)).toHaveText(stan === 'policzony' ? 'Belka stropowa wytrzyma' : 'Belka stropowa oderwie się od podpory');
+    await otworzZeStropu(page);
+    const strony = okno(page).getByRole('article');
+    await expect(strony.getByRole('row', { name: /^1 Belka stropowa/ }).first()).toContainText(slowa);
+    expect(await pozaKartka(strony)).toEqual([]);
+  });
+}

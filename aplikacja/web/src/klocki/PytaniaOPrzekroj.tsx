@@ -11,8 +11,9 @@ import { cyfry } from './liczby.ts';
 import { doWyboru, kluczSzukanej, przyWymiarze, type Szukana } from './naprezenia.ts';
 import { odSrodka, rozsuniete } from './PytanieOdwrotne.tsx';
 import { useKlocki, zmien } from './stan.ts';
-import { wymiar } from './uklad.ts';
+import { klocekZ, wymiar } from './uklad.ts';
 import css from './klocki.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Pytanie = 'momenty' | 'kat' | 'os' | 'skrecanie';
 
@@ -74,8 +75,7 @@ function RowneMomentyKlockow() {
   if (!wybrana) return <p>W kształtowniku z tablic nie ma wymiaru, który można zmienić. Dołóż drugi klocek, a wtedy zmieni się ich rozstaw.</p>;
 
   const { zmieniane, nazwa } = wybrana;
-  const klocek = zmieniane.co === 'wymiar' ? klocki.find((k) => k.id === zmieniane.id)! : null;
-  const teraz = klocek && zmieniane.co === 'wymiar' ? wymiar(klocek.ksztalt, zmieniane.klucz) : odSrodka(klocki)!;
+  const teraz = zmieniane.co === 'wymiar' ? wymiar(klocekZ(klocki, zmieniane.id).ksztalt, zmieniane.klucz) : wymagane(odSrodka(klocki), 'odległość klocków');
   const wynik = rowneMomenty((v) => zlozKlocki(przy(v) ?? []), teraz);
 
   return (

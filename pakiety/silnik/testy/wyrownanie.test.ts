@@ -45,8 +45,8 @@ describe('momenty po wyrównaniu', () => {
 describe('wybór metody', () => {
   it('zmienia nośność, a siły, ugięcie i ścinanie zostawia', () => {
     const [plast, sprez] = [policz(plyta(piec)), policz(plyta(piec, { metoda: 'sprezysta' }))];
-    const s = (w: typeof plast, id: string) => w.analiza.sprawdzenia.find((q) => q.id === id)!;
-    expect(s(plast, 'zginanie').wytezenie).toBeLessThan(s(sprez, 'zginanie').wytezenie);
+    const s = (w: typeof plast, id: string) => w.analiza.sprawdzenia.find((q) => q.id === id);
+    expect(s(plast, 'zginanie')?.wytezenie).toBeLessThan(s(sprez, 'zginanie')!.wytezenie);
     for (const id of ['scinanie', 'sgu-ugiecie-1', 'sgu-stal']) expect(s(plast, id)?.wartosc, id).toBe(s(sprez, id)?.wartosc);
     expect(plast.analiza.reakcje).toEqual(sprez.analiza.reakcje);
     expect(s(sprez, 'plyta-wyrownanie')).toBeUndefined();

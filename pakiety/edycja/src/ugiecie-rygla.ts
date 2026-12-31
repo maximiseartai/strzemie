@@ -2,7 +2,7 @@ import { ugieciaPoLatach, type UgieciePoLatach } from '@strzemie/silnik';
 import { zapis } from '@strzemie/silnik/zapis';
 import type { Uklad } from '@strzemie/uklady';
 import { razNaDokument } from './policzony-raz.ts';
-import { daSieOtworzyc, maPrzykladoweZbrojenie, rygielRamy } from './rygiel.ts';
+import { daSieOtworzyc, maPrzykladoweZbrojenie, rygielRamy, silyZRamy } from './rygiel.ts';
 import { pret } from './uklad.ts';
 import { zdaniePasma } from './pasmo-ugiecia.ts';
 
@@ -14,11 +14,11 @@ export interface UgiecieRygla extends UgieciePoLatach {
 function policz(u: Uklad, id: string): UgiecieRygla | null {
   if (!daSieOtworzyc(u, pret(u, id))) return null;
 
-  const rygiel = rygielRamy(u, id);
-  const sily = rygiel.sily(rygiel.poczatek);
-  const [najwieksze] = (sily && ugieciaPoLatach(rygiel.poczatek, sily)) ?? [];
+  const { poczatek } = rygielRamy(u, id);
+  const sily = silyZRamy(u, id, poczatek);
+  const [najwieksze] = (sily.ok ? ugieciaPoLatach(poczatek, sily.przypadki) : null) ?? [];
 
-  return najwieksze ? { ...najwieksze, zbrojeniePrzykladowe: maPrzykladoweZbrojenie(rygiel.poczatek), momentyPoRysach: sily?.some((p) => p.poRysach) ?? false } : null;
+  return najwieksze ? { ...najwieksze, zbrojeniePrzykladowe: maPrzykladoweZbrojenie(poczatek), momentyPoRysach: sily.ok && sily.przypadki.some((p) => p.poRysach) } : null;
 }
 
 const policzone = razNaDokument<Uklad, Map<string, UgiecieRygla | null>>(() => new Map());

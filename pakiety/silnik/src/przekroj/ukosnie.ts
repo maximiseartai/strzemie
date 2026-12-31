@@ -8,6 +8,7 @@
  * to ∫σ dA = ∮ w·σ(v) dv. Działa to dla każdego wielokąta, także z otworem, a krawędzie dzielimy tam, gdzie prawo betonu się załamuje,
  * więc przy wykresie parabolicznym wynik jest ścisły. N, mm, MPa.
  */
+import { element, paryWKolo } from '../krotki.ts';
 import type { PrawoStali } from '../sgu/rownowaga.ts';
 import type { Geometria } from './geometria.ts';
 
@@ -34,10 +35,14 @@ export interface PrzekrojUkosny {
 
 /** Sam beton. Pręty dokłada `zPretami`, bo zmieniają się wzdłuż belki. */
 export function betonUkosny({ obrys, otwor, yc, zc, A, I, Ibok, D }: Geometria): Omit<PrzekrojUkosny, 'prety'> {
-  const boki = (punkty: readonly { y: number; z: number }[]) => punkty.flatMap((p, i) => {
-    const q = punkty[(i + 1) % punkty.length]!;
-    return [p.y - yc, p.z - zc, q.y - yc, q.z - zc];
-  });
+  const boki = (punkty: readonly { y: number; z: number }[]): number[] => {
+    const wspolrzedne: number[] = [];
+
+    for (const [p, q] of paryWKolo(punkty)) wspolrzedne.push(p.y - yc, p.z - zc, q.y - yc, q.z - zc);
+
+    return wspolrzedne;
+  };
+
   return {
     krawedzie: Float64Array.from([...boki(obrys), ...(otwor ? boki([...otwor].reverse()) : [])]),
     wierzcholki: Float64Array.from(obrys.flatMap((p) => [p.y - yc, p.z - zc])),
@@ -280,7 +285,8 @@ export function szukajRownowagi(
 
 /** Odwrotność macierzy sztywności, ułożona tak samo. Z niej odkształcenia od dowolnych sił wychodzą jednym mnożeniem. */
 export function podatnosc(s: Float64Array, trzymana: boolean): Float64Array {
-  const [j00, j01, j02, j11, j12, j22] = s as unknown as [number, number, number, number, number, number];
+  const [j00, j01, j02, j11, j12, j22] = [element(s, 0), element(s, 1), element(s, 2), element(s, 3), element(s, 4), element(s, 5)];
+
   if (trzymana) {
     const wyzn = j00 * j11 - j01 * j01;
     return Float64Array.of(j11 / wyzn, -j01 / wyzn, 0, j00 / wyzn, 0, 0);

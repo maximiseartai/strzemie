@@ -1,0 +1,46 @@
+.strona {
+  display: grid;
+  gap: var(--odstep-grupy);
+  padding-top: 60mm;
+  overflow-wrap: anywhere;
+}
+.strona h1 {
+  font-size: var(--t-3);
+}
+.strona p {
+  font-size: var(--t-2);
+}
+.strona dl {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+  margin: 60mm 0 0;
+}
+.strona dl > div {
+  display: grid;
+  grid-template-columns: 30mm minmax(0, 1fr);
+}
+.strona dt {
+  color: var(--tekst-2);
+}
+.strona dd {
+  margin: 0;
+}
+.okno {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+  width: min(24rem, calc(100vw - 2 * var(--odstep-kontrolki)));
+  padding: var(--odstep-grupy);
+}
+.okno label {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  align-items: center;
+}
+.okno input {
+  text-align: left;
+}
+.okno p {
+  margin: 0;
+  color: var(--tekst-2);
+  line-height: 1.4;
+}

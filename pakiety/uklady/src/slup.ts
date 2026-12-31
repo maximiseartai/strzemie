@@ -7,6 +7,7 @@ import {
 } from '@strzemie/silnik';
 import { element } from './belka.ts';
 import { betonMaterialu } from './cechy.ts';
+import { bezWlasnejNazwy, celeScinaniaISkrecania, RAZEM, type CelSlupa } from './cele-slupa.ts';
 import { dlugoscWyboczeniowa, krokiDlugosci, SZTYWNOSC_RYGLI, type DlugoscWyboczeniowa } from './dlugosc.ts';
 import { krokiPrzechylu, przechylRamy, type Przechyl } from './imperfekcje.ts';
 import type { Rozdzial } from './kroki/rownowaga.ts';
@@ -19,10 +20,12 @@ import type { ElementSlup, Uklad } from './schemat.ts';
 import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI, type Wielkosc } from './statyka/pret.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { wartosc, miejscaZerowe, pochodna, type Policzony } from './wyniki.ts';
+import { LICZY_WSZYSTKIE_SILY, uwagiOdmowy, ZuzyteSily, type WynikElementu } from './zuzycie-sil.ts';
 import { zKropka } from '@strzemie/silnik/zapis';
 
 export interface SlupUkladu {
   ok: true;
+  sily: ZuzyteSily;
   element: ElementSlup;
   /** Pręty słupa w dokumencie, od początku ciągu. */
   prety: string[];
@@ -40,7 +43,7 @@ export interface SlupUkladu {
   rama: Policzony;
 }
 
-export type WynikSlupaUkladu = SlupUkladu | { ok: false; uwagi: Uwaga[] };
+export type WynikSlupaUkladu = WynikElementu<SlupUkladu>;
 
 const PLASZCZYZNY = ['pion', 'bok'] as const;
 /** Moment, który odstaje od prostej o mniej niż tyle, jest prostą. */
@@ -79,12 +82,12 @@ function silyZWykresow({ h, W }: Wykresy): SilySlupa {
     return { poczatek: czysty(poczatek), koniec: czysty(koniec), miedzy: krzywy ? { min, max } : null };
   };
   // Siła poprzeczna jest pochodną momentu, więc największa jest na granicy przedziału albo tam, gdzie zeruje się obciążenie.
-  const poprzeczna = (co: 'V' | 'Vbok'): number => {
+  const najwieksza = (co: 'V' | 'Vbok' | 'T'): number => {
     let naj = 0;
     h.forEach((v, j) => { const a = wielomian(W, j, co); for (const t of [0, v, ...miejscaZerowe(pochodna(a), v)]) naj = Math.max(naj, Math.abs(wartosc(a, t))); });
     return naj < 1e-9 * Math.max(Math.abs(N), 1) ? 0 : naj;
   };
-  return { N, pion: momenty('M'), bok: momenty('Mbok'), V: { pion: poprzeczna('V'), bok: poprzeczna('Vbok') } };
+  return { N, T: najwieksza('T'), pion: momenty('M'), bok: momenty('Mbok'), V: { pion: najwieksza('V'), bok: najwieksza('Vbok') } };
 }
 
 interface Zestaw extends ZestawSil {
@@ -101,6 +104,10 @@ export function policzSlupUkladu(uklad: Uklad, idElementu: string): WynikSlupaUk
   if (!r.ok) return { ok: false, uwagi: r.uwagi };
   const { rama, przechyl } = r;
   const prety = e.prety.map((id) => rama.model.prety[rama.model.numerPreta.get(id)!]!);
+  const sily = ZuzyteSily.zRamy(r, prety.map((p) => p.nr), LICZY_WSZYSTKIE_SILY);
+
+  if (!(sily instanceof ZuzyteSily)) return { ok: false, uwagi: uwagiOdmowy('slup', sily) };
+
   const zestawy = policzZestawy(r, prety, r.opis ? zNormy(r, prety, e) : wpisaneZestawy(uklad, r));
   if (zestawy.length === 0) return { ok: false, uwagi: [{ poziom: 'blad', pole: 'kombinacje', tresc: 'Siły słupa mają być wpisane, ale dokument nie ma żadnej kombinacji. Dodaj ją albo wybierz kombinacje z normy.' }] };
 
@@ -112,7 +119,7 @@ export function policzSlupUkladu(uklad: Uklad, idElementu: string): WynikSlupaUk
   const dane = daneSlupa(uklad, { ...e, imperfekcja }, L, dlugosci, nazwyPlaszczyzn(rama, prety[0]!), zestawy);
   const wynik = policzSlup(dane);
   wynik.uwagi.unshift(...r.uwagi, ...PLASZCZYZNY.flatMap((q) => dlugosci[q].uwagi.map((tresc): Uwaga => ({ poziom: 'informacja', pole: `elementy.${uklad.elementy!.indexOf(e)}.wyboczenie.${q}`, tresc }))));
-  return { ok: true, element: e, prety: e.prety, dlugosci, przechyl, dane, wynik, mnozniki: zestawy.map((z) => z.mnozniki), strony: zestawy.map((z) => z.strona), rama };
+  return { ok: true, sily, element: e, prety: e.prety, dlugosci, przechyl, dane, wynik, mnozniki: zestawy.map((z) => z.mnozniki), strony: zestawy.map((z) => z.strona), rama };
 }
 
 function nazwyPlaszczyzn({ model }: Policzony, { dziala }: PretModelu): Record<Plaszczyzna, string> {
@@ -148,8 +155,6 @@ interface Wybor extends KombinacjaRamy {
   sytuacja: ZestawSil['sytuacja'];
   prawieStale: number[] | null;
 }
-
-const RAZEM = 'Siła i moment razem';
 
 /** Rama, w której każdy przypadek jest już obliczeniowy, więc niczego nie dzielimy na części. */
 function zWpisanymi(uklad: Uklad, sposob: Przechyl['sposob'] | null): ({ ok: true; opis: null } & Pick<RamaWKombinacjach, 'rama' | 'uwagi' | 'wersje' | 'przechyl'>) | { ok: false; uwagi: Uwaga[] } {
@@ -195,9 +200,8 @@ function zNormy(r: RamaWKombinacjach, prety: readonly PretModelu[], e: ElementSl
   const { cechy } = prety[0]!;
   const [mimosrodM, mimosrodB] = [(cechy.h ?? 1) / 5, (cechy.b ?? 1) / 5];
   const ostatni = prety.at(-1)!;
-  const konce = [miejscePreta(r, prety[0]!.nr, 0), miejscePreta(r, ostatni.nr, ostatni.L, -1)].map((m) => ({ N: silaW(r, 'N', m), M: silaW(r, 'M', m), B: silaW(r, 'Mbok', m) }));
-  type Koniec = (typeof konce)[number];
-  const cele: { nazwa: string; f: (k: Koniec, s: Stan) => number; wSrodku?: ['M' | 'Mbok', 1 | -1] }[] = [
+  const konce = [miejscePreta(r, prety[0]!.nr, 0), miejscePreta(r, ostatni.nr, ostatni.L, -1)].map((m) => ({ N: silaW(r, 'N', m), M: silaW(r, 'M', m), B: silaW(r, 'Mbok', m), V: silaW(r, 'V', m), Vb: silaW(r, 'Vbok', m), T: silaW(r, 'T', m) }));
+  const cele: CelSlupa[] = [
     { nazwa: 'Największa siła', f: ({ N }, s) => -N(s) },
     { nazwa: 'Największy moment wokół osi y', f: ({ M }, s) => M(s), wSrodku: ['M', 1] }, { nazwa: 'Najmniejszy moment wokół osi y', f: ({ M }, s) => -M(s), wSrodku: ['M', -1] },
     { nazwa: 'Największy moment wokół osi z', f: ({ B }, s) => B(s), wSrodku: ['Mbok', 1] }, { nazwa: 'Najmniejszy moment wokół osi z', f: ({ B }, s) => -B(s), wSrodku: ['Mbok', -1] },
@@ -208,6 +212,7 @@ function zNormy(r: RamaWKombinacjach, prety: readonly PretModelu[], e: ElementSl
       cele.push({ nazwa: RAZEM, f: ({ N, M, B }, s) => -n * N(s) + (y * M(s)) / mimosrodM + (z * B(s)) / mimosrodB });
     }
   }
+  cele.push(...celeScinaniaISkrecania(r, prety.map((p) => p.nr), { M: mimosrodM, B: mimosrodB, T: Math.min(cechy.h ?? 1, cechy.b ?? 1) / 3 }));
   // Moment jest największy w środku tylko wtedy, gdy słup jest na długości obciążony.
   const obciazone = prety.filter((p) => rama.obciazenia.przypadki.some((q) => q.prety[p.nr]));
   const wynik = new Map<string, Omit<Wybor, 'nazwa'> & { nazwy: string[] }>();
@@ -226,7 +231,7 @@ function zNormy(r: RamaWKombinacjach, prety: readonly PretModelu[], e: ElementSl
           const juz = wynik.get(klucz);
           // Jeden układ potrafi dać i największą siłę, i największy moment na którymś końcu. Wtedy nosi obie nazwy.
           if (juz) {
-            if (nazwa !== RAZEM && !juz.nazwy.includes(nazwa)) juz.nazwy.push(nazwa);
+            if (!bezWlasnejNazwy(nazwa) && !juz.nazwy.includes(nazwa)) juz.nazwy.push(nazwa);
             continue;
           }
           const prawieStale = e.udzialDlugotrwaly === undefined ? najgorszaWWersji(r, wersje[0]!, 'quasiStala', skutki(r, wersje[0]!, g)).mnozniki : null;

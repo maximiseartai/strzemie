@@ -102,7 +102,7 @@ function Wynik({ wynik }: { wynik: Policzone }) {
       <div className={css.krok} data-krok="" data-miejsce="belka">
         {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
         <Przyciski>
-          {przekroczony ? <><Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" />{pret?.analizuj ? null : <PrzyciskPropozycji />}</>
+          {przekroczony ? <><Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" />{pret?.czym === 'pasmo' ? null : <PrzyciskPropozycji />}</>
             : pekniecie || pret ? null : (
               <>
                 <Przycisk znak={Weight} onClick={() => useWidok.setState({ strona: 'uniesie' })}>Ile jeszcze uniesie</Przycisk>

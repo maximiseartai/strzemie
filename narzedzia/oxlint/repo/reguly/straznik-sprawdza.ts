@@ -19,7 +19,7 @@ function wychodziZ(wezel: Wezel, parametr: string): boolean {
 
   if (w.type === 'UnaryExpression') return w.operator === 'typeof' && wychodziZ(w.argument, parametr);
 
-  return w.type === 'MemberExpression' && wychodziZ(w.object, parametr);
+  return w.type === 'MemberExpression' && (wychodziZ(w.object, parametr) || (w.computed && wychodziZ(w.property, parametr)));
 }
 
 const nazwaMetody = (wezel: Wezel): string => (wezel.type === 'MemberExpression' && wezel.property.type === 'Identifier' ? wezel.property.name : '');
@@ -123,6 +123,7 @@ export const zle: readonly Przyklad[] = [
 export const dobre: readonly Przyklad[] = [
   { nazwa: 'pole rodzaju', plik: PLIK, tresc: strazn("e.rodzaj === 'slup'") },
   { nazwa: 'pole rodzaju i dodatkowy warunek', plik: PLIK, tresc: strazn("e.rodzaj === 'slup' && Object.keys(e).length > 0") },
+  { nazwa: 'słownik rodzajów', plik: PLIK, tresc: `const PION = { slup: true, belka: false } as const;\n\n${strazn('PION[e.rodzaj] === true')}` },
   { nazwa: 'operator in', plik: PLIK, tresc: strazn("!('dlugosc' in e)") },
   { nazwa: 'schemat', plik: PLIK, tresc: "import { z } from 'zod';\n\nconst zNazwa = z.string();\n\nexport const jestNazwa = (v: string | number): v is string => zNazwa.safeParse(v).success;\n" },
   { nazwa: 'klucz słownika', plik: PLIK, tresc: "const NAZWY = { a: 1 };\n\nexport const jestNazwa = (v: string): v is 'a' => Object.hasOwn(NAZWY, v);\n" },

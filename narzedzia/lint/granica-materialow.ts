@@ -10,7 +10,7 @@ const SPECYFIKATOR_WEJSCIA = '@strzemie/silnik/wspolne';
 
 const SILNIK = 'pakiety/silnik/src/';
 
-const WSPOLNE: readonly RegExp[] = [/^(?:dane|przekroj|statyka)\//u, /^(?:co-zmienia|liczba|normy|sprawdzenie|wspolne|wymagane|zapis)\.ts$/u];
+const WSPOLNE: readonly RegExp[] = [/^(?:dane|przekroj|statyka)\//u, /^(?:co-zmienia|krotki|liczba|normy|sprawdzenie|wspolne|wymagane|zapis)\.ts$/u];
 
 const NOWY_MATERIAL = /^pakiety\/(?:stal|drewno)\//u;
 

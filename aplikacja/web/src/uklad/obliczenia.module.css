@@ -6,6 +6,7 @@
   height: 100%;
   padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
   overflow: auto;
+  container: strona / inline-size;
 }
 /* Przełącznik przycina swoje rogi, więc bez podanej wysokości siatka ściska go do zera. */
 .strona > :first-child {
@@ -126,5 +127,30 @@
   .komorka:hover:not(:disabled),
   .otworz:hover:not(:disabled) {
     background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  }
+}
+
+@container strona (max-width: 36rem) {
+  .strona > :first-child {
+    grid-auto-columns: auto;
+    justify-self: stretch;
+  }
+  .strona > :first-child > button {
+    padding: 0 var(--odstep-rzeczy);
+    font-family: var(--kroj-waski);
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .przewin tbody th:first-child {
+    line-height: 1.5;
+    white-space: normal;
+  }
+  .przewin table tr > :is(th, td):not(:has(button)) {
+    padding-right: 0;
+    font-size: var(--t-1);
+  }
+  .przewin table tbody tr > th:first-child {
+    padding-right: 0;
+    font-size: inherit;
   }
 }
