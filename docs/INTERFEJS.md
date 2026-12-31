@@ -468,7 +468,7 @@ Konstrukcja z prętów:
 | Podeprzyj na dole, Postaw na słupach | lewy, następny krok, gdy nie ma podpór | własne `podpora`, `slup` |
 | Współrzędne X, Y, Z | obok znacznika osi, z piórem w ręku, Enter, a na telefonie „Wpisz współrzędne” pod rysunkiem | `crosshair` |
 | Osie konstrukcyjne | lewy, z piórem w ręku | `grid-2x2` |
-| Żelbet, Stal, Rodzaj, Profil | lewy, z piórem w ręku i przy zaznaczonym pręcie | |
+| Żelbet albo Stal, w kratownicy Rura albo Inny profil | lewy, z piórem w ręku i przy zaznaczonym pręcie | |
 | Połącz, Połóż na | lewy, po kliknięciu skrzyżowania | `combine`, `layers-2` |
 | Obwiednia kombinacji | lewy, obok następnego kroku, gdy rama ma obciążenie zmienne | własny `wykresy` |
 | Obwiednia, STA1, EKSP1, SN1, WIATR1 | lewy, lista schematów | własny `wykresy`, a schemat ma symbol z projektu |

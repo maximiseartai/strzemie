@@ -49,6 +49,8 @@ const STAL: Material = { id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 210_000
 /** Rura kwadratowa 80 × 80 × 4. */
 const RURA: PrzekrojUkladu = { id: 'rura', rodzaj: 'wlasny', nazwa: 'Rura 80 × 80 × 4', A: 12.16, I: 117.4, Ibok: 117.4, J: 175.6, h: 80, b: 80 };
 
+export const jestRura = (s: PrzekrojUkladu): boolean => s.id === RURA.id;
+
 export const SLUP: Przekroj = { ksztalt: 'prostokat', b: 300, h: 300 };
 
 export const RYGIEL: Przekroj = { ksztalt: 'prostokat', b: 300, h: 500 };
@@ -83,6 +85,8 @@ function zProfilem(u: Uklad, nazwa: string): ZPrzekrojem {
   return { u: { ...u, przekroje: [...u.przekroje, nowy] }, id: nowy.id };
 }
 
+const zRura = (u: Uklad): Uklad => (u.przekroje.some((s) => s.id === RURA.id) ? zMaterialem(u, STAL) : zMaterialem({ ...u, przekroje: [...u.przekroje, RURA] }, STAL));
+
 export function ustawProfil(u: Uklad, prety: ReadonlySet<string>, nazwa: string | null): Uklad {
   if (nazwa !== null) {
     const s = zProfilem(zMaterialem(u, STAL), nazwa);
@@ -94,6 +98,12 @@ export function ustawProfil(u: Uklad, prety: ReadonlySet<string>, nazwa: string 
 
   const zmienione = nowy.prety.map((p): Pret => {
     if (!prety.has(p.id)) return p;
+
+    if (p.praca) {
+      nowy = zRura(nowy);
+
+      return { ...p, przekroj: RURA.id, material: STAL.id };
+    }
 
     const s = zPrzekrojem(nowy, jestPionowy(...konce(nowy, p)) ? SLUP : RYGIEL);
 

@@ -61,6 +61,7 @@ describe('profil stalowy w ramie', () => {
 
     const krata = ustawKratownice(stal, true);
 
+    expect(ustawProfil(krata, ids, null)).toMatchObject({ przekroje: [{ id: 'rura' }], materialy: [{ id: 'stal' }] });
     expect([jestKratownica(krata), wspolnyProfil(krata), wspolnyProfil(ustawKratownice(krata, false))]).toEqual([true, 'HEA 200', 'HEA 200']);
   });
   it('w nowej serii zostaje najbliższa wysokość', () => expect([najblizszyWSerii('IPE 300', 'HEB'), najblizszyWSerii('HEB 200', 'IPE')]).toEqual(['HEB 300', 'IPE 200']));
