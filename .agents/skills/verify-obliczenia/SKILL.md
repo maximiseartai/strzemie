@@ -1,93 +1,82 @@
 ---
 name: verify-obliczenia
-description: "Sprawdza każdą kolejność zdarzeń między ekranem a wątkiem, który liczy: szybkie zmiany, odejście ze strony, awarię, brak kodu, limit czasu, otwarcie innego dokumentu. Sięgnij po to, gdy zmieniasz kolejka-watku.ts, liczydlo.ts, znajdz/praca.ts, teczka/sprawdzanie.ts, powierzchnia/wynik.ts, useWarianty.ts, useWidziany.ts albo wykonawca-w-watku.ts, gdy dodajesz nowy Worker, gdy `npm run modele` mówi o obliczeniach, albo gdy ktoś zgłasza złą liczbę lub „liczę” bez końca."
+description: "Sprawdza każdą kolejność zdarzeń między ekranem a wątkiem, który liczy: szybkie zmiany, odejście ze strony, awarię, brak kodu, limit czasu, otwarcie innego dokumentu. Sięgnij po to, gdy zmieniasz kolejka-watku.ts, wykonawcy.ts, pracownik.ts, liczydlo.ts, znajdz/praca.ts, teczka/sprawdzanie.ts, powierzchnia/wynik.ts, useWarianty.ts, useWidziany.ts albo wykonawca-w-watku.ts, gdy dodajesz coś, co liczy się w tle, gdy `npm run modele` mówi o obliczeniach, albo gdy ktoś zgłasza złą liczbę lub „liczę” bez końca."
 ---
 
 # Czy liczba z wątku pasuje do pytania, które stoi obok
 
-Program liczy w dziesięciu miejscach poza wątkiem ekranu. Każde z nich to ten sam pomysł: licz jedno naraz, a z czekających weź najnowsze. Różnią się tym, co robią, gdy coś pójdzie źle. Model ma jedną kolejkę i tabelę `Dzis`, która mówi, co umie każde miejsce.
+Wszystko, co na ekranie trwa dłużej niż klatkę, liczy się w wątku i wraca przez jedną kolejkę: `stan/kolejka-watku.ts`. Kolejka liczy jedno naraz, z czekających zostawia najnowsze, po awarii sama próbuje jeszcze raz na nowym wątku, a dopiero po drugiej mówi, że się nie udało. Miejsca w programie różnią się tylko zasadami, które jej podają. Model ma tę kolejkę i tabelę `Zasady`.
 
 Są dwie szkody: liczba stoi przy innym pytaniu niż to, z którego powstała, albo wynik nie przychodzi nigdy i ekran zostaje przy „liczę”.
 
 ## Obietnice
 
-„Odpowiedź” to liczba dla obecnego pytania albo zdanie, że się nie udało. Liczy się chwila, gdy nic już nie jest w drodze. W trakcie ruchu ręki na ekranie zostaje poprzednia liczba i tak ma być.
+„Odpowiedź” to liczba dla obecnego pytania albo zdanie, że się nie udało. W trakcie ruchu ręki na ekranie zostaje poprzednia liczba i tak ma być.
 
-| Nazwa w modelu | Co obiecuje program | Szkoda | Dziś |
-| --- | --- | --- | --- |
-| `LiczbaMaSwojPodpis` | Liczba nie jest podpisana cudzym pytaniem. | Student przepisuje liczbę z innej belki. | trzyma |
-| `SuwakMaOdpowiedz` | Kto puścił suwak, ma odpowiedź: „Ile uniesie”, propozycje zmian, ugięcie w czasie, pomyłki, porównanie wyników, stopa. | Zła liczba albo wieczne czekanie. | trzyma |
-| `AgentMaOdpowiedz` | Każde polecenie agenta kończy się wynikiem albo powodem. | Agent wisi i nikt nie wie dlaczego. | trzyma |
-| `PrzegladMaOdpowiedz` | „Znajdź belkę” kończy przegląd dla obecnych liczb. | „Przeglądam belki” bez końca. | trzyma |
-| `PrzegladZJednegoPytania` | Przegląd nie miesza pytań i nie pomija wywróconej porcji. | Najtańsza belka wybrana z niepełnej listy. | trzyma |
-| `ObwiedniaMaOdpowiedz` | Pod nazwą obwiedni stoi obwiednia. | Moment mniejszy od prawdziwego. | trzyma |
-| `ProbaMaOdpowiedz` | Wiadomo, czy belka pęka. | Ekran mówi o poprzedniej belce. | złamana |
-| `ProbaPoAwariiLiczyOdNowa` | Awaria nie jest odpowiedzią. | Dobra belka zostaje „nie do zbadania”. | złamana |
-| `ZnalezionaBelkaMaOdpowiedz` | Znaleziona belka pasuje do liczb obok. | Belka na 4 m stoi przy pytaniu o 5 m. | złamana |
-| `StropMaOdpowiedz` | Po zmianie sprawdzony jest cały strop. | „Wytrzyma” o stropie sprzed zmiany. | złamana |
-| `DoborDoTegoStropu` | Dobór dotyczy stropu, dla którego go zamówiono. | Znika zmiana zrobiona w trakcie doboru. | złamana |
-| `ZadanieMaOdpowiedz` | Zadanie ma belki albo zdanie, że się nie udało. | „Szukam belki” bez końca. | złamana |
-| `ScianaMaOdpowiedz` | Wynik ściany i płyty jest z obecnego kształtu. | Siła z grubszej ściany przy cieńszej. | złamana |
-| `ScianaZTegoDokumentu` | Nowo otwarta ściana nie pokazuje wyniku poprzedniej. | Cudza liczba przez chwilę liczenia. | trzyma |
-| `SzczytPodSwojaSiatka` | Liczba stoi przy siatce, z której jest. | Wniosek o siatkach odwraca się. | złamana |
-| `SzczytMaOdpowiedz` | Przy każdej siatce jest liczba albo powód. | „liczę” bez końca. | złamana |
-
-Drogi do złamanych opisuje `znane` w `model/opis.json`, a odtwarza je `aplikacja/web/testy/obliczenia-znaleziska.test.ts` na prawdziwym kodzie.
+| Nazwa w modelu | Co obiecuje program | Szkoda, gdy złamie |
+| --- | --- | --- |
+| `SuwakMaOdpowiedz` | Gdy nic już się nie liczy, każdy, kto pytał, ma odpowiedź na swoje ostatnie pytanie. | Wieczne „liczę” albo liczba z innej belki, na przykład mniejszy moment pod nazwą obwiedni. |
+| `LiczbaMaSwojPodpis` | Liczba nie jest podpisana pytaniem, z którego nie powstała. | Student przepisuje cudzą liczbę. Dobór prętów cofa zmianę zrobioną po nim. |
+| `ZdanieOPorazceDotyczyObecnego` | „Nie udało się” stoi tylko przy pytaniu, którego dotyczy. | Dobra belka wygląda na zepsutą. |
+| `NajpierwDrugaProba` | Program mówi o porażce dopiero po własnej drugiej próbie. | Jedna chwilowa awaria przerywa pracę. |
+| `GotowaLiczbaNieZnika` | Policzonej liczby nie zabiera późniejsza awaria tego samego pytania. | Znika coś, co już było na ekranie. |
+| `PrzegladZJednegoPytania` | Przegląd belek jest cały i z jednego pytania. | Najtańsza belka wybrana z niepełnej listy. |
+| `NowyDokumentBezStarejLiczby` | Nowo otwarta ściana nie pokazuje wyniku poprzedniej. | Cudza liczba przez cały czas liczenia. |
+| `AgentMaOdpowiedz` | Każde polecenie agenta kończy się wynikiem albo powodem. | Agent wisi i nikt nie wie dlaczego. |
 
 ## Uruchomienie
 
-`npm run modele -- obliczenia` trwa około 25 sekund. Każda obietnica ma wersję zepsutą, przy której musi paść.
+`npm run modele -- obliczenia` trwa około 15 sekund. Każda obietnica ma wersję zepsutą, przy której musi paść.
 
-Zgodność modelu z programem sprawdzają testy:
+Zgodność modelu z programem sprawdza `npx vitest run aplikacja/web/testy/model- aplikacja/web/testy/kolejka-watku.test.ts aplikacja/web/testy/po-awarii.test.ts aplikacja/serwer/testy/wykonawca-w-watku.test.ts`.
 
-```sh
-npx vitest run aplikacja/web/testy/model-kolejki.test.ts aplikacja/web/testy/model-kolejek-w-programie.test.ts aplikacja/web/testy/model-obwiedni.test.ts aplikacja/web/testy/model-powierzchni.test.ts aplikacja/web/testy/model-szukania-belki.test.ts aplikacja/web/testy/model-stropu.test.ts
-```
+- `model-*.test.ts` przechodzą drogami z `model/drogi.json` prawdziwe haki Reacta i po każdym kroku porównują ekran i to, co liczy wątek. W ręku testu jest tylko wątek.
+- `kolejka-watku.test.ts` losuje kolejność dla kilku pytających naraz, z awariami i odejściami.
+- `po-awarii.test.ts` czyta zdania, które widzi człowiek.
 
-TLC zapisuje wszystkie drogi małego świata w `model/drogi.json`, a testy przechodzą nimi prawdziwe haki Reacta i po każdym kroku porównują ekran i to, co czeka w wątku. W ręku testu jest tylko wątek. Po zmianie `Obliczenia.tla` albo `Obliczenia-drogi.cfg` ułóż drogi od nowa: `node .agents/skills/verify-obliczenia/drogi.mjs`.
+Po zmianie `Obliczenia.tla` albo `Obliczenia-drogi.cfg` ułóż drogi od nowa: `node .agents/skills/verify-obliczenia/drogi.mjs`.
 
 Wynik czytaj przez umiejętność `/statechart` z modelem `model/Obliczenia.tla`, konfiguracją `model/Obliczenia.cfg` i widokiem `model/widok.mjs`. Rysuje drogę „ciągnę suwak i patrzę na liczbę”.
 
 ## Czy Twoja zmiana tego dotyczy
 
-| Miejsce w `Dzis` | Kod | Na czym opiera się model |
-| --- | --- | --- |
-| `wspolna` | `stan/kolejka-watku.ts`, a przez nią `uniesie/usePraca.ts`, `roznica/useLicz.ts`, `stopa/dobor.ts` | Jedno zlecenie w wątku, po jednym czekającym od każdego pytającego. Awaria oddaje `null` i zwalnia wątek. Odejście ze strony odbiera wynik, ale wątek liczy do końca. |
-| `obwiednia` | `uklad/obwiednia-w-tle.ts`, `uklad/useWidziany.ts` | Druga kolejka przed wspólną. Wynik idzie do pamięci ramy, także `null` po awarii, a wtedy `widziany` mówi, że obwiedni nie udało się policzyć. |
-| `proby` | `stan/liczydlo.ts`, `stan/zniszczenie.worker.ts` | Dwie odpowiedzi na pytanie: próba i ruch. Limit czasu biegnie dopiero od próby. `onerror` nie wymienia wątku i zapamiętuje awarię. |
-| `przeglad` | `znajdz/praca.ts` `zamow` | Kilka wątków bierze kolejne porcje jednego pytania. Następne pytanie rusza, gdy wróci ostatnia porcja. |
-| `wybor` | `znajdz/praca.ts` `useUstalone`, `ustalajKolejne` | Oceny są w pamięci, ale bierze się je dopiero w swojej kolejności. Nieudane sprawdzenie przepada bez słowa, tak samo wybór po nieudanym przeglądzie. |
-| `strop` | `teczka/sprawdzanie.ts`, `teczka/pracownik.ts` | Nie ma kolejki: `nastepny` pyta stan, co jest nieaktualne. Dobór idzie do tego samego wątku obok sprawdzania i nie ma numeru. Zdanie nad listą zostaje, aż ocena będzie pełna. |
-| `zadania` | `zadania/useWarianty.ts`, `zadania/pracownik.ts` | Zlecenia idą od razu, a wątek sam porzuca starsze. Wyjątek w asynchronicznej obsłudze nie wywołuje `error` na wątku. |
-| `powierzchnia` | `powierzchnia/wynik.ts` `kolejka`, `useLiczenie` | Długie zlecenie jest przerywane, krótkie dobiega do końca. Nowy dokument gasi wynik, a odpowiedź sprzed jego otwarcia przepada. |
-| `szczyt` | `powierzchnia/wynik.ts` `useSzczyt`, `Szczyt.tsx` | Osobny wątek na pytanie, trzy zlecenia naraz, wynik według kolejności nadejścia. |
-| `serwer` | `serwer/src/agent/wykonawca-w-watku.ts`, `watek.ts` | Wiele poleceń naraz, każde z numerem. Awaria i limit czasu odrzucają wszystkie i wymieniają wątek. |
+| Kod | Na czym opiera się model |
+| --- | --- |
+| `stan/kolejka-watku.ts` | Jedno pytanie w wątku i po jednym czekającym od każdego pytającego. Kto pyta o to samo, dołącza. Awaria: druga próba, potem `nieudane`, a gdy wszyscy zapytali już o coś innego, cisza. Hak gasi zdanie o porażce przy każdej zmianie pytania, a o liczbę, która już stoi, nie pyta. |
+| `stan/wykonawcy.ts` | Po awarii wątek jest zatrzymany, więc nie odda niczego więcej. Pula oddaje całość dopiero po ostatniej porcji, a awaria jednej porcji zatrzymuje wszystkie wątki. |
+| `stan/pracownik.ts` | Między kawałkami wątek sprawdza prośbę o przerwę. Błąd w trakcie liczenia na raty wraca jako wiadomość `blad`, bo przeglądarka sama go nie zgłosi. |
+| `stan/liczydlo.ts` | Miejsce `proby`: próba, a po niej ruch, na który czeka się najwyżej 5 s. Pamięć ma tylko udane wyniki. |
+| `zadania/useWarianty.ts` | Miejsce `zadania`: postęp w kawałkach. `postep: null` znaczy, że tego zlecenia nie udało się policzyć. Zdania na ekranach zadań sprawdza `verify-zadania`. |
+| `powierzchnia/wynik.ts` | Miejsca `sciana` i `szczyt`: długie liczenie zatrzymuje się od razu, a nowy dokument odwołuje stare. |
+| `znajdz/praca.ts` | Miejsca `przeglad` (pula) i `wybor`: ocena belki zostaje w pamięci, także gdy nikt już na nią nie czekał. |
+| `uklad/useWidziany.ts`, `uklad/wynik.ts` | Miejsce `obwiednia`: wynik zostaje przy ramie. Liczenie i porażka to osobne stany bez żadnych liczb. |
+| `teczka/sprawdzanie.ts`, `teczka/Kolumna.tsx` | Miejsce `strop`: każdy element pyta osobno, a program pamięta tylko ostatnią ocenę i ostatnią porażkę elementu. Dobór to jeszcze jeden pytający. Nagłówek trzyma ostatnie zdanie, ale nie zdanie o porażce. |
+| `proba/index.tsx` | Zdanie o porażce znika, gdy zmieni się belka. |
+| `serwer/src/agent/wykonawca-w-watku.ts`, `watek.ts` | Miejsce `serwer`: wiele poleceń naraz, każde z numerem. Awaria i limit czasu odrzucają wszystkie i wymieniają wątek. |
 
-`model/opis.json` trzyma skróty tych funkcji. Gdy któraś się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, puść testy zgodności i dopiero wtedy: `npm run modele -- obliczenia --potwierdz`.
+Miejsce `suwak` to wszystko, co podaje kolejce sam wątek, bez zasad: ile uniesie, propozycje zmian, ugięcie w czasie, pomyłki, porównanie wyników i dobór stopy.
+
+`model/opis.json` trzyma skróty tych funkcji i commit, w którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, puść testy zgodności, zapisz commit z kodem i dopiero wtedy: `npm run modele -- obliczenia --potwierdz`. Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, sięgnij po `/maintain-formal-verification-skill`.
+
+## Nowe obliczenie w tle
+
+Podaj wątek wprost do `kolejkaWatku`, `kolejkaKawalkow` albo `kolejkaPuli` i czytaj go przez `useWynikZWatku`. Obie strony dostają jeden typ umowy. Reguła lintu `repo/jedna-kolejka` nie przepuści własnego wątku, własnej rozmowy z nim ani drugiej kolejki przed wspólną. Jeżeli podajesz zasady, dopisz miejsce do `Zasady` w modelu i jego przejście w testach.
 
 ## Gdy obietnica pada
 
 1. Odczytaj drogę przez `/statechart` i opowiedz ją słowami użytkownika.
 2. Puść testy zgodności. Pokazują pierwszy krok, w którym program robi co innego niż model.
 3. Testy przechodzą, a obietnica pada: to błąd programu. Popraw program, nie obietnicę.
-4. Testy padają: model nie opisuje programu. Popraw model i ułóż drogi od nowa.
+4. Testy padają: model nie opisuje programu. Popraw model z kodu i ułóż drogi od nowa.
 
-## Gdy naprawiasz znane naruszenie
-
-`PoNaprawie` w modelu mówi, co wystarczy umieć, żeby obietnica trzymała. Napraw program, przenieś wiersz miejsca z `PoNaprawie` do `Dzis`, usuń obietnicę ze `znane`, zmień jej test w `obliczenia-znaleziska.test.ts` na zwykły i ułóż drogi od nowa.
-
-Dwie pułapki:
-
-- Strop nie może po awarii zapytać o ten sam element bez końca. Musi zapamiętać, że się nie udał, aż coś się zmieni.
-- Wymieniony wątek trzeba zatrzymać przez `terminate`, bo inaczej odda jeszcze zlecenia, które już miał.
-
-Najkrótszą drogą jest wspólna kolejka. `obwiednia`, `wybor`, `strop` i dobór stropu mogą przejść na `kolejkaWatku` bez zmian w niej. `proby`, `zadania`, `powierzchnia` i `szczyt` potrzebują dwóch dodatków: odpowiedzi w kawałkach i przerwania po czasie albo na życzenie. `przeglad` dzieli pracę na kilka wątków, a `serwer` prowadzi rozmowę z oknem w trakcie polecenia, więc zostają osobno.
+Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem kod.
 
 ## Czego model nie obejmuje
 
-- Obliczenia, które nigdy się nie kończy. Limit czasu mają tylko `proby` po pierwszej odpowiedzi i `serwer`. Wszędzie indziej model zakłada, że wątek kiedyś odda wynik.
+- Obliczenia, które nigdy się nie kończy. Limit czasu mają tylko próby po pierwszym kawałku i serwer. Wszędzie indziej model zakłada, że wątek kiedyś odda wynik albo padnie.
 - Sensu liczb. Model wie, z którego pytania jest liczba, a nie, czy jest dobra.
-- Kratownicy podpowiadanej ścianie. Ma tę samą funkcję `kolejka`, więc po awarii zostaje przy „Szukam kratownicy”.
-- Braku pamięci, który zamyka całą stronę, i odpowiedzi, której przeglądarka nie umie skopiować.
-- Zgodności `serwer` krok w krok. Podział odpowiedzi, limit czasu i zamknięcie sprawdza `aplikacja/serwer/testy/wykonawca-w-watku.test.ts` na prawdziwym wątku, a awarię w środku tylko model.
-- Więcej niż czterech zmian, trzech pytań i dwóch awarii.
+- Stropu w całości. Model śledzi jeden element. Kolejność wielu elementów, dobór i przerwę na czas ciągnięcia sprawdza `po-awarii.test.ts`.
+- Szukania kratownicy. Ma te same zasady co `suwak`, a zdanie po awarii sprawdza `po-awarii.test.ts`.
+- Zgodności `serwer` krok w krok. Podział odpowiedzi, limit czasu i zamknięcie sprawdza `wykonawca-w-watku.test.ts` na prawdziwym wątku, a awarię w środku polecenia tylko model.
+- Braku pamięci, który zamyka całą stronę.
+- Więcej niż czterech zmian, trzech pytań, trzech awarii i dwóch pytających naraz.

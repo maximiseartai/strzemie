@@ -1,94 +1,73 @@
 {
   "obietnice": {
     "LiczbaMaSwojPodpis": "Liczba nigdy nie jest podpisana pytaniem, z którego nie powstała.",
-    "SuwakMaOdpowiedz": "Kto przestał ruszać suwakiem, widzi liczbę dla tego położenia albo zdanie, że się nie udało. Dotyczy każdej części ekranu, która pyta wspólną kolejkę.",
-    "AgentMaOdpowiedz": "Każde polecenie agenta kończy się wynikiem albo powodem, dla którego go nie ma, także gdy wątek padł albo minął czas.",
-    "PrzegladMaOdpowiedz": "Kto przestał zmieniać rozpiętość i obciążenie, widzi przegląd dla tych liczb albo zdanie, że się nie udał.",
-    "PrzegladZJednegoPytania": "Przegląd pokazuje wszystkie belki dla jednego pytania: nie miesza dwóch pytań i nie pomija porcji, która się wywróciła.",
-    "ObwiedniaMaOdpowiedz": "Kto patrzy na obwiednię, widzi obwiednię tej ramy albo zdanie, że się nie policzyła, a nie liczby z innego widoku.",
-    "ProbaMaOdpowiedz": "Kto przestał zmieniać belkę, wie, czy ona pęka, albo widzi, że tego nie da się zbadać.",
-    "ProbaPoAwariiLiczyOdNowa": "Awaria liczenia nie zostaje zapamiętana jako odpowiedź: powrót do tej samej belki liczy ją jeszcze raz.",
-    "ZnalezionaBelkaMaOdpowiedz": "Znaleziona belka stoi tylko obok liczb, dla których ją znaleziono.",
-    "StropMaOdpowiedz": "Kto przestał zmieniać strop, widzi ocenę tego stropu albo wie, którego elementu nie dało się sprawdzić.",
-    "DoborDoTegoStropu": "Dobrane pręty i wymiary są dla stropu, dla którego ktoś je zamówił, więc nie cofają jego późniejszej zmiany.",
-    "ZadanieMaOdpowiedz": "Kto przestał zmieniać zadanie, widzi belki dla tego zadania albo zdanie, że się nie udało.",
-    "ScianaMaOdpowiedz": "Kto przestał zmieniać ścianę albo płytę, widzi wynik dla tego kształtu albo zdanie, że się nie udało.",
-    "ScianaZTegoDokumentu": "Po otwarciu innej ściany albo płyty nie pojawia się wynik poprzedniej.",
-    "SzczytPodSwojaSiatka": "Liczba przy siatce rzadkiej, zwykłej i gęstej jest z tej właśnie siatki.",
-    "SzczytMaOdpowiedz": "Przy każdej z trzech siatek stoi w końcu liczba albo powód, dla którego jej nie ma."
+    "SuwakMaOdpowiedz": "Kto przestał ruszać suwakiem, widzi liczbę dla tego położenia albo zdanie, że się nie udało. Dotyczy każdej części ekranu, która liczy w osobnym wątku.",
+    "ZdanieOPorazceDotyczyObecnego": "Zdanie „nie udało się” stoi tylko przy pytaniu, którego dotyczy, i znika, gdy ktoś zapyta o coś innego.",
+    "NajpierwDrugaProba": "Program mówi, że się nie udało, dopiero wtedy, gdy sam spróbował jeszcze raz na nowym wątku.",
+    "GotowaLiczbaNieZnika": "Policzona już liczba nie znika przez późniejszą awarię tego samego pytania.",
+    "PrzegladZJednegoPytania": "Przegląd belek jest cały i z jednego pytania: nie miesza dwóch pytań i nie pomija porcji, która się wywróciła.",
+    "NowyDokumentBezStarejLiczby": "Po otwarciu innej ściany albo płyty nie pojawia się wynik poprzedniej.",
+    "AgentMaOdpowiedz": "Każde polecenie agenta kończy się wynikiem albo powodem, dla którego go nie ma, także gdy wątek padł albo minął czas."
   },
   "kod": {
     "aplikacja/web/src/stan/kolejka-watku.ts": [
+      "zbudujKolejke",
       "kolejkaWatku",
+      "kolejkaKawalkow",
+      "kolejkaPuli",
       "useWynikZWatku"
     ],
-    "aplikacja/web/src/uniesie/usePraca.ts": [
-      "usePraca"
+    "aplikacja/web/src/stan/wykonawcy.ts": [
+      "jedenWatek",
+      "pulaWatkow"
     ],
-    "aplikacja/web/src/roznica/useLicz.ts": [
-      "useLicz"
+    "aplikacja/web/src/stan/pracownik.ts": [
+      "odpowiadaj",
+      "odpowiadajKawalkami"
     ],
-    "aplikacja/web/src/uklad/obwiednia-w-tle.ts": [
-      "toSamo",
-      "obwiedniaWTle"
+    "aplikacja/web/src/stan/liczydlo.ts": [
+      "liczenie",
+      "zbadaj"
+    ],
+    "aplikacja/web/src/zadania/useWarianty.ts": [
+      "liczenie",
+      "useWarianty"
+    ],
+    "aplikacja/web/src/powierzchnia/wynik.ts": [
+      "obrazy",
+      "szczyty",
+      "przyjmijObraz",
+      "useLiczenie",
+      "useSzczyt"
+    ],
+    "aplikacja/web/src/znajdz/praca.ts": [
+      "przeglady",
+      "usePrzeglad",
+      "zeZnanych",
+      "sprawdzanie",
+      "useUstalone"
     ],
     "aplikacja/web/src/uklad/useWidziany.ts": [
-      "wTle",
+      "liczenie",
       "useObwiednie"
     ],
     "aplikacja/web/src/uklad/wynik.ts": [
       "widziany"
     ],
-    "aplikacja/web/src/stan/liczydlo.ts": [
-      "odbierz",
-      "przerwij",
-      "uruchom",
-      "wezNastepne",
-      "zlec",
-      "zbadaj"
-    ],
-    "aplikacja/web/src/stan/zniszczenie.worker.ts": [
-      "wyslij"
-    ],
-    "aplikacja/web/src/znajdz/praca.ts": [
-      "zamow",
-      "usePrzeglad",
-      "sprawdz",
-      "ustal",
-      "useUstalone",
-      "ustalajKolejne"
-    ],
     "aplikacja/web/src/teczka/sprawdzanie.ts": [
-      "uruchom",
+      "liczenie",
+      "nieUdaloSie",
       "przyjmij",
-      "nastepny",
+      "sprawdzaj",
       "useSprawdzajStrop",
-      "dobierz"
+      "dobierz",
+      "stanNaLiscie"
     ],
-    "aplikacja/web/src/teczka/pracownik.ts": [
-      "ocen"
-    ],
-    "aplikacja/web/src/zadania/useWarianty.ts": [
-      "uruchom",
-      "useWarianty"
-    ],
-    "aplikacja/web/src/zadania/pracownik.ts": [
-      "najnowsze"
-    ],
-    "aplikacja/web/src/zadania/Ukladanie.tsx": [
+    "aplikacja/web/src/teczka/Kolumna.tsx": [
       "Odpowiedz"
     ],
-    "aplikacja/web/src/powierzchnia/wynik.ts": [
-      "kolejka",
-      "liczObraz",
-      "useLiczenie",
-      "useSzczyt"
-    ],
-    "aplikacja/web/src/powierzchnia/pracownik.ts": [
-      "wykonaj"
-    ],
-    "aplikacja/web/src/powierzchnia/Szczyt.tsx": [
-      "Szczyt"
+    "aplikacja/web/src/proba/index.tsx": [
+      "WidokProby"
     ],
     "aplikacja/serwer/src/agent/wykonawca-w-watku.ts": [
       "wykonawcaWWatku"
@@ -99,264 +78,134 @@
   },
   "mutacje": [
     {
-      "nazwa": "wątek, który padł, zostaje w użyciu",
-      "gdzie": "kolejka-watku.ts dajWatek, watek = null w obsłudze error",
+      "nazwa": "odejście ze strony zwalnia wątek, który jeszcze liczy, a jego wynik bierze następny",
+      "gdzie": "wykonawcy.ts odWatku, porównanie wątku",
       "zamien": [
-        "\"rozgrzewa\", \"nowyWatekPoAwarii\", \"mowiONieudanym\", \"bierzeNastepne\", \"odwoluje\"",
-        "\"rozgrzewa\", \"mowiONieudanym\", \"bierzeNastepne\", \"odwoluje\""
-      ],
-      "lamie": "SuwakMaOdpowiedz",
-      "konfiguracja": "Obliczenia-dwoje.cfg"
-    },
-    {
-      "nazwa": "po awarii kolejka nie bierze następnego pytania",
-      "gdzie": "kolejka-watku.ts oddaj, wezNastepne",
-      "zamien": [
-        "\"rozgrzewa\", \"nowyWatekPoAwarii\", \"mowiONieudanym\", \"bierzeNastepne\", \"odwoluje\"",
-        "\"rozgrzewa\", \"nowyWatekPoAwarii\", \"mowiONieudanym\", \"odwoluje\""
-      ],
-      "lamie": "SuwakMaOdpowiedz",
-      "konfiguracja": "Obliczenia-dwoje.cfg"
-    },
-    {
-      "nazwa": "odejście ze strony zwalnia wątek, który jeszcze liczy",
-      "gdzie": "kolejka-watku.ts odwolaj",
-      "zamien": [
-        "liczone.kto = k THEN [liczone EXCEPT !.kto = NIC] ELSE liczone",
-        "liczone.kto = k THEN NIC ELSE liczone"
+        "Nowe(c[k], razem, 1)",
+        "[Nowe(c[k], razem, 1) EXCEPT !.wWatku = IF liczone = NIC THEN c[k] ELSE liczone.z]"
       ],
       "lamie": "LiczbaMaSwojPodpis",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "po awarii starego pytania kolejka nie bierze nowego",
+      "gdzie": "kolejka-watku.ts poAwarii, gdy nikt nie czeka",
+      "zamien": [
+        "  IF NiktNieCzeka(liczone, czeka) THEN\n    /\\ Bierz(czeka, \"brak\")\n",
+        "  IF NiktNieCzeka(liczone, czeka) THEN\n    /\\ Bierz([k \\in Pytajacy |-> NIC], \"brak\")\n"
+      ],
+      "lamie": "SuwakMaOdpowiedz",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "druga awaria nic nie mówi",
+      "gdzie": "kolejka-watku.ts poAwarii, stan nieudane",
+      "zamien": [
+        "    /\\ ekran' = NaEkranach(\"nieudane\", {k \\in liczone.kto : czeka[k] = NIC})\n",
+        "    /\\ UNCHANGED ekran\n"
+      ],
+      "lamie": "SuwakMaOdpowiedz",
       "konfiguracja": "Obliczenia-dwoje.cfg"
+    },
+    {
+      "nazwa": "zdanie o porażce zostaje po zmianie pytania",
+      "gdzie": "kolejka-watku.ts useWynikZWatku, gdy stoi nieudane",
+      "zamien": [
+        "IF nowyDokument \\/ e.co = \"nieudane\" \\/",
+        "IF nowyDokument \\/"
+      ],
+      "lamie": "ZdanieOPorazceDotyczyObecnego",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "pierwsza awaria od razu zniechęca",
+      "gdzie": "kolejka-watku.ts poAwarii, ponowione",
+      "zamien": [
+        "ELSE IF liczone.prob = 1 THEN",
+        "ELSE IF FALSE THEN"
+      ],
+      "lamie": "NajpierwDrugaProba",
+      "konfiguracja": "Obliczenia-dwoje.cfg"
+    },
+    {
+      "nazwa": "kto czeka na to samo, liczy jeszcze raz",
+      "gdzie": "kolejka-watku.ts dolaczCzekajacychNaToSamo",
+      "zamien": [
+        "~Ma(\"kazdePytanieNowe\") /\\ czeka[k] = liczone.z}",
+        "FALSE}"
+      ],
+      "lamie": "GotowaLiczbaNieZnika",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "przegląd kończy się bez ostatniej porcji",
+      "gdzie": "wykonawcy.ts pulaWatkow, liczba porcji",
+      "zamien": [
+        "caly == \\A i \\in DOMAIN zebrane : zebrane[i].z = liczone.z",
+        "caly == Len(zebrane) = IlePorcji + 1"
+      ],
+      "lamie": "PrzegladZJednegoPytania",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "nowy dokument nie odwołuje liczenia starego",
+      "gdzie": "powierzchnia/wynik.ts useLiczenie, odwolaj",
+      "zamien": [
+        "Zapytaj(k, q, IF nowyDokument THEN BezPytajacego(liczone, k) ELSE liczone)",
+        "Zapytaj(k, q, liczone)"
+      ],
+      "lamie": "NowyDokumentBezStarejLiczby",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
     },
     {
       "nazwa": "awaria wątku oddaje odpowiedź tylko jednemu agentowi",
       "gdzie": "wykonawca-w-watku.ts przerwijWszystko",
       "zamien": [
-        "\"gasiStara\", \"odrzucaWszystko\", \"przerywaWszystko\"",
-        "\"gasiStara\", \"przerywaWszystko\""
+        "IF czeka[k] = NIC THEN ekran[k] ELSE Pokaz(\"nieudane\", czeka[k], czeka[k], 2)]",
+        "IF czeka[k] = NIC \\/ k # CHOOSE j \\in Pytajacy : czeka[j] # NIC THEN ekran[k] ELSE Pokaz(\"nieudane\", czeka[k], czeka[k], 2)]"
       ],
       "lamie": "AgentMaOdpowiedz",
       "konfiguracja": "Obliczenia-dwoje.cfg"
-    },
-    {
-      "nazwa": "po przeglądzie nie rusza następny",
-      "gdzie": "praca.ts zamow, koniecPorcji",
-      "zamien": [
-        "porcje' = IF czeka[k] = NIC THEN BEZ_PORCJI ELSE NowyPrzeglad(czeka[k])",
-        "porcje' = BEZ_PORCJI"
-      ],
-      "lamie": "PrzegladMaOdpowiedz",
-      "konfiguracja": "Obliczenia-szeroko.cfg"
-    },
-    {
-      "nazwa": "wywrócona porcja nie psuje całego przeglądu",
-      "gdzie": "praca.ts zamow, blad = true",
-      "zamien": [
-        "zle == p.blad \\/ blad",
-        "zle == FALSE"
-      ],
-      "lamie": "PrzegladZJednegoPytania",
-      "konfiguracja": "Obliczenia-szeroko.cfg"
-    },
-    {
-      "nazwa": "następna porcja bierze najnowsze pytanie zamiast swojego",
-      "gdzie": "praca.ts zamow, nastepna",
-      "zamien": [
-        "ELSE [nr |-> p.nastepna, z |-> liczone.z]",
-        "ELSE [nr |-> p.nastepna, z |-> pytanie[k]]"
-      ],
-      "lamie": "PrzegladZJednegoPytania",
-      "konfiguracja": "Obliczenia-szeroko.cfg"
-    },
-    {
-      "nazwa": "po awarii obwiednia ustępuje wszystkim obciążeniom naraz",
-      "gdzie": "uklad/wynik.ts widziany, stan obwiedniaNieudana",
-      "zamien": [
-        "\"pamieta\", \"mowiONieudanym\", \"gasiNieudane\"}",
-        "\"pamieta\", \"zastepujeInnymWidokiem\"}"
-      ],
-      "lamie": "ObwiedniaMaOdpowiedz",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
-    },
-    {
-      "nazwa": "liczydło trzyma martwy wątek",
-      "gdzie": "liczydlo.ts uruchom, onerror",
-      "zamien": [
-        "!.proby = {\"kodZSieci\", \"nowyWatekPoAwarii\",",
-        "!.proby = {\"kodZSieci\","
-      ],
-      "lamie": "ProbaMaOdpowiedz",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
-    },
-    {
-      "nazwa": "awaria próby trafia do pamięci",
-      "gdzie": "liczydlo.ts zbadaj, zapamietaj",
-      "zamien": [
-        "\"mowiONieudanym\", \"bierzeNastepne\", \"pamieta\", \"tylkoBiezace\", \"kawalki\"",
-        "\"mowiONieudanym\", \"bierzeNastepne\", \"pamieta\", \"pamietaAwarie\", \"tylkoBiezace\", \"kawalki\""
-      ],
-      "lamie": "ProbaPoAwariiLiczyOdNowa",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
-    },
-    {
-      "nazwa": "nieudane sprawdzenie zostawia poprzedni wybór",
-      "gdzie": "praca.ts ustalajKolejne, catch",
-      "zamien": [
-        "\"pamiecPoKolei\", \"mowiONieudanym\"",
-        "\"pamiecPoKolei\""
-      ],
-      "lamie": "ZnalezionaBelkaMaOdpowiedz",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
-    },
-    {
-      "nazwa": "po awarii nikt nie sprawdza reszty stropu",
-      "gdzie": "sprawdzanie.ts uruchom, onerror bez nastepny",
-      "zamien": [
-        "\"nowyWatekPoAwarii\", \"bierzeNastepne\", \"mowiONieudanym\", \"pamietaAwarie\"",
-        "\"nowyWatekPoAwarii\""
-      ],
-      "lamie": "StropMaOdpowiedz",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
-    },
-    {
-      "nazwa": "dobór sprzed awarii liczy się dalej w starym wątku",
-      "gdzie": "sprawdzanie.ts uruchom, onerror zeruje poDoborze",
-      "zamien": [
-        "\"dobiera\", \"nowyWatekPoAwarii\", \"bierzeNastepne\"",
-        "\"dobiera\", \"bierzeNastepne\""
-      ],
-      "lamie": "DoborDoTegoStropu",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
-    },
-    {
-      "nazwa": "błąd liczenia zadania nie wychodzi z wątku",
-      "gdzie": "zadania/pracownik.ts, asynchroniczna obsługa wiadomości",
-      "zamien": [
-        "\"wysylaOdRazu\", \"mowiONieudanym\"}",
-        "\"wysylaOdRazu\", \"nieSlyszyWyjatku\"}"
-      ],
-      "lamie": "ZadanieMaOdpowiedz",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
-    },
-    {
-      "nazwa": "awaria liczenia ściany nic nie mówi",
-      "gdzie": "powierzchnia/wynik.ts kolejka, onerror = dalej",
-      "zamien": [
-        "\"tylkoTenDokument\", \"mowiONieudanym\"",
-        "\"tylkoTenDokument\""
-      ],
-      "lamie": "ScianaMaOdpowiedz",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
-    },
-    {
-      "nazwa": "wynik poprzedniej ściany wchodzi do nowego dokumentu",
-      "gdzie": "powierzchnia/wynik.ts kolejka, onmessage",
-      "zamien": [
-        "\"gasiPrzyDokumencie\", \"tylkoTenDokument\", \"mowiONieudanym\"",
-        "\"gasiPrzyDokumencie\", \"mowiONieudanym\""
-      ],
-      "lamie": "ScianaZTegoDokumentu",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
-    },
-    {
-      "nazwa": "wywrócona siatka nie zostawia po sobie miejsca",
-      "gdzie": "powierzchnia/wynik.ts useSzczyt, brak onerror",
-      "zamien": [
-        "\"liczyNaSiatkach\", \"mowiOBraku\", \"mowiONieudanym\"",
-        "\"liczyNaSiatkach\", \"mowiOBraku\""
-      ],
-      "lamie": "SzczytPodSwojaSiatka",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
-    },
-    {
-      "nazwa": "brak wyniku na siatce wygląda jak liczenie",
-      "gdzie": "Szczyt.tsx, DLACZEGO_BEZ_MOMENTU",
-      "zamien": [
-        "THEN \"nieudane\" ELSE \"liczy\")",
-        "THEN \"liczy\" ELSE \"liczy\")"
-      ],
-      "lamie": "SzczytMaOdpowiedz",
-      "konfiguracja": "Obliczenia-po-naprawie.cfg"
     }
   ],
-  "znane": {
-    "ProbaMaOdpowiedz": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Gdy kod próby się nie pobierze, liczydło trzyma martwy wątek. Pierwsza belka dostaje „nie da się zbadać”, a następne nie dostają nic, aż do ponownego otwarcia programu."
-    },
-    "ProbaPoAwariiLiczyOdNowa": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Awaria trafia do pamięci prób jako odpowiedź. Cofnięcie do tej belki od razu mówi „nie da się zbadać”, choć nikt drugi raz nie próbował."
-    },
-    "ZnalezionaBelkaMaOdpowiedz": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Gdy przegląd albo sprawdzenie silnikiem się wywróci, z boku zostaje belka znaleziona dla poprzednich liczb, a „Weź tę belkę” nic nie robi."
-    },
-    "StropMaOdpowiedz": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Gdy sprawdzenie jednego elementu się wywróci, program nie sprawdza pozostałych, a nad listą zostaje zdanie o stropie sprzed zmiany."
-    },
-    "DoborDoTegoStropu": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Awaria sprawdzania zapomina o doborze, który nadal się liczy. Jego wynik przychodzi jako odpowiedź na następne kliknięcie i cofa zmianę zrobioną w międzyczasie."
-    },
-    "ZadanieMaOdpowiedz": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Błąd w liczeniu zadania nie wychodzi z wątku, bo obsługa wiadomości jest asynchroniczna. Ekran zostaje przy „Liczę belki” albo „Szukam belki”."
-    },
-    "ScianaMaOdpowiedz": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Gdy liczenie ściany albo płyty się wywróci, zostaje wynik poprzedniego kształtu bez słowa, a przed pierwszym wynikiem „Liczę” bez końca."
-    },
-    "SzczytPodSwojaSiatka": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Wartości stoją w kolejności, w jakiej przyszły. Gdy rzadka siatka się wywróci, liczba ze zwykłej staje pod nazwą „Rzadka”."
-    },
-    "SzczytMaOdpowiedz": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Gdy jedna z trzech siatek się wywróci, przy ostatniej zostaje „liczę” bez końca."
-    }
-  },
-  "potwierdzono": "4c25c398c234",
+  "znane": {},
+  "potwierdzono": "0a024ebc88be",
   "skroty": {
-    "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaWatku": "412ee4d890d21237",
-    "aplikacja/web/src/stan/kolejka-watku.ts#useWynikZWatku": "99eaae1c79fa2879",
-    "aplikacja/web/src/uniesie/usePraca.ts#usePraca": "24b44f618baaa935",
-    "aplikacja/web/src/roznica/useLicz.ts#useLicz": "146b66fdc574a8c1",
-    "aplikacja/web/src/uklad/obwiednia-w-tle.ts#toSamo": "bd949b5fd4c66d88",
-    "aplikacja/web/src/uklad/obwiednia-w-tle.ts#obwiedniaWTle": "e3394da0dfd8ff05",
-    "aplikacja/web/src/uklad/useWidziany.ts#wTle": "e2b4bda017142615",
-    "aplikacja/web/src/uklad/useWidziany.ts#useObwiednie": "ac05dcd34e965b86",
+    "aplikacja/web/src/stan/kolejka-watku.ts#zbudujKolejke": "ab9c100998129a19",
+    "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaWatku": "4470e772d87a663a",
+    "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaKawalkow": "4053aedd88c9504f",
+    "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaPuli": "a0b3eb642165cbaa",
+    "aplikacja/web/src/stan/kolejka-watku.ts#useWynikZWatku": "75b665263e25d699",
+    "aplikacja/web/src/stan/wykonawcy.ts#jedenWatek": "429400e6139bb87c",
+    "aplikacja/web/src/stan/wykonawcy.ts#pulaWatkow": "d1febdd0ac9a9a88",
+    "aplikacja/web/src/stan/pracownik.ts#odpowiadaj": "12b737ef21f90dc1",
+    "aplikacja/web/src/stan/pracownik.ts#odpowiadajKawalkami": "30ec0c323a6a7fd8",
+    "aplikacja/web/src/stan/liczydlo.ts#liczenie": "7157d9246ec68bf6",
+    "aplikacja/web/src/stan/liczydlo.ts#zbadaj": "d713f67c8df58918",
+    "aplikacja/web/src/zadania/useWarianty.ts#liczenie": "dcf62fd66fbad59b",
+    "aplikacja/web/src/zadania/useWarianty.ts#useWarianty": "61fca0ffad4dcff1",
+    "aplikacja/web/src/powierzchnia/wynik.ts#obrazy": "a195025b99ecd75c",
+    "aplikacja/web/src/powierzchnia/wynik.ts#szczyty": "24c1453a685d54ee",
+    "aplikacja/web/src/powierzchnia/wynik.ts#przyjmijObraz": "85ff6b1111dc98fe",
+    "aplikacja/web/src/powierzchnia/wynik.ts#useLiczenie": "00b78f2a12f95e42",
+    "aplikacja/web/src/powierzchnia/wynik.ts#useSzczyt": "f1aa05b8719379db",
+    "aplikacja/web/src/znajdz/praca.ts#przeglady": "f31fedbd555ad4c3",
+    "aplikacja/web/src/znajdz/praca.ts#usePrzeglad": "91cb56d236f28cbd",
+    "aplikacja/web/src/znajdz/praca.ts#zeZnanych": "cfcc204decea9d83",
+    "aplikacja/web/src/znajdz/praca.ts#sprawdzanie": "b88eb2bb4306f895",
+    "aplikacja/web/src/znajdz/praca.ts#useUstalone": "352dd5d8cbc04871",
+    "aplikacja/web/src/uklad/useWidziany.ts#liczenie": "a24fa4bc787bd8bd",
+    "aplikacja/web/src/uklad/useWidziany.ts#useObwiednie": "daa8c036ce857cc4",
     "aplikacja/web/src/uklad/wynik.ts#widziany": "67a452f3b7cc88f2",
-    "aplikacja/web/src/stan/liczydlo.ts#odbierz": "b6da99bb4ec7e3f8",
-    "aplikacja/web/src/stan/liczydlo.ts#przerwij": "a2d6e14a4121bc88",
-    "aplikacja/web/src/stan/liczydlo.ts#uruchom": "cf6003f96ef00673",
-    "aplikacja/web/src/stan/liczydlo.ts#wezNastepne": "5a20f3a0920a4590",
-    "aplikacja/web/src/stan/liczydlo.ts#zlec": "66ad6aac943918f7",
-    "aplikacja/web/src/stan/liczydlo.ts#zbadaj": "1b6a11ace4ebdd99",
-    "aplikacja/web/src/stan/zniszczenie.worker.ts#wyslij": "0d5fc2b108d9b943",
-    "aplikacja/web/src/znajdz/praca.ts#zamow": "32d23ed8f343ff72",
-    "aplikacja/web/src/znajdz/praca.ts#usePrzeglad": "5e8a420f7ce6681c",
-    "aplikacja/web/src/znajdz/praca.ts#sprawdz": "df9b045dd8c329bd",
-    "aplikacja/web/src/znajdz/praca.ts#ustal": "67e3efca6d5d6a0d",
-    "aplikacja/web/src/znajdz/praca.ts#useUstalone": "5d9771be56c37e87",
-    "aplikacja/web/src/znajdz/praca.ts#ustalajKolejne": "7f0813f587807f32",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#uruchom": "f8457aaeac523744",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#przyjmij": "facb88ac2379d3fa",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#nastepny": "1c8a6be750d56380",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#useSprawdzajStrop": "8bc9310933d27bac",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#dobierz": "712c7005ab6022bc",
-    "aplikacja/web/src/teczka/pracownik.ts#ocen": "fb7553a238456c43",
-    "aplikacja/web/src/zadania/useWarianty.ts#uruchom": "922737c775a86859",
-    "aplikacja/web/src/zadania/useWarianty.ts#useWarianty": "d1aa99fe7bbe8a8d",
-    "aplikacja/web/src/zadania/pracownik.ts#najnowsze": "3390c8d07efc06b5",
-    "aplikacja/web/src/zadania/Ukladanie.tsx#Odpowiedz": "db0c3889838c2165",
-    "aplikacja/web/src/powierzchnia/wynik.ts#kolejka": "29bef6de9a58f126",
-    "aplikacja/web/src/powierzchnia/wynik.ts#liczObraz": "143aae36de4f42b2",
-    "aplikacja/web/src/powierzchnia/wynik.ts#useLiczenie": "74a310d53d02239b",
-    "aplikacja/web/src/powierzchnia/wynik.ts#useSzczyt": "0f06242ed45eee26",
-    "aplikacja/web/src/powierzchnia/pracownik.ts#wykonaj": "17fa0d8ef961ee44",
-    "aplikacja/web/src/powierzchnia/Szczyt.tsx#Szczyt": "4f7982f9becdec51",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#liczenie": "aa19c2244a92c6e7",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#nieUdaloSie": "9ad831d45dd8d925",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#przyjmij": "c7e129caa76bf952",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#sprawdzaj": "7db399f1976053ca",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#useSprawdzajStrop": "dac4818b8954d6dc",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#dobierz": "2d8285d922b35c57",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#stanNaLiscie": "be2d78c4f9d9a419",
+    "aplikacja/web/src/teczka/Kolumna.tsx#Odpowiedz": "a3b1832255a5fbb3",
+    "aplikacja/web/src/proba/index.tsx#WidokProby": "b2437eec638dab4e",
     "aplikacja/serwer/src/agent/wykonawca-w-watku.ts#wykonawcaWWatku": "347f61ee40ad8471",
     "aplikacja/serwer/src/agent/watek.ts#wykonawca": "13ac05cc1db71fa4"
   }

@@ -8,9 +8,11 @@ import { znajdzNarzedzia } from '../../../narzedzia/modele/tlc.ts';
 
 const MODEL = join(import.meta.dirname, 'model');
 
-const WYSTARCZA_DWA_PYTANIA = ['wspolna', 'przeglad', 'strop'];
+const TRZY_PYTANIA_MAJA = ['sciana', 'strop'];
 
-const ZNAK = /\s*(<<|>>|\|->|[[\],]|"[^"]*"|\w+)/uy;
+const DWIE_ZMIANY_WYSTARCZA = 'przeglad';
+
+const ZNAK = /\s*(<<|>>|\|->|[[\]{},]|"[^"]*"|\w+)/uy;
 
 function odczytaj(tekst) {
   const znaki = [];
@@ -23,6 +25,8 @@ function odczytaj(tekst) {
     const z = znaki[i++];
 
     if (z === '<<') return doKonca('>>', wartosc);
+
+    if (z === '{') return doKonca('}', wartosc);
 
     if (z === '[') return Object.fromEntries(doKonca(']', () => { const pole = znaki[i]; i += 2; return [pole, wartosc()]; }));
 
@@ -53,30 +57,30 @@ const stanZEtykiety = (etykieta) => Object.fromEntries(etykieta.replaceAll(Strin
   return [wiersz.slice(0, rowna), odczytaj(wiersz.slice(rowna + 3))];
 }));
 
-function widac({ miejsce, pytanie, ekran, watek, wToku, porcje }) {
+function widac({ miejsce, pytanie, ekran, liczone, porcje }) {
   const e = ekran.ty;
-  const naEkranie = miejsce === 'szczyt' ? `siatki ${porcje.zebrane.map((z) => (z.co === 'liczba' ? z.nr : 0)).join('')}` : e.co === 'liczy' ? 'liczy' : `${miejsce === 'proby' ? e.co : e.co.replace('ZPamieci', '')} ${e.z}${e.reszta ? ' i liczy' : ''}`;
-  const zadania = miejsce === 'przeglad' ? porcje.watki.map((p) => (p === null ? '-' : `${p.nr}/${p.z}`)) : watek === 'martwy' ? [] : wToku.map((z) => `${z.co === 'porzucony' ? 'liczba' : z.co} ${z.z}`);
+  const wWatku = liczone === null ? '' : miejsce === 'przeglad' ? porcje.map((nr) => (nr === 0 ? '-' : `${nr}/${liczone.wWatku}`)).join(', ') : `${liczone.wWatku}`;
 
-  return `${pytanie.ty ?? '-'} | ${naEkranie} | ${zadania.join(', ')}`;
+  return `${pytanie.ty ?? '-'} | ${e.co === 'liczy' ? 'liczy' : `${e.co} ${e.z}`} | ${wWatku}`;
 }
 
 function krok(akcja, przed, po) {
   if (akcja === 'Zmieniasz') return [akcja, po.pytanie.ty];
 
-  if (akcja !== 'PrzychodziPorcja' && akcja !== 'PorcjaSieWywraca') return [akcja, 1];
-  const zmieniony = przed.porcje.watki.findIndex((p, w) => p !== null && (po.porcje.zostalo !== przed.porcje.zostalo - 1 || p.nr !== po.porcje.watki[w]?.nr));
+  if (akcja !== 'PrzychodziPorcja') return [akcja, 1];
+  const ostatnia = przed.porcje.findIndex((nr, w) => nr !== 0 && przed.porcje.every((inna, v) => v === w || inna === 0));
 
-  return [akcja, zmieniony + 1];
+  return [akcja, (ostatnia === -1 ? przed.porcje.findIndex((nr, w) => nr !== po.porcje[w]) : ostatnia) + 1];
 }
 
 function graf(dot) {
   const stany = new Map([...dot.matchAll(/^(-?\d+) \[label="((?:[^"\\]|\\.)*)"(,style = filled)?\]/gmu)].map(([, id, etykieta, start]) => [id, { stan: stanZEtykiety(etykieta), start: start !== undefined, dalej: [] }]));
 
   for (const [, z, dokad, akcja] of dot.matchAll(/^(-?\d+) -> (-?\d+) \[label="(\w+)"/gmu)) {
-    const { miejsce, pytanie } = stany.get(dokad).stan;
+    const { miejsce, pytanie, zmian } = stany.get(dokad).stan;
+    const pomijane = (pytanie.ty === 3 && !TRZY_PYTANIA_MAJA.includes(miejsce)) || (zmian > 2 && miejsce === DWIE_ZMIANY_WYSTARCZA);
 
-    if (z !== dokad && !(pytanie.ty === 3 && WYSTARCZA_DWA_PYTANIA.includes(miejsce))) stany.get(z).dalej.push({ akcja: krok(akcja, stany.get(z).stan, stany.get(dokad).stan), dokad });
+    if (z !== dokad && !pomijane) stany.get(z).dalej.push({ akcja: krok(akcja, stany.get(z).stan, stany.get(dokad).stan), dokad });
   }
 
   return stany;

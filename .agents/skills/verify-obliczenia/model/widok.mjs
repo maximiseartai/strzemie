@@ -15,16 +15,18 @@ export const state = (v) => {
   return aktualne ? 'Liczba dla tego położenia suwaka' : 'Poprzednia liczba, program liczy nową';
 };
 
-const zObecnego = (v) => v.wToku[1]?.z === v.pytanie.ty;
+const zObecnego = (v) => v.liczone.z === v.pytanie.ty;
+
+const DRUGA_PROBA = 2;
 
 export const step = (akcja, przed) => {
   if (akcja === 'Zmieniasz') return ja(przed).pytanie === 'NIC' ? 'otwierasz stronę' : 'ruszasz suwakiem';
 
   if (akcja === 'Odchodzisz') return 'zamykasz stronę';
 
-  if (akcja === 'PrzychodziWynik') return zObecnego(przed) ? 'przychodzi liczba' : 'przychodzi liczba z poprzedniego położenia';
+  if (akcja === 'PrzychodziCalosc') return zObecnego(przed) ? 'przychodzi liczba' : 'przychodzi liczba z poprzedniego położenia';
 
-  return zObecnego(przed) ? 'liczenie się wywraca' : 'wywraca się liczenie poprzedniego położenia';
+  return przed.liczone !== 'NIC' && przed.liczone.prob === DRUGA_PROBA ? 'druga próba też się wywraca' : 'liczenie się wywraca, program próbuje jeszcze raz';
 };
 
 export const group = (v) => {

@@ -1,13 +1,13 @@
 import { analizuj, projektStartowy } from '@strzemie/silnik';
-import type { Zlecenie } from '@strzemie/edycja/znajdz/projekt';
+import type { Ocena, Zlecenie } from '@strzemie/edycja/znajdz/projekt';
 import { przejrzyj, type Przekroj } from '@strzemie/edycja/znajdz/siatka';
-import { CENY_PRZYKLADOWE } from '@strzemie/edycja/znajdz/wybor';
+import { CENY_PRZYKLADOWE, punkty } from '@strzemie/edycja/znajdz/wybor';
 import { zBelki } from '@strzemie/edycja/znajdz/z-belki';
 import { szukane, zloz } from '@strzemie/edycja/znajdz/zlecenie';
 import type { Porcja, Zadanie } from '@strzemie/uproszczony';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { usePrzeglad } from '../src/znajdz/praca.ts';
+import { usePrzeglad, useUstalone, type DoUstalenia, type UmowaSprawdzenia } from '../src/znajdz/praca.ts';
 import { numerPytania, opisStanu, przejdzDrogi, pytanieNr, type Swiat } from './drogi-modelu.ts';
 import { reczneWatki } from './reczny-watek.ts';
 import { naEkranie, zamontuj } from './zamontowany-hak.ts';
@@ -80,6 +80,52 @@ it('przegląd belek: pula wątków chodzi tymi samymi drogami co model', async (
         strona.odmontuj();
 
         while (watki.czekaja().length > 0) watki.liczacy().oddaj(policz);
+      },
+    };
+  });
+});
+
+const DOBRA: Ocena = { przekroczone: [], najblizej: { nazwa: 'Zginanie', wytezenie: 0.9 }, stal: 100, koszt: 1000 };
+
+it('wybór belki: ustalanie silnikiem chodzi tymi samymi drogami co model', async () => {
+  const watki = reczneWatki<UmowaSprawdzenia['pytanie'], UmowaSprawdzenia['odpowiedz']>();
+  const oddaj = (): void => naEkranie(() => watki.liczacy().oddaj(({ widoczne }) => widoczne.map((_, nr) => [nr, DOBRA] as const)));
+
+  await przejdzDrogi('wybor', (): Swiat => {
+    const wybory = new Map([...ZLECENIA].map(([numer, zlecenie]): [number, DoUstalenia] => {
+      const przekroje = przejrzyj(zlecenie.zadanie, { od: 0, do: 1 });
+
+      return [numer, { przeglad: { zlecenie, przekroje, ms: 0 }, widoczne: punkty(przekroje, 'koszt'), kryterium: 'koszt', wskazany: null }];
+    }));
+
+    let strona = zamontuj(useUstalone);
+    let pytanie: number | null = null;
+
+    const ekran = (): string => {
+      const { ustalone, nieudany } = strona.widac() ?? { ustalone: null, nieudany: false };
+
+      if (nieudany) return `nieudane ${pytanie}`;
+
+      return ustalone ? `liczba ${numerPytania(ZLECENIA, ustalone.przeglad.zlecenie)}` : 'liczy';
+    };
+
+    return {
+      Zmieniasz: (q) => {
+        pytanie = q;
+        strona.zmien(pytanieNr(wybory, q));
+      },
+      Odchodzisz: () => {
+        pytanie = null;
+        strona.odmontuj();
+        strona = zamontuj(useUstalone);
+      },
+      PrzychodziCalosc: oddaj,
+      LiczenieSieWywraca: () => naEkranie(() => watki.liczacy().wywrocSie()),
+      widac: () => opisStanu(pytanie, ekran(), watki.czekaja().map(({ zlecenie }) => numerPytania(ZLECENIA, zlecenie)).join(', ')),
+      posprzataj: () => {
+        strona.odmontuj();
+
+        while (watki.czekaja().length > 0) oddaj();
       },
     };
   });
