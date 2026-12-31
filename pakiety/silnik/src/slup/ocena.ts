@@ -13,7 +13,7 @@ import { krzywaMN, najwiekszaSila, nosnoscPrzySile, type KrzywaMN, type NosnoscP
 import { geometriaSlupa, materialySlupa, type GeometriaSlupa } from './przekroj.ts';
 import { scinanieSlupa, type ScinanieSlupa } from './scinanie.ts';
 import { skrecanieSlupa, type SkrecanieSlupa } from './skrecanie.ts';
-import { rysaSlupa, silyDlugotrwale, skrocenieSlupa, type RysaSlupa, type SkrocenieSlupa } from './uzytkowanie.ts';
+import { rysySlupa, silyDlugotrwale, skrocenieSlupa, type RysaSlupa, type SkrocenieSlupa } from './uzytkowanie.ts';
 
 /** Zginanie w jednym kierunku, gdy w drugim nic się nie dzieje. */
 export interface WynikKierunku extends MomentyKierunku {
@@ -78,12 +78,13 @@ export const kierunekSily = (zginania: string): string => ({ 'wokół osi y': 'w
 
 interface Kontekst extends KontekstMomentow {
   dane: DaneSlupa;
+  rysa: ReturnType<typeof rysySlupa>;
 }
 
 export function przygotuj(dane: DaneSlupa, sytuacja: Sytuacja, g = geometriaSlupa(dane), slad?: Krok[]): Kontekst {
   const { beton, beton28, srodowisko, cement, opcje, l } = dane;
   const fi = opcje.pelzanie ?? pelzanie({ fcm: beton28.fcm, t0: srodowisko.wiekObciazenia, RH: srodowisko.wilgotnosc, h0: (2 * g.A) / g.u, cement }, slad).phi;
-  return { dane, g, m: materialySlupa(dane, sytuacja), fck: beton.fck, Ecm: beton.Ecm, fi, l, opcje };
+  return { dane, g, m: materialySlupa(dane, sytuacja), fck: beton.fck, Ecm: beton.Ecm, fi, l, opcje, rysa: rysySlupa(dane, g, fi) };
 }
 
 /** 5.8.9(4): wykładnik zależny od siły, w kole 2. */
@@ -150,7 +151,7 @@ function policzZestaw(k: Kontekst, zestaw: ZestawSil): WynikZestawu {
   const scinanie = { pion: scinanieSlupa(k.dane, k.g, zestaw, 'pion', kierunki.pion.strona), bok: scinanieSlupa(k.dane, k.g, zestaw, 'bok', kierunki.bok.strona) };
   const skrecanie = skrecanieSlupa(k, zestaw, { momenty: [{ pion: kierunki.pion.MEd, bok: 0 }, { pion: 0, bok: kierunki.bok.MEd }, u.MEd], scinanie });
 
-  const rysa = zestaw.sytuacja === 'wyjatkowa' ? null : rysaSlupa(k.dane, k.g, k.fi, silyDlugotrwale(k.dane, zestaw, kierunki));
+  const rysa = zestaw.sytuacja === 'wyjatkowa' ? null : k.rysa(silyDlugotrwale(k.dane, zestaw, kierunki));
 
   return { zestaw, sila, kierunki, ukosne: u, wytezenie: Math.max(sila, kierunki.pion.wytezenie, kierunki.bok.wytezenie, u.wytezenie), scinanie, skrecanie, rysa };
 }
@@ -244,7 +245,7 @@ export function rysujeSieZaBardzo(dane: DaneSlupa, g: GeometriaSlupa): boolean {
 
     const [pion, bok] = [momentyKierunku(k, 'pion', dane.kierunki.pion, zestaw, zestaw.prawieStale), momentyKierunku(k, 'bok', dane.kierunki.bok, zestaw, zestaw.prawieStale)];
 
-    return sprawdzenieRysy([rysaSlupa(dane, g, k.fi, silyDlugotrwale(dane, zestaw, { pion, bok }))], dane.parametry.wMax).status === 'przekroczone';
+    return sprawdzenieRysy([k.rysa(silyDlugotrwale(dane, zestaw, { pion, bok }))], dane.parametry.wMax).status === 'przekroczone';
   });
 }
 

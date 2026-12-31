@@ -5,7 +5,7 @@ import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 
 import { pelzanie } from '../pakiety/silnik/src/sgu/reologia.ts';
-import { rysaSlupa, skrocenieSlupa } from '../pakiety/silnik/src/slup/uzytkowanie.ts';
+import { rysySlupa, skrocenieSlupa } from '../pakiety/silnik/src/slup/uzytkowanie.ts';
 
 const TOLERANCJE = { 'szerokość rysy': 1.5e-2, 'naprężenie w pręcie': 5e-3, 'skrócenie': 1e-6 } as const;
 
@@ -50,7 +50,7 @@ const odchylki = odniesienie.dane.flatMap((q) => {
 
   const sily = { N: q.N, pion: q.M, bok: q.Mbok };
 
-  const rysa = rysaSlupa(dane, g, phi, sily);
+  const rysa = rysySlupa(dane, g, phi)(sily);
 
   return ([
     ['szerokość rysy', rysa.w, q.wynik.w, 0.01], ['skrócenie', skrocenieSlupa(dane, g, phi, [sily]).skrocenie, q.wynik.skrocenie, 0],

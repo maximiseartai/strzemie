@@ -132,9 +132,28 @@ export function geometriaSciany(dane: Pick<DaneSlupa, 'przekroj' | 'beton' | 'st
   };
 }
 
+type GeometriaWSkraju = (skraj: SkrajSlupa) => GeometriaRys;
+
+function liczonaRaz(dane: DaneSlupa, g: GeometriaSlupa): GeometriaWSkraju {
+  const plaskie = new Map<ScianaSlupa, GeometriaRys>();
+
+  return (skraj) => {
+    const gotowa = plaskie.get(skraj.sciana);
+
+    if (gotowa) return gotowa;
+
+    const geometria = geometriaSciany(dane, g, skraj);
+
+    if (skraj.sciana !== 'okrag') plaskie.set(skraj.sciana, geometria);
+
+    return geometria;
+  };
+}
+
 interface Zarysowany {
   readonly dane: DaneSlupa;
   readonly g: GeometriaSlupa;
+  readonly geometria: GeometriaWSkraju;
   readonly sily: SilyDlugotrwale;
   readonly phi: number;
 }
@@ -144,7 +163,7 @@ interface DoOpisania {
   readonly slad: Krok[];
 }
 
-function rysaPrzyPelzaniu({ dane, g, sily, phi }: Zarysowany, opisz?: DoOpisania): RysaSlupa {
+function rysaPrzyPelzaniu({ dane, g, geometria: wSkraju, sily, phi }: Zarysowany, opisz?: DoOpisania): RysaSlupa {
   const { beton, stal, przekroj } = dane;
 
   const bezRysy: RysaSlupa = { sily, sciana: null, phi, x: Math.max(g.h, g.b), sigmaS: 0, srMax: 0, epsKrawedzi: 0, wysokosc: Math.max(g.h, g.b), waga: 0, w: 0 };
@@ -192,7 +211,7 @@ function rysaPrzyPelzaniu({ dane, g, sily, phi }: Zarysowany, opisz?: DoOpisania
 
     if (waga === 0) return bezRysy;
 
-    const geometria = geometriaSciany(dane, g, skraj);
+    const geometria = wSkraju(skraj);
 
     const { h } = geometria.przekroj;
 
@@ -210,16 +229,20 @@ function rysaPrzyPelzaniu({ dane, g, sily, phi }: Zarysowany, opisz?: DoOpisania
   return naScianach.reduce((a, b) => (b.w > a.w ? b : a));
 }
 
-export function rysaSlupa(dane: DaneSlupa, g: GeometriaSlupa, phi: number, sily: SilyDlugotrwale): RysaSlupa {
-  const [odRazu, poLatach] = [0, phi].map((p) => rysaPrzyPelzaniu({ dane, g, sily, phi: p }));
+export function rysySlupa(dane: DaneSlupa, g: GeometriaSlupa, phi: number): (sily: SilyDlugotrwale) => RysaSlupa {
+  const geometria = liczonaRaz(dane, g);
 
-  return odRazu && poLatach && odRazu.w > poLatach.w ? odRazu : poLatach ?? rysaPrzyPelzaniu({ dane, g, sily, phi });
+  return (sily) => {
+    const [odRazu, poLatach] = [rysaPrzyPelzaniu({ dane, g, geometria, sily, phi: 0 }), rysaPrzyPelzaniu({ dane, g, geometria, sily, phi })];
+
+    return odRazu.w > poLatach.w ? odRazu : poLatach;
+  };
 }
 
 export function wzoryRysy(dane: DaneSlupa, g: GeometriaSlupa, { sily, phi, sciana }: RysaSlupa): Krok[] {
   const slad: Krok[] = [];
 
-  if (sciana !== null) rysaPrzyPelzaniu({ dane, g, sily, phi }, { sciana, slad });
+  if (sciana !== null) rysaPrzyPelzaniu({ dane, g, geometria: liczonaRaz(dane, g), sily, phi }, { sciana, slad });
 
   return slad;
 }
