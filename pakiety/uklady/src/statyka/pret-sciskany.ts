@@ -20,7 +20,7 @@ export const KROK_WYKRESU = 0.25;
 export type SilaPodluzna = Float64Array;
 
 /** Największa podatność pręta na zginanie w kierunkach, które ma. */
-const podatnoscZginania = ({ podatnosc: c, dziala }: PretModelu): number => Math.max(dziala.pion ? c.c11 : 0, dziala.bok ? c.c22 : 0) + Math.abs(c.c12);
+export const podatnoscZginania = ({ podatnosc: c, dziala }: PretModelu): number => Math.max(dziala.pion ? c.c11 : 0, dziala.bok ? c.c22 : 0) + Math.abs(c.c12);
 
 /** Długość, na której k·h ma podaną wartość. */
 export const dlugoscFali = (p: PretModelu, N: number, kh: number): number => kh / Math.sqrt(Math.abs(N) * podatnoscZginania(p) || 1e-300);

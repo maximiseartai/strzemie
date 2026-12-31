@@ -1,5 +1,5 @@
 import { betonKlasy, stalGatunku } from '@strzemie/silnik';
-import { ciagiPretow, parametryWRamie, type ElementPretow, type Uklad } from '@strzemie/uklady';
+import { ciagiPretow, maBeton, parametryWRamie, type ElementPretow, type Uklad } from '@strzemie/uklady';
 import { OPCJE_EKSPOZYCJI } from '../../dane/opisy.ts';
 import { wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
@@ -82,7 +82,7 @@ function materialy({ u, pozycje, samodzielny }: OpisRamy): WierszListy[] {
     ...wlasne,
     ...stale.map((s): WierszListy => ['Stal', <Tekst key="s">{`${s.gatunek}, f_yk = ${zJednostka(s.fyk, 'sigmaStali')}, do obliczeń f_yd = ${zapis(s.fyk / gammaS, 1)}\u202fMPa`}</Tekst>]),
     ...(ekspozycje ? [['Środowisko', ekspozycje] as const] : []),
-    ...(samodzielny ? [] : [['Statyka', 'sprężysta, pierwszego rzędu, w osiach prętów, bez rys w betonie'] as const]),
+    ...(samodzielny ? [] : [['Statyka', `sprężysta, pierwszego rzędu, w osiach prętów${maBeton(u) ? ', bez rys w betonie' : ''}`] as const]),
     ZAOKRAGLENIA,
   ];
 }

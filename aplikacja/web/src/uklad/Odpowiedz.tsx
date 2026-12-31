@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CloudSnow, Lock, Pause, Play, Plus } from 'lucide-react';
 import { halaZRamy } from '@strzemie/klimat';
 import { analizuj, zapasBelki, type StanKombinacji } from '@strzemie/silnik';
-import { ciagPreta, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
+import { ciagPreta, maBeton, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { zJednostka } from '../format.ts';
@@ -137,7 +137,7 @@ function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, telefon: b
     return `${s.symbol}, ${zMalej(s.nazwa).replace(/\.$/, '')}. Bez współczynników.`;
   }
 
-  if (w.obwiednia) return `${Z_KOMBINACJI[w.obwiednia.stan]} Liczona sprężyście, bez rys w betonie.`;
+  if (w.obwiednia) return `${Z_KOMBINACJI[w.obwiednia.stan]} Liczona sprężyście${maBeton(u) ? ', bez rys w betonie' : ''}.`;
   const sprezyscie = w.stan === 'gotowe' && u.prety.some((p) => jestZelbetowy(u, p)) ? ' Liczona sprężyście, bez rys w betonie.' : '';
 
   return `${stopien === 0 ? 'Statycznie wyznaczalna.' : `Statycznie niewyznaczalna, stopień ${stopien}.`}${sprezyscie}`;

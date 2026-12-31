@@ -6,8 +6,9 @@
  * siły, aż przestaną się zmieniać. W każdym kroku pręt jest dokładny (`statyka/pret-sciskany.ts`). Przechyły są małe, a materiał sprężysty.
  */
 import type { Uwaga } from '@strzemie/silnik';
+import { kawalkiNaciagnietego, najwyzejJakStruna } from './statyka/pret-naciagniety.ts';
 import { macierzZSila, przejdzZSila, type SilaPodluzna } from './statyka/pret-sciskany.ts';
-import { silyPodluzne, skrajneN, sredniaN, zagesc, zlozObciazenia } from './statyka/podzial.ts';
+import { podzielWPrzedzialach, silyPodluzne, sklejStan, skrajneN, sredniaN, zagesc, zlozObciazenia } from './statyka/podzial.ts';
 import { przygotuj, przygotujUklad, rozwiazUklad, type Rozwiazanie, type Stan } from './statyka/rozwiaz.ts';
 import { zbudujSiatke } from './statyka/siatka.ts';
 import { wyboczenie } from './statyka/wyboczenie.ts';
@@ -53,16 +54,18 @@ const ZAPAS = 1.3;
 /** @param mnozniki po jednym na przypadek. Brak = obciążenia tak, jak je położono */
 export function drugiRzad(wynik: Policzony, mnozniki: readonly number[] = wynik.stany.map(() => 1)): DrugiRzad {
   const { model } = wynik;
-  const krytyczny = wyboczenie(wynik, mnozniki, { elementy: [], postac: false }).mnoznik;
+  const { mnoznik: krytyczny, uwagi: bezKrytycznego } = wyboczenie(wynik, mnozniki, { elementy: [], postac: false });
   const siatka = zbudujSiatke(model);
   const zwykly = przygotuj(model, siatka);
   const razem = zlozObciazenia(wynik.obciazenia, mnozniki);
   const wstepny = rozwiazUklad(zwykly, razem);
-  const N = silyPodluzne(razem.granice, wstepny.przedzialy, wstepny.stany[0]!.W).map((s, nr) => {
-    const { min, max } = skrajneN(razem.granice[nr]!, s);
-    return ZAPAS * Math.max(Math.abs(min), Math.abs(max));
-  });
-  const obciazenia = zagesc(razem, model.prety, N);
+  const zakresyN = silyPodluzne(razem.granice, wstepny.przedzialy, wstepny.stany[0]!.W).map((s, nr) => skrajneN(razem.granice[nr]!, s));
+  const rozciaganie = zakresyN.map(({ max }) => ZAPAS * max);
+  const cienki = { ...model, prety: model.prety.map((p) => najwyzejJakStruna(p, rozciaganie[p.nr]!)) };
+  const obciazenia = zagesc(razem, cienki.prety, zakresyN.map(({ min, max }) => ZAPAS * Math.max(Math.abs(min), Math.abs(max))));
+  const wKawalkach = podzielWPrzedzialach(cienki, obciazenia, (p) => kawalkiNaciagnietego(p, rozciaganie[p.nr]!));
+  const siatkaKawalkow = wKawalkach.model === cienki ? siatka : zbudujSiatke(wKawalkach.model);
+  const jalowe = wKawalkach.model === cienki ? zwykly.jalowe : przygotuj(wKawalkach.model, siatkaKawalkow).jalowe;
   const pierwszy = rozwiazUklad(zwykly, obciazenia);
   const jako = ({ stany, przedzialy, niedokladnosc }: Rozwiazanie): Policzony => ({ ...wynik, stany, przedzialy, obciazenia, niedokladnosc });
   const silyZ = ({ stany, przedzialy }: Rozwiazanie) => silyPodluzne(obciazenia.granice, przedzialy, stany[0]!.W);
@@ -82,15 +85,22 @@ export function drugiRzad(wynik: Policzony, mnozniki: readonly number[] = wynik.
   let sily = silyZ(pierwszy);
   zapisz(pierwszy, sily, 1);
   const nieStoi = (tresc: string): DrugiRzad => ({ ok: false, krytyczny, kroki, uwagi: [{ poziom: 'blad', pole: 'wezly', tresc }] });
+
+  if (bezKrytycznego.length > 0) return { ok: false, krytyczny, kroki, uwagi: bezKrytycznego };
   if (krytyczny !== null && krytyczny <= 1) {
     return nieStoi(`Układ wyboczy się już przy ${pl(100 * krytyczny)}% tych obciążeń, więc drugiego rzędu nie da się policzyć. Pogrub najbardziej ściskane pręty albo dodaj stężenie.`);
   }
   for (;;) {
     const zSila = sily;
-    const gotowy = przygotujUklad(model, siatka, (nr) => macierzZSila(model.prety[nr]!, obciazenia.granice[nr]!, zSila[nr]!, 1), (s) => s, (s) => s, 0, zwykly.jalowe);
+    const wKawalku = wKawalkach.zPreta(zSila);
+
+    const gotowy = przygotujUklad(
+      wKawalkach.model, siatkaKawalkow, (nr) => macierzZSila(wKawalkach.model.prety[nr]!, wKawalkach.obciazenia.granice[nr]!, wKawalku[nr]!, 1), (s) => s, (s) => s, 0, jalowe,
+    );
     const niestateczny = gotowy.rozklad.zerowe.length > 0 || gotowy.prety.some((p) => p.kondensacja.usuniete.some((u) => u.przekatna < 0));
     if (niestateczny) return nieStoi('W drugim rzędzie siły ściskające urosły tak, że układ się wyboczył. Pogrub najbardziej ściskane pręty albo dodaj stężenie.');
-    const r = rozwiazUklad(gotowy, obciazenia, (p, g, o, s, W, gdzie) => przejdzZSila(p, g, zSila[p.nr]!, 1, o, s, W, gdzie));
+    const { stany: [stan], ...reszta } = rozwiazUklad(gotowy, wKawalkach.obciazenia, (p, g, o, s, W, gdzie) => przejdzZSila(p, g, wKawalku[p.nr]!, 1, o, s, W, gdzie));
+    const r: Rozwiazanie = { ...reszta, przedzialy: pierwszy.przedzialy, stany: [sklejStan(model, wKawalkach.pierwsze, stan!)] };
     sily = silyZ(r);
     let [zmiana, skala] = [0, 1e-9];
     sily.forEach((s, nr) => s.forEach((v, i) => { if (i % 3 === 0) { zmiana = Math.max(zmiana, Math.abs(v - zSila[nr]![i]!)); skala = Math.max(skala, Math.abs(v)); } }));

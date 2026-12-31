@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -76,10 +76,20 @@ writeFileSync(gdzie + '/wynik-proby.json', JSON.stringify(w));
       ['narzedzia/proba/proba.ts', 'kamera.test.ts', '--ile', '3', '--maszyn', '2', '--projekt', 'telefon', '--z-niezapisanymi'],
       {
         cwd: KORZEN,
-        env: { ...process.env, PATH: `${join(katalog, 'bin')}:${process.env['PATH']}`, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'remote.origin.pushurl', GIT_CONFIG_VALUE_0: zdalne },
+        env: {
+          ...process.env,
+          PATH: `${join(katalog, 'bin')}:${process.env['PATH']}`,
+          GIT_CONFIG_COUNT: '3',
+          GIT_CONFIG_KEY_0: 'remote.origin.pushurl',
+          GIT_CONFIG_VALUE_0: zdalne,
+          GIT_CONFIG_KEY_1: 'user.name',
+          GIT_CONFIG_VALUE_1: 'Test',
+          GIT_CONFIG_KEY_2: 'user.email',
+          GIT_CONFIG_VALUE_2: 'test@example.com',
+        },
       },
       (blad, stdout, stderr) => {
-        gotowe({ kod: blad === null ? 0 : Number(blad.code), wyjscie: `${stdout}${stderr}`, zdalne: git(zdalne, 'for-each-ref'), wypchniete: readFileSync(wypchniete, 'utf8') });
+        gotowe({ kod: blad === null ? 0 : Number(blad.code), wyjscie: `${stdout}${stderr}`, zdalne: git(zdalne, 'for-each-ref'), wypchniete: existsSync(wypchniete) ? readFileSync(wypchniete, 'utf8') : '' });
       },
     );
   });
