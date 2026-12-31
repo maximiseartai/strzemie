@@ -35,7 +35,13 @@ export interface PrzekrojUkosny {
 
 /** Sam beton. Pręty dokłada `zPretami`, bo zmieniają się wzdłuż belki. */
 export function betonUkosny({ obrys, otwor, yc, zc, A, I, Ibok, D }: Geometria): Omit<PrzekrojUkosny, 'prety'> {
-  const boki = (punkty: readonly { y: number; z: number }[]) => paryWKolo(punkty).flatMap(([p, q]) => [p.y - yc, p.z - zc, q.y - yc, q.z - zc]);
+  const boki = (punkty: readonly { y: number; z: number }[]): number[] => {
+    const wspolrzedne: number[] = [];
+
+    for (const [p, q] of paryWKolo(punkty)) wspolrzedne.push(p.y - yc, p.z - zc, q.y - yc, q.z - zc);
+
+    return wspolrzedne;
+  };
 
   return {
     krawedzie: Float64Array.from([...boki(obrys), ...(otwor ? boki([...otwor].reverse()) : [])]),

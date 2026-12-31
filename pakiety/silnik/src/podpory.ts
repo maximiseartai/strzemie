@@ -4,6 +4,7 @@
  *
  * Reszta silnika nie pyta o nazwę podpory, tylko o to, co ona robi: `oparta`, `zamocowana`, `trzyma`.
  */
+import { wGranicach } from './dane/granice.ts';
 import { z } from 'zod';
 
 const id = z.string().min(1).max(40);
@@ -12,7 +13,7 @@ const id = z.string().min(1).max(40);
  * Co podpora robi z jednym ruchem belki. `sztywnosc` to siła na metr przesunięcia, kN/m, a przy obrocie moment na radian, kNm/rad:
  * podpora ustępuje, ale tym mocniej się opiera.
  */
-export const zWiez = z.union([z.enum(['wolny', 'zablokowany']), z.object({ sztywnosc: z.number().positive() })]);
+export const zWiez = z.union([z.enum(['wolny', 'zablokowany']), z.object({ sztywnosc: wGranicach('sztywnosc') })]);
 export type Wiez = z.infer<typeof zWiez>;
 
 /** Ruchy w płaszczyźnie pionowej, czyli te, które widać z boku. */
@@ -30,17 +31,17 @@ const WSPOLNE = {
   /** Czy podpora blokuje obrót belki wokół jej osi podłużnej. */
   blokujeSkrecanie: z.boolean(),
   /** Szerokość podparcia wzdłuż belki, mm. */
-  szerokosc: z.number().nonnegative(),
+  szerokosc: wGranicach('oparcie'),
   /** Wymuszone osiadanie w dół, mm. */
-  osiadanie: z.number(),
+  osiadanie: wGranicach('osiadanie'),
   /** Czy belka i podpora to jeden beton, jak żebro na podciągu albo belka na słupie. Wtedy moment nad podporą liczy się w jej licu. Brak = belka na niej leży. */
   zespolona: z.boolean().optional(),
   /** Jak daleko pręty wchodzą za lico podpory na końcu belki, mierzone po osi pręta razem z zagięciem, mm. Brak = szerokość podpory bez otuliny. */
-  zakotwienie: z.number().nonnegative().optional(),
+  zakotwienie: wGranicach('zakotwienie').optional(),
   /** Obliczeniowa siła, którą kotwa trzyma belkę przy podporze, gdy ta chce się unieść, kN. Brak = podpora tylko podpiera. */
-  kotwa: z.number().nonnegative().optional(),
+  kotwa: wGranicach('kotwa').optional(),
 };
-const MIEJSCE = { id, x: z.number().nonnegative() };
+const MIEJSCE = { id, x: wGranicach('naBelce') };
 
 export const zPodpora = z.object({
   ...MIEJSCE,
@@ -54,7 +55,7 @@ export type Podpora = z.infer<typeof zPodpora>;
 /** Połączenie dwóch części belki. Prawda = tego ruchu jedna część nie przekazuje drugiej, więc odpowiadająca mu siła jest tu zerowa. */
 export const zPrzegub = z.object({
   id,
-  x: z.number().nonnegative(),
+  x: wGranicach('naBelce'),
   zwalnia: z.object({
     /** Części przesuwają się względem siebie w poprzek: V = 0. */
     pion: z.boolean(),

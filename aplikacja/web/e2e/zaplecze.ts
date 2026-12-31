@@ -221,6 +221,14 @@ export async function doDruku(page: Page, nazwa: 'Notka z obliczeniami' | 'Rozry
   await page.getByRole('menuitem', { name: nazwa, exact: true }).click();
 }
 
+export async function doOpisu(page: Page): Promise<void> {
+  const drukuj = page.getByRole('banner').getByRole('button', { name: 'Drukuj' });
+  await expect(drukuj).toBeVisible();
+
+  if ((await drukuj.getAttribute('aria-haspopup')) === 'menu') await doDruku(page, 'Opis obliczeń');
+  else await drukuj.click();
+}
+
 /** Następny krok pod odpowiedzią przy belce, która wytrzyma. */
 export async function ileUniesie(page: Page): Promise<void> {
   const krok = page.getByRole('button', { name: 'Ile jeszcze uniesie' });

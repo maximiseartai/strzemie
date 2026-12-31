@@ -3,7 +3,7 @@ import { ileSztuk } from '@strzemie/strop';
 import { SZER_TRESCI } from '../notka/skala.ts';
 import { stopkaKartki } from '../obliczenia/norma.ts';
 import { useTeczka } from '../stan/teczka.ts';
-import { doDopisania } from './brakuje.ts';
+import { lukiStropu } from './brakuje.ts';
 import { OpisDokumentu, type CzescDokumentu, type DokumentOpisu } from './Dokument.tsx';
 import { tytulPozycji } from './kartka.ts';
 import { sekcjePozycji } from './pozycja.tsx';
@@ -23,7 +23,7 @@ export const dokumentStropu = (o: OpisStropu): DokumentOpisu => ({
   norma: stopkaKartki(['zelbet']),
   zalozenia: <Zalozenia o={o} szerokosc={SZER_TRESCI} />,
   czesci: [...o.pozycje.map((p) => czescPozycji(o, p)), ...czescZestawienia(o.pozycje.map(doZestawienia))],
-  brakuje: (wybrane) => doDopisania(o, wybrane),
+  luki: (wybrane) => lukiStropu(o, wybrane),
 });
 
 export default function Opis({ onZamknij }: { onZamknij: () => void }) {

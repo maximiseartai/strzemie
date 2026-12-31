@@ -26,7 +26,7 @@ export function uwagiUnoszenia(podpory: readonly Podpora[], uklady: readonly (re
 
 /** Najgorsza podpora: ta, której najwięcej brakuje do równowagi, a gdy żadnej nie brakuje, ta z najmniejszym zapasem. */
 export function sprawdzOdrywanie(model: Model, przypadki: readonly Przypadek[], slad?: Krok[]): Sprawdzenie {
-  const opis = { id: 'odrywanie', nazwa: 'Odrywanie od podpory', grupa: 'nosnosc', punkt: 'EN 1990, 6.4.2 (6.7), tabl. A1.2(A)', warunek: 'max', jednostka: 'kN' } as const;
+  const opis = { id: 'odrywanie', nazwa: 'Odrywanie od podpory', grupa: 'nosnosc', punkt: 'EN 1990, 6.4.2 (6.7), tabl. A1.2(A)', warunek: 'max', jednostka: 'kN', rosnieZObciazeniem: false } as const;
   const zestawy = [{ rownowaga: true, przypadki: przypadkiRownowagi(model, przypadki) }, { rownowaga: false, przypadki }];
   let n: (Odrywanie & { podpora: Podpora; kotwa: number; wytezenie: number; brakuje: number; rownowaga: boolean; przypadki: readonly Przypadek[] }) | undefined;
   model.projekt.belka.podpory.forEach((podpora, i) => {

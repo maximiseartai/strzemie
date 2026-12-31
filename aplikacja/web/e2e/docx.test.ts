@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { rozpakuj, rozpakujBajty } from '@strzemie/wymiana';
 import { poUlozeniu } from './papier.ts';
-import { expect, test } from './zaplecze.ts';
+import { doOpisu, expect, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -43,7 +43,7 @@ async function samoZebro(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Strop', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Drukuj' }).click();
+  await doOpisu(page);
 
   const okno = page.getByRole('dialog', { name: 'Opis' });
   await okno.getByRole('button', { name: 'Pozycje' }).click();
@@ -55,7 +55,7 @@ async function samoZebro(page: Page) {
 
 test('opis stropu w Wordzie: tabele i wzory są prawdziwe', async ({ page }) => {
   await samoZebro(page);
-  await page.getByRole('button', { name: 'Pełne kroki' }).click();
+  await page.getByRole('button', { name: 'Wszystkie kroki' }).click();
   await page.keyboard.press('Escape');
 
   const { nazwa, dokument } = await pobierz(page);

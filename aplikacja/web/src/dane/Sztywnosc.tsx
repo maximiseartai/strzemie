@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Calculator } from 'lucide-react';
-import { sztywnoscPodciagu, sztywnoscSlupa, zbudujModel, type DwieSztywnosci, type Podciag, type Podpora, type Slup } from '@strzemie/silnik';
+import { sztywnoscPodciagu, sztywnoscSlupa, zbudujModel, type DwieSztywnosci, type Podciag, type Podpora, type Slup, zGranic } from '@strzemie/silnik';
 import { liczba, zapis } from '../format.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { PoleLiczbowe, Przycisk } from '../ui/index.tsx';
@@ -33,7 +33,7 @@ function Jedna({ s, ruch, wartosc }: { s: Podpora; ruch: SprezystyRuch; wartosc:
   const zmiana = (sztywnosc: number) => zmienPodpore(s.id, { wiezy: { ...s.wiezy, [ruch]: { sztywnosc } } });
   return (
     <>
-      <Pole nazwa={nazwa} jednostka={jednostka} wartosc={wartosc} miejsca={0} krok={500} krokDuzy={5000} min={1} max={10_000_000} onZmiana={(v) => edytuj(`podpora:${s.id}:${ruch}`, zmiana(v))} />
+      <Pole nazwa={nazwa} jednostka={jednostka} wartosc={wartosc} miejsca={0} krok={500} krokDuzy={5000} {...zGranic('sztywnosc')} onZmiana={(v) => edytuj(`podpora:${s.id}:${ruch}`, zmiana(v))} />
       <Przycisk znak={Calculator} rozwija aria-expanded={otwarty} onClick={() => ustawOtwarty(!otwarty)}>{przycisk}</Przycisk>
       {otwarty ? (
         <div className={css.rachunek}>
@@ -59,7 +59,7 @@ function useEcm(): number {
 
 /** Wymiary słupa są pomocą w rachunku, a nie częścią belki, więc nie zapisują się w projekcie. */
 const mm = (etykieta: string, wartosc: number, onZmiana: (v: number) => void) =>
-  <PoleLiczbowe etykieta={etykieta} jednostka="mm" wartosc={wartosc} miejsca={0} krok={50} krokMaly={10} krokDuzy={100} min={100} max={3000} onZmiana={onZmiana} onKoniec={zakonczGest} />;
+  <PoleLiczbowe etykieta={etykieta} jednostka="mm" wartosc={wartosc} miejsca={0} krok={50} krokMaly={10} krokDuzy={100} {...zGranic('bokSlupa')} onZmiana={onZmiana} onKoniec={zakonczGest} />;
 const m = (etykieta: string, wartosc: number, onZmiana: (v: number) => void, max = 30) =>
   <PoleLiczbowe etykieta={etykieta} jednostka="m" wartosc={wartosc} miejsca={2} stale krok={0.1} krokDuzy={1} min={0.3} max={max} onZmiana={onZmiana} onKoniec={zakonczGest} />;
 

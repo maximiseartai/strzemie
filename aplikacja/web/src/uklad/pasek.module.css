@@ -105,6 +105,10 @@
   white-space: nowrap;
 }
 
+.sily > [data-zle] dd {
+  color: var(--zle);
+}
+
 .lista {
   display: grid;
   margin: 0 calc(-1 * var(--odstep-kontrolki));

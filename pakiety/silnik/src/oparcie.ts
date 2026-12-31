@@ -38,4 +38,16 @@ export const oparcieWModelu = ({ projekt: { belka }, geometria: { h }, osPodpor 
 export const oparcieWProjekcie = ({ belka, przekroj }: Pick<Projekt, 'belka' | 'przekroj'>, podpora: Podpora): Oparcie =>
   oparciePodpory(belka, geometriaPrzekroju(przekroj).h, podpora, 'teoretyczna');
 
+export function nachodzacePodpory(podpory: readonly Podpora[], oparcie: (s: Podpora) => Pick<Oparcie, 'krawedzie_m'>): { lewa: Podpora; prawa: Podpora } | null {
+  const kolejno = podpory.toSorted((a, b) => a.x - b.x);
+
+  for (const [i, prawa] of kolejno.slice(1).entries()) {
+    const lewa = kolejno[i];
+
+    if (lewa && lewa.szerokosc + prawa.szerokosc > 0 && oparcie(lewa).krawedzie_m[1] >= oparcie(prawa).krawedzie_m[0]) return { lewa, prawa };
+  }
+
+  return null;
+}
+
 export const oparcieWPlycie = ({ belka, grubosc }: Pick<Plyta, 'belka' | 'grubosc'>, podpora: Podpora): Oparcie => oparciePodpory(belka, grubosc, podpora, 'srodek');
