@@ -68,8 +68,7 @@ test('z opisu stropu wszystkie rysunki idą w jednym pliku, każdy pod nazwą sw
   await expect(rysunki(page).getByText(`Wszystkie, ${ileRysunkow}`)).toBeVisible();
 });
 
-test('skopiowany rysunek leży w schowku jako obraz', async ({ page, context, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Odczyt schowka w teście ma tylko Chromium.');
+test('skopiowany rysunek leży w schowku jako obraz', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await otworz(page, 'Rama z projektu');
   await otworzWidok(page, 'Wykresy');

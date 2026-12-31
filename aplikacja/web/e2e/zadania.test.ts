@@ -95,9 +95,7 @@ test('wykładowca: od belki do kartek, klucza i arkusza', async ({ page }) => {
   await expect(czesc(page, 'Klucz')).toContainText('numery 31 do 60');
 });
 
-test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'PDF robi tylko Chromium.');
-  // Kartka jest szersza niż telefon, a tu liczy się papier.
+test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
   await zMenu(page, 'Zadanie dla studentów');
   for (const n of ['Rozpiętość AB', 'Użytkowe', 'Wysokość']) await zmieniaj(page, n);
@@ -117,27 +115,20 @@ test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page, 
   expect(await kartki(page)).toEqual([{ szerokosc: 297, wysokosc: 210 }]);
 });
 
-test('student: link, numer, a potem odpowiedzi krok po kroku', async ({ page, drugieOkno, browserName, context }) => {
+test('student: link, numer, a potem odpowiedzi krok po kroku', async ({ page, drugieOkno, context }) => {
   await zMenu(page, 'Zadanie dla studentów');
   for (const n of ['Rozpiętość AB', 'Użytkowe', 'Wysokość']) await zmieniaj(page, n);
   const { tresc } = await pobierz(page, 'Pobierz plik');
   const { zadanie, warianty } = zPliku(tresc, 7);
   const { wyniki, parametry } = warianty[6]!;
-  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: 'Skopiuj link' }).click();
   // Bez zgody na schowek link stoi w pasku adresu.
   await expect(page.getByText(/^(Skopiowano link|Link jest w pasku adresu)$/)).toBeVisible();
   const wPasku = page.url().includes('#zadanie=');
-  const link = wPasku ? page.url() : browserName === 'chromium' ? await page.evaluate(() => navigator.clipboard.readText()) : null;
+  const link = wPasku ? page.url() : await page.evaluate(() => navigator.clipboard.readText());
   const s = drugieOkno;
-  const otworz = async () => {
-    if (link) return void await s.goto(link);
-    // Webkit oddaje schowek tylko człowiekowi, więc student dostaje to samo w pliku.
-    await s.goto('/');
-    await zMenu(s, 'Zadanie dla studentów');
-    await s.getByRole('button', { name: 'Inne zadania' }).click();
-    await s.locator('input[type="file"][aria-label="Plik zadania"]').setInputFiles({ name: 'zadanie.json', mimeType: 'application/json', buffer: Buffer.from(tresc) });
-  };
+  const otworz = () => s.goto(link);
   await otworz();
   // Kod strony i zadanie z linku przychodzą po starcie programu.
   await expect(naglowek(s)).toHaveText('Wpisz swój numer z listy', { timeout: 20_000 });
