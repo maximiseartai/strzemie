@@ -81,7 +81,7 @@ describe('naprężenia', () => {
     expect(Math.abs(sigma!.wartosc) / zTablic).toBeCloseTo(1, 2);
     expect(sigma!.co).toContain('x = 0 m');
     expect(Math.abs(M!.wartosc)).toBe((P / 10) * L);
-    expect(zdania!.join(' ')).toContain('Czy taki pręt wytrzyma, program jeszcze nie sprawdza.');
+    expect(zdania!.join(' ')).not.toContain('nie sprawdza');
     const wPolowie = await k.pytaj({ o: 'naprezenia', pret: 'AB', x: L / 2 });
     expect(Math.abs(wPolowie.liczby![0]!.wartosc) / zTablic).toBeCloseTo(1 / 2, 2);
   });

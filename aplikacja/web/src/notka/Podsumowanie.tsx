@@ -54,7 +54,7 @@ export function Podsumowanie({ projekt, wynik, szerokosc, zwiezlosc }: Props) {
       <div className={css.tytulowa}>
         <h1>{projekt.nazwa}</h1>
         <p className={css.wniosek} data-zle={zle || undefined}>
-          {wynik.ok ? wniosek(wynik.analiza.sprawdzenia, dokladnyZapas(wynik), projekt) : `Tej belki nie da się policzyć. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`}
+          {wynik.ok ? wniosek(wynik.analiza.sprawdzenia, dokladnyZapas(wynik), projekt, wynik.pominiete) : `Tej belki nie da się policzyć. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`}
         </p>
       </div>
       {analiza && maBok(analiza) ? (['boku', 'gory'] as const satisfies readonly Rzut[]).map((r) => (

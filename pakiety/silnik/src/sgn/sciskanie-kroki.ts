@@ -1,7 +1,8 @@
 import { coZmienia, liczbyW } from '../co-zmienia.ts';
 import { czlon, Liczba, nieDecyduje, podstaw, Wybor, wpisz, type Podstawione, type ZrodloLiczby } from '../liczba.ts';
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
-import { przypadkiPodstawowe } from '../statyka/belka.ts';
+import { przypadkiPodstawowe, type Przypadek } from '../statyka/belka.ts';
+import { ramaPrzypadkow } from '../statyka/zrodla-ramy.ts';
 import { obwiedniaSgn } from '../statyka/kombinacje.ts';
 import type { Model } from '../model.ts';
 import type { Krok } from '../wyniki.ts';
@@ -55,19 +56,21 @@ export interface SciskanaPlaszczyzna {
   readonly plaszczyzna: Plaszczyzna;
   readonly i: number;
   readonly N: Liczba;
+  readonly najwiekszeSciskanie: Liczba;
 }
 
 type Wez = (wielkosc: WielkoscSciskania) => Liczba;
 
-function zeZrodlami({ belka: { model, przypadki }, mimosrody, plaszczyzna, i }: SciskanaPlaszczyzna): Wez {
+function zeZrodlami({ belka: { model, przypadki }, mimosrody, plaszczyzna, i, najwiekszeSciskanie }: SciskanaPlaszczyzna): Wez {
+  const rama = ramaPrzypadkow(przypadki);
   let znalezione: readonly (readonly ZrodloLiczby[])[] | null = null;
   const teraz = wielkosci(mimosrody, i);
   const { materialy } = Liczba.dane(model.projekt);
 
   const [gdzie, zPrawej] = [kotwica(model, model.x[i] ?? Number.NaN), jestZPrawej(model, i)];
 
-  const dlaModelu = (m: Model): readonly number[] => {
-    const nowe = przypadki.some((p) => p.zUkladu) ? { ok: true as const, wartosc: przypadki } : przypadkiPodstawowe(m);
+  const dlaModelu = (m: Model, znane: readonly Przypadek[] | null = rama && przypadki): readonly number[] => {
+    const nowe = znane ? { ok: true as const, wartosc: znane } : przypadkiPodstawowe(m);
     const po = nowe.ok ? wielkosci(sciskanieBelki(m, nowe.wartosc, obwiedniaSgn(m, nowe.wartosc))?.[plaszczyzna], stacjaW(m, gdzie.wModelu(m), zPrawej)) : null;
 
     return KLUCZE.map((klucz) => po?.[klucz] ?? Number.NaN);
@@ -81,9 +84,13 @@ function zeZrodlami({ belka: { model, przypadki }, mimosrody, plaszczyzna, i }: 
 
     if (stala?.[0] === wartosc) return stala[1];
     const [nazwa, jednostka] = OPISY[wielkosc];
+    const nr = KLUCZE.indexOf(wielkosc);
     const wybory = wielkosc === 'n' || wielkosc === 'Kfi' || wielkosc === 'Kr' ? [Wybor.zPola(materialy, 'beton')] : [];
 
-    return Liczba.zRachunku(nazwa, wartosc, jednostka, () => [...(szukaj()[KLUCZE.indexOf(wielkosc)] ?? []), ...wybory]);
+    return Liczba.zRachunku(nazwa, wartosc, jednostka, () => [
+      ...(rama && (wielkosc === 'n' || wielkosc === 'Kr') ? [najwiekszeSciskanie] : []), ...(szukaj()[nr] ?? []), ...wybory,
+      ...(rama && wielkosc === 'Kfi' ? rama.coZmienia(null, (p, nowe) => dlaModelu(przebuduj(model, p), nowe)[nr] ?? Number.NaN) : []),
+    ]);
   };
 }
 

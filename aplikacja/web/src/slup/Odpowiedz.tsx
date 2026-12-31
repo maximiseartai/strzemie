@@ -58,7 +58,7 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
   const { sprawdzenia } = w.s.wynik;
   const nazwa = nazwaSlupa(w.u, idPreta);
   const uwaga = useZeStropu()?.uwaga;
-  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia, zapas: w.zapas });
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia, zapas: w.zapas, pominiete: w.s.sily.pominiete });
   const tresc = oPrecie(zdanie, nazwa);
   const zle = przekroczony !== null;
   const otwarte = useStanSlupa((s) => s.otwarte === 'warunki');

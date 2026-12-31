@@ -1,0 +1,2966 @@
+{
+ "prety": [
+  {
+   "id": "R000",
+   "profil": "RO 88.9x3.2",
+   "gatunek": "S460",
+   "L": 3.46,
+   "N": 135.99,
+   "q": 0.8888,
+   "M1": -2.1871,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": -1.0633,
+   "T": 2.49095,
+   "trzyma": [
+    1.48
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.343137726,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.116273556
+   }
+  },
+  {
+   "id": "R001",
+   "profil": "RP 120x80x5",
+   "gatunek": "S420",
+   "L": 3.81,
+   "N": 0.0,
+   "q": 2.7869,
+   "M1": 8.5099,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": -5.64683,
+   "trzyma": [
+    1.316,
+    1.376
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.325805228,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.332245538
+   }
+  },
+  {
+   "id": "R002",
+   "profil": "RO 355.6x10",
+   "gatunek": "S420",
+   "L": 7.69,
+   "N": 1552.54,
+   "q": 17.4244,
+   "M1": -162.2088,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": 96.4076,
+   "T": -63.61165,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.384904682,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.198471844
+   }
+  },
+  {
+   "id": "R003",
+   "profil": "RK 90x90x3.6",
+   "gatunek": "S275",
+   "L": 2.3,
+   "N": -14.27,
+   "q": 4.5982,
+   "M1": -0.4307,
+   "M2": 2.9799,
+   "Mz1": 0.0,
+   "Mz2": -3.2003,
+   "T": -1.80196,
+   "trzyma": [
+    1.601
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.417004852,
+    "NbRd": 277.822255353,
+    "chiLT": 1,
+    "interakcja": 0.629640038
+   }
+  },
+  {
+   "id": "R004",
+   "profil": "RK 250x250x12.5",
+   "gatunek": "S355",
+   "L": 3.11,
+   "N": -659.69,
+   "q": 78.7024,
+   "M1": 0.0,
+   "M2": -81.6156,
+   "Mz1": 67.6633,
+   "Mz2": -37.453,
+   "T": -43.51757,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.221732396,
+    "NbRd": 3935.957551454,
+    "chiLT": 1,
+    "interakcja": 0.368720777
+   }
+  },
+  {
+   "id": "R005",
+   "profil": "RO 168.3x10",
+   "gatunek": "S460",
+   "L": 4.25,
+   "N": 0.0,
+   "q": 11.5808,
+   "M1": -13.0962,
+   "M2": 19.2375,
+   "Mz1": 0.0,
+   "Mz2": 18.2115,
+   "T": 10.30808,
+   "trzyma": [
+    0.943,
+    3.263
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.274651271,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.337704263
+   }
+  },
+  {
+   "id": "R006",
+   "profil": "RO 76.1x6.3",
+   "gatunek": "S460",
+   "L": 1.27,
+   "N": -53.61,
+   "q": 8.1862,
+   "M1": 3.2738,
+   "M2": 1.9216,
+   "Mz1": 2.2426,
+   "Mz2": -2.5799,
+   "T": 0.0,
+   "trzyma": [
+    0.837,
+    0.912
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.309405632,
+    "NbRd": 553.184384105,
+    "chiLT": 1,
+    "interakcja": 0.462715581
+   }
+  },
+  {
+   "id": "R007",
+   "profil": "RK 100x100x5",
+   "gatunek": "S275",
+   "L": 3.99,
+   "N": 0.0,
+   "q": 3.1585,
+   "M1": -4.4936,
+   "M2": 0.0,
+   "Mz1": 0.9228,
+   "Mz2": 5.4974,
+   "T": 1.27366,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.301251346,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.331064541
+   }
+  },
+  {
+   "id": "R008",
+   "profil": "RO 114.3x4",
+   "gatunek": "S460",
+   "L": 1.35,
+   "N": 112.22,
+   "q": 5.0434,
+   "M1": 0.0,
+   "M2": -5.6971,
+   "Mz1": -6.3548,
+   "Mz2": 2.7098,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.299371793,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.188807373
+   }
+  },
+  {
+   "id": "R009",
+   "profil": "RK 150x150x5",
+   "gatunek": "S420",
+   "L": 4.92,
+   "N": 178.85,
+   "q": 1.3155,
+   "M1": 16.9993,
+   "M2": -20.6081,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    3.3
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.315162311,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.126064924
+   }
+  },
+  {
+   "id": "R010",
+   "profil": "RO 244.5x6.3",
+   "gatunek": "S275",
+   "L": 4.93,
+   "N": 260.18,
+   "q": 9.6139,
+   "M1": 18.5704,
+   "M2": 0.0,
+   "Mz1": 11.6192,
+   "Mz2": 0.0,
+   "T": -4.25373,
+   "trzyma": [
+    1.395
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.426813546,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.431201366
+   }
+  },
+  {
+   "id": "R011",
+   "profil": "RP 160x80x10",
+   "gatunek": "S275",
+   "L": 2.66,
+   "N": 289.08,
+   "q": 5.0413,
+   "M1": -19.5846,
+   "M2": 10.4928,
+   "Mz1": -10.7485,
+   "Mz2": 4.0791,
+   "T": 9.67081,
+   "trzyma": [
+    1.826,
+    1.905
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.360503401,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.275543437
+   }
+  },
+  {
+   "id": "R012",
+   "profil": "RO 193.7x10",
+   "gatunek": "S275",
+   "L": 4.73,
+   "N": 434.65,
+   "q": 6.1814,
+   "M1": 0.0,
+   "M2": 7.2628,
+   "Mz1": 23.7595,
+   "Mz2": 0.0,
+   "T": 11.95371,
+   "trzyma": [
+    2.915,
+    3.778
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.287587425,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.335375812
+   }
+  },
+  {
+   "id": "R013",
+   "profil": "RK 120x120x12.5",
+   "gatunek": "S420",
+   "L": 2.95,
+   "N": 0.0,
+   "q": 20.7272,
+   "M1": 14.8453,
+   "M2": 0.0,
+   "Mz1": -17.0311,
+   "Mz2": -14.4571,
+   "T": -16.60569,
+   "trzyma": [
+    1.452
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.352069423,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.457330143
+   }
+  },
+  {
+   "id": "R014",
+   "profil": "RP 200x100x5",
+   "gatunek": "S420",
+   "L": 6.05,
+   "N": 0.0,
+   "q": 4.6202,
+   "M1": -6.5889,
+   "M2": 7.3187,
+   "Mz1": -6.0805,
+   "Mz2": 9.0188,
+   "T": 10.73767,
+   "trzyma": [
+    3.52
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 4,
+    "przekroj": 0.46800157,
+    "NbRd": null,
+    "chiLT": 0.989208126,
+    "interakcja": 0.522034847
+   }
+  },
+  {
+   "id": "R015",
+   "profil": "RK 180x180x6.3",
+   "gatunek": "S275",
+   "L": 4.75,
+   "N": -81.73,
+   "q": 9.0251,
+   "M1": 0.0,
+   "M2": 0.0,
+   "Mz1": -8.9249,
+   "Mz2": -23.9142,
+   "T": 0.0,
+   "trzyma": [
+    1.564
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.329022417,
+    "NbRd": 966.015569935,
+    "chiLT": 1,
+    "interakcja": 0.569113178
+   }
+  },
+  {
+   "id": "R016",
+   "profil": "RK 90x90x8",
+   "gatunek": "S275",
+   "L": 1.65,
+   "N": 233.45,
+   "q": 11.2895,
+   "M1": -5.7089,
+   "M2": 0.0,
+   "Mz1": 7.0181,
+   "Mz2": 0.0,
+   "T": -2.68321,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.384766182,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.261367859
+   }
+  },
+  {
+   "id": "R017",
+   "profil": "RO 193.7x12.5",
+   "gatunek": "S235",
+   "L": 5.47,
+   "N": -464.04,
+   "q": 8.4687,
+   "M1": 0.0,
+   "M2": 0.0,
+   "Mz1": -19.1833,
+   "Mz2": 12.287,
+   "T": 21.76202,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.369705837,
+    "NbRd": 1219.531654077,
+    "chiLT": 1,
+    "interakcja": 0.836275721
+   }
+  },
+  {
+   "id": "R018",
+   "profil": "RK 300x300x6.3",
+   "gatunek": "S460",
+   "L": 4.12,
+   "N": 343.67,
+   "q": 48.3729,
+   "M1": 79.8692,
+   "M2": -45.4842,
+   "Mz1": 112.1626,
+   "Mz2": 27.2606,
+   "T": 0.0,
+   "trzyma": [
+    1.106
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 4,
+    "przekroj": 1.021106026,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.884304451
+   }
+  },
+  {
+   "id": "R019",
+   "profil": "RO 193.7x8",
+   "gatunek": "S275",
+   "L": 5.82,
+   "N": -273.59,
+   "q": 4.024,
+   "M1": 10.476,
+   "M2": 15.9881,
+   "Mz1": 0.0,
+   "Mz2": 4.741,
+   "T": -22.40742,
+   "trzyma": [
+    2.272,
+    4.213
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.431377336,
+    "NbRd": 836.188039811,
+    "chiLT": 1,
+    "interakcja": 0.851868161
+   }
+  },
+  {
+   "id": "R020",
+   "profil": "RK 140x140x5",
+   "gatunek": "S460",
+   "L": 3.31,
+   "N": 0.0,
+   "q": 4.134,
+   "M1": 7.0252,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": -14.4465,
+   "T": 0.0,
+   "trzyma": [
+    0.979
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.232940235,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.260219673
+   }
+  },
+  {
+   "id": "R021",
+   "profil": "RO 76.1x4",
+   "gatunek": "S275",
+   "L": 3.02,
+   "N": -14.02,
+   "q": 1.3653,
+   "M1": 0.0,
+   "M2": -0.3928,
+   "Mz1": 1.0843,
+   "Mz2": 0.0,
+   "T": 1.02231,
+   "trzyma": [
+    0.903
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.240384061,
+    "NbRd": 108.804754063,
+    "chiLT": 1,
+    "interakcja": 0.445912176
+   }
+  },
+  {
+   "id": "R022",
+   "profil": "RP 500x300x20",
+   "gatunek": "S275",
+   "L": 7.62,
+   "N": 1620.45,
+   "q": 21.888,
+   "M1": 0.0,
+   "M2": -395.3802,
+   "Mz1": 0.0,
+   "Mz2": 271.9393,
+   "T": 119.31264,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.301058344,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.244706262
+   }
+  },
+  {
+   "id": "R023",
+   "profil": "RK 150x150x10",
+   "gatunek": "S460",
+   "L": 5.05,
+   "N": 0.0,
+   "q": 10.6201,
+   "M1": -32.2257,
+   "M2": 26.7797,
+   "Mz1": -14.1898,
+   "Mz2": 39.791,
+   "T": 4.51536,
+   "trzyma": [
+    3.117,
+    3.28
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.302402912,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.426117202
+   }
+  },
+  {
+   "id": "R024",
+   "profil": "RK 90x90x8",
+   "gatunek": "S275",
+   "L": 3.57,
+   "N": -56.98,
+   "q": 3.8419,
+   "M1": -5.3593,
+   "M2": 2.819,
+   "Mz1": -7.2244,
+   "Mz2": -7.077,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.338331358,
+    "NbRd": 355.499614918,
+    "chiLT": 1,
+    "interakcja": 0.705971591
+   }
+  },
+  {
+   "id": "R025",
+   "profil": "RK 150x150x16",
+   "gatunek": "S355",
+   "L": 2.3,
+   "N": -533.37,
+   "q": 37.3504,
+   "M1": 0.0,
+   "M2": -41.3095,
+   "Mz1": 0.0,
+   "Mz2": -21.59,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.283305612,
+    "NbRd": 2669.375821894,
+    "chiLT": 1,
+    "interakcja": 0.378301405
+   }
+  },
+  {
+   "id": "R026",
+   "profil": "RK 50x50x5",
+   "gatunek": "S460",
+   "L": 1.46,
+   "N": 0.0,
+   "q": 5.2107,
+   "M1": 0.6604,
+   "M2": 0.0,
+   "Mz1": -0.5193,
+   "Mz2": 1.1075,
+   "T": 0.53672,
+   "trzyma": [
+    0.278
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.259822714,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.30395489
+   }
+  },
+  {
+   "id": "R027",
+   "profil": "RK 160x160x10",
+   "gatunek": "S460",
+   "L": 1.99,
+   "N": -614.18,
+   "q": 35.4827,
+   "M1": -29.2287,
+   "M2": 0.0,
+   "Mz1": -4.6144,
+   "Mz2": 32.7502,
+   "T": -10.64712,
+   "trzyma": [
+    1.253,
+    1.643
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.226581045,
+    "NbRd": 2586.0741587,
+    "chiLT": 1,
+    "interakcja": 0.387043402
+   }
+  },
+  {
+   "id": "R028",
+   "profil": "RO 244.5x8",
+   "gatunek": "S420",
+   "L": 9.38,
+   "N": 251.14,
+   "q": 0.9746,
+   "M1": 59.7012,
+   "M2": 0.0,
+   "Mz1": 62.0285,
+   "Mz2": 0.0,
+   "T": -7.69289,
+   "trzyma": [
+    2.444,
+    7.046
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.336718771,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.437230971
+   }
+  },
+  {
+   "id": "R029",
+   "profil": "RK 180x180x6.3",
+   "gatunek": "S235",
+   "L": 1.92,
+   "N": -264.37,
+   "q": 11.0511,
+   "M1": 5.1561,
+   "M2": 16.82,
+   "Mz1": 4.0174,
+   "Mz2": -19.5943,
+   "T": -14.76194,
+   "trzyma": [
+    0.966
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.304858554,
+    "NbRd": 998.299662816,
+    "chiLT": 1,
+    "interakcja": 0.672223626
+   }
+  },
+  {
+   "id": "R030",
+   "profil": "RO 193.7x6.3",
+   "gatunek": "S355",
+   "L": 6.95,
+   "N": -69.05,
+   "q": 1.8353,
+   "M1": -21.3601,
+   "M2": -19.4201,
+   "Mz1": 14.446,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    2.102
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.273673993,
+    "NbRd": 568.594619644,
+    "chiLT": 1,
+    "interakcja": 0.385564522
+   }
+  },
+  {
+   "id": "R031",
+   "profil": "RP 50x30x4",
+   "gatunek": "S420",
+   "L": 0.8,
+   "N": 35.78,
+   "q": 6.5154,
+   "M1": 0.8311,
+   "M2": 0.0,
+   "Mz1": 0.4121,
+   "Mz2": 0.1342,
+   "T": 0.0,
+   "trzyma": [
+    0.39
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.282466612,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.367759747
+   }
+  },
+  {
+   "id": "R032",
+   "profil": "RP 200x100x6.3",
+   "gatunek": "S235",
+   "L": 2.3,
+   "N": 0.0,
+   "q": 14.359,
+   "M1": 0.0,
+   "M2": 5.7173,
+   "Mz1": 0.0,
+   "Mz2": -1.686,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.234229494,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.246400788
+   }
+  },
+  {
+   "id": "R033",
+   "profil": "RO 406.4x10",
+   "gatunek": "S235",
+   "L": 7.45,
+   "N": -797.41,
+   "q": 5.9652,
+   "M1": -123.33,
+   "M2": 112.6141,
+   "Mz1": 70.1177,
+   "Mz2": 0.0,
+   "T": -75.56381,
+   "trzyma": [
+    2.586
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.375048305,
+    "NbRd": 2641.136888684,
+    "chiLT": 1,
+    "interakcja": 0.56047369
+   }
+  },
+  {
+   "id": "R034",
+   "profil": "RP 120x80x3.6",
+   "gatunek": "S235",
+   "L": 4.58,
+   "N": -85.63,
+   "q": 1.1476,
+   "M1": -1.5921,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    1.432,
+    3.209
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.265149697,
+    "NbRd": 195.120694993,
+    "chiLT": 1.0,
+    "interakcja": 0.652961979
+   }
+  },
+  {
+   "id": "R035",
+   "profil": "RP 120x80x8",
+   "gatunek": "S460",
+   "L": 3.35,
+   "N": 335.65,
+   "q": 7.8215,
+   "M1": -12.2801,
+   "M2": 5.7271,
+   "Mz1": 13.2602,
+   "Mz2": 0.0,
+   "T": 1.99111,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.390211358,
+    "NbRd": null,
+    "chiLT": 0.958578495,
+    "interakcja": 0.325577265
+   }
+  },
+  {
+   "id": "R036",
+   "profil": "RO 193.7x10",
+   "gatunek": "S460",
+   "L": 6.5,
+   "N": 564.08,
+   "q": 9.9507,
+   "M1": -47.4037,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": 8.2522,
+   "T": -13.00723,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.328693405,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.211923146
+   }
+  },
+  {
+   "id": "R037",
+   "profil": "RP 400x200x16",
+   "gatunek": "S460",
+   "L": 11.07,
+   "N": -1520.9,
+   "q": 20.6566,
+   "M1": 0.0,
+   "M2": 0.0,
+   "Mz1": 152.8817,
+   "Mz2": -190.3823,
+   "T": -106.3032,
+   "trzyma": [
+    5.86
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.316751464,
+    "NbRd": 4917.614522236,
+    "chiLT": 0.966410684,
+    "interakcja": 0.827376589
+   }
+  },
+  {
+   "id": "R038",
+   "profil": "RP 250x150x6.3",
+   "gatunek": "S420",
+   "L": 4.86,
+   "N": 279.84,
+   "q": 19.9002,
+   "M1": 37.6006,
+   "M2": -57.6602,
+   "Mz1": -30.2641,
+   "Mz2": 20.3167,
+   "T": 32.93819,
+   "trzyma": [
+    3.909
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 4,
+    "przekroj": 0.77621041,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.559114721
+   }
+  },
+  {
+   "id": "R039",
+   "profil": "RO 33.7x3.6",
+   "gatunek": "S420",
+   "L": 1.25,
+   "N": -31.94,
+   "q": 0.982,
+   "M1": -0.3997,
+   "M2": -0.1149,
+   "Mz1": 0.2585,
+   "Mz2": -0.336,
+   "T": 0.21207,
+   "trzyma": [
+    0.557
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.315039014,
+    "NbRd": 44.648835373,
+    "chiLT": 1,
+    "interakcja": 1.000411685
+   }
+  },
+  {
+   "id": "R040",
+   "profil": "RP 250x150x16",
+   "gatunek": "S420",
+   "L": 7.59,
+   "N": -157.13,
+   "q": 13.2661,
+   "M1": -95.4979,
+   "M2": 0.0,
+   "Mz1": 32.5729,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    3.837,
+    4.66
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.251020884,
+    "NbRd": 2471.137444196,
+    "chiLT": 1.0,
+    "interakcja": 0.26927926
+   }
+  },
+  {
+   "id": "R041",
+   "profil": "RP 150x100x12.5",
+   "gatunek": "S275",
+   "L": 2.18,
+   "N": 481.07,
+   "q": 12.5383,
+   "M1": 0.0,
+   "M2": 16.4794,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    0.773
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.320548969,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.253888908
+   }
+  },
+  {
+   "id": "R042",
+   "profil": "RO 48.3x4",
+   "gatunek": "S420",
+   "L": 0.53,
+   "N": 0.0,
+   "q": 30.026,
+   "M1": 0.1801,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": 0.5824,
+   "T": 0.37282,
+   "trzyma": [
+    0.292
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.346196614,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.395031394
+   }
+  },
+  {
+   "id": "R043",
+   "profil": "RO 139.7x5",
+   "gatunek": "S235",
+   "L": 5.18,
+   "N": -28.43,
+   "q": 2.1978,
+   "M1": 0.0,
+   "M2": 3.6154,
+   "Mz1": -1.2909,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.438410971,
+    "NbRd": 277.180392705,
+    "chiLT": 1,
+    "interakcja": 0.582603927
+   }
+  },
+  {
+   "id": "R044",
+   "profil": "RO 273x12.5",
+   "gatunek": "S420",
+   "L": 7.95,
+   "N": -621.19,
+   "q": 12.7501,
+   "M1": 0.0,
+   "M2": -95.6312,
+   "Mz1": -19.1361,
+   "Mz2": 96.5854,
+   "T": 66.23976,
+   "trzyma": [
+    3.502,
+    5.345
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.281404431,
+    "NbRd": 2204.033790908,
+    "chiLT": 1,
+    "interakcja": 0.617921597
+   }
+  },
+  {
+   "id": "R045",
+   "profil": "RK 50x50x3",
+   "gatunek": "S420",
+   "L": 1.72,
+   "N": 49.82,
+   "q": 0.6695,
+   "M1": -0.7946,
+   "M2": 1.3792,
+   "Mz1": -0.5315,
+   "Mz2": -0.9176,
+   "T": -0.25034,
+   "trzyma": [
+    0.494
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.338478047,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.302392913
+   }
+  },
+  {
+   "id": "R046",
+   "profil": "RO 139.7x10",
+   "gatunek": "S275",
+   "L": 2.19,
+   "N": -319.99,
+   "q": 8.434,
+   "M1": -9.9829,
+   "M2": -11.2402,
+   "Mz1": 15.6,
+   "Mz2": -2.1994,
+   "T": -7.40439,
+   "trzyma": [
+    1.779
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.38191251,
+    "NbRd": 1018.006056649,
+    "chiLT": 1,
+    "interakcja": 0.558563046
+   }
+  },
+  {
+   "id": "R047",
+   "profil": "RK 200x200x10",
+   "gatunek": "S235",
+   "L": 6.8,
+   "N": 303.13,
+   "q": 3.0101,
+   "M1": 0.0,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": 20.2073,
+   "T": -27.26501,
+   "trzyma": [
+    1.847,
+    5.062
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.172156239,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.204985017
+   }
+  },
+  {
+   "id": "R048",
+   "profil": "RO 60.3x4",
+   "gatunek": "S355",
+   "L": 1.84,
+   "N": 21.95,
+   "q": 0.645,
+   "M1": 1.2568,
+   "M2": -0.9965,
+   "Mz1": -0.2363,
+   "Mz2": -0.2114,
+   "T": -0.99697,
+   "trzyma": [
+    0.817
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.283255056,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.158520089
+   }
+  },
+  {
+   "id": "R049",
+   "profil": "RO 168.3x3.2",
+   "gatunek": "S235",
+   "L": 3.65,
+   "N": 52.85,
+   "q": 2.6517,
+   "M1": 0.0,
+   "M2": -4.8449,
+   "Mz1": 4.1038,
+   "Mz2": -1.7447,
+   "T": 0.0,
+   "trzyma": [
+    1.813,
+    2.916
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.244506356,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.214836054
+   }
+  },
+  {
+   "id": "R050",
+   "profil": "RO 168.3x10",
+   "gatunek": "S275",
+   "L": 2.24,
+   "N": -306.58,
+   "q": 35.2644,
+   "M1": -19.964,
+   "M2": 0.0,
+   "Mz1": -16.5584,
+   "Mz2": -10.7192,
+   "T": -12.27238,
+   "trzyma": [
+    0.712,
+    0.859
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.314033272,
+    "NbRd": 1280.390010759,
+    "chiLT": 1,
+    "interakcja": 0.571470843
+   }
+  },
+  {
+   "id": "R051",
+   "profil": "RK 120x120x8",
+   "gatunek": "S355",
+   "L": 2.17,
+   "N": -277.85,
+   "q": 5.31,
+   "M1": 0.0,
+   "M2": 0.0,
+   "Mz1": 8.5741,
+   "Mz2": -8.1549,
+   "T": 0.0,
+   "trzyma": [
+    1.302
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.222646702,
+    "NbRd": 1098.621506203,
+    "chiLT": 1,
+    "interakcja": 0.370261942
+   }
+  },
+  {
+   "id": "R052",
+   "profil": "RO 88.9x5",
+   "gatunek": "S275",
+   "L": 1.27,
+   "N": -93.47,
+   "q": 5.7132,
+   "M1": -2.7095,
+   "M2": 2.8892,
+   "Mz1": 1.6362,
+   "Mz2": 1.8251,
+   "T": 2.56442,
+   "trzyma": [
+    0.397,
+    0.624
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.331235362,
+    "NbRd": 335.837542497,
+    "chiLT": 1,
+    "interakcja": 0.56419855
+   }
+  },
+  {
+   "id": "R053",
+   "profil": "RK 200x200x16",
+   "gatunek": "S355",
+   "L": 6.68,
+   "N": -336.24,
+   "q": 13.1754,
+   "M1": 97.336,
+   "M2": 80.2708,
+   "Mz1": 77.6278,
+   "Mz2": 0.0,
+   "T": 24.13897,
+   "trzyma": [
+    2.932,
+    3.426
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.582741715,
+    "NbRd": 2235.649638169,
+    "chiLT": 1,
+    "interakcja": 0.951496188
+   }
+  },
+  {
+   "id": "R054",
+   "profil": "RO 76.1x5",
+   "gatunek": "S235",
+   "L": 2.77,
+   "N": 0.0,
+   "q": 1.2683,
+   "M1": 1.5635,
+   "M2": 0.0,
+   "Mz1": 1.2934,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.356929527,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.431307716
+   }
+  },
+  {
+   "id": "R055",
+   "profil": "RO 139.7x10",
+   "gatunek": "S355",
+   "L": 4.91,
+   "N": -111.65,
+   "q": 3.9611,
+   "M1": -15.0382,
+   "M2": -17.9457,
+   "Mz1": -16.7249,
+   "Mz2": 10.6854,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.30381425,
+    "NbRd": 606.485195795,
+    "chiLT": 1,
+    "interakcja": 0.399741065
+   }
+  },
+  {
+   "id": "R056",
+   "profil": "RP 120x80x4",
+   "gatunek": "S460",
+   "L": 2.72,
+   "N": 125.08,
+   "q": 2.5255,
+   "M1": 0.0,
+   "M2": -6.3775,
+   "Mz1": 5.7873,
+   "Mz2": 0.0,
+   "T": 2.39143,
+   "trzyma": [
+    0.953,
+    1.217
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.27269873,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.218030948
+   }
+  },
+  {
+   "id": "R057",
+   "profil": "RK 90x90x4",
+   "gatunek": "S235",
+   "L": 2.51,
+   "N": 101.75,
+   "q": 3.0882,
+   "M1": 0.4732,
+   "M2": 0.0,
+   "Mz1": 1.5653,
+   "Mz2": 1.3401,
+   "T": 1.67049,
+   "trzyma": [
+    0.696
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.318640399,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.337618767
+   }
+  },
+  {
+   "id": "R058",
+   "profil": "RO 193.7x5",
+   "gatunek": "S355",
+   "L": 3.89,
+   "N": -345.33,
+   "q": 6.9681,
+   "M1": 7.1267,
+   "M2": -21.6555,
+   "Mz1": 0.0,
+   "Mz2": -12.7464,
+   "T": 17.63216,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.403214206,
+    "NbRd": 858.898096455,
+    "chiLT": 1,
+    "interakcja": 0.699665369
+   }
+  },
+  {
+   "id": "R059",
+   "profil": "RO 88.9x3.2",
+   "gatunek": "S420",
+   "L": 1.56,
+   "N": 0.0,
+   "q": 6.1343,
+   "M1": 2.7723,
+   "M2": 0.0,
+   "Mz1": 1.512,
+   "Mz2": 0.8622,
+   "T": -0.93963,
+   "trzyma": [
+    0.894
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.355112066,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.435305095
+   }
+  },
+  {
+   "id": "R060",
+   "profil": "RK 150x150x12.5",
+   "gatunek": "S460",
+   "L": 1.9,
+   "N": -428.33,
+   "q": 87.4621,
+   "M1": 25.058,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": 53.3182,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.338809318,
+    "NbRd": 2929.818706197,
+    "chiLT": 1,
+    "interakcja": 0.616435514
+   }
+  },
+  {
+   "id": "R061",
+   "profil": "RP 90x50x5",
+   "gatunek": "S355",
+   "L": 2.66,
+   "N": -119.58,
+   "q": 3.2637,
+   "M1": 0.5763,
+   "M2": -4.0342,
+   "Mz1": -1.3047,
+   "Mz2": 1.9448,
+   "T": -2.12947,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.321986532,
+    "NbRd": 125.817311483,
+    "chiLT": 1.0,
+    "interakcja": 1.226109767
+   }
+  },
+  {
+   "id": "R062",
+   "profil": "RK 90x90x6.3",
+   "gatunek": "S275",
+   "L": 2.88,
+   "N": -153.49,
+   "q": 3.0833,
+   "M1": -2.359,
+   "M2": -3.6661,
+   "Mz1": 0.8496,
+   "Mz2": 0.0,
+   "T": 1.18473,
+   "trzyma": [
+    0.563
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.270072263,
+    "NbRd": 387.408049556,
+    "chiLT": 1,
+    "interakcja": 0.523991958
+   }
+  },
+  {
+   "id": "R063",
+   "profil": "RO 88.9x6.3",
+   "gatunek": "S420",
+   "L": 2.0,
+   "N": 26.33,
+   "q": 6.67,
+   "M1": -3.6757,
+   "M2": 1.7422,
+   "Mz1": 0.0,
+   "Mz2": -2.0624,
+   "T": 0.0,
+   "trzyma": [
+    1.24,
+    1.437
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.204009726,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.200073673
+   }
+  },
+  {
+   "id": "R064",
+   "profil": "RO 406.4x12.5",
+   "gatunek": "S460",
+   "L": 7.37,
+   "N": 614.54,
+   "q": 10.227,
+   "M1": 0.0,
+   "M2": 297.8558,
+   "Mz1": 0.0,
+   "Mz2": 251.9699,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.339021903,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.364133886
+   }
+  },
+  {
+   "id": "R065",
+   "profil": "RK 150x150x12.5",
+   "gatunek": "S235",
+   "L": 5.93,
+   "N": 0.0,
+   "q": 3.0753,
+   "M1": 0.0,
+   "M2": 8.009,
+   "Mz1": 20.1531,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    4.874
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.250675388,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.316525957
+   }
+  },
+  {
+   "id": "R066",
+   "profil": "RP 60x40x3.6",
+   "gatunek": "S355",
+   "L": 1.92,
+   "N": -61.64,
+   "q": 2.9099,
+   "M1": -1.3166,
+   "M2": 0.0,
+   "Mz1": 0.1337,
+   "Mz2": 1.114,
+   "T": 0.0,
+   "trzyma": [
+    0.762
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.373200308,
+    "NbRd": 128.259442132,
+    "chiLT": 1.0,
+    "interakcja": 0.878106571
+   }
+  },
+  {
+   "id": "R067",
+   "profil": "RO 139.7x3.2",
+   "gatunek": "S355",
+   "L": 4.39,
+   "N": 0.0,
+   "q": 1.225,
+   "M1": 0.0,
+   "M2": -2.1607,
+   "Mz1": 0.0,
+   "Mz2": 1.3243,
+   "T": 4.42224,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.102063694,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.107154436
+   }
+  },
+  {
+   "id": "R068",
+   "profil": "RP 400x200x10",
+   "gatunek": "S355",
+   "L": 11.68,
+   "N": 0.0,
+   "q": 5.8276,
+   "M1": 78.3039,
+   "M2": -173.34,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    5.095,
+    9.349
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.32988957,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.187482328
+   }
+  },
+  {
+   "id": "R069",
+   "profil": "RP 400x200x10",
+   "gatunek": "S460",
+   "L": 6.07,
+   "N": 0.0,
+   "q": 25.4023,
+   "M1": 174.0463,
+   "M2": -176.8168,
+   "Mz1": 0.0,
+   "Mz2": -63.8433,
+   "T": 40.17233,
+   "trzyma": [
+    5.148
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 4,
+    "przekroj": 0.527720831,
+    "NbRd": null,
+    "chiLT": 0.997902515,
+    "interakcja": 0.453276564
+   }
+  },
+  {
+   "id": "R070",
+   "profil": "RO 168.3x3.2",
+   "gatunek": "S460",
+   "L": 6.29,
+   "N": -191.38,
+   "q": 0.9133,
+   "M1": 0.0,
+   "M2": -6.5755,
+   "Mz1": -1.7381,
+   "Mz2": -10.7831,
+   "T": -5.04648,
+   "trzyma": [
+    3.769,
+    4.176
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 4,
+    "przekroj": 0.86841781,
+    "NbRd": 265.519623593,
+    "chiLT": 1,
+    "interakcja": 1.221761039
+   }
+  },
+  {
+   "id": "R071",
+   "profil": "RO 406.4x16",
+   "gatunek": "S460",
+   "L": 13.23,
+   "N": 0.0,
+   "q": 6.7957,
+   "M1": 0.0,
+   "M2": 270.6153,
+   "Mz1": -366.7277,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    9.913
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.32674067,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.416883802
+   }
+  },
+  {
+   "id": "R072",
+   "profil": "RO 406.4x6.3",
+   "gatunek": "S275",
+   "L": 15.35,
+   "N": 621.79,
+   "q": 2.1519,
+   "M1": -27.6695,
+   "M2": 56.0628,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": -53.75243,
+   "trzyma": [
+    5.423,
+    11.856
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 3,
+    "przekroj": 0.683642079,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.394242989
+   }
+  },
+  {
+   "id": "R073",
+   "profil": "RO 273x6.3",
+   "gatunek": "S355",
+   "L": 4.11,
+   "N": 134.25,
+   "q": 12.2604,
+   "M1": -9.857,
+   "M2": -5.6718,
+   "Mz1": 39.5649,
+   "Mz2": 29.1054,
+   "T": -17.7049,
+   "trzyma": [
+    1.293
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.251511594,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.292079719
+   }
+  },
+  {
+   "id": "R074",
+   "profil": "RK 50x50x3.2",
+   "gatunek": "S235",
+   "L": 1.5,
+   "N": -4.64,
+   "q": 0.5249,
+   "M1": 0.6398,
+   "M2": 0.6408,
+   "Mz1": 0.6227,
+   "Mz2": -0.4379,
+   "T": 0.0,
+   "trzyma": [
+    1.187
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.327377826,
+    "NbRd": 106.635437454,
+    "chiLT": 1,
+    "interakcja": 0.449214853
+   }
+  },
+  {
+   "id": "R075",
+   "profil": "RK 70x70x8",
+   "gatunek": "S460",
+   "L": 1.8,
+   "N": -217.44,
+   "q": 3.8837,
+   "M1": 1.3631,
+   "M2": 6.5786,
+   "Mz1": -1.4325,
+   "Mz2": 5.2828,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.346101333,
+    "NbRd": 589.969818187,
+    "chiLT": 1,
+    "interakcja": 0.894593678
+   }
+  },
+  {
+   "id": "R076",
+   "profil": "RK 200x200x16",
+   "gatunek": "S235",
+   "L": 6.59,
+   "N": -154.93,
+   "q": 7.6287,
+   "M1": -60.5344,
+   "M2": -57.0213,
+   "Mz1": -19.9723,
+   "Mz2": 5.7947,
+   "T": 15.22973,
+   "trzyma": [
+    1.546
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.327946931,
+    "NbRd": 1909.070776953,
+    "chiLT": 1,
+    "interakcja": 0.288815614
+   }
+  },
+  {
+   "id": "R077",
+   "profil": "RP 200x100x10",
+   "gatunek": "S420",
+   "L": 6.43,
+   "N": 0.0,
+   "q": 4.8665,
+   "M1": -36.9671,
+   "M2": 0.0,
+   "Mz1": -19.7137,
+   "Mz2": -21.0866,
+   "T": -13.84077,
+   "trzyma": [
+    2.994,
+    3.742
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.258214889,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.30235832
+   }
+  },
+  {
+   "id": "R078",
+   "profil": "RO 323.9x5",
+   "gatunek": "S355",
+   "L": 6.81,
+   "N": -613.08,
+   "q": 4.8141,
+   "M1": 58.8897,
+   "M2": 22.7668,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": -23.14609,
+   "trzyma": [
+    4.395
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 4,
+    "przekroj": 0.897375284,
+    "NbRd": 1381.726250364,
+    "chiLT": 1,
+    "interakcja": 1.088802954
+   }
+  },
+  {
+   "id": "R079",
+   "profil": "RP 150x100x8",
+   "gatunek": "S460",
+   "L": 4.52,
+   "N": -160.03,
+   "q": 5.1374,
+   "M1": 0.0,
+   "M2": -8.9329,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": 9.65404,
+   "trzyma": [
+    1.853,
+    2.26
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.109058231,
+    "NbRd": 923.477679199,
+    "chiLT": 1.0,
+    "interakcja": 0.287075797
+   }
+  },
+  {
+   "id": "R080",
+   "profil": "RO 273x5",
+   "gatunek": "S460",
+   "L": 5.33,
+   "N": 366.55,
+   "q": 5.3223,
+   "M1": -39.2866,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": -48.4408,
+   "T": -41.10767,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 4,
+    "przekroj": 0.603592535,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.382987865
+   }
+  },
+  {
+   "id": "R081",
+   "profil": "RO 168.3x4",
+   "gatunek": "S275",
+   "L": 5.94,
+   "N": 18.51,
+   "q": 1.8759,
+   "M1": 0.0,
+   "M2": -7.7907,
+   "Mz1": 8.6085,
+   "Mz2": 0.0,
+   "T": -4.09335,
+   "trzyma": [
+    3.399,
+    4.658
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.29071326,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.267818728
+   }
+  },
+  {
+   "id": "R082",
+   "profil": "RK 70x70x8",
+   "gatunek": "S235",
+   "L": 0.72,
+   "N": -131.4,
+   "q": 10.5666,
+   "M1": 2.5174,
+   "M2": 0.4187,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": -0.59998,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.291933866,
+    "NbRd": 439.27432617,
+    "chiLT": 1,
+    "interakcja": 0.555371738
+   }
+  },
+  {
+   "id": "R083",
+   "profil": "RK 70x70x3.6",
+   "gatunek": "S460",
+   "L": 2.75,
+   "N": 93.76,
+   "q": 3.7537,
+   "M1": -1.8871,
+   "M2": -1.1429,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": -0.57577,
+   "trzyma": [
+    0.773
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.216317607,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.172841406
+   }
+  },
+  {
+   "id": "R084",
+   "profil": "RK 120x120x10",
+   "gatunek": "S355",
+   "L": 3.89,
+   "N": 99.02,
+   "q": 8.0058,
+   "M1": 15.8568,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": 7.6536,
+   "T": -13.57423,
+   "trzyma": [
+    1.84
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.387690245,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.425939123
+   }
+  },
+  {
+   "id": "R085",
+   "profil": "RK 40x40x3.6",
+   "gatunek": "S275",
+   "L": 0.63,
+   "N": 24.89,
+   "q": 3.3624,
+   "M1": 0.0,
+   "M2": 0.5106,
+   "Mz1": -0.2256,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.274665959,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.317341609
+   }
+  },
+  {
+   "id": "R086",
+   "profil": "RP 160x80x10",
+   "gatunek": "S275",
+   "L": 6.06,
+   "N": -71.8,
+   "q": 1.8206,
+   "M1": -8.6974,
+   "M2": -11.1505,
+   "Mz1": -10.0212,
+   "Mz2": -7.5611,
+   "T": 2.50383,
+   "trzyma": [
+    1.516,
+    3.126
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.290816366,
+    "NbRd": 571.30870711,
+    "chiLT": 1.0,
+    "interakcja": 0.42352461
+   }
+  },
+  {
+   "id": "R087",
+   "profil": "RP 60x40x5",
+   "gatunek": "S275",
+   "L": 0.61,
+   "N": 64.8,
+   "q": 16.9193,
+   "M1": 1.0558,
+   "M2": -1.5208,
+   "Mz1": 0.0,
+   "Mz2": 0.7231,
+   "T": -0.48412,
+   "trzyma": [
+    0.454
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.346487562,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.365528268
+   }
+  },
+  {
+   "id": "R088",
+   "profil": "RP 150x100x6.3",
+   "gatunek": "S420",
+   "L": 1.98,
+   "N": 0.0,
+   "q": 11.2112,
+   "M1": -4.5901,
+   "M2": 0.0,
+   "Mz1": 3.3965,
+   "Mz2": -5.1499,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.111087523,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.078757283
+   }
+  },
+  {
+   "id": "R089",
+   "profil": "RP 100x50x8",
+   "gatunek": "S235",
+   "L": 2.53,
+   "N": 141.21,
+   "q": 6.1347,
+   "M1": 0.0,
+   "M2": 3.7071,
+   "Mz1": -1.2861,
+   "Mz2": 2.0664,
+   "T": 0.65079,
+   "trzyma": [
+    1.064
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.507478028,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.560550077
+   }
+  },
+  {
+   "id": "R090",
+   "profil": "RP 120x80x10",
+   "gatunek": "S420",
+   "L": 2.06,
+   "N": 0.0,
+   "q": 8.3602,
+   "M1": 0.0,
+   "M2": 16.5919,
+   "Mz1": 0.0,
+   "Mz2": 9.9596,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.301503701,
+    "NbRd": null,
+    "chiLT": 0.987931415,
+    "interakcja": 0.392902291
+   }
+  },
+  {
+   "id": "R091",
+   "profil": "RO 76.1x4",
+   "gatunek": "S235",
+   "L": 1.23,
+   "N": 0.0,
+   "q": 3.4186,
+   "M1": -0.2531,
+   "M2": 1.0527,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": 0.65152,
+   "trzyma": [
+    0.715
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.247596924,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.246930206
+   }
+  },
+  {
+   "id": "R092",
+   "profil": "RP 200x100x6.3",
+   "gatunek": "S275",
+   "L": 3.61,
+   "N": 115.5,
+   "q": 3.6112,
+   "M1": 0.0,
+   "M2": -15.9598,
+   "Mz1": -13.1182,
+   "Mz2": 2.7593,
+   "T": 7.31056,
+   "trzyma": [
+    2.526
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.340990811,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.197407382
+   }
+  },
+  {
+   "id": "R093",
+   "profil": "RP 500x300x12.5",
+   "gatunek": "S460",
+   "L": 14.24,
+   "N": -1216.3,
+   "q": 7.9797,
+   "M1": 0.0,
+   "M2": 0.0,
+   "Mz1": -303.5916,
+   "Mz2": 288.2338,
+   "T": 231.32894,
+   "trzyma": [
+    11.65
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 4,
+    "przekroj": 0.552480178,
+    "NbRd": 5231.348213563,
+    "chiLT": 0.979382839,
+    "interakcja": 0.596771399
+   }
+  },
+  {
+   "id": "R094",
+   "profil": "RK 200x200x12.5",
+   "gatunek": "S275",
+   "L": 4.07,
+   "N": 0.0,
+   "q": 24.4848,
+   "M1": -28.2029,
+   "M2": -6.6166,
+   "Mz1": 0.0,
+   "Mz2": 5.7992,
+   "T": 36.30875,
+   "trzyma": [
+    2.337
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.191474142,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.190263327
+   }
+  },
+  {
+   "id": "R095",
+   "profil": "RP 300x200x6.3",
+   "gatunek": "S460",
+   "L": 4.42,
+   "N": 456.19,
+   "q": 32.8032,
+   "M1": -46.1431,
+   "M2": 0.0,
+   "Mz1": 51.7323,
+   "Mz2": -17.7775,
+   "T": -13.42731,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 4,
+    "przekroj": 0.723316502,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.392942659
+   }
+  },
+  {
+   "id": "R096",
+   "profil": "RP 100x60x8",
+   "gatunek": "S235",
+   "L": 3.99,
+   "N": 0.0,
+   "q": 2.401,
+   "M1": -5.1466,
+   "M2": 0.0,
+   "Mz1": -3.7785,
+   "Mz2": -3.5176,
+   "T": 1.77017,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.34153751,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.427021461
+   }
+  },
+  {
+   "id": "R097",
+   "profil": "RO 139.7x3.2",
+   "gatunek": "S420",
+   "L": 3.15,
+   "N": 0.0,
+   "q": 1.9823,
+   "M1": -2.8437,
+   "M2": -6.342,
+   "Mz1": -3.9099,
+   "Mz2": -1.7822,
+   "T": -1.64783,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 3,
+    "przekroj": 0.422523912,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.313845928
+   }
+  },
+  {
+   "id": "R098",
+   "profil": "RP 150x100x4",
+   "gatunek": "S275",
+   "L": 4.16,
+   "N": -134.24,
+   "q": 3.1256,
+   "M1": -6.0473,
+   "M2": -3.2053,
+   "Mz1": -1.7765,
+   "Mz2": 5.1706,
+   "T": 0.0,
+   "trzyma": [
+    1.217
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.278284861,
+    "NbRd": 403.580804189,
+    "chiLT": 1.0,
+    "interakcja": 0.53665822
+   }
+  },
+  {
+   "id": "R099",
+   "profil": "RK 180x180x16",
+   "gatunek": "S275",
+   "L": 4.43,
+   "N": -908.45,
+   "q": 7.4197,
+   "M1": -56.9476,
+   "M2": 47.5993,
+   "Mz1": -47.9024,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    3.121
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.385067457,
+    "NbRd": 2285.444378327,
+    "chiLT": 1,
+    "interakcja": 0.691379572
+   }
+  },
+  {
+   "id": "R100",
+   "profil": "RO 139.7x8",
+   "gatunek": "S235",
+   "L": 2.12,
+   "N": 120.56,
+   "q": 13.6554,
+   "M1": 0.0,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": -8.5214,
+   "T": -8.4713,
+   "trzyma": [
+    0.437,
+    0.963
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.272454742,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.345642861
+   }
+  },
+  {
+   "id": "R101",
+   "profil": "RP 150x100x8",
+   "gatunek": "S460",
+   "L": 4.71,
+   "N": 0.0,
+   "q": 7.6401,
+   "M1": 14.8696,
+   "M2": -15.6506,
+   "Mz1": 10.3787,
+   "Mz2": -13.3304,
+   "T": 0.0,
+   "trzyma": [
+    1.953
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.284054221,
+    "NbRd": null,
+    "chiLT": 0.992305563,
+    "interakcja": 0.361646633
+   }
+  },
+  {
+   "id": "R102",
+   "profil": "RP 300x200x8",
+   "gatunek": "S235",
+   "L": 11.16,
+   "N": -138.55,
+   "q": 1.0581,
+   "M1": -51.4225,
+   "M2": -55.166,
+   "Mz1": -13.7727,
+   "Mz2": 23.3435,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.30122403,
+    "NbRd": 714.638898973,
+    "chiLT": 0.984663135,
+    "interakcja": 0.41971523
+   }
+  },
+  {
+   "id": "R103",
+   "profil": "RK 160x160x16",
+   "gatunek": "S355",
+   "L": 2.58,
+   "N": 401.23,
+   "q": 56.9602,
+   "M1": 31.224,
+   "M2": 0.0,
+   "Mz1": -51.2098,
+   "Mz2": -45.8783,
+   "T": 5.35351,
+   "trzyma": [
+    1.345
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.380398032,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.548655676
+   }
+  },
+  {
+   "id": "R104",
+   "profil": "RK 90x90x6.3",
+   "gatunek": "S420",
+   "L": 1.67,
+   "N": 0.0,
+   "q": 17.5092,
+   "M1": 7.5148,
+   "M2": -5.3595,
+   "Mz1": 0.0,
+   "Mz2": 0.0,
+   "T": 3.60885,
+   "trzyma": [
+    0.283,
+    0.674
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.328540799,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.327571701
+   }
+  },
+  {
+   "id": "R105",
+   "profil": "RO 76.1x4",
+   "gatunek": "S275",
+   "L": 2.62,
+   "N": -66.39,
+   "q": 1.2979,
+   "M1": 1.7916,
+   "M2": 0.0,
+   "Mz1": -0.2621,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    1.688
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.427629483,
+    "NbRd": 134.895773531,
+    "chiLT": 1,
+    "interakcja": 1.045408363
+   }
+  },
+  {
+   "id": "R106",
+   "profil": "RK 180x180x6.3",
+   "gatunek": "S275",
+   "L": 4.13,
+   "N": 71.69,
+   "q": 6.1455,
+   "M1": 16.9079,
+   "M2": 24.184,
+   "Mz1": 0.0,
+   "Mz2": -6.9448,
+   "T": 0.0,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.43809166,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.464247827
+   }
+  },
+  {
+   "id": "R107",
+   "profil": "RK 150x150x12.5",
+   "gatunek": "S460",
+   "L": 3.79,
+   "N": -915.63,
+   "q": 30.1879,
+   "M1": -5.9981,
+   "M2": -36.2373,
+   "Mz1": 39.86,
+   "Mz2": 0.0,
+   "T": 0.0,
+   "trzyma": [
+    1.421,
+    2.671
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.296764338,
+    "NbRd": 2205.646900365,
+    "chiLT": 1,
+    "interakcja": 0.772245033
+   }
+  },
+  {
+   "id": "R108",
+   "profil": "RP 100x60x4",
+   "gatunek": "S235",
+   "L": 1.81,
+   "N": 0.0,
+   "q": 7.5922,
+   "M1": -0.9089,
+   "M2": -0.9832,
+   "Mz1": -0.6611,
+   "Mz2": -1.4258,
+   "T": 1.59158,
+   "trzyma": [
+    1.121
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.235506059,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.329595738
+   }
+  },
+  {
+   "id": "R109",
+   "profil": "RP 200x100x5",
+   "gatunek": "S275",
+   "L": 2.17,
+   "N": -224.7,
+   "q": 14.7245,
+   "M1": -6.2004,
+   "M2": 15.6315,
+   "Mz1": -5.4175,
+   "Mz2": 6.6076,
+   "T": 0.0,
+   "trzyma": [
+    0.675
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 3,
+    "przekroj": 0.902462043,
+    "NbRd": 763.537565137,
+    "chiLT": 1.0,
+    "interakcja": 0.852150348
+   }
+  },
+  {
+   "id": "R110",
+   "profil": "RP 120x80x8",
+   "gatunek": "S275",
+   "L": 1.35,
+   "N": 135.62,
+   "q": 29.923,
+   "M1": 0.0,
+   "M2": -6.2519,
+   "Mz1": 0.0,
+   "Mz2": 2.4085,
+   "T": -2.93189,
+   "trzyma": [
+    1.026
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.205521039,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.184587627
+   }
+  },
+  {
+   "id": "R111",
+   "profil": "RO 406.4x12.5",
+   "gatunek": "S460",
+   "L": 14.75,
+   "N": -1878.53,
+   "q": 2.343,
+   "M1": 282.3919,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": 272.5998,
+   "T": 182.21814,
+   "trzyma": [
+    2.381,
+    6.119
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 2,
+    "przekroj": 0.353122305,
+    "NbRd": 2571.114862192,
+    "chiLT": 1,
+    "interakcja": 1.249008578
+   }
+  },
+  {
+   "id": "R112",
+   "profil": "RK 60x60x8",
+   "gatunek": "S355",
+   "L": 1.56,
+   "N": -191.71,
+   "q": 4.0959,
+   "M1": 0.0,
+   "M2": 0.0,
+   "Mz1": -2.008,
+   "Mz2": 3.3585,
+   "T": 2.1435,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.376313082,
+    "NbRd": 386.228430239,
+    "chiLT": 1,
+    "interakcja": 0.759673673
+   }
+  },
+  {
+   "id": "R113",
+   "profil": "RO 406.4x10",
+   "gatunek": "S420",
+   "L": 12.35,
+   "N": 212.17,
+   "q": 4.5762,
+   "M1": 207.3729,
+   "M2": -68.1053,
+   "Mz1": 63.4863,
+   "Mz2": 155.0604,
+   "T": 0.0,
+   "trzyma": [
+    5.761
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 3,
+    "przekroj": 0.614432345,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.674104915
+   }
+  },
+  {
+   "id": "R114",
+   "profil": "RP 90x50x4",
+   "gatunek": "S460",
+   "L": 2.31,
+   "N": 0.0,
+   "q": 6.8484,
+   "M1": -4.5979,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": 2.775,
+   "T": -1.54644,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.334859476,
+    "NbRd": null,
+    "chiLT": 0.974752271,
+    "interakcja": 0.297883293
+   }
+  },
+  {
+   "id": "R115",
+   "profil": "RK 160x160x8",
+   "gatunek": "S460",
+   "L": 1.71,
+   "N": 0.0,
+   "q": 59.7804,
+   "M1": 0.0,
+   "M2": -20.6404,
+   "Mz1": -18.2794,
+   "Mz2": 0.0,
+   "T": -10.36505,
+   "trzyma": [
+    0.551,
+    0.716
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.165083885,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.150713843
+   }
+  },
+  {
+   "id": "R116",
+   "profil": "RP 500x300x20",
+   "gatunek": "S235",
+   "L": 13.5,
+   "N": 0.0,
+   "q": 12.7076,
+   "M1": -137.1755,
+   "M2": -199.0091,
+   "Mz1": 251.4214,
+   "Mz2": 0.0,
+   "T": -67.70751,
+   "trzyma": [
+    3.209,
+    4.063
+   ],
+   "naPasie": true,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.31389502,
+    "NbRd": null,
+    "chiLT": 1.0,
+    "interakcja": 0.249839375
+   }
+  },
+  {
+   "id": "R117",
+   "profil": "RP 90x50x5",
+   "gatunek": "S420",
+   "L": 1.32,
+   "N": -63.55,
+   "q": 17.7572,
+   "M1": -1.7629,
+   "M2": -1.7587,
+   "Mz1": 0.0,
+   "Mz2": 1.5843,
+   "T": -2.42772,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.160318936,
+    "NbRd": 372.356811335,
+    "chiLT": 0.976508329,
+    "interakcja": 0.36111794
+   }
+  },
+  {
+   "id": "R118",
+   "profil": "RK 160x160x6.3",
+   "gatunek": "S460",
+   "L": 5.95,
+   "N": 0.0,
+   "q": 1.5709,
+   "M1": 0.0,
+   "M2": -30.4584,
+   "Mz1": -11.3642,
+   "Mz2": 26.2799,
+   "T": 12.76109,
+   "trzyma": [
+    1.239
+   ],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.301162474,
+    "NbRd": null,
+    "chiLT": 1,
+    "interakcja": 0.217390106
+   }
+  },
+  {
+   "id": "R119",
+   "profil": "RK 150x150x16",
+   "gatunek": "S460",
+   "L": 3.19,
+   "N": -830.85,
+   "q": 8.047,
+   "M1": -6.6877,
+   "M2": 0.0,
+   "Mz1": 0.0,
+   "Mz2": -25.191,
+   "T": -30.52872,
+   "trzyma": [],
+   "naPasie": false,
+   "metoda": "ogolna",
+   "wynik": {
+    "klasa": 1,
+    "przekroj": 0.217579602,
+    "NbRd": 3091.991151191,
+    "chiLT": 1,
+    "interakcja": 0.387589798
+   }
+  }
+ ]
+}

@@ -34,7 +34,7 @@ export type PochodzenieLiczby =
   | ({ readonly rodzaj: 'dane' } & MiejsceWDokumencie)
   | { readonly rodzaj: 'norma'; readonly norma: IdNormy; readonly punkt: string; readonly z: readonly ZrodloLiczby[] }
   | { readonly rodzaj: 'przyjeta'; readonly powod: string }
-  | { readonly rodzaj: 'rachunek'; readonly nazwa: string; readonly z: readonly ZrodloLiczby[] }
+  | { readonly rodzaj: 'rachunek'; readonly nazwa: string; readonly z: readonly ZrodloLiczby[]; readonly prostoZDanych?: boolean }
   | { readonly rodzaj: 'nieznane'; readonly nazwa: string }
   | { readonly rodzaj: 'krok'; readonly krok: Krok };
 
@@ -45,11 +45,13 @@ export type Dane<T> = T extends number ? Liczba
 class DopieroPytane {
   readonly rodzaj = 'rachunek';
   readonly nazwa: string;
+  readonly prostoZDanych: boolean;
   readonly #znajdz: () => readonly ZrodloLiczby[];
   #znalezione: readonly ZrodloLiczby[] | null = null;
 
-  constructor(nazwa: string, znajdz: () => readonly ZrodloLiczby[]) {
+  constructor(nazwa: string, prostoZDanych: boolean, znajdz: () => readonly ZrodloLiczby[]) {
     this.nazwa = nazwa;
+    this.prostoZDanych = prostoZDanych;
     this.#znajdz = znajdz;
   }
 
@@ -122,7 +124,11 @@ export class Liczba {
   static zRachunku(nazwa: string, wartosc: number, jednostka: string, z: readonly ZrodloLiczby[] | (() => readonly ZrodloLiczby[])): Liczba {
     if (Array.isArray(z)) return z.length === 0 ? Liczba.bezZrodla(nazwa, wartosc, jednostka) : new Liczba(wartosc, jednostka, { rodzaj: 'rachunek', nazwa, z });
 
-    return new Liczba(wartosc, jednostka, new DopieroPytane(nazwa, z as () => readonly ZrodloLiczby[]));
+    return new Liczba(wartosc, jednostka, new DopieroPytane(nazwa, false, z as () => readonly ZrodloLiczby[]));
+  }
+
+  static prostoZDanych(nazwa: string, wartosc: number, jednostka: string, znajdz: () => readonly ZrodloLiczby[]): Liczba {
+    return new Liczba(wartosc, jednostka, new DopieroPytane(nazwa, true, znajdz));
   }
 
   static bezZrodla(nazwa: string, wartosc: number, jednostka: string): Liczba {
@@ -285,4 +291,21 @@ export function droga(koniec: Liczba, skad: SkadDana = zDokumentu): Droga {
   }
 
   return { liczby: [...byly].filter((q) => q instanceof Liczba), dane: [...dane.values()].flatMap((q) => [...q.values()]), urwana };
+}
+
+export function krokiDrogi(koniec: Liczba): ReadonlySet<Krok> {
+  const [byly, kroki] = [new Set<Liczba>(), new Set<Krok>()];
+  const doPrzejscia = [koniec];
+
+  for (let liczba = doPrzejscia.pop(); liczba !== undefined; liczba = doPrzejscia.pop()) {
+    if (byly.has(liczba)) continue;
+    byly.add(liczba);
+
+    if (liczba.krok) kroki.add(liczba.krok);
+
+    if (liczba.pochodzenie.rodzaj === 'rachunek' && liczba.pochodzenie.prostoZDanych) continue;
+    doPrzejscia.push(...(zrodlaLiczby(liczba) ?? []).filter((z) => z instanceof Liczba));
+  }
+
+  return kroki;
 }

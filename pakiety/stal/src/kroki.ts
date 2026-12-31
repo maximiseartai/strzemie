@@ -7,7 +7,7 @@ import { ALFA_KRZYWEJ_C, MODYFIKACJA, zwichrzenieUproszczone } from './pas-zaste
 import type { PrzekrojDwuteowy } from './przekroj.ts';
 import type { IdSprawdzeniaStali } from './sprawdzenia.ts';
 import type { ObciazenieBelki } from './obciazenie.ts';
-import { krokiSrodnikaBelki } from './srodnik-belki.ts';
+import { krokiWspolneZPretem } from './srodnik-belki.ts';
 import { BETA, IMPERFEKCJA, LAMBDA_LT0, momentKrytycznyZeWzoru } from './zwichrzenie.ts';
 
 export interface GrupaKrokow {
@@ -228,8 +228,10 @@ export function krokiBelki(belka: BelkaStalowa, w: WynikBelki, obciazenie?: Zebr
     { id: 'stal-zwichrzenie', nazwa: 'Zwichrzenie', kroki: krokiZwichrzenia(belka, w) },
     { id: 'stal-scinanie', nazwa: 'Ścinanie', kroki: krokiScinania(belka, w) },
     { id: 'stal-zginanie-scinanie', nazwa: 'Zginanie ze ścinaniem', kroki: krokiZeScinaniem(belka, w) },
-    { id: 'stal-srodnik', nazwa: 'Smukłość środnika', kroki: w.srodnik.jest > w.srodnik.granica ? krokiSrodnikaBelki(belka) : krokiSrodnika(belka, w) },
+    { id: 'stal-srodnik', nazwa: 'Smukłość środnika', kroki: w.srodnik.jest > w.srodnik.granica ? krokiWspolneZPretem(belka, 'stal-srodnik') : krokiSrodnika(belka, w) },
+    { id: 'stal-docisk', nazwa: 'Środnik nad podporą', kroki: belka.oparcie === 'zebra' ? [] : krokiWspolneZPretem(belka, 'stal-docisk') },
     { id: 'stal-ugiecie', nazwa: 'Ugięcie', kroki: krokiUgiecia(belka, w) },
+    { id: 'stal-drgania', nazwa: 'Drgania stropu', kroki: belka.strop ? krokiWspolneZPretem(belka, 'stal-drgania') : [] },
   ];
 
   return grupy.flatMap((g) => (g.kroki.length > 0 ? [{ ...g, kroki: wgNormy('EC3-1-1:2006', g.kroki) }] : []));
