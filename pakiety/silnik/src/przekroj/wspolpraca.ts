@@ -13,6 +13,7 @@ import { oparta, trzyma, zamocowana } from '../podpory.ts';
 import type { Podpora, Projekt, Przekroj } from '../schemat.ts';
 import type { Uwaga } from '../wyniki.ts';
 import type { Strona } from './geometria.ts';
+import { pl } from '../zapis.ts';
 
 /** Odległości między miejscami zerowania momentów, rys. 5.2, w jednej części belki między podporami, m. */
 export interface RozpietosciZastepcze {
@@ -207,7 +208,7 @@ export function rozciaganaPolka(przekroj: Przekroj, rozpietosci: readonly Rozpie
 
 export const calaSzerokosc = ({ bw, ile }: Pick<ZwezonaPolka, 'bw' | 'ile'>, wysieg: number): number => bw + ile * wysieg;
 
-const mm = (v: number): string => v.toFixed(0);
+const mm = (v: number): string => pl(v);
 const zakres = (wartosci: readonly number[]): string => {
   const [min, max] = [Math.min(...wartosci), Math.max(...wartosci)];
   return mm(min) === mm(max) ? `${mm(min)} mm` : `od ${mm(min)} do ${mm(max)} mm, zależnie od przęsła`;

@@ -5,12 +5,13 @@ import { zapis } from '../format.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { naPlaszczyznie, naWprost, rzut, rzutKierunku, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
-import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, maPrzegub, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from './model.ts';
+import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from './model.ts';
+import { przegubyPretow } from './przeguby.ts';
 import { krokSiatki, plaszczyznaRobocza, poziomRoboczy, pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { bezZer, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useRysowanie, type Cel, type Zaznaczenie } from './stan.ts';
 import type { WMiejscu } from './obwiednia.ts';
-import { obwiedniaPretow, ukladPreta, wykresPretow } from './wykres.ts';
+import { obwiedniaPretow, ukladPreta, wykresPretow, type WykresNaPrecie } from './wykres.ts';
 import { jestObliczona, type Obliczona, type WynikRamy } from './wynik.ts';
 import css from './rysunek.module.css';
 
@@ -48,10 +49,9 @@ export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer,
       {wykres ? null : <Wymiary r={r} />}
       <Podpory r={r} />
       {obciazenia ? <Obciazenia r={r} zaznaczone={zaznaczone} /> : null}
-      {linie_.flatMap((w) => w.podpisy.map((p) => <text key={`${w.pret}${p.x}`} className={css.rzedna} x={p.x} y={p.y} textAnchor={p.kotwica}>{p.tekst}</text>))}
       <Wezly u={u} k={k} r={r} zaznaczone={zaznaczone} telefon={telefon} />
       {obciazenia ? <Podpisy r={r} zaznaczone={zaznaczone} bezWymiarow={wykres !== null} /> : null}
-      {miejsce && jestObliczona(wynik) && wynik.obwiednia && wykres ? <Wskazanie u={u} k={k} w={wynik} m={miejsce} wysokosc={wysokosc} /> : null}
+      {wykres && jestObliczona(wynik) ? <Liczby u={u} k={k} w={wynik} wykresy={linie_} m={wynik.obwiednia ? miejsce : null} wysokosc={wysokosc} /> : null}
       <Pioro u={u} k={k} telefon={telefon} />
     </svg>
   );
@@ -77,7 +77,7 @@ const Wymiary = memo(function Wymiary({ r }: { r: Rozmieszczenie }) {
   );
 });
 
-const Podpory = memo(function Podpory({ r }: { r: Rozmieszczenie }) {
+export const Podpory = memo(function Podpory({ r }: { r: Rozmieszczenie }) {
   return r.podpory.map(({ wezel, transform, znak }) => (
     <g key={wezel} className={css.podpora} transform={transform} data-podpora={wezel}>
       <path className={css.podloze} d={znak.podloze} /><path d={znak.kreski + znak.naBelce} /><path className={css.bryly} d={znak.bryly} />
@@ -85,7 +85,7 @@ const Podpory = memo(function Podpory({ r }: { r: Rozmieszczenie }) {
   ));
 });
 
-const Obciazenia = memo(function Obciazenia({ r, zaznaczone }: { r: Rozmieszczenie; zaznaczone: Zaznaczenie | null }) {
+export const Obciazenia = memo(function Obciazenia({ r, zaznaczone }: { r: Rozmieszczenie; zaznaczone: Zaznaczenie | null }) {
   return r.obciazenia.map((o) => (
     <g key={o.id} className={css.obciazenie} data-wybrane={jestZaznaczone(zaznaczone, 'obciazenie', o.id) || undefined}>
       {o.pasma.map((d) => <path key={d} className={css.pasmo} d={d} />)}
@@ -107,10 +107,15 @@ const Podpisy = memo(function Podpisy({ r, zaznaczone, bezWymiarow }: { r: Rozmi
   )));
 });
 
-/** Rzędna, o której mowa: kreska od pręta do wykresu i kropka na nim. */
-export function Wskazanie({ u, k, w, m: { gdzie, sila }, wysokosc }: { u: Uklad; k: Kamera; w: Obliczona; m: WMiejscu; wysokosc: number }) {
-  const { stopa, szczyt } = ukladPreta(u, k, sila.nr, gdzie.co, Math.abs(w.naj[gdzie.co].wartosc), wysokosc).punkt(gdzie.x, sila.wartosc);
-  return <g className={css.wskazanie}><line {...od(stopa, szczyt)} /><circle cx={szczyt[0]} cy={szczyt[1]} r={4} /></g>;
+/** Liczby leżą na kropce wskazania, bo kropka jeździ za kursorem i zasłaniałaby cyfry. */
+export function Liczby({ u, k, w, wykresy, m, wysokosc }: { u: Uklad; k: Kamera; w: Obliczona; wykresy: readonly WykresNaPrecie[]; m: WMiejscu | null; wysokosc: number }) {
+  const miejsce = m && ukladPreta(u, k, m.sila.nr, m.gdzie.co, Math.abs(w.naj[m.gdzie.co].wartosc), wysokosc).punkt(m.gdzie.x, m.sila.wartosc);
+  return (
+    <>
+      {miejsce ? <g className={css.wskazanie}><line {...od(miejsce.stopa, miejsce.szczyt)} /><circle cx={miejsce.szczyt[0]} cy={miejsce.szczyt[1]} r={4} /></g> : null}
+      {wykresy.flatMap((q) => q.podpisy.map((p) => <text key={`${q.pret}${p.x}${p.y}`} className={css.rzedna} x={p.x} y={p.y} textAnchor={p.kotwica}>{p.tekst}</text>))}
+    </>
+  );
 }
 
 function Wezly({ u, k, r, zaznaczone, telefon }: { u: Uklad; k: Kamera; r: Rozmieszczenie; zaznaczone: Zaznaczenie | null; telefon: boolean }) {
@@ -120,13 +125,7 @@ function Wezly({ u, k, r, zaznaczone, telefon }: { u: Uklad; k: Kamera; r: Rozmi
   const litery = new Set(zaznaczone?.co === 'wezly' ? zaznaczone.ids : zaznaczone?.co === 'prety' ? u.prety.filter((p) => zaznaczone.ids.includes(p.id)).flatMap((p) => [p.od, p.do]) : []);
   return (
     <>
-      {u.prety.flatMap((p) => (['od', 'do'] as const).flatMap((q) => {
-        if (!maPrzegub(p, q) || p.praca || jestPrzegubem(u, p[q])) return [];
-        // Przegub ma stronę: kółko stoi na pręcie, który zwalnia, a nie na węźle.
-        const [a, b] = [r.wezly.get(p[q])!, r.wezly.get(p[q === 'od' ? 'do' : 'od'])!];
-        const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        return [<circle key={p.id + q} className={css.przegub} cx={a[0] + ((b[0] - a[0]) / L) * 10} cy={a[1] + ((b[1] - a[1]) / L) * 10} r={4.5} />];
-      }))}
+      {przegubyPretow(u, r.wezly).map((q) => <circle key={q.klucz} className={css.przegub} cx={q.x} cy={q.y} r={4.5} />)}
       {skrzyzowania(u).map((s) => { const [x, y] = rzut(k)(s.miejsce); return <circle key={s.prety.join()} className={css.mijaSie} cx={x} cy={y} r={6} />; })}
       {(u.laczniki ?? []).map((l) => { const [x, y] = r.wezly.get(l.a)!; return <rect key={l.id} className={css.lezy} x={x - 6} y={y - 6} width={12} height={12} />; })}
       {u.wezly.map((w) => {
@@ -250,7 +249,7 @@ function Strzalka({ k, gdzie: [x, y], kierunek, wyzej }: { k: Kamera; gdzie: Px;
     </g>
   );
 }
-const KIERUNEK_SLOWEM = { dol: 'w dół', gora: 'w górę', prawo: 'w prawo', lewo: 'w lewo', glab: 'w głąb', przod: 'ku sobie' } as const;
+export const KIERUNEK_SLOWEM = { dol: 'w dół', gora: 'w górę', prawo: 'w prawo', lewo: 'w lewo', glab: 'w głąb', przod: 'ku sobie' } as const;
 const dlugoscPodpisu = (t: string): number => szerokoscTekstu(t, PISMO) + 24;
 /** Gdzie stanie przegub: przy bliższym końcu na samym pręcie, a dalej od końców pod kursorem. */
 function srodekKola(u: Uklad, id: string, t: number, E: (p: Punkt) => Px): { cx: number; cy: number } {

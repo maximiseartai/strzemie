@@ -10,6 +10,7 @@ import { rzedyPretow, type PretWOgniu } from './prety.ts';
 import { NAZWA_POSTACI, okolo } from './slowa.ts';
 import { wChwili } from './stan.ts';
 import css from './pozar.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 interface Props {
   model: Model;
@@ -54,7 +55,7 @@ export function Szczegoly({ model, pozar, x, minuta }: Props) {
 
 /** Pręty symetryczne względem osi mają tę samą temperaturę, więc są jednym wierszem. */
 function Prety({ model, rzedy, minuta }: { model: Model; rzedy: readonly PretWOgniu[][]; minuta: number }) {
-  const jednakowe = rzedy.flatMap((r) => [...Map.groupBy(r, (p) => `${p.idGrupy}/${p.y.toFixed(1)}/${p.temperatura(minuta).toFixed(3)}`).values()]);
+  const jednakowe = rzedy.flatMap((r) => [...Map.groupBy(r, (p) => `${p.idGrupy}/${zKropka(p.y, 1)}/${zKropka(p.temperatura(minuta), 3)}`).values()]);
   if (jednakowe.length === 0) return null;
   return (
     <table className={przekrojCss.tabela}>

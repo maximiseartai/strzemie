@@ -46,7 +46,7 @@ export function losowaRama(ziarno: number, obwiednia?: Uklad['obwiednia']): Ukla
   }
   const prostokat = (nazwa: string, b: number, h: number) => ({ id: nazwa, rodzaj: 'ksztalt' as const, ksztalt: { ksztalt: 'prostokat' as const, b, h } });
   return zUklad.parse({
-    rodzaj: 'uklad', wersja: 1, nazwa: `Losowa rama ${ziarno}`, ruchy: [...OGRANICZENIA.plaski], wezly, prety: [...slupy, ...rygle],
+    rodzaj: 'uklad', wersja: 2, nazwa: `Losowa rama ${ziarno}`, ruchy: [...OGRANICZENIA.plaski], wezly, prety: [...slupy, ...rygle],
     materialy: [{ id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 }], przekroje: [prostokat('slup', 300, r.z([400, 500])), prostokat('rygiel', 300, r.z([500, 700]))],
     przypadki, obciazenia, ...(obwiednia && { obwiednia }),
   } satisfies Uklad);

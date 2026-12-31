@@ -5,6 +5,7 @@ import {
   macierzStatecznosci,
   wyznacznikWzgledny,
   momentyStanu,
+  symbolStopnia,
   tex4,
   texNazwy,
   wartoscWspolczynnika,
@@ -12,9 +13,11 @@ import {
   type MomentStanu,
   type PretStatecznosci,
   type Statecznosc,
+  type Symbole,
   type WspolczynnikStatecznosci,
   type WyrazStatecznosci,
 } from '@strzemie/metody';
+import { doCyfr } from '@strzemie/silnik/zapis';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { symbolNiewiadomej } from './KrokiBlokad.tsx';
@@ -24,7 +27,10 @@ import { jestBelka, Plotno } from './Plotno.tsx';
 import { BlokadyNaRysunku } from './RysunekBlokad.tsx';
 import { Nazwy, Podpory, Schemat } from './rysunek/index.ts';
 import { Tabela } from './Skladniki.tsx';
+import { useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
+
+type Sztywnosc = Symbole['sztywnosc'];
 
 const NAJWIECEJ_LITERAMI = 3;
 
@@ -34,28 +40,28 @@ const razy = (k: number, litera: string): string => (Math.abs(k - 1) < 1e-9 ? li
 
 const nu = (p: Pick<PretStatecznosci, 'id'>): string => `\\nu_{${texNazwy(p.id)}}`;
 
-function wyrazTex({ prety }: Statecznosc, { razyEI, funkcja, pret }: WyrazStatecznosci): string {
+function wyrazTex({ prety }: Statecznosc, { razyEI, funkcja, pret }: WyrazStatecznosci, sztywnosc: Sztywnosc): string {
   const liczba = Math.abs(Math.abs(razyEI) - 1) < 1e-9 ? (razyEI < 0 ? '-' : '') : `${tex4(razyEI)}\\,`;
 
-  return `${liczba}EI${funkcja && pret !== null ? `\\,${FUNKCJE_TEX[funkcja].symbol}(${nu(prety[pret]!)})` : ''}`;
+  return `${liczba}${sztywnosc}${funkcja && pret !== null ? `\\,${FUNKCJE_TEX[funkcja].symbol}(${nu(prety[pret]!)})` : ''}`;
 }
 
 const suma = (skladniki: readonly string[]): string => skladniki.join(' + ').replaceAll('+ -', '- ');
 
-function wspolczynnikTex(s: Statecznosc, r: WspolczynnikStatecznosci): string {
-  const skladniki = [...r.wyrazy.map((w) => wyrazTex(s, w)), ...(r.razyLambda2EI === 0 ? [] : [`${tex4(r.razyLambda2EI)}\\,\\lambda^2 EI`])];
+function wspolczynnikTex(s: Statecznosc, r: WspolczynnikStatecznosci, sztywnosc: Sztywnosc): string {
+  const skladniki = [...r.wyrazy.map((w) => wyrazTex(s, w, sztywnosc)), ...(r.razyLambda2EI === 0 ? [] : [`${tex4(r.razyLambda2EI)}\\,\\lambda^2\\,${sztywnosc}`])];
 
   return skladniki.length > 0 ? suma(skladniki) : '0';
 }
 
-function momentTex(s: Statecznosc, { pret, koniec, wyrazy }: MomentStanu): string {
+function momentTex(s: Statecznosc, { pret, koniec, wyrazy }: MomentStanu, sztywnosc: Sztywnosc): string {
   const [od, dokad] = s.prety[pret]!.konce;
   const [tu, tam] = koniec === 'od' ? [od, dokad] : [dokad, od];
 
-  return `M_{\\text{${tu}${tam}}} = ${suma(wyrazy.map((w) => wyrazTex(s, w)))}`;
+  return `M_{\\text{${tu}${tam}}} = ${suma(wyrazy.map((w) => wyrazTex(s, w, sztywnosc)))}`;
 }
 
-function krokSil(s: Statecznosc): KrokMetody {
+function krokSil(s: Statecznosc, sztywnosc: Sztywnosc): KrokMetody {
   const sciskane = s.prety.filter((p) => p.krotnoscP > 0);
   const rozciagane = s.prety.some((p) => p.krotnoscP < 0);
 
@@ -65,16 +71,16 @@ function krokSil(s: Statecznosc): KrokMetody {
     wynik: sciskane.slice(0, 3).map((p) => `${nu(p)}^2 = ${tex4(p.nu2PrzezLambda2)}\\,\\lambda^2`).join(',\\; '),
     tresc: (
       <>
-        <Wzor tex="\nu^2 = \frac{N\,l^2}{EI_{pr}}, \qquad \lambda^2 = \frac{P}{EI}" />
+        <Wzor tex={`\\nu^2 = \\frac{N\\,l^2}{${sztywnosc}_{pr}}, \\qquad \\lambda^2 = \\frac{P}{${sztywnosc}}`} />
         <Tabela nazwa="Siły podłużne">
-          <thead><tr><th scope="col">Pręt</th><th scope="col">N</th><th scope="col">l, m</th><th scope="col">EI</th><th scope="col">ν²</th></tr></thead>
+          <thead><tr><th scope="col">Pręt</th><th scope="col">N</th><th scope="col">l, m</th><th scope="col">{sztywnosc}</th><th scope="col">ν²</th></tr></thead>
           <tbody>
             {s.prety.map((p) => (
               <tr key={p.id}>
                 <th scope="row">{p.id}</th>
                 <td>{p.krotnoscP === 0 ? '0' : `${razy(Math.abs(p.krotnoscP), 'P')}, ${p.krotnoscP > 0 ? 'ściskanie' : 'rozciąganie'}`}</td>
                 <td>{W4(p.L)}</td>
-                <td>{razy(p.EI / s.EI, 'EI')}</td>
+                <td>{razy(p.EI / s.EI, sztywnosc)}</td>
                 <td><b>{p.krotnoscP === 0 ? '0' : `${W4(p.nu2PrzezLambda2)} λ²`}</b></td>
               </tr>
             ))}
@@ -87,15 +93,15 @@ function krokSil(s: Statecznosc): KrokMetody {
   };
 }
 
-function krokNiewiadomych({ metoda }: Statecznosc): KrokMetody {
+function krokNiewiadomych({ metoda }: Statecznosc, stopien: string): KrokMetody {
   const { uklad, niewiadome } = metoda;
   const belka = jestBelka(uklad);
 
   return {
     id: 'niewiadome',
     tytul: 'Niewiadome',
-    wynik: `\\text{SKN} = ${niewiadome.length}`,
-    pytanie: { co: '\\text{SKN}', wartosc: niewiadome.length, jednostka: '' },
+    wynik: `${stopien} = ${niewiadome.length}`,
+    pytanie: { co: stopien, wartosc: niewiadome.length, jednostka: '' },
     tresc: (
       <>
         <Wzor tex={niewiadome.map((z, i) => `z_{${i + 1}} = ${symbolNiewiadomej(z)}`).join(',\\quad ')} />
@@ -117,18 +123,18 @@ function krokNiewiadomych({ metoda }: Statecznosc): KrokMetody {
   };
 }
 
-function krokStanow(s: Statecznosc): KrokMetody {
+function krokStanow(s: Statecznosc, sztywnosc: Sztywnosc): KrokMetody {
   return {
     id: 'stanyStatecznosci',
     tytul: 'Momenty w stanach z = 1',
     tresc: (
       <>
-        <Wzor tex="M_{ik} = \frac{EI}{l}\,\bigl[\alpha'(\nu)\,\varphi_i + \beta'(\nu)\,\varphi_k - \gamma'(\nu)\,\psi\bigr], \qquad M_{ik} = \frac{EI}{l}\,\alpha''(\nu)\,(\varphi_i - \psi)" />
+        <Wzor tex={`M_{ik} = \\frac{${sztywnosc}}{l}\\,\\bigl[\\alpha'(\\nu)\\,\\varphi_i + \\beta'(\\nu)\\,\\varphi_k - \\gamma'(\\nu)\\,\\psi\\bigr], \\qquad M_{ik} = \\frac{${sztywnosc}}{l}\\,\\alpha''(\\nu)\\,(\\varphi_i - \\psi)`} />
         <p>Drugi wzór jest dla pręta z przegubem na końcu k. Bez siły podłużnej α′ = 4, β′ = 2, γ′ = 6, α″ = 3.</p>
         {s.metoda.niewiadome.map((z, k) => (
           <div key={k} className={css.naprezenieGrupy}>
             <h4><Wzor tex={`${symbolNiewiadomej(z)} = 1`} /></h4>
-            {momentyStanu(s, k).map((m) => <Wzor key={`${m.pret}-${m.koniec}`} tex={momentTex(s, m)} />)}
+            {momentyStanu(s, k).map((m) => <Wzor key={`${m.pret}-${m.koniec}`} tex={momentTex(s, m, sztywnosc)} />)}
           </div>
         ))}
       </>
@@ -136,16 +142,16 @@ function krokStanow(s: Statecznosc): KrokMetody {
   };
 }
 
-function krokWspolczynnikow(s: Statecznosc): KrokMetody {
+function krokWspolczynnikow(s: Statecznosc, sztywnosc: Sztywnosc): KrokMetody {
   const pary = s.wspolczynniki.flatMap((wiersz, i) => wiersz.slice(i).map((r, dalej) => ({ i, k: i + dalej, r })));
 
   return {
     id: 'wspolczynnikiStatecznosci',
     tytul: 'Współczynniki równań',
-    pytanie: s.wspolczynniki.length > 0 ? { co: 'r_{11}(\\lambda = 0) : EI', wartosc: wartoscWspolczynnika(s, s.wspolczynniki[0]![0]!, 0), jednostka: '' } : undefined,
+    pytanie: s.wspolczynniki.length > 0 ? { co: `r_{11}(\\lambda = 0) : ${sztywnosc}`, wartosc: wartoscWspolczynnika(s, s.wspolczynniki[0]![0]!, 0), jednostka: '' } : undefined,
     tresc: (
       <>
-        {pary.map(({ i, k, r }) => <Szeroki key={`${i}${k}`} opis={`Współczynnik r${i + 1}${k + 1}`} tex={`r_{${i + 1}${k + 1}} = ${wspolczynnikTex(s, r)}`} />)}
+        {pary.map(({ i, k, r }) => <Szeroki key={`${i}${k}`} opis={`Współczynnik r${i + 1}${k + 1}`} tex={`r_{${i + 1}${k + 1}} = ${wspolczynnikTex(s, r, sztywnosc)}`} />)}
         <p>Przy obrocie sumuje się momenty w węźle, a przy przesuwie liczy pracę na obrotach prętów ψ.</p>
         <Wzor tex="\Delta r_{ik} = -\sum N\,l\,\psi_i\,\psi_k" />
         <p>Ten wyraz to praca siły podłużnej, która po przesunięciu węzła stoi już obok osi pręta. Dlatego ściskanie zmiękcza ramę.</p>
@@ -162,15 +168,15 @@ function rownanieTex({ wspolczynniki }: Statecznosc): string {
   return n === 2 ? '\\begin{vmatrix} r_{11} & r_{12} \\\\ r_{12} & r_{22} \\end{vmatrix} = r_{11}\\,r_{22} - r_{12}^2 = 0' : '\\det\\,[r] = 0';
 }
 
-function krokWyznacznika(s: Statecznosc): KrokMetody {
+function krokWyznacznika(s: Statecznosc, sztywnosc: Sztywnosc): KrokMetody {
   const przesuwaja = s.wybaczaSie === 'węzły się przesuwają albo obracają';
-  const rozpisane = s.wspolczynniki.length === 2 ? `\\left(${wspolczynnikTex(s, s.wspolczynniki[0]![0]!)}\\right)\\left(${wspolczynnikTex(s, s.wspolczynniki[1]![1]!)}\\right) - \\left(${wspolczynnikTex(s, s.wspolczynniki[0]![1]!)}\\right)^2 = 0` : null;
+  const rozpisane = s.wspolczynniki.length === 2 ? `\\left(${wspolczynnikTex(s, s.wspolczynniki[0]![0]!, sztywnosc)}\\right)\\left(${wspolczynnikTex(s, s.wspolczynniki[1]![1]!, sztywnosc)}\\right) - \\left(${wspolczynnikTex(s, s.wspolczynniki[0]![1]!, sztywnosc)}\\right)^2 = 0` : null;
 
   return {
     id: 'wyznacznik',
     tytul: 'Równanie stateczności',
-    wynik: `P_{kr} = ${tex4(s.lambda2Krytyczne)}\\,EI`,
-    pytanie: { co: 'P_{kr} : EI', wartosc: s.lambda2Krytyczne, jednostka: '' },
+    wynik: `P_{kr} = ${tex4(s.lambda2Krytyczne)}\\,${sztywnosc}`,
+    pytanie: { co: `P_{kr} : ${sztywnosc}`, wartosc: s.lambda2Krytyczne, jednostka: '' },
     tresc: przesuwaja ? (
       <>
         <p>Rama może się wygiąć bez żadnej dodatkowej siły, gdy równania mają rozwiązanie różne od zera.</p>
@@ -179,25 +185,25 @@ function krokWyznacznika(s: Statecznosc): KrokMetody {
         <Tabela nazwa="Szukanie pierwiastka">
           <thead><tr><th scope="col">λ²</th><th scope="col">Wyznacznik wobec tego bez sił</th></tr></thead>
           <tbody>
-            {PROBY_WYZNACZNIKA.map((u) => <tr key={u}><th scope="row">{W4(u * s.lambda2Krytyczne)}</th><td>{u === 1 ? <b>0</b> : W4(Number(wyznacznikWzgledny(s, u * s.lambda2Krytyczne).toPrecision(3)))}</td></tr>)}
+            {PROBY_WYZNACZNIKA.map((u) => <tr key={u}><th scope="row">{W4(u * s.lambda2Krytyczne)}</th><td>{u === 1 ? <b>0</b> : W4(doCyfr(wyznacznikWzgledny(s, u * s.lambda2Krytyczne), 3))}</td></tr>)}
           </tbody>
         </Tabela>
-        <Wzor tex={`\\lambda^2_{kr} = ${tex4(s.lambda2Krytyczne)} \\;\\Rightarrow\\; P_{kr} = \\lambda^2_{kr}\\,EI = ${tex4(s.lambda2Krytyczne)}\\,EI`} />
-        {s.wspolczynniki.length > NAJWIECEJ_LITERAMI ? <Szeroki opis="Macierz przy sile krytycznej" tex={`[r(\\lambda_{kr})] = EI\\,${macierzTex(macierzStatecznosci(s, s.lambda2Krytyczne), 1)}`} /> : null}
+        <Wzor tex={`\\lambda^2_{kr} = ${tex4(s.lambda2Krytyczne)} \\;\\Rightarrow\\; P_{kr} = \\lambda^2_{kr}\\,${sztywnosc} = ${tex4(s.lambda2Krytyczne)}\\,${sztywnosc}`} />
+        {s.wspolczynniki.length > NAJWIECEJ_LITERAMI ? <Szeroki opis="Macierz przy sile krytycznej" tex={`[r(\\lambda_{kr})] = ${sztywnosc}\\,${macierzTex(macierzStatecznosci(s, s.lambda2Krytyczne), 1)}`} /> : null}
       </>
     ) : (
       <>
         <p>Węzły stoją w miejscu, a pręt wybacza się między nimi. Wtedy decyduje sam pręt, a nie wyznacznik.</p>
-        <Wzor tex={najsmuklejszy(s)} />
+        <Wzor tex={najsmuklejszy(s, sztywnosc)} />
       </>
     ),
   };
 }
 
-function najsmuklejszy(s: Statecznosc): string {
+function najsmuklejszy(s: Statecznosc, sztywnosc: Sztywnosc): string {
   const p = s.prety.reduce((a, b) => (b.nu2Krytyczne > a.nu2Krytyczne ? b : a));
 
-  return `${nu(p)} = ${tex4(Math.sqrt(p.nu2Krytyczne))} \\;\\Rightarrow\\; P_{kr} = \\frac{${tex4(p.nu2Krytyczne)}}{${tex4(p.nu2PrzezLambda2)}}\\,EI = ${tex4(s.lambda2Krytyczne)}\\,EI`;
+  return `${nu(p)} = ${tex4(Math.sqrt(p.nu2Krytyczne))} \\;\\Rightarrow\\; P_{kr} = \\frac{${tex4(p.nu2Krytyczne)}}{${tex4(p.nu2PrzezLambda2)}}\\,${sztywnosc} = ${tex4(s.lambda2Krytyczne)}\\,${sztywnosc}`;
 }
 
 function krokPostaciWyboczenia({ z, metoda }: Statecznosc): KrokMetody[] {
@@ -273,7 +279,8 @@ function krokFunkcji(s: Statecznosc): KrokMetody[] {
 }
 
 export const KrokiStatecznosci = memo(function KrokiStatecznosci({ s }: { s: Statecznosc }) {
-  const zNiewiadomymi = s.wspolczynniki.length > 0 ? [krokStanow(s), krokWspolczynnikow(s)] : [];
+  const { sztywnosc, stopienKinematyczny } = useSymbole();
+  const zNiewiadomymi = s.wspolczynniki.length > 0 ? [krokStanow(s, sztywnosc), krokWspolczynnikow(s, sztywnosc)] : [];
 
-  return <Kroki kroki={[krokSil(s), krokNiewiadomych(s), ...zNiewiadomymi, krokWyznacznika(s), ...krokPostaciWyboczenia(s), krokDlugosci(s), ...krokFunkcji(s)]} />;
+  return <Kroki kroki={[krokSil(s, sztywnosc), krokNiewiadomych(s, symbolStopnia(stopienKinematyczny)), ...zNiewiadomymi, krokWyznacznika(s, sztywnosc), ...krokPostaciWyboczenia(s), krokDlugosci(s), ...krokFunkcji(s)]} />;
 });

@@ -17,6 +17,7 @@ import { Dana, KrokPoKroku, type Policzona, type Props } from './Studia.tsx';
 import studia from './studia.module.css';
 import tabela from './wymiarowanie.module.css';
 import css from './strzemiona.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const RAMIONA: Record<number, string> = { 3: ', 3 ramiona', 4: ', 4 ramiona', 5: ', 5 ramion', 6: ', 6 ramion' };
 const opis = ({ srednica, ramiona, rozstaw }: Pick<StrefaStrzemion, 'srednica' | 'ramiona' | 'rozstaw'>): string => `⌀${zapis(srednica, 0)} co ${zapis(rozstaw, 0)}${RAMIONA[ramiona] ?? ''}`;
@@ -137,7 +138,7 @@ function WykresV({ wynik: { model, analiza: { x: xs, sgn } }, projekt: { miejsca
           const [a, b, tekst] = [px(s.odX), px(s.doX), `co ${zapis(s.rozstaw, 0)}`];
           return (
             <g key={s.id}>
-              <path className={css.strzemiona} d={rozstawione(s.odX, s.doX, s.rozstaw).map((v) => `M${px(v).toFixed(1)} ${BELKA.yGora + 3}V${BELKA.yDol - 3}`).join('')} />
+              <path className={css.strzemiona} d={rozstawione(s.odX, s.doX, s.rozstaw).map((v) => `M${zKropka(px(v))} ${BELKA.yGora + 3}V${BELKA.yDol - 3}`).join('')} />
               {b - a > szerokoscTekstu(tekst, PISMO) + 8 ? <text x={(a + b) / 2} y={PISMO} textAnchor="middle">{tekst}</text> : null}
             </g>
           );

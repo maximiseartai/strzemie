@@ -7,7 +7,7 @@ import { ZPaskami } from '../powloka/Paski.tsx';
 import { Segmenty, Wybor } from '../ui/index.tsx';
 import { Dane } from './Dane.tsx';
 import type { Podstawa } from './obliczenia.ts';
-import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { usePrzemieszczenia, wybierzOznaczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
 
 export type Policzona = Extract<Podstawa['wynik'], { ok: true }>;
@@ -40,8 +40,8 @@ function Zapis() {
   return (
     <section className={css.zapis} aria-label="Oznaczenia">
       <h2>Oznaczenia</h2>
-      <Wybor nazwa="Oznaczenia z uczelni" wartosc={o.uczelnia} opcje={UCZELNIE} onZmiana={(uczelnia) => ustaw({ oznaczenia: { uczelnia, poprzeczna: OZNACZENIA[uczelnia].poprzeczna } })} />
-      <Segmenty nazwa="Litera siły poprzecznej" wartosc={o.poprzeczna} opcje={[{ wartosc: 'T', etykieta: 'T' }, { wartosc: 'V', etykieta: 'V' }]} onZmiana={(poprzeczna) => ustaw({ oznaczenia: { ...o, poprzeczna } })} />
+      <Wybor nazwa="Oznaczenia z uczelni" wartosc={o.uczelnia} opcje={UCZELNIE} onZmiana={(uczelnia) => wybierzOznaczenia({ uczelnia, poprzeczna: OZNACZENIA[uczelnia].poprzeczna })} />
+      <Segmenty nazwa="Litera siły poprzecznej" wartosc={o.poprzeczna} opcje={[{ wartosc: 'T', etykieta: 'T' }, { wartosc: 'V', etykieta: 'V' }]} onZmiana={(poprzeczna) => wybierzOznaczenia({ ...o, poprzeczna })} />
     </section>
   );
 }

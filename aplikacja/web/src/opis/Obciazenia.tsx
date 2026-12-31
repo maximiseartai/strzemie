@@ -3,12 +3,12 @@ import { zapis, zJednostka } from '../format.ts';
 import { Kawalki } from '../notka/Strony.tsx';
 import notka from '../notka/notka.module.css';
 import { kategoria, nazwaZrodla, skadSila, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
+import { doMiejsc, zapisKrotko } from '@strzemie/silnik/zapis';
 
-const najwyzej = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
-const calkowity = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 2 });
+const zapisDlugosci = (v: number): string => zapis(v, doMiejsc(v, 2) === doMiejsc(v, 3) ? 2 : 3);
 
 const zapisCzynnika = ({ wartosc, jednostka }: Czynnik): string => {
-  const liczba = jednostka === 'm' || jednostka === 'm²' ? najwyzej.format(wartosc) : jednostka === 'kN/m³' ? calkowity.format(wartosc) : zapis(wartosc, 2);
+  const liczba = jednostka === 'm' || jednostka === 'm²' ? zapisDlugosci(wartosc) : jednostka === 'kN/m³' ? zapisKrotko(wartosc) : zapis(wartosc, 2);
   return `${liczba}\u202f${jednostka}`;
 };
 const zapisDzialania = ({ czynniki }: WierszObciazenia): string => czynniki.map(zapisCzynnika).join(' · ');
@@ -67,11 +67,11 @@ function zdanieZbierania(o: OpisStropu, p: PozycjaOpisu, { wiersze }: TabelaObci
   if (!pierwszy) return '';
   const { zReakcji, zPolowPrzesel } = pierwszy.zbieranie!;
   const co = pierwszy.czynniki[0]!.jednostka === 'kN/m²' ? 'pasma płyty' : 'belki';
-  const polowy = `${najwyzej.format(zPolowPrzesel)}\u202fm`;
+  const polowy = `${zapisDlugosci(zPolowPrzesel)}\u202fm`;
   if (zbierane.every((w) => Math.abs(w.zbieranie!.zReakcji - zPolowPrzesel) < 5e-4)) return `Na podporę idzie ${polowy} ${co}: po połowie przęsła z każdej strony.`;
   const zmienne = zbierane.find((w) => w.dzialanie !== 'G');
   const skad = `reakcja w poz. ${o.pozycje.find((q) => q.element.id === pierwszy.zPozycji!.element)!.nr} podzielona przez jej obciążenie`;
-  return `Długość w działaniu to ${skad}. ${p.nazwa} podpiera ${najwyzej.format(zReakcji)}\u202fm ${co}${zmienne ? `, a przy najgorszym ustawieniu obciążenia zmiennego ${najwyzej.format(zmienne.zbieranie!.zReakcji)}\u202fm` : ''}. Z połowy przęsła z każdej strony wyszłoby ${polowy}.`;
+  return `Długość w działaniu to ${skad}. ${p.nazwa} podpiera ${zapisDlugosci(zReakcji)}\u202fm ${co}${zmienne ? `, a przy najgorszym ustawieniu obciążenia zmiennego ${zapisDlugosci(zmienne.zbieranie!.zReakcji)}\u202fm` : ''}. Z połowy przęsła z każdej strony wyszłoby ${polowy}.`;
 }
 
 function zdanieKombinacji({ kombinacje: k, jednostka, razem }: TabelaObciazen): string {

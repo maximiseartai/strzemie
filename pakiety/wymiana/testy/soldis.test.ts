@@ -17,7 +17,7 @@ const atrapa = () => polaczMcp(uruchomSerwer('python3', ['-B', `${ATRAPY}/soldis
  * miejsce, przy którym moment ma tyle cyfr, ile na wykresie. Dowodem jest znak i rząd wielkości, nie ostatnia cyfra.
  */
 const zInstrukcji: Uklad = zUklad.parse({
-  rodzaj: 'uklad', wersja: 1, nazwa: 'Belka z instrukcji', ruchy: [...OGRANICZENIA.plaski],
+  rodzaj: 'uklad', wersja: 2, nazwa: 'Belka z instrukcji', ruchy: [...OGRANICZENIA.plaski],
   wezly: [
     { id: 'A', x: 0, y: 0, z: 0, podpora: { wiezy: { x: 'zablokowany', y: 'zablokowany', z: 'zablokowany', wokolX: 'zablokowany', wokolY: 'wolny', wokolZ: 'wolny' } } },
     { id: 'B', x: 7, y: 0, z: 0, podpora: { wiezy: { x: 'wolny', y: 'zablokowany', z: 'zablokowany', wokolX: 'wolny', wokolY: 'wolny', wokolZ: 'wolny' } } },

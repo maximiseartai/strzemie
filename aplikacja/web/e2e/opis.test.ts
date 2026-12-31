@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { policzSily, silySztuki, skrajneStyku, stropHali } from '@strzemie/strop';
-import { kartki } from './papier.ts';
+import { kartki, pozaKartka } from './papier.ts';
 import { pl } from './silnik.ts';
 import { expect, odpowiedz, test } from './zaplecze.ts';
 
@@ -37,7 +37,8 @@ test('opis stropu: pięć pozycji z tym samym układem, siły z góry równe si�
   await expect(strony.getByRole('row', { name: /^2 Płyta stropu, użytkowe/ })).toContainText(pl(zmienne[0]!.max, 2));
   await expect(strony.getByRole('img', { name: 'Zbrojenie płyty w przekroju wzdłuż pasma' })).toBeAttached();
   await expect(strony.getByRole('row', { name: /^1 ⌀8 co 190, dolne/ }).getByRole('cell').nth(2)).toHaveText('108');
-  await expect(strony.last()).toContainText('Osiadanie');
+  await expect(strony.last()).toContainText('Nie wiadomo, ile stopa osiądzie');
+  expect(await pozaKartka(strony)).toEqual([]);
   if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await strony.count() }, () => ({ szerokosc: 210, wysokosc: 297 })));
 });
 
@@ -55,6 +56,7 @@ test('w opisie zostają wybrane pozycje, a pełne kroki dokładają rachunek', a
   expect(kartek).toBeGreaterThan(wSkrocie);
   await expect(strony.filter({ hasText: 'Poz. 2. Żebro' })).toHaveCount(kartek);
   await expect(strony.getByRole('columnheader', { name: 'μeff' })).toHaveCount(1);
+  expect(await pozaKartka(strony)).toEqual([]);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Zamknij opis' }).click();
   await expect(okno(page)).toHaveCount(0);

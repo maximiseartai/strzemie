@@ -19,6 +19,42 @@ describe('podział notki na kartki', () => {
   it('część wyższa od kartki dostaje własną i nie gubi następnych', () => {
     expect(rozlozNaStrony([sekcja('a', [100, 1200, 100])], 900).flat()).toEqual([{ klucz: 'a', od: 0, do: 1 }, { klucz: 'a', od: 1, do: 2 }, { klucz: 'a', od: 2, do: 3 }]);
   });
+
+  it('dzieli długą tabelę między wierszami i liczy nagłówek powtórzony na każdej kartce', () => {
+    const wiersze = Array.from({ length: 10 }, () => 100);
+    const tabela = sekcja('a', [1050], { wierszeTabel: new Map([[0, wiersze]]) });
+
+    expect(rozlozNaStrony([tabela], 500)).toEqual([
+      [{ klucz: 'a', od: 0, do: 1, doWiersza: 4 }], [{ klucz: 'a', od: 0, do: 1, odWiersza: 4, doWiersza: 8 }], [{ klucz: 'a', od: 0, do: 1, odWiersza: 8 }],
+    ]);
+  });
+
+  it('po tabeli podzielonej na kartki idzie dalej na tej samej kartce', () => {
+    const tabela = sekcja('a', [100, 650, 100], { wierszeTabel: new Map([[1, [200, 200, 200]]]) });
+
+    expect(rozlozNaStrony([tabela], 500)).toEqual([[{ klucz: 'a', od: 0, do: 2, doWiersza: 1 }], [{ klucz: 'a', od: 1, do: 2, odWiersza: 1 }], [{ klucz: 'a', od: 2, do: 3 }]]);
+  });
+
+  it('każdy wiersz stoi na dokładnie jednej kartce, a żadna kartka się nie przelewa', () => {
+    for (let ziarno = 1; ziarno <= 200; ziarno++) {
+      const los = (n: number) => ((ziarno * 7919 + n * 104729) % 97) / 97;
+      const wiersze = Array.from({ length: 1 + Math.floor(los(1) * 60) }, (_, i) => 18 + Math.floor(los(i + 2) * 40));
+      const [przed, po, naglowek, tytul, H] = [los(90) * 700, los(91) * 700, 60, 40, 960];
+      const calosc = naglowek + wiersze.reduce((a, b) => a + b, 0);
+      const strony = rozlozNaStrony([{ klucz: 'a', tytul, kawalki: [przed, calosc, po], odNowejStrony: false, wierszeTabel: new Map([[1, wiersze]]) }], H);
+      const zakresy = strony.flat().filter((f) => f.od <= 1 && f.do > 1).map((f) => [f.od === 1 ? (f.odWiersza ?? 0) : 0, f.do === 2 ? (f.doWiersza ?? wiersze.length) : wiersze.length] as const);
+
+      expect(zakresy.flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i))).toEqual(wiersze.map((_, i) => i));
+
+      for (const [i, strona] of strony.entries()) {
+        const f = strona[0]!;
+        const [od, dokad] = f.od <= 1 && f.do > 1 ? zakresy[strony.slice(0, i).filter((s) => s[0]!.od <= 1 && s[0]!.do > 1).length]! : [0, 0];
+        const zajete = tytul + (f.od === 0 ? przed : 0) + (dokad > od ? naglowek + wiersze.slice(od, dokad).reduce((a, b) => a + b, 0) : 0) + (f.do === 3 ? po : 0);
+
+        expect(zajete).toBeLessThanOrEqual(H + 8);
+      }
+    }
+  });
 });
 
 it('porcje wierszy o różnej wysokości mieszczą się na kartce, a zbyt wysoki wiersz stoi sam', () => {

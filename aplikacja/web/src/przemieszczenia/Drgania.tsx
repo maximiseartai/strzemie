@@ -13,6 +13,7 @@ import { KrzywaRezonansu, RysunekDrgan, zwolnienie, type Szarpniecie } from './R
 import { DaneSily, miejsceObokMas } from './SilaDrgan.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 const NAJWIECEJ_MAS = 8;
 
@@ -54,7 +55,7 @@ function Gotowe({ d, masy, punktSily, wymuszenie: w, czestosc, podstawa, gora, n
     <Arkusz podstawa={podstawa} uwagi={d.uwagi} gora={gora} dane={dane} odpowiedz={<Odpowiedz d={d} w={w} postac={postac} szarpnij={() => { useKolysanie.setState({ gra: true }); rysunek.current?.szarpnij(); }} />}>
       <RysunekDrgan ref={rysunek} podstawa={podstawa} d={d} masy={masy} punktSily={punktSily} wymuszenie={w} postac={postac} najwyzej={najwyzej} />
       <KrzywaRezonansu d={d} wymuszenie={w} jednostka={czestosc.jednostka} />
-      <KrokiDrgan d={d} wymuszenie={w} czestosc={czestosc} masy={masy} profile={podstawa.zadanie.profile ?? null} />
+      <KrokiDrgan d={d} wymuszenie={w} czestosc={czestosc} masy={masy} profile={podstawa.zadanie.profile ?? null} litery={podstawa.litery} />
     </Arkusz>
   );
 }
@@ -81,7 +82,7 @@ function Odpowiedz({ d, w, postac, szarpnij }: { d: Policzone; w: Wymuszenie; po
       <h1 className={css.zdanie}>
         {q ? <span className={css.liczba}>ω<sub>{postac! + 1}</sub> = {zJednostka(q.omega, 'rad/s')}</span> : rezonans ?? (najdalsza ? <>Masa {najdalsza.masa + 1} wychyla się o <span className={css.liczba}>{zJednostka(1000 * najdalsza.metry, 'mm')}</span></> : null)}
       </h1>
-      {q ? <p>To {W4(Number((q.omega / 2 / Math.PI).toPrecision(3)))} Hz. Na ekranie {W4(Number(zwolnienie(q.omega).toPrecision(2)))} razy wolniej.</p> : stoi ? <p>W tę stronę konstrukcja nie może się tu wygiąć. Przesuń siłę albo zmień jej kierunek.</p> : <OpisRezonansu o={o} ocena={najblizsza} strefa={strefa} />}
+      {q ? <p>To {W4(doCyfr(q.omega / 2 / Math.PI, 3))} Hz. Na ekranie {W4(doCyfr(zwolnienie(q.omega), 2))} razy wolniej.</p> : stoi ? <p>W tę stronę konstrukcja nie może się tu wygiąć. Przesuń siłę albo zmień jej kierunek.</p> : <OpisRezonansu o={o} ocena={najblizsza} strefa={strefa} />}
       <Przyciski>
         <Przycisk znak={Zap} wariant="glowny" onClick={szarpnij}>Szarpnij</Przycisk>
         <Przycisk znak={gra ? Pause : Play} onClick={() => useKolysanie.setState({ gra: !gra })}>{gra ? 'Zatrzymaj' : 'Porusz'}</Przycisk>

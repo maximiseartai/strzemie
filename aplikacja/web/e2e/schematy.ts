@@ -126,7 +126,7 @@ export function ukladZe(s: Schemat): Uklad {
     ...(s.momenty ?? []).map(([w, M], n): ObciazenieUkladu => ({ id: `M${n}`, przypadek: 'A', rodzaj: 'momentWezla', wezel: id(w), M })),
   ];
   return zUklad.parse({
-    rodzaj: 'uklad', wersja: 1, nazwa: s.nazwa, wezly, prety, obciazenia, przypadki: [{ id: 'A', nazwa: '', dzialanie: 'A' }], ...(!w3d && { ruchy: [...OGRANICZENIA.plaski] }),
+    rodzaj: 'uklad', wersja: 2, nazwa: s.nazwa, wezly, prety, obciazenia, przypadki: [{ id: 'A', nazwa: '', dzialanie: 'A' }], ...(!w3d && { ruchy: [...OGRANICZENIA.plaski] }),
     materialy: [{ id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 }, { id: 'stal', rodzaj: 'wlasny', E: 210_000, G: 81_000 }],
     przekroje: [
       { id: 'cienki', rodzaj: 'ksztalt', ksztalt: { ksztalt: 'prostokat', b: 300, h: 300 } }, { id: 'gruby', rodzaj: 'ksztalt', ksztalt: { ksztalt: 'prostokat', b: 300, h: 500 } },

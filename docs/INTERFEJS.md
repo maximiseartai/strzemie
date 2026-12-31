@@ -8,7 +8,7 @@ Przy sprzeczności wygrywa ten plik.
 | Temat | Decyzja | Powód |
 | --- | --- | --- |
 | Widok startowy | `3D`: sama bryła, bez schematu i bez wykresu | Zleceniodawca stawia bryłę na pierwszym miejscu, a dwa rysunki tej samej belki to tłok. Schemat należy do wykresów, bo dzieli z nimi oś x |
-| Kolory wykresów | Wszystkie wykresy i mapy na bryle mają jedną rampę `--dane-1` do `--dane-3`. E_d ciągła w `--dane-3`, R_d przerywana w `--tekst-2` | Na każdym wykresie jest jedna wielkość, a nazywa ją tytuł. Drugi kolor niczego by nie dodał, a kazałby szukać legendy |
+| Kolory wykresów | Wszystkie wykresy i mapy na bryle mają jedną rampę `--dane-1` do `--dane-3`. E_d ciągła w `--dane-3`, R_d przerywana w `--tekst-2` | Na każdym wykresie jest jedna wielkość, a nazywa ją tytuł. Drugi kolor niczego by nie dodał, a kazałby szukać legendy. Wyjątek to stany w metodach: M₁, M₂, M₃ i M_P mają po jednym kolorze i jednej kresce na wykresie, w tabeli i pod symbolem we wzorze, bo student szuka tam tego samego stanu w kilku miejscach |
 | Rozciąganie i ściskanie | `--rozciaganie` pomarańczowy, `--sciskanie` niebieski. Na płaskim rysunku przekroju strefa ma jeden równy odcień, bez gradientu | Czerwony znaczy tylko przekroczenie. Jak bardzo beton pracuje, mówi wykres σ obok |
 | Rzeczy do chwycenia | Tylko one są w kolorze `--chwyt` | Użytkownik od razu widzi, co może ruszyć |
 | Spełnione | Nie ma koloru, także blisko granicy. Kolor pojawia się dopiero po przekroczeniu | Ekran bez problemów jest spokojny, a czerwony od razu widać. Bliskość granicy pokazuje miara i procent |
@@ -205,6 +205,18 @@ Podstawa: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md), rozdział „Kombina
 
 Co wzięliśmy z innych programów: z Robota i RFEM-a relacje gotowe od pochodzenia obciążenia, zamiast tabeli do wypełnienia; z Soldisa wartość w punkcie podpisaną swoją kombinacją; ze SCIA podział na „razem” i „jeden naraz” oraz klucz kombinacji. SkyCiv ostrzega, że obwiednia nie jest jednym stanem obciążenia, i dlatego w naszych tabelach siły towarzyszące są zawsze z tej samej kombinacji co skrajna. Nasze jest to, że kluczem jest sama lista schematów, a z liczby w tabeli wchodzi się do elementu.
 
+### Śnieg i wiatr
+
+Podstawa: [KLIMAT.md](KLIMAT.md). Katalog `klimat/`. Widok ramy, wejście obok „Schemat” na liście schematów, a przy ramie bez obwiedni obok następnego kroku. Obejrzane narzędzia: Robot sam odczytuje obrys ramy i pyta o kilka liczb, SCIA każe ręcznie ułożyć grupy, które się wykluczają, a Specbud zaczyna od mapy stref.
+
+- **Najpierw rysunek.** Hala z obciążeniem stoi od pierwszej chwili, z literami pól z rysunków normy. Ssanie ciągnie na zewnątrz. Zmiana pola od razu zmienia strzałki, zdanie i kroki.
+- **Pola.** Miejscowość albo strefy, wysokość, teren, rozstaw i długość. Rozpiętość, okap i dach zna rama, więc o nie nie pyta. Reszta jest pod „Więcej”.
+- **Własna wartość** ma słowo „własna” i powrót do tej z normy. To samo dotyczy układu poprawionego na ramie.
+- **Samo obejrzenie niczego nie zmienia.** „Połóż na ramie” to jeden krok cofania. Potem układy zmieniają się razem z ramą.
+- **Lista schematów** zwija kilkanaście układów wiatru do tego, który działa we wskazanym miejscu.
+- **Czego nie wiemy**, mówi zdanie na końcu: załączników krajowych z 2010 r. nie sprawdziliśmy u źródła.
+- **Na telefonie** pola stoją pod rysunkiem, a pod nimi kroki.
+
 ### Słup
 
 Katalog `slup/`. Dokument to układ z elementem `slup`, więc zapis, link i cofanie są te same co w konstrukcji z prętów.
@@ -255,6 +267,10 @@ Podstawa: [STROP.md](STROP.md) i projekty z zajęć z konstrukcji betonowych. Ka
 - **Strzałka reakcji** zaznaczonej sztuki jest uchwytem. Pociągnięta na inny element opiera na nim podporę. Element, na którym nie da się oprzeć, się nie podświetla. Bez myszy to samo robi lista przy podporze.
 - **Na telefonie** zaznaczona rzecz staje przed listą, a zestawienie zajmuje cały ekran.
 - **Opis obliczeń** (katalog `opis/`) otwiera `Drukuj`: założenia, a potem pozycja za pozycją, zawsze w tej samej kolejności rozdziałów. To te same kartki A4 co notka. Pod „Pozycje” wybiera się, co ma w nim być i czy wystarczy skrót, czy potrzebne są pełne kroki. Kroki dają te same funkcje co ekran Obliczenia, więc drugiego opisu nie ma. Litery są takie, jakie wybrano na ekranie Obliczenia, μ albo A₀. Ten sam krok, na przykład f_cd, stoi w pozycji raz. U góry każdej kartki stoi pozycja i rozdział, bo w pełnych krokach jeden rozdział zajmuje czasem kilka kartek. Ostatnia kartka mówi, czego program nie sprawdził i co trzeba dopisać samemu.
+- **Opis obliczeń ramy** (katalog `opis/rama/`) jest zbudowany z tych samych części. Pierwsza pozycja to cała rama: przekroje, śnieg i wiatr, schematy z wykresem obok obciążenia, zasady kombinacji, obwiednie i tabele rygli, słupów i stóp. Dalej idą te rygle, słupy i stopy, którym ktoś dobrał zbrojenie. Każda kombinacja z tabel ma numer K i jest rozpisana słowami z nazwami wszystkich prętów, żeby dało się ją policzyć w innym programie. Każda wartość obciążenia jest na rysunku, a gdy brakuje na nią miejsca, stoi o wiersz wyżej. Kratownica, łuk i ruszt mają ten sam opis bez części, których nie liczą.
+- **Opis słupa, stopy, ściany i płyty.** Każdy opis składa ten sam `OpisDokumentu` (`opis/Dokument.tsx`): założenia, pozycje i lista rzeczy do dopisania. Każda pozycja ma te same sześć rozdziałów, a rozdział bez treści mówi, że nic w nim nie ma. Samodzielny słup i stopa to rama bez pozycji ramy. Słup albo stopa otwarte z ramy drukują od razu swoją pozycję, a resztę wybiera się pod „Pozycje”. Ściana ma w opisie drogę siły i kratownicę z siłami, a płyta warstwice momentów i ugięcia oraz pręty w rzucie.
+- **Ostrzeżenia w opisie** pochodzą z wyniku silnika. `uwagi` stoją przy pozycji, a `nieObejmuje` i `ZAKRES_ELEMENTU` na ostatniej kartce. Rozdziały kroków mają miejsce w `KROKI_SLUPA` i `KROKI_STOPY`, więc nowy rozdział silnika bez miejsca w opisie nie przechodzi typów.
+- **Długa tabela** (`notka/TabelaNaKartki.tsx`) dzieli się między wierszami, a nagłówek powtarza się na każdej kartce. O podziale decydują zmierzone wysokości, nie liczba wierszy.
 - **Skąd jest liczba.** Tabela obciążeń każdej następnej pozycji zaczyna się od sumy poprzedniej, z numerem pozycji i podpory, a poprzednia kończy statykę tabelą „Co idzie do następnych pozycji”. Obejrzane wydruki innych programów i zeszyt The Concrete Centre takiego powiązania nie mają. Wzięliśmy z nich układ tabeli obciążeń i punkt normy przy każdym kroku.
 - **Pręty płyty** w opisie to przekrój wzdłuż pasma, a pod nim te same pręty wyciągnięte jeden pod drugim. Numer w kółku jest ten sam na rysunku i w wykazie. Liczba sztuk obejmuje całą szerokość płyty, więc masę można porównać z wykazem z projektu.
 
@@ -271,6 +287,7 @@ Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: b
 - **Okno** opiera się o krawędź i ślizga po niej, zamiast się zatrzymać. Do brzegu zostaje zawsze 10 cm betonu.
 - **Kształt nie czeka.** Obrys, okno i węzeł idą za ręką w tej samej klatce, a wynik z wątku dogania je w następnej. Na wolnym komputerze siatka jest w trakcie ciągnięcia rzadsza.
 - **Płyta** zaczyna się z ukosa, wygięta, z liniami na powierzchni, bo bez nich nie widać, że się ugięła. „Naroża trzymane” pokazuje siły, które je trzymają, a „Tylko leżą” ich uniesienie. Kolor mówi, jak duży jest moment, a podpis, czy rozciąga dół, czy górę.
+- **Brzeg to łuk** pojawia się, gdy krawędzie płyty układają się w koło albo jego kawałek. Dopóki student nie wybierze, zdanie pod wynikiem mówi, ile wychodzi w prawdziwym kole.
 - **Pręty płyty** stoją w prawdziwym rozstawie, a po jednym w każdym kierunku jest pogrubiony i opisany: „⌀10 co 150”.
 - **Siła w punkcie.** Trzy wycinki prawdziwej siatki i trzy rosnące liczby pod tytułem „Szczyt pod siłą nic nie znaczy”. Przycisk stawia siłę na polu 200 × 200 mm i te same trzy liczby przestają rosnąć.
 - **Wykresy** to jedna kreska przez ścianę albo płytę, a na niej rozkład naprężenia albo momentu. **Obliczenia** prowadzą przez kratownicę albo przez momenty w najgorszym miejscu. Próby nie ma, bo silnik liczy bez rys.
@@ -429,6 +446,9 @@ Konstrukcja z prętów:
 | Obwiednia kombinacji | lewy, obok następnego kroku, gdy rama ma obciążenie zmienne | własny `wykresy` |
 | Obwiednia, STA1, EKSP1, SN1, WIATR1 | lewy, lista schematów | własny `wykresy`, a schemat ma symbol z projektu |
 | Schemat, czyli nowy | lewy, pod listą schematów | `plus` |
+| Śnieg i wiatr | lewy, pod listą schematów, a bez obwiedni obok następnego kroku | `cloud-snow` |
+| Skąd te liczby, Wróć do policzonego | lewy, przy układzie śniegu albo wiatru | `calculator`, `rotate-ccw` |
+| Uderzenie i inne wyjątkowe | menu „Schemat” | bez znaku |
 | Połóż obciążenie, Powiel, Usuń schemat | lewy, przy wybranym schemacie | `obciazenie`, `copy-plus`, `trash-2` |
 | Zestawienie sił rygli, słupów i stóp | góra, `Obliczenia` | `calculator` |
 | Każda rama osobno: prosta, w prawo, w lewo | Obliczenia, przy tabeli słupów | `layers-2` |
@@ -477,7 +497,7 @@ Strop:
 
 ## Strony i widoki
 
-Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widoki: 3D i Wykresy, a stopa trzy, bo ma też własne Obliczenia. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki i stropu. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
+Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widoki: 3D i Wykresy, rama z obwiednią także Obliczenia, stopa trzy, bo ma też własne Obliczenia. „Śnieg i wiatr” otwiera się z listy schematów i nie ma zakładki. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` ma wszystko, co jest już narysowane. Co się wydrukuje, mówi `wydruk` w `stan/wydruk.ts`. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.

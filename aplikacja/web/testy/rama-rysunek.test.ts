@@ -1,0 +1,112 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { polozKlimat } from '@strzemie/klimat';
+import type { Uklad } from '@strzemie/uklady';
+import { PISMO, szerokoscTekstu } from '../src/ui/etykiety.ts';
+import { Liczby } from '../src/uklad/Nakladka.tsx';
+import { najwieksze, policzObwiednie, wMiejscu } from '../src/uklad/obwiednia.ts';
+import { kadruj, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
+import { zObwiednia } from '../src/uklad/schematy.ts';
+import { obwiedniaPretow, wykresPretow, type WykresNaPrecie } from '../src/uklad/wykres.ts';
+import { widziany, wynikRamy, type Obliczona } from '../src/uklad/wynik.ts';
+import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+
+const Z_PRZODU = { az: 0, el: 0 } as const;
+
+const pole = ({ x, y, tekst, kotwica }: WykresNaPrecie['podpisy'][number]) => {
+  const szer = szerokoscTekstu(tekst, PISMO);
+  const x0 = kotwica === 'start' ? x : kotwica === 'end' ? x - szer : x - szer / 2;
+
+  return { x0, x1: x0 + szer, y0: y - PISMO + 2, y1: y + 2, tekst };
+};
+
+function nachodzace(wykresy: readonly WykresNaPrecie[]): string[] {
+  const pola = wykresy.flatMap((w) => w.podpisy.map(pole));
+
+  return pola.flatMap((a, i) => pola.slice(i + 1).flatMap((b) => (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1 ? [`${a.tekst} i ${b.tekst}`] : [])));
+}
+
+const strzalki = (r: ReturnType<typeof rozmiesc>, id: string) => r.obciazenia.find((o) => o.id === id)!.cienkie.slice(1);
+
+describe('podpisy na wykresach ramy', () => {
+  const ramy = [[7.2, 4.8, 3.6], [6, 6, 3], [12, 3, 4], [3, 3, 6]].map(([lewa, prawa, wysokosc]) => zbudujZaczatek('projekt', { lewa: lewa!, prawa: prawa!, wysokosc: wysokosc!, stale: 24, uzytkowe: 15, snieg: 4.8, wiatr: 3.5 }));
+  const okna = [[260, 240], [380, 300], [640, 340], [960, 700]] as const;
+
+  it.each(okna)('w oknie %i × %i żadne dwie liczby na siebie nie wchodzą, a największa zostaje', (szer, wys) => {
+    for (const u of ramy) {
+      const calosc = wynikRamy(u) as Obliczona;
+      const o = policzObwiednie(u, 'sgn')!;
+      const obwiednia = widziany(u, calosc, 'obwiednia', o) as Obliczona;
+      const k = kadruj({ ...u, obciazenia: [] }, { szer, wys }, Z_PRZODU, { telefon: true, nalozone: 64, zWymiarami: false });
+
+      for (const co of ['M', 'V', 'N'] as const) {
+        const wykresy = obwiedniaPretow(u, obwiednia, o, k, co, 40);
+        expect(nachodzace(wykresy), `${szer}, ${co}`).toEqual([]);
+        const najwieksza = Math.abs(obwiednia.naj[co].wartosc).toFixed(1).replace('.', ',').replace(',0', '');
+        expect(wykresy.flatMap((w) => w.podpisy.map((q) => q.tekst.replace(/^[-−]/, ''))), `${szer}, ${co}`).toContain(najwieksza);
+        expect(nachodzace(wykresPretow(u, widziany(u, calosc, { schemat: 'wiatr1' }, null) as Obliczona, k, co, 40, 'wszystkie'))).toEqual([]);
+      }
+    }
+  });
+
+  it('kropka wskazania leży pod liczbami, więc nie zasłania cyfr', () => {
+    const u = ramy[0]!;
+    const o = policzObwiednie(u, 'sgn')!;
+    const w = widziany(u, wynikRamy(u) as Obliczona, 'obwiednia', o) as Obliczona;
+    const k = kadruj({ ...u, obciazenia: [] }, { szer: 380, wys: 300 }, Z_PRZODU, { telefon: true, nalozone: 64, zWymiarami: false });
+    const html = renderToStaticMarkup(createElement(Liczby, { u, k, w, wykresy: obwiedniaPretow(u, w, o, k, 'M', 40), m: wMiejscu(u, 'sgn', najwieksze(u, o, 'M')), wysokosc: 40 }));
+    expect(html.match(/<text/g)!.length).toBeGreaterThan(8);
+    expect(html.indexOf('<circle')).toBeGreaterThan(-1);
+    expect(html.lastIndexOf('<circle')).toBeLessThan(html.indexOf('<text'));
+  });
+});
+
+describe('obciążenia na rysunku', () => {
+  const USTAWIENIA = { wysokoscNpm: 100, snieg: { strefa: 2, teren: 'normalny' }, wiatr: { strefa: 1, teren: 'II' }, hala: { dlugosc: 48, rozstaw: 6 } } as const;
+  const polozona = polozKlimat(zObwiednia(zbudujZaczatek('rama', { rozpietosc: 12, wysokosc: 5, kalenica: 2, podstawa: 'utwierdzona', snieg: 20, wiatr: 3 })), USTAWIENIA);
+
+  if (!polozona.ok) throw new Error(polozona.powod);
+
+  const rysunek = (schemat: string) => {
+    const u: Uklad = { ...polozona.uklad, obciazenia: polozona.uklad.obciazenia.filter((o) => o.przypadek === schemat) };
+    const k = kadruj(u, { szer: 900, wys: 500 }, Z_PRZODU, { telefon: false, nalozone: 0, zWymiarami: false });
+
+    return { u, r: rozmiesc(u, k, false) };
+  };
+
+  it('wiatr na połaci jest do niej prostopadły, a śnieg pionowy', () => {
+    const { u, r } = rysunek('WIATR1');
+    const naPolaci = u.obciazenia.filter((o) => 'wzgledem' in o && o.wzgledem === 'preta');
+    expect(naPolaci.length).toBeGreaterThan(2);
+
+    for (const o of naPolaci) for (const [x1, y1, x2, y2] of strzalki(r, o.id)) expect(Math.abs((x2 - x1) / (y2 - y1))).toBeCloseTo(2 / 6, 1);
+    const snieg = rysunek('SN1');
+
+    for (const o of snieg.u.obciazenia) for (const [x1, , x2] of strzalki(snieg.r, o.id)) expect(Math.abs(x2 - x1)).toBeLessThan(0.2);
+  });
+
+  it('ssanie ciągnie na zewnątrz hali, a pola obok siebie stoją w jednym rzędzie', () => {
+    const { u, r } = rysunek('WIATR1');
+    const [lewy, prawy] = [Math.min(...[...r.wezly.values()].map(([x]) => x)), Math.max(...[...r.wezly.values()].map(([x]) => x))];
+    const [G, H] = ['G', 'H'].map((litera) => u.obciazenia.find((o) => o.nazwa === `WIATR1, ${litera}`)!) as [Uklad['obciazenia'][number], Uklad['obciazenia'][number]];
+    const E = u.obciazenia.find((o) => o.nazwa === 'WIATR1, E')!;
+
+    for (const [x1, , x2] of strzalki(r, E.id)) { expect(x1).toBeGreaterThan(prawy); expect(x2).toBeGreaterThan(x1); }
+
+    const D = u.obciazenia.find((o) => o.nazwa === 'WIATR1, D')!;
+
+    for (const [, , x2] of strzalki(r, D.id)) expect(x2).toBeLessThan(lewy);
+    const podstawa = (id: string) => r.obciazenia.find((o) => o.id === id)!.cienkie[0]!;
+    const [g, h] = [podstawa(G.id), podstawa(H.id)];
+    expect(Math.abs(g[2] - h[0])).toBeLessThan(1);
+    expect(Math.abs(g[3] - h[1])).toBeLessThan(1);
+  });
+
+  it('mniejsze obciążenie w tym samym schemacie jest niższe', () => {
+    const { u, r } = rysunek('SN2');
+    const wysokosc = (id: string) => Math.max(...strzalki(r, id).map(([, y1, , y2]) => Math.abs(y2 - y1)));
+    const [pelne, polowa] = u.obciazenia.toSorted((a, b) => ('q1' in b && 'q1' in a ? b.q1 - a.q1 : 0));
+    expect(wysokosc(polowa!.id)).toBeLessThan(0.7 * wysokosc(pelne!.id));
+  });
+});

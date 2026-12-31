@@ -1,6 +1,7 @@
 /** Układ i siły z pliku SAF. Czyta pręty, podpory, przeguby, obciążenia i wyniki. Płyty i ściany pomija i mówi o tym. */
 import { KLASY_BETONU, type IdOddzialywania, type KlasaBetonu, type Wczytane, type WierszSil, type Wiez } from '@strzemie/silnik';
 import {
+  jestKlimatyczne, JEDEN_NARAZ, zRelacja, type Relacja,
   katyKierunku, OGRANICZENIA, osiePreta, RUCHY, wiersz as os, zUklad, type KoniecPreta, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch,
   type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
@@ -54,7 +55,7 @@ export async function wczytajSaf(bajty: Uint8Array<ArrayBuffer>): Promise<Wczyta
   const kombinacje = wczytajKombinacje(wiersze('StructuralLoadCombination'), idPrzypadku, uwagi);
   const nazwa = (model.get('name') || wlasciwosci(arkusze, 'Project')?.get('name') || 'Układ z pliku SAF').slice(0, 120);
   const wynik = zUklad.safeParse({
-    rodzaj: 'uklad', wersja: 1, nazwa, ...(nieruchome.length > 0 && { ruchy: RUCHY.filter((r) => !nieruchome.includes(r)) }), wezly: [...wezly.values()], materialy: material, przekroje: przekroj, prety,
+    rodzaj: 'uklad', wersja: 2, nazwa, ...(nieruchome.length > 0 && { ruchy: RUCHY.filter((r) => !nieruchome.includes(r)) }), wezly: [...wezly.values()], materialy: material, przekroje: przekroj, prety,
     przypadki, obciazenia, ...(kombinacje.lista.length > 0 && { kombinacje: kombinacje.lista }),
   } satisfies Uklad);
   if (!wynik.success) return { ok: false, uwagi: [...uwagi.lista(), ...wynik.error.issues.slice(0, 5).map((i) => ({ poziom: 'blad' as const, pole: '', tresc: i.message }))] };
@@ -257,7 +258,10 @@ function wczytajPrzypadki(wiersze: Wiersze, uwagi: Uwagi) {
     idPrzypadku.set(nazwa, id);
     const rodzaj = w.wybor('Load type');
     if (rodzaj === 'prestress') uwagi.dodaj('ostrzezenie', 'Sprężenie czytamy jako zwykłe obciążenie stałe.', nazwa);
-    return { id, nazwa: (w.tekst('Description') || nazwa).slice(0, 80), dzialanie: dzialanieZSaf(w, grupy.get(w.tekst('Load group'))), ...(rodzaj === 'selfweight' && { ciezarWlasny: true }) };
+    const grupa = grupy.get(w.tekst('Load group'));
+    const dzialanie = dzialanieZSaf(w, grupa);
+    const jedenNaraz: Relacja = jestKlimatyczne(dzialanie) ? JEDEN_NARAZ[dzialanie] : { grupa: w.tekst('Load group').slice(0, 40) };
+    return zRelacja({ id, nazwa: (w.tekst('Description') || nazwa).slice(0, 80), ...(rodzaj === 'selfweight' && { ciezarWlasny: true }) }, dzialanie, grupa?.wybor('Relation') === 'exclusive' ? jedenNaraz : { dowolnie: true });
   });
   if (przypadki.length === 0) przypadki.push({ id: n.nowa('bez obciążeń'), nazwa: 'Bez obciążeń', dzialanie: 'G' });
   return { przypadki, idPrzypadku };

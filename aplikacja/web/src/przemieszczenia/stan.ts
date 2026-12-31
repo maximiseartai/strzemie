@@ -1,14 +1,17 @@
 /** Na co patrzy ktoś na tym ekranie i co w zadaniu zmienił. Belka z programu zostaje nietknięta: pierwsza zmiana robi jej kopię tutaj. */
 import { create } from 'zustand';
 import type { WiezUkladu } from '@strzemie/uklady';
-import { kluczWiezi, OZNACZENIA, STREFA_DOMYSLNA, type Ciecie, type Czestosc, type GdzieSila, type IdStrefy, type Kierunek, type Masa, type Miejsce, type Oznaczenia, type Przyczyna, type Punkt, type SkalaPostaci } from '@strzemie/metody';
+import { kluczWiezi, STREFA_DOMYSLNA, symbole, type Ciecie, type Czestosc, type GdzieSila, type IdStrefy, type Kierunek, type Masa, type Miejsce, type Oznaczenia, type Przyczyna, type Punkt, type SkalaPostaci, type Symbole } from '@strzemie/metody';
 import type { Tresc } from '../stan/dokument.ts';
+import { zapamietajOznaczenia, zapamietaneOznaczenia } from './pamiec-oznaczen.ts';
 import type { IdPrzykladu, Zadanie } from './zadania.ts';
 
 export type Zrodlo = 'moja' | IdPrzykladu;
 /** Kolejne metody z zajęć dopisuje się tutaj i w `METODY`. */
 export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania' | 'statecznosc' | 'linie' | 'wzajemnosc';
 export type Przyczyny = Przyczyna | 'razem';
+
+export type LiczbyMacierzy = 'przezSztywnosc' | 'wprost';
 
 interface StanEkranu {
   zrodlo: Zrodlo;
@@ -37,6 +40,7 @@ interface StanEkranu {
   przekroj: { pret: string; x: number } | null;
   /** Pręty, na których x liczy się od drugiego końca. */
   odwrocone: string[];
+  pretRittera: string | null;
 
   zdjete: WiezUkladu[];
   X: number[];
@@ -49,6 +53,8 @@ interface StanEkranu {
   element: number | null;
   pole: readonly [number, number] | null;
   etap: 'calosc' | 'skreslona' | 'rozwiazana';
+  redukcjaStatyczna: boolean;
+  liczbyMacierzy: LiczbyMacierzy;
 
   /** Nośność graniczna: przeguby plastyczne i moment M_pl każdego pręta, kNm. Pręt bez wpisu ma `MPL`. */
   przeguby: Miejsce[];
@@ -74,14 +80,21 @@ interface StanEkranu {
   otwarte: string[];
 }
 
-const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
+const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,
-  metoda: 'punkt', przyczyny: 'razem', strefa: STREFA_DOMYSLNA, skalaPostaci: 'pierwsza', oznaczenia: { uczelnia: 'poznan', poprzeczna: OZNACZENIA.poznan.poprzeczna }, nauka: false, otwarte: ['mnozenie', 'podstawowy', 'skn', 'powiazania', 'mechanizmy', 'stopnie', 'przedzialy', 'metodaWezlow'],
+  metoda: 'punkt', przyczyny: 'razem', strefa: STREFA_DOMYSLNA, skalaPostaci: 'pierwsza', oznaczenia: zapamietaneOznaczenia(), nauka: false, otwarte: ['mnozenie', 'podstawowy', 'skn', 'powiazania', 'mechanizmy', 'stopnie', 'przedzialy', 'metodaWezlow'],
   ...NA_START,
 }));
 export const ustaw = usePrzemieszczenia.setState;
+
+export const useSymbole = (): Symbole => symbole(usePrzemieszczenia((s) => s.oznaczenia));
+
+export function wybierzOznaczenia(oznaczenia: Oznaczenia): void {
+  ustaw({ oznaczenia });
+  zapamietajOznaczenia(oznaczenia);
+}
 
 export const otworzZadanie = (zrodlo: Zrodlo): void => ustaw({ zrodlo, kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null, przyczyny: 'razem', ...NA_START });
 export const wybierzMetode = (metoda: Metoda): void => ustaw({ metoda, odsloniete: 0, ciecia: [], kontrola: null, para: '1,1' });

@@ -154,7 +154,12 @@
   gap: var(--o-2);
   padding: var(--o-3) var(--brzeg);
 }
-.zapis h2 {
+.zapisMacierzy {
+  display: grid;
+  gap: var(--o-2);
+  padding: var(--o-3) var(--brzeg);
+}
+:is(.zapis, .zapisMacierzy) h2 {
   grid-column: 1 / -1;
   color: var(--tekst-2);
   font-weight: 400;
@@ -515,6 +520,35 @@
   stroke: var(--tekst-2);
   stroke-dasharray: 4 4;
 }
+.pretRittera,
+.trzonRittera {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 3;
+}
+.trzonRittera {
+  stroke-width: 2;
+}
+.grotRittera {
+  fill: var(--tekst);
+}
+.silaRittera[data-szukana] path {
+  stroke: var(--dane-3);
+}
+.silaRittera[data-szukana] .grotRittera {
+  fill: var(--dane-3);
+}
+.liniaRittera {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-dasharray: 7 4;
+}
+.punktRittera circle {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
 .kreskaPrzekroju {
   stroke: var(--chwyt);
   stroke-width: 2;
@@ -578,6 +612,52 @@
   gap: var(--o-1) var(--o-3);
 }
 .rownaniaReakcji li > div {
+  display: grid;
+  gap: var(--o-1);
+  min-width: 0;
+}
+.reakcjeStanow {
+  display: grid;
+  gap: var(--o-3);
+}
+:global(.stan-P),
+:global(.stan-1),
+:global(.stan-2),
+:global(.stan-3),
+:global(.stan-4) {
+  border-bottom: 3px solid var(--dane-3);
+}
+:global(.stan-1) {
+  border-color: var(--sciskanie);
+}
+:global(.stan-2) {
+  border-bottom: 3px dashed var(--rozciaganie);
+}
+:global(.stan-3) {
+  border-bottom: 4px double var(--dane-2);
+}
+:global(.stan-4) {
+  border-bottom: 3px dotted var(--tekst-2);
+}
+.linijka {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-2) var(--o-3);
+  align-items: center;
+  max-width: 48rem;
+}
+.spr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-1) var(--o-3);
+  align-items: baseline;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--o-2) var(--o-3);
+  border: 1px solid var(--tekst);
+  border-radius: var(--r);
+}
+.spr > div {
   display: grid;
   gap: var(--o-1);
   min-width: 0;

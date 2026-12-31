@@ -1,12 +1,14 @@
+import { readFile } from 'node:fs/promises';
+
 import { afterAll, describe, it } from 'vitest';
+
+import { REGULY } from '../oxlint/repo/index.ts';
 
 import { DLUG, konfiguracja, posprzataj, probneRepo, repoZDlugiem } from './proba-repo.ts';
 
 const STARY = 'pakiety/stary.ts';
 
 const NOWY = 'pakiety/nowy.ts';
-
-const EKRAN = 'aplikacja/web/src/uklad/Plotno.tsx';
 
 const JEDEN_KOMENTARZ = '// powód\nexport const a = 1;\n';
 
@@ -27,35 +29,15 @@ afterAll(posprzataj);
 describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
   const proby: readonly (readonly [string, string, string, string])[] = [
     ['komentarz w TypeScripcie', NOWY, JEDEN_KOMENTARZ, 'repo/bez-komentarzy, jest 1, wolno 0'],
-    ['opis JSDoc', NOWY, '/** opis */\nexport const a = 1;\n', 'repo/bez-komentarzy'],
-    ['komentarz w JSX', 'aplikacja/nowy.tsx', 'export const A = () => <p>{/* x */}</p>;\n', 'repo/bez-komentarzy'],
     ['komentarz w CSS', 'aplikacja/nowy.css', 'a { color: red; } /* x */\n', 'repo/bez-komentarzy'],
     ['komentarz w YAML', '.github/workflows/nowy.yml', 'a: 1 # x\n', 'repo/bez-komentarzy'],
     ['dyrektywa Oxlinta', NOWY, `/* ${WYLACZ_OXLINT} */\nexport const a = 1;\n`, 'repo/dyrektywa-lintu'],
     ['dyrektywa ESLinta nie ukrywa uwag', NOWY, `/* ${WYLACZ_ESLINT} */\ndebugger;\n`, 'no-debugger'],
-    ['własny limit czasu testu', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit.each([1, 2])('x %i', () => {}, 60_000);\n", 'repo/jeden-limit-czasu'],
-    ['własny limit czasu w opcjach', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit('x', { timeout: 60_000 }, () => {});\n", 'repo/jeden-limit-czasu'],
-    [
-      'ekran, który gubi ostrzeżenia rachunku',
-      'aplikacja/web/src/nowy.ts',
-      "import { policzUklad, type Uklad } from '@strzemie/uklady';\n\nexport const stoi = (u: Uklad) => policzUklad(u).ok;\n",
-      'repo/ostrzezenia-rachunku',
-    ],
-    [
-      'własny próg zera na ekranie metody',
-      'aplikacja/web/src/przemieszczenia/nowy.ts',
-      'export const naEkran = (v: number, naj: number) => (Math.abs(v) < 1e-9 * naj ? 0 : v);\n',
-      'repo/jedno-zero',
-    ],
-    ['druga kamera: kółko', EKRAN, "document.body.addEventListener('wheel', () => {}, { passive: false });\n", 'repo/jedna-kamera'],
-    ['druga kamera: kółko w React', EKRAN, 'export const A = () => <div onWheel={() => {}} />;\n', 'repo/jedna-kamera'],
-    ['druga kamera: sterowanie z three.js', EKRAN, "import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';\n\nexport const b = OrbitControls;\n", 'repo/jedna-kamera'],
-    ['druga kamera: ruch poza prawem', EKRAN, "import { useKamera } from '../kamera/ekran.ts';\n\nuseKamera.setState({ cx: 0 });\n", 'repo/jedna-kamera'],
-    ['druga kamera: własne prawo ruchu', EKRAN, "import { RuchKamery } from '../kamera/prawo.ts';\n\nexport const ruch = new RuchKamery();\n", 'repo/jedna-kamera'],
     ['1001 wierszy', NOWY, plikOWierszach(1001), 'max-lines, jest 1001, wolno 0'],
     ['badania w repo', 'research/30-nowe.md', '# x\n', 'repo/wiedza-poza-repo'],
     ['nieznany typ pliku', '.eslintignore', 'pakiety\n', 'repo/nieznany-plik'],
     ['błąd składni', NOWY, 'const = ;\n', 'oxlint/blad'],
+    ...Object.entries(REGULY).flatMap(([id, { zle }]) => zle.map(({ nazwa, plik, tresc }) => [nazwa, plik, tresc, `repo/${id}`] as const)),
   ];
 
   for (const [nazwa, plik, tresc, powod] of proby) {
@@ -73,6 +55,17 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
 
       expect((await repo.zapiszDlug()).kod).toBe(1);
       expect(await repo.czytaj(DLUG)).toBe(dlug);
+    });
+  }
+});
+
+describe('każda reguła z narzedzia/oxlint/repo/reguly', () => {
+  for (const [nazwa, { zle }] of Object.entries(REGULY)) {
+    it(`${nazwa} jest włączona i ma przykład złego kodu`, async ({ expect }) => {
+      const { rules } = JSON.parse(await readFile(new URL('../../.oxlintrc.json', import.meta.url), 'utf8'));
+
+      expect(rules).toHaveProperty([`repo/${nazwa}`], 'error');
+      expect(zle.length).toBeGreaterThan(0);
     });
   }
 });

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { doCyfr, zKropka } from '@strzemie/silnik/zapis';
 import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import {
   dlugosc,
@@ -31,7 +32,7 @@ const PRZYCIAGA_OD = 0.05;
 
 const DOLNE = ['₁', '₂', '₃'] as const;
 
-const linia = (punkty: readonly PunktEkranu[]): string => `M${punkty.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`;
+const linia = (punkty: readonly PunktEkranu[]): string => `M${punkty.map(([x, y]) => `${zKropka(x)} ${zKropka(y)}`).join('L')}`;
 
 interface PropsStrzalki {
   rzut: Rzut3D;
@@ -107,12 +108,12 @@ function StrzalkiSciany({ sciana, osie, sigma, rzut, glowneMPa, wGlownych }: { s
         return (
           <g key={q}>
             <Strzalka rzut={rzut} od={srodek} dokad={czubek} rodzaj="scinanie" />
-            {os < q ? <Podpis rzut={rzut} przy={czubek} dalej={kierunek} tekst={W4(Number(tau.toPrecision(3)))} /> : null}
+            {os < q ? <Podpis rzut={rzut} przy={czubek} dalej={kierunek} tekst={W4(doCyfr(tau, 3))} /> : null}
           </g>
         );
       })}
       {normalne === 0 ? null : <Strzalka rzut={rzut} od={normalne > 0 ? przyScianie : koniec} dokad={normalne > 0 ? koniec : przyScianie} rodzaj={normalne > 0 ? 'rozciaganie' : 'sciskanie'} />}
-      {normalne === 0 ? null : <Podpis rzut={rzut} przy={koniec} dalej={sciana.normalna} mocny tekst={`σ${wGlownych ? DOLNE[ktoreGlowne(glowneMPa, normalne)] : `${DOLNE[os]}${DOLNE[os]}`} ${W4(Number(normalne.toPrecision(4)))}`} />}
+      {normalne === 0 ? null : <Podpis rzut={rzut} przy={koniec} dalej={sciana.normalna} mocny tekst={`σ${wGlownych ? DOLNE[ktoreGlowne(glowneMPa, normalne)] : `${DOLNE[os]}${DOLNE[os]}`} ${W4(doCyfr(normalne, 4))}`} />}
     </g>
   );
 }

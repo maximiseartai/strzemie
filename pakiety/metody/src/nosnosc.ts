@@ -3,7 +3,7 @@
  * mechanizm daje oszacowanie od góry, a rozkład momentów, który nigdzie nie przekracza M_pl, od dołu. Gdy są równe, zadanie jest zamknięte.
  * Oba rachunki są osobne: kinematyka nie zna momentów, a statyka nie zna ruchu.
  */
-import { bezResztek, jestKratownica, miejscaZerowe, ostrzezenia, policzUklad, przedzialyPreta, rachunek, wartosc, zlozStany, type Policzony, type PretModelu, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
+import { bezResztek, jestKratownica, miejscaZerowe, ostrzezenia, policzUklad, przedzialyPreta, przegubNaKoncu, rachunek, wartosc, zlozStany, type Policzony, type PretModelu, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { iloczyn2, kierunekPodpory, osiePretaKartki, razy2, silyWezla, suma2, type OsieKartki, type Plaski } from './kartka.ts';
 import { ukladRownan, type Rownanie } from './lancuch.ts';
 import { bezWydluzen } from './metodaPrzemieszczen.ts';
@@ -81,9 +81,6 @@ export interface Mechanizm {
 }
 
 const koniecPreta = (p: PretModelu, x: number): 'od' | 'do' | null => (x < BLISKO ? 'od' : x > p.L - BLISKO ? 'do' : null);
-const obrotWPlaszczyznie = (p: PretModelu): number => (Math.abs(p.osie[8]!) > 0.5 ? 5 : 4);
-/** Czy pręt jest w tym miejscu połączony z węzłem przegubem z zadania. */
-const zwyklyPrzegub = (p: PretModelu, k: 'od' | 'do'): boolean => p.konce[(k === 'od' ? 0 : 6) + obrotWPlaszczyznie(p)] === 0;
 /** +1, gdy dół przekroju jest po stronie `poprzek`. */
 export const stronaDolu = (p: PretModelu, { poprzek }: OsieKartki): number => Math.sign(-p.osie[3]! * poprzek[0] + p.osie[4]! * poprzek[1]) || 1;
 
@@ -98,8 +95,8 @@ export function mechanizm({ uklad, wynik: { model }, wynik, nosnosci }: ZadanieG
     const plastyczny = (k: 'od' | 'do') => swoje.some((q) => koniecPreta(p, q.x) === k);
     const osie = osiePretaKartki(p);
     let [od, a] = [0, p.od];
-    ciecia.forEach((x, i) => { kawalki.push({ pret: p, osie, od, do: x, a, b: punkty, sztywnoA: i === 0 && !zwyklyPrzegub(p, 'od') && !plastyczny('od'), sztywnoB: false }); [od, a] = [x, punkty++]; });
-    kawalki.push({ pret: p, osie, od, do: p.L, a, b: p.do, sztywnoA: ciecia.length === 0 && !zwyklyPrzegub(p, 'od') && !plastyczny('od'), sztywnoB: !zwyklyPrzegub(p, 'do') && !plastyczny('do') });
+    ciecia.forEach((x, i) => { kawalki.push({ pret: p, osie, od, do: x, a, b: punkty, sztywnoA: i === 0 && !przegubNaKoncu(p, 'od') && !plastyczny('od'), sztywnoB: false }); [od, a] = [x, punkty++]; });
+    kawalki.push({ pret: p, osie, od, do: p.L, a, b: p.do, sztywnoA: ciecia.length === 0 && !przegubNaKoncu(p, 'od') && !plastyczny('od'), sztywnoB: !przegubNaKoncu(p, 'do') && !plastyczny('do') });
   }
   // Niewiadome: przesunięcia punktów, obroty kawałków i obroty węzłów.
   const [K, W] = [2 * punkty, 2 * punkty + kawalki.length];
@@ -334,7 +331,7 @@ export interface Kandydat extends Miejsce { ruchome: { od: number; do: number } 
 export function kandydaci({ uklad, wynik: { model, obciazenia }, wynik, nosnosci }: ZadanieGraniczne): Kandydat[] {
   const lista: Kandydat[] = [];
   model.wezly.forEach((_, w) => {
-    const konce = model.prety.flatMap((p) => (['od', 'do'] as const).filter((k) => p[k] === w && !zwyklyPrzegub(p, k)).map((k) => ({ p, k })));
+    const konce = model.prety.flatMap((p) => (['od', 'do'] as const).filter((k) => p[k] === w && !przegubNaKoncu(p, k)).map((k) => ({ p, k })));
     const trzyma = (uklad.wezly[w]!.podpora?.wiezy.wokolZ ?? 'wolny') !== 'wolny';
     const M = silyWezla(wynik, 0, w)[2];
     if (konce.length + Number(trzyma) < 2) return;

@@ -1,3 +1,4 @@
+import { zKropka } from '@strzemie/silnik/zapis';
 import { bezResztek, jestKratownica, kierunekSily, najwiekszyModul, ostrzezenia, policzUklad, zdejmijWiez, type ObciazenieUkladu, type Policzony, type Rachunek, type Uklad, type WiezUkladu, type ZUwagami } from '@strzemie/uklady';
 import { bezWydluzen } from './metodaPrzemieszczen.ts';
 import { metodaSil, rozwiaz, wspolczynnik, type MetodaSil } from './metodaSil.ts';
@@ -129,7 +130,7 @@ interface Przejazd {
 
 const przezWezly = ({ model }: Policzony, pret: number): boolean => model.prety[pret]!.dane.praca === 'osiowa';
 
-const nazwaPrzypadku = (pret: string, x: number): string => `sila ${pret} ${x.toFixed(9)}`;
+const nazwaPrzypadku = (pret: string, x: number): string => `sila ${pret} ${zKropka(x, 9)}`;
 
 const nazwaWezla = (wezel: string): string => `wezel ${wezel}`;
 

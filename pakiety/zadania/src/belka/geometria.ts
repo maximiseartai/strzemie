@@ -7,6 +7,7 @@
  */
 import type { Projekt } from '@strzemie/silnik';
 import { MIEJSCA } from '../wzor.ts';
+import { doMiejsc } from '@strzemie/silnik/zapis';
 
 const DOKLADNOSC = 1e-6;
 const rowne = (a: number, b: number): boolean => Math.abs(a - b) < DOKLADNOSC;
@@ -32,7 +33,7 @@ function zapis({ stala: c, symbole }: Liniowa): string | null {
   if (!rowne(c, 0)) wyrazy.push({ znak: c < 0 ? '-' : '+', tekst: liczba(Math.abs(c)) });
   return `=${wyrazy.map(({ znak, tekst }, i) => (i === 0 && znak === '+' ? tekst : znak + tekst)).join('')}`;
 }
-const liczba = (v: number): string => String(Number(v.toFixed(6)));
+const liczba = (v: number): string => String(doMiejsc(v, 6));
 
 /** Długość, którą da się kliknąć: przęsło, wspornik albo odległość siły lub przegubu od podpory. */
 export interface Dlugosc {
@@ -90,14 +91,14 @@ export function dlugosci(projekt: Projekt): Dlugosc[] {
   const przesla = punkty.slice(1).map((b, i): Dlugosc => {
     const a = punkty[i]!;
     const nazwa = a.id !== null && b.id !== null ? `Rozpiętość ${a.id}${b.id}` : a.id === null && b.id === null ? 'Długość belki' : a.id === null ? 'Wspornik z lewej' : 'Wspornik z prawej';
-    return { id: `przeslo:${i}`, nazwa, wartosc: Number((b.x - a.x).toFixed(MIEJSCA)), od: a.x, do: b.x, rodzaj: 'przeslo' };
+    return { id: `przeslo:${i}`, nazwa, wartosc: doMiejsc(b.x - a.x, MIEJSCA), od: a.x, do: b.x, rodzaj: 'przeslo' };
   });
   const odleglosci = miejsca(projekt).flatMap(({ sciezka, x, nazwa }): Dlugosc[] => {
     if (!nazwa || punkty.some((p) => rowne(p.x, x)) || x > projekt.belka.dlugosc) return [];
     const { k, odLewej } = najblizsze(x, punkty);
     const p = punkty[odLewej ? k : k + 1]!;
     return [{
-      id: `miejsce:${sciezka}`, rodzaj: 'miejsce', wartosc: Number(Math.abs(x - p.x).toFixed(MIEJSCA)), od: Math.min(x, p.x), do: Math.max(x, p.x),
+      id: `miejsce:${sciezka}`, rodzaj: 'miejsce', wartosc: doMiejsc(Math.abs(x - p.x), MIEJSCA), od: Math.min(x, p.x), do: Math.max(x, p.x),
       nazwa: `${nazwa}, od ${p.id === null ? 'końca belki' : `podpory ${p.id}`}`,
     }];
   });

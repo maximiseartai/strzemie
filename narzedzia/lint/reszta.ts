@@ -206,6 +206,7 @@ const ZAPISANE_PRZEZ_PROGRAM = ['.lock', '.snap'];
 const JESZCZE_BEZ_ZAKAZU = ['.py'];
 
 const SPRAWDZENIA_NAZW = new Map<string, Sprawdzenie>([
+  ['.gitattributes', wiersze(/^\s*#/u, KOMENTARZ, 'Usuń komentarz z .gitattributes.')],
   ['.gitignore', wiersze(/^\s*#/u, KOMENTARZ, 'Usuń komentarz z .gitignore.')],
   ['LICENSE', bezSprawdzania],
   ['pre-commit', wiersze(/^\s*#(?!!)/u, KOMENTARZ, 'Usuń komentarz z hooka.')],

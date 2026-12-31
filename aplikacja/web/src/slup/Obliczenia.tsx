@@ -1,5 +1,5 @@
 /** Obliczenia słupa: warunki z pełnym rachunkiem, a pod nimi cały przebieg w kolejności z zajęć. Wygląda tak jak obliczenia belki. */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { BookOpen, ChevronDown, GraduationCap, ListChecks } from 'lucide-react';
 import type { Krok, Sprawdzenie, WynikZestawu } from '@strzemie/silnik';
@@ -8,11 +8,11 @@ import { wykorzystanie, zapis } from '../format.ts';
 import { NORMA, STATUS_NORMY } from '../obliczenia/norma.ts';
 import { Tok } from '../obliczenia/Slad.tsx';
 import { Tekst } from '../obliczenia/Tekst.tsx';
+import { Zwiniete } from '../obliczenia/Zwiniete.tsx';
 import { relacja, zapiszPare } from '../obliczenia/zapis.ts';
 import { nazwaOceny } from '../powloka/werdykt.ts';
 import { pokazPanel, useWidok } from '../stan/widok.ts';
-import { KRESKA, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
-import type { Znak } from '../ui/znaki.tsx';
+import { Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { skrotZestawu } from './slowa.ts';
 import { ustawStan } from './stan.ts';
 import { useSlup, type PropsWidoku } from './useSlup.ts';
@@ -90,16 +90,6 @@ function oUkladzie({ s: { rama, mnozniki } }: PoliczonySlup, nr: number): Rozdzi
   const m = mnozniki[nr]!;
   const krytyczna = wyboczenie(rama, m, { elementy: [1, 2, 4], postac: false });
   return krytyczna.mnoznik === null ? [] : [rozdzialSilyKrytycznej(rama, krytyczna), rozdzialDrugiegoRzedu(rama, drugiRzad(rama, m))];
-}
-
-function Zwiniete({ nazwa, znak: ZnakCzesci, wynik, pokaz = false, children }: { nazwa: string; znak?: Znak; wynik?: string; pokaz?: boolean; children: ReactNode }) {
-  const [chce, ustaw] = useState<boolean | null>(null);
-  return (
-    <Collapsible.Root className={css.pozycja} open={chce ?? pokaz} onOpenChange={ustaw}>
-      <h4><Collapsible.Trigger className={css.czesc}>{ZnakCzesci ? <ZnakCzesci strokeWidth={KRESKA} /> : null}<span className={css.nazwa}>{nazwa}</span>{wynik ? <span className={css.porownanie}>{wynik}</span> : null}<ChevronDown size={16} className={css.strzalka} aria-hidden /></Collapsible.Trigger></h4>
-      <Collapsible.Panel className={css.rozwiniecie}>{children}</Collapsible.Panel>
-    </Collapsible.Root>
-  );
 }
 
 function Warunek({ w, s, otwarty, nauka, onNauka }: { w: PoliczonySlup; s: Sprawdzenie; otwarty: boolean; nauka: boolean; onNauka: (tak: boolean) => void }) {

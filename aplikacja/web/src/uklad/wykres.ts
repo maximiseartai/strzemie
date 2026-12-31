@@ -1,6 +1,6 @@
 /** Wykres sił narysowany na pręcie. Moment leży po stronie rozciąganej, tak jak na zajęciach. */
-import { osiePreta, przedzialyPreta, skrajne, wartosc, wiersz, type Policzony, type Stan, type Uklad } from '@strzemie/uklady';
-import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
+import { ciagPreta, osiePreta, przedzialyPreta, skrajne, wartosc, wiersz, type Policzony, type Stan, type Uklad } from '@strzemie/uklady';
+import { PISMO, rozstawPodpisy, szerokoscTekstu, type PodpisWMiejscu } from '../ui/etykiety.ts';
 import { rzut, rzutKierunku, type Kamera, type Px } from '../kamera/rzut.ts';
 import { konce, miedzy } from './model.ts';
 import type { Obwiednie } from './obwiednia.ts';
@@ -24,7 +24,7 @@ export function naDlugosci(wynik: Policzony, stan: Stan, nr: number, co: Skladow
 export interface WykresNaPrecie {
   pret: string;
   d: string;
-  podpisy: { x: number; y: number; tekst: string; kotwica: 'start' | 'middle' | 'end' }[];
+  podpisy: PodpisWMiejscu[];
 }
 
 const NA_PRZEDZIAL = 12;
@@ -57,7 +57,7 @@ export function wykresPretow(u: Uklad, w: Obliczona, k: Kamera, co: Wielkosc, wy
     const [poczatek, koniec] = [punkt(0, 0)[0], punkt(L, 0)[0]];
     const d = `M${[poczatek, ...linia, koniec].map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}Z`;
     const dlugosc = Math.hypot(koniec[0] - poczatek[0], koniec[1] - poczatek[1]);
-    if (dlugosc < 40) return { pret: p.id, d, podpisy: [], wagi: [] };
+    if (dlugosc < NAJKROTSZY_Z_PODPISAMI_PX) return { pret: p.id, d, podpisy: [], wagi: [] };
     const { min, max } = skrajne(w.policzony, w.teraz, nr, skladowa);
     const naj1 = Math.abs(min.wartosc) > Math.abs(max.wartosc) ? min : max;
     const [q0, qn] = [odcinki[0]!, odcinki.at(-1)!];
@@ -72,33 +72,26 @@ export function wykresPretow(u: Uklad, w: Obliczona, k: Kamera, co: Wielkosc, wy
         const h = Math.hypot(dx, dy) || 1;
         // Na końcu pręta podpis odsuwa się od węzła, żeby dwa pręty z jednego naroża nie pisały w tym samym miejscu.
         const [wx, wy] = [(koniec[0] - poczatek[0]) / dlugosc, (koniec[1] - poczatek[1]) / dlugosc];
-        const cofnij = x < 1e-6 ? 14 : x > L - 1e-6 ? -14 : 0;
+        const tekst = bezZer(co === 'M' ? Math.abs(v) : v, 1);
+        const odWezla = odstepOdWezla(tekst, wx);
+        const cofnij = x < 1e-6 ? odWezla : x > L - 1e-6 ? -odWezla : 0;
         const [tx, ty] = [szczyt[0] + (dx / h) * 11 + wx * cofnij, szczyt[1] + (dy / h) * 11 + wy * cofnij + 4];
         if (zajete.some(([a, b]) => Math.abs(a - tx) < 36 && Math.abs(b - ty) < 15)) return [];
         zajete.push([tx, ty]);
         // Strona wykresu momentu mówi, co jest rozciągane, więc znak byłby drugi raz tym samym.
-        return [{ waga: Math.abs(v), podpis: { x: tx, y: ty, tekst: bezZer(co === 'M' ? Math.abs(v) : v, 1), kotwica: dx / h > 0.5 ? 'start' as const : dx / h < -0.5 ? 'end' as const : 'middle' as const } }];
+        return [{ waga: Math.abs(v), podpis: { x: tx, y: ty, tekst, kotwica: dx / h > 0.5 ? 'start' as const : dx / h < -0.5 ? 'end' as const : 'middle' as const } }];
       });
     return { pret: p.id, d, podpisy: gotowe.map((g) => g.podpis), wagi: gotowe.map((g) => g.waga) };
   });
-  return bezNachodzacych(wykresy);
+  return rozstaw(wykresy);
 }
-/** Tam, gdzie spotykają się pręty, podpisy wchodziłyby na siebie. Zostaje większa wartość. */
-function bezNachodzacych(wykresy: readonly (WykresNaPrecie & { wagi: number[] })[]): WykresNaPrecie[] {
-  const wszystkie = wykresy.flatMap((w) => w.podpisy.map((q, i) => ({ q, waga: w.wagi[i]!, pole: poleTekstu(q) }))).sort((a, b) => b.waga - a.waga);
-  const zostaja = new Set<unknown>();
-  const zajete: ReturnType<typeof poleTekstu>[] = [];
-  for (const { q, pole } of wszystkie) {
-    if (zajete.some((z) => pole.x0 < z.x1 && pole.x1 > z.x0 && pole.y0 < z.y1 && pole.y1 > z.y0)) continue;
-    zajete.push(pole);
-    zostaja.add(q);
-  }
-  return wykresy.map(({ pret, d, podpisy: p }) => ({ pret, d, podpisy: p.filter((q) => zostaja.has(q)) }));
-}
-function poleTekstu({ x, y, tekst, kotwica }: WykresNaPrecie['podpisy'][number]): { x0: number; x1: number; y0: number; y1: number } {
-  const szer = szerokoscTekstu(tekst, PISMO);
-  const x0 = kotwica === 'start' ? x : kotwica === 'end' ? x - szer : x - szer / 2;
-  return { x0: x0 - 2, x1: x0 + szer + 2, y0: y - 12, y1: y + 3 };
+const NAJKROTSZY_Z_PODPISAMI_PX = 40;
+const NAJBLIZEJ_WEZLA_PX = 14;
+const odstepOdWezla = (tekst: string, poziomo: number): number => Math.max(NAJBLIZEJ_WEZLA_PX, Math.abs(poziomo) * (szerokoscTekstu(tekst, PISMO) / 2 + 6));
+
+function rozstaw(wykresy: readonly (WykresNaPrecie & { wagi: number[] })[]): WykresNaPrecie[] {
+  const miejsca = rozstawPodpisy(wykresy.flatMap((w) => w.podpisy.map((podpis, i) => ({ podpis, waga: w.wagi[i]! }))));
+  return wykresy.map(({ pret, d, podpisy }) => ({ pret, d, podpisy: podpisy.flatMap((q) => miejsca.get(q) ?? []) }));
 }
 const f = (v: number): number => Math.round(v * 10) / 10;
 
@@ -132,20 +125,24 @@ export function obwiedniaPretow(u: Uklad, w: Obliczona, o: Obwiednie, k: Kamera,
     const [a, b] = [punkt(0, 0).stopa, punkt(L, 0).stopa];
     const pole = (t: ArrayLike<number>) => `M${[a, ...Array.from(x, (v, i) => punkt(v, t[i]!).szczyt), b].map(([px, py]) => `${f(px)} ${f(py)}`).join('L')}Z`;
     const dlugosc = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const swoje = dlugosc < 40 ? [] : o.podpisy[co].filter((q) => q.nr === nr && Math.abs(q.wartosc) >= NIEWIDOCZNE * naj);
+    const rygiel = ciagPreta(u, p.id);
+    const odKtorej = dlugosc < NAJKROTSZY_Z_PODPISAMI_PX && rygiel.length === 1 ? (1 - 1e-9) * naj : NIEWIDOCZNE * naj;
+    const swoje = o.podpisy[co].filter((q) => q.nr === nr && Math.abs(q.wartosc) >= odKtorej);
     const podpisy = swoje.map((q) => {
       const { stopa, szczyt } = punkt(co === 'N' ? L / 2 : q.x, q.wartosc);
       const [dx, dy] = [szczyt[0] - stopa[0], szczyt[1] - stopa[1]];
       const h = Math.hypot(dx, dy) || 1;
-      const cofnij = co === 'N' ? 0 : q.x < 1e-6 ? 14 : q.x > L - 1e-6 ? -14 : 0;
+      const tekst = bezZer(co === 'M' ? Math.abs(q.wartosc) : q.wartosc, 1);
+      const odWezla = odstepOdWezla(tekst, (b[0] - a[0]) / dlugosc);
+      const cofnij = co === 'N' ? 0 : q.x < 1e-6 ? odWezla : q.x > L - 1e-6 ? -odWezla : 0;
       return {
         x: szczyt[0] + (dx / h) * 11 + ((b[0] - a[0]) / dlugosc) * cofnij, y: szczyt[1] + (dy / h) * 11 + ((b[1] - a[1]) / dlugosc) * cofnij + 4,
-        tekst: bezZer(co === 'M' ? Math.abs(q.wartosc) : q.wartosc, 1), kotwica: dx / h > 0.5 ? 'start' as const : dx / h < -0.5 ? 'end' as const : 'middle' as const,
+        tekst, kotwica: dx / h > 0.5 ? 'start' as const : dx / h < -0.5 ? 'end' as const : 'middle' as const,
       };
     });
     return { pret: p.id, d: pole(sily[co]!.max) + pole(sily[co]!.min), podpisy, wagi: swoje.map((q) => Math.abs(q.wartosc)) };
   });
-  return bezNachodzacych(wykresy);
+  return rozstaw(wykresy);
 }
 
 /** W ramie przestrzennej pręt zgina się w dwóch płaszczyznach. Rysujemy tę, w której bardziej. */

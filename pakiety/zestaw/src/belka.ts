@@ -2,6 +2,7 @@
 import { analizuj, nowyProjekt, zbudujModel, type Model, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { katSamegoSkrecania, nosnoscScinania, nosnoscSkrecania, nosnoscZginania, sprawdzeniaKonstrukcyjne } from '../../silnik/src/sgn/index.ts';
 import { zRekord, type DaneBelki, type Meta, type Rekord } from './rekord.ts';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 /** Belka swobodnie podparta. Obciążenie równomierne jest dobrane tak, żeby w środku dać dokładnie `m_qp_knm`. */
 export function rekordNaProjekt(dane: DaneBelki, nazwa = 'Belka z zestawu przykładów'): Projekt {
@@ -44,7 +45,7 @@ export function projektNaDane(projekt: Projekt): DaneBelki | null {
     b_mm: przekroj.b, h_mm: przekroj.h, l_eff_mm: Math.round(dlugosc * 1e6) / 1e3, beton, c_nom_mm: otulina,
     n_dol_szt: dol.liczba, fi_dol_mm: dol.srednica, n_gora_szt: gora.liczba, fi_gora_mm: gora.srednica,
     fi_strz_mm: strzemie.srednica, n_ciec_strz: strzemie.ramiona, s_strz_mm: strzemie.rozstaw,
-    m_qp_knm: Number(((q.q1 * dlugosc ** 2) / 8).toPrecision(12)),
+    m_qp_knm: doCyfr((q.q1 * dlugosc ** 2) / 8, 12),
   };
   // Wszystko, czego format nie zapisuje, musi być takie jak w projekcie odtworzonym z rekordu.
   return bezOpisow(rekordNaProjekt(dane)) === bezOpisow(projekt) ? dane : null;
@@ -54,13 +55,13 @@ export function projektNaDane(projekt: Projekt): DaneBelki | null {
 const bezOpisow = (projekt: Projekt): string =>
   JSON.stringify(projekt, (klucz, w: unknown) => (
     klucz === 'nazwa' || klucz === 'id' ? undefined
-      : typeof w === 'number' ? Number(w.toPrecision(10))
+      : typeof w === 'number' ? doCyfr(w, 10)
         : w !== null && typeof w === 'object' && !Array.isArray(w) ? Object.fromEntries(Object.entries(w).sort(([a], [b]) => (a < b ? -1 : 1)))
           : w));
 
 /** Tyle cyfr mają wyniki w rekordzie. Błąd zaokrąglenia nie przekracza wtedy 0,005%. */
 const CYFRY = 5;
-const zaokraglij = (v: number): number => Number(v.toPrecision(CYFRY));
+const zaokraglij = (v: number): number => doCyfr(v, CYFRY);
 
 /** Rekord bez numeru i nazwy zbioru. */
 export type PoliczonaBelka = Omit<Rekord, 'id' | 'zbior'>;

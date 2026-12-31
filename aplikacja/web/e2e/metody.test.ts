@@ -145,6 +145,21 @@ test('macierzowo na ramie: wskazane pole mówi, z których prętów jest suma', 
   await expect(await otworzKrok(page, 'reakcje')).toContainText('zgodnie z zegarem');
 });
 
+test('macierz w kN i metrach, a obrót w przegubie jako niewiadoma, bez zmiany sił', async ({ page }) => {
+  await otworz(page, 'Metoda przemieszczeń, macierzowo', 'Rama z przegubem');
+  await otworzKrok(page, 'silyElementow');
+  const sily = krok(page, 'silyElementow').getByRole('region', { name: 'Siły na końcach elementów' }).getByRole('table');
+  const [przed, rozmiar] = [await sily.innerText(), await zdanie(page).innerText()];
+  await page.getByRole('button', { name: 'W kN i m' }).click();
+  await otworzKrok(page, 'agregacja');
+  await expect(krok(page, 'agregacja')).toContainText('w kN/m, kN i kNm');
+  await page.getByRole('button', { name: 'Z obrotem' }).click();
+  await expect(zdanie(page)).not.toHaveText(rozmiar);
+  await otworzKrok(page, 'numeracja');
+  await expect(krok(page, 'numeracja')).toContainText('jego obrót ma własny numer');
+  expect(await sily.innerText()).toBe(przed);
+});
+
 test('nośność graniczna belki: przeguby z ręki, przesuwany przegub i dwa oszacowania, które się spotykają', async ({ page }) => {
   await otworz(page, 'Nośność graniczna', 'Belka na trzech podporach');
   await expect(zdanie(page)).toHaveText('Gdzie się złamie?');
@@ -407,4 +422,26 @@ test('narysowana rama jest zadaniem: „Moja konstrukcja” w każdej metodzie',
   await expect(zdanie(page)).toHaveText(/^Nośność graniczna/);
   await wybierz(page, 'Metoda', 'Drgania z masami');
   await expect(zdanie(page)).toHaveText(/^ω1 = /);
+});
+
+const KROKI_ZE_SZTYWNOSCIA = [
+  { metoda: 'Drgania z masami', kroki: ['podatnosci', 'wlasny', 'amplitudy'] },
+  { metoda: 'Stateczność ramy', kroki: ['normalne', 'wspolczynnikiStatecznosci', 'wyznacznik'] },
+  { metoda: 'Linie wpływu', kroki: ['podstawowyLinii', 'ugiecieOdX'] },
+  { metoda: 'Twierdzenia o wzajemności', kroki: ['stanWzajemnosci1', 'porownanie'] },
+];
+
+test('drgania, stateczność, linie wpływu i wzajemność piszą sztywność literą wybranej uczelni', async ({ page }) => {
+  await otworz(page, 'Drgania z masami', PRZYKLADY.ramaSciskana.nazwa);
+  await wybierz(page, 'Oznaczenia z uczelni', 'Poznań, z tarczami');
+
+  for (const { metoda: nazwa, kroki } of KROKI_ZE_SZTYWNOSCIA) {
+    await wybierz(page, 'Metoda', nazwa);
+
+    for (const id of kroki) {
+      const otwarty = await otworzKrok(page, id);
+      await expect(otwarty, `${nazwa}, ${id}`).toContainText('EJ');
+      await expect(otwarty, `${nazwa}, ${id}`).not.toContainText('EI');
+    }
+  }
 });

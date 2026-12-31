@@ -5,7 +5,7 @@
  *
  * Znaki jak na zajęciach: przesuw w prawo i w dół, obrót, ψ i moment na końcu pręta zgodnie z zegarem.
  */
-import { jestKratownica, ostrzezenia, policzUklad, rachunek, zbudujModel, type ObciazenieUkladu, type PodporaWezla, type Policzony, type PretModelu, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
+import { jestKratownica, obrotWPlaszczyznie, ostrzezenia, policzUklad, przegubNaKoncu, rachunek, zbudujModel, type ObciazenieUkladu, type PodporaWezla, type Policzony, type PretModelu, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import {
   dodajSily, iloczyn2, kierunekPodpory, miejsce, osiePretaKartki, razy2, RUCHY_KARTKI, silyUtwierdzonego, silyWezla, suma2, wypadkowePreta, ZNAK_RUCHU, type Plaski, type RuchKartki, type Sily,
 } from './kartka.ts';
@@ -87,7 +87,6 @@ export function samaSztywnosc(zadany: Uklad, EA: (p: PretModelu) => number | und
 export const bezWydluzen = (zadany: Uklad): Uklad => samaSztywnosc(zadany, () => undefined);
 
 /** Ruch końca pręta, który w płaszczyźnie rysunku jest obrotem. */
-const obrotKonca = (osie: Float64Array): 'obrot' | 'obrotWBok' => (Math.abs(osie[8]!) > 0.5 ? 'obrot' : 'obrotWBok');
 
 export function metodaPrzemieszczen(zadany: Uklad): WynikMetody {
   const uklad = bezWydluzen(zadany);
@@ -100,7 +99,7 @@ export function metodaPrzemieszczen(zadany: Uklad): WynikMetody {
   if (inny) return { ok: false, powod: `Pręt ${inny.dane.id} ma na końcu połączenie, którego nie obejmują wzory z zajęć. Zostaw w nim zwykły przegub.` };
 
   const n = model.wezly.length;
-  const wolny = (nr: number, koniec: 'od' | 'do') => { const p = model.prety[nr]!; return p.konce[(koniec === 'od' ? 0 : 6) + (obrotKonca(p.osie) === 'obrot' ? 5 : 4)] === 0; };
+  const wolny = (nr: number, koniec: 'od' | 'do') => przegubNaKoncu(model.prety[nr]!, koniec);
   const wiezy = (w: number): PodporaWezla['wiezy'] | undefined => uklad.wezly[w]!.podpora?.wiezy;
   const utwierdzone = (prz: Przyczyna) => { const c = PRZYCZYNY.indexOf(prz); return model.prety.map((p, nr) => silyUtwierdzonego(p, wprost.obciazenia.granice[nr]!, wprost.obciazenia.przypadki[c]!.prety[nr]!)); };
   const wyjsciowe = { sily: utwierdzone('sily'), temperatura: utwierdzone('temperatura'), osiadanie: utwierdzone('osiadanie') };
@@ -136,7 +135,7 @@ export function metodaPrzemieszczen(zadany: Uklad): WynikMetody {
   });
   const przegubowy = (nr: number, k: 'od' | 'do') => wolny(nr, k) || obroty[model.prety[nr]![k]] === 'znanyMoment';
   const prety = model.prety.map((p): PretMetody => ({
-    nr: p.nr, id: p.dane.id, od: p.od, do: p.do, konce: [p.dane.od, p.dane.do], L: p.L, ...osiePretaKartki(p), EI: 1 / (obrotKonca(p.osie) === 'obrot' ? p.podatnosc.c11 : p.podatnosc.c22), wLancuchu: !wsporniki.has(p.nr),
+    nr: p.nr, id: p.dane.id, od: p.od, do: p.do, konce: [p.dane.od, p.dane.do], L: p.L, ...osiePretaKartki(p), EI: 1 / (obrotWPlaszczyznie(p.osie) === 'obrot' ? p.podatnosc.c11 : p.podatnosc.c22), wLancuchu: !wsporniki.has(p.nr),
     typ: wsporniki.has(p.nr) ? 'wspornik' : przegubowy(p.nr, 'od') ? (przegubowy(p.nr, 'do') ? 'przegubowy' : 'przegubOd') : przegubowy(p.nr, 'do') ? 'przegubDo' : 'utwierdzony',
   }));
 

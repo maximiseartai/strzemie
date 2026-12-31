@@ -1,13 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { osOdksztalcona } from '@strzemie/uklady';
 import { przyczynaObciazenia, razyWiekszeWychylenie, type Statecznosc } from '@strzemie/metody';
+import { doCyfr } from '@strzemie/silnik/zapis';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { chwycPalcem, jestBelka, Plotno } from './Plotno.tsx';
 import { lamana, Nazwy, Obciazenia, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, Wymiary, wysokoscPieter, type Rzut } from './rysunek/index.ts';
-import { ustaw } from './stan.ts';
+import { ustaw, useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
 
 const BEZ_SCISKANIA_PX = 6;
@@ -117,6 +118,8 @@ export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number
   const x = (u: number) => LEWY_MARGINES + ((prawy - LEWY_MARGINES) * u) / KONIEC_OSI;
   const y = (v: number) => WYSOKOSC - DOL - ((WYSOKOSC - DOL - GORA) * Math.min(v, 4 * NAJWIEKSZE_NA_WYKRESIE)) / NAJWIEKSZE_NA_WYKRESIE;
 
+  const { sztywnosc } = useSymbole();
+
   const krzywa = useMemo(() => Array.from({ length: 161 }, (_, i) => {
     const u = (0.9999 * i) / 160;
 
@@ -140,8 +143,8 @@ export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number
     if (trzymany) nadaj(((e.clientX - e.currentTarget.ownerSVGElement!.getBoundingClientRect().left - LEWY_MARGINES) / (prawy - LEWY_MARGINES)) * KONIEC_OSI);
   };
 
-  const obciazenie = `P = ${W4(udzial * s.lambda2Krytyczne)} EI`;
-  const skutek = Number.isFinite(teraz) ? `${W4(Number(teraz.toPrecision(3)))} razy większe wychylenie` : 'rama wyboczona';
+  const obciazenie = `P = ${W4(udzial * s.lambda2Krytyczne)} ${sztywnosc}`;
+  const skutek = Number.isFinite(teraz) ? `${W4(doCyfr(teraz, 3))} razy większe wychylenie` : 'rama wyboczona';
 
   return (
     <figure className={css.rezonans}>

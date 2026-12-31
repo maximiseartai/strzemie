@@ -1,4 +1,7 @@
 export * from './figury.ts';
+
+export * from './linijka.ts';
+
 export * from './praca.ts';
 export * from './zadanie.ts';
 export * from './przemieszczenie.ts';

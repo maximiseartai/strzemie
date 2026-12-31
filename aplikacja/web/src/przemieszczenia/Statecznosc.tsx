@@ -7,12 +7,13 @@ import { Arkusz, type PropsMetody } from './Arkusz.tsx';
 import { KrokiStatecznosci } from './KrokiStatecznosci.tsx';
 import { W4 } from './liczby.ts';
 import { KrzywaWychylenia, RysunekStatecznosci } from './RysunekStatecznosci.tsx';
-import { otworzZadanie, usePrzemieszczenia } from './stan.ts';
+import { otworzZadanie, usePrzemieszczenia, useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
 
 export function Statecznosc({ podstawa, gora, najwyzej }: PropsMetody) {
   const wynik = useMemo(() => statecznosc(podstawa.uklad), [podstawa.uklad]);
   const udzial = usePrzemieszczenia((s) => s.udzialKrytycznej);
+  const { sztywnosc } = useSymbole();
   const gra = useKolysanie((s) => s.gra);
 
   if (!wynik.ok) {
@@ -31,7 +32,7 @@ export function Statecznosc({ podstawa, gora, najwyzej }: PropsMetody) {
 
   const odpowiedz = (
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
-      <h1 className={css.zdanie}>P<sub>kr</sub> = <span className={css.liczba}>{W4(s.lambda2Krytyczne)} EI</span></h1>
+      <h1 className={css.zdanie}>P<sub>kr</sub> = <span className={css.liczba}>{W4(s.lambda2Krytyczne)} {sztywnosc}</span></h1>
       <p>To {W4(s.mnoznikKrytyczny)} razy tyle, co siły na rysunku. Liczba przy każdej sile mówi, ile razy bierze się P.</p>
       <Przyciski><Przycisk znak={gra ? Pause : Play} onClick={() => useKolysanie.setState({ gra: !gra })}>{gra ? 'Zatrzymaj' : 'Porusz'}</Przycisk></Przyciski>
     </div>

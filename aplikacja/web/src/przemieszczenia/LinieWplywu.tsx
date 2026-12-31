@@ -123,7 +123,7 @@ export function LinieWplywu({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   return (
     <Arkusz podstawa={podstawa} uwagi={linia.uwagi} gora={gora} dane={dane} odpowiedz={odpowiedz}>
       <RysunekLinii linia={linia} sila={sila} przekroj={kratownica || linia.wielkosc.co === 'reakcja' ? null : przekroj} najwyzej={najwyzej} zapis={zapis} onSila={(nowa) => zmien({ sila: nowa })} onPrzekroj={(nowy) => zmien({ przekroj: nowy })} />
-      <KrokiLinii linia={linia} sila={sila} nazwa={szukana.etykieta} obciazenia={podstawa.zadanie.uklad.obciazenia} />
+      <KrokiLinii linia={linia} sila={sila} nazwa={szukana.etykieta} obciazenia={podstawa.zadanie.uklad.obciazenia} litery={podstawa.litery} />
     </Arkusz>
   );
 }

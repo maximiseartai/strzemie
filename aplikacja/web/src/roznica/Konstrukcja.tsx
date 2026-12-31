@@ -4,6 +4,7 @@ import type { CiagPretow, ModelStr } from '@strzemie/silnik';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { znakPodpory } from '../schemat/symbole.ts';
 import css from './roznica.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const BRZEG = 40;
 /** W ramie przestrzennej oś w głąb biegnie w górę w prawo, jak na szkicu. */
@@ -18,7 +19,7 @@ export function Konstrukcja({ model, ciagi, wybrany, onWybierz }: { model: Model
     const w = Math.max(szerokosc - 2 * BRZEG, 50);
     const skala = Math.min(w / Math.max(x1 - x0, 1e-6), 520 / Math.max(y1 - y0, 1e-6));
     const px = (nr: number) => { const p = rzut.get(nr); return p ? { x: BRZEG + (p.x - x0) * skala + (w - (x1 - x0) * skala) / 2, y: BRZEG + (p.y - y0) * skala } : null; };
-    const odcinek = (a: number, b: number) => { const [p, q] = [px(a), px(b)]; return p && q ? `M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${q.x.toFixed(1)} ${q.y.toFixed(1)}` : ''; };
+    const odcinek = (a: number, b: number) => { const [p, q] = [px(a), px(b)]; return p && q ? `M${zKropka(p.x)} ${zKropka(p.y)}L${zKropka(q.x)} ${zKropka(q.y)}` : ''; };
     return {
       wysokosc: Math.max(160, (y1 - y0) * skala + 2 * BRZEG), px, wszystkie: model.prety.map((p) => odcinek(p.poczatek, p.koniec)).join(''),
       ciagi: ciagi.map((c) => odcinek(c.wezly[0]!.nr, c.wezly.at(-1)!.nr)),

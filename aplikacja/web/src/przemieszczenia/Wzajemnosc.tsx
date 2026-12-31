@@ -7,6 +7,7 @@ import {
   texNazwy,
   wzajemnosc,
   type JednostkoweDzialanie,
+  type LiterySztywnosci,
   type RuchReakcji,
   type StanWzajemnosci,
   type Twierdzenie,
@@ -145,7 +146,7 @@ export function TwierdzeniaOWzajemnosci({ podstawa, wynik, gora, najwyzej }: Pro
       <div className={`${css.dwaRysunki} ${css.dwaStany}`} data-belka={jestBelka(w.uklad) || undefined}>
         {([0, 1] as const).map((nr) => <RysunekStanu key={nr} w={w} nr={nr} wynik={wynik} punkty={[a!.punkt, b!.punkt]} najwyzej={najwyzej} onPunkt={zmienPunkt} />)}
       </div>
-      <Kroki kroki={[krokTwierdzenia(w), krokStanu(w, 0), krokStanu(w, 1), krokPorownania(w)]} />
+      <Kroki kroki={[krokTwierdzenia(w), krokStanu(w, 0, podstawa.litery), krokStanu(w, 1, podstawa.litery), krokPorownania(w, podstawa.litery)]} />
     </Arkusz>
   );
 }
@@ -219,7 +220,7 @@ function krokTwierdzenia({ twierdzenie }: Wzajemnosc): KrokMetody {
   };
 }
 
-function MetodaSilStanu({ stan, w }: { stan: StanWzajemnosci; w: Wzajemnosc }) {
+function MetodaSilStanu({ stan, w, litery }: { stan: StanWzajemnosci; w: Wzajemnosc; litery: LiterySztywnosci }) {
   const { metodaSil: m } = stan;
 
   if (!m) return <p>Układ jest statycznie wyznaczalny, więc wykres momentów wynika z samej równowagi.</p>;
@@ -229,12 +230,12 @@ function MetodaSilStanu({ stan, w }: { stan: StanWzajemnosci; w: Wzajemnosc }) {
   return (
     <>
       <Wzor tex={m.zdjete.map((q, i) => `X_{${i + 1}} = ${symbolWiezi(q, nazwa)}`).join(',\\qquad ')} />
-      <Szeroki opis="Równania kanoniczne" tex={`\\frac{1}{EI}\\,${macierzTex(m.delta.map((wiersz) => wiersz.map((v) => v * w.EI)), 1)}${wektorTex(m.X.map((_, i) => `X_{${i + 1}}`))} + \\frac{1}{EI}\\,${wektorTex(m.wolne.map((v) => v * w.EI))} = \\mathbf 0 \\;\\Rightarrow\\; ${wektorTex(m.X.map((_, i) => `X_{${i + 1}}`))} = ${wektorTex(m.X)}`} />
+      <Szeroki opis="Równania kanoniczne" tex={`\\frac{1}{${litery}}\\,${macierzTex(m.delta.map((wiersz) => wiersz.map((v) => v * w.EI)), 1)}${wektorTex(m.X.map((_, i) => `X_{${i + 1}}`))} + \\frac{1}{${litery}}\\,${wektorTex(m.wolne.map((v) => v * w.EI))} = \\mathbf 0 \\;\\Rightarrow\\; ${wektorTex(m.X.map((_, i) => `X_{${i + 1}}`))} = ${wektorTex(m.X)}`} />
     </>
   );
 }
 
-function krokStanu(w: Wzajemnosc, nr: 0 | 1): KrokMetody {
+function krokStanu(w: Wzajemnosc, nr: 0 | 1, litery: LiterySztywnosci): KrokMetody {
   const stan = w.stany[nr];
   const { razy, jednostka } = wartoscStanu(w, nr);
   const symbol = symbolStanu(w, nr);
@@ -247,20 +248,20 @@ function krokStanu(w: Wzajemnosc, nr: 0 | 1): KrokMetody {
     pytanie: { co: symbol, wartosc: razy * stan.odpowiedz, jednostka },
     tresc: (
       <>
-        <MetodaSilStanu stan={stan} w={w} />
+        <MetodaSilStanu stan={stan} w={w} litery={litery} />
         {stan.praca ? (
           <Mnozenie
             rzeczywisty={stan.rachunek}
             jednostkowy={stan.praca.jednostkowy}
             praca={stan.praca.praca}
             EI={w.EI}
-            litery="EI"
+            litery={litery}
             nazwy={{ rzeczywisty: `M^{(${nr + 1})}`, jednostkowy: '\\bar M', wynik: symbol }}
             jednostki={{ rzeczywisty: odPodpory ? 'kNm' : 'm', jednostkowy: 'm' }}
           />
         ) : (
           <>
-            <Wykresy uklad={w.uklad} puste stany={[{ klucz: 'M', nazwa: `M^{(${nr + 1})}${odPodpory ? ' : EI' : '\\;[\\text{m}]'}`, opis: `Momenty w stanie ${nr + 1}`, rachunek: stan.rachunek, wielkosc: 'M', ...(odPodpory && { przez: w.EI }) }]} />
+            <Wykresy uklad={w.uklad} puste stany={[{ klucz: 'M', nazwa: `M^{(${nr + 1})}${odPodpory ? ` : ${litery}` : '\\;[\\text{m}]'}`, opis: `Momenty w stanie ${nr + 1}`, rachunek: stan.rachunek, wielkosc: 'M', ...(odPodpory && { przez: w.EI }) }]} />
             <p>Reakcja wychodzi z równowagi, gdy moment jest już znany. Liczy się ją w tę stronę, w którą w drugim stanie rusza się podpora.</p>
           </>
         )}
@@ -269,7 +270,7 @@ function krokStanu(w: Wzajemnosc, nr: 0 | 1): KrokMetody {
   };
 }
 
-function krokPorownania(w: Wzajemnosc): KrokMetody {
+function krokPorownania(w: Wzajemnosc, litery: LiterySztywnosci): KrokMetody {
   const [pierwszy, drugi] = ([0, 1] as const).map((nr) => {
     const { razy, jednostka } = wartoscStanu(w, nr);
 
@@ -284,7 +285,7 @@ function krokPorownania(w: Wzajemnosc): KrokMetody {
         <Wzor tex={pierwszy!} />
         <Wzor tex={drugi!} />
         <p data-dobrze>{w.znak === 1 ? 'Liczby są równe, choć stany są zupełnie inne.' : 'Liczby różnią się tylko znakiem, tak jak mówi twierdzenie.'}</p>
-        {w.twierdzenie === 'o wzajemności reakcji i przemieszczeń' ? null : <Wzor tex="\int \frac{M^{(1)} M^{(2)}}{EI}\,dx = \int \frac{M^{(2)} M^{(1)}}{EI}\,dx" />}
+        {w.twierdzenie === 'o wzajemności reakcji i przemieszczeń' ? null : <Wzor tex={`\\int \\frac{M^{(1)} M^{(2)}}{${litery}}\\,dx = \\int \\frac{M^{(2)} M^{(1)}}{${litery}}\\,dx`} />}
       </>
     ),
   };

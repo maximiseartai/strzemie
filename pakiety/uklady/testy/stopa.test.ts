@@ -24,7 +24,7 @@ describe('zapis', () => {
     const u = olsztyn();
     const po = wczytajDokument(JSON.parse(JSON.stringify(u)));
     expect(po).toEqual({ rodzaj: 'uklad', uklad: u });
-    expect(WERSJA_UKLADU).toBe(1);
+    expect(WERSJA_UKLADU).toBe(u.wersja);
   });
 
   it('dokumenty sprzed stopy czytają się tak samo', () => {

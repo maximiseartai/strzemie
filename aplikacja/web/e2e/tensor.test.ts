@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { AxeBuilder } from '@axe-core/playwright';
 import { czteryCyfry } from '@strzemie/metody';
 import { glowne, hipotezaHubera, hipotezaTreski, naPlaszczyznie, odksztalceniaZNaprezen, type Tensor } from '@strzemie/silnik';
+import { bezUwag } from './axe.ts';
 import { expect, przeciagnij, test, wpisz, zMenu } from './zaplecze.ts';
 
 const Z_WYKLADU: Tensor = { 11: 120, 22: -69, 33: -96, 12: 32, 13: 16, 23: 24 };
@@ -99,5 +99,5 @@ test('strona nie ma błędów dostępności', async ({ page }) => {
   await otworz(page);
   await otworzKrok(page, 'kierunki');
 
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await bezUwag(page, 'stan naprężenia', { takzeLekkie: true });
 });

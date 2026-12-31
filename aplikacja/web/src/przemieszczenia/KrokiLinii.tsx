@@ -6,6 +6,7 @@ import {
   reakcjePodpor,
   rownaniaReakcji,
   stanOdJedynki,
+  symbolStopnia,
   symbolWiezi,
   tex4,
   texNazwy,
@@ -16,6 +17,7 @@ import {
   type DrogaMetodaSil,
   type DrogaRownowagi,
   type LiniaUkladu,
+  type LiterySztywnosci,
   type OdcinekToru,
 } from '@strzemie/metody';
 import { Wzor } from '../obliczenia/Wzor.tsx';
@@ -24,6 +26,7 @@ import { wezelWiezi } from './KrokKontroli.tsx';
 import { macierzTex, Szeroki } from './KrokiMacierzy.tsx';
 import { dana, W4 } from './liczby.ts';
 import type { MiejsceNaPrecie } from './Przesuwka.tsx';
+import { useSymbole } from './stan.ts';
 import { Tabela } from './Skladniki.tsx';
 
 const PUNKTOW_NA_PRECIE = 4;
@@ -129,7 +132,7 @@ function krokRittera(linia: LiniaUkladu, sila: MiejsceNaPrecie): KrokMetody[] {
       <>
         <p>Siła 1 stoi w węźle {wezel}. Przesuń ją, a zobaczysz następny węzeł.</p>
         <Wzor tex={reakcjePodpor(stan).map((q) => `${q.symbol} = ${tex4(q.wartosc)}`).join(',\\quad ')} />
-        {!(przekroj instanceof Object) ? <p>{przekroj}</p> : (
+        {'powod' in przekroj ? <p>{przekroj.powod}</p> : (
           <>
             <p>Przecięte pręty: {przekroj.ciecie.join(', ')}. {przekroj.punkt ? 'Moment liczy się względem punktu, w którym przecinają się dwa pozostałe.' : 'Dwa pozostałe są równoległe, więc wystarcza suma rzutów na kierunek prostopadły do nich.'}</p>
             {przekroj.czesc.kroki.map((k) => <Szeroki key={k.symbol} opis={k.nazwa ?? k.symbol} tex={`${k.podstawienie} \\;\\Rightarrow\\; ${k.symbol} = ${tex4(k.wynik)}`} />)}
@@ -140,7 +143,7 @@ function krokRittera(linia: LiniaUkladu, sila: MiejsceNaPrecie): KrokMetody[] {
   }];
 }
 
-function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil): KrokMetody[] {
+function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil, litery: LiterySztywnosci, stopien: string): KrokMetody[] {
   const { metoda, delta, deltaP, X, podstawowa, jedynki, zdjete } = droga;
   const symbol = symbolSzukanej(linia);
   const { EI } = metoda;
@@ -150,11 +153,11 @@ function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil): KrokMetody[]
     {
       id: 'podstawowyLinii',
       tytul: 'Układ podstawowy i współczynniki',
-      wynik: `\\text{SSN} = ${linia.stopien}`,
+      wynik: `${stopien} = ${linia.stopien}`,
       tresc: (
         <>
           <Wzor tex={zdjete.map((w, i) => `X_{${i + 1}} = ${symbolWiezi(w, nazwa)}`).join(',\\qquad ')} />
-          <Wzor tex={`[\\delta] = \\frac{1}{EI}\\,${macierzTex(delta.map((w) => w.map((v) => v * EI)), 1)}`} />
+          <Wzor tex={`[\\delta] = \\frac{1}{${litery}}\\,${macierzTex(delta.map((w) => w.map((v) => v * EI)), 1)}`} />
           <p>Te współczynniki nie zależą od miejsca siły, więc liczy się je raz.</p>
         </>
       ),
@@ -166,7 +169,7 @@ function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil): KrokMetody[]
         <>
           <Wzor tex="\delta_{iP}(x) = \delta_{Pi}(x)" />
           <p>Z twierdzenia Maxwella ugięcie w miejscu siły od X = 1 jest tym samym co przesunięcie po kierunku X od siły 1. Wystarcza więc jedna linia ugięcia zamiast osobnego wykresu dla każdego położenia.</p>
-          {deltaP.map((odcinki, i) => odcinki.map((o) => <Szeroki key={`${i} ${o.id} ${o.od}`} opis={`Ugięcie od X${i + 1} na pręcie ${o.id}`} tex={`${zakres(o)} EI\\,\\delta_{${i + 1}P} = ${wzor(o, odcinki, EI)}`} />))}
+          {deltaP.map((odcinki, i) => odcinki.map((o) => <Szeroki key={`${i} ${o.id} ${o.od}`} opis={`Ugięcie od X${i + 1} na pręcie ${o.id}`} tex={`${zakres(o)} ${litery}\\,\\delta_{${i + 1}P} = ${wzor(o, odcinki, EI)}`} />))}
         </>
       ),
     },
@@ -256,10 +259,11 @@ function krokObciazenia(linia: LiniaUkladu, obciazenia: readonly ObciazenieUklad
   }];
 }
 
-export const KrokiLinii = memo(function KrokiLinii({ linia, sila, nazwa, obciazenia }: { linia: LiniaUkladu; sila: MiejsceNaPrecie; nazwa: string; obciazenia: readonly ObciazenieUkladu[] }) {
+export const KrokiLinii = memo(function KrokiLinii({ linia, sila, nazwa, obciazenia, litery }: { linia: LiniaUkladu; sila: MiejsceNaPrecie; nazwa: string; obciazenia: readonly ObciazenieUkladu[]; litery: LiterySztywnosci }) {
+  const { stopien } = useSymbole();
   const rownowaga = useMemo(() => drogaRownowagi(linia), [linia]);
   const metodaSil = useMemo(() => drogaMetodaSil(linia), [linia]);
   const wPrzekroju = rownowaga ? [krokReakcji(linia, rownowaga, sila), ...(linia.kratownica ? krokRittera(linia, sila) : krokCzesci(linia, rownowaga))] : [];
 
-  return <Kroki kroki={[krokOpisu(linia, nazwa), ...wPrzekroju, ...(metodaSil ? krokiMetodySil(linia, metodaSil) : []), krokTablicy(linia, metodaSil), ...krokObciazenia(linia, obciazenia)]} />;
+  return <Kroki kroki={[krokOpisu(linia, nazwa), ...wPrzekroju, ...(metodaSil ? krokiMetodySil(linia, metodaSil, litery, symbolStopnia(stopien)) : []), krokTablicy(linia, metodaSil), ...krokObciazenia(linia, obciazenia)]} />;
 });

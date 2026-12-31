@@ -13,6 +13,7 @@ import { poRuchu, zKlawisza, type Ruch } from './prety.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
 import { krzywa, naGranicy, naWykresie, type Kierunek, type PoliczonySlup, type StanNaGranicy } from './wynik.ts';
 import css from './przekroj.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 interface Props {
   w: PoliczonySlup;
@@ -45,7 +46,7 @@ export function RysunekPrzekroju({ w, idPreta, nr, kierunek, szer, wys }: Props)
   const kolo = przekroj.ksztalt === 'kolo';
   const obrys: [number, number][] = kolo ? Array.from({ length: 72 }, (_, i) => [(g.h / 2) * Math.cos((Math.PI * i) / 36), (g.h / 2) * Math.sin((Math.PI * i) / 36)])
     : [[-g.h / 2, -g.b / 2], [g.h / 2, -g.b / 2], [g.h / 2, g.b / 2], [-g.h / 2, g.b / 2]];
-  const sciezka = (l: readonly (readonly [number, number])[]) => (l.length < 3 ? '' : `${l.map(([y, z], i) => { const [a, b] = P(y, z); return `${i ? 'L' : 'M'}${a.toFixed(1)} ${b.toFixed(1)}`; }).join('')}Z`);
+  const sciezka = (l: readonly (readonly [number, number])[]) => (l.length < 3 ? '' : `${l.map(([y, z], i) => { const [a, b] = P(y, z); return `${i ? 'L' : 'M'}${zKropka(a)} ${zKropka(b)}`; }).join('')}Z`);
   const q = stan?.opis.odksztalcenia;
   const eps = (y: number, z: number): number => (q ? q.e0 + q.ky * y + q.kz * z : 0);
   const sciskana = q ? przytnij(obrys, (y, z) => -eps(y, z)) : [];
@@ -109,7 +110,7 @@ export function RysunekPrzekroju({ w, idPreta, nr, kierunek, szer, wys }: Props)
         const moc = Math.min(Math.abs(e * stal.Es) / fyd, 1);
         return (
           <g
-            key={i} ref={bezPrzewijania} className={css.pret} data-pret={i} data-w-reku={gest?.nr === i || undefined} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)})`} tabIndex={i === 0 ? 0 : -1} role="button"
+            key={i} ref={bezPrzewijania} className={css.pret} data-pret={i} data-w-reku={gest?.nr === i || undefined} transform={`translate(${zKropka(x, 2)} ${zKropka(y, 2)})`} tabIndex={i === 0 ? 0 : -1} role="button"
             aria-label={`${g.prety.length} prętów, średnica ${p.srednica} mm. Strzałki w bok zmieniają liczbę, w górę i w dół średnicę.`}
             onKeyDown={klawisz(i)}
           >

@@ -11,6 +11,7 @@ import { wklesleNaroza, type Plyta, type Powierzchnia, type Punkt } from './sche
 import type { Siatka } from './siatka/index.ts';
 import { ukladySzkodliwe } from './szkodliwe.ts';
 import type { PoliczonaTarcza, StanTarczy } from './tarcza.ts';
+import { pl, plKrotko, tex as texWspolny } from '@strzemie/silnik/zapis';
 
 /** Moduł sprężystości stali, MPa, 3.2.7(4). */
 const Es = 200_000;
@@ -231,7 +232,7 @@ export function doborPretow(z: Pick<ZbrojeniePlyty, 'minimalne' | 'rozstaw'> & {
   })) as Record<Warstwa, PretyNaMetr | 'zaGesto' | null>;
 }
 
-const tex = (v: number, miejsca = 1): string => v.toFixed(miejsca).replace('.', '{,}').replace('-', '{-}');
+const tex = (v: number, miejsca = 1): string => texWspolny(v, miejsca).replace('-', '{-}');
 
 /** Od momentów w najgorszym miejscu do rozstawu prętów w jednej warstwie, tak jak oddaje się to na kartce. Puste, gdy warstwa nie jest potrzebna. */
 export function krokiZbrojenia(p: Plyta, { najwieksze }: Pick<ZbrojeniePlyty, 'najwieksze'>, warstwa: Warstwa): Krok[] {
@@ -255,7 +256,7 @@ export function krokiZbrojenia(p: Plyta, { najwieksze }: Pick<ZbrojeniePlyty, 'n
   return [
     {
       symbol: `m_{${os}d}`, nazwa: 'Moment wymiarujący', punkt: 'Wood 1968', jednostka: 'kNm/m',
-      opis: `Moment skręcający nie ma własnego pręta, więc dokłada się do prętów w obu kierunkach. Najgorsze miejsce to x = ${miejsce.x.toFixed(2).replace('.', ',')} m, y = ${miejsce.y.toFixed(2).replace('.', ',')} m.`,
+      opis: `Moment skręcający nie ma własnego pręta, więc dokłada się do prętów w obu kierunkach. Najgorsze miejsce to x = ${pl(miejsce.x, 2)} m, y = ${pl(miejsce.y, 2)} m.`,
       wzor: zwykly ? `${minus}m_${os} + |m_{xy}|` : `${minus}m_${os} + \\frac{m_{xy}^2}{|m_${literaDrugiego}|}`,
       podstawienie: zwykly ? `${tex(wlasny)} + ${tex(t)}` : `${tex(wlasny)} + \\frac{${tex(t)}^2}{${tex(Math.abs(drugi))}}`, wynik: M,
     },
@@ -268,7 +269,7 @@ export function krokiZbrojenia(p: Plyta, { najwieksze }: Pick<ZbrojeniePlyty, 'n
       wzor: String.raw`\frac{m_{d}}{b \cdot d^2 \cdot \eta f_{cd}}`, podstawienie: String.raw`\frac{${tex(M)} \cdot 10^6}{1000 \cdot ${tex(d, 0)}^2 \cdot ${tex(eta * m.fcd)}}`, wynik: mu,
     },
     {
-      symbol: String.raw`\xi_{eff}`, nazwa: 'Względna wysokość strefy ściskanej', punkt: '3.1.7(3)', jednostka: '', opis: `Taka część wysokości d jest ściskana, przy λ = ${String(lambda).replace('.', ',')}.`,
+      symbol: String.raw`\xi_{eff}`, nazwa: 'Względna wysokość strefy ściskanej', punkt: '3.1.7(3)', jednostka: '', opis: `Taka część wysokości d jest ściskana, przy λ = ${plKrotko(lambda, 3)}.`,
       wzor: String.raw`1 - \sqrt{1 - 2\mu}`, podstawienie: String.raw`1 - \sqrt{1 - 2 \cdot ${tex(mu, 4)}}`, wynik: ksi,
     },
     {

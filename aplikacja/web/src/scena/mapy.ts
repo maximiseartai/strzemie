@@ -4,6 +4,7 @@ import type { Wielkosc } from '../format.ts';
 import { ZAKRES } from '../pozar/obraz.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
+import { zapisKrotko } from '@strzemie/silnik/zapis';
 
 export const NAZWA_MAPY: Record<IdMapy, string> = {
   wytezenie: 'Wytężenie', ugiecie: 'Ugięcie', betonNaprezenia: 'Naprężenia w betonie', stalNaprezenia: 'Naprężenia w stali', rysy: 'Rysy', temperatura: 'Temperatura', brak: 'Bez kolorów',
@@ -112,7 +113,7 @@ export function skalaUgiecia(model: Model, ugiecieMax: number, powiekszone = tru
   return ((prog + (miejsce - prog) * (1 - Math.exp(-(w - prog) / (miejsce - prog)))) / w) * stala;
 }
 
-const razy = (v: number) => (v >= 2 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString('pl-PL');
+const razy = (v: number) => zapisKrotko(v, v >= 2 ? 0 : 1);
 /** „×10”. Pusty, gdy kształt na obrazie jest prawdziwy. */
 export const mnoznikSlownie = (skala: number): string => (skala > 0.95 && skala < 1.05 ? '' : skala > 1 ? `×${razy(skala)}` : `÷${razy(1 / skala)}`);
 

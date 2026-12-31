@@ -6,7 +6,7 @@ import { Pusto } from '../ui/index.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { jestKratownica } from './model.ts';
-import { Wskazanie } from './Nakladka.tsx';
+import { Liczby } from './Nakladka.tsx';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
 import { ustaw as ustawRysowanie } from './stan.ts';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
@@ -15,6 +15,7 @@ import { obwiedniaPretow, wykresPretow } from './wykres.ts';
 import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
 import css from './wykresy.module.css';
 import cssRysunku from './rysunek.module.css';
+import { pl } from '@strzemie/silnik/zapis';
 
 const WYKRESY: readonly { id: Wielkosc; nazwa: string; jednostka: string }[] = [
   { id: 'M', nazwa: 'Moment zginający', jednostka: 'kNm' }, { id: 'V', nazwa: 'Siła poprzeczna', jednostka: 'kN' }, { id: 'N', nazwa: 'Siła podłużna', jednostka: 'kN' },
@@ -29,8 +30,8 @@ export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   if (!jestObliczona(w) || w.stan === 'bezObciazen') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan as keyof typeof POWODY]}</Pusto>;
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
   return (
-    // Na telefonie wykresy się przewijają, więc klawiatura też musi umieć je przewinąć.
-    <div className={css.wykresy} data-ile={widoczne.length} {...(telefon && { tabIndex: 0, role: 'region', 'aria-label': 'Wykresy' })}>
+    // W wąskim oknie wykresy się przewijają, więc klawiatura też musi umieć je przewinąć.
+    <div className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
       {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
     </div>
   );
@@ -68,12 +69,11 @@ function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczon
       <figcaption>{w.obwiednia ? `Obwiednia: ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}` : nazwa}, {jednostka}</figcaption>
       <div ref={ref} className={css.pole}>
         {r ? (
-          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${Math.abs(w.naj[id].wartosc).toFixed(1).replace('.', ',')} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
+          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${pl(Math.abs(w.naj[id].wartosc), 1)} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
             {linie.map((q) => <path key={q.pret} className={cssRysunku.wykres} d={q.d} />)}
             {u.prety.map((p) => { const [a, b] = [r.wezly.get(p.od)!, r.wezly.get(p.do)!]; return <line key={p.id} className={css.pret} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />; })}
             {r.podpory.map((p) => <g key={p.wezel} className={css.podpora} transform={p.transform}><path className={css.podloze} d={p.znak.podloze} /><path d={p.znak.kreski + p.znak.naBelce} /><path className={css.bryly} d={p.znak.bryly} /></g>)}
-            {linie.flatMap((q) => q.podpisy.map((p) => <text key={`${q.pret}${p.x}${p.y}`} className={cssRysunku.rzedna} x={p.x} y={p.y} textAnchor={p.kotwica}>{p.tekst}</text>))}
-            {k && swoje ? <Wskazanie u={u} k={k} w={w} m={swoje} wysokosc={rzedna} /> : null}
+            {k ? <Liczby u={u} k={k} w={w} wykresy={linie} m={swoje} wysokosc={rzedna} /> : null}
           </svg>
         ) : null}
         {k && swoje ? <DymekKombinacji u={u} k={k} w={w} m={swoje} wysokosc={rzedna} lewo={0} prawo={szer} /> : null}

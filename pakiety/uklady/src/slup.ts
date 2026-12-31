@@ -19,6 +19,7 @@ import type { ElementSlup, Uklad } from './schemat.ts';
 import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI, type Wielkosc } from './statyka/pret.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { wartosc, miejscaZerowe, pochodna, type Policzony } from './wyniki.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 export interface SlupUkladu {
   ok: true;
@@ -221,7 +222,7 @@ function zNormy(r: RamaWKombinacjach, prety: readonly PretModelu[], e: ElementSl
           const dzialajace = skutki(r, wersja, g);
           if (dzialajace.every((v) => Math.abs(v) < 1e-9)) continue;
           const { mnozniki } = najgorszaWWersji(r, wersja, 'sgn', dzialajace, sytuacja);
-          const klucz = `${sytuacja}/${strona}/${mnozniki.map((c) => c.toFixed(6)).join()}`;
+          const klucz = `${sytuacja}/${strona}/${mnozniki.map((c) => zKropka(c, 6)).join()}`;
           const juz = wynik.get(klucz);
           // Jeden układ potrafi dać i największą siłę, i największy moment na którymś końcu. Wtedy nosi obie nazwy.
           if (juz) {

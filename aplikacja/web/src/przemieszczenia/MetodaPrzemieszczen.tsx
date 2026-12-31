@@ -1,7 +1,7 @@
 /** Metoda przemieszczeń na ekranie: blokady do ręki, zdanie z równaniem, które żyje razem z rysunkiem, i kroki. */
 import { useMemo } from 'react';
 import { Link2, Unlock } from 'lucide-react';
-import { metodaPrzemieszczen, reakcjeBlokad, rownaniaPrzemieszczen, tex4, type MetodaPrzemieszczen, type Oznaczenia } from '@strzemie/metody';
+import { metodaPrzemieszczen, reakcjeBlokad, rownaniaPrzemieszczen, symbole, tex4, type MetodaPrzemieszczen, type Oznaczenia } from '@strzemie/metody';
 import { bezResztek } from '@strzemie/uklady';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
@@ -42,7 +42,7 @@ function Odpowiedz({ m, podstawa: { przyczyny }, z, o }: { m: MetodaPrzemieszcze
     return (
       <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
         <h1 className={css.zdanie}>Tu nie ma czego blokować</h1>
-        <p>SKN = 0. Momenty na końcach prętów są od razu z tablic albo z równowagi.</p>
+        <p>{symbole(o).stopienKinematyczny} = 0. Momenty na końcach prętów są od razu z tablic albo z równowagi.</p>
         <Przyciski><Przycisk znak={Link2} wariant="glowny" onClick={() => otworzZadanie('belka')}>Pokaż na belce z trzema podporami</Przycisk></Przyciski>
       </div>
     );
@@ -54,7 +54,7 @@ function Odpowiedz({ m, podstawa: { przyczyny }, z, o }: { m: MetodaPrzemieszcze
   const puste = zostaje.every((v) => v === 0);
   const naj = R.reduce((a, v, i) => (Math.abs(v) > Math.abs(R[a]!) ? i : a), 0);
   const q = m.niewiadome[naj]!;
-  const indeks = razem(o, przyczyny);
+  const indeks = razem(o, przyczyny, 'przemieszczenia');
   return (
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
       <h1 className={css.zdanie}>
@@ -63,11 +63,11 @@ function Odpowiedz({ m, podstawa: { przyczyny }, z, o }: { m: MetodaPrzemieszcze
       <div className={css.zywe} data-kilka={n > 1 || undefined}>
         {m.niewiadome.slice(0, ileRownan(n)).map((_, i) => (
           <div key={i}>
-            <Wzor tex={rownanieBlokady(m, { r, wolne, z: cel }, i, 'litery', indeks).replace('= 0', `= R_{${i + 1}}`)} />
+            <Wzor tex={rownanieBlokady(m, { r, wolne, z: cel }, i, 'litery', indeks, symbole(o)).replace('= 0', `= R_{${i + 1}}`)} />
             <Wzor tex={`${zPlusem([...z.map((v, k) => { const c = v * m.EI; return `${tex4(r[i]![k]! / m.EI)} \\cdot ${c < 0 ? `(${tex4(c)})` : tex4(c)}`; }), tex4(wolne[i]!)])} = ${tex4(zostaje[i]!)}`} />
           </div>
         ))}
-        <p>{ileRownan(n) === 0 ? `Równań jest ${n}. Są w krokach poniżej.` : `${n > ileRownan(n) ? `Pierwsze ${ileRownan(n)} z ${n} równań. ` : ''}Przemieszczenia z pomnożone przez EI.`}</p>
+        <p>{ileRownan(n) === 0 ? `Równań jest ${n}. Są w krokach poniżej.` : `${n > ileRownan(n) ? `Pierwsze ${ileRownan(n)} z ${n} równań. ` : ''}Przemieszczenia z pomnożone przez ${symbole(o).sztywnosc}.`}</p>
       </div>
       <Przyciski>
         {puste ? <Przycisk znak={ZnakWykresow} wariant="glowny" onClick={() => otworzKrok('momenty')}>Pokaż momenty</Przycisk> : <Przycisk znak={Unlock} wariant="glowny" onClick={() => zwolnij(cel)}>{n > 1 ? 'Zwolnij blokady' : 'Zwolnij blokadę'}</Przycisk>}

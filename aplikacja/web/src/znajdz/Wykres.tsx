@@ -12,6 +12,7 @@ import { klasa, wartosc, wymiary } from './slowa.ts';
 import { ogranicz, useZnajdz, type Kryterium, type Ograniczenia, type Wskazany } from './stan.ts';
 import { klucz, type Punkt } from './wybor.ts';
 import css from './wykres.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const BRZEG = { lewy: 56, prawy: 16, gora: 40, dol: 48 } as const;
 const NAJNIZSZA = WYSOKOSCI[0]!;
@@ -51,7 +52,7 @@ function ile(p: Punkt, kryterium: Kryterium): { slownie: string; liczba: string 
   return { slownie: `${o ? '' : 'około '}${wartosc(y, kryterium)}`, liczba: zapis(y, 0) };
 }
 
-const kropki = (t: readonly { x: number; y: number }[]): string => t.map(({ x, y }) => `M${x.toFixed(1)} ${y.toFixed(1)}h.01`).join('');
+const kropki = (t: readonly { x: number; y: number }[]): string => t.map(({ x, y }) => `M${zKropka(x)} ${zKropka(y)}h.01`).join('');
 const wskaz = (p: Punkt): void => useZnajdz.setState({ wskazany: klucz(p) });
 
 export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przykladowe, brzeg, wybrany }: Props) {

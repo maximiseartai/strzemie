@@ -5,8 +5,9 @@ import { powiadom } from './powiadomienia.tsx';
 import type { Polecenie, Pulpit } from './pulpit-umowa.ts';
 import { historia } from '../powloka/historia.ts';
 import { piszeTekst } from '../powloka/skroty.ts';
-import { dokument, jestBelka } from '../stan/dokument.ts';
+import { dokument } from '../stan/dokument.ts';
 import { useWidok } from '../stan/widok.ts';
+import { wydruk } from '../stan/wydruk.ts';
 
 const pulpit = (globalThis as { pulpit?: Pulpit }).pulpit;
 
@@ -18,8 +19,8 @@ export function sluchajPulpitu(otworzNotke: () => void): void {
   /** Bez kartek na ekranie najpierw otwiera notkę, żeby było widać, co pójdzie na papier. */
   const zKartkami = (zrob: () => void): void => {
     if (saKartki()) zrob();
-    else if (jestBelka(dokument().tresc)) otworzNotke();
-    else powiadom({ tytul: 'Notkę do druku ma na razie tylko belka' });
+    else if (wydruk() !== null) otworzNotke();
+    else powiadom({ tytul: 'Najpierw coś narysuj' });
   };
   /** W polu tekstowym cofa się pisanie, a wszędzie indziej zmiana w projekcie. Tak samo rozdziela to skrót klawiszowy. */
   const wHistorii = (co: 'cofnij' | 'ponow'): void => {

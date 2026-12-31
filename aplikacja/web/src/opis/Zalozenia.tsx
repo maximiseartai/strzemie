@@ -1,4 +1,4 @@
-import { betonKlasy, OPIS_UZYTKOWANIA, stalGatunku, type Projekt } from '@strzemie/silnik';
+import { betonKlasy, OPIS_UZYTKOWANIA, stalGatunku, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { ileSztuk, materialyStropu, type Element } from '@strzemie/strop';
 import { OPCJE_EKSPOZYCJI } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
@@ -7,7 +7,7 @@ import { Kawalki } from '../notka/Strony.tsx';
 import { wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { metry } from '../stopa/opis.ts';
 import { RzutStropu } from './Rysunki.tsx';
-import { kategoria, wykorzystaniePozycji, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
+import { kategoria, wykorzystaniePozycji, type OpisStropu } from './tresc.ts';
 
 export function wymiaryElementu(e: Element): string {
   switch (e.rodzaj) {
@@ -19,7 +19,7 @@ export function wymiaryElementu(e: Element): string {
   }
 }
 
-const sPozycji = (p: PozycjaOpisu): string => (p.sprawdzenia.length === 0 ? '' : [...p.sprawdzenia].filter((s) => s.status !== 'nieDotyczy' && s.grupa !== 'konstrukcja').sort((a, b) => b.wytezenie - a.wytezenie)[0]?.nazwa ?? '');
+export const decydujacy = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie | undefined => sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && s.grupa !== 'konstrukcja').toSorted((a, b) => b.wytezenie - a.wytezenie)[0];
 
 function wspolne({ pozycje }: OpisStropu): Pick<Projekt, 'srodowisko' | 'parametry'> | null {
   const e = pozycje.find((p) => p.element.rodzaj === 'plyta' || p.element.rodzaj === 'belka')?.element;
@@ -58,7 +58,7 @@ export function Zalozenia({ o, szerokosc }: { o: OpisStropu; szerokosc: number }
         <tbody>
           {pozycje.map((p) => (
             <tr key={p.nr} data-status={p.zle ? 'przekroczone' : undefined}>
-              <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{ileSztuk(p.element)}</td><td>{wymiaryElementu(p.element)}</td><td><b>{wykorzystaniePozycji(p)}</b></td><td className={notka.doLewej}>{sPozycji(p)}</td>
+              <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{ileSztuk(p.element)}</td><td>{wymiaryElementu(p.element)}</td><td><b>{wykorzystaniePozycji(p)}</b></td><td className={notka.doLewej}>{decydujacy(p.sprawdzenia)?.nazwa ?? ''}</td>
             </tr>
           ))}
         </tbody>

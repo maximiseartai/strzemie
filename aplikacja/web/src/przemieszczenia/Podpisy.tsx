@@ -6,6 +6,7 @@ import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { pretNaEkranie, Sztywnosci, type Rzut } from './rysunek/index.ts';
 import { temperaturyPreta } from './zadania.ts';
+import { useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
 
 export function PodpisyPretow({ podstawa: { uklad, zadanie, przyczyny, EI, litery, kratownica }, rzut }: { podstawa: Podstawa; rzut: Rzut }) {
@@ -44,6 +45,7 @@ export function PodpisyPretow({ podstawa: { uklad, zadanie, przyczyny, EI, liter
 
 function Ogrzania({ uklad, rzut }: { uklad: Podstawa['uklad']; rzut: Rzut }) {
   const ogrzania = obciazeniaOd(uklad, 'temperatura');
+  const { ogrzanie } = useSymbole();
 
   return (
     <g pointerEvents="none" className={css.temperatury}>
@@ -56,7 +58,7 @@ function Ogrzania({ uklad, rzut }: { uklad: Podstawa['uklad']; rzut: Rzut }) {
         const [roznica, srednia] = [swoje.reduce((s, o) => s + o.roznica, 0), swoje.reduce((s, o) => s + (o.rownomierna ?? 0), 0)];
         const strona = roznica < 0 ? 1 : -1;
 
-        const napis = roznica === 0 ? `t₀ ${dana(srednia)}°` : `+${dana(Math.abs(roznica))}°`;
+        const napis = roznica === 0 ? `${ogrzanie.napis} ${dana(srednia)}°` : `+${dana(Math.abs(roznica))}°`;
 
         return <text key={p.id} x={x + q.dol[0] * strona * 24} y={y + q.dol[1] * strona * 17 + 4} textAnchor="middle">{napis}</text>;
       })}

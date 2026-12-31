@@ -1,42 +1,37 @@
 # Śnieg i wiatr na ramę hali
 
-Dotyczy pakietu `pakiety/klimat`. Podajesz strefy, wysokość nad poziomem morza, teren i wymiary hali, a dostajesz gotowe schematy obciążenia ramy w kN/m i każdy krok rachunku z punktem normy. Ekranu jeszcze nie ma.
+Dotyczy pakietu `pakiety/klimat`. Podajesz strefy, wysokość nad poziomem morza, teren i wymiary hali, a dostajesz gotowe schematy obciążenia ramy w kN/m i każdy krok rachunku z punktem normy. Na ekranie to widok „Śnieg i wiatr” ramy: [INTERFEJS.md](INTERFEJS.md).
 
 Normy: PN-EN 1991-1-3:2005 z załącznikiem NB (śnieg) i PN-EN 1991-1-4:2008 z załącznikiem NA (wiatr).
 
 ## Wywołanie
 
 ```ts
-import { halaZRamy, naRame, policzKlimat } from '@strzemie/klimat';
+import { klimatRamy, polozKlimat, zKlimatem } from '@strzemie/klimat';
 
-const rama = halaZRamy(uklad);               // rozpiętość, okap i dach odczytane z ramy
-if (!rama.ok) return rama.powod;
-
-const dane = {
+const ustawienia = {
   wysokoscNpm: 120,
   snieg: { strefa: 2, teren: 'normalny' },
   wiatr: { strefa: 1, teren: 'II' },
-  hala: { ...rama.hala, dlugosc: 60, rozstaw: 6 },
+  hala: { dlugosc: 60, rozstaw: 6 },
 };
-const { snieg, wiatr } = policzKlimat(dane); // każde osobno: { ok, schematy, rozdzialy, uwagi } albo { ok: false, powod }
-const schematy = [snieg, wiatr].flatMap((c) => (c.ok ? c.schematy : []));
-const naPretach = naRame(schematy, dane.hala, uklad); // { przypadki, obciazenia, grupy }
+const k = klimatRamy(uklad, ustawienia);     // { ok, dane, snieg, wiatr, przypadki, obciazenia } albo { ok: false, powod }
+const r = polozKlimat(uklad, ustawienia);    // { ok, uklad } z układami na prętach i z ustawieniami w polu `klimat`
+zKlimatem(zmienionaRama);                    // te same ustawienia policzone dla ramy po zmianie
 ```
 
-Dane z zewnątrz sprawdza `zDaneHali`. Pola, których można nie podać, i ich wartości domyślne są opisane w `src/dane.ts`.
+Rozpiętość, okap i dach program odczytuje z ramy (`halaZRamy`). Resztę sprawdza `zUstawieniaKlimatu`, a całość `zDaneHali`. `wlasneSk` i `wlasneQp` zastępują wartość z załącznika i mówi o tym krok rachunku.
 
 ## Co wychodzi
 
 - **`schematy`**: SN1, SN2… i WIATR1, WIATR2…. Każdy ma nazwę, pochodzenie do kombinacji, kroki i pasma na trzech powierzchniach: lewa ściana, prawa ściana, dach. Śnieg jest na metr rzutu i działa w dół. Wiatr jest na metr pręta i działa prostopadle do niego, dodatni pcha do środka hali.
 - **`rozdzialy`**: kroki wspólne dla wszystkich schematów, w tym samym kształcie `Krok` co ślad obliczeń belki.
 - **`uwagi`**: czego przy tej hali nie policzono albo co przyjęto.
-- **`naRame`**: te same schematy jako `przypadki` i `obciazenia` dokumentu `Uklad`.
+- **`naRame`**: te same schematy jako `przypadki` i `obciazenia` dokumentu `Uklad`. Relację wpisuje samo: z układów śniegu działa jeden naraz i z układów wiatru jeden naraz, zawsze w całości. Śnieg i wiatr to dwie grupy, więc mogą działać razem.
 
-### Grupy
+### Rama się zmienia
 
-`grupy` mówi, do której grupy należy przypadek: `snieg` albo `wiatr`. Z grupy działa najwyżej jeden schemat i zawsze w całości, bo parcie na ścianę nie występuje bez ssania na dachu. Śnieg i wiatr to dwie grupy, więc mogą działać razem.
-
-Gdy przypadek w `Uklad` dostanie pole `grupa`, wystarczy `przypadki.map((p) => ({ ...p, grupa: grupy[p.id] }))`. Wszystkie przypadki jednej grupy mają to samo `dzialanie`. Bez tego pola kombinacja dodałaby do siebie schematy, które się wykluczają.
+Układ policzony przez program ma w dokumencie `zKlimatu`. Po każdej zmianie ramy liczy się od nowa, więc nikt nie zostaje z obciążeniem starej hali. Układ poprawiony ręką traci ten znak i zostaje taki, jaki jest, a układ usunięty trafia do `pominiete` i nie wraca. Gdy nowego kształtu program nie zna, ostatnie obciążenia zostają, a ekran mówi dlaczego.
 
 ## Zakres
 
@@ -53,7 +48,7 @@ Hala poza zakresem wiatru nadal dostaje swój śnieg.
 
 ## Założenia
 
-- **Strefę wybiera użytkownik.** Mapa w normie to rysunek. Program nie zgaduje strefy z nazwy miejscowości.
+- **Strefę wybiera użytkownik albo miasto z listy.** Na liście jest 21 miast, które obie mapy w normie zaznaczają punktem wyraźnie wewnątrz strefy. Szczecina, Opola, Rzeszowa, Koszalina, Bydgoszczy, Radomia i Elbląga na niej nie ma, bo na mapie mają do granicy stref najwyżej kilkanaście kilometrów. Listy z sieci się nie nadają: dla tych samych miast podają różne strefy. Wysokość to stacja meteorologiczna z bazy [NOAA ISD](https://www.ncei.noaa.gov/pub/data/noaa/isd-history.csv), do poprawienia na wysokość działki.
 - **Wymiary w osiach ramy**, a ziemia na poziomie podstaw słupów.
 - **Rama zbiera po pół odległości do sąsiednich ram.** Gdy to pasmo leży na dwóch polach, na przykład F i G, współczynnik jest średnią ważoną szerokością. Bez podania miejsca rama stoi w środku hali.
 - **c_pe,10**, bo rama zbiera z więcej niż 10 m².
@@ -98,3 +93,5 @@ Polski druk 5.3(4) ma błąd: według niego tarcie wolno pominąć, gdy powierzc
 - **Opublikowane przykłady** (`testy/przyklady.test.ts`): trzy z Politechniki Wrocławskiej i hala z Access Steel [SX016a](https://www.piks.com.pl/wp-content/uploads/2015/05/SX016a-PL-EU-corr.pdf), do ostatniej podanej cyfry. W SX016a ciśnienie szczytowe jest z innego wzoru na chropowatość, więc porównujemy obciążenia przeliczone na ciśnienie z przykładu. W jego ścianie nawietrznej jest samo ciśnienie z zewnątrz.
 - **Niezależny rachunek** w Pythonie na 160 losowych halach: [weryfikacja/klimat](../weryfikacja/klimat/README.md).
 - **Własności**: wiatr z prawej to lustro wiatru z lewej, pasma pokrywają cały dach, ramy razem zbierają ciśnienie razy pole każdego pola, a reakcje ramy równoważą obciążenie w każdym schemacie.
+- **Od miejscowości do momentu**: sześć hal w sześciu miastach policzonych w Pythonie własną metodą elementów skończonych, z obwiednią 6.10a i 6.10b. Momenty w ryglu zgadzają się do 0,002%.
+- **Zmiany w dowolnej kolejności**: test na losowych ciągach zmian pilnuje, że dokument zostaje poprawny, a dwa śniegi ani dwa wiatry nie działają naraz.

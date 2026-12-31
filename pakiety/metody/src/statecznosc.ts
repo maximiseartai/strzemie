@@ -4,6 +4,7 @@ import { rozwiaz } from './metodaSil.ts';
 import { metodaPrzemieszczen, type MetodaPrzemieszczen, type PretMetody, type StanMetody } from './metodaPrzemieszczen.ts';
 import { funkcjePreta, type FunkcjaPreta } from './pretSciskany.ts';
 import { mnoznikiPrzyczyn } from './zadanie.ts';
+import { czteryCyfry } from './zapis.ts';
 
 export interface PretStatecznosci extends Pick<PretMetody, 'nr' | 'id' | 'konce' | 'L' | 'EI' | 'typ'> {
   krotnoscP: number;
@@ -205,7 +206,7 @@ export function statecznosc(zadany: Uklad): WynikStatecznosci {
   const lambda2 = lambda2Krytyczne(dane);
   const mnoznikKrytyczny = lambda2 * metoda.EI;
 
-  if (Math.abs(mnoznikKrytyczny / dokladnie.mnoznik - 1) > ROZBIEZNOSC) return { ok: false, powod: `Wzory z zajęć nie obejmują tej konstrukcji, bo siła w pręcie zmienia się po długości albo na końcu stoi wspornik z kilku prętów. Dokładny rachunek daje wyboczenie przy obciążeniu ${dokladnie.mnoznik.toPrecision(4).replace('.', ',')} razy większym.` };
+  if (Math.abs(mnoznikKrytyczny / dokladnie.mnoznik - 1) > ROZBIEZNOSC) return { ok: false, powod: `Wzory z zajęć nie obejmują tej konstrukcji, bo siła w pręcie zmienia się po długości albo na końcu stoi wspornik z kilku prętów. Dokładny rachunek daje wyboczenie przy obciążeniu ${czteryCyfry(dokladnie.mnoznik)} razy większym.` };
 
   const ujemnych = (l2: number) => ujemneNaPrzekatnej(macierzStatecznosci(dane, l2));
   const ruszajaSieWezly = n > 0 && ujemnych(lambda2 * (1 + 1e-7)) > ujemnych(lambda2 * (1 - 1e-7));

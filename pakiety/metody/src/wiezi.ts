@@ -1,6 +1,6 @@
 /** Więzi, które w metodzie sił można zdjąć, i układy podstawowe, które z tego powstają. */
 import {
-  jestKratownica, policzBezOstrzezen, RUCHY, zdejmijWiez, type Policzony, type Uklad, type WiezUkladu, type WynikUkladu,
+  jestKratownica, policzBezOstrzezen, przegubNaKoncu, RUCHY, zdejmijWiez, type Policzony, type Uklad, type WiezUkladu, type WynikUkladu,
 } from '@strzemie/uklady';
 
 export const kluczWiezi = (w: WiezUkladu): string => (w.co === 'podpora' ? `${w.wezel}.${w.ruch}` : w.co === 'koniec' ? `${w.pret}.${w.koniec}.${w.ruch}` : `${w.lacznik}.${w.ruch}`);
@@ -25,7 +25,7 @@ export function wiezi(wynik: Policzony): WiezUkladu[] {
     const wezel = koniec === 'od' ? p.dane.od : p.dane.do;
     const reszta = model.prety.filter((q) => q !== p && [q.dane.od, q.dane.do].includes(wezel));
     // Na wolnym końcu i przy podporze, która nie trzyma obrotu, moment i tak jest zerem. Przegub między dwoma prętami wystarczy wstawić raz.
-    if (p.konce[koniec === 'od' ? 5 : 11] === 0 || reszta.length === 0) return [];
+    if (przegubNaKoncu(p, koniec) || reszta.length === 0) return [];
     if (reszta.length === 1 && reszta[0]!.nr < p.nr) return [];
     return [{ co: 'koniec', pret: p.dane.id, koniec, ruch: 'obrot' }];
   }));

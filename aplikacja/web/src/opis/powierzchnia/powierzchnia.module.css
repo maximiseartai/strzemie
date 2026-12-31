@@ -1,0 +1,31 @@
+.beton {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  stroke: var(--tekst-2);
+}
+.otwory {
+  fill: var(--tlo);
+  stroke: var(--tekst-2);
+}
+.izolinia {
+  fill: none;
+  stroke: var(--dane-3);
+}
+.izolinia[data-ujemna] {
+  stroke-dasharray: 5 4;
+}
+.izolinia[data-zero] {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.obok {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--o-3);
+}
+.obok figure,
+.rysunek {
+  margin: 0;
+}
+.obok figcaption,
+.rysunek figcaption {
+  color: var(--tekst-2);
+}

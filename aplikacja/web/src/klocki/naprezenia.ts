@@ -3,6 +3,7 @@ import {
   najwiekszaSigma, naprezenieHubera, naprezenieTreski, poleKlockow, przekrojKlockow, punktyDoSprawdzenia, skrajneSigma, wMaterial, wypadkoweTau, znajdzWymiar,
   type Klocek, type PrzekrojKlockow, type SilyKlockow, type XY,
 } from '@strzemie/silnik';
+import { pl } from '@strzemie/silnik/zapis';
 import type { Hipoteza, Material } from './stan.ts';
 import { mm, nazwaKlocka, nazwaProfilu, powieksz, profileOdNajmniejszego, wymiar, wymiaryDoZmiany, zmienKsztalt, zWymiarem, type KluczWymiaru } from './uklad.ts';
 
@@ -103,7 +104,7 @@ export function dobierz(klocki: readonly Klocek[], szukana: Szukana, sily: SilyK
   return { klocki: z(pelne), zdanie: `Potrzeba ${mm(dokladnie)} mm, więc wpisane jest ${mm(pelne)} mm.` };
 }
 
-const mnoznik = (v: number): string => v.toFixed(3).replace('.', ',');
+const mnoznik = (v: number): string => pl(v, 3);
 
 const wytrzyma = (klocki: readonly Klocek[], sily: SilyKlockow, f: number): boolean => {
   const p = przekrojKlockow(klocki);

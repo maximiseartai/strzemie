@@ -9,6 +9,7 @@ import { zaokraglijX } from '../model.ts';
 import { RODZAJE_PODPOR, sztywnosc, type Podpora, type PrzegubBelki } from '../podpory.ts';
 import type { Projekt } from '../schemat.ts';
 import { podporaWBok, type Plaszczyzna } from '../przekroj/kierunek.ts';
+import { plKrotko } from '../zapis.ts';
 
 type Belka = Pick<Projekt['belka'], 'dlugosc' | 'podpory' | 'przeguby'>;
 
@@ -173,7 +174,7 @@ export interface UkladZmienny {
   poprawki: ZmianaUkladu[][];
 }
 
-const m = (v: number): string => String(Math.round(v * 1000) / 1000).replace('.', ',');
+const m = (v: number): string => plKrotko(v, 3);
 const GDZIE: Record<Plaszczyzna, string> = { pion: 'w pionie', bok: 'w bok' };
 /** Tyle podpór przyjmuje projekt. */
 const NAJWIECEJ_PODPOR = 8;

@@ -12,6 +12,7 @@ import { CIEZAR, odlegloscOdcinkow, type Kratownica, type ObciazenieTarczy, type
 import { krawedzieKsztaltu, naKrawedzi, wBetonie, zakresNaKrawedzi, type Krawedz } from '../siatka/index.ts';
 import { kierunek } from '../tarcza.ts';
 import { wytrzymalosci } from '../zbrojenie.ts';
+import { pl as plWspolne, tex as texWspolny } from '@strzemie/silnik/zapis';
 
 export type RodzajWezla = 'CCC' | 'CCT' | 'CTT';
 
@@ -354,7 +355,7 @@ function obwiednia(g: Szkielet, kombinacje: readonly (readonly number[])[], pole
 
   // --- Co jest nie tak ---
   const uwagi: Uwaga[] = stan.braki.map((tresc) => ({ poziom: 'blad', pole: 'kratownica', tresc }));
-  const pl = (v: number) => String(Math.round(Math.abs(v))).replace('.', ',');
+  const pl = (v: number) => plWspolne(Math.abs(v));
   for (const i of stan.chwiejne) {
     const v = stan.wezly[i]!.brakuje;
     const prog = (NIEZROWNOWAZONA * stan.calosc) / 2;
@@ -431,7 +432,7 @@ export function wScianie(p: Tarcza, krawedzie: readonly Krawedz[], a: Punkt, b: 
   });
 }
 
-const tex = (v: number, miejsca = 0): string => v.toFixed(miejsca).replace('.', '{,}');
+const tex = (v: number, miejsca = 0): string => texWspolny(v, miejsca);
 
 /** Trzy sprawdzenia, które decydują: najmocniejszy ściąg, najbardziej wytężony węzeł i najbardziej wytężony krzyżulec. */
 function krokiKratownicy(p: Tarcza, prety: readonly PretKratownicy[], wezly: readonly WezelPoliczony[]): Krok[] {

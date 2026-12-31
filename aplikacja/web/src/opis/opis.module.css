@@ -83,3 +83,7 @@
   margin: 0;
   padding-left: var(--o-3);
 }
+
+.krzywa figcaption {
+  color: var(--tekst-2);
+}
