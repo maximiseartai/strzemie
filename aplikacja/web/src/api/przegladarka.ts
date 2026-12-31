@@ -2,9 +2,9 @@
 import type { Json } from '@strzemie/edycja/json';
 import { slowa } from '@strzemie/edycja/slowa';
 import { idTakzeBezHttps } from './nowe-id.ts';
-import { dopiszRownowazna, ocenZapis, polaczPochodzenie, taSamaTresc, type Pochodzenie } from '@strzemie/dokumenty';
+import { dopiszRownowazna, ocenZapis, zPochodzenieAlboBrak, polaczPochodzenie, taSamaTresc, type Pochodzenie } from '@strzemie/dokumenty';
 import type { Tresc } from '../stan/dokument.ts';
-import { sprawdzTresc, type Magazyn, type Odpowiedz, type WpisListy, type ZapisanyProjekt } from './klient.ts';
+import { sprawdzTresc, type Magazyn, type Odpowiedz, type WpisZOdmiana, type ZapisanyProjekt } from './klient.ts';
 
 const BELKI = 'belki';
 const SZUFLADY = 'szuflady';
@@ -66,28 +66,35 @@ async function wykonaj<T>(sklad: string, tryb: IDBTransactionMode, praca: Praca<
 
 // ---------------------------------------------------------------- belki
 
-type Rekord = Omit<ZapisanyProjekt, 'projekt'> & { projekt: Json; pochodzenie?: Pochodzenie };
+type Rekord = Omit<ZapisanyProjekt, 'projekt' | 'odmiana'> & { projekt: Json; pochodzenie?: Pochodzenie };
 
 const wpis = ({ id, nazwa, rewizja, zmieniono }: Rekord) => ({ id, nazwa, rewizja, zmieniono });
+
+const zOdmiana = (r: Rekord): WpisZOdmiana => {
+  const p = zPochodzenieAlboBrak.parse(r.pochodzenie);
+
+  return { ...wpis(r), ...(p && { odmiana: p.odmiana }) };
+};
 
 /** Zapis mógł zostawić nowszy program w innej karcie albo ktoś zmienił go ręcznie. Nieczytelnego nie kasujemy ani nie nadpisujemy. */
 function odczytany(r: Rekord): { stan: 'ok'; dane: ZapisanyProjekt } | { stan: 'odmowa'; tresc: string } {
   const wynik = sprawdzTresc(r.projekt);
   return wynik.ok
-    ? { stan: 'ok', dane: { ...wpis(r), projekt: wynik.tresc } }
+    ? { stan: 'ok', dane: { ...zOdmiana(r), projekt: wynik.tresc } }
     : { stan: 'odmowa', tresc: `${slowa(r.projekt).uszkodzony} albo pochodzi z nowszej wersji programu. ${wynik.powod}` };
 }
 
-async function wobecZapisanego(s: IDBObjectStore, stary: Rekord, rewizja: number | null, projekt: Tresc, nowe?: Pochodzenie): Promise<Odpowiedz<WpisListy>> {
-  const ocena = ocenZapis({ rewizja: stary.rewizja, pochodzenie: stary.pochodzenie ?? null }, { rewizja, pochodzenie: nowe ?? null });
+async function wobecZapisanego(s: IDBObjectStore, stary: Rekord, rewizja: number | null, projekt: Tresc, nowe?: Pochodzenie): Promise<Odpowiedz<WpisZOdmiana>> {
+  const stare = zPochodzenieAlboBrak.parse(stary.pochodzenie);
+  const ocena = ocenZapis({ rewizja: stary.rewizja, pochodzenie: stare }, { rewizja, pochodzenie: nowe ?? null });
 
-  if (ocena === 'jestJuzZapisana') return { stan: 'ok', dane: wpis(stary) };
+  if (ocena === 'jestJuzZapisana') return { stan: 'ok', dane: zOdmiana(stary) };
 
   if (ocena === 'zapisz') {
-    const r: Rekord = { id: stary.id, nazwa: projekt.nazwa, rewizja: stary.rewizja + 1, zmieniono: new Date().toISOString(), projekt, ...(nowe && { pochodzenie: polaczPochodzenie(stary.pochodzenie ?? null, nowe) }) };
+    const r: Rekord = { id: stary.id, nazwa: projekt.nazwa, rewizja: stary.rewizja + 1, zmieniono: new Date().toISOString(), projekt, ...(nowe && { pochodzenie: polaczPochodzenie(stare, nowe) }) };
     await wynik(s.put(r));
 
-    return { stan: 'ok', dane: wpis(r) };
+    return { stan: 'ok', dane: zOdmiana(r) };
   }
 
   const nowszy = odczytany(stary);
@@ -95,9 +102,9 @@ async function wobecZapisanego(s: IDBObjectStore, stary: Rekord, rewizja: number
   if (nowszy.stan !== 'ok') return nowszy;
 
   if (ocena === 'konflikt' && taSamaTresc(nowszy.dane.projekt, projekt)) {
-    if (stary.pochodzenie && nowe) await wynik(s.put({ ...stary, pochodzenie: dopiszRownowazna(stary.pochodzenie, nowe) }));
+    if (stare && nowe) await wynik(s.put({ ...stary, pochodzenie: dopiszRownowazna(stare, nowe) }));
 
-    return { stan: 'ok', dane: wpis(stary) };
+    return { stan: 'ok', dane: zOdmiana(stary) };
   }
 
   return { stan: ocena, aktualny: nowszy.dane };
@@ -121,7 +128,8 @@ export const przegladarka: Magazyn = {
     if (jest) return wobecZapisanego(s, jest, null, projekt, pochodzenie);
     const r: Rekord = { id, nazwa: projekt.nazwa, rewizja: 1, zmieniono: new Date().toISOString(), projekt, ...(pochodzenie && { pochodzenie }) };
     await wynik(s.add(r));
-    return { stan: 'ok', dane: wpis(r) };
+
+    return { stan: 'ok', dane: zOdmiana(r) };
   }),
   zapisz: (id, rewizja, projekt, pochodzenie) => wykonaj(BELKI, 'readwrite', async (s) => {
     const stary = await wynik<Rekord | undefined>(s.get(id));

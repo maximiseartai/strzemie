@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { Client as KlientV1 } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport as HttpV1 } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { INSTRUKCJA, NARZEDZIA } from '@strzemie/narzedzia';
 import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
 import { PULS_CO_MS } from '../src/agent/index.ts';
@@ -57,6 +58,54 @@ describe.each(Object.entries(KLIENCI))('%s', (_nazwa, polacz) => {
       await k.close();
     });
   });
+});
+
+const zAdres = z.object({ port: z.number() });
+
+async function podsluchujacePosrednictwo() {
+  const uslyszalo: string[] = [];
+
+  const posrednik = createServer((q, r) => {
+    uslyszalo.push(`${q.url} ${JSON.stringify(q.headers)}`);
+    r.writeHead(502).end();
+  });
+
+  posrednik.on('connect', (q, gniazdo) => {
+    uslyszalo.push(`CONNECT ${q.url}`);
+    gniazdo.end('HTTP/1.1 502 Bad Gateway\r\n\r\n');
+  });
+  await new Promise<void>((ok) => { posrednik.listen(0, '127.0.0.1', ok); });
+  const { port } = zAdres.parse(posrednik.address());
+
+  return { uslyszalo, adres: `http://127.0.0.1:${port}`, zamknij: () => posrednik.close() };
+}
+
+describe('stdio w środowisku z proxy, jak w firmie i na uczelni', () => {
+  it.each([{ NODE_USE_ENV_PROXY: '1' }, { NODE_USE_ENV_PROXY: '1', NO_PROXY: 'uczelnia.example', no_proxy: 'uczelnia.example' }])('%o: token i belka nie idą przez proxy, a agent widzi okno', async (ustawienia) => {
+    const p = await wlaczony();
+    await udawaneOkno(p);
+    const proxy = await podsluchujacePosrednictwo();
+    const k = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p, { ...ustawienia, HTTP_PROXY: proxy.adres, http_proxy: proxy.adres, HTTPS_PROXY: proxy.adres });
+    const stan = await wolaj(k, 'stan');
+    expect(stan.dane.gdzie).toBe('w oknie Strzemienia');
+    expect(proxy.uslyszalo).toEqual([]);
+    await k.close();
+    proxy.zamknij();
+    await p.zamknij();
+    posprzataj(p);
+  });
+});
+
+it('klient MCP słyszy po polsku, co poprawić w zapytaniu', async () => {
+  const p = await wlaczony();
+  await udawaneOkno(p);
+  const k = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p);
+  const { blad, tekst } = await wolaj(k, 'policz', { pytanie: { o: 'sila' } });
+  expect(blad).toBe(true);
+  expect(tekst).toMatch(/pytanie\.o: ma tu być jedno z: warunki, /);
+  await k.close();
+  await p.zamknij();
+  posprzataj(p);
 });
 
 describe('stdio bez okna', () => {
@@ -167,7 +216,7 @@ describe('dwa programy na starym protokole naraz', () => {
       expect((await wolaj(k, 'zmien', { wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: h }] })).blad).toBe(false);
     }
 
-    expect(okno.tresc().agent?.map((z) => z.kto)).toEqual(['Codex', 'Cursor', 'Codex']);
+    expect(okno.tresc().agent?.map((wpis) => wpis.kto)).toEqual(['Codex', 'Cursor', 'Codex']);
     await Promise.all([codex.close(), cursor.close()]);
     await p.zamknij();
     posprzataj(p);

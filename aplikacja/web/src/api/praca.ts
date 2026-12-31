@@ -22,10 +22,10 @@ function kluczSesjiWSwoimStanie(): string {
   return `${stan} ${sesja}`;
 }
 
-export function wrocDoPracy(praca: Praca): void {
+export function wrocDoPracy(praca: Praca, tresc: Tresc = dokument().tresc): void {
   const klucz = kluczSesjiWSwoimStanie();
   prace.delete(klucz);
-  prace.set(klucz, { praca, tresc: dokument().tresc });
+  prace.set(klucz, { praca, tresc });
   const [najdawniejsza] = prace.keys();
 
   if (prace.size > OSTATNIE_PRACE && najdawniejsza !== undefined) prace.delete(najdawniejsza);
@@ -42,5 +42,32 @@ export function nowyNumerPoKazdejZmianie(): Praca {
 
   return praca;
 }
+
+interface NaLiscie {
+  readonly id: string;
+  readonly odmiana?: string | undefined;
+}
+
+export function zacznijOdTegoCoNaLiscie({ id, odmiana }: NaLiscie): void {
+  if (odmiana !== undefined) wrocDoPracy({ id, odmiana, przodkowie: [] });
+}
+
+export function zastepuje(odmiana: string | undefined): void {
+  const praca = nowyNumerPoKazdejZmianie();
+
+  if (odmiana !== undefined) wrocDoPracy({ ...praca, przodkowie: [...praca.przodkowie, odmiana].slice(-NAJWIECEJ_PRZODKOW) });
+}
+
+export function poZapisie(wyslana: string, naLiscie: string | undefined): void {
+  const praca = nowyNumerPoKazdejZmianie();
+
+  if (naLiscie === undefined) return;
+  const od = praca.odmiana === wyslana ? praca.przodkowie.length : Math.max(praca.przodkowie.indexOf(wyslana), 0);
+  wrocDoPracy({ ...praca, przodkowie: [...(naLiscie === wyslana ? [] : [naLiscie]), ...praca.przodkowie.slice(od)].slice(-NAJWIECEJ_PRZODKOW) });
+}
+
+const NAJDLUZSZE_ID = 64;
+
+export const toSamoIdWKazdejKarciePoUsunieciu = (usuniete: string): string => `od-nowa-${usuniete}`.slice(0, NAJDLUZSZE_ID);
 
 export const pracaNadKopia = (): Praca => ({ id: idTakzeBezHttps(), odmiana: idTakzeBezHttps(), przodkowie: [] });

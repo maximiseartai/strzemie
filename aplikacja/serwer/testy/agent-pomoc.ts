@@ -95,9 +95,9 @@ export const KLIENCI = {
 
       return k;
     },
-    stdio: async (p: Program) => {
+    stdio: async (p: Program, env: Readonly<Record<string, string>> = {}) => {
       const k = new KlientV2(JA, { versionNegotiation: { mode: 'auto' } });
-      await k.connect(new StdioV2(stdio(p)));
+      await k.connect(new StdioV2({ ...stdio(p), env: { ...env } }));
 
       return k;
     },

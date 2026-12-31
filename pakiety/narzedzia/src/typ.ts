@@ -1,7 +1,10 @@
 import { zPolaJson, type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { z } from 'zod';
 import type { Odpowiedz, Okno, Polecenie, Zlecajacy } from './okno.ts';
+import { mowPoPolsku } from './polskie-bledy.ts';
 import { cytat, razem, zdanie, type Zdanie } from './zdanie.ts';
+
+mowPoPolsku();
 
 export type Dostep = 'odczyt' | 'zapis' | 'otwarcie' | 'widok';
 
