@@ -117,7 +117,6 @@ export interface Bufor {
 }
 type Trojka = readonly [number, number, number];
 
-
 function pisz(miejsca: number[], kolory: number[]) {
   const w = (praca: Powierzchnia['praca'], q: Punkt, h: number): Trojka => { const v = wSwiat(praca, q, h); return [v.x, v.y, v.z]; };
   const trojkat = (a: Trojka, b: Trojka, c: Trojka, k: Barwa) => { miejsca.push(...a, ...b, ...c); kolory.push(...k, ...k, ...k); };

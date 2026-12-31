@@ -5,6 +5,7 @@
  * Reszta pól znaczy to samo co w `Projekt`. Obciążenia są na metr pasma, więc kN/m to tyle samo co kN/m² płyty, a siła skupiona to kN na metr
  * szerokości, na przykład ściana stojąca w poprzek pasma.
  */
+import { wGranicach } from '../dane/granice.ts';
 import { z } from 'zod';
 import { zPodpora } from '../podpory.ts';
 import { KLASY_TABLIC } from '../pozar/tablice.ts';
@@ -13,17 +14,15 @@ import { zProjekt } from '../schemat.ts';
 export const METODY_PLYTY = ['sprezysta', 'plastyczna'] as const;
 export type MetodaPlyty = (typeof METODY_PLYTY)[number];
 
-const dodatnia = z.number().positive();
-const nieujemna = z.number().nonnegative();
 
 export const zPretyPlyty = z.object({
   id: z.string().min(1).max(40),
   polozenie: z.enum(['dol', 'gora']),
-  srednica: dodatnia,
+  srednica: wGranicach('srednica'),
   /** W osiach, mm. */
-  rozstaw: dodatnia.min(40).max(1000),
-  odX: nieujemna,
-  doX: dodatnia,
+  rozstaw: wGranicach('rozstawWPlycie'),
+  odX: wGranicach('naBelce'),
+  doX: wGranicach('naBelce'),
 });
 
 /** Najwięcej podpór pasma. Belka ma ich do 8, ale płyta idzie przez wszystkie żebra hali. */
@@ -36,7 +35,7 @@ export const zPlyta = zProjekt.omit({ przekroj: true, pozar: true }).extend({
   odpornosc: z.literal(KLASY_TABLIC).optional(),
   metoda: z.enum(METODY_PLYTY).optional(),
   /** mm. */
-  grubosc: dodatnia,
+  grubosc: wGranicach('grubosc'),
   belka: belka.omit({ podpory: true, obrot: true, stezonaZBoku: true }).extend({ podpory: z.array(zPodpora).min(1).max(NAJWIECEJ_PODPOR_PLYTY) }),
   zbrojenie: z.object({
     /** Otulina nominalna prętów głównych, mm. Leżą bliżej krawędzi niż rozdzielcze. */

@@ -229,7 +229,7 @@ export class RuchKamery<O extends Okno = Okno> {
   }
 
   get czesc(): boolean {
-    return this.dokadZ > PRAWIE_CALA || this.dokadZ + this.trzymane.ln < ZA_MALA || !this.miesciSie;
+    return this.dokadZ > PRAWIE_CALA || this.dokadZ + this.trzymane.ln < ZA_MALA || !this.miesciSie();
   }
 
   get wPrzejsciu(): boolean {
@@ -243,7 +243,7 @@ export class RuchKamery<O extends Okno = Okno> {
     return Math.hypot(x, y) < PRAWIE_NA_MIEJSCU.px && Math.abs(ln) + doCelu < PRAWIE_NA_MIEJSCU.ln;
   }
 
-  get miesciSie(): boolean {
+  miesciSie(): boolean {
     if (this.trzymane === BEZ_ODCHYLKI || this.dokadZ > PRAWIE_CALA) return this.dokadZ <= PRAWIE_CALA;
     const { polowa, skala, pole } = this.calosc();
     const poPuszczeniuGumy = ogranicz(this.dokadZ, this.najdalej, 0);
@@ -455,7 +455,7 @@ export class RuchKamery<O extends Okno = Okno> {
   }
 
   private zmiescTrzymane(): void {
-    if (this.zapasDoRysowania !== null || this.dokadZ > PRAWIE_CALA || this.miesciSie) return;
+    if (this.zapasDoRysowania !== null || this.dokadZ > PRAWIE_CALA || this.miesciSie()) return;
     const { x, y, ln } = this.trzymane;
     let [wolno, zaDuzo] = [0, 1];
 
@@ -463,7 +463,7 @@ export class RuchKamery<O extends Okno = Okno> {
       const f = (wolno + zaDuzo) / 2;
       this.trzymane = { x: x * f, y: y * f, ln: ln * f };
 
-      if (this.miesciSie) wolno = f;
+      if (this.miesciSie()) wolno = f;
       else zaDuzo = f;
     }
 

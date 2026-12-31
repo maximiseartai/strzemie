@@ -42,7 +42,9 @@ export function odwrocWyboczenie(pretPrzy: (v: number) => PretPytania | null, wa
     return pret && zapas(pret, warunek);
   }, teraz);
 
-  return znaleziona && { ...znaleziona, pret: pretPrzy(znaleziona.wartosc)! };
+  const pret = znaleziona && pretPrzy(znaleziona.wartosc);
+
+  return pret && { ...znaleziona, pret };
 }
 
 const cyfry = (v: number): string => texKrotko(v, miejscaDlaCyfr(v, 4, 4));

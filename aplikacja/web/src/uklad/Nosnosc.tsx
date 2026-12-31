@@ -1,3 +1,4 @@
+import { zGranic } from '@strzemie/silnik';
 import { useDeferredValue, useMemo } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { NosnoscRamy } from '@strzemie/metody';
@@ -32,7 +33,7 @@ function NosnoscPrzekrojow({ momenty }: { momenty: readonly MomentPrzekroju[] })
       {momenty.some((m) => m.skad === 'profil') ? <Segmenty nazwa="Gatunek stali" wartosc={gatunek} opcje={OPCJE_GATUNKU} onZmiana={(gatunekProfili) => ustaw({ gatunekProfili })} /> : null}
       {momenty.map((m) => (
         <div key={m.przekroj}>
-          <PoleNarzedzia nazwa={m.nazwa} jednostka="kNm" wartosc={m.M} krok={5} min={0.1} max={100_000} miejsca={1} onZmiana={(M) => wpisz(m.przekroj, M)} />
+          <PoleNarzedzia nazwa={m.nazwa} jednostka="kNm" wartosc={m.M} krok={5} {...zGranic('nosnoscNaZginanie')} miejsca={1} onZmiana={(M) => wpisz(m.przekroj, M)} />
           <p className={css.dopisek}>{skadMoment(m)}</p>
         </div>
       ))}

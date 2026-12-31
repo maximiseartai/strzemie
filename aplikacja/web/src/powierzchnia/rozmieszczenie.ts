@@ -179,7 +179,6 @@ function obciazenia(p: Powierzchnia, k: Kamera, E: NaEkran, wysokosc: (q: Punkt)
       opis(o, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 12, 'middle', o.q, 'kN/m');
       return [{ id: o.id, pasmo: '', cienkie: '', grube: M(a) + L(b), groty: '', pole: wokol([a, b], 8) }];
     }
-    if (o.rodzaj !== 'powierzchniowe') return [];
     const obrys = o.obszar ?? p.obrys;
     const dol = obrys.map((q) => E(q, h));
     const gora = obrys.map((q) => E(q, h + NAD_PLYTA));

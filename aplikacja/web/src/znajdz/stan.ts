@@ -7,8 +7,6 @@ import { useProjekt } from '../stan/projekt.ts';
 
 export { BEZ_OGRANICZEN, CENY_PRZYKLADOWE, type Kryterium, type Ograniczenia, type Wskazany };
 
-
-
 interface Wpisane {
   L: number | null;
   g: number | null;
@@ -17,8 +15,6 @@ interface Wpisane {
   otulina: number | null;
 }
 const Z_BELKI: Wpisane = { L: null, g: null, q: null, kategoria: null, otulina: null };
-
-
 
 interface StanSzukania extends Wpisane {
   ograniczenia: Ograniczenia;

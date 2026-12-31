@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Krok, Sprawdzenie } from '@strzemie/silnik';
 import { wykorzystanie, zJednostka } from '../format.ts';
 import { useKroki } from '../obliczenia/kroki.ts';
-import { Tekst } from '../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from './TekstNaKartce.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { relacja, zapiszPare, zapiszWynik } from '../obliczenia/zapis.ts';
 import { Kawalki } from './Strony.tsx';
@@ -20,7 +20,7 @@ export function czesciWarunku(s: Sprawdzenie, [pierwszy, ...reszta]: readonly Kr
       {naglowek}
       <div className={css.poczatekSladu}>
         <p>
-          <strong>{para.wartosc} {relacja(s.wartosc, s.granica, s.warunek)} {para.granica}, {wykorzystanie(s.wytezenie)}{s.x === null ? '' : ` w x = ${zJednostka(s.x, 'polozenie')}`}.</strong> <Tekst>{s.opis}</Tekst>
+          <strong>{para.wartosc} {relacja(s.wartosc, s.granica, s.warunek)} {para.granica}, {wykorzystanie(s.wytezenie)}{s.x === null ? '' : ` w x = ${zJednostka(s.x, 'polozenie')}`}.</strong> <TekstNaKartce>{s.opis}</TekstNaKartce>
         </p>
         {pierwszy ? <KrokSladu k={pierwszy} /> : null}
       </div>
@@ -32,7 +32,7 @@ export function czesciWarunku(s: Sprawdzenie, [pierwszy, ...reszta]: readonly Kr
 export function KrokSladu({ k }: { k: Krok }) {
   return (
     <div className={css.krok} data-krok="">
-      <div><Tekst>{k.opis}</Tekst> <i>{k.punkt}</i></div>
+      <div><TekstNaKartce>{k.opis}</TekstNaKartce> <i>{k.punkt}</i></div>
       <div className={css.krokWynik}><Wzor tex={`${k.symbol} =`} /> <b>{zapiszWynik(k.wynik, k.jednostka)}</b></div>
       <div className={css.krokWzory}>
         <Wzor tex={k.wzor} className={css.wzor} />

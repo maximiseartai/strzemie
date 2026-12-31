@@ -1,7 +1,7 @@
 /** Obciążenie zebrane ze stropu: jeden wiersz na liście obciążeń, a po rozwinięciu warstwy, użytkowanie i rachunek. */
 import { memo, useState } from 'react';
 import { Calculator, Layers } from 'lucide-react';
-import { alfaA, powierzchniaStropu, zgodneZeStropem, type Obciazenie, type Projekt, type Strop } from '@strzemie/silnik';
+import { alfaA, powierzchniaStropu, zgodneZeStropem, type Obciazenie, type Projekt, type Strop, zGranic } from '@strzemie/silnik';
 import { LIMITY, MIN_ODCINEK_M, dodaj, edytuj, zmienRaz } from '../dane/edycja.ts';
 import { Element, Pole, Uwagi, Wiecej, Zaznacznik } from '../dane/pola.tsx';
 import css from '../dane/dane.module.css';
@@ -139,7 +139,7 @@ function Rzadsze({ strop, projekt, obciazenia, wybierz }: {
           <Pole nazwa="Koniec" jednostka="m" wartosc={o.x2} miejsca={2} krok={0.05} krokDuzy={0.5} min={o.x1 + MIN_ODCINEK_M} max={L} onZmiana={(x2) => wpisz('x2', { x2 })} />
         </>
       ) : null}
-      <Pole nazwa="Mimośród od osi" jednostka="mm" wartosc={o.mimosrod} miejsca={0} krok={10} min={-5000} max={5000} onZmiana={(mimosrod) => wpisz('mimosrod', { mimosrod })} />
+      <Pole nazwa="Mimośród od osi" jednostka="mm" wartosc={o.mimosrod} miejsca={0} krok={10} {...zGranic('mimosrod')} onZmiana={(mimosrod) => wpisz('mimosrod', { mimosrod })} />
       <Zaznacznik
         nazwa={dolnaPolka ? 'Leży na dolnej półce' : 'Wisi pod belką'} wartosc={o.poziom === 'dolna_polka'}
         onZmiana={(v) => zmienRaz(wszystkie({ poziom: v ? 'dolna_polka' : 'gora' }))}

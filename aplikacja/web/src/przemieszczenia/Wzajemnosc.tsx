@@ -18,7 +18,7 @@ import { Wybor } from '../ui/index.tsx';
 import { Arkusz, type Policzona, type PropsMetody } from './Arkusz.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { wezelWiezi } from './KrokKontroli.tsx';
-import { macierzTex, Szeroki, wektorTex } from './KrokiMacierzy.tsx';
+import { podatnosciTex, Szeroki, wektorTex } from './KrokiMacierzy.tsx';
 import { W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
 import { jestBelka, Plotno } from './Plotno.tsx';
@@ -230,7 +230,7 @@ function MetodaSilStanu({ stan, w, litery }: { stan: StanWzajemnosci; w: Wzajemn
   return (
     <>
       <Wzor tex={m.zdjete.map((q, i) => `X_{${i + 1}} = ${symbolWiezi(q, nazwa)}`).join(',\\qquad ')} />
-      <Szeroki opis="Równania kanoniczne" tex={`\\frac{1}{${litery}}\\,${macierzTex(m.delta.map((wiersz) => wiersz.map((v) => v * w.EI)), 1)}${wektorTex(m.X.map((_, i) => `X_{${i + 1}}`))} + \\frac{1}{${litery}}\\,${wektorTex(m.wolne.map((v) => v * w.EI))} = \\mathbf 0 \\;\\Rightarrow\\; ${wektorTex(m.X.map((_, i) => `X_{${i + 1}}`))} = ${wektorTex(m.X)}`} />
+      <Szeroki opis="Równania kanoniczne" tex={`\\frac{1}{${litery}}\\,${podatnosciTex(m.delta, w.EI)}${wektorTex(m.X.map((_, i) => `X_{${i + 1}}`))} + \\frac{1}{${litery}}\\,${wektorTex(m.wolne.map((v) => v * w.EI))} = \\mathbf 0 \\;\\Rightarrow\\; ${wektorTex(m.X.map((_, i) => `X_{${i + 1}}`))} = ${wektorTex(m.X)}`} />
     </>
   );
 }

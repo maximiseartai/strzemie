@@ -197,7 +197,7 @@ test.describe('belka w linku', () => {
     await expect(page.getByText('Jest niepełny albo uszkodzony. Skopiuj go jeszcze raz w całości.')).toBeVisible();
     await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
     await page.goto(await link(zla));
-    await expect(page.getByText('Brakujące lub błędne pola: przekroj.h.')).toBeVisible();
+    await expect(page.getByText(/^Wymiar przekroju: od 1 do 20\s000\smm\.$/)).toBeVisible();
     await page.goto(await link({ html: '<img src=x onerror=alert(1)>' }));
     await expect(page.getByText(/^Brakujące lub błędne pola: wersja, nazwa, belka i \d+ więcej\.$/)).toBeVisible();
     await page.reload();

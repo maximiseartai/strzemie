@@ -7,7 +7,7 @@ import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { PISMO, PISMO_TRESCI, szerokoscTekstu } from '../ui/etykiety.ts';
 import { NAKLADKA, PoleLiczbowe, Przycisk, Przyciski } from '../ui/index.tsx';
 import { bladZakresu, mozeDojsc, takSamoJak, zacznijZmieniac, zmienne, zmienParametr, zostawStala, type Zmienne } from '@strzemie/edycja/zadanie';
-import { wartosc, wartoscPola, zakresParametru, zJednostka } from './opis.ts';
+import { parametrZ, wartosc, wartoscPola, zakresParametru, zJednostka } from './opis.ts';
 import { Podpis, szerokoscNapisu } from './pola.tsx';
 import { Rysunek } from './Rysunek.tsx';
 import { zmienZadanie } from './stan.ts';
@@ -38,10 +38,10 @@ export function Dane({ zadanie, policzone }: { zadanie: Zadanie; policzone: { za
   );
 }
 
-function napisLiczby(pole: Pole, { wybor, wlasne }: Zmienne, { parametry }: Zadanie): string {
+function napisLiczby(pole: Pole, { wybor, wlasne }: Zmienne, zadanie: Zadanie): string {
   const symbol = wybor[pole.id];
   // Klasa betonu mówi sama za siebie, a liczba potrzebuje litery, którą student zobaczy na kartce.
-  if (symbol) return `${typeof pole.wartosc === 'number' ? `${symbol}: ` : ''}${zakresParametru(parametry[symbol]!)}`;
+  if (symbol) return `${typeof pole.wartosc === 'number' ? `${symbol}: ` : ''}${zakresParametru(parametrZ(zadanie, symbol))}`;
   const wlasny = pole.sciezki.map((s) => wlasne[s]).find((w) => w !== undefined);
   return wlasny === undefined ? wartoscPola(pole) : wartosc(wlasny).replace('=', '');
 }
@@ -58,7 +58,7 @@ function Liczba({ pole, z, zadanie }: { pole: Pole; z: Zmienne; zadanie: Zadanie
         <Popover.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} sideOffset={6} collisionPadding={8}>
           <Popover.Popup className={`${NAKLADKA.menu} ${css.okienko}`}>
             <Popover.Title className={css.tytulOkienka}>{pole.nazwa}</Popover.Title>
-            {symbol ? <Zakres key={symbol} symbol={symbol} parametr={zadanie.parametry[symbol]!} pole={pole} /> : null}
+            {symbol ? <Zakres key={symbol} symbol={symbol} parametr={parametrZ(zadanie, symbol)} pole={pole} /> : null}
             <Przyciski>
               {symbol ? takieSame(pole, z, zadanie).map((s) => <Przycisk key={s} znak={Equal} onClick={() => zmienZadanie((q) => takSamoJak(q, pole, s))}>Tak samo jak {s}</Przycisk>) : null}
               <Popover.Close render={<Przycisk znak={Lock} onClick={() => zmienZadanie((q) => zostawStala(q, pole))}>Zostaw {wartoscPola(pole)}</Przycisk>} />
@@ -142,8 +142,8 @@ function Przyklad({ zadanie, z: { wybor, pola }, w }: { zadanie: Zadanie; z: Zmi
   return (
     <div ref={ref}>
       <h3>Numer {w.numer}</h3>
-      <Rysunek projekt={w.dane} szerokosc={szerokosc} rozmiar="maly" opis={`Belka numer ${w.numer}: ${Object.entries(w.parametry).map(([s, v]) => `${s} = ${zJednostka(v, zadanie.parametry[s]!.jednostka)}`).join(', ')}`} szerokoscPodpisu={szerokoscPodpisu} podpis={(pole) => <Podpis pole={pole} nazwa="" symbol={pole ? wybor[pole.id] : undefined} />} />
-      {obok.length > 0 ? <p className={css.obokPrzykladu}>{obok.map(([s, v]) => (typeof v === 'string' ? v : `${s} = ${zJednostka(v, zadanie.parametry[s]!.jednostka)}`)).join(', ')}</p> : null}
+      <Rysunek projekt={w.dane} szerokosc={szerokosc} rozmiar="maly" opis={`Belka numer ${w.numer}: ${Object.entries(w.parametry).map(([s, v]) => `${s} = ${zJednostka(v, parametrZ(zadanie, s).jednostka)}`).join(', ')}`} szerokoscPodpisu={szerokoscPodpisu} podpis={(pole) => <Podpis pole={pole} nazwa="" symbol={pole ? wybor[pole.id] : undefined} />} />
+      {obok.length > 0 ? <p className={css.obokPrzykladu}>{obok.map(([s, v]) => (typeof v === 'string' ? v : `${s} = ${zJednostka(v, parametrZ(zadanie, s).jednostka)}`)).join(', ')}</p> : null}
     </div>
   );
 }

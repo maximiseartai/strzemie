@@ -61,7 +61,9 @@ export function WykresyKonstrukcji() {
 const konceNajwiekszego = (u: Uklad, id: string): ReadonlySet<string> => new Set(u.prety.flatMap((p) => (p.id === id ? [p.od, p.do] : [])));
 
 /** Największa rzędna, px. Moment ma większy rysunek, bo to o niego najczęściej chodzi. */
-const RZEDNA = { duza: 60, mala: 40, kratownicy: 14 } as const;
+const RZEDNA = { duza: 60, mala: 40, naWaskim: 30, kratownicy: 14 } as const;
+
+const SZEROKI_WYKRES_OD_PX = 544;
 
 function zLiczbamiNaRysunku(wykres: WykresNaPrecie, szer: number): WykresNaPrecie {
   return {
@@ -75,7 +77,7 @@ function zLiczbamiNaRysunku(wykres: WykresNaPrecie, szer: number): WykresNaPreci
 
 function Wykres({ u, w, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; id: Wielkosc; nazwa: string; jednostka: string }) {
   const [podlacz, { szer, wys }] = useRozmiar();
-  const rzedna = najwiekszaRzedna(u, id);
+  const rzedna = Math.min(najwiekszaRzedna(u, id), szer < SZEROKI_WYKRES_OD_PX ? RZEDNA.naWaskim : RZEDNA.duza);
   // Obciążenia i wymiary stoją na rysunku obok, tutaj zostaje konstrukcja i jeden wykres.
   const bez = useMemo((): Uklad => ({ ...u, obciazenia: [] }), [u]);
   const [az, el] = [useKamera((s) => s.az), useKamera((s) => s.el)];
@@ -106,7 +108,7 @@ function Wykres({ u, w, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; id: Wi
  return <line key={p.id} className={css.pret} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />; })}
             {r.podpory.map((p) => <g key={p.wezel} className={css.podpora} transform={p.transform}><path className={css.podloze} d={p.znak.podloze} /><path d={p.znak.kreski + p.znak.naBelce} /><path className={css.bryly} d={p.znak.bryly} /></g>)}
             {nazwy.map(({ wezel, x, y }) => <text key={wezel} className={cssRysunku.litera} data-nazwa={wezel} x={x} y={y}>{wezel}</text>)}
-            {k ? <Liczby u={u} k={k} w={w} wykresy={linie} m={swoje} wysokosc={rzedna} /> : null}
+            <Liczby u={u} k={k} w={w} wykresy={linie} m={swoje} wysokosc={rzedna} />
           </svg>
         ) : null}
         {k && swoje ? <DymekKombinacji u={u} k={k} w={w} m={swoje} wysokosc={rzedna} lewo={0} prawo={szer} /> : null}

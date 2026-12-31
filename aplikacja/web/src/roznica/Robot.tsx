@@ -15,6 +15,7 @@ import { opisRamy, SamaRama, UwagiRamy } from './RamaZPliku.tsx';
 import { Konstrukcja } from './Konstrukcja.tsx';
 import { Niezrozumiane } from './Tabela.tsx';
 import css from './roznica.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const RODZAJE: readonly IdOddzialywania[] = ['G', 'A', 'B', 'C', 'D', 'E', 'H', 'snieg', 'wiatr'];
 const OPCJE: { wartosc: WyborDzialania; etykieta: string }[] = [...RODZAJE.map((d) => ({ wartosc: d, etykieta: TABELA_ODDZIALYWAN[d].nazwa })), { wartosc: 'pomin', etykieta: 'Pomiń' }];
@@ -30,7 +31,7 @@ export default function Robot() {
         ref={wejscie} type="file" accept=".str,.rtd,.xlsx,text/plain" className="tylko-czytnik" tabIndex={-1} aria-label="Plik z Robota"
         onChange={(e) => { const [f] = e.target.files ?? []; if (f) void wczytajPlik(f); e.target.value = ''; }}
       />
-      <Przycisk znak={FileUp} wariant={plik || rama ? 'zwykly' : 'glowny'} onClick={() => wejscie.current!.click()}>{plik || rama ? 'Inny plik' : 'Wybierz plik'}</Przycisk>
+      <Przycisk znak={FileUp} wariant={plik || rama ? 'zwykly' : 'glowny'} onClick={() => wejscie.current?.click()}>{plik || rama ? 'Inny plik' : 'Wybierz plik'}</Przycisk>
     </>
   );
   if (!plik && rama) return <SamaRama rama={rama} wybierzPlik={wybierzPlik} />;
@@ -49,7 +50,7 @@ export default function Robot() {
     );
   }
   const { model, ciagi, nazwa } = plik;
-  const wybrany = ciagi[ciag]!;
+  const wybrany = wymagane(ciagi[ciag], 'wybrany ciąg prętów');
   const cala = wybrany.prety.length < model.prety.length ? rama : null;
   const doWyboru = model.przypadki.filter((c) => c.obciazenia.length > 0);
   const niewiadome = doWyboru.filter((c) => dzialania[c.nr] === 'nieWiem' && c.obciazenia.some((o) => o.rodzaj !== 'ciezar')).length;
@@ -96,7 +97,7 @@ export default function Robot() {
             <h2 className={css.podtytul}>Które pręty są belką?</h2>
             <ul className={css.powody}>
               {ciagi.slice(0, 8).map((c, i) => (
-                <li key={c.prety[0]!.nr}>
+                <li key={wymagane(c.prety[0], 'pręt ciągu').nr}>
                   <button type="button" className={css.powod} aria-pressed={i === ciag} onClick={() => useRobot.setState({ ciag: i })}>
                     <ZnakPodpor strokeWidth={KRESKA} />
                     <span><b>{`${c.prety.length === 1 ? 'Pręt' : 'Pręty'} ${c.prety.slice(0, 5).map((p) => p.nr).join(', ')}${c.prety.length > 5 ? ' i dalsze' : ''}`}</b><span>{`${zJednostka(c.dlugosc, 'polozenie')}, na wysokości ${zJednostka(c.poziom, 'polozenie')}`}</span></span>

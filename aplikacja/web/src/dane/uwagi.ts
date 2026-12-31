@@ -45,6 +45,7 @@ export function zaznaczeniePola(p: Projekt, pole: string): Zaznaczenie | null {
     case 'zbrojenie.prety': return element('prety', p.zbrojenie.prety[i]?.id);
     case 'zbrojenie.strzemiona': return element('strzemiona', p.zbrojenie.strzemiona[i]?.id);
     case 'obciazenia': return element('obciazenie', p.obciazenia[i]?.id);
+    case undefined:
     default: return null;
   }
 }

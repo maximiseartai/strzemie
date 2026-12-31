@@ -7,6 +7,7 @@ import { nosnoscBelki } from '../../silnik/src/sgn/sytuacje.ts';
 import { belkaNaPodporach, liniowe, sila } from '../../silnik/testy/pomoc.ts';
 import { losowyUklad as losowaBelka } from '../../silnik/testy/losowe-podpory.ts';
 import { belkaZUkladu, przypadkiElementu, ukladZBelki, wczytajDokument, zUklad } from '../src/index.ts';
+import { silyBezOdmowy } from './pomoc.ts';
 
 const przyklady = PRZYKLADY.map((p) => ({ nazwa: p.projekt.nazwa, projekt: zProjekt.parse(p.projekt) }));
 const losowe = Array.from({ length: 200 }, (_, i) => ({ nazwa: `losowa ${i + 1}`, projekt: zProjekt.parse(losowaBelka(i + 1)) }));
@@ -51,7 +52,7 @@ it('belka, która nie stoi, nie stoi też jako układ', () => {
     if (policzalne(projekt)) continue;
     lezace++;
     const u = ukladZBelki(projekt);
-    expect(() => przypadkiElementu(u, 'belka', zbudujModel(projekt)), nazwa).toThrow();
+    expect(przypadkiElementu(u, 'belka', zbudujModel(projekt)).ok, nazwa).toBe(false);
   }
   expect(lezace).toBeGreaterThan(10);
 });
@@ -61,7 +62,7 @@ describe.each([['przykłady', przyklady], ['losowe belki', losowe]] as const)('%
     const model = zbudujModel(projekt);
     const w = przypadkiPodstawowe(model);
     if (!w.ok) throw new Error();
-    return { nazwa, projekt, model, belki: w.wartosc, ukladu: przypadkiElementu(ukladZBelki(projekt), 'belka', model) };
+    return { nazwa, projekt, model, belki: w.wartosc, ukladu: silyBezOdmowy(ukladZBelki(projekt), 'belka', model) };
   });
   const teraz = (p: readonly Przypadek[]) => zlozStan(p, p.map((q) => (q.zwrot === -1 ? 0 : 1)));
 

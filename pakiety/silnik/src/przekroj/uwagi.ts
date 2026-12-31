@@ -1,4 +1,5 @@
 /** Czego przy danym kształcie program nie liczy albo o czym trzeba wiedzieć, żeby dobrze odczytać wynik. */
+import { element } from '../krotki.ts';
 import type { Model } from '../model.ts';
 import { odlegloscOsiPretow } from '../sgn/skrecanie.ts';
 import { pl, stezonaZBoku } from '../sgn/wspolne.ts';
@@ -15,7 +16,7 @@ export function uwagiKsztaltu(model: Model, { Tmin, Tmax }: Obwiednia, { TRdc }:
   const p = projekt.przekroj;
   const uwagi: Uwaga[] = [];
   const dodaj = (poziom: Uwaga['poziom'], pole: string, tresc: string) => uwagi.push({ poziom, pole, tresc });
-  const T = Tmax.reduce((m, t, i) => Math.max(m, t, -Tmin[i]!), 0);
+  const T = Tmax.reduce((m, t, i) => Math.max(m, t, -element(Tmin, i)), 0);
   const skreca = T > 1e-6;
 
   if (p.ksztalt === 'katowy') {

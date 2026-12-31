@@ -224,7 +224,7 @@ describe('ataki', () => {
   });
   it('dziennik nie zawiera tokenu ani treści dokumentu', async () => {
     const wiersze: string[] = [];
-    const szpieg = vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => { wiersze.push(a.map(String).join(' ')); });
+    const szpieg = vi.spyOn(process.stderr, 'write').mockImplementation((wiersz) => wiersze.push(String(wiersz)) > 0);
     await wyslij({}, '{"zepsuty');
     await wyslij({}, JSON.stringify({ kto: 'x', polecenie: { co: 'zapisz', wersja: 'a.1', tresc: { nazwa: 'Tajna belka' }, opis: 'x' } }), '/okno');
     szpieg.mockRestore();

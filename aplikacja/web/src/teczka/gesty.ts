@@ -94,6 +94,7 @@ function zacznij(cel: Element | null, gdzie: Px, e: PointerEvent): Gest {
       break;
     }
     case 'reakcja': return { co: 'reakcja', z: { element: chwyt['element']!, nr: Number(chwyt['nr']), podpora: chwyt['podpora']! } };
+    case undefined:
     default:
   }
   return { co: 'obraz', trzyma: ekran!.rzut ? 'przesuniecie' : 'obrot' };
@@ -166,7 +167,8 @@ function rusz(e: PointerEvent): void {
       break;
     }
     case 'reakcja': ustaw({ przenoszona: { z: gest.z, kursor: gdzie, cel: celReakcji(gest.z, gdzie) } }); break;
-    default:
+    case 'obraz':
+    case 'wymiar': break;
   }
 }
 

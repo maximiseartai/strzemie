@@ -3,7 +3,7 @@
  */
 import { create } from 'zustand';
 import { zPrzekrojZKlockow, type Klocek, type PrzekrojZKlockow as Przekroj, type SilyKlockow } from '@strzemie/silnik';
-import { odczytajJson } from '@strzemie/silnik/granica';
+import { doPamieci, jsonZPamieci } from '../stan/pamiec-przegladarki.ts';
 import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { GOTOWE } from './uklad.ts';
 
@@ -45,31 +45,15 @@ const LIMIT_HISTORII = 200;
 const KLUCZ = 'strzemie-przekroj';
 
 const poczatkowy = (): Przekroj => ({
-  klocki: GOTOWE[0]!.klocki(), sily: { N: 0, M: 2, Mbok: 0, V: 5, Vbok: 0 }, material: MATERIALY.stal, punkty: null, proba: null,
+  klocki: GOTOWE[0].klocki(), sily: { N: 0, M: 2, Mbok: 0, V: 5, Vbok: 0 }, material: MATERIALY.stal, punkty: null, proba: null,
 });
 
-/** Uszkodzony zapis i brak dostępu do pamięci dają przekrój początkowy. */
-function zapamietany(): Przekroj {
-  try {
-    const wynik = odczytajJson(zPrzekrojZKlockow, globalThis.localStorage.getItem(KLUCZ) ?? 'null');
-
-    return wynik.ok ? wynik.dane : poczatkowy();
-  } catch {
-    return poczatkowy();
-  }
-}
 
 export const useKlocki = create<StanKlockow>(() => ({
-  przekroj: zapamietany(), przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber', pret: null, odlozone: null,
+  przekroj: jsonZPamieci(KLUCZ, zPrzekrojZKlockow) ?? poczatkowy(), przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber', pret: null, odlozone: null,
 }));
 
-const zapis = zapisPoCiszy<Przekroj>((przekroj) => {
-  try {
-    globalThis.localStorage?.setItem(KLUCZ, JSON.stringify(przekroj));
-  } catch {
-    // Pełna albo zablokowana pamięć przeglądarki. Przekrój dalej działa, tylko nie przetrwa zamknięcia karty.
-  }
-}, 300);
+const zapis = zapisPoCiszy<Przekroj>((przekroj) => void doPamieci(KLUCZ, JSON.stringify(przekroj)), 300);
 
 useKlocki.subscribe((s, poprzedni) => {
   if (s.przekroj !== poprzedni.przekroj && !s.pret && !poprzedni.pret) zapis.zaplanuj(s.przekroj);

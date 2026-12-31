@@ -31,7 +31,7 @@ let slucha = false;
 const czekaja: Wiadomosc[] = [];
 
 app.setPath('userData', dane);
-if (W_TLE) app.setActivationPolicy?.('prohibited');
+if (W_TLE && process.platform === 'darwin') app.setActivationPolicy('prohibited');
 // Bez karty graficznej, na przykład w maszynie wirtualnej, bryłę policzy procesor. Chromium boi się tego przy obcych stronach, a tu jest tylko nasza.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 app.commandLine.appendSwitch('lang', 'pl');
@@ -141,7 +141,8 @@ async function pytajOSerwer(): Promise<boolean> {
         case 'odNowa':
         case 'ponow':
           break;
-        default:
+        case 'zamknij':
+        case undefined:
           app.quit();
           return false;
       }

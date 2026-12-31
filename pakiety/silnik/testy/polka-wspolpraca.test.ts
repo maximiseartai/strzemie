@@ -88,7 +88,7 @@ describe('szerokość współpracująca', () => {
       const zwezona = a.model.sekcje.some((s) => s.zwezone);
       zwezonych += Number(zwezona);
       if (!zwezona) {
-        const bezMinimum = (w: typeof a) => (w.ok ? w.analiza.sprawdzenia.filter((q) => !MINIMUM.includes(q.id)) : []);
+        const bezMinimum = ({ analiza }: typeof a) => analiza.sprawdzenia.filter((q) => !MINIMUM.includes(q.id));
         expect(bezMinimum(a), `belka ${k}`).toEqual(bezMinimum(b));
       }
       if (zwezona) for (const strona of ['MRdDol', 'MRdGora'] as const) {

@@ -65,27 +65,27 @@ describe('przyklejanie', () => {
   const luzny: Klocek = { ...doloz([], prostokat(50, 80), false, null), id: 'x' };
   it('z bliska krawędź trafia dokładnie w krawędź, a z daleka staje na milimetrze', () => {
     // Prostokąt 50 × 80 zaczyna w (0, 0), a spód blachy leży na 200.
-    const blisko = przyklej(luzny, [plyta], 3.3, 117.4, 5);
+    const blisko = przyklej(luzny, [plyta], { x: 3.3, y: 117.4 }, 5);
     expect(ramki([blisko.klocek])).toEqual([[0, 120, 50, 200]]);
     expect(blisko.prowadnice.map((p) => `${p.os}${p.w}`).sort()).toEqual(['x0', 'y200']);
-    const daleko = przyklej(luzny, [plyta], 30.3, 60.4, 5);
+    const daleko = przyklej(luzny, [plyta], { x: 30.3, y: 60.4 }, 5);
     expect(ramki([daleko.klocek])).toEqual([[30, 60, 80, 140]]);
     expect(daleko.prowadnice).toEqual([]);
   });
   it('kątownik przykleja się grzbietem do środnika dwuteownika i środkiem ciężkości do jego osi', () => {
     const i: Klocek = { id: 'i', ksztalt: { rodzaj: 'profil', nazwa: 'IPE 200', polowa: false }, x: 0, y: 0, obrot: 0, odbity: false, odjety: false };
     const l: Klocek = { id: 'l', ksztalt: { rodzaj: 'profil', nazwa: 'L 90x60x8', polowa: false }, x: 200, y: 0, obrot: 0, odbity: false, odjety: false };
-    const { klocek } = przyklej(l, [i], -200 + 30 + 2.8 + 0.6, 14, 2);
+    const { klocek } = przyklej(l, [i], { x: -200 + 30 + 2.8 + 0.6, y: 14 }, 2);
     expect(ramkaKlocka(klocek).x0).toBeCloseTo(2.8, 6);
     expect(przekrojKlockow([klocek])!.y).toBeCloseTo(0, 6);
   });
   it('z klawiszem Alt nie przykleja', () => {
-    expect(ramki([przyklej(luzny, [plyta], 0.34, 119.6, 0).klocek])).toEqual([[0.3, 119.6, 50.3, 199.6]]);
+    expect(ramki([przyklej(luzny, [plyta], { x: 0.34, y: 119.6 }, 0).klocek])).toEqual([[0.3, 119.6, 50.3, 199.6]]);
   });
   it('wymiar zatrzymuje się na cudzej krawędzi', () => {
     // Prawa krawędź na 197, a blacha kończy się na 200. Klocek rośnie w obie strony, więc szerokość zmienia się dwa razy szybciej.
-    expect(przyklejonyWymiar(94, 197, 0.5, 'x', [plyta], 5)).toBe(100);
-    expect(przyklejonyWymiar(94.3, 170, 1, 'x', [plyta], 5)).toBe(94);
+    expect(przyklejonyWymiar({ wartosc: 94, krawedz: 197, znak: 0.5, os: 'x' }, [plyta], 5)).toBe(100);
+    expect(przyklejonyWymiar({ wartosc: 94.3, krawedz: 170, znak: 1, os: 'x' }, [plyta], 5)).toBe(94);
   });
 });
 

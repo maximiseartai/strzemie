@@ -6,12 +6,12 @@
  */
 import { create } from 'zustand';
 import { trafienie, trzyma, zamocowana, type Mechanizm, type Model, type Proba, type Projekt } from '@strzemie/silnik';
-import { odczytaj } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import { zJednostka } from '../format.ts';
 import { podwazaReszte } from '../powloka/werdykt.ts';
 import { analizaProjektu } from './analiza.ts';
 import { zapytajONosnosc, zbadaj, type Badanie } from './liczydlo.ts';
+import { zPamieci } from './pamiec-przegladarki.ts';
 import { KROTKIE_DOJSCIE, trzyChwile, utworzPokaz, type Pokaz } from './pokaz.ts';
 import { useProjekt } from './projekt.ts';
 import { doProby } from './uklad.ts';
@@ -36,13 +36,8 @@ export const mniejRuchu = (): boolean => window.matchMedia('(prefers-reduced-mot
 
 /** Kto raz pominął pytanie, następnym razem od razu widzi pęknięcie. Wraca do pytań przyciskiem „Zgadnij”. */
 const KLUCZ = 'strzemie-bez-pytan';
-const bezPytan = (): boolean => {
-  try {
-    return odczytaj(z.string(), localStorage.getItem(KLUCZ)).ok;
-  } catch {
-    return false;
-  }
-};
+const bezPytan = (): boolean => zPamieci(KLUCZ, z.string()) !== null;
+
 function zapamietajBezPytan(tak: boolean): void {
   try {
     if (tak) localStorage.setItem(KLUCZ, '1');

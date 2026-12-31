@@ -14,7 +14,7 @@ test('wykaz stali ma masę z silnika, a pobrany DXF to jego rysunek', async ({ p
   await expect(wiersze).toHaveCount(wykaz.pozycje.length + 1);
   for (const [i, p] of wykaz.pozycje.entries()) await expect(wiersze.nth(i + 1).getByRole('cell').last()).toHaveText(pl(p.masa, 1));
   const pobieranie = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Pobierz DXF' }).click();
+  await page.getByRole('button', { name: 'DXF, pobierz plik' }).click();
   const plik = await pobieranie;
   expect(plik.suggestedFilename()).toBe('Belka stropowa.dxf');
   expect(await readFile(await plik.path(), 'utf8')).toBe(rysunekDxf(STARTOWA, policz(STARTOWA)));

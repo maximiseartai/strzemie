@@ -12,7 +12,7 @@ export const boki = (dol: number, srednica: number, bok = 0, gora = dol): PretyS
 export const zbrojenie = (prety: PretySlupa, otulina: number, srednica = 8): ZbrojenieSlupa => ({ otulina, prety, strzemiona: { srednica, rozstaw: 175, rozstawPrzyKoncach: 175, spinki: true } });
 
 export const zestaw = (N: number, pion: readonly [number, number] = [0, 0], bok: readonly [number, number] = [0, 0], reszta: Partial<ZestawSil> = {}): ZestawSil => ({
-  id: 'z', nazwa: 'Zestaw', sytuacja: 'trwala', N, pion: { poczatek: pion[0], koniec: pion[1], miedzy: null }, bok: { poczatek: bok[0], koniec: bok[1], miedzy: null }, prawieStale: null, ...reszta,
+  id: 'z', nazwa: 'Zestaw', sytuacja: 'trwala', N, T: 0, pion: { poczatek: pion[0], koniec: pion[1], miedzy: null }, bok: { poczatek: bok[0], koniec: bok[1], miedzy: null }, prawieStale: null, ...reszta,
 });
 
 interface Skrot {

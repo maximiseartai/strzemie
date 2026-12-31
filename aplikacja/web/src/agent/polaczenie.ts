@@ -1,6 +1,7 @@
 import { czekaNaCzlowieka, zZdarzenieOkna, zZgloszoneOkno, type Odpowiedz, type ZlecenieOkna } from '@strzemie/narzedzia/okno';
 import { zdanie } from '@strzemie/narzedzia/zdanie';
 import { odczytaj, odczytajJson, pewne } from '@strzemie/silnik/granica';
+import { bladDoKonsoli } from '../dziennik.ts';
 import { dokument } from '../stan/dokument.ts';
 import { ustawIdOkna, wykonaj } from './okno.ts';
 
@@ -67,8 +68,8 @@ export async function polacz(): Promise<void> {
 }
 
 async function obsluz(klucz: string, { nr, ...zlecenie }: ZlecenieOkna): Promise<void> {
-  const odpowiedz = await wykonaj(zlecenie).catch((cause: unknown): Odpowiedz => {
-    console.error(cause);
+  const odpowiedz = await wykonaj(zlecenie).catch((cause: Error): Odpowiedz => {
+    bladDoKonsoli(cause);
 
     return { stan: 'odmowa', powod: zdanie`Strzemię nie wykonało polecenia z własnej winy. Szczegóły są w konsoli przeglądarki.` };
   });

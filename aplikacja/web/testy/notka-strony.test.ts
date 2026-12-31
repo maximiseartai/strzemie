@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { porcjeNaKartke, rozlozNaStrony, type ZmierzonaSekcja } from '../src/notka/strony.ts';
+import { razemZPodwierszem, rozlozNaStrony, type ZmierzonaSekcja } from '../src/notka/strony.ts';
 
 const sekcja = (klucz: string, kawalki: number[], reszta: Partial<ZmierzonaSekcja> = {}): ZmierzonaSekcja => ({ klucz, tytul: 30, kawalki, odNowejStrony: false, ...reszta });
 
@@ -65,8 +65,9 @@ describe('podział notki na kartki', () => {
   });
 });
 
-it('porcje wierszy o różnej wysokości mieszczą się na kartce, a zbyt wysoki wiersz stoi sam', () => {
-  // 30 + 40 + 30 = 100 wypełnia kartkę dokładnie, 120 się na niej nie mieści.
-  expect(porcjeNaKartke([30, 40, 30, 10, 120, 50], (h) => h, 100)).toEqual([[30, 40, 30], [10], [120], [50]]);
-  expect(porcjeNaKartke([], () => 1, 100)).toEqual([]);
+it('rada pod warunkiem dzieli się na kartki razem z nim, a nie osobno', () => {
+  const [wiersz, rada] = [{ wysokosc: 30, podWierszem: false }, { wysokosc: 20, podWierszem: true }];
+
+  expect(razemZPodwierszem([wiersz, wiersz, rada, wiersz])).toEqual([30, 50, 30]);
+  expect(razemZPodwierszem([])).toEqual([]);
 });

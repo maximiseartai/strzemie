@@ -29,7 +29,7 @@ interface Srodek {
 function srodek(p: Plyta): Srodek {
   const w = policz(p);
 
-  if (!w.ok || w.praca !== 'plyta') throw new Error('Płyta się nie policzyła.');
+  if (!w.ok) throw new Error('Płyta się nie policzyła.');
 
   const stan = stanPlyty(w, [1]);
   const v = wPunkciePlyty(w, stan, { x: 0.01, y: 0.01 })!;

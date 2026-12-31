@@ -1,3 +1,4 @@
+import { kolejnePary } from '../krotki.ts';
 import type { Projekt } from '../schemat.ts';
 import { tex, texKrotko as t } from '../sgn/wspolne.ts';
 import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
@@ -36,16 +37,16 @@ function miejsca(projekt: Pick<Projekt, 'belka' | 'przekroj'>): Miejsce[] {
 
   const przesla = czesci.map((r, i): Miejsce => {
     const l = r.doX - r.odX;
-    const zPodporami = podporaW(r.odX) && podporaW(r.doX);
+    const [lewa, prawa] = [podporaW(r.odX), podporaW(r.doX)];
     const ulamek = r.przeslo / l;
 
-    return { nazwa: zPodporami ? `Przęsło ${podporaW(r.odX)!.id}${podporaW(r.doX)!.id}` : `Wspornik${czesci.length > 1 ? ` ${i === 0 ? 'z lewej' : 'z prawej'}` : ''}`, l0: r.przeslo, wzor: String.raw`${t(ulamek, 2)} \cdot l`, podstawienie: String.raw`${t(ulamek, 2)} \cdot ${tex(l, 2)}` };
+    return { nazwa: lewa && prawa ? `Przęsło ${lewa.id}${prawa.id}` : `Wspornik${czesci.length > 1 ? ` ${i === 0 ? 'z lewej' : 'z prawej'}` : ''}`, l0: r.przeslo, wzor: String.raw`${t(ulamek, 2)} \cdot l`, podstawienie: String.raw`${t(ulamek, 2)} \cdot ${tex(l, 2)}` };
   });
 
-  const nadPodporami = podpory.slice(1, -1).flatMap((p, i): Miejsce[] => {
-    const [l1, l2] = [p.x - podpory[i]!.x, podpory[i + 2]!.x - p.x];
+  const nadPodporami = kolejnePary(kolejnePary(podpory)).map(([[lewa, p], [, prawa]]): Miejsce => {
+    const [l1, l2] = [p.x - lewa.x, prawa.x - p.x];
 
-    return [{ nazwa: `Podpora ${p.id}`, l0: NAD_PODPORA * (l1 + l2), wzor: String.raw`0{,}15 \cdot (l_1 + l_2)`, podstawienie: String.raw`0{,}15 \cdot (${tex(l1, 2)} + ${tex(l2, 2)})` }];
+    return { nazwa: `Podpora ${p.id}`, l0: NAD_PODPORA * (l1 + l2), wzor: String.raw`0{,}15 \cdot (l_1 + l_2)`, podstawienie: String.raw`0{,}15 \cdot (${tex(l1, 2)} + ${tex(l2, 2)})` };
   });
 
   return [...przesla, ...nadPodporami];

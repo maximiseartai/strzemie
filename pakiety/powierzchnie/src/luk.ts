@@ -12,7 +12,7 @@ export interface Luk {
   caly: boolean;
 }
 
-export type PodporaNaLuku = Extract<PodporaPlyty, { rodzaj: 'krawedz' }>;
+export type PodporaNaLuku = Extract<PodporaPlyty, { rodzaj: 'krawedz' }> & { readonly ugiecie: 'zablokowany' };
 
 interface Zalamanie {
   skret: number;
@@ -73,7 +73,7 @@ export const lukiKsztaltu = ({ obrys, otwory }: Pick<Powierzchnia, 'obrys' | 'ot
 
 const obracaSie = (v: PodporaPlyty): v is PodporaNaLuku => v.rodzaj === 'krawedz' && v.ugiecie === 'zablokowany' && v.obrot !== 'zablokowany';
 
-export const trzymaSrednio = (v: PodporaPlyty): v is PodporaNaLuku => obracaSie(v) && v.luk === true;
+export const trzymaSrednio = (v: PodporaPlyty): v is PodporaNaLuku & { readonly luk: true } => obracaSie(v) && v.luk === true;
 
 export function podporyNaLukach(p: Plyta): { luk: Luk; podpory: PodporaNaLuku[] }[] {
   return lukiKsztaltu(p).flatMap((luk) => {

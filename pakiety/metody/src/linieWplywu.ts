@@ -107,9 +107,9 @@ function szescianPrzezProbki(v: readonly number[], h: number): Szescian {
 
 export const skalaLinii = (odcinki: readonly OdcinekToru[]): number => najwiekszyModul(odcinki.flatMap((o) => [0, 0.25, 0.5, 0.75, 1].map((s) => wartoscSzescianu(o.a, s * (o.do - o.od)))));
 
-function bezResztekLinii(odcinki: readonly OdcinekToru[]): OdcinekToru[] {
-  const skala = skalaLinii(odcinki);
+const skalaRodziny = (linie: readonly (readonly OdcinekToru[])[]): number => najwiekszyModul(linie.map(skalaLinii));
 
+function bezResztekLinii(odcinki: readonly OdcinekToru[], skala = skalaLinii(odcinki)): OdcinekToru[] {
   return odcinki.map((o) => {
     const h = o.do - o.od;
     const czysty = (k: 0 | 1 | 2 | 3) => bezResztek(o.a[k] * h ** k, skala) / h ** k;
@@ -345,6 +345,7 @@ export interface DrogaMetodaSil {
   delta: number[][];
   deltaP: OdcinekToru[][];
   X: OdcinekToru[][];
+  skale: { deltaP: number; X: number };
   podstawowa: OdcinekToru[];
   jedynki: number[];
   razem: OdcinekToru[];
@@ -357,6 +358,8 @@ const kombinacja = (kawalki: readonly OdcinekToru[], skladniki: readonly (readon
 
   return { ...k, a: [razem(0), razem(1), razem(2), razem(3)] };
 }));
+
+const SILA_JEDNOSTKOWA = 1;
 
 export function drogaMetodaSil(linia: LiniaUkladu): DrogaMetodaSil | null {
   if (linia.stopien === 0) return null;
@@ -383,10 +386,16 @@ export function drogaMetodaSil(linia: LiniaUkladu): DrogaMetodaSil | null {
     return bezResztekLinii(jazda.kawalki.map((k) => (przezWezly(jazda.wynik, k.pret) ? osiowe(k) : zFunkcji([k], (q, x) => przesuniecie(r, q.pret, x, 'pionowo'))[0]!)));
   };
 
-  const deltaP = stany.map(ugiecieToru);
+  const ugiecia = stany.map(ugiecieToru);
+  const skale = { deltaP: skalaRodziny(ugiecia), X: SILA_JEDNOSTKOWA };
+  const deltaP = ugiecia.map((odcinki) => bezResztekLinii(odcinki, skale.deltaP));
   const delta = zdjete.map((_, i) => zdjete.map((_w, k) => wspolczynnik(metoda, i, k)));
   const odwrotna = zdjete.map((_, k) => rozwiaz(delta, zdjete.map((_w, i) => Number(i === k))));
-  const X = zdjete.map((_, i) => kombinacja(deltaP[0]!, deltaP.map((d, k) => [-odwrotna[k]![i]!, d] as const)));
+  const surowe = zdjete.map((_, i) => kombinacja(deltaP[0]!, deltaP.map((d, k) => [-odwrotna[k]![i]!, d] as const)));
+
+  skale.X = Math.max(SILA_JEDNOSTKOWA, skalaRodziny(surowe));
+
+  const X = surowe.map((odcinki) => bezResztekLinii(odcinki, skale.X));
   const podstawowa = liniaZPrzejazdu(jazda, (r) => odczytaj(r, linia.wielkosc));
 
   const jedynki = zdjete.map((wiez, i) => {
@@ -395,7 +404,7 @@ export function drogaMetodaSil(linia: LiniaUkladu): DrogaMetodaSil | null {
     return odczytaj(stany[i]!, linia.wielkosc);
   });
 
-  return { metoda, zdjete, delta, deltaP, X, podstawowa, jedynki, razem: kombinacja(podstawowa, [[1, podstawowa], ...X.map((x, i) => [jedynki[i]!, x] as const)]) };
+  return { metoda, zdjete, delta, deltaP, X, skale, podstawowa, jedynki, razem: kombinacja(podstawowa, [[1, podstawowa], ...X.map((x, i) => [jedynki[i]!, x] as const)]) };
 }
 
 export function stanOdJedynki(linia: LiniaUkladu, pret: string, x: number, kierunek: 'poziomo' | 'pionowo' = 'pionowo'): Rachunek | null {

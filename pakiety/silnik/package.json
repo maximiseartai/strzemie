@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./dane/*": "./src/dane/*",
     "./granica": "./src/granica.ts",
+    "./krotki": "./src/krotki.ts",
     "./wspolne": "./src/wspolne.ts",
     "./zapis": "./src/zapis.ts"
   },

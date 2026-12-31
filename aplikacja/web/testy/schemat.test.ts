@@ -73,10 +73,10 @@ describe('zamiana gestu na zmianę projektu', () => {
     expect(przeciagnij(p, { co: 'obciazenie', id: 'q', czesc: 'koniec' }, -4).obciazenia[0]).toMatchObject({ x1: 1, x2: 1.05 });
   });
 
-  it('podpora nie mija sąsiedniej', () => {
+  it('podpora nie mija sąsiedniej ani na nią nie wjeżdża', () => {
     const p = projekt([], 12, [0, 5, 10]);
-    expect(przeciagnij(p, { co: 'podpora', id: 'p1' }, 8).belka.podpory[1]!.x).toBe(9.9);
-    expect(przeciagnij(p, { co: 'podpora', id: 'p1' }, -8).belka.podpory[1]!.x).toBe(0.1);
+    expect(przeciagnij(p, { co: 'podpora', id: 'p1' }, 8).belka.podpory[1]!.x).toBe(9.7);
+    expect(przeciagnij(p, { co: 'podpora', id: 'p1' }, -8).belka.podpory[1]!.x).toBe(0.3);
   });
 
   it('granica stref przesuwa koniec jednej i początek drugiej', () => {

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { Pause, RotateCcw, SkipForward, Weight } from 'lucide-react';
 import droga from '../proba/droga.module.css';
 import { mniejRuchu } from '../stan/zniszczenie.ts';
@@ -77,7 +77,7 @@ function Suwak({ pokaz, opis, onKeyDown }: { pokaz: WspolnyPokaz; opis: string; 
   }, [pokaz, koniec]);
 
   return (
-    <div className={droga.tor} style={{ '--srodek': `${GALKA_PX}px` } as CSSProperties}>
+    <div className={droga.tor} style={{ '--srodek': `${GALKA_PX}px` }}>
       <i className={droga.doPekniecia} style={{ right: GALKA_PX }} />
       <i ref={przebyta} className={droga.przebyta} />
       {koniec > 1 ? <i className={droga.wpisane} style={{ left: miejsce(1) }} /> : null}
