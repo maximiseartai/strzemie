@@ -238,5 +238,11 @@
     "skutek": "Mnożnik krytyczny ramy ze stalowym ściągiem mógł wyjść kilka razy za duży, a przy prętach okrągłych i małych profilach rachunek się nie kończył. Teraz zgadza się ze wzorami i z tą samą ramą podzieloną na drobniejsze pręty.",
     "znaleziony": "2026-12-31",
     "naprawiony": "2026-12-31"
+  },
+  {
+    "tytul": "Stalowy rygiel tracił połowę sztywności, jakby był z betonu",
+    "skutek": "Żelbetowy słup w ramie ze stalowymi ryglami miał za dużą długość wyboczeniową, więc wychodził słabszy, niż jest. Ekran i kartka pisały przy stali o rysach w betonie i o normie żelbetu.",
+    "znaleziony": "2026-12-31",
+    "naprawiony": "2026-12-31"
   }
 ]

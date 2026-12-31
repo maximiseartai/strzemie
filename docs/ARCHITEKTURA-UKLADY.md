@@ -253,6 +253,7 @@ interface ElementSlup {
 
 - Rygle mają połowę sztywności, bo są zarysowane, 5.8.3.2(5). To przyjęcie własne, do zmiany w `sztywnoscRygli`. Skręcania rygli nie liczymy.
 - **Stężony czy przechyłowy** program poznaje sam: liczy siłę krytyczną jeszcze raz z węzłami, które nie mogą się przesunąć. Gdy różnica jest mniejsza niż 10%, układ jest stężony.
+- **Połowę sztywności traci tylko rygiel, który pęka.** Mówi o tym `material-preta.ts`: beton pęka, a materiał własny o module powyżej 60 GPa nie, bo tak sztywnego betonu nie ma. Pozostały materiał własny może być betonem, więc zostaje przy połowie, a krok mówi dlaczego.
 - Gdy o wyboczeniu ramy decyduje inny słup, długość z siły krytycznej jest za duża. Program o tym mówi, a domyślnie bierze wzory z podatności węzłów.
 - Płaska rama nie zna swojej drugiej płaszczyzny. Przyjmujemy l₀ = l i mówimy o tym w wyniku.
 
