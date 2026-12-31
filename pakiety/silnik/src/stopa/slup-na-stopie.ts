@@ -119,10 +119,17 @@ const wOsiachSlupa = ({ wzdluzL }: Pick<SlupNaStopie, 'wzdluzL'>, { L, B }: WKie
 
 const wOsiachStopy = ({ wzdluzL }: Pick<SlupNaStopie, 'wzdluzL'>, { y, z }: { readonly y: number; readonly z: number }): WKierunkach<number> => (wzdluzL === 'h' ? { L: -y / MM, B: z / MM } : { L: z / MM, B: -y / MM });
 
-interface PrzekrojStyku {
+interface SlupZGeometria {
   readonly slup: SlupNaStopie;
   readonly geometria: GeometriaSlupa;
+}
+
+interface PrzekrojStyku extends SlupZGeometria {
   readonly materialy: MaterialyGraniczne;
+}
+
+export interface SlupDoPolaczenia extends SlupZGeometria {
+  readonly startowe: readonly ZakotwienieStartowe[];
 }
 
 function wytezeniePrzekroju({ slup, geometria, materialy }: PrzekrojStyku, { N, L, B }: SilyWStyku) {
@@ -156,22 +163,28 @@ function najmniejsze(najwyzej: number, dosc: (naprezenie: number) => boolean): n
   return starcza;
 }
 
-function pretyStartowe(dane: DaneStopy, { slup: { dane: { beton, stal, parametry } }, geometria }: PrzekrojStyku): ZakotwienieStartowe[] {
+export function przygotujSlup(dane: DaneStopy, slup: SlupNaStopie): SlupDoPolaczenia {
+  const geometria = geometriaSlupa(slup.dane);
+
+  return { slup, geometria, startowe: pretyStartowe(dane, { slup, geometria }) };
+}
+
+function pretyStartowe(dane: DaneStopy, { slup: { dane: { beton, stal, parametry } }, geometria }: SlupZGeometria): ZakotwienieStartowe[] {
   const naProsto = naProstoWStopie(dane);
 
   return [...new Set(geometria.prety.map((p) => p.srednica))].map((srednica) => zakotwienieStartowe({ betonStopy: dane.beton, betonSlupa: beton, stal, parametry, srednica, naProsto }));
 }
 
-function naStyku(dane: DaneStopy, przekroj: PrzekrojStyku, sytuacja: Sytuacja): PrzekrojStyku {
-  const { materialy } = przekroj;
+function naStyku(dane: DaneStopy, { startowe, slup, geometria }: SlupDoPolaczenia, sytuacja: Sytuacja): PrzekrojStyku {
+  const materialy = materialySlupa(slup.dane, sytuacja);
 
   const { boki } = powierzchniaDocisku(dane, W_SRODKU);
 
   const fcd = Math.min(materialy.fcd, rozdzialDocisku(dane, boki, W_SRODKU) * materialyStopy(dane, sytuacja).fcd);
 
-  const sciskanie = Math.min(materialy.fyd, ...pretyStartowe(dane, przekroj).map((s) => s.sciskanie));
+  const sciskanie = Math.min(materialy.fyd, ...startowe.map((s) => s.sciskanie));
 
-  return { ...przekroj, materialy: { ...materialy, fcd, fydSciskania: sciskanie } };
+  return { slup, geometria, materialy: { ...materialy, fcd, fydSciskania: sciskanie } };
 }
 
 type RodzajPodpartego = 'okragly' | 'prostokatny' | 'sciana';
@@ -209,7 +222,9 @@ export function przyjetySlup(dane: DaneStopy, kombinacje: readonly KombinacjaSto
   const wedlugPola = ukladyPrzyjete(sciana ? 'sciana' : ksztalt.ksztalt === 'kolo' ? 'okragly' : 'prostokatny').toSorted((a, b) => poleUkladu(a) - poleUkladu(b));
 
   const udzwignie = (slup: SlupNaStopie, zeStykiem: boolean): boolean => {
-    const geometria = geometriaSlupa(slup.dane);
+    const gotowy = przygotujSlup(dane, slup);
+
+    const { geometria } = gotowy;
 
     return kombinacje.every((k) => {
       const [sily, materialy] = [silyWStyku(dane, k), materialySlupa(slup.dane, k.sytuacja)];
@@ -218,7 +233,7 @@ export function przyjetySlup(dane: DaneStopy, kombinacje: readonly KombinacjaSto
 
       const przekroj: PrzekrojStyku = { slup, geometria, materialy };
 
-      return geometria.As >= minimum && wystarcza(przekroj, sily) && (!zeStykiem || wystarcza(naStyku(dane, przekroj, k.sytuacja), sily));
+      return geometria.As >= minimum && wystarcza(przekroj, sily) && (!zeStykiem || wystarcza(naStyku(dane, gotowy, k.sytuacja), sily));
     });
   };
 
@@ -383,20 +398,18 @@ export const poleStrzemionStartowych = ({ liczba, srednica }: StrzemionaStartowe
 
 export type PotrzebyPolaczenia = Omit<PolaczenieSlupa, 'rozszczepienie'> & { readonly rozszczepienie: Omit<Rozszczepienie, 'wytezenie'> | null };
 
-export function polaczenieSlupa(dane: DaneStopy, k: KombinacjaStopy, slup: SlupNaStopie): PotrzebyPolaczenia {
+export function polaczenieSlupa(dane: DaneStopy, k: KombinacjaStopy, gotowy: SlupDoPolaczenia): PotrzebyPolaczenia {
   const { sytuacja } = k;
 
-  const sily = silyWStyku(dane, k);
+  const { slup, geometria, startowe } = gotowy;
 
-  const geometria = geometriaSlupa(slup.dane);
+  const sily = silyWStyku(dane, k);
 
   const materialy = materialySlupa(slup.dane, sytuacja);
 
   const pelny: PrzekrojStyku = { slup, geometria, materialy };
 
-  const startowe = pretyStartowe(dane, pelny);
-
-  const wStyku = naStyku(dane, pelny, sytuacja);
+  const wStyku = naStyku(dane, gotowy, sytuacja);
 
   const { fcd, fydSciskania: sciskanie = materialy.fyd } = wStyku.materialy;
 

@@ -175,8 +175,7 @@ export function slupWOgniu(dane: DaneSlupa, g: GeometriaSlupa, zestawy: readonly
 }
 
 /** Same zestawy, bez krzywych, dla doboru. */
-export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie: number; skrocenie: SkrocenieSlupa; zestawy: WynikZestawu[]; miarodajny: number; sprawdzenia: SprawdzenieZeZrodlem[] } {
-  const g = geometriaSlupa(dane);
+export function ocenSlup(dane: DaneSlupa, g = geometriaSlupa(dane)): { geometria: GeometriaSlupa; pelzanie: number; skrocenie: SkrocenieSlupa; zestawy: WynikZestawu[]; miarodajny: number; sprawdzenia: SprawdzenieZeZrodlem[] } {
   const konteksty = { trwala: przygotuj(dane, 'trwala', g), wyjatkowa: przygotuj(dane, 'wyjatkowa', g) };
   const zestawy = dane.zestawy.map((z) => policzZestaw(konteksty[z.sytuacja], z));
   const najgorszy = (f: (z: WynikZestawu) => number) => zestawy.reduce((naj, z, i) => (f(z) > f(zestawy[naj]!) ? i : naj), 0);

@@ -4,7 +4,7 @@ import type { DaneStopy } from './dane.ts';
 import type { KombinacjaStopy } from './obciazenia.ts';
 import { naProstoWStopie } from './przekroje.ts';
 import {
-  dobierzStrzemionaStartowe, NACISK_GRUNTU_BEZ_STRZEMION_MPA, polaczenieSlupa, poleStrzemionStartowych, przyjetySlup,
+  dobierzStrzemionaStartowe, NACISK_GRUNTU_BEZ_STRZEMION_MPA, polaczenieSlupa, poleStrzemionStartowych, przygotujSlup, przyjetySlup,
   type DociskSlupa, type Rozszczepienie, type SlupNaStopie, type StrzemionaStartowe, type StykSlupa, type ZakladPretaSlupa, type ZakotwieniePretaSlupa,
 } from './slup-na-stopie.ts';
 import type { ocenyStopy, SprawdzenieStopy } from './zakres.ts';
@@ -35,7 +35,9 @@ const najgorszyZ = <T extends Oceniany>(lista: readonly (T | null)[]): T | null 
 export function ocenPolaczenie(dane: DaneStopy, kombinacje: readonly KombinacjaStopy[]): WynikPolaczenia {
   const slup = dane.slupNaStopie ?? przyjetySlup(dane, kombinacje);
 
-  const potrzeby = kombinacje.map((k) => polaczenieSlupa(dane, k, slup));
+  const gotowy = przygotujSlup(dane, slup);
+
+  const potrzeby = kombinacje.map((k) => polaczenieSlupa(dane, k, gotowy));
 
   const naProsto = naProstoWStopie(dane);
 

@@ -38,21 +38,24 @@ const razem = (z: ZbrojenieSlupa): number => (z.prety.uklad === 'okrag' ? z.pret
 export function dobierzSlup(dane: DaneSlupa, symetria: 'obie' | 'brak' = 'obie'): DoborSlupa {
   const NEd = Math.max(...dane.zestawy.map((z) => z.N));
   const kandydaci = SREDNICE.flatMap((srednica) => ukladyPretow(dane, srednica, symetria).map((prety) => zeStrzemionami(dane, prety, srednica)))
-    .map((zbrojenie) => ({ zbrojenie, liczba: razem(zbrojenie), As: geometriaSlupa({ przekroj: dane.przekroj, zbrojenie }).As }))
+    .map((zbrojenie) => {
+      const g = geometriaSlupa({ przekroj: dane.przekroj, zbrojenie });
+
+      return { zbrojenie, liczba: razem(zbrojenie), g, As: g.As };
+    })
     .sort((a, b) => a.As - b.As || a.liczba - b.liczba);
-  const sprawdz = (k: (typeof kandydaci)[number]): PropozycjaSlupa | null => {
+  const sprawdz = ({ g, ...k }: (typeof kandydaci)[number]): PropozycjaSlupa | null => {
     const probny = { ...dane, zbrojenie: k.zbrojenie };
 
-    if (rysujeSieZaBardzo(probny, geometriaSlupa(probny))) return null;
+    if (rysujeSieZaBardzo(probny, g)) return null;
 
-    const { geometria: g, sprawdzenia, zestawy, miarodajny } = ocenSlup(probny);
+    const { sprawdzenia, zestawy, miarodajny } = ocenSlup(probny, g);
     // Otuliny i wymiarów przekroju dobór nie zmienia, więc ich błędów nie zrzuca na pręty.
     if (sprawdzenia.some((s) => s.status === 'przekroczone' && s.id !== 'otulinaSlupa' && s.id !== 'slupCzySciana' && s.id !== 'skrocenieSlupa')) return null;
     return { ...k, rho: k.As / g.A, wytezenie: zestawy[miarodajny]!.wytezenie, powod: 'najmniejStali' };
   };
   const mozliwe = kandydaci.filter((k) => {
-    const g = geometriaSlupa({ przekroj: dane.przekroj, zbrojenie: k.zbrojenie });
-    const { AsMin, AsMax } = granicePretow({ ...dane, zbrojenie: k.zbrojenie }, g, NEd);
+    const { AsMin, AsMax } = granicePretow({ ...dane, zbrojenie: k.zbrojenie }, k.g, NEd);
     return k.As >= AsMin && k.As <= AsMax;
   });
   let najlzejsza: PropozycjaSlupa | null = null;
