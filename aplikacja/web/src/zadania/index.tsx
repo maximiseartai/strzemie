@@ -6,7 +6,7 @@ import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakZadania } from '../ui/znaki.tsx';
 import { kiedy } from '../api/Projekty.tsx';
 import { Rozwiazywanie } from './Rozwiazywanie.tsx';
-import { KlopotZPamiecia, KLOPOT_PROWADZACEGO } from './KlopotZPamiecia.tsx';
+import { KlopotZPamiecia, KLOPOT_LISTY } from './KlopotZPamiecia.tsx';
 import { otworzPlikZadania, otworzZapisane, ulozZBelki, usunZaczete, usunZapisane, useZadania, wejdz, wrocDoZaczetego } from './stan.ts';
 import { Ukladanie } from './Ukladanie.tsx';
 import css from './zadania.module.css';
@@ -34,7 +34,7 @@ function Start() {
           <Przycisk znak={Plus} wariant="glowny" onClick={() => ulozZBelki()}>Nowe z tej belki</Przycisk>
           <OtworzPlik />
         </Przyciski>
-        <KlopotZPamiecia slowa={KLOPOT_PROWADZACEGO} />
+        <KlopotZPamiecia slowa={KLOPOT_LISTY} />
       </div>
     )}
     >

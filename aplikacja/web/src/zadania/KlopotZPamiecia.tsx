@@ -15,6 +15,12 @@ export const KLOPOT_PROWADZACEGO: Record<Klopot, string> = {
   odczyt: 'Nie udało się odczytać zapisanych zadań. Odśwież okno.',
 };
 
+export const KLOPOT_LISTY: Record<Klopot, string> = {
+  miejsce: `${BRAK.miejsce} Usuń zadania, których już nie potrzebujesz.`,
+  pamiec: BRAK.pamiec,
+  odczyt: KLOPOT_PROWADZACEGO.odczyt,
+};
+
 export function KlopotZPamiecia({ slowa }: { readonly slowa: Record<Klopot, string> }) {
   const klopot = useStanPamieci(najwazniejszyKlopot);
 

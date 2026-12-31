@@ -12,7 +12,7 @@ import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { noweZadanie } from '@strzemie/edycja/zadanie';
 import { element } from '@strzemie/silnik/krotki';
 import { kluczOdpowiedzi, najnowsze, poczatekKluczy, type Odpowiedz } from './odpowiedzi.ts';
-import { jestZaczete, nieudaneOdpowiedzi, odczytano, odpowiedziWPamieci, studentWPamieci, ukladaneWPamieci, zapamietaj, type Ukladane, type Zaczete } from './pamiec.ts';
+import { jestZaczete, nieudaneOdpowiedzi, odczytano, odpowiedziWPamieci, ponowNieudane, studentWPamieci, ukladaneWPamieci, zapamietaj, type Ukladane, type Zaczete } from './pamiec.ts';
 
 export type { Ukladane } from './pamiec.ts';
 
@@ -107,11 +107,19 @@ type NaLiscie = () => Promise<Zapisano | Zapisano[]>;
 
 async function usunZListy(tytul: string, usun: NaLiscie, przywroc: NaLiscie): Promise<void> {
   await usun();
-  void odczytajZapisane();
+  void ponowNieudane().then(odczytajZapisane);
   powiadom({ tytul: `Usunięto „${tytul}”`, czas: 8000, przycisk: 'Cofnij', onPrzycisk: () => void przywroc().then(odczytajZapisane) });
 }
 
-export const usunZapisane = (u: Ukladane): Promise<void> => usunZListy(u.zadanie.tytul, () => ukladaneWPamieci.usun(u.klucz), () => ukladaneWPamieci.zapisz(u.klucz, u));
+export async function usunZapisane({ klucz, zadanie }: Ukladane): Promise<void> {
+  const zapisane = await ukladaneWPamieci.odczytaj(klucz);
+
+  if (zapisane.stan === 'nieczytelne') return odczytano(false);
+
+  if (zapisane.stan === 'brak') return void odczytajZapisane();
+
+  await usunZListy(zadanie.tytul, () => ukladaneWPamieci.usun(klucz), () => ukladaneWPamieci.zapisz(klucz, zapisane.wartosc));
+}
 
 export async function usunZaczete({ klucz, zadanie }: Zaczete): Promise<void> {
   const [student, liczby] = await Promise.all([studentWPamieci.odczytaj(klucz), odpowiedziWPamieci.wszystkie(poczatekKluczy(klucz))]);

@@ -91,7 +91,10 @@ export async function zapamietaj(co: string, zapis: Zapis, odpowiedz: Odpowiedz 
   }
 
   nieudane.delete(co);
+  await ponowNieudane();
+}
 
+export async function ponowNieudane(): Promise<void> {
   for (const [dawne, nieudany] of nieudane) {
     if ((await nieudany.ponow()) !== 'ok') return;
 

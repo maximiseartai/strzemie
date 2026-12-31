@@ -171,6 +171,35 @@ it('zadanie zapisane, gdy pamiętało tylko jedno rozdanie, dalej ostrzega', asy
   expect(ostrzezenie(okno)).toBe('Rozdane numery mają teraz inne dane.');
 });
 
+it('„Cofnij” po usunięciu z dawnej listy przywraca zadanie razem z rozdaniem', async () => {
+  const pierwsze = await prowadzacyUklada();
+  const drugie = await noweOkno();
+  await drugie.wejdz();
+  pierwsze.rozdano();
+  await pierwsze.zniknij();
+  const [zListy] = drugie.useZadania.getState().zapisane ?? [];
+
+  if (zListy) await drugie.usunZapisane(zListy);
+  expect(pamiec.wSzufladzie('zadania')).toEqual([]);
+  drugie.powiedziano.mock.lastCall?.[0].onPrzycisk?.();
+  await chwila();
+  expect(drugie.useZadania.getState().zapisane?.map((u) => u.rozdane.length)).toEqual([1]);
+});
+
+it('usunięte zadanie robi miejsce liczbom, które na nie czekały', async () => {
+  const okno = await prowadzacyUklada();
+  pamiec.pelna = true;
+  await studentLiczy(okno);
+  okno.pokazStart();
+  await chwila();
+  pamiec.pelna = false;
+  const [zListy] = okno.useZadania.getState().zapisane ?? [];
+
+  if (zListy) await okno.usunZapisane(zListy);
+  await chwila();
+  expect([klopot(okno).zapis, zapisane(pamiec)]).toEqual([false, { naglowek: { wersja: 1, numer: 7 }, pamiec: ['M 7 1'] }]);
+});
+
 it('zadanie usunięte w innym oknie nie otwiera się z dawnej listy', async () => {
   const okno = await noweOkno();
   await okno.otworzZapisane({ klucz: 'nie ma go' });
