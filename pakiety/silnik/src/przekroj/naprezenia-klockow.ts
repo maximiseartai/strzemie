@@ -84,18 +84,20 @@ const dlugosc = ({ ciecie }: Odcieta): number => ciecie.reduce((s, c) => s + c.d
 /** Zmiana siły podłużnej w części odciętej na 1 mm pręta, N/mm. */
 const przeplyw = (p: Zlozony, { kx, ky }: Pick<Plaszczyzna, 'kx' | 'ky'>, { calki: { A, Sx, Sy } }: Odcieta): number => (kx * (Sx - A * p.x) + ky * (Sy - A * p.y)) / 1e3;
 
+const NA_WOLNYM_BRZEGU = 0;
+
 /**
  * Naprężenie styczne prostopadłe do poziomego cięcia. Gdy część nad nim albo pod nim trzyma się reszty jednym odcinkiem, wystarcza jej równowaga.
  * Gdy obie trzymają się kilkoma, siła prostopadła do cięcia dzieli się na nie równo, a ta wzdłuż cięcia wymaga osi symetrii, na której przepływ jest zerem.
  */
 function wCieciu(obszar: Obszar, q: XY, os: number | null, prostopadla: (o: Odcieta) => number, wzdluz: ((o: Odcieta) => number) | null): number | null {
-  const nad = odcietaCzesc(obszar, q.x, q.y)!;
-  const b = dlugosc(nad);
-  if (b < 1e-3) return 0;
+  const nad = odcietaCzesc(obszar, q.x, q.y);
+  const b = nad ? dlugosc(nad) : 0;
+  if (!nad || b < 1e-3) return NA_WOLNYM_BRZEGU;
   if (nad.ciecie.length > 1) {
-    const pod = odcietaCzesc(obszar, q.x, q.y, false)!;
+    const pod = odcietaCzesc(obszar, q.x, q.y, false);
     // Siła działa na nią z przeciwnym zwrotem.
-    if (pod.ciecie.length === 1) return dlugosc(pod) < 1e-3 ? 0 : -(prostopadla(pod) + (wzdluz?.(pod) ?? 0)) / dlugosc(pod);
+    if (pod?.ciecie.length === 1) return dlugosc(pod) < 1e-3 ? 0 : -(prostopadla(pod) + (wzdluz?.(pod) ?? 0)) / dlugosc(pod);
   }
   const odProstopadlej = prostopadla(nad) / b;
   if (!wzdluz) return odProstopadlej;
