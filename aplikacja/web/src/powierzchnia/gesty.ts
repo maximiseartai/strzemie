@@ -6,7 +6,7 @@ import type { PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Kratownica, Otwor, Powierzchnia, Punkt } from '@strzemie/powierzchnie';
 import { odwolajGestPowierzchni, usePowierzchnia, zakonczGestPowierzchni, zmienPowierzchnie } from '../stan/powierzchnia.ts';
-import { reka, useKamera } from '../kamera/ekran.ts';
+import { obrazJedzie, reka, useKamera } from '../kamera/ekran.ts';
 import type { Trzyma } from '../kamera/reka.ts';
 import type { Px } from '../kamera/rzut.ts';
 import { krokSiatki, promien } from '../uklad/przyciaganie.ts';
@@ -153,11 +153,16 @@ function nacisnij(e: PointerEvent): void {
   if (document.activeElement instanceof HTMLElement && document.activeElement !== podlaczony.element) document.activeElement.blur();
   podlaczony.element.dataset['mysz'] = '';
   podlaczony.element.focus({ preventScroll: true });
+  const wLocie = obrazJedzie();
+
   reka.poloz(e, 'rzecz');
   if (reka.oburacz) return przerwij();
   let gest = zacznij(gdzie, dotyk, e);
   // Podpora i siła na krawędzi mają swoje miejsce na niej, a nie w dwóch osiach.
   if (gest.co === 'wybor' && poKrawedzi(teraz(), gest.z)) gest = { co: 'rzecz', z: gest.z, klucz: `${gest.z.id}:${e.timeStamp}`, skad: { x: 0, y: 0 }, odsun: { x: 0, y: 0 }, otwor: null };
+
+  if (wLocie && gest.co === 'rzecz') gest = { co: 'obraz', trzyma: 'obrot' };
+
   if (gest.co === 'obraz') reka.trzymaj(gest.trzyma);
   wReku = { gest, od: gdzie, dotyk, ruszyl: false };
 }

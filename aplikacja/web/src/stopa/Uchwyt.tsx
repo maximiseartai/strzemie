@@ -2,6 +2,7 @@
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Uklad } from '@strzemie/uklady';
+import { obrazJedzie } from '../kamera/ekran.ts';
 import { bezPrzewijania } from '../przekroj/dotyk.ts';
 import { odwolajGest, useUklad, useZeStropu, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
 import { stanStopy, ustaw, useStopa, type Uchwycone } from './stan.ts';
@@ -68,7 +69,7 @@ export function Uchwyt({ co, nazwa, suwak, ruch, klawisz, onStart, onDwuklik, ch
   const wRece = useStopa((s) => s.ciagnie === co);
   const zeStropu = useZeStropu() !== null;
   const chwyc = (e: PointerEvent<SVGGElement>) => {
-    if (e.button !== 0 || wReku) return;
+    if (e.button !== 0 || wReku || obrazJedzie()) return;
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     // Pole, w którym ktoś przed chwilą pisał, trzyma swój tekst, dopóki ma fokus, i nie szłoby za ręką.
