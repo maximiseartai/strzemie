@@ -1,6 +1,6 @@
 import { plytaKwadratowa } from '@strzemie/edycja/powierzchnia-wzory';
 import { licz, type Wynik, type Zlecenie } from '@strzemie/edycja/powierzchnia-wynik';
-import { mnoznikiTeraz, zaleznoscOdSiatki, type Plyta, type WartoscNaSiatce } from '@strzemie/powierzchnie';
+import { mnoznikiTeraz, wartoscNaSiatce, type NaSiatce, type Plyta } from '@strzemie/powierzchnie';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import type { Oddane, Praca } from '../src/powierzchnia/pracownik.ts';
@@ -70,11 +70,11 @@ it('szczyt pod siłą: trzy siatki chodzą tymi samymi drogami co model', async 
   const miejsce = { x: 3, y: 3 };
   const wzor = plytaKwadratowa();
   const plyty = new Map([[1, wzor], [2, { ...wzor, podpory: [] }], [3, { ...wzor, grubosc: 180 }]]);
-  const naSiatkach = new Map([...plyty].map(([numer, p]) => [numer, SIATKI.map((gestosc) => zaleznoscOdSiatki(p, mnoznikiTeraz(p), miejsce, [gestosc]))]));
+  const naSiatkach = new Map([...plyty].map(([numer, p]) => [numer, SIATKI.map((gestosc) => wartoscNaSiatce(p, mnoznikiTeraz(p), miejsce, gestosc))]));
 
-  expect([...naSiatkach.values()].map((w) => w.map((v) => v === null))).toEqual([[false, false, false], [true, true, true], [false, false, false]]);
+  expect([...naSiatkach.values()].map((w) => w.map(({ stan }) => stan))).toEqual([Array(3).fill('policzona'), Array(3).fill('nieStoi'), Array(3).fill('policzona')]);
 
-  const wartoscSiatki = (v: WartoscNaSiatce | null): number => (v === null ? 0 : [...naSiatkach.values()].map((w) => w.findIndex((s) => s?.[0] === v)).reduce((a, b) => Math.max(a, b)) + 1);
+  const wartoscSiatki = (v: NaSiatce): number => (v.stan === 'policzona' ? [...naSiatkach.values()].map((w) => w.indexOf(v)).reduce((a, b) => Math.max(a, b)) + 1 : 0);
 
   await przejdzDrogi('szczyt', (): Swiat => {
     const watki = reczneWatki<Praca, Oddane>();
@@ -87,7 +87,7 @@ it('szczyt pod siłą: trzy siatki chodzą tymi samymi drogami co model', async 
 
         return strona.zmien(pytanieNr(plyty, q));
       },
-      PrzychodziSiatka: () => naEkranie(() => watki.liczacy().oddaj((praca) => ({ co: 'szczyt', wynik: pytanieNr(naSiatkach, pytanie ?? 0)[nrSiatki(praca)] ?? null }))),
+      PrzychodziSiatka: () => naEkranie(() => watki.liczacy().oddaj((praca) => ({ co: 'szczyt', wynik: pytanieNr(naSiatkach, pytanie ?? 0)[nrSiatki(praca)] ?? expect.fail('nie ma takiej siatki') }))),
       SiatkaSieWywraca: () => naEkranie(() => watki.liczacy().wywrocSie()),
       widac: () => opisStanu(pytanie, `siatki ${(strona.widac() ?? []).map(wartoscSiatki).join('')}`, watki.czekaja().map((praca) => `siatka ${nrSiatki(praca) + 1}`)),
       posprzataj: () => strona.odmontuj(),

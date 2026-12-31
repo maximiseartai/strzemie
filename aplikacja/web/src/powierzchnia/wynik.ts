@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { create } from '../stan/magazyn.ts';
 import {
-  mnoznikiTeraz, poleNaprezen, policzKratowniceWKombinacjach, szukacz, type Kratownica, type PoleNaprezen, type PoliczonaKratownica, type Powierzchnia, type Punkt, type Szukacz, type Tarcza, type WartoscNaSiatce,
+  mnoznikiTeraz, poleNaprezen, policzKratowniceWKombinacjach, szukacz, type Kratownica, type PoleNaprezen, type PoliczonaKratownica, type Powierzchnia, type Punkt, type Szukacz, type NaSiatce, type Tarcza,
 } from '@strzemie/powierzchnie';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useWidok } from '../stan/widok.ts';
@@ -34,17 +34,19 @@ function taSamaBryla(a: Powierzchnia, b: Powierzchnia): boolean {
   return Object.keys({ ...x, ...y }).every((k) => x[k as keyof typeof x] === y[k as keyof typeof y]);
 }
 
+interface Zlecone<Z> { z: Z; sesja: number }
+
 /** Wątek, który liczy zawsze najnowsze zlecenie. Pośrednie przepadają. @param dlugie zlecenie, na którego koniec nowe nie czeka, tylko je przerywa */
 function kolejka<Z>(praca: (z: Z) => Praca, odbierz: (z: Z, o: Oddane) => void, dlugie: (z: Z) => boolean = () => false): (z: Z) => void {
   let watek: Worker | null = null;
-  let [trwa, nastepne]: [Z | null, Z | null] = [null, null];
-  const wyslij = (z: Z): void => {
-    if (trwa !== null && dlugie(trwa)) {
+  let [trwa, nastepne]: [Zlecone<Z> | null, Zlecone<Z> | null] = [null, null];
+  const wyslij = (zlecone: Zlecone<Z>): void => {
+    if (trwa !== null && dlugie(trwa.z)) {
       watek?.terminate();
       [watek, trwa] = [null, null];
     }
     if (trwa !== null) {
-      nastepne = z;
+      nastepne = zlecone;
       return;
     }
     if (!watek) {
@@ -55,15 +57,15 @@ function kolejka<Z>(praca: (z: Z) => Praca, odbierz: (z: Z, o: Oddane) => void, 
         if (n !== null) wyslij(n);
       };
       watek.onmessage = ({ data }: MessageEvent<Oddane>) => {
-        if (trwa !== null && usePowierzchnia.getState().powierzchnia) odbierz(trwa, data);
+        if (trwa?.sesja === usePowierzchnia.getState().sesja) odbierz(trwa.z, data);
         if (!(data.co === 'obraz' && data.dalej)) dalej();
       };
       watek.onerror = dalej;
     }
-    trwa = z;
-    watek.postMessage(praca(z));
+    trwa = zlecone;
+    watek.postMessage(praca(zlecone.z));
   };
-  return wyslij;
+  return (z) => wyslij({ z, sesja: usePowierzchnia.getState().sesja });
 }
 
 /** Dłużej niż tyle klatka nie może trwać, ms. Wolniejszy komputer dostaje w trakcie ciągnięcia rzadszą siatkę. */
@@ -164,16 +166,16 @@ export function pretDoRownowagi(p: Tarcza, k: Kratownica, w: WynikTarczy): Krato
 /** Od rzadkiej do gęstej. Każda następna ma cztery razy więcej trójkątów. */
 export const SIATKI = [0.5, 1, 2] as const;
 
-/** Ta sama liczba na trzech siatkach. Przychodzą po jednej, bo gęsta liczy się dłużej. null = jeszcze jej nie ma. */
-export function useSzczyt(p: Powierzchnia, miejsce: Punkt | null): readonly (WartoscNaSiatce | null)[] {
-  const [wartosci, ustaw] = useState<readonly (WartoscNaSiatce | null)[]>([]);
+/** Ta sama liczba na trzech siatkach. Przychodzą po jednej, bo gęsta liczy się dłużej. */
+export function useSzczyt(p: Powierzchnia, miejsce: Punkt | null): readonly NaSiatce[] {
+  const [wartosci, ustaw] = useState<readonly NaSiatce[]>([]);
   const [x, y] = [miejsce?.x, miejsce?.y];
   useEffect(() => {
     if (x === undefined || y === undefined) return;
     ustaw([]);
     // Osobny wątek kończy się razem z pytaniem, więc niczyja stara odpowiedź nie przyjdzie później.
     const w = new Pracownik();
-    w.onmessage = ({ data }: MessageEvent<Oddane>) => { if (data.co === 'szczyt') ustaw((v) => [...v, data.wynik?.[0] ?? null]); };
+    w.onmessage = ({ data }: MessageEvent<Oddane>) => { if (data.co === 'szczyt') ustaw((v) => [...v, data.wynik]); };
     for (const gestosc of SIATKI) w.postMessage({ co: 'szczyt', powierzchnia: p, miejsce: { x, y }, gestosc } satisfies Praca);
     return () => w.terminate();
   }, [p, x, y]);

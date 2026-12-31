@@ -1,4 +1,4 @@
-import { plytaKwadratowa } from '@strzemie/edycja/powierzchnia-wzory';
+import { plytaKwadratowa, pusta } from '@strzemie/edycja/powierzchnia-wzory';
 import { licz as liczPowierzchnie, type Wynik } from '@strzemie/edycja/powierzchnia-wynik';
 import { wezDobrane } from '@strzemie/edycja/polaczenia';
 import { noweZadanie } from '@strzemie/edycja/zadanie';
@@ -8,7 +8,7 @@ import { przejrzyj, type Przekroj } from '@strzemie/edycja/znajdz/siatka';
 import { CENY_PRZYKLADOWE, punkty } from '@strzemie/edycja/znajdz/wybor';
 import { zBelki } from '@strzemie/edycja/znajdz/z-belki';
 import { szukane, zloz } from '@strzemie/edycja/znajdz/zlecenie';
-import { mnoznikiTeraz, zaleznoscOdSiatki, type Plyta } from '@strzemie/powierzchnie';
+import { mnoznikiTeraz, wartoscNaSiatce, type Plyta } from '@strzemie/powierzchnie';
 import { analizuj, nowyProjekt, projektStartowy } from '@strzemie/silnik';
 import { stropHali, type Teczka } from '@strzemie/strop';
 import type { Porcja, WariantBelki, Zadanie as Szukanie } from '@strzemie/uproszczony';
@@ -17,6 +17,7 @@ import { useMemo } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Oddane, Praca } from '../src/powierzchnia/pracownik.ts';
+import { Szczyt } from '../src/powierzchnia/Szczyt.tsx';
 import { SIATKI, useLiczenie, useSzczyt, useWynik } from '../src/powierzchnia/wynik.ts';
 import type { Badanie } from '../src/stan/liczydlo.ts';
 import { otworzPowierzchnie, zamknijPowierzchnie, zmienPowierzchnie } from '../src/stan/powierzchnia.ts';
@@ -27,6 +28,7 @@ import { widziany, wynikRamy } from '../src/uklad/wynik.ts';
 import { usePrzeglad, useUstalone, type DoUstalenia } from '../src/znajdz/praca.ts';
 import type { Postep, Zlecenie as ZlecenieZadania } from '../src/zadania/licz.ts';
 import { reczneWatki } from './reczny-watek.ts';
+import { strona } from './strona-w-pamieci.ts';
 import { naEkranie, naEkraniePoObietnicach, zamontuj } from './zamontowany-hak.ts';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -145,7 +147,7 @@ describe('ściana i płyta', () => {
 
   beforeEach(watki.podstaw);
 
-  const strona = () => {
+  const stronaPowierzchni = () => {
     zamknijPowierzchnie();
     const ekran = zamontuj(useLiczenie);
     ekran.zmien(undefined);
@@ -156,7 +158,7 @@ describe('ściana i płyta', () => {
 
   dzisZlamana('gdy liczenie nowej grubości się wywróci, nie zostaje wynik starej', async () => {
     const wynikStarej = policzona(stara);
-    const ekran = strona();
+    const ekran = stronaPowierzchni();
     naEkranie(() => watki.liczacy().oddaj(() => ({ co: 'obraz', wynik: wynikStarej, ms: 0 })));
     naEkranie(() => zmienPowierzchnie(() => nowa));
     naEkranie(() => watki.liczacy().wywrocSie());
@@ -166,45 +168,66 @@ describe('ściana i płyta', () => {
     return wynik !== wynikStarej;
   });
 
-  dzisZlamana('po otwarciu innej płyty nie pojawia się wynik poprzedniej', async () => {
-    const ekran = strona();
+  it('po otwarciu innej płyty nie pojawia się wynik poprzedniej, a potem przychodzi jej własny', () => {
+    const wynikNowej = policzona(nowa);
+    const ekran = stronaPowierzchni();
     naEkranie(() => otworzPowierzchnie(nowa));
     naEkranie(() => watki.liczacy().oddaj(() => ({ co: 'obraz', wynik: policzona(stara), ms: 0 })));
-    const { wynik } = useWynik.getState();
-    naEkranie(() => watki.liczacy().oddaj(() => ({ co: 'obraz', wynik: policzona(nowa), ms: 0 })));
-    ekran.odmontuj();
 
-    return wynik === null;
+    expect(useWynik.getState()).toMatchObject({ wynik: null, dobry: null });
+    naEkranie(() => watki.liczacy().oddaj(() => ({ co: 'obraz', wynik: wynikNowej, ms: 0 })));
+
+    expect(useWynik.getState().wynik).toBe(wynikNowej);
+    ekran.odmontuj();
+  });
+
+  it('pusta kartka otwarta w trakcie liczenia nie dostaje wyniku płyty, która czekała', () => {
+    const ekran = stronaPowierzchni();
+    naEkranie(() => zmienPowierzchnie(() => nowa));
+    naEkranie(() => otworzPowierzchnie(pusta('plyta')));
+
+    while (watki.czekaja().length > 0) naEkranie(() => watki.liczacy().oddaj(() => ({ co: 'obraz', wynik: policzona(stara), ms: 0 })));
+
+    expect(useWynik.getState().wynik).toBeNull();
+    ekran.odmontuj();
   });
 });
 
+const naSiatce = (praca: Praca): Oddane => (praca.co === 'szczyt' ? { co: 'szczyt', wynik: wartoscNaSiatce(praca.powierzchnia, mnoznikiTeraz(praca.powierzchnia), praca.miejsce, praca.gestosc) } : expect.fail('to nie jest szczyt'));
+
 describe('szczyt pod siłą', () => {
-  const miejsce = { x: 3, y: 3 };
-  const naSiatkach = (p: Plyta) => (praca: Praca): Oddane => (praca.co === 'szczyt' ? { co: 'szczyt', wynik: zaleznoscOdSiatki(p, mnoznikiTeraz(p), miejsce, [praca.gestosc]) } : expect.fail('to nie jest szczyt'));
+  const sila: Plyta['obciazenia'][number] = { id: 'P1', rodzaj: 'sila', przypadek: 'z1', x: 3, y: 3, P: 10 };
+  const zSila: Plyta = { ...plytaKwadratowa(), obciazenia: [sila] };
+  const otwor: Plyta['otwory'][number] = { id: 'O1', ksztalt: 'wielokat', naroza: [{ id: 'a', x: 2, y: 2 }, { id: 'b', x: 4, y: 2 }, { id: 'c', x: 4, y: 4 }, { id: 'd', x: 2, y: 4 }] };
+  const watki = reczneWatki<Praca, Oddane>();
 
-  dzisZlamana('na płycie bez podpór ekran nie zostaje przy „liczę”', async () => {
-    const watki = reczneWatki<Praca, Oddane>();
-    const bezPodpor: Plyta = { ...plytaKwadratowa(), podpory: [] };
-    const ekran = zamontuj((p: Plyta) => useSzczyt(p, miejsce));
-    ekran.zmien(bezPodpor);
+  beforeEach(watki.podstaw);
 
-    for (const _ of SIATKI) naEkranie(() => watki.liczacy().oddaj(naSiatkach(bezPodpor)));
+  it.each<[string, Plyta, string]>([
+    ['na płycie bez podpór', { ...zSila, podpory: [] }, 'Policzy się, gdy płyta będzie się trzymać.'],
+    ['nad otworem', { ...zSila, otwory: [otwor] }, 'Ta siła stoi poza płytą, więc jej nie zgina.'],
+  ])('%s ekran mówi, dlaczego nie ma momentu, i nie zostaje przy „liczę”', (_, p, zdanie) => {
+    const ekran = strona(Szczyt);
+    ekran.pokaz({ p });
 
-    expect(ekran.widac()).toHaveLength(SIATKI.length);
+    expect(ekran.tekst()).toContain('liczę');
 
-    return ekran.widac()?.every((v) => v !== null) ?? false;
+    while (watki.czekaja().length > 0) naEkranie(() => watki.liczacy().oddaj(naSiatce));
+
+    expect(ekran.tekst()).toBe(`Moment pod siłą${zdanie}`);
+    ekran.zamknij();
   });
 
-  dzisZlamana('gdy rzadka siatka się wywróci, liczba ze zwykłej nie staje pod nazwą „Rzadka”', async () => {
-    const watki = reczneWatki<Praca, Oddane>();
-    const plyta = plytaKwadratowa();
-    const ekran = zamontuj((p: Plyta) => useSzczyt(p, miejsce));
-    ekran.zmien(plyta);
+  dzisZlamana('gdy rzadka siatka się wywróci, liczba ze zwykłej nie staje pod nazwą „Rzadka”', () => {
+    const ekran = zamontuj((p: Plyta) => useSzczyt(p, sila));
+    ekran.zmien(zSila);
     naEkranie(() => watki.liczacy().wywrocSie());
-    naEkranie(() => watki.liczacy().oddaj(naSiatkach(plyta)));
-    const zwykla = zaleznoscOdSiatki(plyta, mnoznikiTeraz(plyta), miejsce, [SIATKI[1]])?.[0];
+    naEkranie(() => watki.liczacy().oddaj(naSiatce));
+    const zwykla = wartoscNaSiatce(zSila, mnoznikiTeraz(zSila), sila, SIATKI[1]);
+    const pierwsza = ekran.widac()?.[0];
+    ekran.odmontuj();
 
-    return ekran.widac()?.[0]?.trojkatow !== zwykla?.trojkatow;
+    return JSON.stringify(pierwsza) !== JSON.stringify(zwykla);
   });
 });
 

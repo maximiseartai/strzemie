@@ -15,8 +15,8 @@ Dzis == [
   wybor |-> {"bierzeNastepne", "pamieta", "pamiecPoKolei"},
   strop |-> {"pytaOStan", "pamietaOstatni", "tylkoBiezace", "dobiera"},
   zadania |-> {"kodZSieci", "nowyWatekPoAwarii", "wysylaOdRazu", "nieSlyszyWyjatku"},
-  powierzchnia |-> {"bierzeNastepne", "kawalki", "przerywaDlugie", "gasiPrzyDokumencie"},
-  szczyt |-> {"gasiStara", "liczyNaSiatkach"},
+  powierzchnia |-> {"bierzeNastepne", "kawalki", "przerywaDlugie", "gasiPrzyDokumencie", "tylkoTenDokument"},
+  szczyt |-> {"gasiStara", "liczyNaSiatkach", "mowiOBraku"},
   serwer |-> {"nowyWatekPoAwarii", "mowiONieudanym", "wysylaOdRazu", "gasiStara", "odrzucaWszystko", "przerywaWszystko"}
 ]
 
@@ -27,7 +27,7 @@ PoNaprawie == [Dzis EXCEPT
   !.strop = {"pytaOStan", "pamietaOstatni", "tylkoBiezace", "dobiera", "nowyWatekPoAwarii", "bierzeNastepne", "mowiONieudanym", "pamietaAwarie"},
   !.zadania = {"kodZSieci", "nowyWatekPoAwarii", "wysylaOdRazu", "mowiONieudanym"},
   !.powierzchnia = {"bierzeNastepne", "kawalki", "przerywaDlugie", "gasiPrzyDokumencie", "tylkoTenDokument", "mowiONieudanym"},
-  !.szczyt = {"gasiStara", "liczyNaSiatkach", "mowiONieudanym"}
+  !.szczyt = {"gasiStara", "liczyNaSiatkach", "mowiOBraku", "mowiONieudanym"}
 ]
 
 Umie(co) == co \in Obsluga[miejsce]
@@ -87,6 +87,9 @@ ZapytajOdRazu(k, q) ==
   /\ UNCHANGED <<liczone, czeka, kawalek, porcje>>
 
 ZapytajKolejke(k, q) ==
+  LET porzucone == liczone # NIC /\ Umie("tylkoTenDokument") /\ InnyDokument(pytanie[k], q)
+      poZmianie == IF porzucone THEN [liczone EXCEPT !.kto = NIC] ELSE liczone
+  IN
   /\ UNCHANGED porcje
   /\ IF liczone = NIC /\ dobor = NIC THEN
        /\ liczone' = [kto |-> k, z |-> q]
@@ -101,7 +104,8 @@ ZapytajKolejke(k, q) ==
        /\ UNCHANGED czeka
      ELSE
        /\ czeka' = [czeka EXCEPT ![k] = IF Umie("pytaOStan") \/ (Umie("pomijaToSamo") /\ liczone.z = q) THEN NIC ELSE q]
-       /\ UNCHANGED <<liczone, wToku, watek, kawalek>>
+       /\ liczone' = poZmianie
+       /\ UNCHANGED <<wToku, watek, kawalek>>
 
 Zapytaj(k, q) ==
   IF Umie("dzieliNaWatki") THEN ZapytajPule(k, q)
@@ -174,7 +178,7 @@ Dalej(w, reszta, e, p) ==
 NaEkranie(z, co, reszta) ==
   LET kto == IF Umie("wysylaOdRazu") THEN z.kto ELSE IF liczone = NIC THEN NIC ELSE liczone.kto
       podpis == IF Umie("wysylaOdRazu") THEN z.z ELSE IF liczone = NIC THEN NIC ELSE liczone.z
-  IN IF kto = NIC \/ (Umie("tylkoBiezace") /\ podpis # pytanie[kto]) \/ (Umie("tylkoTenDokument") /\ InnyDokument(podpis, pytanie[kto])) \/ (Umie("pamieta") /\ pytanie[kto] # NIC /\ pamiec[pytanie[kto]] # NIC) THEN ekran
+  IN IF kto = NIC \/ (Umie("tylkoBiezace") /\ podpis # pytanie[kto]) \/ (Umie("pamieta") /\ pytanie[kto] # NIC /\ pamiec[pytanie[kto]] # NIC) THEN ekran
      ELSE [ekran EXCEPT ![kto] = IF co = "innyWidok" /\ podpis # pytanie[kto] THEN PUSTY ELSE Pokaz(co, z.z, podpis, reszta)]
 
 Zapamietane(co) ==
@@ -238,7 +242,7 @@ ZSiatki(co) == porcje' = [porcje EXCEPT !.zebrane = Append(@, [nr |-> Head(wToku
 PrzychodziSiatka ==
   /\ wToku # <<>>
   /\ Head(wToku).co = "siatka"
-  /\ ZSiatki(IF pytanie[Head(wToku).kto] \notin NieStoi THEN "liczba" ELSE IF Umie("mowiONieudanym") THEN "nieudane" ELSE "liczy")
+  /\ ZSiatki(IF pytanie[Head(wToku).kto] \notin NieStoi THEN "liczba" ELSE IF Umie("mowiOBraku") THEN "nieudane" ELSE "liczy")
   /\ wToku' = Tail(wToku)
   /\ watek' = "dziala"
   /\ UNCHANGED <<miejsce, pytanie, zmian, awarii, liczone, czeka, ekran, pamiec, kawalek, dobor, cudzyDobor>>

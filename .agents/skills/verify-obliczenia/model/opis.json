@@ -252,8 +252,8 @@
       "nazwa": "wynik poprzedniej ściany wchodzi do nowego dokumentu",
       "gdzie": "powierzchnia/wynik.ts kolejka, onmessage",
       "zamien": [
-        "\"gasiPrzyDokumencie\", \"tylkoTenDokument\"",
-        "\"gasiPrzyDokumencie\""
+        "\"gasiPrzyDokumencie\", \"tylkoTenDokument\", \"mowiONieudanym\"",
+        "\"gasiPrzyDokumencie\", \"mowiONieudanym\""
       ],
       "lamie": "ScianaZTegoDokumentu",
       "konfiguracja": "Obliczenia-po-naprawie.cfg"
@@ -262,15 +262,15 @@
       "nazwa": "wywrócona siatka nie zostawia po sobie miejsca",
       "gdzie": "powierzchnia/wynik.ts useSzczyt, brak onerror",
       "zamien": [
-        "!.szczyt = {\"gasiStara\", \"liczyNaSiatkach\", \"mowiONieudanym\"}",
-        "!.szczyt = {\"gasiStara\", \"liczyNaSiatkach\"}"
+        "\"liczyNaSiatkach\", \"mowiOBraku\", \"mowiONieudanym\"",
+        "\"liczyNaSiatkach\", \"mowiOBraku\""
       ],
       "lamie": "SzczytPodSwojaSiatka",
       "konfiguracja": "Obliczenia-po-naprawie.cfg"
     },
     {
       "nazwa": "brak wyniku na siatce wygląda jak liczenie",
-      "gdzie": "Szczyt.tsx, liczę przy null",
+      "gdzie": "Szczyt.tsx, DLACZEGO_BEZ_MOMENTU",
       "zamien": [
         "THEN \"nieudane\" ELSE \"liczy\")",
         "THEN \"liczy\" ELSE \"liczy\")"
@@ -312,20 +312,16 @@
       "konfiguracja": "Obliczenia-szeroko.cfg",
       "co": "Gdy liczenie ściany albo płyty się wywróci, zostaje wynik poprzedniego kształtu bez słowa, a przed pierwszym wynikiem „Liczę” bez końca."
     },
-    "ScianaZTegoDokumentu": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Wynik poprzedniej ściany, który był w drodze, staje przy właśnie otwartej, aż policzy się jej własny."
-    },
     "SzczytPodSwojaSiatka": {
       "konfiguracja": "Obliczenia-szeroko.cfg",
       "co": "Wartości stoją w kolejności, w jakiej przyszły. Gdy rzadka siatka się wywróci, liczba ze zwykłej staje pod nazwą „Rzadka”."
     },
     "SzczytMaOdpowiedz": {
       "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Płyta bez podpór albo siła nad otworem oddaje brak wyniku, a ekran pokazuje go jako „liczę” bez końca. Awaria nie jest do tego potrzebna."
+      "co": "Gdy jedna z trzech siatek się wywróci, przy ostatniej zostaje „liczę” bez końca."
     }
   },
-  "potwierdzono": "de6128679781",
+  "potwierdzono": "56c23c4457cc",
   "skroty": {
     "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaWatku": "412ee4d890d21237",
     "aplikacja/web/src/stan/kolejka-watku.ts#useWynikZWatku": "99eaae1c79fa2879",
@@ -359,12 +355,12 @@
     "aplikacja/web/src/zadania/useWarianty.ts#useWarianty": "d1aa99fe7bbe8a8d",
     "aplikacja/web/src/zadania/pracownik.ts#najnowsze": "3390c8d07efc06b5",
     "aplikacja/web/src/zadania/Ukladanie.tsx#Odpowiedz": "db0c3889838c2165",
-    "aplikacja/web/src/powierzchnia/wynik.ts#kolejka": "744708e5cf4430f6",
+    "aplikacja/web/src/powierzchnia/wynik.ts#kolejka": "29bef6de9a58f126",
     "aplikacja/web/src/powierzchnia/wynik.ts#liczObraz": "143aae36de4f42b2",
     "aplikacja/web/src/powierzchnia/wynik.ts#useLiczenie": "74a310d53d02239b",
-    "aplikacja/web/src/powierzchnia/wynik.ts#useSzczyt": "6f2012253ec9f0e0",
-    "aplikacja/web/src/powierzchnia/pracownik.ts#wykonaj": "7db5ce39cd7e0d3f",
-    "aplikacja/web/src/powierzchnia/Szczyt.tsx#Szczyt": "6c88488f066df9d6",
+    "aplikacja/web/src/powierzchnia/wynik.ts#useSzczyt": "0f06242ed45eee26",
+    "aplikacja/web/src/powierzchnia/pracownik.ts#wykonaj": "17fa0d8ef961ee44",
+    "aplikacja/web/src/powierzchnia/Szczyt.tsx#Szczyt": "4f7982f9becdec51",
     "aplikacja/serwer/src/agent/wykonawca-w-watku.ts#wykonawcaWWatku": "347f61ee40ad8471",
     "aplikacja/serwer/src/agent/watek.ts#wykonawca": "13ac05cc1db71fa4"
   }

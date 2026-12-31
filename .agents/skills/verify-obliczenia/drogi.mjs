@@ -127,7 +127,7 @@ writeFileSync(join(katalog, 'Obliczenia.tla'), specyfikacja);
 
 writeFileSync(join(katalog, 'Obliczenia.cfg'), konfiguracja);
 
-const { status, stdout } = spawnSync(java, ['-XX:+UseSerialGC', '-cp', jar, 'tlc2.TLC', '-workers', '1', '-fp', '0', '-dump', 'dot,actionlabels', join(katalog, 'graf'), 'Obliczenia'], { cwd: katalog, encoding: 'utf8' });
+const { status, stdout } = spawnSync(java, [`-Djava.io.tmpdir=${katalog}`, '-XX:+UseSerialGC', '-cp', jar, 'tlc2.TLC', '-workers', '1', '-fp', '0', '-dump', 'dot,actionlabels', join(katalog, 'graf'), 'Obliczenia'], { cwd: katalog, encoding: 'utf8' });
 
 if (status !== 0) throw new Error(stdout);
 

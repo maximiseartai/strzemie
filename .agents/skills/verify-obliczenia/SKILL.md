@@ -28,9 +28,9 @@ Są dwie szkody: liczba stoi przy innym pytaniu niż to, z którego powstała, a
 | `DoborDoTegoStropu` | Dobór dotyczy stropu, dla którego go zamówiono. | Znika zmiana zrobiona w trakcie doboru. | złamana |
 | `ZadanieMaOdpowiedz` | Zadanie ma belki albo zdanie, że się nie udało. | „Szukam belki” bez końca. | złamana |
 | `ScianaMaOdpowiedz` | Wynik ściany i płyty jest z obecnego kształtu. | Siła z grubszej ściany przy cieńszej. | złamana |
-| `ScianaZTegoDokumentu` | Nowo otwarta ściana nie pokazuje wyniku poprzedniej. | Cudza liczba przez chwilę liczenia. | złamana |
+| `ScianaZTegoDokumentu` | Nowo otwarta ściana nie pokazuje wyniku poprzedniej. | Cudza liczba przez chwilę liczenia. | trzyma |
 | `SzczytPodSwojaSiatka` | Liczba stoi przy siatce, z której jest. | Wniosek o siatkach odwraca się. | złamana |
-| `SzczytMaOdpowiedz` | Przy każdej siatce jest liczba albo powód. | „liczę” bez końca, także bez żadnej awarii. | złamana |
+| `SzczytMaOdpowiedz` | Przy każdej siatce jest liczba albo powód. | „liczę” bez końca. | złamana |
 
 Drogi do złamanych opisuje `znane` w `model/opis.json`, a odtwarza je `aplikacja/web/testy/obliczenia-znaleziska.test.ts` na prawdziwym kodzie.
 
@@ -59,7 +59,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Obliczenia.tla`
 | `wybor` | `znajdz/praca.ts` `useUstalone`, `ustalajKolejne` | Oceny są w pamięci, ale bierze się je dopiero w swojej kolejności. Nieudane sprawdzenie przepada bez słowa, tak samo wybór po nieudanym przeglądzie. |
 | `strop` | `teczka/sprawdzanie.ts`, `teczka/pracownik.ts` | Nie ma kolejki: `nastepny` pyta stan, co jest nieaktualne. Dobór idzie do tego samego wątku obok sprawdzania i nie ma numeru. Zdanie nad listą zostaje, aż ocena będzie pełna. |
 | `zadania` | `zadania/useWarianty.ts`, `zadania/pracownik.ts` | Zlecenia idą od razu, a wątek sam porzuca starsze. Wyjątek w asynchronicznej obsłudze nie wywołuje `error` na wątku. |
-| `powierzchnia` | `powierzchnia/wynik.ts` `kolejka`, `useLiczenie` | Długie zlecenie jest przerywane, krótkie dobiega do końca. Nowy dokument gasi wynik, ale nie odwołuje liczenia. |
+| `powierzchnia` | `powierzchnia/wynik.ts` `kolejka`, `useLiczenie` | Długie zlecenie jest przerywane, krótkie dobiega do końca. Nowy dokument gasi wynik, a odpowiedź sprzed jego otwarcia przepada. |
 | `szczyt` | `powierzchnia/wynik.ts` `useSzczyt`, `Szczyt.tsx` | Osobny wątek na pytanie, trzy zlecenia naraz, wynik według kolejności nadejścia. |
 | `serwer` | `serwer/src/agent/wykonawca-w-watku.ts`, `watek.ts` | Wiele poleceń naraz, każde z numerem. Awaria i limit czasu odrzucają wszystkie i wymieniają wątek. |
 
