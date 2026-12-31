@@ -7,8 +7,9 @@ import { gest } from '../ui/gest.ts';
 import { Dymek, KRESKA, NAKLADKA } from '../ui/index.tsx';
 import { ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';
 import { reka } from './ekran.ts';
-import { WYMIARY_ZNACZNIKA } from './miejsce-znacznika.ts';
+import { rozmiarZnacznika, W_ROGU_RYSUNKU, WYMIARY_ZNACZNIKA, type MiejsceZnacznika } from './miejsce-znacznika.ts';
 import { OSIE_XYZ, WZDLUZ_OSI, type WidokWzdluzOsi } from './osie.ts';
+import type { Okno } from './prawo.ts';
 import { iloczyn, osieKamery, type Kamera } from './rzut.ts';
 import { useUstepuje } from './useUstepuje.ts';
 import css from './znacznik.module.css';
@@ -23,9 +24,8 @@ interface Props {
   patrz: (widok: IdWidoku) => void;
   rysowana?: Os | null;
   wzdluzOsi?: WidokWzdluzOsi;
-  maly: boolean;
-  lewo: number;
-  dol: number;
+  okno: Okno;
+  miejsce?: MiejsceZnacznika;
 }
 
 const opis = (id: IdWidoku) => WIDOKI_KAMERY.find((w) => w.id === id)!;
@@ -60,15 +60,17 @@ function Rysunek({ k, w, rysowana, wskazana, onSciana }: { k: Kamera; w: Wymiary
   );
 }
 
-export function ZnacznikOsi({ maly, lewo, dol, ...reszta }: Props) {
-  const miejsce = useRef<HTMLDivElement>(null);
-  const ustepuje = useUstepuje(miejsce);
-  const styl = { left: lewo, bottom: dol } satisfies CSSProperties;
+export const ZnacznikOsi = (props: Props) => (props.okno.szer > 0 && props.okno.wys > 0 ? <NaMiejscu {...props} /> : null);
 
-  return <div ref={miejsce} className={css.miejsce} style={styl} data-znacznik-osi="" data-ustepuje={ustepuje || undefined}>{maly ? <Maly {...reszta} /> : <Duzy {...reszta} />}</div>;
+function NaMiejscu({ okno, miejsce = W_ROGU_RYSUNKU, ...reszta }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const ustepuje = useUstepuje(ref);
+  const styl = { left: okno.lewo, bottom: okno.dol + miejsce.nadDolemRysunku } satisfies CSSProperties;
+
+  return <div ref={ref} className={css.miejsce} style={styl} data-znacznik-osi="" data-ustepuje={ustepuje || undefined}>{rozmiarZnacznika(okno, miejsce) === 'maly' ? <Maly {...reszta} /> : <Duzy {...reszta} />}</div>;
 }
 
-type Srodek = Omit<Props, 'maly' | 'lewo' | 'dol'>;
+type Srodek = Omit<Props, 'okno' | 'miejsce'>;
 
 function Duzy({ k, widok, patrz, rysowana = null, wzdluzOsi = WZDLUZ_OSI }: Srodek) {
   const w = WYMIARY_ZNACZNIKA.duzy;

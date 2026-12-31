@@ -34,7 +34,7 @@ export function ogladanaBelka(o: ObrazBelki): OgladaneRownolegle {
 
   return rownolegle({
     punkty: [...czesci.flat(), ...miejscaWymiarow(o)], czesci, marginesy: MARGINESY,
-    znacznik: { maly: false, nadDolemRysunku: 0, napisy: (k) => wymiaryBelki(o, k).map(({ podpis }) => poleTekstu(podpis)) },
+    znacznik: { napisy: (k) => wymiaryBelki(o, k).map(({ podpis }) => poleTekstu(podpis)) },
     naciagniecie: 20, najwiecejPxNaMetr: 1600, najmniejszyWycinek: 0.1,
   });
 }

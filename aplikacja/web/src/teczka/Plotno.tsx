@@ -59,13 +59,14 @@ export function Plotno({ waski, naRzucie, ...zaslonieta }: Zaslonieta & { waski:
   const r = naRzucie ? rzutTeczki(t) : null;
 
   // Pierwszy kadr stoi od razu, a następne podjeżdżają: z rzutu do 3D obraz się przechyla, za paskiem przesuwa.
+  const okno = { szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol };
   const gotowy = useRef(false);
   const wReku = ciagnie !== null;
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol }, { rzut: naRzucie, waski }, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce(okno, { rzut: naRzucie }, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, naRzucie, waski]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, naRzucie]);
   // Po puszczeniu linii hala mieści się w kadrze od nowa, a w trakcie obraz stoi pod ręką.
   useLayoutEffect(() => odswiezObraz(wReku), [t, wReku, rozsuniecie]);
 
@@ -76,7 +77,7 @@ export function Plotno({ waski, naRzucie, ...zaslonieta }: Zaslonieta & { waski:
       ref={podlacz} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(t, naRzucie)} data-rysunek="" data-kamera={JSON.stringify(k)} data-ciagnie={ciagnie ?? undefined}
       {...GESTY}
     >
-      {b ? <Siatka k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol }} zakres={zakresWokol([{ x: b.rzut.x0, y: 0, z: b.rzut.z0 }, { x: b.rzut.x1, y: b.wierzchScian, z: b.rzut.z1 }], 1)} poczatek={{ x: b.rzut.x0, y: 0, z: b.rzut.z1 }} podloga={0} waski={waski} /> : null}
+      {b ? <Siatka k={k} okno={okno} zakres={zakresWokol([{ x: b.rzut.x0, y: 0, z: b.rzut.z0 }, { x: b.rzut.x1, y: b.wierzchScian, z: b.rzut.z1 }], 1)} poczatek={{ x: b.rzut.x0, y: 0, z: b.rzut.z1 }} podloga={0} waski={waski} /> : null}
       {szer > 0 && b ? <BrylyStropu t={t} b={b} s={s} szer={szer} wys={wys} naRzucie={naRzucie} /> : null}
       {szer > 0 && b && sily.ok ? (
         <svg className={css.nakladka} viewBox={`0 0 ${szer} ${wys}`}>
@@ -85,7 +86,7 @@ export function Plotno({ waski, naRzucie, ...zaslonieta }: Zaslonieta & { waski:
         </svg>
       ) : null}
       {r ? <PoleWymiaru rzut={r.rzut} /> : null}
-      {b && !naRzucie ? <ZnacznikOsi k={k} widok={kamera} patrz={patrz} wzdluzOsi={jestObrocony(b.rzut) ? WZDLUZ_OSI_OBROCONE : WZDLUZ_OSI} maly={waski} lewo={zaslonieteLewo} dol={zaslonietyDol} /> : null}
+      {b && !naRzucie ? <ZnacznikOsi k={k} widok={kamera} patrz={patrz} wzdluzOsi={jestObrocony(b.rzut) ? WZDLUZ_OSI_OBROCONE : WZDLUZ_OSI} okno={okno} /> : null}
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cały strop</Przycisk></div>}
     </div>
   );

@@ -115,7 +115,6 @@ export function podjedzGdyTrzeba(): void {
   if (!uklad || rysowanie().otwierany !== null) return;
   odswiezObraz();
 
-
   const zaczynaPierwszy = uklad.prety.length === 0 && rysowanie().od !== null;
 
   if (piszePrzyBrzegu() || (!zaczynaPierwszy && !obrazUstawionyRecznie() && !caloscSieMiesci())) wrocDoCalosci();

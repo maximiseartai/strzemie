@@ -1,4 +1,4 @@
-import type { MiejsceZnacznika } from '../src/kamera/miejsce-znacznika.ts';
+import { W_ROGU_RYSUNKU, type MiejsceZnacznika } from '../src/kamera/miejsce-znacznika.ts';
 import { createElement, type ReactElement } from 'react';
 import { stropHali } from '@strzemie/strop';
 import { wiersz } from '@strzemie/uklady';
@@ -12,7 +12,7 @@ import { naEkran } from '../src/powierzchnia/przestrzen.ts';
 import { rozmiesc as rozmiescPowierzchnie } from '../src/powierzchnia/rozmieszczenie.ts';
 import { useEkran } from '../src/powierzchnia/stan.ts';
 import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
-import { NAD_LEGENDA_PX, ogladanySlup, opis, punkt } from '../src/slup/kadr.ts';
+import { OBOK_WYKRESU, ogladanySlup, opis, punkt } from '../src/slup/kadr.ts';
 import { slupStartowy, zmienSily } from '@strzemie/edycja/slup';
 import { Sily } from '../src/slup/Slup3D.tsx';
 import { wynikSlupa } from '../src/slup/wynik.ts';
@@ -31,7 +31,7 @@ import { NakladkaStropu } from '../src/teczka/NakladkaStropu.tsx';
 import { silyStropu } from '../src/teczka/stan.ts';
 import { kierunek, ogladanyStrop, WIDOKI_STROPU } from '../src/teczka/widok.ts';
 import { Nakladka as NakladkaUkladu, rzedna } from '../src/uklad/Nakladka.tsx';
-import { NA_LEGENDE_PX, ogladanyUklad, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
+import { naLegende, ogladanyUklad, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
 import { useRysowanie } from '../src/uklad/stan.ts';
 import { wynikRamy, type Wielkosc } from '../src/uklad/wynik.ts';
 import { zbudujZaczatek, ZACZATKI, type IdZaczatku } from '@strzemie/edycja/zaczatki';
@@ -44,7 +44,7 @@ export interface GotowyRysunek {
   nazwa: string;
   strony: Readonly<Record<string, Katy>>;
   okno: (e: Ekran) => Ekran;
-  znacznik: (waski: boolean) => MiejsceZnacznika;
+  miejsceZnacznika: MiejsceZnacznika;
   rzecz: (e: Ekran) => OgladaneRownolegle;
   samePodpisy: (e: Ekran) => OgladaneRownolegle['podpisy'];
   nakladka: (k: Kamera, e: Ekran) => ReactElement;
@@ -54,7 +54,7 @@ const STRONY = Object.fromEntries(Object.entries(KIERUNKI_KAMERY).map(([id, stro
 
 const zLegenda = (px: number) => (e: Ekran): Ekran => ({ ...e, dol: e.dol + px });
 
-const ZWYKLY = { strony: STRONY, okno: (e: Ekran) => e, znacznik: (waski: boolean): MiejsceZnacznika => ({ maly: waski, nadDolemRysunku: 0 }), samePodpisy: () => undefined };
+const ZWYKLY = { strony: STRONY, okno: (e: Ekran) => e, miejsceZnacznika: W_ROGU_RYSUNKU, samePodpisy: () => undefined };
 
 const pierwszyStan = <T extends object>(magazyn: { getInitialState: () => T }, zmiana: Partial<T>): void => void Object.assign(magazyn.getInitialState(), zmiana);
 
@@ -66,7 +66,7 @@ function rama(id: IdZaczatku, wykres: Wielkosc | null): GotowyRysunek {
 
   return {
     ...ZWYKLY, nazwa: `${ZACZATKI[id].nazwa}${wykres ? `, wykres ${wykres}` : ''}`,
-    okno: (e) => zLegenda(e.waski ? NA_LEGENDE_PX : 0)(e), znacznik: () => ({ maly: false, nadDolemRysunku: 0 }),
+    okno: (e) => zLegenda(naLegende(e.szer - e.lewo - e.prawo))(e),
     rzecz: (e) => rzecz(e, true), samePodpisy: (e) => rzecz(e, false).podpisy,
     nakladka(k, { waski, szer, wys }) {
       pierwszyStan(useRysowanie, { wykres });
@@ -121,7 +121,7 @@ function strop(rozsuniecie: number): GotowyRysunek {
 
   return {
     ...ZWYKLY, nazwa: rozsuniecie === 0 ? 'Strop złożony' : 'Strop rozsunięty', strony: Object.fromEntries(WIDOKI_STROPU.map((id) => [id, kierunek(id, obrot)])),
-    rzecz: (e) => ogladanyStrop(t, false, e.szer - e.lewo - e.prawo < 600, rozsuniecie, e.waski)!.rzecz,
+    rzecz: (e) => ogladanyStrop(t, false, e.szer - e.lewo - e.prawo < 600, rozsuniecie)!.rzecz,
     nakladka: (k, { waski, szer, wys, lewo, prawo, dol }) => createElement('svg', null, createElement(NakladkaStropu, { t, sily, b, k, strumien: null, waski, pole: { lewo, prawo: szer - prawo, dol: wys - dol } })),
   };
 }
@@ -138,7 +138,7 @@ export function slup(momentWPodstawie: number): GotowyRysunek {
   const glowica = { x: o.dol[0] + ex[0] * o.L, y: o.dol[1] + ex[1] * o.L, z: o.dol[2] + ex[2] * o.L };
 
   return {
-    ...ZWYKLY, nazwa: `Słup, w podstawie ${momentWPodstawie} kNm`, znacznik: () => ({ maly: false, nadDolemRysunku: NAD_LEGENDA_PX }),
+    ...ZWYKLY, nazwa: `Słup, w podstawie ${momentWPodstawie} kNm`, miejsceZnacznika: OBOK_WYKRESU,
     okno: (e) => ({ ...e, szer: CZESC_SLUPA * (e.szer - e.lewo - e.prawo), wys: e.wys - e.dol, lewo: 0, prawo: 0, dol: 0 }),
     rzecz: () => ogladanySlup(o),
     nakladka: (k, { szer }) => createElement(Sily, {

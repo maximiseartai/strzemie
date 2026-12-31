@@ -97,7 +97,6 @@ export const useWidok = create<StanWidoku>(() => ({
   notka: false,
 }));
 
-
 export const wskazX = (x: number | null): void => useWidok.setState((s) => (s.x === x ? s : { x }));
 export const przypnijX = (x: number | null): void => useWidok.setState({ xPrzypiety: x });
 /** Samo wyróżnienie, bez otwierania edycji. */

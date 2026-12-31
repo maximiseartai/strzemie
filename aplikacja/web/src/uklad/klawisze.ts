@@ -53,7 +53,6 @@ function zamknij(): boolean {
   return true;
 }
 
-
 function klawisz(e: KeyboardEvent): void {
   const { uklad, pret } = useUklad.getState();
   if (!uklad || pret || wPolu(e.target) || e.defaultPrevented) return;

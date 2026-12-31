@@ -49,6 +49,7 @@ export function Rysunek({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean 
     };
   }, []);
 
+  const okno = { szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + LEGENDA };
   // Głębokość wykresu i kadr stoją, dopóki coś jest w ręku. Inaczej rosnący nacisk wyglądałby na taki sam.
   const gotowy = useRef(false);
   useLayoutEffect(() => {
@@ -58,7 +59,7 @@ export function Rysunek({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean 
   }, [o, ciagnie, szer, wys]);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + LEGENDA }, waski, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce(okno, waski, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
   }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, waski]);
 
@@ -67,10 +68,10 @@ export function Rysunek({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean 
   const calosc = ciagnie !== null || szer === 0 || !k.czesc;
   return (
     <div ref={podlacz} className={css.rysunek} role="group" aria-label="Rysunek stopy" data-rysunek="" data-kamera={JSON.stringify(k)} {...OBRACANIE} onDoubleClick={pokazCalosc}>
-      <Siatka k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + LEGENDA }} zakres={zakres} podloga={0} waski={waski} />
+      <Siatka k={k} okno={okno} zakres={zakres} podloga={0} waski={waski} />
       {szer > 0 ? <Plotno o={o} P={P} przebicie={przebicie} szer={szer} wys={wys} /> : null}
       {szer > 0 ? <Nakladka u={u} o={o} P={P} k={k} przebicie={przebicie} szer={szer} wys={wys} dol={wys - zaslonietyDol - LEGENDA} waski={waski} /> : null}
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} maly={waski} lewo={zaslonieteLewo} dol={zaslonietyDol + LEGENDA} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} okno={okno} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={pokazCalosc}>Cała stopa</Przycisk></div>}
       <div className={cssSceny.dol} data-pasek="" style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><Podpis o={o} waski={waski} /></div>
     </div>

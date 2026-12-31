@@ -22,7 +22,7 @@ import { poleZnacznika } from '../kamera/miejsce-znacznika.ts';
 import { kartkaRysownika, naKartce } from '../kamera/rownolegla.ts';
 import { wymiar } from '@strzemie/edycja/podpory';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
-import { NA_LEGENDE_PX, rozmiesc } from './rozmieszczenie.ts';
+import { naLegende, rozmiesc } from './rozmieszczenie.ts';
 import { rysowanie, useRysowanie, ustaw, type Wpis } from './stan.ts';
 import { Tlo, useRysowana } from './Tlo.tsx';
 import { odswiezObraz, patrz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
@@ -46,8 +46,6 @@ export interface Zaslonieta {
   zaslonietyDol: number;
   krawedzWReku: boolean;
 }
-
-const LEGENDA_OBOK_ZNACZNIKA_PX = 640;
 
 export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }) {
   const dokument = useUklad((s) => s.uklad)!;
@@ -73,15 +71,15 @@ export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }
     };
   }, [waski]);
 
-  const legendaPodZnacznikiem = useSzerokoscRysunku() < LEGENDA_OBOK_ZNACZNIKA_PX;
-  const dolRysunku = zaslonietyDol + (legendaPodZnacznikiem ? NA_LEGENDE_PX : 0);
+  const dolRysunku = zaslonietyDol + naLegende(useSzerokoscRysunku());
+  const okno = { szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku };
   const widok = useRysowanie((s) => s.widok);
   const rysowana = useRysowana(u, k);
   // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
   const gotowy = useRef(false);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, waski, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce(okno, waski, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
   }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, waski, dolRysunku]);
 
@@ -97,7 +95,7 @@ export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }
   const r = useMemo(() => rozmiesc(u, k, waski), [u, k, waski]);
 
   const zajete = useMemo(
-    () => [...r.podpisy.map((p) => p.pole), poleZnacznika({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, { maly: false, nadDolemRysunku: 0 })],
+    () => [...r.podpisy.map((p) => p.pole), poleZnacznika(okno)],
     [r, szer, wys, zaslonieteLewo, zaslonietePrawo, dolRysunku],
   );
 
@@ -116,15 +114,15 @@ export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }
         else if (wezelPod(u, k, gdzie, promien()) === null) pokazCalosc();
       }}
     >
-      <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} waski={waski} rysowana={rysowana} zajete={zajete} />
+      <Tlo u={u} k={k} okno={okno} waski={waski} rysowana={rysowana} zajete={zajete} />
       <OsieNaRysunku u={u} k={k} waski={waski} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} />
       {szer > 0 ? <Bryly u={u} wynik={wynik} szer={szer} wys={wys} /> : null}
       <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} waski={waski} szer={szer} wys={wys} />
       <Wskazowka k={k} />
       <PoleWpisu />
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} maly={false} lewo={zaslonieteLewo} dol={dolRysunku} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} okno={okno} />
       {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, waski)} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
-      <Wspolrzedne lewo={zaslonieteLewo} dol={dolRysunku} />
+      <Wspolrzedne okno={okno} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cała konstrukcja</Przycisk></div>}
       {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} waski={waski} /></div> : null}
     </div>

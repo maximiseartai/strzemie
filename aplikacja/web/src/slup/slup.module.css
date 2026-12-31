@@ -154,6 +154,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+@container srodek (max-height: 26rem) {
+  .trojwymiar {
+    grid-template: 'slup wykres' minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .przekroj {
+    display: none;
+  }
+}
 @container (max-width: 52rem) {
   .przekroj {
     grid-template-columns: minmax(0, 1fr);
@@ -164,5 +172,5 @@
 }
 .obszar {
   height: 100%;
-  container-type: inline-size;
+  container: srodek / size;
 }
