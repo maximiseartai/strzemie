@@ -9,7 +9,7 @@ import {
 import { kolejnoscWezlow, naBrzeg, niezrownowazone, podporaSredniej, rozloz, rozwiazPelny, zBrzegu, type Rozklad, type Wklad } from './mes/rownania.ts';
 import { bezZabkow, rozkladWzdluz, ruchyBezOporu, sztywnoscWiezi, SZTYWNA, type Blokada, type RozkladReakcji } from './mes/wspolne.ts';
 import { momentyWWezlach, type StanKrawedzi } from './mes/wygladzanie.ts';
-import { bladKsztaltu, podwojnePole, wklesleNaroza, type Plyta, type PodporaPlyty, type Punkt } from './schemat.ts';
+import { bladKsztaltu, NAJKROTSZA_KRAWEDZ, podwojnePole, wklesleNaroza, type Plyta, type PodporaPlyty, type Punkt } from './schemat.ts';
 import { krawedzieKsztaltu, naKrawedzi, wBetonie, zakresNaKrawedzi, zbudujSiatke, type Bok, type Krawedz, type Siatka } from './siatka/index.ts';
 import { szukacz, wspolnaCzesc, type Szukacz } from './siatka/miejsce.ts';
 import { modulBetonu, type NiePoliczona, type OpcjeObliczen } from './tarcza.ts';
@@ -161,7 +161,7 @@ export function policzPlyte(p: Plyta, { gestosc = 1 }: OpcjeObliczen = {}): Poli
   const rozklad = rozloz(kolejnoscWezlow(siatka, false), RUCHOW, zablokowane, elementy, NA_ELEMENT, macierze, dodatkowe, Int32Array.from(odrywalne, (w) => 3 * w));
 
   if (!rozklad) return blad('Płyta się nie trzyma. Dodaj podporę.', 'podpory');
-  const uwagi: Uwaga[] = [];
+  const uwagi = podpory.flatMap((v, i) => uwagaPodpory(v, i));
 
   return {
     ok: true, praca: 'plyta', dokument: p, siatka, sztywnosc, uwagi, obciazenia: silyPrzypadkow(p, siatka, znajdz, uwagi), podpory, os,
@@ -172,6 +172,21 @@ export function policzPlyte(p: Plyta, { gestosc = 1 }: OpcjeObliczen = {}): Poli
       return { utwierdzona: (s) => utwierdzone.some((v) => 'krawedz' in v && s >= (v.od ?? 0) - 1e-9 && s <= (v.do ?? k.dlugosc) + 1e-9) };
     }),
   };
+}
+
+const CALA_PODPORA = 0.995;
+
+function uwagaPodpory({ podpora, boki, udzial }: PodporaNaSiatce, i: number): Uwaga[] {
+  const podpartaDlugosc = boki.reduce((s, b) => s + b.do - b.od, 0);
+  const czesc = podpora.rodzaj === 'linia' ? podpartaDlugosc / Math.max(NAJKROTSZA_KRAWEDZ, Math.hypot(podpora.b.x - podpora.a.x, podpora.b.y - podpora.a.y)) : podpora.rodzaj === 'slup' ? Number(udzial.size > 0) : Number(boki.length > 0);
+
+  if (czesc > CALA_PODPORA) return [];
+  const nazwa = podpora.nazwa ?? podpora.id;
+
+  return [{
+    poziom: 'ostrzezenie', pole: `podpory.${i}`,
+    tresc: czesc === 0 ? `Podpora ${nazwa} leży poza płytą, więc niczego nie podpiera.` : `Podpora ${nazwa} wystaje poza płytę. Podpiera ją tylko na ${Math.round(100 * czesc)}% swojej długości.`,
+  }];
 }
 
 const katBoku = ({ x, y }: Siatka, { a, b }: Bok): number => Math.atan2(y[b]! - y[a]!, x[b]! - x[a]!);

@@ -36,7 +36,7 @@ export interface Siatka {
   krawedzie: Krawedz[];
   /** Boki każdej krawędzi po kolei. */
   brzeg: Bok[][];
-  /** Boki każdej podpory liniowej wewnątrz płyty, w kolejności `podpory`. */
+  /** Boki każdej podpory liniowej, także te, które leżą na krawędzi albo na innej linii. */
   linie: Map<string, Bok[]>;
 }
 
@@ -86,9 +86,10 @@ export function zakresNaKrawedzi(v: { od?: number | undefined; do?: number | und
   if (!('s' in v)) return [v.od ?? 0, v.do ?? dlugosc];
   const pol = v.szerokosc / 2000;
   // Podkładka przy samym rogu mieści się na krawędzi tyle, ile się da, i dalej jest symetryczna.
-  const p = Math.max(RAZEM, Math.min(pol, v.s, dlugosc - v.s));
+  const srodek = Math.min(Math.max(v.s, RAZEM), dlugosc - RAZEM);
+  const p = Math.max(RAZEM, Math.min(pol, srodek, dlugosc - srodek));
 
-  return [v.s - p, v.s + p];
+  return [srodek - p, srodek + p];
 }
 
 /** @param gestosc ile razy krótsze boki niż zwykle */
@@ -176,9 +177,26 @@ export function zbudujSiatke(p: Powierzchnia, gestosc = 1): Siatka {
     const zKrawedzia = (k: { a: Punkt; b: Punkt; dlugosc: number }, dopisz: (s: number) => void) => {
       const [ex, ey] = [(k.b.x - k.a.x) / k.dlugosc, (k.b.y - k.a.y) / k.dlugosc];
       const m = u.x * ey - u.y * ex;
+      const [rx, ry] = [k.a.x - l.a.x, k.a.y - l.a.y];
+      const biegnaRazem = Math.abs(m) * Math.min(l.dlugosc, k.dlugosc) < RAZEM && Math.abs(rx * u.y - ry * u.x) < RAZEM;
+
+      if (biegnaRazem) {
+        for (const q of [k.a, k.b]) {
+          const t = (q.x - l.a.x) * u.x + (q.y - l.a.y) * u.y;
+
+          if (t > 0 && t < l.dlugosc) l.podzial.push(t);
+        }
+
+        for (const q of [l.a, l.b]) {
+          const s = (q.x - k.a.x) * ex + (q.y - k.a.y) * ey;
+
+          if (s > 0 && s < k.dlugosc) dopisz(s);
+        }
+
+        return;
+      }
 
       if (Math.abs(m) < 1e-9) return;
-      const [rx, ry] = [k.a.x - l.a.x, k.a.y - l.a.y];
       const [t, s] = [(rx * ey - ry * ex) / m, (rx * u.y - ry * u.x) / m];
 
       if (t < -RAZEM || t > l.dlugosc + RAZEM || s < -RAZEM || s > k.dlugosc + RAZEM) return;
@@ -226,7 +244,11 @@ export function zbudujSiatke(p: Powierzchnia, gestosc = 1): Siatka {
     const podzial = k.kolo ? Array.from({ length: 9 }, (_, j) => (k.dlugosc * j) / 8) : podzialy[i]!;
     rozstaw((s) => naKrawedzi(k, k.kolo && s >= k.dlugosc ? 0 : s), podzial, i + 1, true, () => true);
   });
-  linie.forEach((l, i) => rozstaw((s) => ({ x: l.a.x + (s / l.dlugosc) * (l.b.x - l.a.x), y: l.a.y + (s / l.dlugosc) * (l.b.y - l.a.y) }), l.podzial, krawedzie.length + 1 + i, false, (q) => wBetonie(p, q)));
+  const proste = krawedzie.filter((k) => !k.kolo);
+  linie.forEach((l, i) => {
+    const jestJuzWSiatce = (q: Punkt) => [...proste, ...linie.slice(0, i)].some((k) => odPunktuDoOdcinka(q, k.a, k.b) < RAZEM);
+    rozstaw((s) => ({ x: l.a.x + (s / l.dlugosc) * (l.b.x - l.a.x), y: l.a.y + (s / l.dlugosc) * (l.b.y - l.a.y) }), l.podzial, krawedzie.length + 1 + i, false, (q) => !jestJuzWSiatce(q) && wBetonie(p, q));
+  });
   const zKonca = odcinki.map((o) => [punkty[o.a]!, punkty[o.b]!] as const);
 
   for (const q of stale) if (wBetonie(p, q) && zKonca.every(([a, b]) => odPunktuDoOdcinka(q, a, b) > 0.35 * bok(q.x, q.y))) punkt({ x: q.x, y: q.y });
@@ -282,7 +304,25 @@ function rowneWzgledem(od: number, dokad: number, bok: (s: number) => number): n
   return wynik;
 }
 
-function zeSrodkami({ x, y, trojkaty, znaki }: ReturnType<typeof podziel>, krawedzie: Krawedz[], linie: readonly { id: string; a: Punkt }[]): Siatka {
+interface Linia { id: string; a: Punkt; b: Punkt; dlugosc: number }
+
+function bokiNaLinii(boki: readonly Bok[], { a, b, dlugosc }: Linia, x: ArrayLike<number>, y: ArrayLike<number>): Bok[] {
+  if (dlugosc < RAZEM) return [];
+  const wzdluz = (v: number) => ((x[v]! - a.x) * (b.x - a.x) + (y[v]! - a.y) * (b.y - a.y)) / dlugosc;
+  const naLinii = (v: number) => odPunktuDoOdcinka({ x: x[v]!, y: y[v]! }, a, b) < RAZEM;
+
+  return boki.flatMap((q) => {
+    if (!naLinii(q.a) || !naLinii(q.b)) {
+      return [];
+    }
+
+    const [od, dokad] = [wzdluz(q.a), wzdluz(q.b)];
+
+    return [od < dokad ? { ...q, od, do: dokad } : { ...q, a: q.b, b: q.a, od: dokad, do: od }];
+  }).toSorted((p, q) => p.od - q.od);
+}
+
+function zeSrodkami({ x, y, trojkaty, znaki }: ReturnType<typeof podziel>, krawedzie: Krawedz[], linie: readonly Linia[]): Siatka {
   const n = x.length;
   const srodki = new Int32Array(trojkaty.length).fill(-1);
 
@@ -347,7 +387,8 @@ function zeSrodkami({ x, y, trojkaty, znaki }: ReturnType<typeof podziel>, krawe
     srodki[t + i] = m;
   }
 
-  for (const b of [...brzeg, ...wewnetrzne]) b.sort((p, q) => p.od - q.od);
+  for (const b of brzeg) b.sort((p, q) => p.od - q.od);
+  const wszystkie = [...brzeg, ...wewnetrzne].flat();
 
-  return { x: Float64Array.from(X), y: Float64Array.from(Y), wierzcholki: n, trojkaty, srodki, krawedzie, brzeg, linie: new Map(linie.map((l, i) => [l.id, wewnetrzne[i]!])) };
+  return { x: Float64Array.from(X), y: Float64Array.from(Y), wierzcholki: n, trojkaty, srodki, krawedzie, brzeg, linie: new Map(linie.map((l) => [l.id, bokiNaLinii(wszystkie, l, x, y)])) };
 }

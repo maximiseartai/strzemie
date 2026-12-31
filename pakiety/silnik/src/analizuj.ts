@@ -1,7 +1,7 @@
 /** Całość obliczeń belki: projekt na wejściu, wszystko, co pokazują ekrany, na wyjściu. */
 import { TABELA_ODDZIALYWAN } from './dane/oddzialywania.ts';
 import { GAMMA_C_Z_BADAN } from './domyslne.ts';
-import { zbudujModel, type Model, type Uproszczenia } from './model.ts';
+import { zaokraglijX, zbudujModel, type Model, type Uproszczenia } from './model.ts';
 import { czyPozar } from './pozar/index.ts';
 import { uwagiPozaNorma } from './poza-norma.ts';
 import { pozarBelki, sladPozaruBelki } from './pozar/w-pionie.ts';
@@ -86,7 +86,7 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia, zUkladu?
       zapas: nosnosc.zapas,
       ...(nosnosc.sytuacjaSgn && { sytuacjaSgn: nosnosc.sytuacjaSgn }),
       uwagi: [
-        ...uwagiObciazen(projekt), ...uwagiMaterialow(model), ...uwagiKierunkow(model, strop), ...uwagiUnoszenia(projekt.belka.podpory, najmniejsze), ...uwagiPodpor(model, sgn), ...nosnosc.uwagi,
+        ...uwagiObciazen(projekt), ...uwagiStref(projekt), ...uwagiMaterialow(model), ...uwagiKierunkow(model, strop), ...uwagiUnoszenia(projekt.belka.podpory, najmniejsze), ...uwagiPodpor(model, sgn), ...nosnosc.uwagi,
         ...uwagiWspolpracy(projekt, model.rozpietosci, model.calaPolka), ...uwagiKsztaltu(model, sgn, nosnosc.nosnosci), ...nosnosc.uwagiGraniczne, ...uwagiPozaNorma(projekt), ...sgu.uwagi, ...(pozar?.uwagi ?? []),
       ],
       pozar,
@@ -223,16 +223,27 @@ function uwagiObciazen({ obciazenia, belka: { dlugosc } }: Projekt): Uwaga[] {
     const zakres = zakresObciazenia(o);
 
     if (!zakres) return [];
-    const [od, do_] = zakres;
+    const [od, do_] = [Math.min(...zakres), Math.max(...zakres)];
     const nazwa = o.nazwa || TABELA_ODDZIALYWAN[o.dzialanie].nazwa;
 
-    if (do_ < od) return [{ poziom: 'ostrzezenie', pole: `obciazenia.${i}`, tresc: `${nazwa}: koniec leży przed początkiem, więc obciążenie nie działa.` }];
+    if ('x1' in o && zaokraglijX(od) === zaokraglijX(do_)) return [{ poziom: 'ostrzezenie', pole: `obciazenia.${i}`, tresc: `${nazwa}: początek i koniec są w tym samym miejscu, więc obciążenie nie działa.` }];
 
     if (od < 0 || do_ > dlugosc) {
       return [{ poziom: 'ostrzezenie', pole: `obciazenia.${i}`, tresc: `${nazwa}: część obciążenia leży poza belką i nie jest liczona.` }];
     }
 
     return [];
+  });
+}
+
+function uwagiStref({ zbrojenie: { strzemiona } }: Projekt): Uwaga[] {
+  return strzemiona.flatMap((s, i): Uwaga[] => {
+    const wczesniejsza = strzemiona.slice(0, i).findIndex((w) => Math.min(w.doX, s.doX) - Math.max(w.odX, s.odX) > 1e-6);
+
+    return wczesniejsza < 0 ? [] : [{
+      poziom: 'ostrzezenie', pole: `zbrojenie.strzemiona.${i}`,
+      tresc: `Strefa strzemion ${i + 1} zachodzi na strefę ${wczesniejsza + 1}. Na wspólnym odcinku liczą się tylko strzemiona ze strefy ${wczesniejsza + 1}.`,
+    }];
   });
 }
 

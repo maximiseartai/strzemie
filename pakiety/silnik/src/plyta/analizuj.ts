@@ -3,6 +3,7 @@
  * Inne są warunki konstrukcyjne i rady: płyty nie ratuje się strzemionami, tylko rozstawem prętów i grubością.
  */
 import { sladObliczen } from '../analizuj.ts';
+import { zaokraglijX } from '../model.ts';
 import { uwagiPozaNorma } from '../poza-norma.ts';
 import { nosnoscBelki } from '../sgn/sytuacje.ts';
 import { fcd, fyd, pl, wGore, type Strona } from '../sgn/wspolne.ts';
@@ -134,9 +135,11 @@ export function potrzebnePole(fc: number, fy: number, d: number, M: number): num
 
 function uwagiZasiegu({ belka, obciazenia }: Plyta): Uwaga[] {
   return obciazenia.flatMap((o, i): Uwaga[] => {
-    const [od, dokad] = o.rodzaj === 'liniowe' ? [o.x1, o.x2] : 'x' in o ? [o.x, o.x] : [0, 0];
+    const [od, dokad] = o.rodzaj === 'liniowe' ? [Math.min(o.x1, o.x2), Math.max(o.x1, o.x2)] : 'x' in o ? [o.x, o.x] : [0, 0];
 
-    return od < 0 || dokad > belka.dlugosc + 1e-9 || dokad < od
+    if (o.rodzaj === 'liniowe' && zaokraglijX(od) === zaokraglijX(dokad)) return [{ poziom: 'ostrzezenie', pole: `obciazenia.${i}`, tresc: `${o.nazwa || 'Obciążenie'}: początek i koniec są w tym samym miejscu, więc nie działa.` }];
+
+    return od < 0 || dokad > belka.dlugosc + 1e-9
       ? [{ poziom: 'ostrzezenie', pole: `obciazenia.${i}`, tresc: `${o.nazwa || 'Obciążenie'}: część leży poza płytą i nie jest liczona.` }] : [];
   });
 }

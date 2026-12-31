@@ -9,6 +9,14 @@ const KRAWEDZIE = ['dol', 'prawa', 'gora', 'lewa'] as const;
 
 const naKrawedziach = (obrot: 'wolny' | 'zablokowany', v: { tylkoDociska?: true } = {}): Plyta['podpory'] => KRAWEDZIE.map((krawedz) => ({ id: krawedz, rodzaj: 'krawedz', krawedz, ugiecie: 'zablokowany', obrot, ...v }));
 
+type Podpora = Plyta['podpory'][number];
+
+type Koniec = readonly [x: number, y: number];
+
+const liniaPodparcia = (id: string, [ax, ay]: Koniec, [bx, by]: Koniec, ugiecie: Podpora['ugiecie'] = 'zablokowany'): Podpora => ({ id, rodzaj: 'linia', a: { x: ax, y: ay }, b: { x: bx, y: by }, ugiecie });
+
+const podatnaPoX5 = (id: string, od: number, dokad: number): Podpora => liniaPodparcia(id, [5, od], [5, dokad], { sztywnosc: 5000 });
+
 interface Uklad { a?: number; b?: number; ni?: number; podpory?: Plyta['podpory']; gestosc?: number; reszta?: Partial<Plyta> }
 
 function licz({ a = 6, b = 6, ni = 0, podpory = naKrawedziach('wolny'), gestosc = 1, reszta = {} }: Uklad): { w: PoliczonaPlyta; s: StanPlyty; M: (x: number, y: number) => [number, number, number]; ugiecie: (x: number, y: number) => number } {
@@ -114,6 +122,33 @@ describe('inne podparcie', () => {
     const podpory: Plyta['podpory'] = [[0.3, 0.3], [5.7, 0.3], [5.7, 5.7], [0.3, 5.7]].map(([x, y], i) => ({ id: `S${i}`, rodzaj: 'slup', x: x!, y: y!, a: 300, b: 300, ugiecie: 'zablokowany' }));
 
     for (const r of licz({ podpory }).s.reakcje) expect(r.R).toBeCloseTo((Q * 36) / 4, 3);
+  });
+
+  it.each([
+    ['dokładnie na krawędzi', 0], ['pół milimetra w głąb', 0.0005], ['pół milimetra za krawędzią', -0.0005],
+  ])('linia podparcia %s działa tak jak podparta krawędź', (_, wGlab) => {
+    const [A, B] = [6, 4];
+    const e = wGlab;
+
+    const linie = [
+      liniaPodparcia('dol', [0, e], [A, e]), liniaPodparcia('prawa', [A - e, 0], [A - e, B]),
+      liniaPodparcia('gora', [A, B - e], [0, B - e]), liniaPodparcia('lewa', [e, B], [e, 0]),
+    ];
+
+    const [zLinii, zKrawedzi] = [linie, naKrawedziach('wolny')].map((podpory) => licz({ a: A, b: B, ni: 0.2, podpory }));
+    expect(zLinii!.w.uwagi).toEqual([]);
+    expect(zLinii!.ugiecie(3, 2) / zKrawedzi!.ugiecie(3, 2)).toBeCloseTo(1, 4);
+
+    for (const id of KRAWEDZIE) expect(R(zLinii!.s, id).R / R(zKrawedzi!.s, id).R, id).toBeCloseTo(1, 3);
+  });
+
+  it('dwie linie na tym samym odcinku i linia dłuższa niż krawędź niosą razem tyle co jedna', () => {
+    const boki = naKrawedziach('wolny').filter((v) => v.id === 'lewa' || v.id === 'prawa');
+    const [jedna, dwie] = [[podatnaPoX5('W', 0, 4)], [podatnaPoX5('W', -1, 2.5), podatnaPoX5('V', 2.5, 5)]].map((linie) => licz({ a: 10, b: 4, podpory: [...boki, ...linie] }));
+    expect((R(dwie!.s, 'W').R + R(dwie!.s, 'V').R) / R(jedna!.s, 'W').R).toBeCloseTo(1, 4);
+    const naSobie = licz({ a: 10, b: 4, podpory: [...boki, podatnaPoX5('W', 0, 4), podatnaPoX5('V', 1, 3)] });
+    expect(R(naSobie.s, 'V').R).toBeGreaterThan(1);
+    expect(R(naSobie.s, 'V').R + R(naSobie.s, 'W').R).toBeGreaterThan(R(jedna!.s, 'W').R);
   });
 
   it('jedna podpora to za mało', () => {
