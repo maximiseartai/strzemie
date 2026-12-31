@@ -373,7 +373,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "dfbdb46a7b01",
+  "potwierdzono": "d6d8615bd0de",
   "skroty": {
     "aplikacja/web/src/zadania/stan.ts#Rozwiazywane": "bd351763807c72a2",
     "aplikacja/web/src/zadania/stan.ts#zapisUkladanego": "3f82a15aecd0d837",
@@ -414,7 +414,7 @@
     "aplikacja/web/src/api/przegladarka.ts#szuflada": "bdaa9604ce35c144",
     "aplikacja/web/src/api/link.ts#odbierzLink": "6569ac22ce84a980",
     "aplikacja/web/src/agent/okno.ts#poOtwarciu": "2bedaa0c17950445",
-    "aplikacja/web/src/agent/okno.ts#otworzTresc": "d41ed82da6559774",
+    "aplikacja/web/src/agent/okno.ts#otworzTresc": "d8b424fc6c9b8a70",
     "aplikacja/web/src/agent/okno.ts#migawka": "fb2ebb44ee3dd14e",
     "aplikacja/web/src/agent/okno.ts#zakazZadania": "33a894fc84f684c1",
     "aplikacja/web/src/agent/okno.ts#otwartoZadanie": "92cda6fbb98df3bd",
