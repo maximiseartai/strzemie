@@ -11,13 +11,20 @@ export interface PracaSily {
   pracaKJ: number;
 }
 
+export type RodzajEnergii = 'zginanie' | 'podluzna' | 'skrecanie' | 'scinanie' | 'sprezyny';
+
 export interface PracaUkladu {
   sily: PracaSily[];
   zewnetrznaKJ: number;
   wewnetrznaKJ: number;
+  energia: { od: RodzajEnergii; kJ: number }[];
 }
 
 const OD_SIL = PRZYCZYNY.indexOf('sily');
+
+const POMIJALNA_CZESC = 1e-4;
+
+const W_PRETACH = ['zginanie', 'podluzna', 'skrecanie', 'scinanie'] as const;
 
 const OSIE_RUCHU = ['u', 'w', 'wbok'] as const;
 
@@ -80,5 +87,9 @@ export function pracaUkladu(wynik: Policzony): PracaUkladu {
   const skala = wszystkie.reduce((s, q) => s + Math.abs(q.pracaKJ), 0);
   const sily = wszystkie.filter((q) => bezResztek(q.pracaKJ, skala) !== 0);
 
-  return { sily, zewnetrznaKJ: sily.reduce((s, q) => s + q.pracaKJ, 0), wewnetrznaKJ: pracaWirtualna(wynik, OD_SIL, OD_SIL).razem / 2 };
+  const { prety, sprezyny, razem } = pracaWirtualna(wynik, OD_SIL, OD_SIL);
+
+  const energia = [...W_PRETACH.map((od) => ({ od, kJ: prety.reduce((s, p) => s + p[od], 0) / 2 })), { od: 'sprezyny' as const, kJ: sprezyny / 2 }].filter((q) => q.kJ > (POMIJALNA_CZESC * razem) / 2);
+
+  return { sily, zewnetrznaKJ: sily.reduce((s, q) => s + q.pracaKJ, 0), wewnetrznaKJ: razem / 2, energia };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { policzUklad, type Uklad } from '@strzemie/uklady';
 import { losowyUklad } from '../../uklady/testy/losowy-uklad.ts';
-import { p, PRZEGUB, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.ts';
+import { p, PRZEGUB, trzyma, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.ts';
 import { pracaUkladu, wedlugPrzyczyn, type PracaUkladu } from '../src/index.ts';
 
 function praca(u: Uklad): PracaUkladu {
@@ -36,6 +36,16 @@ describe('praca siły na przemieszczeniu, które sama wywołała', () => {
     expect(praca(uklad({ wezly, prety, obciazenia: [{ rodzaj: 'liniowe', prety: ['AB'], x1: 0, x2: 5, q1: 12, q2: 12 }] })).zewnetrznaKJ).toBeCloseTo((12 ** 2 * 5 ** 5) / (240 * 10_000), 6);
     expect(praca(uklad({ wezly, prety, obciazenia: [{ rodzaj: 'momentWezla', wezel: 'B', M: 30 }] })).zewnetrznaKJ).toBeCloseTo((30 ** 2 * 5) / (6 * 10_000), 6);
   });
+});
+
+it('sprężyna pod belką bierze swoją część energii: R²/2k', () => {
+  const { energia, zewnetrznaKJ } = praca(uklad({
+    wezly: [w('A', 0, 0, PRZEGUB), w('K', 2, 0), w('B', 4, 0, trzyma({ y: 500 }))], prety: [p('AK', 'A', 'K'), p('KB', 'K', 'B')], obciazenia: [{ rodzaj: 'silaWezla', wezel: 'K', P: 24 }],
+  }));
+
+  expect(energia.map((q) => q.od)).toEqual(['zginanie', 'sprezyny']);
+  expect(energia[1]!.kJ).toBeCloseTo(12 ** 2 / (2 * 500), 9);
+  expect(energia[0]!.kJ + energia[1]!.kJ).toBeCloseTo(zewnetrznaKJ, 6);
 });
 
 it('losowe ramy i kratownice: praca sił na ruchu węzłów jest równa energii z wykresów', () => {

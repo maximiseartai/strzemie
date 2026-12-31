@@ -1377,6 +1377,10 @@ figure > figcaption {
 .znaczenie dd {
   margin: 0;
 }
+.trescKroku > .zdanieRownania {
+  color: var(--tekst);
+  font-weight: 600;
+}
 .poleLinii {
   fill: color-mix(in oklab, var(--dane-1) 50%, var(--tlo));
 }

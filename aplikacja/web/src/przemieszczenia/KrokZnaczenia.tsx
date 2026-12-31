@@ -36,7 +36,7 @@ function Znaczenie({ zasada, rownania }: { zasada: string; rownania: readonly Ro
         </div>
       ) : null}
       <Wzor tex={`${zPlusem(niezerowe)} = ${prawa}`} />
-      <p><b>{zdanie}</b></p>
+      <p className={css.zdanieRownania}>{zdanie}</p>
       <dl className={css.znaczenie}>
         {wyrazy.map((q, i) => <Fragment key={symbole[i]}><dt><Wzor tex={`${symbole[i]!} = ${wartosci[i]!}`} /></dt><dd>{q.zdanie}</dd></Fragment>)}
       </dl>
