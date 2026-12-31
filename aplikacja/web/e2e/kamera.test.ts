@@ -201,6 +201,7 @@ test.describe('wolny komputer', () => {
     await page.addInitScript(() => {
       const [zwykly, pomiarPlotna, zwloka] = [window.setTimeout, 50, 1500];
       window.setTimeout = ((f: () => void, ms?: number) => zwykly(f, ms === pomiarPlotna ? zwloka : ms)) as typeof window.setTimeout;
+      window.addEventListener('resize', (e) => e.stopImmediatePropagation(), { capture: true });
     });
 
     await page.goto('/');
