@@ -1,0 +1,84 @@
+name: Zdalnie
+on:
+  push:
+    branches:
+      - zdalnie/**
+permissions:
+  contents: read
+concurrency:
+  group: sprawdz-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  statyczne:
+    runs-on: ubuntu-latest
+    name: Typy, lint i budowa
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix aplikacja/pulpit
+      - run: npm run bramka -- typy lint budowa modele
+        env:
+          DLUG_PODSTAWA: ${{ github.ref == 'refs/heads/main' && github.event.before ||
+            'origin/main' }}
+    continue-on-error: true
+  testy:
+    runs-on: ubuntu-24.04-arm
+    name: Testy, część ${{ matrix.czesc }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        czesc:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          - 11
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run bramka -- testy --czesc=${{ matrix.czesc }}
+    continue-on-error: true
+  weryfikacja:
+    runs-on: ubuntu-latest
+    name: Weryfikacja, część ${{ matrix.czesc }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        czesc:
+          - 1
+          - 2
+          - 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run bramka -- weryfikacja --czesc=${{ matrix.czesc }}
+    continue-on-error: true
