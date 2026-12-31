@@ -1,5 +1,6 @@
 import { zJson } from '@strzemie/edycja/json';
 import { z } from 'zod';
+import { adresStrony, zdanie, zZdania, type Zdanie } from './zdanie.ts';
 
 export const LIMIT_TRESCI = 1024 * 1024;
 
@@ -81,6 +82,12 @@ const zZapisany = z.object({ id: z.string(), nazwa: z.string(), zmieniono: z.str
 
 export type Zapisany = z.infer<typeof zZapisany>;
 
+export const POWODY_KONFLIKTU = [
+  'otwarto dokument', 'użytkownik zmienił dokument', 'na ekranie jest inny dokument', 'agent zmienił dokument', 'agent cofnął zmianę', 'agent ponowił zmianę', 'dokument zmienił się po tamtym odczycie',
+] as const;
+
+export type PowodKonfliktu = (typeof POWODY_KONFLIKTU)[number];
+
 export const zOdpowiedz = z.discriminatedUnion('stan', [
   z.object({
     stan: z.literal('migawka'),
@@ -94,10 +101,10 @@ export const zOdpowiedz = z.discriminatedUnion('stan', [
     inneOkna: z.array(z.object({ okno: z.string(), nazwa: z.string() })).optional(),
   }),
   z.object({ stan: z.literal('zrobiono'), wersja: zWersja }),
-  z.object({ stan: z.literal('konflikt'), wersja: zWersja, zmieniono: z.string() }),
+  z.object({ stan: z.literal('konflikt'), wersja: zWersja, zmieniono: z.enum(POWODY_KONFLIKTU) }),
   z.object({ stan: z.literal('zajete') }),
   z.object({ stan: z.literal('nic') }),
-  z.object({ stan: z.literal('odmowa'), powod: z.string() }),
+  z.object({ stan: z.literal('odmowa'), powod: zZdania }),
   z.object({ stan: z.literal('brakOkna'), adres: z.string() }),
   z.object({ stan: z.literal('zapisane'), lista: z.array(zZapisany) }),
   z.object({ stan: z.literal('ekran'), wersja: zWersja, ekran: zEkran, zrzut: z.object({ typ: z.string(), base64: z.string() }).optional() }),
@@ -116,16 +123,16 @@ export interface Okno {
   wykonaj(polecenie: Polecenie, zlecajacy: Zlecajacy): Promise<Odpowiedz>;
 }
 
-export const odmowa = (powod: string): Odpowiedz => ({ stan: 'odmowa', powod });
+export const odmowa = (powod: Zdanie): Odpowiedz => ({ stan: 'odmowa', powod });
 
 export const KOMUNIKATY = {
-  wylaczony: 'Agent jest wyłączony w Strzemieniu. Poproś użytkownika, żeby go włączył: menu pod nazwą, Agent.',
-  brakOkna: (adres: string) => `Strzemię działa, ale żadne jego okno nie jest otwarte. Poproś użytkownika, żeby otworzył ${adres}, i wywołaj stan jeszcze raz.`,
-  nieMaTegoOkna: 'Tego okna już nie ma: zamknięto je albo odświeżono. Nic nie zrobiono. Wywołaj stan i użyj nowej wersji.',
-  zamknietoWTrakcie: 'Okno zamknięto albo odświeżono w trakcie. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.',
-  programZamkniety: 'Strzemię zostało zamknięte razem z dokumentem, na którym pracujesz. Nic nie policzono i nic nie zmieniono. Poproś użytkownika, żeby je uruchomił i otworzył jego okno, a potem wywołaj stan.',
-  nieOdpowiada: 'Okno nie odpowiedziało na czas. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.',
-  czlowiekNieOdpowiedzial: 'Użytkownik nie potwierdził tego w oknie Strzemienia. Nic nie zrobiono.',
-  zajete: 'Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.',
-  zadanieStudenta: 'W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam.',
+  wylaczony: zdanie`Agent jest wyłączony w Strzemieniu. Poproś użytkownika, żeby go włączył: menu pod nazwą, Agent.`,
+  brakOkna: (adres: string) => zdanie`Strzemię działa, ale żadne jego okno nie jest otwarte. Poproś użytkownika, żeby otworzył ${adresStrony(adres)}, i wywołaj stan jeszcze raz.`,
+  nieMaTegoOkna: zdanie`Tego okna już nie ma: zamknięto je albo odświeżono. Nic nie zrobiono. Wywołaj stan i użyj nowej wersji.`,
+  zamknietoWTrakcie: zdanie`Okno zamknięto albo odświeżono w trakcie. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.`,
+  programZamkniety: zdanie`Strzemię zostało zamknięte razem z dokumentem, na którym pracujesz. Nic nie policzono i nic nie zmieniono. Poproś użytkownika, żeby je uruchomił i otworzył jego okno, a potem wywołaj stan.`,
+  nieOdpowiada: zdanie`Okno nie odpowiedziało na czas. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.`,
+  czlowiekNieOdpowiedzial: zdanie`Użytkownik nie potwierdził tego w oknie Strzemienia. Nic nie zrobiono.`,
+  zajete: zdanie`Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.`,
+  zadanieStudenta: zdanie`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam.`,
 } as const;

@@ -10,6 +10,7 @@ import { ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { informacja, liczba, nieLiczy, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
+import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const PODPARCIA = { tarcza: ['nieprzesuwna', 'przesuwna', 'krawedz'], plyta: ['podparta', 'utwierdzona', 'slup'] } as const satisfies Record<Powierzchnia['praca'], readonly RodzajPodparcia[]>;
 
@@ -78,7 +79,7 @@ function liczby(p: Powierzchnia): Liczba[] {
 const punktZ = (v: PolaJson): Punkt => ({ x: jakoLiczba(v.x, 'x'), y: jakoLiczba(v.y, 'y') });
 
 function udalo<T>(w: T | null, co: string): T {
-  if (w === null) throw new BladNarzedzia(`${co} nie mieści się na krawędzi albo w betonie. Współrzędne x i y podaje się w metrach, w osiach obrysu.`);
+  if (w === null) throw new BladNarzedzia(zdanie`${cudze(co)} nie mieści się na krawędzi albo w betonie. Współrzędne x i y podaje się w metrach, w osiach obrysu.`);
 
   return w;
 }
@@ -105,13 +106,13 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
     if (a === 'narozaMogaSieUniesc' && p.praca === 'plyta') return ustawLezenie(p, wartosc === true);
 
     if (a === 'otwory' && b !== undefined && kroki.length === 3) {
-      if (!p.otwory.some((o) => o.id === b)) throw new BladNarzedzia(`Nie ma otworu „${b}”. Są: ${p.otwory.map((o) => o.id).join(', ') || 'żadne'}.`);
+      if (!p.otwory.some((o) => o.id === b)) throw new BladNarzedzia(zdanie`Nie ma otworu ${cudze(b)}. Są: ${idy(p.otwory.map((o) => o.id))}.`);
       const v = jakoLiczba(wartosc, gdzie);
       const po = c === 'r' ? zmienPromien(p, b, v) : c === 'x' || c === 'y' || c === 'b' || c === 'h' ? ustawOtwor(p, b, { [c]: v }) : null;
 
-      if (!po) throw new BladNarzedzia('Otwór ma pola x, y (od lewego dolnego rogu ściany do rogu otworu), b, h, a okrągły x, y, r.');
+      if (!po) throw new BladNarzedzia(zdanie`Otwór ma pola x, y (od lewego dolnego rogu ściany do rogu otworu), b, h, a okrągły x, y, r.`);
 
-      if (po === p) throw new BladNarzedzia(`Otwór „${b}” nie zmieściłby się w betonie.`);
+      if (po === p) throw new BladNarzedzia(zdanie`Otwór ${cudze(b)} nie zmieściłby się w betonie.`);
 
       return po;
     }
@@ -119,7 +120,7 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
     if (a === 'obrys' && b !== undefined && (c === 'x' || c === 'y')) {
       const n = p.obrys.find((v) => v.id === b);
 
-      if (!n) throw new BladNarzedzia(`Nie ma naroża „${b}”. Są: ${p.obrys.map((v) => v.id).join(', ')}.`);
+      if (!n) throw new BladNarzedzia(zdanie`Nie ma naroża ${cudze(b)}. Są: ${idy(p.obrys.map((v) => v.id))}.`);
 
       return przesunNaroze(p, b, { ...n, [c]: jakoLiczba(wartosc, gdzie) });
     }
@@ -154,7 +155,7 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
     if (rodzaj === 'pret' && p.praca === 'tarcza') {
       const k = p.kratownica ?? podpowiedz(p)?.kratownica;
 
-      if (!k) throw new BladNarzedzia('W tej ścianie nie da się ułożyć kratownicy.');
+      if (!k) throw new BladNarzedzia(zdanie`W tej ścianie nie da się ułożyć kratownicy.`);
       const koniec = (v: Json): string | Punkt => (jestTekstem(v) ? v : jestPolami(v) ? punktZ(v) : udalo<Punkt>(null, 'Koniec pręta'));
       const nowa = dodajPretKratownicy(k, koniec(dane.od), koniec(dane.do));
 
@@ -166,7 +167,7 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
   usun: (p, id) => {
     const po = usun(p, id);
 
-    if (JSON.stringify(po) === JSON.stringify(p)) throw new BladNarzedzia(`Nie ma „${id}”. Są: ${[...p.otwory, ...p.podpory, ...p.obciazenia].map((v) => v.id).join(', ')}.`);
+    if (JSON.stringify(po) === JSON.stringify(p)) throw new BladNarzedzia(zdanie`Nie ma ${cudze(id)}. Są: ${idy([...p.otwory, ...p.podpory, ...p.obciazenia].map((v) => v.id))}.`);
 
     return po;
   },

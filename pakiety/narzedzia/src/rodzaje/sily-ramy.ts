@@ -4,6 +4,7 @@ import {
 } from '@strzemie/uklady';
 import { BladNarzedzia } from '../typ.ts';
 import { liczba, zaokraglij, zdania, type Liczba } from '../wspolne.ts';
+import { idy, zdanie, zUwag } from '../zdanie.ts';
 
 export interface PoliczonyUklad {
   readonly w: Policzony;
@@ -13,7 +14,7 @@ export interface PoliczonyUklad {
 export function policzonyUklad(u: Uklad): PoliczonyUklad {
   const w = policzUklad(u);
 
-  if (!w.ok) throw new BladNarzedzia(zdania(w.uwagi).join(' '));
+  if (!w.ok) throw new BladNarzedzia(zUwag(w.uwagi));
 
   return { w, ostrzezenia: zdania(ostrzezenia(w)) };
 }
@@ -74,9 +75,9 @@ const NAJWIECEJ_PRETOW_NARAZ = 20;
 export function silyWPretach(u: Uklad, id: string | null, x?: number): Liczba[] {
   const { w } = policzonyUklad(u);
 
-  if (id === null && x !== undefined) throw new BladNarzedzia('Miejsce x podaje się razem z polem element, czyli prętem.');
+  if (id === null && x !== undefined) throw new BladNarzedzia(zdanie`Miejsce x podaje się razem z polem element, czyli prętem.`);
 
-  if (id !== null && x !== undefined && x > dlugosc(u, pret(u, id))) throw new BladNarzedzia(`Pręt ${id} ma ${zaokraglij(dlugosc(u, pret(u, id)))} m, a x = ${x} m leży poza nim.`);
+  if (id !== null && x !== undefined && x > dlugosc(u, pret(u, id))) throw new BladNarzedzia(zdanie`Pręt ${idy([id])} ma ${zaokraglij(dlugosc(u, pret(u, id)))} m, a x = ${x} m leży poza nim.`);
   const s = silyRamy(u, w);
 
   return (id === null ? u.prety.slice(0, NAJWIECEJ_PRETOW_NARAZ).map((p) => p.id) : [id]).flatMap((q) => silyPreta(u, s, q, x));

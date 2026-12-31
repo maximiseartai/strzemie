@@ -2,9 +2,10 @@ import type { Tresc } from '@strzemie/dokumenty';
 import { zachowajWspolne, zeSladem } from '@strzemie/edycja/slad';
 import { projektStartowy } from '@strzemie/silnik';
 import { poprawnaTresc } from './czytnik.ts';
-import { KOMUNIKATY, odmowa, oknoPolecenia, type Odpowiedz, type Okno, type Polecenie } from './okno.ts';
+import { KOMUNIKATY, odmowa, oknoPolecenia, type Odpowiedz, type Okno, type Polecenie, type PowodKonfliktu } from './okno.ts';
+import { zdanie } from './zdanie.ts';
 
-const BRAK_OKNA = 'To działa tylko w oknie Strzemienia, a żadne nie jest otwarte. Poproś użytkownika, żeby uruchomił i otworzył Strzemię.';
+const BRAK_OKNA = zdanie`To działa tylko w oknie Strzemienia, a żadne nie jest otwarte. Poproś użytkownika, żeby uruchomił i otworzył Strzemię.`;
 
 export interface OknoWPamieci extends Okno {
   tresc(): Tresc;
@@ -17,12 +18,12 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
   let teraz = poczatek;
   let odlozone: readonly Tresc[] = [];
   let licznik = 1;
-  let ostatnio = 'otwarto dokument';
+  let ostatnio: PowodKonfliktu = 'otwarto dokument';
   let przeszlosc: Tresc[] = [];
   let przyszlosc: Tresc[] = [];
   const wersja = (): string => `${id}.${licznik}`;
 
-  const wstaw = (t: Tresc, co: string): Odpowiedz => {
+  const wstaw = (t: Tresc, co: PowodKonfliktu): Odpowiedz => {
     teraz = t;
     ostatnio = co;
     licznik++;
@@ -30,7 +31,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
     return { stan: 'zrobiono', wersja: wersja() };
   };
 
-  const zmien = (t: Tresc, co: string): Odpowiedz => {
+  const zmien = (t: Tresc, co: PowodKonfliktu): Odpowiedz => {
     przeszlosc = [...przeszlosc, teraz];
     przyszlosc = [];
 
@@ -60,7 +61,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
 
         if (zachowajWspolne(teraz, { ...po, agent: teraz.agent }) === teraz) return { stan: 'nic' };
 
-        return zmien(zeSladem(teraz, po, { kto, kiedy, co: p.opis }), `agent: ${p.opis}`);
+        return zmien(zeSladem(teraz, po, { kto, kiedy, co: p.opis }), 'agent zmienił dokument');
       }
 
       case 'cofnij': {
@@ -69,7 +70,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
         if (!poprzedni) return { stan: 'nic' };
         [przeszlosc, przyszlosc] = [przeszlosc.slice(0, -1), [teraz, ...przyszlosc]];
 
-        return wstaw(poprzedni, 'cofnięto zmianę');
+        return wstaw(poprzedni, 'agent cofnął zmianę');
       }
 
       case 'ponow': {
@@ -78,13 +79,13 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
         if (!nastepny) return { stan: 'nic' };
         [przeszlosc, przyszlosc] = [[...przeszlosc, teraz], reszta];
 
-        return wstaw(nastepny, 'ponowiono zmianę');
+        return wstaw(nastepny, 'agent ponowił zmianę');
       }
 
       case 'otworz':
         [odlozone, przeszlosc, przyszlosc] = [prace(), [], []];
 
-        return wstaw(zeSladem(null, poprawnaTresc(p.tresc), { kto, kiedy, co: p.opis }), p.opis);
+        return wstaw(zeSladem(null, poprawnaTresc(p.tresc), { kto, kiedy, co: p.opis }), 'otwarto dokument');
       case 'otworzZapisany':
       case 'zapiszKopie':
       case 'usunZapisany':

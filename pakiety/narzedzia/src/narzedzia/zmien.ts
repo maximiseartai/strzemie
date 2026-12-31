@@ -9,6 +9,7 @@ import { dodano, krotko, usunieto, ustawiono } from '../slowami.ts';
 import { kluczPropozycji, odczytajIdPropozycji, policzPropozycje } from '../propozycje.ts';
 import { BladNarzedzia, narzedzie, type Propozycje } from '../typ.ts';
 import { werdykt, zWerdykt } from '../wspolne.ts';
+import { cudze, zdanie } from '../zdanie.ts';
 
 const element = z.string().optional().describe('rygiel, słup albo stopa ramy, element stropu');
 
@@ -55,15 +56,15 @@ function wykonajJedno(przed: Tresc, { tresc, opisy, dodane }: Praca, d: Dzialani
       const p = odczytajIdPropozycji(d.propozycja);
       const wybrana = propozycje.daj(kluczPropozycji(wersja, p.element, p.czego, p.granice), () => policzPropozycje(przed, p.element, p.czego, p.granice))[p.nr];
 
-      if (!wybrana) throw new BladNarzedzia(`Nie ma propozycji „${d.propozycja}”. Wywołaj dobierz jeszcze raz.`);
+      if (!wybrana) throw new BladNarzedzia(zdanie`Nie ma propozycji ${cudze(d.propozycja)}. Wywołaj dobierz jeszcze raz.`);
 
-      if (nr > 0 && !wybrana.doInnej) throw new BladNarzedzia('przyjmij musi być tu pierwszym działaniem na liście, bo ta propozycja zmienia cały dokument sprzed zmian.');
+      if (nr > 0 && !wybrana.doInnej) throw new BladNarzedzia(zdanie`przyjmij musi być tu pierwszym działaniem na liście, bo ta propozycja zmienia cały dokument sprzed zmian.`);
 
       return { tresc: nr > 0 ? poprawnaTresc(wybrana.doInnej!(tresc)) : wybrana.tresc, opisy: [...opisy, `${p.element === undefined ? '' : `${p.element}: `}propozycja silnika: ${krotko(wybrana.opis)}`], dodane };
     }
 
     case 'cofnij':
-    case 'ponow': throw new BladNarzedzia(`${d.co} musi być jedynym działaniem na liście.`);
+    case 'ponow': throw new BladNarzedzia(zdanie`${d.co} musi być jedynym działaniem na liście.`);
     default: return d satisfies never;
   }
 }
@@ -85,12 +86,12 @@ export const zmien = narzedzie({
     const { okno, przerwij, propozycje } = otoczenie;
     const m = await czytaj(otoczenie, { wersja });
 
-    if (m.wersja !== wersja) zrobione({ stan: 'konflikt', wersja: m.wersja, zmieniono: 'zmienił się po tamtym odczycie' });
+    if (m.wersja !== wersja) zrobione({ stan: 'konflikt', wersja: m.wersja, zmieniono: 'dokument zmienił się po tamtym odczycie' });
     const przed = werdykt(m.cel.rachunek());
     const [pierwsze] = dzialania;
 
     if (dzialania.length === 1 && (pierwsze!.co === 'cofnij' || pierwsze!.co === 'ponow')) {
-      if (naProbe) throw new BladNarzedzia('Cofania nie pokazuje się na próbę.');
+      if (naProbe) throw new BladNarzedzia(zdanie`Cofania nie pokazuje się na próbę.`);
       const nowa = zrobione(await okno.wykonaj({ co: pierwsze!.co, wersja }, otoczenie));
       const po = await czytaj(otoczenie, { wersja });
 

@@ -1,5 +1,6 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { KOMUNIKATY, odmowa, oknoPolecenia, oknoWPamieci, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie } from '@strzemie/narzedzia';
+import { cytat, idy, zdanie, type Zdanie } from '@strzemie/narzedzia/zdanie';
 import { z } from 'zod';
 import type { PlikAgenta } from './plik.ts';
 
@@ -9,7 +10,7 @@ const zOdrzuconePolaczenie = z.object({ cause: z.object({ code: z.literal('ECONN
 
 type OdProgramu = { stan: 'nieDziala' } | { stan: 'zerwane' } | { stan: 'odpowiedz'; odpowiedz: Odpowiedz };
 
-const inneWersje = (program: string, nasza: string): string => `Strzemię ma wersję ${program}, a agent uruchomił wersję ${nasza}. Poproś użytkownika, żeby uruchomił agenta jeszcze raz.`;
+const inneWersje = (program: string, nasza: string): Zdanie => zdanie`Strzemię ma wersję ${idy([program])}, a agent uruchomił wersję ${idy([nasza])}. Poproś użytkownika, żeby uruchomił agenta jeszcze raz.`;
 
 const ID_PAMIECI = 'pamiec';
 
@@ -55,7 +56,7 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
 
     if (odp.status === 404) return { stan: 'nieDziala' };
 
-    if (!odp.ok) return { stan: 'odpowiedz', odpowiedz: odmowa(odp.tresc) };
+    if (!odp.ok) return { stan: 'odpowiedz', odpowiedz: odmowa(cytat(odp.tresc)) };
     const w = zOdProgramu.safeParse(JSON.parse(odp.tresc));
 
     if (!w.success || w.data.wersja !== wersja) return { stan: 'odpowiedz', odpowiedz: odmowa(inneWersje(w.success ? w.data.wersja : 'inną', wersja)) };
@@ -97,7 +98,7 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
 
         if (wOknie && wOknie.stan !== 'zrobiono') return wOknie;
 
-        if (wOknie && oknoPolecenia(polecenie) === ID_PAMIECI) return odmowa(`Strzemię już działa i ten projekt jest teraz otwarty w jego oknie, w wersji ${wOknie.wersja}. Nic więcej nie zmieniono. Powtórz to z tą wersją.`);
+        if (wOknie && oknoPolecenia(polecenie) === ID_PAMIECI) return odmowa(zdanie`Strzemię już działa i ten projekt jest teraz otwarty w jego oknie, w wersji ${idy([wOknie.wersja])}. Nic więcej nie zmieniono. Powtórz to z tą wersją.`);
       }
 
       const o = await wyslij(kto, polecenie, przerwij);

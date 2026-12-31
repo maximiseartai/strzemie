@@ -2,6 +2,7 @@ import type { PolaJson } from '@strzemie/edycja/json';
 import { Worker } from 'node:worker_threads';
 import { BladNarzedzia, NARZEDZIA, nowePropozycje, odmowa, KOMUNIKATY, type Odpowiedz, type Okno, type Polecenie, type WynikNarzedzia } from '@strzemie/narzedzia';
 import type { Wykonawca } from './mcp.ts';
+import { cudze, zdanie, zZdania, type Zdanie } from '@strzemie/narzedzia/zdanie';
 
 export type DoWatku = { co: 'zlecenie'; nr: number; nazwa: string; argumenty: PolaJson; kto: string } | { co: 'okno'; nr: number; odpowiedz: Odpowiedz };
 
@@ -16,7 +17,7 @@ export function wykonawcaNaMiejscu(okno: Okno): Wykonawca {
     wykonaj: async (nazwa, argumenty, zlecajacy) => {
       const n = NARZEDZIA.find((q) => q.nazwa === nazwa);
 
-      if (!n) throw new BladNarzedzia(`Nie ma narzędzia ${nazwa}.`);
+      if (!n) throw new BladNarzedzia(zdanie`Nie ma narzędzia ${cudze(nazwa)}.`);
 
       return n.wykonaj(argumenty, { ...zlecajacy, okno, propozycje });
     },
@@ -35,7 +36,7 @@ export function wykonawcaWWatku(okno: Okno): Wykonawca & { zamknij(): void } {
   let watek: Worker | null = null;
   let nr = 0;
 
-  const przerwijWszystko = (tresc: string): void => {
+  const przerwijWszystko = (tresc: Zdanie): void => {
     const dawny = watek;
     watek = null;
     void dawny?.terminate();
@@ -60,9 +61,9 @@ export function wykonawcaWWatku(okno: Okno): Wykonawca & { zamknij(): void } {
       zlecone.delete(m.nr);
 
       if (m.co === 'wynik') z?.ok(m.wynik);
-      else z?.zle(m.dlaAgenta ? new BladNarzedzia(m.tresc) : new Error(m.tresc));
+      else z?.zle(m.dlaAgenta ? new BladNarzedzia(zZdania.parse(m.tresc)) : new Error(m.tresc));
     });
-    w.on('error', () => { if (watek === w) przerwijWszystko('Obliczenie się nie powiodło. Spróbuj jeszcze raz.'); });
+    w.on('error', () => { if (watek === w) przerwijWszystko(zdanie`Obliczenie się nie powiodło. Spróbuj jeszcze raz.`); });
 
     return w;
   };
@@ -70,7 +71,7 @@ export function wykonawcaWWatku(okno: Okno): Wykonawca & { zamknij(): void } {
   return {
     wykonaj: (nazwa, argumenty, { kto, przerwij }) => new Promise((ok, zle) => {
       const numer = ++nr;
-      const zegar = setTimeout(() => przerwijWszystko('Obliczenie trwało za długo i zostało przerwane.'), NAJDLUZEJ_MS);
+      const zegar = setTimeout(() => przerwijWszystko(zdanie`Obliczenie trwało za długo i zostało przerwane.`), NAJDLUZEJ_MS);
       zegar.unref();
       zlecone.set(numer, { kto, przerwij, ok: (w) => {
         clearTimeout(zegar);
@@ -82,6 +83,6 @@ export function wykonawcaWWatku(okno: Okno): Wykonawca & { zamknij(): void } {
       watek ??= uruchom();
       watek.postMessage({ co: 'zlecenie', nr: numer, nazwa, argumenty, kto } satisfies DoWatku);
     }),
-    zamknij: () => przerwijWszystko('Strzemię się zamyka.'),
+    zamknij: () => przerwijWszystko(zdanie`Strzemię się zamyka.`),
   };
 }

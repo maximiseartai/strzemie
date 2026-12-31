@@ -10,6 +10,7 @@ import { policzonyUklad } from '../rodzaje/sily-ramy.ts';
 import { reakcjeUkladu } from '../rodzaje/uklad.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { krok, liczba, warunek, zKrok, zLiczba, zdania, zWarunek, type Liczba, type Warunek } from '../wspolne.ts';
+import { cudze, cytat, idy, zdanie, zUwag } from '../zdanie.ts';
 
 const NAJWIECEJ_WARUNKOW = 24;
 
@@ -50,13 +51,13 @@ interface PoliczonaBelka {
 function policzonaBelka(c: Cel): PoliczonaBelka {
   const { projekt, wynik } = c.belka();
 
-  if (!wynik.ok) throw new BladNarzedzia(`Tej belki nie da się policzyć: ${wynik.uwagi.map((u) => u.tresc).join(' ')}`);
+  if (!wynik.ok) throw new BladNarzedzia(zdanie`Tej belki nie da się policzyć: ${zUwag(wynik.uwagi)}`);
 
   return { projekt, wynik };
 }
 
 const naBelce = ({ belka: { dlugosc } }: Projekt, x: number): number => {
-  if (x > dlugosc) throw new BladNarzedzia(`Belka ma ${dlugosc} m, a x = ${x} m leży poza nią.`);
+  if (x > dlugosc) throw new BladNarzedzia(zdanie`Belka ma ${dlugosc} m, a x = ${x} m leży poza nią.`);
 
   return x;
 };
@@ -111,12 +112,12 @@ function mechanika(c: Cel): Odpowiedz {
 function liniaWplywuBelki(c: Cel, p: Extract<Pytanie, { o: 'linia_wplywu' }>): Odpowiedz {
   const { projekt, wynik } = policzonaBelka(c);
 
-  if (p.wielkosc === 'R' && !projekt.belka.podpory.some((s) => s.id === p.podpora)) throw new BladNarzedzia(`Podaj podpora: ${projekt.belka.podpory.map((s) => s.id).join(', ')}.`);
+  if (p.wielkosc === 'R' && !projekt.belka.podpory.some((s) => s.id === p.podpora)) throw new BladNarzedzia(zdanie`Podaj podpora: ${idy(projekt.belka.podpory.map((s) => s.id))}.`);
 
-  if (p.wielkosc !== 'R' && p.x === undefined) throw new BladNarzedzia('Podaj x przekroju w metrach.');
+  if (p.wielkosc !== 'R' && p.x === undefined) throw new BladNarzedzia(zdanie`Podaj x przekroju w metrach.`);
   const linia = liniaWplywu(wynik.model, p.wielkosc === 'R' ? { rodzaj: 'R', idPodpory: p.podpora! } : { rodzaj: p.wielkosc, x: naBelce(projekt, p.x!) });
 
-  if (!linia) throw new BladNarzedzia('Tej linii wpływu silnik nie liczy.');
+  if (!linia) throw new BladNarzedzia(zdanie`Tej linii wpływu silnik nie liczy.`);
   const j = p.wielkosc === 'M' ? 'm' : '';
 
   return {
@@ -142,7 +143,7 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
       const r = c.rachunek();
       const kroki = r.kroki(p.zrodlo);
 
-      if (kroki.length === 0) throw new BladNarzedzia(`Nie ma kroków dla „${p.zrodlo}”. Są: ${r.sprawdzenia.map((s) => s.id).slice(0, 40).join(', ') || 'żadne'}.`);
+      if (kroki.length === 0) throw new BladNarzedzia(zdanie`Nie ma kroków dla ${cudze(p.zrodlo)}. Są: ${idy(r.sprawdzenia.map((s) => s.id).slice(0, 40))}.`);
 
       return { kroki: kroki.slice(0, NAJWIECEJ_KROKOW).map(krok) };
     }
@@ -154,7 +155,7 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
     case 'ugiecie_w_czasie': {
       const u = ugiecieWCzasie(policzonaBelka(c).wynik);
 
-      if (!u) throw new BladNarzedzia('Ugięcia tej belki nie da się policzyć w czasie.');
+      if (!u) throw new BladNarzedzia(zdanie`Ugięcia tej belki nie da się policzyć w czasie.`);
       const chwile = [0, Math.floor(u.czasy.length / 2), u.czasy.length - 1];
 
       return { zdania: [u.zdanie, ...u.zalozenia], liczby: u.czesci.flatMap((q) => [...chwile.map((i) => liczba(`ugięcie przęsła ${q.numer} po ${u.czasy[i]!} dniach`, q.w[i]!, 'mm', 'ugięcie w czasie')), liczba(`granica w przęśle ${q.numer}`, q.granica, 'mm', 'ugięcie w czasie')]) };
@@ -164,7 +165,7 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
       const { projekt } = policzonaBelka(c);
       const w = proba(projekt, { materialy: 'srednie' });
 
-      if (!w.ok) throw new BladNarzedzia(w.powod);
+      if (!w.ok) throw new BladNarzedzia(cytat(w.powod));
       const q = w.proba;
 
       return { zdania: ['To wynik na średnich wytrzymałościach, bez współczynników bezpieczeństwa. Nie zastępuje warunków normy.', ...q.zdarzenia.map((e) => e.opis), ...q.uwagi.map((u) => u.tresc)], liczby: [...q.zdarzenia.map((e) => liczba(`${e.rodzaj} w x = ${e.x.toFixed(2)} m, krotność obciążeń`, e.mnoznik, '', 'próba do zniszczenia')), liczba('zniszczenie, krotność obciążeń', q.mnoznikGraniczny, '', 'próba do zniszczenia')] };
@@ -181,7 +182,7 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
       const { wynik } = policzonaBelka(c);
       const brak = bezWymiarowania(wynik.model);
 
-      if (brak) throw new BladNarzedzia(brak);
+      if (brak) throw new BladNarzedzia(cytat(brak));
       const zrodlo = 'wymiarowanie na zginanie metodą uproszczoną';
 
       return { liczby: miejscaWymiarowania(wynik.model).flatMap((m) => {
@@ -207,7 +208,7 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
     case 'porownaj': {
       const r = przygotujRachunek(policzonaBelka(c).projekt);
 
-      if (!r) throw new BladNarzedzia('Porównanie z innym wynikiem działa tylko dla belki zginanej w pionie.');
+      if (!r) throw new BladNarzedzia(zdanie`Porównanie z innym wynikiem działa tylko dla belki zginanej w pionie.`);
       const obce = p.liczby.map((l): CudzaLiczba => ({ wielkosc: l.wielkosc, miejsce: { rodzaj: l.miejsce, nr: l.nr }, wartosc: l.wartosc, dokladnosc: Math.max(Math.abs(l.wartosc) * 0.005, 1e-3) }));
       const w = rozpoznaj(r, obce);
 

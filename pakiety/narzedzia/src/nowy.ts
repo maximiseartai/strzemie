@@ -11,6 +11,7 @@ import type { WartosciParametrow } from '@strzemie/uklady';
 import { cel } from './cel.ts';
 import { poprawnaTresc } from './czytnik.ts';
 import { BladNarzedzia } from './typ.ts';
+import { cudze, idy, zdanie } from './zdanie.ts';
 
 type Wymiary = Record<string, number | string>;
 
@@ -22,7 +23,7 @@ interface Zaczatek {
 const liczbaZ = (w: Wymiary, klucz: string, domyslnie: number, od: number, dokad: number): number => {
   const v = z.number().min(od).max(dokad).safeParse(w[klucz] ?? domyslnie);
 
-  if (!v.success) throw new BladNarzedzia(`„${klucz}” to liczba od ${od} do ${dokad}.`);
+  if (!v.success) throw new BladNarzedzia(zdanie`${cudze(klucz)} to liczba od ${od} do ${dokad}.`);
 
   return v.data;
 };
@@ -42,7 +43,7 @@ function strop(w: Wymiary): Tresc {
   const [a, b] = [liczbaZ(w, 'dlugosc', 18, 3, 60), liczbaZ(w, 'szerokosc', 12, 3, 60)];
   const brzeg = w.brzeg ?? 'sciany';
 
-  if (brzeg !== 'sciany' && brzeg !== 'slupy') throw new BladNarzedzia('„brzeg” to sciany albo slupy.');
+  if (brzeg !== 'sciany' && brzeg !== 'slupy') throw new BladNarzedzia(zdanie`„brzeg” to sciany albo slupy.`);
   const [wzdluz, wPoprzek] = dwaWarianty({ dlugosc: Math.max(a, b), szerokosc: Math.min(a, b), brzeg });
   const zalozenia = zalozeniaDomyslne();
 
@@ -79,7 +80,7 @@ export function nowyDokument(rodzaj: RodzajNowego, wymiary: Wymiary, nazwa: stri
   const wzor: Zaczatek = ZACZATKI_NOWEGO[rodzaj];
   const obce = Object.keys(wymiary).filter((k) => !wzor.parametry.some((p) => p.klucz === k));
 
-  if (obce.length > 0) throw new BladNarzedzia(`${rodzaj} nie ma wymiarów: ${obce.join(', ')}. ${wzor.parametry.length > 0 ? `Są: ${wzor.parametry.map((p) => p.klucz).join(', ')}.` : 'Zmień je po otwarciu przez zmien.'}`);
+  if (obce.length > 0) throw new BladNarzedzia(zdanie`${rodzaj} nie ma wymiarów: ${idy(obce)}. ${wzor.parametry.length > 0 ? zdanie`Są: ${idy(wzor.parametry.map((p) => p.klucz))}.` : 'Zmień je po otwarciu przez zmien.'}`);
   const tresc = wzor.zbuduj(wymiary);
 
   return poprawnaTresc(nazwa === undefined ? tresc : { ...tresc, nazwa });

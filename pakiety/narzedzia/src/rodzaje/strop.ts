@@ -15,6 +15,7 @@ import { informacja, liczba, nieLiczy, zaokraglij, zdania, type Liczba, type Rac
 import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, pretyBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
 import { silySamegoSlupa } from './slup.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
+import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const NAJWEZSZE_POLE = 0.6;
 
@@ -38,7 +39,7 @@ const BRAK_PRETOW = 'Nikt nie dobrał jeszcze prętów, więc nośności nie spr
 export const elementStropu = (t: Teczka, id: string): Element => {
   const e = t.elementy.find((q) => q.id === id);
 
-  if (!e) throw new BladNarzedzia(`Nie ma elementu „${id}”. Są: ${t.elementy.map((q) => q.id).join(', ')}.`);
+  if (!e) throw new BladNarzedzia(zdanie`Nie ma elementu ${cudze(id)}. Są: ${idy(t.elementy.map((q) => q.id))}.`);
 
   return e;
 };
@@ -78,7 +79,7 @@ export function rachunekWyniku(e: Element, w: WynikElementu | null, zPozarem: bo
   }) : nieLiczy(zdania(wynik.uwagi));
 }
 
-const zNazwa = (e: Element, zdanie: string): string => `${nazwaElementu(e)}: ${zdanie}`;
+const zNazwa = (e: Element, tresc: string): string => `${nazwaElementu(e)}: ${tresc}`;
 
 export function rachunekStropu(t: Teczka): Rachunek {
   const { sily, sprawdzone } = przelicz(t);
@@ -137,7 +138,7 @@ function czesciStropu(t: Teczka): Czesc[] {
 const zRzutu = (t: Teczka) => {
   const r = rzutTeczki(t);
 
-  if (!r) throw new BladNarzedzia('Ten strop złożono ręcznie, więc nie ma rzutu z liniami. Zmieniaj elementy i połączenia.');
+  if (!r) throw new BladNarzedzia(zdanie`Ten strop złożono ręcznie, więc nie ma rzutu z liniami. Zmieniaj elementy i połączenia.`);
 
   return r;
 };
@@ -153,7 +154,7 @@ function ustawRzut(t: Teczka, pole: string, wartosc: Json, gdzie: string): Teczk
     const po = ustawHale(rzut, os, v);
     const jest = wymiarHali(po, os);
 
-    if (Math.abs(jest - v) > 1e-3) throw new BladNarzedzia(`„${gdzie}” nie może mieć ${v} m, najbliżej ${zaokraglij(jest)} m. Długość to zawsze dłuższy bok, a hala ma od 3 do 60 m.`);
+    if (Math.abs(jest - v) > 1e-3) throw new BladNarzedzia(zdanie`${cudze(gdzie)} nie może mieć ${v} m, najbliżej ${zaokraglij(jest)} m. Długość to zawsze dłuższy bok, a hala ma od 3 do 60 m.`);
 
     return zRzutem(t, po);
   }
@@ -161,7 +162,7 @@ function ustawRzut(t: Teczka, pole: string, wartosc: Json, gdzie: string): Teczk
   const linie = jakoTekst(pole, gdzie, LINIE);
   const ile = jakoLiczba(wartosc, gdzie);
 
-  if (!Number.isInteger(ile) || ile < 0 || ile > 20) throw new BladNarzedzia(`„${gdzie}” to liczba linii od 0 do 20.`);
+  if (!Number.isInteger(ile) || ile < 0 || ile > 20) throw new BladNarzedzia(zdanie`${cudze(gdzie)} to liczba linii od 0 do 20.`);
 
   return zRzutem(t, ustawLiczbe(rzut, linie, ile));
 }
@@ -203,12 +204,12 @@ export const edytorStropu: Edytor<Teczka> = {
     if (rodzaj !== 'polaczenie') return nieDodaje('Strop', ['element', 'polaczenie'])(rodzaj);
     const [skad, cel] = [dane.z, dane.do];
 
-    if (!jestPolami(skad) || !jestPolami(cel)) throw new BladNarzedzia('Połączenie to {z: {element, nr, podpora}, do: {element, nr, x}}. Pola podaje opis.');
+    if (!jestPolami(skad) || !jestPolami(cel)) throw new BladNarzedzia(zdanie`Połączenie to {z: {element, nr, podpora}, do: {element, nr, x}}. Pola podaje opis.`);
 
     for (const s of [skad, cel]) elementStropu(t, String(s.element));
     const po = polacz(t, { element: String(skad.element), nr: numerSztuki(skad.nr), podpora: String(skad.podpora) }, { element: String(cel.element), nr: numerSztuki(cel.nr), ...(cel.x !== undefined && { x: jakoLiczba(cel.x, 'do.x') }) });
 
-    if (!po) throw new BladNarzedzia('Tak połączone elementy obciążałyby się w kółko.');
+    if (!po) throw new BladNarzedzia(zdanie`Tak połączone elementy obciążałyby się w kółko.`);
 
     return { d: po, id: po.polaczenia.at(-1)!.id };
   },
@@ -216,7 +217,7 @@ export const edytorStropu: Edytor<Teczka> = {
     if (t.elementy.some((e) => e.id === id)) return usunElement(t, id);
 
     if (t.polaczenia.some((p) => p.id === id)) return odlacz(t, id);
-    throw new BladNarzedzia(`Nie ma „${id}”. Elementy: ${t.elementy.map((e) => e.id).join(', ')}.`);
+    throw new BladNarzedzia(zdanie`Nie ma ${cudze(id)}. Elementy: ${idy(t.elementy.map((e) => e.id))}.`);
   },
 };
 
@@ -239,7 +240,7 @@ export const edytorElementu = (id: string): Edytor<Teczka> => {
   const zBelka = (t: Teczka, zmiana: (p: Projekt) => Projekt): Teczka => {
     const e = elementStropu(t, id);
 
-    if (e.rodzaj !== 'belka') throw new BladNarzedzia(`${nazwaElementu(e)} nie jest belką: ustaw jej pola.`);
+    if (e.rodzaj !== 'belka') throw new BladNarzedzia(zdanie`${cudze(nazwaElementu(e))} nie jest belką: ustaw jej pola.`);
 
     return podmien(t, { ...e, projekt: zmiana(e.projekt) });
   };
@@ -291,7 +292,7 @@ export const edytorElementu = (id: string): Edytor<Teczka> => {
     ustaw: (t, kroki, wartosc, gdzie) => {
       const e = elementStropu(t, id);
 
-      if (kroki[0] === 'ile') throw new BladNarzedzia('Liczba sztuk wynika z linii rzutu.');
+      if (kroki[0] === 'ile') throw new BladNarzedzia(zdanie`Liczba sztuk wynika z linii rzutu.`);
 
       switch (e.rodzaj) {
         case 'belka': return podmien(t, { ...e, projekt: gotowa(ustawWBelce(e.projekt, kroki, wartosc, gdzie)) });
@@ -321,7 +322,7 @@ export const edytorElementu = (id: string): Edytor<Teczka> => {
       const sily = policzSily(t);
       const s = silySztuki(sily, id, najgorszaSztuka(t, sily, e));
 
-      if (!s) throw new BladNarzedzia('Na tym słupie nic nie stoi.');
+      if (!s) throw new BladNarzedzia(zdanie`Na tym słupie nic nie stoi.`);
 
       return silySamegoSlupa(ukladSlupa(t, s, przykladoweZbrojenie(e.slup.przekroj)), x);
     },
@@ -329,7 +330,7 @@ export const edytorElementu = (id: string): Edytor<Teczka> => {
       const e = elementStropu(t, id);
       const w = sprawdzElement(t, policzSily(t), id);
 
-      if (e.rodzaj !== 'belka' || w?.rodzaj !== 'belka') throw new BladNarzedzia('To pytanie dotyczy belki, żebra, podciągu albo rygla. Wybierz taki element.');
+      if (e.rodzaj !== 'belka' || w?.rodzaj !== 'belka') throw new BladNarzedzia(zdanie`To pytanie dotyczy belki, żebra, podciągu albo rygla. Wybierz taki element.`);
       const { projekt, wynik } = w.wersje[w.miarodajny]!;
 
       return { projekt, wynik };

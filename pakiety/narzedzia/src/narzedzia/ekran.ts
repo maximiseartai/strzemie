@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { czytaj, zrobione } from '../czytaj.ts';
 import { zWersjaArgumentu, zZmianaEkranu } from '../okno.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
+import { zdanie } from '../zdanie.ts';
 
 export const ekran = narzedzie({
   nazwa: 'ekran',
@@ -18,7 +19,7 @@ export const ekran = narzedzie({
     const o = await otoczenie.okno.wykonaj({ co: 'ekran', wersja, zmiana, zrzut }, otoczenie);
     const nowa = zrobione(o);
 
-    if (o.stan !== 'ekran') throw new BladNarzedzia('Okno nie pokazało tego widoku.');
+    if (o.stan !== 'ekran') throw new BladNarzedzia(zdanie`Okno nie pokazało tego widoku.`);
     const wynik = { wersja: nowa, strona: o.ekran.strona, widok: o.ekran.widok, otwartyElement: o.ekran.otwartyElement && `${o.ekran.otwartyElement.id} (${o.ekran.otwartyElement.nazwa})`, uwagi: zrzut && !o.zrzut ? ['Na tym ekranie nie ma bryły, więc nie ma obrazu.'] : [] };
 
     return o.zrzut ? { wynik, zrzut: o.zrzut } : wynik;

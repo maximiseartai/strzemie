@@ -9,6 +9,7 @@ import { jestBelka, jestUkladem } from '../cel.ts';
 import { czytaj, zrobione } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
+import { zdanie, zUwag } from '../zdanie.ts';
 
 const NAJWIECEJ_TEKSTU = 6000;
 
@@ -27,17 +28,17 @@ async function plik(format: 'json' | 'csv' | 'dxf' | 'saf', { tresc, cel: c }: A
   if (format === 'json') return tekstowy(nazwaPliku(tresc.nazwa, 'json'), 'application/json', JSON.stringify(tresc, null, 2));
 
   if (format === 'saf') {
-    if (!jestBelka(tresc) && !jestUkladem(tresc)) throw new BladNarzedzia('Do SAF idzie belka albo konstrukcja z prętów.');
+    if (!jestBelka(tresc) && !jestUkladem(tresc)) throw new BladNarzedzia(zdanie`Do SAF idzie belka albo konstrukcja z prętów.`);
     const w = await zapiszSaf(jestBelka(tresc) ? ukladZBelki(tresc) : tresc);
 
-    if (!w.ok) throw new BladNarzedzia(w.uwagi.map((u) => u.tresc).join(' '));
+    if (!w.ok) throw new BladNarzedzia(zUwag(w.uwagi));
 
     return { nazwa: nazwaPliku(tresc.nazwa, 'xlsx'), typ: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bajty: w.wartosc.bajty, uwagi: w.uwagi.map((u) => u.tresc) };
   }
 
   const { projekt, wynik } = c.belka();
 
-  if (!wynik.ok) throw new BladNarzedzia('Tej belki nie da się policzyć, więc nie ma czego zapisać.');
+  if (!wynik.ok) throw new BladNarzedzia(zdanie`Tej belki nie da się policzyć, więc nie ma czego zapisać.`);
 
   return format === 'csv' ? tekstowy(nazwaPliku(projekt.nazwa, 'csv'), 'text/csv', csvBelki(projekt, wynik.analiza, 'teraz', 'excel')) : tekstowy(nazwaPliku(projekt.nazwa, 'dxf'), 'application/dxf', rysunekDxf(projekt, wynik));
 }
@@ -70,7 +71,7 @@ export const oddaj = narzedzie({
     const p = await plik(format, m);
 
     if (m.bezOkna) {
-      if (p.bajty.length > NAJWIECEJ_TEKSTU || format === 'saf') throw new BladNarzedzia('Bez okna Strzemienia nie ma gdzie pobrać pliku. Oddaj link: jest w nim cały projekt.');
+      if (p.bajty.length > NAJWIECEJ_TEKSTU || format === 'saf') throw new BladNarzedzia(zdanie`Bez okna Strzemienia nie ma gdzie pobrać pliku. Oddaj link: jest w nim cały projekt.`);
 
       return { wersja: m.wersja, tresc: new TextDecoder().decode(p.bajty), uwagi: p.uwagi };
     }

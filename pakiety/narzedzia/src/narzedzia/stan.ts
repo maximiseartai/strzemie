@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { czytaj, zSkadZmiany } from '../czytaj.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
+import { zdanie } from '../zdanie.ts';
 import { werdykt, zDaneDokumentu, zDokumentu, zLiczba, zWerdykt } from '../wspolne.ts';
 
 export const NAJWIECEJ_CZESCI = 60;
@@ -43,7 +44,7 @@ export const stan = narzedzie({
     if (zapisane) {
       const o = await otoczenie.okno.wykonaj({ co: 'zapisane', ...(idOkna !== undefined && { okno: idOkna }) }, otoczenie);
 
-      if (o.stan !== 'zapisane') throw new BladNarzedzia(o.stan === 'odmowa' ? o.powod : 'Lista zapisanych projektów jest teraz niedostępna.');
+      if (o.stan !== 'zapisane') throw new BladNarzedzia(o.stan === 'odmowa' ? o.powod : zdanie`Lista zapisanych projektów jest teraz niedostępna.`);
       lista = o.lista.slice(0, NAJWIECEJ_CZESCI);
     }
 

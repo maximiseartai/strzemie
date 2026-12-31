@@ -10,6 +10,7 @@ import { zWersjaArgumentu, type Polecenie } from '../okno.ts';
 import { nowyDokument, RODZAJE_NOWEGO } from '../nowy.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { werdykt, zWerdykt } from '../wspolne.ts';
+import { zdanie, zUwag } from '../zdanie.ts';
 
 const LINK = /#([a-z]+)(?:=|%3D)([\w-]+)/i;
 
@@ -31,7 +32,7 @@ function zRobota(tekst: string): { tresc: Tresc; uwagi: string[] } | null {
 
   const w = belkaZRobota(model, ciag, dzialania, 'Belka z Robota');
 
-  if (!w.ok) throw new BladNarzedzia(w.uwagi.map((u) => u.tresc).join(' '));
+  if (!w.ok) throw new BladNarzedzia(zUwag(w.uwagi));
   const pominiete = model.przypadki.filter((c) => !dzialania.has(c.nr)).map((c) => `Przypadku „${c.nazwa}” nie rozpoznano i pominięto.`);
 
   return { tresc: w.wartosc, uwagi: [...w.uwagi.map((u) => u.tresc), ...pominiete] };
@@ -41,9 +42,9 @@ async function zTresci(tekst: string): Promise<{ tresc: Tresc; uwagi: string[] }
   const [, rodzaj, kod] = LINK.exec(tekst) ?? [];
 
   if (kod !== undefined) {
-    if (rodzaj?.toLowerCase() === 'zadanie') throw new BladNarzedzia('To link do zadania od prowadzącego. Agent go nie otwiera ani nie rozwiązuje. Otworzy go sam użytkownik.');
+    if (rodzaj?.toLowerCase() === 'zadanie') throw new BladNarzedzia(zdanie`To link do zadania od prowadzącego. Agent go nie otwiera ani nie rozwiązuje. Otworzy go sam użytkownik.`);
 
-    return { tresc: poprawnaTresc(await odkoduj(kod).catch(() => { throw new BladNarzedzia('Link jest niepełny albo uszkodzony.'); })), uwagi: [] };
+    return { tresc: poprawnaTresc(await odkoduj(kod).catch(() => { throw new BladNarzedzia(zdanie`Link jest niepełny albo uszkodzony.`); })), uwagi: [] };
   }
 
   const json = z.string().transform((t, ctx) => {
@@ -59,7 +60,7 @@ async function zTresci(tekst: string): Promise<{ tresc: Tresc; uwagi: string[] }
   if (json.success) return { tresc: poprawnaTresc(json.data), uwagi: [] };
   const robot = zRobota(tekst);
 
-  if (!robot) throw new BladNarzedzia('To nie jest link Strzemienia, jego JSON ani plik .str z Robota.');
+  if (!robot) throw new BladNarzedzia(zdanie`To nie jest link Strzemienia, jego JSON ani plik .str z Robota.`);
 
   return robot;
 }

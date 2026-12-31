@@ -10,6 +10,7 @@ import { ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { nieLiczy, zaokraglij, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
+import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const RODZAJE_OBCIAZEN = Object.keys(NAZWA_RODZAJU) as RodzajObciazenia[];
 
@@ -72,9 +73,9 @@ export function czescBelki({ belka, zbrojenie, obciazenia }: Pick<Projekt, 'belk
 function naMiejsce(p: Projekt, po: Projekt, co: 'podpory' | 'przeguby', id: string, x: number): Projekt {
   const jest = po.belka[co]?.find((c) => c.id === id)?.x;
 
-  if (jest === undefined) throw new BladNarzedzia(`Nie ma „${id}”. Są: ${(p.belka[co] ?? []).map((c) => c.id).join(', ') || 'żadne'}.`);
+  if (jest === undefined) throw new BladNarzedzia(zdanie`Nie ma ${cudze(id)}. Są: ${idy((p.belka[co] ?? []).map((c) => c.id))}.`);
 
-  if (Math.abs(jest - x) > 1e-3) throw new BladNarzedzia(`„${id}” nie stanie w x = ${x} m, najbliżej ${jest} m. Nie mija sąsiedniej i nie wychodzi poza belkę.`);
+  if (Math.abs(jest - x) > 1e-3) throw new BladNarzedzia(zdanie`${cudze(id)} nie stanie w x = ${x} m, najbliżej ${jest} m. Nie mija sąsiedniej i nie wychodzi poza belkę.`);
 
   return po;
 }
@@ -85,7 +86,7 @@ export function ustawWBelce(p: Projekt, kroki: readonly string[], wartosc: Json,
   if ((kroki.length === 1 && a === 'dlugosc') || (kroki.length === 2 && a === 'belka' && b === 'dlugosc')) {
     const nowa = jakoLiczba(wartosc, gdzie);
 
-    if (nowa < 0.5 || nowa > LIMITY.dlugosc) throw new BladNarzedzia(`Belka ma od 0,5 do ${LIMITY.dlugosc} m.`);
+    if (nowa < 0.5 || nowa > LIMITY.dlugosc) throw new BladNarzedzia(zdanie`Belka ma od 0,5 do ${LIMITY.dlugosc} m.`);
 
     return zmienDlugosc(p, nowa);
   }
@@ -106,7 +107,7 @@ export function ustawWBelce(p: Projekt, kroki: readonly string[], wartosc: Json,
 }
 
 const pelna = (p: Projekt, ile: number, limit: number, co: string): void => {
-  if (ile >= limit) throw new BladNarzedzia(`Belka ma już ${ile} ${co}, więcej się nie da.`);
+  if (ile >= limit) throw new BladNarzedzia(zdanie`Belka ma już ${ile} (${cudze(co)}), więcej się nie da.`);
 };
 
 function dopisz<T extends { id: string }>(lista: readonly T[], id: string, dane: PolaJson): T[] {
@@ -126,7 +127,7 @@ export function dodajDoBelki(p: Projekt, rodzaj: string, dane: PolaJson): Dodane
       let { projekt, id } = x === undefined ? dodajPodpore(p) : (() => {
         const miejsce = jakoLiczba(x, 'x');
 
-        if (miejsce < 0 || miejsce > p.belka.dlugosc) throw new BladNarzedzia(`Podpora musi stać na belce, od 0 do ${p.belka.dlugosc} m.`);
+        if (miejsce < 0 || miejsce > p.belka.dlugosc) throw new BladNarzedzia(zdanie`Podpora musi stać na belce, od 0 do ${p.belka.dlugosc} m.`);
         const podpory = zLiterami([...p.belka.podpory, nowaPodpora('nowa', miejsce)]);
 
         return { projekt: { ...p, belka: { ...p.belka, podpory } }, id: podpory.find((s) => s.x === miejsce)!.id };
@@ -172,19 +173,19 @@ export function dodajDoBelki(p: Projekt, rodzaj: string, dane: PolaJson): Dodane
 export function usunZBelki(p: Projekt, id: string): Projekt {
   const czesc = czescBelki(p, id);
 
-  if (!czesc) throw new BladNarzedzia(`Nie ma części „${id}”. Są: ${czesciBelki(p).map((c) => c.id).join(', ')}.`);
+  if (!czesc) throw new BladNarzedzia(zdanie`Nie ma części ${cudze(id)}. Są: ${idy(czesciBelki(p).map((c) => c.id))}.`);
   const po = usun(p, czesc);
 
-  if (po === p) throw new BladNarzedzia('Ostatniej podpory się nie usuwa, bo belka by spadła.');
+  if (po === p) throw new BladNarzedzia(zdanie`Ostatniej podpory się nie usuwa, bo belka by spadła.`);
 
   return po;
 }
 
 export function poprawBelke(p: Projekt, w: WynikAnalizy, nr: number): Projekt {
-  if (w.ok || !w.mechanizm) throw new BladNarzedzia('Ta belka stoi, więc nie ma czego poprawiać.');
+  if (w.ok || !w.mechanizm) throw new BladNarzedzia(zdanie`Ta belka stoi, więc nie ma czego poprawiać.`);
   const poprawka = w.mechanizm.poprawki[nr];
 
-  if (!poprawka) throw new BladNarzedzia(`Nie ma poprawki ${nr}. Są od 0 do ${w.mechanizm.poprawki.length - 1}.`);
+  if (!poprawka) throw new BladNarzedzia(zdanie`Nie ma poprawki ${nr}. Są od 0 do ${w.mechanizm.poprawki.length - 1}.`);
 
   return popraw(p, poprawka);
 }

@@ -1,10 +1,18 @@
 import { zPolaJson, type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { z } from 'zod';
 import type { Odpowiedz, Okno, Polecenie, Zlecajacy } from './okno.ts';
+import { cytat, razem, zdanie, type Zdanie } from './zdanie.ts';
 
 export type Dostep = 'odczyt' | 'zapis' | 'otwarcie' | 'widok';
 
-export class BladNarzedzia extends Error {}
+export class BladNarzedzia extends Error {
+  readonly zdanie: Zdanie;
+
+  constructor(tresc: Zdanie) {
+    super(tresc);
+    this.zdanie = tresc;
+  }
+}
 
 const DOZWOLONE = {
   odczyt: ['migawka', 'zapisane'],
@@ -101,10 +109,11 @@ export function narzedzie<const D extends Dostep, We extends z.ZodObject, Wy ext
 
 const NAJWIECEJ_BLEDOW = 6;
 
-export function opisBledow({ issues }: z.ZodError): string {
+export function opisBledow({ issues }: z.ZodError): Zdanie {
   const zdania = [...new Set(issues.map((i) => `${i.path.join('.') || 'argumenty'}: ${i.message}`))];
+  const pokazane = zdania.slice(0, NAJWIECEJ_BLEDOW).map(cytat);
 
-  return `${zdania.slice(0, NAJWIECEJ_BLEDOW).join(' ')}${zdania.length > NAJWIECEJ_BLEDOW ? ` I ${zdania.length - NAJWIECEJ_BLEDOW} więcej.` : ''}`;
+  return zdania.length > NAJWIECEJ_BLEDOW ? razem(...pokazane, zdanie`I ${zdania.length - NAJWIECEJ_BLEDOW} więcej.`) : razem(...pokazane);
 }
 
 export function nowePropozycje(ile = 8): Propozycje {

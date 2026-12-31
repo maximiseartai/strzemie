@@ -19,6 +19,7 @@ import { edytorUkladu, rachunekPreta, zZelbetu } from './rodzaje/uklad.ts';
 import { jestSurowe, krokiSciezki, przyjmij } from './sciezka.ts';
 import { BladNarzedzia, opisBledow } from './typ.ts';
 import type { Liczba, Rachunek } from './wspolne.ts';
+import { cudze, idy, zdanie } from './zdanie.ts';
 
 export type RodzajDokumentu = 'belka' | 'konstrukcja' | 'słup' | 'stopa' | 'strop' | 'ściana' | 'płyta';
 
@@ -87,7 +88,7 @@ const edytorRygla = (id: string): Edytor<Uklad> => {
     czesci: (u) => edytorBelki.czesci(rygielRamy(u, id).poczatek).map((c) => (c.id.startsWith('z-ramy-') ? { ...c, co: `${c.co}, z ramy, nie zmienia się tutaj` } : c)),
     rachunek: (u) => rachunekPreta(u, id),
     ustaw: (u, kroki, wartosc, gdzie) => {
-      if (kroki[0] === 'dlugosc' || (kroki[0] === 'belka' && (kroki[1] === 'dlugosc' || kroki[1] === 'podpory'))) throw new BladNarzedzia('Długość i podpory rygla należą do ramy: ustaw węzeł albo prety.<id>.dlugosc bez pola element.');
+      if (kroki[0] === 'dlugosc' || (kroki[0] === 'belka' && (kroki[1] === 'dlugosc' || kroki[1] === 'podpory'))) throw new BladNarzedzia(zdanie`Długość i podpory rygla należą do ramy: ustaw węzeł albo prety.<id>.dlugosc bez pola element.`);
 
       return zmien(u, (p) => {
         const w = edytorBelki.ustaw(p, kroki, wartosc, gdzie);
@@ -96,7 +97,7 @@ const edytorRygla = (id: string): Edytor<Uklad> => {
       });
     },
     dodaj: (u, rodzaj, dane) => {
-      if (rodzaj === 'podpora' || rodzaj === 'przegub') throw new BladNarzedzia('Podpory i przeguby rygla należą do ramy: dodaj je bez pola element.');
+      if (rodzaj === 'podpora' || rodzaj === 'przegub') throw new BladNarzedzia(zdanie`Podpory i przeguby rygla należą do ramy: dodaj je bez pola element.`);
       let nowe = '';
 
       const d = zmien(u, (p) => {
@@ -122,10 +123,10 @@ function sprawdzone(o: RodzajOpisu, rodzaj: string, dane: PolaJson): PolaJson {
   const { dodawane } = OPISY[o];
   const schemat = Object.hasOwn(dodawane, rodzaj) ? dodawane[rodzaj] : undefined;
 
-  if (!schemat) throw new BladNarzedzia(`${o} nie przyjmuje „${rodzaj}”. Można dodać: ${Object.keys(dodawane).join(', ')}.`);
+  if (!schemat) throw new BladNarzedzia(zdanie`${o} nie przyjmuje ${cudze(rodzaj)}. Można dodać: ${idy(Object.keys(dodawane))}.`);
   const w = schemat.safeParse(dane);
 
-  if (!w.success) throw new BladNarzedzia(`Nic nie zmieniono. Dodawane „${rodzaj}” jest złe: ${opisBledow(w.error)} Pola podaje opis z czego: ${o} i dodaj: ${rodzaj}.`);
+  if (!w.success) throw new BladNarzedzia(zdanie`Nic nie zmieniono. Dodawane ${cudze(rodzaj)} jest złe: ${opisBledow(w.error)} Pola podaje opis z czego: ${o} i dodaj: ${cudze(rodzaj)}.`);
 
   return dane;
 }
@@ -135,7 +136,7 @@ function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, ele
     rodzaj, co: e.co, tresc: d, elementy, dane: () => e.dane(d), czesci: () => e.czesci(d), rachunek: () => e.rachunek(d), liczby: () => e.liczby?.(d) ?? [],
     sily: (x) => e.sily?.(d, x) ?? null,
     belka: () => {
-      if (!e.belka) throw new BladNarzedzia(`To pytanie dotyczy belki, a wybrany jest ${e.co}.${elementy.length > 0 ? ` Podaj element: ${elementy.join(', ')}.` : ''}`);
+      if (!e.belka) throw new BladNarzedzia(zdanie`To pytanie dotyczy belki, a wybrany jest ${cudze(e.co)}.${elementy.length > 0 ? zdanie` Podaj element: ${idy(elementy)}.` : ''}`);
 
       return e.belka(d);
     },
@@ -151,7 +152,7 @@ function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, ele
     },
     usun: (id) => poprawnaTresc(e.usun(d, id)),
     popraw: (nr) => {
-      if (!e.popraw) throw new BladNarzedzia('Poprawki są tylko dla belki i konstrukcji, która nie stoi.');
+      if (!e.popraw) throw new BladNarzedzia(zdanie`Poprawki są tylko dla belki i konstrukcji, która nie stoi.`);
 
       return poprawnaTresc(e.popraw(d, nr));
     },
@@ -186,10 +187,10 @@ export function cel(t: Tresc, element?: string): Cel {
     if (pret && daSieOtworzycSlup(t, pret)) return zwiaz(edytorSlupa(element, false), t, rodzaj, elementy);
 
     if (pret && daSieOtworzyc(t, pret)) return zwiaz(edytorRygla(element), t, rodzaj, elementy);
-    throw new BladNarzedzia(`Element „${element}” nie jest żelbetowym ryglem, słupem ani stopą. Są: ${elementy.join(', ') || 'żadne'}.`);
+    throw new BladNarzedzia(zdanie`Element ${cudze(element)} nie jest żelbetowym ryglem, słupem ani stopą. Są: ${idy(elementy)}.`);
   }
 
-  if (element !== undefined) throw new BladNarzedzia(`${rodzaj} nie ma elementów, pomiń pole element.`);
+  if (element !== undefined) throw new BladNarzedzia(zdanie`${rodzaj} nie ma elementów, pomiń pole element.`);
 
   return jestPowierzchnia(t) ? zwiaz(edytorPowierzchni, t, rodzaj, []) : zwiaz(edytorBelki, t, rodzaj, []);
 }

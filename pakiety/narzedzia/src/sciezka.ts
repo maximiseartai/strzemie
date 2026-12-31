@@ -1,6 +1,7 @@
 import { jestLista, jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { z } from 'zod';
 import { BladNarzedzia, opisBledow } from './typ.ts';
+import { cudze, idy, zdanie, type Zdanie } from './zdanie.ts';
 
 const MOZE_BYC_NULL = new Set(['cotTheta', 'polki', 'przyrostGraniczny']);
 
@@ -9,7 +10,7 @@ const ZAKAZANE = new Set(['__proto__', 'constructor', 'prototype']);
 export const krokiSciezki = (gdzie: string): string[] => {
   const kroki = gdzie.split('.');
 
-  if (kroki.some((k) => k === '' || ZAKAZANE.has(k))) throw new BladNarzedzia(`„${gdzie}” nie jest ścieżką pola.`);
+  if (kroki.some((k) => k === '' || ZAKAZANE.has(k))) throw new BladNarzedzia(zdanie`${cudze(gdzie)} nie jest ścieżką pola.`);
 
   return kroki;
 };
@@ -20,7 +21,7 @@ function numerNaLiscie(lista: readonly Json[], klucz: string): number {
   return lista.findIndex((v, i) => nazwaElementuListy(v, i) === klucz);
 }
 
-const coJest = (v: Json): string => (jestLista(v) ? v.map(nazwaElementuListy).join(', ') || 'pusta lista' : jestPolami(v) ? Object.keys(v).join(', ') || 'żadne' : 'to pojedyncza wartość');
+const coJest = (v: Json): Zdanie => (jestLista(v) ? idy(v.map(nazwaElementuListy)) : jestPolami(v) ? idy(Object.keys(v)) : zdanie`to pojedyncza wartość`);
 
 export interface Surowe {
   readonly surowe: Json;
@@ -33,7 +34,7 @@ export const ustawPole = (v: Json, kroki: readonly string[], wartosc: Json): Sur
 export function przyjmij<T extends Json>({ surowe }: Surowe, schemat: z.ZodType<T>): T {
   const w = schemat.safeParse(surowe);
 
-  if (!w.success) throw new BladNarzedzia(`Nic nie zmieniono. ${opisBledow(w.error)}`);
+  if (!w.success) throw new BladNarzedzia(zdanie`Nic nie zmieniono. ${opisBledow(w.error)}`);
   bezObcychPol(surowe, w.data);
 
   return w.data;
@@ -42,7 +43,7 @@ export function przyjmij<T extends Json>({ surowe }: Surowe, schemat: z.ZodType<
 export function bezObcychPol(podane: Json, przyjete: Json): void {
   const obce = zgubionePola(podane, przyjete);
 
-  if (obce.length > 0) throw new BladNarzedzia(`Nic nie zmieniono. Nie ma takich pól: ${obce.slice(0, 5).join(', ')}. Pola podaje opis.`);
+  if (obce.length > 0) throw new BladNarzedzia(zdanie`Nic nie zmieniono. Nie ma takich pól: ${idy(obce.slice(0, 5))}. Pola podaje opis.`);
 }
 
 function podstaw(v: Json, kroki: readonly string[], wartosc: Json, gdzie: string): Json {
@@ -53,14 +54,14 @@ function podstaw(v: Json, kroki: readonly string[], wartosc: Json, gdzie: string
   if (jestLista(v)) {
     const nr = numerNaLiscie(v, k);
 
-    if (nr < 0) throw new BladNarzedzia(`Nie ma „${k}” w „${gdzie}”. Są: ${coJest(v)}.`);
+    if (nr < 0) throw new BladNarzedzia(zdanie`Nie ma ${cudze(k)} w ${cudze(gdzie)}. Są: ${coJest(v)}.`);
 
     return v.map((w, i) => (i === nr ? podstaw(w, dalej, wartosc, gdzie) : w));
   }
 
-  if (!jestPolami(v)) throw new BladNarzedzia(`Nie ma pola „${k}” w „${gdzie}”: ${coJest(v)}.`);
+  if (!jestPolami(v)) throw new BladNarzedzia(zdanie`Nie ma pola ${cudze(k)} w ${cudze(gdzie)}: ${coJest(v)}.`);
 
-  if (dalej.length > 0 && !Object.hasOwn(v, k)) throw new BladNarzedzia(`Nie ma pola „${k}” w „${gdzie}”. Są: ${coJest(v)}. Żeby dodać całą grupę pól, ustaw „${gdzie.slice(0, gdzie.indexOf(k) + k.length)}” na obiekt.`);
+  if (dalej.length > 0 && !Object.hasOwn(v, k)) throw new BladNarzedzia(zdanie`Nie ma pola ${cudze(k)} w ${cudze(gdzie)}. Są: ${coJest(v)}. Żeby dodać całą grupę pól, ustaw ${cudze(gdzie.slice(0, gdzie.indexOf(k) + k.length))} na obiekt.`);
 
   if (dalej.length === 0 && wartosc === null && !MOZE_BYC_NULL.has(k)) {
     const { [k]: _, ...bez } = v;

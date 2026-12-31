@@ -1,4 +1,5 @@
 import type { Odpowiedz, Polecenie } from '@strzemie/narzedzia/okno';
+import { zdanie } from '@strzemie/narzedzia/zdanie';
 import { dokument } from '../stan/dokument.ts';
 import { ustawIdOkna, wykonaj } from './okno.ts';
 
@@ -66,7 +67,7 @@ async function obsluz(klucz: string, { nr, ...zlecenie }: Extract<Zdarzenie, { c
   const odpowiedz = await wykonaj(zlecenie).catch((cause: unknown): Odpowiedz => {
     console.error(cause);
 
-    return { stan: 'odmowa', powod: 'Strzemię nie wykonało polecenia z własnej winy. Szczegóły są w konsoli przeglądarki.' };
+    return { stan: 'odmowa', powod: zdanie`Strzemię nie wykonało polecenia z własnej winy. Szczegóły są w konsoli przeglądarki.` };
   });
 
   await wyslij(`/okna/${klucz}/odpowiedzi/${nr}`, odpowiedz);

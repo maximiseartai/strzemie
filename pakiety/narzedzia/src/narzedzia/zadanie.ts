@@ -6,6 +6,7 @@ import { czytaj, zrobione } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { kolejneLiczby, zDaneDokumentu, zDokumentu, zKolejneLiczby } from '../wspolne.ts';
+import { cudze, cytat, idy, zdanie } from '../zdanie.ts';
 
 const NAJWIECEJ_WARIANTOW = 40;
 
@@ -13,7 +14,7 @@ function zZakresami(z0: Zadanie, zakresy: readonly { pole: string; od: number; d
   return zakresy.reduce((q, r) => {
     const pole = zmienne(q).pola.find((p) => p.id === r.pole);
 
-    if (!pole) throw new BladNarzedzia(`Nie ma liczby „${r.pole}”. Są: ${zmienne(q).pola.map((p) => p.id).join(', ')}.`);
+    if (!pole) throw new BladNarzedzia(zdanie`Nie ma liczby ${cudze(r.pole)}. Są: ${idy(zmienne(q).pola.map((p) => p.id))}.`);
     const zmieniane = zmienne(q).wybor[pole.id] === undefined ? zacznijZmieniac(q, pole) : q;
     const symbol = zmienne(zmieniane).wybor[pole.id]!;
 
@@ -67,14 +68,14 @@ export const zadanie = narzedzie({
   wykonaj: async ({ wersja, tytul, zakresy, pytania, klucz }, otoczenie) => {
     const m = await czytaj(otoczenie, { wersja });
 
-    if (!jestBelka(m.tresc)) throw new BladNarzedzia('Zadanie układa się z belki. Otwórz belkę.');
+    if (!jestBelka(m.tresc)) throw new BladNarzedzia(zdanie`Zadanie układa się z belki. Otwórz belkę.`);
     const { agent: _, ...wzor } = m.tresc;
     const otwarte = m.zadanie === undefined ? null : zadanieZDanych(m.zadanie);
     const start = otwarte?.ok ? otwarte.zadanie : noweZadanie(wzor, Math.floor(Date.now() / 1000) % 1_000_000);
     const mozliwe = wielkosciZadania(start);
     const obce = pytania?.filter((p) => !mozliwe.some((w) => w.id === p)) ?? [];
 
-    if (obce.length > 0) throw new BladNarzedzia(`Nie ma pytań: ${obce.join(', ')}. Są: ${mozliwe.map((w) => w.id).join(', ')}.`);
+    if (obce.length > 0) throw new BladNarzedzia(zdanie`Nie ma pytań: ${idy(obce)}. Są: ${idy(mozliwe.map((w) => w.id))}.`);
     const zPytaniami: Zadanie = { ...start, ...(tytul !== undefined && { tytul }), ...(pytania && { pytania: mozliwe.filter((w) => pytania.includes(w.id)).map(nowePytanie) }) };
     const nowe = zZakresami(zPytaniami, zakresy ?? []);
     const ulozono = tytul !== undefined || zakresy !== undefined || pytania !== undefined;
@@ -83,7 +84,7 @@ export const zadanie = narzedzie({
     if (ulozono) {
       const w = zadanieZDanych(nowe);
 
-      if (!w.ok) throw new BladNarzedzia(w.powod);
+      if (!w.ok) throw new BladNarzedzia(cytat(w.powod));
       nowaWersja = zrobione(await otoczenie.okno.wykonaj({ co: 'uloz', wersja, zadanie: nowe }, otoczenie));
     }
 

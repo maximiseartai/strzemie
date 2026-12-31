@@ -3,6 +3,7 @@ import type { Projekt, WynikAnalizy } from '@strzemie/silnik';
 import type { Liczba, Rachunek } from '../wspolne.ts';
 import type { Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
+import { cudze, idy, zdanie } from '../zdanie.ts';
 
 export interface Czesc {
   id: string;
@@ -35,11 +36,11 @@ export interface Edytor<D> {
 }
 
 export const nieDodaje = (co: string, umie: readonly string[]) => (rodzaj: string): never => {
-  throw new BladNarzedzia(`${co} nie przyjmuje „${rodzaj}”. ${umie.length > 0 ? `Można dodać: ${umie.join(', ')}.` : 'Nic się do tego nie dodaje, ustawia się tylko pola.'}`);
+  throw new BladNarzedzia(zdanie`${cudze(co)} nie przyjmuje ${cudze(rodzaj)}. ${umie.length > 0 ? zdanie`Można dodać: ${idy(umie)}.` : 'Nic się do tego nie dodaje, ustawia się tylko pola.'}`);
 };
 
 export const jakoLiczba = (v: Json, gdzie: string): number => {
-  if (!jestLiczba(v)) throw new BladNarzedzia(`„${gdzie}” musi być liczbą.`);
+  if (!jestLiczba(v)) throw new BladNarzedzia(zdanie`${cudze(gdzie)} musi być liczbą.`);
 
   return v;
 };
@@ -47,7 +48,7 @@ export const jakoLiczba = (v: Json, gdzie: string): number => {
 export const jakoTekst = <T extends string>(v: Json, gdzie: string, dozwolone: readonly T[]): T => {
   const t = dozwolone.find((d) => d === v);
 
-  if (t === undefined) throw new BladNarzedzia(`„${gdzie}” musi być jednym z: ${dozwolone.join(', ')}.`);
+  if (t === undefined) throw new BladNarzedzia(zdanie`${cudze(gdzie)} musi być jednym z: ${idy(dozwolone)}.`);
 
   return t;
 };

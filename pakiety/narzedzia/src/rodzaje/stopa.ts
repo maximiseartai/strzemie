@@ -8,6 +8,7 @@ import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { nieLiczy, zdania, type Rachunek } from '../wspolne.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
+import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const KSZTALTY = ['plaska', 'schodkowa', 'lawa'] as const satisfies readonly Ksztalt[];
 
@@ -20,12 +21,12 @@ export function rachunekStopy(u: Uklad, wezel: string | null): Rachunek {
 }
 
 function zgodna(po: Uklad, chciane: number, jest: number, gdzie: string): Uklad {
-  if (Math.abs(chciane - jest) > 2e-3) throw new BladNarzedzia(`„${gdzie}” nie może mieć ${chciane} m, najbliżej ${jest} m. Słup musi się zmieścić na stopie, a stopa w gruncie.`);
+  if (Math.abs(chciane - jest) > 2e-3) throw new BladNarzedzia(zdanie`${cudze(gdzie)} nie może mieć ${chciane} m, najbliżej ${jest} m. Słup musi się zmieścić na stopie, a stopa w gruncie.`);
 
   return po;
 }
 
-const RAMA = 'Siły tej stopy przychodzą z ramy. Zmień obciążenia ramy bez pola element.';
+const RAMA = zdanie`Siły tej stopy przychodzą z ramy. Zmień obciążenia ramy bez pola element.`;
 
 export function edytorStopy(wezel: string | null): Edytor<Uklad> {
   const { dodajZestaw, silyZ, slupZ, stopaZ, ustawBok, ustawGlebokosc, ustawKsztalt, ustawPrzesuniecie, ustawSlup, ustawWysokosc, usunZestaw, zmienElement, zRamy } = modelStopy(wezel);
@@ -48,7 +49,7 @@ export function edytorStopy(wezel: string | null): Edytor<Uklad> {
     ustaw: (u, kroki, wartosc, gdzie) => {
       const [a, b] = kroki;
 
-      if (zRamy(u) && (a === 'sily' || a === 'slup' || a === 'nazwa' || a === 'ksztalt')) throw new BladNarzedzia(a === 'sily' ? RAMA : 'W ramie słup, nazwę i rodzaj stopy zmienia się w samej ramie.');
+      if (zRamy(u) && (a === 'sily' || a === 'slup' || a === 'nazwa' || a === 'ksztalt')) throw new BladNarzedzia(a === 'sily' ? RAMA : zdanie`W ramie słup, nazwę i rodzaj stopy zmienia się w samej ramie.`);
       const podstawa = (q: Uklad) => stopaZ(q).stopa.stopnie[0]!;
 
       if (a === 'nazwa') return { ...u, nazwa: String(wartosc) };
@@ -98,7 +99,7 @@ export function edytorStopy(wezel: string | null): Edytor<Uklad> {
       if (zRamy(u)) throw new BladNarzedzia(RAMA);
       const po = usunZestaw(u, id);
 
-      if (silyZ(po).length === silyZ(u).length) throw new BladNarzedzia(`Nie usunięto zestawu „${id}”. Są: ${silyZ(u).map((z) => z.id).join(', ')}, a ostatni zostaje.`);
+      if (silyZ(po).length === silyZ(u).length) throw new BladNarzedzia(zdanie`Nie usunięto zestawu ${cudze(id)}. Są: ${idy(silyZ(u).map((z) => z.id))}, a ostatni zostaje.`);
 
       return po;
     },

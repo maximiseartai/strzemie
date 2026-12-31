@@ -14,6 +14,7 @@ import { BladNarzedzia } from '../typ.ts';
 import { informacja, liczba, nieLiczy, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { silyWPretach } from './sily-ramy.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
+import { cudze, zdanie, zUwag } from '../zdanie.ts';
 
 const SILY = ['N', 'H', 'Hbok', 'gora', 'dol', 'goraBok', 'dolBok'] as const satisfies readonly (keyof SilyZestawu)[];
 
@@ -52,7 +53,7 @@ export function daneSlupa(u0: Uklad, idPreta: string, sam: boolean): PolaJson {
 const NAJWIECEJ_ZESTAWOW = 12;
 
 function silyZestawow({ zestawy }: Pick<DaneSlupa, 'zestawy'>, x: number | undefined): Liczba[] {
-  if (x !== undefined) throw new BladNarzedzia('Siły słupa są podane na dole i na górze. Pomiń x.');
+  if (x !== undefined) throw new BladNarzedzia(zdanie`Siły słupa są podane na dole i na górze. Pomiń x.`);
 
   return zestawy.slice(0, NAJWIECEJ_ZESTAWOW).flatMap(({ nazwa, N, pion, bok }) => {
     const zrodlo = `zestaw sił „${nazwa}”`;
@@ -65,7 +66,7 @@ function silyZestawow({ zestawy }: Pick<DaneSlupa, 'zestawy'>, x: number | undef
 export function silySamegoSlupa(u: Uklad, x: number | undefined): Liczba[] {
   const w = policzSlupUkladu(u, zSlupem(u, ID_SLUPA).e.id);
 
-  if (!w.ok) throw new BladNarzedzia(zdania(w.uwagi).join(' '));
+  if (!w.ok) throw new BladNarzedzia(zUwag(w.uwagi));
 
   return silyZestawow(w.dane, x);
 }
@@ -96,7 +97,7 @@ export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
     if (a === 'zbrojenie') return zmienZbrojenie(u, idPreta, (z) => przyjmij(ustawPole(z, kroki.slice(1), wartosc), zElementSlup.shape.zbrojenie));
 
     if (a === 'wysokosc') {
-      if (!sam) throw new BladNarzedzia('Wysokość słupa w ramie zmienia się na ramie: ustaw wezly.<id>.y albo prety.<id>.dlugosc bez pola element.');
+      if (!sam) throw new BladNarzedzia(zdanie`Wysokość słupa w ramie zmienia się na ramie: ustaw wezly.<id>.y albo prety.<id>.dlugosc bez pola element.`);
 
       return ustawWysokosc(u, jakoLiczba(wartosc, gdzie));
     }
@@ -106,7 +107,7 @@ export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
     if (a === 'zestawy' && sam) {
       const nr = Number(b);
 
-      if (!u.przypadki[nr]) throw new BladNarzedzia(`Nie ma zestawu ${b}. Są od 0 do ${u.przypadki.length - 1}.`);
+      if (!u.przypadki[nr]) throw new BladNarzedzia(zdanie`Nie ma zestawu ${cudze(b)}. Są od 0 do ${u.przypadki.length - 1}.`);
 
       if (c === 'nazwa') return { ...u, przypadki: u.przypadki.map((p, i) => (i === nr ? { ...p, nazwa: String(wartosc) } : p)) };
 
@@ -127,9 +128,9 @@ export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
   usun: (u, id) => {
     const nr = Number(id);
 
-    if (!sam || !u.przypadki[nr]) throw new BladNarzedzia(`Nie ma zestawu „${id}”.`);
+    if (!sam || !u.przypadki[nr]) throw new BladNarzedzia(zdanie`Nie ma zestawu ${cudze(id)}.`);
 
-    if (u.przypadki.length < 2) throw new BladNarzedzia('Ostatniego zestawu sił się nie usuwa.');
+    if (u.przypadki.length < 2) throw new BladNarzedzia(zdanie`Ostatniego zestawu sił się nie usuwa.`);
 
     return usunZestaw(u, nr);
   },

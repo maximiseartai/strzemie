@@ -3,6 +3,7 @@ import { ZACZATKI_NOWEGO } from '../nowy.ts';
 import { pole, poleSciezki, type OpisPola } from '../pola.ts';
 import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from '../rodzaje/schematy.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
+import { cudze, idy, zdanie } from '../zdanie.ts';
 
 interface Schemat {
   type?: string | string[];
@@ -85,7 +86,7 @@ export const opis = narzedzie({
     if (dodaj !== undefined) {
       const s = o.dodawane[dodaj];
 
-      if (!s) throw new BladNarzedzia(`${czego} nie przyjmuje „${dodaj}”. Można dodać: ${Object.keys(o.dodawane).join(', ')}.`);
+      if (!s) throw new BladNarzedzia(zdanie`${czego} nie przyjmuje ${cudze(dodaj)}. Można dodać: ${idy(Object.keys(o.dodawane))}.`);
 
       return { sciezki: [], pola: [], dodaj: { [dodaj]: warianty(s, dodaj) }, przyklady: o.przyklady.filter((p) => JSON.stringify(p).includes(`"${dodaj}"`)).map((p) => JSON.stringify(p)) };
     }

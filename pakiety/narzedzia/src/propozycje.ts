@@ -15,6 +15,7 @@ import { pretyBelki } from './rodzaje/belka.ts';
 import { cel, jestBelka, jestStropem, jestUkladem, stopaRamy, type Cel } from './cel.ts';
 import { BladNarzedzia } from './typ.ts';
 import { liczba, type Liczba } from './wspolne.ts';
+import { cudze, cytat, idy, zdanie, zUwag } from './zdanie.ts';
 
 export const DO_DOBRANIA = ['zbrojenie', 'wymiary'] as const;
 
@@ -35,7 +36,7 @@ const opisWymiarow = ({ przekroj, materialy, zbrojenie }: Projekt): string => `$
 function zbrojenieBelki(p: Projekt): Propozycja[] {
   const { propozycje, przekroczone } = dobierzZbrojenie(p);
 
-  if (propozycje.length === 0) throw new BladNarzedzia(przekroczone.length === 0 ? 'Belka spełnia warunki, więc silnik nie ma czego poprawiać. Tańszej szukaj przez dobierz z czego: wymiary.' : 'Silnik nie znalazł zbrojenia, które by wystarczyło. Zmień wymiary albo beton.');
+  if (propozycje.length === 0) throw new BladNarzedzia(przekroczone.length === 0 ? zdanie`Belka spełnia warunki, więc silnik nie ma czego poprawiać. Tańszej szukaj przez dobierz z czego: wymiary.` : zdanie`Silnik nie znalazł zbrojenia, które by wystarczyło. Zmień wymiary albo beton.`);
 
   return propozycje.map((q) => ({
     tresc: q.projekt, opis: q.zdanie, zmiany: q.zmiany.map((z) => z.opis),
@@ -53,7 +54,7 @@ function belkaZPrzegladu(c: Cel, p: Projekt, { najwyzej, kryterium = 'koszt' }: 
   const zlecenie = zloz(szukane({ L: null, g: null, q: null, kategoria: null, otulina: null }, z), z, p, CENY_PRZYKLADOWE);
   const wysokosci = zlecenie.zadanie.wysokosci.filter((h) => h <= (najwyzej ?? BEZ_OGRANICZEN.h));
 
-  if (wysokosci.length === 0) throw new BladNarzedzia('Przegląd zna belki o wysokości od 250 do 950 mm.');
+  if (wysokosci.length === 0) throw new BladNarzedzia(zdanie`Przegląd zna belki o wysokości od 250 do 950 mm.`);
   const zadanie = { ...zlecenie.zadanie, wysokosci };
   const widoczne = punkty(przejrzyj(zadanie, { od: 0, do: ilePrzekrojow(zadanie) }), kryterium);
   const oceny = new Map<unknown, ReturnType<typeof ocen>>();
@@ -66,7 +67,7 @@ function belkaZPrzegladu(c: Cel, p: Projekt, { najwyzej, kryterium = 'koszt' }: 
 
   const dobre = w.lista.filter((q) => oceny.get(q.wariant)?.przekroczone.length === 0).slice(0, NAJWIECEJ);
 
-  if (dobre.length === 0) throw new BladNarzedzia('W przeglądzie nie ma belki, którą potwierdziłby silnik. Zmień rozpiętość, obciążenie albo pozwól na wyższą belkę.');
+  if (dobre.length === 0) throw new BladNarzedzia(zdanie`W przeglądzie nie ma belki, którą potwierdziłby silnik. Zmień rozpiętość, obciążenie albo pozwól na wyższą belkę.`);
 
   return dobre.map((q) => {
     const o = oceny.get(q.wariant)!;
@@ -83,10 +84,10 @@ function zbrojenieSlupa(u0: Uklad, id: string): Propozycja[] {
   const { u, e } = zSlupem(u0, id);
   const s = policzSlupUkladu(u, e.id);
 
-  if (!s.ok) throw new BladNarzedzia(s.uwagi.map((q) => q.tresc).join(' '));
+  if (!s.ok) throw new BladNarzedzia(zUwag(s.uwagi));
   const { propozycje, uwaga } = dobierzZbrojenieSlupa(s);
 
-  if (propozycje.length === 0) throw new BladNarzedzia(uwaga ?? 'Żadne zbrojenie nie wystarczy. Powiększ słup.');
+  if (propozycje.length === 0) throw new BladNarzedzia(uwaga === undefined || uwaga === null ? zdanie`Żadne zbrojenie nie wystarczy. Powiększ słup.` : cytat(uwaga));
 
   return propozycje.map((q) => ({
     tresc: zmienZbrojenie(u, id, () => q.zbrojenie), doInnej: (t) => (jestUkladem(t) ? zmienZbrojenie(zSlupem(t, id).u, id, () => q.zbrojenie) : t), opis: `${opisPretow(q.zbrojenie.prety)}, strzemiona ⌀${q.zbrojenie.strzemiona.srednica} co ${q.zbrojenie.strzemiona.rozstaw} mm`, zmiany: [q.powod === 'najmniejStali' ? 'Najmniej stali.' : 'Najmniej prętów.'],
@@ -98,14 +99,14 @@ function stopa(u: Uklad, czego: CoDobrac, wezel: string | null): Propozycja[] {
   const { stopaZ, zmienElement } = modelStopy(wezel);
   const r = policzStopeUkladu(u, stopaZ(u).id);
 
-  if (!r.ok) throw new BladNarzedzia(r.uwagi.map((q) => q.tresc).join(' '));
+  if (!r.ok) throw new BladNarzedzia(zUwag(r.uwagi));
   const dane: DaneStopy = r.dane;
   const prety = czego === 'zbrojenie' ? dobierzPretyStopy(dane) : null;
 
-  if (czego === 'zbrojenie' && !prety) throw new BladNarzedzia('Żadne pręty nie wystarczą. Powiększ stopę albo dobierz wymiary.');
+  if (czego === 'zbrojenie' && !prety) throw new BladNarzedzia(zdanie`Żadne pręty nie wystarczą. Powiększ stopę albo dobierz wymiary.`);
   const w = prety ? { ok: true as const, stopa: prety.stopa } : dobierzStope(dane);
 
-  if (!w.ok) throw new BladNarzedzia(w.powod);
+  if (!w.ok) throw new BladNarzedzia(cytat(w.powod));
   const { slup: _, ...bryla } = w.stopa;
   const wstaw = (t: Uklad): Uklad => zmienElement(t, { stopa: { ...stopaZ(t).stopa, ...bryla } });
   const po = wstaw(u);
@@ -120,11 +121,11 @@ export function policzPropozycje(t: Tresc, element: string | undefined, czego: C
   if (jestBelka(t)) return (czego === 'zbrojenie' ? zbrojenieBelki(t) : belkaZPrzegladu(c, t, granice));
 
   if (jestStropem(t)) {
-    if (element !== undefined) throw new BladNarzedzia('Strop dobiera się w całości, od płyty po stopę. Pomiń pole element.');
+    if (element !== undefined) throw new BladNarzedzia(zdanie`Strop dobiera się w całości, od płyty po stopę. Pomiń pole element.`);
     const po = dobierzStrop(t, czego === 'zbrojenie' ? 'prety' : 'wymiaryIPrety');
     const zmienione = po.elementy.filter((e) => JSON.stringify(e) !== JSON.stringify(t.elementy.find((q) => q.id === e.id)));
 
-    if (zmienione.length === 0) throw new BladNarzedzia('Strop jest już dobrany, nic by się nie zmieniło.');
+    if (zmienione.length === 0) throw new BladNarzedzia(zdanie`Strop jest już dobrany, nic by się nie zmieniło.`);
 
     return [{ tresc: po, opis: 'cały strop, od płyty po stopę', zmiany: zmienione.map((e) => nazwaElementu(e)), liczby: [] }];
   }
@@ -135,15 +136,15 @@ export function policzPropozycje(t: Tresc, element: string | undefined, czego: C
 
     if (pod) return stopa(t, czego, pod.wezel);
 
-    if (czego === 'wymiary') throw new BladNarzedzia('Wymiarów słupa i ramy silnik nie dobiera. Zmień przekrój przez zmien i sprawdź werdykt.');
+    if (czego === 'wymiary') throw new BladNarzedzia(zdanie`Wymiarów słupa i ramy silnik nie dobiera. Zmień przekrój przez zmien i sprawdź werdykt.`);
 
     if (c.rodzaj === 'słup') return zbrojenieSlupa(t, ID_SLUPA);
 
     if (element !== undefined && c.co === 'słup') return zbrojenieSlupa(t, element);
-    throw new BladNarzedzia(`Zbrojenie w ramie silnik dobiera tylko dla słupa i stopy, podanych w polu element. Pręty rygla zmień przez zmien i sprawdź werdykt. Elementy: ${c.elementy.join(', ')}.`);
+    throw new BladNarzedzia(zdanie`Zbrojenie w ramie silnik dobiera tylko dla słupa i stopy, podanych w polu element. Pręty rygla zmień przez zmien i sprawdź werdykt. Elementy: ${idy(c.elementy)}.`);
   }
 
-  throw new BladNarzedzia('W ścianie i płycie potrzebne pręty podaje od razu stan, w liczbach. Niczego nie trzeba dobierać.');
+  throw new BladNarzedzia(zdanie`W ścianie i płycie potrzebne pręty podaje od razu stan, w liczbach. Niczego nie trzeba dobierać.`);
 }
 
 export const kluczPropozycji = (wersja: string, element: string | undefined, czego: CoDobrac, { najwyzej, kryterium }: GraniceSzukania): string => [wersja, element ?? '', czego, najwyzej ?? '', kryterium ?? ''].join('|');
@@ -161,7 +162,7 @@ export function odczytajIdPropozycji(id: string): AdresPropozycji {
   const [element = '', czego, najwyzej = '', kryterium = '', nr] = id.split('|');
   const co = DO_DOBRANIA.find((d) => d === czego);
 
-  if (!co || nr === undefined) throw new BladNarzedzia(`„${id}” nie jest propozycją z narzędzia dobierz.`);
+  if (!co || nr === undefined) throw new BladNarzedzia(zdanie`${cudze(id)} nie jest propozycją z narzędzia dobierz.`);
 
   return { element: element || undefined, czego: co, granice: { najwyzej: najwyzej ? Number(najwyzej) : undefined, kryterium: (['koszt', 'stal', 'wysokosc'] as const).find((k) => k === kryterium) }, nr: Number(nr) };
 }

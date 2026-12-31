@@ -21,6 +21,7 @@ import { rachunekSlupa } from './slup.ts';
 import { idStopy } from '../okno.ts';
 import { rachunekStopy } from './stopa.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
+import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const PODPORY = Object.keys(RODZAJE_PODPOR) as IdRodzajuPodpory[];
 
@@ -127,12 +128,12 @@ function punkt(u: Uklad, v: Json, gdzie: string): Punkt {
   if (jestTekstem(v)) {
     const w = u.wezly.find((q) => q.id === v);
 
-    if (!w) throw new BladNarzedzia(`Nie ma węzła „${v}”. Są: ${u.wezly.map((q) => q.id).join(', ')}.`);
+    if (!w) throw new BladNarzedzia(zdanie`Nie ma węzła ${cudze(v)}. Są: ${idy(u.wezly.map((q) => q.id))}.`);
 
     return w;
   }
 
-  if (!jestPolami(v)) throw new BladNarzedzia(`„${gdzie}” to id węzła albo {x, y} w metrach.`);
+  if (!jestPolami(v)) throw new BladNarzedzia(zdanie`${cudze(gdzie)} to id węzła albo {x, y} w metrach.`);
 
   return { x: jakoLiczba(v.x, `${gdzie}.x`), y: jakoLiczba(v.y, `${gdzie}.y`), z: v.z === undefined ? 0 : jakoLiczba(v.z, `${gdzie}.z`) };
 }
@@ -140,7 +141,7 @@ function punkt(u: Uklad, v: Json, gdzie: string): Punkt {
 const pretZ = (u: Uklad, id: Json): Pret => {
   const p = u.prety.find((q) => q.id === id);
 
-  if (!p) throw new BladNarzedzia(`Nie ma pręta „${String(id)}”. Są: ${u.prety.map((q) => q.id).join(', ')}.`);
+  if (!p) throw new BladNarzedzia(zdanie`Nie ma pręta ${cudze(String(id))}. Są: ${idy(u.prety.map((q) => q.id))}.`);
 
   return p;
 };
@@ -156,7 +157,7 @@ function miejsce(u: Uklad, { wezel, pret: idPreta, x }: PolaJson): Miejsce {
   const L = dlugosc(u, p);
   const w = x === undefined ? L / 2 : jakoLiczba(x, 'x');
 
-  if (w < 0 || w > L) throw new BladNarzedzia(`Pręt ${p.id} ma ${zaokraglij(L)} m, więc x = ${w} m leży poza nim.`);
+  if (w < 0 || w > L) throw new BladNarzedzia(zdanie`Pręt ${idy([p.id])} ma ${zaokraglij(L)} m, więc x = ${w} m leży poza nim.`);
 
   return { pret: p.id, t: w / L };
 }
@@ -174,7 +175,7 @@ function schematObciazenia(u: Uklad, dzialanie: IdOddzialywania | undefined, sch
   if (schemat !== undefined) {
     const wskazany = u.przypadki.find((p) => p.id === schemat);
 
-    if (!wskazany) throw new BladNarzedzia(`Nie ma schematu „${String(schemat)}”. Są: ${u.przypadki.map((p) => p.id).join(', ')}, a „${NOWY_SCHEMAT}” dodaje kolejny.`);
+    if (!wskazany) throw new BladNarzedzia(zdanie`Nie ma schematu ${cudze(String(schemat))}. Są: ${idy(u.przypadki.map((p) => p.id))}, a „${NOWY_SCHEMAT}” dodaje kolejny.`);
 
     return { u, id: wskazany.id };
   }
@@ -201,7 +202,7 @@ function dodajObciazenie(u0: Uklad, dane: PolaJson): UkladZId {
   if (dane.P !== undefined) return zPochodzeniem(dodajSile(u, miejsce(u, dane), jakoLiczba(dane.P, 'P'), kierunek, schemat));
 
   if (dane.M !== undefined) return zPochodzeniem(dodajMoment(u, miejsce(u, dane), jakoLiczba(dane.M, 'M'), schemat));
-  throw new BladNarzedzia('Obciążenie konstrukcji to {pret, q} albo {wezel lub pret i x, P} albo {wezel lub pret i x, M}. Pola podaje opis.');
+  throw new BladNarzedzia(zdanie`Obciążenie konstrukcji to {pret, q} albo {wezel lub pret i x, P} albo {wezel lub pret i x, M}. Pola podaje opis.`);
 }
 
 const opisSchematu = ({ id, nazwa, dzialanie, grupa }: Uklad['przypadki'][number]): string => `${id}: ${[nazwa, dzialanie, grupa === undefined ? '' : `naraz działa jeden z grupy ${grupa}`].filter(Boolean).join(', ')}`;
@@ -237,7 +238,7 @@ export const edytorUkladu: Edytor<Uklad> = {
       if (c === 'przekroj') {
         const s = u.przekroje.find((q) => q.id === p.przekroj);
 
-        if (kroki.length > 3 && s?.rodzaj !== 'ksztalt') throw new BladNarzedzia(`Pręt ${b} nie ma kształtu z betonu. Podaj cały przekrój jako obiekt.`);
+        if (kroki.length > 3 && s?.rodzaj !== 'ksztalt') throw new BladNarzedzia(zdanie`Pręt ${idy([b])} nie ma kształtu z betonu. Podaj cały przekrój jako obiekt.`);
 
         return ustawKsztalt(u, new Set([b]), przyjmij(ustawPole(s?.rodzaj === 'ksztalt' ? s.ksztalt : {}, kroki.slice(3), wartosc), zPrzekroj));
       }
@@ -250,7 +251,7 @@ export const edytorUkladu: Edytor<Uklad> = {
       case 'pret': {
         const s = dodajPret(u, punkt(u, dane.od, 'od'), punkt(u, dane.do, 'do'), dane.kratownica === undefined ? undefined : dane.kratownica === true);
 
-        if (s.pret === null) throw new BladNarzedzia('Taki pręt już jest albo nie ma długości.');
+        if (s.pret === null) throw new BladNarzedzia(zdanie`Taki pręt już jest albo nie ma długości.`);
 
         return { d: s.u, id: s.pret };
       }
@@ -283,11 +284,11 @@ export const edytorUkladu: Edytor<Uklad> = {
         const { id } = punkt(u, dane.wezel, 'wezel') as Punkt & { id: string };
         const doly = u.prety.flatMap((p) => (daSieOtworzycSlup(u, p) ? podstawa(u, [p.id]) ?? [] : []));
 
-        if (!doly.includes(id)) throw new BladNarzedzia(`Stopa staje pod żelbetowym słupem, w węźle z podporą. Takie są: ${doly.join(', ') || 'żadne'}.`);
+        if (!doly.includes(id)) throw new BladNarzedzia(zdanie`Stopa staje pod żelbetowym słupem, w węźle z podporą. Takie są: ${idy(doly)}.`);
         const rama = zObwiednia(u);
         const po = zeStopaRamy(rama, id);
 
-        if (po === rama) throw new BladNarzedzia(`Pod węzłem ${id} stopa już jest: ${idStopy(id)}.`);
+        if (po === rama) throw new BladNarzedzia(zdanie`Pod węzłem ${idy([id])} stopa już jest: ${idy([idStopy(id)])}.`);
 
         return { d: po, id: idStopy(id) };
       }
@@ -298,10 +299,10 @@ export const edytorUkladu: Edytor<Uklad> = {
   usun: (u, id) => {
     if (u.elementy?.some((e) => e.rodzaj === 'stopa' && idStopy(e.wezel) === id)) return { ...u, elementy: u.elementy.filter((e) => e.rodzaj !== 'stopa' || idStopy(e.wezel) !== id) };
 
-    if (![...u.prety, ...u.wezly, ...u.obciazenia].some((q) => q.id === id)) throw new BladNarzedzia(`Nie ma „${id}”. Pręty: ${u.prety.map((p) => p.id).join(', ')}. Obciążenia: ${u.obciazenia.map((o) => o.id).join(', ')}.`);
+    if (![...u.prety, ...u.wezly, ...u.obciazenia].some((q) => q.id === id)) throw new BladNarzedzia(zdanie`Nie ma ${cudze(id)}. Pręty: ${idy(u.prety.map((p) => p.id))}. Obciążenia: ${idy(u.obciazenia.map((o) => o.id))}.`);
     const po = usun(u, new Set([id]));
 
-    if (po.prety.length === 0) throw new BladNarzedzia('To był ostatni pręt. Zamiast usuwać wszystko, otwórz nowy dokument.');
+    if (po.prety.length === 0) throw new BladNarzedzia(zdanie`To był ostatni pręt. Zamiast usuwać wszystko, otwórz nowy dokument.`);
 
     return po;
   },
@@ -309,7 +310,7 @@ export const edytorUkladu: Edytor<Uklad> = {
     const w = policzUklad(u);
     const poprawka = w.ok ? undefined : w.mechanizm?.poprawki[nr];
 
-    if (!poprawka) throw new BladNarzedzia(w.ok ? 'Ta konstrukcja stoi, więc nie ma czego poprawiać.' : `Nie ma poprawki ${nr}.`);
+    if (!poprawka) throw new BladNarzedzia(w.ok ? zdanie`Ta konstrukcja stoi, więc nie ma czego poprawiać.` : zdanie`Nie ma poprawki ${nr}.`);
 
     return uporzadkuj(zmienUklad(u, poprawka));
   },

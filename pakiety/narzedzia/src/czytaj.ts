@@ -3,11 +3,12 @@ import { cel, type Cel } from './cel.ts';
 import { poprawnaTresc } from './czytnik.ts';
 import { oknoWersji, KOMUNIKATY, zWersja, type Migawka, type Odpowiedz, type Zlecajacy } from './okno.ts';
 import { BladNarzedzia, type OknoOdczytu } from './typ.ts';
+import { cudze, idy, zdanie } from './zdanie.ts';
 
 export type Otwarty = Omit<Migawka, 'tresc'> & { tresc: Tresc; cel: Cel };
 
 export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOdczytu }, { element, wersja, idOkna }: { element?: string | undefined; wersja?: string | undefined; idOkna?: string | undefined } = {}): Promise<Otwarty> {
-  if (wersja !== undefined && !zWersja.safeParse(wersja).success) throw new BladNarzedzia(`„${wersja}” nie jest wersją. Weź ją z ostatniego wyniku stan albo zmien.`);
+  if (wersja !== undefined && !zWersja.safeParse(wersja).success) throw new BladNarzedzia(zdanie`${cudze(wersja)} nie jest wersją. Weź ją z ostatniego wyniku stan albo zmien.`);
   const id = wersja === undefined ? idOkna : oknoWersji(wersja);
   const m = await okno.wykonaj({ co: 'migawka', ...(id !== undefined && { okno: id }) }, { kto, przerwij });
 
@@ -29,9 +30,9 @@ export function zrobione(o: Odpowiedz): string {
   switch (o.stan) {
     case 'zrobiono':
     case 'ekran': return o.wersja;
-    case 'konflikt': throw new BladNarzedzia(`Nic nie zmieniono. Dokument ma już wersję ${o.wersja}, bo ${o.zmieniono}. Wywołaj stan i zdecyduj, czy zmiana nadal ma sens.`);
+    case 'konflikt': throw new BladNarzedzia(zdanie`Nic nie zmieniono. Dokument ma już wersję ${idy([o.wersja])}, bo ${o.zmieniono}. Wywołaj stan i zdecyduj, czy zmiana nadal ma sens.`);
     case 'zajete': throw new BladNarzedzia(KOMUNIKATY.zajete);
-    case 'nic': throw new BladNarzedzia('Nic się nie zmieniło: dokument jest już taki albo nie ma czego cofnąć.');
+    case 'nic': throw new BladNarzedzia(zdanie`Nic się nie zmieniło: dokument jest już taki albo nie ma czego cofnąć.`);
     case 'odmowa': throw new BladNarzedzia(o.powod);
     case 'brakOkna': throw new BladNarzedzia(KOMUNIKATY.brakOkna(o.adres));
     case 'migawka':

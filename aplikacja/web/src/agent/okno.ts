@@ -1,7 +1,8 @@
 import type { Json } from '@strzemie/edycja/json';
 import {
-  CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_GEST_MS, KOMUNIKATY, odmowa, type Odpowiedz, type Polecenie,
+  CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_GEST_MS, KOMUNIKATY, odmowa, type Odpowiedz, type Polecenie, type PowodKonfliktu,
 } from '@strzemie/narzedzia/okno';
+import { cudze, cytat, zdanie } from '@strzemie/narzedzia/zdanie';
 import { zachowajWspolne, zeSladem } from '@strzemie/edycja/slad';
 import { zadanieZDanych } from '@strzemie/zadania';
 import { sprawdzTresc } from '../api/klient.ts';
@@ -32,9 +33,9 @@ let licznik = 1;
 
 let ostatnia = dokument().tresc;
 
-let ostatniaZmiana = 'otwarto dokument';
+let ostatniaZmiana: PowodKonfliktu = 'otwarto dokument';
 
-let zmieniaAgent: string | null = null;
+let zmieniaAgent: PowodKonfliktu | null = null;
 
 export function ustawIdOkna(id: string): void {
   idOkna = id;
@@ -45,7 +46,7 @@ naZmianeDokumentu(() => {
   const { tresc } = dokument();
 
   if (tresc === ostatnia) return;
-  ostatniaZmiana = zmieniaAgent ?? (tresc.nazwa === ostatnia.nazwa ? 'użytkownik zmienił dokument' : `na ekranie jest „${tresc.nazwa}”`);
+  ostatniaZmiana = zmieniaAgent ?? (tresc.nazwa === ostatnia.nazwa ? 'użytkownik zmienił dokument' : 'na ekranie jest inny dokument');
   ostatnia = tresc;
   licznik++;
 });
@@ -90,7 +91,7 @@ function wstaw(tresc: Tresc): void {
 
 const tenSamRodzaj = (a: Tresc, b: Tresc): boolean => [jestBelka, jestUkladem, jestTeczka].every((f) => f(a) === f(b)) && (!jestPowierzchnia(a) || !jestPowierzchnia(b) || a.praca === b.praca);
 
-function jakoAgent(opis: string, zmiana: () => void): Odpowiedz {
+function jakoAgent(opis: PowodKonfliktu, zmiana: () => void): Odpowiedz {
   zmieniaAgent = opis;
 
   try {
@@ -116,15 +117,15 @@ function powiedzOZmianie(opis: string): void {
 function zapiszZmiane(surowa: Json, opis: string, kto: string): Odpowiedz {
   const nowa = sprawdzTresc(surowa);
 
-  if (!nowa.ok) return odmowa(`Nic nie zmieniono. ${nowa.powod}`);
+  if (!nowa.ok) return odmowa(zdanie`Nic nie zmieniono. ${cytat(nowa.powod)}`);
   const { tresc: przed } = dokument();
 
-  if (!tenSamRodzaj(przed, nowa.tresc)) return odmowa(`Nic nie zmieniono. Na ekranie jest ${slowa(przed).mianownik}, a zmiana dotyczy czegoś innego.`);
+  if (!tenSamRodzaj(przed, nowa.tresc)) return odmowa(zdanie`Nic nie zmieniono. Na ekranie jest ${cudze(slowa(przed).mianownik)}, a zmiana dotyczy czegoś innego.`);
   const po = zachowajWspolne(przed, { ...nowa.tresc, agent: przed.agent } as Tresc);
 
   if (po === przed) return { stan: 'nic' };
   zakoncz();
-  const wynik = jakoAgent(`agent: ${opis}`, () => zmienPodElementem(() => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis }))));
+  const wynik = jakoAgent('agent zmienił dokument', () => zmienPodElementem(() => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis }))));
 
   if (useWidok.getState().strona === 'nowa') useWidok.setState({ strona: 'belka' });
   powiedzOZmianie(opis);
@@ -145,8 +146,8 @@ async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promis
     case 'zamieniono': return zrobiono(wersja());
     case 'zmienił człowiek': return konflikt();
     case 'czeka konflikt': return odmowa(CZEKA_KONFLIKT);
-    case 'nie zapisano poprzedniego': return odmowa('Niczego nie otwarto. Dokumentu, który jest teraz w oknie, nie udało się zapisać, a otwarcie innego by go zgubiło. Powiedz o tym użytkownikowi.');
-    case 'nie ma czego otworzyć': return odmowa('Nie otwarto tego projektu. Id podaje stan z zapisane.');
+    case 'nie zapisano poprzedniego': return odmowa(zdanie`Niczego nie otwarto. Dokumentu, który jest teraz w oknie, nie udało się zapisać, a otwarcie innego by go zgubiło. Powiedz o tym użytkownikowi.`);
+    case 'nie ma czego otworzyć': return odmowa(zdanie`Nie otwarto tego projektu. Id podaje stan z zapisane.`);
     default: return stan satisfies never;
   }
 }
@@ -154,19 +155,18 @@ async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promis
 async function otworzTresc(surowa: Json, opis: string, kto: string, wolno: () => boolean): Promise<Odpowiedz> {
   const nowa = sprawdzTresc(surowa);
 
-  if (!nowa.ok) return odmowa(`Niczego nie otwarto. ${nowa.powod}`);
-  const { agent: _, ...tresc } = nowa.tresc;
+  if (!nowa.ok) return odmowa(zdanie`Niczego nie otwarto. ${cytat(nowa.powod)}`);
 
-  return poOtwarciu(otworzOdAgenta(zeSladem(null, tresc as Tresc, { kto, kiedy: new Date().toISOString(), co: opis }), wolno));
+  return poOtwarciu(otworzOdAgenta(zeSladem(null, nowa.tresc, { kto, kiedy: new Date().toISOString(), co: opis }), wolno));
 }
 
-const CZEKA_KONFLIKT = 'Niczego nie otwarto. W oknie Strzemienia czeka pytanie, którą wersję dokumentu zostawić. Musi na nie odpowiedzieć użytkownik.';
+const CZEKA_KONFLIKT = zdanie`Niczego nie otwarto. W oknie Strzemienia czeka pytanie, którą wersję dokumentu zostawić. Musi na nie odpowiedzieć użytkownik.`;
 
 async function zapisane(): Promise<Odpowiedz> {
   await odswiezListe();
   const { lista, brak } = useZapis.getState();
 
-  if (lista === null || brak) return odmowa('Lista zapisanych projektów jest teraz niedostępna.');
+  if (lista === null || brak) return odmowa(zdanie`Lista zapisanych projektów jest teraz niedostępna.`);
 
   return { stan: 'zapisane', lista: lista.map(({ id, nazwa, zmieniono }) => ({ id, nazwa, zmieniono })) };
 }
@@ -175,7 +175,7 @@ async function usunZapisany(id: string, naWersji: string): Promise<Odpowiedz> {
   await odswiezListe();
   const wpis = useZapis.getState().lista?.find((w) => w.id === id);
 
-  if (!wpis) return odmowa('Nie ma takiego zapisanego projektu. Id podaje stan z zapisane.');
+  if (!wpis) return odmowa(zdanie`Nie ma takiego zapisanego projektu. Id podaje stan z zapisane.`);
 
   const zgoda = await new Promise<boolean>((gotowe) => powiadom({
     tytul: `Agent chce usunąć „${wpis.nazwa}”`, opis: 'Projekt zniknie z listy.', czas: CZEKAJ_NA_CZLOWIEKA_MS - 2000, przycisk: 'Usuń', onPrzycisk: () => gotowe(true), onZamknij: () => gotowe(false),
@@ -221,7 +221,7 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
     case 'otworz': return otworzTresc(p.tresc, p.opis, kto, wolno);
     case 'otworzZapisany': return poOtwarciu(otworzZapisanyOdAgenta(p.id, wolno));
     case 'zapiszKopie': {
-      if (!(await zapiszJako(p.nazwa))) return odmowa('Nie zapisano kopii. Powód jest w oknie Strzemienia.');
+      if (!(await zapiszJako(p.nazwa))) return odmowa(zdanie`Nie zapisano kopii. Powód jest w oknie Strzemienia.`);
 
       return zrobiono(jestZapisany(dokument()) ? wersja() : p.wersja);
     }
@@ -243,7 +243,7 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
     case 'notka': {
       const { tresc } = dokument();
 
-      if (!jestBelka(tresc) && !(jestTeczka(tresc) && !useUklad.getState().zeStropu)) return odmowa('Do druku jest na razie notka belki i opis całego stropu.');
+      if (!jestBelka(tresc) && !(jestTeczka(tresc) && !useUklad.getState().zeStropu)) return odmowa(zdanie`Do druku jest na razie notka belki i opis całego stropu.`);
       useWidok.setState({ strona: 'belka', notka: true });
 
       return zrobiono(p.wersja);
@@ -252,7 +252,7 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
     case 'uloz': {
       const w = zadanieZDanych(p.zadanie);
 
-      if (!w.ok) return odmowa(`Nie ułożono zadania. ${w.powod}`);
+      if (!w.ok) return odmowa(zdanie`Nie ułożono zadania. ${cytat(w.powod)}`);
       const { student: _, ...zadanie } = w.zadanie;
 
       if (useZadania.getState().tryb === 'uklada' && useWidok.getState().strona === 'zadania') useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, zadanie, zmieniono: new Date().toISOString() } } : s));
