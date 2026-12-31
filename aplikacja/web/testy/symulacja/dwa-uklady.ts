@@ -38,7 +38,9 @@ function bezZmian(): Zadanie {
 
 const waga = (zmiana: number): number => 2 ** (zmiana - 1);
 
-const zeZmianami = (zmiany: readonly number[]): Zadanie => zmienParametr('L', { do: BEZ_ZMIAN_DO + zmiany.reduce((suma, zmiana) => suma + waga(zmiana), 0) })(bezZmian());
+const BAZA = bezZmian();
+
+const zeZmianami = (zmiany: readonly number[]): Zadanie => zmienParametr('L', { do: BEZ_ZMIAN_DO + zmiany.reduce((suma, zmiana) => suma + waga(zmiana), 0) })(BAZA);
 
 const zZadanieZeZmianami = z.object({ parametry: z.object({ L: z.object({ do: z.number() }) }) }).transform(({ parametry }): number[] => {
   const maska = parametry.L.do - BEZ_ZMIAN_DO;

@@ -49,6 +49,12 @@ const zZapisanyStudent = z.object({ klucz: z.string(), zadanie: zZadanie, numer:
 
 const sprzedPochodzenia = (zmieniono: string): Pochodzenie => ({ odmiana: `zapisane-${zmieniono.replaceAll(/\W/g, '-')}`, przodkowie: [] });
 
+export type Rodowod = Pick<ZapisaneUkladane, 'zmieniono' | 'pochodzenie'>;
+
+const zRodowod = z.object({ zmieniono: z.string().catch(''), pochodzenie: zPochodzenieAlboBrak }).transform(({ zmieniono, pochodzenie }): Rodowod => ({ zmieniono, pochodzenie: pochodzenie ?? sprzedPochodzenia(zmieniono) }));
+
+export const rodowodyWPamieci = szuflada<Rodowod>('zadania', (surowe) => zRodowod.safeParse(surowe).data ?? null);
+
 export const ukladaneWPamieci = szuflada<ZapisaneUkladane>('zadania', (surowe) => {
   const w = zUkladane.safeParse(surowe);
 

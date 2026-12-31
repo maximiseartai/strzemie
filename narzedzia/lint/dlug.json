@@ -1760,7 +1760,7 @@
   "pakiety/zadania/src/csv.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":7,"repo/bez-komentarzy":3,"typescript/no-non-null-assertion":2,"unicorn/consistent-function-scoping":1},
   "pakiety/zadania/src/element.ts": {"repo/bez-komentarzy":16},
   "pakiety/zadania/src/elementy.ts": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":2},
-  "pakiety/zadania/src/format.ts": {"anti-slop/no-runtime-typeof":4,"anti-slop/no-unknown-parameters":2,"anti-slop/require-readable-spacing":26,"no-shadow":1,"repo/bez-komentarzy":18,"typescript/no-non-null-assertion":14},
+  "pakiety/zadania/src/format.ts": {"anti-slop/no-runtime-typeof":4,"anti-slop/no-unknown-parameters":2,"anti-slop/require-readable-spacing":26,"repo/bez-komentarzy":18,"typescript/no-non-null-assertion":14},
   "pakiety/zadania/src/index.ts": {"anti-slop/require-readable-spacing":7},
   "pakiety/zadania/src/sciezki.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/no-runtime-typeof":2,"anti-slop/no-unknown-parameters":3,"anti-slop/no-unknown-returns":3,"anti-slop/no-unsafe-dictionary-type":1,"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":3,"typescript/consistent-type-assertions":2,"typescript/no-non-null-assertion":2},
   "pakiety/zadania/src/sprawdz.ts": {"anti-slop/require-readable-spacing":27,"repo/argumenty-z-nazwa":1,"repo/bez-komentarzy":12,"typescript/no-non-null-assertion":6},
