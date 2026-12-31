@@ -4,12 +4,13 @@
  * σ to płaszczyzna, więc liczy się ją w dowolnych osiach, także ukośnych do głównych. τ jest z równowagi części odciętej: siła, o którą
  * zmienia się w niej σ na jednostce długości, dzieli się równo na odcinki cięcia. W osiach głównych to wzór V·S/(I·b).
  */
+import { kolejnePary, ostatni, paryWKolo, wymagane } from '../krotki.ts';
 import type { PrzekrojSprezysty } from './rdzen.ts';
 import type { XY } from './kontur.ts';
 import { zlozKlocki, type Klocek, type Zlozony } from './klocki.ts';
 import { skrecanieKlockow } from './scinanie-klockow.ts';
 import { wolnyBrzeg, type DozwoloneScinanie } from './wolny-brzeg.ts';
-import { czescDoOsi, doSprezystego, nadLinia, obszarKlockow, odcietaCzesc, symetrycznyWzgledem, type Obszar, type Odcieta } from './pasma-klockow.ts';
+import { czescDoOsi, doSprezystego, nadLinia, obszarKlockow, odcietaCzesc, symetrycznyWzgledem, zMaterialem, type Obszar, type ObszarZMaterialem, type Odcieta, type PasmoKlockow } from './pasma-klockow.ts';
 
 /** Znaki jak w całym silniku: N rozciąga, M rozciąga dół, M w bok lewą stronę rysunku. V to przyrost M wzdłuż pręta. Ms kręci na rysunku przeciwnie do zegara. */
 export interface SilyKlockow {
@@ -23,23 +24,25 @@ export interface SilyKlockow {
 
 export interface PrzekrojKlockow extends Zlozony {
   klocki: readonly Klocek[];
-  readonly obszar: Obszar;
+  readonly obszar: ObszarZMaterialem;
   /** Ten sam przekrój z zamienionymi osiami: do cięć pionowych. */
-  readonly pionowy: Obszar;
+  readonly pionowy: ObszarZMaterialem;
   readonly sprezysty: PrzekrojSprezysty;
   readonly dozwoloneScinanie: (q: XY) => DozwoloneScinanie;
 }
+
+const policzObszar = (klocki: readonly Klocek[], pionowe = false): ObszarZMaterialem => wymagane(zMaterialem(obszarKlockow(klocki, pionowe)), 'materiał w przekroju z klocków');
 
 /** Dzielenie na pasma i otoczka liczą się dopiero, gdy ktoś o nie zapyta. null = nie ma czego liczyć. */
 export function przekrojKlockow(klocki: readonly Klocek[]): PrzekrojKlockow | null {
   const zlozony = zlozKlocki(klocki);
   if (!zlozony) return null;
-  let [obszar, pionowy, sprezysty]: [Obszar | null, Obszar | null, PrzekrojSprezysty | null] = [null, null, null];
+  let [obszar, pionowy, sprezysty]: [ObszarZMaterialem | null, ObszarZMaterialem | null, PrzekrojSprezysty | null] = [null, null, null];
   let dozwoloneScinanie: PrzekrojKlockow['dozwoloneScinanie'] | null = null;
   return {
     ...zlozony, klocki,
-    get obszar() { return (obszar ??= obszarKlockow(klocki)); },
-    get pionowy() { return (pionowy ??= obszarKlockow(klocki, true)); },
+    get obszar() { return (obszar ??= policzObszar(klocki)); },
+    get pionowy() { return (pionowy ??= policzObszar(klocki, true)); },
     get sprezysty() { return (sprezysty ??= doSprezystego(zlozony, this.obszar)); },
     get dozwoloneScinanie() { return (dozwoloneScinanie ??= wolnyBrzeg(this.obszar)); },
   };
@@ -152,19 +155,21 @@ const PODZIAL = 8;
 /** τ po wysokości, z całą szerokością materiału na danym poziomie. Na skoku szerokości są dwa punkty. */
 export function tauPoWysokosci(p: PrzekrojKlockow, sily: Pick<SilyKlockow, 'V' | 'Vbok'>): PunktWykresu[] {
   const zmiana = nachylenie(p, sily.V, sily.Vbok);
-  return p.obszar.pasma.flatMap(({ y0, y1 }) => {
+
+  return p.obszar.pasma.flatMap((pasmo) => {
+    const { y0, y1 } = pasmo;
     // Środek ciężkości dochodzi do podziału, bo tam τ jest zwykle największe.
     const wysokosci = [...Array.from({ length: PODZIAL }, (_, i) => y0 + ((y1 - y0) * i) / PODZIAL), ...(p.y > y0 && p.y < y1 ? [p.y] : []), y1].sort((a, b) => a - b);
     return wysokosci.map((y): PunktWykresu => {
       const o = nadLinia(p.obszar, y, y < y1);
-      const ciecie = y < y1 ? o : { ...o, ciecie: naKoncuPasma(p.obszar, y1) };
+      const ciecie = y < y1 ? o : { ...o, ciecie: naKoncuPasma(pasmo) };
       const b = dlugosc(ciecie);
       return { y, b, S: o.calki.Sy - o.calki.A * p.y, tau: b > 1e-3 ? przeplyw(p, zmiana, o) / b : 0 };
     });
   });
 }
 
-const naKoncuPasma = ({ pasma }: Obszar, y: number) => pasma.find((q) => q.y1 === y)!.komorki.map((k) => ({ od: k.lewy.x(y), do: k.prawy.x(y) }));
+const naKoncuPasma = ({ y1, komorki }: PasmoKlockow) => komorki.map((k) => ({ od: k.lewy.x(y1), do: k.prawy.x(y1) }));
 
 /** Punkty, w których σ jest największe i najmniejsze. Leżą na otoczce. */
 export function skrajneSigma(p: PrzekrojKlockow, sily: SilyKlockow): { max: XY & { sigma: number }; min: XY & { sigma: number } } {
@@ -201,7 +206,8 @@ export function wMaterial({ obszar }: Pick<PrzekrojKlockow, 'obszar'>, q: XY): X
 function czworokat(p: PrzekrojKlockow): XY[] | null {
   const naroza = p.sprezysty.otoczka.map((q): XY => ({ x: -q.z, y: q.y }));
   if (naroza.length !== 4) return null;
-  const pole = Math.abs(naroza.reduce((s, a, i) => { const b = naroza[(i + 1) % 4]!; return s + a.x * b.y - b.x * a.y; }, 0)) / 2;
+  const pole = Math.abs(paryWKolo(naroza).reduce((s, [a, b]) => s + a.x * b.y - b.x * a.y, 0)) / 2;
+
   if (Math.abs(pole - p.A) > 1e-4 * p.A) return null;
   // Od lewego górnego naroża zgodnie z zegarem.
   const kat = (q: XY) => (3 * Math.PI - Math.atan2(q.y - p.y, q.x - p.x)) % (2 * Math.PI);
@@ -214,7 +220,8 @@ function czworokat(p: PrzekrojKlockow): XY[] | null {
  */
 function punktyPrzySkrecaniu(p: PrzekrojKlockow, sily: SilyKlockow, zwykle: readonly XY[]): XY[] {
   const naroza = czworokat(p);
-  if (naroza) return naroza.flatMap((a, i) => { const b = naroza[(i + 1) % 4]!; return [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }]; });
+
+  if (naroza) return paryWKolo(naroza).flatMap(([a, b]) => [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }]);
   const skrecanie = skrecanieKlockow(p);
   if (!skrecanie) return [...zwykle];
   const pole = poleKlockow(p, sily);
@@ -226,22 +233,27 @@ function punktyPrzySkrecaniu(p: PrzekrojKlockow, sily: SilyKlockow, zwykle: read
   return dodane.reduce((lista, q) => (lista.some((r) => Math.hypot(r.x - q.x, r.y - q.y) < 0.02 * Math.sqrt(p.A)) ? lista : [...lista, q]), [...zwykle]);
 }
 
+const szerokoscPasma = ({ komorki }: PasmoKlockow, y: number): number => komorki.reduce((s, k) => s + k.prawy.x(y) - k.lewy.x(y), 0);
+
 /**
  * Pięć punktów, które bada się w zadaniach: oba skrajne włókna, środek ciężkości i miejsca nad nim i pod nim, w których szerokość skacze
  * najmocniej. Gdy nie skacze, zostaje połowa drogi do krawędzi.
  */
 export function punktyDoSprawdzenia(p: PrzekrojKlockow, sily: SilyKlockow): XY[] {
   const { pasma } = p.obszar;
-  const [dol, gora] = [pasma[0]!.y0, pasma.at(-1)!.y1];
-  const szerokosc = (i: number, y: number) => pasma[i]!.komorki.reduce((s, k) => s + k.prawy.x(y) - k.lewy.x(y), 0);
-  const skoki = pasma.slice(1).map((q, i) => {
-    const [ponizej, powyzej] = [szerokosc(i, q.y0), szerokosc(i + 1, q.y0)];
-    return { y: q.y0, wezszy: ponizej < powyzej ? i : i + 1, ile: Math.max(ponizej, powyzej) / Math.max(Math.min(ponizej, powyzej), 1e-3) };
+  const [dol, gora] = [pasma[0].y0, ostatni(pasma).y1];
+
+  const skoki = kolejnePary(pasma).map(([nizsze, wyzsze]) => {
+    const { y0 } = wyzsze;
+    const [ponizej, powyzej] = [szerokoscPasma(nizsze, y0), szerokoscPasma(wyzsze, y0)];
+
+    return { y: y0, wezszy: ponizej < powyzej ? nizsze : wyzsze, ile: Math.max(ponizej, powyzej) / Math.max(Math.min(ponizej, powyzej), 1e-3) };
   }).filter((s) => s.ile > 1.2);
   const wSkoku = (nad: boolean): XY => {
     const s = skoki.filter((q) => (nad ? q.y > p.y : q.y < p.y)).reduce<(typeof skoki)[number] | null>((a, b) => (a && a.ile >= b.ile ? a : b), null);
     if (!s) return naWysokosci(p.obszar, p.x, (p.y + (nad ? gora : dol)) / 2);
-    const { x } = naWysokosci({ ...p.obszar, pasma: [pasma[s.wezszy]!] }, p.x, s.y);
+    const { x } = naWysokosci({ ...p.obszar, pasma: [s.wezszy] }, p.x, s.y);
+
     return { x, y: s.y };
   };
   const skrajne = skrajneSigma(p, sily);

@@ -8,6 +8,7 @@
  * - większy wysięg nie może być szerokością współpracującą, więc to cała płyta i dopiero wtedy liczymy ją z (5.7a).
  * Gdy podana wartość mogłaby być i jednym, i drugim, program mówi o tym w uwadze.
  */
+import { kolejnePary } from '../krotki.ts';
 import { oparcieWProjekcie } from '../oparcie.ts';
 import { oparta, trzyma, zamocowana } from '../podpory.ts';
 import type { Podpora, Projekt, Przekroj } from '../schemat.ts';
@@ -27,37 +28,46 @@ export interface RozpietosciZastepcze {
 
 /** Część rozpiętości, na której moment nad podporą ma znak przeciwny niż w przęśle, rys. 5.2. */
 const PRZY_PODPORZE = 0.15;
+
 /** l_0 / l w przęśle: swobodnym, skrajnym i pośrednim. */
-const W_PRZESLE = [1, 0.85, 0.7] as const;
+const wPrzesle = (koncowCiaglych: number): number => (koncowCiaglych === 0 ? 1 : koncowCiaglych === 1 ? 0.85 : 0.7);
 
 export function rozpietosciZastepcze(projekt: Pick<Projekt, 'belka' | 'przekroj'>): RozpietosciZastepcze[] {
   const { belka } = projekt;
   const L = belka.dlugosc;
   const podpory = belka.podpory.filter((p) => p.x <= L && (oparta(p) || zamocowana(p))).sort((a, b) => a.x - b.x);
-  if (podpory.length === 0) return [];
+  const [pierwsza] = podpory;
+  const ostatnia = podpory.at(-1);
+
+  if (!pierwsza || !ostatnia) return [];
+
   if (belka.przeguby?.some((g) => g.zwalnia.obrot || g.zwalnia.pion) || podpory.some((p) => !trzyma(p.wiezy.pion))) return zPrzegubami(belka, podpory);
-  const [pierwsza, ostatnia] = [podpory[0]!, podpory.at(-1)!];
   const lewy = pierwsza.x;
   const prawy = L - ostatnia.x;
   const wynik: RozpietosciZastepcze[] = [];
   /** Ściana działa jak lustro: belka zachowuje się przy niej tak, jakby po drugiej stronie szło takie samo przęsło albo wspornik. */
   const wspornik = (wysieg: number, p: Podpora, sasiednie: number | undefined): number =>
     (sasiednie !== undefined && oparta(p) ? PRZY_PODPORZE * sasiednie + wysieg : 2 * wysieg);
-  const przesla = podpory.slice(1).map((p, i) => p.x - podpory[i]!.x);
+
+  const miedzyPodporami = kolejnePary(podpory);
+  const przesla = miedzyPodporami.map(([a, b]) => b.x - a.x);
   /** Kawałek belki, który tylko przykrywa podporę, nie jest wspornikiem i niczego nie zgina w górę. */
   const maWspornik = (p: Podpora) => oparcieWProjekcie(projekt, p).belkaBiegnieTylkoW === null;
   if (lewy > 1e-6) {
     const l0 = wspornik(lewy, pierwsza, przesla[0]);
     wynik.push({ odX: 0, doX: lewy, przeslo: l0, podpora: l0 });
   }
-  przesla.forEach((l, i) => {
-    const [a, b] = [podpory[i]!, podpory[i + 1]!];
+
+  for (const [i, [a, b]] of miedzyPodporami.entries()) {
+    const l = b.x - a.x;
+
     const nadPodpora = (p: Podpora, sasiednie: number | undefined, wysieg: number): number | null =>
       (zamocowana(p) ? 2 * PRZY_PODPORZE * l : sasiednie !== undefined ? PRZY_PODPORZE * (l + sasiednie) : maWspornik(p) ? PRZY_PODPORZE * l + wysieg : null);
     const konce = [nadPodpora(a, przesla[i - 1], i === 0 ? lewy : 0), nadPodpora(b, przesla[i + 1], i === przesla.length - 1 ? prawy : 0)];
     const nad = konce.filter((v) => v !== null);
-    wynik.push({ odX: a.x, doX: b.x, przeslo: W_PRZESLE[nad.length]! * l, podpora: nad.length > 0 ? Math.min(...nad) : null });
-  });
+    wynik.push({ odX: a.x, doX: b.x, przeslo: wPrzesle(nad.length) * l, podpora: nad.length > 0 ? Math.min(...nad) : null });
+  }
+
   if (prawy > 1e-6) {
     const l0 = wspornik(prawy, ostatnia, przesla.at(-1));
     wynik.push({ odX: ostatnia.x, doX: L, przeslo: l0, podpora: l0 });
@@ -66,11 +76,13 @@ export function rozpietosciZastepcze(projekt: Pick<Projekt, 'belka' | 'przekroj'
 }
 
 /** Miejsce, w którym kończy się kawałek belki: podpora, przegub, łyżwa albo wolny koniec. */
-interface Granica {
-  x: number;
-  rodzaj: 'podpora' | 'przegub' | 'lyzwa' | 'koniec';
-  podpora?: Podpora;
-}
+type Granica =
+  | { readonly x: number; readonly rodzaj: 'podpora'; readonly podpora: Podpora }
+  | { readonly x: number; readonly rodzaj: 'przegub' | 'lyzwa' | 'koniec' };
+
+type Znak = 1 | -1;
+
+const przeciwny = (znak: Znak): Znak => (znak === 1 ? -1 : 1);
 
 /**
  * To samo dla belki z przegubami i łyżwami. W przegubie moment jest zerowy na pewno, więc zamiast ułamka rozpiętości mamy prawdziwą odległość.
@@ -79,20 +91,29 @@ interface Granica {
  */
 function zPrzegubami({ dlugosc: L, przeguby = [] }: Projekt['belka'], podpory: readonly Podpora[]): RozpietosciZastepcze[] {
   const granice: Granica[] = [
-    ...podpory.map((p): Granica => ({ x: p.x, rodzaj: trzyma(p.wiezy.pion) ? 'podpora' : 'lyzwa', podpora: p })),
+    ...podpory.map((p): Granica => (trzyma(p.wiezy.pion) ? { x: p.x, rodzaj: 'podpora', podpora: p } : { x: p.x, rodzaj: 'lyzwa' })),
     ...przeguby.filter((g) => (g.zwalnia.obrot || g.zwalnia.pion) && podpory.every((p) => p.x !== g.x)).map((g): Granica => ({ x: g.x, rodzaj: g.zwalnia.obrot ? 'przegub' : 'lyzwa' })),
   ].sort((a, b) => a.x - b.x);
-  if (granice[0]!.x > 1e-6) granice.unshift({ x: 0, rodzaj: 'koniec' });
-  if (granice.at(-1)!.x < L - 1e-6) granice.push({ x: L, rodzaj: 'koniec' });
+
+  const [pierwsza] = granice;
+
+  if (pierwsza && pierwsza.x > 1e-6) granice.unshift({ x: 0, rodzaj: 'koniec' });
+  const ostatnia = granice.at(-1);
+
+  if (ostatnia && ostatnia.x < L - 1e-6) granice.push({ x: L, rodzaj: 'koniec' });
   const nadPrzegubem = (g: Granica) => przeguby.some((q) => q.x === g.x && q.zwalnia.obrot);
+
   /** Czy belka za tą granicą trzyma ją od obrotu, więc góra jest tu rozciągana. */
-  const ciagla = (i: number, znak: 1 | -1): boolean => {
-    const g = granice[i]!;
-    return g.rodzaj === 'podpora' && !nadPrzegubem(g) && (zamocowana(g.podpora!) || granice[i + znak] !== undefined);
+  const ciagla = (i: number, znak: Znak): boolean => {
+    const g = granice[i];
+
+    return g?.rodzaj === 'podpora' && !nadPrzegubem(g) && (zamocowana(g.podpora) || granice[i + znak] !== undefined);
   };
+
   /** Odległość od podpory `i` do najbliższego zera momentu w kawałku, który od niej odchodzi w stronę `znak`. */
-  const doZera = (i: number, znak: 1 | -1): number => {
-    const [g, dalej] = [granice[i]!, granice[i + znak]];
+  const doZera = (g: Granica, i: number, znak: Znak): number => {
+    const dalej = granice[i + znak];
+
     if (!dalej) return 0;
     const l = Math.abs(dalej.x - g.x);
     switch (dalej.rodzaj) {
@@ -104,19 +125,24 @@ function zPrzegubami({ dlugosc: L, przeguby = [] }: Projekt['belka'], podpory: r
         const za = granice[i + 2 * znak];
         return za?.rodzaj === 'podpora' && ciagla(i + 2 * znak, znak) ? Math.min(l, PRZY_PODPORZE * Math.abs(za.x - g.x)) : l;
       }
-      default: return dalej.rodzaj satisfies never;
+
+      default: return dalej satisfies never;
     }
   };
-  return granice.slice(1).map((b, i) => {
-    const a = granice[i]!;
+
+  return kolejnePary(granice).map(([a, b], i) => {
     const l = b.x - a.x;
-    const konce = [{ i, znak: 1 as const, g: a }, { i: i + 1, znak: -1 as const, g: b }];
-    const nad = konce.filter((k) => ciagla(k.i, -k.znak as 1 | -1)).map((k) => doZera(k.i, k.znak) + (zamocowana(k.g.podpora!) ? doZera(k.i, k.znak) : doZera(k.i, -k.znak as 1 | -1)));
+    const konce = [{ i, znak: 1, g: a }, { i: i + 1, znak: -1, g: b }] as const;
+
+    const nad = konce.flatMap(({ g, ...k }) => (g.rodzaj === 'podpora' && ciagla(k.i, przeciwny(k.znak))
+      ? [doZera(g, k.i, k.znak) + doZera(g, k.i, zamocowana(g.podpora) ? k.znak : przeciwny(k.znak))] : []));
+
     const lustro = konce.some((k) => k.g.rodzaj === 'lyzwa') ? 2 : 1;
     const gorne = Math.min(2, lustro * nad.length);
     const wolny = konce.some((k) => k.g.rodzaj === 'koniec');
     const podpora = nad.length > 0 ? Math.min(...nad) : null;
-    return { odX: a.x, doX: b.x, przeslo: wolny ? podpora ?? 2 * l : W_PRZESLE[gorne]! * lustro * l, podpora: wolny ? podpora ?? 2 * l : podpora };
+
+    return { odX: a.x, doX: b.x, przeslo: wolny ? podpora ?? 2 * l : wPrzesle(gorne) * lustro * l, podpora: wolny ? podpora ?? 2 * l : podpora };
   });
 }
 
@@ -142,20 +168,24 @@ export interface WysiegPolki {
   zmien: (p: Przekroj, wysieg: number) => Przekroj;
 }
 
+const obcyPrzekroj = (q: Przekroj): never => {
+  throw new Error(`Wysięg półki należy do innego kształtu niż ${q.ksztalt}.`);
+};
+
 /** Półki, których szerokość podaje użytkownik. Płyta skrzynki między ściankami ma środniki po obu stronach i jej tu nie ma. */
 export function wysiegi(p: Przekroj): WysiegPolki[] {
   switch (p.ksztalt) {
     case 'teowy':
-      return [{ strona: p.polka, pole: 'przekroj.bf', bw: p.bw, b: (p.bf - p.bw) / 2, ile: 2, zmien: (q, b) => ({ ...q, bf: p.bw + 2 * b } as Przekroj) }];
+      return [{ strona: p.polka, pole: 'przekroj.bf', bw: p.bw, b: (p.bf - p.bw) / 2, ile: 2, zmien: (q, b) => (q.ksztalt === 'teowy' ? { ...q, bf: p.bw + 2 * b } : obcyPrzekroj(q)) }];
     case 'katowy':
-      return [{ strona: p.polka, pole: 'przekroj.bf', bw: p.bw, b: p.bf - p.bw, ile: 1, zmien: (q, b) => ({ ...q, bf: p.bw + b } as Przekroj) }];
+      return [{ strona: p.polka, pole: 'przekroj.bf', bw: p.bw, b: p.bf - p.bw, ile: 1, zmien: (q, b) => (q.ksztalt === 'katowy' ? { ...q, bf: p.bw + b } : obcyPrzekroj(q)) }];
     case 'dwuteowy':
       return [
-        { strona: 'gora', pole: 'przekroj.bg', bw: p.bw, b: (p.bg - p.bw) / 2, ile: 2, zmien: (q, b) => ({ ...q, bg: p.bw + 2 * b } as Przekroj) },
-        { strona: 'dol', pole: 'przekroj.bd', bw: p.bw, b: (p.bd - p.bw) / 2, ile: 2, zmien: (q, b) => ({ ...q, bd: p.bw + 2 * b } as Przekroj) },
+        { strona: 'gora', pole: 'przekroj.bg', bw: p.bw, b: (p.bg - p.bw) / 2, ile: 2, zmien: (q, b) => (q.ksztalt === 'dwuteowy' ? { ...q, bg: p.bw + 2 * b } : obcyPrzekroj(q)) },
+        { strona: 'dol', pole: 'przekroj.bd', bw: p.bw, b: (p.bd - p.bw) / 2, ile: 2, zmien: (q, b) => (q.ksztalt === 'dwuteowy' ? { ...q, bd: p.bw + 2 * b } : obcyPrzekroj(q)) },
       ];
     case 'skrzynkowy':
-      return [{ strona: 'gora', pole: 'przekroj.wspornik', bw: p.b, b: p.wspornik, ile: 2, zmien: (q, b) => ({ ...q, wspornik: b } as Przekroj) }];
+      return [{ strona: 'gora', pole: 'przekroj.wspornik', bw: p.b, b: p.wspornik, ile: 2, zmien: (q, b) => (q.ksztalt === 'skrzynkowy' ? { ...q, wspornik: b } : obcyPrzekroj(q)) }];
     case 'prostokat':
     case 'trapezowy':
       return [];

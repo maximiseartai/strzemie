@@ -46,13 +46,15 @@ export function wolnyBrzeg(obszar: Obszar): (q: XY) => DozwoloneScinanie {
       return { skret: u.x * v.y - u.y * v.x, u };
     }));
 
-    if (skrety.length > 0) {
+    const [pierwszy] = skrety;
+
+    if (pierwszy) {
       const wLewo = skrety.every(({ skret }) => skret > OSTRZEJ_NIZ_PROSTA);
 
       if (wLewo) return { x: false, y: false };
       const prosto = skrety.every(({ skret }) => Math.abs(skret) < 1e-9);
 
-      return prosto ? wzdluzScianki(skrety[0]!.u) : { x: true, y: true };
+      return prosto ? wzdluzScianki(pierwszy.u) : { x: true, y: true };
     }
 
     const scianka = brzeg.find((k) => !k.luk && lezyNa(k, q));

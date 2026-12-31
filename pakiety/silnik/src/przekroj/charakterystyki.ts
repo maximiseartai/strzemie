@@ -5,7 +5,7 @@
 import { pl, tex } from '../zapis.ts';
 import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import type { Geometria, Kawalek, Punkt } from './geometria.ts';
-import { przekrojSprezysty, rdzenPrzekroju, type PrzekrojSprezysty } from './rdzen.ts';
+import { przekrojSprezysty, rdzenZBokami, type PrzekrojSprezysty } from './rdzen.ts';
 
 export interface Charakterystyki {
   /** Główne momenty bezwładności, mm⁴. Oś 1 to ta, względem której jest on największy. */
@@ -129,7 +129,8 @@ function sladRdzenia(p: PrzekrojSprezysty): Krok[] {
   const odSrodka = (q: Punkt) => ({ y: (p.zc - q.z) / 10, z: (q.y - p.yc) / 10 });
   const blad = 1e-9 * Math.sqrt(p.I / p.A);
   const ukosny = p.D !== 0;
-  return rdzenPrzekroju(p).map((w, i) => ({ e: odSrodka(w), a: odSrodka(p.otoczka[i]!), b: odSrodka(p.otoczka[(i + 1) % p.otoczka.length]!) }))
+
+  return rdzenZBokami(p).map(({ wierzcholek, a, b }) => ({ e: odSrodka(wierzcholek), a: odSrodka(a), b: odSrodka(b) }))
     .filter(({ e }) => ukosny || e.y > -blad)
     .map(({ e, a, b }, i): Krok => {
       const [ny, nz] = [b.z - a.z, a.y - b.y];

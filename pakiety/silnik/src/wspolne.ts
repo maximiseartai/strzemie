@@ -21,7 +21,7 @@ export { zlozKlocki, type Klocek, type PrzekrojZKlockow, type Zlozony } from './
 
 export { poleKlockow, przekrojKlockow, sigmaKlockow, tauPoWysokosci, type PrzekrojKlockow, type SilyKlockow, type StanKlocka } from './przekroj/naprezenia-klockow.ts';
 
-export { jestDwuteownikiem, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
+export { jestDwuteownikiem, profil, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
 
 export { rdzenPrzekroju, type PrzekrojSprezysty } from './przekroj/rdzen.ts';
 

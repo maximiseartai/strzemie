@@ -56,8 +56,8 @@ describe('niezależne programy', () => {
     }
     // Opis kawałkami, taki jak przekrój z otworem: ścianki leżą obok siebie na tej samej wysokości.
     const pas = (od: number, dokad: number) => ({ od, do: dokad });
-    const kawalki = [[0, 150, -300, 300], [150, 750, -300, -150], [150, 750, 150, 300], [750, 900, -300, 300]]
-      .map(([y0, y1, a, b]) => ({ y0: y0!, y1: y1!, dol: pas(a!, b!), gora: pas(a!, b!) }));
+    const kawalek = (y0: number, y1: number, a: number, b: number) => ({ y0, y1, dol: pas(a, b), gora: pas(a, b) });
+    const kawalki = [kawalek(0, 150, -300, 300), kawalek(150, 750, -300, -150), kawalek(150, 750, 150, 300), kawalek(750, 900, -300, 300)] as const;
     const s = policzPole(obrysPrzekroju({ kawalki }), TRZY);
     for (const [z, y, po60, po120] of [[255, 45, 431.9, 668.9], [0, 45, 263.2, 429.3], [225, 450, 115.6, 243.8]] as const) {
       expect.soft(Math.abs(T(s, 60, z, y) - po60), `skrzynka ${z},${y}`).toBeLessThan(1.5);
