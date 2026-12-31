@@ -73,11 +73,3 @@ export function sprawdzeniaBelki(belka: BelkaStalowa, w: WynikBelki): (Sprawdzen
 
   return wgNormy('EC3-1-1:2006', lista);
 }
-
-export const NIE_SPRAWDZA = [
-  'Połączeń belki z podciągiem albo ze słupem.',
-  'Środnika nad podporą i pod siłą skupioną, PN-EN 1993-1-5, rozdział 6.',
-  'Drgań stropu.',
-  'Montażu: dopóki płyta nie zwiąże, górnego pasa nic nie trzyma.',
-  'Słupów stalowych i belek spawanych z blach.',
-] as const;

@@ -6,7 +6,7 @@ import { zwichrzenieZEnergii, type SilaSkupiona } from '../src/energia.ts';
 import { E_MPA, G_MPA } from '../src/gatunki.ts';
 import { nosnoscScinaniaN, nosnoscZginaniaNmm, poleScinania } from '../src/nosnosc.ts';
 import { przekrojDwuteowy, type PrzekrojDwuteowy } from '../src/przekroj.ts';
-import { obciazenieBelki } from '../src/strop.ts';
+import { obciazenieBelki } from '../src/obciazenie.ts';
 import { wspolczynnikZwichrzenia, type KrzywaZwichrzenia } from '../src/zwichrzenie.ts';
 
 type Liczby = Record<string, number>;
@@ -42,7 +42,7 @@ const policz = (belka: BelkaStalowa) => {
 it('SX001: belka stropowa od kN/m² do ugięcia, trzymana tylko na podporach', () => {
   const { profil, L, rozstaw, stale, zmienne, kc, wynik } = zrodla.SX001;
   const p = przekrojDwuteowy(profil)!;
-  const { obliczenioweKNm, charakterystyczneKNm } = obciazenieBelki({ rozstawM: rozstaw, staleKNm2: stale, zmienneKNm2: zmienne, kategoria: 'B' }, p, { ...KOMBINACJA_PL, kombinacja: '6.10' });
+  const { obliczenioweKNm, charakterystyczneKNm } = obciazenieBelki([{ dzialanie: 'G', kNm: stale * rozstaw }, { dzialanie: 'B', kNm: zmienne * rozstaw }], p, { ...KOMBINACJA_PL, kombinacja: '6.10' });
   const w = policz({ rozpietoscM: L, przekroj: p, gatunek: 'S235', obliczenioweKNm, charakterystyczneKNm, ktoTrzyma: { rodzaj: 'nikt' }, obciazenieNa: 'gornyPas', metoda: 'walcowane', ugiecieGraniczne: 250 });
   const z = w.zwichrzenie!;
   const zTablicy = wspolczynnikZwichrzenia(z.lambda, z.krzywa, 'walcowane', kc);

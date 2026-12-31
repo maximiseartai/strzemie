@@ -8,8 +8,9 @@
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
 import {
-  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zSladAgenta, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type RodzajMaterialu, type Wiez,
+  GATUNKI_KONSTRUKCYJNE, GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zSladAgenta, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type RodzajMaterialu, type Wiez,
 } from '@strzemie/silnik';
+import { przekrojDwuteowy } from '@strzemie/stal';
 import { z } from 'zod';
 import { zUstawieniaKlimatu } from './klimat.ts';
 import { rodzajMaterialuPreta } from './material-preta.ts';
@@ -420,16 +421,46 @@ export const zElementStopa = z.object({
 
 export type ElementStopa = z.infer<typeof zElementStopa>;
 
-export const zElement = z.discriminatedUnion('rodzaj', [zElementBelka, zElementSlup, zElementStopa]);
+const zKtoTrzymaPas = z.discriminatedUnion('trzyma', [
+  z.object({ trzyma: z.literal('nikt') }),
+  z.object({ trzyma: z.literal('belki'), czescDlugosci: z.array(z.number().gt(0).lt(1)).min(1).max(20) }),
+  z.object({ trzyma: z.literal('plyta') }),
+]);
+
+export type KtoTrzymaPasUkladu = z.infer<typeof zKtoTrzymaPas>;
+
+export const zElementBelkaStalowa = z.object({
+  id,
+  nazwa: z.string().max(120).optional(),
+  rodzaj: z.literal('belkaStalowa'),
+  prety: naPretach.prety,
+  gatunek: z.enum(GATUNKI_KONSTRUKCYJNE),
+  gornyPas: zKtoTrzymaPas,
+  obciazenieNa: z.enum(['gornyPas', 'os']).optional(),
+  metoda: z.enum(['walcowane', 'ogolna']).optional(),
+  ugiecieGraniczne: dodatnia.optional(),
+});
+
+export type ElementBelkaStalowa = z.infer<typeof zElementBelkaStalowa>;
+
+export const zElement = z.discriminatedUnion('rodzaj', [zElementBelka, zElementSlup, zElementStopa, zElementBelkaStalowa]);
 
 export type ElementUkladu = z.infer<typeof zElement>;
 
 export type RodzajElementuUkladu = KazdyMaZakres<ElementUkladu['rodzaj']>;
 
-export const MATERIAL_ELEMENTU = { belka: 'zelbet', slup: 'zelbet', stopa: 'zelbet' } as const satisfies Record<ElementUkladu['rodzaj'], RodzajMaterialu>;
+export const MATERIAL_ELEMENTU = { belka: 'zelbet', slup: 'zelbet', stopa: 'zelbet', belkaStalowa: 'stal' } as const satisfies Record<ElementUkladu['rodzaj'], RodzajMaterialu>;
 
 /** Element, który leży na prętach, a nie pod węzłem. */
 export type ElementPretow = Exclude<ElementUkladu, { rodzaj: 'stopa' }>;
+
+const TABLICE_I_STATYKA = 0.01;
+
+export function jestProfilemBelki(p: PrzekrojUkladu | undefined): boolean {
+  const profil = p?.rodzaj === 'wlasny' && p.nazwa !== undefined ? przekrojDwuteowy(p.nazwa) : null;
+
+  return p?.rodzaj === 'wlasny' && profil !== null && Math.abs((100 * p.A) / profil.A - 1) < TABLICE_I_STATYKA && Math.abs((1e4 * p.I) / profil.Iy - 1) < TABLICE_I_STATYKA;
+}
 
 const zKsztaltUkladu = z.object({
   rodzaj: z.literal('uklad'),
@@ -579,6 +610,8 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
     const zSwojegoMaterialu = rodzajMaterialuPreta(u, swoje[0]) === MATERIAL_ELEMENTU[e.rodzaj];
 
     if (e.rodzaj === 'belka' && (p?.rodzaj !== 'ksztalt' || !zSwojegoMaterialu)) zle(['elementy', i], `Element ${e.id} jest żelbetowy, więc potrzebuje kształtu przekroju i klasy betonu.`);
+
+    if (e.rodzaj === 'belkaStalowa' && (!zSwojegoMaterialu || !jestProfilemBelki(p))) zle(['elementy', i], `Belka ${e.id} jest stalowa, więc potrzebuje materiału „Stal” i profilu IPE, HEA albo HEB z tablic.`);
 
     if (e.rodzaj === 'slup') {
       const okragly = p?.rodzaj === 'kolo';

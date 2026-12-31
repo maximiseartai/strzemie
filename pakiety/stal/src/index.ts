@@ -1,4 +1,4 @@
-export { E_MPA, G_MPA, granicaPlastycznosci, type GatunekStali } from './gatunki.ts';
+export { ALFA_T_STALI, CIEZAR_STALI_KNM3, E_MPA, G_MPA, granicaPlastycznosci, type GatunekStali } from './gatunki.ts';
 
 export { przekrojDwuteowy, przekrojeSerii, SERIE_BELEK, type PrzekrojDwuteowy, type SeriaBelek } from './przekroj.ts';
 
@@ -8,10 +8,10 @@ export { zwichrzenieZEnergii, type BelkaNaZwichrzenie, type PunktPostaci, type S
 
 export { policzBelke, type BelkaStalowa, type KtoTrzymaPas, type WynikBelki, type WynikZwichrzenia } from './belka.ts';
 
-export { obciazenieBelki, type ObciazenieBelki, type PasStropu } from './strop.ts';
+export { ciezarBelkiKNm, obciazenieBelki, type ObciazenieBelki, type SkladnikObciazenia } from './obciazenie.ts';
 
-export { NIE_SPRAWDZA, sprawdzeniaBelki, type IdSprawdzeniaStali } from './sprawdzenia.ts';
+export { sprawdzeniaBelki, type IdSprawdzeniaStali } from './sprawdzenia.ts';
 
-export { krokiBelki, type GrupaKrokow } from './kroki.ts';
+export { krokiBelki, type GrupaKrokow, type PasStropu } from './kroki.ts';
 
-export { belkaZProfilem, dobierzProfil, probaProfilu, type BelkaStropowa, type Dobor, type ProbaProfilu } from './dobor.ts';
+export { belkaZProfilem, dobierzProfil, probaProfilu, type BelkaBezProfilu, type Dobor, type ProbaProfilu } from './dobor.ts';

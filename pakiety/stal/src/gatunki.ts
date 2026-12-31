@@ -6,6 +6,8 @@ export const E_MPA = 210_000;
 
 export const G_MPA = 81_000;
 
+export const ALFA_T_STALI = 1.2e-5;
+
 export const CIEZAR_STALI_KNM3 = 78.5;
 
 export const GAMMA_M0 = 1;

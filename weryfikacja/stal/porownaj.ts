@@ -48,7 +48,7 @@ const ktoTrzyma = (trzyma: Belka['trzyma']): KtoTrzymaPas => (trzyma === 'plyta'
 for (const b of belki) {
   const { belka } = belkaZProfilem({
     rozpietoscM: b.L, gatunek: b.gatunek, ktoTrzyma: ktoTrzyma(b.trzyma), obciazenieNa: b.naPasie ? 'gornyPas' : 'os', metoda: b.metoda, ugiecieGraniczne: 250,
-    pas: { rozstawM: b.rozstaw, staleKNm2: b.stale, zmienneKNm2: b.zmienne, kategoria: 'B' }, parametry: KOMBINACJA_PL,
+    skladniki: [{ dzialanie: 'G', kNm: b.stale * b.rozstaw }, { dzialanie: 'B', kNm: b.zmienne * b.rozstaw }], parametry: KOMBINACJA_PL,
   }, przekrojDwuteowy(b.profil)!);
 
   const policzona = policzBelke(belka);

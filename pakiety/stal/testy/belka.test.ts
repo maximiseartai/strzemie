@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { KOMBINACJA_PL } from '@strzemie/silnik/wspolne';
-import { belkaZProfilem, dobierzProfil, krokiBelki, policzBelke, przekrojDwuteowy, przekrojeSerii, SERIE_BELEK, sprawdzeniaBelki, type BelkaStropowa, type KtoTrzymaPas, type WynikBelki } from '../src/index.ts';
+import { belkaZProfilem, dobierzProfil, krokiBelki, policzBelke, przekrojDwuteowy, przekrojeSerii, SERIE_BELEK, sprawdzeniaBelki, type BelkaBezProfilu, type KtoTrzymaPas, type WynikBelki } from '../src/index.ts';
 import { klasaPrzyZginaniu } from '../src/klasa.ts';
 import { nosnoscZeScinaniemNmm, nosnoscScinaniaN } from '../src/nosnosc.ts';
 import { rownowaznyMoment, wspolczynnikZwichrzenia } from '../src/zwichrzenie.ts';
 
-const STROP: BelkaStropowa = {
+const STROP: BelkaBezProfilu = {
   rozpietoscM: 6, gatunek: 'S235', ktoTrzyma: { rodzaj: 'nikt' }, obciazenieNa: 'gornyPas', metoda: 'walcowane', ugiecieGraniczne: 250,
-  pas: { rozstawM: 2.5, staleKNm2: 4, zmienneKNm2: 3, kategoria: 'B' }, parametry: KOMBINACJA_PL,
+  skladniki: [{ dzialanie: 'G', kNm: 10 }, { dzialanie: 'B', kNm: 7.5 }], parametry: KOMBINACJA_PL,
 };
 
-function policz(nazwa: string, zmiany: Partial<BelkaStropowa> = {}): WynikBelki {
+function policz(nazwa: string, zmiany: Partial<BelkaBezProfilu> = {}): WynikBelki {
   const policzona = policzBelke(belkaZProfilem({ ...STROP, ...zmiany }, przekrojDwuteowy(nazwa)!).belka);
 
   if (!policzona.ok) throw new Error(policzona.powod);
@@ -104,7 +104,7 @@ describe('dobór', () => {
   });
 
   it('gdy żaden profil nie wystarcza, mówi to, zamiast oddać najcięższy', () => {
-    expect(dobierzProfil({ ...STROP, rozpietoscM: 30, pas: { ...STROP.pas, zmienneKNm2: 40 } }, ['IPE', 'HEB']).wybrany).toBeNull();
+    expect(dobierzProfil({ ...STROP, rozpietoscM: 30, skladniki: [{ dzialanie: 'B', kNm: 100 }] }, ['IPE', 'HEB']).wybrany).toBeNull();
   });
 });
 
@@ -117,7 +117,7 @@ describe('ślad obliczeń', () => {
       const policzona = policzBelke(belka);
 
       if (!policzona.ok) continue;
-      const kroki = krokiBelki(belka, policzona.wynik, { pas: dane.pas, o: obciazenie }).flatMap((g) => g.kroki);
+      const kroki = krokiBelki(belka, policzona.wynik, { pas: { rozstawM: 2.5, staleKNm2: 4, zmienneKNm2: 3 }, o: obciazenie }).flatMap((g) => g.kroki);
 
 
       for (const k of [...kroki, ...sprawdzeniaBelki(belka, policzona.wynik)]) expect(k.norma ?? k.skad, k.punkt).toMatch(/^(?:EC3-1-1:2006|EC0:2004|mechanika|literatura)$/);

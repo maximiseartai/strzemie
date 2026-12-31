@@ -5,7 +5,7 @@ import type { KlasaScianki } from './klasa.ts';
 import { ETA_SCINANIA, poleScinania, redukcjaOdScinania, wysokoscSrodnika } from './nosnosc.ts';
 import type { PrzekrojDwuteowy } from './przekroj.ts';
 import type { IdSprawdzeniaStali } from './sprawdzenia.ts';
-import type { ObciazenieBelki, PasStropu } from './strop.ts';
+import type { ObciazenieBelki } from './obciazenie.ts';
 import { BETA, IMPERFEKCJA, LAMBDA_LT0, momentKrytycznyZeWzoru } from './zwichrzenie.ts';
 
 export interface GrupaKrokow {
@@ -20,19 +20,37 @@ const S = String.raw;
 
 const RZYMSKIE = { 1: '1', 2: '2', 3: '3', 4: '4' } as const;
 
-export function krokiObciazenia({ rozstawM, staleKNm2, zmienneKNm2 }: PasStropu, o: ObciazenieBelki): KrokRachunku[] {
+export interface PasStropu {
+  rozstawM: number;
+  staleKNm2: number;
+  zmienneKNm2: number;
+}
+
+interface ZebraneObciazenie {
+  o: ObciazenieBelki;
+  pas: PasStropu | null;
+}
+
+const suma = (liczby: readonly number[]): string => liczby.map((v) => t(v)).join(' + ');
+
+function krokiObciazenia({ o, pas }: ZebraneObciazenie): KrokRachunku[] {
+  const czesci = (stale: boolean) => o.skladniki.slice(1).filter((s) => (s.dzialanie === 'G') === stale);
+  const [reszta, zmienne] = [czesci(true), czesci(false)];
+
   return [
     {
-      symbol: 'g_k', nazwa: 'Obciążenie stałe', punkt: 'EC0, 4.1.2', jednostka: 'kN/m', wynik: o.staleKNm, opis: 'Belka zbiera strop z pasa o szerokości równej rozstawowi belek i niesie jeszcze siebie.',
-      wzor: S`g_k = g_{stropu} \cdot a + g_{belki}`, podstawienie: S`${t(staleKNm2)} \cdot ${t(rozstawM)} + ${t(o.ciezarBelkiKNm)}`,
+      symbol: 'g_k', nazwa: 'Obciążenie stałe', punkt: 'EC0, 4.1.2', jednostka: 'kN/m', wynik: o.staleKNm, opis: pas ? 'Belka zbiera strop z pasa o szerokości równej rozstawowi belek i niesie jeszcze siebie.' : 'Wszystko, co leży na belce na stałe, razem z nią samą.',
+      wzor: pas ? S`g_k = g_{stropu} \cdot a + g_{belki}` : S`g_k = \sum g + g_{belki}`,
+      podstawienie: `${pas ? S`${t(pas.staleKNm2)} \cdot ${t(pas.rozstawM)}` : suma(reszta.map((s) => s.kNm))} + ${t(o.ciezarBelkiKNm)}`,
     },
-    {
-      symbol: 'q_k', nazwa: 'Obciążenie zmienne', punkt: 'EC0, 4.1.2', jednostka: 'kN/m', wynik: o.zmienneKNm, opis: 'Obciążenie użytkowe z tego samego pasa stropu.',
-      wzor: S`q_k = q_{stropu} \cdot a`, podstawienie: S`${t(zmienneKNm2)} \cdot ${t(rozstawM)}`,
-    },
+    ...(zmienne.length === 0 ? [] : [{
+      symbol: 'q_k', nazwa: 'Obciążenie zmienne', punkt: 'EC0, 4.1.2', jednostka: 'kN/m', wynik: o.zmienneKNm, opis: pas ? 'Obciążenie użytkowe z tego samego pasa stropu.' : 'Obciążenia, które przychodzą i odchodzą.',
+      wzor: pas ? S`q_k = q_{stropu} \cdot a` : S`q_k = \sum q`, podstawienie: pas ? S`${t(pas.zmienneKNm2)} \cdot ${t(pas.rozstawM)}` : suma(zmienne.map((s) => s.kNm)),
+    }]),
     {
       symbol: 'q_{Ed}', nazwa: 'Obciążenie obliczeniowe', punkt: 'EC0, 6.4.3.2', jednostka: 'kN/m', wynik: o.obliczenioweKNm, opis: 'Najgorsza kombinacja obciążeń, z zapasem bezpieczeństwa.',
-      wzor: S`q_{Ed} = \gamma_G \cdot g_k + \gamma_Q \cdot q_k`, podstawienie: S`${t(o.mnozniki.stale, 4)} \cdot ${t(o.staleKNm)} + ${t(o.mnozniki.zmienne, 4)} \cdot ${t(o.zmienneKNm)}`,
+      wzor: zmienne.length === 0 ? S`q_{Ed} = \gamma_G \cdot g_k` : S`q_{Ed} = \gamma_G \cdot g_k + \sum \gamma_Q \cdot q_k`,
+      podstawienie: [S`${t(o.skladniki[0]!.mnoznik, 4)} \cdot ${t(o.staleKNm)}`, ...zmienne.filter((s) => s.mnoznik > 0).map((s) => S`${t(s.mnoznik, 4)} \cdot ${t(s.kNm)}`)].join(' + '),
     },
   ];
 }
@@ -168,9 +186,9 @@ const krokiUgiecia = ({ rozpietoscM: L, charakterystyczneKNm: q, przekroj: p, ug
   { symbol: 'w_{max}', nazwa: 'Ugięcie dopuszczalne', punkt: 'NA.22', jednostka: 'mm', wynik: w.ugiecieGraniczneMm, opis: `Załącznik krajowy: L/${ugiecieGraniczne}.`, wzor: S`w_{max} = \frac{L}{${ugiecieGraniczne}}`, podstawienie: S`\frac{${t(L * 1000, 0)}}{${ugiecieGraniczne}}` },
 ];
 
-export function krokiBelki(belka: BelkaStalowa, w: WynikBelki, obciazenie?: { pas: PasStropu; o: ObciazenieBelki }): GrupaKrokow[] {
+export function krokiBelki(belka: BelkaStalowa, w: WynikBelki, obciazenie?: ZebraneObciazenie): GrupaKrokow[] {
   const grupy: { id: GrupaKrokow['id']; nazwa: string; kroki: KrokRachunku[] }[] = [
-    { id: 'obciazenie', nazwa: 'Obciążenie belki', kroki: obciazenie ? krokiObciazenia(obciazenie.pas, obciazenie.o) : [] },
+    { id: 'obciazenie', nazwa: 'Obciążenie belki', kroki: obciazenie ? krokiObciazenia(obciazenie) : [] },
     { id: 'przekroj', nazwa: 'Klasa przekroju', kroki: krokiPrzekroju(belka, w) },
     { id: 'stal-zginanie', nazwa: 'Zginanie', kroki: krokiZginania(belka, w) },
     { id: 'stal-zwichrzenie', nazwa: 'Zwichrzenie', kroki: krokiZwichrzenia(belka, w) },

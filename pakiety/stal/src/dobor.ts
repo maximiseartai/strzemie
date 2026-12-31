@@ -2,9 +2,9 @@ import type { ParametryKombinacji, Sprawdzenie } from '@strzemie/silnik/wspolne'
 import { policzBelke, type BelkaStalowa } from './belka.ts';
 import { przekrojeSerii, type PrzekrojDwuteowy, type SeriaBelek } from './przekroj.ts';
 import { sprawdzeniaBelki, type IdSprawdzeniaStali } from './sprawdzenia.ts';
-import { obciazenieBelki, type ObciazenieBelki, type PasStropu } from './strop.ts';
+import { obciazenieBelki, type ObciazenieBelki, type SkladnikObciazenia } from './obciazenie.ts';
 
-export type BelkaStropowa = Omit<BelkaStalowa, 'przekroj' | 'obliczenioweKNm' | 'charakterystyczneKNm'> & { pas: PasStropu; parametry: ParametryKombinacji };
+export type BelkaBezProfilu = Omit<BelkaStalowa, 'przekroj' | 'obliczenioweKNm' | 'charakterystyczneKNm'> & { skladniki: readonly SkladnikObciazenia[]; parametry: ParametryKombinacji };
 
 export interface ProbaProfilu {
   przekroj: PrzekrojDwuteowy;
@@ -19,14 +19,14 @@ interface BelkaZObciazeniem {
   obciazenie: ObciazenieBelki;
 }
 
-export function belkaZProfilem({ pas, parametry, ...reszta }: BelkaStropowa, przekroj: PrzekrojDwuteowy): BelkaZObciazeniem {
-  const obciazenie = obciazenieBelki(pas, przekroj, parametry);
+export function belkaZProfilem({ skladniki, parametry, ...reszta }: BelkaBezProfilu, przekroj: PrzekrojDwuteowy): BelkaZObciazeniem {
+  const obciazenie = obciazenieBelki(skladniki, przekroj, parametry);
   const { obliczenioweKNm, charakterystyczneKNm } = obciazenie;
 
   return { obciazenie, belka: { ...reszta, przekroj, obliczenioweKNm, charakterystyczneKNm } };
 }
 
-export function probaProfilu(dane: BelkaStropowa, przekroj: PrzekrojDwuteowy): ProbaProfilu {
+export function probaProfilu(dane: BelkaBezProfilu, przekroj: PrzekrojDwuteowy): ProbaProfilu {
   const { belka, obciazenie } = belkaZProfilem(dane, przekroj);
   const policzona = policzBelke(belka);
 
@@ -42,7 +42,7 @@ export interface Dobor {
   zaLekkie: ProbaProfilu[];
 }
 
-export function dobierzProfil(dane: BelkaStropowa, serie: readonly SeriaBelek[]): Dobor {
+export function dobierzProfil(dane: BelkaBezProfilu, serie: readonly SeriaBelek[]): Dobor {
   const odNajlzejszego = serie.flatMap(przekrojeSerii).toSorted((a, b) => a.A - b.A);
   const zaLekkie: ProbaProfilu[] = [];
 

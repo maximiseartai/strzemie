@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@strzemie/silnik": "*",
+    "@strzemie/stal": "*",
     "zod": "^4.6.7"
   }
 }
