@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { z } from 'zod';
 import { create } from 'zustand';
 
@@ -73,7 +74,10 @@ export interface TytulowaProjektu {
 export function useTytulowa(projekt: string, dzisiaj: string): TytulowaProjektu {
   const { autor, grupa, prowadzacy, tematy, data } = usePamietane();
 
-  return { dane: { temat: tematy.find(([nazwa]) => nazwa === projekt)?.[1] ?? '', autor, grupa, prowadzacy }, data: data ?? dzisiaj };
+  const temat = tematy.find(([nazwa]) => nazwa === projekt)?.[1] ?? '';
+  const dane = useMemo(() => ({ temat, autor, grupa, prowadzacy }), [temat, autor, grupa, prowadzacy]);
+
+  return { dane, data: data ?? dzisiaj };
 }
 
 const PODPISY = [['autor', 'Autor'], ['grupa', 'Grupa'], ['prowadzacy', 'Prowadzący']] as const satisfies readonly (readonly [PoleTytulowe, string])[];
