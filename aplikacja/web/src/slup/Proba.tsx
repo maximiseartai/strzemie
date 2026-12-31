@@ -2,7 +2,7 @@
  * Próba słupa: wszystkie siły rosną od zera. Słup wygina się coraz szybciej, a na krzywej nośności punkt odchodzi od prostej, bo drugi rząd rośnie szybciej
  * niż siła. Suwak, przystanki i przycisk są te same co w próbie belki.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Pause, RotateCcw, Weight } from 'lucide-react';
 import { ocenaZestawow, skalujZestaw, zapasSlupa } from '@strzemie/silnik';
 import { liczba, wykorzystanie, zJednostka } from '../format.ts';
@@ -141,7 +141,7 @@ function Os({ szer, k, koniec, granica, skala, przystanki, onProwadz, opis }: { 
     onProwadz(cel);
   };
   return (
-    <div className={cssDrogi.droga} style={{ '--srodek': `${GALKA}px` } as CSSProperties} data-rysunek="">
+    <div className={cssDrogi.droga} style={{ '--srodek': `${GALKA}px` }} data-rysunek="">
       <div className={cssDrogi.przystanki}>
         <svg width={szer} aria-hidden>{przystanki.map((p, i) => { const [x, pol] = [px(p.mnoznik), rozmiary[i]! / 2]; return <line key={p.nazwa} x1={Math.min(Math.max(x, srodki[i]! - pol), srodki[i]! + pol)} y1="0" x2={x} y2="100%" />; })}</svg>
         {przystanki.map((p, i) => <span key={p.nazwa} data-za={k >= p.mnoznik * (1 - 1e-6) || undefined} style={{ left: srodki[i]! - rozmiary[i]! / 2, width: rozmiary[i]! }}><Przycisk znak={p.znak} onClick={() => onProwadz(p.mnoznik)}>{p.nazwa}</Przycisk></span>)}

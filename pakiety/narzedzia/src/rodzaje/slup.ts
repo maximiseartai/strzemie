@@ -1,12 +1,13 @@
 import { type PolaJson } from '@strzemie/edycja/json';
 import {
   betonSlupa, dodajZestaw, odczytajSily, opisPretow, podparcie, PODPARCIA, przekrojSlupa, ustawPodparcie, ustawPrzekroj, ustawWysokosc, usunZestaw, wysokoscSlupa, zmienBeton, zmienElement, zmienSily, zmienZbrojenie, zSlupem,
-  type IdPodparcia, type SilyZestawu,
+  type SilyZestawu,
 } from '@strzemie/edycja/slup';
 import { krokiWarunkuSlupa } from '@strzemie/edycja/kroki-warunku';
 import { pret } from '@strzemie/edycja/uklad';
 import { PRETY_PRZYKLADOWE, zastrzezenieSlupa } from '@strzemie/edycja/zastrzezenia';
 import { zapasSlupa, type DaneSlupa } from '@strzemie/silnik';
+import { klucze } from '@strzemie/silnik/krotki';
 import { zSlup } from '@strzemie/strop';
 import { ID_SLUPA, krokiSlupaUkladu, policzSlupUkladu, zElementSlup, zMaterial, type SlupUkladu, type Uklad } from '@strzemie/uklady';
 import { przyjmij, ustawPole } from '../sciezka.ts';
@@ -56,11 +57,11 @@ const NAJWIECEJ_ZESTAWOW = 12;
 function silyZestawow({ zestawy }: Pick<DaneSlupa, 'zestawy'>, x: number | undefined): Liczba[] {
   if (x !== undefined) throw new BladNarzedzia(zdanie`Siły słupa są podane na dole i na górze. Pomiń x.`);
 
-  return zestawy.slice(0, NAJWIECEJ_ZESTAWOW).flatMap(({ nazwa, N, pion, bok }) => {
+  return zestawy.slice(0, NAJWIECEJ_ZESTAWOW).flatMap(({ nazwa, N, T, pion, bok }) => {
     const zrodlo = `zestaw sił „${nazwa}”`;
     const wBok = pion !== bok && Math.abs(bok.poczatek) + Math.abs(bok.koniec) > 0 ? [liczba('M w bok na dole', -bok.poczatek, 'kNm', zrodlo), liczba('M w bok na górze', -bok.koniec, 'kNm', zrodlo)] : [];
 
-    return [liczba('N, ściskanie dodatnie', N, 'kN', zrodlo), liczba('M na dole', -pion.poczatek, 'kNm', zrodlo), liczba('M na górze', -pion.koniec, 'kNm', zrodlo), ...wBok];
+    return [liczba('N, ściskanie dodatnie', N, 'kN', zrodlo), liczba('M na dole', -pion.poczatek, 'kNm', zrodlo), liczba('M na górze', -pion.koniec, 'kNm', zrodlo), ...wBok, ...(T === 0 ? [] : [liczba('T, skręcanie', T, 'kNm', zrodlo)])];
   });
 }
 
@@ -109,7 +110,7 @@ export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
       return ustawWysokosc(u, jakoLiczba(wartosc, gdzie));
     }
 
-    if (a === 'podparcie' && sam) return ustawPodparcie(u, jakoTekst(wartosc, gdzie, Object.keys(PODPARCIA) as IdPodparcia[]));
+    if (a === 'podparcie' && sam) return ustawPodparcie(u, jakoTekst(wartosc, gdzie, klucze(PODPARCIA)));
 
     if (a === 'zestawy' && sam) {
       const nr = Number(b);

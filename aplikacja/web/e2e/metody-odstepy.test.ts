@@ -4,7 +4,7 @@ import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { bledyWygladu } from './wyglad-przyciskow.ts';
 import { expect, test, zMenu } from './zaplecze.ts';
 
-const METODY = ['Reakcje i siły wewnętrzne', 'Przemieszczenie punktu', 'Metoda sił', 'Metoda przemieszczeń', 'Metoda przemieszczeń, macierzowo', 'Drgania z masami', 'Nośność graniczna', 'Stateczność ramy', 'Linie wpływu', 'Twierdzenia o wzajemności'];
+const METODY = ['Reakcje i siły wewnętrzne', 'Przemieszczenie punktu', 'Metoda sił', 'Metoda przemieszczeń', 'Metoda przemieszczeń, macierzowo', 'Drgania z masami', 'Drgania z masą prętów', 'Nośność graniczna', 'Stateczność ramy', 'Linie wpływu', 'Twierdzenia o wzajemności'];
 
 const UKLADY = ['Belka na trzech podporach', 'Rama ze słupem i ryglem', 'Kratownica'];
 

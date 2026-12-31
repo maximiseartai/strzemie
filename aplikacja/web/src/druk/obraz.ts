@@ -94,9 +94,13 @@ async function osadzoneKroje(svg: SVGSVGElement, pamiec: PamiecKrojow): Promise<
 }
 
 function polozenie(svg: SVGSVGElement): readonly [x: number, y: number, szerokosc: number, wysokosc: number] {
-  const { x, y, width, height } = svg.viewBox.baseVal ?? { x: 0, y: 0, width: 0, height: 0 };
+  if (svg.hasAttribute('viewBox')) {
+    const { x, y, width, height } = svg.viewBox.baseVal;
 
-  return width > 0 && height > 0 ? [x, y, width, height] : [0, 0, svg.width.baseVal.value, svg.height.baseVal.value];
+    if (width > 0 && height > 0) return [x, y, width, height];
+  }
+
+  return [0, 0, svg.width.baseVal.value, svg.height.baseVal.value];
 }
 
 function kopiaZeStylami(zrodlo: SVGSVGElement): SVGSVGElement {

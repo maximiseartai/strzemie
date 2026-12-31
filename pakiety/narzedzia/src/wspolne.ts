@@ -1,5 +1,5 @@
 import { jestLiczba, jestLista, jestPolami, type Json, type PolaJson } from '@strzemie/edycja/json';
-import type { Krok, Sprawdzenie, Uwaga } from '@strzemie/silnik';
+import { decydujacy, naGranicyBezZapasu, type Krok, type Sprawdzenie, type Uwaga } from '@strzemie/silnik';
 import { doCyfr, zapisKrotko } from '@strzemie/silnik/zapis';
 import { z } from 'zod';
 import { nazwaZrodla } from './norma.ts';
@@ -32,7 +32,7 @@ export const zZmierzona = z.number().brand<'silnik'>();
 
 export type Zmierzona = z.output<typeof zZmierzona>;
 
-export const zmierzona = (v: number): Zmierzona => zaokraglij(v) as Zmierzona;
+export const zmierzona = (v: number): Zmierzona => zZmierzona.parse(zaokraglij(v));
 
 export const zDaneDokumentu = z.record(z.string(), z.unknown()).brand<'dokument'>();
 
@@ -126,12 +126,12 @@ function pytaniaRazem(pytania: readonly Sprawdzenie[]): string[] {
 export function werdykt({ sprawdzenia, bledy, niesprawdzone, nieObejmuje, uwagi, zapas }: Omit<Rachunek, 'kroki'>): Werdykt {
   const zle = sprawdzenia.filter((s) => s.status === 'przekroczone').toSorted((a, b) => b.wytezenie - a.wytezenie);
   const pytania = sprawdzenia.filter((s) => s.status !== 'przekroczone' && (s.wytezenie > 1 || s.przyjete !== undefined));
-  const wiazace = sprawdzenia.filter((s) => s.status !== 'przekroczone' && s.wytezenie <= 1 && s.grupa !== 'konstrukcja').toSorted((a, b) => b.wytezenie - a.wytezenie);
-  const naj = zle[0] ?? wiazace[0];
+  const naj = zle[0] ?? decydujacy(sprawdzenia);
+  const naGranicy = naGranicyBezZapasu(sprawdzenia);
   const wzrost = zle.length === 0 ? zapas?.() : undefined;
 
   return {
     spelnione: zle.length > 0 ? false : bledy.length > 0 || niesprawdzone.length > 0 || sprawdzenia.length === 0 ? null : true, przekroczone: zle.map(skrot), niePoliczono: [...bledy], niesprawdzone: [...niesprawdzone], decyduje: naj ? skrot(naj) : null, ...(wzrost && Number.isFinite(wzrost.mnoznik) && { zapas: liczba('o tyle mogą naraz wzrosnąć wszystkie obciążenia', (wzrost.mnoznik - 1) * 100, '%', wzrost.zrodlo) }),
-    doWyjasnienia: [...pytaniaRazem(pytania), ...new Set(zdania(uwagi))], nieObejmuje: [...nieObejmuje],
+    doWyjasnienia: [...pytaniaRazem(pytania), ...(naGranicy ? [`${naGranicy.nazwa} (${naGranicy.id}) jest na granicy, ${Math.round(100 * naGranicy.wytezenie)}%. Nie rośnie z obciążeniem, ale po zmianie wymiarów może być przekroczony.`] : []), ...new Set(zdania(uwagi))], nieObejmuje: [...nieObejmuje],
   };
 }

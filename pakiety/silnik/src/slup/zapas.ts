@@ -15,7 +15,7 @@ const NAJWIECEJ = 1e4;
 /** Wszystkie siły zestawu razy `k`, także te, od których beton pełza. */
 export function skalujZestaw(z: ZestawSil, k: number): ZestawSil {
   const momenty = ({ poczatek, koniec, miedzy }: MomentySlupa): MomentySlupa => ({ poczatek: k * poczatek, koniec: k * koniec, miedzy: miedzy && { min: k * miedzy.min, max: k * miedzy.max } });
-  const sily = (s: SilySlupa): SilySlupa => ({ N: k * s.N, pion: momenty(s.pion), bok: momenty(s.bok), ...(s.V && { V: { pion: k * s.V.pion, bok: k * s.V.bok } }) });
+  const sily = (s: SilySlupa): SilySlupa => ({ N: k * s.N, T: k * s.T, pion: momenty(s.pion), bok: momenty(s.bok), ...(s.V && { V: { pion: k * s.V.pion, bok: k * s.V.bok } }) });
   return { ...z, ...sily(z), prawieStale: z.prawieStale && sily(z.prawieStale) };
 }
 

@@ -1,7 +1,7 @@
 /** Przekrój z klocków na zadaniach z uczelni i na wzorach zamkniętych. Numery zadań w `research/22a`, rozdziały 6 i 7. */
 import { describe, expect, it } from 'vitest';
 import {
-  krokiRdzenia, naprezenieHubera, naprezenieTreski, obrysObszaru, odksztalcenia, osieGlowne, poleKlockow, PROFILE, przekrojKlockow, punktyDoSprawdzenia, sigmaKlockow, skrajneSigma,
+  krokiRdzenia, naprezenieHubera, naprezenieTreski, obrysObszaru, odksztalcenia, osieGlowne, poleKlockow, PROFILE, przekrojKlockow, punktyDoSprawdzenia, ramkaCalosci, sigmaKlockow, skrajneSigma,
   skrecanieKlockow, sladKlockow, tauPoWysokosci, wMaterial, wypadkoweTau, zKlocek, znajdzWymiar, type Klocek, type KsztaltKlocka, type PrzekrojKlockow, type SilyKlockow, type XY,
 } from '../src/index.ts';
 
@@ -134,6 +134,21 @@ describe('naprężenia', () => {
     expect(Math.abs(pole({ x: 4, y: 97 })!.tau.y!)).toBeCloseTo(22.5, 1);
     expect(Math.abs(pole({ x: 9.001, y: 190 })!.tau.x!)).toBeCloseTo(10.65, 1);
     expect(pole({ x: 75, y: 190 })!.tau.x).toBeCloseTo(0, 6);
+  });
+
+  it.each([5e-5, 2e-4, 5e-4, 9e-4])('punkt %f mm za krawędzią: naprężenie prostopadłe do niej jest zerem albo nie ma tu materiału', (za) => {
+    for (const p of [zBlach(), teownik(), zloz(plyta(0, 0, 100, 200)), zloz(klocek(profil('HEB 200'), 0, 0, { obrot: 90 }))]) {
+      const pole = poleKlockow(p, sily({ M: 5, V: 10, Vbok: 10 }));
+      const { x0, x1, y0, y1 } = ramkaCalosci(p.klocki);
+
+      for (const udzial of [0.02, 0.31, 0.5, 0.83]) {
+        const [x, y] = [x0 + (x1 - x0) * udzial, y0 + (y1 - y0) * udzial];
+
+        for (const bok of [x0 - za, x1 + za]) expect(pole({ x: bok, y })?.tau.x ?? 0).toBeCloseTo(0, 6);
+
+        for (const bok of [y0 - za, y1 + za]) expect(pole({ x, y: bok })?.tau.y ?? 0).toBeCloseTo(0, 6);
+      }
+    }
   });
 
   it('Kraków, złożony stan naprężenia: σ w punktach K1 i K2 oraz τ od siły', () => {

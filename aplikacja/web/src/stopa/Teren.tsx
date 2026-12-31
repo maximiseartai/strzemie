@@ -1,4 +1,4 @@
-import { GLEBOKOSCI_PRZEMARZANIA, PRZEMARZANIE_W_MIEJSCOWOSCIACH, type GlebokoscPrzemarzania, type Przemarzanie } from '@strzemie/silnik';
+import { GLEBOKOSCI_PRZEMARZANIA, PRZEMARZANIE_W_MIEJSCOWOSCIACH, type GlebokoscPrzemarzania, type Przemarzanie, zGranic } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 
 import cssDanych from '../dane/dane.module.css';
@@ -41,11 +41,11 @@ export function Posadzka({ u, zeStropu }: { u: Uklad; zeStropu: boolean }) {
 
   return (
     <>
-      <PoleUkladu nazwa="Posadzka nad stopą" jednostka="kPa" krok={0.5} miejsca={1} min={0} max={100} wartosc={naziom} zmien={(q, wartosc) => zmienBryle(q, { naziom: wartosc })} />
+      <PoleUkladu nazwa="Posadzka nad stopą" jednostka="kPa" krok={0.5} miejsca={1} {...zGranic('naziom')} wartosc={naziom} zmien={(q, wartosc) => zmienBryle(q, { naziom: wartosc })} />
       {naziom > 0 ? <ZaznacznikUkladu nazwa="Leży na stałe z obu stron" wartosc={naziomZObuStron} onZmiana={(tak) => zmienUklad((q) => zmienBryle(q, { naziomZObuStron: tak }))} /> : null}
       {zeStropu
         ? <p className={cssDanych.dopisek}>Zmiennego obciążenia posadzki strop nie dolicza.</p>
-        : <PoleUkladu nazwa="Zmienne na posadzce" jednostka="kPa" krok={0.5} miejsca={1} min={0} max={100} wartosc={naziomZmienny} zmien={(q, wartosc) => zmienBryle(q, { naziomZmienny: wartosc })} />}
+        : <PoleUkladu nazwa="Zmienne na posadzce" jednostka="kPa" krok={0.5} miejsca={1} {...zGranic('naziom')} wartosc={naziomZmienny} zmien={(q, wartosc) => zmienBryle(q, { naziomZmienny: wartosc })} />}
     </>
   );
 }

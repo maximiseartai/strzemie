@@ -1,6 +1,7 @@
 /** Linie wymiarowe zaznaczonego klocka: gdzie stoją, za który koniec się ciągnie i co z tego wynika. Bez Reacta. */
 import { ramkaKlocka, srodekWielokata, ulozPunkt, wymiaryKlocka, type Klocek, type KsztaltKlocka, type XY } from '@strzemie/silnik';
-import { kotwica, przyklejonyWymiar, wolnaGora, wymiar, zmienKsztalt, zWymiarem, type KluczWymiaru } from './uklad.ts';
+import { klocekZ, kotwica, przyklejonyWymiar, wolnaGora, wymiar, zmienKsztalt, zWymiarem, type KluczWymiaru } from './uklad.ts';
+import { paryWKolo, wymagane } from '@strzemie/silnik/krotki';
 
 export interface LiniaWymiaru {
   klucz: KluczWymiaru;
@@ -66,8 +67,8 @@ export function linieWymiarow(klocki: readonly Klocek[], k: Klocek): LiniaWymiar
 }
 
 /** Klocki po przeciągnięciu uchwytu o (dx, dy) mm od miejsca, w którym został chwycony. @param prog jak w `przyklej` */
-export function poCiagnieciu(wzor: readonly Klocek[], id: string, l: LiniaWymiaru, dx: number, dy: number, prog: number): Klocek[] {
-  const k = wzor.find((q) => q.id === id)!;
+export function poCiagnieciu(wzor: readonly Klocek[], id: string, l: LiniaWymiaru, { x: dx, y: dy }: XY, prog: number): Klocek[] {
+  const k = klocekZ(wzor, id);
   const dl = Math.hypot(l.do.x - l.od.x, l.do.y - l.od.y) || 1;
   // Uchwyt wierzchołka, który stoi nad lewym końcem podstawy, nie ma jeszcze odcinka, więc kierunek bierze z obrotu.
   const u = l.klucz === 'wierzcholek' ? kierunek(k, { x: 1, y: 0 }) : { x: (l.do.x - l.od.x) / dl, y: (l.do.y - l.od.y) / dl };
@@ -83,7 +84,7 @@ export function poCiagnieciu(wzor: readonly Klocek[], id: string, l: LiniaWymiar
     const poziomy = Math.abs(u.x) > Math.abs(u.y);
     if (k.obrot % 90 === 0 && prog > 0) {
       const krawedz = poziomy ? l.do.x + ruch * u.x : l.do.y + ruch * u.y;
-      wartosc = przyklejonyWymiar(surowa, krawedz, (poziomy ? u.x : u.y) / l.mnoznik, poziomy ? 'x' : 'y', wzor.filter((q) => q.id !== id), prog);
+      wartosc = przyklejonyWymiar({ wartosc: surowa, krawedz, znak: (poziomy ? u.x : u.y) / l.mnoznik, os: poziomy ? 'x' : 'y' }, wzor.filter((q) => q.id !== id), prog);
     }
     wartosc = Math.max(wartosc, prog > 0 ? 1 : 0.1);
   }
@@ -122,7 +123,8 @@ export function zWierzcholkiem(k: Klocek, i: number, p: XY): Klocek {
 export function zNowymWierzcholkiem(k: Klocek, i: number): Klocek {
   if (k.ksztalt.rodzaj !== 'wielokat') return k;
   const { punkty } = k.ksztalt;
-  const [a, b] = [punkty[i]!, punkty[(i + 1) % punkty.length]!];
+  const [a, b] = wymagane(paryWKolo(punkty)[i], 'bok wielokąta');
+
   return zPunktami(k, [...punkty.slice(0, i + 1), { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, ...punkty.slice(i + 1)]);
 }
 export function bezWierzcholka(k: Klocek, i: number): Klocek {

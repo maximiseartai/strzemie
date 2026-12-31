@@ -1,5 +1,6 @@
 /** Przejście jednego wykresu w drugi. Zaczyna się od tego, co widać teraz, więc przełącznik da się zawrócić w połowie drogi. */
 import { useEffect, useRef, useState } from 'react';
+import { element } from '@strzemie/silnik/krotki';
 
 const CZAS_MS = 450;
 /** `--ease-in-out` z tokenów, przybliżona wielomianem: to ruch po ekranie, a nie wejście. */
@@ -22,7 +23,7 @@ export function useMorf(cel: readonly number[], rodzaj: string, bezRuchu = false
     const krok = (teraz: number) => {
       const t = Math.min(1, (teraz - start) / CZAS_MS);
       const f = krzywa(t);
-      ustaw({ teraz: t === 1 ? cel : od.map((v, i) => v + (cel[i]! - v) * f), rodzaj });
+      ustaw({ teraz: t === 1 ? cel : od.map((v, i) => v + (element(cel, i) - v) * f), rodzaj });
       if (t < 1) klatka = requestAnimationFrame(krok);
     };
     klatka = requestAnimationFrame(krok);

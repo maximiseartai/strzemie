@@ -48,3 +48,5 @@ export { domyslnaGrupa, KONSOLIDACJA, maTablice, nazwaStanu, odczytajZTablic, pa
 export { rozkladPodSztywna, type OsiadanieStopy, type Warstewka } from './osiadanie.ts';
 
 export { rodzajSprawdzenia, zakresStopy, type IdSprawdzeniaStopy, type RodzajSprawdzeniaStopy, type SprawdzenieStopy } from './zakres.ts';
+
+export { sredniPromien, sumaSil } from './skrecanie.ts';

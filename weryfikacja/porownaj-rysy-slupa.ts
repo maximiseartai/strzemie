@@ -33,7 +33,7 @@ function daneSlupa({ kolo, h, b, prety, otulina, strzemie, fck, l, RH, t0 }: Prz
       prety: 'liczba' in prety ? { uklad: 'okrag', ...prety } : { uklad: 'boki', dol: rzad(prety.dol), gora: rzad(prety.gora), przod: rzad(prety.boki), tyl: rzad(prety.boki) },
     },
     beton, beton28: beton, stal, stalStrzemion: stal, kruszywo: 16, cement: 'N', srodowisko: { ...nowyProjekt().srodowisko, wilgotnosc: RH, wiekObciazenia: t0 }, parametry: PARAMETRY_PL, l,
-    kierunki: { pion: { l0: l, stezony: true, nazwa: 'y' }, bok: { l0: l, stezony: true, nazwa: 'z' } }, opcje: OPCJE_SLUPA, zestawy: [{ id: 'z', nazwa: 'z', sytuacja: 'trwala', N: 0, pion: ZERO, bok: ZERO, prawieStale: null }],
+    kierunki: { pion: { l0: l, stezony: true, nazwa: 'y' }, bok: { l0: l, stezony: true, nazwa: 'z' } }, opcje: OPCJE_SLUPA, zestawy: [{ id: 'z', nazwa: 'z', sytuacja: 'trwala', N: 0, T: 0, pion: ZERO, bok: ZERO, prawieStale: null }],
   };
 }
 

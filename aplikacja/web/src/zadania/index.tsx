@@ -54,7 +54,7 @@ function OtworzPlik() {
   const wejscie = useRef<HTMLInputElement>(null);
   return (
     <>
-      <Przycisk znak={FolderInput} onClick={() => wejscie.current!.click()}>Otwórz z pliku</Przycisk>
+      <Przycisk znak={FolderInput} onClick={() => wejscie.current?.click()}>Otwórz z pliku</Przycisk>
       <input
         ref={wejscie} type="file" accept=".json,application/json" hidden aria-label="Plik zadania"
         onChange={(e) => {

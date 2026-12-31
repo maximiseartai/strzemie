@@ -48,6 +48,10 @@
 .ile {
   color: var(--tekst-2);
 }
+.dopisek {
+  display: block;
+  color: var(--tekst-2);
+}
 .wartosc {
   flex-shrink: 0;
   font-family: var(--kroj-waski);

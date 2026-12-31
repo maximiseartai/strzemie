@@ -25,7 +25,7 @@ describe('milimetry przy pręcie i węźle ramy', () => {
 
     const rygiel = u.prety.find((p) => wysokosc(u, p.od) === wysokosc(u, p.do))!;
 
-    expect(ugieciePreta(u, w, rygiel.id)).toEqual({ nazwa: 'Ugięcie', wartosc: expect.stringMatching(/^\d+,\d\u202fmm w dół$/) });
+    expect(ugieciePreta(u, w, rygiel.id)).toEqual({ nazwa: 'Ugięcie bez rys', wartosc: expect.stringMatching(/^\d+,\d\u202fmm w dół$/) });
 
     const poziomo = [rygiel.od, rygiel.do].map((id) => ruchyWezla(u, w, id).find((q) => /w prawo|w lewo/.test(q.nazwa))?.nazwa);
 

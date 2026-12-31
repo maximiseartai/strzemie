@@ -6,11 +6,13 @@ import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzo
 import { slupStartowy, ustawWysokosc } from '@strzemie/edycja/slup';
 import { startowaStopa } from '@strzemie/edycja/stopa';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
-import { projektStartowy } from '@strzemie/silnik';
+import { GRANICE, projektStartowy } from '@strzemie/silnik';
 import { ciezarPodlogi, dwaWarianty, jednaLiczba, teczkaZRzutu, zalozeniaDomyslne } from '@strzemie/strop';
 import { GRANICE_BELKI_STALOWEJ, type WartosciParametrow } from '@strzemie/uklady';
+import { klucze } from '@strzemie/silnik/krotki';
 import { cel } from './cel.ts';
 import { poprawnaTresc } from './czytnik.ts';
+import { jakoTekst } from './rodzaje/typ.ts';
 import { BladNarzedzia } from './typ.ts';
 import { cudze, idy, zdanie } from './zdanie.ts';
 
@@ -30,11 +32,11 @@ const liczbaZ = (w: Wymiary, klucz: string, domyslnie: number, od: number, dokad
 };
 
 const zPrzesuwania = (id: IdZaczatku): Zaczatek => ({
-  parametry: ZACZATKI[id].parametry.map((p) => ({ klucz: p.klucz, opis: 'opcje' in p ? `${p.nazwa}: ${Object.keys(p.opcje as object).join('|')}` : `${p.nazwa}, ${p.jednostka || 'sztuki'}, od ${p.min} do ${p.max}` })),
+  parametry: ZACZATKI[id].parametry.map((p) => ({ klucz: p.klucz, opis: 'opcje' in p ? `${p.nazwa}: ${p.opcje.map((o) => o.wartosc).join('|')}` : `${p.nazwa}, ${p.jednostka || 'sztuki'}, od ${p.min} do ${p.max}` })),
   zbuduj: (w) => {
     const wartosci: WartosciParametrow = { ...ZACZATKI[id].start };
 
-    for (const p of ZACZATKI[id].parametry) if (w[p.klucz] !== undefined) wartosci[p.klucz] = 'min' in p ? liczbaZ(w, p.klucz, 0, p.min, p.max) : w[p.klucz]!;
+    for (const p of ZACZATKI[id].parametry) if (w[p.klucz] !== undefined) wartosci[p.klucz] = 'min' in p ? liczbaZ(w, p.klucz, 0, p.min, p.max) : jakoTekst(w[p.klucz], p.klucz, p.opcje.map((o) => o.wartosc));
 
     return zbudujZaczatek(id, wartosci);
   },
@@ -52,7 +54,7 @@ function strop(w: Wymiary): Tresc {
 }
 
 export const ZACZATKI_NOWEGO = {
-  belka: { parametry: [{ klucz: 'dlugosc', opis: 'm, od 0,5 do 60' }], zbuduj: (w) => zmienDlugosc(projektStartowy(), liczbaZ(w, 'dlugosc', 6, 0.5, 60)) },
+  belka: { parametry: [{ klucz: 'dlugosc', opis: 'm, od 0,2 do 60' }], zbuduj: (w) => zmienDlugosc(projektStartowy(), liczbaZ(w, 'dlugosc', 6, ...GRANICE.dlugoscBelki.zakres)) },
   belka_stalowa: { parametry: [{ klucz: 'rozpietosc', opis: `m, od ${GRANICE_BELKI_STALOWEJ.rozpietosc.join(' do ')}` }], zbuduj: (w) => ustawRozpietoscBelki(belkaStalowaNaStart(), liczbaZ(w, 'rozpietosc', 6, ...GRANICE_BELKI_STALOWEJ.rozpietosc)) },
   rama: zPrzesuwania('rama'),
   rama_pietrowa: zPrzesuwania('pietra'),
@@ -76,7 +78,7 @@ export const ZACZATKI_NOWEGO = {
 
 export type RodzajNowego = keyof typeof ZACZATKI_NOWEGO;
 
-export const RODZAJE_NOWEGO = Object.keys(ZACZATKI_NOWEGO) as [RodzajNowego, ...RodzajNowego[]];
+export const RODZAJE_NOWEGO = klucze(ZACZATKI_NOWEGO);
 
 export function nowyDokument(rodzaj: RodzajNowego, wymiary: Wymiary, nazwa: string | undefined): Tresc {
   const wzor: Zaczatek = ZACZATKI_NOWEGO[rodzaj];

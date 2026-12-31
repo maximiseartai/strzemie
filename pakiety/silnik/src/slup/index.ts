@@ -14,6 +14,8 @@ export { wymiarujSlup, type WymiarowanieSlupa } from './wymiarowanie.ts';
 export { krokiSlupa } from './kroki.ts';
 export { ocenaZestawow, ocenSlup, policzSlup, wykorzystanieZestawu, type UkosneSlupa, type WynikKierunku, type WynikSlupa, type WynikZestawu } from './ocena.ts';
 export { scinanieSlupa, type ScinanieSlupa } from './scinanie.ts';
+
+export type { KratownicaSlupa, SkrecanieSlupa } from './skrecanie.ts';
 export { skalujZestaw, zapasSlupa, type ZapasSlupa } from './zapas.ts';
 
 export { najkrotszyZaklad, strzemionaNaZakladzie, zakladWSlupie, type StrzemionaNaZakladzie, type ZakladWSlupie } from './zaklad.ts';

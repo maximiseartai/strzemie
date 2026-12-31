@@ -7,18 +7,16 @@
  * Osie: x w prawo, y w górę. W tarczy to ściana widziana z przodu, w płycie rzut z góry.
  * Siły są dodatnie w dół: w tarczy to kierunek −y, a w płycie prostopadle do rysunku. Ugięcie płyty też jest dodatnie w dół.
  */
-import { GATUNKI_STALI, KLASY_BETONU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zProjekt, zSladAgenta } from '@strzemie/silnik';
+import { GATUNKI_STALI, KLASY_BETONU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, wGranicach, zProjekt, zSladAgenta } from '@strzemie/silnik';
 import { zKombinacja, zWiez } from '@strzemie/uklady';
 import { z } from 'zod';
 
 const id = z.string().min(1).max(40);
-const dodatnia = z.number().positive();
-const nieujemna = z.number().nonnegative();
 const nazwa = z.string().max(80).optional();
 
 const zPrzypadekPowierzchni = z.object({ id, nazwa: z.string().max(80), dzialanie: z.enum(ODDZIALYWANIA), ciezarWlasny: z.boolean().optional() });
 
-export const zPunkt = z.object({ x: z.number(), y: z.number() });
+export const zPunkt = z.object({ x: wGranicach('wUkladzie'), y: wGranicach('wUkladzie') });
 export type Punkt = z.infer<typeof zPunkt>;
 
 /** Narożnik obrysu albo otworu. Krawędź nazywa się tak jak narożnik, od którego się zaczyna. */
@@ -27,21 +25,21 @@ export type Naroze = z.infer<typeof zNaroze>;
 
 export const zOtwor = z.discriminatedUnion('ksztalt', [
   z.object({ id, ksztalt: z.literal('wielokat'), naroza: z.array(zNaroze).min(3).max(60) }),
-  z.object({ id, ksztalt: z.literal('kolo'), x: z.number(), y: z.number(), /** m. */ r: dodatnia }),
+  z.object({ id, ksztalt: z.literal('kolo'), x: wGranicach('wUkladzie'), y: wGranicach('wUkladzie'), /** m. */ r: wGranicach('promien') }),
 ]);
 export type Otwor = z.infer<typeof zOtwor>;
 
 /** Kawałek krawędzi, m od narożnika, od którego się zaczyna. Brak `od` i `do` = cała krawędź. */
-const naKrawedzi = { krawedz: id, od: nieujemna.optional(), do: nieujemna.optional() };
+const naKrawedzi = { krawedz: id, od: wGranicach('naPrecie').optional(), do: wGranicach('naPrecie').optional() };
 /** Jedno miejsce na krawędzi, m od jej początku. */
-const wMiejscu = { krawedz: id, s: nieujemna };
+const wMiejscu = { krawedz: id, s: wGranicach('naPrecie') };
 
 /** Sprężyna na krawędzi: kN/m² (kN na metr długości i metr przesunięcia). W jednym miejscu: kN/m. */
 export const zPodporaTarczy = z.discriminatedUnion('rodzaj', [
   /** Krawędź stojąca na ścianie albo na ławie. */
   z.object({ id, nazwa, rodzaj: z.literal('krawedz'), ...naKrawedzi, x: zWiez, y: zWiez }),
   /** Słup albo podkładka. Nacisk jest równy na całej szerokości, a ściana może się na niej obrócić. */
-  z.object({ id, nazwa, rodzaj: z.literal('slup'), ...wMiejscu, szerokosc: dodatnia, x: zWiez, y: zWiez }),
+  z.object({ id, nazwa, rodzaj: z.literal('slup'), ...wMiejscu, szerokosc: wGranicach('wymiar'), x: zWiez, y: zWiez }),
 ]);
 export type PodporaTarczy = z.infer<typeof zPodporaTarczy>;
 
@@ -51,9 +49,9 @@ const zeWspolnych = { id, nazwa, przypadek: id };
 
 export const zObciazenieTarczy = z.discriminatedUnion('rodzaj', [
   /** `q` na początku i `q2` na końcu odcinka, kN na metr krawędzi. Brak `q2` = równomierne. */
-  z.object({ ...zeWspolnych, rodzaj: z.literal('krawedziowe'), ...naKrawedzi, q: z.number(), q2: z.number().optional(), pochylenie }),
+  z.object({ ...zeWspolnych, rodzaj: z.literal('krawedziowe'), ...naKrawedzi, q: wGranicach('rozlozone'), q2: wGranicach('rozlozone').optional(), pochylenie }),
   /** `P` w kN, rozłożone równo na `szerokosc` mm. */
-  z.object({ ...zeWspolnych, rodzaj: z.literal('sila'), ...wMiejscu, P: z.number(), szerokosc: dodatnia, pochylenie }),
+  z.object({ ...zeWspolnych, rodzaj: z.literal('sila'), ...wMiejscu, P: wGranicach('sila'), szerokosc: wGranicach('wymiar'), pochylenie }),
 ]);
 export type ObciazenieTarczy = z.infer<typeof zObciazenieTarczy>;
 
@@ -70,17 +68,17 @@ export const zPodporaPlyty = z.discriminatedUnion('rodzaj', [
   /** Ściana albo belka pod płytą, w dowolnym miejscu. Płyta nad nią jest ciągła. */
   z.object({ id, nazwa, rodzaj: z.literal('linia'), a: zPunkt, b: zPunkt, ugiecie: zWiez, tylkoDociska: z.boolean().optional() }),
   /** Słup o wymiarach `a` wzdłuż x i `b` wzdłuż y, mm. Nacisk jest równy na całym przekroju. */
-  z.object({ id, nazwa, rodzaj: z.literal('slup'), x: z.number(), y: z.number(), a: dodatnia, b: dodatnia, ugiecie: zWiez }),
+  z.object({ id, nazwa, rodzaj: z.literal('slup'), x: wGranicach('wUkladzie'), y: wGranicach('wUkladzie'), a: wGranicach('wymiar'), b: wGranicach('wymiar'), ugiecie: zWiez }),
 ]);
 export type PodporaPlyty = z.infer<typeof zPodporaPlyty>;
 
 export const zObciazeniePlyty = z.discriminatedUnion('rodzaj', [
   /** kN/m² na całej płycie albo na wielokącie wypukłym `obszar`. */
-  z.object({ ...zeWspolnych, rodzaj: z.literal('powierzchniowe'), q: z.number(), obszar: z.array(zPunkt).min(3).max(20).optional() }),
+  z.object({ ...zeWspolnych, rodzaj: z.literal('powierzchniowe'), q: wGranicach('rozlozone'), obszar: z.array(zPunkt).min(3).max(20).optional() }),
   /** Ścianka działowa, kN/m. */
-  z.object({ ...zeWspolnych, rodzaj: z.literal('liniowe'), a: zPunkt, b: zPunkt, q: z.number() }),
+  z.object({ ...zeWspolnych, rodzaj: z.literal('liniowe'), a: zPunkt, b: zPunkt, q: wGranicach('rozlozone') }),
   /** kN. Ze śladem `a` × `b` mm moment pod siłą ma wartość, a bez niego rośnie bez końca, gdy zagęszcza się siatkę. */
-  z.object({ ...zeWspolnych, rodzaj: z.literal('sila'), x: z.number(), y: z.number(), P: z.number(), slad: z.object({ a: dodatnia, b: dodatnia }).optional() }),
+  z.object({ ...zeWspolnych, rodzaj: z.literal('sila'), x: wGranicach('wUkladzie'), y: wGranicach('wUkladzie'), P: wGranicach('sila'), slad: z.object({ a: wGranicach('wymiar'), b: wGranicach('wymiar') }).optional() }),
 ]);
 export type ObciazeniePlyty = z.infer<typeof zObciazeniePlyty>;
 
@@ -107,20 +105,20 @@ const wspolne = {
   obrys: z.array(zNaroze).min(3).max(100),
   otwory: z.array(zOtwor).max(40),
   /** mm. */
-  grubosc: dodatnia,
+  grubosc: wGranicach('grubosc'),
   materialy: z.object({
     beton: z.enum(KLASY_BETONU),
     stal: z.enum(GATUNKI_STALI),
     rodzajKruszywa: z.enum(RODZAJE_KRUSZYWA).optional(),
     /** kN/m³. */
-    ciezar: dodatnia,
+    ciezar: wGranicach('ciezar'),
     /** Współczynnik Poissona. Beton bez rys ma 0,2, a zarysowany 0 (3.1.3(4)). Tablice z zajęć mają różne. Brak = 0,2. */
-    poisson: z.number().min(0).max(0.45).optional(),
+    poisson: wGranicach('poisson').optional(),
   }),
   /** Otulina i pręty, dla których liczy się zbrojenie, mm. */
   zbrojenie: z.object({
-    otulina: dodatnia,
-    srednica: dodatnia,
+    otulina: wGranicach('otulina'),
+    srednica: wGranicach('srednica'),
     /** Kierunek prętów bliżej powierzchni płyty. Drugi leży głębiej i ma mniejsze ramię. Brak = x. */
     blizej: z.enum(['x', 'y']).optional(),
   }),

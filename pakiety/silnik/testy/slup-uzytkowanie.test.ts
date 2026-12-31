@@ -22,7 +22,7 @@ interface Obciazony {
 }
 
 const dane = ({ N, M = 0, prety = boki(3, SREDNICA) }: Obciazony): DaneSlupa => slup({
-  przekroj: { ksztalt: 'prostokat', b: H, h: H }, prety: zbrojenie(prety, OTULINA, STRZEMIE), zestawy: [{ ...zestaw(N, [M, M]), prawieStale: { N, pion: { poczatek: M, koniec: M, miedzy: null }, bok: { poczatek: 0, koniec: 0, miedzy: null } } }],
+  przekroj: { ksztalt: 'prostokat', b: H, h: H }, prety: zbrojenie(prety, OTULINA, STRZEMIE), zestawy: [{ ...zestaw(N, [M, M]), prawieStale: { N, T: 0, pion: { poczatek: M, koniec: M, miedzy: null }, bok: { poczatek: 0, koniec: 0, miedzy: null } } }],
   l: 3, l0: 0.001, opcje: { pelzanie: PELZANIE, imperfekcja: 'uklad' },
 });
 
@@ -82,7 +82,7 @@ const staly = (M: number) => ({ poczatek: M, koniec: M, miedzy: null });
 function zMomentami(pion: number, bok: number) {
   const z = dane({ N: 300, prety: boki(3, SREDNICA, 1) });
 
-  return rysa(policzSlup({ ...z, zestawy: z.zestawy.map((q) => ({ ...q, pion: staly(pion), bok: staly(bok), prawieStale: { N: 300, pion: staly(pion), bok: staly(bok) } })) }));
+  return rysa(policzSlup({ ...z, zestawy: z.zestawy.map((q) => ({ ...q, pion: staly(pion), bok: staly(bok), prawieStale: { N: 300, T: 0, pion: staly(pion), bok: staly(bok) } })) }));
 }
 
 function rozciagany(pelzanie: number) {

@@ -1,9 +1,10 @@
 import { jestPolami, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { krokiStopy, sladPlyty, zPlyta, zProjekt, type Projekt } from '@strzemie/silnik';
+import { klucze } from '@strzemie/silnik/krotki';
 import { krokiWarunkuSlupa, rozdzialWarunku } from '@strzemie/edycja/kroki-warunku';
 import { ustawHale, ustawLiczbe, wymiarHali } from '@strzemie/edycja/linie';
 import { PRETY_PRZYKLADOWE, zastrzezenieElementu } from '@strzemie/edycja/zastrzezenia';
-import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, usunElement, type NowyElement } from '@strzemie/edycja/polaczenia';
+import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, usunElement } from '@strzemie/edycja/polaczenia';
 import {
   bezPretow, bilans, ciezarPodlogi, ileSztuk, jednaLiczba, kluczSztuki, maPierwszeZbrojenie, nazwaElementu, policzSily, projektZSilami, przelicz, rzutTeczki, silySztuki, sprawdzElement, ukladSlupa, ustawGrubosc, zalozeniaTeczki, zeStropu, zPodloga, zRzutem, zSlup, zStopa, type Element, type Sily, type Teczka, type WynikElementu,
 } from '@strzemie/strop';
@@ -25,7 +26,7 @@ const POLA_PODLOGI: ReadonlySet<string> = new Set(['obciazenieStale', 'obciazeni
 
 const zPodlogaStropu = z.object({ warstwyPodlogi: zWarstwyPodlogi });
 
-const NOWE = Object.keys(NAZWA_NOWEGO) as NowyElement[];
+const NOWE = klucze(NAZWA_NOWEGO);
 
 const osie = z.array(z.number().positive()).max(20).refine((o) => o.every((v, i) => i === 0 || v - o[i - 1]! >= NAJWEZSZE_POLE), 'Osie idą od najmniejszej, co najmniej 0,6 m od siebie.');
 
@@ -153,6 +154,7 @@ function zmianaPodlogi(t: Teczka, kroki: readonly string[], wartosc: Json, gdzie
   switch (kroki[0]) {
     case 'obciazenieZmienne': return { q: jakoLiczba(wartosc, gdzie) };
     case 'obciazenieStale': return { warstwy: jednaLiczba(jakoLiczba(wartosc, gdzie)) };
+    case undefined:
     default: return { warstwy: przyjmij(ustawPole({ warstwyPodlogi: [...zalozeniaTeczki(t).warstwy] }, kroki, wartosc), zPodlogaStropu).warstwyPodlogi };
   }
 }

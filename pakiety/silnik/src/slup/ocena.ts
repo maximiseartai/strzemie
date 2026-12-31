@@ -12,6 +12,7 @@ import { momentyKierunku, type KontekstMomentow, type MomentyKierunku } from './
 import { krzywaMN, najwiekszaSila, nosnoscPrzySile, type KrzywaMN, type NosnoscPrzySile } from './nosnosc.ts';
 import { geometriaSlupa, materialySlupa, type GeometriaSlupa } from './przekroj.ts';
 import { scinanieSlupa, type ScinanieSlupa } from './scinanie.ts';
+import { skrecanieSlupa, type SkrecanieSlupa } from './skrecanie.ts';
 import { rysaSlupa, silyDlugotrwale, skrocenieSlupa, type RysaSlupa, type SkrocenieSlupa } from './uzytkowanie.ts';
 
 /** Zginanie w jednym kierunku, gdy w drugim nic się nie dzieje. */
@@ -53,6 +54,7 @@ export interface WynikZestawu {
   wytezenie: number;
   /** Osobne pytanie, więc nie wchodzi do `wytezenie`. */
   scinanie: Record<Plaszczyzna, ScinanieSlupa>;
+  skrecanie: SkrecanieSlupa | null;
   rysa: RysaSlupa | null;
 }
 
@@ -146,9 +148,11 @@ function policzZestaw(k: Kontekst, zestaw: ZestawSil): WynikZestawu {
   const u = ukosne(k, zestaw, kierunki);
   const sila = Math.abs(zestaw.N) / najwiekszaSila(k.g, k.m, zestaw.N >= 0 ? 'sciskanie' : 'rozciaganie');
   const scinanie = { pion: scinanieSlupa(k.dane, k.g, zestaw, 'pion', kierunki.pion.strona), bok: scinanieSlupa(k.dane, k.g, zestaw, 'bok', kierunki.bok.strona) };
+  const skrecanie = skrecanieSlupa(k, zestaw, { momenty: [{ pion: kierunki.pion.MEd, bok: 0 }, { pion: 0, bok: kierunki.bok.MEd }, u.MEd], scinanie });
+
   const rysa = zestaw.sytuacja === 'wyjatkowa' ? null : rysaSlupa(k.dane, k.g, k.fi, silyDlugotrwale(k.dane, zestaw, kierunki));
 
-  return { zestaw, sila, kierunki, ukosne: u, wytezenie: Math.max(sila, kierunki.pion.wytezenie, kierunki.bok.wytezenie, u.wytezenie), scinanie, rysa };
+  return { zestaw, sila, kierunki, ukosne: u, wytezenie: Math.max(sila, kierunki.pion.wytezenie, kierunki.bok.wytezenie, u.wytezenie), scinanie, skrecanie, rysa };
 }
 
 /** Liczy dowolny zestaw sił w tym samym słupie. To, co od sił nie zależy, liczy się raz. */
@@ -157,8 +161,8 @@ export function ocenaZestawow(dane: DaneSlupa, g = geometriaSlupa(dane)): (zesta
   return (zestaw) => policzZestaw(konteksty[zestaw.sytuacja], zestaw);
 }
 
-/** Najgorsze wykorzystanie nośności w zestawie, razem ze ścinaniem. */
-export const wykorzystanieZestawu = ({ wytezenie, scinanie }: WynikZestawu): number => Math.max(wytezenie, ...KIERUNKI.map((q) => stosunek(scinanie[q].VEd, scinanie[q].VRd)));
+/** Najgorsze wykorzystanie nośności w zestawie, razem ze ścinaniem i skręcaniem. */
+export const wykorzystanieZestawu = ({ wytezenie, scinanie, skrecanie }: WynikZestawu): number => Math.max(wytezenie, skrecanie?.wytezenie ?? 0, ...KIERUNKI.map((q) => stosunek(scinanie[q].VEd, scinanie[q].VRd)));
 
 export function slupWOgniu(dane: DaneSlupa, g: GeometriaSlupa, zestawy: readonly WynikZestawu[], wymagana: KlasaTablicy): SlupWTablicy {
   const najblizejBoku = g.prety.reduce((a, b) => (b.srednica < a.srednica ? b : a));
@@ -205,6 +209,11 @@ export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie
           dobrze: 'Beton ze strzemionami przenosi siłę poprzeczną.', zle: 'Siła poprzeczna jest za duża. Zagęść strzemiona, weź grubsze albo powiększ przekrój.',
         }), jednostka: 'kN',
       })),
+      ...(zestawy.some((z) => z.skrecanie) ? [{
+        ...nosnosc('skrecanieSlupa', 'Skręcanie razem ze ścinaniem i zginaniem', '6.3.2', ({ skrecanie }) => ({ wartosc: skrecanie?.wytezenie ?? 0, granica: 1, wytezenie: skrecanie?.wytezenie ?? 0 }), {
+          dobrze: 'Słup przenosi skręcanie razem z pozostałymi siłami.', zle: 'Skręcanie z pozostałymi siłami to za dużo. Zagęść strzemiona, dodaj pręty albo powiększ przekrój.',
+        }), jednostka: '',
+      }] : []),
       sprawdzenieRysy(rysy, dane.parametry.wMax),
       sprawdzenieSkrocenia(skrocenie),
       ...warunkiKonstrukcyjne(dane, g, Math.max(...dane.zestawy.map((z) => z.N))),
@@ -230,7 +239,10 @@ function sprawdzenieRysy(rysy: readonly RysaSlupa[], wMax: number): Sprawdzenie 
 
 const sprawdzenieSkrocenia = ({ skrocenie, granica }: SkrocenieSlupa): Sprawdzenie => sprawdzenie({
   id: 'skrocenieSlupa', nazwa: 'Skrócenie po latach', grupa: 'uzytkowalnosc', punkt: '3.1.4(6), 7.4.3(5)', warunek: 'max', jednostka: 'mm', x: null, wartosc: skrocenie, granica,
-  opis: { dobrze: 'Strop oparty na tym słupie nie przekosi się bardziej niż o 1/500, nawet gdy podpora obok stoi tylko tak daleko, jaki wysoki jest słup.', zle: 'Słup skróci się tak bardzo, że może popękać to, co na nim stoi. Powiększ przekrój.' },
+  opis: {
+    dobrze: 'Strop na tym słupie nie przekosi się bardziej, niż wolno przy nierównym osiadaniu. Granica 1/500 wysokości to przyjęcie, bo norma jej nie podaje.',
+    zle: 'Słup skróci się tak bardzo, że może popękać to, co na nim stoi. Powiększ przekrój. Granica 1/500 wysokości to przyjęcie, bo norma jej nie podaje.',
+  },
 });
 
 /** @param dane co najmniej jeden zestaw sił */

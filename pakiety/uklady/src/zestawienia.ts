@@ -126,8 +126,25 @@ const reakcjaStopy = (r: RamaWKombinacjach, wezel: string): ((stan: Stan) => Sil
   return (stan) => silyZReakcji(reakcjaWezla(stan, nr));
 };
 
+const UDZIAL_TARCIA = 0.3;
+
+const PROMIEN_DOCISKU = 0.7;
+
+const SKOS = Math.SQRT1_2;
+
+const KATY_SILY_POZIOMEJ = [[1, 0], [-1, 0], [0, 1], [0, -1], [SKOS, SKOS], [SKOS, -SKOS], [-SKOS, SKOS], [-SKOS, -SKOS]] as const;
+
 const zlozSily = (f: (co: (s: SilyStopy) => number) => number): SilyStopy =>
-  ({ V: f((s) => s.V), H: { L: f((s) => s.H.L), B: f((s) => s.H.B) }, M: { L: f((s) => s.M.L), B: f((s) => s.M.B) } });
+  ({ V: f((s) => s.V), H: { L: f((s) => s.H.L), B: f((s) => s.H.B) }, M: { L: f((s) => s.M.L), B: f((s) => s.M.B) }, ...skrecajacy(f((s) => s.T ?? 0)) });
+
+const skrecajacy = (T: number): Pick<SilyStopy, 'T'> => (Math.abs(T) < ZERO ? {} : { T });
+
+const celePrzesuwu = (r: RamaWKombinacjach): { nazwa: string; f: (s: SilyStopy) => number }[] => {
+  const katy = zBokiem(r) ? KATY_SILY_POZIOMEJ : KATY_SILY_POZIOMEJ.filter(([, B]) => B === 0);
+  const skrecanie = r.rama.model.ruchy[4] ? [0, 1, -1] : [0];
+
+  return katy.flatMap(([L, B]) => skrecanie.map((t) => ({ nazwa: t === 0 ? 'Największa siła pozioma' : 'Siła pozioma ze skręcaniem', f: (s: SilyStopy) => L * s.H.L + B * s.H.B + (t * (s.T ?? 0)) / PROMIEN_DOCISKU - UDZIAL_TARCIA * s.V })));
+};
 
 const zBokiem = ({ rama: { model } }: RamaWKombinacjach): boolean => model.ruchy[2]!;
 
@@ -161,6 +178,8 @@ export function zestawienieStop(r: RamaWKombinacjach, stan: StanKombinacji = 'sg
 export function silyNaStope(r: RamaWKombinacjach, wezel: string, podstawa?: { L: number; B: number; ramie: number; przesuniecie: { L: number; B: number } }): (ZestawSilStopy & { kombinacja: KombinacjaRamy })[] {
   const sily = reakcjaStopy(r, wezel);
   const cele = (Object.keys(CELE_STOPY) as SkrajnaStopy[]).filter((co) => zBokiem(r) || !co.startsWith('MB')).map((co) => CELE_STOPY[co]);
+
+  cele.push(...celePrzesuwu(r));
 
   if (podstawa) {
     for (const [k, nazwa] of [['L', ''], ...(zBokiem(r) ? [['B', ' z płaszczyzny'] as const] : [])] as const) {

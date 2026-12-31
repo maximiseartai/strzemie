@@ -137,7 +137,7 @@ describe('własności', () => {
       const g = geometriaPrzekroju(przekroj);
       const p = pole(przekroj, { ...losoweSily(), T: 0 });
       const [dol, gora] = [p({ y: 0, z: 0 }).sigma, p({ y: g.h, z: 0 }).sigma];
-      const { sigma, tau } = p({ y: (g.h * dol) / (dol - gora), z: g.srodniki[0]!.z });
+      const { sigma, tau } = p({ y: (g.h * dol) / (dol - gora), z: g.srodniki[0].z });
       const w = naprezeniaGlowne(sigma, tau.y);
       expect(Math.abs(w.kat)).toBeCloseTo(45, 6);
       expect(w.s1).toBeCloseTo(Math.abs(tau.y), 6);

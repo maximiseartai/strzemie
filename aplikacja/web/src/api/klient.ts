@@ -1,26 +1,43 @@
 /** Belki w bazie na dysku, przez serwer z `npm start`, i belki w plikach. Każda odpowiedź to zwykła wartość, brak serwera też, więc nic tu nie rzuca wyjątku. */
 import { zProjekt, type Projekt } from '@strzemie/silnik';
 import { wczytajTresc, type Pochodzenie } from '@strzemie/dokumenty';
-import { config, ZodError } from 'zod';
+import { odczytaj, odczytajJson } from '@strzemie/silnik/granica';
+import { config, z, ZodError } from 'zod';
 import type { Tresc } from '../stan/dokument.ts';
-import { jestPolami, type Json } from '@strzemie/edycja/json';
+import { jestPolami, zJson, type Json } from '@strzemie/edycja/json';
 import { nazwaPliku, slowa } from '@strzemie/edycja/slowa';
 
 // Polityka treści strony zabrania tworzenia kodu z tekstu, a zod bez tego sprawdza, czy wolno, i zostawia błąd w konsoli.
 config({ jitless: true });
 
-export interface WpisListy {
-  id: string;
-  nazwa: string;
-  rewizja: number;
-  /** ISO 8601. */
-  zmieniono: string;
-}
+export const zWpisListy = z.object({ id: z.string(), nazwa: z.string(), rewizja: z.number(), zmieniono: z.string() });
 
-export interface ZapisanyProjekt extends WpisListy {
-  /** Belka albo każdy inny dokument z `@strzemie/dokumenty`. */
-  projekt: Tresc;
-}
+export type WpisListy = z.infer<typeof zWpisListy>;
+
+const zWpisZOdmiana = zWpisListy.extend({ odmiana: z.string().exactOptional() });
+
+export type WpisZOdmiana = z.infer<typeof zWpisZOdmiana>;
+
+const zTresc = zJson.transform((surowe, ctx): Tresc => {
+  const w = sprawdzTresc(surowe);
+
+  if (w.ok) return w.tresc;
+  ctx.addIssue({ code: 'custom', message: w.powod });
+
+  return z.NEVER;
+});
+
+const zZapisany = zWpisZOdmiana.extend({ projekt: zTresc });
+
+export type ZapisanyProjekt = z.infer<typeof zZapisany>;
+
+const zKonflikt = z.object({ aktualny: zZapisany });
+
+const zNowszy = z.object({ nowszy: zZapisany });
+
+const zOdmowa = z.object({ blad: z.string() });
+
+const zNic = z.undefined();
 
 /** Dlaczego nie ma dokąd zapisać: serwer nie odpowiada, przeglądarka nie daje pamięci albo skończyło się w niej miejsce. */
 export type PowodBraku = 'serwer' | 'pamiec' | 'miejsce';
@@ -37,63 +54,90 @@ export interface Magazyn {
   /** Od ostatnio zmienionej. */
   lista(): Promise<Odpowiedz<WpisListy[]>>;
   odczytaj(id: string): Promise<Odpowiedz<ZapisanyProjekt>>;
-  dodaj(projekt: Tresc, id?: string, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisListy>>;
+  dodaj(projekt: Tresc, id?: string, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisZOdmiana>>;
   /** Zapisuje tylko wtedy, gdy nikt nie zmienił belki od `rewizja`. Inaczej oddaje nowszą wersję. */
-  zapisz(id: string, rewizja: number, projekt: Tresc, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisListy>>;
+  zapisz(id: string, rewizja: number, projekt: Tresc, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisZOdmiana>>;
   usun(id: string): Promise<Odpowiedz<undefined>>;
   przywroc(id: string): Promise<Odpowiedz<undefined>>;
 }
 
-async function zapytaj<T>(sciezka: string, metoda = 'GET', cialo?: unknown): Promise<Odpowiedz<T>> {
+const INNA_WERSJA_SERWERA = 'Strona i serwer Strzemienia są w różnych wersjach. Odśwież stronę.';
+
+interface Zlecenie {
+  readonly metoda?: 'POST' | 'PUT' | 'DELETE';
+  readonly cialo?: Json;
+}
+
+async function zapytaj<Schemat extends z.ZodType>(schemat: Schemat, sciezka: string, { metoda, cialo }: Zlecenie = {}): Promise<Odpowiedz<z.output<Schemat>>> {
   let odp: Response;
   try {
     odp = await fetch(`/api${sciezka}`, {
-      method: metoda,
+      method: metoda ?? 'GET',
       signal: AbortSignal.timeout(8000),
       ...(cialo === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(cialo) }),
     });
   } catch {
     return { stan: 'brakZapisu', powod: 'serwer' };
   }
-  if (odp.status === 204) return { stan: 'ok', dane: undefined as T };
-  const tresc: unknown = await odp.json().catch(() => null);
-  // Pośrednik, który nie doczekał się serwera, odpowiada sam, bez treści JSON.
-  if (tresc === null) return { stan: 'brakZapisu', powod: 'serwer' };
-  if (odp.ok) {
-    const { nowszy } = tresc as { nowszy?: ZapisanyProjekt };
+  const json = odczytaj(zJson, odp.status === 204 ? undefined : await odp.json().catch(() => null));
 
-    return nowszy ? { stan: 'jestWNowszej', aktualny: nowszy } : { stan: 'ok', dane: tresc as T };
+  if (!json.ok || json.dane === null) return { stan: 'brakZapisu', powod: 'serwer' };
+  const tresc = json.dane;
+
+  if (odp.ok) {
+    const nowszy = odczytaj(zNowszy, tresc);
+
+    if (nowszy.ok) return { stan: 'jestWNowszej', aktualny: nowszy.dane.nowszy };
+    const dane = odczytaj(schemat, tresc);
+
+    return dane.ok ? { stan: 'ok', dane: dane.dane } : { stan: 'odmowa', tresc: INNA_WERSJA_SERWERA };
   }
+
   if (odp.status === 404) return { stan: 'brakProjektu' };
-  if (odp.status === 409) return { stan: 'konflikt', aktualny: (tresc as { aktualny: ZapisanyProjekt }).aktualny };
-  return { stan: 'odmowa', tresc: (tresc as { blad?: string }).blad ?? 'Serwer nie przyjął danych.' };
+
+  if (odp.status === 409) {
+    const konflikt = odczytaj(zKonflikt, tresc);
+
+    return konflikt.ok ? { stan: 'konflikt', aktualny: konflikt.dane.aktualny } : { stan: 'odmowa', tresc: INNA_WERSJA_SERWERA };
+  }
+
+  const odmowa = odczytaj(zOdmowa, tresc);
+
+  return { stan: 'odmowa', tresc: odmowa.ok ? odmowa.dane.blad : 'Serwer nie przyjął danych.' };
 }
 
 const adres = (id: string) => `/projekty/${encodeURIComponent(id)}`;
 
 export const serwer: Magazyn = {
-  lista: () => zapytaj('/projekty'),
-  odczytaj: (id) => zapytaj(adres(id)),
-  dodaj: (projekt, id, pochodzenie) => zapytaj('/projekty', 'POST', { projekt, id, pochodzenie }),
-  zapisz: (id, rewizja, projekt, pochodzenie) => zapytaj(adres(id), 'PUT', { rewizja, projekt, pochodzenie }),
-  usun: (id) => zapytaj(adres(id), 'DELETE'),
-  przywroc: (id) => zapytaj(`${adres(id)}/przywroc`, 'POST'),
+  lista: () => zapytaj(z.array(zWpisListy), '/projekty'),
+  odczytaj: (id) => zapytaj(zZapisany, adres(id)),
+  dodaj: (projekt, id, pochodzenie) => zapytaj(zWpisZOdmiana, '/projekty', { metoda: 'POST', cialo: { projekt, id, pochodzenie } }),
+  zapisz: (id, rewizja, projekt, pochodzenie) => zapytaj(zWpisZOdmiana, adres(id), { metoda: 'PUT', cialo: { rewizja, projekt, pochodzenie } }),
+  usun: (id) => zapytaj(zNic, adres(id), { metoda: 'DELETE' }),
+  przywroc: (id) => zapytaj(zNic, `${adres(id)}/przywroc`, { metoda: 'POST' }),
 };
+
+const NIE_JEST_JSON = { ok: false, powod: 'To nie jest plik JSON.' } as const;
 
 type Sprawdzony = { ok: true; projekt: Projekt } | { ok: false; powod: string };
 
 export function projektZTekstu(tekst: string): Sprawdzony {
-  try {
-    return sprawdzProjekt(JSON.parse(tekst));
-  } catch {
-    return { ok: false, powod: 'To nie jest plik JSON.' };
-  }
+  const json = odczytajJson(zJson, tekst);
+
+  return json.ok ? sprawdzProjekt(json.dane) : NIE_JEST_JSON;
 }
+
+const MOWI_CO_WPISAC: ReadonlySet<string | undefined> = new Set(['custom', 'too_small', 'too_big']);
+
+const coWpisac = ({ issues }: ZodError): string | undefined => issues.find(({ code }) => MOWI_CO_WPISAC.has(code))?.message;
 
 /** Belka z pliku, z linku albo z pamięci przeglądarki. Błąd mówi, które pole jest złe. */
 export function sprawdzProjekt(surowe: Json): Sprawdzony {
   const wynik = zProjekt.safeParse(surowe);
   if (wynik.success) return { ok: true, projekt: wynik.data };
+  const granica = coWpisac(wynik.error);
+
+  if (granica !== undefined) return { ok: false, powod: granica };
   const pola = [...new Set(wynik.error.issues.map((i) => i.path.join('.')).filter(Boolean))];
   if (pola.length === 0) return { ok: false, powod: 'To nie jest projekt Strzemienia.' };
   return { ok: false, powod: `Brakujące lub błędne pola: ${pola.slice(0, 3).join(', ')}${pola.length > 3 ? ` i ${pola.length - 3} więcej` : ''}.` };
@@ -111,17 +155,15 @@ export function sprawdzTresc(surowe: Json): SprawdzonaTresc {
     return { ok: true, tresc: wczytajTresc(surowe) };
   } catch (e) {
     const obcy = `To nie jest ${slowa(surowe).mianownik} ze Strzemienia.`;
-    if (e instanceof ZodError) return { ok: false, powod: e.issues.find((i) => i.code === 'custom')?.message ?? obcy };
+    if (e instanceof ZodError) return { ok: false, powod: coWpisac(e) ?? obcy };
     return { ok: false, powod: e instanceof Error ? e.message : obcy };
   }
 }
 
 export function trescZTekstu(tekst: string): SprawdzonaTresc {
-  try {
-    return sprawdzTresc(JSON.parse(tekst));
-  } catch {
-    return { ok: false, powod: 'To nie jest plik JSON.' };
-  }
+  const json = odczytajJson(zJson, tekst);
+
+  return json.ok ? sprawdzTresc(json.dane) : NIE_JEST_JSON;
 }
 
 export { nazwaPliku };

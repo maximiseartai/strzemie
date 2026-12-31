@@ -7,6 +7,7 @@
  * Siła podłużna jest tu odwrotnie niż w belce: **ściskanie jest dodatnie**, bo tak pisze się N_Ed słupa. kN, kNm, długości słupa w m,
  * wymiary przekroju w mm.
  */
+import { wGranicach } from '../dane/granice.ts';
 import { z } from 'zod';
 import type { Beton, Stal } from '../materialy.ts';
 import type { KlasaTablicy } from '../pozar/tablice.ts';
@@ -15,36 +16,35 @@ import type { KlasaCementu, Parametry, Projekt } from '../schemat.ts';
 import type { KrokZeZrodlem } from '../normy.ts';
 import type { Sytuacja } from '../wyniki.ts';
 
-const dodatnia = z.number().positive();
 const liczba = (min: number) => z.number().int().min(min).max(20);
 
 /** Pręty na obwodzie. Rzędy `dol` i `gora` liczą się razem z narożnymi, a `przod` i `tyl` to pręty między nimi. */
 export const zPretySlupa = z.discriminatedUnion('uklad', [
   z.object({
     uklad: z.literal('boki'),
-    dol: z.object({ liczba: liczba(2), srednica: dodatnia }),
-    gora: z.object({ liczba: liczba(2), srednica: dodatnia }),
-    przod: z.object({ liczba: liczba(0), srednica: dodatnia }),
-    tyl: z.object({ liczba: liczba(0), srednica: dodatnia }),
+    dol: z.object({ liczba: liczba(2), srednica: wGranicach('srednica') }),
+    gora: z.object({ liczba: liczba(2), srednica: wGranicach('srednica') }),
+    przod: z.object({ liczba: liczba(0), srednica: wGranicach('srednica') }),
+    tyl: z.object({ liczba: liczba(0), srednica: wGranicach('srednica') }),
   }),
   /** Równo na okręgu, pierwszy pręt od strony `dol`. */
-  z.object({ uklad: z.literal('okrag'), liczba: z.number().int().min(3).max(60), srednica: dodatnia }),
+  z.object({ uklad: z.literal('okrag'), liczba: z.number().int().min(3).max(60), srednica: wGranicach('srednica') }),
 ]);
 export type PretySlupa = z.infer<typeof zPretySlupa>;
 
 export const zZbrojenieSlupa = z.object({
   /** Otulina nominalna strzemienia, mm. */
-  otulina: dodatnia,
+  otulina: wGranicach('otulina'),
   /** Brak = 10. */
-  odchylkaOtuliny: z.number().nonnegative().optional(),
+  odchylkaOtuliny: wGranicach('odchylka').optional(),
   prety: zPretySlupa,
   strzemiona: z.object({
-    srednica: dodatnia,
-    rozstaw: dodatnia,
+    srednica: wGranicach('srednica'),
+    rozstaw: wGranicach('rozstaw'),
     /** Gęściej przy belce, stropie i zakładzie, 9.5.3(4). */
-    rozstawPrzyKoncach: dodatnia,
+    rozstawPrzyKoncach: wGranicach('rozstaw'),
     /** Długość zagęszczenia od każdego końca, mm. Brak = większy wymiar przekroju. */
-    odcinekPrzyKoncach: dodatnia.optional(),
+    odcinekPrzyKoncach: wGranicach('wymiar').optional(),
     /** Czy pręty między narożami trzymają osobne spinki. */
     spinki: z.boolean(),
   }),
@@ -63,6 +63,7 @@ export interface MomentySlupa {
 
 export interface SilySlupa extends Record<Plaszczyzna, MomentySlupa> {
   N: number;
+  T: number;
   /** Największa siła poprzeczna na wysokości słupa, kN. Brak = z różnicy momentów na końcach. */
   V?: Record<Plaszczyzna, number>;
 }
@@ -127,7 +128,7 @@ export interface CzescSlupa {
 }
 
 export interface RozdzialSlupa {
-  id: 'dane' | 'sily' | 'smuklosc' | 'imperfekcje' | 'momenty' | 'zbrojenie' | 'nosnosc' | 'ukosne' | 'scinanie' | 'rysy' | 'konstrukcja' | 'pozar';
+  id: 'dane' | 'sily' | 'smuklosc' | 'imperfekcje' | 'momenty' | 'zbrojenie' | 'nosnosc' | 'ukosne' | 'scinanie' | 'skrecanie' | 'rysy' | 'konstrukcja' | 'pozar';
   tytul: string;
   /** Dlaczego rozdział jest pusty albo niepełny. null = nic nie brakuje. */
   uwaga: string | null;

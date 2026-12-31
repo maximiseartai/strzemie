@@ -5,7 +5,7 @@ import 'katex/dist/katex.min.css';
 
 const KROJE_WZOROW = ['1em KaTeX_Main', 'italic 1em KaTeX_Math', '1em KaTeX_Size1', '1em KaTeX_Size2', '1em KaTeX_Size3', '1em KaTeX_Size4'];
 
-void Promise.allSettled(KROJE_WZOROW.map((kroj) => globalThis.document?.fonts.load(kroj)));
+if ('document' in globalThis) void Promise.allSettled(KROJE_WZOROW.map((kroj) => document.fonts.load(kroj)));
 
 const LIMIT = 2000;
 

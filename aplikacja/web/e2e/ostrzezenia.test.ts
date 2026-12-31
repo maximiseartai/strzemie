@@ -48,7 +48,7 @@ test('każda metoda, która liczy układ, pokazuje ostrzeżenie rachunku', async
     else zWlasnymiDanymi.push({ metoda, zdanie: await odpowiedz(page).innerText() });
   }
 
-  expect(zWlasnymiDanymi.map((q) => q.metoda)).toEqual(['Łuk kołowy']);
+  expect(zWlasnymiDanymi.map((q) => q.metoda)).toEqual(['Wypadkowa układu sił', 'Układ tarcz', 'Łuk kołowy', 'Płyta kołowa']);
 
   await wyborUkladu.click();
   await page.getByRole('option', { name: PRZYKLADY.rama.nazwa, exact: true }).click();
@@ -61,22 +61,24 @@ test('każda metoda, która liczy układ, pokazuje ostrzeżenie rachunku', async
   }
 });
 
-test('rama, rygiel, słup i stopa z tej ramy pokazują ostrzeżenie rachunku', async ({ page }) => {
+test('rama ostrzega o obciążeniu poza prętem, a rygiel, słup i stopa z tej ramy nie podają wyniku bez niego', async ({ page }) => {
   await otworzDokument(page, zObciazeniemPozaPretem(zbudujZaczatek('projekt')));
   await expect(odpowiedz(page)).toHaveText(/^Moment do/);
   await expect(ostrzezenia(page)).toContainText(GUBIONE);
   await otworzWidok(page, 'Obliczenia');
 
   const elementy = [
-    { tabela: 'Rygle', przycisk: /^Rygiel DE, moment nad prawym słupem/, zdanie: /^Rygiel DE/ },
-    { tabela: 'Słupy', przycisk: /^Słup BE, N max/, zdanie: /^Słup BE/ },
-    { tabela: 'Stopy', przycisk: /^Otwórz stopę pod słupem B, N max/, zdanie: /^Stopa / },
+    { tabela: 'Rygle', przycisk: /^Rygiel DE, moment nad prawym słupem/ },
+    { tabela: 'Słupy', przycisk: /^Słup BE, N max/ },
+    { tabela: 'Stopy', przycisk: /^Otwórz stopę pod słupem B, N max/ },
   ];
 
-  for (const { tabela, przycisk, zdanie } of elementy) {
+  const kolumna = page.getByRole('region', { name: 'Odpowiedź' });
+
+  for (const { tabela, przycisk } of elementy) {
     await page.getByRole('region', { name: tabela, exact: true }).getByRole('button', { name: przycisk }).click();
-    await expect(odpowiedz(page)).toHaveText(zdanie);
-    await expect(ostrzezenia(page), tabela).toContainText(GUBIONE);
-    await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: 'Rama z projektu' }).click();
+    await expect(odpowiedz(page), tabela).toHaveText('Nie da się policzyć');
+    await expect(kolumna, tabela).toContainText(GUBIONE);
+    await kolumna.getByRole('button', { name: 'Rama z projektu' }).click();
   }
 });

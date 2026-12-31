@@ -1,4 +1,4 @@
-import { analizuj, type Sprawdzenie } from '@strzemie/silnik';
+import type { Sprawdzenie } from '@strzemie/silnik';
 import { ciagiPretow, policzBelkeStalowa, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
 import { daSieOtworzycSlup, zSlupem } from '@strzemie/edycja/slup';
 import { jestSamaBelkaStalowa, jestSamaStopa, jestSamymSlupem } from '../../stan/uklad.ts';
@@ -69,7 +69,7 @@ function rachunekElementu(u: Uklad, e: ElementUkladu): Pick<PozycjaRamy, 'rachun
       const otwarty = otwartyPret(u, e.prety[0]!);
       const projekt = otwarty.zUkladu(u);
 
-      return { rachunek: { rodzaj: 'belka', projekt, wynik: otwarty.popraw(analizuj(projekt, undefined, otwarty.sily(projekt) ?? undefined)) }, przyklad: otwarty.przyklad(projekt) };
+      return { rachunek: { rodzaj: 'belka', projekt, wynik: otwarty.policz(projekt) }, przyklad: otwarty.przyklad(projekt) };
     }
 
     case 'slup': return { rachunek: { rodzaj: 'slup', wynik: policzSlupUkladu(u, e.id) }, przyklad: zSlupem(u, e.prety[0]!).przyklad };

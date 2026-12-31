@@ -42,8 +42,8 @@ const kodWyjscia = (proces: ChildProcess): Promise<string> => new Promise((gotow
   proces.once('exit', (kod, sygnal) => gotowe(jakPokazujeWindows(kod, sygnal)));
 });
 
-export async function uruchomDoKonca(plik: string, env: Readonly<Record<string, string>>): Promise<{ readonly kod: string; readonly wyjscie: string }> {
-  const proces = spawn(plik, [], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+export async function uruchomDoKonca(plik: string, env: Readonly<Record<string, string>>, argumenty: readonly string[] = []): Promise<{ readonly kod: string; readonly wyjscie: string }> {
+  const proces = spawn(plik, argumenty, { env, stdio: ['ignore', 'ignore', 'pipe'] });
   const koniec = kodWyjscia(proces);
 
   let wyjscie = '';

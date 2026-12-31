@@ -1,7 +1,7 @@
 /** Lewy pasek pod odpowiedzią: czym rysować, zaznaczona rzecz i dane całej konstrukcji. */
 import type { KeyboardEvent } from 'react';
 import { ArrowDown, ArrowDownToLine, ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, Combine, Layers2, Trash2 } from 'lucide-react';
-import { RODZAJE_PODPOR, type IdRodzajuPodpory, type Przekroj, type RodzajPodpory } from '@strzemie/silnik';
+import { RODZAJE_PODPOR, type IdRodzajuPodpory, type Przekroj, type RodzajPodpory, zGranic } from '@strzemie/silnik';
 import { ciagPreta, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad } from '@strzemie/uklady';
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
 import { odmiana } from '../dane/opisy.ts';
@@ -146,7 +146,6 @@ function OpcjeNarzedzia() {
   }
 }
 
-
 const JAK_RYSUJESZ = [{ wartosc: 'plasko', etykieta: 'Na płasko' }, { wartosc: 'przestrzen', etykieta: 'W przestrzeni' }] as const;
 
 function OpcjePreta() {
@@ -216,7 +215,7 @@ function WyborPodpory({ wartosc, onZmiana, sztywnosc }: { wartosc: NowaPodpora |
         onZmiana={(k) => onZmiana({ rodzaj: k, kat: 0, wBok: false })}
       />
       {/* Podpora zwykle stoi prosto. Kąt pojawia się, gdy ktoś ją obróci. */}
-      {rodzaj && !sciana && kat !== 0 ? <PoleNarzedzia nazwa="Kąt" jednostka="°" krok={15} miejsca={1} min={-180} max={180} wartosc={kat} onZmiana={(v) => onZmiana({ rodzaj, kat: v, wBok })} /> : null}
+      {rodzaj && !sciana && kat !== 0 ? <PoleNarzedzia nazwa="Kąt" jednostka="°" krok={15} miejsca={1} {...zGranic('katObciazenia')} wartosc={kat} onZmiana={(v) => onZmiana({ rodzaj, kat: v, wBok })} /> : null}
       {rodzaj && !sciana ? <Przyciski><Przycisk znak={ZnakPodpory} onClick={() => onZmiana({ rodzaj, kat: kat >= 180 ? kat - 270 : kat + 90, wBok })}>Obróć o 90°</Przycisk></Przyciski> : null}
       {sztywnosc ? <PoleNarzedzia nazwa="Sprężyna" jednostka={sztywnosc.jednostka} krok={1000} miejsca={0} min={1} wartosc={sztywnosc.wartosc} onZmiana={sztywnosc.onZmiana} /> : null}
       {rodzaj === 'sprezysta' ? <ZaznacznikUkladu nazwa="Trzyma też w bok" wartosc={wBok} onZmiana={(v) => onZmiana({ rodzaj, kat, wBok: v })} /> : null}
@@ -322,7 +321,8 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
   const s = u.przekroje.find((q) => q.id === p.przekroj)!;
   const swoj = materialPreta(u, p);
   const maWlasny = swoj !== undefined && jestWlasny(swoj);
-  const opcje = new Map([...CZESTE.map((k): PrzekrojUkladu => ({ id: '', rodzaj: 'ksztalt', ksztalt: k })), ...typyPretow(u).filter((t) => t.rodzaj === 'ksztalt')].map((t) => [JSON.stringify('ksztalt' in t ? t.ksztalt : ''), nazwaKsztaltuPreta(t)]));
+  const ksztalty = new Map([...CZESTE, ...typyPretow(u).flatMap((t) => (t.rodzaj === 'ksztalt' ? [t.ksztalt] : []))].map((ksztalt) => [JSON.stringify(ksztalt), ksztalt]));
+  const opcje = [...ksztalty].map(([wartosc, ksztalt]) => ({ wartosc, etykieta: nazwaKsztaltuPreta({ id: '', rodzaj: 'ksztalt', ksztalt }) }));
   const sily = jeden && jestObliczona(wynik) ? silyPreta(wynik, u.prety.indexOf(p)) : null;
   const schemat = naKtorySchemat(u);
   const dlaczego = jeden ? bezOdpowiedzi(u, p) : null;
@@ -331,7 +331,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
       {jeden && ocena && ocena !== pierwszaZla(oceny) ? <p>{ocena.zdanie}.</p> : null}
       {jeden ? <PoleUkladu nazwa="Długość" jednostka="m" wartosc={dlugosc(u, p)} min={0.05} zmien={(q, v) => ustawDlugosc(q, p.id, v)} /> : null}
       {s.rodzaj === 'ksztalt' || jestProfilem(s) || jestRura(s) ? <WyborProfilu profil={jestProfilem(s) ? s.nazwa : null} kratownica={p.praca !== undefined} wlasnyMaterial={maWlasny} onZwykly={(n) => { zmienUklad((q) => ustawProfil(q, ids, n)); ustaw({ profil: n, materialJakRama: false }); }} onProfil={(n) => { zmienUklad((q) => ustawProfil(q, ids, n, maWlasny)); ustaw({ profil: n }); }} /> : null}
-      {s.rodzaj === 'ksztalt' ? <PoleWyboruUkladu nazwa="Kształt" wartosc={JSON.stringify(s.ksztalt)} opcje={[...opcje].map(([wartosc, etykieta]) => ({ wartosc, etykieta }))} onZmiana={(v) => zmienUklad((q) => ustawKsztalt(q, ids, JSON.parse(v) as Przekroj))} /> : null}
+      {s.rodzaj === 'ksztalt' ? <PoleWyboruUkladu nazwa="Kształt" wartosc={JSON.stringify(s.ksztalt)} opcje={opcje} onZmiana={(v) => zmienUklad((q) => ustawKsztalt(q, ids, ksztalty.get(v) ?? s.ksztalt))} /> : null}
       <MaterialPretow key={`material ${p.id}`} u={u} prety={[p, ...prety.slice(1)]} ids={ids} />
       {sily ? (
         <dl className={css.sily}>
@@ -384,7 +384,7 @@ function Obciazenie({ u, o, zwiezle }: { u: Uklad; o: ObciazenieUkladu; zwiezle:
       ) : null}
       {'x' in o && o.rodzaj !== 'pojazd' ? <PoleUkladu nazwa={`Od ${od}`} jednostka="m" wartosc={o.x} min={0} max={L} zmien={(s, v) => zmien((q) => ({ ...q, x: v }) as ObciazenieUkladu)(s)} /> : null}
       {maKierunek(o) ? <Kierunek wartosc={ktoryKierunek(u, o)} onZmiana={(k) => zmienUklad(zmien((q) => (maKierunek(q) ? wKierunku(u, q, k) : q)))} /> : null}
-      {naPochylym && o.rodzaj === 'liniowe' ? <ZaznacznikUkladu nazwa="Na metr rzutu, jak śnieg" wartosc={o.naRzut ?? false} onZmiana={(naRzut) => zmienUklad(zmien(({ ...q }) => { if ('naRzut' in q) delete q.naRzut; return { ...q, ...(naRzut && { naRzut }) }; }))} /> : null}
+      {naPochylym ? <ZaznacznikUkladu nazwa="Na metr rzutu, jak śnieg" wartosc={o.naRzut ?? false} onZmiana={(naRzut) => zmienUklad(zmien(({ ...q }) => { if ('naRzut' in q) delete q.naRzut; return { ...q, ...(naRzut && { naRzut }) }; }))} /> : null}
       {o.rodzaj === 'temperatura' ? <PolaTemperatury u={u} o={o} /> : null}
       {o.rodzaj === 'osiadanie' ? <PolaOsiadania key={o.id} u={u} o={o} /> : null}
       <UwagiObciazenia u={u} id={o.id} />
@@ -447,8 +447,8 @@ function Typy({ u, typy }: { u: Uklad; typy: readonly PrzekrojUkladu[] }) {
         <legend>{typy.length > 1 ? `Typ ${i + 1}, prętów ${ile}` : `Wszystkie pręty`}</legend>
         {t.rodzaj === 'ksztalt' && t.ksztalt.ksztalt === 'prostokat' ? (
           <>
-            <PoleUkladu nazwa="Szerokość" jednostka="mm" krok={10} miejsca={0} min={50} max={3000} wartosc={t.ksztalt.b} zmien={(q, b) => zmienTyp(q, t.id, { ...t.ksztalt, b } as Przekroj)} />
-            <PoleUkladu nazwa="Wysokość" jednostka="mm" krok={10} miejsca={0} min={50} max={5000} wartosc={t.ksztalt.h} zmien={(q, h) => zmienTyp(q, t.id, { ...t.ksztalt, h })} />
+            <PoleUkladu nazwa="Szerokość" jednostka="mm" krok={10} miejsca={0} {...zGranic('wymiar')} wartosc={t.ksztalt.b} zmien={(q, b) => zmienTyp(q, t.id, { ...t.ksztalt, b } as Przekroj)} />
+            <PoleUkladu nazwa="Wysokość" jednostka="mm" krok={10} miejsca={0} {...zGranic('wymiar')} wartosc={t.ksztalt.h} zmien={(q, h) => zmienTyp(q, t.id, { ...t.ksztalt, h })} />
           </>
         ) : <p>{nazwaKsztaltuPreta(t)}</p>}
       </fieldset>

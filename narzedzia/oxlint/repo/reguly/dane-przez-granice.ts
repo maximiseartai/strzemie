@@ -8,6 +8,8 @@ const FUNKCJE_GRANICY = new Set(['odczytaj', 'odczytajJson']);
 
 const PAMIEC_PRZEGLADARKI = /^(?:local|session)Storage$/u;
 
+const NIE_ODPOWIEDZ = new Set(['', 'z']);
+
 const WIERSZE_Z_BAZY = new Set(['get', 'all', 'iterate']);
 
 type Wezel = ESTree.Node;
@@ -69,7 +71,7 @@ export const regula = defineRule({
 
         if (idzieDoGranicy(node)) return;
 
-        if (metoda === 'json' && obiekt !== '' && node.arguments.length === 0) zglos(node.callee, 'Odpowiedź .json()');
+        if (metoda === 'json' && !NIE_ODPOWIEDZ.has(obiekt) && node.arguments.length === 0) zglos(node.callee, 'Odpowiedź .json()');
 
         if (metoda === 'getItem' && PAMIEC_PRZEGLADARKI.test(obiekt)) zglos(node.callee, `Zapis z ${obiekt}`);
 
@@ -93,6 +95,7 @@ export const zle: readonly Przyklad[] = [
 export const dobre: readonly Przyklad[] = [
   { nazwa: 'pamięć przeglądarki przez schemat', plik: PLIK, tresc: "import { odczytajJson } from '@strzemie/silnik/granica';\nimport { z } from 'zod';\n\nexport const a = odczytajJson(z.number(), localStorage.getItem('klucz') ?? 'null');\n" },
   { nazwa: 'odpowiedź serwera przez schemat', plik: PLIK, tresc: "import { odczytaj } from '@strzemie/silnik/granica';\nimport { z } from 'zod';\n\nexport async function pobierz(odp: Response) {\n  return odczytaj(z.number(), await odp.json().catch(() => null));\n}\n" },
+  { nazwa: 'schemat JSON-a to nie odpowiedź', plik: PLIK, tresc: "import { z } from 'zod';\n\nexport const zDowolny = z.json();\n" },
   { nazwa: 'mapa to nie baza', plik: PLIK, tresc: "const mapa = new Map([['a', 1]]);\n\nexport const a = mapa.get('a');\n" },
   { nazwa: 'odpowiedź, którą program sam wysyła', plik: 'aplikacja/serwer/src/api.ts', tresc: 'export const odpowiedz = () => Response.json({ ok: true });\n' },
 ];

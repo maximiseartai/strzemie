@@ -4,7 +4,8 @@ import {
   type RamaWKombinacjach, type Ruch, type SilaPreta, type Uklad, type ZakresWezla,
 } from '@strzemie/uklady';
 import { liczba, type Wielkosc } from './format.ts';
-import { jestKratownica, jestPlaska, nazwaPreta, nazwaRygla, pret } from './uklad.ts';
+import { jestKratownica, jestPlaska, jestZelbetowy, nazwaPreta, nazwaRygla, pret } from './uklad.ts';
+import { ugiecieRygla } from './ugiecie-rygla.ts';
 import { stanUgiec, strona, Z_KOMBINACJI_UZYTKOWANIA } from './ruchy-ramy.ts';
 import type { RamaNaEkranie } from './obwiednia.ts';
 
@@ -168,14 +169,20 @@ function tabelaRuchow(u: Uklad, w: RamaNaEkranie, r: RamaWKombinacjach | null): 
 function tabelaUgiec(u: Uklad, w: RamaNaEkranie, r: RamaWKombinacjach | null): TabelaKonstrukcji {
   const stan = stanUgiec(w);
   const przesla = [...new Set(ciagiPretow(u).values())].map(([pierwszy]) => pierwszy!);
+  const zRysami = przesla.some((id) => ugiecieRygla(u, id) !== null);
+  const bezRys = stan ? Z_KOMBINACJI_UZYTKOWANIA[stan] : '';
 
   return {
-    id: 'ugiecia', nazwa: 'Ugięcia przęseł', skad: stan ? Z_KOMBINACJI_UZYTKOWANIA[stan] : '', pierwsza: 'pręt', druga: 'dokąd',
+    id: 'ugiecia', nazwa: 'Ugięcia przęseł', skad: zRysami ? `rygle żelbetowe po latach, z rysami i pełzaniem${bezRys ? `, reszta ${bezRys}` : ''}` : bezRys, pierwsza: 'pręt', druga: 'dokąd',
     kolumny: [{ naglowek: 'x', jednostka: 'm', format: 'polozenie' }, { naglowek: 'ugięcie', jednostka: 'mm', format: 'ugiecie' }],
     wiersze: przesla.map((id) => {
+      const rygla = ugiecieRygla(u, id);
+
+      if (rygla) return { klucz: id, rzecz: { co: 'prety', id }, nazwa: nazwaRygla(u, pret(u, id)), miejsce: rygla.wGore ? 'w górę, po latach' : 'w dół, po latach', wartosci: [rygla.xM, rygla.mm] };
+
       const { pret: gdzie, xM, mm, kierunek } = stan && r ? skrajneUgiecie(r, stan, id) : ugieciePrzesla(w.policzony, w.teraz, id);
 
-      return { klucz: id, rzecz: { co: 'prety', id: gdzie }, nazwa: nazwaRygla(u, pret(u, id)), miejsce: strona(kierunek), wartosci: [xM, mm] };
+      return { klucz: id, rzecz: { co: 'prety', id: gdzie }, nazwa: nazwaRygla(u, pret(u, id)), miejsce: `${strona(kierunek)}${jestZelbetowy(u, pret(u, id)) ? ', bez rys' : ''}`, wartosci: [xM, mm] };
     }),
   };
 }

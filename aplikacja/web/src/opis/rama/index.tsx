@@ -8,7 +8,7 @@ import { BEZ_NORMY, OpisDokumentu, type CzescDokumentu, type DokumentOpisu } fro
 import { tytulPozycji } from '../kartka.ts';
 import { sekcjePozycji } from '../pozycja.tsx';
 import { czescZestawienia } from '../zestawienie.tsx';
-import { doDopisaniaRamy } from './brakuje.ts';
+import { lukiRamy } from './brakuje.ts';
 import { kartkaRamy } from './pozycje.tsx';
 import { sekcjeRamy } from './Rama.tsx';
 import { NR_RAMY, opisRamy, type OpisRamy } from './tresc.ts';
@@ -30,7 +30,7 @@ export function dokumentRamy(o: OpisRamy): DokumentOpisu {
       ...o.pozycje.map((p) => ({ id: p.element.id, nazwa: tytulPozycji(p), sekcje: ({ pelne, zapisLiter }) => sekcjePozycji({ p: kartkaRamy(o, p, pelne), pelne, zapisLiter, szerokosc: SZER_TRESCI }, !o.samodzielny) } satisfies CzescDokumentu)),
       ...czescZestawienia(o.pozycje.map((p) => ({ ...p, id: p.element.id, sztuk: 1 }))),
     ],
-    brakuje: (wybrane) => doDopisaniaRamy(o, wybrane),
+    luki: (wybrane) => lukiRamy(o, wybrane),
   };
 }
 

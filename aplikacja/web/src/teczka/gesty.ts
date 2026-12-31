@@ -10,9 +10,13 @@ import { obrazJedzie, reka, useKamera } from '../kamera/ekran.ts';
 import type { Trzyma } from '../kamera/reka.ts';
 import { naPlaszczyznie, osieKamery, type Px } from '../kamera/rzut.ts';
 import { bryly, trafiona, type BrylaElementu, type Bryly } from './geometria.ts';
-import { miejsceLinii, przesunLinie, type Linia, type Rodzaj } from '@strzemie/edycja/linie';
+import { odczytajJson, pewne } from '@strzemie/silnik/granica';
+import { z } from 'zod';
+import { miejsceLinii, przesunLinie, zLinia, zRodzajLinii, type Linia } from '@strzemie/edycja/linie';
 import { polacz, przyjmie } from '@strzemie/edycja/polaczenia';
 import { odznacz, postawSile, silyStropu, strop, ustaw, zaznaczSztuke, type SztukaNaEkranie } from './stan.ts';
+
+const zChwyconyWymiar = z.object({ linie: zRodzajLinii, nr: z.number() });
 
 type Gest =
   | { co: 'obraz'; trzyma: Trzyma }
@@ -20,7 +24,7 @@ type Gest =
   | { co: 'grubosc'; id: string; h: number }
   | { co: 'linia'; linia: Linia; /** O ile palec nie trafił w środek linii, m. */ odchylka: number }
   | { co: 'reakcja'; z: SztukaNaEkranie & { podpora: string } }
-  | { co: 'wymiar'; wymiar: { linie: Rodzaj; nr: number } };
+  | { co: 'wymiar'; wymiar: z.infer<typeof zChwyconyWymiar> };
 
 interface WReku {
   gest: Gest;
@@ -69,7 +73,7 @@ function naPodlodze(b: Bryly, gdzie: Px): { x: number; z: number } | null {
 function zacznij(cel: Element | null, gdzie: Px, e: PointerEvent): Gest {
   if (e.button === 1 || e.button === 2) return { co: 'obraz', trzyma: 'przesuniecie' };
   const liczba = cel?.closest<SVGElement>('[data-wymiar]')?.dataset['wymiar'];
-  if (liczba) return { co: 'wymiar', wymiar: JSON.parse(liczba) as { linie: Rodzaj; nr: number } };
+  if (liczba) return { co: 'wymiar', wymiar: pewne(odczytajJson(zChwyconyWymiar, liczba)) };
   const chwyt = cel?.closest<SVGElement>('[data-chwyt]')?.dataset;
   switch (chwyt?.['chwyt']) {
     case 'sila': {
@@ -84,12 +88,13 @@ function zacznij(cel: Element | null, gdzie: Px, e: PointerEvent): Gest {
       break;
     }
     case 'linia': {
-      const linia = JSON.parse(chwyt['linia']!) as Linia;
+      const linia = pewne(odczytajJson(zLinia, chwyt['linia'] ?? ''));
       const r = rzutTeczki(teczka());
       if (r) return { co: 'linia', linia, odchylka: miejsceLinii(r.rzut, linia) - naOsi(gdzie, linia) };
       break;
     }
     case 'reakcja': return { co: 'reakcja', z: { element: chwyt['element']!, nr: Number(chwyt['nr']), podpora: chwyt['podpora']! } };
+    case undefined:
     default:
   }
   return { co: 'obraz', trzyma: ekran!.rzut ? 'przesuniecie' : 'obrot' };
@@ -162,22 +167,23 @@ function rusz(e: PointerEvent): void {
       break;
     }
     case 'reakcja': ustaw({ przenoszona: { z: gest.z, kursor: gdzie, cel: celReakcji(gest.z, gdzie) } }); break;
-    default:
+    case 'obraz':
+    case 'wymiar': break;
   }
 }
 
 /** Element, na którym wyląduje strzałka. Na belce siła staje co 5 cm, a płyta kładzie się na niej całą długością. */
-function celReakcji(z: SztukaNaEkranie & { podpora: string }, gdzie: Px): (SztukaNaEkranie & { x?: number }) | null {
+function celReakcji(skad: SztukaNaEkranie & { podpora: string }, gdzie: Px): (SztukaNaEkranie & { x?: number }) | null {
   const b = brylyTeraz();
   const t = teczka();
-  const dawca = t.elementy.find((q) => q.id === z.element)!;
-  const w = b && podKursorem(b, gdzie, (q) => q.element !== z.element && przyjmie(dawca, t.elementy.find((e) => e.id === q.element)!));
+  const dawca = t.elementy.find((q) => q.id === skad.element)!;
+  const w = b && podKursorem(b, gdzie, (q) => q.element !== skad.element && przyjmie(dawca, t.elementy.find((e) => e.id === q.element)!));
   if (!w) return null;
   const { element, nr, os, od, do: d } = w.bryla;
   const naBelce = dawca.rodzaj !== 'plyta' && os !== 'y';
   const x = naBelce ? Math.round(Math.min(Math.max(w.punkt[os] - od[os], 0), d[os] - od[os]) * 20) / 20 : undefined;
   const cel = { element, nr, ...(x !== undefined && { x }) };
-  return polacz(t, z, cel) ? cel : null;
+  return polacz(t, skad, cel) ? cel : null;
 }
 
 function wskaz(gdzie: Px): void {
@@ -202,7 +208,7 @@ function pusc(e: PointerEvent): void {
   const { przenoszona } = strop();
   ustaw({ ciagnie: null, przenoszona: null });
   if (w.ruszyl || (w.gest.co === 'obraz' && reka.ruszyla)) {
-    if (przenoszona?.cel) { const { z, cel } = przenoszona; zmienTeczke((t) => polacz(t, z, cel) ?? t); }
+    if (przenoszona?.cel) { const { z: skad, cel } = przenoszona; zmienTeczke((t) => polacz(t, skad, cel) ?? t); }
     zakonczGestTeczki();
     return;
   }

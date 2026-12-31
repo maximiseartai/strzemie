@@ -7,17 +7,20 @@ import { Uchwyt } from '../przekroj/Uchwyt.tsx';
 import { usun, useKlocki, zakonczGest, zaznacz, zmienKlocki } from './stan.ts';
 import { numery } from './numery.ts';
 import { dopasujKadr, rzut, sciezka, type Kadr, type Rzut } from './rzut.ts';
-import { mm, nazwaKlocka, obrocony, przyklej, wymiar, type Prowadnica } from './uklad.ts';
+import { klocekZ, mm, nazwaKlocka, obrocony, przyklej, wymiar, type Prowadnica } from './uklad.ts';
 import { linieWymiarow, odleglosci, poCiagnieciu, wierzcholki, zNowymWierzcholkiem, zWierzcholkiem, type LiniaWymiaru } from './wymiary.ts';
 import rysunek from '../przekroj/przekroj.module.css';
 import wymiary from '../przekroj/wymiary.module.css';
 import { gest as gestPalca } from '../ui/gest.ts';
 import css from './klocki.module.css';
+import { paryWKolo } from '@strzemie/silnik/krotki';
 
 /** Z tylu pikseli klocek przeskakuje na cudzą krawędź. Na ekranie zawsze tyle samo, bez względu na skalę. */
 const PRZYCIAGANIE = 8;
 /** Kliknięcie, które drgnęło mniej, tylko zaznacza. */
 const DRGNIECIE = 3;
+
+const STRZALKI = new Map<string, XY>([['ArrowLeft', { x: -1, y: 0 }], ['ArrowRight', { x: 1, y: 0 }], ['ArrowUp', { x: 0, y: 1 }], ['ArrowDown', { x: 0, y: -1 }]]);
 
 interface Gest {
   id: string;
@@ -61,11 +64,15 @@ export function Plansza({ ref, zlozony, szerokosc, wysokosc }: { ref: Ref<SVGSVG
     // Przeglądarka podaje ruch tuż przed narysowaniem klatki, a React domyślnie rysuje dopiero po niej.
     flushSync(() => {
       ustawRuszony(true);
-      if (gest.linia) {
-        zmienKlocki(() => poCiagnieciu(gest.wzor, gest.id, gest.linia!, dx, dy, prog(e.altKey)), `wymiar:${gest.id}:${gest.linia.klucz}`);
+      const { linia } = gest;
+
+      if (linia) {
+        zmienKlocki(() => poCiagnieciu(gest.wzor, gest.id, linia, { x: dx, y: dy }, prog(e.altKey)), `wymiar:${gest.id}:${linia.klucz}`);
+
         return;
       }
-      const { klocek, prowadnice: nowe } = przyklej(gest.wzor.find((k) => k.id === gest.id)!, gest.wzor.filter((k) => k.id !== gest.id), dx, dy, prog(e.altKey));
+
+      const { klocek, prowadnice: nowe } = przyklej(klocekZ(gest.wzor, gest.id), gest.wzor.filter((k) => k.id !== gest.id), { x: dx, y: dy }, prog(e.altKey));
       zmienKlocki((k) => k.map((q) => (q.id === gest.id ? klocek : q)), `przesun:${gest.id}`);
       ustawProwadnice(nowe);
     });
@@ -78,8 +85,9 @@ export function Plansza({ ref, zlozony, szerokosc, wysokosc }: { ref: Ref<SVGSVG
   };
   const klawisz = (e: KeyboardEvent<SVGGElement>, k: Klocek) => {
     const krok = e.altKey ? 0.1 : e.shiftKey ? 10 : 1;
-    const ruch = ({ ArrowLeft: [-krok, 0], ArrowRight: [krok, 0], ArrowUp: [0, krok], ArrowDown: [0, -krok] } as Partial<Record<string, [number, number]>>)[e.key];
-    if (ruch) zmienKlocki((w) => w.map((q) => (q.id === k.id ? { ...q, x: q.x + ruch[0], y: q.y + ruch[1] } : q)), `strzalki:${k.id}`);
+    const ruch = STRZALKI.get(e.key);
+
+    if (ruch) zmienKlocki((w) => w.map((q) => (q.id === k.id ? { ...q, x: q.x + ruch.x * krok, y: q.y + ruch.y * krok } : q)), `strzalki:${k.id}`);
     else if (e.key === 'Enter' || e.key === ' ') zaznacz(k.id === zaznaczony ? null : k.id);
     else if (e.key === 'Delete' || e.key === 'Backspace') usun(k.id);
     else if (e.key.toLowerCase() === 'r' && !e.metaKey && !e.ctrlKey) zmienKlocki((w) => w.map((q) => (q.id === k.id ? obrocony(q, e.shiftKey ? 90 : -90) : q)));
@@ -174,17 +182,14 @@ function Wierzcholki({ k, r }: { k: Klocek; r: Rzut }) {
   const podmien = (nowy: (q: Klocek) => Klocek, gest: string | null) => zmienKlocki((w) => w.map((q) => (q.id === k.id ? nowy(q) : q)), gest);
   return (
     <g onPointerUp={zakonczGest}>
-      {punkty.map((p, i) => {
-        const q = punkty[(i + 1) % punkty.length]!;
-        return (
-          <g
-            key={`s${i}`} className={css.nowyWierzcholek} transform={`translate(${(r.x(p.x) + r.x(q.x)) / 2} ${(r.y(p.y) + r.y(q.y)) / 2})`} data-nowy-wierzcholek={i + 1}
-            onPointerDown={(e) => { e.stopPropagation(); podmien((w) => zNowymWierzcholkiem(w, i), null); }}
-          >
-            <circle r="14" /><circle r="4.5" />
-          </g>
-        );
-      })}
+      {paryWKolo(punkty).map(([p, q], i) => (
+        <g
+          key={`s${i}`} className={css.nowyWierzcholek} transform={`translate(${(r.x(p.x) + r.x(q.x)) / 2} ${(r.y(p.y) + r.y(q.y)) / 2})`} data-nowy-wierzcholek={i + 1}
+          onPointerDown={(e) => { e.stopPropagation(); podmien((w) => zNowymWierzcholkiem(w, i), null); }}
+        >
+          <circle r="14" /><circle r="4.5" />
+        </g>
+      ))}
       {punkty.map((p, i) => (
         <g key={i} onPointerDown={(e) => e.stopPropagation()}>
           <Uchwyt x={r.x(p.x)} y={r.y(p.y)} co="punkt" onPrzesun={(x, y, dokladnie) => podmien((w) => zWierzcholkiem(w, i, naMiejsce(x, y, dokladnie)), `wierzcholek:${k.id}:${i}`)}>{null}</Uchwyt>

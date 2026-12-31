@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { analizuj, krokiStopy, sladObliczen, wymiarujZginanie } from '@strzemie/silnik';
+import { krokiStopy, sladObliczen, wymiarujZginanie } from '@strzemie/silnik';
 import { krokiSlupaUkladu, policzSlupUkladu } from '@strzemie/uklady';
 import { rozdzialWarunku } from '@strzemie/edycja/kroki-warunku';
 import { rygielRamy } from '@strzemie/edycja/rygiel';
@@ -115,7 +115,7 @@ const zKrokow = (kroki: readonly Krok[]) => kroki.map((k) => k.wynik);
 function liczbyWDziale(u: typeof RAMA, { element, idElementu: id }: Pytanie['krok']['miejsce'], dzial: string): readonly number[] {
   if (element === 'rygiel') {
     const r = rygielRamy(u, id);
-    const w = analizuj(r.poczatek, undefined, r.sily(r.poczatek)!);
+    const w = r.policz(r.poczatek);
 
     const zginanie = dzial === DZIAL_WYMIAROWANIA ? (miejscaZbrojeniaRygla(u, id) ?? []) : [];
 

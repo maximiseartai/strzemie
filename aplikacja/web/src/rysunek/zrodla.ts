@@ -1,13 +1,13 @@
-import type { OtoczenieSlupa, RygielPrzySlupie, RysunekZbrojenia, Sprawdzenie } from '@strzemie/silnik';
+import type { DaneStopy, OtoczenieSlupa, RygielPrzySlupie, RysunekZbrojenia, Sprawdzenie, WynikStopy } from '@strzemie/silnik';
 import { rysunekPlytyStropu, rysunekSlupa, rysunekStopy } from '@strzemie/silnik';
 import { rysunekPlytyZSiatki } from '@strzemie/powierzchnie';
-import { osiePreta, wiersz, type Uklad } from '@strzemie/uklady';
+import { osiePreta, wiersz, type ElementUkladu, type Uklad } from '@strzemie/uklady';
 import { jestPlyta, useAnaliza } from '../stan/analiza.ts';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useUklad, jestSamymSlupem } from '../stan/uklad.ts';
 import { rysunekNaEkranie } from '../stan/rysunek.ts';
 import { useWynik } from '../powierzchnia/wynik.ts';
-import { wynikSlupa, type PoliczonySlup } from '../slup/wynik.ts';
+import { wynikSlupa } from '../slup/wynik.ts';
 import { nazwaStopy } from '../opis/rama/tresc.ts';
 import { policzona } from '../stopa/model.ts';
 import { gabaryt, konce, nazwaPreta, pret, rola, wWezle } from '@strzemie/edycja/uklad';
@@ -22,7 +22,9 @@ interface WezelSlupa {
   readonly dalej: boolean;
 }
 
-function wWezleSlupa({ u, e }: PoliczonySlup, wezel: string): WezelSlupa {
+type SlupWUkladzie = Extract<ElementUkladu, { rodzaj: 'slup' }>;
+
+function wWezleSlupa(u: Uklad, e: SlupWUkladzie, wezel: string): WezelSlupa {
   const swoje = new Set(e.prety);
   const pierwszy = pret(u, e.prety[0]!);
   const wPrawo = wiersz(osiePreta(...konce(u, pierwszy), pierwszy.obrot).osie, 1).map((v) => -v);
@@ -41,21 +43,21 @@ function wWezleSlupa({ u, e }: PoliczonySlup, wezel: string): WezelSlupa {
   return { rygiel: h > 0 ? { h, lewy: rygle.some((q) => q.bok < -POZIOMO), prawy: rygle.some((q) => q.bok > POZIOMO) } : null, dalej: obce.some((q) => Math.abs(q.pion) >= POZIOMO && rola(u, q.p) === 'slup') };
 }
 
-function otoczenieWRamie(w: PoliczonySlup, nazwa: string): OtoczenieSlupa {
-  const wezly = w.e.prety.flatMap((id) => konce(w.u, pret(w.u, id)));
+export function otoczenieWRamie(u: Uklad, e: SlupWUkladzie, nazwa: string): OtoczenieSlupa {
+  const wezly = e.prety.flatMap((id) => konce(u, pret(u, id)));
   const [dol, gora] = [wezly.reduce((a, b) => (b.y < a.y ? b : a)), wezly.reduce((a, b) => (b.y > a.y ? b : a))];
-  const naGorze = wWezleSlupa(w, gora.id);
+  const naGorze = wWezleSlupa(u, e, gora.id);
 
-  return { nazwa, dol: dol.podpora ? null : wWezleSlupa(w, dol.id).rygiel, gora: naGorze.rygiel, wyzej: naGorze.dalej };
+  return { nazwa, dol: dol.podpora ? null : wWezleSlupa(u, e, dol.id).rygiel, gora: naGorze.rygiel, wyzej: naGorze.dalej };
 }
 
-const PRZYKLADOWE = 'Zbrojenie przykładowe, nikt go jeszcze nie dobrał.';
+export const PRZYKLADOWE = 'Zbrojenie przykładowe, nikt go jeszcze nie dobrał.';
 
 const PRZYJETY_SLUP = 'Prętów słupa nikt jeszcze nie dobrał, więc pręty startowe są z najmniejszego zbrojenia, które przenosi te siły.';
 
 const PRZEKROCZONE = 'Co najmniej jeden warunek jest przekroczony. Najpierw popraw ten element, a potem drukuj rysunek.';
 
-function zOstrzezeniem(rysunek: RysunekZbrojenia, przykladowe: boolean, sprawdzenia: readonly Sprawdzenie[]): RysunekZbrojenia {
+export function zOstrzezeniem(rysunek: RysunekZbrojenia, przykladowe: boolean, sprawdzenia: readonly Sprawdzenie[]): RysunekZbrojenia {
   const zle = sprawdzenia.some((s) => s.status === 'przekroczone');
 
   return { ...rysunek, uwagi: [...(zle ? [PRZEKROCZONE] : []), ...(przykladowe ? [PRZYKLADOWE] : []), ...rysunek.uwagi] };
@@ -71,9 +73,15 @@ function zeSlupa(uklad: Uklad, idPreta: string, opcje: OpcjeSlupa): Zrodlo {
   const sam = jestSamymSlupem(uklad);
   const zWpisanym = { nazwa: uklad.nazwa, dol: null, gora: samRygiel(opcje.rygiel), wyzej: opcje.wyzej };
   const rygielStropu = zeStropu?.rygielNadSlupem?.() ?? null;
-  const otoczenie = !sam ? otoczenieWRamie(w, nazwaPreta(uklad, pret(uklad, idPreta))) : zeStropu ? { ...zWpisanym, gora: rygielStropu } : zWpisanym;
+  const otoczenie = !sam ? otoczenieWRamie(w.u, w.e, nazwaPreta(uklad, pret(uklad, idPreta))) : zeStropu ? { ...zWpisanym, gora: rygielStropu } : zWpisanym;
 
   return { rysunek: zOstrzezeniem(rysunekSlupa(w.s.dane, otoczenie), !sam && w.przyklad, w.s.wynik.sprawdzenia), opcje: !sam ? null : zeStropu ? 'prety' : 'pretyIRygiel' };
+}
+
+export function zeStrzemionamiStopy({ dane, wynik: { polaczenie: { slup, przyjety, strzemiona } } }: { readonly dane: DaneStopy; readonly wynik: Pick<WynikStopy, 'polaczenie'> }, nazwa: string): RysunekZbrojenia {
+  const rysunek = rysunekStopy(dane, slup, nazwa, strzemiona);
+
+  return { ...rysunek, uwagi: [...(przyjety ? [PRZYJETY_SLUP] : []), ...rysunek.uwagi] };
 }
 
 function zeStopy(uklad: Uklad): Zrodlo {
@@ -81,13 +89,9 @@ function zeStopy(uklad: Uklad): Zrodlo {
 
   if (!s.ok) return { powod: 'Najpierw popraw stopę.' };
   const { zeStropu, stopa } = useUklad.getState();
-  const { slup, przyjety, strzemiona } = s.wynik.polaczenie;
-
   const nazwa = stopa === null ? (s.element.nazwa ?? uklad.nazwa) : nazwaStopy(stopa);
 
-  const rysunek = rysunekStopy(s.dane, slup, nazwa, strzemiona);
-
-  return { rysunek: zOstrzezeniem({ ...rysunek, uwagi: [...(przyjety ? [PRZYJETY_SLUP] : []), ...rysunek.uwagi] }, zeStropu?.przyklad(uklad) ?? false, s.wynik.sprawdzenia), opcje: null };
+  return { rysunek: zOstrzezeniem(zeStrzemionamiStopy(s, nazwa), zeStropu?.przyklad(uklad) ?? false, s.wynik.sprawdzenia), opcje: null };
 }
 
 export function useZrodlo(): Zrodlo {

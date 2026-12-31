@@ -2,17 +2,21 @@ import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { build } from 'vite';
 import { zJson, type Json } from '@strzemie/edycja/json';
-import { KOMUNIKATY, odmowa, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
+import { KOMUNIKATY, odmowa, zOdpowiedz, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import type { Projekt } from '@strzemie/silnik';
-import { nowyMost, type MostOkien, type ZdarzenieOkna } from '../../../serwer/src/agent/most.ts';
+import { odczytajJson, pewne } from '@strzemie/silnik/granica';
+import type { ZdarzenieOkna } from '@strzemie/narzedzia/okno';
+import { nowyMost, type MostOkien } from '../../../serwer/src/agent/most.ts';
 import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from '../../../serwer/src/agent/dowod.ts';
 import { oknoProgramu, type OknoProgramu } from '../../../serwer/src/agent/okno-programu.ts';
 import { utworzApi } from '../../../serwer/src/api.ts';
 import { otworzMagazyn, type Magazyn } from '../../../serwer/src/baza.ts';
-import { trescZapytania } from '../tresc-zapytania.ts';
+import { trescZapytania, zNazwany } from '../tresc-zapytania.ts';
 import type { Strona } from './wejscie.ts';
 
 const ADRES = 'http://localhost:4310';
+
+const CHWILA_MS = 10;
 
 const PRZEKROCZONY_CZAS_MS = 8000;
 
@@ -38,10 +42,10 @@ export async function zbudujStrone(): Promise<vm.Script> {
 
   const [paczka] = Array.isArray(wynik) ? wynik : [wynik];
 
-  if (!paczka || !('output' in paczka)) throw new Error('Strona się nie zbudowała.');
+  if (!('output' in paczka)) throw new Error('Strona się nie zbudowała.');
   const kod = paczka.output.find((p) => p.type === 'chunk')!;
 
-  return new vm.Script(kod.type === 'chunk' ? kod.code : '', { filename: 'okno.js' });
+  return new vm.Script(kod.code, { filename: 'okno.js' });
 }
 
 export function losowe(ziarno: number): () => number {
@@ -67,6 +71,7 @@ export interface Siec {
   zgubioneZapytania: number;
   zgubioneOdpowiedzi: number;
   najwolniej: number;
+  gubiOdpowiedziNa?: string;
 }
 
 interface Karta {
@@ -116,26 +121,41 @@ const pamiec = (m: Map<string, string>, zmieniono: (klucz: string, wartosc: stri
 export class Swiat {
   teraz = 1_800_000_000_000;
   readonly los: () => number;
-  readonly magazyn: Magazyn = otworzMagazyn(':memory:');
+  magazyn: Magazyn;
   most: MostOkien;
   dziala = true;
   readonly okna: Okno[] = [];
   readonly bledy: unknown[] = [];
   podglada: Podgladacz | null = null;
-  private readonly api = utworzApi(this.magazyn);
+  private api: ReturnType<typeof utworzApi>;
   private readonly wspolna = new Map<string, string>([['strzemie.roboczy', 'null']]);
-  private readonly siec: Siec;
+  private siec: Siec;
   private readonly skrypt: vm.Script;
   private readonly wToku = new Set<() => void>();
   private adresWPliku: string | null = ADRES;
   private kolejka: Zaplanowane[] = [];
+  wDrodze = 0;
   private nr = 0;
 
-  constructor(skrypt: vm.Script, ziarno: number, siec: Siec) {
+  constructor(skrypt: vm.Script, ziarno: number, siec: Siec, plikBazy = ':memory:') {
+    this.magazyn = otworzMagazyn(plikBazy);
+    this.api = utworzApi(this.magazyn);
     this.skrypt = skrypt;
     this.los = losowe(ziarno);
     this.siec = siec;
     this.most = this.nowyMost();
+  }
+
+  ustawSiec(siec: Siec): void {
+    this.siec = siec;
+  }
+
+  async przyZamknietejBazie(plikBazy: string, praca: () => void): Promise<void> {
+    while (this.wDrodze > 0) await this.biegnij(CHWILA_MS);
+    this.magazyn.zamknij();
+    praca();
+    this.magazyn = otworzMagazyn(plikBazy);
+    this.api = utworzApi(this.magazyn);
   }
 
   private nowyMost(): MostOkien {
@@ -184,7 +204,7 @@ export class Swiat {
       plik: () => ({ token: TOKEN, adres: this.adresWPliku, wersja: WERSJA }),
       wyslij: (adres, { body, signal }) => this.polacz('okno', async () => {
         if (adres.endsWith(SCIEZKA_DOWODU)) {
-          const { liczba } = zPytanieODowod.parse(JSON.parse(trescZapytania(body)));
+          const { liczba } = pewne(odczytajJson(zPytanieODowod, trescZapytania(body)));
 
           return jakoOdpowiedz({ dowod: dowodZnajomosciTokenu({ token: TOKEN, port: Number(new URL(adres).port), liczba }) });
         }
@@ -235,14 +255,21 @@ export class Swiat {
 
   private fetch(okno: Karta, jsonOkna: JSON, adres: string, { method = 'GET', body }: RequestInit = {}): Promise<OdpowiedzSieci> {
     return new Promise((ok, zle) => {
-      const [bezZapytania, bezOdpowiedzi] = [this.los() < this.siec.zgubioneZapytania, this.los() < this.siec.zgubioneOdpowiedzi];
+      const [bezZapytania, zgubiona] = [this.los() < this.siec.zgubioneZapytania, this.los() < this.siec.zgubioneOdpowiedzi];
+      const bezOdpowiedzi = zgubiona || (this.siec.gubiOdpowiedziNa !== undefined && `${method} ${adres}` === this.siec.gubiOdpowiedziNa);
 
       if (bezZapytania || bezOdpowiedzi) this.zaplanuj(PRZEKROCZONY_CZAS_MS, () => zle(new Error('Przekroczony czas.')), okno);
 
       if (bezZapytania) return;
+      this.wDrodze++;
       this.polacz('serwer', () => this.serwer(okno.nr, adres, method, body as string | undefined)).then(({ status, tekst }) => {
+        this.zaplanuj(0, () => { this.wDrodze--; });
+
         if (!bezOdpowiedzi) this.zaplanuj(0, () => ok({ ok: status < 300, status, json: async () => (tekst === '' ? null : zJson.parse(jsonOkna.parse(tekst))) }), okno);
-      }, (e: Error) => { this.zaplanuj(0, () => zle(e), okno); });
+      }, (e: Error) => {
+        this.zaplanuj(0, () => { this.wDrodze--; });
+        this.zaplanuj(0, () => zle(e), okno);
+      });
     });
   }
 
@@ -251,13 +278,12 @@ export class Swiat {
     const [, klucz, co, nr] = /^\/agent\/okna(?:\/([^/]+)\/(\w+)(?:\/(\d+))?)?$/.exec(sciezka) ?? [];
 
     if (sciezka.startsWith('/agent')) {
-      const tresc = body === undefined ? {} : JSON.parse(body) as { nazwa?: string };
+      if (co === 'odpowiedzi') return { status: 200, tekst: JSON.stringify({ przyjeto: this.most.odpowiedz(klucz!, Number(nr), pewne(odczytajJson(zOdpowiedz, body ?? 'null'))) }) };
+      const { nazwa } = pewne(odczytajJson(zNazwany, body ?? '{}'));
 
-      if (co === 'odpowiedzi') return { status: 200, tekst: JSON.stringify({ przyjeto: this.most.odpowiedz(klucz!, Number(nr), tresc) }) };
+      if (co === 'uzyte') return { status: 200, tekst: JSON.stringify({ jest: this.most.uzyte(klucz!, nazwa) }) };
 
-      if (co === 'uzyte') return { status: 200, tekst: JSON.stringify({ jest: this.most.uzyte(klucz!, tresc.nazwa ?? '') }) };
-
-      return { status: 200, tekst: JSON.stringify({ wlaczony: true, ...this.most.zglos(tresc.nazwa ?? '') }) };
+      return { status: 200, tekst: JSON.stringify({ wlaczony: true, ...this.most.zglos(nazwa) }) };
     }
 
     const odp = await this.api.fetch(new Request(`${ADRES}${sciezka}`, { method, ...(body !== undefined && { body, headers: { 'content-type': 'application/json' } }) }));

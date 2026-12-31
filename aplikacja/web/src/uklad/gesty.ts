@@ -258,15 +258,18 @@ function wybierz(z: Zaznaczenie, dodaj: boolean): void {
 
 /** Pręt od początku do końca. Zwraca węzeł, na którym się skończył. */
 export function postawPret(od: Punkt, dokad: Punkt): string {
-  let koniec = '';
-  let nowy: string | null = null;
+  const postawiony: Omit<ReturnType<typeof dodajPret>, 'u'> = { koniec: '', pret: null };
+
   zmienUklad((u) => {
     const w = dodajPret(u, od, dokad, rysowanie().kratownica, rysowanie().profil, rysowanie().materialJakRama);
-    ({ koniec, pret: nowy } = w);
+    Object.assign(postawiony, { koniec: w.koniec, pret: w.pret });
     return w.u;
   });
   zakonczGestUkladu();
+  const { koniec, pret: nowy } = postawiony;
+
   ustaw({ ostatni: nowy === null ? null : { pret: nowy, koniec, swiezy: true }, zaznaczone: null });
+
   return koniec;
 }
 

@@ -8,7 +8,7 @@ import { daSieOtworzycSlup, ID_SLUPA } from '@strzemie/edycja/slup';
 import { daSieOtworzyc, rygielRamy } from '@strzemie/edycja/rygiel';
 import { jestSamaBelkaStalowa } from '@strzemie/edycja/rodzaj-ukladu';
 import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
-import { analizuj, zProjekt, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
+import { zProjekt, type Projekt } from '@strzemie/silnik';
 import { idStopy } from './okno.ts';
 import { edytorBelki, polaBelki, poprawBelke } from './rodzaje/belka.ts';
 import { edytorBelkiStalowej } from './rodzaje/belka-stalowa.ts';
@@ -77,7 +77,7 @@ export interface Cel {
 const edytorRygla = (id: string): Edytor<Uklad> => {
   const analiza = (u: Uklad): Belka => {
     const r = rygielRamy(u, id);
-    const wynik: WynikAnalizy = r.popraw(analizuj(r.poczatek, undefined, r.sily(r.poczatek) ?? undefined));
+    const wynik = r.policz(r.poczatek);
 
     return { projekt: r.poczatek, wynik };
   };
@@ -116,7 +116,7 @@ const edytorRygla = (id: string): Edytor<Uklad> => {
   };
 };
 
-const jestOpisany = (v: string): v is RodzajOpisu => (RODZAJE_OPISU as readonly string[]).includes(v);
+const jestOpisany = (v: string): v is RodzajOpisu => RODZAJE_OPISU.some((r) => r === v);
 
 const opisDla = (rodzaj: RodzajDokumentu, co: string): RodzajOpisu => (jestOpisany(co) ? co : co === 'rygiel ramy' || co === 'element stropu' ? 'belka' : rodzaj);
 

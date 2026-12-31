@@ -7,7 +7,7 @@ import { setTimeout as czekaj } from 'node:timers/promises';
 import { app, clipboard, dialog, ipcMain, session, shell, type BrowserWindow } from 'electron';
 import type { Wiadomosc } from '../../web/src/api/pulpit-umowa.ts';
 import { sprawdzAktualizacje } from './aktualizacje.ts';
-import { NAPIS, opiszAwarie } from './awaria.ts';
+import { NAPIS, opiszAwarie, trescBledu } from './awaria.ts';
 import { katalogDanych } from './dane.ts';
 import { dawneBazy } from './dawne-bazy.ts';
 import { ustawMenu } from './menu.ts';
@@ -31,7 +31,7 @@ let slucha = false;
 const czekaja: Wiadomosc[] = [];
 
 app.setPath('userData', dane);
-if (W_TLE) app.setActivationPolicy?.('prohibited');
+if (W_TLE && process.platform === 'darwin') app.setActivationPolicy('prohibited');
 // Bez karty graficznej, na przykład w maszynie wirtualnej, bryłę policzy procesor. Chromium boi się tego przy obcych stronach, a tu jest tylko nasza.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 app.commandLine.appendSwitch('lang', 'pl');
@@ -64,7 +64,7 @@ async function otworz({ pliki, linki }: DoOtwarcia): Promise<void> {
     try {
       wyslij({ plik: await wczytajPlik(p) });
     } catch (e) {
-      powiedz((e as Error).message);
+      powiedz(trescBledu(e));
     }
   }
 }
@@ -130,7 +130,8 @@ async function pytajOSerwer(): Promise<boolean> {
       await serwer!.polaczenie();
       return true;
     } catch (e) {
-      const { powod, message } = e as BladSerwera;
+      if (!(e instanceof BladSerwera)) throw e;
+      const { powod, message } = e;
       const { zdanie, szczegoly, wyjscia } = opiszAwarie(powod, message, plikBazy);
       const wybor = await zapytaj(null, { type: 'error', message: zdanie, detail: szczegoly, buttons: wyjscia.map((w) => NAPIS[w]), defaultId: 0, cancelId: wyjscia.indexOf('zamknij'), noLink: true });
       switch (wyjscia[wybor]) {
@@ -140,7 +141,8 @@ async function pytajOSerwer(): Promise<boolean> {
         case 'odNowa':
         case 'ponow':
           break;
-        default:
+        case 'zamknij':
+        case undefined:
           app.quit();
           return false;
       }
@@ -216,7 +218,7 @@ async function przenies(baza: string): Promise<void> {
     // Lista od razu pokazuje, co doszło.
     else wyslij({ polecenie: 'projekty' });
   } catch (e) {
-    powiedz('Nie da się skopiować projektów z tego pliku.', (e as Error).message);
+    powiedz('Nie da się skopiować projektów z tego pliku.', trescBledu(e));
   }
 }
 
@@ -246,7 +248,7 @@ function zapiszPrzedZamknieciem(o: BrowserWindow): void {
 
 const NAJDLUZSZE_WYSYLANIE_MS = 1500;
 
-const CHWILA_NA_WATEK_ELECTRONA_MS = 100;
+const CHWILA_NA_WATEK_ELECTRONA_MS = 400;
 
 async function stronaWyszla(): Promise<void> {
   await Promise.race([strona?.wszystkoWyszlo(), czekaj(NAJDLUZSZE_WYSYLANIE_MS)]);

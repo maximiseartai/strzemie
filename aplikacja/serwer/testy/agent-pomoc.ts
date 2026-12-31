@@ -1,7 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { serve } from '@hono/node-server';
 import { Client as KlientV2, StreamableHTTPClientTransport as HttpV2 } from '@modelcontextprotocol/client';
 import { StdioClientTransport as StdioV2 } from '@modelcontextprotocol/client/stdio';
@@ -16,7 +17,17 @@ import { utworzAgenta } from '../src/agent/index.ts';
 import { sciezkaPlikuAgenta, type PlikAgenta } from '../src/agent/plik.ts';
 import { WERSJA_PROGRAMU } from '../src/wersja.ts';
 
-export const STDIO = resolve(import.meta.dirname, '../dist/agent.mjs');
+export const STDIO = join(mkdtempSync(join(tmpdir(), 'strzemie-stdio-')), 'agent.mjs');
+
+const SERWER = resolve(import.meta.dirname, '..');
+
+const VITE = resolve(SERWER, '../../node_modules/vite/bin/vite.js');
+
+export function zbudujStdio(): () => void {
+  execFileSync(process.execPath, [VITE, 'build', '--logLevel', 'error', '--bypass-lock', '--outDir', dirname(STDIO)], { cwd: SERWER });
+
+  return () => rmSync(dirname(STDIO), { recursive: true, force: true });
+}
 
 export interface Program {
   adres: string;
@@ -50,6 +61,13 @@ export async function program(wersja = WERSJA_PROGRAMU, katalog = mkdtempSync(jo
       if ('closeAllConnections' in serwer) serwer.closeAllConnections();
     }),
   };
+}
+
+export async function wlaczony(): Promise<Program> {
+  const p = await program();
+  await p.strona('/', { wlaczony: true });
+
+  return p;
 }
 
 export const posprzataj = (p: Program): void => rmSync(p.katalog, { recursive: true, force: true });
@@ -95,9 +113,9 @@ export const KLIENCI = {
 
       return k;
     },
-    stdio: async (p: Program) => {
+    stdio: async (p: Program, env: Readonly<Record<string, string>> = {}) => {
       const k = new KlientV2(JA, { versionNegotiation: { mode: 'auto' } });
-      await k.connect(new StdioV2(stdio(p)));
+      await k.connect(new StdioV2({ ...stdio(p), env: { ...env } }));
 
       return k;
     },

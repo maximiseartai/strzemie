@@ -13,6 +13,7 @@ import { PustaLiczba } from './pola.tsx';
 import { zmienZadanie } from './stan.ts';
 import css from './zadania.module.css';
 import { doCyfr, doMiejsc } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function Pytania({ zadanie, postep }: { zadanie: Zadanie; postep: Postep | null }) {
   const wielkosci = useMemo(() => wielkosciZadania(zadanie), [zadanie]);
@@ -131,10 +132,11 @@ function Wykrywanie({ nazwa, zadanie, wielkosci, bledy }: { nazwa: string; zadan
   const udzial = bledy.find((b) => b.nazwa === nazwa)?.udzial;
   if (!udzial) return null;
   const pytane = new Set(zadanie.pytania.map((p) => p.wielkosc));
-  const [pewne, czasem] = [wielkosci.filter((w) => pytane.has(w.id) && udzial[w.id]! >= PEWNIE), wielkosci.filter((w) => pytane.has(w.id) && udzial[w.id]! > 0)];
+  const wykrywa = (w: Wielkosc): number => udzial[w.id] ?? 0;
+  const [pewne, czasem] = [wielkosci.filter((w) => pytane.has(w.id) && wykrywa(w) >= PEWNIE), wielkosci.filter((w) => pytane.has(w.id) && wykrywa(w) > 0)];
   const lista = (w: readonly Wielkosc[]) => w.map((q, i) => <span key={q.id}>{i > 0 ? ', ' : ''}<Symbol>{symbolWielkosci(q, zadanie)}</Symbol></span>);
   if (pewne.length > 0) return <p className={css.dopisek}>Widać go w {lista(pewne)}</p>;
-  const pomoze = wielkosci.find((w) => !pytane.has(w.id) && udzial[w.id]! >= PEWNIE);
+  const pomoze = wielkosci.find((w) => !pytane.has(w.id) && wykrywa(w) >= PEWNIE);
   return (
     <div className={css.uwaga}>
       <p><TriangleAlert size={16} aria-hidden />{czasem.length > 0 ? 'Te pytania wykryją go tylko u części osób.' : 'Żadne pytanie go nie wykryje.'}</p>
@@ -151,18 +153,18 @@ function NowyBlad({ zadanie, onKoniec }: { zadanie: Zadanie; onKoniec: () => voi
     ...WSPOLCZYNNIKI.map(([sciezka, nazwa]) => ({ id: sciezka, nazwa: nazwa.replace('_', ''), sciezki: [sciezka], jednostka: '' })),
     ...pola(zadanie.wzor).filter((p) => p.sciezki.length > 0 && typeof p.wartosc === 'number').map((p) => ({ id: p.id, nazwa: p.nazwa, sciezki: p.sciezki, jednostka: p.jednostka })),
   ], [zadanie.wzor]);
-  const [id, ustawId] = useState<string>(opcje[0]!.id);
+  const [id, ustawId] = useState<string>(WSPOLCZYNNIKI[0][0]);
   const [zla, ustawZla] = useState<number | null>(null);
   const [nazwa, ustawNazwe] = useState('');
-  const wybrana = opcje.find((o) => o.id === id)!;
+  const wybrana = wymagane(opcje.find((o) => o.id === id), 'wybrana liczba');
   const pelna = nazwa.trim() || (zla === null ? '' : `${wybrana.nazwa} = ${wartosc(zla)}`);
   const gotowy = zla !== null && !zadanie.typoweBledy.some((b) => b.nazwa === pelna);
-  const zapisz = () => {
-    zmienZadanie((z) => ({ ...z, typoweBledy: [...z.typoweBledy, { nazwa: pelna, zmiana: Object.fromEntries(wybrana.sciezki.map((s) => [s, zla!])) }] }));
+  const zapisz = (liczba: number) => {
+    zmienZadanie((z) => ({ ...z, typoweBledy: [...z.typoweBledy, { nazwa: pelna, zmiana: Object.fromEntries(wybrana.sciezki.map((s) => [s, liczba])) }] }));
     onKoniec();
   };
   return (
-    <form className={css.nowyBlad} onSubmit={(e) => { e.preventDefault(); if (gotowy) zapisz(); }}>
+    <form className={css.nowyBlad} onSubmit={(e) => { e.preventDefault(); if (gotowy) zapisz(zla); }}>
       <div className={css.wierszZapisu}><span>Student bierze złe</span><Wybor nazwa="Co student bierze źle" wartosc={id} opcje={opcje.map((o) => ({ wartosc: o.id, etykieta: o.nazwa }))} onZmiana={ustawId} /></div>
       <div className={css.wierszZapisu}><span>Na przykład</span><PustaLiczba nazwa="Zła wartość" jednostka={wybrana.jednostka} wartosc={zla} onZmiana={ustawZla} /></div>
       <label className={css.wierszZapisu}><span>Nazwa błędu</span><span className={POLE.ramka}><input className={css.tekstowe} value={nazwa} maxLength={120} placeholder={pelna} onChange={(e) => ustawNazwe(e.target.value)} /></span></label>

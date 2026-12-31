@@ -2,18 +2,19 @@
 import { useMemo, useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
-import { wielkosciZadania, type Wariant, type Zadanie } from '@strzemie/zadania';
+import type { Wariant, Zadanie } from '@strzemie/zadania';
 import { useKrojeWczytane } from '../druk/gotowosc.ts';
 import { A4_PION, A4_POZIOM, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import { odmiana } from '../dane/opisy.ts';
 import { Symbol } from '../obliczenia/Tekst.tsx';
 import { Przycisk, Segmenty } from '../ui/index.tsx';
 import { TabelaKlucza } from './Klucz.tsx';
-import { symbolWielkosci } from './opis.ts';
+import { symbolWielkosci, wielkoscZ } from './opis.ts';
 import { BelkaZDanymi } from './Rozwiazywanie.tsx';
 import { useRozmiarTresci } from '../ui/rozmiar.ts';
 import css from './kartki.module.css';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   zadanie: Zadanie;
@@ -45,7 +46,7 @@ function Zawartosc({ zadanie, warianty, dlaStudenta = false }: Props) {
   return (
     <>
       <header className={css.pasek}>
-        <Dialog.Title className={css.tytul}>{dlaStudenta ? `Numer ${warianty[0]!.numer}` : `${warianty.length} ${odmiana(warianty.length, 'kartka', 'kartki', 'kartek')} i klucz`}</Dialog.Title>
+        <Dialog.Title className={css.tytul}>{dlaStudenta ? `Numer ${wymagane(warianty[0], 'kartka').numer}` : `${warianty.length} ${odmiana(warianty.length, 'kartka', 'kartki', 'kartek')} i klucz`}</Dialog.Title>
         {dlaStudenta ? null : <div className={css.wybor}><Segmenty nazwa="Co drukować" wartosc={co} opcje={[{ wartosc: 'kartki', etykieta: 'Kartki' }, { wartosc: 'klucz', etykieta: 'Klucz' }]} onZmiana={ustawCo} /></div>}
         <PrzyciskDruku>Drukuj {co}</PrzyciskDruku>
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij podgląd" />} />
@@ -58,7 +59,8 @@ function Zawartosc({ zadanie, warianty, dlaStudenta = false }: Props) {
 }
 
 function Kartka({ zadanie, w }: { zadanie: Zadanie; w: Wariant }) {
-  const wielkosci = useMemo(() => new Map(wielkosciZadania(zadanie).map((q) => [q.id, q])), [zadanie]);
+  const wielkosci = useMemo(() => wielkoscZ(zadanie), [zadanie]);
+
   return (
     <article className={css.kartka} aria-label={`Kartka numer ${w.numer}`}>
       <header><h1>{zadanie.tytul}</h1><b>Numer {w.numer}</b></header>
@@ -67,7 +69,8 @@ function Kartka({ zadanie, w }: { zadanie: Zadanie; w: Wariant }) {
       <table className={css.pytania} data-dwie={zadanie.pytania.length > 12 || undefined}>
         <tbody>
           {zadanie.pytania.map(({ wielkosc, punkty }) => {
-            const q = wielkosci.get(wielkosc)!;
+            const q = wielkosci(wielkosc);
+
             return <tr key={wielkosc}><th scope="row"><Symbol>{symbolWielkosci(q, zadanie)}</Symbol></th><td>{q.nazwa}</td><td className={css.miejsce} /><td>{q.jednostka}</td><td>{punkty > 0 ? `${zapisKrotko(punkty, 3)} pkt` : ''}</td></tr>;
           })}
         </tbody>
@@ -88,7 +91,7 @@ function StronyKlucza({ zadanie, warianty }: { zadanie: Zadanie; warianty: reado
   const strony = czesci(zadanie.pytania.map((p) => p.wielkosc), naraz).flatMap((wielkosci) => czesci(warianty, WIERSZY).map((wiersze) => ({ wielkosci, wiersze })));
   return strony.map(({ wielkosci, wiersze }, i) => (
     <article key={i} className={css.kartka} data-lezaca="" aria-label={`Klucz, strona ${i + 1} z ${strony.length}`}>
-      <header><h1>{zadanie.tytul}, klucz</h1><b>Numery {wiersze[0]!.numer} do {wiersze.at(-1)!.numer}</b></header>
+      <header><h1>{zadanie.tytul}, klucz</h1><b>Numery {wymagane(wiersze[0], 'wiersz klucza').numer} do {wymagane(wiersze.at(-1), 'wiersz klucza').numer}</b></header>
       <TabelaKlucza zadanie={zadanie} warianty={wiersze} wielkosci={wielkosci} />
       <footer>Strona {i + 1} z {strony.length}</footer>
     </article>

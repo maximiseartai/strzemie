@@ -2,7 +2,7 @@
  * Płyta, żebro i podciąg otwarte jak belka, tą samą drogą co rygiel ramy. Obciążenia z elementów wyżej są w belce tylko do oglądania,
  * a wszystko, co ktoś w niej zmieni, od razu wraca do teczki i zmienia siły niżej.
  */
-import { analizujPlyte, obieMetody, poleKola, projektPlyty, type GrupaPretow, type ObieMetody, type Plyta, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
+import { analizuj, analizujPlyte, obieMetody, poleKola, projektPlyty, type GrupaPretow, type ObieMetody, type Plyta, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
   bezPretowPlyty, dlugoscPlyty, ileSztuk, maPierwszeZbrojenie, nazwaElementu, plytaZOdpornoscia, policzSily, projektZSilami, rzutTeczki, silySztuki, ustawGrubosc, zeStropu, type Element, type Sily, type SkrotWyniku, type Teczka,
 } from '@strzemie/strop';
@@ -12,6 +12,7 @@ import { otworzPret, PRACA_W_BELCE, type InnaGrupa, type OtwartyPret } from '../
 import type { GrupaDanych } from '../stan/widok.ts';
 import { rozdzialyBelkiStropu } from '../opis/z-pozycji.ts';
 import { nazwaSztuki } from './opisy.ts';
+import { slupyPodBelka } from './sasiedzi.ts';
 import { GruboscPlyty, PretyPlyty, ZRzutu } from './Pola.tsx';
 
 // ---------------------------------------------------------------- płyta jako pasmo
@@ -133,7 +134,7 @@ export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgo
   const zRzutu = rzutTeczki(t0) !== null;
   const nadNim = [...new Set(t0.polaczenia.filter((p) => p.do.element === id).map((p) => p.z.element))].map((q) => nazwaElementu(t0.elementy.find((e) => e.id === q)!));
   const skad = nadNim.length === 0 ? '' : `Obciąża ją „${nadNim.join('” i „')}”.`;
-  const slupy = new Map(t0.polaczenia.filter((p) => p.z.element === id && (p.z.nr ?? 0) === nr && t0.elementy.find((e) => e.id === p.do.element)?.rodzaj === 'slup').map((p) => [p.z.podpora, { dol: true, gora: false }]));
+  const slupy = slupyPodBelka(t0, id, nr);
   const grupy: Partial<Record<GrupaDanych, InnaGrupa>> = {
     ...(zRzutu && { belka: { streszczenie: (p: Projekt) => `${zJednostka(p.belka.dlugosc, 'polozenie')}, z rzutu`, Tresc: ZRzutu } }),
     ...(!plyta && nadNim.length > 0 && { obciazenia: { streszczenie: ({ obciazenia }: Projekt) => { const n = obciazenia.filter((o) => !zeStropu(o)).length; return n > 0 ? `${n} i siły ze stropu` : 'siły ze stropu'; } } }),
@@ -152,7 +153,7 @@ export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgo
       const zSilami = nowa === t0 ? poczatek : belkaElementu(nowa, policzSily(nowa), id, nr);
       return !zSilami || rowne(zeStropuWBelce(zSilami), zeStropuWBelce(belka)) ? belka : zSilami;
     },
-    sily: () => null, popraw: (w) => w, slupy, grupy, doProby: plyta ? doProbyPlyty : (p) => p, ...(plyta && { analizuj: analizaPasma, bezObciazen: NIE_NA_PLYCIE }),
+    czym: plyta ? 'pasmo' : 'belka', policz: plyta ? analizaPasma : (p) => analizuj(p), slupy, grupy, doProby: plyta ? doProbyPlyty : (p) => p, ...(plyta && { bezObciazen: NIE_NA_PLYCIE }),
     przyklad: (p) => !plyta && maPierwszeZbrojenie(p),
     zPretamiPlyty: e0.rodzaj === 'belka' && poczatek.zbrojenie.polki?.zginaniePlyty !== e0.projekt.zbrojenie.polki?.zginaniePlyty,
     uwaga: [ktoraSztuka(e0, ktora), skad].filter(Boolean).join(' '),

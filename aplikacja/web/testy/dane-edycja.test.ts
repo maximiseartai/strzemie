@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { nowyProjekt, rozpietosciPrzesel, zProjekt, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
+import { GRANICE, nowyProjekt, oparcieWProjekcie, rozpietosciPrzesel, zProjekt, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
-  dodajObciazenie, dodajPodpore, dodajPrety, dodajStrzemiona, edytuj, usun, zakresPodpory, zmienDlugosc, zmienSwiatlo,
+  dodajObciazenie, dodajPodpore, dodajPrety, dodajStrzemiona, edytuj, najszerszaPodpora, poszerzPodpore, ustawPodpore, usun, zakresPodpory, zmienDlugosc, zmienSwiatlo,
 } from '../src/dane/edycja.ts';
+import { losowe } from '../../../pakiety/silnik/testy/pomoc.ts';
 import { grupaPola, miejsceUwagi, zaznaczeniePola } from '../src/dane/uwagi.ts';
 import { cofnij, otworzProjekt, useProjekt, zakonczGest } from '../src/stan/projekt.ts';
 
@@ -121,10 +122,37 @@ describe('dodawanie i usuwanie', () => {
     expect(usun(projekt, { rodzaj: 'podpora', id: 'A' }).belka.podpory.map((s) => [s.id, s.x])).toEqual([['A', 3], ['B', 6]]);
   });
 
-  it('podpory nie da się przestawić za sąsiednią', () => {
+  it('żadna droga edycji nie zostawia podpór, które na siebie nachodzą', () => {
+    type Ruch = readonly [nazwa: string, zrob: (p: Projekt, r: ReturnType<typeof losowe>) => Projekt];
+
+    const ruchy: readonly Ruch[] = [
+      ['przesuń', (p, r) => ustawPodpore(p, r.z(p.belka.podpory).id, r.miedzy(0, p.belka.dlugosc))],
+      ['zmień długość', (p, r) => zmienDlugosc(p, Math.round(r.miedzy(1, 12) * 100) / 100)],
+      ['zmień światło', (p, r) => zmienSwiatlo(p, { przeslo: 0, ln: r.miedzy(0.1, 4) })],
+      ['dodaj', (p) => (p.belka.podpory.length < 5 ? dodajPodpore(p).projekt : p)],
+      ['poszerz', (p, r) => poszerzPodpore(p, r.z(p.belka.podpory).id, Math.floor(r.miedzy(0, 1500)))],
+    ];
+
+    for (let ziarno = 1; ziarno <= 150; ziarno++) {
+      const r = losowe(ziarno);
+      let p = nowyProjekt();
+
+      for (let i = 0; i < 12; i++) {
+        const [nazwa, zrob] = r.z(ruchy);
+        p = zrob(p, r);
+        const krawedzie = p.belka.podpory.toSorted((a, b) => a.x - b.x).map((s) => oparcieWProjekcie(p, s).krawedzie_m);
+
+        for (const [nr, [lewa]] of krawedzie.slice(1).entries()) expect(lewa - (krawedzie[nr]?.[1] ?? Number.NaN), `ziarno ${ziarno}, ruch ${i}: ${nazwa}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('podpory nie da się przestawić za sąsiednią ani na nią najechać: między licami zostaje co najmniej 5 cm', () => {
     const { projekt } = dodajPodpore(nowyProjekt());
-    expect(zakresPodpory(projekt, 'B')).toEqual({ min: 0.1, max: 5.9 });
-    expect(zakresPodpory(projekt, 'A')).toEqual({ min: 0, max: 2.9 });
+    expect(zakresPodpory(projekt, 'B')).toEqual({ min: 0.3, max: 5.7 });
+    expect(zakresPodpory(projekt, 'A')).toEqual({ min: 0, max: 2.7 });
+    expect(najszerszaPodpora(projekt, 'B')).toBe(GRANICE.oparcie.zakres[1]);
+    expect(najszerszaPodpora(ustawPodpore(projekt, 'B', 0.5), 'B')).toBe(650);
   });
 
   it('nie usuwa ostatniej podpory ani elementu, którego nie ma', () => {

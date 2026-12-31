@@ -1,5 +1,7 @@
 /** Szerokości pasków: te, które wybrał użytkownik, i te, które się teraz mieszczą. */
 import { useMemo } from 'react';
+import { odczytajJson } from '@strzemie/silnik/granica';
+import { z } from 'zod';
 import { create } from 'zustand';
 import { useWidok } from '../stan/widok.ts';
 import { useOkno, useZapytanie } from '../ui/kursor.tsx';
@@ -7,9 +9,11 @@ import { REM } from '../ui/rem.ts';
 
 export type Uklad = 'szeroki' | 'sredni';
 
+export const SZEROKI_OD = 68.75;
+
 /** Te same progi stoją w zapytaniach `@media` tego katalogu. */
 export function useUklad(): Uklad {
-  const szeroki = useZapytanie('(min-width: 68.75em)');
+  const szeroki = useZapytanie(`(min-width: ${SZEROKI_OD}em)`);
   return szeroki ? 'szeroki' : 'sredni';
 }
 
@@ -78,18 +82,15 @@ export const znika = (id: IdPaska, chciana: number): boolean => chciana < ZAPADK
 
 const KLUCZ = 'strzemie-paski';
 
+const zWymiar = (id: IdPaska) => z.number().transform((v) => wZakresie(id, v)).catch(ZAKRES[id].domyslnie);
+
+const zPaski = z.object({ lewy: zWymiar('lewy'), prawy: zWymiar('prawy'), dol: zWymiar('dol'), lewySchowany: z.boolean().catch(false) });
+
 /** Zapis bywa uszkodzony, z innej wersji albo niedostępny. Każda zła wartość wraca wtedy do domyślnej, osobno. */
 export function odczytaj(zapis: string | null): Wymiary & { lewySchowany: boolean } {
-  let dane: Partial<Record<string, unknown>> = {};
-  try {
-    const wczytane: unknown = JSON.parse(zapis ?? '{}');
-    if (typeof wczytane === 'object' && wczytane !== null) dane = wczytane;
-  } catch { /* zostają wartości domyślne */ }
-  const wymiar = (id: IdPaska): number => {
-    const v = dane[id];
-    return typeof v === 'number' && Number.isFinite(v) ? wZakresie(id, v) : ZAKRES[id].domyslnie;
-  };
-  return { lewy: wymiar('lewy'), prawy: wymiar('prawy'), dol: wymiar('dol'), lewySchowany: dane.lewySchowany === true };
+  const wczytane = odczytajJson(zPaski, zapis ?? '{}');
+
+  return wczytane.ok ? wczytane.dane : zPaski.parse({});
 }
 
 /** Przeglądarka z zablokowaną pamięcią rzuca wyjątek już przy samym dostępie. */
@@ -135,36 +136,52 @@ export function useOknoPaskow(): Okno {
   return useMemo(() => ({ szerokosc, wysokosc, uklad, lewy, prawy }), [szerokosc, wysokosc, uklad, lewy, prawy]);
 }
 
+const naPx = ({ lewy, prawy, dol }: Wymiary): Wymiary => ({ lewy: Math.round(lewy * REM), prawy: Math.round(prawy * REM), dol: Math.round(dol * REM) });
+
 /** Rzeczywiste wymiary pasków, px. */
 export function useWymiaryPaskow(): Wymiary {
   const wybrane = usePaski((s) => s.wybrane);
   const okno = useOknoPaskow();
-  return useMemo(() => {
-    const { lewy, prawy, dol } = zmiesc(wybrane, okno);
-    return { lewy: Math.round(lewy * REM), prawy: Math.round(prawy * REM), dol: Math.round(dol * REM) };
-  }, [wybrane, okno]);
+  return useMemo(() => naPx(zmiesc(wybrane, okno)), [wybrane, okno]);
 }
 
 const WASKI_RYSUNEK = 34;
 
-export function useSzerokoscRysunku(): number {
-  const { szerokosc } = useOknoPaskow();
-  const { zaslonieteLewo, zaslonietePrawo } = useZasloniete();
-
-  return szerokosc - zaslonieteLewo - zaslonietePrawo;
+interface Zasloniete {
+  zaslonieteLewo: number;
+  zaslonietePrawo: number;
+  zaslonietyDol: number;
 }
 
-export const useWaskiRysunek = (): boolean => useSzerokoscRysunku() < WASKI_RYSUNEK * REM;
+export interface MiejsceNaRysunek extends Zasloniete {
+  szerokosc: number;
+  waski: boolean;
+}
+
+export function miejsceNaRysunek(okno: Okno, wybrane: Wymiary): MiejsceNaRysunek {
+  const { lewy, prawy, dol } = naPx(zmiesc(wybrane, okno));
+  const zaslonieteLewo = okno.lewy ? lewy : 0;
+  const zaslonietePrawo = okno.uklad === 'szeroki' && okno.prawy ? prawy : 0;
+  const szerokosc = okno.szerokosc - zaslonieteLewo - zaslonietePrawo;
+
+  return { zaslonieteLewo, zaslonietePrawo, zaslonietyDol: okno.uklad === 'sredni' && okno.prawy ? dol : 0, szerokosc, waski: szerokosc < WASKI_RYSUNEK * REM };
+}
+
+function useMiejsceNaRysunek(): MiejsceNaRysunek {
+  const wybrane = usePaski((s) => s.wybrane);
+  const okno = useOknoPaskow();
+
+  return useMemo(() => miejsceNaRysunek(okno, wybrane), [okno, wybrane]);
+}
+
+export const useSzerokoscRysunku = (): number => useMiejsceNaRysunek().szerokosc;
+
+export const useWaskiRysunek = (): boolean => useMiejsceNaRysunek().waski;
 
 /** Ile środka ekranu zasłaniają teraz paski, px, i czy ktoś ciągnie krawędź. Bierze to kamera i każdy widok, który ustępuje im miejsca. */
-export function useZasloniete(): { zaslonieteLewo: number; zaslonietePrawo: number; zaslonietyDol: number; krawedzWReku: boolean } {
-  const { lewy, prawy, dol } = useWymiaryPaskow();
-  const okno = useOknoPaskow();
+export function useZasloniete(): Zasloniete & { krawedzWReku: boolean } {
+  const { zaslonieteLewo, zaslonietePrawo, zaslonietyDol } = useMiejsceNaRysunek();
   const krawedzWReku = usePaski((s) => s.idzie);
-  return {
-    zaslonieteLewo: okno.lewy ? lewy : 0,
-    zaslonietePrawo: okno.uklad === 'szeroki' && okno.prawy ? prawy : 0,
-    zaslonietyDol: okno.uklad === 'sredni' && okno.prawy ? dol : 0,
-    krawedzWReku,
-  };
+
+  return { zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku };
 }

@@ -9,7 +9,7 @@ import { cel } from '../src/cel.ts';
 import { nowyDokument, type RodzajNowego } from '../src/nowy.ts';
 import { OPISY } from '../src/rodzaje/schematy.ts';
 import { maCzesc } from '../src/slowami.ts';
-import { bezSladu, rozmowa } from './pomoc.ts';
+import { bezSladu, PO_ANGIELSKU, rozmowa } from './pomoc.ts';
 
 const ZIAREN = Number(process.env.STRZEMIE_ZIAREN ?? 1);
 
@@ -80,6 +80,7 @@ function losoweDzialaniaNa(poczatki: Readonly<Record<string, () => Tresc>>): voi
         } catch (e) {
           if (!(e instanceof BladNarzedzia)) throw new Error(opis, { cause: e });
           expect(e.message.length, opis).toBeGreaterThan(10);
+          expect(e.message, opis).not.toMatch(PO_ANGIELSKU);
           expect(k.okno.krokow(), opis).toBe(krokow);
           expect(bezSladu(k.okno.tresc()), opis).toEqual(przed);
           continue;

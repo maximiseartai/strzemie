@@ -28,12 +28,15 @@ export const zLiczbaAlboZero = z.number().default(0);
 
 export const zUkladPretow = z.array(z.object({ y: z.number(), z: z.number(), udzial: z.number() }));
 
-interface Przyklad { id: string; dane: Record<string, unknown>; wynik_zrodla: Liczby }
+const zPrzyklad = z.object({ dane: z.record(z.string(), z.unknown()), wynik_zrodla: z.record(z.string(), z.number()) });
 
-const znajdz = (lista: unknown, id: string): Przyklad => (lista as Przyklad[]).find((p) => p.id === id)!;
+const PRZYKLADY = new Map([...dane.przyklady, ...daneNM.przyklady].map((p) => [p.id, zPrzyklad.parse(p)]));
+
 /** Opublikowany przykład z research/17 albo research/11. */
 export const przyklad = (id: string): DanePrzykladu => {
-  const p = znajdz(dane.przyklady, id) ?? znajdz(daneNM.przyklady, id);
+  const p = PRZYKLADY.get(id);
+
+  if (!p) throw new Error(`Nie ma przykładu ${id}.`);
 
   return { d: (nazwa) => z.number().parse(p.dane[nazwa]), zlozone: (nazwa, schemat) => schemat.parse(p.dane[nazwa]), w: p.wynik_zrodla };
 };

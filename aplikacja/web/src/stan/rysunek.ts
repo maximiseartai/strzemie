@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { naZmianeDokumentu } from './dokument.ts';
+import { naEkranieStrop, naEkranieUklad, naZmianeDokumentu } from './dokument.ts';
 import { usePowierzchnia } from './powierzchnia.ts';
 import { slupNaEkranie, stopaNaEkranie, useUklad } from './uklad.ts';
 
@@ -16,9 +16,18 @@ export function rysunekNaEkranie(): DoNarysowania | null {
 
   if (stopaNaEkranie(stan) !== null) return { rodzaj: 'stopa' };
 
-  return stan.pret?.analizuj ? { rodzaj: 'pasmo' } : null;
+  return stan.pret?.czym === 'pasmo' ? { rodzaj: 'pasmo' } : null;
 }
 
 const jestRysunek = (): boolean => rysunekNaEkranie() !== null;
 
 export const useJestRysunek = (): boolean => useSyncExternalStore(naZmianeDokumentu, jestRysunek, jestRysunek);
+
+function jestKomplet(): boolean {
+  if (naEkranieStrop()) return true;
+  const { uklad } = useUklad.getState();
+
+  return naEkranieUklad() && rysunekNaEkranie() === null && (uklad?.elementy?.length ?? 0) > 0;
+}
+
+export const useJestKomplet = (): boolean => useSyncExternalStore(naZmianeDokumentu, jestKomplet, jestKomplet);

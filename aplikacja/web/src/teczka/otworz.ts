@@ -1,5 +1,5 @@
 /** Droga ze stropu do elementu w jego własnym widoku i z powrotem. */
-import { geometriaPrzekroju, type RygielPrzySlupie } from '@strzemie/silnik';
+import type { RygielPrzySlupie } from '@strzemie/silnik';
 import { bezPretow, silySztuki, zSilamiStropu, type Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
 import { useTeczka, zakonczPraceWElemencie } from '../stan/teczka.ts';
@@ -12,6 +12,7 @@ import { policzona } from '../stopa/model.ts';
 import { poZmianachUkladu, ukladElementu, type SlupAlboStopa } from './ekrany.ts';
 import { ktoraSztuka, najgorszaSztuka, otwartyElement, wpisz } from './elementy.ts';
 import { element, nazwaSztuki } from './opisy.ts';
+import { rygielNadSlupem } from './sasiedzi.ts';
 import { useSprawdzanie } from './sprawdzanie.ts';
 import { silyStropu, zaznaczSztuke } from './stan.ts';
 
@@ -38,21 +39,10 @@ export function otworzElement(id: string, nr?: number): void {
   useWidok.setState({ ...NA_POCZATEK, strona: 'belka', widok: '3d' });
 }
 
-const NA_KONCU_M = 0.5;
-
-function rygielNadSlupem(id: string, nr: number): RygielPrzySlupie | null {
+function rygielNad(id: string, nr: number): RygielPrzySlupie | null {
   const { teczka } = useTeczka.getState();
-  const nad = teczka?.polaczenia.filter((p) => p.do.element === id && (p.do.nr ?? 0) === nr) ?? [];
 
-  return nad.reduce<RygielPrzySlupie | null>((r, { z }) => {
-    const e = teczka && element(teczka, z.element);
-    const podpora = e?.rodzaj === 'belka' ? e.projekt.belka.podpory.find((p) => p.id === z.podpora) : undefined;
-
-    if (e?.rodzaj !== 'belka' || !podpora) return r;
-    const h = geometriaPrzekroju(e.projekt.przekroj).h;
-
-    return { h: Math.max(h, r?.h ?? 0), lewy: r?.lewy === true || podpora.x > NA_KONCU_M, prawy: r?.prawy === true || podpora.x < e.projekt.belka.dlugosc - NA_KONCU_M };
-  }, null);
+  return teczka && rygielNadSlupem(teczka, id, nr);
 }
 
 function rozdzialyElementu(id: string, nr: number): readonly RozdzialZPozycji[] {
@@ -77,7 +67,7 @@ function otworzWlasnyEkran(t0: Teczka, e0: SlupAlboStopa, nr: number, ktora: 'na
   const pod = t0.polaczenia.find((p) => p.z.element === e0.id && (p.z.nr ?? 0) === nr && element(t0, p.do.element)?.rodzaj === 'stopa')?.do;
   otworzZeStropu(poczatek, {
     element: { id: e0.id, nr },
-    rygielNadSlupem: () => rygielNadSlupem(e0.id, nr), rozdzialy: () => rozdzialyElementu(e0.id, nr),
+    rygielNadSlupem: () => rygielNad(e0.id, nr), rozdzialy: () => rozdzialyElementu(e0.id, nr),
     nazwa: nazwaSztuki(t0, e0.id, nr), uwaga: ktoraSztuka(e0, ktora),
     naStope: pod ? () => { wrocDoStropu(); otworzElement(pod.element, pod.nr ?? 0); } : null,
     // Słup sam wie, czy jego pręty są przykładowe. W stopie przyjmuje je każda zmiana, bo stoją w danych od początku.

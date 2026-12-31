@@ -58,7 +58,7 @@ function slupTrzechZestawow() {
 
   const slup = policzSlupUkladu(wpisany, 'slup');
 
-  if (slup === null || !('dane' in slup)) {
+  if (!('dane' in slup)) {
     throw new Error('Słup ma się dać policzyć.');
   }
 

@@ -10,7 +10,7 @@ export function otwartyPret(uklad: Uklad, id: string): PretRamy {
   const rygiel = rygielRamy(uklad, id);
 
   return {
-    ...rygiel, element: { id, nr: 0 }, zamknij: zakonczPraceWBelce, przyklad: maPrzykladoweZbrojenie,
+    ...rygiel, czym: 'belka', element: { id, nr: 0 }, zamknij: zakonczPraceWBelce, przyklad: maPrzykladoweZbrojenie,
     rozdzialy: () => rozdzialWstepny(wstepneRygla(useUklad.getState().uklad ?? uklad, id)),
     otworzPonownie: () => {
       const { uklad: teraz } = useUklad.getState();

@@ -50,11 +50,15 @@ export const smukloscGraniczna = (E: number, RH: number): number => Math.PI * Ma
 
 export function wyboczenieKlockow(p: Pick<Zlozony, 'A' | 'Ix' | 'Iy' | 'Ixy'>, d: PretSciskany): Wyboczenie {
   const glowne = osieGlowne(p);
-  const osie = p.Ixy === 0 ? [['y', p.Ix], ['z', p.Iy]] as const : [['1', glowne.I1], ['2', glowne.I2]] as const;
-  const plaszczyzny = osie.map(([os, I], k): PlaszczyznaWyboczenia => {
-    const [mi, i] = [d.mi[k]!, Math.sqrt(I / p.A)];
+
+  const plaszczyzna = (os: PlaszczyznaWyboczenia['os'], I: number, mi: number): PlaszczyznaWyboczenia => {
+    const i = Math.sqrt(I / p.A);
+
     return { os, mi, I, i, lw: mi * d.L, lambda: (mi * d.L * 1e3) / i };
-  }) as [PlaszczyznaWyboczenia, PlaszczyznaWyboczenia];
+  };
+
+  const [mi1, mi2] = d.mi;
+  const plaszczyzny: Wyboczenie['plaszczyzny'] = p.Ixy === 0 ? [plaszczyzna('y', p.Ix, mi1), plaszczyzna('z', p.Iy, mi2)] : [plaszczyzna('1', glowne.I1, mi1), plaszczyzna('2', glowne.I2, mi2)];
   const decyduje = plaszczyzny[1].lambda > plaszczyzny[0].lambda ? 1 : 0;
   const { lambda } = plaszczyzny[decyduje];
   const lambdaGr = smukloscGraniczna(d.E, d.RH);

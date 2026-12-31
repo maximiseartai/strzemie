@@ -41,7 +41,7 @@ for (const { karta, rysunki } of ELEMENTY) {
       expect(new Set((await kartki(page)).map((k) => `${k.szerokosc}x${k.wysokosc}`))).toEqual(new Set([rozmiar]));
     }
 
-    const [plik] = await Promise.all([page.waitForEvent('download'), okno(page).getByRole('button', { name: 'Pobierz DXF' }).click()]);
+    const [plik] = await Promise.all([page.waitForEvent('download'), okno(page).getByRole('button', { name: 'DXF, pobierz plik' }).click()]);
     const dxf = await readFile((await plik.path()), 'utf8');
     expect(dxf).toContain('AC1009');
     expect(dxf).toContain(`Wykaz stali: `);
@@ -75,7 +75,7 @@ test('płyta w skali, w której nie mieści się na kartce, idzie w częściach,
 test('słup sam: wysokość rygla i pręty na wyższe piętro zmieniają długość pręta', async ({ page }) => {
   await otworzElement(page, 'Słup');
   await doDruku(page, 'Rysunek zbrojenia');
-  const dlugosc = async (): Promise<number> => Number((await okno(page).getByRole('row').nth(2).getByRole('cell').nth(3).innerText()).replace(/\s/g, ''));
+  const dlugosc = async (): Promise<number> => Number((await okno(page).getByRole('table', { name: 'Wykaz stali' }).getByRole('row').nth(2).getByRole('cell').nth(3).innerText()).replace(/\s/g, ''));
   const brakRygla = okno(page).getByText('Program nie wie, jaki rygiel stoi na słupie');
   await expect(brakRygla).toBeVisible();
   const bezRygla = await dlugosc();
