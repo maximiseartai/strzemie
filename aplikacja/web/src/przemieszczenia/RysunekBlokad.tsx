@@ -7,9 +7,7 @@ import { flushSync } from 'react-dom';
 import type { Uklad } from '@strzemie/uklady';
 import { kierunekPodpory, przyczynaObciazenia, reakcjeBlokad, rownaniaPrzemieszczen, stanPrzy, type MetodaPrzemieszczen } from '@strzemie/metody';
 import { grot, luk } from '../schemat/ksztalty.ts';
-import { TELEFON } from '../stan/widok.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
-import { useZapytanie } from '../ui/kursor.tsx';
 import { dana, zJednostka } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { jestBelka, Plotno } from './Plotno.tsx';
@@ -43,9 +41,8 @@ export function RysunekBlokad({ podstawa, metoda: m, z, najwyzej }: { podstawa: 
   const { uklad, przyczyny } = podstawa;
   const mnoznik = usePrzemieszczenia((s) => s.powiekszenie);
   const belka = jestBelka(uklad);
-  const telefon = useZapytanie(TELEFON);
-  const boki = telefon ? 62 : belka ? 90 : 150;
-  const margines = { gora: (telefon ? 144 : 96) + wysokoscPieter(uklad), prawo: telefon || belka ? boki : 190, dol: belka ? 140 : 78, lewo: boki };
+  const boki = belka ? 90 : 150;
+  const margines = { gora: (96) + wysokoscPieter(uklad), prawo: belka ? boki : 190, dol: belka ? 140 : 78, lewo: boki };
   const cel = useMemo(() => rownaniaPrzemieszczen(m, przyczyny).z, [m, przyczyny]);
   const [naStart, naKoncu] = useMemo(() => [stanPrzy(m, przyczyny, cel.map(() => 0)), stanPrzy(m, przyczyny, cel)], [m, przyczyny, cel]);
   const teraz = useMemo(() => stanPrzy(m, przyczyny, z), [m, przyczyny, z]);
@@ -69,7 +66,7 @@ export function RysunekBlokad({ podstawa, metoda: m, z, najwyzej }: { podstawa: 
             <Obciazenia uklad={uklad} rzut={rzut} zapis={dana} pokaz={(o) => przyczyny.includes(przyczynaObciazenia(o))} />
             <Odksztalcona wynik={teraz.wynik} stan={teraz.stan} rzut={rzut} powiekszenie={razy} />
             <PodpisyPretow podstawa={podstawa} rzut={rzut} /><Nazwy uklad={uklad} rzut={rzut} />
-            <Wymiary {...(telefon ? { bezWysokosci: true } : {})} uklad={uklad} rzut={rzut} odstep={{ dol: belka ? 128 : 62, prawo: telefon ? 34 : 158 }} zapis={dana} />
+            <Wymiary {...({})} uklad={uklad} rzut={rzut} odstep={{ dol: belka ? 128 : 62, prawo: 158 }} zapis={dana} />
             {m.niewiadome.map((_, i) => (
               <Blokada key={i} {...{ i, m, z, rzut, szer }} R={R[i]!} czesc={czesci[i]!} zNapisem={m.niewiadome.length <= Z_NAPISAMI || i === najwieksza} powiekszenie={razy} przesuniecie={przesuniecieWezla(teraz.stan, m.podstawowy.model.numerWezla.get(m.niewiadome[i]!.wezel)!, rzut, razy)} />
             ))}

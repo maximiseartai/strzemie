@@ -31,10 +31,10 @@ import { zapisKrotko } from '@strzemie/silnik/zapis';
 
 export interface Zaslonieta { zaslonieteLewo: number; zaslonietePrawo: number; zaslonietyDol: number; krawedzWReku: boolean }
 
-/** Na telefonie legenda zajmuje całą szerokość, więc rysunek kończy się nad nią, px. */
+/** Legenda ma własny wiersz, więc rysunek kończy się nad nią, px. */
 const LEGENDA = 44;
 
-export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boolean }) {
+export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }) {
   const p = usePowierzchnia((s) => s.powierzchnia)!;
   const { wynik, dobry, podpowiedz } = useWynik();
   const k = useKamera();
@@ -49,21 +49,21 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   useLayoutEffect(() => {
     const el = ref.current!;
     const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }), jednymPalcem: () => (ekran().narzedzie ? 'przesuniecie' : 'obrot') });
-    podlaczEkran({ element: el, telefon, poGescie: () => odswiezObraz(false) });
+    podlaczEkran({ element: el, waski, poGescie: () => odswiezObraz(false) });
     return () => {
       odlacz();
       podlaczEkran(null);
     };
-  }, [telefon]);
+  }, [waski]);
 
   const dolRysunku = zaslonietyDol + (zLegenda ? LEGENDA : 0);
   // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
   const gotowy = useRef(false);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, telefon, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, waski, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, dolRysunku]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, waski, dolRysunku]);
 
   useLayoutEffect(() => rysujNaObrazie(narzedzie === 'obrys' ? 1 : null), [narzedzie === 'obrys']);
   useLayoutEffect(() => odswiezObraz(ciagnie !== null || pioro.length > 0), [p, ciagnie, pioro.length > 0]);
@@ -75,7 +75,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   const wysokosc = useMemo(() => ugiecieNaObrazie(), [w, skala, pokaz]);
   // Na kratownicy odległości okna mieszałyby się z siłami w prętach. Stoją w pasku, a na rysunek wracają, gdy ktoś je zmienia.
   const pokazany = zaznaczone?.co === 'otwor' && (pokaz !== 'kratownica' || ciagnie === 'otwor') ? zaznaczone.id : null;
-  const r = useMemo(() => rozmiesc(p, k, telefon, pokazany, wysokosc), [p, k, telefon, pokazany, wysokosc]);
+  const r = useMemo(() => rozmiesc(p, k, waski, pokazany, wysokosc), [p, k, waski, pokazany, wysokosc]);
   const kratownica = useMemo(() => {
     if (pokaz !== 'kratownica' || w?.praca !== 'tarcza') return null;
     const q = kratownicaNaEkranie(p);
@@ -91,13 +91,13 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
       {...GESTY}
       onDoubleClick={() => { if (ekran().narzedzie === null && ekran().wskazane === null) pokazCalosc(); }}
     >
-      <Tlo p={p} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} telefon={telefon} />
+      <Tlo p={p} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} waski={waski} />
       {szer > 0 ? <Bryly p={p} w={w} szer={szer} wys={wys} /> : null}
-      {szer > 0 ? <Nakladka p={p} k={k} E={E} wysokosc={wysokosc} r={r} w={w} kratownica={kratownica} stoi={stoi} telefon={telefon} szer={szer} wys={wys} /> : null}
+      {szer > 0 ? <Nakladka p={p} k={k} E={E} wysokosc={wysokosc} r={r} w={w} kratownica={kratownica} stoi={stoi} waski={waski} szer={szer} wys={wys} /> : null}
       <PoleWpisu />
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={narzedzie === 'obrys' ? plaszczyznaKsztaltu(p.praca).os : null} telefon={telefon} lewo={zaslonieteLewo} dol={dolRysunku} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={narzedzie === 'obrys' ? plaszczyznaKsztaltu(p.praca).os : null} maly={waski} lewo={zaslonieteLewo} dol={dolRysunku} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>{p.praca === 'tarcza' ? 'Cała ściana' : 'Cała płyta'}</Przycisk></div>}
-      {w && stoi && zLegenda ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow p={p} w={w} telefon={telefon} /></div> : null}
+      {w && stoi && zLegenda ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow p={p} w={w} waski={waski} /></div> : null}
     </div>
   );
 }
@@ -182,7 +182,7 @@ function Bryly({ p, w, szer, wys }: { p: Powierzchnia; w: Policzone | null; szer
 const SCISKANIE = ['var(--tlo)', 'color-mix(in oklab, var(--sciskanie) 15%, var(--tlo))', 'color-mix(in oklab, var(--sciskanie) 50%, var(--tlo))'] as const;
 const ROZCIAGANIE = ['var(--tlo)', 'color-mix(in oklab, var(--rozciaganie) 15%, var(--tlo))', 'color-mix(in oklab, var(--rozciaganie) 50%, var(--tlo))'] as const;
 
-function LegendaKolorow({ p, w, telefon }: { p: Powierzchnia; w: Policzone; telefon: boolean }) {
+function LegendaKolorow({ p, w, waski }: { p: Powierzchnia; w: Policzone; waski: boolean }) {
   const { pokaz, kierunek, mapa, kursor, skala } = useEkran();
   const k = useKamera();
   const kolory = useMemo(() => barwione(w, pokaz, kierunek, mapa), [w, pokaz, kierunek, mapa]);
@@ -190,7 +190,7 @@ function LegendaKolorow({ p, w, telefon }: { p: Powierzchnia; w: Policzone; tele
   const m = kursor && zEkranu(p, k, [kursor[0], kursor[1]]);
   const znacznik = m ? wPunkcie(w, m, pokaz, kierunek, mapa) : null;
   const powiekszone = w.praca === 'plyta' && pokaz === 'ugiecie' && skala > 1 && Math.max(najwiekszeUgiecie(w).dol, najwiekszeUgiecie(w).gora) > 1e-6;
-  const nazwa = telefon ? kolory.skala.tytul : powiekszone ? `${kolory.skala.tytul}, na obrazie ×${zapisKrotko(skala, 3)}` : kolory.skala.tytul;
+  const nazwa = waski ? kolory.skala.tytul : powiekszone ? `${kolory.skala.tytul}, na obrazie ×${zapisKrotko(skala, 3)}` : kolory.skala.tytul;
   const barwy = w.praca === 'plyta' ? RAMPA : mapa === 'sigma1' ? ROZCIAGANIE : SCISKANIE;
   return <Legenda nazwa={nazwa} skala={{ ...kolory.skala, kolory: barwy, slowoDol: null, slowoGora: null, dol: 0, gora: kolory.naj, ponad: '' }} znacznik={znacznik} przekracza={false} onKlik={() => pokazPanel('widok')} />;
 }

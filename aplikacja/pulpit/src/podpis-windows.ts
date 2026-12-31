@@ -11,7 +11,8 @@ const ZAPYTANIE = `
   [Console]::OutputEncoding = [Text.Encoding]::UTF8
   $podpis = Get-AuthenticodeSignature -LiteralPath $env:STRZEMIE_PLIK
   $kto = $podpis.SignerCertificate
-  @{ stan = [string]$podpis.Status; wydawca = $(if ($kto) { $kto.GetNameInfo('SimpleName', $false) } else { '' }) } | ConvertTo-Json -Compress
+  [string]$podpis.Status
+  if ($kto) { $kto.GetNameInfo('SimpleName', $false) }
 `;
 
 const NAJDLUZEJ_MS = 60_000;
@@ -27,9 +28,9 @@ async function podpisWedlugWindowsa(plik: string): Promise<Podpis> {
     windowsHide: true,
   });
 
-  const podpis: Podpis = JSON.parse(stdout);
+  const [stan = '', wydawca = ''] = stdout.split(/\r?\n/u);
 
-  return podpis;
+  return { stan, wydawca };
 }
 
 export async function dlaczegoOdrzucic(wydawcy: readonly string[], plik: string, sprawdz: (plik: string) => Promise<Podpis> = podpisWedlugWindowsa): Promise<string | null> {

@@ -27,8 +27,8 @@ function porownaj(co: Wielkosc, gdzie: string, silnik: number, odniesienie: numb
   if (odchylka > w.naj) [w.naj, w.gdzie] = [odchylka, `${gdzie}: ${silnik} wobec ${odniesienie}`];
 }
 
-const czytaj = <T>(plik: string): T => JSON.parse(readFileSync(new URL(`./odniesienie/${plik}`, import.meta.url), 'utf8')) as T;
-const { stropy } = czytaj<{ stropy: Strop[] }>('strop.json');
+const tresc = (plik: string): string => readFileSync(new URL(`./odniesienie/${plik}`, import.meta.url), 'utf8');
+const { stropy }: { stropy: Strop[] } = JSON.parse(tresc('strop.json'));
 interface Otulina {
   id: string; element: 'plyta' | 'belka' | 'slup'; ekspozycja: KlasaEkspozycji; beton: KlasaBetonu; lata: 50 | 100; kruszywo: number; odchylka: number; pret: number; strzemie: number; klasa: KlasaTablicy; przesel: number; bok: number; pretow: number;
   wynik: { trwalosc: number; otulina: number; os: number | null };
@@ -37,7 +37,7 @@ interface Plastyczna {
   id: string; przesla: number[]; szerokosci: number[]; grubosc: number; g: number; zmienne: [IdOddzialywania, number][]; srednica: number; rozstaw: number;
   wynik: { p: number; przesla: number[]; podpory: number[]; najmniejsze: (number | null)[]; obwiednia: [x: number, min: number, max: number][]; wolno: boolean };
 }
-const { stropy: odniesienia, otuliny, plastyczne } = czytaj<{ stropy: Record<string, Record<Droga, Odniesienie>>; otuliny: Otulina[]; plastyczne: Plastyczna[] }>('opis-stropu.json');
+const { stropy: odniesienia, otuliny, plastyczne }: { stropy: Record<string, Record<Droga, Odniesienie>>; otuliny: Otulina[]; plastyczne: Plastyczna[] } = JSON.parse(tresc('opis-stropu.json'));
 
 for (const q of plastyczne) {
   const osie = q.przesla.reduce<number[]>((x, l) => [...x, x.at(-1)! + l], [0]);
@@ -55,7 +55,7 @@ for (const q of plastyczne) {
   porownaj('momenty po wyrównaniu', `${q.id} p`, m.p, q.wynik.p);
   q.wynik.przesla.forEach((M, i) => porownaj('momenty po wyrównaniu', `${q.id} przęsło ${i + 1}`, m.przesla[i]!.M, M));
   q.wynik.podpory.forEach((M, i) => porownaj('momenty po wyrównaniu', `${q.id} podpora ${i + 1}`, m.podpory[i]!.M, M));
-  q.wynik.najmniejsze.forEach((M, i) => { if (M !== null) porownaj('najmniejszy moment w przęśle', `${q.id} przęsło ${i + 1}`, m.przesla[i]!.Mmin ?? NaN, M, q.wynik.przesla[i]!); });
+  q.wynik.najmniejsze.forEach((M, i) => { if (M !== null) porownaj('najmniejszy moment w przęśle', `${q.id} przęsło ${i + 1}`, m.przesla[i]!.Mmin ?? NaN, M, q.wynik.przesla[i]); });
   if (!q.wynik.wolno) continue;
   const najwiekszy = Math.max(...q.wynik.podpory);
   for (const [gdzie, min, max] of q.wynik.obwiednia) {

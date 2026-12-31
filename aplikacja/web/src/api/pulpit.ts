@@ -12,8 +12,6 @@ import { wydruk } from '../stan/wydruk.ts';
 
 const pulpit = (globalThis as { pulpit?: Pulpit }).pulpit;
 
-export const W_PULPICIE = pulpit !== undefined;
-
 /** Notka, rozrysowanie prętów i kartki z zadaniem. Tylko te ekrany mają kartki do druku. */
 const saKartki = (): boolean => document.querySelector('[role="dialog"] [role="region"][aria-label^="Podgląd"]') !== null;
 
@@ -43,6 +41,7 @@ export function sluchajPulpitu(otworzNotke: () => void): void {
     cofnij: () => wHistorii('cofnij'),
     ponow: () => wHistorii('ponow'),
     dokladnosc: () => useWidok.setState({ strona: 'sprawdzenie' }),
+    agent: () => useWidok.setState({ strona: 'agent' }),
   };
   pulpit?.sluchaj((w) => {
     if ('polecenie' in w) POLECENIA[w.polecenie]();

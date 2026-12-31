@@ -131,12 +131,6 @@
 .dymek > div {
   display: grid;
 }
-
-@media (pointer: coarse) {
-  .granica {
-    --pole: 44px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .granica {
     transition: none;

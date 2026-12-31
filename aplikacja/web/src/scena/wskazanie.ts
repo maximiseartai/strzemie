@@ -181,6 +181,12 @@ export function naEkran(p: Vector3, kamera: PerspectiveCamera, szer: number, wys
   return wynik.set(((q.x + 1) / 2) * szer, ((1 - q.y) / 2) * wys);
 }
 
+export function punktNaObrazie(p: Vector3, kamera: PerspectiveCamera, szer: number, wys: number) {
+  const { x, y } = naEkran(p, kamera, szer, wys);
+
+  return { x, y };
+}
+
 const odOdcinka = (p: Vector2, a: Vector2, b: Vector2): number => {
   const ab = b.clone().sub(a);
   const t = Math.min(Math.max(p.clone().sub(a).dot(ab) / Math.max(ab.lengthSq(), 1e-9), 0), 1);

@@ -33,8 +33,10 @@ const ROZDZIAL: Readonly<Record<RodzajSprawdzeniaStopy, RozdzialStopy['id']>> = 
   zginanieStopy: 'zginanie', minimumStopy: 'zginanie', rozstawStopy: 'zginanie', odstepStopy: 'zginanie', otulinaStopy: 'zginanie', srednicaStopy: 'zginanie',
 };
 
-const ROZDZIALY: ReadonlySet<string> = new Set(Object.values(ROZDZIAL));
+const ROZDZIALY = {
+  dane: true, obciazenia: true, naprezenia: true, grunt: true, warstwy: true, osiadanie: true, przesuw: true, zginanie: true, zakotwienie: true, przebicie: true, scinanie: true,
+} as const satisfies Record<RozdzialStopy['id'], true>;
 
-const jestRozdzialem = (id: string): id is RozdzialStopy['id'] => ROZDZIALY.has(id);
+const jestRozdzialem = (id: string): id is RozdzialStopy['id'] => id in ROZDZIALY;
 
 export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => (jestRozdzialem(id) ? id : ROZDZIAL[rodzajSprawdzenia(id)]);

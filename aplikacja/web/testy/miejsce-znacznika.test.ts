@@ -9,14 +9,14 @@ import { PISMO, PISMO_TRESCI, poleNachodzi, szerokoscTekstu, type PoleTekstu } f
 import { slup, Z_WYKRESEM, ZE_STALYMI_NAPISAMI, type Ekran, type GotowyRysunek } from './gotowe-rysunki.ts';
 
 const EKRANY = {
-  '390': { szer: 390, wys: 430, lewo: 0, prawo: 0, dol: 0, telefon: true },
-  '390 nad danymi': { szer: 390, wys: 340, lewo: 0, prawo: 0, dol: 0, telefon: true },
-  '820': { szer: 820, wys: 750, lewo: 320, prawo: 0, dol: 0, telefon: false },
-  '820 niskie': { szer: 820, wys: 500, lewo: 320, prawo: 0, dol: 0, telefon: false },
-  '820 z paskiem': { szer: 820, wys: 750, lewo: 320, prawo: 0, dol: 320, telefon: false },
-  '1280 niskie': { szer: 1280, wys: 592, lewo: 320, prawo: 0, dol: 0, telefon: false },
-  '1440': { szer: 1440, wys: 850, lewo: 320, prawo: 0, dol: 0, telefon: false },
-  '1440 z paskiem': { szer: 1440, wys: 850, lewo: 320, prawo: 360, dol: 0, telefon: false },
+  '638': { szer: 638, wys: 558, lewo: 280, prawo: 0, dol: 0, waski: true },
+  '766': { szer: 766, wys: 702, lewo: 286, prawo: 0, dol: 0, waski: true },
+  '820': { szer: 820, wys: 750, lewo: 320, prawo: 0, dol: 0, waski: false },
+  '820 niskie': { szer: 820, wys: 500, lewo: 320, prawo: 0, dol: 0, waski: false },
+  '820 z paskiem': { szer: 820, wys: 750, lewo: 320, prawo: 0, dol: 320, waski: false },
+  '1280 niskie': { szer: 1280, wys: 592, lewo: 320, prawo: 0, dol: 0, waski: false },
+  '1440': { szer: 1440, wys: 850, lewo: 320, prawo: 0, dol: 0, waski: false },
+  '1440 z paskiem': { szer: 1440, wys: 850, lewo: 320, prawo: 360, dol: 0, waski: false },
 } as const satisfies Record<string, Ekran>;
 
 type NazwaEkranu = keyof typeof EKRANY;
@@ -59,7 +59,7 @@ function wSpoczynku(rysunek: GotowyRysunek, ekran: Ekran, katy: Katy, pismo: num
   const rzecz = rysunek.rzecz(okno);
   const kadr = kadrCalosci(rzecz, okno, katy, rzecz.podpisy?.(okno, katy) ?? null);
   const k = kameraKadru(katy, kadr);
-  const znacznik = poleZnacznika(okno, { telefon: okno.telefon, nadDolemRysunku: rysunek.znacznikNadDolem(okno.telefon) });
+  const znacznik = poleZnacznika(okno, rysunek.znacznik(okno.waski));
   const wszystkie = napisy(renderToStaticMarkup(rysunek.nakladka(k, okno)), pismo);
 
   return { ile: wszystkie.length, pod: wszystkie.filter((napis) => poleNachodzi(napis, znacznik)).map((napis) => napis.tekst.trim()) };
@@ -84,7 +84,7 @@ describe('znacznik osi ma swoje miejsce', () => {
   });
 
   it.each([0, 40, -40])('słup z momentem %i kNm w podstawie: mimośród stoi obok znacznika', (moment) => {
-    expect(napisyPodZnacznikiem(slup(moment), ['390', '820', '1440', '1440 z paskiem'], PISMO_TRESCI)).toEqual([]);
+    expect(napisyPodZnacznikiem(slup(moment), ['638', '766', '820', '1440', '1440 z paskiem'], PISMO_TRESCI)).toEqual([]);
   });
 });
 
@@ -136,9 +136,9 @@ describe('kod zna rozmiar znacznika z arkusza', () => {
     return REM * rem;
   };
 
-  it('tarcza, przycisk na telefonie, odstęp od brzegu i przycisk „Z ukosa”', () => {
+  it('tarcza, mały przycisk, odstęp od brzegu i przycisk „Z ukosa”', () => {
     expect([px('znacznik', 'width'), px('znacznik', 'height')]).toEqual([WYMIARY_ZNACZNIKA.duzy.pole, WYMIARY_ZNACZNIKA.duzy.pole]);
-    expect([px('przycisk', 'width'), px('przycisk', 'height')]).toEqual([WYMIARY_ZNACZNIKA.telefon.pole, WYMIARY_ZNACZNIKA.telefon.pole]);
+    expect([px('przycisk', 'width'), px('przycisk', 'height')]).toEqual([WYMIARY_ZNACZNIKA.maly.pole, WYMIARY_ZNACZNIKA.maly.pole]);
     expect(px('miejsce', 'padding')).toBe(OD_BRZEGU_PX);
     expect({ prawo: px('zUkosa', 'right'), dol: px('zUkosa', 'bottom') }).toEqual(PRZYCISK_Z_UKOSA_WYSTAJE_PX);
   });

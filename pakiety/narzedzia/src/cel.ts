@@ -16,7 +16,7 @@ import { edytorPowierzchni } from './rodzaje/powierzchnia.ts';
 import { edytorSlupa } from './rodzaje/slup.ts';
 import { edytorStopy } from './rodzaje/stopa.ts';
 import { edytorElementu, edytorStropu, elementStropu } from './rodzaje/strop.ts';
-import type { Belka, Czesc, Edytor, Statecznosc } from './rodzaje/typ.ts';
+import { dodana, type Belka, type Czesc, type Edytor, type IdCzesci, type Statecznosc } from './rodzaje/typ.ts';
 import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from './rodzaje/schematy.ts';
 import { edytorUkladu, rachunekPreta, zZelbetu } from './rodzaje/uklad.ts';
 import { czemuPusto } from './pusty.ts';
@@ -68,7 +68,7 @@ export interface Cel {
   sily(x: number | undefined): Liczba[] | null;
   statecznosc(): Statecznosc;
   ustaw(gdzie: string, wartosc: Json): Tresc;
-  dodaj(rodzaj: string, dane: PolaJson): { tresc: Tresc; id: string };
+  dodaj(rodzaj: string, dane: PolaJson): { tresc: Tresc; id: IdCzesci };
   usun(id: string): Tresc;
   popraw(nr: number): Tresc;
   pola(): PolaJson;
@@ -105,16 +105,10 @@ const edytorRygla = (id: string): Edytor<Uklad> => {
     },
     dodaj: (u, rodzaj, dane) => {
       if (rodzaj === 'podpora' || rodzaj === 'przegub') throw new BladNarzedzia(zdanie`Podpory i przeguby rygla należą do ramy: dodaj je bez pola element.`);
-      let nowe = '';
+      const r = rygielRamy(u, id);
+      const s = edytorBelki.dodaj(r.poczatek, rodzaj, dane);
 
-      const d = zmien(u, (p) => {
-        const s = edytorBelki.dodaj(p, rodzaj, dane);
-        nowe = s.id;
-
-        return s.d;
-      });
-
-      return { d, id: nowe };
+      return dodana(r.doUkladu(s.d), s.id);
     },
     usun: (u, czesc) => zmien(u, (p) => edytorBelki.usun(p, czesc)),
     popraw: (u, nr) => zmien(u, (p) => poprawBelke(p, analiza(u).wynik, nr)),

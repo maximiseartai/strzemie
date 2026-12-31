@@ -447,21 +447,20 @@ export async function usunZListy(wpis: WpisListy): Promise<boolean> {
 
 const KLUCZ = 'strzemie.roboczy';
 
-/** Karta pamięta własną kopię, żeby odświeżenie nie pokazało pracy z drugiego okna. Po zamknięciu karty zostaje kopia wspólna. null = nikt tu jeszcze nie był. */
-function odczytajKopie(): string | null {
-  try {
-    return sessionStorage.getItem(KLUCZ) ?? localStorage.getItem(KLUCZ);
-  } catch {
-    // Przeglądarka bez pamięci nie wie, czy ktoś już tu był. Zaczyna od belki, zamiast pytać przy każdym odświeżeniu.
-    return 'null';
-  }
+interface KopiaOkna {
+  readonly zapis: string | null;
+  readonly odswiezona: boolean;
 }
 
-function toOdswiezenieKarty(): boolean {
+/** Karta pamięta własną kopię, żeby odświeżenie nie pokazało pracy z drugiego okna. Po zamknięciu karty zostaje kopia wspólna. null = nikt tu jeszcze nie był. */
+function odczytajKopie(): KopiaOkna {
   try {
-    return sessionStorage.getItem(KLUCZ) !== null;
+    const wKarcie = sessionStorage.getItem(KLUCZ);
+
+    return { zapis: wKarcie ?? localStorage.getItem(KLUCZ), odswiezona: wKarcie !== null };
   } catch {
-    return false;
+    // Przeglądarka bez pamięci nie wie, czy ktoś już tu był. Zaczyna od belki, zamiast pytać przy każdym odświeżeniu.
+    return { zapis: 'null', odswiezona: false };
   }
 }
 
@@ -496,8 +495,7 @@ async function otworzNowszaZListy({ id, rewizja }: Zrodlo): Promise<void> {
 /** Odtwarza pracę sprzed odświeżenia i od tej chwili zapisuje każdą zmianę. Wywoływane raz, przy starcie. */
 export function uruchomZapis(): void {
   try {
-    const odswiezona = toOdswiezenieKarty();
-    const zapis = odczytajKopie();
+    const { zapis, odswiezona } = odczytajKopie();
     // Kto przyszedł z linkiem, wie, co chce zobaczyć.
     if (zapis === null && location.hash.length < 2) useWidok.setState({ strona: 'nowa' });
     const kopia = JSON.parse(zapis ?? 'null') as { projekt?: Json; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean; praca?: Json } | null;

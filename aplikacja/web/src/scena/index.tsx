@@ -7,9 +7,8 @@ import { useAnaliza, useDwaKierunki, usePrzekroj, useXPrzekroju } from '../stan/
 import { katObciazenia, maKierunek, ugiecieWypadkowe, zKatem } from '@strzemie/edycja/kierunki';
 import { chwilePekania } from '../stan/pokaz.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
-import { otworzElement, otworzPrzekroj, pokazPanel, TELEFON, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
+import { otworzElement, otworzPrzekroj, pokazPanel, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
 import { odpowiedzNaPytanie, useZniszczenie, zdanieChwili, zgadnij } from '../stan/zniszczenie.ts';
-import { useZapytanie } from '../ui/kursor.tsx';
 import { reakcjePodpor, stanReakcji } from '../wykresy/reakcje.ts';
 import { Bryla } from './Bryla.tsx';
 import type { IdWidoku } from './kadr.ts';
@@ -32,6 +31,11 @@ interface PropsSceny {
   onGotowa?: () => void;
 }
 
+const klik = (z: Zaznaczenie | null) => {
+  if (z) otworzElement(z);
+  else zaznacz(z);
+};
+
 export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyDol, krawedzWReku = false, onGotowa }: PropsSceny) {
   const wynik = useAnaliza();
   const projekt = useProjekt((s) => s.projekt);
@@ -45,7 +49,6 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
   const pytanie = useWidok((s) => s.pytanie);
   const { zbadana, wybor, pokaz: pekajaca } = useZniszczenie();
-  const telefon = useZapytanie(TELEFON);
   const powiekszone = useWidok((s) => s.powiekszone);
   const patrz = useWidok((s) => s.patrz);
 
@@ -98,11 +101,6 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
     return true;
   });
 
-  // Na telefonie pręt jest cieńszy niż palec. Dotknięcie belki otwiera więc przekrój, a dopiero w nim wybiera się pręt.
-  const klik = (z: Zaznaczenie | null) => {
-    if (z && !(telefon && (z.rodzaj === 'prety' || z.rodzaj === 'strzemiona'))) otworzElement(z);
-    else zaznacz(z);
-  };
   const wybierz = (x: number | null, koniec: boolean) => {
     if (koniec) odpowiedzNaPytanie(x);
     else if (x !== null) useWidok.setState({ pytanie: { x } });

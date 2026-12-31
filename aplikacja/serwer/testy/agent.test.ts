@@ -7,7 +7,8 @@ import { StreamableHTTPClientTransport as HttpV1 } from '@modelcontextprotocol/s
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { INSTRUKCJA, NARZEDZIA } from '@strzemie/narzedzia';
 import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
-import { sciezkaPlikuAgenta } from '../src/agent/plik.ts';
+import { PULS_CO_MS } from '../src/agent/index.ts';
+import { ostatniPort, sciezkaPlikuAgenta } from '../src/agent/plik.ts';
 import { otworzMagazyn } from '../src/baza.ts';
 import { uruchomSerwer } from '../src/serwer.ts';
 import { WERSJA_PROGRAMU } from '../src/wersja.ts';
@@ -154,7 +155,7 @@ describe('dwa programy na starym protokole naraz', () => {
 
     const polacz = async (name: string) => {
       const k = new KlientV1({ name, version: '1' });
-      await k.connect(new HttpV1(new URL(`${p.adres}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${p.plik().token}` } } }) as never);
+      await k.connect(new HttpV1(new URL(`${p.adres}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${p.plik().token}` } } }));
 
       return k;
     };
@@ -216,14 +217,56 @@ describe('włącznik i token', () => {
     await p.zamknij();
     posprzataj(p);
   });
-  it('po ponownym uruchomieniu programu token jest ten sam', async () => {
+  it('po ponownym uruchomieniu na tym samym porcie token jest ten sam', async () => {
     const p = await wlaczony();
     const { token } = p.plik();
     await p.zamknij();
-    const drugi = await program(undefined, p.katalog);
-    expect(drugi.plik()).toMatchObject({ token, adres: drugi.adres });
+    const drugi = await program(undefined, p.katalog, undefined, Number(new URL(p.adres).port));
+    expect(drugi.plik()).toMatchObject({ token, adres: p.adres });
     await drugi.zamknij();
     posprzataj(drugi);
+  });
+});
+
+describe('aplikacja na komputer', () => {
+  it('link prowadzi do programu, także gdy jest zamknięty, a port z ostatniego razu zostaje zapisany', async () => {
+    const p = await program(undefined, undefined, 'strzemie://app');
+    await p.strona('/', { wlaczony: true });
+    const { okno } = await udawaneOkno(p);
+    const k = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p);
+    expect((await wolaj(k, 'oddaj', { format: 'link' })).dane.link).toMatch(/^strzemie:\/\/app\/#belka=/);
+    expect(okno.tresc()).toEqual(projektStartowy());
+    await k.close();
+    const port = Number(new URL(p.adres).port);
+    await p.zamknij();
+    expect(p.plik()).toMatchObject({ adres: null, port });
+    expect(ostatniPort(p.katalog)).toBe(port);
+    const poZamknieciu = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p);
+    const { dane: { wersja } } = await wolaj(poZamknieciu, 'stan');
+    const nowy = await wolaj(poZamknieciu, 'dokument', { wersja, zrob: { co: 'nowy', rodzaj: 'belka' } });
+    const { dane } = await wolaj(poZamknieciu, 'oddaj', { wersja: nowy.dane.wersja, format: 'link' });
+    expect(dane.link).toMatch(/^strzemie:\/\/app\/#belka=/);
+    expect(dane.uwagi.join(' ')).not.toContain('npm start');
+    await poZamknieciu.close();
+    posprzataj(p);
+  });
+  it('co minutę coś idzie do okna, bo pośrednik zrywa połączenie, w którym długo nic się nie dzieje', async () => {
+    const p = await wlaczony();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
+    try {
+      const { klucz } = await p.strona<{ klucz: string }>('/okna', { nazwa: 'Belka' });
+      const koniec = new AbortController();
+      const czytnik = (await fetch(`${p.adres}/api/agent/okna/${klucz}/zdarzenia`, { signal: koniec.signal })).body!.pipeThrough(new TextDecoderStream()).getReader();
+      vi.advanceTimersByTime(PULS_CO_MS);
+      expect((await czytnik.read()).value).toBe(':\n\n');
+      koniec.abort();
+    } finally {
+      vi.useRealTimers();
+    }
+
+    await p.zamknij();
+    posprzataj(p);
   });
 });
 

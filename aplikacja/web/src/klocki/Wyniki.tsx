@@ -30,7 +30,7 @@ export function useSkrecanie(p: PrzekrojKlockow | null): SkrecanieKlockow | null
     const czeka = setTimeout(() => ustaw({ p, s: skrecanieKlockow(p) }), 200);
     return () => clearTimeout(czeka);
   }, [p, ciagniety]);
-  return wynik?.p === p ? wynik!.s : null;
+  return wynik?.p === p ? wynik.s : null;
 }
 
 export function wierszeWynikow(p: PrzekrojKlockow, skrecanie: SkrecanieKlockow | null): Wiersz[] {

@@ -1,20 +1,56 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { NumberField } from '@base-ui/react/number-field';
 import { ArrowRight, Calculator, Check, CircleQuestionMark } from 'lucide-react';
-import { ocen, opcje, wlasciwyNr, type Liczba, type Ocena, type OdpowiedzStudenta, type Pytanie } from '@strzemie/obrona';
+import { ocen, opcje, wlasciwyNr, type LiczbaZMiejscem, type Ocena, type OdpowiedzStudenta, type Pytanie, type Skladnik, type Zmiana } from '@strzemie/obrona';
 import type { Uklad } from '@strzemie/uklady';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { zapiszWynik } from '../obliczenia/zapis.ts';
 import { POLE, Przycisk, Przyciski } from '../ui/index.tsx';
 import { pokazWObliczeniach } from './otworz.ts';
+import { zWielkiej } from './slowa.ts';
 import { Rysunki } from './Rysunki.tsx';
 import css from './obrona.module.css';
 
 const WYNIK = { dobrze: 'Dobrze', blisko: 'Blisko', zle: 'Źle' } as const satisfies Record<Exclude<Ocena['wynik'], 'nieWiem'>, string>;
 
-function Krok({ liczba: { krok } }: { liczba: Liczba }) {
-  if (krok.wzor === '') return null;
+const nazwyWierszy = ({ warianty }: Zmiana): string[] => ['Teraz', ...warianty.map((q) => zWielkiej(q.nazwa.tekst))];
+
+function JedenWzor({ zmiana, skladnik }: { zmiana: Zmiana; skladnik: Skladnik }) {
+  const { wzor, symbol } = skladnik[0].krok;
+
+  return (
+    <div className={css.krok}>
+      <Wzor tex={wzor.includes('=') ? wzor : `${symbol} = ${wzor}`} className={css.wzor} />
+      <dl className={css.porownanie}>
+        {nazwyWierszy(zmiana).map((nazwa, i) => {
+          const { krok } = skladnik[i]!;
+
+          return <div key={nazwa}><dt>{nazwa}</dt><dd><Wzor tex={`${krok.podstawienie} =`} /> <strong>{zapiszWynik(krok.wynik, krok.jednostka)}</strong></dd></div>;
+        })}
+      </dl>
+    </div>
+  );
+}
+
+function Skladniki({ zmiana }: { zmiana: Zmiana }) {
+  return (
+    <table className={css.skladniki}>
+      <thead><tr><td />{zmiana.skladniki.map(([{ krok }]) => <th key={krok.symbol} scope="col"><Wzor tex={krok.symbol} /></th>)}</tr></thead>
+      <tbody>
+        {nazwyWierszy(zmiana).map((nazwa, i) => (
+          <tr key={nazwa}>
+            <th scope="row">{nazwa}</th>
+            {zmiana.skladniki.map((s) => <td key={s[0].krok.symbol}>{s[i]!.tekst}{i === 0 ? null : <span className={css.zrodlo}> {s[i]!.wzgledem(s[0])}</span>}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Krok({ liczba: { krok } }: { liczba: LiczbaZMiejscem }) {
+  if (!krok || krok.wzor === '') return null;
 
   return (
     <div className={css.krok}>
@@ -31,7 +67,7 @@ function Wyjasnienie({ p, ocena }: { p: Pytanie; ocena: Ocena }) {
       {ocena.wynik === 'nieWiem' ? null : <p className={css.ocena}>{WYNIK[ocena.wynik]}</p>}
       <p className={css.odpowiedz}>{ocena.odpowiedz}{ocena.naStyku === null ? null : ` ${ocena.naStyku}`}</p>
       <p><Tekst>{ocena.dlaczego}</Tekst> <span className={css.zrodlo}>{ocena.zrodlo}</span></p>
-      <Krok liczba={p.krok} />
+      {p.zmiana === null ? <Krok liczba={p.krok} /> : p.zmiana.skladniki.length === 1 ? <JedenWzor zmiana={p.zmiana} skladnik={p.zmiana.skladniki[0]} /> : <Skladniki zmiana={p.zmiana} />}
     </>
   );
 }

@@ -13,7 +13,7 @@ const podpora = (id: string, x: number, rodzaj: keyof typeof RODZAJE_PODPOR = 'p
 
 const BELKI: Record<string, Model> = {
   krótka: zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 1.2, podpory: [podpora('A', 0), podpora('B', 1.2)] }, obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 1.2 } : 'x' in o ? { ...o, x: 0.6 } : o)) })),
-  'smukła 12 m': zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 12, podpory: [podpora('A', 0), podpora('B', 12)] }, przekroj: { ...p.przekroj, h: 350 } as Projekt['przekroj'], obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 12 } : o)) })),
+  'smukła 12 m': zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 12, podpory: [podpora('A', 0), podpora('B', 12)] }, przekroj: { ...p.przekroj, h: 350 }, obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 12 } : o)) })),
   wspornik: zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 2.5, podpory: [podpora('A', 0, 'utwierdzenie')] }, obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 2.5 } : 'x' in o ? { ...o, x: 2.5 } : o)) })),
   'ciągła na czterech podporach': zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 15, podpory: [podpora('A', 0), podpora('B', 5), podpora('C', 10), podpora('D', 15)] }, obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 15 } : o)) })),
   'z teleskopem, sprężyną i łyżwą': zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 9, podpory: [podpora('A', 0, 'utwierdzeniePrzesuwneWzdluz'), podpora('B', 4, 'sprezysta'), podpora('C', 9, 'utwierdzeniePrzesuwneWPoprzek')] }, obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 9 } : o)) })),

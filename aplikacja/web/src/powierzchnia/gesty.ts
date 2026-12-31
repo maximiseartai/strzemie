@@ -38,7 +38,7 @@ const PROG = { mysz: 4, dotyk: 10 } as const;
 const MAGNES = 8;
 
 let wReku: WReku | null = null;
-let podlaczony: { element: HTMLElement; telefon: boolean; poGescie: () => void } | null = null;
+let podlaczony: { element: HTMLElement; waski: boolean; poGescie: () => void } | null = null;
 export function podlaczEkran(e: typeof podlaczony): void {
   podlaczony = e;
 }
@@ -47,7 +47,7 @@ const teraz = (): Powierzchnia => usePowierzchnia.getState().powierzchnia!;
 const kamera = () => useKamera.getState();
 const px = (a: Px, b: Px): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const miejscePx = (e: { clientX: number; clientY: number }): Px => { const r = podlaczony!.element.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-const rozmieszczenie = (p: Powierzchnia): Rozmieszczenie => { const { zaznaczone, pokaz } = ekran(); return rozmiesc(p, kamera(), podlaczony?.telefon ?? false, zaznaczone?.co === 'otwor' && pokaz !== 'kratownica' ? zaznaczone.id : null, ugiecieNaObrazie()); };
+const rozmieszczenie = (p: Powierzchnia): Rozmieszczenie => { const { zaznaczone, pokaz } = ekran(); return rozmiesc(p, kamera(), podlaczony?.waski ?? false, zaznaczone?.co === 'otwor' && pokaz !== 'kratownica' ? zaznaczone.id : null, ugiecieNaObrazie()); };
 const naKartce = (gdzie: Px): Punkt | null => zEkranu(teraz(), kamera(), gdzie);
 
 // ---------------------------------------------------------------- w co się trafia

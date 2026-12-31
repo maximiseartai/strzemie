@@ -93,7 +93,7 @@ export function Segmenty<T extends string>({ nazwa, wartosc, opcje, onZmiana }: 
       value={[wartosc]}
       onValueChange={(wybrane) => {
         // Ponowne kliknięcie wybranego segmentu nie może zostawić grupy bez wyboru.
-        const [nowa] = wybrane as T[];
+        const [nowa] = wybrane;
         if (nowa !== undefined) onZmiana(nowa);
       }}
     >
@@ -185,7 +185,7 @@ export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana, opisy
     <Select.Root
       items={opcje.map((o) => ({ value: o.wartosc, label: o.etykieta }))}
       value={wartosc}
-      onValueChange={(v) => v !== null && onZmiana(v as T)}
+      onValueChange={(v) => v !== null && onZmiana(v)}
     >
       <Select.Trigger className={css.wybor} aria-label={nazwa}>
         {Wybrany ? <Wybrany className={css.znak} strokeWidth={KRESKA} /> : null}

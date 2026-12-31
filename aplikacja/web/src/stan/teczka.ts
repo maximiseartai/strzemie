@@ -2,7 +2,7 @@
  * Strop i historia jego zmian. Program ma na ekranie jeden dokument: tę teczkę, konstrukcję ze `stan/uklad.ts` albo belkę ze `stan/projekt.ts`.
  * Płyta, żebro i podciąg otwierają się jak belka tą samą drogą co pręt ramy, przez `pret` w `stan/uklad.ts`, a słup i stopa przez `zeStropu`.
  */
-import { create } from 'zustand';
+import { create } from './magazyn.ts';
 import { teSame } from '@strzemie/edycja/slad';
 import type { Teczka } from '@strzemie/strop';
 import { useProjekt, type Zrodlo } from './projekt.ts';

@@ -31,7 +31,7 @@
 
   /*
    * Pismo: opis, treść, odpowiedź. Sąsiednie rozmiary różnią się o tyle, że nie da się ich pomylić.
-   * 16 px to także najmniejsze pole, przy którym telefon nie powiększa strony. Grubości są dwie: 400 i 600.
+   * Grubości są dwie: 400 i 600.
    */
   --kroj: 'Sofia Sans Variable', 'Sofia zastępcza', system-ui, sans-serif;
   --kroj-waski: 'Sofia Sans Semi Condensed Variable', 'Sofia wąska zastępcza', system-ui, sans-serif;
@@ -76,20 +76,6 @@
   --czas-dymek: 140ms;
   --czas-lista: 180ms;
   --czas-okno: 240ms;
-}
-
-@media (pointer: coarse) {
-  :root {
-    --cel: 2.75rem;
-    --wiersz: 2.75rem;
-  }
-}
-
-/* Telefon z pismem powiększonym do 200%: nazwa i pole nie zmieszczą się obok siebie, więc stają jedno pod drugim. */
-@media (max-width: 20em) {
-  :root {
-    --pole: 100%;
-  }
 }
 
 /* Rysunek liczy miejsce na podpisy w pikselach, a kartka w milimetrach, więc ich pismo nie idzie za ustawieniem przeglądarki. */

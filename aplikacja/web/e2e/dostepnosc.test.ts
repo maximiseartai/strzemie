@@ -59,13 +59,20 @@ test('próba', async ({ page }) => {
   await bezUwag(page, 'próba');
 });
 
-test('obliczenia z normy i ze studiów', async ({ page }) => {
+test('obliczenia z normy', async ({ page }) => {
   await otworzWidok(page, 'Obliczenia');
   await page.getByRole('button', { name: /^Zginanie/ }).click();
   await bezUwag(page, 'obliczenia');
-  for (const nazwa of ['Układ i reakcje', 'Siły w przedziałach', 'Wymiary wstępne', 'Wymiarowanie na zginanie', 'Projektowanie strzemion', 'Rysy i ugięcie dwiema drogami']) await page.getByRole('button', { name: nazwa }).click();
-  await bezUwag(page, 'obliczenia ze studiów');
 });
+
+for (const rozdzialy of [['Układ i reakcje', 'Siły w przedziałach', 'Wymiary wstępne'], ['Wymiarowanie na zginanie', 'Projektowanie strzemion'], ['Rysy i ugięcie dwiema drogami']]) {
+  test(`obliczenia ze studiów: ${rozdzialy.join(', ')}`, async ({ page }) => {
+    await otworzWidok(page, 'Obliczenia');
+
+    for (const nazwa of rozdzialy) await page.getByRole('button', { name: nazwa }).click();
+    await bezUwag(page, 'obliczenia ze studiów');
+  });
+}
 
 test('przekrój: naprężenia, punkt, fazy i rdzeń', async ({ page }) => {
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');

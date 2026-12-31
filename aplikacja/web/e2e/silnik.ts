@@ -1,5 +1,5 @@
 /** Co powinno stać na ekranie. Liczby daje silnik wywołany tutaj, z pominięciem kodu interfejsu, a zapis po polsku jest napisany osobno. */
-import { analizuj, projektStartowy, type Analiza, type Obciazenie, type Projekt, type Tablica, type WynikAnalizy } from '@strzemie/silnik';
+import { analizuj, projektStartowy, type Analiza, type Projekt, type Tablica, type WynikAnalizy } from '@strzemie/silnik';
 
 export type Policzona = Extract<WynikAnalizy, { ok: true }>;
 
@@ -41,7 +41,7 @@ export const STARTOWA = projektStartowy();
 export const zSila = (zmiana: { P?: number; x?: number }): Projekt => zObciazeniem('P-1', zmiana);
 export const zUzytkowym = (q: number): Projekt => zObciazeniem('q-q', { q1: q, q2: q });
 const zObciazeniem = (id: string, zmiana: object): Projekt => ({
-  ...STARTOWA, obciazenia: STARTOWA.obciazenia.map((o) => (o.id === id ? { ...o, ...zmiana } as Obciazenie : o)),
+  ...STARTOWA, obciazenia: STARTOWA.obciazenia.map((o) => (o.id === id ? { ...o, ...zmiana } : o)),
 });
 
 /** Stopień wykorzystania tak, jak go widać: tuż przy granicy z dziesiątą częścią. */

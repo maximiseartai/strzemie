@@ -13,7 +13,7 @@ describe('podpisy obciążeń na bryle', () => {
     expect(a!.lewa).toBeGreaterThan(300);
   });
 
-  it('dwa bliskie pasma na telefonie mają oba podpisy, w kolejności pasm i bez nakładania', () => {
+  it('dwa bliskie pasma na wąskim rysunku mają oba podpisy, w kolejności pasm i bez nakładania', () => {
     const [dolne, gorne] = rozstawPodpisy([pasmo(0, 118), pasmo(1, 100)], 390, 400);
     expect(dolne!.gora - gorne!.gora).toBeGreaterThanOrEqual(WYSOKOSC);
   });

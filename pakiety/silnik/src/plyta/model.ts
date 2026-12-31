@@ -85,7 +85,7 @@ export function modelSprezysty(plyta: Plyta): Model {
   const model = zagesc(zbudujModel(projektPlyty(plyta), { osPodpor: 'srodek' }));
   const prety = pretyWPasmie(plyta.zbrojenie.prety, model.prety);
   return {
-    ...model, prety,
+    ...model, plyta, prety,
     sekcje: model.sekcje.map((s) => ({ ...s, prety: [...new Set(s.prety.map((p) => p.indeksGrupy))].flatMap((i) => prety[i]!) })),
   };
 }

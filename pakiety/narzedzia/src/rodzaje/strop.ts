@@ -16,7 +16,7 @@ import { informacja, liczba, nieLiczy, zaokraglij, wTekscie, zdania, type Liczba
 import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, pretyBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
 import { zWarstwyPodlogi } from './schematy.ts';
 import { silySamegoSlupa, statecznoscPreta } from './slup.ts';
-import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
+import { dodana, jakoLiczba, jakoNapis, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
 import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const NAJWEZSZE_POLE = 0.6;
@@ -218,7 +218,7 @@ export const edytorStropu: Edytor<Teczka> = {
     if (rodzaj === 'element') {
       const s = dodajElement(t, jakoTekst(dane.rodzaj, 'dane.rodzaj', NOWE));
 
-      return { d: s.t, id: s.id };
+      return dodana(s.t, s.id);
     }
 
     if (rodzaj !== 'polaczenie') return nieDodaje('Strop', ['element', 'polaczenie'])(rodzaj);
@@ -226,12 +226,12 @@ export const edytorStropu: Edytor<Teczka> = {
 
     if (!jestPolami(skad) || !jestPolami(cel)) throw new BladNarzedzia(zdanie`Połączenie to {z: {element, nr, podpora}, do: {element, nr, x}}. Pola podaje opis.`);
 
-    for (const s of [skad, cel]) elementStropu(t, String(s.element));
-    const po = polacz(t, { element: String(skad.element), nr: numerSztuki(skad.nr), podpora: String(skad.podpora) }, { element: String(cel.element), nr: numerSztuki(cel.nr), ...(cel.x !== undefined && { x: jakoLiczba(cel.x, 'do.x') }) });
+    const [podpierany, podpierajacy] = [elementStropu(t, jakoNapis(skad.element, 'z.element')), elementStropu(t, jakoNapis(cel.element, 'do.element'))];
+    const po = polacz(t, { element: podpierany.id, nr: numerSztuki(skad.nr), podpora: jakoNapis(skad.podpora, 'z.podpora') }, { element: podpierajacy.id, nr: numerSztuki(cel.nr), ...(cel.x !== undefined && { x: jakoLiczba(cel.x, 'do.x') }) });
 
     if (!po) throw new BladNarzedzia(zdanie`Tak połączone elementy obciążałyby się w kółko.`);
 
-    return { d: po, id: po.polaczenia.at(-1)!.id };
+    return dodana(po, po.polaczenia.at(-1)!.id);
   },
   usun: (t, id) => {
     if (t.elementy.some((e) => e.id === id)) return usunElement(t, id);
@@ -266,10 +266,16 @@ function najgorszySlup(t: Teczka, e: Extract<Element, { rodzaj: 'slup' }>): Ukla
 export const edytorElementu = (id: string): Edytor<Teczka> => {
   const podmien = (t: Teczka, e: Element): Teczka => ({ ...t, elementy: t.elementy.map((q) => (q.id === id ? e : q)) });
 
-  const zBelka = (t: Teczka, zmiana: (p: Projekt) => Projekt): Teczka => {
+  const elementBelka = (t: Teczka) => {
     const e = elementStropu(t, id);
 
     if (e.rodzaj !== 'belka') throw new BladNarzedzia(zdanie`${cudze(nazwaElementu(e))} nie jest belką: ustaw jej pola.`);
+
+    return e;
+  };
+
+  const zBelka = (t: Teczka, zmiana: (p: Projekt) => Projekt): Teczka => {
+    const e = elementBelka(t);
 
     return podmien(t, { ...e, projekt: zmiana(e.projekt) });
   };
@@ -332,16 +338,9 @@ export const edytorElementu = (id: string): Edytor<Teczka> => {
       }
     },
     dodaj: (t, rodzaj, dane) => {
-      let nowe = '';
+      const s = dodajDoBelki(elementBelka(t).projekt, rodzaj, dane);
 
-      const d = zBelka(t, (p) => {
-        const s = dodajDoBelki(p, rodzaj, dane);
-        nowe = s.id;
-
-        return s.d;
-      });
-
-      return { d, id: nowe };
+      return dodana(zBelka(t, () => s.d), s.id);
     },
     usun: (t, idCzesci) => zBelka(t, (p) => usunZBelki(p, idCzesci)),
     sily: (t, x) => {

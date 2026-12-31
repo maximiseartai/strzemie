@@ -32,16 +32,11 @@ import css from './powierzchnia.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
 
-export function Rysowanie({ p, telefon }: { p: Powierzchnia; telefon: boolean }) {
-  const zaznaczone = useEkran((s) => s.zaznaczone !== null);
-  const rysuje = useEkran((s) => s.narzedzie !== null);
+export function Rysowanie({ p }: { p: Powierzchnia }) {
   const stoi = p.obrys.length > 0;
   return (
-    <section className={`${cssPaska.pasek} ${css.pasek}`} aria-label="Rysowanie" onKeyDown={klawiszPola}>
-      {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, a potem do zaznaczonej rzeczy. */}
-      {telefon && rysuje ? <><Narzedzia p={p} /><OpcjeNarzedzia p={p} /><Zaznaczone p={p} /><Szczyt p={p} /></>
-        : telefon && zaznaczone ? <><Zaznaczone p={p} /><Szczyt p={p} /></>
-          : <>{stoi ? <CoWidac p={p} /> : <Rodzaj p={p} />}<NastepnyKrok p={p} /><Narzedzia p={p} /><OpcjeNarzedzia p={p} /><Zaznaczone p={p} /><Szczyt p={p} />{stoi ? <Dane p={p} /> : null}</>}
+    <section className={cssPaska.pasek} aria-label="Rysowanie" onKeyDown={klawiszPola}>
+      {stoi ? <CoWidac p={p} /> : <Rodzaj p={p} />}<NastepnyKrok p={p} /><Narzedzia p={p} /><OpcjeNarzedzia p={p} /><Zaznaczone p={p} /><Szczyt p={p} />{stoi ? <Dane p={p} /> : null}
     </section>
   );
 }
@@ -74,9 +69,9 @@ function zwyklyDopisek(p: Powierzchnia): string {
   return `Policzone w podporze dają jej reakcję.${ciezar} ${ZASTRZEZENIE_POWIERZCHNI.tarcza}`;
 }
 
-function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x' | 'y', strona: 'dol' | 'gora', rogow: number, telefon: boolean): Zdanie {
+function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x' | 'y', strona: 'dol' | 'gora', rogow: number): Zdanie {
   const nazwa = p.praca === 'tarcza' ? 'Ściana' : 'Płyta';
-  if (p.obrys.length === 0) return { tekst: `Narysuj ${p.praca === 'tarcza' ? 'ścianę' : 'płytę'}`, zle: false, pod: rogow === 0 ? 'Wskaż pierwszy róg.' : rogow === 1 ? 'Wskaż przeciwległy róg albo koniec krawędzi.' : `Wskaż następny róg. ${telefon ? 'Dotknięcie pierwszego' : 'Klik w pierwszy'} zamyka kształt.` };
+  if (p.obrys.length === 0) return { tekst: `Narysuj ${p.praca === 'tarcza' ? 'ścianę' : 'płytę'}`, zle: false, pod: rogow === 0 ? 'Wskaż pierwszy róg.' : rogow === 1 ? 'Wskaż przeciwległy róg albo koniec krawędzi.' : 'Wskaż następny róg. Klik w pierwszy zamyka kształt.' };
   if (p.podpory.length === 0) return { tekst: 'Dodaj podpory', pod: '', zle: false };
   if (!wynik) return { tekst: 'Liczę', pod: '', zle: false };
   if (!jestPoliczone(wynik)) return { tekst: wynik.uwagi[0]?.pole === 'obrys' ? 'Takiego kształtu nie da się wyciąć' : `${nazwa} się nie trzyma`, pod: wynik.uwagi.map((u) => u.tresc).join(' '), zle: true };
@@ -119,10 +114,10 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
   return { tekst: `Płyta ugina się o ${zJednostka(1000 * najwiekszeUgiecie(wynik).dol, 'ugiecie')}`, pod, zle: false, zlePod: uwaga !== undefined };
 }
 
-export function Odpowiedz({ p, telefon }: { p: Powierzchnia; telefon: boolean }) {
+export function Odpowiedz({ p }: { p: Powierzchnia }) {
   const { wynik } = useWynik();
   const { pokaz, kierunek, strona, pioro } = useEkran();
-  const { tekst, pod, zle, zlePod } = zdanie(p, wynik, pokaz, kierunek, strona, pioro.length, telefon);
+  const { tekst, pod, zle, zlePod } = zdanie(p, wynik, pokaz, kierunek, strona, pioro.length);
   const wReku = usePowierzchnia((s) => s.gest !== null);
   const [ogloszone, oglos] = useState(tekst);
   if (!wReku && ogloszone !== tekst) oglos(tekst);

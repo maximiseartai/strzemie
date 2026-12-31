@@ -7,8 +7,6 @@ import { flushSync } from 'react-dom';
 import type { Rachunek, Uklad } from '@strzemie/uklady';
 import { odcietaCzesc, przyczynaObciazenia, reakcjePodpor, silyWPrzekroju, type Reakcja, type WzoryPreta } from '@strzemie/metody';
 import { grot, luk } from '../schemat/ksztalty.ts';
-import { TELEFON } from '../stan/widok.ts';
-import { useZapytanie } from '../ui/kursor.tsx';
 import { dana, W4, zJednostka } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { jestBelka, Plotno } from './Plotno.tsx';
@@ -25,13 +23,12 @@ const ZAPADKA = 7;
 /** Reakcja zaczyna się za znakiem podpory i ma tyle długości, px. */
 const REAKCJA = { od: 30, dlugosc: 30 };
 
-const marginesy = (uklad: Uklad, telefon: boolean) => {
+const marginesy = (uklad: Uklad) => {
   const [belka, pietra] = [jestBelka(uklad), wysokoscPieter(uklad)];
-  return { gora: 72 + pietra, prawo: belka ? 72 : telefon ? 78 : 120, dol: belka ? 124 : 118, lewo: belka ? 72 : telefon ? 78 : 96 };
+  return { gora: 72 + pietra, prawo: belka ? 72 : 120, dol: belka ? 124 : 118, lewo: belka ? 72 : 96 };
 };
 
 export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, prety, ciecie, najwyzej }: { podstawa: Podstawa; rachunek: Rachunek; prety: readonly WzoryPreta[]; ciecie: Ciecie; najwyzej: number }) {
-  const telefon = useZapytanie(TELEFON);
   const [trzymany, ustawTrzymany] = useState(false);
   const { wzory, x } = ciecie;
   const poprzeczna = usePrzemieszczenia((s) => s.oznaczenia.poprzeczna);
@@ -65,7 +62,7 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
 
   return (
     <Plotno
-      uklad={uklad} margines={marginesy(uklad, telefon)} najwyzej={najwyzej} opis="Konstrukcja przecięta w wybranym miejscu" poczatkowa={900}
+      uklad={uklad} margines={marginesy(uklad)} najwyzej={najwyzej} opis="Konstrukcja przecięta w wybranym miejscu" poczatkowa={900}
       nad={(rzut) => {
         const [px, py] = punktPreta(pretNaEkranie(uklad, wzory.nr, rzut), x);
         return (
@@ -88,7 +85,7 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
             <Podpory uklad={uklad} rzut={rzut} /><Przeguby uklad={uklad} rzut={rzut} />
             <Obciazenia uklad={uklad} rzut={rzut} zapis={dana} pokaz={(o) => przyczyny.includes(przyczynaObciazenia(o))} />
             <ReakcjeNaRysunku uklad={uklad} reakcje={reakcje} rzut={rzut} wCzesci={(id) => czesc === null || czesc.wezly.has(rachunek.wynik.model.numerWezla.get(id)!)} />
-            <Nazwy uklad={uklad} rzut={rzut} /><Wymiary uklad={uklad} rzut={rzut} odstep={{ dol: 104, prawo: telefon ? 42 : 92 }} zapis={dana} />
+            <Nazwy uklad={uklad} rzut={rzut} /><Wymiary uklad={uklad} rzut={rzut} odstep={{ dol: 104, prawo: 92 }} zapis={dana} />
             <SilyPrzekroju miejsce={[cx, cy]} wzdluz={wzory.odKonca ? [-p.wzdluz[0], -p.wzdluz[1]] : p.wzdluz} dol={p.dol} sily={sily} litera={poprzeczna} />
             <g
               role="slider" tabIndex={0} aria-label="Przekrój" aria-valuemin={0} aria-valuemax={Math.round(calosc * 100) / 100} aria-valuenow={Math.round((przed + x) * 100) / 100} className={css.punkt} data-trzymany={trzymany || undefined}
@@ -172,10 +169,9 @@ export function ReakcjeNaRysunku({ uklad, reakcje, rzut, wCzesci }: { uklad: Ukl
 
 /** Kratownica: siła jest na całej długości pręta ta sama, więc zamiast przekroju stoi od razu przy pręcie. */
 export function SilyKratownicy({ podstawa: { uklad, przyczyny }, rachunek, najwyzej }: { podstawa: Podstawa; rachunek: Rachunek; najwyzej: number }) {
-  const telefon = useZapytanie(TELEFON);
   const reakcje = useMemo(() => reakcjePodpor(rachunek), [rachunek]);
   return (
-    <Plotno uklad={uklad} margines={marginesy(uklad, telefon)} najwyzej={najwyzej} opis="Siły w prętach i reakcje" poczatkowa={900}>
+    <Plotno uklad={uklad} margines={marginesy(uklad)} najwyzej={najwyzej} opis="Siły w prętach i reakcje" poczatkowa={900}>
       {(rzut) => (
         <>
           <SilyWPretach wynik={rachunek.wynik} stan={rachunek.stan} rzut={rzut} zapis={W4} />

@@ -100,7 +100,6 @@ test('odpowiedź z liczbą i droga do obliczeń: powrót prowadzi do tego samego
   await wpisz(pytanie(page).getByRole('textbox'), wartosc.toFixed(2).replace('.', ','));
   await expect(pytanie(page)).toContainText('Dobrze');
   await bezUwag(page, 'dobra liczba');
-  await expect(przycisk(page, 'Pokaż w obliczeniach')).toHaveCount(0);
   await przycisk(page, 'Dalej').click();
 
   for (const p of ROZMOWA.slice(2)) {

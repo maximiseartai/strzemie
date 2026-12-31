@@ -5,7 +5,6 @@ import type { Zadanie } from '@strzemie/zadania';
 import { powiadom } from '../api/powiadomienia.tsx';
 import { skopiujLink } from '../api/link.ts';
 import { ZPaskami } from '../powloka/Paski.tsx';
-import { useUklad } from '../powloka/uklad.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { Dymek, KRESKA, POLE, Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakObciazenia, ZnakZadania, type Znak } from '../ui/znaki.tsx';
@@ -38,8 +37,6 @@ export function Ukladanie({ u }: { u: Ukladane }) {
   // Klucz i kartki nie mogą pokazać belek sprzed zmiany, a przykłady i liczba mogą poczekać na nowe.
   const klucz = liczone?.zlecenie === zlecenie ? postep?.klucz ?? null : null;
   const wszystkie = Object.keys(zadanie.parametry).length;
-  // Na telefonie części zadania stoją nad belką, a to, co się rozdaje, pod nią.
-  const telefon = useUklad() === 'telefon';
   const rozdawanie = (
     <>
       {zmienionePoRozdaniu(u) ? (
@@ -71,7 +68,7 @@ export function Ukladanie({ u }: { u: Ukladane }) {
         <Odpowiedz zmiennych={wszystkie} postep={postep} />
         <Tytul tytul={zadanie.tytul} />
         <Czesci krok={krok} u={u} />
-        {telefon ? null : rozdawanie}
+        {rozdawanie}
       </div>
     )}
     >
@@ -80,7 +77,6 @@ export function Ukladanie({ u }: { u: Ukladane }) {
         {krok === 'dane' ? <Dane zadanie={zadanie} policzone={liczone && postep && { zadanie: liczone.zlecenie.zadanie, probka: postep.probka }} /> : null}
         {krok === 'pytania' ? <Pytania zadanie={zadanie} postep={postep} /> : null}
         {krok === 'klucz' ? <Klucz u={u} klucz={klucz} postep={postep} /> : null}
-        {telefon ? <section aria-label="Dla studentów">{rozdawanie}</section> : null}
       </div>
       {druk && klucz?.length ? <Kartki zadanie={zadanie} warianty={klucz} onZamknij={() => ustawDruk(false)} /> : null}
     </ZPaskami>

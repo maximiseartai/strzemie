@@ -116,7 +116,7 @@ export function utworzRysunek(plotno: HTMLCanvasElement): RysunekBryl | null {
       karta.setSize(w, h, false);
     },
     zwolnij() {
-      for (const { m, l } of wszystkie) for (const o of [m, l]) { o.geometry.dispose(); (o.material as MeshLambertMaterial | LineBasicMaterial).dispose(); }
+      for (const { m, l } of wszystkie) for (const o of [m, l]) { o.geometry.dispose(); (o.material).dispose(); }
       karta.dispose();
     },
   };

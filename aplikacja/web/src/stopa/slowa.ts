@@ -71,3 +71,5 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
 }
 
 export const jestPrzebita = ({ przebicie }: WynikStopy): boolean => (przebicie?.wytezenie ?? 0) > 1;
+
+export const PRZYKLADOWY_SLUP = 'Pręty słupa są przykładowe, bo nikt ich jeszcze nie dobrał. Po ich zmianie ten rachunek też się zmieni.';

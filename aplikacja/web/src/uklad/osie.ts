@@ -82,12 +82,12 @@ export const naroznikiOsi = (osie: OsieKonstrukcyjne | null): Punkt[] => (osie ?
 
 const zakres = (v: readonly number[]): readonly [number, number] => [Math.min(...v), Math.max(...v)];
 
-export const promienKolka = (telefon: boolean): number => (telefon ? 10 : 11);
+export const promienKolka = (waski: boolean): number => (waski ? 10 : 11);
 
-export function polaKolek(u: Uklad, k: Kamera, osie: OsieKonstrukcyjne | null, telefon: boolean): PoleTekstu[] {
+export function polaKolek(u: Uklad, k: Kamera, osie: OsieKonstrukcyjne | null, waski: boolean): PoleTekstu[] {
   if (!osie) return [];
 
-  const [E, r] = [rzut(k), promienKolka(telefon) + 1];
+  const [E, r] = [rzut(k), promienKolka(waski) + 1];
 
   return osieNaRysunku(u, k, osie).map(({ kolko }) => {
     const [x, y] = E(kolko);

@@ -62,6 +62,13 @@ function zmierz(): CoWidac {
 
   const naStronie = (wzor: string): Element[] => [...document.querySelectorAll(wzor)].filter((e) => miara.widac(e) && wielkosc(e));
   const pozaZasiegiem = [...naStronie(NACISKANE), ...naStronie(PISANE).filter(miara.maTekst)].filter((e) => urwany(e) || nieDaSieDojechac(e, 'X') || nieDaSieDojechac(e, 'Y'));
+
+  const zlamanaObokNazwy = naStronie('[data-streszczenie]').filter((e) => {
+    const nazwa = e.previousElementSibling;
+
+    return nazwa !== null && miara.pole(e).y0 < miara.pole(nazwa).y1 - LUZ_PX && e.getBoundingClientRect().height > 1.5 * Number.parseFloat(getComputedStyle(e).lineHeight);
+  });
+
   const calyWOknie = (e: Element | null): boolean => e !== null && miara.widac(e) && !miara.wystaje(miara.pole(e), okno, 'Y');
   const srodek = document.querySelector('[data-rysunek], [aria-label="Belka w trzech wymiarach"]') ?? document.querySelector('[data-slup]')?.closest('[data-dokument]') ?? null;
   const lewy = document.querySelector('#lewy-pasek');
@@ -69,7 +76,10 @@ function zmierz(): CoWidac {
   const odLewej = lewy && s && miara.pole(lewy).y1 > s.y0 + LUZ_PX && miara.pole(lewy).x0 <= s.x0 ? Math.max(s.x0, miara.pole(lewy).x1) : (s?.x0 ?? 0);
 
   return {
-    bledy: [...new Set(pozaZasiegiem.map((e) => `nie widać całego i nie da się do niego dojechać: ${miara.nazwa(e)}`))],
+    bledy: [...new Set([
+      ...pozaZasiegiem.map((e) => `nie widać całego i nie da się do niego dojechać: ${miara.nazwa(e)}`),
+      ...zlamanaObokNazwy.map((e) => `długa wartość łamie się obok nazwy zamiast zejść pod nią: ${miara.nazwa(e)}`),
+    ])],
     odpowiedz: calyWOknie(document.querySelector('main h1')),
     grupyPozaOknem: naStronie('main [aria-keyshortcuts][aria-expanded]').filter((e) => !calyWOknie(e)).map(miara.nazwa),
     rysunek: s ? ((s.x1 - odLewej) * (s.y1 - s.y0)) / (innerWidth * innerHeight) : 0,

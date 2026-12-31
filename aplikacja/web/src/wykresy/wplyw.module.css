@@ -167,18 +167,3 @@ div.pole[data-trzymana] {
     margin-bottom: var(--odstep-kontrolki);
   }
 }
-@media (max-width: 37.49em) {
-  /* Nazwa stoi też w legendzie, tuż pod wyborem. */
-  .naglowek {
-    grid-template: 'wybor' auto 'zamiast' auto 'legenda' auto / minmax(0, 1fr);
-    justify-items: start;
-    row-gap: var(--odstep-kontrolki);
-    padding-inline: var(--brzeg);
-  }
-  .tytul {
-    display: none;
-  }
-  .ustawienia {
-    padding-inline: var(--brzeg);
-  }
-}

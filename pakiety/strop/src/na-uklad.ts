@@ -190,7 +190,7 @@ export function zSilamiStropu(u: Uklad, zeStropu: Uklad): Uklad {
   const [stare, nowe] = [sily(u), sily(zeStropu)];
   if (teSame(stare, nowe)) return u;
   const { element, ...reszta } = nowe;
-  return { ...u, ...bezPustych(reszta), elementy: u.elementy!.map((e, i) => (i === 0 ? ({ ...e, ...element } as typeof e) : e)) };
+  return { ...u, ...bezPustych(reszta), elementy: u.elementy!.map((e, i) => (i === 0 ? { ...e, ...element } : e)) };
 }
 
 const wez = <T extends object, K extends keyof T>(o: T, pola: readonly K[]): Pick<T, K> => Object.fromEntries(pola.map((k) => [k, o[k]])) as Pick<T, K>;

@@ -100,7 +100,7 @@ export function zadanieZBelki(projekt: Projekt): Zadanie {
   const uklad = ukladZBelki(projekt);
   // Końce i przeguby belki nie mają w programie nazw, więc dostają kolejne litery.
   const zajete = new Set(projekt.belka.podpory.map((q) => q.id));
-  const wolne = [...'ABCDEFGHIJLMNOPRSTUW'].filter((l) => !zajete.has(l));
+  const wolne = Array.from('ABCDEFGHIJLMNOPRSTUW').filter((l) => !zajete.has(l));
   const nazwy = new Map(uklad.wezly.map((q) => [q.id, zajete.has(q.id) ? q.id : wolne.shift() ?? q.id]));
   const nowa = (id: string) => nazwy.get(id)!;
   const prety = new Map(uklad.prety.map((q) => [q.id, `${nowa(q.od)}${nowa(q.do)}`]));
@@ -112,7 +112,7 @@ export function zadanieZBelki(projekt: Projekt): Zadanie {
       wezly: uklad.wezly.map((q) => ({ ...q, id: nowa(q.id) })),
       prety: uklad.prety.map((q) => ({ ...q, id: prety.get(q.id)!, od: nowa(q.od), do: nowa(q.do) })),
       obciazenia: uklad.obciazenia.map((o) => ('prety' in o ? { ...o, prety: o.prety.map((id) => prety.get(id)!) } : { ...o, wezel: nowa(o.wezel) })),
-    } as Uklad),
+    }),
   };
 }
 

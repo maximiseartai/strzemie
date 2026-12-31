@@ -14,7 +14,7 @@
   left: 50%;
   flex-direction: column;
   width: min(35rem, calc(100vw - 2 * var(--odstep-grupy)));
-  max-height: min(40rem, calc(100dvh - 2 * var(--odstep-czesci)));
+  max-height: min(40rem, calc(100vh - 2 * var(--odstep-czesci)));
   overflow: hidden;
   border-radius: var(--r);
   outline: 0;
@@ -29,7 +29,7 @@
 }
 .okno[data-szerokie] {
   width: min(56rem, calc(100vw - 2 * var(--odstep-grupy)));
-  max-height: min(48rem, calc(100dvh - 2 * var(--odstep-czesci)));
+  max-height: min(48rem, calc(100vh - 2 * var(--odstep-czesci)));
 }
 .tlo[data-starting-style],
 .tlo[data-ending-style] {
@@ -164,11 +164,6 @@
 @media (hover: hover) and (pointer: fine) {
   .wiersz:hover {
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
-  }
-}
-@media (max-width: 37.49em) {
-  .okno {
-    --brzeg: var(--odstep-grupy);
   }
 }
 @media (prefers-reduced-motion: reduce) {

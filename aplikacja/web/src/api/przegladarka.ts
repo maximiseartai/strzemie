@@ -57,7 +57,7 @@ async function wykonaj<T>(sklad: string, tryb: IDBTransactionMode, praca: Praca<
       return await transakcja(sklad, tryb, praca);
     } catch (e) {
       if (e instanceof Error && e.name === 'QuotaExceededError') return { stan: 'brakZapisu', powod: 'miejsce' };
-      // Telefon zrywa połączenie z bazą, gdy karta długo leży w tle. Nowe zwykle działa.
+      // Przeglądarka bywa, że zrywa połączenie z bazą, gdy karta długo leży w tle. Nowe zwykle działa.
       zapomnijPolaczenie();
       if (proba === 2) return { stan: 'brakZapisu', powod: 'pamiec' };
     }

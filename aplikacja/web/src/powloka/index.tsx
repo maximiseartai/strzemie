@@ -20,13 +20,13 @@ import { useWydruk, type Wydruk } from '../stan/wydruk.ts';
 import { DostawcaDymkow } from '../ui/index.tsx';
 import { WierszPrzejscia } from '../ui/przejscia.tsx';
 import { Granica } from './Granica.tsx';
-import Naglowek, { Zakladki } from './Naglowek.tsx';
+import Naglowek from './Naglowek.tsx';
 import Odpowiedz from './Odpowiedz.tsx';
 import { ZPaskami } from './Paski.tsx';
 import { useSkroty } from './skroty.ts';
 import { Szkic } from './Szkic.tsx';
 import { tytulOkna } from './tytul.ts';
-import { usePaski, useUklad, useZasloniete } from './uklad.ts';
+import { usePaski, useZasloniete } from './uklad.ts';
 import { CZESCI_POWIERZCHNI } from '../powierzchnia/opisy.ts';
 import { CZESCI_STROPU } from '../teczka/opisy.ts';
 import { CZESCI_KONSTRUKCJI } from '../uklad/opisy.ts';
@@ -65,7 +65,6 @@ export default function Powloka() {
 
   const DoWydruku = KARTKI[useWydruk() ?? 'notka'];
 
-  const telefon = useUklad() === 'telefon';
   const zDokumentu = powierzchnia ? EkranPowierzchni : strop ? EkranStropu : slup ? EkranSlupa : stopa ? EkranStopy : stalowa ? EkranStali : konstrukcja ? EkranKonstrukcji : undefined;
   const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? zDokumentu);
   const krawedz = usePaski((s) => s.wReku);
@@ -80,7 +79,6 @@ export default function Powloka() {
       <div className={css.aplikacja} data-krawedz={krawedz ?? undefined}>
         <Naglowek onNotka={() => useWidok.setState({ notka: true })} onRysunek={() => ustawRysunek(true)} />
         {Dodatkowa ? <Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica> : <Belka />}
-        {telefon && strona !== 'nowa' ? <Zakladki /> : null}
       </div>
       {rysunek ? <Granica><Suspense fallback={null}><OknoRysunku onZamknij={() => ustawRysunek(false)} /></Suspense></Granica> : null}
       {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => useWidok.setState({ notka: false })} /></Suspense></Granica> : null}
@@ -93,13 +91,11 @@ export default function Powloka() {
 }
 
 function Belka() {
-  const telefon = useUklad() === 'telefon';
   const widok = useWidok((s) => s.widok);
-  const otwarte = useWidok((s) => s.otwarte);
   const zRamy = useDokument((d) => !jestBelka(d.tresc));
   const Widok = WIDOKI.find((w) => w.id === widok)?.Widok;
   return (
-    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} otwarte={otwarte} odpowiedz={<Odpowiedz />} dane={<>{(telefon && otwarte !== null) || zRamy ? null : <ZnajdzBelke />}<Dane /></>}>
+    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} odpowiedz={<Odpowiedz />} dane={<>{zRamy ? null : <ZnajdzBelke />}<Dane /></>}>
       <Granica><Suspense fallback={<Wczytywanie />}>{Widok ? <div className={css.widok}><Widok /></div> : <Bryla />}</Suspense></Granica>
     </ZPaskami>
   );

@@ -13,9 +13,13 @@ import { dlugotrwale } from '../sgu/reologia.ts';
 import type { Analiza, Krok, Obwiednia, Tablica } from '../wyniki.ts';
 import { brylaNosnosci, KIERUNKI, nosnoscWPionie, poziomySily, wytezenieObwiedni, wytezeniePunktu, type Bryla } from './bryla.ts';
 import { mimosrodySciskania, opiszMimosrody, type MimosrodyPlaszczyzny, type Sciskanie } from './sciskanie.ts';
+import { taSama } from '../co-zmienia.ts';
+import { Liczba } from '../liczba.ts';
+import { krokRamienia, krokSilyWPretach } from './kroki-ramienia.ts';
 import { fcd, fyd, tex, type Strona } from './wspolne.ts';
 import { przesun, sekcjaW } from './wzdluz.ts';
 import { udzialZakotwienia } from './zginanie.ts';
+import { zeSladu } from './zrodla.ts';
 import { cyframiZKropka } from '../zapis.ts';
 
 /** Mniejsza siła podłużna to zaokrąglenie, kN. */
@@ -361,6 +365,17 @@ export function opiszZginanie(
       podstawienie: Number.isFinite(opis.x) ? String.raw`${tex(-opis.epsBetonu * 1e3, 2)} \cdot \frac{${tex(opis.d1)} - ${tex(opis.x)}}{${tex(opis.x)}}` : tex(opis.epsStali * 1e3, 2),
     });
     const { rozciaganie: r, sciskanie: s, Fs, Fc } = opis;
+
+    if (Fs > 0) {
+      const stanGraniczny = [zeSladu(slad, String.raw`\varepsilon_{s1}`)];
+      const sigma = Fs / opis.AsRozciagane_mm2;
+      const granica = zeSladu(slad, 'f_{yd}');
+      const naprezenie = taSama(sigma, granica.wartosc) ? granica : Liczba.zRachunku('Naprężenie w rozciąganych prętach', sigma, 'MPa', stanGraniczny);
+      const [gdzieR, gdzieS] = ([['Środek rozciągania', r], ['Środek ściskania', s]] as const).map(([nazwa, q]) => ({ y: Liczba.zRachunku(`${nazwa} w pionie`, q.y, 'mm', stanGraniczny), z: Liczba.zRachunku(`${nazwa} w bok`, q.z, 'mm', stanGraniczny) }));
+
+      slad.push(krokSilyWPretach(Fs / 1e3, Liczba.zRachunku('Pole rozciąganych prętów', opis.AsRozciagane_mm2, 'mm²', stanGraniczny), naprezenie), krokRamienia(gdzieR!, gdzieS!));
+    }
+
     slad.push({
       symbol: `M_{Rd${y}}`, punkt: '6.1', jednostka: 'kNm', wynik: stan.M / 1e6,
       opis: 'Moment w pionie, przy którym przekrój się wyczerpuje: siły w betonie i prętach razy ich odległości od środka ciężkości.',

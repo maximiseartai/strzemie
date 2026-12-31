@@ -1,10 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { once } from 'node:events';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 
-import { chromium, type Browser, type Page } from '@playwright/test';
+import { chromium, expect, type Browser, type Page } from '@playwright/test';
 
 import { krok, type Proces } from './krok.ts';
 
@@ -36,6 +35,27 @@ export function poprosOKoniecJakKrzyzyk(proces: ChildProcess): void {
   } else {
     proces.kill('SIGTERM');
   }
+}
+
+export const BEZ_AWARII = '0x0';
+
+const jakPokazujeWindows = (kod: number | null, sygnal: string | null): string => (kod === null ? String(sygnal) : `0x${(kod >>> 0).toString(16)}`);
+
+const kodWyjscia = (proces: ChildProcess): Promise<string> => new Promise((gotowe) => {
+  proces.once('exit', (kod, sygnal) => gotowe(jakPokazujeWindows(kod, sygnal)));
+});
+
+export async function uruchomDoKonca(plik: string, env: Readonly<Record<string, string>>): Promise<{ readonly kod: string; readonly wyjscie: string }> {
+  const proces = spawn(plik, [], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  const koniec = kodWyjscia(proces);
+
+  let wyjscie = '';
+
+  for await (const kawalek of proces.stderr.setEncoding('utf8')) {
+    wyjscie += String(kawalek);
+  }
+
+  return { kod: await koniec, wyjscie };
 }
 
 async function poczekajNaPort(dane: string): Promise<string> {
@@ -76,7 +96,7 @@ export async function uruchomProgram({ plik, dane, argumenty = [], env }: Urucho
 
   const proces = spawn(plik, ['--remote-debugging-port=0', ...argumenty], { env: { ...env, STRZEMIE_DZIENNIK: '1' }, stdio: ['ignore', 'ignore', 'pipe'] });
 
-  const koniec = once(proces, 'exit');
+  const koniec = kodWyjscia(proces);
 
   let tekst = '';
 
@@ -96,11 +116,13 @@ export async function uruchomProgram({ plik, dane, argumenty = [], env }: Urucho
     okno,
     wyjscie: program.wyjscie,
     async zamknij() {
-      await krok('zamknięcie programu', CIERPLIWOSC, program, () => {
+      const kod = await krok('zamknięcie programu', CIERPLIWOSC, program, () => {
         poprosOKoniecJakKrzyzyk(proces);
 
         return koniec;
       });
+
+      expect(kod, 'kod wyjścia programu').toBe(BEZ_AWARII);
       await most.close();
     },
     async ubij() {

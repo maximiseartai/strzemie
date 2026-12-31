@@ -6,7 +6,7 @@
   width: calc(100% - 2 * var(--odstep-kontrolki));
   min-height: var(--wiersz);
   margin: 0 var(--odstep-kontrolki);
-  padding: 0 calc(var(--brzeg) - var(--odstep-kontrolki));
+  padding: var(--odstep-rzeczy) calc(var(--brzeg) - var(--odstep-kontrolki));
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -22,22 +22,30 @@
   height: var(--znak);
   color: var(--tekst-2);
 }
+.opisGrupy {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  column-gap: var(--odstep-kontrolki);
+}
 .nazwaGrupy {
+  display: flex;
+  align-items: center;
   font-weight: 400;
+  gap: var(--odstep-kontrolki);
 }
 .znakUwagi {
   flex-shrink: 0;
 }
 .streszczenie {
-  flex: 1;
-  min-width: min-content;
-  overflow: hidden;
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
   line-height: 1.25;
-  text-align: right;
 }
 .strzalka {
   flex-shrink: 0;
@@ -376,19 +384,6 @@
   }
 }
 
-/* Na telefonie otwarta grupa zajmuje całe miejsce pod bryłą, a pozostałe wracają po jej zamknięciu. */
-@media (max-width: 37.49em) {
-  .panel {
-    /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wydłużałyby całą stronę, a nie przewijany obszar. */
-    position: relative;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .panel[data-otwarte] > :not([data-open], .uwagi) {
-    display: none;
-  }
-}
-
 /* Pasek zwężony do minimum. Pola oddają wcięcie nazwom, bo inaczej te łamałyby się po kilku literach. */
 @container lewy (max-width: 19em) {
   .calaSzerokosc {
@@ -406,31 +401,6 @@
   .element[data-zaznaczony] {
     margin-left: calc(-1 * var(--odstep-czesci));
     padding-left: var(--odstep-czesci);
-  }
-}
-
-/* Pismo powiększone do 200%. */
-@media (max-width: 20em) {
-  .poleWyboru {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .przelacznikGrupy,
-  .wiersz {
-    flex-wrap: wrap;
-  }
-  .streszczenie {
-    flex-basis: auto;
-    flex-shrink: 0;
-  }
-  .nazwaElementu {
-    flex-basis: 100%;
-  }
-  .osie li {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--cel);
-  }
-  .osie .etykieta {
-    grid-column: 1 / -1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

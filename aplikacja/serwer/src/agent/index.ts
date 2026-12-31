@@ -4,16 +4,19 @@ import { streamSSE } from 'hono/streaming';
 import { LIMIT_TRESCI, zPolecenie } from '@strzemie/narzedzia';
 import { z } from 'zod';
 import { odmowaPoCalejTresci } from '../granica.ts';
-import { drzwiAgenta, tylkoWlasnaStrona } from './drzwi.ts';
+import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from './dowod.ts';
+import { tylkoProgramNaTymKomputerze, tylkoWlasnaStrona, tylkoZTokenem } from './drzwi.ts';
 import { mcpPoHttp } from './mcp.ts';
 import { nowyMost, type ZdarzenieOkna } from './most.ts';
-import { wykonawcaWWatku } from './wykonawca.ts';
-import { nowyToken, odczytajPlik, sciezkaPlikuAgenta, sciezkaTokenu, usunPliki, zapiszPliki } from './plik.ts';
+import { wykonawcaWWatku } from './wykonawca-w-watku.ts';
+import { nowyToken, odczytajPlik, ostatniPort, sciezkaPlikuAgenta, sciezkaTokenu, usunPliki, zapiszPliki } from './plik.ts';
 
 export interface OpcjeAgenta {
   katalogDanych: string;
-  polecenie: readonly string[];
+  polecenie: readonly string[] | null;
+  srodowisko?: Readonly<Record<string, string>>;
   wersja: string;
+  strona?: string;
 }
 
 export interface Polaczenie {
@@ -31,6 +34,12 @@ export interface Agent {
 
 export const HOST = '127.0.0.1';
 
+const PULS = ':\n\n';
+
+export const PULS_CO_MS = 60_000;
+
+const LIMIT_PYTANIA_O_DOWOD = 1024;
+
 const LIMIT_ODPOWIEDZI_OKNA = 8 * LIMIT_TRESCI;
 
 const zNazwa = z.string().max(200);
@@ -41,18 +50,19 @@ const zOkno = z.strictObject({ nazwa: zNazwa });
 
 const zZlecenieStdio = z.strictObject({ kto: z.string().min(1).max(80), polecenie: zPolecenie.nullable() });
 
-export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta): Agent {
+export function utworzAgenta({ katalogDanych, polecenie, srodowisko = {}, wersja, strona }: OpcjeAgenta): Agent {
   const plik = sciezkaPlikuAgenta(katalogDanych);
   let token = odczytajPlik(plik)?.token ?? null;
   let port: number | null = null;
   let polaczenie: Polaczenie | null = null;
-  const adresStrony = (): string => `http://localhost:${port}`;
+  const adresStrony = (): string => strona ?? `http://localhost:${port}`;
   const adresZTokenem = (): string | null => (port === null ? null : `http://${HOST}:${port}`);
   const most = nowyMost(adresStrony);
-  const zapisz = (): void => (token === null ? usunPliki(katalogDanych) : zapiszPliki(katalogDanych, { token, adres: adresZTokenem(), wersja }));
+  const zapiszZAdresem = (waznyToken: string, adres: string | null): void => zapiszPliki(katalogDanych, { token: waznyToken, adres, wersja, ...(port !== null && { port }), ...(strona !== undefined && { strona }) });
+  const zapisz = (): void => (token === null ? usunPliki(katalogDanych) : zapiszZAdresem(token, adresZTokenem()));
   const polaczono = (kto: string, droga: Polaczenie['droga']): void => { polaczenie = { kto, droga, kiedy: new Date().toISOString() }; };
 
-  const stan = () => ({ wlaczony: token !== null, polaczenie, polecenie, plikTokenu: sciezkaTokenu(katalogDanych), windows: process.platform === 'win32', adres: `${adresZTokenem()}/mcp`, okna: most.ile() });
+  const stan = () => ({ wlaczony: token !== null, polaczenie, polecenie, srodowisko, plikTokenu: sciezkaTokenu(katalogDanych), windows: process.platform === 'win32', adres: `${adresZTokenem()}/mcp`, okna: most.ile() });
 
   const dlaStrony = new Hono().use(odmowaPoCalejTresci, tylkoWlasnaStrona);
   dlaStrony.get('/', (c) => c.json(stan()));
@@ -88,11 +98,13 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
     const odlacz = most.podlacz(c.req.param('klucz'), nadaj);
 
     if (!odlacz) return nadaj({ co: 'koniec' });
+    const puls = setInterval(() => void strumien.write(PULS), PULS_CO_MS);
     strumien.onAbort(() => {
       odlacz();
       koniec.resolve();
     });
     await koniec.promise;
+    clearInterval(puls);
   }));
   dlaStrony.post('/okna/:klucz/odpowiedzi/:nr', bodyLimit({ maxSize: LIMIT_ODPOWIEDZI_OKNA }), async (c) => c.json({ przyjeto: most.odpowiedz(c.req.param('klucz'), Number(c.req.param('nr')), await c.req.json()) }));
   dlaStrony.post('/okna/:klucz/uzyte', async (c) => c.json({ jest: most.uzyte(c.req.param('klucz'), zOkno.parse(await c.req.json()).nazwa) }));
@@ -100,13 +112,20 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
 
   const wykonawca = wykonawcaWWatku(most);
   const mcp = mcpPoHttp({ wykonawca, wersja, polaczono: (kto) => polaczono(kto, 'HTTP') });
-  const drzwi = drzwiAgenta(() => token);
+  const zTokenem = tylkoZTokenem(() => token);
   const dlaAgenta = new Hono();
 
-  for (const sciezka of ['/mcp', '/okno']) dlaAgenta.use(sciezka, odmowaPoCalejTresci);
-  dlaAgenta.use('/mcp', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI }));
+  for (const sciezka of ['/mcp', '/okno', SCIEZKA_DOWODU]) dlaAgenta.use(sciezka, odmowaPoCalejTresci, tylkoProgramNaTymKomputerze(() => token));
+  dlaAgenta.post(SCIEZKA_DOWODU, bodyLimit({ maxSize: LIMIT_PYTANIA_O_DOWOD }), async (c) => {
+    const pytanie = zPytanieODowod.safeParse(await c.req.json().catch(() => null));
+
+    if (!pytanie.success || token === null || port === null) return c.text('Złe zapytanie.', 400);
+
+    return c.json({ dowod: dowodZnajomosciTokenu({ token, port, liczba: pytanie.data.liczba }) });
+  });
+  dlaAgenta.use('/mcp', zTokenem, bodyLimit({ maxSize: LIMIT_TRESCI }));
   dlaAgenta.all('/mcp', (c) => mcp(c.req.raw));
-  dlaAgenta.use('/okno', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
+  dlaAgenta.use('/okno', zTokenem, bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
   dlaAgenta.post('/okno', async (c) => {
     const zlecenie = zZlecenieStdio.safeParse(await c.req.json().catch(() => null));
 
@@ -121,15 +140,19 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
     dlaStrony,
     dlaAgenta,
     dziala: (nowy) => {
+      const poprzedni = ostatniPort(katalogDanych);
       port = nowy;
 
-      if (token !== null) zapisz();
+      if (token === null) return;
+
+      if (poprzedni !== null && poprzedni !== nowy) token = nowyToken();
+      zapisz();
     },
     zamknij: () => {
       most.zamknij();
       wykonawca.zamknij();
 
-      if (token !== null && odczytajPlik(plik)?.adres === adresZTokenem()) zapiszPliki(katalogDanych, { token, adres: null, wersja });
+      if (token !== null && odczytajPlik(plik)?.adres === adresZTokenem()) zapiszZAdresem(token, null);
     },
   };
 }

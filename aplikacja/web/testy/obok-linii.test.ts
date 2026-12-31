@@ -28,7 +28,7 @@ function narysuj(id: IdZaczatku, szer: number, wys: number, co: 'M' | 'V' | 'N',
   const wynik = wynikRamy(uklad);
 
   if (!jestObliczona(wynik)) throw new Error(`Rama ${id} się nie liczy.`);
-  const kamera = kadruj({ ...uklad, obciazenia: [] }, { szer, wys }, { az: 0, el: 0 }, { telefon: true, nalozone: rzedna + 24, zWymiarami: false });
+  const kamera = kadruj({ ...uklad, obciazenia: [] }, { szer, wys }, { az: 0, el: 0 }, { waski: true, nalozone: rzedna + 24, zWymiarami: false });
   const naEkran = rzut(kamera);
 
   return {

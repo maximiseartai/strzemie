@@ -248,18 +248,3 @@
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
 }
-@media (max-width: 37.49em) {
-  .naglowek,
-  .nadTabela,
-  .przewijana,
-  .brakLinii {
-    padding-inline: var(--brzeg);
-  }
-  .przyciski {
-    padding: var(--odstep-grupy) var(--brzeg) 0;
-  }
-  /* Tabela i tak przewija się w bok, a opis łamany co słowo robił z wiersza akapit. */
-  .tabela td:nth-child(2) {
-    min-width: 8rem;
-  }
-}

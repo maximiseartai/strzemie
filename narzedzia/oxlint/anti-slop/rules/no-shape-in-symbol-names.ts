@@ -11,7 +11,7 @@ function containsForbiddenSymbolName(name: string): boolean {
 function isBorrowedMemberName(node: ESTree.Node): boolean {
   const parent = node.parent;
   if (parent === null || parent.type !== "MemberExpression") return false;
-  return parent.property === node && parent.computed === false;
+  return parent.property === node && !parent.computed;
 }
 
 /** Ban the case-insensitive substring "shape" in every JavaScript and TypeScript symbol name. */

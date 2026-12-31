@@ -7,7 +7,7 @@ import { RYSUNEK_BELKI, RYSUNEK_ELEMENTU } from '../brakuje.ts';
 import { tytulPozycji } from '../kartka.ts';
 import type { DoDopisania } from '../koniec.tsx';
 import { zakresSlowami } from '../tresc.ts';
-import { wstepneRygle } from './wstepne.tsx';
+import { wstepneRygle } from './wstepne-rygle.ts';
 import { NR_RAMY, type BezPretow, type OpisRamy, type PozycjaRamy } from './tresc.ts';
 
 const maObciazenie = (u: Uklad, id: string): boolean => u.obciazenia.some((o) => o.przypadek === id);

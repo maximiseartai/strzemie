@@ -47,7 +47,7 @@ export function rysunekPasma({ plyta }: Extract<WynikPlyty, { ok: true }>, wykaz
     materialy: `Beton ${materialy.beton}, stal ${wykaz.gatunek}, otulina ${pl(otulina)} mm, grubość ${pl(grubosc)} mm`,
     obrys: [naRzucie(x0, 0), naRzucie(x1, 0), naRzucie(x1, W), naRzucie(x0, W)],
     podpory: podparcia.flatMap((krawedzie) => [...new Set(krawedzie)].flatMap((x) => (x > x0 + 1 && x < x1 - 1 ? [[naRzucie(x, 0), naRzucie(x, W)] as const] : []))),
-    osie: naBok ? { x: wPoprzek!, y: wzdluz! } : { x: wzdluz!, y: wPoprzek! },
+    osie: naBok ? { x: wPoprzek, y: wzdluz } : { x: wzdluz, y: wPoprzek },
     warstwy: [{ id: 'dol', nazwa: 'Pręty dolne', pasma: obrocone(warstwa('dol', ['dolny', 'rozdzielczyDolny'])) }, { id: 'gora', nazwa: 'Pręty górne', pasma: obrocone(warstwa('gora', ['gorny', 'rozdzielczyGorny'])) }],
     uwagi: [...wykaz.uwagi, 'Pręty dłuższe niż 12 m są podzielone, a zakład jest już w ich długości. Na budowie daje się zakłady na zmianę.'],
   });

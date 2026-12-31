@@ -77,7 +77,7 @@ const ecp71 = (d: Dane): Wyniki => {
   const gora = { As: d['As2']!, d: d['d2']! };
   const wszystkieSciskane = d['N']! > 2000;
   const prety = [...(wszystkieSciskane ? brutto(15, [dol]) : [dol]), ...brutto(15, [gora])];
-  const n = naprezenia(prostokat(d['b']!, d['h']!), prety, d['alfa_e']!, d['M']!, d['N']!);
+  const n = naprezenia(prostokat(d['b']!, d['h']!), prety, d['alfa_e']!, d['M']!, d['N']);
   return { x: n.x, sigma_c: n.sigma_c, sigma_s: n.sigmaS(d['d']!), sigma_s2: n.sigmaS(d['d2']!) };
 };
 
@@ -147,7 +147,7 @@ const PRZELICZ: Record<string, (d: Dane & { warstwy?: Pret[]; punkty?: { rho_pro
   'ECP-7.5-w03': ecp75, 'ECP-7.5-w02': ecp75, 'ECP-7.5-w01': ecp75,
   'ECP-7.6-q': (d) => ecp76(d, (x, L) => (d['q']! * x * (L - x)) / 2),
   'ECP-7.6-P': (d) => ecp76(d, (x, L) => (d['P']! * Math.min(x, L - x)) / 2),
-  'ECP-6.15-pelzanie': (d) => pelzanieZ(d, d['h0']!, d['t0']!, d['t']!, d['fcm']!),
+  'ECP-6.15-pelzanie': (d) => pelzanieZ(d, d['h0']!, d['t0']!, d['t']!, d['fcm']),
   'GRAITEC-pelzanie': (d) => pelzanieZ(d, (d['b']! * d['h']!) / (d['b']! + d['h']!), d['t0']!, Infinity),
   // Wiek 8,961 dnia po korekcie temperatury jest daną: projekt nie opisuje dojrzewania w cieple.
   'DLUBAL-2.2-pelzanie': (d) => pelzanieZ(d, d['h0']!, 8.961, d['t']!),
@@ -269,7 +269,7 @@ describe('opublikowane przykłady użytkowalności', () => {
   });
 
   it.each(przyklady.map((p) => [p.id, p] as const))('%s', (id, p) => {
-    const wynik = PRZELICZ[id]!(p.dane as never);
+    const wynik = PRZELICZ[id]!(p.dane);
     const porownaj = (oczekiwane: Wyniki, tolerancja: number, skad: string) => {
       for (const [nazwa, wartosc] of Object.entries(oczekiwane)) {
         expect(wynik[nazwa], `${nazwa} jest liczone`).toBeDefined();

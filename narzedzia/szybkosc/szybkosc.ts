@@ -22,7 +22,9 @@ interface Badany {
   readonly najkrotszeKandydata: Map<string, number>;
 }
 
-const RUND_NARAZ = 4;
+const WATKOW_NA_RUNDE = 2;
+
+const RUND_NARAZ = Math.min(4, Math.max(1, Math.floor(availableParallelism() / WATKOW_NA_RUNDE)));
 
 const NAJDLUZSZA_RUNDA_MS = 300_000;
 

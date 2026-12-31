@@ -227,7 +227,7 @@ const rownosciKrokow = (zapisane: readonly ZapisKroku[]): Rownosc[] => zapisane.
   return [{ prawdziwa: rowne(wartosc, wynik, dokladnosc(tekstMathml(k.podstawienie))), zapis: `${wartosc}: ${zLinii(zapisKroku(k)).join(' ⏎ ')}` }];
 });
 
-const posortowane = (t: string): string => [...bezZbednych(t)].toSorted().join('');
+const posortowane = (t: string): string => Array.from(bezZbednych(t)).toSorted().join('');
 
 describe('opis stropu i ramy w Wordzie', () => {
   it('ani jedno słowo i ani jedna liczba nie ginie poza krokami i rysunkami', () => {

@@ -1,17 +1,16 @@
 /** Szerokości pasków: te, które wybrał użytkownik, i te, które się teraz mieszczą. */
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { TELEFON, useWidok } from '../stan/widok.ts';
+import { useWidok } from '../stan/widok.ts';
 import { useOkno, useZapytanie } from '../ui/kursor.tsx';
 import { REM } from '../ui/rem.ts';
 
-export type Uklad = 'szeroki' | 'sredni' | 'telefon';
+export type Uklad = 'szeroki' | 'sredni';
 
 /** Te same progi stoją w zapytaniach `@media` tego katalogu. */
 export function useUklad(): Uklad {
   const szeroki = useZapytanie('(min-width: 68.75em)');
-  const telefon = useZapytanie(TELEFON);
-  return szeroki ? 'szeroki' : telefon ? 'telefon' : 'sredni';
+  return szeroki ? 'szeroki' : 'sredni';
 }
 
 /** `dol` to prawy pasek w średnim oknie: leży wtedy pod bryłą i ma wysokość zamiast szerokości. */
@@ -84,7 +83,7 @@ export function odczytaj(zapis: string | null): Wymiary & { lewySchowany: boolea
   let dane: Partial<Record<string, unknown>> = {};
   try {
     const wczytane: unknown = JSON.parse(zapis ?? '{}');
-    if (typeof wczytane === 'object' && wczytane !== null) dane = wczytane as typeof dane;
+    if (typeof wczytane === 'object' && wczytane !== null) dane = wczytane;
   } catch { /* zostają wartości domyślne */ }
   const wymiar = (id: IdPaska): number => {
     const v = dane[id];
@@ -162,9 +161,8 @@ export function useZasloniete(): { zaslonieteLewo: number; zaslonietePrawo: numb
   const { lewy, prawy, dol } = useWymiaryPaskow();
   const okno = useOknoPaskow();
   const krawedzWReku = usePaski((s) => s.idzie);
-  const obok = okno.uklad !== 'telefon';
   return {
-    zaslonieteLewo: obok && okno.lewy ? lewy : 0,
+    zaslonieteLewo: okno.lewy ? lewy : 0,
     zaslonietePrawo: okno.uklad === 'szeroki' && okno.prawy ? prawy : 0,
     zaslonietyDol: okno.uklad === 'sredni' && okno.prawy ? dol : 0,
     krawedzWReku,

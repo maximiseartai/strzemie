@@ -147,24 +147,3 @@
   gap: 0 var(--odstep-grupy);
   font-variant-numeric: tabular-nums;
 }
-
-/* Na telefonie pytanie i odpowiedź stoją nad chmurą, a ograniczenia pod nią. Wysokość przycina się palcem na samej chmurze. */
-@media (max-width: 37.49em) {
-  .nadChmura {
-    flex-shrink: 0;
-  }
-  /* Miejsce na odpowiedź jest stałe, więc chmura pod nią nie skacze, gdy zmieniają się pręty. */
-  .odpowiedz {
-    min-height: 17rem;
-    padding-block: var(--odstep-grupy);
-  }
-  .srodek {
-    grid-template-rows: auto 20rem auto;
-    height: auto;
-    padding: 0 var(--brzeg) var(--odstep-grupy);
-    overflow: visible;
-  }
-  .narzucone {
-    padding-block: 0 var(--odstep-czesci);
-  }
-}

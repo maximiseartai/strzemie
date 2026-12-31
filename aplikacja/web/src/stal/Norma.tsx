@@ -1,7 +1,7 @@
 import { Sigma, Zap } from 'lucide-react';
 import { elementStalowy, wynikBelkiStalowej, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
 import { zwichrzenieUproszczone, type BelkaStalowa } from '@strzemie/stal';
-import { UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu } from '@strzemie/uklady';
+import { GRANICE_BELKI_STALOWEJ, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu } from '@strzemie/uklady';
 import { ZPowrotem } from '../dane/pola.tsx';
 import { zJednostka } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
@@ -18,6 +18,8 @@ const NA_CZYM: readonly { wartosc: BelkaStalowa['obciazenieNa']; etykieta: strin
   { wartosc: 'gornyPas', etykieta: 'Górny pas', opis: 'pomaga uciec w bok' }, { wartosc: 'os', etykieta: 'Oś belki', opis: 'nie pomaga' },
 ];
 
+const [odL, doL] = GRANICE_BELKI_STALOWEJ.ugiecieGraniczne;
+
 export default function NormaStali() {
   const u = useUklad((s) => s.uklad);
 
@@ -33,7 +35,7 @@ export default function NormaStali() {
       {w.ok ? <DwieDrogi b={w} /> : null}
       <h3>Ugięcie</h3>
       <ZPowrotem zmienione={e.ugiecieGraniczne !== UGIECIE_BELKI_STROPOWEJ} domyslna={`L/${UGIECIE_BELKI_STROPOWEJ}`} onPowrot={() => zmienUklad((q) => zmienElementStalowy(q, { ugiecieGraniczne: UGIECIE_BELKI_STROPOWEJ }))}>
-        <PoleUkladu nazwa="Ugięcie do L /" jednostka="" krok={50} miejsca={0} min={100} max={1000} wartosc={e.ugiecieGraniczne} zmien={(q, ugiecieGraniczne) => zmienElementStalowy(q, { ugiecieGraniczne })} />
+        <PoleUkladu nazwa="Ugięcie do L /" jednostka="" krok={50} miejsca={0} min={odL} max={doL} wartosc={e.ugiecieGraniczne} zmien={(q, ugiecieGraniczne) => zmienElementStalowy(q, { ugiecieGraniczne })} />
       </ZPowrotem>
     </div>
   );

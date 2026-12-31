@@ -64,7 +64,7 @@ describe('podstawienie razem ze źródłami', () => {
     const d = krok('d', 350, podstaw`${belka.h} - ${Liczba.zKroku(a)}`);
 
     expect(sciezki(Liczba.zKroku(d))).toEqual(['belka.b', 'belka.h']);
-    expect(droga(Liczba.zKroku(d)).liczby.map((l) => l.krok?.symbol).filter(Boolean).toSorted()).toEqual(['a', 'd']);
+    expect(droga(Liczba.zKroku(d)).liczby.flatMap((l) => l.krok?.symbol ?? []).toSorted()).toEqual(['a', 'd']);
   });
 
   it('kopia kroku ze zmienionym opisem prowadzi tam, gdzie oryginał', () => {

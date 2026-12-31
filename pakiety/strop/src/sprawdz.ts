@@ -10,13 +10,17 @@ import { CIEZAR_BEZ_PLYTY } from './odpowiedz.ts';
 import { belkaZOdpornoscia, plytaZOdpornoscia } from './odpornosc.ts';
 import { policzSily, skrajneStyku, type Sily, type SilySztuki } from './sily.ts';
 import { zestawySil } from './slup.ts';
-import { ileSztuk, nazwaElementu, type Element, type Teczka } from './schemat.ts';
+import { ileSztuk, nazwaElementu, type Element, type Polaczenie, type Teczka } from './schemat.ts';
 import { cyframiZKropka } from '@strzemie/silnik/zapis';
 
 const ZE_STYKU = 'styk-';
 
 /** Czy to obciążenie przyszło z innego elementu. Na ekranie jest do oglądania, a nie do zmiany. */
 export const czyZeStyku = ({ id }: Pick<Obciazenie, 'id'>): boolean => id.startsWith(ZE_STYKU);
+
+export const unoszace = (dzialanie: Obciazenie['dzialanie']): string => `${dzialanie}-min`;
+
+export const idZeStyku = ({ id }: Pick<Polaczenie, 'id'>, co: string): string => `${ZE_STYKU}${id}-${co}`;
 
 /** Wszystko, co teczka dokłada do belki: siły ze styków i ciężar policzony bez płyty. W dokumencie elementu tego nie ma. */
 export const zeStropu = (o: Pick<Obciazenie, 'id'>): boolean => czyZeStyku(o) || o.id === CIEZAR_BEZ_PLYTY;
@@ -47,7 +51,7 @@ export function projektZSilami(teczka: Teczka, sily: SilySztuki): Projekt | null
     const skad = nazwaElementu(teczka.elementy.find((e) => e.id === polaczenie.z.element)!).slice(0, 50);
 
     const obciazenie = (co: string, opis: string, dzialanie: Obciazenie['dzialanie'], v: number): Obciazenie => {
-      const wspolne = { id: `${ZE_STYKU}${polaczenie.id}-${co}`, nazwa: `${skad}, ${opis}`, dzialanie, mimosrod: 0 };
+      const wspolne = { id: idZeStyku(polaczenie, co), nazwa: `${skad}, ${opis}`, dzialanie, mimosrod: 0 };
 
       return polaczenie.do.x === undefined ? { ...wspolne, rodzaj: 'liniowe', x1: 0, x2: L, q1: v, q2: v } : { ...wspolne, rodzaj: 'sila', x: polaczenie.do.x, P: v, ...(zBoku && { poziom: 'dolna_polka', szerokoscZebra_mm: geometriaPrzekroju(zBoku).bw }) };
     };
@@ -60,7 +64,7 @@ export function projektZSilami(teczka: Teczka, sily: SilySztuki): Projekt | null
       obciazenie('G', 'stałe', 'G', stale),
       ...zmienne.flatMap(({ dzialanie, max, min }) => [
         ...(max > 0 ? [obciazenie(dzialanie, 'zmienne', dzialanie, max)] : []),
-        ...(skladanie === 'uklad' && min < -1e-9 ? [obciazenie(`${dzialanie}-min`, 'zmienne, unosi', dzialanie, min)] : []),
+        ...(skladanie === 'uklad' && min < -1e-9 ? [obciazenie(unoszace(dzialanie), 'zmienne, unosi', dzialanie, min)] : []),
       ]),
     ];
   });

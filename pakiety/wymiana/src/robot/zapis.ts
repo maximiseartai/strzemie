@@ -29,7 +29,7 @@ export function zapiszRobot(dokument: Uklad): Wczytane<ZapisRobota> {
   for (const { poziom, tresc } of rozlozone.uwagi) uwagi.dodaj(poziom, tresc);
 
   const { model } = rozlozone.wynik;
-  const numery = <T extends { id: string }>(lista: readonly T[], od = 1) => new Map(lista.map((v, i) => [v.id, i + od]));
+  const numery = (lista: readonly { id: string }[], od = 1) => new Map(lista.map((v, i) => [v.id, i + od]));
   const [nWezla, nPreta, nPrzypadku] = [numery(uklad.wezly), numery(uklad.prety), numery(uklad.przypadki)];
   const wezel = new Map(uklad.wezly.map((w) => [w.id, w]));
   const sprezyna = (w: Wiez | undefined) => (typeof w === 'object' ? w.sztywnosc * 1000 : 0);

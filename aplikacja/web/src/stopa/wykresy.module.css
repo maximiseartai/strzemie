@@ -69,10 +69,3 @@
     order: -1;
   }
 }
-@media (max-width: 37.49em) {
-  .wykresy,
-  .wykresy[data-lawa],
-  .wykresy[data-grunt] {
-    grid-auto-rows: 22rem;
-  }
-}

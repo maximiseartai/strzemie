@@ -2,7 +2,6 @@
 import { useCallback, useMemo } from 'react';
 import { zapis } from '../format.ts';
 import { ZPaskami } from '../powloka/Paski.tsx';
-import { useUklad } from '../powloka/uklad.ts';
 import { analizaProjektu } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
@@ -39,12 +38,11 @@ export default function Znajdz() {
   // Oceny przybywają razem z ustalonym wyborem, więc po nim trzeba spojrzeć na punkty jeszcze raz.
   const dostepna = useCallback((p: Punkt) => miesciSie(p, ograniczenia) && !odrzucona(p), [ograniczenia, ustalone]);
 
-  const telefon = useUklad() === 'telefon';
   const odpowiedz = <Odpowiedz key="odpowiedz" ustalone={ustalone} aktualna={przeglad?.zlecenie === zlecenie && ustalone?.widoczne === widoczne && ustalone.wskazany === wskazany} najnizsza={wszystkie.length > 0 ? Math.min(...wszystkie.map((p) => p.h)) : null} />;
   const pytanie = <Pytanie key="pytanie" szukane={czego} zBelki={biezaca} />;
   const narzucone = <Narzucone key="narzucone" szukane={czego} betony={betonyDla(biezaca)} ograniczenia={ograniczenia} />;
   return (
-    <ZPaskami strona srodek="dokument" kolumna={telefon ? [<div key="gora" className={css.nadChmura}>{pytanie}{odpowiedz}</div>, narzucone] : [pytanie, narzucone, odpowiedz]}>
+    <ZPaskami strona srodek="dokument" kolumna={[pytanie, narzucone, odpowiedz]}>
       <div className={css.srodek}>
         <div className={css.gora}>
           <Segmenty nazwa="Która najlepsza" wartosc={kryterium} opcje={KRYTERIA} onZmiana={(k) => useZnajdz.setState({ kryterium: k, wskazany: null })} />

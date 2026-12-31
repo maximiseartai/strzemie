@@ -30,6 +30,7 @@ import { obrotWUniformie, scianyBoczne } from './wykres.ts';
 import { POZA_STREFAMI } from './zbrojenie.ts';
 import { usePowielone, useZwalniane, type DaneEgzemplarzy } from './powielone.ts';
 import { ZbrojenieWZmianie, type ZmianaNaOczach } from './ZbrojenieWZmianie.tsx';
+import { wWolnejChwili } from './wolna-chwila.ts';
 
 export interface PropsZawartosci {
   most: Most;
@@ -141,10 +142,10 @@ function useBlizniaki(zasoby: Zasoby): void {
       });
       void gl.compileAsync(obok, camera);
     };
-    const wolne = 'requestIdleCallback' in window ? { id: requestIdleCallback(przygotuj, { timeout: 4000 }), odwolaj: (id: number) => cancelIdleCallback(id) }
-      : { id: setTimeout(przygotuj, 1500) as unknown as number, odwolaj: (id: number) => clearTimeout(id) };
+    const odwolaj = wWolnejChwili(przygotuj);
+
     return () => {
-      wolne.odwolaj(wolne.id);
+      odwolaj();
       obok.traverse((o) => { if (o instanceof Mesh || o instanceof LineSegments) (o.material as ShaderMaterial).dispose(); });
     };
   }, [gl, scene, camera, zasoby]);
@@ -258,7 +259,7 @@ const WykresNaBelce = memo(function WykresNaBelce({ model, zasoby, most, wBok }:
   useEffect(() => () => { siatki.wypelnienie.dispose(); siatki.linie.dispose(); }, [siatki]);
   useLayoutEffect(() => {
     // Patrząc wzdłuż belki, wykres jest ustawiony krawędzią i tylko zasłania przekrój.
-    const schowaj = () => { if (grupa.current && most.kamera) grupa.current.visible = Math.abs(most.kamera.matrixWorld.elements[8]!) < WZDLUZ_BELKI; };
+    const schowaj = () => { if (grupa.current && most.kamera) grupa.current.visible = Math.abs(most.kamera.matrixWorld.elements[8]) < WZDLUZ_BELKI; };
     most.nakladki.add(schowaj);
     return () => void most.nakladki.delete(schowaj);
   }, [most]);

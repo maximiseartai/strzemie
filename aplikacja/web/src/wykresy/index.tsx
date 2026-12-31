@@ -30,7 +30,6 @@ import { Wplyw } from './Wplyw.tsx';
 /** Poniżej tej szerokości przełącznik ma jeden wiersz, a przyciski drugi, px. */
 const DWA_WIERSZE = 740;
 
-/** Przełącznik i przyciski z odstępem nad nimi, tyle samo co w `wykresy.module.css`. Na telefonie są wyższe, bo trafia w nie palec. */
 const wysPrzyciskow = (szerokosc: number): number => (szerokosc < 560 ? 7 : szerokosc < DWA_WIERSZE ? 5.5 : 3.75) * REM;
 
 const WYS_PRZYCISKOW_PRZY_TYTULE = 1.25 * REM;
@@ -148,8 +147,8 @@ function CoPokazujemy({ analiza, stan, rzut, wielkosc }: { analiza: Analiza; sta
       <Segmenty
         nazwa="Co pokazują wykresy" wartosc={stan} onZmiana={(s) => useWidok.setState({ stan: s })}
         opcje={[
-          { wartosc: 'teraz' as IdStanu, etykieta: <>To obciążenie <b>{teraz}</b></>, dymek: 'Tak, jak stoi na rysunku, bez współczynników.' },
-          { wartosc: 'sgn' as IdStanu, etykieta: <>Obwiednia <b>{obwiednia}</b></>, dymek: 'Największe wartości ze wszystkich układów obciążeń, ze współczynnikami. Te liczby są w Obliczeniach i z nimi porównuje się nośność.' },
+          { wartosc: 'teraz', etykieta: <>To obciążenie <b>{teraz}</b></>, dymek: 'Tak, jak stoi na rysunku, bez współczynników.' },
+          { wartosc: 'sgn', etykieta: <>Obwiednia <b>{obwiednia}</b></>, dymek: 'Największe wartości ze wszystkich układów obciążeń, ze współczynnikami. Te liczby są w Obliczeniach i z nimi porównuje się nośność.' },
         ]}
       />
     </div>

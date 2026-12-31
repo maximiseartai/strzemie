@@ -9,9 +9,8 @@ import {
   stanPlyty,
   stanTarczy,
   trajektorie,
-  zbrojeniePlyty,
-  zbrojenieTarczy,
 } from '../src/index.ts';
+import { zbrojeniePlytyWStanach, zbrojenieTarczyWStanach } from '../src/zbrojenie.ts';
 import { belkaSciana, okno, plyta, prostokat } from './pomoc.ts';
 
 const POLOZEN_OTWORU = 40;
@@ -47,7 +46,7 @@ function plytaZOtworem(podpora: { readonly tylkoDociska?: true }): PracaDoZmierz
 
       const stan = stanPlyty(wynik, [1]);
 
-      return [polePlyty(wynik, stan, 'Mx'), zbrojeniePlyty(wynik, [stan])];
+      return [polePlyty(wynik, stan, 'Mx'), zbrojeniePlytyWStanach(wynik, [stan])];
     },
   };
 }
@@ -81,7 +80,7 @@ export const POMIARY: readonly Pomiar[] = [
             poleTarczy(wynik, stan, 'sigma2'),
             trajektorie(wynik, stan),
             nitki(wynik, stan, [1]),
-            zbrojenieTarczy(wynik, [stan]),
+            zbrojenieTarczyWStanach(wynik, [stan]),
             policzKratownice(sciana, [1], kratownica),
           ];
         },

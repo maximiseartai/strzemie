@@ -170,44 +170,6 @@
     text-underline-offset: 0.25em;
   }
 }
-@media (max-width: 37.49em) {
-  .zdanie {
-    padding: 0 var(--brzeg) var(--odstep-grupy);
-  }
-  .arkusz {
-    height: auto;
-    padding: 0 var(--brzeg) var(--odstep-konca);
-    overflow: visible;
-  }
-  .tabela :is(th, td) {
-    padding-left: var(--odstep-kontrolki);
-  }
-  /* Sześć kolumn się nie mieści, więc liczby stoją pod nazwą, każda ze swoim podpisem. */
-  .test thead {
-    display: none;
-  }
-  .test tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: var(--odstep-kontrolki) 0;
-  }
-  .test tbody :is(th, td) {
-    height: auto;
-    padding: 0;
-    text-align: left;
-  }
-  .test :is(tbody th, td:last-child) {
-    grid-column: 1 / -1;
-  }
-  .test td::before {
-    color: var(--tekst-2);
-    font-size: var(--t-1);
-    content: attr(data-nazwa) ' ';
-  }
-  .plik {
-    width: auto;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .strzalka {
     transition: none;

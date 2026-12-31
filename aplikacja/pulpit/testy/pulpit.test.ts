@@ -3,12 +3,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { agentPulpitu } from '../src/agent.ts';
 import { opiszAwarie } from '../src/awaria.ts';
 import { katalogDanych } from '../src/dane.ts';
 import { dawneBazy } from '../src/dawne-bazy.ts';
 import { odczytajPolaczenie, zapiszPolaczenie } from '../src/plik-polaczenia.ts';
 import { NAJMNIEJSZE, odczytajStan, ustawOkno, zapiszStan } from '../src/stan-okna.ts';
-import { TELEFON } from '../../web/src/stan/widok.ts';
+import { NAJWEZSZY_PROGRAM } from '../../web/src/ui/najwezszy-program.ts';
 import { mozeSkonczycOdRazu } from '../src/koniec.ts';
 import { mozeSieAktualizowac } from '../src/kto-sie-aktualizuje.ts';
 import { dlaczegoOdrzucic } from '../src/podpis-windows.ts';
@@ -38,8 +39,7 @@ describe('miejsce okna', () => {
   it('najmniejsze okno ma jeszcze układ komputera i mieści się na połowie najmniejszego laptopa', () => {
     const RAMKA_WINDOWS_PX = 16;
     const POLOWA_1280_Z_RAMKA_PX = 654;
-    const [, prog = ''] = /max-width: ([\d.]+)em/.exec(TELEFON) ?? [];
-    expect(NAJMNIEJSZE.width - RAMKA_WINDOWS_PX).toBeGreaterThan(Number(prog) * 16);
+    expect(NAJMNIEJSZE.width - RAMKA_WINDOWS_PX).toBeGreaterThanOrEqual(NAJWEZSZY_PROGRAM * 16);
     expect(NAJMNIEJSZE.width).toBeLessThanOrEqual(POLOWA_1280_Z_RAMKA_PX);
   });
 
@@ -119,6 +119,21 @@ describe('połączenie dla innego programu', () => {
     expect(odczytajPolaczenie(katalog)).toEqual(p);
     zapiszPolaczenie(katalog, { ...p, pid: 2 ** 30 });
     expect(odczytajPolaczenie(katalog)).toBeNull();
+  });
+});
+
+describe('agent w aplikacji', () => {
+  const zainstalowany = { program: '/Applications/Strzemie.app/Contents/MacOS/Strzemie', kod: '/Applications/Strzemie.app/Contents/Resources/app.asar/dist', plikBazy: join('dane', 'strzemie.db'), env: {} };
+
+  it('zainstalowany program ma polecenie, które działa także po aktualizacji i gdy okno jest zamknięte', () => {
+    expect(agentPulpitu(zainstalowany)).toEqual({ polecenie: [zainstalowany.program, join(zainstalowany.kod, 'agent.cjs'), 'dane'], srodowisko: { ELECTRON_RUN_AS_NODE: '1' }, strona: 'strzemie://app' });
+  });
+
+  it.each([
+    ['wersja przenośna', { env: { PORTABLE_EXECUTABLE_DIR: 'E:' } }], ['AppImage', { env: { APPIMAGE: '/home/jan/Strzemie.AppImage' } }],
+    ['Mac przed przeniesieniem do Programów', { program: '/private/var/folders/ab/T/AppTranslocation/1-2/d/Strzemie.app/Contents/MacOS/Strzemie' }], ['Mac z otwartego obrazu', { program: '/Volumes/Strzemię 0.1.0/Strzemie.app/Contents/MacOS/Strzemie' }],
+  ])('%s nie daje polecenia, bo jego ścieżka znika', (_, zmiana) => {
+    expect(agentPulpitu({ ...zainstalowany, ...zmiana }).polecenie).toBeNull();
   });
 });
 

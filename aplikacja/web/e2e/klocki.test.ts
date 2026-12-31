@@ -281,7 +281,7 @@ test('wyboczenie z pytaniem odwrotnym: skala przekroju, długość i momenty z t
   }
 
   const sila = (Math.PI ** 2 * 210 * 12) / 100 / 3 ** 2;
-  await expect(karta.getByRole('heading', { level: 2 })).toContainText(`${sila.toFixed(2).replace('.', ',')}`);
+  await expect(karta.getByRole('heading', { level: 2 })).toContainText(sila.toFixed(2).replace('.', ','));
 
   await expect(pytanie.getByRole('combobox', { name: 'Czego szukam' })).toHaveText('Długość L');
   await expect(pytanie.getByRole('status')).toContainText(`Długość L: ${(3 / Math.SQRT2).toFixed(3).replace('.', ',')}`);

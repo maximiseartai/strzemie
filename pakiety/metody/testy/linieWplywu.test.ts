@@ -99,7 +99,7 @@ describe('kratownica z pasami równoległymi, 4 pola po 4 m, wysokość 3 m', ()
   const dol = [2, 6, 10, 14].map((x, i) => w(`d${i}`, x, -3));
 
   const krata = uklad({
-    typy: [{ EI: undefined, EA: 100_000 } as never],
+    typy: [{ EI: undefined, EA: 100_000 }],
     wezly: [...gora, ...dol],
     prety: [
       ...[0, 1, 2, 3].map((i) => p(`G${i}`, `g${i}`, `g${i + 1}`, osiowa)),

@@ -25,7 +25,7 @@ export function podporaProsto(podpora: PodporaWezla, ruchyUkladu: readonly Ruch[
   const { obrot: _, ...bez } = podpora;
 
   const wUkladzie = (ruch: Osiadanie['ruch']): Osiadanie['ruch'] => {
-    const trojka = (od: 0 | 3): Wektor => NUMERY.reduce<Wektor>((s, i) => plus(s, razy(wiersze[i]!, ruch[RUCHY[od + i]!] ?? 0)), [0, 0, 0]);
+    const trojka = (od: 0 | 3): Wektor => NUMERY.reduce<Wektor>((s, i) => plus(s, razy(wiersze[i], ruch[RUCHY[od + i]!] ?? 0)), [0, 0, 0]);
 
     return Object.fromEntries([...trojka(0), ...trojka(3)].flatMap((v, i) => (Math.abs(v) < NA_OSI ? [] : [[RUCHY[i]!, v]])));
   };

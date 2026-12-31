@@ -179,7 +179,7 @@
   right: 0;
   padding: var(--odstep-kontrolki) var(--brzeg);
 }
-/* Na telefonie legenda leży na belce, więc ma pod sobą kartkę, tak jak etykiety obciążeń. */
+/* W wąskim rysunku legenda leży na belce, więc ma pod sobą kartkę, tak jak etykiety obciążeń. */
 .legenda {
   display: flex;
   align-items: center;
@@ -252,7 +252,7 @@
   max-width: 44ch;
 }
 
-/* Obok palca dymek zakryłby pół belki. W wąskim oknie leży płasko u góry, a wskazany element ma obrys. */
+/* Na wąskim rysunku dymek obok kursora zakryłby pół belki, więc leży płasko u góry, a wskazany element ma obrys. */
 @container (max-width: 35em) {
   .dymekSceny {
     right: var(--odstep-kontrolki);
@@ -264,7 +264,7 @@
   .pasek {
     width: 5rem;
   }
-  /* Słowo zasłoniłoby pół podpory, a dotknięcie belki i tak otwiera przekrój. */
+  /* Słowo zasłoniłoby pół podpory, a klik w belkę i tak otwiera przekrój. */
   .coOtwiera {
     display: none;
   }
@@ -275,7 +275,7 @@
     transition: none;
   }
 }
-/* `PASEK_OD` w `kadr.ts`. Tak nisko jest tylko obok otwartej listy warunków na telefonie, a tam czyta się listę. */
+/* `PASEK_OD` w `kadr.ts`. */
 @container (max-width: 559px) and (max-height: 223px) {
   .dol[data-pasek] {
     display: none;

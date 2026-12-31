@@ -3,8 +3,12 @@ import { geometriaPrzekroju, type RygielPrzySlupie } from '@strzemie/silnik';
 import { bezPretow, silySztuki, zSilamiStropu, type Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
 import { useTeczka, zakonczPraceWElemencie } from '../stan/teczka.ts';
-import { otworzPret, otworzZeStropu, wrocDoStropu, type SlupNadStopa } from '../stan/uklad.ts';
+import { wstepneStropu } from '../opis/wstepne.ts';
+import { rozdzialWstepny } from '../opis/z-pozycji.ts';
+import type { RozdzialZPozycji } from '../stan/rozdzial.ts';
+import { otworzPret, otworzZeStropu, useUklad, wrocDoStropu, type SlupNadStopa } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
+import { policzona } from '../stopa/model.ts';
 import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import { poZmianachUkladu, ukladElementu, type SlupAlboStopa } from './ekrany.ts';
 import { ktoraSztuka, najgorszaSztuka, otwartyElement, wpisz } from './elementy.ts';
@@ -58,6 +62,17 @@ function slupNaStopie(id: string, nr: number): SlupNadStopa | null {
   return teczka && slupWStropie(teczka, silyStropu(teczka), id, nr);
 }
 
+function rozdzialyElementu(id: string, nr: number): readonly RozdzialZPozycji[] {
+  const { teczka: t } = useTeczka.getState();
+  const e = t && element(t, id);
+  const sily = t && silySztuki(silyStropu(t), id, nr);
+  const { uklad } = useUklad.getState();
+
+  if (!t || !e || !sily || !uklad || (e.rodzaj !== 'slup' && e.rodzaj !== 'stopa')) return [];
+
+  return rozdzialWstepny(wstepneStropu({ t }, { element: e, sily, rachunek: e.rodzaj === 'slup' ? { rodzaj: 'slup', wynik: null } : { rodzaj: 'stopa', wynik: policzona(uklad) } }));
+}
+
 /** Fałsz, gdy elementu nie da się policzyć, bo coś nad nim jest zepsute. Wtedy tylko się zaznacza. */
 function otworzWlasnyEkran(t0: Teczka, e0: SlupAlboStopa, nr: number, ktora: 'najgorsza' | 'wskazana', naStrop: () => void): boolean {
   const uklad = (t: Teczka, e: SlupAlboStopa): Uklad | null => { const s = silySztuki(silyStropu(t), e.id, nr); return s && ukladElementu(t, e, s); };
@@ -69,7 +84,7 @@ function otworzWlasnyEkran(t0: Teczka, e0: SlupAlboStopa, nr: number, ktora: 'na
   const pod = t0.polaczenia.find((p) => p.z.element === e0.id && (p.z.nr ?? 0) === nr && element(t0, p.do.element)?.rodzaj === 'stopa')?.do;
   otworzZeStropu(poczatek, {
     element: { id: e0.id, nr },
-    rygielNadSlupem: () => rygielNadSlupem(e0.id, nr), slupNaStopie: () => slupNaStopie(e0.id, nr),
+    rygielNadSlupem: () => rygielNadSlupem(e0.id, nr), slupNaStopie: () => slupNaStopie(e0.id, nr), rozdzialy: () => rozdzialyElementu(e0.id, nr),
     nazwa: nazwaSztuki(t0, e0.id, nr), uwaga: ktoraSztuka(e0, ktora),
     naStope: pod ? () => { wrocDoStropu(); otworzElement(pod.element, pod.nr ?? 0); } : null,
     // Słup sam wie, czy jego pręty są przykładowe. W stopie przyjmuje je każda zmiana, bo stoją w danych od początku.

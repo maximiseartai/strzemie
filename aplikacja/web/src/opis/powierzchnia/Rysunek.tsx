@@ -66,8 +66,8 @@ export function RysunekPowierzchni({ p, warstwa, szer, najwyzej, opis }: Props) 
       {warstwa.co === 'nitki' ? warstwa.w.nitki.map((q, i) => <path key={i} className={cssPowierzchni.nitka} d={zTablicy(q.punkty, E)} />) : null}
       {warstwa.co === 'izolinie' ? <Izolinie {...warstwa} E={E} /> : null}
       {warstwa.co === 'prety' ? <><Prety p={p} w={warstwa.w} E={E} strona={warstwa.strona} co="kreski" /><path className={css.otwory} d={p.otwory.map((o) => lamana(naroza(o).map((q) => E(q)))).join('')} /><Prety p={p} w={warstwa.w} E={E} strona={warstwa.strona} co="napisy" /></> : null}
-      <Podpory p={p} r={r} w={null} plynie={false} telefon zaznaczone={null} wskazane={null} ukosem={false} szer={szer} />
-      {warstwa.co === 'kratownica' ? <><Krata k={warstwa.k} wynik={warstwa.wynik} srednica={p.zbrojenie.srednica} E={E} telefon={false} zaznaczone={null} wskazane={null} /><NazwyWezlow k={warstwa.k} E={E} /></> : null}
+      <Podpory p={p} r={r} w={null} plynie={false} waski zaznaczone={null} wskazane={null} ukosem={false} szer={szer} />
+      {warstwa.co === 'kratownica' ? <><Krata k={warstwa.k} wynik={warstwa.wynik} srednica={p.zbrojenie.srednica} E={E} waski={false} zaznaczone={null} wskazane={null} /><NazwyWezlow k={warstwa.k} E={E} /></> : null}
       {zWymiarami ? <><Wymiary r={r} /><Obciazenia r={r} zaznaczone={null} wskazane={null} /><Litery p={p} E={E} /></> : null}
       {zWymiarami ? r.podpisy.map((q) => (q.cel.co === 'wartosc' ? null : <text key={q.klucz} className={cssRysunku.wymiar} x={q.x} y={q.y} textAnchor={q.kotwica}>{q.tekst}</text>)) : null}
       {wartosci.map((q) => <text key={q.klucz} className={cssRysunku.wartosc} x={q.x} y={q.y} textAnchor={q.kotwica}>{q.tekst}</text>)}

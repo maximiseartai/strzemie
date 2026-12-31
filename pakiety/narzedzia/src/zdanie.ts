@@ -14,7 +14,7 @@ const zZdania = z.string().brand<'zdanie'>();
 
 export type Zdanie = z.output<typeof zZdania>;
 
-type Stale<T extends string> = Record<never, never> extends Record<T, 1> ? never : T;
+type Stale<T extends string> = Partial<Record<T, 1>> extends Record<T, 1 | undefined> ? never : T;
 
 type Wstawka<T> = T extends number | Zdanie ? T : T extends string ? Stale<T> : never;
 
@@ -44,7 +44,7 @@ export function idy(lista: readonly string[]): Zdanie {
   return zZdania.parse(pokazane.length === 0 ? 'żadne' : `${pokazane.join(', ')}${lista.length > NAJWIECEJ_ID ? ` i ${lista.length - NAJWIECEJ_ID} więcej` : ''}`);
 }
 
-const ADRES = /^https?:\/\/[\w.:[\]-]+$/u;
+const ADRES = /^(?:https?|strzemie):\/\/[\w.:[\]-]+$/u;
 
 export const adresStrony = (adres: string): Zdanie => (ADRES.test(adres) ? zZdania.parse(adres) : cudze(adres));
 

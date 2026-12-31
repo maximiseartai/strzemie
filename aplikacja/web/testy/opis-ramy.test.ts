@@ -63,7 +63,7 @@ function silaZWyrazow(u: Uklad, wyrazy: readonly Wyraz[], pret: string, x: numbe
     const j = Math.max(i - 1, 0);
     const t = i === j ? 0 : (x - stacje[j]!) / (stacje[i]! - stacje[j]!);
 
-    return suma + w.mnoznik * (sily[co]![j]! + t * (sily[co]![i]! - sily[co]![j]!));
+    return suma + w.mnoznik * (sily[co][j]! + t * (sily[co][i]! - sily[co][j]!));
   }, 0);
 }
 
@@ -164,7 +164,7 @@ describe('schemat obciążeń na kartce', () => {
 
   it.each(uklad.przypadki.map((p) => p.id))('%s: każda wartość jest podpisana i żadne dwie na siebie nie wchodzą', (id) => {
     const u = { ...uklad, obciazenia: uklad.obciazenia.filter((o) => o.przypadek === id) };
-    const r = rozmiesc(u, kadruj(u, { szer: 315, wys: 236 }, KIERUNKI_KAMERY.bok, { telefon: true, nalozone: 0, zWymiarami: false }), true);
+    const r = rozmiesc(u, kadruj(u, { szer: 315, wys: 236 }, KIERUNKI_KAMERY.bok, { waski: true, nalozone: 0, zWymiarami: false }), true);
     const podpisy = wartosciObciazen(r, 5);
 
     expect(podpisy.map((p) => p.klucz).toSorted()).toEqual(r.podpisy.flatMap((p) => (p.cel.co === 'wartosc' ? [p.klucz] : [])).toSorted());
@@ -177,7 +177,7 @@ describe('schemat obciążeń na kartce', () => {
     });
 
     for (const [i, a] of pola.entries()) {
-      for (const b of pola.slice(i + 1)) expect(Math.abs(a.y - b.y) >= PISMO || a.prawy <= b.lewy || b.prawy <= a.lewy, `${podpisy[i]!.tekst}`).toBe(true);
+      for (const b of pola.slice(i + 1)) expect(Math.abs(a.y - b.y) >= PISMO || a.prawy <= b.lewy || b.prawy <= a.lewy, (podpisy[i]!.tekst)).toBe(true);
     }
   });
 });

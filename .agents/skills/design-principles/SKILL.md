@@ -1,6 +1,6 @@
 ---
 name: design-principles
-description: Zasady, którymi rozstrzyga się spory w Strzemieniu: rachunek, ekran, dane, agent. Czytaj przed wyborem między dwoma rozwiązaniami.
+description: Zasady, którymi rozstrzyga się spory o rachunek, ekran, dane i agenta w Strzemieniu. Czytaj przed wyborem między dwoma rozwiązaniami.
 ---
 
 # Zasady projektowania

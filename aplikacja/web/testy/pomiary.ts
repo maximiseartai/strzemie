@@ -31,7 +31,7 @@ function ruchKamery(uklad: Uklad, pretow: number, pokaz: 'razem' | 'obwiednia'):
 
   const rysunek = naRysunku(uklad, pokaz);
 
-  const kamera = new RuchKamery(ogladanyUklad(rysunek, { telefon: false, nalozone: RZEDNA_PX + 24, zWymiarami: false }), { szer: 1440, wys: 852, lewo: 320, prawo: 0, dol: 0 });
+  const kamera = new RuchKamery(ogladanyUklad(rysunek, { waski: false, nalozone: RZEDNA_PX + 24, zWymiarami: false }), { szer: 1440, wys: 852, lewo: 320, prawo: 0, dol: 0 });
 
   return {
     praca: (nr) => {
