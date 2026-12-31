@@ -26,6 +26,8 @@ const sekcjaStacji = (model: Model, i: number) => {
 
 export const mnoznikNosnosci = (model: Model, praca: PracaTarcz): Mnoznik => (i, strona) => Math.max(1, (RAMIE_PRZEKROJU * wysokoscUzyteczna(model, sekcjaStacji(model, i), strona)) / praca.ramie(i, strona));
 
+export const mnoznikPonadRozpietosc = (model: Model, praca: PracaTarcz): Mnoznik => (i, strona) => Math.max(1, wysokoscUzyteczna(model, sekcjaStacji(model, i), strona) / (praca.wStacji(i)?.czesc.naPrzeslo ?? Infinity));
+
 export interface ObwiedniaZPrzypadkami {
   readonly obwiednia: Obwiednia;
   readonly przypadki: readonly Przypadek[];

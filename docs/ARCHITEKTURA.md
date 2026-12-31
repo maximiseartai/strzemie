@@ -17,7 +17,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 
 | Ścieżka | Odpowiada za | Zależy od |
 | --- | --- | --- |
-| `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń, a także słup (`slup/`), stopa i ława (`stopa/`, [STOPA.md](STOPA.md)) i płyta (`plyta/`; przęsło krótsze niż trzy grubości liczy `krotkie-warunki.ts` jak tarczę, z ramieniem sił z zeszytu 240 DAfStb) | zod |
+| `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń, a także słup (`slup/`), stopa i ława (`stopa/`, [STOPA.md](STOPA.md)) i płyta (`plyta/`), a część belki albo płyty krótszą niż trzy wysokości liczy `tarcza/` | zod |
 | `pakiety/uklady` | ramy, kratownice i ruszty z prętów: model, statyka w przestrzeni, układy, które nie stoją. Opis: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md) | silnik, zod |
 | `pakiety/powierzchnie` | tarcza i płyta metodą elementów skończonych: siatka, naprężenia i linie sił, zbrojenie, model kratownicowy. Opis: [POWIERZCHNIE.md](POWIERZCHNIE.md) | silnik, uklady, zod |
 | `pakiety/strop` | teczka: płyta, żebro, podciąg, słup i stopa połączone siłami, droga siły do gruntu, rozstawienie z rzutu. Opis: [STROP.md](STROP.md) | silnik, uklady, zod |
@@ -57,6 +57,8 @@ Start programu nie wczytuje wymiany plików, KaTeX-a ani bryły 3D. Lista jest w
 - Ten sam numer punktu znaczy w każdej normie co innego, więc krok i sprawdzenie wychodzą z pakietu z polem `norma`, razem z wydaniem, na przykład `EC2-1-1:2008`. Wewnątrz modułu wystarcza `punkt`, a normę dokłada na wyjściu `wgNormy` z `normy.ts`. Typy `Krok` i `Sprawdzenie` widziane z zewnątrz bez normy się nie skompilują, a napis, po którym nie widać, czyj jest, zatrzymuje reguła `repo/punkt-z-norma`.
 - Pakiet jednego materiału, na przykład `pakiety/stal`, bierze z silnika tylko `@strzemie/silnik/wspolne`: kombinacje, normy, przekroje i zapis liczb. Tego, że wspólna część nie sięga do żelbetu, pilnuje `narzedzia/lint/granica-materialow.ts`, które idzie po importach od wejścia.
 - Belka, rygiel, słup i belka stalowa biorą siły z ramy tylko przez `ZuzyteSily` (`uklady/src/zuzycie-sil.ts`): dla każdej z sześciu sił w przekroju mówią, jak ją liczą albo że jej nie liczą. Bez tego wynik „ok” się nie skompiluje, a nowy rodzaj elementu nie skompiluje się bez wpisu w `RACHUNKI_ELEMENTOW`. Siła, której nikt nie liczy, i obciążenie, które rama pomija, dają zamiast wyniku zdanie z nazwą. `elementy-zuzywaja-sily.test.ts` dokłada losowe siły do każdego z nich.
+- Belka krótsza niż trzy wysokości (`silnik/src/tarcza/`): ściąg, krzyżulec (6.56), węzły 6.5.4, zakotwienie całego ściągu 9.7(3) i siatka 9.7. Ramię sił jest z zeszytu 240 DAfStb i wchodzi wszędzie tam, gdzie zwykła belka bierze ramię z przekroju, więc wykresy, zapas, dobór, rysy i pożar liczą się z jednej liczby. Bez odkształceń od ścinania moment nad podporą dwóch przęseł L = 2h jest o 33% za duży, dlatego w takiej belce statyka je ma (`calkowanie.ts`). Próba do zniszczenia zostaje przy ramieniu z przekroju: ściana Leonhardta i Walthera uniosła 1172 kN, próba daje 1011, a samo ramię z normy 372.
+- Wytrzymałość węzła i krzyżulca kratownicy liczy tylko `silnik/src/kratownica/`, wspólnie dla belki, płyty i ściany z `powierzchnie`.
 - Skręcanie słupa (`silnik/src/slup/skrecanie.ts`): najpierw wzór (6.31), a gdy beton sam nie wystarcza, krzyżulce (6.29), strzemiona i rozciąganie (6.28), które zmniejsza siłę podłużną przy sprawdzaniu zginania. Nachylenie krzyżulców jest takie, przy którym najsłabsza część ma największy zapas. Stopa zamienia moment, który obraca ją w poziomie, na siłę poziomą przez średnią odległość docisku od środka (`silnik/src/stopa/skrecanie.ts`).
 - Kombinacja może mieć wagę zależną od czasu trwania obciążenia (`statyka/trwanie.ts`). Drewno bierze najgorszy iloraz siły i k_mod, a nie największą siłę.
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
@@ -150,7 +152,7 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 //                     tylko `cotKratownicy`: przy nim strzemiona i beton są wykorzystane tak samo
 // sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk; rury; udzialy }
 // sgn/konstrukcja.ts  sprawdzeniaKonstrukcyjne(model, obwiednia): Sprawdzenie[]
-// sgn/granice.ts      warunki poza nośnością przekroju: tarcza, smukłość boczna, docisk, podwieszenie, pręty górne. Nowy warunek dopisuje się do WARUNKI
+// sgn/granice.ts      warunki poza nośnością przekroju: krzyżulec i siatka tarczy, smukłość boczna, docisk, podwieszenie, pręty górne. Nowy warunek dopisuje się do WARUNKI
 // sgn/podwieszenie.ts  zasiegPodwieszenia_m(h, szerokoscZebra_mm): dokąd od osi żebra sięgają strzemiona, które je podnoszą, rys. 9.7. Szerokość żebra stoi przy sile
 //                     (`szerokoscZebra_mm`), a w stropie wpisuje ją styk. Warunek liczy strzemiona na całej tej długości, a nie w każdym jej punkcie osobno
 // sgn/sytuacje.ts     nośność osobno w sytuacji zwykłej i wyjątkowej (2.4.2.4), w każdym miejscu zostaje gorsza. Współczynniki materiałów daje

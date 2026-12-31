@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 
-import { analizuj, proba, sladObliczen, type Obciazenie, type Projekt, type Sprawdzenie } from '../src/index.ts';
+import { analizuj, nosnoscProby, proba, sladObliczen, type Obciazenie, type Projekt, type Sprawdzenie } from '../src/index.ts';
 import { zbudujModel } from '../src/model.ts';
 import { ramieTarczy } from '../src/tarcza/ramie.ts';
 import { tarczeBelki } from '../src/tarcza/tarcze.ts';
@@ -175,6 +175,58 @@ describe('własności belek o dowolnie krótkich przęsłach', () => {
       expect(w.proba.mnoznikGraniczny * decyduje, `belka ${ziarno}`).toBeGreaterThan(1);
     }
   });
+});
+
+describe('ściana zbadana przez Leonhardta i Walthera (1966), 1440 × 1600 × 100 mm, obciążona górą', () => {
+  const ZMIERZONE = 1172;
+
+  const zbadana = zbudujModel(swobodna(1.44, [liniowe('g', 'G', ZMIERZONE / 1.28, 0.08, 1.36)], (p) => {
+    p.przekroj = { ksztalt: 'prostokat', b: 100, h: 1600 };
+    p.materialy.beton = 'C25/30';
+    p.zbrojenie.otulina = 15;
+    p.zbrojenie.strzemiona = [{ id: 's', odX: 0, doX: 1.44, srednica: 6, ramiona: 2, rozstaw: 260 }];
+    p.zbrojenie.prety = [
+      { id: 'd', polozenie: 'dol', warstwa: 1, liczba: 4, srednica: 8, odX: 0, doX: 1.44 }, { id: 'g', polozenie: 'gora', warstwa: 1, liczba: 2, srednica: 6, odX: 0, doX: 1.44 },
+      { id: 'b', polozenie: 'bok', warstwa: 1, liczba: 10, srednica: 6, odX: 0, doX: 1.44 },
+    ];
+
+    for (const podpora of p.belka.podpory) podpora.szerokosc = 160;
+  }));
+
+  it('model do projektowania daje 372 kN, tak jak w ACI SP-208, bo ma ramię 0,6·L', () => {
+    expect((2 * 86.1 * ramieTarczy({ h: 1600, L: 1440, uklad: 'jedno' })) / 400).toBeCloseTo(372, 0);
+  });
+
+  it('próba do zniszczenia na zmierzonych wytrzymałościach trafia w siłę niszczącą do 15% i z bezpiecznej strony', () => {
+    const beton = { ...zbadana.beton, fck: 22.2, fcm: 30.2 };
+    const POLE_5_DO_6 = (5 / 6) ** 2;
+
+    const w = nosnoscProby({
+      ...zbadana, beton, beton28: beton, stal: { ...zbadana.stal, fyk: 428 },
+      sekcje: zbadana.sekcje.map((s) => ({ ...s, prety: s.prety.map((pret) => (pret.As < 30 ? { ...pret, As: pret.As * POLE_5_DO_6 } : pret)) })),
+    }, { materialy: 'srednie' });
+
+    assert(w.ok);
+    expect(w.mnoznik).toBeGreaterThan(0.85);
+    expect(w.mnoznik).toBeLessThan(1);
+  });
+});
+
+it('wyższa ściana przestaje pomagać, gdy przerosła swoją rozpiętość', () => {
+  const [niska, wyzsza] = [1200, 3600].map((h) => {
+    const w = proba(swobodna(1, g(200, 1), (p) => {
+      wysoka(p);
+      p.przekroj = { ksztalt: 'prostokat', b: B, h };
+      p.zbrojenie.prety = p.zbrojenie.prety.filter((q) => q.polozenie !== 'bok');
+    }), { materialy: 'srednie' });
+
+    assert(w.ok);
+
+    return w.proba.mnoznikGraniczny;
+  });
+
+  assert(niska && wyzsza);
+  expect(wyzsza / niska).toBeLessThan(1.15);
 });
 
 it('ramię tarczy nigdzie nie jest dłuższe niż 0,8 wysokości, więc na granicy trzech wysokości przechodzi w ramię belki', () => {

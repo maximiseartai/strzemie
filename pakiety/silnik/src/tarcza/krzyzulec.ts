@@ -30,7 +30,7 @@ const silaW = ({ Vmin, Vmax }: Sily, i: number): number => Math.max(Math.abs(ele
 export function krzyzulceTarcz(praca: PracaTarcz, sily: Sily): Nachylony[] {
   return praca.tarcze.flatMap((tarcza) => tarcza.konce.map((koniec) => {
     const a = odKoncaDoWypadkowej(tarcza, sily, koniec);
-    const z = Math.min(praca.ramie(koniec.stacja, 'dol'), praca.ramie(koniec.stacja, 'gora'));
+    const z = koniec.ciagly ? Math.min(praca.ramie(koniec.stacja, 'dol'), praca.ramie(koniec.stacja, 'gora')) : praca.ramie(koniec.stacja, 'dol');
     const cot = a / z;
 
     return { tarcza, koniec, V: silaW(sily, koniec.stacja), a, z, cot, sin: 1 / Math.hypot(1, cot) };

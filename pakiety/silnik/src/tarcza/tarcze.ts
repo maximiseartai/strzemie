@@ -15,6 +15,7 @@ export interface KoniecTarczy {
   readonly stacja: number;
   readonly uklad: Uklad;
   readonly L: number;
+  readonly ciagly: boolean;
 }
 
 export interface Tarcza {
@@ -53,12 +54,11 @@ function opisz({ projekt: { belka } }: Model, wszystkie: readonly CzescBelkiMied
     const pierwszaPosrednia = obok !== undefined && (nr + (k === 0 ? -1 : 1) === 0 || nr + (k === 0 ? -1 : 1) === ostatnie || nr === 0 || nr === ostatnie);
 
     return [{
-      ciagly,
-      koniec: { podpora, znak, stacja: k === 0 ? przeslo.od : przeslo.do, uklad: wspornik ? 'wspornik' : pierwszaPosrednia ? 'skrajne' : 'srodkowe', L: wspornik ? czesc.L : dlugosci.reduce((a, b) => a + b, 0) / dlugosci.length } satisfies KoniecTarczy,
+      koniec: { ciagly, podpora, znak, stacja: k === 0 ? przeslo.od : przeslo.do, uklad: wspornik ? 'wspornik' : pierwszaPosrednia ? 'skrajne' : 'srodkowe', L: wspornik ? czesc.L : dlugosci.reduce((a, b) => a + b, 0) / dlugosci.length } satisfies KoniecTarczy,
     }];
   });
 
-  const ciaglych = opisane.filter((o) => o.ciagly).length;
+  const ciaglych = opisane.filter((o) => o.koniec.ciagly).length;
   const konce = opisane.map((o) => o.koniec);
 
   return { czesc, konce, nazwa: nazwij(czesc, konce), uklad: wspornik ? 'wspornik' : ukladPrzesla(przeslo.prowadzony ? 2 * ciaglych : ciaglych) };
@@ -81,7 +81,7 @@ const wZakresie = ({ czesc: { przeslo } }: Tarcza, i: number): boolean => i >= p
 
 const stacje = ({ czesc: { przeslo } }: Tarcza): number[] => Array.from({ length: przeslo.do - przeslo.od + 1 }, (_, k) => przeslo.od + k);
 
-const najblizszyKoniec = ({ konce }: Tarcza, i: number): KoniecTarczy | undefined => konce.toSorted((a, b) => Math.abs(a.stacja - i) - Math.abs(b.stacja - i))[0];
+const najblizszyKoniec = ({ konce }: Tarcza, i: number): KoniecTarczy | undefined => konce.filter((k) => k.ciagly).toSorted((a, b) => Math.abs(a.stacja - i) - Math.abs(b.stacja - i))[0];
 
 export interface MiejsceTarczy {
   readonly L: number;
@@ -112,6 +112,8 @@ export function odKoncaDoWypadkowej(tarcza: Tarcza, sily: SilyTarczy, koniec: Ko
 }
 
 export const najwiekszyWCzesci = (tarcza: Tarcza, wartosc: (i: number) => number): number => stacje(tarcza).reduce((naj, i) => Math.max(naj, wartosc(i)), 0);
+
+const POZA_MIEJSCEM = 1 - 1e-9;
 
 export class PracaTarcz {
   readonly tarcze: readonly Tarcza[];
@@ -157,11 +159,15 @@ export class PracaTarcz {
 
     for (const tarcza of this.tarcze) {
       const dolem = najwiekszyWCzesci(tarcza, (i) => element(sily.Mmax, i));
-      const zasiegi = tarcza.konce.map((koniec) => ({ koniec, zasieg: tarcza.uklad === 'wspornik' ? Infinity : odKoncaDoWypadkowej(tarcza, sily, koniec) / 1000 }));
+
+      const nadPodporami = tarcza.konce.map((koniec) => ({
+        os: element(x, koniec.stacja), sila: element(sily.Mmin, koniec.stacja) / this.ramie(koniec.stacja, 'gora'), zasieg: tarcza.uklad === 'wspornik' ? Infinity : odKoncaDoWypadkowej(tarcza, sily, koniec) / 1000,
+      }));
 
       for (const i of stacje(tarcza)) {
-        wynik.Mmax[i] = Math.max(element(sily.Mmax, i), dolem);
-        wynik.Mmin[i] = zasiegi.reduce((naj, { koniec, zasieg }) => (Math.abs(element(x, i) - element(x, koniec.stacja)) <= zasieg + 1e-9 ? Math.min(naj, element(sily.Mmin, koniec.stacja)) : naj), element(sily.Mmin, i));
+        const zPodpor = nadPodporami.map(({ os, sila, zasieg }) => (Math.abs(element(x, i) - os) <= zasieg + 1e-9 ? sila * this.ramie(i, 'gora') * POZA_MIEJSCEM : 0));
+        wynik.Mmax[i] = Math.max(element(sily.Mmax, i), dolem * POZA_MIEJSCEM);
+        wynik.Mmin[i] = Math.min(element(sily.Mmin, i), ...zPodpor);
       }
     }
 

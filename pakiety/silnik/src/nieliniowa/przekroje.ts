@@ -3,7 +3,7 @@ import type { Model } from '../model.ts';
 import { wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
 import { odpowiedz, type Odpowiedz } from '../sgu/odpowiedz.ts';
 import { PracaTarcz } from '../tarcza/tarcze.ts';
-import { mnoznikNosnosci } from '../tarcza/zastepcze.ts';
+import { mnoznikNosnosci, mnoznikPonadRozpietosc } from '../tarcza/zastepcze.ts';
 import type { Tablica } from '../wyniki.ts';
 import { galazZarysowana, type Materialy } from './krzywa-mk.ts';
 import { noweKrzywizny, type Krzywizny } from './zgodnosc.ts';
@@ -85,7 +85,7 @@ export function przygotujPrzekroje(model: Model, materialy: Materialy) {
   const n = x.length;
   const gotowe = sekcje.map((): Partial<Record<Strona, Przekroj>> => ({}));
   const praca = PracaTarcz.belki(model);
-  const mnoznik = praca && mnoznikNosnosci(model, praca);
+  const mnoznik = praca && (materialy === 'obliczeniowe' ? mnoznikNosnosci : mnoznikPonadRozpietosc)(model, praca);
   const wTarczach = new Map<string, Przekroj>();
 
   const w = (stacja: number, M: number): Przekroj => {

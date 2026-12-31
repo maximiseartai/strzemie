@@ -21,7 +21,7 @@ import type {
 } from '../wyniki.ts';
 import type { Materialy } from './krzywa-mk.ts';
 import { DLUGOSC_ZMIAZDZENIA, rysaSpiralna, rysaUkosna, skupPlyniecie, sledzRysy } from './ksztalt.ts';
-import { zKrzyzulcamiTarcz } from './krzyzulce-tarczy.ts';
+import { zKrzyzulcamiNormy } from './krzyzulce-tarczy.ts';
 import { przygotujPrzekroje, type Przekroj, type Przekroje } from './przekroje.ts';
 import { przygotujScinanie, ugiecieOdScinania } from './scinanie.ts';
 import { HSU_MO, prawoSkrecania, VECCHIO_COLLINS, type PrawoSkrecania } from './skrecanie.ts';
@@ -173,8 +173,8 @@ export function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy, szuka
   const zmiekczenie = materialy === 'srednie' ? VECCHIO_COLLINS : HSU_MO;
   const skrecanie = (sekcja: number) => (prawaSkrecania[sekcja] ??= prawoSkrecania(model, model.sekcje[sekcja]!, model.beton.Ecm, zmiekczenie));
   const skret = (i: number, T: number) => Math.sign(T) * skrecanie(model.sekcjaStacji[i]!).skret(Math.abs(T));
-  const policzScinanie = zKrzyzulcamiTarcz(model, materialy === 'srednie' ? przygotujScinanie(model, skrecanie, nosnoscScinaniaRazy)
-    : (sily: SilyWewnetrzne, nosnoscM: (i: number) => number) => stanScinania(model, sily, nosnoscM));
+  const policzScinanie = materialy === 'srednie' ? przygotujScinanie(model, skrecanie, nosnoscScinaniaRazy)
+    : zKrzyzulcamiNormy(model, (sily: SilyWewnetrzne, nosnoscM: (i: number) => number) => stanScinania(model, sily, nosnoscM));
   const sprezyste = (mnoznik: number): SilyWewnetrzne => {
     const suma = (a: Float64Array, b: Float64Array) => a.map((v, i) => v + mnoznik * b[i]!);
     return {
