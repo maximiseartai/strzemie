@@ -77,6 +77,7 @@ test.describe('ta sama belka w dwóch oknach', () => {
 
     for (const h of [550, 600]) {
       await naWysokosc(page, String(h));
+      await expect.poll(() => serwer.lista()).toHaveLength(1);
       await expect.poll(() => serwer.projekt()).toMatchObject({ przekroj: { h } });
     }
 
