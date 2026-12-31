@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { amplitudyPostaci, ortogonalnosc, tex4, type Drgania, type Ortogonalnosc, type Postac, type SkalaPostaci } from '@strzemie/metody';
+import { bezResztek } from '@strzemie/uklady';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Segmenty } from '../ui/index.tsx';
 import type { KrokMetody } from './Krok.tsx';
@@ -43,9 +44,7 @@ export function krokPostaci(d: Drgania, B: readonly (readonly number[])[], skala
 }
 
 function warunekTex({ pierwsza, druga, skladniki, sumaKg, sumaWartosciKg }: Ortogonalnosc): string {
-  const suma = Math.abs(sumaKg) < 1e-4 * sumaWartosciKg ? 0 : sumaKg;
-
-  return `\\{a^{(${pierwsza + 1})}\\},\\{a^{(${druga + 1})}\\}:\\; ${skladniki.map(({ masaKg, a, b }) => `${wNawiasie(masaKg)}\\cdot ${wNawiasie(a)}\\cdot ${wNawiasie(b)}`).join(' + ')} = ${tex4(suma)}`;
+  return `\\{a^{(${pierwsza + 1})}\\},\\{a^{(${druga + 1})}\\}:\\; ${skladniki.map(({ masaKg, a, b }) => `${wNawiasie(masaKg)}\\cdot ${wNawiasie(a)}\\cdot ${wNawiasie(b)}`).join(' + ')} = ${tex4(bezResztek(sumaKg, sumaWartosciKg))}`;
 }
 
 export function krokOrtogonalnosci(d: Drgania, skala: SkalaPostaci): KrokMetody[] {

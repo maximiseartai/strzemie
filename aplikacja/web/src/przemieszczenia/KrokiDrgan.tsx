@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import {
   amplitudyPostaci, czteryCyfry, naRadianyNaSekunde, ocenRezonans, odpowiedz, odPrzypadku, podatnoscSily, silyDynamiczne, silyPostaci, stanSil, stopienSily, tex4, wPunkcie, wykresJednostkowy, type Czestosc, type Drgania, type Masa, type Oznaczenia, type Postac, type Praca, type ProfilePretow, type StopienSwobody, type Wymuszenie,
 } from '@strzemie/metody';
-import type { Rachunek } from '@strzemie/uklady';
+import { bezResztek, type Rachunek } from '@strzemie/uklady';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
@@ -94,6 +94,7 @@ export const KrokiDrgan = memo(function KrokiDrgan({ d, wymuszenie: w, czestosc,
     { id: 'momenty', tytul: 'Obwiednia momentów dynamicznych', tresc: wynik ? <Obwiednia d={d} F={silyDynamiczne(d, w, wynik)} masy={masy} /> : <p>W rezonansie nie ma skończonych momentów.</p> },
     ...(wynik ? [krokNaprezenDrgan(d, silyDynamiczne(d, w, wynik), profile)] : []),
   ];
+
   return <Kroki kroki={kroki} />;
 });
 
@@ -178,7 +179,7 @@ function Obwiednia({ d, F, masy }: { d: Drgania; F: readonly number[]; masy: rea
       </div>
       <Tabela nazwa="Momenty dynamiczne i od ciężaru">
         <thead><tr><th scope="col">Miejsce</th><th scope="col">Dynamiczny, kNm</th><th scope="col">Od ciężaru, kNm</th><th scope="col">Najwięcej razem</th></tr></thead>
-        <tbody>{wiersze.filter((v) => Math.max(v.dyn, Math.abs(v.stat)) > 1e-6 * naj).map((v) => <tr key={v.gdzie}><th scope="row">{v.gdzie}</th><td>± {W4(v.dyn)}</td><td>{W4(Math.abs(v.stat) < 1e-6 * naj ? 0 : v.stat)}</td><td><b>{W4(v.dyn + Math.abs(v.stat))}</b></td></tr>)}</tbody>
+        <tbody>{wiersze.filter((v) => Math.max(v.dyn, Math.abs(v.stat)) > 1e-6 * naj).map((v) => <tr key={v.gdzie}><th scope="row">{v.gdzie}</th><td>± {W4(v.dyn)}</td><td>{W4(bezResztek(v.stat, naj))}</td><td><b>{W4(v.dyn + Math.abs(v.stat))}</b></td></tr>)}</tbody>
       </Tabela>
       <p>Bez współczynników obciążenia. Te dochodzą dopiero przy naprężeniach.</p>
     </>

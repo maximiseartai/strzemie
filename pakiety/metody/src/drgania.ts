@@ -2,7 +2,7 @@
  * Drgania z masami skupionymi: stopnie swobody, podatności δᵢₖ jak w metodzie sił, częstości i postacie z problemu własnego, amplitudy przy
  * wymuszeniu harmonicznym, siły bezwładności i momenty dynamiczne. Masy w t, siły w kN, więc wszystko jest w jednym układzie jednostek.
  */
-import { jestKratownica, ostrzezenia, policzUklad, rachunek, type ObciazenieUkladu, type Policzony, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
+import { bezResztek, jestKratownica, najwiekszyModul, ostrzezenia, policzUklad, rachunek, type ObciazenieUkladu, type Policzony, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { ukladRownan } from './lancuch.ts';
 import { bezWydluzen } from './metodaPrzemieszczen.ts';
 import { sztywnoscPorownawcza } from './metodaSil.ts';
@@ -114,14 +114,14 @@ export function drgania(zadany: Uklad, zadane: readonly Masa[], punktSily: Punkt
   };
   for (const k of kolejno) if (F[k]![k]! > 1e-6 * naj && niezalezny(k).reszta > 1e-5 * F[k]![k]!) wybrane.push(k);
   wybrane.sort((a, b) => a - b);
-  for (let k = 0; k < jedynki.length; k++) zalezne.push(wybrane.includes(k) ? wybrane.map((a) => Number(a === k)) : F[k]![k]! > 1e-6 * naj ? niezalezny(k).w.map((v) => (Math.abs(v) < 1e-5 ? 0 : v)) : wybrane.map(() => 0));
+  for (let k = 0; k < jedynki.length; k++) zalezne.push(wybrane.includes(k) ? wybrane.map((a) => Number(a === k)) : F[k]![k]! > 1e-6 * naj ? wspolnyRuch(niezalezny(k).w) : wybrane.map(() => 0));
   const M = wybrane.map((_, a) => wybrane.map((_q, b) => jedynki.reduce((s, j, k) => s + j.q.m * zalezne[k]![a]! * zalezne[k]![b]!, 0)));
   const stopnie = wybrane.map((k): StopienSwobody => { const j = jedynki[k]!; return { masa: j.i, wezel: j.q.wezel, nr: j.q.nr, kierunek: j.kierunek }; });
   const delta = wybrane.map((a) => wybrane.map((k) => prace[a]![k]!));
   const odSily = (kierunek: 'x' | 'y'): Praca[] => {
     const rzeczywisty = odPrzypadku(podstawowy, stan('obok', kierunek));
 
-    return wybrane.map((a) => bezResztek(rozpiszPrace(wszystkie[a]!, rzeczywisty), naj));
+    return wybrane.map((a) => pracaBezResztek(rozpiszPrace(wszystkie[a]!, rzeczywisty), naj));
   };
 
   const podSila = sila && { x: odSily('x'), y: odSily('y') };
@@ -131,7 +131,9 @@ export function drgania(zadany: Uklad, zadane: readonly Masa[], punktSily: Punkt
   return { ok: true, drgania: { uklad, uwagi: ostrzezenia(podstawowy), podstawowy, masy, stopnie, delta, podSila, wezelSily, zPreta: pretyMacierzyste(zadany, podstawowy), M, m0, EI, postacie: problemWlasny(wybrane.map((a) => wybrane.map((k) => F[a]![k]!)), M).map(({ omega2, A }) => ({ omega: Math.sqrt(omega2), lambda: (m0 * omega2) / EI, A })) } };
 }
 
-const bezResztek = (praca: Praca, najwiekszaPodatnosc: number): Praca => (Math.abs(praca.razem) < 1e-9 * najwiekszaPodatnosc ? { ...praca, razem: 0 } : praca);
+const wspolnyRuch = (udzialy: readonly number[]): number[] => udzialy.map((v) => bezResztek(v, najwiekszyModul(udzialy)));
+
+const pracaBezResztek = (praca: Praca, najwiekszaPodatnosc: number): Praca => ({ ...praca, razem: bezResztek(praca.razem, najwiekszaPodatnosc) });
 
 export const silaRuszaMasy = (d: Drgania, w: Pick<Wymuszenie, 'masa' | 'kierunek'>): boolean => (podatnoscSily(d, w) ?? []).some((praca) => praca.razem !== 0);
 

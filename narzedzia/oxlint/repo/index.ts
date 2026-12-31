@@ -115,7 +115,7 @@ const ostrzezeniaRachunku = defineRule({
   },
 });
 
-const ZASADA_ZERA = /\/(?:aplikacja\/web\/src\/przemieszczenia|pakiety\/metody\/src)\/(?!.*[dD]rgan)/;
+const ZASADA_ZERA = /\/(?:aplikacja\/web\/src\/przemieszczenia|pakiety\/metody\/src)\//;
 
 const RESZTKA = 1e-3;
 

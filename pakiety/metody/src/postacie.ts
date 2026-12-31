@@ -1,15 +1,14 @@
+import { bezResztek } from '@strzemie/uklady';
 import type { Drgania, Postac } from './drgania.ts';
 
 export type SkalaPostaci = 'pierwsza' | 'najwieksza';
 
-const ZNIKOMA = 1e-6;
-
 export function amplitudyPostaci({ A }: Postac, skala: SkalaPostaci): number[] {
   const najwieksza = A.reduce((naj, a) => (Math.abs(a) > Math.abs(naj) * (1 + 1e-9) ? a : naj), 0);
-  const pierwsza = A.find((a) => Math.abs(a) > ZNIKOMA * Math.abs(najwieksza)) ?? najwieksza;
-  const jeden = skala === 'pierwsza' ? pierwsza : najwieksza;
+  const czyste = A.map((a) => bezResztek(a, Math.abs(najwieksza)));
+  const jeden = skala === 'pierwsza' ? (czyste.find((a) => a !== 0) ?? najwieksza) : najwieksza;
 
-  return A.map((a) => (Math.abs(a) > ZNIKOMA * Math.abs(najwieksza) ? a / jeden : 0));
+  return czyste.map((a) => a / jeden);
 }
 
 export interface SkladnikOrtogonalnosci {
