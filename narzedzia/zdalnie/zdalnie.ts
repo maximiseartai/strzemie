@@ -16,9 +16,11 @@ const CO_ILE_PYTAC_MS = 6000;
 
 const CZEKAJ_NA_POCZATEK_MS = 120_000;
 
+const NAJDLUZEJ_PRZEPUSZCZAJ_BRAMKE_MS = 400_000;
+
 const zPrzebiegi = z.object({ workflow_runs: z.array(z.object({ id: z.number(), status: z.string(), html_url: z.string(), path: z.string() })) });
 
-const zZadania = z.object({ jobs: z.array(z.object({ id: z.number(), name: z.string(), conclusion: z.string().nullable() })) });
+const zZadania = z.object({ jobs: z.array(z.object({ id: z.number(), name: z.string(), status: z.string(), conclusion: z.string().nullable() })) });
 
 async function gh<Schemat extends z.ZodType>(schemat: Schemat, sciezka: string): Promise<z.output<Schemat>> {
   const { stdout } = await promisify(execFile)('gh', ['api', `repos/{owner}/{repo}/actions/${sciezka}`], { maxBuffer: 2 ** 28 });
@@ -27,6 +29,24 @@ async function gh<Schemat extends z.ZodType>(schemat: Schemat, sciezka: string):
   if (!w.ok) throw new Error(`GitHub odpowiedział inaczej niż zwykle: ${w.powod}`);
 
   return w.dane;
+}
+
+async function bramkaCzekaNaMaszyny(): Promise<boolean> {
+  const { workflow_runs: przebiegi } = await gh(zPrzebiegi, 'runs?branch=kolejka/kandydat&per_page=1');
+  const [bramka] = przebiegi;
+
+  if (!bramka || bramka.status === 'completed') return false;
+
+  return (await gh(zZadania, `runs/${bramka.id}/jobs?per_page=100`)).jobs.some(({ status }) => status === 'queued');
+}
+
+async function przepuscBramke(): Promise<void> {
+  const start = performance.now();
+
+  while (performance.now() - start < NAJDLUZEJ_PRZEPUSZCZAJ_BRAMKE_MS && (await bramkaCzekaNaMaszyny().catch(() => false))) {
+    console.log('Na maszyny czeka bramka przed main, więc idzie pierwsza. Zaczynam zaraz po niej.');
+    await setTimeout(CO_ILE_PYTAC_MS * 3);
+  }
 }
 
 async function poczekaj(sha: string): Promise<{ readonly id: number; readonly html_url: string }> {
@@ -83,6 +103,8 @@ for (const sygnal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
     process.exit(1);
   });
 }
+
+await przepuscBramke();
 
 git(KORZEN, ['push', '--quiet', 'origin', `${sha}:refs/heads/${galaz}`]);
 
