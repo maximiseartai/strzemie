@@ -208,6 +208,17 @@ it('zadanie usunięte w innym oknie nie otwiera się z dawnej listy', async () =
   expect([okno.useZadania.getState().tryb, okno.powiedziano.mock.lastCall?.[0].tytul]).toEqual(['start', 'Tego zadania już nie ma']);
 });
 
+obietnica('LiczbyPrzySwoimNumerze', 'student ma liczby dla numerów 7 i 8, a ekran pokazuje tylko te dla numeru, który na nim stoi', async () => {
+  const okno = await noweOkno();
+  await studentLiczy(okno);
+  okno.zmienNumer(8);
+  wpiszLiczbe(okno, 'A');
+  const odpowiedzi = okno.useZadania.getState().rozwiazywane?.odpowiedzi ?? [];
+  const wPolach = (numer: number): string[] => [...ekranStudenta(policzone(belkaNumeru(1, numer)), { numer, odpowiedzi }).matchAll(/aria-describedby="ocena-[^"]+"[^>]*? value="([^"]*)"/gu)].flatMap(([, wartosc]) => wartosc ?? []);
+
+  return { jest: { 7: wPolach(7), 8: wPolach(8) }, powinno: { 7: ['71', '', ''], 8: ['', '81', ''] } };
+});
+
 obietnica('LiczbyPrzezyjaZmianeNumeru', 'student wpisuje liczbę przy numerze 7, myli numer i wraca do 7', async () => {
   const okno = await noweOkno();
   await studentLiczy(okno);
