@@ -19,7 +19,7 @@ import {
   dlugosc, dlugoscCiagu, dodajMoment, dodajPret, dodajRozlozone, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt, ustawProfil,
   ustawPochodzenie, zCiezarem, type IdKierunku, type Miejsce, type Punkt, zmienObciazenie, type UkladZId,
 } from '@strzemie/edycja/uklad';
-import { cechyMaterialu, jestZKlimatu, krokiUkladu, ostrzezenia, policzUklad, ramaWKombinacjach, zmienUklad, zObciazenieUkladu, zUstawieniaKlimatu, type ObciazenieUkladu, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
+import { cechyMaterialu, jestZKlimatu, krokiUkladu, ostrzezenia, policzKonstrukcje, ramaWKombinacjach, zmienUklad, zObciazenieUkladu, zUstawieniaKlimatu, type ObciazenieUkladu, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
 import { przyjmijUklad } from '../czytnik.ts';
 import { czemuNieZmieniono } from '../pusty.ts';
 import { przyjmij, scalone, ustawPole } from '../sciezka.ts';
@@ -93,7 +93,7 @@ function krokiKlimatu(u: Uklad, co: 'snieg' | 'wiatr'): readonly Krok[] {
 }
 
 function rachunekUkladu(u: Uklad): Rachunek {
-  const w = policzUklad(u);
+  const w = policzKonstrukcje(u);
 
   if (!w.ok) {
     const poprawki = w.mechanizm?.poprawki.map((q, i) => `${i} = ${JSON.stringify(q)}`) ?? [];
@@ -480,7 +480,7 @@ export const edytorUkladu: Edytor<Uklad> = {
     const pusto = czemuNieZmieniono(u);
 
     if (pusto) throw new BladNarzedzia(pusto);
-    const w = policzUklad(u);
+    const w = policzKonstrukcje(u);
     const poprawka = w.ok ? undefined : w.mechanizm?.poprawki[nr];
 
     if (!poprawka) throw new BladNarzedzia(w.ok ? zdanie`Ta konstrukcja stoi, więc nie ma czego poprawiać.` : zdanie`Nie ma poprawki ${nr}.`);

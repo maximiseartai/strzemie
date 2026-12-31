@@ -1,7 +1,7 @@
 /** Wczytywanie zapisanego dokumentu. Belka i układ są osobnymi dokumentami, a rozpoznaje je pole `rodzaj`, którego belka nigdy nie miała. */
 import { zProjekt, type Projekt } from '@strzemie/silnik';
 import { z } from 'zod';
-import { KLIMATYCZNE, zUklad, type Uklad } from './schemat.ts';
+import { KLIMATYCZNE, LUZ_NA_KONCU_M, zObciazenieUkladu, zUklad, type Uklad } from './schemat.ts';
 
 export type Dokument = { rodzaj: 'belka'; projekt: Projekt } | { rodzaj: 'uklad'; uklad: Uklad };
 
@@ -45,13 +45,13 @@ function doKoncaPreta(d: Surowy) {
     ...d, obciazenia: obciazenia.map((o) => {
       const r = zRozlozonym.safeParse(o);
 
-      return r.success ? przyciete(r.data, dlugosc(r.data.prety)) : o;
+      return r.success && zObciazenieUkladu.safeParse(o).success ? przyciete(r.data, dlugosc(r.data.prety)) : o;
     }),
   };
 }
 
 function przyciete(o: z.infer<typeof zRozlozonym>, L: number) {
-  if (!(o.x2 > L && o.x1 < L) || o.x2 === o.x1) return o;
+  if (!(o.x2 > L + LUZ_NA_KONCU_M && o.x1 < L)) return o;
 
   const koniec = z.object({ q1: z.number(), q2: z.number() }).or(z.object({ t1: z.number(), t2: z.number() }).transform(({ t1, t2 }) => ({ q1: t1, q2: t2 }))).safeParse(o);
 

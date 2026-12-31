@@ -14,7 +14,7 @@ export { STAL, jestZBetonu, maBeton, materialyPretow, pekaniePreta, rodzajMateri
 
 export { obrotWPlaszczyznie, przegubNaKoncu, zbudujModel, type Model, type PretModelu } from './model.ts';
 
-export { policzBezOstrzezen, policzUklad } from './policz.ts';
+export { policzBezOstrzezen, policzKonstrukcje, policzKonstrukcjeBezOstrzezen, policzUklad } from './policz.ts';
 
 export * from './wyniki.ts';
 

@@ -11,7 +11,7 @@ import {
 import { ciagPreta } from './ciagi.ts';
 import { przechylRamy, stanyPrzechylu, type Przechyl } from './imperfekcje.ts';
 import { ostrzezenia } from './ostrzezenia.ts';
-import { policzUklad } from './policz.ts';
+import { policzKonstrukcje } from './policz.ts';
 import { zRelacja, type ObciazenieUkladu, type PrzypadekUkladu, type Uklad, type Wezel } from './schemat.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { zlozStany, type Policzony } from './wyniki.ts';
@@ -95,7 +95,7 @@ export function ramaWKombinacjach(uklad: Uklad, parametry?: Parametry, przechyl:
 
 function policzRame(uklad: Uklad, parametry: ParametryKombinacji, przechyl: Przechyl['sposob'] | null): WynikRamy {
   const { rozdzielony, opis } = rozdziel(uklad);
-  const rama = policzUklad(rozdzielony);
+  const rama = policzKonstrukcje(rozdzielony);
 
   if (!rama.ok) return { ok: false, uwagi: rama.uwagi };
   const jaki = przechyl && przechylRamy(rama.model, przechyl);

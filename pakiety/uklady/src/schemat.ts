@@ -549,11 +549,6 @@ function ogrzanieBezWymiaru({ prety, roznica, roznicaBok = 0 }: Extract<Obciazen
   return null;
 }
 
-const NAZWA_RUCHU = { x: 'w poziomie', y: 'w pionie', z: 'w bok', wokolX: 'przed obrotem w bok', wokolY: 'przed skręceniem', wokolZ: 'przed obrotem' } as const satisfies Record<Ruch, string>;
-
-const osiadanieBezPodpory = ({ ruch }: Extract<ObciazenieUkladu, { rodzaj: 'osiadanie' }>, podpora: PodporaWezla | undefined): Ruch | null =>
-  RUCHY.find((r) => (ruch[r] ?? 0) !== 0 && (!podpora || podpora.wiezy[r] === 'wolny')) ?? null;
-
 /** Każdy id wskazuje coś, co istnieje, i nic nie ma dwóch właścicieli. Czy układ stoi, mówią dopiero obliczenia. */
 export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
   const zle = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
@@ -627,9 +622,6 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
     const bezWymiaru = o.rodzaj === 'temperatura' ? ogrzanieBezWymiaru(o, (idPreta) => przekroj.get(pret.get(idPreta)?.przekroj ?? '')) : null;
 
     if (bezWymiaru) zle(['obciazenia', i, bezWymiaru.pole], bezWymiaru.tresc);
-    const bezPodpory = o.rodzaj === 'osiadanie' ? osiadanieBezPodpory(o, wezel.get(o.wezel)?.podpora) : null;
-
-    if (bezPodpory) zle(['obciazenia', i, 'ruch', bezPodpory], `Węzła ${o.rodzaj === 'osiadanie' ? o.wezel : ''} nic nie trzyma ${NAZWA_RUCHU[bezPodpory]}, więc wymuszony ruch niczego tam nie zmienia. Postaw w nim podporę, która go trzyma, albo usuń to osiadanie.`);
 
     if (!przypadki.has(o.przypadek)) zle(['obciazenia', i, 'przypadek'], `Obciążenie ${o.id} należy do przypadku ${o.przypadek}, którego nie ma.`);
 

@@ -1,10 +1,10 @@
 import { wymagane } from '@strzemie/silnik/wspolne';
 import { describe, expect, it } from 'vitest';
-import { policzUklad, przedzialyPreta, wartosc, wstawWezel, type Policzony, type Uklad } from '../src/index.ts';
+import { policzKonstrukcje, przedzialyPreta, wartosc, wstawWezel, type Policzony, type Uklad } from '../src/index.ts';
 import { losowe, p, PRZEGUB, trzyma, uklad, UTWIERDZENIE, w, WALEK, type Obc } from './pomoc.ts';
 
 function policz(u: Uklad): Policzony {
-  const wynik = policzUklad(u);
+  const wynik = policzKonstrukcje(u);
 
   if (!wynik.ok) throw new Error(wynik.uwagi.map((q) => q.tresc).join(' '));
 

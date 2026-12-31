@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { policzUklad, wczytajDokument, zUklad, type Uklad } from '../src/index.ts';
+import { policzKonstrukcje, wczytajDokument, zUklad, type Uklad } from '../src/index.ts';
 import { losowaRama } from './losowa-rama.ts';
 import { losowe, p, PRZEGUB, uklad, w, WALEK } from './pomoc.ts';
 
@@ -17,7 +17,6 @@ describe('czego nie da się wpisać, razem z tym, co wpisać zamiast', () => {
     ['obciążenie ciągłe za końcem pręta', { rodzaj: 'liniowe', prety: ['AB'], x1: 1, x2: 6.5, q1: 5, q2: 5 }, 'sięga 6,50\u202Fm'],
     ['obciążenie przed początkiem pręta', { rodzaj: 'skrecajacy', prety: ['AB'], x: -1, T: 5 }, 'Wpisz od 0 do 6,00\u202Fm.'],
     ['nierówne ogrzanie przekroju bez wysokości', { rodzaj: 'temperatura', prety: ['AB'], roznica: 20 }, 'Podaj wysokość h w mm albo wpisz ogrzanie równe z obu stron.'],
-    ['osiadanie węzła, którego nic nie trzyma', { rodzaj: 'osiadanie', wezel: 'B', ruch: { x: 5 } }, 'Postaw w nim podporę, która go trzyma, albo usuń to osiadanie.'],
   ])('%s', (_, obciazenie, zdanie) => {
     expect(powod(belka(obciazenie))).toContain(zdanie);
   });
@@ -28,7 +27,7 @@ describe('czego nie da się wpisać, razem z tym, co wpisać zamiast', () => {
     ['nierówne ogrzanie przekroju o podanej wysokości', { rodzaj: 'temperatura', prety: ['AB'], roznica: 20 }, { h: 500 }],
     ['osiadanie podpory', { rodzaj: 'osiadanie', wezel: 'B', ruch: { y: -10 } }, {}],
   ])('%s przechodzi', (_, obciazenie, przekroj) => {
-    const wynik = policzUklad(zUklad.parse(belka(obciazenie, przekroj)));
+    const wynik = policzKonstrukcje(zUklad.parse(belka(obciazenie, przekroj)));
 
     expect(wynik.ok && wynik.obciazenia.pominiete).toEqual([]);
   });
@@ -39,6 +38,7 @@ it('zapisany wcześniej dokument z obciążeniem wystającym poza pręt otwiera 
   const d = wczytajDokument(zapisany);
 
   if (d.rodzaj !== 'uklad') throw new Error('To jest układ.');
+
   expect(d.uklad.obciazenia[0]).toMatchObject({ x1: 2, x2: 6, q1: 0, q2: 20 });
 });
 
@@ -55,7 +55,7 @@ it('każdy losowy układ, który przechodzi przez drzwi, jest policzony w cało�
 
     przyjete++;
 
-    const wynik = policzUklad(przyjety.data);
+    const wynik = policzKonstrukcje(przyjety.data);
 
     expect(wynik.ok && wynik.obciazenia.pominiete).toEqual([]);
   }

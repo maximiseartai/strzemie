@@ -1,6 +1,6 @@
 import { dlugosc, jestKratownica, pret, rola } from '@strzemie/edycja/uklad';
 import {
-  miejscePreta, ostrzezenia, policzUklad, przedzialyPreta, ramaWKombinacjach, skrajnaNaPrecie, skrajnaWMiejscu, skrajne, stanTeraz, wartosc, type Policzony, type SilaPreta, type Uklad,
+  miejscePreta, ostrzezenia, policzKonstrukcje, przedzialyPreta, ramaWKombinacjach, skrajnaNaPrecie, skrajnaWMiejscu, skrajne, stanTeraz, wartosc, type Policzony, type SilaPreta, type Uklad,
 } from '@strzemie/uklady';
 import { BladNarzedzia } from '../typ.ts';
 import { liczba, zaokraglij, wTekscie, zdania, type Liczba } from '../wspolne.ts';
@@ -12,7 +12,7 @@ export interface PoliczonyUklad {
 }
 
 export function policzonyUklad(u: Uklad): PoliczonyUklad {
-  const w = policzUklad(u);
+  const w = policzKonstrukcje(u);
 
   if (!w.ok) throw new BladNarzedzia(zUwag(w.uwagi));
 
@@ -88,7 +88,7 @@ export function silyWPretach(u: Uklad, id: string | null, x?: number): Liczba[] 
 const najwieksza = (lista: readonly Liczba[]): Liczba => lista.reduce((a, b) => (Math.abs(b.wartosc) > Math.abs(a.wartosc) ? b : a));
 
 export function najwiekszeWPretach(u: Uklad): Liczba[] {
-  const w = policzUklad(u);
+  const w = policzKonstrukcje(u);
 
   if (!w.ok) return [];
   const s = silyRamy(u, w);
