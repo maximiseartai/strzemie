@@ -35,6 +35,10 @@ const WLASNE: Record<IdPomylki, Partial<Record<StalyWerdykt, string>>> = {
   },
 };
 
+const TAKZE_BEZ_POMYLKI = 0.1;
+
+const ZDANIE_BEZ_OBIETNICY: Partial<Record<StalyWerdykt, string>> = { uniesieMniej: 'Uniesie wyraźnie mniej.', szerszeRysy: 'Uniesie prawie tyle samo, ale rysy będą wyraźnie szersze.', prawieNic: 'Prawie nic się nie zmieni.' };
+
 const SAMA_SIEBIE = 'Nie uniesie nawet własnego ciężaru. Spadnie, gdy tylko zabraknie szalunku.';
 
 const OKRAGLO = 5;
@@ -57,7 +61,11 @@ export function zdanieSkutku(skutek: SkutekPomylki): string {
 
   if (po.rozklad.mediana === 0) return SAMA_SIEBIE;
 
-  return werdykt === 'bezOstrzezenia' ? bezOstrzezenia(skutek) : (WLASNE[pomylka][werdykt] ?? OGOLNE[werdykt]);
+  if (werdykt === 'bezOstrzezenia') return bezOstrzezenia(skutek);
+
+  if (po.rozklad.bezOstrzezenia >= TAKZE_BEZ_POMYLKI && ZDANIE_BEZ_OBIETNICY[werdykt]) return `${ZDANIE_BEZ_OBIETNICY[werdykt]} Bez ostrzeżenia może pęknąć także belka z projektu.`;
+
+  return WLASNE[pomylka][werdykt] ?? OGOLNE[werdykt];
 }
 
 export function zdanieLiczby({ przed, po: { rozklad, zakres, miarka: { wMiarce, powody } } }: SkutekPomylki): string {

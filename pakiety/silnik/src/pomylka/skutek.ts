@@ -78,6 +78,9 @@ function zbadanaBelka(projekt: Projekt): { ok: true; stan: StanBelkiZPomylka } |
   if (!wynik.ok) return wynik;
 
   const { fazy } = wynik;
+
+  if (fazy[0].osobno.skrecana) return { ok: false, powod: 'Tę belkę coś skręca, a pomyłki sprawdziliśmy tylko na belkach, które się zginają i ścinają.' };
+
   const rozklad = rozkladZawalenia(fazy);
   const miarka = miarkaBelki(fazy, rozklad);
 

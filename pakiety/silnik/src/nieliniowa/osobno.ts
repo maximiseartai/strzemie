@@ -22,6 +22,7 @@ export interface NosnosciOsobno {
   zginanie: NosnoscZginania;
   scinanie: NosnoscSposobu;
   wytezenieScinaniemPrzedPlynieciem: number;
+  skrecana: boolean;
 }
 
 export type WynikOsobno = { ok: true; osobno: NosnosciOsobno } | { ok: false; powod: string };
@@ -35,6 +36,8 @@ const POLOWIEN_PLYNIECIA = 20;
 const KROK_WSTECZ = 1e-2;
 
 const TUZ_PRZED = 0.98;
+
+const NIE_SKRECA_KNM = 1e-6;
 
 function udzialCiezaru({ x }: Model, ciezar: Tablica, obciazenia: Tablica, miejsce: number): number {
   const stacja = stacjaPrzy(x, miejsce);
@@ -106,7 +109,7 @@ function podWlasnymCiezarem({ podWlasnymCiezarem: miejsce, powod }: Extract<Dopr
   const strona = 'strona' in ksztalt ? ksztalt.strona : 'dol';
   const zbrojonyPoRozciaganej = model.sekcje.some((s) => x >= s.odX && x <= s.doX && s.prety.some((p) => (strona === 'dol' ? p.y <= model.geometria.h / 2 : p.y >= model.geometria.h / 2)));
 
-  return { ok: true, osobno: { zginanie: { mnoznik: 0, ciezarWlasnyDoObciazen: 0, x, strona, postac: rodzaj, zbrojonyPoRozciaganej, plynelyPrety: false, mnoznikPlyniecia: 0 }, scinanie: { mnoznik: Infinity, x, strona, ciezarWlasnyDoObciazen: 0 }, wytezenieScinaniemPrzedPlynieciem: 0 } };
+  return { ok: true, osobno: { zginanie: { mnoznik: 0, ciezarWlasnyDoObciazen: 0, x, strona, postac: rodzaj, zbrojonyPoRozciaganej, plynelyPrety: false, mnoznikPlyniecia: 0 }, scinanie: { mnoznik: Infinity, x, strona, ciezarWlasnyDoObciazen: 0 }, wytezenieScinaniemPrzedPlynieciem: 0, skrecana: false } };
 }
 
 export function nosnosciOsobno(model: Model): WynikOsobno {
@@ -130,6 +133,7 @@ export function nosnosciOsobno(model: Model): WynikOsobno {
         postac: rodzaj, zbrojonyPoRozciaganej, plynelyPrety: plyniecie !== null, mnoznikPlyniecia,
       },
       scinanie: nosnoscScinania(model, belka),
+      skrecana: [...ciezarWlasny.T, ...obciazenia.T].some((v) => Math.abs(v) > NIE_SKRECA_KNM),
       wytezenieScinaniemPrzedPlynieciem: stanPrzy(TUZ_PRZED * mnoznikPlyniecia).scinanie().kratownica.reduce((naj, v) => (v > naj ? v : naj), 0),
     },
   };

@@ -1,7 +1,7 @@
 /** Jedno zdanie: czy belka wytrzyma, a pod nim jeden następny krok. Po kliknięciu w zdanie lista warunków. */
 import { useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, BookOpen, ChevronDown, HardHat, Pencil, Play, SkipForward, Weight } from 'lucide-react';
-import type { Analiza, Projekt, Sprawdzenie, UkladZmienny, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
+import type { Analiza, Obwiednia, Projekt, Sprawdzenie, UkladZmienny, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
 import { pokazPole, poprawBlad } from '../dane/cel.ts';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { odmiana, zmienioneParametry } from '../dane/opisy.ts';
@@ -106,7 +106,7 @@ function Wynik({ wynik }: { wynik: Policzone }) {
             : pekniecie || pret ? null : (
               <>
                 <Przycisk znak={Weight} onClick={() => useWidok.setState({ strona: 'uniesie' })}>Ile jeszcze uniesie</Przycisk>
-                {daSieZbadac(projekt) ? <Przycisk znak={HardHat} onClick={() => useWidok.setState({ strona: 'pomylka' })}>Błąd na budowie</Przycisk> : null}
+                {moznaSiePomylic(wynik) ? <Przycisk znak={HardHat} onClick={() => useWidok.setState({ strona: 'pomylka' })}>Błąd na budowie</Przycisk> : null}
               </>
             )}
           {/* Wynik dotyczy zbrojenia, którego nikt jeszcze nie wybrał, więc to jest następny krok. */}
@@ -122,6 +122,10 @@ function Wynik({ wynik }: { wynik: Policzone }) {
     </Zwijane.Calosc>
   );
 }
+
+const nieSkreca = ({ Tmin, Tmax }: Obwiednia): boolean => [Tmin, Tmax].every((t) => t.every((v) => Math.abs(v) < 1e-6));
+
+const moznaSiePomylic = ({ model, analiza }: Policzone): boolean => model.przestrzen === null && nieSkreca(analiza.sgn) && daSieZbadac(model.projekt);
 
 /** Czego program przy tym pręcie jeszcze nie sprawdza. */
 function UwagaZRamy() {

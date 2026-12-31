@@ -241,6 +241,20 @@ describe('co mówi program', () => {
     expect(zdanieLiczby(wMiarce)).toMatch(/^Pęknie przy około \d+% obciążenia z projektu, w 9 przypadkach na 10 między/);
   });
 
+  it('nie obiecuje ostrzeżenia belce, która już w projekcie może pęknąć bez niego', () => {
+    const wzor = skutek(typowa('podciąg'), 'zgubionyPret');
+    const krucha: SkutekPomylki = { ...wzor, po: { ...wzor.po, rozklad: { ...wzor.po.rozklad, bezOstrzezenia: 0.8 } } };
+
+    expect(zdanieSkutku(wzor)).toContain('ostrzeże');
+    expect(zdanieSkutku(krucha)).toBe('Uniesie wyraźnie mniej. Bez ostrzeżenia może pęknąć także belka z projektu.');
+  });
+
+  it('o belce skręcanej nie mówi, bo rozrzut wziąłby z belek, które się nie skręcały', () => {
+    const projekt = swobodna(6, [{ id: 'q', nazwa: 'q', dzialanie: 'G', rodzaj: 'liniowe', x1: 0, x2: 6, q1: 10, q2: 10, mimosrod: 200 }]);
+
+    expect(skutekPomylki(projekt, 'coDrugieStrzemie')).toMatchObject({ ok: false, powod: expect.stringContaining('skręca') });
+  });
+
   it('każda pomyłka ma zdanie na każdy wynik', () => {
     const wzor = skutek(typowa('podciąg'), 'coDrugieStrzemie');
     const werdykty: Record<Werdykt, true> = { nieUniesie: true, raczejNieUniesie: true, dopokiNiePeknie: true, nieWiadomo: true, osobnePrzesla: true, bezOstrzezenia: true, szerokaRysa: true, uniesieMniej: true, szerszeRysy: true, prawieNic: true };
