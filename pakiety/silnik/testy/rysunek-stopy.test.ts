@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rysunekStopy, wykazStopy, type DaneStopy, type SlupNaStopie } from '../src/index.ts';
+import { betonKlasy, rysunekStopy, wykazStopy, zakotwieniePretowSlupa, type DaneStopy, type SlupNaStopie } from '../src/index.ts';
 import { losowe } from './pomoc.ts';
 import { elementyRysunku, masaPodpisow, podpisyPretow } from './rysunek-pomoc.ts';
 import { boki, slup, zbrojenie } from './slup-pomoc.ts';
@@ -30,16 +30,34 @@ function losowa(ziarno: number): LosowaStopa {
   };
 }
 
+const podstawowaDlaPreta16 = (klasa: 'C25/30' | 'C40/50'): number => (4 * 500) / 1.15 / ((2.25 * betonKlasy(klasa).fctk005) / 1.4);
+
 const STOPY = Array.from({ length: 60 }, (_, i) => ({ ziarno: i + 1, ...losowa(i + 1) }));
 
 describe('stopa policzona ręcznie: 2,40 × 2,40 × 0,50 z C25/30, siatka ⌀12 i słup 4⌀16', () => {
   const dane = stopa({ L: 2.4, B: 2.4, h: 0.5, slup: { ksztalt: 'prostokat', L: 350, B: 350 }, zbrojenie: { otulina: 50, L: { liczba: 15, srednica: 12 }, B: { liczba: 15, srednica: 12 } }, zestawy: [zestaw(sily(600))] });
-  const w = wykazStopy(dane, { dane: slup({ przekroj: { ksztalt: 'prostokat', b: 350, h: 350 }, prety: zbrojenie(boki(2, 16), 30), beton: 'C25/30', zestawy: [] }), wzdluzL: 'h' });
+  const nadStopa: SlupNaStopie = { dane: slup({ przekroj: { ksztalt: 'prostokat', b: 350, h: 350 }, prety: zbrojenie(boki(2, 16), 30), beton: 'C25/30', zestawy: [] }), wzdluzL: 'h' };
+  const w = wykazStopy(dane, nadStopa);
 
   it('siatka w obu kierunkach to jedna pozycja, 30 prętów po 2 300 mm', () => { expect(w.spis.pozycje[0]).toMatchObject({ liczba: 30, dlugosc: 2300, srednica: 12 }); });
 
   it('pręt startowy stoi na siatce i sięga na zakład: 500 − 50 − 24 + 910, a ramię dokłada brakujące zakotwienie', () => {
     expect(w.spis.pozycje[1]).toMatchObject({ rodzaj: 'startowy', liczba: 4, dlugosc: 1510, ksztalt: { odcinki: [1330, 210] } });
+  });
+
+  it('rachunek zakotwienia: ⌀16 w C25/30 potrzebuje 16/4 · 434,8/2,886 = 603 mm, na prosto ma 426, więc przy ściskaniu odda 307 MPa', () => {
+    const [zakotwienie] = zakotwieniePretowSlupa(dane, nadStopa);
+    const { lbd, naProsto, ramie, zaklad, sciskanie } = zakotwienie!;
+    const fbd = (2.25 * betonKlasy('C25/30').fctk005) / 1.4;
+    expect(lbd).toBeCloseTo((4 * 500) / 1.15 / fbd, 6);
+    expect({ naProsto, ramie, zaklad }).toEqual({ naProsto: 426, ramie: 210, zaklad: 910 });
+    expect(sciskanie).toBeCloseTo((500 / 1.15) * (426 / lbd), 6);
+  });
+
+  it('słup z mocniejszego betonu: zakotwienie liczy beton stopy, C25/30, a zakład beton słupa, C40/50', () => {
+    const [zakotwienie] = zakotwieniePretowSlupa(dane, { ...nadStopa, dane: { ...nadStopa.dane, beton: betonKlasy('C40/50') } });
+    expect(zakotwienie!.lbd).toBeCloseTo(podstawowaDlaPreta16('C25/30'), 6);
+    expect(zakotwienie!.zaklad).toBe(Math.ceil((1.5 * podstawowaDlaPreta16('C40/50')) / 10) * 10);
   });
 });
 

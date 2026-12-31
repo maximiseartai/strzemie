@@ -18,6 +18,9 @@ import { rozdzialKlimatu } from './klimat.tsx';
 import { typyPretow, wymiaryPrzekroju } from './przekroje.ts';
 import { RysunekRamy, type Warstwa } from './Rysunek.tsx';
 import { spisKombinacji } from './spis.ts';
+import { obciazeniaZeStropow } from './stropy.tsx';
+import { wymiaryWstepneRamy } from './wstepne.tsx';
+import type { Wybor } from '../Okno.tsx';
 import { kombinacjeZestawien, listaKombinacji, naKartki, tabeleZestawien } from './Tabele.tsx';
 import { NR_RAMY, type OpisRamy } from './tresc.ts';
 import css from './rama.module.css';
@@ -225,13 +228,16 @@ function tabele({ u, zestawienia: z }: OpisRamy, pelne: boolean): ReactNode[] {
   return [...tabeleZestawien(u, z, spis, 'obliczeniowe'), ...uzytkowe.flatMap(({ q, nazwa }) => tabeleZestawien(u, q, spis, nazwa)), ...listaKombinacji(spis)];
 }
 
-export function sekcjeRamy(o: OpisRamy, pelne: boolean, szerokosc: number): Sekcja[] {
+export function sekcjeRamy(o: OpisRamy, { pelne, zapisLiter }: Pick<Wybor, 'pelne' | 'zapisLiter'>, szerokosc: number): Sekcja[] {
   const { u, bezSchematow: w, zestawienia: z, powod } = o;
   const czynne = schematy(u).filter(({ p }) => !jestPusty(u, p));
+  const wOpisie = new Set(o.pozycje.flatMap(({ element }) => (element.rodzaj === 'belka' ? element.prety : [])));
 
   const rozdzialy: { tytul: string; tresc: ReactNode[] }[] = [
     { tytul: 'Przekroje', tresc: w ? przekroje(u, w) : [] },
+    { tytul: 'Obciążenia ze stropów', tresc: obciazeniaZeStropow(u) },
     { tytul: 'Śnieg i wiatr', tresc: rozdzialKlimatu(u, pelne) },
+    { tytul: 'Wymiary wstępne', tresc: wymiaryWstepneRamy(u, { pelne, zapisLiter }, wOpisie) },
     { tytul: 'Schematy obciążeń', tresc: w ? czynne.map((s) => <RysunekSchematu key={s.p.id} u={u} w={w} s={s} szerokosc={szerokosc} pelne={pelne} zSilami={czynne.length > 1 || !jestKratownica(u)} />) : [] },
     { tytul: 'Kombinacje', tresc: z ? [<TabelaRelacji key="relacje" u={u} />, <Lista key="wspolczynniki" wiersze={wspolczynniki(u)} />, ...przechyl(z.r, pelne)] : [] },
     { tytul: 'Siły w prętach', tresc: powod === null ? [...wykresy(o, szerokosc), ...silyBezObwiedni(o), ...tabele(o, pelne)] : [<p key="powod">{powod}</p>] },

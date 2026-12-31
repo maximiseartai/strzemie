@@ -92,11 +92,14 @@ export { oparcieWModelu, oparcieWPlycie, oparcieWProjekcie, type Oparcie } from 
 
 export { rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
 
+export { silyZTablic, wspolczynnikiTablic, type SilyZTablic, type WierszTablic } from './statyka/tablice.ts';
+
+
 export { ukladKrokami, type UkladKrokami } from './statyka/reakcje-krokami.ts';
 
-export type { Sklad } from './sgn/wspolne.ts';
+export { najwiecejPretow, type Sklad } from './sgn/wspolne.ts';
 
-export { bezWymiarowania, miejscaWymiarowania, wymiarujZginanie, type DanaWymiarowania, type MiejsceWymiarowania, type Podejscie, type Wymiarowanie } from './sgn/wymiarowanie.ts';
+export { bezWymiarowania, miejscaWymiarowania, wymiarujZginanie, zginaWBok, type DanaWymiarowania, type MiejsceWymiarowania, type Podejscie, type SilyWMiejscu, type Wymiarowanie } from './sgn/wymiarowanie.ts';
 
 export {
   bezProjektuStrzemion, zaprojektujStrzemiona, type MiejsceScinania, type ProjektStrzemion, type StanStrzemion, type WymiarowanieScinania,
@@ -105,6 +108,10 @@ export {
 export {
   bezWymiarowWstepnych, momentDoWymiarow, propozycjeWymiarow, PROPORCJA, RO_EKONOMICZNE, wymiaryWstepne, type WymiaryWstepne,
 } from './sgn/wymiary-wstepne.ts';
+
+export { plytaWstepna, slupWstepny, stopaWstepna, type PlytaWstepna, type WymiarWstepny } from './sgn/elementy-wstepne.ts';
+
+export { momentWstepny, zastepczeRownomierne, type MomentWstepny, type ObciazenieWstepne } from './sgn/moment-wstepny.ts';
 
 export { rozrysujPrety, type KoniecGrupy, type PoziomNosnosci, type Rozrysowanie } from './sgn/rozrysowanie.ts';
 
@@ -167,7 +174,9 @@ export { arkuszDxf, type CzescRysunku, type RodzajCzesci, type RysunekZbrojenia 
 
 export { rysunekSlupa, wykazSlupa, type OtoczenieSlupa, type RygielPrzySlupie, type WykazSlupa } from './wykaz/slup.ts';
 
-export { rysunekStopy, wykazStopy, type SlupNaStopie, type WykazStopy } from './wykaz/stopa.ts';
+export { rysunekStopy, wykazStopy, zakotwieniePretowSlupa, type SlupNaStopie, type WykazStopy } from './wykaz/stopa.ts';
+
+export type { ZakotwienieStartowe } from './wykaz/startowe.ts';
 
 export { rysunekPlyty, type OpisPlyty, type OtworPlyty, type PasmoPretow, type WarstwaPretow } from './wykaz/rzut.ts';
 
@@ -191,4 +200,4 @@ export * from './stopa/index.ts';
 
 export * from './tensor/index.ts';
 
-export { czegoNieSprawdza, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';
+export { czegoNieSprawdza, DOCISK_SLUPA, POLACZENIE_ZE_SLUPEM, ZAKOTWIENIE_W_STOPIE, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';

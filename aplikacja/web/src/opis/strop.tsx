@@ -1,10 +1,13 @@
 import { dlugoscPlyty, NAZWY_ZESTAWOW, skrajneStyku, zestawySil, type Element } from '@strzemie/strop';
-import type { Parametry } from '@strzemie/silnik';
+import { rozpietosciPrzesel, silyZTablic, type Parametry, type SilyZTablic } from '@strzemie/silnik';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
+import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import type { PozycjaKartki, WierszListy } from './kartka.ts';
 import { ZebranieObciazen } from './Obciazenia.tsx';
-import { ktoreSztuki, nazwaZrodla, numerPozycji, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
+import { jestPlyta } from '../stan/analiza.ts';
+import { ktoreSztuki, nazwaZrodla, numerPozycji, zdanieZPretamiWStopie, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
+import { wstepneStropu } from './wstepne.ts';
 import { wymiaryElementu } from './Zalozenia.tsx';
 
 interface WOpisie {
@@ -71,17 +74,28 @@ function silyPrzedWykresami(q: WOpisie): PozycjaKartki['silyPrzedWykresami'] {
   return e.rodzaj === 'stopa' ? [<TabelaZestawow key="zestawy" {...q} parametry={e.stopa.parametry} />] : [];
 }
 
+function tablice({ rachunek: r }: PozycjaOpisu): SilyZTablic | null {
+  if ((r.rodzaj !== 'plyta' && r.rodzaj !== 'belka') || !r.wynik.ok || (jestPlyta(r.wynik) && r.wynik.plyta.metoda === 'plastyczna')) return null;
+
+  return silyZTablic(r.projekt, r.wynik.analiza);
+}
+
 export function kartkaStropu(o: OpisStropu, p: PozycjaOpisu): PozycjaKartki {
   const { element: e } = p;
   const lezy = e.rodzaj === 'plyta' || e.rodzaj === 'belka';
+  const slupNaStopie = e.rodzaj === 'stopa' ? slupWStropie(o.t, o.sily, e.id, p.sztuka) : null;
 
   return {
-    id: e.id, nr: p.nr, nazwa: p.nazwa, zdanie: p.zdanie, zle: p.zle, dopisek: ktoreSztuki(p), rachunek: p.rachunek, sprawdzenia: p.sprawdzenia,
+    id: e.id, nr: p.nr, nazwa: p.nazwa, zdanie: slupNaStopie ? zdanieZPretamiWStopie(p.zdanie) : p.zdanie, zle: p.zle, dopisek: ktoreSztuki(p), rachunek: p.rachunek, sprawdzenia: p.sprawdzenia,
     odpornosc: o.t.ustawienia.odpornosc, wymiary: wymiaryElementu(e), geometria: geometria(e),
     obciazenia: <ZebranieObciazen key="obciazenia" o={o} p={p} />,
     silyPrzedWykresami: silyPrzedWykresami({ o, p }),
     silyPoWykresach: lezy ? [<OddajeDalej key="dalej" o={o} p={p} />] : [],
     silySaWTabeli: false,
+    wstepne: wstepneStropu(o, p),
+    swiatlo: p.rachunek.rodzaj === 'plyta' || p.rachunek.rodzaj === 'belka' ? rozpietosciPrzesel(p.rachunek.projekt) : [],
+    tablice: tablice(p),
+    slupNaStopie,
     szerokoscPlytyM: e.rodzaj === 'plyta' && o.sily.ok ? dlugoscPlyty(p.sily, o.sily) : undefined,
   };
 }

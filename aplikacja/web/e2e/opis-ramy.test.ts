@@ -55,7 +55,7 @@ test('opis ramy: tabele mają siły z obwiedni, każda kombinacja jest rozpisana
   const strony = kartkiOpisu(page);
   await expect(strony.getByRole('heading', { level: 1 })).toHaveText(['Rama z projektu', 'Poz. 1. Rama', 'Poz. 2. Stopa pod słupem A']);
 
-  for (const [i, tytul] of ['Przekroje', 'Schematy obciążeń', 'Kombinacje', 'Siły w prętach'].entries()) {
+  for (const [i, tytul] of ['Przekroje', 'Obciążenia ze stropów', 'Wymiary wstępne', 'Schematy obciążeń', 'Kombinacje', 'Siły w prętach'].entries()) {
     await expect(strony.getByRole('heading', { level: 2, name: `1.${i + 1}. ${tytul}` }).first()).toBeAttached();
   }
 

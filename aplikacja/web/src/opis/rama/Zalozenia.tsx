@@ -1,11 +1,11 @@
-import { betonKlasy, stalGatunku } from '@strzemie/silnik';
 import { ciagiPretow, parametryWRamie, type ElementPretow } from '@strzemie/uklady';
 import { OPCJE_EKSPOZYCJI } from '../../dane/opisy.ts';
-import { wykorzystanie, zapis, zJednostka } from '../../format.ts';
+import { wykorzystanie } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { Kawalki } from '../../notka/Strony.tsx';
 import { Tekst } from '../../obliczenia/Tekst.tsx';
 import type { WierszListy } from '../kartka.ts';
+import { MODELE_MATERIALOW, opisBetonu, opisStali } from '../materialy.ts';
 import { Lista } from '../pozycja.tsx';
 import { decydujacy } from '../Zalozenia.tsx';
 import { nazwaMaterialu } from './przekroje.ts';
@@ -56,22 +56,18 @@ function materialy({ u, pozycje, samodzielny }: OpisRamy): WierszListy[] {
   const [pierwszy] = pozycje;
 
   if (samodzielny && pierwszy?.element.rodzaj === 'stopa') return [...materialyStopy(pierwszy.element), ZAOKRAGLENIA];
-  const { alfaCC, gammaC, gammaS } = parametryWRamie(u);
+  const parametry = parametryWRamie(u);
 
   const elementy = pozycje.flatMap(({ element }) => (element.rodzaj === 'stopa' ? [] : [element]));
-  const stale = [...new Set(elementy.map((e: ElementPretow) => e.stalPodluzna))].map(stalGatunku);
+  const stale = [...new Set(elementy.map((e: ElementPretow) => e.stalPodluzna))];
   const ekspozycje = jedyne(elementy.map((e: ElementPretow) => `${e.srodowisko.ekspozycja}, ${OPCJE_EKSPOZYCJI.find((q) => q.wartosc === e.srodowisko.ekspozycja)!.opis}`));
 
-  const betony = u.materialy.map((m): string => {
-    if (m.rodzaj !== 'beton') return nazwaMaterialu(m);
-    const { fck } = betonKlasy(m.beton);
-
-    return `${m.beton}, f_ck = ${zJednostka(fck, 'sigmaBetonu')}, do obliczeń f_cd = ${zapis((alfaCC * fck) / gammaC, 2)}\u202fMPa`;
-  });
+  const betony = u.materialy.map((m): string => (m.rodzaj === 'beton' ? opisBetonu(m.beton, parametry) : nazwaMaterialu(m)));
 
   return [
     ['Materiał', <Tekst key="m">{jedyne(betony)}</Tekst>],
-    ...stale.map((s): WierszListy => ['Stal', <Tekst key="s">{`${s.gatunek}, f_yk = ${zJednostka(s.fyk, 'sigmaStali')}, do obliczeń f_yd = ${zapis(s.fyk / gammaS, 1)}\u202fMPa`}</Tekst>]),
+    ...stale.map((s): WierszListy => ['Stal', <Tekst key="s">{opisStali(s, parametry)}</Tekst>]),
+    MODELE_MATERIALOW,
     ...(ekspozycje ? [['Środowisko', ekspozycje] as const] : []),
     ...(samodzielny ? [] : [['Statyka', 'sprężysta, pierwszego rzędu, w osiach prętów, bez rys w betonie'] as const]),
     ZAOKRAGLENIA,
