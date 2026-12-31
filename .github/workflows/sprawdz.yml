@@ -11,22 +11,23 @@ concurrency:
 
 jobs:
   statyczne:
-    name: Typy i lint
+    name: Typy, lint i budowa
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run typy
-      - run: npm run lint
       - run: npm ci --prefix aplikacja/pulpit
-      - run: npm run typy --prefix aplikacja/pulpit
+      - run: npm run bramka -- typy lint budowa
+        env:
+          DLUG_PODSTAWA: ${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}
 
   testy:
     name: Testy, część ${{ matrix.czesc }}
@@ -45,8 +46,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Wspólna maszyna nie nadaje się do mierzenia milisekund, więc limity szybkości sprawdza tylko `npm run szybkosc` u siebie.
-      - run: npm test -- --testTimeout=150000 --shard=${{ matrix.czesc }}/${{ strategy.job-total }}
+      - run: npm run bramka -- testy --czesc=${{ matrix.czesc }}
 
   weryfikacja:
     name: Weryfikacja
@@ -61,7 +61,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run weryfikacja
+      - run: npm run bramka -- weryfikacja
 
   przegladarka:
     name: Przeglądarka, część ${{ matrix.czesc }}
@@ -72,24 +72,24 @@ jobs:
       matrix:
         czesc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         id: przegladarka
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - if: steps.przegladarka.outputs.cache-hit != 'true'
         run: npx playwright install --only-shell chromium
-      - run: node narzedzia/ci/e2e.ts ${{ matrix.czesc }}/${{ strategy.job-total }}
+      - run: npm run bramka -- e2e --czesc=${{ matrix.czesc }}
       - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: slad-${{ matrix.czesc }}
           path: test-results

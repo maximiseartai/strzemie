@@ -1,0 +1,62 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
+import { SPRAWDZENIA, zadaniaNaGitHubie } from '../bramka/sprawdzenia.ts';
+
+type Wiersz = Readonly<Record<string, string | number>>;
+
+interface Zadanie {
+  readonly name: string;
+  readonly if?: string;
+  readonly needs?: readonly string[];
+  readonly strategy?: { readonly matrix: Readonly<Record<string, readonly (string | number)[]>> & { readonly exclude?: readonly Wiersz[] } };
+  readonly steps: readonly { readonly run?: string }[];
+}
+
+const { jobs }: { readonly jobs: Readonly<Record<string, Zadanie>> } = parse(
+  readFileSync(join(import.meta.dirname, '../../.github/workflows/sprawdz.yml'), 'utf8'),
+);
+
+function kombinacje({ strategy }: Zadanie): Wiersz[] {
+  const { exclude = [], ...osie } = strategy?.matrix ?? {};
+
+  return Object.entries(osie)
+    .reduce<Wiersz[]>((wiersze, [os, wartosci]) => wiersze.flatMap((wiersz) => wartosci.map((wartosc) => ({ ...wiersz, [os]: wartosc }))), [{}])
+    .filter((wiersz) => !exclude.some((bez) => Object.entries(bez).every(([os, wartosc]) => wiersz[os] === wartosc)));
+}
+
+function podstaw(tekst: string, wiersz: Wiersz): string {
+  return tekst.replaceAll(/\$\{\{ matrix\.(\w+) \}\}/gu, (_, os: string) => String(wiersz[os]));
+}
+
+const biegnie = Object.values(jobs).flatMap((zadanie) =>
+  kombinacje(zadanie).map((wiersz) => ({
+    zadanie: podstaw(zadanie.name, wiersz),
+    bramka: zadanie.steps.flatMap(({ run = '' }) => (run.startsWith('npm run bramka -- ') ? [podstaw(run.slice('npm run bramka -- '.length), wiersz)] : [])),
+  })),
+);
+
+const maBiec = new Map<string, string[]>();
+
+for (const sprawdzenie of SPRAWDZENIA) {
+  for (const [indeks, zadanie] of zadaniaNaGitHubie(sprawdzenie).entries()) {
+    const zCzescia = zadaniaNaGitHubie(sprawdzenie).length > 1 ? ` --czesc=${indeks + 1}` : '';
+
+    maBiec.set(zadanie, [...(maBiec.get(zadanie) ?? []), `${sprawdzenie.id}${zCzescia}`]);
+  }
+}
+
+describe('CI puszcza to samo co bramka', () => {
+  it('każde sprawdzenie i każda jego część ma swoje zadanie pod nazwą, której szuka bramka', () => {
+    expect(biegnie.toSorted((a, b) => (a.zadanie < b.zadanie ? -1 : 1))).toEqual(
+      [...maBiec].map(([zadanie, sprawdzenia]) => ({ zadanie, bramka: [sprawdzenia.join(' ')] })).toSorted((a, b) => (a.zadanie < b.zadanie ? -1 : 1)),
+    );
+  });
+
+  it('zostaje zapas do 20 zadań naraz, na które pozwala plan', () => {
+    expect(biegnie.length).toBeLessThan(20);
+  });
+});

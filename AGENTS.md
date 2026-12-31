@@ -27,3 +27,10 @@ Przejęty kawałek cudzego kodu ma jeden wiersz: `// Licencja MIT, © 2026 Autor
 ## Dług lintu
 
 `narzedzia/lint/dlug.json` mówi, ile uwag wolno mieć staremu plikowi. Nowy plik nie może mieć żadnej. Po sprzątaniu uruchom `npm run lint:dlug`: zapisze mniejsze liczby, a większych nie przyjmie. Gdy dług się skończy, usuń ten mechanizm i zostaw sam lint.
+
+## Zanim zmiana trafi do main
+
+1. W trakcie pracy: `npm run szybko`, czyli typy, lint i testy dotknięte zmianą. Hook przed commitem sprawdza typy i lint.
+2. Przed oddaniem wciągnij bieżący main i zapisz commit.
+3. Koordynator wypycha commit na gałąź kandydata i uruchamia `npm run bramka`. Wynik łączy dwie części: GitHub na tym samym commicie oraz WebKit i testy szybkości na jego komputerze. Do main wchodzi tylko commit, przy którym wypisała PASS.
+4. Nowe sprawdzenie dopisz do `narzedzia/bramka/sprawdzenia.ts`. Przebieg na GitHubie ma trwać do 5 minut, więc wolne sprawdzenie podziel albo przyspiesz.
