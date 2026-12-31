@@ -10,7 +10,7 @@ import type { Model, PretModelu } from '../model.ts';
 import { zlozStany, type Policzony } from '../wyniki.ts';
 import { ileUjemnych } from './macierz.ts';
 import { kondensuj, macierzPreta, NA_PRZEDZIAL, ruchKoncow, WIELKOSCI, WSPOLCZYNNIKI } from './pret.ts';
-import { jestNaciagniety, kawalkiNaciagnietego, macierzNaciagnietego, poProstej } from './pret-naciagniety.ts';
+import { jestNaciagniety, kawalkiNaciagnietego, macierzNaciagnietego, macierzZeSrodkiem, poProstej, przetnij } from './pret-naciagniety.ts';
 import { macierzGeometryczna, przejdzZSila, type SilaPodluzna } from './pret-sciskany.ts';
 import { podzielPrety, silyPodluzne, skrajneN, sklejStan, sredniaN, zagesc, type Podzielony } from './podzial.ts';
 import { przygotujUklad, rozwiazUklad, zlozUklad, type Stan } from './rozwiaz.ts';
@@ -59,15 +59,18 @@ const NAJWIECEJ_KROKOW = 200;
 
 const KROKOW_SIECZNA = 60;
 
+const DALEJ_NIZ_STOI = 1.5;
+
 /**
  * Pierwszy mnożnik, przy którym pojawia się ujemna wartość własna. Najpierw połowienie, a gdy między końcami przedziału znika dokładnie jedna,
  * wyznacznik zmienia znak raz i szukamy jego zera sieczną.
  * @param gora od czego zacząć szukanie z góry
+ * `jeszczeStoi` to mnożnik, przy którym układ na pewno się jeszcze nie wyboczył
  */
-export function pierwszyZanik(licz: (mnoznik: number) => Zanik, gora: number, najwyzej: number): Znaleziony {
+export function pierwszyZanik(licz: (mnoznik: number) => Zanik, gora: number, najwyzej: number, { jeszczeStoi = 0, dokladnosc = DOKLADNOSC }: { jeszczeStoi?: number; dokladnosc?: number } = {}): Znaleziony {
   if (!Number.isFinite(gora) || gora <= 0) return 'nieDaSie';
-  let [a, b] = [0, gora];
-  let [wA, wB] = [licz(0), licz(b)];
+  let [a, b] = [jeszczeStoi, jeszczeStoi > 0 ? DALEJ_NIZ_STOI * jeszczeStoi : gora];
+  let [wA, wB] = [licz(a), licz(b)];
   while (wB.ujemne === 0) {
     if (Number.isNaN(wB.logarytm)) return 'nieDaSie';
 
@@ -79,11 +82,11 @@ export function pierwszyZanik(licz: (mnoznik: number) => Zanik, gora: number, na
   /** Wagi końców przedziału. Gdy sieczna drugi raz z rzędu zostawia ten sam koniec, jego wartość maleje o połowę (Illinois). */
   let [cA, cB, strona] = [1, 1, 0];
 
-  for (let krok = 0; b - a > DOKLADNOSC * b; krok++) {
+  for (let krok = 0; b - a > dokladnosc * b; krok++) {
     if (krok > NAJWIECEJ_KROKOW || Number.isNaN(wA.logarytm) || Number.isNaN(wB.logarytm)) return 'nieDaSie';
     const sieczna = wB.ujemne === 1 && krok < KROKOW_SIECZNA ? a + ((b - a) * cA) / (cA + cB * Math.exp(Math.min(700, wB.logarytm - wA.logarytm))) : (a + b) / 2;
     // Tuż przy zerze sieczna trafia w koniec przedziału, a potrzebujemy punktu po obu stronach.
-    const margines = 0.2 * DOKLADNOSC * b;
+    const margines = 0.2 * dokladnosc * b;
     const s = Math.min(Math.max(sieczna, a + margines), b - margines);
     const w = licz(s);
     if (w.ujemne > 0) {
@@ -102,43 +105,63 @@ const NIE_DA_SIE: Uwaga = {
   poziom: 'ostrzezenie', pole: 'prety', tresc: 'Siły krytycznej tego układu program nie umie policzyć, bo pręty za bardzo różnią się grubością. Sprawdź przekrój i materiał najcieńszego pręta.',
 };
 
+/** Pręt utwierdzony na obu końcach wybacza się przy 4π²EI/L², a w układzie nie później. Nieskończoność = nic nie jest ściskane. */
+function najwyzejDlaPreta({ prety }: Model, granice: readonly Float64Array[], sily: readonly SilaPodluzna[]): number {
+  const zakresy = sily.map((s, nr) => skrajneN(granice[nr]!, s));
+  const skala = zakresy.reduce((m, z) => Math.max(m, Math.abs(z.min), Math.abs(z.max)), 0);
+
+  return zakresy.reduce((naj, { min }, nr) => {
+    const { podatnosc: { c11, c22 }, dziala, L } = prety[nr]!;
+    if (min >= -SLAD * skala || !(dziala.pion || dziala.bok)) return naj;
+    return Math.min(naj, (4 * Math.PI ** 2) / (Math.max(dziala.pion ? c11 : 0, dziala.bok ? c22 : 0) * -min * L * L));
+  }, Infinity);
+}
+
+interface PrzySilach {
+  readonly postacieZa: (mnoznik: number) => number;
+  readonly mnoznik: (jeszczeStoi?: number, dokladnosc?: number) => Znaleziony | null;
+}
+
+export function statecznoscModelu(model: Model, granice: readonly Float64Array[]): (sily: readonly SilaPodluzna[]) => PrzySilach {
+  const siatka = zbudujSiatke(model);
+  const zwykle = zwykleMacierze(model);
+  const { jalowe } = zlozUklad(model, siatka, (nr) => zwykle[nr]!, bezZmian, bezZmian);
+
+  return (sily) => {
+    const przeciete = model.prety.map((p, nr) => przetnij(p, granice[nr]!, sily[nr]!));
+
+    const licz = (mnoznik: number): Zanik => {
+      const macierze = przeciete.map((p) => macierzZeSrodkiem(p, mnoznik));
+      const zanik = ileUjemnychWUkladzie(model, siatka, (nr) => macierze[nr]!.k, jalowe);
+
+      return macierze.reduce((suma, m) => ({ ujemne: suma.ujemne + m.ujemne, logarytm: suma.logarytm + m.logarytm }), zanik);
+    };
+
+    return {
+      postacieZa: (mnoznik) => licz(mnoznik).ujemne,
+      mnoznik: (jeszczeStoi = 0, dokladnosc = DOKLADNOSC) => {
+        const gora = najwyzejDlaPreta(model, granice, sily);
+
+        return gora === Infinity ? null : pierwszyZanik(licz, gora, 1e9 * gora, { jeszczeStoi, dokladnosc });
+      },
+    };
+  };
+}
+
 /** @param mnozniki po jednym na przypadek. Brak = obciążenia tak, jak je położono */
 export function wyboczenie(wynik: Policzony, mnozniki: readonly number[] = wynik.stany.map(() => 1), { elementy = [1], postac = true }: OpcjeWyboczenia = {}): Wyboczenie {
   const { model, obciazenia: { granice }, przedzialy } = wynik;
   const sily = silyPodluzne(granice, przedzialy, zlozStany(wynik.stany, mnozniki).W);
   const N = Float64Array.from(sily, (s, nr) => sredniaN(granice[nr]!, s));
-  const zakresy = sily.map((s, nr) => skrajneN(granice[nr]!, s));
-  const skala = zakresy.reduce((m, z) => Math.max(m, Math.abs(z.min), Math.abs(z.max)), 0);
-  // Pręt utwierdzony na obu końcach wybacza się przy 4π²EI/L², a w układzie nie później.
-  const gora = zakresy.reduce((naj, { min }, nr) => {
-    const { podatnosc: { c11, c22 }, dziala, L } = model.prety[nr]!;
-    if (min >= -SLAD * skala || !(dziala.pion || dziala.bok)) return naj;
-    return Math.min(naj, (4 * Math.PI ** 2) / (Math.max(dziala.pion ? c11 : 0, dziala.bok ? c22 : 0) * -min * L * L));
-  }, Infinity);
+  const znaleziony = najwyzejDlaPreta(model, granice, sily) === Infinity ? null : statecznoscModelu(model, granice)(sily).mnoznik();
 
-  if (gora === Infinity) return { mnoznik: null, naZajeciach: elementy.map((e) => ({ elementy: e, mnoznik: null })), postac: null, N, uwagi: [] };
-
-  // Dwa kawałki, bo gdy węzły stoją, a pręt wybacza się między nimi, zdradza to dopiero węzeł w środku.
-  const podzielony = podzielPrety(model, granice, sily, () => 2);
-  const siatka = zbudujSiatke(podzielony.model);
-  const zwykle = zwykleMacierze(podzielony.model);
-  const { jalowe } = zlozUklad(podzielony.model, siatka, (nr) => zwykle[nr]!, bezZmian, bezZmian);
-
-  const licz = (mnoznik: number): Zanik => {
-    const macierze = podzielony.model.prety.map((p, nr) => macierzNaciagnietego(p, podzielony.granice[nr]!, podzielony.sily[nr]!, mnoznik));
-    const zanik = ileUjemnychWUkladzie(podzielony.model, siatka, (nr) => macierze[nr]!.k, jalowe);
-
-    return { ...zanik, ujemne: macierze.reduce((suma, { ujemne }) => suma + ujemne, zanik.ujemne) };
-  };
-
-  const znaleziony = pierwszyZanik(licz, gora, 1e9 * gora);
-
+  if (znaleziony === null) return { mnoznik: null, naZajeciach: elementy.map((e) => ({ elementy: e, mnoznik: null })), postac: null, N, uwagi: [] };
   if (znaleziony === 'nieDaSie') return { mnoznik: null, naZajeciach: [], postac: null, N, uwagi: [NIE_DA_SIE] };
   const { mnoznik } = znaleziony;
   return {
     mnoznik, N, uwagi: [],
     naZajeciach: elementy.map((e) => {
-      const z = elementami(podzielPrety(model, granice, sily, () => e), mnoznik ?? gora);
+      const z = elementami(podzielPrety(model, granice, sily, () => e), mnoznik ?? najwyzejDlaPreta(model, granice, sily));
 
       return { elementy: e, mnoznik: z === null || z === 'nieDaSie' ? null : z.mnoznik };
     }),

@@ -1670,7 +1670,7 @@
   "pakiety/uklady/src/statyka/pret.ts": {"anti-slop/no-chained-type-assertions":1,"anti-slop/require-readable-spacing":43,"repo/argumenty-z-nazwa":1,"repo/bez-komentarzy":37,"typescript/consistent-type-assertions":2,"typescript/no-non-null-assertion":71},
   "pakiety/uklady/src/statyka/rozwiaz.ts": {"anti-slop/require-readable-spacing":50,"repo/bez-komentarzy":30,"typescript/no-non-null-assertion":73},
   "pakiety/uklady/src/statyka/siatka.ts": {"anti-slop/no-known-value-widening":3,"anti-slop/require-readable-spacing":49,"no-shadow":1,"repo/bez-komentarzy":20,"typescript/no-non-null-assertion":94,"unicorn/consistent-function-scoping":1,"unicorn/no-array-reverse":1,"unicorn/no-array-sort":1},
-  "pakiety/uklady/src/statyka/wyboczenie.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":29,"repo/argumenty-z-nazwa":1,"repo/bez-komentarzy":22,"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":69},
+  "pakiety/uklady/src/statyka/wyboczenie.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":29,"repo/argumenty-z-nazwa":1,"repo/bez-komentarzy":21,"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":69},
   "pakiety/uklady/src/stopa.ts": {"anti-slop/require-readable-spacing":17,"repo/bez-komentarzy":10,"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":6,"unicorn/consistent-function-scoping":1},
   "pakiety/uklady/src/ugiecia.ts": {"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":25},
   "pakiety/uklady/src/wersje.ts": {"anti-slop/no-runtime-typeof":3,"anti-slop/no-unknown-parameters":1,"anti-slop/no-unsafe-dictionary-type":1,"repo/bez-komentarzy":3},

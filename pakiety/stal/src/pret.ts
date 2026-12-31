@@ -8,7 +8,7 @@ import { klasaPrzySile, type Klasa, type KlasaZSila } from './klasa.ts';
 import { poleWspolpracujace, type PoleWspolpracujace } from './pole-wspolpracujace.ts';
 import { poleNaSile, wytezeniePrzekroju, type SilyWPrzekroju, type WytezeniePrzekroju } from './przekroj-w-silach.ts';
 import type { PrzekrojStalowy } from './przekroj-stalowy.ts';
-import { KN, obciazenieW, przedzialW, silaW, silySkupione, MM, type ZestawSilPreta } from './sily-preta.ts';
+import { KN, obciazenieW, przedzialW, silaW, silySkupione, MM, type KrytyczneRamy, type ZestawSilPreta } from './sily-preta.ts';
 import { rozdzielSkrecanie, type KoniecPrzySpaczeniu } from './skrecanie.ts';
 import { zeSmuklymSrodnikiem, wyboczenieSrodnika, type WyboczenieSrodnika } from './srodnik.ts';
 import { momentKrytycznyStaly, polaczNiezalezne, promienBiegunowy2, silaEulera, silaSkretna, wyboczenie, type Wyboczenie } from './wyboczenie.ts';
@@ -161,7 +161,9 @@ function nosnoscNaBimoment(p: PrzekrojStalowy, klasa: Klasa): number {
 
 export const najgrubszaScianka = (p: PrzekrojStalowy): number => ('tf' in p ? Math.max(p.tf, p.tw) : 't' in p ? p.t : p.rodzaj === 'pelny' ? Math.min(p.b, p.h) : 0);
 
-function sprawdzStatecznosc(pret: PretStalowy, fy: number, zestaw: ZestawSilPreta, nr: number, przekroje: readonly PrzekrojPreta[]): StatecznoscPreta {
+type PrzyKrytycznych = (ramy: KrytyczneRamy | undefined) => StatecznoscPreta;
+
+function statecznoscZestawu(pret: PretStalowy, fy: number, zestaw: ZestawSilPreta, nr: number, przekroje: readonly PrzekrojPreta[]): PrzyKrytycznych {
   const { przekroj: p, gatunek, dlugoscM, ktoTrzyma, obciazenieNa, metoda, wyboczenieWPionie, konce } = pret;
   const L = dlugoscM * MM;
   const najwieksze = (f: (s: SilyWPrzekroju) => number): number => Math.max(0, ...przekroje.map((q) => f(q.sily)));
@@ -179,17 +181,13 @@ function sprawdzStatecznosc(pret: PretStalowy, fy: number, zestaw: ZestawSilPret
   const energia = (reszta: Pick<BelkaNaZwichrzenie, 'moment' | 'obciazenie' | 'sily' | 'sciskanie'>) => mnoznikKrytyczny({ ...wspolne, ...reszta }, BEZ_UTRATY_STATECZNOSCI);
 
   const krzywe = krzyweWyboczenia(p, gatunek);
-  const zRamy = (zestaw.krytyczneRamyKN?.wPionie ?? Infinity) * KN;
-  const NcrY = Math.min(silaEulera(p.Iy, wyboczenieWPionie.dlugoscM * MM), zRamy);
-  const wPionie = wyboczenie(NRd * GAMMA_M1, NcrY, krzywe.y);
+  const samNaDlugosci = silaEulera(p.Iy, wyboczenieWPionie.dlugoscM * MM);
   const sciskany = N > 0 ? energia({ moment: () => 0, obciazenie: { q: () => 0, wysokosc: 0 }, sily: [], sciskanie: { N: (x) => Math.max(0, -w('N')(x)), promien2: promienBiegunowy2(p) } }) : null;
   const odcinki = segmenty(pret);
   const najdluzszy = Math.max(...odcinki.map(([a, b]) => b - a));
   const wolny = konce.includes('wolny');
   const samoMiedzyStezeniami = wolny ? 2 * najdluzszy : najdluzszy;
   const osobno = N > 0 ? (sciskany ?? BEZ_UTRATY_STATECZNOSCI) * N : silaEulera(p.Iz, samoMiedzyStezeniami);
-  const NcrZ = Math.min(osobno, (zestaw.krytyczneRamyKN?.wBok ?? Infinity) * KN, 'doSrodkaScinania' in p ? polaczNiezalezne(NcrY, silaSkretna(p, samoMiedzyStezeniami)) : Infinity);
-  const zBoku = wyboczenie(NRd * GAMMA_M1, NcrZ, krzywe.z);
 
   const zginany = My > 0 && mozeUciecWBok(p) ? energia({ moment: w('My'), obciazenie: { q: (x) => obciazenieW(przedzialW(zestaw, x), x), wysokosc }, sily: silySkupione(zestaw).map((s) => ({ ...s, wysokosc })) }) : null;
   const szczyty = odcinki.map(([a, b]) => Math.max(...Array.from({ length: PUNKTOW_WYKRESU + 1 }, (_, i) => Math.abs(w('My')(a + ((b - a) * i) / PUNKTOW_WYKRESU)))));
@@ -202,33 +200,91 @@ function sprawdzStatecznosc(pret: PretStalowy, fy: number, zestaw: ZestawSilPret
   const zwichrzenie = zginany === null ? null : { ...wspolczynnikZwichrzenia(Math.sqrt((MyRd * GAMMA_M1) / (zginany * My)), krzywaDowolnego(p, jakLiczyc), jakLiczyc, kc), McrNmm: zginany * My };
 
   const chiLT = zwichrzenie?.chiMod ?? 1;
-
-  const element = {
-    przekroj: p, klasa: klasa.klasa, sily: { N, My, Mz }, nosnosci: { NRd, MyRd, MzRd }, chi: { y: wPionie.chi, z: zBoku.chi, LT: chiLT },
-    lambda: { y: wPionie.lambda, z: zBoku.lambda, LT0: zwichrzenie ? Math.sqrt((MyRd * GAMMA_M1) / momentKrytycznyStaly(p, samoMiedzyStezeniami)) : 0 },
-    krytyczne: { Ny: wPionie.Ncr, Nz: zBoku.Ncr, NT: Math.max(zBoku.Ncr, silaSkretna(p, samoMiedzyStezeniami)) }, C1: 1 / kc ** 2,
-  };
-
   const [kw, kzw, kalfa] = [0.7 - 0.2 * stosunek(B, bimomentRd), 1 - stosunek(Mz, MzRd), 1 / (1 - (zwichrzenie ? Math.min(NAJBLIZEJ_MOMENTU_KRYTYCZNEGO, My / zwichrzenie.McrNmm) : 0))];
   const spaczenie = { kw, kzw, kalfa, wytezenie: B === 0 ? 0 : Math.max(0, kw) * Math.max(0, kzw) * kalfa * stosunek(B, bimomentRd) };
-  const druga = metodaDruga(element, momenty);
-  const pierwsza = metodaPierwsza(element, { Cmy0: cm0({ moment: w('My'), L, najwiekszy: My }, N / wPionie.Ncr), Cmz0: cm0({ moment: w('Mz'), L, najwiekszy: Mz }, N / zBoku.Ncr) });
+  const [skretna, LT0] = [silaSkretna(p, samoMiedzyStezeniami), zwichrzenie ? Math.sqrt((MyRd * GAMMA_M1) / momentKrytycznyStaly(p, samoMiedzyStezeniami)) : 0];
   const samaNRk = poleNaSile(p, fy, N) * fy;
-  const samaSila = { NRk: samaNRk, pole: samaNRk < p.A * fy ? poleWspolpracujace(p, fy) : null, y: wyboczenie(samaNRk, wPionie.Ncr, krzywe.y), z: wyboczenie(samaNRk, zBoku.Ncr, krzywe.z) };
-  const wyboczenieWytezenie = stosunek(N, (Math.min(samaSila.y.chi, samaSila.z.chi) * samaNRk) / GAMMA_M1);
+  const samoPole = samaNRk < p.A * fy ? poleWspolpracujace(p, fy) : null;
   const zwichrzenieWytezenie = stosunek(My, chiLT * MyRd);
 
-  return {
-    zestaw: nr, klasa, pole, sily: { N, My, Mz, bimoment: B }, nosnosci: { NRd, MyRd, MzRd, bimoment: bimomentRd }, wPionie, zBoku, zwichrzenie, momenty, spaczenie, metodaDruga: druga, metodaPierwsza: pierwsza,
-    samaSila, wyboczenie: wyboczenieWytezenie, zwichrzenieWytezenie, wytezenie: Math.max(wyboczenieWytezenie, zwichrzenieWytezenie, druga.wytezenie + spaczenie.wytezenie),
+  return (ramy) => {
+    const NcrY = Math.min(samNaDlugosci, (ramy?.wPionie ?? Infinity) * KN);
+    const NcrZ = Math.min(osobno, (ramy?.wBok ?? Infinity) * KN, 'doSrodkaScinania' in p ? polaczNiezalezne(NcrY, skretna) : Infinity);
+    const [wPionie, zBoku] = [wyboczenie(NRd * GAMMA_M1, NcrY, krzywe.y), wyboczenie(NRd * GAMMA_M1, NcrZ, krzywe.z)];
+
+    const element = {
+      przekroj: p, klasa: klasa.klasa, sily: { N, My, Mz }, nosnosci: { NRd, MyRd, MzRd }, chi: { y: wPionie.chi, z: zBoku.chi, LT: chiLT },
+      lambda: { y: wPionie.lambda, z: zBoku.lambda, LT0 },
+      krytyczne: { Ny: wPionie.Ncr, Nz: zBoku.Ncr, NT: Math.max(zBoku.Ncr, skretna) }, C1: 1 / kc ** 2,
+    };
+
+    const druga = metodaDruga(element, momenty);
+    const pierwsza = metodaPierwsza(element, { Cmy0: cm0({ moment: w('My'), L, najwiekszy: My }, N / wPionie.Ncr), Cmz0: cm0({ moment: w('Mz'), L, najwiekszy: Mz }, N / zBoku.Ncr) });
+    const samaSila = { NRk: samaNRk, pole: samoPole, y: wyboczenie(samaNRk, wPionie.Ncr, krzywe.y), z: wyboczenie(samaNRk, zBoku.Ncr, krzywe.z) };
+    const wyboczenieWytezenie = stosunek(N, (Math.min(samaSila.y.chi, samaSila.z.chi) * samaNRk) / GAMMA_M1);
+
+    return {
+      zestaw: nr, klasa, pole, sily: { N, My, Mz, bimoment: B }, nosnosci: { NRd, MyRd, MzRd, bimoment: bimomentRd }, wPionie, zBoku, zwichrzenie, momenty, spaczenie, metodaDruga: druga, metodaPierwsza: pierwsza,
+      samaSila, wyboczenie: wyboczenieWytezenie, zwichrzenieWytezenie, wytezenie: Math.max(wyboczenieWytezenie, zwichrzenieWytezenie, druga.wytezenie + spaczenie.wytezenie),
+    };
   };
+}
+
+const najwyzejPrzyWiekszejKrytycznej = (p: PrzekrojStalowy, { wytezenie, metodaDruga: k, zwichrzenieWytezenie, spaczenie }: StatecznoscPreta): number =>
+  (jestZamkniety(p) ? wytezenie : Math.max(wytezenie, k.wzgledemZ + Math.max(0, 1 - k.kzy) * zwichrzenieWytezenie + spaczenie.wytezenie));
+
+export interface DokladneKrytyczne {
+  policz: (zestaw: number) => KrytyczneRamy | undefined;
+  wiekszeOd: (zestaw: number, ileRazyOstrozne: number) => boolean;
+}
+
+const NAJWIECEJ_RAZY = 1e4;
+
+const POLOWIEN = 14;
+
+function odIluRazyNieDecyduje(najwyzej: (ileRazy: number) => number, dotychczas: number): number | null {
+  if (najwyzej(NAJWIECEJ_RAZY) > dotychczas) return null;
+  let [decyduje, nieDecyduje] = [1, NAJWIECEJ_RAZY];
+
+  for (let i = 0; i < POLOWIEN; i++) {
+    const srodek = Math.sqrt(decyduje * nieDecyduje);
+
+    if (najwyzej(srodek) > dotychczas) decyduje = srodek;
+    else nieDecyduje = srodek;
+  }
+
+  return nieDecyduje;
+}
+
+function najgorszaStatecznosc({ przekroj, zestawy }: PretStalowy, przyKrytycznych: readonly PrzyKrytycznych[], dokladne: DokladneKrytyczne | undefined): StatecznoscPreta {
+  const oceny = przyKrytycznych.map((policz, nr) => {
+    const ostrozne = zestawy[nr]?.krytyczneRamyKN;
+    const najwyzej = (ileRazy: number): number => najwyzejPrzyWiekszejKrytycznej(przekroj, policz(ostrozne && { wPionie: ileRazy * ostrozne.wPionie, wBok: ileRazy * ostrozne.wBok }));
+
+    return { policz, nr, ostrozne, najwyzej, odGory: najwyzej(1) };
+  });
+
+  if (!dokladne) return najwiekszy(oceny.map(({ policz, ostrozne }) => policz(ostrozne)), (s) => s.wytezenie);
+  let najgorsza: StatecznoscPreta | null = null;
+
+  for (const { policz, nr, ostrozne, najwyzej, odGory } of oceny.toSorted((a, b) => b.odGory - a.odGory)) {
+    if (najgorsza && odGory <= najgorsza.wytezenie) break;
+    const ileRazy = najgorsza && ostrozne ? odIluRazyNieDecyduje(najwyzej, najgorsza.wytezenie) : null;
+
+    if (ileRazy !== null && dokladne.wiekszeOd(nr, ileRazy)) continue;
+    const s = policz(ostrozne && dokladne.policz(nr));
+
+    if (!najgorsza || s.wytezenie > najgorsza.wytezenie) najgorsza = s;
+  }
+
+  return wymagane(najgorsza ?? undefined, 'zestaw sił do stateczności');
 }
 
 const WYTEZENIA = {
   sila: (w) => w.samaSila.wytezenie, zginanieY: (w, s) => stosunek(Math.abs(s.My), w.MyRd), zginanieZ: (w, s) => stosunek(s.Mz, w.MzRd), scinanieZ: (w) => w.scinanieZ.wytezenie, scinanieY: (w) => w.scinanieY.wytezenie, skrecanie: (w) => w.skrecanie.wytezenie, lacznie: (w) => w.lacznie,
 } as const satisfies Record<Exclude<RodzajPrzekroju, 'srodnik'>, (w: WytezeniePrzekroju, s: SilyWPrzekroju) => number>;
 
-export function policzPret(pret: PretStalowy): WynikPreta {
+export function policzPret(pret: PretStalowy, dokladneKrytyczne?: DokladneKrytyczne): WynikPreta {
   const { przekroj, gatunek, zestawy } = pret;
   const fy = granicaPlastycznosci(gatunek, najgrubszaScianka(przekroj));
   const przekroje = zestawy.map((z, nr) => przekrojeZestawu(pret, fy, z, nr));
@@ -249,6 +305,6 @@ export function policzPret(pret: PretStalowy): WynikPreta {
       sila: zPrzekroju('sila'), zginanieY: zPrzekroju('zginanieY'), zginanieZ: zPrzekroju('zginanieZ'), scinanieZ: zPrzekroju('scinanieZ'), scinanieY: zPrzekroju('scinanieY'), skrecanie: zPrzekroju('skrecanie'), lacznie: zPrzekroju('lacznie'),
       srodnik: najgorszy(({ sily }) => zeSmuklymSrodnikiem(przekroj, fy, { V: Math.abs(sily.Vz), M: Math.abs(sily.My) })),
     },
-    statecznosc: najwiekszy(zestawy.map((z, nr) => sprawdzStatecznosc(pret, fy, z, nr, wymagane(przekroje[nr], `przekroje zestawu ${nr}`))), (s) => s.wytezenie),
+    statecznosc: najgorszaStatecznosc(pret, zestawy.map((z, nr) => statecznoscZestawu(pret, fy, z, nr, wymagane(przekroje[nr], `przekroje zestawu ${nr}`))), dokladneKrytyczne),
   };
 }

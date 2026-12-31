@@ -1,15 +1,15 @@
 import { PARAMETRY_PL, type ParametryKombinacji, type Uwaga } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
-import { GAMMA_M0, granicaPlastycznosci, jestPubliczne, krokiPreta, najgrubszaScianka, policzPret, sprawdzeniaPreta, type DrganiaStropu, type GrupaKrokow, type KoniecZBoku, type PodporaPreta, type PretStalowy, type UgieciePreta, type WynikPreta, type ZestawSilPreta } from '@strzemie/stal';
+import { GAMMA_M0, granicaPlastycznosci, jestPubliczne, krokiPreta, najgrubszaScianka, policzPret, sprawdzeniaPreta, type DokladneKrytyczne, type DrganiaStropu, type GrupaKrokow, type KoniecZBoku, type PodporaPreta, type PretStalowy, type UgieciePreta, type WynikPreta, type ZestawSilPreta } from '@strzemie/stal';
 import { ciagiPretow } from './ciagi.ts';
 import { ktoTrzyma, oparcieBelki, policzBelkeStropowa, zalozeniaBelki, type BelkaStalowaUkladu } from './belka-stalowa.ts';
+import { mnoznikRamy } from './mnoznik-ramy.ts';
 import { rodzajMaterialuPreta } from './material-preta.ts';
 import { przekrojDoSprawdzenia } from './przekroj-preta-stalowego.ts';
 import type { PretModelu } from './model.ts';
 import { ramaWKombinacjach, stanKombinacjiRamy, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
 import type { ElementBelkaStalowa, Uklad } from './schemat.ts';
-import { zestawyPreta } from './sily-preta-stalowego.ts';
-import { wyboczenie } from './statyka/wyboczenie.ts';
+import { zestawyPreta, type WybranyZestaw } from './sily-preta-stalowego.ts';
 import { skrajneUgiecie } from './ugiecia.ts';
 import { reakcjaWezla } from './wyniki.ts';
 import { LICZY_WSZYSTKIE_SILY, uwagiOdmowy, ZuzyteSily, type WynikElementu } from './zuzycie-sil.ts';
@@ -28,8 +28,6 @@ export interface PretStalowyUkladu {
 }
 
 export type WynikBelkiStalowej = WynikElementu<BelkaStalowaUkladu | PretStalowyUkladu>;
-
-const NAJDALSZA_UTRATA_STATECZNOSCI = 1e4;
 
 const DOMYSLNY_GATUNEK = 'S235';
 
@@ -69,19 +67,20 @@ function konceZBoku(r: RamaWKombinacjach, od: number, dokad: number): readonly [
 
 const sciskanyKN = ({ przedzialy }: ZestawSilPreta): number => Math.max(0, ...przedzialy.flatMap(({ sily: { N }, dlugoscM }) => [0, 0.5, 1].map((t) => -N.reduceRight((suma, a) => suma * t * dlugoscM + a, 0))));
 
-const mnoznikiKrytyczne = new WeakMap<RamaWKombinacjach['rama'], Map<string, number | null>>();
+function krytyczneRamy(r: RamaWKombinacjach, zestaw: ZestawSilPreta, mnoznik: number | null): Pick<ZestawSilPreta, 'krytyczneRamyKN'> {
+  const N = sciskanyKN(zestaw);
 
-function mnoznikKrytyczny({ rama }: RamaWKombinacjach, mnozniki: readonly number[]): number | null {
-  const policzone = mnoznikiKrytyczne.get(rama) ?? new Map<string, number | null>();
-  mnoznikiKrytyczne.set(rama, policzone);
-  const klucz = mnozniki.join();
-  const jest = policzone.get(klucz);
+  return N <= 0 || mnoznik === null ? {} : { krytyczneRamyKN: { wPionie: mnoznik * N, wBok: r.rama.model.ruchy.every(Boolean) ? mnoznik * N : Infinity } };
+}
 
-  if (jest !== undefined) return jest;
-  const { mnoznik } = wyboczenie(rama, mnozniki, { elementy: [], postac: false });
-  policzone.set(klucz, mnoznik);
+function dokladneKrytyczne(r: RamaWKombinacjach, wybrane: readonly WybranyZestaw[]): DokladneKrytyczne {
+  const { ostrozny, dokladny, stoiPrzy } = mnoznikRamy(r);
+  const wybrany = (nr: number): WybranyZestaw => wymagane(wybrane[nr], `zestaw ${nr}`);
 
-  return mnoznik;
+  return {
+    policz: (nr) => krytyczneRamy(r, wybrany(nr).zestaw, dokladny(wybrany(nr).kombinacja)).krytyczneRamyKN,
+    wiekszeOd: (nr, ileRazy) => ostrozny === null || stoiPrzy(wybrany(nr).kombinacja, ostrozny * ileRazy),
+  };
 }
 
 const LEZACY = 0.2;
@@ -90,17 +89,15 @@ function podporyPreta(r: RamaWKombinacjach, prety: readonly PretModelu[], kombin
   const { model } = r.rama;
   const [pierwszy, ostatni] = [wymagane(prety[0], 'pierwszy pręt'), wymagane(prety.at(-1), 'ostatni pręt')];
   const L = prety.reduce((suma, p) => suma + p.L, 0);
-  const [a, b] = [pierwszy.od, ostatni.do].map((nr) => wymagane(model.wezly[nr], `węzeł ${nr}`));
+  const [a, b] = [wymagane(model.wezly[pierwszy.od], `węzeł ${pierwszy.od}`), wymagane(model.wezly[ostatni.do], `węzeł ${ostatni.do}`)];
 
-  if (!a || !b || Math.abs(a.y - b.y) > LEZACY * L) return [];
+  if (Math.abs(a.y - b.y) > LEZACY * L) return [];
+  const podparte = [{ nr: pierwszy.od, w: a, xM: 0 }, { nr: ostatni.do, w: b, xM: L }].flatMap(({ nr, w: { podpora }, xM }) => (podpora && podpora.wiezy.y !== 'wolny' ? [{ nr, xM, szerokosc: podpora.szerokosc }] : []));
+
+  if (podparte.length === 0) return [];
   const stan = stanKombinacjiRamy(r, kombinacja);
 
-  return [{ nr: pierwszy.od, w: a, xM: 0 }, { nr: ostatni.do, w: b, xM: L }].flatMap(({ nr, w, xM }) => {
-    if (!w.podpora || w.podpora.wiezy.y === 'wolny') return [];
-    const { szerokosc } = w.podpora;
-
-    return [{ xM, reakcjaKN: reakcjaWezla(stan, nr).sila[1], naKoncu: model.prety.filter((p) => p.od === nr || p.do === nr).length === 1, ...(szerokosc !== undefined && { szerokoscMm: szerokosc }) }];
-  });
+  return podparte.map(({ nr, xM, szerokosc }) => ({ xM, reakcjaKN: reakcjaWezla(stan, nr).sila[1], naKoncu: model.prety.filter((p) => p.od === nr || p.do === nr).length === 1, ...(szerokosc !== undefined && { szerokoscMm: szerokosc }) }));
 }
 
 const STROPOWE = ['A', 'B', 'C', 'D', 'E'] as const;
@@ -112,18 +109,6 @@ function drganiaPreta(u: Uklad, r: RamaWKombinacjach, prety: readonly string[]):
   const [pret] = prety;
 
   return pret === undefined || uzytkowe.length === 0 ? undefined : { publiczny: uzytkowe.some(jestPubliczne), prawieStaleMm: skrajneUgiecie(r, 'quasiStala', pret).mm };
-}
-
-function zSilaKrytycznaRamy(r: RamaWKombinacjach, zestaw: ZestawSilPreta, { mnozniki }: KombinacjaRamy): ZestawSilPreta {
-  const N = sciskanyKN(zestaw);
-
-  if (N <= 0 || r.rama.model.prety.length === 1) return zestaw;
-  const mnoznik = mnoznikKrytyczny(r, mnozniki);
-
-  if (mnoznik === null || mnoznik > NAJDALSZA_UTRATA_STATECZNOSCI) return zestaw;
-  const wPrzestrzeni = r.rama.model.ruchy.every(Boolean);
-
-  return { ...zestaw, krytyczneRamyKN: { wPionie: mnoznik * N, wBok: wPrzestrzeni ? mnoznik * N : Infinity } };
 }
 
 const nieDaSie = (pole: string, tresc: string): Extract<WynikElementu<PretStalowyUkladu>, { ok: false }> => ({ ok: false, uwagi: [{ poziom: 'blad', pole, tresc }] });
@@ -150,12 +135,14 @@ export function policzPretStalowy(u: Uklad, element: ElementBelkaStalowa): Wynik
   const przegubowy = pierwszy.dane.praca === 'osiowa';
   const { ugiecieGraniczne, ...zalozenia } = zalozeniaBelki(element);
 
+  const zRamy = !przegubowy && model.prety.length > 1;
+
   const pret: PretStalowy = {
-    przekroj, gatunek: element.gatunek, dlugoscM: L, zestawy: wybrane.map(({ zestaw, kombinacja }) => ({ ...(przegubowy ? zestaw : zSilaKrytycznaRamy(r, zestaw, kombinacja)), podpory: podporyPreta(r, prety, kombinacja) })), oparcie: oparcieBelki(element), ktoTrzyma: ktoTrzyma(element.gornyPas, L), obciazenieNa: zalozenia.obciazenieNa, metoda: zalozenia.metoda,
-    wyboczenieWPionie: { dlugoscM: wspornik ? 2 * L : L, przechylowe: wspornik || (!przegubowy && model.prety.length > 1) }, konce,
+    przekroj, gatunek: element.gatunek, dlugoscM: L, zestawy: wybrane.map(({ zestaw, kombinacja }) => ({ ...zestaw, ...(zRamy && krytyczneRamy(r, zestaw, mnoznikRamy(r).ostrozny)), podpory: podporyPreta(r, prety, kombinacja) })), oparcie: oparcieBelki(element), ktoTrzyma: ktoTrzyma(element.gornyPas, L), obciazenieNa: zalozenia.obciazenieNa, metoda: zalozenia.metoda,
+    wyboczenieWPionie: { dlugoscM: wspornik ? 2 * L : L, przechylowe: wspornik || zRamy }, konce,
   };
 
-  const wynik = policzPret(pret);
+  const wynik = policzPret(pret, zRamy ? dokladneKrytyczne(r, wybrane) : undefined);
   const { mm, xM: naPrecie, pret: ugiety } = skrajneUgiecie(r, 'charakterystyczna', pierwszy.dane.id);
   const przed = prety.slice(0, Math.max(0, prety.findIndex((p) => p.dane.id === ugiety))).reduce((suma, p) => suma + p.L, 0);
   const ugiecie = { drgania: drganiaPreta(u, r, element.prety), mm, xM: przed + naPrecie, mianownik: ugiecieGraniczne, graniczneMm: ((wspornik ? 2 : 1) * L * 1000) / ugiecieGraniczne };

@@ -33,6 +33,7 @@ export const kawalkiNaciagnietego = (p: PretModelu, rozciaganie: number): number
 export interface MacierzNaciagnietego {
   k: Float64Array;
   ujemne: number;
+  logarytm: number;
 }
 
 function polacz(lewy: MacierzNaciagnietego, prawy: MacierzNaciagnietego): MacierzNaciagnietego {
@@ -40,7 +41,7 @@ function polacz(lewy: MacierzNaciagnietego, prawy: MacierzNaciagnietego): Macier
   const k = new Float64Array(R * R);
   const srodek = new Float64Array(KONIEC * KONIEC);
   const zKoncami = new Float64Array(KONIEC * R);
-  let ujemne = lewy.ujemne + prawy.ujemne;
+  let [ujemne, logarytm] = [lewy.ujemne + prawy.ujemne, lewy.logarytm + prawy.logarytm];
 
   for (let i = 0; i < KONIEC; i++) {
     for (let j = 0; j < KONIEC; j++) {
@@ -59,6 +60,7 @@ function polacz(lewy: MacierzNaciagnietego, prawy: MacierzNaciagnietego): Macier
     const przekatna = srodek[s * KONIEC + s]! || -1e-14 * pelne[s]!;
 
     if (przekatna < 0) ujemne++;
+    logarytm += Math.log(Math.abs(przekatna));
 
     for (let i = 0; i < R; i++) {
       const c = zKoncami[s * R + i]! / przekatna;
@@ -77,7 +79,7 @@ function polacz(lewy: MacierzNaciagnietego, prawy: MacierzNaciagnietego): Macier
     }
   }
 
-  return { k, ujemne };
+  return { k, ujemne, logarytm };
 }
 
 const jednakowaNaDlugosci = (sila: SilaPodluzna): boolean => sila.every((v, i) => v === (i % 3 === 0 ? sila[0] : 0));
@@ -85,7 +87,7 @@ const jednakowaNaDlugosci = (sila: SilaPodluzna): boolean => sila.every((v, i) =
 const NAJWIECEJ_PODZIALOW = 8;
 
 function zPolowek(p: PretModelu, granice: Float64Array, sila: SilaPodluzna, mnoznik: number, podzialow: number): MacierzNaciagnietego {
-  if (!jestNaciagniety(p, mnoznik * skrajneN(granice, sila).max)) return { k: macierzZSila(p, granice, sila, mnoznik), ujemne: 0 };
+  if (!jestNaciagniety(p, mnoznik * skrajneN(granice, sila).max)) return { k: macierzZSila(p, granice, sila, mnoznik), ujemne: 0, logarytm: 0 };
   const polowa = { ...p, L: p.L / 2 };
 
   if (jednakowaNaDlugosci(sila)) {
@@ -102,6 +104,26 @@ function zPolowek(p: PretModelu, granice: Float64Array, sila: SilaPodluzna, mnoz
 
 export const macierzNaciagnietego = (p: PretModelu, granice: Float64Array, sila: SilaPodluzna, mnoznik: number): MacierzNaciagnietego =>
   zPolowek(p, granice, sila, mnoznik, NAJWIECEJ_PODZIALOW);
+
+type Kawalek = ReturnType<typeof wytnij>;
+
+export interface PretPrzeciety {
+  polowa: PretModelu;
+  lewa: Kawalek;
+  prawa: Kawalek | 'taka sama';
+}
+
+export function przetnij(p: PretModelu, granice: Float64Array, sila: SilaPodluzna): PretPrzeciety {
+  const polowa = { ...p, L: p.L / 2 };
+
+  return { polowa, lewa: wytnij(granice, sila, 0, polowa.L), prawa: jednakowaNaDlugosci(sila) ? 'taka sama' : wytnij(granice, sila, polowa.L, p.L) };
+}
+
+export function macierzZeSrodkiem({ polowa, lewa, prawa }: PretPrzeciety, mnoznik: number): MacierzNaciagnietego {
+  const pierwsza = macierzNaciagnietego(polowa, lewa.granice, lewa.sila, mnoznik);
+
+  return polacz(pierwsza, prawa === 'taka sama' ? pierwsza : macierzNaciagnietego(polowa, prawa.granice, prawa.sila, mnoznik));
+}
 
 export function poProstej({ osie, od, do: dokad }: PretModelu, granice: Float64Array, { ruch, W }: Pick<Stan, 'ruch' | 'W'>, gdzie: number): void {
   const L = granice[granice.length - 1]!;

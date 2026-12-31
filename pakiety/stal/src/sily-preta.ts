@@ -17,11 +17,16 @@ export interface PodporaPreta {
   naKoncu: boolean;
 }
 
+export interface KrytyczneRamy {
+  wPionie: number;
+  wBok: number;
+}
+
 export interface ZestawSilPreta {
   nazwa: string;
   przedzialy: readonly PrzedzialSil[];
   podpory?: readonly PodporaPreta[];
-  krytyczneRamyKN?: { wPionie: number; wBok: number };
+  krytyczneRamyKN?: KrytyczneRamy;
 }
 
 export const MM = 1000;
