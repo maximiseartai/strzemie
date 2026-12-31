@@ -1,7 +1,6 @@
-/** Liczby, nazwy i sumy w krokach. Zasady zapisu są te same co w krokach belki. */
+import { texKrotko as tex } from '@strzemie/silnik/zapis';
 
-/** Liczba w LaTeX-u z przecinkiem i bez zer na końcu. */
-export const tex = (v: number, miejsca = 2): string => v.toFixed(miejsca).replace('.', '{,}').replace(/(\{,\}\d*?)0+$/, '$1').replace(/\{,\}$/, '').replace(/^-0$/, '0');
+export { tex };
 
 /** Indeks przy symbolu. Nazwa ze spacją albo polską literą idzie jako tekst. */
 export const indeks = (id: string): string => (/^[A-Za-z0-9]+$/.test(id) ? id : String.raw`\text{${id.replace(/[\\{}$&#^_%~]/g, ' ')}}`);

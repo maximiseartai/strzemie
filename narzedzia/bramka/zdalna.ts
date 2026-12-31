@@ -36,7 +36,9 @@ async function zakonczonyPrzebieg(github: GitHub, sha: string, { teraz, czekaj }
       return [];
     });
 
-    const [najnowszy] = przebiegi.filter(({ event, head_sha: commit }) => event === 'push' && commit === sha);
+    const pasujace = przebiegi.filter(({ event, head_sha: commit }) => event === 'push' && commit === sha);
+
+    const najnowszy = pasujace.find(({ head_branch: galaz }) => galaz !== 'main') ?? pasujace[0];
 
     if (najnowszy?.status === 'completed') {
       return najnowszy;
@@ -69,6 +71,7 @@ function wynikSprawdzenia(sprawdzenie: Sprawdzenie, zadania: readonly Zadanie[],
     polecenie: sprawdzenie.polecenie,
     wynik: potrzebne.length > 0 && zle.length === 0 ? 'PASS' : 'FAIL',
     dowod: zle.length === 0 ? `${potrzebne.length} zadań na GitHubie` : zle.join(', '),
+    ostrzezenia: [],
     czasS: Math.round(Math.max(0, ...czasy)),
     obciazenie: 0,
     dziennik,

@@ -38,6 +38,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 ## Konwencje
 
 - Jednostki i znaki: nagłówki `schemat.ts` i `wyniki.ts`. Wewnątrz funkcji nośności liczymy w N i mm, a zamiana na kN i kNm następuje na wyjściu funkcji publicznej.
+- Liczbę na tekst zamienia tylko `zapis.ts` w silniku, z zewnątrz `@strzemie/silnik/zapis`: `pl` do zdania, `zapis` na ekran, `tex` do wzoru, `zKropka` do rysunku i klucza, `doMiejsc` i `doCyfr`, gdy wynik ma zostać liczbą. Dzięki temu ta sama liczba ma wszędzie to samo zaokrąglenie, a zero nie ma minusa. Pilnuje tego reguła `repo/jeden-zapis-liczb`.
 - Nazwy domenowe po polsku bez znaków diakrytycznych, teksty dla użytkownika z pełną polszczyzną. Nowy kod nie ma komentarzy, a gdzie wpisać powód, mówi [AGENTS.md](../AGENTS.md).
 - Bez klas, bez stanu globalnego, bez `any`. Funkcje publiczne modułu są eksportowane z jego pliku, reszta zostaje prywatna.
 - Pole dodane do schematu później jest opcjonalne, a jego wartość domyślna stoi w `DOMYSLNE` w `domyslne.ts`. Stary projekt wczytuje się bez zmian.
@@ -180,7 +181,10 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // import/            pliki z innych programów. czytajStr(tekst): surowy model z Robota, belkaZRobota: projekt z jednego ciągu prętów,
 //                    czytajTabele(tekst): siły ze schowka. Czego nie rozumie, oddaje z numerem linii i powodem
 // strop/             warstwy stropu zamienione na obciążenia belki
-// wykaz/             pręty na budowę: kształty, wykaz stali, rysunek i DXF
+// wykaz/             pręty na budowę: kształty, wykaz stali, rysunek i DXF. `spis.ts` łączy sztuki w pozycje i liczy masy dla każdego elementu,
+//                    a `kreski.ts` to cegiełki rysunku w mm: z tych samych linii powstaje kartka (`prety/Kreski.tsx`) i plik DXF.
+//                    `slup.ts`, `stopa.ts` i `rzut.ts` oddają `RysunekZbrojenia`: wykaz i części do ułożenia. Pręty płyty z siatki tnie do obrysu
+//                    `powierzchnie/src/rysunek.ts`, a rysunek składa z nich `rzut.ts`
 // zniszczenie/       ruchZniszczenia(model, proba): jak części belki spadają po pęknięciu, trafienie(): czy użytkownik wskazał dobre miejsce
 //                    polaczenia.ts: przegub, łyżwa i teleskop jako więzy między częściami, a `szczelina` mówi, gdzie kończy się przy nich beton, także scenie
 ```

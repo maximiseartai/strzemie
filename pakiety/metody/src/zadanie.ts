@@ -2,13 +2,34 @@
  * Układ przygotowany tak, jak wygląda zadanie na zajęciach: bez ciężaru własnego i współczynników, a obciążenia zebrane w trzy przyczyny,
  * bo tabela w projekcie ma dla każdej osobny wiersz.
  */
-import { katyKierunku, OGRANICZENIA, rachunek, wstawWezel, type ObciazenieUkladu, type Policzony, type Rachunek, type Uklad } from '@strzemie/uklady';
+import { katyKierunku, OGRANICZENIA, rachunek, wstawWezel, type ObciazenieUkladu, type Policzony, type Rachunek, type RodzajObciazeniaUkladu, type Uklad } from '@strzemie/uklady';
 
 export const PRZYCZYNY = ['sily', 'temperatura', 'osiadanie'] as const;
 export type Przyczyna = (typeof PRZYCZYNY)[number];
 export const NAZWA_PRZYCZYNY: Record<Przyczyna, string> = { sily: 'Siły', temperatura: 'Temperatura', osiadanie: 'Osiadanie' };
 
-export const przyczynaObciazenia = ({ rodzaj }: Pick<ObciazenieUkladu, 'rodzaj'>): Przyczyna => (rodzaj === 'temperatura' ? 'temperatura' : rodzaj === 'osiadanie' ? 'osiadanie' : 'sily');
+const PRZYCZYNA_RODZAJU = {
+  sila: 'sily',
+  liniowe: 'sily',
+  moment: 'sily',
+  skrecajacy: 'sily',
+  skrecajace_liniowe: 'sily',
+  pojazd: 'sily',
+  silaWezla: 'sily',
+  momentWezla: 'sily',
+  temperatura: 'temperatura',
+  osiadanie: 'osiadanie',
+} as const satisfies Record<RodzajObciazeniaUkladu, Przyczyna>;
+
+type RodzajOd<P extends Przyczyna> = { [R in RodzajObciazeniaUkladu]: (typeof PRZYCZYNA_RODZAJU)[R] extends P ? R : never }[RodzajObciazeniaUkladu];
+
+export type ObciazenieOd<P extends Przyczyna> = Extract<ObciazenieUkladu, { rodzaj: RodzajOd<P> }>;
+
+export const przyczynaObciazenia = ({ rodzaj }: Pick<ObciazenieUkladu, 'rodzaj'>): Przyczyna => PRZYCZYNA_RODZAJU[rodzaj];
+
+export function obciazeniaOd<P extends Przyczyna>({ obciazenia }: Pick<Uklad, 'obciazenia'>, przyczyna: P): ObciazenieOd<P>[] {
+  return obciazenia.filter((o): o is ObciazenieOd<P> => przyczynaObciazenia(o) === przyczyna);
+}
 
 /** Ten sam układ z trzema przypadkami w kolejności `PRZYCZYNY`. Bez elementów żelbetowych i kombinacji, bo zadanie ich nie ma. */
 export function wedlugPrzyczyn(uklad: Uklad): Uklad {

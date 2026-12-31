@@ -6,9 +6,10 @@ import { liczba, zapis, zJednostka } from '../format.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { stronaPodpory, znakPodpory } from '../schemat/symbole.ts';
 import { wskazX } from '../stan/widok.ts';
-import { szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { ZnakStrzemienia } from '../ui/znaki.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { pole } from '../wykresy/sciezki.ts';
 import { useZapis, wZapisie } from './oznaczenia.ts';
 import { Pojecie } from './Pojecie.tsx';
@@ -17,6 +18,7 @@ import { Dana, KrokPoKroku, type Policzona, type Props } from './Studia.tsx';
 import studia from './studia.module.css';
 import tabela from './wymiarowanie.module.css';
 import css from './strzemiona.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const RAMIONA: Record<number, string> = { 3: ', 3 ramiona', 4: ', 4 ramiona', 5: ', 5 ramion', 6: ', 6 ramion' };
 const opis = ({ srednica, ramiona, rozstaw }: Pick<StrefaStrzemion, 'srednica' | 'ramiona' | 'rozstaw'>): string => `⌀${zapis(srednica, 0)} co ${zapis(rozstaw, 0)}${RAMIONA[ramiona] ?? ''}`;
@@ -53,7 +55,7 @@ export function ProjektowanieStrzemion({ wynik, nauka, onNauka }: Props) {
         <tbody>
           {miejsca.map((w) => (
             <tr key={w.miejsce.nazwa} data-wybrany={w === otwarte || undefined} onPointerEnter={() => najedz(w)} onPointerLeave={() => najedz(null)} onClick={() => wybierz(w.miejsce.nazwa)}>
-              <th scope="row"><button type="button" aria-pressed={w === otwarte} onFocus={() => najedz(w)} onBlur={() => najedz(null)}>{w.miejsce.nazwa}</button></th>
+              <th scope="row"><Odnosnik aria-pressed={w === otwarte} onFocus={() => najedz(w)} onBlur={() => najedz(null)}>{w.miejsce.nazwa}</Odnosnik></th>
               <td>{nauka ? '?' : liczba(w.VEdD, 'sila')}</td>
               <td>{nauka ? '?' : liczba(w.VRdc, 'sila')}</td>
               <td data-zle={(!nauka && w.rozstaw === null) || undefined}>{nauka ? '?' : w.stan === 'zmiazdzenie' ? 'brak' : w.sPotrzebny === null ? '–' : zapis(Math.floor(w.sPotrzebny), 0)}</td>
@@ -106,7 +108,6 @@ function Pochylenie({ wynik: { model: { projekt: { parametry: { cotTheta, cotThe
 }
 
 const BRZEG = 12;
-const PISMO = 13;
 const BELKA = { yGora: 20, yDol: 44 } as const;
 const WYKRES = { gora: 74, dol: 172 } as const;
 const WYMIAR = WYKRES.dol + 14;
@@ -137,7 +138,7 @@ function WykresV({ wynik: { model, analiza: { x: xs, sgn } }, projekt: { miejsca
           const [a, b, tekst] = [px(s.odX), px(s.doX), `co ${zapis(s.rozstaw, 0)}`];
           return (
             <g key={s.id}>
-              <path className={css.strzemiona} d={rozstawione(s.odX, s.doX, s.rozstaw).map((v) => `M${px(v).toFixed(1)} ${BELKA.yGora + 3}V${BELKA.yDol - 3}`).join('')} />
+              <path className={css.strzemiona} d={rozstawione(s.odX, s.doX, s.rozstaw).map((v) => `M${zKropka(px(v))} ${BELKA.yGora + 3}V${BELKA.yDol - 3}`).join('')} />
               {b - a > szerokoscTekstu(tekst, PISMO) + 8 ? <text x={(a + b) / 2} y={PISMO} textAnchor="middle">{tekst}</text> : null}
             </g>
           );

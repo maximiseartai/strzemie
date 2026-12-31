@@ -6,7 +6,7 @@ import type { PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { rzutTeczki, ustawGrubosc, zRzutem, type Teczka } from '@strzemie/strop';
 import { odwolajGestTeczki, useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
-import { reka, useKamera } from '../kamera/ekran.ts';
+import { obrazJedzie, reka, useKamera } from '../kamera/ekran.ts';
 import type { Trzyma } from '../kamera/reka.ts';
 import { naPlaszczyznie, osieKamery, type Px } from '../kamera/rzut.ts';
 import { bryly, trafiona, type BrylaElementu, type Bryly } from './geometria.ts';
@@ -106,9 +106,11 @@ function nacisnij(e: PointerEvent): void {
   if (document.activeElement instanceof HTMLElement && document.activeElement !== ekran.element) document.activeElement.blur();
   ekran.element.dataset['mysz'] = '';
   ekran.element.focus({ preventScroll: true });
+  const wLocie = obrazJedzie();
+
   reka.poloz(e, 'rzecz');
   if (reka.oburacz) return przerwij();
-  const gest = zacznij(e.target instanceof Element ? e.target : null, gdzie, e);
+  const gest = zacznij(e.target instanceof Element && !wLocie ? e.target : null, gdzie, e);
   if (gest.co === 'obraz') reka.trzymaj(gest.trzyma);
   wReku = { gest, od: gdzie, prog: PROG[e.pointerType === 'touch' ? 'dotyk' : 'mysz'], ruszyl: false };
 }

@@ -1,6 +1,6 @@
 /** Dowolny przekrój bez belki: układa się go z klocków, a środek ciężkości, rdzeń i naprężenia idą za ręką. */
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { bezUwag } from './axe.ts';
 import { expect, KLATKA, otworzGrupe, przeciagnij, test, zMenu } from './zaplecze.ts';
 
 async function otworz(page: Page): Promise<void> {
@@ -205,8 +205,7 @@ for (const na of ['Klocki', 'Rdzeń', 'Naprężenia'] as const) {
     if (na === 'Klocki') await klocek(page, 2).click();
     await patrz(page, na);
     if (na === 'Rdzeń') await page.getByRole('button', { name: 'Pokaż pierwszy krok' }).click();
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.map((v) => `${v.id}: ${v.nodes.map((w) => w.html.slice(0, 160)).join(' | ')}`)).toEqual([]);
+    await bezUwag(page, na, { takzeLekkie: true });
   });
 }
 
@@ -219,8 +218,7 @@ test('pręt ściskany: dwie płaszczyzny, Euler albo Tetmajer-Jasiński i droga 
   await expect(karta.getByRole('listitem')).toHaveCount(7);
   await expect(karta).toContainText('Naprężenie krytyczne, Euler');
   await expect(karta.getByRole('textbox', { name: 'Granica proporcjonalności, MPa' })).toHaveValue('200');
-  const dostepnosc = await new AxeBuilder({ page }).include('section[aria-label="Ściskanie osiowe"]').analyze();
-  expect(dostepnosc.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
+  await bezUwag(page, 'Ściskanie osiowe', { tylko: 'section[aria-label="Ściskanie osiowe"]', takzeLekkie: true });
   await karta.getByRole('textbox', { name: 'Długość L, m' }).fill('1');
   await page.keyboard.press('Enter');
   await expect(karta).toContainText('Naprężenie krytyczne, Tetmajer-Jasiński');

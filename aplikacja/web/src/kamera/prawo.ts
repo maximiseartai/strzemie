@@ -110,6 +110,8 @@ const PODPISY_S = 0.3;
 
 const WYGASANIE_S = 0.2;
 
+const ROZPED_NAJDALEJ = Math.PI;
+
 const DOJAZD_S = 0.06;
 
 const CISZA_PO_KOLKU_S = 0.14;
@@ -384,7 +386,7 @@ export class RuchKamery<O extends Okno = Okno> {
 
     if (obrot) {
       const k = this.radianowNaPiksel();
-      this.predkosc = { x: -obrot.x * k, y: obrot.y * k };
+      this.predkosc = zDlugoscia({ x: -obrot.x * k, y: obrot.y * k }, (v) => Math.min(v, ROZPED_NAJDALEJ / WYGASANIE_S));
     }
 
     if (przesuniecie && (this.dokadZ > PRAWIE_CALA || this.zapasDoRysowania !== null)) this.rozped = { ...przesuniecie };

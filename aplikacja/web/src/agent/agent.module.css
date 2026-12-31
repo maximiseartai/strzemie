@@ -1,6 +1,6 @@
 .kolumna {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .zdanie {
   padding: 0 var(--brzeg);
@@ -22,10 +22,10 @@
 .programy button {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--wiersz);
-  margin: 0 var(--o-2);
-  padding: 0 calc(var(--brzeg) - var(--o-2));
+  margin: 0 var(--odstep-kontrolki);
+  padding: 0 calc(var(--brzeg) - var(--odstep-kontrolki));
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -47,11 +47,11 @@
 .dokument {
   display: grid;
   align-content: start;
-  gap: var(--o-5);
+  gap: var(--odstep-konca);
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--o-3) var(--brzeg) var(--o-5);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
   scrollbar-width: thin;
 }
 .dokument > * {
@@ -60,14 +60,14 @@
 }
 .dokument section {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .dokument details {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .dokument details > * + * {
-  margin-top: var(--o-3);
+  margin-top: var(--odstep-grupy);
 }
 .dokument summary {
   width: fit-content;
@@ -77,19 +77,19 @@
 }
 .warunki {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   max-width: 60ch;
 }
 .polecenie {
   display: flex;
   align-items: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .polecenie pre {
   flex: 1;
   min-width: 0;
   margin: 0;
-  padding: var(--o-2) var(--o-3);
+  padding: var(--odstep-kontrolki) var(--odstep-grupy);
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   font-size: var(--t-1);
@@ -98,7 +98,7 @@
 }
 .zmiany {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -106,7 +106,7 @@
 .zmiany li {
   display: grid;
   grid-template-columns: 7rem 1fr auto;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .zmiany time,
 .zmiany span:last-child {

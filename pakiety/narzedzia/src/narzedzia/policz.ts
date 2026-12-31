@@ -9,7 +9,7 @@ import { zWersjaArgumentu } from '../okno.ts';
 import { policzonyUklad } from '../rodzaje/sily-ramy.ts';
 import { reakcjeUkladu } from '../rodzaje/uklad.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
-import { krok, liczba, warunek, zKrok, zLiczba, zdania, zWarunek, type Liczba, type Warunek } from '../wspolne.ts';
+import { krok, liczba, warunek, wTekscie, zKrok, zLiczba, zdania, zWarunek, type Liczba, type Warunek } from '../wspolne.ts';
 import { cudze, cytat, idy, zdanie, zUwag } from '../zdanie.ts';
 
 const NAJWIECEJ_WARUNKOW = 24;
@@ -68,7 +68,7 @@ function silyBelki(c: Cel, x: number | undefined): Liczba[] {
   const { projekt, wynik } = policzonaBelka(c);
   const { sgn, stany } = wynik.analiza;
   const os = wynik.model.x;
-  const w = (co: string, t: Float64Array, i: number, j: string, zrodlo: string) => liczba(`${co}, x = ${Number(os[i]!.toFixed(3))} m`, t[i]!, j, zrodlo);
+  const w = (co: string, t: Float64Array, i: number, j: string, zrodlo: string) => liczba(`${co}, x = ${wTekscie(os[i]!)} m`, t[i]!, j, zrodlo);
   const obwiednia = 'obwiednia obliczeniowa (SGN)';
   const teraz = 'obciążenia bez współczynników';
 
@@ -125,7 +125,7 @@ function liniaWplywuBelki(c: Cel, p: Extract<Pytanie, { o: 'linia_wplywu' }>): O
       const u = najgorszeUstawienie(linia, znak);
       const co = znak === 1 ? 'największy dodatni' : 'największy ujemny';
 
-      return u ? [liczba(`${co}: gdzie postawić siłę`, u.sila.x, 'm', 'linia wpływu'), liczba(`${co}: rzędna, wynik od 1 kN`, u.sila.rzedna, j, 'linia wpływu'), liczba(`${co}: wynik od 1 kN/m na ${u.odcinki.map((o) => `${o.od.toFixed(2)} do ${o.do.toFixed(2)} m`).join(' i ')}`, u.pole, j ? 'm²' : 'm', 'linia wpływu')] : [];
+      return u ? [liczba(`${co}: gdzie postawić siłę`, u.sila.x, 'm', 'linia wpływu'), liczba(`${co}: rzędna, wynik od 1 kN`, u.sila.rzedna, j, 'linia wpływu'), liczba(`${co}: wynik od 1 kN/m na ${u.odcinki.map((o) => `${wTekscie(o.od)} do ${wTekscie(o.do)} m`).join(' i ')}`, u.pole, j ? 'm²' : 'm', 'linia wpływu')] : [];
     }),
   };
 }
@@ -168,7 +168,7 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
       if (!w.ok) throw new BladNarzedzia(cytat(w.powod));
       const q = w.proba;
 
-      return { zdania: ['To wynik na średnich wytrzymałościach, bez współczynników bezpieczeństwa. Nie zastępuje warunków normy.', ...q.zdarzenia.map((e) => e.opis), ...q.uwagi.map((u) => u.tresc)], liczby: [...q.zdarzenia.map((e) => liczba(`${e.rodzaj} w x = ${e.x.toFixed(2)} m, krotność obciążeń`, e.mnoznik, '', 'próba do zniszczenia')), liczba('zniszczenie, krotność obciążeń', q.mnoznikGraniczny, '', 'próba do zniszczenia')] };
+      return { zdania: ['To wynik na średnich wytrzymałościach, bez współczynników bezpieczeństwa. Nie zastępuje warunków normy.', ...q.zdarzenia.map((e) => e.opis), ...q.uwagi.map((u) => u.tresc)], liczby: [...q.zdarzenia.map((e) => liczba(`${e.rodzaj} w x = ${wTekscie(e.x)} m, krotność obciążeń`, e.mnoznik, '', 'próba do zniszczenia')), liczba('zniszczenie, krotność obciążeń', q.mnoznikGraniczny, '', 'próba do zniszczenia')] };
     }
 
     case 'wykaz_stali': {

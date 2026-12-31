@@ -5,7 +5,7 @@
 import type { PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { odwolajGest, useUklad, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
-import { reka, useKamera } from '../kamera/ekran.ts';
+import { obrazJedzie, reka, useKamera } from '../kamera/ekran.ts';
 import type { Trzyma } from '../kamera/reka.ts';
 import { rzut, rzutKierunku, naWprost, zUkosa, type Px } from '../kamera/rzut.ts';
 import {
@@ -107,12 +107,17 @@ function nacisnij(e: PointerEvent): void {
   if (document.activeElement instanceof HTMLElement && document.activeElement !== ekran.element) document.activeElement.blur();
   ekran.element.dataset.mysz = '';
   ekran.element.focus({ preventScroll: true });
+  const wLocie = obrazJedzie();
+
   reka.poloz(e, 'rzecz');
   // Drugi palec przerywa pręt w połowie, zanim powstanie.
   if (reka.oburacz) return przerwij();
   const { ostatni } = rysowanie();
   if (ostatni?.swiezy) ustaw({ ostatni: { ...ostatni, swiezy: false } });
   wReku = { gest: zacznij(gdzie, dotyk, e), od: gdzie, dotyk, shift: e.shiftKey, ruszyl: false };
+
+  if (wLocie && wReku.gest.co === 'wezel') wReku.gest = { co: 'obraz', trzyma: 'obrot' };
+
   if (wReku.gest.co === 'obraz') reka.trzymaj(wReku.gest.trzyma);
   if (wReku.gest.co === 'maluj') maluj(gdzie, wReku.gest.byly, dotyk);
   if (wReku.gest.co === 'pret' && dotyk) ustaw({ kursor: gdzie });
@@ -332,7 +337,7 @@ function przyloz(gdzie: Px, dotyk: boolean, kierunek: IdKierunku | null): void {
   if (w === null && !p) return zaznacz(null);
   if (narzedzie === 'rozlozone') {
     const kier = kierunek ?? rozlozone.kierunek;
-    const jest = swoje.find((o) => o.rodzaj === 'liniowe' && o.prety.includes(p!.id) && ktoryKierunek(o) === kier);
+    const jest = swoje.find((o) => o.rodzaj === 'liniowe' && o.prety.includes(p!.id) && ktoryKierunek(u, o) === kier);
     if (jest) return zaznacz({ co: 'obciazenie', ids: [jest.id] });
     ustaw({ rozlozone: { ...rozlozone, kierunek: kier } });
     return poloz(dodajRozlozone(u, p!.id, rozlozone.q, kier, schemat));
@@ -343,7 +348,7 @@ function przyloz(gdzie: Px, dotyk: boolean, kierunek: IdKierunku | null): void {
   const miejsce: Miejsce = w !== null ? { wezel: w } : naPrecie!.t * L < 1e-3 ? { wezel: q!.od } : (1 - naPrecie!.t) * L < 1e-3 ? { wezel: q!.do } : { pret: p!.id, t: naPrecie!.t };
   if (narzedzie === 'moment') return poloz(dodajMoment(u, miejsce, moment, schemat));
   const kier = kierunek ?? sila.kierunek;
-  const jest = swoje.find((o) => ((o.rodzaj === 'silaWezla' && 'wezel' in miejsce && o.wezel === miejsce.wezel) || (o.rodzaj === 'sila' && 'pret' in miejsce && o.prety.length === 1 && o.prety[0] === miejsce.pret && Math.abs(o.x - miejsce.t * L) < 1e-3)) && ktoryKierunek(o) === kier);
+  const jest = swoje.find((o) => ((o.rodzaj === 'silaWezla' && 'wezel' in miejsce && o.wezel === miejsce.wezel) || (o.rodzaj === 'sila' && 'pret' in miejsce && o.prety.length === 1 && o.prety[0] === miejsce.pret && Math.abs(o.x - miejsce.t * L) < 1e-3)) && ktoryKierunek(u, o) === kier);
   if (jest) return zaznacz({ co: 'obciazenie', ids: [jest.id] });
   ustaw({ sila: { ...sila, kierunek: kier } });
   poloz(dodajSile(u, miejsce, sila.P, kier, schemat));

@@ -1,12 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { AxeBuilder } from '@axe-core/playwright';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { Page } from '@playwright/test';
 import { zJson, type PolaJson } from '@strzemie/edycja/json';
 import { zTeczka } from '@strzemie/strop';
 import { odczytajWynik, odKlienta, type Nazwa, type Wynik } from '../../../pakiety/narzedzia/testy/wyniki.ts';
+import { bezUwag } from './axe.ts';
 import { doDruku, expect, menuBelki, odpowiedz, test, zMenu, type Serwer } from './zaplecze.ts';
 
 const AGENT = resolve(import.meta.dirname, '../../serwer/dist/agent.mjs');
@@ -123,7 +123,7 @@ test('strona Agent: polecenie dla każdego programu, ostatnie zmiany, wyłączni
 
   const bezNaruszen = async () => {
     await expect(page.getByRole('menu')).toHaveCount(0);
-    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
+    await bezUwag(page);
   };
 
   await bezNaruszen();

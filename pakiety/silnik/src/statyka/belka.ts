@@ -37,6 +37,12 @@ export interface StanSprezysty {
   reakcje: Reakcja[];
 }
 
+export interface PochodzenieZUkladu {
+  nazwaSchematu: string;
+  pret: string | null;
+  przechyl: string | null;
+}
+
 export interface Przypadek extends StanSprezysty {
   /** Id obciążenia z projektu albo `ID_CIEZARU_WLASNEGO` lub `ID_OSIADANIA`. */
   idObciazenia: string;
@@ -63,6 +69,7 @@ export interface Przypadek extends StanSprezysty {
    * na liście jest podstawowa i tylko ją bierze użytkowalność. Brak = przypadek należy do każdej wersji.
    */
   wersja?: string;
+  zUkladu?: PochodzenieZUkladu;
   /** Poprzedni przypadek na liście z siłami w bok i skręcaniem o przeciwnych znakach, a zginanie w pionie ma ten sam. Pozwala przejść oba naraz. */
   lustro?: true;
 }

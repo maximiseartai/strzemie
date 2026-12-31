@@ -9,7 +9,8 @@
 import { readFileSync } from 'node:fs';
 import { betonKlasy, geometriaSlupa, materialySlupa, najwiekszaSila, nosnoscPrzySile, PARAMETRY_PL, stalGatunku, type KlasaBetonu, type PretySlupa, type PrzekrojSlupa } from '../../pakiety/silnik/src/index.ts';
 import { graniceOsiowe } from '../../pakiety/silnik/src/przekroj/ukosnie.ts';
-import { drugiRzad, policzUklad, wStacjach, wyboczenie, zUklad } from '../../pakiety/uklady/src/index.ts';
+import { wczytajUklad } from '../../pakiety/dokumenty/src/index.ts';
+import { drugiRzad, policzUklad, wStacjach, wyboczenie } from '../../pakiety/uklady/src/index.ts';
 
 /** Ustalone przed pierwszym porównaniem. Nośność tak jak M_Rd belki w `../porownaj.ts`, reszta ze zbieżności podziału prętów w OpenSees. */
 const TOLERANCJE = {
@@ -52,7 +53,7 @@ for (const s of slupy.dane.filter(pasuje)) {
 }
 
 for (const r of ramy.dane.filter(pasuje)) {
-  const wynik = policzUklad(zUklad.parse(r.uklad));
+  const wynik = policzUklad(wczytajUklad(r.uklad));
   if (!wynik.ok) throw new Error(`${r.id}: ${wynik.uwagi[0]!.tresc}`);
   dodaj('mnożnik krytyczny', r.id, '', wyboczenie(wynik, undefined, { elementy: [], postac: false }).mnoznik ?? NaN, r.krytyczny);
   const d = drugiRzad(wynik, wynik.stany.map(() => r.mnoznik));

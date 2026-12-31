@@ -32,8 +32,13 @@ export function zapiszPare(wartosc: number, granica: number, jednostka: string):
 }
 
 /** Wynik kroku: cztery cyfry znaczące, a liczby całkowite bez przecinka. */
-export const zapiszWynik = (wynik: number, jednostka: string): string =>
-  zJednostka(zapisz(wynik, wynik, Number.isInteger(wynik) ? 1 : 4), jednostka);
+const RESZTA_PO_ZAOKRAGLENIACH = 1e-10;
+
+export const zapiszWynik = (wynik: number, jednostka: string): string => {
+  const v = Math.abs(wynik) < RESZTA_PO_ZAOKRAGLENIACH ? 0 : wynik;
+
+  return zJednostka(zapisz(v, v, Number.isInteger(v) ? 1 : 4), jednostka);
+};
 
 /** Znak, który naprawdę zachodzi między wartością a granicą. */
 export function relacja(wartosc: number, granica: number, warunek: 'max' | 'min'): string {

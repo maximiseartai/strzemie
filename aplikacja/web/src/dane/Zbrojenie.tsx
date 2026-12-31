@@ -45,7 +45,7 @@ export default function Zbrojenie() {
         nazwa={<Dymek tresc="Warstwa betonu od krawędzi do strzemienia. Chroni stal przed korozją i ogniem."><span>Otulina</span></Dymek>} jednostka="mm" wartosc={otulina} miejsca={0} krok={5} min={5} max={150} uwagi="zbrojenie.otulina"
         onZmiana={(v) => edytuj('otulina', zmienZbrojenie({ otulina: v }))}
       />
-      <Wiecej pola={['zbrojenie.odchylkaOtuliny']}>
+      <Wiecej nazwa="Odchyłka otuliny" pola={['zbrojenie.odchylkaOtuliny']}>
         <ZPowrotem zmienione={odchylkaOtuliny !== undefined} domyslna={zJednostka(DOMYSLNE.odchylkaOtuliny, 'wymiar')} onPowrot={() => zmienRaz((p) => ({ ...p, zbrojenie: bez(p.zbrojenie, 'odchylkaOtuliny') }))}>
           <Pole
             nazwa={<Dymek tresc="O tyle otulina na budowie może wyjść mniejsza od podanej."><span>Odchyłka otuliny</span></Dymek>} jednostka="mm" uwagi="zbrojenie.odchylkaOtuliny"

@@ -1,10 +1,10 @@
 .obszar {
   position: fixed;
   z-index: 70;
-  right: var(--o-4);
+  right: var(--odstep-czesci);
   /* Nad legendą mapy, która stoi w tym samym rogu. */
-  bottom: calc(var(--o-5) + var(--o-3) + env(safe-area-inset-bottom));
-  width: min(24rem, calc(100vw - 2 * var(--o-3)));
+  bottom: calc(var(--odstep-konca) + var(--odstep-grupy) + env(safe-area-inset-bottom));
+  width: min(24rem, calc(100vw - 2 * var(--odstep-grupy)));
 }
 .powiadomienie {
   position: absolute;
@@ -16,7 +16,7 @@
   color: var(--tlo);
   transform: translate(
     var(--toast-swipe-movement-x),
-    calc(var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * var(--o-2))
+    calc(var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * var(--odstep-kontrolki))
   );
   transition:
     transform var(--czas-okno) ease,
@@ -37,8 +37,8 @@
 .tresc {
   display: flex;
   align-items: center;
-  gap: var(--o-3);
-  padding: var(--o-2) var(--o-2) var(--o-2) var(--o-3);
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-kontrolki) var(--odstep-kontrolki) var(--odstep-kontrolki) var(--odstep-grupy);
 }
 .teksty {
   flex: 1;
@@ -54,7 +54,7 @@
   font-weight: 400;
 }
 .opis {
-  margin-top: var(--o-1);
+  margin-top: var(--odstep-rzeczy);
   font-size: var(--t-1);
 }
 .akcja,
@@ -68,6 +68,7 @@
   color: inherit;
 }
 .akcja {
+  padding-inline: var(--odstep-kontrolki);
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
@@ -87,8 +88,8 @@
 }
 @media (max-width: 47.99em) {
   .obszar {
-    right: var(--o-3);
-    bottom: calc(3.5rem + var(--o-3) + env(safe-area-inset-bottom));
+    right: var(--odstep-grupy);
+    bottom: calc(3.5rem + var(--odstep-grupy) + env(safe-area-inset-bottom));
   }
 }
 @media (prefers-reduced-motion: reduce) {

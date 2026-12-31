@@ -4,6 +4,7 @@ import { grot } from '../schemat/ksztalty.ts';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { W4, zJednostka } from './liczby.ts';
 import css from './przemieszczenia.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 export interface Kierunkowa { dlugosc: number; kat: number; strona: string }
 
@@ -13,7 +14,7 @@ export function wypadkowa(u: number, v: number): Kierunkowa | null {
   if (Math.min(Math.abs(u), Math.abs(v)) < 1e-4 * dlugosc || dlugosc < 1e-9) return null;
   return { dlugosc, kat: (Math.atan2(Math.abs(v), Math.abs(u)) * 180) / Math.PI, strona: `w ${u > 0 ? 'prawo' : 'lewo'} i ${v > 0 ? 'w dół' : 'w górę'}` };
 }
-export const stopnie = (kat: number): string => `${W4(Number(kat.toPrecision(3)))}°`;
+export const stopnie = (kat: number): string => `${W4(doCyfr(kat, 3))}°`;
 
 const [SZER, WYS] = [220, 170];
 

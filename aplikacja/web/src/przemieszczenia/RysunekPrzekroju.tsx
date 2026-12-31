@@ -68,10 +68,9 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
       uklad={uklad} margines={marginesy(uklad, telefon)} najwyzej={najwyzej} opis="Konstrukcja przecięta w wybranym miejscu" poczatkowa={900} svg={{ className: css.glowny }}
       nad={(rzut) => {
         const [px, py] = punktPreta(pretNaEkranie(uklad, wzory.nr, rzut), x);
-        const zero = (v: number) => (Math.abs(v) < 1e-6 ? 0 : v);
         return (
           <dl className={css.odczytPrzekroju} style={{ '--x': `${px}px`, '--y': `${py}px` } as React.CSSProperties} aria-label="Siły w przekroju">
-            {([['N', sily.N, 'kN'], [poprzeczna, sily.T, 'kN'], ['M', sily.M, 'kNm']] as const).map(([litera, v, jednostka]) => <div key={litera}><dt>{litera}</dt><dd>{zJednostka(zero(v), jednostka)}</dd></div>)}
+            {([['N', sily.N, 'kN'], [poprzeczna, sily.T, 'kN'], ['M', sily.M, 'kNm']] as const).map(([litera, v, jednostka]) => <div key={litera}><dt>{litera}</dt><dd>{zJednostka(v, jednostka)}</dd></div>)}
           </dl>
         );
       }}
@@ -88,7 +87,7 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
             <path className={css.spod} pointerEvents="none" d={lamana([punktPreta(p, 0, 5), punktPreta(p, p.L, 5)])} />
             <Podpory uklad={uklad} rzut={rzut} /><Przeguby uklad={uklad} rzut={rzut} />
             <Obciazenia uklad={uklad} rzut={rzut} zapis={dana} pokaz={(o) => przyczyny.includes(przyczynaObciazenia(o))} />
-            <Reakcje uklad={uklad} reakcje={reakcje} rzut={rzut} wCzesci={(id) => czesc === null || czesc.wezly.has(rachunek.wynik.model.numerWezla.get(id)!)} />
+            <ReakcjeNaRysunku uklad={uklad} reakcje={reakcje} rzut={rzut} wCzesci={(id) => czesc === null || czesc.wezly.has(rachunek.wynik.model.numerWezla.get(id)!)} />
             <Nazwy uklad={uklad} rzut={rzut} /><Wymiary uklad={uklad} rzut={rzut} odstep={{ dol: 104, prawo: telefon ? 42 : 92 }} zapis={dana} />
             <SilyPrzekroju miejsce={[cx, cy]} wzdluz={wzory.odKonca ? [-p.wzdluz[0], -p.wzdluz[1]] : p.wzdluz} dol={p.dol} sily={sily} litera={poprzeczna} />
             <g
@@ -134,7 +133,7 @@ function SilyPrzekroju({ miejsce: [x, y], wzdluz: [wx, wy], dol, sily, litera }:
 }
 
 /** Reakcje przy podporach, w tę stronę, w którą naprawdę działają. */
-function Reakcje({ uklad, reakcje, rzut, wCzesci }: { uklad: Uklad; reakcje: readonly Reakcja[]; rzut: Rzut; wCzesci: (wezel: string) => boolean }) {
+export function ReakcjeNaRysunku({ uklad, reakcje, rzut, wCzesci }: { uklad: Uklad; reakcje: readonly Reakcja[]; rzut: Rzut; wCzesci: (wezel: string) => boolean }) {
   const srodek = (Math.min(...uklad.wezly.map((w) => w.x)) + Math.max(...uklad.wezly.map((w) => w.x))) / 2;
   const naj = Math.max(...reakcje.map((q) => Math.abs(q.wartosc)), 1e-6);
   // Łuk momentu zajmuje miejsce nad strzałką poziomą, więc jej liczba schodzi pod nią.
@@ -182,7 +181,7 @@ export function SilyKratownicy({ podstawa: { uklad, przyczyny }, rachunek, najwy
           <SilyWPretach wynik={rachunek.wynik} stan={rachunek.stan} rzut={rzut} zapis={W4} />
           <Podpory uklad={uklad} rzut={rzut} /><Przeguby uklad={uklad} rzut={rzut} />
           <Obciazenia uklad={uklad} rzut={rzut} zapis={dana} pokaz={(o) => przyczyny.includes(przyczynaObciazenia(o))} />
-          <Reakcje uklad={uklad} reakcje={reakcje} rzut={rzut} wCzesci={() => true} /><Nazwy uklad={uklad} rzut={rzut} />
+          <ReakcjeNaRysunku uklad={uklad} reakcje={reakcje} rzut={rzut} wCzesci={() => true} /><Nazwy uklad={uklad} rzut={rzut} />
         </>
       )}
     </Plotno>

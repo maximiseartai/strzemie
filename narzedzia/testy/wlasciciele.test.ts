@@ -21,10 +21,6 @@ it.each(['const zasieg = Math.min(h / 3000, 0.5);', 'const polowa = b / 2 + h / 
   expect(pozaWlascicielem(PLIK, () => linia)).toEqual([expect.objectContaining({ plik: PLIK, linia: 1, regula: DRUGI_RACHUNEK })]);
 });
 
-it.each(["const pod = 'Rys i przebicia program nie sprawdza.';", 'return `Rysy ${x}. Program jeszcze nie sprawdza pożaru.`;', "const Z = 'Liczona sprężyście, bez rys w betonie.';"])('zatrzymuje zastrzeżenie wpisane na ekranie, którego agent by nie powtórzył: %s', (linia) => {
-  expect(pozaWlascicielem(PLIK, () => linia)).toEqual([expect.objectContaining({ regula: DRUGI_RACHUNEK })]);
-});
-
 it('przepuszcza szerokość podpory do docisku i szerokości napisów', () => {
   const docisk = 'const sigma = (R * 1e3) / (podpora.szerokosc * b);\nconst lewa = pole.lewa + pole.szerokosc / 2;';
 

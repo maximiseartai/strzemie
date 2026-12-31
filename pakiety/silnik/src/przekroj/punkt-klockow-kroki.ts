@@ -7,9 +7,10 @@ import { poleKlockow, wypadkoweTau, type PrzekrojKlockow, type SilyKlockow } fro
 import { nadLinia } from './pasma-klockow.ts';
 import { skrecanieKlockow } from './scinanie-klockow.ts';
 import { naprezenieHubera, naprezenieTreski } from './wytezenie.ts';
+import { miejscaDlaCyfr, pl } from '../zapis.ts';
 
 /** Cztery cyfry znaczące, tyle ile na kartce. */
-const t = (v: number): string => (Math.abs(v) < 1e-9 ? '0' : texKrotko(v, Math.min(6, Math.max(0, 3 - Math.floor(Math.log10(Math.abs(Number(v.toPrecision(4)))))))));
+const t = (v: number): string => texKrotko(v, miejscaDlaCyfr(v, 4, 6));
 
 const wNawiasie = (v: number): string => (v < 0 ? `(${t(v)})` : t(v));
 
@@ -111,7 +112,7 @@ function krokiSkrecania(p: PrzekrojKlockow, Ms: number, q: XY, tauS: number): (T
     const [dx, dy] = [Math.abs(q.x - p.x), Math.abs(q.y - p.y)];
     const [wzdluz, wPoprzek] = poziomy ? [dx, dy] : [dy, dx];
     const blisko = (a: number, b: number) => Math.abs(a - b) < 1e-3 * dluzszy;
-    const wskaznik = { symbol: 'W_s', nazwa: 'Wskaźnik na skręcanie', opis: `h to dłuższy bok, b krótszy, a α zależy od ich stosunku. Dla h/b = ${(dluzszy / krotszy).toFixed(2).replace('.', ',')} jest to ${alfa.toFixed(3).replace('.', ',')}.`, jednostka: 'cm³', wzor: 'W_s = \\alpha\\,h\\,b^2', podstawienie: `${t(alfa)} \\cdot ${t(dluzszy / 10)} \\cdot ${t(krotszy / 10)}^2`, wynik: (alfa * dluzszy * krotszy ** 2) / 1e3 };
+    const wskaznik = { symbol: 'W_s', nazwa: 'Wskaźnik na skręcanie', opis: `h to dłuższy bok, b krótszy, a α zależy od ich stosunku. Dla h/b = ${pl(dluzszy / krotszy, 2)} jest to ${pl(alfa, 3)}.`, jednostka: 'cm³', wzor: 'W_s = \\alpha\\,h\\,b^2', podstawienie: `${t(alfa)} \\cdot ${t(dluzszy / 10)} \\cdot ${t(krotszy / 10)}^2`, wynik: (alfa * dluzszy * krotszy ** 2) / 1e3 };
 
     if (blisko(wzdluz, 0) && blisko(wPoprzek, krotszy / 2)) return [wskaznik, { ...baza, opis: 'W środku dłuższego boku jest największe.', wzor: '\\tau_s = \\frac{M_s}{W_s}', podstawienie: `10 \\cdot \\frac{${M}}{${t(wskaznik.wynik)}}`, wynik: tauS }];
 

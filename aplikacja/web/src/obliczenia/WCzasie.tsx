@@ -13,6 +13,7 @@ import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
 import { miejsceNaOsi, najblizszaChwila, PODZIALKI_CZASU, poCzasie, wMilimetrach, zdanieChwili } from './w-czasie.ts';
 import { Tekst } from './Tekst.tsx';
 import css from './w-czasie.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const LEWY = 40;
 const PRAWY = 12;
@@ -57,7 +58,7 @@ function Przebieg({ czasy, czesc, szerokosc }: { czasy: readonly number[]; czesc
   const px = (dni: number) => LEWY + miejsceNaOsi(dni) * w;
   // Ugięcie rośnie w dół, tak jak ugina się belka i jak na wykresie wzdłuż niej.
   const py = (mm: number) => GORA + ((mm - zakres.min) / (zakres.max - zakres.min)) * h;
-  const punkty = (t: readonly number[]) => t.map((v, i) => `${px(czasy[i]!).toFixed(1)},${py(v).toFixed(1)}`);
+  const punkty = (t: readonly number[]) => t.map((v, i) => `${zKropka(px(czasy[i]!))},${zKropka(py(v))}`);
   const zdanie = zdanieChwili(czasy, czesc, wybrana);
   const n = czasy.length - 1;
   return (

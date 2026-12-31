@@ -1,7 +1,6 @@
 /** Wszystkie sprawdzenia, które dotyczą tej belki, każde z pełnym tokiem obliczeń. */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Accordion } from '@base-ui/react/accordion';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { BookOpen, ChartSpline, ChevronDown, GraduationCap, ListChecks, PencilRuler, Scale } from 'lucide-react';
 import { czyPozar, geometriaPrzekroju, sladPrzekroju, type Analiza, type Projekt, type Przekroj, type Sprawdzenie } from '@strzemie/silnik';
 import { pokazPole } from '../dane/cel.ts';
@@ -12,12 +11,13 @@ import { nazwaOceny, nazwaWarunku, podwazaReszte, widoczny, wymagaZdania } from 
 import { jestPlyta, useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzPrzekroj, pokazPanel, useWidok } from '../stan/widok.ts';
-import { KRESKA, Przycisk, Przyciski, Pusto, Segmenty } from '../ui/index.tsx';
+import { Przycisk, Przyciski, Pusto, Segmenty } from '../ui/index.tsx';
 import { DwieDrogi } from './DwieDrogi.tsx';
 import { NORMA, NORMA_POZARU, STATUS_NORMY } from './norma.ts';
 import { ustawZapis, useZapis } from './oznaczenia.ts';
 import { Rozpietosc } from './Rozpietosc.tsx';
 import { Kroki, Slad } from './Slad.tsx';
+import { Zwiniete } from './Zwiniete.tsx';
 import { ProjektowanieStrzemion } from './Strzemiona.tsx';
 import { Przedzialy, Uklad } from './Studia.tsx';
 import { WymiarowanieZginania } from './Wymiarowanie.tsx';
@@ -27,7 +27,7 @@ import { WCzasie } from './WCzasie.tsx';
 import { bezZapasu, relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
-import { ZnakKsztaltu, ZnakPrzedzialow, ZnakPrzekroju, ZnakRdzenia, ZnakRys, ZnakStrzemienia, type Znak } from '../ui/znaki.tsx';
+import { ZnakKsztaltu, ZnakPrzedzialow, ZnakPrzekroju, ZnakRdzenia, ZnakRys, ZnakStrzemienia } from '../ui/znaki.tsx';
 
 /** Silnik liczy pożar do nośności, a na liście to osobne pytanie z własną normą. */
 type Grupa = Sprawdzenie['grupa'] | 'pozar';
@@ -97,23 +97,6 @@ const Oznaczenia = () => (
 function KrokiPrzekroju({ przekroj }: { przekroj: Przekroj }) {
   const kroki = useMemo(() => sladPrzekroju(geometriaPrzekroju(przekroj)), [przekroj]);
   return <Kroki kroki={kroki} odsloniete={kroki.length} />;
-}
-
-/** Część, o którą trzeba zapytać: wiersz taki jak warunek nad nią. Przepisy same otwierają się tylko wtedy, gdy jest w nich coś do poprawienia albo gdy ktoś o nie zapytał. */
-function Zwiniete({ nazwa, znak: ZnakCzesci, wynik, pokaz = false, children }: { nazwa: string; znak: Znak; wynik?: string; pokaz?: boolean; children: ReactNode }) {
-  const [chce, ustaw] = useState<boolean | null>(null);
-  return (
-    <Collapsible.Root className={css.pozycja} open={chce ?? pokaz} onOpenChange={ustaw}>
-      <h4>
-        <Collapsible.Trigger className={css.czesc}>
-          <ZnakCzesci strokeWidth={KRESKA} /><span className={css.nazwa}>{nazwa}</span>
-          {wynik ? <span className={css.porownanie}>{wynik}</span> : null}
-          <ChevronDown size={16} className={css.strzalka} aria-hidden />
-        </Collapsible.Trigger>
-      </h4>
-      <Collapsible.Panel className={css.rozwiniecie}>{children}</Collapsible.Panel>
-    </Collapsible.Root>
-  );
 }
 
 interface PropsPozycji {

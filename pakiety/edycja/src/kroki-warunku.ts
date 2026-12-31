@@ -1,4 +1,4 @@
-import type { Krok, RozdzialStopy, WynikZestawu } from '@strzemie/silnik';
+import { rodzajSprawdzenia, type Krok, type RodzajSprawdzeniaStopy, type RozdzialStopy, type WynikZestawu } from '@strzemie/silnik';
 import { krokiSlupaUkladu, type SlupUkladu } from '@strzemie/uklady';
 
 const RACHUNEK: readonly { id: RegExp; ile: (z: WynikZestawu) => number; rozdzialy: readonly string[]; czesc?: 0 | 1 }[] = [
@@ -25,8 +25,12 @@ export function krokiWarunkuSlupa(s: SlupUkladu, id: string): { kroki: Krok[]; z
   }) };
 }
 
-const ROZDZIAL: readonly [RegExp, RozdzialStopy['id']][] = [
-  [/^(naprezeniePodStopa|nosnosc)/, 'grunt'], [/^(przesuwStopy|obrotStopy)$/, 'przesuw'], [/^(odrywanieStopy|rdzenStopy|rdzenZeZmiennymi)$/, 'naprezenia'], [/^zakotwienieStopy/, 'zakotwienie'], [/^przebicie/, 'przebicie'], [/^scinanieStopy$/, 'scinanie'],
-];
+const ROZDZIAL: Readonly<Record<RodzajSprawdzeniaStopy, RozdzialStopy['id']>> = {
+  naprezeniePodStopa: 'grunt', nosnoscZOdplywem: 'grunt', nosnoscBezOdplywu: 'grunt', nosnoscWarstwy: 'warstwy', wyparcieDna: 'grunt',
+  osiadanieStopy: 'osiadanie', przesuwStopy: 'przesuw', obrotStopy: 'przesuw',
+  odrywanieStopy: 'naprezenia', rdzenStopy: 'naprezenia', rdzenZeZmiennymi: 'naprezenia',
+  zakotwienieStopy: 'zakotwienie', przebicieStopy: 'przebicie', przebiciePrzyLicu: 'przebicie', scinanieStopy: 'scinanie',
+  zginanieStopy: 'zginanie', minimumStopy: 'zginanie', rozstawStopy: 'zginanie', odstepStopy: 'zginanie', otulinaStopy: 'zginanie', srednicaStopy: 'zginanie',
+};
 
-export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => ROZDZIAL.find(([wzor]) => wzor.test(id))?.[1] ?? 'zginanie';
+export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => ROZDZIAL[rodzajSprawdzenia(id)];

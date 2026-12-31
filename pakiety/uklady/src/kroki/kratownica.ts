@@ -136,13 +136,17 @@ export interface PrzekrojRittera {
   czesc: Czesc;
 }
 
-/** Siła jednego pręta z równowagi odciętej części. Tekst = dlaczego tak się nie da. */
-export function przekrojRittera(r: Rachunek, idPreta: string): PrzekrojRittera | string {
+export interface BezPrzekroju {
+  powod: string;
+}
+
+/** Siła jednego pręta z równowagi odciętej części. */
+export function przekrojRittera(r: Rachunek, idPreta: string): PrzekrojRittera | BezPrzekroju {
   const { wynik } = r;
   const { model } = wynik;
   const uwaga = przeszkoda(r);
-  if (uwaga) return uwaga;
-  if (model.ruchy[2]) return 'Metoda Rittera przecina trzy pręty w jednej płaszczyźnie, a ta kratownica jest przestrzenna.';
+  if (uwaga) return { powod: uwaga };
+  if (model.ruchy[2]) return { powod: 'Metoda Rittera przecina trzy pręty w jednej płaszczyźnie, a ta kratownica jest przestrzenna.' };
   const szukany = model.numerPreta.get(idPreta)!;
   const reakcje = reakcjeUkladu(r);
   const obciazone = new Set([...reakcje.map((q) => model.numerWezla.get(q.id)!), ...model.wezly.flatMap((_, w) => (dzialaniaNaWezel(r, w).some((d) => d.co === 'obciazenie') ? [w] : []))]);
@@ -163,7 +167,7 @@ export function przekrojRittera(r: Rachunek, idPreta: string): PrzekrojRittera |
       if (!naj || ocena < naj.ocena - 1e-9) naj = { ciecie: [szukany, b, c], lewa, ocena };
     }
   }
-  if (!naj) return `Pręta ${idPreta} nie da się przeciąć razem tylko z dwoma innymi tak, żeby kratownica rozpadła się na dwie części. Policz go metodą węzłów.`;
+  if (!naj) return { powod: `Pręta ${idPreta} nie da się przeciąć razem tylko z dwoma innymi tak, żeby kratownica rozpadła się na dwie części. Policz go metodą węzłów.` };
   return zapiszPrzekroj(r, naj.ciecie, naj.lewa);
 }
 

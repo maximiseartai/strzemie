@@ -1,12 +1,13 @@
 /** Co konstrukcja robi pod obciążeniem. Liczy się przy każdej zmianie rysunku, więc wynik zależy tylko od dokumentu i jest zapamiętany razem z nim. */
 import type { Uwaga } from '@strzemie/silnik';
 import {
-  ostrzezenia, policzUklad, skrajne, stanTeraz, type Policzony, type Stan, type Uklad, type UkladZmienny,
+  ostrzezenia, skrajne, stanTeraz, type Policzony, type Stan, type Uklad, type UkladZmienny,
 } from '@strzemie/uklady';
+import { policzonyRaz } from '@strzemie/edycja/policzony-raz';
 import { wartoscObciazenia } from '@strzemie/edycja/uklad';
 import type { Obwiednie, Wielkosc } from './obwiednia.ts';
 import { maPodpory, wymiar } from '@strzemie/edycja/podpory';
-import { jestPusty } from './schematy.ts';
+import { jestPusty } from '@strzemie/edycja/schematy';
 import { coWidac, rysowanie, type Pokaz } from './stan.ts';
 
 export interface Najwieksza {
@@ -34,7 +35,7 @@ export function wynikRamy(u: Uklad): WynikRamy {
 function policz(u: Uklad): WynikRamy {
   if (u.prety.length === 0) return { stan: 'pusto' };
   if (!maPodpory(u)) return { stan: 'bezPodpor' };
-  const wynik = policzUklad(u);
+  const wynik = policzonyRaz(u);
   if (!wynik.ok) return wynik.mechanizm ? { stan: 'nieStoi', mechanizm: wynik.mechanizm } : { stan: 'blad', tresc: wynik.uwagi.map((q) => q.tresc).join(' ') };
   const obciazona = u.przypadki.some((p) => p.ciezarWlasny) || u.obciazenia.some((o) => wartoscObciazenia(o) !== 0 || o.rodzaj === 'osiadanie' || o.rodzaj === 'temperatura' || o.rodzaj === 'pojazd');
   return zeStanem(u, wynik, stanTeraz(wynik), obciazona ? 'gotowe' : 'bezObciazen');

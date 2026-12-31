@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Uklad } from '@strzemie/uklady';
 import { losowe } from '../../silnik/testy/pomoc.ts';
 import { p, PRZEGUB, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.ts';
-import { drgania, ocenRezonans, odpowiedz, silyDynamiczne, stanSil, udzialy, wPunkcie, zObrotow, type Drgania, type Masa } from '../src/index.ts';
+import { drgania, ocenRezonans, odpowiedz, silyDynamiczne, stanSil, udzialy, wPunkcie, naRadianyNaSekunde, type Drgania, type Masa } from '../src/index.ts';
 
 const POZNAN = 'https://przemyslaw.litewka.pracownik.put.poznan.pl';
 const jakWZrodle = (nasza: number, zrodlo: number, wzgledem = 2e-3) => expect(Math.abs(nasza - zrodlo), `${nasza} zamiast ${zrodlo}`).toBeLessThanOrEqual(wzgledem * Math.abs(zrodlo));
@@ -35,7 +35,7 @@ describe(`zadanie 11: słup 4 m z wysięgiem 1 m, 300 kg w połowie słupa i 100
     proporcje(A(2), [-0.571, -1.182, 1]);
   });
   it('dwie siły przy 5000 obr/min: amplitudy, siły dynamiczne i moment w utwierdzeniu', () => {
-    const pw = zObrotow(5000);
+    const pw = naRadianyNaSekunde({ wartosc: 5000, jednostka: 'obr/min' });
     jakWZrodle(pw, 523.6, 1e-4);
     // W źródle P₁ = 5 kN w dół na wysięgu i P₂ = 10 kN w lewo na słupie.
     const [a, b] = [{ masa: 0, kierunek: 'y', P: 5, p: pw }, { masa: 1, kierunek: 'x', P: -10, p: pw }] as const;

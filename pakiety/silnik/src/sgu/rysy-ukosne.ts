@@ -8,6 +8,7 @@ import type { Model, Sekcja } from '../model.ts';
 import type { Krok } from '../wyniki.ts';
 import { geometriaRys, ROZSTAW_MAX_DO_SREDNIEGO, szerokoscRysy, type GeometriaRys, type Rysa } from './rysy.ts';
 import type { PrzekrojUzytkowy, StanUkosny } from './przekroj-ukosny.ts';
+import { tex } from '../zapis.ts';
 
 export const SCIANY = ['dol', 'gora', 'przod', 'tyl'] as const;
 export type Sciana = (typeof SCIANY)[number];
@@ -112,7 +113,7 @@ export function rysyScian(model: Model, g: GeometriaScian, q: PrzekrojUzytkowy, 
       slad.push({
         symbol: 'w', punkt: 'przyjęcie własne', jednostka: 'mm', wynik: wynik.w[f],
         opis: `Odkształcenia rosną tylko częściowo w stronę tej ściany, więc liczymy ${Math.round(waga * 100)}% szerokości.`,
-        wzor: String.raw`w = w_k \cdot \frac{\kappa_{f}}{\kappa_{max}}`, podstawienie: String(waga.toFixed(3)).replace('.', '{,}'),
+        wzor: String.raw`w = w_k \cdot \frac{\kappa_{f}}{\kappa_{max}}`, podstawienie: tex(waga, 3),
       });
     }
     if (wynik.w[f] > wynik.w[wynik.najgorsza] || wynik.rozstaw === 0) {

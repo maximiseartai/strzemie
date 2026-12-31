@@ -12,7 +12,7 @@ import { RAMPA } from '../scena/mapy.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { odwolajGest, zakonczGestUkladu, zmienUklad, useZeStropu } from '../stan/uklad.ts';
 import { pokazPanel } from '../stan/widok.ts';
-import { patrzZ, podlaczObraz, reka, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
+import { obrazJedzie, patrzZ, podlaczObraz, reka, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
 import { katyKamery, KIERUNKI_KAMERY, naPlaszczyznie, osieKamery, rzut, type Kamera, type Px } from '../kamera/rzut.ts';
 import type { Punkt } from '@strzemie/edycja/uklad';
 import { Przycisk } from '../ui/index.tsx';
@@ -43,7 +43,6 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
   const bryla = useRef<BrylaSlupa | null>(null);
   const k = useKamera();
   const kolory = useStanSlupa((s) => s.kolory);
-  const widok = useStanSlupa((s) => s.widok);
   const z = proba?.z ?? w.s.wynik.zestawy[nr]!;
   const mnoznik = proba?.k ?? 1;
   const o = useMemo(() => opis(w, z, nr, mnoznik, kolory, sam), [w, z, nr, mnoznik, kolory, sam]);
@@ -78,11 +77,6 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
     else if (!widziany.current) stanObraz(katy);
     widziany.current = true;
   }, [wymiary]);
-  const patrzono = useRef(widok);
-  useLayoutEffect(() => {
-    if (widok && widok !== patrzono.current && szer > 0) patrzZ(katyKamery(KIERUNKI_KAMERY[widok]));
-    patrzono.current = widok;
-  }, [widok]);
 
   useLayoutEffect(() => {
     if (szer === 0) return;
@@ -106,6 +100,8 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
     if (e.target instanceof Element && e.target.closest('button')) return;
     if (!reka.przyjmie(e)) return;
     const px = gdzie(e);
+    const wLocie = obrazJedzie();
+
     reka.poloz(e, 'rzecz');
     if (reka.oburacz) {
       if (wReku.current?.gest.co === 'sila') odwolajGest(wReku.current.gest.klucz);
@@ -115,7 +111,7 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
     const uchwyt = e.target instanceof Element ? e.target.closest('[data-uchwyt]')?.getAttribute('data-uchwyt') : null;
     if (document.activeElement instanceof HTMLElement && !uchwyt) document.activeElement.blur();
     let gest: Gest = { co: 'obraz' };
-    if (e.button === 0 && (uchwyt === 'gora' || uchwyt === 'dol') && o.mimosrody) {
+    if (!wLocie && e.button === 0 && (uchwyt === 'gora' || uchwyt === 'dol') && o.mimosrody) {
       const start = o.mimosrody[uchwyt === 'gora' ? 1 : 0];
       gest = { co: 'sila', koniec: uchwyt, start, chwyt: naPoziomie(px, start.y), klucz: `mimosrod:${e.timeStamp}` };
     }

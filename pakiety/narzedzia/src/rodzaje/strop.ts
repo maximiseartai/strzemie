@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { jestSurowe, przyjmij, ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { opisPretow, przykladoweZbrojenie } from '@strzemie/edycja/slup';
-import { informacja, liczba, nieLiczy, zaokraglij, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
+import { informacja, liczba, nieLiczy, zaokraglij, wTekscie, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, pretyBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
 import { silySamegoSlupa } from './slup.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
@@ -132,7 +132,7 @@ function bilansStropu(t: Teczka): Liczba[] {
 }
 
 function czesciStropu(t: Teczka): Czesc[] {
-  return t.polaczenia.length > 24 ? [{ id: '', co: `${t.polaczenia.length} połączeń. Połączenia jednego elementu podaje stan z polem element.` }] : t.polaczenia.map((p) => ({ id: p.id, co: `połączenie ${p.z.element}${p.z.nr ? ` nr ${p.z.nr}` : ''}, podpora ${p.z.podpora} na ${p.do.element}${p.do.nr ? ` nr ${p.do.nr}` : ''}${p.do.x === undefined ? '' : `, x = ${zaokraglij(p.do.x)} m`}` }));
+  return t.polaczenia.length > 24 ? [{ id: '', co: `${t.polaczenia.length} połączeń. Połączenia jednego elementu podaje stan z polem element.` }] : t.polaczenia.map((p) => ({ id: p.id, co: `połączenie ${p.z.element}${p.z.nr ? ` nr ${p.z.nr}` : ''}, podpora ${p.z.podpora} na ${p.do.element}${p.do.nr ? ` nr ${p.do.nr}` : ''}${p.do.x === undefined ? '' : `, x = ${wTekscie(p.do.x)} m`}` }));
 }
 
 const zRzutu = (t: Teczka) => {

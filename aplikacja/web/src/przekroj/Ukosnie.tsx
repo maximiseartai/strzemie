@@ -6,6 +6,7 @@ import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
 import { najblizszaStacja } from './odczyt.ts';
 import type { Uklad } from './uklad.ts';
 import css from './przekroj.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 type Punkt = readonly [number, number];
 type OsNaRysunku = { a: Punkt; b: Punkt; sciskana: string; rozciagana: string };
@@ -24,7 +25,7 @@ export function osNaRysunku({ os, naroza = [] }: Pick<StanPrzekroju, 'os' | 'nar
   const [sx, sy] = [u.z(sciskane.z) - srodek[0], u.y(sciskane.y) - srodek[1]];
   const znak = Math.sign(-ky * sx + kx * sy) || 1;
   const [nx, ny] = [-ky * znak * D, kx * znak * D];
-  const pole = (w: 1 | -1) => `M${[p, q, [q[0] + w * nx, q[1] + w * ny], [p[0] + w * nx, p[1] + w * ny]].map(([x, y]) => `${x!.toFixed(1)} ${y!.toFixed(1)}`).join('L')}Z`;
+  const pole = (w: 1 | -1) => `M${[p, q, [q[0] + w * nx, q[1] + w * ny], [p[0] + w * nx, p[1] + w * ny]].map(([x, y]) => `${zKropka(x!)} ${zKropka(y!)}`).join('L')}Z`;
   // Na rysunku kreska wystaje poza beton tylko trochę.
   const naBetonie = naroza.map((n) => (u.z(n.z) - srodek[0]) * kx + (u.y(n.y) - srodek[1]) * ky);
   const odcinek = (t: number): Punkt => [srodek[0] + kx * t, srodek[1] + ky * t];
@@ -117,7 +118,7 @@ export function KrzywaNosnosci({ dane: { punkty, N, My, Mz }, szerokosc, uchwyt 
   // Dodatni moment rozciąga dół i przód, więc na wykresie idzie w dół i w lewo, tak jak na przekroju wyżej.
   const px = (Mbok: number) => MARGINES.lewy + ((zDo - Mbok) / (zDo - zOd)) * (szerokosc - MARGINES.lewy - MARGINES.prawy);
   const py = (M: number) => MARGINES.gora + ((M - yOd) / (yDo - yOd)) * (WYSOKOSC - MARGINES.gora - MARGINES.dol);
-  const na = ([M, Mbok]: Punkt) => `${px(Mbok).toFixed(1)} ${py(M).toFixed(1)}`;
+  const na = ([M, Mbok]: Punkt) => `${zKropka(px(Mbok))} ${zKropka(py(M))}`;
   const granica = naKrzywej(punkty, My, Mz);
   const [x, y] = [px(Mz), py(My)];
   const tekst = `${liczba(My, 'moment')} i ${zJednostka(Mz, 'moment')}`;

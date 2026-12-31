@@ -9,6 +9,7 @@ import type { Opis } from './opis.ts';
 import css from './scena.module.css';
 import { sledzOs, type Kursor } from './useMysz.ts';
 import { naEkran, odksztalc, type Cel } from './wskazanie.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 /** Przesuwa element nad punkt sceny w tej samej klatce, w której rysuje się obraz. */
 function usePrzypiecie(most: Most, punkt: () => Vector3): RefObject<HTMLDivElement | null> {
@@ -23,7 +24,7 @@ function usePrzypiecie(most: Most, punkt: () => Vector3): RefObject<HTMLDivEleme
       const obraz = el?.offsetParent;
       if (!el || !obraz || !most.kamera) return;
       const p = naEkran(biezacy.current(), most.kamera, obraz.clientWidth, obraz.clientHeight);
-      el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      el.style.transform = `translate(${zKropka(p.x)}px, ${zKropka(p.y)}px)`;
       el.style.visibility = 'visible';
     };
     most.nakladki.add(przesun);

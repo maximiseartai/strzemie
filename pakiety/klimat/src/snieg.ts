@@ -1,6 +1,8 @@
 /** Śnieg na dachu wg PN-EN 1991-1-3 z załącznikiem krajowym NB. */
 import type { Krok } from '@strzemie/silnik';
-import { bryla, type DaneHali, type TerenSniegu } from './dane.ts';
+import type { TerenSniegu } from '@strzemie/uklady';
+import { bryla, type DaneHali } from './dane.ts';
+import { OPIS_TERENU_SNIEGU } from './tereny.ts';
 import { pl, tex } from './zapis.ts';
 import type { Czesc, Pasmo, Schemat } from './wynik.ts';
 
@@ -20,11 +22,6 @@ const GRUNT: Record<StrefaSniegu, { sk: (A: number) => number; wzor: string; lic
 
 /** Tablica 5.1. */
 const EKSPOZYCJA: Record<TerenSniegu, number> = { wystawiony: 0.8, normalny: 1, osloniety: 1.2 };
-const TERENY: Record<TerenSniegu, string> = {
-  wystawiony: 'Teren płaski i otwarty, wiatr zwiewa śnieg z dachu.',
-  normalny: 'Teren zwykły, wiatr nie przenosi wyraźnie śniegu.',
-  osloniety: 'Budynek dużo niższy od otoczenia albo osłonięty drzewami, więc śnieg na nim zostaje.',
-};
 
 /** kN/m³, 6.2(2). */
 const CIEZAR_SNIEGU = 2;
@@ -43,6 +40,11 @@ export function obciazenieGruntu(strefa: StrefaSniegu, A: number, slad?: Krok[])
     podstawienie: stala ? liczby('') : String.raw`\max(${liczby(tex(A, 1))};\ ${tex(min)})`,
   });
   return wynik;
+}
+
+function wlasnyGrunt(sk: number, slad: Krok[]): number {
+  slad.push({ symbol: 's_k', nazwa: 'Śnieg na gruncie', opis: 'Wartość własna, wpisana zamiast tablicy NB.1.', wzor: 's_k', podstawienie: tex(sk, 3), wynik: sk, jednostka: 'kN/m²', punkt: `${NORMA}, 4.1` });
+  return sk;
 }
 
 /** C_t, wzór (NB.1). Dach ocieplony ma 1. */
@@ -117,9 +119,9 @@ export function policzSnieg(dane: DaneHali): Czesc {
   const kroki: Krok[] = [];
   const uwagi: string[] = [];
 
-  const sk = obciazenieGruntu(snieg.strefa, A, kroki);
+  const sk = snieg.wlasneSk === undefined ? obciazenieGruntu(snieg.strefa, A, kroki) : wlasnyGrunt(snieg.wlasneSk, kroki);
   const Ce = EKSPOZYCJA[snieg.teren];
-  kroki.push({ symbol: 'C_e', nazwa: 'Współczynnik ekspozycji', opis: TERENY[snieg.teren], wzor: String.raw`C_e`, podstawienie: tex(Ce), wynik: Ce, jednostka: '', punkt: `${NORMA}, 5.2(7), tabl. 5.1` });
+  kroki.push({ symbol: 'C_e', nazwa: 'Współczynnik ekspozycji', opis: OPIS_TERENU_SNIEGU[snieg.teren].opis, wzor: String.raw`C_e`, podstawienie: tex(Ce), wynik: Ce, jednostka: '', punkt: `${NORMA}, 5.2(7), tabl. 5.1` });
   const Ct = wspolczynnikTermiczny(sk, snieg.cieplyDach, kroki);
   const mi1 = ksztaltDachu(b.spadek, b.attyka > 0, kroki);
   const naDachu = Ce * Ct * sk;
@@ -140,7 +142,7 @@ export function policzSnieg(dane: DaneHali): Czesc {
   });
   const dodaj = (nazwa: string, pasma: Omit<Pasmo, 'powierzchnia'>[], ...swoje: Krok[]) => {
     const id = `SN${schematy.length + 1}`;
-    schematy.push({ id, nazwa: `${id}: ${nazwa}`, grupa: 'snieg', dzialanie, pasma: pasma.map((p) => ({ powierzchnia: 'dach', ...p })), kroki: swoje });
+    schematy.push({ id, nazwa, grupa: 'snieg', dzialanie, pasma: pasma.map((p) => ({ powierzchnia: 'dach', ...p })), kroki: swoje });
   };
   const rowne = (od: number, dokad: number, pole: string, mi: number) => ({ pole, od, do: dokad, q1: metr(mi), q2: metr(mi) });
 
@@ -150,11 +152,11 @@ export function policzSnieg(dane: DaneHali): Czesc {
       const pol = krok('Połowa śniegu na jednej połaci, bo drugą część wiatr zwiał albo przeniósł.', String.raw`q_{0{,}5}`, mi1 / 2, String.raw`0{,}5 \cdot \mu_1`, String.raw`0{,}5 \cdot ${tex(mi1, 3)}`);
       const uklad = (nazwa: string, lewa: number, prawa: number, ...swoje: Krok[]) =>
         dodaj(nazwa, [rowne(0, d / 2, lewa === 1 ? 'μ₁' : '0,5 μ₁', lewa * mi1), rowne(d / 2, d, prawa === 1 ? 'μ₁' : '0,5 μ₁', prawa * mi1)], ...swoje);
-      uklad('śnieg równy', 1, 1, pelny);
-      uklad('śnieg, z lewej połowa', 0.5, 1, pelny, pol);
-      uklad('śnieg, z prawej połowa', 1, 0.5, pelny, pol);
+      uklad('Śnieg równy', 1, 1, pelny);
+      uklad('Śnieg, z lewej połowa', 0.5, 1, pelny, pol);
+      uklad('Śnieg, z prawej połowa', 1, 0.5, pelny, pol);
     } else {
-      dodaj('śnieg równy', [rowne(0, d, 'μ₁', mi1)], pelny);
+      dodaj('Śnieg równy', [rowne(0, d, 'μ₁', mi1)], pelny);
     }
   } else {
     uwagi.push('Z dachu od 60° śnieg się zsuwa, więc nie ma schematów śniegu.');
@@ -170,14 +172,14 @@ export function policzSnieg(dane: DaneHali): Czesc {
         // Na wąskim dachu zaspy spotykają się w środku, zanim zdążą opaść do zwykłego śniegu.
         const zasieg = Math.min(ls, d / 2);
         const naKoncu = mi2 - ((mi2 - mi1) * zasieg) / ls;
-        dodaj('zaspy przy attykach', [
+        dodaj('Zaspy przy attykach', [
           { pole: 'μ₂', od: 0, do: zasieg, q1: metr(mi2), q2: metr(naKoncu) },
           ...(d - 2 * zasieg > 1e-9 ? [rowne(zasieg, d - zasieg, 'μ₁', mi1)] : []),
           { pole: 'μ₂', od: d - zasieg, do: d, q1: metr(naKoncu), q2: metr(mi2) },
         ], krok('Przy samej attyce. Dalej maleje liniowo.', String.raw`q_{\mu 2}`, mi2, String.raw`\mu_2`), krok('Między zaspami.', 'q', mi1, String.raw`\mu_1`));
         const srednia = sredniaZaspy(b.pasmo, b.dlugosc, mi1, z);
         if (srednia > mi1 + 1e-9) {
-          dodaj('zaspa przy attyce szczytowej', [rowne(0, d, 'μ₂', srednia)],
+          dodaj('Zaspa przy attyce szczytowej', [rowne(0, d, 'μ₂', srednia)],
             krok('Rama stoi w zaspie przy ścianie szczytowej. Współczynnik jest średnią z pasma, z którego zbiera.', String.raw`q_{sr}`, srednia, String.raw`\mu_{sr}`));
         }
       }

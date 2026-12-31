@@ -8,17 +8,17 @@ import { liczba, zapis, zJednostka } from '../format.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { opisKierunku } from '@strzemie/edycja/kierunki';
 import type { IdGrupy } from '../stan/widok.ts';
+import { zapisKrotko } from '@strzemie/silnik/zapis';
 
 /** Średnice, które można kupić, mm. */
 export const SREDNICE = [6, 8, 10, 12, 14, 16, 20, 25, 28, 32, 40] as const;
 
 export const OPCJE_BETONU = KLASY_BETONU.map((k) => ({ wartosc: k, etykieta: k }));
 
-const megapaskale = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
 export const wartoscZBadan = (b: BetonZBadan): number => ('srednia' in b ? b.srednia : b.charakterystyczna);
 /** Klasa albo wytrzymałość z odwiertów, która ją zastępuje. */
 export const opisBetonu = ({ beton, betonZBadan }: Projekt['materialy']): string =>
-  (betonZBadan ? `${megapaskale.format(wartoscZBadan(betonZBadan))}\u202fMPa` : beton);
+  (betonZBadan ? `${zapisKrotko(wartoscZBadan(betonZBadan), 1)}\u202fMPa` : beton);
 
 /** Wytrzymałość dawnych gatunków nie wynika z nazwy, więc podajemy ją obok. */
 export const OPCJE_STALI = GATUNKI_STALI.map((g) => {

@@ -1,0 +1,191 @@
+.macierz {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+  padding: var(--odstep-grupy) var(--brzeg);
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.macierz p {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.trzyNaTrzy,
+.trzy {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--odstep-rzeczy);
+}
+.pole {
+  min-width: 0;
+}
+.wzor {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--odstep-rzeczy);
+  font-family: var(--kroj-waski);
+}
+.wzor input {
+  text-align: left;
+}
+.wzor small {
+  grid-column: 2;
+  color: var(--zle);
+  font-size: var(--t-1);
+}
+.rysunki {
+  display: grid;
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-grupy) var(--odstep-czesci) 0;
+}
+.rysunki > :first-child {
+  justify-self: start;
+}
+.dwa {
+  display: grid;
+  gap: var(--odstep-grupy) var(--odstep-czesci);
+  min-width: 0;
+}
+.dwa[data-obok] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dwa figure {
+  display: grid;
+  align-content: start;
+  gap: var(--odstep-kontrolki);
+  margin: 0;
+  min-width: 0;
+}
+.dwa svg {
+  display: block;
+  max-width: 100%;
+}
+.dwa figcaption {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+}
+.dwa figcaption p {
+  max-width: 60ch;
+  color: var(--tekst-2);
+}
+.suwak {
+  display: grid;
+  gap: var(--odstep-rzeczy);
+}
+.suwak input {
+  width: min(100%, 24rem);
+  min-height: var(--cel);
+  accent-color: var(--chwyt);
+}
+.kostka {
+  outline: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.kostka[data-trzymany] {
+  cursor: grabbing;
+}
+.poleChwytu {
+  fill: transparent;
+}
+.sciana {
+  fill: color-mix(in oklab, var(--dane-1) 50%, var(--tlo));
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.kostka:focus-visible .sciana {
+  stroke: var(--chwyt);
+  stroke-width: 2.5;
+}
+.niewidoczna {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-dasharray: 3 3;
+}
+.krawedz {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.plaszczyzna {
+  fill: color-mix(in oklab, var(--chwyt) 15%, transparent);
+  stroke: var(--chwyt);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.rozklad {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-dasharray: 2 3;
+}
+.strzalka path:first-child {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+.strzalka path:last-child {
+  fill: currentColor;
+}
+.strzalka[data-rodzaj='rozciaganie'] {
+  color: var(--rozciaganie);
+}
+.strzalka[data-rodzaj='sciskanie'] {
+  color: var(--sciskanie);
+}
+.strzalka[data-rodzaj='scinanie'] {
+  color: var(--dane-3);
+}
+.strzalka[data-rodzaj='wektor'] {
+  color: var(--tekst);
+}
+.podpis {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 3;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+}
+.podpis[data-mocny] {
+  font-size: var(--t-1);
+  font-weight: 600;
+}
+.osie path {
+  fill: none;
+  stroke: var(--tekst-2);
+}
+.osie text {
+  fill: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.miedzyKolami {
+  fill: color-mix(in oklab, var(--dane-1) 50%, var(--tlo));
+}
+.kolo {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+.osMohra {
+  fill: none;
+  stroke: var(--tekst-2);
+}
+.szczyt {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-dasharray: 3 3;
+}
+.punktMohra {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.numerPunktu {
+  fill: var(--tlo);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-weight: 600;
+}

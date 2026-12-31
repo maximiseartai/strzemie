@@ -1,18 +1,11 @@
 /** Te same zasady dostępności co na ekranach belki, na każdym ekranie konstrukcji. */
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { bezUwag } from './axe.ts';
 import { rysunek } from './rysownik.ts';
 import { expect, menuBelki, odpowiedz, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
-async function bezUwag(page: Page): Promise<void> {
-  // Kontrast liczy się dopiero wtedy, gdy nic się nie przenika.
-  await page.waitForTimeout(350);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.any[0]?.message ?? v.help}`))).toEqual([]);
-}
 const otworz = async (page: Page, karta: string) => {
   await page.goto('/');
   await page.getByRole('button', { name: karta, exact: true }).click();
@@ -37,10 +30,12 @@ test('pusta kartka i wybór płaszczyzny z ukosa', async ({ page }) => {
 test('gotowa rama, otwarte wiersze i zaznaczony pręt, węzeł i obciążenie', async ({ page }) => {
   await otworz(page, 'Rama');
   await bezUwag(page);
+
   for (const wiersz of ['Kształt', 'Pręty', 'Obciążenia']) {
     await page.getByRole('button', { name: new RegExp(`^${wiersz}.*\\d`) }).click();
     await bezUwag(page);
   }
+
   await page.getByRole('button', { name: /^Obciążenie, rygiel/ }).click();
   await bezUwag(page);
   await page.keyboard.press('Escape');

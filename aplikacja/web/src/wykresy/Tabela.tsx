@@ -1,9 +1,8 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Copy } from 'lucide-react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { liczba } from '../format.ts';
 import { Symbol } from '../obliczenia/Tekst.tsx';
 import { przypnijX, wskazX } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { Kopiuj } from './Kopiuj.tsx';
 import type { Miejsce } from './miejsca.ts';
 import { skladoweReakcji, skrajne, type ReakcjaPodpory } from './reakcje.ts';
 import type { DaneWykresu } from './serie.ts';
@@ -17,35 +16,19 @@ interface Props {
   reakcje: readonly ReakcjaPodpory[];
   /** Nazwa obciążeń, od których są reakcje, na przykład „obliczeniowe”. */
   odCzego: string;
-  /** Przełącznik, który zamienia tabelę z powrotem na wykresy. */
-  powrot: ReactNode;
+  zamiast: ReactNode;
 }
 
-export function Tabela({ L, dane, miejsca, reakcje, odCzego, powrot }: Props) {
+export function Tabela({ L, dane, miejsca, reakcje, odCzego, zamiast }: Props) {
   const kolumny = useMemo(() => kolumnyTabeli(dane), [dane]);
   const wiersze = useMemo(() => wierszeTabeli(L, miejsca, kolumny, dane[0]!.x), [L, miejsca, kolumny, dane]);
   const tabela = useRef<HTMLDivElement>(null);
-  const [stan, ustawStan] = useState<'gotowe' | 'skopiowane' | 'zaznaczone'>('gotowe');
-
-  const kopiuj = async () => {
-    try {
-      await navigator.clipboard.writeText(`${tekstDoSchowka(kolumny, wiersze)}\n\n${reakcjeDoSchowka(reakcje, odCzego)}`);
-      ustawStan('skopiowane');
-    } catch {
-      // Schowek działa tylko na bezpiecznym adresie. Bez niego zostaje zaznaczenie do skopiowania klawiszem.
-      window.getSelection()?.selectAllChildren(tabela.current!);
-      ustawStan('zaznaczone');
-    }
-    setTimeout(() => ustawStan('gotowe'), 2500);
-  };
 
   return (
     <div className={css.tabela}>
       <header className={css.nadTabela}>
-        <Przycisk znak={Copy} onClick={() => void kopiuj()}>
-          <span aria-live="polite">{stan === 'gotowe' ? 'Kopiuj' : stan === 'skopiowane' ? 'Skopiowano' : 'Zaznaczono, skopiuj'}</span>
-        </Przycisk>
-        {powrot}
+        <Kopiuj tabela={tabela} tekst={() => `${tekstDoSchowka(kolumny, wiersze)}\n\n${reakcjeDoSchowka(reakcje, odCzego)}`} />
+        {zamiast}
       </header>
       <div ref={tabela} className={css.przewijana} tabIndex={0} role="region" aria-label="Siły i reakcje">
         <table>

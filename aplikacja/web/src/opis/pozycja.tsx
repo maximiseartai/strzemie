@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { bezWymiarowania, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, type Projekt, type Sprawdzenie, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
-import { dlugoscPlyty, NAZWY_ZESTAWOW, przesla, skrajneStyku, zestawySil, type Element } from '@strzemie/strop';
-import { krokiSlupaUkladu, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
+import { zapisKrotko } from '@strzemie/silnik/zapis';
+import { bezWymiarowania, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
+import { przesla } from '@strzemie/strop';
+import { krokiSlupaUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
 import { Dane, Przekroj } from '../notka/Podsumowanie.tsx';
@@ -16,45 +17,66 @@ import { warunkiBelki, widoczny } from '../powloka/werdykt.ts';
 import { Schemat } from '../przyklady/Schemat.tsx';
 import { jestPlyta } from '../stan/analiza.ts';
 import { opisPretow } from '@strzemie/edycja/slup';
+import { WykresMN } from '../slup/WykresMN.tsx';
+import { najgorszyKierunek, type Kierunek } from '../slup/wynik.ts';
 import { jednakoweMomenty } from '../teczka/momenty.ts';
-import { ZebranieObciazen } from './Obciazenia.tsx';
+import { tytulPozycji, type PozycjaKartki, type WierszListy } from './kartka.ts';
 import { otulinaPozycji, TabelaOtuliny } from './Otulina.tsx';
-import { bezPowtorzen, krokiRozdzialow, krokiWarunkow, krokiZNaglowkiem, type BezPowtorzen, type RozdzialKrokow } from './kroki.tsx';
+import { bezPowtorzen, krokiDzialu, krokiWarunkow, krokiZNaglowkiem, type BezPowtorzen } from './kroki.tsx';
 import { PrzekrojSlupa, PrzekrojStopy } from './Rysunki.tsx';
+import { opisWody, TabelaGruntu, WarstewkiNaKartce } from './grunt.tsx';
 import { RysunekZbrojeniaPlyty, TabelaStaliPlyty } from './ZbrojeniePlyty.tsx';
-import { ktoreSztuki, nazwaZrodla, numerPozycji, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
-import { wymiaryElementu } from './Zalozenia.tsx';
+import { uwagiRachunku, type Rachunek } from './tresc.ts';
 import css from './opis.module.css';
 
 type Policzona = Extract<WynikAnalizy, { ok: true }>;
-type Rozdzialy = Record<'geometria' | 'statyka' | 'nosnosc' | 'uzytkowalnosc' | 'przyjete', ReactNode[]>;
+
+type RozdzialyRachunku = Record<'geometria' | 'statyka' | 'nosnosc' | 'uzytkowalnosc' | 'przyjete', ReactNode[]>;
+
+export type Rozdzialy = RozdzialyRachunku & { readonly obciazenia: ReactNode[] };
+
+export type NaglowekKartki = Pick<PozycjaKartki, 'id' | 'nr' | 'nazwa' | 'zdanie' | 'zle' | 'dopisek'> & { readonly uwagi: readonly Uwaga[] };
 
 interface Kontekst {
-  o: OpisStropu;
-  p: PozycjaOpisu;
+  p: PozycjaKartki;
   pelne: boolean;
   zapisLiter: Zapis;
   szerokosc: number;
 }
 
+const NIC_W_ROZDZIALE = 'Program nic tu nie policzył.';
+
 const TYTULY = ['Geometria', 'Zebranie obciążeń', 'Statyka', 'Nośność', 'Użytkowalność', 'Przyjęte rozwiązanie'] as const;
 
-export function sekcjePozycji(k: Kontekst): Sekcja[] {
-  const { o, p } = k;
-  const r = rozdzialy(k);
-  const tresci = [r.geometria, [<ZebranieObciazen key="obciazenia" o={o} p={p} />], r.statyka, r.nosnosc, r.uzytkowalnosc, r.przyjete];
-  const sztuki = ktoreSztuki(p);
+const UwagiProgramu = ({ uwagi }: Pick<NaglowekKartki, 'uwagi'>) => (
+  <div className={css.dopisz}>
+    <h3>Uwagi programu</h3>
+    <ul>{uwagi.map((u) => <li key={u.tresc}><Tekst>{u.tresc}</Tekst></li>)}</ul>
+  </div>
+);
+
+export const sekcjePozycji = (k: Kontekst, odNowejStrony = true): Sekcja[] => sekcjeKartki({ ...k.p, uwagi: uwagiRachunku(k.p.rachunek) }, { ...rozdzialy(k), obciazenia: [k.p.obciazenia] }, odNowejStrony);
+
+export function sekcjeKartki(p: NaglowekKartki, r: Rozdzialy, odNowejStrony = true): Sekcja[] {
+  const tresci = [r.geometria, r.obciazenia, r.statyka, r.nosnosc, r.uzytkowalnosc, r.przyjete].map((lista) => (lista.length > 0 ? lista : zdanie(NIC_W_ROZDZIALE)));
+
   return [
     {
-      klucz: `${p.element.id}:tytul`, tytul: null, odNowejStrony: true,
-      tresc: <Kawalki><div className={`${notka.tytulowa} ${css.tytulPozycji}`}><h1>Poz. {p.nr}. {p.nazwa}</h1><p className={notka.wniosek} data-zle={p.zle || undefined}><Tekst>{p.zdanie}</Tekst></p>{sztuki ? <p>{sztuki}</p> : null}</div></Kawalki>,
+      klucz: `${p.id}:tytul`, tytul: null, odNowejStrony,
+      tresc: (
+        <Kawalki>
+          <div className={`${notka.tytulowa} ${css.tytulPozycji}`}><h1>{tytulPozycji(p)}</h1><p className={notka.wniosek} data-zle={p.zle || undefined}><Tekst>{p.zdanie}</Tekst></p>{p.dopisek ? <p>{p.dopisek}</p> : null}</div>
+          {p.uwagi.length > 0 ? <UwagiProgramu uwagi={p.uwagi} /> : null}
+        </Kawalki>
+      ),
     },
-    ...tresci.flatMap((lista, i) => lista.map((tresc, j): Sekcja => ({ klucz: `${p.element.id}:${i}-${j}`, tytul: j === 0 ? `${p.nr}.${i + 1}. ${TYTULY[i]}` : null, rozdzial: `Poz. ${p.nr}. ${p.nazwa}, ${TYTULY[i]!.toLowerCase()}`, tresc }))),
+    ...tresci.flatMap((lista, i) => lista.map((tresc, j): Sekcja => ({ klucz: `${p.id}:${i}-${j}`, tytul: j === 0 ? `${p.nr}.${i + 1}. ${TYTULY[i]}` : null, rozdzial: `${tytulPozycji(p)}, ${TYTULY[i]!.toLowerCase()}`, tresc }))),
   ];
 }
 
-function rozdzialy(k: Kontekst): Rozdzialy {
+function rozdzialy(k: Kontekst): RozdzialyRachunku {
   const { p: { rachunek: r } } = k;
+
   switch (r.rodzaj) {
     case 'plyta':
     case 'belka': return zBelki(k, r.projekt, r.wynik);
@@ -64,94 +86,88 @@ function rozdzialy(k: Kontekst): Rozdzialy {
   }
 }
 
-const wCzesciach = (klucz: string, czesci: readonly ReactNode[]): ReactNode[] => (czesci.length > 0 ? [<Kawalki key={klucz}>{czesci}</Kawalki>] : []);
-const zdanie = (tekst: string): ReactNode[] => [<Kawalki key="zdanie"><p>{tekst}</p></Kawalki>];
+export const wCzesciach = (klucz: string, czesci: readonly ReactNode[]): ReactNode[] => (czesci.length > 0 ? [<Kawalki key={klucz}>{czesci}</Kawalki>] : []);
 
-const Lista = ({ wiersze }: { wiersze: readonly (readonly [string, ReactNode])[] }) =>
+export const zdanie = (tekst: string): ReactNode[] => [<Kawalki key="zdanie"><p>{tekst}</p></Kawalki>];
+
+export const Lista = ({ wiersze }: { wiersze: readonly WierszListy[] }) =>
   <dl className={notka.dane}>{wiersze.map(([nazwa, tresc]) => <div key={nazwa}><dt>{nazwa}</dt><dd>{tresc}</dd></div>)}</dl>;
 
-function otulina({ o, p }: Pick<Kontekst, 'o' | 'p'>): ReactNode[] {
-  const wiersze = otulinaPozycji(o.t, p);
+function otulina({ p }: Pick<Kontekst, 'p'>): ReactNode[] {
+  const wiersze = otulinaPozycji(p);
+
   return wiersze.length > 0 ? [<TabelaOtuliny key="otulina" wiersze={wiersze} />] : [];
 }
 
 const zGrupy = (sprawdzenia: readonly Sprawdzenie[], grupa: Sprawdzenie['grupa']): Sprawdzenie[] => sprawdzenia.filter((s) => s.grupa === grupa && widoczny(s));
 
-const CALOSC: Record<Element['rodzaj'], string> = { plyta: 'cała płyta', belka: 'cała belka', slup: 'cały słup', stopa: 'cała stopa' };
+const CALOSC: Record<Rachunek['rodzaj'], string> = { plyta: 'cała płyta', belka: 'cała belka', slup: 'cały słup', stopa: 'cała stopa' };
+
 const tabelaWarunkow = ({ p, pelne }: Kontekst, sprawdzenia: readonly Sprawdzenie[], tytul?: string): ReactNode[] => {
   const wiersze = pelne ? sprawdzenia : warunkiBelki(sprawdzenia);
-  return wiersze.length > 0 ? [<WszystkieWarunki key="warunki" sprawdzenia={wiersze} calosc={CALOSC[p.element.rodzaj]} {...(tytul !== undefined && { tytul })} />] : [];
+
+  return wiersze.length > 0 ? [<WszystkieWarunki key="warunki" sprawdzenia={wiersze} calosc={CALOSC[p.rachunek.rodzaj]} {...(tytul !== undefined && { tytul })} />] : [];
 };
 
 function zasadyKonstrukcyjne(k: Kontekst): ReactNode[] {
   const zasady = zGrupy(k.p.sprawdzenia, 'konstrukcja');
+
   if (zasady.length === 0) return [];
   const spelnione = zasady.filter((s) => s.status !== 'przekroczone').length;
   const wynik = `Zasady konstrukcyjne: spełnione ${spelnione} z ${zasady.length}`;
   const tabela = tabelaWarunkow(k, zasady, wynik);
+
   return tabela.length > 0 ? tabela : zdanie(`${wynik}.`);
 }
 
-function zbrojeniePlyty({ o, p, szerokosc }: Kontekst, wynik: Policzona): ReactNode[] {
-  if (!jestPlyta(wynik) || !o.sily.ok) return [];
-  const wykaz = wykazPlyty(wynik, dlugoscPlyty(p.sily, o.sily));
+function zbrojeniePlyty({ p, szerokosc }: Kontekst, wynik: Policzona): ReactNode[] {
+  if (!jestPlyta(wynik) || p.szerokoscPlytyM === undefined) return [];
+  const wykaz = wykazPlyty(wynik, p.szerokoscPlytyM);
+
   return [
     <div key="rysunek"><h3>Rozmieszczenie prętów</h3><RysunekZbrojeniaPlyty plyta={wynik.plyta} wykaz={wykaz} szerokosc={szerokosc} /></div>,
     <TabelaStaliPlyty key="wykaz" wykaz={wykaz} />,
   ];
 }
 
-function OddajeDalej({ o, p }: Pick<Kontekst, 'o' | 'p'>) {
-  const jednostka = p.element.rodzaj === 'plyta' ? 'kN/m' : 'kN';
-  const wiersze = p.sily.oddaje.map((q) => {
-    const { stale, zmienne } = skrajneStyku(q.sila[o.t.ustawienia.skladanie]);
-    const dalej = q.polaczenie?.do;
-    return { klucz: `${q.podpora}-${q.polaczenie?.id ?? ''}`, podpora: q.podpora, dokad: dalej ? `${numerPozycji(o, dalej.element)}, ${nazwaZrodla(o, { element: dalej.element, nry: [dalej.nr ?? 0], podpora: '' })}` : 'ściana', stale, zmienne: zmienne.reduce((s, z) => s + z.max, 0) };
-  });
-  return (
-    <div>
-      <h3>Co idzie do następnych pozycji</h3>
-      <table className={notka.tabela}>
-        <thead><tr><th scope="col">Podpora</th><th scope="col" className={notka.doLewej}>Dokąd</th><th scope="col">Stałe, {jednostka}</th><th scope="col">Zmienne, {jednostka}</th></tr></thead>
-        <tbody>{wiersze.map((w) => <tr key={w.klucz}><th scope="row">{w.podpora}</th><td className={notka.doLewej}>{w.dokad}</td><td>{zapis(w.stale, 2)}</td><td>{zapis(w.zmienne, 2)}</td></tr>)}</tbody>
-      </table>
-      <p className={notka.dopisek}>Charakterystyczne, największe na każdej podporze{o.t.ustawienia.droga === 'pasmo' ? ', z pasma' : ''}.</p>
-    </div>
-  );
-}
-
 function opisPrzesel(dlugosci: readonly number[]): string {
   const grupy: { l: number; ile: number }[] = [];
+
   for (const l of dlugosci) {
     const ostatnia = grupy.at(-1);
+
     if (ostatnia && Math.abs(ostatnia.l - l) < 5e-4) ostatnia.ile++;
     else grupy.push({ l, ile: 1 });
   }
+
   return `${grupy.map((g) => (g.ile > 1 ? `${g.ile} × ${zapis(g.l, 2)}` : zapis(g.l, 2))).join(' + ')}\u202fm, w osiach podpór`;
 }
 
-function zBelki(k: Kontekst, projekt: Projekt, wynik: WynikAnalizy): Rozdzialy {
+function zBelki(k: Kontekst, projekt: Projekt, wynik: WynikAnalizy): RozdzialyRachunku {
   const { p, pelne, szerokosc } = k;
   const podpory = [...projekt.belka.podpory].sort((a, b) => a.x - b.x);
   const s = projekt.przekroj;
+
   const geometria = (kroki: readonly ReactNode[]): ReactNode[] => wCzesciach('geometria', [
     <Schemat key="schemat" projekt={{ ...projekt, obciazenia: [] }} szerokosc={szerokosc} podpis={() => ''} />,
     <Lista key="wymiary" wiersze={[
       ['Rozpiętości', opisPrzesel(przesla(podpory.map((q) => q.x)))],
       ['Szerokość podpór', [...new Set(podpory.map((q) => zJednostka(q.szerokosc, 'wymiar')))].join(' i ')],
-      ['Przekrój', wymiaryElementu(p.element)],
+      ['Przekrój', p.wymiary],
       ...(s.ksztalt === 'teowy' ? [['Półka, która współpracuje', `${liczba(s.bf, 'wymiar')} × ${zJednostka(s.hf, 'wymiar')}`] as const] : []),
-      ...(p.element.rodzaj === 'plyta' ? [['Pasmo', '1 m szerokości, zbrojone w jednym kierunku'] as const] : []),
+      ...p.geometria,
     ]} />,
     ...otulina(k),
     ...kroki,
   ]);
+
   const przyjete = (analiza: Policzona['analiza'] | null): ReactNode => (
     <div key="przyjete" className={notka.przekrojIDane}>
-      {(p.element.rodzaj === 'plyta' ? [] : miejscaPrzekrojow(analiza, projekt.belka.dlugosc)).map((m) => <Przekroj key={m.rozciagana} projekt={projekt} miejsce={m} szerokosc={220} />)}
+      {(p.rachunek.rodzaj === 'plyta' ? [] : miejscaPrzekrojow(analiza, projekt.belka.dlugosc)).map((m) => <Przekroj key={m.rozciagana} projekt={projekt} miejsce={m} szerokosc={220} />)}
       <Dane projekt={projekt} />
     </div>
   );
+
   if (!wynik.ok) return { geometria: geometria([]), statyka: zdanie('Bez wyniku.'), nosnosc: zdanie('Bez wyniku.'), uzytkowalnosc: zdanie('Bez wyniku.'), przyjete: wCzesciach('przyjete', [przyjete(null)]) };
 
   const { analiza } = wynik;
@@ -160,9 +176,10 @@ function zBelki(k: Kontekst, projekt: Projekt, wynik: WynikAnalizy): Rozdzialy {
   const kroki = (id: string) => krokiWarunku(wynik, id);
   const oOtulinie = analiza.sprawdzenia.filter((q) => q.id === 'otulina' || q.id === 'plyta-otulina');
   const miejsca = wymiarowanie(wynik);
+
   return {
     geometria: geometria(pelne ? krokiWarunkow(oOtulinie, kroki, nowe) : []),
-    statyka: [<Sily key="sily" projekt={projekt} analiza={analiza} szerokosc={szerokosc} />, ...wyrownanie(wynik, pelne, nowe), ...wCzesciach('dalej', [<OddajeDalej key="dalej" o={k.o} p={p} />])],
+    statyka: [...wCzesciach('przed', p.silyPrzedWykresami), <Sily key="sily" projekt={projekt} analiza={analiza} szerokosc={szerokosc} />, ...wyrownanie(wynik, pelne, nowe), ...wCzesciach('dalej', p.silyPoWykresach)],
     nosnosc: [
       ...tabelaWarunkow(k, nosnosc),
       ...wCzesciach('wymiarowanie', [...(miejsca.length > 0 ? [<TabelaWymiarowania key="tabela" miejsca={miejsca} plyta={jestPlyta(wynik)} zapisLiter={k.zapisLiter} />] : []), ...(pelne ? krokiWymiarowania(miejsca, k.zapisLiter, nowe) : [])]),
@@ -174,6 +191,7 @@ function zBelki(k: Kontekst, projekt: Projekt, wynik: WynikAnalizy): Rozdzialy {
 }
 
 type DoZbrojenia = Pick<Wymiarowanie, 'strona' | 'MEd' | 'muEff' | 'xiEff' | 'As1' | 'AsMin' | 'AsWBelce' | 'kroki'> & Pick<WierszPlyty, 'rodzaj'>;
+
 interface MiejsceZbrojenia {
   nazwy: string[];
   w: DoZbrojenia;
@@ -183,30 +201,39 @@ const TYLE_SAMO = 5e-3;
 
 function wymiarowanie(wynik: Policzona): MiejsceZbrojenia[] {
   const { model, analiza } = wynik;
+
   if (bezWymiarowania(model)) return [];
   const plyty = jestPlyta(wynik) ? wymiarujPlyte(wynik) : [];
   const gorne = jestPlyta(wynik) ? pretyGorneWPrzesle(wynik) : [];
   const miejsca: MiejsceZbrojenia[] = [];
+
   const dodaj = (nazwa: string, w: DoZbrojenia) => {
     const takie = miejsca.find((q) => q.w.rodzaj === w.rodzaj && q.w.strona === w.strona && Math.abs(q.w.MEd - w.MEd) <= TYLE_SAMO * w.MEd && Math.abs(q.w.AsWBelce - w.AsWBelce) < 1e-6);
+
     if (takie) takie.nazwy.push(nazwa);
     else miejsca.push({ nazwy: [nazwa], w });
   };
+
   for (const m of miejscaWymiarowania(model)) {
     const w = plyty.find((q) => q.nazwa === m.nazwa) ?? wymiarujZginanie(model, analiza, m.strona, m);
+
     if (w) dodaj(m.nazwa, { ...w, rodzaj: m.rodzaj });
   }
+
   for (const w of gorne) dodaj(w.nazwa.replace(/, góra$/, ''), w);
+
   return miejsca;
 }
 
 const wspolnaNazwa = ([pierwsza, ...reszta]: readonly string[]): string => {
   const [slowo] = pierwsza!.split(' ');
+
   return reszta.length === 0 ? pierwsza! : `${slowo === 'Podpora' ? 'Podpory' : 'Przęsła'} ${[pierwsza!, ...reszta].map((q) => q.split(' ')[1]).join(', ')}`;
 };
 
 function TabelaWymiarowania({ miejsca, plyta, zapisLiter }: { miejsca: readonly MiejsceZbrojenia[]; plyta: boolean; zapisLiter: Zapis }) {
   const pole = plyta ? 'cm²/m' : 'cm²';
+
   return (
     <div>
       <h3>Pręty na zginanie</h3>
@@ -228,7 +255,9 @@ const krokiWymiarowania = (miejsca: readonly MiejsceZbrojenia[], zapisLiter: Zap
 function wyrownanie(wynik: Policzona, pelne: boolean, nowe: BezPowtorzen): ReactNode[] {
   if (!jestPlyta(wynik) || wynik.plyta.metoda !== 'plastyczna') return [];
   const m = obieMetody(wynik.plyta);
+
   if (!m) return [];
+
   return wCzesciach('wyrownanie', [
     <div key="momenty">
       <h3>Momenty po wyrównaniu plastycznym</h3>
@@ -242,81 +271,125 @@ function wyrownanie(wynik: Policzona, pelne: boolean, nowe: BezPowtorzen): React
   ]);
 }
 
-function TabelaZestawow({ p, o }: Pick<Kontekst, 'p' | 'o'>) {
-  const e = p.element as Extract<Element, { rodzaj: 'slup' | 'stopa' }>;
-  const { parametry } = e.rodzaj === 'slup' ? e.slup : e.stopa;
-  const zestawy = zestawySil(p.sily.przekroje!, o.t.ustawienia.skladanie, parametry);
-  return (
-    <table className={notka.tabela}>
-      <thead><tr><th scope="col">Zestaw obliczeniowy</th><th scope="col">N góra, kN</th><th scope="col">M góra, kNm</th><th scope="col">N dół, kN</th><th scope="col">M dół, kNm</th><th scope="col">H, kN</th></tr></thead>
-      <tbody>{zestawy.map((z) => <tr key={z.id}><th scope="row">{NAZWY_ZESTAWOW[z.id]}</th><td>{liczba(z.N, 'sila')}</td><td>{liczba(z.M, 'moment')}</td><td>{liczba(z.Ndol, 'sila')}</td><td>{liczba(z.Mdol, 'moment')}</td><td>{liczba(z.H, 'sila')}</td></tr>)}</tbody>
-    </table>
-  );
-}
+const W_KIERUNKU: Record<Kierunek, string> = { pion: 'zginanie na wysokości przekroju', bok: 'zginanie w bok', ukosnie: 'zginanie w obu kierunkach naraz' };
+
+type DzialKrokow = keyof RozdzialyRachunku;
+
+type IdRozdzialuSlupa = Extract<Rozdzial['id'], 'przechyl' | 'dlugoscWyboczeniowa' | `slup-${string}`>;
+
+export const KROKI_SLUPA = {
+  'slup-dane': 'geometria', dlugoscWyboczeniowa: 'geometria', przechyl: 'statyka', 'slup-sily': 'statyka', 'slup-smuklosc': 'statyka', 'slup-imperfekcje': 'statyka', 'slup-momenty': 'statyka',
+  'slup-zbrojenie': 'nosnosc', 'slup-nosnosc': 'nosnosc', 'slup-ukosne': 'nosnosc', 'slup-scinanie': 'nosnosc', 'slup-pozar': 'nosnosc', 'slup-konstrukcja': 'przyjete',
+} as const satisfies Record<IdRozdzialuSlupa, DzialKrokow>;
+
+export const KROKI_STOPY = {
+  dane: 'geometria', obciazenia: 'statyka', naprezenia: 'statyka', grunt: 'nosnosc', przesuw: 'nosnosc', zginanie: 'nosnosc', zakotwienie: 'nosnosc', przebicie: 'nosnosc', scinanie: 'nosnosc',
+  warstwy: 'nosnosc', osiadanie: 'uzytkowalnosc',
+} as const satisfies Record<RozdzialStopy['id'], DzialKrokow>;
 
 const BEZ_PRETOW = 'Nie ma jeszcze prętów, więc nie ma czego sprawdzić.';
 
-function zeSlupa(k: Kontekst, s: SlupUkladu | null): Rozdzialy {
-  const { o, p, pelne } = k;
-  const { slup } = p.element as Extract<Element, { rodzaj: 'slup' }>;
+const WYSOKOSC_KRZYWEJ_PX = 250;
+
+function KrzywaNosnosci({ s, szerokosc }: { s: SlupUkladu; szerokosc: number }) {
+  const nr = s.wynik.miarodajny;
+  const z = s.wynik.zestawy[nr]!;
+  const kierunek = najgorszyKierunek(z);
+
+  return (
+    <figure className={css.krzywa}>
+      <h3>Krzywa nośności, {W_KIERUNKU[kierunek]}</h3>
+      <WykresMN w={{ s }} nr={nr} kierunek={kierunek} szer={szerokosc} wys={WYSOKOSC_KRZYWEJ_PX} waski={false} onPrzesun={null} />
+      <figcaption>Duże punkty to zestaw {z.zestaw.nazwa}, który decyduje, a małe to pozostałe. Punkt w środku krzywej znaczy, że przekrój wytrzyma.</figcaption>
+    </figure>
+  );
+}
+
+function zeSlupa(k: Kontekst, s: SlupUkladu | null): RozdzialyRachunku {
+  const { p, pelne, szerokosc } = k;
   const nowe = bezPowtorzen();
-  const kroki: RozdzialKrokow[] = s && pelne ? krokiSlupaUkladu(s) : [];
+  const kroki = s && pelne ? krokiSlupaUkladu(s) : [];
+  const wDziale = (dzial: DzialKrokow): ReactNode[] => krokiDzialu(kroki, KROKI_SLUPA, dzial, nowe);
   const sprawdzenia = s?.wynik.sprawdzenia ?? [];
   const z = s?.dane.zbrojenie;
+
   return {
     geometria: wCzesciach('geometria', [
       <Lista key="wymiary" wiersze={[
-        ['Przekrój', wymiaryElementu(p.element)], ['Wysokość', zJednostka(slup.wysokosc, 'polozenie')], ['Podstawa', slup.podstawa === 'utwierdzenie' ? 'utwierdzona w stopie' : 'przegub'], ['Góra', 'trzyma ją strop'],
+        ['Przekrój', p.wymiary], ...p.geometria,
         ...(s ? [['Długość wyboczeniowa', [...new Set((['pion', 'bok'] as const).map((q) => zJednostka(s.dane.kierunki[q].l0, 'polozenie')))].join(' i ')] as const] : []),
       ]} />,
       ...otulina(k),
-      ...krokiRozdzialow(kroki, ['slup-dane', 'dlugoscWyboczeniowa'], nowe),
+      ...wDziale('geometria'),
     ]),
-    statyka: wCzesciach('statyka', [<TabelaZestawow key="zestawy" p={p} o={o} />, ...krokiRozdzialow(kroki, ['slup-sily', 'slup-smuklosc', 'slup-imperfekcje', 'slup-momenty'], nowe)]),
-    nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', krokiRozdzialow(kroki, ['slup-zbrojenie', 'slup-nosnosc', 'slup-ukosne', 'slup-scinanie', 'slup-pozar'], nowe))] : zdanie(BEZ_PRETOW),
+    statyka: wCzesciach('statyka', [...p.silyPrzedWykresami, ...wDziale('statyka')]),
+    nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('krzywa', [<KrzywaNosnosci key="krzywa" s={s} szerokosc={szerokosc} />]), ...wCzesciach('kroki', wDziale('nosnosc'))] : zdanie(BEZ_PRETOW),
     uzytkowalnosc: zdanie('Rys i skrócenia słupa program nie liczy. Słup jest ściskany, więc rys zwykle nie ma, ale przy dużym mimośrodzie trzeba je sprawdzić osobno.'),
     przyjete: s && z ? [
       ...wCzesciach('przyjete', [
         <div key="slup" className={css.przyjete}>
           <PrzekrojSlupa dane={s.dane} geometria={s.wynik.geometria} />
           <Lista wiersze={[
-            ['Przekrój', wymiaryElementu(p.element)], ['Materiały', `${nazwaBetonu(s.dane.beton28)}, ${s.dane.stal.gatunek}`], ['Pręty', `${opisPretow(z.prety)}, ${zJednostka(s.wynik.geometria.As / 100, 'pole')}`],
+            ['Przekrój', p.wymiary], ['Materiały', `${nazwaBetonu(s.dane.beton28)}, ${s.dane.stal.gatunek}`], ['Pręty', `${opisPretow(z.prety)}, ${zJednostka(s.wynik.geometria.As / 100, 'pole')}`],
             ['Strzemiona', `⌀${liczba(z.strzemiona.srednica, 'wymiar')} co ${zJednostka(z.strzemiona.rozstaw, 'wymiar')}, przy końcach co ${zJednostka(z.strzemiona.rozstawPrzyKoncach, 'wymiar')}${z.strzemiona.spinki ? ', ze spinkami' : ''}`],
             ['Otulina', zJednostka(z.otulina, 'wymiar')],
           ]} />
         </div>,
       ]),
-      ...zasadyKonstrukcyjne(k), ...wCzesciach('kroki', krokiRozdzialow(kroki, ['slup-konstrukcja'], nowe)),
+      ...zasadyKonstrukcyjne(k), ...wCzesciach('kroki', wDziale('przyjete')),
     ] : zdanie(BEZ_PRETOW),
   };
 }
 
-function zeStopy(k: Kontekst, s: Extract<StopaUkladu, { ok: true }> | null): Rozdzialy {
-  const { o, p, pelne } = k;
-  const { stopa } = p.element as Extract<Element, { rodzaj: 'stopa' }>;
+type Parametry = Extract<Grunt, { rodzaj: 'parametry' }>;
+
+const wytrzymaloscGruntu = ({ fi, c, cu, ciezar }: Pick<Parametry, 'fi' | 'c' | 'cu' | 'ciezar'>): string =>
+  [`φ′ = ${zapisKrotko(fi, 1)}°`, `c′ = ${zapisKrotko(c, 1)} kPa`, ...(cu === undefined ? [] : [`c_u = ${zapisKrotko(cu, 1)} kPa`]), `γ = ${zapisKrotko(ciezar, 1)} kN/m³`].join(', ');
+
+function opisGruntu(g: Grunt): WierszListy | null {
+  switch (g.rodzaj) {
+    case 'opor': return ['Opór gruntu', `${zJednostka(g.q, 'nacisk')}, ${g.wartosc === 'obliczeniowy' ? 'obliczeniowy' : 'dopuszczalny'}`];
+    case 'parametry': {
+      return ['Grunt', <Tekst key="grunt">{`${wytrzymaloscGruntu(g)}. ${opisWody(g.woda)}${g.slabsza ? ` Głębiej słabsza warstwa: ${wytrzymaloscGruntu(g.slabsza)}.` : ''}`}</Tekst>];
+    }
+
+    case 'profil': return null;
+
+    default: return g satisfies never;
+  }
+}
+
+function zeStopy(k: Kontekst, s: Extract<StopaUkladu, { ok: true }> | null): RozdzialyRachunku {
+  const { p, pelne } = k;
   const nowe = bezPowtorzen();
-  const kroki: RozdzialKrokow[] = s && pelne ? krokiStopy(s.dane, s.wynik) : [];
+  const kroki = s && pelne ? krokiStopy(s.dane, s.wynik).filter((r) => !(p.silySaWTabeli && r.id === 'obciazenia')) : [];
+  const wDziale = (dzial: DzialKrokow): ReactNode[] => krokiDzialu(kroki, KROKI_STOPY, dzial, nowe);
   const sprawdzenia = s?.wynik.sprawdzenia ?? [];
   const grunt = s?.dane.grunt;
+  const wierszGruntu = grunt ? opisGruntu(grunt) : null;
+  const osiadanie = s?.wynik.osiadanie;
+  const bezOsiadania = s?.wynik.nieObejmuje.find(({ id }) => id === 'osiadanie');
+
   return {
     geometria: wCzesciach('geometria', [
       <Lista key="wymiary" wiersze={[
-        ['Podstawa', `${zapis(stopa.B, 2)} × ${zapis(stopa.L, 2)}\u202fm, B leży wzdłuż podciągu`], ['Wysokość', zJednostka(stopa.wysokosc, 'polozenie')],
-        ...(s ? [['Spód pod posadzką', zJednostka(s.dane.stopa.glebokosc, 'polozenie')] as const] : []),
-        ...(grunt?.rodzaj === 'opor' ? [['Opór gruntu', `${zJednostka(grunt.q, 'nacisk')}, ${grunt.wartosc === 'obliczeniowy' ? 'obliczeniowy' : 'dopuszczalny'}`] as const] : []),
+        ...p.geometria,
+        ...(s ? [['Głębokość do spodu', zJednostka(s.dane.stopa.glebokosc, 'polozenie')] as const] : []),
+        ...(wierszGruntu ? [wierszGruntu] : []),
       ]} />,
+      ...(grunt?.rodzaj === 'profil' ? [<TabelaGruntu key="grunt" {...grunt} />] : []),
       ...otulina(k),
-      ...krokiRozdzialow(kroki, ['dane'], nowe),
+      ...wDziale('geometria'),
     ]),
-    statyka: wCzesciach('statyka', [<TabelaZestawow key="zestawy" p={p} o={o} />, ...krokiRozdzialow(kroki, ['obciazenia', 'naprezenia'], nowe)]),
-    nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', krokiRozdzialow(kroki, ['grunt', 'przesuw', 'zginanie', 'zakotwienie', 'przebicie', 'scinanie'], nowe))] : zdanie(BEZ_PRETOW),
-    uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...zdanie('Osiadania program nie liczy.')],
+    statyka: wCzesciach('statyka', [...p.silyPrzedWykresami, ...wDziale('statyka')]),
+    nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', wDziale('nosnosc'))] : zdanie(BEZ_PRETOW),
+    uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...wCzesciach('kroki', wDziale('uzytkowalnosc')), ...(s && pelne && osiadanie && 'warstewki' in osiadanie ? wCzesciach('osiadanie', [<WarstewkiNaKartce key="warstewki" dane={s.dane} wynik={osiadanie} />]) : []), ...(bezOsiadania ? zdanie(bezOsiadania.tresc) : [])],
     przyjete: s ? [
       ...wCzesciach('przyjete', [
         <div key="stopa" className={css.przyjete}>
           <PrzekrojStopy dane={s.dane} wynik={s.wynik} />
           <Lista wiersze={[
-            ['Wymiary', wymiaryElementu(p.element)], ['Materiały', `${nazwaBetonu(s.dane.beton)}, ${s.dane.stal.gatunek}`],
+            ['Wymiary', p.wymiary], ['Materiały', `${nazwaBetonu(s.dane.beton)}, ${s.dane.stal.gatunek}`],
             ...(['B', 'L'] as const).map((q) => [`Pręty wzdłuż ${q}`, `${s.wynik.prety[q].liczba}⌀${liczba(s.wynik.prety[q].srednica, 'wymiar')} co ${zJednostka(s.wynik.prety[q].rozstaw, 'wymiar')}${s.dane.stopa.zbrojenie.dolem === q ? ', na samym dole' : ''}`] as const),
             ['Otulina od spodu', zJednostka(s.dane.stopa.zbrojenie.otulina, 'wymiar')],
           ]} />

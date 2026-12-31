@@ -1,3 +1,5 @@
+import { doMiejsc } from '@strzemie/silnik/zapis';
+
 /**
  * Wzory w pliku zadania: liczby, symbole parametrów, + - * / i nawiasy. Nic więcej, więc plik od obcej osoby nie może niczego uruchomić.
  * Czyta je własny rozbiór, bez `eval` i bez wyrażeń, które JavaScript mógłby zrozumieć po swojemu.
@@ -12,7 +14,7 @@ export const MIEJSCA = 3;
 
 export class BladWzoru extends Error {}
 
-export const zaokraglij = (v: number): number => Number(v.toFixed(MIEJSCA));
+export const zaokraglij = (v: number): number => doMiejsc(v, MIEJSCA);
 
 /** Wartość wpisana wprost albo policzona ze wzoru zaczynającego się od „=”. */
 export function wartoscPola(zapis: Wartosc, parametry: Wartosci): Wartosc {

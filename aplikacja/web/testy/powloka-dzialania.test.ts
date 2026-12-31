@@ -8,41 +8,55 @@ import { odpowiedz, opisZapasu, warunkiBelki } from '../src/powloka/werdykt.ts';
 
 const wynik = (p: Projekt) => {
   const w = analizuj(p);
+
   if (!w.ok) throw new Error('Belka z testu ma się dać policzyć.');
+
   return w;
 };
+
 const policz = (p: Projekt) => wynik(p).analiza;
+
 const podpora = (id: string, x: number, z: Partial<Podpora> = {}): Podpora => ({ id, x, wiezy: RODZAJE_PODPOR.przegubowaPrzesuwna.wiezy, blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0, ...z });
+
 const liniowe = (dzialanie: Obciazenie['dzialanie'], q: number, L: number): Obciazenie => ({ id: `q-${dzialanie}`, nazwa: `q ${dzialanie}`, dzialanie, rodzaj: 'liniowe', x1: 0, x2: L, q1: q, q2: q, mimosrod: 0 });
+
 function belka(L: number, podpory: Podpora[], obciazenia: Obciazenie[], z: Partial<Projekt> = {}): Projekt {
   const p = nowyProjekt();
   const pret = { warstwa: 1, liczba: 4, srednica: 20, odX: 0, doX: L };
+
   return {
     ...p, belka: { dlugosc: L, podpory }, obciazenia,
     zbrojenie: { ...p.zbrojenie, prety: [{ id: 'dol', polozenie: 'dol', ...pret }, { id: 'gora', polozenie: 'gora', ...pret }], strzemiona: [{ id: 's', odX: 0, doX: L, srednica: 8, ramiona: 2, rozstaw: 150 }] },
     ...z,
   };
 }
+
 const przyklad = (id: string) => PRZYKLADY.find((p) => p.id === id)!.projekt;
 
 const unoszona = belka(9, [podpora('A', 0), podpora('B', 3), podpora('C', 9)], [liniowe('G', 5, 9), liniowe('A', 20, 9)]);
+
 const tarcza = belka(1.5, [podpora('A', 0), podpora('B', 1.5)], [liniowe('G', 300, 1.5)], { przekroj: { ksztalt: 'prostokat', b: 300, h: 1200 } });
+
 const miazdzona = belka(6, [podpora('A', 0), podpora('B', 6)], [liniowe('G', 400, 6)], { przekroj: { ksztalt: 'prostokat', b: 200, h: 400 } });
 
 const zPozarem: Projekt = { ...projektStartowy(), pozar: { wymagana: 120, strony: 'trzy', kruszywo: 'krzemionkowe', stalNaZimno: null, wilgotnosc: 1.5, oslona: 0 } };
+
 const dwuteowa: Projekt = belka(12, [podpora('A', 0), podpora('B', 12)], [{ ...liniowe('G', 30, 12), mimosrod: 200, poziom: 'dolna_polka' } as Obciazenie], {
   przekroj: { ksztalt: 'dwuteowy', h: 900, bw: 180, bg: 500, hg: 150, bd: 500, hd: 180, skosG: 0, skosD: 0 },
 });
+
 const skrecana: Projekt = {
   ...nowyProjekt(), przekroj: { ksztalt: 'teowy', bw: 250, h: 600, bf: 1000, hf: 120, polka: 'gora' },
   zbrojenie: { ...nowyProjekt().zbrojenie, polki: { srednica: 10, rozstaw: 200, zamkniete: true } },
   obciazenia: [{ id: 't', nazwa: 'Skręcanie', dzialanie: 'G', rodzaj: 'skrecajace_liniowe', x1: 0, x2: 6, t1: 10, t2: 10 }],
 };
+
 const WSZYSTKIE = [...PRZYKLADY.map((p) => p.projekt), projektStartowy(), unoszona, tarcza, miazdzona, zPozarem, dwuteowa, skrecana];
 
 describe('działanie przy każdym sprawdzeniu', () => {
   it('ma je każde sprawdzenie, które silnik potrafi zwrócić', () => {
     const id = new Set(WSZYSTKIE.flatMap((p) => policz(p).sprawdzenia.map((s) => s.id)));
+
     // Gdyby lista belek przestała pokrywać silnik, test by niczego nie pilnował.
     for (const rzadkie of ['granicaBelki', 'podwieszenie', 'polkaISrodnik', 'rozstawPolek', 'gruboscScianek', 'klasaStali', 'pozar-tablica', 'sgu-boki']) expect(id).toContain(rzadkie);
     expect([...id].filter((i) => !maDzialanie(i))).toEqual([]);
@@ -51,6 +65,7 @@ describe('działanie przy każdym sprawdzeniu', () => {
   it('każdy przekroczony warunek ma przyczynę, a przycisk nazwę i miejsce, do którego prowadzi', () => {
     for (const p of WSZYSTKIE) {
       const analiza = policz(p);
+
       for (const s of analiza.sprawdzenia.filter((q) => q.status === 'przekroczone')) {
         const zmiana = coZmienic(s, p, analiza);
         expect(przyczyna(s, p), s.id).toMatch(/^\p{Lu}.{12,}[^.]$/u);
@@ -64,8 +79,10 @@ describe('działanie przy każdym sprawdzeniu', () => {
   it('prowadzi tam, gdzie mówi rada silnika, a nie zawsze do prętów', () => {
     const zmiana = (p: Projekt, id: string) => {
       const analiza = policz(p);
+
       return coZmienic(analiza.sprawdzenia.find((s) => s.id === id)!, p, analiza);
     };
+
     expect(zmiana(unoszona, 'odrywanie')).toMatchObject({ etykieta: 'Zakotwij podporę A', element: { rodzaj: 'podpora', id: 'A' }, pole: 'podpora.kotwa' });
     expect(zmiana(tarcza, 'granicaBelki')).toMatchObject({ grupa: 'przekroj', pole: 'przekroj.h' });
     expect(zmiana(przyklad('B8'), 'docisk')).toMatchObject({ etykieta: 'Poszerz podporę A', pole: 'podpora.szerokosc' });
@@ -101,8 +118,10 @@ describe('działanie przy każdym sprawdzeniu', () => {
 describe('zdanie z odpowiedzią na prawdziwych belkach', () => {
   const zdanie = (p: Projekt) => {
     const w = wynik(p);
+
     return odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w) }).zdanie;
   };
+
   it('odróżnia belkę, która pęknie, od takiej, której nie da się policzyć, i takiej, która komuś przeszkadza', () => {
     expect([tarcza, unoszona, przyklad('B8'), przyklad('B1'), projektStartowy()].map(zdanie)).toEqual([
       'Tą metodą nie da się jej policzyć', 'Belka oderwie się od podpory', 'Belka nie wytrzyma', expect.stringMatching(/^Belka wytrzyma, zapas \d+%$/), 'Belka wytrzyma, zapas 37%',
@@ -145,9 +164,12 @@ describe('zapas', () => {
     const p = projektStartowy();
     const { sprawdzenia } = policz(p);
     const z = { mnoznik: 1.37, przyczyna: 'zginanie', x: 2.5875 };
-    expect(opisZapasu(z, p, sprawdzenia)).toBe('Wszystkie obciążenia razem z ciężarem belki mogą naraz wzrosnąć o 37%. Potem wyczerpie się zginanie w\u00a0x\u00a0=\u00a02,59\u202fm.');
+    expect(opisZapasu(z, p, sprawdzenia)).toBe('Wszystkie obciążenia razem z ciężarem belki mogą naraz wzrosnąć o 37%. Potem wyczerpie się zginanie w\u00a0x\u00a0=\u00a02,59\u202fm. Rys i ugięcia ten zapas nie obejmuje.');
     const ciagla = policz(unoszona);
     expect(opisZapasu({ mnoznik: 1.7, przyczyna: 'zginanie', x: 3 }, unoszona, ciagla.sprawdzenia)).toContain('a zmienne stać na najgorszych przęsłach. Potem wyczerpie się zginanie nad\u00a0podporą\u00a0B');
     expect(opisZapasu({ mnoznik: 0.9, przyczyna: 'zginanie', x: 3 }, p, sprawdzenia)).toBeNull();
+
+    const sztywna = sprawdzenia.map((s) => ({ ...s, wytezenie: Math.min(s.wytezenie, 0.5) }));
+    expect(opisZapasu(z, p, sztywna)).toMatch(/2,59\u202fm\.$/);
   });
 });

@@ -1,6 +1,6 @@
 /** Dane słupa w pięciu wierszach, w tej samej kolejności i pod tymi samymi literami co w belce. W ramie podparcie i siły należą do rysunku. */
 import { useState, type ReactNode } from 'react';
-import { ArrowDownToLine, Plus, RulerDimensionLine, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ChevronRight, Plus, RulerDimensionLine, Trash2 } from 'lucide-react';
 import type { PretySlupa } from '@strzemie/silnik';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { OPCJE_BETONU, OPCJE_CEMENTU, OPCJE_EKSPOZYCJI, OPCJE_STALI } from '../dane/opisy.ts';
@@ -67,6 +67,7 @@ function NaStope({ w, idPreta }: Props) {
   if (zeStropu ? !zeStropu.naStope : !otworz || !otworzWRamie || wezel === null) return null;
   // Strop i rama z obwiednią mają stopy u siebie, więc nie powstaje osobny dokument z przepisanymi siłami.
   const naNowa = () => { const sily = silyNaStope(w, nazwaSlupa(w.u, idPreta), migawka()); if (sily) otworz?.(sily); };
+
   return <div className={css.pod}><Przycisk znak={ArrowDownToLine} onClick={zeStropu?.naStope ?? (w.u.obwiednia ? () => otworzWRamie?.(wezel!) : naNowa)}>Policz stopę</Przycisk></div>;
 }
 
@@ -138,7 +139,7 @@ function Materialy({ w: { u, e }, idPreta }: Props) {
       <PoleWyboruUkladu nazwa="Stal prętów" wartosc={e.stalPodluzna} opcje={OPCJE_STALI} onZmiana={(stalPodluzna) => element({ stalPodluzna })} />
       <PoleWyboruUkladu nazwa="Stal strzemion" wartosc={e.stalStrzemion} opcje={OPCJE_STALI} onZmiana={(stalStrzemion) => element({ stalStrzemion })} />
       <PoleWyboruUkladu nazwa="Ekspozycja" wartosc={e.srodowisko.ekspozycja} opcje={OPCJE_EKSPOZYCJI} onZmiana={(ekspozycja) => element({ srodowisko: { ...e.srodowisko, ekspozycja } })} />
-      <Wiecej pola={[]}>
+      <Wiecej nazwa="Wilgotność i skład betonu" pola={[]}>
         <PoleUkladu nazwa="Wilgotność" jednostka="%" krok={5} miejsca={0} min={20} max={100} wartosc={e.srodowisko.wilgotnosc} zmien={(q, wilgotnosc) => zmienElement(q, idPreta, (x) => ({ ...x, srodowisko: { ...x.srodowisko, wilgotnosc } }))} />
         <PoleUkladu nazwa="Wiek przy obciążeniu" jednostka="dni" krok={1} miejsca={0} min={1} max={36500} wartosc={m.wiek ?? 28} zmien={(q, wiek) => zmienBeton(q, idPreta, { wiek })} />
         <PoleWyboruUkladu nazwa="Cement" wartosc={m.cement ?? 'N'} opcje={OPCJE_CEMENTU} onZmiana={(cement) => zmienUklad((q) => zmienBeton(q, idPreta, { cement }))} />
@@ -228,7 +229,7 @@ function Sily(p: Props) {
               <span>{skrotZestawu(z.nazwa) ?? 'Pośredni'}{i === miarodajny && zestawy.length > 1 ? <small> decyduje</small> : null}</span>
               <span>{liczba(z.N, 'sila')} kN</span>
               <b data-zle={wyniki[i]!.wytezenie > 1 || undefined}>{wykorzystanie(wyniki[i]!.wytezenie)}</b>
-            </button>
+            <ChevronRight size={16} aria-hidden /></button>
           </li>
         ))}
       </ul>

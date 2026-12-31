@@ -1,4 +1,5 @@
-import { jestKratownica, zObwiednia } from '@strzemie/edycja/uklad';
+import { zObwiednia } from '@strzemie/edycja/schematy';
+import { jestKratownica } from '@strzemie/edycja/uklad';
 import { zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import { oknoWPamieci } from '@strzemie/narzedzia';
 import { policzStopeUkladu, type Uklad } from '@strzemie/uklady';

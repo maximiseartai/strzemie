@@ -1,6 +1,7 @@
 /** Podparcie słupa ze skryptu: oś, dwa końce i kształt, w jakim słup się wyboczy. */
 import type { IdPodparcia } from '@strzemie/edycja/slup';
 import css from './dane.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const [X, DOL, GORA] = [28, 54, 12] as const;
 /** Kształt wyboczenia od dołu do góry, w częściach największego wychylenia. */
@@ -10,7 +11,7 @@ const KSZTALT: Record<IdPodparcia, (t: number) => number> = {
   d: (t) => (1 - Math.cos(2 * Math.PI * t)) / 2, e: (t) => (1 - Math.cos(Math.PI * t)) / 2,
 };
 export const ksztaltWyboczenia = (id: IdPodparcia, dol: number, gora: number, x: number, ile: number): string =>
-  Array.from({ length: 25 }, (_, i) => { const t = i / 24; return `${i ? 'L' : 'M'}${(x + ile * KSZTALT[id](t)).toFixed(1)} ${(dol + (gora - dol) * t).toFixed(1)}`; }).join('');
+  Array.from({ length: 25 }, (_, i) => { const t = i / 24; return `${i ? 'L' : 'M'}${zKropka(x + ile * KSZTALT[id](t))} ${zKropka(dol + (gora - dol) * t)}`; }).join('');
 
 const kreski = (y: number, wDol: boolean): string => Array.from({ length: 5 }, (_, i) => `M${X - 10 + 5 * i} ${y}l-4 ${wDol ? 5 : -5}`).join('');
 export function SchematPodparcia({ id }: { id: IdPodparcia }) {

@@ -86,7 +86,7 @@ export function useLiczenie(): void {
   const wReku = usePowierzchnia((s) => s.gest !== null);
   // Obliczenia opisują kratownicę także wtedy, gdy na rysunku płyną nitki.
   const wObliczeniach = useWidok((s) => s.widok === 'obliczenia');
-  const kratownica = useEkran((s) => s.pokaz === 'kratownica') || wObliczeniach;
+  const kratownica = useEkran((s) => s.pokaz === 'kratownica' || s.wOpisie) || wObliczeniach;
   const zlecone = useRef<Zlecenie | null>(null);
   useEffect(() => {
     zlecone.current = null;

@@ -1,6 +1,7 @@
 import { jestLiczba, jestLista, jestPolami, jestTekstem, zPolaJson, type Json } from '@strzemie/edycja/json';
 import { describe, expect, it } from 'vitest';
 import { wczytajTresc } from '@strzemie/dokumenty';
+import { zapisKrotko } from '@strzemie/silnik/zapis';
 import { BladNarzedzia } from '../src/index.ts';
 import { cel } from '../src/cel.ts';
 import { nowyDokument, RODZAJE_NOWEGO } from '../src/nowy.ts';
@@ -31,7 +32,7 @@ const sciezki = (v: Json, gdzie: readonly string[] = []): string[] => {
   return Object.entries(v).flatMap(([k, w]) => [...(gdzie.length > 0 || k !== 'id' ? [[...gdzie, k].join('.')] : []), ...sciezki(w, [...gdzie, k])]);
 };
 
-const wszystkieLiczby = (v: Json): string[] => (jestLiczba(v) ? [String(v).replace('.', ',')] : jestLista(v) ? v.flatMap(wszystkieLiczby) : jestPolami(v) ? Object.values(v).flatMap(wszystkieLiczby) : []);
+const wszystkieLiczby = (v: Json): string[] => (jestLiczba(v) ? [zapisKrotko(v, 4)] : jestLista(v) ? v.flatMap(wszystkieLiczby) : jestPolami(v) ? Object.values(v).flatMap(wszystkieLiczby) : []);
 
 describe.each(RODZAJE_NOWEGO)('losowe działania: %s', (rodzaj) => {
   it.each(Array.from({ length: ZIAREN }, (_, i) => i + 1))('ziarno %i: każde to jeden krok, który da się cofnąć, albo zdanie, co poprawić', async (ziarno) => {
@@ -73,7 +74,7 @@ describe.each(RODZAJE_NOWEGO)('losowe działania: %s', (rodzaj) => {
 
       expect(k.okno.krokow(), opis).toBe(krokow + 1);
       expect(zmiany.length, opis).toBe(1);
-      const [, jest] = / → (-?[\d,]+)/.exec(zmiany[0]!) ?? [];
+      const [, jest] = / → (\u2212?[\d,\u202f]+)/.exec(zmiany[0]!) ?? [];
       const liczby = [k.okno.tresc(), ...['', ...cel(k.okno.tresc()).elementy].map((e) => cel(k.okno.tresc(), e || undefined).pola())].flatMap(wszystkieLiczby);
 
       if (jest !== undefined) expect(liczby, `${opis}: ${zmiany[0]}`).toContain(jest);

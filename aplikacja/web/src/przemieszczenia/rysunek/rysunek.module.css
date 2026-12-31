@@ -51,6 +51,21 @@
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
+[data-stan='1'] .kontur {
+  stroke: var(--sciskanie);
+}
+[data-stan='2'] .kontur {
+  stroke: var(--rozciaganie);
+  stroke-dasharray: 8 3;
+}
+[data-stan='3'] .kontur {
+  stroke: var(--dane-2);
+  stroke-dasharray: 9 3 2 3;
+}
+[data-stan='4'] .kontur {
+  stroke: var(--tekst-2);
+  stroke-dasharray: 2 3;
+}
 .kolko {
   fill: var(--tlo);
   stroke: var(--dane-3);

@@ -4,15 +4,16 @@ import { losowyUklad } from '../../uklady/testy/losowy-uklad.ts';
 import { HAK, p, policz, PRZEGUB, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.ts';
 import {
   czteryCyfry, dobierzProfile, doCyfr, naprezeniaGrup, odPrzyczyn, profileRodziny, profilZTablic, stopienNiewyznaczalnosci, wedlugPrzyczyn, zProfilami,
-  type NaprezenieGrupy, type ProfilePretow, type RodzinaProfili, type Uczelnia,
+  OZNACZENIA, type NaprezenieGrupy, type ProfilePretow, type RodzinaProfili, type Uczelnia,
 } from '../src/index.ts';
 
-const UCZELNIE: Uczelnia[] = ['poznan', 'wroclaw', 'szczecin'];
+const UCZELNIE = Object.keys(OZNACZENIA) as Uczelnia[];
 
 describe('stopień niewyznaczalności', () => {
-  it('trzy zapisy dają tę samą liczbę, w belce z przegubem i w ramie zamkniętej też', () => {
+  it('każdy zapis daje tę samą liczbę, w belce z przegubem i w ramie zamkniętej też', () => {
     const belka = policz(uklad({ wezly: [w('A', 0, 0, UTWIERDZENIE), w('B', 4, 0, WALEK), w('C', 8, 0, WALEK)], prety: [p('1', 'A', 'B'), p('2', 'B', 'C')] }));
     expect(stopienNiewyznaczalnosci(belka, 'poznan')).toMatchObject({ symbol: 'SSN', wzor: '3u + 2n + p - g - 3', podstawienie: String.raw`3 \cdot 1 + 2 \cdot 0 + 2 - 0 - 3`, wynik: 2 });
+    expect(stopienNiewyznaczalnosci(belka, 'poznanTarcze')).toMatchObject({ symbol: 'SSN', wzor: 'p - 3t', podstawienie: String.raw`5 - 3 \cdot 1`, wynik: 2 });
     expect(stopienNiewyznaczalnosci(belka, 'wroclaw')).toMatchObject({ symbol: 'n_h', podstawienie: String.raw`5 - 3 \cdot 1`, wynik: 2 });
     expect(stopienNiewyznaczalnosci(belka, 'szczecin')).toMatchObject({ symbol: 'n_s', podstawienie: '5 - 0 - 3', wynik: 2 });
     const zPrzegubem = policz(uklad({ wezly: [w('A', 0, 0, UTWIERDZENIE), w('G', 3, 0), w('B', 6, 0, UTWIERDZENIE)], prety: [p('1', 'A', 'G', { koniecDo: HAK }), p('2', 'G', 'B')] }));

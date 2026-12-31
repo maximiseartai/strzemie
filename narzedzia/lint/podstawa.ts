@@ -6,6 +6,8 @@ import { KOMENTARZ } from './reszta.ts';
 
 export const PLIK_DLUGU = 'narzedzia/lint/dlug.json';
 
+export const REGULY_STYLU = 'narzedzia/lint/odstepy.ts';
+
 const ZADANA_PODSTAWA = process.env['DLUG_PODSTAWA'];
 
 interface Podstawa {
@@ -58,5 +60,7 @@ export function podwyzszenia(dlug: Dlug, podstawa: Podstawa): Przekroczenie[] {
 
   const dawneReguly = wlaczoneReguly(git('show', `${podstawa.commit}:${KONFIGURACJA}`) ?? '{}');
 
-  return wyzsze.filter(({ regula }) => dawneReguly.has(regula));
+  const dawneRegulyStylu = git('show', `${podstawa.commit}:${REGULY_STYLU}`) ?? '';
+
+  return wyzsze.filter(({ regula }) => dawneReguly.has(regula) || dawneRegulyStylu.includes(`'${regula}'`));
 }

@@ -4,17 +4,18 @@ import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { czemuBezOceny, maWybraneZbrojenie, oceniaProgram } from '@strzemie/edycja/ocena-pretow';
 import { LICZONA_SPREZYSCIE, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
 import { maPrzykladoweZbrojenie, rygielRamy } from '@strzemie/edycja/rygiel';
+import { dodajSchemat, zObwiednia } from '@strzemie/edycja/schematy';
 import { zeStopaRamy } from '@strzemie/edycja/stopa';
 import { daSieOtworzycSlup, podstawa } from '@strzemie/edycja/slup';
 import {
-  dlugosc, dodajMoment, dodajPret, dodajRozlozone, dodajSchemat, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt,
-  ustawPochodzenie, zCiezarem, zObwiednia, type IdKierunku, type Miejsce, type Punkt, type UkladZId,
+  dlugosc, dodajMoment, dodajPret, dodajRozlozone, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt,
+  ustawPochodzenie, zCiezarem, type IdKierunku, type Miejsce, type Punkt, type UkladZId,
 } from '@strzemie/edycja/uklad';
 import { krokiUkladu, ostrzezenia, policzUklad, ramaWKombinacjach, reakcjaWezla, stanTeraz, zmienUklad, type Policzony, type Pret, type Uklad } from '@strzemie/uklady';
 import { przyjmijUklad } from '../czytnik.ts';
 import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
-import { informacja, liczba, zaokraglij, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
+import { informacja, liczba, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { rachunekBelki } from './belka.ts';
 import { najwiekszeWPretach, silyWPretach } from './sily-ramy.ts';
 import { rachunekSlupa } from './slup.ts';
@@ -113,7 +114,7 @@ export function reakcjeUkladu(u: Uklad, w: Policzony): Liczba[] {
 const daneUkladu = (u: Uklad): PolaJson => ({
   nazwa: u.nazwa, kratownica: jestKratownica(u), ciezarWlasny: u.przypadki.some((p) => p.ciezarWlasny),
   wezly: u.wezly.map((q) => `${q.id} (${q.x}, ${q.y}${q.z === 0 ? '' : `, ${q.z}`})${q.podpora ? ' podparty' : ''}`),
-  prety: u.prety.map((p) => `${p.id}: ${rola(u, p)}, ${zaokraglij(dlugosc(u, p))} m, ${opisPrzekroju(u, p)}`), ...(u.obwiednia && { schematy: u.przypadki.map(opisSchematu) }),
+  prety: u.prety.map((p) => `${p.id}: ${rola(u, p)}, ${wTekscie(dlugosc(u, p))} m, ${opisPrzekroju(u, p)}`), ...(u.obwiednia && { schematy: u.przypadki.map(opisSchematu) }),
 });
 
 function czesciUkladu(u: Uklad): Czesc[] {

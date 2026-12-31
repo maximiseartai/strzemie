@@ -13,6 +13,7 @@ import { postawSile, silyStropu, strop, ustaw, useSily, useStrop } from './stan.
 import css from './kolumna.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const m3 = (v: number): string => `${zapis(v, 1)}\u202fm³`;
 const NAZWA: Record<Rzut['podciagi'], string> = { dlugosc: 'Wzdłuż hali', szerokosc: 'W poprzek hali' };
@@ -120,7 +121,7 @@ function MalyRzut({ r }: { r: Rzut }) {
   const skala = Math.min(120 / r.dlugosc, 62 / r.szerokosc);
   const [w, h] = [r.dlugosc * skala, r.szerokosc * skala];
   const P = (x: number, z: number) => (wzdluz ? [x * skala, z * skala] : [z * skala, h - x * skala]) as [number, number];
-  const linia = (a: [number, number], b: [number, number]) => `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  const linia = (a: [number, number], b: [number, number]) => `M${zKropka(a[0])} ${zKropka(a[1])}L${zKropka(b[0])} ${zKropka(b[1])}`;
   return (
     <svg viewBox={`-3 -3 ${w + 6} ${h + 6}`} aria-hidden>
       <path className={css.zebro} d={s.zebra.map((x) => linia(P(x, 0), P(x, s.Lz))).join('')} />

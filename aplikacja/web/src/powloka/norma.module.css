@@ -1,18 +1,11 @@
 .norma {
   display: grid;
-  gap: var(--o-1);
-  padding: var(--o-2) var(--brzeg) var(--o-4);
+  gap: var(--odstep-rzeczy);
+  padding: var(--odstep-kontrolki) var(--brzeg) var(--odstep-czesci);
 }
 .norma h3 {
-  margin-top: var(--o-3);
+  margin-top: var(--odstep-grupy);
 }
-.wiersz {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--o-2);
-  color: var(--tekst-2);
-}
-.wiersz button {
-  color: var(--tekst);
+.przejscie {
+  margin-inline: calc(-1 * var(--brzeg));
 }

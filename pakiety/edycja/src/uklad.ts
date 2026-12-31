@@ -1,7 +1,8 @@
 import { jestSprezyna } from './wiez.ts';
-import { ID_CIEZARU_WLASNEGO, TABELA_ODDZIALYWAN, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
+import { ID_CIEZARU_WLASNEGO, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
+import { zKlimatem } from '@strzemie/klimat';
 import {
-  katyKierunku, kierunekSily, OGRANICZENIA, wstawWezel, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type PrzypadekUkladu, type Uklad, type Wektor, type Wezel,
+  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
 
 export type Os = 'x' | 'y' | 'z';
@@ -43,7 +44,7 @@ export const SLUP: Przekroj = { ksztalt: 'prostokat', b: 300, h: 300 };
 export const RYGIEL: Przekroj = { ksztalt: 'prostokat', b: 300, h: 500 };
 
 export const pustyUklad = (nazwa = 'Konstrukcja'): Uklad => ({
-  rodzaj: 'uklad', wersja: 1, nazwa, ruchy: [...OGRANICZENIA.plaski], wezly: [], materialy: [], przekroje: [], prety: [], przypadki: [{ id: 'A', nazwa: '', dzialanie: 'A' }], obciazenia: [],
+  rodzaj: 'uklad', wersja: 2, nazwa, ruchy: [...OGRANICZENIA.plaski], wezly: [], materialy: [], przekroje: [], prety: [], przypadki: [{ id: 'A', nazwa: '', dzialanie: 'A' }], obciazenia: [],
 });
 
 export interface UkladZId {
@@ -66,11 +67,11 @@ function zMaterialem(u: Uklad, m: Material): Uklad {
 
 const trescMaterialu = (m: Omit<Material, 'id'>): string => JSON.stringify(Object.entries(m).filter(([k]) => k !== 'id').toSorted());
 
-export function ustawBeton(u: Uklad, idPreta: string, beton: Omit<Extract<Material, { rodzaj: 'beton' }>, 'id'>): Uklad {
+export function ustawBeton(u: Uklad, prety: ReadonlySet<string>, beton: Omit<Extract<Material, { rodzaj: 'beton' }>, 'id'>): Uklad {
   const jest = u.materialy.find((m) => trescMaterialu(m) === trescMaterialu(beton));
   const id = jest?.id ?? nowyId(u.materialy, 'beton-');
 
-  return uporzadkuj({ ...u, materialy: jest ? u.materialy : [...u.materialy, { ...beton, id }], prety: u.prety.map((p) => (p.id === idPreta ? { ...p, material: id } : p)) });
+  return uporzadkuj({ ...u, materialy: jest ? u.materialy : [...u.materialy, { ...beton, id }], prety: u.prety.map((p) => (prety.has(p.id) ? { ...p, material: id } : p)) });
 }
 
 export function nowyId(lista: readonly { id: string }[], przedrostek: string): string {
@@ -160,6 +161,37 @@ function ruchy(u: Pick<Uklad, 'wezly' | 'obciazenia'>): Pick<Uklad, 'ruchy'> {
   return jestPlaska(u) ? { ruchy: [...OGRANICZENIA.plaski] } : jestRusztem(u) ? { ruchy: [...OGRANICZENIA.ruszt] } : {};
 }
 
+type Belka = Extract<ElementUkladu, { rodzaj: 'belka' }>;
+
+export const samRygiel = (u: Uklad, id: string): Uklad => {
+  const ciag = new Set(ciagPreta(u, id));
+  const prety = u.prety.filter((q) => ciag.has(q.id));
+
+  return { ...u, wezly: u.wezly.filter((w) => prety.some((q) => q.od === w.id || q.do === w.id)), prety, obciazenia: [], laczniki: [] };
+};
+
+export const dlugoscCiagu = (u: Uklad, prety: readonly string[]): number => prety.reduce((s, id) => s + dlugosc(u, pret(u, id)), 0);
+
+function belkiNaRyglach(u: Uklad, elementy: readonly ElementUkladu[]): ElementUkladu[] {
+  const pasuje = (e: Belka) => ciagPreta(u, e.prety[0]!).join() === e.prety.join();
+  const belki = elementy.filter((e): e is Belka => e.rodzaj === 'belka');
+
+  if (belki.every(pasuje)) return [...elementy];
+  const wydane = new Set<string>();
+
+  const nowe = [...new Set(ciagiPretow(u).values())].flatMap((ciag): Belka[] => {
+    const wzor = belki.find((e) => e.prety.some((id) => ciag.includes(id)));
+
+    if (!wzor || !jestZelbetowy(u, pret(u, ciag[0]!))) return [];
+    const id = wydane.has(wzor.id) ? nowyId([...elementy, ...[...wydane].map((q) => ({ id: q }))], 'e') : wzor.id;
+    wydane.add(id);
+
+    return [{ ...wzor, id, prety: [...ciag], zbrojenie: skalujZbrojenie(wzor.zbrojenie, dlugoscCiagu(u, ciag) / dlugoscCiagu(u, wzor.prety)) }];
+  });
+
+  return [...elementy.filter((e) => e.rodzaj !== 'belka'), ...nowe];
+}
+
 export function uporzadkuj(u: Uklad): Uklad {
   const uzyte = new Set(u.prety.flatMap((p) => [p.od, p.do]));
   const wezly = u.wezly.filter((w) => uzyte.has(w.id));
@@ -177,16 +209,20 @@ export function uporzadkuj(u: Uklad): Uklad {
 
     if (!p) return false;
 
-    return e.rodzaj === 'slup' ? pasujeDoSlupa(u, e, p) && dalsze.every((q) => q && q.przekroj === p.przekroj && q.material === p.material && q.obrot === p.obrot) : dalsze.length === 0 && jestZelbetowy(u, p);
+    return e.rodzaj === 'slup' ? pasujeDoSlupa(u, e, p) && dalsze.every((q) => q && q.przekroj === p.przekroj && q.material === p.material && q.obrot === p.obrot) : jestZelbetowy(u, p) && dalsze.every((q) => q);
   });
 
   const { ruchy: _, laczniki: __, elementy: ___, ...reszta } = u;
+  const zostajace = new Set(przypadki.map((p) => p.id));
 
-  return nazwijPrety({
+  const czysty = nazwijPrety({
     ...reszta, wezly: przegubyPodpor({ ...u, wezly }), obciazenia, przypadki: przypadki.length > 0 ? przypadki : pustyUklad().przypadki,
     przekroje: u.przekroje.filter((p) => przekroje.has(p.id)), materialy: u.materialy.filter((m) => materialy.has(m.id)),
     ...ruchy({ wezly, obciazenia }), ...(laczniki?.length && { laczniki }), ...(elementy?.length && { elementy }),
+    ...(u.kombinacje && { kombinacje: u.kombinacje.map((k) => ({ ...k, mnozniki: Object.fromEntries(Object.entries(k.mnozniki).filter(([id]) => zostajace.has(id))) })) }),
   });
+
+  return zKlimatem(czysty.elementy ? { ...czysty, elementy: belkiNaRyglach(czysty, czysty.elementy) } : czysty);
 }
 
 export interface Gabaryt {
@@ -223,16 +259,8 @@ export function naPrecie(a: Punkt, b: Punkt, p: Punkt): number | null {
 
 function podziel(u: Uklad, p: Pret, t: number, id: string): Uklad {
   const po = wstawWezel(u, p.id, dlugosc(u, p) * t, id);
-  const dokladnie = { ...po, wezly: po.wezly.map((w) => (w.id === id ? { ...w, ...wMm(w) } : w)) };
 
-  if (!u.elementy?.some((e) => 'prety' in e && e.prety.includes(p.id))) return dokladnie;
-
-  return {
-    ...dokladnie,
-    elementy: po.elementy!.flatMap((e) => (e.rodzaj !== 'belka' || e.prety.length < 2 ? [e] : e.prety.map((q, i) => ({
-      ...e, id: i === 0 ? e.id : nowyId(po.elementy!, 'e'), prety: [q], zbrojenie: skalujZbrojenie(e.zbrojenie, i === 0 ? t : 1 - t),
-    })))),
-  };
+  return { ...po, wezly: po.wezly.map((w) => (w.id === id ? { ...w, ...wMm(w) } : w)) };
 }
 
 export function skalujZbrojenie<T extends { prety: { odX: number; doX: number }[]; strzemiona: { odX: number; doX: number }[] }>(z: T, k: number): T {
@@ -262,6 +290,17 @@ export function wezelW(u: Uklad, gdzie: Punkt): UkladZId {
   return { u: nowy, id };
 }
 
+const naZywychPretach = (u: Uklad, zywe: ReadonlySet<string>) => (e: ElementUkladu): ElementUkladu[] => {
+  if (!('prety' in e) || e.prety.every((id) => zywe.has(id))) return [e];
+  const od = e.prety.findIndex((id) => zywe.has(id));
+
+  if (e.rodzaj !== 'belka' || od < 0) return [];
+  const dokad = e.prety.findIndex((id, i) => i > od && !zywe.has(id));
+  const prety = e.prety.slice(od, dokad < 0 ? undefined : dokad);
+
+  return [{ ...e, prety, zbrojenie: skalujZbrojenie(e.zbrojenie, dlugoscCiagu(u, prety) / dlugoscCiagu(u, e.prety)) }];
+};
+
 function sklej(u: Uklad, z: string, na: string): Uklad {
   const jak = (id: string) => (id === z ? na : id);
   const [stary, cel] = [wezel(u, z), wezel(u, na)];
@@ -283,7 +322,7 @@ function sklej(u: Uklad, z: string, na: string): Uklad {
     wezly: u.wezly.filter((w) => w.id !== z).map((w) => (w.id === na && !cel.podpora && stary.podpora ? { ...w, podpora: stary.podpora } : w)),
     obciazenia: u.obciazenia.flatMap((o): ObciazenieUkladu[] => (!('prety' in o) ? [{ ...o, wezel: jak(o.wezel) }] : o.prety.every((p) => sa.has(p)) ? [o] : czesciObciazenia(u, o).filter((c) => sa.has(c.prety[0]!)))),
     ...(u.laczniki && { laczniki: u.laczniki.map((l) => ({ ...l, a: jak(l.a), b: jak(l.b) })).filter((l) => l.a !== l.b) }),
-    ...(u.elementy && { elementy: u.elementy.filter((e) => !('prety' in e) || e.prety.every((p) => sa.has(p))).map((e) => (e.rodzaj === 'stopa' ? { ...e, wezel: jak(e.wezel) } : e)) }),
+    ...(u.elementy && { elementy: u.elementy.flatMap(naZywychPretach(u, sa)).map((e) => (e.rodzaj === 'stopa' ? { ...e, wezel: jak(e.wezel) } : e)) }),
   };
 }
 
@@ -332,9 +371,10 @@ export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestK
 export function usun(u: Uklad, ids: ReadonlySet<string>): Uklad {
   const prety = u.prety.filter((p) => !ids.has(p.id) && !ids.has(p.od) && !ids.has(p.do));
   const sa = new Set(prety.map((p) => p.id));
+  const bezCzesci = u.obciazenia.flatMap((o) => (ids.has(o.id) ? [o.przypadek] : []));
 
   return uporzadkuj({
-    ...u, prety,
+    ...jakoWlasne(u, new Set(bezCzesci)), prety, ...(u.elementy && { elementy: u.elementy.flatMap(naZywychPretach(u, sa)) }),
     obciazenia: u.obciazenia.flatMap((o) => (ids.has(o.id) ? [] : !('prety' in o) || o.prety.every((p) => sa.has(p)) ? [o] : czesciObciazenia(u, o).filter((c) => sa.has(c.prety[0]!)))),
   });
 }
@@ -374,9 +414,8 @@ export function zWezlami(u: Uklad, polozenia: ReadonlyMap<string, Punkt>): Uklad
     return w.x === p.x && w.y === p.y && w.z === p.z;
   })) return u;
   const nowy: Uklad = { ...u, wezly: u.wezly.map((w) => ({ ...w, ...polozenia.get(w.id) })) };
-  const stosunek = (id: string) => dlugosc(nowy, pret(nowy, id)) / dlugosc(u, pret(u, id));
 
-  return {
+  return zKlimatem({
     ...nowy,
     obciazenia: u.obciazenia.map((o) => {
       if (!('prety' in o) || !('x' in o || 'x1' in o)) return o;
@@ -396,8 +435,8 @@ export function zWezlami(u: Uklad, polozenia: ReadonlyMap<string, Punkt>): Uklad
 
       return 'x1' in o ? { ...o, x1: przenies(o.x1), x2: przenies(o.x2) } : { ...o, x: przenies(o.x) };
     }),
-    ...(u.elementy && { elementy: u.elementy.map((e) => (e.rodzaj === 'belka' ? { ...e, zbrojenie: skalujZbrojenie(e.zbrojenie, stosunek(e.prety[0]!)) } : e)) }),
-  };
+    ...(u.elementy && { elementy: u.elementy.map((e) => (e.rodzaj === 'belka' ? { ...e, zbrojenie: skalujZbrojenie(e.zbrojenie, dlugoscCiagu(nowy, e.prety) / dlugoscCiagu(u, e.prety)) } : e)) }),
+  });
 }
 
 const zPartnerem = (u: Uklad, id: string): string[] => [id, ...(u.laczniki ?? []).flatMap((l) => (l.a === id ? [l.b] : l.b === id ? [l.a] : []))];
@@ -572,7 +611,7 @@ function zPrzegubem(p: Pret, k: Koniec, tak: boolean): Pret {
   return Object.keys(koniec).length > 0 ? { ...reszta, [pole(k)]: koniec } : reszta;
 }
 
-export const przelaczPrzegub = (u: Uklad, id: string, k: Koniec): Uklad => ({ ...u, prety: u.prety.map((p) => (p.id === id && !p.praca ? zPrzegubem(p, k, !maPrzegub(p, k)) : p)) });
+export const przelaczPrzegub = (u: Uklad, id: string, k: Koniec): Uklad => uporzadkuj({ ...u, prety: u.prety.map((p) => (p.id === id && !p.praca ? zPrzegubem(p, k, !maPrzegub(p, k)) : p)) });
 
 export const jestPrzegubem = (u: Uklad, id: string): boolean => {
   const l = wWezle(u, id);
@@ -583,7 +622,7 @@ export const jestPrzegubem = (u: Uklad, id: string): boolean => {
 export function przelaczPrzegubWezla(u: Uklad, id: string): Uklad {
   const tak = !wWezle(u, id).every((p) => maPrzegub(p, p.od === id ? 'od' : 'do'));
 
-  return { ...u, prety: u.prety.map((p) => (p.praca || (p.od !== id && p.do !== id) ? p : zPrzegubem(p, p.od === id ? 'od' : 'do', tak))) };
+  return uporzadkuj({ ...u, prety: u.prety.map((p) => (p.praca || (p.od !== id && p.do !== id) ? p : zPrzegubem(p, p.od === id ? 'od' : 'do', tak))) });
 }
 
 export const jestKratownica = ({ prety }: Uklad): boolean => prety.length > 0 && prety.every((p) => p.praca === 'osiowa');
@@ -637,8 +676,20 @@ export type SilaRamy = Extract<ObciazenieUkladu, { rodzaj: 'silaWezla' | 'sila' 
 
 export const maKierunek = (o: ObciazenieUkladu): o is SilaRamy => o.rodzaj === 'silaWezla' || o.rodzaj === 'sila' || o.rodzaj === 'liniowe';
 
-export const ktoryKierunek = (o: SilaRamy): IdKierunku | null => {
+export function kierunekObciazenia(u: Uklad, o: SilaRamy, idPreta: string | undefined = ('prety' in o ? o.prety[0] : undefined)): Wektor {
   const k = kierunekSily(o);
+
+  if (o.rodzaj === 'silaWezla' || o.wzgledem !== 'preta' || idPreta === undefined) return k;
+  const p = pret(u, idPreta);
+  const { osie } = osiePreta(...konce(u, p), p.obrot);
+  const [x, y, z] = [wiersz(osie, 0), wiersz(osie, 1), wiersz(osie, 2)];
+  const w = (i: 0 | 1 | 2) => k[0] * x[i] + k[1] * y[i] + k[2] * z[i];
+
+  return [w(0), w(1), w(2)];
+}
+
+export const ktoryKierunek = (u: Uklad, o: SilaRamy): IdKierunku | null => {
+  const k = kierunekObciazenia(u, o);
 
   return (Object.keys(KIERUNKI) as IdKierunku[]).find((id) => KIERUNKI[id].every((v, i) => Math.abs(v - k[i]!) < 1e-6)) ?? null;
 };
@@ -658,7 +709,25 @@ export const wartoscObciazenia = (o: ObciazenieUkladu): number => ('P' in o ? o.
 
 export const zWartoscia = <T extends ObciazenieUkladu>(o: T, v: number): T => ('P' in o ? { ...o, P: v } : 'q1' in o ? { ...o, q1: v, q2: v } : 'M' in o ? { ...o, M: v } : o);
 
-export const zmienObciazenie = (u: Uklad, id: string, f: (o: ObciazenieUkladu) => ObciazenieUkladu): Uklad => uporzadkuj({ ...u, obciazenia: u.obciazenia.map((o) => (o.id === id ? f(o) : o)) });
+export function jakoWlasne(u: Uklad, przypadki: ReadonlySet<string | undefined>): Uklad {
+  if (!u.przypadki.some((p) => jestZKlimatu(p) && przypadki.has(p.id))) return u;
+
+  return { ...u, przypadki: u.przypadki.map((p) => {
+    if (!przypadki.has(p.id) || !('zKlimatu' in p)) return p;
+    const { zKlimatu: _, ...wlasny } = p;
+
+    return wlasny;
+  }) };
+}
+
+export function zmienObciazenie(u: Uklad, id: string, f: (o: ObciazenieUkladu) => ObciazenieUkladu): Uklad {
+  const zmieniane = u.obciazenia.find((o) => o.id === id);
+
+  if (!zmieniane) return u;
+  const nowe = f(zmieniane);
+
+  return uporzadkuj({ ...jakoWlasne(u, new Set([zmieniane.przypadek, nowe.przypadek])), obciazenia: u.obciazenia.map((o) => (o === zmieniane ? nowe : o)) });
+}
 
 export const pochyly = (u: Uklad, p: Pret): boolean => {
   const [a, b] = konce(u, p);
@@ -682,10 +751,10 @@ export function zPrzypadkiem(u: Uklad, dzialanie: IdOddzialywania, obustronny = 
   if (jest) return { u, id: jest.id };
   const id = u.przypadki.some((p) => p.id === dzialanie) ? nowyId(u.przypadki, `${dzialanie}-`) : dzialanie;
 
-  return { u: { ...u, przypadki: [...u.przypadki, { id, nazwa: '', dzialanie, ...(obustronny && { obustronny }) }] }, id };
+  return { u: { ...u, przypadki: [...u.przypadki, zRelacja({ id, nazwa: '', ...(obustronny && { obustronny }) }, dzialanie, { dowolnie: true })] }, id };
 }
 
-const naSchemat = (u: Uklad, schemat: string | undefined): UkladZId => (schemat !== undefined && u.przypadki.some((p) => p.id === schemat) ? { u, id: schemat } : zPrzypadkiem(u, 'A'));
+const naSchemat = (u: Uklad, schemat: string | undefined): UkladZId => (schemat !== undefined && u.przypadki.some((p) => p.id === schemat) ? { u: jakoWlasne(u, new Set([schemat])), id: schemat } : zPrzypadkiem(u, 'A'));
 
 export function ustawPochodzenie(u: Uklad, id: string, dzialanie: IdOddzialywania): Uklad {
   const o = u.obciazenia.find((q) => q.id === id)!;
@@ -751,31 +820,14 @@ export function rola(u: Uklad, p: Pret): Rola {
 
 const NAZWA_ROLI: Record<Rola, string> = { slup: 'Słup', rygiel: 'Rygiel', pret: 'Pręt' };
 
+const wezlyRygla = (u: Uklad, p: Pret): string => {
+  const ciag = ciagPreta(u, p.id);
+
+  return ciag.length === 1 ? p.id : `${pret(u, ciag[0]!).od}${pret(u, ciag.at(-1)!).do}`;
+};
+
 export const nazwaPreta = (u: Uklad, p: Pret): string => `${NAZWA_ROLI[rola(u, p)]} ${p.id}`;
 
-export const wPrecie = (u: Uklad, p: Pret): string => `w ${{ slup: 'słupie', rygiel: 'ryglu', pret: 'pręcie' }[rola(u, p)]} ${p.id}`;
+export const nazwaRygla = (u: Uklad, p: Pret): string => `${NAZWA_ROLI[rola(u, p)]} ${wezlyRygla(u, p)}`;
 
-const domyslnieJeden = (d: IdOddzialywania): boolean => ['snieg', 'wiatr'].includes(TABELA_ODDZIALYWAN[d].grupa);
-
-export function zObwiednia(u: Uklad): Uklad {
-  if (u.obwiednia) return u;
-
-  return { ...u, obwiednia: { przechyl: 'norma' }, przypadki: u.przypadki.map((p) => (p.grupa === undefined && domyslnieJeden(p.dzialanie) ? { ...p, grupa: p.dzialanie } : p)) };
-}
-
-export function zRelacja({ przypadki }: Pick<Uklad, 'przypadki'>, p: PrzypadekUkladu): PrzypadekUkladu {
-  const { grupa: _, ...bezGrupy } = p;
-
-  if (p.dzialanie === 'G') return bezGrupy;
-  const brat = przypadki.find((q) => q.dzialanie === p.dzialanie && q.id !== p.id);
-  const jedenNaraz = brat ? brat.grupa !== undefined : domyslnieJeden(p.dzialanie);
-
-  return jedenNaraz ? { ...bezGrupy, grupa: brat?.grupa ?? p.dzialanie } : bezGrupy;
-}
-
-export function dodajSchemat(u0: Uklad, dzialanie: IdOddzialywania): UkladZId {
-  const u = zObwiednia(u0);
-  const id = nowyId(u.przypadki, `${dzialanie}-`);
-
-  return { u: { ...u, przypadki: [...u.przypadki, zRelacja(u, { id, nazwa: '', dzialanie })] }, id };
-}
+export const wPrecie = (u: Uklad, p: Pret): string => `w ${{ slup: 'słupie', rygiel: 'ryglu', pret: 'pręcie' }[rola(u, p)]} ${wezlyRygla(u, p)}`;

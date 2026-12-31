@@ -7,7 +7,7 @@
  */
 import type { ComponentType } from 'react';
 import { create } from 'zustand';
-import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy } from '@strzemie/silnik';
+import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
 import type { GrupaDanych } from './widok.ts';
@@ -49,6 +49,7 @@ export interface OtwartyPret {
   bezObciazen?: readonly RodzajObciazenia[];
   /** Pręty na zginanie płyty w poprzek tej belki podaje płyta ze stropu, więc nie wpisuje się ich ręcznie. */
   zPretamiPlyty?: boolean;
+  szerokoscPlyty?: () => number;
   /** Czy zbrojenie jest jeszcze przykładowe, bo nikt go nie wybrał. */
   przyklad(belka: Projekt): boolean;
 }
@@ -68,6 +69,8 @@ export interface ZeStropu {
   uwaga: string;
   /** Otwiera stopę, na której stoi ten słup. null = nie stoi na żadnej. */
   naStope: (() => void) | null;
+  rygielNadSlupem?: () => RygielPrzySlupie | null;
+  slupNaStopie?: () => SlupNaStopie | null;
   /** Nikt nie wybrał jeszcze prętów, więc widać te na początek. */
   przyklad(uklad: Uklad): boolean;
   /** Wpisuje zmieniony układ do stropu i oddaje go z siłami po tej zmianie. Ten sam układ = siły zostały. */
@@ -185,8 +188,10 @@ export const pokazSlup = (slup: string | null): void => useUklad.setState({ slup
 export function stopaNaEkranie({ uklad, pret, slup, stopa }: Pick<StanUkladu, 'uklad' | 'pret' | 'slup' | 'stopa'>): string | null {
   if (!uklad?.elementy || pret || slup !== null) return null;
   const stopy = uklad.elementy.flatMap((e) => (e.rodzaj === 'stopa' ? [e] : []));
-  return (uklad.prety.length === 1 && !uklad.obwiednia ? stopy[0] : stopy.find((e) => e.wezel === stopa))?.id ?? null;
+  return (jestSamaStopa(uklad) ? stopy[0] : stopy.find((e) => e.wezel === stopa))?.id ?? null;
 }
+
+export const jestSamaStopa = ({ prety, obwiednia, elementy }: Pick<Uklad, 'prety' | 'obwiednia' | 'elementy'>): boolean => prety.length === 1 && !obwiednia && elementy?.some((e) => e.rodzaj === 'stopa') === true;
 export const pokazStope = (stopa: string | null): void => useUklad.setState({ stopa, slup: null, gest: null });
 
 export function otworzPret(pret: OtwartyPret): void {

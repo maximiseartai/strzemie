@@ -2,25 +2,23 @@
  * Co i gdzie stoi na rysunku: wymiary, obciążenia, podpory i ich podpisy, w pikselach. Z jednego rozmieszczenia korzysta rysunek, chwytanie
  * i kadr, więc podpis nigdy nie jest ucięty, a trafia się w to, co widać.
  */
-import { kierunekSily, osiePreta, wiersz, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
-import { zapis } from '../format.ts';
+import { osiePreta, wiersz, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
 import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { kadrCalosci, type Okno } from '../kamera/prawo.ts';
 import { kameraKadru, PUSTA_KARTKA, rownolegle, zPodpisami, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
 import { katyKamery, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from '../kamera/rzut.ts';
-import { czesciObciazenia, gabaryt, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from '@strzemie/edycja/uklad';
+import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from '@strzemie/edycja/uklad';
 import { jestSciana, katZnaku, wiezyZnaku } from '@strzemie/edycja/podpory';
+import { zapisKrotko as bezZer } from '@strzemie/silnik/zapis';
 
-/** Liczba bez zbędnych zer: 4, a nie 4,00. */
-export function bezZer(v: number, miejsca = 2): string {
-  const tekst = zapis(v, miejsca);
-  return tekst.includes(',') ? tekst.replace(/,?0+$/, '') : tekst;
-}
+export { bezZer };
 
 export type Kotwica = 'start' | 'middle' | 'end';
+
 export type CelPodpisu = { co: 'wymiar'; os: Os; odcinek: number; wartosc: number } | { co: 'wartosc'; id: string };
+
 export interface Podpis {
   klucz: string;
   x: number;
@@ -34,6 +32,7 @@ export interface Podpis {
 }
 
 type Odcinek = readonly [number, number, number, number];
+
 export interface RysunekObciazenia {
   id: string;
   grube: Odcinek[];
@@ -42,11 +41,13 @@ export interface RysunekObciazenia {
   groty: string;
   luki: string;
 }
+
 export interface RysunekPodpory {
   wezel: string;
   transform: string;
   znak: Znak;
 }
+
 export interface Rozmieszczenie {
   wezly: ReadonlyMap<string, Px>;
   wymiary: { linie: Odcinek[]; kreski: Odcinek[] };
@@ -58,14 +59,16 @@ export interface Rozmieszczenie {
 function podpis(klucz: string, x: number, y: number, tekst: string, kotwica: Kotwica, cel: CelPodpisu): Podpis {
   const szer = szerokoscTekstu(tekst, PISMO);
   const x0 = kotwica === 'middle' ? x - szer / 2 : kotwica === 'start' ? x : x - szer;
+
   return { klucz, x, y, tekst, kotwica, cel, pole: { x0: x0 - 6, x1: x0 + szer + 6, y0: y - 16, y1: y + 8 } };
 }
 
-export function rozmiesc(u: Uklad, k: Kamera, telefon: boolean): Rozmieszczenie {
+export function rozmiesc(u: Uklad, k: Kamera, telefon: boolean, zJednostkami = true): Rozmieszczenie {
   const E = rzut(k);
   const wezly = new Map(u.wezly.map((w) => [w.id, E(w)]));
-  const sily = obciazenia(u, k, E, wezly);
+  const sily = obciazenia(u, k, E, wezly, zJednostkami);
   const wym = wymiary(u, k, E, telefon, sily.zLewej);
+
   return { wezly, wymiary: wym, obciazenia: sily.rysunki, podpory: podpory(u, k, wezly, telefon), podpisy: [...wym.podpisy, ...sily.podpisy] };
 }
 
@@ -73,9 +76,11 @@ export function rozmiesc(u: Uklad, k: Kamera, telefon: boolean): Rozmieszczenie 
 
 /** Rozmiar znaku podpory. */
 const skalaZnaku = (telefon: boolean): number => (telefon ? 1.15 : 1.35);
+
 /** Znak wokół punktu (0, 0): ściana stoi na końcu pręta, który idzie w prawo, a pozostałe leżą pod nim. */
 export function znakWokolZera(rodzaj: Parameters<typeof znakPodpory>[0]): Znak {
   const sciana = jestSciana(rodzaj.wiezy);
+
   return znakPodpory(rodzaj, { x: 0, yGora: sciana ? -5 : 0, yDol: sciana ? 5 : 0, strona: sciana ? -1 : 0 });
 }
 
@@ -83,10 +88,12 @@ function podpory(u: Uklad, k: Kamera, wezly: ReadonlyMap<string, Px>, telefon: b
   // Znak leży w płaszczyźnie ramy, więc przy patrzeniu z ukosa pochyla się razem z nią, jak na rysunku w skrypcie.
   const { prawo, gora } = osieKamery(k);
   const f = (v: number) => Math.round(v * 1e4) / 1e4;
+
   return u.wezly.flatMap((w) => {
     if (!w.podpora) return [];
     const [x, y] = wezly.get(w.id)!;
     const plaszczyzna = zUkosa(k) ? `matrix(${f(prawo.x)} ${f(-gora.x)} ${f(-prawo.y)} ${f(gora.y)} ${f(x)} ${f(y)})` : `translate(${f(x)} ${f(y)})`;
+
     return [{ wezel: w.id, transform: `${plaszczyzna} rotate(${f(-katZnaku(u, w.id, w.podpora))}) scale(${skalaZnaku(telefon)})`, znak: znakWokolZera({ wiezy: wiezyZnaku(w.podpora) }) }];
   });
 }
@@ -94,7 +101,13 @@ function podpory(u: Uklad, k: Kamera, wezly: ReadonlyMap<string, Px>, telefon: b
 // ---------------------------------------------------------------- obciążenia
 
 const DLUGOSC_SILY = 46;
+
 const WYSOKOSC_PASMA = 26;
+
+const NAJNIZSZE_PASMO = 0.45;
+
+const STYK_M = 1e-3;
+
 /** Obciążenia tego samego pręta stoją jedno nad drugim. */
 const RZAD = 30;
 
@@ -103,51 +116,100 @@ function doBrzegu(u: Uklad, p: Pret, d: Punkt, naMetr: number): number {
   const s = u.przekroje.find((q) => q.id === p.przekroj)!;
   const { h, b } = gabaryt(s);
   const { osie } = osiePreta(...konce(u, p), p.obrot);
-  const na = (i: 1 | 2) => { const o = wiersz(osie, i); return Math.abs(o[0] * d.x + o[1] * d.y + o[2] * d.z); };
+
+  const na = (i: 1 | 2) => {
+    const o = wiersz(osie, i);
+
+    return Math.abs(o[0] * d.x + o[1] * d.y + o[2] * d.z);
+  };
+
   return ((na(1) > 0.7 ? h : na(2) > 0.7 ? b : 0) / 2000) * naMetr;
 }
 
 const JEDNOSTKA: Partial<Record<ObciazenieUkladu['rodzaj'], string>> = { sila: 'kN', silaWezla: 'kN', liniowe: 'kN/m', moment: 'kNm', momentWezla: 'kNm', skrecajacy: 'kNm', skrecajace_liniowe: 'kNm/m' };
+
 export const jednostkaObciazenia = (o: ObciazenieUkladu): string => JEDNOSTKA[o.rodzaj] ?? '';
 
-function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>): { rysunki: RysunekObciazenia[]; podpisy: Podpis[]; zLewej: number } {
+interface KierunekNaEkranie {
+  d: Punkt;
+  dl: number;
+  e: Px;
+}
+
+function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>, zJednostkami: boolean): { rysunki: RysunekObciazenia[]; podpisy: Podpis[]; zLewej: number } {
   const podpisy: Podpis[] = [];
   const rzedy = new Map<string, number>();
+  const zajete = new Map<string, (readonly [number, number])[][]>();
+
+  const wolnyRzad = (klucz: string, x1: number, x2: number): number => {
+    const pietra = zajete.get(klucz) ?? [];
+    zajete.set(klucz, pietra);
+    const nr = pietra.findIndex((odcinki) => odcinki.every(([a, b]) => x2 <= a + STYK_M || x1 >= b - STYK_M));
+
+    if (nr >= 0) {
+      pietra[nr]!.push([x1, x2]);
+
+      return nr;
+    }
+
+    pietra.push([[x1, x2]]);
+
+    return pietra.length - 1;
+  };
+
   /** Najdalej w lewo, żeby wymiar w górę stanął za strzałkami. */
   let zLewej = Infinity;
   const opisane = new Set<string>();
+  const ssace = new Set(u.przypadki.filter((p) => p.dzialanie === 'wiatr').map((p) => p.id));
+  const najwiekszeWSchemacie = new Map<string, number>();
+
+  for (const o of u.obciazenia) if (o.rodzaj === 'liniowe') najwiekszeWSchemacie.set(o.przypadek, Math.max(najwiekszeWSchemacie.get(o.przypadek) ?? 1e-9, Math.abs(o.q1), Math.abs(o.q2)));
+
   const rysunki = u.obciazenia.flatMap((o): RysunekObciazenia[] => {
     const r: RysunekObciazenia = { id: o.id, grube: [], cienkie: [], pasma: [], groty: '', luki: '' };
     const v = wartoscObciazenia(o);
+
     const opis = (x: number, y: number, kotwica: Kotwica) => {
-      const q = podpis(o.id, x, y, `${bezZer(Math.abs(v))}\u202f${jednostkaObciazenia(o)}`, kotwica, { co: 'wartosc', id: o.id });
+      const q = podpis(o.id, x, y, zJednostkami ? `${bezZer(Math.abs(v))}\u202f${jednostkaObciazenia(o)}` : bezZer(Math.abs(v)), kotwica, { co: 'wartosc', id: o.id });
       zLewej = Math.min(zLewej, q.pole.x0);
       podpisy.push(q);
     };
+
     if (o.rodzaj === 'momentWezla' || o.rodzaj === 'moment') {
       const [x, y] = o.rodzaj === 'momentWezla' ? wezly.get(o.wezel)! : E(miejsceNaPrecie(u, o));
       const [z, R] = [v >= 0 ? 1 : -1, 18];
       r.luki = `M${n(x - z * R)} ${n(y + 4)}A${R} ${R} 0 1 ${z > 0 ? 1 : 0} ${n(x + z * R)} ${n(y + 4)}`;
       r.groty = grot(x + z * R, y + 10, 0, 1, 9);
       opis(x, y - 26, 'middle');
+
       return [r];
     }
+
     if (o.rodzaj !== 'sila' && o.rodzaj !== 'silaWezla' && o.rodzaj !== 'liniowe') return [];
-    const kier = kierunekSily(o);
-    const d: Punkt = { x: kier[0] * Math.sign(v || 1), y: kier[1] * Math.sign(v || 1), z: kier[2] * Math.sign(v || 1) };
-    const [ex, ey] = rzutKierunku(k, d);
-    const dl = Math.hypot(ex, ey);
-    // Siłę, która idzie prosto w oczy, widać dopiero po obrocie.
-    const e: Px = dl < 1e-6 ? [0, 0] : [ex / dl, ey / dl];
+
+    const naEkranie = (idPreta?: string): KierunekNaEkranie => {
+      const kier = kierunekObciazenia(u, o, idPreta);
+      const d: Punkt = { x: kier[0] * Math.sign(v || 1), y: kier[1] * Math.sign(v || 1), z: kier[2] * Math.sign(v || 1) };
+      const [ex, ey] = rzutKierunku(k, d);
+      const dl = Math.hypot(ex, ey);
+
+      // Siłę, która idzie prosto w oczy, widać dopiero po obrocie.
+      return { d, dl, e: dl < 1e-6 ? [0, 0] : [ex / dl, ey / dl] };
+    };
+
     if (o.rodzaj !== 'liniowe') {
+      const { d, dl, e } = naEkranie();
       const strzalka = DLUGOSC_SILY * Math.max(dl / k.s, 0.35);
       const [pod, prety] = o.rodzaj === 'silaWezla' ? [wezly.get(o.wezel)!, wWezle(u, o.wezel)] : [E(miejsceNaPrecie(u, o)), u.prety.filter((p) => o.prety.includes(p.id))];
+
       // Siła, która ciągnie od konstrukcji, stoi po zewnętrznej stronie: inaczej leżałaby na pręcie i zasłaniała go.
       const odKonstrukcji = o.rodzaj === 'silaWezla' && dl > 1e-6 && prety.some((p) => {
         const c = wezly.get(p.od === o.wezel ? p.do : p.od)!;
         const [wx, wy] = [c[0] - pod[0], c[1] - pod[1]];
+
         return (-wx * e[0] - wy * e[1]) / (Math.hypot(wx, wy) || 1) > 0.95;
       });
+
       const brzeg = Math.max(0, ...prety.map((p) => doBrzegu(u, p, d, dl)));
       const klucz = `${o.rodzaj === 'silaWezla' ? o.wezel : n(pod[0])}:${n(e[0])},${n(e[1])}`;
       const rzad = rzedy.get(klucz) ?? 0;
@@ -159,41 +221,61 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
       const poziomo = Math.abs(e[0]) > Math.abs(e[1]);
       const [gx, gy] = odKonstrukcji ? koniec : ogon;
       const zwrot = odKonstrukcji ? -1 : 1;
+
       if (poziomo) opis(gx - zwrot * Math.sign(e[0]) * 6, gy + 4, zwrot * e[0] > 0 ? 'end' : 'start');
       else opis(gx, gy + (zwrot * e[1] > 0 ? -7 : 17), 'middle');
+
       return [r];
     }
-    const najwieksza = Math.max(Math.abs(o.q1), Math.abs(o.q2), 1e-9);
-    const h = WYSOKOSC_PASMA * Math.max(dl / k.s, 0.4);
+
+    const swoja = Math.max(Math.abs(o.q1), Math.abs(o.q2), 1e-9);
+    const wSchemacie = Math.max(NAJNIZSZE_PASMO, swoja / najwiekszeWSchemacie.get(o.przypadek)!);
     const czesci = czesciObciazenia(u, o).filter((c) => c.rodzaj === 'liniowe');
     let naSrodku: Px | null = null;
+    let ostatni: Px = [0, 0];
+
     for (const [i, c] of czesci.entries()) {
       const p = u.prety.find((q) => q.id === c.prety[0])!;
+      const { d, dl, e } = naEkranie(p.id);
+      const odrywa = ssace.has(o.przypadek) && ciagnieNaZewnatrz(u, p, d);
+      const pelna = WYSOKOSC_PASMA * Math.max(dl / k.s, 0.4);
+      const h = pelna * wSchemacie;
+      ostatni = e;
       const klucz = `${p.id}:${n(e[0])},${n(e[1])}`;
-      const rzad = rzedy.get(klucz) ?? 0;
-      rzedy.set(klucz, rzad + 1);
+      const rzad = wolnyRzad(klucz, c.x1, c.x2);
       const [A, B] = konce(u, p);
       const L = Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z);
-      const odsun = doBrzegu(u, p, d, dl) + 2 + rzad * RZAD * (h / WYSOKOSC_PASMA);
-      const stopa = (x: number): Px => { const [px, py] = E(miedzy(A, B, x / L)); return [px - e[0] * odsun, py - e[1] * odsun]; };
-      const [a, b] = [stopa(c.x1), stopa(c.x2)];
-      const [ha, hb] = [(h * Math.abs(c.q1)) / najwieksza, (h * Math.abs(c.q2)) / najwieksza];
-      const [ga, gb]: [Px, Px] = [[a[0] - e[0] * ha, a[1] - e[1] * ha], [b[0] - e[0] * hb, b[1] - e[1] * hb]];
+      const odsun = doBrzegu(u, p, d, dl) + 2 + rzad * RZAD * (pelna / WYSOKOSC_PASMA);
+
+      const stopa = (x: number): Px => {
+        const [px, py] = E(miedzy(A, B, x / L));
+
+        return odrywa ? [px + e[0] * odsun, py + e[1] * odsun] : [px - e[0] * odsun, py - e[1] * odsun];
+      };
+
+      const [stopaA, stopaB] = [stopa(c.x1), stopa(c.x2)];
+      const [ha, hb] = [(h * Math.abs(c.q1)) / swoja, (h * Math.abs(c.q2)) / swoja];
+      const [a, b]: [Px, Px] = odrywa ? [[stopaA[0] + e[0] * ha, stopaA[1] + e[1] * ha], [stopaB[0] + e[0] * hb, stopaB[1] + e[1] * hb]] : [stopaA, stopaB];
+      const [ga, gb]: [Px, Px] = odrywa ? [stopaA, stopaB] : [[a[0] - e[0] * ha, a[1] - e[1] * ha], [b[0] - e[0] * hb, b[1] - e[1] * hb]];
       // Obciążenie wzdłuż pręta nie ma pasma, tylko strzałki jedna za drugą.
       const pasmo = Math.abs((b[0] - a[0]) * e[1] - (b[1] - a[1]) * e[0]) > 20;
       const dlugosc = Math.hypot(b[0] - a[0], b[1] - a[1]);
+
       if (pasmo) {
         r.pasma.push(`M${[a, ga, gb, b].map((q) => `${n(q[0])} ${n(q[1])}`).join('L')}Z`);
         r.cienkie.push([ga[0], ga[1], gb[0], gb[1]]);
         const ile = Math.max(Math.round(dlugosc / 24), 1);
+
         for (let j = 0; j <= ile; j++) {
           const [x, y, wys] = [a[0] + ((b[0] - a[0]) * j) / ile, a[1] + ((b[1] - a[1]) * j) / ile, ha + ((hb - ha) * j) / ile];
+
           if (wys < 8) continue;
           r.cienkie.push([x - e[0] * wys, y - e[1] * wys, x - e[0] * 5, y - e[1] * 5]);
           r.groty += grot(x, y, e[0], e[1], 7);
         }
       } else {
         const ile = Math.max(Math.round(dlugosc / 40), 1);
+
         for (let j = 0; j < ile; j++) {
           const [x, y] = [a[0] + ((b[0] - a[0]) * (j + 0.5)) / ile, a[1] + ((b[1] - a[1]) * (j + 0.5)) / ile];
           const obok = 14;
@@ -202,27 +284,57 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
           r.groty += grot(ox + e[0] * 12, oy + e[1] * 12, e[0], e[1], 7);
         }
       }
-      if (i === Math.floor(czesci.length / 2)) naSrodku = [(ga[0] + gb[0]) / 2 - e[0] * 8, (ga[1] + gb[1]) / 2 - e[1] * 8];
+
+      if (i === Math.floor(czesci.length / 2)) naSrodku = odrywa ? [(a[0] + b[0]) / 2 + e[0] * 8, (a[1] + b[1]) / 2 + e[1] * 8] : [(ga[0] + gb[0]) / 2 - e[0] * 8, (ga[1] + gb[1]) / 2 - e[1] * 8];
+
+      if (odrywa) ostatni = [-e[0], -e[1]];
     }
+
+    const e = ostatni;
+
     // Ta sama wartość na sąsiednim pręcie jest już podpisana.
-    const klucz = o.prety.flatMap((id) => { const p = u.prety.find((q) => q.id === id)!; return [p.od, p.do]; }).map((w) => `${w}:${o.q1}:${o.q2}:${n(e[0])},${n(e[1])}`);
+    const klucz = o.prety.flatMap((id) => {
+      const p = u.prety.find((q) => q.id === id)!;
+
+      return [p.od, p.do];
+    }).map((w) => `${w}:${o.q1}:${o.q2}:${n(e[0])},${n(e[1])}`);
+
     const juz = klucz.some((q) => opisane.has(q));
     klucz.forEach((q) => opisane.add(q));
+
     if (naSrodku && !juz) {
       const [x, y] = naSrodku;
+
       if (Math.abs(e[0]) > 0.7) opis(x, y + 4, e[0] > 0 ? 'end' : 'start');
       else opis(x, y + (e[1] < 0 ? 12 : 0), 'middle');
     }
+
     return [r];
   });
+
   return { rysunki, podpisy, zLewej };
 }
+
 const n = (v: number): number => Math.round(v * 10) / 10 + 0;
+
+function ciagnieNaZewnatrz(u: Uklad, p: Pret, d: Punkt): boolean {
+  const srodek = (os: Os): number => {
+    const l = linie(u, os);
+
+    return (l[0]! + l.at(-1)!) / 2;
+  };
+
+  const [a, b] = konce(u, p);
+  const m = miedzy(a, b, 0.5);
+
+  return jestPionowy(a, b) ? d.x * (m.x - srodek('x')) > 0 : d.y > 0;
+}
 
 export function miejsceNaPrecie(u: Uklad, o: Extract<ObciazenieUkladu, { prety: string[]; x: number }>): Punkt {
   const [c] = czesciObciazenia(u, o);
   const p = u.prety.find((q) => q.id === c!.prety[0])!;
   const [a, b] = konce(u, p);
+
   return miedzy(a, b, 'x' in c! ? c.x / Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) : 0.5);
 }
 
@@ -230,13 +342,16 @@ export function miejsceNaPrecie(u: Uklad, o: Extract<ObciazenieUkladu, { prety: 
 
 function wymiary(u: Uklad, k: Kamera, E: Rzut, telefon: boolean, zLewej: number): { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } {
   const wynik: { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } = { linie: [], kreski: [], podpisy: [] };
+
   if (u.prety.length === 0) return wynik;
   const l = { x: linie(u, 'x'), y: linie(u, 'y'), z: linie(u, 'z') };
   const { prawo, gora } = osieKamery(k);
   const ukosem = zUkosa(k);
   const poza = telefon ? 34 : 46;
+
   for (const os of OSIE) {
     const q = l[os];
+
     // Oś, która idzie prosto w oczy, nie ma na ekranie długości.
     if (q.length < 2 || Math.hypot(prawo[os], gora[os]) < 0.12) continue;
     const przed = ukosem ? 0.9 : 0;
@@ -244,9 +359,17 @@ function wymiary(u: Uklad, k: Kamera, E: Rzut, telefon: boolean, zLewej: number)
     // Linia stoi poza konstrukcją i poza strzałkami, po tej stronie, po której jest wolne miejsce.
     const pionowa = Math.abs(gora[os]) > 0.9;
     const lewo = pionowa ? Math.min(E({ ...baza, [os]: q[0]! })[0] - poza - 8, zLewej - 12) : 0;
-    const punkty = q.map((v): Px => { const [x, y] = E({ ...baza, [os]: v }); return pionowa ? [lewo, y] : [x + (os === 'z' ? 14 : 0), y + poza]; });
+
+    const punkty = q.map((v): Px => {
+      const [x, y] = E({ ...baza, [os]: v });
+
+      return pionowa ? [lewo, y] : [x + (os === 'z' ? 14 : 0), y + poza];
+    });
+
     wynik.linie.push([...punkty[0]!, ...punkty.at(-1)!]);
+
     for (const [x, y] of punkty) wynik.kreski.push([x - 4, y + 4, x + 4, y - 4]);
+
     for (let i = 0; i + 1 < q.length; i++) {
       const [a, b] = [punkty[i]!, punkty[i + 1]!];
       const wartosc = q[i + 1]! - q[i]!;
@@ -260,13 +383,16 @@ function wymiary(u: Uklad, k: Kamera, E: Rzut, telefon: boolean, zLewej: number)
       wynik.podpisy.push(mala ? { ...s, ukryty: true } : s);
     }
   }
+
   return wynik;
 }
 
 // ---------------------------------------------------------------- kadr
 
 const LUZ = { duzy: 40, telefon: 12 } as const;
+
 const NACIAGNIECIE = { duzy: 20, telefon: 10 } as const;
+
 /** Pojedynczy krótki pręt nie wypełnia całego okna, px na metr. */
 const NAJBLIZEJ = 100;
 const NAJMNIEJSZY_WYCINEK_M = 1.2;
@@ -275,9 +401,10 @@ export interface SposobRysowania {
   telefon: boolean;
   nalozone: number;
   zWymiarami: boolean;
+  zJednostkami?: boolean;
 }
 
-export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami }: SposobRysowania): OgladaneRownolegle {
+export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true }: SposobRysowania): OgladaneRownolegle {
   if (u.wezly.length === 0) return PUSTA_KARTKA;
   const ekran = telefon ? 'telefon' : 'duzy';
   const luz = LUZ[ekran];
@@ -286,7 +413,7 @@ export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami }: Sposo
     marginesy: { lewo: luz, prawo: luz, gora: luz, dol: luz }, naciagniecie: NACIAGNIECIE[ekran], najwiecejPxNaMetr: NAJBLIZEJ, najmniejszyWycinek: NAJMNIEJSZY_WYCINEK_M,
   });
   return zPodpisami(rzecz, (k) => {
-    const { wezly: w, ...o } = obrysRysunku(u, k, telefon, nalozone, zWymiarami);
+    const { wezly: w, ...o } = obrysRysunku(u, k, telefon, nalozone, zWymiarami, zJednostkami);
     return { lewo: w.x0 - o.x0, prawo: o.x1 - w.x1, gora: w.y0 - o.y0, dol: o.y1 - w.y1 };
   });
 }
@@ -297,15 +424,23 @@ export function kadruj(u: Uklad, okno: Pick<Okno, 'szer' | 'wys'>, strona: Pick<
 }
 
 interface Obrys { x0: number; x1: number; y0: number; y1: number }
+
 /** Prostokąt, w którym mieści się wszystko, co widać. @param nalozone miejsce na wykresy po obu stronach prętów, px */
-export function obrysRysunku(u: Uklad, k: Kamera, telefon: boolean, nalozone = 0, zWymiarami = true): Obrys & { wezly: Obrys } {
-  const cale = rozmiesc(u, k, telefon);
+export function obrysRysunku(u: Uklad, k: Kamera, telefon: boolean, nalozone = 0, zWymiarami = true, zJednostkami = true): Obrys & { wezly: Obrys } {
+  const cale = rozmiesc(u, k, telefon, zJednostkami);
   const r = zWymiarami ? cale : { ...cale, podpisy: cale.podpisy.filter((p) => p.cel.co !== 'wymiar'), wymiary: { linie: [], kreski: [] } };
   const wokol = (punkty: Px[]): Obrys => ({ x0: Math.min(...punkty.map((p) => p[0])), x1: Math.max(...punkty.map((p) => p[0])), y0: Math.min(...punkty.map((p) => p[1])), y1: Math.max(...punkty.map((p) => p[1])) });
   const W = [...r.wezly.values()];
   const wezly = wokol(W);
   const gruby = Math.max(14, nalozone, ...u.przekroje.map((s) => (gabaryt(s).h / 2000) * k.s));
-  const podporowe = r.podpory.flatMap(({ wezel: id }): Px[] => { const [x, y] = r.wezly.get(id)!; const z = 26 * skalaZnaku(telefon) * 0.8; return [[x - z, y - z], [x + z, y + z]]; });
+
+  const podporowe = r.podpory.flatMap(({ wezel: id }): Px[] => {
+    const [x, y] = r.wezly.get(id)!;
+    const z = 26 * skalaZnaku(telefon) * 0.8;
+
+    return [[x - z, y - z], [x + z, y + z]];
+  });
+
   return {
     wezly, ...wokol([
       ...W.flatMap(([x, y]): Px[] => [[x - gruby, y - gruby], [x + gruby, y + gruby]]), ...podporowe,

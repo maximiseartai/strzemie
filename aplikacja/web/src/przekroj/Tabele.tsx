@@ -7,6 +7,7 @@ import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
 import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import type { KluczSily, SilaZNosnoscia, Wiersz } from './odczyt.ts';
 import css from './przekroj.module.css';
+import { Odnosnik } from '../ui/przejscia.tsx';
 
 /** Nagłówek kolumny z wartościami oglądanego stanu. W stanie obliczeniowym kolumny nie ma, bo powtarzałaby E_d. */
 const KOLUMNA_STANU: Record<IdStanu, string | null> = {
@@ -201,9 +202,9 @@ function WierszZbrojenia({ nazwa, oznaczenie, sigma, fy, sila, stan, wskazany, z
       onClick={onZaznacz}
     >
       <th scope="row">
-        <button type="button" className={css.wybierz} aria-pressed={zaznaczony} onFocus={() => onWskaz?.(true)} onBlur={() => onWskaz?.(false)}>
+        <Odnosnik aria-pressed={zaznaczony} onFocus={() => onWskaz?.(true)} onBlur={() => onWskaz?.(false)}>
           {nazwa} <span className={css.cichy}>{oznaczenie}</span>
-        </button>
+        </Odnosnik>
       </th>
       <td>{liczba(sigma, 'sigmaStali')}</td>
       <td className={css.udzial}>

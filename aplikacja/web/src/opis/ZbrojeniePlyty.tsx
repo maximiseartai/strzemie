@@ -1,4 +1,4 @@
-import { oparcieWPlycie } from '@strzemie/silnik';
+import { oparcieWPlycie, spisPlyty } from '@strzemie/silnik';
 import type { Plyta, PozycjaPlyty, RolaPreta, WykazPlyty } from '@strzemie/silnik';
 import { liczba, zapis } from '../format.ts';
 import notka from '../notka/notka.module.css';
@@ -17,7 +17,7 @@ const OD_KRAWEDZI = 6;
 const RZAD = 34;
 const RAMIE = 10;
 
-const opisPreta = (p: PozycjaPlyty): string => `⌀${liczba(p.srednica, 'wymiar')} co ${liczba(p.rozstaw, 'wymiar')}`;
+const opisPreta = (p: Pick<PozycjaPlyty, 'srednica' | 'rozstaw'>): string => `⌀${liczba(p.srednica, 'wymiar')} co ${liczba(p.rozstaw, 'wymiar')}`;
 const NAZWA: Record<RolaPreta, string> = { dolny: 'dolne', gorny: 'górne', rozdzielczyDolny: 'rozdzielcze dolne', rozdzielczyGorny: 'rozdzielcze górne' };
 
 function Numer({ p, x, y }: { p: PozycjaPlyty; x: number; y: number }) {
@@ -46,7 +46,7 @@ export function RysunekZbrojeniaPlyty({ plyta, wykaz, szerokosc }: { plyta: Plyt
   const miejsce: Record<RolaPreta, { x: number; y: number }> = {
     gorny: { x: x(L * 0.18), y: GORA - 18 }, rozdzielczyGorny: { x: x(L * 0.52), y: GORA - 18 }, dolny: { x: x((osie[0]!.x + osie[1]!.x) / 2), y: yDol + POD_ZEBRAMI }, rozdzielczyDolny: { x: x((osie.at(-2)!.x + osie.at(-1)!.x) / 2), y: yDol + POD_ZEBRAMI },
   };
-  const podpisane = [...Map.groupBy(wykaz.pozycje, (p) => p.rola).values()].map((lista) => {
+  const podpisane = [...Map.groupBy(new Map(wykaz.pozycje.map((p) => [p.nr, p])).values(), (p) => p.rola).values()].map((lista) => {
     const [p] = lista as [PozycjaPlyty];
     const polowa = (szerokoscTekstu(opisPreta(p), PISMO) + lista.length * (SREDNICA_NUMERU + 2) + 8) / 2;
     const { x: srodek, y } = miejsce[p.rola];
@@ -64,7 +64,7 @@ export function RysunekZbrojeniaPlyty({ plyta, wykaz, szerokosc }: { plyta: Plyt
       {podpisane.map(({ p, lista, polowa, y, os, srodek }) => (
         <g key={p.rola}>
           <path className={css.odnosnik} d={odcinek([os, y < yPretow(p.rola) ? y + 9 : y - 9], [os, yPretow(p.rola)])} />
-          {lista.map((q, i) => <Numer key={q.nr} p={q} x={srodek - polowa + 9 + i * (SREDNICA_NUMERU + 2)} y={y} />)}
+          {lista.map((q, i) => <Numer key={`${q.nr}-${q.od}`} p={q} x={srodek - polowa + 9 + i * (SREDNICA_NUMERU + 2)} y={y} />)}
           <text x={n(srodek + polowa)} y={n(y + 4.5)} textAnchor="end">{opisPreta(p)}</text>
         </g>
       ))}
@@ -75,7 +75,7 @@ export function RysunekZbrojeniaPlyty({ plyta, wykaz, szerokosc }: { plyta: Plyt
           const tekst = `${p.liczba}⌀${liczba(p.srednica, 'wymiar')} co ${liczba(p.rozstaw, 'wymiar')}, l = ${zapis(p.dlugosc / 1000, 2)}\u202fm`;
           const poczatek = Math.min(x(p.od) + 20, szerokosc - szerokoscTekstu(tekst, PISMO) - SREDNICA_NUMERU);
           return (
-            <g key={p.nr}>
+            <g key={`${p.nr}-${p.od}`}>
               <path className={css.pretWzdluz} d={pret(p, y + (k % 2) * 4, p.rola === 'dolny')} />
               <Numer p={p} x={poczatek} y={y - 12} />
               <text x={n(poczatek + 14)} y={n(y - 7.5)}>{tekst}</text>
@@ -88,14 +88,16 @@ export function RysunekZbrojeniaPlyty({ plyta, wykaz, szerokosc }: { plyta: Plyt
 }
 
 export function TabelaStaliPlyty({ wykaz }: { wykaz: WykazPlyty }) {
+  const spis = spisPlyty(wykaz);
+
   return (
     <div>
       <h3>Wykaz stali</h3>
       <table className={notka.tabela}>
         <thead><tr><th scope="col">Nr</th><th scope="col" className={notka.doLewej}>Pręty</th><th scope="col">Długość, m</th><th scope="col">Sztuk</th><th scope="col">Razem, m</th><th scope="col">Masa, kg</th></tr></thead>
         <tbody>
-          {wykaz.pozycje.map((p) => (
-            <tr key={p.nr}><td>{p.nr}</td><th scope="row" className={notka.doLewej}>{opisPreta(p)}, {NAZWA[p.rola]}</th><td>{zapis(p.dlugosc / 1000, 2)}</td><td>{zapis(p.liczba, 0)}</td><td>{zapis(p.dlugoscRazem, 1)}</td><td>{zapis(p.masa, 1)}</td></tr>
+          {spis.pozycje.map((p) => (
+            <tr key={p.nr}><td>{p.nr}</td><th scope="row" className={notka.doLewej}>{opisPreta(wykaz.pozycje.find((q) => q.nr === p.nr)!)}, {NAZWA[spis.role.get(p.nr)!]}</th><td>{zapis(p.dlugosc / 1000, 2)}</td><td>{zapis(p.liczba, 0)}</td><td>{zapis(p.dlugoscRazem, 1)}</td><td>{zapis(p.masa, 1)}</td></tr>
           ))}
           {wykaz.sumy.length > 1 ? wykaz.sumy.map((s) => <tr key={s.srednica}><td /><th scope="row" className={notka.doLewej} colSpan={3}>Razem ⌀{liczba(s.srednica, 'wymiar')}</th><td>{zapis(s.dlugosc, 1)}</td><td>{zapis(s.masa, 1)}</td></tr>) : null}
           <tr><td /><th scope="row" className={notka.doLewej} colSpan={4}><b>Razem {wykaz.gatunek}</b></th><td><b>{zapis(wykaz.masa, 0)}</b></td></tr>

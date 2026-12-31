@@ -1,7 +1,8 @@
 .schematy {
   display: grid;
-  gap: var(--o-2);
-  margin: 0 var(--o-2);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--odstep-kontrolki);
+  margin: 0 var(--odstep-kontrolki);
 }
 .schematy ul {
   margin: 0;
@@ -12,15 +13,15 @@
   margin: 0;
 }
 .dodaj {
-  margin: 0 calc(var(--brzeg) - var(--o-2));
+  margin: 0 calc(var(--brzeg) - var(--odstep-kontrolki));
 }
 .wiersz {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   width: 100%;
   min-height: var(--cel);
-  padding: 0 calc(var(--brzeg) - var(--o-2));
+  padding: 0 calc(var(--brzeg) - var(--odstep-kontrolki));
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -44,7 +45,7 @@
 }
 .symbol {
   flex-shrink: 0;
-  width: 3.75rem;
+  width: 4.25rem;
   font-family: var(--kroj-waski);
 }
 .wiersz[data-dziala='tak'] :is(.symbol, .mnoznik) {
@@ -60,6 +61,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.dalej {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+}
 .mnoznik {
   flex-shrink: 0;
   font-family: var(--kroj-waski);
@@ -69,6 +74,34 @@
   color: var(--tekst-2);
   font-size: var(--t-1);
   font-weight: 400;
+}
+
+.wlasny {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.strzalka {
+  flex-shrink: 0;
+  width: var(--znak);
+  color: var(--tekst-2);
+  transition: transform var(--czas-lista) var(--ease-out);
+}
+.wiersz[aria-expanded='true'] .strzalka {
+  transform: rotate(90deg);
+}
+.wiersz[aria-expanded] .nazwa {
+  color: var(--tekst-2);
+  font-weight: 400;
+}
+.uwaga {
+  display: flex;
+  gap: var(--odstep-kontrolki);
+  margin: 0 calc(var(--brzeg) - var(--odstep-kontrolki));
+}
+.uwaga svg {
+  flex-shrink: 0;
+  height: 1lh;
 }
 
 @media (hover: hover) and (pointer: fine) {

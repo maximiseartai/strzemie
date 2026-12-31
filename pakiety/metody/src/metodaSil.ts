@@ -7,6 +7,7 @@ import { obciazenieWiezi, ostrzezenia, policzUklad, rachunek, RUCHY, RUCHY_PRETA
 import { rozpiszPrace, ruchPodpory, type Praca } from './praca.ts';
 import { kluczWiezi, ocenPodstawowy, sztywnoscWiezi, ukladyPodstawowe, wiezi } from './wiezi.ts';
 import { mnoznikiPrzyczyn, odPrzyczyn, odPrzypadku, PRZYCZYNY, wedlugPrzyczyn, type Przyczyna } from './zadanie.ts';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 const stanX = (i: number): string => `X${i + 1}`;
 
@@ -194,8 +195,7 @@ export const PROG_KONTROLI = 1;
 
 // --- Zapis ---
 
-/** Liczba z podaną liczbą cyfr znaczących. */
-export const doCyfr = (v: number, cyfry: number): number => (v === 0 || !Number.isFinite(v) ? v : Number(v.toPrecision(cyfry)));
+export { doCyfr };
 
 /** EI, przez które dzieli się wszystkie przemieszczenia: podane w zadaniu, a jak nie, to najsłabszego pręta zginanego. W kratownicy EA. */
 export function sztywnoscPorownawcza(uklad: Uklad): number {

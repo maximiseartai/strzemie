@@ -3,6 +3,9 @@ export {
   type Kratownica, type Naroze, type ObciazeniePlyty, type ObciazenieTarczy, type Otwor, type Plyta, type PodporaPlyty, type PodporaTarczy, type Powierzchnia, type Punkt, type Tarcza,
   type WezelKratownicy,
 } from './schemat.ts';
+
+export { lukiKsztaltu, momentWSrodkuKola, podporyNaLukach, trzymaSrednio, type Luk, type PodporaNaLuku } from './luk.ts';
+
 export { szukacz, type Szukacz } from './siatka/miejsce.ts';
 export { krawedzieKsztaltu, naKrawedzi, poleKsztaltu, wBetonie, zakresNaKrawedzi, type Bok, type Krawedz, type Siatka } from './siatka/index.ts';
 export { mnoznikiKombinacji, mnoznikiTeraz, policz, zaleznoscOdSiatki, type WartoscNaSiatce } from './policz.ts';
@@ -20,3 +23,5 @@ export {
 } from './zbrojenie.ts';
 export { policzKratownice, policzKratowniceWKombinacjach, type PoliczonaKratownica, type PretKratownicy, type RodzajWezla, type WezelPoliczony } from './kratownica/policz.ts';
 export { podpowiedzKratownice } from './kratownica/podpowiedz.ts';
+
+export { pasmaPretow, rysunekPlytyZSiatki } from './rysunek.ts';

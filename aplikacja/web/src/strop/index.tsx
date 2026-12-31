@@ -139,7 +139,7 @@ function Edycja({ strop, projekt, obciazenia, uwagi, warstwyWidoczne, onWarstwy 
       />
       {r.rodzaj === 'krzyzowo' ? <Zaznacznik nazwa="Taka sama płyta z drugiej strony" wartosc={r.obustronnie} onZmiana={(obustronnie) => wybierz({ rozklad: { ...r, obustronnie } })} /> : null}
       <Rachunek strop={strop} projekt={projekt} obciazenia={obciazenia} />
-      <Wiecej pola={[]}><Rzadsze strop={strop} projekt={projekt} obciazenia={obciazenia} wybierz={wybierz} /></Wiecej>
+      <Wiecej nazwa="Oparcie, mimośród i nazwa" pola={[]}><Rzadsze strop={strop} projekt={projekt} obciazenia={obciazenia} wybierz={wybierz} /></Wiecej>
     </>
   );
 }

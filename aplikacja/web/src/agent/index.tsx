@@ -28,7 +28,7 @@ async function zapytaj(sciezka = '', tresc?: Ustawienia): Promise<StanAgenta | n
   return odp?.ok ? ((await odp.json()) as StanAgenta) : null;
 }
 
-const godzina = (iso: string): string => new Date(iso).toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+const godzina = (iso: string): string => new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export default function Agent() {
   const [stan, ustaw] = useState<StanAgenta | null | undefined>();

@@ -20,8 +20,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-2) var(--o-3);
-  padding: var(--o-2) var(--o-3) var(--o-2) var(--o-4);
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
+  padding: var(--odstep-kontrolki) var(--odstep-grupy) var(--odstep-kontrolki) var(--odstep-czesci);
   background: var(--tlo);
 }
 .tytul {
@@ -34,21 +34,21 @@
 .stol {
   overflow: auto;
   overscroll-behavior: contain;
-  padding: var(--o-4);
+  padding: var(--odstep-czesci);
 }
 .stol:focus-visible {
   outline-offset: -2px;
 }
 .kartki {
   display: grid;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
   justify-content: safe center;
 }
 
 .kartka {
   display: flex;
   flex-direction: column;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   width: 210mm;
   height: 297mm;
   padding: 14mm 18mm 10mm;
@@ -64,19 +64,19 @@
 .kartka[data-lezaca] {
   width: 297mm;
   height: 210mm;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   padding: 10mm 14mm 7mm;
   contain-intrinsic-size: 297mm 210mm;
 }
 .kartka[data-lezaca] table :is(th, td) {
   padding-block: 0;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 .kartka > header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   font-size: var(--t-2);
   white-space: nowrap;
 }
@@ -91,13 +91,13 @@
 .podpis {
   display: flex;
   align-items: end;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   color: var(--tekst-2);
 }
 .podpis::after {
   flex: 1;
   max-width: 90mm;
-  border-bottom: 1px solid var(--tekst-2);
+  border-bottom: var(--linia-mocna);
   content: '';
 }
 
@@ -107,8 +107,8 @@
 }
 .pytania :is(th, td) {
   height: 8mm;
-  padding: 0 var(--o-2) 0 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  padding: 0 var(--odstep-kontrolki) 0 0;
+  border-top: var(--linia);
   text-align: left;
   white-space: nowrap;
 }
@@ -116,23 +116,23 @@
   height: 6mm;
 }
 .pytania tr:last-child > * {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .pytania .miejsce {
   width: 40mm;
-  border-inline: 1px solid var(--tekst-2);
+  border-inline: var(--linia-mocna);
 }
 .pytania .miejsce + td {
-  padding-left: var(--o-2);
+  padding-left: var(--odstep-kontrolki);
 }
 
 @media (max-width: 47.99em) {
   .stol {
-    padding: var(--o-2);
+    padding: var(--odstep-kontrolki);
   }
   .pasek {
     position: relative;
-    padding-left: var(--o-3);
+    padding-left: var(--odstep-grupy);
   }
   .tytul {
     flex-basis: 100%;
@@ -141,8 +141,8 @@
   /* Zamknięcie stoi obok tytułu, bo w rzędzie z drukowaniem już się nie mieści. */
   .pasek > button:last-child {
     position: absolute;
-    top: var(--o-2);
-    right: var(--o-2);
+    top: var(--odstep-kontrolki);
+    right: var(--odstep-kontrolki);
   }
 }
 

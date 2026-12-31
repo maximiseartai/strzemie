@@ -8,7 +8,7 @@ import {
 import { ZASTRZEZENIE_BELKI } from '@strzemie/edycja/zastrzezenia';
 import { ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
-import { nieLiczy, zaokraglij, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
+import { nieLiczy, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
 import { cudze, idy, zdanie } from '../zdanie.ts';
 
@@ -28,10 +28,10 @@ export function opisObciazenia(o: Obciazenie): string {
 
 export function czesciBelki({ belka, zbrojenie, obciazenia }: Pick<Projekt, 'belka' | 'zbrojenie' | 'obciazenia'>): Czesc[] {
   return [
-    ...belka.podpory.map((s) => ({ id: s.id, co: `podpora ${rodzajPodpory(s) ?? 'własna'}, x = ${zaokraglij(s.x)} m, szerokość ${s.szerokosc} mm` })),
-    ...(belka.przeguby ?? []).map((g) => ({ id: g.id, co: `przegub ${rodzajPrzegubu(g) ?? 'własny'}, x = ${zaokraglij(g.x)} m` })),
-    ...zbrojenie.prety.map((g) => ({ id: g.id, co: `pręty ${g.polozenie}, warstwa ${g.warstwa}, ${g.liczba} × ⌀${g.srednica}, od ${zaokraglij(g.odX)} do ${zaokraglij(g.doX)} m` })),
-    ...zbrojenie.strzemiona.map((s) => ({ id: s.id, co: `strzemiona ⌀${s.srednica} co ${s.rozstaw} mm, ramiona ${s.ramiona}, od ${zaokraglij(s.odX)} do ${zaokraglij(s.doX)} m` })),
+    ...belka.podpory.map((s) => ({ id: s.id, co: `podpora ${rodzajPodpory(s) ?? 'własna'}, x = ${wTekscie(s.x)} m, szerokość ${s.szerokosc} mm` })),
+    ...(belka.przeguby ?? []).map((g) => ({ id: g.id, co: `przegub ${rodzajPrzegubu(g) ?? 'własny'}, x = ${wTekscie(g.x)} m` })),
+    ...zbrojenie.prety.map((g) => ({ id: g.id, co: `pręty ${g.polozenie}, warstwa ${g.warstwa}, ${g.liczba} × ⌀${g.srednica}, od ${zaokraglij(g.odX)} do ${wTekscie(g.doX)} m` })),
+    ...zbrojenie.strzemiona.map((s) => ({ id: s.id, co: `strzemiona ⌀${s.srednica} co ${s.rozstaw} mm, ramiona ${s.ramiona}, od ${zaokraglij(s.odX)} do ${wTekscie(s.doX)} m` })),
     ...obciazenia.map((o) => ({ id: o.id, co: opisObciazenia(o) })),
   ];
 }

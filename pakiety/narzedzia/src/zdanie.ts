@@ -1,4 +1,5 @@
 import type { Uwaga } from '@strzemie/silnik';
+import { zapisKrotko } from '@strzemie/silnik/zapis';
 import { z } from 'zod';
 
 const NAJDLUZSZA_NAZWA = 60;
@@ -17,8 +18,12 @@ type Stale<T extends string> = Record<never, never> extends Record<T, 1> ? never
 
 type Wstawka<T> = T extends number | Zdanie ? T : T extends string ? Stale<T> : never;
 
+const MIEJSCA = 4;
+
+const naTekst = (v: number | string | undefined): string => (Number.isFinite(v) ? zapisKrotko(Number(v), MIEJSCA) : String(v ?? ''));
+
 export function zdanie<const T extends readonly (number | string)[]>(stale: TemplateStringsArray, ...wstawki: { readonly [K in keyof T]: Wstawka<T[K]> }): Zdanie {
-  return zZdania.parse(stale.reduce((calosc, czesc, i) => `${calosc}${String(wstawki[i - 1] ?? '')}${czesc}`));
+  return zZdania.parse(stale.reduce((calosc, czesc, i) => `${calosc}${naTekst(wstawki[i - 1])}${czesc}`));
 }
 
 const bezCudzyslowow = (tekst: string, limit: number): string => {

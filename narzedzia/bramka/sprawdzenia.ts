@@ -12,6 +12,7 @@ export interface Sprawdzenie {
   readonly polecenie: string;
   readonly dowod: { readonly wzor: RegExp; readonly licz: 'trafienia' | 'liczba'; readonly najmniej: number; readonly czego: string };
   readonly pominiete?: RegExp;
+  readonly ostrzezenia?: RegExp;
   readonly rdzenie: number;
   readonly github: NaGitHubie | { readonly dlaczegoNie: string };
 }
@@ -31,10 +32,11 @@ const TYPY_LINT_BUDOWA = { zadanie: 'Typy, lint i budowa', czesci: 1, wyborCzesc
 export const SPRAWDZENIA: readonly Sprawdzenie[] = [
   {
     id: 'szybkosc',
-    polecenie: 'npm run szybkosc -- --allowOnly=false',
-    ...TESTY_VITEST,
-    rdzenie: Number.POSITIVE_INFINITY,
-    github: { dlaczegoNie: 'Wspólna maszyna nie nadaje się do mierzenia milisekund.' },
+    polecenie: 'npm run szybkosc',
+    dowod: { wzor: /^Szybkość: (\d+) pomiarów/gmu, licz: 'liczba', najmniej: 1, czego: 'pomiarów' },
+    ostrzezenia: /^Ostrzeżenie: .+$/gmu,
+    rdzenie: 4,
+    github: { dlaczegoNie: 'Porównanie z main trwa kilka minut na czterech rdzeniach, więc wydłużyłoby przebieg. Na GitHubie biegnie co noc.' },
   },
   {
     id: 'typy',

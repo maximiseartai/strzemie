@@ -16,6 +16,7 @@ import { mimosrodySciskania, opiszMimosrody, type MimosrodyPlaszczyzny, type Sci
 import { fcd, fyd, tex, type Strona } from './wspolne.ts';
 import { przesun, sekcjaW } from './wzdluz.ts';
 import { udzialZakotwienia } from './zginanie.ts';
+import { cyframiZKropka } from '../zapis.ts';
 
 /** Mniejsza siła podłużna to zaokrąglenie, kN. */
 const PROG_N = 1e-6;
@@ -211,7 +212,7 @@ export function przygotujZginanie(model: Model, obwiednia: Obwiednia, przypadki:
     skrocenieRamienia(i, strona) {
       const { min } = sila(i);
       if (min >= -PROG_N) return 1;
-      const klucz = `${model.sekcjaStacji[i]}/${strona}/${min.toPrecision(6)}`;
+      const klucz = `${model.sekcjaStacji[i]}/${strona}/${cyframiZKropka(min, 6)}`;
       let r = ramiona.get(klucz);
       if (r === undefined) {
         const p = przekrojUkosny(model, sekcjaW(model, i));

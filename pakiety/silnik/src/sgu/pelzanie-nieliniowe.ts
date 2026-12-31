@@ -8,6 +8,7 @@ import type { Strona } from '../sgn/wspolne.ts';
 import { odpowiedz, plaszczyznaFazyI, type Odpowiedz } from './odpowiedz.ts';
 import { GRANICA_PELZANIA, mnoznikPelzania } from './reologia.ts';
 import type { PunktRownowagi } from './rownowaga.ts';
+import { zKropka } from '../zapis.ts';
 
 /** Naprężenie zaokrąglamy w górę do tej części f_ck, żeby nie liczyć osobnego przekroju w każdej stacji. */
 const KROK = 0.005;
@@ -34,7 +35,7 @@ export function przekrojPelzajacy(model: Model, phi: number): Pelzajacy {
     const kSigma = (M * naNmm[zarysowany ? 1 : 0]) / fck;
     if (kSigma <= GRANICA_PELZANIA) return null;
     const k = Math.min(1, Math.ceil(kSigma / KROK) * KROK);
-    const klucz = `${sekcja.indeks}/${strona}/${k.toFixed(3)}`;
+    const klucz = `${sekcja.indeks}/${strona}/${zKropka(k, 3)}`;
     let o = pelzajace.get(klucz);
     if (!o) pelzajace.set(klucz, (o = policz(sekcja, strona, (Es * (1 + phi * mnoznikPelzania(k))) / beton28.Ecm)));
     return { o, punkt: zarysowany ? o.wRysie(M) : { ...plaszczyznaFazyI(o, M), M } };

@@ -12,6 +12,7 @@ import { symbolWielkosci, wartosc, wynik } from './opis.ts';
 import { PustaLiczba } from './pola.tsx';
 import { zmienZadanie } from './stan.ts';
 import css from './zadania.module.css';
+import { doCyfr, doMiejsc } from '@strzemie/silnik/zapis';
 
 export function Pytania({ zadanie, postep }: { zadanie: Zadanie; postep: Postep | null }) {
   const wielkosci = useMemo(() => wielkosciZadania(zadanie), [zadanie]);
@@ -56,7 +57,7 @@ function WierszPytania({ w, zadanie, wszystkie, postep }: { w: Wielkosc; zadanie
       {pytanie ? (
         <div className={css.ustawieniaPytania}>
           <span aria-hidden>Tolerancja</span>
-          <Liczba nazwa={`${w.symbol}, tolerancja`} jednostka="%" wartosc={Number((pytanie.tolerancja * 100).toFixed(2))} miejsca={1} krok={1} min={0.1} max={50} onZmiana={(v) => zmienPytanie(w.id, { tolerancja: v / 100 })} />
+          <Liczba nazwa={`${w.symbol}, tolerancja`} jednostka="%" wartosc={doMiejsc(pytanie.tolerancja * 100, 2)} miejsca={1} krok={1} min={0.1} max={50} onZmiana={(v) => zmienPytanie(w.id, { tolerancja: v / 100 })} />
           <span aria-hidden>Punkty</span>
           <Liczba nazwa={`${w.symbol}, punkty`} jednostka="pkt" wartosc={pytanie.punkty} miejsca={1} krok={1} min={0} max={1000} onZmiana={(punkty) => zmienPytanie(w.id, { punkty })} />
           <span aria-hidden>Wyniki</span>
@@ -93,7 +94,7 @@ function Rozrzut({ w, zadanie, postep }: { w: Wielkosc; zadanie: Zadanie; postep
     </Popover.Root>
   );
 }
-const zaokraglona = (v: number): number => Number(v.toPrecision(3));
+const zaokraglona = (v: number): number => doCyfr(v, 3);
 
 // ---------------------------------------------------------------- typowe błędy
 

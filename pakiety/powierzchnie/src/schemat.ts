@@ -7,14 +7,16 @@
  * Osie: x w prawo, y w górę. W tarczy to ściana widziana z przodu, w płycie rzut z góry.
  * Siły są dodatnie w dół: w tarczy to kierunek −y, a w płycie prostopadle do rysunku. Ugięcie płyty też jest dodatnie w dół.
  */
-import { GATUNKI_STALI, KLASY_BETONU, RODZAJE_KRUSZYWA, zProjekt, zSladAgenta } from '@strzemie/silnik';
-import { zKombinacja, zPrzypadek, zWiez } from '@strzemie/uklady';
+import { GATUNKI_STALI, KLASY_BETONU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zProjekt, zSladAgenta } from '@strzemie/silnik';
+import { zKombinacja, zWiez } from '@strzemie/uklady';
 import { z } from 'zod';
 
 const id = z.string().min(1).max(40);
 const dodatnia = z.number().positive();
 const nieujemna = z.number().nonnegative();
 const nazwa = z.string().max(80).optional();
+
+const zPrzypadekPowierzchni = z.object({ id, nazwa: z.string().max(80), dzialanie: z.enum(ODDZIALYWANIA), ciezarWlasny: z.boolean().optional() });
 
 export const zPunkt = z.object({ x: z.number(), y: z.number() });
 export type Punkt = z.infer<typeof zPunkt>;
@@ -64,7 +66,7 @@ const podparcieLinii = {
   tylkoDociska: z.boolean().optional(),
 };
 export const zPodporaPlyty = z.discriminatedUnion('rodzaj', [
-  z.object({ id, nazwa, rodzaj: z.literal('krawedz'), ...naKrawedzi, ...podparcieLinii }),
+  z.object({ id, nazwa, rodzaj: z.literal('krawedz'), ...naKrawedzi, ...podparcieLinii, luk: z.boolean().optional() }),
   /** Ściana albo belka pod płytą, w dowolnym miejscu. Płyta nad nią jest ciągła. */
   z.object({ id, nazwa, rodzaj: z.literal('linia'), a: zPunkt, b: zPunkt, ugiecie: zWiez, tylkoDociska: z.boolean().optional() }),
   /** Słup o wymiarach `a` wzdłuż x i `b` wzdłuż y, mm. Nacisk jest równy na całym przekroju. */
@@ -122,7 +124,7 @@ const wspolne = {
     /** Kierunek prętów bliżej powierzchni płyty. Drugi leży głębiej i ma mniejsze ramię. Brak = x. */
     blizej: z.enum(['x', 'y']).optional(),
   }),
-  przypadki: z.array(zPrzypadek.omit({ obustronny: true })).min(1).max(20),
+  przypadki: z.array(zPrzypadekPowierzchni).min(1).max(20),
   kombinacje: z.array(zKombinacja).max(50).optional(),
   parametry: z.object({ gammaC, gammaS, alfaCC, kombinacja, gammaGsup, gammaGinf, gammaQ, ksi }),
   agent: zSladAgenta,
@@ -183,7 +185,12 @@ export const zPowierzchnia = z.discriminatedUnion('praca', [zTarczaKsztalt, zPly
     if (b > l + 1e-6) zle(path, `${czyj} ${v.id} wystaje poza krawędź ${v.krawedz}.`);
     if (!('s' in v) && b - a < 1e-3) zle(path, `${czyj} ${v.id} nie ma długości.`);
   };
-  p.podpory.forEach((v, i) => { nowy(['podpory', i, 'id'], v.id); naBrzegu(['podpory', i], 'Podpora', v); });
+  p.podpory.forEach((v, i) => {
+    nowy(['podpory', i, 'id'], v.id);
+    naBrzegu(['podpory', i], 'Podpora', v);
+
+    if ('luk' in v && v.luk && v.tylkoDociska) zle(['podpory', i, 'luk'], `Podpora ${v.id} jest łukiem, a łuk trzyma płytę w obie strony. Wybierz jedno: łuk albo płytę, która tylko leży.`);
+  });
   p.obciazenia.forEach((v, i) => {
     nowy(['obciazenia', i, 'id'], v.id);
     naBrzegu(['obciazenia', i], 'Obciążenie', v);

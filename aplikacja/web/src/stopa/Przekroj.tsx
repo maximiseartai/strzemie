@@ -9,6 +9,7 @@ import { naciskWPunkcie, type Obraz } from './przestrzen.ts';
 import { KROK, podnies, poglebiaj, przesunSile, przesunSlup, rozciagnij } from './ruchy.ts';
 import { n, sciezka, useStojaca, type Px } from './skala.ts';
 import { ustaw, useStopa } from './stan.ts';
+import { SilyZeSlupa } from './SilyZeSlupa.tsx';
 import { Kolko, Uchwyt } from './Uchwyt.tsx';
 import css from './rysunek.module.css';
 import cssPlaski from './plaski.module.css';
@@ -51,7 +52,7 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
   const e = sila?.e[k] ?? 0;
   const eRys = Math.min(Math.max(e, -0.6 * a[k]), 0.6 * a[k]);
   const ciezar = policzone?.wynik.ciezar;
-  const woda = policzone?.dane.grunt.rodzaj === 'parametry' ? policzone.dane.grunt.woda : undefined;
+  const woda = policzone && policzone.dane.grunt.rodzaj !== 'opor' ? policzone.dane.grunt.woda : undefined;
   const yPreta = (q: KierunekStopy) => (z.otulina + (z.dolem === q ? 0 : z[z.dolem].srednica) + z[q].srednica / 2) / 1000;
   const kropki = Array.from({ length: z[drugi].liczba }, (_, i) => -a[k] / 2 + (z.otulina + z[drugi].srednica / 2) / 1000 + ((a[k] - (2 * z.otulina + z[drugi].srednica) / 1000) * i) / (z[drugi].liczba - 1));
   const [od, dokad] = zakresWysokosci(u);
@@ -101,6 +102,7 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
           {Math.abs(e) >= 0.005 ? <text className={css.mimosrod} x={n(X(eRys) + 10)} y={n(Y(ponad) - 12)}>e = {metry(e)} m</text> : null}
         </g>
       ) : null}
+      {policzone ? <SilyZeSlupa slup={policzone.k.obliczeniowe.slup} kierunek={k} x={X(p - c[k] / 2)} y={Y(ponad) - 4} /> : null}
       {granica !== null && odpor ? <g><path className={css.granica} data-zle={odpor.max > granica || undefined} d={`M${n(X(-a[k] / 2))} ${n(y0 + (NACISK * granica) / skalaNacisku)}H${n(X(a[k] / 2))}`} /><text className={css.opis} x={n(x0)} y={n(y0 + (NACISK * granica) / skalaNacisku + 16)} textAnchor="middle">opór {zJednostka(granica, 'nacisk')}</text></g> : null}
     </svg>
   );
@@ -148,7 +150,7 @@ function Ciezary({ o: { policzone, stopa, h }, X, Y, lewo, slup, s, naziom }: { 
   const c = policzone!.wynik.ciezar;
   const x = X((lewo + slup) / 2);
   const wolne = (slup - lewo) * s;
-  if (wolne < 60) return null;
+  if (wolne < 88) return null;
   const wiersz = (tekst: string, y: number) => <text key={tekst} className={css.opis} x={n(x)} y={n(y + 4)} textAnchor="middle">{tekst}</text>;
   const zasypka = stopa.glebokosc - h;
   return (

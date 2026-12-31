@@ -1,6 +1,7 @@
 /** Liczby, o które pytamy silnik: z pól albo z tabeli ze schowka. */
 import { czytajTabele, naLiczbe, ulozNaBelce, type CudzaLiczba, type CudzeSily, type PytanieOWynik, type Rachunek, type TabelaSil } from '@strzemie/silnik';
 import { klucz, pytanieZ, type KluczPytania, type StanRoznicy } from './stan.ts';
+import { plKrotko } from '@strzemie/silnik/zapis';
 
 /** Z „165” wynika, że wynik jest znany do połowy kiloniutonometra, a z „165,0” że do pięciu setnych. */
 export function zWpisu(pytanie: PytanieOWynik, tekst: string): CudzaLiczba | null {
@@ -60,7 +61,7 @@ export function odczytajTabele({ tekst, odwrocM, przypadek }: NonNullable<StanRo
   return { tabela, przypadki, sily, odwrocM: odwroc, liczby: skrajne(sily, r, tabela.dokladnosc), problem };
 }
 
-const pl = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
+const pl = (v: number) => plKrotko(v);
 function wX(x: Float64Array, a: Float64Array, b: Float64Array, w: number): number {
   let i = 0;
   while (i < x.length - 1 && x[i]! < w) i++;

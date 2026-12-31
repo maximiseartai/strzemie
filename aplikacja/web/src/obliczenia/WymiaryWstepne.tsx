@@ -5,12 +5,14 @@ import { zmienRaz } from '../dane/edycja.ts';
 import { zapis, zJednostka } from '../format.ts';
 import { Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { ZnakKsztaltu } from '../ui/znaki.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { useZapis, wZapisie } from './oznaczenia.ts';
 import { Pojecie } from './Pojecie.tsx';
 import { Tok } from './Slad.tsx';
 import { Dana, KrokPoKroku, type Props } from './Studia.tsx';
 import studia from './studia.module.css';
 import css from './wymiarowanie.module.css';
+import { plKrotko } from '@strzemie/silnik/zapis';
 
 const STOPNIE = [RO_EKONOMICZNE.od, 0.01, 0.0125, RO_EKONOMICZNE.do] as const;
 const wymiary = ({ b, h }: Pick<Wymiary, 'b' | 'h'>): string => `${zapis(b, 0)} × ${zapis(h, 0)}\u202fmm`;
@@ -32,7 +34,7 @@ export function WymiaryWstepne({ wynik: { model, analiza }, nauka, onNauka }: Pr
     <div className={studia.czesc}>
       <div className={css.wybor}>
         <Pojecie tytul="Założony stopień zbrojenia" tresc="Belka wychodzi zwykle najtaniej przy 0,8 do 1,5% stali. Więcej stali daje niższą belkę.">ρ, %</Pojecie>
-        <Segmenty nazwa="Założony stopień zbrojenia, %" wartosc={String(ro)} opcje={STOPNIE.map((v) => ({ wartosc: String(v), etykieta: String(Number((v * 100).toFixed(2))).replace('.', ',') }))} onZmiana={(v) => ustawRo(Number(v))} />
+        <Segmenty nazwa="Założony stopień zbrojenia, %" wartosc={String(ro)} opcje={STOPNIE.map((v) => ({ wartosc: String(v), etykieta: plKrotko(v * 100) }))} onZmiana={(v) => ustawRo(Number(v))} />
       </div>
       <table className={css.tabela} aria-label="Wysokość belki dla każdej szerokości">
         <thead>
@@ -46,7 +48,7 @@ export function WymiaryWstepne({ wynik: { model, analiza }, nauka, onNauka }: Pr
         <tbody>
           {wiersze.map((q) => (
             <tr key={q.b} data-wybrany={q.b === w.b || undefined} data-slaba={!q.proporcjonalna || undefined} onClick={() => wybierz(q.b)}>
-              <th scope="row"><button type="button" aria-pressed={q.b === w.b} aria-label={`Szerokość ${q.b} mm`}>{zapis(q.b, 0)}</button></th>
+              <th scope="row"><Odnosnik aria-pressed={q.b === w.b} aria-label={`Szerokość ${q.b} mm`}>{zapis(q.b, 0)}</Odnosnik></th>
               <td>{nauka ? '?' : zapis(q.d, 0)}</td>
               <td>{nauka ? '?' : zapis(q.h, 0)}</td>
               <td>{nauka ? '?' : zapis(q.proporcja, 2)}</td>

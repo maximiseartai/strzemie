@@ -1,7 +1,9 @@
 /** Skróty rysunku. Litery grup danych zostają jak w belce, a cofanie i paski obsługuje powłoka. */
 import { useEffect } from 'react';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
+import { zamknijKlimat } from '../klimat/stan.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
+import { useWidok } from '../stan/widok.ts';
 import { useKamera } from '../kamera/ekran.ts';
 import { zUkosa } from '../kamera/rzut.ts';
 import { nastepnyTyp, usun, zespol, type Os } from '@strzemie/edycja/uklad';
@@ -38,7 +40,8 @@ export const usunPodpory = (ids: readonly string[]): void => zmienUklad((u) => u
 /** Esc cofa po jednym poziomie: ciąg prętów, zaznaczenie, narzędzie. */
 function zamknij(): boolean {
   const { od, zaznaczone, narzedzie, otwarte, ostatni, pokaz } = rysowanie();
-  if (od) odlozPioro();
+  if (useWidok.getState().widok === 'klimat') zamknijKlimat();
+  else if (od) odlozPioro();
   else if (narzedzie === 'pret' && ostatni?.samZamkniety) ustaw({ ostatni: { ...ostatni, samZamkniety: false } });
   else if (zaznaczone) zaznacz(null);
   else if (narzedzie) ustaw({ narzedzie: null, blokada: null });
@@ -61,7 +64,7 @@ function klawisz(e: KeyboardEvent): void {
     zaznacz({ co: 'wezly', ids: uklad.wezly.map((w) => w.id) });
     return zrobione();
   }
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || useWidok.getState().widok === 'klimat') return;
   const s = rysowanie();
   if (e.key === 'Delete' || e.key === 'Backspace') {
     usunZaznaczone();

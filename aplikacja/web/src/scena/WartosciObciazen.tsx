@@ -1,15 +1,14 @@
 /** Wartości obciążeń w próbie. Liczba zmienia się w tej samej klatce co długość strzałki, więc nie przechodzi przez Reacta. */
 import { useLayoutEffect, useRef } from 'react';
 import type { PerspectiveCamera } from 'three';
-import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, PISMO_TRESCI, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rozstawPodpisy, WYSOKOSC } from './etykiety.ts';
 import type { Most } from './most.ts';
 import type { RosnaceObciazenie, Wyposazenie } from './obciazenia.ts';
 import css from './scena.module.css';
 import { naBelce, naEkran, type Cel } from './wskazanie.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
-/** `--t-2` z tokenów. W wąskim obrazie podpisy są mniejsze, bo zabierają belce szerokość. */
-const PISMO_TRESCI = 16;
 const WASKI = 560;
 const ODSTEP = 2;
 
@@ -82,7 +81,7 @@ export function WartosciObciazen({ most, cel, obciazenie }: Props) {
         wezel.toggleAttribute('data-widoczna', Boolean(n));
         if (!n) return;
         wezel.textContent = n.tekst;
-        (wezel as HTMLElement).style.transform = `translate(${n.lewa.toFixed(1)}px, ${(n.srodekY - WYSOKOSC / 2).toFixed(1)}px)`;
+        (wezel as HTMLElement).style.transform = `translate(${zKropka(n.lewa)}px, ${zKropka(n.srodekY - WYSOKOSC / 2)}px)`;
       });
     };
     most.nakladki.add(rozstaw);

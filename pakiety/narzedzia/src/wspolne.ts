@@ -1,5 +1,6 @@
 import { jestLiczba, jestLista, jestPolami, type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { Krok, Sprawdzenie, Uwaga } from '@strzemie/silnik';
+import { doCyfr, zapisKrotko } from '@strzemie/silnik/zapis';
 import { z } from 'zod';
 
 const SZUM = 1e-6;
@@ -10,12 +11,16 @@ const CYFRY = 4;
 
 const CYFRY_DANYCH = 6;
 
-export const zaokraglij = (v: number): number => (Number.isFinite(v) ? (Math.abs(v) < SZUM ? 0 : Number(v.toPrecision(CYFRY))) : v > 0 ? BEZ_GRANICY : -BEZ_GRANICY);
+export const zaokraglij = (v: number): number => (Number.isFinite(v) ? (Math.abs(v) < SZUM ? 0 : doCyfr(v, CYFRY)) : v > 0 ? BEZ_GRANICY : -BEZ_GRANICY);
+
+const MIEJSCA_W_TEKSCIE = 3;
+
+export const wTekscie = (v: number): string => zapisKrotko(v, MIEJSCA_W_TEKSCIE);
 
 export const zaokraglijPola = (pola: PolaJson): PolaJson => Object.fromEntries(Object.entries(pola).flatMap(([k, w]) => (w === undefined ? [] : [[k, zaokraglijWszystko(w)]])));
 
 export function zaokraglijWszystko(v: Json): Json {
-  if (jestLiczba(v)) return Number.isInteger(v) ? v : Number(v.toPrecision(CYFRY_DANYCH));
+  if (jestLiczba(v)) return Number.isInteger(v) ? v : doCyfr(v, CYFRY_DANYCH);
 
   if (jestLista(v)) return v.map(zaokraglijWszystko);
 

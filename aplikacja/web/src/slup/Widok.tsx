@@ -4,6 +4,7 @@ import { WIDOKI_KAMERY, type IdWidoku } from '../scena/kadr.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Dymek, KRESKA } from '../ui/index.tsx';
 import { ZnakSil, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';
+import { patrz } from './patrz.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
 import css from '../scena/widok.module.css';
 
@@ -29,7 +30,7 @@ export function WidokSlupa() {
         <div className={css.kamery}>
           {WIDOKI_KAMERY.map(({ id, nazwa, klawisz }) => {
             const Kierunek = ZNAK_KAMERY[id];
-            return <Dymek key={id} tresc={`Klawisz ${klawisz}`}><button type="button" aria-pressed={widok === id} aria-keyshortcuts={klawisz} onClick={() => { naSlup(); ustawStan({ widok: id }); }}><Kierunek strokeWidth={KRESKA} />{nazwa}</button></Dymek>;
+            return <Dymek key={id} tresc={`Klawisz ${klawisz}`}><button type="button" aria-pressed={widok === id} aria-keyshortcuts={klawisz} onClick={() => { naSlup(); patrz(id); }}><Kierunek strokeWidth={KRESKA} />{nazwa}</button></Dymek>;
           })}
         </div>
       </div>

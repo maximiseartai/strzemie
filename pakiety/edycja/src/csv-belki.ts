@@ -1,4 +1,5 @@
 import type { Analiza, GrupaPretow, IdStanu, Projekt, Tablica } from '@strzemie/silnik';
+import { doArkusza, doMiejsc } from '@strzemie/silnik/zapis';
 import { liczba } from './format.ts';
 import { maBok, maSilePodluzna } from './kierunki.ts';
 
@@ -46,9 +47,8 @@ export function csvBelki(projekt: Projekt, analiza: Analiza, stan: IdStanu, odmi
 
   const wartosc = (v: number) => {
     if (!Number.isFinite(v)) return '';
-    const t = String(Number(v.toFixed(6)));
 
-    return odmiana === 'excel' ? t.replace('.', ',') : t;
+    return doArkusza(doMiejsc(v, 6), odmiana === 'excel' ? ',' : '.');
   };
 
   const wiersze = Array.from(x, (v, i) => {

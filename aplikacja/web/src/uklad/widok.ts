@@ -4,7 +4,7 @@ import type { IdWidoku } from '../scena/kadr.ts';
 import { caloscSieMiesci, gdyDojedzie, obrazUstawionyRecznie, patrzZ, poleRysunku, rysujNaObrazie, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
 import type { Ogladane, Okno } from '../kamera/prawo.ts';
 import { katyKamery, KIERUNKI_KAMERY, rzut } from '../kamera/rzut.ts';
-import type { Uklad } from '@strzemie/uklady';
+import { samRygiel } from '@strzemie/edycja/uklad';
 import { ogladanyUklad } from './rozmieszczenie.ts';
 import { rysowanie, ustaw } from './stan.ts';
 import { widoczny } from './wynik.ts';
@@ -28,12 +28,6 @@ let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
 
 let telefon = false;
 
-const samPret = (u: Uklad, id: string): Uklad => {
-  const p = u.prety.find((q) => q.id === id)!;
-
-  return { ...u, wezly: u.wezly.filter((w) => w.id === p.od || w.id === p.do), prety: [p], obciazenia: [], laczniki: [] };
-};
-
 let ostatnia: { klucz: readonly unknown[]; rzecz: Ogladane } | null = null;
 
 function rzeczNaEkranie(): Ogladane | null {
@@ -45,7 +39,7 @@ function rzeczNaEkranie(): Ogladane | null {
 
   if (ostatnia && klucz.every((v, i) => v === ostatnia!.klucz[i])) return ostatnia.rzecz;
   // Wykres zakrywa linie wymiarowe, więc kadr nie trzyma dla nich miejsca.
-  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { telefon, nalozone: wykres ? rzedna(uklad, telefon) + 24 : 0, zWymiarami: wykres === null }) : ogladanyUklad(samPret(uklad, otwierany), { telefon, nalozone: 0, zWymiarami: true });
+  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { telefon, nalozone: wykres ? rzedna(uklad, telefon) + 24 : 0, zWymiarami: wykres === null }) : ogladanyUklad(samRygiel(uklad, otwierany), { telefon, nalozone: 0, zWymiarami: true });
   ostatnia = { klucz, rzecz };
 
   return rzecz;

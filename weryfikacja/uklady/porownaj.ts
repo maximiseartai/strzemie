@@ -7,7 +7,8 @@
  * Kod wyjścia: 0 = wszystko w tolerancji, 1 = przekroczenie albo wielkość bez porównania.
  */
 import { readFileSync } from 'node:fs';
-import { policzUklad, RUCHY, stanTeraz, wStacjach, zUklad, type WykresPreta } from '../../pakiety/uklady/src/index.ts';
+import { wczytajUklad } from '../../pakiety/dokumenty/src/index.ts';
+import { policzUklad, RUCHY, stanTeraz, wStacjach, type WykresPreta } from '../../pakiety/uklady/src/index.ts';
 
 /** Ułamek największej wartości w układzie. Ustalone przed pierwszym porównaniem, takie same jak dla belek w `../porownaj.ts`. */
 const TOLERANCJE = {
@@ -34,7 +35,7 @@ const dodaj = (zrodlo: string, wielkosc: Wielkosc, uklad: string, miejsce: strin
 const najwieksza = (t: Iterable<number>) => { let m = 1e-9; for (const v of t) m = Math.max(m, Math.abs(v)); return m; };
 
 for (const u of [...dane.stoja, ...dane.dodatkowe].filter(pasuje)) {
-  const uklad = zUklad.parse(u.uklad);
+  const uklad = wczytajUklad(u.uklad);
   const wynik = policzUklad(uklad);
   dodaj('numpy', 'rozpoznany mechanizm', u.id, wynik.ok ? 'stoi' : wynik.uwagi[0]!.tresc, Number(!wynik.ok), 0);
   if (!wynik.ok) continue;
@@ -75,7 +76,7 @@ for (const u of [...dane.stoja, ...dane.dodatkowe].filter(pasuje)) {
 }
 
 for (const u of dane.leza.filter(pasuje)) {
-  const wynik = policzUklad(zUklad.parse(u.uklad));
+  const wynik = policzUklad(wczytajUklad(u.uklad));
   const m = wynik.ok ? null : wynik.mechanizm;
   dodaj('numpy', 'rozpoznany mechanizm', u.id, m?.opis ?? 'silnik policzył układ, który nie stoi', Number(m !== null), 1);
   dodaj('numpy', 'brakujące więzi', u.id, '', m?.brakuje ?? 0, u.brakuje);

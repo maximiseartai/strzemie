@@ -4,6 +4,7 @@ import { oparta } from '../podpory.ts';
 import { fcd, fyd, nieDotyczy, pl, polePretow, sprawdzenie, tex } from '../sgn/wspolne.ts';
 import { wyborSzkodliwych } from '../statyka/kombinacje.ts';
 import type { Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';
+import { zKropka } from '../zapis.ts';
 
 const SKRAJNE = 11;
 const POSREDNIE = 16;
@@ -174,14 +175,14 @@ function zapiszSlad({ g, q, p, zastepcze, przesla, podpory }: MomentyWyrownane, 
   const byly = new Set<string>();
   const nowe = (klucz: string) => !byly.has(klucz) && byly.add(klucz) !== undefined;
   for (const s of przesla) {
-    if (!nowe(`p${s.dzielnik}|${s.l.toFixed(4)}`)) continue;
+    if (!nowe(`p${s.dzielnik}|${zKropka(s.l, 4)}`)) continue;
     slad.push({
       symbol: `M_{${s.nr}}`, punkt: '5.6.1', jednostka: 'kNm/m', wynik: s.M, opis: `Moment w ${s.dzielnik === SKRAJNE ? 'skrajnym' : 'pośrednim'} przęśle ${s.nr}. Rozpiętość jest w świetle żeber, bo przegub plastyczny powstaje w licu.`,
       wzor: String.raw`M = \frac{p \cdot l_n^2}{${s.dzielnik}}`, podstawienie: String.raw`\frac{${tex(p, 2)} \cdot ${tex(s.l, 3)}^2}{${s.dzielnik}}`,
     });
   }
   for (const s of podpory) {
-    if (!nowe(`s${s.dzielnik}|${s.l.toFixed(4)}`)) continue;
+    if (!nowe(`s${s.dzielnik}|${zKropka(s.l, 4)}`)) continue;
     slad.push({
       symbol: `M_{${s.id}}`, punkt: '5.6.1', jednostka: 'kNm/m', wynik: -s.M, opis: `Moment nad ${s.dzielnik === SKRAJNE ? 'pierwszą podporą od końca' : 'dalszą podporą'}, z dłuższego z sąsiednich przęseł.`,
       wzor: String.raw`M = -\frac{p \cdot l_n^2}{${s.dzielnik}}`, podstawienie: String.raw`-\frac{${tex(p, 2)} \cdot ${tex(s.l, 3)}^2}{${s.dzielnik}}`,
@@ -195,7 +196,7 @@ function zapiszSlad({ g, q, p, zastepcze, przesla, podpory }: MomentyWyrownane, 
   });
   for (const s of posrednie) {
     const [lewa, prawa] = [podpory[s.nr - 2]!, podpory[s.nr - 1]!];
-    if (!nowe(`m${s.l.toFixed(4)}|${[lewa.M, prawa.M].sort((a, b) => a - b).map((v) => v.toFixed(4)).join('|')}`)) continue;
+    if (!nowe(`m${zKropka(s.l, 4)}|${[lewa.M, prawa.M].sort((a, b) => a - b).map((v) => zKropka(v, 4)).join('|')}`)) continue;
     slad.push({
       symbol: `M_{${s.nr},min}`, punkt: 'zasada z zajęć', jednostka: 'kNm/m', wynik: s.Mmin!, opis: s.Mmin! < 0 ? `Najmniejszy moment w środku przęsła ${s.nr}. Jest ujemny, więc rozciąga górę i potrzebne są tam pręty górne.` : `Najmniejszy moment w środku przęsła ${s.nr}. Jest dodatni, więc góra nie jest rozciągana.`,
       wzor: String.raw`M_{min} = \frac{p' \cdot l_n^2}{8} - \frac{|M_l| + |M_p|}{2}`, podstawienie: String.raw`\frac{${tex(zastepcze, 2)} \cdot ${tex(s.l, 3)}^2}{8} - \frac{${tex(lewa.M, 2)} + ${tex(prawa.M, 2)}}{2}`,

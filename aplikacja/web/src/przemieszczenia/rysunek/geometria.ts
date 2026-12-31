@@ -2,7 +2,7 @@
  * Płaski układ prętów na ekranie: gdzie leży pręt, jak idzie po nim wykres i jak się odkształca. Same funkcje z dokumentu i wyniku na piksele,
  * bez stanu ekranu i bez Reacta, więc bierze je każdy widok, który rysuje ramę albo kratownicę.
  */
-import {
+import { bezResztek, skalaSil,
   miejscaZerowe, osiePreta, osOdksztalcona, przedzialyPreta, wartosc, type Policzony, type PodporaWezla, type Przedzial, type Stan, type Uklad, type Wielkosc,
 } from '@strzemie/uklady';
 import { trzyma } from '@strzemie/silnik';
@@ -131,7 +131,8 @@ export function rzedne(wynik: Policzony, stan: Stan, nr: number, wielkosc: Wielk
 /** Największa rzędna w całym układzie. Wykres, który ma w nim same zera, dostaje zero. */
 export function najwieksza(wynik: Policzony, stan: Stan, wielkosc: WielkoscWykresu): number {
   const v = wynik.model.prety.reduce((m, _, nr) => przebieg(wynik, stan, nr, wielkosc).reduce((q, r) => Math.max(q, Math.abs(r.v)), m), 0);
-  return v < 1e-6 ? 0 : v;
+
+  return bezResztek(v, skalaSil(wynik, stan));
 }
 
 /** px na kNm albo kN, żeby największa rzędna miała `najwyzej` px. */

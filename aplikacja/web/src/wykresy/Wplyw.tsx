@@ -23,6 +23,7 @@ import { gdzieRozlozone, gdzieSila, miejscaRzednej, opisyWplywu, policzLinie, pu
 import { WYS_OSI } from './wysokosci.ts';
 import wspolne from './wykresy.module.css';
 import css from './wplyw.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 /** Pas z belką nad wykresem: siła stoi na belce, a pod nią są podpory i wynik. */
 const PAS = { wysokosc: 100, uchwyt: 22, belka: 58, wynik: 88 } as const;
@@ -33,7 +34,7 @@ const NAGLOWEK = 48;
 const POD_WYKRESEM = 136;
 const [NAJMNIEJ, NAJWIECEJ] = [150, 600];
 
-export function Wplyw({ projekt, model, miejsce, powrot }: { projekt: Projekt; model: Model; miejsce: number; powrot: ReactNode }) {
+export function Wplyw({ projekt, model, miejsce, zamiast }: { projekt: Projekt; model: Model; miejsce: number; zamiast: ReactNode }) {
   const os = useOsX();
   const x0 = useXPrzekroju();
   const { klucz, sila, rozlozone } = useWplyw();
@@ -100,7 +101,7 @@ export function Wplyw({ projekt, model, miejsce, powrot }: { projekt: Projekt; m
       <header className={css.naglowek}>
         <h3 className={css.tytul}>Linia wpływu</h3>
         <div className={css.wybor}><Wybor nazwa="Linia wpływu" wartosc={opis.klucz} opcje={opisy.map((o) => ({ wartosc: o.klucz, etykieta: o.etykieta }))} onZmiana={(k) => useWplyw.setState({ klucz: k, rozlozone: null })} /></div>
-        {powrot}
+        {zamiast}
         <p className={css.legenda}>
           <span><svg width="24" height="8" aria-hidden><path d="M0 4h24" className={wspolne.skutek} /></svg>
           <Pojecie tytul="Linia wpływu, litera eta (η)" tresc={`Wysokość linii w danym miejscu to wynik, gdy siła 1 kN stoi właśnie tam. ${wPrzekroju ? 'Przekrój stoi, a rusza się siła.' : 'Podpora stoi, a rusza się siła.'}`}>
@@ -158,7 +159,7 @@ function zakresMomentow(model: Model): readonly [number, number] {
 
 type Skala = (v: number) => number;
 const lamana = (punkty: readonly (readonly [number, number])[], os: OsX, py: Skala): string =>
-  punkty.map(([x, v], i) => `${i === 0 ? 'M' : 'L'}${os.doPx(x).toFixed(1)} ${py(v).toFixed(1)}`).join('');
+  punkty.map(([x, v], i) => `${i === 0 ? 'M' : 'L'}${zKropka(os.doPx(x))} ${zKropka(py(v))}`).join('');
 
 function Siatka({ zakres, os, py, miejsca, gora, dol, podpory }: { zakres: Zakres; os: OsX; py: Skala; miejsca: number; gora: number; dol: number; podpory: readonly number[] }) {
   const [lewy, prawy] = [os.doPx(0), os.doPx(os.L)];

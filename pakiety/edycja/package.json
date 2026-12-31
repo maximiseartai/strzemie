@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@strzemie/dokumenty": "*",
+    "@strzemie/klimat": "*",
     "@strzemie/powierzchnie": "*",
     "@strzemie/silnik": "*",
     "@strzemie/strop": "*",

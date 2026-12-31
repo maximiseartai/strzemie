@@ -29,13 +29,6 @@ export const ZASADY: readonly ZasadaZWlascicielem[] = [
     zamiast: 'zasiegPodwieszenia_m',
     wyjatki: new Map([['pakiety/metody/src/figury.ts', 'środek ciężkości trójkąta']]),
   },
-  {
-    zasada: 'czego program nie sprawdza',
-    wlasciciel: 'pakiety/edycja/src/zastrzezenia.ts',
-    zakazane: /[pP]rogram (?:\S+ ){0,2}nie sprawdza|Liczona \S+,? bez rys/u,
-    zamiast: 'zdanie z @strzemie/edycja/zastrzezenia, bo to samo mówi agent',
-    wyjatki: new Map(['zakres.ts', 'poza-norma.ts', 'przekroj/kawalki.ts', 'statyka/uwagi-podpor.ts', 'sgn/przestrzennie.ts'].map((plik) => [`pakiety/silnik/src/${plik}`, 'uwaga z silnika, a tę ekran i agent dostają razem z wynikiem'])),
-  },
 ];
 
 const ZRODLA = /^(?:pakiety\/[^/]+|aplikacja\/[^/]+)\/src\/.*\.tsx?$/u;

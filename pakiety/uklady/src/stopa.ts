@@ -90,7 +90,7 @@ type Wymagane = Pick<StopaZSilami, 'stopa' | 'grunt' | 'sily'>;
 export function nowaStopa({ nazwa = 'Stopa', slup, betonSlupa = 'C25/30', ...e }: Wymagane & Partial<Omit<ElementStopa, 'id' | 'rodzaj' | 'wezel' | 'nazwa'>> & { nazwa?: string; slup: SlupStopy; betonSlupa?: KlasaBetonu }): Uklad {
   const { kruszywo, ciezar } = nowyProjekt().materialy;
   return zUklad.parse({
-    rodzaj: 'uklad', wersja: 1, nazwa,
+    rodzaj: 'uklad', wersja: 2, nazwa,
     wezly: [{ id: WEZEL, x: 0, y: 0, z: 0, podpora: { wiezy: { x: 'zablokowany', y: 'zablokowany', z: 'zablokowany', wokolX: 'zablokowany', wokolY: 'zablokowany', wokolZ: 'zablokowany' } } }, { id: GLOWICA, x: 0, y: KAWALEK, z: 0 }],
     materialy: [{ id: 'beton', rodzaj: 'beton', beton: betonSlupa, kruszywo, ciezar }], przekroje: [przekrojSlupa(SLUP, slup, false)],
     prety: [{ id: SLUP, od: WEZEL, do: GLOWICA, przekroj: SLUP, material: 'beton' }],

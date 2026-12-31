@@ -3,7 +3,7 @@ import {
   miejscePreta, ostrzezenia, policzUklad, przedzialyPreta, ramaWKombinacjach, skrajnaNaPrecie, skrajnaWMiejscu, skrajne, stanTeraz, wartosc, type Policzony, type SilaPreta, type Uklad,
 } from '@strzemie/uklady';
 import { BladNarzedzia } from '../typ.ts';
-import { liczba, zaokraglij, zdania, type Liczba } from '../wspolne.ts';
+import { liczba, zaokraglij, wTekscie, zdania, type Liczba } from '../wspolne.ts';
 import { idy, zdanie, zUwag } from '../zdanie.ts';
 
 export interface PoliczonyUklad {
@@ -58,12 +58,12 @@ function silyPreta(u: Uklad, s: SilyRamy, id: string, x?: number): Liczba[] {
   const nr = u.prety.findIndex((p) => p.id === id);
 
   return sily(u).flatMap(([sila, co, j]) => {
-    if (x !== undefined) return s.wMiejscu(nr, sila, x).map((q) => liczba(`${co}${q.ktora} w ${id}, x = ${zaokraglij(x)} m`, q.wartosc, j, s.zrodlo));
+    if (x !== undefined) return s.wMiejscu(nr, sila, x).map((q) => liczba(`${co}${q.ktora} w ${id}, x = ${wTekscie(x)} m`, q.wartosc, j, s.zrodlo));
 
     return ([-1, 1] as const).map((strona) => {
       const q = s.skrajna(nr, sila, strona);
 
-      return liczba(`${co} ${KTORA[strona]} w ${id}, x = ${zaokraglij(q.x)} m`, q.wartosc, j, s.zrodlo);
+      return liczba(`${co} ${KTORA[strona]} w ${id}, x = ${wTekscie(q.x)} m`, q.wartosc, j, s.zrodlo);
     });
   });
 }

@@ -4,9 +4,13 @@ Python losuje 160 hal (ziarno 20261230) i liczy je bez silnika. Współczynniki 
 
 ```
 cd weryfikacja/klimat && uv run klimat.py   # odniesienie.json, kilka sekund
+cd weryfikacja/klimat && uv run momenty.py  # momenty.json
 npx tsx weryfikacja/klimat/porownaj.ts      # z katalogu głównego
+npx tsx weryfikacja/klimat/porownaj-momenty.ts
 npx tsx weryfikacja/klimat/porownaj.ts --id H017
 ```
+
+`momenty.py` idzie dalej: od miasta przez strefy i obciążenia do momentu w ryglu. Strefy sześciu miast ma przepisane z map osobno, ramę liczy własną metodą elementów skończonych, a obwiednię składa z wypisanych kombinacji. `porownaj-momenty.ts` porównuje to z programem.
 
 Kod wyjścia: 0 = zgodne, 1 = przekroczona tolerancja, wielkość bez porównania albo schemat, który ma tylko jedna strona.
 
@@ -16,6 +20,8 @@ Kod wyjścia: 0 = zgodne, 1 = przekroczona tolerancja, wielkość bez porównani
 | wiatr na dachu w 12 miejscach | 28 128 | 0,021% | 0,05% |
 | wiatr: siła pozioma, pionowa i moment | 7032 | 0,005% | 0,05% |
 | śnieg: siła pozioma, pionowa i moment | 1221 | < 0,00001% | 0,1% |
+| moment w ryglu od każdego układu, 6 hal | 276 | 0,002% | 0,1% |
+| obwiednia momentu w ryglu, 6.10a i 6.10b | 12 | 0,002% | 0,1% |
 
 Są tu wszystkie strefy i tereny, dachy od 0° do 70°, attyki, ramy skrajne i środkowe oraz brak korelacji. 24 hale mają 15 m albo więcej i sprawdzają, że program odmawia.
 

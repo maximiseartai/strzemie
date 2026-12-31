@@ -15,7 +15,7 @@ import { Podsumowanie, ZWIEZLOSC } from './Podsumowanie.tsx';
 import { Pozar } from './Pozar.tsx';
 import { Rdzen } from './Rdzen.tsx';
 import { Sily } from './Sily.tsx';
-import { formatDaty, SZER_TRESCI, useSkala } from './skala.ts';
+import { formatDaty, pomniejszenie, SZER_TRESCI, useSkala } from './skala.ts';
 import { Miara, MiaraWariantow, Strony, usePierwszyPasujacy, usePodzial, type Sekcja } from './Strony.tsx';
 import { miarodajne, skrotWarunkow } from './tresc.ts';
 import { WszystkieWarunki } from './Warunki.tsx';
@@ -69,7 +69,7 @@ function Zawartosc() {
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij notkę" />} />
       </header>
       <div ref={stol} className={css.stol} tabIndex={0} role="region" aria-label="Podgląd notki">
-        <div className={css.kartki} data-rysunek="" style={{ zoom: skala }}>
+        <div className={css.kartki} data-rysunek="" {...pomniejszenie(skala)}>
           <Strony sekcje={sekcje} strony={strony} projekt={projekt.nazwa} data={data} />
         </div>
       </div>

@@ -3,13 +3,12 @@ import { create } from 'zustand';
 import { liniaWplywu, trzyma, type LiniaWplywu, type Model, type Projekt, type Ustawienie, type WielkoscWplywu } from '@strzemie/silnik';
 import { liczba, zapis, type Wielkosc } from '../format.ts';
 import { useAnaliza, useRzut } from '../stan/analiza.ts';
-import { wskazX } from '../stan/widok.ts';
+import { useWidok } from '../stan/widok.ts';
 
 /** `M` i `V` dotyczą wskazanego przekroju, a `R:A` i `Mu:A` podpory A. */
 export type KluczWplywu = 'M' | 'V' | `R:${string}` | `Mu:${string}`;
 
 interface StanWplywu {
-  otwarte: boolean;
   klucz: KluczWplywu;
   /** Gdzie stoi siła 1 kN, m. null = nikt jej jeszcze nie ruszył. */
   sila: number | null;
@@ -17,13 +16,7 @@ interface StanWplywu {
   rozlozone: 1 | -1 | null;
 }
 
-export const useWplyw = create<StanWplywu>(() => ({ otwarte: false, klucz: 'M', sila: null, rozlozone: null }));
-
-export function przelaczWplyw(): void {
-  // Mysz stoi nad wykresami, więc wskazuje miejsce, którego nikt nie wybrał na przekrój.
-  wskazX(null);
-  useWplyw.setState((s) => ({ otwarte: !s.otwarte }));
-}
+export const useWplyw = create<StanWplywu>(() => ({ klucz: 'M', sila: null, rozlozone: null }));
 
 /** Czy ta belka ma linie wpływu. Z góry ich nie ma, bo siła działa w pionie. */
 export function useMaLinieWplywu(): boolean {
@@ -32,8 +25,9 @@ export function useMaLinieWplywu(): boolean {
 }
 
 export function useWidacWplyw(): boolean {
-  const [ma, otwarte] = [useMaLinieWplywu(), useWplyw((s) => s.otwarte)];
-  return ma && otwarte;
+  const [ma, wybrane] = [useMaLinieWplywu(), useWidok((s) => s.naWykresach === 'wplyw')];
+
+  return ma && wybrane;
 }
 
 const WEDLUG_RODZAJU: Record<'M' | 'V' | 'R' | 'Mu', { wynik: Extract<Wielkosc, 'moment' | 'sila'>; plus: string; minus: string }> = {

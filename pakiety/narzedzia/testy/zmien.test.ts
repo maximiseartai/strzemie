@@ -197,7 +197,7 @@ describe('ślad zmian po polsku, z jednostką', () => {
     ['strop', { co: 'ustaw', element: 'zebro', gdzie: 'przekroj.h', wartosc: 500 }, 'Żebro: wysokość przekroju 400 → 500 mm'],
     ['rama', { co: 'ustaw', gdzie: 'prety.CD.dlugosc', wartosc: 7 }, 'pręt CD, długość 6 → 7 m'],
     ['rama', { co: 'ustaw', element: 'CD', gdzie: 'przekroj.h', wartosc: 650 }, 'Rygiel CD: wysokość przekroju 700 → 650 mm'],
-    ['slup', { co: 'ustaw', gdzie: 'zestawy.0.N', wartosc: 1200 }, 'zestaw „N max”, siła podłużna 1400 → 1200 kN'],
+    ['slup', { co: 'ustaw', gdzie: 'zestawy.0.N', wartosc: 1200 }, 'zestaw „N max”, siła podłużna 1\u202f400 → 1\u202f200 kN'],
     ['stopa', { co: 'ustaw', gdzie: 'grunt.q', wartosc: 220 }, 'opór gruntu 300 → 220 kPa'],
     ['sciana', { co: 'ustaw', gdzie: 'grubosc', wartosc: 300 }, 'grubość 250 → 300 mm'],
   ])('%s: %j', async (rodzaj, dzialanie, zdanie) => {

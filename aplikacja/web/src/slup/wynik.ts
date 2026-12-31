@@ -87,7 +87,7 @@ function wektorMomentu(z: WynikZestawu, k: Kierunek, znak: 1 | -1): [pion: numbe
 
 const KROKI_UKOSNEJ = 40;
 /** Brzeg nośności: zamknięta krzywa z silnika. Ukośną silnik liczy punkt po punkcie. */
-export function krzywa({ s: { wynik, dane } }: PoliczonySlup, z: WynikZestawu, k: Kierunek): PunktMN[] {
+export function krzywa({ s: { wynik, dane } }: Pick<PoliczonySlup, 's'>, z: WynikZestawu, k: Kierunek): PunktMN[] {
   if (k !== 'ukosnie') return wynik.krzywe[k].punkty.map((p) => ({ N: p.N, M: naEkran(p.M) }));
   const m = materialySlupa(dane, z.zestaw.sytuacja);
   const { punkty } = wynik.krzywe.pion;

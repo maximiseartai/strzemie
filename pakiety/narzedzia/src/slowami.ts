@@ -1,17 +1,20 @@
 import { zachowajWspolne } from '@strzemie/edycja/slad';
 import { jestLiczba, jestLista, jestPolami, jestTekstem, type Json } from '@strzemie/edycja/json';
+import { zapisKrotko } from '@strzemie/silnik/zapis';
 import type { Cel } from './cel.ts';
 import { pole } from './pola.ts';
 import { krokiSciezki, nazwaElementuListy } from './sciezka.ts';
 
 const KROTKO = 40;
 
+const MIEJSCA_W_SLADZIE = 4;
+
 const JEDEN_Z = new Map([['podpory', 'podpora'], ['przeguby', 'przegub'], ['wezly', 'węzeł'], ['prety', 'pręt'], ['obciazenia', 'obciążenie'], ['otwory', 'otwór'], ['obrys', 'naroże'], ['zestawy', 'zestaw'], ['materialy', 'materiał'], ['elementy', 'element']]);
 
 const uciete = (t: string): string => (t.length > KROTKO ? `${t.slice(0, KROTKO)}…` : t);
 
 export function krotko(v: Json): string {
-  if (jestLiczba(v)) return String(v).replace('.', ',');
+  if (jestLiczba(v)) return zapisKrotko(v, MIEJSCA_W_SLADZIE);
 
   if (v === true || v === false) return v ? 'tak' : 'nie';
 
