@@ -147,7 +147,7 @@ function odbierz(m: MacierzPasmowa, stopnie: readonly number[], naPrzekatnej: nu
   }
 }
 
-function najmniejszyMnoznik(ileUjemnych: (mnoznik: number) => number, najwiecej: number): number | null {
+function najmniejszyMnoznik(ileUjemnych: (mnoznik: number) => number, najwiecej: number, dokladnosc = DOKLADNOSC): number | null {
   let dol = 0;
   let gora = najwiecej;
 
@@ -156,7 +156,7 @@ function najmniejszyMnoznik(ileUjemnych: (mnoznik: number) => number, najwiecej:
   while (gora > 1e-9 * najwiecej && ileUjemnych(gora / 4) > 0) gora /= 4;
   dol = gora / 4;
 
-  while (gora - dol > DOKLADNOSC * gora) {
+  while (gora - dol > dokladnosc * gora) {
     const srodek = (dol + gora) / 2;
 
     if (srodek === dol || srodek === gora) break;
@@ -214,4 +214,17 @@ export function zwichrzenieZEnergii(belka: BelkaNaZwichrzenie, najwiekszyMnoznik
   const mnoznik = najmniejszyMnoznik((m) => rozlozLDL(kombinacja(K, Kg, m)), najwiekszyMnoznik);
 
   return mnoznik === null ? null : { mnoznik, postac: doJednosci(probkuj(belka, wezly, postacWlasna(K, Kg, mnoznik, zajete)), polowaWysokosci) };
+}
+
+const DO_SPRAWDZENIA = 1e-7;
+
+export function mnoznikKrytyczny(belka: BelkaNaZwichrzenie, najwiekszyMnoznik: number): number | null {
+  const wezly = podziel(belka);
+  const [K, Kg] = zlozMacierze(belka, wezly);
+  const zajete = trzymane(belka, wezly);
+  odbierz(K, zajete, 1);
+  odbierz(Kg, zajete, 0);
+  const bufor = nowaPasmowa(K.n, K.pasmo);
+
+  return najmniejszyMnoznik((m) => rozlozLDL(kombinacja(K, Kg, m, bufor)), najwiekszyMnoznik, DO_SPRAWDZENIA);
 }

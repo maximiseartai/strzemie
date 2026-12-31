@@ -207,6 +207,7 @@ Podstawa: badanie, jak rysuje się konstrukcje w innych programach. Katalog `ukl
 - **Siły w kratownicy** stoją na środku prętów. Gdy na wszystkie nie ma miejsca, zostają największe.
 - **Równolegle i prostopadle.** Koniec pręta łapie kierunek ukośnego pręta i jego prostopadłą, a na samym pręcie spodek prostopadłej. Wzór się podświetla, a przy kursorze stoi „równolegle do AB”. Kratka siatki wygrywa, gdy kursor jest bliżej niej (`uklad/kierunki.ts`).
 - **Osie konstrukcyjne** 1, 2 w prawo i A, B w głąb wpisuje się rozstawami, tak jak na rysunku: `2×5 4`. Kursor staje na ich skrzyżowaniach, choćby nie leżały na siatce. W gotowej konstrukcji przycisk bierze je ze słupów. Osie pomagają rysować i nie należą do dokumentu (`uklad/osie.ts`).
+- **Każdy pręt stalowy ma odpowiedź, czy wytrzyma,** bez zakładania elementu. Panel pręta pokazuje zdanie z wykorzystaniem i dwa wybory: gatunek stali i to, czy z boku trzymają go tylko końce, czy cała długość. Bez wyboru jest S235 i same końce. Ocena liczy się porcjami krótszymi niż klatka (`uklad/oceny.ts`), więc duża rama nie zatrzymuje ekranu.
 - **Profil stalowy** wybiera się w piórze obok żelbetu, a w stojącym pręcie w jego panelu. Pole i momenty bezwładności liczą się z obrysu z tablic, a na bryle widać prawdziwy kształt. Następny pręt i słupy biorą profil z konstrukcji, gdy wszystkie pręty mają ten sam (`uklad/profil.ts`). Materiał nowego pręta jest wspólny z ramą, dopóki ktoś w piórze nie wybierze czegoś innego. Własny materiał pokazuje się w przełączniku jako „Własny” (`materialNowego` w `uklad/model.ts`).
 - **Kadr z piórem w ręku** to cała kartka, dopóki konstrukcja się na niej mieści, więc obraz nie rusza się między kliknięciami. Potem obejmuje także rogi, których jeszcze nikt nie narysował.
 - **Węzeł przed podpisem.** Gdy liczba wymiaru leży na węźle, klik trafia w węzeł. Pociągnięcie z węzła zaczyna tam nowy pręt, choćby trwał inny ciąg.
@@ -280,7 +281,7 @@ Podstawa: [STOPA.md](STOPA.md). Katalog `stopa/`. Część kalkulatorów stóp o
 
 ### Belka stalowa
 
-Katalog `stal/`. Dokumentem jest rama z jednym prętem i elementem `belkaStalowa`, więc profil i materiał stoją tylko w pręcie, a gatunek i to, kto trzyma pas, w elemencie.
+Katalog `stal/`. Dokumentem jest rama z jednym prętem i elementem `belkaStalowa`, więc profil i materiał stoją tylko w pręcie, a gatunek i to, kto trzyma pas, w elemencie. Ten ekran ma tylko belka z IPE, HEA albo HEB na dwóch przegubach, pod stropem. Każda inna otwiera się na ekranie konstrukcji.
 
 - **Pierwsze pytanie** brzmi „Kto trzyma górny pas?”, bo od niego zależy, czy ta sama belka wytrzyma. Stoi pod odpowiedzią, nad danymi, i razem z nimi mieści się w oknie 1280×640 bez przewijania.
 - **Kształt jest z obliczeń.** Belka ugina się i skręca tak, jak wychodzi z energii. Wychylenie to łuk z tablicy 5.1 powiększony przez obciążenie. Ugięcie na rysunku jest zawsze 10 razy większe, a wychylenie rośnie coraz wolniej, żeby belka przed momentem krytycznym nie wyglądała jak po nim.

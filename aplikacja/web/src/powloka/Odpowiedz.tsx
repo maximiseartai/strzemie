@@ -57,7 +57,7 @@ function useWerdykt(wynik: Policzone) {
   const pekniecie = useWidok((s) => s.pekniecie);
   const niePeka = useZniszczenie((s) => (s.mnoznik ?? 0) > 1);
   const bezZapasu = useWidok((s) => s.widok === 'proba');
-  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: wynik.analiza.sprawdzenia, zapas, niePeka, bezZapasu });
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: wynik.analiza.sprawdzenia, zapas, pominiete: wynik.pominiete, niePeka, bezZapasu });
   const nazwany = useNazwanyPret();
   return { zapas, pekniecie, przekroczony, tresc: nazwany(pekniecie?.zdanie ?? zdanie), zle: pekniecie !== null || przekroczony !== null };
 }

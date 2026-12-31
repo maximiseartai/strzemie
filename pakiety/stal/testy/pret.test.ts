@@ -83,7 +83,7 @@ describe('ściskanie ze zginaniem, 6.3.3', () => {
   });
 
   it('ECCS nr 119, przykład 5, metoda 1 z załącznika A (tablice A.1 i A.2)', () => {
-    const w = metodaPierwsza(zeZwichrzeniem(0.826), { Cmy0: 0.999, Cmz0: 0.771 });
+    const w = wymagane(metodaPierwsza(zeZwichrzeniem(0.826), { Cmy0: 0.999, Cmz0: 0.771 }) ?? undefined, 'metoda 1');
 
     for (const [co, ma] of [['Cyy', 0.981], ['Cyz', 0.863], ['Czy', 0.843], ['Czz', 1.014], ['wzgledemY', 0.964], ['wzgledemZ', 0.87]] as const) blisko(w[co], ma, co, 0.005);
   });
@@ -94,7 +94,7 @@ describe('ściskanie ze zginaniem, 6.3.3', () => {
     blisko(s.momenty.Cmy, 0.95, 'C_my', 1e-6);
     blisko(s.momenty.Cmz, 0.6, 'C_mz', 1e-6);
     blisko(s.metodaDruga.wzgledemZ, 0.974, 'względem z', 0.04);
-    blisko(s.metodaPierwsza.wzgledemY, 0.964, 'względem y, metoda 1', 0.05);
+    blisko(s.metodaPierwsza?.wzgledemY ?? 0, 0.964, 'względem y, metoda 1', 0.05);
   });
 });
 

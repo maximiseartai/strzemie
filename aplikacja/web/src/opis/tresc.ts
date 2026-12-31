@@ -143,7 +143,7 @@ interface ZdaniePozycji {
   zle: boolean;
 }
 
-export function zdaniePozycji(nazwa: string, r: Rachunek): ZdaniePozycji {
+function zdanieZWyniku(nazwa: string, r: Rachunek, pominiete: readonly Uwaga[]): ZdaniePozycji {
   if (r.wynik === null) return { zdanie: 'Bez prętów. Poniżej są tylko siły, a o nośności program nic nie mówi.', zle: false };
 
   if (!r.wynik.ok) return { zdanie: `Nie da się policzyć. ${r.wynik.uwagi.map((u) => u.tresc).join(' ')}`, zle: true };
@@ -151,7 +151,7 @@ export function zdaniePozycji(nazwa: string, r: Rachunek): ZdaniePozycji {
   if (r.rodzaj === 'belkaStalowa') {
     const { zdanie, przekroczony } = odpowiedzStali(r.wynik);
 
-    return { zdanie: przekroczony ? `${zdanie}. ${przekroczony.opis}` : `${zdanie}. Spełnia wszystkie sprawdzane warunki.`, zle: przekroczony !== null };
+    return { zdanie: przekroczony ? `${zdanie}. ${przekroczony.opis}` : pominiete.length > 0 ? `${zdanie}.` : `${zdanie}. Spełnia wszystkie sprawdzane warunki.`, zle: przekroczony !== null };
   }
 
   if (r.rodzaj === 'stopa') { const o = odpowiedzStopy(r.wynik);
@@ -160,17 +160,34 @@ export function zdaniePozycji(nazwa: string, r: Rachunek): ZdaniePozycji {
 
   if (r.rodzaj === 'slup') {
     const { mnoznik } = zapasSlupa(r.wynik.dane);
-    const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: r.wynik.wynik.sprawdzenia, zapas: { mnoznik } });
+    const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: r.wynik.wynik.sprawdzenia, zapas: { mnoznik }, pominiete });
 
     if (przekroczony) return { zdanie: `${oPrecie(zdanie, nazwa)}. ${przekroczony.opis}`, zle: true };
+
+    if (pominiete.length > 0) return { zdanie: `${oPrecie(zdanie, nazwa)}.`, zle: false };
 
     return { zdanie: [`${nazwa} spełnia wszystkie sprawdzane warunki.`, zapasSilSlowami(mnoznik)].filter(Boolean).join(' '), zle: false };
   }
 
   const { sprawdzenia } = r.wynik.analiza;
-  const oBelce = wniosek(sprawdzenia, dokladnyZapas(r.wynik), r.projekt);
+  const oBelce = wniosek(sprawdzenia, dokladnyZapas(r.wynik), r.projekt, pominiete);
 
   return { zdanie: oPrecie(r.rodzaj === 'plyta' ? oBelce.replace('z ciężarem belki', 'z ciężarem płyty') : oBelce, nazwa), zle: sprawdzenia.some((s) => s.status === 'przekroczone') };
+}
+
+export function pominieteWRachunku({ wynik }: Rachunek): readonly Uwaga[] {
+  if (!wynik?.ok) return [];
+
+  if ('sily' in wynik) return wynik.sily.pominiete;
+
+  return ('pominiete' in wynik && wynik.pominiete) || [];
+}
+
+export function zdaniePozycji(nazwa: string, r: Rachunek): ZdaniePozycji {
+  const pominiete = pominieteWRachunku(r);
+  const { zdanie, zle } = zdanieZWyniku(nazwa, r, pominiete);
+
+  return { zdanie: [zdanie, ...pominiete.map((q) => q.tresc)].join(' '), zle };
 }
 
 export const numerPozycji = ({ pozycje }: OpisStropu, id: string): string => {

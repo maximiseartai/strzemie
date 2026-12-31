@@ -1,20 +1,22 @@
 import { stosunek, wymagane } from '@strzemie/silnik/wspolne';
 import { trzymanieZBoku, type KtoTrzymaPas } from './belka.ts';
-import { zwichrzenieZEnergii, type BelkaNaZwichrzenie, type KoniecZBoku, type PunktPostaci } from './energia.ts';
+import { dociskiZestawu, OPARCIE_BEZ_DANYCH, type DociskPreta, type Oparcie } from './docisk.ts';
+import { mnoznikKrytyczny, type BelkaNaZwichrzenie, type KoniecZBoku } from './energia.ts';
 import { E_MPA, G_MPA, GAMMA_M1, granicaPlastycznosci, type GatunekStali } from './gatunki.ts';
 import { metodaDruga, metodaPierwsza, type Interakcja, type MetodaPierwsza, type WspolczynnikiMomentu } from './interakcja.ts';
-import { klasaPrzySile, type KlasaZSila } from './klasa.ts';
+import { klasaPrzySile, type Klasa, type KlasaZSila } from './klasa.ts';
 import { poleWspolpracujace, type PoleWspolpracujace } from './pole-wspolpracujace.ts';
 import { poleNaSile, wytezeniePrzekroju, type SilyWPrzekroju, type WytezeniePrzekroju } from './przekroj-w-silach.ts';
-import type { PrzekrojDwuteowy } from './przekroj.ts';
+import type { PrzekrojStalowy } from './przekroj-stalowy.ts';
 import { KN, obciazenieW, przedzialW, silaW, silySkupione, MM, type ZestawSilPreta } from './sily-preta.ts';
 import { rozdzielSkrecanie, type KoniecPrzySpaczeniu } from './skrecanie.ts';
 import { zeSmuklymSrodnikiem, wyboczenieSrodnika, type WyboczenieSrodnika } from './srodnik.ts';
-import { krzyweWyboczenia, momentKrytycznyStaly, promienBiegunowy2, silaEulera, silaSkretna, wyboczenie, type Wyboczenie } from './wyboczenie.ts';
-import { krzywaZwichrzenia, rownowaznyMoment, wspolczynnikZwichrzenia, type MetodaZwichrzenia, type WspolczynnikZwichrzenia } from './zwichrzenie.ts';
+import { momentKrytycznyStaly, polaczNiezalezne, promienBiegunowy2, silaEulera, silaSkretna, wyboczenie, type Wyboczenie } from './wyboczenie.ts';
+import { jestZamkniety, krzyweWyboczenia, wskaznikW } from './zasady-przekroju.ts';
+import { krzywaDowolnego, rownowaznyMoment, wspolczynnikZwichrzenia, type MetodaZwichrzenia, type WspolczynnikZwichrzenia } from './zwichrzenie.ts';
 
 export interface PretStalowy {
-  przekroj: PrzekrojDwuteowy;
+  przekroj: PrzekrojStalowy;
   gatunek: GatunekStali;
   dlugoscM: number;
   zestawy: readonly ZestawSilPreta[];
@@ -23,6 +25,7 @@ export interface PretStalowy {
   metoda: MetodaZwichrzenia;
   wyboczenieWPionie: { dlugoscM: number; przechylowe: boolean };
   konce: readonly [KoniecZBoku, KoniecZBoku];
+  oparcie?: Oparcie;
 }
 
 export interface PrzekrojPreta {
@@ -34,7 +37,6 @@ export interface PrzekrojPreta {
 
 export interface ZwichrzeniePreta extends WspolczynnikZwichrzenia {
   McrNmm: number;
-  postac: PunktPostaci[];
 }
 
 export interface StatecznoscPreta {
@@ -49,7 +51,7 @@ export interface StatecznoscPreta {
   momenty: WspolczynnikiMomentu;
   spaczenie: { kw: number; kzw: number; kalfa: number; wytezenie: number };
   metodaDruga: Interakcja;
-  metodaPierwsza: MetodaPierwsza;
+  metodaPierwsza: MetodaPierwsza | null;
   samaSila: { NRk: number; pole: PoleWspolpracujace | null; y: Wyboczenie; z: Wyboczenie };
   wyboczenie: number;
   zwichrzenieWytezenie: number;
@@ -61,8 +63,9 @@ export type RodzajPrzekroju = 'sila' | 'zginanieY' | 'zginanieZ' | 'scinanieZ' |
 export interface WynikPreta {
   fy: number;
   przekroje: Readonly<Record<RodzajPrzekroju, PrzekrojPreta & { wytezenie: number }>>;
-  srodnik: WyboczenieSrodnika;
+  srodnik: WyboczenieSrodnika | null;
   statecznosc: StatecznoscPreta;
+  docisk: DociskPreta | null;
 }
 
 const STACJI_W_PRZEDZIALE = 12;
@@ -76,6 +79,8 @@ const PROSTA = 1e-6;
 const BEZ_UTRATY_STATECZNOSCI = 1e4;
 
 const NAJBLIZEJ_MOMENTU_KRYTYCZNEGO = 0.99;
+
+const CM_PRZY_PRZECHYLE = 0.9;
 
 const przySpaczeniu = (koniec: KoniecZBoku): KoniecPrzySpaczeniu => (koniec === 'utwierdzony' ? 'zablokowany' : 'swobodny');
 
@@ -137,13 +142,24 @@ function cm0({ moment, L, najwiekszy: najwiekszyMoment }: { moment: (x: number) 
   const [a, b] = [moment(0), moment(L)];
 
   if ([0.25, 0.5, 0.75].every((t) => Math.abs(moment(t * L) - a - (b - a) * t) < PROSTA * najwiekszyMoment)) {
-    const psi = Math.abs(a) >= Math.abs(b) ? b / a : a / b;
+    const wiekszy = Math.abs(a) >= Math.abs(b) ? a : b;
+    const psi = wiekszy === 0 ? 1 : (a + b - wiekszy) / wiekszy;
 
     return 0.79 + 0.21 * psi + 0.36 * (psi - 0.33) * doKrytycznej;
   }
 
   return 1 + ((Math.PI ** 2 * ugieciePrzegubowe(moment, L)) / (L ** 2 * najwiekszyMoment) - 1) * doKrytycznej;
 }
+
+const mozeUciecWBok = (p: PrzekrojStalowy): boolean => !jestZamkniety(p) || p.h > p.b;
+
+function nosnoscNaBimoment(p: PrzekrojStalowy, klasa: Klasa): number {
+  if (p.rodzaj === 'dwuteownik') return ((p.tf * p.b ** 2) / (klasa > 2 ? 6 : 4)) * (p.h - p.tf);
+
+  return p.rodzaj === 'ceownik' ? p.Iw / p.wycinkowa : 0;
+}
+
+export const najgrubszaScianka = (p: PrzekrojStalowy): number => ('tf' in p ? Math.max(p.tf, p.tw) : 't' in p ? p.t : p.rodzaj === 'pelny' ? Math.min(p.b, p.h) : 0);
 
 function sprawdzStatecznosc(pret: PretStalowy, fy: number, zestaw: ZestawSilPreta, nr: number, przekroje: readonly PrzekrojPreta[]): StatecznoscPreta {
   const { przekroj: p, gatunek, dlugoscM, ktoTrzyma, obciazenieNa, metoda, wyboczenieWPionie, konce } = pret;
@@ -152,42 +168,45 @@ function sprawdzStatecznosc(pret: PretStalowy, fy: number, zestaw: ZestawSilPret
   const [N, My, Mz, B] = [najwieksze((s) => -s.N), najwieksze((s) => Math.abs(s.My)), najwieksze((s) => s.Mz), najwieksze((s) => Math.abs(s.bimoment))];
   const klasa = klasaPrzySile(p, fy, { sciskajacaN: N, zginaWPionie: My > 0, zginaWBok: Mz > 0 || B > 0 });
   const pole = klasa.klasa === 4 ? poleWspolpracujace(p, fy) : null;
-  const sprezysty = klasa.klasa > 2;
   const NRd = ((pole?.Aeff ?? p.A) * fy) / GAMMA_M1;
-  const [MyRd, MzRd] = [((sprezysty ? p.WelY : p.WplY) * fy) / GAMMA_M1, ((sprezysty ? p.WelZ : p.WplZ) * fy) / GAMMA_M1];
-  const bimomentRd = (((p.tf * p.b ** 2) / (sprezysty ? 6 : 4)) * (p.h - p.tf) * fy) / GAMMA_M1;
+  const [MyRd, MzRd] = [(wskaznikW(p, klasa.klasa, { fy, os: 'y' }) * fy) / GAMMA_M1, (wskaznikW(p, klasa.klasa, { fy, os: 'z' }) * fy) / GAMMA_M1];
+  const bimomentRd = (nosnoscNaBimoment(p, klasa.klasa) * fy) / GAMMA_M1;
 
   const w = (co: 'My' | 'Mz' | 'N') => (x: number): number => silaW(przedzialW(zestaw, x), co, x);
   const trzymanie = trzymanieZBoku(ktoTrzyma, p);
   const wysokosc = obciazenieNa === 'gornyPas' ? p.h / 2 : 0;
   const wspolne = { L, sztywnosci: { EIz: E_MPA * p.Iz, GIt: G_MPA * p.It, EIw: E_MPA * p.Iw }, trzymanie, konce } as const;
-  const energia = (reszta: Pick<BelkaNaZwichrzenie, 'moment' | 'obciazenie' | 'sily' | 'sciskanie'>) => zwichrzenieZEnergii({ ...wspolne, ...reszta }, BEZ_UTRATY_STATECZNOSCI, p.h / 2);
+  const energia = (reszta: Pick<BelkaNaZwichrzenie, 'moment' | 'obciazenie' | 'sily' | 'sciskanie'>) => mnoznikKrytyczny({ ...wspolne, ...reszta }, BEZ_UTRATY_STATECZNOSCI);
 
   const krzywe = krzyweWyboczenia(p, gatunek);
-  const wPionie = wyboczenie(NRd * GAMMA_M1, Math.min(silaEulera(p.Iy, wyboczenieWPionie.dlugoscM * MM), (zestaw.silaKrytycznaRamyKN ?? Infinity) * KN), krzywe.y);
+  const zRamy = (zestaw.krytyczneRamyKN?.wPionie ?? Infinity) * KN;
+  const NcrY = Math.min(silaEulera(p.Iy, wyboczenieWPionie.dlugoscM * MM), zRamy);
+  const wPionie = wyboczenie(NRd * GAMMA_M1, NcrY, krzywe.y);
   const sciskany = N > 0 ? energia({ moment: () => 0, obciazenie: { q: () => 0, wysokosc: 0 }, sily: [], sciskanie: { N: (x) => Math.max(0, -w('N')(x)), promien2: promienBiegunowy2(p) } }) : null;
   const odcinki = segmenty(pret);
   const najdluzszy = Math.max(...odcinki.map(([a, b]) => b - a));
   const wolny = konce.includes('wolny');
-  const zBoku = wyboczenie(NRd * GAMMA_M1, N > 0 ? (sciskany?.mnoznik ?? BEZ_UTRATY_STATECZNOSCI) * N : silaEulera(p.Iz, wolny ? 2 * najdluzszy : najdluzszy), krzywe.z);
+  const samoMiedzyStezeniami = wolny ? 2 * najdluzszy : najdluzszy;
+  const osobno = N > 0 ? (sciskany ?? BEZ_UTRATY_STATECZNOSCI) * N : silaEulera(p.Iz, samoMiedzyStezeniami);
+  const NcrZ = Math.min(osobno, (zestaw.krytyczneRamyKN?.wBok ?? Infinity) * KN, 'doSrodkaScinania' in p ? polaczNiezalezne(NcrY, silaSkretna(p, samoMiedzyStezeniami)) : Infinity);
+  const zBoku = wyboczenie(NRd * GAMMA_M1, NcrZ, krzywe.z);
 
-  const zginany = My > 0 ? energia({ moment: w('My'), obciazenie: { q: (x) => obciazenieW(przedzialW(zestaw, x), x), wysokosc }, sily: silySkupione(zestaw).map((s) => ({ ...s, wysokosc })) }) : null;
+  const zginany = My > 0 && mozeUciecWBok(p) ? energia({ moment: w('My'), obciazenie: { q: (x) => obciazenieW(przedzialW(zestaw, x), x), wysokosc }, sily: silySkupione(zestaw).map((s) => ({ ...s, wysokosc })) }) : null;
   const szczyty = odcinki.map(([a, b]) => Math.max(...Array.from({ length: PUNKTOW_WYKRESU + 1 }, (_, i) => Math.abs(w('My')(a + ((b - a) * i) / PUNKTOW_WYKRESU)))));
   const zNajwiekszym = odcinki.filter((_, i) => (szczyty[i] ?? 0) >= PRAWIE_NAJWIEKSZY * Math.max(...szczyty));
   const najostrzejszy = (co: 'My' | 'Mz'): number => Math.max(...zNajwiekszym.map((o) => momentRownowazny(w(co), o)));
-  const momenty = { Cmy: wyboczenieWPionie.przechylowe ? 0.9 : momentRownowazny(w('My'), [0, L]), Cmz: najostrzejszy('Mz'), CmLT: najostrzejszy('My') };
+  const momenty = { Cmy: Math.max(wyboczenieWPionie.przechylowe ? CM_PRZY_PRZECHYLE : 0, momentRownowazny(w('My'), [0, L])), Cmz: najostrzejszy('Mz'), CmLT: najostrzejszy('My') };
   const kc = Math.sqrt(momenty.CmLT);
 
-  const zwichrzenie = zginany && {
-    ...wspolczynnikZwichrzenia(Math.sqrt((MyRd * GAMMA_M1) / (zginany.mnoznik * My)), krzywaZwichrzenia(p, metoda), metoda, kc), McrNmm: zginany.mnoznik * My, postac: zginany.postac,
-  };
+  const jakLiczyc = p.rodzaj === 'dwuteownik' ? metoda : 'ogolna';
+  const zwichrzenie = zginany === null ? null : { ...wspolczynnikZwichrzenia(Math.sqrt((MyRd * GAMMA_M1) / (zginany * My)), krzywaDowolnego(p, jakLiczyc), jakLiczyc, kc), McrNmm: zginany * My };
 
   const chiLT = zwichrzenie?.chiMod ?? 1;
 
   const element = {
     przekroj: p, klasa: klasa.klasa, sily: { N, My, Mz }, nosnosci: { NRd, MyRd, MzRd }, chi: { y: wPionie.chi, z: zBoku.chi, LT: chiLT },
-    lambda: { y: wPionie.lambda, z: zBoku.lambda, LT0: zwichrzenie ? Math.sqrt((MyRd * GAMMA_M1) / momentKrytycznyStaly(p, wolny ? 2 * najdluzszy : najdluzszy)) : 0 },
-    krytyczne: { Ny: wPionie.Ncr, Nz: zBoku.Ncr, NT: Math.max(zBoku.Ncr, silaSkretna(p, wolny ? 2 * najdluzszy : najdluzszy)) }, C1: 1 / kc ** 2,
+    lambda: { y: wPionie.lambda, z: zBoku.lambda, LT0: zwichrzenie ? Math.sqrt((MyRd * GAMMA_M1) / momentKrytycznyStaly(p, samoMiedzyStezeniami)) : 0 },
+    krytyczne: { Ny: wPionie.Ncr, Nz: zBoku.Ncr, NT: Math.max(zBoku.Ncr, silaSkretna(p, samoMiedzyStezeniami)) }, C1: 1 / kc ** 2,
   };
 
   const [kw, kzw, kalfa] = [0.7 - 0.2 * stosunek(B, bimomentRd), 1 - stosunek(Mz, MzRd), 1 / (1 - (zwichrzenie ? Math.min(NAJBLIZEJ_MOMENTU_KRYTYCZNEGO, My / zwichrzenie.McrNmm) : 0))];
@@ -211,8 +230,9 @@ const WYTEZENIA = {
 
 export function policzPret(pret: PretStalowy): WynikPreta {
   const { przekroj, gatunek, zestawy } = pret;
-  const fy = granicaPlastycznosci(gatunek, Math.max(przekroj.tf, przekroj.tw));
+  const fy = granicaPlastycznosci(gatunek, najgrubszaScianka(przekroj));
   const przekroje = zestawy.map((z, nr) => przekrojeZestawu(pret, fy, z, nr));
+  const dociski = zestawy.flatMap((zestaw, nr) => dociskiZestawu(przekroj, fy, { zestaw, nr, oparcie: pret.oparcie ?? OPARCIE_BEZ_DANYCH }));
   const wszystkie = przekroje.flat();
 
   const najgorszy = (f: (q: PrzekrojPreta) => number): PrzekrojPreta & { wytezenie: number } => {
@@ -224,7 +244,7 @@ export function policzPret(pret: PretStalowy): WynikPreta {
   const zPrzekroju = (co: keyof typeof WYTEZENIA) => najgorszy(({ wynik, sily }) => WYTEZENIA[co](wynik, sily));
 
   return {
-    fy, srodnik: wyboczenieSrodnika(przekroj, fy),
+    fy, srodnik: wyboczenieSrodnika(przekroj, fy), docisk: dociski.length > 0 ? najwiekszy(dociski, (d) => d.wytezenie) : null,
     przekroje: {
       sila: zPrzekroju('sila'), zginanieY: zPrzekroju('zginanieY'), zginanieZ: zPrzekroju('zginanieZ'), scinanieZ: zPrzekroju('scinanieZ'), scinanieY: zPrzekroju('scinanieY'), skrecanie: zPrzekroju('skrecanie'), lacznie: zPrzekroju('lacznie'),
       srodnik: najgorszy(({ sily }) => zeSmuklymSrodnikiem(przekroj, fy, { V: Math.abs(sily.Vz), M: Math.abs(sily.My) })),
