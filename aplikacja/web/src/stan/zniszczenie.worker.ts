@@ -9,7 +9,7 @@ export type Zlecenie =
   /** Samo „ile razy więcej”. Tak szybkie, że nadąża za przeciąganiem. */
   | { co: 'nosnosc'; projekt: Projekt }
   /** Ruch liczymy zawsze albo tylko wtedy, gdy belka pęka już pod obecnym obciążeniem. */
-  | { co: 'proba'; projekt: Projekt; materialy: Materialy; ruch: 'zawsze' | 'gdyPeka' };
+  | { co: 'proba'; projekt: Projekt; materialy: Materialy; ruch: 'zawsze' | 'gdyPeka'; nosnoscScinaniaRazy: number };
 
 /** Jedno zlecenie może przysłać kilka odpowiedzi: najpierw próbę, potem ruch. `koniec` ma ostatnia. */
 export type Wiadomosc =
@@ -43,7 +43,7 @@ self.onmessage = ({ data: z }: MessageEvent<Zlecenie>) => {
     wyslij({ co: 'nosnosc', mnoznik: w.ok ? w.mnoznik : null, koniec: true });
     return;
   }
-  const w = probaModelu(model, { materialy: z.materialy });
+  const w = probaModelu(model, { materialy: z.materialy, nosnoscScinaniaRazy: z.nosnoscScinaniaRazy });
   if (!w.ok) {
     const c = probaPodCiezarem(model, z.materialy);
     self.postMessage({ co: 'proba', proba: c?.proba ?? null, powod: w.powod, koniec: c === null } satisfies Wiadomosc);

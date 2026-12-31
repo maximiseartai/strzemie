@@ -1296,7 +1296,7 @@ figure > figcaption {
   }
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   /* W przegubie składowych jest pięć i zasłoniłyby całą ramę. */
   .odczyt {
     position: static;

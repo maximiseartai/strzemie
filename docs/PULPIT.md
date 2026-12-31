@@ -1,7 +1,7 @@
 # Aplikacja na komputer
 
 Strzemię jako zwykły program: ikona, okno, projekty na dysku. Bez Node, terminala i przeglądarki. Kod leży w `aplikacja/pulpit`.
-Interfejs i serwer są te same co po `npm start`. Wersja w przeglądarce zostaje na telefon, link i zajęcia.
+Interfejs i serwer są te same co po `npm start`. To jest Strzemię, które się pobiera: na laptopy i komputery. Telefony i tablety dostaną później własną aplikację.
 
 Niczego jeszcze nie publikujemy. Paczki buduje się u siebie albo przyciskiem na GitHubie.
 
@@ -25,7 +25,7 @@ Pulpit ma własny `package-lock.json`, więc kto używa tylko `npm start`, nie p
 | `Strzemie-…-windows-przenosne.exe` | pracownia i pendrive, bez instalacji | 105 MB |
 | `Strzemie-…-linux-x64.AppImage` | Linux | 118 MB |
 
-Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Nie był jeszcze uruchomiony.
+Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Nie był jeszcze uruchomiony. Sam program bez instalatora buduje i sprawdza każda zmiana, na Windowsie i na Linuksie (`npm run bramka`).
 
 ## Dlaczego Electron, a nie Tauri
 
@@ -50,6 +50,7 @@ strzemie://app/api/…   ── zapis ──►   dokłada token        ── H
 - **Stały adres strony.** Port serwera jest nowy przy każdym starcie, a pamięć strony (kopia robocza, szerokość pasków) należy do adresu. Dlatego okno ma własny adres `strzemie://app/`.
 - **Token** ma 32 losowe bajty, żyje do zamknięcia programu i nie trafia do strony ani na listę procesów. Kto pyta bez niego, dostaje 401.
 - **Serwer w osobnym procesie.** Długie liczenie nie zatrzymuje okna. Gdy serwer padnie, program uruchamia go sam, najwyżej trzy razy w minucie.
+- **Rozmiar okna.** Za pierwszym razem ma 1440 × 900, a gdy tyle się nie mieści, zajmuje cały ekran. Najmniejsze ma 616 × 520: na Windowsie zostaje wtedy 600 px na treść, czyli tyle, ile potrzebuje układ komputera, i mieści się ono na połowie laptopa ze skalowaniem 150%.
 - **Okno pokazuje się dopiero wtedy, gdy strona i serwer są gotowe.** Gdy baza albo port zawiodą, zamiast okna jest jedno zdanie i przyciski. Uszkodzonej bazy program nie kasuje, tylko odkłada ją obok.
 - **Zamknięcie czeka na zapis**, zwykle kilka milisekund, najwyżej 2 s.
 - **Strona wie o aplikacji w jednym pliku**, `aplikacja/web/src/api/pulpit.ts`. Stamtąd idą polecenia z menu, pliki i linki. Zapis do pliku robi tak jak w przeglądarce, a program zamienia go na okno systemu.

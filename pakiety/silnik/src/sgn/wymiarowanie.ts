@@ -283,7 +283,8 @@ export function wymiarujZginanie(
   if (zSila) dodaj('A_{s,N}', 'Pręty dla siły podłużnej', NEd > 0 ? 'Rozciąganie dokłada prętów.' : 'Ściskanie ich ujmuje.', cm2(r.AsN), 'cm²', String.raw`A_{s,N} = \frac{N_{Ed}}{f_{yd}}`, String.raw`\frac{${tex(NEd)} \cdot 10^3}{${tex(fy)}} \cdot 10^{-2}`);
   const czesci: [string, number][] = [...(rzeczywisty ? [['A_{s1,1}', As1p] as [string, number]] : []), [betonu, r.As1b], ...(podwojne ? [[pary, r.As1s] as [string, number]] : []), ...(zSila ? [['A_{s,N}', r.AsN] as [string, number]] : [])];
   if (czesci.length > 1) {
-    dodaj('A_{s1}', 'Potrzebne pręty rozciągane', 'Suma wszystkich części.', cm2(r.As1), 'cm²', `A_{s1} = ${czesci.map(([symbol]) => symbol).join(' + ')}`, czesci.map(([, As]) => tex(cm2(As), 2)).join(' + '));
+    const zMomentuISily = `Moment podzielony przez ramię i granicę plastyczności daje pierwszą część. ${NEd > 0 ? 'Rozciąganie dokłada drugą' : 'Ściskanie ujmuje drugą'}.`;
+    dodaj('A_{s1}', 'Potrzebne pręty rozciągane', zSila && czesci.length === 2 ? zMomentuISily : 'Suma wszystkich części.', cm2(r.As1), 'cm²', `A_{s1} = ${czesci.map(([symbol]) => symbol).join(' + ')}`, czesci.map(([, As]) => tex(cm2(As), 2)).join(' + '));
   }
   const min = minimum;
   const zPolka: Krok[] = [];

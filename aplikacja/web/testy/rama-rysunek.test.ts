@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { polozKlimat } from '@strzemie/klimat';
 import type { Uklad } from '@strzemie/uklady';
-import { PISMO, poleTekstu, szerokoscTekstu } from '../src/ui/etykiety.ts';
+import { PISMO, poleNachodzi, poleTekstu, szerokoscTekstu } from '../src/ui/etykiety.ts';
 import { Liczby } from '../src/uklad/Nakladka.tsx';
 import { nazwyWezlow } from '../src/uklad/nazwy.ts';
 import { najwieksze, policzObwiednie, wMiejscu } from '../src/uklad/obwiednia.ts';
@@ -149,4 +149,21 @@ describe('obciążenia na rysunku', () => {
     const [pelne, polowa] = u.obciazenia.toSorted((a, b) => ('q1' in b && 'q1' in a ? b.q1 - a.q1 : 0));
     expect(wysokosc(polowa!.id)).toBeLessThan(0.7 * wysokosc(pelne!.id));
   });
+});
+
+it('te same siły obok siebie podpisuje tylko tyle razy, ile się mieści', () => {
+  const kratownica = zbudujZaczatek('kratownica');
+  const sposob = { telefon: true, nalozone: 0, zWymiarami: true };
+
+  const widoczneSily = (szer: number) => {
+    const k = kadruj(kratownica, { szer, wys: 558 }, Z_PRZODU, sposob);
+
+    return rozmiesc(kratownica, k, true).podpisy.filter((p) => p.cel.co === 'wartosc' && !p.ukryty).map(poleTekstu);
+  };
+
+  const [szeroko, wasko] = [widoczneSily(900), widoczneSily(280)];
+  expect(szeroko).toHaveLength(7);
+  expect(wasko.length).toBeGreaterThan(1);
+  expect(wasko.length).toBeLessThan(7);
+  expect(wasko.flatMap((a, i) => wasko.slice(i + 1).filter((b) => poleNachodzi(a, b)))).toEqual([]);
 });

@@ -20,7 +20,7 @@ Gdy dwa cele się kłócą, wygrywa wyższy.
 | Część | Dowód |
 | --- | --- |
 | silnik | punkt normy, przykład z podręcznika albo badania, niezależny rachunek w Pythonie, prawdziwe projekty bez zmiany liczb |
-| ekran | człowiek robi całe zadanie od początku do końca na komputerze i telefonie, zrzuty obejrzane |
+| ekran | człowiek robi całe zadanie od początku do końca na laptopie, zrzuty obejrzane |
 | szybkość | ruch ręki mieści się w jednej klatce |
 | przewidywanie | próg i plan zapisane przed otwarciem danych testowych |
 | agent | dziewięć z dziesięciu prawdziwych poleceń bez pomocy |

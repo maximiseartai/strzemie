@@ -69,6 +69,7 @@ export interface Przypadek extends StanSprezysty {
    * na liście jest podstawowa i tylko ją bierze użytkowalność. Brak = przypadek należy do każdej wersji.
    */
   wersja?: string;
+  pozaDachem?: true;
   zUkladu?: PochodzenieZUkladu;
   /** Poprzedni przypadek na liście z siłami w bok i skręcaniem o przeciwnych znakach, a zginanie w pionie ma ten sam. Pozwala przejść oba naraz. */
   lustro?: true;

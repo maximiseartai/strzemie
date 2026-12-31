@@ -1,5 +1,4 @@
 import { globSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
 
 interface NaGitHubie {
   readonly zadanie: string;
@@ -38,7 +37,7 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     dowod: { wzor: /^Szybkość: (\d+) pomiarów/gmu, licz: 'liczba', najmniej: 1, czego: 'pomiarów' },
     ostrzezenia: /^Ostrzeżenie: .+$/gmu,
     rdzenie: 4,
-    github: { dlaczegoNie: 'Porównanie z main trwa kilka minut na czterech rdzeniach, więc wydłużyłoby przebieg. Na GitHubie biegnie co noc.' },
+    github: { zadanie: 'Szybkość', czesci: 7, wyborCzesci: (czesc, ileCzesci) => ` -- --czesc=${czesc}/${ileCzesci}` },
   },
   {
     id: 'typy',
@@ -63,35 +62,42 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
   },
   {
     id: 'testy',
-    polecenie: `npm test -- --allowOnly=false --maxWorkers=${Math.min(4, Math.max(1, availableParallelism() - 1))}`,
+    polecenie: 'node narzedzia/ci/testy.ts',
     ...TESTY_VITEST,
     rdzenie: 4,
-    github: { zadanie: 'Testy', czesci: 3, wyborCzesci: (czesc, ileCzesci) => ` --shard=${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Testy', czesci: 8, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
   },
   {
     id: 'weryfikacja',
     polecenie: 'npm run weryfikacja',
-    dowod: { wzor: /^=== \S+\.ts$/gmu, licz: 'trafienia', najmniej: globSync('weryfikacja/{,*/}porownaj*.ts').length, czego: 'porównań' },
+    dowod: { wzor: /^=== \S+\.ts$/gmu, licz: 'trafienia', najmniej: 1, czego: 'porównań' },
     rdzenie: 4,
-    github: { zadanie: 'Weryfikacja', czesci: 1, wyborCzesci: () => '' },
+    github: { zadanie: 'Weryfikacja', czesci: 4, wyborCzesci: (czesc, ileCzesci) => ` -- ${czesc}/${ileCzesci}` },
   },
   {
     id: 'e2e',
     polecenie: 'node narzedzia/ci/e2e.ts',
     ...TESTY_PLAYWRIGHT,
     rdzenie: 4,
-    github: { zadanie: 'Przeglądarka', czesci: 14, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Przeglądarka', czesci: 30, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
   },
   {
-    id: 'e2e-webkit',
-    polecenie: 'npm run test:e2e -- --project=webkit --workers=2 --forbid-only',
+    id: 'pulpit-windows',
+    polecenie: 'npm run spakuj --prefix aplikacja/pulpit && npm test --prefix aplikacja/pulpit',
     ...TESTY_PLAYWRIGHT,
     rdzenie: 4,
-    github: { dlaczegoNie: 'WebKit z Linuksa to nie Safari z Maca. Na macOS sprawdza go ten komputer i nocny przebieg.' },
+    github: { zadanie: 'Program na Windowsie', czesci: 1, wyborCzesci: () => '' },
+  },
+  {
+    id: 'pulpit-linux',
+    polecenie: 'npm run spakuj --prefix aplikacja/pulpit && xvfb-run -a npm test --prefix aplikacja/pulpit',
+    ...TESTY_PLAYWRIGHT,
+    rdzenie: 4,
+    github: { zadanie: 'Program na Linuksie', czesci: 1, wyborCzesci: () => '' },
   },
 ];
 
-export const WYMAGANE: readonly string[] = ['typy', 'lint', 'budowa', 'testy', 'szybkosc', 'weryfikacja', 'e2e', 'e2e-webkit'];
+export const WYMAGANE: readonly string[] = ['typy', 'lint', 'budowa', 'testy', 'szybkosc', 'weryfikacja', 'e2e', 'pulpit-windows', 'pulpit-linux'];
 
 export function zadaniaNaGitHubie({ github }: Sprawdzenie): string[] {
   if ('dlaczegoNie' in github) {

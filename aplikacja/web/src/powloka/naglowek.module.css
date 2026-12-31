@@ -163,7 +163,12 @@
     line-height: 1.25;
   }
 }
-@media (max-width: 47.99em) {
+@media (min-width: 37.5em) and (max-width: 47.99em) {
+  .przelacznik {
+    display: none;
+  }
+}
+@media (max-width: 37.49em) {
   .naglowek {
     grid-template-columns: minmax(0, 1fr) auto;
     height: auto;

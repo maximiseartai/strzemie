@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { analizuj, type ElementRysunku, type Projekt } from '../src/index.ts';
+import { analizuj, type ElementRysunku } from '../src/index.ts';
 import { potracenie90 } from '../src/wykaz/ksztalt.ts';
-import { wykazStali } from '../src/wykaz/pozycje.ts';
+import { wykazStali, type Wykaz } from '../src/wykaz/pozycje.ts';
 import { kreskiBelki } from '../src/wykaz/rysunek.ts';
 import { zestawienieStali } from '../src/wykaz/spis.ts';
 import { losowyProjekt } from './losowy-projekt.ts';
@@ -33,21 +33,28 @@ const dlugoscKreski = ({ punkty }: Podpisany['kreska']): number => punkty.slice(
 
 const ZIARNA = Array.from({ length: 160 }, (_, i) => i + 1);
 
-const BELKI = ZIARNA.flatMap((ziarno): { ziarno: number; projekt: Projekt }[] => {
-  const projekt = losowyProjekt(ziarno, false);
+interface ZbadanaBelka {
+  readonly ziarno: number;
+  readonly wykaz: Wykaz;
+  readonly rysunek: readonly ElementRysunku[];
+}
 
-  return analizuj(projekt).ok && wykazStali(projekt).pozycje.length > 0 ? [{ ziarno, projekt }] : [];
+const BELKI = ZIARNA.flatMap((ziarno): ZbadanaBelka[] => {
+  const projekt = losowyProjekt(ziarno, false);
+  const wynik = analizuj(projekt);
+  const wykaz = wykazStali(projekt, wynik);
+
+  return wynik.ok && wykaz.pozycje.length > 0 ? [{ ziarno, wykaz, rysunek: kreskiBelki(projekt, wynik) }] : [];
 });
 
 describe('masa z rysunku i z wykazu losowej belki', () => {
   it('jest z czego losować', () => {
     expect(BELKI.length).toBeGreaterThan(60);
-    expect(BELKI.filter(({ projekt }) => wykazStali(projekt).pozycje.some((p) => p.rodzaj === 'pret' && p.ksztalt.odcinki.length > 1)).length).toBeGreaterThan(5);
+    expect(BELKI.filter(({ wykaz }) => wykaz.pozycje.some((p) => p.rodzaj === 'pret' && p.ksztalt.odcinki.length > 1)).length).toBeGreaterThan(5);
   });
 
-  it.each(BELKI)('belka $ziarno: podpisy na rysunku ważą tyle, co wykaz, a narysowany pręt ma podpisaną długość', ({ projekt }) => {
-    const wykaz = wykazStali(projekt);
-    const prety = podpisane(kreskiBelki(projekt));
+  it.each(BELKI)('belka $ziarno: podpisy na rysunku ważą tyle, co wykaz, a narysowany pręt ma podpisaną długość', ({ wykaz, rysunek }) => {
+    const prety = podpisane(rysunek);
 
     expect(prety.reduce((s, p) => s + (p.sztuk * p.dlugosc * kgNaMetr(p.srednica)) / 1000, 0)).toBeCloseTo(wykaz.masa, 6);
 
@@ -62,8 +69,7 @@ describe('masa z rysunku i z wykazu losowej belki', () => {
     }
   });
 
-  it.each(BELKI)('belka $ziarno: każda liczba na dole wykazu wynika z liczb nad nią', ({ projekt }) => {
-    const wykaz = wykazStali(projekt);
+  it.each(BELKI)('belka $ziarno: każda liczba na dole wykazu wynika z liczb nad nią', ({ wykaz }) => {
     const z = zestawienieStali(wykaz);
 
     for (const [i, k] of z.kolumny.entries()) {

@@ -170,6 +170,11 @@ describe('część na GitHubie', () => {
     });
   }
 
+  it('domyślna bramka niczego nie uruchamia na tym komputerze i wymaga każdego swojego sprawdzenia', () => {
+    expect(SPRAWDZENIA.filter(({ github }) => 'dlaczegoNie' in github).map(({ id }) => id)).toEqual([]);
+    expect(SPRAWDZENIA.map(({ id }) => id).toSorted()).toEqual([...WYMAGANE].toSorted());
+  });
+
   it('PASS wymaga obu części, a zdalnego polecenia nie puszcza tutaj', async () => {
     expect(await zGitHubem((sha) => [przebieg(sha)])).toMatchObject({
       wynik: 'PASS',
@@ -236,6 +241,12 @@ describe('część na GitHubie', () => {
 
     expect(await zGitHubem((sha) => [przebieg(sha, 320), ...dawnePrzebiegi(400)], wolne)).toMatchObject({ wynik: 'FAIL', powody: expect.arrayContaining([expect.stringContaining('P90 z ostatnich przebiegów to 400 s')]) });
     expect(await zGitHubem((sha) => [przebieg(sha, 250), ...dawnePrzebiegi(400)])).toMatchObject({ wynik: 'PASS' });
+  });
+
+  it.each(['proba/a', 'pomiar/a'])('długie przebiegi pomiarowe z gałęzi %s nie zamykają bramki', async (galaz) => {
+    const pomiary = dawnePrzebiegi(4000).map((dawny) => ({ ...dawny, head_branch: galaz }));
+
+    expect(await zGitHubem((sha) => [przebieg(sha, 320), ...pomiary, ...dawnePrzebiegi(200)])).toMatchObject({ wynik: 'PASS' });
   });
 });
 

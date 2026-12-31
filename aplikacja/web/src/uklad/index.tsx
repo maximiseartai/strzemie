@@ -5,7 +5,7 @@ import { Granica } from '../powloka/Granica.tsx';
 import { ArkuszKlimatu } from '../klimat/Arkusz.tsx';
 import { DaneKlimatu, OdpowiedzKlimatu } from '../klimat/Kolumna.tsx';
 import { ZPaskami, type ZakladkaPaska } from '../powloka/Paski.tsx';
-import { useUklad as useUkladOkna, useZasloniete } from '../powloka/uklad.ts';
+import { useUklad as useUkladOkna, useWaskiRysunek, useZasloniete } from '../powloka/uklad.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useKlawisze } from './klawisze.ts';
@@ -53,10 +53,10 @@ export default function EkranKonstrukcji() {
   const Dokument = naKlimacie ? ArkuszKlimatu : widok === 'wykresy' ? WykresyKonstrukcji : widok === 'obliczenia' && zObwiednia ? ObliczeniaRamy : null;
   return (
     <ZPaskami srodek={Dokument ? 'dokument' : 'bryla'} szczegoly={zObwiednia ? Z_NORMA : SZCZEGOLY} odpowiedz={naKlimacie ? <OdpowiedzKlimatu /> : <Odpowiedz telefon={telefon} />} dane={naKlimacie ? <DaneKlimatu /> : <Rysowanie telefon={telefon} />}>
-      <Granica>{Dokument ? <Dokument telefon={telefon} /> : <Rysunek telefon={telefon} />}</Granica>
+      <Granica>{Dokument ? <Dokument telefon={telefon} /> : <Rysunek />}</Granica>
     </ZPaskami>
   );
 }
 
 /** Osobno, żeby ciągnięta krawędź paska odświeżała tylko rysunek. */
-const Rysunek = ({ telefon }: { telefon: boolean }) => <Plotno {...useZasloniete()} telefon={telefon} />;
+const Rysunek = () => <Plotno {...useZasloniete()} telefon={useWaskiRysunek()} />;

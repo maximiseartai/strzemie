@@ -6,7 +6,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
+import { otworzChromium } from './przegladarki/otworz.ts';
 
 const { values: o } = parseArgs({ options: {
   port: { type: 'string', default: '5310' }, out: { type: 'string', default: '.tmp/zrzuty/zrzut.png' },
@@ -15,7 +15,7 @@ const { values: o } = parseArgs({ options: {
   dotyk: { type: 'boolean', default: false }, skala: { type: 'string', default: '1' },
 } });
 
-const przegladarka = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const przegladarka = await otworzChromium(['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']);
 const strona = await przegladarka.newPage({
   viewport: { width: Number(o.w), height: Number(o.h) }, deviceScaleFactor: Number(o.skala), hasTouch: o.dotyk, isMobile: o.dotyk,
 });

@@ -135,7 +135,7 @@ export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacj
   slad?.push(
     {
       symbol: 'l/d', nazwa: 'Smukłość', punkt: '7.4.2(2)', jednostka: '', wynik: LdoD,
-      opis: 'Rozpiętość podzielona przez wysokość użyteczną.',
+      opis: 'Rozpiętość podzielona przez wysokość użyteczną. Im większa, tym belka jest bardziej wiotka.',
       wzor: String.raw`\frac{l}{d}`, podstawienie: String.raw`\frac{${tex(l, 0)}}{${tex(d)}}`,
     },
     {

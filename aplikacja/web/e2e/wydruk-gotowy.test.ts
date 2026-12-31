@@ -16,7 +16,7 @@ interface Wydruk {
   readonly poza: string[];
 }
 
-type OknoZNagraniem = typeof globalThis & { wydruki: Wydruk[]; zleKlatki: string[]; poKliknieciu: string | null; wystajace: () => string[] };
+type OknoZNagraniem = typeof globalThis & { wydruki: Wydruk[]; zleKlatki: string[]; napisyPrzycisku: (string | null)[]; wystajace: () => string[] };
 
 async function zwolnij(page: Page, browserName: string): Promise<void> {
   if (browserName !== 'chromium') return;
@@ -31,11 +31,15 @@ async function nagrywaj(page: Page): Promise<void> {
     const region = document.querySelector('[role="region"][aria-label="Podgląd opisu"]')!;
     okno.wydruki = [];
     okno.zleKlatki = [];
-    okno.poKliknieciu = null;
+    okno.napisyPrzycisku = [];
 
     window.print = () => { okno.wydruki.push({ kroje: document.fonts.status, zajete: region.getAttribute('aria-busy'), kartek: region.querySelectorAll('article').length, poza: okno.wystajace() }); };
 
+    const przycisk = [...document.querySelectorAll('[role="dialog"] button')].find(({ textContent: napis }) => napis === 'Drukuj')!;
+
     const klatka = (): void => {
+      if (okno.napisyPrzycisku.at(-1) !== przycisk.textContent) okno.napisyPrzycisku.push(przycisk.textContent);
+
       if (region.getAttribute('aria-busy') !== 'true') okno.zleKlatki.push(...okno.wystajace());
       requestAnimationFrame(klatka);
     };
@@ -69,19 +73,21 @@ test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na sp�
 
     setTimeout(() => {
       drukuj.click();
-      setTimeout(() => { (globalThis as OknoZNagraniem).poKliknieciu = drukuj.textContent; });
     });
   });
   await expect.poll(() => page.evaluate(() => (globalThis as OknoZNagraniem).wydruki.length), { timeout: 20_000 }).toBe(1);
 
-  const { wydruki: [wydruk], zleKlatki, poKliknieciu } = await page.evaluate(() => { const { wydruki, zleKlatki: zle, poKliknieciu: napis } = globalThis as OknoZNagraniem;
+  await expect(page.getByRole('button', { name: 'Drukuj', exact: true })).toBeVisible();
 
-    return { wydruki, zleKlatki: zle, poKliknieciu: napis }; });
+  const { wydruki: [wydruk], zleKlatki, napisyPrzycisku } = await page.evaluate(() => {
+    const { wydruki, zleKlatki: zle, napisyPrzycisku: napisy } = globalThis as OknoZNagraniem;
+
+    return { wydruki, zleKlatki: zle, napisyPrzycisku: napisy };
+  });
 
   expect(spoznionych).toBeGreaterThan(2);
-  expect(poKliknieciu).toBe('Układam kartki');
+  expect(napisyPrzycisku).toContain('Układam kartki');
   expect(wydruk).toEqual({ kroje: 'loaded', zajete: 'false', kartek: expect.any(Number), poza: [] });
   expect(wydruk!.kartek).toBeGreaterThan(skrot);
   expect(zleKlatki).toEqual([]);
-  await expect(page.getByRole('button', { name: 'Drukuj', exact: true })).toBeVisible();
 });

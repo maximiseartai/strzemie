@@ -25,10 +25,10 @@ function pustyKatalog(): string {
 }
 
 function wierszGitHuba(znak: string, nazwa: string, czas = ' (8.3s)'): string {
-  return `Przeglądarka, część 5\tRun npm run bramka\t2026-12-31T04:40:00.0000000Z   ${znak}   10 [telefon] › aplikacja/web/e2e/rama.test.ts:245:1 › ${nazwa}${czas}`;
+  return `Przeglądarka, część 5\tRun npm run bramka\t2026-12-31T04:40:00.0000000Z   ${znak}   10 [chromium] › aplikacja/web/e2e/rama.test.ts:245:1 › ${nazwa}${czas}`;
 }
 
-const TEST = '[telefon] › rama.test.ts › schematy palcem';
+const TEST = '[chromium] › rama.test.ts › schematy palcem';
 
 function przebieg(id: number, head_branch: string, conclusion = 'failure'): Przebieg {
   return { id, head_branch, conclusion, event: 'push', status: 'completed', head_sha: `${id}`.repeat(40).slice(0, 40), html_url: '', path: '', run_started_at: '', updated_at: '' };
@@ -39,14 +39,14 @@ describe('dziennik e2e', () => {
     const dziennik = [
       wierszGitHuba('✘', 'schematy palcem'),
       wierszGitHuba('-', 'tylko mysz', ''),
-      '  ✓  3 [webkit] › aplikacja/web/e2e/kamera.test.ts:9:1 › grupa › gest (1.2m)',
+      '  ✓  3 [drugi] › aplikacja/web/e2e/kamera.test.ts:9:1 › grupa › gest (1.2m)',
       'zwykły wiersz',
     ].join('\n');
 
     expect(testyZDziennika(dziennik)).toEqual([
-      { znak: '✘', projekt: 'telefon', nazwa: 'rama.test.ts › schematy palcem', czasS: 8.3 },
-      { znak: '-', projekt: 'telefon', nazwa: 'rama.test.ts › tylko mysz', czasS: 0 },
-      { znak: '✓', projekt: 'webkit', nazwa: 'kamera.test.ts › grupa › gest', czasS: 72 },
+      { znak: '✘', projekt: 'chromium', nazwa: 'rama.test.ts › schematy palcem', czasS: 8.3 },
+      { znak: '-', projekt: 'chromium', nazwa: 'rama.test.ts › tylko mysz', czasS: 0 },
+      { znak: '✓', projekt: 'drugi', nazwa: 'kamera.test.ts › grupa › gest', czasS: 72 },
     ]);
     expect(porazkiZDziennika(dziennik)).toEqual([TEST]);
   });
@@ -111,9 +111,9 @@ describe('historia porażki', () => {
       ['ten', '✘'],
     ] as const) {
       mkdirSync(join(katalog, '.bramka', sha), { recursive: true });
-      writeFileSync(join(katalog, '.bramka', sha, 'e2e-webkit.log'), `  ${znak}  1 [webkit] › aplikacja/web/e2e/wplyw.test.ts:57:1 › najgorsze (2.6s)\n`);
+      writeFileSync(join(katalog, '.bramka', sha, 'e2e.log'), `  ${znak}  1 [drugi] › aplikacja/web/e2e/wplyw.test.ts:57:1 › najgorsze (2.6s)\n`);
     }
 
-    expect(historiaZTegoKomputera(katalog, '.bramka/ten/e2e-webkit.log')).toEqual([expect.stringContaining('znana porażka, 1 z 2 ostatnich przebiegów')]);
+    expect(historiaZTegoKomputera(katalog, '.bramka/ten/e2e.log')).toEqual([expect.stringContaining('znana porażka, 1 z 2 ostatnich przebiegów')]);
   });
 });

@@ -5,11 +5,11 @@ import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
 import {
-  dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc,
+  dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, jeszczeNicNieZapisano, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc,
 } from '../stan/dokument.ts';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useProjekt, type Zrodlo } from '../stan/projekt.ts';
-import { jestLista, jestPolami, jestTekstem, type Json } from '@strzemie/edycja/json';
+import type { Json } from '@strzemie/edycja/json';
 import { slowa } from '@strzemie/edycja/slowa';
 import { useTeczka } from '../stan/teczka.ts';
 import { useUklad } from '../stan/uklad.ts';
@@ -18,9 +18,9 @@ import {
   nazwaPliku, serwer, sprawdzTresc, trescZTekstu, type Magazyn, type Odpowiedz, type PowodBraku, type WpisListy, type ZapisanyProjekt,
 } from './klient.ts';
 import { odbierzLink, skopiujLink } from './link.ts';
-import { odloz, pilnujOdlozonych, zabierzSwoje, type Odlozone } from './odlozone.ts';
+import { odloz, pilnujOdlozonych, zabierzSwoje, zPraca, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
-import { praca, wrocDoPracy, zapamietajOdcisk } from './praca.ts';
+import { nowyNumerPoKazdejZmianie, pracaNadKopia, wrocDoPracy } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
 
 /** Rozstrzyga to budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy belek. */
@@ -304,50 +304,16 @@ function wKolejce<T>(zadanie: () => Promise<T>): Promise<T> {
   return wynik;
 }
 
-/**
- * Ostatnia treść wysłana do zapisu. Strona odświeżona, zanim przyszła odpowiedź, nie wie, że zapis się udał, i wzięłaby go za cudzy.
- * Pamięta to też kopia robocza, więc wystarczy skrót.
- */
-let wyslane: string | null = null;
-
-/** Skrót treści, który nie zależy od kolejności pól. Serwer oddaje je po swojemu. */
-function odcisk(tresc: Tresc): string {
-  const tekst = JSON.stringify(tresc, (_, v: unknown) => (typeof v === 'object' && v !== null && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
-  let [a, b] = [0xdeadbeef, 0x41c6ce57];
-  for (let i = 0; i < tekst.length; i++) {
-    const znak = tekst.charCodeAt(i);
-    a = Math.imul(a ^ znak, 2654435761);
-    b = Math.imul(b ^ znak, 1597334677);
-  }
-  return `${tekst.length}:${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
-}
-
-type PoPorownaniu = Odpowiedz<WpisListy> | { stan: 'wTyle'; aktualny: ZapisanyProjekt };
-
-async function wobecPrzodkow(odp: Odpowiedz<WpisListy>, projekt: Tresc, przodkowie: readonly string[]): Promise<PoPorownaniu> {
-  if (odp.stan !== 'konflikt') return odp;
-  const { aktualny } = odp;
-  const [jest, moj] = [odcisk(aktualny.projekt), odcisk(projekt)];
-
-  if (jest === moj) return { stan: 'ok', dane: aktualny };
-
-  if (przodkowie.includes(jest)) return pytaj(magazyn.zapisz(aktualny.id, aktualny.rewizja, projekt));
-  const wOstatniejKarcie = przodkowieZKopii(aktualny.id);
-
-  return wOstatniejKarcie.includes(moj) && wOstatniejKarcie.indexOf(moj) < wOstatniejKarcie.indexOf(jest) ? { stan: 'wTyle', aktualny } : odp;
-}
-
 /** Zapisuje bieżący projekt, jeśli jest co zapisać. Belkę z linku, której nikt nie zmienił, tylko `naZyczenie`. */
 export const zapisz = (naZyczenie = false): Promise<void> => wKolejce(async () => {
   const s = dokument();
   if (useZapis.getState().konflikt || (jestZapisany(s) && !(naZyczenie && czekaZLinku(s)))) return;
-  await wyslij(s.tresc, s.zrodlo);
+  await wyslijToCoNaEkranie(s.zrodlo);
 });
 
 /** Zapisuje kopię pod nową nazwą i na niej pracujemy dalej. */
 export const zapiszJako = (nazwa: string): Promise<boolean> => wKolejce(async () => {
-  const s = dokument();
-  const zapisany = await wyslij(nazwa === s.tresc.nazwa ? s.tresc : { ...s.tresc, nazwa }, null, true);
+  const zapisany = await wyslijToCoNaEkranie(null, nazwa);
   // O kopię użytkownik prosi sam, więc brak zapisu nie może przejść bez słowa tak jak przy zapisie w tle.
   const { brak } = useZapis.getState();
   if (brak) powiadom({ tytul: 'Nie zapisano kopii', opis: `${BRAK[brak]} Możesz zapisać belkę do pliku.` });
@@ -363,38 +329,45 @@ export const BRAK: Record<PowodBraku, string> = {
   miejsce: 'W przeglądarce skończyło się miejsce.',
 };
 
-/** @param kopia zapisana wersja ma inną nazwę i to na niej pracujemy dalej */
-async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Promise<boolean> {
-  const { sesja, tresc: zrodlowa, zmieniony } = dokument();
-  const { id, odciski } = praca();
-  const przodkowie = wyslane === null ? odciski : [...odciski, wyslane];
-  wyslane = odcisk(projekt);
-  const odpowiedz = await pytaj(zrodlo ? magazyn.zapisz(zrodlo.id, zrodlo.rewizja, projekt) : magazyn.dodaj(projekt, kopia ? undefined : id));
-  const poPorownaniu = await wobecPrzodkow(odpowiedz, projekt, przodkowie);
+const STARSZA_NIZ_KAZDA = 0;
 
-  if (poPorownaniu.stan === 'wTyle' && !zmieniony && dokument().tresc === zrodlowa) {
-    const { aktualny } = poPorownaniu;
-    wyslane = null;
-    otworzTresc(aktualny.projekt, { id: aktualny.id, rewizja: aktualny.rewizja });
+/** @param nazwaDlaKopii zapisana wersja ma tę nazwę i to na niej pracujemy dalej */
+async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string): Promise<boolean> {
+  const { sesja, tresc: zrodlowa, zmieniony } = dokument();
+  const kopia = nazwaDlaKopii !== undefined;
+  const projekt = !kopia || nazwaDlaKopii === zrodlowa.nazwa ? zrodlowa : { ...zrodlowa, nazwa: nazwaDlaKopii };
+  const { id, ...pochodzenie } = kopia ? pracaNadKopia() : nowyNumerPoKazdejZmianie();
+
+  if (!kopia) jeszczeNicNieZapisano();
+  let odp = await pytaj(zrodlo ? magazyn.zapisz(zrodlo.id, zrodlo.rewizja, projekt, pochodzenie) : magazyn.dodaj(projekt, id, pochodzenie));
+
+  const bezZmianOdWyslania = () => dokument().sesja === sesja && nowyNumerPoKazdejZmianie().odmiana === pochodzenie.odmiana;
+
+  if (odp.stan === 'jestWNowszej') {
+    const { aktualny } = odp;
+
+    if (!bezZmianOdWyslania()) return true;
+
+    if (zmieniony) potwierdz(projekt, { id: aktualny.id, rewizja: STARSZA_NIZ_KAZDA });
+    else otworzTresc(aktualny.projekt, { id: aktualny.id, rewizja: aktualny.rewizja });
 
     return true;
   }
 
-  let odp: Odpowiedz<WpisListy> = poPorownaniu.stan === 'wTyle' ? { ...poPorownaniu, stan: 'konflikt' } : poPorownaniu;
   // Projekt usunięto w innym oknie, a tu nadal się na nim pracuje. Zapis tworzy go od nowa.
   if (odp.stan === 'brakProjektu') odp = await pytaj(magazyn.dodaj(projekt));
   useZapis.setState({ odrzucony: odp.stan === 'odmowa', ...(odp.stan === 'ok' ? { brak: null } : {}) });
-  // Bez odpowiedzi nie wiadomo, czy zapis doszedł. W każdym innym przypadku sprawa jest zamknięta.
-  if (odp.stan !== 'brakZapisu') wyslane = null;
   switch (odp.stan) {
     case 'ok':
       if (dokument().sesja === sesja) {
         if (kopia) podmien(dokument().tresc === zrodlowa ? projekt : { ...dokument().tresc, nazwa: projekt.nazwa });
         potwierdz(projekt, { id: odp.dane.id, rewizja: odp.dane.rewizja });
+        if (!kopia && !bezZmianOdWyslania()) jeszczeNicNieZapisano();
         // Od razu, bo karta otwarta za chwilę wzięłaby kopię, która nie wie o tym zapisie, i zapisałaby belkę drugi raz.
         zapiszKopie();
       }
       return true;
+    case 'jestWNowszej':
     case 'konflikt':
       useZapis.setState({ konflikt: odp.aktualny, okno: null });
       return false;
@@ -410,14 +383,13 @@ async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Pro
   }
 }
 
-const dopiszDoListy = ({ projekt: surowy, zrodlo, id, odciski }: Odlozone): Promise<boolean> => wKolejce(async () => {
+const dopiszDoListy = ({ projekt: surowy, zrodlo, praca }: Odlozone): Promise<boolean> => wKolejce(async () => {
   const w = sprawdzTresc(surowy);
 
   if (!w.ok) return true;
   const { tresc } = w;
-  let odp = await wobecPrzodkow(await pytaj(zrodlo ? magazyn.zapisz(zrodlo.id, zrodlo.rewizja, tresc) : magazyn.dodaj(tresc, id ?? undefined)), tresc, odciski);
-
-  if (odp.stan === 'wTyle') return true;
+  const pochodzenie = praca ? { odmiana: praca.odmiana, przodkowie: praca.przodkowie } : undefined;
+  let odp = await pytaj(zrodlo ? magazyn.zapisz(zrodlo.id, zrodlo.rewizja, tresc, pochodzenie) : magazyn.dodaj(tresc, praca?.id, pochodzenie));
 
   if (odp.stan === 'konflikt') odp = await pytaj(magazyn.dodaj({ ...tresc, nazwa: nazwaKopii(tresc.nazwa) }));
 
@@ -438,9 +410,9 @@ function podmien(tresc: Tresc): void {
 export async function rozwiazKonflikt(wybor: 'moja' | 'nowsza' | 'obie'): Promise<void> {
   const { konflikt } = useZapis.getState();
   if (!konflikt) return;
-  const { tresc } = dokument();
+  const { sesja, tresc } = dokument();
   useZapis.setState({ konflikt: null });
-  if (wybor === 'moja') await wKolejce(() => wyslij(tresc, { id: konflikt.id, rewizja: konflikt.rewizja }));
+  if (wybor === 'moja') await wKolejce(async () => { if (dokument().sesja === sesja) await wyslijToCoNaEkranie({ id: konflikt.id, rewizja: konflikt.rewizja }); });
   else if (wybor === 'nowsza') zamien(konflikt.projekt, { id: konflikt.id, rewizja: konflikt.rewizja });
   else await zapiszJako(nazwaKopii(tresc.nazwa));
 }
@@ -484,23 +456,13 @@ function odczytajKopie(): string | null {
   }
 }
 
-function przodkowieZKopii(id: string): readonly string[] {
-  try {
-    const kopia = JSON.parse(localStorage.getItem(KLUCZ) ?? 'null') as Json;
-
-    if (!jestPolami(kopia) || (kopia.id !== id && !(jestPolami(kopia.zrodlo) && kopia.zrodlo.id === id))) return [];
-
-    return jestLista(kopia.odciski) ? kopia.odciski.filter(jestTekstem) : [];
-  } catch {
-    return [];
-  }
-}
-
 function zapiszKopie(): void {
   const s = dokument();
   // Kto zamknął kartę bez wyboru, następnym razem znowu zobaczy pytanie.
   if (pusta(s.tresc) || (useWidok.getState().strona === 'nowa' && s.sesja === 0 && !s.zmieniony)) return;
-  const tresc = JSON.stringify({ projekt: s.tresc, zrodlo: s.zrodlo, zapisany: jestZapisany(s), zLinku: czekaZLinku(s), ...zapamietajOdcisk(odcisk(s.tresc)), ...(wyslane !== null && { wyslane }) });
+  const niezapisana = !jestZapisany(s);
+  if (niezapisana) jeszczeNicNieZapisano();
+  const tresc = JSON.stringify({ projekt: s.tresc, zrodlo: s.zrodlo, zapisany: !niezapisana, zLinku: czekaZLinku(s), praca: nowyNumerPoKazdejZmianie() });
   try {
     sessionStorage.setItem(KLUCZ, tresc);
     localStorage.setItem(KLUCZ, tresc);
@@ -518,14 +480,16 @@ export function uruchomZapis(): void {
     const zapis = odczytajKopie();
     // Kto przyszedł z linkiem, wie, co chce zobaczyć.
     if (zapis === null && location.hash.length < 2) useWidok.setState({ strona: 'nowa' });
-    const kopia = JSON.parse(zapis ?? 'null') as { projekt?: Json; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean; wyslane?: string; id?: string; odciski?: string[] } | null;
+    const kopia = JSON.parse(zapis ?? 'null') as { projekt?: Json; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean; praca?: Json } | null;
     const wynik = sprawdzTresc(kopia?.projekt);
     if (kopia && wynik.ok) {
       if (kopia.zLinku) zLinkow.add(wynik.tresc);
-      wyslane = kopia.wyslane ?? (kopia.zapisany ? null : odcisk(wynik.tresc));
       otworzTresc(wynik.tresc, kopia.zrodlo ?? null, !kopia.zapisany);
 
-      if (!kopia.zapisany && kopia.id !== undefined) wrocDoPracy({ id: kopia.id, odciski: kopia.odciski ?? [] });
+      const praca = zPraca.safeParse(kopia.praca);
+      const nietknieta = kopia.zapisany && !kopia.zrodlo;
+
+      if (praca.success && !nietknieta) wrocDoPracy(praca.data);
     }
   } catch {
     // Uszkodzona kopia robocza to brak kopii. Startujemy od belki domyślnej.
@@ -541,7 +505,7 @@ export function uruchomZapis(): void {
   let przed = dokument();
   naZmianeDokumentu(() => {
     const s = dokument();
-    const bezZmian = s.tresc === przed.tresc && s.zapisana === przed.zapisana && s.zrodlo === przed.zrodlo;
+    const bezZmian = s.tresc === przed.tresc && (s.zapisana === przed.zapisana || s.zapisana === null) && s.zrodlo === przed.zrodlo;
     przed = s;
     if (bezZmian) return;
     clearTimeout(zegarKopii);
@@ -553,12 +517,13 @@ export function uruchomZapis(): void {
     zapiszKopie();
     const s = dokument();
 
-    if (!jestZapisany(s)) odloz({ projekt: s.tresc, zrodlo: s.zrodlo, ...praca() });
+    if (!jestZapisany(s)) odloz({ projekt: s.tresc, zrodlo: s.zrodlo, praca: nowyNumerPoKazdejZmianie() });
   });
   window.addEventListener('pageshow', zabierzSwoje);
   pilnujOdlozonych(dopiszDoListy);
   // Serwer uruchomiony w międzyczasie zauważamy, gdy użytkownik wraca do okna.
   window.addEventListener('focus', () => {
     if (useZapis.getState().brak) void odswiezListe();
+    else void zapisz();
   });
 }

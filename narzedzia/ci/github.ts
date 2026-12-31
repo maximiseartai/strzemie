@@ -28,6 +28,16 @@ export interface Przebieg {
   readonly updated_at: string;
 }
 
+export const KOLEJKA = 'kolejka/';
+
+export function doszedlDoKoncaIToNiePomiar({ conclusion, head_branch: galaz }: Przebieg): boolean {
+  return (conclusion === 'success' || conclusion === 'failure') && (galaz === 'main' || galaz.startsWith(KOLEJKA));
+}
+
+export function toKandydat(przebieg: Przebieg): boolean {
+  return przebieg.head_branch !== 'main' && doszedlDoKoncaIToNiePomiar(przebieg);
+}
+
 export interface GitHub {
   readonly przebiegi: (filtr: string) => Promise<readonly Przebieg[]>;
   readonly zadania: (idPrzebiegu: number) => Promise<readonly Zadanie[]>;
