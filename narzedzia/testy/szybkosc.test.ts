@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Pomiar } from '../../pakiety/silnik/testy/szybkosc.ts';
 import { zmierzNaPrzemian, ZEGAR_PROCESORA, type Zegar } from '../szybkosc/na-przemian.ts';
+import { przekroczenieGranicy } from '../szybkosc/granica.ts';
 import { mojePomiary, wczytajCzesc } from '../szybkosc/podzial.ts';
 import { DOKLADANE_RUNDY, dozwoloneWyjatki, NAJWIECEJ_RUND, PIERWSZE_RUNDY, rozstrzygnij, type Wyrok } from '../szybkosc/rozstrzygnij.ts';
 
@@ -99,6 +100,20 @@ describe('podział pomiarów na maszyny', () => {
 
   it.each(['0/4', '5/4', '2', 'x/4', ''])('zła część „%s” to błąd, a nie pusty pomiar', (czesc) => {
     expect(() => wczytajCzesc(czesc)).toThrow('numer/ile');
+  });
+});
+
+describe('ostrzeżenie o granicy w ms', () => {
+  it.each([
+    ['maszyna trzy razy wolniejsza, nic się nie zmieniło', 116, 117, false, undefined],
+    ['maszyna trzy razy wolniejsza, kandydat przekroczył granicę', 58, 63, false, 'w której main się mieści: tu 58,0 → 63,0 ms'],
+    ['Mac, na którym ustalono granice: przekroczone już na main', 70, 71, true, 'trwa 71,0 ms, a granica to 60 ms'],
+    ['Mac, na którym ustalono granice: w normie', 40, 41, true, undefined],
+    ['kandydat szybszy, mieści się', 70, 50, true, undefined],
+  ])('%s', (_, dawnaMs, kandydatMs, graniceUstalonoNaTakimKomputerze, tresc) => {
+    const ostrzezenie = przekroczenieGranicy({ dawnaMs, kandydatMs, granicaMs: 60, granicaTegoKomputeraMs: 60, graniceUstalonoNaTakimKomputerze });
+
+    expect(ostrzezenie).toEqual(tresc === undefined ? undefined : expect.stringContaining(tresc));
   });
 });
 

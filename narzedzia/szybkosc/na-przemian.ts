@@ -25,6 +25,7 @@ export interface Zegar {
 
 export interface WynikNaPrzemian {
   readonly spowolnienie: number;
+  readonly najkrotszeDawnej: readonly (readonly [przypadek: number, ms: number])[];
   readonly najkrotszeKandydata: readonly (readonly [przypadek: number, ms: number])[];
 }
 
@@ -95,7 +96,7 @@ export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: num
 
   const stosunki: number[] = [];
 
-  const najkrotsze = new Map<number, number>();
+  const najkrotsze = { dawna: new Map<number, number>(), kandydat: new Map<number, number>() };
 
   let zmierzoneMs = 0;
 
@@ -113,9 +114,12 @@ export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: num
       for (let i = numer; i < numer + ile; i++) {
         const ms = zmierz(wersja, i, zegar);
 
+        const najkrotszeWersji = wersja === kandydat ? najkrotsze.kandydat : najkrotsze.dawna;
+
+        najkrotszeWersji.set(i % przypadki, Math.min(najkrotszeWersji.get(i % przypadki) ?? Number.POSITIVE_INFINITY, ms));
+
         if (wersja === kandydat) {
           kandydatMs += ms;
-          najkrotsze.set(i % przypadki, Math.min(najkrotsze.get(i % przypadki) ?? Number.POSITIVE_INFINITY, ms));
         } else {
           dawnaMs += ms;
         }
@@ -126,5 +130,5 @@ export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: num
     stosunki.push(kandydatMs / dawnaMs);
   }
 
-  return { spowolnienie: mediana(stosunki) - 1, najkrotszeKandydata: [...najkrotsze] };
+  return { spowolnienie: mediana(stosunki) - 1, najkrotszeDawnej: [...najkrotsze.dawna], najkrotszeKandydata: [...najkrotsze.kandydat] };
 }
