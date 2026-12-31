@@ -30,7 +30,7 @@ const wNawiasie = (s: SumaLiter, tex: string): string => (s.length > 1 ? `\\left
 function Legenda({ dlugosci, obciazenia }: Litery) {
   return (
     <>
-      <p>Litery dobrał program: każda długość pręta i każde obciążenie ma swoją. Wzory są prawdziwe także dla innych liczb, dopóki schemat zostaje ten sam.</p>
+      <p>Litery dobrał program: każda długość pręta i każde obciążenie ma swoją. Wzory są prawdziwe także dla innych liczb, dopóki schemat jest ten sam, a siły stoją w tych samych częściach prętów.</p>
       <Wzor tex={[...dlugosci, ...obciazenia].map((q) => `${q.symbol} = ${tex4(q.wartosc)}\\;\\text{${q.jednostka}}`).join(',\\quad ')} />
     </>
   );
