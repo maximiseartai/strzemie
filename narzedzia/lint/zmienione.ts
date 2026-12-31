@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 
-const ZMIENIA_WYNIK_WSZEDZIE = /^(?:\.oxlintrc\.json|package(?:-lock)?\.json|narzedzia\/(?:lint|oxlint)\/|(?:.*\/)?tsconfig[^/]*\.json)/u;
+const ZMIENIA_WYNIK_WSZEDZIE = /^(?:\.oxlintrc\.json|package(?:-lock)?\.json|narzedzia\/(?:lint|oxlint)\/|(?:.*\/)?tsconfig[^/]*\.json|[^/]+\.config\.ts$)/u;
 
 const SAM_DLUG = 'narzedzia/lint/dlug.json';
 

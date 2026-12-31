@@ -146,7 +146,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
-  scrollbar-width: thin;
 }
 .gora {
   display: grid;
@@ -193,7 +192,6 @@
 .przewijana {
   position: relative;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .przewijana table th:first-child {
   position: sticky;

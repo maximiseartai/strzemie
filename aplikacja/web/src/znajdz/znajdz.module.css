@@ -118,7 +118,6 @@
   height: 100%;
   overflow-y: auto;
   padding: var(--odstep-grupy) var(--brzeg);
-  scrollbar-width: thin;
 }
 .gora {
   display: flex;
