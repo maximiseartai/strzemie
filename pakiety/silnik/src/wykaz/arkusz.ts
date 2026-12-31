@@ -34,13 +34,30 @@ function przesuniety(e: ElementRysunku, [dx, dy]: Punkt2): ElementRysunku {
   }
 }
 
-const PISMO_DXF = 50;
+const PISMO_NA_WYDRUKU = 2.5;
+
+const SKALE_DXF = [20, 25, 50, 100, 200] as const;
+
+const POLE_A3 = { szerokosc: 390, wysokosc: 260 } as const;
+
+const pismoWSkali = (skala: number): number => PISMO_NA_WYDRUKU * skala;
+
+export function skalaDxf(r: RysunekZbrojenia): number {
+  const miesciSie = (skala: number): boolean => r.narysuj({ widok: pismoWSkali(skala), przekroj: pismoWSkali(skala) }).every(({ elementy }) => {
+    const { min, max } = zasieg(elementy);
+
+    return max[0] - min[0] <= POLE_A3.szerokosc * skala && max[1] - min[1] <= POLE_A3.wysokosc * skala;
+  });
+
+  return SKALE_DXF.find(miesciSie) ?? SKALE_DXF.at(-1)!;
+}
 
 const TYTUL = 1.6;
 
 const PRZERWA = 8;
 
-export function kreskiArkusza(r: RysunekZbrojenia, pismo = PISMO_DXF): ElementRysunku[] {
+export function kreskiArkusza(r: RysunekZbrojenia, skala = skalaDxf(r)): ElementRysunku[] {
+  const pismo = pismoWSkali(skala);
   let x = 0;
   let dol = 0;
 
@@ -54,9 +71,13 @@ export function kreskiArkusza(r: RysunekZbrojenia, pismo = PISMO_DXF): ElementRy
   });
 
   return [
-    napis('OPISY', [0, 5 * pismo], r.nazwa, TYTUL * pismo), napis('OPISY', [0, 3 * pismo], r.materialy, pismo), ...czesci,
+    napis('OPISY', [0, 5 * pismo], r.nazwa, TYTUL * pismo), napis('OPISY', [0, 3 * pismo], `${r.materialy}. Wymiary w mm, napisy na wydruk 1:${skala}.`, pismo), ...czesci,
     ...tabelaWykazu(r.spis, { nazwa: r.nazwa, y: dol - PRZERWA * pismo, pismo, uwagi: r.uwagi }),
   ];
 }
 
-export const arkuszDxf = (r: RysunekZbrojenia): string => zapiszDxf(kreskiArkusza(r), WARSTWY);
+export function arkuszDxf(r: RysunekZbrojenia): string {
+  const skala = skalaDxf(r);
+
+  return zapiszDxf(kreskiArkusza(r, skala), WARSTWY, skala);
+}
