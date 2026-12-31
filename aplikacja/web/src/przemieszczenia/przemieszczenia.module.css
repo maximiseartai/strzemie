@@ -216,9 +216,9 @@
   top: clamp(0px, calc(var(--y) + 14px), calc(100% - var(--ile) * 1.75rem));
   left: clamp(0px, calc(var(--x) + 14px), calc(100% - 15rem));
   display: grid;
-  justify-items: start;
   border-radius: var(--r);
   background: var(--tlo);
+  box-shadow: var(--ramka);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
@@ -230,6 +230,7 @@
   border-radius: var(--r);
   background: transparent;
   color: var(--tekst-2);
+  text-align: left;
   white-space: nowrap;
 }
 .odczyt button[aria-pressed='true'] {
@@ -503,7 +504,7 @@
   left: clamp(0px, calc(var(--x) + 24px), calc(100% - 8rem));
   padding: var(--odstep-rzeczy) var(--odstep-kontrolki);
   border-radius: var(--r);
-  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  background: var(--tlo);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
@@ -1044,6 +1045,12 @@ figure > figcaption {
   font-size: var(--t-1);
   line-height: 1;
   place-items: center;
+}
+.figury button > b {
+  font-weight: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-underline-offset: 0.25em;
 }
 .figury tr[data-czynna] button > span {
   background: var(--dane-3);

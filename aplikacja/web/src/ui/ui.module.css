@@ -1,7 +1,7 @@
 /*
  * Cztery rzeczy, które się klika, i każda wygląda inaczej:
  * znak i słowo na szarym tle coś robi, ciemny przycisk to jeden główny krok, ramka czeka na wartość, strzałka coś rozwija.
- * Podkreślenie zostaje w zdaniu.
+ * Podkreślenie zostaje w zdaniu i w nazwie wiersza tabeli.
  */
 .przycisk {
   display: inline-flex;

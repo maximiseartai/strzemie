@@ -63,7 +63,7 @@ function Wiersz({ pozar, otwarty }: { pozar: UstawieniaPozaru; otwarty: boolean 
       <PoleWyboru nazwa="Ogień grzeje" wartosc={pozar.strony} opcje={opcje(STRONY)} onZmiana={(strony) => zmienRaz(zPozarem({ strony }))} />
       {wynik.ok && wynik.analiza.pozar ? <Wynik model={wynik.model} pozar={wynik.analiza.pozar} wymagana={pozar.wymagana} wOdpowiedzi={przekroczone(wynik.analiza.sprawdzenia)[0]?.id.startsWith('pozar-') ?? false} /> : null}
       {ogolne.length > 0 ? <ul className={css.uwagi}>{ogolne.map((u) => <TrescUwagi key={u.pole + u.tresc} u={u} />)}</ul> : null}
-      <Wiecej pola={['pozar.oslona']}>
+      <Wiecej nazwa="Osłona, beton i pręty" pola={['pozar.oslona']}>
         <Pole nazwa="Osłona" jednostka="mm betonu" wartosc={pozar.oslona} miejsca={0} krok={5} min={0} max={100} uwagi="pozar.oslona" onZmiana={(oslona) => edytuj('pozar:oslona', zPozarem({ oslona }))} />
         <Pole nazwa="Wilgotność betonu" jednostka="%" wartosc={pozar.wilgotnosc} miejsca={1} krok={0.5} min={0} max={3} onZmiana={(wilgotnosc) => edytuj('pozar:wilgotnosc', zPozarem({ wilgotnosc }))} />
         <PoleWyboru nazwa="Kruszywo" wartosc={pozar.kruszywo} opcje={opcje(KRUSZYWO)} onZmiana={(kruszywo) => zmienRaz(zPozarem({ kruszywo }))} />

@@ -8,6 +8,7 @@ import { jestPlyta } from '../stan/analiza.ts';
 import { useWidok, wskazX } from '../stan/widok.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPretow } from '../ui/znaki.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { pole } from '../wykresy/sciezki.ts';
 import { useZapis, wZapisie } from './oznaczenia.ts';
 import { Pojecie } from './Pojecie.tsx';
@@ -72,7 +73,7 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
             const zle = zaMalo(q.w);
             return (
               <tr key={q.m.nazwa} data-wybrany={q === otwarty || undefined} onPointerEnter={() => najedz(q)} onPointerLeave={() => najedz(null)} onClick={() => wybierz(q.m.nazwa)}>
-                <th scope="row"><button type="button" aria-pressed={q === otwarty} onFocus={() => najedz(q)} onBlur={() => najedz(null)}>{q.m.nazwa}</button></th>
+                <th scope="row"><Odnosnik aria-pressed={q === otwarty} onFocus={() => najedz(q)} onBlur={() => najedz(null)}>{q.m.nazwa}</Odnosnik></th>
                 <td>{liczba(q.w.MEd, 'moment')}</td>
                 {/* W nauce krok po kroku te trzy wychodzą dopiero z rachunku pod tabelą. */}
                 <td>{nauka ? '?' : zapis(q.w.muEff, 3)}</td>

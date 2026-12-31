@@ -34,7 +34,7 @@ const NAGLOWEK = 48;
 const POD_WYKRESEM = 136;
 const [NAJMNIEJ, NAJWIECEJ] = [150, 600];
 
-export function Wplyw({ projekt, model, miejsce, powrot }: { projekt: Projekt; model: Model; miejsce: number; powrot: ReactNode }) {
+export function Wplyw({ projekt, model, miejsce, zamiast }: { projekt: Projekt; model: Model; miejsce: number; zamiast: ReactNode }) {
   const os = useOsX();
   const x0 = useXPrzekroju();
   const { klucz, sila, rozlozone } = useWplyw();
@@ -101,7 +101,7 @@ export function Wplyw({ projekt, model, miejsce, powrot }: { projekt: Projekt; m
       <header className={css.naglowek}>
         <h3 className={css.tytul}>Linia wpływu</h3>
         <div className={css.wybor}><Wybor nazwa="Linia wpływu" wartosc={opis.klucz} opcje={opisy.map((o) => ({ wartosc: o.klucz, etykieta: o.etykieta }))} onZmiana={(k) => useWplyw.setState({ klucz: k, rozlozone: null })} /></div>
-        {powrot}
+        {zamiast}
         <p className={css.legenda}>
           <span><svg width="24" height="8" aria-hidden><path d="M0 4h24" className={wspolne.skutek} /></svg>
           <Pojecie tytul="Linia wpływu, litera eta (η)" tresc={`Wysokość linii w danym miejscu to wynik, gdy siła 1 kN stoi właśnie tam. ${wPrzekroju ? 'Przekrój stoi, a rusza się siła.' : 'Podpora stoi, a rusza się siła.'}`}>

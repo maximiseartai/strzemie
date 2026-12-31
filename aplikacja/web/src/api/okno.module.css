@@ -101,7 +101,7 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--odstep-grupy);
+  gap: var(--odstep-kontrolki);
   min-width: 0;
   min-height: var(--wiersz);
   padding: 0 var(--odstep-kontrolki) 0 var(--brzeg);
@@ -111,6 +111,10 @@
 }
 .wiersz[data-otwarty] .nazwa {
   font-weight: 600;
+}
+.projekt svg {
+  flex-shrink: 0;
+  color: var(--tekst-2);
 }
 .projekt:focus-visible {
   outline-offset: -2px;

@@ -9,6 +9,7 @@ import { wskazX } from '../stan/widok.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { ZnakStrzemienia } from '../ui/znaki.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { pole } from '../wykresy/sciezki.ts';
 import { useZapis, wZapisie } from './oznaczenia.ts';
 import { Pojecie } from './Pojecie.tsx';
@@ -54,7 +55,7 @@ export function ProjektowanieStrzemion({ wynik, nauka, onNauka }: Props) {
         <tbody>
           {miejsca.map((w) => (
             <tr key={w.miejsce.nazwa} data-wybrany={w === otwarte || undefined} onPointerEnter={() => najedz(w)} onPointerLeave={() => najedz(null)} onClick={() => wybierz(w.miejsce.nazwa)}>
-              <th scope="row"><button type="button" aria-pressed={w === otwarte} onFocus={() => najedz(w)} onBlur={() => najedz(null)}>{w.miejsce.nazwa}</button></th>
+              <th scope="row"><Odnosnik aria-pressed={w === otwarte} onFocus={() => najedz(w)} onBlur={() => najedz(null)}>{w.miejsce.nazwa}</Odnosnik></th>
               <td>{nauka ? '?' : liczba(w.VEdD, 'sila')}</td>
               <td>{nauka ? '?' : liczba(w.VRdc, 'sila')}</td>
               <td data-zle={(!nauka && w.rozstaw === null) || undefined}>{nauka ? '?' : w.stan === 'zmiazdzenie' ? 'brak' : w.sPotrzebny === null ? '–' : zapis(Math.floor(w.sPotrzebny), 0)}</td>

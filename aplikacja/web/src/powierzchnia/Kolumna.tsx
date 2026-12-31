@@ -1,6 +1,6 @@
 /** Lewy pasek: jedno zdanie, na co patrzę, czym rysuję, zaznaczona rzecz i dane całości. */
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Circle, Lock, Pause, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Circle, Lock, Pause, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
 import type { IdOddzialywania } from '@strzemie/silnik';
 import { pretyNaMetr, trzymaSrednio, WARSTWY, type Kratownica, type Plyta, type Powierzchnia, type Tarcza, type Warstwa } from '@strzemie/powierzchnie';
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
@@ -242,12 +242,14 @@ function NastepnyKrok({ p }: { p: Powierzchnia }) {
   if (wynik.praca === 'tarcza' && p.praca === 'tarcza' && kratownica) return <BrakujacyPret p={p} k={kratownica} w={wynik} />;
   if (!bezObciazen(wynik)) return null;
   const gora = (q: Powierzchnia): Powierzchnia => { const o = obszar(q.obrys); return dodajRozlozone(q, q.praca === 'tarcza' ? { x: (o.x0 + o.x1) / 2, y: o.y1 } : q.obrys.reduce((s, v) => ({ x: s.x + v.x / q.obrys.length, y: s.y + v.y / q.obrys.length }), { x: 0, y: 0 }), q.praca === 'tarcza' ? 100 : 10, null)?.p ?? q; };
+
   return <div className={cssPaska.krok} data-krok=""><Przycisk znak={ZNAK_OBCIAZENIA.liniowe} wariant="glowny" onClick={() => zmienPowierzchnie(gora)}>{p.praca === 'tarcza' ? 'Obciąż górną krawędź' : 'Obciąż całą płytę'}</Przycisk></div>;
 }
 
 /** Czworokąt bez przekątnej stoi tylko pod jednym układem sił. Pręt z przycisku sam wystarcza, bo silnik go sprawdził. */
 function BrakujacyPret({ p, k, w }: { p: Tarcza; k: Kratownica; w: WynikTarczy }) {
   const pret = useMemo(() => { const q = policzonaKratownica(p, k, w); return q && (!q.wRownowadze || q.nieStoi) ? pretDoRownowagi(p, k, w) : null; }, [p, k, w]);
+
   return pret && <div className={cssPaska.krok} data-krok=""><Przycisk znak={ZnakPreta} wariant="glowny" onClick={() => zmienPowierzchnie((q) => (q.praca === 'tarcza' ? { ...q, kratownica: { ...k, prety: [...k.prety, pret] } } : q))}>Dodaj pręt {pret.od}–{pret.do}</Przycisk></div>;
 }
 
@@ -312,8 +314,11 @@ function Zaznaczone({ p }: { p: Powierzchnia }) {
   if (!z) return null;
   switch (z.co) {
     case 'otwor': { const o = p.otwory.find((v) => v.id === z.id); return o ? <Otwor p={p} id={o.id} /> : null; }
+
     case 'podpora': { const v = (p.podpory as Podpora[]).find((q) => q.id === z.id); return v ? <PolaPodpory p={p} v={v} w={w} /> : null; }
+
     case 'obciazenie': { const o = (p.obciazenia as Obciazenie[]).find((q) => q.id === z.id); return o ? <PolaObciazenia p={p} o={o} /> : null; }
+
     case 'naroze': {
       const v = [...p.obrys, ...p.otwory.flatMap((o) => (o.ksztalt === 'wielokat' ? o.naroza : []))].find((q) => q.id === z.id);
       return v ? <Grupa nazwa={`Naroże ${v.id}`}><Pole nazwa="W prawo" jednostka="m" wartosc={v.x} zmien={(q, x) => przesunNaroze(q, v.id, { x, y: v.y })} /><Pole nazwa="W górę" jednostka="m" wartosc={v.y} zmien={(q, y) => przesunNaroze(q, v.id, { x: v.x, y })} /></Grupa> : null;
@@ -351,8 +356,10 @@ function Otwor({ p, id }: { p: Powierzchnia; id: string }) {
 function PolaPodpory({ p, v, w }: { p: Powierzchnia; v: Podpora; w: Policzone | null }) {
   const rodzaj = rodzajPodpory(p, v);
   const reakcje: (readonly [string, string])[] = [];
+
   if (w?.praca === 'tarcza') { const r = w.reakcje.find((q) => q.idPodpory === v.id); if (r) { reakcje.push(['Reakcja pionowa', zJednostka(r.y, 'sila')]); if (Math.abs(r.x) > 0.05) reakcje.push(['Reakcja pozioma', zJednostka(r.x, 'sila')]); } }
   else if (w) { const r = w.reakcje.find((q) => q.idPodpory === v.id); if (r) reakcje.push(['Reakcja', zJednostka(r.R, 'sila')]); }
+
   const l = 'krawedz' in v ? (krawedz(p, v.krawedz)?.dlugosc ?? 0) : 0;
   return (
     <Grupa nazwa={rodzaj === 'krawedz' || (p.praca === 'plyta' && rodzaj !== 'slup') ? 'Podparta krawędź' : 'Słup'}>
@@ -377,6 +384,7 @@ function PolaObciazenia({ p, o }: { p: Powierzchnia; o: Obciazenie }) {
   const l = 'krawedz' in o ? (krawedz(p, o.krawedz)?.dlugosc ?? 0) : 0;
   const slad = o.rodzaj === 'sila' && 'x' in o ? (o.slad ?? null) : undefined;
   const ustawSlad = (s: { a: number; b: number } | null) => zmien((q) => { const { slad: _, ...bez } = q as Obciazenie & { slad?: unknown }; return (s ? { ...bez, slad: s } : bez) as Obciazenie; });
+
   return (
     <Grupa nazwa={o.rodzaj === 'sila' ? 'Siła' : 'Obciążenie'}>
       <Pole nazwa="Wartość" jednostka={jednostka} krok={o.rodzaj === 'sila' ? 10 : 1} wartosc={v} zmien={(q, n) => zmien((u) => zWartoscia(u, n))(q)} />
@@ -462,14 +470,14 @@ function Dane({ p }: { p: Powierzchnia }) {
         <ZaznacznikUkladu nazwa="Ciężar własny" wartosc={maCiezar(p)} onZmiana={(tak) => zmienPowierzchnie((q) => zCiezarem(q, tak))} />
         <ZaznacznikUkladu nazwa="Wartości już obliczeniowe" wartosc={gotowe} onZmiana={(tak) => zmienPowierzchnie((q) => { const { gammaC, gammaS, alfaCC } = q.parametry; const z = { ...WSPOLCZYNNIKI, gammaC, gammaS, alfaCC }; return { ...q, parametry: tak ? bezWspolczynnikow(z) : z }; })} />
         <ul className={cssPaska.lista}>
-          {(p.obciazenia as Obciazenie[]).map((o) => { const { v, jednostka } = wartoscObciazenia(o); return <li key={o.id}><button type="button" onClick={() => zaznacz({ co: 'obciazenie', id: o.id })}><span>{gdzie(p, o)}</span><span>{bezZer(v)}{'\u202f'}{jednostka}</span></button></li>; })}
+          {(p.obciazenia as Obciazenie[]).map((o) => { const { v, jednostka } = wartoscObciazenia(o); return <li key={o.id}><button type="button" onClick={() => zaznacz({ co: 'obciazenie', id: o.id })}><span>{gdzie(p, o)}</span><span>{bezZer(v)}{'\u202f'}{jednostka}</span><ChevronRight size={16} aria-hidden /></button></li>; })}
         </ul>
       </Wiersz>
       {p.podpory.length > 0 || p.otwory.length > 0 ? (
         <Wiersz znak={ZNAK_GRUPY.belka} nazwa="Podpory i otwory" streszczenie={`${p.podpory.length} i ${p.otwory.length}`} klawisz="D" otwarty={otwarte === 'podpory'} onZmiana={otworz('podpory')}>
           <ul className={cssPaska.lista}>
-            {(p.podpory as Podpora[]).map((v, i) => <li key={v.id}><button type="button" onClick={() => zaznacz({ co: 'podpora', id: v.id })}><span>{i + 1}. {NAZWA_PODPARCIA[rodzajPodpory(p, v)].toLowerCase()}</span><span>{w ? zJednostka(w.praca === 'tarcza' ? (w.reakcje.find((r) => r.idPodpory === v.id)?.y ?? NaN) : (w.reakcje.find((r) => r.idPodpory === v.id)?.R ?? NaN), 'sila') : ''}</span></button></li>)}
-            {p.otwory.map((o) => { const t = obszarOtworu(o); return <li key={o.id}><button type="button" onClick={() => zaznacz({ co: 'otwor', id: o.id })}><span>{p.praca === 'tarcza' ? 'Okno' : 'Otwór'}</span><span>{bezZer(t.x1 - t.x0)} × {bezZer(t.y1 - t.y0)}{'\u202f'}m</span></button></li>; })}
+            {(p.podpory as Podpora[]).map((v, i) => <li key={v.id}><button type="button" onClick={() => zaznacz({ co: 'podpora', id: v.id })}><span>{i + 1}. {NAZWA_PODPARCIA[rodzajPodpory(p, v)].toLowerCase()}</span><span>{w ? zJednostka(w.praca === 'tarcza' ? (w.reakcje.find((r) => r.idPodpory === v.id)?.y ?? NaN) : (w.reakcje.find((r) => r.idPodpory === v.id)?.R ?? NaN), 'sila') : ''}</span><ChevronRight size={16} aria-hidden /></button></li>)}
+            {p.otwory.map((o) => { const t = obszarOtworu(o); return <li key={o.id}><button type="button" onClick={() => zaznacz({ co: 'otwor', id: o.id })}><span>{p.praca === 'tarcza' ? 'Okno' : 'Otwór'}</span><span>{bezZer(t.x1 - t.x0)} × {bezZer(t.y1 - t.y0)}{'\u202f'}m</span><ChevronRight size={16} aria-hidden /></button></li>; })}
           </ul>
         </Wiersz>
       ) : null}

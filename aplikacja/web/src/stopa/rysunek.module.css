@@ -199,6 +199,9 @@
   gap: var(--odstep-kontrolki);
 }
 .kombinacja {
+  display: flex;
+  align-items: center;
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
   margin-left: calc(-1 * var(--odstep-kontrolki));
   padding: 0 var(--odstep-kontrolki);

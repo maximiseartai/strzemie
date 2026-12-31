@@ -159,14 +159,6 @@
   gap: 0 var(--odstep-grupy);
   font-variant-numeric: tabular-nums;
 }
-.licznik button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
-  text-underline-offset: 0.25em;
-}
 
 /* Na telefonie pytanie i odpowiedź stoją nad chmurą, a ograniczenia pod nią. Wysokość przycina się palcem na samej chmurze. */
 @media (max-width: 47.99em) {

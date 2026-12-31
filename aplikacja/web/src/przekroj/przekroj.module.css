@@ -313,17 +313,9 @@
 .wiersz[data-zaznaczony] {
   background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
 }
-.wiersz[data-zaznaczony] .wybierz {
+.wiersz[data-zaznaczony] th button {
   color: var(--chwyt);
   font-weight: 600;
-}
-.wybierz {
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-family: var(--kroj-waski);
-  text-align: left;
 }
 .tabela .brak {
   padding-left: 0;

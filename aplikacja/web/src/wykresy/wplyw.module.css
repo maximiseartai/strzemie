@@ -1,6 +1,6 @@
 .naglowek {
   display: grid;
-  grid-template: 'tytul wybor powrot' auto 'legenda legenda legenda' auto / auto minmax(0, 1fr) auto;
+  grid-template: 'tytul wybor zamiast' auto 'legenda legenda legenda' auto / auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--odstep-rzeczy) var(--odstep-grupy);
   padding: var(--odstep-grupy) var(--odstep-czesci) var(--odstep-kontrolki) 0;
@@ -170,7 +170,9 @@
 @media (max-width: 47.99em) {
   /* Nazwa stoi też w legendzie, tuż pod wyborem. */
   .naglowek {
-    grid-template: 'wybor powrot' auto 'legenda legenda' auto / minmax(0, 1fr) auto;
+    grid-template: 'wybor' auto 'zamiast' auto 'legenda' auto / minmax(0, 1fr);
+    justify-items: start;
+    row-gap: var(--odstep-kontrolki);
     padding-inline: var(--brzeg);
   }
   .tytul {

@@ -1,5 +1,5 @@
 /** Wykresy M, V, T i ugięcia jeden pod drugim, na tej samej osi x co schemat. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, type ComponentProps } from 'react';
 import type { Analiza, IdStanu, Model, Projekt } from '@strzemie/silnik';
 import { Table2 } from 'lucide-react';
 import { liczba, zJednostka } from '../format.ts';
@@ -8,7 +8,7 @@ import { useAnaliza, useRzut } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import type { Rzut } from '../stan/kierunki.ts';
 import { useJestPlyta } from '../stan/uklad.ts';
-import { useWidok, type WielkoscWykresu } from '../stan/widok.ts';
+import { przelaczNaWykresach, useWidok, type NaWykresach, type WielkoscWykresu } from '../stan/widok.ts';
 import { Dymek, Przycisk, Przyciski, Pusto, Segmenty } from '../ui/index.tsx';
 import { Kursor, useWskazywanie } from '../ui/kursor.tsx';
 import { miejscaCharakterystyczne } from './miejsca.ts';
@@ -20,8 +20,8 @@ import { Wykres } from './Wykres.tsx';
 import { rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
 import css from './wykresy.module.css';
 import { REM } from '../ui/rem.ts';
-import { ZnakPretow, ZnakWplywu, ZnakWykresow } from '../ui/znaki.tsx';
-import { przelaczWplyw, useMaLinieWplywu, useWidacWplyw } from './wplyw.ts';
+import { ZnakPretow, ZnakWplywu, type Znak } from '../ui/znaki.tsx';
+import { useMaLinieWplywu, useWidacWplyw } from './wplyw.ts';
 import { Wplyw } from './Wplyw.tsx';
 
 /** Poniżej tej szerokości przełącznik ma jeden wiersz, a przyciski drugi, px. */
@@ -62,11 +62,20 @@ function useKlawiszWplywu(dziala: boolean, przelacz: () => void): void {
   });
 }
 
+interface PropsZamiast extends Omit<ComponentProps<typeof Przycisk>, 'onClick' | 'onPointerDown'> {
+  co: Exclude<NaWykresach, 'wykresy'>;
+  wcisniety: boolean;
+  znak: Znak;
+}
+
+function ZamiastWykresow({ co, wcisniety, ...reszta }: PropsZamiast) {
+  return <Przycisk {...reszta} aria-pressed={wcisniety} onPointerDown={(e) => e.stopPropagation()} onClick={() => przelaczNaWykresach(co)} />;
+}
+
 function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model: Model; analiza: Analiza; miejsce: number }) {
   const os = useOsX();
   const stan = useWidok((s) => s.stan);
   const plyta = useJestPlyta();
-  const [tabela, ustawTabele] = useState(false);
   const rzut = useRzut();
   const wielkosci = wielkosciWykresow(analiza, stan, rzut).join();
   const dane = useMemo(() => wielkosciWykresow(analiza, stan, rzut).map((w) => daneWykresu(w, analiza, stan, rzut)), [analiza, stan, rzut]);
@@ -76,25 +85,24 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   const osobno = os.szerokosc < 940;
   const wysokosci = useMemo(() => rozdzielWysokosc(miejsce - (osobno ? wysPrzyciskow(os.szerokosc) : WYS_PRZYCISKOW_PRZY_TYTULE), dane.map((d) => d.wielkosc)), [miejsce, osobno, os.szerokosc, wielkosci]);
 
-  const [maWplyw, wplyw] = [useMaLinieWplywu(), useWidacWplyw()];
-  /** Przycisk powrotu nazywa się „Wykresy”, więc wraca do nich także z tabeli. */
-  const przelacz = () => { ustawTabele(false); przelaczWplyw(); };
+  const [maWplyw, wplyw, tabela] = [useMaLinieWplywu(), useWidacWplyw(), useWidok((s) => s.naWykresach === 'tabela')];
 
-  useKlawiszWplywu(maWplyw, przelacz);
+  useKlawiszWplywu(maWplyw, () => przelaczNaWykresach('wplyw'));
 
-  if (wplyw) {
-    return <Wplyw projekt={projekt} model={model} miejsce={miejsce} powrot={<Dymek tresc="Klawisz L"><Przycisk znak={ZnakWykresow} onClick={przelacz}>Wykresy</Przycisk></Dymek>} />;
-  }
+  const zamiast = (
+    <Przyciski>
+      {maWplyw ? <Dymek tresc="Klawisz L"><ZamiastWykresow co="wplyw" wcisniety={wplyw} znak={ZnakWplywu}>Linie wpływu</ZamiastWykresow></Dymek> : null}
+      <ZamiastWykresow co="tabela" wcisniety={tabela} znak={Table2}>Tabela</ZamiastWykresow>
+    </Przyciski>
+  );
 
-  // Przycisk leży na polu kursora, które przechwytuje wskaźnik i zabrałoby mu kliknięcie.
-  const przelacznik = <Przycisk znak={tabela ? ZnakWykresow : Table2} onPointerDown={(e) => e.stopPropagation()} onClick={() => ustawTabele(!tabela)}>{tabela ? 'Wykresy' : 'Tabela'}</Przycisk>;
-  const doWplywu = maWplyw ? <Dymek tresc="Klawisz L"><Przycisk znak={ZnakWplywu} onPointerDown={(e) => e.stopPropagation()} onClick={przelacz}>Linie wpływu</Przycisk></Dymek> : null;
+  if (wplyw) return <Wplyw projekt={projekt} model={model} miejsce={miejsce} zamiast={zamiast} />;
 
   if (tabela) {
     return (
       <div className={css.zestaw}>
         <Tabela
-          L={os.L} dane={dane} miejsca={miejsca} powrot={przelacznik}
+          L={os.L} dane={dane} miejsca={miejsca} zamiast={zamiast}
           reakcje={reakcjePodpor(projekt, analiza, stanReakcji(stan))} odCzego={NAZWA_SKUTKU[stanReakcji(stan)]}
         />
       </div>
@@ -102,7 +110,7 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   }
 
   const doPretow = plyta ? null : <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onPointerDown={(e) => e.stopPropagation()} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
-  const przyciski = <Przyciski>{doPretow}{doWplywu}{przelacznik}</Przyciski>;
+  const przyciski = <Przyciski>{doPretow}{zamiast}</Przyciski>;
   const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={dane[0]!.wielkosc} />;
 
   return (

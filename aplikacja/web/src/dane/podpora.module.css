@@ -182,34 +182,12 @@
   padding-bottom: var(--odstep-kontrolki);
 }
 
-/* Uwaga skrócona do jednego zdania */
-.skrot {
-  position: relative;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
-  text-underline-offset: 0.25em;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .opcja:hover:not([data-pressed]) {
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
   .wyniki > button:hover:not([aria-pressed='true']) {
     background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-  }
-}
-@media (pointer: coarse) {
-  /* Pole dotyku jest większe od słowa, a wiersze tekstu zostają na swoich miejscach. */
-  .skrot::before {
-    position: absolute;
-    inset: calc(-1 * var(--odstep-kontrolki));
-    content: '';
   }
 }
 /* Pasek zwężony do minimum: cztery kafelki obok siebie ucinałyby słowa. */

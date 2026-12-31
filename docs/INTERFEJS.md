@@ -211,7 +211,7 @@ Co wzięliśmy z innych programów: z Robota i RFEM-a relacje gotowe od pochodze
 Podstawa: [KLIMAT.md](KLIMAT.md). Katalog `klimat/`. Widok ramy, wejście obok „Schemat” na liście schematów, a przy ramie bez obwiedni obok następnego kroku. Obejrzane narzędzia: Robot sam odczytuje obrys ramy i pyta o kilka liczb, SCIA każe ręcznie ułożyć grupy, które się wykluczają, a Specbud zaczyna od mapy stref.
 
 - **Najpierw rysunek.** Hala z obciążeniem stoi od pierwszej chwili, z literami pól z rysunków normy. Ssanie ciągnie na zewnątrz. Zmiana pola od razu zmienia strzałki, zdanie i kroki.
-- **Pola.** Miejscowość albo strefy, wysokość, teren, rozstaw i długość. Rozpiętość, okap i dach zna rama, więc o nie nie pyta. Reszta jest pod „Więcej”.
+- **Pola.** Miejscowość albo strefy, wysokość, teren, rozstaw i długość. Rozpiętość, okap i dach zna rama, więc o nie nie pyta. Reszta jest pod „Attyka, dach i własne wartości”.
 - **Własna wartość** ma słowo „własna” i powrót do tej z normy. To samo dotyczy układu poprawionego na ramie.
 - **Samo obejrzenie niczego nie zmienia.** „Połóż na ramie” to jeden krok cofania. Potem układy zmieniają się razem z ramą.
 - **Lista schematów** zwija kilkanaście układów wiatru do tego, który działa we wskazanym miejscu.
@@ -381,7 +381,7 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Zostaw liczbę stałą, Tak samo jak inna | okienko klikniętej liczby | `lock`, `equal` |
 | Znajdź belkę | lewy, nad danymi, i menu pod nazwą, zaraz po `Nowa belka` | `search` |
 | Najtańsza, Najmniej stali, Najniższa | Znajdź belkę, nad chmurą | bez znaku, to przełącznik |
-| Ceny przykładowe, Więcej | Znajdź belkę, pod ograniczeniami | `coins`, `ellipsis` |
+| Ceny przykładowe, Zmienne i otulina | Znajdź belkę, pod ograniczeniami | `coins`, `ellipsis` |
 | Dokładność programu, Szybki algorytm | menu pod nazwą, „O programie”, a algorytm także z licznika w `Znajdź belkę` | `target`, `zap` |
 | 3D, Wykresy, Próba, Obliczenia | góra, środek | `box`, własne `wykresy` i `proba`, `calculator` |
 | Powrót ze strony z menu | lewy, początek paska | `arrow-left` |
@@ -405,7 +405,7 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Charakterystyki, Siła z tej belki | prawy, `Przekrój`, Rdzeń | `table-2`, `rotate-ccw` |
 | Zapisz rysunek, PNG albo SVG | prawy, `Przekrój`, po rozwinięciu liczb, a w punkcie i w fazach od razu, bo liczby już stoją | `download` |
 | Założenia normy, stany obciążeń, tabela wyników | prawy, `Norma` | `download` przy tabeli |
-| Linie wpływu, skrót L | Wykresy, przy tytule pierwszego wykresu obok `Tabela`, a na telefonie w wierszu nad nim | własny `wplyw`, powrót `wykresy` |
+| Linie wpływu, skrót L | Wykresy, przy tytule pierwszego wykresu obok `Tabela`, a na telefonie w wierszu nad nim | własny `wplyw`, wciśnięty wraca do wykresów |
 | Najgorsze ustawienie siły i obciążenia rozłożonego | Linie wpływu, pod rysunkiem | `arrow-down-to-line`, własny `obciazenie` |
 | Układ i reakcje | Obliczenia, na końcu | `scale` |
 | Wpisz światło i oparcia | Układ i reakcje, pod rozpiętością, a pola w grupie „Długość i podpory”, pod „Więcej o belce” | `podpory` |
@@ -572,7 +572,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | Nowy rodzaj zapisywanego dokumentu | `RODZAJE` w `pakiety/dokumenty`, słowa w `stan/slowa.ts`, a na ekranie `stan/dokument.ts` i `powloka/index.tsx` |
 | Nowa zakładka albo strona | `powloka/widoki.ts`, a stronę także w menu w `powloka/Naglowek.tsx`. Strona zwraca `ZPaskami` z `powloka/Paski.tsx`: jej pytanie i odpowiedź idą do lewego paska, reszta na środek. Moduł z polem `pusty` nie ma wejścia, po zbudowaniu widoku pole się usuwa |
 | Nowa metoda z mechaniki budowli | Kroki bez ekranu w `pakiety/metody`, a na ekranie pozycja w `METODY` i lista `KrokMetody` w `przemieszczenia/` |
-| Nowy przycisk | `Przycisk` z `ui/`, zawsze ze znakiem. Kilka obok siebie w `Przyciski` |
+| Nowy przycisk | `Przycisk` z `ui/`, zawsze ze znakiem. Kilka obok siebie w `Przyciski`. W zdaniu i w nazwie wiersza tabeli `Odnosnik`, a wiersz, który prowadzi na inną stronę, to `WierszPrzejscia` z `ui/przejscia.tsx`. Test na każdym ekranie nie przepuszcza tekstu, który reaguje na klik, ani rzeczy podobnej do przycisku, która nic nie robi |
 | Nowa zakładka prawego paska | `ZAKLADKI` w `powloka/Paski.tsx` i typ `Panel` w `stan/widok.ts` |
 | Nowy kształt klocka | `zKsztaltKlocka` i `surowyKontur` w silniku, wymiary w `klocki/uklad.ts` i linie w `klocki/wymiary.ts`. Rysunek, przyklejanie i obliczenia biorą brzeg z silnika |
 | Nowy rodzaj podpory albo przegubu | Nazwę, zdanie i więzi podaje silnik. Znak rysuje `schemat/symbole.ts` z samych więzi, jeden dla wyboru, schematu, galerii i notki. Konstrukcję na bryle dodaje `scena/podpory.ts` |
