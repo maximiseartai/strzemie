@@ -123,6 +123,10 @@ function pytaniaRazem(pytania: readonly Sprawdzenie[]): string[] {
   });
 }
 
+const NAJWIECEJ_PRZEKROCZONYCH = 20;
+
+const czegoNiePokazano = (ile: number): string[] => (ile > NAJWIECEJ_PRZEKROCZONYCH ? [`Przekroczonych warunków jest ${ile}. Tu jest ${NAJWIECEJ_PRZEKROCZONYCH} najgorszych.`] : []);
+
 export function werdykt({ sprawdzenia, bledy, niesprawdzone, nieObejmuje, uwagi, zapas }: Omit<Rachunek, 'kroki'>): Werdykt {
   const zle = sprawdzenia.filter((s) => s.status === 'przekroczone').toSorted((a, b) => b.wytezenie - a.wytezenie);
   const pytania = sprawdzenia.filter((s) => s.status !== 'przekroczone' && (s.wytezenie > 1 || s.przyjete !== undefined));
@@ -131,7 +135,7 @@ export function werdykt({ sprawdzenia, bledy, niesprawdzone, nieObejmuje, uwagi,
   const wzrost = zle.length === 0 ? zapas?.() : undefined;
 
   return {
-    spelnione: zle.length > 0 ? false : bledy.length > 0 || niesprawdzone.length > 0 || sprawdzenia.length === 0 ? null : true, przekroczone: zle.map(skrot), niePoliczono: [...bledy], niesprawdzone: [...niesprawdzone], decyduje: naj ? skrot(naj) : null, ...(wzrost && Number.isFinite(wzrost.mnoznik) && { zapas: liczba('o tyle mogą naraz wzrosnąć wszystkie obciążenia', (wzrost.mnoznik - 1) * 100, '%', wzrost.zrodlo) }),
-    doWyjasnienia: [...pytaniaRazem(pytania), ...(naGranicy ? [`${naGranicy.nazwa} (${naGranicy.id}) jest na granicy, ${Math.round(100 * naGranicy.wytezenie)}%. Nie rośnie z obciążeniem, ale po zmianie wymiarów może być przekroczony.`] : []), ...new Set(zdania(uwagi))], nieObejmuje: [...nieObejmuje],
+    spelnione: zle.length > 0 ? false : bledy.length > 0 || niesprawdzone.length > 0 || sprawdzenia.length === 0 ? null : true, przekroczone: zle.slice(0, NAJWIECEJ_PRZEKROCZONYCH).map(skrot), niePoliczono: [...bledy], niesprawdzone: [...niesprawdzone], decyduje: naj ? skrot(naj) : null, ...(wzrost && Number.isFinite(wzrost.mnoznik) && { zapas: liczba('o tyle mogą naraz wzrosnąć wszystkie obciążenia', (wzrost.mnoznik - 1) * 100, '%', wzrost.zrodlo) }),
+    doWyjasnienia: [...czegoNiePokazano(zle.length), ...pytaniaRazem(pytania), ...(naGranicy ? [`${naGranicy.nazwa} (${naGranicy.id}) jest na granicy, ${Math.round(100 * naGranicy.wytezenie)}%. Nie rośnie z obciążeniem, ale po zmianie wymiarów może być przekroczony.`] : []), ...new Set(zdania(uwagi))], nieObejmuje: [...nieObejmuje],
   };
 }

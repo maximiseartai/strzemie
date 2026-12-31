@@ -1,7 +1,7 @@
 import { jestLista, jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
 import { klucze } from '@strzemie/silnik/krotki';
-import { elementStaliPreta, stalowe, ustawStalPreta, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
+import { elementStaliPreta, ustawStalPreta, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { czemuBezOceny, maWybraneZbrojenie, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { liczonaSprezyscie, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
@@ -34,6 +34,7 @@ import { zStropRygla } from './schematy.ts';
 import { rachunekSlupa } from './slup.ts';
 import { statecznoscKonstrukcji } from './statecznosc.ts';
 import { idStopy } from '../okno.ts';
+import { policzStalowe, type PoliczoneStalowe } from './stal-porcjami.ts';
 import { rachunekStopy } from './stopa.ts';
 import { dodana, jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
 import { krotko } from '../slowami.ts';
@@ -93,6 +94,54 @@ function krokiKlimatu(u: Uklad, co: 'snieg' | 'wiatr'): readonly Krok[] {
   return k?.ok && k[co].ok ? [...k[co].rozdzialy.flatMap((r) => r.kroki), ...k[co].schematy.flatMap((s) => s.kroki)] : [];
 }
 
+const Z_NAZWY = 3;
+
+interface OElemencie {
+  readonly nazwa: string;
+  readonly tresc: string;
+}
+
+function toSamoRaz(zdaniaElementow: readonly OElemencie[]): string[] {
+  return [...Map.groupBy(zdaniaElementow, (o) => o.tresc)].map(([tresc, elementy]) => {
+    const nazwy = [...new Set(elementy.map((e) => e.nazwa))];
+
+    return `${nazwy.slice(0, Z_NAZWY).join(', ')}${nazwy.length > Z_NAZWY ? ` i ${nazwy.length - Z_NAZWY} innych` : ''}: ${tresc}`;
+  });
+}
+
+const zapytajZaChwile = ({ gotowe, brakuje }: PoliczoneStalowe): string => `Policzono ${gotowe.length} z ${gotowe.length + brakuje} prętów stalowych. Program liczy resztę dalej, więc zapytaj jeszcze raz za chwilę. Policzonych nie liczy od nowa.`;
+
+function zPretow(u: Uklad): Omit<Rachunek, 'kroki' | 'zapas'> {
+  const elementy = zZelbetu(u).filter((p) => maWybraneZbrojenie(u, p));
+  const stal = policzStalowe(u);
+
+  const wyniki = [
+    ...elementy.map((p) => ({ id: p.id, nazwa: nazwaPreta(u, p), r: rachunekPreta(u, p.id) })),
+    ...(u.elementy ?? []).flatMap((e) => (e.rodzaj === 'stopa' ? [{ id: idStopy(e.wezel), nazwa: `Stopa ${e.wezel}`, r: rachunekStopy(u, e.wezel) }] : [])),
+    ...stal.gotowe.filter((e) => wynikPretaStalowego(u, e.id).ok).flatMap((e) => e.prety.slice(0, 1).map((id) => ({ id, nazwa: nazwaPreta(u, pret(u, id)), r: rachunekStali(u, e.id) }))),
+  ];
+
+  return {
+    sprawdzenia: wyniki.flatMap(({ id, nazwa, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${id}/${s.id}`, nazwa: `${nazwa}: ${s.nazwa}` }))),
+    bledy: [...(stal.brakuje > 0 ? [zapytajZaChwile(stal)] : []), ...toSamoRaz(wyniki.flatMap(({ nazwa, r }) => r.bledy.map((tresc) => ({ nazwa, tresc }))))],
+    niesprawdzone: [...niesprawdzonePrety(u), ...new Set(wyniki.flatMap(({ r }) => r.niesprawdzone))],
+    nieObejmuje: [...(zZelbetu(u).length > 0 ? [liczonaSprezyscie(u)] : []), ...toSamoRaz(wyniki.flatMap(({ nazwa, r }) => r.nieObejmuje.map((tresc) => ({ nazwa, tresc }))))],
+    uwagi: wyniki.flatMap(({ nazwa, r }) => ostrzezenia(r).map((q) => ({ ...q, tresc: `${nazwa}: ${q.tresc}` }))),
+  };
+}
+
+function krokiElementu(u: Uklad, id: string, zrodlo: string): readonly Krok[] {
+  const stalowy = elementStaliPreta(u, id);
+
+  if (stalowy) return rachunekStali(u, stalowy.id).kroki(zrodlo);
+  const stopa = (u.elementy ?? []).find((e) => e.rodzaj === 'stopa' && idStopy(e.wezel) === id);
+
+  if (stopa?.rodzaj === 'stopa') return rachunekStopy(u, stopa.wezel).kroki(zrodlo);
+  const p = zZelbetu(u).find((q) => q.id === id);
+
+  return p && maWybraneZbrojenie(u, p) ? rachunekPreta(u, id).kroki(zrodlo) : [];
+}
+
 function rachunekUkladu(u: Uklad): Rachunek {
   const w = policzKonstrukcje(u);
 
@@ -102,25 +151,21 @@ function rachunekUkladu(u: Uklad): Rachunek {
     return { sprawdzenia: [], bledy: [...zdania(w.uwagi), ...(poprawki.length > 0 ? [`Pomoże jedna z poprawek, w zmien {co: popraw, nr}: ${poprawki.join('; ')}`] : [])], niesprawdzone: [], nieObejmuje: [], uwagi: [], kroki: () => [] };
   }
 
-  const elementy = zZelbetu(u).filter((p) => maWybraneZbrojenie(u, p));
-
-  const wyniki = [
-    ...elementy.map((p) => ({ id: p.id, nazwa: nazwaPreta(u, p), r: rachunekPreta(u, p.id) })),
-    ...(u.elementy ?? []).flatMap((e) => (e.rodzaj === 'stopa' ? [{ id: idStopy(e.wezel), nazwa: `Stopa ${e.wezel}`, r: rachunekStopy(u, e.wezel) }] : [])),
-    ...stalowe(u).filter((e) => wynikPretaStalowego(u, e.id).ok).map((e) => ({ id: e.prety[0]!, nazwa: nazwaPreta(u, pret(u, e.prety[0]!)), r: rachunekStali(u, e.id) })),
-  ];
+  let policzone: ReturnType<typeof zPretow> | null = null;
+  const pretami = (): ReturnType<typeof zPretow> => (policzone ??= zPretow(u));
 
   return {
-    sprawdzenia: wyniki.flatMap(({ id, nazwa, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${id}/${s.id}`, nazwa: `${nazwa}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ nazwa, r }) => r.bledy.map((b) => `${nazwa}: ${b}`)),
-    niesprawdzone: [...niesprawdzonePrety(u), ...new Set(wyniki.flatMap(({ r }) => r.niesprawdzone))],
-    nieObejmuje: [...(zZelbetu(u).length > 0 ? [liczonaSprezyscie(u)] : []), ...wyniki.flatMap(({ nazwa, r }) => r.nieObejmuje.map((n) => `${nazwa}: ${n}`))],
-    uwagi: [...ostrzezenia(w), ...w.uwagi, ...czegoKlimatNieDal(u).map((tresc): Uwaga => ({ poziom: 'ostrzezenie', pole: 'klimat', tresc })), ...wyniki.flatMap(({ nazwa, r }) => ostrzezenia(r).map((q) => ({ ...q, tresc: `${nazwa}: ${q.tresc}` })))],
+    get sprawdzenia() { return pretami().sprawdzenia; },
+    get bledy() { return pretami().bledy; },
+    get niesprawdzone() { return pretami().niesprawdzone; },
+    get nieObejmuje() { return pretami().nieObejmuje; },
+    get uwagi() { return [...ostrzezenia(w), ...w.uwagi, ...czegoKlimatNieDal(u).map((tresc): Uwaga => ({ poziom: 'ostrzezenie', pole: 'klimat', tresc })), ...pretami().uwagi]; },
     kroki: (id) => {
-      const [p, ...reszta] = id.split('/');
+      const [p = '', ...reszta] = id.split('/');
 
       if (id === 'snieg' || id === 'wiatr') return krokiKlimatu(u, id);
 
-      return reszta.length > 0 ? wyniki.find((q) => q.id === p)?.r.kroki(reszta.join('/')) ?? [] : krokiUkladu(w).flatMap((r) => r.czesci.flatMap((c) => c.kroki));
+      return reszta.length > 0 ? krokiElementu(u, p, reszta.join('/')) : krokiUkladu(w).flatMap((r) => r.czesci.flatMap((c) => c.kroki));
     },
   };
 }

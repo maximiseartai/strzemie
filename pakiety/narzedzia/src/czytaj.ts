@@ -1,4 +1,5 @@
 import type { Tresc } from '@strzemie/dokumenty';
+import { zachowajWspolne } from '@strzemie/edycja/slad';
 import { cel, type Cel } from './cel.ts';
 import { trescZOkna } from './czytnik.ts';
 import { czemuPusto } from './pusty.ts';
@@ -16,6 +17,14 @@ interface CoCzytac {
   readonly takzePusty?: true;
 }
 
+let ostatnioCzytana: Tresc | null = null;
+
+function zeWspolnymiCzesciami(nowa: Tresc): Tresc {
+  ostatnioCzytana = ostatnioCzytana ? zachowajWspolne(ostatnioCzytana, nowa) : nowa;
+
+  return ostatnioCzytana;
+}
+
 export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOdczytu }, { element, wersja, idOkna, takzeBelkaStartowa, takzePusty }: CoCzytac = {}): Promise<Otwarty> {
   if (wersja !== undefined && !zWersja.safeParse(wersja).success) throw new BladNarzedzia(zdanie`${cudze(wersja)} nie jest wersją. Weź ją z ostatniego wyniku stan albo zmien.`);
   const id = wersja === undefined ? idOkna : oknoWersji(wersja);
@@ -30,7 +39,7 @@ export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOd
   if (id !== undefined && oknoWersji(m.wersja) !== id) throw new BladNarzedzia(KOMUNIKATY.nieMaTegoOkna);
 
   if (m.bezOkna?.nietkniete && !takzeBelkaStartowa) throw new BladNarzedzia(KOMUNIKATY.nicNieOtwarto(m.bezOkna.adres));
-  const tresc = trescZOkna(m.tresc);
+  const tresc = zeWspolnymiCzesciami(trescZOkna(m.tresc));
   const pusto = czemuPusto(tresc);
 
   if (pusto && !takzePusty) throw new BladNarzedzia(pusto);

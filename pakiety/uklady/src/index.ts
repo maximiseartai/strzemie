@@ -47,7 +47,7 @@ export { krokiPrzechylu, przechylRamy, type Przechyl } from './imperfekcje.ts';
 export { PRZECHYL } from './przechyl-wg-normy.ts';
 
 export {
-  dachOsobno, parametryWRamie, ramaWKombinacjach, skladKombinacji, stanKombinacjiRamy, type KombinacjaRamy, type RamaWKombinacjach, type SkladnikKombinacji, type Strona, type WynikRamy, najgorszaKombinacja } from './rama.ts';
+  dachOsobno, parametryWRamie, ramaWKombinacjach, skladKombinacji, stanKombinacjiRamy, taSamaRama, type KombinacjaRamy, type RamaWKombinacjach, type SkladnikKombinacji, type Strona, type WynikRamy, najgorszaKombinacja } from './rama.ts';
 
 export {
   miejscePreta, obwiedniaRamy, silyOdpowiadajace, skrajnaNaPrecie, skrajnaWMiejscu, type MiejscePreta, type ObwiedniaPreta, type ObwiedniaRamy, type SilaPreta, type SilaSkrajna,
@@ -79,7 +79,7 @@ export { ID_STOPY, nowaStopa, policzStopeUkladu, silyZRamy, slupStopy, zmienSlup
 
 export { bezCiezaruBelki, policzBelkeStropowa, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, zbierzBelkeStropowa, type BelkaStalowaUkladu, type WynikBelkiStropowej, type ZebranaBelka } from './belka-stalowa.ts';
 
-export { elementyStalowe, elementStalowyCiagu, opisPretaStalowego, policzBelkeStalowa, policzPretStalowy, type OpisPretaStalowego, type PretStalowyUkladu, type WynikBelkiStalowej } from './pret-stalowy.ts';
+export { czemuPretuStalowegoNieLiczy, elementyStalowe, elementStalowyCiagu, opisPretaStalowego, policzBelkeStalowa, policzPretStalowy, type OpisPretaStalowego, type PretStalowyUkladu, type WynikBelkiStalowej } from './pret-stalowy.ts';
 
 export * from './gotowe.ts';
 

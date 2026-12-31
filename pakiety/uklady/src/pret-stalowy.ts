@@ -1,6 +1,6 @@
 import { PARAMETRY_PL, type ParametryKombinacji, type Uwaga } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
-import { GAMMA_M0, granicaPlastycznosci, jestPubliczne, krokiPreta, najgrubszaScianka, policzPret, sprawdzeniaPreta, type DokladneKrytyczne, type DrganiaStropu, type GrupaKrokow, type KoniecZBoku, type PodporaPreta, type PretStalowy, type UgieciePreta, type WynikPreta, type ZestawSilPreta } from '@strzemie/stal';
+import { GAMMA_M0, granicaPlastycznosci, jestPubliczne, krokiPreta, najgrubszaScianka, policzPret, sprawdzeniaPreta, type DokladneKrytyczne, type DrganiaStropu, type GrupaKrokow, type KoniecZBoku, type PodporaPreta, type PretStalowy, type PrzekrojStalowy, type UgieciePreta, type WynikPreta, type ZestawSilPreta } from '@strzemie/stal';
 import { ciagiPretow } from './ciagi.ts';
 import { ktoTrzyma, oparcieBelki, policzBelkeStropowa, zalozeniaBelki, type BelkaStalowaUkladu } from './belka-stalowa.ts';
 import { mnoznikRamy } from './mnoznik-ramy.ts';
@@ -111,22 +111,43 @@ function drganiaPreta(u: Uklad, r: RamaWKombinacjach, prety: readonly string[]):
   return pret === undefined || uzytkowe.length === 0 ? undefined : { publiczny: uzytkowe.some(jestPubliczne), prawieStaleMm: skrajneUgiecie(r, 'quasiStala', pret).mm };
 }
 
-const nieDaSie = (pole: string, tresc: string): Extract<WynikElementu<PretStalowyUkladu>, { ok: false }> => ({ ok: false, uwagi: [{ poziom: 'blad', pole, tresc }] });
+const nieDaSie = (pole: string, tresc: string): Extract<WynikElementu<PretDoPoliczenia>, { ok: false }> => ({ ok: false, uwagi: [{ poziom: 'blad', pole, tresc }] });
 
-export function policzPretStalowy(u: Uklad, element: ElementBelkaStalowa): WynikElementu<PretStalowyUkladu> {
+interface PretDoPoliczenia {
+  r: RamaWKombinacjach;
+  prety: readonly PretModelu[];
+  przekroj: PrzekrojStalowy;
+}
+
+function pretDoPoliczenia(u: Uklad, element: ElementBelkaStalowa): WynikElementu<PretDoPoliczenia> {
   const r = ramaUkladu(u);
 
   if (!r.ok) return r;
   const { model } = r.rama;
   const prety = element.prety.map((id) => wymagane(model.prety[wymagane(model.numerPreta.get(id), `pręt ${id}`)], `pręt ${id}`));
-  const [pierwszy, ostatni] = [wymagane(prety[0], 'pierwszy pręt'), wymagane(prety.at(-1), 'ostatni pręt')];
+  const pierwszy = wymagane(prety[0], 'pierwszy pręt');
   const przekroj = przekrojDoSprawdzenia(wymagane(u.przekroje.find((p) => p.id === pierwszy.dane.przekroj), `przekrój pręta ${pierwszy.dane.id}`), pierwszy.cechy);
 
   if (!przekroj) return nieDaSie('przekroje', BEZ_WYMIAROW);
-  const nry = prety.map((p) => p.nr);
-  const sily = ZuzyteSily.zRamy(r, nry, LICZY_WSZYSTKIE_SILY);
+  const sily = ZuzyteSily.zRamy(r, prety.map((p) => p.nr), LICZY_WSZYSTKIE_SILY);
 
-  if (!(sily instanceof ZuzyteSily)) return { ok: false, uwagi: uwagiOdmowy('belka', sily) };
+  return sily instanceof ZuzyteSily ? { ok: true, sily, r, prety, przekroj } : { ok: false, uwagi: uwagiOdmowy('belka', sily) };
+}
+
+export function czemuPretuStalowegoNieLiczy(u: Uklad, element: ElementBelkaStalowa): readonly Uwaga[] {
+  const w = pretDoPoliczenia(u, element);
+
+  return w.ok ? [] : w.uwagi;
+}
+
+export function policzPretStalowy(u: Uklad, element: ElementBelkaStalowa): WynikElementu<PretStalowyUkladu> {
+  const doPoliczenia = pretDoPoliczenia(u, element);
+
+  if (!doPoliczenia.ok) return doPoliczenia;
+  const { r, prety, przekroj, sily } = doPoliczenia;
+  const { model } = r.rama;
+  const [pierwszy, ostatni] = [wymagane(prety[0], 'pierwszy pręt'), wymagane(prety.at(-1), 'ostatni pręt')];
+  const nry = prety.map((p) => p.nr);
   const L = prety.reduce((suma, p) => suma + p.L, 0);
   const fy = granicaPlastycznosci(element.gatunek, najgrubszaScianka(przekroj)) / GAMMA_M0;
   const wybrane = zestawyPreta(r, nry, { N: (przekroj.A * fy) / 1e3, My: (przekroj.WplY * fy) / 1e6, Mz: (przekroj.WplZ * fy) / 1e6, T: (przekroj.It / Math.max(najgrubszaScianka(przekroj), 1)) * (fy / 1e6) });

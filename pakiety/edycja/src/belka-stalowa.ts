@@ -1,7 +1,7 @@
 import { ID_CIEZARU_WLASNEGO, MATERIALY_WARSTW, OPIS_UZYTKOWANIA, type Strop, type Warstwa } from '@strzemie/silnik';
 import { dobierzProfil, przekrojDwuteowy, SERIE_BELEK, type Dobor } from '@strzemie/stal';
 import {
-  bezCiezaruBelki, elementyStalowe, OGRANICZENIA, policzBelkeStalowa, policzBelkeStropowa, STAL, type BelkaStalowaUkladu, type ElementBelkaStalowa, type KtoTrzymaPasUkladu, type Uklad, type WiezyWezla, type WynikBelkiStalowej, type WynikBelkiStropowej,
+  bezCiezaruBelki, elementyStalowe, OGRANICZENIA, policzBelkeStalowa, policzBelkeStropowa, STAL, taSamaRama, type BelkaStalowaUkladu, type ElementBelkaStalowa, type KtoTrzymaPasUkladu, type Uklad, type WiezyWezla, type WynikBelkiStalowej, type WynikBelkiStropowej,
 } from '@strzemie/uklady';
 import { przekrojProfilu } from './profil-stalowy.ts';
 import { ustawProfil } from './uklad.ts';
@@ -150,8 +150,6 @@ const stropowa = razNaDokument(policzBelkeStropowa);
 
 export const wynikBelkiStalowej = (u: Uklad, id = elementStalowy(u).id): WynikBelkiStropowej => stropowa(u, id);
 
-export const wynikPretaStalowego: (u: Uklad, id: string) => WynikBelkiStalowej = razNaDokument(policzBelkeStalowa);
-
 const elementyDokumentu = new WeakMap<Uklad, readonly ElementBelkaStalowa[]>();
 
 export function stalowe(u: Uklad): readonly ElementBelkaStalowa[] {
@@ -159,6 +157,37 @@ export function stalowe(u: Uklad): readonly ElementBelkaStalowa[] {
   elementyDokumentu.set(u, jest);
 
   return jest;
+}
+
+interface PoliczoneWRamie {
+  readonly u: Uklad;
+  readonly prety: Map<string, { readonly pytanie: string; readonly wynik: WynikBelkiStalowej }>;
+}
+
+const PAMIETANE_RAMY = 3;
+
+let ramy: readonly PoliczoneWRamie[] = [];
+
+function policzoneWRamie(u: Uklad): PoliczoneWRamie['prety'] {
+  const jest = ramy.find((r) => taSamaRama(r.u, u)) ?? { u, prety: new Map() };
+  ramy = [jest, ...ramy.filter((r) => r !== jest)].slice(0, PAMIETANE_RAMY);
+
+  return jest.prety;
+}
+
+const pytanieOPret = (u: Uklad, id: string): string => JSON.stringify([stalowe(u).find((e) => e.id === id), (u.elementy ?? []).some((e) => e.id === id)]);
+
+export function policzonyPretStalowy(u: Uklad, id: string): WynikBelkiStalowej | null {
+  const jest = policzoneWRamie(u).get(id);
+
+  return jest?.pytanie === pytanieOPret(u, id) ? jest.wynik : null;
+}
+
+export function wynikPretaStalowego(u: Uklad, id: string): WynikBelkiStalowej {
+  const wynik = policzonyPretStalowy(u, id) ?? policzBelkeStalowa(u, id);
+  policzoneWRamie(u).set(id, { pytanie: pytanieOPret(u, id), wynik });
+
+  return wynik;
 }
 
 export const elementStaliPreta = (u: Uklad, pret: string): ElementBelkaStalowa | null => stalowe(u).find((e) => e.prety.includes(pret)) ?? null;

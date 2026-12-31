@@ -75,6 +75,8 @@ export const parametryWRamie = ({ obwiednia }: Pick<Uklad, 'obwiednia'>, paramet
 /** To, od czego zależą siły w ramie. Zbrojenie i wymiary stopy do tego nie należą. */
 const RAMOWE = ['ruchy', 'scinanie', 'wezly', 'materialy', 'przekroje', 'prety', 'laczniki', 'przypadki', 'obciazenia'] as const satisfies readonly (keyof Uklad)[];
 
+export const taSamaRama = (a: Uklad, b: Uklad): boolean => a.obwiednia === b.obwiednia && RAMOWE.every((k) => a[k] === b[k]);
+
 /** Obwiednia, rygiel, słup i stopa pytają o tę samą ramę jedno po drugim, a przy zmianie zbrojenia rama się nie zmienia. */
 const PAMIETANE = 3;
 

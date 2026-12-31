@@ -5,7 +5,7 @@ import { cel, type Cel } from '../cel.ts';
 import { poprawnaTresc } from '../czytnik.ts';
 import { czytaj, ZMIENIL_TUZ_PO, zrobione } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
-import { teSame } from '@strzemie/edycja/slad';
+import { teSame, zachowajWspolne } from '@strzemie/edycja/slad';
 import { dodano, krotko, ustawiono, usunieto, wartoscPola } from '../slowami.ts';
 import { kluczPropozycji, odczytajIdPropozycji, policzPropozycje } from '../propozycje.ts';
 import { BladNarzedzia, narzedzie, type Propozycje } from '../typ.ts';
@@ -125,7 +125,7 @@ export const zmien = narzedzie({
     }
 
     const praca = dzialania.reduce<Praca>((p, d, nr) => wykonajJedno(m.tresc, p, d, wersja, propozycje, nr), { tresc: m.tresc, opisy: [], dodane: [] });
-    const tresc = poprawnaTresc(praca.tresc);
+    const tresc = zachowajWspolne(m.tresc, poprawnaTresc(praca.tresc));
     const po = werdykt(cel(tresc).rachunek());
     przerwij.throwIfAborted();
     const zmiany = [...new Set(praca.opisy.flatMap((opis) => opis(tresc) ?? []))];
