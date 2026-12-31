@@ -462,7 +462,7 @@
 }
 
 /* Na telefonie cała strona przewija się razem: zdanie, wejścia, a pod nimi to, co wybrano. */
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .czesci {
     padding-bottom: var(--odstep-grupy);
   }

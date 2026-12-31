@@ -261,7 +261,7 @@
   text-align: right;
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .kolumna {
     padding: 0 var(--brzeg) var(--odstep-grupy);
   }

@@ -125,7 +125,7 @@
   padding-left: var(--odstep-kontrolki);
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .stol {
     padding: var(--odstep-kontrolki);
   }

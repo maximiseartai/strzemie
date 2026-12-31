@@ -17,7 +17,7 @@ import { TabeleKonstrukcji } from './Tabele.tsx';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { wskaz } from './wskazywanie.ts';
 import { WyboczenieRamy } from './Wyboczenie.tsx';
-import { obwiedniaPretow, wykresPretow } from './wykres.ts';
+import { obwiedniaPretow, wykresPretow, type WykresNaPrecie } from './wykres.ts';
 import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
@@ -61,6 +61,16 @@ const konceNajwiekszego = (u: Uklad, id: string): ReadonlySet<string> => new Set
 /** Największa rzędna, px. Moment ma większy rysunek, bo to o niego najczęściej chodzi. */
 const RZEDNA = { duza: 60, mala: 40, kratownicy: 14 } as const;
 
+function zLiczbamiNaRysunku(wykres: WykresNaPrecie, szer: number): WykresNaPrecie {
+  return {
+    ...wykres, podpisy: wykres.podpisy.map((p) => {
+      const { x0, x1 } = poleTekstu(p);
+
+      return { ...p, x: p.x + Math.max(-x0, 0) - Math.max(x1 - szer, 0) };
+    }),
+  };
+}
+
 function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; telefon: boolean; id: Wielkosc; nazwa: string; jednostka: string }) {
   const [podlacz, { szer, wys }] = useRozmiar();
   const rzedna = najwiekszaRzedna(u, id, telefon);
@@ -78,7 +88,7 @@ function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczon
     ustawRysowanie({ wskazane: wskaz(u, w.obwiednia, k, [e.clientX - pole.left, e.clientY - pole.top], id, rzedna) });
   };
 
-  const linie = !k ? [] : w.obwiednia ? obwiedniaPretow(u, w, w.obwiednia, k, id, rzedna) : wykresPretow(u, w, k, id, rzedna, 'wszystkie');
+  const linie = !k ? [] : (w.obwiednia ? obwiedniaPretow(u, w, w.obwiednia, k, id, rzedna) : wykresPretow(u, w, k, id, rzedna, 'wszystkie')).map((q) => zLiczbamiNaRysunku(q, szer));
   const nazwy = k && r ? nazwyWezlow(bez, k, { ...r, podpisy: [] }, konceNajwiekszego(u, w.naj[id].pret), linie.flatMap((q) => q.podpisy.map(poleTekstu))) : [];
 
   return (

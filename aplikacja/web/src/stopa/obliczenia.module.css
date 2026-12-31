@@ -25,7 +25,7 @@
 .czesc h4 {
   padding: var(--odstep-grupy) 0 var(--odstep-rzeczy);
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .warunki {
     grid-template-columns: minmax(0, 1fr) auto;
   }

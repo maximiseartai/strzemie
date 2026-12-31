@@ -30,7 +30,7 @@
   white-space: nowrap;
 }
 /* W kolumnie obok bryły liczba ma zawsze własny wiersz, więc zdania pod nią stoją w miejscu, gdy przybywa jej cyfr. */
-@media (min-width: 48em) {
+@media (min-width: 37.5em) {
   .liczba::before {
     content: '\A';
     white-space: pre;
@@ -122,7 +122,7 @@
 }
 
 /* Na telefonie belka stoi między odpowiedzią a pytaniem, a cała strona przewija się razem. */
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   /* Zdania pod liczbą mają raz dwa, a raz pięć wierszy. Miejsce na nie jest stałe, więc belka i pytanie pod spodem nie skaczą. */
   .odpowiedz {
     min-height: 12rem;

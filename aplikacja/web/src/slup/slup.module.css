@@ -166,7 +166,7 @@
   height: 100%;
   container-type: inline-size;
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .obszar {
     position: relative;
     overflow-y: auto;
