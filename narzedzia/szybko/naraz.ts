@@ -1,0 +1,22 @@
+import { execFile } from 'node:child_process';
+import { join } from 'node:path';
+
+const KORZEN = join(import.meta.dirname, '../..');
+
+export async function puscNaraz(...programy: readonly string[]): Promise<boolean> {
+  const wyniki = await Promise.all(
+    programy.map(
+      (program) =>
+        new Promise<boolean>((gotowe) => {
+          execFile(process.execPath, [join(KORZEN, program)], { cwd: KORZEN, maxBuffer: 2 ** 28 }, (blad, stdout, stderr) => {
+            console.log(`${stdout}${stderr}`.trim());
+            gotowe(blad === null);
+          });
+        }),
+    ),
+  );
+
+  return wyniki.every(Boolean);
+}
+
+export const TYPY_I_LINT = ['narzedzia/typy.ts', 'narzedzia/lint/sprawdz.ts'];

@@ -1,0 +1,7 @@
+#!/bin/sh
+if [ ! -d node_modules ]; then
+  echo "Najpierw npm install: hook sprawdza typy i lint." >&2
+  exit 1
+fi
+
+exec node narzedzia/szybko/przed-commitem.ts

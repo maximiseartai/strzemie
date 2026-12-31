@@ -21,6 +21,7 @@ describe('pliki spoza Oxlinta: co odpada', () => {
     ['skrypt wpisany w HTML', 'a.html', '<script>\n  // x\n</script>\n', `${NIECZYTELNY}:1`],
     ['SVG', 'a.svg', '<svg><!-- x --></svg>\n', `${KOMENTARZ}:1`],
     ['dyrektywa Oxlinta', 'a.ts', `// ${['oxlint', 'disable-next-line'].join('-')} no-debugger\n`, `${DYREKTYWA}:1`],
+    ['hook', 'narzedzia/hooki/pre-commit', '#!/bin/sh\n# x\nexec node a.ts\n', `${KOMENTARZ}:2`],
     ['nieznany typ', 'a.sql', 'SELECT 1;\n', `${NIEZNANY}:1`],
   ])('%s', (_, plik, tresc, uwaga) => {
     expect(reguly(plik, tresc)).toEqual([uwaga]);

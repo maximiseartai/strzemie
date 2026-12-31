@@ -200,6 +200,7 @@ const JESZCZE_BEZ_ZAKAZU = ['.py'];
 const SPRAWDZENIA_NAZW = new Map<string, Sprawdzenie>([
   ['.gitignore', wiersze(/^\s*#/u, KOMENTARZ, 'Usuń komentarz z .gitignore.')],
   ['LICENSE', bezSprawdzania],
+  ['pre-commit', wiersze(/^\s*#(?!!)/u, KOMENTARZ, 'Usuń komentarz z hooka.')],
 ]);
 
 const SPRAWDZENIA_ROZSZERZEN = new Map<string, Sprawdzenie>([
