@@ -4,7 +4,7 @@
  *
  * Znaki jak na zajęciach: u w prawo, v w dół, φ i moment zgodnie z zegarem. Belka ma w węźle v i φ, rama także u, a kratownica u i v.
  */
-import { jestKratownica, ostrzezenia, policzBezOstrzezen, policzUklad, rachunek, zbudujModel, type Policzony, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
+import { jestKratownica, obrotWPlaszczyznie, ostrzezenia, policzBezOstrzezen, policzUklad, przegubNaKoncu, rachunek, zbudujModel, type Policzony, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { iloczyn2, kierunekPodpory, osiePretaKartki, RUCHY_KARTKI, silyUtwierdzonego, silyWezla, wypadkowePreta, ZNAK_RUCHU, type Plaski, type RuchKartki } from './kartka.ts';
 import { ukladRownan } from './lancuch.ts';
 import { postawBlokady, samaSztywnosc, stanBlokady, type SilyKoncowe, type SilyPreta } from './metodaPrzemieszczen.ts';
@@ -128,8 +128,7 @@ export function metodaMacierzowa(zadany: Uklad): WynikMacierzowej {
     || model.prety.some((p) => wypadkowePreta(p, wprost.obciazenia.granice[p.nr]!, wprost.obciazenia.przypadki[0]!.prety[p.nr]!).some((q) => Math.abs(q.sila[0]) > 1e-9)) || model.wezly.some((_, w) => Math.abs(silyWezla(wprost, 0, w)[0]) > 1e-9);
   const rodzaj = kratownica ? 'kratownica' : prosta && !wzdluz ? 'belka' : 'rama';
 
-  const wPlaszczyznie = (osie: Float64Array) => (Math.abs(osie[8]!) > 0.5 ? 5 : 4);
-  const przegub = (nr: number, k: 'od' | 'do') => { const p = model.prety[nr]!; return p.konce[(k === 'od' ? 0 : 6) + wPlaszczyznie(p.osie)] === 0; };
+  const przegub = (nr: number, k: 'od' | 'do') => przegubNaKoncu(model.prety[nr]!, k);
   /** W węźle z samych przegubów nie ma obrotu, chyba że trzyma go podpora i to ona odbiera moment. */
   const obracaSie = (w: number) => (uklad.wezly[w]!.podpora?.wiezy.wokolZ ?? 'wolny') !== 'wolny' || model.prety.some((p) => (p.od === w && !przegub(p.nr, 'od')) || (p.do === w && !przegub(p.nr, 'do')));
   const osiadanie = odPrzyczyn(wprost, ['osiadanie']);
@@ -148,7 +147,7 @@ export function metodaMacierzowa(zadany: Uklad): WynikMacierzowej {
   const elementy = model.prety.map((p): Element => {
     const typ: TypElementu = przegub(p.nr, 'od') ? (przegub(p.nr, 'do') ? 'przegubowy' : 'przegubOd') : przegub(p.nr, 'do') ? 'przegubDo' : 'sztywny';
     const { swoje, wzory } = wzoryElementu(typ, rodzaj !== 'belka');
-    const [EI, EA] = [wPlaszczyznie(p.osie) === 5 ? p.cechy.E * p.cechy.I : p.cechy.E * p.cechy.Ibok, p.cechy.EA];
+    const [EI, EA] = [obrotWPlaszczyznie(p.osie) === 'obrot' ? p.cechy.E * p.cechy.I : p.cechy.E * p.cechy.Ibok, p.cechy.EA];
     const lokalna = wzory.map((w) => w.map((q) => (q ? (q.k * (q.czego === 'EA' ? EA : EI)) / p.L ** q.potega : 0)));
     const osie = osiePretaKartki(p);
     const os = (co: 'u' | 'v') => (co === 'u' ? osie.wzdluz : osie.poprzek);

@@ -136,3 +136,7 @@ export function zbudujModel(uklad: Uklad): Model {
   }));
   return { uklad, ruchy, wezly: uklad.wezly, osieWezlow, prety, laczniki, numerWezla, numerPreta: new Map(uklad.prety.map((p, i) => [p.id, i])) };
 }
+
+export const obrotWPlaszczyznie = (osie: Float64Array): 'obrot' | 'obrotWBok' => (Math.abs(osie[8]!) > 0.5 ? 'obrot' : 'obrotWBok');
+
+export const przegubNaKoncu = ({ konce, osie }: PretModelu, koniec: 'od' | 'do'): boolean => konce[(koniec === 'od' ? 0 : 6) + (obrotWPlaszczyznie(osie) === 'obrot' ? 5 : 4)] === 0;

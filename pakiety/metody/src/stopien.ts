@@ -1,5 +1,5 @@
 /** Stopień statycznej niewyznaczalności w zapisie z trzech uczelni. Liczba jest zawsze ta sama, inne jest to, co się liczy na rysunku. */
-import { jestKratownica, RUCHY, type Policzony } from '@strzemie/uklady';
+import { jestKratownica, przegubNaKoncu, RUCHY, type Policzony } from '@strzemie/uklady';
 import type { Uczelnia } from './zapis.ts';
 
 export interface Stopien {
@@ -35,7 +35,7 @@ function policzRysunek(wynik: Policzony): Liczby {
   const zwolnione = model.prety.reduce((s, p) => s + p.konce.filter((k, i) => k === 0 && [p.dziala.wzdluz, p.dziala.pion, p.dziala.bok, p.dziala.skret, p.dziala.bok, p.dziala.pion][i % 6]).length, 0);
   const luzne = [...zajete].filter((w) => {
     const trzymaObrot = model.uklad.wezly[w]!.podpora?.wiezy.wokolZ ?? 'wolny';
-    return trzymaObrot === 'wolny' && model.prety.every((p) => (p.od !== w || p.konce[5] === 0) && (p.do !== w || p.konce[11] === 0));
+    return trzymaObrot === 'wolny' && model.prety.every((p) => (p.od !== w || przegubNaKoncu(p, 'od')) && (p.do !== w || przegubNaKoncu(p, 'do')));
   }).length;
   return {
     utwierdzenia: naPodporach.filter((n) => n === 3).length, nieprzesuwne: naPodporach.filter((n) => n === 2).length, przesuwne: naPodporach.filter((n) => n === 1).length,

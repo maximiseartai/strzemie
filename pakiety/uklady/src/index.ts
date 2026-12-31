@@ -2,7 +2,7 @@ export * from './schemat.ts';
 export { WERSJA_UKLADU, wczytajDokument, type Dokument } from './wersje.ts';
 export { kierunekSily, osMomentu, osiePodpory, osiePreta, wiersz, type Osie, type Wektor } from './osie.ts';
 export type { CechyPreta } from './cechy.ts';
-export { zbudujModel, type Model, type PretModelu } from './model.ts';
+export { obrotWPlaszczyznie, przegubNaKoncu, zbudujModel, type Model, type PretModelu } from './model.ts';
 export { policzBezOstrzezen, policzUklad } from './policz.ts';
 export * from './wyniki.ts';
 
