@@ -8,6 +8,7 @@ import { zTeczka } from '@strzemie/strop';
 import { odczytajWynik, odKlienta, type Nazwa, type Wynik } from '../../../pakiety/narzedzia/testy/wyniki.ts';
 import { bezUwag } from './axe.ts';
 import { teksty } from './lista.ts';
+import { zajetaCzescObrazu } from './obraz.ts';
 import { doDruku, expect, menuBelki, odpowiedz, otworzGrupe, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 const AGENT = resolve(import.meta.dirname, '../../serwer/dist/agent.mjs');
@@ -94,17 +95,24 @@ test('agent otwiera żebro stropu na ekranie, zmienia je i cofa', async ({ page,
   await a.zamknij();
 });
 
-test('śnieg na ramie i grubość płyty zmienione przez agenta są w notce do druku', async ({ page, serwer }) => {
+test('śnieg na ramie dodany przez agenta jest w notce do druku', async ({ page, serwer }) => {
   await page.goto('/');
   await wlacz(page);
   const a = await klient(serwer);
   const notka = page.getByRole('region', { name: 'Podgląd opisu' });
   const rama = await a.wolaj('dokument', { wersja: (await a.wolaj('stan')).wersja, zrob: { co: 'nowy', rodzaj: 'rama', nazwa: 'Hala' } });
-  const zeSniegiem = await a.wolaj('zmien', { wersja: rama.wersja, dzialania: [{ co: 'dodaj', rodzaj: 'klimat', dane: { miejscowosc: 'Kraków', hala: { dlugosc: 48, rozstaw: 6 } } }] });
+  await a.wolaj('zmien', { wersja: rama.wersja, dzialania: [{ co: 'dodaj', rodzaj: 'klimat', dane: { miejscowosc: 'Kraków', hala: { dlugosc: 48, rozstaw: 6 } } }] });
   await a.wolaj('oddaj', { format: 'notka' });
   await expect(notka.getByText(/Z pomocą agenta AI \(Claude Code\).*dodano śnieg i wiatr/)).toBeVisible();
-  await page.getByRole('button', { name: 'Zamknij opis' }).click();
-  const plyta = await a.wolaj('dokument', { wersja: zeSniegiem.wersja, zrob: { co: 'nowy', rodzaj: 'plyta', nazwa: 'Płyta' } });
+  await a.zamknij();
+});
+
+test('grubość płyty zmieniona przez agenta jest w notce do druku', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const notka = page.getByRole('region', { name: 'Podgląd opisu' });
+  const plyta = await a.wolaj('dokument', { wersja: (await a.wolaj('stan')).wersja, zrob: { co: 'nowy', rodzaj: 'plyta', nazwa: 'Płyta' } });
   await a.wolaj('zmien', { wersja: plyta.wersja, dzialania: [{ co: 'ustaw', gdzie: 'grubosc', wartosc: 210 }] });
   await a.wolaj('oddaj', { format: 'notka' });
   await expect(notka.getByText(/Z pomocą agenta AI \(Claude Code\).*→ 210 mm/)).toBeVisible();
@@ -188,15 +196,26 @@ test('przy zadaniu od prowadzącego agent niczego nie liczy, nie pokazuje i nie 
   await a.zamknij();
 });
 
-test('agent oddaje obraz bryły, a zmiana trafia na wydruk', async ({ page, serwer }) => {
+test.describe('obraz dla agenta', () => {
+  test.use({ rysujBryle: true });
+
+  test('agent oddaje narysowaną bryłę, a nie puste tło', async ({ page, serwer }) => {
+    await page.goto('/');
+    await wlacz(page);
+    const a = await klient(serwer);
+    const { obraz = '' } = await a.wolajZObrazem('ekran', { wersja: (await a.wolaj('stan')).wersja, strona: 'dokument', widok: '3d', kolory: 'ugiecie', zrzut: true });
+    expect(await zajetaCzescObrazu(page, obraz)).toBeGreaterThan(0.02);
+
+    if (process.env.STRZEMIE_ZRZUTY) writeFileSync(`${process.env.STRZEMIE_ZRZUTY}/obraz-dla-agenta.png`, Buffer.from(obraz, 'base64'));
+    await a.zamknij();
+  });
+});
+
+test('wysokość belki zmieniona przez agenta trafia na wydruk', async ({ page, serwer }) => {
   await page.goto('/');
   await wlacz(page);
   const a = await klient(serwer);
-  const { wersja } = await a.wolaj('zmien', { wersja: (await a.wolaj('stan')).wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 650 }] });
-  const { obraz = '' } = await a.wolajZObrazem('ekran', { wersja, strona: 'dokument', widok: '3d', kolory: 'ugiecie', zrzut: true });
-  expect(obraz.length).toBeGreaterThan(5000);
-
-  if (process.env.STRZEMIE_ZRZUTY) writeFileSync(`${process.env.STRZEMIE_ZRZUTY}/obraz-dla-agenta.png`, Buffer.from(obraz, 'base64'));
+  await a.wolaj('zmien', { wersja: (await a.wolaj('stan')).wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 650 }] });
   await doDruku(page, 'Notka z obliczeniami');
   await expect(page.getByRole('region', { name: 'Podgląd notki' }).getByText(/Z pomocą agenta AI \(Claude Code\).*wysokość przekroju .* → 650 mm/)).toBeVisible();
   await a.zamknij();
@@ -233,36 +252,39 @@ test('strona Agent: polecenie dla każdego programu, ostatnie zmiany, wyłączni
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agent jest wyłączony');
 });
 
-const OGLADANE = [
-  { rodzaj: 'rama' }, { rodzaj: 'rama', otworz: 'CD' }, { rodzaj: 'rama', otworz: 'AC' }, { rodzaj: 'rama_projektu' }, { rodzaj: 'slup' }, { rodzaj: 'stopa' }, { rodzaj: 'strop' }, { rodzaj: 'strop', otworz: 'zebro' }, { rodzaj: 'strop', otworz: 'slup' },
-  { rodzaj: 'sciana' }, { rodzaj: 'plyta' },
-] as const satisfies readonly { rodzaj: string; otworz?: string }[];
+const OGLADANE = {
+  'rama, rygiel i słup': [{ rodzaj: 'rama' }, { rodzaj: 'rama', otworz: 'CD' }, { rodzaj: 'rama', otworz: 'AC' }],
+  'rama z projektu, słup i stopa': [{ rodzaj: 'rama_projektu' }, { rodzaj: 'slup' }, { rodzaj: 'stopa' }],
+  'strop, żebro i słup': [{ rodzaj: 'strop' }, { rodzaj: 'strop', otworz: 'zebro' }, { rodzaj: 'strop', otworz: 'slup' }],
+  'ściana i płyta': [{ rodzaj: 'sciana' }, { rodzaj: 'plyta' }],
+} as const satisfies Record<string, readonly { rodzaj: string; otworz?: string }[]>;
 
 const ZASTRZEZENIE = /nie sprawdza|bez rys|przykładowe/;
 
-test('zastrzeżenia, które widać przy odpowiedzi, dostaje też agent, a „spełnione” mówi dopiero, gdy wszystko sprawdzono', async ({ page, serwer }, { project }) => {
-  test.skip(project.name !== 'chromium', 'to samo zdanie w każdej przeglądarce');
-  await page.goto('/');
-  await wlacz(page);
-  const a = await klient(serwer);
-  let { wersja } = await a.wolaj('stan');
+for (const [nazwa, ogladane] of Object.entries(OGLADANE)) {
+  test(`${nazwa}: zastrzeżenia, które widać przy odpowiedzi, dostaje też agent, a „spełnione” mówi dopiero, gdy wszystko sprawdzono`, async ({ page, serwer }) => {
+    await page.goto('/');
+    await wlacz(page);
+    const a = await klient(serwer);
+    let { wersja } = await a.wolaj('stan');
 
-  for (const { rodzaj, ...co } of OGLADANE) {
-    const element = 'otworz' in co ? co.otworz : undefined;
-    ({ wersja } = await a.wolaj('dokument', { wersja, zrob: { co: 'nowy', rodzaj } }));
+    for (const { rodzaj, ...co } of ogladane) {
+      const element = 'otworz' in co ? co.otworz : undefined;
+      ({ wersja } = await a.wolaj('dokument', { wersja, zrob: { co: 'nowy', rodzaj } }));
 
-    if (element !== undefined) ({ wersja } = await a.wolaj('ekran', { wersja, otworz: element }));
-    const { werdykt } = await a.wolaj('stan', element === undefined ? {} : { element });
-    const odAgenta = [...werdykt.nieObejmuje, ...werdykt.doWyjasnienia].join(' ');
-    const panel = page.getByRole('region', { name: 'Odpowiedź' });
-    await expect(panel.getByRole('heading', { level: 1 })).not.toHaveText(/^(Liczę|Sprawdzam)/);
+      if (element !== undefined) ({ wersja } = await a.wolaj('ekran', { wersja, otworz: element }));
+      const { werdykt } = await a.wolaj('stan', element === undefined ? {} : { element });
+      const odAgenta = [...werdykt.nieObejmuje, ...werdykt.doWyjasnienia].join(' ');
+      const panel = page.getByRole('region', { name: 'Odpowiedź' });
+      await expect(panel.getByRole('heading', { level: 1 })).not.toHaveText(/^(Liczę|Sprawdzam)/);
 
-    if (rodzaj !== 'strop' || element !== undefined) await expect(panel.getByText(ZASTRZEZENIE).first(), `${rodzaj} ${element ?? ''}`).toBeVisible();
-    const zdania = (await teksty(panel.locator('p'))).flatMap((t) => t.split(/(?<=\.)\s+/)).filter((z) => ZASTRZEZENIE.test(z));
+      if (rodzaj !== 'strop' || element !== undefined) await expect(panel.getByText(ZASTRZEZENIE).first(), `${rodzaj} ${element ?? ''}`).toBeVisible();
+      const zdania = (await teksty(panel.locator('p'))).flatMap((t) => t.split(/(?<=\.)\s+/)).filter((z) => ZASTRZEZENIE.test(z));
 
-    for (const zdanie of zdania) expect(odAgenta, `${rodzaj} ${element ?? ''}`).toContain(zdanie.replaceAll(/\s+/g, ' '));
-    expect(werdykt.spelnione === true && werdykt.niesprawdzone.length + werdykt.niePoliczono.length > 0).toBe(false);
-  }
+      for (const zdanie of zdania) expect(odAgenta, `${rodzaj} ${element ?? ''}`).toContain(zdanie.replaceAll(/\s+/g, ' '));
+      expect(werdykt.spelnione === true && werdykt.niesprawdzone.length + werdykt.niePoliczono.length > 0).toBe(false);
+    }
 
-  await a.zamknij();
-});
+    await a.zamknij();
+  });
+}

@@ -4,7 +4,7 @@ import type { Odpowiedz, Polecenie } from '@strzemie/narzedzia/okno';
 import type { Projekt } from '@strzemie/silnik';
 import { STARTOWA, wytrzyma, zSila } from './silnik.ts';
 import { przykryte } from './przykryte.ts';
-import { expect, menuBelki, odpowiedz, poRuchu, test, ustawSile, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, menuBelki, odpowiedz, poKlatkach, poRuchu, test, ustawSile, zMenu, type Serwer } from './zaplecze.ts';
 
 type Bez<T, K extends string> = T extends unknown ? Omit<T, K> : never;
 
@@ -97,7 +97,7 @@ test('agent czeka na koniec gestu, a ruch człowieka zostaje jednym krokiem', as
   expect(wRece.wersja).not.toBe(przed.wersja);
   expect((await zapisz(wRece, wyzsza(wRece.tresc))).stan).toBe('zajete');
   const czeka = zapisz(wRece, wyzsza(wRece.tresc));
-  await page.waitForTimeout(300);
+  await poKlatkach(page, 18);
   await page.mouse.up();
   expect(['zrobiono', 'konflikt']).toContain((await czeka).stan);
   const cofnij = page.getByRole('banner').getByRole('button', { name: /^Cofnij/ });

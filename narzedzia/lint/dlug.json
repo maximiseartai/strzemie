@@ -39,7 +39,6 @@
   "aplikacja/serwer/testy/projekty.test.ts": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/no-unknown-parameters":1,"anti-slop/require-readable-spacing":4},
   "aplikacja/serwer/testy/serwer.test.ts": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":1,"unicorn/no-array-sort":2},
   "aplikacja/serwer/testy/zestawy.test.ts": {"anti-slop/no-unknown-parameters":1,"anti-slop/require-readable-spacing":9,"no-unmodified-loop-condition":1,"unicorn/no-array-sort":1},
-  "aplikacja/web/e2e/agent-most.test.ts": {"repo/sztywne-czekanie":1},
   "aplikacja/web/e2e/algorytm.test.ts": {"anti-slop/require-readable-spacing":1},
   "aplikacja/web/e2e/arkusz.test.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/require-readable-spacing":16,"repo/bez-komentarzy":6,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/e2e/awaria.test.ts": {"anti-slop/require-readable-spacing":1,"repo/bez-komentarzy":1},
