@@ -8,7 +8,8 @@
  * Kod wyjścia: 0 = wszystko w tolerancji, 1 = przekroczenie albo wielkość bez porównania.
  */
 import { readFileSync } from 'node:fs';
-import { policzUklad, rachunek, zUklad } from '@strzemie/uklady';
+import { wczytajUklad } from '@strzemie/dokumenty';
+import { policzUklad, rachunek } from '@strzemie/uklady';
 import { najwiekszaSila, naprezeniaGrup, przemieszczenie, przygotujPrzemieszczenie, reakcjePodpor, rownaniaReakcji, ruchPunktu, silyWPretach, silyWPrzekroju, SILY_PRETA, wzorSily } from '@strzemie/metody';
 
 /** Ułamek największej siły tego rodzaju w układzie, a dla wypisanego wzoru kN i kNm. */
@@ -25,7 +26,7 @@ const dodaj = (wielkosc: Wielkosc, uklad: string, miejsce: string, nasza: number
 const zWzoru = (tex: string, x: number): number => new Function('x', `return ${tex.replaceAll('{,}', '.').replaceAll(String.raw`\cdot`, '*').replace(/\\frac\{([\d.]+)\}\{(\d)\}/g, '($1/$2)').replaceAll('^', '**')}`)(x) as number;
 
 for (const z of dane.zadania.filter((q) => !wybrany || q.id === wybrany)) {
-  const wynik = policzUklad(zUklad.parse(z.uklad));
+  const wynik = policzUklad(wczytajUklad(z.uklad));
   if (!wynik.ok) { dodaj('N, T i M w przekroju', z.id, wynik.uwagi[0]!.tresc, NaN, 0); continue; }
   const r = rachunek(wynik);
   const prety = silyWPretach(r);

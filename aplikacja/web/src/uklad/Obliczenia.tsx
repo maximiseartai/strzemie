@@ -6,7 +6,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight, Layers2 } from 'lucide-react';
 import type { StanKombinacji } from '@strzemie/silnik';
 import {
-  ramaWKombinacjach, skladKombinacji, slupStopy, zestawienieRygli, zestawienieSlupow, zestawienieStop, type KombinacjaRamy, type KomorkaZestawienia, type RamaWKombinacjach, type SkrajnaSlupa, type SkrajnaStopy, type Uklad,
+  ramaWKombinacjach, skladKombinacji, slupStopy, zestawienieRygli, zestawienieSlupow, zestawienieStop, type KombinacjaRamy, type KomorkaRygla, type RamaWKombinacjach, type SkrajnaSlupa, type SkrajnaStopy, type Uklad,
   type ZestawienieRygla, type ZestawienieSlupa, type ZestawienieStopy,
 } from '@strzemie/uklady';
 import { liczba, zapis } from '../format.ts';
@@ -15,7 +15,7 @@ import { otworzStopeRamy } from '../stopa/otworz.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { Dymek, KRESKA, Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
 import { daSieOtworzyc } from './belka.ts';
-import { nazwaPreta, pret } from './model.ts';
+import { nazwaPreta, nazwaRygla, pret } from './model.ts';
 import { otworzRygielZKombinacja, otworzSlupZKombinacja } from './otworz.ts';
 import { opisKombinacji } from './schematy.ts';
 import { ustaw, useRysowanie } from './stan.ts';
@@ -94,10 +94,10 @@ function Rygle({ u, rygle, opis }: { u: Uklad; rygle: readonly ZestawienieRygla[
       <tbody>
         {rygle.map((w) => {
           const p = pret(u, w.pret);
-          const nazwa = nazwaPreta(u, p);
-          const otworz = daSieOtworzyc(u, p) ? (k: KomorkaZestawienia) => () => otworzRygielZKombinacja(u, w.pret, k, opis(k.kombinacja)) : () => null;
-          const M = (co: string, k: KomorkaZestawienia, lico: KomorkaZestawienia | null = null) => <Komorka nazwa={`${nazwa}, ${co}`} wartosc={modul(k.wartosc, 'moment')} pod={lico ? `w licu ${modul(Math.min(lico.wartosc, 0), 'moment')}` : undefined} k={k.kombinacja} opis={opis} onOtworz={otworz(k)} />;
-          const V = (co: string, k: KomorkaZestawienia) => <Komorka nazwa={`${nazwa}, ${co}`} wartosc={modul(k.wartosc, 'sila')} k={k.kombinacja} opis={opis} onOtworz={otworz(k)} />;
+          const nazwa = nazwaRygla(u, p);
+          const otworz = daSieOtworzyc(u, p) ? (k: KomorkaRygla) => () => otworzRygielZKombinacja(u, w.pret, k, opis(k.kombinacja)) : () => null;
+          const M = (co: string, k: KomorkaRygla, lico: KomorkaRygla | null = null) => <Komorka nazwa={`${nazwa}, ${co}`} wartosc={modul(k.wartosc, 'moment')} pod={lico ? `w licu ${modul(Math.min(lico.wartosc, 0), 'moment')}` : undefined} k={k.kombinacja} opis={opis} onOtworz={otworz(k)} />;
+          const V = (co: string, k: KomorkaRygla) => <Komorka nazwa={`${nazwa}, ${co}`} wartosc={modul(k.wartosc, 'sila')} k={k.kombinacja} opis={opis} onOtworz={otworz(k)} />;
           // Do wymiarowania na zginanie bierze się siłę podłużną z tej samej kombinacji co moment, a nie największą.
           const naj = [w.ML, w.MP, w.Mmax].reduce((a, b) => (Math.abs(b.wartosc) > Math.abs(a.wartosc) ? b : a));
           return (

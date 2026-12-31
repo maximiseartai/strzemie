@@ -3,6 +3,7 @@
  * Rygiel, słup i stopa pytają o te same układy, więc komórka tabeli jest zestawem, który sprawdza element.
  */
 import { SILY_ZEROWE, silyZReakcji, TABELA_ODDZIALYWAN, type SilyStopy, type StanKombinacji, type Sytuacja, type ZestawSilStopy } from '@strzemie/silnik';
+import { ciagiPretow } from './ciagi.ts';
 import { jestSlupem } from './dlugosc.ts';
 import type { PretModelu } from './model.ts';
 import { miejscePreta, silyOdpowiadajace, skrajnaNaPrecie, skrajnaWMiejscu, type MiejscePreta, type SilaSkrajna } from './obwiednia.ts';
@@ -15,21 +16,27 @@ export interface KomorkaZestawienia extends SilaSkrajna {
   razem: Record<'N' | 'V' | 'M', number>;
 }
 
+export interface KomorkaRygla extends KomorkaZestawienia {
+  xOdPoczatkuRygla: number;
+}
+
 export interface ZestawienieRygla {
   pret: string;
+  prety: readonly string[];
   /** Moment, który najmocniej rozciąga górę nad lewym i prawym słupem, w osi słupa. */
-  ML: KomorkaZestawienia;
-  MP: KomorkaZestawienia;
+  ML: KomorkaRygla;
+  MP: KomorkaRygla;
   /** Ten sam moment w licu słupa. null = na końcu nie stoi słup. */
-  MLlico: KomorkaZestawienia | null;
-  MPlico: KomorkaZestawienia | null;
+  MLlico: KomorkaRygla | null;
+  MPlico: KomorkaRygla | null;
   /** Największy moment na całym ryglu. */
-  Mmax: KomorkaZestawienia;
-  VL: KomorkaZestawienia;
-  VP: KomorkaZestawienia;
+  Mmax: KomorkaRygla;
+  VL: KomorkaRygla;
+  VP: KomorkaRygla;
 }
 
 export type SkrajnaSlupa = 'Mmax' | 'Mmin' | 'Nmax' | 'Nmin';
+
 /** null = największy moment jest zerem w przegubie, więc żaden układ go nie wyróżnia. */
 export interface ZestawienieSlupa extends Record<SkrajnaSlupa, KomorkaZestawienia | null> {
   pret: string;
@@ -38,31 +45,58 @@ export interface ZestawienieSlupa extends Record<SkrajnaSlupa, KomorkaZestawieni
 
 /** Mniejsza siła to reszta po zaokrągleniach, kN albo kNm. */
 const ZERO = 1e-6;
+
 const zRazem = (r: RamaWKombinacjach, s: SilaSkrajna): KomorkaZestawienia => ({ ...s, razem: silyOdpowiadajace(r, s.kombinacja, s, ['N', 'V', 'M']) });
+
 const zginane = ({ rama: { model } }: RamaWKombinacjach): PretModelu[] => model.prety.filter((p) => !p.dane.praca && p.dziala.pion);
 
 /** Połowa szerokości słupa, który stoi w węźle, m. */
 function licoSlupa({ rama: { model } }: RamaWKombinacjach, wezel: number): number | null {
   const slupy = model.prety.filter((p) => (p.od === wezel || p.do === wezel) && jestSlupem(p) && p.cechy.h);
+
   return slupy.length > 0 ? Math.max(...slupy.map((p) => p.cechy.h!)) / 2 : null;
 }
 
+function pretyRygli(r: RamaWKombinacjach): PretModelu[][] {
+  const { model } = r.rama;
+  const zginaneRygle = new Set(zginane(r).filter((p) => !jestSlupem(p)).map((p) => p.dane.id));
+
+  return [...new Set(ciagiPretow(model.uklad).values())].flatMap((ciag) => (zginaneRygle.has(ciag[0]!) ? [ciag.map((id) => model.prety[model.numerPreta.get(id)!]!)] : []));
+}
+
 /** @param stan nośność albo jedna z kombinacji użytkowalności, do rysy, ugięcia i pełzania */
-export const zestawienieRygli = (r: RamaWKombinacjach, stan: StanKombinacji = 'sgn'): ZestawienieRygla[] => zginane(r).filter((p) => !jestSlupem(p)).map(({ nr, L, od, do: dokad, dane }) => {
-  const [lewy, prawy] = [miejscePreta(r, nr, 0), miejscePreta(r, nr, L, -1)];
-  const podporowy = (gdzie: MiejscePreta) => zRazem(r, skrajnaWMiejscu(r, stan, 'M', gdzie, -1));
-  const [a, b] = [licoSlupa(r, od), licoSlupa(r, dokad)];
+export const zestawienieRygli = (r: RamaWKombinacjach, stan: StanKombinacji = 'sgn'): ZestawienieRygla[] => pretyRygli(r).map((prety) => {
+  const poczatki = prety.map((_, i) => prety.slice(0, i).reduce((s, p) => s + p.L, 0));
+  const L = prety.reduce((s, p) => s + p.L, 0);
+
+  const wRyglu = (x: number, strona: 1 | -1): MiejscePreta => {
+    const i = Math.max(0, poczatki.findLastIndex((od) => (strona === 1 ? od <= x + 1e-9 : od < x - 1e-9)));
+
+    return miejscePreta(r, prety[i]!.nr, x - poczatki[i]!, strona);
+  };
+
+  const komorka = (s: SilaSkrajna): KomorkaRygla => ({ ...zRazem(r, s), xOdPoczatkuRygla: poczatki[prety.findIndex((p) => p.nr === s.nr)]! + s.x });
+  const podporowy = (gdzie: MiejscePreta) => komorka(skrajnaWMiejscu(r, stan, 'M', gdzie, -1));
   // Siła poprzeczna może na końcu zmienić znak, na przykład od wiatru. Do strzemion bierze się tę większą.
-  const poprzeczna = (gdzie: MiejscePreta) => zRazem(r, ([1, -1] as const).map((z) => skrajnaWMiejscu(r, stan, 'V', gdzie, z)).reduce((q, w) => (Math.abs(w.wartosc) > Math.abs(q.wartosc) ? w : q)));
+  const poprzeczna = (gdzie: MiejscePreta) => komorka(([1, -1] as const).map((z) => skrajnaWMiejscu(r, stan, 'V', gdzie, z)).reduce((q, w) => (Math.abs(w.wartosc) > Math.abs(q.wartosc) ? w : q)));
+  const [lewy, prawy] = [wRyglu(0, 1), wRyglu(L, -1)];
+  const [a, b] = [licoSlupa(r, prety[0]!.od), licoSlupa(r, prety.at(-1)!.do)];
+  const najwiekszy = prety.map(({ nr }) => skrajnaNaPrecie(r, stan, 'M', nr, 1)).reduce((q, w) => (w.wartosc > q.wartosc + ZERO ? w : q));
+
   return {
-    pret: dane.id, ML: podporowy(lewy), MP: podporowy(prawy), Mmax: zRazem(r, skrajnaNaPrecie(r, stan, 'M', nr, 1)), VL: poprzeczna(lewy), VP: poprzeczna(prawy),
-    MLlico: a !== null && a < L ? podporowy(miejscePreta(r, nr, a)) : null, MPlico: b !== null && b < L ? podporowy(miejscePreta(r, nr, L - b, -1)) : null,
+    pret: prety[0]!.dane.id, prety: prety.map((p) => p.dane.id), ML: podporowy(lewy), MP: podporowy(prawy), Mmax: komorka(najwiekszy), VL: poprzeczna(lewy), VP: poprzeczna(prawy),
+    MLlico: a !== null && a < L ? podporowy(wRyglu(a, 1)) : null, MPlico: b !== null && b < L ? podporowy(wRyglu(L - b, -1)) : null,
   };
 });
 
 /** Każdy słup w każdej wersji ramy, więc z przechyłem trzy wiersze na słup. */
 export const zestawienieSlupow = (r: RamaWKombinacjach, stan: StanKombinacji = 'sgn'): ZestawienieSlupa[] => zginane(r).filter(jestSlupem).flatMap(({ nr, dane }) => wersjeStanu(r, stan).map(({ strona }) => {
-  const naj = (sila: 'M' | 'N', znak: 1 | -1) => { const s = skrajnaNaPrecie(r, stan, sila, nr, znak, [strona]); return Math.abs(s.wartosc) < ZERO ? null : zRazem(r, s); };
+  const naj = (sila: 'M' | 'N', znak: 1 | -1) => {
+    const s = skrajnaNaPrecie(r, stan, sila, nr, znak, [strona]);
+
+    return Math.abs(s.wartosc) < ZERO ? null : zRazem(r, s);
+  };
+
   // Słup jest ściskany, więc jego największa siła to najmniejsze N układu.
   return { pret: dane.id, strona, Mmax: naj('M', 1), Mmin: naj('M', -1), Nmax: naj('N', -1), Nmin: naj('N', 1) };
 }));
@@ -71,6 +105,7 @@ export const zestawienieSlupow = (r: RamaWKombinacjach, stan: StanKombinacji = '
 
 /** Co w podstawie słupa ma być największe. V w dół, H i M dociskają dodatnią krawędź, tak jak w silniku stopy. */
 export type SkrajnaStopy = 'Nmax' | 'Nmin' | 'Mmax' | 'Mmin' | 'MBmax' | 'MBmin';
+
 const CELE_STOPY: Record<SkrajnaStopy, { nazwa: string; f: (s: SilyStopy) => number }> = {
   Nmax: { nazwa: 'Największa siła', f: (s) => s.V }, Nmin: { nazwa: 'Najmniejsza siła', f: (s) => -s.V },
   Mmax: { nazwa: 'Największy moment', f: (s) => s.M.L }, Mmin: { nazwa: 'Najmniejszy moment', f: (s) => -s.M.L },
@@ -84,9 +119,15 @@ export interface ZestawienieStopy {
   zestawy: { co: SkrajnaStopy; sily: SilyStopy; kombinacja: KombinacjaRamy }[];
 }
 
-const reakcjaStopy = (r: RamaWKombinacjach, wezel: string): ((stan: Stan) => SilyStopy) => { const nr = r.rama.model.numerWezla.get(wezel)!; return (stan) => silyZReakcji(reakcjaWezla(stan, nr)); };
+const reakcjaStopy = (r: RamaWKombinacjach, wezel: string): ((stan: Stan) => SilyStopy) => {
+  const nr = r.rama.model.numerWezla.get(wezel)!;
+
+  return (stan) => silyZReakcji(reakcjaWezla(stan, nr));
+};
+
 const zlozSily = (f: (co: (s: SilyStopy) => number) => number): SilyStopy =>
   ({ V: f((s) => s.V), H: { L: f((s) => s.H.L), B: f((s) => s.H.B) }, M: { L: f((s) => s.M.L), B: f((s) => s.M.B) } });
+
 const zBokiem = ({ rama: { model } }: RamaWKombinacjach): boolean => model.ruchy[2]!;
 
 /** Węzły, w których słup stoi na podłożu. */
@@ -95,13 +136,17 @@ export const wezlyStop = ({ rama: { model } }: RamaWKombinacjach): string[] => m
 
 export function zestawienieStop(r: RamaWKombinacjach, stan: StanKombinacji = 'sgn'): ZestawienieStopy[] {
   const cele = (Object.keys(CELE_STOPY) as SkrajnaStopy[]).filter((co) => zBokiem(r) || !co.startsWith('MB'));
+
   return wezlyStop(r).flatMap((wezel) => {
     const sily = reakcjaStopy(r, wezel);
+
     return wersjeStanu(r, stan).map((w): ZestawienieStopy => ({
       wezel, strona: w.strona, zestawy: cele.flatMap((co) => {
         const dzialajace = skutki(r, w, (s) => CELE_STOPY[co].f(sily(s)));
+
         if (dzialajace.every((v) => Math.abs(v) < ZERO)) return [];
         const { skutek: _, ...kombinacja } = najgorszaWWersji(r, w, stan, dzialajace);
+
         return [{ co, kombinacja, sily: zlozSily((k) => wKombinacji(r, kombinacja, (s) => k(sily(s)))) }];
       }),
     }));
@@ -115,6 +160,7 @@ export function zestawienieStop(r: RamaWKombinacjach, stan: StanKombinacji = 'sg
 export function silyNaStope(r: RamaWKombinacjach, wezel: string, podstawa?: { L: number; B: number; ramie: number; przesuniecie: { L: number; B: number } }): (ZestawSilStopy & { kombinacja: KombinacjaRamy })[] {
   const sily = reakcjaStopy(r, wezel);
   const cele = (Object.keys(CELE_STOPY) as SkrajnaStopy[]).filter((co) => zBokiem(r) || !co.startsWith('MB')).map((co) => CELE_STOPY[co]);
+
   if (podstawa) {
     for (const [k, nazwa] of [['L', ''], ...(zBokiem(r) ? [['B', ' z płaszczyzny'] as const] : [])] as const) {
       for (const znak of [1, -1]) {
@@ -123,16 +169,20 @@ export function silyNaStope(r: RamaWKombinacjach, wezel: string, podstawa?: { L:
       }
     }
   }
+
   const stale = r.opis.map(({ zrodlo }) => zrodlo.dzialanie === 'G');
   const wyjatkowe = r.opis.some(({ zrodlo }) => TABELA_ODDZIALYWAN[zrodlo.dzialanie].grupa === 'wyjatkowe');
   const wynik = new Map<string, ZestawSilStopy & { kombinacja: KombinacjaRamy }>();
+
   for (const sytuacja of (wyjatkowe ? ['trwala', 'wyjatkowa'] : ['trwala']) satisfies Sytuacja[]) {
     for (const w of wersjeStanu(r, 'sgn')) {
       for (const { nazwa, f } of cele) {
         const dzialajace = skutki(r, w, (s) => f(sily(s)));
+
         if (dzialajace.every((v) => Math.abs(v) < ZERO)) continue;
         const { skutek: _, ...kombinacja } = najgorszaWWersji(r, w, 'sgn', dzialajace, sytuacja);
         const klucz = `${sytuacja}/${kombinacja.strona}/${kombinacja.mnozniki.map((c) => c.toFixed(6)).join()}`;
+
         if (wynik.has(klucz)) continue;
         const { mnozniki, strona } = kombinacja;
         const zMnoznikami = (m: readonly number[]) => zlozSily((co) => wKombinacji(r, { strona, mnozniki: [...m] }, (s) => co(sily(s))));
@@ -148,13 +198,17 @@ export function silyNaStope(r: RamaWKombinacjach, wezel: string, podstawa?: { L:
       }
     }
   }
+
   // Rama bez obciążeń też stoi na stopie.
   if (wynik.size === 0) return [{ id: 'r1', nazwa: 'Bez obciążeń', sytuacja: 'trwala', kombinacja: { strona: 'prosta', mnozniki: r.opis.map(() => 0) }, sily: { rodzaj: 'charakterystyczne', stale: SILY_ZEROWE, zmienne: SILY_ZEROWE } }];
+
   return [...wynik.values()];
 }
 
 function najczestszy(t: readonly number[], brak: number): number {
   const ile = new Map<number, number>();
+
   for (const v of t) ile.set(v, (ile.get(v) ?? 0) + 1);
+
   return [...ile].reduce<[number, number]>((a, b) => (b[1] > a[1] ? b : a), [brak, 0])[0];
 }

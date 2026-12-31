@@ -45,7 +45,7 @@ describe('z cudzego pliku do sprawdzonej belki', () => {
   const podpora = (x: boolean) => ({ wiezy: { x: x ? 'zablokowany' : 'wolny', y: 'zablokowany', z: 'zablokowany', wokolX: 'zablokowany', wokolY: 'wolny', wokolZ: 'wolny' } }) as const;
   /** Dwa przęsła po 6 m, 30 kN/m obciążenia stałego. Moment nad środkową podporą to q·L²/8. */
   const zPliku: Uklad = {
-    rodzaj: 'uklad', wersja: 1, nazwa: 'Dwa przęsła', ruchy: [...OGRANICZENIA.plaski],
+    rodzaj: 'uklad', wersja: 2, nazwa: 'Dwa przęsła', ruchy: [...OGRANICZENIA.plaski],
     wezly: [{ id: 'A', x: 0, y: 0, z: 0, podpora: podpora(true) }, { id: 'B', x: 6, y: 0, z: 0, podpora: podpora(false) }, { id: 'C', x: 12, y: 0, z: 0, podpora: podpora(false) }],
     materialy: [{ id: 'C25/30', rodzaj: 'beton', beton: 'C25/30', kruszywo: 16, ciezar: 25 }], przekroje: [{ id: '30x50', rodzaj: 'ksztalt', ksztalt: { ksztalt: 'prostokat', b: 300, h: 500 } }],
     prety: [{ id: '1', od: 'A', do: 'B', przekroj: '30x50', material: 'C25/30' }, { id: '2', od: 'B', do: 'C', przekroj: '30x50', material: 'C25/30' }],

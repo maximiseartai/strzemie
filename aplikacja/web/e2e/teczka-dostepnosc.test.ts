@@ -1,17 +1,10 @@
 /** Te same zasady dostępności co na ekranach belki, na każdym ekranie stropu, i droga bez myszy. */
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { bezUwag } from './axe.ts';
 import { expect, odpowiedz, otworzWidok, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
-async function bezUwag(page: Page): Promise<void> {
-  // Kontrast liczy się dopiero wtedy, gdy nic się nie przenika.
-  await page.waitForTimeout(400);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.any[0]?.message ?? v.help}`))).toEqual([]);
-}
 const otworz = async (page: Page) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Strop', exact: true }).click();

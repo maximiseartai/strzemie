@@ -2,13 +2,26 @@
 import type { DaneHali } from './dane.ts';
 import { policzSnieg } from './snieg.ts';
 import { policzWiatr } from './wiatr.ts';
+
+export { cisnienieZNormy } from './wiatr.ts';
+
 import type { Czesc } from './wynik.ts';
 
-export { TERENY_SNIEGU, TERENY_WIATRU, zDach, zDaneHali, type Dach, type DaneHali, type TerenSniegu, type TerenWiatru } from './dane.ts';
+export { zDach, zDaneHali, type Dach, type DaneHali } from './dane.ts';
+
+export { MIASTA, ZRODLA_MIAST, type Miasto } from './miasta.ts';
+
+export { daneHali, klimatRamy, polozKlimat, usunKlimat, schematyCzesci, zKlimatem, type KlimatNaRamie } from './na-ramie.ts';
+
+export { OPIS_TERENU_SNIEGU, OPIS_TERENU_WIATRU } from './tereny.ts';
+
 export type { Czesc, Grupa, Pasmo, Rozdzial, Schemat } from './wynik.ts';
-export { cisnienieSzczytowe } from './cisnienie.ts';
+
+export { cisnienieSzczytowe, predkoscPodstawowa } from './cisnienie.ts';
+
 export { obciazenieGruntu } from './snieg.ts';
-export { halaZRamy, naRame, type HalaZRamy, type KlimatRamy } from './rama.ts';
+
+export { halaZRamy, naRame, type HalaZRamy, type KlimatRamy, type Odpowiedz } from './rama.ts';
 
 export interface Klimat {
   snieg: Czesc;

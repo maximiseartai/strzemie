@@ -80,7 +80,7 @@ export function losowyUklad(ziarno: number, { przestrzen, kratownica = false, sa
     obciazenia.push(r.z(mozliwe)());
   }
   return zUklad.parse({
-    rodzaj: 'uklad', wersja: 1, nazwa: `Losowy ${ziarno}`, ...(!przestrzen && { ruchy: [...OGRANICZENIA.plaski] }), scinanie: szansa(0.5),
+    rodzaj: 'uklad', wersja: 2, nazwa: `Losowy ${ziarno}`, ...(!przestrzen && { ruchy: [...OGRANICZENIA.plaski] }), scinanie: szansa(0.5),
     wezly, prety, materialy: [{ id: 'm', rodzaj: 'wlasny', E: 30_000, G: 12_000, alfaT: 1e-5, ciezar: 25 }],
     przekroje: [
       { id: '1', rodzaj: 'wlasny', A: 1500, I: 312_500, Ibok: 112_500, J: 280_000, Av: 1250, AvBok: 1250, h: 500, b: 300 },

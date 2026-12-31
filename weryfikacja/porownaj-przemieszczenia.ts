@@ -7,7 +7,8 @@
  * Kod wyjścia: 0 = wszystko w tolerancji, 1 = przekroczenie albo wielkość bez porównania.
  */
 import { readFileSync } from 'node:fs';
-import { policzUklad, zUklad, type WiezUkladu } from '@strzemie/uklady';
+import { wczytajUklad } from '@strzemie/dokumenty';
+import { policzUklad, type WiezUkladu } from '@strzemie/uklady';
 import { metodaSil, przemieszczenie, przygotujPrzemieszczenie, PRZYCZYNY, rownania, wspolczynnik, wyrazWolny, type Kierunek, type Przyczyna } from '@strzemie/metody';
 
 /** Ułamek największej wartości tej wielkości w układzie. */
@@ -26,7 +27,7 @@ const dodaj = (wielkosc: Wielkosc, uklad: string, miejsce: string, silnik: numbe
 const najwieksza = (t: readonly number[], najmniej: number) => t.reduce((m, v) => Math.max(m, Math.abs(v)), najmniej);
 
 for (const z of dane.zadania.filter((q) => !wybrany || q.id === wybrany)) {
-  const uklad = zUklad.parse(z.uklad);
+  const uklad = wczytajUklad(z.uklad);
   const wynik = policzUklad(uklad);
   if (!wynik.ok) { dodaj('stopień niewyznaczalności', z.id, wynik.uwagi[0]!.tresc, NaN, z.stopien); continue; }
   dodaj('stopień niewyznaczalności', z.id, '', wynik.wyznaczalnosc.stopien, z.stopien);

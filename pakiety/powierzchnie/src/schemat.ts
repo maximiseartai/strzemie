@@ -7,14 +7,16 @@
  * Osie: x w prawo, y w górę. W tarczy to ściana widziana z przodu, w płycie rzut z góry.
  * Siły są dodatnie w dół: w tarczy to kierunek −y, a w płycie prostopadle do rysunku. Ugięcie płyty też jest dodatnie w dół.
  */
-import { GATUNKI_STALI, KLASY_BETONU, RODZAJE_KRUSZYWA, zProjekt } from '@strzemie/silnik';
-import { zKombinacja, zPrzypadek, zWiez } from '@strzemie/uklady';
+import { GATUNKI_STALI, KLASY_BETONU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zProjekt } from '@strzemie/silnik';
+import { zKombinacja, zWiez } from '@strzemie/uklady';
 import { z } from 'zod';
 
 const id = z.string().min(1).max(40);
 const dodatnia = z.number().positive();
 const nieujemna = z.number().nonnegative();
 const nazwa = z.string().max(80).optional();
+
+const zPrzypadekPowierzchni = z.object({ id, nazwa: z.string().max(80), dzialanie: z.enum(ODDZIALYWANIA), ciezarWlasny: z.boolean().optional() });
 
 export const zPunkt = z.object({ x: z.number(), y: z.number() });
 export type Punkt = z.infer<typeof zPunkt>;
@@ -122,7 +124,7 @@ const wspolne = {
     /** Kierunek prętów bliżej powierzchni płyty. Drugi leży głębiej i ma mniejsze ramię. Brak = x. */
     blizej: z.enum(['x', 'y']).optional(),
   }),
-  przypadki: z.array(zPrzypadek.omit({ obustronny: true })).min(1).max(20),
+  przypadki: z.array(zPrzypadekPowierzchni).min(1).max(20),
   kombinacje: z.array(zKombinacja).max(50).optional(),
   parametry: z.object({ gammaC, gammaS, alfaCC, kombinacja, gammaGsup, gammaGinf, gammaQ, ksi }),
 };

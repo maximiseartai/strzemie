@@ -33,10 +33,10 @@ describe('pola', () => {
   test('dach płaski: F, G, H i I z rysunku 7.6', () => {
     const w = wiatr({ hala: { rozpietosc: 24, okap: 8, dach: { rodzaj: 'plaski' }, odSzczytu: 0 } });
     // e = min(60; 16) = 16: pas 1,6 m, potem do 8 m. Rama skrajna zbiera z 3 m, a F sięga 4 m od szczytu.
-    expect(schemat(w, /z lewej, pole I ssane, c_pi = \+0,2/).pasma.filter((p) => p.powierzchnia === 'dach').map((p) => [p.pole, p.od, p.do])).toEqual([['F', 0, 1.6], ['H', 1.6, 8], ['I', 8, 24]]);
+    expect(schemat(w, /Z lewej, pole I ssane, c_pi = \+0,2/).pasma.filter((p) => p.powierzchnia === 'dach').map((p) => [p.pole, p.od, p.do])).toEqual([['F', 0, 1.6], ['H', 1.6, 8], ['I', 8, 24]]);
     // Druga rama zbiera od 3 do 9 m, więc metr z pola F i pięć z G.
     const druga = wiatr({ wiatr: { wewnetrzne: [0] }, hala: { rozpietosc: 24, okap: 8, dach: { rodzaj: 'plaski' }, odSzczytu: 6 } });
-    const [pas] = schemat(druga, /z lewej, pole I ssane/).pasma.filter((p) => p.powierzchnia === 'dach');
+    const [pas] = schemat(druga, /Z lewej, pole I ssane/).pasma.filter((p) => p.powierzchnia === 'dach');
     expect(pas!.pole).toBe('F i G');
     expect(pas!.q1).toBeCloseTo((-1.8 * 1 - 1.2 * 5) * wynikKroku(druga, 'q_p(z_e)'), 9);
   });
@@ -49,20 +49,20 @@ describe('pola', () => {
   test('spadek 10°: środek między wierszami 5° i 15° tablicy 7.4a, każdy znak osobno', () => {
     const w = wiatr({ wiatr: { wewnetrzne: [0] }, hala: { dach: { rodzaj: 'dwuspadowy', spadek: 10 } } });
     const c = (s: Schemat, pole: string) => pasmo(s, 'dach', pole).q1 / (wynikKroku(w, 'q_p(z_e)') * 6);
-    const ssane = schemat(w, /z lewej, nawietrzna ssana, zawietrzna ssana/);
-    const docisk = schemat(w, /z lewej, nawietrzna dociskana, zawietrzna bez/);
+    const ssane = schemat(w, /Z lewej, nawietrzna ssana, zawietrzna ssana/);
+    const docisk = schemat(w, /Z lewej, nawietrzna dociskana, zawietrzna bez/);
     expect(['G', 'H', 'J', 'I'].map((p) => c(ssane, p))).toEqual([-1, -0.45, -0.8, -0.5].map((v) => expect.closeTo(v, 9)));
     expect(['G', 'H', 'J', 'I'].map((p) => c(docisk, p))).toEqual([0.1, 0.1, 0.1, 0].map((v) => expect.closeTo(v, 9)));
   });
 
   test('powyżej 45° z przodu jest samo parcie, a z tyłu samo ssanie', () => {
     const w = wiatr({ hala: { rozpietosc: 10, okap: 4, dach: { rodzaj: 'dwuspadowy', spadek: 50 } } });
-    expect(w.schematy.filter((s) => s.nazwa.includes('z lewej'))).toHaveLength(2);
+    expect(w.schematy.filter((s) => s.nazwa.includes('Z lewej'))).toHaveLength(2);
     expect(w.schematy.some((s) => s.nazwa.includes('nawietrzna ssana'))).toBe(false);
   });
 
   test('brak korelacji zmniejsza tylko ściany D i E, a ciśnienia w środku nie rusza', () => {
-    const [pelny, mniejszy] = [false, true].map((brakKorelacji) => schemat(wiatr({ wiatr: { brakKorelacji } }), /z lewej, nawietrzna ssana, zawietrzna ssana, c_pi = \+0,2/));
+    const [pelny, mniejszy] = [false, true].map((brakKorelacji) => schemat(wiatr({ wiatr: { brakKorelacji } }), /Z lewej, nawietrzna ssana, zawietrzna ssana, c_pi = \+0,2/));
     const wypadkowa = (s: Schemat) => pasmo(s, 'scianaLewa').q1 - pasmo(s, 'scianaPrawa').q1;
     expect(wypadkowa(mniejszy!) / wypadkowa(pelny!)).toBeCloseTo(0.85, 9);
     expect(mniejszy!.pasma.filter((p) => p.powierzchnia === 'dach')).toEqual(pelny!.pasma.filter((p) => p.powierzchnia === 'dach'));
@@ -74,8 +74,8 @@ describe('własności na 200 losowych halach', () => {
 
   test('wiatr z prawej jest lustrem wiatru z lewej', () => {
     for (const { dane, w } of hale) {
-      const zLewej = w.schematy.filter((s) => s.nazwa.includes(': z lewej'));
-      const zPrawej = w.schematy.filter((s) => s.nazwa.includes(': z prawej'));
+      const zLewej = w.schematy.filter((s) => s.nazwa.includes('Z lewej'));
+      const zPrawej = w.schematy.filter((s) => s.nazwa.includes('Z prawej'));
       expect(zPrawej).toHaveLength(zLewej.length);
       const d = dane.hala.rozpietosc;
       zLewej.forEach((s, i) => {
@@ -118,7 +118,7 @@ test('ramy razem zbierają dokładnie to, co pola na całym dachu: ciśnienie ra
   const q = wynikKroku(wiatr(wspolne), 'q_p(z_e)');
   // Ramy od szczytu do szczytu. Druga połowa hali jest lustrem pierwszej.
   const ramy = Array.from({ length: L / s + 1 }, (_, i) => Math.min(i * s, L - i * s));
-  const razem = ramy.reduce((r, odSzczytu) => r + suma(schemat(wiatr({ ...wspolne, hala: { ...wspolne.hala, odSzczytu } }), /z lewej, pole I ssane/).pasma.filter((p) => p.powierzchnia === 'dach')), 0);
+  const razem = ramy.reduce((r, odSzczytu) => r + suma(schemat(wiatr({ ...wspolne, hala: { ...wspolne.hala, odSzczytu } }), /Z lewej, pole I ssane/).pasma.filter((p) => p.powierzchnia === 'dach')), 0);
   const e = 16;
   const [F, G, H, I] = [2 * (e / 10) * (e / 4), (e / 10) * (L - e / 2), (e / 2 - e / 10) * L, (d - e / 2) * L];
   expect(F + G + H + I).toBeCloseTo(d * L, 9);

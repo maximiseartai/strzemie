@@ -1,7 +1,7 @@
 /** Połączenie z ramą: wymiary hali odczytane z układu i schematy położone na jego prętach. */
-import type { ObciazenieUkladu, Pret, PrzypadekUkladu, Uklad, Wezel } from '@strzemie/uklady';
+import { JEDEN_NARAZ, zRelacja, type ObciazenieUkladu, type Pret, type PrzypadekUkladu, type Uklad, type Wezel } from '@strzemie/uklady';
 import type { Dach, DaneHali } from './dane.ts';
-import type { Grupa, Pasmo, Schemat } from './wynik.ts';
+import type { Pasmo, Schemat } from './wynik.ts';
 import { pl } from './zapis.ts';
 
 /** Tyle mogą się różnić wymiary, m. */
@@ -80,8 +80,6 @@ export function halaZRamy(uklad: Pick<Uklad, 'wezly' | 'prety'>): Odpowiedz<Hala
 export interface KlimatRamy {
   przypadki: PrzypadekUkladu[];
   obciazenia: ObciazenieUkladu[];
-  /** Do której grupy należy każdy przypadek. Z grupy działa najwyżej jeden naraz. */
-  grupy: Record<string, Grupa>;
 }
 
 /** Schematy jako przypadki i obciążenia prętów. Każde pasmo jest osobnym obciążeniem na każdym pręcie, na którym leży. */
@@ -116,7 +114,6 @@ export function naRame(schematy: readonly Schemat[], hala: DaneHali['hala'], ukl
   });
   return {
     ok: true, obciazenia,
-    przypadki: schematy.map(({ id, nazwa, dzialanie }) => ({ id, nazwa, dzialanie })),
-    grupy: Object.fromEntries(schematy.map((s) => [s.id, s.grupa])),
+    przypadki: schematy.map(({ id, nazwa, dzialanie }) => zRelacja({ id, nazwa }, dzialanie, JEDEN_NARAZ[dzialanie])),
   };
 }

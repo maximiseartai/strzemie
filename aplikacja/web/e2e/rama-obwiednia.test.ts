@@ -1,7 +1,7 @@
 /** Rama z projektu od schematów przez obwiednię do rygla, słupa i stopy, bez przepisania jednej liczby. Oczekiwane wartości liczy silnik, nie ekran. */
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { miejscePreta, ramaWKombinacjach, skrajnaWMiejscu, wczytajDokument, zestawienieRygli, zestawienieSlupow, zestawienieStop, type ElementStopa, type Uklad } from '@strzemie/uklady';
+import { bezUwag } from './axe.ts';
 import { naEkranie, Reka, rysunek } from './rysownik.ts';
 import { expect, KLATKA, odpowiedz, otworzSzczegoly, otworzWidok, test, wpisz, type Serwer } from './zaplecze.ts';
 
@@ -262,19 +262,14 @@ test('duża rama liczy obwiednię w osobnym wątku, a ekran w tym czasie odpowia
 });
 
 test('dostępność: obwiednia, schemat, zestawienia i norma', async ({ page }) => {
-  const bezUwag = async () => {
-    await page.waitForTimeout(350);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.any[0]?.message ?? v.help}`))).toEqual([]);
-  };
   await otworz(page);
-  await bezUwag();
+  await bezUwag(page);
   await wiersz(page, /Wiatr z lewej/).click();
-  await bezUwag();
+  await bezUwag(page);
   await otworzWidok(page, 'Obliczenia');
   await expect(tabela(page, 'Stopy')).toBeVisible();
-  await bezUwag();
+  await bezUwag(page);
   await otworzWidok(page, '3D');
   await otworzSzczegoly(page, 'Norma');
-  await bezUwag();
+  await bezUwag(page);
 });

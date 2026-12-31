@@ -28,7 +28,7 @@ const rura = (id: string, a: number, t: number): PrzekrojUkladu => {
 
 const litera = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : `${litera(Math.floor(i / 26) - 1)}${litera(i % 26)}`);
 const CIEZAR: Uklad['przypadki'][number] = { id: 'ciezar', nazwa: 'Ciężar własny', dzialanie: 'G', ciezarWlasny: true };
-const uklad = (u: Omit<Uklad, 'rodzaj' | 'wersja'>): Uklad => zUklad.parse({ rodzaj: 'uklad', wersja: 1, ...u });
+const uklad = (u: Omit<Uklad, 'rodzaj' | 'wersja'>): Uklad => zUklad.parse({ rodzaj: 'uklad', wersja: 2, ...u });
 const kolejne = <T>(ile: number, f: (i: number) => T): T[] => Array.from({ length: ile }, (_, i) => f(i));
 
 export interface RamaPortalowa {
@@ -58,7 +58,7 @@ export function ramaPortalowa({ rozpietosc: l, wysokosc: h, kalenica, podstawa, 
     ],
     materialy: [BETON], przekroje: [prostokat('slup', 300, 500), prostokat('rygiel', 300, 700)],
     prety: [{ id: 'Słup A', od: 'A0', do: 'A1', przekroj: 'slup', material: 'beton' }, { id: 'Słup B', od: 'B0', do: 'B1', przekroj: 'slup', material: 'beton' }, ...rygle],
-    przypadki: [CIEZAR, { id: 'snieg', nazwa: 'Śnieg', dzialanie: 'snieg' }, { id: 'wiatr', nazwa: 'Wiatr', dzialanie: 'wiatr', obustronny: true }],
+    przypadki: [CIEZAR, { id: 'snieg', nazwa: 'Śnieg', dzialanie: 'snieg', dowolnie: true }, { id: 'wiatr', nazwa: 'Wiatr', dzialanie: 'wiatr', dowolnie: true, obustronny: true }],
     obciazenia: [
       { id: 'snieg', przypadek: 'snieg', rodzaj: 'liniowe', prety: rygle.map((p) => p.id), x1: 0, x2: dlugosc, q1: snieg, q2: snieg, naRzut: true },
       { id: 'wiatr', przypadek: 'wiatr', rodzaj: 'liniowe', prety: ['Słup A'], x1: 0, x2: h, q1: wiatr, q2: wiatr, pochylenie: 90 },
@@ -93,7 +93,7 @@ export function ramaWielopietrowa({ przesla, rozpietosc, pietra, wysokosc, ramy,
     wezly: wszystkie.map(({ i, j, k }): Wezel => ({ id: id(i, j, k), x: i * rozpietosc, y: j * wysokosc, z: -k * rozstaw, ...(j === 0 && { podpora: { wiezy: UTWIERDZENIE } }) })),
     materialy: [BETON], przekroje: [prostokat('slup', 400, 400), prostokat('rygiel', 300, 600), ...(plaska ? [] : [prostokat('belka', 300, 500)])],
     prety: [...slupy, ...rygle, ...podluzne],
-    przypadki: [CIEZAR, { id: 'uzytkowe', nazwa: 'Użytkowe', dzialanie: 'B' }, { id: 'wiatr', nazwa: 'Wiatr', dzialanie: 'wiatr', obustronny: true }],
+    przypadki: [CIEZAR, { id: 'uzytkowe', nazwa: 'Użytkowe', dzialanie: 'B' }, { id: 'wiatr', nazwa: 'Wiatr', dzialanie: 'wiatr', dowolnie: true, obustronny: true }],
     obciazenia: [
       ...rygle.map((p): ObciazenieUkladu => ({ id: `q ${p.id}`, przypadek: 'uzytkowe', rodzaj: 'liniowe', prety: [p.id], x1: 0, x2: rozpietosc, q1: uzytkowe, q2: uzytkowe })),
       ...wszystkie.filter(({ i, j }) => i === 0 && j > 0).map(({ j, k }): ObciazenieUkladu => ({ id: `W ${id(0, j, k)}`, przypadek: 'wiatr', rodzaj: 'silaWezla', wezel: id(0, j, k), P: wiatr, pochylenie: 90 })),

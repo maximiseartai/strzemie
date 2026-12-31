@@ -95,7 +95,7 @@ def znak(v: float) -> str:
     return f"{'+' if v > 0 else '−'}{abs(v):g}".replace(".", ",")
 
 
-def wiatr(h: dict, probki: list[float]) -> tuple[float, list[dict]]:
+def uklady_wiatru(h: dict) -> tuple[float, list[tuple]]:
     d, L, okap, spadek, pasmo = h["d"], h["L"], h["okap"], h["spadek"], tuple(h["pasmo"])
     w = h["dane"]["wiatr"]
     tg = math.tan(math.radians(spadek))
@@ -137,6 +137,13 @@ def wiatr(h: dict, probki: list[float]) -> tuple[float, list[dict]]:
         for nazwa, c in warianty:
             uklady.append((f"{skad}{f', {nazwa}' if nazwa and sa(strefy, 'I') else ''}", bok, bok, srednie(strefy, c, pasmo, d)))
 
+    return qp, uklady
+
+
+def wiatr(h: dict, probki: list[float]) -> tuple[float, list[dict]]:
+    d, okap, tg = h["d"], h["okap"], math.tan(math.radians(h["spadek"]))
+    a = h["pasmo"][1] - h["pasmo"][0]
+    qp, uklady = uklady_wiatru(h)
     wynik = []
     for nazwa, lewa, prawa, dach in uklady:
         for cpi in (0.2, -0.3):

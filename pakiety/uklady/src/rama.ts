@@ -8,10 +8,11 @@
 import {
   najgorszyUkladStanu, nowyProjekt, PARAMETRY_PL, zbudujModel as zbudujModelBelki, type Model as ModelBelki, type Parametry, type Przypadek, type StanKombinacji, type Uwaga,
 } from '@strzemie/silnik';
+import { ciagPreta } from './ciagi.ts';
 import { przechylRamy, stanyPrzechylu, type Przechyl } from './imperfekcje.ts';
 import { ostrzezenia } from './ostrzezenia.ts';
 import { policzUklad } from './policz.ts';
-import type { ObciazenieUkladu, PrzypadekUkladu, Uklad, Wezel } from './schemat.ts';
+import { zRelacja, type ObciazenieUkladu, type PrzypadekUkladu, type Uklad, type Wezel } from './schemat.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { zlozStany, type Policzony } from './wyniki.ts';
 
@@ -19,6 +20,7 @@ import { zlozStany, type Policzony } from './wyniki.ts';
 export type Strona = 'prosta' | 'prawo' | 'lewo' | 'przod' | 'tyl';
 
 const SLOWNIE: Record<Strona, string> = { prosta: 'rama prosta', prawo: 'przechył w prawo', lewo: 'przechył w lewo', przod: 'przechył do przodu', tyl: 'przechył do tyłu' };
+
 /** Bez przechyłu jest jedna rama, więc nie ma czego dopisywać. */
 export const zeStrona = ({ wersje }: Pick<RamaWKombinacjach, 'wersje'>, nazwa: string, strona: Strona): string => (wersje.length > 1 ? `${nazwa}, ${SLOWNIE[strona]}` : nazwa);
 
@@ -32,8 +34,9 @@ interface WersjaRamy {
 
 export interface OpisPrzypadku {
   zrodlo: PrzypadekUkladu;
-  /** Numer pręta, na którym leży ta część. null = cały przypadek naraz. */
+  /** Numer pierwszego pręta rygla, na którym leży ta część. null = cały przypadek naraz. */
   przeslo: number | null;
+  prety: readonly string[] | null;
   zwrot: 1 | -1 | null;
 }
 
@@ -61,7 +64,9 @@ export interface KombinacjaRamy {
 }
 
 const KOMBINACYJNE = ['kombinacja', 'gammaGsup', 'gammaGinf', 'gammaQ', 'ksi', 'szachownica'] as const satisfies readonly (keyof Parametry)[];
+
 export type ParametryKombinacji = Pick<Parametry, (typeof KOMBINACYJNE)[number]>;
+
 const tylkoKombinacyjne = (p: Partial<Parametry>): ParametryKombinacji => Object.fromEntries(KOMBINACYJNE.map((k) => [k, p[k] ?? PARAMETRY_PL[k]])) as ParametryKombinacji;
 
 /** Współczynniki, z którymi liczy się element. Gdy rama ma własną obwiednię, decyduje ona, a z elementu zostają współczynniki materiałów. */
@@ -70,8 +75,10 @@ export const parametryWRamie = ({ obwiednia }: Pick<Uklad, 'obwiednia'>, paramet
 
 /** To, od czego zależą siły w ramie. Zbrojenie i wymiary stopy do tego nie należą. */
 const RAMOWE = ['ruchy', 'scinanie', 'wezly', 'materialy', 'przekroje', 'prety', 'laczniki', 'przypadki', 'obciazenia'] as const satisfies readonly (keyof Uklad)[];
+
 /** Obwiednia, rygiel, słup i stopa pytają o tę samą ramę jedno po drugim, a przy zmianie zbrojenia rama się nie zmienia. */
 const PAMIETANE = 3;
+
 let ostatnie: { uklad: Uklad; klucz: string; wynik: WynikRamy }[] = [];
 
 /** @param przechyl brak = taki, jaki ma obwiednia dokumentu, null = tylko rama prosta */
@@ -79,17 +86,21 @@ export function ramaWKombinacjach(uklad: Uklad, parametry?: Parametry, przechyl:
   const wspolczynniki = tylkoKombinacyjne(parametryWRamie(uklad, parametry));
   const klucz = JSON.stringify([wspolczynniki, przechyl]);
   const jest = ostatnie.find((o) => o.klucz === klucz && RAMOWE.every((k) => o.uklad[k] === uklad[k]));
+
   if (jest) return jest.wynik;
   const wynik = policzRame(uklad, wspolczynniki, przechyl);
   ostatnie = [{ uklad, klucz, wynik }, ...ostatnie].slice(0, PAMIETANE);
+
   return wynik;
 }
 
 function policzRame(uklad: Uklad, parametry: ParametryKombinacji, przechyl: Przechyl['sposob'] | null): WynikRamy {
   const { rozdzielony, opis } = rozdziel(uklad);
   const rama = policzUklad(rozdzielony);
+
   if (!rama.ok) return { ok: false, uwagi: rama.uwagi };
   const jaki = przechyl && przechylRamy(rama.model, przechyl);
+
   return {
     ok: true, rama, uwagi: ostrzezenia(rama), opis, przechyl: jaki, wersje: wersjeRamy(rama, jaki), parametry,
     model: zbudujModelBelki({ ...nowyProjekt(), parametry: { ...PARAMETRY_PL, ...parametry } }),
@@ -98,17 +109,22 @@ function policzRame(uklad: Uklad, parametry: ParametryKombinacji, przechyl: Prze
 }
 
 const PUSTA = new Float64Array(0);
+
 const BEZ_SIL = { sily: { M: PUSTA, V: PUSTA, T: PUSTA }, ugiecie: PUSTA, reakcje: [] };
+
 /** Pola, po których kombinacja poznaje, co z czym może działać. */
 export const tozsamosc = (zrodlo: PrzypadekUkladu, przeslo: number | null, zwrot: 1 | -1 | null) =>
   ({ idObciazenia: zrodlo.id, dzialanie: zrodlo.dzialanie, przeslo, polozenie: null, ...(zwrot && { zwrot }), ...(zrodlo.grupa !== undefined && { grupa: zrodlo.grupa }) });
 
 const STRONY = { x: ['prawo', 'lewo'], z: ['przod', 'tyl'] } as const;
+
 export function wersjeRamy(rama: Policzony, przechyl: Przechyl | null): WersjaRamy[] {
   const { ruchy } = rama.model;
   const osie = przechyl ? (['x', 'z'] as const).filter((os) => ruchy[os === 'x' ? 0 : 2]) : [];
+
   return [{ strona: 'prosta', dodatek: null, znak: 1 }, ...osie.flatMap((os): WersjaRamy[] => {
     const dodatek = stanyPrzechylu(rama, przechyl!, os);
+
     return ([1, -1] as const).map((znak, i) => ({ strona: STRONY[os][i]!, dodatek, znak }));
   })];
 }
@@ -126,12 +142,14 @@ export function skutki({ rama: { stany }, opis }: Pick<RamaWKombinacjach, 'rama'
 /** Układ jednej wersji, w którym podany skutek jest największy. @param dzialajace z `skutki` */
 export function najgorszaWWersji(r: RamaWKombinacjach, { strona }: WersjaRamy, stan: StanKombinacji, dzialajace: Float64Array, sytuacja?: 'trwala' | 'wyjatkowa'): KombinacjaRamy & { skutek: number } {
   const { mnozniki, skutek } = najgorszyUkladStanu(sytuacja ? { ...r.model, sytuacja } : r.model, r.przypadki, stan, dzialajace);
+
   return { strona, skutek, mnozniki: Array.from(mnozniki, (c, k) => c * (r.opis[k]!.zwrot ?? 1)) };
 }
 
 /** Układ, w którym skutek jest największy ze wszystkich wersji ramy. @param strony tylko te, brak = wszystkie */
 export function najgorszaKombinacja(r: RamaWKombinacjach, stan: StanKombinacji, f: (stan: Stan) => number, strony?: readonly Strona[]): KombinacjaRamy & { skutek: number } {
   const lista = wersjeStanu(r, stan).filter((w) => !strony || strony.includes(w.strona)).map((w) => najgorszaWWersji(r, w, stan, skutki(r, w, f)));
+
   // Przy równych wygrywa rama prosta, bo różni je wtedy tylko zaokrąglenie.
   return lista.reduce((a, b) => (b.skutek > a.skutek + 1e-9 * Math.abs(a.skutek) ? b : a));
 }
@@ -139,6 +157,7 @@ export function najgorszaKombinacja(r: RamaWKombinacjach, stan: StanKombinacji, 
 /** Wartość liniowej funkcji stanu w gotowym układzie. */
 export function wKombinacji({ rama: { stany }, wersje }: Pick<RamaWKombinacjach, 'rama' | 'wersje'>, { strona, mnozniki }: KombinacjaRamy, f: (stan: Stan) => number): number {
   const { dodatek, znak } = wersje.find((w) => w.strona === strona)!;
+
   return mnozniki.reduce((s, c, k) => (c === 0 ? s : s + c * (f(stany[k]!) + (dodatek ? znak * f(dodatek[k]!) : 0))), 0);
 }
 
@@ -146,6 +165,7 @@ export function wKombinacji({ rama: { stany }, wersje }: Pick<RamaWKombinacjach,
 export function stanKombinacjiRamy({ rama: { stany }, wersje }: Pick<RamaWKombinacjach, 'rama' | 'wersje'>, { strona, mnozniki }: KombinacjaRamy): Stan {
   const { dodatek, znak } = wersje.find((w) => w.strona === strona)!;
   const prosta = zlozStany(stany, mnozniki);
+
   return dodatek ? zlozStany([prosta, zlozStany(dodatek, mnozniki)], [1, znak]) : prosta;
 }
 
@@ -161,19 +181,24 @@ export interface SkladnikKombinacji {
 }
 
 /** Układ rozpisany na przypadki dokumentu, na przykład 1,35·STA1 + 1,5·EKSP1. Część schematu, która w tym miejscu odciąża, nie działa. */
-export function skladKombinacji({ opis, rama: { model } }: Pick<RamaWKombinacjach, 'opis' | 'rama'>, { mnozniki }: Pick<KombinacjaRamy, 'mnozniki'>): SkladnikKombinacji[] {
+export function skladKombinacji({ opis }: Pick<RamaWKombinacjach, 'opis'>, { mnozniki }: Pick<KombinacjaRamy, 'mnozniki'>): SkladnikKombinacji[] {
   const wynik = new Map<string, SkladnikKombinacji & { czesci: number; wszystkie: number }>();
   const ile = new Map<string, number>();
+
   for (const { zrodlo, zwrot } of opis) if (zwrot !== -1) ile.set(zrodlo.id, (ile.get(zrodlo.id) ?? 0) + 1);
-  opis.forEach(({ zrodlo, przeslo }, k) => {
+  opis.forEach(({ zrodlo, prety }, k) => {
     const mnoznik = mnozniki[k]!;
+
     if (mnoznik === 0) return;
     const klucz = `${zrodlo.id}\n${mnoznik}`;
     let s = wynik.get(klucz);
+
     if (!s) wynik.set(klucz, (s = { przypadek: zrodlo.id, nazwa: zrodlo.nazwa, mnoznik, prety: [], czesci: 0, wszystkie: ile.get(zrodlo.id)! }));
     s.czesci++;
-    if (przeslo !== null) s.prety!.push(model.prety[przeslo]!.dane.id);
+
+    if (prety !== null) s.prety!.push(...prety);
   });
+
   return [...wynik.values()].map(({ czesci, wszystkie, prety, ...s }) => ({ ...s, prety: czesci === wszystkie ? null : prety }));
 }
 
@@ -185,29 +210,41 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
   const opis: OpisPrzypadku[] = [];
   const przypadki: Uklad['przypadki'] = [];
   const obciazenia: ObciazenieUkladu[] = [];
-  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], przeslo: number | null, lista: readonly ObciazenieUkladu[]) => {
+
+  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], prety: readonly string[] | null, lista: readonly ObciazenieUkladu[]) => {
+    const przeslo = prety && numer.get(prety[0]!)!;
+
     for (const zwrot of zrodlo.obustronny ? ([1, -1] as const) : [null]) {
       const id = `c${przypadki.length}`;
-      opis.push({ zrodlo, przeslo, zwrot });
-      przypadki.push({ id, nazwa: '', dzialanie: zrodlo.dzialanie, ...(zrodlo.ciezarWlasny && { ciezarWlasny: true }) });
+      opis.push({ zrodlo, przeslo, prety, zwrot });
+      przypadki.push(zRelacja({ id, nazwa: '', ...(zrodlo.ciezarWlasny && { ciezarWlasny: true }) }, zrodlo.dzialanie, { dowolnie: true }));
       obciazenia.push(...lista.map((o) => ({ ...o, id: `${id}-${o.id}`, przypadek: id })));
     }
   };
+
   for (const c of uklad.przypadki) {
     const swoje = uklad.obciazenia.filter((o) => o.przypadek === c.id);
     // Wiatr z grupy to jeden schemat dla całej ramy: parcie na słup nie występuje bez ssania na dachu.
     const calosc = c.dzialanie === 'G' || c.ciezarWlasny || c.grupa !== undefined || swoje.some((o) => o.rodzaj === 'pojazd' || o.rodzaj === 'temperatura');
+
     if (calosc) { dodaj(c, null, swoje); continue; }
+
     const wezlowe = swoje.filter((o) => !('prety' in o));
+
     if (wezlowe.length > 0) dodaj(c, null, wezlowe);
     const zajete = [...new Set(swoje.flatMap((o) => ('prety' in o ? o.prety : [])))];
-    const czesci = zajete.flatMap((id) => {
-      const naPrecie = swoje.flatMap((o) => ('prety' in o ? wycinek(uklad, o, id) : []));
-      return naPrecie.length > 0 ? [{ id, naPrecie }] : [];
+
+    const czesci = [...new Set(zajete.map((id) => ciagPreta(uklad, id)))].flatMap((prety) => {
+      const naRyglu = prety.flatMap((id) => swoje.flatMap((o) => ('prety' in o ? wycinek(uklad, o, id).map((w) => ({ ...w, id: prety.length > 1 ? `${w.id}-${id}` : w.id })) : [])));
+
+      return naRyglu.length > 0 ? [{ prety, naRyglu }] : [];
     });
-    for (const { id, naPrecie } of czesci) dodaj(c, numer.get(id)!, naPrecie);
+
+    for (const { prety, naRyglu } of czesci) dodaj(c, prety, naRyglu);
+
     if (wezlowe.length + czesci.length === 0) dodaj(c, null, []);
   }
+
   return { rozdzielony: { ...uklad, przypadki, obciazenia, kombinacje: [], elementy: [] }, opis };
 }
 
@@ -216,25 +253,33 @@ function wycinek({ prety, wezly }: Uklad, o: Extract<ObciazenieUkladu, { prety: 
   const dlugosc = (nazwa: string) => {
     const p = prety.find((q) => q.id === nazwa)!;
     const [a, b] = [p.od, p.do].map((w) => wezly.find((q) => q.id === w)!) as [Wezel, Wezel];
+
     return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
   };
+
   const nr = o.prety.indexOf(id);
+
   if (nr < 0) return [];
   const od = o.prety.slice(0, nr).reduce((s, q) => s + dlugosc(q), 0);
   const dokad = od + dlugosc(id);
   const ostatni = nr === o.prety.length - 1;
+
   switch (o.rodzaj) {
     case 'sila':
     case 'moment':
     case 'skrecajacy': return o.x >= od - 1e-6 && (o.x < dokad - 1e-6 || ostatni) ? [{ ...o, prety: [id], x: Math.max(0, o.x - od) }] : [];
     case 'liniowe': {
       const c = ciecie(o.x1, o.x2, o.q1, o.q2, od, dokad);
+
       return c ? [{ ...o, prety: [id], x1: c.x1, x2: c.x2, q1: c.a, q2: c.b }] : [];
     }
+
     case 'skrecajace_liniowe': {
       const c = ciecie(o.x1, o.x2, o.t1, o.t2, od, dokad);
+
       return c ? [{ ...o, prety: [id], x1: c.x1, x2: c.x2, t1: c.a, t2: c.b }] : [];
     }
+
     case 'pojazd':
     case 'temperatura': return [o];
     default: return o satisfies never;
@@ -244,7 +289,9 @@ function wycinek({ prety, wezly }: Uklad, o: Extract<ObciazenieUkladu, { prety: 
 function ciecie(xa: number, xb: number, qa: number, qb: number, od: number, dokad: number): { x1: number; x2: number; a: number; b: number } | null {
   const [x1, x2, q1, q2] = xa <= xb ? [xa, xb, qa, qb] : [xb, xa, qb, qa];
   const [p, k] = [Math.max(x1, od), Math.min(x2, dokad)];
+
   if (k - p < 1e-6) return null;
   const q = (x: number) => q1 + ((q2 - q1) * (x - x1)) / (x2 - x1);
+
   return { x1: p - od, x2: k - od, a: q(p), b: q(k) };
 }

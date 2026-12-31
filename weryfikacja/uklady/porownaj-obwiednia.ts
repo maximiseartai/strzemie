@@ -1,6 +1,7 @@
 /** Obwiednia ramy z silnika przeciw siłom z PyNite i kombinacjom wypisanym jedna po drugiej w Pythonie (`obwiednia.py`). Kod wyjścia: 0 = zgodne. */
 import { readFileSync } from 'node:fs';
-import { miejscePreta, ramaWKombinacjach, skrajnaWMiejscu, zUklad } from '../../pakiety/uklady/src/index.ts';
+import { wczytajUklad } from '../../pakiety/dokumenty/src/index.ts';
+import { miejscePreta, ramaWKombinacjach, skrajnaWMiejscu } from '../../pakiety/uklady/src/index.ts';
 
 interface Rama { uklad: { nazwa: string }; theta: number; kombinacji: number; min: number[][]; max: number[][] }
 const { biblioteka, miejsc, ramy } = JSON.parse(readFileSync(new URL('./obwiednia.json', import.meta.url), 'utf8')) as { biblioteka: string; miejsc: number; ramy: Rama[] };
@@ -13,7 +14,7 @@ const zle: string[] = [];
 let liczb = 0;
 
 for (const { uklad, theta, min, max } of ramy) {
-  const r = ramaWKombinacjach(zUklad.parse(uklad));
+  const r = ramaWKombinacjach(wczytajUklad(uklad));
   if (!r.ok) { zle.push(`${uklad.nazwa}: ${r.uwagi[0]!.tresc}`); continue; }
   const roznica = Math.abs((r.przechyl?.theta ?? 0) - theta) / Math.max(theta, 1e-9);
   najgorsze.theta = Math.max(najgorsze.theta, theta === 0 ? Number(r.przechyl !== null) : roznica);

@@ -2,6 +2,7 @@
 
 /** Pismo rysunków, px. To `--t-1` z tokenów, a kod musi je znać, żeby policzyć miejsce. */
 export const PISMO = 13;
+
 /** Tło pod liczbą na rysunku. Promień to `--r`. */
 export const PLYTKA = { wysokosc: 18, promien: 6 } as const;
 
@@ -30,10 +31,12 @@ export function rozsun(podpisy: readonly Podpis[], poczatek: number, koniec: num
   const kolejnosc = podpisy.map((_, i) => i).sort((a, b) => podpisy[a]!.srodek - podpisy[b]!.srodek || a - b);
   const miejsce = (g: Grupa) => Math.max(Math.min(g.suma / g.waga, koniec - g.rozmiar), poczatek);
   const grupy: Grupa[] = [];
+
   for (const i of kolejnosc) {
     const { srodek, rozmiar, waga = 1 } = podpisy[i]!;
     let g: Grupa = { od: 0, rozmiar, waga, suma: waga * (srodek - rozmiar / 2), indeksy: [i] };
     g.od = miejsce(g);
+
     for (let p = grupy.at(-1); p && p.od + p.rozmiar + odstep > g.od; p = grupy.at(-1)) {
       grupy.pop();
       const przesuniecie = p.rozmiar + odstep;
@@ -46,17 +49,22 @@ export function rozsun(podpisy: readonly Podpis[], poczatek: number, koniec: num
       };
       g.od = miejsce(g);
     }
+
     grupy.push(g);
   }
+
   const wynik = podpisy.map((p) => p.srodek);
+
   for (const g of grupy) {
     let x = g.od;
+
     for (const i of g.indeksy) {
       const { rozmiar } = podpisy[i]!;
       wynik[i] = x + rozmiar / 2;
       x += rozmiar + odstep;
     }
   }
+
   return wynik;
 }
 
@@ -66,6 +74,7 @@ export function rozsun(podpisy: readonly Podpis[], poczatek: number, koniec: num
  */
 export function szerokoscTekstu(tekst: string, pismo: number): number {
   let em = 0;
+
   for (const z of tekst) {
     if (z >= '0' && z <= '9') em += 0.555;
     else if (z === ',' || z === '.' || z === ' ' || z === 'i' || z === 'l' || z === 'j') em += 0.24;
@@ -74,5 +83,54 @@ export function szerokoscTekstu(tekst: string, pismo: number): number {
     else if (z >= 'A' && z <= 'Z') em += 0.6;
     else em += 0.5;
   }
+
   return em * pismo;
+}
+
+export interface PodpisWMiejscu {
+  x: number;
+  y: number;
+  tekst: string;
+  kotwica: 'start' | 'middle' | 'end';
+}
+
+interface DoRozstawienia<P> {
+  podpis: P;
+  waga: number;
+}
+
+const WIERSZ_PX = 15;
+
+const MIEDZY_PODPISAMI_PX = 6;
+
+const NAJDALEJ_PX = 26;
+
+export function rozstawPodpisy<P extends PodpisWMiejscu>(podpisy: readonly DoRozstawienia<P>[]): ReadonlyMap<P, P> {
+  const wPoziomie = podpisy.map(({ podpis, waga }) => {
+    const rozmiar = szerokoscTekstu(podpis.tekst, PISMO);
+
+    return { podpis, waga, rozmiar, srodek: podpis.kotwica === 'start' ? podpis.x + rozmiar / 2 : podpis.kotwica === 'end' ? podpis.x - rozmiar / 2 : podpis.x };
+  });
+
+  let grupy = wPoziomie.map((p) => ({ podpisy: [p], srodki: [p.srodek] }));
+
+  type Wiersz = (typeof grupy)[number];
+
+  const nachodza = (a: Wiersz, b: Wiersz): boolean => a.podpisy.some((p, i) => b.podpisy.some((r, j) =>
+    Math.abs(p.podpis.y - r.podpis.y) < WIERSZ_PX && Math.abs(a.srodki[i]! - b.srodki[j]!) < (p.rozmiar + r.rozmiar) / 2 + MIEDZY_PODPISAMI_PX - 1e-6));
+
+  for (;;) {
+    const a = grupy.find((g, i) => grupy.some((h, j) => j > i && nachodza(g, h)));
+
+    if (!a) break;
+    const b = grupy.find((h) => h !== a && nachodza(a, h))!;
+    const razem = [...a.podpisy, ...b.podpisy];
+    const srodki = rozsun(razem, -Infinity, Infinity, MIEDZY_PODPISAMI_PX);
+    const zaDaleko = srodki.some((x, i) => Math.abs(x - razem[i]!.srodek) > NAJDALEJ_PX);
+    const najmniejszy = razem.reduce((m, p) => (p.waga < m.waga ? p : m));
+    const nowe = zaDaleko ? razem.flatMap((p) => (p === najmniejszy ? [] : [{ podpisy: [p], srodki: [p.srodek] }])) : [{ podpisy: razem, srodki }];
+    grupy = [...grupy.filter((g) => g !== a && g !== b), ...nowe];
+  }
+
+  return new Map(grupy.flatMap((g) => g.podpisy.map((p, i): [P, P] => [p.podpis, g.podpisy.length > 1 ? { ...p.podpis, x: g.srodki[i]!, kotwica: 'middle' } : p.podpis])));
 }

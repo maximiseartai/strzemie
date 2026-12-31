@@ -205,6 +205,18 @@ Podstawa: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md), rozdział „Kombina
 
 Co wzięliśmy z innych programów: z Robota i RFEM-a relacje gotowe od pochodzenia obciążenia, zamiast tabeli do wypełnienia; z Soldisa wartość w punkcie podpisaną swoją kombinacją; ze SCIA podział na „razem” i „jeden naraz” oraz klucz kombinacji. SkyCiv ostrzega, że obwiednia nie jest jednym stanem obciążenia, i dlatego w naszych tabelach siły towarzyszące są zawsze z tej samej kombinacji co skrajna. Nasze jest to, że kluczem jest sama lista schematów, a z liczby w tabeli wchodzi się do elementu.
 
+### Śnieg i wiatr
+
+Podstawa: [KLIMAT.md](KLIMAT.md). Katalog `klimat/`. Widok ramy, wejście obok „Schemat” na liście schematów, a przy ramie bez obwiedni obok następnego kroku. Obejrzane narzędzia: Robot sam odczytuje obrys ramy i pyta o kilka liczb, SCIA każe ręcznie ułożyć grupy, które się wykluczają, a Specbud zaczyna od mapy stref.
+
+- **Najpierw rysunek.** Hala z obciążeniem stoi od pierwszej chwili, z literami pól z rysunków normy. Ssanie ciągnie na zewnątrz. Zmiana pola od razu zmienia strzałki, zdanie i kroki.
+- **Pola.** Miejscowość albo strefy, wysokość, teren, rozstaw i długość. Rozpiętość, okap i dach zna rama, więc o nie nie pyta. Reszta jest pod „Więcej”.
+- **Własna wartość** ma słowo „własna” i powrót do tej z normy. To samo dotyczy układu poprawionego na ramie.
+- **Samo obejrzenie niczego nie zmienia.** „Połóż na ramie” to jeden krok cofania. Potem układy zmieniają się razem z ramą.
+- **Lista schematów** zwija kilkanaście układów wiatru do tego, który działa we wskazanym miejscu.
+- **Czego nie wiemy**, mówi zdanie na końcu: załączników krajowych z 2010 r. nie sprawdziliśmy u źródła.
+- **Na telefonie** pola stoją pod rysunkiem, a pod nimi kroki.
+
 ### Słup
 
 Katalog `slup/`. Dokument to układ z elementem `slup`, więc zapis, link i cofanie są te same co w konstrukcji z prętów.
@@ -430,6 +442,9 @@ Konstrukcja z prętów:
 | Obwiednia kombinacji | lewy, obok następnego kroku, gdy rama ma obciążenie zmienne | własny `wykresy` |
 | Obwiednia, STA1, EKSP1, SN1, WIATR1 | lewy, lista schematów | własny `wykresy`, a schemat ma symbol z projektu |
 | Schemat, czyli nowy | lewy, pod listą schematów | `plus` |
+| Śnieg i wiatr | lewy, pod listą schematów, a bez obwiedni obok następnego kroku | `cloud-snow` |
+| Skąd te liczby, Wróć do policzonego | lewy, przy układzie śniegu albo wiatru | `calculator`, `rotate-ccw` |
+| Uderzenie i inne wyjątkowe | menu „Schemat” | bez znaku |
 | Połóż obciążenie, Powiel, Usuń schemat | lewy, przy wybranym schemacie | `obciazenie`, `copy-plus`, `trash-2` |
 | Zestawienie sił rygli, słupów i stóp | góra, `Obliczenia` | `calculator` |
 | Każda rama osobno: prosta, w prawo, w lewo | Obliczenia, przy tabeli słupów | `layers-2` |
@@ -478,7 +493,7 @@ Strop:
 
 ## Strony i widoki
 
-Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widoki: 3D i Wykresy, a stopa trzy, bo ma też własne Obliczenia. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki i stropu. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
+Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widoki: 3D i Wykresy, rama z obwiednią także Obliczenia, stopa trzy, bo ma też własne Obliczenia. „Śnieg i wiatr” otwiera się z listy schematów i nie ma zakładki. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki i stropu. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.

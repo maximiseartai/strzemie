@@ -8,21 +8,27 @@
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
 import {
-  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type KazdyMaZakres, type Wiez,
+  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type Wiez,
 } from '@strzemie/silnik';
 import { z } from 'zod';
+import { zUstawieniaKlimatu } from './klimat.ts';
 
 const id = z.string().min(1).max(40);
+
 const dodatnia = z.number().positive();
+
 const nieujemna = z.number().nonnegative();
+
 const nazwa = z.string().max(80).optional();
 
 /** Ruchy węzła w osiach globalnych. Kolejność jest taka jak w macierzy. */
 export const RUCHY = ['x', 'y', 'z', 'wokolX', 'wokolY', 'wokolZ'] as const;
+
 export type Ruch = (typeof RUCHY)[number];
 
 /** Ruchy końca pręta w jego osiach, w tej samej kolejności. Nazwy jak w belce: `pion` i `obrot` to zginanie w wysokości przekroju. */
 export const RUCHY_PRETA = ['wzdluz', 'pion', 'bok', 'skret', 'obrotWBok', 'obrot'] as const;
+
 export type RuchPreta = (typeof RUCHY_PRETA)[number];
 
 /** Które ruchy mają węzły układu z ograniczeniem. */
@@ -37,6 +43,7 @@ export const OGRANICZENIA = {
 export const zWiez: z.ZodType<Wiez> = z.union([z.enum(['wolny', 'zablokowany']), z.object({ sztywnosc: dodatnia })]);
 
 export const zWiezyWezla = z.object({ x: zWiez, y: zWiez, z: zWiez, wokolX: zWiez, wokolY: zWiez, wokolZ: zWiez });
+
 export type WiezyWezla = z.infer<typeof zWiezyWezla>;
 
 export const zPodporaWezla = z.object({
@@ -49,9 +56,11 @@ export const zPodporaWezla = z.object({
   zakotwienie: nieujemna.optional(),
   kotwa: nieujemna.optional(),
 });
+
 export type PodporaWezla = z.infer<typeof zPodporaWezla>;
 
 export const zWezel = z.object({ id, x: z.number(), y: z.number(), z: z.number(), podpora: zPodporaWezla.optional() });
+
 export type Wezel = z.infer<typeof zWezel>;
 
 export const zMaterial = z.discriminatedUnion('rodzaj', [
@@ -83,6 +92,7 @@ export const zMaterial = z.discriminatedUnion('rodzaj', [
     ciezar: nieujemna.optional(),
   }),
 ]);
+
 export type Material = z.infer<typeof zMaterial>;
 
 export const zPrzekrojUkladu = z.discriminatedUnion('rodzaj', [
@@ -127,10 +137,12 @@ export const zPrzekrojUkladu = z.discriminatedUnion('rodzaj', [
     b: dodatnia.optional(),
   }),
 ]);
+
 export type PrzekrojUkladu = z.infer<typeof zPrzekrojUkladu>;
 
 /** Jak koniec pręta jest połączony z węzłem. Brak ruchu na liście = połączony sztywno. `wolny` obrót to przegub. */
 const zKoniec = z.partialRecord(z.enum(RUCHY_PRETA), zWiez);
+
 export type KoniecPreta = z.infer<typeof zKoniec>;
 
 export const zPret = z.object({
@@ -147,6 +159,7 @@ export const zPret = z.object({
   koniecOd: zKoniec.optional(),
   koniecDo: zKoniec.optional(),
 });
+
 export type Pret = z.infer<typeof zPret>;
 
 /**
@@ -160,26 +173,71 @@ export const zLacznik = z.object({
   /** Ruchy wspólne. Sprężyna łączy podatnie. Brak ruchu na liście = węzły nic o sobie nie wiedzą. */
   wiezy: z.partialRecord(z.enum(RUCHY), zWiez),
 });
+
 export type Lacznik = z.infer<typeof zLacznik>;
 
-/** Obciążenia działające razem, o których kombinacja decyduje jedną liczbą. */
-export const zPrzypadek = z.object({
+export const KLIMATYCZNE = ['snieg', 'sniegGory', 'wiatr'] as const satisfies readonly IdOddzialywania[];
+
+export type Klimatyczne = (typeof KLIMATYCZNE)[number];
+
+export const jestKlimatyczne = (d: IdOddzialywania): d is Klimatyczne => (KLIMATYCZNE as readonly IdOddzialywania[]).includes(d);
+
+const ZWYKLE = ODDZIALYWANIA.filter((d): d is Exclude<IdOddzialywania, Klimatyczne> => !jestKlimatyczne(d));
+
+const wspolnePrzypadku = {
   id,
   nazwa: z.string().max(80),
-  dzialanie: z.enum(ODDZIALYWANIA),
   /** Do przypadku należy też ciężar wszystkich prętów. */
   ciezarWlasny: z.boolean().optional(),
   /** Działa też w przeciwną stronę, jak wiatr. */
   obustronny: z.boolean().optional(),
-  /**
-   * Schematy z tą samą grupą wykluczają się: działa najwyżej jeden i zawsze w całości, jak trzy układy śniegu na jednym dachu.
-   * Brak = przypadek dodaje się do pozostałych, a zmienny dzieli się na pręty i kombinacja bierze te, które szkodzą.
-   */
-  grupa: id.optional(),
-});
+};
+
+const zKlimatu = z.literal(true).optional();
+
+const BEZ_RELACJI = 'nie mówi, czy wyklucza się z innymi układami. Podaj grupę, z której działa jeden naraz, albo dowolnie: true.';
+
+/** Obciążenia działające razem, o których kombinacja decyduje jedną liczbą. */
+export const zPrzypadek = z.union([
+  z.object({
+    ...wspolnePrzypadku,
+    dzialanie: z.enum(ZWYKLE),
+    /**
+     * Schematy z tą samą grupą wykluczają się: działa najwyżej jeden i zawsze w całości, jak trzy układy śniegu na jednym dachu.
+     * Brak = przypadek dodaje się do pozostałych, a zmienny dzieli się na rygle i kombinacja bierze te, które szkodzą.
+     */
+    grupa: id.optional(),
+  }),
+  z.object({ ...wspolnePrzypadku, dzialanie: z.enum(KLIMATYCZNE), zKlimatu, grupa: id }),
+  z.object({ ...wspolnePrzypadku, dzialanie: z.enum(KLIMATYCZNE), zKlimatu, grupa: z.undefined().optional(), dowolnie: z.literal(true) }),
+], { error: ({ input }) => {
+  const { nazwa: n, id: i, dzialanie } = (input ?? {}) as { nazwa?: string; id?: string; dzialanie?: IdOddzialywania };
+
+  return dzialanie !== undefined && jestKlimatyczne(dzialanie) ? `${n || i || 'Schemat'} ${BEZ_RELACJI}` : undefined;
+} });
+
 export type PrzypadekUkladu = z.infer<typeof zPrzypadek>;
 
+export type Relacja = { grupa: string } | { dowolnie: true };
+
+export const JEDEN_NARAZ: Readonly<Record<Klimatyczne, Relacja>> = { snieg: { grupa: 'snieg' }, sniegGory: { grupa: 'snieg' }, wiatr: { grupa: 'wiatr' } };
+
+export const relacjaPrzypadku = (p: PrzypadekUkladu): Relacja => (p.grupa === undefined ? { dowolnie: true } : { grupa: p.grupa });
+
+type BezRelacji = Omit<PrzypadekUkladu, 'grupa' | 'dowolnie' | 'dzialanie' | 'zKlimatu'>;
+
+export const jestZKlimatu = (p: PrzypadekUkladu): boolean => 'zKlimatu' in p && p.zKlimatu === true;
+
+export function zRelacja(p: BezRelacji & { grupa?: unknown; dowolnie?: unknown; zKlimatu?: true | undefined }, dzialanie: IdOddzialywania, relacja: Relacja): PrzypadekUkladu {
+  const { grupa: _, dowolnie: __, zKlimatu: policzony, ...bez } = p;
+
+  if (jestKlimatyczne(dzialanie)) return { ...bez, dzialanie, ...(policzony && { zKlimatu: policzony }), ...relacja };
+
+  return { ...bez, dzialanie, ...('grupa' in relacja && dzialanie !== 'G' && { grupa: relacja.grupa }) } as PrzypadekUkladu;
+}
+
 const zeWspolnych = { id, nazwa, przypadek: id };
+
 /**
  * Pręty po kolei, każdy zaczyna się tam, gdzie kończy się poprzedni. Położenia `x` liczą się wzdłuż całego ciągu od jego początku,
  * więc obciążenie belki ciągłej jest jedno, a wstawiony węzeł niczego w nim nie przesuwa.
@@ -188,8 +246,10 @@ const naPretach = {
   ...zeWspolnych,
   prety: z.array(id).min(1).max(200),
 };
+
 /** Od czego liczy się `kat` i `pochylenie`: od pionu i osi x całego układu czy od osi pręta. Brak = od pionu. */
 const wzgledem = z.enum(['pionu', 'preta']).optional();
+
 const kierunekWezla = {
   /** Stopnie od pionu w dół ku patrzącemu, jak w belce. 180 = w górę. */
   kat: z.number().min(-180).max(180).optional(),
@@ -198,7 +258,9 @@ const kierunekWezla = {
 };
 
 const [zSila, zLiniowe, zMoment, zSkrecajacy, zSkrecajaceLiniowe, zPojazd, zTemperatura] = zObciazenie.options;
+
 const bezBelki = { nazwa: true, dzialanie: true } as const;
+
 const zKierunkiem = { ...bezBelki, obustronne: true } as const;
 
 /** Obciążenia prętów mają te same pola i znaki co obciążenia belki. */
@@ -232,10 +294,13 @@ export const zObciazenieUkladu = z.discriminatedUnion('rodzaj', [
     ruch: z.partialRecord(z.enum(RUCHY), z.number()),
   }),
 ]);
+
 export type ObciazenieUkladu = z.infer<typeof zObciazenieUkladu>;
+
 export type RodzajObciazeniaUkladu = ObciazenieUkladu['rodzaj'];
 
 export const zKombinacja = z.object({ id, nazwa: z.string().max(80), mnozniki: z.record(id, z.number()) });
+
 export type Kombinacja = z.infer<typeof zKombinacja>;
 
 const { belka: { shape: belka }, materialy: { shape: materialy }, srodowisko, zbrojenie, pozar, parametry } = zProjekt.shape;
@@ -248,6 +313,7 @@ export const zObwiednia = parametry.pick({ kombinacja: true, gammaGsup: true, ga
   /** Rama krzywa w prawo i w lewo obok prostej: `norma` = θ z 5.2(5), `zajecia` = 1/200 bez zmniejszania. Brak = tylko prosta. */
   przechyl: z.enum(['norma', 'zajecia']).optional(),
 });
+
 export type UstawieniaObwiedni = z.infer<typeof zObwiednia>;
 
 /** Belka żelbetowa: ciąg prętów o jednym przekroju i wszystko, czego statyka nie potrzebuje, a potrzebuje norma. */
@@ -267,6 +333,7 @@ export const zElementBelka = z.object({
   przyrostGraniczny: belka.przyrostGraniczny,
   pozar,
 });
+
 export type ElementBelka = z.infer<typeof zElementBelka>;
 
 /** Skąd słup bierze długość wyboczeniową w jednej płaszczyźnie. */
@@ -314,6 +381,7 @@ export const zElementSlup = z.object({
   udzialDlugotrwaly: nieujemna.max(1).optional(),
   odpornosc: z.literal(KLASY_TABLIC).optional(),
 });
+
 export type ElementSlup = z.infer<typeof zElementSlup>;
 
 /**
@@ -344,18 +412,21 @@ export const zElementStopa = z.object({
   /** Skąd są siły, gdy nie wpisano ich ręcznie, i co trzeba o nich wiedzieć. */
   skadSily: z.object({ nazwa: z.string().max(120), uwaga: z.string().max(400).optional() }).optional(),
 });
+
 export type ElementStopa = z.infer<typeof zElementStopa>;
 
 export const zElement = z.discriminatedUnion('rodzaj', [zElementBelka, zElementSlup, zElementStopa]);
+
 export type ElementUkladu = z.infer<typeof zElement>;
 
 export type RodzajElementuUkladu = KazdyMaZakres<ElementUkladu['rodzaj']>;
+
 /** Element, który leży na prętach, a nie pod węzłem. */
 export type ElementPretow = Exclude<ElementUkladu, { rodzaj: 'stopa' }>;
 
 const zKsztaltUkladu = z.object({
   rodzaj: z.literal('uklad'),
-  wersja: z.literal(1),
+  wersja: z.literal(2),
   nazwa: z.string().min(1).max(120),
   /** Ruchy, które węzły w ogóle mają. Rama płaska ma trzy z `OGRANICZENIA`. Brak = wszystkie sześć. */
   ruchy: z.array(z.enum(RUCHY)).min(1).optional(),
@@ -376,8 +447,10 @@ const zKsztaltUkladu = z.object({
   kombinacje: z.array(zKombinacja).max(200).optional(),
   /** Brak = każdy element bierze współczynniki ze swoich `parametry`, a rama jest prosta. */
   obwiednia: zObwiednia.optional(),
+  klimat: zUstawieniaKlimatu.optional(),
   elementy: z.array(zElement).max(500).optional(),
 });
+
 export type Uklad = z.infer<typeof zKsztaltUkladu>;
 
 /** Bliżej siebie dwa węzły są jednym miejscem, m. */
@@ -389,14 +462,17 @@ export const jestCiagiem = (prety: readonly Pick<Pret, 'od' | 'do'>[]): boolean 
 /** Każdy id wskazuje coś, co istnieje, i nic nie ma dwóch właścicieli. Czy układ stoi, mówią dopiero obliczenia. */
 export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
   const zle = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
+
   const zbior = (pole: 'wezly' | 'materialy' | 'przekroje' | 'prety' | 'laczniki' | 'przypadki' | 'obciazenia' | 'kombinacje' | 'elementy') => {
     const ids = new Set<string>();
     (u[pole] ?? []).forEach((v, i) => {
       if (ids.has(v.id)) zle([pole, i, 'id'], `Dwie rzeczy mają tę samą nazwę ${v.id}.`);
       ids.add(v.id);
     });
+
     return ids;
   };
+
   const [wezly, materialy_, przypadki] = [zbior('wezly'), zbior('materialy'), zbior('przypadki')];
   zbior('przekroje');
   zbior('prety');
@@ -409,30 +485,42 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
   const przekroj = new Map(u.przekroje.map((p) => [p.id, p]));
   u.prety.forEach((p, i) => {
     const [a, b] = [wezel.get(p.od), wezel.get(p.do)];
+
     if (!a) zle(['prety', i, 'od'], `Pręt ${p.id} zaczyna się w węźle ${p.od}, którego nie ma.`);
+
     if (!b) zle(['prety', i, 'do'], `Pręt ${p.id} kończy się w węźle ${p.do}, którego nie ma.`);
+
     if (a && b && Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) < NAJKROTSZY_PRET) zle(['prety', i], `Pręt ${p.id} nie ma długości, bo oba jego węzły leżą w tym samym miejscu.`);
     const s = przekroj.get(p.przekroj);
+
     if (!s) zle(['prety', i, 'przekroj'], `Pręt ${p.id} ma przekrój ${p.przekroj}, którego nie ma.`);
+
     if (p.material !== undefined && !materialy_.has(p.material)) zle(['prety', i, 'material'], `Pręt ${p.id} ma materiał ${p.material}, którego nie ma.`);
+
     if (s && s.rodzaj !== 'sztywnosc' && p.material === undefined) zle(['prety', i, 'material'], `Pręt ${p.id} nie ma materiału, a jego przekrój nie podaje sztywności.`);
+
     if (s?.rodzaj === 'sztywnosc' && s.EI === undefined && !p.praca) zle(['prety', i, 'przekroj'], `Pręt ${p.id} się zgina, więc jego typ musi mieć EI.`);
   });
   u.laczniki?.forEach((l, i) => {
     const [a, b] = [wezel.get(l.a), wezel.get(l.b)];
+
     if (!a || !b) zle(['laczniki', i], `Łącznik ${l.id} łączy węzeł, którego nie ma.`);
     else if (a === b) zle(['laczniki', i], `Łącznik ${l.id} łączy węzeł ${l.a} z nim samym.`);
     else if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > NAJKROTSZY_PRET) zle(['laczniki', i], `Łącznik ${l.id} łączy węzły w różnych miejscach. Połącz je prętem.`);
     else if ((['x', 'y', 'z'] as const).some((k) => (a.podpora?.obrot?.[k] ?? 0) !== (b.podpora?.obrot?.[k] ?? 0))) zle(['laczniki', i], `Węzły łącznika ${l.id} mają różnie obrócone podpory.`);
   });
+
   const ciag = (path: (string | number)[], czyj: string, ids: readonly string[]) => {
     const lista = ids.map((v) => pret.get(v));
     const brak = ids.find((_, i) => !lista[i]);
+
     if (brak !== undefined) zle(path, `${czyj} leży na pręcie ${brak}, którego nie ma.`);
     else if (!jestCiagiem(lista as Pret[])) zle(path, `${czyj} leży na prętach, które nie łączą się po kolei w jeden ciąg.`);
   };
+
   u.obciazenia.forEach((o, i) => {
     if (!przypadki.has(o.przypadek)) zle(['obciazenia', i, 'przypadek'], `Obciążenie ${o.id} należy do przypadku ${o.przypadek}, którego nie ma.`);
+
     if ('prety' in o) {
       if (o.rodzaj === 'temperatura') {
         if (o.prety.some((p) => !pret.has(p))) zle(['obciazenia', i, 'prety'], `Obciążenie ${o.id} leży na pręcie, którego nie ma.`);
@@ -442,8 +530,17 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
   const grupy = new Map<string, PrzypadekUkladu>();
   u.przypadki.forEach((p, i) => {
     if (p.grupa === undefined) return;
+
+    if (jestKlimatyczne(p.dzialanie)) {
+      const rodzina = TABELA_ODDZIALYWAN[p.dzialanie].grupa;
+      const inny = u.przypadki.slice(0, i).find((q) => q.grupa !== undefined && q.grupa !== p.grupa && jestKlimatyczne(q.dzialanie) && TABELA_ODDZIALYWAN[q.dzialanie].grupa === rodzina);
+
+      if (inny) zle(['przypadki', i, 'grupa'], `${p.nazwa || p.id} i ${inny.nazwa || inny.id} są w różnych grupach, więc ${rodzina === 'wiatr' ? 'dwa wiatry' : 'dwa śniegi'} działałyby naraz.`);
+    }
+
     const pierwszy = grupy.get(p.grupa) ?? p;
     grupy.set(p.grupa, pierwszy);
+
     if (p.dzialanie === 'G') zle(['przypadki', i, 'grupa'], `${p.nazwa || p.id}: obciążenie stałe działa zawsze, więc nie może się wykluczać z innym.`);
     // Kombinacja daje całej grupie jedne ψ.
     else if (p.dzialanie !== pierwszy.dzialanie) zle(['przypadki', i, 'grupa'], `${p.nazwa || p.id} i ${pierwszy.nazwa || pierwszy.id} się wykluczają, więc muszą mieć to samo pochodzenie.`);
@@ -458,19 +555,26 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
       if (!wezly.has(e.wezel)) zle(['elementy', i, 'wezel'], `Stopa ${e.id} stoi w węźle ${e.wezel}, którego nie ma.`);
       else if (zeStopa.has(e.wezel)) zle(['elementy', i, 'wezel'], `W węźle ${e.wezel} stoją dwie stopy.`);
       zeStopa.add(e.wezel);
+
       return;
     }
+
     ciag(['elementy', i, 'prety'], `Element ${e.id}`, e.prety);
     const swoje = e.prety.flatMap((p) => pret.get(p) ?? []);
+
     if (swoje.some((p) => p.przekroj !== swoje[0]!.przekroj || p.material !== swoje[0]!.material || (p.obrot ?? 0) !== (swoje[0]!.obrot ?? 0))) {
       zle(['elementy', i, 'prety'], `Element ${e.id} musi mieć na całej długości ten sam przekrój, materiał i obrót.`);
     }
+
     if (!swoje[0]) return;
     const p = przekroj.get(swoje[0].przekroj);
     const zBetonu = u.materialy.find((m) => m.id === swoje[0]!.material)?.rodzaj === 'beton';
+
     if (e.rodzaj === 'belka' && (p?.rodzaj !== 'ksztalt' || !zBetonu)) zle(['elementy', i], `Element ${e.id} jest żelbetowy, więc potrzebuje kształtu przekroju i klasy betonu.`);
+
     if (e.rodzaj === 'slup') {
       const okragly = p?.rodzaj === 'kolo';
+
       if (!zBetonu || !(okragly || (p?.rodzaj === 'ksztalt' && p.ksztalt.ksztalt === 'prostokat'))) zle(['elementy', i], `Słup ${e.id} potrzebuje przekroju prostokątnego albo okrągłego i klasy betonu.`);
       else if (okragly !== (e.zbrojenie.prety.uklad === 'okrag')) zle(['elementy', i, 'zbrojenie', 'prety'], okragly ? `Słup ${e.id} jest okrągły, więc pręty stoją na okręgu.` : `Słup ${e.id} jest prostokątny, więc pręty stoją na bokach.`);
     }

@@ -58,13 +58,13 @@ Pełna definicja: `pakiety/uklady/src/schemat.ts`. Jednostki jak w belce: m, mm 
 
 ```ts
 interface Uklad {
-  rodzaj: 'uklad'; wersja: 1; nazwa: string;
+  rodzaj: 'uklad'; wersja: 2; nazwa: string;
   ruchy?: Ruch[];                 // które ruchy węzły w ogóle mają. Brak = wszystkie sześć
   wezly: { id; x; y; z; podpora?: { wiezy: Record<Ruch, Wiez>; obrot?; szerokosc?; zakotwienie?; kotwa? } }[];
   materialy: ({ rodzaj: 'beton'; beton: KlasaBetonu; ... } | { rodzaj: 'wlasny'; E; G?; ... })[];
   przekroje: ({ rodzaj: 'ksztalt'; ksztalt: Przekroj } | { rodzaj: 'kolo'; srednica } | { rodzaj: 'wlasny'; A; I; ... } | { rodzaj: 'sztywnosc'; EI?; EA?; ... })[];
   prety: { id; od; do; przekroj; material?; obrot?; praca?: 'osiowa'; koniecOd?; koniecDo?: Partial<Record<RuchPreta, Wiez>> }[];
-  przypadki: { id; nazwa; dzialanie: IdOddzialywania; ciezarWlasny?; obustronny?; grupa? }[];
+  przypadki: { id; nazwa; dzialanie: IdOddzialywania; ciezarWlasny?; obustronny?; grupa? }[]; // śnieg i wiatr: grupa albo dowolnie: true, zKlimatu?
   obciazenia: ObciazenieUkladu[]; // każde należy do przypadku
   kombinacje?: { id; nazwa; mnozniki: Record<idPrzypadku, number> }[];
   obwiednia?: { kombinacja?; gammaGsup?; gammaGinf?; gammaQ?; ksi?; szachownica?; przechyl?: 'norma' | 'zajecia' };
@@ -135,14 +135,18 @@ Obciążenie pręta to **to samo obciążenie co w belce** (te same pola: `x`, `
 
 ## Kombinacje i obwiednia całej ramy
 
-Student ma kilka schematów śniegu i wiatru, z których działa najwyżej jeden, i chce wiedzieć, która kombinacja decyduje w każdym miejscu ramy. Dwa pola dokumentu to zapisują. Oba są opcjonalne, wersja dokumentu się nie zmienia, a stary plik daje te same liczby co przedtem.
+Student ma kilka schematów śniegu i wiatru, z których działa najwyżej jeden, i chce wiedzieć, która kombinacja decyduje w każdym miejscu ramy. Zapisują to dwa pola dokumentu. Śnieg i wiatr muszą mieć relację wprost, `grupa` albo `dowolnie: true`, bo bez niej kilka układów działałoby naraz. Pilnuje tego typ i schemat danych, a układy tej samej pogody w dwóch grupach dokument odrzuca. Stary plik daje te same liczby co przedtem.
 
 | Pole | Znaczenie | Brak pola |
 | --- | --- | --- |
-| `przypadki[].grupa` | przypadki z tą samą grupą wykluczają się i każdy działa w całości, na całej ramie naraz. Muszą mieć to samo `dzialanie`, a stałe nie mogą mieć grupy | przypadek dodaje się do pozostałych, a zmienny dzieli się na pręty |
+| `przypadki[].grupa` | przypadki z tą samą grupą wykluczają się i każdy działa w całości, na całej ramie naraz. Muszą mieć to samo `dzialanie`, a stałe nie mogą mieć grupy | przypadek dodaje się do pozostałych, a zmienny dzieli się na rygle |
 | `obwiednia` | współczynniki kombinacji i przechył dla całej ramy, wspólne dla obwiedni i każdego elementu. Pominięte pole w środku to załącznik krajowy | każdy element bierze współczynniki ze swoich `parametry`, a rama jest prosta |
 
 Relacje z zajęć w tym zapisie: stałe „i” to zwykłe przypadki `G`, użytkowe „lub” to przypadki bez grupy, śnieg i wiatr „albo” to jedna grupa na każde pochodzenie.
+
+**Rygiel podzielony węzłami** jest jeden (`ciagi.ts`): biegnie prosto, z tym samym przekrojem i sztywnym połączeniem, aż do podpory, słupa albo zastrzału od spodu. Goły węzeł i słup stojący na ryglu go nie kończą. Kombinacje, zestawienie, element żelbetowy i podpisy obwiedni biorą cały rygiel, więc wstawiony węzeł nie zmienia żadnej liczby. Słup na razie dzieli się na pręty.
+
+**Kombinacja wyjątkowa** (6.11b) wchodzi do obwiedni nośności sama, gdy rama ma przypadek `wyjatkowe`. Działa jeden naraz, z mnożnikiem 1.
 
 ### Jedno źródło sił
 
@@ -293,7 +297,7 @@ rozdzialSilyKrytycznej(wynik, wyboczenie), rozdzialDrugiegoRzedu(wynik, drugiRza
 
 - `Uklad` ma `rodzaj: 'uklad'` i własny numer wersji. `Projekt` belki nie ma pola `rodzaj` i zostaje przy swojej wersji 1, więc stare pliki i baza są ważne bez zmian.
 - `wczytajDokument(json)` rozpoznaje belkę albo układ i podnosi stary układ do bieżącej wersji listą funkcji `MIGRACJE`, tak jak baza podnosi swój schemat.
-- Pole dodane później jest opcjonalne i nie zmienia wersji. Wersja rośnie tylko wtedy, gdy stare pole zmienia znaczenie.
+- Pole dodane później jest opcjonalne i nie zmienia wersji. Wersja rośnie tylko wtedy, gdy stare pole zmienia znaczenie. Układ ma wersję 2: brak relacji przy śniegu i wietrze znaczył kiedyś „dowolnie”, a dziś jest błędem.
 - Serwer i przeglądarka zapisują wszystkie rodzaje na jednej liście. Baza nie potrzebowała migracji. Wołają `wczytajTresc` z `@strzemie/dokumenty`, które ma jedną listę rodzajów, a belkę i układ oddaje tej funkcji.
 
 ## Obliczenia

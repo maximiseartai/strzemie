@@ -7,7 +7,7 @@ import {
   type Reakcja, type Tablica,
 } from '@strzemie/silnik';
 import { osiePodpory, wiersz } from './osie.ts';
-import { RUCHY, zUklad, type ElementBelka, type ElementPretow, type ElementUkladu, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from './schemat.ts';
+import { RUCHY, zRelacja, zUklad, type ElementBelka, type ElementPretow, type ElementUkladu, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from './schemat.ts';
 import { wolneRuchy } from './statyka/niezmiennosc.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { parametryWRamie, ramaWKombinacjach, tozsamosc, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
@@ -83,7 +83,7 @@ export function ukladZBelki(projekt: Projekt): Uklad {
     const id = nowaNazwa(idPrzypadkow, o.id);
     const obustronny = 'obustronne' in reszta ? reszta.obustronne : undefined;
     if ('obustronne' in reszta) delete reszta.obustronne;
-    przypadki.push({ id, nazwa, dzialanie, ...(obustronny !== undefined && { obustronny }) });
+    przypadki.push(zRelacja({ id, nazwa, ...(obustronny !== undefined && { obustronny }) }, dzialanie, { dowolnie: true }));
     obciazenia.push({ ...reszta, id, przypadek: id, prety: ciag } as ObciazenieUkladu);
   }
   if (przypadki.length === 0) przypadki.push({ id: 'bez-obciazen', nazwa: 'Bez obciążeń', dzialanie: 'G' });
@@ -95,7 +95,7 @@ export function ukladZBelki(projekt: Projekt): Uklad {
     ...(belka.przyrostGraniczny !== undefined && { przyrostGraniczny: belka.przyrostGraniczny }), ...(projekt.pozar && { pozar: projekt.pozar }),
   };
   const uklad: Uklad = {
-    rodzaj: 'uklad', wersja: 1, nazwa: projekt.nazwa, wezly, prety, przypadki, obciazenia,
+    rodzaj: 'uklad', wersja: 2, nazwa: projekt.nazwa, wezly, prety, przypadki, obciazenia,
     materialy: [{
       id: MATERIAL!, rodzaj: 'beton', beton, kruszywo, ciezar, wiek: wiekObciazenia, ...(betonZBadan && { betonZBadan }), ...(rodzajKruszywa && { rodzajKruszywa }), ...(cement && { cement }),
     }],

@@ -16,8 +16,8 @@ export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'sta
 
 export type Strona =
   | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'roznica' | 'robot' | 'podciag';
-/** `rzut` ma tylko strop. */
-export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia' | 'rzut';
+/** `rzut` ma tylko strop, a `klimat` tylko rama. */
+export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia' | 'rzut' | 'klimat';
 export type WielkoscWykresu = 'M' | 'V' | 'N' | 'T' | 'ugiecie';
 /** Wykres rysowany wprost na bryle. `auto` = moment, gdy belka zgina się też w bok, a w zwykłej belce nic. */
 export type WykresNaBelce = 'auto' | 'M' | 'V' | null;
