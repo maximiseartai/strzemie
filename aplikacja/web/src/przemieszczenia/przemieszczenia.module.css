@@ -515,6 +515,35 @@
   stroke: var(--tekst-2);
   stroke-dasharray: 4 4;
 }
+.pretRittera,
+.trzonRittera {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 3;
+}
+.trzonRittera {
+  stroke-width: 2;
+}
+.grotRittera {
+  fill: var(--tekst);
+}
+.silaRittera[data-szukana] path {
+  stroke: var(--dane-3);
+}
+.silaRittera[data-szukana] .grotRittera {
+  fill: var(--dane-3);
+}
+.liniaRittera {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-dasharray: 7 4;
+}
+.punktRittera circle {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
 .kreskaPrzekroju {
   stroke: var(--chwyt);
   stroke-width: 2;

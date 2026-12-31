@@ -12,6 +12,7 @@ import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { Reakcje } from './Reakcje.tsx';
+import { Ritter } from './Ritter.tsx';
 import { odPoczatku, type Ciecie } from './SilyWewnetrzne.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
@@ -31,6 +32,7 @@ export function KrokiWewnetrznych({ podstawa, rachunek: r, prety, ciecie }: { po
     krokStopnia(r.wynik, o),
     { id: 'reakcje', tytul: 'Reakcje', pytanie: naj ? { co: naj.symbol, wartosc: naj.wartosc, jednostka: naj.jednostka } : undefined, tresc: <Reakcje rachunek={r} /> },
     ...(metodaWezlow ? [{ id: 'metodaWezlow', tytul: metodaWezlow.tytul, tresc: metodaWezlow.uwaga ? <p>{metodaWezlow.uwaga}</p> : <Wycinki rozdzial={metodaWezlow} /> }] : [{ id: 'przedzialy', tytul: 'Siły w przedziałach', tresc: <Przedzialy prety={prety} ciecie={ciecie} oznaczenia={o} /> }]),
+    ...(kratownica ? [{ id: 'ritter', tytul: 'Metoda Rittera', tresc: <Ritter uklad={uklad} rachunek={r} /> }] : []),
     { id: 'wykresy', tytul: kratownica ? 'Siły w prętach' : `Wykresy M, ${o.poprzeczna} i N`, tresc: <Wykresy uklad={uklad} stany={wykresy} /> },
     ...(kratownica ? [] : [{ id: 'wezly', tytul: 'Sprawdzenie: równowaga węzłów', tresc: <Wycinki rozdzial={rozdzial('wezly')!} /> }]),
     ...krokProfili(podstawa), ...krokNaprezen(podstawa, r),

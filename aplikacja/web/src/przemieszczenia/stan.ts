@@ -38,6 +38,7 @@ interface StanEkranu {
   przekroj: { pret: string; x: number } | null;
   /** Pręty, na których x liczy się od drugiego końca. */
   odwrocone: string[];
+  pretRittera: string | null;
 
   zdjete: WiezUkladu[];
   X: number[];
@@ -70,7 +71,7 @@ interface StanEkranu {
   otwarte: string[];
 }
 
-const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, kierunek: 'y', P: 2, obroty: 300 }, postac: 0, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
+const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, kierunek: 'y', P: 2, obroty: 300 }, postac: 0, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,

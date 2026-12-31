@@ -1,11 +1,22 @@
 /** Mechanika budowli: cała droga na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
 import type { Locator, Page } from '@playwright/test';
-import { czteryCyfry, metodaSil, przygotujPrzemieszczenie, rownania, ruchPunktu, wspolczynnik } from '@strzemie/metody';
+import { czteryCyfry, metodaSil, odPrzyczyn, przygotujPrzemieszczenie, rownania, ruchPunktu, wedlugPrzyczyn, wPunkcie, wspolczynnik } from '@strzemie/metody';
+import { policzUklad, type Uklad } from '@strzemie/uklady';
 import { koduj } from '../src/api/kod.ts';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
 
 const tekst = (v: number) => czteryCyfry(v);
+
+function wynikWUkladzie(uklad: Uklad, pret: string): string {
+  const wynik = policzUklad(wedlugPrzyczyn(uklad));
+
+  if (!wynik.ok) throw new Error(wynik.uwagi[0]!.tresc);
+
+  const N = wPunkcie(odPrzyczyn(wynik, ['sily']), wynik.model.numerPreta.get(pret)!, 'N', 0);
+
+  return Math.abs(N).toFixed(2);
+}
 
 async function otworz(page: Page, uklad?: string, metoda?: 'Metoda sił'): Promise<void> {
   await page.goto('/');
@@ -181,6 +192,19 @@ test('kratownica: siły w prętach, tabela prętów i dobór rury', async ({ pag
   await page.getByRole('button', { name: 'Profile', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Wszystkie pręty' })).toContainText(/Naprężenie [\d,]+\sMPa, pręt D2/);
   await expect(page.getByRole('combobox', { name: 'Profil, Wszystkie pręty' })).toHaveText(/^RK /);
+});
+
+test('metoda Rittera: przekrój wybranego pręta daje tę samą siłę co metoda węzłów', async ({ page }) => {
+  await otworz(page, 'Kratownica');
+  await wybierz(page, 'Metoda', 'Reakcje i siły wewnętrzne');
+  await otworzKrok(page, 'ritter');
+  const ritter = krok(page, 'ritter');
+  await ritter.getByRole('button', { name: 'K2', exact: true }).click();
+  await expect(ritter.getByLabel(/^Przekrój przez pręty K2/)).toBeVisible();
+  const wynik = wynikWUkladzie(PRZYKLADY.kratownica.uklad(), 'K2');
+  await expect(ritter).toContainText(wynik.replace('.', ','));
+  await ritter.getByRole('button', { name: 'S1', exact: true }).click();
+  await expect(ritter).toContainText('Policz go metodą węzłów');
 });
 
 test('rama z dwoma profilami: grupy, stosunek sztywności, dobór i naprężenia w obu', async ({ page }) => {

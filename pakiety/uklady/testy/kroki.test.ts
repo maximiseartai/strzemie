@@ -40,7 +40,7 @@ describe('kratownice', () => {
       let przeciete = 0;
       for (const { dane: { id } } of s.wynik.model.prety) {
         const c = przekrojRittera(r, id);
-        if (typeof c === 'string') continue;
+        if ('powod' in c) continue;
         przeciete++;
         const [k] = c.czesc.kroki;
         expect(c.ciecie[0]).toBe(id);
@@ -54,7 +54,7 @@ describe('kratownice', () => {
   it('zapis dla jednego pręta czyta się jak z zeszytu', () => {
     const s = stoi(zbudujGotowy('kratownica', { rodzaj: 'pratt', pola: 4, rozpietosc: 12, wysokosc: 3, sila: 20 }));
     const c = przekrojRittera(rachunek(s.wynik), 'D2');
-    if (typeof c === 'string') throw new Error(c);
+    if ('powod' in c) throw new Error(c.powod);
     expect(c.ciecie).toEqual(['D2', 'G2', 'K2']);
     expect(c.punkt).toEqual({ x: 3, y: 3 });
     expect(c.czesc.kroki[0]).toMatchObject({
