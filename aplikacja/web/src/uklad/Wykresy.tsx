@@ -22,7 +22,7 @@ import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { WykresyNaPapierze } from './WykresyNaPapierze.tsx';
 import { wskaz } from './wskazywanie.ts';
 import { WyboczenieRamy } from './Wyboczenie.tsx';
-import { obwiedniaPretow, wykresPretow, zLiczbamiNaRysunku } from './wykres.ts';
+import { obwiedniaPretow, SZEROKI_WYKRES_OD_PX, wykresPretow, zLiczbamiNaRysunku } from './wykres.ts';
 import { type Obliczona, type Wielkosc } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import { najechanie } from '../gest/najechanie.ts';
@@ -68,8 +68,6 @@ const konceNajwiekszego = (u: Uklad, id: string): ReadonlySet<string> => new Set
 
 /** Największa rzędna, px. Moment ma większy rysunek, bo to o niego najczęściej chodzi. */
 const RZEDNA = { duza: 60, mala: 40, naWaskim: 30, kratownicy: 14 } as const;
-
-const SZEROKI_WYKRES_OD_PX = 544;
 
 function Wykres({ u, w, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; id: Wielkosc; nazwa: string; jednostka: string }) {
   const [podlacz, { szer, wys }] = useRozmiar();

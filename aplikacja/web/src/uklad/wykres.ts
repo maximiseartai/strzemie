@@ -32,6 +32,8 @@ export interface WykresNaPrecie {
   podpisy: PodpisWMiejscu[];
 }
 
+export const SZEROKI_WYKRES_OD_PX = 544;
+
 export function zLiczbamiNaRysunku(wykres: WykresNaPrecie, szer: number): WykresNaPrecie {
   return {
     ...wykres, podpisy: wykres.podpisy.map((p) => {

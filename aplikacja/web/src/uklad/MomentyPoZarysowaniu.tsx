@@ -13,13 +13,13 @@ import { coPoPorazce, useCzekaNaPoprawki } from './poprawki.ts';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
 import css from './ruch.module.css';
 import cssRysunku from './rysunek.module.css';
-import { wykresPretow, zLiczbamiNaRysunku } from './wykres.ts';
+import { SZEROKI_WYKRES_OD_PX, wykresPretow, zLiczbamiNaRysunku } from './wykres.ts';
 import cssWykresow from './wykresy.module.css';
 import { zeStanem } from './wynik.ts';
 
-const RZEDNA_PX = 60;
+const RZEDNA_PX = { szeroki: 60, waski: 30 } as const;
 
-const MIEJSCE_NA_WYKRES_PX = RZEDNA_PX + 24;
+const MIEJSCE_NA_LICZBY_PX = 24;
 
 interface NaEkranie {
   readonly sesja: number;
@@ -44,9 +44,11 @@ function useMomentyPrzedIPo(u: Uklad, liczySie: boolean): NaEkranie | null {
 
 function RysunekMomentow({ u, m }: { u: Uklad; m: MomentyPrzedIPo }) {
   const [podlacz, { szer, wys }] = useRozmiar();
+  const jak = szer < SZEROKI_WYKRES_OD_PX ? 'waski' : 'szeroki';
+  const rzedna = RZEDNA_PX[jak];
   const bez = useMemo((): Uklad => ({ ...u, obciazenia: [] }), [u]);
   const [az, el] = [useKamera((s) => s.az), useKamera((s) => s.el)];
-  const k = useMemo(() => (szer > 0 ? kadruj(bez, { szer, wys }, { az, el }, { waski: true, nalozone: MIEJSCE_NA_WYKRES_PX, zWymiarami: false }) : null), [bez, szer, wys, az, el]);
+  const k = useMemo(() => (szer > 0 ? kadruj(bez, { szer, wys }, { az, el }, { waski: true, nalozone: rzedna + MIEJSCE_NA_LICZBY_PX, zWymiarami: false }) : null), [bez, szer, wys, az, el, rzedna]);
 
   const stany = useMemo(() => {
     const [przed, po] = [zeStanem(u, m.wynik, m.przed, 'gotowe'), zeStanem(u, m.wynik, m.po, 'gotowe')];
@@ -56,7 +58,7 @@ function RysunekMomentow({ u, m }: { u: Uklad; m: MomentyPrzedIPo }) {
   }, [u, m]);
 
   const r = k && rozmiesc(bez, k, false);
-  const [przed, po] = k ? [wykresPretow(u, stany.przed, k, 'M', RZEDNA_PX, 'najwieksza'), wykresPretow(u, stany.po, k, 'M', RZEDNA_PX, 'wszystkie').map((q) => zLiczbamiNaRysunku(q, szer))] : [[], []];
+  const [przed, po] = k ? [wykresPretow(u, stany.przed, k, 'M', rzedna, 'najwieksza'), wykresPretow(u, stany.po, k, 'M', rzedna, jak === 'waski' ? 'najwieksza' : 'wszystkie').map((q) => zLiczbamiNaRysunku(q, szer))] : [[], []];
   const nazwy = k && r ? nazwyWezlow(bez, k, { ...r, podpisy: [] }, new Set(), po.flatMap((q) => q.podpisy.map(poleTekstu))) : [];
 
   return (
