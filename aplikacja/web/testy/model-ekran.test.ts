@@ -10,7 +10,7 @@ const MODEL = new URL('../../../.agents/skills/verify-ekran/model/', import.meta
 const OD_NOWA = 'node .agents/skills/verify-ekran/model/drogi.mjs';
 
 const zWidac = z.strictObject({
-  dok: z.string(), strona: z.string(), widok: z.string(), pret: z.boolean(), slup: z.boolean(), stopa: z.boolean(), kartki: z.enum(['brak', 'ukladaja', 'gotowe']), doZapisania: z.number(), pytanieO: z.string(), skutek: z.string(), wyszlo: z.array(z.string()),
+  dok: z.string(), strona: z.string(), widok: z.string(), pret: z.boolean(), slup: z.boolean(), stopa: z.boolean(), podjezdza: z.string(), kartki: z.enum(['brak', 'ukladaja', 'gotowe']), doZapisania: z.number(), pytanieO: z.string(), skutek: z.string(), wyszlo: z.array(z.string()),
 });
 
 const zAkcja = z.string().refine((a): a is Akcja => jestAkcja(a), 'Tego kroku modelu nie ma w program-z-ekranem.ts.');
@@ -20,7 +20,7 @@ const zDrogi = z.strictObject({
   swiaty: z.array(z.strictObject({ swiat: z.string(), poczatek: zWidac, drogi: z.array(z.array(z.tuple([zAkcja, zWidac.partial()]))) })),
 });
 
-const WIDAC_TYLKO_W_MODELU = new Set(['rygiel oddal inny widok', 'slup oddal inne miejsce', 'stopa oddala inne miejsce', 'otwarty niewidoczny', 'dokument podmieniony']);
+const WIDAC_TYLKO_W_MODELU = new Set(['rygiel oddal inny widok', 'slup oddal inne miejsce', 'stopa oddala inne miejsce', 'otwarty niewidoczny', 'podjazd zabral ekran']);
 
 const wczytaj = (plik: string): string => readFileSync(new URL(plik, MODEL), 'utf8');
 

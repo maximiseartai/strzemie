@@ -14,15 +14,12 @@ const SWIATY = [
   { konfiguracja: 'Ekran-druk.cfg', krokow: 10, bez: ['word'] },
   { konfiguracja: 'Ekran.cfg', krokow: BEZ_OGRANICZENIA },
   { konfiguracja: 'Ekran-powroty.cfg', krokow: BEZ_OGRANICZENIA },
-  { konfiguracja: 'Ekran-rysunek.cfg', krokow: BEZ_OGRANICZENIA },
-  { konfiguracja: 'Ekran-obrona.cfg', krokow: 9 },
-  { konfiguracja: 'Ekran-agent.cfg', krokow: 9 },
   { konfiguracja: 'Ekran-osobne.cfg', krokow: 11 },
 ];
 
 const NAJDLUZSZA_DROGA = 16;
 
-const POROWNYWANE = ['dok', 'strona', 'widok', 'pret', 'slup', 'stopa', 'kartki', 'doZapisania', 'pytanieO', 'skutek', 'wyszlo'];
+const POROWNYWANE = ['dok', 'strona', 'widok', 'pret', 'slup', 'stopa', 'podjezdza', 'kartki', 'doZapisania', 'pytanieO', 'skutek', 'wyszlo'];
 
 const wczytaj = (plik) => readFileSync(join(TU, plik), 'utf8');
 
@@ -82,7 +79,7 @@ function odczytaj(kropki) {
   return { stany, kroki, start };
 }
 
-const ZLE = /inn|niewidoczny|podmieniony|cudzym/u;
+const ZLE = /inn|niewidoczny|zabral|cudzym/u;
 
 function wybierzDrogi({ stany, kroki, start }, przejscia) {
   const skad = new Map([[start, null]]);
@@ -99,7 +96,7 @@ function wybierzDrogi({ stany, kroki, start }, przejscia) {
   const klucz = (z, k) => {
     const [a, b] = [stany.get(z).widac, stany.get(k.do).widac];
 
-    return [k.akcja, stany.get(z).ukryte, a.dok, a.strona, a.pret, a.slup, a.stopa, a.kartki, a.doZapisania > 0, b.kartki, b.widok, b.skutek, b.wyszlo].join('|');
+    return [k.akcja, stany.get(z).ukryte, a.dok, a.strona, a.pret, a.slup, a.stopa, a.podjezdza, a.kartki, a.doZapisania > 0, b.kartki, b.widok, b.skutek, b.wyszlo].join('|');
   };
 
   const doPrzejscia = new Map();

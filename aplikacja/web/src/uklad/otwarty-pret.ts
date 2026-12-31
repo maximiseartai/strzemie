@@ -19,7 +19,7 @@ export function otwartyPret(uklad: Uklad, id: string, belka?: Projekt): PretRamy
 
 interface JakOtworzyc {
   readonly wlasne?: (rygiel: PretRamy) => Partial<OtwartyPret>;
-  readonly powrot?: Powrot;
+  readonly powrot?: Powrot | undefined;
 }
 
 export function otworzRygiel(id: string, { wlasne, powrot }: JakOtworzyc = {}): boolean {

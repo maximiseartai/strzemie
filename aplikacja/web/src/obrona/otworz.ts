@@ -4,13 +4,9 @@ import { otworzSlupRamy } from '../slup/otworz.ts';
 import { pokazObliczenia, useWidok } from '../stan/widok.ts';
 import { otworzStopeRamy } from '../stopa/otworz.ts';
 import { otworzRygiel } from '../uklad/otwarty-pret.ts';
+import { powrotTutaj } from '../uklad/powrot.ts';
 
 const BEZ_ZAZNACZEN = { panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null } as const;
-
-function otworzRygielZObrony(id: string): void {
-  const { widok } = useWidok.getState();
-  otworzRygiel(id, { powrot: () => useWidok.setState({ ...BEZ_ZAZNACZEN, strona: 'obrona', widok }) });
-}
 
 export function pokazWObliczeniach(u: Uklad, { element, idElementu }: Miejsce, dzial: string): void {
 
@@ -20,7 +16,7 @@ export function pokazWObliczeniach(u: Uklad, { element, idElementu }: Miejsce, d
     return;
   }
 
-  if (element === 'rygiel') otworzRygielZObrony(idElementu);
+  if (element === 'rygiel') otworzRygiel(idElementu, { powrot: powrotTutaj() });
   else if (element === 'slup') otworzSlupRamy(idElementu);
   else otworzStopeRamy(idElementu);
 

@@ -41,45 +41,74 @@ const miejsce = () => {
 };
 
 describe('powrót', () => {
-  it.fails('rygiel otwarty z rysunku, zakładka Próba, „Wróć”: znowu widać rysunek ramy', async () => {
+  it('rygiel otwarty z rysunku, zakładka Próba, „Wróć”: znowu widać rysunek ramy', async () => {
     await idz(...RAMA_NA_EKRANIE, 'OtwieraszRygielZRysunku', 'KameraDojezdza');
     otworzZakladke('proba');
     await idz('WracaszZRygla');
     expect(miejsce()).toEqual({ strona: 'belka', widok: '3d' });
   });
 
-  it.fails('agent otwiera słup, gdy ktoś patrzy na Obliczenia ramy: „Wróć” oddaje Obliczenia', async () => {
+  it('agent otwiera słup, gdy ktoś patrzy na Obliczenia ramy: „Wróć” oddaje Obliczenia', async () => {
     await idz(...RAMA_NA_EKRANIE);
     otworzZakladke('obliczenia');
     await idz('AgentOtwieraSlup', 'WracaszZeSlupa');
     expect(miejsce()).toEqual({ strona: 'belka', widok: 'obliczenia' });
   });
 
-  it.fails('z otwartego słupa na „Przed obroną”, stamtąd do stopy, „Wróć”: znowu widać pytanie', async () => {
-    await idz(...RAMA_NA_EKRANIE, 'OtwieraszSlupZRamy', 'WchodziszDoObrony', 'ZObronyDoStopy', 'WracaszZeStopy');
+  it('z otwartego słupa na „Przed obroną”, stamtąd do stopy, „Wróć”: znowu widać pytanie', async () => {
+    await idz(...RAMA_NA_EKRANIE, 'OtwieraszSlupZRysunku', 'KameraDojezdza', 'WchodziszDoObrony', 'ZObronyDoStopy', 'WracaszZeStopy');
     expect(miejsce().strona).toBe('obrona');
   });
 });
 
+async function probaRyglaIPrzedObrona(): Promise<void> {
+  await idz(...RAMA_NA_EKRANIE, 'OtwieraszRygielZRysunku', 'KameraDojezdza');
+  otworzZakladke('proba');
+  await idz('WchodziszDoObrony');
+}
+
+describe('rama stoi na zakładce, którą ma', () => {
+  it('Próba rygla, „Przed obroną”, rygiel z pytania, „Wróć” i wyjście', async () => {
+    await probaRyglaIPrzedObrona();
+    await idz('ZObronyDoRygla', 'WracaszZRygla', 'WychodziszZObrony');
+    expect(miejsce()).toEqual({ strona: 'belka', widok: '3d' });
+  });
+
+  it('Próba rygla, „Przed obroną”, cofnięcie, które usuwa rygiel: strona się nie zmienia, a po wyjściu jest rysunek', async () => {
+    await probaRyglaIPrzedObrona();
+    await idz('Cofasz');
+    expect(miejsce().strona).toBe('obrona');
+    await idz('WychodziszZObrony');
+    expect(miejsce()).toEqual({ strona: 'belka', widok: '3d' });
+  });
+
+  it('cofnięcie, które usuwa otwarty słup, oddaje rysunek i nie zostawia słupa w pamięci', async () => {
+    await idz(...RAMA_NA_EKRANIE, 'OtwieraszSlupZRysunku', 'KameraDojezdza');
+    otworzZakladke('proba');
+    await idz('Cofasz');
+    expect([miejsce(), useUklad.getState().slup]).toEqual([{ strona: 'belka', widok: '3d' }, null]);
+  });
+});
+
 describe('otwarty element widać', () => {
-  it.fails('rygiel jest otwarty, a na „Przed obroną” ktoś klika obliczenia słupa: widać słup', async () => {
+  it('rygiel jest otwarty, a na „Przed obroną” ktoś klika obliczenia słupa: widać słup', async () => {
     await idz(...RAMA_NA_EKRANIE, 'OtwieraszRygielZRysunku', 'KameraDojezdza', 'WchodziszDoObrony', 'ZObronyDoSlupa');
     expect(slupNaEkranie(useUklad.getState())).not.toBeNull();
   });
 
-  it.fails.each([['słup', 'AgentOtwieraSlup', slupNaEkranie], ['stopa', 'AgentOtwieraStope', stopaNaEkranie]] as const)('rygiel jest otwarty, a agent otwiera inny element: na ekranie jest %s', async (_, akcja, naEkranie) => {
+  it.each([['słup', 'AgentOtwieraSlup', slupNaEkranie], ['stopa', 'AgentOtwieraStope', stopaNaEkranie]] as const)('rygiel jest otwarty, a agent otwiera inny element: na ekranie jest %s', async (_, akcja, naEkranie) => {
     await idz(...RAMA_NA_EKRANIE, 'AgentOtwieraRygiel', akcja);
     expect(naEkranie(useUklad.getState())).not.toBeNull();
   });
 });
 
 describe('kamera podjeżdża do rygla, a w tej chwili zmienia się dokument', () => {
-  it.fails('plik otwarty z systemu zostaje na ekranie', async () => {
+  it('plik otwarty z systemu zostaje na ekranie', async () => {
     await idz(...RAMA_NA_EKRANIE, 'OtwieraszRygielZRysunku', 'OtwieraszPlik', 'KameraDojezdza');
     expect(dokument().tresc.nazwa).toBe(Z_PLIKU);
   });
 
-  it.fails('cofnięta zmiana nie wraca z pierwszą zmianą w ryglu', async () => {
+  it('cofnięta zmiana nie wraca z pierwszą zmianą w ryglu', async () => {
     await idz(...RAMA_NA_EKRANIE);
     zmienUklad((u) => ({ ...u, nazwa: 'Zmiana, którą zaraz cofnę' }));
     zakonczGestUkladu();
@@ -181,7 +210,7 @@ describe('druk', () => {
   });
 });
 
-it.fails('Mechanika budowli: „Cofnij” w nagłówku cofa zmianę zadania, a nie belkę, której nie widać', async () => {
+it('Mechanika budowli: „Cofnij” w nagłówku cofa zmianę zadania, a nie belkę, której nie widać', async () => {
   await idz('WybieraszBelke');
   zmienProjekt((p) => ({ ...p, nazwa: 'Zmieniona wcześniej' }));
   zakonczGest();
@@ -190,4 +219,6 @@ it.fails('Mechanika budowli: „Cofnij” w nagłówku cofa zmianę zadania, a n
   zmienZadanie(zadanieZBelki(projekt), (z) => ({ ...z }), null, projekt);
   historia().cofnij();
   expect([useProjekt.getState().projekt.nazwa, usePrzemieszczenia.getState().przeszlosc.length]).toEqual(['Zmieniona wcześniej', 0]);
+  historia().ponow();
+  expect(usePrzemieszczenia.getState().przeszlosc).toHaveLength(1);
 });

@@ -24,18 +24,18 @@ import * as modulPowiadomien from '../src/api/powiadomienia.tsx';
 import { drukuj, usePodglad, type Podglad, type Wyjscie } from '../src/druk/zlecenia.ts';
 import { pokazWObliczeniach } from '../src/obrona/otworz.ts';
 import { silyNaStope } from '../src/slup/na-stope.ts';
-import { otworzSlupRamy, wrocDoRamy } from '../src/slup/otworz.ts';
+import { otworzSlupRamy } from '../src/slup/otworz.ts';
 import { wynikSlupa } from '../src/slup/wynik.ts';
 import { otworzSlupPodpory } from '../src/slup/z-belki.ts';
 import { analizaProjektu } from '../src/stan/analiza.ts';
 import { cofnijNaEkranie, dokument, otworzTresc, zakoncz, zmienNazwe } from '../src/stan/dokument.ts';
 import { useProjekt } from '../src/stan/projekt.ts';
-import { jestSamymSlupem, otworzUklad, useUklad, zakonczGestUkladu, zamknijPret, zmienUklad } from '../src/stan/uklad.ts';
+import { jestSamymSlupem, otworzUklad, useUklad, zakonczGestUkladu, zamknijElement, zmienUklad } from '../src/stan/uklad.ts';
 import { otworzZakladke, useWidok, type WidokBelki } from '../src/stan/widok.ts';
 import { wydruk, type Wydruk } from '../src/stan/wydruk.ts';
 import { otworzStopeRamy, otworzZeSlupa, wroc } from '../src/stopa/otworz.ts';
 import { otworzPretRamy, otworzRygielZKombinacja } from '../src/uklad/otworz.ts';
-import { ustaw } from '../src/uklad/stan.ts';
+import { rysowanie, ustaw } from '../src/uklad/stan.ts';
 import { ustawMiejsce } from '../src/uklad/widok.ts';
 
 export const RYGIEL = 'DE';
@@ -179,6 +179,7 @@ export interface Widac {
   readonly pret: boolean;
   readonly slup: boolean;
   readonly stopa: boolean;
+  readonly podjezdza: string;
   readonly kartki: StanKartek;
   readonly doZapisania: number;
   readonly pytanieO: string;
@@ -197,6 +198,8 @@ interface Wersja {
 const ZDANIA = new Set(['Nic nie wydrukowano', 'Plik PDF nie powstał', 'Zamknięto podgląd', 'Najpierw wybierz, co chcesz policzyć', 'Najpierw coś narysuj']);
 
 const NIC = 'nic';
+
+const PODJAZD: ReadonlyMap<string | null, string> = new Map([[RYGIEL, 'rygiel'], [SLUP, 'slup']]);
 
 const DZIAL = 'zginanie';
 
@@ -291,7 +294,7 @@ export class Program {
     useWidok.setState({ notka: false });
     this.pokazKartki();
     vi.clearAllTimers();
-    this.klatki.length = 0;
+    this.przewinKlatki();
     this.serwer.wpisy.clear();
     this.serwer.siec = 'działa';
     this.serwer.przepusc();
@@ -309,7 +312,7 @@ export class Program {
     otworzUklad(RAMA);
     useWidok.setState({ strona: 'belka', widok: '3d' });
     otworzSlupRamy(SLUP);
-    wrocDoRamy();
+    zamknijElement();
     otworzTresc(projektStartowy(), null);
     useWidok.setState({ strona: 'nowa', widok: '3d', panel: null, zaznaczenie: null, otwarte: null });
   }
@@ -351,7 +354,7 @@ export class Program {
 
     return {
       dok, strona: strona === 'belka' ? 'dokument' : strona, widok, pret: pret !== null, slup: slup !== null, stopa: stopa !== null,
-      kartki: this.kartki(), doZapisania: this.doZapisania.length, pytanieO: useZapis.getState().konflikt === null ? 'nic' : dok, skutek: this.skutek, wyszlo: [...this.wyszlo].toSorted(),
+      podjezdza: PODJAZD.get(rysowanie().otwierany) ?? 'nic', kartki: this.kartki(), doZapisania: this.doZapisania.length, pytanieO: useZapis.getState().konflikt === null ? 'nic' : dok, skutek: this.skutek, wyszlo: [...this.wyszlo].toSorted(),
     };
   }
 
@@ -401,9 +404,10 @@ export class Program {
     this.doZapisania.shift();
   }
 
-  stanObraz(): void {
+  podjedz(pret: string): void {
     ustawMiejsce(OKNO_RYSUNKU, false, { pierwszyRaz: true, krawedzWReku: false });
     this.przewinKlatki();
+    otworzPretRamy(pret);
   }
 
   przewinKlatki(): void {
@@ -618,13 +622,11 @@ const KROKI = {
   CofaszPodKartkami: (p) => cofaszDoPustejKartki(() => p.menu('cofnij')),
   OtwieraszPlik: (p) => p.otwieraszPlik(),
   ZmieniaszZakladke: (_, { widok }) => otworzZakladke(wymagany(ZAKLADKI.get(widok), 'zakładka')),
-  OtwieraszRygielZRysunku: (p) => {
-    p.stanObraz();
-    otworzPretRamy(RYGIEL);
-  },
+  OtwieraszRygielZRysunku: (p) => p.podjedz(RYGIEL),
+  OtwieraszSlupZRysunku: (p) => p.podjedz(SLUP),
   KameraDojezdza: (p) => p.przewinKlatki(),
   OtwieraszRygielZTabeli: () => rygielZTabeli(),
-  OtwieraszSlupZRamy: () => otworzSlupRamy(SLUP),
+  OtwieraszSlupZTabeli: () => otworzSlupRamy(SLUP),
   OtwieraszSlupZRygla: () => slupPodRyglem(),
   OtwieraszStopeZTabeli: () => otworzStopeRamy(WEZEL_STOPY),
   OtwieraszStopeZeSlupa: () => otworzStopeRamy(WEZEL_STOPY),
@@ -636,8 +638,9 @@ const KROKI = {
   AgentOtwieraRygiel: () => agentOtwiera(RYGIEL),
   AgentOtwieraSlup: () => agentOtwiera(SLUP),
   AgentOtwieraStope: () => agentOtwiera(idStopy(WEZEL_STOPY)),
-  WracaszZRygla: () => zamknijPret(),
-  WracaszZeSlupa: () => wrocDoRamy(),
+  AgentPokazujeOtwartaStope: () => agentOtwiera(idStopy(WEZEL_STOPY)),
+  WracaszZRygla: () => zamknijElement(),
+  WracaszZeSlupa: () => zamknijElement(),
   WracaszZeStopy: () => wroc(),
   KlikaszDrukujWNaglowku: () => otworzKartki(),
   MenuDrukuje: (p) => p.menu('drukuj'),

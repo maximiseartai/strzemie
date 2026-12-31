@@ -4,8 +4,9 @@ import type { SilyStopy } from '@strzemie/silnik';
 import { otworzObok, powrotStad } from '../api/obok.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import { jeszczeNicNieZapisano } from '../stan/dokument.ts';
-import { pokazStope, useUklad, zmienUklad } from '../stan/uklad.ts';
-import { useWidok, type SkadPrzyszedl } from '../stan/widok.ts';
+import { pokazStope, useUklad, zamknijElement, zmienUklad } from '../stan/uklad.ts';
+import { useWidok } from '../stan/widok.ts';
+import { powrotZeStopy } from '../uklad/powrot.ts';
 import { policzona, stopaPodSlup, zeStopaRamy } from './model.ts';
 import { odNowa } from './stan.ts';
 
@@ -23,15 +24,9 @@ export async function otworzZeSlupa({ nazwa, slup, beton, zestawy, uwaga }: Sily
   if (!r.ok) powiadom({ tytul: 'Stopy nie da się jeszcze policzyć', opis: r.uwagi[0]!.tresc });
 }
 
-/** Widok ramy, z którego otwarto stopę. */
-let skad: SkadPrzyszedl = { strona: 'belka', widok: '3d' };
-
 /** Stopa pod słupem ramy na ekranie. Dokument zostaje ten sam, a stopa bierze siły z jego obwiedni. @param sily zestaw, od którego zaczynają rysunki */
 export function otworzStopeRamy(wezel: string, sily?: SilyStopy): void {
-  // Ze słupa wraca się do zestawienia, w którym stoją siły tej stopy.
-  const { strona, widok } = useWidok.getState();
-  skad = useUklad.getState().slup === null ? { strona, widok } : { strona: 'belka', widok: 'obliczenia' };
-  pokazStope(wezel);
+  pokazStope(wezel, powrotZeStopy());
   zmienUklad((u) => zeStopaRamy(u, wezel));
   const r = policzona(useUklad.getState().uklad!);
   const ta = (a: SilyStopy, b: SilyStopy) => Math.hypot(a.V - b.V, a.H.L - b.H.L, a.H.B - b.H.B, a.M.L - b.M.L, a.M.B - b.M.B) < 1e-3;
@@ -41,10 +36,6 @@ export function otworzStopeRamy(wezel: string, sily?: SilyStopy): void {
 }
 
 export async function wroc(): Promise<void> {
-  if (useUklad.getState().stopa !== null) {
-    pokazStope(null);
-    useWidok.setState({ ...NA_BRYLE, ...skad });
-    return;
-  }
-  await powrotStad()?.wroc();
+  if (useUklad.getState().stopa === null) await powrotStad()?.wroc();
+  else zamknijElement();
 }

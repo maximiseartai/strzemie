@@ -5,6 +5,8 @@
     "StopaOddajeMiejsce": "Po „Wróć” ze stopy ramy ktoś jest tam, skąd wszedł, a jeżeli wszedł ze słupa, to w zestawieniu, w którym stoją siły tej stopy.",
     "StronaOddajeMiejsce": "Strona z menu niczego nie rusza: po „Wróć” jest ten sam element w tym samym widoku.",
     "WidacToCoOtwarto": "Kto otworzył rygiel, słup albo stopę, widzi właśnie ten element, a nie inny, otwarty wcześniej.",
+    "ZakladkaIstnieje": "Otwarta zakładka zawsze należy do tego, co widać. Rama nie stoi na „Próbie”, której nie ma.",
+    "PodjazdNieZabieraEkranu": "Rygiel albo słup, do którego podjeżdża kamera, otwiera się tylko wtedy, gdy ktoś dalej patrzy na ten sam rysunek.",
     "OtwartyDokumentZostaje": "Dokument, który wszedł na ekran, zostaje na nim. Nie zastępuje go rygiel z poprzedniej ramy ani cofnięta zmiana.",
     "BelkaNadSlupemNieGinie": "Zmiana w belce zostaje, gdy ktoś otworzy słup pod nią: na ekranie, na liście albo odłożona na dysku.",
     "SlupPodBelkaNieGinie": "Zmiana w słupie pod belką zostaje, gdy ktoś wróci do belki albo pójdzie dalej do stopy: na ekranie, na liście albo odłożona na dysku.",
@@ -32,19 +34,19 @@
       "pokazSlup",
       "stopaNaEkranie",
       "pokazStope",
+      "zdejmijElement",
       "otworzPret",
-      "zamknijPret",
+      "zamknijElement",
       "otworzUklad",
-      "zamknijUklad"
+      "zamknijUklad",
+      "zniknalZDokumentu"
     ],
     "aplikacja/web/src/stan/wydruk.ts": [
       "wydruk"
     ],
     "aplikacja/web/src/slup/otworz.ts": [
       "naSlup",
-      "skad",
       "otworzSlupRamy",
-      "wrocDoRamy",
       "otworzSlupPodBelka",
       "wrocZeSlupa"
     ],
@@ -59,20 +61,31 @@
     ],
     "aplikacja/web/src/uklad/otworz.ts": [
       "otworzRygielZKombinacja",
+      "otworzRygielRamy",
+      "naCoPatrzy",
+      "odwolajGdyZmieniSieEkran",
       "otworzPretRamy"
     ],
     "aplikacja/web/src/uklad/otwarty-pret.ts": [
-      "otwartyPret"
+      "otwartyPret",
+      "otworzRygiel"
     ],
     "aplikacja/web/src/uklad/widok.ts": [
-      "podjedzDoPreta"
+      "podjedzDoPreta",
+      "zaniechajPodjazdu"
+    ],
+    "aplikacja/web/src/uklad/powrot.ts": [
+      "powrotDo",
+      "patrzyNaElement",
+      "powrotTutaj",
+      "powrotZeStopy"
     ],
     "aplikacja/web/src/kamera/ekran.ts": [
       "pokazObraz",
-      "gdyDojedzie"
+      "gdyDojedzie",
+      "nieCzekajNaDojazd"
     ],
     "aplikacja/web/src/obrona/otworz.ts": [
-      "otworzRygiel",
       "pokazWObliczeniach"
     ],
     "aplikacja/web/src/agent/ekran.ts": [
@@ -157,31 +170,51 @@
   },
   "mutacje": [
     {
-      "nazwa": "rygiel z tabeli nie pamięta, że był otwarty z tabeli",
-      "gdzie": "uklad/otworz.ts otworzRygielZKombinacja, zamknij",
+      "nazwa": "rygiel z tabeli wraca do rysunku zamiast do tabeli",
+      "gdzie": "uklad/otworz.ts otworzRygielZKombinacja, powrot",
       "zamien": [
-        "  /\\ skadPret' = Tu\n  /\\ wejscia' = <<Tu>>",
-        "  /\\ skadPret' = Nigdzie\n  /\\ wejscia' = <<Tu>>"
+        "Otwiera(\"rygiel\", Miejsce(strona, widok))",
+        "Otwiera(\"rygiel\", Miejsce(\"dokument\", \"3d\"))"
       ],
       "lamie": "RygielOddajeWidok",
       "konfiguracja": "Ekran-powroty.cfg"
     },
     {
-      "nazwa": "słup nie zapamiętuje miejsca, z którego go otwarto",
-      "gdzie": "slup/otworz.ts otworzSlupRamy, skad",
+      "nazwa": "adres powrotu to zawsze rysunek, a nie miejsce, w którym ktoś był",
+      "gdzie": "uklad/powrot.ts powrotTutaj",
       "zamien": [
-        "  /\\ skadSlup' = Tu\n  /\\ wejscia' = <<Tu>>",
-        "  /\\ skadSlup' = Rysunek3D\n  /\\ wejscia' = <<Tu>>"
+        "ELSE Miejsce(strona, WidokBezUkrytego)",
+        "ELSE Miejsce(\"dokument\", \"3d\")"
       ],
       "lamie": "SlupOddajeMiejsce",
       "konfiguracja": "Ekran-powroty.cfg"
     },
     {
-      "nazwa": "stopa otwarta ze słupa zapamiętuje słup zamiast zestawienia",
-      "gdzie": "stopa/otworz.ts otworzStopeRamy, skad",
+      "nazwa": "słup otwarty z rygla każe wracać do rygla, którego już nie ma",
+      "gdzie": "uklad/powrot.ts patrzyNaElement",
       "zamien": [
-        "  /\\ skadStopa' = Zestawienie\n",
-        "  /\\ skadStopa' = Tu\n"
+        "PatrzyNaElement == strona = \"dokument\" /\\ powrot # Nigdzie",
+        "PatrzyNaElement == FALSE"
+      ],
+      "lamie": "SlupOddajeMiejsce",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "element otwarty z „Przed obroną” dostaje adres poprzedniego elementu",
+      "gdzie": "uklad/powrot.ts patrzyNaElement, strona",
+      "zamien": [
+        "PatrzyNaElement == strona = \"dokument\" /\\ powrot # Nigdzie",
+        "PatrzyNaElement == powrot # Nigdzie"
+      ],
+      "lamie": "StopaOddajeMiejsce",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "stopa otwarta ze słupa wraca tam, dokąd słup",
+      "gdzie": "uklad/powrot.ts powrotZeStopy",
+      "zamien": [
+        "PowrotZeStopy == IF PatrzyNaElement /\\ slup THEN Zestawienie ELSE PowrotTutaj",
+        "PowrotZeStopy == PowrotTutaj"
       ],
       "lamie": "StopaOddajeMiejsce",
       "konfiguracja": "Ekran-powroty.cfg"
@@ -190,19 +223,50 @@
       "nazwa": "powrót ze strony z menu zawsze otwiera 3D",
       "gdzie": "powloka/Paski.tsx wroc",
       "zamien": [
-        "  /\\ widok' = widok\n  /\\ przedStrona' = Nigdzie",
-        "  /\\ widok' = \"3d\"\n  /\\ przedStrona' = Nigdzie"
+        "  /\\ widok' = widok\n  /\\ przedStrona' = NieWchodzil",
+        "  /\\ widok' = \"3d\"\n  /\\ przedStrona' = NieWchodzil"
       ],
-      "lamie": "StronaOddajeMiejsce"
+      "lamie": "StronaOddajeMiejsce",
+      "konfiguracja": "Ekran-powroty.cfg"
     },
     {
-      "nazwa": "słup otwarty z rygla nie zamyka rygla",
-      "gdzie": "slup/z-belki.ts otworzSlupPodpory, zamknijPret",
+      "nazwa": "otwarcie z innej strony zapamiętuje zakładkę ukrytego rygla",
+      "gdzie": "uklad/powrot.ts zamknijUkryty",
       "zamien": [
-        "  /\\ Widoczny = \"rygiel\"\n  /\\ pret' = FALSE",
-        "  /\\ Widoczny = \"rygiel\"\n  /\\ pret' = pret"
+        "WidokBezUkrytego == IF powrot = Nigdzie THEN widok ELSE powrot.widok",
+        "WidokBezUkrytego == widok"
+      ],
+      "lamie": "ZakladkaIstnieje",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "element, który zniknął z ramy, znika z ekranu bez powrotu",
+      "gdzie": "stan/uklad.ts zniknalZDokumentu",
+      "zamien": [
+        "  /\\ widok' = powrot.widok\n",
+        "  /\\ widok' = widok\n"
+      ],
+      "lamie": "ZakladkaIstnieje",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "otwarcie elementu nie zdejmuje z ekranu rygla",
+      "gdzie": "stan/uklad.ts zdejmijElement",
+      "zamien": [
+        "  /\\ pret' = (co = \"rygiel\")",
+        "  /\\ pret' = (co = \"rygiel\" \\/ pret)"
       ],
       "lamie": "WidacToCoOtwarto",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "zmiana ekranu nie odwołuje podjazdu kamery",
+      "gdzie": "uklad/otworz.ts odwolajGdyZmieniSieEkran",
+      "zamien": [
+        "OdwolujePodjazd == podjezdza' = \"nic\"",
+        "OdwolujePodjazd == podjezdza' \\in {\"nic\", podjezdza}"
+      ],
+      "lamie": "PodjazdNieZabieraEkranu",
       "konfiguracja": "Ekran-powroty.cfg"
     },
     {
@@ -361,28 +425,7 @@
       "konfiguracja": "Ekran-druk.cfg"
     }
   ],
-  "znane": {
-    "RygielOddajeWidok": {
-      "konfiguracja": "Ekran-rysunek.cfg",
-      "co": "Rygiel otwarty z rysunku zostawia ramę w zakładce, na której ktoś skończył. Po Próbie rama nie ma podświetlonej żadnej zakładki."
-    },
-    "SlupOddajeMiejsce": {
-      "konfiguracja": "Ekran-agent.cfg",
-      "co": "Słup otwarty przez agenta oddaje miejsce, z którego ktoś otworzył poprzedni słup, także w innej ramie."
-    },
-    "StopaOddajeMiejsce": {
-      "konfiguracja": "Ekran-obrona.cfg",
-      "co": "Stopa otwarta z pytania „Przed obroną” przy otwartym słupie wraca do zestawienia zamiast do pytania."
-    },
-    "WidacToCoOtwarto": {
-      "konfiguracja": "Ekran-obrona.cfg",
-      "co": "Słup i stopa otwarte z „Przed obroną” albo przez agenta chowają się pod ryglem, który jest już otwarty."
-    },
-    "OtwartyDokumentZostaje": {
-      "konfiguracja": "Ekran.cfg",
-      "co": "Dokument zmieniony w chwili, gdy kamera podjeżdża do rygla, zastępuje rygiel z poprzedniej ramy."
-    }
-  },
+  "znane": {},
   "potwierdzono": "1bdd7d7eb548",
   "skroty": {
     "aplikacja/web/src/stan/widok.ts#useWidok": "879642a757d9eeaf",

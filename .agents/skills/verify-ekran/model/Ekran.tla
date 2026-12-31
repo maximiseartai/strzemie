@@ -3,17 +3,18 @@ EXTENDS Naturals, Sequences
 
 CONSTANTS Ruchy, Karty, Wersji
 
-VARIABLES dok, strona, widok, pret, slup, stopa, skadPret, skadSlup, skadStopa, wejscia, przedStrona, podjezdza, kartki, wersja, czekaja, budzik, pdf, doZapisania, word, wyszlo, niezapisane, naLiscie, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, pytanieO, zPowrotem, wyszedl, skutek
+VARIABLES dok, strona, widok, pret, slup, stopa, powrot, wejscie, przedStrona, podjezdza, kartki, wersja, czekaja, budzik, pdf, doZapisania, word, wyszlo, niezapisane, naLiscie, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, pytanieO, zPowrotem, wyszedl, skutek
 
 ekran == <<dok, strona, widok>>
-elementy == <<pret, slup, stopa, skadPret, skadSlup, skadStopa, wejscia, przedStrona, podjezdza>>
+otwarte == <<pret, slup, stopa, powrot, wejscie, przedStrona>>
+elementy == <<otwarte, podjezdza>>
 druk == <<kartki, wersja, czekaja, budzik, pdf, doZapisania, word>>
 praca == <<niezapisane, naLiscie, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, pytanieO, zPowrotem, wyszedl>>
 vars == <<ekran, elementy, druk, wyszlo, praca, skutek>>
 
-Nigdzie == [strona |-> "nigdzie", widok |-> "3d", co |-> "nic"]
-Rysunek3D == [strona |-> "dokument", widok |-> "3d", co |-> "rysunek"]
-Zestawienie == [strona |-> "dokument", widok |-> "obliczenia", co |-> "rysunek"]
+Miejsce(s, w) == [strona |-> s, widok |-> w]
+Zestawienie == Miejsce("dokument", "obliczenia")
+Nigdzie == Miejsce("nigdzie", "3d")
 
 Widoczne(d, p, k, f) ==
   IF d # "rama" THEN "dokument"
@@ -24,18 +25,43 @@ Widoczne(d, p, k, f) ==
 
 Widoczny == Widoczne(dok, pret, slup, stopa)
 
-Tu == [strona |-> strona, widok |-> widok, co |-> Widoczny]
+Widac(s, w, co) == [strona |-> s, widok |-> w, co |-> co]
+Tu == Widac(strona, widok, Widoczny)
+NieWchodzil == Widac("nigdzie", "3d", "nic")
 
-Zakladki(co) == Karty \cap (IF co \in {"rysunek", "stopa"} THEN {"3d", "wykresy", "obliczenia"} ELSE {"3d", "wykresy", "proba", "obliczenia"})
+Zakladki(co) == Karty \cap (IF dok = "pusta" \/ co \in {"rysunek", "stopa"} THEN {"3d", "wykresy", "obliczenia"} ELSE {"3d", "wykresy", "proba", "obliczenia"})
 
-ToSamoMiejsce(a, b) == a.strona = b.strona /\ a.widok = b.widok /\ (a.strona = "dokument" => a.co = b.co)
-
-BezOstatniego(s) == SubSeq(s, 1, Len(s) - 1)
-Dopisz(s, zamiast, miejsce) == Append(IF zamiast /\ Len(s) > 0 THEN BezOstatniego(s) ELSE s, miejsce)
+ToSamoMiejsce(a, b) == a.strona = b.strona /\ (a.strona = "dokument" => a.widok = b.widok /\ a.co = b.co)
 
 Niecierpliwie == "niecierpliwie" \in Ruchy
 
-NaDokumencie == strona = "dokument" /\ kartki = "brak" /\ ~podjezdza
+NaDokumencie == strona = "dokument" /\ kartki = "brak"
+
+PatrzyNaElement == strona = "dokument" /\ powrot # Nigdzie
+WidokBezUkrytego == IF powrot = Nigdzie THEN widok ELSE powrot.widok
+PowrotTutaj == IF PatrzyNaElement THEN powrot ELSE Miejsce(strona, WidokBezUkrytego)
+PowrotZeStopy == IF PatrzyNaElement /\ slup THEN Zestawienie ELSE PowrotTutaj
+
+WszedlStad(co) ==
+  IF strona = "dokument" /\ co = "stopa" /\ Widoczny = "slup" THEN Widac("dokument", "obliczenia", "rysunek")
+  ELSE IF strona = "dokument" /\ Widoczny # "rysunek" THEN wejscie
+  ELSE Tu
+
+OdwolujePodjazd == podjezdza' = "nic"
+
+Otwiera(co, adres) ==
+  /\ pret' = (co = "rygiel")
+  /\ slup' = (co = "slup")
+  /\ stopa' = (co = "stopa")
+  /\ powrot' = adres
+  /\ wejscie' = WszedlStad(co)
+  /\ przedStrona' = NieWchodzil
+  /\ OdwolujePodjazd
+  /\ strona' = "dokument"
+  /\ wyszlo' = {}
+  /\ UNCHANGED <<dok, druk, praca>>
+
+SkutekOtwarcia(co) == IF Widoczne(dok, pret', slup', stopa') = co THEN "nic" ELSE "otwarty niewidoczny"
 
 Wydruk == IF dok = "pusta" THEN "nic" ELSE dok
 NaKartkach == Wydruk
@@ -84,12 +110,10 @@ Init ==
   /\ pret = FALSE
   /\ slup = FALSE
   /\ stopa = FALSE
-  /\ skadPret = Nigdzie
-  /\ skadSlup = Rysunek3D
-  /\ skadStopa = Rysunek3D
-  /\ wejscia = <<>>
-  /\ przedStrona = Nigdzie
-  /\ podjezdza = FALSE
+  /\ powrot = Nigdzie
+  /\ wejscie = NieWchodzil
+  /\ przedStrona = NieWchodzil
+  /\ podjezdza = "nic"
   /\ kartki = "brak"
   /\ wersja = 0
   /\ czekaja = <<>>
@@ -138,27 +162,41 @@ RysujeszPret ==
   /\ wyszlo' = {}
   /\ UNCHANGED <<strona, widok, elementy, druk, praca>>
 
+NaAdres ==
+  /\ strona' = IF strona = "dokument" THEN powrot.strona ELSE strona
+  /\ widok' = powrot.widok
+  /\ pret' = FALSE
+  /\ slup' = FALSE
+  /\ stopa' = FALSE
+  /\ powrot' = Nigdzie
+  /\ wejscie' = NieWchodzil
+
+ElementZnika ==
+  /\ przedStrona' = NieWchodzil
+  /\ IF powrot = Nigdzie THEN UNCHANGED <<strona, widok, pret, slup, stopa, powrot, wejscie>> ELSE NaAdres
+
 Cofasz ==
   /\ "cofanie" \in Ruchy
   /\ dok = "rama"
-  /\ Widoczny = "rysunek"
-  /\ strona = "dokument"
+  /\ strona \in {"dokument", "obrona"}
   /\ kartki = "brak"
   /\ dok' = "pusta"
+  /\ ElementZnika
+  /\ OdwolujePodjazd
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<strona, widok, elementy, druk, praca>>
+  /\ UNCHANGED <<druk, praca>>
 
 CofaszPodKartkami ==
   /\ "menu" \in Ruchy
   /\ dok = "rama"
-  /\ Widoczny = "rysunek"
   /\ kartki # "brak"
   /\ doZapisania = <<>>
   /\ dok' = "pusta"
   /\ PodgladZnika({"zdanie"})
+  /\ ElementZnika
   /\ skutek' = "nic"
-  /\ UNCHANGED <<strona, widok, elementy, praca>>
+  /\ UNCHANGED <<podjezdza, praca>>
 
 OtwieraszPlik ==
   /\ "plik" \in Ruchy
@@ -169,122 +207,87 @@ OtwieraszPlik ==
   /\ pret' = FALSE
   /\ slup' = FALSE
   /\ stopa' = FALSE
-  /\ skadPret' = Nigdzie
-  /\ skadStopa' = Rysunek3D
-  /\ przedStrona' = Nigdzie
-  /\ wejscia' = <<>>
+  /\ powrot' = Nigdzie
+  /\ wejscie' = NieWchodzil
+  /\ przedStrona' = NieWchodzil
+  /\ OdwolujePodjazd
   /\ skutek' = "nic"
-  /\ UNCHANGED <<widok, skadSlup, podjezdza, praca>>
+  /\ UNCHANGED <<widok, praca>>
 
 ZmieniaszZakladke ==
   /\ "zakladki" \in Ruchy
   /\ strona \in {"dokument", "obrona"}
   /\ kartki = "brak"
-  /\ ~podjezdza
   /\ idzie = "nigdzie"
   /\ ~mojaWDrodze
   /\ pytanieO = "nic"
   /\ \E w \in Zakladki(Widoczny) : (w # widok \/ strona # "dokument") /\ widok' = w
   /\ strona' = "dokument"
-  /\ wejscia' = IF Widoczny = "rysunek" THEN <<>> ELSE wejscia
-  /\ przedStrona' = Nigdzie
+  /\ przedStrona' = NieWchodzil
+  /\ OdwolujePodjazd
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, pret, slup, stopa, skadPret, skadSlup, skadStopa, podjezdza, druk, praca>>
+  /\ UNCHANGED <<dok, pret, slup, stopa, powrot, wejscie, druk, praca>>
 
-OtwieraszRygielZRysunku ==
-  /\ "rygiel" \in Ruchy
+Podjezdza(co) ==
   /\ NaDokumencie
   /\ Widoczny = "rysunek"
   /\ widok = "3d"
-  /\ podjezdza' = TRUE
+  /\ podjezdza = "nic"
+  /\ podjezdza' = co
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, pret, slup, stopa, skadPret, skadSlup, skadStopa, wejscia, przedStrona, druk, praca>>
+  /\ UNCHANGED <<ekran, otwarte, druk, praca>>
+
+OtwieraszRygielZRysunku == "rygiel" \in Ruchy /\ Podjezdza("rygiel")
+OtwieraszSlupZRysunku == "slup" \in Ruchy /\ Podjezdza("slup")
+
+DalejPatrzyNaRysunek == dok = "rama" /\ NaDokumencie /\ Widoczny = "rysunek" /\ widok = "3d"
 
 KameraDojezdza ==
-  /\ podjezdza
-  /\ podjezdza' = FALSE
-  /\ pret' = TRUE
-  /\ skadPret' = Nigdzie
-  /\ wejscia' = <<Rysunek3D>>
+  /\ podjezdza # "nic"
+  /\ Otwiera(podjezdza, PowrotTutaj)
   /\ widok' = "3d"
-  /\ dok' = "rama"
-  /\ skutek' = IF dok = "rama" THEN "nic" ELSE "dokument podmieniony"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<strona, slup, stopa, skadSlup, skadStopa, przedStrona, druk, praca>>
+  /\ skutek' = IF DalejPatrzyNaRysunek THEN SkutekOtwarcia(podjezdza) ELSE "podjazd zabral ekran"
+
+ZTabeli == NaDokumencie /\ Widoczny = "rysunek" /\ widok = "obliczenia"
 
 OtwieraszRygielZTabeli ==
   /\ "tabela" \in Ruchy
-  /\ NaDokumencie
-  /\ Widoczny = "rysunek"
-  /\ widok = "obliczenia"
-  /\ pret' = TRUE
-  /\ skadPret' = Tu
-  /\ wejscia' = <<Tu>>
+  /\ ZTabeli
+  /\ Otwiera("rygiel", Miejsce(strona, widok))
   /\ widok' = "3d"
-  /\ skutek' = "nic"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, strona, slup, stopa, skadSlup, skadStopa, przedStrona, podjezdza, druk, praca>>
+  /\ skutek' = SkutekOtwarcia("rygiel")
 
-OtwieraszSlupZRamy ==
+OtwieraszSlupZTabeli ==
   /\ "slup" \in Ruchy
-  /\ NaDokumencie
-  /\ Widoczny = "rysunek"
-  /\ widok \in {"3d", "obliczenia"}
-  /\ slup' = TRUE
-  /\ stopa' = FALSE
-  /\ skadSlup' = Tu
-  /\ wejscia' = <<Tu>>
+  /\ ZTabeli
+  /\ Otwiera("slup", PowrotTutaj)
   /\ widok' = "3d"
-  /\ skutek' = "nic"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, strona, pret, skadPret, skadStopa, przedStrona, podjezdza, druk, praca>>
-
-RygielOddaje == IF skadPret = Nigdzie THEN [Tu EXCEPT !.co = "rysunek"] ELSE skadPret
+  /\ skutek' = SkutekOtwarcia("slup")
 
 OtwieraszSlupZRygla ==
   /\ "slup" \in Ruchy
   /\ NaDokumencie
   /\ Widoczny = "rygiel"
-  /\ pret' = FALSE
-  /\ slup' = TRUE
-  /\ stopa' = FALSE
-  /\ skadSlup' = RygielOddaje
-  /\ skadPret' = Nigdzie
-  /\ skadStopa' = Rysunek3D
-  /\ wejscia' = IF slup \/ stopa THEN BezOstatniego(wejscia) ELSE wejscia
+  /\ Otwiera("slup", PowrotTutaj)
   /\ widok' = "3d"
-  /\ skutek' = IF Widoczne(dok, pret', TRUE, FALSE) = "slup" THEN "nic" ELSE "otwarty niewidoczny"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, strona, przedStrona, podjezdza, druk, praca>>
+  /\ skutek' = SkutekOtwarcia("slup")
 
 OtwieraszStopeZTabeli ==
   /\ "stopa" \in Ruchy
-  /\ NaDokumencie
-  /\ Widoczny = "rysunek"
-  /\ widok = "obliczenia"
-  /\ stopa' = TRUE
-  /\ slup' = FALSE
-  /\ skadStopa' = Tu
-  /\ wejscia' = <<Tu>>
+  /\ ZTabeli
+  /\ Otwiera("stopa", PowrotZeStopy)
   /\ widok' = "3d"
-  /\ skutek' = "nic"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, strona, pret, skadPret, skadSlup, przedStrona, podjezdza, druk, praca>>
+  /\ skutek' = SkutekOtwarcia("stopa")
 
 OtwieraszStopeZeSlupa ==
   /\ "stopa" \in Ruchy
   /\ NaDokumencie
   /\ Widoczny = "slup"
-  /\ stopa' = TRUE
-  /\ slup' = FALSE
-  /\ skadStopa' = Zestawienie
-  /\ wejscia' = Dopisz(wejscia, TRUE, Zestawienie)
+  /\ Otwiera("stopa", PowrotZeStopy)
   /\ widok' = "3d"
-  /\ skutek' = "nic"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, strona, pret, skadPret, skadSlup, przedStrona, podjezdza, druk, praca>>
+  /\ skutek' = SkutekOtwarcia("stopa")
 
 WchodziszDoObrony ==
   /\ "obrona" \in Ruchy
@@ -292,140 +295,75 @@ WchodziszDoObrony ==
   /\ dok = "rama"
   /\ strona' = "obrona"
   /\ przedStrona' = Tu
+  /\ OdwolujePodjazd
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, widok, pret, slup, stopa, skadPret, skadSlup, skadStopa, wejscia, podjezdza, druk, praca>>
+  /\ UNCHANGED <<dok, widok, pret, slup, stopa, powrot, wejscie, druk, praca>>
 
 WychodziszZObrony ==
   /\ strona = "obrona"
   /\ kartki = "brak"
   /\ strona' = "dokument"
   /\ widok' = widok
-  /\ przedStrona' = Nigdzie
-  /\ wejscia' = IF Widoczny = "rysunek" THEN <<>> ELSE wejscia
-  /\ skutek' = IF przedStrona = Nigdzie \/ ToSamoMiejsce(przedStrona, [strona |-> "dokument", widok |-> widok', co |-> Widoczny]) THEN "nic" ELSE "strona oddala inne miejsce"
+  /\ przedStrona' = NieWchodzil
+  /\ skutek' = IF przedStrona = NieWchodzil \/ ToSamoMiejsce(przedStrona, Widac(strona', widok', Widoczny)) THEN "nic" ELSE "strona oddala inne miejsce"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, pret, slup, stopa, skadPret, skadSlup, skadStopa, podjezdza, druk, praca>>
+  /\ UNCHANGED <<dok, pret, slup, stopa, powrot, wejscie, podjezdza, druk, praca>>
 
-ZObrony ==
+ZObrony(co, adres) ==
+  /\ dok = "rama"
   /\ strona = "obrona"
   /\ kartki = "brak"
-  /\ strona' = "dokument"
+  /\ Otwiera(co, adres)
   /\ widok' = "obliczenia"
-  /\ przedStrona' = Nigdzie
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, podjezdza, druk, praca>>
+  /\ skutek' = SkutekOtwarcia(co)
 
-ZObronyDoRygla ==
-  /\ ZObrony
-  /\ pret' = TRUE
-  /\ skadPret' = Tu
-  /\ wejscia' = Dopisz(wejscia, pret, Tu)
-  /\ skutek' = IF Widoczne(dok, TRUE, slup, stopa) = "rygiel" THEN "nic" ELSE "otwarty niewidoczny"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<slup, stopa, skadSlup, skadStopa>>
+ZObronyDoRygla == "obrona" \in Ruchy /\ ZObrony("rygiel", PowrotTutaj)
+ZObronyDoSlupa == "obrona" \in Ruchy /\ ZObrony("slup", PowrotTutaj)
+ZObronyDoStopy == "obrona" \in Ruchy /\ ZObrony("stopa", PowrotZeStopy)
 
-ZObronyDoSlupa ==
-  /\ ZObrony
-  /\ slup' = TRUE
-  /\ stopa' = FALSE
-  /\ skadSlup' = Tu
-  /\ skadStopa' = Rysunek3D
-  /\ wejscia' = Dopisz(wejscia, slup \/ stopa, Tu)
-  /\ skutek' = IF Widoczne(dok, pret, TRUE, FALSE) = "slup" THEN "nic" ELSE "otwarty niewidoczny"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<pret, skadPret>>
-
-ZObronyDoStopy ==
-  /\ ZObrony
-  /\ stopa' = TRUE
-  /\ slup' = FALSE
-  /\ skadStopa' = IF slup THEN Zestawienie ELSE Tu
-  /\ wejscia' = Dopisz(wejscia, slup \/ stopa, Tu)
-  /\ skutek' = IF Widoczne(dok, pret, FALSE, TRUE) = "stopa" THEN "nic" ELSE "otwarty niewidoczny"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<pret, skadPret, skadSlup>>
-
-AgentOtwieraRygiel ==
+Agent(co, adres) ==
   /\ "agent" \in Ruchy
-  /\ NaDokumencie
   /\ dok = "rama"
-  /\ ~pret
-  /\ pret' = TRUE
-  /\ skadPret' = Nigdzie
-  /\ wejscia' = Append(wejscia, Tu)
-  /\ skutek' = IF Widoczne(dok, TRUE, slup, stopa) = "rygiel" THEN "nic" ELSE "otwarty niewidoczny"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, slup, stopa, skadSlup, skadStopa, przedStrona, podjezdza, druk, praca>>
-
-AgentOtwieraSlup ==
-  /\ "agent" \in Ruchy
-  /\ NaDokumencie
-  /\ dok = "rama"
-  /\ ~slup
-  /\ slup' = TRUE
-  /\ stopa' = FALSE
-  /\ skadSlup' = skadSlup
-  /\ skadStopa' = Rysunek3D
-  /\ wejscia' = IF Widoczny = "rysunek" THEN <<Tu>> ELSE wejscia
-  /\ skutek' = IF Widoczne(dok, pret, TRUE, FALSE) = "slup" THEN "nic" ELSE "otwarty niewidoczny"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, pret, skadPret, przedStrona, podjezdza, druk, praca>>
-
-AgentOtwieraStope ==
-  /\ "agent" \in Ruchy
-  /\ NaDokumencie
-  /\ dok = "rama"
-  /\ ~stopa
-  /\ stopa' = TRUE
-  /\ slup' = FALSE
-  /\ skadStopa' = IF slup THEN Zestawienie ELSE Tu
-  /\ wejscia' = IF Widoczny = "rysunek" THEN <<Tu>> ELSE IF Widoczny = "slup" THEN Dopisz(wejscia, TRUE, Zestawienie) ELSE wejscia
+  /\ kartki = "brak"
+  /\ Otwiera(co, adres)
   /\ widok' = "3d"
-  /\ skutek' = IF Widoczne(dok, pret, FALSE, TRUE) = "stopa" THEN "nic" ELSE "otwarty niewidoczny"
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, strona, pret, skadPret, skadSlup, przedStrona, podjezdza, druk, praca>>
+  /\ skutek' = SkutekOtwarcia(co)
 
-Wracasz(co, dokad, podSpodem, zle) ==
-  /\ NaDokumencie
-  /\ Widoczny = co
-  /\ strona' = dokad.strona
-  /\ widok' = dokad.widok
-  /\ skutek' = IF Len(wejscia) = 0 \/ ToSamoMiejsce(wejscia[Len(wejscia)], [dokad EXCEPT !.co = podSpodem]) THEN "nic" ELSE zle
-  /\ wejscia' = IF Len(wejscia) = 0 \/ (dokad.strona = "dokument" /\ podSpodem = "rysunek") THEN <<>> ELSE BezOstatniego(wejscia)
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, skadSlup, przedStrona, podjezdza, druk, praca>>
+AgentOtwieraRygiel == dok = "rama" /\ Agent("rygiel", PowrotTutaj)
+AgentOtwieraSlup == dok = "rama" /\ Agent("slup", PowrotTutaj)
+AgentOtwieraStope == ~stopa /\ Agent("stopa", PowrotZeStopy)
 
-WracaszZRygla ==
-  /\ Wracasz("rygiel", RygielOddaje, Widoczne(dok, FALSE, slup, stopa), "rygiel oddal inny widok")
-  /\ pret' = FALSE
-  /\ skadPret' = Nigdzie
+AgentPokazujeOtwartaStope ==
+  /\ "agent" \in Ruchy
+  /\ Widoczny = "stopa"
+  /\ kartki = "brak"
+  /\ strona' = "dokument"
+  /\ przedStrona' = NieWchodzil
+  /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<slup, stopa, skadStopa>>
+  /\ UNCHANGED <<dok, widok, pret, slup, stopa, powrot, wejscie, podjezdza, druk, praca>>
 
-WracaszZeSlupa ==
-  /\ Wracasz("slup", skadSlup, "rysunek", "slup oddal inne miejsce")
-  /\ slup' = FALSE
+Wraca(zle) ==
+  /\ NaAdres
+  /\ skutek' = IF ToSamoMiejsce(wejscie, Widac(strona', widok', Widoczne(dok, pret', slup', stopa'))) THEN "nic" ELSE zle
   /\ wyszlo' = {}
-  /\ UNCHANGED <<pret, stopa, skadPret, skadStopa>>
+  /\ UNCHANGED <<dok, przedStrona, podjezdza, druk, praca>>
 
-WracaszZeStopy ==
-  /\ Wracasz("stopa", skadStopa, "rysunek", "stopa oddala inne miejsce")
-  /\ stopa' = FALSE
-  /\ skadStopa' = Rysunek3D
-  /\ wyszlo' = {}
-  /\ UNCHANGED <<pret, slup, skadPret>>
+WracaszZRygla == NaDokumencie /\ Widoczny = "rygiel" /\ Wraca("rygiel oddal inny widok")
+WracaszZeSlupa == NaDokumencie /\ Widoczny = "slup" /\ Wraca("slup oddal inne miejsce")
+WracaszZeStopy == NaDokumencie /\ Widoczny = "stopa" /\ Wraca("stopa oddala inne miejsce")
 
 OtwieraszKartki ==
   /\ kartki = "brak"
-  /\ ~podjezdza
+  /\ OdwolujePodjazd
   /\ skutek' = "nic"
   /\ IF strona = "nowa" \/ Wydruk = "nic"
      THEN /\ kartki' = "brak"
           /\ wyszlo' = {"zdanie"}
      ELSE /\ kartki' = "ukladaja"
           /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, elementy, wersja, czekaja, budzik, pdf, doZapisania, word, praca>>
+  /\ UNCHANGED <<ekran, otwarte, wersja, czekaja, budzik, pdf, doZapisania, word, praca>>
 
 KlikaszDrukujWNaglowku == "druk" \in Ruchy /\ strona # "nowa" /\ Wydruk # "nic" /\ OtwieraszKartki
 MenuDrukuje == "menu" \in Ruchy /\ OtwieraszKartki
@@ -682,7 +620,8 @@ Next ==
   \/ OtwieraszRygielZRysunku
   \/ KameraDojezdza
   \/ OtwieraszRygielZTabeli
-  \/ OtwieraszSlupZRamy
+  \/ OtwieraszSlupZRysunku
+  \/ OtwieraszSlupZTabeli
   \/ OtwieraszSlupZRygla
   \/ OtwieraszStopeZTabeli
   \/ OtwieraszStopeZeSlupa
@@ -694,6 +633,7 @@ Next ==
   \/ AgentOtwieraRygiel
   \/ AgentOtwieraSlup
   \/ AgentOtwieraStope
+  \/ AgentPokazujeOtwartaStope
   \/ WracaszZRygla
   \/ WracaszZeSlupa
   \/ WracaszZeStopy
@@ -730,7 +670,9 @@ SlupOddajeMiejsce == skutek # "slup oddal inne miejsce"
 StopaOddajeMiejsce == skutek # "stopa oddala inne miejsce"
 StronaOddajeMiejsce == skutek # "strona oddala inne miejsce"
 WidacToCoOtwarto == skutek # "otwarty niewidoczny"
-OtwartyDokumentZostaje == skutek # "dokument podmieniony" /\ (dok # "rama" => ~pret)
+PodjazdNieZabieraEkranu == skutek # "podjazd zabral ekran"
+ZakladkaIstnieje == strona = "dokument" => widok \in Zakladki(Widoczny)
+OtwartyDokumentZostaje == dok # "rama" => ~pret /\ ~slup /\ ~stopa
 Zostala(d) == d \in niezapisane => dok = d \/ d \in odlozone
 BelkaNadSlupemNieGinie == Zostala("belka")
 SlupPodBelkaNieGinie == Zostala("slup")

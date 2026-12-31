@@ -153,10 +153,10 @@ export function slupNaEkranie({ uklad, pret, slup }: Pick<StanUkladu, 'uklad' | 
 }
 export const jestSamymSlupem = ({ prety, elementy }: Pick<Uklad, 'prety' | 'elementy'>): boolean => prety.length === 1 && prety[0]!.id === SAM && elementy?.[0]?.rodzaj === 'slup';
 export const useSlupNaEkranie = (): string | null => useUklad(slupNaEkranie);
-export function pokazSlup(slup: string | null, powrot?: Powrot): void {
+export function pokazSlup(slup: string, powrot?: Powrot): void {
   const stary = zdejmijElement();
   krokiUkladu.zakoncz();
-  useUklad.setState({ slup, powrot: slup === null ? null : (powrot ?? stary) });
+  useUklad.setState({ slup, powrot: powrot ?? stary });
 }
 
 /** Element stopy, która jest na ekranie. Samodzielna stopa to dokument z kawałkiem słupa, a stopa w ramie musi być otwarta. */
@@ -169,10 +169,10 @@ export function stopaNaEkranie({ uklad, pret, slup, stopa }: Pick<StanUkladu, 'u
 export { jestSamaBelkaStalowa } from '@strzemie/edycja/rodzaj-ukladu';
 
 export const jestSamaStopa = ({ prety, obwiednia, elementy }: Pick<Uklad, 'prety' | 'obwiednia' | 'elementy'>): boolean => prety.length === 1 && !obwiednia && elementy?.some((e) => e.rodzaj === 'stopa') === true;
-export function pokazStope(stopa: string | null, powrot?: Powrot): void {
+export function pokazStope(stopa: string, powrot?: Powrot): void {
   const stary = zdejmijElement();
   krokiUkladu.zakoncz();
-  useUklad.setState({ stopa, powrot: stopa === null ? null : (powrot ?? stary) });
+  useUklad.setState({ stopa, powrot: powrot ?? stary });
 }
 
 function zdejmijElement(): Powrot | null {
@@ -262,3 +262,7 @@ export function pokazPodElementem(teraz: DokumentPodElementem, przed: DokumentPo
 useProjekt.subscribe((s, przed) => { if (s.sesja !== przed.sesja && s.okno === null) zamknijUklad(); });
 
 useUklad.subscribe((s, przed) => { if (s.pret && s.uklad && s.sesja === przed.sesja) pokazPodElementem({ dokument: s.uklad, gest: s.gest }, { dokument: przed.uklad, gest: przed.gest }); });
+
+const zniknalZDokumentu = (s: StanUkladu): boolean => (s.slup !== null && slupNaEkranie(s) === null) || (s.stopa !== null && stopaNaEkranie(s) === null);
+
+useUklad.subscribe((s, przed) => { if (s.uklad !== przed.uklad && s.sesja === przed.sesja && zniknalZDokumentu(s)) zamknijElement(); });
