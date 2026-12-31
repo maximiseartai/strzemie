@@ -3,6 +3,7 @@ import {
   aksjator,
   dewiator,
   dlugosc,
+  dwaCzysteScinania,
   gdzieZnikajaLiniowe,
   glowne,
   hipotezaHubera,
@@ -261,4 +262,16 @@ describe('zapis wielomianu', () => {
     expect(miejsceBezOdksztalcen('x1² - 4x1', 'x3', 'x2')).toEqual({ gdzie: 'wiele punktów', ustalone: [{ os: 0, wartosc: 2 }] });
     expect(miejsceBezOdksztalcen('x1³', 'x2²', 'x3')).toEqual({ gdzie: 'równania wyższego stopnia' });
   });
+});
+
+it('dewiator w kierunkach głównych to suma dwóch czystych ścinań', () => {
+  const { miedzy } = losowe(8);
+
+  for (let i = 0; i < 50; i++) {
+    const t = tensor(miedzy(-90, 90), miedzy(-90, 90), miedzy(-90, 90), miedzy(-40, 40), miedzy(-40, 40), miedzy(-40, 40));
+    const osobno = dwaCzysteScinania(t).map(({ osie: [dodatnia, ujemna], tau }) => OSIE.map((os) => (os === dodatnia ? tau : os === ujemna ? -tau : 0)));
+    const srednia = sredniaTensora(t);
+
+    glowne(t).wartosci.forEach((v, os) => expect(osobno[0]![os]! + osobno[1]![os]!).toBeCloseTo(v - srednia, 9));
+  }
 });

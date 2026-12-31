@@ -9,7 +9,7 @@ import { pl } from '../sgn/wspolne.ts';
 import { stanScinania, type StanScinania } from '../sgu/kratownica.ts';
 import { krzywiznaTemperatury, polaWarunkow, WARUNKI_DORAZNE } from '../sgu/pola.ts';
 import { odksztalcenie } from '../sgu/rownowaga.ts';
-import { ID_CIEZARU_WLASNEGO, ID_OSIADANIA } from '../dane/oddzialywania.ts';
+import { ID_CIEZARU_WLASNEGO } from '../dane/oddzialywania.ts';
 import { przypadkiPodstawowe } from '../statyka/belka.ts';
 import { wspolczynnikiStanu, zlozStan } from '../statyka/kombinacje.ts';
 import { katSkrecenia, rozlozSkrecanie } from '../statyka/skrecanie.ts';
@@ -159,7 +159,7 @@ function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true;
   if (najdluzszaCzesc(model) * 1000 < model.geometria.h) return { ok: false, powod: ZA_KROTKA };
 
   const polozone = wspolczynnikiStanu(model, przypadki.wartosc, 'teraz');
-  const odPoczatku = przypadki.wartosc.map((p) => p.idObciazenia === ID_CIEZARU_WLASNEGO || p.idObciazenia === ID_OSIADANIA);
+  const odPoczatku = przypadki.wartosc.map((p) => p.idObciazenia === ID_CIEZARU_WLASNEGO || p.osiadanie === true);
   const { sily: stale, reakcje: reakcjeStale } = zlozStan(przypadki.wartosc, polozone.map((c, i) => (odPoczatku[i] ? c : 0)));
   const { sily: rosnace, reakcje: reakcjeRosnace } = zlozStan(przypadki.wartosc, polozone.map((c, i) => (odPoczatku[i] ? 0 : c)));
   if ([rosnace.M, rosnace.V, rosnace.T].every((t) => t.every((v) => Math.abs(v) < 1e-9))) {

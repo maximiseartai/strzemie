@@ -73,6 +73,14 @@ export function doWyboru(klocki: readonly Klocek[]): { szukana: Szukana; nazwa: 
   ];
 }
 
+export function przyWymiarze(klocki: readonly Klocek[], szukana: Extract<Szukana, { co: 'calosc' | 'wymiar' }>, v: number): Klocek[] | null {
+  if (szukana.co === 'calosc') return powieksz(klocki, v);
+
+  const k = klocki.find((q) => q.id === szukana.id);
+
+  return k ? zmienKsztalt(klocki, k.id, zWymiarem(k.ksztalt, szukana.klucz, v)) : null;
+}
+
 export interface Dobor {
   klocki: Klocek[];
   zdanie: string;

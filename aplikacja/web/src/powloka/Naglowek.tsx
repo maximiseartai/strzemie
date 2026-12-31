@@ -125,7 +125,7 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
             <Menu.GroupLabel className={NAKLADKA.tytul}>Na studiach</Menu.GroupLabel>
-            <PozycjaStrony id="przemieszczenia" /><PozycjaStrony id="tensor" /><PozycjaStrony id="zadania" />
+            <PozycjaStrony id="przemieszczenia" /><PozycjaStrony id="tensor" /><PozycjaStrony id="nacisk" /><PozycjaStrony id="zadania" />
           </Menu.Group>
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
@@ -227,7 +227,7 @@ function PrzelacznikPrawego({ telefon = false }: { telefon?: boolean }) {
   const strop = useNaEkranieStrop();
   const znak = telefon ? (otwarty ? X : Eye) : otwarty ? PrawyPasekOtwarty : PrawyPasekSchowany;
   return (
-    <Dymek tresc={otwarty ? 'Schowaj (])' : strop ? 'Kamera i to, co widać (])' : slup ? 'Kolory, kamera i norma (])' : konstrukcja ? 'Kolory, wykresy i kamera (])' : 'Kolory, kamera, przekrój i norma (])'}>
+    <Dymek tresc={otwarty ? 'Schowaj (])' : strop ? 'Siatka (])' : slup ? 'Kolory, siatka i norma (])' : konstrukcja ? 'Kolory, wykresy i siatka (])' : 'Kolory, kamera, przekrój i norma (])'}>
       <Przycisk id={PRZYCISK_PRAWEGO} wariant="cichy" znak={znak} aria-expanded={otwarty} aria-controls={PRAWY} onClick={otwarty ? zamknijPanel : () => pokazPanel('widok')}>
         <span className={css.przelacznik}>{otwarty ? 'Schowaj' : 'Widok'}</span>
       </Przycisk>

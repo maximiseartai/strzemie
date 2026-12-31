@@ -1,6 +1,5 @@
 /** Jedno zdanie, czy słup wytrzyma, a pod nim dobór prętów. Po kliknięciu w zdanie lista warunków, tak jak w belce. */
 import { useEffect, useState } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { ArrowLeft, ChevronDown, Lightbulb } from 'lucide-react';
 import { czegoNieSprawdza, zakresSlupa, type PropozycjaSlupa, type Sprawdzenie } from '@strzemie/silnik';
 import { dobierzZbrojenieSlupa } from '@strzemie/uklady';
@@ -16,6 +15,7 @@ import { jestSamymSlupem, useUklad, useZeStropu, zmienUklad } from '../stan/ukla
 import { pokazObliczenia } from '../stan/widok.ts';
 import { nazwaPreta, pret } from '../uklad/model.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import { opisPretow, zmienZbrojenie } from './model.ts';
 import { usePowrot, wrocDoRamy } from './otworz.ts';
 import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
@@ -68,10 +68,10 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
   useEffect(() => () => useKrotka.setState({ tekst: null }), []);
   const inna = przekroczony ? DO_ZMIANY.find(([id]) => id.test(przekroczony.id)) : undefined;
   return (
-    <Collapsible.Root open={otwarte} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
-      <h1 className={css.zdanie} data-zle={zle || undefined}><Collapsible.Trigger>{bezLamania(tresc)}<ChevronDown size={20} aria-label="Pokaż warunki" /></Collapsible.Trigger></h1>
+    <Zwijane.Calosc open={otwarte} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
+      <h1 className={css.zdanie} data-zle={zle || undefined}><Zwijane.Naglowek>{bezLamania(tresc)}<ChevronDown size={20} aria-label="Pokaż warunki" /></Zwijane.Naglowek></h1>
       <p role="status" className="tylko-czytnik">{ogloszone}</p>
-      <div className={css.krok} data-krok="">
+      <div className={css.krok} data-krok="" data-miejsce="slup">
         {przekroczony ? <p><Tekst>{powod(przekroczony)}</Tekst></p> : null}
         <Przyciski>
           {inna ? <Przycisk znak={ZNAK_GRUPY[inna[1] === 'ksztalt' ? 'przekroj' : 'zbrojenie']} wariant="glowny" onClick={() => otworzGrupe(inna[1])}>{inna[2]}</Przycisk> : null}
@@ -80,8 +80,8 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
         <Dobor idPreta={idPreta} />
       </div>
       <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? 'Pręty są przykładowe. ' : ''}{czegoNieSprawdza(zakresSlupa(w.e.odpornosc !== undefined))}</p>
-      <Collapsible.Panel className={css.warunki}><Warunki sprawdzenia={sprawdzenia} zapas={w.zapas.mnoznik} /></Collapsible.Panel>
-    </Collapsible.Root>
+      <Zwijane.Tresc><Warunki sprawdzenia={sprawdzenia} zapas={w.zapas.mnoznik} /></Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 /** „15-krotny” nie dzieli się na dwa wiersze. */

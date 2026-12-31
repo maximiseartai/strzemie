@@ -223,6 +223,10 @@ export type Relacja = { grupa: string } | { dowolnie: true };
 
 export const JEDEN_NARAZ: Readonly<Record<Klimatyczne, Relacja>> = { snieg: { grupa: 'snieg' }, sniegGory: { grupa: 'snieg' }, wiatr: { grupa: 'wiatr' } };
 
+const WYKLUCZA_SIE_SAMA = 'temperatura' satisfies IdOddzialywania;
+
+export const relacjaNaStart = (d: IdOddzialywania): Relacja => (jestKlimatyczne(d) ? JEDEN_NARAZ[d] : d === WYKLUCZA_SIE_SAMA ? { grupa: d } : { dowolnie: true });
+
 export const relacjaPrzypadku = (p: PrzypadekUkladu): Relacja => (p.grupa === undefined ? { dowolnie: true } : { grupa: p.grupa });
 
 type BezRelacji = Omit<PrzypadekUkladu, 'grupa' | 'dowolnie' | 'dzialanie' | 'zKlimatu'>;

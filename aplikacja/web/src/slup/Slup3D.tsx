@@ -15,12 +15,16 @@ import { pokazPanel } from '../stan/widok.ts';
 import { obrazJedzie, patrzZ, podlaczObraz, reka, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
 import { katyKamery, KIERUNKI_KAMERY, naPlaszczyznie, osieKamery, rzut, type Kamera, type Px } from '../kamera/rzut.ts';
 import type { Punkt } from '../uklad/model.ts';
+import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
+import { zakresWokol } from '../siatka/linie.ts';
+import { Siatka } from '../siatka/Siatka.tsx';
 import { Przycisk } from '../ui/index.tsx';
 import { utworzBryle, type BrylaSlupa } from './bryla.ts';
 import { ogladanySlup, opis, punkt, SILA } from './kadr.ts';
 import { mozliwe, zmienSily } from './model.ts';
 import { zRamy } from './otworz.ts';
-import { useRozmiar } from './rozmiar.ts';
+import { patrz } from './patrz.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import { otworzGrupe, ustawStan, useStanSlupa } from './stan.ts';
 import type { PoliczonySlup } from './wynik.ts';
 import type { WynikZestawu } from '@strzemie/silnik';
@@ -37,12 +41,15 @@ interface Props {
 
 type Gest = { co: 'obraz' } | { co: 'sila'; koniec: 'gora' | 'dol'; start: Punkt; chwyt: Punkt | null; klucz: string };
 
+const LEGENDA = 48;
+
 export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
-  const [podlacz, { szer, wys }, ref] = useRozmiar<HTMLDivElement>();
+  const [podlacz, { szer, wys }, ref] = useRozmiar();
   const plotno = useRef<HTMLCanvasElement>(null);
   const bryla = useRef<BrylaSlupa | null>(null);
   const k = useKamera();
   const kolory = useStanSlupa((s) => s.kolory);
+  const widok = useStanSlupa((s) => s.widok);
   const z = proba?.z ?? w.s.wynik.zestawy[nr]!;
   const mnoznik = proba?.k ?? 1;
   const o = useMemo(() => opis(w, z, nr, mnoznik, kolory, sam), [w, z, nr, mnoznik, kolory, sam]);
@@ -90,6 +97,7 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
   const ex = wiersz(o.osie, 0);
   const glowica: Punkt = { x: o.dol[0] + ex[0] * o.L, y: o.dol[1] + ex[1] * o.L, z: o.dol[2] + ex[2] * o.L };
   const srodek = szer > 0 ? { gora: E(glowica), dol: E(punkt(o.dol)) } : null;
+  const zakres = useMemo(() => zakresWokol([punkt(o.dol), glowica], 0.75), [wymiary]);
   const calosc = szer === 0 || !k.czesc;
 
   const gdzie = (e: { clientX: number; clientY: number }): Px => { const r = ref.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -193,8 +201,10 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
       onPointerDown={odRazu(nacisnij)} onPointerMove={odRazu(rusz)} onPointerUp={odRazu(pusc)} onPointerCancel={odRazu(pusc)} onContextMenu={(e) => e.preventDefault()}
       onDoubleClick={wrocDoCalosci}
     >
+      <Siatka k={k} okno={{ szer, wys, lewo: 0, prawo: 0, dol: 0 }} zakres={zakres} poczatek={punkt(o.dol)} podloga={o.dol[1]} telefon={telefon} />
       <canvas ref={plotno} className={css.plotno} />
       {srodek && o.mimosrody ? <Sily k={k} mimosrody={o.mimosrody} wychylenie={punkt(o.przesuniecie.slice(-3))} srodek={srodek} z={z} wolno={wolno} szer={szer} waski={telefon} wGore={o.naGorze === 'blok' ? 0.3 * k.s * Math.cos(k.el) : 0} onKlawisz={strzalkami} /> : null}
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} telefon={telefon} lewo={0} dol={telefon ? 0 : LEGENDA} />
       {calosc ? null : <div className={css.calosc}><Przycisk znak={Maximize} onClick={wrocDoCalosci}>Cały słup</Przycisk></div>}
       {kolory && szer >= 300 ? <div className={css.legenda}><Legenda nazwa="Wytężenie" skala={{ tytul: 'Wytężenie', wielkosc: 'procent', dol: 0, gora: 100, kolory: RAMPA, slowoDol: null, slowoGora: null, ponad: 'przekroczone' }} znacznik={null} przekracza={z.wytezenie > 1} onKlik={() => pokazPanel('widok')} /></div> : null}
     </div>

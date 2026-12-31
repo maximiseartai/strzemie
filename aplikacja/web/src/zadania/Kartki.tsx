@@ -1,5 +1,5 @@
 /** Podgląd i druk: kartka z danymi dla każdego numeru, a osobno klucz. */
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 import { wielkosciZadania, type Wariant, type Zadanie } from '@strzemie/zadania';
@@ -11,6 +11,7 @@ import { Przycisk, Segmenty } from '../ui/index.tsx';
 import { TabelaKlucza } from './Klucz.tsx';
 import { symbolWielkosci } from './opis.ts';
 import { BelkaZDanymi } from './Rozwiazywanie.tsx';
+import { useRozmiarTresci } from '../ui/rozmiar.ts';
 import css from './kartki.module.css';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 
@@ -36,19 +37,11 @@ export function Kartki(props: Props) {
   );
 }
 
+const PRZED_POMIAREM = { szer: 1200, wys: 0 };
+
 function Zawartosc({ zadanie, warianty, dlaStudenta = false }: Props) {
   const [co, ustawCo] = useState<Co>('kartki');
-  const stol = useRef<HTMLDivElement>(null);
-  const [miejsce, ustawMiejsce] = useState(1200);
-  useLayoutEffect(() => {
-    const el = stol.current!;
-    const obserwator = new ResizeObserver(() => {
-      const styl = getComputedStyle(el);
-      ustawMiejsce(el.clientWidth - parseFloat(styl.paddingLeft) - parseFloat(styl.paddingRight));
-    });
-    obserwator.observe(el);
-    return () => obserwator.disconnect();
-  }, []);
+  const [stol, { szer: miejsce }] = useRozmiarTresci(PRZED_POMIAREM);
   return (
     <>
       <header className={css.pasek}>

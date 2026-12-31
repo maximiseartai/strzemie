@@ -1,3 +1,4 @@
+import { ile } from './lista.ts';
 import { kartki } from './papier.ts';
 import { pl, policz, procent, sprawdzenie, STARTOWA } from './silnik.ts';
 import { doDruku, expect, test } from './zaplecze.ts';
@@ -19,6 +20,7 @@ test('podsumowanie notki mieści się na jednej kartce i ma liczby silnika, a pe
   await page.getByRole('radio', { name: 'Pełny tok obliczeń' }).check();
   await page.keyboard.press('Escape');
   await expect(strony).not.toHaveCount(1);
-  await expect(strony.last()).toContainText(`Strona ${await strony.count()} z ${await strony.count()}`);
-  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await strony.count() }, () => A4));
+  const ileKartek = await ile(strony);
+  await expect(strony.last()).toContainText(`Strona ${ileKartek} z ${ileKartek}`);
+  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: ileKartek }, () => A4));
 });

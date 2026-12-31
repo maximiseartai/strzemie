@@ -1,6 +1,5 @@
 /** Obliczenia słupa: warunki z pełnym rachunkiem, a pod nimi cały przebieg w kolejności z zajęć. Wygląda tak jak obliczenia belki. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { BookOpen, ChevronDown, GraduationCap, ListChecks } from 'lucide-react';
 import type { Krok, Sprawdzenie, WynikZestawu } from '@strzemie/silnik';
 import { drugiRzad, krokiSlupaUkladu, rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej, wyboczenie, type Rozdzial } from '@strzemie/uklady';
@@ -13,6 +12,7 @@ import { relacja, zapiszPare } from '../obliczenia/zapis.ts';
 import { nazwaOceny } from '../powloka/werdykt.ts';
 import { pokazPanel, useWidok } from '../stan/widok.ts';
 import { Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import { skrotZestawu } from './slowa.ts';
 import { ustawStan } from './stan.ts';
 import { useSlup, type PropsWidoku } from './useSlup.ts';
@@ -101,9 +101,9 @@ function Warunek({ w, s, otwarty, nauka, onNauka }: { w: PoliczonySlup; s: Spraw
   const para = zapiszPare(s.wartosc, s.granica, s.jednostka);
   const zle = s.status === 'przekroczone';
   return (
-    <Collapsible.Root className={css.pozycja} data-status={s.status} data-sprawdzenie={s.id} open={jest} onOpenChange={ustaw}>
+    <Zwijane.Calosc className={css.pozycja} data-status={s.status} data-sprawdzenie={s.id} open={jest} onOpenChange={ustaw}>
       <h4>
-        <Collapsible.Trigger className={css.naglowek}>
+        <Zwijane.Naglowek className={css.naglowek}>
           <span className={css.nazwa}>{s.nazwa}</span>
           {zle ? <span className={css.opis}><Tekst>{s.opis}</Tekst> <span className={css.punkt}>{s.punkt}</span></span> : null}
           <span className={css.porownanie}>{para.wartosc} <i>{relacja(s.wartosc, s.granica, s.warunek)}</i> {para.granica}</span>
@@ -112,10 +112,10 @@ function Warunek({ w, s, otwarty, nauka, onNauka }: { w: PoliczonySlup; s: Spraw
             <span className={css.miernik}><span style={{ transform: `scaleX(${Number.isFinite(s.wytezenie) ? Math.min(Math.max(s.wytezenie, 0), 1) : 0})` }} /></span>
           </span>
           <ChevronDown size={16} className={css.strzalka} aria-hidden />
-        </Collapsible.Trigger>
+        </Zwijane.Naglowek>
       </h4>
-      <Collapsible.Panel className={css.rozwiniecie}>{jest ? <Rachunek w={w} s={s} zOpisem={!zle} nauka={nauka} onNauka={onNauka} /> : null}</Collapsible.Panel>
-    </Collapsible.Root>
+      <Zwijane.Tresc className={css.rozwiniecie}>{jest ? <Rachunek w={w} s={s} zOpisem={!zle} nauka={nauka} onNauka={onNauka} /> : null}</Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 

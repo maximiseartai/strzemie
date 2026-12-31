@@ -1,6 +1,7 @@
 /** Słup od karty na starcie: zadanie z zajęć, ciąganie siły, punktu i prętów, zapis i link, słup z ramy i słup pod belką. */
 import type { Locator, Page } from '@playwright/test';
 import type { ElementSlup, Uklad } from '@strzemie/uklady';
+import { ile, jestObok } from './lista.ts';
 import { bezUwag } from './axe.ts';
 import { rysunek } from './rysownik.ts';
 import { expect, menuBelki, odpowiedz, otworzGrupe, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
@@ -10,7 +11,7 @@ test.use({ pierwszyRaz: true });
 const krzywa = (page: Page): Locator => page.getByRole('group', { name: /^Krzywa nośności/ });
 const grupa = async (page: Page, nazwa: string): Promise<void> => {
   const wiersz = page.getByRole('region', { name: 'Dane słupa' }).getByRole('button', { name: new RegExp(`^${nazwa}( |$)`) }).and(page.locator('[aria-keyshortcuts]'));
-  if ((await wiersz.count()) === 0) await page.locator('[aria-keyshortcuts][aria-expanded="true"]').click();
+  if (!(await jestObok(page.getByRole('region', { name: 'Dane słupa' }), wiersz))) await page.locator('[aria-keyshortcuts][aria-expanded="true"]').click();
   if ((await wiersz.getAttribute('aria-expanded')) !== 'true') await wiersz.click();
 };
 const pole = (page: Page, nazwa: string): Locator => page.getByRole('region', { name: 'Dane słupa' }).getByRole('textbox', { name: nazwa });
@@ -100,7 +101,7 @@ test('siła, punkt na krzywej i pręt idą za ręką, a każde pociągnięcie to
   await expect(prety(page)).toHaveCount(8);
   const zNaroza = prety(page).first();
   await przeciagnij(page, zNaroza, -90, 0);
-  await expect.poll(() => prety(page).count()).toBeGreaterThan(8);
+  expect(await ile(prety(page), 9)).toBeGreaterThan(8);
   await expect(krzywa(page)).not.toHaveAttribute('aria-label', start!);
   await cofnij();
   await expect(prety(page)).toHaveCount(8);

@@ -109,7 +109,7 @@ const NAJWIEKSZE_NA_WYKRESIE = 10;
 const KONIEC_OSI = 1.15;
 
 export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number }) {
-  const [ramka, szer] = useSzerokosc(900);
+  const [podlacz, szer, ramka] = useSzerokosc(900);
   const [trzymany, ustawTrzymany] = useState(false);
   const okno = useId();
 
@@ -150,7 +150,7 @@ export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number
   return (
     <figure className={css.rezonans}>
       <figcaption><b>Ile razy większe wychylenie</b> <span>od tej samej małej siły z boku</span></figcaption>
-      <div ref={ramka}>
+      <div ref={podlacz}>
         <svg width={szer} height={WYSOKOSC} role="group" aria-label="Wychylenie zależnie od obciążenia">
           <rect className={css.strefa} pointerEvents="none" x={x(1)} width={x(KONIEC_OSI) - x(1)} y={GORA} height={WYSOKOSC - DOL - GORA} />
           <path className={css.graniczna} pointerEvents="none" d={lamana([[x(1), GORA], [x(1), WYSOKOSC - DOL]])} />

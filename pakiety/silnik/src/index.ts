@@ -29,6 +29,8 @@ export { silyWMiejscu, stacjaPrzy, type Miejsce } from './przekroj/w-miejscu.ts'
 
 export * from './przekroj/rdzen.ts';
 
+export { stanBezRozciagania, type StanBezRozciagania } from './przekroj/bez-rozciagania.ts';
+
 export { charakterystyki, sladPrzekroju, type Charakterystyki } from './przekroj/charakterystyki.ts';
 
 export {
@@ -51,9 +53,16 @@ export { krokiRdzenia, osieGlowne, sladKlockow, type KrokRdzenia, type OsieGlown
 
 export { krokiPunktuKlockow } from './przekroj/punkt-klockow-kroki.ts';
 
+export { najwiekszeCienkoscienneMPa, wSciancePodMomentemMPa, wzorCienkoscienny, type ScianaOtwarta, type ScianaZamknieta, type WzorCienkoscienny } from './przekroj/cienkoscienne.ts';
+
 export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klockow.ts';
 
 export { krokiWyboczenia, naprezenieKrytyczne, smukloscGraniczna, wyboczenieKlockow, type PretSciskany, type Wyboczenie } from './przekroj/wyboczenie-klockow.ts';
+
+export {
+  krokiPytania, mierzonaWielkosc, odwrocWyboczenie, plaszczyznaPytania,
+  type PlaszczyznaPytania, type PretPytania, type WarunekWyboczenia, type ZnalezioneWyboczenie,
+} from './przekroj/pytanie-wyboczenia.ts';
 
 export { naprezenieHubera, naprezenieTreski, odksztalcenia, type Odksztalcenia } from './przekroj/wytezenie.ts';
 

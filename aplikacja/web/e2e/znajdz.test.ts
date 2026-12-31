@@ -1,4 +1,5 @@
 import { analizuj, type Projekt } from '@strzemie/silnik';
+import { teksty } from './lista.ts';
 import { STARTOWA, wytrzyma } from './silnik.ts';
 import { expect, odpowiedz, otworzGrupe, przeciagnij, test, wpisz, zapisana, zMenu } from './zaplecze.ts';
 import type { Page } from '@playwright/test';
@@ -6,7 +7,7 @@ import type { Page } from '@playwright/test';
 const pole = (page: Page, nazwa: RegExp) => page.getByRole('main').getByRole('textbox', { name: nazwa });
 const najlepsze = (page: Page) => page.getByRole('region', { name: 'Najlepsze belki' }).getByRole('button');
 const granica = (page: Page) => page.getByRole('slider', { name: 'Nie wyższa niż' });
-const wymiary = async (page: Page) => (await najlepsze(page).allTextContents()).map((t) => /(\d+)\s×\s(\d+)/.exec(t)!.slice(1).map(Number) as [number, number]);
+const wymiary = async (page: Page) => (await teksty(najlepsze(page))).map((t) => /(\d+)\s×\s(\d+)/.exec(t)!.slice(1).map(Number) as [number, number]);
 /** „Wystarcza 2 304 769” jako liczba. */
 const wystarcza = async (page: Page) => Number((await page.getByText(/^Wystarcza/).textContent())!.replaceAll(/\D/g, ''));
 
@@ -79,7 +80,7 @@ test('ograniczenia przycinają chmurę bez nowego przeglądu, a lista się do ni
   await page.getByRole('combobox', { name: 'Beton' }).click();
   await page.getByRole('option', { name: 'C30/37' }).click();
   await expect(najlepsze(page).filter({ hasNotText: 'C30/37' })).toHaveCount(0);
-  expect(await najlepsze(page).count()).toBeGreaterThan(0);
+  await expect(najlepsze(page).first()).toBeVisible();
 
   await wpisz(pole(page, /^Nie wyższa niż/), '250');
   await expect(odpowiedz(page)).toHaveText('Żadna belka nie wystarcza');

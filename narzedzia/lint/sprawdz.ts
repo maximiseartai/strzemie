@@ -6,11 +6,11 @@ import { sprawdzOdstepy } from './odstepy.ts';
 import { BLAD_OXLINTA, sprawdzOxlintem } from './oxlint.ts';
 import { plikiRepo } from './pliki.ts';
 import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
-import { DYREKTYWA, GEST_POZA_WSPOLNYM, jestDlaOxlinta, NIECZYTELNY, NIEZNANY, sprawdzReszte, WIEDZA, type Uwaga } from './reszta.ts';
+import { DYREKTYWA, GEST_POZA_WSPOLNYM, jestDlaOxlinta, NIECZYTELNY, NIEZNANY, sprawdzReszte, UKLAD_W_RUCHU, WIEDZA, type Uwaga } from './reszta.ts';
 import { wiedzaWRepo } from './wiedza.ts';
 import { DRUGI_RACHUNEK, pozaWlascicielem } from './wlasciciele.ts';
 
-const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, WIEDZA, DRUGI_RACHUNEK, GRANICA_MATERIALOW];
+const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK, GRANICA_MATERIALOW];
 
 const NAJWYZEJ_WIERSZY = 8;
 

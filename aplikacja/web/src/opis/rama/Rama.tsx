@@ -6,7 +6,8 @@ import { NazwaUkladu } from '../../klimat/NazwaUkladu.tsx';
 import notka from '../../notka/notka.module.css';
 import { Kawalki, type Sekcja } from '../../notka/Strony.tsx';
 import { jestKratownica, nazwaPreta, rola } from '../../uklad/model.ts';
-import { grupaPochodzenia, jestPusty, relacje, schematy, type Schemat } from '../../uklad/schematy.ts';
+import { NAZWA_SCHEMATU_OSIADAN } from '../../uklad/osiadanie.ts';
+import { grupaPochodzenia, jestPusty, relacje, schematy, type RelacjaPochodzenia, type Schemat } from '../../uklad/schematy.ts';
 import { bezZer } from '../../uklad/rozmieszczenie.ts';
 import { silyPreta } from '../../uklad/wykres.ts';
 import { jestObliczona, naRysunku, widziany, type Obliczona, type Wielkosc } from '../../uklad/wynik.ts';
@@ -92,7 +93,7 @@ function RysunekSchematu({ u, w, s, szerokosc, pelne: wPelnych, zSilami }: { u: 
   );
 }
 
-const JAK_RAZEM = { stale: 'wszystkie naraz, zawsze', jeden: 'najwyżej jeden naraz, zawsze w całości', dowolnie: 'każdy zestaw, który szkodzi' } as const;
+const JAK_RAZEM: Record<RelacjaPochodzenia['jak'], string> = { zawsze: 'wszystkie naraz, zawsze', gdySzkodzi: 'tylko wtedy, gdy szkodzi', jedenNaraz: 'najwyżej jeden naraz, zawsze w całości', dowolnie: 'każdy zestaw, który szkodzi' };
 
 function wspolczynniki(u: Uklad): WierszListy[] {
   const p = parametryWRamie(u);
@@ -116,11 +117,11 @@ function TabelaRelacji({ u }: { u: Uklad }) {
           {relacje(u).map((r) => {
             const { nazwa, psi, gamma } = TABELA_ODDZIALYWAN[r.dzialanie];
             const grupa = grupaPochodzenia(r.dzialanie);
-            const g = grupa === 'stale' ? `${zapis(gammaGsup, 2)} albo ${zapis(gammaGinf, 2)}` : zapis(grupa === 'wyjatkowe' ? gamma.niekorzystne : gammaQ, 2);
+            const g = r.jak === 'gdySzkodzi' ? zapis(gammaGsup, 2) : grupa === 'stale' ? `${zapis(gammaGsup, 2)} albo ${zapis(gammaGinf, 2)}` : zapis(grupa === 'wyjatkowe' ? gamma.niekorzystne : gammaQ, 2);
 
             return (
-              <tr key={r.dzialanie}>
-                <th scope="row">{nazwa}</th><td className={notka.doLewej}>{wymien(r.symbole)}</td><td className={notka.doLewej}>{JAK_RAZEM[grupa === 'stale' ? 'stale' : r.jedenNaraz ? 'jeden' : 'dowolnie']}</td><td>{g}</td>
+              <tr key={r.symbole[0]}>
+                <th scope="row">{r.jak === 'gdySzkodzi' ? NAZWA_SCHEMATU_OSIADAN : nazwa}</th><td className={notka.doLewej}>{wymien(r.symbole)}</td><td className={notka.doLewej}>{JAK_RAZEM[r.jak]}</td><td>{g}</td>
                 {psi ? [psi.psi0, psi.psi1, psi.psi2].map((v, i) => <td key={i}>{zapis(v, 1)}</td>) : <td colSpan={3}>–</td>}
               </tr>
             );

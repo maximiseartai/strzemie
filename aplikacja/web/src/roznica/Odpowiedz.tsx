@@ -1,11 +1,11 @@
 /** Skąd różnica: jedno zdanie na górze, a pod liczbami powody do włączenia i to, o co jeszcze zapytać. */
 import { useEffect, useState } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { List, Plus } from 'lucide-react';
 import { POWODY, type CudzaLiczba, type Dopasowanie, type Rachunek, type Rozpoznanie } from '@strzemie/silnik';
 import { useWidok } from '../stan/widok.ts';
 import { Dodaj, KRESKA, Przycisk } from '../ui/index.tsx';
 import type { Znak } from '../ui/znaki.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import type { PowodZListy } from './licz.ts';
 import { dodajWiersz } from './Pytanie.tsx';
 import { kluczPowodu, konkrety, mozliwe, nazwaPowodow, nazwaPytania, tytul, wyjasnienie, zapisWyniku, zapisZmiany, ZNAK_POWODU } from './slowa.ts';
@@ -111,9 +111,9 @@ function Wszystkie({ powody, otwarte }: { powody: readonly PowodZListy[]; otwart
   const wlaczony = useRoznica((s) => s.wlaczony);
   const [chce, ustaw] = useState<boolean | null>(null);
   return (
-    <Collapsible.Root open={chce ?? otwarte} onOpenChange={ustaw}>
-      <Collapsible.Trigger render={<Przycisk znak={List} rozwija>Co zmienia każdy powód</Przycisk>} />
-      <Collapsible.Panel className={css.panel}>
+    <Zwijane.Calosc open={chce ?? otwarte} onOpenChange={ustaw}>
+      <Zwijane.Naglowek render={<Przycisk znak={List} rozwija>Co zmienia każdy powód</Przycisk>} />
+      <Zwijane.Tresc className={css.panel}>
         <ul className={css.powody} aria-label="Wszystkie powody">
           {powody.map((p) => (
             <li key={p.nazwa}>
@@ -124,8 +124,8 @@ function Wszystkie({ powody, otwarte }: { powody: readonly PowodZListy[]; otwart
             </li>
           ))}
         </ul>
-      </Collapsible.Panel>
-    </Collapsible.Root>
+      </Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 

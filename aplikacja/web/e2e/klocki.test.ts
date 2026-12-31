@@ -214,8 +214,8 @@ test('pręt ściskany: dwie płaszczyzny, Euler albo Tetmajer-Jasiński i droga 
   await page.getByRole('button', { name: 'Ściskanie i wyboczenie' }).click();
   const karta = page.getByRole('region', { name: 'Ściskanie osiowe' });
   // Teownik z dwóch prostokątów 20 na 60: I_z = 40 cm⁴, A = 24 cm², więc i_z = 1,291 cm i λ_z = 300 / 1,291.
-  await expect(karta.getByRole('heading')).toHaveText(/^Wyboczy się wokół osi z przy sile 92,12\skN$/);
-  await expect(karta.getByRole('listitem')).toHaveCount(7);
+  await expect(karta.getByRole('heading', { level: 2 })).toHaveText(/^Wyboczy się wokół osi z przy sile 92,12\skN$/);
+  await expect(karta.getByRole('list').first().getByRole('listitem')).toHaveCount(7);
   await expect(karta).toContainText('Naprężenie krytyczne, Euler');
   await expect(karta.getByRole('textbox', { name: 'Granica proporcjonalności, MPa' })).toHaveValue('200');
   await bezUwag(page, 'Ściskanie osiowe', { tylko: 'section[aria-label="Ściskanie osiowe"]', takzeLekkie: true });
@@ -225,14 +225,14 @@ test('pręt ściskany: dwie płaszczyzny, Euler albo Tetmajer-Jasiński i droga 
   // Utwierdzenie w słabszej płaszczyźnie przenosi wyboczenie do drugiej.
   await karta.getByRole('combobox', { name: 'Końce, wokół osi z' }).click();
   await page.getByRole('option', { name: 'Dwa utwierdzenia, μ = 0,5' }).click();
-  await expect(karta.getByRole('heading')).toHaveText(/wokół osi y/);
+  await expect(karta.getByRole('heading', { level: 2 })).toHaveText(/wokół osi y/);
   // Lista, która się zamyka, zasłania jeszcze przez chwilę następną.
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await karta.getByRole('combobox', { name: 'Końce, wokół osi y' }).click();
   await page.getByRole('option', { name: 'Inna μ' }).click();
   await karta.getByRole('textbox', { name: /^μ wokół osi y/ }).fill('0,2');
   await page.keyboard.press('Enter');
-  await expect(karta.getByRole('heading')).toHaveText(/wokół osi z/);
+  await expect(karta.getByRole('heading', { level: 2 })).toHaveText(/wokół osi z/);
 });
 
 test('zginanie ze skręcaniem: osiem punktów prostokąta, dwie części τ i wzory dla wybranego punktu', async ({ page }) => {
@@ -261,4 +261,69 @@ test('zginanie ze skręcaniem: osiem punktów prostokąta, dwie części τ i wz
   await expect(page.getByRole('heading', { name: 'Punkt D z bliska' })).toBeVisible();
   await expect(page.getByText('Wskaźnik na skręcanie')).toBeVisible();
   await expect(page.getByText('106,2')).not.toHaveCount(0);
+});
+
+test('przekrój, który przenosi tylko ściskanie: siła poza rdzeniem odrywa jego część', async ({ page }) => {
+  await otworz(page);
+  await patrz(page, 'Rdzeń');
+  const mimosrod = page.getByRole('textbox', { name: 'Mimośród w górę, mm' });
+  await mimosrod.fill('-40');
+  await expect(page.getByText('Część przekroju jest rozciągana.')).toBeVisible();
+  await page.getByRole('button', { name: 'Tylko ściskanie' }).click();
+  await expect(page.getByText(/^Dociska [\d,]+% przekroju, reszta się odrywa\./)).toBeVisible();
+  await mimosrod.fill('900');
+  await expect(page.getByText('Siła wychodzi poza przekrój, więc nic jej nie zrównoważy.')).toBeVisible();
+});
+
+test('wyboczenie z pytaniem odwrotnym: skala przekroju, długość i momenty z treści zadania', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Ściskanie i wyboczenie' }).click();
+  const karta = page.getByRole('region', { name: 'Ściskanie osiowe' });
+  const pytanie = karta.getByRole('region', { name: 'Pytanie odwrotne' });
+
+  await pytanie.getByRole('combobox', { name: 'Czego szukam' }).click();
+  await page.getByRole('option', { name: 'Wszystkie wymiary naraz' }).click();
+  await expect(pytanie.getByRole('status')).toContainText('Wszystkie wymiary naraz: 1,189 razy tyle');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+
+  await karta.getByRole('button', { name: 'Pole i momenty z treści zadania' }).click();
+
+  for (const [nazwa, wartosc] of [['Pole A, cm²', '8'], ['Moment I wokół osi y, cm⁴', '30'], ['Moment I wokół osi z, cm⁴', '12']] as const) {
+    await karta.getByRole('textbox', { name: nazwa }).fill(wartosc);
+    await page.keyboard.press('Enter');
+  }
+
+  const sila = (Math.PI ** 2 * 210 * 12) / 100 / 3 ** 2;
+  await expect(karta.getByRole('heading', { level: 2 })).toContainText(`${sila.toFixed(2).replace('.', ',')}`);
+
+  await expect(pytanie.getByRole('combobox', { name: 'Czego szukam' })).toHaveText('Długość L');
+  await expect(pytanie.getByRole('status')).toContainText(`Długość L: ${(3 / Math.SQRT2).toFixed(3).replace('.', ',')}`);
+  await pytanie.getByRole('button', { name: /^Ustaw 2,12/ }).click();
+  await expect(karta.getByRole('textbox', { name: 'Długość L, m' })).toHaveValue('2,12');
+});
+
+test('skręcana skrzynka: obok dokładnych naprężeń stoi wzór Bredta z zajęć', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Wyczyść' }).click();
+  await kafelek(page, 'Prostokąt').click();
+
+  for (const [nazwa, wartosc] of [['Szerokość, mm', '100'], ['Wysokość, mm', '160']] as const) {
+    await page.getByRole('textbox', { name: nazwa }).fill(wartosc);
+    await page.keyboard.press('Enter');
+  }
+
+  await page.getByRole('button', { name: 'Odejmij', exact: true }).click();
+  await kafelek(page, 'Prostokąt').click();
+
+  for (const [nazwa, wartosc] of [['Szerokość, mm', '88'], ['Wysokość, mm', '144'], ['Od lewej, mm', '6'], ['Od dołu, mm', '8']] as const) {
+    await page.getByRole('textbox', { name: nazwa }).fill(wartosc);
+    await page.keyboard.press('Enter');
+  }
+
+  await patrz(page, 'Naprężenia');
+  await page.getByRole('button', { name: 'Wzdłuż, w bok i skręcanie' }).click();
+  await page.getByRole('textbox', { name: 'Moment skręcający, kNm' }).fill('4');
+
+  const najcienszaScianka = 4e6 / (2 * 94 * 152 * 6);
+  await expect(page.getByRole('region', { name: 'Skręcanie ze wzoru dla cienkich ścianek' })).toContainText(`tak jak na zajęciach: ${najcienszaScianka.toFixed(2).replace('.', ',')} MPa`);
 });

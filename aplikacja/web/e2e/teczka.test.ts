@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { stropHali, zTeczka, type Teczka } from '@strzemie/strop';
 import { wroclaw } from '../../../pakiety/strop/testy/pomoc.ts';
+import { odczytaj } from './lista.ts';
 import { expect, KLATKA, odpowiedz, otworzWidok, przeciagnij, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
@@ -11,7 +12,7 @@ const rysunek = (page: Page) => page.getByRole('group', { name: /^(Rzut stropu|S
 const widok = (page: Page, nazwa: string) => page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: nazwa, exact: true });
 const wiersz = (page: Page, nazwa: string) => page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: new RegExp(`^${nazwa} ?(×|[+\u2212\\d]|policzony|nieaktualny|dobierz)`) });
 /** Liczby na stykach drogi siły, od góry stropu. */
-const naStykach = (page: Page): Promise<string[]> => rysunek(page).locator('[data-styk]').evaluateAll((l) => l.map((g) => [...g.querySelectorAll('text')].map((t) => t.textContent).join(' | ').replace(/\s/g, ' ')));
+const naStykach = (page: Page): Promise<string[]> => odczytaj(rysunek(page).locator('[data-styk]'), (l) => l.map((g) => [...g.querySelectorAll('text')].map((t) => t.textContent).join(' | ').replace(/\s/g, ' ')));
 const zapisany = async (page: Page, serwer: Serwer): Promise<Teczka> => {
   await expect(page.getByText('Zapisano', { exact: true })).toBeAttached();
   return zTeczka.parse(await serwer.projekt());
@@ -42,13 +43,13 @@ async function drogaSily(page: Page): Promise<void> {
 }
 /** Rusza wskaźnikiem w pętli i mierzy, ile trwa jeden ruch razem z narysowaniem zmiany. */
 const ruchy = (page: Page, od: readonly [number, number], krok: readonly [number, number]) => rysunek(page).evaluate((el, [[x, y], [dx, dy]]) => {
-  let [poprzedni, zmiany] = [el.querySelector('svg')!.innerHTML, 0];
+  let [poprzedni, zmiany] = [el.querySelector('svg:not([data-siatka])')!.innerHTML, 0];
   const czasy: number[] = [];
   for (let i = 1; i <= 15; i++) {
     const start = performance.now();
     el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: x + i * dx, clientY: y + i * dy }));
     czasy.push(performance.now() - start);
-    const teraz = el.querySelector('svg')!.innerHTML;
+    const teraz = el.querySelector('svg:not([data-siatka])')!.innerHTML;
     if (teraz !== poprzedni) zmiany++;
     poprzedni = teraz;
   }
@@ -408,6 +409,6 @@ test('palec: dotknięcie podłogi stawia siłę, palec ją przesuwa, a dwa palce
   await dotyk('touchEnd');
   expect(await skala()).toBeGreaterThan(1.5 * s);
   await page.getByRole('button', { name: 'Cały strop' }).tap();
-  const male = await page.getByRole('button').evaluateAll((l) => l.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => [(e.textContent || e.getAttribute('aria-label'))!.trim(), Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)] as const).filter(([, w, h]) => w < 44 || h < 44));
+  const male = await odczytaj(page.getByRole('button'), (l) => l.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => [(e.textContent || e.getAttribute('aria-label'))!.trim(), Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)] as const).filter(([, w, h]) => w < 44 || h < 44));
   expect(male).toEqual([]);
 });

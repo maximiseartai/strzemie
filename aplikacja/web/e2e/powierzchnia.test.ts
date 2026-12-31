@@ -1,6 +1,7 @@
 /** Ściana i płyta na dwóch prawdziwych zadaniach: belka-ściana z ECP 6.8 i płyta krzyżowo zbrojona z research/22c, zadanie 15. */
 import type { Page } from '@playwright/test';
 import type { Plyta, Powierzchnia, Tarcza } from '@strzemie/powierzchnie';
+import { odczytaj, teksty } from './lista.ts';
 import { expect, menuBelki, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
@@ -31,7 +32,7 @@ async function pustaKartka(page: Page): Promise<void> {
   await przycisk(page, 'Narysuj sam').click();
   await expect(przycisk(page, 'Narysuj sam')).toHaveCount(0);
 }
-const wPodporach = (page: Page) => page.locator('[data-nitek]').allTextContents();
+const wPodporach = (page: Page) => teksty(page.locator('[data-nitek]'));
 /** Reakcje i nitki, takie jak stoją pod podporami. */
 const PO_DZIESIEC = ['810,0\u202fkN10 nitek', '810,0\u202fkN10 nitek'];
 const okno = (p: Powierzchnia) => { const [o] = p.otwory; return o?.ksztalt === 'wielokat' ? o.naroza.map((v) => [v.x, v.y]) : []; };
@@ -42,15 +43,15 @@ test.describe('ściana', () => {
 
   test('nitki policzone w podporze dają jej reakcję, a przesunięte okno je rozsuwa, bez zmiany sumy', async ({ page, serwer }) => {
     await otworz(page, 'Ściana');
-    expect(await page.locator('[data-nitki] path').count()).toBe(20);
+    await expect(page.locator('[data-nitki] path')).toHaveCount(20);
     await expect.poll(async () => await wPodporach(page)).toEqual(PO_DZIESIEC);
-    const przed = await page.locator('[data-nitki] path').evaluateAll((l) => l.map((e) => e.getAttribute('d')));
+    const przed = await odczytaj(page.locator('[data-nitki] path'), (l) => l.map((e) => e.getAttribute('d')));
     const [a, b] = [await naEkranie(page, 2.7, 1.5), await naEkranie(page, 2, 1.3)];
     await page.mouse.move(...a);
     await page.mouse.down();
     await page.mouse.move(...b, { steps: 8 });
     // Wynik przychodzi, zanim ktoś puści okno.
-    await expect.poll(async () => { const po = await page.locator('[data-nitki] path').evaluateAll((l) => l.map((e) => e.getAttribute('d'))); return po.filter((d, i) => d !== przed[i]).length; }).toBeGreaterThan(10);
+    await expect.poll(async () => { const po = await odczytaj(page.locator('[data-nitki] path'), (l) => l.map((e) => e.getAttribute('d'))); return po.filter((d, i) => d !== przed[i]).length; }).toBeGreaterThan(10);
     await page.mouse.up();
     await expect.poll(async () => await wPodporach(page)).toEqual(PO_DZIESIEC);
     const p = await zapisana<Tarcza>(page, serwer);
@@ -91,12 +92,12 @@ test.describe('ściana', () => {
     await otworz(page, 'Ściana');
     await przycisk(page, 'Kratownica').click();
     await expect(odpowiedz(page)).toHaveText('Ściągi ważą 78\u202fkg');
-    const sily = () => page.locator('[data-pret]').evaluateAll((l) => l.map((e) => Number(e.getAttribute('data-sila'))));
+    const sily = () => odczytaj(page.locator('[data-pret]'), (l) => l.map((e) => Number(e.getAttribute('data-sila'))));
     expect((await sily()).filter((n) => n === 405)).toHaveLength(2);
     // Kto tylko patrzy, niczego nie zmienia w dokumencie.
     await expect(page.getByText('Zapisano', { exact: true })).toHaveCount(0);
     const gorny = page.locator('[data-wezel]').filter({ has: page.locator('circle') });
-    const srodki = await gorny.evaluateAll((l) => l.map((e) => { const r = e.querySelector('circle')!.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] as [number, number]; }));
+    const srodki = await odczytaj(gorny, (l) => l.map((e) => { const r = e.querySelector('circle')!.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] as [number, number]; }));
     const [x, y] = srodki.toSorted((a, b) => a[1] - b[1] || a[0] - b[0])[0]!;
     await page.mouse.move(x, y);
     await page.mouse.down();
@@ -107,7 +108,7 @@ test.describe('ściana', () => {
     await expect(page.getByText(/^1\u202fkg więcej niż podpowiedź\./)).toBeVisible();
     expect((await zapisana<Tarcza>(page, serwer)).kratownica?.prety).toHaveLength(8);
     // Sam jeden węzeł, z Alt, psuje równowagę. Przekątną zasłania okno, więc zostaje podpowiedź od nowa.
-    const [u, v] = (await page.locator('[data-wezel] circle').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] as [number, number]; }))).toSorted((a, b) => a[1] - b[1] || a[0] - b[0])[0]!;
+    const [u, v] = (await odczytaj(page.locator('[data-wezel] circle'), (l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] as [number, number]; }))).toSorted((a, b) => a[1] - b[1] || a[0] - b[0])[0]!;
     await page.mouse.move(u, v);
     await page.keyboard.down('Alt');
     await page.mouse.down();
@@ -223,7 +224,7 @@ test.describe('płyta', () => {
     await page.mouse.click(...(await naEkranie(page, 3, 3, true)));
     const blok = page.getByRole('region', { name: 'Szczyt pod siłą' });
     await expect(blok.getByRole('heading')).toHaveText('Szczyt pod siłą nic nie znaczy');
-    const liczby = async () => (await blok.locator('dd strong').allInnerTexts()).map((t) => Number(t.replace(',', '.')));
+    const liczby = async () => (await teksty(blok.locator('dd strong'), 3)).map((t) => Number(t.replace(',', '.')));
     await expect.poll(async () => (await liczby()).length, { timeout: 20_000 }).toBe(3);
     const [a, b, c] = (await liczby()) as [number, number, number];
     expect(b / a).toBeGreaterThan(1.08);

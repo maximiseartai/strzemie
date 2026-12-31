@@ -3,6 +3,7 @@ import { Children, createContext, use, useCallback, useLayoutEffect, useRef, use
 import { flushSync } from 'react-dom';
 import { krojeWczytane, sledzKroje } from '../druk/gotowosc.ts';
 import { LUZ, rozlozNaStrony, type Fragment } from './strony.ts';
+import { mierzTerazIPoZmianie } from '../ui/rozmiar.ts';
 import css from './notka.module.css';
 
 export interface Sekcja {
@@ -70,14 +71,11 @@ function usePomiar(miara: RefObject<HTMLDivElement | null>, zmierz: (el: HTMLDiv
 
     const odRazuNaKartkach = (): void => flushSync(jezeliWidac);
 
-    jezeliWidac();
-    const obserwator = new ResizeObserver(odRazuNaKartkach);
-
-    for (const czesc of miara.current!.children) obserwator.observe(czesc);
+    const przestan = mierzTerazIPoZmianie(miara.current!.children, jezeliWidac, odRazuNaKartkach);
     const koniec = sledzKroje(() => { if (!zKrojami && krojeWczytane()) odRazuNaKartkach(); });
 
     return () => {
-      obserwator.disconnect();
+      przestan();
       koniec();
     };
   }, [miara, zmierz]);

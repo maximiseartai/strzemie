@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { policzUklad, type ObciazenieUkladu, type Uklad } from '@strzemie/uklady';
 import { losowe } from '../../silnik/testy/pomoc.ts';
-import { p, PRZEGUB, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.ts';
+import { HAK, p, PRZEGUB, trzyma, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.ts';
 import {
   drogaMetodaSil,
   drogaRownowagi,
   liniaWplywuUkladu,
   odPrzyczyn,
+  przesuniecie,
   torPoWierzchu,
+  stanOdJedynki,
   wartoscLinii,
   wartoscZObciazen,
   wedlugPrzyczyn,
@@ -213,4 +215,22 @@ it('obciążenie linii wpływu daje ten sam moment co zwykły rachunek', () => {
   expect(wynik.skladniki.map((s) => s.P)).toEqual([expect.closeTo(32, 9), 15, 20]);
   expect(wynik.suma).toBeCloseTo(wPunkcie(odPrzyczyn(wprost, ['sily']), 1, 'M', 2.5), 3);
   expect(wartoscZObciazen(l, [{ ...obciazenia[2]!, pochylenie: 90 } as ObciazenieUkladu])).toBeNull();
+});
+
+it('linia wpływu przemieszczenia to ugięcie drogi od siły 1 stojącej w szukanym miejscu', () => {
+  const dwieBelki = uklad({
+    wezly: [w('A', 0, 2, PRZEGUB), w('S', 4, 2), w('B', 5, 2), w('L', 2, 0, trzyma({ x: true, wokolZ: true })), w('s', 4, 0), w('R', 8, 0, WALEK)],
+    prety: [p('AS', 'A', 'S'), p('SB', 'S', 'B'), p('Ss', 'S', 's', { koniecOd: HAK, koniecDo: HAK }), p('Ls', 'L', 's'), p('sR', 's', 'R')],
+  });
+
+  const wynik = liniaWplywuUkladu(dwieBelki, ['AS', 'SB'], { co: 'przemieszczenie', pret: 'Ls', x: 0.7, kierunek: 'pionowo' });
+
+  if (!wynik.ok) throw new Error(wynik.powod);
+
+  const policzona = wynik.linia;
+  const odJedynki = stanOdJedynki(policzona, 'Ls', 0.7)!;
+  const { numerPreta } = policzona.wynik.model;
+  const najwieksza = Math.abs(policzona.najwieksza.wartosc);
+
+  for (const [pret, x] of [['AS', 1.3], ['AS', 3.6], ['SB', 0.8]] as const) expect(wartoscLinii(policzona, pret, x)! / najwieksza).toBeCloseTo(przesuniecie(odJedynki, numerPreta.get(pret)!, x, 'pionowo') / najwieksza, 6);
 });

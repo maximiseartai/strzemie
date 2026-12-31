@@ -5,7 +5,7 @@
  * w jednym miejscu, więc obwiednia i konkretna kombinacja pokazywana użytkownikowi nie mogą się rozjechać.
  * Skutkiem może być siła w przekroju, reakcja albo ugięcie: każde z nich ma własny najgorszy układ.
  */
-import { ID_OSIADANIA, TABELA_ODDZIALYWAN, type GrupaZmienna, type ParametryKombinacji, type Psi } from '../dane/oddzialywania.ts';
+import { TABELA_ODDZIALYWAN, type GrupaZmienna, type ParametryKombinacji, type Psi } from '../dane/oddzialywania.ts';
 import { sinCos } from '../przekroj/kat.ts';
 import type { IdOddzialywania } from '../schemat.ts';
 import type { RuchPodpor, IdStanu, Obwiednia, Sytuacja, Tablica, ZakresReakcji } from '../wyniki.ts';
@@ -523,18 +523,18 @@ function zbudujZestaw(model: WarunkiKombinacji, przypadki: readonly Przypadek[])
   return zestaw;
 }
 
-type OpisPrzypadku = Pick<Przypadek, 'idObciazenia' | 'dzialanie' | 'polozenie' | 'zwrot' | 'lustro' | 'grupa' | 'wersja'>;
+type OpisPrzypadku = Pick<Przypadek, 'idObciazenia' | 'dzialanie' | 'polozenie' | 'zwrot' | 'lustro' | 'grupa' | 'wersja' | 'osiadanie'>;
 
 function nowyZestaw(przypadki: readonly OpisPrzypadku[], szachownica: boolean): Zestaw {
   const osobne = new Map<string, number[]>();
-  przypadki.forEach(({ wersja = '', grupa, idObciazenia }, k) => {
-    const klucz = JSON.stringify([wersja, grupa === undefined ? 'obciazenie' : 'grupa', grupa ?? idObciazenia]);
+  przypadki.forEach(({ wersja = '', grupa, idObciazenia, osiadanie = false }, k) => {
+    const klucz = JSON.stringify([wersja, grupa === undefined ? 'obciazenie' : 'grupa', grupa ?? idObciazenia, osiadanie]);
     const lista = osobne.get(klucz);
     if (lista) lista.push(k);
     else osobne.set(klucz, [k]);
   });
   const jednostki = [...osobne.values()].flatMap((numery): Jednostka[] => {
-    const { dzialanie, grupa: wykluczanie, idObciazenia, wersja } = przypadki[numery[0]!]!;
+    const { dzialanie, grupa: wykluczanie, osiadanie = false, wersja } = przypadki[numery[0]!]!;
     const oddzialywanie = TABELA_ODDZIALYWAN[dzialanie];
     const przejazd = numery.some((k) => przypadki[k]!.polozenie !== null);
     const wDwieStrony = !przejazd && numery.some((k) => przypadki[k]!.zwrot === -1);
@@ -543,7 +543,7 @@ function nowyZestaw(przypadki: readonly OpisPrzypadku[], szachownica: boolean): 
     const wspolne = { dzialanie, warianty, ...(wersja !== undefined && { wersja }) };
     switch (oddzialywanie.grupa) {
       case 'stale':
-        return [{ rola: 'stale', osiadanie: idObciazenia === ID_OSIADANIA, ...wspolne }];
+        return [{ rola: 'stale', osiadanie, ...wspolne }];
       case 'wyjatkowe':
         return [{ rola: 'wyjatkowe', ...wspolne }];
       case 'uzytkowe':
