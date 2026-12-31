@@ -18,7 +18,9 @@ import { widziany, wynikRamy, jestObliczona } from '../src/uklad/wynik.ts';
 import { zeStopaRamy } from '../src/stopa/model.ts';
 import { drzewoHtml } from './html-do-drzewa.ts';
 
-const nazwy = (html: string): string[] => znajdzRysunki(drzewoHtml(html), 'Dom').map(pelnaNazwa);
+const jestSvg = (w: Wezel): w is Wezel => w.nodeName === 'svg';
+
+const nazwy = (html: string): string[] => znajdzRysunki(drzewoHtml(html), 'Dom', jestSvg).map(pelnaNazwa);
 
 describe('nazwa pliku z rysunkiem', () => {
   it.each([
@@ -36,13 +38,13 @@ const drzewo = (sekcje: readonly Sekcja[]): Wezel => drzewoHtml(sekcje.map((s) =
 const zOpisuStropu = (): Znaleziony<Wezel>[] => {
   const o = opisStropu(stropHali());
 
-  return znajdzRysunki(drzewo(o.pozycje.flatMap((p) => sekcjePozycji({ p: kartkaStropu(o, p), pelne: false, zapisLiter: 'mi', szerokosc: 700 }))), 'Strop hali');
+  return znajdzRysunki(drzewo(o.pozycje.flatMap((p) => sekcjePozycji({ p: kartkaStropu(o, p), pelne: false, zapisLiter: 'mi', szerokosc: 700 }))), 'Strop hali', jestSvg);
 };
 
 const zOpisuRamy = (): Znaleziony<Wezel>[] => {
   const o = opisRamy(zeStopaRamy(zbudujZaczatek('projekt'), 'B'));
 
-  return znajdzRysunki(drzewo([...sekcjeRamy(o, { pelne: true, zapisLiter: 'mi' }, 700), ...o.pozycje.flatMap((p) => sekcjePozycji({ p: kartkaRamy(o, p, true), pelne: false, zapisLiter: 'mi', szerokosc: 700 }))]), 'Rama');
+  return znajdzRysunki(drzewo([...sekcjeRamy(o, { pelne: true, zapisLiter: 'mi' }, 700), ...o.pozycje.flatMap((p) => sekcjePozycji({ p: kartkaRamy(o, p, true), pelne: false, zapisLiter: 'mi', szerokosc: 700 }))]), 'Rama', jestSvg);
 };
 
 describe('rysunki z całego opisu', () => {
@@ -74,7 +76,7 @@ describe('wykres ramy z ekranu', () => {
 
     if (!jestObliczona(w)) throw new Error('Rama się nie policzyła.');
 
-    return znajdzRysunki(drzewoHtml(renderToStaticMarkup(createElement(WykresyNaPapierze, { u, w, co }))), 'Rama').map((r) => [pelnaNazwa(r), r.naglowek] as const);
+    return znajdzRysunki(drzewoHtml(renderToStaticMarkup(createElement(WykresyNaPapierze, { u, w, co }))), 'Rama', jestSvg).map((r) => [pelnaNazwa(r), r.naglowek] as const);
   };
 
   it('ma w nazwie schemat, który widać, a jednostkę w tytule', () => {

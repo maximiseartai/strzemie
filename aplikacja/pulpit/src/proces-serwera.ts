@@ -5,6 +5,7 @@ import { otworzMagazyn, type Magazyn } from '../../serwer/src/baza.ts';
 import type { Serwer } from '../../serwer/src/serwer.ts';
 import { WERSJA_PROGRAMU } from '../../serwer/src/wersja.ts';
 import { trescBledu } from './awaria.ts';
+import { skopiujBazeZDawnegoMiejsca } from './dawna-baza.ts';
 import { uruchomNaPoprzednimPorcie } from './poprzedni-port.ts';
 import type { DoSerwera, OdSerwera, PowodAwarii } from './umowa-serwera.ts';
 
@@ -14,12 +15,13 @@ const wyslij = (w: OdSerwera): void => okno.postMessage(w);
 let magazyn: Magazyn | null = null;
 let serwer: Serwer | null = null;
 
-async function start({ plikBazy, port, token, agent }: Extract<DoSerwera, { typ: 'start' }>): Promise<void> {
+async function start({ plikBazy, dawnaBaza, port, token, agent }: Extract<DoSerwera, { typ: 'start' }>): Promise<void> {
   let powod: PowodAwarii = 'baza';
   const katalogDanych = dirname(plikBazy);
 
   try {
     mkdirSync(katalogDanych, { recursive: true });
+    skopiujBazeZDawnegoMiejsca(dawnaBaza, plikBazy);
     magazyn = otworzMagazyn(plikBazy);
     powod = 'port';
     serwer = await uruchomNaPoprzednimPorcie(magazyn, { port, token, agent: { ...agent, katalogDanych, wersja: WERSJA_PROGRAMU } });

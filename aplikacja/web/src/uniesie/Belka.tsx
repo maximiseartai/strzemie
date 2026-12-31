@@ -1,4 +1,5 @@
 /** Belka z obciążeniem, o które pyta użytkownik, w chwili, gdy dochodzi do granicy. Siłę można na niej przesuwać. */
+import type { KoniecRuchu } from '../scena/most.ts';
 import { useMemo } from 'react';
 import type { Obciazenie, OdpowiedzObciazenia, Projekt, Pytanie, Uniesie } from '@strzemie/silnik';
 import { Schemat } from '../przyklady/Schemat.tsx';
@@ -7,7 +8,7 @@ import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { Bryla } from '../scena/Bryla.tsx';
 import { przesunElement } from '../scena/przesuwanie.ts';
 import { analizaProjektu } from '../stan/analiza.ts';
-import { zakonczGest, zmienProjekt } from '../stan/projekt.ts';
+import { odwolajGestBelki, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import type { IdMapy, Zaznaczenie } from '../stan/widok.ts';
 import { useUniesie } from './stan.ts';
 import css from './uniesie.module.css';
@@ -30,13 +31,17 @@ export default function Belka({ projekt, pytanie, odpowiedz }: Props) {
 
   const { model, analiza } = wynik;
   const decyduje = odpowiedz && 'decyduje' in odpowiedz ? odpowiedz.decyduje : null;
-  const przesun = (z: Zaznaczenie, x: number, koniec: boolean) => {
+  const przesun = (z: Zaznaczenie, x: number, koniec: KoniecRuchu) => {
     if (z.id === dokladane?.id) {
       if (dokladane.rodzaj === 'sila') useUniesie.setState({ x: Math.min(Math.max(Math.round(x * 100) / 100, 0), projekt.belka.dlugosc) });
       return;
     }
-    zmienProjekt((p) => przesunElement(p, z, x), `przesun:${z.id}`);
-    if (koniec) zakonczGest();
+    const krok = `przesun:${z.id}`;
+
+    if (koniec === 'odwolaj') return odwolajGestBelki(krok);
+    zmienProjekt((p) => przesunElement(p, z, x), krok);
+
+    if (koniec === 'tak') zakonczGest();
   };
   return (
     <Bryla

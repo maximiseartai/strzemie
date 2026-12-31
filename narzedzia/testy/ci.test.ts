@@ -9,6 +9,14 @@ import { KOLEJKA } from '../ci/github.ts';
 
 type Wiersz = Readonly<Record<string, string | number>>;
 
+type Opcje = Readonly<Record<string, string | number | boolean>>;
+
+type Krok = { readonly run: string } | { readonly uses: string; readonly with?: Opcje };
+
+const skrypt = (krok: Krok): string => ('run' in krok ? krok.run : '');
+
+const akcja = (krok: Krok): { readonly nazwa: string; readonly opcje: Opcje } => ('uses' in krok ? { nazwa: krok.uses, opcje: krok.with ?? {} } : { nazwa: '', opcje: {} });
+
 interface Zadanie {
   readonly name: string;
   readonly 'runs-on'?: string;
@@ -16,7 +24,7 @@ interface Zadanie {
   readonly needs?: string | readonly string[];
   readonly 'continue-on-error'?: boolean;
   readonly strategy?: { readonly matrix: Readonly<Record<string, readonly (string | number)[]>> & { readonly include?: readonly Wiersz[] } };
-  readonly steps?: readonly { readonly run?: string }[];
+  readonly steps?: readonly Krok[];
 }
 
 type Zadania = Readonly<Record<string, Zadanie>>;
@@ -62,7 +70,7 @@ function coBiegnie(zadania: Zadania): BiegnaceZadanie[] {
     kombinacje(zadanie).map((wiersz) => ({
       zadanie: podstaw(zadanie.name, wiersz),
       maszyna: podstaw(zadanie['runs-on'] ?? '', wiersz),
-      bramka: (zadanie.steps ?? []).flatMap(({ run = '' }) => (run.startsWith('npm run bramka -- ') ? [podstaw(run.slice('npm run bramka -- '.length), wiersz)] : [])),
+      bramka: (zadanie.steps ?? []).map(skrypt).flatMap((run) => (run.startsWith('npm run bramka -- ') ? [podstaw(run.slice('npm run bramka -- '.length), wiersz)] : [])),
     })),
   );
 }
@@ -99,7 +107,7 @@ describe('CI puszcza to samo co bramka', () => {
   });
 
   it('za commit na main poręcza tylko zielony kandydat z kolejki, a nie pomiar, który z założenia jest zielony', () => {
-    expect((sprawdzony?.steps ?? []).map(({ run = '' }) => run).join('\n')).toContain(`select(.head_branch | startswith("${KOLEJKA}"))`);
+    expect((sprawdzony?.steps ?? []).map(skrypt).join('\n')).toContain(`select(.head_branch | startswith("${KOLEJKA}"))`);
     expect(Object.entries(sprawdzajace).filter(([, zadanie]) => zadanie['continue-on-error'] !== undefined)).toEqual([]);
   });
 
@@ -113,11 +121,31 @@ describe('CI puszcza to samo co bramka', () => {
 
   it.each(readdirSync(WORKFLOW))('%s: kto sprawdza typy, ma zależności pulpitu albo jawnie je pomija', (plik) => {
     for (const { steps = [] } of Object.values(wczytaj(plik).jobs)) {
-      const polecenia = steps.map(({ run = '' }) => run);
+      const polecenia = steps.map(skrypt);
+
+      const maBibliotekiPulpitu = polecenia.includes('npm ci --prefix aplikacja/pulpit') || steps.map(akcja).some(({ nazwa, opcje }) => nazwa === './.github/actions/biblioteki' && opcje['pulpit'] === true);
 
       const sprawdzaTypy = polecenia.some((run) => /^npm run (?:typy$|bramka -- .*\btypy\b)/u.test(run));
 
-      expect(sprawdzaTypy && !polecenia.includes('npm ci --prefix aplikacja/pulpit')).toBe(false);
+      expect(sprawdzaTypy && !maBibliotekiPulpitu).toBe(false);
     }
+  });
+});
+
+const zapisuje = (plik: string): string[] =>
+  Object.values(wczytaj(plik).jobs).flatMap(({ steps = [] }) =>
+    steps.map(akcja).flatMap(({ nazwa, opcje }) => (/^actions\/cache(?:\/save)?@/u.test(nazwa) || opcje['cache'] !== undefined || opcje['zapisz'] !== undefined ? [nazwa] : [])),
+  );
+
+describe('pamięć podręczna', () => {
+  it.each(['sprawdz.yml', 'proba.yml'])('%s tylko czyta, bo pamięci zapisanej na gałęzi nie zobaczy żadna inna, a limit 10 GB jest wspólny', (plik) => {
+    expect(zapisuje(plik)).toEqual([]);
+  });
+
+  it('zapisuje ją każdy commit na main, dla każdej maszyny, na której coś sprawdzamy', () => {
+    const { jobs } = wczytaj('pamiec.yml');
+
+    expect(new Set(coBiegnie(jobs).map(({ maszyna }) => maszyna))).toEqual(new Set(biegnie.map(({ maszyna }) => maszyna)));
+    expect(zapisuje('pamiec.yml')).toEqual(['./.github/actions/biblioteki', './.github/actions/przegladarka']);
   });
 });

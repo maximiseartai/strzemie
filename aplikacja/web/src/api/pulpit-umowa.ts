@@ -16,7 +16,13 @@ export type Wiadomosc =
 /** Obiekt `window.pulpit`. W przeglądarce go nie ma. */
 export interface Pulpit {
   sluchaj(odbierz: (w: Wiadomosc) => void): void;
-  /** Zapisuje do PDF to, co strona ma do druku. Miejsce wybiera się w oknie systemu. */
-  zapiszPdf(nazwa: string): void;
-  zapisane(): void;
+  /** Zapisuje do PDF to, co strona ma do druku w chwili wywołania. Kończy się, gdy plik jest już gotowy w pamięci, a miejsce na niego wybiera się potem. */
+  zapiszPdf(nazwa: string): Promise<void>;
+  zapisane(wszystkoWBazie: boolean): void;
+}
+
+declare global {
+  interface Window {
+    pulpit?: Pulpit;
+  }
 }

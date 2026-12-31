@@ -1,10 +1,10 @@
 import { nieDotyczy, pl, sprawdzenie, wgNormy, type Sprawdzenie, type SprawdzenieRachunku } from '@strzemie/silnik/wspolne';
 import type { BelkaStalowa, WynikBelki } from './belka.ts';
-import { sprawdzenieSrodnikaBelki } from './srodnik-belki.ts';
+import { sprawdzenieDociskuBelki, sprawdzenieDrganBelki, sprawdzenieSrodnikaBelki } from './srodnik-belki.ts';
 
 export type IdSprawdzeniaStali =
   | 'stal-zginanie' | 'stal-scinanie' | 'stal-srodnik' | 'stal-zginanie-scinanie' | 'stal-zwichrzenie' | 'stal-ugiecie'
-  | 'stal-sila' | 'stal-zginanie-bok' | 'stal-scinanie-bok' | 'stal-skrecanie' | 'stal-przekroj' | 'stal-wyboczenie' | 'stal-interakcja';
+  | 'stal-sila' | 'stal-zginanie-bok' | 'stal-scinanie-bok' | 'stal-skrecanie' | 'stal-przekroj' | 'stal-wyboczenie' | 'stal-interakcja' | 'stal-docisk' | 'stal-drgania';
 
 type Policzone = SprawdzenieRachunku & { id: IdSprawdzeniaStali };
 
@@ -61,12 +61,14 @@ export function sprawdzeniaBelki(belka: BelkaStalowa, w: WynikBelki): (Sprawdzen
     },
     zeScinaniem(w),
     ...sprawdzenieSrodnikaBelki(belka, w),
+    ...sprawdzenieDociskuBelki(belka, w),
     {
       ...sprawdzenie({
         id: 'stal-ugiecie', nazwa: 'Ugięcie', grupa: 'uzytkowalnosc', punkt: 'NA.22', wartosc: w.ugiecieMm, granica: w.ugiecieGraniczneMm, warunek: 'max', jednostka: 'mm', x: L / 2,
         opis: { dobrze: `Belka ugnie się o ${pl(w.ugiecieMm, 1)} mm, a wolno jej o L/${ugiecieGraniczne}.`, zle: 'Belka ugina się za bardzo. Tu nie pomoże mocniejsza stal, tylko wyższy profil.' },
       }), id: 'stal-ugiecie',
     },
+    ...sprawdzenieDrganBelki(belka),
   ];
 
   return wgNormy('EC3-1-1:2006', lista);

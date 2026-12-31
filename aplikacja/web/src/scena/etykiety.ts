@@ -2,6 +2,7 @@
 import type { Zaslonieta } from './kadr.ts';
 import type { PoleEtykiety } from './most.ts';
 import type { MiejsceEtykiety } from './obciazenia.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export const WYSOKOSC = 22;
 /** Od rzeczy, którą podpis opisuje, i od brzegu obrazu. */
@@ -37,9 +38,9 @@ export function rozstawPodpisy(podpisy: readonly Podpis[], szer: number, wys: nu
   const [xOd, xDo, yDo] = [lewo, szer - prawo, wys - dol];
   const zajete: PoleEtykiety[] = [];
   const wynik: (PoleEtykiety | null)[] = podpisy.map(() => null);
-  const kolejno = podpisy.map((_, i) => i).sort((a, b) => Number(podpisy[b]!.aktywny) - Number(podpisy[a]!.aktywny) || a - b);
+  const kolejno = podpisy.map((_, i) => i).sort((a, b) => Number(wymagane(podpisy[b], 'podpis').aktywny) - Number(wymagane(podpisy[a], 'podpis').aktywny) || a - b);
   for (const i of kolejno) {
-    const { element, szerokosc, miejsca, aktywny, ukryty, omija = [], woliOminac = [] } = podpisy[i]!;
+    const { element, szerokosc, miejsca, aktywny, ukryty, omija = [], woliOminac = [] } = wymagane(podpisy[i], 'podpis');
     if (ukryty && !aktywny) continue;
     const srodek = miejsca.reduce((s, m) => s + m.x, 0) / miejsca.length;
     const pola = miejsca.flatMap(({ x, y, strona }) => {
@@ -52,7 +53,7 @@ export function rozstawPodpisy(podpisy: readonly Podpis[], szer: number, wys: nu
     const wolne = pola.filter((p) => wObrazie(p) && !zajete.some((z) => nachodza(p, z)) && !omija.some((z) => nachodza(p, z)));
     let pole = wolne.find((p) => !woliOminac.some((z) => nachodza(p, z))) ?? wolne[0];
     if (!pole && aktywny) {
-      const p = pola[0]!;
+      const p = wymagane(pola[0], 'pole');
       pole = { ...p, lewa: Math.min(Math.max(p.lewa, xOd + 4), xDo - szerokosc - 4), gora: Math.min(Math.max(p.gora, 4), yDo - WYSOKOSC - 4) };
     }
     if (!pole) continue;

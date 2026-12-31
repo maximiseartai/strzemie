@@ -9,10 +9,9 @@ import { ekranTeraz, otworzNaEkranie } from '../src/agent/ekran.ts';
 import { wykonaj } from '../src/agent/okno.ts';
 import * as powiadomienia from '../src/api/powiadomienia.tsx';
 import { nowaBelka, nowaKonstrukcja, otworzZapisany, sluchajLinkow, useZapis, zapisz } from '../src/api/zapis.ts';
-import { cofnijNaEkranie, dokument, ponowNaEkranie } from '../src/stan/dokument.ts';
-import { otworzProjekt, useProjekt } from '../src/stan/projekt.ts';
+import { cofnijNaEkranie, dokument, moznaKrok, ponowNaEkranie } from '../src/stan/dokument.ts';
+import { otworzProjekt } from '../src/stan/projekt.ts';
 import { useUklad } from '../src/stan/uklad.ts';
-import { moznaPodElementem } from '../src/stan/w-elemencie.ts';
 import { trescZapytania } from './tresc-zapytania.ts';
 import { ELEMENTY, wysokosc } from './otwarte-elementy.ts';
 
@@ -141,7 +140,7 @@ it('dokument otwarty z cudzym śladem zostaje z nim, a dochodzi tylko nowy wpis'
 function doPoczatku(): number {
   let ile = 0;
 
-  for (; moznaPodElementem('przeszlosc') || (useUklad.getState().pret ? useProjekt : useUklad).getState().przeszlosc.length > 0; ile++) cofnijNaEkranie();
+  for (; moznaKrok('cofnij'); ile++) cofnijNaEkranie();
 
   return ile;
 }

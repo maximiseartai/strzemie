@@ -2,9 +2,9 @@ import { ustawPrzekroj } from '@strzemie/edycja/slup';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { stropHali } from '@strzemie/strop';
 import { ID_SLUPA } from '@strzemie/uklady';
+import { otworzTresc } from '../src/stan/dokument.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
-import { otworzTeczke } from '../src/stan/teczka.ts';
-import { otworzUklad, useUklad, zakonczGestUkladu, zmienUklad } from '../src/stan/uklad.ts';
+import { useUklad, zakonczGestUkladu, zmienUklad } from '../src/stan/uklad.ts';
 
 export const wysokosc = (h: number): void => {
   zmienProjekt((p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 300, h } }));
@@ -26,16 +26,16 @@ const wymiaryBelki = () => {
 };
 
 export const ELEMENTY = {
-  'rygiel ramy': { id: 'CD', tresc: () => otworzUklad(zbudujZaczatek('rama')), czlowiek: wysokosc, szerokosc: 'przekroj.b', naEkranie: wymiaryBelki },
+  'rygiel ramy': { id: 'CD', tresc: () => otworzTresc(zbudujZaczatek('rama'), null), czlowiek: wysokosc, szerokosc: 'przekroj.b', naEkranie: wymiaryBelki },
   'żebro stropu': {
-    id: 'zebro', tresc: () => otworzTeczke(stropHali()), szerokosc: 'przekroj.bw', naEkranie: wymiaryBelki,
+    id: 'zebro', tresc: () => otworzTresc(stropHali(), null), szerokosc: 'przekroj.bw', naEkranie: wymiaryBelki,
     czlowiek: (h) => {
       zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h } }));
       zakonczGest();
     },
   },
   'słup stropu': {
-    id: 'slup', tresc: () => otworzTeczke(stropHali()), szerokosc: 'przekroj.b',
+    id: 'slup', tresc: () => otworzTresc(stropHali(), null), szerokosc: 'przekroj.b',
     czlowiek: (h) => {
       zmienUklad((u) => ustawPrzekroj(u, ID_SLUPA, { ksztalt: 'prostokat', b: 400, h }));
       zakonczGestUkladu();

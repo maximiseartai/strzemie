@@ -120,7 +120,7 @@ describe('zdanie z odpowiedzią na prawdziwych belkach', () => {
   const zdanie = (p: Projekt) => {
     const w = wynik(p);
 
-    return odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w) }).zdanie;
+    return odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w), pominiete: undefined }).zdanie;
   };
 
   it('odróżnia belkę, która pęknie, od takiej, która się oderwie, i takiej, która komuś przeszkadza, także gdy jest krótka jak tarcza', () => {

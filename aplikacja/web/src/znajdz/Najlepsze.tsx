@@ -6,17 +6,18 @@ import { klasa, wartosc, wymiary } from './slowa.ts';
 import { useZnajdz } from './stan.ts';
 import { klucz } from '@strzemie/edycja/znajdz/wybor';
 import css from './najlepsze.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJWYZSZY_RYSUNEK = 88;
 
 export default function Najlepsze({ ustalone: { lista, odrzucone, sprawdzone, wybrana, kryterium } }: { ustalone: Ustalone }) {
   const skala = NAJWYZSZY_RYSUNEK / Math.max(...lista.map((p) => p.h));
-  const powody = [...new Set(odrzucone.flatMap((p) => ocenaWariantu(p.wariant)!.przekroczone))].join(', ').toLocaleLowerCase('pl');
+  const powody = [...new Set(odrzucone.flatMap((p) => wymagane(ocenaWariantu(p.wariant), 'ocena wariantu').przekroczone))].join(', ').toLocaleLowerCase('pl');
   return (
     <section className={css.najlepsze} aria-label="Najlepsze belki">
       <ol>
         {lista.map((p) => {
-          const { koszt, stal } = ocenaWariantu(p.wariant)!;
+          const { koszt, stal } = wymagane(ocenaWariantu(p.wariant), 'ocena wariantu');
           return (
             <li key={klucz(p)}>
               <button type="button" aria-pressed={wybrana !== null && klucz(p) === klucz(wybrana)} onClick={() => useZnajdz.setState({ wskazany: klucz(p) })}>

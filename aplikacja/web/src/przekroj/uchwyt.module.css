@@ -1,7 +1,7 @@
 .uchwyt {
   cursor: grab;
 }
-.uchwyt[data-chwycony] {
+.uchwyt[data-trzymany] {
   cursor: grabbing;
 }
 .pole {
@@ -12,7 +12,7 @@
   stroke: var(--tlo);
   stroke-width: 2;
 }
-.uchwyt[data-chwycony] .kolo {
+.uchwyt[data-trzymany] .kolo {
   r: 9.5px;
 }
 @media (hover: hover) and (pointer: fine) {

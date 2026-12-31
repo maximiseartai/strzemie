@@ -1,3 +1,5 @@
+import { wymagane } from '@strzemie/silnik/krotki';
+
 /** Podział notki na kartki. Sama arytmetyka na zmierzonych wysokościach, więc podgląd i wydruk to te same strony. */
 
 export interface ZmierzonaSekcja {
@@ -57,7 +59,7 @@ export function rozlozNaStrony(sekcje: readonly ZmierzonaSekcja[], wysokosc: num
   let wolne = wysokosc;
 
   const nowaStrona = () => {
-    if (strony.at(-1)!.length === 0) return;
+    if (wymagane(strony.at(-1), 'strona').length === 0) return;
     strony.push([]);
     wolne = wysokosc;
   };
@@ -70,14 +72,14 @@ export function rozlozNaStrony(sekcje: readonly ZmierzonaSekcja[], wysokosc: num
     let i = 0;
 
     while (i < czesci.length) {
-      const pierwsza = czesci[i]!;
+      const pierwsza = wymagane(czesci[i], 'część');
 
       if (tytul + miejsce(pierwsza, true) > wolne + LUZ) nowaStrona();
       wolne -= tytul + miejsce(pierwsza, true);
       i++;
 
-      while (i < czesci.length && miejsce(czesci[i]!, false) <= wolne + LUZ) wolne -= miejsce(czesci[i++]!, false);
-      strony.at(-1)!.push(fragment(klucz, pierwsza, czesci[i - 1]!));
+      while (i < czesci.length && miejsce(wymagane(czesci[i], 'część'), false) <= wolne + LUZ) wolne -= miejsce(wymagane(czesci[i++], 'część'), false);
+      wymagane(strony.at(-1), 'strona').push(fragment(klucz, pierwsza, wymagane(czesci[i - 1], 'część')));
 
       if (i < czesci.length) nowaStrona();
     }

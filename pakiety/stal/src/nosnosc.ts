@@ -6,7 +6,7 @@ export const ETA_SCINANIA = 1.2;
 
 export const wskaznikKlasy = ({ WplY, WelY }: PrzekrojDwuteowy, klasa: Exclude<Klasa, 4>): number => (klasa === 3 ? WelY : WplY);
 
-export const wysokoscSrodnika = ({ h, tf }: PrzekrojDwuteowy): number => h - 2 * tf;
+export const wysokoscSrodnika = ({ h, tf }: Pick<PrzekrojDwuteowy, 'h' | 'tf'>): number => h - 2 * tf;
 
 export function poleScinania(p: PrzekrojDwuteowy): number {
   const { A, b, tf, tw, r } = p;

@@ -9,6 +9,7 @@ import { Nazwy, Obciazenia, Podpis, Podpory, pretNaEkranie, Przeguby, Schemat, t
 import { ReakcjeNaRysunku } from './RysunekPrzekroju.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Px = readonly [number, number];
 
@@ -34,7 +35,7 @@ function przecietePrety(uklad: Uklad, przekroj: PrzekrojRittera, rzut: Rzut): Pr
   return przekroj.ciecie.map((id) => {
     const nr = uklad.prety.findIndex((p) => p.id === id);
     const { a, b } = pretNaEkranie(uklad, nr, rzut);
-    const [wezel, drugi] = przekroj.czesc.wezly.includes(uklad.prety[nr]!.od) ? [a, b] : [b, a];
+    const [wezel, drugi] = przekroj.czesc.wezly.includes(wymagane(uklad.prety[nr], 'pręt').od) ? [a, b] : [b, a];
     const [dx, dy] = [drugi[0] - wezel[0], drugi[1] - wezel[1]];
     const L = Math.hypot(dx, dy);
 
@@ -44,7 +45,7 @@ function przecietePrety(uklad: Uklad, przekroj: PrzekrojRittera, rzut: Rzut): Pr
 
 function liniaCiecia(prety: readonly PrzecietyPret[]): string {
   const srodki = prety.map((p) => p.srodek).toSorted((a, b) => a[1] - b[1]);
-  const [pierwszy, ostatni] = [srodki[0]!, srodki.at(-1)!];
+  const [pierwszy, ostatni] = [wymagane(srodki[0], 'środek'), wymagane(srodki.at(-1), 'środek')];
   const [dx, dy] = [ostatni[0] - pierwszy[0], ostatni[1] - pierwszy[1]];
   const L = Math.hypot(dx, dy) || 1;
   const [ux, uy] = [(dx / L) * ZA_PRETEM, (dy / L) * ZA_PRETEM];
@@ -65,7 +66,7 @@ function SilaPreta({ pret: { wezel, srodek: [x, y], naZewnatrz: [ux, uy], strzal
 }
 
 function PodpisSzukanej({ prety: [szukany, ...inne] }: { prety: readonly PrzecietyPret[] }) {
-  const { id, srodek: [x, y], naZewnatrz: [ux, uy], strzalka } = szukany!;
+  const { id, srodek: [x, y], naZewnatrz: [ux, uy], strzalka } = wymagane(szukany, 'szukany pręt');
   const [ox, oy] = [inne.reduce((s, p) => s + p.srodek[0], 0) / inne.length, inne.reduce((s, p) => s + p.srodek[1], 0) / inne.length];
   const strona = (ox - x) * -uy + (oy - y) * ux > 0 ? -1 : 1;
   const [px, py] = [x + (ux * strzalka) / 2 - uy * strona * ODSTEP_PODPISU, y + (uy * strzalka) / 2 + ux * strona * ODSTEP_PODPISU];
@@ -127,7 +128,7 @@ function RysunekRittera({ uklad, rachunek, przekroj }: { uklad: Uklad; rachunek:
 
 export function Ritter({ uklad, rachunek }: { uklad: Uklad; rachunek: Rachunek }) {
   const wybrany = usePrzemieszczenia((s) => s.pretRittera);
-  const pierwszy = useMemo(() => uklad.prety.find((p) => 'ciecie' in przekrojRittera(rachunek, p.id))?.id ?? uklad.prety[0]!.id, [uklad, rachunek]);
+  const pierwszy = useMemo(() => uklad.prety.find((p) => 'ciecie' in przekrojRittera(rachunek, p.id))?.id ?? wymagane(uklad.prety[0], 'pręt').id, [uklad, rachunek]);
   const id = uklad.prety.find((p) => p.id === wybrany)?.id ?? pierwszy;
   const przekroj = useMemo(() => przekrojRittera(rachunek, id), [rachunek, id]);
 

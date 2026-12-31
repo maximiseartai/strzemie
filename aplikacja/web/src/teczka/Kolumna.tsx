@@ -4,7 +4,7 @@ import { Menu } from '@base-ui/react/menu';
 import { Check, CircleAlert, Flame, Hourglass, Lightbulb, Plus, Trash2, Unlink } from 'lucide-react';
 import { KLASY_TABLIC } from '@strzemie/silnik';
 import { zastrzezenieStop } from '@strzemie/edycja/zastrzezenia';
-import { bezPretow, ileSztuk, maPierwszeZbrojenie, nazwaElementu, silySztuki, zawyzenie, zdanieDrog, zdanieZawyzenia, type CoDobrac, type Element, type Sily, type SilySztuki, type StanElementu, type Teczka } from '@strzemie/strop';
+import { bezPretow, ileSztuk, maPierwszeZbrojenie, nazwaElementu, silySztuki, zawyzenie, zdanieDrog, zdanieZawyzenia, type CoDobrac, type Element, type Sily, type SilySztuki, type Teczka } from '@strzemie/strop';
 import { zJednostka, wykorzystanie } from '../format.ts';
 import { naGranicySlowami, nieSpelniaSlowami, odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
@@ -17,7 +17,7 @@ import { naGrunt } from './grunt.ts';
 import { element, nazwaSztuki, silaSkladnikow, ZNAK_ELEMENTU } from './opisy.ts';
 import { otworzElement } from './otworz.ts';
 import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, przyjmie, rozlaczPetle, usunElement, wezDobrane, type NowyElement } from '@strzemie/edycja/polaczenia';
-import { dobierz, stanNaLiscie, useSprawdzanie, type Ocena, type StanNaLiscie } from './sprawdzanie.ts';
+import { dobierz, stanNaLiscie, useSprawdzanie, type StanNaLiscie } from './sprawdzanie.ts';
 import { odznacz, ustaw, useSily, useStrop, zaznaczSztuke } from './stan.ts';
 import css from './kolumna.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
@@ -46,6 +46,7 @@ interface Werdykt {
   zle: boolean;
   /** Element, od którego zacząć. */
   element: string | null;
+  nieudany?: true;
 }
 
 /** Tym samym zdaniem mówi o sobie element na własnym ekranie. */
@@ -53,21 +54,24 @@ function oZlym({ e, ocena, powod }: StanNaLiscie & { e: Element }): Pick<Werdykt
   const nazwa = nazwaElementu(e);
   const sprawdzenia = ocena?.sprawdzenia ?? [];
   if (sprawdzenia.length === 0) return { zdanie: `Nie da się policzyć: ${zMalej(nazwa)}`, pod: powod };
-  const zdanie = e.rodzaj === 'stopa' ? skutekStopy(przekroczoneStopy(sprawdzenia)[0]!) : oPrecie(odpowiedz({ sprawdzenia, zapas: { mnoznik: 1 } }).zdanie, nazwa);
+  const zdanie = e.rodzaj === 'stopa' ? skutekStopy(przekroczoneStopy(sprawdzenia)[0]!) : oPrecie(odpowiedz({ sprawdzenia, zapas: { mnoznik: 1 }, pominiete: undefined }).zdanie, nazwa);
   return { zdanie, pod: '' };
 }
 
 /** null = sprawdzenia jeszcze trwają, więc na ekranie zostaje poprzednie zdanie. */
-function werdykt(t: Teczka, sily: Sily, oceny: ReadonlyMap<string, Ocena>): Werdykt | null {
+function werdykt(t: Teczka, sily: Sily, sprawdzanie: Parameters<typeof stanNaLiscie>[1]): Werdykt | null {
   const dobrze = (zdanie: string, pod = ''): Werdykt => ({ zdanie, pod, zle: false, element: null });
   if (t.elementy.length === 0) return dobrze('Dodaj pierwszy element');
   if (!sily.ok) return { zdanie: 'Elementy obciążają się w kółko', pod: sily.uwagi.find((u) => u.poziom === 'blad')?.tresc ?? '', zle: true, element: null };
   const [zrodlo, brak] = [...sily.nieliczone].find(([, q]) => q.zrodlo) ?? [];
   if (zrodlo) return { zdanie: `Nie da się policzyć: ${zMalej(nazwaElementu(element(t, zrodlo)!))}`, pod: brak!.powod, zle: true, element: zrodlo };
-  const stany = t.elementy.map((e) => ({ e, ...stanNaLiscie(t, oceny, e.id) }));
+  const stany = t.elementy.map((e) => ({ e, ...stanNaLiscie(t, sprawdzanie, e.id) }));
   if (stany.some((s) => s.stan === 'nieaktualny')) return null;
   const zly = stany.find((s) => s.stan === 'przekroczony');
   if (zly) return { ...oZlym(zly), zle: true, element: zly.e.id };
+  const nieudany = stany.find((s) => s.stan === 'nieudany');
+
+  if (nieudany) return { zdanie: `Nie udało się sprawdzić: ${zMalej(nazwaElementu(nieudany.e))}`, pod: 'Każda zmiana tego elementu sprawdza go od nowa.', zle: true, element: nieudany.e.id, nieudany: true };
   const nazwy = (lista: readonly { e: Element }[]) => razem(lista.map(({ e }, i) => (i === 0 ? nazwaElementu(e) : zMalej(nazwaElementu(e)))));
   const bez = stany.filter((s) => s.stan === 'bezPretow');
   if (bez.length > 0) return dobrze(`${nazwy(bez)} nie ${bez.length > 1 ? 'mają' : 'ma'} jeszcze prętów`, 'Bez nich program podaje tylko siły.');
@@ -82,11 +86,12 @@ function werdykt(t: Teczka, sily: Sily, oceny: ReadonlyMap<string, Ocena>): Werd
 
 export function Odpowiedz({ t }: { t: Teczka }) {
   const sily = useSily();
-  const oceny = useSprawdzanie((s) => s.oceny);
-  const teraz = werdykt(t, sily, oceny);
+  const sprawdzanie = useSprawdzanie();
+  const teraz = werdykt(t, sily, sprawdzanie);
   const [ostatni, zapamietaj] = useState(teraz);
   if (teraz && (teraz.zdanie !== ostatni?.zdanie || teraz.pod !== ostatni.pod)) zapamietaj(teraz);
-  const w = teraz ?? ostatni ?? { zdanie: 'Sprawdzam strop', pod: '', zle: false };
+  const poprzedni = ostatni?.nieudany && !teraz ? null : ostatni;
+  const w = teraz ?? poprzedni ?? { zdanie: 'Sprawdzam strop', pod: '', zle: false };
   const pod = w.zle ? w.pod : (sily.uwagi[0]?.tresc ?? w.pod);
   return (
     <section className={cssOdpowiedzi.odpowiedz} aria-label="Odpowiedź">
@@ -94,7 +99,7 @@ export function Odpowiedz({ t }: { t: Teczka }) {
         <h1 className={cssOdpowiedzi.zdanie} data-zle={w.zle || undefined}>{w.zdanie}</h1>
         {pod ? <p className={cssPaska.podZdaniem}>{pod}</p> : null}
       </div>
-      <p role="status" className="tylko-czytnik">{ostatni?.zdanie}</p>
+      <p role="status" className="tylko-czytnik">{poprzedni?.zdanie}</p>
     </section>
   );
 }
@@ -106,10 +111,10 @@ const zmieniloWymiary = (przed: Teczka, po: Teczka): string[] => po.elementy.fil
 /** Jeden następny krok: dobrać to, od czego strop dopiero zaczyna, albo otworzyć element, który nie wytrzymuje. */
 function NastepnyKrok({ t }: { t: Teczka }) {
   const sily = useSily();
-  const oceny = useSprawdzanie((s) => s.oceny);
-  const dobiera = useSprawdzanie((s) => s.dobiera);
+  const sprawdzanie = useSprawdzanie();
+  const { dobiera, nieDobrano } = sprawdzanie;
   const [dobrane, ustawDobrane] = useState<{ po: Teczka; zmienione: string[] } | null>(null);
-  const w = werdykt(t, sily, oceny);
+  const w = werdykt(t, sily, sprawdzanie);
   const naStart = t.elementy.some((e) => bezPretow(e) || (e.rodzaj === 'belka' && maPierwszeZbrojenie(e.projekt)));
   const [zly, ustaw_] = useState(w?.element ?? null);
   if (w && w.element !== zly) ustaw_(w.element);
@@ -120,7 +125,9 @@ function NastepnyKrok({ t }: { t: Teczka }) {
     return <div className={cssPaska.krok} data-krok=""><Przycisk znak={Unlink} wariant="glowny" onClick={() => { zmienTeczke((q) => rozlaczPetle(q, petla)); zakonczGestTeczki(); }}>Rozłącz: {ostatni} i {pierwszy}</Przycisk></div>;
   }
   const zmienione = dobrane?.po === t ? dobrane.zmienione : [];
-  if (!dobiera && !e && !naStart && zmienione.length === 0) return null;
+  const dopisek = nieDobrano === t ? 'Nie udało się dobrać prętów. Spróbuj jeszcze raz.' : zmienione.length > 0 ? `Nowe wymiary: ${razem(zmienione)}.` : '';
+
+  if (!dobiera && !e && !naStart && dopisek === '') return null;
   const szukaj = (co: CoDobrac) => dobierz(co, (przed, po) => {
     zmienTeczke((q) => wezDobrane(q, przed, po));
     zakonczGestTeczki();
@@ -139,29 +146,29 @@ function NastepnyKrok({ t }: { t: Teczka }) {
           {dobiera ? null : <Dymek tresc="Wszystkie wymiary zostają takie, jakie są."><Przycisk znak={ZnakStrzemienia} onClick={() => szukaj('prety')}>Same pręty</Przycisk></Dymek>}
         </Przyciski>
       ) : null}
-      <p role="status" className={zmienione.length > 0 ? cssPaska.dopisek : 'tylko-czytnik'}>{zmienione.length > 0 ? `Nowe wymiary: ${razem(zmienione)}.` : ''}</p>
+      <p role="status" className={dopisek ? cssPaska.dopisek : 'tylko-czytnik'}>{dopisek}</p>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- lista elementów
 
-const STAN: Record<StanElementu, { nazwa: string; Znak: Znak }> = {
-  policzony: { nazwa: 'policzony', Znak: Check }, przekroczony: { nazwa: 'przekroczony', Znak: CircleAlert }, nieaktualny: { nazwa: 'nieaktualny', Znak: Hourglass }, bezPretow: { nazwa: 'bez prętów', Znak: ZnakStrzemienia },
+const STAN: Record<StanNaLiscie['stan'], { nazwa: string; Znak: Znak }> = {
+  nieudany: { nazwa: 'nie udało się sprawdzić', Znak: CircleAlert }, policzony: { nazwa: 'policzony', Znak: Check }, przekroczony: { nazwa: 'przekroczony', Znak: CircleAlert }, nieaktualny: { nazwa: 'nieaktualny', Znak: Hourglass }, bezPretow: { nazwa: 'bez prętów', Znak: ZnakStrzemienia },
 };
 
 function Lista({ t }: { t: Teczka }) {
   const sily = useSily();
-  const oceny = useSprawdzanie((s) => s.oceny);
+  const sprawdzanie = useSprawdzanie();
   const zaznaczona = useStrop((s) => s.zaznaczona);
   return (
     <div className={css.elementy}>
       <ul>
         {t.elementy.map((e) => {
-          const s = stanNaLiscie(t, oceny, e.id);
+          const s = stanNaLiscie(t, sprawdzanie, e.id);
           const { nazwa, Znak: ZnakStanu } = STAN[s.stan];
           const liczony = sily.ok && !sily.nieliczone.has(e.id);
-          const wartosc = !liczony ? '' : s.stan === 'bezPretow' ? 'dobierz pręty' : s.wytezenie === null || s.stan === 'nieaktualny' ? '' : wykorzystanie(s.wytezenie);
+          const wartosc = !liczony ? '' : s.stan === 'bezPretow' ? 'dobierz pręty' : s.wytezenie === null || s.stan === 'nieaktualny' || s.stan === 'nieudany' ? '' : wykorzystanie(s.wytezenie);
           const Z = ZNAK_ELEMENTU[e.rodzaj];
           return (
             <li key={e.id}>

@@ -15,9 +15,9 @@ export function ZnaneBledy({ pomylki, bledy }: { pomylki: DaneSprawdzenia['pomyl
           {pomylki.map((p) => (
             <tr key={p.nazwa}>
               <th scope="row">{p.nazwa}</th>
-              <td data-nazwa="Belek">{zapis(p.liczba, 0)}{p.zIlu === undefined ? '' : ` z ${zapis(p.zIlu, 0)}`}</td>
-              <td data-nazwa="Typowa różnica">{p.typowa === undefined ? '' : roznicaBadania(p.typowa)}</td>
-              <td data-nazwa={p.liczba === 2 ? 'Obie belki' : '9 na 10 belek'}>{p.od === undefined || p.do === undefined ? '' : p.liczba === 2 ? `${roznicaBadania(p.od)} i ${roznicaBadania(p.do)}` : zakres(p.od, p.do)}</td>
+              <td data-nazwa="Belek">{zapis(p.liczba, 0)}{'zIlu' in p ? ` z ${zapis(p.zIlu, 0)}` : ''}</td>
+              <td data-nazwa="Typowa różnica">{'od' in p && p.typowa !== undefined ? roznicaBadania(p.typowa) : ''}</td>
+              <td data-nazwa={p.liczba === 2 ? 'Obie belki' : '9 na 10 belek'}>{!('od' in p) ? '' : p.liczba === 2 ? `${roznicaBadania(p.od)} i ${roznicaBadania(p.do)}` : zakres(p.od, p.do)}</td>
             </tr>
           ))}
         </tbody>

@@ -108,7 +108,7 @@ export interface Odmowy {
   pominiete: readonly Uwaga[];
 }
 
-const naUwagi = (uklad: Uklad, pominiete: readonly Pominiete[]): Uwaga[] => pominiete.map((p) => ({ ...uwagaPominietego(uklad, p), poziom: 'blad' }));
+const naUwagi = (uklad: Uklad, pominiete: readonly Pominiete[]): Uwaga[] => pominiete.map((p) => ({ ...uwagaPominietego(uklad, p), poziom: 'ostrzezenie' }));
 
 export const pominieteWRamie = ({ rama: { model: { uklad }, obciazenia } }: Pick<RamaWKombinacjach, 'rama'>): Uwaga[] => naUwagi(uklad, obciazenia.pominiete.filter(({ powod }) => ZMIENIA_SILY[powod]));
 
@@ -119,14 +119,18 @@ export class ZuzyteSily {
 
   #odczytane: WykresySil | null = null;
 
-  private constructor(r: Rama, prety: readonly number[]) {
+  readonly pominiete: readonly Uwaga[];
+
+  private constructor(r: Rama, prety: readonly number[], pominiete: readonly Uwaga[]) {
     this.#r = r;
     this.#prety = prety;
+    this.pominiete = pominiete;
   }
 
   static zRamy(r: Rama, prety: readonly number[], rachunek: RachunekSil): ZuzyteSily | Odmowy {
     const { model: { uklad }, obciazenia } = r.rama;
-    const sily = new ZuzyteSily(r, prety);
+    const pominiete = naUwagi(uklad, obciazenia.pominiete.filter(({ powod, samoWBok }) => ZMIENIA_SILY[powod] && !(samoWBok && rachunek.zBoku === 'trzymane')));
+    const sily = new ZuzyteSily(r, prety, pominiete);
 
     const wyniki = Object.values(kazdaSila((sila) => {
       const liczenie = rachunek[sila];
@@ -136,9 +140,8 @@ export class ZuzyteSily {
 
     const nieWidac = rachunek.ogrzanie === 'nieliczone' && uklad.obciazenia.some(({ rodzaj }) => !WIDAC_W_SILACH[rodzaj]);
     const odmowy = new Set([...wyniki.flatMap((w) => (w ? [w.co] : [])), ...(nieWidac ? ['ogrzanie'] : [])]);
-    const pominiete = obciazenia.pominiete.filter(({ powod, samoWBok }) => ZMIENIA_SILY[powod] && !(samoWBok && rachunek.zBoku === 'trzymane'));
 
-    return odmowy.size > 0 || pominiete.length > 0 ? { odmowy: [...odmowy], pominiete: naUwagi(uklad, pominiete) } : sily;
+    return odmowy.size > 0 ? { odmowy: [...odmowy], pominiete } : sily;
   }
 
   get wykresy(): WykresySil { return (this.#odczytane ??= wykresyPretow(this.#r, this.#prety)); }
@@ -152,12 +155,11 @@ export const LICZY_WSZYSTKIE_SILY = {
 
 const WYLICZENIE = new Intl.ListFormat('pl', { type: 'conjunction' });
 
-const TEN_ELEMENT = { belka: ['tę belkę', 'belka'], slup: ['ten słup', 'słup'], stopa: ['tę stopę', 'stopa'] } as const;
+const TEN_ELEMENT = { belka: ['tę belkę', 'belka'], slup: ['ten słup', 'słup'] } as const;
 
 export function uwagiOdmowy(element: keyof typeof TEN_ELEMENT, { odmowy, pominiete }: Odmowy): Uwaga[] {
   const [biernik, mianownik] = TEN_ELEMENT[element];
   const bezRachunku = odmowy.length > 0 ? [`Na ${biernik} działa też ${WYLICZENIE.format(odmowy)}. Tego program jeszcze nie sprawdza, więc nie wie, czy ${mianownik} wytrzyma.`] : [];
-  const bezCzesci = pominiete.map((p): Uwaga => ({ ...p, tresc: `${p.tresc} Dlatego program nie wie, czy ${mianownik} wytrzyma.` }));
 
-  return [...bezRachunku.map((tresc): Uwaga => ({ poziom: 'blad', pole: 'elementy', tresc })), ...bezCzesci];
+  return [...bezRachunku.map((tresc): Uwaga => ({ poziom: 'blad', pole: 'elementy', tresc })), ...pominiete.map((p): Uwaga => ({ ...p, poziom: 'blad' }))];
 }

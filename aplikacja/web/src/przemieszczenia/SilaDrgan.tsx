@@ -1,17 +1,18 @@
 import { Zap } from 'lucide-react';
-import { naRadianyNaSekunde, RAD_NA_S, type Drgania, type GdzieSila, type JednostkaCzestosci, type Masa, type Punkt, type Wymuszenie } from '@strzemie/metody';
+import { naRadianyNaSekunde, RAD_NA_S, type Drgania, type GdzieSila, type Masa, type Punkt, type Wymuszenie } from '@strzemie/metody';
 import { PoleLiczbowe, Segmenty, Wybor } from '../ui/index.tsx';
 import type { Policzona } from './Arkusz.tsx';
 import { KROK_CZESTOSCI, MIEJSCA_PO_PRZECINKU, wZaokragleniu, zapisCzestosci } from './czestosc.ts';
 import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { W4 } from './liczby.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
-const JEDNOSTKI = (Object.keys(RAD_NA_S) as JednostkaCzestosci[]).map((j) => ({ wartosc: j, etykieta: j }));
+const JEDNOSTKI = klucze(RAD_NA_S).map((j) => ({ wartosc: j, etykieta: j }));
 
 const KIERUNKI = { x: 'w poziomie', y: 'w pionie' };
 
-const wPoprzekSily = ({ L, osie }: Policzona['model']['prety'][number], kierunek: 'x' | 'y'): number => L * Math.abs(osie[kierunek === 'x' ? 1 : 0]!);
+const wPoprzekSily = ({ L, osie }: Policzona['model']['prety'][number], kierunek: 'x' | 'y'): number => L * Math.abs(wymagane(osie[kierunek === 'x' ? 1 : 0], 'oś pręta'));
 
 export function miejsceObokMas({ model }: Policzona, masy: readonly Masa[], kierunek: 'x' | 'y'): Punkt {
   const pret = model.prety.reduce((a, b) => (wPoprzekSily(b, kierunek) > wPoprzekSily(a, kierunek) + 1e-9 ? b : a));

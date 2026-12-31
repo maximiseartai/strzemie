@@ -10,8 +10,10 @@ export function dodajPasmowo({ pasmo, a }: MacierzPasmowa, i: number, j: number,
   if (i >= j) a[i * (pasmo + 1) + (i - j)]! += v;
 }
 
-export function kombinacja(K: MacierzPasmowa, Kg: MacierzPasmowa, mnoznik: number): MacierzPasmowa {
-  return { n: K.n, pasmo: K.pasmo, a: K.a.map((v, i) => v + mnoznik * Kg.a[i]!) };
+export function kombinacja(K: MacierzPasmowa, Kg: MacierzPasmowa, mnoznik: number, wynik = nowaPasmowa(K.n, K.pasmo)): MacierzPasmowa {
+  for (const [i, v] of K.a.entries()) wynik.a[i] = v + mnoznik * Kg.a[i]!;
+
+  return wynik;
 }
 
 export function rozlozLDL({ n, pasmo, a }: MacierzPasmowa): number {

@@ -2,7 +2,9 @@ import './gest-palca.css';
 
 const UCHWYT = '[role="slider"], [data-chwyt]';
 
-type ZGestem = HTMLElement | SVGElement;
+type ZGestem = GlobalEventHandlers & HTMLOrSVGElement & Element;
+
+const przyjmujeGest = (cel: EventTarget | null): cel is ZGestem => cel instanceof Element && 'onclick' in cel && 'dataset' in cel;
 
 type Przewijanie = 'zadne' | 'w-pionie';
 
@@ -25,29 +27,29 @@ function podlacz(el: ZGestem | null, przewijanie: Przewijanie): (() => void) | u
     return drugi !== undefined || Math.abs(palec.clientY - od.y) >= Math.abs(palec.clientX - od.x);
   };
 
-  const ruszony = (e: Event): void => {
-    if (e.cancelable && !(e.target instanceof HTMLInputElement) && !stronaPrzewijaSieSama(e as TouchEvent)) {
+  const ruszony = (e: TouchEvent): void => {
+    if (e.cancelable && !(e.target instanceof HTMLInputElement) && !stronaPrzewijaSieSama(e)) {
       e.preventDefault();
     }
   };
 
-  const idzZaTymCoPodPalcem = (podPalcem: EventTarget): void => {
+  const idzZaTymCoPodPalcem = (podPalcem: ZGestem): void => {
     const puszczony = new AbortController();
 
     podPalcem.addEventListener('touchmove', ruszony, { passive: false, signal: puszczony.signal });
 
-    for (const koniec of ['touchend', 'touchcancel']) {
+    for (const koniec of ['touchend', 'touchcancel'] as const) {
       podPalcem.addEventListener(koniec, () => puszczony.abort(), { signal: puszczony.signal });
     }
   };
 
-  const polozony = (e: Event): void => {
-    const [palec] = (e as TouchEvent).touches;
+  const polozony = (e: TouchEvent): void => {
+    const [palec] = e.touches;
 
     od = { x: palec?.clientX ?? 0, y: palec?.clientY ?? 0 };
     trzymaUchwyt = e.target instanceof Element && e.target.closest(UCHWYT) !== null;
 
-    if (e.target !== null) {
+    if (przyjmujeGest(e.target)) {
       idzZaTymCoPodPalcem(e.target);
     }
   };

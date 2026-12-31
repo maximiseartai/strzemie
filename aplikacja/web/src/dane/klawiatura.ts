@@ -12,7 +12,7 @@ export const KLAWISZE_GRUPY: Record<GrupaDanych, readonly [string, string?]> = {
 /** Pola, przez które prowadzi Enter. Średnicę wpisuje się razem z liczbą prętów albo rozstawem, więc jej lista ma tylko Tab. */
 const pola = (grupa: Element): HTMLElement[] =>
   [...grupa.querySelectorAll<HTMLElement>('input, [role="combobox"]')]
-    .filter((e) => e.tabIndex >= 0 && e.offsetParent !== null && !e.closest('[data-tylko-tab]') && (e as HTMLInputElement).type !== 'checkbox');
+    .filter((e) => e.tabIndex >= 0 && e.offsetParent !== null && !e.closest('[data-tylko-tab]') && !(e instanceof HTMLInputElement && e.type === 'checkbox'));
 
 const grupaNaStronie = (id: GrupaDanych) => document.querySelector(`[data-grupa="${id}"]`);
 
@@ -37,7 +37,7 @@ export function dalej(od: HTMLElement): void {
     void przewinPoRozwinieciu(() => nastepne, { block: 'nearest' });
     return;
   }
-  const kolejna = KOLEJNOSC[KOLEJNOSC.indexOf(grupa.dataset.grupa as GrupaDanych) + 1];
+  const kolejna = KOLEJNOSC[KOLEJNOSC.findIndex((id) => id === grupa.dataset.grupa) + 1];
   if (kolejna) przejdzDoGrupy(kolejna);
   else od.blur();
 }

@@ -33,6 +33,8 @@ function wPamieci<T>(f: () => T, bezPamieci: T): T {
 
 const klucze = (): string[] => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '').filter((k) => k.startsWith(PRZEDROSTEK));
 
+export const cosCzekaNaZapis = (): boolean => wPamieci(() => klucze().length > 0, true);
+
 export function zabierzSwoje(): void {
   wPamieci(() => {
     const moje = odczytaj(zKluczCzekajacej, sessionStorage.getItem(MOJE));

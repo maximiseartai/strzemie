@@ -1,0 +1,377 @@
+{
+  "obietnice": {
+    "ProwadzacyWieOZmianie": "Gdy ktoś ma już numer, a prowadzący zmienił dane, ekran prowadzącego mówi, że rozdane numery mają teraz inne belki.",
+    "UkladWracaPoZamknieciu": "Prowadzący, który zamknął okno od razu po zmianie albo rozdaniu, wraca do tego samego zadania i ostrzeżenie dalej działa.",
+    "LiczbyWracaja": "Liczba, którą student zatwierdził, wraca po zamknięciu okna i ponownym otwarciu zadania.",
+    "LiczbyPrzySwoimNumerze": "Na ekranie studenta stoją tylko liczby wpisane dla numeru, który tam stoi.",
+    "AgentOdmawiaPrzyZadaniu": "Dopóki w oknie jest otwarte zadanie od prowadzącego, agent dostaje odmowę i nie widzi danych.",
+    "DrugieRozdanieOstrzega": "Rozdanie poprawionego zadania nie ucisza ostrzeżenia, dopóki ktoś z grupy ma stare dane.",
+    "PlikPamietaRozdanie": "Zadanie otwarte z własnego pliku prowadzącego pamięta, że numery są już u ludzi.",
+    "DrugieOknoPamietaRozdanie": "Lista zadań w drugim oknie nie cofa zadania do stanu sprzed rozdania.",
+    "StudentWieOInnychDanych": "Student, który otwiera poprawione zadanie, dowiaduje się, że jego liczby dotyczą dawnych danych.",
+    "LiczbyPrzezyjaZmianeNumeru": "Kto pomylił numer i wrócił do swojego, ma dalej swoje liczby.",
+    "LiczbyPrzezyjaPonowneOtwarcie": "Ponowne kliknięcie linku nie kasuje liczby wpisanej, zanim zadanie się otworzyło.",
+    "LiczbyPrzezyjaDrugieOkno": "To samo zadanie w dwóch oknach nie kasuje liczb wpisanych w jednym z nich.",
+    "LiczbyPrzezyjaZlyOdczyt": "Gdy przeglądarka nie odda zapisanych liczb, program nie zapisuje na nich pustego zadania.",
+    "EkranMowiZeNieZapisal": "Gdy liczby albo zadania nie da się zapisać, ekran to mówi, zanim ktoś zamknie okno.",
+    "ZadanieWracaBezLinku": "Po odświeżeniu okna student znajdzie w programie zadanie, w którym coś już wpisał.",
+    "ZadanieDaSieZamknac": "Student, który skończył, może zamknąć zadanie, a agent znowu mu pomaga.",
+    "AgentNieZaslaniaZadania": "Agent, który zaczął coś otwierać przed zadaniem, nie zasłania i nie podmienia zadania na ekranie.",
+    "AgentNieZnaBelkiZZadania": "Belki z zadania, którą student otworzył w programie, agent nie widzi także po odświeżeniu okna.",
+    "PorazkeLiczeniaWidac": "Gdy belki dla numeru nie udało się policzyć, ekran to mówi, zamiast szukać jej bez końca.",
+    "ChwaliDopieroPoPytaniach": "Ekran przed obroną mówi „Na każde pytanie masz dobrą odpowiedź” dopiero po zadaniu pytań.",
+    "ObronaZadajePytania": "Gdy rama daje pytania, program je zadaje, także gdy student wszedł na obronę z ramą, której nie dało się policzyć."
+  },
+  "kod": {
+    "aplikacja/web/src/zadania/stan.ts": [
+      "Rozwiazywane",
+      "zapisUkladanego",
+      "odczytajZapisane",
+      "wejdz",
+      "uklada",
+      "otworzZapisane",
+      "pokazStart",
+      "zmienZadanie",
+      "rozdano",
+      "wyznaczaNumery",
+      "zInnymiNumerami",
+      "rozdaneInaczej",
+      "wszyscyMajaTeDane",
+      "wrocDoRozdanego",
+      "dlaStudenta",
+      "zapiszPlikDlaStudentow",
+      "zapiszPlikProwadzacego",
+      "otworzPlikZadania",
+      "otworzWczytane",
+      "zapamietajNumer",
+      "zapamietajOdpowiedz",
+      "rozwiaz",
+      "zobaczJakStudent",
+      "wrocDoZaczetego",
+      "zmienNumer",
+      "odpowiedz",
+      "wrocDoUkladania"
+    ],
+    "aplikacja/web/src/zadania/otworz.ts": [
+      "otworzZadanie"
+    ],
+    "aplikacja/web/src/zadania/Rozwiazywanie.tsx": [
+      "Rozwiazywanie"
+    ],
+    "aplikacja/web/src/zadania/Ukladanie.tsx": [
+      "Ukladanie",
+      "Rozdane"
+    ],
+    "aplikacja/web/src/zadania/useWarianty.ts": [
+      "liczenie",
+      "useWarianty"
+    ],
+    "aplikacja/web/src/stan/zapis-po-ciszy.ts": [
+      "zapisPoCiszy"
+    ],
+    "aplikacja/web/src/api/przegladarka.ts": [
+      "transakcja",
+      "wykonaj",
+      "szuflada"
+    ],
+    "aplikacja/web/src/api/link.ts": [
+      "odbierzLink"
+    ],
+    "aplikacja/web/src/agent/okno.ts": [
+      "poOtwarciu",
+      "otworzTresc",
+      "migawka",
+      "zakazZadania",
+      "otwartoZadanie",
+      "zmienilCzlowiek",
+      "wykonaj"
+    ],
+    "aplikacja/web/src/obrona/stan.ts": [
+      "wybierzElement",
+      "usePytania"
+    ],
+    "aplikacja/web/src/obrona/rozmowa.ts": [
+      "kolejna",
+      "zadane",
+      "dalej",
+      "doPowtorki"
+    ],
+    "aplikacja/web/src/obrona/index.tsx": [
+      "Koniec",
+      "Tresc"
+    ],
+    "aplikacja/web/src/zadania/pamiec.ts": [
+      "zRozdane",
+      "ukladaneWPamieci",
+      "studentWPamieci",
+      "odpowiedziWPamieci",
+      "jestZaczete",
+      "najwazniejszyKlopot",
+      "odczytano",
+      "nieudaneOdpowiedzi",
+      "zapamietaj",
+      "ponowNieudane"
+    ],
+    "aplikacja/web/src/zadania/odpowiedzi.ts": [
+      "kluczOdpowiedzi",
+      "poczatekKluczy",
+      "najnowsze",
+      "wpisaneDla",
+      "jestDoInnejBelki"
+    ],
+    "aplikacja/web/src/zadania/KlopotZPamiecia.tsx": [
+      "KlopotZPamiecia"
+    ],
+    "aplikacja/web/src/zadania/index.tsx": [
+      "Zadania",
+      "Start"
+    ],
+    "pakiety/zadania/src/format.ts": [
+      "zadanieZDanych",
+      "zapiszZadanie"
+    ],
+    "aplikacja/web/src/agent/ekran.ts": [
+      "ustawEkran"
+    ],
+    "aplikacja/web/src/zadania/usePonawiane.ts": [
+      "usePonawiane"
+    ],
+    "aplikacja/web/src/zadania/Klucz.tsx": [
+      "Klucz"
+    ]
+  },
+  "mutacje": [
+    {
+      "nazwa": "rozdanie linku nie zostaje zapamiętane",
+      "gdzie": "zadania/stan.ts rozdano",
+      "zamien": [
+        "  /\\ rozdane' = rozdane \\cup {dane}\n",
+        "  /\\ rozdane' = rozdane\n"
+      ],
+      "lamie": "ProwadzacyWieOZmianie",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zamknięcie okna nie domyka zapisu, który czekał na ciszę",
+      "gdzie": "stan/zapis-po-ciszy.ts, zdarzenie pagehide",
+      "zamien": [
+        "naZamknieciu == Teraz",
+        "naZamknieciu == zapisany"
+      ],
+      "lamie": "UkladWracaPoZamknieciu",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "agent nie sprawdza, czy w oknie jest zadanie",
+      "gdzie": "agent/okno.ts wykonaj, pierwszy warunek",
+      "zamien": [
+        "AgentWolnoPytac(o) == tryb[o] # \"zadanie\" /\\",
+        "AgentWolnoPytac(o) == TRUE /\\"
+      ],
+      "lamie": "AgentOdmawiaPrzyZadaniu",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "otwarte zadanie nie pokazuje liczb z pamięci",
+      "gdzie": "zadania/stan.ts rozwiaz, najnowsze",
+      "zamien": [
+        "liczby |-> Najnowsze(Najnowsze(czyta[o].liczby, niezapisane[o].liczby), ekran[o].liczby)]\n",
+        "liczby |-> ekran[o].liczby]\n"
+      ],
+      "lamie": "LiczbyWracaja",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "wpisana liczba zostaje tylko na ekranie",
+      "gdzie": "zadania/stan.ts odpowiedz, zapamietajOdpowiedz",
+      "zamien": [
+        "          /\\ ZapisujeLiczbe(o, ekran[o], liczba)\n",
+        "          /\\ UNCHANGED <<naglowek, pamiec, niezapisane, klopot>>\n"
+      ],
+      "lamie": "LiczbyWracaja",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "ekran pokazuje liczby wszystkich numerów",
+      "gdzie": "zadania/odpowiedzi.ts wpisaneDla",
+      "zamien": [
+        "NaEkranie(k) == {l \\in k.liczby : l[2] = k.numer}",
+        "NaEkranie(k) == k.liczby"
+      ],
+      "lamie": "LiczbyPrzySwoimNumerze",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zmiana numeru kasuje liczby",
+      "gdzie": "zadania/stan.ts zmienNumer",
+      "zamien": [
+        "       /\\ ZapisujeNumer(o, ekran'[o])\n",
+        "       /\\ naglowek' = [wersja |-> ekran[o].wersja, numer |-> n]\n       /\\ pamiec' = {l \\in pamiec : l[2] = n}\n       /\\ UNCHANGED <<niezapisane, klopot>>\n"
+      ],
+      "lamie": "LiczbyPrzezyjaZmianeNumeru",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "odczyt zastępuje to, co wpisano w tym czasie",
+      "gdzie": "zadania/stan.ts rozwiaz, naEkranie",
+      "zamien": [
+        "liczby |-> Najnowsze(Najnowsze(czyta[o].liczby, niezapisane[o].liczby), ekran[o].liczby)]\n",
+        "liczby |-> czyta[o].liczby]\n"
+      ],
+      "lamie": "LiczbyPrzezyjaPonowneOtwarcie",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "okno zapisuje wszystkie swoje odpowiedzi na cudzych",
+      "gdzie": "zadania/stan.ts zapamietajOdpowiedz",
+      "zamien": [
+        "  /\\ pamiec' = Najnowsze(pamiec, Najnowsze(niezapisane[o].liczby, liczby))\n",
+        "  /\\ pamiec' = ekran'[o].liczby\n"
+      ],
+      "lamie": "LiczbyPrzezyjaDrugieOkno",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "po nieudanym odczycie program zapisuje puste zadanie",
+      "gdzie": "zadania/stan.ts rozwiaz",
+      "zamien": [
+        "     THEN klopot' = [klopot EXCEPT ![o].odczyt = ~czyta[o].udany] /\\ UNCHANGED <<naglowek, pamiec, niezapisane>>\n",
+        "     THEN klopot' = [klopot EXCEPT ![o].odczyt = ~czyta[o].udany] /\\ pamiec' = czyta[o].liczby /\\ UNCHANGED <<naglowek, niezapisane>>\n"
+      ],
+      "lamie": "LiczbyPrzezyjaZlyOdczyt",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "nikt nie czyta wyniku zapisu",
+      "gdzie": "zadania/pamiec.ts zapamietaj",
+      "zamien": [
+        "  /\\ klopot' = [klopot EXCEPT ![o].zapis = TRUE]\n",
+        "  /\\ klopot' = klopot\n"
+      ],
+      "lamie": "EkranMowiZeNieZapisal",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "program nie pokazuje zaczętych zadań",
+      "gdzie": "zadania/index.tsx Start, wrocDoZaczetego",
+      "zamien": [
+        "  /\\ naglowek # BezNaglowka\n",
+        "  /\\ FALSE\n"
+      ],
+      "lamie": "ZadanieWracaBezLinku",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "program pamięta tylko ostatnie rozdanie",
+      "gdzie": "zadania/stan.ts rozdano",
+      "zamien": [
+        "  /\\ rozdane' = rozdane \\cup {dane}\n",
+        "  /\\ rozdane' = {dane}\n"
+      ],
+      "lamie": "DrugieRozdanieOstrzega",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "plik prowadzącego nie niesie rozdania",
+      "gdzie": "zadania/stan.ts zapiszPlikProwadzacego, otworzWczytane",
+      "zamien": [
+        "  /\\ rozdane' = rozdane\n",
+        "  /\\ rozdane' = {}\n"
+      ],
+      "lamie": "PlikPamietaRozdanie",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zadanie otwiera się z listy w pamięci okna",
+      "gdzie": "zadania/stan.ts otworzZapisane",
+      "zamien": [
+        "LET zListy == Teraz\n",
+        "LET zListy == lista\n"
+      ],
+      "lamie": "DrugieOknoPamietaRozdanie",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "przy liczbie do dawnych danych stoi zwykła ocena",
+      "gdzie": "zadania/Rozwiazywanie.tsx doPoprzednich",
+      "zamien": [
+        "NapisPrzyLiczbie(l, k) == IF l[3] = k.wersja THEN",
+        "NapisPrzyLiczbie(l, k) == IF TRUE THEN"
+      ],
+      "lamie": "StudentWieOInnychDanych",
+      "konfiguracja": "Zadania.cfg"
+    },
+    {
+      "nazwa": "po wyjściu z zadania niezapisane liczby nie wracają na ekran",
+      "gdzie": "zadania/stan.ts rozwiaz, nieudaneOdpowiedzi",
+      "zamien": [
+        "liczby |-> Najnowsze(Najnowsze(czyta[o].liczby, niezapisane[o].liczby), ekran[o].liczby)]\n",
+        "liczby |-> Najnowsze(czyta[o].liczby, ekran[o].liczby)]\n"
+      ],
+      "lamie": "LiczbyWracaja",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zadanie z linku nie ma wyjścia",
+      "gdzie": "zadania/Rozwiazywanie.tsx, Zamknij zadanie",
+      "zamien": [
+        "  /\\ tryb' = [tryb EXCEPT ![o] = \"bez zadania\"]\n  /\\ ekran' = [ekran EXCEPT ![o] = Pusto]\n  /\\ klopot' = [klopot EXCEPT ![o].odczyt = FALSE]\n",
+        "  /\\ FALSE\n  /\\ tryb' = tryb\n  /\\ ekran' = ekran\n  /\\ klopot' = klopot\n"
+      ],
+      "lamie": "ZadanieDaSieZamknac",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zakaz jest sprawdzany tylko na początku polecenia",
+      "gdzie": "agent/okno.ts wykonaj, wolno",
+      "zamien": [
+        "  /\\ IF dokument[o] = agent.widzial /\\ AgentWolnoPytac(o)\n",
+        "  /\\ IF dokument[o] = agent.widzial\n"
+      ],
+      "lamie": "AgentNieZaslaniaZadania",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "dokument nie wie, że jest z zadania",
+      "gdzie": "agent/okno.ts zakazZadania, zadanieOdProwadzacego",
+      "zamien": [
+        " /\\ dokument[o] # \"z zadania\"\n",
+        "\n"
+      ],
+      "lamie": "AgentNieZnaBelkiZZadania",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "porażka liczenia wygląda jak liczenie",
+      "gdzie": "zadania/Rozwiazywanie.tsx nieudane",
+      "zamien": [
+        "THEN \"Nie udalo sie policzyc\"",
+        "THEN \"Szukam belki\""
+      ],
+      "lamie": "PorazkeLiczeniaWidac",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "ekran końcowy nie pyta, czy cokolwiek zadano",
+      "gdzie": "obrona/index.tsx Tresc, lista.length === 0",
+      "zamien": [
+        "  ELSE IF BrakZadanych THEN \"Ukladam pytania\"\n",
+        ""
+      ],
+      "lamie": "ChwaliDopieroPoPytaniach",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "rozmowa zaczyna się tylko raz, także bez pytań",
+      "gdzie": "obrona/stan.ts usePytania, przyjmij",
+      "zamien": [
+        "  /\\ ~SaPytania \\/ PytaniaCzekajaNaStart\n  /\\ ulozone' = <<rama, element>>\n  /\\ rozmowa' = IF rama = \"stoi\" /\\ BrakZadanych THEN \"pyta\" ELSE rozmowa\n",
+        "  /\\ ~SaPytania \\/ rozmowa = \"nie zaczeta\"\n  /\\ ulozone' = <<rama, element>>\n  /\\ rozmowa' = IF rozmowa = \"nie zaczeta\" THEN (IF rama = \"stoi\" THEN \"pyta\" ELSE \"bez pytan\") ELSE rozmowa\n"
+      ],
+      "lamie": "ObronaZadajePytania",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    }
+  ],
+  "znane": {},
+  "potwierdzono": "110af34f1bb2"
+}

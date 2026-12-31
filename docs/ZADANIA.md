@@ -12,7 +12,7 @@ Przykłady: `pakiety/zadania/testy/tematy/`. Czyta go `zadanieZTekstu` z `pakiet
 
 | Pole | Co znaczy |
 | --- | --- |
-| `format`, `wersja` | `strzemie-zadanie`, dziś wersja 1. Plik z nowszej wersji program odrzuca i prosi o aktualizację |
+| `format`, `wersja` | `strzemie-zadanie`, wersja 1, a z polem `rozdane` 2. Plik z nowszej wersji program odrzuca i prosi o aktualizację |
 | `tytul` | stoi na kartce i w nazwie pliku |
 | `element` | co liczymy. Dziś `belka` |
 | `wzor` | zwykły projekt Strzemienia |
@@ -23,6 +23,7 @@ Przykłady: `pakiety/zadania/testy/tematy/`. Czyta go `zadanieZTekstu` z `pakiet
 | `typoweBledy` | nazwa i `zmiana`, czyli dane, z którymi wychodzi ta pomyłka |
 | `zapis` | litera siły poprzecznej, V albo T, i liczba cyfr znaczących w kluczu |
 | `ziarno` | kolejność wariantów. Losuje się raz, przy tworzeniu |
+| `rozdane` | jest tylko w pliku prowadzącego: każda wersja danych, którą ktoś już dostał, najwyżej 20 ostatnich. Dzięki temu program ostrzega także po otwarciu z pliku |
 | `student` | jest tylko w pliku i linku dla studentów. Z polem `numer` od razu otwiera tę belkę |
 
 Współczynniki i kombinacja są w samym wzorze, w `parametry` projektu, więc nie powtarzają się w `zapis`.
@@ -36,7 +37,7 @@ Współczynniki i kombinacja są w samym wzorze, w `parametry` projektu, więc n
 2. Odpada belka, której nie da się zazbroić: pręty nie mieszczą się w przekroju, trzeba by prętów ściskanych albo beton zmiażdżyłaby siła poprzeczna. Przekroju, którego nie liczy się wzorami z zajęć, dotyczy prostszy warunek: ma wytrzymać z podanymi prętami.
 3. Odpada też belka o innym schemacie niż wzór, na przykład z siłą po drugiej stronie podpory, i belka, która już była.
 4. Następna grupa bierze dalsze numery z tego samego pliku.
-5. Pytania, tolerancje i typowe błędy nie zmieniają numerów. Zmieniają je zakresy, wzór, `dopuszczalne` i ziarno, dlatego ekran ostrzega, gdy ktoś poprawia je po rozdaniu kartek.
+5. Pytania, tolerancje i typowe błędy nie zmieniają numerów. Zmieniają je zakresy, wzór, `dopuszczalne` i ziarno, dlatego ekran ostrzega, gdy ktoś poprawia je po rozdaniu kartek. Po drugim rozdaniu ostrzeżenie zostaje, aż prowadzący powie, że wszyscy mają te same dane. Student, który otworzy poprawione zadanie, widzi przy dawnych liczbach, że są do poprzednich danych.
 
 Numery zależą też od silnika, bo to on mówi, czy belkę da się zazbroić. Pilnuje tego test `numery znaczą to samo co w dniu rozdania`. Kto go zmienia, zmienia dane ludziom, którzy mają już kartki.
 
@@ -68,6 +69,8 @@ To najłatwiejszy przypadek. Dwóch różnych błędów w jednym kroku program n
 ## Czego to nie rozwiązuje
 
 Kto ma program, ten ma też wynik. Klucza nie da się ukryć, więc ocenę rozstrzyga rozmowa. To zdanie stoi na ekranie i na kartce.
+
+Agent AI zadania nie rozwiązuje. Odmawia, dopóki jest otwarte, a belka otwarta z niego w programie ma w pliku pole `zadanieOdProwadzacego`, więc agent jej nie czyta także po odświeżeniu, z listy i z drugiego okna.
 
 ## Nowy element
 

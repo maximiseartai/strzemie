@@ -1,7 +1,8 @@
 /** Jedna odpowiedź na pytanie, czy belka wytrzyma, i lista warunków, z których wynika. */
-import { czyPozar, type Projekt, type Sprawdzenie, type Zapas } from '@strzemie/silnik';
+import { czyPozar, type Projekt, type Sprawdzenie, type Uwaga, type Zapas } from '@strzemie/silnik';
 import { liczba, NAZWA_STANU, wykorzystanie } from '../format.ts';
 import { gdzie } from './dzialania.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Odpowiedz {
   zdanie: string;
@@ -42,6 +43,8 @@ export const zapasSlowami = (m: number): string =>
   (m >= 3 ? `${liczba(m, 'wymiar')}-krotny zapas` : m >= 1 ? `zapas ${wykorzystanie(m - 1)}` : `brakuje ${wykorzystanie(1 - m)}`);
 
 /** Ścinanie bez prętów podłużnych jest nieskończone, ale to skutek ich braku. O przyczynie mówi zginanie. */
+const BEZ_POMINIETEGO = 'Belka bez pominiętego obciążenia';
+
 const jakBardzo = (s: Sprawdzenie): number => (s.id === 'scinanie' && s.granica === 0 ? 1 : s.wytezenie);
 
 /**
@@ -63,10 +66,14 @@ const BADANE = /^(zginanie|scinanie|skrecanie|scinanieISkrecanie)$/;
  * która mówi, ile razy więcej belka uniosła naprawdę, zapas z normy wyglądałby na drugą odpowiedź na to samo pytanie.
  */
 export function odpowiedz(
-  { sprawdzenia, zapas, niePeka = false, bezZapasu = false }: { sprawdzenia: readonly Sprawdzenie[]; zapas: Pick<Zapas, 'mnoznik'>; niePeka?: boolean; bezZapasu?: boolean },
+  { sprawdzenia, zapas, pominiete, niePeka = false, bezZapasu = false }: { sprawdzenia: readonly Sprawdzenie[]; zapas: Pick<Zapas, 'mnoznik'>; pominiete: readonly Uwaga[] | undefined; niePeka?: boolean; bezZapasu?: boolean },
 ): Odpowiedz {
+  const niepelne = pominiete !== undefined && pominiete.length > 0;
   const przekroczoneWarunki = przekroczone(sprawdzenia);
   const [przekroczony = null] = przekroczoneWarunki;
+
+  if (!przekroczony && niepelne) return { zdanie: Number.isFinite(zapas.mnoznik) ? `${BEZ_POMINIETEGO} ma ${zapasSlowami(Math.max(1, zapas.mnoznik))}` : 'Belka nie ma policzonego obciążenia', przekroczony };
+
   if (!przekroczony) return { zdanie: !Number.isFinite(zapas.mnoznik) ? 'Belka nie jest obciążona' : bezZapasu ? 'Belka spełnia normę' : `Belka wytrzyma, ${zapasSlowami(zapas.mnoznik)}`, przekroczony };
   const zdanie = ((): string => {
     switch (skutek(przekroczony)) {
@@ -80,7 +87,8 @@ export function odpowiedz(
       case 'niezgodna': return 'Belka wytrzyma, ale nie spełnia normy';
     }
   })();
-  return { zdanie, przekroczony };
+
+  return { zdanie: niepelne ? zdanie.replace(/^Belka(?= wytrzyma, ale)/, BEZ_POMINIETEGO) : zdanie, przekroczony };
 }
 
 /** To samo zdanie o pręcie konstrukcji albo elemencie stropu. „Rygiel BC” jest rodzaju męskiego, „żebro” nijakiego, a „płyta” żeńskiego, tak jak „belka”. */
@@ -88,8 +96,8 @@ export function oPrecie(zdanie: string, nazwa: string): string {
   const onim = zdanie.replace(/^Belka(?= )/, nazwa);
   const [pierwsze = ''] = nazwa.split(' ');
   if (/a$/i.test(pierwsze)) return onim;
-  const [pekl, obciazony, cienki] = /o$/i.test(pierwsze) ? ['pękło', 'obciążone', 'za cienkie'] : ['pękł', 'obciążony', 'za cienki'];
-  return onim.replace(/pękła$/, pekl).replace(/obciążona$/, obciazony).replace('za cienka', cienki).replace('się jej ', 'się go ');
+  const [pekl, obciazony] = /o$/i.test(pierwsze) ? ['pękło', 'obciążone'] : ['pękł', 'obciążony'];
+  return onim.replace(/pękła$/, pekl).replace(/obciążona$/, obciazony).replace('się jej ', 'się go ');
 }
 
 /** To samo zdanie obok nazwy belki, więc bez jej powtarzania. */
@@ -129,7 +137,7 @@ const PYTANIA: readonly { nazwa: string; pasuje: RegExp }[] = [
 ];
 
 /** Nazwa warunku bez numeru przęsła, taka sama na liście, w tabeli i w zdaniu. */
-export const nazwaPytania = (s: Sprawdzenie): string => PYTANIA.find((q) => q.pasuje.test(s.id))?.nazwa ?? s.nazwa.split(',')[0]!;
+export const nazwaPytania = (s: Sprawdzenie): string => PYTANIA.find((q) => q.pasuje.test(s.id))?.nazwa ?? wymagane(s.nazwa.split(',')[0], 'nazwa');
 
 const nazwaWZdaniu = ({ nazwa }: Sprawdzenie): string => `${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}`;
 

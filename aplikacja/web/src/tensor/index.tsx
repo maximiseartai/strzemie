@@ -67,7 +67,7 @@ function Uklad({ odpowiedz, dane, children }: { odpowiedz: ReactNode; dane: Reac
   return <ZPaskami strona srodek="dokument" kolumna={kolumna}><div className={cssMetod.arkusz}>{children}</div></ZPaskami>;
 }
 
-function ocenaSlowami(huber: number, treska: number, granicaMPa: number): string {
+function ocenaSlowami({ huber, treska, granicaMPa }: { huber: number; treska: number; granicaMPa: number }): string {
   if (treska <= granicaMPa) return `Oba są mniejsze od f = ${W4(granicaMPa)} MPa, więc materiał wytrzyma.`;
 
   return huber <= granicaMPa ? `Przy f = ${W4(granicaMPa)} MPa materiał wytrzyma według Hubera, ale według Treski już nie.` : `Oba przekraczają f = ${W4(granicaMPa)} MPa, więc materiał nie wytrzyma.`;
@@ -83,7 +83,7 @@ function Naprezenie() {
     <>
       <h1 className={cssMetod.zdanie}>σ<sub>1</sub> = <span className={cssMetod.liczba}>{W4(wartosci[0])} MPa</span></h1>
       <p>Pozostałe naprężenia główne to σ₂ = {W4(wartosci[1])} MPa i σ₃ = {W4(wartosci[2])} MPa.</p>
-      <p>Huber daje {W4(huber)} MPa, a Treska {W4(treska)} MPa. {ocenaSlowami(huber, treska, s.granicaMPa)}</p>
+      <p>Huber daje {W4(huber)} MPa, a Treska {W4(treska)} MPa. {ocenaSlowami({ huber, treska, granicaMPa: s.granicaMPa })}</p>
     </>
   );
 

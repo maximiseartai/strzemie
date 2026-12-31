@@ -5,6 +5,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Geometria, Punkt } from '@strzemie/silnik';
 import type { PunktOsi } from './zbrojenie.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const PODZIAL_BELKI = 128;
 const PODZIAL_PRETA = 96;
@@ -46,7 +47,7 @@ function petle({ obrys, otwor }: Geometria): Punkt[][] {
   return otwor ? [wMetrach(obrys), wMetrach(otwor.toReversed())] : [wMetrach(obrys)];
 }
 
-const odcinki = (petla: readonly Punkt[]): [Punkt, Punkt][] => petla.map((a, i) => [a, petla[(i + 1) % petla.length]!]);
+const odcinki = (petla: readonly Punkt[]): [Punkt, Punkt][] => petla.map((a, i) => [a, wymagane(petla[(i + 1) % petla.length], 'pętla')]);
 
 /** Powierzchnia betonu. `czesci` to odcinki między przegubami, każdy zamknięty z obu stron. */
 export function geometriaBetonu(g: Geometria, L: number, czesci: readonly (readonly [od: number, doo: number])[] = [[0, L]]): BufferGeometry {
@@ -72,8 +73,9 @@ export function geometriaBetonu(g: Geometria, L: number, czesci: readonly (reado
 function dodajPrzekroj(s: ReturnType<typeof siatka>, { kawalki }: Geometria, x: number, nx: number): void {
   const n: Trojka = [nx, 0, 0];
   for (const { y0, y1, dol, gora } of kawalki) {
-    const naroza = [[y0, dol.do], [y0, dol.od], [y1, gora.od], [y1, gora.do]] as const;
-    const [a, b, c, d] = naroza.map(([y, z]) => s.wierzcholek([x, y / 1000, z / 1000], n)) as [number, number, number, number];
+    const rog = (y: number, z: number) => s.wierzcholek([x, y / 1000, z / 1000], n);
+    const [a, b, c, d] = [rog(y0, dol.do), rog(y0, dol.od), rog(y1, gora.od), rog(y1, gora.do)];
+
     // Czoło po drugiej stronie belki patrzy w przeciwną stronę, więc obiegamy je odwrotnie.
     if (nx > 0) s.czworokat(a, b, c, d);
     else s.czworokat(b, a, d, c);
@@ -128,7 +130,7 @@ const OBWOD_PRETA = 14;
  * Ostatni pierścień o promieniu zero zamyka koniec.
  */
 function dodajRure(s: ReturnType<typeof siatka>, os: readonly Vector3[], promien: number, obwod: number): void {
-  const styczna = (i: number) => new Vector3().subVectors(os[Math.min(i + 1, os.length - 1)]!, os[Math.max(i - 1, 0)]!).normalize();
+  const styczna = (i: number) => new Vector3().subVectors(wymagane(os[Math.min(i + 1, os.length - 1)], 'punkt osi'), wymagane(os[Math.max(i - 1, 0)], 'punkt osi')).normalize();
   const n = new Vector3();
   const bok = new Vector3();
   const pierscien = (p: Vector3, t: Vector3, r: number, droga: number, czolo: number) => {
@@ -156,7 +158,7 @@ function dodajRure(s: ReturnType<typeof siatka>, os: readonly Vector3[], promien
   let poprzedni = -1;
   os.forEach((p, i) => {
     const t = styczna(i);
-    if (i > 0) droga += p.distanceTo(os[i - 1]!);
+    if (i > 0) droga += p.distanceTo(wymagane(os[i - 1], 'punkt osi'));
     if (i === 0) polacz(pierscien(p, t, 0, 0, -1), pierscien(p, t, promien, 0, -1));
     const biezacy = pierscien(p, t, promien, droga, 0);
     if (i > 0) polacz(poprzedni, biezacy);
@@ -214,7 +216,9 @@ export function geometriaKlina(): BufferGeometry {
   sciana(b, c);
   sciana(c, a);
   for (const z of [0.5, -0.5]) {
-    const [p, q, r] = (z > 0 ? [a, b, c] : [b, a, c]).map(([x, y]) => s.wierzcholek([x, y, z], [0, 0, Math.sign(z)])) as [number, number, number];
+    const rog = ([x, y]: readonly [number, number]) => s.wierzcholek([x, y, z], [0, 0, Math.sign(z)]);
+    const [p, q, r] = z > 0 ? [rog(a), rog(b), rog(c)] : [rog(b), rog(a), rog(c)];
+
     s.czworokat(p, q, r, r);
   }
   return s.geometria();

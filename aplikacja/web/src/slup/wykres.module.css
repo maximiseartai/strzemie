@@ -79,7 +79,7 @@
   outline: 0;
   cursor: grab;
 }
-.uchwyt[data-chwycony] {
+.uchwyt[data-trzymany] {
   cursor: grabbing;
 }
 .trafienie {
@@ -91,7 +91,7 @@
   stroke-width: 2;
   transition: r var(--czas-nacisk) var(--ease-out);
 }
-.uchwyt[data-chwycony] .galka {
+.uchwyt[data-trzymany] .galka {
   r: 10px;
 }
 .uchwyt:focus-visible .galka {

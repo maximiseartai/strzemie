@@ -4,13 +4,10 @@ export const SERIE_BELEK = ['IPE', 'HEA', 'HEB'] as const satisfies readonly IdS
 
 export type SeriaBelek = (typeof SERIE_BELEK)[number];
 
-export interface PrzekrojDwuteowy {
+export interface CechyPrzekroju {
   nazwa: string;
   h: number;
   b: number;
-  tw: number;
-  tf: number;
-  r: number;
   A: number;
   Iy: number;
   Iz: number;
@@ -20,6 +17,13 @@ export interface PrzekrojDwuteowy {
   WplZ: number;
   It: number;
   Iw: number;
+}
+
+export interface PrzekrojDwuteowy extends CechyPrzekroju {
+  rodzaj: 'dwuteownik';
+  tw: number;
+  tf: number;
+  r: number;
 }
 
 const jestSeriaBelek = (seria: IdSerii): seria is SeriaBelek => SERIE_BELEK.some((s) => s === seria);
@@ -48,7 +52,7 @@ function policz(nazwa: string, wymiary: Wymiary): PrzekrojDwuteowy {
   const statycznyPolowy = gora.A * (gora.y + h / 4);
 
   return {
-    nazwa, ...wymiary, A: caly.A, Iy: caly.Ix, Iz: caly.Iy, WelY: caly.Ix / (h / 2), WplY: 2 * statycznyPolowy, WelZ: caly.Iy / (b / 2), WplZ: plastycznyWBok(wymiary),
+    rodzaj: 'dwuteownik', nazwa, ...wymiary, A: caly.A, Iy: caly.Ix, Iz: caly.Iy, WelY: caly.Ix / (h / 2), WplY: 2 * statycznyPolowy, WelZ: caly.Iy / (b / 2), WplZ: plastycznyWBok(wymiary),
     It: skrecanieZWyokragleniami(wymiary), Iw: wycinkowyZPasow(wymiary),
   };
 }

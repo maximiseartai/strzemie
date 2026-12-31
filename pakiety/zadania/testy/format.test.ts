@@ -34,7 +34,7 @@ describe('plik od obcej osoby', () => {
     ['nie JSON', () => { const w = zadanieZTekstu('<script>'); return w.ok ? '' : w.powod; }, /nie jest plik JSON/],
     ['zwykły projekt', () => { const w = zadanieZTekstu(JSON.stringify(zebro.wzor)); return w.ok ? '' : w.powod; }, /nie jest zadanie/],
     ['za duży', () => { const w = zadanieZTekstu(' '.repeat(600_000)); return w.ok ? '' : w.powod; }, /za duży/],
-    ['nowsza wersja', () => powod({ wersja: 2 }), /nowszej wersji/],
+    ['nowsza wersja', () => powod({ wersja: 3 }), /nowszej wersji/],
     ['nieznany element', () => powod({ element: 'most' }), /element/],
     ['zepsuta belka', () => powod({ wzor: { ...zebro.wzor, przekroj: { ksztalt: 'prostokat', b: -1, h: 500 } } }), /przekroj/],
     ['obce pole pliku', () => powod({ skrypt: 'x' }), /błędne pole/],
@@ -58,6 +58,17 @@ describe('plik od obcej osoby', () => {
 });
 
 describe('zapis i odczyt', () => {
+  it('plik prowadzącego niesie rozdane wersje, a starszy program prosi wtedy o aktualizację, zamiast je zgubić', () => {
+    const poprawione: Zadanie = { ...zebro, ziarno: zebro.ziarno + 1 };
+    const zapisane = zapiszZadanie(poprawione, [zebro]);
+    expect(zadanieZTekstu(zapisane)).toEqual({ ok: true, zadanie: poprawione, rozdane: [zebro] });
+    expect([zapisane, zapiszZadanie(poprawione)].map((plik) => /^ {2}"wersja": (\d)/mu.exec(plik)?.[1])).toEqual(['2', '1']);
+  });
+
+  it('zepsute rozdane dane nie giną po cichu, tylko odmawiają otwarcia', () => {
+    expect(powod({ wersja: 2, rozdane: [{ ...zebro, wzor: {} }] })).toMatch(/^Rozdane wcześniej dane są zapisane z błędem\./);
+  });
+
   it.each(NAZWY_TEMATOW)('%s: plik w repo to dokładnie to, co powstaje z układania', (nazwa) => {
     const z = TEMATY[nazwa]();
     expect(temat(nazwa)).toEqual(z);

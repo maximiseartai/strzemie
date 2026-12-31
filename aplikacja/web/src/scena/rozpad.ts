@@ -1,7 +1,6 @@
 /** Belka, która pękła: obiekty sceny z gotowym ruchem. Ustawienie chwili zmienia kilkanaście liczb na karcie graficznej i nic poza tym. */
 import {
   BufferAttribute, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Quaternion, type Ray, ShaderMaterial, Vector3,
-  type Vector4,
 } from 'three';
 import {
   ksztaltyCzesci, polozenieOdlamka, srodekPekniecia, szerokoscSrodnikow, type Model, type PolaStanu, type PrzebiegZniszczenia,
@@ -11,6 +10,8 @@ import { CIEN_KAWALKA_F, CIEN_KAWALKA_V, LINIE_ROZPADU_V, NAJWIECEJ_CZESCI, PEKN
 import { ciecia, type Ciecia, type GotowaSiatka, type SiatkiRozpadu } from './rozpad-siatki.ts';
 import { wstegiRys, type Rysa } from './rysy.ts';
 import { BEZ_CIECIA, NAJWIECEJ_BRYL_CIENIA, type Zasoby } from './shadery.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
+import { daneTekstury } from './dane-tekstury.ts';
 
 export interface Rozpad {
   grupa: Group;
@@ -35,7 +36,7 @@ function geometria({ atrybuty, indeksy }: GotowaSiatka): BufferGeometry {
 /** Rysy razem z numerem części, na której leżą. Trójkąt rozpięty między dwiema częściami rozciągnąłby się w szparze, więc go nie ma. */
 function geometriaRys(model: Model, rysy: readonly Rysa[], pola: PolaStanu, { czescW }: Ciecia): BufferGeometry {
   const w = wstegiRys(model, rysy, (r) => (wPunkcie(model.x, r.rodzaj === 'spiralna' ? pola.sily.T : pola.sily.V, r.x) < 0 ? -1 : 1));
-  const czesc = Float32Array.from({ length: w.aRysa.length / 4 }, (_, i) => czescW(w.aRysa[4 * i]! + w.position[3 * i]!, w.position[3 * i + 1]!, w.position[3 * i + 2]!));
+  const czesc = Float32Array.from({ length: w.aRysa.length / 4 }, (_, i) => czescW(element(w.aRysa, 4 * i) + element(w.position, 3 * i), element(w.position, 3 * i + 1), element(w.position, 3 * i + 2)));
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(w.position, 3));
   g.setAttribute('normal', new Float32BufferAttribute(w.normal, 3));
@@ -44,7 +45,7 @@ function geometriaRys(model: Model, rysy: readonly Rysa[], pola: PolaStanu, { cz
   g.setAttribute('aCzesc', new Float32BufferAttribute(czesc, 1));
   const indeksy: number[] = [];
   for (let i = 0; i < w.indeksy.length; i += 3) {
-    const [a, b, c] = [w.indeksy[i]!, w.indeksy[i + 1]!, w.indeksy[i + 2]!];
+    const [a, b, c] = [element(w.indeksy, i), element(w.indeksy, i + 1), element(w.indeksy, i + 2)];
     if (czesc[a] === czesc[b] && czesc[b] === czesc[c]) indeksy.push(a, b, c);
   }
   g.setIndex(indeksy);
@@ -85,7 +86,7 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
     return o;
   };
   const bryla = (s: GotowaSiatka, material: Material, porzadek = 1) => { if (s.indeksy.length > 0) dodaj(new Mesh(geometria(s), material), porzadek); };
-  wlasne.cien.uniforms.uPodloga!.value = 1e-3 - p.podloga;
+  wymagane(wlasne.cien.uniforms['uPodloga'], 'położenie podłogi').value = 1e-3 - p.podloga;
   bryla(siatki.beton, m.beton);
   bryla(siatki.prety, m.prety);
   bryla(siatki.strzemiona, m.strzemiona);
@@ -93,7 +94,7 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
   dodaj(new Mesh(geometriaRys(model, bezPekniec(rysy, p, h), pola, ciecia(model, p)), m.rysy), 4);
   bryla(siatki.pekniecie, wlasne.pekniecie, 5);
   const kawalki = p.odlamki.map((o, nr) => {
-    const siatka = dodaj(new Mesh(geometria(siatki.odlamki[nr]!), m.beton), 1);
+    const siatka = dodaj(new Mesh(geometria(wymagane(siatki.odlamki[nr], 'odłamek')), m.beton), 1);
     siatka.matrixAutoUpdate = false;
     const xs = o.obrys.map((q) => q[0]);
     const srodek = new Vector3(xs.reduce((s, x) => s + x, 0) / xs.length, o.obrys.reduce((s, q) => s + q[1], 0) / xs.length, (o.odZ + o.doZ) / 2);
@@ -103,10 +104,10 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
   });
 
   // Wygięcie części z chwili tuż przed pęknięciem. Potem tylko maleje, bo belka odpręża się sprężyście.
-  const dane = ksztalt.image.data as Float32Array;
+  const dane = daneTekstury(ksztalt);
   const odstep = L / (PROBKI_CZESCI - 1);
   ksztaltyCzesci(model, p, pola).forEach(({ wygiecie }, i) => {
-    const { odX, doX } = p.czesci[i]!;
+    const { odX, doX } = wymagane(p.czesci[i], 'część belki');
     const w = (x: number) => wPunkcie(model.x, wygiecie, x);
     const krok = Math.min(odstep, (doX - odX) / 2);
     // Za swoim końcem część biegnie dalej prosto. Gdyby brała ugięcie sąsiedniej, na krawędzi zgniotu powstałaby szpara.
@@ -119,10 +120,10 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
   });
   ksztalt.needsUpdate = true;
 
-  const granice = p.czesci.map((q) => (q.lewe === null ? q.odX : srodekPekniecia(p.pekniecia[q.lewe]!, h, szerokoscSrodnikow(model), h, 0)));
+  const granice = p.czesci.map((q) => (q.lewe === null ? q.odX : srodekPekniecia(wymagane(p.pekniecia[q.lewe], 'pęknięcie'), h, szerokoscSrodnikow(model), h, 0)));
   u.uGranice.value.fill(BEZ_CIECIA);
   u.uGranice.value.set(granice.slice(0, NAJWIECEJ_CZESCI));
-  p.czesci.forEach((q, i) => u.uSrodek.value[i]!.set(q.srodek.x, q.srodek.y, 1, 0));
+  p.czesci.forEach((q, i) => wymagane(u.uSrodek.value[i], 'wartość dla shadera').set(q.srodek.x, q.srodek.y, 1, 0));
   u.uZiarno.value = model.projekt.materialy.kruszywo / 1000;
   const polowaB = Math.max(-model.geometria.szerokoscCalkowita.od, model.geometria.szerokoscCalkowita.do) / 1000;
 
@@ -130,23 +131,23 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
   const podpory = model.projekt.belka.podpory.map(({ id, x }) => {
     const ruch = p.podpory.find((q) => q.id === id)?.opadla;
     const stoi = wPunkcie(model.x, pola.ugiecie, x) / 1000;
-    return { x, opadla: (a: number, k: number) => (ruch ? ruch[a]! + ((ruch[a + 1] ?? ruch[a]!) - ruch[a]!) * k : stoi) };
+    return { x, opadla: (a: number, k: number) => (ruch ? element(ruch, a) + ((ruch[a + 1] ?? element(ruch, a)) - element(ruch, a)) * k : stoi) };
   });
   u.uPodpory.value.forEach((v, i) => v.set(podpory[i]?.x ?? BEZ_CIECIA, 0));
 
   const czescPod = (x: number): number => Math.max(granice.findLastIndex((g) => x >= g), 0);
   const punkt = (z: Vector3, wynik = new Vector3()): Vector3 => {
     const i = czescPod(z.x);
-    const [{ x: dx, y: dy, z: obrot, w: skret }, { x: cx, y: cy, z: zostalo }] = [u.uPoza.value[i]!, u.uSrodek.value[i]!];
+    const [{ x: dx, y: dy, z: obrot, w: skret }, { x: cx, y: cy, z: zostalo }] = [wymagane(u.uPoza.value[i], 'wartość dla shadera'), wymagane(u.uSrodek.value[i], 'wartość dla shadera')];
     const k = (i * PROBKI_CZESCI + Math.round((Math.min(Math.max(z.x, 0), L) / L) * (PROBKI_CZESCI - 1))) * 4;
-    const a = dane[k + 2]! * zostalo + skret;
+    const a = element(dane, k + 2) * zostalo + skret;
     const [ry, rz] = [(z.y - yc) * Math.cos(a) - z.z * Math.sin(a), (z.y - yc) * Math.sin(a) + z.z * Math.cos(a)];
-    const [x, y] = [z.x + dane[k + 1]! * zostalo * ry - cx, yc + ry - dane[k]! * zostalo - cy];
+    const [x, y] = [z.x + element(dane, k + 1) * zostalo * ry - cx, yc + ry - element(dane, k) * zostalo - cy];
     return wynik.set(cx + dx + Math.cos(obrot) * x - Math.sin(obrot) * y, cy + dy + Math.sin(obrot) * x + Math.cos(obrot) * y, rz);
   };
   /** Ciężar zsuwa się z części pochylonej albo skręconej o więcej niż 0,5 rad. */
   const ciezarLezy = (i: number): number => {
-    const { z, w } = u.uPoza.value[i]!;
+    const { z, w } = wymagane(u.uPoza.value[i], 'wartość dla shadera');
     return Math.min(Math.max((0.55 - Math.max(Math.abs(z), Math.abs(w))) / 0.05, 0), 1);
   };
   /** Kawałek krótszy niż wysokość belki, który został przy ścianie. Ciężar leżał głównie obok, więc zsuwa się także z niego, zamiast wisieć w powietrzu. */
@@ -157,14 +158,17 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
   function rzucCien(): void {
     let ile = 0;
     const cien = (od: number, do_: number, polowa: number, nadPodloga: number) => {
-      if (ile < NAJWIECEJ_BRYL_CIENIA) (u.uBryly.value[ile++] as Vector4).set(od, do_, polowa, Math.max(nadPodloga, 0));
+      if (ile >= NAJWIECEJ_BRYL_CIENIA) return;
+      wymagane(u.uBryly.value[ile], 'bryła cienia').set(od, do_, polowa, Math.max(nadPodloga, 0));
+      ile++;
     };
     p.czesci.forEach((q) => {
       // Tuż przed końcem, bo sam koniec należy już do sąsiedniej części.
       const [a, b] = [q.odX + 1e-3, q.doX - 1e-3];
-      [[a, 0], [b, 0], [a, h], [b, h]].forEach(([x, y], i) => punkt(naroza[i]!.set(x!, y!, 0), naroza[i]));
+
+      ([[a, 0], [b, 0], [a, h], [b, h]] as const).forEach(([x, y], i) => punkt(wymagane(naroza[i], 'naroże').set(x, y, 0), naroza[i]));
       const [xs, ys] = [naroza.map((v) => v.x), naroza.map((v) => v.y)];
-      cien(Math.min(...xs), Math.max(...xs), polowaB, (Math.min(...ys) + (ys[0]! + ys[1]!) / 2) / 2 + p.podloga);
+      cien(Math.min(...xs), Math.max(...xs), polowaB, (Math.min(...ys) + (element(ys, 0) + element(ys, 1)) / 2) / 2 + p.podloga);
     });
     u.uIleBryl.value = ile;
     for (const { siatka, cien: plama, gdzie, polowaX, polowaZ } of kawalki) {
@@ -189,14 +193,14 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
       u.uCzas.value = t;
       const k = Math.min(Math.max(t / p.dt, 0), p.klatki - 1);
       const a = Math.min(Math.floor(k), Math.max(p.klatki - 2, 0));
-      podpory.forEach((q, i) => { u.uPodpory.value[i]!.y = q.opadla(a, k - a); });
+      podpory.forEach((q, i) => { wymagane(u.uPodpory.value[i], 'wartość dla shadera').y = q.opadla(a, k - a); });
       p.czesci.forEach((q, i) => {
-        const w = (n: number) => q.ruch[4 * a + n]! + ((q.ruch[4 * (a + 1) + n] ?? q.ruch[4 * a + n]!) - q.ruch[4 * a + n]!) * (k - a);
-        u.uPoza.value[i]!.set(w(0), w(1), w(2), w(3));
-        u.uSrodek.value[i]!.z = q.wygiecie[a]! + ((q.wygiecie[a + 1] ?? q.wygiecie[a]!) - q.wygiecie[a]!) * (k - a);
+        const w = (n: number) => element(q.ruch, 4 * a + n) + ((q.ruch[4 * (a + 1) + n] ?? element(q.ruch, 4 * a + n)) - element(q.ruch, 4 * a + n)) * (k - a);
+        wymagane(u.uPoza.value[i], 'wartość dla shadera').set(w(0), w(1), w(2), w(3));
+        wymagane(u.uSrodek.value[i], 'wartość dla shadera').z = element(q.wygiecie, a) + ((q.wygiecie[a + 1] ?? element(q.wygiecie, a)) - element(q.wygiecie, a)) * (k - a);
       });
       const lezy = p.czesci.map((_, i) => ciezarLezy(i));
-      p.czesci.forEach((_, i) => { u.uSrodek.value[i]!.w = Math.min(lezy[i]!, ...(kikut[i] ? [lezy[i - 1] ?? 1, lezy[i + 1] ?? 1] : [])); });
+      p.czesci.forEach((_, i) => { wymagane(u.uSrodek.value[i], 'wartość dla shadera').w = Math.min(element(lezy, i), ...(kikut[i] ? [lezy[i - 1] ?? 1, lezy[i + 1] ?? 1] : [])); });
       for (const { o, siatka, gdzie, doSrodka } of kawalki) {
         const q = polozenieOdlamka(o, t);
         siatka.material = q ? m.luzny : m.beton;
@@ -207,13 +211,13 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
       }
       rzucCien();
     },
-    trzymaSie: (x) => u.uSrodek.value[czescPod(x)]!.w > 0.5,
+    trzymaSie: (x) => wymagane(u.uSrodek.value[czescPod(x)], 'wartość dla shadera').w > 0.5,
     traf(promien) {
       // Części są prawie proste, więc wystarczy przecięcie promienia z pudłem każdej z nich w jej własnym układzie.
       let najblizej = Infinity;
       let miejsce: number | null = null;
       p.czesci.forEach((q, i) => {
-        const [{ x: dx, y: dy, z: obrotCzesci }, { x: cx, y: cy }] = [u.uPoza.value[i]!, u.uSrodek.value[i]!];
+        const [{ x: dx, y: dy, z: obrotCzesci }, { x: cx, y: cy }] = [wymagane(u.uPoza.value[i], 'wartość dla shadera'), wymagane(u.uSrodek.value[i], 'wartość dla shadera')];
         const [cos, sin] = [Math.cos(obrotCzesci), Math.sin(obrotCzesci)];
         const { origin: o, direction: d } = promien;
         const [ox, oy] = [o.x - cx - dx, o.y - cy - dy];
@@ -222,13 +226,13 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
         const [min, max] = [[q.odX, 0, -polowaB], [q.doX, h, polowaB]];
         let [wejscie, wyjscie] = [0, Infinity];
         for (let n = 0; n < 3; n++) {
-          const [t1, t2] = [(min[n]! - start[n]!) / kier[n]!, (max[n]! - start[n]!) / kier[n]!];
+          const [t1, t2] = [(element(min, n) - element(start, n)) / element(kier, n), (element(max, n) - element(start, n)) / element(kier, n)];
           wejscie = Math.max(wejscie, Math.min(t1, t2));
           wyjscie = Math.min(wyjscie, Math.max(t1, t2));
         }
         if (wejscie > wyjscie || wejscie >= najblizej) return;
         najblizej = wejscie;
-        miejsce = Math.min(Math.max(start[0]! + kier[0]! * wejscie, 0), L);
+        miejsce = Math.min(Math.max(element(start, 0) + element(kier, 0) * wejscie, 0), L);
       });
       return miejsce;
     },

@@ -357,6 +357,7 @@ export const zProjekt = z.object({
   obciazenia: z.array(zObciazenie).max(40),
   parametry: zParametry,
   agent: zSladAgenta,
+  zadanieOdProwadzacego: z.literal(true).optional(),
 });
 
 export type { Podpora, PrzegubBelki, Wiez, Wiezy } from './podpory.ts';

@@ -56,7 +56,7 @@ Start programu nie wczytuje wymiany plików, KaTeX-a ani bryły 3D. Lista jest w
 - Moment obliczeniowy rozkłada się na współczynniki i momenty charakterystyczne pojedynczych obciążeń (`sgn/moment-kroki.ts`). Bierze miejsce i kombinację z tej samej wyszukiwarki co obwiednia, a gdy suma nie daje dokładnie M_Ed, krok mówi, że drogi nie zna.
 - Ten sam numer punktu znaczy w każdej normie co innego, więc krok i sprawdzenie wychodzą z pakietu z polem `norma`, razem z wydaniem, na przykład `EC2-1-1:2008`. Wewnątrz modułu wystarcza `punkt`, a normę dokłada na wyjściu `wgNormy` z `normy.ts`. Typy `Krok` i `Sprawdzenie` widziane z zewnątrz bez normy się nie skompilują, a napis, po którym nie widać, czyj jest, zatrzymuje reguła `repo/punkt-z-norma`.
 - Pakiet jednego materiału, na przykład `pakiety/stal`, bierze z silnika tylko `@strzemie/silnik/wspolne`: kombinacje, normy, przekroje i zapis liczb. Tego, że wspólna część nie sięga do żelbetu, pilnuje `narzedzia/lint/granica-materialow.ts`, które idzie po importach od wejścia.
-- Belka, rygiel, słup i belka stalowa biorą siły z ramy tylko przez `ZuzyteSily` (`uklady/src/zuzycie-sil.ts`): dla każdej z sześciu sił w przekroju mówią, jak ją liczą albo że jej nie liczą. Bez tego wynik „ok” się nie skompiluje, a nowy rodzaj elementu nie skompiluje się bez wpisu w `RACHUNKI_ELEMENTOW`. Siła, której nikt nie liczy, i obciążenie, które rama pomija, dają zamiast wyniku zdanie z nazwą. Belka stalowa liczy wszystkie sześć: swobodną z równym obciążeniem rachunkiem belki stropowej (`belka-stalowa.ts`), każdą inną rachunkiem pręta (`pret-stalowy.ts`). `elementy-zuzywaja-sily.test.ts` dokłada losowe siły do każdego z nich.
+- Belka, rygiel, słup i belka stalowa biorą siły z ramy tylko przez `ZuzyteSily` (`uklady/src/zuzycie-sil.ts`): dla każdej z sześciu sił w przekroju mówią, jak ją liczą albo że jej nie liczą. Bez tego wynik „ok” się nie skompiluje, a nowy rodzaj elementu nie skompiluje się bez wpisu w `RACHUNKI_ELEMENTOW`. Siła, której nikt nie liczy, daje zamiast wyniku zdanie z nazwą. Obciążenie, które rama pomija, zostawia liczby, trafia do `pominiete` w wyniku, a funkcje układające werdykt (`odpowiedz` w `werdykt.ts`) wymagają tej listy, więc nikt nie powie „wytrzyma”, dopóki coś jest pominięte. Belka stalowa liczy wszystkie sześć: swobodną z równym obciążeniem rachunkiem belki stropowej (`belka-stalowa.ts`), każdą inną rachunkiem pręta (`pret-stalowy.ts`). Pręt stalowy bez elementu w dokumencie dostaje domyślny (`elementyStalowe`), więc ocenę ma każdy. Siłę krytyczną słupa ramy podaje mnożnik krytyczny całego układu, a pręt kratownicy wybacza się na długości między węzłami. `elementy-zuzywaja-sily.test.ts` dokłada losowe siły do każdego z nich.
 - Belka krótsza niż trzy wysokości (`silnik/src/tarcza/`): ściąg, krzyżulec (6.56), węzły 6.5.4, zakotwienie całego ściągu 9.7(3) i siatka 9.7. Ramię sił jest z zeszytu 240 DAfStb i wchodzi wszędzie tam, gdzie zwykła belka bierze ramię z przekroju, więc wykresy, zapas, dobór, rysy i pożar liczą się z jednej liczby. Bez odkształceń od ścinania moment nad podporą dwóch przęseł L = 2h jest o 33% za duży, dlatego w takiej belce statyka je ma (`calkowanie.ts`). Próba do zniszczenia zostaje przy ramieniu z przekroju: ściana Leonhardta i Walthera uniosła 1172 kN, próba daje 966, a samo ramię z normy 372. Próba sprawdza za to, czy beton nad podporą tarczy się nie zmiażdży (`nieliniowa/nad-podpora.ts`).
 - Wytrzymałość węzła i krzyżulca kratownicy liczy tylko `silnik/src/kratownica/`, wspólnie dla belki, płyty i ściany z `powierzchnie`.
 - Skręcanie słupa (`silnik/src/slup/skrecanie.ts`): najpierw wzór (6.31), a gdy beton sam nie wystarcza, krzyżulce (6.29), strzemiona i rozciąganie (6.28), które zmniejsza siłę podłużną przy sprawdzaniu zginania. Nachylenie krzyżulców jest takie, przy którym najsłabsza część ma największy zapas. Stopa zamienia moment, który obraca ją w poziomie, na siłę poziomą przez średnią odległość docisku od środka (`silnik/src/stopa/skrecanie.ts`).
@@ -244,6 +244,10 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 Otwarty jest jeden dokument: `Projekt` albo `Uklad`. Zapis, nazwa, cofanie i link pytają o niego `stan/dokument.ts` i nie wiedzą, który to. Belka nie zna konstrukcji i działa tak jak przed jej dodaniem.
 
+Kroki, gest, Esc, Cofnij i Ponów układa jedno miejsce, `stan/kroki.ts`. Rygiel, żebro, płyta, słup i stopa otwarte z większego dokumentu nie mają własnej historii: to okna na ten sam dokument. `oknoNa` bierze dwie funkcje, `widok` (element z dokumentu) i `wpisz` (dokument po zmianie elementu), a resztę robi na dokumencie. Pilnują tego reguła `repo/jedna-historia` i model w `.agents/skills/verify-cofanie/`.
+
+Rzecz w ręku trzyma też jedno miejsce, `gest/w-reku.ts`: w całym programie najwyżej jedną. Gest zna dokument i narzędzie, od których się zaczął, i zawsze się kończy: puszczeniem albo odwołaniem, które oddaje stan sprzed chwytu. Rysunki biorą rzecz przez `gestyRysunku`, `useCiagniecie` albo `Chwytany`, a miejsce pod wskaźnikiem przez `najechanie`. Pilnują tego reguła `repo/jeden-gest-palca` i model w `.agents/skills/verify-rysowanie/`.
+
 Rygiel otwarty jak belka to zwykły `Projekt` w `stan/projekt.ts`, więc wszystkie widoki belki działają na nim bez zmian. `OtwartyPret` w `stan/uklad.ts` mówi, skąd ta belka bierze siły i jak jej zmiana wraca do pręta. Dokumentem zostaje konstrukcja: to ona się zapisuje i idzie w linku.
 
 Rozważone: trzymać rygiel jako osobną belkę połączoną z ramą. Odrzucone, bo po zmianie ramy leżałyby na liście dwie różne prawdy o tym samym pręcie.
@@ -262,7 +266,7 @@ Człowiek i agent zmieniają dokument funkcjami z `pakiety/edycja`. Każda bierz
 
 ### Zmiana od agenta
 
-Agent zmienia dokument tą samą drogą co człowiek: przez `stan/dokument.ts`, jednym krokiem cofania. `agent/okno.ts` liczy wersje treści i odrzuca polecenie do starej, czeka na koniec gestu i nie wykonuje niczego po terminie. Zmiana pod otwartym ryglem albo elementem stropu idzie przez `stan/w-elemencie.ts`: praca człowieka rozdziela się na jego kroki, element zamyka się i otwiera z powrotem, a cofanie dalej działa bez wychodzenia z niego. Ślad zmian leży w dokumencie, w polu `agent`, więc znika po cofnięciu i jedzie z plikiem. Kod agenta przychodzi dopiero po włączeniu. Opis: [AGENT.md](AGENT.md).
+Agent zmienia dokument tą samą drogą co człowiek: przez `stan/dokument.ts`, jednym krokiem cofania. `agent/okno.ts` liczy wersje treści i odrzuca polecenie do starej, czeka na koniec gestu i nie wykonuje niczego po terminie. Otwarty rygiel albo element stropu liczy się wtedy na nowo z dokumentu, tak samo jak po Cofnij i po zmianie nazwy. Ślad zmian leży w dokumencie, w polu `agent`, więc znika po cofnięciu i jedzie z plikiem. Kod agenta przychodzi dopiero po włączeniu. Opis: [AGENT.md](AGENT.md).
 
 ### Gdzie leżą belki
 
@@ -282,7 +286,7 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 - Otwarcie innego dokumentu idzie przez `zamienPoZapisie`: zapis poprzedniego, przygotowanie nowego i jeszcze jedno sprawdzenie, czy nikt niczego w tym czasie nie zmienił. Karta zamknięta z niezapisaną zmianą odkłada ją w pamięci przeglądarki (`api/odlozone.ts`), a drugie okno albo następny start dopisuje ją do listy.
 - Belki, której nie da się odczytać, program nie kasuje i nie nadpisuje. Mogła ją zapisać nowsza wersja.
 - Na tej samej liście leżą konstrukcje z prętów, stropy, ściany i płyty. Granica czyta je wszystkie jedną funkcją: `wczytajTresc` na serwerze i w `sprawdzTresc` w przeglądarce. Jak dokument nazywa się w zdaniach i w linku, mówi jeden wpis w `stan/slowa.ts`.
-- Dane inne niż belki, na przykład odpowiedzi do zadań, mają `szuflada` w `api/przegladarka.ts`.
+- Dane inne niż belki, na przykład odpowiedzi do zadań, mają `szuflada` w `api/przegladarka.ts`. Każda odpowiedź studenta to osobny wpis, więc dwa okna i dwa numery niczego sobie nie nadpisują (`zadania/pamiec.ts`).
 
 ### Belka w linku
 
@@ -297,7 +301,7 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 Polityka treści stoi w `vite.config.ts` i obowiązuje w obu wersjach, więc pilnują jej wszystkie testy e2e. Strona korzysta tylko z własnych plików i nie tworzy kodu z tekstu. Adresy plików są względne, bo strona może stać w podkatalogu.
 Publikację opisuje [PUBLIKACJA.md](PUBLIKACJA.md).
 
-Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s.
+Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s. Awaria oddaje to, co już policzono, nie zostaje w pamięci, a następna belka dostaje nowy wątek.
 `zadania/useWarianty.ts` liczy warianty kawałkami i porzuca pracę, gdy zadanie się zmieni.
 `roznica/useLicz.ts` szuka powodu różnicy, `uniesie/usePraca.ts` liczy, ile belka uniesie, propozycje zmian i ugięcie w czasie. Wszystkie robią jedną rzecz naraz, a z czekających zostaje najnowsza.
 

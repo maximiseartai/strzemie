@@ -11,7 +11,7 @@ import { PoleLiczbowe, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Odnosnik } from '../ui/przejscia.tsx';
 import { cm } from './liczby.ts';
 import { rzut, sciezka } from './rzut.ts';
-import { useKlocki, zakonczGest, zmien } from './stan.ts';
+import { useKlocki, zakonczGest, zapamietaj, zmien } from './stan.ts';
 import tabele from '../przekroj/przekroj.module.css';
 import css from './klocki.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
@@ -91,10 +91,10 @@ export interface KrokNaRysunku {
 export function PlanszaRdzenia({ ref, p, szerokosc, wysokosc, uchwyt, krok }: { ref: Ref<SVGSVGElement>; p: PrzekrojKlockow; szerokosc: number; wysokosc: number; uchwyt: UchwytDymkow; krok: KrokNaRysunku }) {
   const { ksztalt, sprezysty, rdzen, P, e, stan, zdanie, tylkoSciskanie } = useProba(p);
   return (
-    <div onPointerUp={zakonczGest}>
+    <div>
       <RysunekRdzenia
         ref={ref} geometria={ksztalt} p={sprezysty} rdzen={rdzen} szerokosc={szerokosc} najwyzej={wysokosc - 64} uchwyt={uchwyt} prety={null} osie
-        proba={krok.ile > 0 ? null : { stan, e, rozciaga: false, tylkoSciskanie, onPrzesun: (nowy) => ustaw({ P, ...nowy, tylkoSciskanie }, 'proba:ruch') }}
+        proba={krok.ile > 0 ? null : { stan, e, rozciaga: false, tylkoSciskanie, onPrzesun: (nowy) => ustaw({ P, ...nowy, tylkoSciskanie }, 'proba:ruch'), zapamietaj }}
         opis={krok.ile > 0 ? 'Rdzeń przekroju, kolejne kroki' : `Rdzeń przekroju. Siła ${opisMimosrodu(e)}. ${zdanie}`}
       >
         {krok.ile > 0 ? (pole) => <Kroki pole={pole} p={sprezysty} {...krok} /> : undefined}

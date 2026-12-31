@@ -15,9 +15,11 @@ import { Rzut } from './Rzut.tsx';
 import { ustaw, useStopa } from './stan.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { policzonaZ } from './podstawa.ts';
 
 export function WykresyStopy() {
-  const u = useUklad((s) => s.uklad)!;
+  const u = wymagane(useUklad((s) => s.uklad), 'otwarta rama');
   const { kombinacja, obwod, kierunek: wybrany, otwarte, wGruncie } = useStopa();
   const o = useMemo(() => obraz(u, kombinacja), [u, kombinacja]);
   const przebicie = useMemo(() => obwodNaRysunku(o, obwod), [o, obwod]);
@@ -26,7 +28,7 @@ export function WykresyStopy() {
   const wspornik = o.policzone?.wynik.zginanie[kierunek];
   const osiadanie = o.policzone?.wynik.osiadanie ?? null;
   const zProfilem = o.policzone !== null && o.policzone.dane.grunt.rodzaj !== 'opor';
-  const nazwa = o.policzone && (o.policzone.dane.zestawy.length > 1 ? `${o.policzone.dane.zestawy[o.policzone.k.zestaw]!.nazwa}, ${o.policzone.k.nazwa}` : o.policzone.k.nazwa);
+  const nazwa = o.policzone && (o.policzone.dane.zestawy.length > 1 ? `${wymagane(o.policzone.dane.zestawy[o.policzone.k.zestaw], 'zestaw sił').nazwa}, ${o.policzone.k.nazwa}` : o.policzone.k.nazwa);
   return (
     <div className={css.wykresy} data-lawa={lawa || undefined} data-grunt={zProfilem || undefined} data-przy-gruncie={otwarte === 'grunt' || undefined}>
       <Rysunek tytul="Rzut" opis={[nazwa, o.sila && `V = ${zJednostka(o.sila.V, 'sila')}`, o.sila && opisMimosrodu(o.sila.e, lawa)].filter(Boolean).join(', ')}>{(szer, wys) => <Rzut u={u} o={o} przebicie={przebicie} szer={szer} wys={wys} />}</Rysunek>
@@ -48,7 +50,7 @@ export function WykresyStopy() {
       >{(szer, wys) => <Przekroj u={u} o={o} kierunek={kierunek} szer={szer} wys={wys} />}</Rysunek>
       {zProfilem ? (
         <Rysunek tytul="Grunt" obok={osiadanie ? <Segmenty nazwa="Co pokazać w gruncie" wartosc={wGruncie} opcje={[{ wartosc: 'nosnosc', etykieta: 'Nośność' }, { wartosc: 'osiadanie', etykieta: `Osiadanie ${zJednostka(osiadanie.s, 'ugiecie')}` }]} onZmiana={(co) => ustaw({ wGruncie: co })} /> : null}>
-          {(szer, wys) => <Profil u={u} wynik={o.policzone!.wynik} kierunek={kierunek} szer={szer} wys={wys} />}
+          {(szer, wys) => <Profil u={u} wynik={policzonaZ(o).wynik} kierunek={kierunek} szer={szer} wys={wys} />}
         </Rysunek>
       ) : null}
       {przebicie ? <Rysunek tytul="Przebicie">{(szer, wys) => <WykresPrzebicia o={o} przebicie={przebicie} szer={szer} wys={wys} />}</Rysunek> : null}

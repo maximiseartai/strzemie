@@ -93,7 +93,7 @@ export function przekrojBelki(model: Model, x: number, gdzie: Kotwica): Liczba {
   const { projekt } = model;
   const kandydaci = [...liczbyW(Liczba.dane(projekt).belka), ...gdzie.dane];
 
-  return Liczba.zRachunku(`Przekrój ${gdzie.opis}`, x, 'm', (): readonly ZrodloLiczby[] => {
+  return Liczba.prostoZDanych(`Przekrój ${gdzie.opis}`, x, 'm', (): readonly ZrodloLiczby[] => {
     const znalezione = coZmienia(projekt, kandydaci, (p) => [gdzie.wModelu(przebuduj(model, p))]).flat();
 
     return znalezione.length > 0 ? znalezione : gdzie.dane;
