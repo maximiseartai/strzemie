@@ -45,6 +45,8 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
 
   const w = (tytul: string, nr: number) => `${tytul}, ${dane.zestawy.length > 1 ? `${dane.zestawy[kombinacje[nr]!.zestaw]!.nazwa}, ` : ''}${kombinacje[nr]!.nazwa}`;
 
+  const dlugotrwale = (tytul: string, nr: number) => [tytul, ...(dane.zestawy.length > 1 ? [dane.zestawy[kombinacje[nr]?.zestaw ?? 0]?.nazwa] : []), 'obciążenia prawie stałe'].join(', ');
+
   const nosnosci = [g.zOdplywem, g.bezOdplywu].filter((n) => n !== null);
 
   const obl = kombinacje[wynik.miarodajna]!;
@@ -94,7 +96,7 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
     rozdzial('rysy', 'Rysy od spodu', praca.flatMap((q) => {
       const r = wynik.rysy[q];
 
-      return r ? [{ nazwa: w(`Kierunek ${q}`, r.kombinacja), kroki: krokiRys(dane, r) }] : [];
+      return r ? [{ nazwa: dlugotrwale(`Kierunek ${q}`, r.kombinacja), kroki: krokiRys(dane, r) }] : [];
     })),
     rozdzial('polaczenie', 'Połączenie ze słupem', czesciPolaczenia(dane, wynik.polaczenie, kombinacje, w)),
   ];
