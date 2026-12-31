@@ -426,7 +426,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "5f7af897e595",
+  "potwierdzono": "0633464a04ec",
   "skroty": {
     "aplikacja/web/src/stan/widok.ts#useWidok": "879642a757d9eeaf",
     "aplikacja/web/src/stan/widok.ts#otworzZakladke": "3c8e2b69e4dfca86",
@@ -499,7 +499,7 @@
     "aplikacja/web/src/druk/okno-kartek.ts#zamknijKartki": "b9442756d0e00c3d",
     "aplikacja/web/src/druk/okno-kartek.ts#otworzKartki": "f3f1c684f694b11d",
     "aplikacja/web/src/druk/ListaRysunkow.tsx#Lista": "9ecb1db508cd1296",
-    "aplikacja/web/src/druk/zapis.ts#rysunkiZWydania": "e404c30c274e1f7a",
+    "aplikacja/web/src/druk/zapis.ts#rysunkiZWydania": "e8940c7fad5593d2",
     "aplikacja/web/src/druk/zapis.ts#pobierzWszystkie": "052946de09fe518f",
     "aplikacja/web/src/druk/obraz.ts#samodzielnySvg": "c312d58b56e4a4ca",
     "aplikacja/web/src/notka/index.tsx#Zawartosc": "9ae1dbd0dd44a1d4",
