@@ -51,6 +51,10 @@ export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => (jestRozdzia
 
 const KIERUNEK = /-([BL])$/;
 
+const CZESCI_POLACZENIA: Readonly<Partial<Record<RodzajSprawdzeniaStopy, readonly string[]>>> = {
+  dociskSlupa: ['Docisk'], rozszczepienieStopy: ['Docisk', 'Rozszczepienie'], stykSlupa: ['Styk'], zakotwienieSlupa: ['Pręty startowe'], zakladSlupa: ['Pręty startowe'],
+};
+
 const Z_NAPREZEN: ReadonlySet<RozdzialStopy['id']> = new Set(['grunt', 'warstwy']);
 
 export interface RachunekStopy {
@@ -63,7 +67,9 @@ export function krokiWarunkuStopy(dane: DaneStopy, wynik: WynikStopy, id: string
   const czesci = (ktory: RozdzialStopy['id']): RozdzialStopy['czesci'] => rozdzialy.find((r) => r.id === ktory)?.czesci ?? [];
   const rozdzial = rozdzialWarunku(id);
   const kierunek = KIERUNEK.exec(id)?.[1];
-  const wlasne = kierunek === undefined ? czesci(rozdzial) : czesci(rozdzial).filter((c) => c.nazwa.startsWith(`Kierunek ${kierunek},`)).slice(0, 1);
+  const polaczenie = CZESCI_POLACZENIA[rodzajSprawdzenia(id)];
+  const zPolaczenia = polaczenie && czesci(rozdzial).filter(({ nazwa }) => polaczenie.some((poczatek) => nazwa.startsWith(poczatek)));
+  const wlasne = zPolaczenia ?? (kierunek === undefined ? czesci(rozdzial) : czesci(rozdzial).filter((c) => c.nazwa.startsWith(`Kierunek ${kierunek},`)).slice(0, 1));
 
   return { kroki: [...(Z_NAPREZEN.has(rozdzial) ? czesci('naprezenia') : []), ...wlasne].flatMap((c) => c.kroki), dlaCzego: wlasne[0]?.nazwa };
 }

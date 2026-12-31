@@ -90,6 +90,25 @@ describe('kroki jednego warunku', () => {
     }
   });
 
+  it.each([
+    ['dociskSlupa', 'Docisk', /^\\sigma_\{Rd,u\}$/u],
+    ['stykSlupa', 'Styk słupa ze stopą', /^[MN]_\{Rd\}$/u],
+    ['zakotwienieSlupa', 'Pręty startowe', /^l_\{bd\}$/u],
+    ['zakladSlupa', 'Pręty startowe', /^l_0$/u],
+    ['rozszczepienieStopy', 'Docisk', /^(A_\{s,T\}|\\frac\{\\sigma_c\}\{f_\{cd\}\})$/u],
+  ])('w połączeniu stopy ze słupem %s ma tylko swoją część', (id, czesc, wlasnyKrok) => {
+    const stopy = rachunki.flatMap((r) => (r.rodzaj === 'stopa' && r.wynik?.ok ? [r.wynik] : []));
+    const policzone = stopy.flatMap(({ dane, wynik }) => (wynik.sprawdzenia.some((s) => s.id === id && s.status !== 'nieDotyczy') ? [krokiWarunkuStopy(dane, wynik, id)] : []));
+
+    expect(policzone.length).toBeGreaterThan(2);
+
+    for (const { kroki, dlaCzego } of policzone) {
+      expect(dlaCzego).toMatch(new RegExp(`^${czesc}`, 'u'));
+      expect(kroki.some(({ symbol }) => wlasnyKrok.test(symbol))).toBe(true);
+      expect(kroki.length).toBeLessThan(15);
+    }
+  });
+
   it('w słupie kończą się nośnością, także przy samej sile', () => {
     const slupy = rachunki.flatMap((r) => (r.rodzaj === 'slup' && r.wynik?.ok ? [r.wynik] : []));
 
