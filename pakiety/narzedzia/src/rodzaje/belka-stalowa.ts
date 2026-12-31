@@ -1,13 +1,13 @@
 import {
   elementStalowy, gdzieStezenieM, NAJWIECEJ_STEZEN, profilBelki, rozpietoscBelki, rozstawStezeniaRowno, stropBelki, ustawKtoTrzyma, ustawProfilBelki, ustawRozpietoscBelki, ustawRozstawBelek, ustawStezeniaWMetrach, wynikBelkiStalowej,
-  zmienElementStalowy,
+  wynikPretaStalowego, zmienElementStalowy,
 } from '@strzemie/edycja/belka-stalowa';
 import { jestLiczba, jestLista, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { ZASTRZEZENIE_BELKI_STALOWEJ } from '@strzemie/edycja/zastrzezenia';
 import { ulozStrop } from '@strzemie/edycja/warstwy-rygla';
 import { ID_CIEZARU_WLASNEGO, type Krok, type Strop } from '@strzemie/silnik';
 import { krokiUproszczone, przekrojDwuteowy, SERIE_BELEK } from '@strzemie/stal';
-import { GRANICE_BELKI_STALOWEJ, zalozeniaBelki, zElementBelkaStalowa, type BelkaStalowaUkladu, type Uklad } from '@strzemie/uklady';
+import { GRANICE_BELKI_STALOWEJ, zalozeniaBelki, zElementBelkaStalowa, type BelkaStalowaUkladu, type PretStalowyUkladu, type Uklad } from '@strzemie/uklady';
 import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { liczba, nieLiczy, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
@@ -22,14 +22,14 @@ const zUstawieniaStali = zElementBelkaStalowa.pick({ gatunek: true, obciazenieNa
 
 const USTAWIENIA: ReadonlySet<string> = new Set(Object.keys(zUstawieniaStali.shape));
 
-function krokiStali(b: BelkaStalowaUkladu, id: string): readonly Krok[] {
+function krokiStali(b: BelkaStalowaUkladu | PretStalowyUkladu, id: string): readonly Krok[] {
   const grupa = b.kroki.find((g) => g.id === id)?.kroki ?? [];
 
-  return id === 'stal-zwichrzenie' ? [...grupa, ...(krokiUproszczone(b.belka, b.wynik)?.kroki ?? [])] : grupa;
+  return id === 'stal-zwichrzenie' && b.rodzaj === 'rownomierna' ? [...grupa, ...(krokiUproszczone(b.belka, b.wynik)?.kroki ?? [])] : grupa;
 }
 
 export function rachunekStali(u: Uklad, idElementu = elementStalowy(u).id): Rachunek {
-  const b = wynikBelkiStalowej(u, idElementu);
+  const b = wynikPretaStalowego(u, idElementu);
 
   if (!b.ok) return nieLiczy(zdania(b.uwagi));
 
