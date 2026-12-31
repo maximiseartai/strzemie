@@ -3,7 +3,9 @@ import { dodajPret, dodajRozlozone, pustyUklad, uporzadkuj, type Punkt } from '.
 import { ustawPodpore } from './podpory.ts';
 import { PARAMETRY_RAMY, ramaProjektu } from './rama-projektu.ts';
 
-export type IdZaczatku = 'projekt' | 'rama' | 'pietra' | 'kratownica' | 'luk' | 'rama3d' | 'ruszt';
+export const ID_ZACZATKOW = ['projekt', 'rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const;
+
+export type IdZaczatku = (typeof ID_ZACZATKOW)[number];
 
 interface Zaczatek {
   nazwa: string;

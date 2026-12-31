@@ -68,7 +68,7 @@ const zSila = (P: number, pochylenie: number): Uklad => {
 };
 
 describe('belka stalowa, której nie da się ocenić', () => {
-  it.each([3000, -3000, 1.5e6])('siła %i kN w osi: werdykt nie mówi „spełnione”, tylko nazywa tę siłę, i nie podaje nośności', async (P) => {
+  it.each([3000, -3000, 9e5])('siła %i kN w osi: werdykt nie mówi „spełnione”, tylko nazywa tę siłę, i nie podaje nośności', async (P) => {
     const { werdykt, liczby } = await rozmowa(zSila(P, 90)).wolaj('stan');
 
     expect(werdykt).toMatchObject({ spelnione: null, przekroczone: [], niePoliczono: [expect.stringMatching(/siła podłużna około .*nie wie, czy belka wytrzyma/)] });

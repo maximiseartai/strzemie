@@ -21,7 +21,7 @@ import {
 import { odbierzLink, skopiujLink } from './link.ts';
 import { odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSwoje, zapiszOdlozone, zPraca, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
-import { nowyNumerPoKazdejZmianie, pracaNadKopia, wrocDoPracy } from './praca.ts';
+import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
 
 /** Rozstrzyga to budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy belek. */
@@ -272,7 +272,12 @@ async function odczytajZapisany(id: string): Promise<ZapisanyProjekt | null> {
   return null;
 }
 
-const otworzZListy = (id: string, czyja?: CzyjaZamiana): Promise<Zamiana> => zamienPoZapisie(() => odczytajZapisany(id), ({ projekt, ...zrodlo }) => zamien(projekt, { id: zrodlo.id, rewizja: zrodlo.rewizja }), czyja);
+function otworzZapisanaWersje(z: ZapisanyProjekt): void {
+  zamien(z.projekt, { id: z.id, rewizja: z.rewizja });
+  zacznijOdTegoCoNaLiscie(z);
+}
+
+const otworzZListy = (id: string, czyja?: CzyjaZamiana): Promise<Zamiana> => zamienPoZapisie(() => odczytajZapisany(id), otworzZapisanaWersje, czyja);
 
 export async function otworzZapisany(id: string): Promise<void> {
   await otworzZListy(id);
@@ -357,20 +362,29 @@ async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string
     if (!bezZmianOdWyslania()) return true;
 
     if (zmieniony) potwierdz(projekt, { id: aktualny.id, rewizja: STARSZA_NIZ_KAZDA });
-    else otworzTresc(aktualny.projekt, { id: aktualny.id, rewizja: aktualny.rewizja });
+    else {
+      otworzTresc(aktualny.projekt, { id: aktualny.id, rewizja: aktualny.rewizja });
+      zacznijOdTegoCoNaLiscie(aktualny);
+    }
 
     return true;
   }
 
   // Projekt usunięto w innym oknie, a tu nadal się na nim pracuje. Zapis tworzy go od nowa.
-  if (odp.stan === 'brakProjektu') odp = await pytaj(magazyn.dodaj(projekt));
+  if (odp.stan === 'brakProjektu' && zrodlo) odp = await pytaj(magazyn.dodaj(projekt, toSamoIdWKazdejKarciePoUsunieciu(zrodlo.id), pochodzenie));
   useZapis.setState({ odrzucony: odp.stan === 'odmowa', ...(odp.stan === 'ok' ? { brak: null } : {}) });
   switch (odp.stan) {
     case 'ok':
       if (dokument().sesja === sesja) {
         if (kopia) podmien(dokument().tresc === zrodlowa ? projekt : { ...dokument().tresc, nazwa: projekt.nazwa });
         potwierdz(projekt, { id: odp.dane.id, rewizja: odp.dane.rewizja });
-        if (!kopia && !bezZmianOdWyslania()) jeszczeNicNieZapisano();
+
+        if (kopia) wrocDoPracy({ id: odp.dane.id, odmiana: pochodzenie.odmiana, przodkowie: [] }, projekt);
+        else {
+          if (!bezZmianOdWyslania()) jeszczeNicNieZapisano();
+          poZapisie(pochodzenie.odmiana, odp.dane.odmiana);
+        }
+
         // Od razu, bo karta otwarta za chwilę wzięłaby kopię, która nie wie o tym zapisie, i zapisałaby belkę drugi raz.
         zapiszKopie();
       }
@@ -399,9 +413,9 @@ const dopiszDoListy = ({ projekt: surowy, zrodlo, praca }: Odlozone): Promise<bo
   const pochodzenie = praca ? { odmiana: praca.odmiana, przodkowie: praca.przodkowie } : undefined;
   let odp = await pytaj(zrodlo ? magazyn.zapisz(zrodlo.id, zrodlo.rewizja, tresc, pochodzenie) : magazyn.dodaj(tresc, praca?.id, pochodzenie));
 
-  if (odp.stan === 'konflikt') odp = await pytaj(magazyn.dodaj({ ...tresc, nazwa: nazwaKopii(tresc.nazwa) }));
+  if (odp.stan === 'brakProjektu' && zrodlo) odp = await pytaj(magazyn.dodaj(tresc, toSamoIdWKazdejKarciePoUsunieciu(zrodlo.id), pochodzenie));
 
-  if (odp.stan === 'brakProjektu') odp = await pytaj(magazyn.dodaj(tresc));
+  if (odp.stan === 'konflikt') odp = await pytaj(magazyn.dodaj({ ...tresc, nazwa: nazwaKopii(tresc.nazwa) }, praca?.odmiana));
 
   return odp.stan !== 'brakZapisu';
 });
@@ -420,8 +434,12 @@ export async function rozwiazKonflikt(wybor: 'moja' | 'nowsza' | 'obie'): Promis
   if (!konflikt) return;
   const { sesja, tresc } = dokument();
   useZapis.setState({ konflikt: null });
-  if (wybor === 'moja') await wKolejce(async () => { if (dokument().sesja === sesja) await wyslijToCoNaEkranie({ id: konflikt.id, rewizja: konflikt.rewizja }); });
-  else if (wybor === 'nowsza') zamien(konflikt.projekt, { id: konflikt.id, rewizja: konflikt.rewizja });
+  if (wybor === 'moja') await wKolejce(async () => {
+    if (dokument().sesja !== sesja) return;
+    zastepuje(konflikt.odmiana);
+    await wyslijToCoNaEkranie({ id: konflikt.id, rewizja: konflikt.rewizja });
+  });
+  else if (wybor === 'nowsza') otworzZapisanaWersje(konflikt);
   else await zapiszJako(nazwaKopii(tresc.nazwa));
 }
 

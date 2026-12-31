@@ -6,7 +6,7 @@ import { pozaZakresem } from '../src/notka/zakres.ts';
 import { nazwaOceny } from '../src/powloka/werdykt.ts';
 
 const s = (id: string, nazwa: string, wytezenie: number, reszta: Partial<SprawdzenieRachunku> = {}): Sprawdzenie => ({
-  id, nazwa, grupa: 'nosnosc', punkt: '6.1', norma: 'EC2-1-1:2008', wartosc: wytezenie, granica: 1, warunek: 'max', jednostka: '', wytezenie, x: 3, opis: '',
+  id, nazwa, grupa: 'nosnosc', punkt: '6.1', norma: 'EC2-1-1:2008', wartosc: wytezenie, granica: 1, warunek: 'max', rosnieZObciazeniem: true, jednostka: '', wytezenie, x: 3, opis: '',
   status: wytezenie > 1 ? 'przekroczone' : wytezenie > 0.9 ? 'blisko' : 'spelnione', ...reszta,
 });
 const brakSkrecania = s('skrecanie', 'Skręcanie', 0, { status: 'nieDotyczy', x: null });
