@@ -8,7 +8,7 @@ import { sprawdzOdstepy } from './odstepy.ts';
 import { BLAD_OXLINTA, sprawdzOxlintem } from './oxlint.ts';
 import { plikiRepo, umiejetnosciPozaOxlintem } from './pliki.ts';
 import { punktyBezTestu } from './punkty-norm.ts';
-import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
+import { PLIK_DLUGU, podwyzszenia, wczytajPodstawy } from './podstawa.ts';
 import { PRZEWIJANIE, sprawdzPrzewijanie } from './przewijanie.ts';
 import { DYREKTYWA, GEST_POZA_WSPOLNYM, jestDlaOxlinta, NIECZYTELNY, NIEZNANY, sprawdzReszte, UKLAD_W_RUCHU, WIEDZA, type Uwaga } from './reszta.ts';
 import { RZAD_PRZYCISKOW, sprawdzRzedyPrzyciskow } from './rzad-przyciskow.ts';
@@ -87,12 +87,12 @@ const stan = zliczUwagi(uwagi);
 
 const bezwzgledne = zliczUwagi(uwagi.filter(({ regula }) => NIGDY_W_DLUGU.includes(regula)));
 
-const podstawa = wczytajPodstawe();
+const podstawy = wczytajPodstawy();
 
 function zapiszNowyDlug(): void {
   const nieDoZapisania = przekroczenia(bezwzgledne, new Map());
 
-  const wieksze = podstawa === undefined ? [] : podwyzszenia(stan, podstawa).filter(({ regula }) => !NIGDY_W_DLUGU.includes(regula));
+  const wieksze = podwyzszenia(stan, podstawy).filter(({ regula }) => !NIGDY_W_DLUGU.includes(regula));
 
   wypiszPrzekroczenia([...nieDoZapisania, ...wieksze], uwagi);
 
@@ -118,7 +118,7 @@ function porownajZDlugiem(): void {
 
   wypiszPrzekroczenia(nadDlug, uwagi);
 
-  const podniesione = podstawa === undefined ? [] : podwyzszenia(zapisany, podstawa);
+  const podniesione = podwyzszenia(zapisany, podstawy);
 
   for (const { plik, regula, jest, wolno } of podniesione) {
     wypisz(`${PLIK_DLUGU}: dług może tylko maleć`, [`${plik}: ${regula}, zapisano ${jest}, a wcześniej było ${wolno}`]);

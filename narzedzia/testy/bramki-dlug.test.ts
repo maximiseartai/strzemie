@@ -8,6 +8,8 @@ import { JEDEN_KOMENTARZ, NOWY, plikOWierszach, STARY, WYLACZ_OXLINT } from './p
 
 const DWA_KOMENTARZE = '// powód\nexport const a = 1; // drugi\n';
 
+const TRZY_KOMENTARZE = '// powód\nexport const a = 1; // drugi\n// trzeci\n';
+
 const CZYSTY = 'export const a = 1;\n';
 
 const dlugZNowym = (nowy: number): string => JSON.stringify({ [STARY]: { 'repo/bez-komentarzy': 1 }, [NOWY]: { 'repo/bez-komentarzy': nowy } });
@@ -89,6 +91,40 @@ describe.concurrent('zapisany dług może tylko maleć', () => {
 
     expect(wyjscie).toContain('zapisano 2, a wcześniej było 1');
     expect(kod).toBe(1);
+  });
+
+  it('dług spłacony w poprzednim commicie nie wraca, choć na main jest jeszcze większy', async ({ expect }) => {
+    const repo = await repoZDlugiem({ [STARY]: DWA_KOMENTARZE });
+
+    await repo.zapisz({ [STARY]: JEDEN_KOMENTARZ });
+    expect((await repo.zapiszDlug()).kod).toBe(0);
+    await repo.commit();
+    await repo.zapisz({ [STARY]: DWA_KOMENTARZE });
+
+    const zapis = await repo.zapiszDlug();
+
+    expect(zapis.wyjscie).toContain('jest 2, wolno 1');
+    expect(zapis.kod).toBe(1);
+    expect(await repo.czytaj(DLUG)).toContain(':1}');
+    await repo.zapisz({ [DLUG]: (await repo.czytaj(DLUG)).replace(':1}', ':2}') });
+    expect((await repo.lint()).wyjscie).toContain('zapisano 2, a wcześniej było 1');
+  });
+
+  it('w trakcie scalania dwóch gałęzi wolno tyle, ile miała ta z większym długiem, i ani jednej uwagi więcej', async ({ expect }) => {
+    const repo = await repoZDlugiem({ [STARY]: TRZY_KOMENTARZE });
+
+    await repo.zapisz({ [STARY]: DWA_KOMENTARZE });
+    await repo.zapiszDlug();
+    await repo.commit();
+    await repo.git('switch', '--quiet', '--create', 'druga', 'main');
+    await repo.zapisz({ [STARY]: JEDEN_KOMENTARZ });
+    await repo.zapiszDlug();
+    await repo.commit();
+    await repo.git('merge', '--no-commit', '--no-ff', '--strategy-option', 'theirs', 'praca');
+    await repo.zapisz({ [STARY]: DWA_KOMENTARZE });
+    expect((await repo.zapiszDlug()).kod).toBe(0);
+    await repo.zapisz({ [STARY]: TRZY_KOMENTARZE });
+    expect((await repo.zapiszDlug()).wyjscie).toContain('jest 3, wolno 2');
   });
 
   it('liczba podniesiona w commicie wypchniętym prosto na main', async ({ expect }) => {
