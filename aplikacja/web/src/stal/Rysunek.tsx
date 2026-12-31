@@ -32,6 +32,8 @@ interface Zaslonieta {
 
 const LEGENDA = 52;
 
+const PRZYCISK_CALEJ_BELKI_PX = 144;
+
 const STRZALKAMI = 'strzalki:';
 
 const SIATKA_NAJMNIEJ_M = 1;
@@ -67,13 +69,15 @@ export function Rysunek({ u, b, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, 
   const podloga = -h / 2 - PODPORA.wysokosc;
   const zakres = useMemo(() => zakresWokol([{ x: 0, y: podloga, z: -h }, { x: L, y: h, z: h }], SIATKA_NAJMNIEJ_M), [L, h, podloga]);
 
+  const zPrzyciskiem = zmierzone && k.czesc && !wReku;
+
   return (
     <div ref={podlacz} className={css.rysunek} role="group" aria-label="Rysunek belki stalowej" data-rysunek="" data-kamera={JSON.stringify(k)} {...OBRACANIE} onDoubleClick={pokazCalosc}>
       <Siatka k={k} okno={okno} zakres={zakres} podloga={podloga} telefon={false} />
       {zmierzone ? <><Plotno o={wKlatce} szer={szer} wys={wys} /><Nakladka u={u} o={wKlatce} k={k} szer={szer} wys={wys} /></> : null}
       <ZnacznikOsi k={k} widok={widok} patrz={patrz} telefon={false} lewo={zaslonieteLewo} dol={zaslonietyDol + LEGENDA} />
-      {zmierzone && k.czesc && !wReku ? <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={pokazCalosc}>Cała belka</Przycisk></div> : null}
-      <div className={css.coWidac} style={{ left: zaslonieteLewo, right: zaslonietePrawo }}><CoWidac ksztalt={o.ksztalt} ugiecieMm={b.wynik.ugiecieMm} /></div>
+      {zPrzyciskiem ? <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={pokazCalosc}>Cała belka</Przycisk></div> : null}
+      <div className={css.coWidac} style={{ left: zaslonieteLewo, right: zaslonietePrawo + (zPrzyciskiem ? PRZYCISK_CALEJ_BELKI_PX : 0) }}><CoWidac ksztalt={o.ksztalt} ugiecieMm={b.wynik.ugiecieMm} /></div>
       <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaStali fy={b.wynik.fy} /></div>
     </div>
   );

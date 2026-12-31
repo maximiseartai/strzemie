@@ -120,6 +120,17 @@ test('belka poprzeczna idzie za ręką, odpowiedź zmienia się w trakcie, Esc o
   await expect(ktoTrzyma(page, 'Nic')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('po przybliżeniu w oknie na pół ekranu przycisk „Cała belka” nie wchodzi na podpis', async ({ page }) => {
+  await otworz(page);
+  await page.setViewportSize({ width: 820, height: 800 });
+  await naMetr(page);
+  const srodek = (await rysunek(page).boundingBox())!;
+  await page.mouse.move(srodek.x + srodek.width * 0.7, srodek.y + srodek.height / 2);
+  await page.mouse.wheel(0, -600);
+  await expect(page.getByRole('button', { name: 'Cała belka' })).toBeVisible();
+  await bezUwag(page);
+});
+
 test('kto prosi o mniej ruchu, widzi od razu gotowy kształt i nie ma czego powtarzać', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await otworz(page);
