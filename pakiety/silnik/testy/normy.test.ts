@@ -5,6 +5,7 @@ import {
 } from '../src/index.ts';
 import { zrodloPunktu } from '../src/normy.ts';
 import { boki, slup, zbrojenie, zestaw as zestawSlupa } from './slup-pomoc.ts';
+import type { DaneStopy } from '../src/stopa/index.ts';
 import { sily, stopa, zestaw } from './stopa-pomoc.ts';
 
 function niepewne<Wynik>(wynik: Wynik): string[] {
@@ -95,5 +96,25 @@ describe('każdy krok i każde sprawdzenie mówi, skąd jest', () => {
     expect(new Set(wynikStopy.sprawdzenia.map((s) => s.norma))).toEqual(new Set(['EC7-1:2008', 'EC2-1-1:2008', null]));
     expect(wynikStopy.sprawdzenia.filter((s) => s.norma === null).every((s) => s.skad === 'wlasne')).toBe(true);
     expect(niepewne(krokiStopy(daneStopy, wynikStopy))).toEqual([]);
+  });
+});
+
+const GRUNTY = [
+  { rodzaj: 'opor', q: 300, wartosc: 'obliczeniowy', tarcie: 20 },
+  { rodzaj: 'opor', q: 300, wartosc: 'dopuszczalny', tarcie: 20 },
+  { rodzaj: 'parametry', ciezar: 18, fi: 30, c: 5, cu: 80, tarcie: 20, woda: 1, slabsza: { strop: 2.5, ciezar: 19, fi: 15, c: 10, cu: 60 } },
+] as const satisfies readonly DaneStopy['grunt'][];
+
+const Z_EUROKODU_7: readonly string[] = ['naprezenia', 'grunt', 'warstwy', 'osiadanie', 'przesuw'];
+
+describe('rozdział stopy ma swoją normę', () => {
+  it.each(GRUNTY)('grunt $rodzaj: nośność gruntu i przesuw są z Eurokodu 7, a pręty z Eurokodu 2', (grunt) => {
+    const dane = stopa({ L: 2, B: 2, h: 0.5, slup: { ksztalt: 'prostokat', L: 400, B: 400 }, glebokosc: 1.2, zasypka: 18, grunt, zestawy: [zestaw(sily(600, { HL: 30, ML: 40 }), sily(150, { HL: 10 }))] });
+    const rozdzialy = krokiStopy(dane, policzStope(dane));
+
+    const zPunktami = rozdzialy.filter((r) => r.id !== 'dane').flatMap((r) => r.czesci.flatMap((c) => c.kroki.filter((k) => k.norma !== null).map((k) => ({ gdzie: `${r.id}: ${k.punkt}`, norma: k.norma, wEurokodzie7: Z_EUROKODU_7.includes(r.id) }))));
+
+    expect(zPunktami.some((k) => k.gdzie.startsWith('grunt'))).toBe(true);
+    expect(zPunktami.filter((k) => (k.norma === 'EC2-1-1:2008') === k.wEurokodzie7)).toEqual([]);
   });
 });
