@@ -6,6 +6,8 @@
  */
 import { create } from 'zustand';
 import { trafienie, trzyma, zamocowana, type Mechanizm, type Model, type Proba, type Projekt } from '@strzemie/silnik';
+import { odczytaj } from '@strzemie/silnik/granica';
+import { z } from 'zod';
 import { zJednostka } from '../format.ts';
 import { podwazaReszte } from '../powloka/werdykt.ts';
 import { analizaProjektu } from './analiza.ts';
@@ -36,7 +38,7 @@ export const mniejRuchu = (): boolean => window.matchMedia('(prefers-reduced-mot
 const KLUCZ = 'strzemie-bez-pytan';
 const bezPytan = (): boolean => {
   try {
-    return localStorage.getItem(KLUCZ) !== null;
+    return odczytaj(z.string(), localStorage.getItem(KLUCZ)).ok;
   } catch {
     return false;
   }

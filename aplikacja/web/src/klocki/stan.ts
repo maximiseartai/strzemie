@@ -3,6 +3,7 @@
  */
 import { create } from 'zustand';
 import { zPrzekrojZKlockow, type Klocek, type PrzekrojZKlockow as Przekroj, type SilyKlockow } from '@strzemie/silnik';
+import { odczytajJson } from '@strzemie/silnik/granica';
 import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { GOTOWE } from './uklad.ts';
 
@@ -48,18 +49,18 @@ const poczatkowy = (): Przekroj => ({
 });
 
 /** Uszkodzony zapis i brak dostępu do pamięci dają przekrój początkowy. */
-function odczytaj(): Przekroj {
+function zapamietany(): Przekroj {
   try {
-    const tekst = globalThis.localStorage?.getItem(KLUCZ);
-    const wynik = tekst ? zPrzekrojZKlockow.safeParse(JSON.parse(tekst)) : null;
-    return wynik?.success ? wynik.data : poczatkowy();
+    const wynik = odczytajJson(zPrzekrojZKlockow, globalThis.localStorage.getItem(KLUCZ) ?? 'null');
+
+    return wynik.ok ? wynik.dane : poczatkowy();
   } catch {
     return poczatkowy();
   }
 }
 
 export const useKlocki = create<StanKlockow>(() => ({
-  przekroj: odczytaj(), przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber', pret: null, odlozone: null,
+  przekroj: zapamietany(), przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber', pret: null, odlozone: null,
 }));
 
 const zapis = zapisPoCiszy<Przekroj>((przekroj) => {

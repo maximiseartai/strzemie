@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut, type Kamera } from '../src/kamera/rzut.ts';
 import { OSIE_XYZ, WZDLUZ_OSI, WZDLUZ_OSI_OBROCONE } from '../src/kamera/osie.ts';
 import { krokSiatki, linieSiatki, pikseliNaPlaszczyznie, type OpisSiatki } from '../src/siatka/linie.ts';
-import { odczytajSiatke, przelaczSiatke, ustawDomyslna, ustawRozstaw, useSiatka, widacSiatke } from '../src/siatka/stan.ts';
+import { przelaczSiatke, ustawDomyslna, ustawRozstaw, useSiatka, widacSiatke, zPamieci } from '../src/siatka/stan.ts';
 import { dodajPret, pustyUklad, type Os } from '@strzemie/edycja/uklad';
 import { traf, type Warunki } from '../src/uklad/przyciaganie.ts';
 import { naZwPionie } from '../../../pakiety/wymiana/src/osie.ts';
@@ -97,13 +97,20 @@ it('węzeł i pręt wygrywają z siatką', () => {
   expect(traf(u, k, [x + 6, y + 60], warunki)).toMatchObject({ x: 0.13, pret: u.prety[0]!.id });
 });
 
+const zapisano = (tekst: string | null) => {
+  vi.stubGlobal('localStorage', { getItem: () => tekst });
+
+  return zPamieci();
+};
+
 describe('pamięć', () => {
   it('czyta tylko to, co ma sens', () => {
-    expect(odczytajSiatke(null)).toEqual({ widac: null, rozstaw: null });
-    expect(odczytajSiatke('{"widac":true,"rozstaw":0.6}')).toEqual({ widac: true, rozstaw: 0.6 });
-    expect(odczytajSiatke('{"widac":"tak","rozstaw":-2}')).toEqual({ widac: null, rozstaw: null });
-    expect(odczytajSiatke('{')).toEqual({ widac: null, rozstaw: null });
-    expect(odczytajSiatke('null')).toEqual({ widac: null, rozstaw: null });
+    expect(zapisano(null)).toEqual({ widac: null, rozstaw: null });
+    expect(zapisano('{"widac":true,"rozstaw":0.6}')).toEqual({ widac: true, rozstaw: 0.6 });
+    expect(zapisano('{"widac":"tak","rozstaw":-2}')).toEqual({ widac: null, rozstaw: null });
+    expect(zapisano('{')).toEqual({ widac: null, rozstaw: null });
+    expect(zapisano('null')).toEqual({ widac: null, rozstaw: null });
+    vi.unstubAllGlobals();
   });
   it('dopóki nikt nie wybrał, siatka stoi przy pustej kartce, a wybór wygrywa z tym na stałe', () => {
     useSiatka.setState({ widac: null });

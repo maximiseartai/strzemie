@@ -24,17 +24,11 @@ const zZapamietane = z.object({ widac: z.boolean().nullable().catch(null), rozst
 
 const poprawny = (v: number | null): number | null => (v !== null && v >= NAJMNIEJSZY_ROZSTAW_M && v <= NAJWIEKSZY_ROZSTAW_M ? v : null);
 
-export function odczytajSiatke(tekst: string | null): Zapamietane {
-  if (tekst === null) return NIC;
-
-  const w = odczytajJson(zZapamietane, tekst);
-
-  return w.ok ? { widac: w.dane.widac, rozstaw: poprawny(w.dane.rozstaw) } : NIC;
-}
-
-function zPamieci(): Zapamietane {
+export function zPamieci(): Zapamietane {
   try {
-    return odczytajSiatke(globalThis.localStorage.getItem(KLUCZ));
+    const w = odczytajJson(zZapamietane, globalThis.localStorage.getItem(KLUCZ) ?? 'null');
+
+    return w.ok ? { widac: w.dane.widac, rozstaw: poprawny(w.dane.rozstaw) } : NIC;
   } catch {
     return NIC;
   }

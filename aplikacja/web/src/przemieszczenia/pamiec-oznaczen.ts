@@ -1,19 +1,20 @@
 import { OZNACZENIA, type Oznaczenia, type Uczelnia } from '@strzemie/metody';
+import { odczytaj } from '@strzemie/silnik/granica';
+import { z } from 'zod';
 
 const KLUCZ = 'strzemie-oznaczenia';
 
 const DOMYSLNE: Oznaczenia = { uczelnia: 'poznan', poprzeczna: OZNACZENIA.poznan.poprzeczna };
 
-const UCZELNIE = new Map(Object.keys(OZNACZENIA).map((id) => [id, id as Uczelnia]));
+const zUczelnia = z.custom<Uczelnia>((id) => Object.hasOwn(OZNACZENIA, String(id)));
 
-const POPRZECZNE = new Map<string, Oznaczenia['poprzeczna']>([['T', 'T'], ['V', 'V']]);
+const zZapamietane = z.string().transform((zapis) => zapis.split(' ')).pipe(z.tuple([zUczelnia, z.enum(['T', 'V'])])).transform(([uczelnia, poprzeczna]): Oznaczenia => ({ uczelnia, poprzeczna }));
 
 export function zapamietaneOznaczenia(): Oznaczenia {
   try {
-    const [id, litera] = (globalThis.localStorage?.getItem(KLUCZ) ?? '').split(' ');
-    const [uczelnia, poprzeczna] = [UCZELNIE.get(id ?? ''), POPRZECZNE.get(litera ?? '')];
+    const zapamietane = odczytaj(zZapamietane, globalThis.localStorage.getItem(KLUCZ));
 
-    return uczelnia && poprzeczna ? { uczelnia, poprzeczna } : DOMYSLNE;
+    return zapamietane.ok ? zapamietane.dane : DOMYSLNE;
   } catch {
     return DOMYSLNE;
   }

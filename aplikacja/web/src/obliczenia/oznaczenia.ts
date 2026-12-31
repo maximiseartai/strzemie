@@ -4,6 +4,8 @@
  */
 import { create } from 'zustand';
 import type { Krok } from '@strzemie/silnik';
+import { odczytaj } from '@strzemie/silnik/granica';
+import { z } from 'zod';
 
 export type Zapis = 'mi' | 'a0';
 
@@ -43,16 +45,20 @@ export function wZapisie(kroki: readonly Krok[], zapis: Zapis): readonly Krok[] 
 
 const KLUCZ = 'strzemie-zapis';
 
+const zZapis = z.enum(['mi', 'a0']);
+
 /** Uszkodzony zapis i brak dostępu do pamięci dają zapis z podręczników. */
-function odczytaj(): Zapis {
+function zapamietany(): Zapis {
   try {
-    return globalThis.localStorage?.getItem(KLUCZ) === 'a0' ? 'a0' : 'mi';
+    const zapis = odczytaj(zZapis, globalThis.localStorage.getItem(KLUCZ));
+
+    return zapis.ok ? zapis.dane : 'mi';
   } catch {
     return 'mi';
   }
 }
 
-export const useZapis = create<{ zapis: Zapis }>(() => ({ zapis: odczytaj() }));
+export const useZapis = create<{ zapis: Zapis }>(() => ({ zapis: zapamietany() }));
 
 export function ustawZapis(zapis: Zapis): void {
   useZapis.setState({ zapis });

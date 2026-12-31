@@ -15,6 +15,7 @@ import { pytanieZ, useRoznica } from './stan.ts';
 import Tabela from './Tabela.tsx';
 import { useLicz } from './useLicz.ts';
 import Wykres, { type Punkt } from './Wykres.tsx';
+import { useTaSamaReferencjaDopokiTaSamaTresc } from '../ui/stala-tresc.ts';
 import css from './roznica.module.css';
 
 const PRZEKROJOWE: readonly WielkoscWyniku[] = ['As', 'MRd'];
@@ -110,10 +111,10 @@ function WykresPowodu({ rachunek, wielkosc, zalozenia, teraz, nazwa, ...reszta }
 }) {
   const co = wielkosc === 'R' ? 'V' : wielkosc;
   const strzemie = useMemo(() => rachunek.krzywa(co, {}), [rachunek, co]);
-  const opis = JSON.stringify(zalozenia);
-  const cudza = useMemo(() => { const z = JSON.parse(opis) as Zalozenia | null; return z ? rachunek.krzywa(co, z) : null; }, [rachunek, co, opis]);
-  const opisTeraz = JSON.stringify(teraz);
-  const przesunieta = useMemo(() => { const z = JSON.parse(opisTeraz) as Zalozenia | null; return z ? rachunek.krzywa(co, z) : null; }, [rachunek, co, opisTeraz]);
+  const cudze = useTaSamaReferencjaDopokiTaSamaTresc(zalozenia);
+  const cudza = useMemo(() => cudze && rachunek.krzywa(co, cudze), [rachunek, co, cudze]);
+  const przesuniete = useTaSamaReferencjaDopokiTaSamaTresc(teraz);
+  const przesunieta = useMemo(() => przesuniete && rachunek.krzywa(co, przesuniete), [rachunek, co, przesuniete]);
   if (!strzemie) return null;
   return <Wykres rachunek={rachunek} wielkosc={wielkosc} strzemie={strzemie} cudza={cudza} przesunieta={przesunieta} nazwaPowodu={nazwa} {...reszta} />;
 }

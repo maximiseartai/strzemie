@@ -102,7 +102,7 @@ const pamiec = new WeakMap<Uklad, Map<string, SlupDokumentu>>();
 export function zSlupem(u: Uklad, idPreta: string): SlupDokumentu {
   let wedlug = pamiec.get(u);
 
-  if (!wedlug) pamiec.set(u, (wedlug = new Map()));
+  if (!wedlug) pamiec.set(u, (wedlug = new Map<string, SlupDokumentu>()));
   let s = wedlug.get(idPreta);
 
   if (!s) wedlug.set(idPreta, (s = znajdz(u, idPreta)));
