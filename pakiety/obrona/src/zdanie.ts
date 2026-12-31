@@ -1,7 +1,7 @@
 import type { KlasaBetonu, Projekt } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { nazwaPreta, pret } from '@strzemie/edycja/uklad';
-import { Liczba, liczbaSlownie } from './slad.ts';
+import { LiczbaZMiejscem, liczbaSlownie } from './slad.ts';
 
 type Cyfra = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 
@@ -50,9 +50,9 @@ export class Nazwa {
   get tekst(): string { return this.#tekst; }
 }
 
-export type Wartosc = Liczba | Zadana | Nazwa;
+export type Wartosc = LiczbaZMiejscem | Zadana | Nazwa;
 
-const jestWartoscia = (c: string | Wartosc): c is Wartosc => c instanceof Liczba || c instanceof Zadana || c instanceof Nazwa;
+const jestWartoscia = (c: string | Wartosc): c is Wartosc => c instanceof LiczbaZMiejscem || c instanceof Zadana || c instanceof Nazwa;
 
 export class Zdanie {
   readonly #tekst: string;

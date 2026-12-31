@@ -7,7 +7,7 @@ import { RYSUNEK_BELKI, RYSUNEK_ELEMENTU } from '../brakuje.ts';
 import { tytulPozycji } from '../kartka.ts';
 import type { DoDopisania } from '../koniec.tsx';
 import { zakresSlowami } from '../tresc.ts';
-import { wstepneRygle } from './wstepne.tsx';
+import { wstepneRygle } from './wstepne-rygle.ts';
 import { NR_RAMY, type BezPretow, type OpisRamy, type PozycjaRamy } from './tresc.ts';
 
 const maObciazenie = (u: Uklad, id: string): boolean => u.obciazenia.some((o) => o.przypadek === id);
@@ -59,6 +59,7 @@ function oElemencie(e: ElementUkladu): readonly string[] {
     case 'belka': return ['Połączenie ze słupem: zakotwienie prętów górnych w węźle i strzemiona w węźle.', 'Smukłość rygla i jego ugięcie razem z ruchem węzłów.', RYSUNEK_BELKI];
     case 'slup': return [RYSUNEK_ELEMENTU];
     case 'stopa': return [...(e.grunt.rodzaj === 'opor' ? ['Skąd jest opór gruntu. Podaj wynik badań podłoża.'] : []), RYSUNEK_ELEMENTU];
+    case 'belkaStalowa': return ['Rysunek belki ze stężeniami, połączeniami i wykazem stali.'];
     default: return e satisfies never;
   }
 }

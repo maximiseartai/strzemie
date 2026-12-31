@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
-import { bezWymiarowania, dwieDrogi, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, zakotwieniePretowSlupa, zginaWBok, type DwieDrogi, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
+import { bezWymiarowania, dwieDrogi, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, zakotwieniePretowSlupa, type DwieDrogi, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
 import { przesla } from '@strzemie/strop';
-import { krokiSlupaUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
+import { krokiSlupaUkladu, type BelkaStalowaUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
+import { ktoTrzymaSlowem, masaNaMetr } from '../stal/slowa.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
 import { Dane, Przekroj } from '../notka/Podsumowanie.tsx';
@@ -22,8 +23,10 @@ import { opisPretow } from '@strzemie/edycja/slup';
 import { WykresMN } from '../slup/WykresMN.tsx';
 import { najgorszyKierunek, type Kierunek } from '../slup/wynik.ts';
 import type { SlupNadStopa } from '../stan/uklad.ts';
+import { PRZYKLADOWY_SLUP } from '../stopa/slowa.ts';
 import { jednakoweMomenty } from '../teczka/momenty.ts';
-import { tytulPozycji, type MiejsceZSilami, type PolkaKartki, type PozycjaKartki, type WierszListy } from './kartka.ts';
+import { jestSilaPodluzna, OPIS_SILY_PODLUZNEJ, pominieteZSilami, type MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
+import { tytulPozycji, type PolkaKartki, type PozycjaKartki, type WierszListy } from './kartka.ts';
 import { otulinaPozycji, TabelaOtuliny } from './Otulina.tsx';
 import { bezPowtorzen, krokiDzialu, krokiWarunkow, krokiZNaglowkiem, type BezPowtorzen } from './kroki.tsx';
 import { PrzekrojSlupa, PrzekrojStopy } from './Rysunki.tsx';
@@ -85,6 +88,7 @@ function rozdzialy(k: Kontekst): RozdzialyRachunku {
     case 'belka': return zBelki(k, r.projekt, r.wynik);
     case 'slup': return zeSlupa(k, r.wynik?.ok ? r.wynik : null);
     case 'stopa': return zeStopy(k, r.wynik?.ok ? r.wynik : null);
+    case 'belkaStalowa': return zeStali(k, r.wynik.ok ? r.wynik : null);
     default: return r satisfies never;
   }
 }
@@ -104,7 +108,7 @@ function otulina({ p }: Pick<Kontekst, 'p'>): ReactNode[] {
 
 const zGrupy = (sprawdzenia: readonly Sprawdzenie[], grupa: Sprawdzenie['grupa']): Sprawdzenie[] => sprawdzenia.filter((s) => s.grupa === grupa && widoczny(s));
 
-const CALOSC: Record<Rachunek['rodzaj'], string> = { plyta: 'cała płyta', belka: 'cała belka', slup: 'cały słup', stopa: 'cała stopa' };
+const CALOSC: Record<Rachunek['rodzaj'], string> = { plyta: 'cała płyta', belka: 'cała belka', slup: 'cały słup', stopa: 'cała stopa', belkaStalowa: 'cała belka' };
 
 const tabelaWarunkow = ({ p, pelne }: Kontekst, sprawdzenia: readonly Sprawdzenie[], tytul?: string): ReactNode[] => {
   const wiersze = pelne ? sprawdzenia : warunkiBelki(sprawdzenia);
@@ -276,8 +280,8 @@ interface MiejsceZbrojenia {
 
 const TYLE_SAMO = 5e-3;
 
-function bezTabeli({ model, analiza: { sgn } }: Policzona): ReactNode[] {
-  const powod = bezWymiarowania(model, { N: true, bok: !zginaWBok(sgn) });
+function bezTabeli(wynik: Policzona): ReactNode[] {
+  const powod = bezWymiarowania(wynik.model, pominieteZSilami(wynik));
 
   return powod ? [<div key="tabela"><h3>Pręty na zginanie</h3><p>{powod}</p></div>] : [];
 }
@@ -288,7 +292,7 @@ const zPodanychSil = ({ model, analiza }: Policzona, miejsca: readonly MiejsceZS
   return w ? [{ nazwy: [m.nazwa], w: { ...w, rodzaj: m.rodzaj } }] : [];
 });
 
-function wymiarowanie(wynik: Policzona, zSilami: readonly MiejsceZSilami[] | undefined): MiejsceZbrojenia[] {
+function wymiarowanie(wynik: Policzona, zSilami: readonly MiejsceZSilami[] | null | undefined): MiejsceZbrojenia[] {
   const { model, analiza } = wynik;
 
   if (zSilami) return zPodanychSil(wynik, zSilami);
@@ -324,7 +328,7 @@ const wspolnaNazwa = ([pierwsza, ...reszta]: readonly string[]): string => {
 
 function TabelaWymiarowania({ miejsca, plyta, zapisLiter }: { miejsca: readonly MiejsceZbrojenia[]; plyta: boolean; zapisLiter: Zapis }) {
   const pole = plyta ? 'cm²/m' : 'cm²';
-  const zSila = miejsca.some(({ w }) => Math.abs(w.NEd ?? 0) > 0.05);
+  const zSila = jestSilaPodluzna(miejsca.map(({ w }) => w));
 
   return (
     <div>
@@ -337,7 +341,7 @@ function TabelaWymiarowania({ miejsca, plyta, zapisLiter }: { miejsca: readonly 
           ))}
         </tbody>
       </table>
-      {zSila ? <p className={notka.dopisek}>Siła podłużna jest z tej samej kombinacji co moment. Dodatnia rozciąga i dokłada prętów, ujemna ściska i ich ujmuje.</p> : null}
+      {zSila ? <p className={notka.dopisek}>{OPIS_SILY_PODLUZNEJ}</p> : null}
     </div>
   );
 }
@@ -398,6 +402,31 @@ function KrzywaNosnosci({ s, szerokosc }: { s: SlupUkladu; szerokosc: number }) 
   );
 }
 
+function zeStali(k: Kontekst, w: BelkaStalowaUkladu | null): RozdzialyRachunku {
+  const { p, pelne } = k;
+
+  if (!w) return { geometria: wCzesciach('geometria', [<Lista key="wymiary" wiersze={p.geometria} />]), statyka: zdanie('Bez wyniku.'), nosnosc: zdanie('Bez wyniku.'), uzytkowalnosc: zdanie('Bez wyniku.'), przyjete: zdanie('Bez wyniku.') };
+  const { belka, wynik, sprawdzenia, kroki } = w;
+  const nowe = bezPowtorzen();
+  const grupa = (id: string): ReactNode[] => kroki.flatMap((g) => (pelne && g.id === id ? krokiZNaglowkiem(id, <h3>{g.nazwa}</h3>, nowe(g.kroki)) : []));
+  const dzial = (ktory: Sprawdzenie['grupa']): ReactNode[] => zGrupy(sprawdzenia, ktory).flatMap((s) => grupa(s.id));
+  const masa = `${zapis(masaNaMetr(belka.przekroj), 1)}\u202fkg/m`;
+
+  return {
+    geometria: wCzesciach('geometria', [
+      <Lista key="wymiary" wiersze={[['Rozpiętość', zJednostka(belka.rozpietoscM, 'polozenie')], ['Profil', `${belka.przekroj.nazwa}, ${masa}`], ['Górny pas trzyma', ktoTrzymaSlowem(belka)], ['Obciążenie leży', belka.obciazenieNa === 'gornyPas' ? 'na górnym pasie' : 'w osi belki']]} />,
+      ...grupa('przekroj'),
+    ]),
+    statyka: wCzesciach('statyka', [
+      <Lista key="sily" wiersze={[['Obciążenie obliczeniowe', `${zapis(belka.obliczenioweKNm, 2)}\u202fkN/m`], ['Największy moment', zJednostka(wynik.MEdKNm, 'moment')], ['Siła przy podporze', zJednostka(wynik.VEdKN, 'sila')]]} />,
+      ...grupa('obciazenie'),
+    ]),
+    nosnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', dzial('nosnosc')), ...zasadyKonstrukcyjne(k), ...wCzesciach('zasady', dzial('konstrukcja'))],
+    uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...wCzesciach('ugiecie', dzial('uzytkowalnosc'))],
+    przyjete: wCzesciach('przyjete', [<Lista key="przyjete" wiersze={[['Profil', belka.przekroj.nazwa], ['Stal', `${belka.gatunek}, f_y = ${zapis(wynik.fy, 0)}\u202fMPa`], ['Masa', masa]]} />]),
+  };
+}
+
 function zeSlupa(k: Kontekst, s: SlupUkladu | null): RozdzialyRachunku {
   const { p, pelne, szerokosc } = k;
   const nowe = bezPowtorzen();
@@ -454,8 +483,6 @@ function opisGruntu(g: Grunt): WierszListy | null {
     default: return g satisfies never;
   }
 }
-
-const PRZYKLADOWY_SLUP = 'Pręty słupa są przykładowe, bo nikt ich jeszcze nie dobrał. Po ich zmianie ten rachunek też się zmieni.';
 
 const mm = (v: number): string => zJednostka(v, 'wymiar');
 

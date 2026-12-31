@@ -97,6 +97,13 @@ function bezPikseliBryly(): void {
   for (const rysuj of ['drawArrays', 'drawElements', 'drawRangeElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
     Object.assign(WebGL2RenderingContext.prototype, { [rysuj]: () => undefined });
   }
+
+  const rysujObraz = CanvasRenderingContext2D.prototype.drawImage as (this: CanvasRenderingContext2D, zrodlo: CanvasImageSource, ...miejsce: number[]) => void;
+
+  CanvasRenderingContext2D.prototype.drawImage = function kopiujObraz(this: CanvasRenderingContext2D, zrodlo: CanvasImageSource, ...miejsce: number[]) {
+    if (zrodlo instanceof HTMLCanvasElement && zrodlo.getContext('webgl2')) console.error('Program kopiuje obraz bryły, a ten test jej nie rysuje. Dodaj test.use({ rysujBryle: true }).');
+    rysujObraz.call(this, zrodlo, ...miejsce);
+  };
 }
 
 const BUDZET_TESTU_NA_GITHUBIE_S = 20;
@@ -195,8 +202,6 @@ export async function zMenu(page: Page, nazwa: string): Promise<void> {
 export async function otworzPrzyklad(page: Page, nazwa: string): Promise<void> {
   await zMenu(page, 'Przykładowe belki');
   await page.getByRole('button', { name: nazwa }).click();
-
-  if (test.info().project.use.hasTouch) await page.getByRole('button', { name: 'Otwórz belkę' }).click();
 }
 
 /** Nazwę zmienia się w miejscu, po wybraniu tego z menu. */
@@ -205,7 +210,7 @@ export async function zmienNazwe(page: Page, nazwa: string): Promise<void> {
   await wpisz(page.getByRole('textbox', { name: 'Nazwa belki' }), nazwa);
 }
 
-/** Na telefonie wydruki są w menu belki. */
+/** W najwęższym oknie wydruki są w menu belki. */
 export async function doDruku(page: Page, nazwa: 'Notka z obliczeniami' | 'Rozrysowanie prętów' | 'Opis obliczeń' | 'Rysunek zbrojenia'): Promise<void> {
   const drukuj = page.getByRole('banner').getByRole('button', { name: 'Drukuj' });
   await ((await jestObok(menuBelki(page), drukuj)) ? drukuj : menuBelki(page)).click();
@@ -216,7 +221,7 @@ export async function doDruku(page: Page, nazwa: 'Notka z obliczeniami' | 'Rozry
 export async function ileUniesie(page: Page): Promise<void> {
   const krok = page.getByRole('button', { name: 'Ile jeszcze uniesie' });
 
-  // Na telefonie otwarta grupa zajmuje jego miejsce.
+  // W najwęższym oknie otwarta grupa zajmuje jego miejsce.
   if (!(await jestObok(odpowiedz(page), krok))) await zamknijGrupe(page);
   await krok.click();
 }
@@ -242,7 +247,7 @@ export async function otworzGrupe(page: Page, nazwa: 'Długość i podpory' | 'K
   await expect(naglowek).toHaveAttribute('aria-expanded', 'true');
 }
 
-/** Na telefonie przyciski przy odpowiedzi widać dopiero wtedy, gdy żadna grupa nie zajmuje ekranu. */
+/** W najwęższym oknie przyciski przy odpowiedzi widać dopiero wtedy, gdy żadna grupa nie zajmuje ekranu. */
 export async function zamknijGrupe(page: Page): Promise<void> {
   const otwarta = dane(page).locator('[aria-keyshortcuts][aria-expanded="true"]');
   await otwarta.click();
@@ -316,23 +321,11 @@ const brylaMaKadrSwojegoMiejsca = (page: Page): Promise<boolean> => page.locator
 /** Miejsce rzeczy, gdy już stoi. Uchwyt na bryle ustawia się dopiero w narysowanej klatce. */
 export const poRuchu = (page: Page, co: Locator) => ustoi(page, async () => (await co.boundingBox())!, (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5);
 
-/** Przeciągnięcie myszą, a na ekranie dotykowym palcem. */
+/** Przeciągnięcie myszą. */
 export async function przeciagnij(page: Page, od: Locator, dx: number, dy: number): Promise<void> {
   const r = await poRuchu(page, od);
   const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
   const kroki = Array.from({ length: 8 }, (_, i) => ({ x: x + (dx * (i + 1)) / 8, y: y + (dy * (i + 1)) / 8 }));
-
-  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
-    const cdp = await page.context().newCDPSession(page);
-    const dotyk = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-    await dotyk('touchStart', [{ x, y }]);
-
-    for (const k of kroki) await dotyk('touchMove', [k]);
-    await dotyk('touchEnd', []);
-    await cdp.detach();
-
-    return;
-  }
 
   await page.mouse.move(x, y);
   await page.mouse.down();

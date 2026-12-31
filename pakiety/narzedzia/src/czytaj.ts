@@ -1,6 +1,7 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { cel, type Cel } from './cel.ts';
-import { wczytanaTresc } from './czytnik.ts';
+import { trescZOkna } from './czytnik.ts';
+import { czemuPusto } from './pusty.ts';
 import { oknoWersji, KOMUNIKATY, zWersja, type Migawka, type Odpowiedz, type Zlecajacy } from './okno.ts';
 import { BladNarzedzia, type OknoOdczytu } from './typ.ts';
 import { cudze, idy, zdanie } from './zdanie.ts';
@@ -12,9 +13,10 @@ interface CoCzytac {
   readonly wersja?: string | undefined;
   readonly idOkna?: string | undefined;
   readonly takzeBelkaStartowa?: true;
+  readonly takzePusty?: true;
 }
 
-export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOdczytu }, { element, wersja, idOkna, takzeBelkaStartowa }: CoCzytac = {}): Promise<Otwarty> {
+export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOdczytu }, { element, wersja, idOkna, takzeBelkaStartowa, takzePusty }: CoCzytac = {}): Promise<Otwarty> {
   if (wersja !== undefined && !zWersja.safeParse(wersja).success) throw new BladNarzedzia(zdanie`${cudze(wersja)} nie jest wersją. Weź ją z ostatniego wyniku stan albo zmien.`);
   const id = wersja === undefined ? idOkna : oknoWersji(wersja);
   const m = await okno.wykonaj({ co: 'migawka', ...(id !== undefined && { okno: id }) }, { kto, przerwij });
@@ -28,7 +30,10 @@ export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOd
   if (id !== undefined && oknoWersji(m.wersja) !== id) throw new BladNarzedzia(KOMUNIKATY.nieMaTegoOkna);
 
   if (m.bezOkna?.nietkniete && !takzeBelkaStartowa) throw new BladNarzedzia(KOMUNIKATY.nicNieOtwarto(m.bezOkna.adres));
-  const tresc = wczytanaTresc(m.tresc).tresc;
+  const tresc = trescZOkna(m.tresc);
+  const pusto = czemuPusto(tresc);
+
+  if (pusto && !takzePusty) throw new BladNarzedzia(pusto);
 
   return { ...m, tresc, cel: cel(tresc, element) };
 }

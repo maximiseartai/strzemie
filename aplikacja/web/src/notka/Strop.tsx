@@ -1,5 +1,6 @@
 /** Skąd wzięło się obciążenie zebrane ze stropu: warstwy, użytkowanie i działanie, które prowadzi do kN/m. */
 import { ciezarWarstwy, OPIS_UZYTKOWANIA, TABELA_ODDZIALYWAN, zgodneZeStropem, type Projekt, type Strop } from '@strzemie/silnik';
+import { opisaneWarstwy } from '@strzemie/strop';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { obciazeniaZeStropu } from '../strop/edycja.ts';
 import { rachunek } from '../strop/rachunek.ts';
@@ -14,6 +15,8 @@ function skadUzytkowe({ uzytkowanie, q }: Strop): string {
 export function RachunekStropu({ strop, projekt }: { strop: Strop; projekt: Projekt }) {
   const obciazenia = obciazeniaZeStropu(projekt, strop.id);
   const { nazwa, dzialanie } = OPIS_UZYTKOWANIA[strop.uzytkowanie];
+  const stoiCos = obciazenia.some((o) => o.rodzaj === 'liniowe' && o.zeStropu?.czesc === 'zmienne');
+  const zgodne = stoiCos ? zgodneZeStropem(strop, projekt.belka, obciazenia) : obciazenia.every((o) => o.rodzaj === 'liniowe' && opisaneWarstwy(o));
   return (
     <div>
       <h3>{strop.nazwa}: zebranie obciążeń</h3>
@@ -28,16 +31,16 @@ export function RachunekStropu({ strop, projekt }: { strop: Strop; projekt: Proj
               <td>{zapis(ciezarWarstwy(w), 2)}{'\u202f'}kN/m²</td>
             </tr>
           ))}
-          <tr><th scope="row" colSpan={3}>{TABELA_ODDZIALYWAN[dzialanie].nazwa}{nazwa === 'Mieszkanie' ? '' : `, ${nazwa.toLowerCase()}`}</th><td>{zapis(strop.q, 2)}{'\u202f'}kN/m²</td></tr>
+          {stoiCos ? <tr><th scope="row" colSpan={3}>{TABELA_ODDZIALYWAN[dzialanie].nazwa}{nazwa === 'Mieszkanie' ? '' : `, ${nazwa.toLowerCase()}`}</th><td>{zapis(strop.q, 2)}{'\u202f'}kN/m²</td></tr> : null}
           {strop.scianki > 0 ? <tr><th scope="row" colSpan={3}>Lekkie ścianki, obciążenie zastępcze</th><td>{zapis(strop.scianki, 2)}{'\u202f'}kN/m²</td></tr> : null}
-          {rachunek(strop, projekt.belka, obciazenia).map((w) => (
-            <tr key={w.nazwa}><th scope="row"><b>{w.nazwa} na belkę</b></th><td colSpan={2}>{w.dzialanie}</td><td><b>{w.wynik}</b></td></tr>
+          {rachunek(strop, projekt.belka, obciazenia).slice(0, stoiCos ? 2 : 1).map((w) => (
+            <tr key={w.nazwa}><th scope="row"><b>{w.nazwa} na {stoiCos ? 'belkę' : 'pas płyty'}</b></th><td colSpan={2}>{w.dzialanie}</td><td><b>{w.wynik}</b></td></tr>
           ))}
         </tbody>
       </table>
       <p className={css.dopisek}>
-        {zgodneZeStropem(strop, projekt.belka, obciazenia) ? '' : 'Obciążenie belki zmieniono potem ręcznie, obowiązuje wartość z tabeli obciążeń. '}
-        Użytkowe: {skadUzytkowe(strop)}
+        {zgodne ? '' : 'Obciążenie belki zmieniono potem ręcznie, obowiązuje wartość z tabeli obciążeń. '}
+        {stoiCos ? <>Użytkowe: {skadUzytkowe(strop)}</> : null}
         {strop.scianki > 0 ? ' Ścianki, które można przestawić: 6.3.1.2(8).' : ''}
         {strop.redukcja ? <> Obciążenie użytkowe zmniejszono współczynnikiem α<sub>A</sub> według 6.3.1.2(10), dla najkrótszego przęsła.</> : null}
         {strop.rozklad.rodzaj === 'krzyzowo'

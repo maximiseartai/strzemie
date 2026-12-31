@@ -6,8 +6,9 @@ import { krokiUkladu } from '@strzemie/uklady';
 import { z } from 'zod';
 import { jestUkladem, type Cel } from '../cel.ts';
 import { czytaj } from '../czytaj.ts';
-import { statusyNorm } from '../norma.ts';
+import { normyWZdaniach, statusyNorm } from '../norma.ts';
 import { zWersjaArgumentu } from '../okno.ts';
+import { naprezeniaWPretach } from '../rodzaje/naprezenia-pretow.ts';
 import { policzonyUklad } from '../rodzaje/sily-ramy.ts';
 import { reakcjeRamy, tabelaRamy, zTabela, type Tabela } from '../rodzaje/tabele-ramy.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
@@ -15,6 +16,8 @@ import { krok, liczba, warunek, wTekscie, zKrok, zLiczba, zdania, zWarunek, type
 import { cudze, cytat, idy, zdanie, zUwag } from '../zdanie.ts';
 
 const NAJWIECEJ_WARUNKOW = 20;
+
+const Z_PRETOW: ReadonlySet<string> = new Set(['konstrukcja z prętów', 'belka stalowa']);
 
 const NAJWIECEJ_KROKOW = 40;
 
@@ -28,8 +31,9 @@ const zPytanie = z.discriminatedUnion('o', [
   z.object({ o: z.literal('warunki') }),
   z.object({ o: z.literal('kroki'), zrodlo: z.string().describe('id warunku: zginanie, zebro/zginanie') }),
   z.object({ o: z.literal('sily'), x: z.number().nonnegative().optional().describe('m; bez tego największe') }),
-  z.object({ o: z.enum(['reakcje', 'ugiecie_w_czasie', 'proba_zniszczenia', 'wykaz_stali', 'wymiarowanie', 'mechanika']) }),
+  z.object({ o: z.enum(['reakcje', 'ugiecie_w_czasie', 'proba_zniszczenia', 'wykaz_stali', 'wymiarowanie', 'mechanika', 'statecznosc']) }),
   z.object({ o: z.literal('tabela'), jaka: z.enum(TABELE_KONSTRUKCJI), id: z.string().optional().describe('pręt albo węzeł'), schemat: z.string().optional().describe('bez tego to, co na ekranie: obwiednia albo wszystko naraz') }),
+  z.object({ o: z.literal('naprezenia'), pret: z.string().optional().describe('bez tego największe w każdym pręcie ze stali albo własnego materiału'), x: z.number().nonnegative().optional().describe('m'), schemat: z.string().optional() }),
   z.object({ o: z.literal('linia_wplywu'), wielkosc: z.enum(['M', 'V', 'R']), x: z.number().nonnegative().optional().describe('m, przekrój dla M i V'), podpora: z.string().optional().describe('dla R') }),
   z.object({ o: z.literal('ile_uniesie'), obciazenie: z.enum(['liniowe', 'sila']), x: z.number().nonnegative().optional().describe('m, miejsce siły'), kategoria: z.enum(UZYTKOWE).optional(), zUgieciem: z.boolean().optional().describe('true = także rysy i ugięcia') }),
   z.object({ o: z.literal('porownaj'), liczby: z.array(z.object({ wielkosc: z.enum(WIELKOSCI_OBCE), wartosc: z.number(), miejsce: z.enum(['przeslo', 'podpora']), nr: z.number().describe('od 0, od lewej') })).min(1).max(12) }),
@@ -85,7 +89,7 @@ function silyBelki(c: Cel, x: number | undefined): Liczba[] {
 function reakcje(c: Cel): Odpowiedz {
   if (c.rodzaj === 'ściana' || c.rodzaj === 'płyta') return { liczby: c.liczby().filter((l) => l.co.startsWith('reakcja')) };
 
-  if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
+  if (jestUkladem(c.tresc) && Z_PRETOW.has(c.co)) {
     return { liczby: reakcjeRamy(c.tresc), zdania: policzonyUklad(c.tresc).ostrzezenia };
   }
 
@@ -98,7 +102,7 @@ function reakcje(c: Cel): Odpowiedz {
 }
 
 function mechanika(c: Cel): Odpowiedz {
-  if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
+  if (jestUkladem(c.tresc) && Z_PRETOW.has(c.co)) {
     const { w, ostrzezenia } = policzonyUklad(c.tresc);
     const rozdzialy = krokiUkladu(w);
 
@@ -157,6 +161,18 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
       const t = tabelaRamy(c.tresc, p.jaka, p);
 
       return { tabela: t.tabela, zdania: [...t.zdania, ...policzonyUklad(c.tresc).ostrzezenia] };
+    }
+
+    case 'naprezenia': {
+      if (!jestUkladem(c.tresc) || c.rodzaj !== 'konstrukcja') throw new BladNarzedzia(zdanie`Naprężenia sprężyste ma pręt konstrukcji ze stali albo własnego materiału. O inne elementy zapytaj przez warunki.`);
+
+      return naprezeniaWPretach(c.tresc, p);
+    }
+
+    case 'statecznosc': {
+      const { kroki, ...reszta } = c.statecznosc();
+
+      return { ...reszta, ...(kroki && { kroki: kroki.slice(0, NAJWIECEJ_KROKOW).map(krok) }) };
     }
 
     case 'mechanika': return mechanika(c);
@@ -246,7 +262,7 @@ export const policz = narzedzie({
     const m = await czytaj(otoczenie, { element, wersja });
 
     const o = odpowiedz(m.cel, pytanie);
-    const normy = statusyNorm([...(o.warunki ?? []), ...(o.kroki ?? [])].map((q) => q.norma));
+    const normy = statusyNorm([...[...(o.warunki ?? []), ...(o.kroki ?? [])].map((q) => q.norma), ...normyWZdaniach(o.zdania ?? [])]);
 
     return { wersja: m.wersja, ...o, ...(normy.length > 0 && { normy }) };
   },

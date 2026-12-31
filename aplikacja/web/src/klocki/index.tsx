@@ -15,7 +15,7 @@ import { Plansza } from './Plansza.tsx';
 import { DrogaRdzenia, PlanszaRdzenia, SilaRdzenia, useKroki } from './Rdzen.tsx';
 import { useKlocki, type Spojrzenie } from './stan.ts';
 import { najgorszy } from './naprezenia.ts';
-import { odRogu } from './uklad.ts';
+import { odRogu } from '@strzemie/edycja/klocki-przekroju';
 import { SlupSciskany } from './Wyboczenie.tsx';
 import { Charakterystyki, Droga, useSkrecanie, Wklady } from './Wyniki.tsx';
 import { PytaniaOPrzekroj } from './PytaniaOPrzekroj.tsx';

@@ -42,7 +42,7 @@ export function wierszeWynikow(p: PrzekrojKlockow, skrecanie: SkrecanieKlockow |
     { nazwa: 'Środek od dołu', symbol: ['z', 'c'], opis: 'Wysokość środka ciężkości nad spodem przekroju.', wartosc: cm(p.y), jednostka: 'cm' },
     { nazwa: 'Moment w pionie', symbol: ['I', 'y'], opis: 'Mówi, jak trudno wygiąć przekrój w pionie. Liczony względem poziomej osi przez środek ciężkości.', wartosc: cm(p.Ix, 4), jednostka: 'cm⁴' },
     { nazwa: 'Moment w bok', symbol: ['I', 'z'], opis: 'Mówi, jak trudno wygiąć przekrój w bok. Liczony względem pionowej osi przez środek ciężkości.', wartosc: cm(p.Iy, 4), jednostka: 'cm⁴' },
-    { nazwa: 'Moment dewiacji', symbol: ['I', 'yz'], opis: 'Zero oznacza, że osie y i z są już główne. Inaczej osie główne są obrócone.', wartosc: cm(p.Ixy, 4), jednostka: 'cm⁴' },
+    { nazwa: 'Moment dewiacji', symbol: ['I', 'yz'], opis: 'Osie główne to takie dwie osie przez środek ciężkości, dla których ten moment jest zerem, a momenty bezwładności są największy i najmniejszy z możliwych. Zero oznacza, że y i z już nimi są. Inaczej osie główne są obrócone.', wartosc: cm(p.Ixy, 4), jednostka: 'cm⁴' },
     ...(p.Ixy === 0 ? [] : [
       { nazwa: 'Kąt osi głównych', symbol: ['φ', ''] as const, opis: 'O tyle oś 1 odchyla się od poziomu. Plus to obrót przeciwny do wskazówek zegara.', wartosc: cyfry(kat), jednostka: '°' },
       { nazwa: 'Największy główny', symbol: ['I', '1'] as const, opis: 'Względem osi 1 przekrój najtrudniej wygiąć.', wartosc: cm(I1, 4), jednostka: 'cm⁴' },

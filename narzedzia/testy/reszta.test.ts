@@ -23,6 +23,8 @@ describe('pliki spoza Oxlinta: co odpada', () => {
     ['dyrektywa Oxlinta', 'a.ts', `// ${['oxlint', 'disable-next-line'].join('-')} no-debugger\n`, `${DYREKTYWA}:1`],
     ['napisy macOS', 'a.strings', '"a" = "// x"; // y\n', `${KOMENTARZ}:1`],
     ['skrypt instalatora', 'a.nsh', '!macro a\n  ; x\n!macroend\n', `${KOMENTARZ}:2`],
+    ['PowerShell za napisem', 'a.ps1', '$a = "# x"\n$b = 1 # y\n', `${KOMENTARZ}:2`],
+    ['PowerShell na kilka linii', 'a.ps1', '<# x\n y #>\n$b = 1\n', `${KOMENTARZ}:1`],
     ['hook', 'narzedzia/hooki/pre-commit', '#!/bin/sh\n# x\nexec node a.ts\n', `${KOMENTARZ}:2`],
     ['nieznany typ', 'a.sql', 'SELECT 1;\n', `${NIEZNANY}:1`],
   ])('%s', (_, plik, tresc, uwaga) => {
@@ -40,6 +42,7 @@ describe('pliki spoza Oxlinta: co przechodzi', () => {
     ['/* i // w napisach CSS', 'a.css', 'a::before { content: "/* x */"; background: url("https://example.com//a.png"); }\n'],
     ['wiersz licencji w CSS', 'a.css', '/* Licencja MIT, © 2020-2026 Jan Przykładowy, https://example.com/styl */\na { color: red; }\n'],
     ['# w napisach TOML', 'a.toml', 'a = "x # y"\nb = \'# z\'\nc = """\n# w\n"""\n'],
+    ['# w napisach PowerShella', 'a.ps1', "$a = '# x'\n"],
     ['skrypt z pliku', 'a.html', '<script type="module" src="/a.ts"></script>\n'],
     ['proza', 'a.md', '# Nagłówek\n<!-- x -->\n'],
   ])('%s', (_, plik, tresc) => {

@@ -1,3 +1,4 @@
+import { zajetaCzescObrazu } from './obraz.ts';
 import { expect, odpowiedz, otworzWidok, piksele, poKlatkach, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true, rysujBryle: true });
@@ -15,19 +16,6 @@ for (const karta of ['Belka', 'Słup', 'Stopa', 'Ściana', 'Płyta', 'Rama', 'St
     await expect(plotno).toBeVisible();
     await poKlatkach(page, 5);
 
-    const zajete = async () => page.evaluate(async (obraz) => {
-      const mapa = await createImageBitmap(await (await fetch(`data:image/png;base64,${obraz}`)).blob());
-      const pedzel = new OffscreenCanvas(mapa.width, mapa.height).getContext('2d')!;
-      pedzel.drawImage(mapa, 0, 0);
-      const { data } = pedzel.getImageData(0, 0, mapa.width, mapa.height);
-      const TLO = 245;
-      let ciemniejsze = 0;
-
-      for (let i = 0; i < data.length; i += 4) if (Math.min(data[i]!, data[i + 1]!, data[i + 2]!) < TLO) ciemniejsze++;
-
-      return ciemniejsze / (mapa.width * mapa.height);
-    }, await piksele(plotno));
-
-    await expect.poll(zajete).toBeGreaterThan(NAJMNIEJSZA_CZESC_OBRAZU);
+    await expect.poll(async () => zajetaCzescObrazu(page, await piksele(plotno))).toBeGreaterThan(NAJMNIEJSZA_CZESC_OBRAZU);
   });
 }

@@ -5,19 +5,25 @@ import { ustawHale, ustawLiczbe, wymiarHali } from '@strzemie/edycja/linie';
 import { PRETY_PRZYKLADOWE, zastrzezenieElementu } from '@strzemie/edycja/zastrzezenia';
 import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, usunElement, type NowyElement } from '@strzemie/edycja/polaczenia';
 import {
-  bezPretow, bilans, ileSztuk, kluczSztuki, maPierwszeZbrojenie, nazwaElementu, policzSily, projektZSilami, przelicz, rzutTeczki, silySztuki, sprawdzElement, ukladSlupa, ustawGrubosc, zeStropu, zRzutem, zSlup, zStopa, type Element, type Sily, type Teczka, type WynikElementu,
+  bezPretow, bilans, ciezarPodlogi, ileSztuk, jednaLiczba, kluczSztuki, maPierwszeZbrojenie, nazwaElementu, policzSily, projektZSilami, przelicz, rzutTeczki, silySztuki, sprawdzElement, ukladSlupa, ustawGrubosc, zalozeniaTeczki, zeStropu, zPodloga, zRzutem, zSlup, zStopa, type Element, type Sily, type Teczka, type WynikElementu,
 } from '@strzemie/strop';
+import { ID_SLUPA, type Uklad } from '@strzemie/uklady';
 import { z } from 'zod';
 import { jestSurowe, przyjmij, ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { opisPretow, przykladoweZbrojenie } from '@strzemie/edycja/slup';
 import { informacja, liczba, nieLiczy, zaokraglij, wTekscie, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, pretyBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
-import { silySamegoSlupa } from './slup.ts';
+import { zWarstwyPodlogi } from './schematy.ts';
+import { silySamegoSlupa, statecznoscPreta } from './slup.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
 import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const NAJWEZSZE_POLE = 0.6;
+
+const POLA_PODLOGI: ReadonlySet<string> = new Set(['obciazenieStale', 'obciazenieZmienne', 'warstwyPodlogi']);
+
+const zPodlogaStropu = z.object({ warstwyPodlogi: zWarstwyPodlogi });
 
 const NOWE = Object.keys(NAZWA_NOWEGO) as NowyElement[];
 
@@ -116,7 +122,7 @@ export function daneStropu(t: Teczka): PolaJson {
 
   return {
     nazwa: t.nazwa, ustawienia: t.ustawienia, elementy: t.elementy.map((e) => `${e.id}: ${nazwaElementu(e)}, sztuk ${ileSztuk(e)}, ${wymiary(e)}`),
-    ...(rzut ? { rzut: { ...rzut.rzut }, obciazenieStale: rzut.zalozenia.g, obciazenieZmienne: rzut.zalozenia.q, dzialanie: rzut.zalozenia.dzialanie, oporGruntu: rzut.zalozenia.oporGruntu } : { rzut: 'brak: strop złożono ręcznie' }),
+    ...(rzut ? { rzut: { ...rzut.rzut }, obciazenieStale: ciezarPodlogi(rzut.zalozenia.warstwy), warstwyPodlogi: [...rzut.zalozenia.warstwy], obciazenieZmienne: rzut.zalozenia.q, dzialanie: rzut.zalozenia.dzialanie, oporGruntu: rzut.zalozenia.oporGruntu } : { rzut: 'brak: strop złożono ręcznie' }),
   };
 }
 
@@ -143,10 +149,24 @@ const zRzutu = (t: Teczka) => {
   return r;
 };
 
-function ustawRzut(t: Teczka, pole: string, wartosc: Json, gdzie: string): Teczka {
-  const { rzut, zalozenia } = zRzutu(t);
+function zmianaPodlogi(t: Teczka, kroki: readonly string[], wartosc: Json, gdzie: string): Parameters<typeof zPodloga>[1] {
+  switch (kroki[0]) {
+    case 'obciazenieZmienne': return { q: jakoLiczba(wartosc, gdzie) };
+    case 'obciazenieStale': return { warstwy: jednaLiczba(jakoLiczba(wartosc, gdzie)) };
+    default: return { warstwy: przyjmij(ustawPole({ warstwyPodlogi: [...zalozeniaTeczki(t).warstwy] }, kroki, wartosc), zPodlogaStropu).warstwyPodlogi };
+  }
+}
 
-  if (pole === 'obciazenieStale' || pole === 'obciazenieZmienne') return zRzutem(t, rzut, { ...zalozenia, [pole === 'obciazenieStale' ? 'g' : 'q']: jakoLiczba(wartosc, gdzie) });
+function ustawPodloge(t: Teczka, kroki: readonly string[], wartosc: Json, gdzie: string): Teczka {
+  const nowa = zPodloga(t, zmianaPodlogi(t, kroki, wartosc, gdzie));
+
+  if (!nowa) throw new BladNarzedzia(zdanie`Nic nie zmieniono. Płyta nie ma jednego takiego obciążenia na całej długości, więc nie wiadomo, które zmienić. Zmień je w obciążeniach płyty.`);
+
+  return nowa;
+}
+
+function ustawRzut(t: Teczka, pole: string, wartosc: Json, gdzie: string): Teczka {
+  const { rzut } = zRzutu(t);
 
   if (pole === 'dlugosc' || pole === 'szerokosc') {
     const os = (pole === 'dlugosc') === (rzut.podciagi === 'dlugosc') ? 'x' : 'z';
@@ -184,7 +204,7 @@ export const edytorStropu: Edytor<Teczka> = {
       return zRzutem(t, przyjmij(ustawPole({ ...zRzutu(t).rzut }, kroki.slice(1), wartosc), zRzut));
     }
 
-    if (a === 'obciazenieStale' || a === 'obciazenieZmienne') return ustawRzut(t, a, wartosc, gdzie);
+    if (a !== undefined && POLA_PODLOGI.has(a)) return ustawPodloge(t, kroki, wartosc, gdzie);
 
     if (a === 'elementy' && b !== undefined && c === 'plyta' && d === 'grubosc') {
       elementStropu(t, b);
@@ -232,6 +252,15 @@ function belkaZSilami(t: Teczka, e: Extract<Element, { rodzaj: 'belka' }>): Proj
   const s = silySztuki(sily, e.id, najgorszaSztuka(t, sily, e));
 
   return (s && projektZSilami(t, s)) ?? e.projekt;
+}
+
+function najgorszySlup(t: Teczka, e: Extract<Element, { rodzaj: 'slup' }>): Uklad {
+  const sily = policzSily(t);
+  const s = silySztuki(sily, e.id, najgorszaSztuka(t, sily, e));
+
+  if (!s) throw new BladNarzedzia(zdanie`Na tym słupie nic nie stoi.`);
+
+  return ukladSlupa(t, s, przykladoweZbrojenie(e.slup.przekroj));
 }
 
 export const edytorElementu = (id: string): Edytor<Teczka> => {
@@ -318,13 +347,14 @@ export const edytorElementu = (id: string): Edytor<Teczka> => {
     sily: (t, x) => {
       const e = elementStropu(t, id);
 
-      if (e.rodzaj !== 'slup') return null;
-      const sily = policzSily(t);
-      const s = silySztuki(sily, id, najgorszaSztuka(t, sily, e));
+      return e.rodzaj === 'slup' ? silySamegoSlupa(najgorszySlup(t, e), x) : null;
+    },
+    statecznosc: (t) => {
+      const e = elementStropu(t, id);
 
-      if (!s) throw new BladNarzedzia(zdanie`Na tym słupie nic nie stoi.`);
+      if (e.rodzaj !== 'slup') throw new BladNarzedzia(zdanie`Stateczność liczy się dla słupa. Wybierz element, który jest słupem.`);
 
-      return silySamegoSlupa(ukladSlupa(t, s, przykladoweZbrojenie(e.slup.przekroj)), x);
+      return statecznoscPreta(najgorszySlup(t, e), ID_SLUPA);
     },
     belka: (t) => {
       const e = elementStropu(t, id);

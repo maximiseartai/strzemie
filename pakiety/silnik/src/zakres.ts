@@ -7,7 +7,7 @@ export interface NieObejmuje {
 
 export type CzegoNieObejmuje = readonly [NieObejmuje, ...NieObejmuje[]];
 
-export type SprawdzanyElement = 'plyta' | 'belka' | 'slup' | 'stopa';
+export type SprawdzanyElement = 'plyta' | 'belka' | 'slup' | 'stopa' | 'belkaStalowa';
 
 export type KazdyMaZakres<Rodzaj extends SprawdzanyElement> = Rodzaj;
 
@@ -46,6 +46,12 @@ export const ZAKRES_ELEMENTU: Readonly<Record<SprawdzanyElement, CzegoNieObejmuj
     ZAKOTWIENIE_W_STOPIE,
   ],
   stopa: [OSIADANIE, SLABSZA_WARSTWA, POLACZENIE_ZE_SLUPEM],
+  belkaStalowa: [
+    { id: 'polaczeniaStali', dopelniacz: 'połączeń', punkt: 'PN-EN 1993-1-8', tresc: 'Śrub, spoin i blach, którymi belka trzyma się podciągu albo słupa, nikt tu nie liczy.' },
+    { id: 'srodnikNadPodpora', dopelniacz: 'środnika nad podporą', punkt: 'PN-EN 1993-1-5, 6', tresc: 'Nacisk podpory może zgnieść albo wybrzuszyć środnik. Tego program nie sprawdza.' },
+    { id: 'drganiaStropu', dopelniacz: 'drgań stropu', punkt: 'PN-EN 1993-1-1, NA.24', tresc: 'Długie i lekkie stropy drżą pod krokami, a tego program nie sprawdza.' },
+    { id: 'montaz', dopelniacz: 'montażu', tresc: 'Dopóki beton płyty nie zwiąże, górnego pasa nic nie trzyma. Ten czas trzeba sprawdzić osobno.' },
+  ],
 };
 
 export const zakresSlupa = (zPozarem: boolean): CzegoNieObejmuje => (zPozarem ? ZAKRES_ELEMENTU.slup : [POZAR_SLUPA, ...ZAKRES_ELEMENTU.slup]);

@@ -7,10 +7,10 @@
  */
 import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN, uzytkoweDachuOsobno, wgNormy, type Beton, type IdOddzialywania, type Krok, type KrokRachunku, type Uwaga } from '@strzemie/silnik';
 import { stanPlyty, type PoliczonaPlyta, type StanPlyty } from './plyta.ts';
-import { wklesleNaroza, type Plyta, type Powierzchnia, type Punkt } from './schemat.ts';
+import { wklesleNaroza, type Plyta, type Powierzchnia, type Punkt, type Tarcza } from './schemat.ts';
 import type { Siatka } from './siatka/index.ts';
 import { ukladySzkodliwe } from './szkodliwe.ts';
-import type { PoliczonaTarcza, StanTarczy } from './tarcza.ts';
+import { stanTarczy, type PoliczonaTarcza, type StanTarczy } from './tarcza.ts';
 import { pl, plKrotko, tex as texWspolny } from '@strzemie/silnik/zapis';
 
 /** Moduł sprężystości stali, MPa, 3.2.7(4). */
@@ -168,8 +168,9 @@ export function* momentyWKombinacjach(w: PoliczonaPlyta, kombinacje: Iterable<re
   }
 }
 
-/** @param stany stany w kombinacjach obliczeniowych, zwykle z `momentyWKombinacjach` */
-export function zbrojeniePlyty(w: PoliczonaPlyta, stany: Iterable<Pick<StanPlyty, 'momenty'>>): ZbrojeniePlyty {
+export const zbrojeniePlyty = (w: PoliczonaPlyta): ZbrojeniePlyty => zbrojeniePlytyWStanach(w, momentyWKombinacjach(w, kombinacjeSgn(w.dokument).map((k) => k.mnozniki)));
+
+export function zbrojeniePlytyWStanach(w: PoliczonaPlyta, stany: Iterable<Pick<StanPlyty, 'momenty'>>): ZbrojeniePlyty {
   const { dokument: p, siatka } = w;
   const m = wytrzymalosci(p);
   const d = wysokosciUzyteczne(p);
@@ -335,8 +336,19 @@ export interface ZbrojenieTarczy {
   uwagi: Uwaga[];
 }
 
-/** @param stany stany w kombinacjach obliczeniowych, także z generatora: każdy wystarcza na chwilę. Minimum i rozstaw od nich nie zależą */
-export function zbrojenieTarczy({ dokument: p, siatka }: PoliczonaTarcza, stany: Iterable<Pick<StanTarczy, 'naprezenia'>>): ZbrojenieTarczy {
+export const zasadyZbrojeniaTarczy = (p: Tarcza): Pick<ZbrojenieTarczy, 'minimalne' | 'rozstaw' | 'uwagi'> => ({
+  minimalne: 2 * Math.max(0.001 * p.grubosc * 10, 1.5),
+  rozstaw: Math.min(2 * p.grubosc, 300),
+  uwagi: uwagiSzczytow(p),
+});
+
+function* stanyWKombinacjach(w: PoliczonaTarcza): Generator<Pick<StanTarczy, 'naprezenia'>> {
+  for (const { mnozniki } of kombinacjeSgn(w.dokument)) yield stanTarczy(w, mnozniki);
+}
+
+export const zbrojenieTarczy = (w: PoliczonaTarcza): ZbrojenieTarczy => zbrojenieTarczyWStanach(w, stanyWKombinacjach(w));
+
+export function zbrojenieTarczyWStanach({ dokument: p, siatka }: PoliczonaTarcza, stany: Iterable<Pick<StanTarczy, 'naprezenia'>>): ZbrojenieTarczy {
   const m = wytrzymalosci(p);
   const n = siatka.wierzcholki;
   const oslabiony = 0.6 * (1 - m.beton.fck / 250) * m.fcd;
@@ -350,9 +362,8 @@ export function zbrojenieTarczy({ dokument: p, siatka }: PoliczonaTarcza, stany:
     beton[i] = Math.max(beton[i]!, v.sigmaCd / (v.zarysowany ? oslabiony : m.fcd));
   }
   return {
-    AsX, AsY, beton, minimalne: 2 * Math.max(0.001 * p.grubosc * 10, 1.5), rozstaw: Math.min(2 * p.grubosc, 300),
+    AsX, AsY, beton, ...zasadyZbrojeniaTarczy(p),
     najwiekszeX: najwieksze(siatka, AsX), najwiekszeY: najwieksze(siatka, AsY),
-    uwagi: uwagiSzczytow(p),
   };
 }
 

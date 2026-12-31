@@ -1,5 +1,5 @@
 /** Projekt i historia zmian. Jedyny właściciel tego, co użytkownik zbudował. */
-import { create } from 'zustand';
+import { create } from './magazyn.ts';
 import { projektStartowy, type Projekt } from '@strzemie/silnik';
 
 /** Zapis na serwerze, z którego pochodzi projekt. `rewizja` chroni przed nadpisaniem zmian z innego okna. */

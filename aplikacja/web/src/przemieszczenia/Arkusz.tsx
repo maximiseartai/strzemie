@@ -11,16 +11,23 @@ import { usePrzemieszczenia, wybierzOznaczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
 
 export type Policzona = Extract<Podstawa['wynik'], { ok: true }>;
+
+export interface GoraUkladu { readonly nadArkuszemUkladu: ReactNode }
+
+export interface GoraWlasnychDanych { readonly nadWlasnymiDanymi: ReactNode }
+
 interface PropsArkusza {
   podstawa: Podstawa;
   uwagi: readonly Uwaga[];
-  gora: ReactNode;
+  gora: GoraUkladu;
   odpowiedz: ReactNode;
   dane?: ReactNode;
   children?: ReactNode;
 }
 
-export interface PropsMetody { podstawa: Podstawa; wynik: Policzona; gora: ReactNode; najwyzej: number }
+export interface PropsMetody { podstawa: Podstawa; wynik: Policzona; gora: GoraUkladu; najwyzej: number }
+
+export interface PropsWlasnychDanych { gora: GoraWlasnychDanych }
 
 const UCZELNIE = Object.entries(OZNACZENIA).map(([id, o]) => ({ wartosc: id as Uczelnia, etykieta: o.nazwa }));
 
@@ -28,7 +35,15 @@ const UCZELNIE = Object.entries(OZNACZENIA).map(([id, o]) => ({ wartosc: id as U
 export function Arkusz({ podstawa, uwagi, gora, odpowiedz, dane, children }: PropsArkusza) {
   const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
   return (
-    <ZPaskami strona srodek="dokument" kolumna={<><div className={css.gora}>{gora}{odpowiedz}<Ostrzezenia z={[podstawa, { uwagi }]} /></div>{dane}<Dane key={zrodlo} podstawa={podstawa} /><Zapis /></>}>
+    <ZPaskami strona srodek="dokument" kolumna={<><div className={css.gora}>{gora.nadArkuszemUkladu}{odpowiedz}<Ostrzezenia z={[podstawa, { uwagi }]} /></div>{dane}<Dane key={zrodlo} podstawa={podstawa} /><Zapis /></>}>
+      <div className={css.arkusz}>{children}</div>
+    </ZPaskami>
+  );
+}
+
+export function ArkuszWlasnychDanych({ gora, odpowiedz, dane, children }: PropsWlasnychDanych & { odpowiedz: ReactNode; dane: ReactNode; children: ReactNode }) {
+  return (
+    <ZPaskami strona srodek="dokument" kolumna={<><div className={css.gora}>{gora.nadWlasnymiDanymi}{odpowiedz}</div>{dane}</>}>
       <div className={css.arkusz}>{children}</div>
     </ZPaskami>
   );

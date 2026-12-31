@@ -5,7 +5,7 @@ import { OPISY, type RodzajOpisu } from '../src/rodzaje/schematy.ts';
 
 import { bezSladu, rozmowa } from './pomoc.ts';
 
-const NOWY: Record<RodzajOpisu, RodzajNowego> = { belka: 'belka', konstrukcja: 'rama_pietrowa', słup: 'slup', stopa: 'stopa', strop: 'strop', ściana: 'sciana', płyta: 'plyta' };
+const NOWY: Record<RodzajOpisu, RodzajNowego> = { belka: 'belka', 'belka stalowa': 'belka_stalowa', konstrukcja: 'rama_pietrowa', słup: 'slup', stopa: 'stopa', strop: 'strop', ściana: 'sciana', płyta: 'plyta' };
 
 export const jestPowierzchnia = (rodzaj: RodzajOpisu): boolean => rodzaj === 'ściana' || rodzaj === 'płyta';
 

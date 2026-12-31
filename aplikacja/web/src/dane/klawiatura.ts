@@ -34,7 +34,7 @@ export function dalej(od: HTMLElement): void {
   const nastepne = pola(grupa).find((p) => od.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING);
   if (nastepne) {
     nastepne.focus({ preventScroll: true });
-    nastepne.scrollIntoView({ block: 'nearest' });
+    void przewinPoRozwinieciu(() => nastepne, { block: 'nearest' });
     return;
   }
   const kolejna = KOLEJNOSC[KOLEJNOSC.indexOf(grupa.dataset.grupa as GrupaDanych) + 1];

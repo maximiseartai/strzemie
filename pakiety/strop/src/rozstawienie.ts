@@ -2,7 +2,8 @@
  * Rozstawienie stropu: prostokąt hali i dwie siatki linii. Z nich wychodzą rozpiętości, wymiary wstępne i zużycie betonu, czyli to, co na
  * zajęciach oddaje się jako dwa warianty do porównania. Gotowy wariant zamienia się w teczkę.
  */
-import { betonKlasy, nowyProjekt, smukloscPodstawowa, stalGatunku, type GatunekStali, type IdOddzialywania, type KlasaBetonu, type Parametry } from '@strzemie/silnik';
+import { betonKlasy, nowyProjekt, smukloscPodstawowa, stalGatunku, type GatunekStali, type IdOddzialywania, type KlasaBetonu, type Parametry, type Warstwa } from '@strzemie/silnik';
+import { ciezarPodlogi, jednaLiczba } from './podloga.ts';
 import { pl } from '@strzemie/silnik/zapis';
 
 export interface Hala {
@@ -26,8 +27,8 @@ export interface Rzut extends Hala {
 
 /** Z czego i na co projektuje się strop. Obciążenia charakterystyczne, kN/m². */
 export interface Zalozenia {
-  /** Warstwy podłogi bez płyty. */
-  g: number;
+  /** Podłoga bez płyty. */
+  warstwy: readonly Warstwa[];
   q: number;
   dzialanie: IdOddzialywania;
   beton: KlasaBetonu;
@@ -43,7 +44,7 @@ export interface Zalozenia {
 
 export const zalozeniaDomyslne = (): Zalozenia => {
   const { materialy, parametry } = nowyProjekt();
-  return { g: 1.5, q: 5, dzialanie: 'D', beton: materialy.beton, stal: materialy.stalPodluzna, otulinaPlyty: 20, otulinaBelek: 25, wysokoscSlupa: 4, oporGruntu: 250, parametry };
+  return { warstwy: jednaLiczba(1.5), q: 5, dzialanie: 'D', beton: materialy.beton, stal: materialy.stalPodluzna, otulinaPlyty: 20, otulinaBelek: 25, wysokoscSlupa: 4, oporGruntu: 250, parametry };
 };
 
 /** Granice rozsądnych rozpiętości, m. Żebra i podciągi: L/d z tablicy 7.4N przy zwykłych wysokościach. Płyta: żeby wystarczyło 8 do 12 cm. */
@@ -146,7 +147,8 @@ export function policzWariant(rzut: Rzut, z: Zalozenia): Wariant {
     return Math.sqrt(((przeslaElementu.length === 1 ? 0.125 : 0.1) * q * L ** 2 * 1e6) / (xi * (1 - xi / 2) * fcd * b));
   };
 
-  const naM2 = (gPlyty: number) => gammaG * (z.g + gPlyty) + gammaQ * z.q;
+  const podloga = ciezarPodlogi(z.warstwy);
+  const naM2 = (gPlyty: number) => gammaG * (podloga + gPlyty) + gammaQ * z.q;
   const plyta = ((): WymiarBelki => {
     const a = z.otulinaPlyty + FI.plyta / 2;
     const hSmuklosc = zeSmuklosci(rozpietosci.plyta, RO.plyta) + a;

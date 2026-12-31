@@ -483,6 +483,7 @@ export interface OpisStanuGranicznego {
   /** Suma sił w prętach rozciąganych i we wszystkim, co jest ściskane, N. */
   Fs: number;
   Fc: number;
+  AsRozciagane_mm2: number;
   /** Ramię sił w kierunku krzywizny, mm. */
   z: number;
   /** Gdzie działają obie siły, względem środka ciężkości betonu. */
@@ -498,7 +499,7 @@ export function opiszStanGraniczny(p: PrzekrojUkosny, m: MaterialyGraniczne, { k
   const w = new Float64Array(3);
   silyGraniczne(p, m, kierunek, t, w);
   const v = (q: { y: number; z: number }) => sin * q.z - cos * q.y;
-  let [d1, Fs, Sy, Sz] = [0, 0, 0, 0];
+  let [d1, Fs, Sy, Sz, AsRozciagane_mm2] = [0, 0, 0, 0, 0];
   for (const q of p.prety) {
     const odSciskanego = v(q) - vMin;
     d1 = Math.max(d1, odSciskanego);
@@ -506,6 +507,7 @@ export function opiszStanGraniczny(p: PrzekrojUkosny, m: MaterialyGraniczne, { k
     if (eps > 0) {
       const F = q.As * Math.min(m.Es * eps, m.fyd);
       Fs += F;
+      AsRozciagane_mm2 += q.As;
       Sy += F * q.y;
       Sz += F * q.z;
     }
@@ -515,7 +517,7 @@ export function opiszStanGraniczny(p: PrzekrojUkosny, m: MaterialyGraniczne, { k
   const sciskanie = Fc > 0 ? { y: (Sy + w[1]!) / Fc, z: (Sz - w[2]!) / Fc } : { y: 0, z: 0 };
   const rozciaganie = Fs > 0 ? { y: Sy / Fs, z: Sz / Fs } : { y: 0, z: 0 };
   return {
-    x: k > 0 ? skrot / k : Infinity, d1, epsStali: k * d1 - skrot, epsBetonu: -skrot, Fs, Fc,
+    x: k > 0 ? skrot / k : Infinity, d1, epsStali: k * d1 - skrot, epsBetonu: -skrot, Fs, Fc, AsRozciagane_mm2,
     // Gdy nic nie jest rozciągane, ramię mierzymy do pręta, który pierwszy zacząłby się rozciągać.
     z: (Fs > 0 ? v(rozciaganie) : vMin + d1) - v(sciskanie), rozciaganie, sciskanie,
     odksztalcenia: { e0: -skrot - k * vMin, ky: -k * cos, kz: k * sin },

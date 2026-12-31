@@ -16,7 +16,7 @@ import { ZalozeniaRamy } from './Zalozenia.tsx';
 
 const RAMA = 'rama';
 
-function dokumentRamy(o: OpisRamy): DokumentOpisu {
+export function dokumentRamy(o: OpisRamy): DokumentOpisu {
   const calosc: CzescDokumentu = { id: RAMA, nazwa: tytulPozycji({ nr: NR_RAMY, nazwa: o.nazwa }), sekcje: (wybor) => sekcjeRamy(o, wybor, SZER_TRESCI) };
 
   const [pierwszy, ...reszta] = o.pozycje.map((p) => MATERIAL_ELEMENTU[p.element.rodzaj]);

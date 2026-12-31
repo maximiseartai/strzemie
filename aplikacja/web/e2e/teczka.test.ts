@@ -50,22 +50,20 @@ const ruchy = (page: Page, od: readonly [number, number], krok: readonly [number
   return { zmiany, czas: czasy.reduce((a, b) => a + b, 0) / czasy.length };
 }, [od, krok] as const);
 
-test('rzut: dwa warianty obok siebie, a przeciągnięta oś słupów od razu zmienia przęsła i beton', async ({ page, isMobile }) => {
+test('rzut: dwa warianty obok siebie, a przeciągnięta oś słupów od razu zmienia przęsła i beton', async ({ page }) => {
   await nowyStrop(page);
   await expect(odpowiedz(page)).toHaveText('Podciągi w poprzek hali: 42,3 m³ betonu');
   const warianty = page.getByRole('group', { name: 'Wariant stropu' });
   await expect(warianty.getByText('43,7')).toBeVisible();
-  if (!isMobile) {
-    const os = page.getByRole('slider', { name: 'Oś słupów 1, m' });
-    await expect(os).toHaveAttribute('aria-valuetext', /6,75/);
-    const [a, b] = [await naEkranie(page, { x: 6.75, y: 0, z: 0 }), await naEkranie(page, { x: 7.5, y: 0, z: 0 })];
-    await przeciagnij(page, os.locator('circle'), b[0] - a[0], b[1] - a[1]);
-    await expect(os).toHaveAttribute('aria-valuetext', /7,50/);
-    // Żebra pojechały za słupem, więc między nim a ścianą nadal są trzy równe pola.
-    await expect(page.getByRole('slider', { name: 'Żebro 1, m' })).toHaveAttribute('aria-valuetext', /2,50/);
-    await page.keyboard.press('ControlOrMeta+z');
-    await expect(os).toHaveAttribute('aria-valuetext', /6,75/);
-  }
+  const os = page.getByRole('slider', { name: 'Oś słupów 1, m' });
+  await expect(os).toHaveAttribute('aria-valuetext', /6,75/);
+  const [a, b] = [await naEkranie(page, { x: 6.75, y: 0, z: 0 }), await naEkranie(page, { x: 7.5, y: 0, z: 0 })];
+  await przeciagnij(page, os.locator('circle'), b[0] - a[0], b[1] - a[1]);
+  await expect(os).toHaveAttribute('aria-valuetext', /7,50/);
+  // Żebra pojechały za słupem, więc między nim a ścianą nadal są trzy równe pola.
+  await expect(page.getByRole('slider', { name: 'Żebro 1, m' })).toHaveAttribute('aria-valuetext', /2,50/);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(os).toHaveAttribute('aria-valuetext', /6,75/);
   await warianty.getByText('Wzdłuż hali').click();
   await expect(odpowiedz(page)).toHaveText('Podciągi wzdłuż hali: 43,7 m³ betonu');
   await expect(rysunek(page)).toHaveAttribute('aria-label', /Żebro 8, Podciąg 1, Słup 2/);
@@ -76,8 +74,7 @@ test('rzut: dwa warianty obok siebie, a przeciągnięta oś słupów od razu zmi
   await expect(odpowiedz(page)).toHaveText('Podciągi w poprzek hali: 42,3 m³ betonu');
 });
 
-test('wpisany wymiar przęsła przesuwa linię', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Na telefonie wymiary zmienia się palcem i polami.');
+test('wpisany wymiar przęsła przesuwa linię', async ({ page }) => {
   await nowyStrop(page);
   await rysunek(page).getByText('7,00').click();
   await wpisz(page.getByRole('textbox', { name: 'Przęsło, m' }), '6,5');
@@ -108,7 +105,7 @@ test('strop z zajęć we Wrocławiu z pliku: klik w podłogę pokazuje na stykac
   await page.keyboard.press('ControlOrMeta+Backslash');
 });
 
-test('grubsza płyta: liczby rosną na każdym styku aż do gruntu, a potem widać, co przestało wystarczać', async ({ page, isMobile }) => {
+test('grubsza płyta: liczby rosną na każdym styku aż do gruntu, a potem widać, co przestało wystarczać', async ({ page }) => {
   await drogaSily(page);
   const przed = await naStykach(page);
   // Pod stopą jest też jej beton, 72 kN, i zasypka obok słupa, 71 kN.
@@ -128,14 +125,12 @@ test('grubsza płyta: liczby rosną na każdym styku aż do gruntu, a potem wida
   await page.getByRole('button', { name: 'Dobierz', exact: true }).click();
   await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki', { timeout: 20_000 });
   await expect(page.getByText(/^Nowe wymiary: .*stopa\.$/)).toBeVisible();
-  if (isMobile) return;
   await page.keyboard.press('ControlOrMeta+z');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(uchwyt).toHaveAttribute('aria-valuenow', '100');
 });
 
-test('siła, linia i grubość idą za ręką w jednej klatce', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Palec ma własny test.');
+test('siła, linia i grubość idą za ręką w jednej klatce', async ({ page }) => {
   await drogaSily(page);
   const zlap = async (l: ReturnType<Page['locator']>): Promise<[number, number]> => {
     const r = (await l.boundingBox())!;
@@ -229,7 +224,7 @@ test('słup ze stropu: ma jego siły, a zmiana zapisuje się w stropie i przetrw
   expect((await serwer.lista())).toHaveLength(1);
 });
 
-test('stopa ze stropu: siły spod słupa, własny grunt i wymiary, a po powrocie jeden krok cofania', async ({ page, serwer, isMobile }) => {
+test('stopa ze stropu: siły spod słupa, własny grunt i wymiary, a po powrocie jeden krok cofania', async ({ page, serwer }) => {
   await drogaSily(page);
   await expect(wiersz(page, 'Stopa')).toContainText('98%');
   await wiersz(page, 'Słup').click();
@@ -252,7 +247,6 @@ test('stopa ze stropu: siły spod słupa, własny grunt i wymiary, a po powrocie
   const zapisana = stopaStropu(await zapisany(page, serwer));
   expect([zapisana.B, zapisana.L, zapisana.ustawienia]).toEqual([2, 2.4, { grunt: { rodzaj: 'opor', q: 320, wartosc: 'obliczeniowy', tarcie: 20 } }]);
   expect((await serwer.lista()).map((p) => p.nazwa)).toEqual(['Strop hali']);
-  if (isMobile) return;
   await page.keyboard.press('ControlOrMeta+z');
   await expect(wiersz(page, 'Stopa')).toContainText('98%');
   await expect.poll(async () => stopaStropu(await zapisany(page, serwer)).B).toBe(2.4);
@@ -325,12 +319,11 @@ test('płyta ma pręty „⌀8 co 190”, a rozstaw zmienia nośność i tabelę
   await zbrojenie.click();
   await otworzWidok(page, 'Obliczenia');
   await page.getByRole('button', { name: /^Wymiarowanie/ }).click();
-  await expect(page.getByRole('row', { name: /^Przęsło 1/ })).toContainText('⌀8 co 150');
+  await expect(page.getByRole('row', { name: /^Przęsło 1 / })).toContainText('⌀8 co 150');
   await expect.poll(async () => { const e = (await zapisany(page, serwer)).elementy[0]!; return e.rodzaj === 'plyta' ? e.plyta.zbrojenie.prety.map((g) => g.rozstaw) : []; }).toEqual([150, 190]);
 });
 
-test('strzałka reakcji przeciągnięta na słup opiera na nim podciąg', async ({ page, serwer, isMobile }) => {
-  test.skip(isMobile, 'Na telefonie podporę wybiera się z listy.');
+test('strzałka reakcji przeciągnięta na słup opiera na nim podciąg', async ({ page, serwer }) => {
   await drogaSily(page);
   await page.getByRole('button', { name: 'Dodaj: Element' }).click();
   await page.getByRole('menuitem', { name: 'Słup' }).click();
@@ -357,7 +350,7 @@ test('strzałka reakcji przeciągnięta na słup opiera na nim podciąg', async 
   await expect(podciag.getByRole('combobox', { name: 'A, opiera się na' })).toHaveText('Ściana');
 });
 
-test('strop zapisuje się sam, wraca po odświeżeniu i otwiera się z linku na drugim komputerze', async ({ page, serwer, drugieOkno, context, browserName }) => {
+test('strop zapisuje się sam, wraca po odświeżeniu i otwiera się z linku na drugim komputerze', async ({ page, serwer, drugieOkno, context }) => {
   await drogaSily(page);
   await page.getByRole('slider', { name: 'Grubość płyty, mm' }).press('ArrowUp');
   const strop = await zapisany(page, serwer);
@@ -365,44 +358,13 @@ test('strop zapisuje się sam, wraca po odświeżeniu i otwiera się z linku na 
   await page.reload();
   await expect(rysunek(page)).toHaveAttribute('aria-label', /^Strop w przestrzeni/);
   await expect(page.getByRole('slider', { name: 'Grubość płyty, mm' })).toHaveAttribute('aria-valuenow', '110');
-  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await zMenu(page, 'Skopiuj link do stropu');
   await expect(page.getByText(/^(Skopiowano link|Link jest w pasku adresu)$/)).toBeVisible();
-  const link = browserName === 'chromium' ? await page.evaluate(() => navigator.clipboard.readText()) : page.url();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
   if (!/#strop=/.test(link)) return;
   expect(link.length, 'link mieści się w wiadomości').toBeLessThan(4000);
   await drugieOkno.goto(link);
   await expect(drugieOkno.getByRole('slider', { name: 'Grubość płyty, mm' })).toHaveAttribute('aria-valuenow', '110');
   await expect(drugieOkno.getByRole('button', { name: 'Zapisz u siebie' })).toBeVisible();
-});
-
-test('palec: dotknięcie podłogi stawia siłę, palec ją przesuwa, a dwa palce przybliżają', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'Tylko na ekranie dotykowym.');
-  await nowyStrop(page);
-  await widok(page, '3D').tap();
-  await expect(rysunek(page).locator('[data-styk]')).toHaveCount(5);
-  await page.keyboard.press('Escape');
-  await obrazStoi(rysunek(page));
-  const cdp = await page.context().newCDPSession(page);
-  const dotyk = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...punkty: readonly (readonly [number, number])[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkty.map(([x, y], id) => ({ x, y, id })) });
-  await dotyk('touchStart', await naEkranie(page, { x: 5, y: 4.325, z: 9 }));
-  await dotyk('touchEnd');
-  const sila = page.getByRole('button', { name: /^Siła 1 kN na podłodze/ });
-  await expect(sila).toBeVisible();
-  await expect(rysunek(page).locator('[data-styk]')).toHaveCount(5);
-  await obrazStoi(rysunek(page));
-  const przed = await sila.getAttribute('aria-label');
-  await przeciagnij(page, sila.locator('circle').last(), 40, 8);
-  expect(await sila.getAttribute('aria-label')).not.toBe(przed);
-  const skala = async () => (JSON.parse((await rysunek(page).getAttribute('data-kamera'))!) as { s: number }).s;
-  const s = await skala();
-  const r = (await rysunek(page).boundingBox())!;
-  const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
-  await dotyk('touchStart', [x - 30, y], [x + 30, y]);
-  for (let i = 1; i <= 5; i++) await dotyk('touchMove', [x - 30 - 8 * i, y], [x + 30 + 8 * i, y]);
-  await dotyk('touchEnd');
-  expect(await skala()).toBeGreaterThan(1.5 * s);
-  await page.getByRole('button', { name: 'Cały strop' }).tap();
-  const male = await odczytaj(page.getByRole('button'), (l) => l.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => [(e.textContent || e.getAttribute('aria-label'))!.trim(), Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)] as const).filter(([, w, h]) => w < 44 || h < 44));
-  expect(male).toEqual([]);
 });

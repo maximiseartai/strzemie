@@ -63,6 +63,13 @@
   width: 100%;
 }
 /* Ciężary warstw stoją w kolumnie, także ten, który się wpisuje. */
+.grubosc {
+  flex-shrink: 0;
+  width: 5rem;
+}
+.grubosc > :first-child {
+  width: 100%;
+}
 .ciezar,
 .ciezarWpisany {
   width: calc((var(--pole) - var(--odstep-kontrolki)) / 2);
@@ -72,6 +79,17 @@
 }
 .ciezarWpisany > * {
   width: 100%;
+}
+.razem {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin: 0;
+  color: var(--tekst-2);
+}
+.razem > :last-child {
+  color: var(--tekst);
+  font-weight: 600;
 }
 .menu {
   max-height: min(24rem, var(--available-height));

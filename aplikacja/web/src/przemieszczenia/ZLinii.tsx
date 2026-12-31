@@ -1,11 +1,11 @@
-import { useId, useMemo, type ReactNode } from 'react';
+import { useId, useMemo } from 'react';
 import { Input } from '@base-ui/react/input';
 import { odczytajWielomian, wartoscWielomianu, type Wielomian } from '@strzemie/silnik';
 import { pochodneLinii, tex4, type PochodneLinii } from '@strzemie/metody';
 import { Wzor } from '../obliczenia/Wzor.tsx';
-import { ZPaskami } from '../powloka/Paski.tsx';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { POLE, PoleLiczbowe } from '../ui/index.tsx';
+import { ArkuszWlasnychDanych, type PropsWlasnychDanych } from './Arkusz.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { dana, W4 } from './liczby.ts';
 import { CoZnam } from './LiniaUgiecia.tsx';
@@ -121,7 +121,7 @@ function kroki(p: PochodneLinii, lista: Wielkosci, sztywnosc: string, poprzeczna
 
 const zmien = (zmiana: Partial<{ wzor: string; L: number; x: number }>): void => ustaw((s) => ({ ugiecie: { ...s.ugiecie, ...zmiana } }));
 
-export function ZLinii({ gora }: { gora: ReactNode }) {
+export function ZLinii({ gora }: PropsWlasnychDanych) {
   const { wzor, L, x: wskazany } = usePrzemieszczenia((s) => s.ugiecie);
   const { sztywnosc } = useSymbole();
   const poprzeczna = usePrzemieszczenia((s) => s.oznaczenia.poprzeczna);
@@ -133,41 +133,39 @@ export function ZLinii({ gora }: { gora: ReactNode }) {
   const p = odczytany.ok && powod === null ? pochodneLinii(odczytany.wielomian) : null;
   const lista = p && wielkosci(p, sztywnosc, poprzeczna);
 
-  const kolumna = (
+  const odpowiedz = (
     <>
-      <div className={css.gora}>
-        {gora}
-        <CoZnam />
-        <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
-          {p ? (
-            <>
-              <h1 className={css.zdanie}><Wzor tex={`q(x) = ${wielomianX(p.obciazenie)}\\;\\tfrac{\\text{kN}}{\\text{m}}`} /></h1>
-              <p>W x = {dana(x, 'm')} siła poprzeczna {poprzeczna} = {W4(w(p.poprzeczna, x))} kN, a moment M = {W4(w(p.moment, x))} kNm.</p>
-            </>
-          ) : <h1 className={css.zdanie}>Popraw wzór</h1>}
-        </div>
+      <CoZnam />
+      <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
+        {p ? (
+          <>
+            <h1 className={css.zdanie}><Wzor tex={`q(x) = ${wielomianX(p.obciazenie)}\\;\\tfrac{\\text{kN}}{\\text{m}}`} /></h1>
+            <p>W x = {dana(x, 'm')} siła poprzeczna {poprzeczna} = {W4(w(p.poprzeczna, x))} kN, a moment M = {W4(w(p.moment, x))} kNm.</p>
+          </>
+        ) : <h1 className={css.zdanie}>Popraw wzór</h1>}
       </div>
-      <section className={css.dane} aria-label="Dana linia ugięcia">
-        <div className={css.podanaLinia}>
-          <label className={css.poleWzoru}>
-            <span>{sztywnosc}·w(x), kNm³</span>
-            <span className={POLE.ramka} data-blad={powod === null ? undefined : ''}>
-              <Input className={POLE.wejscie} value={wzor} spellCheck={false} autoComplete="off" autoCapitalize="off" aria-invalid={powod !== null || undefined} aria-describedby={powod === null ? undefined : idBledu} onValueChange={(v) => zmien({ wzor: String(v) })} />
-            </span>
-            {powod === null ? <small>Pisz tak: x^4 - 3x^3 + 2x. To, co w zadaniu stoi przed kreską ułamka z {sztywnosc}.</small> : <small id={idBledu} data-blad="">{powod}</small>}
-          </label>
-          <PoleLiczbowe etykieta="Długość belki" jednostka="m" krok={0.5} min={0.01} miejsca={3} wartosc={L} onZmiana={(v) => zmien({ L: v })} />
-          <PoleLiczbowe etykieta="Miejsce x" jednostka="m" krok={0.5} min={0} max={L} miejsca={3} wartosc={x} onZmiana={(v) => zmien({ x: v })} />
-        </div>
-      </section>
     </>
   );
 
-  return (
-    <ZPaskami strona srodek="dokument" kolumna={kolumna}>
-      <div className={css.arkusz}>
-        {p && lista ? <><Wykresy lista={lista} L={L} x={x} /><Kroki kroki={kroki(p, lista, sztywnosc, poprzeczna, x, L)} /></> : null}
+  const dane = (
+    <section className={css.dane} aria-label="Dana linia ugięcia">
+      <div className={css.podanaLinia}>
+        <label className={css.poleWzoru}>
+          <span>{sztywnosc}·w(x), kNm³</span>
+          <span className={POLE.ramka} data-blad={powod === null ? undefined : ''}>
+            <Input className={POLE.wejscie} value={wzor} spellCheck={false} autoComplete="off" autoCapitalize="off" aria-invalid={powod !== null || undefined} aria-describedby={powod === null ? undefined : idBledu} onValueChange={(v) => zmien({ wzor: String(v) })} />
+          </span>
+          {powod === null ? <small>Pisz tak: x^4 - 3x^3 + 2x. To, co w zadaniu stoi przed kreską ułamka z {sztywnosc}.</small> : <small id={idBledu} data-blad="">{powod}</small>}
+        </label>
+        <PoleLiczbowe etykieta="Długość belki" jednostka="m" krok={0.5} min={0.01} miejsca={3} wartosc={L} onZmiana={(v) => zmien({ L: v })} />
+        <PoleLiczbowe etykieta="Miejsce x" jednostka="m" krok={0.5} min={0} max={L} miejsca={3} wartosc={x} onZmiana={(v) => zmien({ x: v })} />
       </div>
-    </ZPaskami>
+    </section>
+  );
+
+  return (
+    <ArkuszWlasnychDanych gora={gora} odpowiedz={odpowiedz} dane={dane}>
+      {p && lista ? <><Wykresy lista={lista} L={L} x={x} /><Kroki kroki={kroki(p, lista, sztywnosc, poprzeczna, x, L)} /></> : null}
+    </ArkuszWlasnychDanych>
   );
 }

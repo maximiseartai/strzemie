@@ -6,6 +6,13 @@ export {
   NORMY, wgNormy, Z_MECHANIKI, zeZrodlem, type IdNormy, type KrokZeZrodlem as Krok, type SprawdzenieZeZrodlem as Sprawdzenie, type ZeZrodlem, type Zrodlo,
 } from './normy.ts';
 
+export {
+  bezZrodel, ciag, czlon, droga, Liczba, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby,
+  type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type ZrodlaLiczby, type ZrodloLiczby,
+} from './liczba.ts';
+
+export { coZmienia, liczbyW } from './co-zmienia.ts';
+
 export { charakterystyki, type Charakterystyki } from './przekroj/charakterystyki.ts';
 
 export { sinCos } from './przekroj/kat.ts';
@@ -22,7 +29,11 @@ export { naprezenieHubera } from './przekroj/wytezenie.ts';
 
 export type { IdOddzialywania } from './schemat.ts';
 
+export { nieDotyczy, sprawdzenie, zeroJedynkowe } from './sprawdzenie.ts';
+
 export { najgorszyUkladStanu, wyszukiwarka, type NajgorszyUklad, type StanKombinacji, type WarunkiKombinacji, type Wyszukiwarka, type Zakres } from './statyka/kombinacje.ts';
+
+export type { Przypadek } from './statyka/belka.ts';
 
 export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trwanie.ts';
 

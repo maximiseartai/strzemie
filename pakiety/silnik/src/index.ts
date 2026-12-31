@@ -13,6 +13,13 @@ export {
   NORMY, wgNormy, Z_MECHANIKI, zeZrodlem, type IdNormy, type KrokZeZrodlem as Krok, type SprawdzenieZeZrodlem as Sprawdzenie, type ZeZrodlem, type Zrodlo,
 } from './normy.ts';
 
+export {
+  bezZrodel, ciag, czlon, droga, Liczba, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby,
+  type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type ZrodlaLiczby, type ZrodloLiczby,
+} from './liczba.ts';
+
+export { coZmienia, liczbyW } from './co-zmienia.ts';
+
 export * from './materialy.ts';
 
 export * from './model.ts';
@@ -62,6 +69,8 @@ export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klo
 
 export { katSkrecenia, type KatSkrecenia } from './przekroj/kat-skrecenia.ts';
 
+export { stanKoncowy, stanPoCzasie, type CoStoi, type MaterialLepkosprezysty, type StanWCzasie } from './przekroj/pelzanie-i-relaksacja.ts';
+
 export { wyprowadzenieEulera, wyprowadzenieMomentuStatycznego } from './przekroj/wyprowadzenia.ts';
 
 export {
@@ -99,7 +108,7 @@ export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trw
 
 export * from './dane/oddzialywania.ts';
 
-export { NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
+export { GATUNKI_KONSTRUKCYJNE, NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
 
 export * from './dane/przyklady.ts';
 

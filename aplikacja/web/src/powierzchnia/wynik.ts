@@ -3,7 +3,7 @@
  * a obrys idzie za ręką bez czekania.
  */
 import { useEffect, useRef, useState } from 'react';
-import { create } from 'zustand';
+import { create } from '../stan/magazyn.ts';
 import {
   mnoznikiTeraz, poleNaprezen, policzKratowniceWKombinacjach, szukacz, type Kratownica, type PoleNaprezen, type PoliczonaKratownica, type Powierzchnia, type Punkt, type Szukacz, type Tarcza, type WartoscNaSiatce,
 } from '@strzemie/powierzchnie';

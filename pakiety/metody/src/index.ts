@@ -57,3 +57,13 @@ export * from './znaczenie.ts';
 export * from './pracaUkladu.ts';
 
 export * from './redukcyjne.ts';
+
+export * from './zWykresuMomentow.ts';
+
+export * from './wydluzeniePreta.ts';
+
+export * from './belkaFikcyjna.ts';
+
+export * from './luk.ts';
+
+export * from './literyRamy.ts';

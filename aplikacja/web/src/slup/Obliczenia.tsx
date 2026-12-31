@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, GraduationCap, ListChecks } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
 import { krokiWarunkuSlupa } from '@strzemie/edycja/kroki-warunku';
-import { drugiRzad, krokiSlupaUkladu, rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej, wyboczenie, type Rozdzial } from '@strzemie/uklady';
+import { krokiSlupaUkladu, type Rozdzial } from '@strzemie/uklady';
+import { krokiStatecznosci } from '@strzemie/edycja/wyboczenie';
 import { wykorzystanie, zapis } from '../format.ts';
 import { NORMA, STATUS_NORMY } from '../obliczenia/norma.ts';
 import { Tok } from '../obliczenia/Slad.tsx';
@@ -11,7 +12,9 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { Zwiniete } from '../obliczenia/Zwiniete.tsx';
 import { relacja, zapiszPare } from '../obliczenia/zapis.ts';
 import { nazwaOceny } from '../powloka/werdykt.ts';
+import { useUklad } from '../stan/uklad.ts';
 import { pokazPanel, useWidok } from '../stan/widok.ts';
+import { RozdzialyZPozycji } from '../obliczenia/ZPozycji.tsx';
 import { Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
 import { skrotZestawu } from './slowa.ts';
@@ -19,6 +22,7 @@ import { ustawStan } from './stan.ts';
 import { useSlup, type PropsWidoku } from './useSlup.ts';
 import type { PoliczonySlup } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import cssSlupa from './obliczenia.module.css';
 
 export default function Obliczenia() {
@@ -31,11 +35,13 @@ function Arkusz({ w, nr }: PropsWidoku) {
   const [nauka, ustawNauke] = useState(false);
   const wskazane = useWidok((s) => s.sprawdzenie);
   const lista = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (wskazane) lista.current?.querySelector(`[data-sprawdzenie="${CSS.escape(wskazane)}"]`)?.scrollIntoView({ block: 'start' }); }, [wskazane]);
+  useEffect(() => { if (wskazane) void przewinPoRozwinieciu(() => lista.current?.querySelector(`[data-sprawdzenie="${CSS.escape(wskazane)}"]`), { block: 'start' }); }, [wskazane]);
   const nosnosc = sprawdzenia.filter((s) => s.grupa === 'nosnosc');
   const konstrukcja = sprawdzenia.filter((s) => s.grupa === 'konstrukcja');
   const zle = konstrukcja.filter((s) => s.status === 'przekroczone').length;
-  const rozdzialy = useMemo((): Rozdzial[] => [...krokiSlupaUkladu(w.s, nr), ...oUkladzie(w, nr)], [w, nr]);
+  const rozdzialy = useMemo((): Rozdzial[] => [...krokiSlupaUkladu(w.s, nr), ...krokiStatecznosci(w.s.rama, w.s.mnozniki[nr]!)], [w, nr]);
+  const zeStropu = useUklad((s) => s.zeStropu);
+  const zStropu = useMemo(() => zeStropu?.rozdzialy?.() ?? [], [zeStropu, w]);
   const pozycja = (s: Sprawdzenie) => <Warunek key={s.id} w={w} s={s} otwarty={wskazane === s.id} nauka={nauka} onNauka={ustawNauke} />;
   return (
     <div className={cssSlupa.przewin}>
@@ -48,8 +54,9 @@ function Arkusz({ w, nr }: PropsWidoku) {
             <h3 className={css.tytulGrupy}>Jak na studiach</h3>
             <Wybor nazwa="Zestaw sił" wartosc={String(nr)} opcje={w.s.dane.zestawy.map((z, i) => ({ wartosc: String(i), etykieta: skrotZestawu(z.nazwa) ?? `Pośredni, N ${zapis(z.N, 0)} kN` }))} onZmiana={(v) => ustawStan({ zestaw: Number(v) })} />
           </div>
+          <RozdzialyZPozycji rozdzialy={zStropu} nauka={nauka} onNauka={ustawNauke} />
           {rozdzialy.map((r) => (
-            <Zwiniete key={r.id} nazwa={r.tytul} miejsce={r.id} pokaz={r.id === wskazane}>
+            <Zwiniete key={r.id} nazwa={r.tytul} miejsce={r.id}>
               <div className={css.tresc}>
                 {r.uwaga ? <p className={css.podstawa}><Tekst>{r.uwaga}</Tekst></p> : null}
                 {r.czesci.length > 0 ? <Przyciski><Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => ustawNauke(!nauka)}>Krok po kroku</Przycisk></Przyciski> : null}
@@ -65,16 +72,6 @@ function Arkusz({ w, nr }: PropsWidoku) {
       </div>
     </div>
   );
-}
-
-/** Siła krytyczna i drugi rząd całego układu, tak jak liczy je mechanika budowli. */
-function oUkladzie({ s: { rama, mnozniki } }: PoliczonySlup, nr: number): Rozdzial[] {
-  const m = mnozniki[nr]!;
-  const krytyczna = wyboczenie(rama, m, { elementy: [1, 2, 4], postac: false });
-
-  if (krytyczna.mnoznik === null) return krytyczna.uwagi.length > 0 ? [rozdzialSilyKrytycznej(rama, krytyczna)] : [];
-
-  return [rozdzialSilyKrytycznej(rama, krytyczna), rozdzialDrugiegoRzedu(rama, drugiRzad(rama, m))];
 }
 
 function Warunek({ w, s, otwarty, nauka, onNauka }: { w: PoliczonySlup; s: Sprawdzenie; otwarty: boolean; nauka: boolean; onNauka: (tak: boolean) => void }) {

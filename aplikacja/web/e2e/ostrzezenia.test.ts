@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Uklad } from '@strzemie/uklady';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
-import { teksty } from './lista.ts';
+import { jestObok, teksty } from './lista.ts';
 import { expect, odpowiedz, otworzWidok, test, zMenu } from './zaplecze.ts';
 
 const GUBIONE = 'leży poza prętem i nie jest liczona';
@@ -23,7 +23,7 @@ async function otworzDokument(page: Page, projekt: Uklad): Promise<void> {
 
 const ostrzezenia = (page: Page) => page.getByRole('list', { name: 'Ostrzeżenia' });
 
-test('każda metoda z listy pokazuje ostrzeżenie rachunku', async ({ page }) => {
+test('każda metoda, która liczy układ, pokazuje ostrzeżenie rachunku', async ({ page }) => {
   await otworzDokument(page, zObciazeniemPozaPretem(PRZYKLADY.rama.uklad()));
   await zMenu(page, 'Mechanika budowli');
 
@@ -36,16 +36,29 @@ test('każda metoda z listy pokazuje ostrzeżenie rachunku', async ({ page }) =>
 
   expect(metody.length).toBeGreaterThan(5);
 
+  const wyborUkladu = page.getByRole('combobox', { name: 'Układ', exact: true });
+  const zWlasnymiDanymi: { metoda: string; zdanie: string }[] = [];
+
   for (const metoda of metody) {
     await lista.click();
     await page.getByRole('option', { name: metoda, exact: true }).click();
     await expect(lista).toHaveText(metoda);
-    await expect(ostrzezenia(page), metoda).toContainText(GUBIONE);
+
+    if (await jestObok(lista, wyborUkladu)) await expect(ostrzezenia(page), metoda).toContainText(GUBIONE);
+    else zWlasnymiDanymi.push({ metoda, zdanie: await odpowiedz(page).innerText() });
   }
 
-  await page.getByRole('combobox', { name: 'Układ', exact: true }).click();
+  expect(zWlasnymiDanymi.map((q) => q.metoda)).toEqual(['Łuk kołowy']);
+
+  await wyborUkladu.click();
   await page.getByRole('option', { name: PRZYKLADY.rama.nazwa, exact: true }).click();
   await expect(ostrzezenia(page)).toHaveCount(0);
+
+  for (const { metoda, zdanie } of zWlasnymiDanymi) {
+    await lista.click();
+    await page.getByRole('option', { name: metoda, exact: true }).click();
+    await expect(odpowiedz(page), 'metoda bez wyboru układu nie zależy od układu').toHaveText(zdanie);
+  }
 });
 
 test('rama, rygiel, słup i stopa z tej ramy pokazują ostrzeżenie rachunku', async ({ page }) => {

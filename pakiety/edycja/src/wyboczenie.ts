@@ -1,21 +1,34 @@
 import { NORMY, type IdNormy } from '@strzemie/silnik';
 import { zapis, zapisKrotko } from '@strzemie/silnik/zapis';
-import { PROGI_DRUGIEGO_RZEDU, ramaWKombinacjach, skladKombinacji, statecznoscRamy, type StatecznoscRamy, type Uklad, type WynikStatecznosci } from '@strzemie/uklady';
-import { jestKratownica, nazwaPreta, pret } from '@strzemie/edycja/uklad';
-import { opisKombinacji } from '@strzemie/edycja/schematy';
-import type { Obliczona } from './wynik.ts';
+import {
+  drugiRzad, PROGI_DRUGIEGO_RZEDU, ramaWKombinacjach, rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej, skladKombinacji, statecznoscRamy, wyboczenie,
+  type Policzony, type Rozdzial, type StatecznoscRamy, type Uklad, type WynikStatecznosci,
+} from '@strzemie/uklady';
+import { jestKratownica, nazwaPreta, pret } from './uklad.ts';
+import { opisKombinacji } from './schematy.ts';
+import type { RamaNaEkranie } from './obwiednia.ts';
 
 export interface WyboczenieNaEkranie {
   wynik: WynikStatecznosci;
   kombinacja: string | null;
 }
 
-export function policzWyboczenie(u: Uklad, w: Obliczona): WyboczenieNaEkranie {
+export function policzWyboczenie(u: Uklad, w: Pick<RamaNaEkranie, 'policzony'>): WyboczenieNaEkranie {
   const r = u.obwiednia ? ramaWKombinacjach(u) : null;
   const wynik = statecznoscRamy(r?.ok ? r : w.policzony);
   const kombinacja = wynik.ok ? wynik.wynik.kombinacja : null;
 
   return { wynik, kombinacja: r?.ok && kombinacja ? opisKombinacji(u, skladKombinacji(r, kombinacja)) : null };
+}
+
+const PODZIALY_NA_ZAJECIACH = [1, 2, 4];
+
+export function krokiStatecznosci(rama: Policzony, mnozniki: readonly number[]): Rozdzial[] {
+  const krytyczna = wyboczenie(rama, mnozniki, { elementy: PODZIALY_NA_ZAJECIACH, postac: false });
+
+  if (krytyczna.mnoznik === null) return krytyczna.uwagi.length > 0 ? [rozdzialSilyKrytycznej(rama, krytyczna)] : [];
+
+  return [rozdzialSilyKrytycznej(rama, krytyczna), rozdzialDrugiegoRzedu(rama, drugiRzad(rama, mnozniki))];
 }
 
 export const punktNormy = ({ norma, punkt }: { norma: IdNormy; punkt: string }): string => `${NORMY[norma].znak}, ${punkt}`;

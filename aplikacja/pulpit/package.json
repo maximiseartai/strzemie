@@ -13,9 +13,10 @@
     "buduj": "node zbuduj.mjs",
     "start": "node zbuduj.mjs && electron .",
     "spakuj": "node zbuduj.mjs && electron-builder --dir",
-    "paczki": "node zbuduj.mjs && electron-builder",
+    "paczki": "node zbuduj.mjs && node pakuj.mjs",
     "typy": "tsc -p .",
-    "test": "playwright test"
+    "test": "playwright test",
+    "instalator:test": "playwright test -c playwright.instalator.config.ts"
   },
   "devDependencies": {
     "@electron/fuses": "2.1.3",

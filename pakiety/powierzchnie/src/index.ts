@@ -18,7 +18,7 @@ export {
 } from './pole.ts';
 export { nitki, trajektorie, type Nitka, type Trajektoria, type Trajektorie } from './linie.ts';
 export {
-  doborPretow, kombinacjeSgn, krokiZbrojenia, momentyWKombinacjach, pretyNaMetr, silyWymiarujace, szczytyZalezneOdSiatki, WARSTWY, woodArmer, wysokosciUzyteczne, wytrzymalosci, zbrojenieNaMoment, zbrojeniePlyty, zbrojenieTarczy,
+  doborPretow, kombinacjeSgn, krokiZbrojenia, momentyWKombinacjach, pretyNaMetr, silyWymiarujace, szczytyZalezneOdSiatki, WARSTWY, woodArmer, wysokosciUzyteczne, wytrzymalosci, zasadyZbrojeniaTarczy, zbrojenieNaMoment, zbrojeniePlyty, zbrojenieTarczy,
   type KombinacjaSgn, type MomentyWymiarujace, type NajwiekszeZbrojenie, type PretyNaMetr, type SilyWymiarujace, type Szczyt, type Warstwa, type Wytrzymalosci, type ZbrojeniePlyty, type ZbrojenieTarczy,
 } from './zbrojenie.ts';
 export { policzKratownice, policzKratowniceWKombinacjach, type PoliczonaKratownica, type PretKratownicy, type RodzajWezla, type WezelPoliczony } from './kratownica/policz.ts';

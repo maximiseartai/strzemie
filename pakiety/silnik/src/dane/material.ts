@@ -7,9 +7,11 @@ export interface Zelbet {
   stal: Stal;
 }
 
+export const GATUNKI_KONSTRUKCYJNE = ['S235', 'S275', 'S355', 'S420', 'S460'] as const;
+
 export interface StalKonstrukcyjna {
   rodzaj: 'stal';
-  gatunek: 'S235' | 'S275' | 'S355' | 'S420' | 'S460';
+  gatunek: (typeof GATUNKI_KONSTRUKCYJNE)[number];
 }
 
 export interface Drewno {

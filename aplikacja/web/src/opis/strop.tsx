@@ -1,13 +1,13 @@
-import { dlugoscPlyty, NAZWY_ZESTAWOW, polowyPlyty, skrajneStyku, zestawySil, type Element } from '@strzemie/strop';
-import { rozpietosciPrzesel, silyZTablic, szerokosciWspolpracujace, type Parametry, type SilyZTablic } from '@strzemie/silnik';
+import { dlugoscPlyty, NAZWY_ZESTAWOW, skrajneStyku, zestawySil, type Element } from '@strzemie/strop';
+import { rozpietosciPrzesel, type Parametry } from '@strzemie/silnik';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
 import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
-import type { PolkaKartki, PozycjaKartki, WierszListy } from './kartka.ts';
+import type { PozycjaKartki, WierszListy } from './kartka.ts';
 import { ZebranieObciazen } from './Obciazenia.tsx';
-import { jestPlyta } from '../stan/analiza.ts';
 import { ktoreSztuki, nazwaZrodla, numerPozycji, zdanieZPretamiWStopie, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
 import { wstepneStropu } from './wstepne.ts';
+import { polkaBelki, tablicePozycji } from './z-pozycji.ts';
 import { wymiaryElementu } from './Zalozenia.tsx';
 
 interface WOpisie {
@@ -74,24 +74,10 @@ function silyPrzedWykresami(q: WOpisie): PozycjaKartki['silyPrzedWykresami'] {
   return e.rodzaj === 'stopa' ? [<TabelaZestawow key="zestawy" {...q} parametry={e.stopa.parametry} />] : [];
 }
 
-function polka({ t }: OpisStropu, { element: e, rachunek: r, sztuka }: PozycjaOpisu): PolkaKartki | null {
-  const polowy = e.rodzaj === 'belka' ? polowyPlyty(t, e.id, sztuka) : null;
-
-  if (!polowy || r.rodzaj !== 'belka' || r.projekt.przekroj.ksztalt !== 'teowy') return null;
-  const miejsca = szerokosciWspolpracujace(r.projekt, polowy);
-
-  return miejsca.length > 0 ? { przyjeta: r.projekt.przekroj.bf, miejsca } : null;
-}
-
-function tablice({ rachunek: r }: PozycjaOpisu): SilyZTablic | null {
-  if ((r.rodzaj !== 'plyta' && r.rodzaj !== 'belka') || !r.wynik.ok || (jestPlyta(r.wynik) && r.wynik.plyta.metoda === 'plastyczna')) return null;
-
-  return silyZTablic(r.projekt, r.wynik.analiza);
-}
-
 export function kartkaStropu(o: OpisStropu, p: PozycjaOpisu): PozycjaKartki {
   const { element: e } = p;
   const lezy = e.rodzaj === 'plyta' || e.rodzaj === 'belka';
+  const lezace = p.rachunek.rodzaj === 'plyta' || p.rachunek.rodzaj === 'belka' ? p.rachunek : null;
   const slupNaStopie = e.rodzaj === 'stopa' ? slupWStropie(o.t, o.sily, e.id, p.sztuka) : null;
 
   return {
@@ -102,9 +88,9 @@ export function kartkaStropu(o: OpisStropu, p: PozycjaOpisu): PozycjaKartki {
     silyPoWykresach: lezy ? [<OddajeDalej key="dalej" o={o} p={p} />] : [],
     silySaWTabeli: false,
     wstepne: wstepneStropu(o, p),
-    swiatlo: p.rachunek.rodzaj === 'plyta' || p.rachunek.rodzaj === 'belka' ? rozpietosciPrzesel(p.rachunek.projekt) : [],
-    tablice: tablice(p),
-    polka: polka(o, p),
+    swiatlo: lezace ? rozpietosciPrzesel(lezace.projekt) : [],
+    tablice: lezace ? tablicePozycji(lezace.projekt, lezace.wynik) : null,
+    polka: p.rachunek.rodzaj === 'belka' ? polkaBelki(o.t, e.id, p.sztuka, p.rachunek.projekt) : null,
     slupNaStopie,
     szerokoscPlytyM: e.rodzaj === 'plyta' && o.sily.ok ? dlugoscPlyty(p.sily, o.sily) : undefined,
   };

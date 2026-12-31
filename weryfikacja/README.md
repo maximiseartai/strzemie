@@ -340,6 +340,27 @@ Zgodność w punktach 2-4 jest więc słabszym dowodem niż w pozostałych. Por�
 - T_Rd przekrojów teowych i rys przy kilku warstwach prętów albo w półce rozciąganej.
 - Danych wspólnych: błąd w tabeli gatunków stali, regule rozmieszczenia prętów albo odczytaniu załącznika krajowego byłby po obu stronach taki sam.
 
+## Belki stalowe
+
+```
+cd weryfikacja/stal && uv run stal.py            # stal.json, ok. 10 s, ziarno 20261231
+cd weryfikacja/stal && CCX=ccx uv run bryly.py   # bryly.json, ok. 10 s, wymaga programu CalculiX 2.24
+npx tsx weryfikacja/stal/porownaj.ts             # z katalogu głównego
+```
+
+| Wielkość | Porównań | Z czym | Największa odchyłka | Tolerancja |
+|---|---:|---|---:|---:|
+| A, I_y, I_z, W_el, W_pl wszystkich IPE, HEA i HEB | 330 | sectionproperties 3.10.2 | 0,04% | 0,1% |
+| I_t, I_w | 132 | sectionproperties | 4,4% | 5% |
+| siły, nośności przekroju, ugięcie, zginanie ze ścinaniem, 240 losowych belek | 1520 | drugi rachunek od normy | 0,0000% | 0,1% |
+| M_cr z dowolnymi stężeniami | 205 | szereg sinusów, inna metoda niż w silniku | 0,13% | 0,5% |
+| M_b,Rd | 240 | drugi rachunek od normy | 0,02% | 0,5% |
+| M_cr, kontur przekroju sztywny | 13 | CalculiX, bryły C3D20R | 1,9% | 2,5% |
+
+- **I_t i I_w są jak w tablicach profili,** bo z nimi porówna je student. Dla najmniejszych profili, do wysokości 120 mm, wzory z tablic zawyżają je o 3 do 4,4%. Tolerancję ustaloną najpierw na 4% i 3% podniesiono po pierwszym porównaniu. Pozostałych nie zmieniano.
+- **Prawdziwa belka ucieka trochę wcześniej niż w teorii.** Bryły ze zwykłej stali dają M_cr o 1,6 do 5,3% mniejsze niż energia, najwięcej przy krótkich odcinkach między stężeniami. Gdy przekrój nie może zmienić kształtu, zostaje 0,2 do 1,9%, więc różnicę robi wyginanie się samego środnika. Teoria belki, na której stoją wzory na M_cr i krzywe normy, tego nie widzi.
+- Element powłokowy OpenSees się tu nie nadaje: w obu wersjach gubi część wpływu naprężeń w płaszczyźnie pasa i jako pierwszy wybacza się pas rozciągany.
+
 ## Błędy i pułapki bibliotek
 
 - **structuralcodes 0.8.0:** gdy oś obojętna trafia dokładnie w poziomą krawędź wielokąta, siła w betonie wychodzi 0. Krawędzie są przesunięte o 1e-7 mm.

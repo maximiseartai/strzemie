@@ -3,7 +3,7 @@ import { Bot, Check, ChevronDown, Copy, KeyRound, Power, PowerOff } from 'lucide
 import { ZPaskami } from '../powloka/Paski.tsx';
 import { useDokument } from '../stan/dokument.ts';
 import { KRESKA, Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
-import { PROGRAMY, type StanAgenta } from './polecenia.ts';
+import { maPolecenie, PROGRAMY, programy, type Program, type StanAgenta } from './polecenia.ts';
 import css from './agent.module.css';
 
 const ODSWIEZ_MS = 3000;
@@ -17,6 +17,8 @@ const WARUNKI = [
   'Liczy Strzemię, a nie agent. Agent może się mylić, a za projekt odpowiadasz Ty.',
   'Zapytaj prowadzącego, czy wolno użyć AI. Strzemię zapisze w projekcie i na wydruku, co zrobił agent.',
 ];
+
+const BEZ_INSTALACJI = 'To Strzemię działa bez instalacji, więc agent łączy się z nim adresem i tylko wtedy, gdy jest otwarte. Polecenia dla innych programów pokazuje wersja zainstalowana, na Macu przeniesiona do folderu Programy.';
 
 interface Ustawienia {
   readonly wlaczony?: boolean;
@@ -49,12 +51,11 @@ export default function Agent() {
     else rozlacz();
   };
 
-  const program = PROGRAMY.find((p) => p.id === id)!;
-
   if (stan === undefined) return <ZPaskami strona srodek="dokument" kolumna={null}>{null}</ZPaskami>;
 
   if (stan === null) return <ZPaskami strona srodek="dokument" kolumna={<h1 className={css.zdanie}>Serwer nie odpowiada</h1>}><Pusto>Uruchom Strzemię jeszcze raz.</Pusto></ZPaskami>;
   const { wlaczony, polaczenie } = stan;
+  const program = programy(stan).find((p) => p.id === id) ?? PROGRAMY[0]!;
 
   return (
     <ZPaskami strona srodek="dokument" kolumna={(
@@ -64,7 +65,7 @@ export default function Agent() {
         {wlaczony ? (
           <>
             <nav className={css.programy} aria-label="Program">
-              {PROGRAMY.map((p) => <button key={p.id} type="button" aria-current={p.id === id || undefined} onClick={() => wybierz(p.id)}><Bot strokeWidth={KRESKA} aria-hidden /><span>{p.nazwa}</span></button>)}
+              {programy(stan).map((p) => <button key={p.id} type="button" aria-current={p.id === id || undefined} onClick={() => wybierz(p.id)}><Bot strokeWidth={KRESKA} aria-hidden /><span>{p.nazwa}</span></button>)}
             </nav>
             <div className={css.dol}><Przycisk znak={PowerOff} onClick={() => void wlacz(false)}>Wyłącz agenta</Przycisk></div>
           </>
@@ -75,11 +76,7 @@ export default function Agent() {
       <div className={css.dokument}>
         {wlaczony ? (
           <>
-            <section aria-label={program.nazwa}>
-              <h2>{program.gdzie}</h2>
-              <DoSkopiowania key={program.id} tekst={program.tresc(stan)} />
-              {program.adresem ? <details><summary>Połącz adresem<ChevronDown size={16} aria-hidden /></summary><DoSkopiowania tekst={program.adresem(stan)} /><Przyciski><Przycisk znak={KeyRound} onClick={() => void wez('/token', {})}>Wymień token</Przycisk></Przyciski></details> : null}
-            </section>
+            <Polaczenie key={program.id} program={program} stan={stan} onWymien={() => void wez('/token', {})} />
             <Zmiany />
             <p className={css.kiedy}>Strzemię nie jest powiązane z twórcami tych programów.</p>
           </>
@@ -92,6 +89,28 @@ export default function Agent() {
         )}
       </div>
     </ZPaskami>
+  );
+}
+
+interface PolaczenieProps {
+  readonly program: Program;
+  readonly stan: StanAgenta;
+  readonly onWymien: () => void;
+}
+
+function Polaczenie({ program, stan, onWymien }: PolaczenieProps) {
+  const adresem = program.adresem ? <><DoSkopiowania tekst={program.adresem(stan)} /><Przyciski><Przycisk znak={KeyRound} onClick={onWymien}>Wymień token</Przycisk></Przyciski></> : null;
+
+  return (
+    <section aria-label={program.nazwa}>
+      <h2>{program.gdzie(stan)}</h2>
+      {maPolecenie(stan) ? (
+        <>
+          <DoSkopiowania tekst={program.tresc(stan)} />
+          {adresem ? <details><summary>Połącz adresem<ChevronDown size={16} aria-hidden /></summary>{adresem}</details> : null}
+        </>
+      ) : <>{adresem}<p className={css.kiedy}>{BEZ_INSTALACJI}</p></>}
+    </section>
   );
 }
 

@@ -16,7 +16,7 @@ const NAJWYZEJ_WIERSZY = 160;
 
 const PRZED_OSTATNIM_GESTEM_MS = 5000;
 
-const TO_SAMO_W_KOLKO = ['pointermove', 'touchmove', 'scroll', 'wheel'];
+const TO_SAMO_W_KOLKO = ['pointermove', 'scroll', 'wheel'];
 
 export const NAZWA_ZALACZNIKA = 'zdarzenia';
 
@@ -45,12 +45,6 @@ function sluchajWPrzegladarce(): void {
         return `(${Math.round(zdarzenie.clientX)}, ${Math.round(zdarzenie.clientY)}) `;
       }
 
-      if ('TouchEvent' in window && zdarzenie instanceof TouchEvent) {
-        const palce = Array.from(zdarzenie.changedTouches, ({ clientX, clientY }) => `(${Math.round(clientX)}, ${Math.round(clientY)})`);
-
-        return `${palce.join(' ')} palców ${zdarzenie.touches.length} `;
-      }
-
       return zdarzenie instanceof KeyboardEvent ? `${zdarzenie.key} ` : '';
     },
   };
@@ -73,7 +67,7 @@ function sluchajWPrzegladarce(): void {
     }
   };
 
-  const RODZAJE = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'gotpointercapture', 'lostpointercapture', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'keydown', 'scroll'];
+  const RODZAJE = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'gotpointercapture', 'lostpointercapture', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'keydown', 'scroll'];
 
   for (const rodzaj of RODZAJE) {
     addEventListener(

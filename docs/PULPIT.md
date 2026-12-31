@@ -25,7 +25,7 @@ Pulpit ma własny `package-lock.json`, więc kto używa tylko `npm start`, nie p
 | `Strzemie-…-windows-przenosne.exe` | pracownia i pendrive, bez instalacji | 105 MB |
 | `Strzemie-…-linux-x64.AppImage` | Linux | 118 MB |
 
-Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Nie był jeszcze uruchomiony. Sam program bez instalatora buduje i sprawdza każda zmiana, na Windowsie i na Linuksie (`npm run bramka`).
+Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Sam jeszcze nie był uruchomiony, ale 31.12.2026 te same kroki przeszły próbnie na Windowsie, macOS i Linuksie. Sam program bez instalatora buduje i sprawdza każda zmiana, na Windowsie i na Linuksie (`npm run bramka`).
 
 ## Dlaczego Electron, a nie Tauri
 
@@ -64,7 +64,22 @@ strzemie://app/api/…   ── zapis ──►   dokłada token        ── H
 | Linux | `~/.config/Strzemie` |
 | Wersja przenośna | `Strzemie-dane` obok pliku programu, a gdy nie da się tam pisać, katalog dla Windows |
 
-Otwiera go **Pomoc, Pokaż folder z danymi**. Odinstalowanie programu nie usuwa projektów.
+Otwiera go **Pomoc, Pokaż folder z danymi**. Odinstalowanie programu nie usuwa projektów, a po ponownej instalacji są na miejscu. Nowsza wersja zakłada się na starszą także wtedy, gdy program jest otwarty.
+
+### Od pobrania do pierwszej belki na Windowsie
+
+Zmierzone na Windowsie z GitHuba, na koncie bez praw administratora, z polskimi znakami i spacją w nazwie i z Pulpitem i Dokumentami w OneDrive. Pilnuje tego `e2e/instalator`, co noc i przy budowaniu paczek.
+
+| Krok | Czas |
+| --- | --- |
+| instalacja | 5 do 14 s, bez pytań i bez hasła administratora |
+| pierwsze uruchomienie, od kliknięcia do pytania „Co chcesz policzyć?” | 2 s |
+| nowsza wersja na starszą, przy otwartym programie | 6 do 8 s |
+| odinstalowanie | 2 s |
+
+Instalator ma 117 MB, a po instalacji program zajmuje 343 MB, z czego 251 MB to jeden plik Electrona. Do wycięcia zostaje tylko `dxcompiler.dll`, około 6 MB z pobierania. Nie wycinamy go, bo nowszy Chromium może go potrzebować do rysowania.
+
+Instalator na Windowsie buduje inny kompilator NSIS niż na Macu (`pakuj.mjs`). Nowszy uruchamia się tam przez plik `.cmd`, który gubi cudzysłowy i polskie litery.
 
 **Projekty z `npm start`.** Przy pierwszym uruchomieniu program szuka dawnej bazy w katalogu domowym i pyta, czy skopiować projekty. Na Macu nie zagląda na Biurko, do Dokumentów ani Pobranych, bo system pytałby o zgodę. Wtedy zostaje **Plik, Dodaj projekty z innej bazy**. Tamta baza się nie zmienia, a powtórzenie niczego nie podwaja.
 
@@ -102,7 +117,7 @@ Paczki nie są podpisane, więc każdy system ostrzega przy pierwszym uruchomien
 | Droga | Cena | Co daje | Ograniczenia |
 | --- | --- | --- | --- |
 | [Apple Developer Program](https://developer.apple.com/help/account/membership/fee-waivers) | 99 USD rocznie. Uczelnia i organizacja pożytku mogą prosić o zwolnienie, osoba prywatna nie | Mac otwiera program po zwykłym pytaniu, działają aktualizacje | dane osoby albo firmy są w podpisie |
-| [Microsoft Store](https://learn.microsoft.com/en-us/windows/apps/publish/get-started) | 0 zł, także dla osoby prywatnej | paczkę MSIX podpisuje Microsoft, nie ma żadnego ostrzeżenia, aktualizuje Windows | konto z dokumentem tożsamości, ocena przed publikacją, inny format paczki (`appx` w electron-builderze) |
+| [Microsoft Store](https://learn.microsoft.com/en-us/windows/apps/publish/get-started) | 0 zł, także dla osoby prywatnej | paczkę MSIX podpisuje Microsoft, nie ma żadnego ostrzeżenia, aktualizuje Windows | konto z dokumentem tożsamości, ocena przed publikacją, inny format paczki (`appx` w electron-builderze). **Odinstalowanie kasuje tam także projekty**, bo Windows [trzyma dane takiej paczki osobno](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes), więc trzeba by zapisywać je poza `AppData` |
 | [Certum Open Source](https://shop.certum.eu/code-signing.html) | 49 EUR za rok w chmurze | podpis z nazwiskiem autora. Ostrzeżenie zostaje, dopóki program nie zbierze pobrań | tylko osoba prywatna i otwarty kod, więc repozytorium potrzebuje licencji. Bez sprzedaży programu |
 | [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) | od 9,99 USD miesięcznie | jak wyżej, podpis prosto z GitHuba | w Unii tylko firmy i organizacje, nie osoby prywatne |
 | Zwykły certyfikat, na przykład [Certum](https://shop.certum.eu/code-signing.html) | od 209 EUR rocznie | jak wyżej | droższy EV [nie usuwa już ostrzeżenia](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) |
@@ -121,34 +136,23 @@ Program nie pyta o nowe wersje, a kod, który to robi, nie trafia do paczki. Że
 
 Nowa wersja pobiera się wtedy w tle i zakłada przy zamknięciu programu (`aktualizacje.ts`). Wersja przenośna sama się nie zaktualizuje.
 
-## Miejsce na agenta
+## Agent
 
-Port i token są nowe przy każdym starcie, więc nie da się ich wpisać na stałe do innego programu. Otwarte Strzemię zapisuje je w `polaczenie.json` w katalogu danych, tylko dla właściciela konta, i usuwa przy zamknięciu.
-
-Program w trybie Node uruchamia polecenia ze środka paczki, ze zwykłym wejściem i wyjściem, bez okna. Tak działa `polaczenie`, które wypisuje adres i token:
+Strona „Agent” działa tak jak po `npm start` ([AGENT.md](AGENT.md)): w menu pod nazwą belki albo **Pomoc, Agent**. Polecenie do skopiowania uruchamia sam program w trybie Node, więc nikt nie instaluje Node:
 
 ```sh
 # macOS
 ELECTRON_RUN_AS_NODE=1 /Applications/Strzemie.app/Contents/MacOS/Strzemie \
-  /Applications/Strzemie.app/Contents/Resources/app.asar/dist/polaczenie.cjs
+  /Applications/Strzemie.app/Contents/Resources/app.asar/dist/agent.cjs "$HOME/Library/Application Support/Strzemie"
 ```
 
-```powershell
-# Windows
-$env:ELECTRON_RUN_AS_NODE = 1
-& "$env:LOCALAPPDATA\Programs\strzemie\Strzemie.exe" "$env:LOCALAPPDATA\Programs\strzemie\resources\app.asar\dist\polaczenie.cjs"
-```
+- **Polecenie nie zmienia się po aktualizacji ani po ponownym starcie.** Adres i token agent czyta z `agent.json` w katalogu danych. To inny token niż ten, którym okno rozmawia z serwerem.
+- **Port zostaje ten sam**, dopóki agent jest włączony, więc działa też połączenie adresem. Gdy ktoś zajmie port, program bierze inny.
+- **Wersja przenośna, AppImage i Mac przed przeniesieniem do Programów** nie mają stałej ścieżki, więc strona pokazuje tylko połączenie adresem (`agent.ts`).
+- **Link od agenta** zaczyna się od `strzemie://app/` i sam uruchamia program.
+- Strona rozmawia z serwerem przez `fetch` i strumień zdarzeń pod `/api`, ale nie przez WebSocket, bo własny adres go nie zna. Serwer co minutę wysyła do strumienia pusty wiersz, bo Node po pięciu minutach ciszy zrywa połączenie.
 
-Serwer MCP jest w `aplikacja/serwer/src/agent` ([AGENT.md](AGENT.md)), ale działa na razie tylko po `npm start`, a w aplikacji nie ma pozycji `Agent` w menu. Żeby ją dodać:
-
-1. W `zbuduj.mjs` dopisz `aplikacja/serwer/src/agent/stdio.ts` obok `polaczenie`, a `watek.ts` obok `robotnik`.
-2. W `proces-serwera.ts` podaj `uruchomSerwer` pole `agent`: katalog danych, polecenie w trybie Node i wersję. `/mcp` i `/okno` mają własny token, trwały i zapisany w `agent.json`, więc polecenie u użytkownika nie zmienia się przy każdym starcie.
-3. W `agent/polecenia.ts` dopisz zmienną `ELECTRON_RUN_AS_NODE`: `claude mcp add` i `codex mcp add` przyjmują ją jako opcję.
-4. Link z `oddaj` musi zaczynać się od `strzemie://`, bo aplikacja nie wystawia strony pod adresem serwera.
-5. Zmień `MA_AGENTA` w `agent/wlacz.ts`.
-
- Strona rozmawia z serwerem przez `fetch` pod `/api`, także strumieniem, ale nie przez WebSocket, bo własny adres go nie zna.
-W wersji przenośnej i w AppImage ścieżka do środka programu zmienia się przy każdym starcie, więc tam zostaje adres z `polaczenie.json`.
+Skrypt, który nie jest agentem, dostaje adres i token otwartego programu poleceniem `dist/polaczenie.cjs`, uruchomionym tak samo. Program zapisuje je w `polaczenie.json` i usuwa przy zamknięciu.
 
 ## Pomiary
 
