@@ -412,7 +412,7 @@ export const zElementStopa = z.object({
   /** Największy wymiar kruszywa, mm. */
   kruszywo: wGranicach('kruszywo'),
   parametry,
-  pretySlupa: z.object({ zbrojenie: zZbrojenieSlupa, stal: z.enum(GATUNKI_STALI), wzdluzL: z.enum(['h', 'b']) }).optional(),
+  pretySlupa: z.object({ zbrojenie: zZbrojenieSlupa, stal: z.enum(GATUNKI_STALI), wzdluzL: z.enum(['h', 'b']), przyklad: z.boolean().optional() }).optional(),
   /** Tylko te, które ktoś zmienił. Brak = załącznik krajowy do EC7. */
   wspolczynniki: zWspolczynnikiGruntu.partial().optional(),
   opcje: zOpcjeStopy.partial().optional(),

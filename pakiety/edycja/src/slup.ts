@@ -1,13 +1,13 @@
 import type { Json } from './json.ts';
-import { geometriaSlupa, najkrotszyZaklad, nowyProjekt, PARAMETRY_PL, poleKola, strzemionaNaZakladzie, type PretySlupa, type PrzekrojSlupa, type ZbrojenieSlupa } from '@strzemie/silnik';
-import { ID_SLUPA, slupNaPodporach, type ElementSlup, type KoniecSlupa, type Material, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
+import { nowyProjekt, PARAMETRY_PL, type PretySlupa, type PrzekrojSlupa, type ZbrojenieSlupa } from '@strzemie/silnik';
+import { ID_SLUPA, OTULINA_SLUPA, pretyNaBokach, przykladoweZbrojenie, slupNaPodporach, SREDNICE, STRZEMIONA, strzemionaDla, zeStrzemionami, type ElementSlup, type KoniecSlupa, type Material, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
 import { konce, nowyId, odleglosc, pret, rola } from './uklad.ts';
 
 export { ID_SLUPA };
 
-export const SREDNICE = [12, 14, 16, 20, 25, 28, 32] as const;
+export { przykladoweZbrojenie, SREDNICE, STRZEMIONA, strzemionaDla };
 
-export const STRZEMIONA = [6, 8, 10, 12] as const;
+export const boki = (wzdluzB: number, wzdluzH: number, srednica: number): PretySlupa => pretyNaBokach({ wzdluzB, wzdluzH, srednica });
 
 export const przekrojSlupa = (u: Uklad, p: Pret): PrzekrojSlupa | null => {
   const s = u.przekroje.find((q) => q.id === p.przekroj);
@@ -18,60 +18,6 @@ export const przekrojSlupa = (u: Uklad, p: Pret): PrzekrojSlupa | null => {
 const zBetonu = (u: Uklad, p: Pret): boolean => u.materialy.find((m) => m.id === p.material)?.rodzaj === 'beton';
 
 export const daSieOtworzycSlup = (u: Uklad, p: Pret): boolean => !p.praca && rola(u, p) === 'slup' && zBetonu(u, p) && przekrojSlupa(u, p) !== null;
-
-const wymiary = (p: PrzekrojSlupa): [h: number, b: number] => (p.ksztalt === 'kolo' ? [p.srednica, p.srednica] : [p.h, p.b]);
-
-const srednicePretow = (p: PretySlupa): number[] => (p.uklad === 'okrag' ? [p.srednica] : [p.dol, p.gora, ...(p.przod.liczba > 0 ? [p.przod] : []), ...(p.tyl.liczba > 0 ? [p.tyl] : [])].map((q) => q.srednica));
-
-export function strzemionaDla(przekroj: PrzekrojSlupa, prety: PretySlupa, spinki: boolean): ZbrojenieSlupa['strzemiona'] {
-  const srednice = srednicePretow(prety);
-  const rozstaw = Math.min(20 * Math.min(...srednice), ...wymiary(przekroj), 400);
-
-  const srednica = Math.max(...srednice);
-
-  const naZakladzie = strzemionaNaZakladzie({ srednica, dlugosc: najkrotszyZaklad(srednica), najcienszeStrzemie: STRZEMIONA.find((s) => s >= Math.max(8, srednica / 4)) ?? 12, rozstaw, przyKoncach: 0.6 * rozstaw });
-
-  return { ...naZakladzie, spinki };
-}
-
-const SPINKA_POTRZEBNA_OD_MM = 150;
-
-function zeStrzemionami(przekroj: PrzekrojSlupa, prety: PretySlupa, otulina: number): ZbrojenieSlupa {
-  const bezSpinek: ZbrojenieSlupa = { otulina, prety, strzemiona: strzemionaDla(przekroj, prety, false) };
-
-  if (prety.uklad === 'okrag') return bezSpinek;
-  const lista = geometriaSlupa({ przekroj, zbrojenie: bezSpinek }).prety;
-  const naroza = lista.filter((q) => q.narozny);
-  const daleko = lista.some((q) => Math.min(...naroza.map((r) => Math.hypot(q.y - r.y, q.z - r.z))) > SPINKA_POTRZEBNA_OD_MM);
-
-  return { ...bezSpinek, strzemiona: { ...bezSpinek.strzemiona, spinki: daleko } };
-}
-
-export const boki = (wzdluzB: number, wzdluzH: number, srednica: number): PretySlupa => {
-  const w = (liczba: number) => ({ liczba, srednica });
-
-  return { uklad: 'boki', dol: w(wzdluzB), gora: w(wzdluzB), przod: w(wzdluzH - 2), tyl: w(wzdluzH - 2) };
-};
-
-const OTULINA = 30;
-
-const pretowNaBoku = (wymiar: number): number => Math.max(2, Math.ceil((wymiar - 100) / 250) + 1);
-
-export function przykladoweZbrojenie(przekroj: PrzekrojSlupa): ZbrojenieSlupa {
-  const [h, b] = wymiary(przekroj);
-  const trzeba = 0.01 * (przekroj.ksztalt === 'kolo' ? poleKola(przekroj.srednica) : h * b);
-  let prety: PretySlupa;
-
-  if (przekroj.ksztalt === 'kolo') {
-    const liczba = Math.max(6, Math.ceil((Math.PI * (h - 100)) / 250));
-    prety = { uklad: 'okrag', liczba, srednica: SREDNICE.find((d) => d >= 16 && liczba * poleKola(d) >= trzeba) ?? 32 };
-  } else {
-    const [nb, nh] = [pretowNaBoku(b), pretowNaBoku(h)];
-    prety = boki(nb, nh, SREDNICE.find((d) => d >= 16 && (2 * nb + 2 * nh - 4) * poleKola(d) >= trzeba) ?? 32);
-  }
-
-  return zeStrzemionami(przekroj, prety, OTULINA);
-}
 
 const toSamo = (a: Json, b: Json): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -294,7 +240,7 @@ export function slupStartowy(): Uklad {
   const przekroj = { ksztalt: 'prostokat', b: 300, h: 400 } as const;
 
   const u = slupNaPodporach({
-    nazwa: 'Słup', wysokosc: 5, przekroj, dol: 'przegub', gora: 'przegub', zbrojenie: zeStrzemionami(przekroj, boki(3, 3, 20), OTULINA),
+    nazwa: 'Słup', wysokosc: 5, przekroj, dol: 'przegub', gora: 'przegub', zbrojenie: zeStrzemionami(przekroj, boki(3, 3, 20), OTULINA_SLUPA),
     sily: [{ nazwa: 'N max', N: 1400 }, { nazwa: 'M max', N: 900 }, { nazwa: 'M min', N: 550 }],
   });
 

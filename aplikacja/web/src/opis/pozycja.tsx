@@ -24,7 +24,7 @@ import { krokiWarunkuSlupa, krokiWarunkuStopy } from '@strzemie/edycja/kroki-war
 import { opisPretow } from '@strzemie/edycja/slup';
 import { WykresMN } from '../slup/WykresMN.tsx';
 import { najgorszyKierunek, type Kierunek } from '../slup/wynik.ts';
-import { PRZYJETY_SLUP } from '../stopa/slowa.ts';
+import { SKAD_PRETY_SLUPA } from '../stopa/slowa.ts';
 import { jednakoweMomenty } from '../teczka/momenty.ts';
 import { jestSilaPodluzna, OPIS_SILY_PODLUZNEJ, pominieteZSilami, type MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
 import { tytulPozycji, type PolkaKartki, type PozycjaKartki, type WierszListy } from './kartka.ts';
@@ -490,7 +490,7 @@ function opisGruntu(g: Grunt): WierszListy | null {
 const mm = (v: number): string => zJednostka(v, 'wymiar');
 
 function zakotwienieSlupa(s: PoliczonaStopa, pelne: boolean, nowe: BezPowtorzen): ReactNode[] {
-  const { slup, przyjety, strzemiona } = s.wynik.polaczenie;
+  const { slup, skadPrety, strzemiona } = s.wynik.polaczenie;
 
   const wyniki = zakotwieniePretowSlupa(s.dane, slup);
 
@@ -501,7 +501,7 @@ function zakotwienieSlupa(s: PoliczonaStopa, pelne: boolean, nowe: BezPowtorzen)
         <thead><tr><th scope="col">Pręty startowe</th><th scope="col">Potrzeba l<sub>bd</sub></th><th scope="col">Prosto w stopie</th><th scope="col">Zagięcie</th><th scope="col">Zakład ze słupem</th></tr></thead>
         <tbody>{wyniki.map((w) => <tr key={w.srednica}><th scope="row">⌀{liczba(w.srednica, 'wymiar')}</th><td>{mm(w.lbd)}</td><td>{mm(w.naProsto)}</td><td>{mm(w.ramie)}</td><td>{mm(w.zaklad)}</td></tr>)}</tbody>
       </table>
-      <p className={notka.dopisek}>Pręty stoją na siatce i są zakotwione tak, jakby były w pełni wykorzystane. Obejmują je {ileStrzemion(strzemiona)}.{przyjety ? ` ${PRZYJETY_SLUP}` : ''}</p>
+      <p className={notka.dopisek}>Pręty stoją na siatce i są zakotwione tak, jakby były w pełni wykorzystane. Obejmują je {ileStrzemion(strzemiona)}. {SKAD_PRETY_SLUPA[skadPrety]}</p>
     </div>,
     ...(pelne ? wyniki.flatMap((w) => krokiZNaglowkiem(`startowe-${w.srednica}`, <h3>Pręty startowe ⌀{liczba(w.srednica, 'wymiar')}</h3>, nowe(w.kroki))) : []),
   ];

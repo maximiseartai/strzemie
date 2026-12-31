@@ -13,7 +13,7 @@ type WKombinacji<T> = T & { readonly kombinacja: number };
 
 export interface WynikPolaczenia {
   readonly slup: SlupNaStopie;
-  readonly przyjety: boolean;
+  readonly skadPrety: 'podane' | 'przykladowe' | 'najmniejsze';
   readonly strzemiona: StrzemionaStartowe;
   readonly docisk: WKombinacji<DociskSlupa> | null;
   readonly rozszczepienie: WKombinacji<Rozszczepienie> | null;
@@ -50,7 +50,7 @@ export function ocenPolaczenie(dane: DaneStopy, kombinacje: readonly KombinacjaS
   });
 
   return {
-    slup, przyjety: dane.slupNaStopie === undefined, strzemiona,
+    slup, skadPrety: dane.slupNaStopie === undefined ? 'najmniejsze' : dane.slupNaStopie.przyklad ? 'przykladowe' : 'podane', strzemiona,
     docisk: najgorszyZ(potrzeby.map((p, nr) => p.docisk && zNumerem(p.docisk, nr))), rozszczepienie: najgorszyZ(rozszczepienia),
     styk: potrzeby.map((p, nr) => zNumerem(p.styk, nr)).reduce(gorszy), zakotwienie: potrzeby.map((p, nr) => zNumerem(p.zakotwienie, nr)).reduce(gorszy), zaklad: potrzeby.map((p, nr) => zNumerem(p.zaklad, nr)).reduce(gorszy),
   };

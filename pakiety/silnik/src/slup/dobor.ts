@@ -7,7 +7,7 @@ import { strzemionaNaZakladzie } from './zaklad.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import type { DaneSlupa, ZbrojenieSlupa } from './dane.ts';
 import { granicePretow } from './konstrukcja.ts';
-import { ocenSlup } from './ocena.ts';
+import { ocenSlup, rysujeSieZaBardzo } from './ocena.ts';
 import { geometriaSlupa } from './przekroj.ts';
 
 export interface PropozycjaSlupa {
@@ -42,6 +42,9 @@ export function dobierzSlup(dane: DaneSlupa, symetria: 'obie' | 'brak' = 'obie')
     .sort((a, b) => a.As - b.As || a.liczba - b.liczba);
   const sprawdz = (k: (typeof kandydaci)[number]): PropozycjaSlupa | null => {
     const probny = { ...dane, zbrojenie: k.zbrojenie };
+
+    if (rysujeSieZaBardzo(probny, geometriaSlupa(probny))) return null;
+
     const { geometria: g, sprawdzenia, zestawy, miarodajny } = ocenSlup(probny);
     // Otuliny i wymiarów przekroju dobór nie zmienia, więc ich błędów nie zrzuca na pręty.
     if (sprawdzenia.some((s) => s.status === 'przekroczone' && s.id !== 'otulinaSlupa' && s.id !== 'slupCzySciana' && s.id !== 'skrocenieSlupa')) return null;

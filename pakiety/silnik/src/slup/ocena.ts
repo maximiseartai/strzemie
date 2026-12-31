@@ -237,6 +237,18 @@ function sprawdzenieRysy(rysy: readonly RysaSlupa[], wMax: number): Sprawdzenie 
   });
 }
 
+export function rysujeSieZaBardzo(dane: DaneSlupa, g: GeometriaSlupa): boolean {
+  const k = przygotuj(dane, 'trwala', g);
+
+  return dane.zestawy.some((zestaw) => {
+    if (zestaw.sytuacja === 'wyjatkowa') return false;
+
+    const [pion, bok] = [momentyKierunku(k, 'pion', dane.kierunki.pion, zestaw, zestaw.prawieStale), momentyKierunku(k, 'bok', dane.kierunki.bok, zestaw, zestaw.prawieStale)];
+
+    return sprawdzenieRysy([rysaSlupa(dane, g, k.fi, silyDlugotrwale(dane, zestaw, { pion, bok }))], dane.parametry.wMax).status === 'przekroczone';
+  });
+}
+
 const sprawdzenieSkrocenia = ({ skrocenie, granica }: SkrocenieSlupa): Sprawdzenie => sprawdzenie({
   id: 'skrocenieSlupa', nazwa: 'Skrócenie po latach', grupa: 'uzytkowalnosc', punkt: '3.1.4(6), 7.4.3(5)', warunek: 'max', jednostka: 'mm', x: null, wartosc: skrocenie, granica,
   opis: {

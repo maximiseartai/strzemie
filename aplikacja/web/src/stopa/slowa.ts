@@ -73,7 +73,7 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
     return { zdanie, pod: zle.opis.replace(`${zdanie}. `, ''), zle, blad: false };
   }
   const { sprawdzenia, polaczenie } = r.wynik;
-  const naj = naLiscie(sprawdzenia).filter((s) => !polaczenie.przyjety || !OD_PRETOW_SLUPA.has(s.id)).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
+  const naj = naLiscie(sprawdzenia).filter((s) => polaczenie.skadPrety !== 'najmniejsze' || !OD_PRETOW_SLUPA.has(s.id)).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
   const nazwa = KROTKO[rodzajSprawdzenia(naj.id)] ?? naj.nazwa;
 
   return { zdanie: 'Stopa spełnia warunki', pod: `Najbliżej granicy jest ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}, ${wykorzystanie(naj.wytezenie)}. ${zastrzezenieStopy(r.wynik)}`, zle: null, blad: false };
@@ -81,4 +81,8 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
 
 export const jestPrzebita = ({ przebicie }: WynikStopy): boolean => (przebicie?.wytezenie ?? 0) > 1;
 
-export const PRZYJETY_SLUP = 'Prętów słupa nikt jeszcze nie dobrał, więc program przyjął najmniejsze, które przenoszą te siły.';
+export const SKAD_PRETY_SLUPA: Readonly<Record<WynikStopy['polaczenie']['skadPrety'], string>> = {
+  podane: '',
+  przykladowe: 'Pręty słupa są przykładowe, bo nikt ich jeszcze nie dobrał.',
+  najmniejsze: 'Prętów słupa nikt jeszcze nie dobrał, więc program przyjął najmniejsze, które przenoszą te siły.',
+};

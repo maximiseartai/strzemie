@@ -5,7 +5,7 @@
 import {
   ciezarStopy as ciezarZGruntem, nowyProjekt, SILY_ZEROWE, TABELA_ODDZIALYWAN, type CiezarStopy, type Grunt, type Projekt, type SilyStopy, type Stopa as StopaSilnika, type ZbrojenieSlupa, type ZestawSilStopy,
 } from '@strzemie/silnik';
-import { ID_SLUPA, ID_STOPY, nowaStopa, slupNaPodporach, type ElementSlup, type ElementStopa, type Material, type Uklad } from '@strzemie/uklady';
+import { ID_SLUPA, ID_STOPY, nowaStopa, przykladoweZbrojenie, slupNaPodporach, type ElementSlup, type ElementStopa, type Material, type Uklad } from '@strzemie/uklady';
 import { GLEBOKOSC_STOPY, ZASYPKA, zalozeniaDomyslne } from './rozstawienie.ts';
 import type { Element, Slup, Stopa, Teczka, UstawieniaSlupa, UstawieniaStopy } from './schemat.ts';
 import type { SilySztuki } from './sily.ts';
@@ -130,7 +130,7 @@ export function ukladStopy(t: Teczka, s: SilySztuki): Uklad {
   return nowaStopa({
     nazwa: stopa.nazwa, slup: przekroj, betonSlupa: slup?.ustawienia?.beton ?? m.beton, stopa: ksztalt, grunt, ciezar, beton, stal, kruszywo, parametry: stopa.parametry,
     ...(wspolczynniki && { wspolczynniki: bezPustych(wspolczynniki) }), ...(opcje && { opcje: bezPustych(opcje) }), sily: silyNaStope(s, t),
-    ...(slup?.zbrojenie && { pretySlupa: { zbrojenie: slup.zbrojenie, stal: slup.ustawienia?.stalPodluzna ?? m.stalPodluzna, wzdluzL: 'b' } as const }),
+    ...(slup && { pretySlupa: { zbrojenie: slup.zbrojenie ?? przykladoweZbrojenie(slup.przekroj), stal: slup.ustawienia?.stalPodluzna ?? m.stalPodluzna, wzdluzL: 'b', przyklad: slup.zbrojenie === undefined } as const }),
   });
 }
 

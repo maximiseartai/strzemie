@@ -312,7 +312,11 @@ function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
   if (grunt.rodzaj === 'profil' && w.grunt.warstwaBezModulu !== null) dodaj('informacja', 'grunt.M0', `Osiadania nie policzono, bo ${w.grunt.warstwaBezModulu.toLocaleLowerCase('pl')} nie ma modułu M₀.`);
   if (nieznaneDlugotrwale(dane) && KIERUNKI_PRACY(dane).some((q) => w.rysy[q]?.rysa)) dodaj('informacja', 'sily.psi2', 'Nie podano, jaka część obciążeń zmiennych działa stale, więc szerokość rys liczy się tak, jakby działały stale w całości. To wynik po bezpiecznej stronie.');
 
-  if (w.polaczenie.przyjety) dodaj('informacja', 'stopa.slup', `Nie podano prętów słupa, więc program przyjął najmniejsze, które przenoszą te siły: ${opisPretow(w.polaczenie.slup.dane.zbrojenie.prety)}.`);
+  const pretySlupa = opisPretow(w.polaczenie.slup.dane.zbrojenie.prety);
+
+  if (w.polaczenie.skadPrety === 'najmniejsze') dodaj('informacja', 'stopa.slup', `Nie podano prętów słupa, więc program przyjął najmniejsze, które przenoszą te siły: ${pretySlupa}.`);
+
+  if (w.polaczenie.skadPrety === 'przykladowe') dodaj('informacja', 'stopa.slup', `Pręty słupa, ${pretySlupa}, są przykładowe, bo nikt ich jeszcze nie dobrał.`);
 
   uwagi.push(...uwagiPrzemarzania(stopa.glebokosc, stopa.przemarzanie, jestWysadzinowy(dane)), ...uwagiProfilu(dane), ...uwagiObciazeniaTerenu(dane, w));
 

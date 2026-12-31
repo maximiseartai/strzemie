@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { dwieDrogi, wykazStopy, zakotwieniePretowSlupa, zbierzStrop } from '@strzemie/silnik';
 import { stropHali } from '@strzemie/strop';
-import type { Uklad } from '@strzemie/uklady';
+import { policzStopeUkladu, type Uklad } from '@strzemie/uklady';
 import type { Sekcja } from '../src/notka/Strony.tsx';
 import { lukiStropu } from '../src/opis/brakuje.ts';
 import { doDopisania } from '../src/opis/koniec.tsx';
@@ -18,10 +18,10 @@ import { wstepneRygle } from '../src/opis/rama/wstepne-rygle.ts';
 import { kartkaStropu } from '../src/opis/strop.tsx';
 import { opisStropu } from '../src/opis/tresc.ts';
 import { czescZestawienia, zestawienieElementow } from '../src/opis/zestawienie.tsx';
-import { zmienZbrojenie } from '@strzemie/edycja/slup';
+import { zmienZbrojenie, zSlupem } from '@strzemie/edycja/slup';
 import { zeStopaRamy } from '../src/stopa/model.ts';
 import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
-import { zmienObciazenie, zWartoscia } from '@strzemie/edycja/uklad';
+import { rola, wWezle, zmienObciazenie, zWartoscia } from '@strzemie/edycja/uklad';
 import { stropyRamy } from '@strzemie/edycja/stropy-ramy';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
@@ -131,9 +131,17 @@ describe('pręty słupa w stopie', () => {
     expect(naKoncu(zeSlupem(zbudujZaczatek('projekt')))).not.toContain('nikt tu nie liczy');
   });
 
-  it('opis mówi, że prętów słupa nikt nie dobrał i program przyjął je sam', () => {
-    expect(pozycjaRamy(opisRamy(zeStopaRamy(zbudujZaczatek('projekt'), 'B')), 'stopa')).toContain('program przyjął najmniejsze');
-    expect(pozycjaRamy(opisRamy(RAMA), 'stopa')).not.toContain('program przyjął najmniejsze');
+  it('pod słupem, którego prętów nikt nie dobrał, stopa ma te same przykładowe pręty, co ekran słupa, i mówi o tym', () => {
+    const rama = zeStopaRamy(zbudujZaczatek('projekt'), 'B');
+    const stopa = rama.elementy?.find((e) => e.rodzaj === 'stopa');
+    const w = policzStopeUkladu(rama, stopa?.id ?? '');
+    const [slup] = wWezle(rama, 'B').filter((p) => rola(rama, p) === 'slup');
+
+    expect(w.ok && w.wynik.polaczenie.skadPrety).toBe('przykladowe');
+    expect(w.ok && w.wynik.polaczenie.slup.dane.zbrojenie).toEqual(zSlupem(rama, slup?.id ?? '').e.zbrojenie);
+
+    expect(pozycjaRamy(opisRamy(zeStopaRamy(zbudujZaczatek('projekt'), 'B')), 'stopa')).toContain('są przykładowe, bo nikt ich jeszcze nie dobrał');
+    expect(pozycjaRamy(opisRamy(RAMA), 'stopa')).not.toContain('są przykładowe');
   });
 });
 

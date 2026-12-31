@@ -16,6 +16,7 @@ import { materialyStopy, naProstoWStopie } from './przekroje.ts';
 export interface SlupNaStopie {
   readonly dane: Pick<DaneSlupa, 'przekroj' | 'zbrojenie' | 'beton' | 'stal' | 'parametry'>;
   readonly wzdluzL: 'h' | 'b';
+  readonly przyklad?: boolean;
 }
 
 export interface SilyWStyku extends WKierunkach<number> {
