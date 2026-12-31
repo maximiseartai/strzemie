@@ -31,6 +31,8 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
     ['komentarz w YAML', '.github/workflows/nowy.yml', 'a: 1 # x\n', 'repo/bez-komentarzy'],
     ['dyrektywa Oxlinta', NOWY, `/* ${WYLACZ_OXLINT} */\nexport const a = 1;\n`, 'repo/dyrektywa-lintu'],
     ['dyrektywa ESLinta nie ukrywa uwag', NOWY, `/* ${WYLACZ_ESLINT} */\ndebugger;\n`, 'no-debugger'],
+    ['własny limit czasu testu', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit.each([1, 2])('x %i', () => {}, 60_000);\n", 'repo/jeden-limit-czasu'],
+    ['własny limit czasu w opcjach', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit('x', { timeout: 60_000 }, () => {});\n", 'repo/jeden-limit-czasu'],
     ['1001 wierszy', NOWY, plikOWierszach(1001), 'max-lines, jest 1001, wolno 0'],
     ['badania w repo', 'research/30-nowe.md', '# x\n', 'repo/wiedza-poza-repo'],
     ['nieznany typ pliku', '.eslintignore', 'pakiety\n', 'repo/nieznany-plik'],
@@ -257,6 +259,7 @@ describe.concurrent('dobry kod przechodzi', () => {
     ['wątek dostaje wiadomość bez adresu docelowego', 'aplikacja/watek.ts', "export function wyslij(watek: Worker): void {\n  watek.postMessage('policz');\n}\n"],
     ['fixtura Playwrighta rozpakowuje pusty obiekt', 'aplikacja/fixtura.ts', 'export const fixtura = async ({}, use: (liczba: number) => Promise<void>): Promise<void> => use(1);\n'],
     ['Vite daje wątkowi domyślny eksport', 'aplikacja/start.ts', "import Watek from './watek.ts?worker';\n\nexport const watek = new Watek();\n"],
+    ['test z listą liczb i powtórzeniem', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit.each([1000, 2000])('x %i', { retry: 2 }, () => {});\n"],
     ['krzyżyk w napisie YAML', '.github/workflows/nowy.yml', 'a: "x # y"\n'],
   ];
 

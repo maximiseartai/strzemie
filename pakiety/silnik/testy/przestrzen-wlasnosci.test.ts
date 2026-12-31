@@ -182,7 +182,7 @@ describe('liczby i zdania', () => {
       }
     }
     expect(zle.slice(0, 12)).toEqual([]);
-  }, 150_000);
+  });
 });
 
 describe('dobór, zapas i pożar wiedzą o nowych siłach', () => {

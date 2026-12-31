@@ -47,12 +47,14 @@ describe('200 losowych belek: wynik wstawiony z powrotem', () => {
     warunki: z(['nosnosc', 'nosnoscIUzytkowalnosc'] as const),
   });
 
-  it('daje 100% z dokładnością 0,1%, o 1% więcej przekracza, a każda mniejsza wartość przechodzi', () => {
-    const ile = { uniesie: 0, nieUniesieObecnego: 0, bezGranicy: 0, nieDaSiePoliczyc: 0 };
-    let skoki = 0;
-    for (let i = 0; i < 200; i++) {
-      const p = losowaBelka();
-      const pytanie = losowePytanie(p);
+  const PORCJA = 25;
+  const belki = Array.from({ length: 200 }, () => { const p = losowaBelka(); return { p, pytanie: losowePytanie(p) }; });
+  const ile = { uniesie: 0, nieUniesieObecnego: 0, bezGranicy: 0, nieDaSiePoliczyc: 0 };
+  let skoki = 0;
+
+  it.each(Array.from({ length: belki.length / PORCJA }, (_, i) => i * PORCJA))('daje 100% z dokładnością 0,1%, o 1% więcej przekracza, a każda mniejsza wartość przechodzi, od belki %i', (od) => {
+    for (const [nr, { p, pytanie }] of belki.slice(od, od + PORCJA).entries()) {
+      const i = od + nr;
       const o = ileUniesie(p, pytanie);
       ile[o.rodzaj]++;
       const opis = `belka ${i}, ${JSON.stringify(pytanie)}, ${o.zdanie}`;
@@ -65,9 +67,12 @@ describe('200 losowych belek: wynik wstawiony z powrotem', () => {
       else expect(w(1), opis).toBeGreaterThan(0.999);
       for (const razy of [0.05, 0.3, 0.6, 0.85, 0.97]) expect(w(razy), `${opis}, razy ${razy}`).toBeLessThanOrEqual(1);
     }
+  });
+
+  it('większość belek coś jeszcze uniesie, a skok zdarza się rzadko', () => {
     expect(ile.uniesie).toBeGreaterThan(100);
     expect(ile.nieUniesieObecnego).toBeGreaterThan(10);
     // Skok ma być wyjątkiem, a nie sposobem na ominięcie dokładności.
     expect(skoki).toBeLessThan(0.1 * ile.uniesie);
-  }, 150_000);
+  });
 });

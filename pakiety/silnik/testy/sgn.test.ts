@@ -308,7 +308,7 @@ describe('skręcanie razem ze ścinaniem', () => {
     }
     expect(graniczne).toBeGreaterThan(10);
     // Ponad 6000 przeliczeń: zwykle 4 s, a gdy procesor jest zajęty czym innym, nawet 40 s.
-  }, 120_000);
+  });
 
   it('dzieli pręty pasa na części, które sumują się do całości', () => {
     const m = zbudujModel(skrecany());

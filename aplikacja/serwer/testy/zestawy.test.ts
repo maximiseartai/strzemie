@@ -8,6 +8,7 @@ import { csvNaRekordy, jsonNaZestaw } from '@strzemie/zestaw';
 import type { Hono } from 'hono';
 import { utworzApi } from '../src/api.ts';
 import { otworzMagazyn, type Magazyn, type WpisZestawu } from '../src/baza.ts';
+import { limitCzasu } from '../../../pakiety/silnik/testy/szybkosc.ts';
 
 let katalog: string;
 let magazyn: Magazyn;
@@ -72,7 +73,7 @@ describe('zestawy przykładów', () => {
     }
     expect((await duzy).status).toBe(201);
     expect(zapytan).toBeGreaterThan(20);
-    expect(najdluzej).toBeLessThan(250);
+    expect(najdluzej).toBeLessThan(limitCzasu(250));
   });
 
   it.each([
