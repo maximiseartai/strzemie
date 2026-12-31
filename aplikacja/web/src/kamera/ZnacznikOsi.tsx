@@ -7,7 +7,7 @@ import { gest } from '../ui/gest.ts';
 import { Dymek, KRESKA, NAKLADKA } from '../ui/index.tsx';
 import { ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';
 import { reka } from './ekran.ts';
-import { rozmiarZnacznika, W_ROGU_RYSUNKU, WYMIARY_ZNACZNIKA, type MiejsceZnacznika } from './miejsce-znacznika.ts';
+import { rozmiarZnacznika, WYMIARY_ZNACZNIKA, type MiejsceZnacznika } from './miejsce-znacznika.ts';
 import { OSIE_XYZ, WZDLUZ_OSI, type WidokWzdluzOsi } from './osie.ts';
 import type { Okno } from './prawo.ts';
 import { iloczyn, osieKamery, type Kamera } from './rzut.ts';
@@ -25,7 +25,7 @@ interface Props {
   rysowana?: Os | null;
   wzdluzOsi?: WidokWzdluzOsi;
   okno: Okno;
-  miejsce?: MiejsceZnacznika;
+  miejsce: MiejsceZnacznika;
 }
 
 const opis = (id: IdWidoku) => WIDOKI_KAMERY.find((w) => w.id === id)!;
@@ -62,7 +62,7 @@ function Rysunek({ k, w, rysowana, wskazana, onSciana }: { k: Kamera; w: Wymiary
 
 export const ZnacznikOsi = (props: Props) => (props.okno.szer > 0 && props.okno.wys > 0 ? <NaMiejscu {...props} /> : null);
 
-function NaMiejscu({ okno, miejsce = W_ROGU_RYSUNKU, ...reszta }: Props) {
+function NaMiejscu({ okno, miejsce, ...reszta }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const ustepuje = useUstepuje(ref);
   const styl = { left: okno.lewo, bottom: okno.dol + miejsce.nadDolemRysunku } satisfies CSSProperties;

@@ -18,7 +18,7 @@ import { Nakladka, rzedna } from './Nakladka.tsx';
 import type { Obwiednie } from './obwiednia.ts';
 import { naroznikiOsi } from './osie.ts';
 import { OsieNaRysunku } from './Osie.tsx';
-import { poleZnacznika } from '../kamera/miejsce-znacznika.ts';
+import { poleZnacznika, W_ROGU_RYSUNKU } from '../kamera/miejsce-znacznika.ts';
 import { kartkaRysownika, naKartce } from '../kamera/rownolegla.ts';
 import { wymiar } from '@strzemie/edycja/podpory';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
@@ -120,7 +120,7 @@ export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }
       <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} waski={waski} szer={szer} wys={wys} />
       <Wskazowka k={k} />
       <PoleWpisu />
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} okno={okno} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} okno={okno} miejsce={W_ROGU_RYSUNKU} />
       {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, waski)} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
       <Wspolrzedne okno={okno} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cała konstrukcja</Przycisk></div>}

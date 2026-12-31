@@ -14,6 +14,7 @@ import { NakladkaStropu } from './NakladkaStropu.tsx';
 import { useSprawdzanie } from './sprawdzanie.ts';
 import { strop, ustaw, useSily, useStrop } from './stan.ts';
 import { WZDLUZ_OSI, WZDLUZ_OSI_OBROCONE } from '../kamera/osie.ts';
+import { W_ROGU_RYSUNKU } from '../kamera/miejsce-znacznika.ts';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zakresWokol } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
@@ -86,7 +87,7 @@ export function Plotno({ waski, naRzucie, ...zaslonieta }: Zaslonieta & { waski:
         </svg>
       ) : null}
       {r ? <PoleWymiaru rzut={r.rzut} /> : null}
-      {b && !naRzucie ? <ZnacznikOsi k={k} widok={kamera} patrz={patrz} wzdluzOsi={jestObrocony(b.rzut) ? WZDLUZ_OSI_OBROCONE : WZDLUZ_OSI} okno={okno} /> : null}
+      {b && !naRzucie ? <ZnacznikOsi k={k} widok={kamera} patrz={patrz} wzdluzOsi={jestObrocony(b.rzut) ? WZDLUZ_OSI_OBROCONE : WZDLUZ_OSI} okno={okno} miejsce={W_ROGU_RYSUNKU} /> : null}
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cały strop</Przycisk></div>}
     </div>
   );

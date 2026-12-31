@@ -11,6 +11,7 @@ import { Przycisk } from '../ui/index.tsx';
 import { podlaczObraz, useKamera } from '../kamera/ekran.ts';
 import { OBRACANIE } from '../kamera/obracanie.ts';
 import { utworzBryleStopy, type BrylaStopy } from './bryla.ts';
+import { W_ROGU_RYSUNKU } from '../kamera/miejsce-znacznika.ts';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zakresWokol } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
@@ -71,7 +72,7 @@ export function Rysunek({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean 
       <Siatka k={k} okno={okno} zakres={zakres} podloga={0} waski={waski} />
       {szer > 0 ? <Plotno o={o} P={P} przebicie={przebicie} szer={szer} wys={wys} /> : null}
       {szer > 0 ? <Nakladka u={u} o={o} P={P} k={k} przebicie={przebicie} szer={szer} wys={wys} dol={wys - zaslonietyDol - LEGENDA} waski={waski} /> : null}
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} okno={okno} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} okno={okno} miejsce={W_ROGU_RYSUNKU} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={pokazCalosc}>Cała stopa</Przycisk></div>}
       <div className={cssSceny.dol} data-pasek="" style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><Podpis o={o} waski={waski} /></div>
     </div>

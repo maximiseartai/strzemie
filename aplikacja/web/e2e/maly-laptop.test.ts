@@ -86,7 +86,7 @@ for (const [nazwa, okno] of Object.entries({ 'na małym laptopie': LAPTOP, 'na p
     await otworzGrupe(page, 'Obciążenia');
     const sila = page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' });
     await sila.scrollIntoViewIfNeeded();
-    await page.locator('#lewy-pasek').getByRole('region', { name: 'Dane belki' }).evaluate((dane) => dane.parentElement!.scrollTo({ top: dane.parentElement!.scrollHeight }));
+    await page.locator('#lewy-pasek').getByRole('region', { name: 'Dane belki' }).evaluate(({ parentElement: pasek }) => pasek?.scrollTo({ top: pasek.scrollHeight }));
     const naGorze = page.locator('[data-odpowiedz-na-gorze]');
     await expect(naGorze).toHaveText(/^Wytrzyma/);
     await wpisz(sila, '200');
