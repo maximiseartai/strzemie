@@ -82,7 +82,8 @@
       "otworzTresc",
       "migawka",
       "zakazZadania",
-      "chybaZeZadanie",
+      "otwartoZadanie",
+      "zmienilCzlowiek",
       "wykonaj"
     ],
     "aplikacja/web/src/obrona/stan.ts": [
@@ -372,7 +373,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "38c4f47604df",
+  "potwierdzono": "dfbdb46a7b01",
   "skroty": {
     "aplikacja/web/src/zadania/stan.ts#Rozwiazywane": "bd351763807c72a2",
     "aplikacja/web/src/zadania/stan.ts#zapisUkladanego": "3f82a15aecd0d837",
@@ -405,19 +406,20 @@
     "aplikacja/web/src/zadania/Rozwiazywanie.tsx#Rozwiazywanie": "db4d47d0e5216f9c",
     "aplikacja/web/src/zadania/Ukladanie.tsx#Ukladanie": "e40c163a22137cdc",
     "aplikacja/web/src/zadania/Ukladanie.tsx#Rozdane": "a140e101f11bf50e",
-    "aplikacja/web/src/zadania/useWarianty.ts#uruchom": "922737c775a86859",
-    "aplikacja/web/src/zadania/useWarianty.ts#useWarianty": "d1aa99fe7bbe8a8d",
+    "aplikacja/web/src/zadania/useWarianty.ts#liczenie": "dcf62fd66fbad59b",
+    "aplikacja/web/src/zadania/useWarianty.ts#useWarianty": "61fca0ffad4dcff1",
     "aplikacja/web/src/stan/zapis-po-ciszy.ts#zapisPoCiszy": "db89d7598e70499d",
     "aplikacja/web/src/api/przegladarka.ts#transakcja": "cf1b3fedb47d863a",
     "aplikacja/web/src/api/przegladarka.ts#wykonaj": "6ca9d283d680642a",
     "aplikacja/web/src/api/przegladarka.ts#szuflada": "bdaa9604ce35c144",
     "aplikacja/web/src/api/link.ts#odbierzLink": "6569ac22ce84a980",
-    "aplikacja/web/src/agent/okno.ts#poOtwarciu": "59e0b8821fb86cfd",
+    "aplikacja/web/src/agent/okno.ts#poOtwarciu": "2bedaa0c17950445",
     "aplikacja/web/src/agent/okno.ts#otworzTresc": "d41ed82da6559774",
     "aplikacja/web/src/agent/okno.ts#migawka": "fb2ebb44ee3dd14e",
     "aplikacja/web/src/agent/okno.ts#zakazZadania": "33a894fc84f684c1",
-    "aplikacja/web/src/agent/okno.ts#chybaZeZadanie": "095aa8b62c6e204e",
-    "aplikacja/web/src/agent/okno.ts#wykonaj": "32860d79e439a328",
+    "aplikacja/web/src/agent/okno.ts#otwartoZadanie": "92cda6fbb98df3bd",
+    "aplikacja/web/src/agent/okno.ts#zmienilCzlowiek": "4a6e9eeb989140ff",
+    "aplikacja/web/src/agent/okno.ts#wykonaj": "be05bb98ea575074",
     "aplikacja/web/src/obrona/stan.ts#wybierzElement": "191f5012b742c35f",
     "aplikacja/web/src/obrona/stan.ts#usePytania": "6b20f5c3ba39a890",
     "aplikacja/web/src/obrona/rozmowa.ts#kolejna": "3552fbaa10dad0aa",
@@ -446,7 +448,7 @@
     "aplikacja/web/src/zadania/index.tsx#Start": "62686648bfc9b42e",
     "pakiety/zadania/src/format.ts#zadanieZDanych": "c77cc47a6e23f7a3",
     "pakiety/zadania/src/format.ts#zapiszZadanie": "6bf47fea5e368585",
-    "aplikacja/web/src/agent/ekran.ts#ustawEkran": "3152fe4eb90769a8",
+    "aplikacja/web/src/agent/ekran.ts#ustawEkran": "eff39a494088f733",
     "aplikacja/web/src/zadania/usePonawiane.ts#usePonawiane": "b047708aaeabb029",
     "aplikacja/web/src/zadania/Klucz.tsx#Klucz": "c6f93747704944fd"
   }
