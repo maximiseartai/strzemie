@@ -236,7 +236,10 @@ export async function uruchomBramke(zlecenie: Zlecenie, poSprawdzeniu: (wynik: W
     sprawdzenia: potrzebne.map((id) => ({ id, gdzie: 'ten komputer', polecenie: '', wynik: 'FAIL', dowod: NIEURUCHOMIONE, czasS: 0, obciazenie: 0, dziennik: '' })),
   });
 
-  const zGitHuba = zdalne.length === 0 ? undefined : zlecenie.zdalnie(sha, zdalne);
+  const zGitHuba =
+    zdalne.length === 0
+      ? undefined
+      : zlecenie.zdalnie(sha, zdalne).catch((e: Error) => ({ sprawdzenia: [], powody: [`Część na GitHubie się nie udała: ${e.message}`], ostrzezenia: [] }));
 
   const tutaj = await uruchomWKolejnosci(lista, zlecenie.limitRdzeni, async (sprawdzenie) => {
     const wynik = await uruchomJedno(sprawdzenie, zlecenie, katalogWynikow);

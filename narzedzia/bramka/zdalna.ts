@@ -24,18 +24,26 @@ interface Zegar {
 
 const PRAWDZIWY_ZEGAR: Zegar = { teraz: () => performance.now(), czekaj: (ms) => setTimeout(ms) };
 
-async function zakonczonyPrzebieg(github: GitHub, sha: string, { teraz, czekaj }: Zegar): Promise<Przebieg | undefined> {
+async function zakonczonyPrzebieg(github: GitHub, sha: string, { teraz, czekaj }: Zegar): Promise<Przebieg | string> {
   const start = teraz();
 
+  let blad = '';
+
   for (;;) {
-    const [najnowszy] = (await github.przebiegi(`head_sha=${sha}`)).filter(({ event, head_sha: commit }) => event === 'push' && commit === sha);
+    const przebiegi = await github.przebiegi(`head_sha=${sha}`).catch((e: Error) => {
+      blad = ` Ostatni błąd: ${e.message}`;
+
+      return [];
+    });
+
+    const [najnowszy] = przebiegi.filter(({ event, head_sha: commit }) => event === 'push' && commit === sha);
 
     if (najnowszy?.status === 'completed') {
       return najnowszy;
     }
 
     if (teraz() - start > (najnowszy === undefined ? CZEKAJ_NA_POCZATEK_MS : CZEKAJ_NA_KONIEC_MS)) {
-      return undefined;
+      return `GitHub nie ma zakończonego przebiegu dla tego commita. Wypchnij go na gałąź kandydata.${blad}`;
     }
 
     await czekaj(CO_ILE_PYTAC_MS);
@@ -70,8 +78,8 @@ function wynikSprawdzenia(sprawdzenie: Sprawdzenie, zadania: readonly Zadanie[],
 export async function sprawdzNaGitHubie(github: GitHub, sha: string, sprawdzenia: readonly Sprawdzenie[], zegar = PRAWDZIWY_ZEGAR): Promise<WynikZdalny> {
   const przebieg = await zakonczonyPrzebieg(github, sha, zegar);
 
-  if (przebieg === undefined) {
-    return { sprawdzenia: [], powody: ['GitHub nie ma zakończonego przebiegu dla tego commita. Wypchnij go na gałąź kandydata.'], ostrzezenia: [] };
+  if (!(przebieg instanceof Object)) {
+    return { sprawdzenia: [], powody: [przebieg], ostrzezenia: [] };
   }
 
   const zadania = await github.zadania(przebieg.id);

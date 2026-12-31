@@ -187,6 +187,12 @@ describe('część na GitHubie', () => {
     expect(wynik.powody).toContain('lint: nieuruchomione');
   });
 
+  it('błąd połączenia to porażka z powodem, a część lokalna dobiega do końca', async () => {
+    const wynik = await bramka(czysteRepo(), [DOBRE, ZDALNE], { wymagane: ['testy', 'lint'], zdalnie: () => Promise.reject(new Error('brak sieci')) });
+
+    expect(wynik).toMatchObject({ wynik: 'FAIL', powody: ['Część na GitHubie się nie udała: brak sieci', 'lint: nieuruchomione'], sprawdzenia: [{ id: 'testy', wynik: 'PASS' }] });
+  });
+
   it.each([
     ['zadanie nie przeszło', [zadanie('Lint, część 1', 'success'), zadanie('Lint, część 2', 'failure')], 'lint: Lint, część 2: failure'],
     ['zadanie pominięte', [zadanie('Lint, część 1', 'skipped'), zadanie('Lint, część 2', 'success')], 'lint: Lint, część 1: skipped'],
