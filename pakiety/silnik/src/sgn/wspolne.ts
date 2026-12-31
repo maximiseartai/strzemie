@@ -2,13 +2,15 @@
  * Wspólna podstawa stanów granicznych nośności: wytrzymałości obliczeniowe, zapis śladu i budowa `Sprawdzenie`.
  * Wewnątrz `sgn` liczymy w N i mm. Funkcje publiczne oddają kN i kNm.
  */
+import { Liczba, podstaw, wpisz } from '../liczba.ts';
 import type { Model, Sekcja } from '../model.ts';
 import type { Strona } from '../przekroj/geometria.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
 import type { ZwezonaPolka } from '../przekroj/wspolpraca.ts';
-import type { GrupaPretow, Parametry } from '../schemat.ts';
+import type { GrupaPretow, Parametry, Projekt } from '../schemat.ts';
 import type { Krok, Sprawdzenie, Tablica } from '../wyniki.ts';
 import { pl, tex, texKrotko } from '../zapis.ts';
+import { gamma, granicaStali, zBetonu } from './zrodla.ts';
 
 export type { Strona } from '../przekroj/geometria.ts';
 
@@ -30,53 +32,57 @@ const brakuje = (slad: Krok[] | undefined, symbol: string): slad is Krok[] =>
 
 // --- Wytrzymałości obliczeniowe, MPa ---
 
-export function fcd({ beton, projekt: { parametry: p } }: Model, slad?: Krok[]): number {
+export function fcd(model: Model, slad?: Krok[]): number {
+  const { beton, projekt: { parametry: p } } = model;
   const wynik = (p.alfaCC * beton.fck) / p.gammaC;
   if (brakuje(slad, 'f_{cd}')) {
     slad.push({
       symbol: 'f_{cd}', punkt: '3.1.6 (3.15)', jednostka: 'MPa', wynik,
       opis: 'Obliczeniowa wytrzymałość betonu na ściskanie, czyli wytrzymałość charakterystyczna z zapasem bezpieczeństwa.',
       wzor: String.raw`f_{cd} = \frac{\alpha_{cc} \cdot f_{ck}}{\gamma_C}`,
-      podstawienie: String.raw`\frac{${tex(p.alfaCC, 2)} \cdot ${tex(beton.fck)}}{${tex(p.gammaC, 2)}}`,
+      ...podstaw`\frac{${wpisz(Liczba.dane(model.projekt).parametry.alfaCC, 2)} \cdot ${zBetonu(model, 'Wytrzymałość charakterystyczna', (b) => b.fck, 'MPa')}}{${wpisz(gamma(model, 'gammaC'), 2)}}`,
     });
   }
   return wynik;
 }
 
-export function fctd({ beton, projekt: { parametry: p } }: Model, slad?: Krok[]): number {
+export function fctd(model: Model, slad?: Krok[]): number {
+  const { beton, projekt: { parametry: p } } = model;
   const wynik = (p.alfaCT * beton.fctk005) / p.gammaC;
   if (brakuje(slad, 'f_{ctd}')) {
     slad.push({
       symbol: 'f_{ctd}', punkt: '3.1.6 (3.16)', jednostka: 'MPa', wynik,
       opis: 'Obliczeniowa wytrzymałość betonu na rozciąganie.',
       wzor: String.raw`f_{ctd} = \frac{\alpha_{ct} \cdot f_{ctk,0{,}05}}{\gamma_C}`,
-      podstawienie: String.raw`\frac{${tex(p.alfaCT, 2)} \cdot ${tex(beton.fctk005, 3)}}{${tex(p.gammaC, 2)}}`,
+      ...podstaw`\frac{${wpisz(Liczba.dane(model.projekt).parametry.alfaCT, 2)} \cdot ${wpisz(zBetonu(model, 'Wytrzymałość na rozciąganie, kwantyl 5%', (b) => b.fctk005, 'MPa'), 3)}}{${wpisz(gamma(model, 'gammaC'), 2)}}`,
     });
   }
   return wynik;
 }
 
-export function fyd({ stal, projekt: { parametry: p } }: Pick<Model, 'stal'> & { projekt: { parametry: Pick<Parametry, 'gammaS'> } }, slad?: Krok[]): number {
+export function fyd(model: Pick<Model, 'stal' | 'sytuacja'> & { projekt: { parametry: Pick<Parametry, 'gammaS'>; materialy?: Projekt['materialy'] } }, slad?: Krok[]): number {
+  const { stal, projekt: { parametry: p } } = model;
   const wynik = stal.fyk / p.gammaS;
   if (brakuje(slad, 'f_{yd}')) {
     slad.push({
       symbol: 'f_{yd}', punkt: '3.2.7', jednostka: 'MPa', wynik,
       opis: 'Obliczeniowa granica plastyczności prętów podłużnych. Przy tym naprężeniu stal zaczyna płynąć.',
       wzor: String.raw`f_{yd} = \frac{f_{yk}}{\gamma_S}`,
-      podstawienie: String.raw`\frac{${tex(stal.fyk)}}{${tex(p.gammaS, 2)}}`,
+      ...podstaw`\frac{${granicaStali(stal, model.projekt, 'stalPodluzna')}}{${wpisz(gamma(model, 'gammaS'), 2)}}`,
     });
   }
   return wynik;
 }
 
-export function fywd({ stalStrzemion, projekt: { parametry: p } }: Model, slad?: Krok[]): number {
+export function fywd(model: Model, slad?: Krok[]): number {
+  const { stalStrzemion, projekt: { parametry: p } } = model;
   const wynik = stalStrzemion.fyk / p.gammaS;
   if (brakuje(slad, 'f_{ywd}')) {
     slad.push({
       symbol: 'f_{ywd}', punkt: '3.2.7', jednostka: 'MPa', wynik,
       opis: 'Obliczeniowa granica plastyczności strzemion.',
       wzor: String.raw`f_{ywd} = \frac{f_{ywk}}{\gamma_S}`,
-      podstawienie: String.raw`\frac{${tex(stalStrzemion.fyk)}}{${tex(p.gammaS, 2)}}`,
+      ...podstaw`\frac{${granicaStali(stalStrzemion, model.projekt, 'stalStrzemion')}}{${wpisz(gamma(model, 'gammaS'), 2)}}`,
     });
   }
   return wynik;

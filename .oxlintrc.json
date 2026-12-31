@@ -74,6 +74,7 @@
     "repo/ostrzezenia-rachunku": "error",
     "repo/jedno-zastrzezenie": "error",
     "repo/punkt-z-norma": "error",
+    "repo/krok-ze-zrodlami": "error",
     "repo/jedno-zero": "error",
     "repo/jeden-zapis-liczb": "error",
     "repo/symbole-ze-slownika": "error",
