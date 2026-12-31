@@ -53,6 +53,13 @@ export { jestDwuteownikiem, profil, PROFILE, profileSerii, SERIE, type IdSerii, 
 
 export { wskaznikPlastyczny } from './przekroj/wskaznik-plastyczny.ts';
 
+export { ostatni, pierwszy, wymagane } from './wymagane.ts';
+
+export {
+  krokiUplastycznienia, momentPrzekroju, rdzenieOdPlastycznego, rdzenSprezysty, sigmaUplastyczniona, uplastycznienie,
+  type BrakUplastycznienia, type RdzenPrzyMomencie, type RdzenSprezysty, type Uplastycznienie, type WynikUplastycznienia,
+} from './przekroj/uplastycznienie.ts';
+
 
 export {
   najwiekszaSigma, poleKlockow, przekrojKlockow, punktyDoSprawdzenia, sigmaKlockow, skrajneSigma, tauPoWysokosci, wMaterial, wypadkoweTau, znajdzWymiar,
@@ -105,6 +112,8 @@ export * from './statyka/belka.ts';
 export * from './statyka/kombinacje.ts';
 
 export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trwanie.ts';
+
+export { GRANICE, wGranicach, zdanieGranicy, zGranic, type RodzajGranicy, type Zakres as ZakresPola } from './dane/granice.ts';
 
 export * from './dane/oddzialywania.ts';
 
@@ -175,6 +184,8 @@ export { decydujacy, najbardziejWytezone, naGranicyBezZapasu } from './decydujac
 export { dwieDrogi, sredniceZTablicy, type DrogaUproszczona, type DwieDrogi } from './sgu/dwie-drogi.ts';
 
 export { sciankiNaBelce, type Scianki } from './sgu/scianki.ts';
+
+export { ugieciaPoLatach, type PrzyrostPoSciankach, type UgieciePoLatach } from './sgu/ugiecia-po-latach.ts';
 
 export { CZASY, ugiecieWCzasie, type CzescWCzasie, type OpcjeCzasu, type UgiecieWCzasie } from './sgu/w-czasie.ts';
 

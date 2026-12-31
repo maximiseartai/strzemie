@@ -126,7 +126,7 @@ test.describe('mysz', () => {
     await page.getByRole('button', { name: 'Otwórz rygiel BC jak belkę' }).click();
     await expect(odpowiedz(page)).toHaveText(/^Rygiel BC wytrzyma, zapas \d+%$/);
     await expect(page.getByRole('button', { name: 'Zmień przykładowe zbrojenie' })).toBeVisible();
-    await expect(page.getByText('smukłości rygla program jeszcze nie sprawdza')).toBeVisible();
+    await expect(page.getByText('Ugięcie rygla jest już z rysami i pełzaniem')).toBeVisible();
     // Samo obejrzenie pręta niczego w ramie nie zmienia.
     expect((await zapisany(page, serwer)).elementy).toBeUndefined();
     await otworzWidok(page, 'Wykresy');

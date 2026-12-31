@@ -29,7 +29,13 @@ export function niezapisane(repo: string): string[] {
   return git(repo, ['status', '--porcelain', '--untracked-files=all']).split('\n').filter(Boolean);
 }
 
-export function zapiszProbe(repo: string, plan: PlanProby, zNiezapisanymi: boolean): string {
+interface NowyPlik {
+  readonly sciezka: string;
+  readonly tresc: string;
+  readonly opis: string;
+}
+
+export function commitZPlikiem(repo: string, { sciezka, tresc, opis }: NowyPlik, zNiezapisanymi: boolean): string {
   const katalog = mkdtempSync(join(tmpdir(), 'strzemie-proba-'));
 
   const indeks = join(katalog, 'indeks');
@@ -38,12 +44,15 @@ export function zapiszProbe(repo: string, plan: PlanProby, zNiezapisanymi: boole
     copyFileSync(git(repo, ['rev-parse', '--path-format=absolute', '--git-path', 'index']), indeks);
     git(repo, zNiezapisanymi ? ['add', '--all'] : ['read-tree', 'HEAD'], { indeks });
 
-    const planWGicie = git(repo, ['hash-object', '-w', '--stdin'], { wejscie: `${JSON.stringify(plan, null, 2)}\n` });
+    const plikWGicie = git(repo, ['hash-object', '-w', '--stdin'], { wejscie: tresc });
 
-    git(repo, ['update-index', '--add', '--cacheinfo', `100644,${planWGicie},${PLIK_PLANU}`], { indeks });
+    git(repo, ['update-index', '--add', '--cacheinfo', `100644,${plikWGicie},${sciezka}`], { indeks });
 
-    return git(repo, ['commit-tree', git(repo, ['write-tree'], { indeks }), '-p', 'HEAD', '-m', `proba: ${plan.test} [${plan.projekt}]`]);
+    return git(repo, ['commit-tree', git(repo, ['write-tree'], { indeks }), '-p', 'HEAD', '-m', opis]);
   } finally {
     rmSync(katalog, { recursive: true });
   }
 }
+
+export const zapiszProbe = (repo: string, plan: PlanProby, zNiezapisanymi: boolean): string =>
+  commitZPlikiem(repo, { sciezka: PLIK_PLANU, tresc: `${JSON.stringify(plan, null, 2)}\n`, opis: `proba: ${plan.test} [${plan.projekt}]` }, zNiezapisanymi);

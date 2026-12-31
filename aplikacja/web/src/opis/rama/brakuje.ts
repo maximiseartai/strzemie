@@ -57,7 +57,7 @@ function oRamie({ u, bezPretow, zestawienia, powod, pozycje }: OpisRamy): Luka[]
   ];
 }
 
-const POLACZENIE_RYGLA = czytelnik('Nie sprawdzono połączenia ze słupem, czyli zakotwienia prętów górnych i strzemion w węźle, ani smukłości rygla i jego ugięcia razem z ruchem węzłów.');
+const POLACZENIE_RYGLA = czytelnik('Nie sprawdzono połączenia ze słupem, czyli zakotwienia prętów górnych i strzemion w węźle. Ugięcie rygla liczy się od prostej między jego końcami, bez ruchu węzłów po zarysowaniu.');
 
 const BEZ_BADAN = { dlaAutora: 'Skąd jest opór gruntu. Podaj wynik badań podłoża.', dlaCzytelnika: 'Opór gruntu podano wprost, bez obliczenia z badań podłoża.' } as const satisfies Luka;
 

@@ -215,7 +215,8 @@ Podstawa: badanie, jak rysuje się konstrukcje w innych programach. Katalog `ukl
 - **Wykres** jest po stronie rozciąganej, jeden naraz, a przy przeciąganiu węzła zmienia się w tej samej klatce.
 - **Konstrukcja, która nie stoi**, rusza się tak, jak pozwalają jej podpory, a pod zdaniem stoją zmiany, z których każda sama wystarcza.
 - **Rygiel jak belka.** „Otwórz rygiel BC” albo dwuklik: kamera podjeżdża, reszta ramy blednie i zostają wszystkie widoki belki. Belka bierze siły z ramy, a nowy przekrój od razu wraca do ramy i zmienia jej siły. Zbrojenie na początku jest przykładowe i ekran to mówi, dopóki ktoś go nie zmieni. Cała praca w belce to po powrocie jeden krok cofania.
-- **Czego nie sprawdzamy**, mówi jedno zdanie obok odpowiedzi: przy ramie, że liczy się jak sprężysta, przy ryglu, że bez ugięcia z rysami i smukłości, przy słupie, że bez rys, pożaru i zakotwienia w stopie. O pręcie, którego nośności program nie liczy, nigdy nie mówimy „wytrzyma”.
+- **Czego nie sprawdzamy**, mówi jedno zdanie obok odpowiedzi: przy ramie, że liczy się jak sprężysta, przy ryglu, że siły są bez rys w betonie, a ugięcie już z nimi, przy słupie, że bez rys, pożaru i zakotwienia w stopie. O pręcie, którego nośności program nie liczy, nigdy nie mówimy „wytrzyma”.
+- **Ugięcie rygla żelbetowego** ma jedną liczbę w panelu ramy, w tabeli, w opisie i po otwarciu jak belka: po latach, z rysami i pełzaniem, obok granicy L/250, a pod nią przyrost po ściankach wobec L/500. Sprężyste jest typowo 5 razy mniejsze, więc zostaje tylko tam, gdzie prawdziwego jeszcze nie liczymy, i nazywa się „bez rys”. Obok stoi pasmo z badań: 30% w obie strony, a przy L/h poniżej 10 do dwóch razy więcej. Pilnuje tego `ugiecie-rygla.test.ts`.
 
 ### Rama z obwiednią
 
@@ -640,6 +641,16 @@ W twierdzeniach o wzajemności stoją obok siebie dwa stany z przyczyną równą
 Praca obciążenia stoi pod przemieszczeniem punktu, gdy działają same siły: połowa iloczynu siły i jej przemieszczenia, a obok ta sama liczba z energii w prętach. Kąt skręcenia jest w klockach pod naprężeniami, gdy przekrój jest skręcany, i pyta tylko o długość pręta.
 
 „Co się stanie po latach” stoi przy punkcie z bliska, bo tam są już jego σ i ε. Przełącznik mówi, co się nie zmienia: obciążenie (pełzanie) albo długość (relaksacja). Oba wykresy są obok siebie i liczą się z jednego φ.
+
+„Wypadkowa układu sił” ma własne dane, bo to pierwsze zadanie ze statyki, zanim pojawi się belka. Siłę chwyta się w punkcie przyłożenia, a jej kierunek zmienia za drugi koniec. Rachunek na rzutach i sposób wykreślny (wielobok sił i sznurowy) liczą się osobno i mają się spotkać na jednej prostej. W ostatnim kroku student wpisuje to, co zmierzył na kartce, i widzi błąd względny.
+
+„Układ tarcz” ma szesnaście schematów z ćwiczeń, a student wpisuje swoje wymiary i obciążenia. Najpierw liczy się więzi, potem dowodzi niezmienności regułami dwóch i trzech tarcz, także z przegubem fikcyjnym w przecięciu dwóch prętów, a na końcu wycina każdą tarczę i pisze jej trzy równania. Gdy przy tych wymiarach układ jest chwiejny, zdanie mówi to od razu, a kroki z siłami czekają.
+
+„Płyta kołowa” liczy płytę pełną albo z otworem ze wzoru zamkniętego, więc liczby są dokładne, a stałe C₁ do C₄ widać w kroku. Wykresy w, M_r, M_φ i Q_r stoją pod przekrojem przez środek, w tej samej skali poziomej. Pod siłą skupioną momenty są teoretycznie nieskończone, więc wykres zaczyna się kawałek dalej, a zdanie mówi dlaczego.
+
+„Drgania z masą prętów” to osobna metoda obok „Drgań z masami”: tam masa stoi w punkcie, a tu drga sama konstrukcja. Jeden pręt to jeden element, jak na zajęciach, a ostatni krok pokazuje, o ile taki podział zawyża częstości wobec gęstego. Masę metra bierze się z dobranego profilu, a bez profilu wpisuje ręką.
+
+„Strefa sprężysta i moment graniczny” stoi pod punktem z bliska. Suwak prowadzi moment od zera do M₀, a na przekroju i na wykresie σ widać tę samą granicę między tym, co płynie, a tym, co jest jeszcze sprężyste. W „Nośności granicznej” jeden przycisk bierze stamtąd M₀ dla wszystkich prętów. Dopiero wtedy ostatni krok może pokazać strefy plastyczne wzdłuż belki, bo sama liczba M_pl nie mówi, przy jakim momencie płynie pierwsze włókno. Ręczna zmiana M_pl odcina ten krok od przekroju.
 
 „Pytania o przekrój” pod klockami zadaje się po jednym: kiedy oba momenty bezwładności są równe, pod jakim kątem siła zgina tak samo w obu kierunkach, czy siła w danym miejscu skręca pręt i ile wynosi I względem innej osi. Wynik da się od razu wstawić do przekroju albo do naprężeń.
 
