@@ -1,17 +1,10 @@
 /** Te same zasady dostępności co na pozostałych ekranach, na każdym widoku ściany i płyty. */
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { bezUwag } from './axe.ts';
 import { expect, odpowiedz, otworzWidok, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
-async function bezUwag(page: Page): Promise<void> {
-  // Kontrast liczy się dopiero wtedy, gdy nic się nie przenika.
-  await page.waitForTimeout(350);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.any[0]?.message ?? v.help}`))).toEqual([]);
-}
 const otworz = async (page: Page, karta: string) => {
   await page.goto('/');
   await page.getByRole('button', { name: karta, exact: true }).click();

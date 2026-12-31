@@ -71,10 +71,44 @@ const jedenLimitCzasu = defineRule({
   },
 });
 
+const PACZKA_AXE = /^(?:@axe-core\/|axe-core(?:\/|$))/u;
+
+const WSPOLNY_AXE = '/aplikacja/web/e2e/axe.ts';
+
+const jedenAxe = defineRule({
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Dostępność sprawdza jeden pomocnik, więc znany wyjątek jest opisany raz i żaden test nie pada na nim sam.',
+    },
+    messages: {
+      axe: 'Drugi axe. Wywołaj bezUwag z aplikacja/web/e2e/axe.ts: czeka na koniec animacji i zna strażników fokusu z Base UI.',
+    },
+  },
+  createOnce(context) {
+    return {
+      before() {
+        return !context.filename.endsWith(WSPOLNY_AXE);
+      },
+      ImportDeclaration(wezel) {
+        if (PACZKA_AXE.test(wezel.source.value)) {
+          context.report({ node: wezel, messageId: 'axe' });
+        }
+      },
+      ImportExpression(wezel) {
+        if (wezel.source.type === 'Literal' && PACZKA_AXE.test(String(wezel.source.value))) {
+          context.report({ node: wezel, messageId: 'axe' });
+        }
+      },
+    };
+  },
+});
+
 export default eslintCompatPlugin({
   meta: { name: 'repo' },
   rules: {
     'bez-komentarzy': bezKomentarzy,
+    'jeden-axe': jedenAxe,
     'jeden-limit-czasu': jedenLimitCzasu,
   },
 });

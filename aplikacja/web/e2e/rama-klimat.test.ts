@@ -1,7 +1,7 @@
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { klimatRamy } from '@strzemie/klimat';
 import { jestZKlimatu, ramaWKombinacjach, wczytajDokument, zestawienieRygli, type Uklad } from '@strzemie/uklady';
+import { bezUwag } from './axe.ts';
 import { narzedzie, naEkranie, Reka, rysunek } from './rysownik.ts';
 import { expect, odpowiedz, otworzWidok, test, ustoi, wpisz, type Serwer } from './zaplecze.ts';
 
@@ -138,9 +138,12 @@ test('schematy palcem: rama, obwiednia i dwa śniegi bez myszy', async ({ page, 
   }
 
   await narzedzie(page, 'Podpora').tap();
+  await expect(narzedzie(page, 'Podpora')).toHaveAttribute('aria-pressed', 'true');
 
   for (const x of [0, 4]) await stuknij(x, 0);
+  await expect(rysunek(page)).toHaveAttribute('aria-label', /prętów: 3, podpór: 2/);
   await narzedzie(page, 'Podpora').tap();
+  await expect(narzedzie(page, 'Podpora')).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: 'Śnieg i wiatr' }).tap();
   await page.getByRole('button', { name: 'Połóż na ramie' }).tap();
   await expect(odpowiedz(page)).toHaveText(/^Moment do/);
@@ -233,7 +236,5 @@ test('dostępność: śnieg i wiatr, z krokami i rzadszymi polami', async ({ pag
   await page.getByRole('button', { name: 'Więcej', exact: true }).click();
   await page.getByRole('button', { name: 'Wiatr w poprzek hali' }).click();
   await expect(page.getByText('PN-EN 1991-1-4, tabl. 7.1').first()).toBeVisible();
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.any[0]?.message ?? v.help}`))).toEqual([]);
+  await bezUwag(page);
 });

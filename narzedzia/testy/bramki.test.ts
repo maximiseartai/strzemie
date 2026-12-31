@@ -33,6 +33,8 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
     ['dyrektywa ESLinta nie ukrywa uwag', NOWY, `/* ${WYLACZ_ESLINT} */\ndebugger;\n`, 'no-debugger'],
     ['własny limit czasu testu', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit.each([1, 2])('x %i', () => {}, 60_000);\n", 'repo/jeden-limit-czasu'],
     ['własny limit czasu w opcjach', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit('x', { timeout: 60_000 }, () => {});\n", 'repo/jeden-limit-czasu'],
+    ['drugi axe', 'aplikacja/web/e2e/nowy.test.ts', "import { AxeBuilder } from '@axe-core/playwright';\n\nexport const a = AxeBuilder;\n", 'repo/jeden-axe'],
+    ['drugi axe wczytany w trakcie', 'aplikacja/web/e2e/nowy.test.ts', "export const a = import('axe-core');\n", 'repo/jeden-axe'],
     ['1001 wierszy', NOWY, plikOWierszach(1001), 'max-lines, jest 1001, wolno 0'],
     ['badania w repo', 'research/30-nowe.md', '# x\n', 'repo/wiedza-poza-repo'],
     ['nieznany typ pliku', '.eslintignore', 'pakiety\n', 'repo/nieznany-plik'],

@@ -4,9 +4,9 @@
  * Zadanie to stopa pod słupem hali z materiałów Politechniki Wrocławskiej, http://minch.pl/projekt/Hala%20zelbetowa.pdf, rozdz. 7. Rozwiązanie
  * sprawdza przebicie tylko na obwodzie, który cały leży poza stopą, a bliżej słupa beton jest wykorzystany w 108%.
  */
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import type { ElementStopa, Uklad } from '@strzemie/uklady';
+import { bezUwag } from './axe.ts';
 import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, poRuchu, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
@@ -234,13 +234,6 @@ test.describe('mysz i klawiatura', () => {
   });
 });
 
-async function bezUwag(page: Page): Promise<void> {
-  // Kontrast liczy się dopiero wtedy, gdy nic się nie przenika.
-  await page.waitForTimeout(350);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.any[0]?.message ?? v.help}`))).toEqual([]);
-}
 
 test('dostępność: bryła, dane, wykresy, obliczenia i pasek', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
