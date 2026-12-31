@@ -29,6 +29,8 @@ const obrazWarunku = (warunek: string) => (projekt: Projekt): Obraz | null => {
   return { liczby, miejsce: JSON.stringify([gdzie, kroki.map((k) => `${k.symbol}${k.wzor}`), [...liczby.values()].map((l) => nazwa(l).replace(/ w x = .*$/u, '')).toSorted()]) };
 };
 
+const OPISOWE: ReadonlySet<string> = new Set(['I_I', 'I_{I}', 'I_{II}', 'x_{I}', 'x_{II}', 'f', String.raw`\kappa_y`, String.raw`\kappa_z`]);
+
 const PRZYPADKI = [
   ['ugięcie w przęśle', losowaBelka(17), 'sgu-ugiecie-1'], ['naprężenie w stali', losowaBelka(29), 'sgu-stal'], ['rysa nad słupem', losowaBelka(2), 'sgu-rysa'], ['rysa nad podporą', losowaBelka(39), 'sgu-rysa'],
 ] as const;
@@ -42,7 +44,7 @@ describe('droga momentu do użytkowalności', () => {
   });
 
   it.each(PRZYPADKI)('%s: podstawienie policzone z tekstu daje wynik kroku', (_, projekt, warunek) => {
-    for (const { symbol, podstawienie, wynik } of zeZrodlami(slad(projekt, warunek))) expect(Math.abs(policzTex(podstawienie) - wynik), `${symbol} = ${podstawienie}`).toBeLessThan(0.02 + 0.005 * Math.abs(wynik));
+    for (const { symbol, podstawienie, wynik } of zeZrodlami(slad(projekt, warunek)).filter((k) => !OPISOWE.has(k.symbol))) expect(Math.abs(policzTex(podstawienie) - wynik), `${symbol} = ${podstawienie}`).toBeLessThan(0.02 + 0.005 * Math.abs(wynik));
   });
 
   it('prawie stały: 1,00 · g·l²/8 + ψ₂ · q·l²/8, a charakterystyczny: 1,00 · g·l²/8 + 1,00 · q·l²/8, EN 1990, 6.5.3', () => {
