@@ -8,7 +8,6 @@
   "aplikacja/pulpit/e2e/system.test.ts": {"anti-slop/no-chained-type-assertions":4,"anti-slop/no-runtime-typeof":2,"anti-slop/require-readable-spacing":11,"repo/bez-komentarzy":3},
   "aplikacja/pulpit/electron-builder.yml": {"repo/bez-komentarzy":14},
   "aplikacja/pulpit/playwright.config.ts": {"repo/bez-komentarzy":1},
-  "aplikacja/pulpit/src/aktualizacje.ts": {"repo/bez-komentarzy":3},
   "aplikacja/pulpit/src/awaria.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":1},
   "aplikacja/pulpit/src/dane.ts": {"anti-slop/require-readable-spacing":7,"repo/bez-komentarzy":4},
   "aplikacja/pulpit/src/dawne-bazy.ts": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":3},

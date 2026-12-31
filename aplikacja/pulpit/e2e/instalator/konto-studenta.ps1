@@ -1,5 +1,9 @@
 $ErrorActionPreference = 'Stop'
 
+if (-not $env:GITHUB_ACTIONS) {
+  throw 'Ten skrypt zakłada na komputerze konto użytkownika, więc działa tylko na maszynie GitHuba.'
+}
+
 $nazwa = 'Zażółć Gęślą'
 $repo = (Resolve-Path "$PSScriptRoot/../../../..").Path
 $node = Split-Path (Get-Command node).Source

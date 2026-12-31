@@ -8,13 +8,13 @@ import { app, clipboard, dialog, ipcMain, session, shell, type BrowserWindow } f
 import type { Wiadomosc } from '../../web/src/api/pulpit-umowa.ts';
 import { sprawdzAktualizacje } from './aktualizacje.ts';
 import { NAPIS, opiszAwarie } from './awaria.ts';
+import { nieLaczSieZInternetem } from './bez-internetu.ts';
 import { katalogDanych } from './dane.ts';
 import { dawneBazy } from './dawne-bazy.ts';
 import { zapiszKrok } from './dziennik.ts';
 import { mozeSkonczycOdRazu, skonczBezPorzadkowElectrona } from './koniec.ts';
 import { ustawMenu } from './menu.ts';
 import { opcjeZapisu, utworzOkno, W_TLE, zapytaj, zabezpiecz, zapamietajKatalog, zapisyDoPlikow } from './okno.ts';
-import { nieLaczSieZInternetem } from './bez-internetu.ts';
 import { usunPolaczenie, zapiszPolaczenie } from './plik-polaczenia.ts';
 import { ADRES, jestNasz, katalogStrony, obsluzSchemat, zglosSchemat } from './protokol.ts';
 import { BladSerwera, uruchomSerwer, type Serwer } from './serwer.ts';
@@ -72,6 +72,8 @@ async function otworz({ pliki, linki }: DoOtwarcia): Promise<void> {
   }
 }
 
+const zapytajONowsza = async (nowsza: string, obecna: string): Promise<boolean> => (await zapytaj(okno, { type: 'question', message: `Jest nowsza wersja Strzemienia: ${nowsza}. Pobrać ją?`, detail: `Masz wersję ${obecna}. Nowsza założy się, gdy zamkniesz program. Projekty zostaną.`, buttons: ['Pobierz', 'Nie teraz'], defaultId: 0, cancelId: 1, noLink: true })) === 0;
+
 const powiedz = (message: string, detail?: string, type: 'warning' | 'info' = 'warning'): void => void zapytaj(okno, { type, message, ...(detail ? { detail } : {}) });
 
 function pokaz(): void {
@@ -125,7 +127,7 @@ async function start(): Promise<void> {
   await Promise.race([narysowane.then(() => zapiszKrok('okno narysowane')), odczekaj(NAJDLUZEJ_BEZ_OKNA_MS)]);
   pokaz();
   if (pierwszyRaz) await zaproponujPrzeniesienie(dawneBazy(homedir()));
-  void sprawdzAktualizacje().catch(() => {});
+  void sprawdzAktualizacje({ czyPobrac: zapytajONowsza, nieUdaloSie: () => powiedz('Nie udało się pobrać nowszej wersji.', 'Zostaje ta, którą masz. Przy następnym uruchomieniu program zapyta jeszcze raz.') }).catch(() => {});
 }
 
 // ---------------------------------------------------------------- serwer

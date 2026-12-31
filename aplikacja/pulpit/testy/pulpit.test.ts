@@ -10,6 +10,8 @@ import { odczytajPolaczenie, zapiszPolaczenie } from '../src/plik-polaczenia.ts'
 import { NAJMNIEJSZE, odczytajStan, ustawOkno, zapiszStan } from '../src/stan-okna.ts';
 import { TELEFON } from '../../web/src/stan/widok.ts';
 import { mozeSkonczycOdRazu } from '../src/koniec.ts';
+import { mozeSieAktualizowac } from '../src/kto-sie-aktualizuje.ts';
+import { dlaczegoOdrzucic } from '../src/podpis-windows.ts';
 import { linkZTekstu, wczytajPlik, zArgumentow } from '../src/z-systemu.ts';
 import { gdyPlikSieZwolni } from '../src/zajety-plik.ts';
 
@@ -163,5 +165,31 @@ describe('koniec programu', () => {
     expect(mozeSkonczycOdRazu({ ...zwykly, wszystkoWBazie: false })).toBe(false);
     expect(mozeSkonczycOdRazu({ ...zwykly, programWystartowal: false })).toBe(false);
     expect(mozeSkonczycOdRazu({ ...zwykly, system: 'win32' })).toBe(false);
+  });
+});
+
+const sprawdz = (stan: string, wydawca: string) => dlaczegoOdrzucic(['Jan Przykładowy'], 'nowsza.exe', () => Promise.resolve({ stan, wydawca }));
+
+describe('aktualizacje', () => {
+  const PODPISANA = 'provider: generic\nurl: https://example.com\npublisherName:\n  - Jan Przykładowy\n';
+  const instalacja = { system: 'win32', przenosna: false, zeSklepu: false, ustawieniaAktualizacji: PODPISANA } as const;
+
+  it('szuka ich tylko program, którego podpis ktoś potem sprawdzi', () => {
+    expect(mozeSieAktualizowac(instalacja)).toBe(true);
+    expect(mozeSieAktualizowac({ ...instalacja, ustawieniaAktualizacji: 'provider: generic\nurl: https://example.com\n' })).toBe(false);
+    expect(mozeSieAktualizowac({ ...instalacja, system: 'linux' })).toBe(false);
+  });
+
+  it('wersja przenośna i ta ze Sklepu nie zakładają obok drugiego programu', () => {
+    expect(mozeSieAktualizowac({ ...instalacja, przenosna: true })).toBe(false);
+    expect(mozeSieAktualizowac({ ...instalacja, zeSklepu: true })).toBe(false);
+  });
+
+  it('przyjmuje tylko ważny podpis naszego wydawcy, a gdy nie da się go sprawdzić, odrzuca plik', async () => {
+    expect(await sprawdz('Valid', 'Jan Przykładowy')).toBeNull();
+    expect(await sprawdz('Valid', 'Ktoś inny')).toContain('Ktoś inny');
+    expect(await sprawdz('NotSigned', '')).toContain('NotSigned');
+    expect(await sprawdz('HashMismatch', 'Jan Przykładowy')).toContain('HashMismatch');
+    expect(await dlaczegoOdrzucic(['Jan Przykładowy'], 'nowsza.exe', () => Promise.reject(new Error('PowerShell zablokowany')))).not.toBeNull();
   });
 });
