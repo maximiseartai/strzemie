@@ -107,7 +107,7 @@ describe('[S] Olsztyn: zbrojenie tej samej stopy', () => {
 describe('[W] Wrocław: stopa 2,3 × 2,3 m pod słupem hali', () => {
   const zeSlupa = (V: number, H: number, M: number, id: string) => obliczeniowe(sily(V, { HL: H, HB: H, ML: M, MB: M }), 1, id);
   const d = stopa({
-    L: 2.3, B: 2.3, h: 0.65, slup: kwadrat(450), glebokosc: 1.1, zasypka: 18.5, naziom: 6, grunt: { rodzaj: 'parametry', ciezar: 18.5, fi: 32, c: 0 },
+    L: 2.3, B: 2.3, h: 0.65, slup: kwadrat(450), glebokosc: 1.1, zasypka: 18.5, naziom: 6, naziomZObuStron: true, grunt: { rodzaj: 'parametry', ciezar: 18.5, fi: 32, c: 0 },
     zestawy: [zeSlupa(3683, 21.16, 33.54, 'I'), zeSlupa(4463, 3.48, 12.6, 'II')], zbrojenie: { L: { liczba: 23, srednica: 16 }, B: { liczba: 23, srednica: 16 } },
     // Źródło nie powiększa ciężaru stopy.
     inne: { stal: stalGatunku('34GS'), parametry: { ...PARAMETRY_PL, gammaGsup: 1 } },

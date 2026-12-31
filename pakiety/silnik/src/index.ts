@@ -1,97 +1,178 @@
 export * from './schemat.ts';
+
 export {
   oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, niosace, przegubNadPodpora, rodzajPodpory, rodzajPrzegubu, sztywnosc, trzyma, zamocowana,
   type IdRodzajuPodpory, type IdRodzajuPrzegubu, type RodzajPodpory, type RodzajPrzegubu,
 } from './podpory.ts';
+
 export type * from './wyniki.ts';
+
 export * from './materialy.ts';
+
 export * from './model.ts';
+
 export * from './przekroj/geometria.ts';
+
 export * from './przekroj/prety.ts';
+
 export { kawalkiPreta, type KawalekPreta, type Zakonczenie } from './przekroj/kawalki.ts';
+
 export * from './przekroj/rury.ts';
+
 export { silyWMiejscu, stacjaPrzy, type Miejsce } from './przekroj/w-miejscu.ts';
+
 export * from './przekroj/rdzen.ts';
+
 export { charakterystyki, sladPrzekroju, type Charakterystyki } from './przekroj/charakterystyki.ts';
+
 export {
   konturyKlocka, ramkaCalosci, ramkaKlocka, srodekWielokata, wymiaryKlocka, zKlocek, zKsztaltKlocka, zlozKlocki, zPrzekrojZKlockow,
   type Klocek, type KsztaltKlocka, type PrzekrojZKlockow, type RodzajKlocka, type Wklad, type Zlozony,
 } from './przekroj/klocki.ts';
+
 export { ulozPunkt, type Kontur, type Krawedz, type Ramka, type XY } from './przekroj/kontur.ts';
+
 export { obrysObszaru, obszarKlockow, type Obszar } from './przekroj/pasma-klockow.ts';
+
 export { jestDwuteownikiem, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
+
 export {
   najwiekszaSigma, poleKlockow, przekrojKlockow, punktyDoSprawdzenia, sigmaKlockow, skrajneSigma, tauPoWysokosci, wMaterial, wypadkoweTau, znajdzWymiar,
   type PrzekrojKlockow, type PunktWykresu, type SilyKlockow, type StanKlocka,
 } from './przekroj/naprezenia-klockow.ts';
+
 export { krokiRdzenia, osieGlowne, sladKlockow, type KrokRdzenia, type OsieGlowne } from './przekroj/klocki-kroki.ts';
+
 export { krokiPunktuKlockow } from './przekroj/punkt-klockow-kroki.ts';
+
 export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klockow.ts';
+
 export { krokiWyboczenia, naprezenieKrytyczne, smukloscGraniczna, wyboczenieKlockow, type PretSciskany, type Wyboczenie } from './przekroj/wyboczenie-klockow.ts';
+
 export { naprezenieHubera, naprezenieTreski, odksztalcenia, type Odksztalcenia } from './przekroj/wytezenie.ts';
+
 export { strefaSciskana, strefaWStacji, type StrefaSciskana } from './przekroj/strefa-sciskana.ts';
+
 export { obrotBelki, podporaWBok, podporyWzdluz, przestrzenBelki, skladowe, trzymanaZBoku, trzymaWBok, type Przestrzen, type Skladowe } from './przekroj/kierunek.ts';
+
 export * from './domyslne.ts';
+
 export * from './statyka/belka.ts';
+
 export * from './statyka/kombinacje.ts';
+
 export * from './dane/oddzialywania.ts';
+
 export * from './dane/przyklady.ts';
+
 export * from './analizuj.ts';
+
 export * from './porownanie.ts';
+
 export { nowaPodpora, ukladStatyczny, zmienUklad, type UkladStatyczny, type UkladZmienny, type ZmianaUkladu } from './statyka/niezmiennosc.ts';
+
 export { sztywnoscPodciagu, sztywnoscSlupa, type DwieSztywnosci, type Podciag, type Slup } from './statyka/sztywnosc-podpory.ts';
+
 export type { BladStatyki } from './statyka/uklad.ts';
+
 export {
   liniaWplywu, najgorszeUstawienie, podSilaJednostkowa, rzedna, wynikZLinii,
   type LiniaWplywu, type OdcinekLinii, type PodSila, type Ustawienie, type WielkoscWplywu,
 } from './statyka/linie-wplywu.ts';
+
 export { silyWPrzedzialach, wspolczynniki, wzorPrzedzialu, type Przedzial } from './statyka/sily-w-przedzialach.ts';
+
 export { ukladPrzesel, type PrzesloWUkladzie } from './statyka/uklad-przesel.ts';
+
 export { type StrefaPodpory } from './statyka/moment-podporowy.ts';
-export { doOsi, rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
+
+export { zasiegPodwieszenia_m } from './sgn/podwieszenie.ts';
+
+export { oparcieWModelu, oparcieWPlycie, oparcieWProjekcie, type Oparcie } from './oparcie.ts';
+
+export { rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
+
 export { ukladKrokami, type UkladKrokami } from './statyka/reakcje-krokami.ts';
+
 export type { Sklad } from './sgn/wspolne.ts';
+
 export { bezWymiarowania, miejscaWymiarowania, wymiarujZginanie, type DanaWymiarowania, type MiejsceWymiarowania, type Podejscie, type Wymiarowanie } from './sgn/wymiarowanie.ts';
+
 export {
   bezProjektuStrzemion, zaprojektujStrzemiona, type MiejsceScinania, type ProjektStrzemion, type StanStrzemion, type WymiarowanieScinania,
 } from './sgn/wymiarowanie-scinania.ts';
+
 export {
   bezWymiarowWstepnych, momentDoWymiarow, propozycjeWymiarow, PROPORCJA, RO_EKONOMICZNE, wymiaryWstepne, type WymiaryWstepne,
 } from './sgn/wymiary-wstepne.ts';
+
 export { rozrysujPrety, type KoniecGrupy, type PoziomNosnosci, type Rozrysowanie } from './sgn/rozrysowanie.ts';
+
 export { zapasBelki } from './zapas.ts';
+
 export { wspolczynnikiMaterialow } from './sgn/sytuacje.ts';
+
 export { dwieDrogi, sredniceZTablicy, type DrogaUproszczona, type DwieDrogi } from './sgu/dwie-drogi.ts';
+
 export { sciankiNaBelce, type Scianki } from './sgu/scianki.ts';
+
 export { CZASY, ugiecieWCzasie, type CzescWCzasie, type OpcjeCzasu, type UgiecieWCzasie } from './sgu/w-czasie.ts';
+
 export * from './pozar/index.ts';
+
 export { KLASY_TABLIC, type KlasaTablicy } from './pozar/tablice.ts';
+
 export { odlegloscOsiPlyty, odlegloscOsiSlupa, ogienPlyty, ogienSlupa, TABLICA_5_2A, TABLICA_5_8 } from './pozar/plyty-i-slupy.ts';
+
 export { otulinaBelki, otulinaPlyty, otulinaSlupa, type SkladnikiOtuliny } from './otulina.ts';
+
 export * from './strop/index.ts';
+
 export { naprezeniaStyczne, type SilyPrzekroju } from './sgu/naprezenia-styczne.ts';
+
 export { naprezeniaGlowne, poleNiezarysowane, poleWMiejscu, type NaprezeniaGlowne, type SilyPunktu, type StanPunktu } from './sgu/naprezenia-glowne.ts';
+
 export { fazyPrzekroju, type Faza, type Fazy } from './sgu/fazy.ts';
+
 export { prawoStanu } from './sgu/pola.ts';
+
 export type { PrawoMaterialu } from './sgu/odpowiedz.ts';
+
 export { skrecanieSprezyste, type SkrecanieSprezyste } from './przekroj/skrecanie-sprezyste.ts';
+
 export { nosnoscProby, proba, probaModelu, type WynikNosnosci, type WynikProby } from './nieliniowa/proba.ts';
+
 export { krzywaMK } from './nieliniowa/krzywa-mk.ts';
+
 export * from './zniszczenie/index.ts';
+
 export {
   ileUniesie, ileUniesieIstniejaca, type Niewiadoma, type OdpowiedzIstniejacej, type OdpowiedzObciazenia,
   type Pochodzenie, type Pytanie, type Uniesie,
 } from './dopuszczalne.ts';
+
 export { dobierzZbrojenie, type Dobor, type Propozycja, type Zmiana } from './dobor/index.ts';
+
 export type { Element } from './dobor/elementy.ts';
+
 export { miejscaStrzemion, rozstawione, type MiejscaStrzemion } from './strzemiona.ts';
+
 export { wykazStali, type Pozycja, type Wykaz } from './wykaz/pozycje.ts';
+
 export { punktyKsztaltu, type Ksztalt } from './wykaz/ksztalt.ts';
+
 export { odLewejNaPrzekroju, rysunekDxf } from './wykaz/rysunek.ts';
+
 export * from './roznica/index.ts';
+
 export * from './import/index.ts';
+
 export * from './slup/index.ts';
+
 export * from './plyta/index.ts';
+
 export * from './stopa/index.ts';
 
 export * from './tensor/index.ts';
+
+export { czegoNieSprawdza, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';

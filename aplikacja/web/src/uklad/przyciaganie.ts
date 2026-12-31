@@ -1,6 +1,6 @@
 /** Gdzie trafi koniec pręta. Zawsze w tej kolejności: węzeł, oś, skrzyżowanie, pręt, linia innego węzła, siatka. */
 import type { Uklad } from '@strzemie/uklady';
-import { glebia, naPlaszczyznie, naWprost, rzut, zUkosa, type Kamera, type Px } from './kamera.ts';
+import { glebia, naPlaszczyznie, naWprost, rzut, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
 import { konce, linie, miedzy, odleglosc, OSIE, skrzyzowania, type Os, type Punkt, type Skrzyzowanie } from './model.ts';
 import type { Cel } from './stan.ts';
 

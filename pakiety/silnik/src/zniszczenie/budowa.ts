@@ -1,5 +1,6 @@
 /** Z modelu i wyniku próby robi układ sztywnych części, złączy, podpór i obciążeń. SI: N, m, kg. */
 import { zaokraglijX, type Model } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { oparta, sztywnosc, trzyma, zamocowana } from '../podpory.ts';
 import type { Proba } from '../wyniki.ts';
 import { utworzCialo, rozlozObciazenia, obciazeniaGraniczne, type Brzeg, type Cialo } from './czesci.ts';
@@ -150,7 +151,7 @@ export function zbudujUklad(model: Model, proba: Proba, opcje: OpcjeRuchu, los: 
     const k = sztywnosc(p.wiezy.pion) * 1000;
     const obrot = ciala.reduce((m, c) => (x >= c.odX - 1e-6 && x <= c.doX + 1e-6 ? Math.max(m, Math.abs(c.start.obrot)) : m), 0);
     return {
-      id: p.id, x, polowa: Math.max(p.szerokosc * MM / 2, 0.06 * h), kotwiona: R < -1, przesuwna, przechyl: obrot + PRZECHYL, R, sprezyna: Number.isFinite(k) ? { k, start: R / k } : null,
+      id: p.id, x, polowa: Math.max(oparcieWModelu(model, p).doOsiTeoretycznej_m, 0.06 * h), kotwiona: R < -1, przesuwna, przechyl: obrot + PRZECHYL, R, sprezyna: Number.isFinite(k) ? { k, start: R / k } : null,
     };
   });
 

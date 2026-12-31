@@ -2,7 +2,9 @@ import { PerspectiveCamera, Ray, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { analizuj, KSZTALTY, nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, przekrojW, zbudujModel, type Model, type PolaStanu, type Projekt, projektStartowy } from '@strzemie/silnik';
 import { geometriaBetonu } from '../src/scena/geometrie.ts';
-import { katyWidoku, krzywa, obiektZBelki, RuchKamery, ustawKamere } from '../src/scena/kadr.ts';
+import { krzywa } from '../src/kamera/krzywa.ts';
+import { RuchKamery } from '../src/kamera/prawo.ts';
+import { katyWidoku, obiektZBelki, ustawKamere } from '../src/scena/kadr.ts';
 import { naPasku, skalaBetonu, skalaUgiecia } from '../src/scena/mapy.ts';
 import { rozstawWyposazenie } from '../src/scena/obciazenia.ts';
 import { napisPodpory, stanPreta } from '../src/scena/opis.ts';
@@ -230,10 +232,11 @@ describe('pola', () => {
 
 /** Kamera w widoku po otwarciu belki. */
 function poOtwarciu(model: Model, szer: number, wys: number): PerspectiveCamera {
-  const ruch = new RuchKamery(obiektZBelki(model), { szer, wys, lewo: 0, prawo: 0, dol: 0, pasek: false, podpisy: true });
+  const obiekt = obiektZBelki(model);
+  const ruch = new RuchKamery(obiekt, { szer, wys, lewo: 0, prawo: 0, dol: 0, pasek: false, podpisy: true });
   ruch.pokaz(katyWidoku('start', model, ruch.okno, false, false), true);
   const kamera = new PerspectiveCamera();
-  ustawKamere(kamera, ruch.ujecie(), ruch.obiekt, ruch.okno);
+  ustawKamere(kamera, ruch.ujecie(), obiekt, ruch.okno);
   return kamera;
 }
 

@@ -24,11 +24,13 @@ interface DaneStopy {
     stopnie: { L; B; h }[];                  // od spodu. Jeden = stopa płaska
     slup: { ksztalt: 'prostokat'; L; B } | { ksztalt: 'kolo'; srednica };
     przesuniecie: { L; B };                  // słupa od środka podstawy, mimośród zamierzony
-    glebokosc; zasypka; naziom?; poziomSil?; // poziomSil = ramię siły poziomej, brak = wierzch stopy
+    glebokosc; zasypka; poziomSil?;          // poziomSil = ramię siły poziomej, brak = wierzch stopy
+    naziom?; naziomZObuStron?; naziomZmienny?;  // posadzka: stała, czy leży na stałe z obu stron, zmienna
+    przemarzanie?: { glebokosc: 0.8 | 1 | 1.2 | 1.4; miejscowosc? };
     zbrojenie: { otulina; wprostNaGruncie?; dolem: 'L' | 'B'; L: { liczba; srednica }; B: { liczba; srednica }; zagiecie? };
   };
   grunt: { rodzaj: 'opor'; q; wartosc: 'obliczeniowy' | 'dopuszczalny'; tarcie? }
-       | { rodzaj: 'parametry'; ciezar; ciezarPod?; fi; c; cu?; tarcie?; woda? };
+       | { rodzaj: 'parametry'; ciezar; ciezarPod?; fi; c; cu?; tarcie?; woda?; slabsza?: { strop; ciezar; fi; c; cu? } };
   zestawy: ZestawSilStopy[];
   beton; stal; ciezar; kruszywo; parametry; wspolczynniki; opcje;
 }
@@ -41,6 +43,8 @@ interface ZestawSilStopy {
 
 - **Znaki.** Dodatnie H i M dociskają krawędź po dodatniej stronie, więc M i H·h się dodają. `silyZReakcji(reakcjaWezla(...))` zamienia reakcję układu: L leży wzdłuż x, B wzdłuż z.
 - **Zestaw** to siły, które występują naraz, jak w słupie. Największe V i największe M z różnych układów to dwa zestawy. Każdy liczy się z większym i mniejszym współczynnikiem przy stałych, ze zmiennymi i bez nich.
+- **Posadzka** zawsze waży na stopie. Opór gruntu podnosi tylko ta, która leży na stałe z obu stron. Zmienna oporu nie podnosi i nie trzyma stopy przed przesuwem ani obrotem. W starym zapisie brak pola znaczy „nie wiadomo”, więc opór wychodzi mniejszy niż dawniej, a uwaga podaje obie liczby.
+- **Słabsza warstwa** ma strop liczony od terenu. Woda i ciężar gruntu nad nią są te same co dla stopy.
 - **Ława** to pasek ściany o długości 1 m: `L = 1`, słup `L = 1000`. Ten sam kod, bez przebicia i bez kierunku L, a B′/L′ jest w niej zerem.
 
 ## Kontrakt dla ekranu
@@ -95,11 +99,17 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | --- | --- | --- |
 | Odrywanie | σ = max(0, płaszczyzna), trzy równania równowagi | mechanika, sprawdzone rachunkiem |
 | Pole efektywne, nośność z odpływem i bez | EC7, zał. D.3 i D.4 | wzory zgodne w pięciu źródłach |
-| Podejście 2*, γ_R;v = 1,4, γ_G = 1,35, γ_Q = 1,5 | zał. krajowy Ap2:2010, NA.2.6 | **z drugiej ręki:** [Olsztyn][o], [InterSoft][a], [SGGW][sg]. Tekstu Ap2 nie otworzyłem, sklep PKN ma przerwę do 3.01.2027 |
-| Przesuw, γ_R;h = 1,1 | jak wyżej | z drugiej ręki: [Olsztyn][o], [InterSoft][a], [SGGW][sg] |
+| γ_G = 1,35 i γ_Q = 1,5 | EC7, tabl. A.3, zestaw A1 | norma |
+| γ_R;v = 1,4 i γ_R;h = 1,1 | EC7, tabl. A.5, zestaw R2 | norma |
+| Podejście 2* | zał. krajowy Ap2:2010, NA.2.6 | **z drugiej ręki:** cytat w materiałach uczelni, [Olsztyn][o], [InterSoft][a], [SGGW][sg]. Tekstu Ap2 nie otworzyłem, sklep PKN ma przerwę do 3.01.2027 |
+| Słabsza warstwa: trzeba sprawdzić | EC7, 6.5.2.2(5) | norma. Nie mówi, jak daleko rozchodzi się nacisk |
+| Fundament zastępczy: b = h/4, a głębiej niż bok h/3, w gruncie sypkim h/3 i 2h/3 | metoda z PN-81/B-03020 | z materiałów uczelni. Opór liczy ta sama funkcja co pod stopą |
+| Posadzka w oporze tylko stała | EC7, zał. D.2, q′ | norma liczy q′ jako nacisk nadkładu, a warunek „na stałe i z obu stron” to własny wniosek |
+| Strefy przemarzania 0,8 do 1,4 m | PN-81/B-03020, rys. 1 | odczytane z mapy dla 51 miast. Na granicy stref program bierze głębszą, to reguła własna |
 | Obrót 1,1 / 0,9 / 1,5 | EQU, zał. A | z drugiej ręki: [InterSoft][a] |
 | Mimośród od wszystkich obciążeń do 1/3 | EC7, 6.5.4 | norma nie zabrania dalej, tylko każe uważać. Warunek dla dwóch kierunków naraz, √(u² + w²) ≤ 1/3, to praktyka niemiecka, **niepotwierdzona** |
 | Rdzeń od samych stałych | zasada z [Olsztyna][o] | nie z normy, można wyłączyć |
+| Rdzeń od stałych i zmiennych | zasada z zajęć | nie z normy, ostrzejsza niż 1/3, można włączyć |
 | Wspornik 0,15 za licem, z = 0,9d | EC2, 9.8.2.2(3) | [Olsztyn][s], [Wrocław][w], [JRC][j] |
 | Zakotwienie od h/2 | EC2, 9.8.2.2(5) | [JRC][j] |
 | Pręty przy ścinaniu | EC2, 6.2.2(1), rys. 6.3 | liczą się tylko te, które sięgają l_bd + d za przekrój, razem z zagięciem. Ta sama funkcja co w belce |
@@ -123,12 +133,13 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 
 ## Co sprawdzono
 
-`weryfikacja/stopa.py` losuje 300 stóp (99 z odrywaniem, 493 obwody ucięte krawędzią) i liczy je osobnym kodem: równowaga na 20 000 pasków i na siatce 500 × 500, obwody z shapely, najgorszy obwód przeglądem.
+`weryfikacja/stopa.py` losuje 300 stóp (96 z odrywaniem, 493 obwody ucięte krawędzią) i liczy je osobnym kodem: równowaga na 20 000 pasków i na siatce 500 × 500, obwody z shapely, najgorszy obwód przeglądem.
 
 | Wielkość | Porównań | Największa odchyłka | Tolerancja |
 | --- | ---: | ---: | ---: |
 | naprężenia w narożach | 1200 | 0,000001% | 0,1% |
 | nośność gruntu z odpływem i bez | 600 | 0,000001% | 0,0001% |
+| nośność słabszej warstwy z odpływem i bez | 400 | 0,000002% | 0,0001% |
 | moment wspornika prostokątnego | 600 | 0,001% | 0,2% |
 | moment wspornika trapezowego | 600 | 0,19% | 1% |
 | ścinanie, przegląd wszystkich przekrojów, co czwarta stopa z zagiętymi prętami | 289 | 0,001% | 0,3% |
@@ -166,13 +177,21 @@ Dziesięć źródeł w `stopa-zrodla.test.ts`.
 
 To dobry przykład do galerii: gotowe rozwiązanie z czterema miejscami do znalezienia.
 
+## Czego program nie sprawdza
+
+Lista jest daną, a nie zdaniem w tekście. `pakiety/silnik/src/zakres.ts` ma ją dla każdego rodzaju elementu, a `stopa/zakres.ts` dla każdego sprawdzenia stopy: `{ id; dopelniacz; tresc; punkt? }`. Wynik niesie je w `wynik.nieObejmuje` i `sprawdzenie.nieObejmuje`, a zdanie pod odpowiedzią składa `czegoNieSprawdza`. Nowy rodzaj elementu albo nowe sprawdzenie bez listy nie przejdzie przez typy.
+
+Każda uwaga silnika musi stanąć w rozdziale kroków. Pilnuje tego `stopa-zakres.test.ts` na losowych stopach.
+
 ## Czego nie ma
 
-- Osiadania, obrotu od osiadania i słabszej warstwy pod spodem. Olsztyn liczy wszystkie trzy.
+- Osiadania i obrotu od osiadania. Olsztyn liczy oba.
+- Wody pod ciśnieniem w głębszej warstwie. Program mówi, że jej nie uwzględnia.
+- Więcej niż jednej słabszej warstwy i jej rysunku pod stopą.
 - Zbrojenia na przebicie, górnych prętów, stopy kielichowej, trapezowej i betonowej bez zbrojenia.
 - Docisku słupa do stopy (6.7), prętów startowych i ich zakładu.
 - Rozdziału prętów na pasma środkowe i skrajne, o który pytają Olsztyn i Wrocław.
-- Zarysowania, sprawdzenia przemarzania według strefy i rysunku zbrojenia.
+- Zarysowania i rysunku zbrojenia.
 - Koło zamienia się przy zginaniu na kwadrat o tym samym polu.
 
 [o]: http://pracownicy.uwm.edu.pl/i.dyka/fundament_pliki/stopa-2015.pdf

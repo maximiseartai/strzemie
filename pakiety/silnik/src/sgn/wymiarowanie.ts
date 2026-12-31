@@ -5,7 +5,7 @@
  * Program sprawdza belkę metodą ogólną (`zginanie.ts`), która liczy też pręty ściskane i dokładny wykres naprężeń. Ta droga jest osobna
  * i niczego w wynikach nie zmienia.
  */
-import { pracujacy, type Model } from '../model.ts';
+import { pracujacy, zaokraglijX, type Model } from '../model.ts';
 import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import { calaSzerokosc } from '../przekroj/wspolpraca.ts';
 import { niosace, zamocowana } from '../podpory.ts';
@@ -99,11 +99,11 @@ export function miejscaWymiarowania({ projekt: { belka }, strefyPodpor }: Model)
   const podpory = [...belka.podpory].sort((a, b) => a.x - b.x).filter((p) => niosace([p]).length > 0 || zamocowana(p));
   const nad = (p: (typeof podpory)[number]): MiejsceWymiarowania => {
     const s = strefyPodpor.find((q) => q.id === p.id);
-    return { nazwa: `Podpora ${p.id}`, rodzaj: 'podpora', strona: 'gora', od: s?.od ?? p.x, do: s?.do ?? p.x };
+    return { nazwa: `Podpora ${p.id}`, rodzaj: 'podpora', strona: 'gora', od: s?.od ?? zaokraglijX(p.x), do: s?.do ?? zaokraglijX(p.x) };
   };
   return podpory.flatMap((p, i): MiejsceWymiarowania[] => {
     const nastepna = podpory[i + 1];
-    return [nad(p), ...(nastepna ? [{ nazwa: `Przęsło ${i + 1}`, rodzaj: 'przeslo', strona: 'dol', od: p.x, do: nastepna.x } as const] : [])];
+    return [nad(p), ...(nastepna ? [{ nazwa: `Przęsło ${i + 1}`, rodzaj: 'przeslo', strona: 'dol', od: zaokraglijX(p.x), do: zaokraglijX(nastepna.x) } as const] : [])];
   });
 }
 

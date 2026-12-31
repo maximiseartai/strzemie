@@ -26,6 +26,18 @@ const polityka: Plugin = {
   transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: POLITYKA }, injectTo: 'head-prepend' }],
 };
 
+const jedenArkuszStylow: Plugin = {
+  name: 'strzemie-jeden-arkusz-stylow',
+  apply: 'build',
+  writeBundle(_, pliki) {
+    const arkusze = Object.keys(pliki).filter((p) => p.endsWith('.css'));
+
+    if (arkusze.length !== 1) {
+      this.error(`Strona ma ${arkusze.length} arkuszy stylów, a ma mieć jeden. Widok z osobnym arkuszem rysuje się przez chwilę bez stylów i stuknięcie trafia obok: ${arkusze.join(', ')}`);
+    }
+  },
+};
+
 /** Wpisuje do `sw.js` listę zbudowanych plików. Nowa treść któregokolwiek z nich to nowa wersja i nowe pobranie. */
 const bezSieci: Plugin = {
   name: 'strzemie-bez-sieci',
@@ -46,9 +58,9 @@ export default defineConfig(({ mode }) => {
   const strona = mode === 'strona';
   return {
     base: './',
-    plugins: [react(), polityka, ...(strona ? [bezSieci] : [])],
+    plugins: [react(), polityka, jedenArkuszStylow, ...(strona ? [bezSieci] : [])],
     server: { port: 5310, strictPort: true, proxy: { '/api': 'http://127.0.0.1:4310' } },
     // Mały krój wklejony w CSS pobierałby się zawsze, także ten z literami, których na ekranie nie ma.
-    build: { target: 'es2023', chunkSizeWarningLimit: 1200, assetsInlineLimit: 0, ...(strona ? { outDir: 'dist-strona' } : {}) },
+    build: { target: 'es2023', cssCodeSplit: false, chunkSizeWarningLimit: 1200, assetsInlineLimit: 0, ...(strona ? { outDir: 'dist-strona' } : {}) },
   };
 });

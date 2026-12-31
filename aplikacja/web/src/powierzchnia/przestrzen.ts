@@ -1,9 +1,9 @@
 /** Gdzie na ekranie leży punkt ściany albo płyty. Ściana stoi w płaszczyźnie x, y, a płyta leży: jej y idzie w głąb, a ugięcie w dół. */
 import type { Powierzchnia, Punkt } from '@strzemie/powierzchnie';
-import { iloczyn, naPlaszczyznie, osieKamery, rzut, type Kamera, type Px } from '../uklad/kamera.ts';
+import type { P3 } from '../kamera/prawo.ts';
+import { naPlaszczyznie, osieKamery, rzut, type Kamera, type Px } from '../kamera/rzut.ts';
 import { obszar, type Obszar } from './model.ts';
 
-type P3 = { x: number; y: number; z: number };
 type Praca = Powierzchnia['praca'];
 
 /** @param h odległość od środka grubości, m: ku patrzącemu na ścianę albo w górę nad płytą */
@@ -37,21 +37,3 @@ export function rogiBryly({ praca, grubosc, obrys }: Pick<Powierzchnia, 'praca' 
   const [dol, gora] = praca === 'tarcza' ? [-h, h] : [-h - PODPARCIE, h];
   return [o.x0, o.x1].flatMap((x) => [o.y0, o.y1].flatMap((y) => [dol, gora].map((v) => wSwiat(praca, { x, y }, v))));
 }
-
-export interface Wolne { lewo: number; prawo: number; gora: number; dol: number }
-
-/** Kamera, w której cała bryła mieści się w wolnym miejscu, a wokół niej zostaje miejsce na podpisy o stałym rozmiarze. */
-export function kadruj(p: Pick<Powierzchnia, 'praca' | 'grubosc' | 'obrys'>, strona: Pick<Kamera, 'az' | 'el'>, wolne: Wolne, zapas: Wolne): Kamera {
-  const { prawo, gora } = osieKamery(strona);
-  const rogi = rogiBryly(p);
-  const [u, v] = [rogi.map((q) => iloczyn(q, prawo)), rogi.map((q) => iloczyn(q, gora))];
-  const [u0, u1, v0, v1] = [Math.min(...u), Math.max(...u), Math.min(...v), Math.max(...v)];
-  const [szer, wys] = [wolne.prawo - wolne.lewo - zapas.lewo - zapas.prawo, wolne.dol - wolne.gora - zapas.gora - zapas.dol];
-  const s = Math.min(Math.max(Math.min(szer / Math.max(u1 - u0, 1e-6), wys / Math.max(v1 - v0, 1e-6)), 5), 260);
-  // Środek bryły trafia w środek miejsca, które zostało po odjęciu podpisów.
-  return {
-    ...strona, s, srodek: { x: 0, y: 0, z: 0 },
-    cx: wolne.lewo + zapas.lewo + szer / 2 - (s * (u0 + u1)) / 2, cy: wolne.gora + zapas.gora + wys / 2 + (s * (v0 + v1)) / 2,
-  };
-}
-export const doKamery = ({ az, el }: Kamera): Pick<Kamera, 'az' | 'el'> => ({ az, el });

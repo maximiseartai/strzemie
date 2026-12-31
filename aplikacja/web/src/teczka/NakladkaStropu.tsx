@@ -4,7 +4,7 @@ import { skrajneStyku, ustawGrubosc, type SkrajneStyku, type Sily, type StykDrog
 import { liczba, zJednostka } from '../format.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
-import { rzut as rzutKamery, type Kamera, type Px } from '../uklad/kamera.ts';
+import { rzut as rzutKamery, type Kamera, type Px } from '../kamera/rzut.ts';
 import type { Punkt } from '../uklad/model.ts';
 import { drogaSlowami, type BrylaElementu, type Bryly, type Strumien } from './geometria.ts';
 import { nazwaSztuki, oIle, silaStyku } from './opisy.ts';

@@ -82,7 +82,7 @@ export function modelPlyty(plyta: Plyta): Model {
 }
 
 export function modelSprezysty(plyta: Plyta): Model {
-  const model = zagesc(zbudujModel(projektPlyty(plyta)));
+  const model = zagesc(zbudujModel(projektPlyty(plyta), { osPodpor: 'srodek' }));
   const prety = pretyWPasmie(plyta.zbrojenie.prety, model.prety);
   return {
     ...model, prety,
