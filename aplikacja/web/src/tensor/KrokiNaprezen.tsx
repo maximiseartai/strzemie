@@ -213,6 +213,7 @@ function krokHookea(t: Tensor, s: StanTensora): KrokMetody {
     tytul: s.wpisane === 'naprezenia' ? 'Odkształcenia z prawa Hooke’a' : 'Naprężenia z prawa Hooke’a',
     tresc: (
       <>
+        <p>Materiał jest tu izotropowy, czyli ma te same właściwości w każdym kierunku. Dlatego wystarczą dwie liczby: E i ν.</p>
         {s.wpisane === 'naprezenia' ? doOdksztalcen : doNaprezen}
         <Tabela nazwa="Kąty odkształcenia postaciowego">
           <thead><tr><th scope="col">Kąt</th><th scope="col">2ε, ‰</th></tr></thead>

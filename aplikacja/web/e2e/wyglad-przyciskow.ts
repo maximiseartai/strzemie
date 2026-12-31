@@ -26,6 +26,16 @@ function porownajWygladZDzialaniem(): string[] {
 
       return width > 2 && height > 2 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && !el.closest('.tylko-czytnik, .katex, [inert]');
     },
+    przyciety(el: Element, x: number, y: number): boolean {
+      for (let e = el.parentElement; e; e = e.parentElement) {
+        if (getComputedStyle(e).overflow === 'visible') continue;
+        const { left, right, top, bottom } = e.getBoundingClientRect();
+
+        if (x < left || x > right || y < top || y > bottom) return true;
+      }
+
+      return false;
+    },
     podkreslony: (el: Element): boolean => getComputedStyle(el).textDecorationLine.includes('underline'),
     maTekst: (el: Element): boolean => [...el.childNodes].some((w) => w.nodeType === Node.TEXT_NODE && (w.textContent ?? '').trim() !== ''),
     napis: (el: Element): string => (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 40),
@@ -92,6 +102,40 @@ function porownajWygladZDzialaniem(): string[] {
     const ramy = kawalek.checkVisibility({ visibilityProperty: true }) ? wyglad.obcina(kawalek) : null;
 
     if (ramy && kawalek.getBoundingClientRect().right > ramy.getBoundingClientRect().right + 1) bledy.add(`wzór jest ucięty: ${(kawalek.closest('.katex')?.querySelector('annotation')?.textContent ?? '').slice(0, 60)}`);
+  }
+
+  const [LUZ_WIERSZA, ODSUNIECIE_OD_BRZEGU] = [2, 5];
+
+  for (const wzor of korzen.querySelectorAll('.katex-html')) {
+    const wiersze = [...wzor.querySelectorAll('.base')].map((b) => b.getBoundingClientRect());
+
+    if (wiersze.length === 0) continue;
+
+    const [gora, dol] = [Math.min(...wiersze.map((r) => r.top)), Math.max(...wiersze.map((r) => r.bottom))];
+
+    const wystaje = [...wzor.querySelectorAll('.base *')].find((el) => {
+      const r = el.getBoundingClientRect();
+
+      return r.width > 0 && r.height > 0 && (r.top < gora - LUZ_WIERSZA || r.bottom > dol + LUZ_WIERSZA) && getComputedStyle(el).pointerEvents !== 'none';
+    });
+
+    if (wystaje) bledy.add(`element wzoru wystaje poza wiersz i łapie klik: ${(wzor.textContent ?? '').slice(0, 40)}`);
+  }
+
+  const cosWidac = (el: Element, dokad: Element): boolean => {
+    for (let e: Element | null = el; e && !e.contains(dokad); e = e.parentElement) if (maTlo(getComputedStyle(e)) || ['fixed', 'sticky'].includes(getComputedStyle(e).position)) return true;
+
+    return false;
+  };
+
+  for (const el of klikane) {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+
+    for (const [x, y] of [[(left + right) / 2, (top + bottom) / 2], [(left + right) / 2, top + ODSUNIECIE_OD_BRZEGU], [(left + right) / 2, bottom - ODSUNIECIE_OD_BRZEGU]] as const) {
+      const trafiony = document.elementFromPoint(x, y);
+
+      if (trafiony && !el.contains(trafiony) && !trafiony.contains(el) && !wyglad.przyciety(el, x, y) && !cosWidac(trafiony, el)) bledy.add(`niewidoczna rzecz zasłania przycisk: ${gdzie(trafiony)} nad ${gdzie(el)}`);
+    }
   }
 
   const zakladki = document.querySelector('nav[aria-label="Widok"]');

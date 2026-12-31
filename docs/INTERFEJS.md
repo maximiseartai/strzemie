@@ -615,7 +615,7 @@ Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie
 `Szybki algorytm` (katalog `algorytm/`): pierwsze zdanie mówi, że algorytm szuka, a silnik potwierdza, bo dwa razy wzięto go za coś, co liczy belkę. Potem różnica od silnika w tej belce i w teście, szybkość i kod, a na końcu pierwsza wersja, której program nie używa, z kodem A, B i C. Liczby czyta się z plików w `algorytm/wyniki/`.
 `Stan naprężenia` (katalog `tensor/`): tensor 3 × 3 wpisany wprost, w naprężeniach albo w odkształceniach. Kostkę obraca się ręką, suwakiem albo przyciskiem „Usuń ścinanie”, a strzałki ścinania maleją na oczach i w kierunkach głównych znikają. Punkty 1, 2 i 3 między kołami Mohra to jej ścianki, więc wtedy schodzą na oś σ. „Płaszczyzna” tnie kostkę i rozkłada f na σ i τ. Osie ma jak na wykładach: x₁ do patrzącego, x₂ w prawo, x₃ w górę. Odkształcenia z przemieszczeń i równania równowagi liczą się z wielomianów, które czyta zamknięty rozbiór zapisu, a nie wykonywany kod.
 
-Metoda „Linia ugięcia” prowadzi od EIw″ = −M przez nawiasy Clebscha i warunki do w(x). Reakcje, C, D i załamania w przegubach są niewiadomymi jednego układu, więc belka niewyznaczalna nie potrzebuje tu metody sił. Przełącznik „Znam linię ugięcia” odwraca zadanie: z podanego w(x) liczą się pochodne aż do q.
+Metoda „Linia ugięcia” prowadzi od EIw″ = −M przez nawiasy Clebscha i warunki do w(x). Reakcje, C, D i załamania w przegubach są niewiadomymi jednego układu, więc belka niewyznaczalna nie potrzebuje tu metody sił. Przy belce wyznaczalnej jest jeszcze droga z belki fikcyjnej: figury wykresu M/EI jako siły, zamienione podpory i ten sam silnik, który liczy zwykłe belki. „Znam linię ugięcia” odwraca zadanie: z podanego w(x) liczą się pochodne aż do q. „Znam wykres M” idzie krócej: z punktów wykresu i strzałek paraboli odczytuje V, obciążenie rozłożone i siły w załamaniach. Test stawia to obciążenie na belce i dostaje ten sam wykres.
 
 Przełącznik „Litery” podaje te same kroki jako ułamki razy qL⁴/EI, PL³/EI, ΦL albo α_tΔtL²/h. Układ warunków rozwiązuje się wtedy na ułamkach, a nie na liczbach zmiennoprzecinkowych. Rozpoznawanie ułamka z gotowej liczby odpadło po próbie: pręty w silniku są prawie nierozciągliwe, a mianowniki w zwykłych zadaniach przekraczają 20 000. Długość, którą nazywa się L, wybiera student.
 
@@ -639,9 +639,15 @@ W twierdzeniach o wzajemności stoją obok siebie dwa stany z przyczyną równą
 
 Praca obciążenia stoi pod przemieszczeniem punktu, gdy działają same siły: połowa iloczynu siły i jej przemieszczenia, a obok ta sama liczba z energii w prętach. Kąt skręcenia jest w klockach pod naprężeniami, gdy przekrój jest skręcany, i pyta tylko o długość pręta.
 
+„Co się stanie po latach” stoi przy punkcie z bliska, bo tam są już jego σ i ε. Przełącznik mówi, co się nie zmienia: obciążenie (pełzanie) albo długość (relaksacja). Oba wykresy są obok siebie i liczą się z jednego φ.
+
 „Pytania o przekrój” pod klockami zadaje się po jednym: kiedy oba momenty bezwładności są równe, pod jakim kątem siła zgina tak samo w obu kierunkach, czy siła w danym miejscu skręca pręt i ile wynosi I względem innej osi. Wynik da się od razu wstawić do przekroju albo do naprężeń.
 
 „Skąd wzór” to te same kroki co rachunek: wzór, podstawienie i liczba w każdym wierszu, więc widać, że przekształcenie niczego nie zmienia. Są trzy: σ_kr od smukłości pod wyboczeniem, moment statyczny z całki pod wzorami przekroju i twierdzenie redukcyjne przy przemieszczeniu punktu.
+
+„To samo na literach” w metodzie przemieszczeń i „Prawa strona na literach” w ujęciu macierzowym zapisują współczynniki, momenty i siły poprzeczne na a, b, c, q, P i M z dokładnymi ułamkami. Test podstawia do wzorów inne wymiary i inne siły i porównuje z rachunkiem na liczbach. Układ, w którym jedno obciążenie zależy od dwóch długości, dostaje powód zamiast wzoru.
+
+„Łuk kołowy” ma własne dane, bo nie jest prętami: promień, kąt i siły na wolnym końcu. Moment to zawsze a + b·sin φ + c·cos φ, więc całka po kącie jest dokładna. Podpora na końcu dokłada metodę sił. Test porównuje całkę z łamaną z 40 prętów i z całkowaniem krzywizny.
 
 W liniach wpływu po konstrukcji jedzie siła 1, a pod drogą stoi linia z rzędną w miejscu siły. Plus rysuje się w dół. Układ wyznaczalny idzie drogą z równowagi części bez siły, niewyznaczalny z metody sił i twierdzenia Maxwella, a kratownica przekrojem Rittera w węźle, w którym siła akurat stoi. Na końcu linia liczy wynik od sił z zadania.
 W stateczności rama kołysze się w postaci wyboczenia, a pod nią stoi krzywa: ile razy większe jest wychylenie od tej samej małej siły z boku. Suwak przesuwa obciążenie aż do siły krytycznej. Liczby przy siłach to krotności P, a wynik ma postać P_kr = k·EI, jak na egzaminie. Wzory z funkcjami α′, β′, γ′ i α″ liczą siłę krytyczną osobno od silnika, a gdy nie obejmują konstrukcji, ekran to mówi.

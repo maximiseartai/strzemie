@@ -145,9 +145,9 @@ function kroki(rownanie: RownanieClebscha, wynik: Policzona, xPunktu: number, sz
   ];
 }
 
-export const KrokiUgiecia = memo(function KrokiUgiecia({ rownanie, wynik, x }: { rownanie: RownanieClebscha; wynik: Policzona; x: number }) {
+export const KrokiUgiecia = memo(function KrokiUgiecia({ rownanie, wynik, x, innaDroga }: { rownanie: RownanieClebscha; wynik: Policzona; x: number; innaDroga: readonly KrokMetody[] }) {
   const { sztywnosc } = useSymbole();
   const poprzeczna = usePrzemieszczenia((s) => s.oznaczenia.poprzeczna);
 
-  return <Kroki kroki={kroki(rownanie, wynik, x, sztywnosc, poprzeczna)} />;
+  return <Kroki kroki={[...kroki(rownanie, wynik, x, sztywnosc, poprzeczna), ...innaDroga]} />;
 });

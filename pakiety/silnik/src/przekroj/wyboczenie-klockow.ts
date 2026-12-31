@@ -93,7 +93,7 @@ export function krokiWyboczenia({ A }: Pick<Zlozony, 'A'>, d: PretSciskany, w: W
       wzor: '\\sigma_{kr} = R_e - (R_e - R_H)\\,\\frac{\\lambda}{\\lambda_{gr}}', podstawienie: `${t(Re)} - (${t(Re)} - ${t(RH)}) \\cdot \\frac{${t(lambda)}}{${t(w.lambdaGr)}}`, wynik: w.sigmaKr,
     },
     {
-      symbol: 'F_{kr}', nazwa: 'Siła krytyczna', opis: 'Przy tej sile prosty pręt przestaje być stateczny. 1 kN/cm² to 10 MPa.', ...Z_MECHANIKI, jednostka: 'kN',
+      symbol: 'F_{kr}', nazwa: 'Siła krytyczna', opis: 'Najmniejsza siła osiowa, przy której prosty pręt przestaje być stateczny i może się nagle wygiąć w bok. 1 kN/cm² to 10 MPa.', ...Z_MECHANIKI, jednostka: 'kN',
       wzor: 'F_{kr} = \\sigma_{kr}\\,A', podstawienie: `${t(w.sigmaKr / 10)} \\cdot ${t(a)}`, wynik: w.Fkr,
     },
   ];

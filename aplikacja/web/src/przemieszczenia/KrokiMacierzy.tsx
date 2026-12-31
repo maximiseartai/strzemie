@@ -7,6 +7,7 @@ import {
 import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
+import { krokPrawejStrony } from './KrokNaLiterach.tsx';
 import { krokKontroli } from './KrokKontroli.tsx';
 import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
 import { W4 } from './liczby.ts';
@@ -48,7 +49,7 @@ function oPrzegubach({ elementy, przemieszczenia, rodzaj }: MetodaMacierzowa): s
 
 export const KrokiMacierzy = memo(function KrokiMacierzy({ podstawa, metoda: m }: { podstawa: Podstawa; metoda: MetodaMacierzowa }) {
   const { przyczyny, litery } = podstawa;
-  const { o, element, wybranaKontrola, liczby } = usePrzemieszczenia(useShallow((s) => ({ o: s.oznaczenia, element: s.element, wybranaKontrola: s.kontrola, liczby: s.liczbyMacierzy })));
+  const { o, element, wybranaKontrola, liczby, redukcja } = usePrzemieszczenia(useShallow((s) => ({ o: s.oznaczenia, element: s.element, wybranaKontrola: s.kontrola, liczby: s.liczbyMacierzy, redukcja: s.redukcjaStatyczna })));
   const u = useMemo(() => zredukowany(m, przyczyny), [m, przyczyny]);
   const q = useMemo(() => wszystkiePrzemieszczenia(m, przyczyny, u.q), [m, przyczyny, u]);
   const po = useMemo(() => stanPrzyQ(m, przyczyny, q), [m, przyczyny, q]);
@@ -98,6 +99,7 @@ export const KrokiMacierzy = memo(function KrokiMacierzy({ podstawa, metoda: m }
         </div>
       ),
     },
+    ...(m.rodzaj !== 'kratownica' && przyczyny.every((p) => p === 'sily') ? [krokPrawejStrony(m, podstawa.uklad, { redukcja }, litery)] : []),
     { id: 'silyElementow', tytul: 'Siły na końcach elementów', tresc: <SilyElementow {...w} e={e} q={q} o={o} po={po} /> },
     { id: 'reakcje', tytul: 'Reakcje i kontrola statyczna', tresc: <ReakcjePodpor {...w} q={q} /> },
     krokKontroli(podstawa, kontrole, wybranaKontrola, 'Znane przemieszczenie podpory policzone z sił, na układzie statycznie wyznaczalnym.'),
