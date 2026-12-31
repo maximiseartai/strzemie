@@ -65,6 +65,7 @@ describe('wyrok z rund', () => {
     [12, 0],
     [16, 1],
     [40, 8],
+    [100, 32],
   ])('przy %i rundach wolno mieć %i wyjątków', (rund, wyjatkow) => {
     expect(dozwoloneWyjatki(rund)).toBe(wyjatkow);
   });
@@ -73,8 +74,12 @@ describe('wyrok z rund', () => {
     expect(wyroki(0, 0.06)).toEqual(new Map([['w normie', 2000]]));
   });
 
+  it('ta sama wersja przechodzi zawsze także na bardzo zajętym komputerze, gdy odstaje co dziesiąta runda', () => {
+    expect(wyroki(0, 0.08)).toEqual(new Map([['w normie', 2000]]));
+  });
+
   it('spowolnienie o 20% wychodzi zawsze', () => {
-    expect(wyroki(0.2, 0.04)).toEqual(new Map([['wolniejszy', 2000]]));
+    expect(wyroki(0.2, 0.06)).toEqual(new Map([['wolniejszy', 2000]]));
   });
 
   it('gdy szum jest większy od różnicy, wynikiem jest szum, a nie zgoda', () => {
