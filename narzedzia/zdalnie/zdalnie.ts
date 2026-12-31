@@ -48,7 +48,7 @@ async function poczekaj(sha: string): Promise<{ readonly id: number; readonly ht
 
 function cosPrywatnego(sha: string): string[] {
   const { stdout } = spawnSync('git', ['config', 'strzemie.prywatne'], { cwd: KORZEN, encoding: 'utf8' });
-  const wzor = new RegExp(['/Users/', stdout.trim()].filter(Boolean).join('|'), 'u');
+  const wzor = new RegExp([String.raw`/Users/\w`, stdout.trim()].filter(Boolean).join('|'), 'u');
 
   return git(KORZEN, ['diff', `origin/main...${sha}`]).split('\n').filter((wiersz) => wiersz.startsWith('+') && wzor.test(wiersz));
 }
