@@ -13,6 +13,8 @@ import { sekcjeRamy } from '../src/opis/rama/Rama.tsx';
 import { opisRamy } from '../src/opis/rama/tresc.ts';
 import { kartkaStropu } from '../src/opis/strop.tsx';
 import { opisStropu } from '../src/opis/tresc.ts';
+import { WykresyNaPapierze } from '../src/uklad/WykresyNaPapierze.tsx';
+import { widziany, wynikRamy, jestObliczona } from '../src/uklad/wynik.ts';
 import { zeStopaRamy } from '../src/stopa/model.ts';
 import { drzewoHtml } from './html-do-drzewa.ts';
 
@@ -61,4 +63,25 @@ describe('rysunki z całego opisu', () => {
       expect(p).not.toMatch(/kNm|\.\s|\s{2}|[\\/:*?"<>|]/);
     }
   });
+});
+
+describe('wykres ramy z ekranu', () => {
+  const u = zbudujZaczatek('projekt');
+  const [schemat] = u.przypadki;
+
+  const zapisane = (co: 'razem' | { schemat: string }): (readonly [string, string | null])[] => {
+    const w = widziany(u, wynikRamy(u), co, null);
+
+    if (!jestObliczona(w)) throw new Error('Rama się nie policzyła.');
+
+    return znajdzRysunki(drzewoHtml(renderToStaticMarkup(createElement(WykresyNaPapierze, { u, w, co }))), 'Rama').map((r) => [pelnaNazwa(r), r.naglowek] as const);
+  };
+
+  it('ma w nazwie schemat, który widać, a jednostkę w tytule', () => {
+    expect(zapisane({ schemat: schemat!.id })).toEqual([
+      [`Rama, moment zginający, ${schemat!.nazwa}`, `Moment zginający, kNm, ${schemat!.nazwa}`], [`Rama, siła poprzeczna, ${schemat!.nazwa}`, `Siła poprzeczna, kN, ${schemat!.nazwa}`], [`Rama, siła podłużna, ${schemat!.nazwa}`, `Siła podłużna, kN, ${schemat!.nazwa}`],
+    ]);
+  });
+
+  it('wszystko naraz zostaje bez dopisku', () => { expect(zapisane('razem')[0]).toEqual(['Rama, moment zginający', 'Moment zginający, kNm']); });
 });

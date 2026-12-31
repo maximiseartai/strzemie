@@ -37,22 +37,22 @@ function krotko(nazwa: string, pozycja: string): string {
 
 const pozycjaZNaglowka = (h1: Wezel): string => (h1.textContent ?? '').replace(/^Poz\. \d+\. /, '').trim();
 
-export function znajdzRysunki<E extends Wezel>(korzen: E, dokument: string): Znaleziony<E>[] {
-  const wynik: Znaleziony<E>[] = [];
+export function znajdzRysunki<S extends Wezel>(korzen: Wezel, dokument: string): Znaleziony<S>[] {
+  const wynik: Znaleziony<S>[] = [];
   const ile = new Map<string, number>();
   let pozycja = dokument;
 
-  const dodaj = (svg: E, os: E | null): void => {
+  const dodaj = (svg: Wezel, os: Wezel | null): void => {
     const pelna = nazwaRysunku(svg);
 
     if (pelna === null) return;
     const nazwa = krotko(pelna, pozycja);
     const nr = (ile.get(`${pozycja}/${nazwa}`) ?? 0) + 1;
     ile.set(`${pozycja}/${nazwa}`, nr);
-    wynik.push({ svg, os, pozycja, nazwa: nr > 1 ? `${nazwa} ${nr}` : nazwa, naglowek: cecha(svg, 'data-naglowek') });
+    wynik.push({ svg: svg as S, os: os as S | null, pozycja, nazwa: nr > 1 ? `${nazwa} ${nr}` : nazwa, naglowek: cecha(svg, 'data-naglowek') });
   };
 
-  const szukaj = (w: E, nadrzedna: E | null): void => {
+  const szukaj = (w: Wezel, nadrzedna: Wezel | null): void => {
     const os = osWsrod(w, nadrzedna);
 
     for (const d of dzieci(w)) {

@@ -4,6 +4,12 @@
 .okno {
   width: min(26rem, calc(100vw - 2 * var(--odstep-kontrolki)));
 }
+.ukryte {
+  position: absolute;
+  overflow: hidden;
+  width: 0;
+  height: 0;
+}
 .lista {
   margin: 0;
   padding: 0;

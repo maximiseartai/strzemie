@@ -18,6 +18,7 @@ import { reakcjePodpor, stanReakcji } from './reakcje.ts';
 import { daneWykresu, najwiekszyBezwzglednie, NAZWA_SKUTKU, wartosciW, WIELKOSCI, wielkosciWykresow, type DaneWykresu } from './serie.ts';
 import { Tabela } from './Tabela.tsx';
 import { Wykres } from './Wykres.tsx';
+import { WykresyNaPapierze } from './WykresyNaPapierze.tsx';
 import { rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
 import css from './wykresy.module.css';
 import { REM } from '../ui/rem.ts';
@@ -87,7 +88,6 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   const osobno = os.szerokosc < 1000;
   const wysokosci = useMemo(() => rozdzielWysokosc(miejsce - (osobno ? wysPrzyciskow(os.szerokosc) : WYS_PRZYCISKOW_PRZY_TYTULE), dane.map((d) => d.wielkosc)), [miejsce, osobno, os.szerokosc, wielkosci]);
 
-  const wykresy = useRef<HTMLDivElement>(null);
   const [maWplyw, wplyw, tabela] = [useMaLinieWplywu(), useWidacWplyw(), useWidok((s) => s.naWykresach === 'tabela')];
 
   useKlawiszWplywu(maWplyw, () => przelaczNaWykresach('wplyw'));
@@ -113,11 +113,11 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   }
 
   const doPretow = plyta ? null : <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onPointerDown={(e) => e.stopPropagation()} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
-  const przyciski = <Przyciski>{doPretow}{zamiast}<div onPointerDown={(e) => e.stopPropagation()}><Rysunki zrodlo={() => wykresy.current} nazwa={projekt.nazwa} samZnak /></div></Przyciski>;
+  const przyciski = <Przyciski>{doPretow}{zamiast}<div onPointerDown={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()}><Rysunki tresc={() => <WykresyNaPapierze projekt={projekt} dane={dane} stan={stan} />} nazwa={projekt.nazwa} samZnak /></div></Przyciski>;
   const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={dane[0]!.wielkosc} />;
 
   return (
-    <div ref={wykresy} className={css.zestaw}>
+    <div className={css.zestaw}>
       {osobno ? <div className={css.przyciski} data-dwa={os.szerokosc < DWA_WIERSZE || undefined}>{wybor}{przyciski}</div> : null}
       <PoleKursora dane={dane} miejsca={miejsca.map((m) => m.x)} maksimum={() => najwiekszyBezwzglednie(dane[0]!)}>
         {dane.map((d, i) => (

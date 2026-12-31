@@ -38,13 +38,27 @@ test('wykres ramy z ekranu zapisuje się pod swoją nazwą, z tytułem i jasnym 
   expect(new TextDecoder('latin1').decode(png.tresc.subarray(1, 4))).toBe('PNG');
 });
 
+test('wykres belki z ekranu ma w pliku szerokość kartki, oś i ani śladu kursora', async ({ page }) => {
+  await otworz(page, 'Belka');
+  await otworzWidok(page, 'Wykresy');
+  await page.getByRole('button', { name: 'Rysunki do pobrania' }).click();
+  const przycisk = await rysunki(page).getByRole('button', { name: /^SVG: .*moment zginający$/ }).getAttribute('aria-label');
+  const zapis = new TextDecoder().decode((await pobierz(page, przycisk!)).tresc);
+  expect(Number(/<svg[^>]* width="(\d+)/.exec(zapis)?.[1])).toBeLessThan(700);
+  expect(zapis).toContain('>x, m</text>');
+  expect(zapis.match(/<circle/g)).toHaveLength(1);
+});
+
 test('z opisu stropu wszystkie rysunki idą w jednym pliku, każdy pod nazwą swojej pozycji', async ({ page }) => {
   test.slow();
   await otworz(page, 'Strop');
   await page.getByRole('banner').getByRole('button', { name: 'Drukuj' }).click();
   await poUlozeniu(page);
-  await page.getByRole('dialog', { name: 'Opis' }).getByRole('button', { name: 'Rysunki do pobrania' }).click();
+  const przycisk = page.getByRole('dialog', { name: 'Opis' }).getByRole('button', { name: 'Rysunki do pobrania' });
+  await przycisk.click();
   const ileRysunkow = await ile(rysunki(page).getByRole('listitem'), 15);
+  const [lista, nadLista] = [await rysunki(page).boundingBox(), await przycisk.boundingBox()];
+  expect(lista!.y).toBeGreaterThanOrEqual(nadLista!.y + nadLista!.height);
 
   const zip = await pobierz(page, 'PNG: wszystkie rysunki');
   expect(zip.nazwa).toBe('Strop hali, rysunki.zip');

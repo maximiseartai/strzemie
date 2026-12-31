@@ -21,7 +21,7 @@ export function Os({ os, wysokosc, bezKursora = false }: { os: OsX; wysokosc: nu
   }
   const wymiar = Number.isInteger(krok) && Number.isInteger(os.L) ? 'wymiar' : krok === 0.25 || !Number.isInteger(os.L * 10) ? 'polozenie' : 'sila';
   return (
-    <svg className={css.os} width={os.szerokosc} height={wysokosc} data-os="" aria-hidden>
+    <svg className={css.os} width={os.szerokosc} height={wysokosc} aria-hidden>
       <line x1={os.doPx(0)} x2={os.doPx(os.L)} y1={0.5} y2={0.5} />
       {miejsca.map((x) => (
         <g key={x}>

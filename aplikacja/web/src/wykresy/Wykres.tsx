@@ -136,7 +136,7 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, wybor,
         {dodatek}
       </header>
       <svg
-        className={css.wykres} width={os.szerokosc} height={wysokosc} role="img" data-tytul={opis.nazwa} data-naglowek={`${opis.nazwa}, ${opis.jednostka}`}
+        className={css.wykres} width={os.szerokosc} height={wysokosc} role="img"
         aria-label={`${opis.nazwa}. ${opis.umowa} ${uzyte.map((s) => `${s.znak > 0 ? 'Największa wartość dodatnia' : 'Największa wartość ujemna'} ${zJednostka(s.szczyt.wartosc, opis.format)} w ${zJednostka(s.szczyt.x, 'polozenie')}`).join('. ') || 'Wszędzie zero'}.`}
       >
         {podzialki(zakres).map((v) => (

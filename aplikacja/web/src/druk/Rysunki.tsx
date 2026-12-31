@@ -1,16 +1,15 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { Copy, Images } from 'lucide-react';
+import notka from '../notka/notka.module.css';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { pelnaNazwa, znajdzRysunki, type Znaleziony } from './rysunki.ts';
 import { doZapisu, oddajRysunek, pobierzWszystkie, type Format } from './zapis.ts';
 import css from './rysunki.module.css';
 
-interface Props {
-  readonly zrodlo: () => SVGSVGElement | HTMLElement | null;
-  readonly nazwa: string;
-  readonly samZnak?: boolean;
-}
+type Skad = { readonly zrodlo: () => Element | null; readonly tresc?: never } | { readonly tresc: () => ReactNode; readonly zrodlo?: never };
+
+type Props = Skad & { readonly nazwa: string; readonly samZnak?: boolean };
 
 type Rysunek = Znaleziony<SVGSVGElement>;
 
@@ -55,21 +54,34 @@ function Lista({ rysunki, dokument }: { rysunki: readonly Rysunek[]; dokument: s
   );
 }
 
-export function Rysunki({ zrodlo, nazwa, samZnak = false }: Props) {
+const zbierz = (korzen: Element | null, nazwa: string): readonly Rysunek[] => (korzen ? znajdzRysunki<SVGSVGElement>(korzen, nazwa) : []);
+
+function ZTresci({ children, nazwa }: { children: ReactNode; nazwa: string }) {
+  const ukryte = useRef<HTMLDivElement>(null);
   const [rysunki, ustaw] = useState<readonly Rysunek[]>([]);
-
-  const zbierz = (otwarte: boolean): void => {
-    const korzen = zrodlo();
-
-    if (otwarte && korzen) ustaw(znajdzRysunki(korzen, nazwa) as readonly Rysunek[]);
-  };
+  useLayoutEffect(() => ustaw(zbierz(ukryte.current, nazwa)), [nazwa]);
 
   return (
-    <Popover.Root onOpenChange={zbierz}>
+    <>
+      <div ref={ukryte} className={css.ukryte} aria-hidden inert><div className={notka.miara} data-rysunek="">{children}</div></div>
+      <Lista rysunki={rysunki} dokument={nazwa} />
+    </>
+  );
+}
+
+const TYLKO_POD_PRZYCISKIEM = { side: 'none', align: 'shift', fallbackAxisSide: 'none' } as const;
+
+export function Rysunki({ nazwa, samZnak = false, ...skad }: Props) {
+  const [rysunki, ustaw] = useState<readonly Rysunek[]>([]);
+
+  return (
+    <Popover.Root onOpenChange={(otwarte) => { if (otwarte && skad.zrodlo) ustaw(zbierz(skad.zrodlo(), nazwa)); }}>
       <Popover.Trigger render={<Przycisk znak={Images} aria-label="Rysunki do pobrania">{samZnak ? undefined : 'Rysunki'}</Przycisk>} />
       <Popover.Portal>
-        <Popover.Positioner positionMethod="fixed" className={`${NAKLADKA.warstwa} ${css.warstwa}`} align="end" sideOffset={6} collisionPadding={8}>
-          <Popover.Popup className={`${NAKLADKA.menu} ${css.okno}`} aria-label="Rysunki do pobrania"><Lista rysunki={rysunki} dokument={nazwa} /></Popover.Popup>
+        <Popover.Positioner positionMethod="fixed" className={`${NAKLADKA.warstwa} ${css.warstwa}`} align="end" sideOffset={6} collisionPadding={8} collisionAvoidance={TYLKO_POD_PRZYCISKIEM}>
+          <Popover.Popup className={`${NAKLADKA.menu} ${css.okno}`} aria-label="Rysunki do pobrania">
+            {skad.tresc ? <ZTresci nazwa={nazwa}>{skad.tresc()}</ZTresci> : <Lista rysunki={rysunki} dokument={nazwa} />}
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
