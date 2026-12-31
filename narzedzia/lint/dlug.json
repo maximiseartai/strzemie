@@ -746,7 +746,7 @@
   "narzedzia/przyklady.mjs": {"anti-slop/require-readable-spacing":16,"repo/bez-komentarzy":5},
   "narzedzia/uruchom.mjs": {"anti-slop/require-readable-spacing":7,"repo/bez-komentarzy":4},
   "narzedzia/zrzut.mjs": {"anti-slop/require-readable-spacing":20,"repo/bez-komentarzy":6},
-  "pakiety/dokumenty/src/index.ts": {"anti-slop/no-runtime-typeof":3,"anti-slop/no-unknown-parameters":5,"anti-slop/no-unknown-returns":1,"repo/bez-komentarzy":3},
+  "pakiety/dokumenty/src/index.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/no-unknown-parameters":5,"anti-slop/no-unknown-returns":1,"repo/bez-komentarzy":3},
   "pakiety/dokumenty/testy/dokumenty.test.ts": {"anti-slop/no-unknown-parameters":1,"anti-slop/no-unknown-returns":1},
   "pakiety/klimat/src/cisnienie.ts": {"anti-slop/no-known-value-widening":2,"repo/bez-komentarzy":7},
   "pakiety/klimat/src/dane.ts": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":6},
