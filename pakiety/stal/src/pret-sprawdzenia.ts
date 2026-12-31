@@ -1,4 +1,6 @@
-import { pl, sprawdzenie, wgNormy, zeroJedynkowe, type Sprawdzenie, type SprawdzenieRachunku } from '@strzemie/silnik/wspolne';
+import { nieDotyczy, pl, sprawdzenie, wgNormy, zeroJedynkowe, type Sprawdzenie, type SprawdzenieRachunku } from '@strzemie/silnik/wspolne';
+import type { DociskPreta } from './docisk.ts';
+import { BEZ_SPRAWDZANIA_MM, czestotliwoscHz, DLUZSZE_NIZ_M, NAJMNIEJ_HZ, trzebaSprawdzic, type DrganiaStropu } from './drgania.ts';
 import type { PretStalowy, PrzekrojPreta, RodzajPrzekroju, WynikPreta } from './pret.ts';
 import { KN, KNM } from './sily-preta.ts';
 import type { IdSprawdzeniaStali } from './sprawdzenia.ts';
@@ -9,6 +11,7 @@ export interface UgieciePreta {
   graniczneMm: number;
   xM: number;
   mianownik: number;
+  drgania?: DrganiaStropu | undefined;
 }
 
 const ZNIKOME = 1e-9;
@@ -57,6 +60,8 @@ const OPISY = [
 
 type SprawdzenieStali = Sprawdzenie & { id: IdSprawdzeniaStali };
 
+type Policzone = SprawdzenieRachunku & { id: IdSprawdzeniaStali };
+
 const zId = (id: IdSprawdzeniaStali, { zeroJedynkowe: tylkoTakNie = false, ...s }: Omit<Parameters<typeof sprawdzenie>[0], 'id' | 'warunek'> & { zeroJedynkowe?: boolean }) => ({ ...(tylkoTakNie ? zeroJedynkowe : sprawdzenie)({ ...s, id, warunek: 'max' }), id });
 
 function punktPrzekroju({ klasa: { klasa } }: PrzekrojPreta['wynik']): string {
@@ -65,7 +70,7 @@ function punktPrzekroju({ klasa: { klasa } }: PrzekrojPreta['wynik']): string {
   return klasa === 3 ? '6.2.9.2 (6.42)' : '6.2.9.1 (6.41)';
 }
 
-export function sprawdzenieSrodnika({ smuklosc, granica }: Pick<WyboczenieSrodnika, 'smuklosc' | 'granica'>, { wytezenie, xM, scinany }: { wytezenie: number; xM: number; scinany: boolean }): (SprawdzenieRachunku & { id: IdSprawdzeniaStali })[] {
+export function sprawdzenieSrodnika({ smuklosc, granica }: Pick<WyboczenieSrodnika, 'smuklosc' | 'granica'>, { wytezenie, xM, scinany }: { wytezenie: number; xM: number; scinany: boolean }): Policzone[] {
   if (smuklosc <= granica) return [zId('stal-srodnik', { nazwa: 'Smukłość środnika', grupa: 'konstrukcja', punkt: '6.2.6(6) (6.22)', jednostka: '', wartosc: smuklosc, granica, x: null, opis: { dobrze: 'Środnik jest na tyle gruby, że nie pofałduje się od ścinania.', zle: '' }, zeroJedynkowe: true })];
 
   return scinany ? [zId('stal-srodnik', {
@@ -74,7 +79,28 @@ export function sprawdzenieSrodnika({ smuklosc, granica }: Pick<WyboczenieSrodni
   })] : [];
 }
 
-export function sprawdzeniaPreta({ dlugoscM }: PretStalowy, { przekroje, srodnik, statecznosc: s }: WynikPreta, ugiecie: UgieciePreta): SprawdzenieStali[] {
+export function sprawdzenieDocisku(d: DociskPreta | null): Policzone[] {
+  if (!d) return [];
+  const [gdzie, rada] = d.nadPodpora ? ['nad podporą', 'Poszerz oparcie albo dodaj żebro nad podporą.'] : ['pod siłą skupioną', 'Rozłóż siłę na dłuższym odcinku albo dodaj żebro pod nią.'];
+  const samaSila = d.wytezenie === d.eta2;
+
+  return [zId('stal-docisk', {
+    nazwa: `Środnik ${gdzie}`, grupa: 'nosnosc', punkt: samaSila ? 'EN 1993-1-5, 6.6(1) (6.14)' : 'EN 1993-1-5, 7.2(1) (7.2)', jednostka: samaSila ? 'kN' : '', wartosc: samaSila ? d.silaN / KN : d.wytezenie, granica: samaSila ? d.FRdN / KN : 1, x: d.xM,
+    opis: { dobrze: `Środnik nie zgniecie się ani nie pofałduje ${gdzie}.`, zle: `Nacisk ${gdzie} zgniecie środnik. ${rada}` },
+  })];
+}
+
+export function sprawdzenieDrgan(drgania: DrganiaStropu | undefined, dlugoscM: number): Policzone[] {
+  if (!drgania || drgania.prawieStaleMm <= ZNIKOME) return [];
+  const f = czestotliwoscHz(drgania.prawieStaleMm);
+  const wspolne = { id: 'stal-drgania', nazwa: 'Drgania stropu', grupa: 'uzytkowalnosc', punkt: 'NA.24', warunek: 'min', jednostka: 'Hz' } as const;
+
+  if (!trzebaSprawdzic(drgania, dlugoscM)) return [{ ...nieDotyczy({ ...wspolne, opis: `Strop drga ${pl(f, 1)} razy na sekundę. Norma wymaga ${NAJMNIEJ_HZ} razy dopiero w pomieszczeniu publicznym dłuższym niż ${DLUZSZE_NIZ_M} m, i to przy ugięciu ponad ${BEZ_SPRAWDZANIA_MM} mm.` }), id: 'stal-drgania' }];
+
+  return [{ ...sprawdzenie({ ...wspolne, wartosc: f, granica: NAJMNIEJ_HZ, x: dlugoscM / 2, opis: { dobrze: 'Strop jest na tyle sztywny, że ludzie nie poczują drgań od kroków.', zle: 'Strop będzie drżał pod krokami. Pomoże wyższy profil, a nie mocniejsza stal.' } }), id: 'stal-drgania' }];
+}
+
+export function sprawdzeniaPreta({ dlugoscM }: PretStalowy, { przekroje, srodnik, statecznosc: s, docisk }: WynikPreta, ugiecie: UgieciePreta): SprawdzenieStali[] {
   const { N, My, Mz, bimoment } = s.sily;
   const dzialaRazem = [Math.abs(przekroje.sila.sily.N), My, Mz, bimoment].filter((v) => v > ZNIKOME).length > 1;
   const { lacznie } = przekroje;
@@ -106,9 +132,11 @@ export function sprawdzeniaPreta({ dlugoscM }: PretStalowy, { przekroje, srodnik
       opis: { dobrze: 'Siły, które wypychają pręt w bok, razem też się mieszczą.', zle: 'Ściskanie i zginanie razem wypchną pręt w bok. Stęż go, skróć albo weź większy profil.' },
     })] : []),
     ...(srodnik ? sprawdzenieSrodnika(srodnik, { wytezenie: przekroje.srodnik.wytezenie, xM: przekroje.srodnik.xM, scinany: Math.abs(przekroje.srodnik.sily.Vz) > ZNIKOME }) : []),
+    ...sprawdzenieDocisku(docisk),
     zId('stal-ugiecie', {
       nazwa: 'Ugięcie', grupa: 'uzytkowalnosc', punkt: 'NA.22', jednostka: 'mm', wartosc: ugiecie.mm, granica: ugiecie.graniczneMm, x: Math.min(ugiecie.xM, dlugoscM),
       opis: { dobrze: `Pręt ugnie się o ${pl(ugiecie.mm, 1)} mm, a wolno mu o L/${ugiecie.mianownik}.`, zle: 'Pręt ugina się za bardzo. Tu nie pomoże mocniejsza stal, tylko wyższy profil.' },
     }),
+    ...sprawdzenieDrgan(ugiecie.drgania, dlugoscM),
   ]);
 }

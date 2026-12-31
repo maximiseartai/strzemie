@@ -163,7 +163,7 @@ export function stalowe(u: Uklad): readonly ElementBelkaStalowa[] {
 
 export const elementStaliPreta = (u: Uklad, pret: string): ElementBelkaStalowa | null => stalowe(u).find((e) => e.prety.includes(pret)) ?? null;
 
-export function ustawStalPreta(u: Uklad, prety: readonly string[], zmiana: Partial<Pick<ElementBelkaStalowa, 'gatunek' | 'gornyPas' | 'obciazenieNa' | 'metoda' | 'ugiecieGraniczne'>>): Uklad {
+export function ustawStalPreta(u: Uklad, prety: readonly string[], zmiana: Partial<Pick<ElementBelkaStalowa, 'gatunek' | 'gornyPas' | 'obciazenieNa' | 'metoda' | 'ugiecieGraniczne' | 'oparcie' | 'zebra'>>): Uklad {
   const zmieniane = stalowe(u).filter((e) => e.prety.some((id) => prety.includes(id)));
   const ich = new Set(zmieniane.map((e) => e.id));
   const reszta = (u.elementy ?? []).filter((e) => !ich.has(e.id));
@@ -177,8 +177,8 @@ export function najlzejszyProfil(b: BelkaStalowaUkladu): Dobor {
   const jest = dobrane.get(b);
 
   if (jest) return jest;
-  const { rozpietoscM, gatunek, ktoTrzyma, obciazenieNa, metoda, ugiecieGraniczne } = b.belka;
-  const nowy = dobierzProfil({ rozpietoscM, gatunek, ktoTrzyma, obciazenieNa, metoda, ugiecieGraniczne, skladniki: bezCiezaruBelki(b.obciazenie), parametry: b.parametry }, SERIE_BELEK);
+  const { rozpietoscM, gatunek, ktoTrzyma, obciazenieNa, metoda, ugiecieGraniczne, oparcie } = b.belka;
+  const nowy = dobierzProfil({ rozpietoscM, gatunek, ktoTrzyma, obciazenieNa, metoda, ugiecieGraniczne, ...(oparcie && { oparcie }), skladniki: bezCiezaruBelki(b.obciazenie), parametry: b.parametry }, SERIE_BELEK);
   dobrane.set(b, nowy);
 
   return nowy;

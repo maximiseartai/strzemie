@@ -1,3 +1,4 @@
+import type { Oparcie } from './docisk.ts';
 import { zwichrzenieZEnergii, type PunktPostaci, type TrzymanieZBoku } from './energia.ts';
 import { E_MPA, G_MPA, GAMMA_M1, granicaPlastycznosci, type GatunekStali } from './gatunki.ts';
 import { klasaPrzyZginaniu, type Klasa, type KlasaPrzekroju } from './klasa.ts';
@@ -17,6 +18,13 @@ export interface BelkaStalowa {
   obciazenieNa: 'gornyPas' | 'os';
   metoda: MetodaZwichrzenia;
   ugiecieGraniczne: number;
+  oparcie?: Oparcie;
+  strop?: StropNaBelce;
+}
+
+export interface StropNaBelce {
+  prawieStaleKNm: number;
+  publiczny: boolean;
 }
 
 export interface WynikZwichrzenia extends WspolczynnikZwichrzenia {

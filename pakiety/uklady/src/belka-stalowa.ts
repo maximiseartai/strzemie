@@ -1,8 +1,8 @@
 import { PARAMETRY_PL, zbierzStrop, type ParametryKombinacji } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
 import {
-  krokiBelki, policzBelke, przekrojDwuteowy, sprawdzeniaBelki,
-  type BelkaStalowa, type GrupaKrokow, type KtoTrzymaPas, type ObciazenieBelki, type PasStropu, type SkladnikObciazenia, type WynikBelki,
+  krokiBelki, OPARCIE_BEZ_DANYCH, policzBelke, stropNaBelce, przekrojDwuteowy, sprawdzeniaBelki,
+  type BelkaStalowa, type GrupaKrokow, type KtoTrzymaPas, type ObciazenieBelki, type Oparcie, type PasStropu, type SkladnikObciazenia, type WynikBelki,
 } from '@strzemie/stal';
 import { miejscePreta, silaW } from './obwiednia.ts';
 import { najgorszaKombinacja, ramaWKombinacjach, wKombinacji, type RamaWKombinacjach } from './rama.ts';
@@ -26,6 +26,8 @@ export type WynikBelkiStropowej = WynikElementu<BelkaStalowaUkladu>;
 export const UGIECIE_BELKI_STROPOWEJ = 250;
 
 type ZalozeniaBelki = Pick<BelkaStalowa, 'obciazenieNa' | 'metoda' | 'ugiecieGraniczne'>;
+
+export const oparcieBelki = ({ oparcie, zebra }: ElementBelkaStalowa, naPodporze?: number): Oparcie => (zebra ? 'zebra' : { szerokoscMm: oparcie ?? naPodporze ?? OPARCIE_BEZ_DANYCH.szerokoscMm });
 
 export const zalozeniaBelki = ({ obciazenieNa = 'gornyPas', metoda = 'walcowane', ugiecieGraniczne = UGIECIE_BELKI_STROPOWEJ }: ElementBelkaStalowa): ZalozeniaBelki => ({ obciazenieNa, metoda, ugiecieGraniczne });
 
@@ -131,8 +133,11 @@ export function policzBelkeStropowa(u: Uklad, idElementu: string): WynikBelkiStr
 
   if (obciazenie.obliczenioweKNm <= 0) return nieDaSie('Na belce nic nie leży.');
 
+  const strop = stropNaBelce(obciazenie.skladniki);
+  const szerokosci = [dane.od, dane.do].flatMap((id) => u.wezly.find((w) => w.id === id)?.podpora?.szerokosc ?? []);
+
   const belka: BelkaStalowa = {
-    rozpietoscM: L, przekroj, gatunek: element.gatunek, obliczenioweKNm: obciazenie.obliczenioweKNm, charakterystyczneKNm: obciazenie.charakterystyczneKNm, ktoTrzyma: ktoTrzyma(element.gornyPas, L), ...zalozeniaBelki(element),
+    oparcie: oparcieBelki(element, szerokosci.length > 0 ? Math.min(...szerokosci) : undefined), ...(strop && { strop }), rozpietoscM: L, przekroj, gatunek: element.gatunek, obliczenioweKNm: obciazenie.obliczenioweKNm, charakterystyczneKNm: obciazenie.charakterystyczneKNm, ktoTrzyma: ktoTrzyma(element.gornyPas, L), ...zalozeniaBelki(element),
   };
 
   const policzona = policzBelke(belka);

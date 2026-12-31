@@ -355,12 +355,12 @@ function ustawCechy(u: Uklad, p: Pret, kroki: readonly string[], wartosc: Json):
   return zmienMaterial(u, ten, () => ({ eMPa: po.E, gMPa: G, alfaT: po.alfaT, ciezarKNm3: po.ciezar }));
 }
 
-const zUstawieniaStali = zElementBelkaStalowa.pick({ gatunek: true, gornyPas: true, obciazenieNa: true, metoda: true, ugiecieGraniczne: true });
+const zUstawieniaStali = zElementBelkaStalowa.pick({ gatunek: true, gornyPas: true, obciazenieNa: true, metoda: true, ugiecieGraniczne: true, oparcie: true, zebra: true });
 
 const ustawieniaStali = (u: Uklad, id: string): PolaJson | undefined => {
   const e = elementStaliPreta(u, id);
 
-  return e ? { gatunek: e.gatunek, gornyPas: e.gornyPas, ...zalozeniaBelki(e) } : undefined;
+  return e ? { gatunek: e.gatunek, gornyPas: e.gornyPas, ...zalozeniaBelki(e), oparcie: e.oparcie, zebra: e.zebra } : undefined;
 };
 
 function ustawStal(u: Uklad, id: string, kroki: readonly string[], wartosc: Json): Uklad {

@@ -1,15 +1,17 @@
 import { PARAMETRY_PL, type ParametryKombinacji } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
-import { GAMMA_M0, granicaPlastycznosci, krokiPreta, najgrubszaScianka, policzPret, sprawdzeniaPreta, type GrupaKrokow, type KoniecZBoku, type PretStalowy, type UgieciePreta, type WynikPreta, type ZestawSilPreta } from '@strzemie/stal';
+import { GAMMA_M0, granicaPlastycznosci, jestPubliczne, krokiPreta, najgrubszaScianka, policzPret, sprawdzeniaPreta, type DrganiaStropu, type GrupaKrokow, type KoniecZBoku, type PodporaPreta, type PretStalowy, type UgieciePreta, type WynikPreta, type ZestawSilPreta } from '@strzemie/stal';
 import { ciagiPretow } from './ciagi.ts';
-import { ktoTrzyma, policzBelkeStropowa, zalozeniaBelki, type BelkaStalowaUkladu } from './belka-stalowa.ts';
+import { ktoTrzyma, oparcieBelki, policzBelkeStropowa, zalozeniaBelki, type BelkaStalowaUkladu } from './belka-stalowa.ts';
 import { rodzajMaterialuPreta } from './material-preta.ts';
 import { przekrojDoSprawdzenia } from './przekroj-preta-stalowego.ts';
-import { ramaWKombinacjach, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
+import type { PretModelu } from './model.ts';
+import { ramaWKombinacjach, stanKombinacjiRamy, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
 import type { ElementBelkaStalowa, Uklad } from './schemat.ts';
 import { zestawyPreta } from './sily-preta-stalowego.ts';
 import { wyboczenie } from './statyka/wyboczenie.ts';
 import { skrajneUgiecie } from './ugiecia.ts';
+import { reakcjaWezla } from './wyniki.ts';
 import { LICZY_WSZYSTKIE_SILY, uwagiOdmowy, ZuzyteSily, type WynikElementu } from './zuzycie-sil.ts';
 
 export interface PretStalowyUkladu {
@@ -81,6 +83,36 @@ function mnoznikKrytyczny({ rama }: RamaWKombinacjach, mnozniki: readonly number
   return mnoznik;
 }
 
+const LEZACY = 0.2;
+
+function podporyPreta(r: RamaWKombinacjach, prety: readonly PretModelu[], kombinacja: KombinacjaRamy): PodporaPreta[] {
+  const { model } = r.rama;
+  const [pierwszy, ostatni] = [wymagane(prety[0], 'pierwszy pręt'), wymagane(prety.at(-1), 'ostatni pręt')];
+  const L = prety.reduce((suma, p) => suma + p.L, 0);
+  const [a, b] = [pierwszy.od, ostatni.do].map((nr) => wymagane(model.wezly[nr], `węzeł ${nr}`));
+
+  if (!a || !b || Math.abs(a.y - b.y) > LEZACY * L) return [];
+  const stan = stanKombinacjiRamy(r, kombinacja);
+
+  return [{ nr: pierwszy.od, w: a, xM: 0 }, { nr: ostatni.do, w: b, xM: L }].flatMap(({ nr, w, xM }) => {
+    if (!w.podpora || w.podpora.wiezy.y === 'wolny') return [];
+    const { szerokosc } = w.podpora;
+
+    return [{ xM, reakcjaKN: reakcjaWezla(stan, nr).sila[1], naKoncu: model.prety.filter((p) => p.od === nr || p.do === nr).length === 1, ...(szerokosc !== undefined && { szerokoscMm: szerokosc }) }];
+  });
+}
+
+const STROPOWE = ['A', 'B', 'C', 'D', 'E'] as const;
+
+function drganiaPreta(u: Uklad, r: RamaWKombinacjach, prety: readonly string[]): DrganiaStropu | undefined {
+  const przypadki = new Map(u.przypadki.map((p) => [p.id, p.dzialanie]));
+  const zeStropow = new Set(u.obciazenia.flatMap((o) => (o.rodzaj === 'liniowe' && o.zeStropu && o.prety.some((id) => prety.includes(id)) ? [przypadki.get(o.przypadek)] : [])));
+  const uzytkowe = STROPOWE.filter((d) => zeStropow.has(d));
+  const [pret] = prety;
+
+  return pret === undefined || uzytkowe.length === 0 ? undefined : { publiczny: uzytkowe.some(jestPubliczne), prawieStaleMm: skrajneUgiecie(r, 'quasiStala', pret).mm };
+}
+
 function zSilaKrytycznaRamy(r: RamaWKombinacjach, zestaw: ZestawSilPreta, { mnozniki }: KombinacjaRamy): ZestawSilPreta {
   const N = sciskanyKN(zestaw);
 
@@ -90,7 +122,7 @@ function zSilaKrytycznaRamy(r: RamaWKombinacjach, zestaw: ZestawSilPreta, { mnoz
   if (mnoznik === null || mnoznik > NAJDALSZA_UTRATA_STATECZNOSCI) return zestaw;
   const wPrzestrzeni = r.rama.model.ruchy.every(Boolean);
 
-  return { ...zestaw, silaKrytycznaRamyKN: mnoznik * N, ...(wPrzestrzeni && { silaKrytycznaRamyWBokKN: mnoznik * N }) };
+  return { ...zestaw, krytyczneRamyKN: { wPionie: mnoznik * N, wBok: wPrzestrzeni ? mnoznik * N : Infinity } };
 }
 
 const nieDaSie = (pole: string, tresc: string): Extract<WynikElementu<PretStalowyUkladu>, { ok: false }> => ({ ok: false, uwagi: [{ poziom: 'blad', pole, tresc }] });
@@ -118,14 +150,14 @@ export function policzPretStalowy(u: Uklad, element: ElementBelkaStalowa): Wynik
   const { ugiecieGraniczne, ...zalozenia } = zalozeniaBelki(element);
 
   const pret: PretStalowy = {
-    przekroj, gatunek: element.gatunek, dlugoscM: L, zestawy: wybrane.map(({ zestaw, kombinacja }) => (przegubowy ? zestaw : zSilaKrytycznaRamy(r, zestaw, kombinacja))), ktoTrzyma: ktoTrzyma(element.gornyPas, L), obciazenieNa: zalozenia.obciazenieNa, metoda: zalozenia.metoda,
+    przekroj, gatunek: element.gatunek, dlugoscM: L, zestawy: wybrane.map(({ zestaw, kombinacja }) => ({ ...(przegubowy ? zestaw : zSilaKrytycznaRamy(r, zestaw, kombinacja)), podpory: podporyPreta(r, prety, kombinacja) })), oparcie: oparcieBelki(element), ktoTrzyma: ktoTrzyma(element.gornyPas, L), obciazenieNa: zalozenia.obciazenieNa, metoda: zalozenia.metoda,
     wyboczenieWPionie: { dlugoscM: wspornik ? 2 * L : L, przechylowe: wspornik || (!przegubowy && model.prety.length > 1) }, konce,
   };
 
   const wynik = policzPret(pret);
   const { mm, xM: naPrecie, pret: ugiety } = skrajneUgiecie(r, 'charakterystyczna', pierwszy.dane.id);
   const przed = prety.slice(0, Math.max(0, prety.findIndex((p) => p.dane.id === ugiety))).reduce((suma, p) => suma + p.L, 0);
-  const ugiecie = { mm, xM: przed + naPrecie, mianownik: ugiecieGraniczne, graniczneMm: ((wspornik ? 2 : 1) * L * 1000) / ugiecieGraniczne };
+  const ugiecie = { drgania: drganiaPreta(u, r, element.prety), mm, xM: przed + naPrecie, mianownik: ugiecieGraniczne, graniczneMm: ((wspornik ? 2 : 1) * L * 1000) / ugiecieGraniczne };
   const sprawdzenia = sprawdzeniaPreta(pret, wynik, ugiecie);
 
   return { ok: true, rodzaj: 'dowolna', sily, element, pret, wynik, ugiecie, kombinacje: wybrane.map((w) => w.kombinacja), parametry: r.parametry, sprawdzenia, kroki: krokiPreta(pret, wynik, ugiecie, sprawdzenia) };

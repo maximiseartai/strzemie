@@ -451,6 +451,8 @@ export const zElementBelkaStalowa = z.object({
   obciazenieNa: z.enum(['gornyPas', 'os']).optional(),
   metoda: z.enum(['walcowane', 'ogolna']).optional(),
   ugiecieGraniczne: zUgiecieStali.optional(),
+  oparcie: wGranicach('oparcie').optional(),
+  zebra: z.literal(true).optional(),
 });
 
 export type ElementBelkaStalowa = z.infer<typeof zElementBelkaStalowa>;

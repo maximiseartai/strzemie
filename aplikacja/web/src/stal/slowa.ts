@@ -23,10 +23,12 @@ const NIE_WYTRZYMA = {
   'stal-przekroj': 'nie wytrzyma wszystkich sił naraz',
   'stal-wyboczenie': 'nie wytrzyma, wyboczy się',
   'stal-interakcja': 'nie wytrzyma, wygnie się w bok',
+  'stal-docisk': 'nie wytrzyma, zgniecie się środnik',
+  'stal-drgania': 'wytrzyma, ale będzie drżeć pod krokami',
 } as const satisfies Record<IdSprawdzeniaStali, string>;
 
 const NAJPIERW = [
-  'stal-srodnik', 'stal-wyboczenie', 'stal-zwichrzenie', 'stal-sila', 'stal-zginanie', 'stal-zginanie-scinanie', 'stal-scinanie', 'stal-zginanie-bok', 'stal-scinanie-bok', 'stal-skrecanie', 'stal-przekroj', 'stal-interakcja', 'stal-ugiecie',
+  'stal-srodnik', 'stal-wyboczenie', 'stal-zwichrzenie', 'stal-sila', 'stal-zginanie', 'stal-zginanie-scinanie', 'stal-scinanie', 'stal-zginanie-bok', 'stal-scinanie-bok', 'stal-skrecanie', 'stal-przekroj', 'stal-interakcja', 'stal-docisk', 'stal-ugiecie', 'stal-drgania',
 ] as const satisfies readonly IdSprawdzeniaStali[];
 
 export interface OdpowiedzStali {

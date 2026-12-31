@@ -1,6 +1,7 @@
 import { czlon, Liczba, plKrotko, podstaw, wpisz } from '@strzemie/silnik/wspolne';
 import type { GrupaKrokow } from './kroki.ts';
 import { ETA_SCINANIA } from './nosnosc.ts';
+import { krokiDocisku, krokiDrgan } from './pret-kroki-docisku.ts';
 import { wymiaryScianek } from './pret-kroki-ksztaltu.ts';
 import { krokiKlasy, krokiMaterialu, krokiRazem, krokiScinania, krokiSily, krokiSkrecania, krokiZginania, type Material } from './pret-kroki-przekroju.ts';
 import { krokiInterakcji, krokiPorownania, krokiWyboczenia, krokiZwichrzenia } from './pret-kroki-statecznosci.ts';
@@ -77,7 +78,9 @@ export function krokiPreta(pret: PretStalowy, wynik: WynikPreta, ugiecie: Ugieci
     { id: 'stal-zwichrzenie', nazwa: 'Zwichrzenie', pisz: (s) => krokiZwichrzenia(o, material, s) },
     { id: 'stal-interakcja', nazwa: 'Wyboczenie i zwichrzenie razem', pisz: (s) => krokiInterakcji(o, material, s) },
     { id: 'stal-srodnik', nazwa: 'Smukłość środnika', pisz: (s) => krokiSrodnika(o, material, s) },
+    { id: 'stal-docisk', nazwa: wynik.docisk?.nadPodpora === false ? 'Środnik pod siłą skupioną' : 'Środnik nad podporą', pisz: (s) => { if (wynik.docisk) krokiDocisku(o, wynik.docisk, material, s); } },
     { id: 'stal-ugiecie', nazwa: 'Ugięcie', pisz: (s) => krokiUgiecia(o, ugiecie, s) },
+    { id: 'stal-drgania', nazwa: 'Drgania stropu', pisz: (s) => { if (ugiecie.drgania) krokiDrgan(o, ugiecie.drgania, pret.dlugoscM, s); } },
   ];
 
   return [

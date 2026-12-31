@@ -10,11 +10,18 @@ export interface PrzedzialSil {
   sily: Readonly<Record<NazwaSily, Wielomian>>;
 }
 
+export interface PodporaPreta {
+  xM: number;
+  reakcjaKN: number;
+  szerokoscMm?: number;
+  naKoncu: boolean;
+}
+
 export interface ZestawSilPreta {
   nazwa: string;
   przedzialy: readonly PrzedzialSil[];
-  silaKrytycznaRamyKN?: number;
-  silaKrytycznaRamyWBokKN?: number;
+  podpory?: readonly PodporaPreta[];
+  krytyczneRamyKN?: { wPionie: number; wBok: number };
 }
 
 export const MM = 1000;

@@ -8,7 +8,9 @@ export { zwichrzenieZEnergii, type BelkaNaZwichrzenie, type KoniecZBoku, type Pu
 
 export { policzBelke, type BelkaStalowa, type KtoTrzymaPas, type WynikBelki, type WynikZwichrzenia } from './belka.ts';
 
-export { ciezarBelkiKNm, obciazenieBelki, type ObciazenieBelki, type SkladnikObciazenia } from './obciazenie.ts';
+export { OPARCIE_BEZ_DANYCH, type Oparcie } from './docisk.ts';
+
+export { ciezarBelkiKNm, jestPubliczne, obciazenieBelki, stropNaBelce, type ObciazenieBelki, type SkladnikObciazenia } from './obciazenie.ts';
 
 export { sprawdzeniaBelki, type IdSprawdzeniaStali } from './sprawdzenia.ts';
 
@@ -26,7 +28,9 @@ export { GAMMA_M0, GAMMA_M1 } from './gatunki.ts';
 
 export { sprawdzeniaPreta, type UgieciePreta } from './pret-sprawdzenia.ts';
 
-export type { NazwaSily, PrzedzialSil, ZestawSilPreta } from './sily-preta.ts';
+export type { DrganiaStropu } from './drgania.ts';
+
+export type { NazwaSily, PodporaPreta, PrzedzialSil, ZestawSilPreta } from './sily-preta.ts';
 
 export { pelneKolo, pelnyProstokat, przekrojPodany, przekrojStalowy, ruraZWymiarow, type PrzekrojStalowy } from './przekroj-stalowy.ts';
 

@@ -1,5 +1,6 @@
 import { stosunek, wymagane } from '@strzemie/silnik/wspolne';
 import { trzymanieZBoku, type KtoTrzymaPas } from './belka.ts';
+import { dociskiZestawu, OPARCIE_BEZ_DANYCH, type DociskPreta, type Oparcie } from './docisk.ts';
 import { mnoznikKrytyczny, type BelkaNaZwichrzenie, type KoniecZBoku } from './energia.ts';
 import { E_MPA, G_MPA, GAMMA_M1, granicaPlastycznosci, type GatunekStali } from './gatunki.ts';
 import { metodaDruga, metodaPierwsza, type Interakcja, type MetodaPierwsza, type WspolczynnikiMomentu } from './interakcja.ts';
@@ -24,6 +25,7 @@ export interface PretStalowy {
   metoda: MetodaZwichrzenia;
   wyboczenieWPionie: { dlugoscM: number; przechylowe: boolean };
   konce: readonly [KoniecZBoku, KoniecZBoku];
+  oparcie?: Oparcie;
 }
 
 export interface PrzekrojPreta {
@@ -63,6 +65,7 @@ export interface WynikPreta {
   przekroje: Readonly<Record<RodzajPrzekroju, PrzekrojPreta & { wytezenie: number }>>;
   srodnik: WyboczenieSrodnika | null;
   statecznosc: StatecznoscPreta;
+  docisk: DociskPreta | null;
 }
 
 const STACJI_W_PRZEDZIALE = 12;
@@ -176,7 +179,7 @@ function sprawdzStatecznosc(pret: PretStalowy, fy: number, zestaw: ZestawSilPret
   const energia = (reszta: Pick<BelkaNaZwichrzenie, 'moment' | 'obciazenie' | 'sily' | 'sciskanie'>) => mnoznikKrytyczny({ ...wspolne, ...reszta }, BEZ_UTRATY_STATECZNOSCI);
 
   const krzywe = krzyweWyboczenia(p, gatunek);
-  const zRamy = (zestaw.silaKrytycznaRamyKN ?? Infinity) * KN;
+  const zRamy = (zestaw.krytyczneRamyKN?.wPionie ?? Infinity) * KN;
   const NcrY = Math.min(silaEulera(p.Iy, wyboczenieWPionie.dlugoscM * MM), zRamy);
   const wPionie = wyboczenie(NRd * GAMMA_M1, NcrY, krzywe.y);
   const sciskany = N > 0 ? energia({ moment: () => 0, obciazenie: { q: () => 0, wysokosc: 0 }, sily: [], sciskanie: { N: (x) => Math.max(0, -w('N')(x)), promien2: promienBiegunowy2(p) } }) : null;
@@ -185,7 +188,7 @@ function sprawdzStatecznosc(pret: PretStalowy, fy: number, zestaw: ZestawSilPret
   const wolny = konce.includes('wolny');
   const samoMiedzyStezeniami = wolny ? 2 * najdluzszy : najdluzszy;
   const osobno = N > 0 ? (sciskany ?? BEZ_UTRATY_STATECZNOSCI) * N : silaEulera(p.Iz, samoMiedzyStezeniami);
-  const NcrZ = Math.min(osobno, (zestaw.silaKrytycznaRamyWBokKN ?? Infinity) * KN, 'doSrodkaScinania' in p ? polaczNiezalezne(NcrY, silaSkretna(p, samoMiedzyStezeniami)) : Infinity);
+  const NcrZ = Math.min(osobno, (zestaw.krytyczneRamyKN?.wBok ?? Infinity) * KN, 'doSrodkaScinania' in p ? polaczNiezalezne(NcrY, silaSkretna(p, samoMiedzyStezeniami)) : Infinity);
   const zBoku = wyboczenie(NRd * GAMMA_M1, NcrZ, krzywe.z);
 
   const zginany = My > 0 && mozeUciecWBok(p) ? energia({ moment: w('My'), obciazenie: { q: (x) => obciazenieW(przedzialW(zestaw, x), x), wysokosc }, sily: silySkupione(zestaw).map((s) => ({ ...s, wysokosc })) }) : null;
@@ -229,6 +232,7 @@ export function policzPret(pret: PretStalowy): WynikPreta {
   const { przekroj, gatunek, zestawy } = pret;
   const fy = granicaPlastycznosci(gatunek, najgrubszaScianka(przekroj));
   const przekroje = zestawy.map((z, nr) => przekrojeZestawu(pret, fy, z, nr));
+  const dociski = zestawy.flatMap((zestaw, nr) => dociskiZestawu(przekroj, fy, { zestaw, nr, oparcie: pret.oparcie ?? OPARCIE_BEZ_DANYCH }));
   const wszystkie = przekroje.flat();
 
   const najgorszy = (f: (q: PrzekrojPreta) => number): PrzekrojPreta & { wytezenie: number } => {
@@ -240,7 +244,7 @@ export function policzPret(pret: PretStalowy): WynikPreta {
   const zPrzekroju = (co: keyof typeof WYTEZENIA) => najgorszy(({ wynik, sily }) => WYTEZENIA[co](wynik, sily));
 
   return {
-    fy, srodnik: wyboczenieSrodnika(przekroj, fy),
+    fy, srodnik: wyboczenieSrodnika(przekroj, fy), docisk: dociski.length > 0 ? najwiekszy(dociski, (d) => d.wytezenie) : null,
     przekroje: {
       sila: zPrzekroju('sila'), zginanieY: zPrzekroju('zginanieY'), zginanieZ: zPrzekroju('zginanieZ'), scinanieZ: zPrzekroju('scinanieZ'), scinanieY: zPrzekroju('scinanieY'), skrecanie: zPrzekroju('skrecanie'), lacznie: zPrzekroju('lacznie'),
       srodnik: najgorszy(({ sily }) => zeSmuklymSrodnikiem(przekroj, fy, { V: Math.abs(sily.Vz), M: Math.abs(sily.My) })),
