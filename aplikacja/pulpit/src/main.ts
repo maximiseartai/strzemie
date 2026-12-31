@@ -9,6 +9,7 @@ import { sprawdzAktualizacje } from './aktualizacje.ts';
 import { NAPIS, opiszAwarie } from './awaria.ts';
 import { katalogDanych } from './dane.ts';
 import { dawneBazy } from './dawne-bazy.ts';
+import { zapiszKrok } from './dziennik.ts';
 import { ustawMenu } from './menu.ts';
 import { opcjeZapisu, utworzOkno, W_TLE, zapytaj, zabezpiecz, zapamietajKatalog, zapisyDoPlikow } from './okno.ts';
 import { usunPolaczenie, zapiszPolaczenie } from './plik-polaczenia.ts';
@@ -75,6 +76,7 @@ function pokaz(): void {
 }
 
 async function start(): Promise<void> {
+  zapiszKrok('Electron gotowy');
   const pierwszyRaz = !existsSync(plikBazy);
   app.setAboutPanelOptions({
     applicationName: 'Strzemię', applicationVersion: app.getVersion(), version: '', copyright: 'Badanie konstrukcji żelbetowych według PN-EN 1992-1-1.',
@@ -92,6 +94,7 @@ async function start(): Promise<void> {
   ipcMain.on('pulpit-slucha', (e) => {
     if (!jestNasz(e.senderFrame?.url ?? '')) return;
     slucha = true;
+    zapiszKrok('strona słucha');
     for (const w of czekaja.splice(0)) wyslij(w);
   });
   ipcMain.on('pulpit-pdf', (e, nazwa: unknown) => {
@@ -100,13 +103,15 @@ async function start(): Promise<void> {
   nowe.webContents.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument) slucha = false; });
   nowe.webContents.on('render-process-gone', (_e, { reason }) => { if (reason !== 'clean-exit') void poAwariiOkna(); });
   zapiszPrzedZamknieciem(nowe);
-  nowe.on('closed', () => { okno = null; });
+  nowe.on('closed', () => { okno = null; zapiszKrok('okno zamknięte'); });
 
   void otworz(zArgumentow(process.argv.slice(1), process.cwd()));
   const narysowane = new Promise<void>((gotowe) => nowe.once('ready-to-show', gotowe));
   nowe.loadURL(ADRES).catch(() => powiedz('Nie udało się wczytać programu. Zainstaluj Strzemię jeszcze raz.'));
   if (!(await serwerWstal())) return;
+  zapiszKrok('serwer gotowy');
   await narysowane;
+  zapiszKrok('okno narysowane');
   pokaz();
   if (pierwszyRaz) await zaproponujPrzeniesienie(dawneBazy(homedir()));
   void sprawdzAktualizacje().catch(() => {});
@@ -227,6 +232,7 @@ function zapiszPrzedZamknieciem(o: BrowserWindow): void {
   const zamknij = (): void => {
     if (zapisane || o.isDestroyed()) return;
     zapisane = true;
+    zapiszKrok('strona skończyła zapis albo minął na niego czas');
     // Chromium odkłada zapis pamięci strony na później, a po zamknięciu programu tego później już nie ma.
     session.defaultSession.flushStorageData();
     o.close();
@@ -234,6 +240,8 @@ function zapiszPrzedZamknieciem(o: BrowserWindow): void {
   o.on('close', (e) => {
     if (zapisane || !slucha) return;
     e.preventDefault();
+
+    zapiszKrok('okno pyta stronę o niezapisane zmiany');
     wyslij({ zamykanie: true });
     setTimeout(zamknij, NAJDLUZSZY_ZAPIS);
   });
@@ -242,11 +250,17 @@ function zapiszPrzedZamknieciem(o: BrowserWindow): void {
 
 // Jedno okno to cały program, także na Macu.
 app.on('window-all-closed', () => app.quit());
+
+app.on('before-quit', () => zapiszKrok('prośba o koniec programu'));
+
+app.on('quit', () => zapiszKrok('koniec programu'));
+
 let zamkniete = false;
 app.on('will-quit', (e) => {
   if (zamkniete || !serwer) return;
   e.preventDefault();
   zamkniete = true;
   usunPolaczenie(dane);
-  void serwer.zamknij().then(() => app.quit());
+  zapiszKrok('zamykam serwer');
+  void serwer.zamknij().then(() => { zapiszKrok('serwer zamknięty'); app.quit(); });
 });
