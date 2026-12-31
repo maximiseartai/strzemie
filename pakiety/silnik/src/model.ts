@@ -10,6 +10,7 @@ import { przestrzenBelki, trzymanaZBoku, type Przestrzen } from './przekroj/kier
 import { kawalkiPreta, type KawalekPreta } from './przekroj/kawalki.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
 import { rozciaganaPolka, rozpietosciZastepcze, wysiegi, zwezPolke, type RozpietosciZastepcze, type ZwezonaPolka } from './przekroj/wspolpraca.ts';
+import type { Plyta } from './plyta/schemat.ts';
 import type { Projekt } from './schemat.ts';
 import { stacjeStref, strefyPodpor, type StrefaPodpory } from './statyka/moment-podporowy.ts';
 import type { Sytuacja, Tablica } from './wyniki.ts';
@@ -62,6 +63,7 @@ export function pekajacy(model: Model, sekcja: Sekcja, rozciagana: Strona): { ge
 
 export interface Model {
   wyrownaneMomenty?: true;
+  plyta?: Plyta;
   projekt: Projekt;
   geometria: Geometria;
   /** Beton w chwili obciążenia, t₀. Przed 28. dniem jest słabszy od swojej klasy. Bierze go każde sprawdzenie nośności, rys i ugięcia. */

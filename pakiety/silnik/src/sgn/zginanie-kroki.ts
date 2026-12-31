@@ -4,6 +4,8 @@ import type { Model, Sekcja } from '../model.ts';
 import { geometriaPrzekroju, type Geometria } from '../przekroj/geometria.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from '../przekroj/prety.ts';
 import { wysiegi } from '../przekroj/wspolpraca.ts';
+import { PASMO, poleNaMetr, projektPlyty } from '../plyta/model.ts';
+import type { Plyta } from '../plyta/schemat.ts';
 import type { Projekt } from '../schemat.ts';
 import type { Krok } from '../wyniki.ts';
 import { tex, type Strona } from './wspolne.ts';
@@ -58,10 +60,37 @@ function odlegloscOdSciskanej(projekt: Projekt, { indeksGrupy, nr }: PretWPrzekr
   return strona === 'dol' ? projekt.przekroj.h - y : y;
 }
 
-function ukladPretow(projekt: Projekt): readonly Liczba[] {
-  const { przekroj, zbrojenie, materialy } = Liczba.dane(projekt);
+interface Uklad {
+  readonly projekt: Projekt;
+  readonly wRzedzie: (nrGrupy: number, ile: number | null) => number;
+}
 
-  return [...liczbyW(przekroj), zbrojenie.otulina, materialy.kruszywo, ...zbrojenie.prety.flatMap((g) => [g.srednica, g.warstwa, g.liczba]), ...zbrojenie.strzemiona.map((s) => s.srednica)];
+function ukladBelki(projekt: Projekt): Uklad {
+  return {
+    projekt,
+    wRzedzie: (nrGrupy, ile) => {
+      const { liczba, srednica } = projekt.zbrojenie.prety[nrGrupy]!;
+
+      return (ile ?? liczba) * poleKola(srednica);
+    },
+  };
+}
+
+const ukladPlyty = (plyta: Plyta): Uklad => ({ projekt: projektPlyty(plyta), wRzedzie: (nrGrupy) => poleNaMetr(plyta.zbrojenie.prety[nrGrupy]!) });
+
+type Badana = (uklad: Uklad) => readonly number[];
+
+function coZmieniaUklad({ projekt, plyta }: Model, badana: Badana): readonly (readonly Liczba[])[] {
+  if (plyta) {
+    const { grubosc, zbrojenie } = Liczba.dane(plyta);
+
+    return coZmienia(plyta, [grubosc, zbrojenie.otulina, ...zbrojenie.prety.flatMap((g) => [g.srednica, g.rozstaw])], (p) => badana(ukladPlyty(p)));
+  }
+
+  const { przekroj, zbrojenie, materialy } = Liczba.dane(projekt);
+  const kandydaci = [...liczbyW(przekroj), zbrojenie.otulina, materialy.kruszywo, ...zbrojenie.prety.flatMap((g) => [g.srednica, g.warstwa, g.liczba]), ...zbrojenie.strzemiona.map((s) => s.srednica)];
+
+  return coZmienia(projekt, kandydaci, (p) => badana(ukladBelki(p)));
 }
 
 function poleZakotwione(model: Model, sekcja: Sekcja, { indeksGrupy, As }: PretWPrzekroju): Liczba {
@@ -81,38 +110,60 @@ function poleZakotwione(model: Model, sekcja: Sekcja, { indeksGrupy, As }: PretW
   ]);
 }
 
+function rzedyPretow({ prety }: Sekcja): readonly PretWPrzekroju[] {
+  const rzedy = new Map<string, PretWPrzekroju>();
+
+  for (const pret of prety) {
+    const klucz = `${pret.indeksGrupy}/${pret.y}`;
+
+    if (!rzedy.has(klucz)) rzedy.set(klucz, pret);
+  }
+
+  return [...rzedy.values()];
+}
+
+function skadPole(model: Model, sekcja: Sekcja, pret: PretWPrzekroju): Pick<PretZeZrodlami, 'pole' | 'liczba' | 'zakotwionyCaly'> {
+  const { indeksGrupy, srednica, As } = pret;
+
+  if (model.plyta) {
+    const wPlycie = Liczba.dane(model.plyta).zbrojenie.prety[indeksGrupy]!;
+
+    return { zakotwionyCaly: true, liczba: Liczba.przyjeta('O wyniku decyduje pole na metr, a nie liczba prętów', sekcja.prety.filter((p) => p.indeksGrupy === indeksGrupy).length, ''), pole: Liczba.zRachunku('Pole pręta w metrze płyty', As, 'mm²', [wPlycie.srednica, wPlycie.rozstaw]) };
+  }
+
+  const grupa = Liczba.dane(model.projekt).zbrojenie.prety[indeksGrupy]!;
+  const zakotwionyCaly = As === poleKola(srednica);
+
+  return { zakotwionyCaly, liczba: grupa.liczba, pole: zakotwionyCaly ? Liczba.zRachunku('Pole pręta', As, 'mm²', [grupa.srednica]) : poleZakotwione(model, sekcja, pret) };
+}
+
 function pretyZeZrodlami(model: Model, sekcja: Sekcja, strona: Strona): PretZeZrodlami[] {
   const { projekt } = model;
-  const dane = Liczba.dane(projekt);
-  const grupy = [...new Map(sekcja.prety.map((p) => [`${p.indeksGrupy}/${p.y}`, p])).values()];
-  const polozenia = coZmienia(projekt, ukladPretow(projekt), (p) => grupy.map((pret) => odlegloscOdSciskanej(p, pret, strona)));
+  const rzedy = rzedyPretow(sekcja);
+  const polozenia = coZmieniaUklad(model, (u) => rzedy.map((pret) => odlegloscOdSciskanej(u.projekt, pret, strona)));
 
-  return grupy.map((pret, i) => {
-    const grupa = dane.zbrojenie.prety[pret.indeksGrupy]!;
-    const zakotwionyCaly = pret.As === poleKola(pret.srednica);
+  return rzedy.map((pret, i) => {
     const ile = sekcja.prety.filter((p) => p.indeksGrupy === pret.indeksGrupy && p.y === pret.y).length;
 
-    return {
-      pret, ile, zakotwionyCaly, calaGrupa: ile === projekt.zbrojenie.prety[pret.indeksGrupy]!.liczba, liczba: grupa.liczba,
-      t: odlegloscOdSciskanej(projekt, pret, strona), odSciskanej: polozenia[i]!,
-      pole: zakotwionyCaly ? Liczba.zRachunku('Pole pręta', pret.As, 'mm²', [grupa.srednica]) : poleZakotwione(model, sekcja, pret),
-    };
+    return { pret, ile, calaGrupa: ile === projekt.zbrojenie.prety[pret.indeksGrupy]!.liczba, ...skadPole(model, sekcja, pret), t: odlegloscOdSciskanej(projekt, pret, strona), odSciskanej: polozenia[i]! };
   });
 }
 
 const wJednymRzedzie = (prety: readonly PretZeZrodlami[]): boolean => new Set(prety.map((p) => p.t)).size === 1;
 
-function srodekCiezkosci(projekt: Projekt, prety: readonly PretZeZrodlami[], strona: Strona, odKrawedzi: (p: Projekt, t: number) => number): readonly Liczba[] {
-  const srodek = coZmienia(projekt, ukladPretow(projekt), (p) => {
-    const wagi = prety.map(({ pret, ile, calaGrupa }) => {
-      const { liczba, srednica } = p.zbrojenie.prety[pret.indeksGrupy]!;
+function srodekCiezkosci(model: Model, prety: readonly PretZeZrodlami[], strona: Strona, odKrawedzi: (p: Projekt, t: number) => number): readonly Liczba[] {
+  const calePole = ukladBelki(model.projekt);
 
-      return (calaGrupa ? liczba : ile) * poleKola(srednica) * (pret.As / poleKola(pret.srednica));
+  const srodek = coZmieniaUklad(model, (u) => {
+    const wagi = prety.map(({ pret: { indeksGrupy, As }, ile, calaGrupa, zakotwionyCaly }) => {
+      const wRzedzie = u.wRzedzie(indeksGrupy, calaGrupa ? null : ile);
+
+      return zakotwionyCaly ? wRzedzie : (wRzedzie * As * ile) / calePole.wRzedzie(indeksGrupy, ile);
     });
 
-    const moment = prety.reduce((suma, { pret }, i) => suma + wagi[i]! * odlegloscOdSciskanej(p, pret, strona), 0);
+    const moment = prety.reduce((suma, { pret }, i) => suma + wagi[i]! * odlegloscOdSciskanej(u.projekt, pret, strona), 0);
 
-    return [odKrawedzi(p, moment / wagi.reduce((suma, waga) => suma + waga, 0))];
+    return [odKrawedzi(u.projekt, moment / wagi.reduce((suma, waga) => suma + waga, 0))];
   }).flat();
 
   return wJednymRzedzie(prety) ? srodek : [...srodek, ...prety.flatMap((p) => (p.zakotwionyCaly ? [] : [p.pole]))];
@@ -168,7 +219,7 @@ export function opiszZginanie(r: RachunekZginania, slad: Krok[]): void {
   const dane = Liczba.dane(projekt);
   const [fcd, fyd] = [zeSladu(slad, 'f_{cd}'), zeSladu(slad, 'f_{yd}')];
   const prety = pretyZeZrodlami(model, sekcja, strona);
-  const szerokosci = coZmienia(projekt, liczbyW(dane.przekroj), (p) => sciskanePole(p, sekcja, strona, x)).flat();
+  const szerokosci = model.plyta ? [Liczba.przyjeta('Pasmo płyty, dla którego liczymy pręty', PASMO, 'mm')] : coZmienia(projekt, liczbyW(dane.przekroj), (p) => sciskanePole(p, sekcja, strona, x)).flat();
   const zPolki = sekcja.zwezone?.[strona] ? [zeSladu(slad, 'b_{eff}')] : [];
   const odksztalcenie = ({ t }: PretZeZrodlami): number => (epsCu2 * (t - x)) / x;
   const plynie = (p: PretZeZrodlami): boolean => Math.abs(odksztalcenie(p)) * Es >= fyd.wartosc;
@@ -189,8 +240,8 @@ export function opiszZginanie(r: RachunekZginania, slad: Krok[]): void {
   const glowne = prety.filter(({ pret }) => projekt.zbrojenie.prety[pret.indeksGrupy]!.polozenie === strona);
   const skrajne = prety.filter((p) => p.t === r.tMax);
   const pominiete = prety.some((p) => p.t < x && !r.trzymany(p.pret));
-  const h = dane.przekroj.h;
-  const odKrawedzi = Liczba.zRachunku('Środek rozciąganych prętów od krawędzi', h.wartosc - r.d, 'mm', srodekCiezkosci(projekt, glowne, strona, (p, t) => p.przekroj.h - t));
+  const h = model.plyta ? Liczba.dane(model.plyta).grubosc : dane.przekroj.h;
+  const odKrawedzi = Liczba.zRachunku('Środek rozciąganych prętów od krawędzi', h.wartosc - r.d, 'mm', srodekCiezkosci(model, glowne, strona, (p, t) => p.przekroj.h - t));
 
   slad.push(
     {
@@ -217,7 +268,7 @@ export function opiszZginanie(r: RachunekZginania, slad: Krok[]): void {
 
   const zasieg = Liczba.zKroku(krokX);
   const skrajny = Liczba.zRachunku('Skrajny pręt od ściskanej krawędzi', r.tMax, 'mm', bezPowtorzen(skrajne.flatMap((p) => p.odSciskanej)));
-  const srodekStali = Liczba.zRachunku('Środek sił w rozciąganych prętach', r.srodekRozciaganych, 'mm', rozciagane.every(plynie) || wJednymRzedzie(rozciagane) ? srodekCiezkosci(projekt, rozciagane, strona, (_, t) => t) : bezPowtorzen([...rownowaga, ...rozciagane.flatMap((p) => p.odSciskanej)]));
+  const srodekStali = Liczba.zRachunku('Środek sił w rozciąganych prętach', r.srodekRozciaganych, 'mm', rozciagane.every(plynie) || wJednymRzedzie(rozciagane) ? srodekCiezkosci(model, rozciagane, strona, (_, t) => t) : bezPowtorzen([...rownowaga, ...rozciagane.flatMap((p) => p.odSciskanej)]));
   const srodekBetonu = Liczba.zRachunku('Środek sił ściskających', r.srodekRozciaganych - r.z, 'mm', bezPowtorzen([...rownowaga, ...sciskane.flatMap((p) => p.odSciskanej)]));
 
   const krokZ: Krok = {
