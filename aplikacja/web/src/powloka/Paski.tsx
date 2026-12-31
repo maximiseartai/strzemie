@@ -1,5 +1,5 @@
 /** Środek ekranu i dwa paski, które na nim leżą. Bryła zostaje na całej szerokości, a dokument ustępuje paskom miejsca. */
-import { Suspense, useState, type ReactNode } from 'react';
+import { Suspense, useRef, useState, type ReactNode } from 'react';
 import { Tabs } from '@base-ui/react/tabs';
 import { ArrowLeft, BookOpen, Eye } from 'lucide-react';
 import Przekroj from '../przekroj/index.tsx';
@@ -11,6 +11,7 @@ import { Krawedz } from './Krawedz.tsx';
 import Norma from './Norma.tsx';
 import { useUklad, useWymiaryPaskow, useZasloniete, type Uklad } from './uklad.ts';
 import { STRONY, WidokBryly } from './widoki.ts';
+import { useZdaniePozaWidokiem } from './zdanie-na-gorze.ts';
 import css from './paski.module.css';
 
 export const LEWY = 'lewy-pasek';
@@ -65,10 +66,16 @@ export function ZPaskami(ekran: StronaZMenu | EkranElementu) {
 
 function Lewy({ schowany, strona, children }: { schowany: boolean; strona: boolean; children: ReactNode }) {
   const { lewy } = useWymiaryPaskow();
+  const przewin = useRef<HTMLDivElement>(null);
+  const zdanie = useZdaniePozaWidokiem(przewin);
+
   return (
     <div id={LEWY} className={css.lewy} data-schowany={schowany || undefined} inert={schowany} style={{ width: lewy }}>
       {strona ? <NazwaStrony /> : null}
-      <div className={css.przewin}>{children}</div>
+      <div className={css.kolumna}>
+        <div ref={przewin} className={css.przewin} data-ze-zdaniem={zdanie ? '' : undefined}>{children}</div>
+        {zdanie ? <p className={css.naGorze} data-zle={zdanie.zle || undefined} title={zdanie.tekst} data-odpowiedz-na-gorze="" aria-hidden>{zdanie.tekst}</p> : null}
+      </div>
       <Krawedz id="lewy" sterowany={LEWY} przycisk={PRZYCISK_LEWEGO} />
     </div>
   );

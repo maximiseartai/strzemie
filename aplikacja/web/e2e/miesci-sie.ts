@@ -5,6 +5,7 @@ export interface CoWidac {
   readonly odpowiedz: boolean;
   readonly grupyPozaOknem: string[];
   readonly rysunek: number;
+  readonly tabeleWBok: string[];
 }
 
 function zmierz(): CoWidac {
@@ -75,7 +76,10 @@ function zmierz(): CoWidac {
   const s = srodek ? miara.pole(srodek) : null;
   const odLewej = lewy && s && miara.pole(lewy).y1 > s.y0 + LUZ_PX && miara.pole(lewy).x0 <= s.x0 ? Math.max(s.x0, miara.pole(lewy).x1) : (s?.x0 ?? 0);
 
+  const tabeleWBok = naStronie('main :has(> table)').filter((e) => getComputedStyle(e).overflowX === 'auto' && e.scrollWidth > e.clientWidth + LUZ_PX).map(miara.nazwa);
+
   return {
+    tabeleWBok,
     bledy: [...new Set([
       ...pozaZasiegiem.map((e) => `nie widać całego i nie da się do niego dojechać: ${miara.nazwa(e)}`),
       ...zlamanaObokNazwy.map((e) => `długa wartość łamie się obok nazwy zamiast zejść pod nią: ${miara.nazwa(e)}`),

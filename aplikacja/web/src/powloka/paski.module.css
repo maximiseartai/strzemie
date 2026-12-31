@@ -76,6 +76,33 @@
   padding-bottom: var(--odstep-czesci);
   container: lewy / inline-size;
 }
+.kolumna {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.przewin[data-ze-zdaniem] {
+  --pod-zdaniem: var(--wiersz);
+  scroll-padding-top: var(--pod-zdaniem);
+}
+.naGorze {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  overflow: hidden;
+  padding: 0 var(--brzeg);
+  border-bottom: var(--linia);
+  background: var(--tlo);
+  font-weight: 600;
+  line-height: var(--wiersz);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.naGorze[data-zle] {
+  color: var(--zle);
+}
 
 /* ---- Prawy pasek ---- */
 

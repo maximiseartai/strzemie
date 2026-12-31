@@ -61,7 +61,9 @@ export function WykresyKonstrukcji() {
 const konceNajwiekszego = (u: Uklad, id: string): ReadonlySet<string> => new Set(u.prety.flatMap((p) => (p.id === id ? [p.od, p.do] : [])));
 
 /** Największa rzędna, px. Moment ma większy rysunek, bo to o niego najczęściej chodzi. */
-const RZEDNA = { duza: 60, mala: 40, kratownicy: 14 } as const;
+const RZEDNA = { duza: 60, mala: 40, naWaskim: 30, kratownicy: 14 } as const;
+
+const SZEROKI_WYKRES_OD_PX = 544;
 
 function zLiczbamiNaRysunku(wykres: WykresNaPrecie, szer: number): WykresNaPrecie {
   return {
@@ -75,7 +77,7 @@ function zLiczbamiNaRysunku(wykres: WykresNaPrecie, szer: number): WykresNaPreci
 
 function Wykres({ u, w, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; id: Wielkosc; nazwa: string; jednostka: string }) {
   const [podlacz, { szer, wys }] = useRozmiar();
-  const rzedna = najwiekszaRzedna(u, id);
+  const rzedna = Math.min(najwiekszaRzedna(u, id), szer < SZEROKI_WYKRES_OD_PX ? RZEDNA.naWaskim : RZEDNA.duza);
   // Obciążenia i wymiary stoją na rysunku obok, tutaj zostaje konstrukcja i jeden wykres.
   const bez = useMemo((): Uklad => ({ ...u, obciazenia: [] }), [u]);
   const [az, el] = [useKamera((s) => s.az), useKamera((s) => s.el)];
