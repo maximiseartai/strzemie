@@ -226,9 +226,9 @@ Podstawa: [STOPA.md](STOPA.md). Katalog `stopa/`. Część kalkulatorów stóp o
 - **Obręcz przebicia** jest na bryle zawsze, a złapana odsłania stożek, który słup by wyciął, i obie liczby. Ten sam obwód stoi w rzucie i na wykresie. Dwuklik wraca do najgorszego.
 - **Kombinacja** jest jedna na wszystkich rysunkach i ma podpis pod bryłą. Zaczyna się od najgorszej dla gruntu. Kto złapał siłę, zostaje przy tej, którą trzymał, bo inaczej po puszczeniu odskoczyłaby mu spod ręki. O przebiciu mówi zawsze kombinacja, która o nim decyduje.
 - **Wykresy** to rzut, przekrój i przebicie. Nacisk w rzucie ma pięć równych pasm, bo gradient należy do bryły. Wybór „W licu / 0,15 za licem” ma w sobie oba momenty.
-- **Zdanie** mówi „Stopa spełnia warunki”, nigdy „wytrzyma”, a obok stoi, czego program nie sprawdza: osiadania i połączenia ze słupem.
+- **Zdanie** mówi „Stopa spełnia warunki”, nigdy „wytrzyma”, a obok stoi, czego program nie sprawdza. Listę oddaje silnik, więc słabsza warstwa znika z niej, gdy ktoś ją poda. Ostrzeżenia stoją pod zdaniem, a reszta uwag przy polach, których dotyczy.
 - **Dobierz najmniejszą** liczy w osobnym wątku i jest jednym krokiem cofania. Ciemny jest wtedy, gdy stopa czegoś nie spełnia.
-- **Współczynniki z polskiego załącznika do Eurokodu 7** nie są potwierdzone u źródła. Mówi to jedno zdanie w zakładce Norma i przy nośności gruntu w Obliczeniach.
+- **Podejście 2\*** znamy z cytatu z polskiego załącznika do Eurokodu 7, a nie z jego tekstu. Mówi to jedno zdanie w zakładce Norma i przy nośności gruntu w Obliczeniach.
 - **Ze słupa** przychodzi się z gotowymi zestawami sił (`stan/na-stope.ts`), a wraca strzałką nad odpowiedzią. Stopa jest wtedy osobnym dokumentem. Pod słupem ramy z obwiednią jest jej częścią: siły są do odczytania, bo zmienia się je w ramie.
 - **Na telefonie** wymiary stoją w wierszu pod rysunkiem, a na nim pojawia się tylko ten, który ktoś właśnie zmienia.
 
