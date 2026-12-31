@@ -58,12 +58,11 @@ async function hala(page: Page): Promise<void> {
   await wpisz(pole(page, 'Moment na dole, kNm'), '-1,9');
 }
 
-test('zadanie z Wrocławia: słup hali jest o włos za słaby, a dobór znajduje pręty, które wystarczą', async ({ page, isMobile }) => {
+test('zadanie z Wrocławia: słup hali jest o włos za słaby, a dobór znajduje pręty, które wystarczą', async ({ page }) => {
   await hala(page);
   await expect(odpowiedz(page)).toHaveText('Słup nie wytrzyma');
-  if (!isMobile) await page.getByRole('button', { name: 'Oś y' }).click();
-  await expect(krzywa(page)).toHaveAccessibleName(isMobile ? /nośność przy tej sile/ : /razem z drugim rzędem 89,3\s*kNm, nośność przy tej sile 85,4\s*kNm$/);
-  if (isMobile) await page.locator('[aria-keyshortcuts][aria-expanded="true"]').click();
+  await page.getByRole('button', { name: 'Oś y' }).click();
+  await expect(krzywa(page)).toHaveAccessibleName(/razem z drugim rzędem 89,3\s*kNm, nośność przy tej sile 85,4\s*kNm$/);
   await page.getByRole('button', { name: 'Dobierz pręty' }).click();
   await expect(odpowiedz(page)).toHaveText(/^Słup wytrzyma/);
   await otworzWidok(page, 'Obliczenia');
@@ -71,14 +70,13 @@ test('zadanie z Wrocławia: słup hali jest o włos za słaby, a dobór znajduje
   await expect(page.getByText('Najmniejszy mimośród').first()).toBeVisible();
 });
 
-test('słup zapisuje się sam, wraca po odświeżeniu i otwiera się z linku na drugim komputerze', async ({ page, serwer, context, browserName, drugieOkno }) => {
+test('słup zapisuje się sam, wraca po odświeżeniu i otwiera się z linku na drugim komputerze', async ({ page, serwer, context, drugieOkno }) => {
   await hala(page);
   const u = await zapisany(page, serwer);
   expect(u.przekroje[0]).toMatchObject({ rodzaj: 'ksztalt', ksztalt: { b: 450, h: 450 } });
   expect((u.elementy![0] as ElementSlup).zbrojenie.prety).toMatchObject({ dol: { liczba: 2, srednica: 32 } });
   await page.reload();
   await expect(odpowiedz(page)).toHaveText('Słup nie wytrzyma');
-  test.skip(browserName !== 'chromium', 'Tylko Chromium pozwala testowi czytać schowek.');
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await zMenu(page, 'Skopiuj link do słupa');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('#');
@@ -87,7 +85,7 @@ test('słup zapisuje się sam, wraca po odświeżeniu i otwiera się z linku na 
   await expect(krzywa(drugieOkno)).toBeVisible();
 });
 
-test('siła, punkt na krzywej i pręt idą za ręką, a każde pociągnięcie to jeden krok cofania', async ({ page, isMobile }) => {
+test('siła, punkt na krzywej i pręt idą za ręką, a każde pociągnięcie to jeden krok cofania', async ({ page }) => {
   await nowySlup(page);
   const start = await krzywa(page).getAttribute('aria-label');
   const cofnij = async () => { await page.getByRole('button', { name: /^Cofnij/ }).click(); await expect(krzywa(page)).toHaveAttribute('aria-label', start!); };
@@ -97,7 +95,6 @@ test('siła, punkt na krzywej i pręt idą za ręką, a każde pociągnięcie to
   await przeciagnij(page, page.locator('g[data-uchwyt="punkt"]'), 50, -30);
   await expect(krzywa(page)).not.toHaveAttribute('aria-label', start!);
   await cofnij();
-  if (isMobile) await grupa(page, 'Zbrojenie');
   await expect(prety(page)).toHaveCount(8);
   const zNaroza = prety(page).first();
   await przeciagnij(page, zNaroza, -90, 0);
@@ -107,8 +104,7 @@ test('siła, punkt na krzywej i pręt idą za ręką, a każde pociągnięcie to
   await expect(prety(page)).toHaveCount(8);
 });
 
-test('ciągnięty pręt zmienia krzywą, liczbę prętów i odpowiedź w tej samej klatce, a ślad poprzedniej krzywej zostaje do puszczenia', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Mysz i palec idą tą samą drogą.');
+test('ciągnięty pręt zmienia krzywą, liczbę prętów i odpowiedź w tej samej klatce, a ślad poprzedniej krzywej zostaje do puszczenia', async ({ page }) => {
   await nowySlup(page);
   const r = (await prety(page).first().boundingBox())!;
   const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
@@ -130,8 +126,7 @@ test('ciągnięty pręt zmienia krzywą, liczbę prętów i odpowiedź w tej sam
   await expect(prety(page)).toHaveCount(po.pretow);
 });
 
-test('wskazany punkt krzywej ma nazwę z zajęć, a strzałki działają tak samo jak ręka', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Podgląd jest dla myszy.');
+test('wskazany punkt krzywej ma nazwę z zajęć, a strzałki działają tak samo jak ręka', async ({ page }) => {
   await nowySlup(page);
   await page.getByRole('button', { name: 'Oś y' }).click();
   const k = (await krzywa(page).locator('[data-krzywa]').boundingBox())!;
@@ -220,8 +215,7 @@ test('stopa pod słupem dostaje jego siły, a powrót oddaje ten sam słup', asy
   await expect(page.getByRole('button', { name: 'Policz stopę' })).toBeVisible();
 });
 
-test('bez uwag o dostępności na każdym widoku słupa', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
+test('bez uwag o dostępności na każdym widoku słupa', async ({ page }) => {
   await nowySlup(page);
   await bezUwag(page);
   for (const nazwa of ['Wysokość i podpory', 'Kształt', 'Materiały', 'Zbrojenie', 'Siły']) {

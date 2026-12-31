@@ -132,8 +132,7 @@ test('tabela wymiarowania ma każde przęsło i podporę, a wiersz pokazuje swoj
   expect((kropka.x + kropka.width / 2 - rysunek.x) / rysunek.width).toBeCloseTo(0.5, 1);
 });
 
-test('wydruk na A2 ma tabelkę rysunkową, wybraną skalę i obwiednię', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Plik PDF potrafi zapisać tylko Chromium.');
+test('wydruk na A2 ma tabelkę rysunkową, wybraną skalę i obwiednię', async ({ page }) => {
   await otworzZebro(page);
   await doDruku(page, 'Rozrysowanie prętów');
   await page.getByRole('button', { name: 'Drukuj rysunek' }).click();

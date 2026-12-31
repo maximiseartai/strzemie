@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { odczytaj } from './lista.ts';
 import { kartki, pozaKartka, poUlozeniu } from './papier.ts';
-import { doDruku, expect, odpowiedz, test, zMenu } from './zaplecze.ts';
+import { doDruku, expect, odpowiedz, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -9,9 +9,8 @@ const okno = (page: Page) => page.getByRole('dialog', { name: 'Opis' });
 
 const strony = (page: Page) => okno(page).getByRole('article');
 
-async function otworzOpis(page: Page, isMobile: boolean, zRysunkiem: boolean): Promise<void> {
-  if (isMobile) await zMenu(page, 'Opis obliczeń');
-  else if (zRysunkiem) await doDruku(page, 'Opis obliczeń');
+async function otworzOpis(page: Page, zRysunkiem: boolean): Promise<void> {
+  if (zRysunkiem) await doDruku(page, 'Opis obliczeń');
   else await page.getByRole('banner').getByRole('button', { name: 'Drukuj' }).click();
 
   await expect(strony(page).first()).toBeVisible();
@@ -49,11 +48,11 @@ const ELEMENTY = [
 ] as const;
 
 for (const { karta, pozycja, rysunek, tabela } of ELEMENTY) {
-  test(`${karta}: ten sam układ rozdziałów co w stropie i ramie, rysunek, tabela i kartki A4 bez wystającej treści`, async ({ page, isMobile, browserName }) => {
+  test(`${karta}: ten sam układ rozdziałów co w stropie i ramie, rysunek, tabela i kartki A4 bez wystającej treści`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: karta, exact: true }).click();
     await expect(odpowiedz(page)).toBeVisible();
-    await otworzOpis(page, isMobile, karta !== 'Ściana');
+    await otworzOpis(page, karta !== 'Ściana');
     await expect(strony(page).getByRole('heading', { level: 1, name: pozycja })).toBeAttached();
 
     for (const [i, tytul] of ROZDZIALY.entries()) await expect(strony(page).getByRole('heading', { level: 2, name: `1.${i + 1}. ${tytul}` }).first()).toBeAttached();
@@ -63,7 +62,7 @@ for (const { karta, pozycja, rysunek, tabela } of ELEMENTY) {
     expect(await listaMoglabyStacWyzej(strony(page))).toBe(false);
     expect(await pozaKartka(strony(page))).toEqual([]);
 
-    if (browserName === 'chromium') expect(new Set((await kartki(page)).map((k) => `${k.szerokosc}x${k.wysokosc}`))).toEqual(new Set(['210x297']));
+    expect(new Set((await kartki(page)).map((k) => `${k.szerokosc}x${k.wysokosc}`))).toEqual(new Set(['210x297']));
     await pokazPelneKroki(page);
     expect(await pozaKartka(strony(page))).toEqual([]);
   });

@@ -72,8 +72,6 @@ async function ruchyPoOtwarciu(page: Page, otworz: (page: Page) => Promise<void>
   return page.evaluate(() => window.ruchyPodPalcem);
 }
 
-test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'Tylko Chromium zgłasza przesunięcia układu.'); });
-
 for (const [widok, otworz] of Object.entries(WIDOKI_BELKI)) {
   test(`belka, ${widok}: po otwarciu nic do naciśnięcia się nie przesuwa`, async ({ page }) => {
     await page.goto('/');

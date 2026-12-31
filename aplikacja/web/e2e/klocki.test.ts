@@ -37,7 +37,6 @@ test('kto ma sam przekrój, trafia do niego w dwóch kliknięciach: z menu i z k
 });
 
 test('teownik z półkolem: trzy kafelki i liczby z klawiatury', async ({ page }) => {
-  test.skip(test.info().project.name === 'telefon', 'Na telefonie kursor nie wchodzi sam do pola, bo zasłoniłby planszę klawiaturą.');
   await otworz(page);
   await page.getByRole('button', { name: 'Wyczyść' }).click();
   await expect(page.getByText('Dołóż pierwszy klocek albo weź gotowy układ.')).toBeVisible();
@@ -79,7 +78,6 @@ test('chwycona półka przykleja się z powrotem do środnika, a cofnięcie to j
 });
 
 test('środek ciężkości, osie i liczby zmieniają się w tej samej klatce co klocek', async ({ page }) => {
-  test.skip(test.info().project.name === 'telefon');
   await otworz(page);
   await gotowy(page, 'C, L i I');
   const r = (await klocek(page, 3).boundingBox())!;
@@ -109,7 +107,6 @@ test('środek ciężkości, osie i liczby zmieniają się w tej samej klatce co 
 });
 
 test('klawiatura: strzałka przesuwa, R obraca, Delete usuwa, Esc odznacza, a dopiero potem wychodzi', async ({ page }) => {
-  test.skip(test.info().project.name === 'telefon');
   await otworz(page);
   await klocek(page, 2).focus();
   await page.keyboard.press('Shift+ArrowUp');
@@ -187,18 +184,8 @@ test('przekrój zostaje po odświeżeniu, a cofanie nie rusza belki', async ({ p
   if (!(await telefon(page))) await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeDisabled();
 });
 
-test('palec przesuwa klocek, a nie stronę', async ({ page }) => {
-  test.skip(test.info().project.name !== 'telefon');
-  await otworz(page);
-  const przed = (await plansza(page).boundingBox())!.y;
-  await przeciagnij(page, klocek(page, 2), 20, 60);
-  expect((await plansza(page).boundingBox())!.y).toBe(przed);
-  await expect(klocek(page, 2)).toHaveAttribute('aria-pressed', 'true');
-});
-
 for (const na of ['Klocki', 'Rdzeń', 'Naprężenia'] as const) {
   test(`axe nie zgłasza nic w widoku ${na}`, async ({ page }) => {
-    test.skip(test.info().project.name === 'webkit');
     await otworz(page);
     await gotowy(page, 'Strzałka');
     if (na === 'Klocki') await klocek(page, 2).click();

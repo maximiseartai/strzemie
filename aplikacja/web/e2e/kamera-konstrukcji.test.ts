@@ -97,8 +97,7 @@ const DO_CHWYCENIA = [
 ] as const;
 
 for (const { karta, calosc, uchwyt, punkt } of DO_CHWYCENIA) {
-  test(`${karta}: dopóki obraz wraca do całości, ręka chwyta obraz, a nie rzecz, która pod nią przelatuje`, async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Palec idzie tą samą drogą co mysz.');
+  test(`${karta}: dopóki obraz wraca do całości, ręka chwyta obraz, a nie rzecz, która pod nią przelatuje`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: karta, exact: true }).click();
 
@@ -139,8 +138,7 @@ for (const { karta, calosc, uchwyt, punkt } of DO_CHWYCENIA) {
   });
 }
 
-test('Belka: dopóki obraz wraca do całości, ręka chwyta obraz, a nie obciążenie, które pod nią przelatuje', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Palec idzie tą samą drogą co mysz.');
+test('Belka: dopóki obraz wraca do całości, ręka chwyta obraz, a nie obciążenie, które pod nią przelatuje', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Belka', exact: true }).click();
   await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();

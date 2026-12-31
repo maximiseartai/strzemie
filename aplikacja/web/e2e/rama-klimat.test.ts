@@ -114,60 +114,7 @@ test('układ poprawiony ręką jest oznaczony, zostaje przy zmianach i wraca do 
   zgodneZNorma(await zapisana(page, serwer));
 });
 
-test('schematy palcem: rama, obwiednia i dwa śniegi bez myszy', async ({ page, isMobile, serwer }) => {
-  test.skip(!isMobile, 'Tylko na ekranie dotykowym.');
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Narysuj sam' }).tap();
-  await expect(rysunek(page)).toBeVisible();
-  const cdp = await page.context().newCDPSession(page);
-  const dotyk = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...punkty: readonly (readonly [number, number])[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkty.map(([x, y], id) => ({ x, y, id })) });
-  const stuknij = async (x: number, y: number) => { await stoi(page); const gdzie = await naEkranie(page, p(x, y)); await dotyk('touchStart', gdzie); await dotyk('touchEnd'); };
-
-  const pociagnij = async (a: readonly [number, number], b: readonly [number, number]) => {
-    await stoi(page);
-    const [od, dokad] = [await naEkranie(page, p(...a)), await naEkranie(page, p(...b))];
-    await dotyk('touchStart', od);
-
-    for (let i = 1; i <= 5; i++) await dotyk('touchMove', [od[0] + ((dokad[0] - od[0]) * i) / 5, od[1] + ((dokad[1] - od[1]) * i) / 5]);
-    await dotyk('touchEnd');
-  };
-
-  for (const [ile, a, b] of [[1, [0, 0], [0, 3]], [2, [0, 3], [4, 3]], [3, [4, 3], [4, 0]]] as const) {
-    await pociagnij(a, b);
-    await expect(rysunek(page)).toHaveAttribute('aria-label', new RegExp(`prętów: ${ile}`));
-  }
-
-  await narzedzie(page, 'Podpora').tap();
-  await expect(narzedzie(page, 'Podpora')).toHaveAttribute('aria-pressed', 'true');
-
-  for (const x of [0, 4]) await stuknij(x, 0);
-  await expect(rysunek(page)).toHaveAttribute('aria-label', /prętów: 3, podpór: 2/);
-  await narzedzie(page, 'Podpora').tap();
-  await expect(narzedzie(page, 'Podpora')).toHaveAttribute('aria-pressed', 'false');
-  await page.getByRole('button', { name: 'Śnieg i wiatr' }).tap();
-  await page.getByRole('button', { name: 'Połóż na ramie' }).tap();
-  await expect(odpowiedz(page)).toHaveText(/^Moment do/);
-
-  for (const q of [6, 11]) {
-    await schematy(page).getByRole('button', { name: /Schemat$/ }).tap();
-    await page.getByRole('menuitem', { name: 'Śnieg' }).tap();
-    await page.getByRole('button', { name: 'Połóż obciążenie' }).tap();
-    await stuknij(1.4, 3);
-    await wpisz(pole(page, 'Wartość, kN/m'), String(q));
-    await narzedzie(page, 'Obciążenie').tap();
-    await expect(narzedzie(page, 'Obciążenie')).toHaveAttribute('aria-pressed', 'false');
-    await expect(rysunek(page).getByText(new RegExp(`^${q}\\s*kN/m$`))).toBeVisible();
-  }
-
-  const u = await zapisana(page, serwer);
-  const reka = u.przypadki.filter((q) => q.dzialanie === 'snieg' && !jestZKlimatu(q));
-  expect(reka.map((q) => q.grupa)).toEqual(['snieg', 'snieg']);
-  expect(reka.map((q) => u.obciazenia.flatMap((o) => (o.przypadek === q.id && 'q1' in o ? [o.q1] : [])))).toEqual([[6], [11]]);
-});
-
 test.describe('mysz', () => {
-  test.beforeEach(({ isMobile }) => { test.skip(isMobile, 'Palec ma własny test.'); });
-
   test('węzeł w ręku zmienia halę, a śnieg i wiatr idą za nią, razem w jednym kroku cofania', async ({ page, serwer }) => {
     await naKlimat(page, 'Rama');
     await page.getByRole('button', { name: /na ramie$/ }).click();

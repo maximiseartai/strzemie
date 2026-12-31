@@ -59,7 +59,7 @@ async function wroclaw(page: Page): Promise<void> {
   await wybierz(page, 'Stal', '34GS');
 }
 
-test('zadanie z Wrocławia: słup przebija stopę bliżej, niż sprawdza rozwiązanie, a wyższa stopa wystarcza', async ({ page, serwer, isMobile }) => {
+test('zadanie z Wrocławia: słup przebija stopę bliżej, niż sprawdza rozwiązanie, a wyższa stopa wystarcza', async ({ page, serwer }) => {
   test.slow();
   await wroclaw(page);
   await expect(odpowiedz(page)).toHaveText('Słup przebije stopę');
@@ -75,12 +75,10 @@ test('zadanie z Wrocławia: słup przebija stopę bliżej, niż sprawdza rozwią
   await expect(obwod).toHaveAttribute('aria-valuetext', '0,39 m od słupa, beton wykorzystany w 108%');
   await otworzWidok(page, '3D');
   // Wyższa stopa: dwa razy 5 cm wyżej z klawiatury, a na końcu dobór znajduje najmniejszą.
-  if (!isMobile) {
-    await uchwyt(page, 'wysokosc').focus();
-    for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
-    await expect(uchwyt(page, 'wysokosc')).toHaveAttribute('aria-valuetext', '0,75 m');
-    await expect(odpowiedz(page)).not.toHaveText('Słup przebije stopę');
-  }
+  await uchwyt(page, 'wysokosc').focus();
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
+  await expect(uchwyt(page, 'wysokosc')).toHaveAttribute('aria-valuetext', '0,75 m');
+  await expect(odpowiedz(page)).not.toHaveText('Słup przebije stopę');
   await page.getByRole('button', { name: 'Dobierz najmniejszą' }).click();
   await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki', { timeout: 20_000 });
   const e = await zapisana(page, serwer);
@@ -109,7 +107,7 @@ test('słabsza warstwa głębiej i strefa przemarzania zmieniają odpowiedź, a 
   await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
 });
 
-test('profil gruntu: dwie słabsze warstwy, woda pod ciśnieniem i granica w ręku', async ({ page, serwer, isMobile }) => {
+test('profil gruntu: dwie słabsze warstwy, woda pod ciśnieniem i granica w ręku', async ({ page, serwer }) => {
   await otworz(page);
   await wiersz(page, 'Grunt').click();
   await page.getByRole('button', { name: 'Warstwy', exact: true }).click();
@@ -147,8 +145,6 @@ test('profil gruntu: dwie słabsze warstwy, woda pod ciśnieniem i granica w rę
   await wpisz(pole(page, /^Ustabilizowana na/), '-3');
   await expect(odpowiedz(page)).toHaveText('Woda wypchnie dno wykopu');
 
-  if (isMobile) await wiersz(page, 'Grunt').click();
-
   await page.getByRole('region', { name: 'Przebicie' }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('region', { name: 'Przebicie' }).getByRole('slider')).toBeInViewport();
 });
@@ -182,8 +178,6 @@ test('krawędź, wysokość i słup na bryle: mysz i palec', async ({ page }) =>
 });
 
 test.describe('mysz i klawiatura', () => {
-  test.beforeEach(({ isMobile }) => { test.skip(isMobile, 'Palec ma własny test.'); });
-
   test('przeciągana siła zmienia bryłę, liczby i zdanie w tej samej klatce, a Esc w połowie niczego nie zostawia', async ({ page }) => {
     await otworz(page);
     const r = (await chwyt(page, 'sila').boundingBox())!;
@@ -258,8 +252,7 @@ test.describe('mysz i klawiatura', () => {
     expect((await zapisana(page, serwer)).opcje).toEqual({ przekroj: 'lico' });
   });
 
-  test('zapis, odświeżenie i link niosą całą stopę do drugiej przeglądarki', async ({ page, serwer, drugieOkno, context, browserName }) => {
-    test.skip(browserName !== 'chromium', 'Tylko Chromium oddaje testowi schowek.');
+  test('zapis, odświeżenie i link niosą całą stopę do drugiej przeglądarki', async ({ page, serwer, drugieOkno, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await otworz(page);
     await wiersz(page, 'Kształt').click();
@@ -300,8 +293,7 @@ test.describe('mysz i klawiatura', () => {
 });
 
 
-test('dostępność: bryła, dane, wykresy, obliczenia i pasek', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
+test('dostępność: bryła, dane, wykresy, obliczenia i pasek', async ({ page }) => {
   test.slow();
   await otworz(page);
   await bezUwag(page);
@@ -325,8 +317,7 @@ test('dostępność: bryła, dane, wykresy, obliczenia i pasek', async ({ page, 
   await bezUwag(page);
 });
 
-test('obliczenia stopy przewijają się kółkiem do samego końca, także nad otwartym paskiem', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Na telefonie przewija się cała strona.');
+test('obliczenia stopy przewijają się kółkiem do samego końca, także nad otwartym paskiem', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 800 });
   await otworz(page);
   await otworzWidok(page, 'Obliczenia');

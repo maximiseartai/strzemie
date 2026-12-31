@@ -95,8 +95,7 @@ test('wykładowca: od belki do kartek, klucza i arkusza', async ({ page }) => {
   await expect(czesc(page, 'Klucz')).toContainText('numery 31 do 60');
 });
 
-test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'PDF robi tylko Chromium.');
+test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page }) => {
   // Kartka jest szersza niż telefon, a tu liczy się papier.
   await page.setViewportSize({ width: 1200, height: 900 });
   await zMenu(page, 'Zadanie dla studentów');
@@ -117,18 +116,18 @@ test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page, 
   expect(await kartki(page)).toEqual([{ szerokosc: 297, wysokosc: 210 }]);
 });
 
-test('student: link, numer, a potem odpowiedzi krok po kroku', async ({ page, drugieOkno, browserName, context }) => {
+test('student: link, numer, a potem odpowiedzi krok po kroku', async ({ page, drugieOkno, context }) => {
   await zMenu(page, 'Zadanie dla studentów');
   for (const n of ['Rozpiętość AB', 'Użytkowe', 'Wysokość']) await zmieniaj(page, n);
   const { tresc } = await pobierz(page, 'Pobierz plik');
   const { zadanie, warianty } = zPliku(tresc, 7);
   const { wyniki, parametry } = warianty[6]!;
-  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: 'Skopiuj link' }).click();
   // Bez zgody na schowek link stoi w pasku adresu.
   await expect(page.getByText(/^(Skopiowano link|Link jest w pasku adresu)$/)).toBeVisible();
   const wPasku = page.url().includes('#zadanie=');
-  const link = wPasku ? page.url() : browserName === 'chromium' ? await page.evaluate(() => navigator.clipboard.readText()) : null;
+  const link = wPasku ? page.url() : await page.evaluate(() => navigator.clipboard.readText());
   const s = drugieOkno;
   const otworz = async () => {
     if (link) return void await s.goto(link);
@@ -224,8 +223,7 @@ test('poprawiona belka, rozdane kartki i zły plik', async ({ page }) => {
   await expect(page.getByText('Nie można otworzyć pliku „zly.json”')).toBeVisible();
 });
 
-test('każdy ekran zadania przechodzi axe', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
+test('każdy ekran zadania przechodzi axe', async ({ page }) => {
   await zMenu(page, 'Zadanie dla studentów');
   await bezUwag(page, 'pusta');
   for (const n of ['Rozpiętość AB', 'Użytkowe']) await zmieniaj(page, n);

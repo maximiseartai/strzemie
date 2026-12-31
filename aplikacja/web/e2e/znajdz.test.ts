@@ -89,7 +89,7 @@ test('ograniczenia przycinają chmurę bez nowego przeglądu, a lista się do ni
   expect(await wystarcza(page)).toBe(przedtem);
 });
 
-test('po chmurze chodzi się wskaźnikiem i strzałkami, a suwak rozpiętości zmienia ją na żywo', async ({ page, isMobile }) => {
+test('po chmurze chodzi się wskaźnikiem i strzałkami, a suwak rozpiętości zmienia ją na żywo', async ({ page }) => {
   await page.goto('/');
   await otworz(page);
   const chmura = page.getByRole('slider', { name: 'Belka na wykresie' });
@@ -104,8 +104,7 @@ test('po chmurze chodzi się wskaźnikiem i strzałkami, a suwak rozpiętości z
     const d = e.parentElement!.querySelectorAll('svg[role="img"] > path')[1]!.getAttribute('d')!;
     return d.slice(1).split(/[ h]/).slice(0, 2).map(Number) as [number, number];
   });
-  if (isMobile) await chmura.tap({ position: { x, y } });
-  else await chmura.click({ position: { x, y } });
+  await chmura.click({ position: { x, y } });
   await expect(chmura).not.toHaveAttribute('aria-valuetext', strzalka!);
 
   const punkty = page.getByRole('main').locator('svg[role="img"] > path').nth(1);
