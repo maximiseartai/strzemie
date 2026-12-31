@@ -1,0 +1,77 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { podzielE2e, PRZEGLADAREK_NARAZ, type CzasyE2e, type TestE2e } from './podzial-e2e.ts';
+
+interface Zestaw {
+  readonly title: string;
+  readonly specs?: readonly { readonly title: string; readonly tests: readonly { readonly projectName: string }[] }[];
+  readonly suites?: readonly Zestaw[];
+}
+
+const PROJEKTY = ['--project=chromium', '--project=telefon'];
+
+const [czesc = Number.NaN, ileCzesci = Number.NaN] = (process.argv[2] ?? '').split('/').map(Number);
+
+if (!Number.isInteger(czesc) || !Number.isInteger(ileCzesci) || czesc < 1 || czesc > ileCzesci) {
+  console.error('Użycie: node narzedzia/ci/e2e.ts część/ile, na przykład 3/12');
+  process.exit(2);
+}
+
+function testyZestawu({ title, specs = [], suites = [] }: Zestaw, nad: readonly string[] = []): TestE2e[] {
+  const sciezka = [...nad, title];
+
+  return [
+    ...specs.flatMap((spec) => spec.tests.map(({ projectName }) => ({ projekt: projectName, nazwa: [...sciezka, spec.title].join(' › ') }))),
+    ...suites.flatMap((zestaw) => testyZestawu(zestaw, sciezka)),
+  ];
+}
+
+function wypiszTesty(...argumenty: readonly string[]): TestE2e[] {
+  const { stdout, stderr, status } = spawnSync('npx', ['playwright', 'test', '--list', '--reporter=json', ...PROJEKTY, ...argumenty], {
+    encoding: 'utf8',
+    maxBuffer: 2 ** 28,
+  });
+
+  if (status !== 0) {
+    throw new Error(`Playwright nie wypisał testów: ${stdout}${stderr}`);
+  }
+
+  const { suites }: { readonly suites: readonly Zestaw[] } = JSON.parse(stdout);
+
+  const testy = suites.flatMap((zestaw) => testyZestawu(zestaw));
+
+  return ['chromium', 'telefon'].flatMap((projekt) => testy.filter((test) => test.projekt === projekt));
+}
+
+function wiersze(testy: readonly TestE2e[]): string {
+  return testy.map(({ projekt, nazwa }) => `[${projekt}] › ${nazwa}`).join('\n');
+}
+
+function teSame(jedne: readonly TestE2e[], drugie: readonly TestE2e[]): boolean {
+  const [a, b] = [jedne, drugie].map((testy) => wiersze(testy).split('\n').toSorted().join('\n'));
+
+  return a === b;
+}
+
+const czasy: CzasyE2e = JSON.parse(readFileSync(join(import.meta.dirname, 'czasy-e2e.json'), 'utf8'));
+
+const wszystkie = wypiszTesty();
+
+const moje = podzielE2e(wszystkie, czasy, ileCzesci)[czesc - 1] ?? [];
+
+const lista = join(mkdtempSync(join(tmpdir(), 'strzemie-e2e-')), 'testy.txt');
+
+writeFileSync(lista, wiersze(moje));
+
+if (moje.length === 0 || !teSame(wypiszTesty(`--test-list=${lista}`), moje)) {
+  throw new Error(`Playwright nie wybrał dokładnie tych ${moje.length} testów, które przypadły na część ${czesc}.`);
+}
+
+console.log(`Część ${czesc} z ${ileCzesci}: ${moje.length} z ${wszystkie.length} testów.`);
+
+const { status } = spawnSync('npx', ['playwright', 'test', ...PROJEKTY, `--test-list=${lista}`, `--workers=${PRZEGLADAREK_NARAZ}`], { stdio: 'inherit' });
+
+process.exit(status ?? 1);
