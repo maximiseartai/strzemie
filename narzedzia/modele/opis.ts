@@ -23,6 +23,8 @@ export interface Model {
   readonly obszar: string;
   readonly nazwa: string;
   readonly plikOpisu: string;
+  readonly umiejetnosc: string;
+  readonly wszystkiePliki: string;
   readonly specyfikacja: string;
   readonly konfiguracje: readonly { readonly plik: string; readonly tresc: string }[];
   readonly opis: Opis;
@@ -76,7 +78,8 @@ export function wczytajModele(katalog: string, wybrane: readonly string[]): Mode
     if (!opis.ok) throw new Error(`${plikOpisu}: ${opis.powod}`);
 
     const model: Model = {
-      obszar, nazwa: basename(tla, '.tla'), plikOpisu, specyfikacja: wczytaj(tla), opis: opis.dane,
+      obszar, nazwa: basename(tla, '.tla'), plikOpisu, umiejetnosc: wczytaj(join(dirname(folder), 'SKILL.md')),
+      wszystkiePliki: globSync(`${dirname(folder)}/**/*.*`, { cwd: katalog }).map(wczytaj).join('\n'), specyfikacja: wczytaj(tla), opis: opis.dane,
       konfiguracje: globSync(`${folder}/*.cfg`, { cwd: katalog }).toSorted().map((plik) => ({ plik, tresc: wczytaj(plik) })),
     };
 
