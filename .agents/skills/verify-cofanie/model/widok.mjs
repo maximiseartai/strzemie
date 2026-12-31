@@ -1,33 +1,15 @@
 export const title = 'Otwieram belkę ze stropu, zmieniam ją, wracam i cofam';
 
-const SZKODY = {
-  'kilka naraz': 'Strop bez obu zmian belki naraz',
-  'bez ponowienia': 'Strop, cofniętej zmiany nie da się ponowić',
-};
+const ile = (s) => Object.keys(s).length;
+const ILE = ['bez zmian', 'jedna zmiana', 'dwie zmiany'];
+const DO_PONOWIENIA = ['', ', jedna do ponowienia', ', dwie do ponowienia'];
 
-const naStropie = ({ dok, wzor }) => {
-  if (!dok.przed[1]) return dok.po[1] ? 'Strop bez pracy w belce, można ponowić' : 'Strop bez zmian';
-  return Object.values(wzor.przed).some(({ ile }) => ile > 1) ? 'Strop, dwie zmiany belki jako jeden krok' : 'Strop, zmiana belki jako jeden krok';
-};
+export const state = ({ element, dok }) => `${element === '' ? 'Strop' : 'Belka otwarta'}: ${ILE[ile(dok.przed)]}${DO_PONOWIENIA[ile(dok.po)]}`;
 
-const wBelce = ({ el }) => {
-  const zmiany = Object.keys(el.przed).length;
-  if (zmiany === 0) return el.po[1] ? 'Belka otwarta, wszystko cofnięte' : 'Belka otwarta, bez zmian';
-  return zmiany === 1 ? (el.po[1] ? 'Belka, jedna z dwóch zmian cofnięta' : 'Belka, jedna zmiana') : 'Belka, dwie zmiany';
-};
+export const group = ({ element }) => (element === '' ? 'Strop' : 'Belka');
 
-export const state = (v) => SZKODY[v.szkoda.co] ?? (v.el.jest ? wBelce(v) : naStropie(v));
+export const colors = { Belka: 'teal', Strop: 'blue' };
 
-export const group = ({ el, szkoda }) => (SZKODY[szkoda.co] ? 'Strata' : el.jest ? 'Belka' : 'Strop');
-
-export const colors = { Belka: 'teal', Strop: 'blue', Strata: 'orange' };
-
-const SLOWA = {
-  Zmieniasz: 'zmieniasz',
-  OtwieraszElement: 'otwierasz belkę',
-  WracaszZElementu: 'wracasz',
-  Cofasz: 'cofasz',
-  Ponawiasz: 'ponawiasz',
-};
+const SLOWA = { Zmieniasz: 'zmieniasz', OtwieraszElement: 'otwierasz belkę', WracaszZElementu: 'wracasz', Cofasz: 'cofasz', Ponawiasz: 'ponawiasz' };
 
 export const step = (akcja) => SLOWA[akcja];

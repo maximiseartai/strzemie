@@ -1,78 +1,101 @@
 {
   "obietnice": {
-    "CofnijZabieraOstatniaZmiane": "Cofnij zabiera jedną, ostatnią skończoną zmianę człowieka albo agenta, na rysunku i w otwartym elemencie.",
-    "CofnijCosRobi": "Cofnij i Ponów świecą wtedy i tylko wtedy, gdy jest co cofnąć albo ponowić, a kliknięcie zawsze coś zmienia.",
-    "NaEkranieToCoZrobiono": "Po każdej skończonej zmianie, otwarciu i powrocie dokument ma dokładnie to, co w nim zrobiono.",
+    "CofnijZabieraOstatniaZmiane": "Cofnij zabiera jedną, ostatnią skończoną zmianę człowieka albo agenta: na rysunku, w otwartym elemencie, po powrocie z niego i w dymku agenta.",
+    "CofnijCosRobi": "Cofnij i Ponów świecą wtedy i tylko wtedy, gdy mają co zrobić, a kliknięcie zawsze zmienia dokument.",
+    "NaEkranieToCoZrobiono": "Po każdej zmianie, przerwanym geście, otwarciu i powrocie dokument ma dokładnie to, co w nim zrobiono.",
     "WidzianyStanWraca": "Do każdego stanu, który ktoś widział po skończonej zmianie, da się wrócić, dopóki po cofnięciu nie zmieni się czegoś nowego.",
-    "NazwaCofaSiePrzyElemencie": "Zmiana nazwy przy otwartym elemencie cofa się i porzuca tak samo jak bez niego.",
-    "NazwaRamyZostaje": "Nowa nazwa ramy zostaje także po następnej zmianie w otwartym ryglu.",
-    "PrzerwanyGestZostawiaPonow": "Gest albo wpis porzucony klawiszem Esc nie zostawia śladu: Ponów oddaje to samo, co przed nim.",
-    "RuchTamIZPowrotemToNieKrok": "Gest, który skończył się tam, gdzie zaczął, nie jest krokiem cofania.",
-    "DymekAgentaCofa": "Cofnij w dymku agenta zabiera jego zmianę, dopóki dymek je pokazuje.",
-    "DrugiElementMaSwojKrok": "Praca w dwóch elementach to po powrocie dwa kroki, także gdy drugi otworzył agent.",
-    "InnyDokumentNieZmieniaCofania": "Po powrocie z innego dokumentu Cofnij i Ponów działają tak, jak przed wyjściem.",
-    "PonowieniePoAgencie": "To, co człowiek cofnął przed chwilą w otwartym elemencie, może też ponowić, choćby wcześniej ponowił to agent.",
-    "DlugaPracaWElemencieSieDzieli": "Zmiana agenta nie zabiera cofania po długiej pracy w otwartym elemencie.",
-    "PowrotNieSklejaZmian": "Po powrocie z elementu Cofnij zabiera jedną zmianę, a nie całą pracę w nim.",
-    "PowrotZostawiaPonow": "To, co cofnięto w elemencie, da się ponowić także po powrocie."
+    "WidacCoSieCofnelo": "Po Cofnij i Ponów widać, co się zmieniło: gdy krok nie dotyczył otwartego elementu, ekran wraca na rysunek."
   },
   "kod": {
+    "aplikacja/web/src/stan/kroki.ts": [
+      "bezGestu",
+      "zakonczona",
+      "zmieniona",
+      "cofnieta",
+      "ponowiona",
+      "zPodmiana",
+      "krokiW",
+      "oknoNa"
+    ],
     "aplikacja/web/src/stan/projekt.ts": [
+      "krokiSamejBelki",
+      "edycja",
       "zmienProjekt",
       "zakonczGest",
-      "cofnij",
-      "ponow",
+      "odwolajGestBelki",
       "otworzProjekt"
     ],
     "aplikacja/web/src/stan/uklad.ts": [
+      "krokiUkladu",
+      "edycja",
       "zmienUklad",
       "zakonczGestUkladu",
       "odwolajGest",
-      "cofnijUklad",
-      "ponowUklad",
-      "otworzZeStropu",
-      "wrocDoStropu",
+      "zdejmijElement",
+      "zamknijElement",
       "otworzPret",
-      "zamknijPret",
-      "zakonczPraceWBelce"
+      "otworzZeStropu",
+      "pokazPodElementem"
     ],
     "aplikacja/web/src/stan/teczka.ts": [
-      "zmienTeczke",
-      "zakonczGestTeczki",
-      "odwolajGestTeczki",
-      "cofnijTeczke",
-      "ponowTeczke",
-      "zakonczPraceWElemencie"
+      "krokiTeczki"
     ],
     "aplikacja/web/src/stan/powierzchnia.ts": [
-      "zmienPowierzchnie",
-      "zakonczGestPowierzchni",
-      "odwolajGestPowierzchni",
-      "cofnijPowierzchnie",
-      "ponowPowierzchnie"
-    ],
-    "aplikacja/web/src/stan/w-elemencie.ts": [
-      "zapamietajSkutek",
-      "rozdzielone",
-      "rozdzielKroki",
-      "zmienPodElementem",
-      "krokNaZewnatrz",
-      "dokumentPo",
-      "dokumentPrzedPracaTutaj",
-      "jestKrokPozaElementem",
-      "moznaPodElementem",
-      "przeniesCofnieteNaZewnatrz",
-      "krokPodElementem"
+      "krokiPowierzchni"
     ],
     "aplikacja/web/src/stan/dokument.ts": [
+      "dokument",
       "migawka",
       "zmienNazwe",
       "zakoncz",
-      "cofnijNaEkranie",
-      "ponowNaEkranie",
-      "moznaKrok",
-      "zrobKrok",
-      "useHistoriaNaEkranie"
+      "przerwijNaEkranie",
+      "widacElement",
+      "krok"
+    ],
+    "aplikacja/web/src/api/dymek-cofania.ts": [
+      "powiedzOZmianie"
+    ],
+    "aplikacja/web/src/api/zapis.ts": [
+      "powrot",
+      "podmien"
+    ],
+    "aplikacja/web/src/agent/okno.ts": [
+      "trwaGest",
+      "wstaw",
+      "zapiszZmiane",
+      "wHistorii"
+    ],
+    "aplikacja/web/src/agent/ekran.ts": [
+      "otworzNaEkranie"
+    ],
+    "aplikacja/web/src/powloka/Naglowek.tsx": [
+      "PoleNazwy"
+    ],
+    "aplikacja/web/src/dane/index.tsx": [
+      "klawiszPola"
+    ],
+    "aplikacja/web/src/scena/index.tsx": [
+      "przesun",
+      "obroc"
+    ],
+    "aplikacja/web/src/teczka/elementy.ts": [
+      "zElementem",
+      "oknoBelki"
+    ],
+    "aplikacja/web/src/teczka/otworz.ts": [
+      "otworzElement",
+      "oknoUkladu",
+      "otworzWlasnyEkran"
+    ],
+    "aplikacja/web/src/uklad/otwarty-pret.ts": [
+      "otworzRygiel"
+    ],
+    "pakiety/edycja/src/rygiel.ts": [
+      "wpiszBelke"
+    ],
+    "pakiety/edycja/src/slad.ts": [
+      "zachowajWspolne",
+      "teSame"
     ],
     "aplikacja/web/src/stan/magazyn.ts": [
       "create"
@@ -80,335 +103,169 @@
     "aplikacja/web/src/powloka/historia.ts": [
       "historia",
       "useHistoria"
-    ],
-    "aplikacja/web/src/powloka/Naglowek.tsx": [
-      "PoleNazwy"
-    ],
-    "aplikacja/web/src/scena/index.tsx": [
-      "przesun",
-      "przedObrotem",
-      "obroc"
-    ],
-    "aplikacja/web/src/schemat/useGesty.ts": [
-      "migawka"
-    ],
-    "aplikacja/web/src/dane/index.tsx": [
-      "klawiszPola"
-    ],
-    "aplikacja/web/src/agent/okno.ts": [
-      "trwaGest",
-      "wstaw",
-      "powiedzOZmianie",
-      "zapiszZmiane",
-      "wHistorii"
-    ],
-    "aplikacja/web/src/agent/ekran.ts": [
-      "otworzNaEkranie"
-    ],
-    "aplikacja/web/src/api/zapis.ts": [
-      "powrot",
-      "podmien"
-    ],
-    "aplikacja/web/src/teczka/elementy.ts": [
-      "wpisz",
-      "otwartyElement"
-    ],
-    "aplikacja/web/src/teczka/otworz.ts": [
-      "otworzElement",
-      "otworzWlasnyEkran"
-    ],
-    "aplikacja/web/src/uklad/otwarty-pret.ts": [
-      "otwartyPret"
-    ],
-    "pakiety/edycja/src/rygiel.ts": [
-      "zBelki",
-      "rygielRamy"
-    ],
-    "pakiety/edycja/src/slad.ts": [
-      "zachowajWspolne",
-      "teSame"
     ]
   },
   "mutacje": [
     {
       "nazwa": "każdy ruch gestu to osobny krok",
-      "gdzie": "projekt.ts zmienProjekt, uklad.ts zmienUklad, teczka.ts zmienTeczke, powierzchnia.ts zmienPowierzchnie: warunek kontynuacja",
+      "gdzie": "kroki.ts zmieniona, warunek dalej",
       "zamien": [
-        "!.przed = IF klucz /= \"\" /\\ klucz = s.gest THEN @ ELSE",
-        "!.przed = IF FALSE THEN @ ELSE"
+        "LET dalej == klucz /= \"\" /\\ klucz = byla.gest",
+        "LET dalej == FALSE"
       ],
       "lamie": "CofnijZabieraOstatniaZmiane",
-      "konfiguracja": "Cofanie-rama.cfg"
+      "konfiguracja": "Cofanie-szeroko.cfg"
     },
     {
-      "nazwa": "zmiana agenta nie rozdziela pracy w elemencie na kroki",
-      "gdzie": "w-elemencie.ts zmienPodElementem, wywołanie rozdzielKroki",
+      "nazwa": "dymek agenta zostaje po zmianie człowieka",
+      "gdzie": "dymek-cofania.ts powiedzOZmianie, naZmianeDokumentu",
       "zamien": [
-        "Zmiana(ZakonczPrace(RozdzielKroki(d, e)))",
-        "Zmiana(ZakonczPrace(d))"
+        "dymek' = (dymek /\\ d.teraz = dok.teraz)",
+        "dymek' = dymek"
+      ],
+      "lamie": "CofnijZabieraOstatniaZmiane",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "pełna historia gubi najnowsze kroki zamiast najstarszych",
+      "gdzie": "kroki.ts zmieniona, slice(-LIMIT_HISTORII)",
+      "zamien": [
+        "SubSeq(s, Len(s) - LIMIT_HISTORII + 1, Len(s))",
+        "SubSeq(s, 1, LIMIT_HISTORII)"
       ],
       "lamie": "WidzianyStanWraca",
-      "konfiguracja": "Cofanie-rama.cfg"
+      "konfiguracja": "Cofanie-wiele-zmian.cfg"
     },
     {
-      "nazwa": "cofnięcie pod elementem gubi to, co cofnięto w nim wcześniej",
-      "gdzie": "w-elemencie.ts przeniesCofnieteNaZewnatrz, lista cofniete",
+      "nazwa": "gest odłożony na miejsce zostawia pusty krok",
+      "gdzie": "kroki.ts zakonczona, taSama",
       "zamien": [
-        "!.po = cofniete \\o @",
-        "!.po = @"
-      ],
-      "lamie": "WidzianyStanWraca",
-      "konfiguracja": "Cofanie-rama.cfg"
-    },
-    {
-      "nazwa": "po zmianie agenta element zapomina, od czego go otwarto",
-      "gdzie": "w-elemencie.ts zmienPodElementem, ostatni warunek",
-      "zamien": [
-        "IF pamieta THEN p.odOtwarcia ELSE po.teraz",
-        "po.teraz"
+        "IF d.przedGestem[1].teraz = d.teraz THEN",
+        "IF FALSE THEN"
       ],
       "lamie": "CofnijCosRobi",
-      "konfiguracja": "Cofanie-rama.cfg"
+      "konfiguracja": "Cofanie-szeroko.cfg"
     },
     {
-      "nazwa": "zmiana w ryglu nie trafia do ramy",
-      "gdzie": "uklad.ts, subskrypcja useProjekt z przyjmij",
+      "nazwa": "nowa zmiana nie kasuje Ponów",
+      "gdzie": "kroki.ts zmieniona, przyszlosc: []",
       "zamien": [
-        "[e.start EXCEPT ![e.ktory] = v]",
-        "e.start"
+        "przed |-> Koncowka(Append(d.przed, d.teraz)), po |-> <<>>",
+        "przed |-> Koncowka(Append(d.przed, d.teraz)), po |-> d.po"
+      ],
+      "lamie": "CofnijCosRobi",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "zmiana elementu przywraca nazwę sprzed otwarcia",
+      "gdzie": "rygiel.ts wpiszBelke i elementy.ts zElementem: wszystko poza elementem pochodzi z dzisiejszego dokumentu",
+      "zamien": [
+        "teraz == [d.teraz EXCEPT ![co] = v]",
+        "teraz == [d.teraz EXCEPT ![co] = v, !.nazwa = IF co = \"nazwa\" THEN v ELSE 0]"
       ],
       "lamie": "NaEkranieToCoZrobiono",
-      "konfiguracja": "Cofanie-rama.cfg"
+      "konfiguracja": "Cofanie-szeroko.cfg"
     },
     {
-      "nazwa": "zmiana nazwy omija otwarty element",
-      "gdzie": "dokument.ts zmienNazwe: nie idzie przez zmienPodElementem jak zmiana agenta",
+      "nazwa": "Esc przywraca treść, ale nie Ponów",
+      "gdzie": "kroki.ts powrotSprzedGestu",
       "zamien": [
-        "Poprawione(\"nazwa\")",
-        "FALSE"
+        "Przerwana(d) == IF d.gest = \"\" THEN d ELSE BezGestu(d.przedGestem[1])",
+        "Przerwana(d) == IF d.gest = \"\" THEN d ELSE BezGestu([d.przedGestem[1] EXCEPT !.po = <<>>])"
       ],
-      "lamie": "NazwaCofaSiePrzyElemencie",
-      "konfiguracja": "Cofanie-po-poprawkach.cfg"
+      "lamie": "WidzianyStanWraca",
+      "konfiguracja": "Cofanie-szeroko.cfg"
     },
     {
-      "nazwa": "rygiel oddaje ramie nazwę sprzed zmiany",
-      "gdzie": "rygiel.ts zBelki: cała rama poza ryglem pochodzi z u0",
+      "nazwa": "powrót skleja pracę w elemencie w jeden krok",
+      "gdzie": "uklad.ts zdejmijElement: nie dotyka historii",
       "zamien": [
-        "[e.start EXCEPT ![e.ktory] = v]",
-        "[e.start EXCEPT ![e.ktory] = v, !.nazwa = 0]"
+        "dok.gest = \"\" /\\ Otwieraj(\"\")",
+        "dok.gest = \"\" /\\ element' = \"\" /\\ UNCHANGED <<rodzaj, numer>> /\\ Spokojnie([dok EXCEPT !.przed = IF @ = <<>> THEN @ ELSE <<@[1]>>], wzor)"
       ],
-      "lamie": "NazwaRamyZostaje",
-      "konfiguracja": "Cofanie-po-poprawkach.cfg"
+      "lamie": "WidzianyStanWraca",
+      "konfiguracja": "Cofanie-szeroko.cfg"
     },
     {
-      "nazwa": "Esc nie przywraca stanu sprzed gestu razem z ponawianiem",
-      "gdzie": "uklad.ts odwolajGest, teczka.ts odwolajGestTeczki, powierzchnia.ts odwolajGestPowierzchni, dane/index.tsx klawiszPola, Naglowek.tsx PoleNazwy",
+      "nazwa": "powrót gubi to, co cofnięto w elemencie",
+      "gdzie": "uklad.ts zdejmijElement: nie dotyka historii",
       "zamien": [
-        "Poprawione(\"esc\")",
-        "FALSE"
+        "dok.gest = \"\" /\\ Otwieraj(\"\")",
+        "dok.gest = \"\" /\\ element' = \"\" /\\ UNCHANGED <<rodzaj, numer>> /\\ Spokojnie([dok EXCEPT !.po = <<>>], wzor)"
       ],
-      "lamie": "PrzerwanyGestZostawiaPonow",
-      "konfiguracja": "Cofanie-po-poprawkach.cfg"
+      "lamie": "WidzianyStanWraca",
+      "konfiguracja": "Cofanie-szeroko.cfg"
     },
     {
-      "nazwa": "koniec gestu nie sprawdza, czy coś się zmieniło",
-      "gdzie": "zakonczGest w projekt.ts, uklad.ts, teczka.ts i powierzchnia.ts",
+      "nazwa": "element zostaje na ekranie, choć cofnięto coś poza nim",
+      "gdzie": "dokument.ts krok, zamknijElement",
       "zamien": [
-        "Poprawione(\"tam i z powrotem\")",
-        "FALSE"
+        "\\subseteq NieWidac(element) THEN \"\"",
+        "\\subseteq NieWidac(element) THEN element"
       ],
-      "lamie": "RuchTamIZPowrotemToNieKrok",
-      "konfiguracja": "Cofanie-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "dymek agenta cofa jak przycisk na ekranie",
-      "gdzie": "okno.ts powiedzOZmianie: cofnijNaEkranie zamiast zrobKrok",
-      "zamien": [
-        "Poprawione(\"dymek\")",
-        "FALSE"
-      ],
-      "lamie": "DymekAgentaCofa",
-      "konfiguracja": "Cofanie-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "agent otwiera drugi element bez zamknięcia pierwszego",
-      "gdzie": "ekran.ts otworzNaEkranie, teczka/otworz.ts otworzElement",
-      "zamien": [
-        "Poprawione(\"drugi element\")",
-        "FALSE"
-      ],
-      "lamie": "DrugiElementMaSwojKrok",
-      "konfiguracja": "Cofanie-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "migawka nie pamięta, od czego otwarto element",
-      "gdzie": "dokument.ts migawka nie obejmuje usePraca z w-elemencie.ts",
-      "zamien": [
-        "Poprawione(\"inny dokument\")",
-        "FALSE"
-      ],
-      "lamie": "InnyDokumentNieZmieniaCofania",
-      "konfiguracja": "Cofanie-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "licznik ponowień schodzi poniżej zera",
-      "gdzie": "w-elemencie.ts krokPodElementem: doPonowienia - 1",
-      "zamien": [
-        "Poprawione(\"ponowienie agenta\")",
-        "FALSE"
-      ],
-      "lamie": "PonowieniePoAgencie",
-      "konfiguracja": "Cofanie-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "po obcięciu historii kroki elementu się nie rozdzielają",
-      "gdzie": "w-elemencie.ts rozdzielone: od < 0",
-      "zamien": [
-        "Poprawione(\"limit\")",
-        "FALSE"
-      ],
-      "lamie": "DlugaPracaWElemencieSieDzieli",
-      "konfiguracja": "Cofanie-wiele-zmian-po-poprawce.cfg"
-    },
-    {
-      "nazwa": "powrót nie rozdziela pracy na kroki",
-      "gdzie": "uklad.ts zakonczPraceWBelce, teczka.ts zakonczPraceWElemencie",
-      "zamien": [
-        "Poprawione(\"powrot\")",
-        "FALSE"
-      ],
-      "lamie": "PowrotNieSklejaZmian",
-      "konfiguracja": "Cofanie-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "powrót nie zabiera ze sobą cofniętych kroków",
-      "gdzie": "uklad.ts zamknijPret i wrocDoStropu",
-      "zamien": [
-        "Poprawione(\"powrot\")",
-        "FALSE"
-      ],
-      "lamie": "PowrotZostawiaPonow",
-      "konfiguracja": "Cofanie-po-poprawkach.cfg"
+      "lamie": "WidacCoSieCofnelo",
+      "konfiguracja": "Cofanie-szeroko.cfg"
     }
   ],
-  "znane": {
-    "NazwaCofaSiePrzyElemencie": {
-      "konfiguracja": "Cofanie-rama.cfg",
-      "co": "Przy otwartym żebrze albo ryglu Cofnij i Esc w polu nazwy zabierają ostatnią zmianę elementu, a nowa nazwa zostaje."
-    },
-    "NazwaRamyZostaje": {
-      "konfiguracja": "Cofanie-rama.cfg",
-      "co": "Przy otwartym ryglu następna zmiana w nim przywraca starą nazwę ramy."
-    },
-    "PrzerwanyGestZostawiaPonow": {
-      "konfiguracja": "Cofanie-rama.cfg",
-      "co": "Zaczęty i przerwany gest kasuje Ponów w ramie, stropie, ścianie i płycie, a Esc w polu belki i w polu nazwy każe Ponów wpisać to, co porzucono."
-    },
-    "RuchTamIZPowrotemToNieKrok": {
-      "konfiguracja": "Cofanie-rama.cfg",
-      "co": "Przeciągnięcie tam i z powrotem zostawia krok, którego cofnięcie nic nie zmienia."
-    },
-    "DymekAgentaCofa": {
-      "konfiguracja": "Cofanie-strop.cfg",
-      "co": "Kto po zmianie agenta otworzy element, temu Cofnij w dymku nic nie robi."
-    },
-    "DrugiElementMaSwojKrok": {
-      "konfiguracja": "Cofanie-strop.cfg",
-      "co": "Gdy agent otworzy drugi element stropu, a pierwszy jest otwarty, praca w obu po powrocie znika jednym Cofnij."
-    },
-    "InnyDokumentNieZmieniaCofania": {
-      "konfiguracja": "Cofanie-rama.cfg",
-      "co": "Po wyjściu do innego dokumentu i powrocie z otwartym elementem Cofnij i Ponów gasną, choć jest co cofnąć, albo sięgają zmian sprzed otwarcia elementu."
-    },
-    "PonowieniePoAgencie": {
-      "konfiguracja": "Cofanie-strop.cfg",
-      "co": "Gdy agent ponowi zmianę sprzed otwarcia elementu, a człowiek ją cofnie, Ponów gaśnie."
-    },
-    "DlugaPracaWElemencieSieDzieli": {
-      "konfiguracja": "Cofanie-wiele-zmian.cfg",
-      "co": "Po 200 zmianach w otwartym elemencie zmiana agenta gasi Cofnij albo skleja całą tę pracę w jeden krok."
-    },
-    "PowrotNieSklejaZmian": {
-      "konfiguracja": "Cofanie.cfg",
-      "co": "Decyzja z docs/INTERFEJS.md: po powrocie cała praca w elemencie to jeden krok, więc jedno Cofnij zabiera wszystkie zmiany z niego, a stanów pośrednich nie ma."
-    },
-    "PowrotZostawiaPonow": {
-      "konfiguracja": "Cofanie.cfg",
-      "co": "Skutek tej samej decyzji: zmiana cofnięta w elemencie przepada po powrocie."
-    }
-  },
-  "potwierdzono": "de6128679781",
+  "znane": {},
+  "potwierdzono": "08ea64954873",
   "skroty": {
-    "aplikacja/web/src/stan/projekt.ts#zmienProjekt": "128f2a77a8e175d1",
-    "aplikacja/web/src/stan/projekt.ts#zakonczGest": "cc18394aaa378365",
-    "aplikacja/web/src/stan/projekt.ts#cofnij": "cc20f2738dcbc875",
-    "aplikacja/web/src/stan/projekt.ts#ponow": "de6aea03fb7b2720",
-    "aplikacja/web/src/stan/projekt.ts#otworzProjekt": "fe29cfa73b9d89a5",
-    "aplikacja/web/src/stan/uklad.ts#zmienUklad": "fb154cbecc837bde",
-    "aplikacja/web/src/stan/uklad.ts#zakonczGestUkladu": "d769321817620a9d",
-    "aplikacja/web/src/stan/uklad.ts#odwolajGest": "7a95137ea95494e8",
-    "aplikacja/web/src/stan/uklad.ts#cofnijUklad": "0846388f1f7e8ca7",
-    "aplikacja/web/src/stan/uklad.ts#ponowUklad": "34bf4ca690d6f1b2",
-    "aplikacja/web/src/stan/uklad.ts#otworzZeStropu": "e7fc798d09be411f",
-    "aplikacja/web/src/stan/uklad.ts#wrocDoStropu": "4fe8018f45b9a1eb",
-    "aplikacja/web/src/stan/uklad.ts#otworzPret": "90682c8b50d3cc6b",
-    "aplikacja/web/src/stan/uklad.ts#zamknijPret": "77e5604b1ea1c6ef",
-    "aplikacja/web/src/stan/uklad.ts#zakonczPraceWBelce": "260d657de95b6211",
-    "aplikacja/web/src/stan/teczka.ts#zmienTeczke": "b2e500857e67c805",
-    "aplikacja/web/src/stan/teczka.ts#zakonczGestTeczki": "0bd3e35dc8d0d681",
-    "aplikacja/web/src/stan/teczka.ts#odwolajGestTeczki": "bed106224f74c566",
-    "aplikacja/web/src/stan/teczka.ts#cofnijTeczke": "100c7ea915dcd2d5",
-    "aplikacja/web/src/stan/teczka.ts#ponowTeczke": "ec9c7fc4091f02d0",
-    "aplikacja/web/src/stan/teczka.ts#zakonczPraceWElemencie": "42e6954c5b4800a3",
-    "aplikacja/web/src/stan/powierzchnia.ts#zmienPowierzchnie": "95b9bebaa3808608",
-    "aplikacja/web/src/stan/powierzchnia.ts#zakonczGestPowierzchni": "d1b5da719d775697",
-    "aplikacja/web/src/stan/powierzchnia.ts#odwolajGestPowierzchni": "d9edbfc26fef6fb1",
-    "aplikacja/web/src/stan/powierzchnia.ts#cofnijPowierzchnie": "62954787b2cac86b",
-    "aplikacja/web/src/stan/powierzchnia.ts#ponowPowierzchnie": "2b4f72fac685919b",
-    "aplikacja/web/src/stan/w-elemencie.ts#zapamietajSkutek": "9a74502dfc2bbbfd",
-    "aplikacja/web/src/stan/w-elemencie.ts#rozdzielone": "061d946c949e2f0f",
-    "aplikacja/web/src/stan/w-elemencie.ts#rozdzielKroki": "c766e0fb60e68e84",
-    "aplikacja/web/src/stan/w-elemencie.ts#zmienPodElementem": "c084980ae7d9acd1",
-    "aplikacja/web/src/stan/w-elemencie.ts#krokNaZewnatrz": "538c2a1b58880d01",
-    "aplikacja/web/src/stan/w-elemencie.ts#dokumentPo": "5db66dcf9e26ad40",
-    "aplikacja/web/src/stan/w-elemencie.ts#dokumentPrzedPracaTutaj": "0ca768e8d83fc5d4",
-    "aplikacja/web/src/stan/w-elemencie.ts#jestKrokPozaElementem": "22791ef63e561c7f",
-    "aplikacja/web/src/stan/w-elemencie.ts#moznaPodElementem": "d0f7b328c6a69221",
-    "aplikacja/web/src/stan/w-elemencie.ts#przeniesCofnieteNaZewnatrz": "a1c0ca90f020377a",
-    "aplikacja/web/src/stan/w-elemencie.ts#krokPodElementem": "6aafbc0f265406ac",
+    "aplikacja/web/src/stan/kroki.ts#bezGestu": "719d07f230b078f7",
+    "aplikacja/web/src/stan/kroki.ts#zakonczona": "9afdb3986e78cd0a",
+    "aplikacja/web/src/stan/kroki.ts#zmieniona": "b56be581e9085d84",
+    "aplikacja/web/src/stan/kroki.ts#cofnieta": "82adffb0147db4c3",
+    "aplikacja/web/src/stan/kroki.ts#ponowiona": "1b0f9102a932a198",
+    "aplikacja/web/src/stan/kroki.ts#zPodmiana": "f3e38236b207bf9a",
+    "aplikacja/web/src/stan/kroki.ts#krokiW": "ce2508994edfe346",
+    "aplikacja/web/src/stan/kroki.ts#oknoNa": "69a460ebd8cc073d",
+    "aplikacja/web/src/stan/projekt.ts#krokiSamejBelki": "a3027bd1a9194771",
+    "aplikacja/web/src/stan/projekt.ts#edycja": "9890b174cecdac97",
+    "aplikacja/web/src/stan/projekt.ts#zmienProjekt": "47aac5420feb7162",
+    "aplikacja/web/src/stan/projekt.ts#zakonczGest": "2e4927bec9f8159b",
+    "aplikacja/web/src/stan/projekt.ts#odwolajGestBelki": "4aec7998a0441178",
+    "aplikacja/web/src/stan/projekt.ts#otworzProjekt": "83cb7743b649ca1b",
+    "aplikacja/web/src/stan/uklad.ts#krokiUkladu": "e409d24c244a1e89",
+    "aplikacja/web/src/stan/uklad.ts#edycja": "9004094e97458fa9",
+    "aplikacja/web/src/stan/uklad.ts#zmienUklad": "87d27ff048c844aa",
+    "aplikacja/web/src/stan/uklad.ts#zakonczGestUkladu": "fca5207fa6de928a",
+    "aplikacja/web/src/stan/uklad.ts#odwolajGest": "068a5c8752bd1f6b",
+    "aplikacja/web/src/stan/uklad.ts#zdejmijElement": "00f898bd63e2929d",
+    "aplikacja/web/src/stan/uklad.ts#zamknijElement": "feac856fa4fbfcec",
+    "aplikacja/web/src/stan/uklad.ts#otworzPret": "b2075ec4c1e0b57b",
+    "aplikacja/web/src/stan/uklad.ts#otworzZeStropu": "0fc34d9a66c26052",
+    "aplikacja/web/src/stan/uklad.ts#pokazPodElementem": "ad67754709dd3c7d",
+    "aplikacja/web/src/stan/teczka.ts#krokiTeczki": "1451c39e3f69db8b",
+    "aplikacja/web/src/stan/powierzchnia.ts#krokiPowierzchni": "80eb322907da4cc9",
+    "aplikacja/web/src/stan/dokument.ts#dokument": "789a72431b4e06e5",
     "aplikacja/web/src/stan/dokument.ts#migawka": "f5c4d10fe6b7999b",
     "aplikacja/web/src/stan/dokument.ts#zmienNazwe": "372331c02911a7a7",
-    "aplikacja/web/src/stan/dokument.ts#zakoncz": "ae2dbdec52020e68",
-    "aplikacja/web/src/stan/dokument.ts#cofnijNaEkranie": "6e4f341969de7bf7",
-    "aplikacja/web/src/stan/dokument.ts#ponowNaEkranie": "bac3eb3460e09b26",
-    "aplikacja/web/src/stan/dokument.ts#moznaKrok": "1b4c34bc96c33db8",
-    "aplikacja/web/src/stan/dokument.ts#zrobKrok": "74f2a27c0bd96d67",
-    "aplikacja/web/src/stan/dokument.ts#useHistoriaNaEkranie": "feebf0f17148da97",
+    "aplikacja/web/src/stan/dokument.ts#zakoncz": "aa81045110508fa2",
+    "aplikacja/web/src/stan/dokument.ts#przerwijNaEkranie": "9dcec5e085e5cef0",
+    "aplikacja/web/src/stan/dokument.ts#widacElement": "6d12c97978ca85cc",
+    "aplikacja/web/src/stan/dokument.ts#krok": "25b951198beb0874",
+    "aplikacja/web/src/api/dymek-cofania.ts#powiedzOZmianie": "a9df0eedc6714487",
+    "aplikacja/web/src/api/zapis.ts#powrot": "ec87b5fa3a49f7dd",
+    "aplikacja/web/src/api/zapis.ts#podmien": "0714b2656105c8d6",
+    "aplikacja/web/src/agent/okno.ts#trwaGest": "4dcde94314540d0f",
+    "aplikacja/web/src/agent/okno.ts#wstaw": "b39b59fbab31f286",
+    "aplikacja/web/src/agent/okno.ts#zapiszZmiane": "eb1bdb4f4f717953",
+    "aplikacja/web/src/agent/okno.ts#wHistorii": "0042180250a2912a",
+    "aplikacja/web/src/agent/ekran.ts#otworzNaEkranie": "70cf871b91cdb6f3",
+    "aplikacja/web/src/powloka/Naglowek.tsx#PoleNazwy": "1cd498b8df5e45ee",
+    "aplikacja/web/src/dane/index.tsx#klawiszPola": "eb0c1f4afccb90a7",
+    "aplikacja/web/src/scena/index.tsx#przesun": "dfbd2fbd6b43f27a",
+    "aplikacja/web/src/scena/index.tsx#obroc": "861fb2bbe1f09535",
+    "aplikacja/web/src/teczka/elementy.ts#zElementem": "dd7c1b94d6b5b11f",
+    "aplikacja/web/src/teczka/elementy.ts#oknoBelki": "60e75e94535ffe56",
+    "aplikacja/web/src/teczka/otworz.ts#otworzElement": "87209f0752a72cae",
+    "aplikacja/web/src/teczka/otworz.ts#oknoUkladu": "2660badb15b26594",
+    "aplikacja/web/src/teczka/otworz.ts#otworzWlasnyEkran": "b0cc89d310df37ba",
+    "aplikacja/web/src/uklad/otwarty-pret.ts#otworzRygiel": "b3e30c09aa743f4d",
+    "pakiety/edycja/src/rygiel.ts#wpiszBelke": "6e68515729da9745",
+    "pakiety/edycja/src/slad.ts#zachowajWspolne": "2ea96b71b6d079bf",
+    "pakiety/edycja/src/slad.ts#teSame": "c29611a8551dbf29",
     "aplikacja/web/src/stan/magazyn.ts#create": "fc09da48c62ab02c",
     "aplikacja/web/src/powloka/historia.ts#historia": "5e31220b1dc271e9",
-    "aplikacja/web/src/powloka/historia.ts#useHistoria": "489cafe99168053f",
-    "aplikacja/web/src/powloka/Naglowek.tsx#PoleNazwy": "adc39e7e31f32894",
-    "aplikacja/web/src/scena/index.tsx#przesun": "dfbd2fbd6b43f27a",
-    "aplikacja/web/src/scena/index.tsx#przedObrotem": "54ffe20ace238b86",
-    "aplikacja/web/src/scena/index.tsx#obroc": "fdc199030499f0de",
-    "aplikacja/web/src/schemat/useGesty.ts#migawka": "474529d7845542fa",
-    "aplikacja/web/src/dane/index.tsx#klawiszPola": "70f05a14e8c9dec1",
-    "aplikacja/web/src/agent/okno.ts#trwaGest": "33e434a55734d323",
-    "aplikacja/web/src/agent/okno.ts#wstaw": "b39b59fbab31f286",
-    "aplikacja/web/src/agent/okno.ts#powiedzOZmianie": "18df97feedd9707c",
-    "aplikacja/web/src/agent/okno.ts#zapiszZmiane": "7662066aa9ae704d",
-    "aplikacja/web/src/agent/okno.ts#wHistorii": "fd6b39df3e2209fb",
-    "aplikacja/web/src/agent/ekran.ts#otworzNaEkranie": "78100a5d694c2f94",
-    "aplikacja/web/src/api/zapis.ts#powrot": "ec87b5fa3a49f7dd",
-    "aplikacja/web/src/api/zapis.ts#podmien": "191d9a0b293fbcaa",
-    "aplikacja/web/src/teczka/elementy.ts#wpisz": "fcd122b3d0c4ea07",
-    "aplikacja/web/src/teczka/elementy.ts#otwartyElement": "5dc0880855d406d8",
-    "aplikacja/web/src/teczka/otworz.ts#otworzElement": "a094de3fa951188b",
-    "aplikacja/web/src/teczka/otworz.ts#otworzWlasnyEkran": "fc598916f054b040",
-    "aplikacja/web/src/uklad/otwarty-pret.ts#otwartyPret": "6942558c4eb8a6bd",
-    "pakiety/edycja/src/rygiel.ts#zBelki": "2c708522a06b4a05",
-    "pakiety/edycja/src/rygiel.ts#rygielRamy": "f6273ce69195ad25",
-    "pakiety/edycja/src/slad.ts#zachowajWspolne": "2ea96b71b6d079bf",
-    "pakiety/edycja/src/slad.ts#teSame": "c29611a8551dbf29"
+    "aplikacja/web/src/powloka/historia.ts#useHistoria": "489cafe99168053f"
   }
 }

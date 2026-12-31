@@ -2,6 +2,7 @@ import type { Tresc } from '@strzemie/dokumenty';
 import { plytaKwadratowa } from '@strzemie/edycja/powierzchnia-wzory';
 import { rygielRamy } from '@strzemie/edycja/rygiel';
 import { ustawPrzekroj } from '@strzemie/edycja/slup';
+import { teSame } from '@strzemie/edycja/slad';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import type { Odpowiedz, Polecenie } from '@strzemie/narzedzia';
 import { projektStartowy, nowyProjekt, type Projekt } from '@strzemie/silnik';
@@ -226,14 +227,23 @@ export interface Widac {
   readonly przed: readonly string[];
   readonly po: readonly string[];
   readonly element: string;
+  readonly ekranElementu: 'jak w dokumencie' | 'nieaktualny';
   readonly cofnij: boolean;
   readonly ponow: boolean;
+}
+
+function ekranElementu(): Widac['ekranElementu'] {
+  const { pret, zeStropu, uklad, okno } = useUklad.getState();
+  const { projekt, okno: oknoBelki } = useProjekt.getState();
+  const [narysowane, zDokumentu] = pret ? [projekt, oknoBelki?.widok()] : [zeStropu && uklad, okno?.widok() ?? null];
+
+  return teSame(narysowane, zDokumentu) ? 'jak w dokumencie' : 'nieaktualny';
 }
 
 export function widac(): Widac {
   const { teraz, przeszlosc, przyszlosc } = stos();
 
-  return { dok: bezCzasu(teraz), przed: przeszlosc.map(bezCzasu), po: przyszlosc.map(bezCzasu), element: otwarty()?.element.id ?? '', ...dokument().mozna };
+  return { dok: bezCzasu(teraz), przed: przeszlosc.map(bezCzasu), po: przyszlosc.map(bezCzasu), element: otwarty()?.element.id ?? '', ekranElementu: ekranElementu(), ...dokument().mozna };
 }
 
 export const idElementu = (rodzaj: RodzajDokumentu, ktory: string): string => ((rodzaj === 'rama' || rodzaj === 'strop') && (ktory === 'pierwszy' || ktory === 'drugi') ? ID[rodzaj][ktory] : ktory);

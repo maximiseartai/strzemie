@@ -126,8 +126,9 @@ describe('program robi krok w krok to, co model', () => {
           przed: w.przed.map((d, i) => slownik.nazwij(d, wPrzed[i])),
           po: w.po.map((d, i) => slownik.nazwij(d, wPo[i])),
           element: w.element,
+          ekranElementu: w.ekranElementu,
           przyciski: [w.cofnij && 'cofnij', w.ponow && 'ponow', ekran.dymek && 'dymek'].filter(Boolean).join(' '),
-        }, slad.join(' > ')).toEqual({ dok, przed: wPrzed, po: wPo, element: idElementu(rodzaj, element), przyciski });
+        }, slad.join(' > ')).toEqual({ dok, przed: wPrzed, po: wPo, element: idElementu(rodzaj, element), ekranElementu: 'jak w dokumencie', przyciski });
       }
     }
   });

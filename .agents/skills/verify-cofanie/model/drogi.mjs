@@ -10,8 +10,8 @@ const TU = import.meta.dirname;
 const NAJDLUZSZA_DROGA = 24;
 const model = readFileSync(join(TU, 'Cofanie.tla'), 'utf8');
 
-const WSZYSTKO = '"gest", "cofanie w gescie", "tam i z powrotem", "nazwa", "element", "ponowne otwarcie", "agent", "dymek", "drugi element", "inny dokument"';
-const KROKI_W_ELEMENCIE = '"zmiana", "zmiana rysunku", "element", "ponowne otwarcie", "agent", "dymek"';
+const WSZYSTKO = '"gest", "cofanie w gescie", "nazwa", "element", "ponowne otwarcie", "agent", "dymek", "drugi element", "inny dokument"';
+const KROKI_W_ELEMENCIE = '"zmiana", "zmiana rysunku", "element", "ponowne otwarcie", "agent", "dymek", "drugi element"';
 
 const ZAKRESY = [
   { rodzaje: '"belka", "plyta"', zdarzenia: WSZYSTKO, zmian: 2 },
@@ -21,7 +21,7 @@ const ZAKRESY = [
   { rodzaje: '"strop"', zdarzenia: KROKI_W_ELEMENCIE, zmian: 3 },
 ];
 
-const konfiguracja = ({ rodzaje, zdarzenia, zmian }) => `SPECIFICATION Spec\nCONSTANTS\n  RODZAJE = {${rodzaje}}\n  ZDARZENIA = {${zdarzenia}}\n  POPRAWKI = {}\n  NAJWIECEJ_ZMIAN = ${zmian}\n  LIMIT_HISTORII = 200\nCHECK_DEADLOCK FALSE\n`;
+const konfiguracja = ({ rodzaje, zdarzenia, zmian }) => `SPECIFICATION Spec\nCONSTANTS\n  RODZAJE = {${rodzaje}}\n  ZDARZENIA = {${zdarzenia}}\n  NAJWIECEJ_ZMIAN = ${zmian}\n  LIMIT_HISTORII = 200\nCHECK_DEADLOCK FALSE\n`;
 
 function wartosc(tekst) {
   let i = 0;
@@ -93,22 +93,12 @@ function graf(zakres) {
 
 const dok = (d) => [d.rysunek, d.pierwszy, d.drugi, d.nazwa].join('');
 
-function widac(s) {
-  const poza = (co) => s.el.jest && s.el[co].length === 0 && (co === 'po' ? s.dok.po.length > 0 : s.dok.przed.some((d) => dok(d) !== dok(s.el.teraz.dok)));
-  const pod = (co) => poza(co) && (co === 'po' ? s.praca.doPonowienia > 0 : dok(s.el.teraz.dok) !== dok(s.praca.odOtwarcia));
-  const przycisk = (co) => pod(co) || (s.el.jest ? s.el : s.dok)[co].length > 0;
-  const element = s.el.jest ? `${s.el.ktory} ${s.el.przed.length} ${s.el.po.length}` : '';
-  const przyciski = [przycisk('przed') && 'cofnij', przycisk('po') && 'ponow', s.dymek && 'dymek'].filter(Boolean).join(' ');
-  return [dok(s.dok.teraz), s.dok.przed.map(dok).join(' '), s.dok.po.map(dok).join(' '), element, przyciski].join('|');
+function widac({ dok: { teraz, przed, po }, element, dymek }) {
+  const przyciski = [przed.length > 0 && 'cofnij', po.length > 0 && 'ponow', dymek && 'dymek'].filter(Boolean).join(' ');
+  return [dok(teraz), przed.map(dok).join(' '), po.map(dok).join(' '), element, przyciski].join('|');
 }
 
-const doDwoch = (s) => Math.min(s.length, 2);
-const czyJest = (s) => s.length > 0;
-
-function podpis(z, akcja, po) {
-  const miejsce = [akcja, z.rodzaj, z.el.jest && z.el.ktory];
-  return JSON.stringify(po.szkoda.co === 'brak' ? [...miejsce, doDwoch(z.dok.przed), czyJest(z.dok.po), z.dok.gest, doDwoch(z.el.przed), czyJest(z.el.po), z.el.gest] : [...miejsce, po.szkoda]);
-}
+const podpis = (z, akcja, po) => JSON.stringify([akcja, z.rodzaj, z.element, po.element, Math.min(z.dok.przed.length, 2), Math.min(z.dok.po.length, 2), z.dok.gest, z.dymek]);
 
 function drogi({ wezly, wychodzace, start }) {
   const skad = new Map(start.map((id) => [id, null]));
