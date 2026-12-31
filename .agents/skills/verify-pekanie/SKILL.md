@@ -48,7 +48,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Pekanie.tla` i 
 | Kod | Na czym opiera się model |
 | --- | --- |
 | `pekanie.ts` `poZmianie`, `nowoOtwarta` | Każda zmiana belki zaczyna zapis od nowa. Przechodzi tylko to, czy poprzednia niosła, bo od tego zależy pytanie. |
-| `pekanie.ts` `poBadaniu`, `ocen`, `zFilmem` | Odpowiedź wątku można przyjąć dwa razy i nic to nie zmieni. Pierwsza udana próba rozstrzyga, film dochodzi, gdy pytanie jest za nami. |
+| `pekanie.ts` `poBadaniu`, `ocen`, `zFilmem` | Odpowiedź wątku można przyjąć dwa razy i nic to nie zmieni. Pierwsza udana próba rozstrzyga, a film dochodzi po pytaniu. Czy film jest, będzie, czy go nie będzie, mówi zawsze ostatnia odpowiedź. |
 | `pekanie.ts` `poPytaniu`, `pytajJeszczeRaz` | Odpowiedź rusza film albo czeka na niego. Powrót do pytania zabiera kawałki. |
 | `scena/Odtwarzacz.tsx` | „Zgadnij, gdzie” widać dopiero, gdy film stoi na końcu, i tylko gdy nikt nie wybierał. „Jeszcze raz” puszcza ten sam film. |
 | `pokaz.ts` | Film ma początek i koniec, a puszczony dochodzi do końca sam. |
