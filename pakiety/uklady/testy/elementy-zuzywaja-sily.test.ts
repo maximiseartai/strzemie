@@ -1,8 +1,8 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { ID_CIEZARU_WLASNEGO, nowyProjekt, type MomentySlupa, type Wiez } from '@strzemie/silnik';
+import { ID_CIEZARU_WLASNEGO, nowyProjekt, SILY_ZEROWE, type MomentySlupa, type Wiez } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
 import { przekrojDwuteowy } from '@strzemie/stal';
-import { OGRANICZENIA, policzSlupUkladu, RACHUNKI_ELEMENTOW, ramaWKombinacjach, slupNaPodporach, STAL, zRelacja, zUklad, type ElementBelka, type ElementPretow, type ElementSlup, type ObciazenieUkladu, type PrzypadekUkladu, type SilaPreta, type Uklad, type WiezyWezla } from '../src/index.ts';
+import { OGRANICZENIA, nowaStopa, policzSlupUkladu, policzStopeUkladu, RACHUNKI_ELEMENTOW, ramaWKombinacjach, slupNaPodporach, STAL, zRelacja, zUklad, type ElementBelka, type ElementPretow, type ElementSlup, type ObciazenieUkladu, type PrzypadekUkladu, type SilaPreta, type Uklad, type WiezyWezla } from '../src/index.ts';
 import { miejscePreta, silaW } from '../src/obwiednia.ts';
 import { ZuzyteSily } from '../src/zuzycie-sil.ts';
 import { losowe } from './pomoc.ts';
@@ -24,6 +24,8 @@ function profil(nazwa: string): Uklad['przekroje'][number] {
 }
 
 const wiezy = (przesuwna: boolean, trzymaSkrecanie: Wiez): WiezyWezla => ({ x: przesuwna ? 'wolny' : 'zablokowany', y: 'zablokowany', z: 'zablokowany', wokolX: trzymaSkrecanie, wokolY: 'wolny', wokolZ: 'wolny' });
+
+const utwierdzenie = { x: 'zablokowany', y: 'zablokowany', z: 'zablokowany', wokolX: 'zablokowany', wokolY: 'zablokowany', wokolZ: 'zablokowany' } as const satisfies WiezyWezla;
 
 type Ustawienie = 'plaska' | 'przestrzenna';
 
@@ -182,6 +184,36 @@ it('każda z sześciu sił dojeżdża z ramy do słupa osobno, więc żadna nie 
   }
 
   expect([...widziane].toSorted()).toEqual(SILY.toSorted());
+});
+
+describe('stopa pod słupem', () => {
+  const [stopa] = nowaStopa({
+    slup: { ksztalt: 'prostokat', L: 500, B: 400 }, grunt: { rodzaj: 'parametry', ciezar: 19, fi: 28, c: 0 }, sily: [{ id: 'z', nazwa: 'Z', sytuacja: 'trwala', sily: { rodzaj: 'obliczeniowe', razem: SILY_ZEROWE } }],
+    stopa: { rodzaj: 'stopa', stopnie: [{ L: 2.4, B: 2, h: 0.6 }], przesuniecie: { L: 0, B: 0 }, glebokosc: 1.2, zasypka: 18, zbrojenie: { otulina: 50, dolem: 'L', L: { liczba: 12, srednica: 16 }, B: { liczba: 12, srednica: 16 } } },
+  }).elementy ?? [];
+
+  const { sily: __, ...zRamy } = stopa?.rodzaj === 'stopa' ? stopa : (() => { throw new Error('Gotowa stopa nie jest stopą.'); })();
+
+  const zeStopa = (ustawienie: Ustawienie, ...o: readonly object[]): Uklad => {
+    const u = zObciazeniem(PRZYKLAD.slup(ustawienie), ...o);
+
+    return zUklad.parse({ ...u, wezly: u.wezly.map((w) => (w.id === 'A' ? { ...w, podpora: { wiezy: utwierdzenie } } : w)), elementy: [...(u.elementy ?? []), { ...zRamy, id: 'S', wezel: 'A' }] });
+  };
+
+  it('dostaje z ramy moment, który obraca ją w poziomie, i liczy go w przesuwie', () => {
+    const w = policzStopeUkladu(zeStopa('przestrzenna', { ...wNastepnym, rodzaj: 'silaWezla', wezel: 'B', P: 300 }, { ...wNastepnym, id: 'n2', rodzaj: 'skrecajacy', prety: [PRET], x: 4, T: 20 }), 'S');
+
+    if (!w.ok) throw new Error(w.uwagi.map((q) => q.tresc).join(' '));
+    expect(Math.max(...w.wynik.kombinacje.map((k) => k.obliczeniowe.skrecanie?.T ?? 0))).toBeCloseTo(30, 6);
+    expect(w.wynik.sprawdzenia.find((s) => s.id === 'przesuwStopy')?.wytezenie).toBeGreaterThan(0);
+  });
+
+  it('w ramie płaskiej nie mówi „spełnione”, gdy rama pominęła siłę w bok', () => {
+    const w = policzStopeUkladu(zeStopa('plaska', { ...wNastepnym, rodzaj: 'silaWezla', wezel: 'B', P: 500, kat: 90 }), 'S');
+
+    expect(policzStopeUkladu(zeStopa('plaska'), 'S').ok).toBe(true);
+    expect(w.ok ? '' : w.uwagi.map((q) => q.tresc).join(' ')).toMatch(/w którym ten układ się nie rusza.*nie wie, czy stopa wytrzyma/);
+  });
 });
 
 describe('typ pilnuje, żeby nikt nie ominął bramki', () => {

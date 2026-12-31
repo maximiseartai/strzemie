@@ -3,7 +3,7 @@ import { wymagane } from '@strzemie/silnik/wspolne';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 import type { SilaPreta } from './obwiednia.ts';
 import type { OpisPrzypadku, RamaWKombinacjach } from './rama.ts';
-import type { ObciazenieUkladu } from './schemat.ts';
+import type { ObciazenieUkladu, Uklad } from './schemat.ts';
 import type { Pominiete } from './statyka/obciazenia.ts';
 import { uwagaPominietego } from './policz.ts';
 import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI } from './statyka/pret.ts';
@@ -108,6 +108,10 @@ export interface Odmowy {
   pominiete: readonly Uwaga[];
 }
 
+const naUwagi = (uklad: Uklad, pominiete: readonly Pominiete[]): Uwaga[] => pominiete.map((p) => ({ ...uwagaPominietego(uklad, p), poziom: 'blad' }));
+
+export const pominieteWRamie = ({ rama: { model: { uklad }, obciazenia } }: Pick<RamaWKombinacjach, 'rama'>): Uwaga[] => naUwagi(uklad, obciazenia.pominiete.filter(({ powod }) => ZMIENIA_SILY[powod]));
+
 export class ZuzyteSily {
   readonly #r: Rama;
 
@@ -134,7 +138,7 @@ export class ZuzyteSily {
     const odmowy = new Set([...wyniki.flatMap((w) => (w ? [w.co] : [])), ...(nieWidac ? ['ogrzanie'] : [])]);
     const pominiete = obciazenia.pominiete.filter(({ powod, samoWBok }) => ZMIENIA_SILY[powod] && !(samoWBok && rachunek.zBoku === 'trzymane'));
 
-    return odmowy.size > 0 || pominiete.length > 0 ? { odmowy: [...odmowy], pominiete: pominiete.map((p): Uwaga => ({ ...uwagaPominietego(uklad, p), poziom: 'blad' })) } : sily;
+    return odmowy.size > 0 || pominiete.length > 0 ? { odmowy: [...odmowy], pominiete: naUwagi(uklad, pominiete) } : sily;
   }
 
   get wykresy(): WykresySil { return (this.#odczytane ??= wykresyPretow(this.#r, this.#prety)); }
@@ -148,7 +152,7 @@ export const LICZY_WSZYSTKIE_SILY = {
 
 const WYLICZENIE = new Intl.ListFormat('pl', { type: 'conjunction' });
 
-const TEN_ELEMENT = { belka: ['tę belkę', 'belka'], slup: ['ten słup', 'słup'] } as const;
+const TEN_ELEMENT = { belka: ['tę belkę', 'belka'], slup: ['ten słup', 'słup'], stopa: ['tę stopę', 'stopa'] } as const;
 
 export function uwagiOdmowy(element: keyof typeof TEN_ELEMENT, { odmowy, pominiete }: Odmowy): Uwaga[] {
   const [biernik, mianownik] = TEN_ELEMENT[element];
