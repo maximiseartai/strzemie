@@ -40,7 +40,7 @@ export function KrokiWewnetrznych({ podstawa, rachunek: r, prety, ciecie }: { po
 
 // ---------------------------------------------------------------- reakcje
 
-const wynikReakcji = (q: Reakcja): string => `${q.symbol} = ${tex4(Math.abs(q.wartosc) < 1e-6 ? 0 : q.wartosc)}\\;\\text{${q.jednostka}}`;
+const wynikReakcji = (q: Reakcja): string => `${q.symbol} = ${tex4(q.wartosc)}\\;\\text{${q.jednostka}}`;
 
 function Reakcje({ rachunek: r, reakcje }: { rachunek: Rachunek; reakcje: readonly Reakcja[] }) {
   const rownania = useMemo(() => rownaniaReakcji(r), [r]);
@@ -98,7 +98,7 @@ function Przedzialy({ prety, ciecie, oznaczenia }: { prety: readonly WzoryPreta[
                   <PrzedzialSil
                     key={p.od} kolumny={kolumny} wzory={SILY_PRETA.map((k) => `${litera(k)}(x) = ${wzorSily(p, k)}`)}
                     zakres={<button type="button" aria-pressed={czynny} onClick={() => ustaw({ przekroj: { pret: q.pret, x: odPoczatku(q, (p.od + p.do) / 2) } })}>{dana(p.od)} ≤ x ≤ {dana(Math.round(p.do * 1000) / 1000, 'm')}</button>}
-                    wiersze={p.punkty.map((w) => ({ x: w.x, tekst: dana(Math.round(w.x * 1000) / 1000), wartosci: SILY_PRETA.map((k) => W4(Math.abs(w[k]) < 1e-6 ? 0 : w[k])), ekstremum: w.ekstremum }))}
+                    wiersze={p.punkty.map((w) => ({ x: w.x, tekst: dana(Math.round(w.x * 1000) / 1000), wartosci: SILY_PRETA.map((k) => W4(w[k])), ekstremum: w.ekstremum }))}
                   />
                 );
               })}

@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'r
 import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
 import { Pusto } from '../ui/index.tsx';
-import { useKamera } from './kamera.ts';
+import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { jestKratownica } from './model.ts';
 import { Liczby } from './Nakladka.tsx';
@@ -15,6 +15,7 @@ import { obwiedniaPretow, wykresPretow } from './wykres.ts';
 import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
 import css from './wykresy.module.css';
 import cssRysunku from './rysunek.module.css';
+import { pl } from '@strzemie/silnik/zapis';
 
 const WYKRESY: readonly { id: Wielkosc; nazwa: string; jednostka: string }[] = [
   { id: 'M', nazwa: 'Moment zginający', jednostka: 'kNm' }, { id: 'V', nazwa: 'Siła poprzeczna', jednostka: 'kN' }, { id: 'N', nazwa: 'Siła podłużna', jednostka: 'kN' },
@@ -58,7 +59,7 @@ function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczon
   // Obciążenia i wymiary stoją na rysunku obok, tutaj zostaje konstrukcja i jeden wykres.
   const bez = useMemo((): Uklad => ({ ...u, obciazenia: [] }), [u]);
   const [az, el] = [useKamera((s) => s.az), useKamera((s) => s.el)];
-  const k = useMemo(() => (szer > 0 ? kadruj(bez, { lewo: 0, prawo: szer, gora: 0, dol: wys }, { az, el }, true, rzedna + 24, false) : null), [bez, szer, wys, az, el, rzedna]);
+  const k = useMemo(() => (szer > 0 ? kadruj(bez, { szer, wys }, { az, el }, { telefon: true, nalozone: rzedna + 24, zWymiarami: false }) : null), [bez, szer, wys, az, el, rzedna]);
   const r = k && rozmiesc(bez, k, telefon);
   const miejsce = useKombinacja(u, w);
   const swoje = miejsce?.gdzie.co === id ? miejsce : null;
@@ -76,7 +77,7 @@ function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczon
       <figcaption>{w.obwiednia ? `Obwiednia: ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}` : nazwa}, {jednostka}</figcaption>
       <div ref={ref} className={css.pole}>
         {r ? (
-          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${Math.abs(w.naj[id].wartosc).toFixed(1).replace('.', ',')} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
+          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${pl(Math.abs(w.naj[id].wartosc), 1)} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
             {linie.map((q) => <path key={q.pret} className={cssRysunku.wykres} d={q.d} />)}
             {u.prety.map((p) => { const [a, b] = [r.wezly.get(p.od)!, r.wezly.get(p.do)!];
 

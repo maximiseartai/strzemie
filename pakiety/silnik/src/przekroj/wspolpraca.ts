@@ -8,10 +8,12 @@
  * - większy wysięg nie może być szerokością współpracującą, więc to cała płyta i dopiero wtedy liczymy ją z (5.7a).
  * Gdy podana wartość mogłaby być i jednym, i drugim, program mówi o tym w uwadze.
  */
+import { oparcieWProjekcie } from '../oparcie.ts';
 import { oparta, trzyma, zamocowana } from '../podpory.ts';
 import type { Podpora, Projekt, Przekroj } from '../schemat.ts';
 import type { Uwaga } from '../wyniki.ts';
 import type { Strona } from './geometria.ts';
+import { pl } from '../zapis.ts';
 
 /** Odległości między miejscami zerowania momentów, rys. 5.2, w jednej części belki między podporami, m. */
 export interface RozpietosciZastepcze {
@@ -28,7 +30,8 @@ const PRZY_PODPORZE = 0.15;
 /** l_0 / l w przęśle: swobodnym, skrajnym i pośrednim. */
 const W_PRZESLE = [1, 0.85, 0.7] as const;
 
-export function rozpietosciZastepcze({ belka }: Pick<Projekt, 'belka'>): RozpietosciZastepcze[] {
+export function rozpietosciZastepcze(projekt: Pick<Projekt, 'belka' | 'przekroj'>): RozpietosciZastepcze[] {
+  const { belka } = projekt;
   const L = belka.dlugosc;
   const podpory = belka.podpory.filter((p) => p.x <= L && (oparta(p) || zamocowana(p))).sort((a, b) => a.x - b.x);
   if (podpory.length === 0) return [];
@@ -42,7 +45,7 @@ export function rozpietosciZastepcze({ belka }: Pick<Projekt, 'belka'>): Rozpiet
     (sasiednie !== undefined && oparta(p) ? PRZY_PODPORZE * sasiednie + wysieg : 2 * wysieg);
   const przesla = podpory.slice(1).map((p, i) => p.x - podpory[i]!.x);
   /** Kawałek belki, który tylko przykrywa podporę, nie jest wspornikiem i niczego nie zgina w górę. */
-  const maWspornik = (wysieg: number, p: Podpora) => wysieg > p.szerokosc / 2000 + 1e-6;
+  const maWspornik = (p: Podpora) => oparcieWProjekcie(projekt, p).belkaBiegnieTylkoW === null;
   if (lewy > 1e-6) {
     const l0 = wspornik(lewy, pierwsza, przesla[0]);
     wynik.push({ odX: 0, doX: lewy, przeslo: l0, podpora: l0 });
@@ -50,7 +53,7 @@ export function rozpietosciZastepcze({ belka }: Pick<Projekt, 'belka'>): Rozpiet
   przesla.forEach((l, i) => {
     const [a, b] = [podpory[i]!, podpory[i + 1]!];
     const nadPodpora = (p: Podpora, sasiednie: number | undefined, wysieg: number): number | null =>
-      (zamocowana(p) ? 2 * PRZY_PODPORZE * l : sasiednie !== undefined ? PRZY_PODPORZE * (l + sasiednie) : maWspornik(wysieg, p) ? PRZY_PODPORZE * l + wysieg : null);
+      (zamocowana(p) ? 2 * PRZY_PODPORZE * l : sasiednie !== undefined ? PRZY_PODPORZE * (l + sasiednie) : maWspornik(p) ? PRZY_PODPORZE * l + wysieg : null);
     const konce = [nadPodpora(a, przesla[i - 1], i === 0 ? lewy : 0), nadPodpora(b, przesla[i + 1], i === przesla.length - 1 ? prawy : 0)];
     const nad = konce.filter((v) => v !== null);
     wynik.push({ odX: a.x, doX: b.x, przeslo: W_PRZESLE[nad.length]! * l, podpora: nad.length > 0 ? Math.min(...nad) : null });
@@ -205,7 +208,7 @@ export function rozciaganaPolka(przekroj: Przekroj, rozpietosci: readonly Rozpie
 
 export const calaSzerokosc = ({ bw, ile }: Pick<ZwezonaPolka, 'bw' | 'ile'>, wysieg: number): number => bw + ile * wysieg;
 
-const mm = (v: number): string => v.toFixed(0);
+const mm = (v: number): string => pl(v);
 const zakres = (wartosci: readonly number[]): string => {
   const [min, max] = [Math.min(...wartosci), Math.max(...wartosci)];
   return mm(min) === mm(max) ? `${mm(min)} mm` : `od ${mm(min)} do ${mm(max)} mm, zależnie od przęsła`;

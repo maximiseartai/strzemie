@@ -8,6 +8,7 @@ import {
 } from './pola.ts';
 import type { Czesc, Pasmo, Rozdzial, Schemat } from './wynik.ts';
 import { pl, plZnak, tex, texNawias, texZnak } from './zapis.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const NORMA = 'PN-EN 1991-1-4';
 
@@ -245,7 +246,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
 
       for (const w of u.dach) dodaj('dach', null, w, `Dach od ${pl(w.od)} do ${pl(w.do)} m od lewego okapu.`);
       // Rama w środku hali ma tak samo przy wietrze od obu szczytów, a wąski dach nie ma pola I.
-      const klucz = pasma.map((p) => [p.powierzchnia, p.od, p.do, p.q1].map((v) => (typeof v === 'number' ? v.toFixed(6) : v)).join()).join(';');
+      const klucz = pasma.map((p) => [p.powierzchnia, p.od, p.do, p.q1].map((v) => (typeof v === 'number' ? zKropka(v, 6) : v)).join()).join(';');
 
       if (widziane.has(klucz)) continue;
       widziane.add(klucz);

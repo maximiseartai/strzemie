@@ -1,4 +1,5 @@
 /** Metoda przemieszczeń w kolejności z zajęć: niewiadome, wzory, łańcuch, stany, współczynniki, równania, siły i dwie kontrole. */
+import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import { memo, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -19,10 +20,11 @@ import { BlokadyNaRysunku } from './RysunekBlokad.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 const naw = (v: number): string => (v < 0 ? `(${tex4(v)})` : tex4(v));
 /** Liczba razy EI: 1,333 EI, a zamiast 1 EI samo EI. */
-const razyEI = (v: number, EI: number): string => { const k = v / EI; return Math.abs(k) < 1e-12 ? '0' : Math.abs(Math.abs(k) - 1) < 1e-9 ? `${k < 0 ? '-' : ''}EI` : `${tex4(k)}\\,EI`; };
+const razyEI = (v: number, EI: number): string => { const k = bezResztek(v, EI) / EI; return k === 0 ? '0' : Math.abs(Math.abs(k) - 1) < 1e-9 ? `${k < 0 ? '-' : ''}EI` : `${tex4(k)}\\,EI`; };
 
 export const symbolNiewiadomej = (z: Niewiadoma): string => (z.co === 'obrot' ? `\\varphi_{${texNazwy(z.wezel)}}` : `${z.ruch === 'x' ? 'u' : 'v'}_{${texNazwy(z.wezel)}}`);
 /** Dwie litery końców pręta: pierwsza mówi, przy którym węźle jest siła. */
@@ -154,9 +156,9 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
         <>
           <p>Cała konstrukcja z reakcjami i każdy węzeł osobno, z przemieszczeń zapisanych czterema cyframi.</p>
           <div className={css.uklad}>
-            <Wzor tex={`\\Sigma X = ${tex4(doDwoch(statyczna.X))}\\;\\text{kN} \\approx 0`} /><Wzor tex={`\\Sigma Y = ${tex4(doDwoch(statyczna.Y))}\\;\\text{kN} \\approx 0`} />
-            <Wzor tex={`\\Sigma M_{${texNazwy(m.uklad.wezly[0]!.id)}} = ${tex4(doDwoch(statyczna.M))}\\;\\text{kNm} \\approx 0`} />
-            {statyczna.wezly.map((q) => <Wzor key={q.wezel} tex={`\\text{węzeł ${q.wezel.replaceAll(/[\\{}$&#^_%~]/g, ' ')}:}\\; \\Sigma M = ${tex4(doDwoch(q.M))}\\;\\text{kNm} \\approx 0`} />)}
+            <Wzor tex={`\\Sigma X = ${tex4(doDwoch(statyczna.X, statyczna.najwiekszaSila))}\\;\\text{kN} \\approx 0`} /><Wzor tex={`\\Sigma Y = ${tex4(doDwoch(statyczna.Y, statyczna.najwiekszaSila))}\\;\\text{kN} \\approx 0`} />
+            <Wzor tex={`\\Sigma M_{${texNazwy(m.uklad.wezly[0]!.id)}} = ${tex4(doDwoch(statyczna.M, statyczna.najwiekszyMoment))}\\;\\text{kNm} \\approx 0`} />
+            {statyczna.wezly.map((q) => <Wzor key={q.wezel} tex={`\\text{węzeł ${q.wezel.replaceAll(/[\\{}$&#^_%~]/g, ' ')}:}\\; \\Sigma M = ${tex4(doDwoch(q.M, q.najwiekszy))}\\;\\text{kNm} \\approx 0`} />)}
           </div>
           <p>{bladStatyczny <= PROG_KONTROLI ? 'Reszta jest mniejsza od 1% największego składnika, więc siły są w równowadze.' : 'Reszta przekracza 1% największego składnika. Weź więcej cyfr albo szukaj błędu.'}</p>
         </>
@@ -168,7 +170,7 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
   return <Kroki kroki={niewiadome.length > 0 ? kroki : kroki.filter((k) => !['wspolczynniki', 'rownania'].includes(k.id))} />;
 });
 
-const doDwoch = (v: number): number => (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(2)));
+const doDwoch = (v: number, skala: number): number => doCyfr(bezResztek(v, skala), 2);
 
 /** Pręt z dodatnimi momentami i kątami: jedno spojrzenie zamiast zdania o znakach. */
 function UmowaZnakow() {
@@ -399,8 +401,8 @@ const kierunekSlowem = (sila: Plaski, naj: number): string => (Math.abs(sila[1 -
 
 function Momenty({ m, przyczyny, r, sily, indeks }: Wspolne & { r: RownaniaPrzemieszczen; sily: ReturnType<typeof silyKoncowe> }) {
   const wiersze = m.prety.flatMap((p) => (['od', 'do'] as const).map((k) => ({ p, k, M: sily.prety[p.nr]!.M[k] })));
-  const naj = Math.max(...wiersze.map((q) => Math.abs(q.M)), 1e-9);
-  const zero = (v: number) => (Math.abs(v) < 1e-7 * naj ? 0 : v);
+  const naj = najwiekszyModul(wiersze.map((q) => q.M));
+  const zero = (v: number) => bezResztek(v, naj);
   return (
     <>
       <Wzor tex={`M_{ik} = ${zPlusem([...m.niewiadome.map((_, i) => `M_{ik}^{(${i + 1})} z_{${i + 1}}`), `M_{ik}^{(${indeks})}`])}`} />
@@ -427,8 +429,8 @@ function Momenty({ m, przyczyny, r, sily, indeks }: Wspolne & { r: RownaniaPrzem
 
 function SilyPoprzeczneIPodluzne({ m, przyczyny, o, sily, po }: Wspolne & { sily: ReturnType<typeof silyKoncowe>; po: ReturnType<typeof stanPrzy> }) {
   const T = o.poprzeczna;
-  const najT = Math.max(...sily.prety.flatMap((q) => [q.T.od, q.T.do, q.N.od, q.N.do].map(Math.abs)), 1e-9);
-  const zero = (v: number) => (Math.abs(v) < 1e-7 * najT ? 0 : v);
+  const najT = najwiekszyModul(sily.prety.flatMap((q) => [q.T.od, q.T.do, q.N.od, q.N.do]));
+  const zero = (v: number) => bezResztek(v, najT);
   const pret = m.prety.find((p) => p.typ === 'utwierdzony') ?? m.prety[0]!;
   const w = m.niewiadome[0] ? m.wprost.model.numerWezla.get(m.niewiadome[0].wezel)! : null;
   return (

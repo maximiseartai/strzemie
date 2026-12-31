@@ -1,6 +1,6 @@
 /** Co leży pod kursorem na wykresie obwiedni: pręt, miejsce na nim i strona, czyli największa albo najmniejsza wartość. */
 import type { Uklad } from '@strzemie/uklady';
-import type { Kamera, Px } from './kamera.ts';
+import type { Kamera, Px } from '../kamera/rzut.ts';
 import type { Obwiednie, Wielkosc, Wskazane } from './obwiednia.ts';
 import { ukladPreta } from './wykres.ts';
 

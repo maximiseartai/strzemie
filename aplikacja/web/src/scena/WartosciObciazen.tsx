@@ -7,6 +7,7 @@ import type { Most } from './most.ts';
 import type { RosnaceObciazenie, Wyposazenie } from './obciazenia.ts';
 import css from './scena.module.css';
 import { naBelce, naEkran, type Cel } from './wskazanie.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const WASKI = 560;
 const ODSTEP = 2;
@@ -80,7 +81,7 @@ export function WartosciObciazen({ most, cel, obciazenie }: Props) {
         wezel.toggleAttribute('data-widoczna', Boolean(n));
         if (!n) return;
         wezel.textContent = n.tekst;
-        (wezel as HTMLElement).style.transform = `translate(${n.lewa.toFixed(1)}px, ${(n.srodekY - WYSOKOSC / 2).toFixed(1)}px)`;
+        (wezel as HTMLElement).style.transform = `translate(${zKropka(n.lewa)}px, ${zKropka(n.srodekY - WYSOKOSC / 2)}px)`;
       });
     };
     most.nakladki.add(rozstaw);

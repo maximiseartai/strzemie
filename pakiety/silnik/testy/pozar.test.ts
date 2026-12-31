@@ -10,53 +10,67 @@ import { nosnoscScinaniaWOgniu, nosnoscSkrecaniaWOgniu, punktStrzemienia } from 
 import { nosnoscZginania as zginanieWOgniu } from '../src/pozar/zginanie.ts';
 import { nosnosciWzdluz, nosnoscScinania, nosnoscSkrecania, nosnoscZginania } from '../src/sgn/index.ts';
 import { limitCzasu, mierz } from './szybkosc.ts';
-import { przegubowe, utwierdzona } from './pomoc.ts';
+import { liniowe, losowe as losoweLiczby, przegubowe, utwierdzona } from './pomoc.ts';
 
 // --- Narzędzia ---
 
 /** Powtarzalny generator liczb losowych (mulberry32). */
 function losowe(ziarno: number) {
   let a = ziarno;
+
   const los = () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+
     return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
   };
+
   return { los, z: <T>(lista: readonly T[]): T => lista[Math.floor(los() * lista.length)]! };
 }
 
 function naZimno(projekt: Projekt) {
   const model = zbudujModel(projekt);
   const przypadki = przypadkiPodstawowe(model);
+
   if (!przypadki.ok) throw new Error(przypadki.blad.opis);
   const sgn = obwiedniaSgn(model, przypadki.wartosc);
   const wzdluz = nosnosciWzdluz(model, sgn);
   const zimna: BelkaNaZimno = { przypadki: przypadki.wartosc, sgn, nosnosci: wzdluz.nosnosci };
+
   return { model, zimna, wytezenie: Math.max(...wzdluz.wytezenia.zginanie, ...wzdluz.wytezenia.scinanie) };
 }
+
 function pozar(projekt: Projekt, zmiany: Partial<UstawieniaPozaru> = {}): AnalizaPozarowa {
   const { model, zimna } = naZimno(projekt);
+
   return analizaPozarowa(model, zimna, { ...POZAR_PO_WLACZENIU, ...zmiany });
 }
+
 /** Metody pożarowe dotyczą zginania w pionie, a siły z boku odcina przed nimi `pozarBelki`. Tutaj wołamy je wprost, więc suwnica nie pcha szyny w bok. */
 const PIONOWE = PRZYKLADY.map((q) => ({
   ...q, projekt: { ...q.projekt, obciazenia: q.projekt.obciazenia.map((o): Obciazenie => (o.rodzaj === 'pojazd' ? { ...o, poziome: { H: 0, ramie: 0 } } : o)) },
 }));
+
 const projekt = (zmien: (p: Projekt) => void): Projekt => {
   const p = nowyProjekt();
   zmien(p);
+
   return p;
 };
+
 const rownomierne = (q: number, dzialanie: Obciazenie['dzialanie'] = 'G', x2 = 6, id = `${dzialanie}${q}`): Obciazenie =>
   ({ id, nazwa: id, dzialanie, rodzaj: 'liniowe', x1: 0, x2, q1: q, q2: q, mimosrod: 0 });
+
 const prety = (id: string, polozenie: GrupaPretow['polozenie'], liczba: number, srednica: number, doX = 6): GrupaPretow =>
   ({ id, polozenie, warstwa: 1, liczba, srednica, odX: 0, doX });
+
 const sprawdzenie = (a: AnalizaPozarowa, id: string) => a.sprawdzenia.find((s) => s.id === `pozar-${id}`)!;
 
 /** Belka swobodnie podparta, zaprojektowana tak, że na zimno jest wykorzystana w 60 do 100%. */
 function losowaBelka({ los, z }: ReturnType<typeof losowe>): Projekt {
   const [b, h] = [z([200, 250, 300, 400]), z([400, 500, 600])];
+
   const p = projekt((q) => {
     q.przekroj = los() < 0.3 ? { ksztalt: 'teowy', bw: b, h, bf: b + z([400, 900]), hf: z([100, 150]), polka: 'gora' } : { ksztalt: 'prostokat', b, h };
     q.materialy.beton = z(['C20/25', 'C25/30', 'C30/37', 'C40/50'] as const);
@@ -65,13 +79,16 @@ function losowaBelka({ los, z }: ReturnType<typeof losowe>): Projekt {
       prety: [prety('d', 'dol', z([2, 3, 4, 5]), z([12, 16, 20, 25])), prety('g', 'gora', 2, 12)],
       strzemiona: [{ id: 's', odX: 0, doX: 6, srednica: z([6, 8, 10]), ramiona: 2, rozstaw: z([100, 150, 200]) }],
     };
+
     if (los() < 0.3) q.zbrojenie.prety.push({ ...prety('d2', 'dol', 2, 16), warstwa: 2 });
     q.ciezarWlasny = false;
   });
+
   const zmienne = z(['A', 'C', 'E', 'snieg'] as const);
   p.obciazenia = [rownomierne(10), rownomierne(8, zmienne)];
   const mnoznik = (0.6 + 0.4 * los()) / naZimno(p).wytezenie;
   p.obciazenia = [rownomierne(10 * mnoznik), rownomierne(8 * mnoznik, zmienne)];
+
   return p;
 }
 
@@ -83,6 +100,7 @@ describe('obciążenie w pożarze', () => {
       q.ciezarWlasny = false;
       q.obciazenia = [rownomierne(10), rownomierne(8, 'A'), rownomierne(20, 'snieg'), rownomierne(50, 'wyjatkowe')];
     });
+
     const { model, zimna } = naZimno(p);
     const o = obwiedniaPozaru(model, zimna.przypadki);
     const srodek = model.x.indexOf(3);
@@ -97,6 +115,7 @@ describe('obciążenie w pożarze', () => {
 describe('w chwili 0 nośność jest taka jak bez pożaru, przy γ = 1', () => {
   it('zginanie: 200 losowych przekrojów, do 2%, a przezbrojone do 3%', () => {
     const l = losowe(1992);
+
     for (let i = 0; i < 200; i++) {
       const model = zbudujModel(losowaBelka(l));
       const zwykly = { ...model, projekt: { ...model.projekt, parametry: { ...model.projekt.parametry, gammaC: 1, gammaS: 1 } } };
@@ -113,15 +132,18 @@ describe('w chwili 0 nośność jest taka jak bez pożaru, przy γ = 1', () => {
       const model = zbudujModel(p);
       const o = przekrojWOgniu(model, POZAR_PO_WLACZENIU);
       const zwykly = { ...model, projekt: { ...model.projekt, parametry: { ...model.projekt.parametry, gammaC: 1, gammaS: 1, cotTheta: 1.5 } } };
+
       for (const sekcja of model.sekcje) {
         const strona = sekcja.prety.some((q) => q.y < model.geometria.h / 2) ? 'dol' : 'gora';
         const punkt = punktStrzemienia(o, sekcja, strona);
         const r = przekrojeZredukowane(o)[0]!;
         const v = nosnoscScinania(zwykly, sekcja, { VEd: 0, MEd: strona === 'dol' ? 1 : -1, TEd: 0 });
         const vfi = nosnoscScinaniaWOgniu(o, sekcja, strona, 0, r, punkt, { cotTheta: 1.5, zakotwione: 1 });
+
         for (const nazwa of ['VRdc', 'VRds', 'VRdmax', 'VRd'] as const) expect.soft(vfi[nazwa], `${id} ${nazwa}`).toBeCloseTo(v[nazwa], 6);
         const t = nosnoscSkrecania(zwykly, sekcja, 1.5);
         const tfi = nosnoscSkrecaniaWOgniu(o, sekcja, 0, r, punkt, 1.5);
+
         for (const nazwa of ['TRdc', 'TRdmax', 'TRdsStrzemiona', 'TRdsPodluzne'] as const) expect.soft(tfi[nazwa], `${id} ${nazwa}`).toBeCloseTo(t[nazwa], 6);
       }
     }
@@ -145,13 +167,16 @@ describe('w miarę pożaru', () => {
   it('grubsza otulina nigdy nie skraca czasu: 200 losowych belek z prętami rozciąganymi od strony ognia', () => {
     const r = losowe(77);
     let dluzej = 0;
+
     for (const [i, p] of belki.entries()) {
       const grubsza = structuredClone(p);
       grubsza.zbrojenie.otulina += r.z([5, 10, 15]);
       const [przed, po] = [pozar(p).czas, pozar(grubsza).czas];
       expect.soft(po, `belka ${i}, ${przed} min`).toBeGreaterThanOrEqual(przed);
+
       if (po > przed + 1) dluzej++;
     }
+
     // Własność nie jest pusta: w zwykłej belce otulina naprawdę wydłuża czas.
     expect(dluzej).toBeGreaterThan(150);
   });
@@ -160,6 +185,7 @@ describe('w miarę pożaru', () => {
     for (const { id, projekt: p } of PIONOWE) {
       const trzy = pozar(p);
       expect.soft(pozar(p, { strony: 'cztery' }).czas, id).toBeLessThanOrEqual(trzy.czas + 1e-9);
+
       if (trzy.czas < 200) expect.soft(pozar(p, { oslona: 20 }).czas, id).toBeGreaterThan(trzy.czas + 10);
     }
   });
@@ -184,6 +210,7 @@ describe('w miarę pożaru', () => {
 
 describe('przejście momentów na podpory', () => {
   const q = 40;
+
   /** Belka o stałym zbrojeniu na podporach w podanych miejscach. */
   const stala = (podpory: number[], obrot: 'wolny' | 'zablokowany', zmien: (p: Projekt) => void = () => {}) => projekt((p) => {
     const L = podpory.at(-1)!;
@@ -193,15 +220,18 @@ describe('przejście momentów na podpory', () => {
     p.zbrojenie = { ...p.zbrojenie, otulina: 30, prety: [prety('d', 'dol', 3, 16, L), prety('g', 'gora', 4, 16, L)], strzemiona: [{ id: 's', odX: 0, doX: L, srednica: 8, ramiona: 2, rozstaw: 100 }] };
     zmien(p);
   });
+
   const nosnosci = (p: Projekt, klatka: number) => {
     const model = zbudujModel(p);
     const o = przekrojWOgniu(model, POZAR_PO_WLACZENIU);
+
     return (['dol', 'gora'] as const).map((s) => zginanieWOgniu(o, model.sekcje[0]!.prety, s, klatka).MRd) as [number, number];
   };
 
   it('belka obustronnie utwierdzona: q·L²/8 = M_dół + M_góra', () => {
     const p = stala([0, 6], 'zablokowany');
     const { mnoznik } = pozar(p).przebieg.zginanie;
+
     for (const klatka of [0, 12, 24, 40]) {
       const [dol, gora] = nosnosci(p, klatka);
       expect(mnoznik[klatka]!).toBeCloseTo((8 * (dol + gora)) / (q * 36), 6);
@@ -211,6 +241,7 @@ describe('przejście momentów na podpory', () => {
   it('dwa równe przęsła: przegub w przęśle tam, gdzie równowaga jest najtrudniejsza', () => {
     const p = stala([0, 6, 12], 'wolny');
     const { mnoznik } = pozar(p).przebieg.zginanie;
+
     for (const klatka of [0, 12, 24, 40]) {
       const [dol, gora] = nosnosci(p, klatka);
       // Równowaga części od skrajnej podpory do przegubu w x: M_dół + M_góra·x/L = q·x·(L - x)/2.
@@ -270,6 +301,7 @@ describe('wynik', () => {
     const a = pozar(p);
     expect(a.prety.map((g) => g.length)).toEqual(p.zbrojenie.prety.map((g) => g.liczba));
     expect(a.strzemiona.map((s) => s!.ramiona.length)).toEqual(p.zbrojenie.strzemiona.map((s) => s.ramiona));
+
     for (const s of [...a.prety.flat(), ...a.strzemiona.flatMap((q) => q!.ramiona)]) {
       expect(s.T).toHaveLength(49);
       expect(s.T[48]).toBeGreaterThan(s.T[0]!);
@@ -296,12 +328,15 @@ describe('wynik', () => {
     for (const { id, projekt: p } of PIONOWE) {
       for (const wymagana of [15, 30, 60, 90, 120, 180, 240] as const) {
         const a = pozar(p, { wymagana });
+
         for (const s of a.sprawdzenia) {
           expect(s).toMatchObject({ grupa: 'nosnosc', jednostka: 'min', warunek: 'min' });
           expect(s.id).toMatch(/^pozar-/);
           expect(s.opis.length, `${id} ${s.id}`).toBeGreaterThan(10);
+
           if (s.status === 'przekroczone') expect(s.wytezenie).toBeGreaterThan(1);
         }
+
         expect(a.spelnia).toBe(a.sprawdzenia.every((s) => s.status !== 'przekroczone'));
       }
     }
@@ -333,10 +368,12 @@ describe('belki skrajne', () => {
       expect(a.czas).toBeGreaterThanOrEqual(0);
       expect(a.czas).toBeLessThanOrEqual(240);
       expect(a.zdanie).not.toMatch(/NaN|Infinity|undefined/);
+
       for (const s of a.sprawdzenia) {
         expect(s.opis, s.id).not.toMatch(/NaN|Infinity|undefined/);
         expect(Number.isNaN(s.wytezenie), s.id).toBe(false);
       }
+
       for (const w of Object.values(a.przebieg)) expect(w?.nosnosc.some(Number.isNaN) ?? false).toBe(false);
     }
   });
@@ -348,15 +385,19 @@ describe('rady', () => {
       p.zbrojenie = { ...p.zbrojenie, otulina: 20, prety: [prety('d', 'dol', 3, 20), prety('g', 'gora', 2, 12)], strzemiona: [{ id: 's', odX: 0, doX: 6, srednica: 10, ramiona: 2, rozstaw: 80 }] };
       p.obciazenia = [rownomierne(16), rownomierne(10, 'E')];
     });
+
     const { status, opis } = sprawdzenie(pozar(slaba, { wymagana: 90 }), 'zginanie');
     expect(status).toBe('przekroczone');
     const otulina = Number(/otulinę z 20 do (\d+) mm/.exec(opis)![1]);
     const dodaj = Number(/około (\d+) prę/.exec(opis)![1]);
+
     const poprawiona = (zmien: (p: Projekt) => void) => {
       const p = structuredClone(slaba);
       zmien(p);
+
       return sprawdzenie(pozar(p, { wymagana: 90 }), 'zginanie').status;
     };
+
     expect(poprawiona((p) => { p.zbrojenie.otulina = otulina; })).not.toBe('przekroczone');
     expect(poprawiona((p) => { p.zbrojenie.otulina = otulina - 5; })).toBe('przekroczone');
     expect(poprawiona((p) => { p.zbrojenie.prety[0]!.liczba += dodaj; })).not.toBe('przekroczone');
@@ -365,13 +406,44 @@ describe('rady', () => {
   it('rozstaw strzemion z rady wystarcza', () => {
     const { status, opis } = sprawdzenie(pozar(nowyProjekt(), { wymagana: 180 }), 'scinanie');
     expect(status).toBe('przekroczone');
+
     const gestsza = projekt((p) => {
       for (const grupa of opis.matchAll(/do (\d+) mm ((?:od [\d,]+ do [\d,]+ m(?: i )?)+)/g)) {
         for (const od of grupa[2]!.matchAll(/od ([\d,]+)/g)) p.zbrojenie.strzemiona.find((s) => s.odX === Number(od[1]!.replace(',', '.')))!.rozstaw = Number(grupa[1]);
       }
     });
+
     expect(gestsza.zbrojenie.strzemiona).not.toEqual(nowyProjekt().zbrojenie.strzemiona);
     expect(sprawdzenie(pozar(gestsza, { wymagana: 180 }), 'scinanie').status).not.toBe('przekroczone');
+  });
+
+  it.each([['scinanie', 0], ['skrecanie', 60]] as const)('rozstaw z rady wystarcza na losowych belkach: %s', (id, mimosrod) => {
+    const r = losoweLiczby(21);
+    let rad = 0;
+
+    for (let k = 0; k < 60; k++) {
+      const p = projekt((q) => {
+        q.przekroj = { ksztalt: 'prostokat', b: r.z([250, 300, 350]), h: 500 };
+        q.zbrojenie.strzemiona = [{ id: 's', odX: 0, doX: q.belka.dlugosc, srednica: r.z([8, 10]), ramiona: 2, rozstaw: r.z([150, 200, 250, 300]) }];
+
+        for (const g of q.zbrojenie.prety) g.liczba = 6;
+        q.obciazenia = [liniowe('g', 'G', r.miedzy(10, 45), 0, q.belka.dlugosc)].map((o) => ({ ...o, mimosrod }) as typeof o);
+      });
+
+      const wymagana = r.z([90, 120, 180] as const);
+      const { status, opis } = sprawdzenie(pozar(p, { wymagana }), id);
+      const co = /do (?:najwyżej )?(\d+) mm/.exec(opis)?.[1];
+
+      if (status !== 'przekroczone' || !opis.includes('Zagęść je') || !co) continue;
+      rad++;
+      p.zbrojenie.strzemiona[0]!.rozstaw = Number(co);
+      const po = pozar(p, { wymagana }).sprawdzenia.find((s) => s.id === `pozar-${id}`)!;
+
+      if (id === 'skrecanie' && !po.opis.includes('trzemion')) continue;
+      expect(po.status, `belka ${k}: ${opis} Potem: ${po.opis}`).not.toBe('przekroczone');
+    }
+
+    expect(rad).toBeGreaterThan(3);
   });
 
   it('otulina z rady tablicy wystarcza', () => {
@@ -400,6 +472,7 @@ describe('odpryskiwanie i założenia', () => {
 
   it('założenia z braku załącznika krajowego trafiają do uwag, żeby notka je wydrukowała', () => {
     const tresci = pozar(nowyProjekt()).uwagi.map((u) => u.tresc).join(' ');
+
     for (const slowo of ['dolnej krzywej', 'ψ1', 'WA', '3% masy', 'nie wyniku próby w piecu']) expect(tresci).toContain(slowo);
   });
 });
@@ -410,16 +483,20 @@ describe('ślad obliczeń', () => {
       const { model, zimna } = naZimno(p);
       const ustawienia = { ...POZAR_PO_WLACZENIU, wymagana: 90 } as const;
       const { przebieg } = analizaPozarowa(model, zimna, ustawienia);
+
       for (const postac of ['zginanie', 'scinanie', 'skrecanie', 'odpryskiwanie'] as const) {
         const slad = sladPozaru(model, zimna, ustawienia, `pozar-${postac}`);
         const w = przebieg[postac];
+
         if (!w) {
           expect(slad).toEqual([]);
           continue;
         }
+
         expect.soft(slad.at(-1)!.wynik, `${id} ${postac}`).toBe(w.czas);
         expect.soft(slad.at(-2)!.wynik * w.mnoznik[18]!, `${id} ${postac}`).toBeCloseTo(1, 9);
       }
+
       for (const k of sladPozaru(model, zimna, ustawienia, 'pozar-tablica')) expect(Number.isFinite(k.wynik)).toBe(true);
     }
   });
@@ -438,13 +515,16 @@ describe('wydajność', () => {
   mierz('po zmianie obciążenia nośność w czasie liczy się w 5 ms', { retry: 2 }, () => {
     const p = nowyProjekt();
     pozar(p);
+
     const czasy = Array.from({ length: 30 }, (_, i) => {
       p.obciazenia = [rownomierne(12 + i / 10), rownomierne(10, 'A')];
       const { model, zimna } = naZimno(p);
       const t0 = performance.now();
       analizaPozarowa(model, zimna, { ...POZAR_PO_WLACZENIU, wymagana: 60 });
+
       return performance.now() - t0;
     });
+
     expect(Math.min(...czasy)).toBeLessThan(limitCzasu(5));
   });
 });

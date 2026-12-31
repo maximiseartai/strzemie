@@ -126,7 +126,7 @@ export function PrzekrojStopy({ dane: { stopa }, wynik: { prety } }: { dane: Dan
   const yPretow = (a: number): number => ySpodu - (a / 1000) * skala;
   const pierwszy = -podstawa.B / 2 + (stopa.zbrojenie.otulina + wPoprzek.srednica / 2) / 1000;
   return (
-    <Rysunek szerokosc={Math.ceil(x(podstawa.B / 2)) + 8} wysokosc={ySpodu + 34} opis="Przekrój stopy wzdłuż podciągu">
+    <Rysunek szerokosc={Math.ceil(x(podstawa.B / 2)) + 8} wysokosc={ySpodu + 34} opis="Przekrój stopy">
       <rect className={css.beton} x={x(osX - slup / 2)} y={y0 - trzon} width={slup * skala} height={trzon} />
       {stopnie.map((s, i) => <rect key={i} className={css.beton} {...s} />)}
       <path className={css.pretWzdluz} d={odcinek([x(-podstawa.B / 2 + stopa.zbrojenie.otulina / 1000), yPretow(wzdluz.a)], [x(podstawa.B / 2 - stopa.zbrojenie.otulina / 1000), yPretow(wzdluz.a)])} />

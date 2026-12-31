@@ -12,6 +12,7 @@ import { przygotuj, przygotujUklad, rozwiazUklad, type Rozwiazanie, type Stan } 
 import { zbudujSiatke } from './statyka/siatka.ts';
 import { wyboczenie } from './statyka/wyboczenie.ts';
 import { ruchWezla, skrajne, type Policzony } from './wyniki.ts';
+import { pl } from '@strzemie/silnik/zapis';
 
 export interface KrokDrugiegoRzedu {
   /** 0 = pierwszy rząd. */
@@ -82,7 +83,7 @@ export function drugiRzad(wynik: Policzony, mnozniki: readonly number[] = wynik.
   zapisz(pierwszy, sily, 1);
   const nieStoi = (tresc: string): DrugiRzad => ({ ok: false, krytyczny, kroki, uwagi: [{ poziom: 'blad', pole: 'wezly', tresc }] });
   if (krytyczny !== null && krytyczny <= 1) {
-    return nieStoi(`Układ wyboczy się już przy ${(100 * krytyczny).toFixed(0)}% tych obciążeń, więc drugiego rzędu nie da się policzyć. Pogrub najbardziej ściskane pręty albo dodaj stężenie.`);
+    return nieStoi(`Układ wyboczy się już przy ${pl(100 * krytyczny)}% tych obciążeń, więc drugiego rzędu nie da się policzyć. Pogrub najbardziej ściskane pręty albo dodaj stężenie.`);
   }
   for (;;) {
     const zSila = sily;

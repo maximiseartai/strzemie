@@ -1,0 +1,16 @@
+.ostrzezenia {
+  display: grid;
+  gap: var(--odstep-rzeczy);
+  margin: var(--odstep-kontrolki) 0 0;
+  padding: 0;
+  font-size: var(--t-1);
+  list-style: none;
+}
+.ostrzezenia li {
+  display: flex;
+  gap: var(--odstep-kontrolki);
+}
+.ostrzezenia svg {
+  flex-shrink: 0;
+  height: 1lh;
+}

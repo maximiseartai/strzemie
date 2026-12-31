@@ -4,8 +4,8 @@ import { czesciWarunku, KrokSladu } from '../notka/Zalacznik.tsx';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import css from './opis.module.css';
 
-export interface RozdzialKrokow {
-  id: string;
+export interface RozdzialKrokow<Id extends string = string> {
+  id: Id;
   tytul: string;
   uwaga: string | null;
   czesci: readonly { nazwa: string; kroki: readonly Krok[] }[];
@@ -38,8 +38,9 @@ function krokiRozdzialu({ id, tytul, uwaga, czesci }: RozdzialKrokow, nowe: BezP
   return zKrokami.flatMap((c, i) => krokiZNaglowkiem(`${id}-${i}`, <><h3>{zKrokami.length > 1 ? `${tytul}: ${zMalej(c.nazwa)}` : tytul}</h3>{i === 0 ? zdanie : null}</>, c.kroki));
 }
 
-export const krokiRozdzialow = (wszystkie: readonly RozdzialKrokow[], kolejnosc: readonly string[], nowe: BezPowtorzen): ReactNode[] =>
-  kolejnosc.flatMap((id) => wszystkie.filter((r) => r.id === id).flatMap((r) => krokiRozdzialu(r, nowe)));
+export function krokiDzialu<Id extends string, Dzial extends string>(wszystkie: readonly RozdzialKrokow<Id>[], gdzie: Readonly<Partial<Record<Id, Dzial>>>, dzial: Dzial, nowe: BezPowtorzen): ReactNode[] {
+  return wszystkie.flatMap((r) => (gdzie[r.id] === dzial ? krokiRozdzialu(r, nowe) : []));
+}
 
 export const krokiWarunkow = (warunki: readonly Sprawdzenie[], kroki: (id: string) => readonly Krok[], nowe: BezPowtorzen): ReactNode[] =>
   warunki.flatMap((s) => { const lista = kroki(s.id); return lista.length > 0 ? czesciWarunku(s, nowe(lista), <h3>{s.nazwa}</h3>) : []; });

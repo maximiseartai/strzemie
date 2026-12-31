@@ -1,7 +1,7 @@
 /** Słup od karty na starcie: zadanie z zajęć, ciąganie siły, punktu i prętów, zapis i link, słup z ramy i słup pod belką. */
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import type { ElementSlup, Uklad } from '@strzemie/uklady';
+import { bezUwag } from './axe.ts';
 import { rysunek } from './rysownik.ts';
 import { expect, menuBelki, odpowiedz, otworzGrupe, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
@@ -221,22 +221,17 @@ test('stopa pod słupem dostaje jego siły, a powrót oddaje ten sam słup', asy
 
 test('bez uwag o dostępności na każdym widoku słupa', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
-  const bezUwag = async () => {
-    await page.waitForTimeout(350);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.any[0]?.message ?? v.help}`))).toEqual([]);
-  };
   await nowySlup(page);
-  await bezUwag();
+  await bezUwag(page);
   for (const nazwa of ['Wysokość i podpory', 'Kształt', 'Materiały', 'Zbrojenie', 'Siły']) {
     await grupa(page, nazwa);
-    await bezUwag();
+    await bezUwag(page);
   }
   await page.locator('[aria-keyshortcuts][aria-expanded="true"]').click();
   await odpowiedz(page).getByRole('button').click();
-  await bezUwag();
+  await bezUwag(page);
   for (const widok of ['Wykresy', 'Próba', 'Obliczenia'] as const) {
     await otworzWidok(page, widok);
-    await bezUwag();
+    await bezUwag(page);
   }
 });

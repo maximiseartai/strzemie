@@ -83,3 +83,7 @@
   margin: 0;
   padding-left: var(--odstep-grupy);
 }
+
+.krzywa figcaption {
+  color: var(--tekst-2);
+}

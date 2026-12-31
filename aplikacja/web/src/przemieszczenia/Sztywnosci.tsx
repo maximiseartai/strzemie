@@ -13,6 +13,7 @@ import { gdzie } from './SilyWewnetrzne.tsx';
 import { zakonczZmiane } from './stan.ts';
 import { zlozUklad } from './zadania.ts';
 import css from './przemieszczenia.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 const NAZWY_RODZIN: Record<RodzinaProfili, string> = { IPE: 'IPE', HEA: 'HEA', HEB: 'HEB', IPN: 'I (IPN)', UPE: 'UPE', UPN: 'C (UPN)', RK: 'Rura RK' };
 const WLASNY = 'wlasny';
@@ -89,7 +90,7 @@ function WyborProfilu({ g: { profil }, nazwa, onZmiana }: { g: GrupaPretow; nazw
   const lista = useMemo(() => (rodzina ? profileRodziny(rodzina) : []), [rodzina]);
   /** Nowa rodzina zaczyna się od profilu o podobnej sztywności, a nie od najmniejszego. */
   const zmienRodzine = (r: RodzinaProfili | typeof WLASNY) => {
-    if (r === WLASNY) onZmiana({ ...profil, rodzina: null, nazwa: 'własny', A: Number(profil.A.toPrecision(4)), I: Number(profil.I.toPrecision(4)), W: Number(profil.W.toPrecision(4)) });
+    if (r === WLASNY) onZmiana({ ...profil, rodzina: null, nazwa: 'własny', A: doCyfr(profil.A, 4), I: doCyfr(profil.I, 4), W: doCyfr(profil.W, 4) });
     else { const nowa = profileRodziny(r); onZmiana(nowa.find((q) => q.I >= profil.I) ?? nowa.at(-1)!); }
   };
   const pole = (etykieta: string, klucz: 'h' | 'A' | 'I' | 'W', jednostka: string) => (

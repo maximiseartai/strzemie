@@ -18,6 +18,7 @@ ZIARNO = 20261230
 WYNIK = Path(__file__).parent / 'odniesienie' / 'lico.json'
 GAMMA_G, GAMMA_Q, KSI = 1.35, 1.5, 0.85
 PSI0 = {'A': 0.7, 'E': 1.0}
+H = 500
 
 
 def rozwiaz(wezly, liniowe, sily, zamkniete, obroty, sprezyny=()):
@@ -90,15 +91,19 @@ def sztywnosc(b, h, Ecm):
     return Ecm * 1e6 * b * h**3 / 12
 
 
+def skrajna(p):
+    return min(p['szerokosc'], H)
+
+
 def policz(b, EI):
     L, podpory, sila = b['L'], b['podpory'], b['sila']
     osie = [p['x'] for p in podpory]
+    posrednie = [i for i, p in enumerate(podpory) if min(p['x'], L - p['x']) > (p['szerokosc'] - skrajna(p) / 2) / 1000]
     lica = {}
     for i, p in enumerate(podpory):
         sasiednie = [osie[j] for j in (i - 1, i + 1) if 0 <= j < len(osie)]
-        pol = min([p['szerokosc'] / 2000] + [abs(x - p['x']) / 2 for x in sasiednie])
+        pol = min([(skrajna(p) if i not in posrednie else p['szerokosc']) / 2000] + [abs(x - p['x']) / 2 for x in sasiednie])
         lica[i] = (p['x'] - pol, p['x'] + pol)
-    posrednie = [i for i, p in enumerate(podpory) if p['x'] - p['szerokosc'] / 2000 > 0 and p['x'] + p['szerokosc'] / 2000 < L]
     wezly = {0.0, L, *osie, *([sila['x']] if sila else [])}
     for i in posrednie:
         a, c = lica[i]
@@ -185,7 +190,7 @@ def zaokraglij(v):
 if __name__ == '__main__':
     r = random.Random(ZIARNO)
     # Belka 300 × 500 z C30/37. Sztywność liczy się tylko przy sprężynach na obrót.
-    EI = sztywnosc(0.3, 0.5, 32.8366)
+    EI = sztywnosc(0.3, H / 1000, 32.8366)
     belki = [losuj(r, i + 1) for i in range(100)]
     for b in belki:
         b['momenty'] = policz(b, EI)

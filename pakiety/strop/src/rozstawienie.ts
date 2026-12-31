@@ -3,6 +3,7 @@
  * zajęciach oddaje się jako dwa warianty do porównania. Gotowy wariant zamienia się w teczkę.
  */
 import { betonKlasy, nowyProjekt, smukloscPodstawowa, stalGatunku, type GatunekStali, type IdOddzialywania, type KlasaBetonu, type Parametry } from '@strzemie/silnik';
+import { pl } from '@strzemie/silnik/zapis';
 
 export interface Hala {
   /** W osiach ścian albo słupów skrajnych, m. */
@@ -203,7 +204,7 @@ export function policzWariant(rzut: Rzut, z: Zalozenia): Wariant {
   };
 }
 
-const m = (v: number): string => v.toFixed(2).replace('.', ',');
+const m = (v: number): string => pl(v, 2);
 
 function uwagiWariantu(rozpietosci: Wariant['rozpietosci'], s: Siatka, { zebro, podciag }: Pick<Wariant['wymiary'], 'zebro' | 'podciag'>): string[] {
   const OPISY = { plyta: ['Płyta', 'Będzie gruba i ciężka.'], zebro: ['Żebro', 'Będzie wysokie i ciężkie.'], podciag: ['Podciąg', 'Będzie wysoki i ciężki.'] } as const;

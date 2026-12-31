@@ -3,7 +3,7 @@
  * Kształt pęknięcia bierze z tej samej funkcji co obliczenia ruchu, więc obraz i fizyka nie mogą się rozejść.
  */
 import {
-  brzegPekniecia, nierownoscPrzelomu, odcinkiBetonu, srodekPekniecia, oparta, szerokoscSrodnikow, type Model, type Odlamek, type PrzebiegZniszczenia,
+  oparcieWModelu, brzegPekniecia, nierownoscPrzelomu, odcinkiBetonu, srodekPekniecia, oparta, szerokoscSrodnikow, type Model, type Odlamek, type PrzebiegZniszczenia,
 } from '@strzemie/silnik';
 import { losowa, szum } from './rysy.ts';
 import { osieStrzemienia, typyStrzemion, zbrojeniePolek } from './zbrojenie.ts';
@@ -294,7 +294,7 @@ function siatkaPretow(model: Model, p: PrzebiegZniszczenia, { prawy }: Ciecia): 
           const lewo = wRysie.wysuniety === 'lewy';
           const podpora = poPrzegubowych.find((v) => (lewo ? v.x < q.x && v.x >= c.odX - 1e-6 : v.x > q.x && v.x <= nastepna.doX + 1e-6));
           if (podpora) {
-            const lico = podpora.x + (lewo ? 1 : -1) * Math.max((podpora.szerokosc * MM) / 2, 0.06 * h);
+            const lico = podpora.x + (lewo ? 1 : -1) * Math.max(oparcieWModelu(model, podpora).doOsiTeoretycznej_m, 0.06 * h);
             if (lewo) od = [lico, srednica / 2 + 0.004, z, -1];
             else do_ = [lico, srednica / 2 + 0.004, z, -1];
             chwile = [NIGDY, NIGDY, 0];

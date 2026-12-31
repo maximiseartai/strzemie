@@ -12,12 +12,14 @@ import { krokiPrzechylu, przechylRamy, type Przechyl } from './imperfekcje.ts';
 import type { Rozdzial } from './kroki/rownowaga.ts';
 import type { PretModelu } from './model.ts';
 import { miejscePreta, silaW, skrajnaNaPrecie } from './obwiednia.ts';
+import { ostrzezenia } from './ostrzezenia.ts';
 import { policzUklad } from './policz.ts';
 import { najgorszaWWersji, parametryWRamie, ramaWKombinacjach, skutki, wersjeRamy, zeStrona, type KombinacjaRamy, type RamaWKombinacjach, type Strona } from './rama.ts';
 import type { ElementSlup, Uklad } from './schemat.ts';
 import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI, type Wielkosc } from './statyka/pret.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { wartosc, miejscaZerowe, pochodna, type Policzony } from './wyniki.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 export interface SlupUkladu {
   ok: true;
@@ -109,7 +111,7 @@ export function policzSlupUkladu(uklad: Uklad, idElementu: string): WynikSlupaUk
   const dlugosci = { pion: dlugoscWyboczeniowa(wUkladzie, 'pion'), bok: dlugoscWyboczeniowa(wUkladzie, 'bok') };
   const dane = daneSlupa(uklad, { ...e, imperfekcja }, L, dlugosci, nazwyPlaszczyzn(rama, prety[0]!), zestawy);
   const wynik = policzSlup(dane);
-  wynik.uwagi.unshift(...rama.uwagi, ...PLASZCZYZNY.flatMap((q) => dlugosci[q].uwagi.map((tresc): Uwaga => ({ poziom: 'informacja', pole: `elementy.${uklad.elementy!.indexOf(e)}.wyboczenie.${q}`, tresc }))));
+  wynik.uwagi.unshift(...r.uwagi, ...PLASZCZYZNY.flatMap((q) => dlugosci[q].uwagi.map((tresc): Uwaga => ({ poziom: 'informacja', pole: `elementy.${uklad.elementy!.indexOf(e)}.wyboczenie.${q}`, tresc }))));
   return { ok: true, element: e, prety: e.prety, dlugosci, przechyl, dane, wynik, mnozniki: zestawy.map((z) => z.mnozniki), strony: zestawy.map((z) => z.strona), rama };
 }
 
@@ -150,11 +152,11 @@ interface Wybor extends KombinacjaRamy {
 const RAZEM = 'Siła i moment razem';
 
 /** Rama, w której każdy przypadek jest już obliczeniowy, więc niczego nie dzielimy na części. */
-function zWpisanymi(uklad: Uklad, sposob: Przechyl['sposob'] | null): ({ ok: true; opis: null } & Pick<RamaWKombinacjach, 'rama' | 'wersje' | 'przechyl'>) | { ok: false; uwagi: Uwaga[] } {
+function zWpisanymi(uklad: Uklad, sposob: Przechyl['sposob'] | null): ({ ok: true; opis: null } & Pick<RamaWKombinacjach, 'rama' | 'uwagi' | 'wersje' | 'przechyl'>) | { ok: false; uwagi: Uwaga[] } {
   const rama = policzUklad({ ...uklad, elementy: [] });
   if (!rama.ok) return rama;
   const przechyl = sposob && przechylRamy(rama.model, sposob);
-  return { ok: true, opis: null, rama, przechyl, wersje: wersjeRamy(rama, przechyl) };
+  return { ok: true, opis: null, rama, uwagi: ostrzezenia(rama), przechyl, wersje: wersjeRamy(rama, przechyl) };
 }
 
 const wpisaneZestawy = ({ kombinacje = [], przypadki }: Uklad, r: Pick<RamaWKombinacjach, 'wersje'>): Wybor[] =>
@@ -220,7 +222,7 @@ function zNormy(r: RamaWKombinacjach, prety: readonly PretModelu[], e: ElementSl
           const dzialajace = skutki(r, wersja, g);
           if (dzialajace.every((v) => Math.abs(v) < 1e-9)) continue;
           const { mnozniki } = najgorszaWWersji(r, wersja, 'sgn', dzialajace, sytuacja);
-          const klucz = `${sytuacja}/${strona}/${mnozniki.map((c) => c.toFixed(6)).join()}`;
+          const klucz = `${sytuacja}/${strona}/${mnozniki.map((c) => zKropka(c, 6)).join()}`;
           const juz = wynik.get(klucz);
           // Jeden układ potrafi dać i największą siłę, i największy moment na którymś końcu. Wtedy nosi obie nazwy.
           if (juz) {

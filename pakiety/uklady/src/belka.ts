@@ -3,14 +3,14 @@
  * a `przypadkiElementu` oddaje siły z układu w postaci, którą biorą kombinacje i sprawdzenia żelbetu w silniku.
  */
 import {
-  ID_CIEZARU_WLASNEGO, ID_OSIADANIA, obrotBelki, przestrzenBelki, trzyma, trzymanaZBoku, zaokraglijX, type Model as ModelBelki, type Obciazenie, type Podpora, type Projekt, type Przypadek, type PrzegubBelki,
+  ID_CIEZARU_WLASNEGO, ID_OSIADANIA, obrotBelki, przesloWMiejscu, przestrzenBelki, trzyma, trzymanaZBoku, zaokraglijX, type Model as ModelBelki, type Obciazenie, type Podpora, type Projekt, type Przypadek, type PrzegubBelki,
   type Reakcja, type Tablica,
 } from '@strzemie/silnik';
 import { osiePodpory, wiersz } from './osie.ts';
-import { RUCHY, zRelacja, zUklad, type ElementBelka, type ElementPretow, type ElementUkladu, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from './schemat.ts';
+import { jestZKlimatu, RUCHY, zRelacja, zUklad, type ElementBelka, type ElementPretow, type ElementUkladu, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzypadekUkladu, type Ruch, type Uklad, type Wezel } from './schemat.ts';
 import { wolneRuchy } from './statyka/niezmiennosc.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
-import { parametryWRamie, ramaWKombinacjach, tozsamosc, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
+import { parametryWRamie, przechylSlownie, ramaWKombinacjach, tozsamosc, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
 import { wStacjach, zlozStany, type Policzony } from './wyniki.ts';
 
 const [MATERIAL, PRZEKROJ, ELEMENT] = ['beton', 'przekroj', 'belka'];
@@ -214,14 +214,24 @@ export function przypadkiElementu(uklad: Uklad, idElementu: string, belka: Model
   const stacje = przypiszStacje(rama, e, belka);
   const stany = wersje.flatMap(({ strona, dodatek, znak }) => opis.map((o, k) => {
     const stan = dodatek ? zlozStany([rama.stany[k]!, dodatek[k]!], [1, znak]) : rama.stany[k]!;
-    return { o, wersja: wersje.length > 1 ? { wersja: strona } : {}, sily: silyElementu(rama, stan, stacje, belka.x, o.zwrot ?? 1) };
+    return { o, strona, wersja: wersje.length > 1 ? { wersja: strona } : {}, sily: silyElementu(rama, stan, stacje, belka.x, o.zwrot ?? 1) };
   }));
   const jest = (f: (s: SilyElementu) => Float64Array[]) => stany.some(({ sily }) => f(sily).some((t) => t.some((v) => v !== 0)));
   const N = belka.przestrzen?.N || jest((s) => [s.N]);
   const bok = belka.przestrzen?.bok || (!trzymanaZBoku(belka.projekt) && jest((s) => [s.bM, s.bV]));
-  return stany.map(({ o: { zrodlo, przeslo, zwrot }, wersja, sily }): Przypadek => ({
-    ...tozsamosc(zrodlo, przeslo, zwrot), ...wersja, ...stanElementu(sily, belka.przestrzen || N || bok ? { N, bok } : null),
+  const przesla = przeslaPretow(rama, stacje, belka);
+
+  return stany.map(({ o: { zrodlo, przeslo: pret, zwrot }, strona, wersja, sily }): Przypadek => ({
+    ...tozsamosc(zrodlo, pret === null ? null : (przesla.get(pret) ?? null), zwrot), ...wersja,
+    zUkladu: { nazwaSchematu: nazwaSchematu(zrodlo), pret: pret === null ? null : rama.model.prety[pret]!.dane.id, przechyl: przechylSlownie(strona) },
+    ...stanElementu(sily, belka.przestrzen || N || bok ? { N, bok } : null),
   }));
+}
+
+const nazwaSchematu = (p: PrzypadekUkladu): string => (jestZKlimatu(p) ? p.id : p.nazwa || p.id);
+
+function przeslaPretow({ model: { prety } }: Policzony, stacje: Stacje, belka: ModelBelki): Map<number, number | null> {
+  return new Map(stacje.prety.map((p) => [p.nr, przesloWMiejscu(belka, p.od + prety[p.nr]!.L / 2)]));
 }
 
 /** Mnożniki listy z `przypadkiElementu` w kombinacji wybranej na obwiedni ramy. */

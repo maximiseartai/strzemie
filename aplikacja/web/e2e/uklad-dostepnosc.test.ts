@@ -1,12 +1,10 @@
 /** Te same zasady dostępności co na ekranach belki, na każdym ekranie konstrukcji. */
 import type { Page } from '@playwright/test';
+import { bezUwag } from './axe.ts';
 import { rysunek } from './rysownik.ts';
-import { zbadaj } from './badanie.ts';
 import { expect, menuBelki, odpowiedz, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
-
-const bezUwag = (page: Page) => zbadaj(page, test.info().title);
 
 const otworz = async (page: Page, karta: string) => {
   await page.goto('/');

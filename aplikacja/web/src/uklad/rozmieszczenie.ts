@@ -3,20 +3,17 @@
  * i kadr, więc podpis nigdy nie jest ucięty, a trafia się w to, co widać.
  */
 import { osiePreta, wiersz, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
-import { zapis } from '../format.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
-import { osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from './kamera.ts';
+import { kadrCalosci, type Okno } from '../kamera/prawo.ts';
+import { kameraKadru, PUSTA_KARTKA, rownolegle, zPodpisami, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
+import { katyKamery, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from '../kamera/rzut.ts';
 import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from './model.ts';
 import { jestSciana, katZnaku, wiezyZnaku } from './podpory.ts';
+import { zapisKrotko as bezZer } from '@strzemie/silnik/zapis';
 
-/** Liczba bez zbędnych zer: 4, a nie 4,00. */
-export function bezZer(v: number, miejsca = 2): string {
-  const tekst = zapis(v, miejsca);
-
-  return tekst.includes(',') ? tekst.replace(/,?0+$/, '') : tekst;
-}
+export { bezZer };
 
 export type Kotwica = 'start' | 'middle' | 'end';
 
@@ -392,48 +389,38 @@ function wymiary(u: Uklad, k: Kamera, E: Rzut, telefon: boolean, zLewej: number)
 
 // ---------------------------------------------------------------- kadr
 
-export interface Wolne {
-  lewo: number;
-  prawo: number;
-  gora: number;
-  dol: number;
-}
-
 const LUZ = { duzy: 40, telefon: 12 } as const;
+
+const NACIAGNIECIE = { duzy: 20, telefon: 10 } as const;
 
 /** Pojedynczy krótki pręt nie wypełnia całego okna, px na metr. */
 const NAJBLIZEJ = 100;
+const NAJMNIEJSZY_WYCINEK_M = 1.2;
 
-/** Kamera, w której cała konstrukcja mieści się w wolnym miejscu razem z podpisami. Podpisy mają stały rozmiar, więc kadr liczy się w kilku krokach. */
-export function kadruj(u: Uklad, wolne: Wolne, strona: Pick<Kamera, 'az' | 'el'>, telefon: boolean, nalozone = 0, zWymiarami = true, zJednostkami = true): Kamera {
-  const [szer, wys] = [wolne.prawo - wolne.lewo, wolne.dol - wolne.gora];
-  const [cx, cy] = [(wolne.lewo + wolne.prawo) / 2, (wolne.gora + wolne.dol) / 2];
+export interface SposobRysowania {
+  telefon: boolean;
+  nalozone: number;
+  zWymiarami: boolean;
+  zJednostkami?: boolean;
+}
 
-  if (u.wezly.length === 0) return { az: strona.az, el: strona.el, s: Math.min(60, szer / 9, wys / 6), srodek: { x: 3, y: 1.5, z: 0 }, cx, cy };
+export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true }: SposobRysowania): OgladaneRownolegle {
+  if (u.wezly.length === 0) return PUSTA_KARTKA;
+  const ekran = telefon ? 'telefon' : 'duzy';
+  const luz = LUZ[ekran];
+  const rzecz = rownolegle({
+    punkty: u.wezly, czesci: u.prety.length > 0 ? u.prety.map((p) => konce(u, p)) : u.wezly.map((w): Czesc => [w, w]),
+    marginesy: { lewo: luz, prawo: luz, gora: luz, dol: luz }, naciagniecie: NACIAGNIECIE[ekran], najwiecejPxNaMetr: NAJBLIZEJ, najmniejszyWycinek: NAJMNIEJSZY_WYCINEK_M,
+  });
+  return zPodpisami(rzecz, (k) => {
+    const { wezly: w, ...o } = obrysRysunku(u, k, telefon, nalozone, zWymiarami, zJednostkami);
+    return { lewo: w.x0 - o.x0, prawo: o.x1 - w.x1, gora: w.y0 - o.y0, dol: o.y1 - w.y1 };
+  });
+}
 
-  const srodek = Object.fromEntries(OSIE.map((os) => {
-    const l = linie(u, os);
-
-    return [os, (l[0]! + l.at(-1)!) / 2];
-  })) as unknown as Punkt;
-
-  const luz = telefon ? LUZ.telefon : LUZ.duzy;
-  let k: Kamera = { az: strona.az, el: strona.el, s: 60, srodek, cx, cy };
-
-  for (let i = 0; i < 6; i++) {
-    const obrys = obrysRysunku(u, k, telefon, nalozone, zWymiarami, zJednostkami);
-    const W = obrys.wezly;
-    const [samaSzer, samaWys] = [W.x1 - W.x0, W.y1 - W.y0];
-    // To, co ma stały rozmiar: strzałki, podpisy, wymiary i znaki podpór.
-    const [dodatkoweX, dodatkoweY] = [obrys.x1 - obrys.x0 - samaSzer, obrys.y1 - obrys.y0 - samaWys];
-    const razy = Math.min((szer - 2 * luz - dodatkoweX) / Math.max(samaSzer, 1e-6), (wys - 2 * luz - dodatkoweY) / Math.max(samaWys, 1e-6));
-    const s = Math.min(Math.max(k.s * Math.max(razy, 0.05), 4), NAJBLIZEJ);
-    k = { ...k, s };
-    const po = obrysRysunku(u, k, telefon, nalozone, zWymiarami, zJednostkami);
-    k = { ...k, cx: k.cx + cx - (po.x0 + po.x1) / 2, cy: k.cy + cy - (po.y0 + po.y1) / 2 };
-  }
-
-  return k;
+export function kadruj(u: Uklad, okno: Pick<Okno, 'szer' | 'wys'>, strona: Pick<Kamera, 'az' | 'el'>, sposob: SposobRysowania): Kamera {
+  const [rzecz, pole, katy] = [ogladanyUklad(u, sposob), { ...okno, lewo: 0, prawo: 0, dol: 0 }, katyKamery(strona)];
+  return kameraKadru(katy, kadrCalosci(rzecz, pole, katy, rzecz.podpisy?.(pole, katy) ?? null));
 }
 
 interface Obrys { x0: number; x1: number; y0: number; y1: number }
@@ -462,5 +449,3 @@ export function obrysRysunku(u: Uklad, k: Kamera, telefon: boolean, nalozone = 0
     ]),
   };
 }
-
-export const miesciSie = (o: Obrys, w: Wolne): boolean => o.x0 >= w.lewo && o.x1 <= w.prawo && o.y0 >= w.gora && o.y1 <= w.dol;

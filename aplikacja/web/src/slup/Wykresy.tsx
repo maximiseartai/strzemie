@@ -14,6 +14,7 @@ import { ustawStan, useStanSlupa } from './stan.ts';
 import { miedzyTrzema, momentyNaWysokosci, najgorszyKierunek, type PoliczonySlup } from './wynik.ts';
 import { ksztalt, CZESCI } from './ksztalt.ts';
 import css from './wykresy.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 const MARGINES = { gora: 62, dol: 58 } as const;
 
@@ -136,7 +137,7 @@ function Os({ w, nr, q, sam, x, Y, L }: { w: PoliczonySlup; nr: number; q: Plasz
     return naj < 1e-9 ? null : v.map((u) => u / naj);
   }, [w.s, nr, q, sam]);
   const [dol, gora] = [Y(0), Y(L)];
-  const krzywa = sam ? ksztaltWyboczenia(podparcie(w.u), dol, gora, x, 20) : zRamy?.map((v, i) => `${i ? 'L' : 'M'}${(x + 20 * v).toFixed(1)} ${(dol + ((gora - dol) * i) / CZESCI).toFixed(1)}`).join('');
+  const krzywa = sam ? ksztaltWyboczenia(podparcie(w.u), dol, gora, x, 20) : zRamy?.map((v, i) => `${i ? 'L' : 'M'}${zKropka(x + 20 * v)} ${zKropka(dol + ((gora - dol) * i) / CZESCI)}`).join('');
   return <g><path className={css.os} d={`M${x} ${dol}V${gora}`} />{krzywa ? <path className={css.wygiety} d={krzywa} /> : null}<text x={x} y={16} textAnchor="middle">Słup</text><text className={css.wartosc} x={x} y={dol + 20} textAnchor="middle">{zJednostka(L, 'polozenie')}</text></g>;
 }
 
@@ -190,7 +191,7 @@ function Pas({ nr, nazwa, linie, granice, pas, wys, Y, L }: { nr: number; nazwa:
   const naj = linie[1]?.p.reduce((a, b) => (Math.abs(b.v) > Math.abs(a.v) ? b : a));
   const w = (x: number, t: string) => { const p = szerokoscTekstu(t, PISMO) / 2 + 3; return Math.min(Math.max(x, pas * nr + p), pas * (nr + 1) - p); };
   const napis = (x: number, y: number, t: string, klasa?: string) => <text key={`${t}${y}`} className={klasa} x={w(x, t)} y={y} textAnchor="middle">{t}</text>;
-  const d = (p: readonly Punkt[]) => p.map((q, i) => `${i ? 'L' : 'M'}${X(q.v).toFixed(1)} ${Y(q.y).toFixed(1)}`).join('');
+  const d = (p: readonly Punkt[]) => p.map((q, i) => `${i ? 'L' : 'M'}${zKropka(X(q.v))} ${zKropka(Y(q.y))}`).join('');
   if (max - min < 1e-6) return <g>{napis(pas * (nr + 0.5), 16, nazwa)}<line className={css.zero} x1={pas * (nr + 0.5)} x2={pas * (nr + 0.5)} y1={Y(0)} y2={Y(L)} />{napis(pas * (nr + 0.5), Y(L / 2), '0')}</g>;
   return (
     <g>

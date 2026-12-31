@@ -5,10 +5,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight, Layers2 } from 'lucide-react';
 import type { StanKombinacji } from '@strzemie/silnik';
-import {
-  ramaWKombinacjach, skladKombinacji, slupStopy, zestawienieRygli, zestawienieSlupow, zestawienieStop, type KombinacjaRamy, type KomorkaRygla, type RamaWKombinacjach, type SkrajnaSlupa, type SkrajnaStopy, type Uklad,
-  type ZestawienieRygla, type ZestawienieSlupa, type ZestawienieStopy,
-} from '@strzemie/uklady';
+import { skladKombinacji, slupStopy, type KombinacjaRamy, type KomorkaRygla, type Uklad, type ZestawienieRygla, type ZestawienieSlupa, type ZestawienieStopy } from '@strzemie/uklady';
 import { liczba, zapis } from '../format.ts';
 import { daSieOtworzycSlup } from '../slup/model.ts';
 import { otworzStopeRamy } from '../stopa/otworz.ts';
@@ -19,27 +16,10 @@ import { nazwaPreta, nazwaRygla, pret } from './model.ts';
 import { otworzRygielZKombinacja, otworzSlupZKombinacja } from './otworz.ts';
 import { opisKombinacji } from './schematy.ts';
 import { ustaw, useRysowanie } from './stan.ts';
+import { najgorszeSlupy, najgorszeStopy, najwiekszyMomentRygla, SKRAJNE_SLUPA, zestawienia, ZESTAW_STOPY, zPlaszczyzny } from './zestawienia.ts';
 import css from './obliczenia.module.css';
 
 const STANY = [{ wartosc: 'sgn', etykieta: 'Obliczeniowe' }, { wartosc: 'charakterystyczna', etykieta: 'Charakterystyczne' }, { wartosc: 'quasiStala', etykieta: 'Prawie stałe' }] as const satisfies readonly { wartosc: StanKombinacji; etykieta: string }[];
-
-interface Zestawienia {
-  r: RamaWKombinacjach;
-  rygle: ZestawienieRygla[];
-  slupy: ZestawienieSlupa[];
-  stopy: ZestawienieStopy[];
-}
-const pamiec = new WeakMap<Uklad, Map<StanKombinacji, Zestawienia | null>>();
-function zestawienia(u: Uklad, stan: StanKombinacji): Zestawienia | null {
-  let wedlug = pamiec.get(u);
-  if (!wedlug) pamiec.set(u, (wedlug = new Map()));
-  let z = wedlug.get(stan);
-  if (z === undefined) {
-    const r = ramaWKombinacjach(u);
-    wedlug.set(stan, (z = r.ok ? { r, rygle: zestawienieRygli(r, stan), slupy: zestawienieSlupow(r, stan), stopy: zestawienieStop(r, stan) } : null));
-  }
-  return z;
-}
 
 export function ObliczeniaRamy() {
   const u = useUklad((s) => s.uklad)!;
@@ -99,7 +79,7 @@ function Rygle({ u, rygle, opis }: { u: Uklad; rygle: readonly ZestawienieRygla[
           const M = (co: string, k: KomorkaRygla, lico: KomorkaRygla | null = null) => <Komorka nazwa={`${nazwa}, ${co}`} wartosc={modul(k.wartosc, 'moment')} pod={lico ? `w licu ${modul(Math.min(lico.wartosc, 0), 'moment')}` : undefined} k={k.kombinacja} opis={opis} onOtworz={otworz(k)} />;
           const V = (co: string, k: KomorkaRygla) => <Komorka nazwa={`${nazwa}, ${co}`} wartosc={modul(k.wartosc, 'sila')} k={k.kombinacja} opis={opis} onOtworz={otworz(k)} />;
           // Do wymiarowania na zginanie bierze się siłę podłużną z tej samej kombinacji co moment, a nie największą.
-          const naj = [w.ML, w.MP, w.Mmax].reduce((a, b) => (Math.abs(b.wartosc) > Math.abs(a.wartosc) ? b : a));
+          const naj = najwiekszyMomentRygla(w);
           return (
             <tr key={w.pret}>
               <th scope="row">{nazwa}</th>{M('moment nad lewym słupem', w.ML, w.MLlico)}{M('moment w przęśle', w.Mmax)}{M('moment nad prawym słupem', w.MP, w.MPlico)}{V('siła poprzeczna z lewej', w.VL)}{V('siła poprzeczna z prawej', w.VP)}
@@ -114,22 +94,15 @@ function Rygle({ u, rygle, opis }: { u: Uklad; rygle: readonly ZestawienieRygla[
 
 // ---------------------------------------------------------------- słupy
 
-const SKRAJNE: readonly { co: SkrajnaSlupa; nazwa: string; glowna: 'M' | 'N' }[] = [{ co: 'Mmax', nazwa: 'M max, kNm', glowna: 'M' }, { co: 'Mmin', nazwa: 'M min, kNm', glowna: 'M' }, { co: 'Nmax', nazwa: 'N max, kN', glowna: 'N' }, { co: 'Nmin', nazwa: 'N min, kN', glowna: 'N' }];
 const RAMA: Record<KombinacjaRamy['strona'], string> = { prosta: 'prosta', prawo: 'w prawo', lewo: 'w lewo', przod: 'do przodu', tyl: 'do tyłu' };
-/** Największa ze wszystkich ram: dla sił najmniejszych najmniejsza. W układzie ściskanie jest ujemne. */
-const ZNAK: Record<SkrajnaSlupa, 1 | -1> = { Mmax: 1, Mmin: -1, Nmax: -1, Nmin: 1 };
 
 function Slupy({ u, slupy, opis }: { u: Uklad; slupy: readonly ZestawienieSlupa[]; opis: Opis }) {
   const [osobno, ustawOsobno] = useState(false);
   const wersje = new Set(slupy.map((s) => s.strona));
-  const wiersze = osobno ? slupy : [...new Set(slupy.map((s) => s.pret))].map((id): Omit<ZestawienieSlupa, 'strona'> => {
-    const swoje = slupy.filter((s) => s.pret === id);
-    const naj = (co: SkrajnaSlupa) => swoje.map((s) => s[co]).reduce((a, b) => (b && (!a || ZNAK[co] * (b.wartosc - a.wartosc) > 1e-9) ? b : a));
-    return { pret: id, Mmax: naj('Mmax'), Mmin: naj('Mmin'), Nmax: naj('Nmax'), Nmin: naj('Nmin') };
-  });
+  const wiersze = osobno ? slupy : najgorszeSlupy(slupy);
   return (
     <Tabela nazwa="Słupy" obok={wersje.size > 1 ? <Przycisk znak={Layers2} aria-pressed={osobno} onClick={() => ustawOsobno(!osobno)}>Każda rama osobno</Przycisk> : null}>
-      <thead><tr><th scope="col">Słup</th>{osobno ? <th scope="col" className={css.lewa}>Rama</th> : null}{SKRAJNE.map((s) => <th key={s.co} scope="col">{s.nazwa}</th>)}</tr></thead>
+      <thead><tr><th scope="col">Słup</th>{osobno ? <th scope="col" className={css.lewa}>Rama</th> : null}{SKRAJNE_SLUPA.map((s) => <th key={s.co} scope="col">{s.nazwa}</th>)}</tr></thead>
       <tbody>
         {wiersze.map((w) => {
           const nazwa = nazwaPreta(u, pret(u, w.pret));
@@ -138,7 +111,7 @@ function Slupy({ u, slupy, opis }: { u: Uklad; slupy: readonly ZestawienieSlupa[
           return (
             <tr key={`${w.pret}${strona ?? ''}`}>
               <th scope="row">{nazwa}</th>{strona ? <td className={css.rama}>{RAMA[strona]}</td> : null}
-              {SKRAJNE.map(({ co, nazwa: naglowek, glowna }) => {
+              {SKRAJNE_SLUPA.map(({ co, nazwa: naglowek, glowna }) => {
                 const k = w[co];
                 if (!k) return <td key={co}><span className={css.brak}>0</span></td>;
                 const [N, M] = [-k.razem.N, k.razem.M];
@@ -156,24 +129,18 @@ function Slupy({ u, slupy, opis }: { u: Uklad; slupy: readonly ZestawienieSlupa[
 
 // ---------------------------------------------------------------- stopy
 
-const ZESTAW: Record<SkrajnaStopy, string> = { Nmax: 'N max', Nmin: 'N min', Mmax: 'M max', Mmin: 'M min', MBmax: 'M max z płaszczyzny', MBmin: 'M min z płaszczyzny' };
-const MIARA: Record<SkrajnaStopy, (s: ZestawienieStopy['zestawy'][number]['sily']) => number> = { Nmax: (s) => s.V, Nmin: (s) => -s.V, Mmax: (s) => s.M.L, Mmin: (s) => -s.M.L, MBmax: (s) => s.M.B, MBmin: (s) => -s.M.B };
-
 function Stopy({ u, stopy, opis }: { u: Uklad; stopy: readonly ZestawienieStopy[]; opis: Opis }) {
-  const wezly = [...new Set(stopy.map((s) => s.wezel))];
   return (
     <Tabela nazwa="Stopy">
       <thead><tr><th scope="col">Stopa</th><th scope="col" className={css.lewa}>Zestaw</th><th scope="col">N, kN</th><th scope="col">M, kNm</th><th scope="col">H, kN</th><th scope="col"><span className="tylko-czytnik">Otwórz</span></th></tr></thead>
       <tbody>
-        {wezly.flatMap((wezel) => {
-          const wszystkie = stopy.filter((s) => s.wezel === wezel).flatMap((s) => s.zestawy);
-          const zestawy = (Object.keys(ZESTAW) as SkrajnaStopy[]).flatMap((co) => { const swoje = wszystkie.filter((z) => z.co === co); return swoje.length === 0 ? [] : [swoje.reduce((a, b) => (MIARA[co](b.sily) > MIARA[co](a.sily) + 1e-9 ? b : a))]; });
+        {najgorszeStopy(stopy).flatMap(({ wezel, zestawy }) => {
           const mozna = slupStopy(u, { wezel }) !== null;
           return zestawy.map(({ co, sily, kombinacja }, i) => (
             <tr key={`${wezel}${co}`}>
               {i === 0 ? <th scope="rowgroup" rowSpan={zestawy.length}>Pod słupem {wezel}</th> : null}
-              <td className={css.lewa}>{ZESTAW[co]}</td><td>{liczba(sily.V, 'sila')}</td><td>{liczba(co.startsWith('MB') ? sily.M.B : sily.M.L, 'moment')}</td><td>{liczba(co.startsWith('MB') ? sily.H.B : sily.H.L, 'sila')}</td>
-              <td><Dymek tresc={opis(kombinacja)}><button type="button" className={css.otworz} {...zapal(kombinacja)} disabled={!mozna} aria-label={`Otwórz stopę pod słupem ${wezel}, ${ZESTAW[co]}. ${opis(kombinacja)}`} onClick={() => { ustaw({ zTabeli: null }); otworzStopeRamy(wezel, sily); }}><ArrowRight size={16} strokeWidth={KRESKA} aria-hidden /></button></Dymek></td>
+              <td className={css.lewa}>{ZESTAW_STOPY[co]}</td><td>{liczba(sily.V, 'sila')}</td><td>{liczba(sily.M[zPlaszczyzny({ co })], 'moment')}</td><td>{liczba(sily.H[zPlaszczyzny({ co })], 'sila')}</td>
+              <td><Dymek tresc={opis(kombinacja)}><button type="button" className={css.otworz} {...zapal(kombinacja)} disabled={!mozna} aria-label={`Otwórz stopę pod słupem ${wezel}, ${ZESTAW_STOPY[co]}. ${opis(kombinacja)}`} onClick={() => { ustaw({ zTabeli: null }); otworzStopeRamy(wezel, sily); }}><ArrowRight size={16} strokeWidth={KRESKA} aria-hidden /></button></Dymek></td>
             </tr>
           ));
         })}

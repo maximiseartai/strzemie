@@ -4,7 +4,7 @@
  */
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
 import { osOdksztalcona, type Policzony } from '@strzemie/uklady';
-import { naObroty, odpowiedz, silyDynamiczne, silyPostaci, STREFA, udzialy, zObrotow, type Drgania, type Masa, type Punkt as PunktZadania, type Wymuszenie } from '@strzemie/metody';
+import { naObroty, ocenRezonans, odpowiedz, silyDynamiczne, silyPostaci, udzialy, zObrotow, type Drgania, type Masa, type Punkt as PunktZadania, type Wymuszenie } from '@strzemie/metody';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
@@ -16,6 +16,7 @@ import { lamana, najblizszyPunkt, Nazwy, Podpory, pretNaEkranie, Przeguby, punkt
 import { miejscePunktu } from './RysunekPunktu.tsx';
 import { ustaw } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { doCyfr, zKropka } from '@strzemie/silnik/zapis';
 
 /** Tyle ma na ekranie największa amplituda postaci, przesunięcie od samej siły bez drgań i najdalsze wychylenie w ogóle, px. */
 const [POSTAC, BEZ_DRGAN, NAJDALEJ] = [38, 7, 84];
@@ -90,7 +91,7 @@ function Ruch({ podstawa: { uklad, wynik }, d, masy, w, postac, rzut, ref }: { p
       return lamana(Array.from({ length: ILE + 1 }, (_, i) => { const [x, y] = punktPreta(p, (p.L * i) / ILE); let [u, v] = [0, 0]; stany.forEach((s, a) => { u += F[a]! * s[3 * i]!; v += F[a]! * s[3 * i + 1]!; }); return [x + (c * u) / 1000, y - (c * v) / 1000]; }));
     }).join(''));
     if (gdzie !== linia.current) return;
-    k.masy.forEach((m, i) => grupy.current[i]?.setAttribute('transform', `translate(${(c * suma(m.x, F)).toFixed(1)} ${(c * suma(m.y, F)).toFixed(1)})`));
+    k.masy.forEach((m, i) => grupy.current[i]?.setAttribute('transform', `translate(${zKropka(c * suma(m.x, F))} ${zKropka(c * suma(m.y, F))})`));
   };
 
   useEffect(() => {
@@ -261,17 +262,17 @@ export function KrzywaRezonansu({ d, wymuszenie: w }: { d: Drgania; wymuszenie: 
       <figcaption><b>Ile razy większe drgania</b> <span>przy tej częstości siły</span></figcaption>
       <div ref={ramka}>
         <svg width={szer} height={WYS} role="group" aria-label="Krzywa wzmocnienia">
-          {d.postacie.map((q, i) => (q.omega < koniec ? (
+          {ocenRezonans(d, w.p).postacie.map(({ omegaRadNaS, strefaRadNaS: strefa }, i) => (strefa.od < koniec ? (
             <g key={i} pointerEvents="none">
-              <rect className={css.strefa} x={x(STREFA[0] * q.omega)} width={x(Math.min(STREFA[1] * q.omega, koniec)) - x(STREFA[0] * q.omega)} y={GORA} height={WYS - DOL - GORA} />
-              <path className={css.graniczna} d={lamana([[x(q.omega), GORA], [x(q.omega), WYS - DOL]])} /><text className={css.kat} x={x(q.omega)} y={11} textAnchor="middle">ω{'₁₂₃₄₅₆₇₈₉'[i] ?? i + 1}</text>
+              <rect className={css.strefa} x={x(strefa.od)} width={x(Math.min(strefa.do, koniec)) - x(strefa.od)} y={GORA} height={WYS - DOL - GORA} />
+              {omegaRadNaS < koniec ? <><path className={css.graniczna} d={lamana([[x(omegaRadNaS), GORA], [x(omegaRadNaS), WYS - DOL]])} /><text className={css.kat} x={x(omegaRadNaS)} y={11} textAnchor="middle">ω{'₁₂₃₄₅₆₇₈₉'[i] ?? i + 1}</text></> : null}
             </g>
           ) : null))}
           <path className={css.osKrzywej} d={lamana([[lewy, WYS - DOL], [prawy, WYS - DOL]])} />
           {[1, 4, 8].map((v) => <text key={v} className={css.nazwaWezla} x={lewy - 8} y={y(v) + 4} textAnchor="end">{v}</text>)}
           <clipPath id={okno}><rect x={lewy} y={GORA} width={Math.max(prawy - lewy, 1)} height={WYS - DOL - GORA} /></clipPath>
           <path className={css.krzywaRezonansu} clipPath={`url(#${okno})`} d={lamana(krzywa.map(({ p, v }) => [x(p), y(v)]))} />
-          <g role="slider" tabIndex={0} aria-label="Częstość siły" aria-valuemin={0} aria-valuemax={Math.round(naObroty(koniec))} aria-valuenow={Math.round(naObroty(w.p))} aria-valuetext={`${W4(Math.round(naObroty(w.p)))} obrotów na minutę, ${W4(Number(teraz.toPrecision(3)))} razy większe drgania`} className={css.silaX} data-trzymany={trzymany || undefined}
+          <g role="slider" tabIndex={0} aria-label="Częstość siły" aria-valuemin={0} aria-valuemax={Math.round(naObroty(koniec))} aria-valuenow={Math.round(naObroty(w.p))} aria-valuetext={`${W4(Math.round(naObroty(w.p)))} obrotów na minutę, ${W4(doCyfr(teraz, 3))} razy większe drgania`} className={css.silaX} data-trzymany={trzymany || undefined}
             onPointerDown={(e) => { if (e.button !== 0 || !e.isPrimary) return; e.currentTarget.setPointerCapture(e.pointerId); ustawTrzymany(true); }} onPointerMove={(e) => { if (trzymany) nadaj(((e.clientX - e.currentTarget.ownerSVGElement!.getBoundingClientRect().left - lewy) / (prawy - lewy)) * koniec); }} onPointerUp={() => ustawTrzymany(false)} onPointerCancel={() => ustawTrzymany(false)} onKeyDown={klawisz}>
             <path className={css.trzonX} strokeWidth={2} d={lamana([[x(w.p), GORA], [x(w.p), WYS - DOL + 6]])} />
             <circle className={css.poleChwytu} cx={x(w.p)} cy={WYS - DOL + 10} r={22} /><circle className={css.uchwyt} cx={x(w.p)} cy={WYS - DOL + 10} r={8} />

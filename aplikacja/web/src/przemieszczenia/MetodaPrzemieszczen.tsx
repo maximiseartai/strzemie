@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import { Link2, Unlock } from 'lucide-react';
 import { metodaPrzemieszczen, reakcjeBlokad, rownaniaPrzemieszczen, tex4, type MetodaPrzemieszczen, type Oznaczenia } from '@strzemie/metody';
+import { bezResztek } from '@strzemie/uklady';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakWykresow } from '../ui/znaki.tsx';
@@ -20,11 +21,11 @@ export function Przemieszczen({ podstawa, gora, najwyzej }: PropsMetody) {
   const gotowa = useMemo(() => metodaPrzemieszczen(podstawa.uklad), [podstawa.uklad]);
   const zReki = usePrzemieszczenia((s) => s.z);
   const oznaczenia = usePrzemieszczenia((s) => s.oznaczenia);
-  if (!gotowa.ok) return <Arkusz podstawa={podstawa} gora={gora} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>Ta metoda tu nie pasuje</h1><p>{gotowa.powod}</p></div>} />;
+  if (!gotowa.ok) return <Arkusz podstawa={podstawa} uwagi={[]} gora={gora} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>Ta metoda tu nie pasuje</h1><p>{gotowa.powod}</p></div>} />;
   const { metoda } = gotowa;
   const z = wReku(metoda, zReki);
   return (
-    <Arkusz podstawa={podstawa} gora={gora} odpowiedz={<Odpowiedz m={metoda} podstawa={podstawa} z={z} o={oznaczenia} />}>
+    <Arkusz podstawa={podstawa} uwagi={metoda.uwagi} gora={gora} odpowiedz={<Odpowiedz m={metoda} podstawa={podstawa} z={z} o={oznaczenia} />}>
       <RysunekBlokad podstawa={podstawa} metoda={metoda} z={z} najwyzej={najwyzej} />
       <KrokiBlokad podstawa={podstawa} metoda={metoda} />
     </Arkusz>
@@ -49,7 +50,8 @@ function Odpowiedz({ m, podstawa: { przyczyny }, z, o }: { m: MetodaPrzemieszcze
   const { r, wolne, z: cel } = rownaniaPrzemieszczen(m, przyczyny);
   const R = reakcjeBlokad(m, przyczyny, z);
   const skala = Math.max(...wolne.map(Math.abs), ...reakcjeBlokad(m, przyczyny, z.map(() => 0)).map(Math.abs), 1e-9);
-  const puste = R.every((v) => Math.abs(v) < 1e-6 * skala);
+  const zostaje = R.map((v) => bezResztek(v, skala));
+  const puste = zostaje.every((v) => v === 0);
   const naj = R.reduce((a, v, i) => (Math.abs(v) > Math.abs(R[a]!) ? i : a), 0);
   const q = m.niewiadome[naj]!;
   const indeks = razem(o, przyczyny);
@@ -62,7 +64,7 @@ function Odpowiedz({ m, podstawa: { przyczyny }, z, o }: { m: MetodaPrzemieszcze
         {m.niewiadome.slice(0, ileRownan(n)).map((_, i) => (
           <div key={i}>
             <Wzor tex={rownanieBlokady(m, { r, wolne, z: cel }, i, 'litery', indeks).replace('= 0', `= R_{${i + 1}}`)} />
-            <Wzor tex={`${zPlusem([...z.map((v, k) => { const c = v * m.EI; return `${tex4(r[i]![k]! / m.EI)} \\cdot ${c < 0 ? `(${tex4(c)})` : tex4(c)}`; }), tex4(wolne[i]!)])} = ${puste || Math.abs(R[i]!) < 1e-6 * skala ? '0' : tex4(R[i]!)}`} />
+            <Wzor tex={`${zPlusem([...z.map((v, k) => { const c = v * m.EI; return `${tex4(r[i]![k]! / m.EI)} \\cdot ${c < 0 ? `(${tex4(c)})` : tex4(c)}`; }), tex4(wolne[i]!)])} = ${tex4(zostaje[i]!)}`} />
           </div>
         ))}
         <p>{ileRownan(n) === 0 ? `Równań jest ${n}. Są w krokach poniżej.` : `${n > ileRownan(n) ? `Pierwsze ${ileRownan(n)} z ${n} równań. ` : ''}Przemieszczenia z pomnożone przez EI.`}</p>

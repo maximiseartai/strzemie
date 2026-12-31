@@ -5,6 +5,8 @@ import { KIERUNKI_STOPY, type CzescStopy, type DaneStopy, type RozdzialStopy, ty
 import { nosnoscGruntu, obrot, podanyOpor, przesuw } from './grunt.ts';
 import { krokiCiezaru, krokiPodstawy } from './obciazenia.ts';
 import type { WynikStopy } from './ocena.ts';
+import { maSlabsza, nosnoscSlabszej } from './slabsza.ts';
+import { czegoNieObejmujeNosnosc } from './zakres.ts';
 import { przebicieStopy } from './przebicie.ts';
 import { KIERUNKI_PRACY, materialyStopy } from './przekroje.ts';
 import { zakotwienieStopy } from './zakotwienie.ts';
@@ -21,9 +23,17 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
   const { ciezar, kombinacje, grunt: g } = wynik;
   const { grunt } = dane;
   const praca = KIERUNKI_PRACY(dane);
-  const rozdzial = (id: RozdzialStopy['id'], tytul: string, czesci: CzescStopy[], uwaga: string | null = null): RozdzialStopy => ({ id, tytul, uwaga, czesci });
+
+  const rozdzial = (id: RozdzialStopy['id'], tytul: string, czesci: CzescStopy[], ...wlasne: readonly (string | null)[]): RozdzialStopy => {
+    const zdania = [...wlasne, ...uwagiRozdzialu(wynik, id)].filter((zdanie) => zdanie !== null && zdanie !== '');
+
+    return { id, tytul, uwaga: zdania.length > 0 ? zdania.join(' ') : null, czesci };
+  };
+
   const w = (tytul: string, nr: number) => `${tytul}, ${dane.zestawy.length > 1 ? `${dane.zestawy[kombinacje[nr]!.zestaw]!.nazwa}, ` : ''}${kombinacje[nr]!.nazwa}`;
+
   const nosnosci = [g.zOdplywem, g.bezOdplywu].filter((n) => n !== null);
+
   const obl = kombinacje[wynik.miarodajna]!;
   return [
     rozdzial('dane', 'Dane i materiały', [
@@ -39,8 +49,10 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
     ], obl.obliczeniowe.efektywne.odpor ? null : 'Siła wypada poza podstawę. Stopa się przewraca, więc naprężeń nie ma.'),
     rozdzial('grunt', 'Nośność gruntu', grunt.rodzaj === 'opor'
       ? [kroki(w('Podany opór', g.opor!.kombinacja), (slad) => podanyOpor(dane, grunt, kombinacje[g.opor!.kombinacja]!, slad))]
-      : nosnosci.map((n) => kroki(w(n.warunki === 'zOdplywem' ? 'Z odpływem' : 'Bez odpływu', n.kombinacja), (slad) => nosnoscGruntu(dane, grunt, kombinacje[n.kombinacja]!, n.warunki, slad))),
-    grunt.rodzaj === 'parametry' && grunt.cu === undefined && grunt.c > 0 ? 'Nie podano wytrzymałości bez odpływu, więc nośność zaraz po obciążeniu nie jest sprawdzona.' : null),
+      : [
+        ...nosnosci.map((n) => kroki(w(n.warunki === 'zOdplywem' ? 'Z odpływem' : 'Bez odpływu', n.kombinacja), (slad) => nosnoscGruntu(dane, grunt, kombinacje[n.kombinacja]!, n.warunki, slad))),
+        ...(g.slabsza && maSlabsza(grunt) ? [krokiSlabszej(w('Słabsza warstwa', g.slabsza.kombinacja), dane, grunt, wynik)] : []),
+      ], czegoNieObejmujeNosnosc(wynik.sprawdzenia)),
     rozdzial('przesuw', 'Przesuw i obrót', [
       ...(g.przesuw ? [kroki(w('Przesuw', g.przesuw.kombinacja), (slad) => przesuw(dane, kombinacje[g.przesuw!.kombinacja]!, g.przesuw!.warunki, slad))] : []),
       kroki(w('Obrót przez krawędź', g.obrot.kombinacja), (slad) => obrot(dane, kombinacje[g.obrot.kombinacja]!, slad)),
@@ -79,4 +91,23 @@ function porownanie({ lico, wGlebi, trapezowe }: { lico: number; wGlebi: number;
     krok('M_{0,15}', 'Moment 0,15 szerokości za licem', 'Przekrój głębiej w słupie, więc wspornik jest dłuższy i moment większy.', wGlebi, String.raw`x = 0{,}35 \cdot c`),
     krok('M_{tr}', 'Moment na wsporniku trapezowym', `Każdy wspornik zbiera odpór tylko ze swojego trapezu, więc wychodzi mniej prętów. Prostokątny liczy naroża stopy dwa razy i jest bezpieczniejszy, tu o ${pl(trapezowe > 0 ? (100 * prostokatny) / trapezowe - 100 : 0)}%.`, trapezowe, przekroj === 'lico' ? String.raw`x = \frac{c}{2}` : String.raw`x = 0{,}35 \cdot c`),
   ];
+}
+
+const ROZDZIAL_POLA: readonly (readonly [pole: RegExp, id: RozdzialStopy['id']])[] = [
+  [/^stopa\.(glebokosc|naziom)/, 'dane'],
+  [/^grunt\.tarcie/, 'przesuw'],
+  [/^grunt/, 'grunt'],
+  [/^stopa\.zbrojenie/, 'zginanie'],
+];
+
+export const rozdzialUwagi = (pole: string): RozdzialStopy['id'] => ROZDZIAL_POLA.find(([wzor]) => wzor.test(pole))?.[1] ?? 'naprezenia';
+
+function uwagiRozdzialu({ uwagi, sprawdzenia }: WynikStopy, id: RozdzialStopy['id']): string[] {
+  const powiedziane = id === 'grunt' ? czegoNieObejmujeNosnosc(sprawdzenia) : '';
+
+  return uwagi.flatMap(({ pole, tresc }) => (rozdzialUwagi(pole) === id && !powiedziane.includes(tresc) ? [tresc] : []));
+}
+
+function krokiSlabszej(nazwa: string, dane: DaneStopy, grunt: Parameters<typeof nosnoscSlabszej>[1], { grunt: { slabsza }, kombinacje }: WynikStopy): CzescStopy {
+  return kroki(nazwa, (slad) => nosnoscSlabszej(dane, grunt, kombinacje[slabsza!.kombinacja]!, slabsza!.warunki, slad));
 }

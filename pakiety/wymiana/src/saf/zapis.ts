@@ -27,6 +27,9 @@ export async function zapiszSaf(dokument: Uklad, sily: readonly WierszSil[] = []
   const rozlozone = rozlozNaPrety(uklad);
 
   if (!rozlozone.ok) return { ok: false, uwagi: [...uwagi.lista(), ...rozlozone.uwagi] };
+
+  for (const { poziom, tresc } of rozlozone.uwagi) uwagi.dodaj(poziom, tresc);
+
   const { model } = rozlozone.wynik;
 
   if (uklad.scinanie) uwagi.dodaj('informacja', 'SAF nie mówi, czy ścinanie wygina pręty. Ustaw to w drugim programie, inaczej siły będą się trochę różnić.');

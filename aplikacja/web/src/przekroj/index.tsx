@@ -26,6 +26,7 @@ import { KrzywaNosnosci, nosnoscUkosna } from './Ukosnie.tsx';
 import { zapiszRysunek, type Format } from './zapisz.ts';
 import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
+import { pl } from '@strzemie/silnik/zapis';
 
 export default function Przekroj() {
   const wynik = useAnaliza();
@@ -100,7 +101,7 @@ function Naprezenia({ uchwyt, material, onMaterial }: { uchwyt: UchwytDymkow } &
 
   const zapisz = (format: Format) => {
     const podpis = `${opisKsztaltu(projekt)}, x = ${zJednostka(x, 'polozenie')}${przekroj ? `, M = ${zJednostka(przekroj.M, 'moment')}` : ''}`;
-    void zapiszRysunek(rysunek.current!, podpis, `przekroj-x-${x.toFixed(2).replace('.', ',')}-m`, format);
+    void zapiszRysunek(rysunek.current!, podpis, `przekroj-x-${pl(x, 2)}-m`, format);
   };
 
   return (

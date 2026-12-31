@@ -1,3 +1,4 @@
+import { oparcieWPlycie } from '@strzemie/silnik';
 import type { Plyta, PozycjaPlyty, RolaPreta, WykazPlyty } from '@strzemie/silnik';
 import { liczba, zapis } from '../format.ts';
 import notka from '../notka/notka.module.css';
@@ -26,8 +27,8 @@ function Numer({ p, x, y }: { p: PozycjaPlyty; x: number; y: number }) {
 export function RysunekZbrojeniaPlyty({ plyta, wykaz, szerokosc }: { plyta: Plyta; wykaz: WykazPlyty; szerokosc: number }) {
   const { belka: { podpory, dlugosc: L } } = plyta;
   const osie = [...podpory].sort((a, b) => a.x - b.x);
-  const [lewa, prawa] = [osie[0]!, osie.at(-1)!];
-  const [od, dokad] = [Math.min(0, lewa.x - lewa.szerokosc / 2000), Math.max(L, prawa.x + prawa.szerokosc / 2000)];
+  const krawedzie = osie.map((s) => oparcieWPlycie(plyta, s).krawedzie_m);
+  const [od, dokad] = [Math.min(0, krawedzie[0]![0]), Math.max(L, krawedzie.at(-1)![1])];
   const skala = (szerokosc - 2 * BOK) / (dokad - od);
   const x = (v: number): number => BOK + (v - od) * skala;
   const [yGora, yDol] = [GORA, GORA + GRUBOSC];
@@ -56,7 +57,7 @@ export function RysunekZbrojeniaPlyty({ plyta, wykaz, szerokosc }: { plyta: Plyt
       <rect className={css.beton} x={n(x(od))} y={yGora} width={n(x(dokad) - x(od))} height={GRUBOSC} />
       {osie.map((s, i) => {
         const skrajna = i === 0 || i === osie.length - 1;
-        return <rect key={s.id} className={css.beton} x={n(x(s.x - s.szerokosc / 2000))} y={yDol} width={n(Math.max(2, (s.szerokosc / 1000) * skala))} height={skrajna ? SCIANA : ZEBRO} />;
+        return <rect key={s.id} className={css.beton} x={n(x(krawedzie[i]![0]))} y={yDol} width={n(Math.max(2, (s.szerokosc / 1000) * skala))} height={skrajna ? SCIANA : ZEBRO} />;
       })}
       {wPoprzek.flatMap((p) => punkty(p).map((v) => <circle key={`${p.rola}-${v}`} className={css.pret} cx={n(x(v))} cy={yPretow(p.rola)} r={1.4} />))}
       <path className={css.pretWzdluz} d={glowne.map((p) => pret(p, yPretow(p.rola), p.rola === 'dolny')).join('')} />

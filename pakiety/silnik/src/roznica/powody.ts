@@ -5,6 +5,7 @@ import { KLASY_BETONU } from '../schemat.ts';
 import { fcd, fyd } from '../sgn/wspolne.ts';
 import { otulinaZ, type Rachunek } from './rachunek.ts';
 import type { CudzaLiczba, IdPowodu, WielkoscWyniku, Zalozenia } from './typy.ts';
+import { doCyfr, plKrotko, zTysiacami } from '../zapis.ts';
 
 export interface OpisPowodu {
   /** Co zrobił drugi rachunek, w kilku słowach. */
@@ -93,7 +94,7 @@ export const WAGI: Record<IdPowodu, number> = {
   prostokat: 5, sciskane: 4, metoda: 4, sprezyste: 6, jednostka: 3, dziesiec: 3, zaokraglenie: 0, znak: 0,
 };
 
-const pl = (v: number, miejsca = 0): string => v.toFixed(miejsca).replace('.', ',').replace(/,0+$/, '').replace(/\B(?=(\d{3})+$)/g, '\u202f');
+const pl = (v: number, miejsca = 0): string => zTysiacami(plKrotko(v, miejsca));
 
 const JEDNOSTKI: Record<WielkoscWyniku, readonly { razy: number; opis: string }[]> = {
   M: [{ razy: 1000, opis: 'Nm zamiast kNm' }, { razy: 1e-3, opis: 'MNm zamiast kNm' }, { razy: 100, opis: 'kNcm zamiast kNm' }],
@@ -180,7 +181,7 @@ export function zrodlaRoznicy(rachunek: Rachunek, liczby: readonly CudzaLiczba[]
   }
   if (podpory.slice(1, -1).some((q) => q.wiezy.pion === 'zablokowany')) {
     rodziny.push({
-      powod: 'podpory', waga: 1, opis: (t) => `podpora w środku o sztywności ${pl(Number((10 ** t).toPrecision(2)))} kN/m`,
+      powod: 'podpory', waga: 1, opis: (t) => `podpora w środku o sztywności ${pl(doCyfr(10 ** t, 2))} kN/m`,
       probki: Array.from({ length: 25 }, (_, i) => { const t = 6.2 - (2.8 * i) / 24; return { t, zalozenia: { podpory: 10 ** t } }; }),
     });
   }

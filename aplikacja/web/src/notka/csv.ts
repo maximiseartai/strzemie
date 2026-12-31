@@ -3,6 +3,7 @@ import type { Analiza, GrupaPretow, IdStanu, Projekt, Tablica } from '@strzemie/
 import { liczba } from '../format.ts';
 import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
+import { doArkusza, doMiejsc } from '@strzemie/silnik/zapis';
 
 /** `kropka`: przecinek między kolumnami i kropka w liczbach. `excel`: średnik i przecinek, tak jak czyta polski Excel. */
 export type Odmiana = 'kropka' | 'excel';
@@ -37,8 +38,7 @@ export function csvBelki(projekt: Projekt, analiza: Analiza, stan: IdStanu, odmi
   const pole = (t: string) => (/[;,"\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t);
   const wartosc = (v: number) => {
     if (!Number.isFinite(v)) return '';
-    const t = String(Number(v.toFixed(6)));
-    return odmiana === 'excel' ? t.replace('.', ',') : t;
+    return doArkusza(doMiejsc(v, 6), odmiana === 'excel' ? ',' : '.');
   };
   const wiersze = Array.from(x, (v, i) => {
     // W miejscu skoku siły ta sama współrzędna występuje dwa razy: tuż przed nim i tuż za nim.

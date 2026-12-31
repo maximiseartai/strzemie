@@ -1,4 +1,5 @@
 /** Metoda sił w kolejności z zajęć: stopień, układ podstawowy, stany, współczynniki, równania, nałożenie i kontrola. */
+import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import { memo, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Policzony, WiezUkladu } from '@strzemie/uklady';
@@ -29,7 +30,7 @@ export function rownanieTex(m: MetodaSil, r: Rownania, i: number, jak: 'litery' 
   const X = m.zdjete.map((_, k) => `X_{${k + 1}}`);
   const lewa = jak === 'litery' ? [...X.map((x, k) => `\\delta_{${i + 1}${k + 1}}${x}`), `\\delta_{${i + 1}${indeks}}`]
     : [...X.map((x, k) => `${tex4(r.delta[i]![k]! * m.EI)}\\,${x}`), tex4(r.wolne[i]! * m.EI)];
-  const zero = Math.abs(r.prawa[i]!) < 1e-12 ? '0' : jak === 'litery' ? `\\Delta_{${i + 1}}` : tex4(r.prawa[i]! * m.EI);
+  const zero = r.prawa[i] === 0 ? '0' : jak === 'litery' ? `\\Delta_{${i + 1}}` : tex4(r.prawa[i]! * m.EI);
   return `${zPlusem(lewa)} = ${prawa ?? zero}`;
 }
 
@@ -239,8 +240,8 @@ function TabelaNalozenia({ metoda: m, r, po, przyczyny, oznaczenia: o, wielkosc 
     // Siła w pręcie kratownicy jest na całej długości ta sama.
     return wielkosc === 'N' ? [{ gdzie: p.id, ...od! }] : [{ gdzie: `${p.od}, pręt ${p.id}`, ...od! }, { gdzie: `${p.do}, pręt ${p.id}`, ...dokad! }];
   }), [m, stany, po, wielkosc]);
-  const skala = Math.max(...wiersze.map((w) => Math.abs(w.razem)), ...wiersze.map((w) => Math.abs(w.p)), 1e-9);
-  const zero = (v: number) => (Math.abs(v) < 1e-6 * skala ? 0 : v);
+  const skala = najwiekszyModul(wiersze.flatMap((w) => [w.razem, w.p]));
+  const zero = (v: number) => bezResztek(v, skala);
   return (
     <div className={css.przewijana} tabIndex={0} role="region" aria-label="Wartości w punktach">
       <table className={css.tabela}>

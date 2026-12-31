@@ -11,6 +11,7 @@ import { PoleLiczbowe, Przycisk } from '../ui/index.tsx';
 import { edytuj, zmienPodpore, zmienRaz } from './edycja.ts';
 import { Pole, PoleWyboru, Zaznacznik } from './pola.tsx';
 import css from './podpora.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 const RUCH = {
   obrot: { nazwa: 'Sztywność na obrót', jednostka: 'kNm/rad', przycisk: 'Policz ze słupa' },
@@ -24,7 +25,7 @@ export function Sztywnosc({ s }: { s: Podpora }) {
 }
 
 /** Zaokrąglenie do trzech cyfr znaczących: dokładniej nikt tej sztywności nie zna. */
-const doTrzechCyfr = (v: number): number => Number(v.toPrecision(3));
+const doTrzechCyfr = (v: number): number => doCyfr(v, 3);
 
 function Jedna({ s, ruch, wartosc }: { s: Podpora; ruch: SprezystyRuch; wartosc: number }) {
   const [otwarty, ustawOtwarty] = useState(false);

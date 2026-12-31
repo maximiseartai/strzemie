@@ -2,7 +2,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, type Group, InstancedBufferAttribute, InstancedMesh, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, type Vector3 } from 'three';
-import { trzyma, type AnalizaPozarowa, type Model, type StanPrzekroju } from '@strzemie/silnik';
+import { oparcieWModelu, trzyma, type AnalizaPozarowa, type Model, type StanPrzekroju } from '@strzemie/silnik';
 import type { Pokaz } from '../stan/pokaz.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import { naHex } from '../ui/kolor.ts';
@@ -490,7 +490,7 @@ const Cien = memo(function Cien({ model, zasoby, podloga: H }: { model: Model; z
       // Teleskop i łyżwa mają luz między belką a ścianą.
       const luz = trzyma(p.wiezy.wzdluz) && trzyma(p.wiezy.pion) ? 0.05 : 0.24;
       if (naKoncu) stopa.set(p.x + (p.x === 0 ? -1 : 1) * (0.3 + luz) * h, 0.3 * h, b + 0.2 * h);
-      else stopa.set(p.x, Math.max(p.szerokosc / 2000, 0.16 * h), 0.55 * (model.geometria.pasma[0]!.b / 1000));
+      else stopa.set(p.x, Math.max(oparcieWModelu(model, p).doOsiTeoretycznej_m, 0.16 * h), 0.55 * (model.geometria.pasma[0]!.b / 1000));
     });
   });
   const margines = 4 * H + h;

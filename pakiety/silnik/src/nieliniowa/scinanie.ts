@@ -65,6 +65,7 @@ const ramie = ({ d, h }: PrzekrojScinany): number => Math.max(0.9 * d, 0.72 * h)
 export function nosnoscBetonu(p: PrzekrojScinany, V: number, M: number): number {
   // M/V w przekroju krytycznym, który leży d przed siłą. (8.30): bliżej niż d już nie maleje.
   const acs = Math.max(V > 0 ? M / V : Infinity, p.d);
+
   return sredniaWzorow(p, acs, acs + p.d);
 }
 
@@ -82,6 +83,7 @@ function sredniaWzorow({ bw, d, As, fy, fcm, kruszywo }: PrzekrojScinany, acs: n
   const tau = 0.66 * Math.cbrt(((100 * As) / (bw * d)) * fcm * (ddg / av));
   const tauMin = 11 * Math.sqrt((fcm / fy) * (ddg / d));
   const ro = As / (bw * d);
+
   return Math.cbrt(Math.max(tau, tauMin) * 0.9 * rozciaganieUkosne(ro, fcm, d, d / a) * mechanikaPekania(ro, fcm, d, d / a, kruszywo)) * bw * d;
 }
 
@@ -91,11 +93,13 @@ const rozciaganieUkosne = (ro: number, fcm: number, d: number, dDoA: number): nu
 
 /** Jeden MPa w psi i jeden cal w mm. */
 const PSI = 145.04;
+
 const CAL = 25.4;
 
 /** Bažant i Yu 2005, MPa. Wzór jest w calach i psi. */
 function mechanikaPekania(ro: number, fcm: number, d: number, dDoA: number, kruszywo: number): number {
   const d0 = 3800 * Math.sqrt(kruszywo / CAL) * (fcm * PSI) ** (-2 / 3);
+
   return (13.3 * ro ** 0.375 * (1 + dDoA) * Math.sqrt((fcm * PSI) / (1 + d / CAL / d0))) / PSI;
 }
 
@@ -112,6 +116,7 @@ export function nosnoscKrzyzulca(p: PrzekrojScinany, a: number, szerokoscPodpory
   const ro = As / (bw * d);
   const aDoD = a / d;
   const niwa = (0.24 * fcm ** (2 / 3) * (1 + Math.sqrt(100 * ro)) * (1 + (3.33 * plytka(szerokoscPodpory, d)) / d)) / (1 + aDoD ** 2);
+
   return Math.cbrt(niwa * strefaSciskana(p, ro, aDoD) * mechanikaPekaniaLuku(ro, fcm, d, aDoD, kruszywo)) * bw * d;
 }
 
@@ -121,12 +126,14 @@ function strefaSciskana({ Es, fcm }: PrzekrojScinany, ro: number, aDoD: number):
   const k = Math.sqrt(nRo ** 2 + 2 * nRo) - nRo;
   const f = Math.min(fcm, 105) / 105;
   const oslabienie = 0.74 * f ** 3 - 1.28 * f ** 2 + 0.22 * f + 0.87;
+
   return (0.76 * k * oslabienie * fcm) / Math.sqrt(1 + (aDoD / 0.9) ** 2);
 }
 
 /** Bažant i Sun 1987, MPa. Wzór jest w calach i psi. */
 function mechanikaPekaniaLuku(ro: number, fcm: number, d: number, aDoD: number, kruszywo: number): number {
   const ziarno = kruszywo / CAL;
+
   return (6.5 * Math.cbrt(ro) * (1 + Math.sqrt(0.2 / ziarno)) * (Math.sqrt(fcm * PSI) + 3000 * Math.sqrt(ro / aDoD ** 5))) / Math.sqrt(1 + d / kruszywo / 25) / PSI;
 }
 
@@ -137,6 +144,7 @@ function mechanikaPekaniaLuku(ro: number, fcm: number, d: number, aDoD: number, 
 function strzemionaPrzyKrzyzulcu({ d, strzemiona, rozstaw }: PrzekrojScinany, a: number, szerokoscPodpory: number): number {
   const z = 0.9 * d;
   const odcinek = Math.min(0.75 * Math.max(a - plytka(szerokoscPodpory, d), 0.5 * d), z);
+
   return rozstaw > odcinek ? 0 : Math.min(1, Math.max(0, ((2 * a) / z - 1) / 3)) * strzemiona * odcinek;
 }
 
@@ -171,6 +179,7 @@ export function poleSciskane(p: PrzekrojScinany, V: number, M: number): PoleScis
   const cotTheta = 1 / Math.tan((theta * Math.PI) / 180);
   // Rysa o rzucie d_v·cotθ, która nie przecina żadnego strzemienia, nie ma co jej zszyć: research/08, W15.
   const Vs = rozstaw > dv * cotTheta ? 0 : strzemiona * dv * cotTheta;
+
   return { Vc: beta * Math.sqrt(fcm) * bw * dv, Vs, Vmax: 0.25 * fcm * bw * dv, cotTheta };
 }
 
@@ -182,6 +191,7 @@ export function poleSciskane(p: PrzekrojScinany, V: number, M: number): PoleScis
 function sztywnoscScinania(p: PrzekrojScinany, Ec: number, fyw: number, V: number, Vrysy: number, V_R: number): number {
   const Av = (5 / 6) * p.bw * p.h;
   const Ke = (Ec / 2.4) * Av;
+
   if (V <= Vrysy || p.strzemiona === 0) return Ke;
   const n = p.Es / Ec;
   const roV = p.strzemiona / (fyw * p.bw);
@@ -190,6 +200,7 @@ function sztywnoscScinania(p: PrzekrojScinany, Ec: number, fyw: number, V: numbe
   const cot2 = 1 / Math.sqrt(tan4);
   const Ku = ((n * roV * cot2) / (1 + n * roV * (1 + cot2) ** 2)) * Ec * Av;
   const zapas = V_R > Vrysy ? Math.max(0, (V_R - V) / (V_R - Vrysy)) : 0;
+
   return Math.min(Ke, Ku + zapas ** 3 * (Ke - Ku));
 }
 
@@ -198,16 +209,22 @@ export function ugiecieOdScinania(model: Model, gamma: Tablica): Tablica {
   const { x } = model;
   const w = new Float64Array(x.length);
   const podzial = podzialZginania(model);
+
   if (!podzial.ok) return w;
+
   if (podzial.wartosc.ogolny) return odScinaniaZPrzegubami(model, gamma, podzial.wartosc);
+
   for (const o of podzial.wartosc.odcinki) {
     for (let i = o.od; i < o.do; i++) w[i + 1] = w[i]! + ((x[i + 1]! - x[i]!) * (gamma[i]! + gamma[i + 1]!)) / 2 * 1000;
     const koniec = w[o.do]!;
+
     for (let i = o.od; i <= o.do; i++) {
       if (o.rodzaj === 'wspornikLewy') w[i]! -= koniec;
+
       if (o.rodzaj === 'przeslo') w[i]! -= (koniec * (x[i]! - x[o.od]!)) / o.dlugosc;
     }
   }
+
   return w;
 }
 
@@ -218,14 +235,18 @@ export function ugiecieOdScinania(model: Model, gamma: Tablica): Tablica {
 function odScinaniaZPrzegubami({ x }: Model, gamma: Tablica, podzial: Podzial): Tablica {
   const n = x.length;
   const [w, narasta, zera] = [new Float64Array(n), new Float64Array(n), new Float64Array(n)];
+
   const przesuniecia = Float64Array.from(podzial.odcinki, (o) => {
     for (let i = o.od; i < o.do; i++) narasta[i + 1] = narasta[i]! + ((x[i + 1]! - x[i]!) * (gamma[i]! + gamma[i + 1]!)) / 2;
+
     return narasta[o.do]!;
   });
+
   uzgodnij(przygotujZgodnosc(usztywnij(podzial), x, new Float64Array(n).fill(1)), {
     M: new Float64Array(n), V: new Float64Array(n), qa: zera, qb: zera, wymuszona: 0,
     momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania: new Float64Array(podzial.wezly.length), przesuniecia,
   }, w);
+
   return w.map((v, i) => (v + narasta[i]!) * 1000);
 }
 
@@ -243,22 +264,28 @@ export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => P
 
   return ({ M, V, T }: SilyWewnetrzne, nosnoscM: (stacja: number) => number): StanScinania => {
     const nowa = () => new Float64Array(n);
+
     const wynik: StanScinania = {
       zarysowanie: nowa(), strzemiona: nowa(), pasma: nowa(), kratownica: nowa(), odSkrecania: nowa(), sigma: nowa(),
       cotTheta: nowa().fill(1), krytyczny: krytyczne,
     };
+
     const gamma = nowa();
     wynik.gamma = gamma;
     const przyPodporach = silaPrzyPodporach(model, { Vmin: V, Vmax: V, Mmin: M, Mmax: M, Tmin: T, Tmax: T }, wysokosci);
+
     for (let i = 0; i < n; i++) {
       const s = gotowe[sekcjaStacji[i]!]!;
+
       if (!s.sekcja.strzemiona) wynik.sigma[i] = NaN;
       const k = krytyczne[i]!;
       const strona = s.zPretami(M[k]! < 0 ? 'gora' : 'dol');
+
       if (!strona) continue;
       const Vrysujaca = przyPodporach.wOdleglosciD[i]! * 1e3;
       const Vpelna = przyPodporach.pelna[i]! * 1e3;
       const Ti = Math.abs(T[i]!);
+
       if (Vrysujaca === 0 && Vpelna === 0 && Ti === 0) continue;
 
       const p = s.przekroj[strona]!;
@@ -271,6 +298,7 @@ export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => P
       // Siła blisko podpory: rysa powstaje od pełnej siły, a przekrój niszczy dopiero ta, której nie przejął krzyżulec.
       let Vi = Vrysujaca;
       let Vrysy = Vbeton;
+
       for (const luk of luki) {
         if (i < luk.od || i > luk.do) continue;
         const udzial = udzialKrzyzulca(luk.a, p.d);
@@ -278,41 +306,52 @@ export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => P
         Vi = Math.max(0, Vi - (1 - przekroju / Math.max(przekroju, krzyzulca)) * silaLuku(luk, V));
         Vrysy = Math.max(Vrysy, rysaPrzyPodporze(p, luk.a));
       }
+
       const prawo = Ti > 0 ? skrecanie(sekcjaStacji[i]!) : null;
       const odT = prawo ? Ti / prawo.Tcr : 0;
       wynik.odSkrecania[i] = odT;
       wynik.zarysowanie[i] = Vrysujaca / Vrysy + odT;
       wynik.cotTheta[i] = pole.cotTheta;
       const odksztalcenie = (V_R: number) => (V[i]! * 1e3) / sztywnoscScinania(p, Ecm, stalStrzemion.fyk, Vrysujaca, Vrysy, V_R);
+
       if (p.strzemiona === 0) {
         wynik.strzemiona[i] = Infinity;
         wynik.kratownica[i] = Vi / Vbeton + odT;
         gamma[i] = odksztalcenie(Vbeton);
         continue;
       }
+
       const doT = prawo ? Ti / nosnoscZeZginaniem(prawo, M[i]!, nosnoscM(i), s.pasy, stal.fyk, p.d) : 0;
+
       if (prawo && doT > Vi / pole.Vmax) wynik.cotTheta[i] = prawo.cotTheta;
       wynik.pasma[i] = polaczVT(Vpelna / pole.Vmax, prawo?.plynie === false ? doT : 0, otwor !== null);
       wynik.kratownica[i] = Math.max(polaczVT(Vi / przekroju, doT, otwor !== null), wynik.pasma[i]!);
       wynik.strzemiona[i] = stosunek(Vi - pole.Vc, pole.Vs) + (prawo?.plynie === false ? 0 : doT);
       gamma[i] = odksztalcenie(przekroju);
+
       if (wynik.zarysowanie[i]! > 1) wynik.sigma[i] = stalStrzemion.fyk * Math.min(1, wynik.strzemiona[i]!);
     }
+
     return wynik;
   };
 
   function przygotujSekcje(m: Model, sekcja: Sekcja) {
     const s = sekcja.strzemiona;
+
     const strony = (['dol', 'gora'] as const).map((strona) => {
       const d = wysokoscUzyteczna(m, sekcja, strona);
+
       const p: PrzekrojScinany = {
         bw, h, d, As: polePretow(m, sekcja, strona), fy: stal.fyk, Es: stal.Es, fcm, kruszywo: m.projekt.materialy.kruszywo,
         strzemiona: s ? (s.Asw / s.rozstaw) * stalStrzemion.fyk : 0, rozstaw: s?.rozstaw ?? Infinity,
       };
+
       return [strona, d > 0 ? p : null] as const;
     });
+
     const przekroj = Object.fromEntries(strony) as Record<Strona, PrzekrojScinany | null>;
     const niezerowe = strony.flatMap(([, p]) => (p ? [p.d] : []));
+
     return {
       sekcja, przekroj,
       d: niezerowe.length > 0 ? Math.min(...niezerowe) : 0,
@@ -331,10 +370,12 @@ export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => P
 function nosnoscZeZginaniem(prawo: PrawoSkrecania, M: number, MR: number, pasy: Record<Strona, number>, fy: number, d: number): number {
   const rozciagany: Strona = M < 0 ? 'gora' : 'dol';
   const pelna = Math.min(pasy.dol, pasy.gora) * fy;
+
   const wolne = Math.min(
     pasy[rozciagany] * fy * Math.max(0, 1 - Math.abs(M) / MR),
     pasy[przeciwna(rozciagany)] * fy + (Math.abs(M) * 1e6) / (0.9 * d),
   );
+
   return prawo.TR * Math.sqrt(Math.min(1, stosunek(wolne, pelna)));
 }
 
@@ -355,14 +396,17 @@ interface Luk {
 function znajdzLuki({ x, sekcjaStacji, projekt }: Model, wysokosci: readonly number[]): Luk[] {
   const luki: Luk[] = [];
   const podpory = niosace(projekt.belka.podpory);
+
   for (const a of silySkupione(projekt)) {
     for (const p of podpory) {
       const os = zaokraglijX(p.x);
       const znak = os < a ? 1 : -1;
       const miedzy = [...podpory, ...(projekt.belka.przeguby ?? []).filter((g) => g.zwalnia.pion)].some((q) => (zaokraglijX(q.x) - os) * znak > 0 && (a - zaokraglijX(q.x)) * znak >= 0);
       const [lewa, prawa] = [pierwszaStacja(x, a), ostatniaStacja(x, a)];
+
       if (os === a || miedzy || lewa === prawa) continue;
       const odOsi = Math.abs(a - os) * 1000;
+
       if (udzialKrzyzulca(odOsi, wysokosci[sekcjaStacji[lewa]!]!) === 0) continue;
       luki.push({
         ...(znak > 0 ? { od: ostatniaStacja(x, os), do: lewa, blizej: lewa, dalej: prawa } : { od: prawa, do: pierwszaStacja(x, os), blizej: prawa, dalej: lewa }),
@@ -370,6 +414,7 @@ function znajdzLuki({ x, sekcjaStacji, projekt }: Model, wysokosci: readonly num
       });
     }
   }
+
   return luki;
 }
 
@@ -389,19 +434,27 @@ function przekrojeKrytyczne({ x, sekcjaStacji, projekt }: Model, wysokosci: read
   const n = x.length;
   const wynik = Uint16Array.from(x, (_, i) => i);
   const granice = [...new Set([...niosace(projekt.belka.podpory).map((p) => zaokraglijX(p.x)), ...silySkupione(projekt)])].sort((a, b) => a - b);
+
   for (let k = 0; k <= granice.length; k++) {
     const lewa = granice[k - 1] ?? -Infinity;
     const prawa = granice[k] ?? Infinity;
     const a = k === 0 ? 0 : ostatniaStacja(x, lewa);
     const b = k === granice.length ? n - 1 : pierwszaStacja(x, prawa);
+    const zaKoncemBelki = k === granice.length && a === n - 1;
+
+    if (zaKoncemBelki) continue;
+
     for (let i = a; i <= b; i++) {
       const d = wysokosci[sekcjaStacji[i]!]! / 1000;
       const cel = lewa + d > prawa - d ? (lewa + prawa) / 2 : Math.min(Math.max(x[i]!, lewa + d), prawa - d);
       let j = i;
+
       while (j < b && Math.abs(x[j + 1]! - cel) < Math.abs(x[j]! - cel)) j++;
+
       while (j > a && Math.abs(x[j - 1]! - cel) < Math.abs(x[j]! - cel)) j--;
       wynik[i] = j;
     }
   }
+
   return wynik;
 }

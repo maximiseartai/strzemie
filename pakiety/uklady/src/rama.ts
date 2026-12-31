@@ -10,6 +10,7 @@ import {
 } from '@strzemie/silnik';
 import { ciagPreta } from './ciagi.ts';
 import { przechylRamy, stanyPrzechylu, type Przechyl } from './imperfekcje.ts';
+import { ostrzezenia } from './ostrzezenia.ts';
 import { policzUklad } from './policz.ts';
 import { zRelacja, type ObciazenieUkladu, type PrzypadekUkladu, type Uklad, type Wezel } from './schemat.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
@@ -21,6 +22,8 @@ export type Strona = 'prosta' | 'prawo' | 'lewo' | 'przod' | 'tyl';
 const SLOWNIE: Record<Strona, string> = { prosta: 'rama prosta', prawo: 'przechył w prawo', lewo: 'przechył w lewo', przod: 'przechył do przodu', tyl: 'przechył do tyłu' };
 
 /** Bez przechyłu jest jedna rama, więc nie ma czego dopisywać. */
+export const przechylSlownie = (strona: Strona): string | null => (strona === 'prosta' ? null : SLOWNIE[strona]);
+
 export const zeStrona = ({ wersje }: Pick<RamaWKombinacjach, 'wersje'>, nazwa: string, strona: Strona): string => (wersje.length > 1 ? `${nazwa}, ${SLOWNIE[strona]}` : nazwa);
 
 /** Rama w jednej wersji: siły prostej i `znak` razy odpowiedź na przechył. */
@@ -50,6 +53,7 @@ export interface RamaWKombinacjach {
   /** To, o co pytają kombinacje silnika: współczynniki i rodzaj każdego przypadku, bez sił. */
   model: ModelBelki;
   przypadki: readonly Przypadek[];
+  uwagi: Uwaga[];
 }
 
 export type WynikRamy = ({ ok: true } & RamaWKombinacjach) | { ok: false; uwagi: Uwaga[] };
@@ -100,7 +104,7 @@ function policzRame(uklad: Uklad, parametry: ParametryKombinacji, przechyl: Prze
   const jaki = przechyl && przechylRamy(rama.model, przechyl);
 
   return {
-    ok: true, rama, opis, przechyl: jaki, wersje: wersjeRamy(rama, jaki), parametry,
+    ok: true, rama, uwagi: ostrzezenia(rama), opis, przechyl: jaki, wersje: wersjeRamy(rama, jaki), parametry,
     model: zbudujModelBelki({ ...nowyProjekt(), parametry: { ...PARAMETRY_PL, ...parametry } }),
     przypadki: opis.map(({ zrodlo, przeslo, zwrot }): Przypadek => ({ ...tozsamosc(zrodlo, przeslo, zwrot), ...BEZ_SIL })),
   };

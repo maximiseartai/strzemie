@@ -7,13 +7,18 @@ import { plikiRepo } from './pliki.ts';
 import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
 import { DYREKTYWA, jestDlaOxlinta, NIECZYTELNY, NIEZNANY, sprawdzReszte, WIEDZA, type Uwaga } from './reszta.ts';
 import { wiedzaWRepo } from './wiedza.ts';
+import { DRUGI_RACHUNEK, pozaWlascicielem } from './wlasciciele.ts';
 
-const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, NIECZYTELNY, NIEZNANY, WIEDZA];
+const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, NIECZYTELNY, NIEZNANY, WIEDZA, DRUGI_RACHUNEK];
 
 const NAJWYZEJ_WIERSZY = 8;
 
 function sprawdz(pliki: readonly string[]): Uwaga[] {
-  return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pliki.flatMap((plik) => [...sprawdzReszte(plik, () => readFileSync(plik, 'utf8')), ...sprawdzOdstepy(plik, () => readFileSync(plik, 'utf8'))])];
+  return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pliki.flatMap((plik) => {
+    const wczytaj = (): string => readFileSync(plik, 'utf8');
+
+    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj)];
+  })];
 }
 
 function wypisz(naglowek: string, wiersze: readonly string[]): void {

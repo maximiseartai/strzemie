@@ -10,6 +10,7 @@ import type { Krok, Tablica } from '../wyniki.ts';
 import { EPS_C1, EPS_CU1, odczytaj, prawoStali, wydluzenieBetonu, wydluzenieStali } from './materialy.ts';
 import type { PoleTemperatury } from './pole.ts';
 import { betonWOgniu, czyRozciagany, IZOTERMA, zsumujBeton, type Pret, type PrzekrojWOgniu, type SumaBetonu } from './przekroj.ts';
+import { pl, zKropka } from '../zapis.ts';
 
 export interface NosnoscZginaniaWOgniu {
   /** kNm. */
@@ -241,7 +242,7 @@ function zapiszSlad(
   const { stal, beton: { fck } } = o.model;
   const minuta = o.pole.czasy[klatka]!;
   // Pręty symetryczne mają tę samą temperaturę, więc opisujemy je razem.
-  const grupy = Map.groupBy(lista, (p) => `${p.pret.srednica}/${p.F0.toFixed(3)}/${o.pret(p.pret).T[klatka]!.toFixed(1)}`);
+  const grupy = Map.groupBy(lista, (p) => `${p.pret.srednica}/${zKropka(p.F0, 3)}/${zKropka(o.pret(p.pret).T[klatka]!, 1)}`);
   const skladniki: string[] = [];
   for (const [i, grupa] of [...grupy.values()].entries()) {
     const { pret, reszta } = grupa[0]!;
@@ -249,7 +250,7 @@ function zapiszSlad(
     const k = reszta[klatka]!;
     slad.push({
       symbol: `k_{s,${i + 1}}`, punkt: '4.2.4.3, tabl. 3.2a', jednostka: '', wynik: k,
-      opis: `Pręty ${NAZWA[strona]}, ${grupa.length} fi ${pret.srednica}: po ${minuta} minutach mają ${T.toFixed(0)}°C i zostaje im ${(k * 100).toFixed(0)}% wytrzymałości.`,
+      opis: `Pręty ${NAZWA[strona]}, ${grupa.length} fi ${pret.srednica}: po ${minuta} minutach mają ${pl(T)}°C i zostaje im ${pl(k * 100)}% wytrzymałości.`,
       wzor: String.raw`k_s(\theta)`, podstawienie: `k_s(${tex(T, 0)})`,
     });
     skladniki.push(String.raw`${grupa.length} \cdot ${tex(pret.As)} \cdot ${tex(k, 3)}`);

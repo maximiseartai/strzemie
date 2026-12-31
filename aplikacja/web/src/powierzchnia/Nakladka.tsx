@@ -4,13 +4,13 @@ import type { Kratownica, PoliczonaKratownica, Powierzchnia, PretyNaMetr, Punkt,
 import { odmiana } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { grot } from '../schemat/ksztalty.ts';
+import { zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
 import { PISMO, PISMO_TRESCI, szerokoscTekstu } from '../ui/etykiety.ts';
-import { zUkosa, type Kamera, type Px } from '../uklad/kamera.ts';
 import { krokSiatki } from '../uklad/przyciaganie.ts';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { najwiekszeUgiecie } from './obraz.ts';
 import { jestPozioma, wPodporze, type Policzone, type WynikPlyty, type WynikTarczy } from './licz.ts';
-import { naroza } from './bryla.ts';
+import { naroza } from './otwory.ts';
 import { doCm, obszar, obszarOtworu, rogi, wSrodku } from './model.ts';
 import { zEkranu, type NaEkran } from './przestrzen.ts';
 import type { Rozmieszczenie } from './rozmieszczenie.ts';
@@ -41,12 +41,7 @@ const M = ([x, y]: Px): string => `M${f(x)} ${f(y)}`;
 const L = ([x, y]: Px): string => `L${f(x)} ${f(y)}`;
 
 const lamana = (px: readonly Px[], zamknij = false): string => (px.length === 0 ? '' : M(px[0]!) + px.slice(1).map(L).join('') + (zamknij ? 'Z' : ''));
-
-const zTablicy = (t: Float32Array, E: NaEkran): string => { let d = '';
-
- for (let i = 0; i < t.length; i += 2) d += (i === 0 ? M : L)(E({ x: t[i]!, y: t[i + 1]! }));
-
- return d; };
+export const zTablicy = (t: Float32Array, E: NaEkran): string => { let d = ''; for (let i = 0; i < t.length; i += 2) d += (i === 0 ? M : L)(E({ x: t[i]!, y: t[i + 1]! })); return d; };
 
 export function Nakladka(wszystko: Props) {
   const { p, k, E, wysokosc, r, w, kratownica, stoi, telefon, szer, wys } = wszystko;
@@ -54,6 +49,7 @@ export function Nakladka(wszystko: Props) {
   const zaznaczone = useEkran((s) => s.zaznaczone);
   const wskazane = useEkran((s) => s.wskazane);
   const pokaz = useEkran((s) => s.pokaz);
+  const strona = useEkran((s) => s.strona);
   // Gdy kształt się zmienia, znowu płyną nitki, a kratownica wraca dopiero wtedy, gdy powstanie nowa.
   const plynie = pokaz === 'nitki' || (pokaz === 'kratownica' && kratownica === null);
   const obrys = useMemo(() => [p.obrys as readonly Punkt[], ...p.otwory.map(naroza)].map((n) => lamana(n.flatMap((a, i) => probki(a, n[(i + 1) % n.length]!, p.praca === 'plyta' ? 10 : 1)).map((q) => E(q, p.grubosc / 2000 * znakWierzchu(p, k) + wysokosc(q))), true)).join(''), [p, k, E, wysokosc]);
@@ -66,11 +62,11 @@ export function Nakladka(wszystko: Props) {
       <g clipPath={`url(#${przyciecie})`} visibility={stoi ? undefined : 'hidden'}>
         {w?.praca === 'tarcza' && plynie ? <Nitki w={w} E={E} wybrana={[zaznaczone, wskazane].find((z) => z?.co === 'podpora' || z?.co === 'obciazenie')?.id ?? null} /> : null}
         {w?.praca === 'tarcza' && !plynie && w.trajektorie ? <Tlo w={w} E={E} /> : null}
-        {w?.praca === 'plyta' && pokaz === 'prety' ? <Prety p={p} w={w} E={E} co="kreski" /> : null}
+        {w?.praca === 'plyta' && pokaz === 'prety' ? <Prety p={p} w={w} E={E} strona={strona} co="kreski" /> : null}
         {w?.praca === 'plyta' && pokaz !== 'prety' && zUkosa(k) ? <Warstwice p={p} E={E} wysokosc={wysokosc} /> : null}
       </g>
       <path className={css.obrys} d={obrys} data-pod={p.otwory.some((o) => jestZaznaczone(wskazane, 'otwor', o.id)) || undefined} />
-      {w?.praca === 'plyta' && pokaz === 'prety' && stoi ? <Prety p={p} w={w} E={E} co="napisy" /> : null}
+      {w?.praca === 'plyta' && pokaz === 'prety' && stoi ? <Prety p={p} w={w} E={E} strona={strona} co="napisy" /> : null}
       <Otwory p={p} E={E} wysokosc={wysokosc} zaznaczone={zaznaczone} wskazane={wskazane} />
       {pokaz === 'kratownica' && kratownica && stoi ? <Krata {...kratownica} srednica={p.zbrojenie.srednica} E={E} telefon={telefon} zaznaczone={zaznaczone} wskazane={wskazane} /> : null}
       <Wymiary r={r} />
@@ -120,7 +116,7 @@ export const SLABY = 0.05;
 
 const GRUBOSC = { min: 1.5, max: 12 } as const;
 
-function Krata({ k, wynik, srednica, E, telefon, zaznaczone, wskazane }: { k: Kratownica; wynik: PoliczonaKratownica; srednica: number; E: NaEkran; telefon: boolean; zaznaczone: Zaznaczenie | null; wskazane: Zaznaczenie | null }) {
+export function Krata({ k, wynik, srednica, E, telefon, zaznaczone, wskazane }: { k: Kratownica; wynik: PoliczonaKratownica; srednica: number; E: NaEkran; telefon: boolean; zaznaczone: Zaznaczenie | null; wskazane: Zaznaczenie | null }) {
   const W = new Map(k.wezly.map((v) => [v.id, E(v)]));
   const naj = Math.max(...wynik.prety.map((r) => Math.abs(r.N)), 1e-9);
   const zle = new Set(wynik.wezly.filter((v) => v.docisk && v.docisk.wytezenie > 1).map((v) => v.id));
@@ -231,8 +227,7 @@ function WynikiPlyty({ p, w, E, wysokosc, k, telefon }: { p: Powierzchnia; w: Wy
 }
 
 /** Pręty w prawdziwym rozstawie, a jeden w każdym kierunku pogrubiony i opisany, tak jak na rysunku zbrojenia płyty. */
-function Prety({ p, w, E, co }: { p: Powierzchnia; w: WynikPlyty; E: NaEkran; co: 'kreski' | 'napisy' }) {
-  const strona = useEkran((s) => s.strona);
+export function Prety({ p, w, E, strona, co }: { p: Powierzchnia; w: WynikPlyty; E: NaEkran; strona: 'dol' | 'gora'; co: 'kreski' | 'napisy' }) {
   const z = w.zbrojenie;
 
   if (!z) return null;
@@ -306,7 +301,7 @@ const WYSOKOSC_REAKCJI = 20;
 const podReakcja = (q: Rozmieszczenie['podpisy'][number], r: Rozmieszczenie): boolean =>
   r.podpory.some(({ podpis: [x, y] }) => Math.abs(q.y - y) < WYSOKOSC_REAKCJI && q.pole.x1 > x - POL_REAKCJI && q.pole.x0 < x + POL_REAKCJI);
 
-function Podpory({ p, r, w, telefon, zaznaczone, wskazane, ukosem, szer, plynie }: { p: Powierzchnia; r: Rozmieszczenie; w: Policzone | null; plynie: boolean; telefon: boolean; zaznaczone: Zaznaczenie | null; wskazane: Zaznaczenie | null; ukosem: boolean; szer: number }) {
+export function Podpory({ p, r, w, telefon, zaznaczone, wskazane, ukosem, szer, plynie }: { p: Powierzchnia; r: Rozmieszczenie; w: Policzone | null; plynie: boolean; telefon: boolean; zaznaczone: Zaznaczenie | null; wskazane: Zaznaczenie | null; ukosem: boolean; szer: number }) {
   return r.podpory.map((v) => {
     const wybrana = jestZaznaczone(zaznaczone, 'podpora', v.id) || jestZaznaczone(wskazane, 'podpora', v.id);
     const reakcja = w?.praca === 'tarcza' && plynie ? w.reakcje.find((q) => q.idPodpory === v.id) : undefined;
@@ -339,7 +334,7 @@ function Podpory({ p, r, w, telefon, zaznaczone, wskazane, ukosem, szer, plynie 
   });
 }
 
-const Obciazenia = memo(function Obciazenia({ r, zaznaczone, wskazane }: { r: Rozmieszczenie; zaznaczone: Zaznaczenie | null; wskazane: Zaznaczenie | null }) {
+export const Obciazenia = memo(function Obciazenia({ r, zaznaczone, wskazane }: { r: Rozmieszczenie; zaznaczone: Zaznaczenie | null; wskazane: Zaznaczenie | null }) {
   return r.obciazenia.map((o) => (
     <g key={o.id} className={cssRysunku.obciazenie} data-obciazenie={o.id} data-wybrane={jestZaznaczone(zaznaczone, 'obciazenie', o.id) || jestZaznaczone(wskazane, 'obciazenie', o.id) || undefined}>
       {o.pasmo ? <path className={cssRysunku.pasmo} d={o.pasmo} /> : null}
@@ -348,7 +343,7 @@ const Obciazenia = memo(function Obciazenia({ r, zaznaczone, wskazane }: { r: Ro
   ));
 });
 
-const Wymiary = memo(function Wymiary({ r }: { r: Rozmieszczenie }) {
+export const Wymiary = memo(function Wymiary({ r }: { r: Rozmieszczenie }) {
   return (
     <g className={cssRysunku.wymiary}>
       {r.wymiary.linie.map(([x1, y1, x2, y2], i) => <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />)}

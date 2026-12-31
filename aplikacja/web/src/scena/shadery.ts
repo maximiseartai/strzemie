@@ -14,6 +14,7 @@ import {
   BETON_ROZPADU_F, BETON_ROZPADU_V, LINIE_ROZPADU_V, NAJWIECEJ_CZESCI, PROBKI_CZESCI, RUCH, STAL_ROZPADU_F, STAL_ROZPADU_V,
 } from './rozpad-shadery.ts';
 import { PUNKTY, ZAKRES } from '../pozar/obraz.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 export const PROBKI_PRZEKROJU = 128;
 /** Położenie cięcia, gdy belka jest cała. */
@@ -25,7 +26,7 @@ uniform highp sampler2D uPola;
 uniform float uL, uH, uYc, uSkala, uSkret, uCiecie, uX;
 
 vec4 pole(int wiersz, float x) {
-  float u = clamp(x / uL, 0.0, 1.0) * ${(KOLUMNY - 1).toFixed(1)};
+  float u = clamp(x / uL, 0.0, 1.0) * ${zKropka(KOLUMNY - 1)};
   int i = min(int(u), ${KOLUMNY - 2});
   return mix(texelFetch(uPola, ivec2(i, wiersz), 0), texelFetch(uPola, ivec2(i + 1, wiersz), 0), u - float(i));
 }
@@ -124,13 +125,13 @@ float wzgledneBetonu(float s) { return s > 0.0 ? s / uFct : s / uFc; }
 uniform highp sampler2D uTemperatura;
 uniform vec4 uPoleT; /* spód i lewy brzeg obrazu, m, i odwrotności jego wysokości i szerokości */
 vec3 kolorTemperatury(vec2 yz) {
-  vec2 p = clamp((yz.yx - uPoleT.yx) * uPoleT.wz, 0.0, 1.0) * ${(PUNKTY - 1).toFixed(1)};
+  vec2 p = clamp((yz.yx - uPoleT.yx) * uPoleT.wz, 0.0, 1.0) * ${zKropka(PUNKTY - 1)};
   ivec2 i = min(ivec2(p), ivec2(${PUNKTY - 2}));
   vec2 f = p - vec2(i);
   float T = mix(
     mix(texelFetch(uTemperatura, i, 0).r, texelFetch(uTemperatura, i + ivec2(1, 0), 0).r, f.x),
     mix(texelFetch(uTemperatura, i + ivec2(0, 1), 0).r, texelFetch(uTemperatura, i + ivec2(1, 1), 0).r, f.x), f.y);
-  return kolorMapy(clamp((T - ${ZAKRES.od.toFixed(1)}) / ${(ZAKRES.do - ZAKRES.od).toFixed(1)}, 0.0, 1.0));
+  return kolorMapy(clamp((T - ${zKropka(ZAKRES.od)}) / ${zKropka(ZAKRES.do - ZAKRES.od)}, 0.0, 1.0));
 }
 `;
 
@@ -475,9 +476,9 @@ void main() {
 #ifdef PRZESTRZEN
   bool ukosnie = uSkrajne.y > uSkrajne.x;
   float e = uPlaszczyzna.x + dot(uPlaszczyzna.yz, vMat.yz);
-  float u = clamp(ukosnie ? (e - uSkrajne.x) / (uSkrajne.y - uSkrajne.x) : vMat.y / uH, 0.0, 1.0) * ${(PROBKI_PRZEKROJU - 1).toFixed(1)};
+  float u = clamp(ukosnie ? (e - uSkrajne.x) / (uSkrajne.y - uSkrajne.x) : vMat.y / uH, 0.0, 1.0) * ${zKropka(PROBKI_PRZEKROJU - 1)};
 #else
-  float u = clamp(vMat.y / uH, 0.0, 1.0) * ${(PROBKI_PRZEKROJU - 1).toFixed(1)};
+  float u = clamp(vMat.y / uH, 0.0, 1.0) * ${zKropka(PROBKI_PRZEKROJU - 1)};
 #endif
   int i = min(int(u), ${PROBKI_PRZEKROJU - 2});
   float s = mix(texelFetch(uRozklad, ivec2(i, 0), 0).r, texelFetch(uRozklad, ivec2(i + 1, 0), 0).r, u - float(i));

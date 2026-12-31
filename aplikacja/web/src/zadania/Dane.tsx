@@ -13,6 +13,7 @@ import { Podpis, szerokoscNapisu } from './pola.tsx';
 import { Rysunek } from './Rysunek.tsx';
 import { zmienZadanie } from './stan.ts';
 import css from './zadania.module.css';
+import { doMiejsc } from '@strzemie/silnik/zapis';
 
 /** `policzone` to przykłady razem z zadaniem, z którego powstały. Przez chwilę po zmianie są z poprzedniego. */
 export function Dane({ zadanie, policzone }: { zadanie: Zadanie; policzone: { zadanie: Zadanie; probka: readonly Wariant[] } | null }) {
@@ -83,7 +84,7 @@ function Zakres({ symbol, parametr, pole }: { symbol: string; parametr: Parametr
   const [wpisane, ustaw] = useState({ od, do: dokad, co });
   const blad = z ? null : bladZakresu(wpisane);
   const zmien = (zmiana: Partial<typeof wpisane>) => {
-    const nowe = { ...wpisane, ...Object.fromEntries(Object.entries(zmiana).map(([k, v]) => [k, Number(v.toFixed(3))])) };
+    const nowe = { ...wpisane, ...Object.fromEntries(Object.entries(zmiana).map(([k, v]) => [k, doMiejsc(v, 3)])) };
     ustaw(nowe);
     if (!bladZakresu(nowe)) zmienZadanie(zmienParametr(symbol, nowe));
   };

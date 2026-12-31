@@ -4,9 +4,9 @@
  * Zadanie to stopa pod słupem hali z materiałów Politechniki Wrocławskiej, http://minch.pl/projekt/Hala%20zelbetowa.pdf, rozdz. 7. Rozwiązanie
  * sprawdza przebicie tylko na obwodzie, który cały leży poza stopą, a bliżej słupa beton jest wykorzystany w 108%.
  */
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import type { ElementStopa, Uklad } from '@strzemie/uklady';
+import { bezUwag } from './axe.ts';
 import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, poRuchu, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
@@ -43,6 +43,7 @@ async function wroclaw(page: Page): Promise<void> {
   await wpisz(pole(page, 'Głębokość spodu, m'), '1,1');
   await wpisz(pole(page, /^Ciężar zasypki/), '18,5');
   await wpisz(pole(page, /^Posadzka nad stopą/), '6');
+  await page.getByRole('checkbox', { name: 'Leży na stałe z obu stron' }).check();
   await wiersz(page, 'Grunt').click();
   await page.getByRole('button', { name: 'Znam φ i c' }).click();
   await wpisz(pole(page, /^Ciężar gruntu/), '18,5');
@@ -86,6 +87,26 @@ test('zadanie z Wrocławia: słup przebija stopę bliżej, niż sprawdza rozwią
   expect(e.stopa.stopnie).toHaveLength(1);
   expect(e.stopa.stopnie[0]!.h).toBeGreaterThan(0.65);
   expect(e.sily![0]!.sily).toEqual({ rodzaj: 'obliczeniowe', razem: { V: 4463, H: { L: 3.48, B: 3.48 }, M: { L: 12.6, B: 12.6 } } });
+});
+
+test('słabsza warstwa głębiej i strefa przemarzania zmieniają odpowiedź, a bez nich ekran mówi, czego nie sprawdził', async ({ page, serwer }) => {
+  await otworz(page);
+  const odpowiedzZOpisem = page.getByRole('region', { name: 'Odpowiedź' });
+  await expect(odpowiedzZOpisem).toContainText('Program nie sprawdza osiadania, słabszej warstwy głębiej ani połączenia ze słupem.');
+  await wiersz(page, 'Kształt').click();
+  await wybierz(page, 'Miejscowość', 'Suwałki');
+  await expect(odpowiedzZOpisem).toContainText('grunt przemarza do 1,4 m');
+  await wiersz(page, 'Grunt').click();
+  await page.getByRole('button', { name: 'Znam φ i c' }).click();
+  await page.getByRole('checkbox', { name: 'Słabsza warstwa głębiej' }).check();
+  await wpisz(pole(page, /^Jej kąt tarcia/), '8');
+  await expect(odpowiedz(page)).toHaveText('Słabsza warstwa nie wytrzyma nacisku');
+
+  const { stopa, grunt } = await zapisana(page, serwer);
+  expect(stopa.przemarzanie).toEqual({ glebokosc: 1.4, miejscowosc: 'Suwałki' });
+  expect(grunt).toMatchObject({ rodzaj: 'parametry', slabsza: { fi: 8 } });
+  await page.getByRole('checkbox', { name: 'Słabsza warstwa głębiej' }).uncheck();
+  await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
 });
 
 test('siła w ręku odsuwa się od środka, część stopy się odrywa, a cofnięcie to jeden krok', async ({ page, serwer }) => {
@@ -227,20 +248,13 @@ test.describe('mysz i klawiatura', () => {
     await expect(uchwyt(page, 'obwod')).toHaveCount(0);
     await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
     await page.getByRole('tab', { name: 'Norma' }).click();
-    await expect(page.getByText('w tekście normy ich jeszcze nie potwierdziliśmy')).toBeVisible();
+    await expect(page.getByText('samego załącznika jeszcze nie otworzyliśmy')).toBeVisible();
     await otworzWidok(page, 'Obliczenia');
     await page.getByRole('button', { name: /^Nośność gruntu/ }).click();
-    await expect(page.getByRole('main').getByText('w tekście normy ich jeszcze nie potwierdziliśmy')).toHaveCount(2);
+    await expect(page.getByRole('main').getByText('samego załącznika jeszcze nie otworzyliśmy')).toHaveCount(2);
   });
 });
 
-async function bezUwag(page: Page): Promise<void> {
-  // Kontrast liczy się dopiero wtedy, gdy nic się nie przenika.
-  await page.waitForTimeout(350);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.any[0]?.message ?? v.help}`))).toEqual([]);
-}
 
 test('dostępność: bryła, dane, wykresy, obliczenia i pasek', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
@@ -251,7 +265,11 @@ test('dostępność: bryła, dane, wykresy, obliczenia i pasek', async ({ page, 
     await wiersz(page, w).click();
     await bezUwag(page);
   }
-  await wiersz(page, 'Materiały').click();
+  await wiersz(page, 'Grunt').click();
+  await page.getByRole('button', { name: 'Znam φ i c' }).click();
+  await page.getByRole('checkbox', { name: 'Słabsza warstwa głębiej' }).check();
+  await bezUwag(page);
+  await wiersz(page, 'Grunt').click();
   await otworzWidok(page, 'Wykresy');
   await bezUwag(page);
   await otworzWidok(page, 'Obliczenia');

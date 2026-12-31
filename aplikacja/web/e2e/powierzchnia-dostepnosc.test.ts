@@ -1,11 +1,9 @@
 /** Te same zasady dostępności co na pozostałych ekranach, na każdym widoku ściany i płyty. */
 import type { Page } from '@playwright/test';
-import { zbadaj } from './badanie.ts';
+import { bezUwag } from './axe.ts';
 import { expect, odpowiedz, otworzWidok, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
-
-const bezUwag = (page: Page) => zbadaj(page, test.info().title);
 
 const otworz = async (page: Page, karta: string) => {
   await page.goto('/');

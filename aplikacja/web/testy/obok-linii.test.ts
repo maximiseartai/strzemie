@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { kadruj } from '../src/uklad/rozmieszczenie.ts';
-import { rzut } from '../src/uklad/kamera.ts';
+import { rzut } from '../src/kamera/rzut.ts';
 import { konce } from '../src/uklad/model.ts';
 import { wykresPretow } from '../src/uklad/wykres.ts';
 import { jestObliczona, wynikRamy } from '../src/uklad/wynik.ts';
@@ -28,7 +28,7 @@ function narysuj(id: IdZaczatku, szer: number, wys: number, co: 'M' | 'V' | 'N',
   const wynik = wynikRamy(uklad);
 
   if (!jestObliczona(wynik)) throw new Error(`Rama ${id} się nie liczy.`);
-  const kamera = kadruj({ ...uklad, obciazenia: [] }, { lewo: 0, prawo: szer, gora: 0, dol: wys }, { az: 0, el: 0 }, true, rzedna + 24, false);
+  const kamera = kadruj({ ...uklad, obciazenia: [] }, { szer, wys }, { az: 0, el: 0 }, { telefon: true, nalozone: rzedna + 24, zWymiarami: false });
   const naEkran = rzut(kamera);
 
   return {

@@ -14,6 +14,7 @@ import {
 } from './rysunek/index.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 const WYCHYLENIE = 40;
 const ZAPADKA = 4;
@@ -182,7 +183,7 @@ function WykresZGranica({ z, rozklad: { rachunek, wykorzystanie, najgorzej }, rz
       <Wykres wynik={rachunek.wynik} stan={rachunek.stan} wielkosc="M" rzut={rzut} skala={skala} zapis={W4} />
       {z.nosnosci.map((n, nr) => <path key={nr} className={css.graniczna} pointerEvents="none" d={liniaGraniczna(n, nr, uklad, rzut, skala)} />)}
       {belka ? <Podpis x={rzut.px(uklad.wezly[0]!.x, 0)[0] - 8} y={punktPreta(pretNaEkranie(uklad, 0, rzut), 0, z.nosnosci[0]!.w(0).dol * skala)[1] + 4} tekst="M pl" kotwica="end" /> : null}
-      {zaDuzo ? <g pointerEvents="none"><circle className={css.zaDuzo} cx={x} cy={y} r={7} /><text className={css.zaDuzoTekst} x={x} y={y + (v > 0 ? 34 : -26)} textAnchor="middle">{W4(Number(wykorzystanie.toPrecision(3)))} razy M pl</text></g> : null}
+      {zaDuzo ? <g pointerEvents="none"><circle className={css.zaDuzo} cx={x} cy={y} r={7} /><text className={css.zaDuzoTekst} x={x} y={y + (v > 0 ? 34 : -26)} textAnchor="middle">{W4(doCyfr(wykorzystanie, 3))} razy M pl</text></g> : null}
     </>
   );
 }

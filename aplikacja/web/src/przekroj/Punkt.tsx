@@ -25,6 +25,7 @@ import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
 import rdzen from './rdzen.module.css';
 import wlasne from './punkt.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 interface Props extends ZCzego {
   uchwyt: UchwytDymkow;
@@ -155,7 +156,7 @@ function ZBoku({ u, kolumna, geometria, pole, punkt, kostka, fct, prety, strefa,
     () => (kostka.s1 < 0.005 ? [] : liniaRysy(pole, punkt, kostka.widok, zakresBetonu(geometria, punkt, kostka.widok), u.skala, polowa, fct)),
     [pole, punkt, kostka.widok, kostka.s1, geometria, u.skala, polowa, fct],
   );
-  const sciezka = (czesc: readonly OdcinekRysy[]) => (czesc.length < 2 ? '' : `M${czesc.map((p) => `${(x0 + p.x).toFixed(1)} ${naRysunku(p.w).toFixed(1)}`).join('L')}`);
+  const sciezka = (czesc: readonly OdcinekRysy[]) => (czesc.length < 2 ? '' : `M${czesc.map((p) => `${zKropka(x0 + p.x)} ${zKropka(naRysunku(p.w))}`).join('L')}`);
   const krok = strefa ? strefa.rozstaw * u.skala : 0;
   const strzemiona = strefa && zBoku ? Array.from({ length: Math.floor((2 * polowa) / krok + 1) }, (_, i, t = Math.floor(polowa / krok + 0.5)) => x0 + (i - t + 0.5) * krok).filter((v) => v > kolumna.od + 3 && v < kolumna.do - 3) : [];
   // Rysa zaczyna się tam, gdzie rozciąganie jest większe. Tam stoi jej nazwa, a nazwa strzemienia po drugiej stronie belki.
