@@ -6,6 +6,7 @@
  */
 import { ID_CIEZARU_WLASNEGO, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import { zKlimatem } from '@strzemie/klimat';
+import { razNa } from '../ui/raz.ts';
 import { jestProfilem, przekrojProfilu, wspolnyProfil } from './profil.ts';
 import {
   ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, relacjaNaStart, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzekrojUkladu, type Ruch, type Uklad, type Wektor, type Wezel,
@@ -30,15 +31,38 @@ const toSamo = (a: Punkt, b: Punkt): boolean => odleglosc(a, b) < BLISKO;
 
 export const miedzy = (a: Punkt, b: Punkt, t: number): Punkt => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
 
-export const wezel = (u: Uklad, id: string): Wezel => u.wezly.find((w) => w.id === id)!;
+const poId = <T extends { readonly id: string }>(lista: readonly T[]): ReadonlyMap<string, T> => new Map(lista.toReversed().map((q) => [q.id, q]));
 
-export const pret = (u: Uklad, id: string): Pret => u.prety.find((p) => p.id === id)!;
+const wezlyPoId = razNa((wezly: Uklad['wezly']) => poId(wezly));
+
+const pretyPoId = razNa((prety: Uklad['prety']) => poId(prety));
+
+const pretyWezlow = razNa((prety: Uklad['prety']): ReadonlyMap<string, readonly Pret[]> => {
+  const wgWezla = new Map<string, Pret[]>();
+
+  for (const p of prety) {
+    for (const id of new Set([p.od, p.do])) {
+      const swoje = wgWezla.get(id);
+
+      if (swoje) swoje.push(p);
+      else wgWezla.set(id, [p]);
+    }
+  }
+
+  return wgWezla;
+});
+
+export const wezel = (u: Uklad, id: string): Wezel => wezlyPoId(u.wezly).get(id)!;
+
+export const pret = (u: Uklad, id: string): Pret => pretyPoId(u.prety).get(id)!;
 
 export const konce = (u: Uklad, p: Pret): [Wezel, Wezel] => [wezel(u, p.od), wezel(u, p.do)];
 
 export const dlugosc = (u: Uklad, p: Pret): number => odleglosc(...konce(u, p));
 
-export const wWezle = (u: Uklad, id: string): Pret[] => u.prety.filter((p) => p.od === id || p.do === id);
+const NIC: readonly Pret[] = [];
+
+export const wWezle = (u: Uklad, id: string): readonly Pret[] => pretyWezlow(u.prety).get(id) ?? NIC;
 
 // ---------------------------------------------------------------- co na start
 
@@ -688,12 +712,12 @@ export interface Skrzyzowanie {
 }
 
 /** Miejsca, w których dwa pręty naprawdę się przecinają, ale nie są połączone. */
-export function skrzyzowania(u: Uklad): Skrzyzowanie[] {
+function znajdzSkrzyzowania(wezly: Uklad['wezly'], prety: Uklad['prety']): Skrzyzowanie[] {
   const wynik: Skrzyzowanie[] = [];
-  const w = new Map(u.wezly.map((q) => [q.id, q]));
+  const w = wezlyPoId(wezly);
 
-  for (const [i, p] of u.prety.entries()) {
-    for (const q of u.prety.slice(i + 1)) {
+  for (const [i, p] of prety.entries()) {
+    for (const q of prety.slice(i + 1)) {
       if (p.od === q.od || p.od === q.do || p.do === q.od || p.do === q.do) continue;
       const [A, B, C, D] = [w.get(p.od)!, w.get(p.do)!, w.get(q.od)!, w.get(q.do)!];
       const roznica = (m: Punkt, n: Punkt) => [m.x - n.x, m.y - n.y, m.z - n.z] as const;
@@ -713,6 +737,10 @@ export function skrzyzowania(u: Uklad): Skrzyzowanie[] {
 
   return wynik;
 }
+
+const skrzyzowaniaPretow = razNa((wezly: Uklad['wezly'], prety: Uklad['prety']): readonly Skrzyzowanie[] => znajdzSkrzyzowania(wezly, prety));
+
+export const skrzyzowania = (u: Uklad): readonly Skrzyzowanie[] => skrzyzowaniaPretow(u.wezly, u.prety);
 
 /** Oba pręty dostają węzeł w tym samym miejscu, a łącznik przekazuje między nimi tylko siłę w pionie. */
 export function poloz(u: Uklad, { miejsce, prety: [p, q] }: Skrzyzowanie): Uklad {
@@ -830,7 +858,7 @@ export type SilaRamy = Extract<ObciazenieUkladu, { rodzaj: 'silaWezla' | 'sila' 
 
 export const maKierunek = (o: ObciazenieUkladu): o is SilaRamy => o.rodzaj === 'silaWezla' || o.rodzaj === 'sila' || o.rodzaj === 'liniowe';
 
-export function kierunekObciazenia(u: Uklad, o: SilaRamy, idPreta: string | undefined = 'prety' in o ? o.prety[0] : undefined): Wektor {
+export function kierunekObciazenia(u: Uklad, o: SilaRamy, idPreta: string | undefined = ('prety' in o ? o.prety[0] : undefined)): Wektor {
   const k = kierunekSily(o);
 
   if (o.rodzaj === 'silaWezla' || o.wzgledem !== 'preta' || idPreta === undefined) return k;

@@ -1,3 +1,5 @@
+export const PLIKI_POMIAROW = ['pakiety/*/testy/pomiary.ts', 'aplikacja/web/testy/pomiary.ts'];
+
 export interface ZlecenieRundy {
   readonly plikKandydata: string;
   readonly plikDawny: string;
