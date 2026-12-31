@@ -115,6 +115,12 @@ it('nazwa dokumentu nie trafia do zdania o konflikcie, bo mogłaby udawać polec
   expect(await zlec({ co: 'zapisz', wersja: stara, tresc: nowyProjekt(), opis: 'x' })).toEqual({ stan: 'konflikt', wersja: await wersja(), zmieniono: 'na ekranie jest inny dokument' });
 });
 
+it('dokument otwarty z cudzym śladem zostaje z nim, a dochodzi tylko nowy wpis', async () => {
+  const dawniej = { kto: 'Codex', kiedy: '2026-12-01T10:00:00.000Z', co: 'wysokość 500 → 600 mm' };
+  await zlec({ co: 'otworz', wersja: await wersja(), tresc: { ...nowyProjekt(), nazwa: 'Z pamięci', agent: [dawniej] }, opis: 'projekt z pracy bez okna' });
+  expect(dokument().tresc.agent).toEqual([dawniej, expect.objectContaining({ kto: 'Próba', co: 'projekt z pracy bez okna' })]);
+});
+
 interface Otwarty {
   id: string;
   tresc: () => void;

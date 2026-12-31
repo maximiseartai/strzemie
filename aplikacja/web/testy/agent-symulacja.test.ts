@@ -12,6 +12,8 @@ const CZAS_PRACY_MS = 90_000;
 
 const CISZA_MS = 60_000;
 
+const NAJDLUZSZY_SLAD = 60;
+
 const SIECI = {
   'dobra sieć': { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0, najwolniej: 60 },
   'wolna sieć': { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0, najwolniej: 4000 },
@@ -92,7 +94,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
       if (zgubione.length > 0) zle(`zmiana w oknie ${okno.nr} usunęła ${zgubione.join(', ')}`);
       const wpis = (po.projekt.agent ?? []).at(-1);
 
-      if (!wpis || po.projekt.agent?.length === przed.projekt.agent?.length) return;
+      if (!wpis || wpis.co === przed.projekt.agent?.at(-1)?.co) return;
       const z = zlecone.get(wpis.co);
 
       if (!z) return zle(`nieznany wpis ${wpis.co}`);
@@ -273,6 +275,14 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
 
   const wszystkie = [...s.projekty(), ...zywe().map((o) => o.strona.dokument().tresc as Projekt), ...(stdio.wPamieci() as readonly Projekt[])];
   const gdziekolwiek = new Set(wszystkie.flatMap(znaki));
+
+  for (const p of wszystkie.filter((q) => (q.agent?.length ?? 0) < NAJDLUZSZY_SLAD)) {
+    const wSladzie = new Set((p.agent ?? []).map((z) => z.co));
+    const bezSladu = znaki(p).filter((id) => id.startsWith('a-') && !wSladzie.has(id));
+
+    if (bezSladu.length > 0) zle(`„${p.nazwa}” ma zmiany agenta bez śladu: ${bezSladu.join(', ')}`);
+  }
+
   const zaginione = [...wpisane].filter((id) => !cofniete.has(id) && !gdziekolwiek.has(id));
 
   if (zaginione.length > 0) zle(`zginęła praca człowieka: ${zaginione.join(', ')}`);

@@ -12,6 +12,8 @@ export function zeSladem<T extends Tresc>(przed: Pick<Tresc, 'agent'> | null, po
   return { ...tresc, agent: [...(przed?.agent ?? []), zmiana].slice(-NAJWIECEJ_ZMIAN) } as T;
 }
 
+export const zDotychczasowymSladem = <T extends Tresc>(tresc: T, zmiana: ZmianaAgenta): T => zeSladem(tresc, tresc, zmiana);
+
 export function zachowajWspolne<T extends Json>(stare: Json, nowe: T): T {
   if (Object.is(stare, nowe)) return nowe;
 

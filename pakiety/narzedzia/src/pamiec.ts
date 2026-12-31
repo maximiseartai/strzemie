@@ -1,5 +1,5 @@
 import type { Tresc } from '@strzemie/dokumenty';
-import { zachowajWspolne, zeSladem } from '@strzemie/edycja/slad';
+import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edycja/slad';
 import { projektStartowy } from '@strzemie/silnik';
 import { poprawnaTresc } from './czytnik.ts';
 import { KOMUNIKATY, odmowa, oknoPolecenia, type Odpowiedz, type Okno, type Polecenie, type PowodKonfliktu } from './okno.ts';
@@ -85,7 +85,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
       case 'otworz':
         [odlozone, przeszlosc, przyszlosc] = [prace(), [], []];
 
-        return wstaw(zeSladem(null, poprawnaTresc(p.tresc), { kto, kiedy, co: p.opis }), 'otwarto dokument');
+        return wstaw(zDotychczasowymSladem(poprawnaTresc(p.tresc), { kto, kiedy, co: p.opis }), 'otwarto dokument');
       case 'otworzZapisany':
       case 'zapiszKopie':
       case 'usunZapisany':

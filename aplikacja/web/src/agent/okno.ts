@@ -3,7 +3,7 @@ import {
   CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_GEST_MS, KOMUNIKATY, odmowa, type Odpowiedz, type Polecenie, type PowodKonfliktu,
 } from '@strzemie/narzedzia/okno';
 import { cudze, cytat, zdanie } from '@strzemie/narzedzia/zdanie';
-import { zachowajWspolne, zeSladem } from '@strzemie/edycja/slad';
+import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edycja/slad';
 import { zadanieZDanych } from '@strzemie/zadania';
 import { sprawdzTresc } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
@@ -157,7 +157,7 @@ async function otworzTresc(surowa: Json, opis: string, kto: string, wolno: () =>
 
   if (!nowa.ok) return odmowa(zdanie`Niczego nie otwarto. ${cytat(nowa.powod)}`);
 
-  return poOtwarciu(otworzOdAgenta(zeSladem(null, nowa.tresc, { kto, kiedy: new Date().toISOString(), co: opis }), wolno));
+  return poOtwarciu(otworzOdAgenta(zDotychczasowymSladem(nowa.tresc, { kto, kiedy: new Date().toISOString(), co: opis }), wolno));
 }
 
 const CZEKA_KONFLIKT = zdanie`Niczego nie otwarto. W oknie Strzemienia czeka pytanie, którą wersję dokumentu zostawić. Musi na nie odpowiedzieć użytkownik.`;
