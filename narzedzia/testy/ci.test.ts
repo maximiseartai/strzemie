@@ -11,6 +11,7 @@ type Wiersz = Readonly<Record<string, string | number>>;
 interface Zadanie {
   readonly name: string;
   readonly if?: string;
+  readonly 'runs-on': string;
   readonly needs?: string | readonly string[];
   readonly strategy?: { readonly matrix: Readonly<Record<string, readonly (string | number)[]>> & { readonly exclude?: readonly Wiersz[] } };
   readonly steps: readonly { readonly run?: string }[];
@@ -43,6 +44,7 @@ const { sprawdzony, ...sprawdzajace } = jobs;
 const biegnie = Object.values(sprawdzajace).flatMap((zadanie) =>
   kombinacje(zadanie).map((wiersz) => ({
     zadanie: podstaw(zadanie.name, wiersz),
+    maszyna: zadanie['runs-on'],
     bramka: zadanie.steps.flatMap(({ run = '' }) => (run.startsWith('npm run bramka -- ') ? [podstaw(run.slice('npm run bramka -- '.length), wiersz)] : [])),
   })),
 );
@@ -59,7 +61,7 @@ for (const sprawdzenie of SPRAWDZENIA) {
 
 describe('CI puszcza to samo co bramka', () => {
   it('każde sprawdzenie i każda jego część ma swoje zadanie pod nazwą, której szuka bramka', () => {
-    expect(biegnie.toSorted((a, b) => (a.zadanie < b.zadanie ? -1 : 1))).toEqual(
+    expect(biegnie.map(({ zadanie, bramka }) => ({ zadanie, bramka })).toSorted((a, b) => (a.zadanie < b.zadanie ? -1 : 1))).toEqual(
       [...maBiec].map(([zadanie, sprawdzenia]) => ({ zadanie, bramka: [sprawdzenia.join(' ')] })).toSorted((a, b) => (a.zadanie < b.zadanie ? -1 : 1)),
     );
   });
@@ -72,8 +74,16 @@ describe('CI puszcza to samo co bramka', () => {
     }
   });
 
-  it('zostaje zapas do 20 zadań naraz, na które pozwala plan', () => {
-    expect(biegnie.length).toBeLessThan(20);
+  it('kandydat i próba na 8 maszynach mieszczą się w 60 zadaniach naraz, a Safari w 5 maszynach macOS', () => {
+    expect(biegnie.length + 8).toBeLessThanOrEqual(60);
+    expect(biegnie.filter(({ maszyna }) => maszyna.startsWith('macos')).length).toBeLessThanOrEqual(5);
+  });
+
+  it('Safari biegnie na macOS, a nie na Linuksie, bo to inna przeglądarka', () => {
+    const safari = biegnie.filter(({ bramka }) => bramka.some((polecenie) => polecenie.startsWith('e2e-webkit')));
+
+    expect(safari.length).toBeGreaterThan(0);
+    expect(new Set(safari.map(({ maszyna }) => maszyna))).toEqual(new Set(['macos-latest']));
   });
 
   it.each(readdirSync(WORKFLOW))('%s: kto sprawdza typy, ma zależności pulpitu albo jawnie je pomija', (plik) => {

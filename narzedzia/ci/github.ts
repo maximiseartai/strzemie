@@ -28,6 +28,16 @@ export interface Przebieg {
   readonly updated_at: string;
 }
 
+const POMIARY_POZA_HISTORIA = ['proba/', 'pomiar/'];
+
+export function doszedlDoKoncaIToNiePomiar({ conclusion, head_branch: galaz }: Przebieg): boolean {
+  return (conclusion === 'success' || conclusion === 'failure') && !POMIARY_POZA_HISTORIA.some((przedrostek) => galaz.startsWith(przedrostek));
+}
+
+export function toKandydat(przebieg: Przebieg): boolean {
+  return przebieg.head_branch !== 'main' && doszedlDoKoncaIToNiePomiar(przebieg);
+}
+
 export interface GitHub {
   readonly przebiegi: (filtr: string) => Promise<readonly Przebieg[]>;
   readonly zadania: (idPrzebiegu: number) => Promise<readonly Zadanie[]>;

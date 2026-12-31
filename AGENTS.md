@@ -40,6 +40,6 @@ Przejęty kawałek cudzego kodu ma jeden wiersz: `// Licencja MIT, © 2026 Autor
 
 1. W trakcie pracy: `npm run szybko`, czyli typy, lint i testy dotknięte zmianą. Hook przed commitem sprawdza typy i lint.
 2. Przed oddaniem wciągnij bieżący main i zapisz commit.
-3. Koordynator wypycha commit na gałąź kandydata i uruchamia `npm run bramka`. Wynik łączy dwie części: GitHub na tym samym commicie oraz WebKit i testy szybkości na jego komputerze. Do main wchodzi tylko commit, przy którym wypisała PASS.
-4. Test e2e pada tylko na GitHubie albo raz na jakiś czas: `npm run proba -- <plik testu>[:wiersz] --ile 40 --projekt telefon`. Puszcza go na maszynach GitHuba, mówi, ile razy przeszedł, i pokazuje zdarzenia przed porażką.
-5. Nowe sprawdzenie dopisz do `narzedzia/bramka/sprawdzenia.ts`. Przebieg na GitHubie ma trwać do 5 minut, więc wolne sprawdzenie podziel albo przyspiesz.
+3. Koordynator wypycha commit na gałąź kandydata i uruchamia `npm run bramka`. Wszystko liczy GitHub na tym samym commicie, także Safari i szybkość, a na komputerze nic nie biegnie. Pojedyncze sprawdzenie można puścić u siebie po nazwie, na przykład `npm run bramka -- szybkosc`. Do main wchodzi tylko commit, przy którym wypisała PASS.
+4. Test e2e pada tylko na GitHubie albo raz na jakiś czas: `npm run proba -- <plik testu>[:wiersz] --ile 40 --projekt telefon`, a dla Safari `--projekt webkit`. Puszcza go na maszynach GitHuba, mówi, ile razy przeszedł, i pokazuje zdarzenia przed porażką. Na Macu przeglądarki biegną po jednych w całym systemie: `npm run test:e2e -- <plik testu> --project=chromium`. Kto zastanie zamek, używa próby.
+5. Nowe sprawdzenie dopisz do `narzedzia/bramka/sprawdzenia.ts`. Przebieg na GitHubie ma trwać do 5 minut, więc wolne sprawdzenie podziel albo przyspiesz. Safari może dłużej, bo maszyn z macOS jest tylko pięć, i dlatego bramka blokuje dopiero od 7 minut.

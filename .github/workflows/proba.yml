@@ -14,17 +14,20 @@ jobs:
     timeout-minutes: 2
     outputs:
       maszyny: ${{ steps.plan.outputs.maszyny }}
+      projekt: ${{ steps.plan.outputs.projekt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - id: plan
-        run: echo "maszyny=$(jq -c '[range(1; (.powtorzen | length) + 1)]' .github/proba.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "maszyny=$(jq -c '[range(1; (.powtorzen | length) + 1)]' .github/proba.json)" >> "$GITHUB_OUTPUT"
+          echo "projekt=$(jq -r .projekt .github/proba.json)" >> "$GITHUB_OUTPUT"
 
   maszyna:
     name: Maszyna ${{ matrix.nr }}
     needs: plan
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.plan.outputs.projekt == 'webkit' && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -42,10 +45,10 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         id: przegladarka
         with:
-          path: ~/.cache/ms-playwright
+          path: ${{ runner.os == 'macOS' && '~/Library/Caches/ms-playwright' || '~/.cache/ms-playwright' }}
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - if: steps.przegladarka.outputs.cache-hit != 'true'
-        run: npx playwright install --only-shell chromium
+        run: npx playwright install ${{ needs.plan.outputs.projekt == 'webkit' && 'webkit' || '--only-shell chromium' }}
       - run: node narzedzia/proba/maszyna.ts ${{ matrix.nr }}
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

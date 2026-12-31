@@ -1,6 +1,8 @@
-import { GITHUB, type GitHub, type Krok, type Przebieg, type Zadanie } from './github.ts';
+import { GITHUB, toKandydat, type GitHub, type Krok, type Przebieg, type Zadanie } from './github.ts';
 
 const NAJDLUZSZY_PRZEBIEG_S = 300;
+
+const BLOKUJE_OD_BO_SAFARI_MA_TYLKO_5_MASZYN_S = 420;
 
 const NAJDLUZSZE_ZADANIE_S = 240;
 
@@ -33,7 +35,7 @@ function najdluzszyKrok({ steps }: Zadanie): string {
 export function ocenCzas(ten: Przebieg, zadania: readonly Zadanie[], ostatnie: readonly Przebieg[]): OcenaCzasu {
   const calosc = trwaS(ten.run_started_at, ten.updated_at);
 
-  const pozostale = ostatnie.filter(({ id, conclusion, head_branch: galaz }) => id !== ten.id && galaz !== 'main' && !galaz.startsWith('proba/') && (conclusion === 'success' || conclusion === 'failure'));
+  const pozostale = ostatnie.filter((przebieg) => przebieg.id !== ten.id && toKandydat(przebieg));
 
   const typowy = p90([calosc, ...pozostale.slice(0, ILE_OSTATNICH - 1).map((przebieg) => trwaS(przebieg.run_started_at, przebieg.updated_at))]);
 
@@ -54,8 +56,8 @@ export function ocenCzas(ten: Przebieg, zadania: readonly Zadanie[], ostatnie: r
       ),
     ],
     blokuje:
-      typowy > NAJDLUZSZY_PRZEBIEG_S && calosc > NAJDLUZSZY_PRZEBIEG_S
-        ? `P90 z ostatnich przebiegów to ${typowy.toFixed(0)} s, a budżet to ${NAJDLUZSZY_PRZEBIEG_S} s. Skróć: ${winne}.`
+      typowy > BLOKUJE_OD_BO_SAFARI_MA_TYLKO_5_MASZYN_S && calosc > BLOKUJE_OD_BO_SAFARI_MA_TYLKO_5_MASZYN_S
+        ? `P90 z ostatnich przebiegów to ${typowy.toFixed(0)} s, a granica to ${BLOKUJE_OD_BO_SAFARI_MA_TYLKO_5_MASZYN_S} s. Skróć: ${winne}.`
         : undefined,
   };
 }
@@ -67,7 +69,7 @@ export async function zmierzCzas(github: GitHub, ten: Przebieg): Promise<OcenaCz
 }
 
 if (import.meta.main) {
-  const ostatni = (await GITHUB.przebiegi('status=completed')).find(({ conclusion, head_branch: galaz }) => galaz !== 'main' && !galaz.startsWith('proba/') && (conclusion === 'success' || conclusion === 'failure'));
+  const ostatni = (await GITHUB.przebiegi('status=completed')).find(toKandydat);
 
   if (ostatni === undefined) {
     throw new Error('Nie ma jeszcze zakończonych przebiegów.');

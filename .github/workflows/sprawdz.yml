@@ -31,6 +31,62 @@ jobs:
           ile=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sprawdz.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq '[.workflow_runs[] | select(.head_branch != "main")] | length')
           if [ "$ile" -gt 0 ]; then echo "tak=1" >> "$GITHUB_OUTPUT"; fi
 
+  safari:
+    name: Safari, część ${{ matrix.czesc }}
+    needs: sprawdzony
+    if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        czesc: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: przegladarka
+        with:
+          path: ~/Library/Caches/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.przegladarka.outputs.cache-hit != 'true'
+        run: npx playwright install webkit
+      - run: npm run bramka -- e2e-webkit --czesc=${{ matrix.czesc }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: slad-safari-${{ matrix.czesc }}
+          path: test-results
+          retention-days: 7
+
+  szybkosc:
+    name: Szybkość, część ${{ matrix.czesc }}
+    needs: sprawdzony
+    if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        czesc: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run bramka -- szybkosc --czesc=${{ matrix.czesc }}
+
   statyczne:
     name: Typy, lint i budowa
     needs: sprawdzony
@@ -61,7 +117,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3]
+        czesc: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -100,7 +156,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        czesc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
