@@ -1,43 +1,23 @@
 export const title = 'Dokładasz ciężar, program pyta, gdzie pęknie, i pokazuje dlaczego';
 
-const NIC = 'NIC';
+const CALA = 'Belka cała, program ją bada albo zbadał';
 
-const liczy = (v) => v.liczone !== NIC;
+const PEKANIE = {
+  pytanie: 'Pytanie: gdzie pęknie?',
+  czekaNaFilm: 'Stoi „Belka pęka”, film się liczy',
+  bezFilmu: 'Zdanie, gdzie i dlaczego, bez filmu',
+};
 
-const cudza = (v) => (v.pokaz !== NIC && v.pokaz.belka !== v.belka) || (v.pekniecie !== NIC && v.pekniecie.belka !== v.belka);
+const nazwa = ({ zapis: z }) => (z.stan === 'film' ? (z.film.koniec ? 'Leży pęknięta, obok zdanie, dlaczego' : 'Film: belka pęka') : PEKANIE[z.stan]);
 
-const zapewnia = (v) => v.mnoznik === 'mocna' && v.belka !== 'mocna';
-
-function zPekaniem(v) {
-  if (v.pytanie) return v.pokaz === NIC ? 'Pytanie: gdzie pęknie?' : 'Pytanie obok kawałków, które zdradzają odpowiedź';
-
-  if (cudza(v)) return liczy(v) ? 'Nowa belka się liczy, a leżą kawałki poprzedniej' : 'Na stałe kawałki poprzedniej belki';
-
-  if (v.pokaz !== NIC) return v.pokaz.koniec ? 'Leży pęknięta, obok zdanie, dlaczego' : 'Film: belka pęka';
-
-  return v.pekniecie === NIC ? null : 'Pęka, ale za cienka, żeby pokazać jak';
-}
-
-function bezPekania(v) {
-  if (zapewnia(v)) return 'Belka pęka, a na ekranie „choć by nie pękła”';
-
-  if (v.czekaNaRuch !== 'nie') return liczy(v) ? 'Czekasz na film' : 'Film nie przyjdzie, pytanie zostało bez odpowiedzi';
-
-  return 'Belka cała';
-}
-
-const nazwa = (v) => (v.gest ? 'Ciągniesz obciążenie, belka cała' : zPekaniem(v) ?? bezPekania(v));
-
-const PEKANIE = new Set(['Pytanie: gdzie pęknie?', 'Czekasz na film', 'Film: belka pęka', 'Leży pęknięta, obok zdanie, dlaczego', 'Pęka, ale za cienka, żeby pokazać jak']);
-
-export const state = (v) => (PEKANIE.has(nazwa(v)) ? ['Belka pęka', nazwa(v)] : [nazwa(v)]);
+export const state = (v) => (v.gest ? ['Ciągniesz obciążenie, belka cała'] : nazwa(v) ? ['Belka pęka', nazwa(v)] : [CALA]);
 
 export function group(v) {
   if (v.gest) return 'ruch ręki';
 
-  if (v.pytanie) return 'pytanie';
+  if (v.zapis.stan === 'pytanie') return 'pytanie';
 
-  return PEKANIE.has(nazwa(v)) ? 'pęknięcie' : 'belka';
+  return nazwa(v) ? 'pęknięcie' : 'belka';
 }
 
 export const colors = { belka: 'tan', 'ruch ręki': 'blue', pytanie: 'yellow', pęknięcie: 'purple' };

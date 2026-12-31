@@ -10,49 +10,66 @@ const TU = import.meta.dirname;
 
 const KAZDY_KROK = ['Pekanie', 'Pekanie-druga'];
 
-const KAZDY_RODZAJ_KROKU = ['Pekanie-awarie', 'Pekanie-widoki'];
+const KAZDY_RODZAJ_KROKU = 'Pekanie-szeroko';
+
+const NAJWYZEJ_ZMIAN_NA_DRODZE = 2;
 
 const NAJDLUZSZA = 60;
 
-const wartosc = (tekst) => tekst.replaceAll(/\s+/gu, ' ').trim();
+function wartosc(znaki) {
+  const znak = znaki.shift();
 
-function pole(etykieta, nazwa) {
-  const [, tresc] = new RegExp(String.raw`(?:^|\n)/\\ ${nazwa} = ([\s\S]*?)(?=\n/\\ |$)`, 'u').exec(etykieta) ?? [];
+  if (znak === '[') {
+    const rekord = {};
 
-  if (tresc === undefined) throw new Error(`W stanie z TLC nie ma „${nazwa}”.`);
+    while (znaki[0] !== ']') {
+      const pole = znaki.shift();
+      znaki.shift();
+      rekord[pole] = wartosc(znaki);
 
-  return wartosc(tresc);
+      if (znaki[0] === ',') znaki.shift();
+    }
+
+    znaki.shift();
+
+    return rekord;
+  }
+
+  if (znak === '<<') {
+    const ciag = [];
+
+    while (znaki[0] !== '>>') {
+      ciag.push(wartosc(znaki));
+
+      if (znaki[0] === ',') znaki.shift();
+    }
+
+    znaki.shift();
+
+    return ciag;
+  }
+
+  return znak === 'NIC' ? null : znak === 'TRUE' ? true : znak === 'FALSE' ? false : znak.replaceAll('"', '');
 }
 
-const napis = (surowy) => (surowy === 'NIC' ? '-' : surowy.replaceAll('"', ''));
+const stanZ = (etykieta) => Object.fromEntries(etykieta.split(/(?:^|\n)\/\\ /u).slice(1).map((wiersz) => {
+  const [, nazwa, tresc] = /^(\w+) = ([\s\S]*)$/u.exec(wiersz);
 
-const zRekordu = (rekord, nazwa) => napis(new RegExp(String.raw`\b${nazwa} \|-> ("[^"]*"|TRUE|FALSE|NIC)`, 'u').exec(rekord)?.[1] ?? 'NIC');
+  return [nazwa, nazwa === 'pamiec' ? null : wartosc(tresc.match(/<<|>>|\|->|"[^"]*"|\w+|[[\],]/gu))];
+}));
 
-function naEkranie(e) {
-  const [pokaz, pekniecie, liczone] = ['pokaz', 'pekniecie', 'liczone'].map((n) => pole(e, n));
+const naEkranie = ({ belka, gest, gdzie, bezPytan, zapis: z, liczone }) => [
+  belka, gest ? 'ciagnie' : '-', gdzie, bezPytan ? 'bezPytan' : '-', z.stan,
+  z.stan === 'niesie' || (z.stan === 'liczy' && z.pomiar) ? 'niesie' : '-',
+  z.wynik ?? '-', z.wybor ?? '-', z.film ? `${z.film.belka}:${z.film.koniec ? 'koniec' : 'film'}` : z.stan === 'bezFilmu' ? z.ruch.co : '-',
+  z.stan === 'film' && z.wybor === null ? 'zgadnij' : '-',
+  liczone ? `${liczone.kto === 'nosnosc' ? 'nosnosc' : liczone.etap}:${liczone.belka}` : '-',
+].join(' ');
 
-  return [
-    napis(pole(e, 'belka')),
-    pole(e, 'gest') === 'TRUE' ? 'ciagnie' : '-',
-    napis(pole(e, 'gdzie')),
-    pole(e, 'bezPytan') === 'TRUE' ? 'bezPytan' : '-',
-    pole(e, 'pytanie') === 'TRUE' ? 'pytanie' : '-',
-    pokaz === 'NIC' ? '-' : `${zRekordu(pokaz, 'belka')}:${zRekordu(pokaz, 'koniec') === 'TRUE' ? 'koniec' : 'film'}`,
-    pekniecie === 'NIC' ? '-' : zRekordu(pekniecie, 'zFilmem') === 'TRUE' ? zRekordu(pekniecie, 'belka') : 'zaCienka',
-    napis(pole(e, 'wybor')),
-    napis(pole(e, 'mnoznik')),
-    liczone === 'NIC' ? '-' : `${zRekordu(liczone, 'kto') === 'nosnosc' ? 'nosnosc' : zRekordu(liczone, 'etap')}:${zRekordu(liczone, 'belka')}`,
-  ].join(' ');
-}
-
-const czyja = (belka, na) => (belka === '-' ? '-' : belka === na ? 'ta' : 'inna');
-
-function sytuacja(e) {
-  const [belka, gest, gdzie, , pytanie, pokaz, pekniecie, , , liczone] = naEkranie(e).split(' ');
-  const [[film], [etap, coLiczy = '-']] = [pokaz.split(':'), liczone.split(':')];
-
-  return [gest, gdzie === 'belka', pytanie, czyja(film, belka), pekniecie === '-', etap, czyja(coLiczy, belka), zRekordu(pole(e, 'liczone'), 'odbior'), pole(e, 'czekaNaRuch')].join(' ');
-}
+const sytuacja = ({ belka, gest, gdzie, zapis: z, liczone, czekajace }) => [
+  gest, gdzie, z.stan, z.poprzednia, z.ruch?.co, z.film?.koniec, z.filmOd, z.wybor !== null, z.pomiar === null ? null : z.pomiar === belka,
+  liczone && [liczone.kto, liczone.etap, liczone.belka === belka], czekajace.map((c) => [c.kto, c.belka === belka]),
+].flat(2).join(' ');
 
 function zArgumentem(akcja, po) {
   const [belka, , gdzie] = po.split(' ');
@@ -67,7 +84,7 @@ function graf({ java, jar }, konfiguracja) {
 
   try {
     cpSync(join(TU, 'Pekanie.tla'), join(katalog, 'Pekanie.tla'));
-    writeFileSync(join(katalog, 'Pekanie.cfg'), readFileSync(join(TU, `${konfiguracja}.cfg`), 'utf8').replaceAll(/^INVARIANT .*$/gmu, ''));
+    writeFileSync(join(katalog, 'Pekanie.cfg'), readFileSync(join(TU, `${konfiguracja}.cfg`), 'utf8').replaceAll(/^INVARIANT .*$/gmu, '').replace('NajwyzejZmian = NIC', `NajwyzejZmian = ${NAJWYZEJ_ZMIAN_NA_DRODZE}`));
     const { status, stdout } = spawnSync(java, ['-XX:+UseSerialGC', '-cp', jar, 'tlc2.TLC', '-workers', '1', '-fp', '0', '-dump', 'dot,actionlabels', 'graf', 'Pekanie'], { cwd: katalog, encoding: 'utf8', maxBuffer: 2 ** 28 });
 
     if (status !== 0) throw new Error(stdout);
@@ -78,7 +95,7 @@ function graf({ java, jar }, konfiguracja) {
       const [, z, doStanu, akcja] = /^(-?\d+) -> (-?\d+) \[label="(\w+)"/u.exec(wiersz) ?? [];
 
       if (id !== undefined) {
-        stany.set(id, JSON.parse(`"${etykieta}"`));
+        stany.set(id, stanZ(JSON.parse(`"${etykieta}"`)));
 
         if (styl.includes('filled')) poczatki.push(id);
       } else if (z !== undefined) {
@@ -139,11 +156,9 @@ function spis() {
 
 const narzedzia = await znajdzNarzedzia();
 
-const rodzaje = new Set();
-
 const drogi = [
   ...KAZDY_KROK.flatMap((k) => pokryj(graf(narzedzia, k), { rodzaj: (id) => id, przeszlo: new Set() })),
-  ...KAZDY_RODZAJ_KROKU.flatMap((k) => pokryj(graf(narzedzia, k), { rodzaj: (_, e) => sytuacja(e), przeszlo: rodzaje })),
+  ...pokryj(graf(narzedzia, KAZDY_RODZAJ_KROKU), { rodzaj: (_, stan) => sytuacja(stan), przeszlo: new Set() }),
 ];
 
 const [akcje, stany] = [spis(), spis()];

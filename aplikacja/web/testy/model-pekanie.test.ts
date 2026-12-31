@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import {
   ciagnij, ekran, filmDobiegaKonca, mija5Sekund, obliczeniaSieWykladaja, ogladajOdNowa, otworz, pokazOdRazu, przejdz, przychodzi, pusc, wskaz, zacznijOdNowa,
-  ZA_CIENKA, ZDANIE_O, zgadnij, zmien,
+  zgadnij, zmien,
 } from './pekanie-program.ts';
 
 const MODEL = join(import.meta.dirname, '../../../.agents/skills/verify-pekanie/model');
@@ -48,14 +48,12 @@ function wczytajDrogi(): z.infer<typeof zDrogi> {
   return odczyt.dane;
 }
 
-const oKim = (zdanie: string): string => (zdanie === ZA_CIENKA ? 'zaCienka' : (zNazwa.options.find((n) => ZDANIE_O[n] === zdanie) ?? '?'));
-
 function naEkranie(): string {
   const e = ekran();
 
   return [
-    e.belka, e.gest ? 'ciagnie' : '-', e.gdzie, e.bezPytan ? 'bezPytan' : '-', e.pytanie ? 'pytanie' : '-', e.film ? `${e.film.belka}:${e.film.koniec ? 'koniec' : 'film'}` : '-',
-    e.zdanie === null ? '-' : oKim(e.zdanie), e.wybor ?? '-', e.wynik ?? '-', e.liczy ? `${e.liczy.co}:${e.liczy.belka}` : '-',
+    e.belka, e.gest ? 'ciagnie' : '-', e.gdzie, e.bezPytan ? 'bezPytan' : '-', e.stan, e.mowiZeNiesie ? 'niesie' : '-', e.wynik ?? '-', e.wybor ?? '-',
+    e.film ? `${e.film.belka}:${e.film.koniec ? 'koniec' : 'film'}` : (e.dlaczegoBezFilmu ?? '-'), e.moznaZgadywac ? 'zgadnij' : '-', e.liczy ? `${e.liczy.co}:${e.liczy.belka}` : '-',
   ].join(' ');
 }
 

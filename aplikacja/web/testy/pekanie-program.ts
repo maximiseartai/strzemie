@@ -219,7 +219,7 @@ export function ekran(): Ekran {
     belka: nazwaBelki(projekt), gest: gest !== null, gdzie: gdzie(), bezPytan: schowek.size > 0, stan: w.stan, mowiZeNiesie: mowiZeNiesie(w),
     wynik: proba && czyja(proba),
     wybor: !('wybor' in w) || w.wybor === null ? null : (NAZWY.find((n) => MIEJSCE_WYBORU[n] === w.wybor) ?? '?'),
-    film: w.stan === 'film' ? { belka: czyja(w.pokaz.proba), koniec: w.pokaz.miejsce >= 1 } : null,
+    film: 'pokaz' in w ? { belka: czyja(w.pokaz.proba), koniec: w.pokaz.miejsce >= 1 } : null,
     dlaczegoBezFilmu: w.stan === 'bezFilmu' ? w.dlaczego : null, moznaZgadywac: moznaZgadywac(w),
     liczy: co && zlecenie && { co, belka: nazwaBelki(zlecenie.projekt) },
   };

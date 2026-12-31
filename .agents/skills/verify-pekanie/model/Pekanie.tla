@@ -1,69 +1,75 @@
 ---- MODULE Pekanie ----
 EXTENDS Naturals, Sequences
 
-CONSTANTS Belki, Niosace, Pierwsze, Miejsca, Gesty, Awarie, NajwyzejZmian, Naprawy, NIC
+CONSTANTS Belki, Niosace, Pierwsze, Miejsca, Gesty, Awarie, NajwyzejZmian, NIC
 
-VARIABLES belka, gest, gdzie, bezPytan, niosla, czekaNaRuch, pokaz, wybor, pytanie, pekniecie, mnoznik, liczone, czekajace, pamiec, zmiany
+VARIABLES belka, gest, gdzie, bezPytan, zapis, liczone, czekajace, pamiec, zmiany
 
-vars == <<belka, gest, gdzie, bezPytan, niosla, czekaNaRuch, pokaz, wybor, pytanie, pekniecie, mnoznik, liczone, czekajace, pamiec, zmiany>>
+vars == <<belka, gest, gdzie, bezPytan, zapis, liczone, czekajace, pamiec, zmiany>>
 
-Teraz == [belka |-> belka, gest |-> gest, gdzie |-> gdzie, bezPytan |-> bezPytan, niosla |-> niosla, czekaNaRuch |-> czekaNaRuch, pokaz |-> pokaz,
-          wybor |-> wybor, pytanie |-> pytanie, pekniecie |-> pekniecie, mnoznik |-> mnoznik, liczone |-> liczone, czekajace |-> czekajace, pamiec |-> pamiec, zmiany |-> zmiany]
+Teraz == [belka |-> belka, gest |-> gest, gdzie |-> gdzie, bezPytan |-> bezPytan, zapis |-> zapis, liczone |-> liczone, czekajace |-> czekajace, pamiec |-> pamiec, zmiany |-> zmiany]
 
 Potem(s) ==
   /\ belka' = s.belka
   /\ gest' = s.gest
   /\ gdzie' = s.gdzie
   /\ bezPytan' = s.bezPytan
-  /\ niosla' = s.niosla
-  /\ czekaNaRuch' = s.czekaNaRuch
-  /\ pokaz' = s.pokaz
-  /\ wybor' = s.wybor
-  /\ pytanie' = s.pytanie
-  /\ pekniecie' = s.pekniecie
-  /\ mnoznik' = s.mnoznik
+  /\ zapis' = s.zapis
   /\ liczone' = s.liczone
   /\ czekajace' = s.czekajace
   /\ pamiec' = s.pamiec
   /\ zmiany' = s.zmiany
 
-Naprawione(co) == co \in Naprawy
+NowoOtwarta(b) == [belka |-> b, poprzednia |-> "otwarto", ruch |-> NIC, stan |-> "liczy", pomiar |-> NIC, wynik |-> NIC, wybor |-> NIC, filmOd |-> NIC, film |-> NIC]
+
+JakaByla(z) ==
+  CASE z.stan = "liczy" -> IF z.poprzednia = "otwarto" THEN "niosla" ELSE z.poprzednia
+    [] z.stan \in {"bezOceny", "niesie"} -> "niosla"
+    [] OTHER -> "pekala"
+
+PomiarNiesie(z) == IF z.stan = "niesie" THEN z.belka ELSE z.pomiar
+
+PoZmianie(z, b, wGescie) ==
+  LET pomiar == PomiarNiesie(z)
+  IN [NowoOtwarta(b) EXCEPT !.poprzednia = JakaByla(z), !.pomiar = IF wGescie \/ pomiar = b THEN pomiar ELSE NIC]
+
+ZFilmem(z) ==
+  IF z.ruch = NIC \/ z.stan \notin {"czekaNaFilm", "bezFilmu"} THEN z
+  ELSE IF z.ruch.co = "jest" THEN [z EXCEPT !.stan = "film", !.film = [belka |-> z.ruch.belka, koniec |-> z.filmOd = "poWszystkim"], !.filmOd = NIC]
+  ELSE [z EXCEPT !.stan = "bezFilmu"]
 
 MozePytac(s) == s.gdzie = "belka"
 
-PrzywrocCala(s) == [s EXCEPT !.czekaNaRuch = "nie", !.pokaz = NIC, !.wybor = IF s.pokaz = NIC THEN @ ELSE NIC, !.pekniecie = NIC, !.pytanie = FALSE]
+Ocen(s, b, w) ==
+  LET z == [s.zapis EXCEPT !.pomiar = NIC]
+      naOczach == z.poprzednia = "niosla"
+  IN IF ~w.proba THEN [z EXCEPT !.stan = "bezOceny"]
+     ELSE IF b \in Niosace THEN [z EXCEPT !.stan = "niesie", !.wynik = b]
+     ELSE IF naOczach /\ ~s.bezPytan /\ MozePytac(s) THEN [z EXCEPT !.stan = "pytanie", !.wynik = b]
+     ELSE [z EXCEPT !.stan = "czekaNaFilm", !.wynik = b, !.filmOd = IF naOczach THEN "dokladaCiezar" ELSE "poWszystkim"]
 
-Zapytaj(s) == [s EXCEPT !.pytanie = TRUE, !.pekniecie = NIC]
+NowszyRuch(z, b, w) ==
+  IF z.ruch # NIC /\ z.ruch.co = "jest" THEN z.ruch
+  ELSE IF w.ruch = "brak" THEN z.ruch ELSE [co |-> w.ruch, belka |-> b]
 
-PrzyjmijRuch(s, b, w) ==
-  IF s.czekaNaRuch = "nie" \/ ~w.proba \/ w.ruch = "brak" \/ s.belka # b THEN s
-  ELSE IF w.ruch = "przerwany" THEN [(IF Naprawione("kawalkiPo5s") THEN PrzywrocCala(s) ELSE s) EXCEPT !.czekaNaRuch = "nie", !.pekniecie = [belka |-> b, zFilmem |-> FALSE]]
-  ELSE [s EXCEPT !.czekaNaRuch = "nie", !.pokaz = [belka |-> b, koniec |-> s.czekaNaRuch = "lezy"], !.pekniecie = [belka |-> b, zFilmem |-> TRUE]]
+OInnej(s, b) == s.zapis.belka # b
 
-Pominieta(s, z) == s.belka # z.belka \/ s.gest
+PoBadaniu(s, b, w) ==
+  IF s.gest \/ OInnej(s, b) THEN s
+  ELSE LET z == IF s.zapis.stan \in {"liczy", "bezOceny"} THEN Ocen(s, b, w) ELSE s.zapis
+       IN [s EXCEPT !.zapis = ZFilmem([z EXCEPT !.ruch = NowszyRuch(s.zapis, b, w)])]
 
-Rozstrzygnij(s, z, w) ==
-  LET wynik == IF w.proba THEN z.belka ELSE NIC
-      niesie == wynik = NIC \/ wynik \in Niosace
-      t == [s EXCEPT !.mnoznik = wynik, !.niosla = IF niesie THEN "tak" ELSE "nie"]
-  IN IF niesie THEN PrzywrocCala(t)
-     ELSE PrzyjmijRuch(IF z.przedtem /\ ~s.bezPytan /\ MozePytac(s) THEN Zapytaj(t) ELSE [t EXCEPT !.czekaNaRuch = IF z.przedtem THEN "film" ELSE "lezy"], z.belka, w)
+PoPomiarze(s, b, w) ==
+  IF s.zapis.stan # "liczy" \/ (~s.gest /\ s.belka # b) THEN s
+  ELSE [s EXCEPT !.zapis.pomiar = IF w.proba /\ b \in Niosace THEN b ELSE NIC]
 
-OdbiorUstal(s, z, w) == IF Pominieta(s, z) THEN s ELSE IF z.pierwsza THEN Rozstrzygnij(s, z, w) ELSE PrzyjmijRuch(s, z.belka, w)
+Odbior(s, z, w) == IF z.kto = "belka" THEN PoBadaniu(s, z.belka, w) ELSE PoPomiarze(s, z.belka, w)
 
-OdbiorNosnosci(s, z, w) == IF s.gest THEN [s EXCEPT !.mnoznik = IF w.proba THEN z.belka ELSE NIC] ELSE s
-
-Odbior(s, z, w) ==
-  CASE z.odbior = "ustal" -> OdbiorUstal(s, z, w)
-    [] z.odbior = "pokazPekniecie" -> PrzyjmijRuch(s, z.belka, w)
-    [] z.odbior = "nosnosc" -> OdbiorNosnosci(s, z, w)
-    [] z.odbior = "nikt" -> s
-
-Wynik(p) == [proba |-> p # "awaria", ruch |-> CASE p = "ruch" -> "jest" [] p = "przerwany" -> "przerwany" [] OTHER -> "brak"]
+Wynik(p) == [proba |-> p # "nic", ruch |-> CASE p = "ruch" -> "jest" [] p = "przerwany" -> "przerwany" [] OTHER -> "brak"]
 
 ZRuchem(z) == z.ruch = "zawsze" \/ z.belka \notin Niosace
 
-JestWPamieci(s, z) == z.odbior # "nosnosc" /\ s.pamiec[z.belka] # "nic" /\ ~(s.pamiec[z.belka] = "proba" /\ ZRuchem(z))
+JestWPamieci(s, z) == z.kto = "belka" /\ s.pamiec[z.belka] # "nic" /\ ~(s.pamiec[z.belka] = "proba" /\ ZRuchem(z))
 
 RECURSIVE WezNastepne(_)
 WezNastepne(s) ==
@@ -76,61 +82,41 @@ BezPytajacego(s, kto) == SelectSeq(s.czekajace, LAMBDA q : q.kto # kto)
 
 Zlec(s, z) == WezNastepne([s EXCEPT !.czekajace = Append(BezPytajacego(s, z.kto), z)])
 
-Zbadaj(s, z) ==
-  IF JestWPamieci(s, z) THEN Odbior([s EXCEPT !.czekajace = BezPytajacego(s, z.kto)], z, Wynik(s.pamiec[z.belka])) ELSE Zlec(s, z)
+Zlecenie(kto, b, ruch) == [kto |-> kto, belka |-> b, ruch |-> ruch, etap |-> "proba"]
 
-Zlecenie(kto, b, ruch, odbior, przedtem) == [kto |-> kto, belka |-> b, ruch |-> ruch, odbior |-> odbior, przedtem |-> przedtem, pierwsza |-> odbior = "ustal", etap |-> "proba"]
+ZbadajBelke(s) ==
+  LET z == Zlecenie("belka", s.zapis.belka, IF s.zapis.poprzednia = "otwarto" THEN "zawsze" ELSE "gdyPeka")
+  IN IF JestWPamieci(s, z) THEN Odbior([s EXCEPT !.czekajace = BezPytajacego(s, z.kto)], z, Wynik(s.pamiec[z.belka])) ELSE Zlec(s, z)
 
-BezStaregoOdbioru(s) ==
-  IF ~Naprawione("staryOdbior") \/ s.liczone = NIC THEN s
-  ELSE IF s.liczone.kto = "nosnosc" THEN s ELSE [s EXCEPT !.liczone.odbior = "nikt"]
-
-Ustal(s, nowaBelka) ==
-  Zbadaj([BezStaregoOdbioru(s) EXCEPT !.niosla = IF nowaBelka THEN "nikt" ELSE @, !.mnoznik = IF Naprawione("wynikPoZmianie") THEN NIC ELSE @],
-         Zlecenie("belka", s.belka, IF nowaBelka THEN "zawsze" ELSE "gdyPeka", "ustal", ~nowaBelka /\ s.niosla # "nie"))
-
-PokazPekniecie(s, od) == Zbadaj([s EXCEPT !.czekaNaRuch = od], Zlecenie("belka", s.belka, "gdyPeka", "pokazPekniecie", FALSE))
-
-KoniecPoprzedniej(s) == IF (s.pokaz # NIC /\ ~s.pokaz.koniec) \/ s.pytanie THEN PrzywrocCala(s) ELSE s
-
-Pusto(b) == [belka |-> b, gest |-> FALSE, gdzie |-> "belka", bezPytan |-> FALSE, niosla |-> "nikt", czekaNaRuch |-> "nie", pokaz |-> NIC,
-          wybor |-> NIC, pytanie |-> FALSE, pekniecie |-> NIC, mnoznik |-> NIC, liczone |-> NIC, czekajace |-> <<>>, pamiec |-> [q \in Belki |-> "nic"], zmiany |-> 0]
+NaPoczatku(b) == [belka |-> b, gest |-> FALSE, gdzie |-> "belka", bezPytan |-> FALSE, zapis |-> NowoOtwarta(b), liczone |-> NIC, czekajace |-> <<>>, pamiec |-> [q \in Belki |-> "nic"], zmiany |-> 0]
 
 Init ==
   \E b \in Pierwsze :
-    LET s == Ustal(Pusto(b), TRUE)
+    LET s == ZbadajBelke(NaPoczatku(b))
     IN /\ belka = s.belka
        /\ gest = s.gest
        /\ gdzie = s.gdzie
        /\ bezPytan = s.bezPytan
-       /\ niosla = s.niosla
-       /\ czekaNaRuch = s.czekaNaRuch
-       /\ pokaz = s.pokaz
-       /\ wybor = s.wybor
-       /\ pytanie = s.pytanie
-       /\ pekniecie = s.pekniecie
-       /\ mnoznik = s.mnoznik
+       /\ zapis = s.zapis
        /\ liczone = s.liczone
        /\ czekajace = s.czekajace
        /\ pamiec = s.pamiec
        /\ zmiany = s.zmiany
 
-InnaBelka(b) == [Teraz EXCEPT !.belka = b, !.wybor = IF Naprawione("wyborPoZmianie") THEN NIC ELSE @, !.zmiany = IF NajwyzejZmian = NIC THEN 0 ELSE @ + 1]
+InnaBelka(b) == [Teraz EXCEPT !.belka = b, !.gest = FALSE, !.zmiany = IF NajwyzejZmian = NIC THEN 0 ELSE @ + 1]
 
 MoznaZmienic(b) == b # belka /\ IF NajwyzejZmian = NIC THEN TRUE ELSE zmiany < NajwyzejZmian
 
 Zmien(b) ==
   /\ MoznaZmienic(b)
-  /\ Potem(Ustal(KoniecPoprzedniej([InnaBelka(b) EXCEPT !.gest = FALSE]), FALSE))
+  /\ Potem(ZbadajBelke([InnaBelka(b) EXCEPT !.zapis = PoZmianie(zapis, b, FALSE)]))
 
 Znana(b) ==
   \/ pamiec[b] # "nic"
   \/ IF liczone = NIC THEN FALSE ELSE liczone.belka = b
   \/ \E i \in 1..Len(czekajace) : czekajace[i].belka = b
 
-PoOtwarciu(b) ==
-  LET s == [InnaBelka(b) EXCEPT !.gest = FALSE]
-  IN Ustal(IF Naprawione("otwarcie") THEN PrzywrocCala(s) ELSE KoniecPoprzedniej(s), TRUE)
+PoOtwarciu(b) == ZbadajBelke([InnaBelka(b) EXCEPT !.zapis = NowoOtwarta(b)])
 
 Otworz(b) ==
   /\ MoznaZmienic(b)
@@ -145,46 +131,47 @@ WrocDoTamtej(b) ==
 Ciagnij(b) ==
   /\ Gesty
   /\ MoznaZmienic(b)
-  /\ Potem(Zlec(PrzywrocCala([InnaBelka(b) EXCEPT !.gest = TRUE]), Zlecenie("nosnosc", b, "gdyPeka", "nosnosc", FALSE)))
+  /\ Potem(Zlec([InnaBelka(b) EXCEPT !.gest = TRUE, !.zapis = PoZmianie(zapis, b, TRUE)], Zlecenie("nosnosc", b, "gdyPeka")))
 
 Pusc ==
   /\ gest
-  /\ Potem(Ustal(KoniecPoprzedniej([Teraz EXCEPT !.gest = FALSE]), FALSE))
+  /\ Potem(ZbadajBelke([Teraz EXCEPT !.gest = FALSE, !.zapis = PoZmianie(zapis, belka, FALSE)]))
+
+PoPytaniu(s, wybor, filmOd) == [s EXCEPT !.zapis = ZFilmem([@ EXCEPT !.stan = "czekaNaFilm", !.wybor = wybor, !.filmOd = filmOd])]
+
+CoWiadomo == IF zapis.belka = belka THEN zapis ELSE NowoOtwarta(belka)
 
 Wskaz ==
-  /\ pytanie
-  /\ Potem(PokazPekniecie([Teraz EXCEPT !.bezPytan = FALSE, !.pytanie = FALSE, !.wybor = belka], "film"))
+  /\ CoWiadomo.stan = "pytanie"
+  /\ Potem(PoPytaniu([Teraz EXCEPT !.bezPytan = FALSE], belka, "tuzPrzedPeknieciem"))
 
 PokazOdRazu ==
-  /\ pytanie
-  /\ Potem(PokazPekniecie([Teraz EXCEPT !.bezPytan = TRUE, !.pytanie = FALSE, !.wybor = NIC], "film"))
+  /\ CoWiadomo.stan = "pytanie"
+  /\ Potem(PoPytaniu([Teraz EXCEPT !.bezPytan = TRUE], NIC, "tuzPrzedPeknieciem"))
 
 Zgadnij ==
-  /\ pokaz # NIC
-  /\ pokaz.koniec
-  /\ wybor = NIC
-  /\ IF Naprawione("zgadnij") THEN pokaz.belka = belka ELSE TRUE
-  /\ ~pytanie
+  /\ CoWiadomo.stan = "film"
+  /\ zapis.film.koniec
+  /\ zapis.wybor = NIC
   /\ gdzie # "inny"
-  /\ Potem(Zapytaj([Teraz EXCEPT !.bezPytan = FALSE, !.pokaz = NIC, !.wybor = NIC, !.gdzie = "belka"]))
+  /\ Potem([Teraz EXCEPT !.bezPytan = FALSE, !.gdzie = "belka", !.zapis.stan = "pytanie", !.zapis.film = NIC])
 
 FilmDobiegaKonca ==
-  /\ pokaz # NIC
-  /\ ~pokaz.koniec
+  /\ CoWiadomo.stan = "film"
+  /\ ~zapis.film.koniec
   /\ gdzie # "inny"
-  /\ Potem([Teraz EXCEPT !.pokaz.koniec = TRUE])
+  /\ Potem([Teraz EXCEPT !.zapis.film.koniec = TRUE])
 
 OgladaOdNowa ==
-  /\ pokaz # NIC
-  /\ ~pytanie
-  /\ IF gdzie = "inny" THEN pekniecie # NIC /\ pekniecie.zFilmem ELSE pokaz.koniec
-  /\ Potem([Teraz EXCEPT !.pokaz.koniec = FALSE, !.gdzie = IF @ = "inny" THEN "belka" ELSE @])
+  /\ CoWiadomo.stan = "film"
+  /\ gdzie = "inny" \/ zapis.film.koniec
+  /\ Potem([Teraz EXCEPT !.zapis.film.koniec = FALSE, !.gdzie = IF @ = "inny" THEN "belka" ELSE @])
 
 Przejdz(m) ==
   /\ m # gdzie
   /\ ~gest
   /\ LET s == [Teraz EXCEPT !.gdzie = m]
-     IN Potem(IF pytanie /\ ~MozePytac(s) THEN PokazPekniecie([s EXCEPT !.pytanie = FALSE], "lezy") ELSE s)
+     IN Potem(IF zapis.stan = "pytanie" /\ ~MozePytac(s) THEN PoPytaniu(s, NIC, "poWszystkim") ELSE s)
 
 Zapamietaj(co) == [Teraz EXCEPT !.pamiec[liczone.belka] = co]
 
@@ -192,10 +179,8 @@ PrzychodziProba ==
   /\ liczone # NIC
   /\ liczone.kto = "belka"
   /\ liczone.etap = "proba"
-  /\ LET z == liczone
-         nadalPierwsza == z.pierwsza /\ Pominieta(Teraz, z)
-         dalej == IF ZRuchem(z) THEN [z EXCEPT !.etap = "ruch", !.pierwsza = nadalPierwsza, !.przedtem = @ /\ nadalPierwsza] ELSE NIC
-     IN Potem(WezNastepne(Odbior([Zapamietaj("proba") EXCEPT !.liczone = dalej], z, Wynik("proba"))))
+  /\ LET dalej == IF ZRuchem(liczone) THEN [liczone EXCEPT !.etap = "ruch"] ELSE NIC
+     IN Potem(WezNastepne(Odbior([Zapamietaj("proba") EXCEPT !.liczone = dalej], liczone, Wynik("proba"))))
 
 PrzychodziRuch ==
   /\ liczone # NIC
@@ -210,9 +195,7 @@ RuchPrzerwany ==
 AwariaObliczen ==
   /\ Awarie
   /\ liczone # NIC
-  /\ liczone.kto = "belka"
-  /\ LET co == IF Naprawione("awariaRuchu") /\ liczone.etap = "ruch" THEN "przerwany" ELSE "awaria"
-     IN Potem(WezNastepne(Odbior([Zapamietaj(co) EXCEPT !.liczone = NIC], liczone, Wynik(co))))
+  /\ Potem(WezNastepne(Odbior([Teraz EXCEPT !.liczone = NIC], liczone, [proba |-> liczone.etap = "ruch", ruch |-> "awaria"])))
 
 PrzychodziNosnosc ==
   /\ liczone # NIC
@@ -239,33 +222,39 @@ Next ==
 
 Spec == Init /\ [][Next]_vars
 
+Widac == CoWiadomo
+
 Policzone == liczone = NIC /\ czekajace = <<>> /\ ~gest
 
-MowiZePeka == pytanie \/ pekniecie # NIC
+MowiZePeka == Widac.stan \in {"pytanie", "czekaNaFilm", "film", "bezFilmu"}
 
-MowiZeNiePeknie == mnoznik # NIC /\ mnoznik \in Niosace
+MowiZeNiesie == Widac.stan = "niesie" \/ (Widac.stan = "liczy" /\ Widac.pomiar # NIC)
 
-NiePeknieTylkoNiosaca == Policzone /\ MowiZeNiePeknie => belka \in Niosace
+NiePeknieTylkoNiosaca == Policzone /\ MowiZeNiesie => belka \in Niosace
 
-PekaTylkoPekajaca == Policzone /\ MowiZePeka => belka \notin Niosace
+NieZapewniaZaWczesnie == ~gest /\ MowiZeNiesie => belka \in Niosace
 
-WynikTejBelki == Policzone => mnoznik \in {belka, NIC}
+PekaTylkoPekajaca == MowiZePeka => belka \notin Niosace
 
-WRuchuCala == gest => pokaz = NIC /\ ~MowiZePeka
+PytaTylkoOPekajaca == Widac.stan = "pytanie" => belka \notin Niosace
 
-PytanieGdyWidacBelke == pytanie => gdzie = "belka"
+NowaBelkaCala == MowiZePeka => Widac.wynik = belka
 
-PytaTylkoOPekajaca == pytanie => belka \notin Niosace
+FilmTejBelki == Widac.film # NIC => Widac.film.belka = belka
 
-PytanieBezPodpowiedzi == pytanie => pokaz = NIC
+WyborTejBelki == Widac.wybor # NIC => Widac.wybor = belka
 
-FilmTejBelki == Policzone /\ pokaz # NIC => pokaz.belka = belka
+PytanieBezPodpowiedzi == Widac.stan = "pytanie" => Widac.film = NIC
 
-WyborTejBelki == Policzone /\ pokaz # NIC /\ wybor # NIC => wybor = belka
+PytanieGdyWidacBelke == Widac.stan = "pytanie" => gdzie = "belka"
 
-PekajacaMaZdanie == Policzone /\ mnoznik = belka /\ belka \notin Niosace => MowiZePeka
+WRuchuCala == gest => ~MowiZePeka
 
-NowaBelkaCala == niosla = "nikt" => pokaz = NIC /\ pekniecie = NIC
+PekajacaMaZdanie == Policzone /\ zapis.wynik = belka /\ belka \notin Niosace => Widac.stan \in {"pytanie", "film", "bezFilmu"}
 
-NieZapewniaZaWczesnie == ~gest /\ MowiZeNiePeknie => belka \in Niosace
+WynikTejBelki == Policzone => Widac.stan # "liczy" /\ Widac.wynik \in {belka, NIC}
+
+FilmTejBelkiSieLiczy == IF liczone = NIC THEN FALSE ELSE liczone.etap = "ruch" /\ liczone.belka = belka
+
+FilmuNieMaNaprawde == Widac.stan = "bezFilmu" => ~FilmTejBelkiSieLiczy
 ====

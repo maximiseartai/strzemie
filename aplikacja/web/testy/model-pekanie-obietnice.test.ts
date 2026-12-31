@@ -113,3 +113,15 @@ it('kod wątku się nie wczytał: belka zostaje bez próby, a następna dostaje 
   wszystkoPrzychodzi();
   expect(ekran()).toMatchObject({ belka: 'krucha', stan: 'pytanie' });
 });
+
+it.fails('„Filmu nie ma” nie stoi, gdy film tej belki właśnie liczy się drugi raz', () => {
+  zacznijOdNowa('slaba');
+  const wrocDoPierwszej = migawka();
+  otworz('mocna');
+  wrocDoPierwszej();
+  obliczeniaSieWykladaja();
+  przychodzi('proba');
+  expect(ekran()).toMatchObject({ belka: 'slaba', stan: 'czekaNaFilm', liczy: { co: 'ruch', belka: 'slaba' } });
+  przychodzi('ruch');
+  expect(ekran()).toMatchObject({ stan: 'film', film: { belka: 'slaba' } });
+});
