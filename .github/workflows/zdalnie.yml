@@ -1,0 +1,157 @@
+name: Zdalnie
+on:
+  push:
+    branches:
+      - zdalnie/**
+permissions:
+  contents: read
+concurrency:
+  group: sprawdz-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  statyczne:
+    name: Typy, lint i budowa
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/biblioteki
+        with:
+          pulpit: true
+      - run: npm run bramka -- typy lint budowa
+        env:
+          DLUG_PODSTAWA: ${{ github.ref == 'refs/heads/main' && github.event.before ||
+            'origin/main' }}
+    timeout-minutes: 10
+    continue-on-error: true
+  modele:
+    name: Modele, część ${{ matrix.czesc }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        czesc:
+          - 1
+          - 2
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/biblioteki
+      - run: npm run bramka -- modele --czesc=${{ matrix.czesc }}
+    timeout-minutes: 10
+    continue-on-error: true
+  testy:
+    name: Testy, część ${{ matrix.czesc }}
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      matrix:
+        czesc:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/biblioteki
+      - run: npm run bramka -- testy --czesc=${{ matrix.czesc }}
+    timeout-minutes: 20
+    continue-on-error: true
+  przegladarka:
+    name: Przeglądarka, część ${{ matrix.czesc }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        czesc:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          - 11
+          - 12
+          - 13
+          - 14
+          - 15
+          - 16
+          - 17
+          - 18
+          - 19
+          - 20
+          - 21
+          - 22
+          - 23
+          - 24
+          - 25
+          - 26
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/biblioteki
+      - uses: ./.github/actions/przegladarka
+      - run: npm run bramka -- e2e --czesc=${{ matrix.czesc }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: slad-${{ matrix.czesc }}
+          path: test-results
+          retention-days: 7
+    timeout-minutes: 20
+    continue-on-error: true
+  pulpit:
+    name: Program na ${{ matrix.system }}
+    runs-on: ${{ matrix.maszyna }}
+    strategy:
+      matrix:
+        include:
+          - system: Windowsie
+            maszyna: windows-latest
+            sprawdzenie: pulpit-windows
+          - system: Linuksie
+            maszyna: ubuntu-latest
+            sprawdzenie: pulpit-linux
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/biblioteki
+        with:
+          pulpit: true
+          electron: true
+      - uses: ./.github/actions/przegladarka
+        with:
+          chromium: false
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        if: runner.os == 'Linux'
+      - run: npm run bramka -- ${{ matrix.sprawdzenie }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: slad-${{ matrix.sprawdzenie }}
+          path: aplikacja/pulpit/test-results
+          retention-days: 7
+    timeout-minutes: 20
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    continue-on-error: true
