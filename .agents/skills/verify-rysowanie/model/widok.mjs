@@ -2,16 +2,18 @@ const KLOPOT = 'KŁOPOT: obietnica złamana';
 
 export const title = 'Rysuję ramę: węzeł, pręt, podpora, siła, liczba';
 
-export const colors = { Pręty: 'blue', Podpory: 'teal', Siła: 'orange', Gotowe: 'purple', Kłopot: 'pink' };
+export const colors = { Pręty: 'blue', Podpory: 'teal', Siła: 'orange', Gotowe: 'purple', Kopia: 'yellow', Kłopot: 'pink' };
 
-const TRZYMANE = { rzecz: 'Trzymasz węzeł', maluje: 'Przeciągasz podporę po węzłach', stawia: 'Celujesz siłą', pret: 'Pręt idzie za kursorem' };
+const TRZYMANE = { rzecz: 'Trzymasz węzeł', maluje: 'Przeciągasz podporę po węzłach', stawia: 'Celujesz siłą', pret: 'Pręt idzie za kursorem', kopia: 'Kopia idzie za kursorem', obraz: 'Kopia idzie za kursorem' };
 
-const WPISYWANE = { wartosc: 'Wpisujesz wartość siły', dlugosc: 'Wpisujesz długość pręta' };
+const WPISYWANE = { wartosc: 'Wpisujesz wartość siły', dlugosc: 'Wpisujesz długość pręta', rozstaw: 'Wpisujesz rozstaw kopii' };
 
-export function state({ szkoda, reka, pole, narzedzie, pioro, dok }) {
+export function state({ szkoda, reka, pole, narzedzie, pioro, dok, kopia }) {
   if (szkoda !== 'nic') return KLOPOT;
   if (pole.co !== 'brak') return WPISYWANE[pole.co];
   if (reka.co !== 'nic') return TRZYMANE[reka.co];
+  if (kopia) return TRZYMANE.kopia;
+  if (dok.powielone) return 'Kopia stoi obok ramy';
   if (narzedzie === 'pret') return pioro ? TRZYMANE.pret : dok.prety ? 'Pręty stoją' : 'Pusta kartka, pióro w ręku';
   if (narzedzie === 'podpora') return dok.stanelo === 'podpora' ? 'Podpory stoją' : 'Pręty stoją';
 
@@ -30,6 +32,9 @@ const GRUPA = {
   'Wpisujesz wartość siły': 'Siła',
   'Rama gotowa': 'Gotowe',
   'Trzymasz węzeł': 'Gotowe',
+  'Kopia idzie za kursorem': 'Kopia',
+  'Wpisujesz rozstaw kopii': 'Kopia',
+  'Kopia stoi obok ramy': 'Kopia',
 };
 
 export const group = (v) => GRUPA[state(v)] ?? 'Kłopot';
@@ -46,7 +51,9 @@ const STRZALKI = {
   'Celujesz siłą': { 'Siła stoi i ma 10 kN': 'puszczasz', 'Podpory stoją': ODWOLUJE, 'Rama gotowa': ODWOLUJE, 'Wpisujesz wartość siły': 'piszesz cyfrę: siła staje i czeka na liczbę' },
   'Siła stoi i ma 10 kN': { 'Wpisujesz wartość siły': 'piszesz cyfrę', 'Celujesz siłą': 'wciskasz na następnym ryglu' },
   'Wpisujesz wartość siły': { 'Rama gotowa': 'Enter', 'Siła stoi i ma 10 kN': 'Esc', 'Celujesz siłą': 'klikasz następny rygiel: liczba zostaje' },
-  'Rama gotowa': { 'Trzymasz węzeł': 'chwytasz węzeł, żeby go poprawić', 'Celujesz siłą': 'wciskasz następną siłę', 'Wpisujesz wartość siły': 'piszesz cyfrę, żeby poprawić liczbę' },
+  'Rama gotowa': { 'Kopia idzie za kursorem': 'Ctrl D', 'Trzymasz węzeł': 'chwytasz węzeł, żeby go poprawić', 'Celujesz siłą': 'wciskasz następną siłę', 'Wpisujesz wartość siły': 'piszesz cyfrę, żeby poprawić liczbę' },
+  'Kopia idzie za kursorem': { 'Kopia stoi obok ramy': 'klikasz albo Enter', 'Wpisujesz rozstaw kopii': 'piszesz cyfrę', 'Rama gotowa': 'Esc, Cofnij albo inne okno: kopii nie ma' },
+  'Wpisujesz rozstaw kopii': { 'Kopia stoi obok ramy': 'Enter albo klik', 'Kopia idzie za kursorem': 'Esc' },
   'Trzymasz węzeł': { 'Rama gotowa': 'puszczasz, a Esc odkłada na miejsce' },
 };
 

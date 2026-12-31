@@ -1,11 +1,11 @@
 ---
 name: verify-rysowanie
-description: "Sprawdza każdą kolejność zdarzeń przy rysowaniu ramy, ściany, stropu i belki: wciśnięcie, ruch, puszczenie w innym oknie, Esc, Delete, klawisz narzędzia i liczbę w trakcie gestu, zmianę zakładki i dokumentu, zmianę od agenta. Sięgnij po to, gdy zmieniasz cokolwiek w src/gest/, gesty.ts, klawisze.ts, wpisy.ts, Uchwyt.tsx, useGesty.ts, PoleWartosci.tsx albo trwaGest w agent/okno.ts, gdy `npm run modele` mówi o rysowaniu, albo gdy ktoś zgłasza rzecz przyklejoną do kursora, coś, czego nie narysował, lub zgubioną liczbę."
+description: "Sprawdza każdą kolejność zdarzeń przy rysowaniu ramy, ściany, stropu i belki: wciśnięcie, ruch, puszczenie w innym oknie, Esc, Delete, klawisz narzędzia i liczbę w trakcie gestu, zmianę zakładki i dokumentu, zmianę od agenta. Sięgnij po to, gdy zmieniasz cokolwiek w src/gest/, gesty.ts, klawisze.ts, wpisy.ts, kopia.ts, Uchwyt.tsx, useGesty.ts, PoleWartosci.tsx albo trwaGest w agent/okno.ts, gdy `npm run modele` mówi o rysowaniu, albo gdy ktoś zgłasza rzecz przyklejoną do kursora, kopię, która zniknęła albo stanęła dwa razy, coś, czego nie narysował, lub zgubioną liczbę."
 ---
 
 # Czy rysunek robi tylko to, co robi ręka
 
-Gest to kilka zdarzeń, a między nimi może przyjść każde inne. W całym programie w ręku jest najwyżej jedna rzecz i trzyma ją jedna maszyna, `src/gest/w-reku.ts`. Tu komputer przechodzi wszystkie kolejności: jedna rzecz w ręku, jedno pole z liczbą, jedna zmiana od agenta.
+Gest to kilka zdarzeń, a między nimi może przyjść każde inne. W całym programie w ręku jest najwyżej jedna rzecz i trzyma ją jedna maszyna, `src/gest/w-reku.ts`. Kopię niesie się bez wciśniętego przycisku i ta sama maszyna wie, kiedy ją odłożyć. Tu komputer przechodzi wszystkie kolejności: jedna rzecz w ręku, jedna kopia, jedno pole z liczbą, jedna zmiana od agenta.
 
 ## Obietnice
 
@@ -21,6 +21,8 @@ Gest to kilka zdarzeń, a między nimi może przyjść każde inne. W całym pro
 | `KazdyDokumentMaSwojaTresc` | W otwartym dokumencie jest jego treść. | Jedna belka nadpisuje drugą. |
 | `EscZawszeWyprowadza` | Każde Esc coś zdejmuje. | Z narzędzia nie da się wyjść. |
 | `UsuniecieToJedenKrok` | Delete na ciągniętej rzeczy usuwa ją jednym krokiem cofania, z miejsca sprzed ruchu. | Po Cofnij rzecz wraca nie tam, gdzie stała. |
+| `KopiaStajeRaz` | Kopia wzięta do ręki staje na rysunku raz, także po dwukliku i po liczbie zatwierdzonej kliknięciem. | Dwie ramy leżą jedna na drugiej i każda niesie połowę siły. |
+| `KopiaCzekaWRece` | Kopia zostaje w ręku, gdy przesuwasz albo przybliżasz obraz, Esc zamyka pole z rozstawem, system przerywa gest albo agent coś zmienia. | Na dużej ramie kopii nie da się donieść na drugi koniec. |
 
 ## Uruchomienie
 
@@ -41,12 +43,13 @@ Wynik modelu czytaj przez umiejętność `/statechart` z plikami `model/Rysowani
 
 | Kod | Na czym opiera się model |
 | --- | --- |
-| `gest/w-reku.ts` | Jedna rzecz w ręku. Koniec to `pusc` albo `odwolaj`, a po każdym krok cofania jest zamknięty. Odwołują: Esc, `pointercancel`, wyjście z okna, rysunek zdjęty z ekranu, inny dokument albo element. Utrata wskaźnika bez wciśniętego przycisku to puszczenie, którego zdarzenie zginęło, więc rzecz zostaje tam, dokąd dojechała. Każdy inny klawisz najpierw puszcza rzecz, a rysunek może poprosić o coś innego przez `klawisz`. |
+| `gest/w-reku.ts` | Jedna rzecz w ręku. Koniec to `pusc` albo `odwolaj`, a po każdym krok cofania jest zamknięty. Odwołują: Esc, `pointercancel`, wyjście z okna, rysunek zdjęty z ekranu, inny dokument albo element. Utrata wskaźnika bez wciśniętego przycisku to puszczenie, którego zdarzenie zginęło, więc rzecz zostaje tam, dokąd dojechała. Każdy inny klawisz najpierw puszcza rzecz, a rysunek może poprosić o coś innego przez `klawisz`. Rzecz niesioną bez przycisku bierze `podnies`, a kończy `postawNiesiona` albo `odlozNiesiona`. Odkładają ją: Esc, Cofnij, Delete, klawisz, który jej nie prowadzi, wyjście z okna, inny dokument i chwyt na innym elemencie. Ruch obrazu, drugi palec i `pointercancel` jej nie ruszają. |
 | `gest/rysunek.ts` | Wciśnięcie najpierw zatwierdza otwarte pole. Gdy liczba postawiła pręt, klik jest zużyty i gest się nie zaczyna. |
 | `gest/bez-ruchu.ts` | Suwak i stuknięcie zgłaszają się tej samej maszynie, więc agent na nie czeka. |
 | `gest/obraz.ts` | Obracany albo przesuwany obraz to też rzecz w ręku. Puszczony klawiszem nie jest kliknięciem w tło. |
 | `uklad/gesty.ts`, `powierzchnia/gesty.ts` | Rzecz pamięta narzędzie, pióro i zaznaczenie z chwili chwytu i oddaje je przy odwołaniu. Cyfra przy pręcie albo obrysie kończy gest i zostawia pióro. Delete na ciągniętej rzeczy odwołuje i usuwa. |
 | `teczka/gesty.ts`, `schemat/useGesty.ts`, `uklad/Uchwyt.tsx` | To samo dla stropu, belki i uchwytu. Belka i uchwyt liczą ruch od treści z chwili chwytu, więc nikt inny nie może jej wtedy zmienić. |
+| `uklad/kopia.ts`, `uklad/schowek.ts` | Kopia pamięta wycięty kawałek, a nie pręty dokumentu, więc agent może w tym czasie zmieniać konstrukcję. Klik, Enter i liczba stawiają ją przez `postawKopie`: jedna zmiana i jeden krok cofania. Kopia w miejscu wzoru nic nie stawia i zostaje w ręku. |
 | `uklad/klawisze.ts`, `powierzchnia/klawisze.ts`, `teczka/klawisze.ts` | Dostają klawisz dopiero wtedy, gdy nic nie jest w ręku. Esc zdejmuje kolejno pręt, zaznaczenie i narzędzie. |
 | `uklad/wpisy.ts`, `powierzchnia/wpisy.ts`, `uklad/Plotno.tsx`, `powierzchnia/Plotno.tsx` | Enter, wciśnięcie na rysunku i utrata fokusu zatwierdzają liczbę, Esc ją odwołuje. Długość idzie w stronę kursora. Otwarte pole zgłasza się przez `otwartePole`. |
 | `schemat/PoleWartosci.tsx`, `dane/edycja.ts`, `dane/index.tsx` | Pole zmienia belkę od pierwszej cyfry, a Esc oddaje treść sprzed wpisywania. |
@@ -64,14 +67,15 @@ Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, użyj `/main
 - Pada test „po każdym kroku program jest tam, gdzie model”: komunikat podaje drogę i pole. Zapytaj tabelę obietnic, kto ma rację. Gdy program robi to, co miał, popraw `Rysowanie.tla`, puść `node .agents/skills/verify-rysowanie/model/drogi.ts` i test jeszcze raz.
 - Pada „drogi pochodzą z tego modelu”: zmienił się `Rysowanie.tla`, a `drogi.json` nie. Puść `drogi.ts`.
 
-`szkoda` w modelu mówi, co się stało: `samo`, `slad`, `mimoEsc`, `inneNarzedzie`, `drugiPret`, `liczba`, `agent`, `cudzaTresc`, `escBezSkutku`, `dwaKroki`.
+`szkoda` w modelu mówi, co się stało: `samo`, `slad`, `mimoEsc`, `inneNarzedzie`, `drugiPret`, `liczba`, `agent`, `cudzaTresc`, `escBezSkutku`, `dwaKroki`, `drugaKopia`, `kopiaZnikla`.
 
 Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem kod.
 
 ## Czego model nie obejmuje
 
 - Miejsc na rysunku. Model wie, że pręt stanął, a nie gdzie. Przyciągania pilnują testy `uklad-*.test.ts`.
-- Drugiego palca i ruchu obrazu. Przejście z jednego palca na dwa odwołuje rzecz z ręki, ale sprawdza to tylko `kamera-reka.test.ts` od strony kamery.
+- Drugiego palca. Przejście z jednego palca na dwa odwołuje rzecz z ręki, ale sprawdza to tylko `kamera-reka.test.ts` od strony kamery. Ruch obrazu jest w modelu tylko przy kopii w ręku.
+- Lustra, obrotu, liczby kopii i sklejania węzłów. Sprawdzają je `powiel.test.ts` i `kopia-w-reku.test.ts`.
 - Kratownicy na ścianie, momentu, ramki zaznaczenia, wymiarów klikanych na rysunku i Enter bez otwartego pola.
 - Poprawiania długości świeżego pręta i Delete poza ramą. Mają osobne testy w `model-rysowanie.test.ts`.
 - Innych rysunków z uchwytami: przemieszczeń, słupa, stopy, klocków, przekroju i wykresów. Korzystają z tej samej maszyny przez `useCiagniecie`, `Chwytany` i `gestyRysunku`, ale nie mają swojego ekranu w teście.

@@ -17,9 +17,10 @@ interface Stan {
   readonly domkniety: boolean;
   readonly wybrane: string;
   readonly reka: { readonly co: string; readonly czym: string; readonly ruszyl: boolean; readonly ciag: boolean };
+  readonly kopia: boolean;
   readonly krok: boolean;
   readonly pole: { readonly co: string; readonly wpisane: boolean };
-  readonly dok: { readonly prety: boolean; readonly stanelo: string; readonly agent: boolean; readonly tresc: number; readonly usunieta: boolean };
+  readonly dok: { readonly prety: boolean; readonly stanelo: string; readonly agent: boolean; readonly tresc: number; readonly usunieta: boolean; readonly powielone: boolean };
 }
 
 interface Krok {
@@ -90,7 +91,7 @@ function czym({ z, na, zdarzenie }: Krok): string {
 
   if (zdarzenie === 'WybieraszNarzedzie') return po.narzedzie;
 
-  if (zdarzenie === 'Wciskasz') return po.reka.co === 'tlo' ? 'tlo' : 'rzecz';
+  if (zdarzenie === 'Wciskasz') return po.reka.co === 'tlo' || po.reka.co === 'obraz' ? po.reka.co : 'rzecz';
 
   if (zdarzenie !== 'Puszczasz' || przed.reka.co !== 'pret' || !przed.rysunek || przed.reka.ruszyl || !przed.pioro) return '';
 
@@ -108,9 +109,9 @@ function gdzieWcisnac(kroki: readonly Krok[], i: number): string {
 const doPliku = process.argv[2];
 
 const klasa = (k: Krok): string => {
-  const [{ ekran, reka, mysz, rysunek, pole, pioro, domkniety, wybrane, narzedzie, dok }, po] = [stan(k.z), stan(k.na)];
-  const coZdejmieEsc = k.zdarzenie === 'WciskaszEsc' && reka.co === 'nic' ? [pioro, domkniety, wybrane !== 'nic', narzedzie !== 'brak'] : [];
-  const zawsze = [...coZdejmieEsc, ekran, k.zdarzenie, k.zdarzenie === 'WybieraszNarzedzie' ? '' : czym(k), reka.co, reka.ruszyl, reka.ciag, mysz && reka.co === 'nic', pole.co, po.pole.co, po.reka.co];
+  const [{ ekran, reka, mysz, rysunek, pole, pioro, domkniety, wybrane, narzedzie, dok, kopia }, po] = [stan(k.z), stan(k.na)];
+  const coZdejmieEsc = k.zdarzenie === 'WciskaszEsc' && reka.co === 'nic' ? [kopia, pioro, domkniety, wybrane !== 'nic', narzedzie !== 'brak'] : [];
+  const zawsze = [...coZdejmieEsc, ekran, k.zdarzenie, k.zdarzenie === 'WybieraszNarzedzie' ? '' : czym(k), reka.co, reka.ruszyl, reka.ciag, mysz && reka.co === 'nic', pole.co, po.pole.co, po.reka.co, kopia, po.kopia];
 
   return [...zawsze, ...(doPliku === undefined ? [] : [czym(k), pioro, wybrane, narzedzie, rysunek, dok.agent, dok.usunieta])].join();
 };
@@ -138,9 +139,9 @@ function droga(ostatni: Krok): Krok[] {
 }
 
 const widac = (id: string): Record<string, Wartosc> => {
-  const { rysunek, narzedzie, pioro, domkniety, wybrane, reka, krok, pole, dok } = stan(id);
+  const { rysunek, narzedzie, pioro, domkniety, wybrane, reka, kopia, krok, pole, dok } = stan(id);
 
-  return { rysunek, narzedzie, pioro, domkniety, wybrane, trzyma: reka.co !== 'nic', krok, pole: pole.co, ...dok };
+  return { rysunek, narzedzie, pioro, domkniety, wybrane, trzyma: reka.co !== 'nic', kopia, krok, pole: pole.co, ...dok };
 };
 
 const roznica = (przed: Record<string, Wartosc>, po: Record<string, Wartosc>): Record<string, Wartosc> => Object.fromEntries(Object.entries(po).filter(([k, v]) => przed[k] !== v));

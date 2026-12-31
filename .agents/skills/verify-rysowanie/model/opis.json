@@ -9,7 +9,9 @@
     "ZmianaAgentaNieZnika": "Zmiana agenta zostaje, choć ktoś akurat trzymał rzecz albo miał otwarte pole.",
     "KazdyDokumentMaSwojaTresc": "W otwartym dokumencie jest jego treść, a nie treść poprzedniego.",
     "EscZawszeWyprowadza": "Każde naciśnięcie Esc coś zdejmuje: trzymaną rzecz, pręt za kursorem, zaznaczenie albo narzędzie, więc z rysowania zawsze da się wyjść.",
-    "UsuniecieToJedenKrok": "Delete na rzeczy, którą ciągniesz, usuwa ją jednym krokiem cofania, z miejsca, w którym stała przed ruchem."
+    "UsuniecieToJedenKrok": "Delete na rzeczy, którą ciągniesz, usuwa ją jednym krokiem cofania, z miejsca, w którym stała przed ruchem.",
+    "KopiaStajeRaz": "Kopia wzięta do ręki staje na rysunku raz, także po dwukliku i po liczbie zatwierdzonej kliknięciem.",
+    "KopiaCzekaWRece": "Kopia zostaje w ręku, gdy przesuwasz albo przybliżasz obraz, zamykasz pole z rozstawem klawiszem Esc, system przerywa gest albo agent coś zmienia."
   },
   "kod": {
     "aplikacja/web/src/gest/w-reku.ts": [
@@ -26,7 +28,13 @@
       "naZgube",
       "naUtrate",
       "chwyc",
-      "naKlawisz"
+      "naKlawisz",
+      "odlozNiesiona",
+      "postawNiesiona",
+      "podnies",
+      "klawiszTrzymanej",
+      "klawiszNiesionej",
+      "naPrzycisku"
     ],
     "aplikacja/web/src/gest/rysunek.ts": [
       "rzecza",
@@ -50,7 +58,11 @@
       "pociagniety",
       "klikniety",
       "pomaluj",
-      "przyloz"
+      "przyloz",
+      "podlaczEkran",
+      "prowadzKopie",
+      "kopiaWReku",
+      "najedz"
     ],
     "aplikacja/web/src/uklad/klawisze.ts": [
       "wybierzNarzedzie",
@@ -129,6 +141,18 @@
     "aplikacja/web/src/gest/bez-ruchu.ts": [
       "suwak",
       "stukniecie"
+    ],
+    "aplikacja/web/src/uklad/kopia.ts": [
+      "niesiona",
+      "wezDoReki",
+      "powielZaznaczone",
+      "kopiaStoi",
+      "jakStanie",
+      "postawKopie",
+      "otworzRozstaw"
+    ],
+    "aplikacja/web/src/uklad/schowek.ts": [
+      "wklej"
     ]
   },
   "mutacje": [
@@ -156,8 +180,8 @@
       "nazwa": "rysunek znika, a rzecz zostaje w ręku",
       "gdzie": "gest/w-reku.ts trzymaCos: isConnected, naUtrate",
       "zamien": [
-        "  /\\ Trzyma\n  /\\ rysunek' = FALSE\n  /\\ Zostaje(Odwolane(Stan))",
-        "  /\\ Trzyma\n  /\\ rysunek' = FALSE\n  /\\ Zostaje([Stan EXCEPT !.reka = NIC_W_REKU])"
+        "  /\\ rysunek' = FALSE\n  /\\ Zostaje(Odlozona(Odwolane(Stan)))",
+        "  /\\ rysunek' = FALSE\n  /\\ Zostaje(Odlozona([Stan EXCEPT !.reka = NIC_W_REKU]))"
       ],
       "lamie": "PuszczoneKonczyKrok",
       "konfiguracja": "Rysowanie-szeroko.cfg"
@@ -260,6 +284,36 @@
         "UsuwanieOdwoluje == FALSE"
       ],
       "lamie": "UsuniecieToJedenKrok",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "kopia zostaje w ręku po postawieniu",
+      "gdzie": "uklad/kopia.ts postawKopie: postawNiesiona",
+      "zamien": [
+        "KopiaZostajePoPostawieniu == FALSE",
+        "KopiaZostajePoPostawieniu == TRUE"
+      ],
+      "lamie": "KopiaStajeRaz",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "przesuwany obraz zabiera kopię z ręki",
+      "gdzie": "gest/w-reku.ts chwyc: niesiona zostaje przy tym samym elemencie, uklad/gesty.ts kopiaWReku: odwolaj",
+      "zamien": [
+        "ObrazNieRuszaKopii == TRUE",
+        "ObrazNieRuszaKopii == FALSE"
+      ],
+      "lamie": "KopiaCzekaWRece",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "Esc nie odkłada kopii",
+      "gdzie": "gest/w-reku.ts klawiszNiesionej: Escape odkłada",
+      "zamien": [
+        "[] ~Trzyma /\\ kopia -> Odlozona(Stan)",
+        "[] ~Trzyma /\\ kopia -> Stan"
+      ],
+      "lamie": "EscZawszeWyprowadza",
       "konfiguracja": "Rysowanie-szeroko.cfg"
     }
   ],

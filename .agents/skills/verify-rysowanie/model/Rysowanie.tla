@@ -3,9 +3,9 @@ EXTENDS Naturals
 
 CONSTANTS EKRANY, NARZEDZIA, ZDARZENIA
 
-VARIABLES ekran, rysunek, mysz, narzedzie, pioro, domkniety, wybrane, reka, krok, przed, pole, dok, otwarty, szkoda
+VARIABLES ekran, rysunek, mysz, narzedzie, pioro, domkniety, wybrane, reka, kopia, krok, przed, pole, dok, otwarty, szkoda
 
-vars == <<ekran, rysunek, mysz, narzedzie, pioro, domkniety, wybrane, reka, krok, przed, pole, dok, otwarty, szkoda>>
+vars == <<ekran, rysunek, mysz, narzedzie, pioro, domkniety, wybrane, reka, kopia, krok, przed, pole, dok, otwarty, szkoda>>
 
 Zdarza(co) == co \in ZDARZENIA
 
@@ -13,11 +13,11 @@ ZNarzedziami == ekran \in {"rama", "sciana"}
 LiczyOdChwytu == ekran \in {"belka", "uchwyt"}
 PoleZmieniaOdRazu == ekran \in {"belka", "panel"}
 
-BEZ_DOKUMENTU == [prety |-> FALSE, stanelo |-> "nic", agent |-> FALSE, tresc |-> 0, usunieta |-> FALSE]
+BEZ_DOKUMENTU == [prety |-> FALSE, stanelo |-> "nic", agent |-> FALSE, tresc |-> 0, usunieta |-> FALSE, powielone |-> FALSE]
 NIC_W_REKU == [co |-> "nic", czym |-> "brak", ruszyl |-> FALSE, ciag |-> FALSE, wybrane |-> "nic", dok |-> BEZ_DOKUMENTU, odwolana |-> FALSE, zLiczba |-> FALSE]
 BEZ_POLA == [co |-> "brak", wpisane |-> FALSE, wGescie |-> FALSE]
 
-Stan == [narzedzie |-> narzedzie, pioro |-> pioro, domkniety |-> domkniety, wybrane |-> wybrane, reka |-> reka, krok |-> krok, przed |-> przed, pole |-> pole, dok |-> dok, szkoda |-> "nic"]
+Stan == [narzedzie |-> narzedzie, pioro |-> pioro, domkniety |-> domkniety, wybrane |-> wybrane, reka |-> reka, kopia |-> kopia, krok |-> krok, przed |-> przed, pole |-> pole, dok |-> dok, szkoda |-> "nic"]
 
 Zostaje(s) ==
   /\ narzedzie' = s.narzedzie
@@ -25,6 +25,7 @@ Zostaje(s) ==
   /\ domkniety' = s.domkniety
   /\ wybrane' = s.wybrane
   /\ reka' = s.reka
+  /\ kopia' = s.kopia
   /\ krok' = s.krok
   /\ przed' = s.przed
   /\ pole' = s.pole
@@ -48,6 +49,8 @@ EscOdwoluje == TRUE
 CyfraOddajePioro == TRUE
 KlikPoLiczbieJestZuzyty == TRUE
 UsuwanieOdwoluje == TRUE
+KopiaZostajePoPostawieniu == FALSE
+ObrazNieRuszaKopii == TRUE
 KlawiszPuszcza == TRUE
 NarzedzieGestu(s) == s.reka.czym
 
@@ -61,8 +64,15 @@ CoChwyta(cel, czym) ==
     [] ekran = "rama" /\ czym \in {"podpora", "przegub"} -> "maluje"
     [] OTHER -> "stawia"
 
+Odlozona(s) == [s EXCEPT !.kopia = FALSE, !.pole = IF @.co = "rozstaw" THEN BEZ_POLA ELSE @]
+
+Postawiona(s) ==
+  Szkodzi([ZmienRaz(s, [s.dok EXCEPT !.powielone = TRUE]) EXCEPT !.kopia = KopiaZostajePoPostawieniu, !.wybrane = "prety"], s.dok.powielone, "drugaKopia")
+
 Odwolane(s) ==
   IF s.reka.co = "nic" THEN s
+  ELSE IF s.reka.co = "obraz" THEN PusteRece(IF ObrazNieRuszaKopii THEN s ELSE Odlozona(s))
+  ELSE IF s.reka.co = "kopia" THEN PusteRece(IF ObrazNieRuszaKopii THEN s ELSE Odlozona(s))
   ELSE LET p == [PrzerwijKrok(s) EXCEPT !.wybrane = s.reka.wybrane, !.pioro = IF s.reka.co = "pret" THEN s.reka.ciag ELSE @]
        IN PusteRece(Szkodzi(p, p.dok # s.reka.dok, "slad"))
 
@@ -93,16 +103,19 @@ Puszczone(s, cel, klik) ==
     [] s.reka.co = "rzecz" -> PusteRece(IF ~s.reka.ruszyl /\ ZNarzedziami THEN [s EXCEPT !.wybrane = "wezel"] ELSE s)
     [] s.reka.co = "tlo" -> PusteRece(IF klik THEN [s EXCEPT !.wybrane = "nic"] ELSE s)
     [] s.reka.co = "maluje" -> PusteRece(s)
+    [] s.reka.co = "obraz" -> PusteRece(IF ObrazNieRuszaKopii THEN s ELSE Odlozona(s))
+    [] s.reka.co = "kopia" -> PusteRece(Postawiona(s))
     [] s.reka.co = "stawia" -> PusteRece(PuszczoneObciazenie(s))
     [] s.reka.co = "pret" -> PusteRece(PuszczonyPret(s, cel))
 
-PoInnymKlawiszu(s) == IF KlawiszPuszcza THEN Puszczone(s, "puste", FALSE) ELSE s
+PoInnymKlawiszu(s) == IF KlawiszPuszcza THEN Odlozona(Puszczone(s, "puste", FALSE)) ELSE s
 
 PoLiczbie(s) ==
   LET p == [s EXCEPT !.pole = BEZ_POLA]
   IN CASE s.pole.co = "brak" -> s
        [] s.pole.co = "wartosc" /\ ~ZNarzedziami -> ZakonczKrok(p)
        [] s.pole.co = "wartosc" /\ ZNarzedziami -> ZmienRaz(p, [s.dok EXCEPT !.stanelo = "liczba"])
+       [] s.pole.co = "rozstaw" -> Postawiona(p)
        [] s.pole.co = "dlugosc" /\ ~s.pioro -> Szkodzi(p, TRUE, "liczba")
        [] s.pole.co = "dlugosc" /\ s.pioro -> Szkodzi([Pret(p) EXCEPT !.pioro = (ekran = "rama"), !.narzedzie = IF ekran = "sciana" THEN "brak" ELSE @], s.pole.wGescie, "drugiPret")
 
@@ -115,10 +128,11 @@ Init ==
   /\ domkniety = FALSE
   /\ wybrane = "nic"
   /\ reka = NIC_W_REKU
+  /\ kopia = FALSE
   /\ krok = FALSE
   /\ przed = BEZ_DOKUMENTU
   /\ pole = BEZ_POLA
-  /\ dok = [prety |-> ~ZNarzedziami, stanelo |-> "nic", agent |-> FALSE, tresc |-> 1, usunieta |-> FALSE]
+  /\ dok = [prety |-> ~ZNarzedziami, stanelo |-> "nic", agent |-> FALSE, tresc |-> 1, usunieta |-> FALSE, powielone |-> FALSE]
   /\ otwarty = 1
   /\ szkoda = "nic"
 
@@ -136,19 +150,21 @@ Wciskasz(cel) ==
   /\ rysunek
   /\ ~mysz
   /\ mysz' = TRUE
-  /\ cel = "tlo" => ZNarzedziami
+  /\ cel = "tlo" => ZNarzedziami /\ ~kopia
+  /\ cel = "obraz" => kopia /\ ~OtwartePole
   /\ OtwartePole => ZNarzedziami
   /\ LET p == PoLiczbie(Stan)
          liczbaPostawilaPret == pole.co = "dlugosc" /\ Wpisana
-         co == CoChwyta(cel, p.narzedzie)
+         liczbaPostawila == liczbaPostawilaPret \/ (pole.co = "rozstaw" /\ Wpisana)
+         co == CASE cel = "obraz" -> "obraz" [] cel # "obraz" /\ p.kopia -> "kopia" [] OTHER -> CoChwyta(cel, p.narzedzie)
          wzieta == [ZakonczKrok(p) EXCEPT !.reka = [co |-> co, czym |-> p.narzedzie, ruszyl |-> FALSE, ciag |-> p.pioro, wybrane |-> p.wybrane, dok |-> p.dok, odwolana |-> FALSE, zLiczba |-> liczbaPostawilaPret]]
-     IN IF liczbaPostawilaPret /\ KlikPoLiczbieJestZuzyty
+     IN IF liczbaPostawila /\ KlikPoLiczbieJestZuzyty /\ cel # "obraz"
         THEN /\ cel = "rzecz"
              /\ Zostaje(p)
         ELSE /\ co \in {"rzecz", "maluje", "stawia"} => p.dok.prety
              /\ co = "rzecz" => ~p.dok.usunieta
-             /\ p.narzedzie # "brak" => cel = "rzecz"
-             /\ Zostaje(IF co = "maluje" THEN Pomalowane(wzieta) ELSE wzieta)
+             /\ p.narzedzie # "brak" => cel \in {"rzecz", "obraz"}
+             /\ Zostaje(Szkodzi(IF co = "maluje" THEN Pomalowane(wzieta) ELSE wzieta, cel = "obraz" /\ ~wzieta.kopia, "kopiaZnikla"))
   /\ UNCHANGED <<ekran, rysunek, otwarty>>
 
 Ruszasz ==
@@ -168,13 +184,16 @@ Puszczasz(cel) ==
   /\ mysz' = FALSE
   /\ cel # "puste" => rysunek /\ reka.co = "pret" /\ ~reka.ruszyl /\ pioro
   /\ cel = "stojace" => ekran = "rama" /\ dok.prety
-  /\ Zostaje(IF rysunek THEN Puszczone(Stan, cel, TRUE) ELSE Stan)
+  /\ LET p == IF rysunek THEN Puszczone(Stan, cel, TRUE) ELSE Stan
+     IN Zostaje(Szkodzi(p, reka.co = "obraz" /\ kopia /\ ~p.kopia, "kopiaZnikla"))
   /\ UNCHANGED <<ekran, rysunek, otwarty>>
 
 WychodziszZOkna ==
   /\ Zdarza("inneOkno")
-  /\ Trzyma
-  /\ Zostaje(Odwolane(Stan))
+  /\ Trzyma \/ kopia \/ Wpisana
+  /\ LET poleCzekaNaPowrot == ekran = "panel" /\ Wpisana
+         p == IF poleCzekaNaPowrot THEN [ZakonczKrok(Stan) EXCEPT !.pole.wpisane = FALSE] ELSE PoLiczbie(Stan)
+     IN Zostaje(Odlozona(Odwolane(p)))
   /\ UNCHANGED <<ekran, rysunek, mysz, otwarty>>
 
 PuszczenieGinie ==
@@ -189,20 +208,22 @@ SystemPrzerywaGest ==
   /\ Trzyma
   /\ rysunek
   /\ mysz' = FALSE
-  /\ Zostaje(Odwolane(Stan))
+  /\ LET p == Odwolane(Stan)
+     IN Zostaje(Szkodzi(p, kopia /\ ~p.kopia, "kopiaZnikla"))
   /\ UNCHANGED <<ekran, rysunek, otwarty>>
 
-Poziom(s) == (IF s.pioro THEN 1 ELSE 0) + (IF s.narzedzie = "pret" /\ s.domkniety THEN 1 ELSE 0) + (IF s.wybrane # "nic" THEN 1 ELSE 0) + (IF s.narzedzie # "brak" THEN 1 ELSE 0) + (IF s.reka.co # "nic" THEN 1 ELSE 0)
+Poziom(s) == (IF s.pioro THEN 1 ELSE 0) + (IF s.narzedzie = "pret" /\ s.domkniety THEN 1 ELSE 0) + (IF s.wybrane # "nic" THEN 1 ELSE 0) + (IF s.narzedzie # "brak" THEN 1 ELSE 0) + (IF s.reka.co # "nic" THEN 1 ELSE 0) + (IF s.kopia THEN 1 ELSE 0)
 
 WciskaszEsc ==
   /\ ~OtwartePole
   /\ Zdarza("esc")
   /\ ekran # "panel"
   /\ LET s == [Stan EXCEPT !.reka.odwolana = Trzyma]
-         p == CASE Trzyma /\ EscOdwoluje -> Odwolane(Stan)
-                [] ~(Trzyma /\ EscOdwoluje) /\ pioro -> [s EXCEPT !.pioro = FALSE]
-                [] ~(Trzyma /\ EscOdwoluje) /\ ~pioro /\ narzedzie = "pret" /\ domkniety -> [s EXCEPT !.domkniety = FALSE]
-                [] ~(Trzyma /\ EscOdwoluje) /\ ~pioro /\ ~(narzedzie = "pret" /\ domkniety) /\ wybrane # "nic" -> [s EXCEPT !.wybrane = "nic"]
+         p == CASE Trzyma /\ EscOdwoluje -> Odlozona(Odwolane(Stan))
+                [] ~Trzyma /\ kopia -> Odlozona(Stan)
+                [] ~(Trzyma /\ EscOdwoluje) /\ ~kopia /\ pioro -> [s EXCEPT !.pioro = FALSE]
+                [] ~(Trzyma /\ EscOdwoluje) /\ ~kopia /\ ~pioro /\ narzedzie = "pret" /\ domkniety -> [s EXCEPT !.domkniety = FALSE]
+                [] ~(Trzyma /\ EscOdwoluje) /\ ~kopia /\ ~pioro /\ ~(narzedzie = "pret" /\ domkniety) /\ wybrane # "nic" -> [s EXCEPT !.wybrane = "nic"]
                 [] OTHER -> [s EXCEPT !.narzedzie = "brak"]
      IN Zostaje(Szkodzi(p, Poziom(Stan) > 0 /\ Poziom(p) >= Poziom(Stan), "escBezSkutku"))
   /\ UNCHANGED <<ekran, rysunek, mysz, otwarty>>
@@ -213,6 +234,28 @@ UsuwaszTrzymana ==
   /\ reka.co = "rzecz"
   /\ LET p == IF UsuwanieOdwoluje THEN Odwolane(Stan) ELSE Puszczone(Stan, "puste", FALSE)
      IN Zostaje([ZmienRaz(Szkodzi(p, reka.ruszyl /\ ~UsuwanieOdwoluje, "dwaKroki"), [p.dok EXCEPT !.usunieta = TRUE]) EXCEPT !.wybrane = "nic"])
+  /\ UNCHANGED <<ekran, rysunek, mysz, otwarty>>
+
+BierzeszKopie ==
+  /\ Zdarza("kopia")
+  /\ ekran = "rama"
+  /\ rysunek
+  /\ ~OtwartePole
+  /\ mysz => Zdarza("klawiszWGescie")
+  /\ ~dok.powielone
+  /\ ~kopia
+  /\ LET p == PoInnymKlawiszu(Stan)
+     IN /\ p.dok.prety
+        /\ p.wybrane \in {"nic", "prety"}
+        /\ Zostaje([p EXCEPT !.kopia = TRUE, !.narzedzie = "brak", !.pioro = FALSE, !.wybrane = "prety"])
+  /\ UNCHANGED <<ekran, rysunek, mysz, otwarty>>
+
+OdkladaszKopie ==
+  /\ Zdarza("cofanie")
+  /\ kopia
+  /\ ~Trzyma
+  /\ ~OtwartePole
+  /\ Zostaje(Odlozona(Stan))
   /\ UNCHANGED <<ekran, rysunek, mysz, otwarty>>
 
 OtwieraszPole ==
@@ -233,23 +276,26 @@ WpisujeszLiczbe ==
      ELSE /\ ZNarzedziami
           /\ ~OtwartePole
           /\ LET ciagniePret == reka.co = "pret" /\ pioro
-                 p == CASE ciagniePret /\ CyfraOddajePioro -> PusteRece(Stan)
+                 niesie == kopia /\ ~Trzyma
+                 p == CASE niesie -> Stan
+                        [] ciagniePret /\ CyfraOddajePioro -> PusteRece(Stan)
                         [] ciagniePret /\ ~CyfraOddajePioro -> Stan
                         [] OTHER -> PoInnymKlawiszu(Stan)
                  widacDokad == ekran = "sciana" \/ (narzedzie = "pret" /\ pioro)
-             IN /\ p.wybrane = "obciazenie" \/ (p.pioro /\ widacDokad)
-                /\ Zostaje([p EXCEPT !.pole = [co |-> IF p.wybrane = "obciazenie" THEN "wartosc" ELSE "dlugosc", wpisane |-> TRUE, wGescie |-> p.reka.co = "pret"]])
+             IN /\ niesie \/ p.wybrane = "obciazenie" \/ (p.pioro /\ widacDokad)
+                /\ Zostaje([p EXCEPT !.pole = [co |-> CASE niesie -> "rozstaw" [] ~niesie /\ p.wybrane = "obciazenie" -> "wartosc" [] OTHER -> "dlugosc", wpisane |-> TRUE, wGescie |-> p.reka.co = "pret"]])
   /\ UNCHANGED <<ekran, rysunek, mysz, otwarty>>
 
 WciskaszEnter ==
-  /\ Wpisana
-  /\ Zostaje(PoLiczbie(Stan))
+  /\ Wpisana \/ (kopia /\ ~Trzyma /\ ~OtwartePole)
+  /\ Zostaje(IF Wpisana THEN PoLiczbie(Stan) ELSE Postawiona(Stan))
   /\ UNCHANGED <<ekran, rysunek, mysz, otwarty>>
 
 EscWPolu ==
   /\ OtwartePole
   /\ Zdarza("esc")
-  /\ Zostaje([PrzerwijKrok(Stan) EXCEPT !.pole = BEZ_POLA])
+  /\ LET p == [PrzerwijKrok(Stan) EXCEPT !.pole = BEZ_POLA]
+     IN Zostaje(Szkodzi(p, kopia /\ ~p.kopia, "kopiaZnikla"))
   /\ UNCHANGED <<ekran, rysunek, mysz, otwarty>>
 
 ZmieniaszZakladke ==
@@ -264,9 +310,9 @@ ZmieniaszZakladke ==
 RysunekZnika ==
   /\ Zdarza("zakladka")
   /\ rysunek
-  /\ Trzyma
+  /\ Trzyma \/ (kopia /\ ~OtwartePole)
   /\ rysunek' = FALSE
-  /\ Zostaje(Odwolane(Stan))
+  /\ Zostaje(Odlozona(Odwolane(Stan)))
   /\ UNCHANGED <<ekran, mysz, otwarty>>
 
 WracaszNaRysunek ==
@@ -283,13 +329,13 @@ CofaszWTrakcieGestu ==
   /\ Zostaje([PoInnymKlawiszu(Stan) EXCEPT !.dok = przed])
   /\ UNCHANGED <<ekran, rysunek, mysz, otwarty>>
 
-InnyDokument == [prety |-> TRUE, stanelo |-> "nic", agent |-> FALSE, tresc |-> 2, usunieta |-> FALSE]
+InnyDokument == [prety |-> TRUE, stanelo |-> "nic", agent |-> FALSE, tresc |-> 2, usunieta |-> FALSE, powielone |-> FALSE]
 
-Otwarty(s) == [s EXCEPT !.dok = InnyDokument, !.narzedzie = "brak", !.pioro = FALSE, !.domkniety = FALSE, !.wybrane = "nic"]
+Otwarty(s) == [Odlozona(s) EXCEPT !.dok = InnyDokument, !.narzedzie = "brak", !.pioro = FALSE, !.domkniety = FALSE, !.wybrane = "nic"]
 
 InnyDokumentWGescie ==
   /\ Zdarza("innyDokument")
-  /\ Trzyma
+  /\ Trzyma \/ (kopia /\ ~OtwartePole)
   /\ otwarty = 1
   /\ ~dok.agent
   /\ otwarty' = 2
@@ -304,7 +350,8 @@ AgentZmienia ==
   /\ AgentMoze
   /\ ~dok.agent
   /\ otwarty = 1
-  /\ Zostaje([Stan EXCEPT !.dok.agent = TRUE])
+  /\ LET p == [Stan EXCEPT !.dok.agent = TRUE]
+     IN Zostaje(Szkodzi(p, kopia /\ ~p.kopia, "kopiaZnikla"))
   /\ UNCHANGED <<ekran, rysunek, mysz, otwarty>>
 
 AgentOtwieraInny ==
@@ -323,7 +370,9 @@ Next ==
   \/ \E cel \in {"puste", "stojace", "toSamo"} : Puszczasz(cel)
   \/ WpisujeszLiczbe
   \/ WciskaszEnter
-  \/ \E cel \in {"rzecz", "tlo"} : Wciskasz(cel)
+  \/ \E cel \in {"rzecz", "tlo", "obraz"} : Wciskasz(cel)
+  \/ BierzeszKopie
+  \/ OdkladaszKopie
   \/ WciskaszEsc
   \/ EscWPolu
   \/ OtwieraszPole
@@ -345,6 +394,8 @@ RamaPoKolei ==
   /\ reka.co # "tlo"
   /\ ~domkniety
   /\ ~dok.usunieta
+  /\ dok.powielone => szkoda = "nic"
+  /\ kopia => dok.stanelo = "liczba"
   /\ CASE narzedzie = "pret" -> dok.stanelo = "nic"
        [] narzedzie = "podpora" -> dok.prety /\ dok.stanelo \in {"nic", "podpora"}
        [] narzedzie = "sila" -> dok.stanelo # "nic" /\ (wybrane = "nic" => dok.stanelo # "sila")
@@ -360,5 +411,7 @@ ZmianaAgentaNieZnika == szkoda # "agent"
 KazdyDokumentMaSwojaTresc == szkoda # "cudzaTresc"
 EscZawszeWyprowadza == szkoda # "escBezSkutku"
 UsuniecieToJedenKrok == szkoda # "dwaKroki"
+KopiaStajeRaz == szkoda # "drugaKopia"
+KopiaCzekaWRece == szkoda # "kopiaZnikla"
 
 ====
