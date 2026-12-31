@@ -12,8 +12,10 @@ function wiersze(...argumenty: readonly string[]): string[] | null {
   return status === 0 ? stdout.split('\0').filter((plik) => plik !== '') : null;
 }
 
-export function zmienionePliki(): ReadonlySet<string> | null {
-  const [sledzone, nowe] = [wiersze('diff', '--name-only', '-z', '--diff-filter=d', 'HEAD'), wiersze('ls-files', '-z', '--others', '--exclude-standard')];
+export const OD_MAIN = ['--merge-base', 'origin/main'] as const;
+
+export function zmienionePliki(...odKiedy: readonly string[]): ReadonlySet<string> | null {
+  const [sledzone, nowe] = [wiersze('diff', '--name-only', '-z', '--diff-filter=d', ...odKiedy), wiersze('ls-files', '-z', '--others', '--exclude-standard')];
 
   if (sledzone === null || nowe === null) return null;
   const zmienione = [...sledzone, ...nowe];
