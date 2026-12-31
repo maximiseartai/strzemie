@@ -35,7 +35,7 @@ jobs:
     name: Szybkość, część ${{ matrix.czesc }}
     needs: sprawdzony
     if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     strategy:
       fail-fast: false
