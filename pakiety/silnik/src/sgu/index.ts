@@ -11,6 +11,7 @@ import { najgorszyUkladStanu } from '../statyka/kombinacje.ts';
 import { opiszMomentPodporowy } from '../statyka/moment-podporowy.ts';
 import { nazwaCzesci, opisUkladu } from '../statyka/opis-ukladu.ts';
 import type { Krok, PolaStanu, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
+import { opiszZastepczyUzytkowy } from '../tarcza/zastepcze.ts';
 import { sprawdzBoki } from './boki.ts';
 import { krzywiznaSrednia, zeta } from './krzywizna.ts';
 import { K_NAPREZEN, naprezeniaUzytkowe } from './naprezenia.ts';
@@ -117,6 +118,11 @@ function krokUkladu(u: Uzytkowanie, stan: StanUzytkowy, i: number, pole: PolaSta
   if (podporowy) opiszMomentPodporowy(podporowy, slad);
   const { mnozniki } = najgorszyUkladStanu(model, przypadki, stan, przypadki.map((p) => znak * p.sily.M[j]!));
   zapiszUklad(model, przypadki, mnozniki, j, stan, slad);
+
+  const pelny = slad.at(-1);
+
+  if (pelny && opiszZastepczyUzytkowy(model, { i, M, pelny }, slad)) return;
+
   if (slad.at(-1)!.wynik >= M + 1e-9 * Math.abs(M)) {
     slad.push({
       symbol: 'M', punkt: '5.3.2.2(3)', jednostka: 'kNm', wynik: M, opis: 'Do rys i naprężeń bierze się ten sam moment co do nośności, tylko z tą kombinacją. Tu decyduje 65% pełnego utwierdzenia.',

@@ -92,10 +92,21 @@ describe('dobór zbrojenia', () => {
   });
 
   it('czego nie umie naprawić, zostawia na liście', () => {
-    const p = swobodna(1.4, [liniowe('g', 'G', 10, 0, 1.4)]);
+    const d = dobierzZbrojenie(belkaNaPodporach([0, 2], 6, [liniowe('g', 'G', 30, 2, 6)]));
+    expect(d.przekroczone.map((s) => s.id)).toContain('odrywanie');
+    expect(d.propozycje.every((q) => q.pozostale.some((s) => s.id === 'odrywanie'))).toBe(true);
+  });
+
+  it('belce krótkiej jak tarcza dokłada siatkę z 9.7, pręty boczne i strzemiona', () => {
+    const p = swobodna(1.4, [liniowe('g', 'G', 10, 0, 1.4)], (q) => {
+      q.zbrojenie.strzemiona = q.zbrojenie.strzemiona.map((s) => ({ ...s, srednica: 6, rozstaw: 200 }));
+    });
+
     const d = dobierzZbrojenie(p);
-    expect(d.przekroczone.map((s) => s.id)).toContain('granicaBelki');
-    expect(d.propozycje.every((q) => q.pozostale.some((s) => s.id === 'granicaBelki'))).toBe(true);
+    sprawdzObietnice(p, d);
+    expect(d.przekroczone.map((s) => s.id)).toEqual(['siatkaPionowa', 'siatkaPozioma']);
+    expect(d.propozycje[0]?.pozostale).toEqual([]);
+    expect(d.propozycje[0]?.projekt.zbrojenie.prety.some((g) => g.polozenie === 'bok')).toBe(true);
   });
 
   it.each([['dwuteowy'], ['skrzynkowy'], ['katowy']] as const)('%s: propozycja mieści się w przekroju', (ksztalt) => {

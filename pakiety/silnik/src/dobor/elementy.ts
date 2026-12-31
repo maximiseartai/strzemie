@@ -93,6 +93,7 @@ export function elementSprawdzenia(p: Podstawa, s: Sprawdzenie): Element {
     case 'skrecanie':
       return analiza.nosnosci.TRdmax[i]! <= analiza.nosnosci.TRd[i]! ? beton('ukośne pasma betonu') : strzemiona();
     case 'podwieszenie':
+    case 'siatkaPionowa':
     case 'stopienStrzemion':
     case 'rozstawStrzemion':
     case 'rozstawRamion':
@@ -107,6 +108,7 @@ export function elementSprawdzenia(p: Podstawa, s: Sprawdzenie): Element {
     case 'sgu-as-min-gora':
       return prety('gora');
     case 'docisk':
+    case 'krzyzulecTarczy':
       return { rodzaj: 'podpora', id: nazwaPodpory ? [nazwaPodpory] : [], opis: `beton nad podporą ${nazwaPodpory ?? ''}`.trim() };
     case 'odrywanie':
       return { rodzaj: 'podpora', id: nazwaPodpory ? [nazwaPodpory] : [], opis: `podpora ${nazwaPodpory ?? ''}`.trim() };

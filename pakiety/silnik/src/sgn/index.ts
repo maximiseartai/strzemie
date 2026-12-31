@@ -28,6 +28,8 @@ import {
 import { momentZeZrodlami } from './moment-kroki.ts';
 import { zeSladu } from './zrodla.ts';
 import { poleZaPrzekrojem, zakotwieniaGrup } from './zakotwienie.ts';
+import { nosnoscSciagu, opiszNosnoscSciagu } from '../tarcza/sciag.ts';
+import { PracaTarcz } from '../tarcza/tarcze.ts';
 import { warunekBeta } from './zakotwienie-podpory.ts';
 import { nosnoscZginania, udzialZakotwienia, zakotwioneWMiejscu, type NosnoscZginania } from './zginanie.ts';
 
@@ -85,6 +87,7 @@ interface Belka {
   /** Strona rozciągana z tego samego układu co siła poprzeczna. */
   strony: ReturnType<typeof przygotujStrony>;
   zginanie: (i: number, strona: Strona, slad?: Krok[]) => NosnoscZginania;
+  tarcze: PracaTarcz | null;
   przypadki: () => readonly Przypadek[];
   /** Te same siły na belce z innymi strzemionami. */
   zModelem: (model: Model) => Belka;
@@ -146,34 +149,46 @@ function przygotuj(model: Model, obwiednia: Obwiednia, przypadki?: readonly Przy
   const cotMax = p.cotTheta ?? p.cotThetaMax;
   const alMax = model.sekcje.map((s, i) => (s.strzemiona ? (0.9 * d[i]! * cotMax) / 2 : d[i]!));
   const policzone = new Map<Sekcja, Partial<Record<Strona, NosnoscZginania>>>();
+  const tarcze = PracaTarcz.belki(model);
 
   return {
-    model, lbd, obwiednia,
+    model, lbd, obwiednia, tarcze,
     skreca: czySkreca(obwiednia),
     sila: silaPrzyPodporach(model, obwiednia, d, warunekBeta(model, obwiednia)),
     TEd: model.x.map((_, i) => Math.max(Math.abs(obwiednia.Tmin[i]!), Math.abs(obwiednia.Tmax[i]!))),
-    wstepne: przesun(model.x, obwiednia, (i) => alMax[model.sekcjaStacji[i]!]!),
+    wstepne: zeSciagami({ tarcze, obwiednia }, przesun(model.x, obwiednia, (i) => alMax[model.sekcjaStacji[i]!]!)),
     przypadki: () => przypadki ?? przypadkiBelki(model),
     strony: przygotujStrony(model, obwiednia, () => przypadki ?? przypadkiBelki(model)),
     zginanie(i, strona, slad) {
       const sekcja = zakotwioneWMiejscu(model, sekcjaW(model, i), lbd, model.x[i]!);
 
-      if (slad) return nosnoscZginania(model, sekcja, strona, slad);
+      const miejsce = { model, tarcze, sekcja, i, strona };
+
+      if (slad) {
+        const przekroju = nosnoscZginania(model, sekcja, strona);
+
+        if (!opiszNosnoscSciagu(miejsce, przekroju, slad)) nosnoscZginania(model, sekcja, strona, slad);
+
+        return nosnoscSciagu(miejsce, przekroju);
+      }
+
       let zapamietane = policzone.get(sekcja);
 
       if (!zapamietane) policzone.set(sekcja, (zapamietane = {}));
 
-      return (zapamietane[strona] ??= nosnoscZginania(model, sekcja, strona));
+      return nosnoscSciagu(miejsce, (zapamietane[strona] ??= nosnoscZginania(model, sekcja, strona)));
     },
     zModelem: (inny) => przygotuj(inny, obwiednia, przypadki),
   };
 }
 
+const zeSciagami = ({ tarcze, obwiednia }: Pick<Belka, 'tarcze' | 'obwiednia'>, przesuniete: Analiza['sgnPrzesunieta']): Analiza['sgnPrzesunieta'] => tarcze?.sciagi(obwiednia, przesuniete) ?? przesuniete;
+
 /** Samo zginanie, razem ze ścinaniem, od którego zależy przesunięcie wykresu momentów. */
 function policzZginanie(belka: Belka): { belka: Belka; scinania: ScinanieStacji[]; przesuniete: Analiza['sgnPrzesunieta']; zginanie: Tablica } {
   const { model, obwiednia } = belka;
   const scinania = Array.from(model.x, (_, i) => scinanieW(belka, i));
-  const przesuniete = przesun(model.x, obwiednia, (i) => scinania[i]!.al);
+  const przesuniete = zeSciagami(belka, przesun(model.x, obwiednia, (i) => scinania[i]!.al));
 
   return { belka, scinania, przesuniete, zginanie: model.x.map((_, i) => wykorzystanieZginania(belka, przesuniete, scinania[i]!, i).wytezenie) };
 }
@@ -291,7 +306,7 @@ function scinaniePoStronie(belka: Belka, i: number, strona: Strona, slad?: Krok[
   return zBetaLepiej ? przyZBeta : przyZwyklej;
 }
 
-function scinanieZSily({ model, sila, TEd, skreca, lbd, wstepne, zginanie }: Belka, i: number, strona: Strona, VEdNaStrzemiona: number, slad?: Krok[]): NosnoscScinania {
+function scinanieZSily({ model, sila, TEd, skreca, lbd, wstepne, zginanie, tarcze }: Belka, i: number, strona: Strona, VEdNaStrzemiona: number, slad?: Krok[]): NosnoscScinania {
   const sekcja = sekcjaW(model, i);
   const d = wysokoscUzyteczna(model, sekcja, strona);
 
@@ -301,6 +316,7 @@ function scinanieZSily({ model, sila, TEd, skreca, lbd, wstepne, zginanie }: Bel
     TEd: skreca ? TEd[i]! : 0,
     Asl: poleZaPrzekrojem(model, sekcja, strona, lbd, d, model.x[i]!),
     ...(skreca ? { MRd: zginanie(i, strona).MRd } : {}),
+    zTarczy: tarcze?.krokRamienia(i, strona),
   }, slad);
 }
 
@@ -318,12 +334,13 @@ function wykorzystanieZginania(belka: Belka, { Mmin, Mmax }: Analiza['sgnPrzesun
     const podporowy = n.strona === 'gora' && belka.obwiednia.nadPodporami?.podpory.find((p) => x >= p.od - al - 1e-9 && x <= p.do + al + 1e-9 && Math.abs(p.przyjety - n.MEd) <= 1e-9 * n.MEd);
 
     if (podporowy) opiszMomentPodporowy(podporowy, slad);
-    const moment = momentZeZrodlami({ model: belka.model, przypadki: belka.przypadki(), obwiednia: belka.obwiednia, strona: n.strona, x, zasieg_m: al, MEd: n.MEd });
+    const tarcza = belka.tarcze?.wStacji(i);
+    const moment = momentZeZrodlami({ model: belka.model, przypadki: belka.przypadki(), obwiednia: belka.obwiednia, strona: n.strona, x, zasieg_m: tarcza ? tarcza.czesc.do - tarcza.czesc.od : al, MEd: n.MEd });
 
     const krokMEd: Krok = {
-      symbol: 'M_{Ed}', punkt: '9.2.1.3(2)', jednostka: 'kNm', wynik: n.MEd,
-      opis: `Największy moment z odcinka ${pl(v.al)} mm w obie strony od przekroju, bo ukośna rysa przenosi rozciąganie o a_l.${moment ? ` Wypada ${moment.gdzie}, w x = ${pl(moment.x, 2)} m.` : ''}`,
-      wzor: String.raw`M_{Ed} = \max_{|x' - x| \le a_l} |M(x')|`,
+      symbol: 'M_{Ed}', punkt: tarcza ? '6.5.3, 9.7(3)' : '9.2.1.3(2)', jednostka: 'kNm', wynik: n.MEd,
+      opis: `${tarcza ? 'Największy moment w tej części belki, bo ściąg ciągnie z tą samą siłą aż do podpory.' : `Największy moment z odcinka ${pl(v.al)} mm w obie strony od przekroju, bo ukośna rysa przenosi rozciąganie o a_l.`}${moment ? ` Wypada ${moment.gdzie}, w x = ${pl(moment.x, 2)} m.` : ''}`,
+      wzor: tarcza ? String.raw`M_{Ed} = \max |M(x')|` : String.raw`M_{Ed} = \max_{|x' - x| \le a_l} |M(x')|`,
       ...(moment ? { podstawienie: moment.podstawienie, z: moment.z } : bezZrodel('Momentu nie da się rozłożyć na pojedyncze obciążenia.', tex(n.MEd, 2))),
     };
 
@@ -649,10 +666,12 @@ function radaNaZginanie(belka: Belka, wytezenia: Tablica, przesuniete: Analiza['
 
   const pelna = nosnoscZginania(model, sekcja, strona);
   // Przyrost nośności na jednostkę pola maleje ze zbrojeniem, stąd ramię od osi obojętnej, a nie od wypadkowej.
-  const ramie = pelna.d - pelna.x * Math.max(1, MEd / pelna.MRd);
-  const brakuje = ((MEd - pelna.MRd) * 1e6) / (f * ramie);
+  const wTarczy = belka.tarcze?.ramie(i, strona) ?? Infinity;
+  const ramie = Math.min(pelna.d - pelna.x * Math.max(1, MEd / pelna.MRd), wTarczy);
+  const jest = nosnoscSciagu({ model, tarcze: belka.tarcze, sekcja, i, strona }, pelna).MRd;
+  const brakuje = ((MEd - jest) * 1e6) / (f * ramie);
 
-  if (n.postac === 'przezbrojony' || ramie < 0.4 * pelna.d) {
+  if (n.postac === 'przezbrojony' || (ramie < 0.4 * pelna.d && wTarczy > ramie)) {
     return `W ${wx} miażdży się beton, zanim zadziała cała stal, więc samo dokładanie prętów nie pomoże. Zwiększ wysokość lub szerokość przekroju albo klasę betonu.`;
   }
 

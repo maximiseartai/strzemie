@@ -1,0 +1,182 @@
+import { assert, describe, expect, it } from 'vitest';
+
+import { analizuj, proba, sladObliczen, type Obciazenie, type Projekt, type Sprawdzenie } from '../src/index.ts';
+import { zbudujModel } from '../src/model.ts';
+import { ramieTarczy } from '../src/tarcza/ramie.ts';
+import { tarczeBelki } from '../src/tarcza/tarcze.ts';
+
+import { belkaNaPodporach, liniowe, losowe, sila, swobodna, wspornik } from './pomoc.ts';
+
+const [B, H, L, G, A_PODPORY] = [300, 1200, 2.4, 400, 300];
+
+const [FYD, FCD, NI_PRIM] = [500 / 1.15, 30 / 1.4, 1 - 30 / 250];
+
+const AS = 4 * Math.PI * 10 ** 2;
+
+const wysoka = (p: Projekt): void => {
+  p.przekroj = { ksztalt: 'prostokat', b: B, h: H };
+  p.materialy.beton = 'C30/37';
+
+  for (const podpora of p.belka.podpory) podpora.szerokosc = A_PODPORY;
+
+  p.zbrojenie.prety = [
+    { id: 'd', polozenie: 'dol', warstwa: 1, liczba: 4, srednica: 20, odX: 0, doX: p.belka.dlugosc }, { id: 'g', polozenie: 'gora', warstwa: 1, liczba: 4, srednica: 20, odX: 0, doX: p.belka.dlugosc },
+    { id: 'b', polozenie: 'bok', warstwa: 1, liczba: 8, srednica: 10, odX: 0, doX: p.belka.dlugosc },
+  ];
+};
+
+function policz(p: Projekt) {
+  const w = analizuj(p);
+  assert(w.ok, w.ok ? '' : w.uwagi[0]?.tresc);
+
+  const jeden = (id: string): Sprawdzenie => {
+    const s = w.analiza.sprawdzenia.find((q) => q.id === id);
+    assert(s, `Nie ma warunku ${id}.`);
+
+    return s;
+  };
+
+  return { w, jeden, krok: (id: string, symbol: string): number => sladObliczen(w, id).find((k) => k.symbol === symbol)?.wynik ?? Number.NaN };
+}
+
+const g = (q: number, dlugosc: number): Obciazenie[] => [liniowe('g', 'G', q, 0, dlugosc)];
+
+const jestTarcza = (p: Projekt): boolean => tarczeBelki(zbudujModel(p)).length > 0;
+
+const zWystajacym = (o: Obciazenie[]): Projekt => belkaNaPodporach([0, 6], 6.3, [...g(10, 6.3), ...o]);
+
+describe('kiedy belka jest tarczą, 5.3.1(3)', () => {
+  it('przęsło krótsze niż trzy wysokości, a przy wsporniku podwójny wysięg', () => {
+    expect([1.49, 1.51].map((l) => jestTarcza(swobodna(l, g(10, l))))).toEqual([true, false]);
+    expect([0.74, 0.76].map((l) => jestTarcza(wspornik(l, g(10, l))))).toEqual([true, false]);
+  });
+
+  it('koniec, który tylko wystaje za podporę, nie jest krótkim wspornikiem, dopóki nic na nim nie stoi', () => {
+    expect(jestTarcza(zWystajacym([]))).toBe(false);
+    expect(jestTarcza(zWystajacym([sila('P', 'G', 6.3, 50)]))).toBe(true);
+  });
+});
+
+describe('belka krótsza niż trzy wysokości, jedno przęsło pod obciążeniem równym', () => {
+  const { jeden, krok } = policz(swobodna(L, g(G, L), wysoka));
+  const [M, V] = [(1.35 * G * L ** 2) / 8, (1.35 * G * L) / 2];
+  const z = 0.3 * H * (3 - H / (1000 * L));
+
+  it('ściąg, 6.5.3(1): tylko pręty dolne, na ramieniu tarczy', () => {
+    expect(jeden('zginanie').wartosc).toBeCloseTo(M, 6);
+    expect(jeden('zginanie').granica).toBeCloseTo((AS * FYD * z) / 1e6, 6);
+  });
+
+  it('krzyżulec, 6.5.2(2) (6.56), nachylony do wypadkowej w L/4, rys. 6.23, a szeroki jak w rys. 6.27', () => {
+    const cot = (1000 * L) / 4 / z;
+    expect(krok('krzyzulecTarczy', String.raw`\cot\theta`)).toBeCloseTo(cot, 9);
+    expect(jeden('krzyzulecTarczy').wartosc).toBeCloseTo((1000 * V * (1 + cot ** 2)) / (A_PODPORY * B), 6);
+    expect(jeden('krzyzulecTarczy').granica).toBeCloseTo(0.6 * NI_PRIM * FCD, 9);
+  });
+
+  it('węzeł nad podporą, 6.5.4(4) (6.61), ma ten sam krzyżulec, ale większą wytrzymałość', () => {
+    expect(jeden('docisk').wartosc).toBeCloseTo(jeden('krzyzulecTarczy').wartosc, 9);
+    expect(jeden('docisk').granica).toBeCloseTo(0.85 * NI_PRIM * FCD, 9);
+  });
+
+  it('nad podporą kotwi się cały ściąg, 9.7(3), czyli tyle, ile wynika z równowagi węzła: V·cot θ', () => {
+    expect(krok('zakotwienieNaPodporze', 'F_{Ed}')).toBeCloseTo((1000 * M) / z, 6);
+    expect(krok('zakotwienieNaPodporze', 'F_{Ed}')).toBeCloseTo((V * 1000 * L) / 4 / z, 6);
+  });
+
+  it('siatka przy każdej powierzchni, 9.7(1) i 9.7(2): 0,1% przekroju, co najmniej 150 mm²/m i co najwyżej co 300 mm', () => {
+    for (const id of ['siatkaPionowa', 'siatkaPozioma']) {
+      expect(krok(id, 'A_{s,dbmin}')).toBeCloseTo(300, 9);
+      expect(krok(id, 's_{max}')).toBe(300);
+    }
+
+    expect(policz(swobodna(1.4, g(10, 1.4), (p) => { p.przekroj = { ksztalt: 'prostokat', b: 120, h: 500 }; })).krok('siatkaPionowa', 'A_{s,dbmin}')).toBe(150);
+  });
+
+  it('naprężenie do rys, 7.3.4, jest ze ściągu, a nie z płaskiego przekroju', () => {
+    const { krok: mocniej } = policz(swobodna(L, g(900, L), wysoka));
+    expect(mocniej('sgu-rysa', String.raw`\sigma_s`)).toBeCloseTo((1e6 * 900 * L ** 2) / 8 / (z * AS), 0);
+  });
+
+  it('bez szerokości podpory mówi, ile ma mieć', () => {
+    const { jeden: bezPodpor } = policz(swobodna(L, g(G, L), (p) => {
+      wysoka(p);
+
+      for (const podpora of p.belka.podpory) podpora.szerokosc = 0;
+    }));
+
+    expect(bezPodpor('krzyzulecTarczy').status).toBe('przekroczone');
+    expect(bezPodpor('krzyzulecTarczy').opis).toMatch(/ma szerokość 0\. Wpisz co najmniej \d+ mm\./);
+  });
+});
+
+const uwagi = (p: Projekt): string => policz(p).w.analiza.uwagi.map((u) => u.tresc).join(' ');
+
+describe('co mówią uwagi', () => {
+  it('siła na krótkiej belce: na jakiej długości ma naciskać, 6.5.4(4) (6.60)', () => {
+    const P = 800;
+    const dlugosc = Math.ceil((1000 * 1.35 * P) / (B * NI_PRIM * FCD) / 10) * 10;
+    expect(uwagi(swobodna(L, [sila('P', 'G', L / 2, P)], wysoka))).toContain(`na długości co najmniej ${dlugosc} mm`);
+  });
+
+  it('podpory z dawnego pliku, które na siebie nachodzą: które to i co z nimi zrobić', () => {
+    const tresc = uwagi(belkaNaPodporach([0, 0.2, 5], 5, g(10, 5)));
+    expect(tresc).toMatch(/Podpory \S+ i \S+ stoją co 0,20 m, a mają szerokość 250 i 250 mm, więc nachodzą na siebie\. Rozsuń je albo zostaw jedną szerszą\./u);
+    expect(uwagi(belkaNaPodporach([0, 5], 5, g(10, 5)))).not.toContain('nachodzą');
+  });
+});
+
+it('ściąg jak w przykładzie 6.8 z Eurocode 2 Worked Examples, z dokładnością do 10%: 526 kN przy L = 5 m, h = 3 m i 300 kN/m', () => {
+  const przyklad = swobodna(5, g(300 / 1.35, 5), (p) => {
+    wysoka(p);
+    p.przekroj = { ksztalt: 'prostokat', b: 250, h: 3000 };
+  });
+
+  const zEcp = (1000 * 810 * 1.3) / 2000;
+  const { krok } = policz(przyklad);
+  const zNadwyzka = (810 * 1.3) / ((300 * 5 ** 2) / 8);
+  expect(zEcp).toBeCloseTo(526.5, 1);
+  expect(Math.abs((krok('zakotwienieNaPodporze', 'F_{Ed}') * zNadwyzka) / zEcp - 1)).toBeLessThan(0.1);
+});
+
+const losowa = (ziarno: number): Projekt => {
+  const r = losowe(ziarno);
+  const h = 50 * Math.round(r.miedzy(6, 40));
+  const przesla = Array.from({ length: r.z([1, 2, 3]) }, (_, i) => (i === 0 ? (r.miedzy(0.6, 2.9) * h) / 1000 : r.miedzy(0.8, 6)));
+  const osie = [0, ...przesla.map((_, i) => przesla.slice(0, i + 1).reduce((s, l) => s + l, 0))];
+  const dlugosc = osie.at(-1) ?? 0;
+
+  return belkaNaPodporach(osie, dlugosc, [liniowe('g', 'G', r.miedzy(5, 300), 0, dlugosc), ...(r.z([true, false]) ? [sila('P', 'A', (r.miedzy(0.2, 0.8) * (przesla[0] ?? 1)), r.miedzy(10, 800))] : [])], (p) => {
+    wysoka(p);
+    p.przekroj = { ksztalt: 'prostokat', b: 50 * Math.round(r.miedzy(4, 10)), h };
+
+    for (const podpora of p.belka.podpory) podpora.szerokosc = 150;
+  });
+};
+
+describe('własności belek o dowolnie krótkich przęsłach', () => {
+  it('każdy warunek ma liczbę i żaden nie odmawia', () => {
+    for (let ziarno = 1; ziarno <= 120; ziarno++) {
+      const { w, jeden } = policz(losowa(ziarno));
+
+      for (const s of w.analiza.sprawdzenia) expect(s.id === 'odrywanie' ? !Number.isNaN(s.wytezenie) : Number.isFinite(s.wytezenie), `belka ${ziarno}, ${s.id}: ${s.wytezenie}`).toBe(true);
+
+      for (const id of ['krzyzulecTarczy', 'siatkaPionowa', 'siatkaPozioma']) expect(jeden(id).wytezenie, `belka ${ziarno}, ${id}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('próba do zniszczenia kończy się liczbą, a prawdziwa belka unosi więcej niż pozwala norma', () => {
+    for (let ziarno = 1; ziarno <= 25; ziarno++) {
+      const p = losowa(ziarno);
+      const w = proba(p, { materialy: 'srednie' });
+      assert(w.ok, `belka ${ziarno}: ${w.ok ? '' : w.powod}`);
+      const { w: norma } = policz(p);
+      const decyduje = Math.max(...norma.analiza.sprawdzenia.filter((s) => ['zginanie', 'krzyzulecTarczy'].includes(s.id)).map((s) => s.wytezenie));
+      expect(w.proba.mnoznikGraniczny * decyduje, `belka ${ziarno}`).toBeGreaterThan(1);
+    }
+  });
+});
+
+it('ramię tarczy nigdzie nie jest dłuższe niż 0,8 wysokości, więc na granicy trzech wysokości przechodzi w ramię belki', () => {
+  for (let i = 0; i <= 29; i++) expect(ramieTarczy({ h: 1000, L: 100 + 100 * i, uklad: 'jedno' })).toBeLessThanOrEqual(800);
+});

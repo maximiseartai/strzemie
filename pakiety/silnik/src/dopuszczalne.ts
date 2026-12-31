@@ -116,8 +116,6 @@ export function ileUniesie(projekt: Projekt, pytanie: Pytanie): OdpowiedzObciaze
   if (typeof ocen === 'string') return { rodzaj: 'nieDaSiePoliczyc', sprawdzenie: null, zdanie: ocen };
 
   const dzis = ocen(0);
-  const pozaModelem = [dzis, ocen(PROBNE)].flatMap((o) => o.sprawdzenia.filter((s) => POZA_MODELEM.has(s.id) && przekroczone(s)))[0];
-  if (pozaModelem) return { rodzaj: 'nieDaSiePoliczyc', sprawdzenie: pozaModelem, zdanie: pozaModelem.opis };
   const zle = niespelnione(dzis, pytanie);
   if (zle.length > 0) return nieUniesieObecnego(dzis, zle);
 
@@ -275,14 +273,11 @@ function przemnoz(p: Przypadek, q: number): Przypadek {
 
 // --- Warunki ---
 
-/** Nie mówią, ile belka uniesie, tylko że wzory belkowe jej nie opisują. */
-const POZA_MODELEM: ReadonlySet<string> = new Set(['granicaBelki']);
-
 /** Warunki, które ograniczają obciążenie. Wyrwanie prętów z podpory norma opisuje przy szczegółach, ale belka się od niego zawala. */
 function ogranicza(s: Sprawdzenie, { warunki }: Pytanie): boolean {
   // Ścianki, których nikt nie zapowiedział, nie ograniczają obciążenia. Trafiają do zastrzeżeń.
   if (s.przyjete !== undefined) return false;
-  if (s.grupa === 'nosnosc') return !POZA_MODELEM.has(s.id);
+  if (s.grupa === 'nosnosc') return true;
   if (s.id === 'zakotwienieNaPodporze') return true;
   return warunki === 'nosnoscIUzytkowalnosc' && s.grupa === 'uzytkowalnosc' && !iloscZbrojenia(s) && s.id !== MOCNE_PELZANIE;
 }

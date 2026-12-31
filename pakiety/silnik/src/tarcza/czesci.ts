@@ -1,13 +1,15 @@
+import { kolejnePary } from '../krotki.ts';
 import type { Model } from '../model.ts';
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
 import { poleScinaneWBok, poleScinaneWPionie } from '../przekroj/pole-scinane.ts';
 import { zamocowana } from '../podpory.ts';
 import type { Projekt } from '../schemat.ts';
 import { podzialZginania, type Podzial, type Przeslo } from '../statyka/uklad.ts';
-
-export const BELKA_OD = 3;
+import { BELKA_OD } from './ramie.ts';
 
 const POISSON_BETONU = 0.2;
+
+const W_JEDNYM_MIEJSCU_M = 1e-6;
 
 export interface CzescBelkiMiedzyPodporami {
   readonly przeslo: Przeslo;
@@ -38,10 +40,23 @@ export function czesciBelki({ x, projekt }: Pick<Model, 'x' | 'projekt'>, { prze
 export const krotkieCzesciBelki = (model: Pick<Model, 'x' | 'projekt' | 'geometria'>, podzial: Pick<Podzial, 'przesla'>): CzescBelkiMiedzyPodporami[] =>
   czesciBelki(model, podzial).filter(({ naPrzeslo }) => naPrzeslo < BELKA_OD * model.geometria.h);
 
+function mozeBycKrotka({ geometria: { h }, projekt: { belka } }: Model): boolean {
+  const osie = [0, ...belka.podpory.map((p) => p.x), ...(belka.przeguby ?? []).map((g) => g.x), belka.dlugosc].toSorted((a, b) => a - b);
+
+  return kolejnePary(osie).some(([od, dokad]) => dokad - od > W_JEDNYM_MIEJSCU_M && 1000 * (dokad - od) < BELKA_OD * h);
+}
+
 export function krotkieCzesciModelu(model: Model): CzescBelkiMiedzyPodporami[] {
+  if (!mozeBycKrotka(model)) return [];
   const podzial = podzialZginania(model);
 
   return podzial.ok ? krotkieCzesciBelki(model, podzial.wartosc) : [];
+}
+
+export function wszystkieCzesciModelu(model: Model): CzescBelkiMiedzyPodporami[] {
+  const podzial = podzialZginania(model);
+
+  return podzial.ok ? czesciBelki(model, podzial.wartosc) : [];
 }
 
 export const uginaSieOdScinania = (model: Model): boolean => model.geometria.D === 0 && krotkieCzesciModelu(model).length > 0;

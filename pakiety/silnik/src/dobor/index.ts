@@ -16,6 +16,7 @@ import { przypadkiPodstawowe } from '../statyka/belka.ts';
 import { ROZSTAWY_STRZEMION } from '../strzemiona.ts';
 import type { SprawdzenieZeZrodlem as Sprawdzenie } from '../normy.ts';
 import { wykazStali } from '../wykaz/pozycje.ts';
+import { wymaganieSiatki } from '../tarcza/siatka.ts';
 import { elementSprawdzenia, opisGrupy, opisStrefy, stacjaSprawdzenia } from './elementy.ts';
 import { ocenBelke, przekroczone, type Ocena } from './ocena.ts';
 
@@ -74,9 +75,7 @@ export function dobierzZbrojenie(projekt: Projekt): Dobor {
   const dzis = analizuj(projekt);
   if (!dzis.ok) return { przekroczone: [], propozycje: [] };
   const zle = dzis.analiza.sprawdzenia.filter(przekroczone);
-  // Tarczy wzory belkowe nie opisują, więc żadna zmiana policzona nimi nic o niej nie mówi.
-  const tarcza = zle.some((s) => s.id === 'granicaBelki');
-  const start = zle.length > 0 && !tarcza ? stan(projekt) : null;
+  const start = zle.length > 0 ? stan(projekt) : null;
   if (!start) return { przekroczone: zle, propozycje: [] };
 
   const przed = { sprawdzenia: dzis.analiza.sprawdzenia, stal: wykazStali(projekt, dzis).masa, beton: objetosc(dzis.model.geometria.A, projekt) };
@@ -133,7 +132,6 @@ type Dzwignia = 'prety' | 'pretyBoczne' | 'naroza' | 'przedluzenie' | 'strzemion
 /** Co może naprawić dany warunek, od najtańszego. Puste = tylko zmiana podpór, przekroju w planie albo stali, której program nie zgadnie. */
 function dzwignie(s: Stan, cel: Sprawdzenie, droga: Droga): Dzwignia[] {
   switch (cel.id) {
-    case 'granicaBelki':
     case 'smukloscBoczna':
     // Pomaga szersza belka albo strop, a tego dobór nie zmienia. Wyższa belka przechyla się nawet łatwiej.
     case 'statecznoscBoczna':
@@ -146,7 +144,12 @@ function dzwignie(s: Stan, cel: Sprawdzenie, droga: Droga): Dzwignia[] {
       return ['otulina'];
     case 'klasaBetonu':
     case 'docisk':
+    case 'krzyzulecTarczy':
       return ['beton'];
+    case 'siatkaPionowa':
+      return ['strzemiona'];
+    case 'siatkaPozioma':
+      return ['pretyBoczne'];
     case 'zbrojenieMaksymalne':
       return ['wysokosc'];
     case 'doprowadzeniePretow':
@@ -183,6 +186,13 @@ function dzwignie(s: Stan, cel: Sprawdzenie, droga: Droga): Dzwignia[] {
     default:
       return rodzaj satisfies never;
   }
+}
+
+function ilePretowBocznych({ model: { geometria: { h, bw } } }: Stan, cel: Sprawdzenie): number[] {
+  const potrzeba = cel.id === 'siatkaPozioma' ? 2 * Math.ceil(h / wymaganieSiatki(bw).odstep) : 0;
+  const pierwsza = Math.max(2, potrzeba - 2);
+
+  return Array.from({ length: 6 }, (_, i) => pierwsza + 2 * i);
 }
 
 const ZMIENIA_CALA_BELKE: ReadonlySet<Dzwignia> = new Set(['wysokosc', 'otulina', 'beton']);
@@ -235,7 +245,7 @@ function kandydaci(s: Stan, cel: Sprawdzenie, d: Dzwignia, droga: Droga): Kandyd
     case 'pretyBoczne': {
       // Grupa boczna rozkłada się równo na całej wysokości, więc drugiej się nie dokłada, tylko zmienia tę, która jest.
       const dawna = projekt.zbrojenie.prety.find((g) => g.polozenie === 'bok');
-      return SREDNICE.slice(0, 3).flatMap((srednica) => [2, 4, 6, 8, 10, 12].map((liczba): Kandydat => {
+      return SREDNICE.slice(0, 3).flatMap((srednica) => ilePretowBocznych(s, cel).map((liczba): Kandydat => {
         const nowa = { polozenie: 'bok' as const, liczba, srednica, odX: 0, doX: projekt.belka.dlugosc };
         return { koszt: pole(nowa), projekt: dawna ? zGrupa(projekt, { ...dawna, ...nowa }) : zPretami(projekt, [...projekt.zbrojenie.prety, nowaGrupa(projekt, nowa)]) };
       }));

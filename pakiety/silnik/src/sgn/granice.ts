@@ -7,7 +7,6 @@ import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
 import { oparcieWModelu } from '../oparcie.ts';
 import { szerokoscKrzyzulca, wytrzymaloscWezla } from '../kratownica/index.ts';
 import { oparta, zamocowana } from '../podpory.ts';
-import type { Geometria } from '../przekroj/geometria.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import type { Obciazenie, Podpora } from '../schemat.ts';
 import { najgorszyUkladStanu, obwiedniaReakcji } from '../statyka/kombinacje.ts';
@@ -21,6 +20,10 @@ import { brylaNosnosci, poziomySily, wytezeniePunktu } from './bryla.ts';
 import { drugiRzadBoczny, opiszDrugiRzad, sztywnoscBoczna } from './statecznosc.ts';
 import { PUNKT_PODWIESZENIA, zasiegPodwieszenia_m } from './podwieszenie.ts';
 import { klasaBetonuWSrodowisku, klasaStali, uwagiMlodegoBetonu } from './trwalosc.ts';
+import { krzyzulceTarcz, sprawdzKrzyzulec, wysokoscWezla } from '../tarcza/krzyzulec.ts';
+import { sprawdzSiatke } from '../tarcza/siatka.ts';
+import { PracaTarcz } from '../tarcza/tarcze.ts';
+import { szerokoscOparcia } from './oparcie-przekroju.ts';
 import { fcd, fywd, nieDotyczy, pl, polozeniePreta, sprawdzenie, stezonaZBoku, stosunek, tex, wGore, zeroJedynkowe } from './wspolne.ts';
 import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
 import { dlugoscZaLicem, koniecBelki, zakotwienieWUtwierdzeniu } from './zakotwienie-podpory.ts';
@@ -42,40 +45,6 @@ const przeslaBelki = (model: Model) => {
   const p = podzialZginania(model);
 
   return p.ok ? p.wartosc.przesla : [];
-};
-
-/** Belka krótsza niż trzy wysokości to tarcza: siły idą w niej ukosem wprost do podpór, a przekroje nie zostają płaskie. */
-const granicaBelki: Warunek = ({ model }, slad) => {
-  const { x, geometria: { h }, projekt } = model;
-
-  const zSila = (od: number, do_: number) => projekt.obciazenia.some((o) =>
-    (o.rodzaj === 'sila' && o.x >= od && o.x <= do_) || (o.rodzaj === 'pojazd' && (o.przejazd || o.osie.some((os) => o.x + os.dx >= od && o.x + os.dx <= do_))));
-
-  const utwierdzone = projekt.belka.podpory.some((p) => zamocowana(p));
-
-  const kandydaci = przeslaBelki(model).flatMap(({ od, do: do_, dlugosc, rodzaj, prowadzony }) => {
-    // Kawałek belki wystający za podporę bez siły skupionej nie jest krótkim wspornikiem, tylko oparciem z zapasem.
-    if (rodzaj !== 'przeslo' && !prowadzony && !utwierdzone && !zSila(x[od]!, x[do_]!)) return [];
-
-    return [{ L: (rodzaj === 'przeslo' ? 1 : 2) * dlugosc, dlugosc, rodzaj, prowadzony, x: (x[od]! + x[do_]!) / 2 }];
-  });
-
-  const n = kandydaci.reduce((a, b) => (b.L < a.L ? b : a));
-  const smuklosc = (n.L * 1000) / h;
-  slad?.push({
-    symbol: 'L/h', punkt: '5.3.1(3)', jednostka: '', wynik: smuklosc,
-    opis: n.rodzaj === 'przeslo' ? 'Rozpiętość względem wysokości.' : n.prowadzony ? 'Podwójna długość względem wysokości, bo belka do łyżwy to połowa przęsła.' : 'Podwójny wysięg względem wysokości, bo wspornik zachowuje się jak połowa przęsła.',
-    wzor: String.raw`\frac{L}{h} \ge 3`, podstawienie: String.raw`\frac{${tex(n.L * 1000, 0)}}{${tex(h)}}`,
-  });
-
-  return sprawdzenie({
-    id: 'granicaBelki', nazwa: 'Belka czy tarcza', grupa: 'nosnosc', punkt: '5.3.1(3)', warunek: 'min', jednostka: '', rosnieZObciazeniem: false,
-    wartosc: smuklosc, granica: 3, x: n.x,
-    opis: {
-      dobrze: 'Element jest dość długi, żeby liczyć go jak belkę.',
-      zle: `${n.rodzaj === 'przeslo' ? 'Przęsło' : n.prowadzony ? 'Belka do łyżwy' : 'Wspornik'} ${pl(n.dlugosc, 2)} m przy wysokości ${pl(h)} mm jest za krótkie na belkę. To tarcza albo krótki wspornik, więc nośności pokazane obok jej nie dotyczą. Policz ją metodą kratownicową (6.5, 9.7) albo zmniejsz wysokość do ${pl(Math.floor((n.L * 1000) / 30) * 10)} mm.`,
-    },
-  });
 };
 
 /** Część belki między miejscami, w których nie może się obrócić wokół swojej osi, i szerokość pasa, który jest w niej ściskany. */
@@ -247,21 +216,12 @@ interface NaciskNaPodpore {
   sigmaMax: number;
 }
 
-/**
- * Szerokość betonu, który naprawdę naciska na podporę, mm. Pełny przekrój opiera się całym spodem. W skrzynce siła schodzi ściankami
- * i w dolnej płycie rozchodzi się do środka pod kątem 45°, więc płyta między nimi może zostać niedociążona.
- */
-export function szerokoscOparcia({ pasy, otwor, srodniki, kawalki }: Geometria): number {
-  const spod = pasy[0]!.b0;
-  const plyta = kawalki[0];
-
-  return otwor ? Math.min(spod, srodniki.reduce((s, q) => s + q.b + (plyta.y1 - plyta.y0), 0)) : spod;
-}
-
 /** Reakcja rozłożona na powierzchnię podparcia i ukośne pasmo betonu, które do niej dochodzi. */
 const docisk: Warunek = ({ model, przypadki, analiza }, slad) => {
-  const { geometria, beton: { fck }, projekt: { belka, zbrojenie } } = model;
+  const { geometria, beton: { fck }, projekt: { belka } } = model;
   const beton = { fck, fcd: fcd(model) };
+  const praca = PracaTarcz.belki(model);
+  const nachylone = praca ? krzyzulceTarcz(praca, analiza.sgn) : [];
   const opis = { id: 'docisk', nazwa: 'Docisk nad podporą', grupa: 'nosnosc', punkt: '6.7, 6.5.4(4)', warunek: 'max', jednostka: 'MPa' } as const;
   const reakcje = obwiedniaReakcji(model, przypadki, 'sgn');
   const b = szerokoscOparcia(geometria);
@@ -282,10 +242,10 @@ const docisk: Warunek = ({ model, przypadki, analiza }, slad) => {
     const { cotTheta, VRds } = analiza.nosnosci;
     // Przy samej podporze krzyżulec może stać bardziej stromo niż w przęśle, dopóki strzemiona to udźwigną.
     const V = znak > 0 ? Math.max(0, analiza.sgn.Vmax[i]!) : Math.max(0, -analiza.sgn.Vmin[i]!);
-    const cot = s && VRds[i]! > 0 ? Math.min(cotTheta[i]!, Math.max(1, (V / VRds[i]!) * cotTheta[i]!)) : 1;
+    const wTarczy = nachylone.find(({ koniec }) => koniec.podpora === podpora && koniec.znak === znak);
+    const cot = wTarczy?.cot ?? (s && VRds[i]! > 0 ? Math.min(cotTheta[i]!, Math.max(1, (V / VRds[i]!) * cotTheta[i]!)) : 1);
     const sin = 1 / Math.hypot(1, cot);
-    const dolne = zbrojenie.prety.flatMap((g, k) => (g.polozenie === 'dol' && (znak > 0 ? g.odX <= 0 : g.doX >= belka.dlugosc) ? model.prety[k]!.map((p) => p.y) : []));
-    const u = dolne.length > 0 ? Math.max(...dolne) - Math.min(...dolne) : 0;
+    const u = wysokoscWezla(model, podpora, znak);
     const a2 = szerokoscKrzyzulca({ docisk: a, wysokosc: u }, { sin, cos: cot * sin });
     const krzyzulec = { cot, sin, u, a2, sigma: (R * 1e3) / sin / (a2 * b) };
 
@@ -588,7 +548,7 @@ const podwieszenie: Warunek = ({ model, przypadki, analiza }, slad) => {
 // --- Lista ---
 
 const WARUNKI = {
-  granicaBelki, smukloscBoczna, statecznoscBoczna, docisk, podwieszenie, pretyNadPodpora, pretyWNarozach, klasaBetonu: klasaBetonuWSrodowisku, klasaStali,
+  krzyzulecTarczy: (k, slad) => sprawdzKrzyzulec(k, szerokoscOparcia, slad), siatkaPionowa: sprawdzSiatke('pionowe'), siatkaPozioma: sprawdzSiatke('poziome'), smukloscBoczna, statecznoscBoczna, docisk, podwieszenie, pretyNadPodpora, pretyWNarozach, klasaBetonu: klasaBetonuWSrodowisku, klasaStali,
   zakotwienieWUtwierdzeniu: ({ model, analiza }, slad) => zakotwienieWUtwierdzeniu(model, analiza, slad),
   odrywanie: ({ model, przypadki }, slad) => sprawdzOdrywanie(model, przypadki, slad),
 } satisfies Record<string, Warunek>;

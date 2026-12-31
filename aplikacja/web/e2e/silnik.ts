@@ -25,7 +25,7 @@ export function wytrzyma(p: Projekt): string {
   const zle = sprawdzenia.filter((s) => s.status === 'przekroczone').map((s) => s.id);
   if (zle.length > 0) throw new Error(`Belka z testu ma spełniać wszystko, a przekracza: ${zle.join(', ')}.`);
   // Przy wzroście wszystkich obciążeń rosną tylko te warunki, reszta zależy od samego kształtu.
-  const nosnosci = sprawdzenia.filter((s) => s.grupa === 'nosnosc' && s.status !== 'nieDotyczy' && !['granicaBelki', 'smukloscBoczna', 'odrywanie'].includes(s.id));
+  const nosnosci = sprawdzenia.filter((s) => s.grupa === 'nosnosc' && s.status !== 'nieDotyczy' && !['smukloscBoczna', 'odrywanie'].includes(s.id));
   return `Belka wytrzyma, zapas ${pl(100 / Math.max(...nosnosci.map((s) => s.wytezenie)) - 100, 0)}%`;
 }
 

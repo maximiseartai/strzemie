@@ -2,6 +2,8 @@
 import type { Model } from '../model.ts';
 import { wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
 import { odpowiedz, type Odpowiedz } from '../sgu/odpowiedz.ts';
+import { PracaTarcz } from '../tarcza/tarcze.ts';
+import { mnoznikNosnosci } from '../tarcza/zastepcze.ts';
 import type { Tablica } from '../wyniki.ts';
 import { galazZarysowana, type Materialy } from './krzywa-mk.ts';
 import { noweKrzywizny, type Krzywizny } from './zgodnosc.ts';
@@ -59,6 +61,13 @@ function przygotujPrzekroj(o: Odpowiedz, d: number): Przekroj {
   return { o, Mcr, nosnosc: ostatni.M, krucha, zbrojonyPoRozciaganej, wezly, plyniecie, My: plyniecie?.M ?? Infinity, zasieg: (0.5 * d) / 1000 };
 }
 
+function naKrotszymRamieniu(p: Przekroj, razy: number): Przekroj {
+  const krocej = (w: Wezel): Wezel => ({ ...w, M: w.M / razy });
+  const wezly = p.wezly.map(krocej);
+
+  return { ...p, Mcr: p.Mcr / razy, My: p.My / razy, nosnosc: p.nosnosc / razy, wezly, plyniecie: p.plyniecie && (wezly[p.wezly.indexOf(p.plyniecie)] ?? krocej(p.plyniecie)) };
+}
+
 /** Odcinek łamanej, na którym leży `M`. */
 function odcinekPrawa({ wezly }: Przekroj, M: number): [Wezel, Wezel] {
   let a = 0;
@@ -75,12 +84,24 @@ export function przygotujPrzekroje(model: Model, materialy: Materialy) {
   const { x, sekcje, sekcjaStacji } = model;
   const n = x.length;
   const gotowe = sekcje.map((): Partial<Record<Strona, Przekroj>> => ({}));
+  const praca = PracaTarcz.belki(model);
+  const mnoznik = praca && mnoznikNosnosci(model, praca);
+  const wTarczach = new Map<string, Przekroj>();
+
   const w = (stacja: number, M: number): Przekroj => {
     const s = sekcjaStacji[stacja]!;
     const strona: Strona = M < 0 ? 'gora' : 'dol';
-    return (gotowe[s]![strona] ??= przygotujPrzekroj(
+    const wBelce = (gotowe[s]![strona] ??= przygotujPrzekroj(
       odpowiedz(model, sekcje[s]!, strona, { rodzaj: materialy }), wysokoscUzyteczna(model, sekcje[s]!, strona),
     ));
+    const razy = mnoznik ? mnoznik(stacja, strona) : 1;
+
+    if (razy === 1) return wBelce;
+    const klucz = `${s}/${strona}/${razy}`;
+    const gotowy = wTarczach.get(klucz) ?? naKrotszymRamieniu(wBelce, razy);
+    wTarczach.set(klucz, gotowy);
+
+    return gotowy;
   };
   /**
    * Krzywizna w każdej stacji: część do płynięcia z własnego momentu, a część plastyczna największa z sąsiedztwa,
@@ -119,6 +140,7 @@ export function przygotujPrzekroje(model: Model, materialy: Materialy) {
   const bufor = noweKrzywizny(n);
   return {
     w,
+    wPrzekroju: (M: Tablica): Tablica => (mnoznik ? M.map((v, i) => v * mnoznik(i, v < 0 ? 'gora' : 'dol')) : M),
     srednie(M: Tablica, wynik: Krzywizny): void {
       krzywizny(M, 'srednia', wynik);
       for (let i = 0; i < n; i++) wynik.krzywizna[i]! += wynik.dol.krzywizna[i]! - wynik.gora.krzywizna[i]!;
