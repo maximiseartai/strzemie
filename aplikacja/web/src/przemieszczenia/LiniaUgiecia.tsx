@@ -57,7 +57,7 @@ export function LiniaUgiecia({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   const { zapis, metrowWL } = usePrzemieszczenia((s) => s.ugiecie);
   const najkrotszy = Math.min(...wynik.model.prety.map((p) => p.L));
   const wybraneL = metrowWL ?? najkrotszy;
-  const zWyborem = <>{gora}<CoZnam /><WyborZapisu metrowWL={wybraneL} /></>;
+  const zWyborem = { nadArkuszemUkladu: <>{gora.nadArkuszemUkladu}<CoZnam /><WyborZapisu metrowWL={wybraneL} /></> };
 
   return zapis === 'litery' ? <NaLiterach {...{ podstawa, wynik, najwyzej }} gora={zWyborem} metrowWL={wybraneL} /> : <NaLiczbach {...{ podstawa, wynik, najwyzej }} gora={zWyborem} />;
 }
