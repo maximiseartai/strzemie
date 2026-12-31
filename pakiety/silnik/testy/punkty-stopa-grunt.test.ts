@@ -70,22 +70,31 @@ function zOdplywem({ V, dluzszy, krotszy }: PoleEfektywne, wzdluzKrotszego = 0, 
   return A * (C * Nc * sc * ic + CIEZAR * D * Nq * sq * iq + 0.5 * CIEZAR * krotszy * Ng * sg * (poziomo === 0 ? 1 : ig));
 }
 
-const naSpod = ({ HL = 0, HB = 0, ML = 0, MB = 0 }: { readonly HL?: number; readonly HB?: number; readonly ML?: number; readonly MB?: number }): readonly [number, number] => [ML + HL * H_STOPY, MB + HB * H_STOPY];
+interface SilyNaStope {
+  readonly HL: number;
+  readonly HB: number;
+  readonly ML: number;
+  readonly MB: number;
+}
+
+const BEZ_SIL: SilyNaStope = { HL: 0, HB: 0, ML: 0, MB: 0 };
+
+const naSpod = ({ HL, HB, ML, MB }: SilyNaStope): readonly [number, number] => [ML + HL * H_STOPY, MB + HB * H_STOPY];
 
 describe('nośność gruntu, załącznik D', () => {
   it.each([
-    ['siła w środku', {}],
-    ['momenty w obu kierunkach zmniejszają pole do A′', { ML: 60, MB: 40 }],
-    ['po skróceniu krótszy jest bok wzdłuż L', { ML: 330 }],
-    ['siła pozioma wzdłuż krótszego boku', { HB: 50 }],
-    ['siła pozioma wzdłuż dłuższego boku', { HL: 50 }],
-    ['siła pozioma pod kątem', { HL: 40, HB: 30 }],
+    ['siła w środku', BEZ_SIL],
+    ['momenty w obu kierunkach zmniejszają pole do A′', { ...BEZ_SIL, ML: 60, MB: 40 }],
+    ['po skróceniu krótszy jest bok wzdłuż L', { ...BEZ_SIL, ML: 330 }],
+    ['siła pozioma wzdłuż krótszego boku', { ...BEZ_SIL, HB: 50 }],
+    ['siła pozioma wzdłuż dłuższego boku', { ...BEZ_SIL, HL: 50 }],
+    ['siła pozioma pod kątem', { ...BEZ_SIL, HL: 40, HB: 30 }],
   ])('z odpływem, D.4: %s', (_, dodatki) => {
     const { zOdplywem: wynik } = policz(sily(500, dodatki)).grunt;
 
     const pole = poleEfektywne(500, naSpod(dodatki));
 
-    const { HL = 0, HB = 0 } = dodatki as { readonly HL?: number; readonly HB?: number };
+    const { HL, HB } = dodatki;
 
     const krotszyToB = B - (2 * naSpod(dodatki)[1]) / pole.V <= L - (2 * naSpod(dodatki)[0]) / pole.V;
 
@@ -96,7 +105,7 @@ describe('nośność gruntu, załącznik D', () => {
   it.each([[0], [60], [150]])('bez odpływu, D.3, siła pozioma %i kN', (HB) => {
     const { bezOdplywu } = policz(sily(500, { HB })).grunt;
 
-    const { dluzszy, krotszy } = poleEfektywne(500, naSpod({ HB }));
+    const { dluzszy, krotszy } = poleEfektywne(500, naSpod({ ...BEZ_SIL, HB }));
 
     const A = dluzszy * krotszy;
 
@@ -242,7 +251,7 @@ describe('program mówi, których punktów Eurokodu 7 nie sprawdził', () => {
   });
 
   it('tarcia na ścianach wykopu nie dolicza do korka, 10.2(2)', () => {
-    const warstwy = [...PROFIL, { ...PROFIL[0]!, strop: 4, wodaUstabilizowana: 3 }];
+    const warstwy = [...PROFIL, ...PROFIL.slice(0, 1).map((warstwa) => ({ ...warstwa, strop: 4, wodaUstabilizowana: 3 }))];
 
     expect(pominiete('wyparcieDna', { grunt: { rodzaj: 'profil', warstwy } })).toEqual(['EC7, 10.2(2)']);
   });

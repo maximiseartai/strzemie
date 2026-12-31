@@ -4,7 +4,7 @@ import { NumberField } from '@base-ui/react/number-field';
 import { ChevronRight, Copy, Eraser, FlipHorizontal2, LayoutGrid, RotateCw, Trash2, X } from 'lucide-react';
 import {
   jestDwuteownikiem, konturyKlocka, profil, profileSerii, ramkaCalosci, SERIE, wymiaryKlocka,
-  type IdSerii, type Klocek, type KsztaltKlocka,
+  type Klocek, type KsztaltKlocka,
 } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
 import { POLE, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
