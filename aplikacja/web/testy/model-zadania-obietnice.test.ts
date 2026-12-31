@@ -16,7 +16,7 @@ import { Rozdane } from '../src/zadania/Ukladanie.tsx';
 import { najwazniejszyKlopot } from '../src/zadania/pamiec.ts';
 import type { Rozwiazywane } from '../src/zadania/stan.ts';
 import * as warianty from '../src/zadania/useWarianty.ts';
-import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, piszLiczbe, TYTUL, WERSJE, wersjaDlaAgenta, wpiszLiczbe, zapisane, type Okno } from './symulacja/okno-zadania.ts';
+import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, piszLiczbe, pustaPrzegladarka, TYTUL, WERSJE, wersjaDlaAgenta, wpiszLiczbe, zapisane, type Okno } from './symulacja/okno-zadania.ts';
 import { noweRamyNaObrone } from './symulacja/ramy-na-obrone.ts';
 import { PamiecPrzegladarki } from './symulacja/pamiec-przegladarki.ts';
 import { naEkraniePoObietnicach, zamontuj } from './zamontowany-hak.ts';
@@ -35,6 +35,7 @@ let pamiec: PamiecPrzegladarki;
 
 beforeEach(() => {
   pamiec = new PamiecPrzegladarki();
+  pustaPrzegladarka(pamiec);
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   vi.stubGlobal('indexedDB', pamiec.indexedDB);
   vi.stubGlobal('IDBKeyRange', pamiec.IDBKeyRange);
@@ -197,6 +198,29 @@ for (const [wyjscie, wyjdz] of Object.entries(WYJSCIA_Z_POLA)) {
     return { jest: await wracaNaDrugiDzien(), powinno: ['M 7 1'] };
   });
 }
+
+const wpiszKsi = (okno: Okno, wartosc: number): void => okno.odpowiedz({ wielkosc: 'ksi', wartosc, belka: null });
+
+it('zapis zaczęty przy zamykaniu okna nie zastępuje nowszej liczby z drugiego okna', async () => {
+  const [zamykane, drugie] = [await noweOkno(), await noweOkno()];
+  await studentLiczy(zamykane);
+  await otworzLink(drugie);
+  wpiszKsi(zamykane, 71);
+  await zamykane.zniknij();
+  vi.advanceTimersByTime(1);
+  wpiszKsi(drugie, 72);
+  await chwila();
+  expect(await wracaNaDrugiDzien()).toEqual(['A 7 2', 'M 7 1']);
+});
+
+it('zapis, który doszedł mimo zamykania okna, nie wraca drugi raz', async () => {
+  const okno = await noweOkno();
+  await otworzLink(okno);
+  okno.zmienNumer(7);
+  piszLiczbe(okno, 'M');
+  await okno.zniknijIWroc();
+  expect([await wracaNaDrugiDzien(), localStorage.length]).toEqual([['M 7 1'], 0]);
+});
 
 async function wDwochOknach(): Promise<readonly [Okno, Okno]> {
   const pierwsze = await prowadzacyUklada();

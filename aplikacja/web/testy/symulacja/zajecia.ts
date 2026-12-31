@@ -2,7 +2,7 @@ import { nowyProjekt } from '@strzemie/silnik';
 import { zapiszZadanie } from '@strzemie/zadania';
 import { vi } from 'vitest';
 import { z } from 'zod';
-import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, piszLiczbe, pustaStrona, TYTUL, WERSJE, wersjaDlaAgenta, wPolu, wpiszLiczbe, wyjdzZPola, zapisane, zWersja, type Karta, type Okno } from './okno-zadania.ts';
+import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, piszLiczbe, pustaPrzegladarka, pustaStrona, TYTUL, WERSJE, wersjaDlaAgenta, wPolu, wersjeNiezastapione, wpiszLiczbe, wyjdzZPola, zapisane, zWersja, type Karta, type Okno } from './okno-zadania.ts';
 import { PamiecPrzegladarki } from './pamiec-przegladarki.ts';
 
 const BELKA_AGENTA = 'Belka agenta';
@@ -81,7 +81,7 @@ export class Zajecia {
 
     await zajecia.prowadzacy.otworzWczytane(WERSJE[1]);
     await chwila();
-    pamiec.wyczysc();
+    pustaPrzegladarka(pamiec);
     await zajecia.mijaCisza();
 
     return zajecia;
@@ -293,7 +293,7 @@ export class Zajecia {
 
   async widac(zakres: string): Promise<Widac> {
     const { zadanie, rozdane } = this.ukladane();
-    const zadania = pamiec.wSzufladzie('zadania').map((w) => zZapisany.parse(w)).toSorted((a, b) => b.zmieniono.localeCompare(a.zmieniono));
+    const zadania = wersjeNiezastapione(pamiec).map((w) => zZapisany.parse(w)).toSorted((a, b) => b.zmieniono.localeCompare(a.zmieniono));
     const [najnowsze] = zadania;
 
     const widac: Widac = {

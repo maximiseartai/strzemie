@@ -33,6 +33,7 @@ export class PamiecPrzegladarki {
   pelna = false;
   nieczytelna = false;
   nieczytelnaSzuflada: string | null = null;
+  static zapisyZnikajacegoOknaNieDochodza = false;
   private readonly wpisy = new Map<string, Wpis>();
   private trzymajOdczyty = false;
   private wstrzymane: Zdarzenie[] = [];
@@ -50,6 +51,10 @@ export class PamiecPrzegladarki {
 
   wSzufladzie(szuflada: string): Json[] {
     return this.wpisyOd([szuflada, '']).map(({ rekord }) => structuredClone(rekord));
+  }
+
+  wpisyZSzuflady(szuflada: string): Map<string, Json> {
+    return new Map(this.wpisyOd([szuflada, '']).map(({ klucz, rekord }) => [klucz[1], structuredClone(rekord)]));
   }
 
   wloz(klucz: Klucz, rekord: Json): void {
@@ -100,6 +105,8 @@ export class PamiecPrzegladarki {
 
     const zapis = (zmien: Zdarzenie, maMiejsce = !this.pelna): Prosba => {
       const prosba: Prosba = { result: undefined, onsuccess: null };
+
+      if (PamiecPrzegladarki.zapisyZnikajacegoOknaNieDochodza) return prosba;
 
       if (!maMiejsce) {
         queueMicrotask(() => przerwij('QuotaExceededError'));

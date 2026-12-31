@@ -92,6 +92,27 @@ for (const [wyjscie, wyjdz] of Object.entries(WYJSCIA)) {
   });
 }
 
+const zapisDoBazyNieDochodziPrzyZamykaniu = (page: Page) => page.addInitScript(() => {
+  window.addEventListener('pagehide', () => {
+    IDBObjectStore.prototype.put = () => { throw new DOMException('Strona już znika.', 'AbortError'); };
+  }, { capture: true });
+});
+
+test('baza przeglądarki nie zdążyła przy zamykaniu strony: liczba i zadanie wracają z kopii', async ({ page }) => {
+  await zapisDoBazyNieDochodziPrzyZamykaniu(page);
+  await wpisanaBezEntera(page);
+  await page.reload();
+  await wrocZListy(page);
+  await expect(moment(page)).toHaveValue('100');
+  await page.getByRole('button', { name: 'Zamknij zadanie' }).click();
+  await page.getByRole('button', { name: 'Nowe z tej belki' }).click();
+  await page.getByRole('button', { name: /^Rozpiętość AB: / }).click();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await zMenu(page, 'Zadanie dla studentów');
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+});
+
 test('numer z listy wpisany bez Entera wraca po odświeżeniu', async ({ page }) => {
   await page.goto(`/${await link('Zadanie z zajęć')}`);
   await expect(page.getByText('Wpisz swój numer z listy')).toBeVisible({ timeout: 20_000 });

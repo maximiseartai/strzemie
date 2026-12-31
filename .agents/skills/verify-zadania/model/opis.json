@@ -182,6 +182,10 @@
     "pakiety/dokumenty/src/pochodzenie.ts": [
       "ocenZapis",
       "polaczPochodzenie"
+    ],
+    "aplikacja/web/src/api/odlozone-w-szufladzie.ts": [
+      "zapisWDrodze",
+      "odlozoneWpisy"
     ]
   },
   "mutacje": [

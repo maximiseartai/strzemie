@@ -3,7 +3,7 @@ import { projektStartowy } from '@strzemie/silnik';
 import type { Zadanie } from '@strzemie/zadania';
 import { vi } from 'vitest';
 import { z } from 'zod';
-import { chwila, NA_CISZE_MS, noweOkno, pustaStrona, TYTUL, type Okno } from './okno-zadania.ts';
+import { chwila, NA_CISZE_MS, noweOkno, pustaPrzegladarka, pustaStrona, TYTUL, wersjeNiezastapione, type Okno } from './okno-zadania.ts';
 import { PamiecPrzegladarki } from './pamiec-przegladarki.ts';
 
 const zNrOkna = z.literal([1, 2]);
@@ -52,7 +52,7 @@ const poKolei = <T>(wartosci: readonly T[]): T[] => wartosci.toSorted((a, b) => 
 
 const zWersjaZadania = z.object({ zadanie: zZadanieZeZmianami, rozdane: z.array(zZadanieZeZmianami) }).transform(({ zadanie, rozdane }) => ({ tresc: zadanie, rozdane: poKolei(rozdane) }));
 
-const zWpis = z.object({ klucz: z.string(), pochodzenie: z.object({ odmiana: z.string(), przodkowie: z.array(z.string()) }) });
+const zWpis = z.object({ klucz: z.string() });
 
 const pamiec = new PamiecPrzegladarki();
 
@@ -60,14 +60,14 @@ const zPoprzednichDrog: Okno[] = [];
 
 export class DwaUklady {
   private readonly okna: (Okno | null)[] = [];
-  private readonly wszystkie: Okno[] = [];
+  private readonly zostawione: Okno[] = [];
   private klucz = '';
 
   static async zacznij(): Promise<DwaUklady> {
     const uklady = new DwaUklady();
     vi.stubGlobal('indexedDB', pamiec.indexedDB);
     vi.stubGlobal('IDBKeyRange', pamiec.IDBKeyRange);
-    pamiec.wyczysc();
+    pustaPrzegladarka(pamiec);
     pustaStrona();
     const pierwsze = await uklady.oknoBezZadania();
     await pierwsze.otworzWczytane(zeZmianami([]));
@@ -80,16 +80,14 @@ export class DwaUklady {
   }
 
   async zakoncz(): Promise<void> {
-    this.wszystkie.forEach((okno) => { okno.pokazStart(); });
+    const otwarte = [...this.zostawione, ...this.okna.flatMap((okno) => okno ?? [])];
+    otwarte.forEach((okno) => { okno.pokazStart(); });
     await chwila();
-    zPoprzednichDrog.push(...this.wszystkie);
+    zPoprzednichDrog.push(...otwarte);
   }
 
   private async oknoBezZadania(): Promise<Okno> {
-    const okno = zPoprzednichDrog.pop() ?? (await noweOkno());
-    this.wszystkie.push(okno);
-
-    return okno;
+    return zPoprzednichDrog.pop() ?? noweOkno();
   }
 
   private async otworz(): Promise<Okno> {
@@ -120,16 +118,21 @@ export class DwaUklady {
     switch (k.krok) {
       case 'ZmieniaUklad': return this.okno(k.okno).zmienZadanie((dotad) => zeZmianami([...zZadanieZeZmianami.parse(dotad), k.dopisana]));
       case 'RozdajeUklad': return this.okno(k.okno).rozdano();
-      case 'ZapisujeUklad': return this.okno(k.okno).zniknij();
+      case 'ZapisujeUklad': return this.okno(k.okno).zniknijIWroc();
       case 'ZamykaUklad':
         await this.okno(k.okno).zniknij();
         this.okna[k.okno - 1] = null;
 
         return;
-      case 'OtwieraUklad':
+      case 'OtwieraUklad': {
+        const zKopia = this.okna[k.okno - 1];
+
+        if (zKopia) this.zostawione.push(zKopia);
         this.okna[k.okno - 1] = await this.otworz();
 
         return chwila();
+      }
+
       case 'ZostawiaMoja': return this.wybierz(k.okno, 'moja');
       case 'BierzeDruga': return this.wybierz(k.okno, 'z innego okna');
       case 'ZostawiaObie': return this.wybierz(k.okno, 'obie');
@@ -143,9 +146,7 @@ export class DwaUklady {
   }
 
   widac(): WidacUklady {
-    const wpisy = pamiec.wSzufladzie('zadania').map((surowy) => ({ ...zWpis.parse(surowy), ...zWersjaZadania.parse(surowy) }));
-    const zastapione = new Set(wpisy.flatMap((w) => w.pochodzenie.przodkowie));
-    const niezastapione = wpisy.filter((w) => !zastapione.has(w.pochodzenie.odmiana));
+    const niezastapione = wersjeNiezastapione(pamiec).map((surowa) => ({ ...zWpis.parse(surowa), ...zWersjaZadania.parse(surowa) }));
 
     return {
       uklady: this.okna.map((okno) => {

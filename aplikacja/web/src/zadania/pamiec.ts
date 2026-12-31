@@ -49,11 +49,15 @@ const zZapisanyStudent = z.object({ klucz: z.string(), zadanie: zZadanie, numer:
 
 const sprzedPochodzenia = (zmieniono: string): Pochodzenie => ({ odmiana: `zapisane-${zmieniono.replaceAll(/\W/g, '-')}`, przodkowie: [] });
 
+const NIE_WIADOMO_KIEDY = 0;
+
+const kiedyZmieniono = ({ zmieniono }: { readonly zmieniono: string }): number => Date.parse(zmieniono) || NIE_WIADOMO_KIEDY;
+
 export type Rodowod = Pick<ZapisaneUkladane, 'zmieniono' | 'pochodzenie'>;
 
 const zRodowod = z.object({ zmieniono: z.string().catch(''), pochodzenie: zPochodzenieAlboBrak }).transform(({ zmieniono, pochodzenie }): Rodowod => ({ zmieniono, pochodzenie: pochodzenie ?? sprzedPochodzenia(zmieniono) }));
 
-export const rodowodyWPamieci = szuflada<Rodowod>('zadania', (surowe) => zRodowod.safeParse(surowe).data ?? null);
+export const rodowodyWPamieci = szuflada<Rodowod>('zadania', (surowe) => zRodowod.safeParse(surowe).data ?? null, kiedyZmieniono);
 
 export const ukladaneWPamieci = szuflada<ZapisaneUkladane>('zadania', (surowe) => {
   const w = zUkladane.safeParse(surowe);
@@ -62,13 +66,13 @@ export const ukladaneWPamieci = szuflada<ZapisaneUkladane>('zadania', (surowe) =
   const { zadanie, pochodzenie, zmieniono, ...reszta } = w.data;
 
   return { ...reszta, zadanie, zmieniono, pochodzenie: pochodzenie ?? sprzedPochodzenia(zmieniono) };
-});
+}, kiedyZmieniono);
 
 export const odNajnowszego = (a: { readonly zmieniono: string }, b: { readonly zmieniono: string }): number => b.zmieniono.localeCompare(a.zmieniono);
 
-export const studentWPamieci = szuflada<ZapisanyStudent>('rozwiazania', (surowe) => zZapisanyStudent.safeParse(surowe).data ?? null);
+export const studentWPamieci = szuflada<ZapisanyStudent>('rozwiazania', (surowe) => zZapisanyStudent.safeParse(surowe).data ?? null, kiedyZmieniono);
 
-export const odpowiedziWPamieci = szuflada<Odpowiedz>('odpowiedzi', (surowe) => zOdpowiedz.safeParse(surowe).data ?? null);
+export const odpowiedziWPamieci = szuflada<Odpowiedz>('odpowiedzi', (surowe) => zOdpowiedz.safeParse(surowe).data ?? null, ({ kiedy }) => kiedy);
 
 export const jestZaczete = (s: ZapisanyStudent): s is ZapisanyStudent & Zaczete => s.zadanie !== null && s.numer !== null;
 

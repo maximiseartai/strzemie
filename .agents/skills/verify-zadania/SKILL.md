@@ -62,10 +62,11 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 | `zadania/stan.ts` `zapisUkladanego`, `stan/zapis-po-ciszy.ts` | Układanie zapisuje się po pół sekundy ciszy, a od razu przy zamknięciu okna i przejściu do innego zadania. |
 | `zadania/stan.ts` `otworzZapisane` | Lista mówi tylko, które zadanie otworzyć. Treść przychodzi z pamięci w chwili otwarcia i nie zapisuje się, dopóki ktoś jej nie zmieni. Gdy czekają dwie wersje, na ekranie staje nowsza, a o drugiej jest pytanie. |
 | `zadania/stan.ts` `rozwiaz` | Najpierw odczyt, potem ekran. Otwarcie nie zapisuje żadnej odpowiedzi, tylko numer. Na ekranie zostaje to, co wpisano w trakcie odczytu, i to, czego nie udało się zapisać. |
-| `zadania/stan.ts` `odpowiedz`, `zmienNumer`, `zadania/odpowiedzi.ts` | Każda odpowiedź to osobny wpis w pamięci, z zadaniem, numerem i wielkością w kluczu, więc okna i numery niczego sobie nie nadpisują. Zapis to jeden `put` w tej samej chwili, bo odczyt przed zapisem nie zdążyłby przy zamykaniu okna. Odpowiedź niesie odcisk belki, dla której ją wpisano. |
+| `zadania/stan.ts` `odpowiedz`, `zmienNumer`, `zadania/odpowiedzi.ts` | Każda odpowiedź to osobny wpis w pamięci, z zadaniem, numerem i wielkością w kluczu, więc okna i numery niczego sobie nie nadpisują. Zapis to jeden `put` w tej samej chwili, bez odczytu przed nim. Odpowiedź niesie odcisk belki, dla której ją wpisano. |
 | `zadania/pamiec.ts` `zapamietaj`, `ponowNieudane` | Nieudany zapis czeka i idzie jeszcze raz po następnym udanym. Model robi to w jednym kroku. |
 | `zadania/KlopotZPamiecia.tsx` | Dopóki jakiś zapis czeka, zdanie o tym stoi na ekranie, także przed zdaniem o nieudanym odczycie. |
-| `api/przegladarka.ts` `szuflada` | Zapisy i odczyty idą w kolejności zlecenia. Zapis zlecony przed zamknięciem okna dochodzi. Odczyt odróżnia brak zapisu od nieudanego odczytu. |
+| `api/przegladarka.ts` `szuflada` | Zapisy i odczyty idą w kolejności zlecenia. Odczyt odróżnia brak zapisu od nieudanego odczytu. |
+| `api/odlozone-w-szufladzie.ts` | Zapis do bazy przeglądarki zaczęty przy zamykaniu strony czasem nie dochodzi: na obciążonej maszynie zginęło tak całe zadanie. Dlatego taki wpis idzie też od razu do `localStorage`, a najbliższy odczyt przenosi go do bazy, chyba że leży tam już coś nowszego. Testy dróg zakładają najgorsze: zapis zamykanego okna nigdy nie dochodzi do bazy. |
 | `api/link.ts` `odbierzLink` | Adres czyści się od razu, więc po odświeżeniu do zadania prowadzi lista, a nie adres. |
 | `zadania/otworz.ts` `otworzZadanie` | Link i plik idą tą samą drogą, a zepsute zadanie niczego nie otwiera. |
 | `zadania/index.tsx` | Lista pokazuje zaczęte zadania studenta i układane przez prowadzącego. Bez żadnego zaczyna się nowe. |

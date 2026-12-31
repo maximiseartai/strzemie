@@ -141,7 +141,7 @@
   "aplikacja/web/src/api/odlozone.ts": {"repo/zapis-po-ciszy":1},
   "aplikacja/web/src/api/okno.module.css": {"repo/bez-komentarzy":2},
   "aplikacja/web/src/api/powiadomienia.tsx": {"anti-slop/no-conditional-empty-object-spread":1,"repo/bez-komentarzy":2,"repo/warianty-zamiast-worka":1,"typescript/no-unsafe-assignment":1},
-  "aplikacja/web/src/api/przegladarka.ts": {"anti-slop/no-unknown-parameters":1,"anti-slop/require-readable-spacing":16,"no-shadow":1,"repo/bez-komentarzy":11,"unicorn/consistent-function-scoping":1,"unicorn/prefer-add-event-listener":4},
+  "aplikacja/web/src/api/przegladarka.ts": {"anti-slop/no-unknown-parameters":1,"anti-slop/require-readable-spacing":15,"no-shadow":1,"repo/bez-komentarzy":11,"unicorn/consistent-function-scoping":1,"unicorn/prefer-add-event-listener":4},
   "aplikacja/web/src/api/pulpit-umowa.ts": {"repo/bez-komentarzy":7},
   "aplikacja/web/src/api/pulpit.ts": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":3,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/src/api/zapis.ts": {"anti-slop/no-conditional-empty-object-spread":3,"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":39,"no-shadow":1,"repo/bez-komentarzy":50,"unicorn/consistent-function-scoping":1},
