@@ -33,6 +33,28 @@ test('zmiana sprzed zamknięcia nie ginie, choć zapis jeszcze nie ruszył', asy
   await zamknij();
 });
 
+test('po wyrwaniu wtyczki wraca ostatnia zapisana zmiana', async ({ otworz }) => {
+  const pierwszy = await otworz();
+
+  await zacznijOdBelki(pierwszy.okno);
+  await wpiszSile(pierwszy.okno, '50');
+  await expect(pierwszy.okno.getByText('Zapisano', { exact: true })).toBeAttached();
+  await pierwszy.zamknij();
+
+  const drugi = await otworz();
+
+  const zapis = drugi.okno.waitForResponse((odpowiedz) => odpowiedz.request().method() === 'PUT' && odpowiedz.ok());
+
+  await wpiszSile(drugi.okno, '51');
+  await zapis;
+  await drugi.wyrwijWtyczke();
+
+  const trzeci = await otworz();
+
+  await expect(await otworzObciazenia(trzeci.okno)).toHaveValue(/^51/u);
+  await trzeci.zamknij();
+});
+
 test('drugie uruchomienie oddaje plik pierwszemu oknu i samo się kończy', async ({ otworz, miejsce }) => {
   const [jeden, dwa] = ['Z dwukliku', 'Z drugiego dwukliku'].map((nazwa) => ({ nazwa, plik: join(miejsce.dom, `${nazwa}.json`) }));
   for (const { nazwa, plik } of [jeden!, dwa!]) await writeFile(plik, JSON.stringify(projekt(nazwa)));

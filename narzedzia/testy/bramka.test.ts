@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { pbkdf2 } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -75,6 +76,16 @@ function dawnePrzebiegi(trwaS: number): Przebieg[] {
   return Array.from({ length: 19 }, (_, i) => przebieg('dawny', trwaS, { id: i + 2 }));
 }
 
+const WATKOW_DYSKU = 4;
+
+const POWTORZEN_OKOLO_SEKUNDY = 1_500_000;
+
+function zajmijWatkiKtorymiNodePiszeNaDysk(): void {
+  for (let watek = 0; watek < WATKOW_DYSKU; watek++) {
+    pbkdf2('haslo', 'sol', POWTORZEN_OKOLO_SEKUNDY, 64, 'sha512', () => {});
+  }
+}
+
 describe('bramka przepuszcza tylko to, na co ma dowód', () => {
   it('wszystko przeszło: PASS, dokładny commit i liczba testów w pliku poza gitem', async () => {
     const katalog = czysteRepo();
@@ -137,6 +148,16 @@ describe('bramka sprawdza jeden commit', () => {
 
     expect(wynik.wynik).toBe('FAIL');
     expect(wynik.powody).toContain(powod);
+  });
+
+  it('gdy podaje wynik, dziennik jest już na dysku, także gdy dysk nie nadąża', async () => {
+    const katalog = czysteRepo();
+
+    zajmijWatkiKtorymiNodePiszeNaDysk();
+
+    const wynik = await bramka(katalog, [DOBRE]);
+
+    expect(readFileSync(join(katalog, wynik.sprawdzenia[0]?.dziennik ?? ''), 'utf8')).toContain('passed');
   });
 
   it('dopóki trwa, w pliku stoi wynik negatywny, więc przerwana nie zostawia PASS', async () => {

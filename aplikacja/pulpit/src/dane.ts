@@ -6,6 +6,14 @@ import { join } from 'node:path';
 type Srodowisko = Record<string, string | undefined>;
 
 export function katalogDanych(system: NodeJS.Platform = process.platform, env: Srodowisko = process.env, dom: string = homedir()): string {
+  const profil = katalogProfilu(system, env, dom);
+
+  return system === 'win32' && profil === profilWindowsa(env, dom) ? join(dom, 'Strzemie') : profil;
+}
+
+const profilWindowsa = (env: Srodowisko, dom: string): string => join(env.APPDATA ?? join(dom, 'AppData', 'Roaming'), 'Strzemie');
+
+export function katalogProfilu(system: NodeJS.Platform = process.platform, env: Srodowisko = process.env, dom: string = homedir()): string {
   if (env.STRZEMIE_DANE) return env.STRZEMIE_DANE;
   // Wersja przenośna trzyma dane obok siebie, więc na pendrivie wędrują razem z programem.
   if (env.PORTABLE_EXECUTABLE_DIR) {
@@ -13,7 +21,7 @@ export function katalogDanych(system: NodeJS.Platform = process.platform, env: S
     if (daSiePisac(obok)) return obok;
   }
   // Bez polskich znaków, bo tę ścieżkę wkleja się też do ustawień innych programów.
-  if (system === 'win32') return join(env.APPDATA ?? join(dom, 'AppData', 'Roaming'), 'Strzemie');
+  if (system === 'win32') return profilWindowsa(env, dom);
   if (system === 'darwin') return join(dom, 'Library', 'Application Support', 'Strzemie');
   return join(env.XDG_CONFIG_HOME ?? join(dom, '.config'), 'Strzemie');
 }
