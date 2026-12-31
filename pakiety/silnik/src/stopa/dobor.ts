@@ -55,25 +55,15 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
   const najmniej = (k: KierunekStopy) => wGoreDo(c[k] + 2 * Math.abs(przesuniecie[k]), modul);
   const najwiecej = Math.floor(najwiekszyBok / modul + 1e-9);
 
-  const sprawdzone = new Map<string, readonly string[]>();
-
-  const zle = (nL: number, nB: number): readonly string[] => {
-    const klucz = `${nL} ${nB}`;
-    const dotad = sprawdzone.get(klucz);
-
-    if (dotad) return dotad;
-
+  const przekroczone = (nL: number, nB: number, zGlebszymi: boolean): boolean => {
     const d = stopaO(rodzaj === 'lawa' ? 1 : zaokraglij(nL * modul), zaokraglij(nB * modul));
     const kombinacje = kombinacjeStopy(d, ciezarStopy(d));
 
-    const przekroczone = sprawdzeniaGruntu(d, ocenGrunt(d, kombinacje), kombinacje).filter((s) => s.status === 'przekroczone').map((s) => s.id);
-
-    sprawdzone.set(klucz, przekroczone);
-
-    return przekroczone;
+    return sprawdzeniaGruntu(d, ocenGrunt(d, kombinacje, zGlebszymi), kombinacje).some((s) => s.status === 'przekroczone');
   };
 
-  const dobraPodSpodem = (nL: number, nB: number): boolean => zle(nL, nB).every((id) => GLEBIEJ.test(id));
+  const dobraPodSpodem = (nL: number, nB: number): boolean => !przekroczone(nL, nB, false);
+
   let naj: { nL: number; nB: number } | null = null;
   const lepsza = (nL: number, nB: number) => !naj || nL * nB < naj.nL * naj.nB || (nL * nB === naj.nL * naj.nB && Math.abs(nL - nB) < Math.abs(naj.nL - naj.nB));
   for (let nL = rodzaj === 'lawa' ? 1 : najmniej('L'); nL <= (rodzaj === 'lawa' ? 1 : najwiecej); nL++) {
@@ -93,15 +83,13 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
       const srodek = (od + kon) >> 1;
       if (dobraPodSpodem(nL, srodek)) kon = srodek; else od = srodek + 1;
     }
-    while (kon <= najszersza && zle(nL, kon).length > 0) kon++;
+    while (kon <= najszersza && przekroczone(nL, kon, true)) kon++;
     if (kon <= najszersza && lepsza(nL, kon)) naj = { nL, nB: kon };
   }
   if (!naj) return null;
   const { nL, nB } = naj as { nL: number; nB: number };
   return { L: rodzaj === 'lawa' ? 1 : zaokraglij(nL * modul), B: zaokraglij(nB * modul) };
 }
-
-const GLEBIEJ = /^(?:nosnoscWarstwy-|osiadanieStopy$)/;
 
 /** Warunki, które zależą od prętów. Reszta mówi już, że stopa jest za niska. */
 const OD_PRETOW = /^(zginanie|zakotwienie|minimum|rozstaw|odstep)Stopy-/;

@@ -78,12 +78,12 @@ const mimosrod = (dane: DaneStopy, k: KombinacjaStopy): [number, number] => {
 };
 
 /** Same warunki gruntu: wymiary podstawy, bez zbrojenia. Dobór woła to tysiące razy. */
-export function ocenGrunt(dane: DaneStopy, kombinacje: readonly KombinacjaStopy[]): WynikGruntu {
+export function ocenGrunt(dane: DaneStopy, kombinacje: readonly KombinacjaStopy[], zGlebszymi = true): WynikGruntu {
   const { grunt: g } = dane;
   const podloze = podlozeStopy(dane);
   const podSpodem = podloze?.warstwy[numerWarstwyPod(podloze, dane.stopa.glebokosc)];
-  const warstwy = podloze === null ? [] : warstwyGlebiej(dane, podloze).sprawdzane.map((nr) => najgorszy(kombinacje, (k) => nosnoscNajgorsza(dane, podloze, nr, k), wytezenie)!);
-  const osiadanie = podloze === null ? null : osiadanieStopy(dane, podloze, kombinacje);
+  const warstwy = podloze === null || !zGlebszymi ? [] : warstwyGlebiej(dane, podloze).sprawdzane.map((nr) => najgorszy(kombinacje, (k) => nosnoscNajgorsza(dane, podloze, nr, k), wytezenie)!);
+  const osiadanie = podloze === null || !zGlebszymi ? null : osiadanieStopy(dane, podloze, kombinacje);
 
   const tylkoStale = kombinacje.some((k) => k.mnozniki?.Q === 0) ? (k: KombinacjaStopy) => k.mnozniki?.Q === 0 : () => true;
 

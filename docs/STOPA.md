@@ -56,7 +56,7 @@ interface ZestawSilStopy {
 ```ts
 policzStope(dane): WynikStopy              // ok. 2 ms na zestaw, więc nadąża za przeciąganiem
 krokiStopy(dane, wynik): RozdzialStopy[]   // { id; tytul; uwaga; czesci: { nazwa; kroki: Krok[] }[] }, jak w słupie. Kolejność jak na konsultacjach: opór pod spodem, głębsze warstwy, osiadanie
-dobierzStope(dane, opcje?): { ok: true; stopa; wynik } | { ok: false; powod }  // 0,1 do 0,5 s, na wielu warstwach do 1 s, w osobnym wątku
+dobierzStope(dane, opcje?): { ok: true; stopa; wynik } | { ok: false; powod }  // zwykle do 0,5 s, duża stopa na pięciu warstwach 1,3 s, w osobnym wątku
 przebicieNaObwodzie(dane, wynik.ciezar, kombinacja, a): ObwodPrzebicia   // obwód wskazany palcem
 liniaObwodu(dane, a): PunktRzutu[][]       // sam rysunek obwodu, już przycięty do stopy
 odporGruntu({ L, B }, V, e): Odpor | null  // naroża, płaszczyzna, dociskana część, jej udział
