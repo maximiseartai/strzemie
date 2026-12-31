@@ -11,6 +11,7 @@
  * Z tego samego momentu w licu biorą się nośność, rysy i naprężenia, każde ze swoją kombinacją. Wzór (5.9) odejmuje obliczeniową reakcję od
  * obliczeniowego momentu, więc zmniejsza tylko nośność. Belka, która na podporze leży, ma w użytkowalności moment z osi, po bezpiecznej stronie.
  */
+import { bezZrodel, Liczba, type Podstawione } from '../liczba.ts';
 import type { Model } from '../model.ts';
 import { oparcieWModelu } from '../oparcie.ts';
 import { niosace, oparta, trzyma } from '../podpory.ts';
@@ -152,24 +153,66 @@ export function zmniejszNadPodporami<T extends Momenty>(
   return { ...obwiednia, Mmin, Mmax, nadPodporami: { MminWOsi, podpory } };
 }
 
+export interface ZrodlaNadPodpora {
+  readonly wOsi: Podstawione | null;
+  readonly lico: Podstawione | null;
+  readonly przyjety: (kroki: { readonly wOsi: Liczba; readonly lico: Liczba | null }) => Podstawione | null;
+}
+
+export function momentyWLicu({ idPodpory, lico, najmniej }: MomentPodpory) {
+  if (lico === undefined || najmniej === null) throw new Error(`Podpora ${idPodpory} nie ma momentów w licach.`);
+
+  return { lico_kNm: lico, najmniej_kNm: najmniej };
+}
+
+const bezUkladu = (podstawienie: string): Podstawione => bezZrodel('Ten układ obciążeń nie jest jeszcze rozpisany na pojedyncze obciążenia.', podstawienie);
+
 /** Droga od momentu w osi do przyjętego. */
-export function opiszMomentPodporowy(p: MomentPodpory, slad: Krok[]): void {
+export function opiszMomentPodporowy(p: MomentPodpory, slad: Krok[], zrodla: ZrodlaNadPodpora | null = null): Krok {
   const t = p.do - p.od;
-  const krok = (symbol: string, opis: string, wynik: number, wzor: string, podstawienie: string, punkt: string) =>
-    slad.push({ symbol, opis, wynik, wzor, podstawienie, punkt, jednostka: 'kNm' });
-  if (p.zasada === 'wierzcholek') {
-    // Moment w osi z tego samego układu co reakcja. Bywa trochę mniejszy od największego, bo o wyniku decydują oba.
-    const wOsi = p.przyjety + (p.reakcja! * t) / 8;
-    krok(String.raw`M_{\text{oś}}`, `Moment w osi podpory ${p.idPodpory}, gdyby belka leżała na ostrzu.`, wOsi, String.raw`M_{\text{oś}} = |M(x_{\text{oś}})|`, tex(wOsi, 2), '5.4');
-    krok(String.raw`M_{\text{podp}}`, `Belka leży na całej szerokości podpory, więc reakcja się rozkłada i ścina szczyt wykresu. t to szerokość podparcia, a F_Ed,sup reakcja w tym samym układzie obciążeń.`, p.przyjety,
-      String.raw`M_{\text{podp}} = M_{\text{oś}} - \frac{F_{Ed,sup} \cdot t}{8}`, String.raw`${tex(wOsi, 2)} - \frac{${tex(p.reakcja!, 2)} \cdot ${tex(t, 3)}}{8}`, '5.3.2.2(4) (5.9)');
-    return;
+  // Moment w osi z tego samego układu co reakcja. Bywa trochę mniejszy od największego, bo o wyniku decydują oba.
+  const moment_kNm = p.reakcja === null ? p.wOsi : p.przyjety + (p.reakcja * t) / 8;
+
+  const wOsi: Krok = {
+    symbol: String.raw`M_{\text{oś}}`, punkt: '5.4', jednostka: 'kNm', wynik: moment_kNm,
+    opis: `Moment w osi podpory ${p.idPodpory}, gdyby belka leżała na ostrzu.`,
+    wzor: String.raw`M_{\text{oś}} = |M(x_{\text{oś}})|`, ...(zrodla?.wOsi ?? bezUkladu(tex(moment_kNm, 2))),
+  };
+
+  const wspolne = { symbol: String.raw`M_{\text{podp}}`, jednostka: 'kNm', wynik: p.przyjety };
+
+  if (p.reakcja !== null) {
+    const przyjety: Krok = {
+      ...wspolne, punkt: '5.3.2.2(4) (5.9)',
+      opis: 'Belka leży na całej szerokości podpory, więc reakcja się rozkłada i ścina szczyt wykresu. t to szerokość podparcia, a F_Ed,sup reakcja w tym samym układzie obciążeń.',
+      wzor: String.raw`M_{\text{podp}} = M_{\text{oś}} - \frac{F_{Ed,sup} \cdot t}{8}`,
+      ...(zrodla?.przyjety({ wOsi: Liczba.zKroku(wOsi), lico: null }) ?? bezUkladu(String.raw`${tex(moment_kNm, 2)} - \frac{${tex(p.reakcja, 2)} \cdot ${tex(t, 3)}}{8}`)),
+    };
+
+    slad.push(wOsi, przyjety);
+
+    return przyjety;
   }
-  krok(String.raw`M_{\text{oś}}`, `Moment w osi podpory ${p.idPodpory}, gdyby belka leżała na ostrzu.`, p.wOsi, String.raw`M_{\text{oś}} = |M(x_{\text{oś}})|`, tex(p.wOsi, 2), '5.4');
-  krok(String.raw`M_{\text{lico}}`, `Belka jest z podporą jednym betonem, więc może się złamać dopiero w jej licu, ${pl((1000 * t) / 2)} mm od osi. To większy z momentów w obu licach.`, p.lico!,
-    String.raw`M_{\text{lico}} = \max(|M(x_{\text{oś}} - \frac{t}{2})|; |M(x_{\text{oś}} + \frac{t}{2})|)`, String.raw`\max(|M(${tex(p.od, 3)})|; |M(${tex(p.do, 3)})|)`, '5.3.2.2(3)');
-  krok(String.raw`M_{\text{podp}}`, 'Nie mniej niż 65% momentu, który byłby w licu, gdyby przęsło w świetle było w nim w pełni utwierdzone.', p.przyjety,
-    String.raw`M_{\text{podp}} = \max(M_{\text{lico}}; 0{,}65 \cdot M_{\text{utw}})`, String.raw`\max(${tex(p.lico!, 2)}; 0{,}65 \cdot ${tex(p.najmniej! / W_LICU, 2)})`, '5.3.2.2(3)');
+
+  const { lico_kNm, najmniej_kNm } = momentyWLicu(p);
+
+  const lico: Krok = {
+    symbol: String.raw`M_{\text{lico}}`, punkt: '5.3.2.2(3)', jednostka: 'kNm', wynik: lico_kNm,
+    opis: `Belka jest z podporą jednym betonem, więc może się złamać dopiero w jej licu, ${pl((1000 * t) / 2)} mm od osi. To większy z momentów w obu licach.`,
+    wzor: String.raw`M_{\text{lico}} = \max(|M(x_{\text{oś}} - \frac{t}{2})|; |M(x_{\text{oś}} + \frac{t}{2})|)`,
+    ...(zrodla?.lico ?? bezUkladu(String.raw`\max(|M(${tex(p.od, 3)})|; |M(${tex(p.do, 3)})|)`)),
+  };
+
+  const przyjety: Krok = {
+    ...wspolne, punkt: '5.3.2.2(3)',
+    opis: 'Nie mniej niż 65% momentu, który byłby w licu, gdyby przęsło w świetle było w nim w pełni utwierdzone.',
+    wzor: String.raw`M_{\text{podp}} = \max(M_{\text{lico}}; 0{,}65 \cdot M_{\text{utw}})`,
+    ...(zrodla?.przyjety({ wOsi: Liczba.zKroku(wOsi), lico: Liczba.zKroku(lico) }) ?? bezUkladu(String.raw`\max(${tex(lico_kNm, 2)}; 0{,}65 \cdot ${tex(najmniej_kNm / W_LICU, 2)})`)),
+  };
+
+  slad.push(wOsi, lico, przyjety);
+
+  return przyjety;
 }
 
 /**

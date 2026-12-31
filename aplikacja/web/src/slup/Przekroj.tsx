@@ -67,7 +67,7 @@ export function RysunekPrzekroju({ w, idPreta, nr, kierunek, szer, wys }: Props)
     e.currentTarget.setPointerCapture(e.pointerId);
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const nrPreta = Number(wezel.getAttribute('data-pret'));
-    ustawStan({ naKrzywej: null, bylaKrzywa: JSON.stringify(krzywa(w, w.s.wynik.zestawy[nr]!, kierunek)) });
+    ustawStan({ naKrzywej: null, bylaKrzywa: krzywa(w, w.s.wynik.zestawy[nr]!, kierunek) });
     ustawGest({ nr: nrPreta, x: e.clientX, y: e.clientY, ruch: { prety: zbrojenie.prety, geometria: g, pret: g.prety[nrPreta]!, os: null }, klucz: `prety:${e.timeStamp}` });
   };
   const ciagnij = (e: PointerEvent) => {

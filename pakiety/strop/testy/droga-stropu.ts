@@ -66,12 +66,10 @@ const WYBORY: readonly InneWybory[] = [
   { sciezka: ['elementy', '1', 'projekt', 'materialy', 'beton'], inne: KLASY_BETONU },
 ];
 
-const NAD_PODPORA_BEZ_ZRODEL = /^M_\{\\text\{(?:oś|lico|podp)\}\}$/u;
-
 export function swieciTylkoToCoZmienia(sztuka: SztukaStropu, ziarno: number): void {
   const { par, urwane, zapomniane, naDarmo } = sprawdzDroge(losowyStrop(ziarno), obraz(sztuka), WYBORY);
 
   expect({ zapomniane, naDarmo }).toEqual({ zapomniane: [], naDarmo: [] });
-  expect(urwane.filter((n) => !NAD_PODPORA_BEZ_ZRODEL.test(n))).toEqual([]);
+  expect(urwane).toEqual([]);
   expect(par).toBeGreaterThan(500);
 }

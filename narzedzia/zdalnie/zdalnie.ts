@@ -7,26 +7,48 @@ import { parseArgs, promisify, stripVTControlCharacters } from 'node:util';
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 
+import { pytajCierpliwie } from '../ci/pytaj.ts';
 import { commitZPlikiem, git, niezapisane } from '../proba/galaz.ts';
 import { coPadlo, DOMYSLNE, GALAZ, PLIK_PRZEBIEGU, przebiegNaZadanie } from './przebieg.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
-const CO_ILE_PYTAC_MS = 6000;
+const CO_ILE_PYTAC_MS = 10_000;
 
 const CZEKAJ_NA_POCZATEK_MS = 120_000;
 
+const CZEKAJ_NA_KONIEC_MS = 90 * 60_000;
+
+const NAJDLUZEJ_PRZEPUSZCZAJ_BRAMKE_MS = 400_000;
+
 const zPrzebiegi = z.object({ workflow_runs: z.array(z.object({ id: z.number(), status: z.string(), html_url: z.string(), path: z.string() })) });
 
-const zZadania = z.object({ jobs: z.array(z.object({ id: z.number(), name: z.string(), conclusion: z.string().nullable() })) });
+const zZadania = z.object({ jobs: z.array(z.object({ id: z.number(), name: z.string(), status: z.string(), conclusion: z.string().nullable() })) });
 
 async function gh<Schemat extends z.ZodType>(schemat: Schemat, sciezka: string): Promise<z.output<Schemat>> {
-  const { stdout } = await promisify(execFile)('gh', ['api', `repos/{owner}/{repo}/actions/${sciezka}`], { maxBuffer: 2 ** 28 });
-  const w = odczytajJson(schemat, stdout);
+  const w = odczytajJson(schemat, await pytajCierpliwie(sciezka));
 
   if (!w.ok) throw new Error(`GitHub odpowiedział inaczej niż zwykle: ${w.powod}`);
 
   return w.dane;
+}
+
+async function bramkaCzekaNaMaszyny(): Promise<boolean> {
+  const { workflow_runs: przebiegi } = await gh(zPrzebiegi, 'runs?branch=kolejka/kandydat&per_page=1');
+  const [bramka] = przebiegi;
+
+  if (!bramka || bramka.status === 'completed') return false;
+
+  return (await gh(zZadania, `runs/${bramka.id}/jobs?per_page=100`)).jobs.some(({ status }) => status === 'queued');
+}
+
+async function przepuscBramke(): Promise<void> {
+  const start = performance.now();
+
+  while (performance.now() - start < NAJDLUZEJ_PRZEPUSZCZAJ_BRAMKE_MS && (await bramkaCzekaNaMaszyny().catch(() => false))) {
+    console.log('Na maszyny czeka bramka przed main, więc idzie pierwsza. Zaczynam zaraz po niej.');
+    await setTimeout(CO_ILE_PYTAC_MS * 3);
+  }
 }
 
 async function poczekaj(sha: string): Promise<{ readonly id: number; readonly html_url: string }> {
@@ -41,7 +63,7 @@ async function poczekaj(sha: string): Promise<{ readonly id: number; readonly ht
     if (przebieg && !pokazany) console.log(`Liczy GitHub: ${przebieg.html_url}`);
     pokazany ||= przebieg !== undefined;
 
-    if (!przebieg && performance.now() - start > CZEKAJ_NA_POCZATEK_MS) throw new Error('GitHub nie zaczął liczyć.');
+    if (!przebieg && performance.now() - start > (pokazany ? CZEKAJ_NA_KONIEC_MS : CZEKAJ_NA_POCZATEK_MS)) throw new Error(pokazany ? 'GitHub przestał odpowiadać na pytania o ten przebieg.' : 'GitHub nie zaczął liczyć.');
     await setTimeout(CO_ILE_PYTAC_MS);
   }
 }
@@ -83,6 +105,8 @@ for (const sygnal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
     process.exit(1);
   });
 }
+
+await przepuscBramke();
 
 git(KORZEN, ['push', '--quiet', 'origin', `${sha}:refs/heads/${galaz}`]);
 

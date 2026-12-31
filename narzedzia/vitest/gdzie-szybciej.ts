@@ -1,11 +1,11 @@
-import { execFile } from 'node:child_process';
 import { globSync, readFileSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
+
+import { pytaj } from '../ci/pytaj.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
@@ -22,6 +22,8 @@ const MASZYNY_GITHUBA = 60;
 const MASZYNY_JEDNEGO_ZESTAWU = 12;
 
 const JEDNO_ZADANIE_NA_GITHUBIE_S = 90;
+
+const ZAJETOSC_WAZNA_MS = 60_000;
 
 const zCzasy = z.object({ testy: z.record(z.string(), z.number()) });
 
@@ -70,9 +72,7 @@ function wczytaj<Schemat extends z.ZodType>(schemat: Schemat, tekst: string): z.
 }
 
 async function gh<Schemat extends z.ZodType>(schemat: Schemat, sciezka: string): Promise<z.output<Schemat>> {
-  const { stdout } = await promisify(execFile)('gh', ['api', `repos/{owner}/{repo}/actions/${sciezka}`], { cwd: KORZEN, maxBuffer: 2 ** 28, timeout: 10_000 });
-
-  return wczytaj(schemat, stdout);
+  return wczytaj(schemat, await pytaj(sciezka, ZAJETOSC_WAZNA_MS));
 }
 
 async function policzZajeteMaszyny(): Promise<number | null> {
