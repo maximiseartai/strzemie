@@ -6,6 +6,8 @@ export interface OpisAwarii { zdanie: string; szczegoly: string; wyjscia: readon
 
 export const NAPIS: Record<Wyjscie, string> = { ponow: 'Spróbuj ponownie', odNowa: 'Zacznij od pustej listy', pokaz: 'Pokaż plik', zamknij: 'Zamknij' };
 
+export const trescBledu = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
+
 export function opiszAwarie(powod: PowodAwarii, tresc: string, plikBazy: string): OpisAwarii {
   if (powod === 'port') {
     return {

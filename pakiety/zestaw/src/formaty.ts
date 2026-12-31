@@ -3,6 +3,7 @@
  * (średnik, przecinek dziesiętny, znacznik BOM). Obok CSV leży `.meta.json` z tą samą treścią co JSON, bez rekordów.
  */
 import { zMeta, zRekord, zZestaw, type Meta, type Rekord, type Zestaw } from './rekord.ts';
+import { odczytajJson, pewne } from '@strzemie/silnik/granica';
 import { doArkusza } from '@strzemie/silnik/zapis';
 
 export const FORMATY = {
@@ -19,11 +20,11 @@ function zestawNaJson({ rekordy, ...meta }: Zestaw): string {
   return `${naglowek},\n  "rekordy": [\n${rekordy.map((r) => `    ${JSON.stringify(r)}`).join(',\n')}\n  ]\n}\n`;
 }
 
-export const jsonNaZestaw = (tekst: string): Zestaw => zZestaw.parse(JSON.parse(tekst));
+export const jsonNaZestaw = (tekst: string): Zestaw => pewne(odczytajJson(zZestaw, tekst));
 
 const metaNaJson = (zestaw: Zestaw): string => `${JSON.stringify({ ...zestaw, rekordy: undefined }, null, 2)}\n`;
 
-export const jsonNaMeta = (tekst: string): Meta => zMeta.parse(JSON.parse(tekst));
+export const jsonNaMeta = (tekst: string): Meta => pewne(odczytajJson(zMeta, tekst));
 
 const BOM = '\uFEFF';
 export const KOLUMNY = Object.keys(zRekord.shape) as (keyof Rekord)[];

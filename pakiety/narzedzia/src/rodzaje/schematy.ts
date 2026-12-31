@@ -1,13 +1,12 @@
 import type { PolaJson } from '@strzemie/edycja/json';
 import { RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, zGrupaPretow, zObciazenie, zPodpora, zProjekt, zPrzekroj, zStrefaStrzemion, zProfilGruntu, zZestawSilStopy, ODDZIALYWANIA } from '@strzemie/silnik';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 import { NAZWA_NOWEGO } from '@strzemie/edycja/polaczenia';
 import { PODPARCIA } from '@strzemie/edycja/slup';
 import { KIERUNKI } from '@strzemie/edycja/uklad';
 import { zTeczka } from '@strzemie/strop';
 import { zElementBelkaStalowa, zElementSlup, zElementStopa, zObciazenieUkladu, zUklad, zUstawieniaKlimatu } from '@strzemie/uklady';
 import { z } from 'zod';
-
-const klucze = <T extends string, W>(o: Record<T, W>): [T, ...T[]] => Object.keys(o) as [T, ...T[]];
 
 const PODPORY = klucze(RODZAJE_PODPOR);
 
@@ -81,7 +80,7 @@ const zNowyStrop = zStropRygla.omit({ id: true, rozklad: true }).partial().exten
 
 const { roznica, roznicaBok, rownomierna } = temperatura.shape;
 
-const zRuch = zObciazenieUkladu.options.find((o) => o.shape.rodzaj.value === 'osiadanie')!.shape as { ruch: z.ZodType };
+const zRuch = wymagane(zObciazenieUkladu.options.flatMap((o) => ('ruch' in o.shape ? [o.shape.ruch] : [])).at(0), 'schemat osiadania podpory');
 
 const zWlasnyMaterial = z.strictObject({ E: z.number().positive().optional().describe('samo E zmienia też G w tym samym stosunku'), G: z.number().positive().optional(), alfaT: z.number().nonnegative().optional(), ciezar: z.number().nonnegative().optional() });
 
@@ -135,7 +134,7 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
         z.strictObject({ ...wezelAlboPret, P: z.number(), kierunek, dzialanie, schemat }),
         z.strictObject({ ...wezelAlboPret, M: z.number().describe('zgodnie z zegarem'), dzialanie, schemat }),
         z.strictObject({ prety: z.array(z.string()).min(1).describe('ogrzane albo oziębione'), rownomierna, roznica: roznica.optional(), roznicaBok, schemat }),
-        z.strictObject({ wezel: z.string().describe('z podporą'), ruch: zRuch.ruch.describe('tylko w kierunkach, w których podpora trzyma; w dół to ujemne y'), schemat }),
+        z.strictObject({ wezel: z.string().describe('z podporą'), ruch: zRuch.describe('tylko w kierunkach, w których podpora trzyma; w dół to ujemne y'), schemat }),
       ]),
     },
     przyklady: [{ co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'BC', q: 12 } }, { co: 'ustaw', gdzie: 'prety.BC.dlugosc', wartosc: 7 }, { co: 'ustaw', element: 'BC', gdzie: 'zbrojenie.prety.dol-1.srednica', wartosc: 25 }, { co: 'dodaj', rodzaj: 'klimat', dane: { miejscowosc: 'Kraków', hala: { dlugosc: 48, rozstaw: 6 } } }],
