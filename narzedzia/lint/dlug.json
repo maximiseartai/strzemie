@@ -826,7 +826,7 @@
   "aplikacja/web/testy/agent-polecenia.test.ts": {"repo/dane-przez-granice":2,"typescript/no-non-null-assertion":3},
   "aplikacja/web/testy/algorytm.test.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":2,"typescript/no-non-null-assertion":1},
   "aplikacja/web/testy/badane-belki.ts": {"typescript/no-non-null-assertion":3},
-  "aplikacja/web/testy/belka-stalowa.test.ts": {"repo/dane-przez-granice":2,"typescript/consistent-type-assertions":3,"typescript/no-non-null-assertion":16,"typescript/no-unsafe-assignment":1},
+  "aplikacja/web/testy/belka-stalowa.test.ts": {"repo/dane-przez-granice":2,"typescript/consistent-type-assertions":3,"typescript/no-non-null-assertion":16},
   "aplikacja/web/testy/cofanie-w-elemencie.test.ts": {"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":2},
   "aplikacja/web/testy/dane-edycja.test.ts": {"anti-slop/require-readable-spacing":7,"repo/bez-komentarzy":3,"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":8,"unicorn/consistent-function-scoping":2},
   "aplikacja/web/testy/dane-klawiatura.test.ts": {"repo/bez-komentarzy":1,"typescript/no-unsafe-assignment":1},

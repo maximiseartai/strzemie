@@ -494,7 +494,7 @@ interface KopiaOkna {
 function odczytajKopie(): KopiaOkna {
   try {
     const wKarcie = odczytaj(z.string(), sessionStorage.getItem(KLUCZ));
-    const w = wKarcie.ok ? odczytajJson(zPamiecKarty, wKarcie.dane) : odczytajJson(zPamiecKarty, localStorage.getItem(KLUCZ) ?? JSON.stringify(NIKT_TU_NIE_BYL));
+    const w = odczytajJson(zPamiecKarty, wKarcie.ok ? wKarcie.dane : (localStorage.getItem(KLUCZ) ?? JSON.stringify(NIKT_TU_NIE_BYL)));
 
     return { kopia: w.ok ? w.dane : null, odswiezona: wKarcie.ok };
   } catch {
