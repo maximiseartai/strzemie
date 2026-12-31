@@ -1,4 +1,4 @@
-import { GRUNTY, KONSOLIDACJA, maTablice, nazwaStanu, odczytajZTablic, RODZAJE_GRUNTU, WILGOTNOSC, zTablic, type ProfilGruntu, type WarstwaGruntu } from '@strzemie/silnik';
+import { GRUNTY, KONSOLIDACJA, maTablice, nazwaStanu, odczytajZTablic, RODZAJE_GRUNTU, WILGOTNOSC, zTablic, type ProfilGruntu, type WarstwaGruntu, zGranic } from '@strzemie/silnik';
 import { naRodzaj, nowaWarstwa } from '@strzemie/edycja/profil-gruntu';
 import type { Uklad } from '@strzemie/uklady';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
@@ -81,9 +81,9 @@ function PolaWarstwy({ profil, nr }: { profil: ProfilGruntu; nr: number }) {
       <PoleWyboruUkladu nazwa="Rodzaj gruntu" wartosc={warstwa.rodzaj} opcje={OPCJE} onZmiana={(rodzaj) => zmienUklad((u) => zmienWarstwe(u, nr, (w) => naRodzaj(w, rodzaj)))} />
       <CechaWiodaca warstwa={warstwa} nr={nr} />
       {nr === 0 ? null : <PoleUkladu nazwa="Od terenu" jednostka="m" krok={0.1} miejsca={2} min={od} max={dokad} wartosc={warstwa.strop} zmien={(u, strop) => ustawStrop(u, nr, strop)} />}
-      <PoleUkladu nazwa="Ciężar γ" jednostka="kN/m³" krok={0.5} miejsca={1} min={5} max={30} wartosc={warstwa.ciezar} zmien={liczba('ciezar')} />
-      <PoleUkladu nazwa="Kąt tarcia φ′" jednostka="°" krok={1} miejsca={1} min={1} max={50} wartosc={warstwa.fi} zmien={liczba('fi')} />
-      <PoleUkladu nazwa="Spójność c′" jednostka="kPa" krok={1} miejsca={1} min={0} max={500} wartosc={warstwa.c} zmien={liczba('c')} />
+      <PoleUkladu nazwa="Ciężar γ" jednostka="kN/m³" krok={0.5} miejsca={1} {...zGranic('ciezarGruntu')} wartosc={warstwa.ciezar} zmien={liczba('ciezar')} />
+      <PoleUkladu nazwa="Kąt tarcia φ′" jednostka="°" krok={1} miejsca={1} {...zGranic('katTarcia')} wartosc={warstwa.fi} zmien={liczba('fi')} />
+      <PoleUkladu nazwa="Spójność c′" jednostka="kPa" krok={1} miejsca={1} {...zGranic('spojnosc')} wartosc={warstwa.c} zmien={liczba('c')} />
       {(nr === 0 ? BEZ_CISNIENIA : NIEOBOWIAZKOWE).map((pole) => (
         <div key={pole.klucz} className={css.nieobowiazkowe}>
           <ZaznacznikUkladu nazwa={pole.pytanie} wartosc={warstwa[pole.klucz] !== undefined} onZmiana={(tak) => zmienUklad((u) => zmienWarstwe(u, nr, (w) => przelacz(w, pole, tak)))} />
@@ -122,7 +122,7 @@ export function Warstwy({ profil }: { profil: ProfilGruntu }) {
       {warstwy.map((warstwa, nr) => <Warstwa key={`${nr}-${warstwa.rodzaj}`} profil={profil} nr={nr} otwarta={otwarta === nr} />)}
       <Przycisk znak={Plus} onClick={() => { ustaw({ warstwa: warstwy.length }); zmienUklad(dodajWarstwe); }}><Dodaj />Warstwa niżej</Przycisk>
       <ZaznacznikUkladu nazwa="Woda gruntowa" wartosc={woda !== undefined} onZmiana={(tak) => zmienUklad((u) => ustawWode(u, tak ? 1.5 : undefined))} />
-      {woda === undefined ? null : <PoleUkladu nazwa="Od terenu do wody" jednostka="m" krok={0.1} miejsca={2} min={0} max={50} wartosc={woda} zmien={ustawWode} />}
+      {woda === undefined ? null : <PoleUkladu nazwa="Od terenu do wody" jednostka="m" krok={0.1} miejsca={2} {...zGranic('odTerenu')} wartosc={woda} zmien={ustawWode} />}
     </>
   );
 }

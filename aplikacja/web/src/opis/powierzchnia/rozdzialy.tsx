@@ -1,10 +1,11 @@
 import { UZYTKOWALNOSC_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import type { ReactNode } from 'react';
+import type { Krok } from '@strzemie/silnik';
 import { pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import type { WynikPlyty, WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
-import { bezPowtorzen, krokiZNaglowkiem } from '../kroki.tsx';
+import { bezPowtorzen, krokiZNaglowkiem, zMalej } from '../kroki.tsx';
 import { Lista, wCzesciach, zdanie, type Rozdzialy } from '../pozycja.tsx';
 import { DanePowierzchni, obciazeniaPowierzchni, tabelaPodpor } from './dane.tsx';
 import { RysunekPowierzchni, skrajne, type WielkoscPlyty } from './Rysunek.tsx';
@@ -171,10 +172,17 @@ function przyjetePlyty(p: Powierzchnia, w: WynikPlyty, szerokosc: number): React
   ];
 }
 
-function krokiPowierzchni(s: StanPowierzchni): ReactNode[] {
+const najmocniejsza = ({ zbrojenie: z }: WynikPlyty, warstwy: readonly Warstwa[]): Warstwa[] => (z ? warstwy.toSorted((a, b) => z.najwieksze[b].As - z.najwieksze[a].As).slice(0, 1) : []);
+
+function krokiPowierzchni(s: StanPowierzchni, pelne: boolean): ReactNode[] {
   const nowe = bezPowtorzen();
 
-  if (s.stan === 'plyta') return potrzebne(s.w).flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, nowe(s.w.zbrojenie!.kroki[k])));
+  if (s.stan === 'plyta') {
+    const warstwy = potrzebne(s.w);
+    const kroki = (k: Warstwa): readonly Krok[] => nowe(s.w.zbrojenie?.kroki[k] ?? []);
+
+    return pelne ? warstwy.flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, kroki(k))) : najmocniejsza(s.w, warstwy).flatMap((k) => krokiZNaglowkiem(k, <h3>Decyduje: {zMalej(NAZWA_WARSTWY[k])}</h3>, kroki(k)));
+  }
 
   return s.stan === 'sciana' && jestKratownica(s.kratownica) ? krokiZNaglowkiem('krata', <h3>Najmocniejszy ściąg, węzeł i krzyżulec</h3>, nowe(s.kratownica.wynik.kroki)) : [];
 }
@@ -208,6 +216,6 @@ export function rozdzialyPowierzchni(o: OpisPowierzchni, pelne: boolean, szeroko
     geometria: wCzesciach('geometria', [<RysunekPowierzchni key="ksztalt" p={p} warstwa={{ co: 'ksztalt' }} szer={szerokosc} najwyzej={NAJWYZEJ_PX.ksztalt} opis={`${o.nazwa} z wymiarami i obciążeniem`} />, <DanePowierzchni key="dane" p={p} />, ...tabelaPodpor(p)]),
     obciazenia: wCzesciach('obciazenia', obciazeniaPowierzchni(p)),
     ...zWynikiem,
-    nosnosc: [...zWynikiem.nosnosc, ...(pelne ? wCzesciach('kroki', krokiPowierzchni(o.s)) : [])],
+    nosnosc: [...zWynikiem.nosnosc, ...wCzesciach('kroki', krokiPowierzchni(o.s, pelne))],
   };
 }

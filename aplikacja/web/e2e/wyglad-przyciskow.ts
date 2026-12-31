@@ -125,7 +125,15 @@ function porownajWygladZDzialaniem(): string[] {
   const WSPOLNE_PX = 2;
 
   for (const el of klikane) {
-    const napisy = [...el.children].flatMap((e) => (wyglad.widac(e) && wyglad.napis(e) !== '' ? [{ e, r: e.getBoundingClientRect() }] : []));
+    const napisy = [...el.children].flatMap((e) => {
+      if (!wyglad.widac(e) || wyglad.napis(e) === '') return [];
+      const { left, top, width, height } = e.getBoundingClientRect();
+      const { lineHeight, fontSize } = getComputedStyle(e);
+      const swiatloWiersza = Math.max(0, (Number.parseFloat(lineHeight) || 0) - Number.parseFloat(fontSize));
+
+      return [{ e, r: new DOMRect(left, top + swiatloWiersza / 2, width, Math.max(0, height - swiatloWiersza)) }];
+    });
+
 
     for (const [i, a] of napisy.entries()) {
       const najechany = napisy.slice(i + 1).find((b) => Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > WSPOLNE_PX && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > WSPOLNE_PX);

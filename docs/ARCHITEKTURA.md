@@ -17,7 +17,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 
 | Ścieżka | Odpowiada za | Zależy od |
 | --- | --- | --- |
-| `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń, a także słup (`slup/`), stopa i ława (`stopa/`, [STOPA.md](STOPA.md)) i płyta (`plyta/`) | zod |
+| `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń, a także słup (`slup/`), stopa i ława (`stopa/`, [STOPA.md](STOPA.md)) i płyta (`plyta/`; przęsło krótsze niż trzy grubości liczy `krotkie-warunki.ts` jak tarczę, z ramieniem sił z zeszytu 240 DAfStb) | zod |
 | `pakiety/uklady` | ramy, kratownice i ruszty z prętów: model, statyka w przestrzeni, układy, które nie stoją. Opis: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md) | silnik, zod |
 | `pakiety/powierzchnie` | tarcza i płyta metodą elementów skończonych: siatka, naprężenia i linie sił, zbrojenie, model kratownicowy. Opis: [POWIERZCHNIE.md](POWIERZCHNIE.md) | silnik, uklady, zod |
 | `pakiety/strop` | teczka: płyta, żebro, podciąg, słup i stopa połączone siłami, droga siły do gruntu, rozstawienie z rzutu. Opis: [STROP.md](STROP.md) | silnik, uklady, zod |
@@ -37,6 +37,8 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `aplikacja/pulpit` | aplikacja na komputer: okno, menu, pliki i linki z systemu, paczki. Ten sam interfejs i serwer. Opis: [PULPIT.md](PULPIT.md) | serwer, a z web tylko umowa w `api/pulpit-umowa.ts` |
 | `weryfikacja` | porównanie z bibliotekami Pythona i badaniami laboratoryjnymi | nic z powyższych w obliczeniach |
 
+Start programu nie wczytuje wymiany plików, KaTeX-a ani bryły 3D. Lista jest w `aplikacja/web/leniwe.ts`. Gdy któryś z nich trafi do głównego pliku, budowa pada i wypisuje importy, które go tam zaprowadziły.
+
 ## Konwencje
 
 - Jednostki i znaki: nagłówki `schemat.ts` i `wyniki.ts`. Wewnątrz funkcji nośności liczymy w N i mm, a zamiana na kN i kNm następuje na wyjściu funkcji publicznej.
@@ -48,6 +50,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Walidacja tylko na granicy: `wczytajTresc` z `pakiety/dokumenty` w API, a w przeglądarce `sprawdzTresc` dla pliku, linku i zapisu w jej pamięci. Silnik ufa typom.
 - Krok z polem `nazwa` pokazuje na ekranie samą nazwę, a `opis` ma w dymku. Bez niej `opis` stoi obok wzoru.
 - Każda funkcja, która liczy wartość do notki, przyjmuje opcjonalny `slad?: Krok[]` i dopisuje do niego kroki w tej samej ścieżce kodu. Nie ma osobnej funkcji, która opisuje obliczenia.
+- Każda liczba w dokumencie ma dolną i górną granicę z jednej tabeli, `silnik/src/dane/granice.ts`: schemat bierze ją przez `wGranicach('nazwa')`, a pole na ekranie przez `zGranic('nazwa')`. Plik, link i agent idą przez ten sam schemat, więc czego nie da się wpisać, tego nie da się też wczytać. Test `dokumenty/testy/granice-pol.test.ts` pada, gdy nowe pole nie ma granic, a reguła `repo/granice-z-tabeli`, gdy ekran ma własne.
 - Krok zna źródła swoich liczb. Podstawienie pisze się szablonem ``...podstaw`\frac{${a}}{${b}}` `` z `liczba.ts`, a wstawić można tylko `Liczba`: z dokumentu (`Liczba.dane`), z normy z punktem (`Liczba.zNormy`), z innego kroku (`Liczba.zKroku`), z rachunku pośredniego (`Liczba.zRachunku`) albo przyjętą z powodem (`Liczba.przyjeta`). Tekst i źródła powstają więc razem i nie mogą się rozejść. `droga(liczba)` prowadzi od wyniku do pól dokumentu, a gdzie źródeł jeszcze nie ma, mówi to w `urwana`.
 - Źródłem jest tylko to, co naprawdę rozstrzyga: zmiana tej danej zmienia wynik. Gdy zależność idzie przez geometrię, źródeł nie wypisuje się ręcznie, tylko znajduje je `coZmienia`. Pilnuje tego `testy/sprawdz-droge.ts`: porusza każdą daną dokumentu i sprawdza, że zmienia się dokładnie to, co świeci. Nowy moduł z krokami woła tę samą funkcję na swoich losowych dokumentach. Gdy wzór pokazuje kilka liczb, a decyduje jedna, jak w `min(a; b)`, pozostałe wpisuje `nieDecyduje`. Kroki sprzed tej zasady liczy reguła `repo/krok-ze-zrodlami` w długu lintu.
 - Moment obliczeniowy rozkłada się na współczynniki i momenty charakterystyczne pojedynczych obciążeń (`sgn/moment-kroki.ts`). Bierze miejsce i kombinację z tej samej wyszukiwarki co obwiednia, a gdy suma nie daje dokładnie M_Ed, krok mówi, że drogi nie zna.
@@ -271,7 +274,7 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 
 - Oba miejsca spełniają jeden interfejs `Magazyn`, a resztę (zapis sam z siebie, konflikt wersji, cofnięcie usunięcia) robi wspólny `api/zapis.ts`. Miejsce wybiera budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy.
 - Zapis podaje numer wersji, od której zaczął. Gdy druga karta zapisała nowszą, użytkownik wybiera. W przeglądarce porównanie i zapis to jedna transakcja.
-- Nowy dokument ma numer od pierwszej zmiany, a nie od pierwszego zapisu, a każdy jego stan dostaje własny losowy numer (`api/praca.ts`). Zapis niesie numer stanu i jego poprzedników, więc serwer w jednym kroku rozstrzyga, czy to powtórka, dalszy ciąg, wersja już zawarta w nowszej czy cudza zmiana (`ocenZapis` w `pakiety/dokumenty`). Treści się do tego nie porównuje, bo ta sama wartość może wrócić z czyjejś ręki. Pilnuje tego `karty-symulacja.test.ts`: kilka kart, trzy wysokości, dwie nazwy i własny rodowód każdego stanu.
+- Nowy dokument ma numer od pierwszej zmiany, a nie od pierwszego zapisu, a każdy jego stan dostaje własny losowy numer (`api/praca.ts`). Zapis niesie numer stanu i jego poprzedników, więc serwer w jednym kroku rozstrzyga, czy to powtórka, dalszy ciąg, wersja już zawarta w nowszej czy cudza zmiana (`ocenZapis` w `pakiety/dokumenty`). Treści się do tego nie porównuje, bo ta sama wartość może wrócić z czyjejś ręki. Numer wersji też nie wystarcza: baza przyniesiona z innego komputera może mieć ten sam numer i inną belkę, więc rozstrzyga tylko wtedy, gdy któraś strona nie ma rodowodu. Belka i jej rodowód zapisują się w jednej transakcji. Pilnują tego `karty-symulacja-*.test.ts` (kilka kart, trzy wysokości, dwie nazwy, własny rodowód każdego stanu, także z noszonym plikiem bazy) i `karty-baza.test.ts`.
 - Otwarcie innego dokumentu idzie przez `zamienPoZapisie`: zapis poprzedniego, przygotowanie nowego i jeszcze jedno sprawdzenie, czy nikt niczego w tym czasie nie zmienił. Karta zamknięta z niezapisaną zmianą odkłada ją w pamięci przeglądarki (`api/odlozone.ts`), a drugie okno albo następny start dopisuje ją do listy.
 - Belki, której nie da się odczytać, program nie kasuje i nie nadpisuje. Mogła ją zapisać nowsza wersja.
 - Na tej samej liście leżą konstrukcje z prętów, stropy, ściany i płyty. Granica czyta je wszystkie jedną funkcją: `wczytajTresc` na serwerze i w `sprawdzTresc` w przeglądarce. Jak dokument nazywa się w zdaniach i w linku, mówi jeden wpis w `stan/slowa.ts`.

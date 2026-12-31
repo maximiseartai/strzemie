@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { policzUklad, ruchWezla, stanTeraz, ugieciePrzesla } from '@strzemie/uklady';
+import { wymagane } from '@strzemie/silnik/wspolne';
+import { opisUgieciaRygla, ugiecieRygla, wierszeUgieciaRygla } from '@strzemie/edycja/ugiecie-rygla';
+import { policzUklad, ruchWezla, stanTeraz } from '@strzemie/uklady';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { naEkranie, rysunek } from './rysownik.ts';
 import { expect, test } from './zaplecze.ts';
@@ -31,8 +33,11 @@ test('pręt i węzeł ramy podają ruch w milimetrach, taki jak w silniku', asyn
   const stan = stanTeraz(wynik);
   const rygiel = page.getByRole('region', { name: 'Rygiel CD' });
 
-  await expect(rygiel.getByRole('button', { name: 'Ugięcie' })).toBeVisible();
-  await expect(rygiel).toContainText(`${naMilimetry(ugieciePrzesla(wynik, stan, 'CD').mm)}\u202fmm w dół`);
+  const poLatach = wymagane(ugiecieRygla(u, 'CD'), 'ugięcie rygla');
+
+  for (const { nazwa, wartosc } of wierszeUgieciaRygla(poLatach)) await expect(rygiel).toContainText(`${nazwa}${wartosc}`);
+
+  await expect(rygiel).toContainText(opisUgieciaRygla(poLatach));
   await page.keyboard.press('Escape');
 
   const [poziomo] = ruchWezla(stan, wynik.model.numerWezla.get('C')!).przesuniecie;

@@ -3,9 +3,9 @@
  * „nieaktualny”, więc po zmianie grubości płyty widać, jak ta zmiana schodzi piętro po piętrze.
  */
 import { useEffect } from 'react';
-import { create } from 'zustand';
+import { create } from '../stan/magazyn.ts';
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { doSprawdzenia, stanElementu, teSameWejscia, wejscieElementu, type CoDobrac, type SkrotWyniku, type StanElementu, type Teczka, type Wejscie } from '@strzemie/strop';
+import { doSprawdzenia, naGranicyElementu, stanElementu, teSameWejscia, wejscieElementu, type CoDobrac, type SkrotWyniku, type StanElementu, type Teczka, type Wejscie } from '@strzemie/strop';
 import { kolejkaWatku } from '../stan/kolejka-watku.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import Pracownik from './pracownik.ts?worker&inline';
@@ -139,8 +139,11 @@ export interface StanNaLiscie {
   powod: string;
   /** null = jeszcze nie policzono albo nic tego elementu nie obciąża. */
   wytezenie: number | null;
+  decyduje: Sprawdzenie | null;
+  naGranicy: Sprawdzenie | null;
   ocena: Ocena | undefined;
 }
+
 export function stanNaLiscie(t: Teczka, { oceny, nieudane }: Pick<Sprawdzanie, 'oceny' | 'nieudane'>, id: string): StanNaLiscie {
   const ocena = oceny.get(id);
   const naj = ocena?.skrot.wersje[ocena.skrot.miarodajny];
@@ -148,6 +151,6 @@ export function stanNaLiscie(t: Teczka, { oceny, nieudane }: Pick<Sprawdzanie, '
 
   return {
     ...(stan.stan === 'nieaktualny' && nieUdaloSie(t, nieudane, id) ? { stan: 'nieudany', powod: 'Nie udało się sprawdzić tego elementu.' } : stan),
-    wytezenie: naj?.decyduje ? naj.wytezenie : null, ocena,
+    wytezenie: naj?.decyduje ? naj.wytezenie : null, decyduje: naj?.decyduje ?? null, naGranicy: naGranicyElementu(ocena?.skrot.wersje ?? []), ocena,
   };
 }

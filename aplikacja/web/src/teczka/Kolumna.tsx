@@ -6,7 +6,7 @@ import { KLASY_TABLIC } from '@strzemie/silnik';
 import { zastrzezenieStop } from '@strzemie/edycja/zastrzezenia';
 import { bezPretow, ileSztuk, maPierwszeZbrojenie, nazwaElementu, silySztuki, zawyzenie, zdanieDrog, zdanieZawyzenia, type CoDobrac, type Element, type Sily, type SilySztuki, type Teczka } from '@strzemie/strop';
 import { zJednostka, wykorzystanie } from '../format.ts';
-import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
+import { naGranicySlowami, nieSpelniaSlowami, odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { przekroczone as przekroczoneStopy, skutek as skutekStopy } from '../stopa/slowa.ts';
 import { Dodaj, Dymek, KRESKA, NAKLADKA, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
@@ -177,7 +177,7 @@ function Lista({ t }: { t: Teczka }) {
                 onPointerEnter={(k) => { if (k.pointerType === 'mouse') ustaw({ wskazana: { element: e.id, nr: 0 } }); }} onPointerLeave={() => ustaw({ wskazana: null })} onClick={() => otworzElement(e.id)}
               >
                 <Z className={css.znak} strokeWidth={KRESKA} aria-hidden />
-                <span className={css.nazwa}>{nazwaElementu(e)}{ileSztuk(e) > 1 ? <span className={css.ile}> × {ileSztuk(e)}</span> : null}</span>
+                <span className={css.nazwa}>{nazwaElementu(e)}{ileSztuk(e) > 1 ? <span className={css.ile}> × {ileSztuk(e)}</span> : null}{(wartosc === '' ? [] : s.stan === 'przekroczony' ? nieSpelniaSlowami(s.decyduje) : naGranicySlowami(s.naGranicy)).map((q) => <small key={q} className={css.dopisek}>{q}</small>)}</span>
                 <span className={css.wartosc}>{wartosc}</span>
                 <ZnakStanu className={css.stan} size={16} aria-label={nazwa} role="img" />
               </button>

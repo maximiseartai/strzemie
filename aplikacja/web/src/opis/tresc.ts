@@ -1,17 +1,18 @@
-import { DOCISK_SLUPA, POLACZENIE_ZE_SLUPEM, TABELA_ODDZIALYWAN, ZAKOTWIENIE_W_STOPIE, ZAKRES_ELEMENTU, zakresSlupa, zapasSlupa, type IdOddzialywania, type NieObejmuje, type Plyta, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy } from '@strzemie/silnik';
+import { decydujacy, DOCISK_SLUPA, POLACZENIE_ZE_SLUPEM, TABELA_ODDZIALYWAN, ZAKOTWIENIE_W_STOPIE, ZAKRES_ELEMENTU, zakresSlupa, zapasSlupa, type IdOddzialywania, type NieObejmuje, type Plyta, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy } from '@strzemie/silnik';
 import {
-  ileSztuk, nazwaElementu, PODSTAWA, policzSily, pozycjeStropu, silySztuki, sprawdzElement, stanElementu, zbierzObciazenia,
+  ileSztuk, naGranicyElementu, nazwaElementu, PODSTAWA, policzSily, pozycjeStropu, silySztuki, sprawdzElement, stanElementu, zbierzObciazenia,
   type Element, type PozycjaStropu, type Sily, type SilySztuki, type StanElementu, type Teczka, type WynikElementu, type ZebraneObciazenia, type ZPozycji,
 } from '@strzemie/strop';
 import type { StopaUkladu, WynikBelkiStalowej, WynikSlupaUkladu } from '@strzemie/uklady';
 import { odpowiedzStali } from '../stal/slowa.ts';
 import { wykorzystanie } from '../format.ts';
 import { wniosek } from '../notka/tresc.ts';
-import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
+import { naGranicySlowami, odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { zapasSilSlowami } from '../slup/slowa.ts';
 import { dokladnyZapas } from '../stan/analiza.ts';
 import { odpowiedz as odpowiedzStopy } from '../stopa/slowa.ts';
 import { pasmoPlyty } from '../teczka/elementy.ts';
+import { autor, czytelnik, type Luka } from './koniec.tsx';
 
 export type Rachunek =
   | { rodzaj: 'plyta'; plyta: Plyta; projekt: Projekt; wynik: WynikAnalizy }
@@ -30,6 +31,7 @@ export interface PozycjaOpisu extends PozycjaStropu {
   sprawdzenia: readonly Sprawdzenie[];
   stan: StanElementu;
   wytezenie: number | null;
+  naGranicy: Sprawdzenie | null;
   zdanie: string;
   zle: boolean;
 }
@@ -77,7 +79,7 @@ function pozycja(t: Teczka, sily: Sily, p: PozycjaStropu, w: WynikElementu, stan
 
   return {
     ...p, nazwa, sztuka, rownoObciazone: nry, sily: silySztuki(sily, p.element.id, sztuka)!, zebrane: zbierzObciazenia(t, sily, p.element.id, sztuka)!, rachunek, stan,
-    sprawdzenia: sprawdzeniaRachunku(rachunek), wytezenie: decyduje ? wytezenie : null, ...zdaniePozycji(nazwa, rachunek),
+    sprawdzenia: sprawdzeniaRachunku(rachunek), wytezenie: decyduje ? wytezenie : null, naGranicy: naGranicyElementu(w.wersje), ...zdaniePozycji(nazwa, rachunek),
   };
 }
 
@@ -119,7 +121,13 @@ function bezPolaczenia(r: Rachunek): readonly NieObejmuje[] {
 
 export const zdanieZPretamiWStopie = (zdanie: string): string => zdanie.replace(POLACZENIE_ZE_SLUPEM.dopelniacz, DOCISK_SLUPA.dopelniacz);
 
-export const zakresSlowami = (r: Rachunek, zPretamiWStopie = false): string[] => (zPretamiWStopie ? bezPolaczenia(r) : nieObejmuje(r)).map(({ tresc, punkt }) => (punkt ? `${tresc} ${punkt}.` : tresc));
+const zPunktem = ({ dopelniacz, punkt }: NieObejmuje): string => (punkt ? `${dopelniacz} (${punkt})` : dopelniacz);
+
+export function lukiZakresu(r: Rachunek, zPretamiWStopie = false): Luka[] {
+  const zakres = zPretamiWStopie ? bezPolaczenia(r) : nieObejmuje(r);
+
+  return [...(zakres.length > 0 ? [czytelnik(`Nie sprawdzono: ${zakres.map(zPunktem).join('; ')}.`)] : []), ...zakres.map(({ tresc, punkt }) => autor(punkt ? `${tresc} ${punkt}.` : tresc))];
+}
 
 export function uwagiRachunku(r: Rachunek): readonly Uwaga[] {
   const { wynik } = r;
@@ -195,5 +203,11 @@ export const ktoreSztuki = ({ element, rownoObciazone }: PozycjaOpisu): string =
 
   return `Najbardziej obciążona z ${ile} sztuk: ${wymien(rownoObciazone.map((n) => n + 1))}. Pozostałe mają ten sam przekrój i pręty.`;
 };
+
+export function coDecyduje(sprawdzenia: readonly Sprawdzenie[], naGranicy: Sprawdzenie | null): string {
+  const s = decydujacy(sprawdzenia);
+
+  return [...(s ? [s.nazwa] : []), ...naGranicySlowami(naGranicy)].join(', ');
+}
 
 export const wykorzystaniePozycji = (p: PozycjaOpisu): string => (p.stan === 'bezPretow' ? 'bez prętów' : p.wytezenie === null ? '–' : wykorzystanie(p.wytezenie));

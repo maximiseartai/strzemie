@@ -41,7 +41,7 @@ async function nagrywaj(page: Page): Promise<void> {
   });
 }
 
-test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na spóźnione kroje i drukuje ułożone kartki', async ({ page }) => {
+test('na wolnym komputerze „Drukuj” zaraz po „Wszystkie kroki” czeka na spóźnione kroje i drukuje ułożone kartki', async ({ page }) => {
   let spoznionych = 0;
   const { promise: poNacisnieciuDrukuj, resolve: puscKroje } = Promise.withResolvers<void>();
 
@@ -62,7 +62,7 @@ test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na sp�
 
   await page.evaluate(() => {
     const przyciski = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')];
-    const [kroki, drukuj] = ['Pełne kroki', 'Drukuj'].map((nazwa) => przyciski.find((p) => p.textContent === nazwa)!) as [HTMLButtonElement, HTMLButtonElement];
+    const [kroki, drukuj] = ['Wszystkie kroki', 'Drukuj'].map((nazwa) => przyciski.find((p) => p.textContent === nazwa)!) as [HTMLButtonElement, HTMLButtonElement];
     kroki.click();
 
     setTimeout(() => {

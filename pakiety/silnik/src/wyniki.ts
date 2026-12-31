@@ -196,6 +196,7 @@ export interface Sprawdzenie {
   punkt: string;
   wartosc: number;
   granica: number;
+  rosnieZObciazeniem: boolean;
   /** Czy wartość ma być nie większa, czy nie mniejsza od granicy. */
   warunek: 'max' | 'min';
   jednostka: string;

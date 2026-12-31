@@ -2,7 +2,7 @@
  * Sprawdzenia elementów i ich stan. Siły całego stropu liczą się przy każdym ruchu, a sprawdzenia trwają kilkadziesiąt razy dłużej, więc
  * powtarza się je tylko tam, gdzie zmienił się dokument elementu albo siła, którą dostaje.
  */
-import { analizuj, analizujPlyte, geometriaPrzekroju, oparcieWProjekcie, type KlasaTablicy, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
+import { analizuj, analizujPlyte, decydujacy, geometriaPrzekroju, najbardziejWytezone, naGranicyBezZapasu, oparcieWProjekcie, type KlasaTablicy, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
 import { ID_SLUPA, ID_STOPY, policzSlupUkladu, policzStopeUkladu, type StopaUkladu, type WynikSlupaUkladu } from '@strzemie/uklady';
 import { zapisPlyty, zPretamiPlyty } from './nad-zebrem.ts';
 import { materialyStropu, slupNad, ukladSlupa, ukladStopy } from './na-uklad.ts';
@@ -78,6 +78,7 @@ export interface WynikSztuk {
   wytezenie: number;
   /** Najgorsze sprawdzenie. null = nie ma żadnego, które dotyczy tego elementu. */
   decyduje: Sprawdzenie | null;
+  naGranicy: Sprawdzenie | null;
   /** Dlaczego nie ma wyniku. */
   blad?: string;
 }
@@ -150,24 +151,20 @@ export function wejscieElementu(teczka: Teczka, sily: Sily, id: string): Wejscie
 export const teSameWejscia = (a: Wejscie, b: Wejscie): boolean => a.dokument === b.dokument && a.skladanie === b.skladanie && a.odpornosc === b.odpornosc && a.sily.length === b.sily.length
   && a.sily.every((s, i) => s.liczby === b.sily[i]!.liczby && s.nry.length === b.sily[i]!.nry.length && s.nry.every((n, k) => n === b.sily[i]!.nry[k]));
 
-const NIC = { wytezenie: 0, decyduje: null } as const;
+const NIC = { wytezenie: 0, decyduje: null, naGranicy: null } as const;
 
 type Ocena = Omit<WynikSztuk, 'nry'>;
 
 const nieDaSie = (uwagi: readonly Uwaga[]): Ocena => {
   const tresc = uwagi.find((u) => u.poziom === 'blad')?.tresc;
 
-  return { wytezenie: Infinity, decyduje: null, ...(tresc && { blad: tresc }) };
+  return { wytezenie: Infinity, decyduje: null, naGranicy: null, ...(tresc && { blad: tresc }) };
 };
 
 function najgorsze(sprawdzenia: readonly Sprawdzenie[]): Ocena {
-  // Pytanie do użytkownika to nie przekroczenie, choć liczba bywa większa od jedności.
-  const liczace = sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !s.przyjete);
-  // Spełniony przepis konstrukcyjny, na przykład otulina, ma zawsze około 100% i jest taki sam w każdej sztuce. Gdyby się liczył, za najgorsze
-  // żebro uchodziłoby pierwsze z brzegu, a nie to, które niesie najwięcej.
-  const zZapasem = liczace.filter((s) => s.grupa !== 'konstrukcja' || s.wytezenie > 1);
+  const decyduje = decydujacy(sprawdzenia) ?? najbardziejWytezone(sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !s.przyjete));
 
-  return (zZapasem.length > 0 ? zZapasem : liczace).reduce<Ocena>((naj, s) => (naj.decyduje === null || s.wytezenie > naj.wytezenie ? { wytezenie: s.wytezenie, decyduje: s } : naj), NIC);
+  return decyduje === null ? NIC : { wytezenie: decyduje.wytezenie, decyduje, naGranicy: naGranicyBezZapasu(sprawdzenia) };
 }
 
 const ocenaBelki = (w: WynikAnalizy | WynikPlyty): Ocena => (w.ok ? najgorsze(w.analiza.sprawdzenia) : nieDaSie(w.uwagi));
@@ -234,6 +231,8 @@ export function sprawdzElement(teczka: Teczka, sily: Sily, id: string): WynikEle
     default: return element satisfies never;
   }
 }
+
+export const naGranicyElementu = (wersje: readonly Pick<WynikSztuk, 'naGranicy'>[]): Sprawdzenie | null => najbardziejWytezone(wersje.flatMap(({ naGranicy }) => naGranicy ?? []));
 
 export type StanElementu = 'policzony' | 'przekroczony' | 'nieaktualny' | 'bezPretow';
 
