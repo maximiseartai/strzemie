@@ -17,6 +17,8 @@ const dzialanie = z.enum(ODDZIALYWANIA).optional().describe('bez tego użytkowe 
 
 const kierunek = z.enum(klucze(KIERUNKI)).optional().describe('bez tego w dół');
 
+const schemat = z.string().optional().describe('w ramie z obwiednią id schematu z dane.schematy; nowy = kolejny układ śniegu albo wiatru');
+
 const bezId = { id: true } as const;
 
 const punkt = z.strictObject({ x: m(), y: m(), z: m().optional() });
@@ -87,9 +89,9 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
       przegub: z.union([z.strictObject({ wezel: z.string() }), z.strictObject({ pret: z.string(), koniec: z.enum(['od', 'do']) })]),
       stopa: z.strictObject({ wezel: z.string().describe('dół słupa; rama dostaje wtedy obwiednię') }),
       obciazenie: z.union([
-        z.strictObject({ pret: z.string(), q: z.number().describe('kN/m, na całej długości, chyba że podasz x1 i x2'), kierunek, dzialanie, x1: m().optional(), x2: m().optional(), nazwa: z.string().max(80).optional() }),
-        z.strictObject({ ...wezelAlboPret, P: z.number(), kierunek, dzialanie }),
-        z.strictObject({ ...wezelAlboPret, M: z.number().describe('zgodnie z zegarem'), dzialanie }),
+        z.strictObject({ pret: z.string(), q: z.number().describe('kN/m, na całej długości, chyba że podasz x1 i x2'), kierunek, dzialanie, schemat, x1: m().optional(), x2: m().optional(), nazwa: z.string().max(80).optional() }),
+        z.strictObject({ ...wezelAlboPret, P: z.number(), kierunek, dzialanie, schemat }),
+        z.strictObject({ ...wezelAlboPret, M: z.number().describe('zgodnie z zegarem'), dzialanie, schemat }),
       ]),
     },
     przyklady: [{ co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'BC', q: 12 } }, { co: 'ustaw', gdzie: 'prety.BC.dlugosc', wartosc: 7 }, { co: 'ustaw', element: 'BC', gdzie: 'zbrojenie.prety.dol-1.srednica', wartosc: 25 }],

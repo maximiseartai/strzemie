@@ -8,7 +8,8 @@ import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zacz
 import { projektStartowy } from '@strzemie/silnik';
 import { dwaWarianty, teczkaZRzutu, zalozeniaDomyslne } from '@strzemie/strop';
 import type { WartosciParametrow } from '@strzemie/uklady';
-import { cel, poprawnaTresc } from './cel.ts';
+import { cel } from './cel.ts';
+import { poprawnaTresc } from './czytnik.ts';
 import { BladNarzedzia } from './typ.ts';
 
 type Wymiary = Record<string, number | string>;
@@ -52,6 +53,7 @@ export const ZACZATKI_NOWEGO = {
   belka: { parametry: [{ klucz: 'dlugosc', opis: 'm, od 0,5 do 60' }], zbuduj: (w) => zmienDlugosc(projektStartowy(), liczbaZ(w, 'dlugosc', 6, 0.5, 60)) },
   rama: zPrzesuwania('rama'),
   rama_pietrowa: zPrzesuwania('pietra'),
+  rama_projektu: zPrzesuwania('projekt'),
   rama_3d: zPrzesuwania('rama3d'),
   kratownica: zPrzesuwania('kratownica'),
   luk: zPrzesuwania('luk'),

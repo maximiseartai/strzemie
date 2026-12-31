@@ -3,6 +3,7 @@ import { analizuj, projektStartowy, zapasBelki, type Projekt } from '@strzemie/s
 import type { Json } from '@strzemie/edycja/json';
 import { koduj } from '@strzemie/edycja/kod';
 import { z } from 'zod';
+import type { Uklad } from '@strzemie/uklady';
 import { nowyDokument, type RodzajNowego } from '../src/nowy.ts';
 import { OPISY, type RodzajOpisu } from '../src/rodzaje/schematy.ts';
 import { oknoWPamieci } from '../src/index.ts';
@@ -100,6 +101,19 @@ describe('dobór i zadanie', () => {
     const w = await k.zmien({ co: 'ustaw', element: 'CD', gdzie: 'zbrojenie.otulina', wartosc: 30 }, { co: 'przyjmij', propozycja: a }, { co: 'przyjmij', propozycja: b });
     expect(w.po).toMatchObject({ spelnione: true, doWyjasnienia: expect.not.arrayContaining([expect.stringMatching(/wybranego zbrojenia/)]) });
     expect(k.okno.krokow()).toBe(1);
+  });
+  it('drugi układ śniegu w ramie z obwiednią wyklucza się z pierwszym, tak samo jak dodany na ekranie', async () => {
+    const k = rozmowa(nowyDokument('rama_projektu', {}, undefined));
+    const snieg = () => (k.okno.tresc() as Uklad).przypadki.filter((p) => p.dzialanie === 'snieg');
+    const bylo = snieg().length;
+    const { dodane: [doPierwszego] } = await k.zmien({ co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'GH', q: 2, dzialanie: 'snieg' } });
+    expect(snieg()).toHaveLength(bylo);
+    expect((k.okno.tresc() as Uklad).obciazenia.find((o) => o.id === doPierwszego)?.przypadek).toBe(snieg()[0]!.id);
+    await k.zmien({ co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'GH', q: 3, dzialanie: 'snieg', schemat: 'nowy' } });
+    expect(snieg()).toHaveLength(bylo + 1);
+    expect(new Set(snieg().map((p) => p.grupa))).toEqual(new Set(['snieg']));
+    expect((await k.wolaj('stan')).dane.schematy).toHaveLength((k.okno.tresc() as Uklad).przypadki.length);
+    expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'GH', q: 3, schemat: 'nie-ma' } }] })).toMatch(/Nie ma schematu „nie-ma”/);
   });
   it('stopy pod dwoma słupami ramy: każda ma swoje siły z ramy i zmienia się osobno', async () => {
     const k = rozmowa(nowyDokument('rama', {}, undefined));

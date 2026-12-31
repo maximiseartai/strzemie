@@ -595,7 +595,7 @@
   "aplikacja/web/src/uklad/rozmieszczenie.ts": {"anti-slop/no-chained-type-assertions":1,"anti-slop/no-known-value-widening":4,"anti-slop/require-readable-spacing":62,"oxc/no-accumulating-spread":1,"repo/bez-komentarzy":24,"unicorn/consistent-function-scoping":2},
   "aplikacja/web/src/uklad/rysunek.module.css": {"repo/bez-komentarzy":5},
   "aplikacja/web/src/uklad/schematy.module.css": {"repo/bez-komentarzy":1},
-  "aplikacja/web/src/uklad/schematy.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":27,"oxc/no-accumulating-spread":2,"repo/bez-komentarzy":12},
+  "aplikacja/web/src/uklad/schematy.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":24,"oxc/no-accumulating-spread":2,"repo/bez-komentarzy":11},
   "aplikacja/web/src/uklad/stan.ts": {"anti-slop/no-runtime-typeof":2,"anti-slop/require-readable-spacing":11,"repo/bez-komentarzy":30},
   "aplikacja/web/src/uklad/start.module.css": {"repo/bez-komentarzy":1},
   "aplikacja/web/src/uklad/useWidziany.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":5,"unicorn/prefer-add-event-listener":1},

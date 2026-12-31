@@ -1,5 +1,6 @@
 import type { Tresc } from '@strzemie/dokumenty';
-import { cel, poprawnaTresc, type Cel } from './cel.ts';
+import { cel, type Cel } from './cel.ts';
+import { poprawnaTresc } from './czytnik.ts';
 import { oknoWersji, KOMUNIKATY, zWersja, type Migawka, type Odpowiedz, type Zlecajacy } from './okno.ts';
 import { BladNarzedzia, type OknoOdczytu } from './typ.ts';
 

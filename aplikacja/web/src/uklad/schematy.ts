@@ -4,7 +4,7 @@
  */
 import { TABELA_ODDZIALYWAN, type IdOddzialywania } from '@strzemie/silnik';
 import type { KombinacjaRamy, ObciazenieUkladu, PrzypadekUkladu, SkladnikKombinacji, Uklad } from '@strzemie/uklady';
-import { domyslnieJeden, nowyId, uporzadkuj, zObwiednia } from '@strzemie/edycja/uklad';
+import { dodajSchemat, nowyId, uporzadkuj, zRelacja } from '@strzemie/edycja/uklad';
 import { bezZer } from './rozmieszczenie.ts';
 
 type Grupa = (typeof TABELA_ODDZIALYWAN)[IdOddzialywania]['grupa'];
@@ -33,15 +33,6 @@ export const jestPusty = ({ obciazenia }: Uklad, p: PrzypadekUkladu): boolean =>
 
 // ---------------------------------------------------------------- relacje
 
-/** Nowy schemat wchodzi w taką relację, jaką ma już jego pochodzenie. */
-function zRelacja({ przypadki }: Pick<Uklad, 'przypadki'>, p: PrzypadekUkladu): PrzypadekUkladu {
-  const { grupa: _, ...bez } = p;
-  if (p.dzialanie === 'G') return bez;
-  const brat = przypadki.find((q) => q.dzialanie === p.dzialanie && q.id !== p.id);
-  const jeden = brat ? brat.grupa !== undefined : domyslnieJeden(p.dzialanie);
-  return jeden ? { ...bez, grupa: brat?.grupa ?? p.dzialanie } : bez;
-}
-
 export interface Relacja {
   dzialanie: IdOddzialywania;
   symbole: string[];
@@ -62,12 +53,6 @@ export const ustawRelacje = (u: Uklad, dzialanie: IdOddzialywania, jedenNaraz: b
 });
 
 // ---------------------------------------------------------------- zmiany
-
-export function dodajSchemat(u0: Uklad, dzialanie: IdOddzialywania): { u: Uklad; id: string } {
-  const u = zObwiednia(u0);
-  const id = nowyId(u.przypadki, `${dzialanie}-`);
-  return { u: { ...u, przypadki: [...u.przypadki, zRelacja(u, { id, nazwa: '', dzialanie })] }, id };
-}
 
 /** Drugi układ śniegu różni się od pierwszego kilkoma liczbami, więc szybciej go poprawić niż narysować od nowa. */
 export function powielSchemat(u0: Uklad, idWzoru: string): { u: Uklad; id: string } {

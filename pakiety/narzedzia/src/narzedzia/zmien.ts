@@ -1,7 +1,8 @@
 import { zJson, zPolaJson } from '@strzemie/edycja/json';
 import type { Tresc } from '@strzemie/dokumenty';
 import { z } from 'zod';
-import { cel, poprawnaTresc } from '../cel.ts';
+import { cel } from '../cel.ts';
+import { poprawnaTresc } from '../czytnik.ts';
 import { czytaj, zrobione } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
 import { dodano, krotko, usunieto, ustawiono } from '../slowami.ts';

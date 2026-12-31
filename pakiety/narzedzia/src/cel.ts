@@ -1,12 +1,12 @@
+import { poprawnaTresc } from './czytnik.ts';
 import { type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Teczka } from '@strzemie/strop';
 import type { ElementStopa, Uklad } from '@strzemie/uklady';
-import { wczytajTresc, type Tresc } from '@strzemie/dokumenty';
+import type { Tresc } from '@strzemie/dokumenty';
 import { daSieOtworzycSlup, ID_SLUPA } from '@strzemie/edycja/slup';
 import { daSieOtworzyc, rygielRamy } from '@strzemie/edycja/rygiel';
 import { analizuj, zProjekt, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
-import { ZodError } from 'zod';
 import { idStopy } from './okno.ts';
 import { edytorBelki, polaBelki, poprawBelke, rachunekBelki } from './rodzaje/belka.ts';
 import { edytorPowierzchni } from './rodzaje/powierzchnia.ts';
@@ -16,7 +16,7 @@ import { edytorElementu, edytorStropu, elementStropu } from './rodzaje/strop.ts'
 import type { Belka, Czesc, Edytor } from './rodzaje/typ.ts';
 import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from './rodzaje/schematy.ts';
 import { edytorUkladu, zZelbetu } from './rodzaje/uklad.ts';
-import { bezObcychPol, jestSurowe, krokiSciezki, przyjmij } from './sciezka.ts';
+import { jestSurowe, krokiSciezki, przyjmij } from './sciezka.ts';
 import { BladNarzedzia, opisBledow } from './typ.ts';
 import type { Liczba, Rachunek } from './wspolne.ts';
 
@@ -190,19 +190,4 @@ export function cel(t: Tresc, element?: string): Cel {
   if (element !== undefined) throw new BladNarzedzia(`${rodzaj} nie ma elementów, pomiń pole element.`);
 
   return jestPowierzchnia(t) ? zwiaz(edytorPowierzchni, t, rodzaj, []) : zwiaz(edytorBelki, t, rodzaj, []);
-}
-
-export function poprawnaTresc(t: Json): Tresc {
-  let przyjeta: Tresc;
-
-  try {
-    przyjeta = wczytajTresc(t);
-  } catch (e) {
-    if (e instanceof ZodError) throw new BladNarzedzia(`Nic nie zmieniono. ${opisBledow(e)}`);
-    throw new BladNarzedzia(e instanceof Error ? e.message : 'To nie jest dokument Strzemienia.');
-  }
-
-  bezObcychPol(t, przyjeta);
-
-  return przyjeta;
 }

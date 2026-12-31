@@ -1,7 +1,7 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { zachowajWspolne, zeSladem } from '@strzemie/edycja/slad';
 import { projektStartowy } from '@strzemie/silnik';
-import { poprawnaTresc } from './cel.ts';
+import { poprawnaTresc } from './czytnik.ts';
 import { odmowa, type Odpowiedz, type Okno, type Polecenie } from './okno.ts';
 
 const BRAK_OKNA = 'To działa tylko w oknie Strzemienia, a żadne nie jest otwarte. Poproś użytkownika, żeby uruchomił i otworzył Strzemię.';

@@ -1,14 +1,15 @@
 import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
-import { analizuj, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, zPrzekroj } from '@strzemie/silnik';
+import { analizuj, ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, zPrzekroj } from '@strzemie/silnik';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { rygielRamy, daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { zeStopaRamy } from '@strzemie/edycja/stopa';
 import { daSieOtworzycSlup, podstawa } from '@strzemie/edycja/slup';
 import {
-  dlugosc, dodajMoment, dodajPret, dodajRozlozone, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt,
-  ustawPochodzenie, zCiezarem, zObwiednia, type IdKierunku, type Miejsce, type Punkt,
+  dlugosc, dodajMoment, dodajPret, dodajRozlozone, dodajSchemat, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt,
+  ustawPochodzenie, zCiezarem, zObwiednia, type IdKierunku, type Miejsce, type Punkt, type UkladZId,
 } from '@strzemie/edycja/uklad';
-import { krokiUkladu, policzUklad, reakcjaWezla, skrajne, stanTeraz, zmienUklad, zUklad, type Policzony, type Pret, type Uklad } from '@strzemie/uklady';
+import { krokiUkladu, policzUklad, reakcjaWezla, skrajne, stanTeraz, zmienUklad, type Policzony, type Pret, type Uklad } from '@strzemie/uklady';
+import { przyjmijUklad } from '../czytnik.ts';
 import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { liczba, zaokraglij, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
@@ -97,7 +98,7 @@ export function reakcjeUkladu(u: Uklad, w: Policzony): Liczba[] {
 const daneUkladu = (u: Uklad): PolaJson => ({
   nazwa: u.nazwa, kratownica: jestKratownica(u), ciezarWlasny: u.przypadki.some((p) => p.ciezarWlasny),
   wezly: u.wezly.map((q) => `${q.id} (${q.x}, ${q.y}${q.z === 0 ? '' : `, ${q.z}`})${q.podpora ? ' podparty' : ''}`),
-  prety: u.prety.map((p) => `${p.id}: ${rola(u, p)}, ${zaokraglij(dlugosc(u, p))} m, ${opisPrzekroju(u, p)}`),
+  prety: u.prety.map((p) => `${p.id}: ${rola(u, p)}, ${zaokraglij(dlugosc(u, p))} m, ${opisPrzekroju(u, p)}`), ...(u.obwiednia && { schematy: u.przypadki.map(opisSchematu) }),
 });
 
 const NAJWIECEJ_PRETOW_W_STANIE = 12;
@@ -116,7 +117,7 @@ function czesciUkladu(u: Uklad): Czesc[] {
   return u.obciazenia.map((o) => {
     const { id, przypadek, ...pola } = o;
 
-    return { id, co: `obciążenie ${JSON.stringify(zaokraglijWszystko({ dzialanie: u.przypadki.find((p) => p.id === przypadek)?.dzialanie, ...pola }))}` };
+    return { id, co: `obciążenie ${JSON.stringify(zaokraglijWszystko({ dzialanie: u.przypadki.find((p) => p.id === przypadek)?.dzialanie, ...(u.obwiednia && { schemat: przypadek }), ...pola }))}` };
   });
 }
 
@@ -158,22 +159,50 @@ function miejsce(u: Uklad, { wezel, pret: idPreta, x }: PolaJson): Miejsce {
   return { pret: p.id, t: w / L };
 }
 
-function dodajObciazenie(u: Uklad, dane: PolaJson): { u: Uklad; id: string } {
+const NOWY_SCHEMAT = 'nowy';
+
+interface WybranySchemat {
+  readonly u: Uklad;
+  readonly id?: string;
+}
+
+function schematObciazenia(u: Uklad, dzialanie: IdOddzialywania | undefined, schemat: Json): WybranySchemat {
+  if (schemat === NOWY_SCHEMAT) return dodajSchemat(u, dzialanie ?? 'A');
+
+  if (schemat !== undefined) {
+    const wskazany = u.przypadki.find((p) => p.id === schemat);
+
+    if (!wskazany) throw new BladNarzedzia(`Nie ma schematu „${String(schemat)}”. Są: ${u.przypadki.map((p) => p.id).join(', ')}, a „${NOWY_SCHEMAT}” dodaje kolejny.`);
+
+    return { u, id: wskazany.id };
+  }
+
+  if (!u.obwiednia) return { u };
+  const tegoPochodzenia = u.przypadki.find((p) => p.dzialanie === (dzialanie ?? 'A') && !p.ciezarWlasny);
+
+  return tegoPochodzenia ? { u, id: tegoPochodzenia.id } : dodajSchemat(u, dzialanie ?? 'A');
+}
+
+function dodajObciazenie(u0: Uklad, dane: PolaJson): UkladZId {
   const kierunek = dane.kierunek === undefined ? 'dol' : jakoTekst(dane.kierunek, 'kierunek', KIERUNKI_ID);
-  const zPochodzeniem = (s: { u: Uklad; id: string }) => (dane.dzialanie === undefined ? s : { ...s, u: ustawPochodzenie(s.u, s.id, dane.dzialanie as IdOddzialywania) });
+  const dzialanie = dane.dzialanie === undefined ? undefined : jakoTekst(dane.dzialanie, 'dzialanie', ODDZIALYWANIA);
+  const { u, id: schemat } = schematObciazenia(u0, dzialanie, dane.schemat);
+  const zPochodzeniem = (s: UkladZId): UkladZId => (schemat !== undefined || dzialanie === undefined ? s : { ...s, u: ustawPochodzenie(s.u, s.id, dzialanie) });
 
   if (dane.q !== undefined) {
-    const s = dodajRozlozone(u, pretZ(u, dane.pret).id, jakoLiczba(dane.q, 'q'), kierunek);
+    const s = dodajRozlozone(u, pretZ(u, dane.pret).id, jakoLiczba(dane.q, 'q'), kierunek, schemat);
     const pola = Object.fromEntries((['x1', 'x2', 'q1', 'q2', 'nazwa'] as const).flatMap((k) => (dane[k] === undefined ? [] : [[k, dane[k]]])));
 
     return zPochodzeniem({ ...s, u: { ...s.u, obciazenia: s.u.obciazenia.map((o) => (o.id === s.id ? { ...o, ...pola } as typeof o : o)) } });
   }
 
-  if (dane.P !== undefined) return zPochodzeniem(dodajSile(u, miejsce(u, dane), jakoLiczba(dane.P, 'P'), kierunek));
+  if (dane.P !== undefined) return zPochodzeniem(dodajSile(u, miejsce(u, dane), jakoLiczba(dane.P, 'P'), kierunek, schemat));
 
-  if (dane.M !== undefined) return zPochodzeniem(dodajMoment(u, miejsce(u, dane), jakoLiczba(dane.M, 'M')));
+  if (dane.M !== undefined) return zPochodzeniem(dodajMoment(u, miejsce(u, dane), jakoLiczba(dane.M, 'M'), schemat));
   throw new BladNarzedzia('Obciążenie konstrukcji to {pret, q} albo {wezel lub pret i x, P} albo {wezel lub pret i x, M}. Pola podaje opis.');
 }
+
+const opisSchematu = ({ id, nazwa, dzialanie, grupa }: Uklad['przypadki'][number]): string => `${id}: ${[nazwa, dzialanie, grupa === undefined ? '' : `naraz działa jeden z grupy ${grupa}`].filter(Boolean).join(', ')}`;
 
 export const edytorUkladu: Edytor<Uklad> = {
   co: 'konstrukcja z prętów',
@@ -211,7 +240,7 @@ export const edytorUkladu: Edytor<Uklad> = {
       }
     }
 
-    return uporzadkuj(przyjmij(ustawPole(u, kroki, wartosc), zUklad));
+    return uporzadkuj(przyjmijUklad(ustawPole(u, kroki, wartosc)));
   },
   dodaj: (u, rodzaj, dane) => {
     switch (rodzaj) {

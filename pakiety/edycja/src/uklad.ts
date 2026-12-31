@@ -1,7 +1,7 @@
 import { jestSprezyna } from './wiez.ts';
 import { ID_CIEZARU_WLASNEGO, TABELA_ODDZIALYWAN, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import {
-  katyKierunku, kierunekSily, OGRANICZENIA, wstawWezel, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad, type Wektor, type Wezel,
+  katyKierunku, kierunekSily, OGRANICZENIA, wstawWezel, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type PrzypadekUkladu, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
 
 export type Os = 'x' | 'y' | 'z';
@@ -755,10 +755,27 @@ export const nazwaPreta = (u: Uklad, p: Pret): string => `${NAZWA_ROLI[rola(u, p
 
 export const wPrecie = (u: Uklad, p: Pret): string => `w ${{ slup: 'słupie', rygiel: 'ryglu', pret: 'pręcie' }[rola(u, p)]} ${p.id}`;
 
-export const domyslnieJeden = (d: IdOddzialywania): boolean => ['snieg', 'wiatr'].includes(TABELA_ODDZIALYWAN[d].grupa);
+const domyslnieJeden = (d: IdOddzialywania): boolean => ['snieg', 'wiatr'].includes(TABELA_ODDZIALYWAN[d].grupa);
 
 export function zObwiednia(u: Uklad): Uklad {
   if (u.obwiednia) return u;
 
   return { ...u, obwiednia: { przechyl: 'norma' }, przypadki: u.przypadki.map((p) => (p.grupa === undefined && domyslnieJeden(p.dzialanie) ? { ...p, grupa: p.dzialanie } : p)) };
+}
+
+export function zRelacja({ przypadki }: Pick<Uklad, 'przypadki'>, p: PrzypadekUkladu): PrzypadekUkladu {
+  const { grupa: _, ...bezGrupy } = p;
+
+  if (p.dzialanie === 'G') return bezGrupy;
+  const brat = przypadki.find((q) => q.dzialanie === p.dzialanie && q.id !== p.id);
+  const jedenNaraz = brat ? brat.grupa !== undefined : domyslnieJeden(p.dzialanie);
+
+  return jedenNaraz ? { ...bezGrupy, grupa: brat?.grupa ?? p.dzialanie } : bezGrupy;
+}
+
+export function dodajSchemat(u0: Uklad, dzialanie: IdOddzialywania): UkladZId {
+  const u = zObwiednia(u0);
+  const id = nowyId(u.przypadki, `${dzialanie}-`);
+
+  return { u: { ...u, przypadki: [...u.przypadki, zRelacja(u, { id, nazwa: '', dzialanie })] }, id };
 }
