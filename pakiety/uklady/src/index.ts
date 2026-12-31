@@ -10,7 +10,7 @@ export type { CechyPreta } from './cechy.ts';
 
 export { ciagPreta, ciagiPretow } from './ciagi.ts';
 
-export { jestZBetonu, maBeton, pekaniePreta, type Pekanie } from './material-preta.ts';
+export { jestZBetonu, maBeton, materialyPretow, pekaniePreta, rodzajMaterialuPreta, type Pekanie } from './material-preta.ts';
 
 export { obrotWPlaszczyznie, przegubNaKoncu, zbudujModel, type Model, type PretModelu } from './model.ts';
 
@@ -39,6 +39,8 @@ export { wyboczenie, type OpcjeWyboczenia, type Wyboczenie } from './statyka/wyb
 export { drugiRzad, powiekszenieMomentu, type DrugiRzad, type KrokDrugiegoRzedu } from './drugi-rzad.ts';
 
 export { krokiPrzechylu, przechylRamy, type Przechyl } from './imperfekcje.ts';
+
+export { PRZECHYL } from './przechyl-wg-normy.ts';
 
 export {
   parametryWRamie, ramaWKombinacjach, skladKombinacji, stanKombinacjiRamy, type KombinacjaRamy, type RamaWKombinacjach, type SkladnikKombinacji, type Strona, type WynikRamy,

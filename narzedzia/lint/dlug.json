@@ -1160,7 +1160,7 @@
   "pakiety/uklady/src/drugi-rzad.ts": {"anti-slop/require-readable-spacing":13,"repo/bez-komentarzy":12},
   "pakiety/uklady/src/gotowe.ts": {"anti-slop/no-chained-type-assertions":4,"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":34,"repo/bez-komentarzy":19,"unicorn/consistent-function-scoping":2},
   "pakiety/uklady/src/gotowy-slup.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":6,"repo/bez-komentarzy":11,"unicorn/consistent-function-scoping":1},
-  "pakiety/uklady/src/imperfekcje.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":8,"unicorn/no-array-sort":1},
+  "pakiety/uklady/src/imperfekcje.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":8,"unicorn/no-array-sort":1},
   "pakiety/uklady/src/kroki/index.ts": {"anti-slop/require-readable-spacing":3,"repo/bez-komentarzy":2},
   "pakiety/uklady/src/kroki/kratownica.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/require-readable-spacing":61,"repo/bez-komentarzy":18,"unicorn/no-array-sort":3},
   "pakiety/uklady/src/kroki/rownowaga.ts": {"anti-slop/require-readable-spacing":9,"no-shadow":1,"repo/bez-komentarzy":10,"unicorn/consistent-function-scoping":1},

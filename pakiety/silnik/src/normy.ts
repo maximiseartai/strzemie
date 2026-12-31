@@ -12,6 +12,8 @@ export const NORMY = {
   'EC1-1-4:2008': { znak: 'PN-EN 1991-1-4:2008' },
   'EC2-1-1:2008': { znak: 'PN-EN 1992-1-1:2008', status: 'wycofana 17.05.2024, dopuszczalna do 31.03.2028' },
   'EC2-1-2:2008': { znak: 'PN-EN 1992-1-2:2008' },
+  'EC3-1-1:2006': { znak: 'PN-EN 1993-1-1:2006', status: 'wycofana 10.10.2024, dopuszczalna do 31.03.2028' },
+  'EC5-1-1:2010': { znak: 'PN-EN 1995-1-1:2010' },
   'EC7-1:2008': { znak: 'PN-EN 1997-1:2008' },
   'PN-B-03020:1981': { znak: 'PN-81/B-03020' },
 } as const satisfies Record<string, Norma>;
@@ -37,6 +39,8 @@ const NAZWANE: readonly (readonly [RegExp, Zrodlo])[] = [
   [/^PN-EN 1991-1-4\b/u, { norma: 'EC1-1-4:2008' }],
   [/^EC2\b/u, { norma: 'EC2-1-1:2008' }],
   [/^(?:PN-)?EN 1992-1-2\b/u, { norma: 'EC2-1-2:2008' }],
+  [/^(?:EC3|(?:PN-)?EN 1993-1-1)\b/u, { norma: 'EC3-1-1:2006' }],
+  [/^(?:EC5|(?:PN-)?EN 1995-1-1)\b/u, { norma: 'EC5-1-1:2010' }],
   [/^EC7\b/u, { norma: 'EC7-1:2008' }],
   [/^PN-81\/B-03020\b/u, { norma: 'PN-B-03020:1981' }],
   [/^(?:P\. Mark|Wood|ENV 1992-1-1)\b/u, { norma: null, skad: 'literatura' }],

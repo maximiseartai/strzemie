@@ -71,6 +71,8 @@ export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trw
 
 export * from './dane/oddzialywania.ts';
 
+export { NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
+
 export * from './dane/przyklady.ts';
 
 export * from './analizuj.ts';
