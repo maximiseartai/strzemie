@@ -176,10 +176,17 @@ const film = () => {
   return w.pokaz;
 };
 
+const KLATKA_S = 0.25;
+
+const NAJDLUZSZY_FILM_S = 60;
+
 export function filmDobiegaKonca(): void {
   if (!film().gra) throw new Error('Film stoi.');
 
-  do film().krok(0.25); while (film().gra);
+  for (let s = 0; film().gra; s += KLATKA_S) {
+    if (s > NAJDLUZSZY_FILM_S) throw new Error(`Film gra dłużej niż ${NAJDLUZSZY_FILM_S} s i nie dochodzi do końca.`);
+    film().krok(KLATKA_S);
+  }
 }
 
 export function ogladajOdNowa(): void {
