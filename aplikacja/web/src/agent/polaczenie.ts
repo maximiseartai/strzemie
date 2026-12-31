@@ -1,5 +1,5 @@
-import { czekaNaCzlowieka, zZdarzenieOkna, zZgloszoneOkno, type Odpowiedz, type ZlecenieOkna } from '@strzemie/narzedzia/okno';
-import { zdanie } from '@strzemie/narzedzia/zdanie';
+import { czekaNaCzlowieka, NIE_POWTARZAJ, niepewna, zZdarzenieOkna, zZgloszoneOkno, type Odpowiedz, type ZlecenieOkna } from '@strzemie/narzedzia/okno';
+import { nieWiadomo, zdanie } from '@strzemie/narzedzia/zdanie';
 import { odczytaj, odczytajJson, pewne } from '@strzemie/silnik/granica';
 import { bladDoKonsoli } from '../dziennik.ts';
 import { dokument } from '../stan/dokument.ts';
@@ -71,7 +71,7 @@ async function obsluz(klucz: string, { nr, ...zlecenie }: ZlecenieOkna): Promise
   const odpowiedz = await wykonaj(zlecenie).catch((cause: Error): Odpowiedz => {
     bladDoKonsoli(cause);
 
-    return { stan: 'odmowa', powod: zdanie`Strzemię nie wykonało polecenia z własnej winy. Szczegóły są w konsoli przeglądarki.` };
+    return niepewna(nieWiadomo(zdanie`Strzemię przerwało polecenie z własnej winy. Szczegóły są w konsoli przeglądarki. ${NIE_POWTARZAJ}`));
   });
 
   await wyslij(`/okna/${klucz}/odpowiedzi/${nr}`, odpowiedz);

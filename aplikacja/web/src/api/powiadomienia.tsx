@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useRef } from 'react';
 import { useWolneMiejsce } from './miejsce-powiadomien.ts';
 import css from './powiadomienia.module.css';
+import { pytanieZTerminem, type OdpowiedzCzlowieka } from './pytanie.ts';
 
 const menedzer = Toast.createToastManager();
 
@@ -40,6 +41,24 @@ export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk, onZam
 
   return { bezPrzycisku: () => menedzer.update(id, { actionProps: undefined }) };
 }
+
+interface Pytanie {
+  tytul: string;
+  opis: string;
+  przycisk: string;
+  doKiedy: number;
+}
+
+export const zapytaj = ({ tytul, opis, przycisk, doKiedy }: Pytanie): Promise<OdpowiedzCzlowieka> => pytanieZTerminem(doKiedy, ({ tak, nie }) => {
+  const zamknij = (): void => menedzer.close(id);
+
+  const id = menedzer.add({ title: tytul, description: opis, timeout: 0, onClose: nie, actionProps: { children: przycisk, onClick: () => {
+    tak();
+    zamknij();
+  } } });
+
+  return zamknij;
+});
 
 export function Powiadomienia() {
   return (

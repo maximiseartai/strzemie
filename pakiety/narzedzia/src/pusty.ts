@@ -4,14 +4,14 @@ import type { Tresc } from '@strzemie/dokumenty';
 import { zPowierzchnia } from '@strzemie/powierzchnie';
 import { zUklad } from '@strzemie/uklady';
 import { z } from 'zod';
-import { zdanie, type Zdanie } from './zdanie.ts';
+import { nic, zdanie, type NicSieNieStalo, type Zdanie } from './zdanie.ts';
 
-const nic = z.tuple([]);
+const nicNaRysunku = z.tuple([]);
 
 const [tarcza, plyta] = zPowierzchnia.options;
 
 const zPusty = z.union([
-  z.object({ ...zUklad.shape, wezly: nic, przekroje: nic, prety: nic }), z.object({ ...tarcza.shape, obrys: nic }), z.object({ ...plyta.shape, obrys: nic }),
+  z.object({ ...zUklad.shape, wezly: nicNaRysunku, przekroje: nicNaRysunku, prety: nicNaRysunku }), z.object({ ...tarcza.shape, obrys: nicNaRysunku }), z.object({ ...plyta.shape, obrys: nicNaRysunku }),
 ]);
 
 export const pustyRysunek = (t: Json): Tresc | null => zPusty.safeParse(t).data ?? null;
@@ -30,4 +30,4 @@ const CO_JEST_PUSTE = {
 
 export const czemuPusto = (t: Tresc): Zdanie | null => ('rodzaj' in t && nicNieNarysowano(t) ? zdanie`${CO_JEST_PUSTE[t.rodzaj]}, więc nie ma czego liczyć. ${CO_ZROBIC[t.rodzaj]}` : null);
 
-export const czemuNieZmieniono = (t: Tresc): Zdanie | null => ('rodzaj' in t && nicNieNarysowano(t) ? zdanie`Nic nie zmieniono. ${CO_JEST_PUSTE[t.rodzaj]}. ${CO_ZROBIC[t.rodzaj]}` : null);
+export const czemuNieZmieniono = (t: Tresc): NicSieNieStalo | null => ('rodzaj' in t && nicNieNarysowano(t) ? nic`Nic nie zmieniono. ${CO_JEST_PUSTE[t.rodzaj]}. ${CO_ZROBIC[t.rodzaj]}` : null);

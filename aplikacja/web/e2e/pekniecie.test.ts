@@ -85,6 +85,7 @@ test('gdy obliczenie filmu się wywróci, pod belką stoi, gdzie i dlaczego pęk
   await page.getByRole('button', { name: /^Cofnij/ }).click();
   await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
   await expect(page.getByText('Filmu nie ma, bo nie udało się go policzyć')).toBeHidden();
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('belka utwierdzona w obu ścianach też pęka na oczach, zamiast zostawić pustą stronę', async ({ page }) => {

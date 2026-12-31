@@ -2,9 +2,10 @@ import type { Tresc } from '@strzemie/dokumenty';
 import { cel, type Cel } from './cel.ts';
 import { trescZOkna } from './czytnik.ts';
 import { czemuPusto } from './pusty.ts';
-import { oknoWersji, KOMUNIKATY, zWersja, type Migawka, type Odpowiedz, type Zlecajacy } from './okno.ts';
-import { BladNarzedzia, type OknoOdczytu } from './typ.ts';
-import { cudze, idy, zdanie } from './zdanie.ts';
+import { BladNarzedzia } from './blad.ts';
+import { oknoWersji, KOMUNIKATY, zWersja, type Migawka, type Zlecajacy } from './okno.ts';
+import type { OknoOdczytu } from './typ.ts';
+import { cudze, zdanie } from './zdanie.ts';
 
 export type Otwarty = Omit<Migawka, 'tresc'> & { tresc: Tresc; cel: Cel };
 
@@ -16,6 +17,12 @@ interface CoCzytac {
   readonly takzePusty?: true;
 }
 
+export function otwarty(m: Migawka, element?: string): Otwarty {
+  const tresc = trescZOkna(m.tresc);
+
+  return { ...m, tresc, cel: cel(tresc, element) };
+}
+
 export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOdczytu }, { element, wersja, idOkna, takzeBelkaStartowa, takzePusty }: CoCzytac = {}): Promise<Otwarty> {
   if (wersja !== undefined && !zWersja.safeParse(wersja).success) throw new BladNarzedzia(zdanie`${cudze(wersja)} nie jest wersją. Weź ją z ostatniego wyniku stan albo zmien.`);
   const id = wersja === undefined ? idOkna : oknoWersji(wersja);
@@ -23,7 +30,7 @@ export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOd
 
   if (m.stan === 'brakOkna') throw new BladNarzedzia(KOMUNIKATY.brakOkna(m.adres));
 
-  if (m.stan === 'odmowa') throw new BladNarzedzia(m.powod);
+  if (m.stan === 'odmowa' || m.stan === 'nieWiadomo') throw new BladNarzedzia(m.powod);
 
   if (m.stan !== 'migawka') throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);
 
@@ -39,21 +46,6 @@ export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOd
 }
 
 export const ZMIENIL_TUZ_PO = 'Użytkownik zmienił dokument tuż po tym, więc werdykt obejmuje też jego zmianę. Zanim coś zmienisz, wywołaj stan.';
-
-export function zrobione(o: Odpowiedz): string {
-  switch (o.stan) {
-    case 'zrobiono':
-    case 'ekran': return o.wersja;
-    case 'konflikt': throw new BladNarzedzia(zdanie`Nic nie zmieniono. Dokument ma już wersję ${idy([o.wersja])}, bo ${o.zmieniono}. Wywołaj stan i zdecyduj, czy zmiana nadal ma sens.`);
-    case 'zajete': throw new BladNarzedzia(KOMUNIKATY.zajete);
-    case 'nic': throw new BladNarzedzia(zdanie`Nic się nie zmieniło: dokument jest już taki albo nie ma czego cofnąć.`);
-    case 'odmowa': throw new BladNarzedzia(o.powod);
-    case 'brakOkna': throw new BladNarzedzia(KOMUNIKATY.brakOkna(o.adres));
-    case 'migawka':
-    case 'zapisane': throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);
-    default: return o satisfies never;
-  }
-}
 
 export function zSkadZmiany({ bezOkna, ekran }: Pick<Migawka, 'bezOkna' | 'ekran'>): string {
   if (!bezOkna) return ekran.widoczne ? 'w oknie Strzemienia' : 'w oknie Strzemienia, które jest teraz w tle';

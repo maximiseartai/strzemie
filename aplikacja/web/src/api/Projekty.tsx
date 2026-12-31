@@ -8,7 +8,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { Przycisk, Pusto } from '../ui/index.tsx';
 import type { WpisListy } from './klient.ts';
 import {
-  BRAK, odswiezListe, otworzPlik, otworzPrzyklad, otworzZapisany, useZapis, usunZListy, W_PRZEGLADARCE, zamknijOkno, zapiszDoPliku, zapiszJako,
+  BRAK, jestKopia, odswiezListe, otworzPlik, otworzPrzyklad, otworzZapisany, useZapis, usunZListy, W_PRZEGLADARCE, zamknijOkno, zapiszDoPliku, zapiszJako,
 } from './zapis.ts';
 import css from './okno.module.css';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
@@ -50,7 +50,7 @@ function Kopia({ onKoniec }: { onKoniec: () => void }) {
   const zapisz = async (e: FormEvent) => {
     e.preventDefault();
     if (nazwa.trim() === '') return;
-    if (!await zapiszJako(nazwa.trim())) return;
+    if (!jestKopia(await zapiszJako(nazwa.trim()))) return;
     void odswiezListe();
     onKoniec();
   };

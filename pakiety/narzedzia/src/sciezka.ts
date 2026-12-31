@@ -1,7 +1,7 @@
 import { jestLista, jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { z } from 'zod';
 import { BladNarzedzia, opisBledow } from './typ.ts';
-import { cudze, idy, zdanie, type Zdanie } from './zdanie.ts';
+import { cudze, idy, nic, zdanie, type Zdanie } from './zdanie.ts';
 
 const MOZE_BYC_NULL = new Set(['cotTheta', 'polki', 'przyrostGraniczny']);
 
@@ -36,7 +36,7 @@ export const ustawPole = (v: Json, kroki: readonly string[], wartosc: Json): Sur
 export function przyjmij<T extends Json>({ surowe }: Surowe, schemat: z.ZodType<T>): T {
   const w = schemat.safeParse(surowe);
 
-  if (!w.success) throw new BladNarzedzia(zdanie`Nic nie zmieniono. ${opisBledow(w.error)}`);
+  if (!w.success) throw new BladNarzedzia(nic`Nic nie zmieniono. ${opisBledow(w.error)}`);
   bezObcychPol(surowe, w.data);
 
   return w.data;
@@ -45,7 +45,7 @@ export function przyjmij<T extends Json>({ surowe }: Surowe, schemat: z.ZodType<
 export function bezObcychPol(podane: Json, przyjete: Json): void {
   const obce = zgubionePola(podane, przyjete);
 
-  if (obce.length > 0) throw new BladNarzedzia(zdanie`Nic nie zmieniono. Nie ma takich pól: ${idy(obce.slice(0, 5))}. Pola podaje opis.`);
+  if (obce.length > 0) throw new BladNarzedzia(nic`Nic nie zmieniono. Nie ma takich pól: ${idy(obce.slice(0, 5))}. Pola podaje opis.`);
 }
 
 function podstaw(v: Json, kroki: readonly string[], wartosc: Json, gdzie: string): Json {

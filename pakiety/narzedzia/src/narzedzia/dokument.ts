@@ -5,7 +5,7 @@ import { zJson } from '@strzemie/edycja/json';
 import { z } from 'zod';
 import { cel } from '../cel.ts';
 import { wczytanaTresc } from '../czytnik.ts';
-import { czytaj, ZMIENIL_TUZ_PO, zrobione } from '../czytaj.ts';
+import { otwarty, ZMIENIL_TUZ_PO } from '../czytaj.ts';
 import { zWersjaArgumentu, type Polecenie } from '../okno.ts';
 import { nowyDokument, RODZAJE_NOWEGO } from '../nowy.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
@@ -86,7 +86,6 @@ export const dokument = narzedzie({
   }),
   wynik: z.object({ wersja: z.string(), rodzaj: z.string(), nazwa: z.string(), werdykt: zWerdykt, uwagi: z.array(z.string()) }),
   wykonaj: async ({ wersja, zrob }, otoczenie) => {
-    const { okno } = otoczenie;
     const otworz = async (tresc: Tresc, opis: string): Promise<Polecenie & { co: 'otworz' }> => ({ co: 'otworz', wersja, tresc, opis });
     const uwagi: string[] = [];
 
@@ -108,11 +107,12 @@ export const dokument = narzedzie({
       }
     })();
 
-    const nowa = zrobione(await okno.wykonaj(polecenie, otoczenie));
-    const m = await czytaj(otoczenie, { wersja, takzeBelkaStartowa: true, takzePusty: true });
+    return otoczenie.zlecIOdczytaj(polecenie, ({ wersja: nowa, migawka }) => {
+      const m = otwarty(migawka);
 
-    if (m.wersja !== nowa) uwagi.push(ZMIENIL_TUZ_PO);
+      if (m.wersja !== nowa) uwagi.push(ZMIENIL_TUZ_PO);
 
-    return { wersja: nowa, rodzaj: m.cel.rodzaj, nazwa: m.tresc.nazwa, werdykt: werdykt(cel(m.tresc).rachunek()), uwagi };
+      return { wersja: nowa, rodzaj: m.cel.rodzaj, nazwa: m.tresc.nazwa, werdykt: werdykt(cel(m.tresc).rachunek()), uwagi };
+    });
   },
 });
