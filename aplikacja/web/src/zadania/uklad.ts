@@ -40,16 +40,31 @@ export interface UkladRysunku {
   podpisy: Podpis[];
 }
 
+interface Odcinek {
+  readonly od: number;
+  readonly do: number;
+}
+
+interface WRzedzie {
+  readonly rzad: number;
+}
+
 /** Każdy odcinek dostaje najniższy rząd, w którym nie wchodzi na sąsiada. */
-function rzedy(odcinki: readonly { od: number; do: number }[], odstep: number): number[] {
-  const wynik: number[] = [];
-  odcinki.forEach((o, i) => {
-    let r = 0;
-    while (odcinki.slice(0, i).some((z, k) => wynik[k] === r && z.od < o.do + odstep && o.od < z.do + odstep)) r++;
-    wynik.push(r);
-  });
+function wRzedach<T extends Odcinek>(odcinki: readonly T[], odstep: number): (T & WRzedzie)[] {
+  const wynik: (T & WRzedzie)[] = [];
+
+  for (const o of odcinki) {
+    const obok = wynik.filter((z) => z.od < o.do + odstep && o.od < z.do + odstep);
+    let rzad = 0;
+
+    while (obok.some((z) => z.rzad === rzad)) rzad++;
+    wynik.push({ ...o, rzad });
+  }
+
   return wynik;
 }
+
+const ileRzedow = (odcinki: readonly WRzedzie[]): number => Math.max(-1, ...odcinki.map((o) => o.rzad)) + 1;
 
 interface Dane {
   projekt: Projekt;
@@ -73,81 +88,86 @@ export function ulozRysunek({ projekt, szerokosc, rozmiar, cel, szerokoscPodpisu
 
   // Trójkąt ma jedną liczbę, trapez dwie, a pojazd żadnej do zmiany.
   const podpisyObciazen = projekt.obciazenia.map((o) => {
-    const swoje = wszystkie.filter((p) => p.obciazenie === o.id);
-    return { o, lista: (swoje.length > 0 ? swoje : [null]).map((pole) => ({ pole, nazwa: pole && swoje[0] !== pole ? '' : nazwaObciazenia(o), szer: szerokoscPodpisu(pole, pole && swoje[0] !== pole ? '' : nazwaObciazenia(o)) })) };
+    const [pierwsze = null, ...dalsze] = wszystkie.filter((p) => p.obciazenie === o.id);
+    const podpisz = (pole: Pole | null, nazwa: string) => ({ pole, nazwa, szer: szerokoscPodpisu(pole, nazwa) });
+    const glowny = podpisz(pierwsze, nazwaObciazenia(o));
+
+    return { o, glowny, lista: [glowny, ...dalsze.map((pole) => podpisz(pole, ''))] };
   });
 
-  const sily = podpisyObciazen.filter(({ o }) => !('x1' in o)).map(({ o, lista }) => {
-    const miejsce = 'x' in o ? o.x : L / 2;
-    const szer = lista[0]!.szer;
-    const x = wPolu(doPx(miejsce), szer);
-    return { o, podpis: lista[0]!, x, od: x - szer / 2, do: x + szer / 2 };
-  });
+  const sily = wRzedach(podpisyObciazen.flatMap(({ o, glowny }) => {
+    if ('x1' in o) return [];
+    const x = wPolu(doPx('x' in o ? o.x : L / 2), glowny.szer);
+
+    return [{ o, podpis: glowny, x, od: x - glowny.szer / 2, do: x + glowny.szer / 2 }];
+  }), odstep);
   const xSil = sily.flatMap(({ o }) => (o.rodzaj === 'pojazd' ? o.osie.map((s) => doPx(o.x + s.dx)) : 'x' in o ? [doPx(o.x)] : []));
 
-  const rozlozone = podpisyObciazen.flatMap(({ o, lista: pelna }) => {
+  const rozlozone = wRzedach(podpisyObciazen.flatMap(({ o, lista: pelna }) => {
     if (!('x1' in o)) return [];
     const [x1, x2] = [doPx(o.x1), doPx(Math.min(o.x2, L))];
     const zmierz = (l: typeof pelna) => l.reduce((s, p) => s + p.szer, 0) + (l.length - 1) * odstep;
     // Na wąskim ekranie nazwa zasłaniałaby siłę obok. Zostaje sama liczba, a nazwę mówi czytnik i okienko po kliknięciu.
-    const zNazwami = wolneMiejsce(x1, x2, zmierz(pelna), xSil);
+    const zNazwami = wolneMiejsce({ x1, x2, szer: zmierz(pelna) }, xSil);
     const lista = zNazwami === null ? pelna.map((p) => ({ pole: p.pole, nazwa: '', szer: szerokoscPodpisu(p.pole, '') })) : pelna;
     const szer = zmierz(lista);
-    const x = wPolu(zNazwami ?? wolneMiejsce(x1, x2, szer, xSil) ?? (x1 + x2) / 2, szer);
+    const x = wPolu(zNazwami ?? wolneMiejsce({ x1, x2, szer }, xSil) ?? (x1 + x2) / 2, szer);
     return [{ o, lista, x1, x2, x, szer, od: Math.min(x1, x - szer / 2), do: Math.max(x2, x + szer / 2) }];
-  });
-  const tory = rzedy(rozlozone, -0.5);
-  const wierszeSil = rzedy(sily, odstep);
-  const ile = (r: number[]) => Math.max(-1, ...r) + 1;
+  }), -0.5);
 
-  const yPasm = ile(wierszeSil) * wiersz + (sily.some(({ o }) => o.rodzaj !== 'temperatura') ? odstep * 2 : 0);
-  const yGora = yPasm + ile(tory) * wiersz + 2;
+  const wierszySil = ileRzedow(sily);
+  const yPasm = wierszySil * wiersz + (sily.some(({ o }) => o.rodzaj !== 'temperatura') ? odstep * 2 : 0);
+  const yGora = yPasm + ileRzedow(rozlozone) * wiersz + 2;
   const yDol = yGora + h;
-  const pasma = rozlozone.map(({ o, x1, x2, x, szer }, i): UkladRysunku['pasma'][number] => {
+  const pasma = rozlozone.map(({ o, x1, x2, x, szer, rzad }): UkladRysunku['pasma'][number] => {
     const [w1, w2] = o.rodzaj === 'liniowe' ? [o.q1, o.q2] : [o.t1, o.t2];
     const naj = Math.max(Math.abs(w1), Math.abs(w2)) || 1;
-    return { o, x1, x2, y: yGora - tory[i]! * wiersz - 1, h1: ((wiersz - 4) * w1) / naj, h2: ((wiersz - 4) * w2) / naj, podpis: [x - szer / 2 - 2, x + szer / 2 + 2] };
+    return { o, x1, x2, y: yGora - rzad * wiersz - 1, h1: ((wiersz - 4) * w1) / naj, h2: ((wiersz - 4) * w2) / naj, podpis: [x - szer / 2 - 2, x + szer / 2 + 2] };
   });
 
   const PODPORA = 24;
-  const wymiary = wszystkie.filter((p) => p.dlugosc).map((pole) => {
-    const { od, do: dokad } = pole.dlugosc!;
-    const szer = szerokoscPodpisu(pole, '');
-    const [x1, x2] = [doPx(od), doPx(dokad)];
+  const wymiary = wszystkie.flatMap((pole) => {
+    const { dlugosc } = pole;
+    const szer = dlugosc ? szerokoscPodpisu(pole, '') : 0;
+
+    if (!dlugosc || szer <= 0) return [];
+    const [x1, x2] = [doPx(dlugosc.od), doPx(dlugosc.do)];
     const x = wPolu((x1 + x2) / 2, szer);
-    return { pole, x1, x2, x, szer, od: Math.min(x1, x - szer / 2), do: Math.max(x2, x + szer / 2) };
-  }).filter((w) => w.szer > 0);
-  const [miejsca, przesla] = [wymiary.filter((w) => w.pole.dlugosc!.rodzaj === 'miejsce'), wymiary.filter((w) => w.pole.dlugosc!.rodzaj === 'przeslo')];
-  const [rM, rP] = [rzedy(miejsca, 2), rzedy(przesla, -0.5)];
+
+    return [{ pole, rodzaj: dlugosc.rodzaj, x1, x2, x, od: Math.min(x1, x - szer / 2), do: Math.max(x2, x + szer / 2) }];
+  });
+  const [miejsca, przesla] = [wRzedach(wymiary.filter((w) => w.rodzaj === 'miejsce'), 2), wRzedach(wymiary.filter((w) => w.rodzaj === 'przeslo'), -0.5)];
+  const rzedowMiejsc = ileRzedow(miejsca);
   const yWymiaru = (r: number) => yDol + PODPORA + r * wiersz + podpis / 2;
-  const zRzedami = [...miejsca.map((w, i) => ({ ...w, y: yWymiaru(rM[i]!) })), ...przesla.map((w, i) => ({ ...w, y: yWymiaru(ile(rM) + rP[i]!) }))];
+  const zRzedami = [...miejsca.map((w) => ({ ...w, y: yWymiaru(w.rzad) })), ...przesla.map((w) => ({ ...w, y: yWymiaru(rzedowMiejsc + w.rzad) }))];
 
   return {
     doPx, yGora, yDol, pasma,
-    wysokosc: Math.ceil(yDol + PODPORA + (ile(rM) + ile(rP)) * wiersz + 2),
-    strzalki: sily.flatMap(({ o, podpis: p }, i) => {
+    wysokosc: Math.ceil(yDol + PODPORA + (rzedowMiejsc + ileRzedow(przesla)) * wiersz + 2),
+    strzalki: sily.flatMap(({ o, podpis: p, rzad }) => {
       if (o.rodzaj === 'temperatura') return [];
-      const od = p.szer > 0 ? (ile(wierszeSil) - 1 - wierszeSil[i]!) * wiersz + podpis + 2 : 2;
-      return (o.rodzaj === 'pojazd' ? o.osie.map((s) => doPx(o.x + s.dx)) : [doPx((o as { x: number }).x)]).map((x) => ({ o, x, od }));
+      const od = p.szer > 0 ? (wierszySil - 1 - rzad) * wiersz + podpis + 2 : 2;
+
+      return (o.rodzaj === 'pojazd' ? o.osie.map((s) => doPx(o.x + s.dx)) : [doPx(o.x)]).map((x) => ({ o, x, od }));
     }),
     wymiary: zRzedami.map(({ pole, x1, x2, y }) => ({ id: pole.id, x1, x2, y })),
     podpisy: [
-      ...rozlozone.flatMap(({ o, lista, x, szer }, i) => {
+      ...rozlozone.flatMap(({ o, lista, x, szer, rzad }) => {
         let od = x - szer / 2;
         return lista.flatMap((p, k): Podpis[] => {
           const srodek = od + p.szer / 2;
           od += p.szer + odstep;
-          return p.szer === 0 ? [] : [{ pole: p.pole, id: `${o.id}:${k}`, nazwa: p.nazwa, x: srodek, y: yGora - 1 - tory[i]! * wiersz - (wiersz - 4) / 2 }];
+          return p.szer === 0 ? [] : [{ pole: p.pole, id: `${o.id}:${k}`, nazwa: p.nazwa, x: srodek, y: yGora - 1 - rzad * wiersz - (wiersz - 4) / 2 }];
         });
       }),
-      ...sily.flatMap(({ o, podpis: p, x }, i): Podpis[] => (p.szer === 0 ? [] : [{ pole: p.pole, id: o.id, nazwa: p.nazwa, x, y: (ile(wierszeSil) - 1 - wierszeSil[i]!) * wiersz + podpis / 2 }])),
+      ...sily.flatMap(({ o, podpis: p, x, rzad }): Podpis[] => (p.szer === 0 ? [] : [{ pole: p.pole, id: o.id, nazwa: p.nazwa, x, y: (wierszySil - 1 - rzad) * wiersz + podpis / 2 }])),
       ...zRzedami.map(({ pole, x, y }): Podpis => ({ pole, id: pole.id, nazwa: '', x, y })),
     ],
   };
 }
 
 /** Środek podpisu najbliżej środka pasma, w którym nie zasłania strzałki siły. null = wszędzie by ją zasłaniał. */
-function wolneMiejsce(x1: number, x2: number, szer: number, strzalki: readonly number[]): number | null {
+function wolneMiejsce({ x1, x2, szer }: { x1: number; x2: number; szer: number }, strzalki: readonly number[]): number | null {
   const srodek = (x1 + x2) / 2;
   for (let d = 0; d <= (x2 - x1 - szer) / 2; d += 6) {
     const wolne = [srodek - d, srodek + d].find((s) => strzalki.every((x) => Math.abs(x - s) > szer / 2 + 6));

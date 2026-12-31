@@ -60,7 +60,6 @@ function zamknij(): boolean {
   return true;
 }
 
-
 function klawisz(e: KeyboardEvent): void {
   const { powierzchnia: p } = usePowierzchnia.getState();
   if (!p || wPolu(e.target) || e.defaultPrevented) return;

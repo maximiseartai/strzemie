@@ -1,5 +1,6 @@
 import { jestLiczba, type Json, type PolaJson } from '@strzemie/edycja/json';
 import {
+  wGranicach, zdanieGranicy,
   analizuj, nowaPodpora, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sladObliczen, zapasBelki, type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Obciazenie, type Projekt, type RodzajObciazenia, type WynikAnalizy,
 } from '@strzemie/silnik';
 import {
@@ -10,7 +11,7 @@ import { ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { nieLiczy, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, dodana, type Czesc, type Dodane, type Edytor } from './typ.ts';
-import { cudze, idy, zdanie } from '../zdanie.ts';
+import { cudze, cytat, idy, zdanie } from '../zdanie.ts';
 
 const RODZAJE_OBCIAZEN = Object.keys(NAZWA_RODZAJU) as RodzajObciazenia[];
 
@@ -52,7 +53,7 @@ export function rachunekBelki(w: WynikAnalizy): Rachunek {
   return { sprawdzenia: w.analiza.sprawdzenia, bledy: [], niesprawdzone: [], nieObejmuje: [ZASTRZEZENIE_BELKI], uwagi: w.analiza.uwagi, kroki: (id) => sladObliczen(w, id), zapas: () => {
     const { mnoznik, przyczyna } = zapasBelki(w);
 
-    return { mnoznik, zrodlo: `potem wyczerpie się ${przyczyna ?? 'nośność'}` };
+    return { mnoznik, zrodlo: `potem wyczerpie się ${przyczyna}` };
   } };
 }
 
@@ -86,7 +87,7 @@ export function ustawWBelce(p: Projekt, kroki: readonly string[], wartosc: Json,
   if ((kroki.length === 1 && a === 'dlugosc') || (kroki.length === 2 && a === 'belka' && b === 'dlugosc')) {
     const nowa = jakoLiczba(wartosc, gdzie);
 
-    if (nowa < 0.5 || nowa > LIMITY.dlugosc) throw new BladNarzedzia(zdanie`Belka ma od 0,5 do ${LIMITY.dlugosc} m.`);
+    if (!wGranicach('dlugoscBelki').safeParse(nowa).success) throw new BladNarzedzia(cytat(zdanieGranicy('dlugoscBelki')));
 
     return zmienDlugosc(p, nowa);
   }

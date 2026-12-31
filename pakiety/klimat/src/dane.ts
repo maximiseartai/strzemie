@@ -6,19 +6,21 @@
 import { zUstawieniaKlimatu } from '@strzemie/uklady';
 import { z } from 'zod';
 
-const dodatnia = z.number().positive();
+const zSpadek = z.number().gt(0).lt(90);
+
+const zWymiarHali = z.number().gt(0).max(1000);
 
 export const zDach = z.discriminatedUnion('rodzaj', [
   z.object({ rodzaj: z.literal('plaski') }),
-  z.object({ rodzaj: z.literal('jednospadowy'), spadek: dodatnia.lt(90), wyzej: z.enum(['lewa', 'prawa']) }),
-  z.object({ rodzaj: z.literal('dwuspadowy'), spadek: dodatnia.lt(90) }),
+  z.object({ rodzaj: z.literal('jednospadowy'), spadek: zSpadek, wyzej: z.enum(['lewa', 'prawa']) }),
+  z.object({ rodzaj: z.literal('dwuspadowy'), spadek: zSpadek }),
 ]);
 export type Dach = z.infer<typeof zDach>;
 
 const { hala: zHalaBezRamy, ...zMiejsce } = zUstawieniaKlimatu.omit({ pominiete: true }).shape;
 export const zDaneHali = z.object({
   ...zMiejsce,
-  hala: zHalaBezRamy.extend({ rozpietosc: dodatnia, okap: dodatnia, dach: zDach }),
+  hala: zHalaBezRamy.extend({ rozpietosc: zWymiarHali, okap: zWymiarHali, dach: zDach }),
 }).superRefine(({ hala }, ctx) => {
   if (hala.rozstaw > hala.dlugosc) ctx.addIssue({ code: 'custom', path: ['hala', 'rozstaw'], message: 'Ramy stoją dalej od siebie, niż hala ma długości.' });
   if ((hala.odSzczytu ?? 0) > hala.dlugosc / 2) ctx.addIssue({ code: 'custom', path: ['hala', 'odSzczytu'], message: 'Podaj odległość od bliższego szczytu, najwyżej połowę długości hali.' });

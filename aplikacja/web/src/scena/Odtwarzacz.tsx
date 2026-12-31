@@ -1,5 +1,5 @@
 /** Pasek pod pękającą belką: jedno zdanie, odtwarzanie i suwak filmu z kreską przy każdym zdarzeniu. */
-import { type CSSProperties, type KeyboardEvent, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { type KeyboardEvent, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { MapPin, Pause, Play, RotateCcw } from 'lucide-react';
 import { trzyChwile, type Pokaz } from '../stan/pokaz.ts';
 import { Dymek, Przycisk, Segmenty } from '../ui/index.tsx';
@@ -73,7 +73,7 @@ export function SuwakFilmu({ pokaz, nazwa, opis, chwile, onKeyDown }: PropsSuwak
         ref={suwak} type="range" min={0} max={DOKLADNOSC} defaultValue={0} aria-label={nazwa} aria-valuetext={opis}
         onPointerDown={pokaz.stoj} onInput={(e) => pokaz.ustawMiejsce(Number(e.currentTarget.value) / DOKLADNOSC)} onKeyDown={onKeyDown}
       />
-      {chwile.map((t) => <i key={t} style={{ '--miejsce': pokaz.naSuwaku(t) } as CSSProperties} />)}
+      {chwile.map((t) => <i key={t} style={{ '--miejsce': pokaz.naSuwaku(t) }} />)}
     </div>
   );
 }

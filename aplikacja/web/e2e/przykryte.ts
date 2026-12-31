@@ -17,6 +17,6 @@ export const przykryte = (page: Page): Promise<string[]> => page.getByRole('regi
     const r = e.getBoundingClientRect();
     const zachodzi = powiadomienia.some((p) => r.left < p.right - 1 && r.right > p.left + 1 && r.top < p.bottom - 1 && r.bottom > p.top + 1);
 
-    return r.width > 0 && zachodzi && naWierzchu(e, (r.left + r.right) / 2, (r.top + r.bottom) / 2) ? [(e.getAttribute('aria-label') ?? e.textContent ?? e.tagName).slice(0, 60)] : [];
+    return r.width > 0 && zachodzi && naWierzchu(e, (r.left + r.right) / 2, (r.top + r.bottom) / 2) ? [(e.getAttribute('aria-label') ?? e.textContent).slice(0, 60)] : [];
   });
 }, CO_SIE_NACISKA);

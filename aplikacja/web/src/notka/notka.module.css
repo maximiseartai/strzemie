@@ -277,16 +277,16 @@
 .tabela td {
   white-space: nowrap;
 }
-.tabela[data-warunki] {
+.tabela.warunki {
   table-layout: fixed;
 }
-.tabela[data-warunki] th:nth-child(2) {
+.tabela.warunki th:nth-child(2) {
   width: 138px;
 }
-.tabela[data-warunki] th:nth-child(3) {
+.tabela.warunki th:nth-child(3) {
   width: 66px;
 }
-.tabela[data-warunki] th:nth-child(4) {
+.tabela.warunki th:nth-child(4) {
   width: 112px;
 }
 .tabela .ocena {

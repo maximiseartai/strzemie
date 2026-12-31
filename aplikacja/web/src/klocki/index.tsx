@@ -18,7 +18,9 @@ import { odRogu } from '@strzemie/edycja/klocki-przekroju';
 import { SlupSciskany } from './Wyboczenie.tsx';
 import { Charakterystyki, Droga, useSkrecanie, Wklady } from './Wyniki.tsx';
 import { PytaniaOPrzekroj } from './PytaniaOPrzekroj.tsx';
+import { Uplastycznienie } from './Uplastycznienie.tsx';
 import css from './klocki.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const SPOJRZENIA = [{ wartosc: 'klocki', etykieta: 'Klocki' }, { wartosc: 'rdzen', etykieta: 'Rdzeń' }, { wartosc: 'naprezenia', etykieta: 'Naprężenia' }] as const;
 const PLIKI: Record<Spojrzenie, string> = { klocki: 'Przekrój z klocków', rdzen: 'Przekrój z klocków, rdzeń', naprezenia: 'Przekrój z klocków, naprężenia' };
@@ -42,7 +44,7 @@ export default function Klocki() {
   const nr = Math.min(wybrany ?? (zly ? lista.indexOf(zly) : 0), Math.max(lista.length - 1, 0));
 
   const wysokosc = 440;
-  const zapisz = (sposob: Sposob) => void oddajRysunek({ svg: rysunek.current!, naglowek: podpis(p), plik: PLIKI[spojrzenie] }, sposob);
+  const zapisz = (sposob: Sposob) => void oddajRysunek({ svg: wymagane(rysunek.current, 'rysunek'), naglowek: podpis(p), plik: PLIKI[spojrzenie] }, sposob);
   const wspolne = { ref: rysunek, szerokosc, wysokosc };
   const uwagi = useMemo(() => uwagiKlockow(klocki, p), [klocki, p]);
 
@@ -53,7 +55,7 @@ export default function Klocki() {
   const nizej = !p || !odRoguPrzekroju ? null
     : spojrzenie === 'klocki' ? <><Wklady p={odRoguPrzekroju} /><Droga p={odRoguPrzekroju} /><SlupSciskany p={odRoguPrzekroju} /><PytaniaOPrzekroj p={odRoguPrzekroju} /></>
       : spojrzenie === 'rdzen' ? <DrogaRdzenia p={p} krok={krok} onSposob={onSposob} onKrok={onKrok} />
-        : lista[nr] ? <PunktZBliska p={p} q={lista[nr]} uchwyt={uchwyt} szerokosc={szerokosc} /> : null;
+        : <>{lista[nr] ? <PunktZBliska p={p} q={lista[nr]} uchwyt={uchwyt} szerokosc={szerokosc} /> : null}<Uplastycznienie p={p} /></>;
 
   return (
     <ZPaskami

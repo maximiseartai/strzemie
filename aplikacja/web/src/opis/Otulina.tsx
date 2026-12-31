@@ -3,7 +3,7 @@ import { krokiSlupaUkladu } from '@strzemie/uklady';
 import { zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
 import { krokiWarunku } from '../obliczenia/kroki.ts';
-import { Tekst } from '../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from '../notka/TekstNaKartce.tsx';
 import type { PozycjaKartki } from './kartka.ts';
 
 export interface WierszOtuliny {
@@ -77,7 +77,7 @@ export function TabelaOtuliny({ wiersze }: { wiersze: readonly WierszOtuliny[] }
       <table className={notka.tabela}>
         <thead><tr><th scope="col">Składnik</th><th scope="col">Symbol</th><th scope="col">Wartość</th><th scope="col" className={notka.doLewej}>Skąd</th></tr></thead>
         <tbody>
-          {wiersze.map((w) => <tr key={w.nazwa}><th scope="row">{w.nazwa}</th><td><Tekst>{w.symbol}</Tekst></td><td>{w.nazwa === 'Przyjęto' ? <b>{zJednostka(w.mm, 'wymiar')}</b> : zJednostka(w.mm, 'wymiar')}</td><td className={`${notka.doLewej} ${notka.lamany}`}>{w.skad}</td></tr>)}
+          {wiersze.map((w) => <tr key={w.nazwa}><th scope="row">{w.nazwa}</th><td><TekstNaKartce>{w.symbol}</TekstNaKartce></td><td>{w.nazwa === 'Przyjęto' ? <b>{zJednostka(w.mm, 'wymiar')}</b> : zJednostka(w.mm, 'wymiar')}</td><td className={`${notka.doLewej} ${notka.lamany}`}>{w.skad}</td></tr>)}
         </tbody>
       </table>
     </div>

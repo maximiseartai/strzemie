@@ -6,6 +6,7 @@ import { zPochodzenie } from '@strzemie/dokumenty';
 import { wczytajTresc, type Magazyn, type WynikZapisu } from './baza.ts';
 import { blad, BladDanych, cialo, odmowaPoCalejTresci } from './granica.ts';
 import { trasyZestawow } from './zestawy.ts';
+import { bladDoDziennika } from './dziennik.ts';
 
 const zTresc = z.unknown().transform((v, ctx) => {
   try {
@@ -33,7 +34,7 @@ export function utworzApi(magazyn: Magazyn): Hono {
   api.use(bodyLimit({ maxSize: 1024 * 1024, onError: (c) => blad(c, 413, 'Projekt jest za duży. Limit to 1 MB.') }));
   api.onError((e, c) => {
     if (e instanceof BladDanych) return c.json({ blad: e.message, pola: e.pola }, 400);
-    console.error(e);
+    bladDoDziennika(e);
     return blad(c, 500, 'Serwer nie wykonał polecenia. Szczegóły są w konsoli serwera.');
   });
   api.notFound((c) => blad(c, 404, 'Nie ma takiego adresu.'));

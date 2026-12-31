@@ -149,14 +149,11 @@ export function krokSytuacji({ projekt: { parametry: { gammaC, gammaS } } }: Mod
 
 // --- Zapas ---
 
-/** Tych warunków wzrost wszystkich obciążeń nie zmienia: dwa zależą od kształtu belki, a przy odrywaniu tak samo rośnie siła, która belkę dociska. */
-const NIE_ROSNIE: ReadonlySet<string> = new Set(['granicaBelki', 'smukloscBoczna', 'odrywanie']);
-
 /** Warunek nośności najbliższy wyczerpania, który rośnie razem z obciążeniem. null = belka nie jest obciążona. */
 export function najblizszyWyczerpania(sytuacje: readonly NosnoscSytuacji[]): Sprawdzenie | null {
   let naj: Sprawdzenie | null = null;
   for (const s of sytuacje.flatMap((q) => [...q.sprawdzenia, ...q.graniczne])) {
-    if (s.grupa !== 'nosnosc' || s.status === 'nieDotyczy' || NIE_ROSNIE.has(s.id) || s.wytezenie <= 0) continue;
+    if (s.grupa !== 'nosnosc' || s.status === 'nieDotyczy' || !s.rosnieZObciazeniem || s.wytezenie <= 0) continue;
     if (!naj || s.wytezenie > naj.wytezenie) naj = s;
   }
   return naj;

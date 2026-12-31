@@ -7,11 +7,11 @@ import { pobierzPlik } from '../api/zapis.ts';
 import { Liczba } from '../dane/pola.tsx';
 import type { Format } from '../prety/arkusz.ts';
 import { Kreski } from '../prety/Kreski.tsx';
-import { FORMATY, Kartka, OknoKartek, PodgladKartek } from '../prety/OknoKartek.tsx';
+import { FORMATY, Kartki, OknoKartek, PodgladKartek, type TrescKartki } from '../prety/OknoKartek.tsx';
 import { TabelaNaKartce } from '../prety/Tabela.tsx';
 import wydruk from '../prety/wydruk.module.css';
 import { Przycisk, Pusto, Segmenty, Wybor } from '../ui/index.tsx';
-import { zlozArkusz, type Klocek } from './arkusz.ts';
+import { zlozArkusz, type Arkusz, type Klocek } from './arkusz.ts';
 import { useOpcjeSlupa } from './opcje.ts';
 import css from './rysunek.module.css';
 import { useZrodlo, type Zrodlo } from './zrodla.ts';
@@ -33,7 +33,7 @@ function TrescKlocka({ klocek, rysunek }: { klocek: Klocek; rysunek: RysunekZbro
 
 const GORA = [{ wartosc: 'koniec', etykieta: 'Kończą się' }, { wartosc: 'wyzej', etykieta: 'Idą wyżej' }] as const;
 
-function OpcjePretow({ zRyglem }: { zRyglem: boolean }) {
+export function OpcjePretow({ zRyglem }: { zRyglem: boolean }) {
   const { wyzej, rygiel } = useOpcjeSlupa();
 
   return (
@@ -44,12 +44,27 @@ function OpcjePretow({ zRyglem }: { zRyglem: boolean }) {
   );
 }
 
+interface UlozonyRysunek {
+  readonly arkusz: Arkusz;
+  readonly kartki: readonly TrescKartki[];
+}
+
+export function kartkiRysunku(rysunek: RysunekZbrojenia, format: Format, skala: number | null = null): UlozonyRysunek {
+  const arkusz = zlozArkusz(rysunek, format, skala);
+  const { widok, przekroj } = arkusz.skala;
+  const saPrzekroje = arkusz.kartki.flat().some(({ klocek }) => klocek.rodzaj === 'czesc' && klocek.czesc.rodzaj === 'przekroj');
+  const wspolne = { nazwa: rysunek.nazwa, opis: rysunek.materialy, skale: saPrzekroje ? `Widok 1:${widok}, przekroje 1:${przekroj}` : `1:${widok}` };
+
+  return {
+    arkusz,
+    kartki: arkusz.kartki.map((rzeczy) => ({ ...wspolne, tresc: <div className={css.arkusz}>{rzeczy.map(({ klocek, x, y }, k) => <div key={k} className={css.klocek} style={{ left: x, top: y }}><TrescKlocka klocek={klocek} rysunek={rysunek} /></div>)}</div> })),
+  };
+}
+
 function Arkusze({ rysunek, opcje }: Extract<Zrodlo, { rysunek: RysunekZbrojenia }>) {
   const [format, ustawFormat] = useState<Format>('A4');
   const [skala, ustawSkale] = useState<number | null>(null);
-  const arkusz = useMemo(() => zlozArkusz(rysunek, format, skala), [rysunek, format, skala]);
-  const { widok, przekroj } = arkusz.skala;
-  const saPrzekroje = arkusz.kartki.flat().some(({ klocek }) => klocek.rodzaj === 'czesc' && klocek.czesc.rodzaj === 'przekroj');
+  const { arkusz, kartki } = useMemo(() => kartkiRysunku(rysunek, format, skala), [rysunek, format, skala]);
 
   return (
     <PodgladKartek
@@ -57,19 +72,13 @@ function Arkusze({ rysunek, opcje }: Extract<Zrodlo, { rysunek: RysunekZbrojenia
       narzedzia={(
         <>
           {opcje ? <OpcjePretow zRyglem={opcje === 'pretyIRygiel'} /> : null}
-          <div className={wydruk.skala}><Wybor nazwa="Skala" wartosc={String(widok)} opcje={arkusz.skale.map((s) => ({ wartosc: String(s), etykieta: `1:${s}` }))} onZmiana={(s) => ustawSkale(Number(s))} /></div>
+          <div className={wydruk.skala}><Wybor nazwa="Skala" wartosc={String(arkusz.skala.widok)} opcje={arkusz.skale.map((s) => ({ wartosc: String(s), etykieta: `1:${s}` }))} onZmiana={(s) => ustawSkale(Number(s))} /></div>
           <div className={wydruk.formaty}><Segmenty nazwa="Kartka" wartosc={format} opcje={FORMATY} onZmiana={ustawFormat} /></div>
-          <Przycisk znak={Download} onClick={() => pobierzPlik(arkuszDxf(rysunek), 'application/dxf', nazwaPliku(`${rysunek.nazwa} zbrojenie`, 'dxf'))}>Pobierz DXF</Przycisk>
+          <Przycisk znak={Download} aria-label="DXF, pobierz plik" onClick={() => pobierzPlik(arkuszDxf(rysunek), 'application/dxf', nazwaPliku(`${rysunek.nazwa} zbrojenie`, 'dxf'))}>DXF</Przycisk>
         </>
       )}
     >
-      {arkusz.kartki.map((rzeczy, i) => (
-        <Kartka key={`${format}/${i}`} nazwa={rysunek.nazwa} opis={rysunek.materialy} skale={saPrzekroje ? `Widok 1:${widok}, przekroje 1:${przekroj}` : `1:${widok}`} format={format} nr={i + 1} ile={arkusz.kartki.length}>
-          <div className={css.arkusz}>
-            {rzeczy.map(({ klocek, x, y }, k) => <div key={k} className={css.klocek} style={{ left: x, top: y }}><TrescKlocka klocek={klocek} rysunek={rysunek} /></div>)}
-          </div>
-        </Kartka>
-      ))}
+      <Kartki kartki={kartki} format={format} />
     </PodgladKartek>
   );
 }

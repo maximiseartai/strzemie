@@ -25,6 +25,7 @@ import tabele from '../przekroj/przekroj.module.css';
 import rdzen from '../przekroj/rdzen.module.css';
 import css from './klocki.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function usePunkty(p: PrzekrojKlockow | null): PunktZNaprezeniem[] {
   const sily = useKlocki((s) => s.przekroj.sily);
@@ -152,7 +153,7 @@ export function PlanszaNaprezen({ ref, p, szerokosc, wysokosc, uchwyt, lista, wy
   const d = sciezka(obrys, r);
   const naKolumne = kolumny > 0 ? (szerokosc - naPrzekroj) / kolumny : 0;
   const zly = najgorszy(lista, hipoteza);
-  const przesun = (i: number, x: number, y: number, dokladnie: boolean) => {
+  const przesun = (i: number, { x, y }: XY, dokladnie: boolean) => {
     const mm = (v: number, os: number) => (!dokladnie && Math.abs(v - os) * skala <= PRZYCIAGANIE ? os : Math.round(v));
     const nowy = wMaterial(p, { x: mm((x - r.x(0)) / skala, p.x), y: mm((r.y(0) - y) / skala, p.y) });
     zmien((q) => ({ ...q, punkty: lista.map((s, j): XY => (j === i ? nowy : { x: s.x, y: s.y })) }), `punkt:${i}`);
@@ -164,14 +165,14 @@ export function PlanszaNaprezen({ ref, p, szerokosc, wysokosc, uchwyt, lista, wy
         <Strefy stan={strefy} pole={{ skala, y: r.y, z: (mm) => r.x(-mm), szerokosc, wysokosc }} obrys={d} wycinek={id} />
         <path d={d} className={tabele.obrys} />
         <SrodekCiezkosci p={p} r={r} />
-        {(sily.Ms ?? 0) !== 0 ? <ZnakSkrecania p={p} r={r} Ms={sily.Ms!} V={sily.V} /> : null}
+        {sily.Ms ? <ZnakSkrecania p={p} r={r} Ms={sily.Ms} V={sily.V} /> : null}
         {skrecanie && (sily.V !== 0 || sily.Vbok !== 0) ? <SrodekScinania r={r} s={skrecanie.srodek} szerokosc={naPrzekroj} uchwyt={uchwyt} /> : null}
         {strefy.ukosna ? <SkrajneLiczby p={p} sily={sily} r={r} /> : <WykresSigma p={p} sily={sily} r={r} od={naPrzekroj} do={naPrzekroj + naKolumne} ramka={ramka} uchwyt={uchwyt} />}
         {zTau ? <WykresTau p={p} sily={sily} r={r} od={szerokosc - naKolumne} do={szerokosc} uchwyt={uchwyt} /> : null}
         {lista.map((q, i) => (
           <g key={q.litera} onPointerDown={() => onWybierz(i)} data-najgorszy={q === zly || undefined}>
             {q === zly ? <circle cx={r.x(q.x)} cy={r.y(q.y)} r="13" className={css.najgorszy} /> : null}
-            <Uchwyt x={r.x(q.x)} y={r.y(q.y)} co="punkt" onPrzesun={(x, y, dokladnie) => przesun(i, x, y, dokladnie)}><text y="4.5" textAnchor="middle" className={css.litera} data-wybrany={i === wybrany || undefined}>{q.litera}</text></Uchwyt>
+            <Uchwyt x={r.x(q.x)} y={r.y(q.y)} co="punkt" onPrzesun={(x, y, dokladnie) => przesun(i, { x, y }, dokladnie)}><text y="4.5" textAnchor="middle" className={css.litera} data-wybrany={i === wybrany || undefined}>{q.litera}</text></Uchwyt>
           </g>
         ))}
       </svg>
@@ -228,6 +229,11 @@ interface PropsWykresu {
   uchwyt: UchwytDymkow;
 }
 
+interface RzednaSigma {
+  readonly y: number;
+  readonly sigma: number;
+}
+
 function WykresSigma({ p, sily, r, od, do: dokad, ramka, uchwyt }: PropsWykresu & { ramka: { y0: number; y1: number } }) {
   const s = sigmaKlockow(p, sily);
   const [dol, gora] = [s({ x: p.x, y: ramka.y0 }), s({ x: p.x, y: ramka.y1 })];
@@ -236,13 +242,14 @@ function WykresSigma({ p, sily, r, od, do: dokad, ramka, uchwyt }: PropsWykresu 
   const px = max - min > 0 ? (dokad - od - 2 * margines) / (max - min) : 0;
   const zero = od + margines - min * px;
   const yZera = dol * gora < 0 ? ramka.y0 + ((ramka.y1 - ramka.y0) * dol) / (dol - gora) : null;
-  const pole = (a: number, sa: number, b: number, sb: number) => `M${zero} ${r.y(a)}L${zero + sa * px} ${r.y(a)}L${zero + sb * px} ${r.y(b)}L${zero} ${r.y(b)}Z`;
+  const pole = (a: RzednaSigma, b: RzednaSigma) => `M${zero} ${r.y(a.y)}L${zero + a.sigma * px} ${r.y(a.y)}L${zero + b.sigma * px} ${r.y(b.y)}L${zero} ${r.y(b.y)}Z`;
+  const [naDole, naGorze] = [{ y: ramka.y0, sigma: dol }, { y: ramka.y1, sigma: gora }];
   const klasa = (v: number) => (v < 0 ? tabele.poleSciskania : tabele.poleRozciagania);
   const liczba = (y: number, v: number, pod: boolean) => <text x={zero + v * px} y={r.y(y) + (pod ? 16 : -6)} className={tabele.wartosc} textAnchor="middle">{zPlusem(v)}</text>;
   return (
     <g>
-      {yZera === null ? <path d={pole(ramka.y0, dol, ramka.y1, gora)} className={klasa(dol + gora)} />
-        : <><path d={pole(ramka.y0, dol, yZera, 0)} className={klasa(dol)} /><path d={pole(yZera, 0, ramka.y1, gora)} className={klasa(gora)} /></>}
+      {yZera === null ? <path d={pole(naDole, naGorze)} className={klasa(dol + gora)} />
+        : <><path d={pole(naDole, { y: yZera, sigma: 0 })} className={klasa(dol)} /><path d={pole({ y: yZera, sigma: 0 }, naGorze)} className={klasa(gora)} /></>}
       <line x1={zero} x2={zero} y1={r.y(ramka.y0)} y2={r.y(ramka.y1)} className={tabele.zero} />
       {liczba(ramka.y1, gora, false)}{liczba(ramka.y0, dol, true)}
       <Pojecie uchwyt={uchwyt} tytul="Naprężenie normalne σ" tresc="Rozciąga albo ściska wzdłuż pręta. Plus to rozciąganie, minus to ściskanie.">
@@ -254,13 +261,14 @@ function WykresSigma({ p, sily, r, od, do: dokad, ramka, uchwyt }: PropsWykresu 
 
 function WykresTau({ p, sily, r, od, do: dokad, uchwyt }: PropsWykresu) {
   const rozklad = useMemo(() => tauPoWysokosci(p, sily), [p, sily]);
+  const [gora, dol] = [wymagane(rozklad[0], 'rozkład τ'), wymagane(rozklad.at(-1), 'rozkład τ')];
   const najwieksze = rozklad.reduce((a, b) => (Math.abs(b.tau) > Math.abs(a.tau) ? b : a));
   const zero = od + 12;
   const px = najwieksze.tau === 0 ? 0 : (dokad - zero - 48) / Math.abs(najwieksze.tau);
   const linia = rozklad.map((q) => `${zKropka(zero + Math.abs(q.tau) * px)} ${zKropka(r.y(q.y))}`).join('L');
   return (
     <g>
-      <path d={`M${zero} ${r.y(rozklad[0]!.y)}L${linia}L${zero} ${r.y(rozklad.at(-1)!.y)}Z`} className={tabele.poleStycznych} />
+      <path d={`M${zero} ${r.y(gora.y)}L${linia}L${zero} ${r.y(dol.y)}Z`} className={tabele.poleStycznych} />
       <text x={zero + Math.abs(najwieksze.tau) * px + 6} y={r.y(najwieksze.y) + 4} className={tabele.wartosc}>{mpa(Math.abs(najwieksze.tau))}</text>
       <Pojecie uchwyt={uchwyt} tytul="Naprężenie styczne τ" tresc="Od siły poprzecznej, ze wzoru V·S/(I·b), gdzie b to cała szerokość materiału na tej wysokości.">
         <text x={(od + dokad) / 2} y="12" className={tabele.objasniony} textAnchor="middle">{(sily.Ms ?? 0) === 0 ? 'τ, MPa' : 'τ od V, MPa'}</text>
@@ -271,20 +279,26 @@ function WykresTau({ p, sily, r, od, do: dokad, uchwyt }: PropsWykresu) {
 
 // ---------------------------------------------------------------- punkty
 
+interface OpisHipotezy {
+  readonly indeks: string;
+  readonly nazwa: string;
+  readonly wzor: string;
+}
+
 export function TabelaPunktow({ p, lista, wybrany, onWybierz, uchwyt }: { p: PrzekrojKlockow; lista: readonly PunktZNaprezeniem[]; wybrany: number; onWybierz: (i: number) => void; uchwyt: UchwytDymkow }) {
   const hipoteza = useKlocki((s) => s.hipoteza);
   const { material: { f }, punkty: reczne, sily: { Ms = 0 } } = useKlocki((s) => s.przekroj);
   const zly = najgorszy(lista, hipoteza);
   const miejsca = (): XY[] => lista.map(({ x, y }) => ({ x, y }));
   const ustaw = (nowe: XY[] | null) => zmien((q) => ({ ...q, punkty: nowe }));
-  const naglowek = (h: Hipoteza, indeks: string, nazwa: string, wzor: string) => (
+  const naglowek = (h: Hipoteza, { indeks, nazwa, wzor }: OpisHipotezy) => (
     <th scope="col"><Pojecie wTekscie uchwyt={uchwyt} tytul={`Naprężenie zredukowane, ${nazwa}`} tresc={`Jedno rozciąganie, tak samo groźne jak σ i τ razem: ${wzor}. Porównuje się je z wytrzymałością f.`}>{h === hipoteza ? <b>σ<sub>{indeks}</sub></b> : <>σ<sub>{indeks}</sub></>}</Pojecie></th>
   );
   return (
     <div className={css.obok}>
       <table className={tabele.tabela}>
         <caption className="tylko-czytnik">Naprężenia w punktach, MPa</caption>
-        <thead><tr><th scope="col" className={css.lewa}>Punkt</th><th scope="col">σ</th>{Ms === 0 ? <th scope="col">τ</th> : <><th scope="col"><Pojecie wTekscie uchwyt={uchwyt} tytul="Od siły poprzecznej" tresc="Dodaje się do części od skręcania ze znakiem, więc z jednej strony przekroju jest większe, a z drugiej mniejsze.">τ<sub>V</sub></Pojecie></th><th scope="col"><Pojecie wTekscie uchwyt={uchwyt} tytul="Od skręcania" tresc="Idzie wzdłuż brzegu. W środku dłuższego boku jest największe, a w narożu jest zerem.">τ<sub>s</sub></Pojecie></th></>}{naglowek('huber', 'H', 'hipoteza Hubera', '√(σ² + 3τ²)')}{naglowek('treska', 'T', 'hipoteza Treski', '√(σ² + 4τ²)')}</tr></thead>
+        <thead><tr><th scope="col" className={css.lewa}>Punkt</th><th scope="col">σ</th>{Ms === 0 ? <th scope="col">τ</th> : <><th scope="col"><Pojecie wTekscie uchwyt={uchwyt} tytul="Od siły poprzecznej" tresc="Dodaje się do części od skręcania ze znakiem, więc z jednej strony przekroju jest większe, a z drugiej mniejsze.">τ<sub>V</sub></Pojecie></th><th scope="col"><Pojecie wTekscie uchwyt={uchwyt} tytul="Od skręcania" tresc="Idzie wzdłuż brzegu. W środku dłuższego boku jest największe, a w narożu jest zerem.">τ<sub>s</sub></Pojecie></th></>}{naglowek('huber', { indeks: 'H', nazwa: 'hipoteza Hubera', wzor: '√(σ² + 3τ²)' })}{naglowek('treska', { indeks: 'T', nazwa: 'hipoteza Treski', wzor: '√(σ² + 4τ²)' })}</tr></thead>
         <tbody>
           {lista.map((q, i) => (
             <tr key={q.litera} className={tabele.wiersz} data-wskazany={i === wybrany || undefined} onClick={() => onWybierz(i)}>

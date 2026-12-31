@@ -6,6 +6,7 @@ import { zakresX } from '../notka/tresc.ts';
 import { nazwaKsztaltu } from '../przekroj/nazwa.ts';
 import type { Zmienne } from '@strzemie/edycja/zadanie';
 import { wartosc, zJednostka } from './opis.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Fakt {
   nazwa: string;
@@ -16,7 +17,7 @@ export interface Fakt {
 
 /** Wymiary przekroju z literami, które stoją też we wzorach. */
 const przekroj = ({ przekroj: s }: DaneElementu): string =>
-  `${nazwaKsztaltu(s)}, ${Object.entries(s).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => `${k}\u202f=\u202f${wartosc(v as number)}`).join(', ')} mm`;
+  `${nazwaKsztaltu(s)}, ${Object.entries(s).flatMap(([k, v]) => (typeof v === 'number' && v > 0 ? [`${k}\u202f=\u202f${wartosc(v)}`] : [])).join(', ')} mm`;
 
 /** Jak zmniejszyć szczyt momentu nad podporą. Bez tego student liczy w osi i dostaje inną liczbę niż klucz. */
 function momentNadPodpora(dane: DaneElementu): Fakt[] {
@@ -38,7 +39,7 @@ export function faktyBelki(zadanie: Zadanie, { dane, parametry }: Pick<Wariant, 
   const wymiarowanie = grupy.has('Wymiarowanie na zginanie');
   const zPretami = grupy.has('Belka z podanymi prętami');
   const rysaIUgiecie = zadanie.pytania.some((q) => q.wielkosc === 'w_k' || q.wielkosc === 'u');
-  const pochodzenie = (d: string) => OPCJE_POCHODZENIA.find((o) => o.wartosc === d)!.etykieta.toLowerCase();
+  const pochodzenie = (d: string) => wymagane(OPCJE_POCHODZENIA.find((o) => o.wartosc === d), `pochodzenie ${d}`).etykieta.toLowerCase();
   const prety = (polozenie: 'dol' | 'gora') => z.prety.filter((g) => g.polozenie === polozenie);
   const srednice = (polozenie: 'dol' | 'gora') => [...new Set(prety(polozenie).map((g) => `⌀${wartosc(g.srednica)}`))].join(' i ');
   const strzemiona = [...new Set(z.strzemiona.map((s) => `⌀${wartosc(s.srednica)}`))].join(' i ');
@@ -49,7 +50,12 @@ export function faktyBelki(zadanie: Zadanie, { dane, parametry }: Pick<Wariant, 
   const pokazane = new Set(pola.filter((q) => q.grupa === 'dlugosc' || q.grupa === 'obciazenie' || (wymiar(q) ? zPrzekrojem : zMaterialem)).map((q) => wybor[q.id]));
   const symbolObciazenia = (id: string) => pola.filter((q) => q.obciazenie === id).map((q) => wybor[q.id]).find(Boolean);
   return [
-    ...Object.entries(zadanie.parametry).filter(([s]) => !pokazane.has(s)).map(([s, q]): Fakt => ({ nazwa: q.nazwa, tresc: `${typeof parametry[s] === 'number' ? `${s} = ` : ''}${zJednostka(parametry[s]!, q.jednostka)}`, wlasny: true })),
+    ...Object.entries(zadanie.parametry).flatMap(([s, q]): Fakt[] => {
+      if (pokazane.has(s)) return [];
+      const v = wymagane(parametry[s], `zmienna ${s}`);
+
+      return [{ nazwa: q.nazwa, tresc: `${typeof v === 'number' ? `${s} = ` : ''}${zJednostka(v, q.jednostka)}`, wlasny: true }];
+    }),
     ...(zPrzekrojem ? [{ nazwa: 'Przekrój', tresc: przekroj(dane), wlasny: pola.some((q) => wymiar(q) && wybor[q.id]) }] : []),
     { nazwa: 'Ciężar własny', tresc: ciezarWlasny ? `wliczony, żelbet ${zJednostka(m.ciezar, 'kN/m³')}` : 'pominięty' },
     ...(grupy.has('Siły bez współczynników') && obliczeniowe ? [{ nazwa: 'Reakcje i siły', tresc: 'reakcje, M_max, M_min i V_max od obciążeń bez współczynników' }] : []),

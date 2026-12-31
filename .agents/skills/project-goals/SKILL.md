@@ -7,7 +7,7 @@ description: Kolejność celów Strzemienia i dowód, którego wymaga każda cz�
 
 Gdy dwa cele się kłócą, wygrywa wyższy.
 
-1. **Program nie kłamie po niebezpiecznej stronie.** Gdy nie wie, mówi to.
+1. **Program odpowiada liczbą i nie kłamie po niebezpiecznej stronie.** Co da się wpisać, to liczy do końca albo nie pozwala tego wpisać. „Nie wiadomo” to dług, który może tylko maleć: stoi zamiast fałszywego „spełnione” tylko do czasu, aż powstanie rachunek.
 2. **Student kończy swój projekt i umie go obronić.** Rozpoznaje sposób liczenia ze swoich zajęć i nie przepisuje liczb.
 3. **Prosto.** Jedna główna rzecz na ekranie. Nowa funkcja nie dokłada niczego na pierwszy widok, jeżeli może stać tam, gdzie człowiek i tak patrzy.
 4. **Wykładowca ma mniej ręcznej pracy:** zadania z kluczem, wspólne pomyłki grupy.

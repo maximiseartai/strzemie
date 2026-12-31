@@ -9,6 +9,7 @@ import { doWyboru, kluczSzukanej, przyWymiarze, type Szukana } from './naprezeni
 import { useKlocki, zmien } from './stan.ts';
 import { wymiar } from './uklad.ts';
 import css from './klocki.module.css';
+import type { Niepusta } from '@strzemie/silnik/krotki';
 
 type Niewiadoma = { co: 'dlugosc' } | { co: 'rozstaw' } | Extract<Szukana, { co: 'calosc' | 'wymiar' }>;
 
@@ -31,28 +32,34 @@ const POLE_CELU = {
 
 const klucz = (n: Niewiadoma): string => (n.co === 'dlugosc' || n.co === 'rozstaw' ? n.co : kluczSzukanej(n));
 
-export function odSrodka(klocki: readonly Klocek[]): number | null {
+function dwaKlocki(klocki: readonly Klocek[]) {
   const [a, b, trzeci] = klocki;
 
   if (!a || !b || trzeci || a.odjety || b.odjety) return null;
 
   const [pa, pb] = [zlozKlocki([a]), zlozKlocki([b])];
 
-  return pa && pb && Math.abs(pa.x - pb.x) > 1e-6 ? Math.abs(pa.x - pb.x) / 2 : null;
+  return pa && pb && Math.abs(pa.x - pb.x) > 1e-6 ? { a, b, rozstaw: pb.x - pa.x } : null;
+}
+
+export function odSrodka(klocki: readonly Klocek[]): number | null {
+  const dwa = dwaKlocki(klocki);
+
+  return dwa && Math.abs(dwa.rozstaw) / 2;
 }
 
 export function rozsuniete(klocki: readonly Klocek[], d: number): Klocek[] | null {
-  const teraz = odSrodka(klocki);
-  const [a, b] = klocki;
+  const dwa = dwaKlocki(klocki);
 
-  if (teraz === null || !a || !b) return null;
+  if (dwa === null) return null;
 
-  const zwrot = Math.sign(zlozKlocki([b])!.x - zlozKlocki([a])!.x);
+  const { a, b, rozstaw } = dwa;
+  const ruch = Math.sign(rozstaw) * (d - Math.abs(rozstaw) / 2);
 
-  return [{ ...a, x: a.x - zwrot * (d - teraz) }, { ...b, x: b.x + zwrot * (d - teraz) }];
+  return [{ ...a, x: a.x - ruch }, { ...b, x: b.x + ruch }];
 }
 
-function niewiadome(klocki: readonly Klocek[], zLiczb: boolean): { niewiadoma: Niewiadoma; nazwa: string }[] {
+function niewiadome(klocki: readonly Klocek[], zLiczb: boolean): Niepusta<{ niewiadoma: Niewiadoma; nazwa: string }> {
   if (zLiczb) return [{ niewiadoma: { co: 'dlugosc' }, nazwa: 'Długość L' }];
 
   return [
@@ -95,7 +102,7 @@ export function PytanieOdwrotne({ A, zLiczb, dane, wyboczenie, onDlugosc }: Prop
   const [liczby, ustawLiczby] = useState<Record<Exclude<Cel, 'granica'>, number>>({ silaKN: 100, silaRazy: 2, naprezenieMPa: 100, naprezenieRazy: 2 });
   const [plaszczyzna, ustawPlaszczyzne] = useState<PlaszczyznaPytania>('slabsza');
   const lista = useMemo(() => niewiadome(klocki, zLiczb), [klocki, zLiczb]);
-  const { niewiadoma, nazwa } = lista.find((q) => klucz(q.niewiadoma) === wybrana) ?? lista[0]!;
+  const { niewiadoma, nazwa } = lista.find((q) => klucz(q.niewiadoma) === wybrana) ?? lista[0];
   const teraz = obecna(niewiadoma, klocki, dane.L);
 
   const { warunek, znaleziony } = useMemo(() => {

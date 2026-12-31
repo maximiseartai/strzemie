@@ -5,7 +5,7 @@ import { plKrotko } from '@strzemie/silnik/zapis';
 import { liczba, zapis, zJednostka } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
-import { Tekst } from '../../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from '../../notka/TekstNaKartce.tsx';
 import { obszar, type Obciazenie, type Podpora } from '@strzemie/edycja/powierzchnia';
 import type { WierszListy } from '../kartka.ts';
 import { opisBetonu, opisStali } from '../materialy.ts';
@@ -137,8 +137,8 @@ export function MaterialyPowierzchni({ p: { materialy: m, parametry: g, praca } 
   return (
     <Lista
       wiersze={[
-        ['Beton', <Tekst key="b">{opisBetonu(m.beton, { ...PARAMETRY_PL, ...g })}</Tekst>],
-        ['Stal', <Tekst key="s">{opisStali(m.stal, g)}</Tekst>],
+        ['Beton', <TekstNaKartce key="b">{opisBetonu(m.beton, { ...PARAMETRY_PL, ...g })}</TekstNaKartce>],
+        ['Stal', <TekstNaKartce key="s">{opisStali(m.stal, g)}</TekstNaKartce>],
         ['Metoda', `elementy skończone, sprężyście i bez rys, ν = ${zapis(m.poisson ?? 0.2, 2)}. ${praca === 'tarcza' ? 'Pręty z modelu kratownicowego, 6.5.' : 'Pręty z momentów i momentu skręcającego.'}`],
         ['Zaokrąglenia', 'dopiero w zapisie, więc iloczyn liczb z kartki może się różnić na ostatnim miejscu'],
       ]}

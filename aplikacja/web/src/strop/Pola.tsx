@@ -2,8 +2,7 @@ import { Fragment, type ReactElement } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { ChevronRight, Plus } from 'lucide-react';
 import {
-  ciezarWarstwy, GOTOWE_STROPY, MATERIALY_WARSTW, OPIS_UZYTKOWANIA, SCIANKI, STROPY_GESTOZEBROWE, UZYTKOWANIA, ZAWARTOSC_STROPU, type GotowyStrop, type Strop, type Warstwa,
-} from '@strzemie/silnik';
+  ciezarWarstwy, GOTOWE_STROPY, MATERIALY_WARSTW, OPIS_UZYTKOWANIA, SCIANKI, STROPY_GESTOZEBROWE, UZYTKOWANIA, ZAWARTOSC_STROPU, type GotowyStrop, type Strop, type Warstwa, zGranic } from '@strzemie/silnik';
 import css from '../dane/dane.module.css';
 import { odmiana } from '../dane/opisy.ts';
 import { Liczba, Pole, PoleWyboru, TrescUwagi, Zaznacznik } from '../dane/pola.tsx';
@@ -83,7 +82,7 @@ export function PolaUzytkowania({ strop, wpisz, wybierz, onKoniec }: ZmianyStrop
     <>
       <PoleWyboru nazwa="Pomieszczenie" wartosc={strop.uzytkowanie} opcje={OPCJE_UZYTKOWANIA} onZmiana={(uzytkowanie) => wybierz({ uzytkowanie, q: OPIS_UZYTKOWANIA[uzytkowanie].q })} />
       <Pole
-        nazwa={<Dymek tresc={zakresNormy(strop.uzytkowanie)}><span>Użytkowe</span></Dymek>} jednostka="kN/m²" wartosc={strop.q} miejsca={2} krok={0.5} min={0} max={100}
+        nazwa={<Dymek tresc={zakresNormy(strop.uzytkowanie)}><span>Użytkowe</span></Dymek>} jednostka="kN/m²" wartosc={strop.q} miejsca={2} krok={0.5} {...zGranic('naStropie')}
         onZmiana={(q) => wpisz('q', { q })} onKoniec={onKoniec}
       />
       <PoleWyboru nazwa="Lekkie ścianki" wartosc={String(strop.scianki)} opcje={opcjeScianek(strop.scianki)} onZmiana={(v) => wybierz({ scianki: Number(v) })} />
@@ -100,7 +99,7 @@ export function PolaStropu({ podpora, ...reszta }: PropsWarstwStropu & { podpora
       <PolaWarstwStropu {...reszta} />
       <PolaUzytkowania {...reszta} />
       <Pole
-        nazwa={<Dymek tresc={szerokosc.opis}><span>{szerokosc.nazwa}</span></Dymek>} jednostka="m" wartosc={r.szerokosc} miejsca={2} krok={0.1} krokDuzy={1} min={0.1} max={30}
+        nazwa={<Dymek tresc={szerokosc.opis}><span>{szerokosc.nazwa}</span></Dymek>} jednostka="m" wartosc={r.szerokosc} miejsca={2} krok={0.1} krokDuzy={1} {...zGranic('szerokoscStropu')}
         onZmiana={(v) => wpisz('szerokosc', { rozklad: { ...r, szerokosc: v } })} onKoniec={onKoniec}
       />
       {r.rodzaj === 'krzyzowo' ? <Zaznacznik nazwa="Taka sama płyta z drugiej strony" wartosc={r.obustronnie} onZmiana={(obustronnie) => wybierz({ rozklad: { ...r, obustronnie } })} /> : null}
@@ -172,13 +171,13 @@ export function Warstwy({ nazwa = 'Warstwy', razem, naPlycie = false, warstwy, u
               {'grubosc' in w ? (
                 <>
                   <div className={wlasne.grubosc}>
-                    <Liczba nazwa={`${w.nazwa}, grubość`} jednostka="mm" wartosc={w.grubosc} miejsca={0} krok={5} krokDuzy={10} min={1} max={2000} onZmiana={(v) => onWpisz(i, zamien(i, { ...w, grubosc: v }))} onKoniec={onKoniec} />
+                    <Liczba nazwa={`${w.nazwa}, grubość`} jednostka="mm" wartosc={w.grubosc} miejsca={0} krok={5} krokDuzy={10} {...zGranic('warstwa')} onZmiana={(v) => onWpisz(i, zamien(i, { ...w, grubosc: v }))} onKoniec={onKoniec} />
                   </div>
                   <span className={`${css.wynik} ${wlasne.ciezar}`}>{zapis(ciezarWarstwy(w), 2)}</span>
                 </>
               ) : (
                 <div className={wlasne.ciezarWpisany}>
-                  <Liczba nazwa={`${w.nazwa}, ciężar`} jednostka="kN/m²" bezJednostki wartosc={w.g} miejsca={2} krok={0.1} min={0} max={50} onZmiana={(g) => onWpisz(i, zamien(i, { ...w, g }))} onKoniec={onKoniec} />
+                  <Liczba nazwa={`${w.nazwa}, ciężar`} jednostka="kN/m²" bezJednostki wartosc={w.g} miejsca={2} krok={0.1} {...zGranic('naStropie')} onZmiana={(g) => onWpisz(i, zamien(i, { ...w, g }))} onKoniec={onKoniec} />
                 </div>
               )}
               <ListaUwag uwagi={uwagi.filter((u) => u.warstwa === i)} />

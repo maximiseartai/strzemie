@@ -56,11 +56,11 @@ const NAJWIECEJ_ZESTAWOW = 12;
 function silyZestawow({ zestawy }: Pick<DaneSlupa, 'zestawy'>, x: number | undefined): Liczba[] {
   if (x !== undefined) throw new BladNarzedzia(zdanie`Siły słupa są podane na dole i na górze. Pomiń x.`);
 
-  return zestawy.slice(0, NAJWIECEJ_ZESTAWOW).flatMap(({ nazwa, N, pion, bok }) => {
+  return zestawy.slice(0, NAJWIECEJ_ZESTAWOW).flatMap(({ nazwa, N, T, pion, bok }) => {
     const zrodlo = `zestaw sił „${nazwa}”`;
     const wBok = pion !== bok && Math.abs(bok.poczatek) + Math.abs(bok.koniec) > 0 ? [liczba('M w bok na dole', -bok.poczatek, 'kNm', zrodlo), liczba('M w bok na górze', -bok.koniec, 'kNm', zrodlo)] : [];
 
-    return [liczba('N, ściskanie dodatnie', N, 'kN', zrodlo), liczba('M na dole', -pion.poczatek, 'kNm', zrodlo), liczba('M na górze', -pion.koniec, 'kNm', zrodlo), ...wBok];
+    return [liczba('N, ściskanie dodatnie', N, 'kN', zrodlo), liczba('M na dole', -pion.poczatek, 'kNm', zrodlo), liczba('M na górze', -pion.koniec, 'kNm', zrodlo), ...wBok, ...(T === 0 ? [] : [liczba('T, skręcanie', T, 'kNm', zrodlo)])];
   });
 }
 

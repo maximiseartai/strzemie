@@ -1,13 +1,14 @@
+import { decydujacy, naGranicyBezZapasu } from '@strzemie/silnik';
 import { ciagiPretow, maBeton, parametryWRamie, type Uklad } from '@strzemie/uklady';
 import { OPCJE_EKSPOZYCJI } from '../../dane/opisy.ts';
 import { wykorzystanie } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { Kawalki } from '../../notka/Strony.tsx';
-import { Tekst } from '../../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from '../../notka/TekstNaKartce.tsx';
 import type { WierszListy } from '../kartka.ts';
 import { MODELE_MATERIALOW, opisBetonu, opisStali } from '../materialy.ts';
 import { Lista } from '../pozycja.tsx';
-import { decydujacy } from '../Zalozenia.tsx';
+import { coDecyduje } from '../tresc.ts';
 import { jestWlasny, opisMaterialu } from '@strzemie/edycja/material';
 import { RysunekRamy } from './Rysunek.tsx';
 import { materialyStopy } from './samodzielny.tsx';
@@ -40,7 +41,7 @@ function TabelaPozycji({ nazwa, pozycje, samodzielny }: OpisRamy) {
         {samodzielny ? null : <tr><td>{NR_RAMY}</td><th scope="row" className={notka.doLewej}>{nazwa}</th><td>–</td><td>–</td><td className={notka.doLewej}>daje siły pozostałym</td></tr>}
         {pozycje.map((p) => (
           <tr key={p.nr} data-status={p.zle ? 'przekroczone' : undefined}>
-            <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{p.wymiary}</td><td><b>{wytezenie(p)}</b></td><td className={notka.doLewej}>{decydujacy(p.sprawdzenia)?.nazwa ?? ''}</td>
+            <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{p.wymiary}</td><td><b>{wytezenie(p)}</b></td><td className={`${notka.doLewej} ${notka.lamany}`}>{coDecyduje(p.sprawdzenia, naGranicyBezZapasu(p.sprawdzenia))}</td>
           </tr>
         ))}
       </tbody>
@@ -69,14 +70,14 @@ function materialy({ u, pozycje, samodzielny }: OpisRamy): WierszListy[] {
   const konstrukcyjna = [...new Set(pozycje.flatMap(({ element }) => (element.rodzaj === 'belkaStalowa' ? [element.gatunek] : [])))];
   const ekspozycje = jedyne(elementy.map((e) => `${e.srodowisko.ekspozycja}, ${OPCJE_EKSPOZYCJI.find((q) => q.wartosc === e.srodowisko.ekspozycja)!.opis}`));
 
-  const wlasne = u.materialy.filter(jestWlasny).map((m): WierszListy => ['Własny materiał', <Tekst key={m.id}>{`${opisMaterialu(m)}, ${pretyZMaterialu(u, m.id)}`}</Tekst>]);
+  const wlasne = u.materialy.filter(jestWlasny).map((m): WierszListy => ['Własny materiał', <TekstNaKartce key={m.id}>{`${opisMaterialu(m)}, ${pretyZMaterialu(u, m.id)}`}</TekstNaKartce>]);
   const zwykle = u.materialy.filter((m) => !jestWlasny(m)).map((m): string => (m.rodzaj === 'beton' ? opisBetonu(m.beton, parametry) : opisMaterialu(m)));
 
   return [
-    ...(zwykle.length > 0 ? [['Materiał', <Tekst key="m">{jedyne(zwykle)}</Tekst>] as const] : []),
+    ...(zwykle.length > 0 ? [['Materiał', <TekstNaKartce key="m">{jedyne(zwykle)}</TekstNaKartce>] as const] : []),
     ...wlasne,
-    ...stale.map((s): WierszListy => ['Stal', <Tekst key="s">{opisStali(s, parametry)}</Tekst>]),
-    ...konstrukcyjna.map((s): WierszListy => ['Stal konstrukcyjna', <Tekst key={s}>{s}</Tekst>]),
+    ...stale.map((s): WierszListy => ['Stal', <TekstNaKartce key="s">{opisStali(s, parametry)}</TekstNaKartce>]),
+    ...konstrukcyjna.map((s): WierszListy => ['Stal konstrukcyjna', <TekstNaKartce key={s}>{s}</TekstNaKartce>]),
     ...(maBeton(u) ? [MODELE_MATERIALOW] : []),
     ...(ekspozycje ? [['Środowisko', ekspozycje] as const] : []),
     ...(samodzielny ? [] : [['Statyka', `sprężysta, pierwszego rzędu, w osiach prętów${maBeton(u) ? ', bez rys w betonie' : ''}`] as const]),

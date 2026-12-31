@@ -27,6 +27,14 @@ const DZIALANIA = new Set(['+', '-', '*', '/', '**']);
 const POROWNANIA = new Set(['<', '>', '<=', '>=', '===', '!==', '==', '!=']);
 const PRZYPISANIA = new Set(['=', '+=', '-=', '*=', '/=', '**=']);
 
+const INSTRUKCJE = ['BlockStatement', 'EmptyStatement', 'VariableDeclaration', 'IfStatement', 'ExpressionStatement', 'ReturnStatement'] as const;
+
+const WYRAZENIA = ['Literal', 'Identifier', 'MemberExpression', 'UnaryExpression', 'BinaryExpression', 'LogicalExpression', 'ConditionalExpression', 'CallExpression'] as const;
+
+const jestInstrukcja = (w: AnyNode): w is Extract<AnyNode, { type: (typeof INSTRUKCJE)[number] }> => INSTRUKCJE.some((dozwolona) => dozwolona === w.type);
+
+const jestWyrazeniem = (w: Expression): w is Extract<Expression, { type: (typeof WYRAZENIA)[number] }> => WYRAZENIA.some((dozwolone) => dozwolone === w.type);
+
 export function sprawdzKod(zrodlo: string, { nazwy = NAZWY_JAWNE, limity = LIMITY }: { nazwy?: Nazwy; limity?: Zlozonosc | null } = {}): WynikKontroli {
   let kod: string;
   let program: Program;
@@ -88,6 +96,8 @@ function przejdz(funkcja: FunctionDeclaration, { wejscia, wyjscia }: Nazwy, zglo
   };
 
   const instrukcja = (w: AnyNode): void => {
+    if (!jestInstrukcja(w)) return zglos(`Niedozwolona instrukcja (${w.type}).`, w);
+
     switch (w.type) {
       case 'BlockStatement':
         return w.body.forEach(instrukcja);
@@ -114,8 +124,6 @@ function przejdz(funkcja: FunctionDeclaration, { wejscia, wyjscia }: Nazwy, zglo
       }
       case 'ReturnStatement':
         return wynik(w.argument ?? null, w);
-      default:
-        zglos(`Niedozwolona instrukcja (${w.type}).`, w);
     }
   };
 
@@ -145,6 +153,8 @@ function przejdz(funkcja: FunctionDeclaration, { wejscia, wyjscia }: Nazwy, zglo
   };
 
   const wyrazenie = (w: Expression): void => {
+    if (!jestWyrazeniem(w)) return zglos(`Niedozwolone wyrażenie (${w.type}).`, w);
+
     switch (w.type) {
       case 'Literal':
         if (typeof w.value !== 'number') return zglos('Dozwolone są tylko liczby.', w);
@@ -188,8 +198,6 @@ function przejdz(funkcja: FunctionDeclaration, { wejscia, wyjscia }: Nazwy, zglo
         }
         return;
       }
-      default:
-        zglos(`Niedozwolone wyrażenie (${w.type}).`, w);
     }
   };
 

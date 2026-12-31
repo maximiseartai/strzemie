@@ -2,7 +2,7 @@ name: Sprawdź
 
 on:
   push:
-    branches-ignore: ["proba/**"]
+    branches-ignore: ["proba/**", "zdalnie/**"]
     tags: ["**"]
   pull_request:
 

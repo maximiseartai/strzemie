@@ -64,7 +64,7 @@ function Rysunek({ projekt, wynik, wykaz }: { projekt: Projekt; wynik: Extract<W
         <h1 className={css.zdanie}>{zapis(wykaz.masa, 0)} kg stali</h1>
         <Przyciski>
           <Przycisk znak={Printer} wariant="glowny" onClick={() => ustawDruk(true)}>Drukuj rysunek</Przycisk>
-          <Przycisk znak={Download} onClick={() => pobierzPlik(rysunekDxf(projekt, wynik, slupy), 'application/dxf', nazwaPliku(projekt.nazwa, 'dxf'))}>Pobierz DXF</Przycisk>
+          <Przycisk znak={Download} aria-label="DXF, pobierz plik" onClick={() => pobierzPlik(rysunekDxf(projekt, wynik, slupy), 'application/dxf', nazwaPliku(projekt.nazwa, 'dxf'))}>DXF</Przycisk>
         </Przyciski>
         <dl className={css.sumy}>
           {wykaz.sumy.map((s) => <div key={`${s.gatunek}/${s.srednica}`}><dt>⌀{s.srednica}{jednaStal ? '' : ` ${s.gatunek}`}</dt><dd>{zapis(s.masa, 1)} kg</dd></div>)}
