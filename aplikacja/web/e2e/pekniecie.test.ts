@@ -15,7 +15,7 @@ function miejscePekniecia(): string {
 const WYWROC_SIE_PRZED_ODDANIEM_FILMU = `
   const oddaj = self.postMessage.bind(self);
   self.postMessage = (wiadomosc, opcje) => {
-    if (wiadomosc.co === 'ruch') throw new Error('Film się nie policzył.');
+    if (wiadomosc.wynik?.co === 'ruch') throw new Error('Film się nie policzył.');
     oddaj(wiadomosc, opcje);
   };
 `;
