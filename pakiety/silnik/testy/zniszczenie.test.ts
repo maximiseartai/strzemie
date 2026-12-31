@@ -1,21 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, probaModelu, PRZYKLADY, zbudujModel, type Model, type Proba, type Projekt } from '../src/index.ts';
+import { probaModelu, zbudujModel, type Model, type Proba, type Projekt } from '../src/index.ts';
 import {
   brzegPekniecia, ksztaltyCzesci, obrocPrzekroj, polowaZmiazdzenia, polozenieOdlamka, powiekszenieSkrecenia, punktCzesci, ruchZniszczenia, type OpcjeRuchu, type PrzebiegZniszczenia,
 } from '../src/zniszczenie/index.ts';
 import { losowe } from '../src/zniszczenie/pekniecie.ts';
-import { limitCzasu, mierz } from './szybkosc.ts';
+import { belkaZmieniona as belka, BELKI_NA_KAZDE_ZNISZCZENIE, silaSkupiona as sila, strzemionaCo as strzemiona } from './belki-pekajace.ts';
 import { utwierdzona } from './pomoc.ts';
 
 const G = 9.81;
-const sila = (x: number, P: number) => ({ id: `P${x}`, nazwa: 'P', dzialanie: 'A' as const, rodzaj: 'sila' as const, x, P, mimosrod: 0 });
-const belka = (zmien: (p: Projekt) => void): Projekt => {
-  const p = nowyProjekt();
-  zmien(p);
-  return p;
-};
-const przyklad = (id: string) => structuredClone(PRZYKLADY.find((p) => p.id === id)!.projekt);
-const strzemiona = (srednica: number, rozstaw: number, doX = 6) => [{ id: 's', odX: 0, doX, srednica, ramiona: 2, rozstaw }];
 
 interface Zniszczona { model: Model; proba: Proba; p: PrzebiegZniszczenia }
 
@@ -26,52 +18,7 @@ function zniszcz(projekt: Projekt, opcje: OpcjeRuchu = {}): Zniszczona {
   return { model, proba: w.proba, p: ruchZniszczenia(model, w.proba, opcje) };
 }
 
-/** Po jednej belce na każdy rodzaj zniszczenia z listy a do i. */
-const BELKI: Record<string, () => Projekt> = {
-  'a. płynąca stal': () => belka((p) => { p.obciazenia = [sila(3, 100)]; p.zbrojenie.strzemiona = strzemiona(10, 100); }),
-  'b. za mało prętów': () => belka((p) => {
-    p.zbrojenie.prety = [{ id: 'd', polozenie: 'dol', warstwa: 1, liczba: 2, srednica: 8, odX: 0, doX: 6 }];
-    p.obciazenia = [sila(2.7, 40)];
-  }),
-  'c. za dużo prętów': () => belka((p) => {
-    p.przekroj = { ksztalt: 'prostokat', b: 350, h: 500 };
-    p.materialy.beton = 'C20/25';
-    p.zbrojenie.prety = [1, 2].map((warstwa) => ({ id: `d${warstwa}`, polozenie: 'dol', warstwa, liczba: 5, srednica: 28, odX: 0, doX: 6 }));
-    p.zbrojenie.strzemiona = [{ id: 's', odX: 0, doX: 6, srednica: 12, ramiona: 4, rozstaw: 80 }];
-    p.obciazenia = [sila(2, 100), sila(4, 100)];
-  }),
-  'd. ścinanie bez strzemion': () => belka((p) => {
-    p.zbrojenie.strzemiona = [];
-    p.zbrojenie.prety[0]!.srednica = 25;
-    p.obciazenia = [sila(1.6, 100)];
-  }),
-  'e. ścinanie ze strzemionami': () => belka((p) => {
-    p.zbrojenie.prety[0]!.liczba = 5;
-    p.zbrojenie.prety[0]!.srednica = 28;
-    p.zbrojenie.strzemiona = strzemiona(6, 180);
-    p.obciazenia = [sila(1.7, 100)];
-  }),
-  'f. skręcanie': () => przyklad('B3'),
-  'g. wspornik': () => przyklad('B4'),
-  'h. belka ciągła': () => belka((p) => {
-    p.belka.dlugosc = 10;
-    p.belka.podpory = [0, 5, 10].map((x, i) => ({ ...p.belka.podpory[0]!, id: 'ABC'[i]!, x }));
-    p.zbrojenie.prety = [
-      { id: 'd', polozenie: 'dol', warstwa: 1, liczba: 3, srednica: 16, odX: 0, doX: 10 },
-      { id: 'g', polozenie: 'gora', warstwa: 1, liczba: 2, srednica: 16, odX: 0, doX: 10 },
-    ];
-    p.zbrojenie.strzemiona = strzemiona(10, 100, 10);
-    p.obciazenia = [sila(2.2, 60)];
-  }),
-  'i. bez prętów': () => belka((p) => {
-    p.belka.dlugosc = 4;
-    p.belka.podpory[1]!.x = 4;
-    p.zbrojenie.prety = [];
-    p.zbrojenie.strzemiona = [];
-    p.obciazenia = [sila(1.8, 10)];
-  }),
-};
-const WSZYSTKIE = Object.entries(BELKI);
+const WSZYSTKIE = Object.entries(BELKI_NA_KAZDE_ZNISZCZENIE);
 const przebieg = (litera: string) => zniszcz(WSZYSTKIE.find(([n]) => n.startsWith(litera))![1]());
 
 const klatka = (p: PrzebiegZniszczenia, t: number) => Math.min(Math.round(t / p.dt), p.klatki - 1);
@@ -511,18 +458,4 @@ describe('skręcenie przed zniszczeniem', () => {
     expect(gora!.z).toBeGreaterThan(100);
     expect(Math.hypot(gora!.y - 100, gora!.z)).toBeCloseTo(Math.hypot(100, 100), 9);
   });
-});
-
-mierz('liczy przebieg w mniej niż 50 ms', { retry: 2 }, () => {
-  const czasy = WSZYSTKIE.map(([nazwa, projekt]) => {
-    const { model, proba } = zniszcz(projekt());
-    const proby = Array.from({ length: 5 }, () => {
-      const start = performance.now();
-      ruchZniszczenia(model, proba);
-      return performance.now() - start;
-    });
-    return [nazwa, Math.min(...proby)] as const;
-  });
-  const limit = limitCzasu(50);
-  for (const [nazwa, ms] of czasy) expect(ms, nazwa).toBeLessThan(limit);
 });

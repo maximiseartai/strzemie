@@ -1,0 +1,171 @@
+import { execFile } from 'node:child_process';
+import { globSync } from 'node:fs';
+import { availableParallelism, loadavg } from 'node:os';
+import { join } from 'node:path';
+import { parseArgs, promisify } from 'node:util';
+
+import { limitCzasu } from '../../pakiety/silnik/testy/szybkosc.ts';
+import { DOKLADANE_RUNDY, mediana, NAJWIECEJ_RUND, PIERWSZE_RUNDY, PROG_SPOWOLNIENIA, rozstrzygnij, type Wyrok } from './rozstrzygnij.ts';
+import type { WynikRundy, ZlecenieRundy } from './umowa.ts';
+import { commitOdniesienia, przygotujWersje } from './wersja-odniesienia.ts';
+
+interface Badany {
+  readonly plik: string;
+  readonly nazwa: string;
+  readonly granicaMs: number;
+  readonly spowolnienia: number[];
+  readonly najkrotsze: Map<string, number>;
+}
+
+const RUND_NARAZ = 4;
+
+const { values } = parseArgs({
+  options: { wobec: { type: 'string' }, 'sztuczne-spowolnienie': { type: 'string', default: '0' }, tylko: { type: 'string', default: '' } },
+});
+
+const sztuczneSpowolnienie = Number(values['sztuczne-spowolnienie']);
+
+const odniesienie = commitOdniesienia(values.wobec);
+
+const katalogOdniesienia = przygotujWersje(odniesienie);
+
+for (const sygnal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+  process.on(sygnal, () => {
+    process.exit(1);
+  });
+}
+
+const bledy: string[] = [];
+
+const ostrzezenia: string[] = [];
+
+const badane: Badany[] = [];
+
+function procent(czesc: number): string {
+  return `${czesc < 0 ? '−' : '+'}${Math.abs(100 * czesc).toFixed(1).replace('.', ',')}%`;
+}
+
+async function kilkaNaraz<T>(zadania: readonly T[], wykonaj: (zadanie: T) => Promise<void>): Promise<void> {
+  const kolejka = [...zadania];
+
+  await Promise.all(
+    Array.from({ length: RUND_NARAZ }, async () => {
+      for (let zadanie = kolejka.shift(); zadanie !== undefined; zadanie = kolejka.shift()) {
+        await wykonaj(zadanie);
+      }
+    }),
+  );
+}
+
+async function puscRunde(plik: string, nazwy: readonly string[], nr: number): Promise<WynikRundy | undefined> {
+  const zlecenie: ZlecenieRundy = { plikKandydata: join(process.cwd(), plik), plikDawny: join(katalogOdniesienia, plik), nazwy, nr, sztuczneSpowolnienie };
+
+  try {
+    const { stdout } = await promisify(execFile)(process.execPath, [join(import.meta.dirname, 'runda.ts'), JSON.stringify(zlecenie)], { maxBuffer: 2 ** 26 });
+
+    const wynik: WynikRundy = JSON.parse(stdout);
+
+    return wynik;
+  } catch (blad) {
+    bledy.push(`${plik}: ${String(blad)}`);
+
+    return undefined;
+  }
+}
+
+async function wczytajListe(plik: string): Promise<void> {
+  const wynik = await puscRunde(plik, [], 0);
+
+  if (wynik === undefined) {
+    return;
+  }
+
+  if (wynik.bladDawnej !== null) {
+    ostrzezenia.push(`${plik} nie daje się wczytać z kodem z main: ${wynik.bladDawnej}`);
+  }
+
+  ostrzezenia.push(...wynik.zniknely.map((nazwa) => `„${nazwa}” jest mierzone na main, a tu zniknęło.`));
+
+  for (const { nazwa, granicaMs, porownywalny } of wynik.opisy) {
+    if (nazwa.includes(values.tylko)) {
+      if (porownywalny === 'tak') {
+        badane.push({ plik, nazwa, granicaMs, spowolnienia: [], najkrotsze: new Map() });
+      } else {
+        ostrzezenia.push(`„${nazwa}” nie ma z czym porównać, bo ${porownywalny === 'nowy' ? 'na main nie ma takiego pomiaru' : 'zmieniło się samo zadanie'}.`);
+      }
+    }
+  }
+}
+
+async function runda(nr: number, plik: string, pomiary: readonly Badany[]): Promise<void> {
+  const wynik = await puscRunde(plik, pomiary.map(({ nazwa }) => nazwa), nr);
+
+  for (const { nazwa, spowolnienie, najkrotszeKandydata } of wynik?.wyniki ?? []) {
+    const pomiar = pomiary.find((badany) => badany.nazwa === nazwa);
+
+    pomiar?.spowolnienia.push(spowolnienie);
+
+    for (const [przypadek, ms] of najkrotszeKandydata) {
+      pomiar?.najkrotsze.set(przypadek, Math.min(pomiar.najkrotsze.get(przypadek) ?? Number.POSITIVE_INFINITY, ms));
+    }
+  }
+}
+
+function wyrok({ spowolnienia }: Badany): Wyrok {
+  return rozstrzygnij(spowolnienia);
+}
+
+await kilkaNaraz(globSync('pakiety/*/testy/pomiary.ts'), wczytajListe);
+
+for (let zrobione = 0; zrobione < NAJWIECEJ_RUND && bledy.length === 0; ) {
+  const nierozstrzygniete = badane.filter((pomiar) => zrobione === 0 || wyrok(pomiar) === 'za duży szum');
+
+  const rund = zrobione === 0 ? PIERWSZE_RUNDY : DOKLADANE_RUNDY;
+
+  const poPlikach = Map.groupBy(nierozstrzygniete, ({ plik }) => plik);
+
+  const od = zrobione;
+
+  await kilkaNaraz(
+    Array.from({ length: rund }, (_, i) => od + i).flatMap((nr) => [...poPlikach].map(([plik, pomiary]) => ({ nr, plik, pomiary }))),
+    ({ nr, plik, pomiary }) => runda(nr, plik, pomiary),
+  );
+
+  zrobione += rund;
+
+  if (poPlikach.size === 0) {
+    break;
+  }
+}
+
+for (const pomiar of badane.toSorted((a, b) => mediana(b.spowolnienia) - mediana(a.spowolnienia))) {
+  const najwolniejszyPrzypadekMs = Math.max(...pomiar.najkrotsze.values());
+
+  const opis = `„${pomiar.nazwa}” ${procent(mediana(pomiar.spowolnienia))} wobec main, ${pomiar.spowolnienia.length} rund, ${najwolniejszyPrzypadekMs.toFixed(1).replace('.', ',')} ms`;
+
+  const jaki = wyrok(pomiar);
+
+  console.log(`  ${opis}`);
+
+  if (jaki === 'wolniejszy') {
+    bledy.push(`${opis}: wolniejszy o ponad ${100 * PROG_SPOWOLNIENIA}%.`);
+  } else if (jaki === 'za duży szum') {
+    bledy.push(`${opis}: za duży szum, żeby rozstrzygnąć. Powtórz, gdy komputer będzie mniej zajęty.`);
+  }
+
+  if (najwolniejszyPrzypadekMs > limitCzasu(pomiar.granicaMs)) {
+    ostrzezenia.push(`${opis}, a granica to ${pomiar.granicaMs} ms.`);
+  }
+}
+
+for (const ostrzezenie of ostrzezenia) {
+  console.log(`Ostrzeżenie: ${ostrzezenie}`);
+}
+
+for (const blad of bledy) {
+  console.error(`Szybkość: ${blad}`);
+}
+
+console.log(`Szybkość: ${badane.length} pomiarów wobec ${odniesienie.slice(0, 8)}, obciążenie ${(loadavg()[0] ?? 0).toFixed(0)} na ${availableParallelism()} rdzeni.`);
+
+process.exitCode = bledy.length === 0 && badane.length > 0 ? 0 : 1;

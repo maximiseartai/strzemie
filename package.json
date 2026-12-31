@@ -24,7 +24,7 @@
     "lint": "node narzedzia/lint/sprawdz.ts",
     "lint:dlug": "node narzedzia/lint/sprawdz.ts --zapisz",
     "test": "vitest run",
-    "szybkosc": "vitest run --config vitest.szybkosc.config.ts",
+    "szybkosc": "node narzedzia/szybkosc/szybkosc.ts",
     "test:e2e": "playwright test",
     "czasy:e2e": "node narzedzia/ci/pobierz-czasy-e2e.ts",
     "czas:ci": "node narzedzia/ci/czas-ci.ts",
