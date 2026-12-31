@@ -14,7 +14,7 @@ import {
 import type { PowodBraku } from '../api/klient.ts';
 import { otworzPorownanie } from '../porownanie/index.tsx';
 import { useKrotka } from '../stan/krotka.ts';
-import { jestSamymSlupem, useJestPlyta, useSlupNaEkranie } from '../stan/uklad.ts';
+import { jestSamymSlupem, useJestPlyta, useSlupNaEkranie, useUklad as useKonstrukcja } from '../stan/uklad.ts';
 import { pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
 import { slowa } from '../stan/slowa.ts';
 import { Dymek, KRESKA, NAKLADKA, Przycisk } from '../ui/index.tsx';
@@ -71,11 +71,11 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
 export function Zakladki() {
   const widok = useWidok((s) => (s.strona === 'belka' ? s.widok : null));
   const [konstrukcja, strop, powierzchnia] = [useNaEkranieUklad(), useNaEkranieStrop(), useNaEkraniePowierzchnia()];
-  // Słup otwarty z ramy ma inne zakładki niż rama, a dokument jest ten sam.
-  useSlupNaEkranie();
+  const co = powierzchnia ? 'powierzchnia' : strop ? 'strop' : konstrukcja ? 'konstrukcja' : 'belka';
+  useKonstrukcja(() => zakladkiNaEkranie(co).map((z) => z.id).join());
   return (
     <nav className={css.zakladki} aria-label="Widok">
-      {zakladkiNaEkranie(powierzchnia ? 'powierzchnia' : strop ? 'strop' : konstrukcja ? 'konstrukcja' : 'belka').map(({ id, nazwa, znak: Znak }, i) => (
+      {zakladkiNaEkranie(co).map(({ id, nazwa, znak: Znak }, i) => (
         <Dymek key={id} tresc={`Klawisze ${SKROT.widok}${i + 1}`}>
           <button type="button" aria-current={id === widok ? 'page' : undefined} onClick={() => useWidok.setState({ strona: 'belka', widok: id })}>
             <Znak strokeWidth={KRESKA} />{nazwa}

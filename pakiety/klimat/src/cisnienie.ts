@@ -1,12 +1,13 @@
 /** Ciśnienie szczytowe wiatru wg PN-EN 1991-1-4 z załącznikiem krajowym NA. */
 import type { Krok } from '@strzemie/silnik';
-import type { DaneHali, TerenWiatru } from './dane.ts';
+import type { TerenWiatru } from '@strzemie/uklady';
+import type { DaneHali } from './dane.ts';
+import { OPIS_TERENU_WIATRU } from './tereny.ts';
 import { tex } from './zapis.ts';
 
 const NORMA = 'PN-EN 1991-1-4';
 
 interface Teren {
-  opis: string;
   /** Tablica NA.3: c_r = r·(z/10)^nr i c_e = e·(z/10)^ne. */
   r: number;
   nr: number;
@@ -19,14 +20,14 @@ interface Teren {
 }
 
 export const TERENY: Record<TerenWiatru, Teren> = {
-  0: { opis: 'Morze i brzeg otwarty na morze.', r: 1.3, nr: 0.11, e: 3, ne: 0.17, zMin: 1, z0: 0.003 },
-  I: { opis: 'Jezioro albo płaski teren bez przeszkód.', r: 1.2, nr: 0.13, e: 2.8, ne: 0.19, zMin: 1, z0: 0.01 },
-  II: { opis: 'Niska roślinność, pojedyncze drzewa i budynki.', r: 1, nr: 0.17, e: 2.3, ne: 0.24, zMin: 2, z0: 0.05 },
-  III: { opis: 'Wieś, przedmieście albo las.', r: 0.8, nr: 0.19, e: 1.9, ne: 0.26, zMin: 5, z0: 0.3 },
-  IV: { opis: 'Miasto: co najmniej 15% terenu pod budynkami o średniej wysokości ponad 15 m.', r: 0.6, nr: 0.24, e: 1.5, ne: 0.29, zMin: 10, z0: 1 },
+  0: { r: 1.3, nr: 0.11, e: 3, ne: 0.17, zMin: 1, z0: 0.003 },
+  I: { r: 1.2, nr: 0.13, e: 2.8, ne: 0.19, zMin: 1, z0: 0.01 },
+  II: { r: 1, nr: 0.17, e: 2.3, ne: 0.24, zMin: 2, z0: 0.05 },
+  III: { r: 0.8, nr: 0.19, e: 1.9, ne: 0.26, zMin: 5, z0: 0.3 },
+  IV: { r: 0.6, nr: 0.24, e: 1.5, ne: 0.29, zMin: 10, z0: 1 },
 };
 
-type Wiatr = Pick<DaneHali['wiatr'], 'strefa' | 'teren' | 'cisnienie' | 'kierunkowy'>;
+type Wiatr = Pick<DaneHali['wiatr'], 'strefa' | 'teren' | 'cisnienie' | 'kierunkowy' | 'wlasneQp'>;
 
 /** v_b,0 w m/s i gęstość powietrza w kg/m³, tablica NA.1. */
 export function predkoscPodstawowa(strefa: Wiatr['strefa'], A: number): { vb0: number; gestosc: number } {
@@ -41,7 +42,13 @@ export function predkoscPodstawowa(strefa: Wiatr['strefa'], A: number): { vb0: n
 }
 
 /** q_p na wysokości `ze`, kN/m². */
-export function cisnienieSzczytowe({ strefa, teren, cisnienie = 'tablica', kierunkowy = 1 }: Wiatr, A: number, ze: number, slad?: Krok[]): number {
+export function cisnienieSzczytowe({ strefa, teren, cisnienie = 'tablica', kierunkowy = 1, wlasneQp }: Wiatr, A: number, ze: number, slad?: Krok[]): number {
+  if (wlasneQp !== undefined) {
+    slad?.push({ symbol: 'q_p(z_e)', nazwa: 'Szczytowe ciśnienie prędkości', opis: 'Wartość własna, wpisana zamiast rachunku z załącznika.', wzor: 'q_p', podstawienie: tex(wlasneQp, 3), wynik: wlasneQp, jednostka: 'kN/m²', punkt: `${NORMA}, 4.5(1)` });
+
+    return wlasneQp;
+  }
+
   const { vb0, gestosc } = predkoscPodstawowa(strefa, A);
   const t = TERENY[teren];
   const vb = kierunkowy * vb0;
@@ -76,7 +83,7 @@ export function cisnienieSzczytowe({ strefa, teren, cisnienie = 'tablica', kieru
   if (cisnienie === 'tablica') {
     const ce = t.e * (z / 10) ** t.ne;
     slad?.push({
-      symbol: 'c_e(z_e)', nazwa: 'Współczynnik ekspozycji', wynik: ce, jednostka: '', punkt: `${NORMA}, 4.5(1), tabl. NA.3`, opis: `Teren ${teren}. ${t.opis}${nisko}`,
+      symbol: 'c_e(z_e)', nazwa: 'Współczynnik ekspozycji', wynik: ce, jednostka: '', punkt: `${NORMA}, 4.5(1), tabl. NA.3`, opis: `Teren ${teren}. ${OPIS_TERENU_WIATRU[teren]}${nisko}`,
       wzor: String.raw`c_e = ${tex(t.e)} \cdot \left(\frac{z}{10}\right)^{${tex(t.ne)}}`, podstawienie: String.raw`${tex(t.e)} \cdot \left(\frac{${tex(z)}}{10}\right)^{${tex(t.ne)}}`,
     }, {
       symbol: 'q_p(z_e)', nazwa: 'Szczytowe ciśnienie prędkości', wynik: ce * qb, jednostka: 'kN/m²', punkt: `${NORMA}, 4.5(1) (4.9)`, opis: 'Najmocniejszy poryw na wysokości odniesienia.',
@@ -91,7 +98,7 @@ export function cisnienieSzczytowe({ strefa, teren, cisnienie = 'tablica', kieru
   const Iv = 1 / Math.log(z / t.z0);
   const qp = ((1 + 7 * Iv) * 0.5 * gestosc * vm ** 2) / 1000;
   slad?.push({
-    symbol: 'c_r(z_e)', nazwa: 'Współczynnik chropowatości', wynik: cr, jednostka: '', punkt: `${NORMA}, 4.3.2(1), tabl. NA.3`, opis: `Teren ${teren}. ${t.opis}${nisko}`,
+    symbol: 'c_r(z_e)', nazwa: 'Współczynnik chropowatości', wynik: cr, jednostka: '', punkt: `${NORMA}, 4.3.2(1), tabl. NA.3`, opis: `Teren ${teren}. ${OPIS_TERENU_WIATRU[teren]}${nisko}`,
     wzor: String.raw`c_r = ${tex(t.r)} \cdot \left(\frac{z}{10}\right)^{${tex(t.nr)}}`, podstawienie: String.raw`${tex(t.r)} \cdot \left(\frac{${tex(z)}}{10}\right)^{${tex(t.nr)}}`,
   }, {
     symbol: 'v_m(z_e)', nazwa: 'Średnia prędkość wiatru', wynik: vm, jednostka: 'm/s', punkt: `${NORMA}, 4.3.1(1) (4.3)`, opis: 'Teren bez wzgórz i skarp, więc współczynnik rzeźby terenu to 1.',

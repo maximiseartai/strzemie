@@ -8,9 +8,10 @@
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
 import {
-  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type Wiez,
+  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type Wiez,
 } from '@strzemie/silnik';
 import { z } from 'zod';
+import { zUstawieniaKlimatu } from './klimat.ts';
 
 const id = z.string().min(1).max(40);
 
@@ -175,23 +176,65 @@ export const zLacznik = z.object({
 
 export type Lacznik = z.infer<typeof zLacznik>;
 
-/** Obciążenia działające razem, o których kombinacja decyduje jedną liczbą. */
-export const zPrzypadek = z.object({
+export const KLIMATYCZNE = ['snieg', 'sniegGory', 'wiatr'] as const satisfies readonly IdOddzialywania[];
+
+export type Klimatyczne = (typeof KLIMATYCZNE)[number];
+
+export const jestKlimatyczne = (d: IdOddzialywania): d is Klimatyczne => (KLIMATYCZNE as readonly IdOddzialywania[]).includes(d);
+
+const ZWYKLE = ODDZIALYWANIA.filter((d): d is Exclude<IdOddzialywania, Klimatyczne> => !jestKlimatyczne(d));
+
+const wspolnePrzypadku = {
   id,
   nazwa: z.string().max(80),
-  dzialanie: z.enum(ODDZIALYWANIA),
   /** Do przypadku należy też ciężar wszystkich prętów. */
   ciezarWlasny: z.boolean().optional(),
   /** Działa też w przeciwną stronę, jak wiatr. */
   obustronny: z.boolean().optional(),
-  /**
-   * Schematy z tą samą grupą wykluczają się: działa najwyżej jeden i zawsze w całości, jak trzy układy śniegu na jednym dachu.
-   * Brak = przypadek dodaje się do pozostałych, a zmienny dzieli się na pręty i kombinacja bierze te, które szkodzą.
-   */
-  grupa: id.optional(),
-});
+};
+
+const zKlimatu = z.literal(true).optional();
+
+const BEZ_RELACJI = 'nie mówi, czy wyklucza się z innymi układami. Podaj grupę, z której działa jeden naraz, albo dowolnie: true.';
+
+/** Obciążenia działające razem, o których kombinacja decyduje jedną liczbą. */
+export const zPrzypadek = z.union([
+  z.object({
+    ...wspolnePrzypadku,
+    dzialanie: z.enum(ZWYKLE),
+    /**
+     * Schematy z tą samą grupą wykluczają się: działa najwyżej jeden i zawsze w całości, jak trzy układy śniegu na jednym dachu.
+     * Brak = przypadek dodaje się do pozostałych, a zmienny dzieli się na rygle i kombinacja bierze te, które szkodzą.
+     */
+    grupa: id.optional(),
+  }),
+  z.object({ ...wspolnePrzypadku, dzialanie: z.enum(KLIMATYCZNE), zKlimatu, grupa: id }),
+  z.object({ ...wspolnePrzypadku, dzialanie: z.enum(KLIMATYCZNE), zKlimatu, grupa: z.undefined().optional(), dowolnie: z.literal(true) }),
+], { error: ({ input }) => {
+  const { nazwa: n, id: i, dzialanie } = (input ?? {}) as { nazwa?: string; id?: string; dzialanie?: IdOddzialywania };
+
+  return dzialanie !== undefined && jestKlimatyczne(dzialanie) ? `${n || i || 'Schemat'} ${BEZ_RELACJI}` : undefined;
+} });
 
 export type PrzypadekUkladu = z.infer<typeof zPrzypadek>;
+
+export type Relacja = { grupa: string } | { dowolnie: true };
+
+export const JEDEN_NARAZ: Readonly<Record<Klimatyczne, Relacja>> = { snieg: { grupa: 'snieg' }, sniegGory: { grupa: 'snieg' }, wiatr: { grupa: 'wiatr' } };
+
+export const relacjaPrzypadku = (p: PrzypadekUkladu): Relacja => (p.grupa === undefined ? { dowolnie: true } : { grupa: p.grupa });
+
+type BezRelacji = Omit<PrzypadekUkladu, 'grupa' | 'dowolnie' | 'dzialanie' | 'zKlimatu'>;
+
+export const jestZKlimatu = (p: PrzypadekUkladu): boolean => 'zKlimatu' in p && p.zKlimatu === true;
+
+export function zRelacja(p: BezRelacji & { grupa?: unknown; dowolnie?: unknown; zKlimatu?: true | undefined }, dzialanie: IdOddzialywania, relacja: Relacja): PrzypadekUkladu {
+  const { grupa: _, dowolnie: __, zKlimatu: policzony, ...bez } = p;
+
+  if (jestKlimatyczne(dzialanie)) return { ...bez, dzialanie, ...(policzony && { zKlimatu: policzony }), ...relacja };
+
+  return { ...bez, dzialanie, ...('grupa' in relacja && dzialanie !== 'G' && { grupa: relacja.grupa }) } as PrzypadekUkladu;
+}
 
 const zeWspolnych = { id, nazwa, przypadek: id };
 
@@ -381,7 +424,7 @@ export type ElementPretow = Exclude<ElementUkladu, { rodzaj: 'stopa' }>;
 
 const zKsztaltUkladu = z.object({
   rodzaj: z.literal('uklad'),
-  wersja: z.literal(1),
+  wersja: z.literal(2),
   nazwa: z.string().min(1).max(120),
   /** Ruchy, które węzły w ogóle mają. Rama płaska ma trzy z `OGRANICZENIA`. Brak = wszystkie sześć. */
   ruchy: z.array(z.enum(RUCHY)).min(1).optional(),
@@ -402,6 +445,7 @@ const zKsztaltUkladu = z.object({
   kombinacje: z.array(zKombinacja).max(200).optional(),
   /** Brak = każdy element bierze współczynniki ze swoich `parametry`, a rama jest prosta. */
   obwiednia: zObwiednia.optional(),
+  klimat: zUstawieniaKlimatu.optional(),
   elementy: z.array(zElement).max(500).optional(),
 });
 
@@ -484,6 +528,14 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
   const grupy = new Map<string, PrzypadekUkladu>();
   u.przypadki.forEach((p, i) => {
     if (p.grupa === undefined) return;
+
+    if (jestKlimatyczne(p.dzialanie)) {
+      const rodzina = TABELA_ODDZIALYWAN[p.dzialanie].grupa;
+      const inny = u.przypadki.slice(0, i).find((q) => q.grupa !== undefined && q.grupa !== p.grupa && jestKlimatyczne(q.dzialanie) && TABELA_ODDZIALYWAN[q.dzialanie].grupa === rodzina);
+
+      if (inny) zle(['przypadki', i, 'grupa'], `${p.nazwa || p.id} i ${inny.nazwa || inny.id} są w różnych grupach, więc ${rodzina === 'wiatr' ? 'dwa wiatry' : 'dwa śniegi'} działałyby naraz.`);
+    }
+
     const pierwszy = grupy.get(p.grupa) ?? p;
     grupy.set(p.grupa, pierwszy);
 

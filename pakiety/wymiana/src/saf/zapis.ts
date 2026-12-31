@@ -94,9 +94,10 @@ export async function zapiszSaf(dokument: Uklad, sily: readonly WierszSil[] = []
 
   for (const c of uklad.przypadki) {
     if (c.obustronny) uwagi.dodaj('ostrzezenie', 'Obciążenie działa w obie strony, a SAF zapisze tylko tę narysowaną.', c.id);
-    const grupa = `LG ${c.id}`;
+    const grupa = c.grupa === undefined ? `LG ${c.id}` : `LG jeden z ${c.grupa}`;
     const rodzaj = rodzajSaf(c.dzialanie);
-    grupy.push({ Name: grupa, 'Load group type': rodzaj.grupa, Relation: 'Standard', 'Load type': rodzaj.zmienne });
+
+    if (!grupy.some((g) => g['Name'] === grupa)) grupy.push({ Name: grupa, 'Load group type': rodzaj.grupa, Relation: c.grupa === undefined ? 'Standard' : 'Exclusive', 'Load type': rodzaj.zmienne });
     const maObciazenia = uklad.obciazenia.some((o) => o.przypadek === c.id);
     // Przypadek z ciężarem własnym drugi program liczy sam i często nie wpuszcza do niego nic więcej.
     const nazwy = [...(c.ciezarWlasny ? [maObciazenia ? `${c.id} ciężar` : c.id] : []), ...(maObciazenia || !c.ciezarWlasny ? [c.id] : [])];

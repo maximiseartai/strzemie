@@ -1,17 +1,17 @@
 /**
- * Pręt otwarty jak belka. Wycięty z konstrukcji stoi na dwóch podporach, a na jego końcach działa to, co oddaje mu rama: momenty i siła podłużna.
+ * Rygiel otwarty jak belka, także podzielony węzłami na kilka prętów. Wycięty z konstrukcji stoi na dwóch podporach, a na jego końcach działa to, co oddaje mu rama: momenty i siła podłużna.
  * Siły są wtedy te same co w ramie, więc cały widok belki działa bez zmian. Kombinacje biorą je z ramy przypadek po przypadku, przez `sily`.
  */
 import {
   geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Tablica,
 } from '@strzemie/silnik';
 import {
-  katyKierunku, kierunekSily, osiePreta, parametryWRamie, policzUklad, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
+  ciagPreta, katyKierunku, kierunekSily, osiePreta, parametryWRamie, policzUklad, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
 } from '@strzemie/uklady';
 import { PRACA_W_BELCE, zakonczPraceWBelce, zmienUklad, type OtwartyPret } from '../stan/uklad.ts';
 import { idZRamy, jestZRamy } from '../stan/z-ramy.ts';
 import {
-  czesciObciazenia, dlugosc, gabaryt, jestPionowy, jestZelbetowy, konce, nazwaPreta, nowyId, pret, rola, uporzadkuj, ustawBeton, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
+  czesciObciazenia, dlugoscCiagu, gabaryt, jakoWlasne, jestPionowy, jestZelbetowy, konce, nazwaRygla, nowyId, pret, rola, uporzadkuj, ustawBeton, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
 } from './model.ts';
 
 export const daSieOtworzyc = (u: Uklad, p: Pret): boolean => jestZelbetowy(u, p) && rola(u, p) === 'rygiel';
@@ -51,17 +51,18 @@ export const maPrzykladoweZbrojenie = ({ zbrojenie, przekroj, belka }: Pick<Proj
   zaokraglone(zbrojenie) === zaokraglone(przykladoweZbrojenie(przekroj, belka.dlugosc));
 
 function elementPreta(u: Uklad, id: string): ElementBelka {
-  const jest = u.elementy?.find((e) => 'prety' in e && e.prety[0] === id);
+  const jest = u.elementy?.find((e) => 'prety' in e && e.prety.includes(id));
 
   if (jest?.rodzaj === 'belka') return jest;
   const p = pret(u, id);
   const s = u.przekroje.find((q) => q.id === p.przekroj)!;
 
   if (s.rodzaj !== 'ksztalt') throw new Error(`Pręt ${id} nie jest żelbetowy.`);
+  const ciag = ciagPreta(u, id);
 
   return {
-    id: nowyId(u.elementy ?? [], 'e'), rodzaj: 'belka', prety: [id], stalPodluzna: 'B500SP', stalStrzemion: 'B500SP',
-    srodowisko: { ekspozycja: 'XC1', wilgotnosc: 50 }, zbrojenie: przykladoweZbrojenie(s.ksztalt, zaokraglijX(dlugosc(u, p))), parametry: PARAMETRY_PL,
+    id: nowyId(u.elementy ?? [], 'e'), rodzaj: 'belka', prety: [...ciag], stalPodluzna: 'B500SP', stalStrzemion: 'B500SP',
+    srodowisko: { ekspozycja: 'XC1', wilgotnosc: 50 }, zbrojenie: przykladoweZbrojenie(s.ksztalt, zaokraglijX(dlugoscCiagu(u, ciag))), parametry: PARAMETRY_PL,
   };
 }
 
@@ -70,17 +71,31 @@ function elementPreta(u: Uklad, id: string): ElementBelka {
 /** Czy coś trzyma pręt w tym węźle: podpora, inny pręt albo pręt, na którym leży. Bez tego koniec jest wolny. */
 const trzymany = (u: Uklad, id: string): boolean => wezel(u, id).podpora !== undefined || wWezle(u, id).length > 1 || (u.laczniki ?? []).some((l) => l.a === id || l.b === id);
 
+interface Rygiel {
+  prety: readonly Pret[];
+  poczatki: readonly number[];
+  od: string;
+  do: string;
+}
+
+function rygielPreta(u: Uklad, id: string): Rygiel {
+  const prety = ciagPreta(u, id).map((q) => pret(u, q));
+  const poczatki = prety.map((_, i) => dlugoscCiagu(u, prety.slice(0, i).map((q) => q.id)));
+
+  return { prety, poczatki, od: prety[0]!.od, do: prety.at(-1)!.do };
+}
+
 /** Szerokość słupa pod ryglem albo nad nim, mm. */
-function szerokoscOparcia(u: Uklad, id: string, bez: Pret): number {
-  const slupy = wWezle(u, id).filter((p) => p !== bez && jestPionowy(...konce(u, p)));
+function szerokoscOparcia(u: Uklad, id: string): number {
+  const slupy = wWezle(u, id).filter((p) => jestPionowy(...konce(u, p)));
   const wysokosci = slupy.map((p) => u.przekroje.find((q) => q.id === p.przekroj)!).flatMap((s) => (s.rodzaj === 'ksztalt' || s.rodzaj === 'kolo' || s.h ? [gabaryt(s).h] : []));
 
   return Math.max(wezel(u, id).podpora?.szerokosc ?? 0, ...wysokosci) || 300;
 }
 
-function slupyWezla(u: Uklad, id: string, bez: Pret): { dol: boolean; gora: boolean } {
+function slupyWezla(u: Uklad, id: string): { dol: boolean; gora: boolean } {
   const { y } = wezel(u, id);
-  const drugie = wWezle(u, id).filter((q) => q !== bez && jestPionowy(...konce(u, q))).map((q) => wezel(u, q.od === id ? q.do : q.od).y);
+  const drugie = wWezle(u, id).filter((q) => jestPionowy(...konce(u, q))).map((q) => wezel(u, q.od === id ? q.do : q.od).y);
 
   return { dol: drugie.some((v) => v < y), gora: drugie.some((v) => v > y) };
 }
@@ -145,21 +160,27 @@ export function belkaZPreta(u: Uklad, id: string): Projekt {
   const s = u.przekroje.find((q) => q.id === p.przekroj)!;
 
   if (m.rodzaj !== 'beton' || s.rodzaj !== 'ksztalt') throw new Error(`Pręt ${id} nie jest żelbetowy.`);
-  const [a, b] = konce(u, p);
-  const { L: dokladnie, osie } = osiePreta(a, b, p.obrot);
-  const L = zaokraglijX(dokladnie);
+  const rygiel = rygielPreta(u, id);
+  const [a, b] = [wezel(u, rygiel.od), wezel(u, rygiel.do)];
+  const { osie } = osiePreta(a, b, p.obrot);
+  const L = zaokraglijX(dlugoscCiagu(u, rygiel.prety.map((q) => q.id)));
   const [lewy, prawy] = [trzymany(u, a.id), trzymany(u, b.id)];
   // Rygiel jest zespolony ze słupem, więc nie może się od niego oderwać.
-  const podpora = (w: string, x: number, wiezy: Podpora['wiezy']): Podpora => ({ id: w, x, wiezy, blokujeSkrecanie: x === 0 || !lewy || wiezy === UTWIERDZENIE, szerokosc: szerokoscOparcia(u, w, p), osiadanie: 0, kotwa: 10_000 });
+  const podpora = (w: string, x: number, wiezy: Podpora['wiezy']): Podpora => ({ id: w, x, wiezy, blokujeSkrecanie: x === 0 || !lewy || wiezy === UTWIERDZENIE, szerokosc: szerokoscOparcia(u, w), osiadanie: 0, kotwa: 10_000 });
   const podpory = lewy && prawy ? [podpora(a.id, 0, PRZEGUB), podpora(b.id, L, PRZESUWNA)] : [lewy ? podpora(a.id, 0, UTWIERDZENIE) : podpora(b.id, L, UTWIERDZENIE)];
 
-  const wlasne = u.obciazenia.flatMap((o) => ('prety' in o && o.prety.includes(id) ? czesciObciazenia(u, o).filter((c) => c.prety[0] === id).map((c) => naBelce(u, { ...c, id: o.id, ...('x1' in c ? { x2: Math.min(c.x2, L) } : 'x' in c ? { x: Math.min(c.x, L) } : {}) } as typeof c, osie)) : []));
+  const wlasne = u.obciazenia.flatMap((o) => {
+    const c = 'prety' in o ? naRyglu(u, o, rygiel, L) : null;
+
+    return c ? [naBelce(u, c, osie)] : [];
+  });
+
   const poziomy = Math.abs(osie[1]!) < 1e-9;
   const ciezar = u.przypadki.some((c) => c.ciezarWlasny);
   const { id: _, rodzaj: __, wiek = 28, ...beton } = m;
 
   return {
-    wersja: 1, nazwa: nazwaPreta(u, p),
+    wersja: 1, nazwa: nazwaRygla(u, p),
     belka: {
       dlugosc: L, podpory, ...(e.stezonaZBoku !== undefined && { stezonaZBoku: e.stezonaZBoku }), ...(e.strzalkaOdwrotna !== undefined && { strzalkaOdwrotna: e.strzalkaOdwrotna }),
       ...(e.przyrostGraniczny !== undefined && { przyrostGraniczny: e.przyrostGraniczny }), ...(p.obrot && { obrot: p.obrot }),
@@ -168,8 +189,30 @@ export function belkaZPreta(u: Uklad, id: string): Projekt {
     zbrojenie: doKonca(e.zbrojenie, L), ...(e.pozar && { pozar: e.pozar }), parametry: parametryWRamie(u, e.parametry),
     // Na pochyłym pręcie ciężar działa ukośnie do przekroju, a belka zna go tylko prosto w dół.
     ciezarWlasny: ciezar && poziomy,
-    obciazenia: [...wlasne, ...(ciezar && !poziomy ? [ciezarPochyly(beton.ciezar, s.ksztalt, L, osie)] : []), ...zRamy(u, id, L, lewy, prawy)],
+    obciazenia: [...wlasne, ...(ciezar && !poziomy ? [ciezarPochyly(beton.ciezar, s.ksztalt, L, osie)] : []), ...zRamy(u, rygiel, L, lewy, prawy)],
   };
+}
+
+type NaPretach = Extract<ObciazenieUkladu, { prety: string[] }>;
+
+function naRyglu(u: Uklad, o: NaPretach, { prety, poczatki }: Rygiel, L: number): NaPretach | null {
+  const czesci = czesciObciazenia(u, o).flatMap((c) => {
+    const i = prety.findIndex((p) => p.id === c.prety[0]);
+
+    return i < 0 ? [] : [{ c, od: poczatki[i]! }];
+  });
+
+  const [pierwsza, ostatnia] = [czesci[0], czesci.at(-1)];
+
+  if (!pierwsza || !ostatnia) return null;
+  const { c, od } = pierwsza;
+  const wRyglu = { ...c, id: o.id, prety: prety.map((p) => p.id) };
+
+  if (c.rodzaj === 'liniowe' && ostatnia.c.rodzaj === 'liniowe') return { ...wRyglu, x1: od + c.x1, x2: Math.min(ostatnia.od + ostatnia.c.x2, L), q2: ostatnia.c.q2 } as NaPretach;
+
+  if (c.rodzaj === 'skrecajace_liniowe' && ostatnia.c.rodzaj === 'skrecajace_liniowe') return { ...wRyglu, x1: od + c.x1, x2: Math.min(ostatnia.od + ostatnia.c.x2, L), t2: ostatnia.c.t2 } as NaPretach;
+
+  return ('x' in c ? { ...wRyglu, x: Math.min(od + c.x, L) } : wRyglu) as NaPretach;
 }
 
 function ciezarPochyly(gamma: number, przekroj: Przekroj, L: number, osie: Float64Array): Obciazenie {
@@ -179,13 +222,14 @@ function ciezarPochyly(gamma: number, przekroj: Przekroj, L: number, osie: Float
 }
 
 /** Siły na końcach pręta, gdy każde obciążenie działa tak, jak je położono. Mniejsze od milionowej części największej to resztki zaokrągleń. */
-function zRamy(u: Uklad, id: string, L: number, lewy: boolean, prawy: boolean): Obciazenie[] {
+function zRamy(u: Uklad, { prety, poczatki }: Rygiel, L: number, lewy: boolean, prawy: boolean): Obciazenie[] {
   const wynik = policzUklad(u);
 
   if (!wynik.ok) return [];
-  const { sily } = wykresPreta(wynik, stanTeraz(wynik), wynik.model.numerPreta.get(id)!, 1);
+  const kawalki = prety.map((p) => wykresPreta(wynik, stanTeraz(wynik), wynik.model.numerPreta.get(p.id)!, 1).sily);
+  const [pierwszy, ostatni] = [kawalki[0]!, kawalki.at(-1)!];
   const [od, dokad] = [(t: Tablica) => t[0]!, (t: Tablica) => t.at(-1)!];
-  const naj = Math.max(...[sily.V, sily.N, sily.bok.V].flatMap((t) => [...t].map(Math.abs)), ...[sily.M, sily.bok.M, sily.T].flatMap((t) => [...t].map((v) => Math.abs(v) / L)));
+  const naj = Math.max(...kawalki.flatMap((k) => [...[k.V, k.N, k.bok.V].flatMap((t) => [...t].map(Math.abs)), ...[k.M, k.bok.M, k.T].flatMap((t) => [...t].map((v) => Math.abs(v) / L))]));
   // Bez obciążeń zmiennych także to, co przychodzi z ramy, jest stałe.
   const dzialanie = u.przypadki.every((p) => p.dzialanie === 'G') ? 'G' : 'A';
 
@@ -194,16 +238,25 @@ function zRamy(u: Uklad, id: string, L: number, lewy: boolean, prawy: boolean): 
 
   const moment = (co: string, x: number, M: number, kat?: number) => o(co, M, { rodzaj: 'moment', x, M, ...(kat && { kat }) }, true);
   const sila = (co: string, x: number, P: number, k: { kat?: number; pochylenie?: number } = {}) => o(co, P, { rodzaj: 'sila', x, P, mimosrod: 0, ...k });
-  const poczatek = [...moment('Mp', 0, od(sily.M)), ...moment('Bp', 0, od(sily.bok.M), 90)];
-  const koniec = [...moment('Mk', L, -dokad(sily.M)), ...moment('Bk', L, -dokad(sily.bok.M), 90)];
-  const skret = (x: number, T: number) => o('T', T, { rodzaj: 'skrecajacy', x, T }, true);
+  const poczatek = [...moment('Mp', 0, od(pierwszy.M)), ...moment('Bp', 0, od(pierwszy.bok.M), 90)];
+  const koniec = [...moment('Mk', L, -dokad(ostatni.M)), ...moment('Bk', L, -dokad(ostatni.bok.M), 90)];
+  const skret = (x: number, T: number, co = 'T') => o(co, T, { rodzaj: 'skrecajacy', x, T }, true);
 
-  if (lewy && prawy) return [...poczatek, ...koniec, ...sila('N', L, dokad(sily.N), { pochylenie: 90 }), ...skret(L, dokad(sily.T))];
+  const wWezlach = kawalki.slice(1).flatMap((za, i): Obciazenie[] => {
+    const [przed, x, nr] = [kawalki[i]!, zaokraglijX(poczatki[i + 1]!), i + 1];
+
+    return [
+      ...moment(`M${nr}`, x, od(za.M) - dokad(przed.M)), ...moment(`Bm${nr}`, x, od(za.bok.M) - dokad(przed.bok.M), 90), ...sila(`V${nr}`, x, dokad(przed.V) - od(za.V)), ...sila(`B${nr}`, x, dokad(przed.bok.V) - od(za.bok.V), { kat: 90 }),
+      ...sila(`N${nr}`, x, dokad(przed.N) - od(za.N), { pochylenie: 90 }), ...skret(x, dokad(przed.T) - od(za.T), `T${nr}`),
+    ];
+  });
+
+  if (lewy && prawy) return [...poczatek, ...wWezlach, ...koniec, ...sila('N', L, dokad(ostatni.N), { pochylenie: 90 }), ...skret(L, dokad(ostatni.T))];
 
   // Na wolnym końcu stoi tylko to, co ktoś zawiesił w węźle.
-  if (lewy) return [...koniec, ...sila('V', L, dokad(sily.V)), ...sila('B', L, dokad(sily.bok.V), { kat: 90 }), ...sila('N', L, dokad(sily.N), { pochylenie: 90 }), ...skret(L, dokad(sily.T))];
+  if (lewy) return [...wWezlach, ...koniec, ...sila('V', L, dokad(ostatni.V)), ...sila('B', L, dokad(ostatni.bok.V), { kat: 90 }), ...sila('N', L, dokad(ostatni.N), { pochylenie: 90 }), ...skret(L, dokad(ostatni.T))];
 
-  return [...poczatek, ...sila('V', 0, -od(sily.V)), ...sila('B', 0, -od(sily.bok.V), { kat: 90 }), ...sila('N', 0, -od(sily.N), { pochylenie: 90 }), ...skret(0, -od(sily.T))];
+  return [...poczatek, ...wWezlach, ...sila('V', 0, -od(pierwszy.V)), ...sila('B', 0, -od(pierwszy.bok.V), { kat: 90 }), ...sila('N', 0, -od(pierwszy.N), { pochylenie: 90 }), ...skret(0, -od(pierwszy.T))];
 }
 
 // ---------------------------------------------------------------- z belki do konstrukcji
@@ -221,15 +274,15 @@ function zBelki(u0: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
     ? przykladoweZbrojenie(po.przekroj, po.belka.dlugosc) : po.zbrojenie;
 
   const element: ElementBelka = {
-    id: e.id, rodzaj: 'belka', prety: [id], stalPodluzna, stalStrzemion, srodowisko, zbrojenie, parametry: po.parametry, ...(po.pozar && { pozar: po.pozar }),
+    id: e.id, rodzaj: 'belka', prety: [...e.prety], stalPodluzna, stalStrzemion, srodowisko, zbrojenie, parametry: po.parametry, ...(po.pozar && { pozar: po.pozar }),
     ...(stezonaZBoku !== undefined && { stezonaZBoku }), ...(strzalkaOdwrotna !== undefined && { strzalkaOdwrotna }), ...(przyrostGraniczny !== undefined && { przyrostGraniczny }),
   };
 
   let u: Uklad = zParametrami({ ...u0, elementy: [...(u0.elementy ?? []).filter((q) => q.id !== e.id), element] }, przed.parametry, po.parametry);
 
-  if (JSON.stringify(po.przekroj) !== JSON.stringify(przed.przekroj)) u = ustawKsztalt(u, new Set([id]), po.przekroj);
+  if (JSON.stringify(po.przekroj) !== JSON.stringify(przed.przekroj)) u = ustawKsztalt(u, new Set(e.prety), po.przekroj);
 
-  if (JSON.stringify([beton, wiek]) !== JSON.stringify([bezStali(przed), przed.srodowisko.wiekObciazenia])) u = ustawBeton(u, id, { rodzaj: 'beton', ...beton, wiek });
+  if (JSON.stringify([beton, wiek]) !== JSON.stringify([bezStali(przed), przed.srodowisko.wiekObciazenia])) u = ustawBeton(u, new Set(e.prety), { rodzaj: 'beton', ...beton, wiek });
 
   if (po.ciezarWlasny !== przed.ciezarWlasny) u = zCiezarem(u, po.ciezarWlasny);
 
@@ -239,16 +292,19 @@ function zBelki(u0: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
 const bezStali = ({ materialy: { stalPodluzna: _stal, stalStrzemion: _strzemiona, ...beton } }: Projekt) => beton;
 
 function zObciazeniami(u: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
+  const rygiel = ciagPreta(u, id);
+  const lezyTu = (o: ObciazenieUkladu): o is NaPretach => 'prety' in o && o.prety.some((q) => rygiel.includes(q));
   const bylo = new Map(przed.obciazenia.map((o) => [o.id, o]));
   const jest = po.obciazenia.filter((o) => !jestZRamy(o));
   const zostaly = new Set(jest.filter((o) => JSON.stringify(o) === JSON.stringify(bylo.get(o.id))).map((o) => o.id));
 
   if (zostaly.size === jest.length && jest.length === przed.obciazenia.filter((o) => !jestZRamy(o)).length) return u;
-
   // Zmienione albo usunięte obciążenie znika z tego pręta, a na pozostałych prętach swojego ciągu zostaje.
+  const zmieniane = u.obciazenia.filter((o) => lezyTu(o) && !zostaly.has(o.id));
+
   let nowy: Uklad = {
-    ...u, obciazenia: u.obciazenia.flatMap((o): ObciazenieUkladu[] => (!('prety' in o) || !o.prety.includes(id) || zostaly.has(o.id) ? [o]
-      : czesciObciazenia(u, o).filter((c) => c.prety[0] !== id).map((c, i) => ({ ...c, id: `${o.id}/${i + 1}` })))),
+    ...jakoWlasne(u, new Set(zmieniane.map((o) => o.przypadek))), obciazenia: u.obciazenia.flatMap((o): ObciazenieUkladu[] => (!lezyTu(o) || zostaly.has(o.id) ? [o]
+      : czesciObciazenia(u, o).filter((c) => !rygiel.includes(c.prety[0]!)).map((c, i) => ({ ...c, id: `${o.id}/${i + 1}` })))),
   };
 
   const pochyly = Math.abs(osiePreta(...konce(u, pret(u, id))).osie[0]! - 1) > 1e-9;
@@ -262,7 +318,7 @@ function zObciazeniami(u: Uklad, id: string, przed: Projekt, po: Projekt): Uklad
 
     if ('obustronne' in reszta) delete reszta.obustronne;
     const zKierunkiem = o.rodzaj === 'sila' || o.rodzaj === 'liniowe' || o.rodzaj === 'moment';
-    nowy = { ...s.u, obciazenia: [...s.u.obciazenia, { ...reszta, ...(nazwa !== NAZWY[o.rodzaj] && { nazwa }), przypadek: s.id, prety: [id], ...(zKierunkiem && pochyly && { wzgledem: 'preta' }) } as ObciazenieUkladu] };
+    nowy = { ...s.u, obciazenia: [...s.u.obciazenia, { ...reszta, ...(nazwa !== NAZWY[o.rodzaj] && { nazwa }), przypadek: s.id, prety: [...rygiel], ...(zKierunkiem && pochyly && { wzgledem: 'preta' }) } as ObciazenieUkladu] };
   }
 
   return uporzadkuj(nowy);
@@ -331,7 +387,7 @@ export function otwartyPret(u0: Uklad, id: string): PretRamy {
   // Próba zgina belkę tylko w pionie, więc bada pręt bez siły podłużnej z ramy, także tej z kombinacji.
   const proby = new WeakMap<Projekt, Projekt>();
   const doZbadania = new WeakSet<Projekt>();
-  const nazwa = nazwaPreta(u0, pret(u0, id));
+  const nazwa = nazwaRygla(u0, pret(u0, id));
 
   const doUkladu = (belka: Projekt): Uklad => {
     let u = uklady.get(belka);
@@ -341,9 +397,9 @@ export function otwartyPret(u0: Uklad, id: string): PretRamy {
     return u;
   };
 
-  const p = pret(u0, id);
-  const slupy = new Map([p.od, p.do].map((w) => [w, slupyWezla(u0, w, p)]));
-  const zespolony = [p.od, p.do].every((w) => wezel(u0, w).podpora === undefined);
+  const { od, do: dokad } = rygielPreta(u0, id);
+  const slupy = new Map([od, dokad].map((w) => [w, slupyWezla(u0, w)]));
+  const zespolony = [od, dokad].every((w) => wezel(u0, w).podpora === undefined);
   const zUkladu = (u: Uklad): Projekt => (u === u0 ? poczatek : belkaZPreta(u, id));
 
   return {

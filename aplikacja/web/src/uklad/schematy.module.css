@@ -1,5 +1,6 @@
 .schematy {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--o-2);
   margin: 0 var(--o-2);
 }
@@ -44,7 +45,7 @@
 }
 .symbol {
   flex-shrink: 0;
-  width: 3.75rem;
+  width: 4.25rem;
   font-family: var(--kroj-waski);
 }
 .wiersz[data-dziala='tak'] :is(.symbol, .mnoznik) {
@@ -69,6 +70,34 @@
   color: var(--tekst-2);
   font-size: var(--t-1);
   font-weight: 400;
+}
+
+.wlasny {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.strzalka {
+  flex-shrink: 0;
+  width: var(--znak);
+  color: var(--tekst-2);
+  transition: transform var(--czas-lista) var(--ease-out);
+}
+.wiersz[aria-expanded='true'] .strzalka {
+  transform: rotate(90deg);
+}
+.wiersz[aria-expanded] .nazwa {
+  color: var(--tekst-2);
+  font-weight: 400;
+}
+.uwaga {
+  display: flex;
+  gap: var(--o-2);
+  margin: 0 calc(var(--brzeg) - var(--o-2));
+}
+.uwaga svg {
+  flex-shrink: 0;
+  height: 1lh;
 }
 
 @media (hover: hover) and (pointer: fine) {

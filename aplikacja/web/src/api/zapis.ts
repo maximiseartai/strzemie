@@ -74,7 +74,7 @@ export const jestZapisany = ({ tresc, zapisana }: Pick<Dokument, 'tresc' | 'zapi
 
 /** Otwarta belka od razu jest na ekranie, także gdy ktoś otworzył ją ze strony z menu. Pozostałe dokumenty zaczynają od rysunku, bo nie wszystkie widoki belki ich dotyczą. */
 function naEkranie(t: Tresc) {
-  const rysunek = !jestBelka(t) || useWidok.getState().widok === 'rzut';
+  const rysunek = !jestBelka(t) || ['rzut', 'klimat'].includes(useWidok.getState().widok);
   return { strona: 'belka', zaznaczenie: null, x: null, xPrzypiety: null, ...(rysunek ? { widok: '3d', panel: null, otwarte: null } as const : {}) } as const;
 }
 

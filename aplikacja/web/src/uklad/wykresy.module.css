@@ -51,8 +51,10 @@
 /* Obok paska zostaje wąska kolumna, więc wykresy stoją jeden pod drugim i każdy ma całą jej szerokość. */
 @media (max-width: 68.74em) {
   .wykresy {
+    grid-auto-rows: 20rem;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2fr);
+    grid-template-rows: 26rem;
+    overflow: auto;
   }
   .wykresy > :first-child {
     grid-row: auto;

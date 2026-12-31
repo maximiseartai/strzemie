@@ -1,4 +1,5 @@
 /** Skąd patrzy kamera na konstrukcję i kiedy podjeżdża. W trakcie rysowania obraz stoi, a rusza się dopiero wtedy, gdy coś przestało się mieścić. */
+import { ciagPreta } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { jedz, KIERUNKI_KAMERY, useKamera } from './kamera.ts';
@@ -66,5 +67,6 @@ export function podjedzDoPreta(id: string, potem: () => void): void {
   if (!uklad || !p) return potem();
   const k = useKamera.getState();
   przyPrecie = true;
-  jedz(kadruj({ ...uklad, wezly: uklad.wezly.filter((w) => w.id === p.od || w.id === p.do), prety: [p], obciazenia: [], laczniki: [] }, wolne, k, telefon), false, potem);
+  const prety = ciagPreta(uklad, id).map((q) => uklad.prety.find((r) => r.id === q)!);
+  jedz(kadruj({ ...uklad, wezly: uklad.wezly.filter((w) => prety.some((q) => q.od === w.id || q.do === w.id)), prety, obciazenia: [], laczniki: [] }, wolne, k, telefon), false, potem);
 }

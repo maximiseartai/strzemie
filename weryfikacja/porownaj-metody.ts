@@ -7,7 +7,7 @@
  * Kod wyjścia: 0 = wszystko w tolerancji, 1 = przekroczenie albo wielkość bez porównania.
  */
 import { readFileSync } from 'node:fs';
-import { zUklad, type Uklad } from '@strzemie/uklady';
+import { wczytajUklad } from '@strzemie/dokumenty';
 import {
   drgania, mechanizmy, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, odpowiedz, PRZYCZYNY, przygotujNosnosc, rownaniaPrzemieszczen, silyKoncowe, silyMacierzowe, stalaNosnosc, wszystkiePrzemieszczenia, zredukowany,
   type Masa, type Przyczyna,
@@ -47,7 +47,7 @@ function porownajKonce(nazwy: [Wielkosc, Wielkosc], z: Przemieszczen, p: Przyczy
 }
 
 for (const z of tylko(dane.klasyczna)) {
-  const w = metodaPrzemieszczen(zUklad.parse(z.uklad));
+  const w = metodaPrzemieszczen(wczytajUklad(z.uklad));
   if (!w.ok) { dodaj('klasycznie: obroty i przesuwy z', z.id, w.powod, NaN, 0, 1); continue; }
   const m = w.metoda;
   const numer = m.niewiadome.map((q) => z.wspolrzedne.findIndex(([wezel, ruch]) => wezel === q.wezel && ruch === (q.co === 'obrot' ? 'fi' : q.ruch)));
@@ -65,7 +65,7 @@ for (const z of tylko(dane.klasyczna)) {
 }
 
 for (const z of tylko(dane.macierzowa)) {
-  const w = metodaMacierzowa(zUklad.parse(z.uklad));
+  const w = metodaMacierzowa(wczytajUklad(z.uklad));
   if (!w.ok) { dodaj('macierzowo: przemieszczenia q', z.id, w.powod, NaN, 0, 1); continue; }
   const m = w.metoda;
   for (const p of PRZYCZYNY) {
@@ -82,14 +82,14 @@ for (const z of tylko(dane.macierzowa)) {
 }
 
 for (const z of tylko(dane.graniczna)) {
-  const g = przygotujNosnosc(zUklad.parse(z.uklad), z.nosnosci.map(([dol, gora]) => stalaNosnosc(dol, gora)));
+  const g = przygotujNosnosc(wczytajUklad(z.uklad), z.nosnosci.map(([dol, gora]) => stalaNosnosc(dol, gora)));
   if (!g.ok) { dodaj('nośność: statyka', z.id, g.powod, NaN, z.mnoznik, 1); continue; }
   dodaj('nośność: statyka', z.id, '', nosnoscStatyczna(g.zadanie)?.mnoznik ?? NaN, z.mnoznik, z.mnoznik);
   dodaj('nośność: najmniejszy mechanizm', z.id, '', mechanizmy(g.zadanie, 40)[0]?.mnoznik ?? NaN, z.mnoznik, z.mnoznik);
 }
 
 for (const z of tylko(dane.drgania)) {
-  const w = drgania(zUklad.parse(z.uklad) as Uklad, z.masy);
+  const w = drgania(wczytajUklad(z.uklad), z.masy);
   if (!w.ok) { dodaj('drgania: częstości', z.id, w.powod, NaN, 0, 1); continue; }
   const d = w.drgania;
   z.omega.forEach((o, i) => dodaj('drgania: częstości', z.id, `ω${i + 1} z ${z.omega.length}`, d.postacie[i]?.omega ?? NaN, o, o));

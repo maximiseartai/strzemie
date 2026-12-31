@@ -1,10 +1,14 @@
 export * from './schemat.ts';
 
+export * from './klimat.ts';
+
 export { WERSJA_UKLADU, wczytajDokument, type Dokument } from './wersje.ts';
 
 export { kierunekSily, osMomentu, osiePodpory, osiePreta, wiersz, type Osie, type Wektor } from './osie.ts';
 
 export type { CechyPreta } from './cechy.ts';
+
+export { ciagPreta, ciagiPretow } from './ciagi.ts';
 
 export { zbudujModel, type Model, type PretModelu } from './model.ts';
 
@@ -47,7 +51,7 @@ export { dobierzZbrojenieSlupa, krokiSlupaUkladu, policzSlupUkladu, zestawZKombi
 export { ID_SLUPA, slupNaPodporach, slupZSilami, type KoniecSlupa, type SilyNaGlowicy, type SilyWpisane } from './gotowy-slup.ts';
 
 export {
-  silyNaStope, wezlyStop, zestawienieRygli, zestawienieSlupow, zestawienieStop, type KomorkaZestawienia, type SkrajnaSlupa, type SkrajnaStopy, type ZestawienieRygla, type ZestawienieSlupa, type ZestawienieStopy,
+  silyNaStope, wezlyStop, zestawienieRygli, zestawienieSlupow, zestawienieStop, type KomorkaRygla, type KomorkaZestawienia, type SkrajnaSlupa, type SkrajnaStopy, type ZestawienieRygla, type ZestawienieSlupa, type ZestawienieStopy,
 } from './zestawienia.ts';
 
 export { ID_STOPY, nowaStopa, policzStopeUkladu, silyZRamy, slupStopy, zmienSlupStopy, type StopaUkladu, type StopaZSilami } from './stopa.ts';

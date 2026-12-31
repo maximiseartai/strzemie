@@ -35,7 +35,7 @@ type Obc = ObciazenieUkladu extends infer T ? (T extends { przypadek: string } ?
 /** EI, kNm², i krotności typów. Kratownica ma zamiast tego EA, kN. Wysokość przekroju, mm, jest potrzebna tylko do temperatury. */
 function zadanie(nazwa: string, EI: number, typy: readonly number[], wezly: Wezel[], prety: Pret[], obciazenia: Obc[], EA?: number): Uklad {
   return zUklad.parse({
-    rodzaj: 'uklad', wersja: 1, nazwa, ruchy: [...OGRANICZENIA.plaski], wezly, prety, materialy: [], przypadki: [{ id: 'P', nazwa: 'Siły', dzialanie: 'G' }],
+    rodzaj: 'uklad', wersja: 2, nazwa, ruchy: [...OGRANICZENIA.plaski], wezly, prety, materialy: [], przypadki: [{ id: 'P', nazwa: 'Siły', dzialanie: 'G' }],
     przekroje: typy.map((k, i) => ({ id: String(i + 1), rodzaj: 'sztywnosc', h: 240, ...(EA ? { EA: k * EA } : { EI: k * EI }) })),
     obciazenia: obciazenia.map((o, i) => ({ ...o, id: `o${i + 1}`, przypadek: 'P' })), ...(!EA && { zapis: { EI } }),
   });

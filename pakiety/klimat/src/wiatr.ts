@@ -40,6 +40,16 @@ function pozaZakresem({ h, attyka, spadek, rozpietosc }: Bryla, dach: DaneHali['
   return null;
 }
 
+function wysokoscOdniesienia({ h, attyka, spadek }: Bryla, okap: number): number {
+  return spadek < PLASKI_DO ? h + attyka : Math.max(h, okap + attyka);
+}
+
+export function cisnienieZNormy(dane: DaneHali): number {
+  const { wlasneQp: _, ...wiatr } = dane.wiatr;
+
+  return cisnienieSzczytowe(wiatr, dane.wysokoscNpm, wysokoscOdniesienia(bryla(dane), dane.hala.okap));
+}
+
 export function policzWiatr(dane: DaneHali): Czesc {
   const { wiatr, hala, wysokoscNpm: A } = dane;
   const b = bryla(dane);
@@ -51,7 +61,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
   const uwagi: string[] = [];
 
   const cisnienie: Krok[] = [];
-  const ze = plaski ? h + attyka : Math.max(h, hala.okap + attyka);
+  const ze = wysokoscOdniesienia(b, hala.okap);
   cisnienie.push({
     symbol: 'z_e', nazwa: 'Wysokość odniesienia', wynik: ze, jednostka: 'm', punkt: `${NORMA}, 7.2.2(1), ${plaski ? '7.2.3(3)' : '7.2.5(2)'}`,
     opis: `Najwyższy punkt hali${attyka > 0 && ze > h ? ' razem z attyką' : ''}. Jedno ciśnienie dla ścian i dachu.`,
@@ -165,15 +175,15 @@ export function policzWiatr(dane: DaneHali): Czesc {
     for (const p of przod) for (const t of tyl) zLewej.push({ nazwa: `${p.nazwa}, ${t.nazwa}`, pola: polaDwuspadowego(d, L, eP, { ...p.c, ...t.c }) });
   }
 
-  for (const { nazwa, pola } of zLewej) uklady.push({ nazwa: `z lewej, ${nazwa}`, scianaLewa: D, scianaPrawa: E, dach: zbierz(pola, pasmo) });
+  for (const { nazwa, pola } of zLewej) uklady.push({ nazwa: `Z lewej, ${nazwa}`, scianaLewa: D, scianaPrawa: E, dach: zbierz(pola, pasmo) });
 
-  for (const { nazwa, pola } of zLewej) uklady.push({ nazwa: `z prawej, ${nazwa}`, scianaLewa: E, scianaPrawa: D, dach: zbierz(odbijX(pola, d), pasmo) });
+  for (const { nazwa, pola } of zLewej) uklady.push({ nazwa: `Z prawej, ${nazwa}`, scianaLewa: E, scianaPrawa: D, dach: zbierz(odbijX(pola, d), pasmo) });
 
   // Wiatr wzdłuż hali, od bliższego i od dalszego szczytu.
   const [eW, krokEW] = krokE(d, 'Wiatr wieje na szczyt, więc b to rozpiętość hali.');
   const wzdluz: Krok[] = [krokEW];
   const boki = polaBoku(L, eW);
-  const odSzczytow = [{ nazwa: 'wzdłuż hali', odbij: (p: readonly Pole[]) => [...p] }, { nazwa: 'wzdłuż od dalszego szczytu', odbij: (p: readonly Pole[]) => odbijY(p, L) }];
+  const odSzczytow = [{ nazwa: 'Wzdłuż hali', odbij: (p: readonly Pole[]) => [...p] }, { nazwa: 'Wzdłuż od dalszego szczytu', odbij: (p: readonly Pole[]) => odbijY(p, L) }];
 
   for (const { odbij } of odSzczytow) for (const { nazwa, c } of zbierz(odbij(boki), pasmo)[0]!.skladniki) cpe(wzdluz, nazwa, 0, [[0, c]], 'tabl. 7.1', '', 'Ściana równoległa do wiatru, ssana.', true);
   const uzyteWzdluz = (n: string) => odSzczytow.some(({ odbij }) => trafione(odbij(polaWzdluz(d, L, eW, ZERA)))(n));
@@ -240,7 +250,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
       if (widziane.has(klucz)) continue;
       widziane.add(klucz);
       const id = `WIATR${schematy.length + 1}`;
-      schematy.push({ id, nazwa: `${id}: ${u.nazwa}, c_pi = ${plZnak(cpi)}`, grupa: 'wiatr', dzialanie: 'wiatr', pasma, kroki });
+      schematy.push({ id, nazwa: `${u.nazwa}, c_pi = ${plZnak(cpi)}`, grupa: 'wiatr', dzialanie: 'wiatr', pasma, kroki });
     }
   }
 

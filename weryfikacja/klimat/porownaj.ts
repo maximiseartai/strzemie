@@ -49,11 +49,11 @@ function wypadkowe(schematy: Schemat[], dane: DaneHali): Map<string, [number, nu
 function porownaj(h: Hala, czesc: Czesc, odniesienie: Odniesienie[], wielkosc: 'wiatr, wypadkowa' | 'śnieg, wypadkowa'): void {
   if (!czesc.ok) { niezgodne.push(`${h.id}: pakiet nie liczy, bo ${czesc.powod}`); return; }
   const sily = wypadkowe(czesc.schematy, h.dane);
-  const bezNumeru = (s: Schemat) => s.nazwa.slice(s.nazwa.indexOf(': ') + 2);
+  const malaLitera = ({ nazwa }: Schemat) => nazwa.charAt(0).toLowerCase() + nazwa.slice(1);
   const uzyte = new Set<string>();
   for (const o of odniesienie) {
     // Gdy rama ma tak samo od obu szczytów, pakiet podaje ten schemat raz.
-    const s = czesc.schematy.find((q) => bezNumeru(q) === o.nazwa) ?? czesc.schematy.find((q) => bezNumeru(q) === o.nazwa.replace('wzdłuż od dalszego szczytu', 'wzdłuż hali'));
+    const s = czesc.schematy.find((q) => malaLitera(q) === o.nazwa) ?? czesc.schematy.find((q) => malaLitera(q) === o.nazwa.replace('wzdłuż od dalszego szczytu', 'wzdłuż hali'));
     if (!s) { niezgodne.push(`${h.id}: pakiet nie ma „${o.nazwa}”`); continue; }
     uzyte.add(s.id);
     const [H, V, M] = sily.get(s.nazwa)!;

@@ -3,8 +3,11 @@
  * Schemat to przypadek dokumentu, a relacja między schematami to jego `grupa`.
  */
 import { TABELA_ODDZIALYWAN, type IdOddzialywania } from '@strzemie/silnik';
-import type { KombinacjaRamy, ObciazenieUkladu, PrzypadekUkladu, SkladnikKombinacji, Uklad } from '@strzemie/uklady';
-import { nowyId, uporzadkuj } from './model.ts';
+import { klimatRamy, zKlimatem } from '@strzemie/klimat';
+import {
+  JEDEN_NARAZ, jestKlimatyczne, jestZKlimatu, relacjaPrzypadku, zRelacja, type KombinacjaRamy, type ObciazenieUkladu, type PrzypadekUkladu, type Relacja, type SkladnikKombinacji, type Uklad,
+} from '@strzemie/uklady';
+import { jakoWlasne, nazwaRygla, nowyId, pret, uporzadkuj } from './model.ts';
 import { bezZer } from './rozmieszczenie.ts';
 
 type Grupa = (typeof TABELA_ODDZIALYWAN)[IdOddzialywania]['grupa'];
@@ -40,29 +43,28 @@ export const jestPusty = ({ obciazenia }: Uklad, p: PrzypadekUkladu): boolean =>
 
 // ---------------------------------------------------------------- relacje
 
-/** Śnieg i wiatr mają kilka układów, z których działa jeden. Użytkowe na dwóch ryglach mogą działać razem albo osobno. */
-const domyslnieJeden = (d: IdOddzialywania): boolean => ['snieg', 'wiatr'].includes(grupaPochodzenia(d));
+const rodzina = (d: IdOddzialywania) => (p: PrzypadekUkladu): boolean => jestKlimatyczne(d) && grupaPochodzenia(p.dzialanie) === grupaPochodzenia(d);
+
+const wspolneZ = (d: IdOddzialywania) => (p: PrzypadekUkladu): boolean => p.dzialanie === d || rodzina(d)(p);
+
+const JEDEN = (d: IdOddzialywania): Relacja => (jestKlimatyczne(d) ? JEDEN_NARAZ[d] : { grupa: d });
 
 /** Nowy schemat wchodzi w taką relację, jaką ma już jego pochodzenie. */
-function zRelacja({ przypadki }: Pick<Uklad, 'przypadki'>, p: PrzypadekUkladu): PrzypadekUkladu {
-  const { grupa: _, ...bez } = p;
+function wRelacjiBraci({ przypadki }: Pick<Uklad, 'przypadki'>, p: Parameters<typeof zRelacja>[0], dzialanie: IdOddzialywania): PrzypadekUkladu {
+  const brat = przypadki.find((q) => wspolneZ(dzialanie)(q) && q.id !== p.id);
 
-  if (p.dzialanie === 'G') return bez;
-  const brat = przypadki.find((q) => q.dzialanie === p.dzialanie && q.id !== p.id);
-  const jeden = brat ? brat.grupa !== undefined : domyslnieJeden(p.dzialanie);
-
-  return jeden ? { ...bez, grupa: brat?.grupa ?? p.dzialanie } : bez;
+  return zRelacja(p, dzialanie, brat ? relacjaPrzypadku(brat) : jestKlimatyczne(dzialanie) ? JEDEN_NARAZ[dzialanie] : { dowolnie: true });
 }
 
-export interface Relacja {
+export interface RelacjaPochodzenia {
   dzialanie: IdOddzialywania;
   symbole: string[];
   jedenNaraz: boolean;
 }
 
 /** Po jednej na pochodzenie, tak jak w tabeli relacji na zajęciach. */
-export function relacje(u: Pick<Uklad, 'przypadki'>): Relacja[] {
-  const wynik = new Map<IdOddzialywania, Relacja>();
+export function relacje(u: Pick<Uklad, 'przypadki'>): RelacjaPochodzenia[] {
+  const wynik = new Map<IdOddzialywania, RelacjaPochodzenia>();
 
   for (const { p, symbol } of schematy(u)) {
     const r = wynik.get(p.dzialanie);
@@ -75,12 +77,7 @@ export function relacje(u: Pick<Uklad, 'przypadki'>): Relacja[] {
 }
 
 export const ustawRelacje = (u: Uklad, dzialanie: IdOddzialywania, jedenNaraz: boolean): Uklad => ({
-  ...u, przypadki: u.przypadki.map((p) => {
-    if (p.dzialanie !== dzialanie) return p;
-    const { grupa: _, ...bez } = p;
-
-    return jedenNaraz ? { ...bez, grupa: dzialanie } : bez;
-  }),
+  ...u, przypadki: u.przypadki.map((p) => (wspolneZ(dzialanie)(p) ? zRelacja(p, p.dzialanie, jedenNaraz ? JEDEN(p.dzialanie) : { dowolnie: true }) : p)),
 });
 
 // ---------------------------------------------------------------- zmiany
@@ -89,30 +86,65 @@ export const ustawRelacje = (u: Uklad, dzialanie: IdOddzialywania, jedenNaraz: b
 export function zObwiednia(u: Uklad): Uklad {
   if (u.obwiednia) return u;
 
-  return { ...u, obwiednia: { przechyl: 'norma' }, przypadki: u.przypadki.map((p) => (p.grupa === undefined && domyslnieJeden(p.dzialanie) ? { ...p, grupa: p.dzialanie } : p)) };
+  return { ...u, obwiednia: { przechyl: 'norma' }, przypadki: u.przypadki.map((p) => (jestKlimatyczne(p.dzialanie) && p.grupa === undefined ? zRelacja(p, p.dzialanie, JEDEN_NARAZ[p.dzialanie]) : p)) };
 }
 
 export function dodajSchemat(u0: Uklad, dzialanie: IdOddzialywania): { u: Uklad; id: string } {
   const u = zObwiednia(u0);
-  const id = nowyId(u.przypadki, `${dzialanie}-`);
+  const wspolne = u.przypadki.find(rodzina(dzialanie))?.dzialanie ?? dzialanie;
+  const id = nowyId(u.przypadki, `${wspolne}-`);
 
-  return { u: { ...u, przypadki: [...u.przypadki, zRelacja(u, { id, nazwa: '', dzialanie })] }, id };
+  return { u: { ...u, przypadki: [...u.przypadki, wRelacjiBraci(u, { id, nazwa: '' }, wspolne)] }, id };
 }
 
 /** Drugi układ śniegu różni się od pierwszego kilkoma liczbami, więc szybciej go poprawić niż narysować od nowa. */
 export function powielSchemat(u0: Uklad, idWzoru: string): { u: Uklad; id: string } {
   const wzor = u0.przypadki.find((p) => p.id === idWzoru)!;
   const { u, id } = dodajSchemat(u0, wzor.dzialanie);
-  const obciazenia = u.obciazenia.filter((o) => o.przypadek === idWzoru).reduce<ObciazenieUkladu[]>((lista, o) => [...lista, { ...o, id: nowyId([...u.obciazenia, ...lista], o.id.replace(/\d+$/, '') || 'q'), przypadek: id }], []);
+  const obciazenia = u.obciazenia.filter((o) => o.przypadek === idWzoru).map((o, i): ObciazenieUkladu => ({ ...o, id: `${id}-${i + 1}`, przypadek: id }));
 
   return { u: { ...u, przypadki: u.przypadki.map((p) => (p.id === id ? { ...p, nazwa: wzor.nazwa } : p)), obciazenia: [...u.obciazenia, ...obciazenia] }, id };
 }
 
-export const usunSchemat = (u: Uklad, id: string): Uklad => uporzadkuj({ ...u, przypadki: u.przypadki.filter((p) => p.id !== id), obciazenia: u.obciazenia.filter((o) => o.przypadek !== id) });
+export function usunSchemat(u: Uklad, id: string): Uklad {
+  const pominiete = u.klimat && u.przypadki.some((p) => p.id === id && jestZKlimatu(p)) ? { klimat: { ...u.klimat, pominiete: [...(u.klimat.pominiete ?? []), id] } } : {};
+
+  return uporzadkuj({ ...u, ...pominiete, przypadki: u.przypadki.filter((p) => p.id !== id), obciazenia: u.obciazenia.filter((o) => o.przypadek !== id) });
+}
 
 export const nazwijSchemat = (u: Uklad, id: string, nazwa: string): Uklad => ({ ...u, przypadki: u.przypadki.map((p) => (p.id === id ? { ...p, nazwa } : p)) });
 
-export const zmienPochodzenie = (u: Uklad, id: string, dzialanie: IdOddzialywania): Uklad => ({ ...u, przypadki: u.przypadki.map((p) => (p.id === id ? zRelacja(u, { ...p, dzialanie }) : p)) });
+export function zmienPochodzenie(u0: Uklad, id: string, dzialanie: IdOddzialywania): Uklad {
+  const u = jakoWlasne(u0, new Set([id]));
+  const przypadki = u.przypadki.map((p) => (p.id === id ? wRelacjiBraci(u, p, dzialanie) : rodzina(dzialanie)(p) ? zRelacja(p, dzialanie, relacjaPrzypadku(p)) : p));
+
+  return { ...u, przypadki };
+}
+
+const policzoneId = (u: Uklad): ReadonlySet<string> => {
+  const k = u.klimat && klimatRamy(u, u.klimat);
+
+  return new Set(k?.ok ? k.przypadki.map((p) => p.id) : []);
+};
+
+export const jestPoprawiony = (u: Uklad, p: PrzypadekUkladu): boolean => u.klimat !== undefined && !jestZKlimatu(p) && jestKlimatyczne(p.dzialanie) && policzoneId(u).has(p.id);
+
+export const wrocDoPoliczonego = (u: Uklad, id: string): Uklad => zKlimatem({ ...u, przypadki: u.przypadki.map((p) => (p.id === id ? zRelacja({ ...p, zKlimatu: true }, p.dzialanie, relacjaPrzypadku(p)) : p)) });
+
+export function powodNieaktualnegoKlimatu(u: Uklad): string | null {
+  if (!u.klimat || !u.przypadki.some((p) => jestZKlimatu(p))) return null;
+  const k = klimatRamy(u, u.klimat);
+
+  if (!k.ok) return k.powod;
+
+  for (const co of ['snieg', 'wiatr'] as const) {
+    const czesc = k[co];
+
+    if (!czesc.ok && u.przypadki.some((p) => jestZKlimatu(p) && grupaPochodzenia(p.dzialanie) === co)) return czesc.powod;
+  }
+
+  return null;
+}
 
 // ---------------------------------------------------------------- kombinacja słowami
 
@@ -125,9 +157,11 @@ export const mnoznikSlownie = (v: number): string => bezZer(Math.abs(v), 4);
 /** Tyle nazw prętów da się jeszcze przeczytać w jednym wierszu. */
 const PRETOW_W_NAWIASIE = 3;
 
-const gdzieDziala = ({ prety, mnoznik }: SkladnikKombinacji): string => [
-  ...(prety === null ? [] : [prety.length <= PRETOW_W_NAWIASIE ? prety.join(', ') : `na ${prety.length} prętach`]), ...(mnoznik < 0 ? ['w drugą stronę'] : []),
-].join(', ');
+const gdzieDziala = (u: Uklad, { prety, mnoznik }: SkladnikKombinacji): string => {
+  const nazwy = prety && [...new Set(prety.map((id) => nazwaRygla(u, pret(u, id)).replace(/^\S+ /, '')))];
+
+  return [...(nazwy === null ? [] : [nazwy.length <= PRETOW_W_NAWIASIE ? nazwy.join(', ') : `na ${nazwy.length} prętach`]), ...(mnoznik < 0 ? ['w drugą stronę'] : [])].join(', ');
+};
 
 /** Schematy, w których coś jest. Pusty niczego do kombinacji nie wnosi. */
 export const czynne = (u: Uklad, sklad: readonly SkladnikKombinacji[]): SkladnikKombinacji[] => {
@@ -144,10 +178,12 @@ export function opisKombinacji(u: Uklad, sklad: readonly SkladnikKombinacji[], s
     const s = wgPrzypadku.get(p.id);
 
     if (!s) return [];
-    const gdzie = gdzieDziala(s);
+    const gdzie = gdzieDziala(u, s);
 
     return [`${mnoznikSlownie(s.mnoznik)}·${symbol}${gdzie ? ` (${gdzie})` : ''}`];
   });
 
-  return [wyrazy.join(' + ') || 'bez obciążeń', STRONA[strona]].filter(Boolean).join(', ');
+  const wyjatkowa = schematy(u).some(({ p }) => p.dzialanie === 'wyjatkowe' && wgPrzypadku.has(p.id)) ? 'kombinacja wyjątkowa' : '';
+
+  return [wyrazy.join(' + ') || 'bez obciążeń', wyjatkowa, STRONA[strona]].filter(Boolean).join(', ');
 }

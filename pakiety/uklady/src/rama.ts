@@ -8,9 +8,10 @@
 import {
   najgorszyUkladStanu, nowyProjekt, PARAMETRY_PL, zbudujModel as zbudujModelBelki, type Model as ModelBelki, type Parametry, type Przypadek, type StanKombinacji, type Uwaga,
 } from '@strzemie/silnik';
+import { ciagPreta } from './ciagi.ts';
 import { przechylRamy, stanyPrzechylu, type Przechyl } from './imperfekcje.ts';
 import { policzUklad } from './policz.ts';
-import type { ObciazenieUkladu, PrzypadekUkladu, Uklad, Wezel } from './schemat.ts';
+import { zRelacja, type ObciazenieUkladu, type PrzypadekUkladu, type Uklad, type Wezel } from './schemat.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { zlozStany, type Policzony } from './wyniki.ts';
 
@@ -32,8 +33,9 @@ interface WersjaRamy {
 
 export interface OpisPrzypadku {
   zrodlo: PrzypadekUkladu;
-  /** Numer pręta, na którym leży ta część. null = cały przypadek naraz. */
+  /** Numer pierwszego pręta rygla, na którym leży ta część. null = cały przypadek naraz. */
   przeslo: number | null;
+  prety: readonly string[] | null;
   zwrot: 1 | -1 | null;
 }
 
@@ -177,12 +179,12 @@ export interface SkladnikKombinacji {
 }
 
 /** Układ rozpisany na przypadki dokumentu, na przykład 1,35·STA1 + 1,5·EKSP1. Część schematu, która w tym miejscu odciąża, nie działa. */
-export function skladKombinacji({ opis, rama: { model } }: Pick<RamaWKombinacjach, 'opis' | 'rama'>, { mnozniki }: Pick<KombinacjaRamy, 'mnozniki'>): SkladnikKombinacji[] {
+export function skladKombinacji({ opis }: Pick<RamaWKombinacjach, 'opis'>, { mnozniki }: Pick<KombinacjaRamy, 'mnozniki'>): SkladnikKombinacji[] {
   const wynik = new Map<string, SkladnikKombinacji & { czesci: number; wszystkie: number }>();
   const ile = new Map<string, number>();
 
   for (const { zrodlo, zwrot } of opis) if (zwrot !== -1) ile.set(zrodlo.id, (ile.get(zrodlo.id) ?? 0) + 1);
-  opis.forEach(({ zrodlo, przeslo }, k) => {
+  opis.forEach(({ zrodlo, prety }, k) => {
     const mnoznik = mnozniki[k]!;
 
     if (mnoznik === 0) return;
@@ -192,7 +194,7 @@ export function skladKombinacji({ opis, rama: { model } }: Pick<RamaWKombinacjac
     if (!s) wynik.set(klucz, (s = { przypadek: zrodlo.id, nazwa: zrodlo.nazwa, mnoznik, prety: [], czesci: 0, wszystkie: ile.get(zrodlo.id)! }));
     s.czesci++;
 
-    if (przeslo !== null) s.prety!.push(model.prety[przeslo]!.dane.id);
+    if (prety !== null) s.prety!.push(...prety);
   });
 
   return [...wynik.values()].map(({ czesci, wszystkie, prety, ...s }) => ({ ...s, prety: czesci === wszystkie ? null : prety }));
@@ -207,11 +209,13 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
   const przypadki: Uklad['przypadki'] = [];
   const obciazenia: ObciazenieUkladu[] = [];
 
-  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], przeslo: number | null, lista: readonly ObciazenieUkladu[]) => {
+  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], prety: readonly string[] | null, lista: readonly ObciazenieUkladu[]) => {
+    const przeslo = prety && numer.get(prety[0]!)!;
+
     for (const zwrot of zrodlo.obustronny ? ([1, -1] as const) : [null]) {
       const id = `c${przypadki.length}`;
-      opis.push({ zrodlo, przeslo, zwrot });
-      przypadki.push({ id, nazwa: '', dzialanie: zrodlo.dzialanie, ...(zrodlo.ciezarWlasny && { ciezarWlasny: true }) });
+      opis.push({ zrodlo, przeslo, prety, zwrot });
+      przypadki.push(zRelacja({ id, nazwa: '', ...(zrodlo.ciezarWlasny && { ciezarWlasny: true }) }, zrodlo.dzialanie, { dowolnie: true }));
       obciazenia.push(...lista.map((o) => ({ ...o, id: `${id}-${o.id}`, przypadek: id })));
     }
   };
@@ -228,13 +232,13 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
     if (wezlowe.length > 0) dodaj(c, null, wezlowe);
     const zajete = [...new Set(swoje.flatMap((o) => ('prety' in o ? o.prety : [])))];
 
-    const czesci = zajete.flatMap((id) => {
-      const naPrecie = swoje.flatMap((o) => ('prety' in o ? wycinek(uklad, o, id) : []));
+    const czesci = [...new Set(zajete.map((id) => ciagPreta(uklad, id)))].flatMap((prety) => {
+      const naRyglu = prety.flatMap((id) => swoje.flatMap((o) => ('prety' in o ? wycinek(uklad, o, id).map((w) => ({ ...w, id: prety.length > 1 ? `${w.id}-${id}` : w.id })) : [])));
 
-      return naPrecie.length > 0 ? [{ id, naPrecie }] : [];
+      return naRyglu.length > 0 ? [{ prety, naRyglu }] : [];
     });
 
-    for (const { id, naPrecie } of czesci) dodaj(c, numer.get(id)!, naPrecie);
+    for (const { prety, naRyglu } of czesci) dodaj(c, prety, naRyglu);
 
     if (wezlowe.length + czesci.length === 0) dodaj(c, null, []);
   }

@@ -1,6 +1,7 @@
 /** Model i siły z Robota jako układ Strzemienia. */
 import type { IdOddzialywania, Wczytane, WierszSil, Wiez } from '@strzemie/silnik';
 import {
+  jestKlimatyczne, JEDEN_NARAZ, zRelacja,
   katyKierunku, OGRANICZENIA, osiePreta, RUCHY, wiersz as os, zUklad, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Ruch, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
 import { dlugosc, iloczyn, jednostkowy, obrotPrzekroju, razy, zZwPionie } from '../osie.ts';
@@ -96,12 +97,15 @@ export function wczytajRobot(json: unknown): Wczytane<UkladZPliku> {
       && (!!q.wartosci.I_DRV_ENTIRE_STRUCTURE || r.prety.every((p) => q.obiekty.includes(p.nr)));
 
     const [ciezar, ...drugie] = c.rekordy.filter(calyCiezar);
-    przypadki.push({ id, nazwa: (c.nazwa || `Przypadek ${c.nr}`).slice(0, 80), dzialanie: (NATURY as Record<string, IdOddzialywania>)[c.natura ?? ''] ?? 'A', ...(ciezar && { ciezarWlasny: true }) });
+    const dzialanie = (NATURY as Record<string, IdOddzialywania>)[c.natura ?? ''] ?? 'A';
+    przypadki.push(zRelacja({ id, nazwa: (c.nazwa || `Przypadek ${c.nr}`).slice(0, 80), ...(ciezar && { ciezarWlasny: true }) }, dzialanie, jestKlimatyczne(dzialanie) ? JEDEN_NARAZ[dzialanie] : { dowolnie: true }));
     const zwykle = c.rekordy.filter((q) => q !== ciezar);
 
     if (drugie.length > 0) uwagi.dodaj('ostrzezenie', 'Ciężar własny jest w tym przypadku więcej niż raz. Liczymy każdy, tak jak Robot.', c.nazwa);
     zwykle.forEach((q, i) => obciazenia.push(...obciazenieRobota(q, naPretach, uwagi).map((o, k) => ({ ...o, id: `${id}-${i + 1}${k > 0 ? `-${k + 1}` : ''}`, przypadek: id }) as ObciazenieUkladu)));
   }
+
+  if (new Set(przypadki.flatMap((p) => p.grupa ?? [])).size < przypadki.filter((p) => p.grupa !== undefined).length) uwagi.dodaj('informacja', 'Z układów śniegu i z układów wiatru działa u nas jeden naraz.');
 
   if (przypadki.length === 0) przypadki.push({ id: '1', nazwa: 'Bez obciążeń', dzialanie: 'G' });
 
@@ -112,7 +116,7 @@ export function wczytajRobot(json: unknown): Wczytane<UkladZPliku> {
   const wPretach = new Set(prety.flatMap((p) => [p.od, p.do]));
 
   const wynik = zUklad.safeParse({
-    rodzaj: 'uklad', wersja: 1, nazwa: (r.nazwa || 'Model z Robota').slice(0, 120), ...(r.plaska && { ruchy: [...OGRANICZENIA.plaski] }), wezly: [...wezly.values()].filter((w) => wPretach.has(w.id)), materialy, przekroje, prety,
+    rodzaj: 'uklad', wersja: 2, nazwa: (r.nazwa || 'Model z Robota').slice(0, 120), ...(r.plaska && { ruchy: [...OGRANICZENIA.plaski] }), wezly: [...wezly.values()].filter((w) => wPretach.has(w.id)), materialy, przekroje, prety,
     przypadki, obciazenia, ...(kombinacje.length > 0 && { kombinacje }),
   } satisfies Uklad);
 

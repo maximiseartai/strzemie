@@ -360,7 +360,7 @@ function przyloz(gdzie: Px, dotyk: boolean, kierunek: IdKierunku | null): void {
   if (w === null && !p) return zaznacz(null);
   if (narzedzie === 'rozlozone') {
     const kier = kierunek ?? rozlozone.kierunek;
-    const jest = swoje.find((o) => o.rodzaj === 'liniowe' && o.prety.includes(p!.id) && ktoryKierunek(o) === kier);
+    const jest = swoje.find((o) => o.rodzaj === 'liniowe' && o.prety.includes(p!.id) && ktoryKierunek(u, o) === kier);
     if (jest) return zaznacz({ co: 'obciazenie', ids: [jest.id] });
     ustaw({ rozlozone: { ...rozlozone, kierunek: kier } });
     return poloz(dodajRozlozone(u, p!.id, rozlozone.q, kier, schemat));
@@ -371,7 +371,7 @@ function przyloz(gdzie: Px, dotyk: boolean, kierunek: IdKierunku | null): void {
   const miejsce: Miejsce = w !== null ? { wezel: w } : naPrecie!.t * L < 1e-3 ? { wezel: q!.od } : (1 - naPrecie!.t) * L < 1e-3 ? { wezel: q!.do } : { pret: p!.id, t: naPrecie!.t };
   if (narzedzie === 'moment') return poloz(dodajMoment(u, miejsce, moment, schemat));
   const kier = kierunek ?? sila.kierunek;
-  const jest = swoje.find((o) => ((o.rodzaj === 'silaWezla' && 'wezel' in miejsce && o.wezel === miejsce.wezel) || (o.rodzaj === 'sila' && 'pret' in miejsce && o.prety.length === 1 && o.prety[0] === miejsce.pret && Math.abs(o.x - miejsce.t * L) < 1e-3)) && ktoryKierunek(o) === kier);
+  const jest = swoje.find((o) => ((o.rodzaj === 'silaWezla' && 'wezel' in miejsce && o.wezel === miejsce.wezel) || (o.rodzaj === 'sila' && 'pret' in miejsce && o.prety.length === 1 && o.prety[0] === miejsce.pret && Math.abs(o.x - miejsce.t * L) < 1e-3)) && ktoryKierunek(u, o) === kier);
   if (jest) return zaznacz({ co: 'obciazenie', ids: [jest.id] });
   ustaw({ sila: { ...sila, kierunek: kier } });
   poloz(dodajSile(u, miejsce, sila.P, kier, schemat));

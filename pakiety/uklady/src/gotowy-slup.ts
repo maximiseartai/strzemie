@@ -57,7 +57,7 @@ function uklad(s: Wspolne, dol: WiezyWezla, gora: WiezyWezla | null, przypadki: 
   const { przekroj } = s;
   const { srodowisko: { wiekObciazenia: _, ...srodowisko }, materialy } = nowyProjekt();
   return zUklad.parse({
-    rodzaj: 'uklad', wersja: 1, nazwa: s.nazwa ?? 'Słup',
+    rodzaj: 'uklad', wersja: 2, nazwa: s.nazwa ?? 'Słup',
     wezly: [{ id: 'dol', x: 0, y: 0, z: 0, podpora: { wiezy: dol } }, { id: 'glowica', x: 0, y: s.wysokosc, z: 0, ...(gora && { podpora: { wiezy: gora } }) }],
     materialy: [{ id: 'beton', rodzaj: 'beton', beton: s.beton ?? 'C30/37', kruszywo: materialy.kruszywo, ciezar: materialy.ciezar }],
     przekroje: [przekroj.ksztalt === 'kolo' ? { id: 'slup', rodzaj: 'kolo', srednica: przekroj.srednica } : { id: 'slup', rodzaj: 'ksztalt', ksztalt: przekroj }],

@@ -4,7 +4,7 @@
  */
 import type { StanKombinacji } from '@strzemie/silnik';
 import {
-  miejscePreta, obwiedniaRamy, ramaWKombinacjach, skladKombinacji, skrajnaNaPrecie, skrajnaWMiejscu, type ObwiedniaPreta, type RamaWKombinacjach, type SilaSkrajna, type SkladnikKombinacji, type Uklad,
+  ciagiPretow, miejscePreta, obwiedniaRamy, ramaWKombinacjach, skladKombinacji, skrajnaNaPrecie, skrajnaWMiejscu, type ObwiedniaPreta, type RamaWKombinacjach, type SilaSkrajna, type SkladnikKombinacji, type Uklad,
 } from '@strzemie/uklady';
 
 export type Wielkosc = 'M' | 'V' | 'N';
@@ -46,33 +46,47 @@ export function policzObwiednie(u: Uklad, stan: StanKombinacji): Obwiednie | nul
   if (!r.ok) return null;
   const podpisy: Obwiednie['podpisy'] = { M: [], V: [], N: [] };
   const podpisz = (co: Wielkosc, { nr, x, wartosc, znak }: ZeStrona) => podpisy[co].push({ nr, x, wartosc, znak });
+  const { model } = r.rama;
 
-  const skrajne = r.rama.model.prety.map(({ nr, L }): Obwiednie['skrajne'][number] => {
+  const zakresy = model.prety.map(({ nr }) => {
     const na = (co: Wielkosc, znak: 1 | -1): ZeStrona => ({ ...skrajnaNaPrecie(r, stan, co, nr, znak), znak });
 
-    const naKoncu = (co: Wielkosc, x: number): ZeStrona => {
+    return { M: [na('M', -1), na('M', 1)], V: [na('V', -1), na('V', 1)], N: [na('N', -1), na('N', 1)] } as const satisfies Record<Wielkosc, readonly [ZeStrona, ZeStrona]>;
+  });
+
+  for (const ciag of new Set(ciagiPretow(u).values())) {
+    const prety = ciag.map((id) => model.prety[model.numerPreta.get(id)!]!);
+    const [pierwszy, ostatni] = [prety[0]!, prety.at(-1)!];
+
+    const naKoncu = (co: Wielkosc, nr: number, x: number): ZeStrona => {
       const m = miejscePreta(r, nr, x, x === 0 ? 1 : -1);
       const w = (znak: 1 | -1) => ({ ...skrajnaWMiejscu(r, stan, co, m, znak), znak });
 
       return wieksza(w(1), w(-1));
     };
 
-    const zakres = { M: [na('M', -1), na('M', 1)], V: [na('V', -1), na('V', 1)], N: [na('N', -1), na('N', 1)] } as const satisfies Record<Wielkosc, readonly [ZeStrona, ZeStrona]>;
+    for (const co of ['M', 'V'] as const) { podpisz(co, naKoncu(co, pierwszy.nr, 0)); podpisz(co, naKoncu(co, ostatni.nr, ostatni.L)); }
 
-    for (const co of ['M', 'V'] as const) for (const x of [0, L]) podpisz(co, naKoncu(co, x));
+    const L = prety.reduce((s, p) => s + p.L, 0);
+    const wCiagu = (s: ZeStrona) => prety.slice(0, prety.findIndex((p) => p.nr === s.nr)).reduce((q, p) => q + p.L, s.x);
 
-    for (const s of zakres.M) if (s.x > 1e-3 * L && s.x < L - 1e-3 * L) podpisz('M', s);
+    for (const znak of [-1, 1] as const) {
+      const naj = prety.map((p) => zakresy[p.nr]!.M[znak === 1 ? 1 : 0]).reduce((a, b) => (znak * (b.wartosc - a.wartosc) > 1e-9 ? b : a));
+
+      if (wCiagu(naj) > 1e-3 * L && wCiagu(naj) < L - 1e-3 * L) podpisz('M', naj);
+    }
+
     // Siła podłużna prawie się na pręcie nie zmienia, więc wystarcza jeden podpis.
-    podpisz('N', wieksza(...zakres.N));
+    podpisz('N', prety.flatMap((p) => zakresy[p.nr]!.N).reduce(wieksza));
+  }
 
-    return Object.fromEntries(WIELKOSCI.map((co) => [co, { min: zakres[co][0].wartosc, max: zakres[co][1].wartosc }])) as Obwiednie['skrajne'][number];
-  });
+  const skrajne = zakresy.map((zakres) => Object.fromEntries(WIELKOSCI.map((co) => [co, { min: zakres[co][0].wartosc, max: zakres[co][1].wartosc }])) as Obwiednie['skrajne'][number]);
 
   return { stan, prety: obwiedniaRamy(r, stan).prety, skrajne, podpisy };
 }
 
 /** Powyżej tylu prętów razy schematów rachunek nie mieści się w klatce, więc idzie do osobnego wątku. */
-const W_TLE = 600;
+const W_TLE = 450;
 
 export const jestDuza = (u: Uklad): boolean => u.prety.length * (u.przypadki.length + u.obciazenia.length / 2) > W_TLE;
 

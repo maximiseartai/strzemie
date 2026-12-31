@@ -97,13 +97,11 @@ describe('schematy na prętach', () => {
     for (const s of schematy) expect(R[s.id]![0]).toBeCloseTo(-wypadkowa(s, 18, 0)[0], 5);
   });
 
-  test('przypadki mają grupy obok, a w grupie jedno pochodzenie', () => {
-    const dane = hala();
-    const r = naRame([...policzone(policzKlimat(dane).snieg).schematy, ...policzone(policzKlimat(dane).wiatr).schematy], dane.hala, portal(kalenica));
-    if (!r.ok) throw new Error(r.powod);
-    expect(Object.keys(r.grupy)).toEqual(r.przypadki.map((p) => p.id));
-    for (const p of r.przypadki) expect(p.dzialanie).toBe(r.grupy[p.id]);
-    expect(r.grupy).toMatchObject({ SN1: 'snieg', SN3: 'snieg', WIATR1: 'wiatr' });
+  test('każdy układ mówi, z której grupy działa jeden naraz, i sam przechodzi przez schemat danych', () => {
+    const { uklad } = obciazona(portal(kalenica), hala());
+    expect(uklad.przypadki.map((p) => [p.dzialanie, p.grupa])).toEqual(uklad.przypadki.map((p) => [p.dzialanie, p.dzialanie]));
+    const wGorach = obciazona(portal(kalenica), hala({ wysokoscNpm: 1200, snieg: { strefa: 5 } })).uklad;
+    expect(new Set(wGorach.przypadki.filter((p) => p.dzialanie !== 'wiatr').map((p) => `${p.dzialanie} ${p.grupa}`))).toEqual(new Set(['sniegGory snieg']));
   });
 
   test('rama o innych wymiarach niż hala dostaje odpowiedź, a nie obciążenia', () => {

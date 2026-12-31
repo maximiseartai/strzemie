@@ -1,5 +1,6 @@
 /** To, co oddaje pakiet: schematy na powierzchniach hali i kroki rachunku. */
-import type { IdOddzialywania, Krok } from '@strzemie/silnik';
+import type { Krok } from '@strzemie/silnik';
+import type { Klimatyczne } from '@strzemie/uklady';
 
 /** Z każdej grupy działa najwyżej jeden schemat naraz i zawsze w całości. */
 export type Grupa = 'snieg' | 'wiatr';
@@ -25,7 +26,7 @@ export interface Schemat {
   id: string;
   nazwa: string;
   grupa: Grupa;
-  dzialanie: Extract<IdOddzialywania, 'snieg' | 'sniegGory' | 'wiatr'>;
+  dzialanie: Klimatyczne;
   pasma: Pasmo[];
   /** Skąd wzięła się każda liczba w kN/m. */
   kroki: Krok[];

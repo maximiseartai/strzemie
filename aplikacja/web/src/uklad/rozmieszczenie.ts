@@ -2,13 +2,13 @@
  * Co i gdzie stoi na rysunku: wymiary, obciążenia, podpory i ich podpisy, w pikselach. Z jednego rozmieszczenia korzysta rysunek, chwytanie
  * i kadr, więc podpis nigdy nie jest ucięty, a trafia się w to, co widać.
  */
-import { kierunekSily, osiePreta, wiersz, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
+import { osiePreta, wiersz, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
 import { zapis } from '../format.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from './kamera.ts';
-import { czesciObciazenia, gabaryt, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from './model.ts';
+import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from './model.ts';
 import { jestSciana, katZnaku, wiezyZnaku } from './podpory.ts';
 
 /** Liczba bez zbędnych zer: 4, a nie 4,00. */
@@ -66,10 +66,10 @@ function podpis(klucz: string, x: number, y: number, tekst: string, kotwica: Kot
   return { klucz, x, y, tekst, kotwica, cel, pole: { x0: x0 - 6, x1: x0 + szer + 6, y0: y - 16, y1: y + 8 } };
 }
 
-export function rozmiesc(u: Uklad, k: Kamera, telefon: boolean): Rozmieszczenie {
+export function rozmiesc(u: Uklad, k: Kamera, telefon: boolean, zJednostkami = true): Rozmieszczenie {
   const E = rzut(k);
   const wezly = new Map(u.wezly.map((w) => [w.id, E(w)]));
-  const sily = obciazenia(u, k, E, wezly);
+  const sily = obciazenia(u, k, E, wezly, zJednostkami);
   const wym = wymiary(u, k, E, telefon, sily.zLewej);
 
   return { wezly, wymiary: wym, obciazenia: sily.rysunki, podpory: podpory(u, k, wezly, telefon), podpisy: [...wym.podpisy, ...sily.podpisy] };
@@ -107,6 +107,10 @@ const DLUGOSC_SILY = 46;
 
 const WYSOKOSC_PASMA = 26;
 
+const NAJNIZSZE_PASMO = 0.45;
+
+const STYK_M = 1e-3;
+
 /** Obciążenia tego samego pręta stoją jedno nad drugim. */
 const RZAD = 30;
 
@@ -129,19 +133,47 @@ const JEDNOSTKA: Partial<Record<ObciazenieUkladu['rodzaj'], string>> = { sila: '
 
 export const jednostkaObciazenia = (o: ObciazenieUkladu): string => JEDNOSTKA[o.rodzaj] ?? '';
 
-function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>): { rysunki: RysunekObciazenia[]; podpisy: Podpis[]; zLewej: number } {
+interface KierunekNaEkranie {
+  d: Punkt;
+  dl: number;
+  e: Px;
+}
+
+function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>, zJednostkami: boolean): { rysunki: RysunekObciazenia[]; podpisy: Podpis[]; zLewej: number } {
   const podpisy: Podpis[] = [];
   const rzedy = new Map<string, number>();
+  const zajete = new Map<string, (readonly [number, number])[][]>();
+
+  const wolnyRzad = (klucz: string, x1: number, x2: number): number => {
+    const pietra = zajete.get(klucz) ?? [];
+    zajete.set(klucz, pietra);
+    const nr = pietra.findIndex((odcinki) => odcinki.every(([a, b]) => x2 <= a + STYK_M || x1 >= b - STYK_M));
+
+    if (nr >= 0) {
+      pietra[nr]!.push([x1, x2]);
+
+      return nr;
+    }
+
+    pietra.push([[x1, x2]]);
+
+    return pietra.length - 1;
+  };
+
   /** Najdalej w lewo, żeby wymiar w górę stanął za strzałkami. */
   let zLewej = Infinity;
   const opisane = new Set<string>();
+  const ssace = new Set(u.przypadki.filter((p) => p.dzialanie === 'wiatr').map((p) => p.id));
+  const najwiekszeWSchemacie = new Map<string, number>();
+
+  for (const o of u.obciazenia) if (o.rodzaj === 'liniowe') najwiekszeWSchemacie.set(o.przypadek, Math.max(najwiekszeWSchemacie.get(o.przypadek) ?? 1e-9, Math.abs(o.q1), Math.abs(o.q2)));
 
   const rysunki = u.obciazenia.flatMap((o): RysunekObciazenia[] => {
     const r: RysunekObciazenia = { id: o.id, grube: [], cienkie: [], pasma: [], groty: '', luki: '' };
     const v = wartoscObciazenia(o);
 
     const opis = (x: number, y: number, kotwica: Kotwica) => {
-      const q = podpis(o.id, x, y, `${bezZer(Math.abs(v))}\u202f${jednostkaObciazenia(o)}`, kotwica, { co: 'wartosc', id: o.id });
+      const q = podpis(o.id, x, y, zJednostkami ? `${bezZer(Math.abs(v))}\u202f${jednostkaObciazenia(o)}` : bezZer(Math.abs(v)), kotwica, { co: 'wartosc', id: o.id });
       zLewej = Math.min(zLewej, q.pole.x0);
       podpisy.push(q);
     };
@@ -157,14 +189,19 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
     }
 
     if (o.rodzaj !== 'sila' && o.rodzaj !== 'silaWezla' && o.rodzaj !== 'liniowe') return [];
-    const kier = kierunekSily(o);
-    const d: Punkt = { x: kier[0] * Math.sign(v || 1), y: kier[1] * Math.sign(v || 1), z: kier[2] * Math.sign(v || 1) };
-    const [ex, ey] = rzutKierunku(k, d);
-    const dl = Math.hypot(ex, ey);
-    // Siłę, która idzie prosto w oczy, widać dopiero po obrocie.
-    const e: Px = dl < 1e-6 ? [0, 0] : [ex / dl, ey / dl];
+
+    const naEkranie = (idPreta?: string): KierunekNaEkranie => {
+      const kier = kierunekObciazenia(u, o, idPreta);
+      const d: Punkt = { x: kier[0] * Math.sign(v || 1), y: kier[1] * Math.sign(v || 1), z: kier[2] * Math.sign(v || 1) };
+      const [ex, ey] = rzutKierunku(k, d);
+      const dl = Math.hypot(ex, ey);
+
+      // Siłę, która idzie prosto w oczy, widać dopiero po obrocie.
+      return { d, dl, e: dl < 1e-6 ? [0, 0] : [ex / dl, ey / dl] };
+    };
 
     if (o.rodzaj !== 'liniowe') {
+      const { d, dl, e } = naEkranie();
       const strzalka = DLUGOSC_SILY * Math.max(dl / k.s, 0.35);
       const [pod, prety] = o.rodzaj === 'silaWezla' ? [wezly.get(o.wezel)!, wWezle(u, o.wezel)] : [E(miejsceNaPrecie(u, o)), u.prety.filter((p) => o.prety.includes(p.id))];
 
@@ -194,29 +231,35 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
       return [r];
     }
 
-    const najwieksza = Math.max(Math.abs(o.q1), Math.abs(o.q2), 1e-9);
-    const h = WYSOKOSC_PASMA * Math.max(dl / k.s, 0.4);
+    const swoja = Math.max(Math.abs(o.q1), Math.abs(o.q2), 1e-9);
+    const wSchemacie = Math.max(NAJNIZSZE_PASMO, swoja / najwiekszeWSchemacie.get(o.przypadek)!);
     const czesci = czesciObciazenia(u, o).filter((c) => c.rodzaj === 'liniowe');
     let naSrodku: Px | null = null;
+    let ostatni: Px = [0, 0];
 
     for (const [i, c] of czesci.entries()) {
       const p = u.prety.find((q) => q.id === c.prety[0])!;
+      const { d, dl, e } = naEkranie(p.id);
+      const odrywa = ssace.has(o.przypadek) && ciagnieNaZewnatrz(u, p, d);
+      const pelna = WYSOKOSC_PASMA * Math.max(dl / k.s, 0.4);
+      const h = pelna * wSchemacie;
+      ostatni = e;
       const klucz = `${p.id}:${n(e[0])},${n(e[1])}`;
-      const rzad = rzedy.get(klucz) ?? 0;
-      rzedy.set(klucz, rzad + 1);
+      const rzad = wolnyRzad(klucz, c.x1, c.x2);
       const [A, B] = konce(u, p);
       const L = Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z);
-      const odsun = doBrzegu(u, p, d, dl) + 2 + rzad * RZAD * (h / WYSOKOSC_PASMA);
+      const odsun = doBrzegu(u, p, d, dl) + 2 + rzad * RZAD * (pelna / WYSOKOSC_PASMA);
 
       const stopa = (x: number): Px => {
         const [px, py] = E(miedzy(A, B, x / L));
 
-        return [px - e[0] * odsun, py - e[1] * odsun];
+        return odrywa ? [px + e[0] * odsun, py + e[1] * odsun] : [px - e[0] * odsun, py - e[1] * odsun];
       };
 
-      const [a, b] = [stopa(c.x1), stopa(c.x2)];
-      const [ha, hb] = [(h * Math.abs(c.q1)) / najwieksza, (h * Math.abs(c.q2)) / najwieksza];
-      const [ga, gb]: [Px, Px] = [[a[0] - e[0] * ha, a[1] - e[1] * ha], [b[0] - e[0] * hb, b[1] - e[1] * hb]];
+      const [stopaA, stopaB] = [stopa(c.x1), stopa(c.x2)];
+      const [ha, hb] = [(h * Math.abs(c.q1)) / swoja, (h * Math.abs(c.q2)) / swoja];
+      const [a, b]: [Px, Px] = odrywa ? [[stopaA[0] + e[0] * ha, stopaA[1] + e[1] * ha], [stopaB[0] + e[0] * hb, stopaB[1] + e[1] * hb]] : [stopaA, stopaB];
+      const [ga, gb]: [Px, Px] = odrywa ? [stopaA, stopaB] : [[a[0] - e[0] * ha, a[1] - e[1] * ha], [b[0] - e[0] * hb, b[1] - e[1] * hb]];
       // Obciążenie wzdłuż pręta nie ma pasma, tylko strzałki jedna za drugą.
       const pasmo = Math.abs((b[0] - a[0]) * e[1] - (b[1] - a[1]) * e[0]) > 20;
       const dlugosc = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -245,8 +288,12 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
         }
       }
 
-      if (i === Math.floor(czesci.length / 2)) naSrodku = [(ga[0] + gb[0]) / 2 - e[0] * 8, (ga[1] + gb[1]) / 2 - e[1] * 8];
+      if (i === Math.floor(czesci.length / 2)) naSrodku = odrywa ? [(a[0] + b[0]) / 2 + e[0] * 8, (a[1] + b[1]) / 2 + e[1] * 8] : [(ga[0] + gb[0]) / 2 - e[0] * 8, (ga[1] + gb[1]) / 2 - e[1] * 8];
+
+      if (odrywa) ostatni = [-e[0], -e[1]];
     }
+
+    const e = ostatni;
 
     // Ta sama wartość na sąsiednim pręcie jest już podpisana.
     const klucz = o.prety.flatMap((id) => {
@@ -272,6 +319,19 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
 }
 
 const n = (v: number): number => Math.round(v * 10) / 10 + 0;
+
+function ciagnieNaZewnatrz(u: Uklad, p: Pret, d: Punkt): boolean {
+  const srodek = (os: Os): number => {
+    const l = linie(u, os);
+
+    return (l[0]! + l.at(-1)!) / 2;
+  };
+
+  const [a, b] = konce(u, p);
+  const m = miedzy(a, b, 0.5);
+
+  return jestPionowy(a, b) ? d.x * (m.x - srodek('x')) > 0 : d.y > 0;
+}
 
 export function miejsceNaPrecie(u: Uklad, o: Extract<ObciazenieUkladu, { prety: string[]; x: number }>): Punkt {
   const [c] = czesciObciazenia(u, o);
@@ -345,7 +405,7 @@ const LUZ = { duzy: 40, telefon: 12 } as const;
 const NAJBLIZEJ = 100;
 
 /** Kamera, w której cała konstrukcja mieści się w wolnym miejscu razem z podpisami. Podpisy mają stały rozmiar, więc kadr liczy się w kilku krokach. */
-export function kadruj(u: Uklad, wolne: Wolne, strona: Pick<Kamera, 'az' | 'el'>, telefon: boolean, nalozone = 0, zWymiarami = true): Kamera {
+export function kadruj(u: Uklad, wolne: Wolne, strona: Pick<Kamera, 'az' | 'el'>, telefon: boolean, nalozone = 0, zWymiarami = true, zJednostkami = true): Kamera {
   const [szer, wys] = [wolne.prawo - wolne.lewo, wolne.dol - wolne.gora];
   const [cx, cy] = [(wolne.lewo + wolne.prawo) / 2, (wolne.gora + wolne.dol) / 2];
 
@@ -361,7 +421,7 @@ export function kadruj(u: Uklad, wolne: Wolne, strona: Pick<Kamera, 'az' | 'el'>
   let k: Kamera = { az: strona.az, el: strona.el, s: 60, srodek, cx, cy };
 
   for (let i = 0; i < 6; i++) {
-    const obrys = obrysRysunku(u, k, telefon, nalozone, zWymiarami);
+    const obrys = obrysRysunku(u, k, telefon, nalozone, zWymiarami, zJednostkami);
     const W = obrys.wezly;
     const [samaSzer, samaWys] = [W.x1 - W.x0, W.y1 - W.y0];
     // To, co ma stały rozmiar: strzałki, podpisy, wymiary i znaki podpór.
@@ -369,7 +429,7 @@ export function kadruj(u: Uklad, wolne: Wolne, strona: Pick<Kamera, 'az' | 'el'>
     const razy = Math.min((szer - 2 * luz - dodatkoweX) / Math.max(samaSzer, 1e-6), (wys - 2 * luz - dodatkoweY) / Math.max(samaWys, 1e-6));
     const s = Math.min(Math.max(k.s * Math.max(razy, 0.05), 4), NAJBLIZEJ);
     k = { ...k, s };
-    const po = obrysRysunku(u, k, telefon, nalozone, zWymiarami);
+    const po = obrysRysunku(u, k, telefon, nalozone, zWymiarami, zJednostkami);
     k = { ...k, cx: k.cx + cx - (po.x0 + po.x1) / 2, cy: k.cy + cy - (po.y0 + po.y1) / 2 };
   }
 
@@ -379,8 +439,8 @@ export function kadruj(u: Uklad, wolne: Wolne, strona: Pick<Kamera, 'az' | 'el'>
 interface Obrys { x0: number; x1: number; y0: number; y1: number }
 
 /** Prostokąt, w którym mieści się wszystko, co widać. @param nalozone miejsce na wykresy po obu stronach prętów, px */
-export function obrysRysunku(u: Uklad, k: Kamera, telefon: boolean, nalozone = 0, zWymiarami = true): Obrys & { wezly: Obrys } {
-  const cale = rozmiesc(u, k, telefon);
+export function obrysRysunku(u: Uklad, k: Kamera, telefon: boolean, nalozone = 0, zWymiarami = true, zJednostkami = true): Obrys & { wezly: Obrys } {
+  const cale = rozmiesc(u, k, telefon, zJednostkami);
   const r = zWymiarami ? cale : { ...cale, podpisy: cale.podpisy.filter((p) => p.cel.co !== 'wymiar'), wymiary: { linie: [], kreski: [] } };
   const wokol = (punkty: Px[]): Obrys => ({ x0: Math.min(...punkty.map((p) => p[0])), x1: Math.max(...punkty.map((p) => p[0])), y0: Math.min(...punkty.map((p) => p[1])), y1: Math.max(...punkty.map((p) => p[1])) });
   const W = [...r.wezly.values()];

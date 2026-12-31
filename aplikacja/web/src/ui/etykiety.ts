@@ -86,3 +86,51 @@ export function szerokoscTekstu(tekst: string, pismo: number): number {
 
   return em * pismo;
 }
+
+export interface PodpisWMiejscu {
+  x: number;
+  y: number;
+  tekst: string;
+  kotwica: 'start' | 'middle' | 'end';
+}
+
+interface DoRozstawienia<P> {
+  podpis: P;
+  waga: number;
+}
+
+const WIERSZ_PX = 15;
+
+const MIEDZY_PODPISAMI_PX = 6;
+
+const NAJDALEJ_PX = 26;
+
+export function rozstawPodpisy<P extends PodpisWMiejscu>(podpisy: readonly DoRozstawienia<P>[]): ReadonlyMap<P, P> {
+  const wPoziomie = podpisy.map(({ podpis, waga }) => {
+    const rozmiar = szerokoscTekstu(podpis.tekst, PISMO);
+
+    return { podpis, waga, rozmiar, srodek: podpis.kotwica === 'start' ? podpis.x + rozmiar / 2 : podpis.kotwica === 'end' ? podpis.x - rozmiar / 2 : podpis.x };
+  });
+
+  let grupy = wPoziomie.map((p) => ({ podpisy: [p], srodki: [p.srodek] }));
+
+  type Wiersz = (typeof grupy)[number];
+
+  const nachodza = (a: Wiersz, b: Wiersz): boolean => a.podpisy.some((p, i) => b.podpisy.some((r, j) =>
+    Math.abs(p.podpis.y - r.podpis.y) < WIERSZ_PX && Math.abs(a.srodki[i]! - b.srodki[j]!) < (p.rozmiar + r.rozmiar) / 2 + MIEDZY_PODPISAMI_PX - 1e-6));
+
+  for (;;) {
+    const a = grupy.find((g, i) => grupy.some((h, j) => j > i && nachodza(g, h)));
+
+    if (!a) break;
+    const b = grupy.find((h) => h !== a && nachodza(a, h))!;
+    const razem = [...a.podpisy, ...b.podpisy];
+    const srodki = rozsun(razem, -Infinity, Infinity, MIEDZY_PODPISAMI_PX);
+    const zaDaleko = srodki.some((x, i) => Math.abs(x - razem[i]!.srodek) > NAJDALEJ_PX);
+    const najmniejszy = razem.reduce((m, p) => (p.waga < m.waga ? p : m));
+    const nowe = zaDaleko ? razem.flatMap((p) => (p === najmniejszy ? [] : [{ podpisy: [p], srodki: [p.srodek] }])) : [{ podpisy: razem, srodki }];
+    grupy = [...grupy.filter((g) => g !== a && g !== b), ...nowe];
+  }
+
+  return new Map(grupy.flatMap((g) => g.podpisy.map((p, i): [P, P] => [p.podpis, g.podpisy.length > 1 ? { ...p.podpis, x: g.srodki[i]!, kotwica: 'middle' } : p.podpis])));
+}

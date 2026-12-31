@@ -1,9 +1,9 @@
 /** Schematy, które się wykluczają, i siły ramy, które kiedyś ginęły po drodze do sprawdzeń. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { analizuj, nowyProjekt, obwiedniaSgn, PARAMETRY_PL, zbudujModel } from '@strzemie/silnik';
 import { przegubowe } from '../../silnik/testy/pomoc.ts';
 import {
-  belkaZUkladu, policzSlupUkladu, przypadkiElementu, ramaWKombinacjach, skladKombinacji, skrajnaNaPrecie, stanTeraz, policzUklad, reakcjaWezla, zbudujGotowy, zUklad, type ElementBelka, type ElementSlup, type ObciazenieUkladu, type Uklad,
+  belkaZUkladu, policzSlupUkladu, przypadkiElementu, ramaWKombinacjach, skladKombinacji, skrajnaNaPrecie, stanTeraz, policzUklad, reakcjaWezla, wczytajDokument, zbudujGotowy, zRelacja, zUklad, type ElementBelka, type ElementSlup, type ObciazenieUkladu, type Relacja, type Uklad,
 } from '../src/index.ts';
 
 const { srodowisko: { wiekObciazenia: _, ...srodowisko }, zbrojenie } = nowyProjekt();
@@ -30,10 +30,10 @@ function zTrzemaSniegami(grupa?: string): Uklad {
   if (o.rodzaj !== 'liniowe') throw new Error();
   const L = (o.x2 - o.x1) / 2;
   const nierowny = (id: string, q: readonly [number, number]): ObciazenieUkladu[] => o.prety.map((p, i) => ({ ...o, id: `${id}-${i}`, przypadek: id, prety: [p], x1: 0, x2: L, q1: q[i]!, q2: q[i]! }));
-  const w = grupa === undefined ? {} : { grupa };
+  const relacja: Relacja = grupa === undefined ? { dowolnie: true } : { grupa };
 
   return zUklad.parse({
-    ...rama, przypadki: [...rama.przypadki.map((p) => (p.id === 'snieg' ? { ...p, ...w } : p)), ...['snieg2', 'snieg3'].map((id) => ({ id, nazwa: id, dzialanie: 'snieg' as const, ...w }))],
+    ...rama, przypadki: [...rama.przypadki.map((p) => (p.id === 'snieg' ? zRelacja(p, 'snieg', relacja) : p)), ...['snieg2', 'snieg3'].map((id) => zRelacja({ id, nazwa: id }, 'snieg', relacja))],
     obciazenia: [...rama.obciazenia, ...nierowny('snieg2', [6, 3]), ...nierowny('snieg3', [3, 6])],
   });
 }
@@ -58,7 +58,7 @@ describe('trzy układy śniegu', () => {
   it('w jednej grupie to trzy możliwości, a nie trzy śniegi naraz', () => {
     expect(N(zTrzemaSniegami('snieg'))).toBeCloseTo(N(rama), 6);
   });
-  it('bez grupy dodają się jak dotąd, więc stare dokumenty mają ten sam wynik', () => {
+  it('dowolnie znaczy, że się dodają', () => {
     expect(N(zTrzemaSniegami())).toBeGreaterThan(1.5 * N(rama));
   });
   it('w kombinacji jest najwyżej jeden, a śnieg równy i nierówny wygrywają w różnych miejscach', () => {
@@ -95,7 +95,7 @@ describe('trzy układy śniegu', () => {
 
 it('wiatr z grupy działa w całości: parcie na słup nie występuje bez ssania na drugim', () => {
   const zWiatrem = (grupa?: string): Uklad => zUklad.parse({
-    ...rama, przypadki: [rama.przypadki[0]!, { id: 'W', nazwa: 'Wiatr', dzialanie: 'wiatr', ...(grupa && { grupa }) }],
+    ...rama, przypadki: [rama.przypadki[0]!, zRelacja({ id: 'W', nazwa: 'Wiatr' }, 'wiatr', grupa === undefined ? { dowolnie: true } : { grupa })],
     obciazenia: (['Słup A', 'Słup B'] as const).map((id, i) => ({ id: `w${i}`, przypadek: 'W', rodzaj: 'liniowe', prety: [id], x1: 0, x2: 4, q1: i ? 2 : 5, q2: i ? 2 : 5, pochylenie: 90 })),
   });
 
@@ -111,7 +111,51 @@ it('stałe nie mogą się wykluczać, a jedna grupa ma jedno pochodzenie', () =>
   const zle = (przypadki: Uklad['przypadki']) => zUklad.safeParse({ ...rama, przypadki }).error?.issues.map((i) => i.message).join(' ');
   const [ciezar, snieg, wiatr] = rama.przypadki as [Uklad['przypadki'][number], Uklad['przypadki'][number], Uklad['przypadki'][number]];
   expect(zle([{ ...ciezar, grupa: 'a' }, snieg, wiatr])).toContain('działa zawsze');
-  expect(zle([ciezar, { ...snieg, grupa: 'a' }, { ...wiatr, grupa: 'a' }])).toContain('to samo pochodzenie');
+  expect(zle([ciezar, zRelacja(snieg, 'snieg', { grupa: 'a' }), zRelacja(wiatr, 'wiatr', { grupa: 'a' })])).toContain('to samo pochodzenie');
+});
+
+interface SurowyPrzypadek {
+  id: string;
+  nazwa: string;
+  dzialanie: string;
+  grupa?: string;
+}
+
+const bledy = (przypadki: readonly SurowyPrzypadek[]) => zUklad.safeParse({ ...rama, przypadki }).error?.issues.map((i) => i.message).join(' ');
+
+describe('śnieg i wiatr bez relacji nie wchodzą do dokumentu', () => {
+  const ciezar = { id: 'ciezar', nazwa: '', dzialanie: 'G', ciezarWlasny: true };
+
+  it('schemat danych odrzuca układ, który nie mówi, czy działa zamiast innych', () => {
+    for (const dzialanie of ['snieg', 'sniegGory', 'wiatr']) {
+      expect(bledy([ciezar, { id: 'K', nazwa: 'Układ', dzialanie }])).toContain('Układ nie mówi, czy wyklucza się z innymi');
+    }
+
+    expect(bledy([ciezar, { id: 'Q', nazwa: 'Użytkowe', dzialanie: 'B' }])).not.toContain('nie mówi');
+  });
+
+  it('typ odrzuca to samo, zanim cokolwiek się uruchomi', () => {
+    interface Snieg { id: string; nazwa: string; dzialanie: 'snieg' }
+
+    expectTypeOf<Snieg>().not.toExtend<Uklad['przypadki'][number]>();
+    expectTypeOf<Snieg & { grupa: string }>().toExtend<Uklad['przypadki'][number]>();
+    expectTypeOf<Snieg & { dowolnie: true }>().toExtend<Uklad['przypadki'][number]>();
+  });
+
+  it('dwa śniegi w różnych grupach działałyby naraz, więc dokument jest zły', () => {
+    expect(bledy([ciezar, ...['a', 'b'].map((grupa) => ({ id: grupa, nazwa: '', dzialanie: 'snieg', grupa }))])).toContain('dwa śniegi działałyby naraz');
+    expect(bledy([ciezar, { id: 'a', nazwa: '', dzialanie: 'snieg', grupa: 'snieg' }, { id: 'b', nazwa: '', dzialanie: 'wiatr', grupa: 'wiatr' }])).not.toContain('naraz');
+  });
+
+  it('dokument z wersji 1 otwiera się i ma ten sam wynik', () => {
+    const dzisiejszy = zTrzemaSniegami();
+    const stary = { ...dzisiejszy, wersja: 1, przypadki: dzisiejszy.przypadki.map((p) => ({ id: p.id, nazwa: p.nazwa, dzialanie: p.dzialanie, ...(p.ciezarWlasny && { ciezarWlasny: true }), ...(p.obustronny && { obustronny: true }) })) };
+    const d = wczytajDokument(JSON.parse(JSON.stringify(stary)));
+
+    if (d.rodzaj !== 'uklad') throw new Error();
+    expect(d.uklad).toEqual(dzisiejszy);
+    expect(N(d.uklad)).toBeCloseTo(N(dzisiejszy), 9);
+  });
 });
 
 it('siła podłużna rygla dochodzi z ramy do sprawdzeń, choć na ryglu nic nie leży wzdłuż osi', () => {

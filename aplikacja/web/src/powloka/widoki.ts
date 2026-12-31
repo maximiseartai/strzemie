@@ -89,7 +89,7 @@ export const EkranKonstrukcji = widok(() => import('../uklad/index.tsx'));
 export const EkranStopy = widok(() => import('../stopa/index.tsx'));
 export const EkranStartowy = widok(() => import('../uklad/Start.tsx'));
 export const EkranSlupa = widok(() => import('../slup/index.tsx'));
-export const WIDOKI_SLUPA: Readonly<Record<Exclude<WidokBelki, '3d' | 'rzut'>, ComponentType>> = {
+export const WIDOKI_SLUPA: Readonly<Record<Exclude<WidokBelki, '3d' | 'rzut' | 'klimat'>, ComponentType>> = {
   wykresy: widok(() => import('../slup/Wykresy.tsx')), proba: widok(() => import('../slup/Proba.tsx')), obliczenia: widok(() => import('../slup/Obliczenia.tsx')),
 };
 

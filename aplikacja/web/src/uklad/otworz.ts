@@ -1,5 +1,5 @@
 /** Droga z konstrukcji do jej pręta: rygiel otwiera się jak belka, a słup we własnym widoku. */
-import { mnoznikiElementu, ramaWKombinacjach, zestawZKombinacji, type KombinacjaRamy, type KomorkaZestawienia, type Pret, type Uklad } from '@strzemie/uklady';
+import { mnoznikiElementu, ramaWKombinacjach, zestawZKombinacji, type KombinacjaRamy, type KomorkaRygla, type Pret, type Uklad } from '@strzemie/uklady';
 import { otworzPret, useUklad } from '../stan/uklad.ts';
 import { TELEFON, useWidok } from '../stan/widok.ts';
 import { daSieOtworzycSlup } from '../slup/model.ts';
@@ -11,7 +11,7 @@ import { podjedzDoPreta } from './widok.ts';
 import { jestObliczona, wynikRamy } from './wynik.ts';
 
 /** Rygiel z komórki zestawienia: ta sama kombinacja, przekrój w tym samym miejscu, a powrót do tabeli. */
-export function otworzRygielZKombinacja(u: Uklad, id: string, { x, kombinacja }: Pick<KomorkaZestawienia, 'x' | 'kombinacja'>, opis: string): void {
+export function otworzRygielZKombinacja(u: Uklad, id: string, { xOdPoczatkuRygla: x, kombinacja }: Pick<KomorkaRygla, 'xOdPoczatkuRygla' | 'kombinacja'>, opis: string): void {
   const r = ramaWKombinacjach(u);
   if (!r.ok) return;
   const otwarty = otwartyPret(u, id);

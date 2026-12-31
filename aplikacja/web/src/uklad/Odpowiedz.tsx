@@ -1,17 +1,20 @@
 /** Jedno zdanie: co dalej, a gdy konstrukcja jest gotowa, jak pracuje. Pod nim stopień niewyznaczalności i jeden następny krok. */
 import { useEffect, useState } from 'react';
-import { Lock, Pause, Play, Plus } from 'lucide-react';
+import { CloudSnow, Lock, Pause, Play, Plus } from 'lucide-react';
+import { halaZRamy } from '@strzemie/klimat';
 import { analizuj, zapasBelki, type StanKombinacji } from '@strzemie/silnik';
-import { zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
+import { ciagPreta, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { zJednostka } from '../format.ts';
+import { NazwaUkladu } from '../klimat/NazwaUkladu.tsx';
+import { otworzKlimat } from '../klimat/stan.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPrzekroju, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
 import { wynikSlupa } from '../slup/wynik.ts';
 import { daSieOtworzyc, otwartyPret } from './belka.ts';
-import { jestKratownica, jestZelbetowy, konce, nazwaPreta, odleglosc, pret, rola, uporzadkuj, wPrecie } from './model.ts';
+import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaPreta, nazwaRygla, pret, rola, uporzadkuj, wPrecie } from './model.ts';
 import { otworzPretRamy } from './otworz.ts';
 import { ustawPodpore } from './podpory.ts';
 import { schematy } from './schematy.ts';
@@ -60,7 +63,7 @@ function ocen(u: Uklad): OcenaRygla[] {
       if (!w.ok) return [];
       const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w), niePeka: false, bezZapasu: false });
 
-      return [{ pret: id, wytrzyma: przekroczony === null, zdanie: oPrecie(zdanie, nazwaPreta(u, p)) }];
+      return [{ pret: id, wytrzyma: przekroczony === null, zdanie: oPrecie(zdanie, nazwaRygla(u, p)) }];
     });
     oceny.set(u, o);
   }
@@ -152,7 +155,7 @@ export function Odpowiedz({ telefon }: { telefon: boolean }) {
     <section className={css.odpowiedz} aria-label="Odpowiedź">
       <div className={cssPaska.zdania}>
         <h1 className={css.zdanie} data-zle={czerwone || undefined}>{tekst}</h1>
-        {pod ? <p className={cssPaska.podZdaniem}>{pod}</p> : null}
+        {pod ? <p className={cssPaska.podZdaniem}><NazwaUkladu>{pod}</NazwaUkladu></p> : null}
       </div>
       <p role="status" className="tylko-czytnik">{ogloszone}</p>
     </section>
@@ -169,13 +172,18 @@ export function NastepnyKrok() {
   if (w.stan === 'nieStoi') return <div className={cssPaska.krok} data-krok=""><Poprawki u={u} mechanizm={w.mechanizm} /></div>;
   const rygiel = w.stan === 'gotowe' && wolne && typeof co === 'string' ? (zla?.pret ?? najbardziejZginany(u, w)) : null;
   // Rama z obciążeniem zmiennym ma kombinacje, a z nich obwiednię. Samo obciążenie stałe nie ma z czego wybierać.
+  const doKlimatu = !u.obwiednia && halaZRamy(u).ok;
   const doObwiedni = !u.obwiednia && u.przypadki.length > 1 && u.przypadki.some((p) => p.dzialanie !== 'G');
+  const klimat = doKlimatu ? <Przycisk znak={CloudSnow} onClick={() => otworzKlimat()}>Śnieg i wiatr</Przycisk> : null;
+
+  if (w.stan === 'bezObciazen' && wolne && klimat) return <div className={cssPaska.krok} data-krok=""><Przyciski>{klimat}</Przyciski></div>;
 
   return rygiel === null ? null : (
     <div className={cssPaska.krok} data-krok="">
       <Przyciski>
-        <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(rygiel)}>Otwórz {zMalej(nazwaPreta(u, pret(u, rygiel)))}{rola(u, pret(u, rygiel)) === 'slup' ? '' : ' jak belkę'}</Przycisk>
+        <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(rygiel)}>Otwórz {zMalej(nazwaRygla(u, pret(u, rygiel)))}{rola(u, pret(u, rygiel)) === 'slup' ? '' : ' jak belkę'}</Przycisk>
         {doObwiedni ? <Przycisk znak={ZnakWykresow} onClick={policzObwiednie}>Obwiednia kombinacji</Przycisk> : null}
+        {klimat}
       </Przyciski>
     </div>
   );
@@ -187,7 +195,7 @@ function najbardziejZginany(u: Uklad, w: Obliczona): string | null {
 
   for (const [nr, p] of u.prety.entries()) {
     if (!daSieOtworzyc(u, p)) continue;
-    const [M, L] = [silyPreta(w, nr).M, odleglosc(...konce(u, p))];
+    const [M, L] = [silyPreta(w, nr).M, dlugoscCiagu(u, ciagPreta(u, p.id))];
 
     if (!naj || M > naj.M * 1.001 || (M > naj.M * 0.999 && L > naj.L)) naj = { id: p.id, M, L };
   }

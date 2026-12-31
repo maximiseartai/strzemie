@@ -10,7 +10,7 @@ import { krokSiatki, plaszczyznaRobocza, poziomRoboczy, pretPod, promien, wezelP
 import { bezZer, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useRysowanie, type Cel, type Zaznaczenie } from './stan.ts';
 import type { WMiejscu } from './obwiednia.ts';
-import { obwiedniaPretow, ukladPreta, wykresPretow } from './wykres.ts';
+import { obwiedniaPretow, ukladPreta, wykresPretow, type WykresNaPrecie } from './wykres.ts';
 import { jestObliczona, type Obliczona, type WynikRamy } from './wynik.ts';
 import css from './rysunek.module.css';
 
@@ -48,10 +48,9 @@ export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer,
       {wykres ? null : <Wymiary r={r} />}
       <Podpory r={r} />
       {obciazenia ? <Obciazenia r={r} zaznaczone={zaznaczone} /> : null}
-      {linie_.flatMap((w) => w.podpisy.map((p) => <text key={`${w.pret}${p.x}`} className={css.rzedna} x={p.x} y={p.y} textAnchor={p.kotwica}>{p.tekst}</text>))}
       <Wezly u={u} k={k} r={r} zaznaczone={zaznaczone} telefon={telefon} />
       {obciazenia ? <Podpisy r={r} zaznaczone={zaznaczone} bezWymiarow={wykres !== null} /> : null}
-      {miejsce && jestObliczona(wynik) && wynik.obwiednia && wykres ? <Wskazanie u={u} k={k} w={wynik} m={miejsce} wysokosc={wysokosc} /> : null}
+      {wykres && jestObliczona(wynik) ? <Liczby u={u} k={k} w={wynik} wykresy={linie_} m={wynik.obwiednia ? miejsce : null} wysokosc={wysokosc} /> : null}
       <Pioro u={u} k={k} telefon={telefon} />
     </svg>
   );
@@ -77,7 +76,7 @@ const Wymiary = memo(function Wymiary({ r }: { r: Rozmieszczenie }) {
   );
 });
 
-const Podpory = memo(function Podpory({ r }: { r: Rozmieszczenie }) {
+export const Podpory = memo(function Podpory({ r }: { r: Rozmieszczenie }) {
   return r.podpory.map(({ wezel, transform, znak }) => (
     <g key={wezel} className={css.podpora} transform={transform} data-podpora={wezel}>
       <path className={css.podloze} d={znak.podloze} /><path d={znak.kreski + znak.naBelce} /><path className={css.bryly} d={znak.bryly} />
@@ -85,7 +84,7 @@ const Podpory = memo(function Podpory({ r }: { r: Rozmieszczenie }) {
   ));
 });
 
-const Obciazenia = memo(function Obciazenia({ r, zaznaczone }: { r: Rozmieszczenie; zaznaczone: Zaznaczenie | null }) {
+export const Obciazenia = memo(function Obciazenia({ r, zaznaczone }: { r: Rozmieszczenie; zaznaczone: Zaznaczenie | null }) {
   return r.obciazenia.map((o) => (
     <g key={o.id} className={css.obciazenie} data-wybrane={jestZaznaczone(zaznaczone, 'obciazenie', o.id) || undefined}>
       {o.pasma.map((d) => <path key={d} className={css.pasmo} d={d} />)}
@@ -107,10 +106,15 @@ const Podpisy = memo(function Podpisy({ r, zaznaczone, bezWymiarow }: { r: Rozmi
   )));
 });
 
-/** Rzędna, o której mowa: kreska od pręta do wykresu i kropka na nim. */
-export function Wskazanie({ u, k, w, m: { gdzie, sila }, wysokosc }: { u: Uklad; k: Kamera; w: Obliczona; m: WMiejscu; wysokosc: number }) {
-  const { stopa, szczyt } = ukladPreta(u, k, sila.nr, gdzie.co, Math.abs(w.naj[gdzie.co].wartosc), wysokosc).punkt(gdzie.x, sila.wartosc);
-  return <g className={css.wskazanie}><line {...od(stopa, szczyt)} /><circle cx={szczyt[0]} cy={szczyt[1]} r={4} /></g>;
+/** Liczby leżą na kropce wskazania, bo kropka jeździ za kursorem i zasłaniałaby cyfry. */
+export function Liczby({ u, k, w, wykresy, m, wysokosc }: { u: Uklad; k: Kamera; w: Obliczona; wykresy: readonly WykresNaPrecie[]; m: WMiejscu | null; wysokosc: number }) {
+  const miejsce = m && ukladPreta(u, k, m.sila.nr, m.gdzie.co, Math.abs(w.naj[m.gdzie.co].wartosc), wysokosc).punkt(m.gdzie.x, m.sila.wartosc);
+  return (
+    <>
+      {miejsce ? <g className={css.wskazanie}><line {...od(miejsce.stopa, miejsce.szczyt)} /><circle cx={miejsce.szczyt[0]} cy={miejsce.szczyt[1]} r={4} /></g> : null}
+      {wykresy.flatMap((q) => q.podpisy.map((p) => <text key={`${q.pret}${p.x}${p.y}`} className={css.rzedna} x={p.x} y={p.y} textAnchor={p.kotwica}>{p.tekst}</text>))}
+    </>
+  );
 }
 
 function Wezly({ u, k, r, zaznaczone, telefon }: { u: Uklad; k: Kamera; r: Rozmieszczenie; zaznaczone: Zaznaczenie | null; telefon: boolean }) {
