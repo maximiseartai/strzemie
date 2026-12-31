@@ -1,8 +1,7 @@
+import { wGranicach } from '../dane/granice.ts';
 import { z } from 'zod';
 
-const dodatnia = z.number().positive();
 
-const nieujemna = z.number().nonnegative();
 
 type GrupaGruntu = 'zwirowy' | 'piaszczysty' | 'pylasty' | 'gliniasty' | 'ilasty' | 'nasyp' | 'organiczny';
 
@@ -47,15 +46,15 @@ export const RODZAJE_GRUNTU = Object.keys(GRUNTY) as [RodzajGruntu, ...RodzajGru
 
 export const zWarstwaGruntu = z.object({
   rodzaj: z.enum(RODZAJE_GRUNTU),
-  strop: nieujemna,
-  ciezar: dodatnia,
-  ciezarPodWoda: dodatnia.optional(),
-  fi: dodatnia.max(50),
-  c: nieujemna,
-  cu: dodatnia.optional(),
-  M0: dodatnia.optional(),
-  M: dodatnia.optional(),
-  wodaUstabilizowana: z.number().optional(),
+  strop: wGranicach('odTerenu'),
+  ciezar: wGranicach('ciezarGruntu'),
+  ciezarPodWoda: wGranicach('ciezarGruntu').optional(),
+  fi: wGranicach('katTarcia'),
+  c: wGranicach('spojnosc'),
+  cu: wGranicach('bezOdplywu').optional(),
+  M0: wGranicach('modulGruntu').optional(),
+  M: wGranicach('modulGruntu').optional(),
+  wodaUstabilizowana: wGranicach('zwierciadlo').optional(),
   stan: z.number().min(-1).max(1.5).optional(),
   konsolidacja: z.enum(['A', 'B', 'C', 'D']).optional(),
   wilgotnosc: z.enum(['maloWilgotny', 'wilgotny', 'mokry']).optional(),
@@ -68,8 +67,8 @@ const ROZNE = 1e-9;
 export const zProfilGruntu = z.object({
   rodzaj: z.literal('profil'),
   warstwy: z.array(zWarstwaGruntu).min(1).max(12),
-  woda: nieujemna.optional(),
-  tarcie: nieujemna.max(50).optional(),
+  woda: wGranicach('odTerenu').optional(),
+  tarcie: wGranicach('tarciePodStopa').optional(),
 }).superRefine(({ warstwy }, ctx) => {
   const zle = (nr: number, message: string): void => {
     ctx.addIssue({ code: 'custom', path: ['warstwy', nr, 'strop'], message });

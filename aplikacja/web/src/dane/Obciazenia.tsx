@@ -1,7 +1,7 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Plus, X } from 'lucide-react';
-import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia, type Warstwa } from '@strzemie/silnik';
+import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia, type Warstwa, zGranic } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { kierunekObciazenia, maKierunek } from '@strzemie/edycja/kierunki';
 import { CIEZAR_BEZ_PLYTY, opisaneWarstwy, zeStropu, zWarstwami, type ObciazeniePodlogi } from '@strzemie/strop';
@@ -125,7 +125,7 @@ const WierszObciazenia = memo(function WierszObciazenia({ o, nr, L, zaznaczony, 
 /** Wartość, którą zmienia się najczęściej. Obciążenie zapisane kilkoma liczbami pokazujemy tekstem, pola są po rozwinięciu. */
 function WartoscWiersza({ o, nazwa }: { o: Obciazenie; nazwa: string }) {
   const pole = (wartosc: number, jednostka: string, zmiana: (v: number) => Parameters<typeof edytuj>[1], krok = 1) => (
-    <Liczba nazwa={`${nazwa}, wartość`} jednostka={jednostka} wartosc={wartosc} miejsca={1} krok={krok} min={-10_000} max={10_000} onZmiana={(v) => edytuj(`wartosc:${o.id}`, zmiana(v))} />
+    <Liczba nazwa={`${nazwa}, wartość`} jednostka={jednostka} wartosc={wartosc} miejsca={1} krok={krok} {...zGranic('rozlozone')} onZmiana={(v) => edytuj(`wartosc:${o.id}`, zmiana(v))} />
   );
   switch (o.rodzaj) {
     case 'sila': return pole(o.P, 'kN', (P) => zmienObciazenie(o, { P }));
@@ -151,7 +151,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
     <Pole nazwa={nazwa} jednostka="m" wartosc={wartosc} miejsca={2} krok={0.05} krokDuzy={0.5} min={min} max={max} onZmiana={(v) => edytuj(gest(pole), zmiana(v))} />
   );
   const wartosc = (nazwa: string, pole: string, jednostka: string, v0: number, zmiana: (v: number) => Parameters<typeof edytuj>[1]) => (
-    <Pole nazwa={nazwa} jednostka={jednostka} wartosc={v0} miejsca={1} krok={1} min={-10_000} max={10_000} onZmiana={(v) => edytuj(gest(pole), zmiana(v))} />
+    <Pole nazwa={nazwa} jednostka={jednostka} wartosc={v0} miejsca={1} krok={1} {...zGranic('rozlozone')} onZmiana={(v) => edytuj(gest(pole), zmiana(v))} />
   );
   const dolnaPolka = useProjekt(({ projekt: { przekroj } }) => 'polka' in przekroj && przekroj.polka === 'dol');
   const kierunek = kierunekObciazenia(o);
@@ -163,7 +163,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
     />
   ) : null;
   const mimosrod = (e: number, zmiana: (v: number) => Parameters<typeof edytuj>[1]) => (
-    <Pole nazwa="Mimośród od osi" jednostka="mm" wartosc={e} miejsca={0} krok={10} min={-5000} max={5000} onZmiana={(v) => edytuj(gest('mimosrod'), zmiana(v))} />
+    <Pole nazwa="Mimośród od osi" jednostka="mm" wartosc={e} miejsca={0} krok={10} {...zGranic('mimosrod')} onZmiana={(v) => edytuj(gest('mimosrod'), zmiana(v))} />
   );
   switch (o.rodzaj) {
     case 'sila':
@@ -173,7 +173,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
           <Wiecej nazwa="Mimośród i miejsce" pola={[]} zmienione={o.mimosrod !== 0 || o.poziom === 'dolna_polka'}>{mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}{odDolu}
             {o.poziom === 'dolna_polka' ? (
               <Pole
-                nazwa={<Dymek tresc="Szerokość belki, która dochodzi z boku. Im szersza, tym więcej strzemion podnosi jej siłę."><span>Szerokość żebra</span></Dymek>} jednostka="mm" wartosc={o.szerokoscZebra_mm ?? 0} miejsca={0} krok={10} min={0} max={2000}
+                nazwa={<Dymek tresc="Szerokość belki, która dochodzi z boku. Im szersza, tym więcej strzemion podnosi jej siłę."><span>Szerokość żebra</span></Dymek>} jednostka="mm" wartosc={o.szerokoscZebra_mm ?? 0} miejsca={0} krok={10} {...zGranic('oparcie')}
                 onZmiana={(szerokoscZebra_mm) => edytuj(gest('szerokoscZebra'), zmienObciazenie(o, { szerokoscZebra_mm }))}
               />
             ) : null}
@@ -221,8 +221,8 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
               // Osie nie mają własnych identyfikatorów, a ich kolejność się nie zmienia.
               <li key={i}>
                 <span className={css.etykieta}>Oś {i + 1}</span>
-                <Liczba nazwa={`Oś ${i + 1}, odległość od pierwszej osi`} jednostka="m" wartosc={os.dx} miejsca={2} krok={0.1} min={0} max={60} onZmiana={(dx) => edytuj(gest(`dx${i}`), zOsia(i, { dx }))} />
-                <Liczba nazwa={`Oś ${i + 1}, nacisk`} jednostka="kN" wartosc={os.P} miejsca={1} krok={1} min={0.1} max={10_000} onZmiana={(P) => edytuj(gest(`P${i}`), zOsia(i, { P }))} />
+                <Liczba nazwa={`Oś ${i + 1}, odległość od pierwszej osi`} jednostka="m" wartosc={os.dx} miejsca={2} krok={0.1} {...zGranic('naBelce')} onZmiana={(dx) => edytuj(gest(`dx${i}`), zOsia(i, { dx }))} />
+                <Liczba nazwa={`Oś ${i + 1}, nacisk`} jednostka="kN" wartosc={os.P} miejsca={1} krok={1} {...zGranic('nacisk')} onZmiana={(P) => edytuj(gest(`P${i}`), zOsia(i, { P }))} />
                 {o.osie.length > 1 ? (
                   <Przycisk znak={X} ikona={`Usuń oś ${i + 1}`} onClick={() => zmienRaz(zOsiami(o.osie.filter((_, j) => j !== i)))} />
                 ) : null}
@@ -244,8 +244,8 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
             <Zaznacznik nazwa="Siły w bok, w obie strony" wartosc={o.poziome !== undefined} onZmiana={(tak) => zmienRaz(zPoziomymi(o, tak ? { H: SILA_POZIOMA * Math.max(...o.osie.map((os) => os.P)), ramie: 0 } : null))} />
             {o.poziome ? (
               <>
-                <Pole nazwa="Siła na każdą oś" jednostka="kN" wartosc={o.poziome.H} miejsca={1} krok={1} min={0} max={10_000} onZmiana={(H) => edytuj(gest('H'), zPoziomymi(o, { ...o.poziome!, H }))} />
-                <Pole nazwa={<Dymek tresc="Siła działa na główce szyny, więc skręca belkę."><span>Wysokość nad belką</span></Dymek>} jednostka="mm" wartosc={o.poziome.ramie} miejsca={0} krok={10} min={0} max={2000} onZmiana={(ramie) => edytuj(gest('ramie'), zPoziomymi(o, { ...o.poziome!, ramie }))} />
+                <Pole nazwa="Siła na każdą oś" jednostka="kN" wartosc={o.poziome.H} miejsca={1} krok={1} {...zGranic('silaBezZnaku')} onZmiana={(H) => edytuj(gest('H'), zPoziomymi(o, { ...o.poziome!, H }))} />
+                <Pole nazwa={<Dymek tresc="Siła działa na główce szyny, więc skręca belkę."><span>Wysokość nad belką</span></Dymek>} jednostka="mm" wartosc={o.poziome.ramie} miejsca={0} krok={10} {...zGranic('wysieg')} onZmiana={(ramie) => edytuj(gest('ramie'), zPoziomymi(o, { ...o.poziome!, ramie }))} />
               </>
             ) : null}
           </Wiecej>
@@ -255,8 +255,8 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
     case 'temperatura':
       return (
         <Wiecej nazwa="Przód, tył i cały przekrój" pola={[]}>
-          <Pole nazwa={<Dymek tresc="Przód to strona patrzącego na belkę z boku."><span>Przód minus tył</span></Dymek>} jednostka="°C" wartosc={o.roznicaBok ?? 0} miejsca={1} krok={1} min={-200} max={200} onZmiana={(roznicaBok) => edytuj(gest('roznicaBok'), zmienObciazenie(o, { roznicaBok }))} />
-          <Pole nazwa={<Dymek tresc="Daje siłę tylko wtedy, gdy wzdłuż trzymają belkę co najmniej dwie podpory."><span>Cały przekrój</span></Dymek>} jednostka="°C" wartosc={o.rownomierna ?? 0} miejsca={1} krok={1} min={-200} max={200} onZmiana={(rownomierna) => edytuj(gest('rownomierna'), zmienObciazenie(o, { rownomierna }))} />
+          <Pole nazwa={<Dymek tresc="Przód to strona patrzącego na belkę z boku."><span>Przód minus tył</span></Dymek>} jednostka="°C" wartosc={o.roznicaBok ?? 0} miejsca={1} krok={1} {...zGranic('temperatura')} onZmiana={(roznicaBok) => edytuj(gest('roznicaBok'), zmienObciazenie(o, { roznicaBok }))} />
+          <Pole nazwa={<Dymek tresc="Daje siłę tylko wtedy, gdy wzdłuż trzymają belkę co najmniej dwie podpory."><span>Cały przekrój</span></Dymek>} jednostka="°C" wartosc={o.rownomierna ?? 0} miejsca={1} krok={1} {...zGranic('temperatura')} onZmiana={(rownomierna) => edytuj(gest('rownomierna'), zmienObciazenie(o, { rownomierna }))} />
         </Wiecej>
       );
     default:

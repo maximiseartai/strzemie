@@ -1,4 +1,5 @@
 /** Opis stropu, z którego belka zbiera obciążenie. Zapisany przy obciążeniu mówi, skąd wzięła się jego wartość. Obliczenia belki go nie czytają. */
+import { wGranicach } from '../dane/granice.ts';
 import { z } from 'zod';
 
 /** Sposoby użytkowania z tablic 6.1, 6.3, 6.7 i 6.9 normy PN-EN 1991-1-1. */
@@ -13,14 +14,14 @@ const zWarstwa = z.union([
   z.object({
     nazwa,
     /** mm. */
-    grubosc: z.number().positive(),
+    grubosc: wGranicach('warstwa'),
     /** Ciężar objętościowy, kN/m³. */
-    ciezar: z.number().positive(),
+    ciezar: wGranicach('ciezarWarstwy'),
   }),
   z.object({
     nazwa,
     /** kN/m². */
-    g: z.number().nonnegative(),
+    g: wGranicach('naStropie'),
   }),
 ]);
 
@@ -29,13 +30,13 @@ const zRozklad = z.discriminatedUnion('rodzaj', [
     /** Płyta oparta na dwóch bokach. Obciążenie jest równomierne. */
     rodzaj: z.literal('pasmo'),
     /** Szerokość stropu, z której belka zbiera obciążenie, m. */
-    szerokosc: z.number().positive(),
+    szerokosc: wGranicach('szerokoscStropu'),
   }),
   z.object({
     /** Płyta oparta na czterech bokach. Obciążenie ma kształt trapezu albo trójkąta. */
     rodzaj: z.literal('krzyzowo'),
     /** Rozpiętość płyty w poprzek belki, m. Wzdłuż belki płyta sięga od podpory do podpory. */
-    szerokosc: z.number().positive(),
+    szerokosc: wGranicach('szerokoscStropu'),
     /** Czy taka sama płyta leży po obu stronach belki. */
     obustronnie: z.boolean(),
   }),
@@ -48,9 +49,9 @@ export const zStrop = z.object({
   warstwy: z.array(zWarstwa).max(20),
   uzytkowanie: z.enum(UZYTKOWANIA),
   /** Charakterystyczne obciążenie użytkowe, kN/m². */
-  q: z.number().nonnegative(),
+  q: wGranicach('naStropie'),
   /** Obciążenie zastępcze od lekkich ścianek, które można przestawić, kN/m². */
-  scianki: z.number().nonnegative(),
+  scianki: wGranicach('naStropie'),
   /** Czy zmniejszyć obciążenie użytkowe współczynnikiem αA. Brak = nie. */
   redukcja: z.boolean().optional(),
   rozklad: zRozklad,

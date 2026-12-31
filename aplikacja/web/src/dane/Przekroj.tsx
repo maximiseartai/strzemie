@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { geometriaPrzekroju, idKsztaltu, zPrzekrojem, type IdKsztaltu, type Projekt, type Przekroj as TPrzekroj } from '@strzemie/silnik';
+import { geometriaPrzekroju, idKsztaltu, zPrzekrojem, type IdKsztaltu, type Projekt, type Przekroj as TPrzekroj, zGranic } from '@strzemie/silnik';
 import { FlipHorizontal2, GitCompare } from 'lucide-react';
 import { otworzPorownanie } from '../porownanie/index.tsx';
 import {
@@ -159,7 +159,7 @@ function PretyWPolkach() {
       {polki ? (
         <>
           <PoleWyboru nazwa="Średnica" wartosc={String(polki.srednica)} opcje={OPCJE_SREDNIC} onZmiana={(d) => zmienRaz(zmienPolki({ srednica: Number(d) }))} />
-          <Pole nazwa="Rozstaw" jednostka="mm" wartosc={polki.rozstaw} miejsca={0} krok={10} krokDuzy={50} min={30} max={1000} onZmiana={(rozstaw) => edytuj('polki:rozstaw', zmienPolki({ rozstaw }))} />
+          <Pole nazwa="Rozstaw" jednostka="mm" wartosc={polki.rozstaw} miejsca={0} krok={10} krokDuzy={50} {...zGranic('rozstaw')} onZmiana={(rozstaw) => edytuj('polki:rozstaw', zmienPolki({ rozstaw }))} />
           <Zaznacznik nazwa="Zamknięte strzemiona" wartosc={polki.zamkniete} onZmiana={(zamkniete) => zmienRaz(zmienPolki({ zamkniete }))} />
           {zPlyty ? <p className={css.dopisek}>Płyta potrzebuje tu {liczba(polki.zginaniePlyty ?? 0, 'pole')} cm²/m prętów na własne zginanie. Są doliczone.</p> : <Zaznacznik
             nazwa="Dolicz zginanie płyty" wartosc={polki.zginaniePlyty !== undefined}
@@ -172,7 +172,7 @@ function PretyWPolkach() {
           {zPlyty || polki.zginaniePlyty === undefined ? null : (
             <Pole
               nazwa={<Dymek tresc="Tyle prętów w poprzek belki potrzebuje sama płyta, w jednej warstwie. Te same pręty trzymają półkę przy środniku."><span>Pręty na zginanie płyty</span></Dymek>}
-              jednostka="cm²/m" wartosc={polki.zginaniePlyty} miejsca={2} krok={0.1} krokDuzy={1} min={0} max={100} onZmiana={(zginaniePlyty) => edytuj('polki:zginaniePlyty', zmienPolki({ zginaniePlyty }))}
+              jednostka="cm²/m" wartosc={polki.zginaniePlyty} miejsca={2} krok={0.1} krokDuzy={1} {...zGranic('zginaniePlyty')} onZmiana={(zginaniePlyty) => edytuj('polki:zginaniePlyty', zmienPolki({ zginaniePlyty }))}
             />
           )}
         </>

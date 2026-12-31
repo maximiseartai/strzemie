@@ -1,8 +1,12 @@
 /** Wartości podane przez użytkownika, które wychodzą poza normę: program liczy dalej, ale nazywa każdą jednym zdaniem. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { betonZBadan, nowyProjekt, projektStartowy, PRZYKLADY, type Projekt } from '../src/index.ts';
+import { betonZBadan, nowyProjekt, projektStartowy, PRZYKLADY, zProjekt, type Projekt } from '../src/index.ts';
+import { odczytajJson } from '../src/granica.ts';
 import { uwagiPozaNorma } from '../src/poza-norma.ts';
 import { liniowe, losowe, policz, sila, swobodna, zBledow } from './pomoc.ts';
+
+const BEZ_SENSU = new URL('../../../weryfikacja/od-zera/bledy/poza-norma.json', import.meta.url);
 
 const zParametrami = (zmiany: Partial<Projekt['parametry']>): Projekt => ({ ...nowyProjekt(), parametry: { ...nowyProjekt().parametry, ...zmiany } });
 
@@ -24,9 +28,10 @@ describe('wartości poza normą', () => {
     expect(policz(zParametrami(zmiany)).analiza.uwagi).toContainEqual(uwagi[0]);
   });
 
-  it('projekt z sześcioma takimi wartościami nazywa wszystkie', () => {
-    const pola = policz(zBledow('poza-norma')).analiza.uwagi.map((u) => u.pole);
-    for (const p of ['parametry.cotThetaMin', 'parametry.cotThetaMax', 'parametry.gammaC', 'parametry.gammaS', 'parametry.gammaQ', 'zbrojenie.prety.0']) expect(pola.filter((q) => q === p), p).toHaveLength(1);
+  it('projekt z γQ = 0 i cot θ = 2,6 już się nie otwiera, a przy każdej wartości stoi, co wpisać', () => {
+    const w = odczytajJson(zProjekt, readFileSync(BEZ_SENSU, 'utf8'));
+
+    expect(w.ok ? '' : w.powod).toMatch(/cot θ: od 1 do 2,5\.[^]*parametry\.cotThetaMin[^]*γQ: od 1 do 3\.[^]*parametry\.gammaQ/);
   });
 
   it('γQ = 1,35 jest poprawne dla suwnicy, a dla stropu za małe', () => {
