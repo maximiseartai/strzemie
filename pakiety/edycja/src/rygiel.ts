@@ -1,9 +1,10 @@
 import {
-  geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Tablica, type WynikAnalizy,
+  geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Sprawdzenie, type Tablica, type WynikAnalizy,
 } from '@strzemie/silnik';
 import {
   ciagPreta, katyKierunku, kierunekSily, osiePreta, parametryWRamie, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
 } from '@strzemie/uklady';
+import { zdaniePasma } from './pasmo-ugiecia.ts';
 import { SILY_RYGLA_Z_RAMY } from './zastrzezenia.ts';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
@@ -368,6 +369,16 @@ export interface Rygiel {
   uwaga: string;
 }
 
+const MM_W_M = 1000;
+
+const zPasmem = ({ model, analiza: { sprawdzenia } }: Extract<WynikAnalizy, { ok: true }>): Sprawdzenie[] => sprawdzenia.map((s) => {
+  if (!s.id.startsWith('sgu-ugiecie-')) return s;
+
+  const polozenie = { ugiecieMm: s.wartosc, rozpietoscM: (s.granica * model.projekt.parametry.ugiecieGraniczne) / MM_W_M, wysokoscM: model.geometria.h / MM_W_M };
+
+  return { ...s, opis: `${s.opis} ${zdaniePasma(polozenie)}` };
+});
+
 export function rygielRamy(u0: Uklad, id: string): Rygiel {
   const poczatek = belkaZPreta(u0, id);
   const uklady = new WeakMap<Projekt, Uklad>();
@@ -406,7 +417,7 @@ export function rygielRamy(u0: Uklad, id: string): Rygiel {
 
       return bez;
     },
-    popraw: (w) => (w.ok && zespolony ? { ...w, analiza: { ...w.analiza, sprawdzenia: w.analiza.sprawdzenia.filter((s) => s.id !== 'odrywanie' && s.id !== 'docisk') } } : w),
+    popraw: (w) => (w.ok ? { ...w, analiza: { ...w.analiza, sprawdzenia: zPasmem(w).filter((s) => !zespolony || (s.id !== 'odrywanie' && s.id !== 'docisk')) } } : w),
     slupy,
     uwaga: SILY_RYGLA_Z_RAMY,
   };

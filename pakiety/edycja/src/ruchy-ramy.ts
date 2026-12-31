@@ -2,7 +2,7 @@ import {
   DO_UGIEC, ramaWKombinacjach, ruchWezla, skrajneUgiecie, ugieciePrzesla, zakresRuchuWezla, type RamaWKombinacjach, type Ruch, type StanUzytkowania, type Ugiecie, type Uklad,
 } from '@strzemie/uklady';
 import { liczba, zJednostka, type Wielkosc } from './format.ts';
-import { jestPlaska, jestPrzegubem } from './uklad.ts';
+import { jestPlaska, jestPrzegubem, jestZelbetowy, pret as konkretny } from './uklad.ts';
 import type { RamaNaEkranie } from './obwiednia.ts';
 
 export const Z_KOMBINACJI_UZYTKOWANIA: Record<StanUzytkowania, string> = { charakterystyczna: 'z kombinacji charakterystycznej', quasiStala: 'z kombinacji prawie stałej' };
@@ -38,7 +38,7 @@ export function ugieciePreta(u: Uklad, w: RamaNaEkranie, pret: string): WierszRu
   const { mm, kierunek } = stan && r ? skrajneUgiecie(r, stan, pret) : ugieciePrzesla(w.policzony, w.teraz, pret);
 
   return {
-    nazwa: 'Ugięcie',
+    nazwa: jestZelbetowy(u, konkretny(u, pret)) ? 'Ugięcie bez rys' : 'Ugięcie',
     wartosc: `${zJednostka(mm, 'ugiecie')}${zapisZero(mm, 'ugiecie') ? '' : ` ${strona(kierunek)}`}`,
   };
 }
