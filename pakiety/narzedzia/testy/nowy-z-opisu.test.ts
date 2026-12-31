@@ -38,6 +38,14 @@ describe('nowy dokument z wartością, którą podaje opis', () => {
 
     expect(new Set(powstaly).size).toBe(wybory.length);
   });
+
+  it('rama z wymiarami od agenta ma je w dokumencie, więc ekran pokaże ich pola', async () => {
+    const k = rozmowa();
+    await k.wolaj('dokument', { wersja: await k.wersja(), zrob: { co: 'nowy', rodzaj: 'rama', wymiary: { rozpietosc: 10 } } });
+
+    expect(k.okno.tresc()).toMatchObject({ zaczatek: { id: 'rama', wartosci: { rozpietosc: 10, wysokosc: 4 } } });
+  });
+
   it('zła nazwa kończy się listą dobrych, a nie cichym wyborem', async () => {
     const k = rozmowa();
     expect(await k.blad('dokument', { wersja: await k.wersja(), ...nowy({ rodzaj: 'kratownica', klucz: 'rodzaj', wartosc: '1' }) })).toMatch(/„rodzaj” musi być jednym z: .*pratt/);

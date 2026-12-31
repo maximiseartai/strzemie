@@ -490,6 +490,10 @@ export function jestPrzekrojemStali(p: PrzekrojUkladu | undefined): boolean {
   return Math.abs((100 * p.A) / zTablic.A - 1) < TABLICE_I_STATYKA && (zTablic.rodzaj === 'katownik' || Math.abs((1e4 * p.I) / zTablic.Iy - 1) < TABLICE_I_STATYKA);
 }
 
+const zNazwaPolaWzoru = z.string().min(1).max(40);
+
+const zZaczatek = z.object({ id: zNazwaPolaWzoru, wartosci: z.record(zNazwaPolaWzoru, z.union([z.number(), zNazwaPolaWzoru])) });
+
 const zKsztaltUkladu = z.object({
   rodzaj: z.literal('uklad'),
   wersja: z.literal(2),
@@ -515,6 +519,7 @@ const zKsztaltUkladu = z.object({
   obwiednia: zObwiednia.optional(),
   klimat: zUstawieniaKlimatu.optional(),
   elementy: z.array(zElement).max(500).optional(),
+  zaczatek: zZaczatek.optional(),
   agent: zSladAgenta,
 });
 

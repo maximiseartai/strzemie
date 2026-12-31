@@ -17,7 +17,7 @@ type KluczeKazdego<T> = T extends unknown ? keyof T : never;
 const wObu = (tresc: string): Record<Program, string> => ({ saf: tresc, robot: tresc });
 
 export const LOS_POLA: Readonly<Record<keyof Uklad, Los<Uklad>>> = {
-  rodzaj: 'bezWplywu', wersja: 'bezWplywu', zapis: 'bezWplywu',
+  rodzaj: 'bezWplywu', wersja: 'bezWplywu', zapis: 'bezWplywu', zaczatek: 'bezWplywu',
   nazwa: 'przechodzi', ruchy: 'przechodzi', wezly: 'przechodzi', materialy: 'przechodzi', przekroje: 'przechodzi', prety: 'przechodzi', przypadki: 'przechodzi', obciazenia: 'przechodzi', kombinacje: 'przechodzi',
   laczniki: {
     poziom: 'blad', kiedy: (u) => (u.laczniki ?? []).length > 0,

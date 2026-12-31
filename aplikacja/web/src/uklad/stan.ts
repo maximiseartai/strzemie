@@ -7,7 +7,6 @@ import type { Wzgledem } from './kierunki.ts';
 import type { IdKierunku, Os, Punkt, Skrzyzowanie } from '@strzemie/edycja/uklad';
 import type { OsieKonstrukcyjne } from './osie.ts';
 import type { NowaPodpora } from '@strzemie/edycja/podpory';
-import type { IdZaczatku } from '@strzemie/edycja/zaczatki';
 import type { Pokaz, Wielkosc, Wskazane } from '@strzemie/edycja/obwiednia';
 import { przyjmujeSily } from '@strzemie/edycja/wymuszenia';
 
@@ -123,8 +122,6 @@ interface Rysowanie {
   skala: number;
   /** Coś jest w ręku: węzeł albo koniec pręta. */
   ciagnie: 'wezel' | 'pret' | null;
-  /** Gotowa konstrukcja z polami. Pola znikają przy pierwszej zmianie na rysunku. */
-  zaczatek: { id: IdZaczatku; wartosci: Record<string, number | string>; uklad: Uklad } | null;
   zapowiedz: Uklad | null;
   /** Pręt, do którego obraz właśnie podjeżdża, zanim otworzy się jak belka. */
   otwierany: string | null;
@@ -133,7 +130,7 @@ interface Rysowanie {
 const NA_START: Rysowanie = {
   narzedzie: null, zaznaczone: null, od: null, cel: null, kursor: null, strzalka: null, ramka: null, blokada: null, plaszczyzna: null, poziom: { x: 0, y: 0, z: 0 }, kratownica: false, profil: null, materialJakRama: true, osie: null,
   podpora: { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false }, sila: { P: 10, kierunek: 'dol' }, rozlozone: { q: 10, kierunek: 'dol' }, moment: 10, kolory: 'M', wykres: null, pokaz: null, stanObwiedni: 'sgn', zamiastWykresow: null, momentyPlastyczne: {}, gatunekProfili: '235', wskazane: null, zTabeli: null, widok: 'bok',
-  otwarte: null, wpis: null, ostatni: null, skala: 1, ciagnie: null, zaczatek: null, otwierany: null, zapowiedz: null,
+  otwarte: null, wpis: null, ostatni: null, skala: 1, ciagnie: null, otwierany: null, zapowiedz: null,
 };
 /** Obwiednia stoi na jasnych prętach, bo kolor i krzywa mówiłyby dwa razy to samo jedno na drugim. */
 export const Z_OBWIEDNIA = { wykres: 'M', kolory: null } as const satisfies Partial<Rysowanie>;

@@ -1,5 +1,5 @@
 /** Lewy pasek pod odpowiedzią: czym rysować, zaznaczona rzecz i dane całej konstrukcji. */
-import type { KeyboardEvent } from 'react';
+import { useMemo, type KeyboardEvent } from 'react';
 import { ArrowDown, ArrowDownToLine, ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, Combine, Layers2, Trash2 } from 'lucide-react';
 import { RODZAJE_PODPOR, type IdRodzajuPodpory, type Przekroj, type RodzajPodpory, zGranic } from '@strzemie/silnik';
 import { ciagPreta, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad } from '@strzemie/uklady';
@@ -54,7 +54,7 @@ import { nazwaZeStropu, stropObciazeniaRamy } from '@strzemie/edycja/warstwy-ryg
 import { dodajTemperature } from '@strzemie/edycja/wymuszenia';
 import { PolaOsiadania, PolaTemperatury, UwagiObciazenia } from './Wymuszenia.tsx';
 import { jestObliczona, naRysunku } from './wynik.ts';
-import { ZACZATKI, zbudujZaczatek } from '@strzemie/edycja/zaczatki';
+import { nietknietyZaczatek, ZACZATKI, zmienZaczatek } from '@strzemie/edycja/zaczatki';
 import css from './pasek.module.css';
 import cssPodpory from '../dane/podpora.module.css';
 
@@ -104,25 +104,19 @@ function ScianaAlboPlyta() {
 
 // ---------------------------------------------------------------- zaczątek
 
-/** Wymiary gotowej konstrukcji w polach, dopóki nikt nie zmienił jej na rysunku. */
-function PolaZaczatku() {
-  const zaczatek = useRysowanie((s) => s.zaczatek);
+export function PolaZaczatku() {
   const uklad = useUklad((s) => s.uklad);
   const zaznaczone = useRysowanie((s) => s.zaznaczone);
-  if (!zaczatek || zaczatek.uklad !== uklad || zaznaczone) return null;
+  const zaczatek = useMemo(() => (uklad && !zaznaczone ? nietknietyZaczatek(uklad) : null), [uklad, zaznaczone]);
+
+  if (!zaczatek) return null;
   const { id, wartosci } = zaczatek;
-  const zmien = (klucz: string, v: number | string) => {
-    const nowe = { ...wartosci, [klucz]: v };
-    const nazwa = useUklad.getState().uklad!.nazwa;
-    const nowy = { ...zbudujZaczatek(id, nowe), nazwa };
-    zmienUklad(() => nowy, `zaczatek:${klucz}`);
-    ustaw({ zaczatek: { id, wartosci: nowe, uklad: nowy } });
-  };
+
   return (
     <div className={css.pola}>
       {ZACZATKI[id].parametry.map((p) => ('opcje' in p
-        ? <PoleWyboruUkladu key={p.klucz} nazwa={p.nazwa} wartosc={String(wartosci[p.klucz])} opcje={p.opcje.map((o) => ({ wartosc: o.wartosc, etykieta: o.nazwa }))} onZmiana={(v) => zmien(p.klucz, v)} />
-        : <PoleNarzedzia key={p.klucz} nazwa={p.nazwa} jednostka={p.jednostka} wartosc={Number(wartosci[p.klucz])} krok={p.krok} min={p.min} max={p.max} miejsca={p.krok === 1 ? 0 : 2} onZmiana={(v) => zmien(p.klucz, v)} />))}
+        ? <PoleWyboruUkladu key={p.klucz} nazwa={p.nazwa} wartosc={String(wartosci[p.klucz])} opcje={p.opcje.map((o) => ({ wartosc: o.wartosc, etykieta: o.nazwa }))} onZmiana={(v) => zmienUklad((u) => zmienZaczatek(u, p.klucz, v))} />
+        : <PoleUkladu key={p.klucz} nazwa={p.nazwa} jednostka={p.jednostka} wartosc={Number(wartosci[p.klucz])} krok={p.krok} min={p.min} max={p.max} miejsca={p.krok === 1 ? 0 : 2} zmien={(u, v) => zmienZaczatek(u, p.klucz, v)} />))}
     </div>
   );
 }

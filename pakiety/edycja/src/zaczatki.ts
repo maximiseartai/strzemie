@@ -1,4 +1,6 @@
 import { GOTOWE, wartosciStartowe, zbudujGotowy, type IdGotowego, type ParametrUkladu, type Uklad, type WartosciParametrow } from '@strzemie/uklady';
+import { z } from 'zod';
+import { teSame } from './slad.ts';
 import { dodajPret, dodajRozlozone, pustyUklad, uporzadkuj, type Punkt } from './uklad.ts';
 import { ustawPodpore } from './podpory.ts';
 import { PARAMETRY_RAMY, ramaProjektu } from './rama-projektu.ts';
@@ -65,4 +67,63 @@ export function nazwijLiterami(u: Uklad): Uklad {
   };
 }
 
-export const zbudujZaczatek = (id: IdZaczatku, wartosci: WartosciParametrow = ZACZATKI[id].start): Uklad => ({ ...uporzadkuj(nazwijLiterami(ZACZATKI[id].zbuduj(wartosci))), nazwa: ZACZATKI[id].nazwa });
+export interface WymiaryZaczatku {
+  readonly id: IdZaczatku;
+  readonly wartosci: WartosciParametrow;
+}
+
+const zId = z.enum(ID_ZACZATKOW);
+
+const zPola = (p: ParametrUkladu) => ('min' in p ? z.number().min(p.min).max(p.max) : z.enum(p.opcje.map((o) => o.wartosc)));
+
+function wymiary(id: IdZaczatku, wartosci: WartosciParametrow): WymiaryZaczatku | null {
+  const pola = ZACZATKI[id].parametry.map((p) => ({ klucz: p.klucz, odczytana: zPola(p).safeParse(wartosci[p.klucz]) }));
+
+  return pola.every((p) => p.odczytana.success) ? { id, wartosci: Object.fromEntries(pola.flatMap(({ klucz, odczytana }) => (odczytana.success ? [[klucz, odczytana.data]] : []))) } : null;
+}
+
+export function zbudujZaczatek(id: IdZaczatku, wartosci: WartosciParametrow = ZACZATKI[id].start): Uklad {
+  const zaczatek = wymiary(id, wartosci);
+
+  return { ...uporzadkuj(nazwijLiterami(ZACZATKI[id].zbuduj(wartosci))), nazwa: ZACZATKI[id].nazwa, ...(zaczatek && { zaczatek }) };
+}
+
+const zWymiarow = ({ id, wartosci }: WymiaryZaczatku): Uklad => zbudujZaczatek(id, { ...ZACZATKI[id].start, ...wartosci });
+
+type Zapisany = NonNullable<Uklad['zaczatek']>;
+
+const zbudowane = new WeakMap<Zapisany, { readonly wymiary: WymiaryZaczatku; readonly uklad: Uklad } | null>();
+
+function odczytaj(zapisany: Zapisany) {
+  const znany = zbudowane.get(zapisany);
+
+  if (znany !== undefined) return znany;
+  const id = zId.safeParse(zapisany.id);
+  const w = id.success ? wymiary(id.data, zapisany.wartosci) : null;
+  const wynik = w && { wymiary: w, uklad: zWymiarow(w) };
+  zbudowane.set(zapisany, wynik);
+
+  return wynik;
+}
+
+const NIE_ZMIENIA_RYSUNKU = new Set(['nazwa', 'agent', 'zaczatek']);
+
+const naRysunku = (u: Uklad) => new Map(Object.entries(u).filter(([pole]) => !NIE_ZMIENIA_RYSUNKU.has(pole)));
+
+function tenSamRysunek(a: Uklad, b: Uklad): boolean {
+  const [pierwszy, drugi] = [naRysunku(a), naRysunku(b)];
+
+  return [...new Set([...pierwszy.keys(), ...drugi.keys()])].every((pole) => teSame(pierwszy.get(pole), drugi.get(pole)));
+}
+
+export function nietknietyZaczatek(u: Uklad): WymiaryZaczatku | null {
+  const wzor = u.zaczatek && odczytaj(u.zaczatek);
+
+  return wzor && tenSamRysunek(u, wzor.uklad) ? wzor.wymiary : null;
+}
+
+export function zmienZaczatek(u: Uklad, klucz: string, wartosc: number | string): Uklad {
+  const wzor = nietknietyZaczatek(u);
+
+  return wzor ? { ...zWymiarow({ id: wzor.id, wartosci: { ...wzor.wartosci, [klucz]: wartosc } }), nazwa: u.nazwa, ...(u.agent && { agent: u.agent }) } : u;
+}

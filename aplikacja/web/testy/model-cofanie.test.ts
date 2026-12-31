@@ -10,7 +10,7 @@ const MODEL = join(import.meta.dirname, '../../../.agents/skills/verify-cofanie/
 
 const zDrogi = z.strictObject({
   model: z.string(),
-  drogi: z.array(z.strictObject({ rodzaj: z.enum(['belka', 'plyta', 'rama', 'strop']), kroki: z.array(z.string()) })),
+  drogi: z.array(z.strictObject({ rodzaj: z.enum(['belka', 'plyta', 'rama', 'gotowa', 'strop']), kroki: z.array(z.string()) })),
 });
 
 const zapisane = odczytajJson(zDrogi, readFileSync(join(MODEL, 'drogi.json'), 'utf8'));
@@ -26,18 +26,20 @@ interface Zmiany {
   readonly pierwszy: number;
   readonly drugi: number;
   readonly nazwa: number;
+  readonly wymiary: number;
 }
 
 type Ruch = (e: Ekran, po: Zmiany) => void | Promise<void>;
 
 function naLiczby(dok: string): Zmiany {
-  const [rysunek = 0, pierwszy = 0, drugi = 0, nazwa = 0] = dok.split('').map(Number);
+  const [rysunek = 0, pierwszy = 0, drugi = 0, nazwa = 0, wymiary = 0] = dok.split('').map(Number);
 
-  return { rysunek, pierwszy, drugi, nazwa };
+  return { rysunek, pierwszy, drugi, nazwa, wymiary };
 }
 
 const RUCHY = new Map<string, Ruch>(Object.entries({
   Zmieniasz: (e, po) => { e.zmien(wartosc(po)); },
+  ZmieniaszPole: (e, { wymiary }) => { e.zmienPole(wymiary); },
   Ciagniesz: (e, po) => { e.ciagnij(wartosc(po)); },
   WracaszNaMiejsce: (e, po) => { e.ciagnij(wartosc(po)); },
   Puszczasz: (e) => { e.pusc(); },
@@ -58,10 +60,10 @@ const RUCHY = new Map<string, Ruch>(Object.entries({
   WychodziszIWracasz: (e) => e.otworzPrzykladIWroc(),
 } satisfies { readonly [akcja: string]: Ruch }));
 
-const wartosc = ({ rysunek, pierwszy, drugi }: Zmiany): number => {
+const wartosc = ({ rysunek, pierwszy, drugi, wymiary }: Zmiany): number => {
   const { element } = widac();
 
-  if (element === '') return rysunek;
+  if (element === '') return rysunek === wymiary ? 0 : rysunek;
 
   return element === 'slup' || element === 'EF' ? drugi : pierwszy;
 };
@@ -96,7 +98,7 @@ it('drogi pochodzą z dzisiejszego modelu, a nie z poprzedniego: node .agents/sk
 
 const DROG_W_TESCIE = 50;
 
-const porcje = (['belka', 'plyta', 'rama', 'strop'] as const).flatMap((rodzaj) => {
+const porcje = (['belka', 'plyta', 'rama', 'gotowa', 'strop'] as const).flatMap((rodzaj) => {
   const tegoRodzaju = drogi.filter((d) => d.rodzaj === rodzaj);
 
   return Array.from({ length: Math.ceil(tegoRodzaju.length / DROG_W_TESCIE) }, (_, i) => ({ rodzaj, od: i * DROG_W_TESCIE + 1, tutaj: tegoRodzaju.slice(i * DROG_W_TESCIE, (i + 1) * DROG_W_TESCIE) }));
@@ -107,12 +109,12 @@ describe('program robi krok w krok to, co model', () => {
     for (const { kroki } of tutaj) {
       const ekran = new Ekran(rodzaj);
       const slownik = new Slownik();
-      slownik.nazwij(widac().dok, '0000');
+      slownik.nazwij(widac().dok, '00000');
       const slad: string[] = [];
 
       for (const krok of kroki) {
         const [akcja = '', oczekiwane = ''] = krok.split(': ');
-        const [dok = '', przed = '', po = '', element = '', przyciski = ''] = oczekiwane.split('|');
+        const [dok = '', przed = '', po = '', element = '', przyciski = '', pola = ''] = oczekiwane.split('|');
         const ruch = RUCHY.get(akcja);
 
         if (!ruch) throw new Error(`Test nie zna kroku ${akcja}.`);
@@ -128,7 +130,8 @@ describe('program robi krok w krok to, co model', () => {
           element: w.element,
           ekranElementu: w.ekranElementu,
           przyciski: [w.cofnij && 'cofnij', w.ponow && 'ponow', ekran.dymek && 'dymek'].filter(Boolean).join(' '),
-        }, slad.join(' > ')).toEqual({ dok, przed: wPrzed, po: wPo, element: idElementu(rodzaj, element), ekranElementu: 'jak w dokumencie', przyciski });
+          pola: rodzaj === 'gotowa' && w.pola !== null ? `pola ${w.pola}` : '',
+        }, slad.join(' > ')).toEqual({ dok, przed: wPrzed, po: wPo, element: idElementu(rodzaj, element), ekranElementu: 'jak w dokumencie', przyciski, pola });
       }
     }
   });

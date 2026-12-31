@@ -16,7 +16,7 @@ import { Odpowiedz } from './Odpowiedz.tsx';
 import NormaRamy from './Norma.tsx';
 import { ObliczeniaRamy } from './Obliczenia.tsx';
 import { Plotno } from './Plotno.tsx';
-import { odNowa, rysowanie, Z_OBWIEDNIA } from './stan.ts';
+import { odNowa, Z_OBWIEDNIA } from './stan.ts';
 import WidokKonstrukcji from './Widok.tsx';
 import { pokazCalosc } from './widok.ts';
 import { WykresyKonstrukcji } from './Wykresy.tsx';
@@ -41,8 +41,6 @@ export default function EkranKonstrukcji() {
   useEffect(() => {
     if (sesja === teraz || !uklad) return;
     sesja = teraz;
-    // Ekran startowy ustawił już narzędzie i pola tej konstrukcji.
-    if (rysowanie().zaczatek?.uklad === uklad) return;
     odNowa({ ...(uklad.prety.length === 0 && { narzedzie: 'pret' }), ...(uklad.obwiednia && Z_OBWIEDNIA), ...(jestKratownica(uklad) && { kolory: 'N', kratownica: true }), profil: wspolnyProfil(uklad), ...(uklad.wezly.some((w) => Math.abs(w.z - uklad.wezly[0]!.z) > 1e-3) && { widok: 'start' }) });
     pokazCalosc(true);
   }, [teraz, uklad]);

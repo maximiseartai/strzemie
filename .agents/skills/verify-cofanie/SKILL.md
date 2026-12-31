@@ -5,7 +5,7 @@ description: "Sprawdza każdą kolejność cofania i ponawiania: gest, przerwany
 
 # Czy Cofnij zabiera dokładnie jedną, ostatnią zmianę
 
-Każda zmiana człowieka albo agenta to jeden krok cofania. Dokument ma jedną historię, a otwarte żebro, rygiel, słup i stopa to okna na ten sam dokument. Testy sprawdzają kolejności, które ktoś wymyślił. Tu komputer przechodzi wszystkie: do czterech zmian w belce, ramie, stropie i płycie.
+Każda zmiana człowieka albo agenta to jeden krok cofania. Dokument ma jedną historię, a otwarte żebro, rygiel, słup i stopa to okna na ten sam dokument. Testy sprawdzają kolejności, które ktoś wymyślił. Tu komputer przechodzi wszystkie: do czterech zmian w belce, ramie, gotowej ramie z polami, stropie i płycie.
 
 ## Obietnice
 
@@ -16,11 +16,12 @@ Każda zmiana człowieka albo agenta to jeden krok cofania. Dokument ma jedną h
 | `NaEkranieToCoZrobiono` | Po każdej zmianie, przerwanym geście, otwarciu i powrocie dokument ma dokładnie to, co w nim zrobiono. | Wraca stara nazwa ramy albo siły niżej są stare. |
 | `WidzianyStanWraca` | Do każdego stanu, który ktoś widział, da się wrócić, dopóki po cofnięciu nie zmieni czegoś nowego. Program pamięta co najmniej 200 ostatnich kroków. | Dobra wersja sprzed kwadransa przepada. |
 | `WidacCoSieCofnelo` | Gdy krok nie dotyczył otwartego elementu, ekran wraca na rysunek. | Ktoś cofa coś, czego nie widzi, i nie wie, że to zrobił. |
+| `PolaJakPrzedZmiana` | Po Cofnij, Ponów i Esc ekran wygląda jak wtedy, łącznie z polami gotowej ramy. | Ktoś cofa rozpiętość i znikają mu wszystkie pola, więc ramę musi zaczynać od nowa. |
 
 ## Uruchomienie
 
 - `npm run modele -- cofanie`: kilkanaście sekund. Potrzebuje Javy, a TLC pobiera samo. Każda obietnica ma wersję zepsutą, przy której musi paść, więc zielony wynik znaczy też, że sprawdzenie umie złapać błąd.
-- `npx vitest run aplikacja/web/testy/model-cofanie.test.ts aplikacja/web/testy/cofanie-obietnice.test.ts`: pierwszy przechodzi na prawdziwych funkcjach drogi z modelu i po każdym kroku porównuje dokument, historię, otwarty element i jego ekran, przyciski i dymek. Drugi ma przykłady słowami użytkownika.
+- `npx vitest run aplikacja/web/testy/model-cofanie.test.ts aplikacja/web/testy/cofanie-obietnice.test.ts`: pierwszy przechodzi na prawdziwych funkcjach drogi z modelu i po każdym kroku porównuje dokument, historię, otwarty element i jego ekran, przyciski, dymek i pola gotowej ramy. Drugi ma przykłady słowami użytkownika.
 
 Puść oba. Model sam nie zobaczy błędu w kodzie, a test sam nie zna wszystkich kolejności.
 
@@ -29,7 +30,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Cofanie.tla`, k
 | Konfiguracja | Zakres |
 | --- | --- |
 | `Cofanie.cfg` | droga do rysunku: jeden element, dwie zmiany |
-| `Cofanie-szeroko.cfg` | wszystkie zdarzenia i cztery rodzaje dokumentów, cztery zmiany |
+| `Cofanie-szeroko.cfg` | wszystkie zdarzenia i pięć rodzajów dokumentów, cztery zmiany |
 | `Cofanie-wiele-zmian.cfg` | więcej zmian, niż pamięta historia: limit 2 zamiast 200 |
 
 Drogi do testu wybiera `model/drogi.mjs`: każdy rodzaj kroku przy dwóch zmianach ze wszystkimi zdarzeniami i przy trzech w otwartym elemencie. Po zmianie modelu odśwież je: `node .agents/skills/verify-cofanie/model/drogi.mjs`.
@@ -43,13 +44,14 @@ Drogi do testu wybiera `model/drogi.mjs`: każdy rodzaj kroku przy dwóch zmiana
 | `stan/teczka.ts`, `stan/powierzchnia.ts` | Historia stropu, ściany i płyty z tego samego modułu. |
 | `stan/dokument.ts` | Cofnij i Ponów robią krok w dokumencie, a gdy otwarty element się nie zmienił, zamykają go. `migawka` oddaje dokument razem z historią i otwartym elementem. |
 | `stan/magazyn.ts` | Zmiana stanu i powiadomienie o niej to jeden niepodzielny krok. |
-| `powloka/historia.ts` | Przycisk i skrót pytają o tę samą historię. Strona z dowolnym przekrojem ma swoją, a w „Mechanice budowli” najpierw cofa się zadanie, potem dokument. |
+| `powloka/historia.ts` | Przycisk i skrót pytają o tę samą historię. Strona z dowolnym przekrojem ma swoją, a w „Mechanice budowli” najpierw cofa się zadanie, potem dokument, o ile go tam widać. |
 | `powloka/Naglowek.tsx`, `dane/index.tsx`, `scena/index.tsx` | Esc w polu nazwy, w polu liczby i przy obracaniu siły przerywa gest, a nie cofa krok. |
 | `api/dymek-cofania.ts` | Przycisk w dymku znika przy następnej zmianie dokumentu, a wcześniej cofa tak jak ten w nagłówku. |
 | `api/zapis.ts` | „Wróć do tamtej” oddaje migawkę. Zapis kopii zmienia nazwę w całej historii. |
 | `agent/okno.ts`, `agent/ekran.ts` | Agent czeka na koniec gestu dokumentu, a także na wciśnięty przycisk i otwarte pole, zmienia i cofa tymi samymi funkcjami co człowiek, a drugi element otwiera w miejsce pierwszego. |
 | `teczka/elementy.ts`, `teczka/otworz.ts` | Żebro, płyta, słup i stopa: `widok` liczy je ze stropu, `wpisz` zmienia w stropie tylko ten element. |
 | `uklad/otwarty-pret.ts`, `edycja/src/rygiel.ts` | Rygiel: to samo dla ramy. Ta sama belka oddaje tę samą ramę. |
+| `edycja/src/zaczatki.ts`, `uklad/Narzedzia.tsx` | Dokument pamięta, z jakiego wzoru i wymiarów powstał. Pola widać wtedy, gdy rysunek jest dokładnie tym wzorem, więc nic obok dokumentu nie trzeba pamiętać. |
 | `edycja/src/slad.ts` | `teSame` mówi, czy dwa dokumenty to dla człowieka to samo. |
 
 Reguła lintu `repo/jedna-historia` nie wpuści drugiej historii obok. `model/opis.json` trzyma skróty wymienionych funkcji i commit, na którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, zapisz kod w commicie i dopiero wtedy: `npm run modele -- cofanie --potwierdz`.
@@ -74,5 +76,6 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 - Które zmiany widać w którym elemencie, poza dwoma przypadkami: słup przy otwartym żebrze i obciążenie jednego rygla przy otwartym drugim.
 - Słupa i stopy otwartych w ramie. To widoki tego samego dokumentu bez okna. Gdy cofnięcie usunie taki słup albo stopę z ramy, element się zamyka, a pilnuje tego `verify-ekran`. Samo otwarcie stopy, której jeszcze nie było, jest zmianą i kasuje Ponów.
 - Adresu powrotu: na który ekran wraca zamknięty element.
+- Zdań i wyborów po doborze słupa, stopy i stropu. Trzyma je `stan/przy-dokumencie.ts` przy stanie dokumentu, z którego powstały, a pilnuje ich `dobor-po-cofnieciu.test.ts`.
 - Zadań z mechaniki. Stoją na tym samym `kroki.ts`, ale ich kroki są osobne od dokumentu: Cofnij na tym ekranie cofa najpierw zadanie. Kopia zadania i jej kroki liczą się tylko przy belce, z której powstały. Pilnuje tego `cofanie-zadania.test.ts`.
 - Dłuższych dróg. Losowe, po 30 kroków, sprawdza `cofanie-w-elemencie.test.ts`.

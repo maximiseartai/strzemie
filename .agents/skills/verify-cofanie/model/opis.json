@@ -4,7 +4,8 @@
     "CofnijCosRobi": "Cofnij i Ponów świecą wtedy i tylko wtedy, gdy mają co zrobić, a kliknięcie zawsze zmienia dokument.",
     "NaEkranieToCoZrobiono": "Po każdej zmianie, przerwanym geście, otwarciu i powrocie dokument ma dokładnie to, co w nim zrobiono.",
     "WidzianyStanWraca": "Do każdego stanu, który ktoś widział po skończonej zmianie, da się wrócić, dopóki po cofnięciu nie zmieni się czegoś nowego.",
-    "WidacCoSieCofnelo": "Po Cofnij i Ponów widać, co się zmieniło: gdy krok nie dotyczył otwartego elementu, ekran wraca na rysunek."
+    "WidacCoSieCofnelo": "Po Cofnij i Ponów widać, co się zmieniło: gdy krok nie dotyczył otwartego elementu, ekran wraca na rysunek.",
+    "PolaJakPrzedZmiana": "Po Cofnij, Ponów i Esc ekran wygląda jak wtedy, łącznie z polami gotowej ramy: stoją, gdy rysunek jest wzorem, i pokazują jego wymiary."
   },
   "kod": {
     "aplikacja/web/src/stan/kroki.ts": [
@@ -103,6 +104,17 @@
     "aplikacja/web/src/powloka/historia.ts": [
       "historia",
       "useHistoria"
+    ],
+    "pakiety/edycja/src/zaczatki.ts": [
+      "wymiary",
+      "zbudujZaczatek",
+      "odczytaj",
+      "tenSamRysunek",
+      "nietknietyZaczatek",
+      "zmienZaczatek"
+    ],
+    "aplikacja/web/src/uklad/Narzedzia.tsx": [
+      "PolaZaczatku"
     ]
   },
   "mutacje": [
@@ -160,8 +172,8 @@
       "nazwa": "zmiana elementu przywraca nazwę sprzed otwarcia",
       "gdzie": "rygiel.ts wpiszBelke i elementy.ts zElementem: wszystko poza elementem pochodzi z dzisiejszego dokumentu",
       "zamien": [
-        "teraz == [d.teraz EXCEPT ![co] = v]",
-        "teraz == [d.teraz EXCEPT ![co] = v, !.nazwa = IF co = \"nazwa\" THEN v ELSE 0]"
+        "teraz == Po(d.teraz, co, v)",
+        "teraz == [Po(d.teraz, co, v) EXCEPT !.nazwa = IF co = \"nazwa\" THEN v ELSE 0]"
       ],
       "lamie": "NaEkranieToCoZrobiono",
       "konfiguracja": "Cofanie-szeroko.cfg"
@@ -204,6 +216,16 @@
         "\\subseteq NieWidac(element) THEN element"
       ],
       "lamie": "WidacCoSieCofnelo",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "pola pamiętają ostatnio zbudowaną ramę obok dokumentu",
+      "gdzie": "zaczatki.ts nietknietyZaczatek: widać je wtedy, gdy rysunek jest wzorem z dokumentu",
+      "zamien": [
+        "PolaNaEkranie(d) == Pola(d.teraz)",
+        "PolaNaEkranie(d) == IF d.po = <<>> THEN Pola(d.teraz) ELSE <<>>"
+      ],
+      "lamie": "PolaJakPrzedZmiana",
       "konfiguracja": "Cofanie-szeroko.cfg"
     }
   ],

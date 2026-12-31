@@ -7,7 +7,7 @@ VARIABLES rodzaj, dok, element, dymek, numer, wzor, szkoda
 
 vars == <<rodzaj, dok, element, dymek, numer, wzor, szkoda>>
 
-NOWY == [rysunek |-> 0, pierwszy |-> 0, drugi |-> 0, nazwa |-> 0]
+NOWY == [rysunek |-> 0, pierwszy |-> 0, drugi |-> 0, nazwa |-> 0, wymiary |-> 0]
 
 Zbior(s) == {s[i] : i \in DOMAIN s}
 Ostatni(s) == s[Len(s)]
@@ -15,6 +15,7 @@ BezOstatniego(s) == SubSeq(s, 1, Len(s) - 1)
 Najmniej(a, b) == IF a < b THEN a ELSE b
 Koncowka(s) == IF Len(s) > LIMIT_HISTORII THEN SubSeq(s, Len(s) - LIMIT_HISTORII + 1, Len(s)) ELSE s
 Rozne(a, b) == {co \in DOMAIN a : a[co] /= b[co]}
+Po(t, co, v) == IF co = "wymiary" THEN [t EXCEPT !.wymiary = v, !.rysunek = v] ELSE [t EXCEPT ![co] = v]
 
 -----------------------------------------------------------------------------
 Stan(d) == [teraz |-> d.teraz, przed |-> d.przed, po |-> d.po]
@@ -29,7 +30,7 @@ Przerwana(d) == IF d.gest = "" THEN d ELSE BezGestu(d.przedGestem[1])
 Zmieniona(byla, co, v, klucz) ==
   LET dalej == klucz /= "" /\ klucz = byla.gest
       d == IF dalej THEN byla ELSE Zakonczona(byla)
-      teraz == [d.teraz EXCEPT ![co] = v]
+      teraz == Po(d.teraz, co, v)
   IN IF teraz = d.teraz THEN d
      ELSE IF dalej THEN [d EXCEPT !.teraz = teraz]
      ELSE [teraz |-> teraz, przed |-> Koncowka(Append(d.przed, d.teraz)), po |-> <<>>, gest |-> klucz, przedGestem |-> IF klucz = "" THEN <<>> ELSE <<Stan(d)>>]
@@ -64,10 +65,14 @@ Mozna(w, co) == IF co = "cofnij" THEN w.przed /= <<>> /\ w.pamietane > 0 ELSE w.
 Swieci(d, co) == IF co = "cofnij" THEN d.przed /= <<>> ELSE d.po /= <<>>
 Pamietane(w) == {w.przed[i] : i \in (Len(w.przed) - w.pamietane + 1)..Len(w.przed)} \cup Zbior(w.po)
 
+Pola(t) == IF rodzaj = "gotowa" /\ t.rysunek = t.wymiary THEN <<t.wymiary>> ELSE <<>>
+PolaNaEkranie(d) == Pola(d.teraz)
+
 Szkoda(d, w) ==
   CASE d.teraz /= w.teraz -> "inne na ekranie"
     [] ~(Pamietane(w) \subseteq Zbior(d.przed) \cup Zbior(d.po)) -> "zginelo"
     [] Swieci(d, "cofnij") /= Mozna(w, "cofnij") \/ Swieci(d, "ponow") /= Mozna(w, "ponow") -> "przycisk klamie"
+    [] PolaNaEkranie(d) /= Pola(w.teraz) -> "inne pola"
     [] OTHER -> "brak"
 
 Zdrowo == szkoda = "brak"
@@ -83,6 +88,11 @@ Zmieniasz ==
   /\ Zdarza(IF element = "" THEN "zmiana rysunku" ELSE "zmiana") /\ dok.gest = "" /\ Nowy
   /\ UNCHANGED <<rodzaj, element>>
   /\ Spokojnie(Zmieniona(dok, Czesc, numer', ""), Skoncz(wzor, [wzor.teraz EXCEPT ![Czesc] = numer']))
+
+ZmieniaszPole ==
+  /\ Zdarza("pole") /\ dok.gest = "" /\ PolaNaEkranie(dok) /= <<>> /\ Nowy
+  /\ UNCHANGED <<rodzaj, element>>
+  /\ Spokojnie(Zmieniona(dok, "wymiary", numer', ""), Skoncz(wzor, Po(wzor.teraz, "wymiary", numer')))
 
 Ciagniesz ==
   /\ Zdarza("gest") /\ dok.gest \in {"", "ruch"} /\ Nowy
@@ -175,7 +185,7 @@ Init ==
   /\ szkoda = "brak"
 
 Next ==
-  \/ Zmieniasz \/ Ciagniesz \/ WracaszNaMiejsce \/ Puszczasz \/ Przerywasz
+  \/ Zmieniasz \/ ZmieniaszPole \/ Ciagniesz \/ WracaszNaMiejsce \/ Puszczasz \/ Przerywasz
   \/ PiszeszNazwe \/ ZatwierdzaszNazwe \/ PorzucaszNazwe
   \/ OtwieraszElement \/ OtwieraszDrugi \/ WracaszZElementu
   \/ AgentZmienia \/ AgentOtwieraInny \/ AgentCofa \/ AgentPonawia
@@ -190,4 +200,5 @@ CofnijCosRobi == szkoda \notin {"nic", "przycisk klamie"}
 NaEkranieToCoZrobiono == szkoda /= "inne na ekranie"
 WidzianyStanWraca == szkoda /= "zginelo"
 WidacCoSieCofnelo == szkoda /= "nie widac"
+PolaJakPrzedZmiana == szkoda /= "inne pola"
 =============================================================================

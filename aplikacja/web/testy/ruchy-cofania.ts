@@ -3,7 +3,7 @@ import { plytaKwadratowa } from '@strzemie/edycja/powierzchnia-wzory';
 import { rygielRamy } from '@strzemie/edycja/rygiel';
 import { ustawPrzekroj } from '@strzemie/edycja/slup';
 import { teSame } from '@strzemie/edycja/slad';
-import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
+import { ZACZATKI, zbudujZaczatek, zmienZaczatek } from '@strzemie/edycja/zaczatki';
 import type { Odpowiedz, Polecenie } from '@strzemie/narzedzia';
 import { projektStartowy, nowyProjekt, type Projekt } from '@strzemie/silnik';
 import { stropHali, ustawGrubosc } from '@strzemie/strop';
@@ -19,7 +19,9 @@ import { odwolajGestBelki, useProjekt, zakonczGest, zmienProjekt } from '../src/
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../src/stan/teczka.ts';
 import { useUklad, zakonczGestUkladu, zamknijElement, zmienUklad } from '../src/stan/uklad.ts';
 
-export type RodzajDokumentu = 'belka' | 'plyta' | 'rama' | 'strop';
+import { polaNaEkranie } from './pola-na-ekranie.ts';
+
+export type RodzajDokumentu = 'belka' | 'plyta' | 'rama' | 'gotowa' | 'strop';
 
 export type KtoryElement = 'pierwszy' | 'drugi';
 
@@ -39,10 +41,13 @@ const NOWY: Record<RodzajDokumentu, () => Tresc> = {
   belka: nowyProjekt,
   plyta: plytaKwadratowa,
   rama: ramaZeZbrojeniemRygli,
+  gotowa: () => zbudujZaczatek('rama'),
   strop: stropHali,
 };
 
 const ID: Record<'rama' | 'strop', Record<KtoryElement, string>> = { rama: { pierwszy: 'DE', drugi: 'EF' }, strop: { pierwszy: 'zebro', drugi: 'slup' } };
+
+const ROZPIETOSC_WZORU = Number(ZACZATKI.rama.start['rozpietosc']);
 
 const GEST = 'ruch';
 
@@ -50,7 +55,14 @@ const PRZEKROJ_NA_POCZATKU_H = 500;
 
 const belkaZ = (p: Projekt, h: number): Projekt => ({ ...p, przekroj: { ...p.przekroj, h } });
 
-const ramaZ = (u: Uklad, v: number): Uklad => ({ ...u, obciazenia: u.obciazenia.map((o, i) => (i === 0 ? { ...o, nazwa: `Obciążenie ${v}` } : o)) });
+const ramaZ = (u: Uklad, v: number): Uklad => ({
+  ...u, obciazenia: u.obciazenia.map((o, i) => {
+    if (i !== 0) return o;
+    const { nazwa: _, ...bezNazwy } = o;
+
+    return v === 0 ? bezNazwy : { ...bezNazwy, nazwa: `Obciążenie ${v}` };
+  }),
+});
 
 function rysunekZ(t: Tresc, v: number): Tresc {
   if (jestTeczka(t)) return ustawGrubosc(t, 'plyta', 160 + 10 * v);
@@ -117,8 +129,13 @@ export class Ekran {
     if (pret || this.rodzaj === 'belka') zmienProjekt((p) => belkaZ(p, h), gest);
     else if (zeStropu) zmienUklad((u) => ustawPrzekroj(u, ID_SLUPA, { ksztalt: 'prostokat', b: 350, h }), gest);
     else if (this.rodzaj === 'strop') zmienTeczke((t) => ustawGrubosc(t, 'plyta', 160 + 10 * v), gest);
-    else if (this.rodzaj === 'rama') zmienUklad((u) => ramaZ(u, v), gest);
+    else if (this.rodzaj === 'rama' || this.rodzaj === 'gotowa') zmienUklad((u) => ramaZ(u, v), gest);
     else zmienPowierzchnie((q) => ({ ...q, grubosc: 160 + 10 * v }), gest);
+  }
+
+  zmienPole(v: number): void {
+    zmienUklad((u) => zmienZaczatek(u, 'rozpietosc', ROZPIETOSC_WZORU + v), 'pole');
+    zakonczGestUkladu();
   }
 
   ciagnij(v: number): void {
@@ -128,7 +145,7 @@ export class Ekran {
   pusc(): void {
     if (this.wBelce()) zakonczGest();
     else if (this.rodzaj === 'plyta') zakonczGestPowierzchni();
-    else if (useUklad.getState().zeStropu || this.rodzaj === 'rama') zakonczGestUkladu();
+    else if (useUklad.getState().zeStropu || this.rodzaj === 'rama' || this.rodzaj === 'gotowa') zakonczGestUkladu();
     else zakonczGestTeczki();
   }
 
@@ -230,6 +247,7 @@ export interface Widac {
   readonly ekranElementu: 'jak w dokumencie' | 'nieaktualny';
   readonly cofnij: boolean;
   readonly ponow: boolean;
+  readonly pola: number | null;
 }
 
 function ekranElementu(): Widac['ekranElementu'] {
@@ -242,8 +260,9 @@ function ekranElementu(): Widac['ekranElementu'] {
 
 export function widac(): Widac {
   const { teraz, przeszlosc, przyszlosc } = stos();
+  const rozpietosc = polaNaEkranie().get('Rozpiętość');
 
-  return { dok: bezCzasu(teraz), przed: przeszlosc.map(bezCzasu), po: przyszlosc.map(bezCzasu), element: otwarty()?.element.id ?? '', ekranElementu: ekranElementu(), ...dokument().mozna };
+  return { dok: bezCzasu(teraz), przed: przeszlosc.map(bezCzasu), po: przyszlosc.map(bezCzasu), element: otwarty()?.element.id ?? '', ekranElementu: ekranElementu(), ...dokument().mozna, pola: rozpietosc === undefined ? null : Number(rozpietosc) - ROZPIETOSC_WZORU };
 }
 
 export const idElementu = (rodzaj: RodzajDokumentu, ktory: string): string => ((rodzaj === 'rama' || rodzaj === 'strop') && (ktory === 'pierwszy' || ktory === 'drugi') ? ID[rodzaj][ktory] : ktory);

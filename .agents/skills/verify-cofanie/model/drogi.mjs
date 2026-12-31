@@ -11,12 +11,14 @@ const NAJDLUZSZA_DROGA = 24;
 const model = readFileSync(join(TU, 'Cofanie.tla'), 'utf8');
 
 const WSZYSTKO = '"gest", "cofanie w gescie", "nazwa", "element", "ponowne otwarcie", "agent", "dymek", "drugi element", "inny dokument"';
+const W_GOTOWEJ = '"pole", "zmiana rysunku", "gest", "cofanie w gescie", "nazwa", "agent", "dymek"';
 const KROKI_W_ELEMENCIE = '"zmiana", "zmiana rysunku", "element", "ponowne otwarcie", "agent", "dymek", "drugi element"';
 
 const ZAKRESY = [
   { rodzaje: '"belka", "plyta"', zdarzenia: WSZYSTKO, zmian: 2 },
   { rodzaje: '"rama"', zdarzenia: WSZYSTKO, zmian: 2 },
   { rodzaje: '"strop"', zdarzenia: WSZYSTKO, zmian: 2 },
+  { rodzaje: '"gotowa"', zdarzenia: W_GOTOWEJ, zmian: 2 },
   { rodzaje: '"rama"', zdarzenia: KROKI_W_ELEMENCIE, zmian: 3 },
   { rodzaje: '"strop"', zdarzenia: KROKI_W_ELEMENCIE, zmian: 3 },
 ];
@@ -91,14 +93,16 @@ function graf(zakres) {
   return { wezly, wychodzace, start };
 }
 
-const dok = (d) => [d.rysunek, d.pierwszy, d.drugi, d.nazwa].join('');
+const dok = (d) => [d.rysunek, d.pierwszy, d.drugi, d.nazwa, d.wymiary].join('');
 
-function widac({ dok: { teraz, przed, po }, element, dymek }) {
+const pola = (rodzaj, { rysunek, wymiary }) => (rodzaj === 'gotowa' && rysunek === wymiary ? `pola ${wymiary}` : '');
+
+function widac({ rodzaj, dok: { teraz, przed, po }, element, dymek }) {
   const przyciski = [przed.length > 0 && 'cofnij', po.length > 0 && 'ponow', dymek && 'dymek'].filter(Boolean).join(' ');
-  return [dok(teraz), przed.map(dok).join(' '), po.map(dok).join(' '), element, przyciski].join('|');
+  return [dok(teraz), przed.map(dok).join(' '), po.map(dok).join(' '), element, przyciski, pola(rodzaj, teraz)].join('|');
 }
 
-const podpis = (z, akcja, po) => JSON.stringify([akcja, z.rodzaj, z.element, po.element, Math.min(z.dok.przed.length, 2), Math.min(z.dok.po.length, 2), z.dok.gest, z.dymek]);
+const podpis = (z, akcja, po) => JSON.stringify([akcja, z.rodzaj, z.element, po.element, Math.min(z.dok.przed.length, 2), Math.min(z.dok.po.length, 2), z.dok.gest, z.dymek, pola(z.rodzaj, z.dok.teraz) === '', pola(po.rodzaj, po.dok.teraz) === '']);
 
 function drogi({ wezly, wychodzace, start }) {
   const skad = new Map(start.map((id) => [id, null]));

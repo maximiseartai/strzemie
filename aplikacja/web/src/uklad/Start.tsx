@@ -8,13 +8,10 @@ import { belkaStalowaNaStart } from '@strzemie/edycja/belka-stalowa';
 import { slupStartowy } from '@strzemie/edycja/slup';
 import { dokument } from '../stan/dokument.ts';
 import { startowaStopa } from '../stopa/model.ts';
-import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut } from '../kamera/rzut.ts';
-import { jestKratownica, pustyUklad } from '@strzemie/edycja/uklad';
+import { pustyUklad } from '@strzemie/edycja/uklad';
 import { rozmiesc } from './rozmieszczenie.ts';
-import { odNowa, Z_OBWIEDNIA } from './stan.ts';
-import { pokazCalosc } from './widok.ts';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import css from './start.module.css';
 
@@ -39,16 +36,8 @@ async function wybierz(id: Karta): Promise<void> {
   if (id === 'strop') return nowyStrop(stropHali());
   if (id === 'sciana') return nowaPowierzchnia(scianaZOknem());
   if (id === 'plyta') return nowaPowierzchnia(plytaKwadratowa());
-  if (id === 'nic') {
-    await nowaKonstrukcja(pustyUklad());
-    odNowa({ narzedzie: 'pret' });
-    pokazCalosc(true);
-    return;
-  }
-  await nowaKonstrukcja(zbudujZaczatek(id));
-  const { uklad } = useUklad.getState();
-  if (uklad) odNowa({ zaczatek: { id, wartosci: ZACZATKI[id].start, uklad }, widok: ZACZATKI[id].zUkosa ? 'start' : 'bok', kolory: jestKratownica(uklad) ? 'N' : 'M', kratownica: jestKratownica(uklad), ...(uklad.obwiednia && Z_OBWIEDNIA) });
-  pokazCalosc(true);
+
+  return nowaKonstrukcja(id === 'nic' ? pustyUklad() : zbudujZaczatek(id));
 }
 
 export default function Start() {
