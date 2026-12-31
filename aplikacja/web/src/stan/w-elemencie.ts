@@ -31,6 +31,8 @@ const otwarty = () => {
   return pret ?? zeStropu;
 };
 
+export const czyJestOtwartyElement = (): boolean => otwarty() !== null;
+
 const wElemencie = (kierunek: Kierunek): readonly (Projekt | Uklad)[] => (useUklad.getState().pret ? useProjekt : useUklad).getState()[kierunek];
 
 const dokumentElementu = () => useTeczka.getState().teczka ?? useUklad.getState().uklad;
@@ -86,28 +88,38 @@ const krokNaZewnatrz = (kierunek: Kierunek): void => {
   else (kierunek === 'przeszlosc' ? cofnijUklad : ponowUklad)();
 };
 
-const poczatekWElemencie = (): DokumentZElementami | undefined => {
+const dokumentPo = (stan: Projekt | Uklad): DokumentZElementami | undefined => (useTeczka.getState().teczka ? stropPo : ukladPo).get(stan);
+
+function dokumentPrzedPracaTutaj(): DokumentZElementami | undefined {
   const { pret, uklad } = useUklad.getState();
   const stan = pret ? useProjekt.getState().projekt : uklad;
 
-  return stan ? (useTeczka.getState().teczka ? stropPo : ukladPo).get(stan) : undefined;
-};
+  return stan ? dokumentPo(stan) : undefined;
+}
 
-function krokowOd(dokument: DokumentZElementami | undefined): number {
-  const kroki = naZewnatrz('przeszlosc');
-  const nr = dokument === undefined ? -1 : kroki.lastIndexOf(dokument);
+export function jestKrokPozaElementem(kierunek: Kierunek): boolean {
+  if (!otwarty() || wElemencie(kierunek).length > 0) return false;
 
-  return nr < 0 ? 0 : kroki.length - nr;
+  if (kierunek === 'przyszlosc') return naZewnatrz('przyszlosc').length > 0;
+  const przedPraca = dokumentPrzedPracaTutaj();
+
+  return naZewnatrz('przeszlosc').some((d) => d !== przedPraca);
 }
 
 export function moznaPodElementem(kierunek: Kierunek): boolean {
-  if (!otwarty() || wElemencie(kierunek).length > 0) return false;
+  if (!jestKrokPozaElementem(kierunek)) return false;
   const { odOtwarcia, doPonowienia } = usePraca.getState();
 
-  if (kierunek === 'przyszlosc') return doPonowienia > 0 && naZewnatrz('przyszlosc').length > 0;
-  const poczatek = poczatekWElemencie();
+  return kierunek === 'przyszlosc' ? doPonowienia > 0 : dokumentPrzedPracaTutaj() !== odOtwarcia;
+}
 
-  return poczatek !== undefined && poczatek !== odOtwarcia && naZewnatrz('przeszlosc').some((d) => d !== poczatek);
+export const jestKrokWElemencie = (kierunek: Kierunek): boolean => otwarty() !== null && wElemencie(kierunek).length > 0;
+
+function przeniesCofnieteNaZewnatrz(przedPraca: DokumentZElementami | undefined, cofniete: readonly DokumentZElementami[]): void {
+  const od = przedPraca === undefined ? -1 : naZewnatrz('przeszlosc').lastIndexOf(przedPraca);
+
+  if (useTeczka.getState().teczka) useTeczka.setState((s) => ({ przyszlosc: [...cofniete as Teczka[], ...s.przyszlosc], ...(od >= 0 && { teczka: przedPraca as Teczka, przeszlosc: s.przeszlosc.slice(0, od) }) }));
+  else useUklad.setState((s) => ({ przyszlosc: [...cofniete as Uklad[], ...s.przyszlosc], ...(od >= 0 && { uklad: przedPraca as Uklad, przeszlosc: s.przeszlosc.slice(0, od) }) }));
 }
 
 function naZmianePracy(f: () => void): () => void {
@@ -123,13 +135,14 @@ export function useMoznaPodElementem(kierunek: Kierunek): boolean {
 }
 
 export function krokPodElementem(kierunek: Kierunek): void {
-  const poczatek = poczatekWElemencie();
+  const przedPraca = dokumentPrzedPracaTutaj();
+  const cofniete = wElemencie('przyszlosc').map(dokumentPo).filter((d) => d !== undefined);
   const { doPonowienia } = usePraca.getState();
   zmienPodElementem(() => {
-    for (let i = kierunek === 'przeszlosc' ? krokowOd(poczatek) : 0; i > 0; i--) krokNaZewnatrz(kierunek);
+    if (kierunek === 'przeszlosc') przeniesCofnieteNaZewnatrz(przedPraca, cofniete);
     krokNaZewnatrz(kierunek);
   });
-  usePraca.setState({ doPonowienia: Math.max(doPonowienia + (kierunek === 'przeszlosc' ? 1 : -1), 0) });
+  usePraca.setState({ doPonowienia: kierunek === 'przeszlosc' ? doPonowienia + cofniete.length + 1 : doPonowienia - 1 });
 }
 
 useUklad.subscribe((s, przed) => {

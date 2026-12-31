@@ -1,21 +1,17 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { koduj } from '@strzemie/edycja/kod';
-import { ustawPrzekroj } from '@strzemie/edycja/slup';
-import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { NARZEDZIA, nowePropozycje, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
-import { stropHali } from '@strzemie/strop';
-import { ID_SLUPA } from '@strzemie/uklady';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ekranTeraz, otworzNaEkranie } from '../src/agent/ekran.ts';
 import { wykonaj } from '../src/agent/okno.ts';
 import * as powiadomienia from '../src/api/powiadomienia.tsx';
 import { nowaBelka, otworzZapisany, sluchajLinkow, useZapis, zapisz } from '../src/api/zapis.ts';
 import { cofnijNaEkranie, dokument, ponowNaEkranie } from '../src/stan/dokument.ts';
-import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
-import { otworzTeczke } from '../src/stan/teczka.ts';
-import { otworzUklad, useUklad, zakonczGestUkladu, zmienUklad } from '../src/stan/uklad.ts';
+import { otworzProjekt, useProjekt } from '../src/stan/projekt.ts';
+import { useUklad } from '../src/stan/uklad.ts';
 import { moznaPodElementem } from '../src/stan/w-elemencie.ts';
+import { ELEMENTY, wysokosc } from './otwarte-elementy.ts';
 
 interface Wpis {
   id: string;
@@ -55,11 +51,6 @@ async function wersja(): Promise<string> {
 
   return m.wersja;
 }
-
-const wysokosc = (h: number): void => {
-  zmienProjekt((p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 300, h } }));
-  zakonczGest();
-};
 
 const zapisane = (): string[] => [...baza.values()].map(({ projekt }) => `${projekt.nazwa} ${(projekt as Projekt).przekroj.h}`);
 
@@ -132,42 +123,6 @@ it('dokument otwarty z cudzym śladem zostaje z nim, a dochodzi tylko nowy wpis'
   expect(dokument().tresc.agent).toEqual([dawniej, expect.objectContaining({ kto: 'Próba', co: 'projekt z pracy bez okna' })]);
 });
 
-interface Otwarty {
-  id: string;
-  tresc: () => void;
-  czlowiek: (h: number) => void;
-  szerokosc: string;
-  naEkranie: () => { b: number; h: number };
-}
-
-const wymiaryBelki = () => {
-  const { przekroj: q } = useProjekt.getState().projekt;
-
-  return { b: 'b' in q ? q.b : 'bw' in q ? q.bw : 0, h: q.h };
-};
-
-const ELEMENTY = {
-  'rygiel ramy': { id: 'CD', tresc: () => otworzUklad(zbudujZaczatek('rama')), czlowiek: wysokosc, szerokosc: 'przekroj.b', naEkranie: wymiaryBelki },
-  'żebro stropu': {
-    id: 'zebro', tresc: () => otworzTeczke(stropHali()), szerokosc: 'przekroj.bw', naEkranie: wymiaryBelki,
-    czlowiek: (h) => {
-      zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h } as Projekt['przekroj'] }));
-      zakonczGest();
-    },
-  },
-  'słup stropu': {
-    id: 'slup', tresc: () => otworzTeczke(stropHali()), szerokosc: 'przekroj.b',
-    czlowiek: (h) => {
-      zmienUklad((u) => ustawPrzekroj(u, ID_SLUPA, { ksztalt: 'prostokat', b: 400, h }));
-      zakonczGestUkladu();
-    },
-    naEkranie: () => {
-      const [przekroj] = useUklad.getState().uklad!.przekroje;
-
-      return przekroj?.rodzaj === 'ksztalt' && przekroj.ksztalt.ksztalt === 'prostokat' ? { b: przekroj.ksztalt.b, h: przekroj.ksztalt.h } : { b: 0, h: 0 };
-    },
-  },
-} satisfies { readonly [nazwa: string]: Otwarty };
 
 function doPoczatku(): number {
   let ile = 0;

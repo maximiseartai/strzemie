@@ -11,7 +11,7 @@ import {
 import { cofnij, otworzProjekt, ponow, potwierdzZapis, useProjekt, zakonczGest, zmienProjekt, type Zrodlo } from './projekt.ts';
 import { cofnijTeczke, otworzTeczke, ponowTeczke, potwierdzZapisTeczki, useTeczka, zakonczGestTeczki, zamknijTeczke, zmienTeczke } from './teczka.ts';
 import { cofnijUklad, otworzUklad, ponowUklad, potwierdzZapisUkladu, stopaNaEkranie, useUklad, zakonczGestUkladu, zamknijUklad, zmienUklad } from './uklad.ts';
-import { krokPodElementem, moznaPodElementem, useMoznaPodElementem, zmienPodElementem, type Kierunek } from './w-elemencie.ts';
+import { czyJestOtwartyElement, jestKrokPozaElementem, jestKrokWElemencie, krokPodElementem, moznaPodElementem, useMoznaPodElementem, type Kierunek } from './w-elemencie.ts';
 
 export type { Tresc };
 /** To, co da się rozwiązać jak zadanie z mechaniki. Strop, ściana ani płyta nim nie są. */
@@ -141,13 +141,11 @@ function historiaNaEkranie(kierunek: Kierunek): readonly Tresc[] {
   return naEkranieUklad() ? useUklad.getState()[kierunek] : useProjekt.getState()[kierunek];
 }
 
-const historiaDokumentu = (kierunek: Kierunek): readonly Tresc[] => [usePowierzchnia, useTeczka, useUklad].map((s) => s.getState()[kierunek]).find((h) => h.length > 0) ?? [];
-
-export const moznaKrok = (kierunek: Kierunek): boolean => moznaPodElementem(kierunek) || historiaNaEkranie(kierunek).length > 0 || historiaDokumentu(kierunek).length > 0;
+export const moznaKrok = (kierunek: Kierunek): boolean => jestKrokPozaElementem(kierunek) || (czyJestOtwartyElement() ? jestKrokWElemencie(kierunek) : historiaNaEkranie(kierunek).length > 0);
 
 export function zrobKrok(kierunek: Kierunek): void {
-  if (moznaPodElementem(kierunek) || historiaNaEkranie(kierunek).length > 0) return kierunek === 'przeszlosc' ? cofnijNaEkranie() : ponowNaEkranie();
-  zmienPodElementem(kierunek === 'przeszlosc' ? cofnijNaEkranie : ponowNaEkranie);
+  if (jestKrokPozaElementem(kierunek)) krokPodElementem(kierunek);
+  else if (moznaKrok(kierunek)) (kierunek === 'przeszlosc' ? cofnijNaEkranie : ponowNaEkranie)();
 }
 
 function useHistoriaNaEkranie(kierunek: Kierunek): boolean {
