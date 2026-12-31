@@ -337,6 +337,13 @@ function rygielZSilami(u: Uklad, id: string): RygielZSilami | null {
   return sily.ok ? { projekt, przypadki: sily.przypadki } : null;
 }
 
+function rygielPoRysach(u: Uklad, id: string): RygielZSilami | null {
+  const projekt = belkaZPreta(u, id);
+  const sily = silyZRamy(u, id, projekt);
+
+  return sily.ok ? { projekt, przypadki: sily.przypadki } : null;
+}
+
 export function silyZRamy(u: Uklad, id: string, belka: Projekt): SilyBelkiUkladu {
   const model = zbudujModel(belka);
   const policzone = silyNaModelu({ u, e: elementPreta(u, id), model });
@@ -345,7 +352,7 @@ export function silyZRamy(u: Uklad, id: string, belka: Projekt): SilyBelkiUkladu
 
   const poprawione = zPoprawkami(policzone.przypadki, poprawkiRamy(u).get(id)?.(model.x));
   const przypadki = poprawione.map((p, k) => (k === 0 ? { ...p, ciagleKonce: ciagleKonce(u, id) } : p));
-  zapamietajRame(przypadki, zrodlaRygla(u, (inny) => rygielZSilami(inny, id)));
+  zapamietajRame(przypadki, zrodlaRygla(u, (inny) => rygielZSilami(inny, id), (inny) => rygielPoRysach(inny, id)));
 
   return { ...policzone, przypadki };
 }

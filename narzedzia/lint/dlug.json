@@ -1311,7 +1311,7 @@
   "pakiety/silnik/src/sgu/boki.ts": {"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":4,"repo/krok-ze-zrodlami":2,"typescript/no-non-null-assertion":7,"unicorn/no-array-sort":1},
   "pakiety/silnik/src/sgu/dwie-drogi.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":17,"repo/bez-komentarzy":12,"repo/krok-ze-zrodlami":4,"repo/punkt-bez-testu":3,"typescript/no-non-null-assertion":8},
   "pakiety/silnik/src/sgu/fazy.ts": {"anti-slop/require-readable-spacing":3,"repo/bez-komentarzy":14},
-  "pakiety/silnik/src/sgu/index.ts": {"anti-slop/no-array-filter-map":2,"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":81,"repo/bez-komentarzy":29,"repo/krok-ze-zrodlami":13,"repo/punkt-bez-testu":11,"typescript/no-non-null-assertion":56},
+  "pakiety/silnik/src/sgu/index.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":78,"repo/bez-komentarzy":29,"repo/krok-ze-zrodlami":10,"repo/punkt-bez-testu":11,"typescript/no-non-null-assertion":48},
   "pakiety/silnik/src/sgu/kratownica.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":12,"repo/argumenty-z-nazwa":1,"repo/bez-komentarzy":18,"typescript/no-non-null-assertion":12},
   "pakiety/silnik/src/sgu/krzywizna.ts": {"anti-slop/require-readable-spacing":10,"repo/argumenty-z-nazwa":1,"repo/bez-komentarzy":8,"repo/krok-ze-zrodlami":5,"repo/punkt-bez-testu":5},
   "pakiety/silnik/src/sgu/naprezenia-glowne.ts": {"anti-slop/require-readable-spacing":16,"repo/bez-komentarzy":13,"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":4},

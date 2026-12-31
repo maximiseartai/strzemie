@@ -3,7 +3,7 @@ import { ID_CIEZARU_WLASNEGO, ID_OSIADANIA, TABELA_ODDZIALYWAN } from '../dane/o
 import { ciag, czlon, Liczba, takze, Wybor, wpisz, type Czlon, type ZrodloLiczby } from '../liczba.ts';
 import type { Model } from '../model.ts';
 import { przypadkiPodstawowe, type Przypadek } from '../statyka/belka.ts';
-import { wyszukiwarka, zCzegoMnoznik } from '../statyka/kombinacje.ts';
+import { wyszukiwarka, zCzegoMnoznik, type StanKombinacji } from '../statyka/kombinacje.ts';
 import { ramaPrzypadkow } from '../statyka/zrodla-ramy.ts';
 import { przebuduj, przekrojBelki, type Kotwica } from './miejsce.ts';
 import { pl } from './wspolne.ts';
@@ -11,6 +11,7 @@ import { pl } from './wspolne.ts';
 export interface ObciazonaBelka {
   readonly model: Model;
   readonly przypadki: readonly Przypadek[];
+  readonly stan?: StanKombinacji;
 }
 
 interface Wielkosc {
@@ -59,11 +60,13 @@ export const tyleSamo = (a: number, b: number): boolean => Math.abs(a - b) <= DO
 
 const PRZYPADEK_WYJATKOWY = { norma: 'EC0:2004', punkt: '6.4.3.3 (6.11)' } as const;
 
+const UZYTKOWE = { norma: 'EC0:2004', punkt: '6.5.3' } as const;
+
 const TABLICA_PSI = { norma: 'EC0:2004', punkt: 'tabl. A1.1' } as const;
 
-export function najgorszyUklad({ model, przypadki }: ObciazonaBelka, skutek: Skutek): Float64Array {
+export function najgorszyUklad({ model, przypadki, stan = 'sgn' }: ObciazonaBelka, skutek: Skutek): Float64Array {
   const mnozniki = new Float64Array(przypadki.length);
-  wyszukiwarka(model, przypadki, 'sgn').uklad(Float64Array.from(przypadki, skutek.wModelu(model)), mnozniki);
+  wyszukiwarka(model, przypadki, stan).uklad(Float64Array.from(przypadki, skutek.wModelu(model)), mnozniki);
 
   return mnozniki;
 }
@@ -98,9 +101,9 @@ function czesci(skladniki: readonly Skladnik[]): readonly Czesc[] {
   return [...wgWspolczynnika.values()];
 }
 
-function mnoznikZNormy({ projekt, sytuacja }: Model, { dzialanie, mnoznik }: Czesc): Czlon {
+function mnoznikZNormy({ model: { projekt, sytuacja }, stan = 'sgn' }: ObciazonaBelka, { dzialanie, mnoznik }: Czesc): Czlon {
   const p = Liczba.dane(projekt).parametry;
-  const czynniki = zCzegoMnoznik(projekt.parametry, dzialanie, mnoznik, sytuacja)?.map(({ parametr, wartosc }) => (parametr ? p[parametr] : Liczba.zNormy(wartosc, wartosc === 1 ? PRZYPADEK_WYJATKOWY : TABLICA_PSI)));
+  const czynniki = zCzegoMnoznik(projekt.parametry, dzialanie, mnoznik, { sytuacja, stan })?.map(({ parametr, wartosc }) => (parametr ? p[parametr] : Liczba.zNormy(wartosc, wartosc === 1 ? (stan === 'sgn' ? PRZYPADEK_WYJATKOWY : UZYTKOWE) : TABLICA_PSI)));
   const [pierwszy, ...reszta] = (czynniki ?? []).map((l) => wpisz(l, 2));
 
   return pierwszy ? ciag([pierwszy, ...reszta], String.raw` \cdot `) : wpisz(Liczba.zRachunku('Współczynnik kombinacji', mnoznik, '', () => []), 2);
@@ -177,7 +180,7 @@ export function rozpisz(belka: ObciazonaBelka, rozlozony: Rozlozony): Czlon | nu
   const [pierwszy, ...reszta] = czesci(skladniki).map((czesc) => {
     const wartosc = wartoscCzesci(belka, rozlozony, czesc);
 
-    return wartosc.wartosc < 0 ? czlon`${mnoznikZNormy(belka.model, czesc)} \cdot (${wpisz(wartosc, 2)})` : czlon`${mnoznikZNormy(belka.model, czesc)} \cdot ${wpisz(wartosc, 2)}`;
+    return wartosc.wartosc < 0 ? czlon`${mnoznikZNormy(belka, czesc)} \cdot (${wpisz(wartosc, 2)})` : czlon`${mnoznikZNormy(belka, czesc)} \cdot ${wpisz(wartosc, 2)}`;
   });
 
   if (!pierwszy) return null;
