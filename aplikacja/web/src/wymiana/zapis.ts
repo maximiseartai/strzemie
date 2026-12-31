@@ -1,7 +1,7 @@
 import type { Uwaga } from '@strzemie/silnik';
-import { mnoznikiTeraz, type Uklad } from '@strzemie/uklady';
+import type { Uklad } from '@strzemie/uklady';
 import { doMiejsc } from '@strzemie/silnik/zapis';
-import { liczbyDoPorownania, zapiszSaf, zapiszStr, zapiszXlsx, type DoDopisania, type JezykRobota, type LiczbyDoPorownania } from '@strzemie/wymiana';
+import { liczbyDoPorownania, zapiszSafZRazem, zapiszStr, zapiszXlsx, type DoDopisania, type JezykRobota, type LiczbyDoPorownania } from '@strzemie/wymiana';
 import { nazwaPliku } from '../api/klient.ts';
 import { pobierzPlik } from '../api/zapis.ts';
 import type { TabelaKonstrukcji } from '../uklad/tabele.ts';
@@ -29,17 +29,13 @@ export function doRobota(u: Uklad, jezyk: JezykRobota): WynikZapisu<DoRobota> {
   return { ok: true, wartosc: { bajty, prety, wezly, razem, recznie, liczby: liczbyDoPorownania(wPliku), uwagi: z.uwagi } };
 }
 
-export const RAZEM_W_SAF = 'RAZEM';
-
 export interface DoSaf {
   bajty: Uint8Array<ArrayBuffer>;
   uwagi: readonly Uwaga[];
 }
 
 export async function doSaf(u: Uklad): Promise<WynikZapisu<DoSaf>> {
-  const teraz = mnoznikiTeraz(u.przypadki);
-  const razem = { id: RAZEM_W_SAF, nazwa: 'Wszystko naraz', mnozniki: Object.fromEntries(u.przypadki.flatMap((c, k) => (teraz[k] ? [[c.id, 1]] : []))) };
-  const z = await zapiszSaf({ ...u, kombinacje: [...(u.kombinacje ?? []), razem] });
+  const z = await zapiszSafZRazem(u);
 
   return z.ok ? { ok: true, wartosc: { bajty: z.wartosc.bajty, uwagi: z.uwagi } } : { ok: false, uwagi: z.uwagi };
 }

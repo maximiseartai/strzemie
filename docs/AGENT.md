@@ -42,6 +42,8 @@ Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową
 | `spelnione` to prawda tylko wtedy, gdy sprawdzono każdą część | wymagane `niesprawdzone` i `nieObejmuje` w `Rachunek`, `werdykt.test.ts` |
 | Ekran i agent mówią to samo o tym, czego program nie sprawdza | jeden plik `pakiety/edycja/src/zastrzezenia.ts`, lint `repo/jedno-zastrzezenie`, e2e `agent.test.ts` |
 | Liczba z nagłówka ramy i każda tabela sił są u agenta takie jak na ekranie | `aplikacja/web/testy/agent-ekran.test.ts` |
+| Każdy warunek i krok ma normę z wydaniem, a wycofana także termin | `norma.test.ts` |
+| Po zmianie agenta okno niczego nie przelicza po swojemu | `agent-ekran.test.ts`: jedno `przeliczStropyRamy` dla obu |
 | Opis zmiany czyta wartości z dokumentu po zmianie, nigdy z prośby | `slowami.ts`, `losowe.test.ts` |
 | Tekst z dokumentu wchodzi do zdania błędu tylko jako cytat | typ `Zdanie` w `zdanie.ts` |
 | Narzędzie do odczytu nie zmienia dokumentu | typ i lista `DOZWOLONE` w `typ.ts` |

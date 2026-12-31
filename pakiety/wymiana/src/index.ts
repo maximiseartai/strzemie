@@ -16,3 +16,5 @@ export type { JezykRobota } from './robot/slowa.ts';
 export { zapiszXlsx, type Arkusz, type Komorka } from './xlsx.ts';
 
 export { liczbyDoPorownania, type LiczbyDoPorownania } from './porownanie.ts';
+
+export { zapiszSafZRazem } from './saf/razem.ts';
