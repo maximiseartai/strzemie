@@ -182,7 +182,7 @@ const rozwiazSymetryczny = (S: readonly (readonly number[])[], b: readonly numbe
 };
 
 /** ([1] − ω²·δ·M)·A = 0. Rozkład δ = L·Lᵀ zamienia to na symetryczne zadanie Lᵀ·M·L, które rozwiązują obroty Jacobiego. */
-function problemWlasny(delta: readonly (readonly number[])[], M: readonly (readonly number[])[]): { omega2: number; A: number[] }[] {
+export function problemWlasny(delta: readonly (readonly number[])[], M: readonly (readonly number[])[]): { omega2: number; A: number[] }[] {
   const n = delta.length;
   const L = delta.map(() => new Float64Array(n));
   for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {

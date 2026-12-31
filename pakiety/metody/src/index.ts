@@ -79,3 +79,5 @@ export { obciazenieStartowe, SCHEMATY_TARCZ } from './schematyTarcz.ts';
 export { nazwaCialaTarcz, tarczeJakoPrety } from './tarczeJakoPrety.ts';
 
 export * from './plytaKolowa.ts';
+
+export * from './masaRozlozona.ts';

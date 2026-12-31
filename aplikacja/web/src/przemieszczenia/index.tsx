@@ -28,6 +28,7 @@ import { Statecznosc } from './Statecznosc.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
 import { WypadkowaUkladu } from './WypadkowaUkladu.tsx';
+import { MasaPretow } from './MasaPretow.tsx';
 import { PlytaKolowaEkran } from './PlytaKolowaEkran.tsx';
 import { UkladTarczSztywnych } from './UkladTarczSztywnych.tsx';
 import { TwierdzeniaOWzajemnosci } from './Wzajemnosc.tsx';
@@ -51,6 +52,7 @@ const METODY: Record<Metoda, OpisMetody> = {
   przemieszczenia: { nazwa: 'Metoda przemieszczeń', Ekran: Przemieszczen, rysunek: 0.54 },
   macierzowa: { nazwa: 'Metoda przemieszczeń, macierzowo', Ekran: Macierzowa, rysunek: 0.46 },
   drgania: { nazwa: 'Drgania z masami', Ekran: Drgania, rysunek: 0.42 },
+  masaPretow: { nazwa: 'Drgania z masą prętów', Ekran: MasaPretow, rysunek: 0.42 },
   nosnosc: { nazwa: 'Nośność graniczna', Ekran: Nosnosc, rysunek: 0.46 },
   statecznosc: { nazwa: 'Stateczność ramy', Ekran: Statecznosc, rysunek: 0.46 },
   plytaKolowa: { nazwa: 'Płyta kołowa', WlasneDane: PlytaKolowaEkran },
