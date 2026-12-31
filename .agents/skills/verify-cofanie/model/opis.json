@@ -208,7 +208,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "08ea64954873",
+  "potwierdzono": "00d7d3c87a75",
   "skroty": {
     "aplikacja/web/src/stan/kroki.ts#bezGestu": "719d07f230b078f7",
     "aplikacja/web/src/stan/kroki.ts#zakonczona": "9afdb3986e78cd0a",
@@ -250,7 +250,7 @@
     "aplikacja/web/src/agent/okno.ts#wstaw": "b39b59fbab31f286",
     "aplikacja/web/src/agent/okno.ts#zapiszZmiane": "eb1bdb4f4f717953",
     "aplikacja/web/src/agent/okno.ts#wHistorii": "0042180250a2912a",
-    "aplikacja/web/src/agent/ekran.ts#otworzNaEkranie": "70cf871b91cdb6f3",
+    "aplikacja/web/src/agent/ekran.ts#otworzNaEkranie": "3b8e460f0467a97d",
     "aplikacja/web/src/powloka/Naglowek.tsx#PoleNazwy": "1cd498b8df5e45ee",
     "aplikacja/web/src/dane/index.tsx#klawiszPola": "eb0c1f4afccb90a7",
     "aplikacja/web/src/scena/index.tsx#przesun": "dfbd2fbd6b43f27a",
@@ -265,7 +265,7 @@
     "pakiety/edycja/src/slad.ts#zachowajWspolne": "2ea96b71b6d079bf",
     "pakiety/edycja/src/slad.ts#teSame": "c29611a8551dbf29",
     "aplikacja/web/src/stan/magazyn.ts#create": "fc09da48c62ab02c",
-    "aplikacja/web/src/powloka/historia.ts#historia": "5e31220b1dc271e9",
-    "aplikacja/web/src/powloka/historia.ts#useHistoria": "489cafe99168053f"
+    "aplikacja/web/src/powloka/historia.ts#historia": "9481c722d201e26c",
+    "aplikacja/web/src/powloka/historia.ts#useHistoria": "d2744c5fda6b6401"
   }
 }

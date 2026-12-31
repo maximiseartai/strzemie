@@ -43,7 +43,7 @@ Drogi do testu wybiera `model/drogi.mjs`: każdy rodzaj kroku przy dwóch zmiana
 | `stan/teczka.ts`, `stan/powierzchnia.ts` | Historia stropu, ściany i płyty z tego samego modułu. |
 | `stan/dokument.ts` | Cofnij i Ponów robią krok w dokumencie, a gdy otwarty element się nie zmienił, zamykają go. `migawka` oddaje dokument razem z historią i otwartym elementem. |
 | `stan/magazyn.ts` | Zmiana stanu i powiadomienie o niej to jeden niepodzielny krok. |
-| `powloka/historia.ts` | Przycisk i skrót pytają o tę samą historię. Strona z dowolnym przekrojem ma swoją. |
+| `powloka/historia.ts` | Przycisk i skrót pytają o tę samą historię. Strona z dowolnym przekrojem ma swoją, a w „Mechanice budowli” najpierw cofa się zadanie, potem dokument. |
 | `powloka/Naglowek.tsx`, `dane/index.tsx`, `scena/index.tsx` | Esc w polu nazwy, w polu liczby i przy obracaniu siły przerywa gest, a nie cofa krok. |
 | `api/dymek-cofania.ts` | Przycisk w dymku znika przy następnej zmianie dokumentu, a wcześniej cofa tak jak ten w nagłówku. |
 | `api/zapis.ts` | „Wróć do tamtej” oddaje migawkę. Zapis kopii zmienia nazwę w całej historii. |
@@ -72,7 +72,7 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 - Liczb: czy siły po cofnięciu są dobre. Model wie tylko, czy to ten sam dokument.
 - Rodzajów zmian. Zmiana to zawsze nowa wartość w rysunku, w elemencie albo w nazwie.
 - Które zmiany widać w którym elemencie, poza dwoma przypadkami: słup przy otwartym żebrze i obciążenie jednego rygla przy otwartym drugim.
-- Słupa i stopy otwartych w ramie. To widoki tego samego dokumentu bez okna. Samo otwarcie stopy, której jeszcze nie było, jest zmianą i kasuje Ponów.
+- Słupa i stopy otwartych w ramie. To widoki tego samego dokumentu bez okna. Gdy cofnięcie usunie taki słup albo stopę z ramy, element się zamyka, a pilnuje tego `verify-ekran`. Samo otwarcie stopy, której jeszcze nie było, jest zmianą i kasuje Ponów.
 - Adresu powrotu: na który ekran wraca zamknięty element.
 - Zadań z przemieszczeń. Mają własną historię w `przemieszczenia/stan.ts` i nie korzystają z `kroki.ts`.
 - Dłuższych dróg. Losowe, po 30 kroków, sprawdza `cofanie-w-elemencie.test.ts`.
