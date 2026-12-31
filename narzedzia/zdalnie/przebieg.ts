@@ -55,8 +55,10 @@ export function ktoreZadanie(sprawdz: string, naGitHubie: string): string | unde
   return Object.entries(zadaniaBramki(sprawdz)).find(([, { name }]) => naGitHubie.startsWith(name.split('${{')[0] ?? name))?.[0];
 }
 
+export const nazwyZadan = (sprawdz: string): string[] => Object.keys(zadaniaBramki(sprawdz)).filter((nazwa) => nazwa !== TYLKO_DLA_MAIN);
+
 export function nieznane(sprawdz: string, wybrane: readonly string[]): string | undefined {
-  const znane = Object.keys(zadaniaBramki(sprawdz)).filter((nazwa) => nazwa !== TYLKO_DLA_MAIN);
+  const znane = nazwyZadan(sprawdz);
   const obce = wybrane.filter((nazwa) => !znane.includes(nazwa));
 
   return obce.length === 0 ? undefined : `Nie ma zadań: ${obce.join(', ')}. Są: ${znane.join(', ')}.`;

@@ -1,13 +1,12 @@
-import { execFile } from 'node:child_process';
 import { globSync, readFileSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 
 import { mediana } from '../ci/podzial.ts';
+import { pytaj } from '../ci/pytaj.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
@@ -18,6 +17,8 @@ const WATKI_JEDNEGO_PRZEBIEGU = 4;
 const NOWY_PLIK_S = 1.7;
 
 const PRZYGOTOWANIE_MASZYNY_GITHUBA_S = 45;
+
+const PROBY_WAZNE_MS = 60_000;
 
 const zCzasy = z.object({ testy: z.record(z.string(), z.number()) });
 
@@ -73,9 +74,7 @@ function wczytaj<Schemat extends z.ZodType>(schemat: Schemat, tekst: string): z.
 
 async function ostatnioNaGitHubieS(): Promise<number | null> {
   try {
-    const { stdout } = await promisify(execFile)('gh', ['api', 'repos/{owner}/{repo}/actions/workflows/zdalnie.yml/runs?status=completed&per_page=40'], { cwd: KORZEN, maxBuffer: 2 ** 28, timeout: 10_000 });
-
-    return ileTrwaNaGitHubie(wczytaj(zPrzebiegi, stdout).workflow_runs);
+    return ileTrwaNaGitHubie(wczytaj(zPrzebiegi, await pytaj('workflows/zdalnie.yml/runs?status=completed&per_page=40', PROBY_WAZNE_MS)).workflow_runs);
   } catch {
     return null;
   }

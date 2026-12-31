@@ -9,7 +9,7 @@ import { z } from 'zod';
 
 import { git } from '../proba/galaz.ts';
 import { ktoreZadanie, przebiegNaZadanie } from '../zdalnie/przebieg.ts';
-import { ileCzesci, istotneDla, zakresPrzegladarki, zakresTestow, type Zakres } from '../zdalnie/zakres.ts';
+import { czegoNiePuszczono, ileCzesci, istotneDla, zakresPrzegladarki, zakresTestow, type TestyPrzegladarki, type Zakres } from '../zdalnie/zakres.ts';
 import { najblizszyZaliczony, zalicz } from '../zdalnie/zaliczone.ts';
 
 const SPRAWDZ = readFileSync('.github/workflows/sprawdz.yml', 'utf8');
@@ -43,7 +43,7 @@ describe('które testy liczy próba na żądanie', () => {
   });
 });
 
-const zImportow = (): Promise<readonly string[]> => Promise.resolve(['aplikacja/web/e2e/teczka.test.ts']);
+const zImportow: TestyPrzegladarki = { zeZmianaWImportach: () => Promise.resolve(['aplikacja/web/e2e/teczka.test.ts']), ile: 70 };
 
 describe('kiedy próba na żądanie puszcza przeglądarkę', () => {
   it.each(['aplikacja/web/src/start.tsx', 'pakiety/stal/src/ksztaltownik.ts', 'aplikacja/serwer/src/main.ts', 'playwright.config.ts', 'pakiety/silnik/testy/pliki-str/belka.str', '.github/actions/przegladarka/action.yml', 'package-lock.json'])('wszystko, gdy zmienił się %s', async (plik) => {
@@ -141,5 +141,23 @@ describe('od czego liczy się zmiana', () => {
     await writeFile(join(repo, 'nowy.ts'), '');
     await writeFile(join(repo, 'a.ts'), 'inne');
     expect(najblizszyZaliczony({ repo, zadanie: 'testy' }, 'main').zmienione).toEqual(['a.ts', 'nowy.ts']);
+  });
+});
+
+describe('co PASS przemilcza', () => {
+  const wBramce = ['statyczne', 'testy', 'przegladarka', 'szybkosc'];
+
+  it('mówi o każdym zadaniu bramki, które nie ruszyło albo ruszyło w części, i podaje powód', () => {
+    const zakresy = new Map<string, Zakres>([
+      ['statyczne', { ile: 'wszystko', dlaczego: 'typy i lint patrzą na całość' }],
+      ['testy', { ile: 'pliki', dlaczego: 'od zmiany zależy 1 plików', pliki: ['a.test.ts'], zIlu: 521 }],
+      ['przegladarka', { ile: 'nic', dlaczego: 'zmiana jej nie dotyka' }],
+    ]);
+
+    expect(czegoNiePuszczono({ zakresy, wBramce })).toEqual(['testy: 520 z 521 plików. Wybór: od zmiany zależy 1 plików', 'przegladarka: całe, bo zmiana jej nie dotyka', 'szybkosc: całe, bo nikt o to nie prosił']);
+  });
+
+  it('milczy tylko wtedy, gdy ruszyło wszystko', () => {
+    expect(czegoNiePuszczono({ zakresy: new Map(wBramce.map((zadanie) => [zadanie, { ile: 'wszystko', dlaczego: 'tak podano' }])), wBramce })).toEqual([]);
   });
 });

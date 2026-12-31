@@ -11,9 +11,11 @@ import { testyDlaPlikow } from '../szybko/dotkniete.ts';
 import { PLIKI_TESTOW } from '../vitest/gdzie-szybciej.ts';
 import type { Wycinek } from './przebieg.ts';
 import { zakresCalegoZadania, zakresPrzegladarki, zakresTestow, ileCzesci, PLIK_E2E, type Zakres } from './zakres.ts';
-import { najblizszyZaliczony, type ZadanieWRepo } from './zaliczone.ts';
+import { najblizszyZaliczony, type OdCzegoLiczyc, type ZadanieWRepo } from './zaliczone.ts';
 
 const E2E = 'aplikacja/web/e2e';
+
+const ILE_ZNAKOW_SHA = 8;
 
 const zCzasy = z.record(z.string(), z.record(z.string(), z.number()));
 
@@ -63,18 +65,25 @@ function wycinekZ(wRepo: ZadanieWRepo, pliki: readonly string[], czesciCalosci: 
   return { pliki, czesci: ileCzesci(czesciCalosci, { wybranaS: suma(pliki), calaS: suma(Object.keys(czasy)) }) };
 }
 
-async function zakresOd(wRepo: ZadanieWRepo, main: string): Promise<Zakres> {
+const plikiTestow = (repo: string, zadanie: string): string[] => globSync(zadanie === 'przegladarka' ? `${E2E}/**/*.test.ts` : PLIKI_TESTOW, { cwd: repo });
+
+async function zakresOd(wRepo: ZadanieWRepo, { sha, zmienione }: OdCzegoLiczyc): Promise<Zakres> {
   const { repo, zadanie } = wRepo;
 
-  if (zadanie === 'statyczne') return { ile: 'wszystko', dlaczego: 'typy i lint patrzą na całość' };
-  const { sha, zmienione } = najblizszyZaliczony(wRepo, main);
-
-  if (zadanie === 'przegladarka') return zakresPrzegladarki(zmienione, async () => testyPrzegladarkiZmienioneOd(repo, sha));
+  if (zadanie === 'przegladarka') return zakresPrzegladarki(zmienione, { zeZmianaWImportach: async () => testyPrzegladarkiZmienioneOd(repo, sha), ile: plikiTestow(repo, zadanie).length });
 
   if (zadanie !== 'testy') return zakresCalegoZadania(zadanie, zmienione);
-  const tresci = new Map(globSync(PLIKI_TESTOW, { cwd: repo }).map((plik) => [plik, readFileSync(join(repo, plik), 'utf8')]));
+  const tresci = new Map(plikiTestow(repo, zadanie).map((plik) => [plik, readFileSync(join(repo, plik), 'utf8')]));
 
   return zakresTestow(zmienione, { dla: await testyDlaPlikow(zmienione), tresci });
+}
+
+async function zakresDla(wRepo: ZadanieWRepo, main: string): Promise<Zakres> {
+  if (wRepo.zadanie === 'statyczne') return { ile: 'wszystko', dlaczego: 'typy i lint patrzą na całość' };
+  const od = najblizszyZaliczony(wRepo, main);
+  const zakres = await zakresOd(wRepo, od);
+
+  return { ...zakres, dlaczego: `${zakres.dlaczego}, licząc od ${od.sha.slice(0, ILE_ZNAKOW_SHA)}, który przeszedł` };
 }
 
 export interface Prosba {
@@ -85,7 +94,7 @@ export interface Prosba {
 
 export async function wybierz(repo: string, { zadanie, czesciCalosci, podanePliki }: Prosba, main = 'origin/main'): Promise<Wybor> {
   const moje = podanePliki.filter((plik) => PLIK_E2E.test(plik) === (zadanie === 'przegladarka'));
-  const zakres: Zakres = moje.length > 0 && ['testy', 'przegladarka'].includes(zadanie) ? { ile: 'pliki', dlaczego: 'tak podano', pliki: moje } : await zakresOd({ repo, zadanie }, main);
+  const zakres: Zakres = moje.length > 0 && ['testy', 'przegladarka'].includes(zadanie) ? { ile: 'pliki', dlaczego: 'podane pliki', pliki: moje, zIlu: plikiTestow(repo, zadanie).length } : await zakresDla({ repo, zadanie }, main);
 
   return zakres.ile === 'pliki' ? { zakres, wycinek: wycinekZ({ repo, zadanie }, zakres.pliki, czesciCalosci) } : { zakres };
 }

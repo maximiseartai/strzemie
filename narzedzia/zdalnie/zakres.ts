@@ -25,7 +25,7 @@ const TEST_NARZEDZI = /^narzedzia\/testy\//u;
 
 const CZYTA_Z_DYSKU = /\b(?:readFile|readdir|glob|execFile|spawn)(?:Sync)?\(/u;
 
-export type Zakres = { readonly ile: 'wszystko' | 'nic'; readonly dlaczego: string } | { readonly ile: 'pliki'; readonly dlaczego: string; readonly pliki: readonly string[] };
+export type Zakres = { readonly ile: 'wszystko' | 'nic'; readonly dlaczego: string } | { readonly ile: 'pliki'; readonly dlaczego: string; readonly pliki: readonly string[]; readonly zIlu: number };
 
 export interface Testy {
   readonly dla: ReadonlyMap<string, readonly string[]>;
@@ -40,21 +40,26 @@ export function zakresTestow(zmienione: readonly string[], { dla, tresci }: Test
   if (wszystkie) return { ile: 'wszystko', dlaczego };
   const bezGrafu = [...tresci].flatMap(([plik, tresc]) => (CZYTA_Z_DYSKU.test(tresc) || (narzedzia.length > 0 && TEST_NARZEDZI.test(plik)) ? [plik] : []));
 
-  return { ile: 'pliki', dlaczego: `${dlaczego}, a ${bezGrafu.length} czyta pliki z dysku albo sprawdza narzędzia`, pliki: [...new Set([...testy, ...narzedzia.flatMap((plik) => dla.get(plik) ?? []), ...bezGrafu])].toSorted() };
+  return { ile: 'pliki', dlaczego: `${dlaczego}, a ${bezGrafu.length} czyta pliki z dysku albo sprawdza narzędzia`, pliki: [...new Set([...testy, ...narzedzia.flatMap((plik) => dla.get(plik) ?? []), ...bezGrafu])].toSorted(), zIlu: tresci.size };
 }
 
 export function istotneDla(zadanie: string, zmienione: readonly string[]): string[] {
   return zmienione.filter((plik) => WLASNE_TESTY.get(zadanie)?.test(plik) === true || (!NIE_ZMIENIA_PROGRAMU.test(plik) && TEZ_BEZ_WPLYWU.get(zadanie)?.test(plik) !== true));
 }
 
-export async function zakresPrzegladarki(zmienione: readonly string[], testyZeZmianaWImportach: () => Promise<readonly string[]>): Promise<Zakres> {
+export interface TestyPrzegladarki {
+  readonly zeZmianaWImportach: () => Promise<readonly string[]>;
+  readonly ile: number;
+}
+
+export async function zakresPrzegladarki(zmienione: readonly string[], { zeZmianaWImportach, ile }: TestyPrzegladarki): Promise<Zakres> {
   const istotne = istotneDla('przegladarka', zmienione);
   const wProgramie = istotne.find((plik) => !PLAYWRIGHT_WIDZI_IMPORT.test(plik));
 
   if (wProgramie !== undefined) return { ile: 'wszystko', dlaczego: `${wProgramie} zmienia program` };
-  const pliki = istotne.length === 0 ? [] : await testyZeZmianaWImportach();
+  const pliki = istotne.length === 0 ? [] : await zeZmianaWImportach();
 
-  return pliki.length === 0 ? { ile: 'nic', dlaczego: 'zmiana jej nie dotyka' } : { ile: 'pliki', dlaczego: `zmieniły się tylko testy, ${pliki.length} plików`, pliki };
+  return pliki.length === 0 ? { ile: 'nic', dlaczego: 'zmiana jej nie dotyka' } : { ile: 'pliki', dlaczego: 'zmieniły się tylko testy', pliki, zIlu: ile };
 }
 
 export function zakresCalegoZadania(zadanie: string, zmienione: readonly string[]): Zakres {
@@ -65,4 +70,21 @@ export function zakresCalegoZadania(zadanie: string, zmienione: readonly string[
 
 export function ileCzesci(czesciCalosci: number, praca: { readonly wybranaS: number; readonly calaS: number }): number {
   return Math.min(czesciCalosci, Math.max(1, Math.ceil((czesciCalosci * praca.wybranaS) / praca.calaS)));
+}
+
+interface Podsumowanie {
+  readonly zakresy: ReadonlyMap<string, Zakres>;
+  readonly wBramce: readonly string[];
+}
+
+export function czegoNiePuszczono({ zakresy, wBramce }: Podsumowanie): string[] {
+  return wBramce.flatMap((zadanie) => {
+    const zakres = zakresy.get(zadanie);
+
+    if (zakres === undefined) return [`${zadanie}: całe, bo nikt o to nie prosił`];
+
+    if (zakres.ile === 'nic') return [`${zadanie}: całe, bo ${zakres.dlaczego}`];
+
+    return zakres.ile === 'pliki' && zakres.pliki.length < zakres.zIlu ? [`${zadanie}: ${zakres.zIlu - zakres.pliki.length} z ${zakres.zIlu} plików. Wybór: ${zakres.dlaczego}`] : [];
+  });
 }
