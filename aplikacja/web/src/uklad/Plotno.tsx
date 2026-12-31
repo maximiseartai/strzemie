@@ -11,6 +11,7 @@ import { Przycisk } from '../ui/index.tsx';
 import { CZESCI, mieszanka, utworzBryle, type Bryla, type WygladPreta } from './bryla.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
 import { podlaczObraz, useKamera } from '../kamera/ekran.ts';
+import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zUkosa } from '../kamera/rzut.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { Nakladka, rzedna } from './Nakladka.tsx';
@@ -19,7 +20,8 @@ import { wymiar } from './podpory.ts';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { rozmiesc } from './rozmieszczenie.ts';
 import { rysowanie, useRysowanie, ustaw } from './stan.ts';
-import { odswiezObraz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
+import { Tlo, useRysowana } from './Tlo.tsx';
+import { odswiezObraz, patrz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
 import { dalej, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
@@ -65,13 +67,16 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   }, [telefon]);
 
   const zLegenda = useRysowanie((s) => s.kolory !== null);
+  const dolRysunku = zaslonietyDol + (telefon && zLegenda ? LEGENDA : 0);
+  const widok = useRysowanie((s) => s.widok);
+  const rysowana = useRysowana(u, k);
   // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
   const gotowy = useRef(false);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + (telefon && zLegenda ? LEGENDA : 0) }, telefon, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, telefon, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, zLegenda]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, dolRysunku]);
 
   const pustaKartka = u.prety.length === 0;
   useLayoutEffect(() => wezPioro(narzedzie === 'pret', pustaKartka), [narzedzie === 'pret', pustaKartka]);
@@ -96,9 +101,11 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
         else if (wezelPod(u, k, gdzie, promien(telefon)) === null) pokazCalosc();
       }}
     >
+      <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} telefon={telefon} rysowana={rysowana} />
       {szer > 0 ? <Bryly u={u} wynik={wynik} szer={szer} wys={wys} /> : null}
       <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} telefon={telefon} szer={szer} wys={wys} />
       <PoleWpisu />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} telefon={telefon} lewo={zaslonieteLewo} dol={dolRysunku} />
       {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, telefon)} uGory={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cała konstrukcja</Przycisk></div>}
       {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} telefon={telefon} /></div> : null}

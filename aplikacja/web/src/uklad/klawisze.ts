@@ -13,6 +13,7 @@ import { otworzPretRamy } from './otworz.ts';
 import { naKtorySchemat, odlozPioro, rysowanie, ustaw, zaznacz, type Narzedzie } from './stan.ts';
 import { patrz } from './widok.ts';
 import { otworzDlugosc, otworzWartosc } from './wpisy.ts';
+import { wPolu } from '../ui/w-polu.ts';
 
 export const KLAWISZ: Partial<Record<Narzedzie, string>> = { pret: 'R', podpora: 'U', przegub: 'G', sila: 'S', rozlozone: 'Q' };
 const NARZEDZIE = Object.fromEntries(Object.entries(KLAWISZ).map(([n, k]) => [k.toLowerCase(), n as Narzedzie]));
@@ -51,8 +52,6 @@ function zamknij(): boolean {
   return true;
 }
 
-/** W polu z liczbą klawisze należą do niej. Zaznacznik żadnych liter nie przyjmuje. */
-export const wPolu = (cel: EventTarget | null): boolean => cel instanceof Element && cel.closest('input:not([type="checkbox"], [type="radio"]), textarea, select, [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"]') !== null;
 
 function klawisz(e: KeyboardEvent): void {
   const { uklad, pret } = useUklad.getState();

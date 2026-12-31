@@ -97,7 +97,7 @@ Rzeczy, które się klika, są cztery i każda wygląda inaczej:
 - strzałka stoi przy tym, co się rozwija.
 
 Włączone albo rozwinięte ma tło 15%. Podkreślenie zostaje w zdaniu, przy odnośniku i objaśnianym pojęciu.
-Przycisk to zawsze `Przycisk` z `ui/`, a jego `znak` jest wymagany, więc przycisku z samym tekstem nie da się napisać przez pomyłkę. Bez słowa mogą stać tylko: przełącznik lewego paska, powrót obok nazwy strony, cofnij, ponów, drukarka w węższym oknie, zamknięcie okna i kosz w wierszu listy. Każdy z nich ma dymek i nazwę dla czytnika.
+Przycisk to zawsze `Przycisk` z `ui/`, a jego `znak` jest wymagany, więc przycisku z samym tekstem nie da się napisać przez pomyłkę. Bez słowa mogą stać tylko: przełącznik lewego paska, powrót obok nazwy strony, cofnij, ponów, drukarka w węższym oknie, zamknięcie okna, kosz w wierszu listy i znacznik osi. Każdy z nich ma dymek i nazwę dla czytnika.
 
 Wymiary są w `rem`, a progi układu w `em`, więc pismo powiększone w przeglądarce do 200% przełącza układ tak samo jak powiększenie strony. Rysunki SVG i kartki notki mają pismo w pikselach, bo liczą z niego miejsce na podpisy.
 
@@ -165,7 +165,7 @@ Jedno prawo ruchu dla belki i każdej innej konstrukcji: `kamera/prawo.ts` (gran
 
 - Cała konstrukcja z podporami i obciążeniami mieści się w wolnym miejscu przy każdym kącie, także po przecięciu i obok otwartych pasków. Kadr liczy się na nowo w trakcie obrotu.
 - Obraca się lewym przyciskiem albo palcem, przesuwa prawym albo dwoma palcami, przybliża kółkiem i szczypaniem. Oddalić da się tylko do całości, a z bliska na środku zawsze jest jakaś jej część, więc nie da się jej zgubić.
-- „Patrz” zaznacza stronę, z której widać konstrukcję. Obrót ręką albo strzałką zdejmuje zaznaczenie, a przybliżenie i przesunięcie nie (w belce `naKierunek` w `scena/most.ts`).
+- Stronę, z której widać belkę, zaznacza „Patrz” w prawym pasku, a przy każdej innej konstrukcji znacznik osi. Obrót ręką albo strzałką zdejmuje zaznaczenie, a przybliżenie i przesunięcie nie (w belce `naKierunek` w `scena/most.ts`).
 - Zanim powstanie pierwsza klatka, w miejscu bryły stoi płaski rysunek tej samej belki (`powloka/Szkic.tsx`). Pokazuje się po 200 ms, więc na szybkim komputerze go nie widać.
 - `0` pokazuje całość z ukosa, zawsze tak samo. Dwuklik w tło i przycisk `Cała belka` albo `Cała konstrukcja` pokazują całość z tej strony, z której ktoś patrzy. Przycisk pojawia się w rogu dopiero wtedy, gdy nie widać całości.
 - Za ciągniętą krawędzią obraz idzie wprost, każda inna zmiana jest płynna, w czasie i krzywej paska.
@@ -173,6 +173,16 @@ Jedno prawo ruchu dla belki i każdej innej konstrukcji: `kamera/prawo.ts` (gran
 - Machnięcie rozkręca konstrukcję najwyżej o pół obrotu, więc zawsze wiadomo, którą stronę się widzi.
 - Zmiana konstrukcji nie rusza obrazem. Podjeżdża on po puszczeniu, i to tylko wtedy, gdy coś przestało się mieścić.
 - Z piórem w ręku konstrukcja zajmuje trzy czwarte miejsca, a obraz da się oddalić i odsunąć tak, że zostaje przy samym brzegu. Dzięki temu jest gdzie postawić następny pręt.
+
+### Znacznik osi i siatka
+
+Podstawa: badanie siatki i znacznika osi w dziewięciu programach. Katalog `siatka/` i `kamera/ZnacznikOsi.tsx`. Mają je wszystkie konstrukcje oprócz belki.
+
+- **Znacznik XYZ** stoi w lewym dolnym rogu rysunku i obraca się z kamerą. X idzie w prawo, Y w głąb, Z w górę, tak jak w Robocie, SAF i w pliku, który zapisujemy (`testy/siatka.test.ts` porównuje to z `pakiety/wymiana`). Osie są wielkie, bo małe y i z to osie przekroju, i szare, bo czerwony znaczy przekroczenie.
+- Klik w literę albo w ścianę między osiami ustawia widok od tej strony, a drugi klik wraca do widoku z ukosa. Pociągnięcie za znacznik obraca obraz także z piórem w ręku. Zastąpił „Patrz” i „Skąd patrzę”, więc jest jedno miejsce. Na telefonie jest jednym przyciskiem z listą stron.
+- **Różowa ściana** znacznika to płaszczyzna, w której teraz się rysuje.
+- **Siatka** leży pod bryłą, w płaszczyźnie rysowania, a gdy nikt nie rysuje, na wprost albo na podłodze. Gęstość dobiera się do przybliżenia, a z ukosa także do skrótu osi. Kursor staje dokładnie na narysowanych kreskach. Węzeł i pręt zawsze wygrywają.
+- Dopóki nikt nie wybrał, siatka stoi przy pustej kartce i w trakcie rysowania. Wybór (`A` albo „Siatka” w zakładce Widok) i wpisany rozstaw pamięta przeglądarka. Schowana siatka dalej daje okrągłe liczby.
 
 ### Konstrukcja z prętów
 
@@ -303,6 +313,7 @@ Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: b
 | ⌘\\ | sama belka, bez pasków, a drugi raz to, co stało |
 | ⌥1 do ⌥4 | widoki |
 | 0, 1, 2, 3 | z ukosa, z boku, z przodu, z góry |
+| A | siatka, na każdym rysunku oprócz belki |
 | G | nowy przegub w miejscu przekroju, na bryle i na schemacie |
 | R, strzałki, Delete | na klocku w dowolnym przekroju: obrót o 90°, ruch o 1 mm (Shift 10, Alt 0,1), usunięcie |
 | D, K, M, Z, O | grupa danych. B i P, od dawnych nazw, dalej działają |
@@ -455,7 +466,8 @@ Konstrukcja z prętów:
 | Zestawienie sił rygli, słupów i stóp | góra, `Obliczenia` | `calculator` |
 | Każda rama osobno: prosta, w prawo, w lewo | Obliczenia, przy tabeli słupów | `layers-2` |
 | Relacje, przechył, współczynniki kombinacji | prawy, `Norma` | `book-open` |
-| Kolory, wykres na konstrukcji, Patrz | prawy, `Widok` | jak w belce |
+| Kolory, wykres na konstrukcji, Siatka | prawy, `Widok` | jak w belce, `grid-3x3` |
+| Skąd patrzysz | znacznik osi w rogu rysunku | litery X, Y, Z, sześcian „z ukosa” |
 
 Stopa:
 
@@ -495,7 +507,7 @@ Strop:
 | Podpowiedz od nowa | lewy, gdy ktoś zmienił kratownicę | `rotate-ccw` |
 | Postaw na dwóch słupach, Podeprzyj na obwodzie, Zablokuj w poziomie, Dodaj pręt | lewy, następny krok | `podpora`, `lock`, `pret` |
 | Okrągły, Prostokątny | lewy, zaznaczony otwór | `circle`, `square` |
-| Kolory na ścianie, Patrz | prawy, `Widok` | jak w konstrukcji |
+| Kolory na ścianie, Siatka | prawy, `Widok` | jak w konstrukcji |
 
 ## Strony i widoki
 
@@ -610,7 +622,8 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | `strop/` | obciążenie zebrane z warstw stropu, w grupie Obciążenia i w notce |
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
-| `kamera/` | jedyna kamera programu. `prawo.ts` zna granice i ruch, `reka.ts` gesty, `rownolegla.ts` rzut równoległy i kształt konstrukcji, a `ekran.ts` łączy je z ekranem |
+| `siatka/` | siatka pod rysunkiem: kreski i liczby, zapamiętany wybór i przełącznik do zakładki Widok |
+| `kamera/` | jedyna kamera programu i znacznik osi. `prawo.ts` zna granice i ruch, `reka.ts` gesty, `rownolegla.ts` rzut równoległy i kształt konstrukcji, a `ekran.ts` łączy je z ekranem |
 | `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel, `schematy.ts` zna symbole i relacje schematów, a `obwiednia.ts` pamięta policzoną obwiednię |
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
 | `stopa/` | stopa i ława: bryła z naciskiem gruntu, rzut, przekrój, przebicie, dobór i obliczenia. `model.ts` zmienia dokument, `ruchy.ts` mówi, co znaczy pociągnięcie każdej rzeczy, `przestrzen.ts` ma wspólne punkty bryły i uchwytów |

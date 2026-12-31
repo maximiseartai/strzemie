@@ -11,6 +11,7 @@ import { ekran, odlozPioro, ustaw, zaznacz, type Narzedzie } from './stan.ts';
 import { patrz } from './widok.ts';
 import { otworzWpis, otworzWymiaryPiora } from './wpisy.ts';
 import { kratownicaNaEkranie } from './wynik.ts';
+import { wPolu } from '../ui/w-polu.ts';
 
 export const KLAWISZ: Record<Narzedzie, string> = { obrys: 'R', podpora: 'U', sila: 'S', rozlozone: 'Q', pret: 'T' };
 const NARZEDZIE = Object.fromEntries(Object.entries(KLAWISZ).map(([n, k]) => [k.toLowerCase(), n as Narzedzie]));
@@ -59,7 +60,6 @@ function zamknij(): boolean {
   return true;
 }
 
-const wPolu = (cel: EventTarget | null): boolean => cel instanceof Element && cel.closest('input:not([type="checkbox"], [type="radio"]), textarea, select, [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"]') !== null;
 
 function klawisz(e: KeyboardEvent): void {
   const { powierzchnia: p } = usePowierzchnia.getState();

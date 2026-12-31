@@ -45,9 +45,11 @@ function rzeczNaEkranie(): Ogladane | null {
   return rzecz;
 }
 
-const strona = () => { const { widok } = rysowanie();
+const strona = () => {
+  const { widok } = rysowanie();
 
- return katyKamery(widok ? KIERUNKI_KAMERY[widok] : useKamera.getState()); };
+  return katyKamery(widok ? KIERUNKI_KAMERY[widok] : useKamera.getState());
+};
 
 export function ustawMiejsce(nowe: Okno, naTelefonie: boolean, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
   okno = nowe;
@@ -111,7 +113,10 @@ export function podjedzGdyTrzeba(): void {
   if (!uklad || rysowanie().otwierany !== null) return;
   odswiezObraz();
 
-  if (uklad.prety.length > 0 && (piszePrzyBrzegu() || (!obrazUstawionyRecznie() && !caloscSieMiesci()))) wrocDoCalosci();
+
+  const zaczynaPierwszy = uklad.prety.length === 0 && rysowanie().od !== null;
+
+  if (piszePrzyBrzegu() || (!zaczynaPierwszy && !obrazUstawionyRecznie() && !caloscSieMiesci())) wrocDoCalosci();
 }
 
 export function wezPioro(wReku: boolean, pustaKartka: boolean): void {

@@ -7,14 +7,13 @@ import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
 import { OPCJE_POCHODZENIA } from '../dane/opisy.ts';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
 import { liczba, zJednostka } from '../format.ts';
-import type { IdWidoku } from '../scena/kadr.ts';
 import { nowaPowierzchnia } from '../api/zapis.ts';
 import { pusta as pustaPowierzchnia } from '../powierzchnia/wzory.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { KRESKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import {
-  ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak,
+  ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, type Znak,
 } from '../ui/znaki.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { zUkosa } from '../kamera/rzut.ts';
@@ -117,9 +116,6 @@ function PolaZaczatku() {
 
 // ---------------------------------------------------------------- narzędzie w ręku
 
-const KAMERY: readonly { wartosc: IdWidoku; nazwa: string; Znak: Znak }[] = [
-  { wartosc: 'bok', nazwa: 'Z boku', Znak: ZnakZBoku }, { wartosc: 'start', nazwa: 'Z ukosa', Znak: ZnakZUkosa }, { wartosc: 'przod', nazwa: 'Z przodu', Znak: ZnakZPrzodu }, { wartosc: 'gora', nazwa: 'Z góry', Znak: ZnakZGory },
-];
 const zeZnakiem = <T extends string>(lista: readonly { wartosc: T; nazwa: string; Znak: Znak }[]) =>
   lista.map(({ wartosc, nazwa, Znak: Z }) => ({ wartosc, nazwa, podpis: nazwa, rysunek: <Z className={css.kafelek} strokeWidth={KRESKA} aria-hidden /> }));
 
@@ -141,13 +137,12 @@ function OpcjeNarzedzia() {
 }
 
 function OpcjePreta() {
-  const { widok, plaszczyzna, poziom, kratownica, od } = useRysowanie();
+  const { plaszczyzna, poziom, kratownica, od } = useRysowanie();
   const ukosem = useKamera((k) => zUkosa(k));
   const u = useUklad((s) => s.uklad)!;
   const krata = u.prety.length > 0 ? jestKratownica(u) : kratownica;
   return (
     <div className={css.pola}>
-      <WyborZRysunku nazwa="Skąd patrzę" wartosc={widok} odRazu={4} opcje={zeZnakiem(KAMERY)} onZmiana={patrz} />
       {/* Z boku i z góry płaszczyzna wynika z tego, skąd się patrzy. */}
       {ukosem ? (
         <>

@@ -2,6 +2,8 @@
 import type { Uklad } from '@strzemie/uklady';
 import { glebia, naPlaszczyznie, naWprost, rzut, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
 import { konce, linie, miedzy, odleglosc, OSIE, skrzyzowania, type Os, type Punkt, type Skrzyzowanie } from './model.ts';
+import { krokSiatki as krokWidoczny, pikseliNaPlaszczyznie } from '../siatka/linie.ts';
+import { useSiatka } from '../siatka/stan.ts';
 import type { Cel } from './stan.ts';
 
 /** Promień chwytania węzła, px. Palec jest grubszy od kursora. */
@@ -11,9 +13,7 @@ const SRODEK_PRETA = 12;
 const LINIA = 8;
 const NA_OS = { mysz: 16, dotyk: 26 } as const;
 
-const KROKI = [0.1, 0.25, 0.5, 1, 2, 5] as const;
-/** Krok siatki: najmniejszy, który widać. */
-export const krokSiatki = (s: number, dotyk: boolean): number => KROKI.find((k) => k * s >= (dotyk ? 14 : 18)) ?? 5;
+export const krokSiatki = (pikseliNaMetr: number, dotyk: boolean): number => krokWidoczny(pikseliNaMetr, { podany: useSiatka.getState().rozstaw, dotyk });
 
 const doKroku = (v: number, krok: number): number => Math.round(Math.round(v / krok) * krok * 1000) / 1000 + 0;
 const px = (a: Px, b: Px): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -91,7 +91,7 @@ export function traf(u: Uklad, k: Kamera, gdzie: Px, w: Warunki): Cel | null {
   const id = wezelPod(u, k, gdzie, r, bez);
   if (id !== null && !(blokada && od)) return { ...punktWezla(u, id), wezel: id };
   if (od && (zUkosa(k) || blokada)) {
-    const naOsi = prowadnica(u, k, gdzie, od, blokada, krok, dotyk);
+    const naOsi = prowadnica(u, k, gdzie, od, blokada, dotyk);
     if (naOsi) return naOsi;
   }
   const skrzyz = skrzyzowaniePod(u, k, gdzie, r);
@@ -104,12 +104,13 @@ export function traf(u: Uklad, k: Kamera, gdzie: Px, w: Warunki): Cel | null {
   const os = plaszczyznaRobocza(k, w);
   const g = naPlaszczyznie(k, gdzie, os, poziomRoboczy(u, k, os, w));
   if (!g) return null;
+  const krokNaPlaszczyznie = krokSiatki(pikseliNaPlaszczyznie(k, os), dotyk);
   const wynik: Cel = { ...g };
   const rowno: Partial<Punkt> = {};
   for (const q of OSIE) {
     if (q === os) continue;
     const linia = linie(bez === undefined ? u : { wezly: u.wezly.filter((v) => v.id !== bez) }, q).find((v) => Math.abs(v - g[q]) * k.s < LINIA);
-    const siatka = doKroku(g[q], krok);
+    const siatka = doKroku(g[q], krokNaPlaszczyznie);
     wynik[q] = linia !== undefined && Math.abs(linia - g[q]) <= Math.abs(siatka - g[q]) + 1e-9 ? linia : siatka;
     if (linia !== undefined && wynik[q] === linia) rowno[q] = linia;
   }
@@ -123,7 +124,7 @@ export function punktWezla({ wezly }: Uklad, id: string): Punkt {
 }
 
 /** Trzecia oś bez przełączania płaszczyzny: kursor blisko jednej z trzech prowadnic trzyma się jej. */
-function prowadnica(u: Uklad, k: Kamera, gdzie: Px, od: Punkt, blokada: Os | null, krok: number, dotyk: boolean): Cel | null {
+function prowadnica(u: Uklad, k: Kamera, gdzie: Px, od: Punkt, blokada: Os | null, dotyk: boolean): Cel | null {
   const E = rzut(k);
   const o = E(od);
   let naj: { os: Os; v: number; d: number; naMetr: number } | null = null;
@@ -139,5 +140,5 @@ function prowadnica(u: Uklad, k: Kamera, gdzie: Px, od: Punkt, blokada: Os | nul
   if (!naj) return null;
   const { os, v, naMetr } = naj;
   const wzor = linie(u, os).find((q) => Math.abs(q - od[os] - v) * naMetr < LINIA && Math.abs(q - od[os]) > 1e-3);
-  return { x: od.x, y: od.y, z: od.z, [os]: wzor ?? doKroku(od[os] + v, krok), os, ...(wzor !== undefined && { rowno: { [os]: wzor } }) };
+  return { x: od.x, y: od.y, z: od.z, [os]: wzor ?? doKroku(od[os] + v, krokSiatki(naMetr, dotyk)), os, ...(wzor !== undefined && { rowno: { [os]: wzor } }) };
 }

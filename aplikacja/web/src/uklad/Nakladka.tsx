@@ -4,10 +4,10 @@ import type { Uklad } from '@strzemie/uklady';
 import { zapis } from '../format.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { grot } from '../schemat/ksztalty.ts';
-import { naPlaszczyznie, naWprost, rzut, rzutKierunku, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
-import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from './model.ts';
+import { rzut, rzutKierunku, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
+import { dlugosc, jestPrzegubem, KIERUNKI, konce, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from './model.ts';
 import { przegubyPretow } from './przeguby.ts';
-import { krokSiatki, plaszczyznaRobocza, poziomRoboczy, pretPod, promien, wezelPod } from './przyciaganie.ts';
+import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { bezZer, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useRysowanie, type Cel, type Zaznaczenie } from './stan.ts';
 import type { WMiejscu } from './obwiednia.ts';
@@ -42,7 +42,6 @@ export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer,
   const obciazenia = zObciazeniem || !wykres;
   return (
     <svg className={css.nakladka} width={szer} height={wys} aria-hidden>
-      <Siatka u={u} k={k} telefon={telefon} szer={szer} wys={wys} />
       <Prety u={u} r={r} zaznaczone={zaznaczone} />
       {linie_.map((w) => <path key={w.pret} className={css.wykres} d={w.d} />)}
       {/* Wykres, wymiary i strzałki biegłyby przez siebie, więc przy wykresie zostają same podpory. */}
@@ -143,48 +142,6 @@ function Wezly({ u, k, r, zaznaczone, telefon }: { u: Uklad; k: Kamera; r: Rozmi
     </>
   );
 }
-
-// ---------------------------------------------------------------- siatka
-
-/** Widać ją tylko wtedy, gdy ktoś rysuje albo ciągnie węzeł. Leży tam, gdzie trafi następny punkt. */
-function Siatka({ u, k, telefon, szer, wys }: { u: Uklad; k: Kamera; telefon: boolean; szer: number; wys: number }) {
-  const rysuje = useRysowanie((s) => s.narzedzie === 'pret' || s.ciagnie !== null);
-  const poczatek = useRysowanie((s) => s.od);
-  const plaszczyzna = useRysowanie((s) => s.plaszczyzna);
-  const poziom = useRysowanie((s) => s.poziom);
-  if (!rysuje) return null;
-  const E = rzut(k);
-  if (!zUkosa(k)) {
-    const os = naWprost(k);
-    const [a, b] = OSIE.filter((q) => q !== os) as [Os, Os];
-    const krok = krokSiatki(k.s, telefon);
-    const [p, q] = [naPlaszczyznie(k, [0, 0], os, 0)!, naPlaszczyznie(k, [szer, wys], os, 0)!];
-    const kreski = (wzdluz: Os, inna: Os) => {
-      const [od_, dokad] = [Math.min(p[wzdluz], q[wzdluz]), Math.max(p[wzdluz], q[wzdluz])];
-      return Array.from({ length: Math.max(0, Math.floor(dokad / krok) - Math.ceil(od_ / krok) + 1) }, (_, i) => (Math.ceil(od_ / krok) + i) * krok).map((v) => {
-        const [x1, y1] = E({ x: 0, y: 0, z: 0, [wzdluz]: v, [inna]: p[inna] });
-        const [x2, y2] = E({ x: 0, y: 0, z: 0, [wzdluz]: v, [inna]: q[inna] });
-        return `M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`;
-      }).join('');
-    };
-    return <path className={css.siatka} d={kreski(a, b) + kreski(b, a)} />;
-  }
-  const w = { od: poczatek, plaszczyzna, poziom };
-  const os = plaszczyznaRobocza(k, w);
-  const wartosc = poziomRoboczy(u, k, os, w);
-  const [a, b] = OSIE.filter((q) => q !== os) as [Os, Os];
-  const zakres = (q: Os): [number, number] => { const l = linie(u, q); return [Math.floor((l[0] ?? (q === 'z' ? -4 : 0)) - 2), Math.ceil((l.at(-1) ?? (q === 'z' ? 0 : 6)) + 2)]; };
-  const [[a0, a1], [b0, b1]] = [zakres(a), zakres(b)];
-  const P = (x: number, y: number): string => { const [px, py] = E({ x: 0, y: 0, z: 0, [os]: wartosc, [a]: x, [b]: y }); return `${f(px)} ${f(py)}`; };
-  const co = (od_: number, dokad: number) => Array.from({ length: dokad - od_ + 1 }, (_, i) => od_ + i);
-  return (
-    <>
-      <path className={css.plaszczyzna} d={`M${P(a0, b0)}L${P(a1, b0)}L${P(a1, b1)}L${P(a0, b1)}Z`} />
-      <path className={css.siatka} d={co(a0, a1).map((x) => `M${P(x, b0)}L${P(x, b1)}`).join('') + co(b0, b1).map((y) => `M${P(a0, y)}L${P(a1, y)}`).join('')} />
-    </>
-  );
-}
-const f = (v: number): number => Math.round(v * 10) / 10;
 
 // ---------------------------------------------------------------- pręt za kursorem
 

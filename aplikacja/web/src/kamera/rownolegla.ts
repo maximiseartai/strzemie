@@ -127,8 +127,10 @@ export function trojkatyPudla(od: P3, dokad: P3, wPrzestrzeni: (p: P3) => P3 = (
   return ([[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]] as const).flatMap(([a, b, c, d]): Czesc[] => [[rog(a), rog(b), rog(c)], [rog(a), rog(c), rog(d)]]);
 }
 
-const KARTKA = [{ x: -1.5, y: -1.5, z: 0 }, { x: 7.5, y: -1.5, z: 0 }, { x: 7.5, y: 4.5, z: 0 }, { x: -1.5, y: 4.5, z: 0 }] as const;
+const KARTKA = { od: { x: -1.5, y: -1.5, z: -5 }, dokad: { x: 7.5, y: 4.5, z: 1 } } as const;
 
 export const PUSTA_KARTKA: OgladaneRownolegle = rownolegle({
-  punkty: KARTKA, czesci: [[KARTKA[0], KARTKA[1], KARTKA[2]], [KARTKA[0], KARTKA[2], KARTKA[3]]], marginesy: { lewo: 12, prawo: 12, gora: 12, dol: 12 }, naciagniecie: 10, najwiecejPxNaMetr: 60, najmniejszyWycinek: 1.2,
+  punkty: trojkatyPudla(KARTKA.od, KARTKA.dokad).flat(),
+  czesci: [...trojkatyPudla({ ...KARTKA.od, z: 0 }, { ...KARTKA.dokad, z: 0 }), ...trojkatyPudla({ ...KARTKA.od, y: 0 }, { ...KARTKA.dokad, y: 0 })],
+  marginesy: { lewo: 12, prawo: 12, gora: 12, dol: 12 }, naciagniecie: 10, najwiecejPxNaMetr: 60, najmniejszyWycinek: 1.2,
 });

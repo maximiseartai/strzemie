@@ -13,7 +13,11 @@ import { NakladkaRzutu, PoleWymiaru } from './NakladkaRzutu.tsx';
 import { NakladkaStropu } from './NakladkaStropu.tsx';
 import { useSprawdzanie } from './sprawdzanie.ts';
 import { strop, ustaw, useSily, useStrop } from './stan.ts';
-import { odswiezObraz, pokazCalosc, ustawMiejsce } from './widok.ts';
+import { WZDLUZ_OSI, WZDLUZ_OSI_OBROCONE } from '../kamera/osie.ts';
+import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
+import { zakresWokol } from '../siatka/linie.ts';
+import { Siatka } from '../siatka/Siatka.tsx';
+import { jestObrocony, odswiezObraz, patrz, pokazCalosc, ustawMiejsce } from './widok.ts';
 import css from './strop.module.css';
 import cssSceny from '../scena/scena.module.css';
 
@@ -33,6 +37,7 @@ export function Plotno({ telefon, naRzucie, ...zaslonieta }: Zaslonieta & { tele
   const rozsuniecie = useStrop((s) => (naRzucie ? 0 : s.rozsuniecie));
   const sila = useStrop((s) => (naRzucie ? null : s.sila));
   const ciagnie = useStrop((s) => s.ciagnie);
+  const kamera = useStrop((s) => s.kamera);
   const { zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku } = zaslonieta;
 
   const przy = useRef(naRzucie);
@@ -76,6 +81,7 @@ export function Plotno({ telefon, naRzucie, ...zaslonieta }: Zaslonieta & { tele
       ref={ref} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(t, naRzucie)} data-rysunek="" data-kamera={JSON.stringify(k)} data-ciagnie={ciagnie ?? undefined}
       {...GESTY}
     >
+      {b ? <Siatka k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol }} zakres={zakresWokol([{ x: b.rzut.x0, y: 0, z: b.rzut.z0 }, { x: b.rzut.x1, y: b.wierzchScian, z: b.rzut.z1 }], 1)} poczatek={{ x: b.rzut.x0, y: 0, z: b.rzut.z1 }} podloga={0} telefon={telefon} /> : null}
       {szer > 0 && b ? <BrylyStropu t={t} b={b} s={s} szer={szer} wys={wys} naRzucie={naRzucie} /> : null}
       {szer > 0 && b && sily.ok ? (
         <svg className={css.nakladka} viewBox={`0 0 ${szer} ${wys}`}>
@@ -84,6 +90,7 @@ export function Plotno({ telefon, naRzucie, ...zaslonieta }: Zaslonieta & { tele
         </svg>
       ) : null}
       {r ? <PoleWymiaru rzut={r.rzut} /> : null}
+      {b && !naRzucie ? <ZnacznikOsi k={k} widok={kamera} patrz={patrz} wzdluzOsi={jestObrocony(b.rzut) ? WZDLUZ_OSI_OBROCONE : WZDLUZ_OSI} telefon={telefon} lewo={zaslonieteLewo} dol={zaslonietyDol} /> : null}
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cały strop</Przycisk></div>}
     </div>
   );

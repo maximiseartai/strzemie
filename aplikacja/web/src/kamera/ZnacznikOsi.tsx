@@ -1,0 +1,139 @@
+import { useRef, type CSSProperties, type PointerEvent } from 'react';
+import { Menu } from '@base-ui/react/menu';
+import { Check } from 'lucide-react';
+import { WIDOKI_KAMERY, type IdWidoku } from '../scena/kadr.ts';
+import type { Os, Punkt } from '../uklad/model.ts';
+import { Dymek, KRESKA, NAKLADKA } from '../ui/index.tsx';
+import { ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';
+import { reka } from './ekran.ts';
+import { OSIE_XYZ, WZDLUZ_OSI, type WidokWzdluzOsi } from './osie.ts';
+import { iloczyn, osieKamery, type Kamera } from './rzut.ts';
+import css from './znacznik.module.css';
+
+const ZNAK: Record<IdWidoku, Znak> = { start: ZnakZUkosa, bok: ZnakZBoku, przod: ZnakZPrzodu, gora: ZnakZGory };
+
+const PROG_OBROTU_PX = 4;
+
+const WYMIARY = { duzy: { pole: 104, os: 39, sciana: 20, kolo: 12 }, telefon: { pole: 64, os: 18, sciana: 13, kolo: 8 } } as const;
+
+interface Props {
+  k: Kamera;
+  widok: IdWidoku | null;
+  patrz: (widok: IdWidoku) => void;
+  rysowana?: Os | null;
+  wzdluzOsi?: WidokWzdluzOsi;
+  telefon: boolean;
+  lewo: number;
+  dol: number;
+}
+
+const opis = (id: IdWidoku) => WIDOKI_KAMERY.find((w) => w.id === id)!;
+
+type Wymiary = (typeof WYMIARY)[keyof typeof WYMIARY];
+
+function naTarczy(k: Kamera, { pole }: Wymiary) {
+  const { prawo, gora } = osieKamery(k);
+
+  return (kierunek: Punkt, dlugosc: number): readonly [number, number] => [pole / 2 + dlugosc * iloczyn(kierunek, prawo), pole / 2 - dlugosc * iloczyn(kierunek, gora)];
+}
+
+function Rysunek({ k, w, rysowana, wskazana, onSciana }: { k: Kamera; w: Wymiary; rysowana: Os | null; wskazana?: (os: Os) => IdWidoku; onSciana?: (os: Os) => void }) {
+  const T = naTarczy(k, w);
+  const srodek = w.pole / 2;
+
+  return (
+    <svg className={css.tarcza} viewBox={`0 0 ${w.pole} ${w.pole}`} aria-hidden>
+      {OSIE_XYZ.map(({ os }) => {
+        const [a, b] = OSIE_XYZ.filter((q) => q.os !== os);
+        const [p, q] = [T(a!.kierunek, w.sciana), T(b!.kierunek, w.sciana)];
+        const d = `M${srodek} ${srodek}L${p.join(' ')}L${p[0] + q[0] - srodek} ${p[1] + q[1] - srodek}L${q.join(' ')}Z`;
+
+        return <path key={os} className={css.sciana} d={d} data-rysowana={rysowana === os || undefined} data-sciana={wskazana?.(os)} onClick={onSciana ? () => onSciana(os) : undefined} />;
+      })}
+      {OSIE_XYZ.map(({ litera, kierunek }) => {
+        const [x, y] = T(kierunek, w.os);
+
+        return <line key={litera} className={css.os} x1={srodek} y1={srodek} x2={x} y2={y} />;
+      })}
+    </svg>
+  );
+}
+
+export function ZnacznikOsi({ telefon, lewo, dol, ...reszta }: Props) {
+  const styl = { left: lewo, bottom: dol } satisfies CSSProperties;
+
+  return <div className={css.miejsce} style={styl} data-znacznik-osi="">{telefon ? <NaTelefonie {...reszta} /> : <NaKomputerze {...reszta} />}</div>;
+}
+
+type Srodek = Omit<Props, 'telefon' | 'lewo' | 'dol'>;
+
+function NaKomputerze({ k, widok, patrz, rysowana = null, wzdluzOsi = WZDLUZ_OSI }: Srodek) {
+  const w = WYMIARY.duzy;
+  const nacisniety = useRef<{ x: number; y: number } | null>(null);
+  const { oko } = osieKamery(k);
+  const T = naTarczy(k, w);
+  const przelacz = (id: IdWidoku) => patrz(widok === id ? 'start' : id);
+
+  const wcisnij = (e: PointerEvent) => {
+    e.stopPropagation();
+    nacisniety.current = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+  };
+
+  const rusz = (e: PointerEvent) => {
+    const od = nacisniety.current;
+
+    if (!od || Math.hypot(e.clientX - od.x, e.clientY - od.y) < PROG_OBROTU_PX) return;
+
+    nacisniety.current = null;
+
+    if (reka.przyjmie(e)) reka.poloz(e, 'obrot');
+  };
+
+  return (
+    <div className={css.znacznik} role="group" aria-label="Skąd patrzysz" onPointerDown={wcisnij} onPointerMove={rusz} onPointerUp={() => { nacisniety.current = null; }} onDoubleClick={(e) => e.stopPropagation()}>
+      <Rysunek k={k} w={w} rysowana={rysowana} wskazana={(os) => wzdluzOsi[os]} onSciana={(os) => przelacz(wzdluzOsi[os])} />
+      {OSIE_XYZ.toSorted((a, b) => iloczyn(a.kierunek, oko) - iloczyn(b.kierunek, oko)).map(({ litera, os, kierunek }) => {
+        const { nazwa, klawisz } = opis(wzdluzOsi[os]);
+        const [x, y] = T(kierunek, w.os);
+
+        return (
+          <Dymek key={litera} tresc={`${nazwa}, klawisz ${klawisz}`} strona="right">
+            <button type="button" className={css.kolo} style={{ left: x, top: y }} aria-label={nazwa} aria-pressed={widok === wzdluzOsi[os]} aria-keyshortcuts={klawisz} onClick={() => przelacz(wzdluzOsi[os])}>{litera}</button>
+          </Dymek>
+        );
+      })}
+      <Dymek tresc={`Z ukosa, klawisz ${opis('start').klawisz}`} strona="right">
+        <button type="button" className={css.zUkosa} aria-label="Z ukosa" aria-pressed={widok === 'start'} aria-keyshortcuts={opis('start').klawisz} onClick={() => patrz('start')}><ZnakZUkosa strokeWidth={KRESKA} /></button>
+      </Dymek>
+    </div>
+  );
+}
+
+function NaTelefonie({ k, widok, patrz, rysowana = null }: Srodek) {
+  const w = WYMIARY.telefon;
+  const T = naTarczy(k, w);
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger className={css.przycisk} aria-label="Skąd patrzysz" onPointerDown={(e) => e.stopPropagation()}>
+        <Rysunek k={k} w={w} rysowana={rysowana} />
+        {OSIE_XYZ.map(({ litera, kierunek }) => {
+          const [x, y] = T(kierunek, w.os + w.kolo);
+
+          return <span key={litera} className={css.litera} style={{ left: x, top: y }} aria-hidden>{litera}</span>;
+        })}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner className={NAKLADKA.warstwa} positionMethod="fixed" sideOffset={4} side="top" align="start">
+          <Menu.Popup className={NAKLADKA.menu}>
+            {WIDOKI_KAMERY.map(({ id, nazwa }) => {
+              const Z = ZNAK[id];
+
+              return <Menu.Item key={id} className={NAKLADKA.pozycja} onClick={() => patrz(id)}><Z strokeWidth={KRESKA} />{nazwa}{id === widok ? <Check className={NAKLADKA.ptaszek} size={16} /> : null}</Menu.Item>;
+            })}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}

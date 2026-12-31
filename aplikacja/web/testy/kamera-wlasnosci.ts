@@ -80,9 +80,11 @@ export function naStart(rzecz: Ogladane, okno: Okno): RuchKamery {
   return r;
 }
 
-export const obrazPo = (r: RuchKamery) => { const { az, el, ...k } = kameraKadru(r.katy, r.kadr());
+export const obrazPo = (r: RuchKamery) => {
+  const { az, el, ...k } = kameraKadru(r.katy, r.kadr());
 
- return [k.s, k.cx, k.cy, Math.cos(az), Math.sin(az), el]; };
+  return [k.s, k.cx, k.cy, Math.cos(az), Math.sin(az), el];
+};
 
 type Los = (a: number, b: number) => number;
 
