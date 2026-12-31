@@ -73,6 +73,17 @@
     "aplikacja/web/src/stan/dokument.ts": [
       "migawka"
     ],
+    "aplikacja/web/src/stan/kroki.ts": [
+      "oknoNa"
+    ],
+    "aplikacja/web/src/stan/uklad.ts": [
+      "doProby",
+      "otworzPret"
+    ],
+    "aplikacja/web/src/scena/pola.ts": [
+      "wMiejscu",
+      "utworzPola"
+    ],
     "aplikacja/web/src/scena/Odtwarzacz.tsx": [
       "Odtwarzacz"
     ],
@@ -239,5 +250,5 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "1d1b79707625"
+  "potwierdzono": "f3075368a2d2"
 }
