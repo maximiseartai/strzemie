@@ -13,7 +13,9 @@ export function Wspolrzedne({ lewo, dol, telefon }: { lewo: number; dol: number;
 
   if (!zPiorem || wpisuje) return null;
 
-  const tekst = miejsce ? `${naEkranieWspolrzedne(miejsce)}\u00a0m` : 'X  Y  Z';
+  if (telefon && !miejsce) return null;
+
+  const tekst = miejsce ? `${naEkranieWspolrzedne(miejsce)}\u00a0m` : 'Wpisz X, Y, Z';
 
   const styl = { left: lewo + OBOK_ZNACZNIKA_PX[telefon ? 'telefon' : 'komputer'], bottom: dol };
 
@@ -22,7 +24,7 @@ export function Wspolrzedne({ lewo, dol, telefon }: { lewo: number; dol: number;
   return (
     <div className={css.miejsce} style={styl}>
       <Dymek tresc="Wpisz współrzędne, Enter">
-        <button type="button" className={css.wspolrzedne} aria-label={`${tekst}, wpisz współrzędne`} aria-keyshortcuts="Enter" onPointerDown={(e) => e.stopPropagation()} onClick={otworzMiejsce} data-wspolrzedne="">
+        <button type="button" className={css.wspolrzedne} aria-label={miejsce ? `${tekst}, wpisz współrzędne` : undefined} aria-keyshortcuts="Enter" onPointerDown={(e) => e.stopPropagation()} onClick={otworzMiejsce} data-wspolrzedne="">
           <span className={css.odczyt}>{tekst}</span>
         </button>
       </Dymek>

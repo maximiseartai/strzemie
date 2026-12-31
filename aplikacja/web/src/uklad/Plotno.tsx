@@ -25,6 +25,7 @@ import { rozmiesc } from './rozmieszczenie.ts';
 import { rysowanie, useRysowanie, ustaw, type Wpis } from './stan.ts';
 import { Tlo, useRysowana } from './Tlo.tsx';
 import { odswiezObraz, patrz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
+import { oddajFokusRysunkowi, sledzFokus } from './fokus.ts';
 import { literami, slowami, zLiterami } from './wspolrzedne.ts';
 import { Wskazowka } from './Wskazowka.tsx';
 import { Wspolrzedne } from './Wspolrzedne.tsx';
@@ -56,6 +57,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   const wReku = useRysowanie((s) => s.ciagnie !== null || s.od !== null);
   const { zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku } = zaslonieta;
 
+  useEffect(sledzFokus, []);
   useLayoutEffect(() => {
     const el = ref.current!;
     const zmierz = () => ustawRozmiar((r) => (r.szer === el.clientWidth && r.wys === el.clientHeight ? r : { szer: el.clientWidth, wys: el.clientHeight }));
@@ -285,7 +287,7 @@ function PoleWpisu() {
           else if (e.key === 'Escape') zamknijWpis();
           else if (e.key === 'Tab') { e.preventDefault(); dalej(e.shiftKey); return; }
           else return;
-          document.querySelector<HTMLElement>('[data-rysunek]')?.focus({ preventScroll: true });
+          oddajFokusRysunkowi();
         }}
         onBlur={() => { if (rysowanie().wpis === wpis) zatwierdzWpis(); }}
       />

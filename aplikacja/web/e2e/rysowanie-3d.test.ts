@@ -119,3 +119,19 @@ test('podpora staje w węźle, na którym leży liczba wymiaru', async ({ page, 
   await expect(page.locator('[data-wpis]')).toHaveCount(0);
   expect((await zapisany(page, serwer)).wezly.filter((w) => w.podpora)).toHaveLength(1);
 });
+
+test('po wpisaniu liczby myszą rysunek ma klawiaturę bez ramki, a po Tab ramkę widać', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Na telefonie nie ma ramki fokusu.');
+  await wPrzestrzeni(page);
+
+  for (const q of [[0, 0, 0], [0, 3, 0]] as const) await wskaz(page, isMobile, q);
+
+  const ramka = () => rysunek(page).evaluate((el) => [document.activeElement === el, getComputedStyle(el).outlineStyle !== 'none' || getComputedStyle(el).boxShadow !== 'none']);
+
+  await page.keyboard.press('4');
+  await page.keyboard.press('Enter');
+  expect(await ramka()).toEqual([true, false]);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  expect(await ramka()).toEqual([true, true]);
+});

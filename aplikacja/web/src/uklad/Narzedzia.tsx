@@ -19,6 +19,7 @@ import {
 } from '../ui/znaki.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { zUkosa } from '../kamera/rzut.ts';
+import { oddajFokusRysunkowi } from './fokus.ts';
 import { KLAWISZ, usunPodpory, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
 import {
   dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, nazwaPreta, nazwaRygla, pochodzenie, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
@@ -76,7 +77,7 @@ function klawiszPola(e: KeyboardEvent): void {
   if (!(e.target instanceof HTMLInputElement) || e.target.type === 'checkbox' || (e.key !== 'Enter' && e.key !== 'Escape')) return;
   e.preventDefault();
   e.target.blur();
-  document.querySelector<HTMLElement>('[data-rysunek]')?.focus({ preventScroll: true });
+  oddajFokusRysunkowi();
 }
 
 function Narzedzia() {
@@ -130,7 +131,7 @@ function PolaZaczatku() {
 const zeZnakiem = <T extends string>(lista: readonly { wartosc: T; nazwa: string; Znak: Znak }[]) =>
   lista.map(({ wartosc, nazwa, Znak: Z }) => ({ wartosc, nazwa, podpis: nazwa, rysunek: <Z className={css.kafelek} strokeWidth={KRESKA} aria-hidden /> }));
 
-const PLASZCZYZNY: readonly { wartosc: Os | 'sama'; nazwa: string }[] = [{ wartosc: 'sama', nazwa: 'Sama' }, { wartosc: 'y', nazwa: 'Strop' }, { wartosc: 'z', nazwa: 'Ściana' }, { wartosc: 'x', nazwa: 'Bok' }];
+const PLASZCZYZNY: readonly { wartosc: Os | 'sama'; nazwa: string }[] = [{ wartosc: 'sama', nazwa: 'Dobrana' }, { wartosc: 'y', nazwa: 'Pozioma' }, { wartosc: 'z', nazwa: 'Przednia' }, { wartosc: 'x', nazwa: 'Boczna' }];
 const POLOZENIE_PLASZCZYZNY: Record<Os, string> = { y: 'Wysokość', z: 'W głąb', x: 'W prawo' };
 
 function OpcjeNarzedzia() {
@@ -163,9 +164,9 @@ function OpcjePreta() {
     <div className={css.pola}>
       {u.prety.length === 0 ? <Segmenty nazwa="Jak rysujesz" wartosc={ukosem ? 'przestrzen' : 'plasko'} opcje={JAK_RYSUJESZ} onZmiana={(jak) => patrz(jak === 'przestrzen' ? 'start' : 'bok')} /> : null}
       {/* Z boku i z góry płaszczyzna wynika z tego, skąd się patrzy. */}
-      {ukosem && (u.prety.length > 0 || od || plaszczyzna) ? (
+      {ukosem && (u.prety.length > 0 || plaszczyzna) ? (
         <>
-          <div className={css.slowa} role="group" aria-label="Na czym rysuję">
+          <div className={css.slowa} role="group" aria-label="Płaszczyzna rysowania">
             {PLASZCZYZNY.map(({ wartosc, nazwa }) => (
               <button
                 key={wartosc} type="button" aria-pressed={(plaszczyzna ?? 'sama') === wartosc}
