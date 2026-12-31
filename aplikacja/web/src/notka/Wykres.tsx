@@ -120,7 +120,7 @@ const Probka = () => <svg width={18} height={8} aria-hidden><line className={css
 export function OsPozioma({ os, podpory }: { os: OsX; podpory: readonly Podpora[] }) {
   const { krok } = ladnyZakres(0, os.L, 10);
   return (
-    <svg className={css.os} width={os.szerokosc} height={36} role="img" aria-label="Położenie wzdłuż belki, m">
+    <svg className={css.os} width={os.szerokosc} height={36} role="img" data-os="" aria-label="Położenie wzdłuż belki, m">
       {podzialki({ min: 0, max: os.L + 1e-9, krok }).map((x) => <text key={x} className={css.podzialka} x={os.doPx(x)} y={12} textAnchor="middle">{liczba(x, krok < 0.1 ? 'polozenie' : 'sila')}</text>)}
       <text className={css.podzialka} x={os.doPx(0) - 24} y={12} textAnchor="end">x, m</text>
       {podpory.map((p) => <text key={p.id} className={css.podpisSzczytu} x={os.doPx(p.x)} y={29}>{p.id}</text>)}

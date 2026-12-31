@@ -126,6 +126,7 @@ export function opiszWymiarowanie(w: WymiarowanieSlupa): Krok[] {
   const N = String.raw`${tex(w.NEd)} \cdot 10^3`;
   const x = Math.min(w.xEff, w.h);
   const symetryczne = w.zbrojenie === 'symetryczne';
+  const nieMniejNizZero = (ulamek: string): string => (w.As2 === 0 ? String.raw`\max\left(0; ${ulamek}\right)` : ulamek);
   return [{
     symbol: 'e', nazwa: 'Mimośród siły', punkt: '6.1', jednostka: 'mm', wynik: w.e, opis: 'Sama siła przesunięta o tyle od środka działa tak samo jak siła z momentem.',
     wzor: String.raw`e = \frac{M_{Ed}}{N_{Ed}}`, podstawienie: String.raw`\frac{${tex(w.MEd, 2)} \cdot 10^3}{${tex(w.NEd)}}`,
@@ -147,11 +148,11 @@ export function opiszWymiarowanie(w: WymiarowanieSlupa): Krok[] {
     symbol: symetryczne ? 'A_{s1} = A_{s2}' : 'A_{s2}', nazwa: symetryczne ? 'Pręty z każdej strony' : 'Pręty ściskane', punkt: '6.1', jednostka: 'cm²', wynik: w.As2 / 100,
     ...(w.xEff < 2 * w.a2 ? {
       opis: 'Strefa ściskana jest węższa niż dwie odległości prętów od krawędzi, więc moment liczy się względem prętów ściskanych.',
-      wzor: String.raw`A_s = \frac{N_{Ed} \cdot (e - h/2 + a_2)}{f_{yd} \cdot (d - a_2)}`, podstawienie: String.raw`\frac{${N} \cdot (${tex(w.e)} - ${tex(w.h / 2, 0)} + ${tex(w.a2)})}{${tex(w.fyd)} \cdot (${tex(w.d)} - ${tex(w.a2)})}`,
+      wzor: `A_s = ${nieMniejNizZero(String.raw`\frac{N_{Ed} \cdot (e - h/2 + a_2)}{f_{yd} \cdot (d - a_2)}`)}`, podstawienie: nieMniejNizZero(String.raw`\frac{${N} \cdot (${tex(w.e)} - ${tex(w.h / 2, 0)} + ${tex(w.a2)})}{${tex(w.fyd)} \cdot (${tex(w.d)} - ${tex(w.a2)})}`),
     } : {
       opis: w.As2 === 0 ? 'Sam beton wystarcza, więc decyduje minimum.' : 'Z momentów względem prętów rozciąganych.',
-      wzor: String.raw`A_{s2} = \frac{N_{Ed} \cdot e_{s1} - f_{cd} \cdot b \cdot x_{eff} \cdot (d - 0{,}5 \cdot x_{eff})}{\sigma_{s2} \cdot (d - a_2)}`,
-      podstawienie: String.raw`\frac{${N} \cdot ${tex(w.es1)} - ${tex(w.fcd, 2)} \cdot ${tex(w.b, 0)} \cdot ${tex(x)} \cdot (${tex(w.d)} - 0{,}5 \cdot ${tex(x)})}{${tex(w.sigma2)} \cdot (${tex(w.d)} - ${tex(w.a2)})}`,
+      wzor: `A_{s2} = ${nieMniejNizZero(String.raw`\frac{N_{Ed} \cdot e_{s1} - f_{cd} \cdot b \cdot x_{eff} \cdot (d - 0{,}5 \cdot x_{eff})}{\sigma_{s2} \cdot (d - a_2)}`)}`,
+      podstawienie: nieMniejNizZero(String.raw`\frac{${N} \cdot ${tex(w.es1)} - ${tex(w.fcd, 2)} \cdot ${tex(w.b, 0)} \cdot ${tex(x)} \cdot (${tex(w.d)} - 0{,}5 \cdot ${tex(x)})}{${tex(w.sigma2)} \cdot (${tex(w.d)} - ${tex(w.a2)})}`),
     }),
   }]), ...(symetryczne ? [] : [{
     symbol: 'A_{s1}', nazwa: 'Pręty rozciągane', punkt: '6.1', jednostka: 'cm²', wynik: w.As1 / 100, opis: 'Z sumy sił podłużnych.',

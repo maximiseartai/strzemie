@@ -1,7 +1,7 @@
-import { naHex } from '../ui/kolor.ts';
+import { naHex, rozdzielKrycie } from '../ui/kolor.ts';
 
 const STYLE = [
-  'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
+  'fill-opacity', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
   'opacity', 'paint-order', 'text-anchor', 'dominant-baseline', 'font-family', 'font-size', 'font-weight', 'font-variant-numeric',
 ] as const;
 
@@ -13,11 +13,21 @@ export interface Ramka {
   readonly margines: number;
   readonly podpis: string | null;
   readonly tlo: string;
+  readonly os?: SVGSVGElement | null;
 }
 
 const PODPIS_PX = 22;
 
-const dlaKazdegoProgramu = (wartosc: string): string => (/^(oklab|color)\(/.test(wartosc) ? naHex(wartosc) : wartosc);
+const dlaKazdegoProgramu = (wartosc: string): string => (/^(oklab|oklch|color)\(/.test(wartosc) ? naHex(wartosc) : wartosc);
+
+function pomaluj(el: Element, styl: CSSStyleDeclaration): void {
+  for (const co of ['fill', 'stroke'] as const) {
+    const { kolor, krycie } = rozdzielKrycie(styl.getPropertyValue(co));
+    el.setAttribute(co, dlaKazdegoProgramu(kolor));
+
+    if (krycie < 1) el.setAttribute(`${co}-opacity`, String(krycie * Number(styl.getPropertyValue(`${co}-opacity`))));
+  }
+}
 
 function element(nazwa: string, atrybuty: Readonly<Record<string, string | number>>, tresc = ''): SVGElement {
   const el = document.createElementNS(SVG, nazwa);
@@ -80,33 +90,51 @@ function polozenie(svg: SVGSVGElement): readonly [x: number, y: number, szerokos
   return width > 0 && height > 0 ? [x, y, width, height] : [0, 0, svg.width.baseVal.value, svg.height.baseVal.value];
 }
 
-export async function samodzielnySvg(zrodlo: SVGSVGElement, { margines, podpis, tlo }: Ramka, pamiec: PamiecKrojow = new Map()): Promise<Blob> {
+function kopiaZeStylami(zrodlo: SVGSVGElement): SVGSVGElement {
   const kopia = zrodlo.cloneNode(true) as SVGSVGElement;
   const oryginaly = zrodlo.querySelectorAll('*');
 
   for (const [i, el] of [...kopia.querySelectorAll('*')].entries()) {
     const styl = getComputedStyle(oryginaly[i]!);
 
-    for (const nazwa of STYLE) el.setAttribute(nazwa, dlaKazdegoProgramu(styl.getPropertyValue(nazwa)));
+    for (const nazwa of STYLE) el.setAttribute(nazwa, styl.getPropertyValue(nazwa));
+    pomaluj(el, styl);
 
     for (const nazwa of el.getAttributeNames()) if (/^(class|style|role|tabindex|aria-|data-(?!pomocnicze))/.test(nazwa)) el.removeAttribute(nazwa);
   }
 
   for (const el of kopia.querySelectorAll('[data-pomocnicze]')) el.remove();
+
+  for (const nazwa of kopia.getAttributeNames()) if (/^(class|style|role|tabindex|aria-|data-)/.test(nazwa)) kopia.removeAttribute(nazwa);
+
+  return kopia;
+}
+
+function osPodSpodem(os: SVGSVGElement, { x, y, naX, naY }: { readonly x: number; readonly y: number; readonly naX: number; readonly naY: number }): SVGSVGElement {
+  const kopia = kopiaZeStylami(os);
+  const [w, h] = [os.width.baseVal.value, os.height.baseVal.value];
+
+  for (const [nazwa, wartosc] of Object.entries({ x, y, width: w * naX, height: h * naY, viewBox: polozenie(os).join(' ') })) kopia.setAttribute(nazwa, String(wartosc));
+
+  return kopia;
+}
+
+export async function samodzielnySvg(zrodlo: SVGSVGElement, { margines, podpis, tlo, os = null }: Ramka, pamiec: PamiecKrojow = new Map()): Promise<Blob> {
+  const kopia = kopiaZeStylami(zrodlo);
   const [x, y, wUkladzie, hUkladzie] = polozenie(zrodlo);
   const [w, h] = [zrodlo.width.baseVal.value, zrodlo.height.baseVal.value];
   const [naX, naY] = [wUkladzie / w, hUkladzie / h];
   const pasek = podpis === null ? 0 : PODPIS_PX;
-  const pole = { x: x - margines * naX, y: y - (margines + pasek) * naY, width: (w + 2 * margines) * naX, height: (h + 2 * margines + pasek) * naY };
+  const podSpodem = os?.height.baseVal.value ?? 0;
+  const [szer, wys] = [w + 2 * margines, h + podSpodem + 2 * margines + pasek];
+  const pole = { x: x - margines * naX, y: y - (margines + pasek) * naY, width: szer * naX, height: wys * naY };
 
-  for (const nazwa of ['class', 'role', 'style']) kopia.removeAttribute(nazwa);
-  kopia.setAttribute('xmlns', SVG);
-  kopia.setAttribute('width', String(w + 2 * margines));
-  kopia.setAttribute('height', String(h + 2 * margines + pasek));
-  kopia.setAttribute('viewBox', `${pole.x} ${pole.y} ${pole.width} ${pole.height}`);
+  for (const [nazwa, wartosc] of Object.entries({ xmlns: SVG, width: szer, height: wys, viewBox: `${pole.x} ${pole.y} ${pole.width} ${pole.height}` })) kopia.setAttribute(nazwa, String(wartosc));
   const styl = getComputedStyle(zrodlo);
   const tytul = podpis === null ? [] : [element('text', { x, y: y - (PODPIS_PX - 8) * naY, fill: dlaKazdegoProgramu(styl.color), 'font-family': styl.fontFamily, 'font-size': styl.fontSize, 'font-weight': 600 }, podpis)];
   kopia.prepend(element('style', {}, await osadzoneKroje(zrodlo, pamiec)), element('rect', { ...pole, fill: tlo }), ...tytul);
+
+  if (os) kopia.append(osPodSpodem(os, { x, y: y + hUkladzie, naX, naY }));
 
   return new Blob([new XMLSerializer().serializeToString(kopia)], { type: 'image/svg+xml' });
 }
