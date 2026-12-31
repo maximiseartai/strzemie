@@ -37,7 +37,7 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     dowod: { wzor: /^Szybkość: (\d+) pomiarów/gmu, licz: 'liczba', najmniej: 1, czego: 'pomiarów' },
     ostrzezenia: /^Ostrzeżenie: .+$/gmu,
     rdzenie: 4,
-    github: { zadanie: 'Szybkość', czesci: 8, wyborCzesci: (czesc, ileCzesci) => ` -- --czesc=${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Szybkość', czesci: 7, wyborCzesci: (czesc, ileCzesci) => ` -- --czesc=${czesc}/${ileCzesci}` },
   },
   {
     id: 'typy',
@@ -93,7 +93,7 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     polecenie: 'npm run spakuj --prefix aplikacja/pulpit && npm test --prefix aplikacja/pulpit',
     ...TESTY_PLAYWRIGHT,
     rdzenie: 4,
-    github: { zadanie: 'Program na Windowsie', czesci: 1, wyborCzesci: () => '' },
+    github: { zadanie: 'Program na Windowsie', czesci: 2, wyborCzesci: (czesc, ileCzesci) => ` -- --shard=${czesc}/${ileCzesci}` },
   },
   {
     id: 'pulpit-linux',

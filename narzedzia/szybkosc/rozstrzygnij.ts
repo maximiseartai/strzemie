@@ -2,7 +2,7 @@ export const PROG_SPOWOLNIENIA = 0.1;
 
 export const PIERWSZE_RUNDY = 12;
 
-export const DOKLADANE_RUNDY = 4;
+export const DOKLADANE_RUNDY = 6;
 
 export const NAJWIECEJ_RUND = 72;
 

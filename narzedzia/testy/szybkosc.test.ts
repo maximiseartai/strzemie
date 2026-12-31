@@ -133,6 +133,10 @@ describe('wyrok z rund', () => {
     expect(wyroki(0, { szum: 0.08 })).toEqual(new Map([['w normie', 2000]]));
   });
 
+  it('dokładane rundy zajmują po równo trzy rdzenie maszyny GitHuba i obie kolejności, a kończą się równo na największej liczbie', () => {
+    expect([DOKLADANE_RUNDY % 3, DOKLADANE_RUNDY % 2, (NAJWIECEJ_RUND - PIERWSZE_RUNDY) % DOKLADANE_RUNDY]).toEqual([0, 0, 0]);
+  });
+
   it('spowolnienie o 20% wychodzi zawsze', () => {
     expect(wyroki(0.2, { szum: 0.06 })).toEqual(new Map([['wolniejszy', 2000]]));
   });
