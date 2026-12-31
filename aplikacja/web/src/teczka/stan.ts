@@ -33,7 +33,7 @@ interface WidokStropu {
   /** 0 = strop złożony, 1 = widać każdy styk. */
   rozsuniecie: number;
   kamera: IdWidoku | null;
-  otwarte: 'sily' | null;
+  otwarte: 'sily' | 'ogien' | null;
   /** Drugi wariant rzutu, ze wszystkim, co w nim ustawiono. */
   drugi: { rzut: Rzut; teczka: Teczka } | null;
   /** Pole z wymiarem otwarte na rzucie. */

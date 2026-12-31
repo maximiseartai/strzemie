@@ -6,7 +6,10 @@ import { DOMYSLNE } from '../domyslne.ts';
 import type { Model, Sekcja } from '../model.ts';
 import { zaokraglijX } from '../model.ts';
 import { oparta } from '../podpory.ts';
-import type { KlasaEkspozycji, Podpora } from '../schemat.ts';
+import type { Podpora } from '../schemat.ts';
+import { otulinaPlyty } from '../otulina.ts';
+import { czyNaZimno } from '../pozar/materialy.ts';
+import { ogienPlyty, type PowodSwobodnej } from '../pozar/plyty-i-slupy.ts';
 import { minimumPodluzne } from '../sgn/konstrukcja.ts';
 import { miejscaWymiarowania } from '../sgn/wymiarowanie.ts';
 import { fyd, nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wGore, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
@@ -16,11 +19,13 @@ import { nosnoscZginania } from '../sgn/zginanie.ts';
 import type { Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';
 import { poleNaMetr } from './model.ts';
 import type { Plyta } from './schemat.ts';
+import { DUZE_WYROWNANIE, sprawdzMetode } from './wyrownanie.ts';
 
 export interface KontekstPlyty {
   plyta: Plyta;
   model: Model;
   obwiednia: Obwiednia;
+  wyrownanie?: number;
 }
 
 type Warunek = (k: KontekstPlyty, slad?: Krok[]) => Sprawdzenie;
@@ -157,22 +162,10 @@ const rozstawRozdzielczych: Warunek = ({ plyta, model }, slad) => {
   });
 };
 
-/** Tablica 4.4N, od klasy S1 do S6, mm. Ta sama co w `sgn/konstrukcja.ts`, a zgodność pilnuje test. */
-const OTULINA_TRWALOSC: Record<KlasaEkspozycji, readonly number[]> = {
-  X0: [10, 10, 10, 10, 15, 20], XC1: [10, 10, 10, 15, 20, 25], XC2: [10, 15, 20, 25, 30, 35], XC3: [10, 15, 20, 25, 30, 35], XC4: [15, 20, 25, 30, 35, 40],
-  XD1: [20, 25, 30, 35, 40, 45], XS1: [20, 25, 30, 35, 40, 45], XD2: [25, 30, 35, 40, 45, 50], XS2: [25, 30, 35, 40, 45, 50], XD3: [30, 35, 40, 45, 50, 55], XS3: [30, 35, 40, 45, 50, 55],
-};
-/** Tablica 4.3N: od tego f_ck klasa maleje o 1. */
-const MOCNY_BETON: Record<KlasaEkspozycji, number> = { X0: 30, XC1: 30, XC2: 35, XC3: 35, XC4: 40, XD1: 40, XD2: 40, XS1: 40, XD3: 45, XS2: 45, XS3: 45 };
-
 /** Otulina prętów głównych. W płycie klasa konstrukcji maleje o 1, tablica 4.3N, bo położenie prętów nie zależy od kolejności robót. */
 const otulina: Warunek = ({ plyta, model }, slad) => {
-  const { srodowisko: { ekspozycja, okresUzytkowania = DOMYSLNE.okresUzytkowania }, materialy: { kruszywo }, zbrojenie: z } = plyta;
-  const odchylka = z.odchylkaOtuliny ?? DOMYSLNE.odchylkaOtuliny;
-  const klasa = Math.max(1, 4 + (okresUzytkowania === 100 ? 2 : 0) - (model.beton28.fck >= MOCNY_BETON[ekspozycja] ? 1 : 0) - 1);
-  const trwalosc = OTULINA_TRWALOSC[ekspozycja][klasa - 1]!;
-  const fi = Math.max(0, ...z.prety.map((g) => g.srednica)) + (kruszywo > 32 ? 5 : 0);
-  const min = Math.max(fi, trwalosc, 10) + odchylka;
+  const { srodowisko: { ekspozycja, okresUzytkowania = DOMYSLNE.okresUzytkowania }, zbrojenie: z } = plyta;
+  const { przyczepnosc: fi, trwalosc, klasaKonstrukcji: klasa, odchylka, wymagana: min } = otulinaPlyty(plyta, model.beton28.fck);
   slad?.push({
     symbol: 'c_{min,dur}', punkt: '4.4.1.2(5), tabl. 4.3N i 4.4N', jednostka: 'mm', wynik: trwalosc,
     opis: `Otulina chroniąca stal przed korozją w klasie ${ekspozycja}, dla budynku na ${okresUzytkowania} lat i klasy konstrukcji S${klasa}. Płyta ma klasę o jeden niższą niż belka.`,
@@ -351,6 +344,23 @@ const granicaPlyty: Warunek = ({ plyta, model: { geometria: { h } } }, slad) => 
   });
 };
 
+export function jakSwobodnaWOgniu({ plyta, model, wyrownanie = 0 }: Pick<KontekstPlyty, 'plyta' | 'model' | 'wyrownanie'>): PowodSwobodnej | null {
+  const przesel = plyta.belka.podpory.length - 1;
+  if (przesel < 2) return 'jednoPrzeslo';
+  if (przesel === 2) return 'dwaPrzesla';
+  if (czyNaZimno(model.stal, { stalNaZimno: null })) return 'stalNaZimno';
+  if (wyrownanie > DUZE_WYROWNANIE) return 'wyrownaneMomenty';
+  return plyta.odpornosc !== undefined && plyta.odpornosc > 60 ? 'klasaPonad60' : null;
+}
+
+const wyrownanieMomentow: Warunek = ({ model }, slad) => sprawdzMetode(model, slad);
+
+const odpornoscOgniowa: Warunek = (k, slad) => {
+  const { plyta } = k;
+  const dolne = plyta.zbrojenie.prety.filter((g) => g.polozenie === 'dol').map((g) => g.srednica);
+  return ogienPlyty({ grubosc: plyta.grubosc, otulina: plyta.zbrojenie.otulina, srednica: dolne.length > 0 ? Math.min(...dolne) : 0, wymagana: plyta.odpornosc ?? 30, jakSwobodna: jakSwobodnaWOgniu(k) }, slad);
+};
+
 /** Wysokość użyteczna w miejscu, do rad o zginaniu. */
 export const dWMiejscu = (model: Model, i: number, strona: Strona): number =>
   wysokoscUzyteczna(model, model.sekcje[model.sekcjaStacji[i]!]!, strona) || model.geometria.h - model.projekt.zbrojenie.otulina - 4;
@@ -359,9 +369,14 @@ const WARUNKI = {
   'plyta-granicaPlyty': granicaPlyty, 'plyta-zbrojenieMinimalne': zbrojenieMinimalne, 'plyta-rozstawPretow': rozstawPretow, 'plyta-zbrojenieRozdzielcze': zbrojenieRozdzielcze,
   'plyta-rozstawRozdzielczych': rozstawRozdzielczych, 'plyta-otulina': otulina, 'plyta-doprowadzeniePretow': doprowadzeniePretow,
   'plyta-zakotwienieNaPodporze': zakotwienieNaPodporze, 'plyta-pretyPrzyKrawedzi': pretyPrzyKrawedzi,
+  'pozar-plyta': odpornoscOgniowa, 'plyta-wyrownanie': wyrownanieMomentow,
 } satisfies Record<string, Warunek>;
 
-export const warunkiPlyty = (k: KontekstPlyty): Sprawdzenie[] => Object.values<Warunek>(WARUNKI).map((w) => w(k));
+const POZA_9_3: ReadonlySet<string> = new Set(['plyta-otulina', 'pozar-plyta', 'plyta-wyrownanie']);
+const wybrany = (id: string, { plyta }: KontekstPlyty): boolean => (id === 'pozar-plyta' ? plyta.odpornosc !== undefined : id !== 'plyta-wyrownanie' || plyta.metoda === 'plastyczna');
+
+export const warunkiPlyty = (k: KontekstPlyty): Sprawdzenie[] =>
+  Object.entries<Warunek>(WARUNKI).flatMap(([id, w]) => (wybrany(id, k) ? [w(k)] : []));
 
 /** Najgrubsza płyta budynku, której nie trzeba sprawdzać na rysy, 7.3.3(1), mm. */
 const BEZ_SPRAWDZANIA_RYS = 200;
@@ -371,7 +386,7 @@ const BEZ_SPRAWDZANIA_RYS = 200;
  * więc o tym nie decyduje, a największe zbrojenie, 9.3.1.1(1), sprawdza warunek wspólny z belką.
  */
 export function bezSprawdzaniaRys({ model, obwiednia }: KontekstPlyty, sprawdzenia: readonly Sprawdzenie[]): boolean {
-  const z93 = sprawdzenia.filter((s) => (s.id in WARUNKI && s.id !== 'plyta-otulina') || s.id === 'zbrojenieMaksymalne');
+  const z93 = sprawdzenia.filter((s) => (s.id in WARUNKI && !POZA_9_3.has(s.id)) || s.id === 'zbrojenieMaksymalne');
   return model.geometria.h <= BEZ_SPRAWDZANIA_RYS && z93.every((s) => s.status !== 'przekroczone') && !obwiednia.N?.max.some((N) => N > 1e-6);
 }
 

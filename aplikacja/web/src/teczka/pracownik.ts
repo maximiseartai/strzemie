@@ -1,6 +1,6 @@
 /** Web Worker ze sprawdzeniami elementów stropu. Jeden element trwa od kilku do kilkudziesięciu milisekund, a dobór całego stropu sekundy. */
 import { dobierzStrop, policzSily, sprawdzElement, type SkrotWyniku, type Teczka, type WynikElementu } from '@strzemie/strop';
-import type { Sprawdzenie } from '@strzemie/silnik';
+import { czyPozar, type Sprawdzenie } from '@strzemie/silnik';
 import { config } from 'zod';
 import type { Ocena, OdpowiedzPracownika, ZlecenieStropu } from './sprawdzanie.ts';
 
@@ -22,7 +22,8 @@ function ocen(teczka: Teczka, id: string): Ocena | null {
   if (!w) return null;
   const wersje = w.wersje.map(({ nry, wytezenie, decyduje, blad }) => ({ nry, wytezenie, decyduje, ...(blad && { blad }) }));
   const skrot: SkrotWyniku = { rodzaj: w.rodzaj, wejscie: w.wejscie, miarodajny: w.miarodajny, wersje };
-  return { skrot, sprawdzenia: sprawdzenia(w).filter((s) => s.status === 'przekroczone') };
+  const wszystkie = sprawdzenia(w);
+  return { skrot, sprawdzenia: wszystkie.filter((s) => s.status === 'przekroczone'), pytania: wszystkie.filter((s) => czyPozar(s.id) && s.przyjete !== undefined) };
 }
 
 onmessage = ({ data }: MessageEvent<ZlecenieStropu>) => {

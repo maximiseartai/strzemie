@@ -7,7 +7,11 @@
  */
 import { z } from 'zod';
 import { zPodpora } from '../podpory.ts';
+import { KLASY_TABLIC } from '../pozar/tablice.ts';
 import { zProjekt } from '../schemat.ts';
+
+export const METODY_PLYTY = ['sprezysta', 'plastyczna'] as const;
+export type MetodaPlyty = (typeof METODY_PLYTY)[number];
 
 const dodatnia = z.number().positive();
 const nieujemna = z.number().nonnegative();
@@ -29,6 +33,8 @@ const { belka, obciazenia, zbrojenie } = zProjekt.shape;
 
 export const zPlyta = zProjekt.omit({ przekroj: true, pozar: true }).extend({
   rodzaj: z.literal('plyta'),
+  odpornosc: z.literal(KLASY_TABLIC).optional(),
+  metoda: z.enum(METODY_PLYTY).optional(),
   /** mm. */
   grubosc: dodatnia,
   belka: belka.omit({ podpory: true, obrot: true, stezonaZBoku: true }).extend({ podpory: z.array(zPodpora).min(1).max(NAJWIECEJ_PODPOR_PLYTY) }),

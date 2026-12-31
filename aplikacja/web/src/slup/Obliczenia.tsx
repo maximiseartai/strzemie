@@ -28,6 +28,7 @@ const RACHUNEK: readonly { id: RegExp; ile: (z: WynikZestawu) => number; rozdzia
   { id: /^zginanieUkosneSlupa$/, ile: (z) => z.ukosne.wytezenie, rozdzialy: ['slup-ukosne'] },
   { id: /^scinanieSlupa-pion$/, ile: (z) => z.scinanie.pion.VEd / z.scinanie.pion.VRd, rozdzialy: ['slup-scinanie'], czesc: 0 },
   { id: /^scinanieSlupa-bok$/, ile: (z) => z.scinanie.bok.VEd / z.scinanie.bok.VRd, rozdzialy: ['slup-scinanie'], czesc: 1 },
+  { id: /^pozar-slup$/, ile: () => 0, rozdzialy: ['slup-pozar'] },
 ];
 
 function krokiWarunku({ s }: PoliczonySlup, id: string): { kroki: Krok[]; zestaw: string } | null {

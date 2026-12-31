@@ -1,5 +1,5 @@
 /** Notka obliczeniowa: podgląd kartek A4 i druk. Dalsze strony są pod jednym przyciskiem. */
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
 import { Files, Printer, X } from 'lucide-react';
@@ -13,6 +13,7 @@ import { Podsumowanie, ZWIEZLOSC } from './Podsumowanie.tsx';
 import { Pozar } from './Pozar.tsx';
 import { Rdzen } from './Rdzen.tsx';
 import { Sily } from './Sily.tsx';
+import { formatDaty, SZER_TRESCI, useSkala } from './skala.ts';
 import { Miara, MiaraWariantow, Strony, usePierwszyPasujacy, usePodzial, type Sekcja } from './Strony.tsx';
 import { miarodajne, skrotWarunkow } from './tresc.ts';
 import { WszystkieWarunki } from './Warunki.tsx';
@@ -20,12 +21,6 @@ import { Zalacznik } from './Zalacznik.tsx';
 import { DanePrzyjete, Norma, Obciazenia, UwagiProgramu, Wspolczynniki, Zakres as ZakresObliczen } from './Zalozenia.tsx';
 import { Znaki } from './Znaki.tsx';
 import css from './notka.module.css';
-
-/** Szerokość treści i całej kartki w pikselach CSS: 174 mm i 210 mm przy 96 pikselach na cal. */
-const SZER_TRESCI = 657;
-const SZER_KARTKI = 794;
-
-const formatDaty = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Ile notki pokazać i wydrukować. Domyślnie sama pierwsza strona. */
 type Zakres = 'podsumowanie' | 'calosc' | 'obliczenia';
@@ -112,24 +107,6 @@ function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalac
       klucz: `zalacznik:${s.id}`, tytul: `Załącznik ${i + 1}. ${s.nazwa}`, odNowejStrony: i === 0, tresc: <Zalacznik s={s} />,
     })),
   ];
-}
-
-/** Kartka mieści się w oknie na szerokość, ale nigdy nie jest większa niż na papierze. */
-function useSkala(): [RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement>(null);
-  const [skala, ustaw] = useState(1);
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    const zmierz = () => {
-      const styl = getComputedStyle(el);
-      ustaw(Math.min((el.clientWidth - parseFloat(styl.paddingLeft) - parseFloat(styl.paddingRight)) / SZER_KARTKI, 1));
-    };
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
-    return () => obserwator.disconnect();
-  }, []);
-  return [ref, skala];
 }
 
 const ZAKRESY: readonly { wartosc: Zakres; nazwa: string }[] = [

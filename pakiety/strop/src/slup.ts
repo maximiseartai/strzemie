@@ -40,6 +40,9 @@ const PUSTA = new Float64Array(0);
 const przypadek = (idObciazenia: string, dzialanie: Przypadek['dzialanie']): Przypadek =>
   ({ idObciazenia, dzialanie, przeslo: null, polozenie: null, sily: { M: PUSTA, V: PUSTA, T: PUSTA }, ugiecie: PUSTA, reakcje: [] });
 
+export const mnoznikiObliczeniowe = (parametry: Parametry, skutki: readonly { dzialanie: Przypadek['dzialanie']; wartosc: number }[]): Float64Array =>
+  najgorszyUkladStanu(modelKombinacji(parametry), skutki.map((s, i) => przypadek(String(i), s.dzialanie)), 'sgn', skutki.map((s) => s.wartosc)).mnozniki;
+
 /**
  * Bez momentu zostaje jeden zestaw, z największą siłą.
  * @param stan `sgn` = obliczeniowe, `charakterystyczna` do nacisku na grunt, `quasiStala` do pełzania

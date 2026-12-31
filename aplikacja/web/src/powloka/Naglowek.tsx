@@ -37,12 +37,13 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
   const telefon = useUklad() === 'telefon';
   const { ponow: moznaPonowic, cofnij: moznaCofnac } = useHistoria();
   const konstrukcja = useCalosc();
+  const strop = useNaEkranieStrop();
   // Zanim ktoś wybierze, co policzy, nie ma czego oglądać, cofać ani drukować.
   if (useWidok((s) => s.strona === 'nowa')) return <header className={css.naglowek}><div className={css.grupa}><Belka nowa /></div><span /></header>;
   if (telefon) {
     return (
       <header className={css.naglowek}>
-        <div className={css.grupa}><Belka {...(konstrukcja ? {} : { onNotka })} /><StanZapisu /></div>
+        <div className={css.grupa}><Belka {...(konstrukcja && !strop ? {} : { onNotka })} /><StanZapisu /></div>
         {/* Ponów dochodzi z lewej, więc cofanie zostaje pod palcem. */}
         <div className={css.grupa}>{moznaPonowic ? <Ponow /> : null}{moznaCofnac || moznaPonowic ? <Cofnij /> : null}<PrzelacznikPrawego telefon /></div>
       </header>
@@ -54,7 +55,7 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
       <Zakladki />
       <div className={css.grupa}>
         <Cofnij /><Ponow />
-        {konstrukcja ? null : <Menu.Root>
+        {strop ? <Przycisk wariant="cichy" znak={Printer} aria-label="Drukuj" onClick={onNotka}><span className={css.slowo}>Drukuj</span></Przycisk> : konstrukcja ? null : <Menu.Root>
           <Menu.Trigger render={<Przycisk wariant="cichy" znak={Printer} rozwija aria-label="Drukuj"><span className={css.slowo}>Drukuj</span></Przycisk>} />
           <Rozwiniete align="end"><DoDruku onNotka={onNotka} /></Rozwiniete>
         </Menu.Root>}
@@ -230,6 +231,7 @@ function PrzelacznikPrawego({ telefon = false }: { telefon?: boolean }) {
 
 function DoDruku({ onNotka }: { onNotka: () => void }) {
   const plyta = useJestPlyta();
+  if (useNaEkranieStrop()) return <Pozycja znak={FileText} onClick={onNotka}>Opis obliczeń</Pozycja>;
   return <><Pozycja znak={FileText} onClick={onNotka}>Notka z obliczeniami</Pozycja>{plyta ? null : <PozycjaStrony id="prety" />}</>;
 }
 

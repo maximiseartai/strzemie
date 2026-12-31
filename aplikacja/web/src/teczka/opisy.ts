@@ -40,5 +40,5 @@ export const CZESCI_STROPU: readonly Cecha<Teczka>[] = [
   { nazwa: 'Nazwa', wartosc: (t) => t.nazwa, opis: (t) => t.nazwa },
   { nazwa: 'Elementy', wartosc: (t) => t.elementy, opis: (t) => slownie(t.elementy.map((e) => `${nazwaElementu(e)}${ileSztuk(e) > 1 ? ` × ${ileSztuk(e)}` : ''}`)) },
   { nazwa: 'Połączenia', wartosc: (t) => t.polaczenia, opis: (t) => String(t.polaczenia.length) },
-  { nazwa: 'Przekazywanie sił', wartosc: (t) => t.ustawienia, opis: (t) => `${t.ustawienia.droga === 'pasmo' ? 'z pasma' : 'reakcja'}, ${t.ustawienia.skladanie === 'uklad' ? 'jeden układ' : 'jak na zajęciach'}` },
+  { nazwa: 'Przekazywanie sił', wartosc: (t) => t.ustawienia, opis: (t) => `${t.ustawienia.droga === 'pasmo' ? 'z pasma' : 'reakcja'}, ${t.ustawienia.skladanie === 'uklad' ? 'jeden układ' : 'jak na zajęciach'}${t.ustawienia.odpornosc === undefined ? '' : `, REI ${t.ustawienia.odpornosc}`}` },
 ];

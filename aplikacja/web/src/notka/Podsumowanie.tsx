@@ -1,6 +1,7 @@
 /** Pierwsza strona: wszystko, czego potrzebuje osoba sprawdzająca, żeby zdecydować, czy czytać dalej. */
 import { useState, type ReactNode } from 'react';
 import { geometriaPrzekroju, PARAMETRY_PL, poleNaMetr, type GrupaPretow, type Obciazenie, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
+import { CIEZAR_BEZ_PLYTY } from '@strzemie/strop';
 import { NAZWA_POLOZENIA, opisKruszywa, poleGrupy, wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
 import { liczba, zJednostka } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
@@ -76,7 +77,7 @@ export function Podsumowanie({ projekt, wynik, szerokosc, zwiezlosc }: Props) {
 
 const nic = () => {};
 
-function Przekroj({ projekt, miejsce: { x, rozciagana }, szerokosc }: { projekt: Projekt; miejsce: MiejscePrzekroju; szerokosc: number }) {
+export function Przekroj({ projekt, miejsce: { x, rozciagana }, szerokosc }: { projekt: Projekt; miejsce: MiejscePrzekroju; szerokosc: number }) {
   const [uchwyt] = useState(utworzUchwyt);
   return (
     // Na papierze pojęcia na rysunku nie otwierają dymków, więc nie mogą też przyjmować fokusu.
@@ -96,10 +97,11 @@ type PretyWRozstawie = Pick<GrupaPretow, 'srednica'> & { rozstaw: number };
 const opisGrupy = (g: GrupaPretow | PretyWRozstawie): string => ('rozstaw' in g ? `⌀${liczba(g.srednica, 'wymiar')} co ${zJednostka(g.rozstaw, 'wymiar')}, ${zJednostka(poleNaMetr(g) / 100, 'pole')}/m`
   : `${g.liczba}⌀${liczba(g.srednica, 'wymiar')}, ${zJednostka(poleGrupy(g), 'pole')}`);
 
-function Dane({ projekt }: { projekt: Projekt }) {
+export function Dane({ projekt }: { projekt: Projekt }) {
   const { belka, przekroj: s, materialy: m, srodowisko, zbrojenie, ciezarWlasny, parametry } = projekt;
   const L = belka.dlugosc;
   const zmienione = zmienioneParametry(parametry);
+  const bezPlyty = projekt.obciazenia.find((o) => o.id === CIEZAR_BEZ_PLYTY);
   const strzemiona = Map.groupBy(zbrojenie.strzemiona, (z) => `⌀${liczba(z.srednica, 'wymiar')} co ${zJednostka(z.rozstaw, 'wymiar')}${z.ramiona > 2 ? `, ramion ${z.ramiona}` : ''}`);
   const prety = (polozenie: GrupaPretow['polozenie']) => zbrojenie.prety.filter((g) => g.polozenie === polozenie);
   return (
@@ -114,7 +116,7 @@ function Dane({ projekt }: { projekt: Projekt }) {
       {'rozdzielcze' in zbrojenie ? <Pozycja nazwa="Rozdzielcze">{opisGrupy(zbrojenie.rozdzielcze as PretyWRozstawie)}</Pozycja> : <Pozycja nazwa="Strzemiona">
         {strzemiona.size === 0 ? 'brak' : [...strzemiona].map(([typ, strefy]) => <div key={typ}>{typ}, {strefy.map((z) => zakresX(z.odX, z.doX, L)).join(', ')}</div>)}
       </Pozycja>}
-      <Pozycja nazwa="Ciężar własny">{ciezarWlasny ? <>uwzględniony, {zJednostka((geometriaPrzekroju(s).A / 1e6) * m.ciezar, 'liniowe')}</> : 'nieuwzględniony'}</Pozycja>
+      <Pozycja nazwa="Ciężar własny">{ciezarWlasny ? <>uwzględniony, {zJednostka((geometriaPrzekroju(s).A / 1e6) * m.ciezar, 'liniowe')}</> : bezPlyty ? `uwzględniony bez płyty, ${wartoscObciazenia(bezPlyty)}` : 'nieuwzględniony'}</Pozycja>
       {zmienione.length === 0 ? null : (
         <Pozycja nazwa="Zmieniono">
           {zmienione.map((k) => <div key={k} className={css.zmieniono}>{PARAMETRY[k].symbol || PARAMETRY[k].nazwa.toLowerCase()} = {zapiszParametr(k, parametry)}, domyślnie {zapiszParametr(k, PARAMETRY_PL)}</div>)}

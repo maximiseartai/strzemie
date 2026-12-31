@@ -1,0 +1,85 @@
+.rysunek {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.obrys {
+  fill: none;
+  stroke: var(--tekst-2);
+}
+.obrys[data-sciana] {
+  stroke-width: 4;
+}
+.zebra,
+.podciagi {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+}
+.podciagi {
+  stroke: var(--tekst);
+  stroke-width: 4;
+}
+.slup,
+.pret {
+  fill: var(--tekst);
+}
+.os path {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-dasharray: 8 3 2 3;
+}
+.os circle {
+  fill: var(--tlo);
+  stroke: var(--tekst-2);
+}
+.wymiary path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.wymiary text {
+  fill: var(--tekst-2);
+}
+.tloPodpisu {
+  fill: var(--tlo);
+}
+.podpis {
+  font-weight: 600;
+}
+.beton {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  stroke: var(--tekst-2);
+}
+.strzemie {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.pretWzdluz {
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.odnosnik {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.numer circle {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+}
+.przyjete {
+  display: flex;
+  gap: var(--o-4);
+}
+.tytulPozycji p {
+  margin-top: var(--o-1);
+}
+.poczatekKrokow {
+  padding-top: var(--o-2);
+}
+.dopisz ul {
+  display: grid;
+  gap: var(--o-1);
+  margin: 0;
+  padding-left: var(--o-3);
+}

@@ -24,6 +24,7 @@ function zamknij(): boolean {
   return true;
 }
 
+const GRUPA: Partial<Record<string, 'sily' | 'ogien'>> = { p: 'sily', o: 'ogien' };
 const NASTEPNY: Partial<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 /** Belka, słup albo stopa bez myszy: od góry stropu w dół i z powrotem. Płyta ma na rysunku siłę, a nie zaznaczenie. */
 function zaznaczNastepny(krok: 1 | -1): void {
@@ -49,7 +50,7 @@ function klawisz(e: KeyboardEvent): void {
   if (kierunek) patrzNaStrop(kierunek);
   else if (krok && useWidok.getState().widok === '3d' && e.target instanceof HTMLElement && e.target.dataset['rysunek'] !== undefined) zaznaczNastepny(krok);
   else if (e.key.toLowerCase() === 's' && useWidok.getState().widok === '3d') przelaczSile();
-  else if (e.key.toLowerCase() === 'p' && useWidok.getState().widok === '3d') ustaw({ otwarte: otwarte ? null : 'sily' });
+  else if (GRUPA[e.key.toLowerCase()] && useWidok.getState().widok === '3d') { const grupa = GRUPA[e.key.toLowerCase()]!; ustaw({ otwarte: otwarte === grupa ? null : grupa }); }
   else if (e.key === 'Enter' && zaznaczona && naObrazie) otworzElement(zaznaczona.element, zaznaczona.nr);
   else if ((e.key === 'Delete' || e.key === 'Backspace') && zaznaczona) { zmienTeczke((t) => usunElement(t, zaznaczona.element)); zakonczGestTeczki(); odznacz(); }
   else return;

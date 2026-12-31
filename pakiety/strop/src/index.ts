@@ -13,6 +13,11 @@ export {
   type PoliczonyStrop, type SkrotWyniku, type Sprawdzone, type StanElementu, type WynikElementu, type WynikSztuk,
 } from './sprawdz.ts';
 export { CIEZAR_BEZ_PLYTY } from './odpowiedz.ts';
+export { belkaZOdpornoscia, plytaZOdpornoscia } from './odpornosc.ts';
+export {
+  pozycjeStropu, zbierzObciazenia,
+  type Czynnik, type JednostkaObciazenia, type MiejsceObciazenia, type PozycjaStropu, type TabelaObciazen, type WierszObciazenia, type ZebraneObciazenia, type ZPozycji,
+} from './zebranie.ts';
 export { bilans, dlugoscPlyty, type Bilans } from './bilans.ts';
 export { bezPretowPlyty } from './nad-zebrem.ts';
 export { rozniceDrog, zdanieDrog, type RoznicaDrog } from './drogi.ts';

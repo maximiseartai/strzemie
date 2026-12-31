@@ -4,6 +4,8 @@ import { pl, sprawdzenie, stosunek } from '../sgn/wspolne.ts';
 import { pelzanie } from '../sgu/reologia.ts';
 import type { Krok, Sprawdzenie, Sytuacja, Uwaga } from '../wyniki.ts';
 import type { DaneSlupa, ZestawSil } from './dane.ts';
+import { ogienSlupa, type SlupWTablicy } from '../pozar/plyty-i-slupy.ts';
+import type { KlasaTablicy } from '../pozar/tablice.ts';
 import { warunkiKonstrukcyjne } from './konstrukcja.ts';
 import { momentyKierunku, type KontekstMomentow, type MomentyKierunku } from './momenty.ts';
 import { krzywaMN, najwiekszaSila, nosnoscPrzySile, type KrzywaMN, type NosnoscPrzySile } from './nosnosc.ts';
@@ -152,6 +154,16 @@ export function ocenaZestawow(dane: DaneSlupa, g = geometriaSlupa(dane)): (zesta
 /** Najgorsze wykorzystanie nośności w zestawie, razem ze ścinaniem. */
 export const wykorzystanieZestawu = ({ wytezenie, scinanie }: WynikZestawu): number => Math.max(wytezenie, ...KIERUNKI.map((q) => stosunek(scinanie[q].VEd, scinanie[q].VRd)));
 
+export function slupWOgniu(dane: DaneSlupa, g: GeometriaSlupa, zestawy: readonly WynikZestawu[], wymagana: KlasaTablicy): SlupWTablicy {
+  const najblizejBoku = g.prety.reduce((a, b) => (b.srednica < a.srednica ? b : a));
+  const mimosrod = (z: WynikZestawu, q: Plaszczyzna) => (Math.abs(z.kierunki[q].M0) * 1e3) / Math.max(Math.abs(z.zestaw.N), 1e-9) / (q === 'pion' ? g.h : g.b);
+  const dluzszy = KIERUNKI.reduce((a, q) => (dane.kierunki[q].l0 > dane.kierunki[a].l0 ? q : a));
+  return {
+    b: Math.min(g.b, g.h), otulina: dane.zbrojenie.otulina, strzemie: dane.zbrojenie.strzemiona.srednica, srednica: najblizejBoku.srednica, pretow: g.prety.length, zbrojenie: g.As / g.A,
+    l0: dane.kierunki[dluzszy].l0, l: dane.l, stezony: KIERUNKI.every((q) => dane.kierunki[q].stezony), mimosrod: Math.max(...zestawy.flatMap((z) => KIERUNKI.map((q) => mimosrod(z, q)))), wymagana,
+  };
+}
+
 /** Same zestawy, bez krzywych, dla doboru. */
 export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie: number; zestawy: WynikZestawu[]; miarodajny: number; sprawdzenia: Sprawdzenie[] } {
   const g = geometriaSlupa(dane);
@@ -184,6 +196,7 @@ export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie
         }), jednostka: 'kN',
       })),
       ...warunkiKonstrukcyjne(dane, g, Math.max(...dane.zestawy.map((z) => z.N))),
+      ...(dane.odpornosc === undefined ? [] : [ogienSlupa(slupWOgniu(dane, g, zestawy, dane.odpornosc))]),
     ],
   };
 }

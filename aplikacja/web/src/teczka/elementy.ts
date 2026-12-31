@@ -2,9 +2,9 @@
  * Płyta, żebro i podciąg otwarte jak belka, tą samą drogą co rygiel ramy. Obciążenia z elementów wyżej są w belce tylko do oglądania,
  * a wszystko, co ktoś w niej zmieni, od razu wraca do teczki i zmienia siły niżej.
  */
-import { analizujPlyte, poleKola, projektPlyty, type GrupaPretow, type Plyta, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
+import { analizujPlyte, obieMetody, poleKola, projektPlyty, type GrupaPretow, type ObieMetody, type Plyta, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
-  bezPretowPlyty, ileSztuk, maPierwszeZbrojenie, nazwaElementu, policzSily, projektZSilami, rzutTeczki, silySztuki, ustawGrubosc, zeStropu, type Element, type Sily, type SkrotWyniku, type Teczka,
+  bezPretowPlyty, ileSztuk, maPierwszeZbrojenie, nazwaElementu, plytaZOdpornoscia, policzSily, projektZSilami, rzutTeczki, silySztuki, ustawGrubosc, zeStropu, type Element, type Sily, type SkrotWyniku, type Teczka,
 } from '@strzemie/strop';
 import { liczba, zJednostka } from '../format.ts';
 import { useTeczka, zakonczPraceWElemencie, zmienTeczke } from '../stan/teczka.ts';
@@ -17,7 +17,7 @@ import { GruboscPlyty, PretyPlyty, ZRzutu } from './Pola.tsx';
 
 type PretyWPasmie = GrupaPretow & { rozstaw: number };
 /** Pasmo płyty na ekranie belki. Rozstaw jedzie razem z grupą prętów, więc cofanie w belce obejmuje także jego. */
-export type PasmoPlyty = Omit<Projekt, 'zbrojenie'> & { zbrojenie: Omit<Projekt['zbrojenie'], 'prety'> & { prety: PretyWPasmie[]; rozdzielcze: Plyta['zbrojenie']['rozdzielcze'] } };
+export type PasmoPlyty = Omit<Projekt, 'zbrojenie'> & Pick<Plyta, 'metoda'> & { zbrojenie: Omit<Projekt['zbrojenie'], 'prety'> & { prety: PretyWPasmie[]; rozdzielcze: Plyta['zbrojenie']['rozdzielcze'] } };
 
 export function pasmoPlyty(plyta: Plyta): PasmoPlyty {
   const p = projektPlyty(plyta);
@@ -37,6 +37,13 @@ export function plytaZPasma(pasmo: Projekt): Plyta {
       prety: prety.map(({ id, polozenie, srednica, odX, doX, rozstaw = ROZSTAW }) => ({ id, polozenie: polozenie === 'gora' ? 'gora' : 'dol', srednica, rozstaw, odX, doX })),
     },
   };
+}
+
+const metody = new WeakMap<Projekt, ObieMetody | null>();
+export function metodyPasma(p: Projekt): ObieMetody | null {
+  let m = metody.get(p);
+  if (m === undefined) metody.set(p, (m = obieMetody(plytaZPasma(p))));
+  return m;
 }
 
 const plyty = new WeakMap<Projekt, ReturnType<typeof analizujPlyte>>();
@@ -83,7 +90,7 @@ export function poZmianach(e: Element, przed: Projekt, po: Projekt, zRzutu: bool
 
 export function belkaElementu(t: Teczka, sily: Sily, id: string, nr: number): Projekt | null {
   const e = t.elementy.find((q) => q.id === id);
-  if (e?.rodzaj === 'plyta') return pasmoPlyty(e.plyta);
+  if (e?.rodzaj === 'plyta') return pasmoPlyty(plytaZOdpornoscia(t, e.plyta));
   const s = silySztuki(sily, id, nr);
   return s && e?.rodzaj === 'belka' ? projektZSilami(t, s) : null;
 }
@@ -106,7 +113,7 @@ export function wpisz(t0: Teczka, e: Element): Teczka {
 export const ktoraSztuka = (e: Element, ktora: 'najgorsza' | 'wskazana'): string => (ileSztuk(e) > 1 ? `${ktora === 'najgorsza' ? 'Najbardziej obciążona' : 'Jedna'} z ${ileSztuk(e)} takich samych sztuk.` : '');
 
 /** To, co w otwartej belce należy do stropu, więc po każdej zmianie wraca z niego. */
-const zeStropuWBelce = ({ obciazenia, belka, ciezarWlasny, zbrojenie: { polki } }: Projekt) => [obciazenia, belka, ciezarWlasny, polki?.zginaniePlyty];
+const zeStropuWBelce = ({ obciazenia, belka, ciezarWlasny, zbrojenie: { polki }, pozar }: Projekt) => [obciazenia, belka, ciezarWlasny, polki?.zginaniePlyty, pozar?.wymagana];
 
 /** @param ktora która sztuka z kilku: ta, która dostaje najwięcej, albo ta, którą ktoś wskazał */
 export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgorsza' | 'wskazana'): OtwartyPret | null {

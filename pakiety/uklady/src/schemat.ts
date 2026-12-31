@@ -8,7 +8,7 @@
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
 import {
-  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type Wiez,
+  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type Wiez,
 } from '@strzemie/silnik';
 import { z } from 'zod';
 
@@ -312,6 +312,7 @@ export const zElementSlup = z.object({
   /** φ(∞,t₀) i udział obciążeń długotrwałych podane wprost. Brak = z załącznika B i z kombinacji prawie stałej. */
   pelzanie: nieujemna.optional(),
   udzialDlugotrwaly: nieujemna.max(1).optional(),
+  odpornosc: z.literal(KLASY_TABLIC).optional(),
 });
 export type ElementSlup = z.infer<typeof zElementSlup>;
 

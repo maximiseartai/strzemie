@@ -25,6 +25,8 @@ async function naEkranie(page: Page, p: Punkt): Promise<[number, number]> {
   return [r.x + k.cx + k.s * (ca * dx - sa * dz), r.y + k.cy - k.s * (-sa * se * dx + ce * dy - ca * se * dz)];
 }
 
+const obrazStropu = async (page: Page): Promise<string> => (await rysunek(page).screenshot()).toString('base64');
+
 async function nowyStrop(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: 'Strop', exact: true }).click();
@@ -98,7 +100,7 @@ test('strop z zajęć we Wrocławiu z pliku: klik w podłogę pokazuje na stykac
   await expect(page.locator('[role="dialog"], [role="menu"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(rysunek(page).locator('[data-styk]')).toHaveCount(0);
-  await ustoi(page, () => rysunek(page).innerHTML());
+  await ustoi(page, () => obrazStropu(page));
   const gdzie = await naEkranie(page, { x: 2.3, y: 4.325, z: 6.4 });
   await page.mouse.click(...gdzie);
   // 8,26 i 15,89 kN/m oraz 80,82 i 129,25 kN stoją w obliczeniach prowadzącego (research/22c, 6.1).

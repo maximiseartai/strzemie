@@ -129,7 +129,7 @@ function daneSlupa(uklad: Uklad, e: ElementSlup, l: number, dlugosci: Record<Pla
   return {
     przekroj, zbrojenie: e.zbrojenie, ...betonMaterialu(m), stal: stalGatunku(e.stalPodluzna), stalStrzemion: stalGatunku(e.stalStrzemion), kruszywo: m.kruszywo, cement: m.cement ?? DOMYSLNE.cement,
     srodowisko: { ...e.srodowisko, wiekObciazenia: m.wiek ?? 28 }, parametry: parametryWRamie(uklad, e.parametry), l, kierunki: { pion: kierunek('pion'), bok: kierunek('bok') },
-    zestawy,
+    zestawy, ...(e.odpornosc !== undefined && { odpornosc: e.odpornosc }),
     opcje: {
       metoda: e.metoda ?? OPCJE_SLUPA.metoda, imperfekcja: e.imperfekcja === 'przechyl' ? 'uklad' : e.imperfekcja === 'uproszczona' ? 'uproszczona' : 'wzor',
       przyblizoneAB: e.przyblizoneAB ?? OPCJE_SLUPA.przyblizoneAB, udzialDlugotrwaly: e.udzialDlugotrwaly ?? OPCJE_SLUPA.udzialDlugotrwaly, pelzanie: e.pelzanie ?? OPCJE_SLUPA.pelzanie,
