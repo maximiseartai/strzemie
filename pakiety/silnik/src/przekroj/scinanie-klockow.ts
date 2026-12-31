@@ -216,8 +216,13 @@ const zapamietane = new WeakMap<PrzekrojKlockow, SkrecanieKlockow | null>();
 
 /** Układ kilkuset równań liczy się kilkadziesiąt milisekund, więc wynik zostaje przy przekroju. */
 export function skrecanieKlockow(p: PrzekrojKlockow): SkrecanieKlockow | null {
-  if (!zapamietane.has(p)) zapamietane.set(p, policz(p));
-  return zapamietane.get(p)!;
+  const jest = zapamietane.get(p);
+
+  if (jest !== undefined) return jest;
+  const nowe = policz(p);
+  zapamietane.set(p, nowe);
+
+  return nowe;
 }
 
 /** null = przekrój jest w kilku kawałkach albo klocki na siebie zachodzą, więc nie wiadomo, jak się skręca. */

@@ -234,7 +234,7 @@ function glownePekniecie(model: Model, proba: Proba): Pekniecie {
       // Odpada otulina razem z narożem wewnątrz strzemienia, na długości ok. h (UNI-16).
       const bok = (1.5 * (model.projekt.zbrojenie.otulina + (s?.srednica ?? 0)) + 10) * MM;
       const polowa = Math.min(0.55 * h, (doX - odX) / 2);
-      const odprysk = { odX: x - polowa, doX: x + polowa, bok: 1 as const, y: 0, doZ: model.geometria.kawalki[0]!.dol.do * MM, bokY: bok, bokZ: bok };
+      const odprysk = { odX: x - polowa, doX: x + polowa, bok: 1 as const, y: 0, doZ: model.geometria.kawalki[0].dol.do * MM, bokY: bok, bokZ: bok };
       return { ...wspolne, odprysk, ksztalt: 'spiralne', strona: M < 0 ? 'gora' : 'dol', x, odX, xSrodka: x, doX, yPretow: 0, skret: z.skret };
     }
     case 'zmiazdzenie':

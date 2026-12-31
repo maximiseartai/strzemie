@@ -1,3 +1,4 @@
+import { ostatni, type Niepusta } from '../krotki.ts';
 import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import { miejscaDlaCyfr, texKrotko } from '../zapis.ts';
 import type { KsztaltKlocka, Zlozony } from './klocki.ts';
@@ -39,7 +40,7 @@ export function wyprowadzenieEulera({ A }: Pick<Zlozony, 'A'>, { E }: Pick<PretS
 interface Calka {
   poleCm2: number;
   poleWzor: string;
-  wiersze: { nazwa: string; opis: string; wzor: string; podstawienie: string; wynikCm3: number }[];
+  wiersze: Niepusta<{ nazwa: string; opis: string; wzor: string; podstawienie: string; wynikCm3: number }>;
 }
 
 function wycinekKola(R: number, polowek: 1 | 2): Calka {
@@ -94,7 +95,7 @@ export function wyprowadzenieMomentuStatycznego(ksztalt: KsztaltKlocka): Krok[] 
 
   if (!c) return null;
 
-  const S = c.wiersze.at(-1)!.wynikCm3;
+  const S = ostatni(c.wiersze).wynikCm3;
 
   return [
     ...c.wiersze.map(({ wynikCm3, ...wiersz }): Krok => ({ ...Z_MECHANIKI, ...wiersz, symbol: 'S_y', jednostka: 'cm³', wynik: wynikCm3 })),

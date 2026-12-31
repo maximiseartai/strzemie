@@ -43,6 +43,6 @@ export const odcinkiBetonu = ({ geometria: { kawalki, h } }: Model, y: number): 
 
 /** Odległość zewnętrznych boków środników. Od niej zależy, jak daleko sięga rysa, która owija belkę. */
 export const szerokoscSrodnikow = ({ geometria: { srodniki } }: Model): number => {
-  const [a, b] = [srodniki[0]!, srodniki.at(-1)!];
+  const [a, b] = [srodniki[0], srodniki.at(-1)!];
   return (b.z + b.b / 2 - (a.z - a.b / 2)) * MM;
 };

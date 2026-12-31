@@ -49,7 +49,7 @@ export { ulozPunkt, type Kontur, type Krawedz, type Ramka, type XY } from './prz
 
 export { obrysObszaru, obszarKlockow, type Obszar } from './przekroj/pasma-klockow.ts';
 
-export { jestDwuteownikiem, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
+export { jestDwuteownikiem, profil, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
 
 export { wskaznikPlastyczny } from './przekroj/wskaznik-plastyczny.ts';
 

@@ -1,4 +1,5 @@
 /** Naprężenia w jednym punkcie przekroju z klocków, krok po kroku: σ od wszystkich sił, τ od siły poprzecznej, τ od skręcania i naprężenie zredukowane. */
+import { ostatni } from '../krotki.ts';
 import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import { osieGlowne } from './klocki-kroki.ts';
 import type { XY } from './kontur.ts';
@@ -30,12 +31,13 @@ export function krokiPunktuKlockow(p: PrzekrojKlockow, sily: SilyKlockow, q: XY)
   const wspolne = { ...Z_MECHANIKI, jednostka: 'MPa' };
   const [tauV, tauS, tau] = [wypadkoweTau({ tau: s.odSily }), Math.hypot(s.odSkrecania.x, s.odSkrecania.y), wypadkoweTau(s)];
   const jestV = sily.V !== 0 || sily.Vbok !== 0;
-  const jestMs = (sily.Ms ?? 0) !== 0;
+  const { Ms = 0 } = sily;
+  const jestMs = Ms !== 0;
 
   return [
     { ...wspolne, ...krokSigma(p, sily, q), wynik: s.sigma },
     ...(jestV ? [{ ...wspolne, ...krokOdSily(p, sily, q, s.odSily), wynik: tauV }] : []),
-    ...(jestMs ? krokiSkrecania(p, sily.Ms!, q, tauS).map((k) => ({ ...wspolne, ...k })) : []),
+    ...(jestMs ? krokiSkrecania(p, Ms, q, tauS).map((k) => ({ ...wspolne, ...k })) : []),
     ...(jestV && jestMs ? [{
       ...wspolne, symbol: '\\tau', nazwa: 'Naprężenie styczne razem', opis: 'Z jednej strony przekroju skręcanie dodaje się do siły poprzecznej, a z drugiej ją odejmuje, więc składają się ze znakiem, osobno w pionie i w poziomie.', wynik: tau,
       wzor: '\\tau = \\sqrt{(\\tau_{V,z} + \\tau_{s,z})^2 + (\\tau_{V,y} + \\tau_{s,y})^2}', podstawienie: `\\sqrt{(${t(s.odSily.y ?? 0)} + ${wNawiasie(s.odSkrecania.y)})^2 + (${t(s.odSily.x ?? 0)} + ${wNawiasie(s.odSkrecania.x)})^2}`,
@@ -79,7 +81,7 @@ function krokOdSily(p: PrzekrojKlockow, { V, Vbok }: SilyKlockow, q: XY, odSily:
   if (!wolno.x && !wolno.y) return { ...baza, opis: W_NAROZU, wzor: '\\tau_V = 0', podstawienie: '0' };
 
   if (wolno.y && Vbok === 0 && p.Ixy === 0 && Math.abs(odSily.x ?? 0) < 1e-9) {
-    const o = nadLinia(p.obszar, q.y, q.y < p.obszar.pasma.at(-1)!.y1);
+    const o = nadLinia(p.obszar, q.y, q.y < ostatni(p.obszar.pasma).y1);
     const b = o.ciecie.reduce((s, c) => s + c.do - c.od, 0);
     const S = Math.abs(o.calki.Sy - o.calki.A * p.y);
 
@@ -105,9 +107,16 @@ function krokiSkrecania(p: PrzekrojKlockow, Ms: number, q: XY, tauS: number): (T
     const [krotszy, dluzszy] = [Math.min(r.b, r.h), Math.max(r.b, r.h)];
     const poziomy = r.b > r.h;
     const srodek = (kierunek: 'dluzszy' | 'krotszy') => s.tau((kierunek === 'dluzszy') === poziomy ? { x: p.x, y: p.y + r.h / 2 } : { x: p.x + r.b / 2, y: p.y });
-    const tauDl = Math.hypot(...Object.values(srodek('dluzszy')) as [number, number]);
+
+    const wSrodku = (kierunek: 'dluzszy' | 'krotszy'): number => {
+      const { x, y } = srodek(kierunek);
+
+      return Math.hypot(x, y);
+    };
+
+    const tauDl = wSrodku('dluzszy');
     const alfa = 1 / (tauDl * dluzszy * krotszy ** 2);
-    const gamma = Math.hypot(...Object.values(srodek('krotszy')) as [number, number]) / tauDl;
+    const gamma = wSrodku('krotszy') / tauDl;
     const [dx, dy] = [Math.abs(q.x - p.x), Math.abs(q.y - p.y)];
     const [wzdluz, wPoprzek] = poziomy ? [dx, dy] : [dy, dx];
     const blisko = (a: number, b: number) => Math.abs(a - b) < 1e-3 * dluzszy;

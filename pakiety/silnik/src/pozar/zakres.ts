@@ -56,7 +56,7 @@ export function uwagiZakresu(model: Model, { strony, oslona }: UstawieniaPozaru,
   if (oslona > 0) {
     uwagi.push({ poziom: 'ostrzezenie', pole: 'pozar.oslona', tresc: `Osłona liczy się jak ${pl(oslona)} mm betonu tylko wtedy, gdy nie odpadnie. Tynk bez siatki odpadał w próbach po 8 do 33 minut.` });
   }
-  if (srodniki[0]!.b < 80) uwagi.push({ poziom: 'ostrzezenie', pole: 'przekroj', tresc: `${otwor ? 'Ścianka jest cieńsza' : 'Środnik jest cieńszy'} niż 80 mm. Żadna metoda normy nie obejmuje tak cienkich belek w pożarze.` });
+  if (srodniki[0].b < 80) uwagi.push({ poziom: 'ostrzezenie', pole: 'przekroj', tresc: `${otwor ? 'Ścianka jest cieńsza' : 'Środnik jest cieńszy'} niż 80 mm. Żadna metoda normy nie obejmuje tak cienkich belek w pożarze.` });
   if (redystrybucja && stal.epsUk < 0.05) {
     uwagi.push({
       poziom: 'ostrzezenie', pole: 'materialy.stalPodluzna',
