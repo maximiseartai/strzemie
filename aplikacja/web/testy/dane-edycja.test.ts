@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { nowyProjekt, oparcieWProjekcie, rozpietosciPrzesel, zProjekt, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
+import { GRANICE, nowyProjekt, oparcieWProjekcie, rozpietosciPrzesel, zProjekt, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
   dodajObciazenie, dodajPodpore, dodajPrety, dodajStrzemiona, edytuj, najszerszaPodpora, poszerzPodpore, ustawPodpore, usun, zakresPodpory, zmienDlugosc, zmienSwiatlo,
 } from '../src/dane/edycja.ts';
@@ -151,7 +151,7 @@ describe('dodawanie i usuwanie', () => {
     const { projekt } = dodajPodpore(nowyProjekt());
     expect(zakresPodpory(projekt, 'B')).toEqual({ min: 0.3, max: 5.7 });
     expect(zakresPodpory(projekt, 'A')).toEqual({ min: 0, max: 2.7 });
-    expect(najszerszaPodpora(projekt, 'B')).toBe(2000);
+    expect(najszerszaPodpora(projekt, 'B')).toBe(GRANICE.oparcie.zakres[1]);
     expect(najszerszaPodpora(ustawPodpore(projekt, 'B', 0.5), 'B')).toBe(650);
   });
 

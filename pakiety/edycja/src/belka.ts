@@ -10,7 +10,7 @@ export type CzescBelki =
   | { rodzaj: 'prety'; id: string }
   | { rodzaj: 'strzemiona'; id: string };
 
-export const LIMITY = { dlugosc: GRANICE.dlugoscBelki.zakres[1], podpory: 8, przeguby: 8, prety: 24, strzemiona: 12, obciazenia: 40, szerokoscPodpory: GRANICE.oparcie.zakres[1] } as const;
+export const LIMITY = { dlugosc: GRANICE.dlugoscBelki.zakres[1], podpory: 8, przeguby: 8, prety: 24, strzemiona: 12, obciazenia: 40 } as const;
 
 export const MIN_ODCINEK_M = 0.05;
 
@@ -298,7 +298,7 @@ export function najszerszaPodpora(p: ZPodporami, id: string): number {
   const s = podpory.find((q) => q.id === id);
   const miejsca = podpory.flatMap((q) => (s && q.id !== id ? [2000 * (Math.abs(q.x - s.x) - NAJMNIEJSZE_SWIATLO_M - doKrawedzi(p, q, q.x < s.x ? 1 : -1))] : []));
 
-  return Math.max(0, Math.min(LIMITY.szerokoscPodpory, ...miejsca.map((v) => Math.floor(v / 10 + 1e-9) * 10)));
+  return Math.max(0, Math.min(GRANICE.oparcie.zakres[1], ...miejsca.map((v) => Math.floor(v / 10 + 1e-9) * 10)));
 }
 
 export const poszerzPodpore = (p: Projekt, id: string, szerokosc: number): Projekt => chybaZeNajada(p, zmienPodpore(id, { szerokosc: Math.min(szerokosc, najszerszaPodpora(p, id)) })(p));
