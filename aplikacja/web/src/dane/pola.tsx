@@ -9,15 +9,15 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
 import { zakonczGest } from '../stan/projekt.ts';
 import { useWidok, zaznacz, type GrupaDanych, type Zaznaczenie } from '../stan/widok.ts';
-import { Dymek, KRESKA, type OpcjaWyboru, POLE, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
+import { type OpcjaWyboru, POLE, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { useCel } from './cel.ts';
 import { usun, zmienRaz } from './edycja.ts';
 import { ZNAK_GRUPY } from './ikony.tsx';
 import { KLAWISZE_GRUPY } from './klawiatura.ts';
 import { doSkrocenia, Skrot } from './skrot.tsx';
 import { grupaPola, rozdzielUwagi } from './uwagi.ts';
+import { WierszDanych } from './WierszDanych.tsx';
 import css from './dane.module.css';
-import type { Znak } from '../ui/znaki.tsx';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
 
@@ -65,34 +65,10 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
   const ukryte = otwarta ? 0 : [...uwagi.values()].flat()
     .filter((u) => u.poziom !== 'informacja' && grupaPola(u.pole) === id).length;
   return (
-    <Collapsible.Root render={<section data-grupa={id} />} open={otwarta} onOpenChange={onZmiana}>
-      <h2 className={css.naglowekGrupy}>
-        <Dymek tresc={`Klawisz ${KLAWISZE_GRUPY[id][0]}`}>
-          <Collapsible.Trigger className={css.przelacznikGrupy} aria-keyshortcuts={KLAWISZE_GRUPY[id].join(' ')}>
-            <NaglowekGrupy znak={ZNAK_GRUPY[id]} nazwa={nazwa} streszczenie={streszczenie} uwag={ukryte} />
-          </Collapsible.Trigger>
-        </Dymek>
-      </h2>
-      <Collapsible.Panel className={css.panelGrupy}>
-        <div className={css.trescGrupy} data-tresc="">
-          <Uwagi miejsce={`grupa:${id}`} {...(id === 'przekroj' || (id === 'obciazenia' && przestrzenna) ? { tylko: 'pilne' } : {})} />
-          {children}
-        </div>
-      </Collapsible.Panel>
-    </Collapsible.Root>
-  );
-}
-
-/** Wiersz danych: znak, nazwa i bieżąca wartość, a przy otwartej grupie sama nazwa. Tak samo wygląda pożar, który dochodzi dopiero po włączeniu. */
-export function NaglowekGrupy({ znak: Znak, nazwa, streszczenie, uwag }: { znak: Znak; nazwa: string; streszczenie: string; uwag: number }) {
-  return (
-    <>
-      <Znak className={css.znakGrupy} strokeWidth={KRESKA} />
-      <span className={css.nazwaGrupy}>{nazwa}</span>
-      {uwag > 0 ? <TriangleAlert size={16} aria-label={`uwagi: ${uwag}`} className={css.znakUwagi} /> : null}
-      <span className={css.streszczenie}>{streszczenie}</span>
-      <ChevronRight size={16} className={css.strzalka} />
-    </>
+    <WierszDanych idGrupy={id} znak={ZNAK_GRUPY[id]} nazwa={nazwa} streszczenie={streszczenie} uwag={ukryte} otwarty={otwarta} onZmiana={onZmiana} klawisze={KLAWISZE_GRUPY[id]}>
+      <Uwagi miejsce={`grupa:${id}`} {...(id === 'przekroj' || (id === 'obciazenia' && przestrzenna) ? { tylko: 'pilne' } : {})} />
+      {children}
+    </WierszDanych>
   );
 }
 

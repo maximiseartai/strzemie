@@ -66,46 +66,7 @@
   font-size: var(--t-2);
 }
 
-.grupa h2 button {
-  display: flex;
-  align-items: center;
-  gap: var(--odstep-kontrolki);
-  width: calc(100% - 2 * var(--odstep-kontrolki));
-  min-height: var(--wiersz);
-  margin: 0 var(--odstep-kontrolki);
-  padding: 0 calc(var(--brzeg) - var(--odstep-kontrolki));
-  border: 0;
-  border-radius: var(--r);
-  background: transparent;
-  font-weight: 400;
-  text-align: left;
-}
-.grupa h2 button[data-panel-open] {
-  font-weight: 600;
-}
-.grupa h2 svg:first-child {
-  flex-shrink: 0;
-  width: var(--znak);
-  height: var(--znak);
-  color: var(--tekst-2);
-}
-.streszczenie {
-  flex: 1;
-  overflow: hidden;
-  color: var(--tekst-2);
-  font-family: var(--kroj-waski);
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.trescGrupy {
-  display: grid;
-  gap: var(--odstep-kontrolki);
-  padding: var(--odstep-rzeczy) var(--brzeg) var(--odstep-grupy);
-}
-.trescGrupy p {
+.dane p {
   color: var(--tekst-2);
 }
 .profil {
@@ -1185,11 +1146,6 @@ figure > figcaption {
 
 @media (hover: hover) and (pointer: fine) {
   .naglowekKroku:not([data-disabled]):hover .tytulKroku,
-  .grupa h2 button:hover > span:first-of-type {
-    text-decoration: underline;
-    text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
-    text-underline-offset: 0.25em;
-  }
   :is(.wybory, .pary, .odczyt, .tabela td, .tabela th) button:hover {
     background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }

@@ -1,11 +1,11 @@
 /** Dane zadania w tych grupach, w których podaje je formularz: siły, temperatura, osiadania i sztywności. Na raz otwarta jest jedna. */
 import { memo, useState, type ReactNode } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
-import { ArrowDownToLine, ChevronDown, Plus, RotateCcw, Thermometer, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, Plus, RotateCcw, Thermometer, Trash2 } from 'lucide-react';
 import { trzyma } from '@strzemie/silnik';
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 import { przyczynaObciazenia } from '@strzemie/metody';
-import { Dodaj, KRESKA, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
+import { Dodaj, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
+import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { ZnakObciazenia, ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
 import { dana, W4 } from './liczby.ts';
 import { useMoje, type Podstawa } from './obliczenia.ts';
@@ -27,7 +27,7 @@ export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
   const osiadania = zadanie.uklad.obciazenia.filter((o) => o.rodzaj === 'osiadanie');
   const t = zadanie.temperatury;
   const grupa = (id: string, znak: Znak, nazwa: string, streszczenie: string, tresc: ReactNode) => (
-    <Grupa key={id} znak={znak} nazwa={nazwa} streszczenie={streszczenie} otwarta={otwarta === id} onZmiana={(tak) => otworz(tak ? id : null)}>{tresc}</Grupa>
+    <WierszDanych key={id} znak={znak} nazwa={nazwa} streszczenie={streszczenie} otwarty={otwarta === id} onZmiana={(tak) => otworz(tak ? id : null)}>{tresc}</WierszDanych>
   );
   return (
     <section className={css.dane} aria-label="Dane zadania">
@@ -39,16 +39,6 @@ export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
     </section>
   );
 });
-
-/** @param otwarta brak = grupa otwiera się sama, bo nie należy do harmonijki danych zadania */
-export function Grupa({ znak: ZnakGrupy, nazwa, streszczenie, otwarta, onZmiana, children }: { znak: Znak; nazwa: string; streszczenie: string; otwarta?: boolean; onZmiana?: (tak: boolean) => void; children: ReactNode }) {
-  return (
-    <Collapsible.Root className={css.grupa} {...(otwarta !== undefined && { open: otwarta })} {...(onZmiana && { onOpenChange: onZmiana })}>
-      <h2><Collapsible.Trigger><ZnakGrupy strokeWidth={KRESKA} aria-hidden /><span>{nazwa}</span><span className={css.streszczenie}>{streszczenie}</span><ChevronDown size={16} className={css.strzalka} aria-hidden /></Collapsible.Trigger></h2>
-      <Collapsible.Panel className={css.rozwiniecie}><div className={css.trescGrupy}>{children}</div></Collapsible.Panel>
-    </Collapsible.Root>
-  );
-}
 
 const zmienObciazenie = (z: Zadanie, id: string, zmiana: (o: ObciazenieUkladu) => ObciazenieUkladu): Zadanie => ({ ...z, uklad: { ...z.uklad, obciazenia: z.uklad.obciazenia.map((o) => (o.id === id ? zmiana(o) : o)) } });
 

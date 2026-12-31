@@ -5,7 +5,7 @@ import { drgania, odpowiedz, stopienSily, zObrotow, type Drgania as Policzone, t
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { Dodaj, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { Arkusz, type Policzona, type PropsMetody } from './Arkusz.tsx';
-import { Grupa } from './Dane.tsx';
+import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { KrokiDrgan } from './KrokiDrgan.tsx';
 import { W4, zJednostka } from './liczby.ts';
 import { KrzywaRezonansu, RysunekDrgan, zwolnienie, type Szarpniecie } from './RysunekDrgan.tsx';
@@ -82,7 +82,7 @@ function DaneDrgan({ masy, d, w, obroty, wynik }: { masy: readonly Masa[]; d: Po
   const razem = masy.reduce((s, m) => s + m.m, 0);
   return (
     <section className={css.dane} aria-label="Masy i siła">
-      <Grupa znak={Weight} nazwa="Masy" streszczenie={`${masy.length}, razem ${W4(razem)}\u202fkg`}>
+      <WierszDanych znak={Weight} nazwa="Masy" streszczenie={`${masy.length}, razem ${W4(razem)}\u202fkg`}>
         {masy.map((m, i) => (
           <div key={i} className={css.wierszMasy}>
             <PoleLiczbowe etykieta={`Masa ${i + 1}`} jednostka="kg" wartosc={m.m} krok={10} min={1} miejsca={1} onZmiana={(v) => zmien(masy.map((q, k) => (k === i ? { ...q, m: v } : q)))} />
@@ -90,12 +90,12 @@ function DaneDrgan({ masy, d, w, obroty, wynik }: { masy: readonly Masa[]; d: Po
           </div>
         ))}
         {masy.length < NAJWIECEJ_MAS ? <Przyciski><Przycisk znak={Plus} onClick={dodaj}><span><Dodaj />Masa</span></Przycisk></Przyciski> : null}
-      </Grupa>
-      <Grupa znak={Zap} nazwa="Siła wymuszająca" streszczenie={`${W4(w.P)}\u202fkN, ${W4(obroty)}\u202fobr/min`}>
+      </WierszDanych>
+      <WierszDanych znak={Zap} nazwa="Siła wymuszająca" streszczenie={`${W4(w.P)}\u202fkN, ${W4(obroty)}\u202fobr/min`}>
         {d ? <Wybor nazwa="Gdzie działa siła" wartosc={`${w.masa}${w.kierunek}`} opcje={d.stopnie.map((s) => ({ wartosc: `${s.masa}${s.kierunek}`, etykieta: `Masa ${s.masa + 1}, ${s.kierunek === 'x' ? 'w poziomie' : 'w pionie'}` }))} onZmiana={(v) => ustaw((s) => ({ wymuszenie: { ...s.wymuszenie, masa: Number(v.slice(0, -1)), kierunek: v.at(-1) as 'x' | 'y' } }))} /> : null}
         <PoleLiczbowe etykieta="Amplituda" jednostka="kN" wartosc={w.P} krok={0.5} min={0.01} miejsca={3} onZmiana={(P) => ustaw((s) => ({ wymuszenie: { ...s.wymuszenie, P } }))} />
         <PoleLiczbowe etykieta="Obroty maszyny" jednostka="obr/min" wartosc={obroty} krok={10} min={1} miejsca={0} onZmiana={(v) => ustaw((s) => ({ wymuszenie: { ...s.wymuszenie, obroty: v }, postac: null }))} />
-      </Grupa>
+      </WierszDanych>
     </section>
   );
 }
