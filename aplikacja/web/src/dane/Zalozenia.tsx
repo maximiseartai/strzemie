@@ -125,7 +125,6 @@ function GammaC({ inna }: { inna: ReactNode }) {
   );
 }
 
-
 function domyslna(klucz: keyof Parametry): string {
   const v = PARAMETRY_PL[klucz];
   if (typeof v === 'number') return zapisKrotko(v);

@@ -199,7 +199,9 @@ export function jestPlaska({ wezly, obciazenia }: Pick<Uklad, 'wezly' | 'obciaze
       case 'momentWezla': return (o.kat ?? 0) % 180 === 0;
       case 'skrecajacy':
       case 'skrecajace_liniowe': return false;
-      default: return true;
+      case 'osiadanie':
+      case 'pojazd':
+      case 'temperatura': return true;
     }
   });
 }
@@ -237,7 +239,11 @@ function jestRusztem({ wezly, obciazenia }: Pick<Uklad, 'wezly' | 'obciazenia'>)
       case 'silaWezla': return Math.abs(Math.abs(kierunekSily(o)[1]) - 1) < 1e-9;
       case 'temperatura': return !o.roznicaBok;
       case 'osiadanie': return !o.ruch.x && !o.ruch.z && !o.ruch.wokolY;
-      default: return true;
+      case 'moment':
+      case 'momentWezla':
+      case 'skrecajacy':
+      case 'skrecajace_liniowe':
+      case 'pojazd': return true;
     }
   });
 }

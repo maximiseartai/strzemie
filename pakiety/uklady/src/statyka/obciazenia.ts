@@ -5,7 +5,7 @@
 import { skladowe } from '@strzemie/silnik';
 import type { Model, PretModelu } from '../model.ts';
 import { iloczyn, kierunekSily, osMomentu, wektorowo, wiersz, type Osie, type Wektor } from '../osie.ts';
-import { RUCHY, type ObciazenieUkladu } from '../schemat.ts';
+import { RUCHY, type ObciazenieUkladu, type Ruch } from '../schemat.ts';
 import { SKLADOWE, type ObciazeniePreta } from './pret.ts';
 
 export interface ObciazeniePrzypadku {
@@ -21,6 +21,7 @@ export interface ObciazeniePrzypadku {
 export interface Pominiete {
   idObciazenia: string;
   powod: 'pozaPretem' | 'kierunek' | 'brakPodpory' | 'brakWymiarow' | 'przejazd';
+  samoWBok: boolean;
 }
 
 export interface RozlozoneObciazenia {
@@ -34,6 +35,10 @@ export interface RozlozoneObciazenia {
 const JEDNO_MIEJSCE = 1e-6;
 
 type Skladowe6 = readonly number[];
+
+const [BOK, ZGINANIE_W_BOK] = [2, 4];
+
+const RUCHY_W_BOK: ReadonlySet<Ruch | undefined> = new Set<Ruch>(['z', 'wokolY']);
 
 interface Surowe {
   skupione: { c: number; x: number; s: Skladowe6 }[];
@@ -64,8 +69,11 @@ export function rozlozObciazenia(model: Model): RozlozoneObciazenia {
   const numerPrzypadku = new Map(uklad.przypadki.map((p, i) => [p.id, i]));
   const surowe: Surowe[] = prety.map(() => ({ skupione: [], ciagle: [] }));
   const pominiete: Pominiete[] = [];
-  const pomin = (idObciazenia: string, powod: Pominiete['powod']) => {
-    if (!pominiete.some((p) => p.idObciazenia === idObciazenia && p.powod === powod)) pominiete.push({ idObciazenia, powod });
+  const pomin = (idObciazenia: string, powod: Pominiete['powod'], samoWBok = false) => {
+    const juz = pominiete.find((p) => p.idObciazenia === idObciazenia && p.powod === powod);
+
+    if (juz) juz.samoWBok &&= samoWBok;
+    else pominiete.push({ idObciazenia, powod, samoWBok });
   };
   const przypadki = uklad.przypadki.map((): ObciazeniePrzypadku => ({ prety: prety.map(() => null), wezly: new Float64Array(6 * uklad.wezly.length), ruchPodpor: null }));
   const cieplo: { c: number; p: number; wydluzenie: number; krzywizna: number; krzywiznaBok: number }[] = [];
@@ -75,7 +83,9 @@ export function rozlozObciazenia(model: Model): RozlozoneObciazenia {
     const maski = [dziala.wzdluz, dziala.pion, dziala.bok, dziala.skret, dziala.bok, dziala.pion];
     if (s.every((v, i) => maski[i] || v === 0)) return s;
     const skala = Math.max(...s.map(Math.abs));
-    if (o && s.some((v, i) => !maski[i] && Math.abs(v) > 1e-9 * skala)) pomin(o.id, 'kierunek');
+    const brakuje = s.flatMap((v, i) => (!maski[i] && Math.abs(v) > 1e-9 * skala ? [i] : []));
+
+    if (o && brakuje.length > 0) pomin(o.id, 'kierunek', brakuje.every((i) => i === BOK || i === ZGINANIE_W_BOK));
     return s.map((v, i) => (maski[i] ? v : 0));
   };
 
@@ -117,7 +127,7 @@ export function rozlozObciazenia(model: Model): RozlozoneObciazenia {
     for (let i = 0; i < 3; i++) {
       const s = osie ? iloczyn(v, wiersz(osie, i as 0 | 1 | 2)) : v[i]!;
       if (ruchy[przesuniecie + i]) przypadki[c]!.wezly[6 * w + przesuniecie + i]! += s;
-      else if (Math.abs(s) > 1e-9 * skala) pomin(o.id, 'kierunek');
+      else if (Math.abs(s) > 1e-9 * skala) pomin(o.id, 'kierunek', RUCHY_W_BOK.has(RUCHY[przesuniecie + i]));
     }
   };
 
@@ -204,7 +214,7 @@ export function rozlozObciazenia(model: Model): RozlozoneObciazenia {
           const v = o.ruch[r] ?? 0;
           if (v === 0) return;
           if (!podpora || podpora.wiezy[r] === 'wolny') pomin(o.id, 'brakPodpory');
-          else if (!ruchy[k]) pomin(o.id, 'kierunek');
+          else if (!ruchy[k]) pomin(o.id, 'kierunek', RUCHY_W_BOK.has(r));
           else ruch[6 * w + k]! += v / 1000;
         });
         break;

@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["vite/client", "node"]
   },
-  "include": [".", "../vite.config.ts"]
+  "include": [".", "../src/styl/zmienne-css.d.ts", "../vite.config.ts"]
 }

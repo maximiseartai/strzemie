@@ -187,7 +187,7 @@ function Pioro({ u, k }: { u: Uklad; k: Kamera }) {
       {start && cel?.wzgledem ? <Wzor u={u} pret={cel.wzgledem.pret} E={E} /> : null}
       {o ? <circle className={css.wezel} cx={o[0]} cy={o[1]} r={5} /> : null}
       {o && c ? <line className={css.duch} {...od(o, c)} /> : null}
-      {c && cel ? (
+      {c ? (
         <>
           {cel.wezel !== undefined ? <circle className={css.obwodka} cx={c[0]} cy={c[1]} r={11} />
             : cel.pret !== undefined ? <rect className={css.lezy} x={c[0] - 5} y={c[1] - 5} width={10} height={10} /> : <circle className={css.wezel} cx={c[0]} cy={c[1]} r={4} />}

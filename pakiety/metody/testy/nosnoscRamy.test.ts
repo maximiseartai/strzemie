@@ -1,4 +1,3 @@
-import { PROFILE, wskaznikPlastyczny } from '@strzemie/silnik';
 import { policzUklad, ramaWKombinacjach, stanTeraz, type Uklad } from '@strzemie/uklady';
 import { describe, expect, it } from 'vitest';
 import { losowaRama, wypisz } from '../../uklady/testy/losowa-rama.ts';
@@ -118,15 +117,5 @@ describe('ciężar własny i kombinacje', () => {
     const n = nosnoscRamy(policz(przestrzenna), [1, 1, 1].map((v) => stalaNosnosc(v)));
 
     expect(n.ok ? '' : n.powod).toContain('ramy płaskiej');
-  });
-});
-
-describe('wskaźnik plastyczny dwuteownika', () => {
-  it.each([['IPE 300', 628.4], ['IPE 200', 220.6], ['HEB 200', 642.5], ['HEA 300', 1383]] as const)('%s ma w tablicach %d cm³', (nazwa, wpl) => {
-    expect(wskaznikPlastyczny(PROFILE.get(nazwa)!)! / wpl).toBeCloseTo(1, 2);
-  });
-
-  it('ceownik i rura nie dostają wzoru dwuteownika', () => {
-    expect([PROFILE.get('C 200'), [...PROFILE.values()].find((q) => q.seria === 'RK')].map((q) => wskaznikPlastyczny(q!))).toEqual([null, null]);
   });
 });

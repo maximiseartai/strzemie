@@ -55,7 +55,7 @@ export function PozostaleSkladniki({ praca, uklad, EI, litery, jednostka }: { pr
 function wzorOgrzania(uklad: Uklad, o: Praca['ogrzania'][number], t0: string): string[] {
   const p = uklad.prety[o.pret]!;
   const t = uklad.obciazenia.flatMap((q) => (q.rodzaj === 'temperatura' && q.prety.includes(p.id) ? [q] : []));
-  const [roznica, srednia] = [Math.abs(t.reduce((s, q) => s + (q.roznica ?? 0), 0)), t.reduce((s, q) => s + (q.rownomierna ?? 0), 0)];
+  const [roznica, srednia] = [Math.abs(t.reduce((s, q) => s + q.roznica, 0)), t.reduce((s, q) => s + (q.rownomierna ?? 0), 0)];
   if (o.wielkosc === 'N') return srednia === 0 ? [] : [String.raw`\alpha_t\,${t0} = ${potega(o.odksztalcenie / srednia)} \cdot ${tex4(srednia)} = ${potega(o.odksztalcenie)}`];
   const przekroj = uklad.przekroje.find((q) => q.id === p.przekroj)!;
   const h = 'h' in przekroj ? przekroj.h : przekroj.rodzaj === 'ksztalt' && 'h' in przekroj.ksztalt ? przekroj.ksztalt.h : undefined;

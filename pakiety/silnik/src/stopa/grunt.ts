@@ -247,6 +247,11 @@ export function przesuw(dane: DaneStopy, k: KombinacjaStopy, warunki: Warunki, s
   const Hd = k.obliczeniowe.H;
   const { V: zNaziomem, odpor } = wypadkowa(k, 'charakterystyczne', warunki);
   const V = zNaziomem - k.charakterystyczne.naziomZmienny.V;
+  const { skrecanie, slup } = k.obliczeniowe;
+
+  if (skrecanie) slad?.push(krok('H_d', 'Siła pozioma razem ze skręcaniem', 'Moment, który obraca stopę w poziomie, zużywa to samo tarcie. Dzieli się go przez średnią odległość docisku od środka i dodaje do siły. To po bezpiecznej stronie.', Hd, 'kN',
+    String.raw`H_d = \sqrt{H_L^2 + H_B^2} + \frac{T_{Ed}}{\bar{r}}`, String.raw`${tex(Math.hypot(slup.H.L, slup.H.B), 2)} + \frac{${tex(skrecanie.T, 2)}}{${tex(skrecanie.promien, 3)}}`, '6.5.3(1)'));
+
   let Rd: number;
   if (warunki === 'zOdplywem') {
     const delta = katTarcia(dane);

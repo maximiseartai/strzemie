@@ -1,10 +1,10 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { bezZrodel, ciag, czlon, droga, Liczba, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku } from '../src/liczba.ts';
+import { bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku } from '../src/liczba.ts';
 import type { Krok } from '../src/wyniki.ts';
 
 type Wstawka = Parameters<typeof podstaw>[1];
 
-const dokument = { belka: { b: 300, h: 500 }, prety: [{ srednica: 20 }, { srednica: 16 }], beton: 'C30/37' };
+const dokument = { belka: { b: 300, h: 500 }, prety: [{ srednica: 20 }, { srednica: 16 }], gruby: { srednica: 20 }, cienki: { srednica: 16 }, beton: 'C30/37' };
 
 const krok = (symbol: string, wynik: number, zeZrodlami: Pick<Krok, 'podstawienie' | 'z'>): Krok => ({ symbol, opis: 'Krok na próbę.', wzor: symbol, jednostka: 'mm', punkt: '6.1', wynik, ...zeZrodlami });
 
@@ -35,7 +35,7 @@ describe('liczba ze źródłem', () => {
 });
 
 describe('podstawienie razem ze źródłami', () => {
-  const { belka, prety } = Liczba.dane(dokument);
+  const { belka, gruby, cienki } = Liczba.dane(dokument);
 
   it('tekst i źródła powstają z tych samych liczb', () => {
     const { podstawienie, z } = podstaw`\frac{${belka.b}}{${wpisz(belka.h, 2, 1e-3)}} \cdot 10^{-3}`;
@@ -51,12 +51,20 @@ describe('podstawienie razem ze źródłami', () => {
     expect(sciezki(Liczba.zKroku(iloczyn))).toEqual(['belka.b']);
   });
 
+  it('gałąź, która przegrywa w min(), zostaje we wzorze, ale nie jest źródłem', () => {
+    const ulamek = czlon`\frac{${wpiszKrotko(belka.h)}}{${wpiszKrotko(gruby.srednica)}}`;
+    const przegrywa = krok('b', 20, podstaw`\min(${nieDecyduje(ulamek)}; ${wpiszKrotko(gruby.srednica)}; ${nieDecyduje(belka.b, 0)})`);
+
+    expect(przegrywa.podstawienie).toBe(String.raw`\min(\frac{500}{20}; 20; 300)`);
+    expect(sciezki(Liczba.zKroku(przegrywa))).toEqual(['gruby.srednica']);
+  });
+
   it('człony, suma i to, czego nie widać w tekście, niosą swoje źródła', () => {
-    const suma = ciag([czlon`2 \cdot ${prety[0]!.srednica}`, wpisz(prety[1]!.srednica, 0)], ' + ');
+    const suma = ciag([czlon`2 \cdot ${gruby.srednica}`, wpisz(cienki.srednica, 0)], ' + ');
     const { podstawienie, z } = podstaw`${suma}${takze([belka.h])}`;
 
     expect(podstawienie).toBe(String.raw`2 \cdot 20{,}0 + 16`);
-    expect(z).toEqual([prety[0]!.srednica, prety[1]!.srednica, belka.h]);
+    expect(z).toEqual([gruby.srednica, cienki.srednica, belka.h]);
   });
 
   it('droga idzie przez kroki aż do danych', () => {

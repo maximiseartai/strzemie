@@ -5,6 +5,7 @@
  * w środku do największego w połowie dłuższego boku. Daje je funkcja Prandtla φ: ∇²φ = -2, zero na obrysie i stała wartość na brzegu otworu.
  * Liczymy ją elementami skończonymi drugiego stopnia, których boki leżą dokładnie na krawędziach betonu, także pochyłych.
  */
+import { naNiepustej, ostatni } from '../krotki.ts';
 import type { Geometria, Punkt } from './geometria.ts';
 
 export interface SkrecanieSprezyste {
@@ -64,23 +65,25 @@ function podziel(granice: readonly number[], krok: number): number[] {
 
 function pasy({ kawalki, h, srodniki, polki }: Geometria, krok: number): Pas[] {
   if (polki.length === 0) {
-    const [{ dol, gora }] = kawalki as [Geometria['kawalki'][number]];
+    const [{ dol, gora }] = kawalki;
     const udzialy = podziel([0, 1], krok / Math.max(dol.do - dol.od, gora.do - gora.od));
     return [{ q0: 0, q1: h, dol: udzialy.map((t) => miedzy(dol.od, dol.do, t)), gora: udzialy.map((t) => miedzy(gora.od, gora.do, t)) }];
   }
   const wysokosci = podziel([0, h, ...polki.flatMap((p) => [p.y0, p.y1])], krok);
-  const boki = srodniki.map((s) => ({ od: s.z - s.b / 2, do: s.z + s.b / 2 }));
+  const boki = naNiepustej(srodniki, (s) => ({ od: s.z - s.b / 2, do: s.z + s.b / 2 }));
+  const [lewy, drugi] = boki;
+
   return [
     ...boki.map(({ od, do: dokad }): Pas => ({ q0: od, q1: dokad, dol: wysokosci, gora: wysokosci })),
     ...polki.flatMap(({ strona, y0, y1, grubosc }): Pas[] => {
-      const zasieg = strona === 'dol' ? kawalki[0]!.dol : kawalki.at(-1)!.gora;
+      const zasieg = strona === 'dol' ? kawalki[0].dol : ostatni(kawalki).gora;
       const przyScianie = podziel([y0, y1], krok);
       const naKoncu = strona === 'dol' ? { od: 0, do: grubosc } : { od: h - grubosc, do: h };
       const cienko = przyScianie.map((y) => miedzy(naKoncu.od, naKoncu.do, (y - y0) / (y1 - y0)));
       return [
-        { q0: zasieg.od, q1: boki[0]!.od, dol: cienko, gora: przyScianie },
-        { q0: boki.at(-1)!.do, q1: zasieg.do, dol: przyScianie, gora: cienko },
-        ...(boki.length > 1 ? [{ q0: boki[0]!.do, q1: boki[1]!.od, dol: przyScianie, gora: przyScianie }] : []),
+        { q0: zasieg.od, q1: lewy.od, dol: cienko, gora: przyScianie },
+        { q0: ostatni(boki).do, q1: zasieg.do, dol: przyScianie, gora: cienko },
+        ...(drugi ? [{ q0: lewy.do, q1: drugi.od, dol: przyScianie, gora: przyScianie }] : []),
       ].filter((p) => p.q1 > p.q0);
     }),
   ];

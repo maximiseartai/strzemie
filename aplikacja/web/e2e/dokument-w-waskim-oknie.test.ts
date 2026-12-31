@@ -66,7 +66,7 @@ async function zmierz(obszar: HTMLElement | SVGElement, najmniejOkna: number): P
     return wynik;
   }
 
-  const cytat = ({ el }: Napis): string => `„${(el.textContent ?? '').trim().slice(0, 40)}”`;
+  const cytat = ({ el }: Napis): string => `„${el.textContent.trim().slice(0, 40)}”`;
 
   function zapiszZakryte(): void {
     for (const napis of napisy(wOknie)) {
@@ -76,7 +76,7 @@ async function zmierz(obszar: HTMLElement | SVGElement, najmniejOkna: number): P
       const naWierzchu = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
 
       if (!naWierzchu || naWierzchu.contains(napis.el) || obszar.contains(naWierzchu) === obszar.contains(napis.el)) continue;
-      bledy.add(obszar.contains(napis.el) ? `na dokumencie leży ${naWierzchu.tagName.toLowerCase()} „${(naWierzchu.textContent ?? '').trim().slice(0, 30)}” i zakrywa ${cytat(napis)}` : `dokument zakrywa ${cytat(napis)}`);
+      bledy.add(obszar.contains(napis.el) ? `na dokumencie leży ${naWierzchu.tagName.toLowerCase()} „${naWierzchu.textContent.trim().slice(0, 30)}” i zakrywa ${cytat(napis)}` : `dokument zakrywa ${cytat(napis)}`);
     }
   }
 

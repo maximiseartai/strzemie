@@ -7,6 +7,7 @@ import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { BladNarzedzia, INSTRUKCJA, LIMIT_TRESCI, NARZEDZIA, type Dostep, type WynikNarzedzia } from '@strzemie/narzedzia';
 import { jestPrzywitaniem, klientZWiadomosci, klientZWiersza, NIEZNANY_AGENT } from './klient.ts';
+import { doDziennika } from '../dziennik.ts';
 
 export interface Wykonawca {
   wykonaj(nazwa: string, argumenty: PolaJson, zlecajacy: { kto: string; przerwij: AbortSignal }): Promise<WynikNarzedzia>;
@@ -28,7 +29,7 @@ const ADNOTACJE: Record<Dostep, { readOnlyHint: boolean; idempotentHint: boolean
 
 const sladBezTresci = (e: Error): string => `${e.name}\n${e.stack?.split('\n').filter((w) => w.trimStart().startsWith('at ')).slice(0, 6).join('\n') ?? ''}`;
 
-const dziennik = (co: string, cause: unknown): void => console.error(`[agent] ${co}`, cause instanceof Error ? sladBezTresci(cause) : 'nieznany błąd');
+const dziennik = (co: string, cause: unknown): void => doDziennika(`[agent] ${co} ${cause instanceof Error ? sladBezTresci(cause) : 'nieznany błąd'}`);
 
 function nowySerwer({ wykonawca, wersja }: OpcjeMcp, kto: () => string): McpServer {
   const serwer = new McpServer({ name: 'strzemie', title: 'Strzemię', version: wersja }, {

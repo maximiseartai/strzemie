@@ -100,6 +100,7 @@ function krokiSil(s: SilyStopy, indeks: string): Krok[] {
       ...(s.H[k] ? [krok(`H_{${indeks},${k}`, `Siła pozioma, kierunek ${k}`, 'Przesuwa stopę i zgina ją na ramieniu.', s.H[k], 'kN')] : []),
       ...(s.M[k] ? [krok(`M_{${indeks},${k}`, `Moment, kierunek ${k}`, `Dodatni dociska krawędź po dodatniej stronie ${k}.`, s.M[k], 'kNm')] : []),
     ]),
+    krok(`T_{${indeks}`, 'Moment skręcający', 'Obraca stopę w poziomie, wokół osi słupa.', s.T ?? 0, 'kNm'),
   ].filter((k) => k.wynik !== 0);
 }
 

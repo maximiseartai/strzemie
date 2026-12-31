@@ -32,7 +32,7 @@ export interface PasBoczny {
 /** W przekroju z półkami pracuje tylko środnik, bo badań ścinania ukośnego takich belek nie ma. */
 export function pasBoczny({ geometria: g, projekt: { zbrojenie: { polki } } }: Model, { prety, strzemiona: s }: Sekcja, strona: StronaBoczna): PasBoczny {
   const znak = strona === 'przod' ? 1 : -1;
-  const polowa = g.otwor ? (g.srodniki.at(-1)!.z + g.srodniki.at(-1)!.b / 2) : Math.min(g.srodniki[0]!.bDol, g.srodniki[0]!.bGora) / 2;
+  const polowa = g.otwor ? (g.srodniki.at(-1)!.z + g.srodniki.at(-1)!.b / 2) : Math.min(g.srodniki[0].bDol, g.srodniki[0].bGora) / 2;
   const wPasie = prety.flatMap((p, i) => (p.z * znak > 1e-6 && p.z * znak <= polowa + 1e-6 ? [i] : []));
   const As = wPasie.reduce((suma, i) => suma + prety[i]!.As, 0);
   const wPlycie = polki ? ((polki.zamkniete ? 2 : 1) * poleKola(polki.srednica)) / polki.rozstaw : s ? s.Asw1 / s.rozstaw : 0;

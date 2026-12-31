@@ -16,7 +16,7 @@ export function rysunekNaEkranie(): DoNarysowania | null {
 
   if (stopaNaEkranie(stan) !== null) return { rodzaj: 'stopa' };
 
-  return stan.pret?.analizuj ? { rodzaj: 'pasmo' } : null;
+  return stan.pret?.czym === 'pasmo' ? { rodzaj: 'pasmo' } : null;
 }
 
 const jestRysunek = (): boolean => rysunekNaEkranie() !== null;

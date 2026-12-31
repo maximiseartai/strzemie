@@ -31,7 +31,7 @@ export function MaterialPretow({ u, prety, ids }: { u: Uklad; prety: readonly [P
             <PoleUkladu key={pole} nazwa={pole} jednostka={jednostka} krok={1} min={min} max={max} wartosc={wartosc(cechy)} zmien={(s, v) => zmienMaterial(s, ids, (c) => zmien(c, v))} />
           ))}
           {m.rodzaj === 'beton' ? <p className={css.dopisek}>{PO_ZMIANIE_BETONU}</p> : null}
-          {jestWlasny(m) ? <Przyciski><Przycisk znak={RotateCcw} onClick={() => zmienUklad((s) => zZwyklegoMaterialu(s, ids))}>Wróć do {m.rodzaj === 'wlasny' && zwyklyMaterial(u, prety[0]).rodzaj === 'beton' ? 'betonu' : 'stali'}</Przycisk></Przyciski> : null}
+          {jestWlasny(m) ? <Przyciski><Przycisk znak={RotateCcw} onClick={() => zmienUklad((s) => zZwyklegoMaterialu(s, ids))}>Wróć do {zwyklyMaterial(u, prety[0]).rodzaj === 'beton' ? 'betonu' : 'stali'}</Przycisk></Przyciski> : null}
         </>
       ) : null}
     </>

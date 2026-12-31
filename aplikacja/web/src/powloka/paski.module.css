@@ -76,6 +76,29 @@
   padding-bottom: var(--odstep-czesci);
   container: lewy / inline-size;
 }
+.przewin[data-ze-zdaniem] {
+  --pod-zdaniem: var(--wiersz);
+  scroll-padding-top: var(--pod-zdaniem);
+}
+.naGorze {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  height: 0;
+}
+.naGorze > p {
+  overflow: hidden;
+  padding: 0 var(--brzeg);
+  border-bottom: var(--linia);
+  background: var(--tlo);
+  font-weight: 600;
+  line-height: var(--wiersz);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.naGorze > [data-zle] {
+  color: var(--zle);
+}
 
 /* ---- Prawy pasek ---- */
 
@@ -113,7 +136,8 @@
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   color: var(--tekst);
 }
-.przewin > :first-child {
+.przewin > :first-child:not(.naGorze),
+.przewin > .naGorze + * {
   padding-top: var(--odstep-grupy);
 }
 .trescZakladki {

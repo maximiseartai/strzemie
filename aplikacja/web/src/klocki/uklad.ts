@@ -1,13 +1,18 @@
 /** Układanie klocków: gdzie staje nowy, do czego się przykleja i co jedzie za krawędzią, gdy zmienia się wymiar. Bez Reacta. */
 import {
   PROFILE, ramkaCalosci, ramkaKlocka, SERIE, konturyKlocka, wymiaryKlocka, zlozKlocki,
-  type Klocek, type KsztaltKlocka, type Ramka,
+  type Klocek, type KsztaltKlocka, type Profil, type Ramka, type XY,
 } from '@strzemie/silnik';
 import { noweId, przesuniety, wRogu } from '@strzemie/edycja/klocki-przekroju';
 import { zapis } from '../format.ts';
+import { wymagane, type Niepusta } from '@strzemie/silnik/krotki';
 
 /** Bliżej niż tyle milimetrów to styk. */
 const STYK = 0.01;
+
+export const klocekZ = (klocki: readonly Klocek[], id: string): Klocek => wymagane(klocki.find((k) => k.id === id), `klocek ${id}`);
+
+export const profilZTablic = (nazwa: string): Profil => wymagane(PROFILE.get(nazwa), `profil ${nazwa}`);
 
 /** Wymiar w milimetrach, z dziesiątą tylko wtedy, gdy coś mówi. */
 export const mm = (v: number): string => zapis(v, Math.abs(v - Math.round(v)) < 0.05 ? 0 : 1);
@@ -58,9 +63,12 @@ export const obrocony = (k: Klocek, stopnie: number): Klocek => ({ ...k, obrot: 
 
 // ---------------------------------------------------------------- styki
 
-const zachodzaNaSiebie = (a0: number, a1: number, b0: number, b1: number): boolean => Math.min(a1, b1) - Math.max(a0, b0) > STYK;
-const naGorze = (a: Ramka, b: Ramka): boolean => Math.abs(b.y0 - a.y1) < STYK && zachodzaNaSiebie(a.x0, a.x1, b.x0, b.x1);
-const poPrawej = (a: Ramka, b: Ramka): boolean => Math.abs(b.x0 - a.x1) < STYK && zachodzaNaSiebie(a.y0, a.y1, b.y0, b.y1);
+type Zakres = readonly [od: number, dokad: number];
+
+const zachodzaNaSiebie = (a: Zakres, b: Zakres): boolean => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > STYK;
+
+const naGorze = (a: Ramka, b: Ramka): boolean => Math.abs(b.y0 - a.y1) < STYK && zachodzaNaSiebie([a.x0, a.x1], [b.x0, b.x1]);
+const poPrawej = (a: Ramka, b: Ramka): boolean => Math.abs(b.x0 - a.x1) < STYK && zachodzaNaSiebie([a.y0, a.y1], [b.y0, b.y1]);
 const stykaja = (a: Ramka, b: Ramka): boolean => naGorze(a, b) || naGorze(b, a) || poPrawej(a, b) || poPrawej(b, a);
 
 /** Który brzeg klocka stoi w miejscu, gdy zmienia się jego wymiar. */
@@ -74,7 +82,7 @@ export interface Kotwica {
  * szerokości psułaby symetrię.
  */
 export function kotwica(klocki: readonly Klocek[], id: string): Kotwica {
-  const k = klocki.find((q) => q.id === id)!;
+  const k = klocekZ(klocki, id);
   const r = ramkaKlocka(k);
   const inne = klocki.filter((q) => q.id !== id).map((q) => ({ q, r: ramkaKlocka(q) }));
   // Wycięcie leży w środku, więc przylega wspólną krawędzią, a nie stykiem z zewnątrz.
@@ -97,18 +105,21 @@ function zaKrawedzia(klocki: readonly Klocek[], id: string, start: (r: Ramka) =>
   const wynik = new Set<string>();
   const kandydaci = klocki.filter((k) => k.id !== id && poStronie(ramkaKlocka(k)));
   const stos = kandydaci.filter((k) => start(ramkaKlocka(k)));
-  while (stos.length > 0) {
-    const k = stos.pop()!;
+
+  for (let k = stos.pop(); k; k = stos.pop()) {
+    const ten = k;
+
     if (wynik.has(k.id)) continue;
     wynik.add(k.id);
-    stos.push(...kandydaci.filter((q) => !wynik.has(q.id) && stykaja(ramkaKlocka(k), ramkaKlocka(q))));
+    stos.push(...kandydaci.filter((q) => !wynik.has(q.id) && stykaja(ramkaKlocka(ten), ramkaKlocka(q))));
   }
+
   return wynik;
 }
 
 /** Nowy kształt klocka. Przyklejone klocki zostają przyklejone. */
 export function zmienKsztalt(klocki: readonly Klocek[], id: string, ksztalt: KsztaltKlocka): Klocek[] {
-  const stary = klocki.find((k) => k.id === id)!;
+  const stary = klocekZ(klocki, id);
   const a = ramkaKlocka(stary);
   const surowy = { ...stary, ksztalt };
   const b = ramkaKlocka(surowy);
@@ -165,7 +176,13 @@ export const WYMIARY: Record<Exclude<KsztaltKlocka['rodzaj'], 'profil' | 'wielok
   cwiercKole: [{ klucz: 'r', nazwa: 'Promień' }],
 };
 export const wymiaryDoZmiany = (k: KsztaltKlocka) => (k.rodzaj === 'profil' || k.rodzaj === 'wielokat' ? [] : WYMIARY[k.rodzaj]);
-export const wymiar = (k: KsztaltKlocka, klucz: KluczWymiaru): number => (k as unknown as Record<KluczWymiaru, number>)[klucz];
+type WymiaryKsztaltu = { readonly rodzaj: string } & Partial<Record<KluczWymiaru, number>>;
+
+export function wymiar(k: KsztaltKlocka, klucz: KluczWymiaru): number {
+  const wymiary: WymiaryKsztaltu = k;
+
+  return wymagane(wymiary[klucz], `wymiar ${klucz}`);
+}
 
 /** Szerszy trójkąt zostaje równoramienny albo prostokątny, jeżeli taki był. */
 export function zWymiarem(k: KsztaltKlocka, klucz: KluczWymiaru, wartosc: number): KsztaltKlocka {
@@ -193,20 +210,25 @@ function linie(k: Klocek, os: 'x' | 'y'): Linie {
   const r = ramkaKlocka(k);
   const [a, b] = os === 'x' ? [r.x0, r.x1] : [r.y0, r.y1];
   const proste = konturyKlocka(k).flatMap((q) => q.filter((e) => !e.luk && Math.abs(e.a[os] - e.b[os]) < 1e-6).map((e) => e.a[os]));
-  const ciezkosci = zlozKlocki([{ ...k, odjety: false }])![os];
+  const ciezkosci = wymagane(zlozKlocki([{ ...k, odjety: false }]), 'środek ciężkości klocka')[os];
   return { krawedzie: [...new Set([a, b, ...proste])], srodki: [...new Set([(a + b) / 2, ciezkosci])] };
 }
 
 /** Krawędź przy osi drugiego klocka trafia się rzadziej, więc musi być wyraźnie bliżej. */
 const OBCA = 1.6;
 
+interface Trafienie {
+  readonly koszt: number;
+  readonly d: number | null;
+}
+
 function najblizsza(ruchomy: Linie, stale: readonly Linie[], d: number, prog: number): number | null {
-  let naj: { koszt: number; d: number } | null = null;
+  const naj: Trafienie = { koszt: Infinity, d: null };
   const sprawdz = (a: readonly number[], b: readonly number[], mnoznik: number) => {
     for (const p of a) for (const q of b) {
       const roznica = q - (p + d);
       const koszt = Math.abs(roznica) * mnoznik;
-      if (koszt <= prog && (naj === null || koszt < naj.koszt - 1e-9)) naj = { koszt, d: d + roznica };
+      if (koszt <= prog && koszt < naj.koszt - 1e-9) Object.assign(naj, { koszt, d: d + roznica });
     }
   };
   for (const s of stale) {
@@ -215,7 +237,8 @@ function najblizsza(ruchomy: Linie, stale: readonly Linie[], d: number, prog: nu
     sprawdz(ruchomy.srodki, s.krawedzie, OBCA);
     sprawdz(ruchomy.krawedzie, s.srodki, OBCA);
   }
-  return (naj as { d: number } | null)?.d ?? null;
+
+  return naj.d;
 }
 
 export interface Przyklejony {
@@ -227,7 +250,7 @@ export interface Przyklejony {
  * Klocek przesunięty o (dx, dy). W pobliżu cudzej krawędzi albo osi przeskakuje dokładnie na nią, a gdzie indziej staje na pełnych milimetrach.
  * @param prog odległość, z której się przykleja, mm. 0 = nigdy
  */
-export function przyklej(klocek: Klocek, inne: readonly Klocek[], dx: number, dy: number, prog: number): Przyklejony {
+export function przyklej(klocek: Klocek, inne: readonly Klocek[], { x: dx, y: dy }: XY, prog: number): Przyklejony {
   const r = ramkaKlocka(klocek);
   const naSiatce = (poczatek: number, d: number) => Math.round((poczatek + d) * (prog > 0 ? 1 : 10)) / (prog > 0 ? 1 : 10) - poczatek;
   const wOsi = (os: 'x' | 'y', d: number, poczatek: number) => {
@@ -256,8 +279,15 @@ function prowadnice(k: Klocek, inne: readonly Klocek[], os: 'x' | 'y'): Prowadni
   return [...wynik.values()];
 }
 
-/** Wymiar, przy którym ruchoma krawędź trafia dokładnie w cudzą. @param krawedz jej położenie, @param znak o ile się rusza, gdy wymiar rośnie o 1 mm */
-export function przyklejonyWymiar(wartosc: number, krawedz: number, znak: number, os: 'x' | 'y', inne: readonly Klocek[], prog: number): number {
+interface RuchomaKrawedz {
+  readonly wartosc: number;
+  readonly krawedz: number;
+  readonly znak: number;
+  readonly os: 'x' | 'y';
+}
+
+/** Wymiar, przy którym ruchoma krawędź trafia dokładnie w cudzą. Pole `krawedz` to jej położenie, a `znak` to ruch krawędzi, gdy wymiar rośnie o 1 mm. */
+export function przyklejonyWymiar({ wartosc, krawedz, znak, os }: RuchomaKrawedz, inne: readonly Klocek[], prog: number): number {
   let naj = { d: prog, v: Math.max(1, Math.round(wartosc)) };
   for (const k of inne) for (const w of linie(k, os).krawedzie) {
     const d = Math.abs(w - krawedz);
@@ -272,7 +302,7 @@ export function przyklejonyWymiar(wartosc: number, krawedz: number, znak: number
 const profil = (nazwa: string, polowa = false): KsztaltKlocka => ({ rodzaj: 'profil', nazwa, polowa });
 
 /** Układy, które wracają w tematach projektów. Każdy z okrągłymi wymiarami, do podmiany. */
-export const GOTOWE: readonly { id: string; nazwa: string; klocki: () => Klocek[] }[] = [
+export const GOTOWE: Niepusta<{ id: string; nazwa: string; klocki: () => Klocek[] }> = [
   { id: 'teownik', nazwa: 'Teownik', klocki: () => uloz([{ rodzaj: 'prostokat', b: 20, h: 60 }, 20, 0], [{ rodzaj: 'prostokat', b: 60, h: 20 }, 0, 60]) },
   { id: 'dwuteownik', nazwa: 'Trzy blachy', klocki: () => uloz([{ rodzaj: 'prostokat', b: 6, h: 300 }, 57, 6], [{ rodzaj: 'prostokat', b: 120, h: 6 }, 0, 0], [{ rodzaj: 'prostokat', b: 120, h: 6 }, 0, 306]) },
   { id: 'skrzynka', nazwa: 'Skrzynka', klocki: () => uloz([{ rodzaj: 'prostokat', b: 150, h: 200 }, 0, 0], [{ rodzaj: 'prostokat', b: 130, h: 176 }, 10, 12, { odjety: true }]) },
@@ -291,8 +321,8 @@ function uloz(...opis: [KsztaltKlocka, number, number, Partial<Klocek>?][]): Klo
 
 /** Następny co do wielkości profil tej samej serii, który spełnia warunek. */
 export function profileOdNajmniejszego(nazwa: string): string[] {
-  const { seria } = PROFILE.get(nazwa)!;
-  const waga = (n: string) => zlozKlocki([{ id: '', ksztalt: profil(n), x: 0, y: 0, obrot: 0, odbity: false, odjety: false }])!.A;
+  const { seria } = profilZTablic(nazwa);
+  const waga = (n: string) => wymagane(zlozKlocki([{ id: '', ksztalt: profil(n), x: 0, y: 0, obrot: 0, odbity: false, odjety: false }]), `pole profilu ${n}`).A;
   return [...PROFILE.values()].filter((p) => p.seria === seria).map((p) => p.nazwa).sort((a, b) => waga(a) - waga(b));
 }
-export const nazwaSerii = (nazwa: string): string => SERIE[PROFILE.get(nazwa)!.seria].nazwa;
+export const nazwaSerii = (nazwa: string): string => SERIE[profilZTablic(nazwa).seria].nazwa;

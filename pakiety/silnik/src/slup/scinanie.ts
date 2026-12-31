@@ -24,6 +24,8 @@ export interface ScinanieSlupa {
   d: number;
 }
 
+export const alfaKrzyzulcow = (sigma: number, fcd: number): number => Math.min(1, Math.max(0, 2.5 * (1 - sigma / fcd)));
+
 /** Przy momencie, który zmienia się po prostej, siła poprzeczna wynika z samych momentów na końcach. */
 const silaPoprzeczna = ({ l }: DaneSlupa, z: ZestawSil, kierunek: Plaszczyzna): number => Math.abs(z.V?.[kierunek] ?? (z[kierunek].koniec - z[kierunek].poczatek) / l);
 
@@ -57,7 +59,7 @@ export function scinanieSlupa(dane: DaneSlupa, g: GeometriaSlupa, zestaw: Zestaw
   // Okrągłe strzemię przecina rysę pod różnym kątem, a średnio daje w kierunku siły π/4 swojej nośności.
   const naCot = ((Asw / strzemiona.rozstaw) * z * fywd * (kolo ? Math.PI / 4 : 1)) / 1e3;
   const nu = 0.6 * (1 - fck / 250);
-  const alfaCw = Math.min(1, Math.max(0, 2.5 * (1 - sigma / fcd)));
+  const alfaCw = alfaKrzyzulcow(sigma, fcd);
   const krzyzulce = (alfaCw * b * z * nu * fcd) / 1e3;
   const cotTheta = p.cotTheta ?? Math.min(Math.max(Math.sqrt(Math.max(0, krzyzulce / naCot - 1)), p.cotThetaMin), p.cotThetaMax);
   const VRds = naCot * cotTheta;

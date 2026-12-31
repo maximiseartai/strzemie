@@ -112,7 +112,11 @@ function naLitere(o: ObciazenieUkladu, dlugoscPreta: (id: string) => number): Ob
     case 'moment': return { ok: true, rodzaj: 'moment', wartosc: o.M, pret: o.prety[0]!, samo: { ...o, M: 1 } };
     case 'silaWezla': return { ok: true, rodzaj: 'silaWezla', wartosc: o.P, pret: null, samo: { ...o, P: 1 } };
     case 'momentWezla': return { ok: true, rodzaj: 'momentWezla', wartosc: o.M, pret: null, samo: { ...o, M: 1 } };
-    default: return { ok: false, powod: 'Takiego obciążenia nie da się tu zapisać jedną literą.' };
+    case 'skrecajacy':
+    case 'skrecajace_liniowe':
+    case 'pojazd':
+    case 'temperatura':
+    case 'osiadanie': return { ok: false, powod: 'Takiego obciążenia nie da się tu zapisać jedną literą.' };
   }
 }
 
@@ -213,7 +217,7 @@ export function ramaNaLiterach(m: MetodaPrzemieszczen, zadany: Uklad): WynikLite
 
   if (osobno.some((q) => !q.ok)) return { ok: false, powod: 'Tego układu nie da się policzyć dla każdego obciążenia osobno.' };
 
-  let bezUlamka = false;
+  const bezUlamka: number[] = [];
 
   const odObciazen = (wartosc: (q: MetodaPrzemieszczen) => number, przesuniecie: 0 | -1): SumaLiter => zebrane(osobno.flatMap((q, nr): Jednomian[] => {
     if (!q.ok) return [];
@@ -223,7 +227,7 @@ export function ramaNaLiterach(m: MetodaPrzemieszczen, zadany: Uklad): WynikLite
     const p = pret === null ? null : m.prety.find((r) => r.id === pret)!;
     const wspolczynnik = prostyUlamek(wartosc(q.metoda) / (p ? p.L ** potega : 1));
 
-    if (!wspolczynnik) bezUlamka = true;
+    if (!wspolczynnik) bezUlamka.push(nr);
 
     return wspolczynnik ? [{ wspolczynnik, sztywnosc: 0, dlugosc: p && potega !== 0 ? { litera: litera(p), potega } : null, obciazenie: nr }] : [];
   }));
@@ -240,7 +244,7 @@ export function ramaNaLiterach(m: MetodaPrzemieszczen, zadany: Uklad): WynikLite
     }),
   };
 
-  return bezUlamka ? { ok: false, powod: 'Siła albo moment stoi w miejscu, które nie jest prostą częścią długości pręta.' } : { ok: true, rama };
+  return bezUlamka.length > 0 ? { ok: false, powod: 'Siła albo moment stoi w miejscu, które nie jest prostą częścią długości pręta.' } : { ok: true, rama };
 }
 
 function belkaProsta(q: MetodaPrzemieszczen, p: PretMetody, koniec: 'od' | 'do'): number {
@@ -278,7 +282,7 @@ export function prawaStronaNaLiterach(m: MetodaMacierzowa, zadany: Uklad, opcje:
 
   const { obciazenia } = odSil;
   const osobno = obciazenia.map((o) => metodaMacierzowa({ ...zadany, obciazenia: [o.samo] }, opcje));
-  let bezUlamka = false;
+  const bezUlamka: number[] = [];
 
   const wyrazy = (wartosc: (q: MetodaMacierzowa) => number, obrot: boolean): SumaLiter => zebrane(osobno.flatMap((q, nr): Jednomian[] => {
     const { pret, rodzaj } = obciazenia[nr]!;
@@ -286,7 +290,7 @@ export function prawaStronaNaLiterach(m: MetodaMacierzowa, zadany: Uklad, opcje:
     const L = pret === null ? null : dlugoscPreta(pret);
     const wspolczynnik = q.ok ? prostyUlamek(wartosc(q.metoda) / (L === null ? 1 : L ** potega)) : null;
 
-    if (!wspolczynnik) bezUlamka = true;
+    if (!wspolczynnik) bezUlamka.push(nr);
 
     return wspolczynnik ? [{ wspolczynnik, sztywnosc: 0, dlugosc: L !== null && potega !== 0 ? { litera: rozne.findIndex((v) => Math.abs(v - L) < TA_SAMA_DLUGOSC_M), potega } : null, obciazenie: nr }] : [];
   }));
@@ -294,7 +298,7 @@ export function prawaStronaNaLiterach(m: MetodaMacierzowa, zadany: Uklad, opcje:
   const wWezlach = m.przemieszczenia.map((q, i) => wyrazy((r) => r.P[i]!, q.co === 'fi'));
   const odPretow = m.przemieszczenia.map((q, i) => wyrazy((r) => r.R0.sily[i]!, q.co === 'fi'));
 
-  if (bezUlamka) return { ok: false, powod: 'Siła albo moment stoi w miejscu, które nie jest prostą częścią długości pręta.' };
+  if (bezUlamka.length > 0) return { ok: false, powod: 'Siła albo moment stoi w miejscu, które nie jest prostą częścią długości pręta.' };
 
   return {
     ok: true,

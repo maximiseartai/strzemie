@@ -72,7 +72,7 @@ for (const b of dane.leza.filter((q) => !wybrana || q.id === wybrana)) {
   const w = przypadkiPodstawowe(zbudujModel(projekt));
   const blad = w.ok ? null : w.blad;
   dodaj('rozpoznany mechanizm', b.id, blad?.opis ?? 'silnik policzył belkę, która nie stoi', Number(blad?.rodzaj === 'mechanizm'), 1);
-  if (blad?.rodzaj === 'mechanizm' && blad.chwiejny !== undefined) dodaj('układ chwiejny', b.id, blad.opis, Number(blad.chwiejny), Number(b.chwiejny));
+  if (blad?.rodzaj === 'mechanizm') dodaj('układ chwiejny', b.id, blad.opis, Number(blad.chwiejny), Number(b.chwiejny));
   dodaj('brakujące więzi', b.id, '', ukladStatyczny(projekt).wolneRuchy, b.brakuje);
   if (analizuj(projekt).ok) dodaj('rozpoznany mechanizm', b.id, 'analizuj', 0, 1);
 }
