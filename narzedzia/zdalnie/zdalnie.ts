@@ -9,7 +9,10 @@ import { z } from 'zod';
 
 import { pytaj, pytajCierpliwie } from '../ci/pytaj.ts';
 import { commitZPlikiem, git, niezapisane } from '../proba/galaz.ts';
-import { coPadlo, DOMYSLNE, GALAZ, PLIK_PRZEBIEGU, przebiegNaZadanie, zModelami } from './przebieg.ts';
+import { coPadlo, DOMYSLNE, GALAZ, ktoreZadanie, nazwyZadan, nieznane, PLIK_PRZEBIEGU, przebiegNaZadanie, zadaniaBramki, zModelami } from './przebieg.ts';
+import { wybierz, WSZYSTKO, type Wybor } from './wybor.ts';
+import { czegoNiePuszczono, PLIK_E2E } from './zakres.ts';
+import { zalicz } from './zaliczone.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
@@ -44,10 +47,12 @@ async function bramkaCzekaNaMaszyny(): Promise<boolean> {
 
 async function przepuscBramke(): Promise<void> {
   const start = performance.now();
+  let powiedziane = false;
 
   while (performance.now() - start < NAJDLUZEJ_PRZEPUSZCZAJ_BRAMKE_MS && (await bramkaCzekaNaMaszyny().catch(() => false))) {
-    console.log('Na maszyny czeka bramka przed main, więc idzie pierwsza. Zaczynam zaraz po niej.');
-    await setTimeout(CO_ILE_PYTAC_MS * 3);
+    if (!powiedziane) console.log('Na maszyny czeka bramka przed main, więc idzie pierwsza. Zaczynam zaraz po niej.');
+    powiedziane = true;
+    await setTimeout(CO_ILE_PYTAC_MS);
   }
 }
 
@@ -75,9 +80,15 @@ function cosPrywatnego(sha: string): string[] {
   return git(KORZEN, ['diff', `origin/main...${sha}`]).split('\n').filter((wiersz) => wiersz.startsWith('+') && wzor.test(wiersz));
 }
 
-const { positionals, values } = parseArgs({ allowPositionals: true, options: { 'z-niezapisanymi': { type: 'boolean', default: false } } });
+const { positionals, values } = parseArgs({ allowPositionals: true, options: { 'z-niezapisanymi': { type: 'boolean', default: false }, wszystko: { type: 'boolean', default: false } } });
 
-const zadania = zModelami(positionals.length === 0 ? DOMYSLNE : positionals);
+const podanePliki = positionals.filter((slowo) => slowo.endsWith('.test.ts'));
+
+const podaneZadania = positionals.filter((slowo) => !podanePliki.includes(slowo));
+
+const zPlikow = [...new Set(podanePliki.map((plik) => (PLIK_E2E.test(plik) ? 'przegladarka' : 'testy')))];
+
+const zadania = zModelami([podaneZadania, zPlikow, DOMYSLNE].find((lista) => lista.length > 0) ?? DOMYSLNE);
 
 const brudne = values['z-niezapisanymi'] ? [] : niezapisane(KORZEN);
 
@@ -86,7 +97,54 @@ if (brudne.length > 0) {
   process.exit(1);
 }
 
-const sha = commitZPlikiem(KORZEN, { sciezka: PLIK_PRZEBIEGU, tresc: przebiegNaZadanie(readFileSync(join(KORZEN, '.github/workflows/sprawdz.yml'), 'utf8'), zadania), opis: `zdalnie: ${zadania.join(' ')}` }, values['z-niezapisanymi']);
+const sprawdzany = git(KORZEN, ['rev-parse', 'HEAD']);
+
+const sprawdz = readFileSync(join(KORZEN, '.github/workflows/sprawdz.yml'), 'utf8');
+
+const obce = nieznane(sprawdz, zadania);
+
+if (obce !== undefined) {
+  console.error(obce);
+  process.exit(1);
+}
+
+const wybrane = new Map<string, Wybor>(await Promise.all(zadania.map(async (zadanie) => {
+  const czesciCalosci = zadaniaBramki(sprawdz)[zadanie]?.strategy?.matrix.czesc?.length ?? 1;
+
+  return [zadanie, values.wszystko ? { zakres: WSZYSTKO } : await wybierz(KORZEN, { zadanie, czesciCalosci, podanePliki })] as const;
+})));
+
+for (const [zadanie, { zakres, wycinek }] of wybrane) {
+  const ile = wycinek === undefined ? zakres.ile : `${wycinek.pliki.length} plików na ${wycinek.czesci} maszynach`;
+
+  console.log(`${zadanie}: ${ile}, bo ${zakres.dlaczego}.`);
+}
+
+const doPuszczenia = [...wybrane].flatMap(([zadanie, { zakres }]) => (zakres.ile === 'nic' ? [] : [zadanie]));
+
+function zaliczPo(padle: readonly (string | undefined)[]): void {
+  if (values['z-niezapisanymi'] || podanePliki.length > 0) return;
+
+  for (const zadanie of zadania) if (!padle.includes(zadanie)) zalicz({ repo: KORZEN, zadanie }, sprawdzany);
+}
+
+const niepuszczone = czegoNiePuszczono({ zakresy: new Map([...wybrane].map(([zadanie, { zakres }]) => [zadanie, zakres])), wBramce: nazwyZadan(sprawdz) });
+
+function powiedzWynik(wynik: string): void {
+  console.log(`Zdalnie: ${wynik}`);
+
+  if (niepuszczone.length > 0) console.log(`Nie puszczone, więc ten wynik o tym nie mówi:\n${niepuszczone.map((wiersz) => `  ${wiersz}`).join('\n')}\nWszystko liczy bramka albo --wszystko z nazwami zadań.`);
+}
+
+if (doPuszczenia.length === 0) {
+  zaliczPo([]);
+  powiedzWynik('PASS bez liczenia, bo zmiana niczego z tego nie dotyka.');
+  process.exit(0);
+}
+
+const wycinki = new Map([...wybrane].flatMap(([zadanie, { wycinek }]) => (wycinek === undefined ? [] : [[zadanie, wycinek] as const])));
+
+const sha = commitZPlikiem(KORZEN, { sciezka: PLIK_PRZEBIEGU, tresc: przebiegNaZadanie(sprawdz, doPuszczenia, wycinki), opis: `zdalnie: ${doPuszczenia.join(' ')}` }, values['z-niezapisanymi']);
 
 const prywatne = cosPrywatnego(sha);
 
@@ -121,7 +179,8 @@ try {
   }));
 
   for (const opis of opisy) console.error(opis);
-  console.log(padly.length === 0 ? `Zdalnie: PASS, ${zadania.join(', ')}.` : `Zdalnie: FAIL, zadań ${padly.length}. Cały zapis: gh run view ${id} --log-failed`);
+  zaliczPo(padly.map(({ name }) => ktoreZadanie(sprawdz, name)));
+  powiedzWynik(padly.length === 0 ? `PASS, ${doPuszczenia.join(', ')}.` : `FAIL, zadań ${padly.length}. Cały zapis: gh run view ${id} --log-failed`);
   process.exitCode = padly.length === 0 ? 0 : 1;
 } finally {
   skasujGalaz();
