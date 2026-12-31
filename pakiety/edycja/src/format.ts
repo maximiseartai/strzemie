@@ -1,5 +1,3 @@
-/** Zapis liczb po polsku. Zaokrąglamy tylko tekst, nigdy wartości do dalszych obliczeń. */
-
 export type Wielkosc =
   | 'polozenie' | 'wymiar' | 'sila' | 'liniowe' | 'moment' | 'sigmaBetonu' | 'sigmaStali'
   | 'promile' | 'pole' | 'ugiecie' | 'rysa' | 'procent' | 'krzywizna' | 'temperatura' | 'bezwymiarowa' | 'nacisk';
@@ -27,7 +25,6 @@ const BRAK = '–';
 
 const formaty = new Map<number, Intl.NumberFormat>();
 
-/** Liczba z podaną liczbą miejsc po przecinku. Używaj, gdy jednostka przychodzi z silnika jako tekst, poza tym `liczba`. */
 export function zapis(wartosc: number, miejsca: number): string {
   if (!Number.isFinite(wartosc)) return BRAK;
   let f = formaty.get(miejsca);
@@ -37,7 +34,6 @@ export function zapis(wartosc: number, miejsca: number): string {
     formaty.set(miejsca, f);
   }
 
-  // Zaokrąglone zero nie może mieć minusa, a minus ma być znakiem minus, nie łącznikiem.
   const tekst = f.format(wartosc).replace(/^-(?=[0,\s]*$)/, '');
 
   return tekst.replace('-', '\u2212').replace(/\s/g, '\u202f');
@@ -45,11 +41,9 @@ export function zapis(wartosc: number, miejsca: number): string {
 
 export const jednostka = (w: Wielkosc): string => REGULY[w].jednostka;
 
-/** Sama liczba, bez jednostki. */
 export const liczba = (wartosc: number, w: Wielkosc): string =>
   zapis(wartosc, REGULY[w].miejsca);
 
-/** Liczba z jednostką. Procent stoi bez odstępu, promil i jednostki z wąskim odstępem. */
 export function zJednostka(wartosc: number, w: Wielkosc): string {
   const { jednostka: j } = REGULY[w];
 
@@ -58,7 +52,6 @@ export function zJednostka(wartosc: number, w: Wielkosc): string {
   return `${liczba(wartosc, w)}${j === '' || j === '%' ? j : `\u202f${j}`}`;
 }
 
-/** Stopień wykorzystania. Tuż przy granicy pokazuje dziesiątą część, żeby 100,3% nie wyglądało jak 100%. */
 export function wykorzystanie(stosunek: number): string {
   if (!Number.isFinite(stosunek)) return BRAK;
   const procent = stosunek * 100;

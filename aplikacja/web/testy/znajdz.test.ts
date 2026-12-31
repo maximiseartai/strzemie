@@ -4,7 +4,7 @@ import { analizuj, nowyProjekt, projektStartowy, PRZEKROJE_DOMYSLNE, RODZAJE_POD
 import { podziel, polacz, przeszukaj, type WariantBelki, type Zadanie } from '@strzemie/uproszczony';
 import { naProjekt, ocen, type Ocena, type Zlecenie } from '@strzemie/edycja/znajdz/projekt';
 import { ilePrzekrojow, przejrzyj, type Przekroj } from '@strzemie/edycja/znajdz/siatka';
-import { BEZ_OGRANICZEN, CENY, type Kryterium } from '../src/znajdz/stan.ts';
+import { BEZ_OGRANICZEN, CENY_PRZYKLADOWE, type Kryterium } from '../src/znajdz/stan.ts';
 import { ILE, klucz, miesciSie, najlepsze, punkty, type Punkt } from '@strzemie/edycja/znajdz/wybor';
 import { osWartosci } from '../src/znajdz/Wykres.tsx';
 import { zBelki, type ZBelki } from '@strzemie/edycja/znajdz/z-belki';
@@ -16,7 +16,7 @@ const PUSTE = { L: null, g: null, q: null, kategoria: null, otulina: null };
 const pytanie = (p: Projekt): ZBelki => zBelki(p, analizuj(p));
 const zlecenie = (p: Projekt, wpisane: Partial<Parameters<typeof szukane>[0]> = {}): Zlecenie => {
   const z = pytanie(p);
-  return zloz(szukane({ ...PUSTE, ...wpisane }, z), z, p, CENY);
+  return zloz(szukane({ ...PUSTE, ...wpisane }, z), z, p, CENY_PRZYKLADOWE);
 };
 const zObciazeniami = (...obciazenia: Obciazenie[]): Projekt => ({ ...NOWY, obciazenia });
 const sila = (x: number, P: number, reszta: object = {}): Obciazenie => ({ id: `P-${x}`, nazwa: 'Słup', dzialanie: 'G', rodzaj: 'sila', x, P, mimosrod: 0, ...reszta });

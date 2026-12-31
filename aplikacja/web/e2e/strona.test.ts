@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, resolve } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
+import type { Json } from '@strzemie/edycja/json';
 import { koduj } from '@strzemie/edycja/kod';
 import { STARTOWA, wytrzyma, zSila } from './silnik.ts';
 import {
@@ -55,7 +56,7 @@ const test = podstawa.extend<{ hosting: Hosting }>({
 
 const zapisano = (page: Page) => expect(page.getByText('Zapisano', { exact: true })).toBeAttached();
 const zapiszUSiebie = (page: Page): Locator => page.getByRole('button', { name: 'Zapisz u siebie' });
-const link = async (belka: unknown): Promise<string> => `./#belka=${await koduj(belka)}`;
+const link = async (belka: Json): Promise<string> => `./#belka=${await koduj(belka)}`;
 
 /** Wkleja tak jak człowiek, bo odczytu schowka przez stronę Safari nie pozwala włączyć w teście. */
 async function zeSchowka(page: Page): Promise<string> {

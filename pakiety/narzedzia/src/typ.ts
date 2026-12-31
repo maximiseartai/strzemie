@@ -1,3 +1,4 @@
+import { zPolaJson, type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { z } from 'zod';
 import type { Odpowiedz, Okno, Polecenie, Zlecajacy } from './okno.ts';
 
@@ -70,17 +71,21 @@ interface Definicja<D extends Dostep, We extends z.ZodObject, Wy extends z.ZodOb
 }
 
 export interface WynikNarzedzia {
-  wynik: Record<string, unknown>;
+  wynik: PolaJson;
   zrzut?: Zrzut;
 }
 
 export interface Narzedzie extends Omit<Definicja<Dostep, z.ZodObject, z.ZodObject>, 'wykonaj'> {
-  wykonaj(argumenty: unknown, otoczenie: Omit<Otoczenie, 'okno'> & { okno: Okno }): Promise<WynikNarzedzia>;
+  wykonaj(argumenty: Json, otoczenie: Omit<Otoczenie, 'okno'> & { okno: Okno }): Promise<WynikNarzedzia>;
+}
+
+export interface NarzedzieZWynikiem<Wy extends z.ZodObject> extends Narzedzie {
+  readonly wynik: Wy;
 }
 
 const maZrzut = <T extends object>(w: T | { wynik: T; zrzut: Zrzut }): w is { wynik: T; zrzut: Zrzut } => 'zrzut' in w && 'wynik' in w;
 
-export function narzedzie<const D extends Dostep, We extends z.ZodObject, Wy extends z.ZodObject>(d: Definicja<D, We, Wy> & { wynik: LiczbyZeZrodlem<Wy> }): Narzedzie {
+export function narzedzie<const D extends Dostep, We extends z.ZodObject, Wy extends z.ZodObject>(d: Definicja<D, We, Wy> & { wynik: LiczbyZeZrodlem<Wy> }): NarzedzieZWynikiem<Wy> {
   return {
     ...d,
     wykonaj: async (argumenty, otoczenie) => {
@@ -89,7 +94,7 @@ export function narzedzie<const D extends Dostep, We extends z.ZodObject, Wy ext
       if (!wejscie.success) throw new BladNarzedzia(opisBledow(wejscie.error));
       const w = await d.wykonaj(wejscie.data, { ...otoczenie, okno: oknoDla(otoczenie.okno, d.dostep) });
 
-      return maZrzut(w) ? { wynik: d.wynik.parse(w.wynik), zrzut: w.zrzut } : { wynik: d.wynik.parse(w) };
+      return maZrzut(w) ? { wynik: zPolaJson.parse(d.wynik.parse(w.wynik)), zrzut: w.zrzut } : { wynik: zPolaJson.parse(d.wynik.parse(w)) };
     },
   };
 }

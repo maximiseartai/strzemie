@@ -1,43 +1,33 @@
-/** Czego szukać, żeby zastąpić bieżącą belkę: rozpiętość i obciążenia, a jednym zdaniem to, czego przegląd w niej nie zna. */
 import {
   nowyProjekt, obrotBelki, stalGatunku, TABELA_ODDZIALYWAN, type IdOddzialywania, type Obciazenie, type Projekt, type WynikAnalizy,
 } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 
-/** Rozpiętości, m. Dłuższej belki z prostych prętów i bez prętów na bokach prawie nigdy się nie da znaleźć. */
-export const ROZPIETOSC = { od: 2, do: 15 } as const;
+export const ROZPIETOSC_M = { od: 2, do: 15 } as const;
 
 export interface ZBelki {
-  /** m */
   L: number;
-  /** kN/m, bez ciężaru własnego. Siły i obciążenia na części belki zamienione na równomierne. */
   g: number;
   q: number;
   kategoria: IdOddzialywania;
-  /** Najsłabszy beton, na który pozwala środowisko, f_ck w MPa. */
   najslabszyBeton: number;
-  /** mm */
   otulina: number;
-  /** Szerokość węższej podpory, mm. */
   podpora: number;
-  /** Czy znaleziona belka może zachować podpory i obciążenia bieżącej. */
   zostaje: boolean;
-  /** Nazwy obciążeń zamienionych na równomierne, osobno te, które weszły do stałych i do zmiennych. */
   zamienione: { g: string[]; q: string[] };
-  /** Zdanie o tym, czego przegląd nie obejmuje. null = obejmuje wszystko poza `zamienione`. */
   pomija: string | null;
 }
 
 export function zBelki(projekt: Projekt, wynik: WynikAnalizy): ZBelki {
   const { belka, obciazenia, zbrojenie } = projekt;
   const { od, do: dokad, pasuje, wspornik } = przeslo(projekt);
-  const L = Math.min(Math.max(dokad - od, ROZPIETOSC.od), ROZPIETOSC.do);
+  const L = Math.min(Math.max(dokad - od, ROZPIETOSC_M.od), ROZPIETOSC_M.do);
   const znane = obciazenia.filter(zna);
   const stale = znane.filter((o) => o.dzialanie === 'G');
   const zmienne = znane.filter((o) => o.dzialanie !== 'G');
   const inna = !pasuje || L !== dokad - od;
   const pominiete = [...czegoNieZna(projekt), ...obciazenia.filter((o) => !zna(o)).map(cudzyslow)];
-  const nieRowne = (t: readonly Obciazenie[]): string[] => t.filter((o) => !naCalosci(o, od, dokad)).map(cudzyslow);
+  const nieRowne = (t: readonly Obciazenie[]): string[] => t.flatMap((o) => (naCalosci(o, od, dokad) ? [] : [cudzyslow(o)]));
   const warunek = (id: string) => (wynik.ok ? wynik.analiza.sprawdzenia.find((s) => s.id === id) : undefined);
   const potrzebnaOtulina = warunek('otulina')?.granica ?? 0;
 
@@ -45,7 +35,6 @@ export function zBelki(projekt: Projekt, wynik: WynikAnalizy): ZBelki {
     L, g: rownomierne(stale, od, dokad), q: rownomierne(zmienne, od, dokad),
     kategoria: zmienne.reduce<IdOddzialywania>((a, o) => (psi2(o.dzialanie) > psi2(a) ? o.dzialanie : a), zmienne[0]?.dzialanie ?? 'A'),
     najslabszyBeton: warunek('klasaBetonu')?.granica ?? 0,
-    // Większa niż dotąd tylko wtedy, gdy obecna jest za mała, bo inaczej silnik odrzuciłby każdą belkę.
     otulina: zbrojenie.otulina >= potrzebnaOtulina ? zbrojenie.otulina : Math.ceil(potrzebnaOtulina / 5) * 5,
     podpora: Math.min(...belka.podpory.map((p) => p.szerokosc)),
     zostaje: !inna && obciazenia.every((o) => zna(o) && !skreca(o) && !wisi(o)),
@@ -58,11 +47,15 @@ const psi2 = (id: IdOddzialywania): number => TABELA_ODDZIALYWAN[id].psi?.psi2 ?
 
 const cudzyslow = ({ nazwa, dzialanie }: Obciazenie): string => `„${nazwa || TABELA_ODDZIALYWAN[dzialanie].nazwa}”`;
 
-// ---------------------------------------------------------------- przęsło
+interface SzukanePrzeslo {
+  readonly od: number;
+  readonly do: number;
+  readonly pasuje: boolean;
+  readonly wspornik: boolean;
+}
 
-/** Przęsło, dla którego szukamy. `pasuje`, gdy belka ma dokładnie dwie zwykłe podpory na końcach. `wspornik`, gdy nie ma żadnego przęsła. */
-function przeslo({ belka: { dlugosc, podpory, przeguby = [] } }: Projekt): { od: number; do: number; pasuje: boolean; wspornik: boolean } {
-  const x = podpory.map((p) => p.x).sort((a, b) => a - b);
+function przeslo({ belka: { dlugosc, podpory, przeguby = [] } }: Projekt): SzukanePrzeslo {
+  const x = podpory.map((p) => p.x).toSorted((a, b) => a - b);
 
   const pasuje = x.length === 2 && x[0]! < 1e-6 && x[1]! > dlugosc - 1e-6 && przeguby.length === 0
     && podpory.every((p) => p.wiezy.pion === 'zablokowany' && p.wiezy.obrot === 'wolny');
@@ -73,9 +66,6 @@ function przeslo({ belka: { dlugosc, podpory, przeguby = [] } }: Projekt): { od:
   return { ...(wspornik ? { od: 0, do: dlugosc } : najdluzsze), pasuje, wspornik };
 }
 
-// ---------------------------------------------------------------- obciążenia
-
-/** Obciążenie, które działa prosto w dół. Tylko takie da się zamienić na równomierne. */
 function zna(o: Obciazenie): boolean {
   if (TABELA_ODDZIALYWAN[o.dzialanie].grupa === 'wyjatkowe' || (o.rodzaj !== 'sila' && o.rodzaj !== 'liniowe')) return false;
   const wDol = o.rodzaj === 'sila' ? o.P >= 0 : o.q1 >= 0 && o.q2 >= 0;
@@ -83,7 +73,6 @@ function zna(o: Obciazenie): boolean {
   return wDol && !o.kat && !o.pochylenie;
 }
 
-/** Pionową część takich obciążeń liczymy, a skręcania i podwieszenia przegląd nie zna. */
 const skreca = (o: Obciazenie): boolean => o.rodzaj === 'skrecajacy' || o.rodzaj === 'skrecajace_liniowe' || ('mimosrod' in o && o.mimosrod !== 0);
 
 const wisi = (o: Obciazenie): boolean => 'poziom' in o && o.poziom === 'dolna_polka';
@@ -92,12 +81,10 @@ const naCalosci = (o: Obciazenie, od: number, dokad: number): boolean => o.rodza
 
 const KAWALKI = 100;
 
-/** Obciążenie równomierne, które daje na belce podpartej na końcach co najmniej taki sam moment i taką samą siłę nad podporą, kN/m. */
 function rownomierne(obciazenia: readonly Obciazenie[], od: number, dokad: number): number {
   const l = dokad - od;
   const rowne = obciazenia.filter((o) => naCalosci(o, od, dokad)).reduce((s, o) => s + (o.rodzaj === 'liniowe' ? o.q1 : 0), 0);
 
-  // Reszta jako siły: obciążenie na części belki dzielimy na krótkie kawałki.
   const sily = obciazenia.filter((o) => !naCalosci(o, od, dokad)).flatMap((o) => {
     if (o.rodzaj === 'sila') return [{ a: o.x - od, P: o.P }];
 
@@ -115,8 +102,6 @@ function rownomierne(obciazenia: readonly Obciazenie[], od: number, dokad: numbe
 
   return Math.ceil(q * 10 - 1e-6) / 10;
 }
-
-// ---------------------------------------------------------------- czego nie zna
 
 const WZOR = nowyProjekt();
 
@@ -141,12 +126,10 @@ function czegoNieZna(p: Projekt): string[] {
   ].filter(Boolean);
 }
 
-/** @param dlaCzego rozpiętość słowami, gdy szukamy innej belki niż bieżąca */
 function zdanie(dlaCzego: string | null, pominiete: readonly string[]): string | null {
   const co = [dlaCzego === null ? '' : `szuka jej na ${dlaCzego}`, pominiete.length > 0 ? `pomija ${wymien(pominiete)}` : ''].filter(Boolean);
 
   return co.length === 0 ? null : `Przegląd zna tylko prostokątną belkę na dwóch podporach, więc ${co.join(' i ')}.`;
 }
 
-/** Na przykład „pożar, skręcanie i moment”. */
 export const wymien = (t: readonly string[]): string => (t.length < 2 ? t.join('') : `${t.slice(0, -1).join(', ')} i ${t.at(-1)!}`);

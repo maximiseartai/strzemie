@@ -7,7 +7,7 @@ import {
   alfaA, ciezarWarstwy, GOTOWE_STROPY, MATERIALY_WARSTW, OPIS_UZYTKOWANIA, powierzchniaStropu, SCIANKI, STROPY_GESTOZEBROWE, UZYTKOWANIA,
   ZAWARTOSC_STROPU, zgodneZeStropem, type GotowyStrop, type Obciazenie, type Projekt, type Strop, type Warstwa,
 } from '@strzemie/silnik';
-import { LIMITY, MIN_ODCINEK, dodaj, edytuj, zmienRaz } from '../dane/edycja.ts';
+import { LIMITY, MIN_ODCINEK_M, dodaj, edytuj, zmienRaz } from '../dane/edycja.ts';
 import { Element, Liczba, Pole, PoleWyboru, TrescUwagi, Uwagi, Wiecej, Zaznacznik } from '../dane/pola.tsx';
 import css from '../dane/dane.module.css';
 import { odmiana } from '../dane/opisy.ts';
@@ -266,8 +266,8 @@ function Rzadsze({ strop, projekt, obciazenia, wybierz }: {
       ) : null}
       {r.rodzaj === 'pasmo' ? (
         <>
-          <Pole nazwa="Początek" jednostka="m" wartosc={o.x1} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={o.x2 - MIN_ODCINEK} onZmiana={(x1) => wpisz('x1', { x1 })} />
-          <Pole nazwa="Koniec" jednostka="m" wartosc={o.x2} miejsca={2} krok={0.05} krokDuzy={0.5} min={o.x1 + MIN_ODCINEK} max={L} onZmiana={(x2) => wpisz('x2', { x2 })} />
+          <Pole nazwa="Początek" jednostka="m" wartosc={o.x1} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={o.x2 - MIN_ODCINEK_M} onZmiana={(x1) => wpisz('x1', { x1 })} />
+          <Pole nazwa="Koniec" jednostka="m" wartosc={o.x2} miejsca={2} krok={0.05} krokDuzy={0.5} min={o.x1 + MIN_ODCINEK_M} max={L} onZmiana={(x2) => wpisz('x2', { x2 })} />
         </>
       ) : null}
       <Pole nazwa="Mimośród od osi" jednostka="mm" wartosc={o.mimosrod} miejsca={0} krok={10} min={-5000} max={5000} onZmiana={(mimosrod) => wpisz('mimosrod', { mimosrod })} />

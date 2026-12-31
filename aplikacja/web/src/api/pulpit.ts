@@ -9,6 +9,7 @@ import { dokument, jestBelka } from '../stan/dokument.ts';
 import { useWidok } from '../stan/widok.ts';
 
 const pulpit = (globalThis as { pulpit?: Pulpit }).pulpit;
+
 export const W_PULPICIE = pulpit !== undefined;
 
 /** Notka, rozrysowanie prętów i kartki z zadaniem. Tylko te ekrany mają kartki do druku. */

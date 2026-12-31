@@ -1,4 +1,4 @@
-/** Zmiany ściany i płyty jako czyste funkcje. Każda oddaje dokument, który dalej ma sens: podpora nie wystaje poza krawędź, a otwór zostaje w betonie. */
+import { jestTekstem } from './json.ts';
 import {
   bladKsztaltu, krawedzieKsztaltu, NAJKROTSZA_KRAWEDZ, naKrawedzi, podwojnePole, wBetonie, wewnatrz, type Kratownica, type Krawedz, type Naroze, type ObciazeniePlyty, type ObciazenieTarczy, type Otwor, type Plyta, type PodporaPlyty, type PodporaTarczy,
   type Powierzchnia, type Punkt, type Tarcza,
@@ -9,7 +9,6 @@ export type Podpora = PodporaTarczy | PodporaPlyty;
 
 export type Obciazenie = ObciazenieTarczy | ObciazeniePlyty;
 
-/** Wymiary co centymetr: gładko pod palcem, a na rysunku bez ogonków. */
 export const doCm = (v: number): number => Math.round(v * 100) / 100 + 0;
 
 export const odleglosc = (a: Punkt, b: Punkt): number => Math.hypot(b.x - a.x, b.y - a.y);
@@ -20,21 +19,18 @@ export const obszar = (n: readonly Punkt[]): Obszar => ({ x0: Math.min(...n.map(
 
 export const obszarOtworu = (o: Otwor): Obszar => (o.ksztalt === 'kolo' ? { x0: o.x - o.r, x1: o.x + o.r, y0: o.y - o.r, y1: o.y + o.r } : obszar(o.naroza));
 
-/** Większy wymiar, m. */
 export const wymiar = ({ obrys }: Pick<Powierzchnia, 'obrys'>): number => {
   const o = obszar(obrys);
 
   return Math.max(o.x1 - o.x0, o.y1 - o.y0);
 };
 
-/** Pierwsza wolna nazwa: O1, O2 i tak dalej. */
 export function nowyId(p: Powierzchnia, poczatek: string): string {
   const zajete = new Set([...p.obrys, ...p.otwory, ...p.podpory, ...p.obciazenia, ...p.przypadki].map((v) => v.id));
 
   for (let i = 1; ; i++) if (!zajete.has(`${poczatek}${i}`)) return `${poczatek}${i}`;
 }
 
-/** Nazwy naroży obrysu to kolejne litery, ale tylko te, których nie ma jeszcze nic innego w dokumencie. */
 function wolneLitery(p: Powierzchnia, ile: number): string[] {
   const zajete = new Set([...p.obrys, ...p.otwory, ...p.podpory, ...p.obciazenia, ...p.przypadki, ...(p.kombinacje ?? [])].map((v) => v.id));
   const wynik: string[] = [];
@@ -48,9 +44,6 @@ function wolneLitery(p: Powierzchnia, ile: number): string[] {
   return wynik;
 }
 
-// ---------------------------------------------------------------- krawędzie
-
-/** Po zmianie kształtu to, co stoi na krawędzi, mieści się na niej, a bez krawędzi znika razem z nią. */
 export function uporzadkuj<P extends Powierzchnia>(p: P): P {
   const dlugosci = new Map(krawedzieKsztaltu(p).map((k) => [k.id, k.dlugosc]));
 
@@ -79,7 +72,6 @@ export function uporzadkuj<P extends Powierzchnia>(p: P): P {
   return { ...p, podpory, obciazenia } as P;
 }
 
-/** Najbliższa krawędź i miejsce na niej, m od jej początku. Koła nie bierze, bo na nim nic nie stoi. */
 export function najblizszaKrawedz(p: Pick<Powierzchnia, 'obrys' | 'otwory'>, q: Punkt, tylko: (k: Krawedz) => boolean = () => true, dalej: (k: Krawedz) => number = () => 0): { k: Krawedz; s: number; d: number } | null {
   let naj: { k: Krawedz; s: number; d: number } | null = null;
 
@@ -94,14 +86,12 @@ export function najblizszaKrawedz(p: Pick<Powierzchnia, 'obrys' | 'otwory'>, q: 
   return naj;
 }
 
-/** Przy rogu ściany słup woli stanąć pod spodem, a obciążenie na wierzchu, nawet gdy ręka trafiła bliżej boku. */
-const W_ROGU = 0.3;
+const PRZY_ROGU_M = 0.3;
 
-const woli = (p: Powierzchnia, strona: 1 | -1) => (k: Krawedz): number => (p.praca === 'tarcza' && strona * naZewnatrz(p, k).y < 0.5 ? W_ROGU : 0);
+const woli = (p: Powierzchnia, strona: 1 | -1) => (k: Krawedz): number => (p.praca === 'tarcza' && strona * naZewnatrz(p, k).y < 0.5 ? PRZY_ROGU_M : 0);
 
 export const krawedz = (p: Powierzchnia, id: string): Krawedz | undefined => krawedzieKsztaltu(p).find((k) => k.id === id);
 
-/** Kierunek od betonu na zewnątrz, także w głąb otworu. */
 export function naZewnatrz(p: Pick<Powierzchnia, 'obrys' | 'otwory'>, k: Krawedz): Punkt {
   const petla = p.obrys.some((v) => v.id === k.id) ? p.obrys : (p.otwory.find((o) => o.ksztalt === 'wielokat' && o.naroza.some((v) => v.id === k.id)) as Extract<Otwor, { ksztalt: 'wielokat' }>).naroza;
   const z = Math.sign(podwojnePole(petla)) * (petla === p.obrys ? 1 : -1);
@@ -109,9 +99,6 @@ export function naZewnatrz(p: Pick<Powierzchnia, 'obrys' | 'otwory'>, k: Krawedz
   return { x: (z * (k.b.y - k.a.y)) / k.dlugosc, y: (-z * (k.b.x - k.a.x)) / k.dlugosc };
 }
 
-// ---------------------------------------------------------------- kształt
-
-/** Boki pionowe i poziome takie zostają, więc prostokąt ciągnięty za róg jest nadal prostokątem. */
 function przesunRog(n: readonly Naroze[], id: string, dokad: Punkt): Naroze[] {
   const i = n.findIndex((v) => v.id === id);
   const [a, stary, b] = [n.at(i - 1)!, n[i]!, n[(i + 1) % n.length]!];
@@ -120,7 +107,6 @@ function przesunRog(n: readonly Naroze[], id: string, dokad: Punkt): Naroze[] {
   return n.map((v) => (v === stary ? { ...v, x: dokad.x, y: dokad.y } : v === a || v === b ? razem(v) : v));
 }
 
-/** Kształt nie da się wyciąć, więc zostaje poprzedni. Przy ciągnięciu znaczy to: ręka idzie dalej, a otwór opiera się o krawędź. */
 const jesliDobry = <P extends Powierzchnia>(stary: P, nowy: P): P => (bladKsztaltu(nowy) ? stary : uporzadkuj(nowy));
 
 export function przesunNaroze<P extends Powierzchnia>(p: P, id: string, dokad: Punkt): P {
@@ -133,19 +119,16 @@ const przesuniety = (o: Otwor, dx: number, dy: number): Otwor => (o.ksztalt === 
 
 const zOtworem = <P extends Powierzchnia>(p: P, o: Otwor): P => ({ ...p, otwory: p.otwory.map((v) => (v.id === o.id ? o : v)) });
 
-/** Między oknem a krawędzią musi zostać tyle betonu, m. Tyle zajmują dwa pręty z otuliną. */
-export const NAJWEZEJ = 0.1;
+export const NAJWEZSZY_PAS_BETONU_M = 0.1;
 
 const zaBlisko = (p: Powierzchnia, o: Otwor): boolean => {
-  // Otwór powiększony o najwęższy pas mieści się w kształcie wtedy, gdy ten pas naprawdę zostaje.
   const { x0, x1, y0, y1 } = obszarOtworu(o);
-  const m = NAJWEZEJ - NAJKROTSZA_KRAWEDZ;
+  const m = NAJWEZSZY_PAS_BETONU_M - NAJKROTSZA_KRAWEDZ;
   const wiekszy: Otwor = o.ksztalt === 'kolo' ? { ...o, r: o.r + m } : { ...o, naroza: o.naroza.map((v) => ({ ...v, x: v.x + (v.x > (x0 + x1) / 2 ? m : -m), y: v.y + (v.y > (y0 + y1) / 2 ? m : -m) })) };
 
   return bladKsztaltu(zOtworem(p, wiekszy)) !== null;
 };
 
-/** Otwór idzie za ręką, a gdy trafia na krawędź albo na inny otwór, ślizga się po niej. @param stary otwór w miejscu, w którym go złapano */
 export function przesunOtwor<P extends Powierzchnia>(p: P, stary: Otwor, dx: number, dy: number): P {
   const teraz = p.otwory.find((o) => o.id === stary.id);
 
@@ -157,7 +140,6 @@ export function przesunOtwor<P extends Powierzchnia>(p: P, stary: Otwor, dx: num
   const [mx, my] = [b.x0 - a.x0, b.y0 - a.y0];
   let wynik = teraz;
 
-  // Każda oś osobno i połowieniem, więc otwór dochodzi do samej krawędzi, a nie staje przed nią.
   for (const [ox, oy] of [[mx, 0], [0, my]] as const) {
     let [dobre, zle] = [0, 1];
 
@@ -180,7 +162,8 @@ export const zmienPromien = <P extends Powierzchnia>(p: P, id: string, r: number
   return o?.ksztalt === 'kolo' ? jesliDobry(p, zOtworem(p, { ...o, r: Math.max(doCm(r), 0.05) })) : p;
 };
 
-/** Boki prostokątnego otworu i jego odległości od lewej i od dołu całości. */
+const rozciagniete = (v: number, od: number, dokad: number, nowy: number, dl: number): number => doCm(nowy + ((v - od) / Math.max(dokad - od, 1e-9)) * dl);
+
 export function ustawOtwor<P extends Powierzchnia>(p: P, id: string, z: Partial<{ x: number; y: number; b: number; h: number }>): P {
   const o = p.otwory.find((v) => v.id === id);
 
@@ -189,19 +172,16 @@ export function ustawOtwor<P extends Powierzchnia>(p: P, id: string, z: Partial<
   const [x0, y0, b, h] = [z.x === undefined ? t.x0 : c.x0 + z.x, z.y === undefined ? t.y0 : c.y0 + z.y, z.b ?? t.x1 - t.x0, z.h ?? t.y1 - t.y0];
 
   if (o.ksztalt === 'kolo') return jesliDobry(p, zOtworem(p, { ...o, x: x0 + o.r, y: y0 + o.r }));
-  const w = (v: number, od: number, dokad: number, nowy: number, dl: number) => doCm(nowy + ((v - od) / Math.max(dokad - od, 1e-9)) * dl);
 
-  return jesliDobry(p, zOtworem(p, { ...o, naroza: o.naroza.map((v) => ({ ...v, x: w(v.x, t.x0, t.x1, x0, b), y: w(v.y, t.y0, t.y1, y0, h) })) }));
+  return jesliDobry(p, zOtworem(p, { ...o, naroza: o.naroza.map((v) => ({ ...v, x: rozciagniete(v.x, t.x0, t.x1, x0, b), y: rozciagniete(v.y, t.y0, t.y1, y0, h) })) }));
 }
 
-/** Zmiana wymiaru rozsuwa wszystko, co leży dalej, tak jak w konstrukcji z prętów. */
 export function rozsun<P extends Powierzchnia>(p: P, os: 'x' | 'y', odcinek: number, dlugosc: number): P {
   const l = linie(p, os);
   const [a, b] = [l[odcinek]!, l[odcinek + 1]!];
   const o = dlugosc - (b - a);
   const dalej = <T extends Punkt>(v: T): T => (v[os] > a + 1e-6 ? { ...v, [os]: doCm(v[os] + o) } : v);
   const nowy = { ...p, obrys: p.obrys.map(dalej) } as P;
-  // Okna za rozsuwanym miejscem jadą razem z resztą ściany, a w środku odcinka zostają tam, gdzie są.
   nowy.otwory = p.otwory.map((v) => {
     const q = obszarOtworu(v);
 
@@ -213,18 +193,15 @@ export function rozsun<P extends Powierzchnia>(p: P, os: 'x' | 'y', odcinek: num
   return jesliDobry(p, nowy);
 }
 
-/** Linie, od których mierzy się wymiary: różne położenia naroży obrysu. */
-export const linie = ({ obrys }: Pick<Powierzchnia, 'obrys'>, os: 'x' | 'y'): number[] => [...new Set(obrys.map((v) => Math.round(v[os] * 1000) / 1000))].sort((a, b) => a - b);
+export const linie = ({ obrys }: Pick<Powierzchnia, 'obrys'>, os: 'x' | 'y'): number[] => [...new Set(obrys.map((v) => Math.round(v[os] * 1000) / 1000))].toSorted((a, b) => a - b);
 
-/** Dwa rogi to prostokąt, a więcej punktów to obrys narożnik po narożniku. Zawsze w tę samą stronę. */
 export function rogi(punkty: readonly Punkt[]): Punkt[] {
   const [a, b] = punkty as [Punkt, Punkt];
   const n = punkty.length === 2 ? [{ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y) }, { x: Math.max(a.x, b.x), y: Math.min(a.y, b.y) }, { x: Math.max(a.x, b.x), y: Math.max(a.y, b.y) }, { x: Math.min(a.x, b.x), y: Math.max(a.y, b.y) }] : [...punkty];
 
-  return podwojnePole(n) < 0 ? n.reverse() : n;
+  return podwojnePole(n) < 0 ? n.toReversed() : n;
 }
 
-/** Obrys na pustej kartce, a w środku istniejącego otwór. `null` = takiego kształtu nie da się wyciąć. */
 export function dodajObrys(p: Powierzchnia, punkty: readonly Punkt[]): { p: Powierzchnia; otwor: string | null } | null {
   const n = rogi(punkty);
 
@@ -242,10 +219,11 @@ export function dodajObrys(p: Powierzchnia, punkty: readonly Punkt[]): { p: Powi
   return bladKsztaltu(nowy) ? null : { p: nowy, otwor: id };
 }
 
-/**
- * Drzwi, czyli prostokąt, który przecina jedną krawędź obrysu. Otwór nie może jej dotykać, więc staje się wcięciem w obrysie,
- * a to, co stało dalej na tej krawędzi, przechodzi na jej drugi kawałek. `null` = to nie są drzwi.
- */
+interface OdcinekKrawedzi {
+  readonly od?: number | undefined;
+  readonly do?: number | undefined;
+}
+
 export function wytnijDrzwi<P extends Powierzchnia>(p: P, [a, b]: readonly [Punkt, Punkt]): P | null {
   const r = obszar([a, b]);
 
@@ -256,9 +234,8 @@ export function wytnijDrzwi<P extends Powierzchnia>(p: P, [a, b]: readonly [Punk
     if (!os) continue;
     const [r0, r1, w0, w1, linia] = os === 'x' ? [r.x0, r.x1, r.y0, r.y1, od.y] : [r.y0, r.y1, r.x0, r.x1, od.x];
 
-    if (r0 <= Math.min(od[os], dokad[os]) + NAJWEZEJ || r1 >= Math.max(od[os], dokad[os]) - NAJWEZEJ || w0 >= linia || w1 <= linia) continue;
+    if (r0 <= Math.min(od[os], dokad[os]) + NAJWEZSZY_PAS_BETONU_M || r1 >= Math.max(od[os], dokad[os]) - NAJWEZSZY_PAS_BETONU_M || w0 >= linia || w1 <= linia) continue;
     const punkt = (v: number, w: number): Punkt => (os === 'x' ? { x: v, y: w } : { x: w, y: v });
-    // W głąb betonu jest ten z dwóch brzegów prostokąta, który leży w środku obrysu.
     const wGlab = [w0, w1].find((w) => wewnatrz(p.obrys, punkt((r0 + r1) / 2, w)));
 
     if (wGlab === undefined) continue;
@@ -269,7 +246,7 @@ export function wytnijDrzwi<P extends Powierzchnia>(p: P, [a, b]: readonly [Punk
     const [s1, s2] = [Math.abs(nowe[0]!.x - od.x) + Math.abs(nowe[0]!.y - od.y), Math.abs(nowe[3]!.x - od.x) + Math.abs(nowe[3]!.y - od.y)];
     const l = odleglosc(od, dokad);
 
-    const przenies = <T extends object>(v: T): T[] => {
+    const przenies = <T extends Podpora | Obciazenie>(v: T): T[] => {
       if (!('krawedz' in v) || v.krawedz !== od.id) return [v];
 
       if ('s' in v) {
@@ -278,12 +255,10 @@ export function wytnijDrzwi<P extends Powierzchnia>(p: P, [a, b]: readonly [Punk
         return [s > (s1 + s2) / 2 ? { ...v, krawedz: nowe[3]!.id, s: Math.max(s - s2, 0) } : { ...v, s: Math.min(s, s1) }];
       }
 
-      const q = v as unknown as { id: string; od?: number; do?: number };
-      const [x, y] = [q.od ?? 0, q.do ?? l];
-      // Obciążenie i podpora na całej krawędzi zostają po obu stronach drzwi.
+      const { od: x = 0, do: y = l }: OdcinekKrawedzi = v;
       const czesci = [...(x < s1 - 0.05 ? [{ ...v, od: x, do: Math.min(y, s1) }] : []), ...(y > s2 + 0.05 ? [{ ...v, krawedz: nowe[3]!.id, od: Math.max(x - s2, 0), do: y - s2 }] : [])];
 
-      return czesci.map((c, j) => (j === 0 ? c : { ...c, id: `${q.id}${nowe[3]!.id}` }));
+      return czesci.map((c, j) => (j === 0 ? c : { ...c, id: `${v.id}${nowe[3]!.id}` }));
     };
 
     const nowy = { ...p, obrys: [...p.obrys.slice(0, i + 1), ...nowe, ...p.obrys.slice(i + 1)], podpory: (p.podpory as Podpora[]).flatMap(przenies), obciazenia: (p.obciazenia as Obciazenie[]).flatMap(przenies) } as P;
@@ -296,8 +271,6 @@ export function wytnijDrzwi<P extends Powierzchnia>(p: P, [a, b]: readonly [Punk
 
 export const wSrodku = (p: Pick<Powierzchnia, 'obrys'>, q: Punkt): boolean => p.obrys.length > 0 && wewnatrz(p.obrys, q);
 
-// ---------------------------------------------------------------- podpory
-
 export type RodzajPodparcia = 'nieprzesuwna' | 'przesuwna' | 'krawedz' | 'podparta' | 'utwierdzona' | 'slup';
 
 export function rodzajPodpory(p: Powierzchnia, v: Podpora): RodzajPodparcia {
@@ -308,7 +281,6 @@ export function rodzajPodpory(p: Powierzchnia, v: Podpora): RodzajPodparcia {
 
 export const SZEROKOSC_SLUPA = 400;
 
-/** Podpora w miejscu wskazanym na krawędzi, a w płycie także słup w środku. */
 export function dodajPodpore(p: Powierzchnia, q: Punkt, rodzaj: RodzajPodparcia): { p: Powierzchnia; id: string } | null {
   const id = nowyId(p, 'P');
 
@@ -329,20 +301,19 @@ export function dodajPodpore(p: Powierzchnia, q: Punkt, rodzaj: RodzajPodparcia)
   const nowa: PodporaTarczy = rodzaj === 'krawedz' ? { id, rodzaj: 'krawedz', krawedz: naj.k.id, x, y: 'zablokowany' }
     : { id, rodzaj: 'slup', krawedz: naj.k.id, s: wPodkladce(naj.s, naj.k.dlugosc, SZEROKOSC_SLUPA), szerokosc: SZEROKOSC_SLUPA, x, y: 'zablokowany' };
 
-  // Podpora na całej krawędzi zastępuje to, co na niej stało.
   const reszta = rodzaj === 'krawedz' ? p.podpory.filter((v) => v.krawedz !== naj.k.id) : p.podpory.filter((v) => !(v.rodzaj === 'krawedz' && v.krawedz === naj.k.id));
 
   return { p: { ...p, podpory: [...reszta, nowa] }, id };
 }
 
-/** Słup i siła nie wystają poza krawędź. */
 export const wPodkladce = (s: number, dlugosc: number, szerokosc: number): number => {
   const pol = Math.min(szerokosc / 2000, dlugosc / 2);
 
   return doCm(Math.min(Math.max(s, pol), dlugosc - pol));
 };
 
-/** Dwa słupy pod ścianą albo podparcie płyty na całym obwodzie: od tego zaczyna większość zadań. */
+const slupPodSciana = (id: string, k: Krawedz, s: number, x: 'wolny' | 'zablokowany'): PodporaTarczy => ({ id, rodzaj: 'slup', krawedz: k.id, s: wPodkladce(s, k.dlugosc, SZEROKOSC_SLUPA), szerokosc: SZEROKOSC_SLUPA, x, y: 'zablokowany' });
+
 export function podeprzyjZwykle(p: Powierzchnia): Powierzchnia {
   if (p.praca === 'plyta') return { ...p, podpory: p.obrys.map((v, i) => ({ id: `P${i + 1}`, rodzaj: 'krawedz', krawedz: v.id, ugiecie: 'zablokowany', obrot: 'wolny' })) };
   const { y0 } = obszar(p.obrys);
@@ -350,9 +321,8 @@ export function podeprzyjZwykle(p: Powierzchnia): Powierzchnia {
 
   if (dol.length === 0) return p;
   const [pierwsza, ostatnia] = [dol.reduce((a, b) => (b.a.x < a.a.x ? b : a)), dol.reduce((a, b) => (b.b.x > a.b.x ? b : a))];
-  const slup = (id: string, k: Krawedz, s: number, x: 'wolny' | 'zablokowany'): PodporaTarczy => ({ id, rodzaj: 'slup', krawedz: k.id, s: wPodkladce(s, k.dlugosc, SZEROKOSC_SLUPA), szerokosc: SZEROKOSC_SLUPA, x, y: 'zablokowany' });
 
-  return { ...p, podpory: [slup('P1', pierwsza, 0, 'zablokowany'), slup('P2', ostatnia, ostatnia.dlugosc, 'wolny')] };
+  return { ...p, podpory: [slupPodSciana('P1', pierwsza, 0, 'zablokowany'), slupPodSciana('P2', ostatnia, ostatnia.dlugosc, 'wolny')] };
 }
 
 export function zmienRodzajPodpory(p: Powierzchnia, id: string, rodzaj: RodzajPodparcia): Powierzchnia {
@@ -371,7 +341,6 @@ export function zmienRodzajPodpory(p: Powierzchnia, id: string, rodzaj: RodzajPo
   };
 }
 
-/** Naroża swobodnie podpartej płyty chcą się unieść. Albo coś je przytrzymuje, albo płyta tylko leży. */
 export const lezy = (p: Plyta): boolean => p.podpory.some((v) => v.rodzaj !== 'slup' && v.tylkoDociska);
 
 export const ustawLezenie = (p: Plyta, tak: boolean): Plyta => ({ ...p, podpory: p.podpory.map((v): PodporaPlyty => {
@@ -381,12 +350,11 @@ export const ustawLezenie = (p: Plyta, tak: boolean): Plyta => ({ ...p, podpory:
   return tak ? { ...bez, tylkoDociska: true } : bez;
 }) });
 
-/** Podpora, siła i obciążenie idą za ręką po krawędzi, a gdy ręka zbliży się do innej, przeskakują na nią. */
 export function przesunPoKrawedzi<P extends Powierzchnia>(p: P, id: string, q: Punkt): P {
   const przesun = <T extends { id: string }>(v: T): T => {
     if (v.id !== id) return v;
 
-    if (!('krawedz' in v) || !('s' in v)) return 'x' in v && typeof v.x === 'number' && wSrodku(p, q) ? { ...v, x: doCm(q.x), y: doCm(q.y) } : v;
+    if (!('krawedz' in v) || !('s' in v)) return 'x' in v && Number.isFinite(v.x) && wSrodku(p, q) ? { ...v, x: doCm(q.x), y: doCm(q.y) } : v;
     const swoja = najblizszaKrawedz(p, q, (k) => k.id === v.krawedz);
     const inna = najblizszaKrawedz(p, q);
     const naj = inna && swoja && inna.d < swoja.d - 0.25 ? inna : swoja;
@@ -397,13 +365,12 @@ export function przesunPoKrawedzi<P extends Powierzchnia>(p: P, id: string, q: P
   return { ...p, podpory: (p.podpory as Podpora[]).map(przesun), obciazenia: (p.obciazenia as Obciazenie[]).map(przesun) } as P;
 }
 
-// ---------------------------------------------------------------- obciążenia
+interface PowierzchniaZId<P> {
+  readonly p: P;
+  readonly id: string;
+}
 
-/**
- * Przypadek z takim pochodzeniem. Obciążenia stałe działają razem. Każde zmienne ma własny przypadek, bo może działać samo,
- * a tam, gdzie pomaga, norma każe je pominąć. @param swoje obciążenie, które ma do niego trafić, gdy już jest w dokumencie
- */
-function zPrzypadkiem<P extends Powierzchnia>(p: P, dzialanie: IdOddzialywania, swoje?: string): { p: P; id: string } {
+function zPrzypadkiem<P extends Powierzchnia>(p: P, dzialanie: IdOddzialywania, swoje?: string): PowierzchniaZId<P> {
   const wspolny = TABELA_ODDZIALYWAN[dzialanie].grupa === 'stale';
   const jest = p.przypadki.find((v) => v.dzialanie === dzialanie && !v.ciezarWlasny && (wspolny || !p.obciazenia.some((o) => o.przypadek === v.id && o.id !== swoje)));
 
@@ -421,7 +388,6 @@ export function ustawPochodzenie(p0: Powierzchnia, id: string, dzialanie: IdOddz
   return bezPustychPrzypadkow(zmienObciazenie(p, id, (o) => ({ ...o, przypadek })));
 }
 
-/** Zostaje zawsze jeden, bo schemat wymaga, żeby następne obciążenie miało do czego należeć. */
 const bezPustychPrzypadkow = (p: Powierzchnia): Powierzchnia => {
   const uzyte = p.przypadki.filter((v) => v.ciezarWlasny || p.obciazenia.some((o) => o.przypadek === v.id));
 
@@ -449,14 +415,12 @@ export function dodajSile(p0: Powierzchnia, q: Punkt, P: number): { p: Powierzch
   const { p, id: przypadek } = zPrzypadkiem(p0, p0.przypadki.find((v) => !v.ciezarWlasny)?.dzialanie ?? 'G');
   const id = nowyId(p, 'F');
 
-  // W płycie siła zaczyna bez śladu, tak jak w zadaniach. Program sam powie, co z tego wynika.
   if (p.praca === 'plyta') return wSrodku(p, q) ? { p: { ...p, obciazenia: [...p.obciazenia, { id, rodzaj: 'sila', przypadek, x: doCm(q.x), y: doCm(q.y), P }] }, id } : null;
   const naj = najblizszaKrawedz(p, q, undefined, woli(p, 1));
 
   return naj && { p: { ...p, obciazenia: [...p.obciazenia, { id, rodzaj: 'sila', przypadek, krawedz: naj.k.id, s: wPodkladce(naj.s, naj.k.dlugosc, SZEROKOSC_SILY), P, szerokosc: SZEROKOSC_SILY }] }, id };
 }
 
-/** Klik kładzie obciążenie na całej krawędzi albo na całej płycie, a pociągnięty prostokąt tylko na jej części. */
 export function dodajRozlozone(p0: Powierzchnia, q: Punkt, wartosc: number, czesc: readonly Punkt[] | null): { p: Powierzchnia; id: string } | null {
   const { p, id: przypadek } = zPrzypadkiem(p0, p0.przypadki.find((v) => !v.ciezarWlasny)?.dzialanie ?? 'G');
 
@@ -482,12 +446,8 @@ export function dodajRozlozone(p0: Powierzchnia, q: Punkt, wartosc: number, czes
   return { p: { ...p, obciazenia: [...p.obciazenia, { id, rodzaj: 'krawedziowe', przypadek, krawedz: naj.k.id, q: wartosc }] }, id };
 }
 
-// ---------------------------------------------------------------- kratownica i usuwanie
+const NACHYLENIE_PRETA_PROSTEGO = 0.06;
 
-/** Pręt o mniejszym nachyleniu niż to uważamy za poziomy albo pionowy. */
-const PRAWIE_PROSTO = 0.06;
-
-/** Węzły połączone z tym prętami w kierunku `os`, jeden za drugim. */
 function wLinii(k: Kratownica, id: string, os: 'x' | 'y'): Set<string> {
   const w = new Map(k.wezly.map((v) => [v.id, v]));
   const wynik = new Set([id]);
@@ -497,27 +457,23 @@ function wLinii(k: Kratownica, id: string, os: 'x' | 'y'): Set<string> {
     const [a, b] = [w.get(r.od)!, w.get(r.do)!];
     const [dx, dy] = [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
 
-    if ((os === 'x' ? dy : dx) < PRAWIE_PROSTO * Math.hypot(dx, dy)) wynik.add(r.od === v ? r.do : r.od);
+    if ((os === 'x' ? dy : dx) < NACHYLENIE_PRETA_PROSTEGO * Math.hypot(dx, dy)) wynik.add(r.od === v ? r.do : r.od);
   }
 
   return wynik;
 }
 
-/**
- * Węzeł kratownicy idzie za ręką. Pręty poziome i pionowe takie zostają, więc cały pas podnosi się razem, a wieszak przesuwa się w całości: tak kładzie się
- * zbrojenie, a kratownica bez przekątnej w środkowym polu nie traci równowagi od pierwszego ruchu. `sam` rusza tylko ten jeden węzeł.
- * Gdy którykolwiek wyszedłby z betonu, wszystko stoi.
- */
+const doMm = (v: number): number => Math.round(v * 1000) / 1000;
+
 export function przesunWezel(p: Pick<Powierzchnia, 'obrys' | 'otwory'>, k: Kratownica, id: string, q: Punkt, sam = false): Kratownica {
   const stary = k.wezly.find((v) => v.id === id);
 
   if (!stary) return k;
   const [dx, dy] = [q.x - stary.x, q.y - stary.y];
   const [wPionie, wPoziomie] = sam ? [new Set([id]), new Set([id])] : [wLinii(k, id, 'y'), wLinii(k, id, 'x')];
-  const mm = (v: number) => Math.round(v * 1000) / 1000;
 
   const wezly = k.wezly.map((v) => {
-    const [x, y] = [wPionie.has(v.id) ? mm(v.x + dx) : v.x, wPoziomie.has(v.id) ? mm(v.y + dy) : v.y];
+    const [x, y] = [wPionie.has(v.id) ? doMm(v.x + dx) : v.x, wPoziomie.has(v.id) ? doMm(v.y + dy) : v.y];
 
     return x === v.x && y === v.y ? v : { ...v, x, y };
   });
@@ -527,12 +483,11 @@ export function przesunWezel(p: Pick<Powierzchnia, 'obrys' | 'otwory'>, k: Krato
 
 const nowyWKratownicy = (lista: readonly { id: string }[], poczatek: string): string => { for (let i = 1; ; i++) if (!lista.some((v) => v.id === `${poczatek}${i}`)) return `${poczatek}${i}`; };
 
-/** Pręt między dwoma miejscami. Tam, gdzie nie ma węzła, powstaje nowy. */
 export function dodajPretKratownicy(k: Kratownica, od: string | Punkt, dokad: string | Punkt): Kratownica {
   let wezly = k.wezly;
 
   const wezel = (q: string | Punkt): string => {
-    if (typeof q === 'string') return q;
+    if (jestTekstem(q)) return q;
     const id = nowyWKratownicy(wezly, 'K');
     wezly = [...wezly, { id, x: doCm(q.x), y: doCm(q.y) }];
 
@@ -546,7 +501,6 @@ export function dodajPretKratownicy(k: Kratownica, od: string | Punkt, dokad: st
   return { wezly, prety: [...k.prety, { id: nowyWKratownicy(k.prety, 'p'), od: a, do: b }] };
 }
 
-/** Węzeł przypięty do podpory albo do obciążenia zostaje, bo siła musi mieć dokąd przejść. */
 export function usunZKratownicy(k: Kratownica, co: 'wezel' | 'pret', id: string): Kratownica {
   const prety = k.prety.filter((r) => (co === 'pret' ? r.id !== id : r.od !== id && r.do !== id));
 
@@ -556,7 +510,6 @@ export function usunZKratownicy(k: Kratownica, co: 'wezel' | 'pret', id: string)
   return { prety, wezly: k.wezly.filter(potrzebny) };
 }
 
-/** Podpora i obciążenie znikają także z węzłów kratownicy, które je przejmowały. */
 export function usun(p: Powierzchnia, id: string): Powierzchnia {
   const nowy = bezPustychPrzypadkow({ ...p, otwory: p.otwory.filter((o) => o.id !== id), podpory: (p.podpory as Podpora[]).filter((v) => v.id !== id), obciazenia: (p.obciazenia as Obciazenie[]).filter((v) => v.id !== id) } as Powierzchnia);
   const k = nowy.praca === 'tarcza' ? nowy.kratownica : undefined;

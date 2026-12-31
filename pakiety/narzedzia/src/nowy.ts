@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { Tresc } from '@strzemie/dokumenty';
 import { zmienDlugosc } from '@strzemie/edycja/belka';
 import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
@@ -18,11 +19,11 @@ interface Zaczatek {
 }
 
 const liczbaZ = (w: Wymiary, klucz: string, domyslnie: number, od: number, dokad: number): number => {
-  const v = w[klucz] ?? domyslnie;
+  const v = z.number().min(od).max(dokad).safeParse(w[klucz] ?? domyslnie);
 
-  if (typeof v !== 'number' || v < od || v > dokad) throw new BladNarzedzia(`„${klucz}” to liczba od ${od} do ${dokad}.`);
+  if (!v.success) throw new BladNarzedzia(`„${klucz}” to liczba od ${od} do ${dokad}.`);
 
-  return v;
+  return v.data;
 };
 
 const zPrzesuwania = (id: IdZaczatku): Zaczatek => ({
@@ -42,9 +43,9 @@ function strop(w: Wymiary): Tresc {
 
   if (brzeg !== 'sciany' && brzeg !== 'slupy') throw new BladNarzedzia('„brzeg” to sciany albo slupy.');
   const [wzdluz, wPoprzek] = dwaWarianty({ dlugosc: Math.max(a, b), szerokosc: Math.min(a, b), brzeg });
-  const z = zalozeniaDomyslne();
+  const zalozenia = zalozeniaDomyslne();
 
-  return teczkaZRzutu(w.podciagi === 'szerokosc' ? wPoprzek : wzdluz, { ...z, g: liczbaZ(w, 'obciazenieStale', z.g, 0, 50), q: liczbaZ(w, 'obciazenieZmienne', z.q, 0, 50), oporGruntu: liczbaZ(w, 'oporGruntu', z.oporGruntu, 20, 2000), wysokoscSlupa: liczbaZ(w, 'wysokoscSlupa', z.wysokoscSlupa, 2, 12) });
+  return teczkaZRzutu(w.podciagi === 'szerokosc' ? wPoprzek : wzdluz, { ...zalozenia, g: liczbaZ(w, 'obciazenieStale', zalozenia.g, 0, 50), q: liczbaZ(w, 'obciazenieZmienne', zalozenia.q, 0, 50), oporGruntu: liczbaZ(w, 'oporGruntu', zalozenia.oporGruntu, 20, 2000), wysokoscSlupa: liczbaZ(w, 'wysokoscSlupa', zalozenia.wysokoscSlupa, 2, 12) });
 }
 
 export const ZACZATKI_NOWEGO = {

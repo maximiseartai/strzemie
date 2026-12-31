@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { analizuj, projektStartowy, zapasBelki, type Projekt } from '@strzemie/silnik';
+import type { Json } from '@strzemie/edycja/json';
 import { koduj } from '@strzemie/edycja/kod';
+import { z } from 'zod';
 import { nowyDokument, type RodzajNowego } from '../src/nowy.ts';
 import { OPISY, type RodzajOpisu } from '../src/rodzaje/schematy.ts';
 import { oknoWPamieci } from '../src/index.ts';
-import { bezSladu, rozmowa, type Wynik } from './pomoc.ts';
+import { bezSladu, rozmowa } from './pomoc.ts';
 
 const NOWY: Record<RodzajOpisu, RodzajNowego> = { belka: 'belka', konstrukcja: 'rama_pietrowa', słup: 'slup', stopa: 'stopa', strop: 'strop', ściana: 'sciana', płyta: 'plyta' };
 
@@ -12,7 +14,7 @@ describe.each(Object.entries(OPISY) as [RodzajOpisu, (typeof OPISY)[RodzajOpisu]
   it.each(przyklady.map((p) => [JSON.stringify(p), p] as const))('%s to dokładnie jeden krok cofania', async (_, przyklad) => {
     const k = rozmowa(nowyDokument(NOWY[rodzaj], {}, undefined));
     const przed = bezSladu(k.okno.tresc());
-    const { element: _e, ...bez } = przyklad as Record<string, unknown>;
+    const { element: _e, ...bez } = przyklad;
     const dzialanie = rodzaj === 'konstrukcja' ? JSON.parse(JSON.stringify(przyklad).replaceAll('BC', 'DE')) : przyklad;
     const w = await k.zmien(dzialanie);
     expect(w.zmieniono, JSON.stringify(bez)).toBe(true);
@@ -39,7 +41,7 @@ describe('lista działań', () => {
     if (!wprost.ok) throw new Error('nie policzono');
     const { warunki } = await k.wolaj('policz', { pytanie: { o: 'warunki' } });
 
-    for (const s of wprost.analiza.sprawdzenia.filter((q) => q.grupa === 'nosnosc' && q.wytezenie > 0.3)) expect(warunki.find((q: { zrodlo: string }) => q.zrodlo === s.id)?.wytezenie, s.id).toBeCloseTo(s.wytezenie, 3);
+    for (const s of wprost.analiza.sprawdzenia.filter((q) => q.grupa === 'nosnosc' && q.wytezenie > 0.3)) expect(warunki?.find((q) => q.zrodlo === s.id)?.wytezenie, s.id).toBeCloseTo(s.wytezenie, 3);
   });
   it('jedno złe działanie zatrzymuje całą listę i nazywa to, co jest dozwolone', async () => {
     const k = rozmowa();
@@ -65,7 +67,7 @@ describe('lista działań', () => {
     const k = rozmowa();
     expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [dzialanie] })).toMatch(wzor);
     expect(k.okno.krokow()).toBe(0);
-    expect(({} as Record<string, unknown>).zle).toBeUndefined();
+    expect(Object.hasOwn(Object.prototype, 'zle')).toBe(false);
   });
   it('nieaktualna wersja niczego nie zmienia i podaje nową', async () => {
     const k = rozmowa();
@@ -85,7 +87,7 @@ describe('lista działań', () => {
 it('zapas w werdykcie to ta sama liczba, którą silnik daje ekranowi, a przy przekroczeniu nie ma go wcale', async () => {
   const w = analizuj(projektStartowy());
   const { werdykt } = await rozmowa(projektStartowy()).wolaj('stan');
-  expect(werdykt.zapas.wartosc).toBeCloseTo(100 * (zapasBelki(w as Extract<typeof w, { ok: true }>).mnoznik - 1), 1);
+  expect(werdykt.zapas?.wartosc).toBeCloseTo(100 * (zapasBelki(w as Extract<typeof w, { ok: true }>).mnoznik - 1), 1);
   const slaba = await rozmowa(projektStartowy()).zmien({ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 300 });
   expect(slaba.po).toMatchObject({ spelnione: false });
   expect(slaba.po).not.toHaveProperty('zapas');
@@ -94,7 +96,7 @@ it('zapas w werdykcie to ta sama liczba, którą silnik daje ekranowi, a przy pr
 describe('dobór i zadanie', () => {
   it('dobory dwóch słupów ramy wchodzą jedną listą, razem z inną zmianą', async () => {
     const k = rozmowa(nowyDokument('rama', {}, undefined));
-    const [a, b] = await Promise.all(['AC', 'BD'].map(async (element) => (await k.wolaj('dobierz', { czego: 'zbrojenie', element })).propozycje[0].propozycja as string));
+    const [a, b] = await Promise.all(['AC', 'BD'].map(async (element) => (await k.wolaj('dobierz', { czego: 'zbrojenie', element })).propozycje[0]!.propozycja));
     const w = await k.zmien({ co: 'ustaw', element: 'CD', gdzie: 'zbrojenie.otulina', wartosc: 30 }, { co: 'przyjmij', propozycja: a }, { co: 'przyjmij', propozycja: b });
     expect(w.po).toMatchObject({ spelnione: true, doWyjasnienia: expect.not.arrayContaining([expect.stringMatching(/wybranego zbrojenia/)]) });
     expect(k.okno.krokow()).toBe(1);
@@ -107,7 +109,7 @@ describe('dobór i zadanie', () => {
     expect((await k.wolaj('stan', { element: 'stopa-B' })).dane.L).toBe(4);
     expect((await k.wolaj('stan', { element: 'stopa-A' })).dane.L).toBe(bokA);
     expect((await k.wolaj('stan')).rodzaj).toBe('konstrukcja');
-    const obie = await Promise.all(['stopa-A', 'stopa-B'].map(async (element) => ({ co: 'przyjmij', propozycja: (await k.wolaj('dobierz', { czego: 'wymiary', element })).propozycje[0].propozycja as string })));
+    const obie = await Promise.all(['stopa-A', 'stopa-B'].map(async (element) => ({ co: 'przyjmij', propozycja: (await k.wolaj('dobierz', { czego: 'wymiary', element })).propozycje[0]!.propozycja })));
     await k.zmien(...obie);
 
     for (const element of ['stopa-A', 'stopa-B']) expect((await k.wolaj('stan', { element })).werdykt.spelnione, element).toBe(true);
@@ -118,13 +120,13 @@ describe('dobór i zadanie', () => {
   it('dobór całego dokumentu po innej zmianie jest odrzucony', async () => {
     const k = rozmowa(nowyDokument('strop', {}, undefined));
     const { propozycje: [p] } = await k.wolaj('dobierz', { czego: 'zbrojenie' });
-    expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'ustaw', gdzie: 'nazwa', wartosc: 'Inny' }, { co: 'przyjmij', propozycja: p.propozycja }] })).toMatch(/pierwszym działaniem/);
+    expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'ustaw', gdzie: 'nazwa', wartosc: 'Inny' }, { co: 'przyjmij', propozycja: p!.propozycja }] })).toMatch(/pierwszym działaniem/);
   });
   it('klucz zadania daje różne dane i wyniki dla całej grupy w jednym wywołaniu', async () => {
     const k = rozmowa(projektStartowy(), { ...oknoWPamieci(projektStartowy(), 'okno', false), wykonaj: async (p, kto) => (p.co === 'uloz' ? { stan: 'zrobiono', wersja: 'okno.1' } : oknoWPamieci(projektStartowy(), 'okno', false).wykonaj(p, kto)) });
     const { klucz } = await k.wolaj('zadanie', { wersja: 'okno.1', zakresy: [{ pole: 'przeslo:0', od: 5, do: 8, co: 0.1 }], pytania: ['M_Ed', 'A_s1'], klucz: 30 });
-    expect(new Set(klucz.dane['Rozpiętość AB, m']).size).toBe(30);
-    expect(klucz.wyniki.map((w: Wynik) => [w.co, w.jednostka, w.kolejno.length])).toEqual([['Moment obliczeniowy, rozciągany dół', 'kNm', 30], ['Potrzebne pole prętów, pręty dolne', expect.any(String), 30]]);
+    expect(new Set(z.array(z.number()).parse(klucz?.dane['Rozpiętość AB, m'])).size).toBe(30);
+    expect(klucz?.wyniki.map((w) => [w.co, w.jednostka, w.kolejno.length])).toEqual([['Moment obliczeniowy, rozciągany dół', 'kNm', 30], ['Potrzebne pole prętów, pręty dolne', expect.any(String), 30]]);
     expect(JSON.stringify(klucz).length).toBeLessThan(2000);
   });
 });
@@ -136,8 +138,8 @@ describe('dokument', () => {
     expect(nowy).toMatchObject({ rodzaj: 'strop' });
     expect((await k.wolaj('stan')).dane.rzut).toMatchObject({ dlugosc: 20, szerokosc: 13 });
     const { propozycje, wersja } = await k.wolaj('dobierz', { czego: 'wymiary' });
-    const po = await k.wolaj('zmien', { wersja, dzialania: [{ co: 'przyjmij', propozycja: propozycje[0].propozycja }] });
-    expect(po.po).toEqual(propozycje[0].werdykt);
+    const po = await k.wolaj('zmien', { wersja, dzialania: [{ co: 'przyjmij', propozycja: propozycje[0]!.propozycja }] });
+    expect(po.po).toEqual(propozycje[0]!.werdykt);
     expect(po.po.spelnione).toBe(true);
     expect((await k.zmien({ co: 'cofnij' })).po.spelnione).not.toBe(true);
   });
@@ -146,7 +148,7 @@ describe('dokument', () => {
     const zrob = async (tresc: string) => ({ wersja: await k.wersja(), zrob: { co: 'z_tresci', tresc } });
     expect(await k.blad('dokument', await zrob(`http://x/#zadanie=${await koduj({ a: 1 })}`))).toMatch(/zadania od prowadzącego/);
     const { link } = await k.wolaj('oddaj', { format: 'link' });
-    expect(await k.wolaj('dokument', await zrob(link))).toMatchObject({ rodzaj: 'belka' });
+    expect(await k.wolaj('dokument', await zrob(link!))).toMatchObject({ rodzaj: 'belka' });
     expect(await k.blad('dokument', await zrob('#belka=abc'))).toMatch(/uszkodzony/);
     expect(await k.blad('dokument', await zrob('{"rodzaj":"uklad"}'))).toMatch(/./);
   });
@@ -161,7 +163,7 @@ it('polecenie schowane w nazwie zostaje w danych', async () => {
 });
 
 describe('ślad zmian po polsku, z jednostką', () => {
-  it.each<[RodzajNowego, unknown, string]>([
+  it.each<[RodzajNowego, Json, string]>([
     ['belka', { co: 'ustaw', gdzie: 'przekroj.h', wartosc: 650 }, 'wysokość przekroju 500 → 650 mm'],
     ['belka', { co: 'ustaw', gdzie: 'zbrojenie.prety.dol-1.srednica', wartosc: 25 }, 'pręt dol-1, średnica 20 → 25 mm'],
     ['belka', { co: 'ustaw', gdzie: 'dlugosc', wartosc: 7.2 }, 'długość 6 → 7,2 m'],

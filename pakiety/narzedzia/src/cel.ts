@@ -1,3 +1,4 @@
+import { type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Teczka } from '@strzemie/strop';
 import type { ElementStopa, Uklad } from '@strzemie/uklady';
@@ -52,16 +53,16 @@ export interface Cel {
   co: string;
   tresc: Tresc;
   elementy: readonly string[];
-  dane(): Record<string, unknown>;
+  dane(): PolaJson;
   czesci(): Czesc[];
   rachunek(): Rachunek;
   liczby(): Liczba[];
   belka(): Belka;
-  ustaw(gdzie: string, wartosc: unknown): Tresc;
-  dodaj(rodzaj: string, dane: Record<string, unknown>): { tresc: Tresc; id: string };
+  ustaw(gdzie: string, wartosc: Json): Tresc;
+  dodaj(rodzaj: string, dane: PolaJson): { tresc: Tresc; id: string };
   usun(id: string): Tresc;
   popraw(nr: number): Tresc;
-  pola(): Record<string, unknown>;
+  pola(): PolaJson;
 }
 
 const edytorRygla = (id: string): Edytor<Uklad> => {
@@ -116,7 +117,7 @@ const jestOpisany = (v: string): v is RodzajOpisu => (RODZAJE_OPISU as readonly 
 
 const opisDla = (rodzaj: RodzajDokumentu, co: string): RodzajOpisu => (jestOpisany(co) ? co : co === 'rygiel ramy' || co === 'element stropu' ? 'belka' : rodzaj);
 
-function sprawdzone(o: RodzajOpisu, rodzaj: string, dane: Record<string, unknown>): Record<string, unknown> {
+function sprawdzone(o: RodzajOpisu, rodzaj: string, dane: PolaJson): PolaJson {
   const { dodawane } = OPISY[o];
   const schemat = Object.hasOwn(dodawane, rodzaj) ? dodawane[rodzaj] : undefined;
 
@@ -191,7 +192,7 @@ export function cel(t: Tresc, element?: string): Cel {
   return jestPowierzchnia(t) ? zwiaz(edytorPowierzchni, t, rodzaj, []) : zwiaz(edytorBelki, t, rodzaj, []);
 }
 
-export function poprawnaTresc(t: unknown): Tresc {
+export function poprawnaTresc(t: Json): Tresc {
   let przyjeta: Tresc;
 
   try {

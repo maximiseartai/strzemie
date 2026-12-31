@@ -39,7 +39,12 @@ interface Odpowiedz {
 
 type Policzona = Extract<WynikAnalizy, { ok: true }>;
 
-function policzonaBelka(c: Cel): { projekt: Projekt; wynik: Policzona } {
+interface PoliczonaBelka {
+  readonly projekt: Projekt;
+  readonly wynik: Policzona;
+}
+
+function policzonaBelka(c: Cel): PoliczonaBelka {
   const { projekt, wynik } = c.belka();
 
   if (!wynik.ok) throw new BladNarzedzia(`Tej belki nie da się policzyć: ${wynik.uwagi.map((u) => u.tresc).join(' ')}`);
@@ -53,16 +58,17 @@ const naBelce = ({ belka: { dlugosc } }: Projekt, x: number): number => {
   return x;
 };
 
+const stacjaSkrajnej = (t: Float64Array, znak: 1 | -1): number => t.reduce((n, v, i) => (znak * v > znak * t[n]! ? i : n), 0);
+
 function silyBelki(c: Cel, x: number | undefined): Liczba[] {
   const { projekt, wynik } = policzonaBelka(c);
   const { sgn, stany } = wynik.analiza;
   const os = wynik.model.x;
   const w = (co: string, t: Float64Array, i: number, j: string, zrodlo: string) => liczba(`${co}, x = ${Number(os[i]!.toFixed(3))} m`, t[i]!, j, zrodlo);
-  const naj = (t: Float64Array, znak: 1 | -1) => t.reduce((n, v, i) => (znak * v > znak * t[n]! ? i : n), 0);
   const obwiednia = 'obwiednia obliczeniowa (SGN)';
   const teraz = 'obciążenia bez współczynników';
 
-  if (x === undefined) return [w('M_Ed największe', sgn.Mmax, naj(sgn.Mmax, 1), 'kNm', obwiednia), w('M_Ed najmniejsze', sgn.Mmin, naj(sgn.Mmin, -1), 'kNm', obwiednia), w('V_Ed największe', sgn.Vmax, naj(sgn.Vmax, 1), 'kN', obwiednia), w('V_Ed najmniejsze', sgn.Vmin, naj(sgn.Vmin, -1), 'kN', obwiednia), w('ugięcie, stan quasi-stały', stany.quasiStala.ugiecie, naj(stany.quasiStala.ugiecie, 1), 'mm', 'kombinacja quasi-stała')];
+  if (x === undefined) return [w('M_Ed największe', sgn.Mmax, stacjaSkrajnej(sgn.Mmax, 1), 'kNm', obwiednia), w('M_Ed najmniejsze', sgn.Mmin, stacjaSkrajnej(sgn.Mmin, -1), 'kNm', obwiednia), w('V_Ed największe', sgn.Vmax, stacjaSkrajnej(sgn.Vmax, 1), 'kN', obwiednia), w('V_Ed najmniejsze', sgn.Vmin, stacjaSkrajnej(sgn.Vmin, -1), 'kN', obwiednia), w('ugięcie, stan quasi-stały', stany.quasiStala.ugiecie, stacjaSkrajnej(stany.quasiStala.ugiecie, 1), 'mm', 'kombinacja quasi-stała')];
   const i = stacjaPrzy(os, naBelce(projekt, x));
 
   return [w('M_Ed największe', sgn.Mmax, i, 'kNm', obwiednia), w('M_Ed najmniejsze', sgn.Mmin, i, 'kNm', obwiednia), w('V_Ed największe', sgn.Vmax, i, 'kN', obwiednia), w('V_Ed najmniejsze', sgn.Vmin, i, 'kN', obwiednia), w('M', stany.teraz.sily.M, i, 'kNm', teraz), w('V', stany.teraz.sily.V, i, 'kN', teraz)];

@@ -14,9 +14,9 @@ let proba = 0;
 
 let zegar: ReturnType<typeof setTimeout> | undefined;
 
-let kolejka: Promise<unknown> = Promise.resolve();
+let kolejka: Promise<void> = Promise.resolve();
 
-const wyslij = async <T>(sciezka: string, tresc: unknown): Promise<T | null> => {
+const wyslij = async <T>(sciezka: string, tresc: Odpowiedz | { nazwa: string }): Promise<T | null> => {
   const odp = await fetch(`/api/agent${sciezka}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tresc) }).catch(() => null);
 
   return odp?.ok ? ((await odp.json()) as T) : null;
@@ -49,24 +49,22 @@ export async function polacz(): Promise<void> {
   ustawIdOkna(okno.id);
   const zdarzenia = new EventSource(`/api/agent/okna/${okno.klucz}/zdarzenia`);
   otwarte = { klucz: okno.klucz, zdarzenia };
-  zdarzenia.onopen = () => { proba = 0; };
-
-  zdarzenia.onerror = () => {
+  zdarzenia.addEventListener('open', () => { proba = 0; });
+  zdarzenia.addEventListener('error', () => {
     rozlacz();
     sprobujPozniej();
-  };
-
-  zdarzenia.onmessage = ({ data }: MessageEvent<string>) => {
+  });
+  zdarzenia.addEventListener('message', ({ data }: MessageEvent<string>) => {
     const z = JSON.parse(data) as Zdarzenie;
 
     if (z.co !== 'polecenie') return rozlacz();
     kolejka = kolejka.then(() => obsluz(okno.klucz, z.zlecenie));
-  };
+  });
 }
 
 async function obsluz(klucz: string, { nr, ...zlecenie }: Extract<Zdarzenie, { co: 'polecenie' }>['zlecenie']): Promise<void> {
-  const odpowiedz = await wykonaj(zlecenie).catch((e: unknown): Odpowiedz => {
-    console.error(e);
+  const odpowiedz = await wykonaj(zlecenie).catch((cause: unknown): Odpowiedz => {
+    console.error(cause);
 
     return { stan: 'odmowa', powod: 'Strzemię nie wykonało polecenia z własnej winy. Szczegóły są w konsoli przeglądarki.' };
   });

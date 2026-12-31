@@ -205,6 +205,18 @@ Rygiel otwarty jak belka to zwykły `Projekt` w `stan/projekt.ts`, więc wszystk
 
 Rozważone: trzymać rygiel jako osobną belkę połączoną z ramą. Odrzucone, bo po zmianie ramy leżałyby na liście dwie różne prawdy o tym samym pręcie.
 
+### Zmiany dokumentu
+
+Człowiek i agent zmieniają dokument funkcjami z `pakiety/edycja`. Każda bierze dokument i oddaje nowy, który przechodzi przez schemat. Decyzje, których z kodu nie widać:
+
+- **Belka.** Podpora i obciążenie z końca zostają na końcu, a zbrojenie trzyma podział na strefy. Usunięcie jednego obciążenia zebranego ze stropu usuwa wszystkie z tego stropu, bo reszta dawałaby fałszywy rachunek. Nowy przegub staje tam, gdzie moment i tak zmienia znak.
+- **Konstrukcja.** Węzły powstają na końcach prętów, a pręt nazywa się literami swoich węzłów, więc zdania silnika mówią o tym, co widać. Obciążenie w pionie na pręcie ukośnym jest na metr rzutu. Wpisany wymiar rozsuwa wszystko, co leży dalej, więc słupy zostają pionowe.
+- **Rygiel z ramy.** Stoi na dwóch podporach, a na końcach działa to, co oddaje rama. Ugięcie liczy się od cięciwy, w wsporniku od stycznej w zamocowaniu. Próba do zniszczenia bada go bez siły podłużnej, bo zgina belkę tylko w pionie. Poprawione obciążenie zostaje w swoim schemacie, bo dwa układy śniegu mają to samo pochodzenie.
+- **Słup.** Na ekranie moment jest dodatni, gdy siła leży na prawo od osi albo bliżej patrzącego. Silnik nazywa dodatnim ten, który rozciąga prawą stronę, a znak zmienia się tylko w `edycja/slup.ts` i `slup/wynik.ts`. Strzemiona dobiera się najrzadsze z 9.5.3, a spinki, gdy pręt leży dalej niż 150 mm od naroża, 9.5.3(6). Zbrojenie, które ktoś wybrał, ma odchyłkę otuliny zapisaną wprost i po tym różni się od przykładowego.
+- **Stopa.** Opór dopuszczalny porównuje się z siłami charakterystycznymi, a każdy inny z obliczeniowymi. Przesunięta ręką siła to zmiana momentu M = V · e, tego większego: od stałych albo od zmiennych. Stopa w ramie nie ma sił w dokumencie, bierze je z obwiedni.
+- **Ściana i płyta.** Między otworem a krawędzią zostaje 10 cm betonu, bo tyle zajmują dwa pręty z otuliną. Drzwi stają się wcięciem w obrysie. Każde obciążenie zmienne ma własny przypadek, bo tam, gdzie pomaga, norma każe je pominąć.
+- **Przegląd belek.** Kończy się na 950 mm, bo od 1000 mm norma każe dodać pręty na bokach, a szybki algorytm ich nie zna. Ceny są przykładowe, nie z cennika.
+
 ### Zmiana od agenta
 
 Agent zmienia dokument tą samą drogą co człowiek: przez `stan/dokument.ts`, jednym krokiem cofania. `agent/okno.ts` liczy wersje treści i odrzuca polecenie do starej, czeka na koniec gestu i nie wykonuje niczego po terminie. Otwarty rygiel albo element stropu zamyka, zmienia dokument i otwiera go z powrotem. Ślad zmian leży w dokumencie, w polu `agent`, więc znika po cofnięciu i jedzie z plikiem. Kod agenta przychodzi dopiero po włączeniu. Opis: [AGENT.md](AGENT.md).

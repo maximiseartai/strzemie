@@ -11,11 +11,14 @@ const strona = resolve(KATALOG, 'aplikacja/web/dist');
 
 mkdirSync(dirname(plikBazy), { recursive: true });
 const magazyn = otworzMagazyn(plikBazy);
+
 const katalogDanych = dirname(plikBazy);
+
 const serwer = await uruchomSerwer(magazyn, {
   port: Number(process.env.STRZEMIE_PORT ?? 4310), ...(existsSync(strona) ? { strona } : {}),
   agent: { katalogDanych, polecenie: [process.execPath, resolve(KATALOG, 'aplikacja/serwer/dist/agent.mjs'), katalogDanych], wersja: WERSJA_PROGRAMU },
 });
+
 console.log(`Strzemię działa na http://localhost:${serwer.port}`);
 
 for (const sygnal of ['SIGINT', 'SIGTERM'] as const) {

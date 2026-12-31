@@ -291,7 +291,9 @@ export const zParametry = z.object({
 });
 
 export const zZmianaAgenta = z.object({ kto: z.string().min(1).max(80), kiedy: z.iso.datetime(), co: z.string().min(1).max(300) });
+
 export const zSladAgenta = z.array(zZmianaAgenta).max(100).optional();
+
 export type ZmianaAgenta = z.infer<typeof zZmianaAgenta>;
 
 export const zProjekt = z.object({

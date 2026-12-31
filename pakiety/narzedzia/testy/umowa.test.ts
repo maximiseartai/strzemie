@@ -14,7 +14,7 @@ const NAJDLUZSZY_WYNIK = 8 * 1024;
 
 describe('umowa z agentem', () => {
   it('opisy i schematy wejścia mieszczą się w budżecie kontekstu', () => {
-    const znaki = NARZEDZIA.map((n) => ({ nazwa: n.nazwa, ile: n.opis.length + JSON.stringify(z.toJSONSchema(n.wejscie)).length }));
+    const znaki = NARZEDZIA.map((n) => ({ nazwa: n.nazwa, ile: n.opis.length + JSON.stringify(z.toJSONSchema(n.wejscie, { io: 'input' })).length }));
     expect(znaki.reduce((s, n) => s + n.ile, 0), JSON.stringify(znaki)).toBeLessThanOrEqual(BUDZET_ZNAKOW);
   });
   it('najważniejsze zdania instrukcji są w pierwszych 512 znakach, bo tyle na pewno czyta Codex', () => {
@@ -24,8 +24,7 @@ describe('umowa z agentem', () => {
     expect(NARZEDZIA.map((n) => n.nazwa)).toEqual(['stan', 'opis', 'zmien', 'policz', 'dobierz', 'dokument', 'oddaj', 'zadanie', 'ekran']);
   });
   it.each(NARZEDZIA.map((n) => [n.nazwa, n] as const))('%s: nazwy bez polskich liter, wejście i wynik to obiekt, opis mówi, czego nie robi', (_, n) => {
-    for (const s of [n.wejscie, n.wynik]) {
-      const j = z.toJSONSchema(s, { io: 'input' });
+    for (const j of [z.toJSONSchema(n.wejscie, { io: 'input' }), z.toJSONSchema(n.wynik, { io: 'output' })]) {
       expect(j.type).toBe('object');
 
       for (const k of Object.keys(j.properties ?? {})) expect(k).toMatch(/^[A-Za-z][A-Za-z0-9_]*$/);
@@ -75,9 +74,16 @@ interface Lisc {
   opis: string;
 }
 
-type Json = { [k: string]: unknown; properties?: Record<string, Json>; items?: Json; oneOf?: Json[]; anyOf?: Json[]; type?: string | string[]; description?: string };
+interface SchematJson {
+  readonly properties?: { readonly [nazwa: string]: SchematJson };
+  readonly items?: SchematJson;
+  readonly oneOf?: readonly SchematJson[];
+  readonly anyOf?: readonly SchematJson[];
+  readonly type?: string | readonly string[];
+  readonly description?: string;
+}
 
-function pola(s: Json, gdzie: string, rodzic: string): Lisc[] {
+function pola(s: SchematJson, gdzie: string, rodzic: string): Lisc[] {
   const w = [...(s.oneOf ?? []), ...(s.anyOf ?? [])];
 
   return [
@@ -94,9 +100,10 @@ function pola(s: Json, gdzie: string, rodzic: string): Lisc[] {
   ];
 }
 
+const js = (s: z.ZodType) => z.toJSONSchema(s, { unrepresentable: 'any', io: 'input' }) as SchematJson;
+
 const wszystkiePola = RODZAJE_OPISU.flatMap((r) => {
   const o = OPISY[r];
-  const js = (s: z.ZodType) => z.toJSONSchema(s, { unrepresentable: 'any', io: 'input' }) as Json;
 
   return [...pola(js(o.schemat), r, ''), ...pola(js(o.wlasnePola), r, ''), ...Object.entries(o.dodawane).flatMap(([k, s]) => pola(js(s), `${r}+${k}`, k))];
 });
@@ -112,22 +119,16 @@ describe('nazwy pól', () => {
     expect(zle.map((l) => l.gdzie)).toEqual([]);
   });
   it('ta sama nazwa z inną jednostką w innym miejscu ma osobny wpis dla każdego miejsca', () => {
-    const jednostka = (k: string) => {
-      const v = POLA[k]!;
+    const zle = [...POLA].flatMap(([k, [, jednostka]]) => {
+      const [, wspolna] = POLA.get(k.split('.')[1] ?? '') ?? [];
 
-      return typeof v === 'string' ? null : v[1];
-    };
-
-    const zle = Object.keys(POLA).filter((k) => k.includes('.')).filter((k) => {
-      const sama = k.split('.')[1]!;
-
-      return Object.hasOwn(POLA, sama) && jednostka(sama) !== null && jednostka(k) !== null && jednostka(sama) !== jednostka(k);
+      return jednostka !== undefined && wspolna !== undefined && wspolna !== jednostka ? [k] : [];
     });
 
     expect(zle).toEqual([]);
   });
   it('w słowniku nie ma nazw, których nikt nie używa', () => {
     const uzyte = new Set([...wszystkiePola.flatMap((l) => [`${l.rodzic}.${l.klucz}`, l.klucz]), ...RODZAJE_OPISU.flatMap((r) => Object.keys(OPISY[r].dodawane))]);
-    expect(Object.keys(POLA).filter((k) => !uzyte.has(k))).toEqual([]);
+    expect([...POLA.keys()].filter((k) => !uzyte.has(k))).toEqual([]);
   });
 });

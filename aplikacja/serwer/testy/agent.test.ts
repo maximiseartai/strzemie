@@ -9,7 +9,7 @@ import { KLIENCI, posprzataj, program, STDIO, udawaneOkno, wolaj, type Program }
 
 const BUDZET_LISTY = 12_500;
 
-beforeAll(() => { execFileSync(process.execPath, [resolve(import.meta.dirname, '../../../node_modules/vite/bin/vite.js'), 'build', '--logLevel', 'error'], { cwd: resolve(import.meta.dirname, '..') }); }, 60_000);
+beforeAll(() => { execFileSync(process.execPath, [resolve(import.meta.dirname, '../../../node_modules/vite/bin/vite.js'), 'build', '--logLevel', 'error'], { cwd: resolve(import.meta.dirname, '..') }); });
 
 const wlaczony = async (): Promise<Program> => {
   const p = await program();
@@ -42,7 +42,7 @@ describe.each(Object.entries(KLIENCI))('%s', (_nazwa, polacz) => {
       expect(okno.tresc()).toMatchObject({ przekroj: { h: 450 }, agent: [{ kto: 'Claude Code' }] });
       const wprost = analizuj(okno.tresc() as Projekt);
       const { dane } = await wolaj(k, 'policz', { pytanie: { o: 'kroki', zrodlo: 'zginanie' } });
-      expect(wprost.ok && dane.kroki.length).toBeGreaterThan(3);
+      expect(wprost.ok && dane.kroki?.length).toBeGreaterThan(3);
       const cofniete = await wolaj(k, 'zmien', { wersja: po.dane.wersja, dzialania: [{ co: 'cofnij' }] });
       expect(cofniete.dane.po).toEqual(stan.dane.werdykt);
       expect(okno.tresc()).toEqual(projektStartowy());

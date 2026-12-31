@@ -7,7 +7,7 @@ import { expect, menuBelki, odpowiedz, poRuchu, test, ustawSile, zMenu, type Ser
 
 type Bez<T, K extends string> = T extends unknown ? Omit<T, K> : never;
 
-type Migawka = Extract<Odpowiedz, { stan: 'migawka' }> & { tresc: Projekt };
+type Migawka = Omit<Extract<Odpowiedz, { stan: 'migawka' }>, 'tresc'> & { tresc: Projekt };
 
 async function wlacz(page: Page): Promise<void> {
   const podlaczone = page.waitForRequest(/\/api\/agent\/okna\/.+\/zdarzenia/);

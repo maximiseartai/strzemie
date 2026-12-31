@@ -1,3 +1,4 @@
+import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { analizuj, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, zPrzekroj } from '@strzemie/silnik';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { rygielRamy, daSieOtworzyc } from '@strzemie/edycja/rygiel';
@@ -8,7 +9,7 @@ import {
   ustawPochodzenie, zCiezarem, zObwiednia, type IdKierunku, type Miejsce, type Punkt,
 } from '@strzemie/edycja/uklad';
 import { krokiUkladu, policzUklad, reakcjaWezla, skrajne, stanTeraz, zmienUklad, zUklad, type Policzony, type Pret, type Uklad } from '@strzemie/uklady';
-import { jestObiektem, przyjmij, ustawPole } from '../sciezka.ts';
+import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { liczba, zaokraglij, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { rachunekBelki } from './belka.ts';
@@ -93,7 +94,7 @@ export function reakcjeUkladu(u: Uklad, w: Policzony): Liczba[] {
   });
 }
 
-const daneUkladu = (u: Uklad): Record<string, unknown> => ({
+const daneUkladu = (u: Uklad): PolaJson => ({
   nazwa: u.nazwa, kratownica: jestKratownica(u), ciezarWlasny: u.przypadki.some((p) => p.ciezarWlasny),
   wezly: u.wezly.map((q) => `${q.id} (${q.x}, ${q.y}${q.z === 0 ? '' : `, ${q.z}`})${q.podpora ? ' podparty' : ''}`),
   prety: u.prety.map((p) => `${p.id}: ${rola(u, p)}, ${zaokraglij(dlugosc(u, p))} m, ${opisPrzekroju(u, p)}`),
@@ -119,8 +120,8 @@ function czesciUkladu(u: Uklad): Czesc[] {
   });
 }
 
-function punkt(u: Uklad, v: unknown, gdzie: string): Punkt {
-  if (typeof v === 'string') {
+function punkt(u: Uklad, v: Json, gdzie: string): Punkt {
+  if (jestTekstem(v)) {
     const w = u.wezly.find((q) => q.id === v);
 
     if (!w) throw new BladNarzedzia(`Nie ma węzła „${v}”. Są: ${u.wezly.map((q) => q.id).join(', ')}.`);
@@ -128,12 +129,12 @@ function punkt(u: Uklad, v: unknown, gdzie: string): Punkt {
     return w;
   }
 
-  if (!jestObiektem(v)) throw new BladNarzedzia(`„${gdzie}” to id węzła albo {x, y} w metrach.`);
+  if (!jestPolami(v)) throw new BladNarzedzia(`„${gdzie}” to id węzła albo {x, y} w metrach.`);
 
   return { x: jakoLiczba(v.x, `${gdzie}.x`), y: jakoLiczba(v.y, `${gdzie}.y`), z: v.z === undefined ? 0 : jakoLiczba(v.z, `${gdzie}.z`) };
 }
 
-const pretZ = (u: Uklad, id: unknown): Pret => {
+const pretZ = (u: Uklad, id: Json): Pret => {
   const p = u.prety.find((q) => q.id === id);
 
   if (!p) throw new BladNarzedzia(`Nie ma pręta „${String(id)}”. Są: ${u.prety.map((q) => q.id).join(', ')}.`);
@@ -141,7 +142,7 @@ const pretZ = (u: Uklad, id: unknown): Pret => {
   return p;
 };
 
-function miejsce(u: Uklad, { wezel, pret: idPreta, x }: Record<string, unknown>): Miejsce {
+function miejsce(u: Uklad, { wezel, pret: idPreta, x }: PolaJson): Miejsce {
   if (wezel !== undefined) {
     punkt(u, wezel, 'wezel');
 
@@ -157,7 +158,7 @@ function miejsce(u: Uklad, { wezel, pret: idPreta, x }: Record<string, unknown>)
   return { pret: p.id, t: w / L };
 }
 
-function dodajObciazenie(u: Uklad, dane: Record<string, unknown>): { u: Uklad; id: string } {
+function dodajObciazenie(u: Uklad, dane: PolaJson): { u: Uklad; id: string } {
   const kierunek = dane.kierunek === undefined ? 'dol' : jakoTekst(dane.kierunek, 'kierunek', KIERUNKI_ID);
   const zPochodzeniem = (s: { u: Uklad; id: string }) => (dane.dzialanie === undefined ? s : { ...s, u: ustawPochodzenie(s.u, s.id, dane.dzialanie as IdOddzialywania) });
 

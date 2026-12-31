@@ -28,6 +28,6 @@ port.on('message', (m: DoWatku) => {
 
   wykonawca(m.nr).wykonaj(m.nazwa, m.argumenty, { kto: m.kto, przerwij: new AbortController().signal }).then(
     (wynik) => wyslij({ co: 'wynik', nr: m.nr, wynik }),
-    (e: unknown) => wyslij({ co: 'blad', nr: m.nr, tresc: e instanceof Error ? e.message : 'Nieznany błąd.', dlaAgenta: e instanceof BladNarzedzia }),
+    (cause: unknown) => wyslij({ co: 'blad', nr: m.nr, tresc: cause instanceof Error ? cause.message : 'Nieznany błąd.', dlaAgenta: cause instanceof BladNarzedzia }),
   );
 });

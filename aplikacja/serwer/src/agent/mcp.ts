@@ -1,10 +1,13 @@
+import { Transform } from 'node:stream';
+import { StringDecoder } from 'node:string_decoder';
+import { zJson, zPolaJson, type PolaJson } from '@strzemie/edycja/json';
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { BladNarzedzia, INSTRUKCJA, LIMIT_TRESCI, NARZEDZIA, type Dostep, type WynikNarzedzia } from '@strzemie/narzedzia';
-import { klientZWiadomosci, NIEZNANY_AGENT } from './klient.ts';
+import { klientZWiadomosci, klientZWiersza, NIEZNANY_AGENT } from './klient.ts';
 
 export interface Wykonawca {
-  wykonaj(nazwa: string, argumenty: unknown, zlecajacy: { kto: string; przerwij: AbortSignal }): Promise<WynikNarzedzia>;
+  wykonaj(nazwa: string, argumenty: PolaJson, zlecajacy: { kto: string; przerwij: AbortSignal }): Promise<WynikNarzedzia>;
 }
 
 interface OpcjeMcp {
@@ -21,7 +24,9 @@ const ADNOTACJE: Record<Dostep, { readOnlyHint: boolean; idempotentHint: boolean
   odczyt: { readOnlyHint: true, idempotentHint: true }, zapis: { readOnlyHint: false, idempotentHint: false }, otwarcie: { readOnlyHint: false, idempotentHint: false }, widok: { readOnlyHint: false, idempotentHint: true },
 };
 
-const dziennik = (co: string, e: unknown): void => console.error(`[agent] ${co}`, e instanceof Error ? `${e.name}\n${e.stack?.split('\n').filter((w) => w.trimStart().startsWith('at ')).slice(0, 6).join('\n') ?? ''}` : typeof e);
+const sladBezTresci = (e: Error): string => `${e.name}\n${e.stack?.split('\n').filter((w) => w.trimStart().startsWith('at ')).slice(0, 6).join('\n') ?? ''}`;
+
+const dziennik = (co: string, cause: unknown): void => console.error(`[agent] ${co}`, cause instanceof Error ? sladBezTresci(cause) : 'nieznany błąd');
 
 function nowySerwer({ wykonawca, wersja }: OpcjeMcp, kto: () => string): McpServer {
   const serwer = new McpServer({ name: 'strzemie', title: 'Strzemię', version: wersja }, {
@@ -31,7 +36,7 @@ function nowySerwer({ wykonawca, wersja }: OpcjeMcp, kto: () => string): McpServ
   for (const n of NARZEDZIA) {
     serwer.registerTool(n.nazwa, { title: n.tytul, description: n.opis, inputSchema: n.wejscie, outputSchema: n.wynik, annotations: { ...ADNOTACJE[n.dostep], destructiveHint: false, openWorldHint: false } }, async (argumenty, ctx) => {
       try {
-        const { wynik, zrzut } = await wykonawca.wykonaj(n.nazwa, argumenty, { kto: kto(), przerwij: ctx.mcpReq.signal });
+        const { wynik, zrzut } = await wykonawca.wykonaj(n.nazwa, zPolaJson.parse(argumenty), { kto: kto(), przerwij: ctx.mcpReq.signal });
 
         return { structuredContent: wynik, content: [{ type: 'text' as const, text: JSON.stringify(wynik) }, ...(zrzut ? [{ type: 'image' as const, data: zrzut.base64, mimeType: zrzut.typ }] : [])] };
       } catch (e) {
@@ -50,7 +55,7 @@ export function mcpPoHttp(opcje: OpcjeMcp): (zapytanie: Request) => Promise<Resp
   const mcp = createMcpHandler(() => nowySerwer(opcje, () => ostatni), { legacy: 'stateless', maxRequestBodySize: LIMIT_TRESCI, onerror: (e) => dziennik('MCP', e) });
 
   return async (zapytanie) => {
-    const kto = zapytanie.method === 'POST' ? klientZWiadomosci(await zapytanie.clone().json().catch(() => null)) : null;
+    const kto = zapytanie.method === 'POST' ? klientZWiadomosci(zJson.parse(await zapytanie.clone().json().catch(() => null))) : null;
     ostatni = kto ?? ostatni;
 
     if (zapytanie.method === 'POST') opcje.polaczono(ostatni);
@@ -59,21 +64,33 @@ export function mcpPoHttp(opcje: OpcjeMcp): (zapytanie: Request) => Promise<Resp
   };
 }
 
+function strumienZPodgladem(zauwazono: (kto: string) => void): Transform {
+  const dekoder = new StringDecoder('utf8');
+  let reszta = '';
+
+  return new Transform({
+    transform: (kawalek: Buffer, _kodowanie, dalej) => {
+      const wiersze = (reszta + dekoder.write(kawalek)).split('\n');
+      reszta = wiersze.pop() ?? '';
+
+      for (const wiersz of wiersze) {
+        const kto = klientZWiersza(wiersz);
+
+        if (kto !== null) zauwazono(kto);
+      }
+
+      dalej(null, kawalek);
+    },
+  });
+}
+
 export function mcpPoStdio(opcje: OpcjeMcp): void {
   let kto = NIEZNANY_AGENT;
-  const transport = new StdioServerTransport();
-  const zacznij = transport.start.bind(transport);
-  transport.start = async () => {
-    const dalej = transport.onmessage;
-    transport.onmessage = (...w) => {
-      const nowy = klientZWiadomosci(w[0]);
 
-      if (nowy !== null && nowy !== kto) opcje.polaczono((kto = nowy));
-      dalej?.(...w);
-    };
+  const wejscie = process.stdin.pipe(strumienZPodgladem((nowy) => {
+    if (nowy !== kto) opcje.polaczono(nowy);
+    kto = nowy;
+  }));
 
-    return zacznij();
-  };
-
-  serveStdio(() => nowySerwer(opcje, () => kto), { transport, onerror: (e) => dziennik('MCP', e) });
+  serveStdio(() => nowySerwer(opcje, () => kto), { transport: new StdioServerTransport(wejscie, process.stdout), onerror: (e) => dziennik('MCP', e) });
 }

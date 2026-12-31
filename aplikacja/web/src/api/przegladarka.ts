@@ -1,4 +1,5 @@
 /** Zapis w pamięci tej przeglądarki (IndexedDB). Nic stąd nie wychodzi z komputera. */
+import type { Json } from '@strzemie/edycja/json';
 import { slowa } from '@strzemie/edycja/slowa';
 import { sprawdzTresc, type Magazyn, type Odpowiedz, type ZapisanyProjekt } from './klient.ts';
 
@@ -62,7 +63,7 @@ async function wykonaj<T>(sklad: string, tryb: IDBTransactionMode, praca: Praca<
 
 // ---------------------------------------------------------------- belki
 
-type Rekord = Omit<ZapisanyProjekt, 'projekt'> & { projekt: unknown };
+type Rekord = Omit<ZapisanyProjekt, 'projekt'> & { projekt: Json };
 
 const wpis = ({ id, nazwa, rewizja, zmieniono }: Rekord) => ({ id, nazwa, rewizja, zmieniono });
 

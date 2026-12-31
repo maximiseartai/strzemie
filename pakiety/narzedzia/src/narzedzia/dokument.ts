@@ -1,6 +1,7 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { odkoduj } from '@strzemie/edycja/kod';
 import { belkaZRobota, ciagiPretow, czytajStr, dzialanieZNazwy, PRZYKLADY } from '@strzemie/silnik';
+import { zJson } from '@strzemie/edycja/json';
 import { z } from 'zod';
 import { cel, poprawnaTresc } from '../cel.ts';
 import { czytaj, zrobione } from '../czytaj.ts';
@@ -44,9 +45,17 @@ async function zTresci(tekst: string): Promise<{ tresc: Tresc; uwagi: string[] }
     return { tresc: poprawnaTresc(await odkoduj(kod).catch(() => { throw new BladNarzedzia('Link jest niepełny albo uszkodzony.'); })), uwagi: [] };
   }
 
-  const json = ((): unknown => { try { return JSON.parse(tekst); } catch { return undefined; } })();
+  const json = z.string().transform((t, ctx) => {
+    try {
+      return zJson.parse(JSON.parse(t));
+    } catch {
+      ctx.addIssue({ code: 'custom', message: 'To nie jest JSON.' });
 
-  if (json !== undefined) return { tresc: poprawnaTresc(json), uwagi: [] };
+      return z.NEVER;
+    }
+  }).safeParse(tekst);
+
+  if (json.success) return { tresc: poprawnaTresc(json.data), uwagi: [] };
   const robot = zRobota(tekst);
 
   if (!robot) throw new BladNarzedzia('To nie jest link Strzemienia, jego JSON ani plik .str z Robota.');

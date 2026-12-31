@@ -1,5 +1,7 @@
 import type { Tresc } from '@strzemie/dokumenty';
-import { BladNarzedzia, NARZEDZIA, nowePropozycje, oknoWPamieci, type OknoWPamieci, type WynikNarzedzia } from '../src/index.ts';
+import type { Json, PolaJson } from '@strzemie/edycja/json';
+import { BladNarzedzia, nowePropozycje, oknoWPamieci, type OknoWPamieci, type WynikNarzedzia } from '../src/index.ts';
+import { odczytajWynik, PO_NAZWIE, type Nazwa, type Wynik } from './wyniki.ts';
 
 export const bezSladu = (t: Tresc): Omit<Tresc, 'agent'> => {
   const { agent: _, ...reszta } = t;
@@ -7,20 +9,18 @@ export const bezSladu = (t: Tresc): Omit<Tresc, 'agent'> => {
   return reszta;
 };
 
-export type Wynik = Record<string, any>;
-
 export function rozmowa(tresc?: Tresc, okno: OknoWPamieci = oknoWPamieci(tresc, 'okno', false)) {
   const propozycje = nowePropozycje();
-  const wolajZeZrzutem = (nazwa: string, argumenty: unknown = {}): Promise<WynikNarzedzia> => NARZEDZIA.find((n) => n.nazwa === nazwa)!.wykonaj(argumenty, { okno, propozycje, kto: 'Test', przerwij: new AbortController().signal });
-  const wolaj = async (nazwa: string, argumenty: unknown = {}): Promise<Wynik> => (await wolajZeZrzutem(nazwa, argumenty)).wynik;
+  const wywolaj = (nazwa: Nazwa, argumenty: PolaJson): Promise<WynikNarzedzia> => PO_NAZWIE[nazwa].wykonaj(argumenty, { okno, propozycje, kto: 'Test', przerwij: new AbortController().signal });
+  const wolaj = async <N extends Nazwa>(nazwa: N, argumenty: PolaJson = {}): Promise<Wynik<N>> => odczytajWynik(nazwa, (await wywolaj(nazwa, argumenty)).wynik);
 
-  const blad = async (nazwa: string, argumenty: unknown): Promise<string> => wolaj(nazwa, argumenty).then((w) => { throw new Error(`Miał być błąd, a jest ${JSON.stringify(w).slice(0, 200)}`); }, (e: unknown) => {
+  const blad = async (nazwa: Nazwa, argumenty: PolaJson): Promise<string> => wywolaj(nazwa, argumenty).then(({ wynik }) => { throw new Error(`Miał być błąd, a jest ${JSON.stringify(wynik).slice(0, 200)}`); }, (e: Error) => {
     if (e instanceof BladNarzedzia) return e.message;
     throw e;
   });
 
-  const wersja = async (): Promise<string> => (await wolaj('stan')).wersja as string;
-  const zmien = async (...dzialania: unknown[]): Promise<Wynik> => wolaj('zmien', { wersja: await wersja(), dzialania });
+  const wersja = async (): Promise<string> => (await wolaj('stan')).wersja;
+  const zmien = async (...dzialania: Json[]): Promise<Wynik<'zmien'>> => wolaj('zmien', { wersja: await wersja(), dzialania });
 
   return { okno, wolaj, blad, wersja, zmien };
 }

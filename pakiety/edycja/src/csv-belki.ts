@@ -1,4 +1,3 @@
-/** Wartości wzdłuż belki jako plik CSV. Liczby idą prosto z tablic analizy, zaokrąglone dopiero na szóstym miejscu. */
 import type { Analiza, GrupaPretow, IdStanu, Projekt, Tablica } from '@strzemie/silnik';
 import { liczba } from './format.ts';
 import { maBok, maSilePodluzna } from './kierunki.ts';
@@ -10,16 +9,18 @@ export const NAZWA_SKUTKU: Record<IdStanu, string> = {
   quasiStala: 'quasi-stałe',
 };
 
-/** `kropka`: przecinek między kolumnami i kropka w liczbach. `excel`: średnik i przecinek, tak jak czyta polski Excel. */
 export type Odmiana = 'kropka' | 'excel';
 
 const STRONA: Record<GrupaPretow['polozenie'], string> = { dol: 'dół', gora: 'góra', bok: 'boki' };
+
+const nazwaGrupy = (g: GrupaPretow): string => `${STRONA[g.polozenie]} ${g.liczba}⌀${g.srednica} x ${liczba(g.odX, 'polozenie')} do ${liczba(g.doX, 'polozenie')}`;
+
+const wCudzyslowie = (t: string): string => (/[;,"\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t);
 
 export function csvBelki(projekt: Projekt, analiza: Analiza, stan: IdStanu, odmiana: Odmiana): string {
   const { x, sgn, nosnosci: R, stany } = analiza;
   const { sily, ugiecie, rysa, sigmaPretow, sigmaStrzemion } = stany[stan];
   const w = NAZWA_SKUTKU[stan];
-  const grupa = (g: GrupaPretow) => `${STRONA[g.polozenie]} ${g.liczba}⌀${g.srednica} x ${liczba(g.odX, 'polozenie')} do ${liczba(g.doX, 'polozenie')}`;
 
   const kolumny: [string, Tablica][] = [
     ['M_Ed max [kNm]', sgn.Mmax], ['M_Ed min [kNm]', sgn.Mmin],
@@ -30,7 +31,7 @@ export function csvBelki(projekt: Projekt, analiza: Analiza, stan: IdStanu, odmi
     ['T_Rdc [kNm]', R.TRdc], ['T_Rdmax [kNm]', R.TRdmax], ['T_Rd [kNm]', R.TRd],
     [`M ${w} [kNm]`, sily.M], [`V ${w} [kN]`, sily.V], [`T ${w} [kNm]`, sily.T],
     [`ugięcie ${w} [mm]`, ugiecie], [`rysa ${w} [mm]`, rysa],
-    ...projekt.zbrojenie.prety.map((g, i): [string, Tablica] => [`σ ${grupa(g)}, ${w} [MPa]`, sigmaPretow[i]!]),
+    ...projekt.zbrojenie.prety.map((g, i): [string, Tablica] => [`σ ${nazwaGrupy(g)}, ${w} [MPa]`, sigmaPretow[i]!]),
     [`σ strzemiona ${w} [MPa]`, sigmaStrzemion],
     ...(maBok(analiza) && sgn.bok && sily.bok ? [
       ['M_Ed w bok max [kNm]', sgn.bok.Mmax], ['M_Ed w bok min [kNm]', sgn.bok.Mmin], ['V_Ed w bok max [kN]', sgn.bok.Vmax], ['V_Ed w bok min [kN]', sgn.bok.Vmin],
@@ -42,7 +43,6 @@ export function csvBelki(projekt: Projekt, analiza: Analiza, stan: IdStanu, odmi
   ];
 
   const separator = odmiana === 'excel' ? ';' : ',';
-  const pole = (t: string) => (/[;,"\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t);
 
   const wartosc = (v: number) => {
     if (!Number.isFinite(v)) return '';
@@ -52,13 +52,12 @@ export function csvBelki(projekt: Projekt, analiza: Analiza, stan: IdStanu, odmi
   };
 
   const wiersze = Array.from(x, (v, i) => {
-    // W miejscu skoku siły ta sama współrzędna występuje dwa razy: tuż przed nim i tuż za nim.
     const strona = x[i + 1] === v ? 'z lewej' : x[i - 1] === v ? 'z prawej' : '';
 
     return [wartosc(v), strona, ...kolumny.map(([, t]) => wartosc(t[i]!))];
   });
 
-  const tekst = [['x [m]', 'miejsce skoku', ...kolumny.map(([nazwa]) => pole(nazwa))], ...wiersze].map((r) => `${r.join(separator)}\r\n`).join('');
+  const tekst = [['x [m]', 'miejsce skoku', ...kolumny.map(([nazwa]) => wCudzyslowie(nazwa))], ...wiersze].map((r) => `${r.join(separator)}\r\n`).join('');
 
   return odmiana === 'excel' ? `\ufeff${tekst}` : tekst;
 }

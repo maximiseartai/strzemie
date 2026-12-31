@@ -1,3 +1,4 @@
+import type { Json } from '@strzemie/edycja/json';
 import { randomBytes } from 'node:crypto';
 import {
   CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_OKNO_MS, KOMUNIKATY, odmowa, oknoWersji, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie, type Zlecajacy,
@@ -24,7 +25,7 @@ interface Otwarte {
 export interface MostOkien extends Okno {
   zglos(nazwa: string): { id: string; klucz: string };
   podlacz(klucz: string, nadaj: (z: ZdarzenieOkna) => void): (() => void) | null;
-  odpowiedz(klucz: string, nr: number, odpowiedz: unknown): boolean;
+  odpowiedz(klucz: string, nr: number, odpowiedz: Json): boolean;
   uzyte(klucz: string, nazwa: string): boolean;
   ile(): number;
   zamknij(): void;
@@ -55,7 +56,7 @@ export function nowyMost(adres: () => string, zegar: Zegar = ZEGAR_SYSTEMU): Mos
   let kolejnosc = 0;
 
   const poKluczu = (klucz: string): Otwarte | undefined => [...okna.values()].find((o) => o.klucz === klucz);
-  const podlaczone = (): Otwarte[] => [...okna.values()].filter((o) => o.nadaj !== null).sort((a, b) => b.ostatnio - a.ostatnio);
+  const podlaczone = (): Otwarte[] => [...okna.values()].filter((o) => o.nadaj !== null).toSorted((a, b) => b.ostatnio - a.ostatnio);
 
   const usun = (o: Otwarte): void => {
     okna.delete(o.id);

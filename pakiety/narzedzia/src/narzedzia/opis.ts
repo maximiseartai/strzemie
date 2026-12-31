@@ -32,7 +32,7 @@ const zOpisem = (s: Schemat, t: string, klucz = '', p: OpisPola | null = null): 
   return slowa ? `${t} (${slowa})` : t;
 };
 
-const NAZWY_TYPOW: Readonly<Record<string, string>> = { number: 'liczba', integer: 'całkowita', string: 'tekst', boolean: 'true|false', null: 'null' };
+const NAZWY_TYPOW = new Map([['number', 'liczba'], ['integer', 'całkowita'], ['string', 'tekst'], ['boolean', 'true|false'], ['null', 'null']]);
 
 function typPola(s: Schemat, rodzic: string): string {
   const warianty = s.oneOf ?? s.anyOf;
@@ -46,7 +46,7 @@ function typPola(s: Schemat, rodzic: string): string {
   if (s.items) return `lista [${typPola(s.items, rodzic)}]`;
 
   if (s.properties) return `{${polaObiektu(s, rodzic)}}`;
-  const nazwa = [s.type ?? []].flat().map((t) => NAZWY_TYPOW[t] ?? t).join(' albo ');
+  const nazwa = [s.type ?? []].flat().map((t) => NAZWY_TYPOW.get(t) ?? t).join(' albo ');
 
   return [nazwa, zakres(s)].filter(Boolean).join(' ');
 }

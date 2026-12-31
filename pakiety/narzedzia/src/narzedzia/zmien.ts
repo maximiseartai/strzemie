@@ -1,3 +1,4 @@
+import { zJson, zPolaJson } from '@strzemie/edycja/json';
 import type { Tresc } from '@strzemie/dokumenty';
 import { z } from 'zod';
 import { cel, poprawnaTresc } from '../cel.ts';
@@ -11,8 +12,8 @@ import { werdykt, zWerdykt } from '../wspolne.ts';
 const element = z.string().optional().describe('rygiel, słup albo stopa ramy, element stropu');
 
 const zDzialanie = z.discriminatedUnion('co', [
-  z.object({ co: z.literal('ustaw'), element, gdzie: z.string().describe('ścieżka, na listach po id: przekroj.h, zbrojenie.prety.dol-1.srednica'), wartosc: z.unknown().describe('liczba, tekst, true, obiekt; null usuwa pole') }),
-  z.object({ co: z.literal('dodaj'), element, rodzaj: z.string().describe('obciazenie, prety, podpora…'), dane: z.record(z.string(), z.unknown()).describe('pola podaje opis, pominięte dostają zwykłe wartości') }),
+  z.object({ co: z.literal('ustaw'), element, gdzie: z.string().describe('ścieżka, na listach po id: przekroj.h, zbrojenie.prety.dol-1.srednica'), wartosc: zJson.describe('liczba, tekst, true, obiekt; null usuwa pole') }),
+  z.object({ co: z.literal('dodaj'), element, rodzaj: z.string().describe('obciazenie, prety, podpora…'), dane: zPolaJson.describe('pola podaje opis, pominięte dostają zwykłe wartości') }),
   z.object({ co: z.literal('usun'), element, id: z.string() }),
   z.object({ co: z.literal('popraw'), nr: z.number().describe('poprawka układu, który nie stoi') }),
   z.object({ co: z.literal('przyjmij'), propozycja: z.string().describe('z dobierz') }),

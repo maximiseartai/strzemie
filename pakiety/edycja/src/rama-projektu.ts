@@ -1,4 +1,3 @@
-/** Rama z projektu: dwie nawy i dwie kondygnacje, a na nich komplet schematów, od ciężaru po dwa kierunki wiatru. */
 import { ID_CIEZARU_WLASNEGO, type Przekroj } from '@strzemie/silnik';
 import { zUklad, type ObciazenieUkladu, type ParametrUkladu, type Uklad } from '@strzemie/uklady';
 import { pustyUklad } from './uklad.ts';
@@ -14,24 +13,28 @@ const UTWIERDZENIE = { x: 'zablokowany', y: 'zablokowany', z: 'zablokowany', wok
 
 const prostokat = (id: string, b: number, h: number): Uklad['przekroje'][number] => ({ id, rodzaj: 'ksztalt', ksztalt: { ksztalt: 'prostokat', b, h } satisfies Przekroj });
 
+interface KierunekWiatru {
+  readonly kat?: number;
+  readonly pochylenie?: number;
+}
+
+const wezelSiatki = (i: number, j: number): string => `${i}/${j}`;
+
 export function ramaProjektu({ lewa, prawa, wysokosc, stale, uzytkowe, snieg, wiatr }: Record<string, number>): Uklad {
   const [x, y] = [[0, lewa!, lewa! + prawa!], [0, wysokosc!, 2 * wysokosc!]];
-  const w = (i: number, j: number) => `${i}/${j}`;
   const obciazenia: ObciazenieUkladu[] = [];
-  const kladz = (przypadek: string, pret: string, L: number, q: number, reszta: object = {}) => obciazenia.push({ id: `q${obciazenia.length + 1}`, przypadek, rodzaj: 'liniowe', prety: [pret], x1: 0, x2: L, q1: q, q2: q, ...reszta });
+  const kladz = (przypadek: string, pret: string, L: number, q: number, kierunek: KierunekWiatru = {}) => obciazenia.push({ id: `q${obciazenia.length + 1}`, przypadek, rodzaj: 'liniowe', prety: [pret], x1: 0, x2: L, q1: q, q2: q, ...kierunek });
   const wLewo = { pochylenie: -90 };
   const wPrawo = { pochylenie: 90 };
 
   for (const [i, L] of [[0, lewa!], [1, prawa!]] as const) {
     const [strop, dach] = [`strop${i}`, `dach${i}`];
     kladz('stale', strop, L, stale!);
-    // Stropodach jest lżejszy od stropu.
     kladz('stale', dach, L, Math.round(stale! * 7.5) / 10);
     kladz('uzytkowe', strop, L, uzytkowe!);
     kladz('snieg1', dach, L, snieg!);
     kladz('snieg2', dach, L, i === 0 ? snieg! : snieg! / 2);
     kladz('snieg3', dach, L, i === 0 ? snieg! / 2 : snieg!);
-    // Wiatr ssie dach, najmocniej po stronie, z której wieje.
     kladz('wiatr1', dach, L, (i === 0 ? 1 : 0.6) * wiatr!, { kat: 180 });
     kladz('wiatr2', dach, L, (i === 0 ? 0.6 : 1) * wiatr!, { kat: 180 });
   }
@@ -45,12 +48,12 @@ export function ramaProjektu({ lewa, prawa, wysokosc, stale, uzytkowe, snieg, wi
 
   return zUklad.parse({
     ...pustyUklad('Rama z projektu'),
-    wezly: y.flatMap((v, j) => x.map((q, i) => ({ id: w(i, j), x: q, y: v, z: 0, ...(j === 0 && { podpora: { wiezy: UTWIERDZENIE } }) }))),
+    wezly: y.flatMap((v, j) => x.map((q, i) => ({ id: wezelSiatki(i, j), x: q, y: v, z: 0, ...(j === 0 && { podpora: { wiezy: UTWIERDZENIE } }) }))),
     materialy: [{ id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 }],
     przekroje: [prostokat('slup', 350, 450), prostokat('rygiel', 350, 600), prostokat('stropodach', 350, 500)],
     prety: [
-      ...[0, 1].flatMap((j) => [0, 1, 2].map((i) => ({ id: `slup${i}/${j}`, od: w(i, j), do: w(i, j + 1), przekroj: 'slup', material: 'beton' }))),
-      ...[0, 1].map((i) => ({ id: `strop${i}`, od: w(i, 1), do: w(i + 1, 1), przekroj: 'rygiel', material: 'beton' })), ...[0, 1].map((i) => ({ id: `dach${i}`, od: w(i, 2), do: w(i + 1, 2), przekroj: 'stropodach', material: 'beton' })),
+      ...[0, 1].flatMap((j) => [0, 1, 2].map((i) => ({ id: `slup${i}/${j}`, od: wezelSiatki(i, j), do: wezelSiatki(i, j + 1), przekroj: 'slup', material: 'beton' }))),
+      ...[0, 1].map((i) => ({ id: `strop${i}`, od: wezelSiatki(i, 1), do: wezelSiatki(i + 1, 1), przekroj: 'rygiel', material: 'beton' })), ...[0, 1].map((i) => ({ id: `dach${i}`, od: wezelSiatki(i, 2), do: wezelSiatki(i + 1, 2), przekroj: 'stropodach', material: 'beton' })),
     ],
     przypadki: [
       { id: ID_CIEZARU_WLASNEGO, nazwa: 'Ciężar własny', dzialanie: 'G', ciezarWlasny: true }, { id: 'stale', nazwa: 'Warstwy stropu i dachu', dzialanie: 'G' }, { id: 'uzytkowe', nazwa: 'Użytkowe', dzialanie: 'B' },

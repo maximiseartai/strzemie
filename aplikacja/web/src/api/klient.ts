@@ -3,6 +3,7 @@ import { zProjekt, type Projekt } from '@strzemie/silnik';
 import { wczytajTresc } from '@strzemie/dokumenty';
 import { config, ZodError } from 'zod';
 import type { Tresc } from '../stan/dokument.ts';
+import { jestPolami, type Json } from '@strzemie/edycja/json';
 import { nazwaPliku, slowa } from '@strzemie/edycja/slowa';
 
 // Polityka treści strony zabrania tworzenia kodu z tekstu, a zod bez tego sprawdza, czy wolno, i zostawia błąd w konsoli.
@@ -86,7 +87,7 @@ export function projektZTekstu(tekst: string): Sprawdzony {
 }
 
 /** Belka z pliku, z linku albo z pamięci przeglądarki. Błąd mówi, które pole jest złe. */
-export function sprawdzProjekt(surowe: unknown): Sprawdzony {
+export function sprawdzProjekt(surowe: Json): Sprawdzony {
   const wynik = zProjekt.safeParse(surowe);
   if (wynik.success) return { ok: true, projekt: wynik.data };
   const pola = [...new Set(wynik.error.issues.map((i) => i.path.join('.')).filter(Boolean))];
@@ -97,8 +98,8 @@ export function sprawdzProjekt(surowe: unknown): Sprawdzony {
 type SprawdzonaTresc = { ok: true; tresc: Tresc } | { ok: false; powod: string };
 
 /** Każdy zapisany dokument. Rozpoznaje je pole `rodzaj`, którego belka nigdy nie miała. */
-export function sprawdzTresc(surowe: unknown): SprawdzonaTresc {
-  if (typeof surowe !== 'object' || surowe === null || !('rodzaj' in surowe)) {
+export function sprawdzTresc(surowe: Json): SprawdzonaTresc {
+  if (!jestPolami(surowe) || surowe.rodzaj === undefined) {
     const belka = sprawdzProjekt(surowe);
     return belka.ok ? { ok: true, tresc: belka.projekt } : belka;
   }

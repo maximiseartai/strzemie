@@ -18,7 +18,11 @@ const WARUNKI = [
   'Zapytaj prowadzącego, czy wolno użyć AI. Strzemię zapisze w projekcie i na wydruku, co zrobił agent.',
 ];
 
-async function zapytaj(sciezka = '', tresc?: object): Promise<StanAgenta | null> {
+interface Ustawienia {
+  readonly wlaczony?: boolean;
+}
+
+async function zapytaj(sciezka = '', tresc?: Ustawienia): Promise<StanAgenta | null> {
   const odp = await fetch(`/api/agent${sciezka}`, tresc && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tresc) }).catch(() => null);
 
   return odp?.ok ? ((await odp.json()) as StanAgenta) : null;
@@ -29,7 +33,7 @@ const godzina = (iso: string): string => new Date(iso).toLocaleString('pl-PL', {
 export default function Agent() {
   const [stan, ustaw] = useState<StanAgenta | null | undefined>();
   const [id, wybierz] = useState(PROGRAMY[0]!.id);
-  const wez = useCallback(async (sciezka?: string, tresc?: object) => ustaw(await zapytaj(sciezka, tresc)), []);
+  const wez = useCallback(async (sciezka?: string, tresc?: Ustawienia) => ustaw(await zapytaj(sciezka, tresc)), []);
   useEffect(() => {
     void wez();
     const zegar = setInterval(() => void wez(), ODSWIEZ_MS);

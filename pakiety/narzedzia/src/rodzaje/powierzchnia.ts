@@ -1,10 +1,11 @@
+import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import {
   dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, przesunNaroze, usun, ustawLezenie, ustawOtwor, ustawPochodzenie, zCiezarem, zmienPromien, type RodzajPodparcia,
 } from '@strzemie/edycja/powierzchnia';
 import { jestPoliczone, licz, podpowiedz, type Policzone } from '@strzemie/edycja/powierzchnia-wynik';
 import type { IdOddzialywania } from '@strzemie/silnik';
 import { policzKratowniceWKombinacjach, WARSTWY, type Kratownica, type Powierzchnia, type Punkt, type Warstwa } from '@strzemie/powierzchnie';
-import { jestObiektem, ustawPole } from '../sciezka.ts';
+import { ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { liczba, nieLiczy, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
@@ -74,7 +75,7 @@ function liczby(p: Powierzchnia): Liczba[] {
   ];
 }
 
-const punktZ = (v: Record<string, unknown>): Punkt => ({ x: jakoLiczba(v.x, 'x'), y: jakoLiczba(v.y, 'y') });
+const punktZ = (v: PolaJson): Punkt => ({ x: jakoLiczba(v.x, 'x'), y: jakoLiczba(v.y, 'y') });
 
 function udalo<T>(w: T | null, co: string): T {
   if (w === null) throw new BladNarzedzia(`${co} nie mieści się na krawędzi albo w betonie. Współrzędne x i y podaje się w metrach, w osiach obrysu.`);
@@ -145,7 +146,7 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
       const zPochodzeniem = (s: { p: Powierzchnia; id: string }) => ({ d: dane.dzialanie === undefined ? s.p : ustawPochodzenie(s.p, s.id, dane.dzialanie as IdOddzialywania), id: s.id });
 
       if (dane.P !== undefined) return zPochodzeniem(udalo(dodajSile(p, punktZ(dane), jakoLiczba(dane.P, 'P')), 'Siła'));
-      const obszar = Array.isArray(dane.obszar) ? dane.obszar.filter(jestObiektem).map(punktZ) : null;
+      const obszar = Array.isArray(dane.obszar) ? dane.obszar.filter(jestPolami).map(punktZ) : null;
 
       return zPochodzeniem(udalo(dodajRozlozone(p, obszar?.[0] ?? punktZ(dane), jakoLiczba(dane.q, 'q'), obszar), 'Obciążenie'));
     }
@@ -154,7 +155,7 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
       const k = p.kratownica ?? podpowiedz(p)?.kratownica;
 
       if (!k) throw new BladNarzedzia('W tej ścianie nie da się ułożyć kratownicy.');
-      const koniec = (v: unknown): string | Punkt => (typeof v === 'string' ? v : jestObiektem(v) ? punktZ(v) : udalo<Punkt>(null, 'Koniec pręta'));
+      const koniec = (v: Json): string | Punkt => (jestTekstem(v) ? v : jestPolami(v) ? punktZ(v) : udalo<Punkt>(null, 'Koniec pręta'));
       const nowa = dodajPretKratownicy(k, koniec(dane.od), koniec(dane.do));
 
       return { d: { ...p, kratownica: nowa }, id: nowa.prety.at(-1)!.id };

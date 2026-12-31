@@ -28,7 +28,9 @@ const DOCZYTAJ_NAJWYZEJ = 16 * 1024 * 1024;
 export const odmowaPoCalejTresci: MiddlewareHandler = async (c, dalej) => {
   await dalej();
   const tresc = c.req.raw.body;
+
   if (c.res.status < 400 || tresc === null || tresc.locked) return;
   let ile = 0;
+
   for await (const kawalek of tresc) if ((ile += kawalek.length) > DOCZYTAJ_NAJWYZEJ) break;
 };

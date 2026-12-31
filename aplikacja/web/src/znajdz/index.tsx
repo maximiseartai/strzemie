@@ -11,7 +11,7 @@ import Najlepsze from './Najlepsze.tsx';
 import Odpowiedz from './Odpowiedz.tsx';
 import { ocenaWariantu, odrzucona, usePrzeglad, useUstalone, type Przeglad } from './praca.ts';
 import { Narzucone, Pytanie } from './Pytanie.tsx';
-import { CENY, useZnajdz, type Kryterium, type Ograniczenia } from './stan.ts';
+import { CENY_PRZYKLADOWE, useZnajdz, type Kryterium, type Ograniczenia } from './stan.ts';
 import { miesciSie, najlepsze, punkty, type Punkt } from '@strzemie/edycja/znajdz/wybor';
 import Wykres from './Wykres.tsx';
 import { zBelki } from '@strzemie/edycja/znajdz/z-belki';
@@ -51,7 +51,7 @@ export default function Znajdz() {
         </div>
         {przeglad === null ? <Pusto>Przegląd się nie udał. Zmień którąś wartość, żeby spróbować jeszcze raz.</Pusto>
           : przeglad === undefined ? <p className={css.szukam}>Przeglądam belki</p>
-          : <Wykres punkty={wszystkie} dostepna={dostepna} kryterium={kryterium} ograniczenia={ograniczenia} przykladowe={ceny === CENY} brzeg={brzeg} wybrany={ustalone?.wybrana ?? null} />}
+          : <Wykres punkty={wszystkie} dostepna={dostepna} kryterium={kryterium} ograniczenia={ograniczenia} przykladowe={ceny === CENY_PRZYKLADOWE} brzeg={brzeg} wybrany={ustalone?.wybrana ?? null} />}
         <div className={css.podChmura}>{ustalone && ustalone.lista.length > 0 ? <Najlepsze ustalone={ustalone} /> : null}</div>
       </div>
     </ZPaskami>

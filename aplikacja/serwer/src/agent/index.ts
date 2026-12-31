@@ -75,12 +75,10 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
     await dalej();
     c.res.headers.set('Connection', 'close');
   }, (c) => streamSSE(c, async (strumien) => {
-    let zakoncz = () => {};
+    const koniec = Promise.withResolvers<void>();
 
-    const koniec = new Promise<void>((ok) => { zakoncz = ok; });
-
-    const nadaj = (z: ZdarzenieOkna) => {
-      void strumien.writeSSE({ data: JSON.stringify(z) }).then(() => { if (z.co !== 'polecenie') zakoncz(); });
+    const nadaj = (zdarzenie: ZdarzenieOkna) => {
+      void strumien.writeSSE({ data: JSON.stringify(zdarzenie) }).then(() => { if (zdarzenie.co !== 'polecenie') koniec.resolve(); });
     };
 
     const odlacz = most.podlacz(c.req.param('klucz'), nadaj);
@@ -88,9 +86,9 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
     if (!odlacz) return nadaj({ co: 'koniec' });
     strumien.onAbort(() => {
       odlacz();
-      zakoncz();
+      koniec.resolve();
     });
-    await koniec;
+    await koniec.promise;
   }));
   dlaStrony.post('/okna/:klucz/odpowiedzi/:nr', bodyLimit({ maxSize: LIMIT_ODPOWIEDZI_OKNA }), async (c) => c.json({ przyjeto: most.odpowiedz(c.req.param('klucz'), Number(c.req.param('nr')), await c.req.json()) }));
   dlaStrony.post('/okna/:klucz/uzyte', async (c) => c.json({ jest: most.uzyte(c.req.param('klucz'), zOkno.parse(await c.req.json()).nazwa) }));
@@ -101,7 +99,7 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
   const drzwi = drzwiAgenta(() => token);
   const dlaAgenta = new Hono();
 
-  for (const adres of ['/mcp', '/okno']) dlaAgenta.use(adres, odmowaPoCalejTresci);
+  for (const sciezka of ['/mcp', '/okno']) dlaAgenta.use(sciezka, odmowaPoCalejTresci);
   dlaAgenta.use('/mcp', drzwi);
   dlaAgenta.all('/mcp', (c) => mcp(c.req.raw));
   dlaAgenta.use('/okno', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));

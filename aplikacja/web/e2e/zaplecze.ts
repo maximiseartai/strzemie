@@ -40,6 +40,7 @@ export class Serwer {
     const koniec = once(this.proces!, 'exit') as Promise<[number | null]>;
     this.proces!.kill('SIGTERM');
     this.proces = null;
+
     return (await koniec)[0];
   }
 

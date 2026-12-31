@@ -1,11 +1,10 @@
+import { jestLista, jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { z } from 'zod';
 import { BladNarzedzia, opisBledow } from './typ.ts';
 
 const MOZE_BYC_NULL = new Set(['cotTheta', 'polki', 'przyrostGraniczny']);
 
 const ZAKAZANE = new Set(['__proto__', 'constructor', 'prototype']);
-
-export const jestObiektem = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export const krokiSciezki = (gdzie: string): string[] => {
   const kroki = gdzie.split('.');
@@ -15,23 +14,23 @@ export const krokiSciezki = (gdzie: string): string[] => {
   return kroki;
 };
 
-export const nazwaElementuListy = (v: unknown, i: number): string => (jestObiektem(v) && typeof v.id === 'string' ? v.id : String(i));
+export const nazwaElementuListy = (v: Json, i: number): string => (jestPolami(v) && jestTekstem(v.id) ? v.id : String(i));
 
-function numerNaLiscie(lista: readonly unknown[], klucz: string): number {
+function numerNaLiscie(lista: readonly Json[], klucz: string): number {
   return lista.findIndex((v, i) => nazwaElementuListy(v, i) === klucz);
 }
 
-const coJest = (v: unknown): string => (Array.isArray(v) ? v.map(nazwaElementuListy).join(', ') || 'pusta lista' : jestObiektem(v) ? Object.keys(v).join(', ') || 'żadne' : 'to pojedyncza wartość');
+const coJest = (v: Json): string => (jestLista(v) ? v.map(nazwaElementuListy).join(', ') || 'pusta lista' : jestPolami(v) ? Object.keys(v).join(', ') || 'żadne' : 'to pojedyncza wartość');
 
 export interface Surowe {
-  readonly surowe: unknown;
+  readonly surowe: Json;
 }
 
-export const jestSurowe = (v: object): v is Surowe => 'surowe' in v;
+export const jestSurowe = <D extends PolaJson>(v: D | Surowe): v is Surowe => 'surowe' in v;
 
-export const ustawPole = (v: unknown, kroki: readonly string[], wartosc: unknown): Surowe => ({ surowe: podstaw(v, kroki, wartosc, kroki.join('.')) });
+export const ustawPole = (v: Json, kroki: readonly string[], wartosc: Json): Surowe => ({ surowe: podstaw(v, kroki, wartosc, kroki.join('.')) });
 
-export function przyjmij<T>({ surowe }: Surowe, schemat: z.ZodType<T>): T {
+export function przyjmij<T extends Json>({ surowe }: Surowe, schemat: z.ZodType<T>): T {
   const w = schemat.safeParse(surowe);
 
   if (!w.success) throw new BladNarzedzia(`Nic nie zmieniono. ${opisBledow(w.error)}`);
@@ -40,26 +39,26 @@ export function przyjmij<T>({ surowe }: Surowe, schemat: z.ZodType<T>): T {
   return w.data;
 }
 
-export function bezObcychPol(podane: unknown, przyjete: unknown): void {
+export function bezObcychPol(podane: Json, przyjete: Json): void {
   const obce = zgubionePola(podane, przyjete);
 
   if (obce.length > 0) throw new BladNarzedzia(`Nic nie zmieniono. Nie ma takich pól: ${obce.slice(0, 5).join(', ')}. Pola podaje opis.`);
 }
 
-function podstaw(v: unknown, kroki: readonly string[], wartosc: unknown, gdzie: string): unknown {
+function podstaw(v: Json, kroki: readonly string[], wartosc: Json, gdzie: string): Json {
   const [k, ...dalej] = kroki;
 
   if (k === undefined) return wartosc;
 
-  if (Array.isArray(v)) {
+  if (jestLista(v)) {
     const nr = numerNaLiscie(v, k);
 
     if (nr < 0) throw new BladNarzedzia(`Nie ma „${k}” w „${gdzie}”. Są: ${coJest(v)}.`);
 
-    return v.map((w: unknown, i) => (i === nr ? podstaw(w, dalej, wartosc, gdzie) : w));
+    return v.map((w, i) => (i === nr ? podstaw(w, dalej, wartosc, gdzie) : w));
   }
 
-  if (!jestObiektem(v)) throw new BladNarzedzia(`Nie ma pola „${k}” w „${gdzie}”: ${coJest(v)}.`);
+  if (!jestPolami(v)) throw new BladNarzedzia(`Nie ma pola „${k}” w „${gdzie}”: ${coJest(v)}.`);
 
   if (dalej.length > 0 && !Object.hasOwn(v, k)) throw new BladNarzedzia(`Nie ma pola „${k}” w „${gdzie}”. Są: ${coJest(v)}. Żeby dodać całą grupę pól, ustaw „${gdzie.slice(0, gdzie.indexOf(k) + k.length)}” na obiekt.`);
 
@@ -72,12 +71,12 @@ function podstaw(v: unknown, kroki: readonly string[], wartosc: unknown, gdzie: 
   return { ...v, [k]: podstaw(v[k], dalej, wartosc, gdzie) };
 }
 
-export function zgubionePola(podane: unknown, przyjete: unknown, sciezka = ''): string[] {
-  if (Array.isArray(podane)) return Array.isArray(przyjete) ? podane.flatMap((v: unknown, i) => zgubionePola(v, przyjete[i], `${sciezka}.${nazwaElementuListy(v, i)}`)) : [sciezka];
+export function zgubionePola(podane: Json, przyjete: Json, sciezka = ''): string[] {
+  if (jestLista(podane)) return jestLista(przyjete) ? podane.flatMap((v, i) => zgubionePola(v, przyjete[i], `${sciezka}.${nazwaElementuListy(v, i)}`)) : [sciezka];
 
-  if (!jestObiektem(podane)) return [];
+  if (!jestPolami(podane)) return [];
 
-  if (!jestObiektem(przyjete)) return [sciezka];
+  if (!jestPolami(przyjete)) return [sciezka];
 
   return Object.keys(podane).flatMap((k) => (podane[k] === undefined ? [] : Object.hasOwn(przyjete, k) ? zgubionePola(podane[k], przyjete[k], `${sciezka}.${k}`) : [`${sciezka}.${k}`])).map((q) => q.replace(/^\./, ''));
 }

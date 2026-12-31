@@ -1,3 +1,4 @@
+import { jestLiczba, type Json, type PolaJson } from '@strzemie/edycja/json';
 import {
   analizuj, nowaPodpora, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sladObliczen, zapasBelki, type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Obciazenie, type Projekt, type RodzajObciazenia, type WynikAnalizy,
 } from '@strzemie/silnik';
@@ -7,7 +8,7 @@ import {
 import { ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { nieLiczy, zaokraglij, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
-import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
+import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
 
 const RODZAJE_OBCIAZEN = Object.keys(NAZWA_RODZAJU) as RodzajObciazenia[];
 
@@ -18,7 +19,7 @@ const PRZEGUBY = Object.keys(RODZAJE_PRZEGUBOW) as IdRodzajuPrzegubu[];
 const DO_DODANIA = ['podpora', 'przegub', 'prety', 'strzemiona', 'obciazenie'] as const;
 
 export function opisObciazenia(o: Obciazenie): string {
-  const { id: _, zeStropu, ...pola } = o as typeof o & { zeStropu?: unknown };
+  const { id: _, zeStropu, ...pola } = o as typeof o & { zeStropu?: Json };
 
   return `obciążenie ${JSON.stringify(zaokraglijWszystko(pola))}${zeStropu ? ', zebrane ze stropu' : ''}`;
 }
@@ -35,13 +36,13 @@ export function czesciBelki({ belka, zbrojenie, obciazenia }: Pick<Projekt, 'bel
 
 export const pretyBelki = ({ zbrojenie: { prety, strzemiona } }: Pick<Projekt, 'zbrojenie'>): string => [...prety.map((g) => `${g.polozenie} ${g.liczba}⌀${g.srednica}`), ...new Set(strzemiona.map((s) => `strzemiona ⌀${s.srednica} co ${s.rozstaw}`))].join(', ');
 
-export function daneBelki(p: Projekt): Record<string, unknown> {
+export function daneBelki(p: Projekt): PolaJson {
   const { przekroj, materialy, srodowisko, zbrojenie: { otulina, polki }, ciezarWlasny, pozar, belka: { podpory: _, przeguby: __, ...belka } } = p;
 
   return { nazwa: p.nazwa, belka, przekroj, materialy, srodowisko, zbrojenie: { otulina, ...(polki && { polki }) }, ciezarWlasny, ...(pozar && { pozar }) };
 }
 
-export const polaBelki = (p: Projekt): Record<string, unknown> => ({ ...p, dlugosc: p.belka.dlugosc });
+export const polaBelki = (p: Projekt): PolaJson => ({ ...p, dlugosc: p.belka.dlugosc });
 
 export function rachunekBelki(w: WynikAnalizy): Rachunek {
   if (!w.ok) return nieLiczy([...zdania(w.uwagi), ...(w.mechanizm ? [`Pomoże jedna z poprawek, w zmien {co: popraw, nr}: ${w.mechanizm.poprawki.map((q, i) => `${i} = ${JSON.stringify(q)}`).join('; ')}`] : [])]);
@@ -77,7 +78,7 @@ function naMiejsce(p: Projekt, po: Projekt, co: 'podpory' | 'przeguby', id: stri
   return po;
 }
 
-export function ustawWBelce(p: Projekt, kroki: readonly string[], wartosc: unknown, gdzie: string): Projekt | Surowe {
+export function ustawWBelce(p: Projekt, kroki: readonly string[], wartosc: Json, gdzie: string): Projekt | Surowe {
   const [a, b, c, d] = kroki;
 
   if ((kroki.length === 1 && a === 'dlugosc') || (kroki.length === 2 && a === 'belka' && b === 'dlugosc')) {
@@ -107,13 +108,13 @@ const pelna = (p: Projekt, ile: number, limit: number, co: string): void => {
   if (ile >= limit) throw new BladNarzedzia(`Belka ma już ${ile} ${co}, więcej się nie da.`);
 };
 
-function dopisz<T extends { id: string }>(lista: readonly T[], id: string, dane: Record<string, unknown>): T[] {
+function dopisz<T extends { id: string }>(lista: readonly T[], id: string, dane: PolaJson): T[] {
   const { id: _, ...pola } = dane;
 
   return lista.map((e) => (e.id === id ? { ...e, ...pola } : e));
 }
 
-export function dodajDoBelki(p: Projekt, rodzaj: string, dane: Record<string, unknown>): { d: Projekt; id: string } {
+export function dodajDoBelki(p: Projekt, rodzaj: string, dane: PolaJson): Dodane<Projekt> {
   const { x, rodzaj: odmiana } = dane;
 
   switch (rodzaj) {
@@ -158,7 +159,7 @@ export function dodajDoBelki(p: Projekt, rodzaj: string, dane: Record<string, un
 
     case 'obciazenie': {
       pelna(p, p.obciazenia.length, LIMITY.obciazenia, 'obciążeń');
-      const { projekt, id } = dodajObciazenie(p, jakoTekst(odmiana, 'dane.rodzaj', RODZAJE_OBCIAZEN), typeof x === 'number' ? x : p.belka.dlugosc / 2);
+      const { projekt, id } = dodajObciazenie(p, jakoTekst(odmiana, 'dane.rodzaj', RODZAJE_OBCIAZEN), jestLiczba(x) ? x : p.belka.dlugosc / 2);
 
       return { d: { ...projekt, obciazenia: dopisz(projekt.obciazenia, id, dane) }, id };
     }

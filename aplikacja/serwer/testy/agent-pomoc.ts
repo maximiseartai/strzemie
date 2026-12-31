@@ -8,8 +8,10 @@ import { StdioClientTransport as StdioV2 } from '@modelcontextprotocol/client/st
 import { Client as KlientV1 } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport as StdioV1 } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport as HttpV1 } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { zJson, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { oknoWPamieci, type OknoWPamieci } from '@strzemie/narzedzia';
 import { Hono } from 'hono';
+import { odczytajWynik, odKlienta, type Nazwa } from '../../../pakiety/narzedzia/testy/wyniki.ts';
 import { utworzAgenta } from '../src/agent/index.ts';
 import { sciezkaPlikuAgenta, type PlikAgenta } from '../src/agent/plik.ts';
 import { WERSJA_PROGRAMU } from '../src/wersja.ts';
@@ -20,7 +22,7 @@ export interface Program {
   adres: string;
   katalog: string;
   plik(): PlikAgenta;
-  strona<T>(sciezka: string, tresc?: unknown): Promise<T>;
+  strona<T>(sciezka: string, tresc?: Json): Promise<T>;
   zamknij(): Promise<void>;
 }
 
@@ -35,7 +37,7 @@ export async function program(wersja = WERSJA_PROGRAMU, katalog = mkdtempSync(jo
   return {
     adres, katalog,
     plik: () => JSON.parse(readFileSync(sciezkaPlikuAgenta(katalog), 'utf8')) as PlikAgenta,
-    strona: async <T>(sciezka: string, tresc?: unknown) => (await (await fetch(`${adres}/api/agent${sciezka === '/' ? '' : sciezka}`, tresc === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tresc) })).json()) as T,
+    strona: async <T>(sciezka: string, tresc?: Json) => (await (await fetch(`${adres}/api/agent${sciezka === '/' ? '' : sciezka}`, tresc === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tresc) })).json()) as T,
     zamknij: async () => {
       agent.zamknij();
       await new Promise((ok) => { serwer.close(ok); });
@@ -123,10 +125,13 @@ export const KLIENCI = {
   },
 };
 
-interface Klient { callTool(p: { name: string; arguments?: Record<string, unknown> }): Promise<unknown>; close(): Promise<void> }
+interface Klient {
+  callTool(p: { name: string; arguments?: PolaJson }): Promise<object>;
+  close(): Promise<void>;
+}
 
-export async function wolaj(k: Klient, name: string, args: Record<string, unknown> = {}) {
-  const w = (await k.callTool({ name, arguments: args })) as { structuredContent?: Record<string, any>; isError?: boolean; content?: { type: string; text?: string }[] };
+export async function wolaj<N extends Nazwa>(k: Klient, name: N, args: PolaJson = {}) {
+  const { isError, content, structuredContent } = odKlienta(zJson.parse(await k.callTool({ name, arguments: args })));
 
-  return { blad: w.isError === true, dane: w.structuredContent ?? {}, tekst: w.content?.[0]?.text ?? '' };
+  return { blad: isError, tekst: content[0]?.text ?? '', get dane() { return odczytajWynik(name, structuredContent); } };
 }

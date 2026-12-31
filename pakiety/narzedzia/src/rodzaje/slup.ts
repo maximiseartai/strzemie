@@ -1,3 +1,4 @@
+import { type PolaJson } from '@strzemie/edycja/json';
 import {
   betonSlupa, dodajZestaw, odczytajSily, opisPretow, podparcie, PODPARCIA, przekrojSlupa, ustawPodparcie, ustawPrzekroj, ustawWysokosc, usunZestaw, wysokoscSlupa, zmienBeton, zmienElement, zmienSily, zmienZbrojenie, zSlupem,
   type IdPodparcia, type SilyZestawu,
@@ -35,7 +36,7 @@ export function rachunekSlupa(u0: Uklad, idPreta: string): Rachunek {
   };
 }
 
-export function daneSlupa(u0: Uklad, idPreta: string, sam: boolean): Record<string, unknown> {
+export function daneSlupa(u0: Uklad, idPreta: string, sam: boolean): PolaJson {
   const { u, e, przyklad } = zSlupem(u0, idPreta);
   const beton = u.materialy.find((m) => m.id === pret(u, idPreta).material);
   const { id: _, rodzaj: __, prety: ___, parametry: ____, zbrojenie, ...ustawienia } = e;

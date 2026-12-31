@@ -12,11 +12,11 @@ const CZAS_PRACY_MS = 90_000;
 
 const CISZA_MS = 60_000;
 
-const SIECI: Record<string, Siec> = {
+const SIECI = {
   'dobra sieć': { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0, najwolniej: 60 },
   'wolna sieć': { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0, najwolniej: 4000 },
   'gubiona sieć': { zgubioneZapytania: 0.08, zgubioneOdpowiedzi: 0.12, najwolniej: 800 },
-};
+} satisfies { readonly [nazwa: string]: Siec };
 
 const znaki = (p: Projekt): string[] => p.obciazenia.map((o) => o.id).filter((id) => /^[ac]-\d+$/.test(id)).toSorted();
 
@@ -33,7 +33,9 @@ interface Zlecona {
 
 let skrypt: vm.Script;
 
-beforeAll(async () => { skrypt = await zbudujStrone(); }, 60_000);
+beforeAll(async () => { skrypt = await zbudujStrone(); });
+
+const wpisz = (okno: Okno, x: number, id: string, gest: string | null): void => { okno.strona.zmienProjekt((p) => (p.obciazenia.length > 36 ? p : zeZnakiem(p, id, x)), gest); };
 
 async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   const s = new Swiat(skrypt, ziarno, siec);
@@ -44,7 +46,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   const zle = (co: string) => problemy.push(`${((s.teraz - start) / 1000).toFixed(1)} s: ${co}`);
   const start = s.teraz;
   let numer = 0;
-  let koniec = false;
+  const praca = { koniec: false };
   const los = (od: number, dokad: number): number => od + Math.floor(s.los() * (dokad - od));
   const czekaj = (ms: number): Promise<void> => new Promise((ok) => { s.zaplanuj(ms, ok); });
 
@@ -100,7 +102,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   };
 
   const agent = async (): Promise<void> => {
-    while (!koniec) {
+    while (!praca.koniec) {
       await czekaj(los(50, 2500));
       const m = await zlec({ co: 'migawka' });
 
@@ -123,10 +125,9 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   };
 
   const zywe = (): Okno[] => s.okna.filter((o) => o.zyje);
-  const wpisz = (okno: Okno, x: number, id: string, gest: string | null): void => { okno.strona.zmienProjekt((p) => (p.obciazenia.length > 36 ? p : zeZnakiem(p, id, x)), gest); };
 
   const czlowiek = async (): Promise<void> => {
-    while (!koniec) {
+    while (!praca.koniec) {
       await czekaj(los(200, 4000));
       const okno = zywe()[Math.floor(s.los() * zywe().length)];
 
@@ -177,7 +178,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   void agent();
   void czlowiek();
   await s.biegnij(CZAS_PRACY_MS);
-  koniec = true;
+  praca.koniec = true;
   Object.assign(siec, { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0 });
 
   for (const okno of zywe()) {
@@ -217,8 +218,8 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   return zlecone.size;
 }
 
-describe.each(Object.keys(SIECI))('most i zapis, %s', (nazwa) => {
+describe.each(Object.entries(SIECI))('most i zapis, %s', (_, siec) => {
   let zlecen = 0;
-  it.each(Array.from({ length: ZIAREN }, (_, i) => OD_ZIARNA + i))('ziarno %i: nic nie ginie i nic nie dzieje się dwa razy', async (ziarno) => { zlecen += await przebieg(ziarno, { ...SIECI[nazwa]! }); }, 60_000);
+  it.each(Array.from({ length: ZIAREN }, (__, i) => OD_ZIARNA + i))('ziarno %i: nic nie ginie i nic nie dzieje się dwa razy', async (ziarno) => { zlecen += await przebieg(ziarno, { ...siec }); });
   it('agent naprawdę pracował', () => expect(zlecen / ZIAREN).toBeGreaterThan(5));
 });

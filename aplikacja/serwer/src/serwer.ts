@@ -16,7 +16,6 @@ export interface OpcjeSerwera {
   strona?: string;
   /** Z tokenem serwer odpowiada tylko temu, kto go poda. Bez niego każdemu programowi na tym komputerze. */
   token?: string;
-  /** Bez tego agenta nie da się włączyć. Jego wejścia mają własny token, bo otwiera je inny program niż strona. */
   agent?: OpcjeAgenta;
 }
 
@@ -29,11 +28,14 @@ export interface Serwer {
 export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token, agent: opcjeAgenta }: OpcjeSerwera): Promise<Serwer> {
   const app = new Hono();
   const agent = opcjeAgenta && (await import('./agent/index.ts')).utworzAgenta(opcjeAgenta);
+
   if (agent) app.route('/', agent.dlaAgenta);
+
   if (token !== undefined) {
     const spodziewany = skrot(`Bearer ${token}`);
     app.use(async (c, dalej) => (timingSafeEqual(skrot(c.req.header('authorization') ?? ''), spodziewany) ? dalej() : blad(c, 401, 'Brakuje tokenu tej sesji Strzemienia.')));
   }
+
   if (agent) app.route('/api/agent', agent.dlaStrony);
   app.route('/api', utworzApi(magazyn));
   if (strona !== undefined) {
@@ -44,10 +46,12 @@ export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token, age
   await new Promise<void>((gotowe, odrzuc) => serwer.once('listening', gotowe).once('error', odrzuc));
   const zajety = (serwer.address() as AddressInfo).port;
   agent?.dziala(`http://localhost:${zajety}`);
+
   return {
     port: zajety,
     zamknij: () => {
       agent?.zamknij();
+
       return new Promise((gotowe) => serwer.close(() => gotowe()));
     },
   };

@@ -1,3 +1,4 @@
+import { jestLista, jestPolami, jestTekstem, type Json } from './json.ts';
 import type { Tresc } from '@strzemie/dokumenty';
 import type { ZmianaAgenta } from '@strzemie/silnik';
 
@@ -11,19 +12,17 @@ export function zeSladem<T extends Tresc>(przed: Pick<Tresc, 'agent'> | null, po
   return { ...tresc, agent: [...(przed?.agent ?? []), zmiana].slice(-NAJWIECEJ_ZMIAN) } as T;
 }
 
-const jestObiektem = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-
-export function zachowajWspolne<T>(stare: unknown, nowe: T): T {
+export function zachowajWspolne<T extends Json>(stare: Json, nowe: T): T {
   if (Object.is(stare, nowe)) return nowe;
 
-  if (Array.isArray(stare) && Array.isArray(nowe)) {
-    const poId = new Map(stare.flatMap((v) => (jestObiektem(v) && typeof v.id === 'string' ? [[v.id, v] as const] : [])));
-    const lista = nowe.map((v: unknown, i) => zachowajWspolne(jestObiektem(v) && typeof v.id === 'string' ? poId.get(v.id) : stare[i], v));
+  if (jestLista(stare) && jestLista(nowe)) {
+    const poId = new Map(stare.flatMap((v) => (jestPolami(v) && jestTekstem(v.id) ? [[v.id, v] as const] : [])));
+    const lista = nowe.map((v, i) => zachowajWspolne(jestPolami(v) && jestTekstem(v.id) ? poId.get(v.id) : stare[i], v));
 
     return (lista.length === stare.length && lista.every((v, i) => v === stare[i]) ? stare : lista) as T;
   }
 
-  if (!jestObiektem(stare) || !jestObiektem(nowe)) return nowe;
+  if (!jestPolami(stare) || !jestPolami(nowe)) return nowe;
   const klucze = Object.keys(nowe).filter((k) => nowe[k] !== undefined);
   const zlaczone = Object.fromEntries(klucze.map((k) => [k, zachowajWspolne(stare[k], nowe[k])]));
 

@@ -1,13 +1,10 @@
-/** Składa pytanie dla przeglądu z tego, co wpisano, i z bieżącej belki. */
 import { TABELA_ODDZIALYWAN, type IdOddzialywania, type Projekt } from '@strzemie/silnik';
 import type { Ceny } from '@strzemie/uproszczony';
 import type { Zlecenie } from './projekt.ts';
 import { BETONY, SZEROKOSCI, WYSOKOSCI } from './siatka.ts';
 import type { ZBelki } from './z-belki.ts';
 
-/** Wartości, które widać w polach. */
 export interface Szukane {
-  /** m */
   L: number;
   g: number;
   q: number;
@@ -15,7 +12,6 @@ export interface Szukane {
   otulina: number;
 }
 
-/** Puste pole znaczy „jak w bieżącej belce”. */
 export const szukane = (wpisane: { [K in keyof Szukane]: Szukane[K] | null }, z: ZBelki): Szukane => ({
   L: wpisane.L ?? z.L, g: wpisane.g ?? z.g, q: wpisane.q ?? z.q, kategoria: wpisane.kategoria ?? z.kategoria, otulina: wpisane.otulina ?? z.otulina,
 });
@@ -34,5 +30,4 @@ export function zloz(s: Szukane, z: ZBelki, projekt: Projekt, ceny: Ceny): Zlece
   };
 }
 
-/** Słabszego betonu norma w tym środowisku nie dopuszcza, więc silnik odrzuciłby każdą taką belkę. */
 export const betonyDla = ({ najslabszyBeton }: ZBelki): readonly number[] => BETONY.filter((fck) => fck >= najslabszyBeton);

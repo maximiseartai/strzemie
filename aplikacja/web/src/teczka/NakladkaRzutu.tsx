@@ -6,7 +6,7 @@ import { zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rzut as rzutKamery, type Kamera, type Px } from '../uklad/kamera.ts';
 import type { Bryly } from './geometria.ts';
-import { HALA, kluczLinii, miejsceLinii, przesunLinie, przeslaLinii, ustawPrzeslo, wymiarHali, type Linia, type Rodzaj } from '@strzemie/edycja/linie';
+import { BOK_HALI_M, kluczLinii, miejsceLinii, przesunLinie, przeslaLinii, ustawPrzeslo, wymiarHali, type Linia, type Rodzaj } from '@strzemie/edycja/linie';
 import { ustaw, useStrop } from './stan.ts';
 import css from './strop.module.css';
 
@@ -85,7 +85,7 @@ function ruchKlawiszem(e: KeyboardEvent, rzut: Rzut, linia: Linia): void {
 
 function chwytLinii(rzut: Rzut, linia: Linia, nazwa: string) {
   const v = miejsceLinii(rzut, linia);
-  const L = linia.co === 'krawedz' ? HALA.max : wymiarHali(rzut, linia.co === 'podciagi' ? 'z' : 'x');
+  const L = linia.co === 'krawedz' ? BOK_HALI_M.max : wymiarHali(rzut, linia.co === 'podciagi' ? 'z' : 'x');
   return {
     'data-chwyt': 'linia', 'data-linia': JSON.stringify(linia), role: 'slider', tabIndex: 0, 'aria-label': `${nazwa}, m`, 'aria-valuenow': v, 'aria-valuemin': 0, 'aria-valuemax': L, 'aria-valuetext': zJednostka(v, 'polozenie'),
     onKeyDown: (e: KeyboardEvent) => ruchKlawiszem(e, rzut, linia), onFocus: () => ustaw({ linia: kluczLinii(linia) }), onBlur: () => ustaw({ linia: null }),

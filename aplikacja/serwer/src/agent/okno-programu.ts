@@ -36,8 +36,8 @@ export function oknoProgramu(plik: string, wersja: string): OknoProgramu {
 
     const odp = await fetch(`${dane.adres}/okno`, {
       method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${dane.token}` }, body: JSON.stringify({ kto, polecenie }), ...(przerwij && { signal: przerwij }),
-    }).catch((e: unknown) => {
-      if (przerwij?.aborted) throw e;
+    }).catch((cause: unknown) => {
+      if (przerwij?.aborted) throw cause;
 
       return null;
     });

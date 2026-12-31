@@ -1,3 +1,4 @@
+import { type PolaJson } from '@strzemie/edycja/json';
 import { ksztalt, modelStopy, wysokosc, type Ksztalt } from '@strzemie/edycja/stopa';
 import { rozdzialWarunku } from '@strzemie/edycja/kroki-warunku';
 import { krokiStopy, zKsztaltStopy } from '@strzemie/silnik';
@@ -28,7 +29,7 @@ const RAMA = 'Siły tej stopy przychodzą z ramy. Zmień obciążenia ramy bez p
 export function edytorStopy(wezel: string | null): Edytor<Uklad> {
   const { dodajZestaw, silyZ, slupZ, stopaZ, ustawBok, ustawGlebokosc, ustawKsztalt, ustawPrzesuniecie, ustawSlup, ustawWysokosc, usunZestaw, zmienElement, zRamy } = modelStopy(wezel);
 
-  const dane = (u: Uklad): Record<string, unknown> => {
+  const daneStopy = (u: Uklad): PolaJson => {
     const { id: _, rodzaj: __, wezel: ___, parametry: ____, stopa, ...reszta } = stopaZ(u);
     const [podstawa] = stopa.stopnie;
 
@@ -40,7 +41,7 @@ export function edytorStopy(wezel: string | null): Edytor<Uklad> {
 
   return {
     co: 'stopa',
-    dane,
+    dane: daneStopy,
     czesci: (u) => silyZ(u).map((z) => ({ id: z.id, co: `zestaw sił ${z.nazwa}, ${JSON.stringify(z.sily)}` })),
     rachunek: (u) => rachunekStopy(u, wezel),
     ustaw: (u, kroki, wartosc, gdzie) => {

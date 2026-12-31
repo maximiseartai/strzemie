@@ -9,8 +9,8 @@ import { zJednostka } from '../format.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { NAJSZERSZA, NAJWYZSZA, SZEROKOSCI, WYSOKOSCI } from '@strzemie/edycja/znajdz/siatka';
 import { klasa } from './slowa.ts';
-import { CENY, ogranicz, useZnajdz, type Ograniczenia } from './stan.ts';
-import { ROZPIETOSC, wymien, type ZBelki } from '@strzemie/edycja/znajdz/z-belki';
+import { CENY_PRZYKLADOWE, ogranicz, useZnajdz, type Ograniczenia } from './stan.ts';
+import { ROZPIETOSC_M, wymien, type ZBelki } from '@strzemie/edycja/znajdz/z-belki';
 import type { Szukane } from '@strzemie/edycja/znajdz/zlecenie';
 import css from './znajdz.module.css';
 
@@ -28,10 +28,10 @@ export function Pytanie({ szukane: { L, g, q }, zBelki }: { szukane: Szukane; zB
   return (
     <section className={css.pytanie} aria-label="Czego szukasz">
       <div>
-        <Pole nazwa="Rozpiętość" jednostka="m" wartosc={L} miejsca={2} krok={0.1} krokDuzy={1} min={ROZPIETOSC.od} max={ROZPIETOSC.do} onZmiana={(v) => zmien({ L: v })} />
+        <Pole nazwa="Rozpiętość" jednostka="m" wartosc={L} miejsca={2} krok={0.1} krokDuzy={1} min={ROZPIETOSC_M.od} max={ROZPIETOSC_M.do} onZmiana={(v) => zmien({ L: v })} />
         <div className={css.suwak}>
           <input
-            type="range" aria-label="Rozpiętość, suwak" min={ROZPIETOSC.od} max={ROZPIETOSC.do} step={0.1} value={L} aria-valuetext={zJednostka(L, 'polozenie')}
+            type="range" aria-label="Rozpiętość, suwak" min={ROZPIETOSC_M.od} max={ROZPIETOSC_M.do} step={0.1} value={L} aria-valuetext={zJednostka(L, 'polozenie')}
             onChange={(e) => zmien({ L: Number(e.target.value) })}
           />
         </div>
@@ -85,14 +85,14 @@ function Dodatkowe({ kategoria, otulina, betony }: { kategoria: IdOddzialywania;
   return (
     <div className={css.dodatkowe}>
       <Przyciski>
-        <Przycisk znak={Coins} aria-expanded={otwarte === 'ceny'} onClick={przelacz('ceny')}>{ceny === CENY ? 'Ceny przykładowe' : 'Ceny własne'}</Przycisk>
+        <Przycisk znak={Coins} aria-expanded={otwarte === 'ceny'} onClick={przelacz('ceny')}>{ceny === CENY_PRZYKLADOWE ? 'Ceny przykładowe' : 'Ceny własne'}</Przycisk>
         <Przycisk znak={Ellipsis} aria-expanded={otwarte === 'wiecej'} onClick={przelacz('wiecej')}>Więcej</Przycisk>
       </Przyciski>
       <Rozwiniete otwarte={otwarte === 'ceny'}>
         {cena('Stal', 'zł/kg', ceny.stal, 0.5, (stal) => zmien({ ceny: { ...ceny, stal } }))}
         {cena('Deskowanie', 'zł/m²', ceny.deskowanie, 5, (deskowanie) => zmien({ ceny: { ...ceny, deskowanie } }))}
         {betony.map((fck) => cena(`Beton ${klasa(fck)}`, 'zł/m³', ceny.beton[fck]!, 10, (v) => zmien({ ceny: { ...ceny, beton: { ...ceny.beton, [fck]: v } } })))}
-        {ceny === CENY ? null : <Przycisk znak={RotateCcw} onClick={() => zmien({ ceny: CENY })}>Wróć do przykładowych</Przycisk>}
+        {ceny === CENY_PRZYKLADOWE ? null : <Przycisk znak={RotateCcw} onClick={() => zmien({ ceny: CENY_PRZYKLADOWE })}>Wróć do przykładowych</Przycisk>}
       </Rozwiniete>
       <Rozwiniete otwarte={otwarte === 'wiecej'}>
         <PoleWyboru nazwa="Skąd zmienne" wartosc={kategoria} opcje={ZMIENNE} onZmiana={(v) => zmien({ kategoria: v })} />

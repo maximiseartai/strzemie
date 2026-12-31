@@ -1,15 +1,15 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import AxeBuilder from '@axe-core/playwright';
+import { AxeBuilder } from '@axe-core/playwright';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import type { Page } from '@playwright/test';
-import type { Teczka } from '@strzemie/strop';
+import { zJson, type PolaJson } from '@strzemie/edycja/json';
+import { zTeczka } from '@strzemie/strop';
+import { odczytajWynik, odKlienta, type Nazwa, type Wynik } from '../../../pakiety/narzedzia/testy/wyniki.ts';
 import { doDruku, expect, menuBelki, odpowiedz, test, zMenu, type Serwer } from './zaplecze.ts';
 
 const AGENT = resolve(import.meta.dirname, '../../serwer/dist/agent.mjs');
-
-type Dane = Record<string, any>;
 
 async function wlacz(page: Page): Promise<void> {
   await zMenu(page, 'Agent');
@@ -22,20 +22,24 @@ async function klient(serwer: Serwer) {
   const k = new Client({ name: 'claude-code', version: '1' }, { versionNegotiation: { mode: 'auto' } });
   await k.connect(new StdioClientTransport({ command: process.execPath, args: [AGENT, resolve(serwer.plikAgenta, '..')], stderr: 'ignore' }));
 
-  const wolaj = async (name: string, args: Dane = {}): Promise<Dane> => {
-    const w = (await k.callTool({ name, arguments: args })) as { structuredContent?: Dane; isError?: boolean; content: { text?: string }[] };
-    expect(w.isError ?? false, w.content[0]?.text).toBe(false);
+  const wywolaj = async (name: Nazwa, args: PolaJson) => odKlienta(zJson.parse(await k.callTool({ name, arguments: args })));
 
-    return { ...w.structuredContent, obraz: w.content.find((c) => 'data' in c) };
+  const wolajZObrazem = async <N extends Nazwa>(name: N, args: PolaJson = {}): Promise<{ wynik: Wynik<N>; obraz: string | undefined }> => {
+    const { isError, content, structuredContent } = await wywolaj(name, args);
+    expect(isError, content[0]?.text).toBe(false);
+
+    return { wynik: odczytajWynik(name, structuredContent), obraz: content.find((c) => c.data !== undefined)?.data };
   };
 
-  const odmowa = async (name: string, args: Dane = {}): Promise<string> => {
-    const w = (await k.callTool({ name, arguments: args })) as { isError?: boolean; content: { text?: string }[] };
+  const wolaj = async <N extends Nazwa>(name: N, args: PolaJson = {}): Promise<Wynik<N>> => (await wolajZObrazem(name, args)).wynik;
 
-    return w.isError ? w.content[0]?.text ?? '' : `${name} nie odmówił`;
+  const odmowa = async (name: Nazwa, args: PolaJson = {}): Promise<string> => {
+    const { isError, content } = await wywolaj(name, args);
+
+    return isError ? content[0]?.text ?? '' : `${name} nie odmówił`;
   };
 
-  return { wolaj, odmowa, zamknij: () => k.close() };
+  return { wolaj, wolajZObrazem, odmowa, zamknij: () => k.close() };
 }
 
 test('od rozmowy do ekranu: agent tworzy strop, zmienia go, dobiera pręty, pokazuje i cofa', async ({ page, serwer }) => {
@@ -48,10 +52,10 @@ test('od rozmowy do ekranu: agent tworzy strop, zmienia go, dobiera pręty, poka
   await expect(menuBelki(page)).toHaveText('Strop 20 na 13');
   const po = await a.wolaj('zmien', { wersja: nowy.wersja, dzialania: [{ co: 'ustaw', gdzie: 'obciazenieZmienne', wartosc: 3 }] });
   const propozycja = await a.wolaj('dobierz', { czego: 'wymiary' });
-  const dobrany = await a.wolaj('zmien', { wersja: po.wersja, dzialania: [{ co: 'przyjmij', propozycja: propozycja.propozycje[0].propozycja }] });
+  const dobrany = await a.wolaj('zmien', { wersja: po.wersja, dzialania: [{ co: 'przyjmij', propozycja: propozycja.propozycje[0]!.propozycja }] });
   expect(dobrany.po.spelnione).toBe(true);
   await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
-  await expect.poll(async () => ((await serwer.projekt()) as unknown as Teczka).elementy?.find((e) => e.id === 'slup')).toHaveProperty('slup.zbrojenie');
+  await expect.poll(async () => zTeczka.safeParse(await serwer.projekt()).data?.elementy.find((e) => e.id === 'slup')).toHaveProperty('slup.zbrojenie');
 
   await a.wolaj('oddaj', { format: 'notka' });
   await expect(page.getByRole('region', { name: 'Podgląd opisu' }).getByText(/Z pomocą agenta AI \(Claude Code\).*obciążenie zmienne 5 → 3 kN\/m²/)).toBeVisible();
@@ -78,7 +82,7 @@ test('otwarty rygiel ramy zostaje otwarty po zmianie agenta, a werdykt jest ten 
   await expect(page.getByRole('button', { name: /^Kształt/ })).toContainText('600');
   expect((await a.wolaj('stan')).ekran.otwartyElement).toMatch(/^CD/);
   const { werdykt } = await a.wolaj('stan', { element: 'CD' });
-  await expect(odpowiedz(page)).toHaveText(`Rygiel CD wytrzyma, zapas ${Math.round(werdykt.zapas.wartosc)}%`);
+  await expect(odpowiedz(page)).toHaveText(`Rygiel CD wytrzyma, zapas ${Math.round(werdykt.zapas!.wartosc)}%`);
   await a.zamknij();
 });
 
@@ -103,10 +107,10 @@ test('agent oddaje obraz bryły, a zmiana trafia na wydruk', async ({ page, serw
   await wlacz(page);
   const a = await klient(serwer);
   const { wersja } = await a.wolaj('zmien', { wersja: (await a.wolaj('stan')).wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 650 }] });
-  const widok = await a.wolaj('ekran', { wersja, strona: 'dokument', widok: '3d', kolory: 'ugiecie', zrzut: true });
-  expect(widok.obraz?.data.length).toBeGreaterThan(5000);
+  const { obraz = '' } = await a.wolajZObrazem('ekran', { wersja, strona: 'dokument', widok: '3d', kolory: 'ugiecie', zrzut: true });
+  expect(obraz.length).toBeGreaterThan(5000);
 
-  if (process.env.STRZEMIE_ZRZUTY) writeFileSync(`${process.env.STRZEMIE_ZRZUTY}/obraz-dla-agenta.png`, Buffer.from(widok.obraz.data, 'base64'));
+  if (process.env.STRZEMIE_ZRZUTY) writeFileSync(`${process.env.STRZEMIE_ZRZUTY}/obraz-dla-agenta.png`, Buffer.from(obraz, 'base64'));
   await doDruku(page, 'Notka z obliczeniami');
   await expect(page.getByRole('region', { name: 'Podgląd notki' }).getByText(/Z pomocą agenta AI \(Claude Code\).*wysokość przekroju .* → 650 mm/)).toBeVisible();
   await a.zamknij();

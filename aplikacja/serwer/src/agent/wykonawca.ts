@@ -1,8 +1,9 @@
+import type { PolaJson } from '@strzemie/edycja/json';
 import { Worker } from 'node:worker_threads';
 import { BladNarzedzia, NARZEDZIA, nowePropozycje, odmowa, KOMUNIKATY, type Odpowiedz, type Okno, type Polecenie, type WynikNarzedzia } from '@strzemie/narzedzia';
 import type { Wykonawca } from './mcp.ts';
 
-export type DoWatku = { co: 'zlecenie'; nr: number; nazwa: string; argumenty: unknown; kto: string } | { co: 'okno'; nr: number; odpowiedz: Odpowiedz };
+export type DoWatku = { co: 'zlecenie'; nr: number; nazwa: string; argumenty: PolaJson; kto: string } | { co: 'okno'; nr: number; odpowiedz: Odpowiedz };
 
 export type ZWatku = { co: 'wynik'; nr: number; wynik: WynikNarzedzia } | { co: 'blad'; nr: number; tresc: string; dlaAgenta: boolean } | { co: 'okno'; nr: number; zlecenie: number; polecenie: Polecenie };
 

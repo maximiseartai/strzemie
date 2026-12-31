@@ -1,3 +1,4 @@
+import type { Json } from '@strzemie/edycja/json';
 import {
   CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_GEST_MS, KOMUNIKATY, odmowa, type Odpowiedz, type Polecenie,
 } from '@strzemie/narzedzia/okno';
@@ -117,7 +118,7 @@ async function cofnijDo(przed: Tresc): Promise<void> {
   await zOtwartymElementem(() => { while (historia('przeszlosc').includes(przed)) cofnijNaEkranie(); });
 }
 
-async function jakoAgent(opis: string, praca: () => Promise<unknown> | void): Promise<void> {
+async function jakoAgent(opis: string, praca: () => Promise<void>): Promise<void> {
   zmieniaAgent = opis;
 
   try {
@@ -127,7 +128,7 @@ async function jakoAgent(opis: string, praca: () => Promise<unknown> | void): Pr
   }
 }
 
-async function zapiszZmiane(surowa: unknown, opis: string, kto: string): Promise<Odpowiedz> {
+async function zapiszZmiane(surowa: Json, opis: string, kto: string): Promise<Odpowiedz> {
   const nowa = sprawdzTresc(surowa);
 
   if (!nowa.ok) return odmowa(`Nic nie zmieniono. ${nowa.powod}`);
@@ -153,7 +154,7 @@ async function wHistorii(kierunek: 'cofnij' | 'ponow'): Promise<Odpowiedz> {
   return zrobiono();
 }
 
-async function otworzTresc(surowa: unknown, opis: string, kto: string): Promise<Odpowiedz> {
+async function otworzTresc(surowa: Json, opis: string, kto: string): Promise<Odpowiedz> {
   const nowa = sprawdzTresc(surowa);
 
   if (!nowa.ok) return odmowa(`Niczego nie otwarto. ${nowa.powod}`);

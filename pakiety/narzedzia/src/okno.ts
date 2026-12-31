@@ -1,3 +1,4 @@
+import { zJson } from '@strzemie/edycja/json';
 import { z } from 'zod';
 
 export const LIMIT_TRESCI = 1024 * 1024;
@@ -49,9 +50,9 @@ export type ZmianaEkranu = z.infer<typeof zZmianaEkranu>;
 
 export const zPolecenie = z.discriminatedUnion('co', [
   z.strictObject({ co: z.literal('migawka'), okno: zIdOkna.optional() }),
-  z.strictObject({ co: z.literal('zapisz'), wersja: zWersja, tresc: z.unknown(), opis }),
+  z.strictObject({ co: z.literal('zapisz'), wersja: zWersja, tresc: zJson, opis }),
   z.strictObject({ co: z.enum(['cofnij', 'ponow']), wersja: zWersja }),
-  z.strictObject({ co: z.literal('otworz'), wersja: zWersja, tresc: z.unknown(), opis }),
+  z.strictObject({ co: z.literal('otworz'), wersja: zWersja, tresc: zJson, opis }),
   z.strictObject({ co: z.literal('otworzZapisany'), wersja: zWersja, id: idZapisu }),
   z.strictObject({ co: z.literal('zapiszKopie'), wersja: zWersja, nazwa }),
   z.strictObject({ co: z.literal('usunZapisany'), wersja: zWersja, id: idZapisu }),
@@ -59,7 +60,7 @@ export const zPolecenie = z.discriminatedUnion('co', [
   z.strictObject({ co: z.literal('ekran'), wersja: zWersja, zmiana: zZmianaEkranu, zrzut: z.boolean() }),
   z.strictObject({ co: z.literal('pobierz'), wersja: zWersja, plik: z.strictObject({ nazwa: z.string().min(1).max(160), typ: z.string().max(80), base64: z.string() }) }),
   z.strictObject({ co: z.literal('notka'), wersja: zWersja }),
-  z.strictObject({ co: z.literal('uloz'), wersja: zWersja, zadanie: z.unknown() }),
+  z.strictObject({ co: z.literal('uloz'), wersja: zWersja, zadanie: zJson }),
 ]);
 
 export type Polecenie = z.infer<typeof zPolecenie>;
@@ -82,10 +83,10 @@ export const zOdpowiedz = z.discriminatedUnion('stan', [
   z.object({
     stan: z.literal('migawka'),
     wersja: zWersja,
-    tresc: z.unknown(),
+    tresc: zJson,
     ekran: zEkran,
     historia: z.object({ cofnij: z.boolean(), ponow: z.boolean() }),
-    zadanie: z.unknown().optional(),
+    zadanie: zJson.optional(),
     adres: z.string().optional(),
     bezOkna: z.object({ adres: z.string().nullable() }).optional(),
     inneOkna: z.array(z.object({ okno: z.string(), nazwa: z.string() })).optional(),

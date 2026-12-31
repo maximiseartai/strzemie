@@ -10,8 +10,9 @@ const program = (id: string) => PROGRAMY.find((p) => p.id === id)!;
 
 const TRUDNE = ["/home/Jan Kowalski/Strzemię", "/tmp/O'Neil/$HOME `id`", '/zwykly/katalog'];
 
+const wPowloce = (polecenie: string): string[] => execFileSync('/bin/sh', ['-c', `claude() { printf '%s\\n' "$@"; }; codex() { claude "$@"; }; agy() { claude "$@"; }; cat() { printf TOKEN; }; ${polecenie}`], { encoding: 'utf8' }).trimEnd().split('\n');
+
 describe.each(TRUDNE)('polecenie do wklejenia, katalog %s', (katalog) => {
-  const wPowloce = (polecenie: string): string[] => execFileSync('/bin/sh', ['-c', `claude() { printf '%s\\n' "$@"; }; codex() { claude "$@"; }; agy() { claude "$@"; }; cat() { printf TOKEN; }; ${polecenie}`], { encoding: 'utf8' }).trimEnd().split('\n');
   it.each(['claude', 'codex', 'antigravity'])('%s dostaje ścieżki w całości', (id) => {
     const slowa = wPowloce(program(id).tresc(stan(katalog)));
     expect(slowa.slice(slowa.indexOf('--') + 1)).toEqual(['/opt/node', `${katalog}/agent.mjs`, katalog]);

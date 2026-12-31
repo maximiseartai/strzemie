@@ -1,10 +1,4 @@
-/**
- * Zmiany słupa w dokumencie układu. Czyste funkcje: biorą dokument i oddają nowy. Słup samodzielny i słup ramy to ten sam element, tylko w ramie
- * siły i podparcie należą do rysunku.
- *
- * Na ekranie moment jest dodatni, gdy siła leży na prawo od osi albo bliżej patrzącego. Silnik nazywa dodatnim moment, który rozciąga prawą
- * stronę, więc znak zmienia się tylko tutaj i w `wynik.ts`.
- */
+import type { Json } from './json.ts';
 import { geometriaSlupa, nowyProjekt, PARAMETRY_PL, poleKola, type PretySlupa, type PrzekrojSlupa, type ZbrojenieSlupa } from '@strzemie/silnik';
 import { ID_SLUPA, slupNaPodporach, type ElementSlup, type KoniecSlupa, type Material, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
 import { konce, nowyId, odleglosc, pret, rola } from './uklad.ts';
@@ -25,29 +19,28 @@ const zBetonu = (u: Uklad, p: Pret): boolean => u.materialy.find((m) => m.id ===
 
 export const daSieOtworzycSlup = (u: Uklad, p: Pret): boolean => !p.praca && rola(u, p) === 'slup' && zBetonu(u, p) && przekrojSlupa(u, p) !== null;
 
-// ---------------------------------------------------------------- zbrojenie na początek
-
 const wymiary = (p: PrzekrojSlupa): [h: number, b: number] => (p.ksztalt === 'kolo' ? [p.srednica, p.srednica] : [p.h, p.b]);
 
 const srednicePretow = (p: PretySlupa): number[] => (p.uklad === 'okrag' ? [p.srednica] : [p.dol, p.gora, ...(p.przod.liczba > 0 ? [p.przod] : []), ...(p.tyl.liczba > 0 ? [p.tyl] : [])].map((q) => q.srednica));
 
-/** Najrzadsze strzemiona, na które pozwala 9.5.3, zaokrąglone do centymetra. */
+const wDolDoCm = (v: number): number => Math.floor(v / 10 + 1e-9) * 10;
+
 export function strzemionaDla(przekroj: PrzekrojSlupa, prety: PretySlupa, spinki: boolean): ZbrojenieSlupa['strzemiona'] {
   const srednice = srednicePretow(prety);
   const rozstaw = Math.min(20 * Math.min(...srednice), ...wymiary(przekroj), 400);
-  const wDol = (v: number) => Math.floor(v / 10 + 1e-9) * 10;
 
-  return { srednica: STRZEMIONA.find((s) => s >= Math.max(8, Math.max(...srednice) / 4)) ?? 12, rozstaw: wDol(rozstaw), rozstawPrzyKoncach: wDol(0.6 * rozstaw), spinki };
+  return { srednica: STRZEMIONA.find((s) => s >= Math.max(8, Math.max(...srednice) / 4)) ?? 12, rozstaw: wDolDoCm(rozstaw), rozstawPrzyKoncach: wDolDoCm(0.6 * rozstaw), spinki };
 }
 
-/** Gotowe zbrojenie z tych prętów: najrzadsze strzemiona i spinki, gdy któryś pręt leży dalej niż 150 mm od naroża, 9.5.3(6). */
+const SPINKA_POTRZEBNA_OD_MM = 150;
+
 function zeStrzemionami(przekroj: PrzekrojSlupa, prety: PretySlupa, otulina: number): ZbrojenieSlupa {
   const bezSpinek: ZbrojenieSlupa = { otulina, prety, strzemiona: strzemionaDla(przekroj, prety, false) };
 
   if (prety.uklad === 'okrag') return bezSpinek;
   const lista = geometriaSlupa({ przekroj, zbrojenie: bezSpinek }).prety;
   const naroza = lista.filter((q) => q.narozny);
-  const daleko = lista.some((q) => Math.min(...naroza.map((r) => Math.hypot(q.y - r.y, q.z - r.z))) > 150);
+  const daleko = lista.some((q) => Math.min(...naroza.map((r) => Math.hypot(q.y - r.y, q.z - r.z))) > SPINKA_POTRZEBNA_OD_MM);
 
   return { ...bezSpinek, strzemiona: { ...bezSpinek.strzemiona, spinki: daleko } };
 }
@@ -60,30 +53,28 @@ export const boki = (wzdluzB: number, wzdluzH: number, srednica: number): PretyS
 
 const OTULINA = 30;
 
-/** Około 1% przekroju, równo na obwodzie. To punkt startu, a nie projekt. */
+const pretowNaBoku = (wymiar: number): number => Math.max(2, Math.ceil((wymiar - 100) / 250) + 1);
+
 export function przykladoweZbrojenie(przekroj: PrzekrojSlupa): ZbrojenieSlupa {
   const [h, b] = wymiary(przekroj);
   const trzeba = 0.01 * (przekroj.ksztalt === 'kolo' ? poleKola(przekroj.srednica) : h * b);
-  const ile = (wymiar: number) => Math.max(2, Math.ceil((wymiar - 100) / 250) + 1);
   let prety: PretySlupa;
 
   if (przekroj.ksztalt === 'kolo') {
     const liczba = Math.max(6, Math.ceil((Math.PI * (h - 100)) / 250));
     prety = { uklad: 'okrag', liczba, srednica: SREDNICE.find((d) => d >= 16 && liczba * poleKola(d) >= trzeba) ?? 32 };
   } else {
-    const [nb, nh] = [ile(b), ile(h)];
+    const [nb, nh] = [pretowNaBoku(b), pretowNaBoku(h)];
     prety = boki(nb, nh, SREDNICE.find((d) => d >= 16 && (2 * nb + 2 * nh - 4) * poleKola(d) >= trzeba) ?? 32);
   }
 
   return zeStrzemionami(przekroj, prety, OTULINA);
 }
 
-const toSamo = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+const toSamo = (a: Json, b: Json): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-/** Strzemiona takie, jakie dobrał program, choćby ktoś zdjął albo dołożył spinki. */
 const zwykleStrzemiona = (przekroj: PrzekrojSlupa, { prety, strzemiona }: ZbrojenieSlupa): boolean => toSamo(strzemiona, strzemionaDla(przekroj, prety, strzemiona.spinki));
 
-/** Nowe pręty. Strzemiona, których nikt nie zmienił, idą za nimi. */
 export const zPretami = (przekroj: PrzekrojSlupa, z: ZbrojenieSlupa, prety: PretySlupa): ZbrojenieSlupa =>
   ({ ...z, prety, ...(zwykleStrzemiona(przekroj, z) && { strzemiona: zeStrzemionami(przekroj, prety, z.otulina).strzemiona }) });
 
@@ -92,28 +83,22 @@ const zPrzekrojem = (z: ZbrojenieSlupa, stary: PrzekrojSlupa, nowy: PrzekrojSlup
 
 export const liczbaPretow = (p: PretySlupa): number => (p.uklad === 'okrag' ? p.liczba : p.dol.liczba + p.gora.liczba + p.przod.liczba + p.tyl.liczba);
 
-/** „8⌀20” albo „4⌀25 i 4⌀16”. */
 export function opisPretow(p: PretySlupa): string {
   const wedlug = new Map<number, number>();
 
   for (const q of p.uklad === 'okrag' ? [p] : [p.dol, p.gora, p.przod, p.tyl]) if (q.liczba > 0) wedlug.set(q.srednica, (wedlug.get(q.srednica) ?? 0) + q.liczba);
 
-  return [...wedlug].sort((a, b) => b[0] - a[0]).map(([d, n]) => `${n}⌀${d}`).join(' i ');
+  return [...wedlug].toSorted((a, b) => b[0] - a[0]).map(([d, n]) => `${n}⌀${d}`).join(' i ');
 }
 
-// ---------------------------------------------------------------- słup w dokumencie
-
 export interface SlupDokumentu {
-  /** Dokument, w którym słup na pewno jest elementem. */
   u: Uklad;
   e: ElementSlup;
-  /** Nikt jeszcze nie wybrał zbrojenia. */
   przyklad: boolean;
 }
 
 const pamiec = new WeakMap<Uklad, Map<string, SlupDokumentu>>();
 
-/** Oglądanie słupa niczego w ramie nie zmienia: element trafia do niej dopiero z pierwszą zmianą. */
 export function zSlupem(u: Uklad, idPreta: string): SlupDokumentu {
   let wedlug = pamiec.get(u);
 
@@ -147,10 +132,6 @@ export function zmienElement(u0: Uklad, idPreta: string, f: (e: ElementSlup) => 
   return nowy === e ? u0 : { ...u, elementy: u.elementy!.map((q) => (q === e ? nowy : q)) };
 }
 
-/**
- * Zbrojenie, które ktoś wybrał, ma odchyłkę otuliny zapisaną wprost. To ta sama wartość, którą silnik przyjmuje sam, a dzięki niej wybór takich samych
- * prętów jak przykładowe zostaje wyborem.
- */
 export const wybrane = (z: ZbrojenieSlupa): ZbrojenieSlupa => ({ ...z, odchylkaOtuliny: z.odchylkaOtuliny ?? 10 });
 
 export const zmienZbrojenie = (u: Uklad, idPreta: string, f: (z: ZbrojenieSlupa) => ZbrojenieSlupa): Uklad => zmienElement(u, idPreta, (e) => {
@@ -159,7 +140,6 @@ export const zmienZbrojenie = (u: Uklad, idPreta: string, f: (z: ZbrojenieSlupa)
   return zbrojenie === e.zbrojenie ? e : { ...e, zbrojenie: wybrane(zbrojenie) };
 });
 
-/** Pręty słupa dostają własny przekrój, więc sąsiedni słup tego samego typu się nie zmienia. Przykładowe zbrojenie zostaje przykładowe. */
 export function ustawPrzekroj(u0: Uklad, idPreta: string, nowy: PrzekrojSlupa): Uklad {
   const { u, e, przyklad } = zSlupem(u0, idPreta);
   const stary = przekrojSlupa(u, pret(u, idPreta))!;
@@ -194,9 +174,6 @@ export function zmienBeton(u: Uklad, idPreta: string, zmiana: Partial<Omit<Beton
 
 export const wysokoscSlupa = (u: Uklad, { prety }: Pick<ElementSlup, 'prety'>): number => prety.reduce((s, id) => s + odleglosc(...konce(u, pret(u, id))), 0);
 
-// ---------------------------------------------------------------- słup samodzielny: podparcie i siły
-
-/** Schematy z rysunku 5.7, które da się postawić na dwóch końcach. */
 export const PODPARCIA = {
   a: { nazwa: 'Przegub, przegub: oba końce mogą się obracać', podpis: 'Przegub, przegub', dol: 'przegub', gora: 'przegub' },
   c: { nazwa: 'Utwierdzony, przegub: dół zamurowany, góra może się obracać', podpis: 'Utwierdzony, przegub', dol: 'utwierdzony', gora: 'przegub' },
@@ -231,11 +208,9 @@ export function ustawPodparcie(u: Uklad, id: IdPodparcia): Uklad {
 
       return { id: wezel, x, y, z, ...(podpora && { podpora }) };
     }),
-    // Długość wpisana ręcznie dotyczyła poprzedniego podparcia.
     elementy: u.elementy!.map((e) => (e.rodzaj === 'slup' ? { ...e, wyboczenie: { pion: { droga: 'tablica' }, bok: { droga: 'tablica' } } } as ElementSlup : e)),
   };
 
-  // Siła albo moment, które wpadłyby wprost w podporę, znikają, żeby nikt nie szukał ich skutku.
   const m = mozliwe(bezSil);
   const zera = { ...(!m.gora && { gora: 0, goraBok: 0 }), ...(!m.dol && { dol: 0, dolBok: 0 }), ...(!m.H && { H: 0, Hbok: 0 }) };
 
@@ -244,7 +219,6 @@ export function ustawPodparcie(u: Uklad, id: IdPodparcia): Uklad {
 
 export const ustawWysokosc = (u: Uklad, h: number): Uklad => ({ ...u, wezly: u.wezly.map((w) => (w.id === GORA ? { ...w, y: h } : w)) });
 
-/** Siły jednego zestawu, obliczeniowe. Momenty na końcach i siła pozioma na głowicy, w płaszczyźnie wysokości przekroju i w bok. */
 export interface SilyZestawu {
   N: number;
   H: number;
@@ -255,8 +229,13 @@ export interface SilyZestawu {
   dolBok: number;
 }
 
-/** Które siły mają przy tym podparciu sens. Moment w utwierdzeniu jest reakcją, a nie obciążeniem. */
-export const mozliwe = (u: Uklad): { gora: boolean; dol: boolean; H: boolean } => {
+export interface MozliweSily {
+  readonly gora: boolean;
+  readonly dol: boolean;
+  readonly H: boolean;
+}
+
+export const mozliwe = (u: Uklad): MozliweSily => {
   const { dol, gora } = PODPARCIA[podparcie(u)] as { dol: KoniecSlupa; gora: KoniecSlupa };
 
   return { gora: gora === 'wolny' || gora === 'przegub', dol: dol === 'przegub', H: gora === 'wolny' || gora === 'przesuwny' };
@@ -309,7 +288,6 @@ export function usunZestaw(u: Uklad, nr: number): Uklad {
   return { ...u, przypadki: u.przypadki.filter((p) => p.id !== id), obciazenia: u.obciazenia.filter((o) => o.przypadek !== id), kombinacje: u.kombinacje!.filter((k) => !(id in k.mnozniki)) };
 }
 
-/** Słup z zajęć: trzy zestawy z ramy. Jest na tyle smukły, że widać, ile dokłada drugi rząd. */
 export function slupStartowy(): Uklad {
   const przekroj = { ksztalt: 'prostokat', b: 300, h: 400 } as const;
 
@@ -321,7 +299,6 @@ export function slupStartowy(): Uklad {
   return [{ gora: 40, dol: 20 }, { gora: 85, dol: 40 }, { gora: -70, dol: -30 }].reduce((s, m, nr) => zmienSily(s, nr, m), u);
 }
 
-/** Węzeł pod słupem, gdy stoi w nim podpora. null = słup stoi na innym słupie. */
 export function podstawa(u: Uklad, prety: readonly string[]): string | null {
   const wezly = prety.flatMap((id) => konce(u, pret(u, id)));
   const najnizszy = wezly.reduce((a, b) => (b.y < a.y ? b : a));

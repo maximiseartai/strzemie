@@ -1,3 +1,4 @@
+import { jestPolami, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { krokiStopy, sladPlyty, zPlyta, zProjekt, type Projekt } from '@strzemie/silnik';
 import { krokiWarunkuSlupa, rozdzialWarunku } from '@strzemie/edycja/kroki-warunku';
 import { ustawHale, ustawLiczbe, wymiarHali } from '@strzemie/edycja/linie';
@@ -6,7 +7,7 @@ import {
   bezPretow, bilans, ileSztuk, kluczSztuki, nazwaElementu, policzSily, projektZSilami, przelicz, rzutTeczki, silySztuki, sprawdzElement, ustawGrubosc, zeStropu, zRzutem, zSlup, zStopa, type Element, type Sily, type Teczka, type WynikElementu,
 } from '@strzemie/strop';
 import { z } from 'zod';
-import { jestObiektem, jestSurowe, przyjmij, ustawPole, type Surowe } from '../sciezka.ts';
+import { jestSurowe, przyjmij, ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { opisPretow } from '@strzemie/edycja/slup';
 import { liczba, nieLiczy, zaokraglij, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
@@ -101,12 +102,12 @@ const wymiary = (e: Element): string => {
   }
 };
 
-export function daneStropu(t: Teczka): Record<string, unknown> {
+export function daneStropu(t: Teczka): PolaJson {
   const rzut = rzutTeczki(t);
 
   return {
     nazwa: t.nazwa, ustawienia: t.ustawienia, elementy: t.elementy.map((e) => `${e.id}: ${nazwaElementu(e)}, sztuk ${ileSztuk(e)}, ${wymiary(e)}`),
-    ...(rzut ? { rzut: rzut.rzut, obciazenieStale: rzut.zalozenia.g, obciazenieZmienne: rzut.zalozenia.q, dzialanie: rzut.zalozenia.dzialanie, oporGruntu: rzut.zalozenia.oporGruntu } : { rzut: 'brak: strop złożono ręcznie' }),
+    ...(rzut ? { rzut: { ...rzut.rzut }, obciazenieStale: rzut.zalozenia.g, obciazenieZmienne: rzut.zalozenia.q, dzialanie: rzut.zalozenia.dzialanie, oporGruntu: rzut.zalozenia.oporGruntu } : { rzut: 'brak: strop złożono ręcznie' }),
   };
 }
 
@@ -133,7 +134,7 @@ const zRzutu = (t: Teczka) => {
   return r;
 };
 
-function ustawRzut(t: Teczka, pole: string, wartosc: unknown, gdzie: string): Teczka {
+function ustawRzut(t: Teczka, pole: string, wartosc: Json, gdzie: string): Teczka {
   const { rzut, zalozenia } = zRzutu(t);
 
   if (pole === 'obciazenieStale' || pole === 'obciazenieZmienne') return zRzutem(t, rzut, { ...zalozenia, [pole === 'obciazenieStale' ? 'g' : 'q']: jakoLiczba(wartosc, gdzie) });
@@ -157,6 +158,8 @@ function ustawRzut(t: Teczka, pole: string, wartosc: unknown, gdzie: string): Te
   return zRzutem(t, ustawLiczbe(rzut, linie, ile));
 }
 
+const numerSztuki = (v: Json): number => (v === undefined ? 0 : jakoLiczba(v, 'nr'));
+
 export const edytorStropu: Edytor<Teczka> = {
   co: 'strop',
   dane: daneStropu,
@@ -169,7 +172,7 @@ export const edytorStropu: Edytor<Teczka> = {
     if (a === 'rzut' && b !== undefined) {
       if (kroki.length === 2 && ['dlugosc', 'szerokosc', ...LINIE].includes(b)) return ustawRzut(t, b, wartosc, gdzie);
 
-      return zRzutem(t, przyjmij(ustawPole(zRzutu(t).rzut, kroki.slice(1), wartosc), zRzut));
+      return zRzutem(t, przyjmij(ustawPole({ ...zRzutu(t).rzut }, kroki.slice(1), wartosc), zRzut));
     }
 
     if (a === 'obciazenieStale' || a === 'obciazenieZmienne') return ustawRzut(t, a, wartosc, gdzie);
@@ -192,11 +195,10 @@ export const edytorStropu: Edytor<Teczka> = {
     if (rodzaj !== 'polaczenie') return nieDodaje('Strop', ['element', 'polaczenie'])(rodzaj);
     const [skad, cel] = [dane.z, dane.do];
 
-    if (!jestObiektem(skad) || !jestObiektem(cel)) throw new BladNarzedzia('Połączenie to {z: {element, nr, podpora}, do: {element, nr, x}}. Pola podaje opis.');
+    if (!jestPolami(skad) || !jestPolami(cel)) throw new BladNarzedzia('Połączenie to {z: {element, nr, podpora}, do: {element, nr, x}}. Pola podaje opis.');
 
     for (const s of [skad, cel]) elementStropu(t, String(s.element));
-    const nr = (v: unknown) => (v === undefined ? 0 : jakoLiczba(v, 'nr'));
-    const po = polacz(t, { element: String(skad.element), nr: nr(skad.nr), podpora: String(skad.podpora) }, { element: String(cel.element), nr: nr(cel.nr), ...(cel.x !== undefined && { x: jakoLiczba(cel.x, 'do.x') }) });
+    const po = polacz(t, { element: String(skad.element), nr: numerSztuki(skad.nr), podpora: String(skad.podpora) }, { element: String(cel.element), nr: numerSztuki(cel.nr), ...(cel.x !== undefined && { x: jakoLiczba(cel.x, 'do.x') }) });
 
     if (!po) throw new BladNarzedzia('Tak połączone elementy obciążałyby się w kółko.');
 

@@ -1,3 +1,4 @@
+import { jestLista, jestPolami, jestTekstem, zPolaJson, type Json } from '@strzemie/edycja/json';
 import { describe, expect, it } from 'vitest';
 import { wczytajTresc } from '@strzemie/dokumenty';
 import { BladNarzedzia } from '../src/index.ts';
@@ -21,12 +22,12 @@ function losowe(ziarno: number): () => number {
   };
 }
 
-const sciezki = (v: unknown, gdzie: string[] = []): string[] => {
-  if (Array.isArray(v)) return v.flatMap((w: unknown, i) => sciezki(w, [...gdzie, typeof w === 'object' && w !== null && 'id' in w ? String(w.id) : String(i)]));
+const sciezki = (v: Json, gdzie: readonly string[] = []): string[] => {
+  if (jestLista(v)) return v.flatMap((w, i) => sciezki(w, [...gdzie, jestPolami(w) && jestTekstem(w.id) ? w.id : String(i)]));
 
-  if (typeof v === 'object' && v !== null) return Object.entries(v).flatMap(([k, w]) => [...(gdzie.length > 0 || k !== 'id' ? [[...gdzie, k].join('.')] : []), ...sciezki(w, [...gdzie, k])]);
+  if (!jestPolami(v)) return [];
 
-  return [];
+  return Object.entries(v).flatMap(([k, w]) => [...(gdzie.length > 0 || k !== 'id' ? [[...gdzie, k].join('.')] : []), ...sciezki(w, [...gdzie, k])]);
 };
 
 describe.each(RODZAJE_NOWEGO)('losowe działania: %s', (rodzaj) => {
@@ -35,19 +36,19 @@ describe.each(RODZAJE_NOWEGO)('losowe działania: %s', (rodzaj) => {
     const z = <T>(lista: readonly T[]): T => lista[Math.floor(los() * lista.length)]!;
     const k = rozmowa(nowyDokument(rodzaj, {}, undefined));
     const liczba = () => z([0, 1, 2.5, 4, 8, 20, 250, 300, 600, -3, 1e6, Number((los() * 10).toFixed(2))]);
-    const wartosc = () => z<() => unknown>([liczba, liczba, liczba, () => null, () => 'C35/45', () => true, () => 'dowolny tekst', () => ({ ksztalt: 'prostokat', b: 300, h: 500 }), () => []])();
+    const wartosc = () => z<() => Json>([liczba, liczba, liczba, () => null, () => 'C35/45', () => true, () => 'dowolny tekst', () => ({ ksztalt: 'prostokat', b: 300, h: 500 }), () => []])();
 
     for (let i = 0; i < KROKOW; i++) {
       const s = await k.wolaj('stan');
-      const element = s.elementy.length > 0 && los() < 0.5 ? { element: z(s.elementy as string[]) } : {};
-      const ids = [...(s.czesci as { id: string }[]).map((c) => c.id), ...(s.elementy as string[]), 'A', 'nie-ma'];
+      const element = s.elementy.length > 0 && los() < 0.5 ? { element: z(s.elementy) } : {};
+      const ids = [...s.czesci.map((c) => c.id), ...s.elementy, 'A', 'nie-ma'];
       const przyklady = Object.values(OPISY).flatMap((o) => o.przyklady);
 
-      const dzialanie = z<() => unknown>([
-        () => ({ co: 'ustaw', ...element, gdzie: z(sciezki(s.dane)), wartosc: wartosc() }),
+      const dzialanie = z<() => Json>([
+        () => ({ co: 'ustaw', ...element, gdzie: z(sciezki(zPolaJson.parse(s.dane))), wartosc: wartosc() }),
         () => ({ co: 'ustaw', ...element, gdzie: z(sciezki(bezSladu(k.okno.tresc()))), wartosc: wartosc() }),
         () => ({ co: 'usun', ...element, id: z(ids) }),
-        () => ({ co: 'dodaj', ...element, rodzaj: z(['obciazenie', 'prety', 'strzemiona', 'podpora', 'przegub', 'pret', 'zestaw', 'otwor', 'element', 'polaczenie']), dane: z<() => unknown>([() => ({}), () => ({ rodzaj: 'liniowe', q1: liczba(), q2: liczba() }), () => ({ x: liczba(), y: liczba(), b: 1, h: 1 }), () => ({ pret: z(ids), q: liczba() }), () => ({ od: z(ids), do: { x: liczba(), y: liczba() } }), () => ({ x: liczba() }), () => ({ rodzaj: 'slup' })])() }),
+        () => ({ co: 'dodaj', ...element, rodzaj: z(['obciazenie', 'prety', 'strzemiona', 'podpora', 'przegub', 'pret', 'zestaw', 'otwor', 'element', 'polaczenie']), dane: z<() => Json>([() => ({}), () => ({ rodzaj: 'liniowe', q1: liczba(), q2: liczba() }), () => ({ x: liczba(), y: liczba(), b: 1, h: 1 }), () => ({ pret: z(ids), q: liczba() }), () => ({ od: z(ids), do: { x: liczba(), y: liczba() } }), () => ({ x: liczba() }), () => ({ rodzaj: 'slup' })])() }),
         () => z(przyklady),
       ])();
 
@@ -73,5 +74,5 @@ describe.each(RODZAJE_NOWEGO)('losowe działania: %s', (rodzaj) => {
         expect(bezSladu(k.okno.tresc()), opis).toEqual(przed);
       }
     }
-  }, 120_000);
+  });
 });

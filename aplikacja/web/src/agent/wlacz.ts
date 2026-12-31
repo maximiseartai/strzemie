@@ -11,8 +11,9 @@ export async function sprawdzAgenta(): Promise<void> {
   if (stan?.wlaczony) await (await import('./polaczenie.ts')).polacz();
 }
 
+const sprawdz = (): void => void sprawdzAgenta();
+
 export function sluchajAgenta(): () => void {
-  const sprawdz = () => void sprawdzAgenta();
   sprawdz();
   window.addEventListener('focus', sprawdz);
 

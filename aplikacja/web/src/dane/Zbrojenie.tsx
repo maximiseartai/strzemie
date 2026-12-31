@@ -6,7 +6,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Dodaj, Dymek, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { ZnakPretow } from '../ui/znaki.tsx';
-import { LIMITY, MIN_ODCINEK, bez, dodaj, dodajPrety, dodajStrzemiona, edytuj, zmienPrety, zmienRaz, zmienStrzemiona, zmienZbrojenie } from './edycja.ts';
+import { LIMITY, MIN_ODCINEK_M, bez, dodaj, dodajPrety, dodajStrzemiona, edytuj, zmienPrety, zmienRaz, zmienStrzemiona, zmienZbrojenie } from './edycja.ts';
 import { NAZWA_POLOZENIA, SREDNICE, poleGrupy } from './opisy.ts';
 import { Element, Liczba, Pole, PoleWyboru, Wiecej, ZPowrotem, useZaznaczony } from './pola.tsx';
 import { czytajPrety, czytajStrzemiona, ZNAKI } from './zapis-razem.ts';
@@ -106,8 +106,8 @@ const WierszPretow = memo(function WierszPretow({ g, nr, L, zaznaczony }: { g: G
         <Pole nazwa="Warstwa od krawędzi" jednostka="" wartosc={g.warstwa} miejsca={0} krok={1} krokDuzy={1} min={1} max={4} onZmiana={(warstwaNowa) => zmien('warstwa', { warstwa: warstwaNowa })} />
       )}
       <div className={css.wartosc}><span className={css.etykieta}>Pole</span><span className={css.wynik}>{zJednostka(poleGrupy(g), 'pole')}</span></div>
-      <Pole nazwa="Początek" jednostka="m" wartosc={g.odX} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={g.doX - MIN_ODCINEK} onZmiana={(odX) => zmien('odX', { odX })} />
-      <Pole nazwa="Koniec" jednostka="m" wartosc={g.doX} miejsca={2} krok={0.05} krokDuzy={0.5} min={g.odX + MIN_ODCINEK} max={L} onZmiana={(doX) => zmien('doX', { doX })} />
+      <Pole nazwa="Początek" jednostka="m" wartosc={g.odX} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={g.doX - MIN_ODCINEK_M} onZmiana={(odX) => zmien('odX', { odX })} />
+      <Pole nazwa="Koniec" jednostka="m" wartosc={g.doX} miejsca={2} krok={0.05} krokDuzy={0.5} min={g.odX + MIN_ODCINEK_M} max={L} onZmiana={(doX) => zmien('doX', { doX })} />
     </Element>
   );
 });
@@ -133,8 +133,8 @@ const WierszStrefy = memo(function WierszStrefy({ s, nr, L, zaznaczony }: { s: S
       usunNazwa="Usuń strefę"
     >
       <Pole nazwa="Liczba ramion" jednostka="" wartosc={s.ramiona} miejsca={0} krok={1} krokDuzy={1} min={2} max={6} onZmiana={(ramiona) => zmien('ramiona', { ramiona })} />
-      <Pole nazwa="Początek" jednostka="m" wartosc={s.odX} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={s.doX - MIN_ODCINEK} onZmiana={(odX) => zmien('odX', { odX })} />
-      <Pole nazwa="Koniec" jednostka="m" wartosc={s.doX} miejsca={2} krok={0.05} krokDuzy={0.5} min={s.odX + MIN_ODCINEK} max={L} onZmiana={(doX) => zmien('doX', { doX })} />
+      <Pole nazwa="Początek" jednostka="m" wartosc={s.odX} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={s.doX - MIN_ODCINEK_M} onZmiana={(odX) => zmien('odX', { odX })} />
+      <Pole nazwa="Koniec" jednostka="m" wartosc={s.doX} miejsca={2} krok={0.05} krokDuzy={0.5} min={s.odX + MIN_ODCINEK_M} max={L} onZmiana={(doX) => zmien('doX', { doX })} />
     </Element>
   );
 });

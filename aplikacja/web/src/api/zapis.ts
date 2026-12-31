@@ -9,6 +9,7 @@ import {
 } from '../stan/dokument.ts';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useProjekt, type Zrodlo } from '../stan/projekt.ts';
+import type { Json } from '@strzemie/edycja/json';
 import { slowa } from '@strzemie/edycja/slowa';
 import { useTeczka } from '../stan/teczka.ts';
 import { useUklad } from '../stan/uklad.ts';
@@ -129,8 +130,10 @@ export async function otworzPrzyklad(projekt: Projekt): Promise<void> {
 
 export async function otworzOdAgenta(tresc: Tresc): Promise<boolean> {
   zamknijOkno();
+
   if (!(await zapiszPrzedZmiana())) return false;
   otworzKopie(await zWolnaNazwa(tresc), 'Agent otworzył', true, true);
+
   return true;
 }
 
@@ -154,7 +157,7 @@ const zLinkow = new WeakSet<Tresc>();
 export const czekaZLinku = ({ tresc, zrodlo }: Pick<Dokument, 'tresc' | 'zrodlo'>): boolean => zrodlo === null && zLinkow.has(tresc);
 
 /** Belka od kogoś innego niczego nie zastępuje: poprzednia zostaje na liście, a ta trafia na nią dopiero po zmianie albo na życzenie. */
-async function otworzZLinku(dane: unknown): Promise<void> {
+async function otworzZLinku(dane: Json): Promise<void> {
   const wynik = sprawdzTresc(dane);
   if (!wynik.ok) return powiadom({ tytul: 'Nie można otworzyć belki z linku', opis: wynik.powod, czas: 10_000 });
   zamknijOkno();
@@ -169,7 +172,7 @@ async function otworzZLinku(dane: unknown): Promise<void> {
 }
 
 /** Co zrobić z rzeczą z linku. Nowy rodzaj linku to nowy wiersz. */
-const Z_LINKU: Record<string, (dane: unknown) => void | Promise<void>> = {
+const Z_LINKU: Record<string, (dane: Json) => void | Promise<void>> = {
   belka: otworzZLinku,
   konstrukcja: otworzZLinku,
   strop: otworzZLinku,
@@ -433,7 +436,7 @@ export function uruchomZapis(): void {
     const zapis = odczytajKopie();
     // Kto przyszedł z linkiem, wie, co chce zobaczyć.
     if (zapis === null && location.hash.length < 2) useWidok.setState({ strona: 'nowa' });
-    const kopia = JSON.parse(zapis ?? 'null') as { projekt?: unknown; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean; wyslane?: string } | null;
+    const kopia = JSON.parse(zapis ?? 'null') as { projekt?: Json; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean; wyslane?: string } | null;
     const wynik = sprawdzTresc(kopia?.projekt);
     if (kopia && wynik.ok) {
       if (kopia.zLinku) zLinkow.add(wynik.tresc);

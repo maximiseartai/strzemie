@@ -1,4 +1,3 @@
-/** Gotowe konstrukcje na start. To zwykłe układy z silnika, tylko z wymiarami w polach, dopóki nikt nie zmieni ich na rysunku. */
 import { GOTOWE, wartosciStartowe, zbudujGotowy, type IdGotowego, type ParametrUkladu, type Uklad, type WartosciParametrow } from '@strzemie/uklady';
 import { dodajPret, dodajRozlozone, pustyUklad, uporzadkuj, type Punkt } from './uklad.ts';
 import { ustawPodpore } from './podpory.ts';
@@ -8,14 +7,12 @@ export type IdZaczatku = 'projekt' | 'rama' | 'pietra' | 'kratownica' | 'luk' | 
 
 interface Zaczatek {
   nazwa: string;
-  /** Czy lepiej widać ją z ukosa. */
   zUkosa?: true;
   parametry: readonly ParametrUkladu[];
   start: WartosciParametrow;
   zbuduj: (w: WartosciParametrow) => Uklad;
 }
 
-/** Układ z silnika z częścią jego pól. Pozostałe mają stałe wartości. */
 const zSilnika = (id: IdGotowego, klucze: readonly string[], stale: WartosciParametrow): Pick<Zaczatek, 'parametry' | 'start' | 'zbuduj'> => ({
   parametry: (GOTOWE[id].parametry as readonly ParametrUkladu[]).filter((p) => klucze.includes(p.klucz)),
   start: { ...wartosciStartowe(id), ...stale },
@@ -24,7 +21,6 @@ const zSilnika = (id: IdGotowego, klucze: readonly string[], stale: WartosciPara
 
 const liczba = (klucz: string, nazwa: string, jednostka: string, min: number, max: number, krok: number, start: number): ParametrUkladu => ({ klucz, nazwa, jednostka, min, max, krok, start });
 
-/** Łuk z prostych prętów, których węzły leżą na okręgu. */
 function luk({ rozpietosc, strzalka, prety, obciazenie }: Record<string, number>): Uklad {
   const [l, f, n] = [rozpietosc!, strzalka!, prety!];
   const r = (l * l) / (8 * f) + f / 2;
@@ -56,7 +52,6 @@ export const ZACZATKI: Record<IdZaczatku, Zaczatek> = {
   ruszt: { nazwa: 'Ruszt', zUkosa: true, ...zSilnika('ruszt', ['wPrawo', 'wGlab', 'dlugosc', 'glebokosc', 'skrzyzowania', 'obciazenie'], {}) },
 };
 
-/** Litery po kolei: najpierw przednia rama, od dołu i od lewej. */
 function nazwijLiterami(u: Uklad): Uklad {
   const kolejno = u.wezly.toSorted((a, b) => b.z - a.z || a.y - b.y || a.x - b.x);
   const nazwy = new Map(kolejno.map((w, i) => [w.id, `${String.fromCharCode(65 + (i % 26))}${i < 26 ? '' : Math.floor(i / 26)}`]));

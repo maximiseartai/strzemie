@@ -106,12 +106,12 @@ it('kopia bez serwera nie powstaje, mówi o tym i zostawia otwartą belkę bez z
 
 it('zmiana zrobiona w trakcie zapisywania kopii zostaje, a kopia dostaje swoją nazwę', async () => {
   zmien('A');
-  let pusc = () => {};
-  bramka = new Promise((r) => { pusc = r; });
+  const zapis = Promise.withResolvers<void>();
+  bramka = zapis.promise;
   const kopia = zapiszJako('A (kopia)');
   await vi.waitFor(() => expect(wyslane).toBe(1));
   zmienProjekt((p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 300, h: 777 } }));
-  pusc();
+  zapis.resolve();
   expect(await kopia).toBe(true);
   expect(useProjekt.getState().projekt).toMatchObject({ nazwa: 'A (kopia)', przekroj: { h: 777 } });
   await zapisz();

@@ -11,7 +11,7 @@ import { jestZRamy } from '@strzemie/edycja/z-ramy';
 import { useWidok } from '../stan/widok.ts';
 import { DodajStrop, WierszStropu } from '../strop/index.tsx';
 import { Dodaj, Dymek, KRESKA, NAKLADKA, Przycisk, Przyciski } from '../ui/index.tsx';
-import { LIMITY, MIN_ODCINEK, NAZWA_RODZAJU, bez, dodaj, dodajObciazenie, edytuj, stropObciazenia, zmienObciazenie, zmienRaz } from './edycja.ts';
+import { LIMITY, MIN_ODCINEK_M, NAZWA_RODZAJU, bez, dodaj, dodajObciazenie, edytuj, stropObciazenia, zmienObciazenie, zmienRaz } from './edycja.ts';
 import { ZNAK_OBCIAZENIA } from './ikony.tsx';
 import { OPCJE_POCHODZENIA, wartoscObciazenia } from './opisy.ts';
 import { Kierunek } from './Kierunek.tsx';
@@ -173,8 +173,8 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
       const naKoncach = <>{wartosc('Wartość na początku', 'q1', 'kN/m', o.q1, (q1) => zmienObciazenie(o, { q1 }))}{wartosc('Wartość na końcu', 'q2', 'kN/m', o.q2, (q2) => zmienObciazenie(o, { q2 }))}</>;
       return (
         <>
-          {polozenie('Początek', 'x1', o.x1, 0, o.x2 - MIN_ODCINEK, (x1) => zmienObciazenie(o, { x1 }))}
-          {polozenie('Koniec', 'x2', o.x2, o.x1 + MIN_ODCINEK, L, (x2) => zmienObciazenie(o, { x2 }))}
+          {polozenie('Początek', 'x1', o.x1, 0, o.x2 - MIN_ODCINEK_M, (x1) => zmienObciazenie(o, { x1 }))}
+          {polozenie('Koniec', 'x2', o.x2, o.x1 + MIN_ODCINEK_M, L, (x2) => zmienObciazenie(o, { x2 }))}
           {rozne ? naKoncach : null}
           <Wiecej pola={[]} zmienione={o.mimosrod !== 0 || o.poziom === 'dolna_polka'}>
             {rozne ? null : naKoncach}
@@ -191,8 +191,8 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
       const naKoncach = <>{wartosc('Wartość na początku', 't1', 'kNm/m', o.t1, (t1) => zmienObciazenie(o, { t1 }))}{wartosc('Wartość na końcu', 't2', 'kNm/m', o.t2, (t2) => zmienObciazenie(o, { t2 }))}</>;
       return (
         <>
-          {polozenie('Początek', 'x1', o.x1, 0, o.x2 - MIN_ODCINEK, (x1) => zmienObciazenie(o, { x1 }))}
-          {polozenie('Koniec', 'x2', o.x2, o.x1 + MIN_ODCINEK, L, (x2) => zmienObciazenie(o, { x2 }))}
+          {polozenie('Początek', 'x1', o.x1, 0, o.x2 - MIN_ODCINEK_M, (x1) => zmienObciazenie(o, { x1 }))}
+          {polozenie('Koniec', 'x2', o.x2, o.x1 + MIN_ODCINEK_M, L, (x2) => zmienObciazenie(o, { x2 }))}
           {rozne ? naKoncach : <Wiecej pola={[]}>{naKoncach}</Wiecej>}
         </>
       );

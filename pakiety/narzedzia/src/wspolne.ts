@@ -1,3 +1,4 @@
+import { jestLiczba, jestLista, jestPolami, type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { Krok, Sprawdzenie, Uwaga } from '@strzemie/silnik';
 import { z } from 'zod';
 
@@ -7,11 +8,19 @@ const BEZ_GRANICY = 999_999;
 
 const CYFRY = 4;
 
+const CYFRY_DANYCH = 6;
+
 export const zaokraglij = (v: number): number => (Number.isFinite(v) ? (Math.abs(v) < SZUM ? 0 : Number(v.toPrecision(CYFRY))) : v > 0 ? BEZ_GRANICY : -BEZ_GRANICY);
 
-export const zaokraglijWszystko = (v: unknown): unknown => (typeof v === 'number' ? (Number.isInteger(v) ? v : Number(v.toPrecision(6)))
-  : Array.isArray(v) ? v.map(zaokraglijWszystko)
-    : typeof v === 'object' && v !== null ? Object.fromEntries(Object.entries(v).filter(([, w]) => w !== undefined).map(([k, w]) => [k, zaokraglijWszystko(w)])) : v);
+export const zaokraglijPola = (pola: PolaJson): PolaJson => Object.fromEntries(Object.entries(pola).flatMap(([k, w]) => (w === undefined ? [] : [[k, zaokraglijWszystko(w)]])));
+
+export function zaokraglijWszystko(v: Json): Json {
+  if (jestLiczba(v)) return Number.isInteger(v) ? v : Number(v.toPrecision(CYFRY_DANYCH));
+
+  if (jestLista(v)) return v.map(zaokraglijWszystko);
+
+  return jestPolami(v) ? zaokraglijPola(v) : v;
+}
 
 export const zZmierzona = z.number().brand<'silnik'>();
 
@@ -23,7 +32,7 @@ export const zDaneDokumentu = z.record(z.string(), z.unknown()).brand<'dokument'
 
 export type DaneDokumentu = z.output<typeof zDaneDokumentu>;
 
-export const zDokumentu = (dane: Record<string, unknown>): DaneDokumentu => zaokraglijWszystko(dane) as DaneDokumentu;
+export const zDokumentu = (dane: PolaJson): DaneDokumentu => zDaneDokumentu.parse(zaokraglijPola(dane));
 
 export const zWarunek = z.object({
   zrodlo: z.string().min(1).describe('id warunku do policz o: kroki'),

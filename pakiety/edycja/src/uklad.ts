@@ -1,9 +1,4 @@
-/**
- * Zmiany rysunku konstrukcji. Czyste funkcje: biorą dokument i oddają nowy, zawsze poprawny.
- *
- * Węzłów nikt nie stawia, powstają na końcach prętów. Koniec, który dotyka pręta, jest z nim połączony. Nazwa pręta to litery jego węzłów,
- * więc silnik w swoich zdaniach mówi o tym samym, co widać na ekranie.
- */
+import { jestSprezyna } from './wiez.ts';
 import { ID_CIEZARU_WLASNEGO, TABELA_ODDZIALYWAN, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import {
   katyKierunku, kierunekSily, OGRANICZENIA, wstawWezel, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad, type Wektor, type Wezel,
@@ -15,8 +10,7 @@ export const OSIE = ['x', 'y', 'z'] as const satisfies readonly Os[];
 
 export type Punkt = Record<Os, number>;
 
-/** Bliżej siebie dwa miejsca są jednym węzłem, m. Rysuje się co milimetr. */
-const BLISKO = 1.5e-3;
+const TEN_SAM_WEZEL_M = 1.5e-3;
 
 const doMm = (v: number): number => Math.round(v * 1000) / 1000 + 0;
 
@@ -24,7 +18,7 @@ const wMm = (p: Punkt): Punkt => ({ x: doMm(p.x), y: doMm(p.y), z: doMm(p.z) });
 
 export const odleglosc = (a: Punkt, b: Punkt): number => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 
-const toSamo = (a: Punkt, b: Punkt): boolean => odleglosc(a, b) < BLISKO;
+const toSamo = (a: Punkt, b: Punkt): boolean => odleglosc(a, b) < TEN_SAM_WEZEL_M;
 
 export const miedzy = (a: Punkt, b: Punkt, t: number): Punkt => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
 
@@ -38,26 +32,26 @@ export const dlugosc = (u: Uklad, p: Pret): number => odleglosc(...konce(u, p));
 
 export const wWezle = (u: Uklad, id: string): Pret[] => u.prety.filter((p) => p.od === id || p.do === id);
 
-// ---------------------------------------------------------------- co na start
-
 const BETON: Material = { id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 };
 
 const STAL: Material = { id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 210_000, G: 81_000, alfaT: 1.2e-5, ciezar: 78.5 };
 
-/** Rura kwadratowa 80 × 80 × 4. */
 const RURA: PrzekrojUkladu = { id: 'rura', rodzaj: 'wlasny', nazwa: 'Rura 80 × 80 × 4', A: 12.16, I: 117.4, Ibok: 117.4, J: 175.6, h: 80, b: 80 };
 
 export const SLUP: Przekroj = { ksztalt: 'prostokat', b: 300, h: 300 };
 
 export const RYGIEL: Przekroj = { ksztalt: 'prostokat', b: 300, h: 500 };
 
-/** Kartka, na której nic jeszcze nie ma. Pierwszy pręt zrobi z niej prawdziwy układ. */
 export const pustyUklad = (nazwa = 'Konstrukcja'): Uklad => ({
   rodzaj: 'uklad', wersja: 1, nazwa, ruchy: [...OGRANICZENIA.plaski], wezly: [], materialy: [], przekroje: [], prety: [], przypadki: [{ id: 'A', nazwa: '', dzialanie: 'A' }], obciazenia: [],
 });
 
-/** Identyczny kształt to ten sam typ, więc numery typów nie rosną bez powodu. */
-function zPrzekrojem(u: Uklad, ksztalt: Przekroj): { u: Uklad; id: string } {
+export interface UkladZId {
+  readonly u: Uklad;
+  readonly id: string;
+}
+
+function zPrzekrojem(u: Uklad, ksztalt: Przekroj): UkladZId {
   const jest = u.przekroje.find((p) => p.rodzaj === 'ksztalt' && JSON.stringify(p.ksztalt) === JSON.stringify(ksztalt));
 
   if (jest) return { u, id: jest.id };
@@ -70,10 +64,10 @@ function zMaterialem(u: Uklad, m: Material): Uklad {
   return u.materialy.some((q) => q.id === m.id) ? u : { ...u, materialy: [...u.materialy, m] };
 }
 
-/** Beton tylko tego pręta. Taki sam jak w innym pręcie jest tym samym materiałem. */
+const trescMaterialu = (m: Omit<Material, 'id'>): string => JSON.stringify(Object.entries(m).filter(([k]) => k !== 'id').toSorted());
+
 export function ustawBeton(u: Uklad, idPreta: string, beton: Omit<Extract<Material, { rodzaj: 'beton' }>, 'id'>): Uklad {
-  const bezId = (m: Omit<Material, 'id'>) => JSON.stringify(Object.entries(m).filter(([k]) => k !== 'id').sort());
-  const jest = u.materialy.find((m) => bezId(m) === bezId(beton));
+  const jest = u.materialy.find((m) => trescMaterialu(m) === trescMaterialu(beton));
   const id = jest?.id ?? nowyId(u.materialy, 'beton-');
 
   return uporzadkuj({ ...u, materialy: jest ? u.materialy : [...u.materialy, { ...beton, id }], prety: u.prety.map((p) => (p.id === idPreta ? { ...p, material: id } : p)) });
@@ -95,9 +89,6 @@ function nowaLitera({ wezly }: Uklad): string {
   for (let nr = 0; ; nr++) for (const l of ALFABET) if (!zajete.has(nr ? `${l}${nr}` : l)) return nr ? `${l}${nr}` : l;
 }
 
-// ---------------------------------------------------------------- porządek
-
-/** Pręt nazywa się literami swoich węzłów. Zmienia się ich nazwa, a za nią wszystko, co na nich leży. */
 function nazwijPrety(u: Uklad): Uklad {
   const zajete = new Set<string>();
 
@@ -119,9 +110,8 @@ function nazwijPrety(u: Uklad): Uklad {
   };
 }
 
-/** Rama płaska ma trzy ruchy w węźle, a sześć dopiero wtedy, gdy wychodzi z płaszczyzny albo coś ją z niej wypycha. */
 export function jestPlaska({ wezly, obciazenia }: Pick<Uklad, 'wezly' | 'obciazenia'>): boolean {
-  if (wezly.some((w) => Math.abs(w.z - wezly[0]!.z) > BLISKO)) return false;
+  if (wezly.some((w) => Math.abs(w.z - wezly[0]!.z) > TEN_SAM_WEZEL_M)) return false;
 
   return obciazenia.every((o) => {
     switch (o.rodzaj) {
@@ -137,16 +127,12 @@ export function jestPlaska({ wezly, obciazenia }: Pick<Uklad, 'wezly' | 'obciaze
   });
 }
 
-/**
- * Podpora przegubowa puszcza zginanie w obie strony, ale nie daje prętowi obrócić się wokół własnej osi, tak jak podpory belki. Wokół której to
- * osi, zależy od prętów, które do niej dochodzą, więc wynika z rysunku.
- */
 function przegubyPodpor(u: Uklad): Wezel[] {
   return u.wezly.map((w) => {
     if (!w.podpora) return w;
     const { wokolX, wokolZ } = w.podpora.wiezy;
 
-    if ((wokolX !== 'wolny' && wokolZ !== 'wolny') || typeof wokolX === 'object' || typeof wokolZ === 'object') return w;
+    if ((wokolX !== 'wolny' && wokolZ !== 'wolny') || jestSprezyna(wokolX) || jestSprezyna(wokolZ)) return w;
     const [sin, cos] = [Math.sin, Math.cos].map((f) => f(((w.podpora!.obrot?.z ?? 0) * Math.PI) / 180)) as [number, number];
 
     const osie = new Set(wWezle(u, w.id).map((p): Os => {
@@ -157,7 +143,6 @@ function przegubyPodpor(u: Uklad): Wezel[] {
       return y >= x && y >= z ? 'y' : x >= z ? 'x' : 'z';
     }));
 
-    // Pręty w różnych kierunkach trzymają się nawzajem.
     const os = osie.size === 1 ? [...osie][0]! : 'y';
     const jak = (k: Os) => (k === os ? 'zablokowany' : 'wolny');
 
@@ -165,19 +150,16 @@ function przegubyPodpor(u: Uklad): Wezel[] {
   });
 }
 
-/** Belki na jednym poziomie obciążone prosto w dół tylko się uginają i obracają, więc nie mogą też odjechać w bok. */
 function jestRusztem({ wezly, obciazenia }: Pick<Uklad, 'wezly' | 'obciazenia'>): boolean {
-  if (wezly.length === 0 || wezly.some((w) => Math.abs(w.y - wezly[0]!.y) > BLISKO)) return false;
+  if (wezly.length === 0 || wezly.some((w) => Math.abs(w.y - wezly[0]!.y) > TEN_SAM_WEZEL_M)) return false;
 
   return obciazenia.every((o) => (o.rodzaj === 'sila' || o.rodzaj === 'liniowe' || o.rodzaj === 'silaWezla' ? Math.abs(Math.abs(kierunekSily(o)[1]) - 1) < 1e-9 : o.rodzaj !== 'temperatura' && o.rodzaj !== 'osiadanie'));
 }
 
-/** Ruchy, które węzły naprawdę mają. Brak = wszystkie sześć. */
 function ruchy(u: Pick<Uklad, 'wezly' | 'obciazenia'>): Pick<Uklad, 'ruchy'> {
   return jestPlaska(u) ? { ruchy: [...OGRANICZENIA.plaski] } : jestRusztem(u) ? { ruchy: [...OGRANICZENIA.ruszt] } : {};
 }
 
-/** Co zostaje po każdej zmianie: nic nie wisi w powietrzu, a element żelbetowy leży dokładnie na jednym pręcie. */
 export function uporzadkuj(u: Uklad): Uklad {
   const uzyte = new Set(u.prety.flatMap((p) => [p.od, p.do]));
   const wezly = u.wezly.filter((w) => uzyte.has(w.id));
@@ -185,7 +167,6 @@ export function uporzadkuj(u: Uklad): Uklad {
   const prety = new Map(u.prety.map((p) => [p.id, p]));
   const obciazenia = u.obciazenia.filter((o) => ('prety' in o ? o.prety.every((p) => prety.has(p)) : sa.has(o.wezel)));
   const zajete = new Set(obciazenia.map((o) => o.przypadek));
-  // W ramie z obwiednią schemat najpierw się dodaje, a dopiero potem kładzie na nim obciążenia.
   const przypadki = u.przypadki.filter((p) => p.ciezarWlasny || zajete.has(p.id) || u.obwiednia);
   const [przekroje, materialy] = [new Set(u.prety.map((p) => p.przekroj)), new Set(u.prety.map((p) => p.material))];
   const laczniki = u.laczniki?.filter((l) => sa.has(l.a) && sa.has(l.b));
@@ -208,8 +189,12 @@ export function uporzadkuj(u: Uklad): Uklad {
   });
 }
 
-/** Wysokość i szerokość pręta na rysunku, mm. Przekrój z samą sztywnością nie ma wymiarów, więc dostaje umowne. */
-export function gabaryt(s: PrzekrojUkladu): { h: number; b: number } {
+export interface Gabaryt {
+  readonly h: number;
+  readonly b: number;
+}
+
+export function gabaryt(s: PrzekrojUkladu): Gabaryt {
   if (s.rodzaj === 'ksztalt') return { h: s.ksztalt.h, b: 'b' in s.ksztalt ? s.ksztalt.b : 'bw' in s.ksztalt ? s.ksztalt.bw : s.ksztalt.h };
 
   if (s.rodzaj === 'kolo') return { h: s.srednica, b: s.srednica };
@@ -220,7 +205,6 @@ export function gabaryt(s: PrzekrojUkladu): { h: number; b: number } {
 export const jestZelbetowy = (u: Uklad, p: Pret): boolean =>
   !p.praca && u.przekroje.find((s) => s.id === p.przekroj)?.rodzaj === 'ksztalt' && u.materialy.find((m) => m.id === p.material)?.rodzaj === 'beton';
 
-/** Zbrojenie słupa zna tylko prostokąt i koło, a pręty na okręgu tylko koło. */
 function pasujeDoSlupa(u: Uklad, { zbrojenie }: Extract<ElementUkladu, { rodzaj: 'slup' }>, p: Pret): boolean {
   const s = u.przekroje.find((q) => q.id === p.przekroj)!;
   const pasuje = zbrojenie.prety.uklad === 'okrag' ? s.rodzaj === 'kolo' : s.rodzaj === 'ksztalt' && s.ksztalt.ksztalt === 'prostokat';
@@ -228,19 +212,15 @@ function pasujeDoSlupa(u: Uklad, { zbrojenie }: Extract<ElementUkladu, { rodzaj:
   return pasuje && !p.praca && u.materialy.find((m) => m.id === p.material)?.rodzaj === 'beton';
 }
 
-// ---------------------------------------------------------------- pręty
-
-/** Miejsce punktu na pręcie, od 0 do 1. null = nie leży na nim albo leży na jego końcu. */
 export function naPrecie(a: Punkt, b: Punkt, p: Punkt): number | null {
   const L = odleglosc(a, b);
 
-  if (L < BLISKO) return null;
+  if (L < TEN_SAM_WEZEL_M) return null;
   const t = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y) + (p.z - a.z) * (b.z - a.z)) / L ** 2;
 
-  return t * L < BLISKO || (1 - t) * L < BLISKO || odleglosc(miedzy(a, b, t), p) > BLISKO ? null : t;
+  return t * L < TEN_SAM_WEZEL_M || (1 - t) * L < TEN_SAM_WEZEL_M || odleglosc(miedzy(a, b, t), p) > TEN_SAM_WEZEL_M ? null : t;
 }
 
-/** Dzieli pręt węzłem. Zbrojenie dostają obie części, przycięte do swojej długości. Słup zostaje jednym elementem z dwóch prętów. */
 function podziel(u: Uklad, p: Pret, t: number, id: string): Uklad {
   const po = wstawWezel(u, p.id, dlugosc(u, p) * t, id);
   const dokladnie = { ...po, wezly: po.wezly.map((w) => (w.id === id ? { ...w, ...wMm(w) } : w)) };
@@ -261,15 +241,13 @@ export function skalujZbrojenie<T extends { prety: { odX: number; doX: number }[
   return { ...z, prety: z.prety.map(razy), strzemiona: z.strzemiona.map(razy) };
 }
 
-/** Węzeł w tym miejscu: ten, który już stoi, nowy na pręcie albo zupełnie nowy. */
-export function wezelW(u: Uklad, gdzie: Punkt): { u: Uklad; id: string } {
+export function wezelW(u: Uklad, gdzie: Punkt): UkladZId {
   const p = wMm(gdzie);
   const stoi = u.wezly.find((w) => toSamo(w, p));
 
   if (stoi) return { u, id: stoi.id };
   const id = nowaLitera(u);
 
-  // Na skrzyżowaniu leży kilka prętów i nowy węzeł łączy wszystkie.
   const pod = u.prety.flatMap((q) => {
     const t = naPrecie(...konce(u, q), p);
 
@@ -284,14 +262,13 @@ export function wezelW(u: Uklad, gdzie: Punkt): { u: Uklad; id: string } {
   return { u: nowy, id };
 }
 
-/** Wszystko, co należało do węzła `z`, należy teraz do `na`. */
 function sklej(u: Uklad, z: string, na: string): Uklad {
   const jak = (id: string) => (id === z ? na : id);
   const [stary, cel] = [wezel(u, z), wezel(u, na)];
   const zostaja = new Set<string>();
 
   const prety = u.prety.map((p) => ({ ...p, od: jak(p.od), do: jak(p.do) })).filter((p) => {
-    const klucz = [p.od, p.do].sort().join('\n');
+    const klucz = [p.od, p.do].toSorted().join('\n');
 
     if (p.od === p.do || zostaja.has(klucz)) return false;
     zostaja.add(klucz);
@@ -310,17 +287,14 @@ function sklej(u: Uklad, z: string, na: string): Uklad {
   };
 }
 
-export const jestPionowy = (a: Punkt, b: Punkt): boolean => Math.hypot(b.x - a.x, b.z - a.z) < BLISKO;
+export const jestPionowy = (a: Punkt, b: Punkt): boolean => Math.hypot(b.x - a.x, b.z - a.z) < TEN_SAM_WEZEL_M;
 
 export interface NowyPret {
   u: Uklad;
-  /** Węzeł, na którym pręt się skończył. */
   koniec: string;
-  /** null = taki pręt już był. */
   pret: string | null;
 }
 
-/** Pręt między dwoma miejscami. Gdy po drodze stoją węzły, łączy się z każdym z nich. */
 export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestKratownica(u0)): NowyPret {
   const a = wezelW(u0, od);
   const b = wezelW(a.u, dokad);
@@ -328,14 +302,13 @@ export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestK
   const [A, B] = [wezel(u, a.id), wezel(u, b.id)];
 
   if (A === B) return { u: uporzadkuj(u), koniec: b.id, pret: null };
-  // Od lewej do prawej, od dołu do góry, od przodu w głąb: tak samo jak belka, więc otwarty pręt nie odwraca się lustrzanie.
-  const przod = Math.abs(B.x - A.x) > BLISKO ? B.x > A.x : Math.abs(B.y - A.y) > BLISKO ? B.y > A.y : B.z < A.z;
+  const przod = Math.abs(B.x - A.x) > TEN_SAM_WEZEL_M ? B.x > A.x : Math.abs(B.y - A.y) > TEN_SAM_WEZEL_M ? B.y > A.y : B.z < A.z;
 
   const po = u.wezly.flatMap((w) => {
     const t = naPrecie(A, B, w);
 
     return t === null ? [] : [{ w, t }];
-  }).sort((x, y) => x.t - y.t).map(({ w }) => w);
+  }).toSorted((x, y) => x.t - y.t).map(({ w }) => w);
 
   const ciag = [A, ...po, B];
   let ostatni: string | null = null;
@@ -356,7 +329,6 @@ export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestK
   return { u: uporzadkuj(u), koniec: b.id, pret: ostatni };
 }
 
-/** Usuwa pręty, węzły, obciążenia i podpory po nazwach. Obciążenie, które leżało też na innych prętach, zostaje na nich. */
 export function usun(u: Uklad, ids: ReadonlySet<string>): Uklad {
   const prety = u.prety.filter((p) => !ids.has(p.id) && !ids.has(p.od) && !ids.has(p.do));
   const sa = new Set(prety.map((p) => p.id));
@@ -367,11 +339,8 @@ export function usun(u: Uklad, ids: ReadonlySet<string>): Uklad {
   });
 }
 
-// ---------------------------------------------------------------- położenie
-
 type NaPretach = Extract<ObciazenieUkladu, { prety: string[] }>;
 
-/** Obciążenie ciągu prętów jako osobne obciążenia każdego z nich. */
 export function czesciObciazenia(u: Uklad, o: NaPretach): NaPretach[] {
   if (o.prety.length === 1) return [o];
   let od = 0;
@@ -385,7 +354,7 @@ export function czesciObciazenia(u: Uklad, o: NaPretach): NaPretach[] {
     if ('x1' in o) {
       const [p, k] = [Math.max(o.x1, a), Math.min(o.x2, b)];
 
-      if (k - p < BLISKO) return [];
+      if (k - p < TEN_SAM_WEZEL_M) return [];
       const w = (x: number, w1: number, w2: number) => w1 + ((w2 - w1) * (x - o.x1)) / (o.x2 - o.x1);
 
       return o.rodzaj === 'liniowe' ? [{ ...o, ...wspolne, x1: p - a, x2: k - a, q1: w(p, o.q1, o.q2), q2: w(k, o.q1, o.q2) }]
@@ -398,7 +367,6 @@ export function czesciObciazenia(u: Uklad, o: NaPretach): NaPretach[] {
   });
 }
 
-/** Ta sama konstrukcja z węzłami gdzie indziej. Obciążenia i zbrojenie zostają w tej samej części swojego pręta. */
 export function zWezlami(u: Uklad, polozenia: ReadonlyMap<string, Punkt>): Uklad {
   if ([...polozenia].every(([id, p]) => {
     const w = wezel(u, id);
@@ -432,13 +400,11 @@ export function zWezlami(u: Uklad, polozenia: ReadonlyMap<string, Punkt>): Uklad
   };
 }
 
-/** Węzły, które trzyma w tym samym miejscu łącznik, ruszają się razem. */
 const zPartnerem = (u: Uklad, id: string): string[] => [id, ...(u.laczniki ?? []).flatMap((l) => (l.a === id ? [l.b] : l.b === id ? [l.a] : []))];
 
 export function przesunWezel(u: Uklad, id: string, dokad: Punkt): Uklad {
   const p = wMm(dokad);
 
-  // Pręt bez długości nie ma kierunku. Zanim ktoś puści węzeł na innym, zostaje obok niego.
   if (zPartnerem(u, id).some((w) => wWezle(u, w).some((q) => toSamo(wezel(u, q.od === w ? q.do : q.od), p)))) return u;
   const nowy = zWezlami(u, new Map(zPartnerem(u, id).map((w) => [w, p])));
 
@@ -448,7 +414,6 @@ export function przesunWezel(u: Uklad, id: string, dokad: Punkt): Uklad {
   return { ...bez, ...ruchy(nowy) };
 }
 
-/** Po puszczeniu: węzeł, który stanął na innym albo na pręcie, łączy się z nim. */
 export function osadzWezel(u: Uklad, id: string): Uklad {
   const w = wezel(u, id);
   const razem = new Set(zPartnerem(u, id));
@@ -465,16 +430,14 @@ export function osadzWezel(u: Uklad, id: string): Uklad {
   return uporzadkuj(pod.reduce((s, { q, t }) => sklej(podziel(s, q, t, '\0'), '\0', id), u));
 }
 
-/** Różne współrzędne węzłów na osi, od najmniejszej. Między nimi stoją wymiary. */
 export function linie({ wezly }: Pick<Uklad, 'wezly'>, os: Os): number[] {
   const wynik: number[] = [];
 
-  for (const v of wezly.map((w) => w[os]).sort((a, b) => a - b)) if (wynik.length === 0 || v - wynik.at(-1)! > 5e-3) wynik.push(v);
+  for (const v of wezly.map((w) => w[os]).toSorted((a, b) => a - b)) if (wynik.length === 0 || v - wynik.at(-1)! > 5e-3) wynik.push(v);
 
   return wynik;
 }
 
-/** Nowy wymiar rozsuwa konstrukcję: wszystko za linią przesuwa się o różnicę, więc słupy zostają pionowe. W głąb liczy się od przodu. */
 export function rozsun(u: Uklad, os: Os, odcinek: number, nowy: number): Uklad {
   const l = linie(u, os);
   const d = nowy - (l[odcinek + 1]! - l[odcinek]!);
@@ -483,20 +446,17 @@ export function rozsun(u: Uklad, os: Os, odcinek: number, nowy: number): Uklad {
   return uporzadkuj(zWezlami(u, new Map(u.wezly.filter(zaLinia).map((w) => [w.id, { x: w.x, y: w.y, z: w.z, [os]: doMm(w[os] + (os === 'z' ? -d : d)) }]))));
 }
 
-/** Pręt równoległy do osi rozsuwa konstrukcję, a ukośny wydłuża się za swoim końcem. */
 export function ustawDlugosc(u: Uklad, id: string, nowa: number, wolny?: string): Uklad {
   const p = pret(u, id);
   const [a, b] = konce(u, p);
   const L = odleglosc(a, b);
-  const os = OSIE.find((k) => Math.abs(Math.abs(b[k] - a[k]) - L) < BLISKO);
-  // Świeży pręt, którego koniec nic nie trzyma, zmienia się sam.
+  const os = OSIE.find((k) => Math.abs(Math.abs(b[k] - a[k]) - L) < TEN_SAM_WEZEL_M);
   const swobodny = wolny !== undefined && wWezle(u, wolny).length === 1;
 
   if (os && !swobodny) {
     const l = linie(u, os);
     const [od, dokad] = [Math.min(a[os], b[os]), Math.max(a[os], b[os])];
     const w = (v: number) => l.findIndex((q) => Math.abs(q - v) < 5e-3);
-    // Między końcami mogą leżeć inne linie: różnicę bierze odcinek najdalszy od początku.
     const i = os === 'z' ? w(od) : w(dokad) - 1;
 
     return rozsun(u, os, i, l[i + 1]! - l[i]! + nowa - L);
@@ -507,50 +467,50 @@ export function ustawDlugosc(u: Uklad, id: string, nowa: number, wolny?: string)
   return osadzWezel(przesunWezel(u, idzie.id, miedzy(stoi, idzie, nowa / L)), idzie.id);
 }
 
-/** Koniec pręta tyle metrów od jego początku, w prawo, w górę i w głąb, tak jak podane są zadania. */
 export const wzgledem = (od: Punkt, [prawo, gora, glab = 0]: readonly number[]): Punkt => wMm({ x: od.x + prawo!, y: od.y + (gora ?? 0), z: od.z - glab });
 
-/** Druga taka sama rama za ostatnią, połączona prętami w węzłach, które nie stoją na podporze. */
+const nazwaKopii = (id: string): string => `\0${id}`;
+
 export function powielWGlab(u: Uklad, odstep: number): Uklad {
   const tyl = Math.min(...u.wezly.map((w) => w.z));
-  const rzad = u.wezly.filter((w) => Math.abs(w.z - tyl) < BLISKO);
+  const rzad = u.wezly.filter((w) => Math.abs(w.z - tyl) < TEN_SAM_WEZEL_M);
   const kopia = new Map<string, string>();
-  let nowy = u;
+  const wezly = [...u.wezly];
 
   for (const w of rzad) {
-    const id = nowaLitera(nowy);
+    const id = nowaLitera({ ...u, wezly });
     kopia.set(w.id, id);
-    nowy = { ...nowy, wezly: [...nowy.wezly, { ...w, id, z: doMm(w.z - odstep) }] };
+    wezly.push({ ...w, id, z: doMm(w.z - odstep) });
   }
 
   const wTyle = u.prety.filter((p) => kopia.has(p.od) && kopia.has(p.do));
-  const druga = (id: string) => `\0${id}`;
   const skopiowane = new Set(wTyle.map((p) => p.id));
-  nowy = {
-    ...nowy, prety: [...u.prety, ...wTyle.map((p) => ({ ...p, id: druga(p.id), od: kopia.get(p.od)!, do: kopia.get(p.do)! }))],
+
+  const nowy = {
+    ...u, wezly, prety: [...u.prety, ...wTyle.map((p) => ({ ...p, id: nazwaKopii(p.id), od: kopia.get(p.od)!, do: kopia.get(p.do)! }))],
     obciazenia: u.obciazenia.flatMap((o) => {
       const jest = 'prety' in o ? o.prety.every((p) => skopiowane.has(p)) : kopia.has(o.wezel);
 
       if (!jest) return [o];
       const id = nowyId([...u.obciazenia, { id: '' }], `${o.id}-`);
 
-      return [o, 'prety' in o ? { ...o, id, prety: o.prety.map(druga) } : { ...o, id, wezel: kopia.get(o.wezel)! }];
+      return [o, 'prety' in o ? { ...o, id, prety: o.prety.map(nazwaKopii) } : { ...o, id, wezel: kopia.get(o.wezel)! }];
     }),
-    ...(u.elementy && { elementy: u.elementy.flatMap((e) => ('prety' in e && skopiowane.has(e.prety[0]!) ? [e, { ...e, id: druga(e.id), prety: e.prety.map(druga) }] : [e])) }),
+    ...(u.elementy && { elementy: u.elementy.flatMap((e) => ('prety' in e && skopiowane.has(e.prety[0]!) ? [e, { ...e, id: nazwaKopii(e.id), prety: e.prety.map(nazwaKopii) }] : [e])) }),
   };
+
   const laczone = rzad.filter((w) => !w.podpora);
 
   return laczone.reduce((s, w) => dodajPret(s, w, { ...w, z: w.z - odstep }).u, uporzadkuj(nowy));
 }
-
-// ---------------------------------------------------------------- skrzyżowania
 
 export interface Skrzyzowanie {
   miejsce: Punkt;
   prety: [string, string];
 }
 
-/** Miejsca, w których dwa pręty naprawdę się przecinają, ale nie są połączone. */
+const iloczyn = (m: readonly number[], n: readonly number[]): number => m[0]! * n[0]! + m[1]! * n[1]! + m[2]! * n[2]!;
+
 export function skrzyzowania(u: Uklad): Skrzyzowanie[] {
   const wynik: Skrzyzowanie[] = [];
   const w = new Map(u.wezly.map((q) => [q.id, q]));
@@ -560,16 +520,15 @@ export function skrzyzowania(u: Uklad): Skrzyzowanie[] {
       if (p.od === q.od || p.od === q.do || p.do === q.od || p.do === q.do) continue;
       const [A, B, C, D] = [w.get(p.od)!, w.get(p.do)!, w.get(q.od)!, w.get(q.do)!];
       const roznica = (m: Punkt, n: Punkt) => [m.x - n.x, m.y - n.y, m.z - n.z] as const;
-      const il = (m: readonly number[], n: readonly number[]) => m[0]! * n[0]! + m[1]! * n[1]! + m[2]! * n[2]!;
       const [d, e, r] = [roznica(B, A), roznica(D, C), roznica(A, C)];
-      const [a, b, c, f, g] = [il(d, d), il(d, e), il(e, e), il(d, r), il(e, r)];
+      const [a, b, c, f, g] = [iloczyn(d, d), iloczyn(d, e), iloczyn(e, e), iloczyn(d, r), iloczyn(e, r)];
       const wyznacznik = a * c - b * b;
 
       if (wyznacznik < 1e-9 * a * c) continue;
       const [t, s] = [(b * g - c * f) / wyznacznik, (a * g - b * f) / wyznacznik];
       const P = miedzy(A, B, t);
 
-      if (Math.min(t, 1 - t) * Math.sqrt(a) < BLISKO || Math.min(s, 1 - s) * Math.sqrt(c) < BLISKO || odleglosc(P, miedzy(C, D, s)) > BLISKO) continue;
+      if (Math.min(t, 1 - t) * Math.sqrt(a) < TEN_SAM_WEZEL_M || Math.min(s, 1 - s) * Math.sqrt(c) < TEN_SAM_WEZEL_M || odleglosc(P, miedzy(C, D, s)) > TEN_SAM_WEZEL_M) continue;
       wynik.push({ miejsce: wMm(P), prety: [p.id, q.id] });
     }
   }
@@ -577,7 +536,6 @@ export function skrzyzowania(u: Uklad): Skrzyzowanie[] {
   return wynik;
 }
 
-/** Oba pręty dostają węzeł w tym samym miejscu, a łącznik przekazuje między nimi tylko siłę w pionie. */
 export function poloz(u: Uklad, { miejsce, prety: [p, q] }: Skrzyzowanie): Uklad {
   let nowy = u;
 
@@ -594,14 +552,11 @@ export function poloz(u: Uklad, { miejsce, prety: [p, q] }: Skrzyzowanie): Uklad
 
 export const polacz = (u: Uklad, { miejsce }: Pick<Skrzyzowanie, 'miejsce'>): Uklad => uporzadkuj(wezelW(u, miejsce).u);
 
-/** Pręty, które leżały na sobie, stają się jednym węzłem. */
 export const zespol = (u: Uklad, idLacznika: string): Uklad => {
   const l = u.laczniki!.find((q) => q.id === idLacznika)!;
 
   return uporzadkuj(sklej(u, l.b, l.a));
 };
-
-// ---------------------------------------------------------------- przeguby i kratownica
 
 export type Koniec = 'od' | 'do';
 
@@ -619,7 +574,6 @@ function zPrzegubem(p: Pret, k: Koniec, tak: boolean): Pret {
 
 export const przelaczPrzegub = (u: Uklad, id: string, k: Koniec): Uklad => ({ ...u, prety: u.prety.map((p) => (p.id === id && !p.praca ? zPrzegubem(p, k, !maPrzegub(p, k)) : p)) });
 
-/** Pełny przegub: żaden pręt nie przekazuje w tym węźle momentu. */
 export const jestPrzegubem = (u: Uklad, id: string): boolean => {
   const l = wWezle(u, id);
 
@@ -653,9 +607,6 @@ export function ustawKratownice(u: Uklad, tak: boolean): Uklad {
   return uporzadkuj({ ...nowy, prety });
 }
 
-// ---------------------------------------------------------------- typy
-
-/** Typy w kolejności, w której powstały, więc typ 1 nie zmienia numeru, gdy ktoś doda pręt. */
 export const typyPretow = (u: Uklad): PrzekrojUkladu[] => u.przekroje.filter((s) => u.prety.some((p) => p.przekroj === s.id));
 
 export function ustawKsztalt(u: Uklad, prety: ReadonlySet<string>, ksztalt: Przekroj): Uklad {
@@ -664,10 +615,8 @@ export function ustawKsztalt(u: Uklad, prety: ReadonlySet<string>, ksztalt: Prze
   return uporzadkuj({ ...s.u, prety: s.u.prety.map((p) => (prety.has(p.id) ? { ...p, przekroj: s.id } : p)) });
 }
 
-/** Wymiary typu zmieniają się wszędzie tam, gdzie go użyto. */
 export const zmienTyp = (u: Uklad, id: string, ksztalt: Przekroj): Uklad => ({ ...u, przekroje: u.przekroje.map((s) => (s.id === id && s.rodzaj === 'ksztalt' ? { ...s, ksztalt } : s)) });
 
-/** Następny typ po kolei. Gdy w całej konstrukcji jest jeden, pręt dostaje ten, którego jeszcze nie ma. */
 export function nastepnyTyp(u: Uklad, id: string): Uklad {
   const typy = typyPretow(u).filter((t) => t.rodzaj === 'ksztalt');
   const p = pret(u, id);
@@ -679,8 +628,6 @@ export function nastepnyTyp(u: Uklad, id: string): Uklad {
 
   return ustawKsztalt(u, new Set([id]), JSON.stringify(typy[i]!.ksztalt) === JSON.stringify(SLUP) ? RYGIEL : SLUP);
 }
-
-// ---------------------------------------------------------------- obciążenia
 
 export const KIERUNKI = { dol: [0, -1, 0], gora: [0, 1, 0], prawo: [1, 0, 0], lewo: [-1, 0, 0], glab: [0, 0, -1], przod: [0, 0, 1] } as const satisfies Record<string, Wektor>;
 
@@ -696,7 +643,12 @@ export const ktoryKierunek = (o: SilaRamy): IdKierunku | null => {
   return (Object.keys(KIERUNKI) as IdKierunku[]).find((id) => KIERUNKI[id].every((v, i) => Math.abs(v - k[i]!) < 1e-6)) ?? null;
 };
 
-const katy = (k: IdKierunku): { kat?: number; pochylenie?: number } => {
+interface KatyKierunku {
+  readonly kat?: number;
+  readonly pochylenie?: number;
+}
+
+const katy = (k: IdKierunku): KatyKierunku => {
   const { kat, pochylenie } = katyKierunku(KIERUNKI[k]);
 
   return { ...(kat !== 0 && { kat }), ...(pochylenie !== 0 && { pochylenie }) };
@@ -708,11 +660,10 @@ export const zWartoscia = <T extends ObciazenieUkladu>(o: T, v: number): T => ('
 
 export const zmienObciazenie = (u: Uklad, id: string, f: (o: ObciazenieUkladu) => ObciazenieUkladu): Uklad => uporzadkuj({ ...u, obciazenia: u.obciazenia.map((o) => (o.id === id ? f(o) : o)) });
 
-/** Obciążenie w pionie na pręcie ukośnym podaje się na metr rzutu, tak jak w zadaniach i jak śnieg na połaci. */
 export const pochyly = (u: Uklad, p: Pret): boolean => {
   const [a, b] = konce(u, p);
 
-  return !jestPionowy(a, b) && Math.abs(b.y - a.y) > BLISKO;
+  return !jestPionowy(a, b) && Math.abs(b.y - a.y) > TEN_SAM_WEZEL_M;
 };
 
 export function wKierunku(u: Uklad, o: SilaRamy, k: IdKierunku): SilaRamy {
@@ -725,8 +676,7 @@ export function wKierunku(u: Uklad, o: SilaRamy, k: IdKierunku): SilaRamy {
   return { ...liniowe, ...((k === 'dol' || k === 'gora') && liniowe.prety.some((p) => pochyly(u, pret(u, p))) && { naRzut: true }) };
 }
 
-/** Przypadek o tym pochodzeniu. Obciążenia jednego pochodzenia działają razem, a kombinacje wybierają je przęsłami. */
-export function zPrzypadkiem(u: Uklad, dzialanie: IdOddzialywania, obustronny = false): { u: Uklad; id: string } {
+export function zPrzypadkiem(u: Uklad, dzialanie: IdOddzialywania, obustronny = false): UkladZId {
   const jest = u.przypadki.find((p) => p.dzialanie === dzialanie && !p.ciezarWlasny && (p.obustronny ?? false) === obustronny);
 
   if (jest) return { u, id: jest.id };
@@ -735,17 +685,15 @@ export function zPrzypadkiem(u: Uklad, dzialanie: IdOddzialywania, obustronny = 
   return { u: { ...u, przypadki: [...u.przypadki, { id, nazwa: '', dzialanie, ...(obustronny && { obustronny }) }] }, id };
 }
 
-/** Schemat, na który idzie nowe obciążenie. Bez wskazanego trafia do użytkowych. */
-const naSchemat = (u: Uklad, schemat: string | undefined): { u: Uklad; id: string } => (schemat !== undefined && u.przypadki.some((p) => p.id === schemat) ? { u, id: schemat } : zPrzypadkiem(u, 'A'));
+const naSchemat = (u: Uklad, schemat: string | undefined): UkladZId => (schemat !== undefined && u.przypadki.some((p) => p.id === schemat) ? { u, id: schemat } : zPrzypadkiem(u, 'A'));
 
 export function ustawPochodzenie(u: Uklad, id: string, dzialanie: IdOddzialywania): Uklad {
   const o = u.obciazenia.find((q) => q.id === id)!;
   const s = zPrzypadkiem(u, dzialanie, u.przypadki.find((p) => p.id === o.przypadek)!.obustronny);
 
-  return zmienObciazenie(s.u, id, (o) => ({ ...o, przypadek: s.id }));
+  return zmienObciazenie(s.u, id, (jest) => ({ ...jest, przypadek: s.id }));
 }
 
-/** Współczynniki kombinacji należą do ramy, gdy ma obwiednię. Element zmienia je wtedy wszystkim naraz. */
 export function zParametrami(u: Uklad, przed: Parametry, po: Parametry): Uklad {
   if (!u.obwiednia) return u;
   const zmienione = KOMBINACYJNE.filter((k) => przed[k] !== po[k]);
@@ -763,10 +711,9 @@ export const zCiezarem = (u: Uklad, tak: boolean): Uklad => uporzadkuj({
   ...u, przypadki: [...(tak ? [{ id: ID_CIEZARU_WLASNEGO, nazwa: 'Ciężar własny', dzialanie: 'G', ciezarWlasny: true } as const] : []), ...u.przypadki.filter((p) => !p.ciezarWlasny)],
 });
 
-/** Gdzie na konstrukcji: w węźle albo na pręcie, w części jego długości od 0 do 1. */
 export type Miejsce = { wezel: string } | { pret: string; t: number };
 
-export function dodajSile(u0: Uklad, m: Miejsce, P: number, k: IdKierunku, schemat?: string): { u: Uklad; id: string } {
+export function dodajSile(u0: Uklad, m: Miejsce, P: number, k: IdKierunku, schemat?: string): UkladZId {
   const { u, id: przypadek } = naSchemat(u0, schemat);
   const id = nowyId(u.obciazenia, 's');
 
@@ -776,7 +723,7 @@ export function dodajSile(u0: Uklad, m: Miejsce, P: number, k: IdKierunku, schem
   return { u: uporzadkuj({ ...u, obciazenia: [...u.obciazenia, o] }), id };
 }
 
-export function dodajRozlozone(u0: Uklad, idPreta: string, q: number, k: IdKierunku, schemat?: string): { u: Uklad; id: string } {
+export function dodajRozlozone(u0: Uklad, idPreta: string, q: number, k: IdKierunku, schemat?: string): UkladZId {
   const { u, id: przypadek } = naSchemat(u0, schemat);
   const id = nowyId(u.obciazenia, 'q');
   const o = wKierunku(u, { id, przypadek, rodzaj: 'liniowe', prety: [idPreta], x1: 0, x2: dlugosc(u, pret(u, idPreta)), q1: q, q2: q }, k);
@@ -784,7 +731,7 @@ export function dodajRozlozone(u0: Uklad, idPreta: string, q: number, k: IdKieru
   return { u: uporzadkuj({ ...u, obciazenia: [...u.obciazenia, o] }), id };
 }
 
-export function dodajMoment(u0: Uklad, m: Miejsce, M: number, schemat?: string): { u: Uklad; id: string } {
+export function dodajMoment(u0: Uklad, m: Miejsce, M: number, schemat?: string): UkladZId {
   const { u, id: przypadek } = naSchemat(u0, schemat);
   const id = nowyId(u.obciazenia, 'm');
   const o: ObciazenieUkladu = 'wezel' in m ? { id, przypadek, rodzaj: 'momentWezla', wezel: m.wezel, M } : { id, przypadek, rodzaj: 'moment', prety: [m.pret], x: doMm(m.t * dlugosc(u, pret(u, m.pret))), M };
@@ -792,11 +739,8 @@ export function dodajMoment(u0: Uklad, m: Miejsce, M: number, schemat?: string):
   return { u: uporzadkuj({ ...u, obciazenia: [...u.obciazenia, o] }), id };
 }
 
-// ---------------------------------------------------------------- nazwy
-
 export type Rola = 'slup' | 'rygiel' | 'pret';
 
-/** Rola wynika z położenia: do 45° od poziomu pręt pracuje jak rygiel, pionowy jest słupem. */
 export function rola(u: Uklad, p: Pret): Rola {
   if (p.praca === 'osiowa') return 'pret';
   const [a, b] = konce(u, p);
@@ -809,15 +753,10 @@ const NAZWA_ROLI: Record<Rola, string> = { slup: 'Słup', rygiel: 'Rygiel', pret
 
 export const nazwaPreta = (u: Uklad, p: Pret): string => `${NAZWA_ROLI[rola(u, p)]} ${p.id}`;
 
-/** „w ryglu BC”. */
 export const wPrecie = (u: Uklad, p: Pret): string => `w ${{ slup: 'słupie', rygiel: 'ryglu', pret: 'pręcie' }[rola(u, p)]} ${p.id}`;
 
-// ---------------------------------------------------------------- obwiednia
-
-/** Śnieg i wiatr mają kilka układów, z których działa jeden. Użytkowe na dwóch ryglach mogą działać razem albo osobno. */
 export const domyslnieJeden = (d: IdOddzialywania): boolean => ['snieg', 'wiatr'].includes(TABELA_ODDZIALYWAN[d].grupa);
 
-/** Od tej chwili rama ma obwiednię: relacje z pochodzenia i przechył z normy. Kto je zmienił, zostaje przy swoich. */
 export function zObwiednia(u: Uklad): Uklad {
   if (u.obwiednia) return u;
 

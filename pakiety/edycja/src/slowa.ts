@@ -1,10 +1,8 @@
-/** Jak dokument nazywa się w linku i w zdaniach. Nowy rodzaj to jeden wpis. */
+import { jestPolami, type Json } from './json.ts';
+
 export interface SlowaDokumentu {
-  /** Początek linku: same małe litery. */
   link: string;
-  /** Otwarto … z linku. */
   biernik: string;
-  /** Skopiuj link do … */
   dopelniacz: string;
   mianownik: string;
   uszkodzony: string;
@@ -18,17 +16,15 @@ const SLOWA = {
   plyta: { link: 'powierzchnia', mianownik: 'płyta', biernik: 'płytę', dopelniacz: 'płyty', uszkodzony: 'Zapisana płyta jest uszkodzona' },
 } satisfies Record<string, SlowaDokumentu>;
 
-/** Bierze też dane prosto z pliku, których nikt jeszcze nie sprawdził. Nieznany rodzaj to konstrukcja z nowszego programu. */
-export function slowa(tresc: unknown): SlowaDokumentu {
-  if (typeof tresc !== 'object' || tresc === null || !('rodzaj' in tresc)) return SLOWA.belka;
+export function slowa(tresc: Json): SlowaDokumentu {
+  if (!jestPolami(tresc) || tresc.rodzaj === undefined) return SLOWA.belka;
 
   if (tresc.rodzaj === 'teczka') return SLOWA.teczka;
 
   if (tresc.rodzaj !== 'powierzchnia') return SLOWA.uklad;
 
-  return 'praca' in tresc && tresc.praca === 'plyta' ? SLOWA.plyta : SLOWA.tarcza;
+  return tresc.praca === 'plyta' ? SLOWA.plyta : SLOWA.tarcza;
 }
 
-/** Nazwa pliku bez znaków, których nie przyjmie Windows. */
 export const nazwaPliku = (nazwa: string, rozszerzenie: 'json' | 'csv' | 'dxf' | 'xlsx' | 'pdf'): string =>
   `${nazwa.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim() || 'belka'}.${rozszerzenie}`;

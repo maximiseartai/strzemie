@@ -2,10 +2,10 @@
 import { create } from 'zustand';
 import type { IdOddzialywania } from '@strzemie/silnik';
 import type { Ceny } from '@strzemie/uproszczony';
-import { BEZ_OGRANICZEN, CENY, type Kryterium, type Ograniczenia, type Wskazany } from '@strzemie/edycja/znajdz/wybor';
+import { BEZ_OGRANICZEN, CENY_PRZYKLADOWE, type Kryterium, type Ograniczenia, type Wskazany } from '@strzemie/edycja/znajdz/wybor';
 import { useProjekt } from '../stan/projekt.ts';
 
-export { BEZ_OGRANICZEN, CENY, type Kryterium, type Ograniczenia, type Wskazany };
+export { BEZ_OGRANICZEN, CENY_PRZYKLADOWE, type Kryterium, type Ograniczenia, type Wskazany };
 
 
 
@@ -27,7 +27,7 @@ interface StanSzukania extends Wpisane {
   wskazany: Wskazany | null;
 }
 
-export const useZnajdz = create<StanSzukania>(() => ({ ...Z_BELKI, ograniczenia: BEZ_OGRANICZEN, kryterium: 'koszt', ceny: CENY, wskazany: null }));
+export const useZnajdz = create<StanSzukania>(() => ({ ...Z_BELKI, ograniczenia: BEZ_OGRANICZEN, kryterium: 'koszt', ceny: CENY_PRZYKLADOWE, wskazany: null }));
 
 export const ogranicz = (o: Partial<Ograniczenia>): void => useZnajdz.setState((s) => ({ ograniczenia: { ...s.ograniczenia, ...o } }));
 

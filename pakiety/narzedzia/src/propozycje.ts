@@ -5,7 +5,7 @@ import { modelStopy, wysokosc } from '@strzemie/edycja/stopa';
 import { naProjekt } from '@strzemie/edycja/znajdz/projekt';
 import { ocen } from '@strzemie/edycja/znajdz/projekt';
 import { ilePrzekrojow, przejrzyj } from '@strzemie/edycja/znajdz/siatka';
-import { BEZ_OGRANICZEN, CENY, najlepsze, punkty, type Kryterium } from '@strzemie/edycja/znajdz/wybor';
+import { BEZ_OGRANICZEN, CENY_PRZYKLADOWE, najlepsze, punkty, type Kryterium } from '@strzemie/edycja/znajdz/wybor';
 import { zBelki } from '@strzemie/edycja/znajdz/z-belki';
 import { szukane, zloz } from '@strzemie/edycja/znajdz/zlecenie';
 import { ID_SLUPA } from '@strzemie/edycja/slup';
@@ -50,7 +50,7 @@ export interface GraniceSzukania {
 
 function belkaZPrzegladu(c: Cel, p: Projekt, { najwyzej, kryterium = 'koszt' }: GraniceSzukania): Propozycja[] {
   const z = zBelki(p, c.belka().wynik);
-  const zlecenie = zloz(szukane({ L: null, g: null, q: null, kategoria: null, otulina: null }, z), z, p, CENY);
+  const zlecenie = zloz(szukane({ L: null, g: null, q: null, kategoria: null, otulina: null }, z), z, p, CENY_PRZYKLADOWE);
   const wysokosci = zlecenie.zadanie.wysokosci.filter((h) => h <= (najwyzej ?? BEZ_OGRANICZEN.h));
 
   if (wysokosci.length === 0) throw new BladNarzedzia('Przegląd zna belki o wysokości od 250 do 950 mm.');
@@ -150,7 +150,14 @@ export const kluczPropozycji = (wersja: string, element: string | undefined, cze
 
 export const idPropozycji = (element: string | undefined, czego: CoDobrac, { najwyzej, kryterium }: GraniceSzukania, nr: number): string => [element ?? '', czego, najwyzej ?? '', kryterium ?? '', nr].join('|');
 
-export function odczytajIdPropozycji(id: string): { element: string | undefined; czego: CoDobrac; granice: GraniceSzukania; nr: number } {
+export interface AdresPropozycji {
+  readonly element: string | undefined;
+  readonly czego: CoDobrac;
+  readonly granice: GraniceSzukania;
+  readonly nr: number;
+}
+
+export function odczytajIdPropozycji(id: string): AdresPropozycji {
   const [element = '', czego, najwyzej = '', kryterium = '', nr] = id.split('|');
   const co = DO_DOBRANIA.find((d) => d === czego);
 

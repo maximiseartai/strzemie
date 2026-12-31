@@ -1,20 +1,21 @@
-import { RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, zGrupaPretow, zObciazenie, zPodpora, zProjekt, zPrzekroj, zStrefaStrzemion, zZestawSilStopy, ODDZIALYWANIA, type IdRodzajuPodpory, type IdRodzajuPrzegubu } from '@strzemie/silnik';
-import { NAZWA_NOWEGO, type NowyElement } from '@strzemie/edycja/polaczenia';
-import { PODPARCIA, type IdPodparcia } from '@strzemie/edycja/slup';
-import { KIERUNKI, type IdKierunku } from '@strzemie/edycja/uklad';
+import type { PolaJson } from '@strzemie/edycja/json';
+import { RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, zGrupaPretow, zObciazenie, zPodpora, zProjekt, zPrzekroj, zStrefaStrzemion, zZestawSilStopy, ODDZIALYWANIA } from '@strzemie/silnik';
+import { NAZWA_NOWEGO } from '@strzemie/edycja/polaczenia';
+import { PODPARCIA } from '@strzemie/edycja/slup';
+import { KIERUNKI } from '@strzemie/edycja/uklad';
 import { zTeczka } from '@strzemie/strop';
 import { zElementSlup, zElementStopa, zUklad } from '@strzemie/uklady';
 import { z } from 'zod';
 
-const klucze = <T extends string>(o: Record<T, unknown>): [T, ...T[]] => Object.keys(o) as [T, ...T[]];
+const klucze = <T extends string, W>(o: Record<T, W>): [T, ...T[]] => Object.keys(o) as [T, ...T[]];
 
-const PODPORY = klucze<IdRodzajuPodpory>(RODZAJE_PODPOR);
+const PODPORY = klucze(RODZAJE_PODPOR);
 
 const m = (co?: string) => (co === undefined ? z.number() : z.number().describe(co));
 
 const dzialanie = z.enum(ODDZIALYWANIA).optional().describe('bez tego użytkowe A');
 
-const kierunek = z.enum(klucze<IdKierunku>(KIERUNKI)).optional().describe('bez tego w dół');
+const kierunek = z.enum(klucze(KIERUNKI)).optional().describe('bez tego w dół');
 
 const bezId = { id: true } as const;
 
@@ -28,7 +29,7 @@ const sztuka = { element: z.string(), nr: z.number().int().nonnegative().optiona
 
 const [sila, liniowe, moment, skrecajacy, skrecajaceLiniowe, pojazd, temperatura] = zObciazenie.options;
 
-const czesciowe = <S extends z.ZodRawShape>(o: z.ZodObject<S>) => o.omit(bezId as never).partial().required({ rodzaj: true } as never).strict();
+const czesciowe = <O extends z.ZodObject>(o: O) => o.omit(bezId as never).partial().required({ rodzaj: true } as never).strict();
 
 const zObciazenieBelki = z.union([czesciowe(sila), czesciowe(liniowe), czesciowe(moment), czesciowe(skrecajacy), czesciowe(skrecajaceLiniowe), czesciowe(pojazd), czesciowe(temperatura)]);
 
@@ -37,7 +38,7 @@ const dodawaneDoBelki = {
   prety: zGrupaPretow.omit(bezId).partial().strict(),
   strzemiona: zStrefaStrzemion.omit(bezId).partial().strict(),
   podpora: zPodpora.omit({ id: true, wiezy: true }).partial().extend({ rodzaj: z.enum(PODPORY).optional() }).strict(),
-  przegub: z.strictObject({ x: m('od lewego końca').optional(), rodzaj: z.enum(klucze<IdRodzajuPrzegubu>(RODZAJE_PRZEGUBOW)).optional() }),
+  przegub: z.strictObject({ x: m('od lewego końca').optional(), rodzaj: z.enum(klucze(RODZAJE_PRZEGUBOW)).optional() }),
 };
 
 const silyZestawu = {
@@ -60,7 +61,7 @@ interface OpisRodzaju {
   schemat: z.ZodType;
   wlasnePola: z.ZodObject;
   dodawane: Record<string, z.ZodType>;
-  przyklady: readonly unknown[];
+  przyklady: readonly PolaJson[];
 }
 
 export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
@@ -95,7 +96,7 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
   },
   słup: {
     schemat: zElementSlup.omit({ id: true, rodzaj: true, prety: true }),
-    wlasnePola: z.object({ wysokosc: m('tylko słup samodzielny'), przekroj: z.unknown().describe('{ksztalt: prostokat, b, h} albo {ksztalt: kolo, srednica}, mm'), beton: z.string(), podparcie: z.enum(klucze<IdPodparcia>(PODPARCIA)).describe(Object.entries(PODPARCIA).map(([k, v]) => `${k} = ${v.podpis}`).join(', ')), ...Object.fromEntries(Object.entries(silyZestawu).map(([k, v]) => [`zestawy.<nr>.${k}`, v])) }),
+    wlasnePola: z.object({ wysokosc: m('tylko słup samodzielny'), przekroj: z.unknown().describe('{ksztalt: prostokat, b, h} albo {ksztalt: kolo, srednica}, mm'), beton: z.string(), podparcie: z.enum(klucze(PODPARCIA)).describe(Object.entries(PODPARCIA).map(([k, v]) => `${k} = ${v.podpis}`).join(', ')), ...Object.fromEntries(Object.entries(silyZestawu).map(([k, v]) => [`zestawy.<nr>.${k}`, v])) }),
     dodawane: { zestaw: z.strictObject({ nazwa: z.string().max(80).optional(), ...silyZestawu }) },
     przyklady: [{ co: 'ustaw', gdzie: 'zestawy.0.N', wartosc: 1200 }, { co: 'dodaj', rodzaj: 'zestaw', dane: { nazwa: 'Wiatr', N: 700, gora: 60, dol: 30 } }],
   },
@@ -112,7 +113,7 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
       obciazenieStale: z.number().describe('bez ciężaru stropu'), obciazenieZmienne: z.number(), 'elementy.<id>.plyta.grubosc': z.number().describe('zmienia też półki belek'),
     }),
     dodawane: {
-      element: z.strictObject({ rodzaj: z.enum(klucze<NowyElement>(NAZWA_NOWEGO)) }),
+      element: z.strictObject({ rodzaj: z.enum(klucze(NAZWA_NOWEGO)) }),
       polaczenie: z.strictObject({ z: z.strictObject({ ...sztuka, podpora: z.string().describe('id podpory, w słupie podstawa') }), do: z.strictObject({ ...sztuka, x: m('na belce').optional() }) }),
     },
     przyklady: [{ co: 'ustaw', gdzie: 'rzut.dlugosc', wartosc: 20 }, { co: 'ustaw', gdzie: 'obciazenieZmienne', wartosc: 3 }, { co: 'ustaw', element: 'zebro', gdzie: 'przekroj.h', wartosc: 500 }],

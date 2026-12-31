@@ -1,7 +1,6 @@
 import type { Krok, RozdzialStopy, WynikZestawu } from '@strzemie/silnik';
 import { krokiSlupaUkladu, type SlupUkladu } from '@strzemie/uklady';
 
-/** Który zestaw decyduje o warunku i z których rozdziałów bierze się jego rachunek. */
 const RACHUNEK: readonly { id: RegExp; ile: (z: WynikZestawu) => number; rozdzialy: readonly string[]; czesc?: 0 | 1 }[] = [
   { id: /^silaSlupa$/, ile: (z) => z.sila, rozdzialy: ['slup-sily'] },
   { id: /^zginanieSlupa-pion$/, ile: (z) => z.kierunki.pion.wytezenie, rozdzialy: ['slup-smuklosc', 'slup-imperfekcje', 'slup-momenty', 'slup-nosnosc'], czesc: 0 },
@@ -26,10 +25,8 @@ export function krokiWarunkuSlupa(s: SlupUkladu, id: string): { kroki: Krok[]; z
   }) };
 }
 
-/** Rozdział obliczeń, w którym stoi dany warunek. */
 const ROZDZIAL: readonly [RegExp, RozdzialStopy['id']][] = [
   [/^(naprezeniePodStopa|nosnosc)/, 'grunt'], [/^(przesuwStopy|obrotStopy)$/, 'przesuw'], [/^(odrywanieStopy|rdzenStopy)$/, 'naprezenia'], [/^zakotwienieStopy/, 'zakotwienie'], [/^przebicie/, 'przebicie'], [/^scinanieStopy$/, 'scinanie'],
 ];
 
-/** Rozstaw, otulina i zbrojenie minimalne dotyczą dolnych prętów. */
 export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => ROZDZIAL.find(([wzor]) => wzor.test(id))?.[1] ?? 'zginanie';

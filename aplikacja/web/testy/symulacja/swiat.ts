@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { build } from 'vite';
+import { zJson, type Json } from '@strzemie/edycja/json';
 import type { Odpowiedz, Polecenie } from '@strzemie/narzedzia';
 import type { Projekt } from '@strzemie/silnik';
 import { nowyMost, type MostOkien, type ZdarzenieOkna } from '../../../serwer/src/agent/most.ts';
@@ -43,8 +44,8 @@ export function losowe(ziarno: number): () => number {
 interface Zaplanowane {
   kiedy: number;
   nr: number;
-  f: () => unknown;
-  okno: Okno | null;
+  f: () => void | Promise<void>;
+  okno: Karta | null;
 }
 
 export interface Siec {
@@ -53,14 +54,23 @@ export interface Siec {
   najwolniej: number;
 }
 
-export interface Okno {
+interface Karta {
   nr: number;
-  strona: Strona;
   zyje: boolean;
   zamrozoneDo: number;
   sesja: Map<string, string>;
   sluchacze: Map<string, Set<() => void>>;
   gest: boolean;
+}
+
+export interface Okno extends Karta {
+  strona: Strona;
+}
+
+interface OdpowiedzSieci {
+  readonly ok: boolean;
+  readonly status: number;
+  json(): Promise<Json>;
 }
 
 const pamiec = (m: Map<string, string>) => ({ getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } });
@@ -86,7 +96,7 @@ export class Swiat {
     this.most = nowyMost(() => ADRES, { teraz: () => this.teraz, zaplanuj: (f, ms) => this.zaplanuj(ms, f) });
   }
 
-  zaplanuj(ms: number, f: () => unknown, okno: Okno | null = null): () => void {
+  zaplanuj(ms: number, f: () => void | Promise<void>, okno: Karta | null = null): () => void {
     const z: Zaplanowane = { kiedy: this.teraz + Math.max(ms, 0), nr: ++this.nr, f, okno };
     this.kolejka.push(z);
 
@@ -122,7 +132,7 @@ export class Swiat {
     return 1 + Math.floor(this.los() ** 3 * this.siec.najwolniej);
   }
 
-  private fetch(okno: Okno, adres: string, { method = 'GET', body }: RequestInit = {}): Promise<unknown> {
+  private fetch(okno: Karta, jsonOkna: JSON, adres: string, { method = 'GET', body }: RequestInit = {}): Promise<OdpowiedzSieci> {
     return new Promise((ok, zle) => {
       const [bezZapytania, bezOdpowiedzi] = [this.los() < this.siec.zgubioneZapytania, this.los() < this.siec.zgubioneOdpowiedzi];
 
@@ -132,13 +142,9 @@ export class Swiat {
       this.zaplanuj(this.opoznienie(), async () => {
         const { status, tekst } = await this.serwer(adres, method, body as string | undefined);
 
-        if (!bezOdpowiedzi) this.zaplanuj(this.opoznienie(), () => ok({ ok: status < 300, status, json: async () => (tekst === '' ? null : this.wOknie(okno, tekst)) }), okno);
+        if (!bezOdpowiedzi) this.zaplanuj(this.opoznienie(), () => ok({ ok: status < 300, status, json: async () => (tekst === '' ? null : zJson.parse(jsonOkna.parse(tekst))) }), okno);
       });
     });
-  }
-
-  private wOknie(okno: Okno, tekst: string): unknown {
-    return (okno.strona as unknown as { JSON: JSON }).JSON.parse(tekst);
   }
 
   private async serwer(adres: string, method: string, body: string | undefined): Promise<{ status: number; tekst: string }> {
@@ -160,14 +166,12 @@ export class Swiat {
     return { status: odp.status, tekst: await odp.text() };
   }
 
-  private zrodloZdarzen(okno: Okno) {
+  private zrodloZdarzen(okno: Karta) {
     const { most, zerwania } = this;
     const [zaplanuj, opoznienie, teraz] = [this.zaplanuj.bind(this), this.opoznienie.bind(this), () => this.teraz];
 
     return class {
-      onopen: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-      onmessage: ((e: { data: string }) => void) | null = null;
+      private readonly sluchacze = new Map<string, (e: { data: string }) => void>();
       private odlacz: (() => void) | null = null;
       private otwarte = true;
       private ostatnie = 0;
@@ -178,16 +182,22 @@ export class Swiat {
           this.odlacz = most.podlacz(klucz, (z: ZdarzenieOkna) => {
             const data = JSON.stringify(z);
             this.ostatnie = Math.max(this.ostatnie, teraz() + opoznienie());
-            zaplanuj(this.ostatnie - teraz(), () => { if (this.otwarte) this.onmessage?.({ data }); }, okno);
+            zaplanuj(this.ostatnie - teraz(), () => { if (this.otwarte) this.powiedz('message', data); }, okno);
           });
-          zaplanuj(opoznienie(), () => (this.odlacz ? this.onopen?.() : this.onerror?.()), okno);
+          zaplanuj(opoznienie(), () => this.powiedz(this.odlacz ? 'open' : 'error'), okno);
         });
         zerwania.push({ okno, zerwij: () => {
           this.odlacz?.();
           this.odlacz = null;
 
-          if (this.otwarte && okno.zyje) this.onerror?.();
+          if (this.otwarte && okno.zyje) this.powiedz('error');
         } });
+      }
+      addEventListener(co: string, f: (e: { data: string }) => void): void {
+        this.sluchacze.set(co, f);
+      }
+      private powiedz(co: string, data = ''): void {
+        this.sluchacze.get(co)?.({ data });
       }
       close(): void {
         this.otwarte = false;
@@ -195,19 +205,20 @@ export class Swiat {
       }
     };
   }
-  readonly zerwania: { okno: Okno; zerwij: () => void }[] = [];
+  readonly zerwania: { okno: Karta; zerwij: () => void }[] = [];
 
   otworz(sesja = new Map<string, string>()): Okno {
-    const okno = { nr: this.okna.length, zyje: true, zamrozoneDo: 0, sesja, sluchacze: new Map(), gest: false } as unknown as Okno;
-    const nasluchuj = { addEventListener: (co: string, f: () => void) => { okno.sluchacze.set(co, (okno.sluchacze.get(co) ?? new Set()).add(f)); }, removeEventListener: (co: string, f: () => void) => { okno.sluchacze.get(co)?.delete(f); } };
+    const karta: Karta = { nr: this.okna.length, zyje: true, zamrozoneDo: 0, sesja, sluchacze: new Map(), gest: false };
+    const nasluchuj = { addEventListener: (co: string, f: () => void) => { karta.sluchacze.set(co, (karta.sluchacze.get(co) ?? new Set()).add(f)); }, removeEventListener: (co: string, f: () => void) => { karta.sluchacze.get(co)?.delete(f); } };
+    let jsonOkna: JSON = JSON;
     const zegary = new Map<number, () => void>();
     const lokacja = { hash: '', hostname: 'localhost', pathname: '/', search: '', href: `${ADRES}/` };
 
-    const globalne: Record<string, unknown> = {
+    const globalne = {
       ...nasluchuj, location: lokacja, history: { replaceState: () => undefined }, navigator: { hardwareConcurrency: 2 }, sessionStorage: pamiec(sesja), localStorage: pamiec(this.wspolna), console: { ...console, error: (...a: unknown[]) => this.bledy.push(a) },
       document: { ...nasluchuj, visibilityState: 'visible', querySelectorAll: () => [], documentElement: { style: {} }, createElement: () => ({ style: {} }) }, matchMedia: () => ({ matches: false, ...nasluchuj }), crypto, performance, URL, TextEncoder, TextDecoder, Blob, structuredClone,
       requestAnimationFrame: (f: () => void) => {
-        this.zaplanuj(16, f, okno);
+        this.zaplanuj(16, f, karta);
 
         return 1;
       }, cancelAnimationFrame: () => undefined, queueMicrotask,
@@ -216,22 +227,23 @@ export class Swiat {
         zegary.set(id, this.zaplanuj(ms, () => {
           zegary.delete(id);
           f();
-        }, okno));
+        }, karta));
 
         return id;
       }, clearTimeout: (id: number) => {
         zegary.get(id)?.();
         zegary.delete(id);
       },
-      AbortSignal: { timeout: () => undefined }, fetch: (a: string, o?: RequestInit) => this.fetch(okno, a, o), EventSource: this.zrodloZdarzen(okno), swiatTeraz: () => this.teraz,
+      AbortSignal: { timeout: () => undefined }, fetch: (a: string, o?: RequestInit) => this.fetch(karta, jsonOkna, a, o), EventSource: this.zrodloZdarzen(karta), swiatTeraz: () => this.teraz,
     };
 
     const kontekst = vm.createContext(globalne);
     Object.assign(globalne, { window: kontekst, self: kontekst });
     vm.runInContext('Date.now = swiatTeraz;', kontekst);
+    jsonOkna = vm.runInContext('JSON', kontekst);
     this.skrypt.runInContext(kontekst);
-    okno.strona = globalne.strona as Strona;
-    Object.defineProperty(okno.strona, 'JSON', { value: vm.runInContext('JSON', kontekst) });
+    const strona: Strona = vm.runInContext('strona', kontekst);
+    const okno: Okno = Object.assign(karta, { strona });
     this.okna.push(okno);
     okno.strona.uruchomZapis();
     void okno.strona.polacz();

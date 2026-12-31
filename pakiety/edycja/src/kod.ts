@@ -1,19 +1,17 @@
-/** Dane jako krótki tekst, który wolno wstawić do adresu: JSON, `deflate` i base64url. Suma kontrolna w `deflate` wykrywa kod ucięty i zmieniony. */
+import { zJson, type Json } from './json.ts';
 
-/** Tyle samo, ile przyjmuje serwer. Bez granicy kilka kilobajtów z obcego linku mogłoby rozwinąć się w gigabajty. */
-const NAJWIECEJ_BAJTOW = 1024 * 1024;
+const NAJWIECEJ_BAJTOW_JAK_SERWER = 1024 * 1024;
 
-export async function koduj(dane: unknown): Promise<string> {
+export async function koduj(dane: Json): Promise<string> {
   const bajty = new Uint8Array(await (await przepusc(new TextEncoder().encode(JSON.stringify(dane)), new CompressionStream('deflate'))).arrayBuffer());
 
   return btoa(Array.from(bajty, (b) => String.fromCharCode(b)).join('')).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
-/** Odrzuca obietnicę, gdy kodu nie da się odczytać. Wynik pochodzi od obcej osoby, więc jego kształt sprawdza ten, kto go bierze. */
-export async function odkoduj(kod: string): Promise<unknown> {
+export async function odkoduj(kod: string): Promise<Json> {
   const bajty = Uint8Array.from(atob(kod.replaceAll('-', '+').replaceAll('_', '/')), (z) => z.charCodeAt(0));
 
-  return JSON.parse(await (await przepusc(bajty, new DecompressionStream('deflate'))).text());
+  return zJson.parse(JSON.parse(await (await przepusc(bajty, new DecompressionStream('deflate'))).text()));
 }
 
 async function przepusc(bajty: Uint8Array<ArrayBuffer>, przez: CompressionStream | DecompressionStream): Promise<Blob> {
@@ -24,7 +22,7 @@ async function przepusc(bajty: Uint8Array<ArrayBuffer>, przez: CompressionStream
   for (let k = await czytnik.read(); !k.done; k = await czytnik.read()) {
     razem += k.value.length;
 
-    if (razem > NAJWIECEJ_BAJTOW) {
+    if (razem > NAJWIECEJ_BAJTOW_JAK_SERWER) {
       await czytnik.cancel();
       throw new Error('Dane w linku są za duże.');
     }
