@@ -31,6 +31,14 @@ interface Zaplecze {
   odSrodka: () => Promise<{ app: ElectronApplication; okno: Page }>;
 }
 
+async function pokazBoUkryteDostajeKlatkeNaSekunde(app: ElectronApplication): Promise<void> {
+  if (process.env.CI === undefined) return;
+
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const okno of BrowserWindow.getAllWindows()) okno.showInactive();
+  });
+}
+
 export const test = podstawa.extend<Zaplecze>({
   // Playwright wymaga tu rozpakowania, nawet pustego.
   miejsce: async ({}, use) => {
@@ -62,6 +70,8 @@ export const test = podstawa.extend<Zaplecze>({
       const okno = await app.firstWindow();
       okno.setDefaultTimeout(CIERPLIWOSC);
       await okno.waitForLoadState();
+      await pokazBoUkryteDostajeKlatkeNaSekunde(app);
+
       return { app, okno };
     });
     for (const app of otwarte) await app.close().catch(() => {});

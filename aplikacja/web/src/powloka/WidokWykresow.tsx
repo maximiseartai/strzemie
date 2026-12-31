@@ -47,7 +47,7 @@ export default function WidokWykresow() {
   useLayoutEffect(() => {
     const el = wymagane(kolumna.current, 'kolumna');
     const okno = wymagane(el.parentElement, 'okno wykresów');
-    const zmierz = () => ustaw((m) => (m.szerokosc === el.clientWidth && m.wysokosc === okno.clientHeight ? m : { szerokosc: el.clientWidth, wysokosc: okno.clientHeight }));
+    const zmierz = () => ustaw((m) => (m.szerokosc === el.clientWidth && m.wysokosc === okno.offsetHeight ? m : { szerokosc: el.clientWidth, wysokosc: okno.offsetHeight }));
 
     return mierzTerazIPoZmianie([el, okno], zmierz);
   }, []);
