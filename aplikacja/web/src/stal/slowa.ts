@@ -40,14 +40,14 @@ const najwazniejszy = (lista: readonly SprawdzenieStali[]): SprawdzenieStali | n
   NAJPIERW.flatMap((id) => lista.filter((s) => s.id === id && s.status === 'przekroczone'))[0] ?? null;
 
 export function odpowiedzStali(b: WynikStali): OdpowiedzStali {
-  const { sprawdzenia } = b;
+  const { sprawdzenia, pominiete } = b;
   const przekroczony = najwazniejszy(sprawdzenia);
   const { nazwa } = opisPretaStalowego(b).przekroj;
 
   if (przekroczony) return { zdanie: `${nazwa} ${NIE_WYTRZYMA[przekroczony.id]}`, przekroczony };
   const najwiecej = Math.max(...sprawdzenia.map((s) => (s.grupa === 'nosnosc' ? s.wytezenie : 0)));
 
-  return { zdanie: `${nazwa} wytrzyma, ${zapasSlowami(1 / najwiecej)}`, przekroczony };
+  return { zdanie: pominiete.length > 0 ? `${nazwa} bez pominiętego obciążenia ma ${zapasSlowami(1 / najwiecej)}` : `${nazwa} wytrzyma, ${zapasSlowami(1 / najwiecej)}`, przekroczony };
 }
 
 const GESTOSC_STALI_KG_M3 = 7850;

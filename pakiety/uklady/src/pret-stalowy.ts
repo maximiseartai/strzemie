@@ -1,4 +1,4 @@
-import { PARAMETRY_PL, type ParametryKombinacji } from '@strzemie/silnik';
+import { PARAMETRY_PL, type ParametryKombinacji, type Uwaga } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
 import { GAMMA_M0, granicaPlastycznosci, jestPubliczne, krokiPreta, najgrubszaScianka, policzPret, sprawdzeniaPreta, type DrganiaStropu, type GrupaKrokow, type KoniecZBoku, type PodporaPreta, type PretStalowy, type UgieciePreta, type WynikPreta, type ZestawSilPreta } from '@strzemie/stal';
 import { ciagiPretow } from './ciagi.ts';
@@ -22,6 +22,7 @@ export interface PretStalowyUkladu {
   ugiecie: UgieciePreta;
   kombinacje: readonly KombinacjaRamy[];
   parametry: ParametryKombinacji;
+  pominiete: readonly Uwaga[];
   sprawdzenia: ReturnType<typeof sprawdzeniaPreta>;
   kroki: GrupaKrokow[];
 }
@@ -160,7 +161,7 @@ export function policzPretStalowy(u: Uklad, element: ElementBelkaStalowa): Wynik
   const ugiecie = { drgania: drganiaPreta(u, r, element.prety), mm, xM: przed + naPrecie, mianownik: ugiecieGraniczne, graniczneMm: ((wspornik ? 2 : 1) * L * 1000) / ugiecieGraniczne };
   const sprawdzenia = sprawdzeniaPreta(pret, wynik, ugiecie);
 
-  return { ok: true, rodzaj: 'dowolna', sily, element, pret, wynik, ugiecie, kombinacje: wybrane.map((w) => w.kombinacja), parametry: r.parametry, sprawdzenia, kroki: krokiPreta(pret, wynik, ugiecie, sprawdzenia) };
+  return { ok: true, rodzaj: 'dowolna', sily, element, pret, wynik, ugiecie, kombinacje: wybrane.map((w) => w.kombinacja), parametry: r.parametry, pominiete: sily.pominiete, sprawdzenia, kroki: krokiPreta(pret, wynik, ugiecie, sprawdzenia) };
 }
 
 export type OpisPretaStalowego = Pick<PretStalowy, 'przekroj' | 'gatunek' | 'dlugoscM' | 'ktoTrzyma' | 'obciazenieNa'>;

@@ -30,7 +30,7 @@ function policzOcene(u: Uklad, e: DoOceny): OcenaRygla[] {
       const w = wynikSlupa(u, id);
 
       if (!w.ok) return [];
-      const o = odpowiedz({ sprawdzenia: w.s.wynik.sprawdzenia, zapas: w.zapas });
+      const o = odpowiedz({ sprawdzenia: w.s.wynik.sprawdzenia, zapas: w.zapas, pominiete: w.s.sily.pominiete });
 
       return [{ pret: id, wytrzyma: o.przekroczony === null, zdanie: oPrecie(o.zdanie, nazwaPreta(u, p)) }];
     }
@@ -50,7 +50,7 @@ function policzOcene(u: Uklad, e: DoOceny): OcenaRygla[] {
       const w = otwarty.policz(otwarty.zUkladu(u));
 
       if (!w.ok) return [];
-      const o = odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w), niePeka: false, bezZapasu: false });
+      const o = odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w), pominiete: w.pominiete, niePeka: false, bezZapasu: false });
 
       return [{ pret: id, wytrzyma: o.przekroczony === null, zdanie: oPrecie(o.zdanie, nazwaRygla(u, p)) }];
     }

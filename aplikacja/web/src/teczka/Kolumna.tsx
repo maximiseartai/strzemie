@@ -54,7 +54,7 @@ function oZlym({ e, ocena, powod }: StanNaLiscie & { e: Element }): Pick<Werdykt
   const nazwa = nazwaElementu(e);
   const sprawdzenia = ocena?.sprawdzenia ?? [];
   if (sprawdzenia.length === 0) return { zdanie: `Nie da się policzyć: ${zMalej(nazwa)}`, pod: powod };
-  const zdanie = e.rodzaj === 'stopa' ? skutekStopy(przekroczoneStopy(sprawdzenia)[0]!) : oPrecie(odpowiedz({ sprawdzenia, zapas: { mnoznik: 1 } }).zdanie, nazwa);
+  const zdanie = e.rodzaj === 'stopa' ? skutekStopy(przekroczoneStopy(sprawdzenia)[0]!) : oPrecie(odpowiedz({ sprawdzenia, zapas: { mnoznik: 1 }, pominiete: undefined }).zdanie, nazwa);
   return { zdanie, pod: '' };
 }
 

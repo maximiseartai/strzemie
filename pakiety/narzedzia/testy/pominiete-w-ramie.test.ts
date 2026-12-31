@@ -1,9 +1,11 @@
 import type { PolaJson } from '@strzemie/edycja/json';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { slupStartowy } from '@strzemie/edycja/slup';
+import { zeStopaRamy } from '@strzemie/edycja/stopa';
 import { rola } from '@strzemie/edycja/uklad';
 import { zUklad, type Uklad } from '@strzemie/uklady';
 import { describe, expect, it } from 'vitest';
+import { rachunekStopy } from '../src/rodzaje/stopa.ts';
 import { rachunekPreta } from '../src/rodzaje/uklad.ts';
 import { werdykt } from '../src/wspolne.ts';
 
@@ -40,6 +42,21 @@ describe.each(ELEMENTY)('rama płaska, %s', (_, id) => {
     expect(w.niePoliczono).toEqual([]);
     expect(w.spelnione).not.toBeNull();
     expect(w.decyduje).not.toEqual(ocena(RAMA, id).decyduje);
+  });
+});
+
+describe('rama z projektu, na której oś pojazdu stoi poza prętem', () => {
+  const projekt = zbudujZaczatek('projekt');
+  const zPojazdem = (dx: number): Uklad => zUklad.parse({ ...projekt, obciazenia: [...projekt.obciazenia, { id: 'auto', przypadek: projekt.przypadki.at(-1)?.id, rodzaj: 'pojazd', przejazd: false, prety: ['DE'], x: 1, osie: [{ dx: 0, P: 10 }, { dx, P: 1 }] }] });
+
+  it.each([['rygiel', (u: Uklad) => rachunekPreta(u, 'DE')], ['słup', (u: Uklad) => rachunekPreta(u, 'BE')], ['stopa', (u: Uklad) => rachunekStopy(zeStopaRamy(u, 'B'), 'B')]] as const)('%s ma liczby, ale nie jest „spełniony”, a pominięta część jest nazwana', (_, licz) => {
+    const [caly, bezOsi] = [licz(zPojazdem(1)), licz(zPojazdem(20))];
+
+    expect(caly.niesprawdzone).toEqual([]);
+    expect(bezOsi.sprawdzenia.map((s) => s.id)).toEqual(caly.sprawdzenia.map((s) => s.id));
+    expect(bezOsi.bledy).toEqual([]);
+    expect(werdykt(bezOsi).niesprawdzone.join(' ')).toContain('nie jest liczona');
+    expect(werdykt(bezOsi).spelnione).not.toBe(true);
   });
 });
 

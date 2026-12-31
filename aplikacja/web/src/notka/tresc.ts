@@ -1,6 +1,6 @@
 /** Zdania i zestawienia notki. Zależą tylko od projektu i jego analizy. */
 import {
-  oparcieWProjekcie, betonZBadan, DOMYSLNE, oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sciankiNaBelce, TABELA_ODDZIALYWAN, trzyma, type Analiza, type BetonZBadan, type Projekt, type Sprawdzenie, type Zapas, type Podpora, type PrzegubBelki,
+  oparcieWProjekcie, betonZBadan, DOMYSLNE, oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sciankiNaBelce, TABELA_ODDZIALYWAN, trzyma, type Analiza, type BetonZBadan, type Projekt, type Sprawdzenie, type Uwaga, type Zapas, type Podpora, type PrzegubBelki,
 } from '@strzemie/silnik';
 import { dlugoscZaLicem } from '../dane/opisy.ts';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
@@ -19,9 +19,9 @@ function wymien(pozycje: readonly string[], ile: number): string {
 }
 
 /** Wniosek dla osoby, która przeczyta tylko pierwszą stronę. Zaczyna się tymi samymi słowami co odpowiedź na ekranie. */
-export function wniosek(sprawdzenia: readonly Sprawdzenie[], zapas: Zapas, projekt: Projekt): string {
+export function wniosek(sprawdzenia: readonly Sprawdzenie[], zapas: Zapas, projekt: Projekt, pominiete: readonly Uwaga[] | undefined): string {
   const liczone = sprawdzenia.filter(dotyczy);
-  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia, zapas });
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia, zapas, pominiete });
   if (przekroczony && podwazaReszte(przekroczony)) return `${zdanie}. ${przyczyna(przekroczony, projekt)}.`;
   if (przekroczony) {
     const zle = przekroczone(sprawdzenia);
@@ -31,6 +31,7 @@ export function wniosek(sprawdzenia: readonly Sprawdzenie[], zapas: Zapas, proje
       [zMalej(nazwa).replace(/ nad podporą$/, ''), Number.isFinite(s.wytezenie) ? wykorzystanie(s.wytezenie) : '', gdzie(s.x, projekt)].filter(Boolean).join(' ');
     return `${zdanie}. Nie spełnia ${zle.length} z ${liczone.length} warunków: ${wymien([...nazwy].toReversed().map(opis), 3)}.`;
   }
+  if (pominiete && pominiete.length > 0) return `${zdanie}.`;
   const blisko = liczone.filter((s) => s.status === 'blisko').sort((a, b) => b.wytezenie - a.wytezenie);
   const naGranicy = blisko.length > 0 ? `, na granicy: ${wymien([...new Set(blisko.map((s) => zMalej(nazwaPytania(s))))], 3)}` : '';
   const oZapasie = opisZapasu(zapas, projekt, sprawdzenia);

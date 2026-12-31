@@ -112,7 +112,7 @@ function rachunekUkladu(u: Uklad): Rachunek {
 
   return {
     sprawdzenia: wyniki.flatMap(({ id, nazwa, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${id}/${s.id}`, nazwa: `${nazwa}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ nazwa, r }) => r.bledy.map((b) => `${nazwa}: ${b}`)),
-    niesprawdzone: niesprawdzonePrety(u),
+    niesprawdzone: [...niesprawdzonePrety(u), ...new Set(wyniki.flatMap(({ r }) => r.niesprawdzone))],
     nieObejmuje: [...(zZelbetu(u).length > 0 ? [liczonaSprezyscie(u)] : []), ...wyniki.flatMap(({ nazwa, r }) => r.nieObejmuje.map((n) => `${nazwa}: ${n}`))],
     uwagi: [...ostrzezenia(w), ...w.uwagi, ...czegoKlimatNieDal(u).map((tresc): Uwaga => ({ poziom: 'ostrzezenie', pole: 'klimat', tresc })), ...wyniki.flatMap(({ nazwa, r }) => ostrzezenia(r).map((q) => ({ ...q, tresc: `${nazwa}: ${q.tresc}` })))],
     kroki: (id) => {

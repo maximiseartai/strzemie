@@ -88,3 +88,5 @@ export { jestKratownica, krokiUkladu, przekrojRittera, rachunek, wypadkoweObciaz
 export { rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej } from './kroki/statecznosc.ts';
 
 export { ostrzezenia, type ZUwagami } from './ostrzezenia.ts';
+
+export { pominieteWRamie } from './zuzycie-sil.ts';

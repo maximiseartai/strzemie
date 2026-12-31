@@ -135,12 +135,11 @@ describe('kto ocenia pręt', () => {
     expect(ocena(START)).toEqual({ ocenia: true, jakZelbet: false, czemuNie: null });
   });
 
-  it('belkę o innym schemacie też ocenia, a gdy rama pominęła obciążenie, mówi, które', () => {
+  it('ocenia też belkę o innym schemacie i belkę, którą coś skręca', () => {
     const utwierdzona = { ...START, wezly: START.wezly.map((w) => ({ ...w, podpora: { wiezy: { ...w.podpora!.wiezy, wokolZ: 'zablokowany' as const } } })) };
     const skrecana: Uklad = { ...START, obciazenia: [...START.obciazenia, { id: 't', przypadek: 'G', rodzaj: 'skrecajacy', prety: ['AB'], x: 3, T: 5 }] };
 
-    expect(ocena(utwierdzona)).toEqual({ ocenia: true, jakZelbet: false, czemuNie: null });
-    expect(ocena(skrecana)).toEqual({ ocenia: false, jakZelbet: false, czemuNie: expect.stringContaining('ten układ się nie rusza') });
+    for (const u of [utwierdzona, skrecana]) expect(ocena(u)).toEqual({ ocenia: true, jakZelbet: false, czemuNie: null });
   });
 
   it('sam profil stalowy, bez żadnych ustawień, też ma ocenę, a pręt z samą sztywnością mówi, co mu dać', () => {

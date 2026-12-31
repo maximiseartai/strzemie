@@ -33,7 +33,7 @@ export function rachunekStali(u: Uklad, idElementu = elementStalowy(u).id): Rach
 
   if (!b.ok) return nieLiczy(zdania(b.uwagi));
 
-  return { sprawdzenia: b.sprawdzenia, bledy: [], niesprawdzone: [], nieObejmuje: [ZASTRZEZENIE_BELKI_STALOWEJ], uwagi: [], kroki: (id) => krokiStali(b, id) };
+  return { sprawdzenia: b.sprawdzenia, bledy: [], niesprawdzone: zdania(b.pominiete), nieObejmuje: [ZASTRZEZENIE_BELKI_STALOWEJ], uwagi: [], kroki: (id) => krokiStali(b, id) };
 }
 
 function gornyPas(u: Uklad): PolaJson {

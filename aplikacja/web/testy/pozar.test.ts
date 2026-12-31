@@ -117,7 +117,7 @@ describe('obraz temperatury', () => {
 describe('odpowiedź', () => {
   const zdanie = (p: Projekt) => {
     const { analiza, wynik } = policz(p);
-    return odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zapasBelki(wynik) });
+    return odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zapasBelki(wynik), pominiete: undefined });
   };
   it('bez pożaru i ze spełnionym pożarem jest taka sama', () => {
     expect(zdanie(zPozarem(projektStartowy())).zdanie).toBe('Belka wytrzyma, zapas 37%');

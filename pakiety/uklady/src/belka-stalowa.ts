@@ -1,4 +1,4 @@
-import { PARAMETRY_PL, zbierzStrop, type ParametryKombinacji } from '@strzemie/silnik';
+import { PARAMETRY_PL, zbierzStrop, type ParametryKombinacji, type Uwaga } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
 import {
   krokiBelki, OPARCIE_BEZ_DANYCH, policzBelke, stropNaBelce, przekrojDwuteowy, sprawdzeniaBelki,
@@ -16,6 +16,7 @@ export interface BelkaStalowaUkladu {
   obciazenie: ObciazenieBelki;
   pas: PasStropu | null;
   parametry: ParametryKombinacji;
+  pominiete: readonly Uwaga[];
   wynik: WynikBelki;
   sprawdzenia: ReturnType<typeof sprawdzeniaBelki>;
   kroki: GrupaKrokow[];
@@ -146,5 +147,5 @@ export function policzBelkeStropowa(u: Uklad, idElementu: string): WynikBelkiStr
   const { wynik } = policzona;
   const pas = pasStropu(u, element.prety, L);
 
-  return { ok: true, rodzaj: 'rownomierna', sily, element, belka, obciazenie, pas, parametry: r.parametry, wynik, sprawdzenia: sprawdzeniaBelki(belka, wynik), kroki: krokiBelki(belka, wynik, { o: obciazenie, pas }) };
+  return { ok: true, rodzaj: 'rownomierna', sily, element, belka, obciazenie, pas, parametry: r.parametry, pominiete: sily.pominiete, wynik, sprawdzenia: sprawdzeniaBelki(belka, wynik), kroki: krokiBelki(belka, wynik, { o: obciazenie, pas }) };
 }
