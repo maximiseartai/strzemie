@@ -380,6 +380,22 @@ export class Swiat {
     for (const z of this.zerwania) if (z.okno === okno) this.zaplanuj(this.opoznienie(), z.zerwij);
   }
 
+  pamiecNaDysku(): ReadonlyMap<string, string> {
+    return new Map(this.wspolna);
+  }
+
+  wyrwijWtyczke(pamiecNaDysku: ReadonlyMap<string, string>): void {
+    for (const okno of this.okna) {
+      okno.zyje = false;
+    }
+
+    this.wspolna.clear();
+
+    for (const [klucz, wartosc] of pamiecNaDysku) {
+      this.wspolna.set(klucz, wartosc);
+    }
+  }
+
   odswiez(okno: Okno): Okno {
     this.zamknij(okno);
 

@@ -457,6 +457,14 @@ function odczytajKopie(): string | null {
   }
 }
 
+function toOdswiezenieKarty(): boolean {
+  try {
+    return sessionStorage.getItem(KLUCZ) !== null;
+  } catch {
+    return false;
+  }
+}
+
 function zapiszKopie(): void {
   const s = dokument();
   // Kto zamknął kartę bez wyboru, następnym razem znowu zobaczy pytanie.
@@ -475,9 +483,20 @@ function zapiszKopie(): void {
 /** Przerwa w pracy, po której zmiany trafiają na listę, ms. */
 const CISZA = 1200;
 
+async function otworzNowszaZListy({ id, rewizja }: Zrodlo): Promise<void> {
+  const { tresc } = dokument();
+
+  const odp = await pytaj(magazyn.odczytaj(id));
+
+  if (odp.stan === 'ok' && odp.dane.rewizja > rewizja && dokument().tresc === tresc) {
+    otworzTresc(odp.dane.projekt, { id, rewizja: odp.dane.rewizja });
+  }
+}
+
 /** Odtwarza pracę sprzed odświeżenia i od tej chwili zapisuje każdą zmianę. Wywoływane raz, przy starcie. */
 export function uruchomZapis(): void {
   try {
+    const odswiezona = toOdswiezenieKarty();
     const zapis = odczytajKopie();
     // Kto przyszedł z linkiem, wie, co chce zobaczyć.
     if (zapis === null && location.hash.length < 2) useWidok.setState({ strona: 'nowa' });
@@ -491,6 +510,8 @@ export function uruchomZapis(): void {
       const nietknieta = kopia.zapisany && !kopia.zrodlo;
 
       if (praca.success && !nietknieta) wrocDoPracy(praca.data);
+
+      if (kopia.zapisany && kopia.zrodlo && !odswiezona) void otworzNowszaZListy(kopia.zrodlo);
     }
   } catch {
     // Uszkodzona kopia robocza to brak kopii. Startujemy od belki domyślnej.

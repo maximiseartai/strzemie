@@ -20,6 +20,7 @@ export interface Otwarty {
   pytania(): string[];
   /** Zamyka program tak jak ⌘Q albo krzyżyk i czeka, aż skończy. */
   zamknij(): Promise<void>;
+  wyrwijWtyczke(): Promise<void>;
 }
 
 interface Zaplecze {
@@ -45,7 +46,7 @@ export const test = podstawa.extend<Zaplecze>({
 
       otwarte.push(program);
 
-      return { okno: program.okno, zamknij: program.zamknij, pytania: () => program.wyjscie().split('\n').filter((w) => /projekt/.test(w)) };
+      return { okno: program.okno, zamknij: program.zamknij, wyrwijWtyczke: program.ubij, pytania: () => program.wyjscie().split('\n').filter((w) => /projekt/.test(w)) };
     });
 
     if (info.status !== info.expectedStatus) await info.attach('wyjście programu', { body: otwarte.map((program) => program.wyjscie()).join('\n'), contentType: 'text/plain' });

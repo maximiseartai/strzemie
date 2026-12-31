@@ -208,3 +208,23 @@ describe('serwer nie odmawia karcie, która kłóciłaby się tylko ze sobą', (
     expect([sledzone.problemy, sledzone.odmowy, s.projekty().map((p) => (p.przekroj as { h: number }).h)]).toEqual([[], 0, [600]]);
   });
 });
+
+it('po wyrwaniu wtyczki wraca ostatnia zapisana zmiana, choć pamięć okna jej nie zdążyła zapamiętać', async () => {
+  const { s } = await pierwszaKarta(DOBRA_SIEC);
+  await s.biegnij(3000);
+  const zanimPamiecTrafilaNaDysk = s.pamiecNaDysku();
+  const [okno] = s.okna;
+
+  if (okno === undefined) throw new Error('Nie ma okna.');
+  nazwij(okno, 'Garaż z ostatniej chwili');
+  await s.biegnij(3000);
+  expect(naLiscie(s)).toEqual(['Garaż z ostatniej chwili']);
+
+  s.wyrwijWtyczke(zanimPamiecTrafilaNaDysk);
+  const nowe = s.otworz();
+  await s.biegnij(DO_KONCA_MS);
+  expect(nowe.strona.dokument().tresc.nazwa).toBe('Garaż z ostatniej chwili');
+  nazwij(nowe, 'Garaż po powrocie');
+  await s.biegnij(DO_KONCA_MS);
+  expect([naLiscie(s), pytania(s)]).toEqual([['Garaż po powrocie'], 0]);
+});
