@@ -1,0 +1,212 @@
+{
+  "obietnice": {
+    "LiczbaMaSwojPodpis": "Liczba nigdy nie jest podpisana pytaniem, z którego nie powstała.",
+    "SuwakMaOdpowiedz": "Kto przestał ruszać suwakiem, widzi liczbę dla tego położenia albo zdanie, że się nie udało. Dotyczy każdej części ekranu, która liczy w osobnym wątku.",
+    "ZdanieOPorazceDotyczyObecnego": "Zdanie „nie udało się” stoi tylko przy pytaniu, którego dotyczy, i znika, gdy ktoś zapyta o coś innego.",
+    "NajpierwDrugaProba": "Program mówi, że się nie udało, dopiero wtedy, gdy sam spróbował jeszcze raz na nowym wątku.",
+    "GotowaLiczbaNieZnika": "Policzona już liczba nie znika przez późniejszą awarię tego samego pytania.",
+    "PrzegladZJednegoPytania": "Przegląd belek jest cały i z jednego pytania: nie miesza dwóch pytań i nie pomija porcji, która się wywróciła.",
+    "NowyDokumentBezStarejLiczby": "Po otwarciu innej ściany albo płyty nie pojawia się wynik poprzedniej.",
+    "AgentMaOdpowiedz": "Każde polecenie agenta kończy się wynikiem albo powodem, dla którego go nie ma, także gdy wątek padł albo minął czas."
+  },
+  "kod": {
+    "aplikacja/web/src/stan/kolejka-watku.ts": [
+      "zbudujKolejke",
+      "kolejkaWatku",
+      "kolejkaKawalkow",
+      "kolejkaPuli",
+      "useWynikZWatku"
+    ],
+    "aplikacja/web/src/stan/wykonawcy.ts": [
+      "jedenWatek",
+      "pulaWatkow"
+    ],
+    "aplikacja/web/src/stan/pracownik.ts": [
+      "odpowiadaj",
+      "odpowiadajKawalkami"
+    ],
+    "aplikacja/web/src/stan/liczydlo.ts": [
+      "liczenie",
+      "zbadaj"
+    ],
+    "aplikacja/web/src/zadania/useWarianty.ts": [
+      "liczenie",
+      "useWarianty"
+    ],
+    "aplikacja/web/src/powierzchnia/wynik.ts": [
+      "obrazy",
+      "szczyty",
+      "przyjmijObraz",
+      "useLiczenie",
+      "useSzczyt"
+    ],
+    "aplikacja/web/src/znajdz/praca.ts": [
+      "przeglady",
+      "usePrzeglad",
+      "zeZnanych",
+      "sprawdzanie",
+      "useUstalone"
+    ],
+    "aplikacja/web/src/uklad/useWidziany.ts": [
+      "liczenie",
+      "useObwiednie"
+    ],
+    "aplikacja/web/src/uklad/wynik.ts": [
+      "widziany"
+    ],
+    "aplikacja/web/src/teczka/sprawdzanie.ts": [
+      "liczenie",
+      "nieUdaloSie",
+      "przyjmij",
+      "sprawdzaj",
+      "useSprawdzajStrop",
+      "dobierz",
+      "stanNaLiscie"
+    ],
+    "aplikacja/web/src/teczka/Kolumna.tsx": [
+      "Odpowiedz"
+    ],
+    "aplikacja/web/src/proba/index.tsx": [
+      "WidokProby"
+    ],
+    "aplikacja/serwer/src/agent/wykonawca-w-watku.ts": [
+      "wykonawcaWWatku"
+    ],
+    "aplikacja/serwer/src/agent/watek.ts": [
+      "wykonawca"
+    ]
+  },
+  "mutacje": [
+    {
+      "nazwa": "odejście ze strony zwalnia wątek, który jeszcze liczy, a jego wynik bierze następny",
+      "gdzie": "wykonawcy.ts odWatku, porównanie wątku",
+      "zamien": [
+        "Nowe(c[k], razem, 1)",
+        "[Nowe(c[k], razem, 1) EXCEPT !.wWatku = IF liczone = NIC THEN c[k] ELSE liczone.z]"
+      ],
+      "lamie": "LiczbaMaSwojPodpis",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "po awarii starego pytania kolejka nie bierze nowego",
+      "gdzie": "kolejka-watku.ts poAwarii, gdy nikt nie czeka",
+      "zamien": [
+        "  IF NiktNieCzeka(liczone, czeka) THEN\n    /\\ Bierz(czeka, \"brak\")\n",
+        "  IF NiktNieCzeka(liczone, czeka) THEN\n    /\\ Bierz([k \\in Pytajacy |-> NIC], \"brak\")\n"
+      ],
+      "lamie": "SuwakMaOdpowiedz",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "druga awaria nic nie mówi",
+      "gdzie": "kolejka-watku.ts poAwarii, stan nieudane",
+      "zamien": [
+        "    /\\ ekran' = NaEkranach(\"nieudane\", {k \\in liczone.kto : czeka[k] = NIC})\n",
+        "    /\\ UNCHANGED ekran\n"
+      ],
+      "lamie": "SuwakMaOdpowiedz",
+      "konfiguracja": "Obliczenia-dwoje.cfg"
+    },
+    {
+      "nazwa": "zdanie o porażce zostaje po zmianie pytania",
+      "gdzie": "kolejka-watku.ts useWynikZWatku, gdy stoi nieudane",
+      "zamien": [
+        "IF nowyDokument \\/ e.co = \"nieudane\" \\/",
+        "IF nowyDokument \\/"
+      ],
+      "lamie": "ZdanieOPorazceDotyczyObecnego",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "pierwsza awaria od razu zniechęca",
+      "gdzie": "kolejka-watku.ts poAwarii, ponowione",
+      "zamien": [
+        "ELSE IF liczone.prob = 1 THEN",
+        "ELSE IF FALSE THEN"
+      ],
+      "lamie": "NajpierwDrugaProba",
+      "konfiguracja": "Obliczenia-dwoje.cfg"
+    },
+    {
+      "nazwa": "kto czeka na to samo, liczy jeszcze raz",
+      "gdzie": "kolejka-watku.ts dolaczCzekajacychNaToSamo",
+      "zamien": [
+        "~Ma(\"kazdePytanieNowe\") /\\ czeka[k] = liczone.z}",
+        "FALSE}"
+      ],
+      "lamie": "GotowaLiczbaNieZnika",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "przegląd kończy się bez ostatniej porcji",
+      "gdzie": "wykonawcy.ts pulaWatkow, liczba porcji",
+      "zamien": [
+        "caly == \\A i \\in DOMAIN zebrane : zebrane[i].z = liczone.z",
+        "caly == Len(zebrane) = IlePorcji + 1"
+      ],
+      "lamie": "PrzegladZJednegoPytania",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "nowy dokument nie odwołuje liczenia starego",
+      "gdzie": "powierzchnia/wynik.ts useLiczenie, odwolaj",
+      "zamien": [
+        "Zapytaj(k, q, IF nowyDokument THEN BezPytajacego(liczone, k) ELSE liczone)",
+        "Zapytaj(k, q, liczone)"
+      ],
+      "lamie": "NowyDokumentBezStarejLiczby",
+      "konfiguracja": "Obliczenia-szeroko.cfg"
+    },
+    {
+      "nazwa": "awaria wątku oddaje odpowiedź tylko jednemu agentowi",
+      "gdzie": "wykonawca-w-watku.ts przerwijWszystko",
+      "zamien": [
+        "IF czeka[k] = NIC THEN ekran[k] ELSE Pokaz(\"nieudane\", czeka[k], czeka[k], 2)]",
+        "IF czeka[k] = NIC \\/ k # CHOOSE j \\in Pytajacy : czeka[j] # NIC THEN ekran[k] ELSE Pokaz(\"nieudane\", czeka[k], czeka[k], 2)]"
+      ],
+      "lamie": "AgentMaOdpowiedz",
+      "konfiguracja": "Obliczenia-dwoje.cfg"
+    }
+  ],
+  "znane": {},
+  "potwierdzono": "0a024ebc88be",
+  "skroty": {
+    "aplikacja/web/src/stan/kolejka-watku.ts#zbudujKolejke": "ab9c100998129a19",
+    "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaWatku": "4470e772d87a663a",
+    "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaKawalkow": "4053aedd88c9504f",
+    "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaPuli": "a0b3eb642165cbaa",
+    "aplikacja/web/src/stan/kolejka-watku.ts#useWynikZWatku": "75b665263e25d699",
+    "aplikacja/web/src/stan/wykonawcy.ts#jedenWatek": "429400e6139bb87c",
+    "aplikacja/web/src/stan/wykonawcy.ts#pulaWatkow": "d1febdd0ac9a9a88",
+    "aplikacja/web/src/stan/pracownik.ts#odpowiadaj": "12b737ef21f90dc1",
+    "aplikacja/web/src/stan/pracownik.ts#odpowiadajKawalkami": "30ec0c323a6a7fd8",
+    "aplikacja/web/src/stan/liczydlo.ts#liczenie": "7157d9246ec68bf6",
+    "aplikacja/web/src/stan/liczydlo.ts#zbadaj": "d713f67c8df58918",
+    "aplikacja/web/src/zadania/useWarianty.ts#liczenie": "dcf62fd66fbad59b",
+    "aplikacja/web/src/zadania/useWarianty.ts#useWarianty": "61fca0ffad4dcff1",
+    "aplikacja/web/src/powierzchnia/wynik.ts#obrazy": "a195025b99ecd75c",
+    "aplikacja/web/src/powierzchnia/wynik.ts#szczyty": "24c1453a685d54ee",
+    "aplikacja/web/src/powierzchnia/wynik.ts#przyjmijObraz": "85ff6b1111dc98fe",
+    "aplikacja/web/src/powierzchnia/wynik.ts#useLiczenie": "00b78f2a12f95e42",
+    "aplikacja/web/src/powierzchnia/wynik.ts#useSzczyt": "f1aa05b8719379db",
+    "aplikacja/web/src/znajdz/praca.ts#przeglady": "f31fedbd555ad4c3",
+    "aplikacja/web/src/znajdz/praca.ts#usePrzeglad": "91cb56d236f28cbd",
+    "aplikacja/web/src/znajdz/praca.ts#zeZnanych": "cfcc204decea9d83",
+    "aplikacja/web/src/znajdz/praca.ts#sprawdzanie": "b88eb2bb4306f895",
+    "aplikacja/web/src/znajdz/praca.ts#useUstalone": "352dd5d8cbc04871",
+    "aplikacja/web/src/uklad/useWidziany.ts#liczenie": "a24fa4bc787bd8bd",
+    "aplikacja/web/src/uklad/useWidziany.ts#useObwiednie": "daa8c036ce857cc4",
+    "aplikacja/web/src/uklad/wynik.ts#widziany": "67a452f3b7cc88f2",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#liczenie": "aa19c2244a92c6e7",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#nieUdaloSie": "9ad831d45dd8d925",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#przyjmij": "c7e129caa76bf952",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#sprawdzaj": "7db399f1976053ca",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#useSprawdzajStrop": "dac4818b8954d6dc",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#dobierz": "2d8285d922b35c57",
+    "aplikacja/web/src/teczka/sprawdzanie.ts#stanNaLiscie": "be2d78c4f9d9a419",
+    "aplikacja/web/src/teczka/Kolumna.tsx#Odpowiedz": "a3b1832255a5fbb3",
+    "aplikacja/web/src/proba/index.tsx#WidokProby": "b2437eec638dab4e",
+    "aplikacja/serwer/src/agent/wykonawca-w-watku.ts#wykonawcaWWatku": "347f61ee40ad8471",
+    "aplikacja/serwer/src/agent/watek.ts#wykonawca": "13ac05cc1db71fa4"
+  }
+}

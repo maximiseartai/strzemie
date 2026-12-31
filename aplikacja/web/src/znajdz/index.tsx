@@ -32,13 +32,13 @@ export default function Znajdz() {
 
   const wszystkie = useMemo(() => (przeglad ? punkty(przeglad.przekroje, kryterium) : []), [przeglad, kryterium]);
   const widoczne = useMemo(() => wszystkie.filter((p) => miesciSie(p, ograniczenia)), [wszystkie, ograniczenia]);
-  const ustalone = useUstalone(useMemo(() => (przeglad ? { przeglad, widoczne, kryterium, wskazany } : null), [przeglad, widoczne, kryterium, wskazany]));
+  const { ustalone, nieudany } = useUstalone(useMemo(() => (przeglad ? { przeglad, widoczne, kryterium, wskazany } : null), [przeglad, widoczne, kryterium, wskazany]));
   // Brzeg idzie za ograniczeniem w tej samej klatce. Belka odrzucona przez silnik znika z niego, gdy tylko silnik ją sprawdzi.
   const brzeg = useMemo(() => najlepsze(widoczne, kryterium, ocenaWariantu).brzeg, [widoczne, kryterium, ustalone]);
   // Oceny przybywają razem z ustalonym wyborem, więc po nim trzeba spojrzeć na punkty jeszcze raz.
   const dostepna = useCallback((p: Punkt) => miesciSie(p, ograniczenia) && !odrzucona(p), [ograniczenia, ustalone]);
 
-  const odpowiedz = <Odpowiedz key="odpowiedz" ustalone={ustalone} aktualna={przeglad?.zlecenie === zlecenie && ustalone?.widoczne === widoczne && ustalone.wskazany === wskazany} najnizsza={wszystkie.length > 0 ? Math.min(...wszystkie.map((p) => p.h)) : null} />;
+  const odpowiedz = <Odpowiedz key="odpowiedz" ustalone={ustalone} nieudane={przeglad === null ? 'przeglad' : nieudany ? 'silnik' : null} aktualna={przeglad?.zlecenie === zlecenie && ustalone?.widoczne === widoczne && ustalone.wskazany === wskazany} najnizsza={wszystkie.length > 0 ? Math.min(...wszystkie.map((p) => p.h)) : null} />;
   const pytanie = <Pytanie key="pytanie" szukane={czego} zBelki={biezaca} />;
   const narzucone = <Narzucone key="narzucone" szukane={czego} betony={betonyDla(biezaca)} ograniczenia={ograniczenia} />;
   return (

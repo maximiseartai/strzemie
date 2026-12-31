@@ -1,9 +1,10 @@
 import { nowyProjekt, type Proba, type Projekt } from '@strzemie/silnik';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 
 import type { CoWiadomo } from '../src/stan/pekanie.ts';
-import type { Wiadomosc, Zlecenie } from '../src/stan/zniszczenie.worker.ts';
-import { reczneWatki } from './reczny-watek.ts';
+import type { ZWatku } from '../src/stan/pracownik.ts';
+import type { KawalekProby, Zlecenie } from '../src/stan/zniszczenie.worker.ts';
+import { pracownikWTescie, reczneWatki } from './reczny-watek.ts';
 
 const NAZWY = ['mocna', 'slaba', 'krucha'] as const;
 
@@ -28,30 +29,47 @@ export const BELKI: Readonly<Record<Nazwa, Projekt>> = {
 
 export const MIEJSCE_WYBORU: Readonly<Record<Nazwa, number>> = { mocna: 1, slaba: 2, krucha: 3 };
 
-const watki = reczneWatki<Zlecenie, Wiadomosc>();
+const watki = reczneWatki<Zlecenie, KawalekProby>();
+
+const pracownik = pracownikWTescie<Zlecenie, KawalekProby>();
 
 const oddane = new WeakMap<Zlecenie, number>();
 
-interface WnetrzeWatku {
-  onmessage: ((zdarzenie: { readonly data: Zlecenie }) => void) | null;
-  postMessage: (wiadomosc: Wiadomosc) => void;
-}
-
-const wyslane: Wiadomosc[] = [];
-
-const wnetrze: WnetrzeWatku = { onmessage: null, postMessage: (wiadomosc) => void wyslane.push(wiadomosc) };
-
 const schowek = new Map<string, string>();
-
-vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-
-vi.stubGlobal('self', wnetrze);
 
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
 
 vi.stubGlobal('localStorage', { getItem: (klucz: string) => schowek.get(klucz) ?? null, setItem: (klucz: string, wartosc: string) => void schowek.set(klucz, wartosc), removeItem: (klucz: string) => void schowek.delete(klucz) });
 
 await import('../src/stan/zniszczenie.worker.ts');
+
+const znakZlecenia = (nazwa: Nazwa, zlecenie: Zlecenie): string => `${nazwa} ${zlecenie.co === 'proba' ? zlecenie.ruch : 'nosnosc'}`;
+
+const policzone = new Map<string, readonly ZWatku<KawalekProby>[]>();
+
+const czyjaProba = new Map<Proba, Nazwa>();
+
+async function policzPrawdziwymKodem(nazwa: Nazwa, zlecenie: Zlecenie): Promise<void> {
+  const przed = pracownik.wyslane.length;
+  pracownik.zlec({ co: 'policz', pytanie: zlecenie });
+  await vi.waitFor(() => expect(pracownik.wyslane.slice(przed).at(-1)?.co).toBe('calosc'), { timeout: 20_000 });
+  const odpowiedzi = pracownik.wyslane.slice(przed);
+
+  for (const w of odpowiedzi) {
+    if ('wynik' in w && w.wynik.co === 'proba' && w.wynik.proba) czyjaProba.set(w.wynik.proba, nazwa);
+  }
+
+  policzone.set(znakZlecenia(nazwa, zlecenie), odpowiedzi);
+}
+
+for (const nazwa of NAZWY) {
+  const projekt = BELKI[nazwa];
+  await policzPrawdziwymKodem(nazwa, { co: 'nosnosc', projekt });
+  await policzPrawdziwymKodem(nazwa, { co: 'proba', projekt, materialy: 'srednie', ruch: 'gdyPeka', nosnoscScinaniaRazy: 1 });
+  await policzPrawdziwymKodem(nazwa, { co: 'proba', projekt, materialy: 'srednie', ruch: 'zawsze', nosnoscScinaniaRazy: 1 });
+}
+
+vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
 const { NAJDLUZEJ_MS, zbadaj } = await import('../src/stan/liczydlo.ts');
 
@@ -69,10 +87,6 @@ const { mowiZeNiesie, moznaZgadywac, probaTej } = await import('../src/stan/peka
 
 const { coWiadomoO, obejrzyjOdPoczatku, odpowiedzNaPytanie, zdanieBezFilmu, zdanieKoncowe, zdanieOPeknieciu, zgadnij } = await import('../src/stan/zniszczenie.ts');
 
-const policzone = new Map<string, readonly Wiadomosc[]>();
-
-const czyjaProba = new Map<Proba, Nazwa>();
-
 const nazwaBelki = (projekt: Projekt): Nazwa => {
   const nazwa = NAZWY.find((n) => BELKI[n] === projekt);
 
@@ -81,49 +95,27 @@ const nazwaBelki = (projekt: Projekt): Nazwa => {
   return nazwa;
 };
 
-function odpowiedziWatku(zlecenie: Zlecenie): readonly Wiadomosc[] {
-  const nazwa = nazwaBelki(zlecenie.projekt);
-  const klucz = `${nazwa} ${zlecenie.co === 'proba' ? zlecenie.ruch : 'nosnosc'}`;
-  const gotowe = policzone.get(klucz);
-
-  if (gotowe) return gotowe;
-  wyslane.length = 0;
-  wnetrze.onmessage?.({ data: zlecenie });
-  const odpowiedzi = [...wyslane];
-
-  for (const w of odpowiedzi) {
-    if (w.co === 'proba' && w.proba) czyjaProba.set(w.proba, nazwa);
-  }
-
-  policzone.set(klucz, odpowiedzi);
-
-  return odpowiedzi;
-}
-
 const naStole = (): Zlecenie | null => watki.czekaja()[0] ?? null;
 
-function oddaj(policz: (zlecenie: Zlecenie) => Wiadomosc): void {
+function oddaj(wiadomosc: ZWatku<KawalekProby>): void {
   const zlecenie = naStole();
 
-  if (!zlecenie) throw new Error('Wątek niczego nie liczy.');
-  const wiadomosc = policz(zlecenie);
+  if (!zlecenie || !('wynik' in wiadomosc)) throw new Error('Wątek nie ma czego oddać.');
   oddane.set(zlecenie, (oddane.get(zlecenie) ?? 0) + 1);
 
-  if (wiadomosc.koniec) watki.liczacy().oddaj(() => wiadomosc);
-  else watki.liczacy().oddajKawalek(() => wiadomosc);
+  if (wiadomosc.co === 'calosc') watki.liczacy().oddaj(() => wiadomosc.wynik);
+  else watki.liczacy().oddajKawalek(() => wiadomosc.wynik);
 }
 
-export function przychodzi(co: Wiadomosc['co']): void {
-  oddaj((zlecenie) => {
-    const wiadomosc = odpowiedziWatku(zlecenie)[oddane.get(zlecenie) ?? 0];
+export function przychodzi(co: KawalekProby['co']): void {
+  const zlecenie = naStole();
+  const wiadomosc = zlecenie && policzone.get(znakZlecenia(nazwaBelki(zlecenie.projekt), zlecenie))?.[oddane.get(zlecenie) ?? 0];
 
-    if (wiadomosc?.co !== co) throw new Error(`Wątek ma teraz wiadomość „${wiadomosc?.co ?? 'żadną'}”, a nie „${co}”.`);
-
-    return wiadomosc;
-  });
+  if (!wiadomosc || !('wynik' in wiadomosc) || wiadomosc.wynik.co !== co) throw new Error(`Wątek nie ma teraz wiadomości „${co}”.`);
+  oddaj(wiadomosc);
 }
 
-function coPrzyjdzie(): Wiadomosc['co'] | null {
+function coPrzyjdzie(): KawalekProby['co'] | null {
   const zlecenie = naStole();
 
   if (!zlecenie) return null;
@@ -139,9 +131,26 @@ export function wszystkoPrzychodzi(): void {
 
 export const mija5Sekund = (): void => void vi.advanceTimersByTime(NAJDLUZEJ_MS);
 
-export const obliczeniaSieWykladaja = (): void => watki.liczacy().wywrocSie();
+function odPoczatku(awaria: () => void): void {
+  const zlecenie = naStole();
 
-export const kodWatkuSieNieWczytuje = (): void => watki.liczacy().niePobierzKodu();
+  if (zlecenie) oddane.delete(zlecenie);
+  awaria();
+}
+
+export const probaSieWywraca = (): void => odPoczatku(() => watki.liczacy().wywrocSie());
+
+export function obliczeniaSieWykladaja(): void {
+  probaSieWywraca();
+  probaSieWywraca();
+}
+
+export function kodWatkuSieNieWczytuje(): void {
+  odPoczatku(() => watki.liczacy().niePobierzKodu());
+  odPoczatku(() => watki.liczacy().niePobierzKodu());
+}
+
+export const watekUstepuje = (): void => watki.liczacy().skonczPoKawalku();
 
 export const zmien = (nazwa: Nazwa): void => zmienProjekt(() => BELKI[nazwa]);
 
@@ -206,7 +215,7 @@ export interface Ekran {
   readonly film: { readonly belka: Nazwa | '?'; readonly koniec: boolean } | null;
   readonly dlaczegoBezFilmu: string | null;
   readonly moznaZgadywac: boolean;
-  readonly liczy: { readonly co: Wiadomosc['co']; readonly belka: Nazwa } | null;
+  readonly liczy: { readonly co: KawalekProby['co']; readonly belka: Nazwa; readonly ustepuje: boolean } | null;
 }
 
 const czyja = (proba: Proba): Nazwa | '?' => czyjaProba.get(proba) ?? '?';
@@ -221,7 +230,7 @@ export function ekran(): Ekran {
     wybor: !('wybor' in w) || w.wybor === null ? null : (NAZWY.find((n) => MIEJSCE_WYBORU[n] === w.wybor) ?? '?'),
     film: 'pokaz' in w ? { belka: czyja(w.pokaz.proba), koniec: w.pokaz.miejsce >= 1 } : null,
     dlaczegoBezFilmu: w.stan === 'bezFilmu' ? w.dlaczego : null, moznaZgadywac: moznaZgadywac(w),
-    liczy: co && zlecenie && { co, belka: nazwaBelki(zlecenie.projekt) },
+    liczy: co && zlecenie && { co, belka: nazwaBelki(zlecenie.projekt), ustepuje: watki.liczacy().przerywany },
   };
 }
 
@@ -248,16 +257,16 @@ export function zdaniePodBelka(): string {
 
 const ILE_WYPYCHA_Z_PAMIECI = 6;
 
-const NIE_DO_ZBADANIA: Wiadomosc = { co: 'proba', proba: null, powod: null, koniec: true };
+const NIE_DO_ZBADANIA: ZWatku<KawalekProby> = { co: 'calosc', wynik: { co: 'proba', proba: null, powod: 'Belka na niby.' } };
 
 export function zacznijOdNowa(nazwa: Nazwa): void {
   zakonczGest();
 
-  while (naStole()) oddaj(() => NIE_DO_ZBADANIA);
+  while (naStole()) oddaj(NIE_DO_ZBADANIA);
 
   for (let i = 0; i < ILE_WYPYCHA_Z_PAMIECI; i += 1) {
     zbadaj('sprzatanie', { ...BELKI.mocna }, 'srednie', 'gdyPeka', () => {});
-    oddaj(() => NIE_DO_ZBADANIA);
+    oddaj(NIE_DO_ZBADANIA);
   }
 
   schowek.clear();

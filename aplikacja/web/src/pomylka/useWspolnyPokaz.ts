@@ -47,7 +47,7 @@ export function useWspolnyPokaz(projekt: Projekt, czynna: MozliwaPomylka | null)
         if (!aktualne) return;
 
         if (!badanie.proba || badanie.ruch === 'przerwany' || badanie.ruch === 'awaria') {
-          ustaw({ dla: czynna, stan: { co: 'bezRuchu', powod: 'Ta belka jest za cienka, żeby pokazać, jak pęka.' } });
+          ustaw({ dla: czynna, stan: { co: 'bezRuchu', powod: badanie.ruch === 'awaria' ? 'Nie udało się policzyć, jak ta belka pęka.' : 'Ta belka jest za cienka, żeby pokazać, jak pęka.' } });
 
           return;
         }

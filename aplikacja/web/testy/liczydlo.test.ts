@@ -1,78 +1,113 @@
-/** Wątek z próbami: ruch, który liczy się za długo, przerywamy, a następna belka nie czeka na niego. */
+import type { Projekt } from '@strzemie/silnik';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { nowyProjekt, type Proba } from '@strzemie/silnik';
+
 import type { Badanie } from '../src/stan/liczydlo.ts';
-import type { Wiadomosc, Zlecenie } from '../src/stan/zniszczenie.worker.ts';
+import type { KawalekProby, Zlecenie } from '../src/stan/zniszczenie.worker.ts';
+import { odcinek, PODCIAG } from './badane-belki.ts';
+import { reczneWatki, type ReczneWatki } from './reczny-watek.ts';
 
-const watki: Watek[] = [];
-class Watek {
-  onmessage: ((e: { data: Wiadomosc }) => void) | null = null;
+const { proba, przebieg, siatki } = odcinek(PODCIAG);
 
-  onerror: (() => void) | null = null;
+const RUCH: KawalekProby = { co: 'ruch', ruch: { przebieg, siatki } };
 
-  zlecenia: Zlecenie[] = [];
-  dziala = true;
-  constructor() { watki.push(this); }
-  postMessage(z: Zlecenie): void { this.zlecenia.push(z); }
-  terminate(): void { this.dziala = false; }
-  przyslij(data: Wiadomosc): void { this.onmessage?.({ data }); }
-}
+const samaProba = (mnoznikGraniczny: number): KawalekProby => ({ co: 'proba', proba: { ...proba, mnoznikGraniczny }, powod: null });
 
-const proba = { mnoznikGraniczny: 0.5 } as Proba;
-beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('Worker', Watek); vi.resetModules(); watki.length = 0; });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+const PEKA = samaProba(0.5);
+
+const kopia = (): Projekt => ({ ...PODCIAG });
+
+let watki: ReczneWatki<Zlecenie, KawalekProby>;
+
+let wyniki: Badanie[];
+
+const opis = (): string[] => wyniki.map(({ proba: p, ruch }) => `${p ? 'próba' : 'bez próby'}, ${ruch === null ? 'bez ruchu' : ruch === 'przerwany' || ruch === 'awaria' ? ruch : 'ruch'}`);
+
+const liczydlo = async () => {
+  const modul = await import('../src/stan/liczydlo.ts');
+
+  return { ...modul, pytaj: (kto: string, projekt: Projekt, ruch: 'zawsze' | 'gdyPeka' = 'gdyPeka') => modul.zbadaj(kto, projekt, 'srednie', ruch, (b) => void wyniki.push(b)) };
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  watki = reczneWatki();
+  wyniki = [];
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 it('po 5 s od próby oddaje ją bez ruchu, uruchamia nowy wątek i nie liczy tej belki drugi raz', async () => {
-  const { NAJDLUZEJ_MS, zbadaj } = await import('../src/stan/liczydlo.ts');
-  const [cienka, zwykla] = [nowyProjekt(), nowyProjekt()];
-  const wyniki: Badanie[] = [];
-  zbadaj('belka', cienka, 'srednie', 'gdyPeka', (b) => wyniki.push(b));
-  // Kod wątku może się pobierać długo, a to nie jest powód, żeby go zatrzymać.
+  const { NAJDLUZEJ_MS, pytaj } = await liczydlo();
+  const [cienka, zwykla] = [kopia(), kopia()];
+  pytaj('belka', cienka);
   vi.advanceTimersByTime(10 * NAJDLUZEJ_MS);
-  watki[0]!.przyslij({ co: 'proba', proba, powod: null, koniec: false });
-  zbadaj('widokProby', zwykla, 'srednie', 'zawsze', (b) => wyniki.push(b));
+  watki.liczacy().oddajKawalek(() => PEKA);
+  pytaj('widokProby', zwykla, 'zawsze');
   vi.advanceTimersByTime(NAJDLUZEJ_MS - 1);
-  expect([wyniki.map((b) => b.ruch), watki.length]).toEqual([[null], 1]);
+
+  expect([opis(), watki.wszystkie.length]).toEqual([['próba, bez ruchu'], 1]);
   vi.advanceTimersByTime(1);
-  expect(wyniki.map((b) => [b.proba, b.ruch])).toEqual([[proba, null], [proba, 'przerwany']]);
-  expect(watki.map((w) => [w.dziala, w.zlecenia.map((z) => z.projekt)])).toEqual([[false, [cienka]], [true, [zwykla]]]);
-  zbadaj('belka', cienka, 'srednie', 'zawsze', (b) => wyniki.push(b));
-  expect([wyniki.at(-1)!.ruch, watki[1]!.zlecenia.length]).toEqual(['przerwany', 1]);
+
+  expect(opis()).toEqual(['próba, bez ruchu', 'próba, przerwany']);
+  expect(watki.wszystkie.map((w) => [w.dziala, w.dostarczone.map((z) => z.projekt)])).toEqual([[false, [cienka]], [true, [zwykla]]]);
+  pytaj('belka', cienka, 'zawsze');
+
+  expect([opis().at(-1), watki.wszystkie.at(-1)?.dostarczone.length]).toEqual(['próba, przerwany', 1]);
 });
 
-it('ruch, który zdążył, nie zatrzymuje wątku', async () => {
-  const { NAJDLUZEJ_MS, zbadaj } = await import('../src/stan/liczydlo.ts');
-  const ruch = { przebieg: {}, siatki: {} } as Extract<Wiadomosc, { co: 'ruch' }>['ruch'];
-  const wyniki: Badanie[] = [];
-  zbadaj('belka', nowyProjekt(), 'srednie', 'zawsze', (b) => wyniki.push(b));
-  watki[0]!.przyslij({ co: 'proba', proba, powod: null, koniec: false });
-  watki[0]!.przyslij({ co: 'ruch', ruch, koniec: true });
+it('ruch, który zdążył, nie zatrzymuje wątku, a cofnięcie zmiany bierze wynik z pamięci', async () => {
+  const { NAJDLUZEJ_MS, pytaj } = await liczydlo();
+  const belka = kopia();
+  pytaj('belka', belka, 'zawsze');
+  watki.liczacy().oddajKawalek(() => PEKA);
+  watki.liczacy().oddaj(() => RUCH);
   vi.advanceTimersByTime(2 * NAJDLUZEJ_MS);
-  expect([wyniki.at(-1)!.ruch, watki.map((w) => w.dziala)]).toEqual([ruch, [true]]);
+
+  expect([opis(), watki.zywe().length]).toEqual([['próba, bez ruchu', 'próba, ruch'], 1]);
+  pytaj('belka', belka);
+
+  expect([opis().at(-1), watki.czekaja()]).toEqual(['próba, ruch', []]);
 });
 
-it('obliczenie, które się wywróci po próbie, oddaje próbę bez filmu, a następna belka dostaje nowy wątek', async () => {
-  const { zbadaj } = await import('../src/stan/liczydlo.ts');
-  const [belka, nastepna] = [nowyProjekt(), nowyProjekt()];
-  const wyniki: Badanie[] = [];
-  zbadaj('belka', belka, 'srednie', 'gdyPeka', (b) => wyniki.push(b));
-  watki.at(-1)?.przyslij({ co: 'proba', proba, powod: null, koniec: false });
-  watki.at(-1)?.onerror?.();
-  zbadaj('belka', nastepna, 'srednie', 'gdyPeka', (b) => wyniki.push(b));
+it('gdy ruch nie jest potrzebny, odpowiedź przychodzi raz', async () => {
+  const { pytaj } = await liczydlo();
+  pytaj('belka', kopia());
+  watki.liczacy().oddaj(() => samaProba(2));
 
-  expect(wyniki).toEqual([{ proba, powod: null, ruch: null }, { proba, powod: null, ruch: 'awaria' }]);
-  expect(watki.map((w) => [w.dziala, w.zlecenia.map((z) => z.projekt)])).toEqual([[false, [belka]], [true, [nastepna]]]);
+  expect(opis()).toEqual(['próba, bez ruchu']);
+});
+
+it('obliczenie, które dwa razy wywróci się po próbie, oddaje próbę bez filmu, a następna belka dostaje nowy wątek', async () => {
+  const { pytaj } = await liczydlo();
+  const [belka, nastepna] = [kopia(), kopia()];
+  pytaj('belka', belka);
+
+  for (let i = 0; i < 2; i++) {
+    watki.liczacy().oddajKawalek(() => PEKA);
+    watki.liczacy().wywrocSie();
+  }
+
+  expect(opis()).toEqual(['próba, bez ruchu', 'próba, awaria']);
+  expect(wyniki[1]?.proba).toBe(wyniki[0]?.proba);
+  pytaj('belka', nastepna);
+
+  expect([watki.liczacy().dostarczone.map((z) => z.projekt), watki.zywe().length]).toEqual([[nastepna], 1]);
 });
 
 it('awaria nie jest odpowiedzią na zawsze: ta sama belka zapytana drugi raz liczy się od nowa, także gdy kod wątku się nie wczytał', async () => {
-  const { zbadaj } = await import('../src/stan/liczydlo.ts');
-  const belka = nowyProjekt();
-  const wyniki: Badanie[] = [];
-  const pytaj = (): void => zbadaj('belka', belka, 'srednie', 'gdyPeka', (b) => wyniki.push(b));
-  pytaj();
-  watki.at(-1)?.onerror?.();
-  expect(wyniki).toEqual([{ proba: null, powod: null, ruch: 'awaria' }]);
-  pytaj();
-  watki.at(-1)?.przyslij({ co: 'proba', proba: { ...proba, mnoznikGraniczny: 2 }, powod: null, koniec: true });
-  expect([wyniki.length, wyniki.at(-1)?.proba?.mnoznikGraniczny, watki.length]).toEqual([2, 2, 2]);
+  const { pytaj } = await liczydlo();
+  const belka = kopia();
+  pytaj('belka', belka);
+  watki.ostatni().niePobierzKodu();
+  watki.ostatni().niePobierzKodu();
+
+  expect(opis()).toEqual(['bez próby, awaria']);
+  pytaj('belka', belka);
+  watki.liczacy().oddaj(() => samaProba(2));
+
+  expect(opis()).toEqual(['bez próby, awaria', 'próba, bez ruchu']);
 });

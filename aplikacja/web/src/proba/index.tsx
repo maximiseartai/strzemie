@@ -41,11 +41,14 @@ export default function WidokProby() {
   const [brak, ustawBrak] = useState<PropsBraku | null>(null);
   useEffect(() => {
     let aktualne = true;
+    ustawBrak((b) => (b?.nieudane ? null : b));
+
     zbadaj('widokProby', projekt, materialy, 'zawsze', ({ proba, ruch, powod }) => {
       if (!aktualne) return;
 
-      if (!proba || powod) ustawBrak({ powod: powod ?? 'Tej belki nie da się zbadać.', grupa: 'obciazenia', przycisk: 'Zmień obciążenia' });
-      else if (ruch === 'przerwany' || ruch === 'awaria') ustawBrak({ powod: 'Belka jest za cienka, żeby policzyć, jak pęka.', grupa: 'przekroj', przycisk: 'Zmień przekrój' });
+      if (ruch === 'awaria') ustawBrak({ powod: 'Nie udało się zbadać tej belki. Każda zmiana bada ją od nowa.', grupa: 'obciazenia', przycisk: 'Zmień obciążenia', nieudane: true });
+      else if (!proba || powod) ustawBrak({ powod: powod ?? 'Tej belki nie da się zbadać.', grupa: 'obciazenia', przycisk: 'Zmień obciążenia' });
+      else if (ruch === 'przerwany') ustawBrak({ powod: 'Belka jest za cienka, żeby policzyć, jak pęka.', grupa: 'przekroj', przycisk: 'Zmień przekrój' });
 
       if (!proba || powod || !jestRuchem(ruch)) return;
       ustawBrak(null);
@@ -75,6 +78,7 @@ export default function WidokProby() {
 }
 
 interface PropsBraku {
+  nieudane?: true;
   powod: string;
   grupa: GrupaDanych;
   przycisk: string;

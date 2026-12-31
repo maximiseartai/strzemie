@@ -15,14 +15,14 @@ import { bezZer, rozmiesc, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useRysowanie, type Cel, type Zaznaczenie } from './stan.ts';
 import type { WMiejscu } from './obwiednia.ts';
 import { obwiedniaPretow, ukladPreta, wykresPretow, type WykresNaPrecie } from './wykres.ts';
-import { jestObliczona, type Obliczona, type WynikRamy } from './wynik.ts';
+import { jestObliczona, type Obliczona, type Widziany } from './wynik.ts';
 import css from './rysunek.module.css';
 
 interface Props {
   u: Uklad;
   k: Kamera;
   r: Rozmieszczenie;
-  wynik: WynikRamy;
+  wynik: Widziany;
   /** Schemat pokazuje obciążenie razem z wykresem, a obwiednia sam wykres, bo obciążeń ma kilka naraz. */
   zObciazeniem: boolean;
   /** Miejsce, o którym mówią lista schematów i dymek. */
