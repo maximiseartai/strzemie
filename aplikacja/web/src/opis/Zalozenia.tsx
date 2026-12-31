@@ -1,4 +1,4 @@
-import { decydujacy, OPIS_UZYTKOWANIA, PARAMETRY_PL, type Projekt } from '@strzemie/silnik';
+import { OPIS_UZYTKOWANIA, PARAMETRY_PL, type Projekt } from '@strzemie/silnik';
 import { ileSztuk, materialyStropu, type Element } from '@strzemie/strop';
 import { OPCJE_EKSPOZYCJI } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
@@ -8,7 +8,7 @@ import { wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { metry } from '../stopa/opis.ts';
 import { MODELE_MATERIALOW, opisBetonu, opisStali } from './materialy.ts';
 import { RzutStropu } from './Rysunki.tsx';
-import { kategoria, wykorzystaniePozycji, type OpisStropu } from './tresc.ts';
+import { coDecyduje, kategoria, wykorzystaniePozycji, type OpisStropu } from './tresc.ts';
 
 export function wymiaryElementu(e: Element): string {
   switch (e.rodzaj) {
@@ -69,7 +69,7 @@ export function Zalozenia({ o, szerokosc }: { o: OpisStropu; szerokosc: number }
         <tbody>
           {pozycje.map((p) => (
             <tr key={p.nr} data-status={p.zle ? 'przekroczone' : undefined}>
-              <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{ileSztuk(p.element)}</td><td>{wymiaryElementu(p.element)}</td><td><b>{wykorzystaniePozycji(p)}</b></td><td className={notka.doLewej}>{decydujacy(p.sprawdzenia)?.nazwa ?? ''}</td>
+              <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{ileSztuk(p.element)}</td><td>{wymiaryElementu(p.element)}</td><td><b>{wykorzystaniePozycji(p)}</b></td><td className={notka.doLewej}>{coDecyduje(p.sprawdzenia, p.naGranicy)}</td>
             </tr>
           ))}
         </tbody>

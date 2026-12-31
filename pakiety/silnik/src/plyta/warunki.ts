@@ -333,7 +333,7 @@ const pretyPrzyKrawedzi: Warunek = ({ plyta, model, obwiednia }, slad) => {
 
 const granicaPlyty: Warunek = ({ model }, slad) => {
   const { h } = model.geometria;
-  const opis = { id: 'plyta-granicaPlyty', nazwa: 'Płyta czy belka', grupa: 'nosnosc', punkt: '5.3.1(4)', warunek: 'min', jednostka: '' } as const;
+  const opis = { id: 'plyta-granicaPlyty', nazwa: 'Płyta czy belka', grupa: 'nosnosc', punkt: '5.3.1(4)', warunek: 'min', jednostka: '', rosnieZObciazeniem: false } as const;
   const n = najgorszy(oparcia(model).filter((o) => o.znak > 0), (o) => -(o.sasiad - o.podpora.x));
   if (!n) return nieDotyczy({ ...opis, opis: 'Płyta nie ma przęsła między podporami.' });
   const L = n.sasiad - n.podpora.x;

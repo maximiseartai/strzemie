@@ -3,9 +3,9 @@
  * „nieaktualny”, więc po zmianie grubości płyty widać, jak ta zmiana schodzi piętro po piętrze.
  */
 import { useEffect } from 'react';
-import { create } from 'zustand';
+import { create } from '../stan/magazyn.ts';
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { doSprawdzenia, stanElementu, type CoDobrac, type SkrotWyniku, type StanElementu, type Teczka } from '@strzemie/strop';
+import { doSprawdzenia, naGranicyElementu, stanElementu, type CoDobrac, type SkrotWyniku, type StanElementu, type Teczka } from '@strzemie/strop';
 import { useTeczka } from '../stan/teczka.ts';
 import Pracownik from './pracownik.ts?worker&inline';
 import { silyStropu } from './stan.ts';
@@ -108,10 +108,12 @@ export interface StanNaLiscie {
   powod: string;
   /** null = jeszcze nie policzono albo nic tego elementu nie obciąża. */
   wytezenie: number | null;
+  naGranicy: Sprawdzenie | null;
   ocena: Ocena | undefined;
 }
+
 export function stanNaLiscie(t: Teczka, oceny: ReadonlyMap<string, Ocena>, id: string): StanNaLiscie {
   const ocena = oceny.get(id);
   const naj = ocena?.skrot.wersje[ocena.skrot.miarodajny];
-  return { ...stanElementu(t, silyStropu(t), sprawdzone(oceny), id), wytezenie: naj?.decyduje ? naj.wytezenie : null, ocena };
+  return { ...stanElementu(t, silyStropu(t), sprawdzone(oceny), id), wytezenie: naj?.decyduje ? naj.wytezenie : null, naGranicy: naGranicyElementu(ocena?.skrot.wersje ?? []), ocena };
 }

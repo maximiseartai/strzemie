@@ -1,4 +1,4 @@
-import { decydujacy } from '@strzemie/silnik';
+import { decydujacy, naGranicyBezZapasu } from '@strzemie/silnik';
 import { ciagiPretow, maBeton, parametryWRamie, type Uklad } from '@strzemie/uklady';
 import { OPCJE_EKSPOZYCJI } from '../../dane/opisy.ts';
 import { wykorzystanie } from '../../format.ts';
@@ -8,6 +8,7 @@ import { TekstNaKartce } from '../../notka/TekstNaKartce.tsx';
 import type { WierszListy } from '../kartka.ts';
 import { MODELE_MATERIALOW, opisBetonu, opisStali } from '../materialy.ts';
 import { Lista } from '../pozycja.tsx';
+import { coDecyduje } from '../tresc.ts';
 import { jestWlasny, opisMaterialu } from '@strzemie/edycja/material';
 import { RysunekRamy } from './Rysunek.tsx';
 import { materialyStopy } from './samodzielny.tsx';
@@ -40,7 +41,7 @@ function TabelaPozycji({ nazwa, pozycje, samodzielny }: OpisRamy) {
         {samodzielny ? null : <tr><td>{NR_RAMY}</td><th scope="row" className={notka.doLewej}>{nazwa}</th><td>–</td><td>–</td><td className={notka.doLewej}>daje siły pozostałym</td></tr>}
         {pozycje.map((p) => (
           <tr key={p.nr} data-status={p.zle ? 'przekroczone' : undefined}>
-            <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{p.wymiary}</td><td><b>{wytezenie(p)}</b></td><td className={notka.doLewej}>{decydujacy(p.sprawdzenia)?.nazwa ?? ''}</td>
+            <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{p.wymiary}</td><td><b>{wytezenie(p)}</b></td><td className={notka.doLewej}>{coDecyduje(p.sprawdzenia, naGranicyBezZapasu(p.sprawdzenia))}</td>
           </tr>
         ))}
       </tbody>

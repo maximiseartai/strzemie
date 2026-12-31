@@ -68,7 +68,7 @@ const granicaBelki: Warunek = ({ model }, slad) => {
   });
 
   return sprawdzenie({
-    id: 'granicaBelki', nazwa: 'Belka czy tarcza', grupa: 'nosnosc', punkt: '5.3.1(3)', warunek: 'min', jednostka: '',
+    id: 'granicaBelki', nazwa: 'Belka czy tarcza', grupa: 'nosnosc', punkt: '5.3.1(3)', warunek: 'min', jednostka: '', rosnieZObciazeniem: false,
     wartosc: smuklosc, granica: 3, x: n.x,
     opis: {
       dobrze: 'Element jest dość długi, żeby liczyć go jak belkę.',
@@ -107,7 +107,7 @@ const pomijalne = (h: number, { od, do: dokad, mnoznik, b }: PoleStezenia): bool
 /** Wąska i wysoka belka bez stropu może się przewrócić na bok, zanim wyczerpie się przekrój. Norma pozwala to pominąć w podanych granicach. */
 const smukloscBoczna: Warunek = ({ model }, slad) => {
   const { geometria: { h } } = model;
-  const opis = { id: 'smukloscBoczna', nazwa: 'Smukłość w poziomie', grupa: 'nosnosc', punkt: '5.9(3) (5.40a)', jednostka: '', warunek: 'max' } as const;
+  const opis = { id: 'smukloscBoczna', nazwa: 'Smukłość w poziomie', grupa: 'nosnosc', punkt: '5.9(3) (5.40a)', jednostka: '', warunek: 'max', rosnieZObciazeniem: false } as const;
 
   if (stezonaZBoku(model.projekt)) return nieDotyczy({ ...opis, opis: 'Belkę trzyma z boku strop albo inny element.' });
 
