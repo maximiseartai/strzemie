@@ -2,6 +2,7 @@
  * Plik zadania. Zadanie to dane: wzór belki, zakresy liczb, pytania i typowe błędy. Program nie zna żadnego tematu z nazwy, więc nowy
  * rocznik to nowy plik albo nowe zakresy. Opis pól: docs/ZADANIA.md.
  */
+import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import type { Wielkosc } from './element.ts';
 import { ELEMENTY, IDY_ELEMENTOW, type DaneElementu } from './elementy.ts';
@@ -90,13 +91,9 @@ export type Wczytane = { ok: true; zadanie: Zadanie; rozdane: readonly Zadanie[]
 /** Odczyt pliku. Powód to jedno zdanie, które mówi, co jest nie tak i gdzie. */
 export function zadanieZTekstu(tresc: string): Wczytane {
   if (tresc.length > LIMITY.znakow) return { ok: false, powod: 'Plik jest za duży na zadanie.' };
-  let surowe: unknown;
-  try {
-    surowe = JSON.parse(tresc);
-  } catch {
-    return { ok: false, powod: 'To nie jest plik JSON.' };
-  }
-  return zadanieZDanych(surowe);
+  const json = odczytajJson(z.unknown(), tresc);
+
+  return json.ok ? zadanieZDanych(json.dane) : { ok: false, powod: 'To nie jest plik JSON.' };
 }
 
 /** To samo dla danych, które ktoś już rozpakował, na przykład z linku. */

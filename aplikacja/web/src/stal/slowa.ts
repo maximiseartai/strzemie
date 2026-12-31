@@ -1,9 +1,11 @@
 import type { Sprawdzenie } from '@strzemie/silnik';
 import type { IdSprawdzeniaStali } from '@strzemie/stal';
-import type { BelkaStalowaUkladu } from '@strzemie/uklady';
+import { opisPretaStalowego, type OpisPretaStalowego } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
 import { zapasSlowami } from '../powloka/werdykt.ts';
 import { POWIEKSZENIE_UGIECIA, type KsztaltBelki } from './ksztalt.ts';
+
+type WynikStali = Parameters<typeof opisPretaStalowego>[0];
 
 type SprawdzenieStali = Sprawdzenie & { id: IdSprawdzeniaStali };
 
@@ -12,11 +14,20 @@ const NIE_WYTRZYMA = {
   'stal-zginanie': 'nie wytrzyma zginania',
   'stal-scinanie': 'nie wytrzyma ścinania',
   'stal-zginanie-scinanie': 'nie wytrzyma zginania ze ścinaniem',
-  'stal-srodnik': 'ma za cienki środnik, żeby go policzyć',
+  'stal-srodnik': 'nie wytrzyma, pofałduje mu się środnik',
   'stal-ugiecie': 'wytrzyma, ale za bardzo się ugnie',
+  'stal-sila': 'nie wytrzyma siły wzdłuż pręta',
+  'stal-zginanie-bok': 'nie wytrzyma zginania w bok',
+  'stal-scinanie-bok': 'nie wytrzyma siły w bok',
+  'stal-skrecanie': 'nie wytrzyma skręcania',
+  'stal-przekroj': 'nie wytrzyma wszystkich sił naraz',
+  'stal-wyboczenie': 'nie wytrzyma, wyboczy się',
+  'stal-interakcja': 'nie wytrzyma, wygnie się w bok',
 } as const satisfies Record<IdSprawdzeniaStali, string>;
 
-const NAJPIERW = ['stal-srodnik', 'stal-zwichrzenie', 'stal-zginanie', 'stal-zginanie-scinanie', 'stal-scinanie', 'stal-ugiecie'] as const satisfies readonly IdSprawdzeniaStali[];
+const NAJPIERW = [
+  'stal-srodnik', 'stal-wyboczenie', 'stal-zwichrzenie', 'stal-sila', 'stal-zginanie', 'stal-zginanie-scinanie', 'stal-scinanie', 'stal-zginanie-bok', 'stal-scinanie-bok', 'stal-skrecanie', 'stal-przekroj', 'stal-interakcja', 'stal-ugiecie',
+] as const satisfies readonly IdSprawdzeniaStali[];
 
 export interface OdpowiedzStali {
   zdanie: string;
@@ -26,9 +37,10 @@ export interface OdpowiedzStali {
 const najwazniejszy = (lista: readonly SprawdzenieStali[]): SprawdzenieStali | null =>
   NAJPIERW.flatMap((id) => lista.filter((s) => s.id === id && s.status === 'przekroczone'))[0] ?? null;
 
-export function odpowiedzStali({ sprawdzenia, belka }: Pick<BelkaStalowaUkladu, 'sprawdzenia' | 'belka'>): OdpowiedzStali {
+export function odpowiedzStali(b: WynikStali): OdpowiedzStali {
+  const { sprawdzenia } = b;
   const przekroczony = najwazniejszy(sprawdzenia);
-  const { nazwa } = belka.przekroj;
+  const { nazwa } = opisPretaStalowego(b).przekroj;
 
   if (przekroczony) return { zdanie: `${nazwa} ${NIE_WYTRZYMA[przekroczony.id]}`, przekroczony };
   const najwiecej = Math.max(...sprawdzenia.map((s) => (s.grupa === 'nosnosc' ? s.wytezenie : 0)));
@@ -38,9 +50,9 @@ export function odpowiedzStali({ sprawdzenia, belka }: Pick<BelkaStalowaUkladu, 
 
 const GESTOSC_STALI_KG_M3 = 7850;
 
-export const masaNaMetr = ({ A }: Pick<BelkaStalowaUkladu['belka']['przekroj'], 'A'>): number => (A / 1e6) * GESTOSC_STALI_KG_M3;
+export const masaNaMetr = ({ A }: Pick<OpisPretaStalowego['przekroj'], 'A'>): number => (A / 1e6) * GESTOSC_STALI_KG_M3;
 
-export function ktoTrzymaSlowem({ ktoTrzyma }: Pick<BelkaStalowaUkladu['belka'], 'ktoTrzyma'>): string {
+export function ktoTrzymaSlowem({ ktoTrzyma }: Pick<OpisPretaStalowego, 'ktoTrzyma'>): string {
   switch (ktoTrzyma.rodzaj) {
     case 'nikt': return 'nic między podporami';
     case 'plyta': return 'płyta na całej długości';

@@ -4,6 +4,12 @@ export type Odczytane<T> = { readonly ok: true; readonly dane: T } | { readonly 
 
 const NIE_JEST_JSON = 'To nie jest poprawny zapis JSON.';
 
+export function pewne<T>(w: Odczytane<T>): T {
+  if (!w.ok) throw new Error(w.powod);
+
+  return w.dane;
+}
+
 export function odczytaj<Schemat extends z.ZodType>(schemat: Schemat, surowe: unknown): Odczytane<z.output<Schemat>> {
   const wynik = schemat.safeParse(surowe);
 

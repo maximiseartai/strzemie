@@ -24,7 +24,7 @@ const SERWER = resolve(import.meta.dirname, '..');
 const VITE = resolve(SERWER, '../../node_modules/vite/bin/vite.js');
 
 export function zbudujStdio(): () => void {
-  execFileSync(process.execPath, [VITE, 'build', '--logLevel', 'error', '--outDir', dirname(STDIO)], { cwd: SERWER });
+  execFileSync(process.execPath, [VITE, 'build', '--logLevel', 'error', '--bypass-lock', '--outDir', dirname(STDIO)], { cwd: SERWER });
 
   return () => rmSync(dirname(STDIO), { recursive: true, force: true });
 }
