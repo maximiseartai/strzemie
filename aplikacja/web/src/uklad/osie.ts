@@ -1,7 +1,8 @@
 import type { Uklad } from '@strzemie/uklady';
-import { naWprost, rzutKierunku, zUkosa, type Kamera } from '../kamera/rzut.ts';
+import { rzutKierunku, type Kamera } from '../kamera/rzut.ts';
 import { linie, type Os, type Punkt } from './model.ts';
 import { bezZer } from './rozmieszczenie.ts';
+import { plaszczyznaPatrzenia } from './wspolrzedne.ts';
 
 export interface OsieKonstrukcyjne {
   x: readonly number[];
@@ -92,7 +93,7 @@ export function osieNaRysunku(u: Uklad, k: Kamera, osie: OsieKonstrukcyjne): OsN
   };
 
   const nazwane = (os: OsPozioma, konce: (v: number) => Pick<OsNaRysunku, 'od' | 'kolko'>) => osie[os].map((v, nr) => ({ nazwa: nazwaOsi(os, nr), os, ...konce(v) }));
-  const wprost = zUkosa(k) ? 'y' : naWprost(k);
+  const wprost = plaszczyznaPatrzenia(k);
 
   if (wprost === 'z') return nazwane('x', (x) => ({ od: { x, y: y0 - linia, z: z1 }, kolko: { x, y: y1 + doKolka('y'), z: z1 } }));
 

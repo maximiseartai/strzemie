@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Crosshair, Grid2x2 } from 'lucide-react';
 import type { Uklad } from '@strzemie/uklady';
+import { useKamera } from '../kamera/ekran.ts';
 import { rzut, type Kamera } from '../kamera/rzut.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { POLE, Przycisk, Przyciski } from '../ui/index.tsx';
@@ -8,6 +9,7 @@ import { naRozstawy, osieNaRysunku, osieZeSlupow, zRozstawow, type OsieKonstrukc
 import { ustaw, useRysowanie } from './stan.ts';
 import { pokazCalosc } from './widok.ts';
 import { otworzMiejsce } from './wpisy.ts';
+import { plaszczyznaPatrzenia } from './wspolrzedne.ts';
 import css from './osie.module.css';
 
 const POLA = [{ os: 'x', nazwa: 'Osie 1, 2 w prawo' }, { os: 'z', nazwa: 'Osie A, B w głąb' }] as const satisfies readonly { os: OsPozioma; nazwa: string }[];
@@ -21,6 +23,7 @@ function zmienOsie(osie: OsieKonstrukcyjne | null): void {
 
 export function PolaOsi({ telefon }: { telefon: boolean }) {
   const osie = useRysowanie((s) => s.osie);
+  const wprost = useKamera(plaszczyznaPatrzenia);
 
   return (
     <>
@@ -28,7 +31,7 @@ export function PolaOsi({ telefon }: { telefon: boolean }) {
         <Przycisk znak={Grid2x2} aria-pressed={osie !== null} onClick={() => zmienOsie(osie ? null : osieZeSlupow(useUklad.getState().uklad!))}>Osie konstrukcyjne</Przycisk>
         {telefon ? <Przycisk znak={Crosshair} onClick={otworzMiejsce}>Wpisz współrzędne</Przycisk> : null}
       </Przyciski>
-      {osie ? POLA.map(({ os, nazwa }) => <PoleRozstawow key={os} nazwa={nazwa} osie={osie} os={os} />) : null}
+      {osie ? POLA.map(({ os, nazwa }) => os === wprost ? null : <PoleRozstawow key={os} nazwa={nazwa} osie={osie} os={os} />) : null}
     </>
   );
 }
