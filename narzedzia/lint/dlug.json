@@ -937,7 +937,7 @@
   "narzedzia/bramka/sprawdzenia.ts": {"repo/warianty-zamiast-worka":1},
   "narzedzia/ci/czasy.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/ci/e2e.ts": {"repo/dane-przez-granice":2,"typescript/no-unsafe-assignment":2},
-  "narzedzia/ci/github.ts": {"repo/dane-przez-granice":3,"typescript/no-unsafe-assignment":3},
+  "narzedzia/ci/github.ts": {"repo/dane-przez-granice":2,"typescript/no-unsafe-assignment":2},
   "narzedzia/ci/historia-e2e.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/ci/testy.ts": {"repo/dane-przez-granice":1,"typescript/no-unsafe-assignment":1},
   "narzedzia/kolejka/drzewo.ts": {"repo/argumenty-z-nazwa":2},
