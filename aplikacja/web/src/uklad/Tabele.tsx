@@ -9,6 +9,7 @@ import { Odnosnik } from '../ui/przejscia.tsx';
 import { Kopiuj } from '../wykresy/Kopiuj.tsx';
 import { PasekWykresow } from './PasekWykresow.tsx';
 import { rysowanie, ustaw } from './stan.ts';
+import { useCzekaNaPoprawki } from './poprawki.ts';
 import { tabeleDoSchowka, tabeleKonstrukcji, type KolumnaTabeli, type TabelaKonstrukcji, type WierszTabeli } from './tabele.ts';
 import type { Obliczona } from './wynik.ts';
 import css from './tabele.module.css';
@@ -56,7 +57,8 @@ function Tabela({ t: { nazwa, skad, pierwsza, druga, kolumny, wiersze } }: { t: 
 }
 
 export function TabeleKonstrukcji({ u, w }: { u: Uklad; w: Obliczona }) {
-  const tabele = useMemo(() => tabeleKonstrukcji(u, w), [u, w]);
+  const czeka = useCzekaNaPoprawki(u);
+  const tabele = useMemo(() => tabeleKonstrukcji(u, w, !czeka), [u, w, czeka]);
   const ramka = useRef<HTMLDivElement>(null);
 
   return (
@@ -67,6 +69,7 @@ export function TabeleKonstrukcji({ u, w }: { u: Uklad; w: Obliczona }) {
       </PasekWykresow>
       <div ref={ramka} className={`${cssWykresow.przewijana} ${css.przewijane}`} tabIndex={0} role="region" aria-label="Tabele wyników">
         {tabele.map((t) => <Tabela key={t.nazwa} t={t} />)}
+        {czeka ? <p role="status">Liczą się ugięcia przęseł.</p> : null}
       </div>
     </div>
   );

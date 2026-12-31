@@ -4,6 +4,8 @@ export * from './klimat.ts';
 
 export { WERSJA_UKLADU, wczytajDokument, type Dokument } from './wersje.ts';
 
+export { poprawStaryUklad, type PoprawionyUklad, type Zapisane } from './stary-zapis.ts';
+
 export { kierunekSily, osMomentu, osiePodpory, osiePreta, wiersz, type Osie, type Wektor } from './osie.ts';
 
 export { cechyMaterialu, type CechyMaterialu, type CechyPreta } from './cechy.ts';
@@ -18,7 +20,7 @@ export { policzBezOstrzezen, policzKonstrukcje, policzKonstrukcjeBezOstrzezen, p
 
 export * from './wyniki.ts';
 
-export { ramaPoRysach, wPlaszczyznie, type MomentyKoncow, type PretPoRysach, type PunktPreta, type RamaPoRysach } from './po-rysach.ts';
+export { ramaPoRysach, wPlaszczyznie, zPoprawkaMomentow, type MomentyKoncow, type PretPoRysach, type PunktPreta, type RamaPoRysach } from './po-rysach.ts';
 
 export { bezResztek, bezResztekRazem, najwiekszyModul, skalaRuchu, skalaSil, ZNIKOME, type SkalaRuchu } from './zero.ts';
 

@@ -242,7 +242,7 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 Otwarty jest jeden dokument: `Projekt` albo `Uklad`. Zapis, nazwa, cofanie i link pytają o niego `stan/dokument.ts` i nie wiedzą, który to. Belka nie zna konstrukcji i działa tak jak przed jej dodaniem.
 
-Kroki, gest, Esc, Cofnij i Ponów układa jedno miejsce, `stan/kroki.ts`. Rygiel, żebro, płyta, słup i stopa otwarte z większego dokumentu nie mają własnej historii: to okna na ten sam dokument. `oknoNa` bierze dwie funkcje, `widok` (element z dokumentu) i `wpisz` (dokument po zmianie elementu), a resztę robi na dokumencie. Pilnują tego reguła `repo/jedna-historia` i model w `.agents/skills/verify-cofanie/`.
+Kroki, gest, Esc, Cofnij i Ponów układa jedno miejsce, `stan/kroki.ts`: dokumentu, dowolnego przekroju i zadania z mechaniki. Rygiel, żebro, płyta, słup i stopa otwarte z większego dokumentu nie mają własnej historii: to okna na ten sam dokument. `oknoNa` bierze dwie funkcje, `widok` (element z dokumentu) i `wpisz` (dokument po zmianie elementu), a resztę robi na dokumencie. Pilnują tego reguła `repo/jedna-historia` i model w `.agents/skills/verify-cofanie/`.
 
 Rzecz w ręku trzyma też jedno miejsce, `gest/w-reku.ts`: w całym programie najwyżej jedną. Gest zna dokument i narzędzie, od których się zaczął, i zawsze się kończy: puszczeniem albo odwołaniem, które oddaje stan sprzed chwytu. Rysunki biorą rzecz przez `gestyRysunku`, `useCiagniecie` albo `Chwytany`, a miejsce pod wskaźnikiem przez `najechanie`. Pilnują tego reguła `repo/jeden-gest-palca` i model w `.agents/skills/verify-rysowanie/`.
 
@@ -300,7 +300,7 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 Polityka treści stoi w `vite.config.ts` i obowiązuje w obu wersjach, więc pilnują jej wszystkie testy e2e. Strona korzysta tylko z własnych plików i nie tworzy kodu z tekstu. Adresy plików są względne, bo strona może stać w podkatalogu.
 Publikację opisuje [PUBLIKACJA.md](PUBLIKACJA.md).
 
-Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s. Awaria oddaje to, co już policzono, nie zostaje w pamięci, a następna belka dostaje nowy wątek.
+Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s. Wszystkie wątki idą przez `stan/kolejka-watku.ts`. Wątek, który przez 30 s nie da znaku życia, jest zatrzymywany, program próbuje raz jeszcze, a potem mówi zdaniem, co zmienić. Granica mierzy ciszę, a nie całe liczenie, więc dobór dużego stropu może trwać minuty, jeśli po każdym kroku woła `liczyDalej`.
 `zadania/useWarianty.ts` liczy warianty kawałkami i porzuca pracę, gdy zadanie się zmieni.
 `roznica/useLicz.ts` szuka powodu różnicy, `uniesie/usePraca.ts` liczy, ile belka uniesie, propozycje zmian i ugięcie w czasie. Wszystkie robią jedną rzecz naraz, a z czekających zostaje najnowsza.
 

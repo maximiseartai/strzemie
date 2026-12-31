@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { policzKonstrukcje, wczytajDokument, zUklad, type Uklad } from '../src/index.ts';
+import { policzKonstrukcje, zUklad, type Uklad } from '../src/index.ts';
 import { losowaRama } from './losowa-rama.ts';
 import { losowe, p, PRZEGUB, uklad, w, WALEK } from './pomoc.ts';
 
@@ -31,15 +31,6 @@ describe('czego nie da się wpisać, razem z tym, co wpisać zamiast', () => {
 
     expect(wynik.ok && wynik.obciazenia.pominiete).toEqual([]);
   });
-});
-
-it('zapisany wcześniej dokument z obciążeniem wystającym poza pręt otwiera się i liczy tak samo jak dotąd', () => {
-  const zapisany = belka({ rodzaj: 'liniowe', prety: ['AB'], x1: 2, x2: 8, q1: 0, q2: 30 });
-  const d = wczytajDokument(zapisany);
-
-  if (d.rodzaj !== 'uklad') throw new Error('To jest układ.');
-
-  expect(d.uklad.obciazenia[0]).toMatchObject({ x1: 2, x2: 6, q1: 0, q2: 20 });
 });
 
 it('każdy losowy układ, który przechodzi przez drzwi, jest policzony w całości', () => {

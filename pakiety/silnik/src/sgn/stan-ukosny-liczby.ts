@@ -3,7 +3,7 @@ import { droga, Liczba, Wybor, type ZrodloLiczby } from '../liczba.ts';
 import type { Model } from '../model.ts';
 import type { Projekt } from '../schemat.ts';
 import { opiszStanGraniczny, type MaterialyGraniczne } from '../przekroj/ukosnie.ts';
-import { jestZPrawej, kotwica, przebuduj, stacjaW } from './miejsce.ts';
+import { danePrzekroju, jestZPrawej, kotwica, przebuduj, stacjaW } from './miejsce.ts';
 import { przekrojUkosny, stanPrzyWytezeniu, wypadkowy, wytezenieW, type PrzekrojBelki, type Skutek, type ZakresSily } from './ukosnie.ts';
 import { sekcjaW } from './wzdluz.ts';
 import { zakotwieniaGrup } from './zakotwienie.ts';
@@ -104,9 +104,9 @@ const tylkoCzesciowo = ({ model, miejsce }: PrzekrojPodObciazeniem): boolean => 
 };
 
 function daneNosnosci(r: PrzekrojPodObciazeniem): readonly Liczba[] {
-  const { przekroj, zbrojenie, belka, parametry } = Liczba.dane(r.model.projekt);
+  const { belka, parametry } = Liczba.dane(r.model.projekt);
 
-  return [...liczbyW(przekroj), ...liczbyW(zbrojenie), ...(tylkoCzesciowo(r) ? [...liczbyW(belka), ...liczbyW(parametry)] : [])];
+  return [...danePrzekroju(r.model.projekt), ...(tylkoCzesciowo(r) ? [...liczbyW(belka), ...liczbyW(parametry)] : [])];
 }
 
 const mocniejSciskana = (zakres: ZakresSily | null, razy: number): ZakresSily | null => zakres && { ...zakres, min: zakres.min * razy };

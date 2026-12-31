@@ -5,7 +5,7 @@ import {
 import {
   ksztaltyCzesci, polozenieOdlamka, srodekPekniecia, szerokoscSrodnikow, type Model, type PolaStanu, type PrzebiegZniszczenia,
 } from '@strzemie/silnik';
-import { wPunkcie } from './pola.ts';
+import { wMiejscu } from './pola.ts';
 import { CIEN_KAWALKA_F, CIEN_KAWALKA_V, LINIE_ROZPADU_V, NAJWIECEJ_CZESCI, PEKNIECIE_F, PEKNIECIE_V, PROBKI_CZESCI } from './rozpad-shadery.ts';
 import { ciecia, type Ciecia, type GotowaSiatka, type SiatkiRozpadu } from './rozpad-siatki.ts';
 import { wstegiRys, type Rysa } from './rysy.ts';
@@ -35,7 +35,7 @@ function geometria({ atrybuty, indeksy }: GotowaSiatka): BufferGeometry {
 
 /** Rysy razem z numerem części, na której leżą. Trójkąt rozpięty między dwiema częściami rozciągnąłby się w szparze, więc go nie ma. */
 function geometriaRys(model: Model, rysy: readonly Rysa[], pola: PolaStanu, { czescW }: Ciecia): BufferGeometry {
-  const w = wstegiRys(model, rysy, (r) => (wPunkcie(model.x, r.rodzaj === 'spiralna' ? pola.sily.T : pola.sily.V, r.x) < 0 ? -1 : 1));
+  const w = wstegiRys(model, rysy, (r) => (wMiejscu(pola, ({ sily }) => (r.rodzaj === 'spiralna' ? sily.T : sily.V), r.x) < 0 ? -1 : 1));
   const czesc = Float32Array.from({ length: w.aRysa.length / 4 }, (_, i) => czescW(element(w.aRysa, 4 * i) + element(w.position, 3 * i), element(w.position, 3 * i + 1), element(w.position, 3 * i + 2)));
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(w.position, 3));
@@ -106,16 +106,16 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
   // Wygięcie części z chwili tuż przed pęknięciem. Potem tylko maleje, bo belka odpręża się sprężyście.
   const dane = daneTekstury(ksztalt);
   const odstep = L / (PROBKI_CZESCI - 1);
-  ksztaltyCzesci(model, p, pola).forEach(({ wygiecie }, i) => {
+  ksztaltyCzesci(model, p, pola).forEach((ksztaltCzesci, i) => {
     const { odX, doX } = wymagane(p.czesci[i], 'część belki');
-    const w = (x: number) => wPunkcie(model.x, wygiecie, x);
+    const w = (x: number) => wMiejscu(ksztaltCzesci, (q) => q.wygiecie, x);
     const krok = Math.min(odstep, (doX - odX) / 2);
     // Za swoim końcem część biegnie dalej prosto. Gdyby brała ugięcie sąsiedniej, na krawędzi zgniotu powstałaby szpara.
     const ugiecie = (x: number): number => (x < odX ? w(odX) + ((w(odX + krok) - w(odX)) / krok) * (x - odX)
       : x > doX ? w(doX) + ((w(doX) - w(doX - krok)) / krok) * (x - doX) : w(x));
     for (let k = 0; k < PROBKI_CZESCI; k++) {
       const x = odstep * k;
-      dane.set([ugiecie(x) / 1000, (ugiecie(x + odstep) - ugiecie(x - odstep)) / (2000 * odstep), wPunkcie(model.x, pola.katSkrecenia, x) / 1000, 0], (i * PROBKI_CZESCI + k) * 4);
+      dane.set([ugiecie(x) / 1000, (ugiecie(x + odstep) - ugiecie(x - odstep)) / (2000 * odstep), wMiejscu(pola, (q) => q.katSkrecenia, x) / 1000, 0], (i * PROBKI_CZESCI + k) * 4);
     }
   });
   ksztalt.needsUpdate = true;
@@ -130,7 +130,7 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
   // Podpora stoi tam, gdzie zastało ją pęknięcie, a sprężysta i łyżwa ruszają się dalej.
   const podpory = model.projekt.belka.podpory.map(({ id, x }) => {
     const ruch = p.podpory.find((q) => q.id === id)?.opadla;
-    const stoi = wPunkcie(model.x, pola.ugiecie, x) / 1000;
+    const stoi = wMiejscu(pola, (q) => q.ugiecie, x) / 1000;
     return { x, opadla: (a: number, k: number) => (ruch ? element(ruch, a) + ((ruch[a + 1] ?? element(ruch, a)) - element(ruch, a)) * k : stoi) };
   });
   u.uPodpory.value.forEach((v, i) => v.set(podpory[i]?.x ?? BEZ_CIECIA, 0));

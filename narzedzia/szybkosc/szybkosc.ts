@@ -8,7 +8,8 @@ import { limitCzasu } from '../../pakiety/silnik/testy/szybkosc.ts';
 import { CZASY, wierszCzasu } from '../ci/czasy.ts';
 import { mojaCzesc, wczytajCzesc, zCzasem } from '../ci/podzial.ts';
 import { przekroczenieGranicy } from './granica.ts';
-import { DOKLADANE_RUNDY, mediana, NAJWIECEJ_RUND, PIERWSZE_RUNDY, PROG_SPOWOLNIENIA, rozstrzygnij, type Wyrok } from './rozstrzygnij.ts';
+import { coUroslo } from './profil.ts';
+import { bezWplywuKolejnosci, DOKLADANE_RUNDY, mediana, NAJWIECEJ_RUND, PIERWSZE_RUNDY, PROG_SPOWOLNIENIA, rozstrzygnij, type Runda, type Wyrok } from './rozstrzygnij.ts';
 import { PLIKI_POMIAROW, type WynikRundy, type ZlecenieRundy } from './umowa.ts';
 import { commitOdniesienia, przygotujWersje } from './wersja-odniesienia.ts';
 
@@ -16,15 +17,15 @@ interface Badany {
   readonly plik: string;
   readonly nazwa: string;
   readonly granicaMs: number;
-  readonly spowolnienia: number[];
+  readonly rundy: Runda[];
   readonly trwaloMs: number[];
   readonly najkrotszeDawnej: Map<string, number>;
   readonly najkrotszeKandydata: Map<string, number>;
 }
 
-const WATKOW_NA_RUNDE = 2;
+const RDZENI_NA_RUNDE = 4 / 3;
 
-const RUND_NARAZ = Math.min(4, Math.max(1, Math.floor(availableParallelism() / WATKOW_NA_RUNDE)));
+const RUND_NARAZ = Math.min(4, Math.max(1, Math.floor(availableParallelism() / RDZENI_NA_RUNDE)));
 
 const NAJDLUZSZA_RUNDA_MS = 300_000;
 
@@ -46,11 +47,15 @@ for (const sygnal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
   });
 }
 
+const srodowiskoRundy = process.env['BEZ_PAMIECI_KODU'] === '1' ? process.env : { ...process.env, NODE_COMPILE_CACHE: join(katalogOdniesienia, 'skompilowany-kod') };
+
 const bledy: string[] = [];
 
 const ostrzezenia: string[] = [];
 
 const znalezione: Badany[] = [];
+
+const doWyjasnienia: Badany[] = [];
 
 function procent(czesc: number): string {
   return `${czesc < 0 ? '−' : '+'}${Math.abs(100 * czesc).toFixed(1).replace('.', ',')}%`;
@@ -72,7 +77,7 @@ async function puscRunde(plik: string, nazwy: readonly string[], nr: number): Pr
   const zlecenie: ZlecenieRundy = { plikKandydata: join(process.cwd(), plik), plikDawny: join(katalogOdniesienia, plik), nazwy, nr, sztuczneSpowolnienie };
 
   try {
-    const { stdout } = await promisify(execFile)(process.execPath, [join(import.meta.dirname, 'runda.ts'), JSON.stringify(zlecenie)], { maxBuffer: 2 ** 26, timeout: NAJDLUZSZA_RUNDA_MS });
+    const { stdout } = await promisify(execFile)(process.execPath, [join(import.meta.dirname, 'runda.ts'), JSON.stringify(zlecenie)], { maxBuffer: 2 ** 26, timeout: NAJDLUZSZA_RUNDA_MS, env: srodowiskoRundy });
 
     const wynik: WynikRundy = JSON.parse(stdout);
 
@@ -100,7 +105,7 @@ async function wczytajListe(plik: string): Promise<void> {
   for (const { nazwa, granicaMs, porownywalny } of wynik.opisy) {
     if (nazwa.includes(values.tylko)) {
       if (porownywalny === 'tak') {
-        znalezione.push({ plik, nazwa, granicaMs, spowolnienia: [], trwaloMs: [], najkrotszeDawnej: new Map(), najkrotszeKandydata: new Map() });
+        znalezione.push({ plik, nazwa, granicaMs, rundy: [], trwaloMs: [], najkrotszeDawnej: new Map(), najkrotszeKandydata: new Map() });
       } else {
         ostrzezenia.push(`„${nazwa}” nie ma z czym porównać, bo ${porownywalny === 'nowy' ? 'na main nie ma takiego pomiaru' : 'zmieniło się samo zadanie'}.`);
       }
@@ -121,7 +126,7 @@ async function runda(nr: number, plik: string, pomiary: readonly Badany[]): Prom
     const pomiar = pomiary.find((badany) => badany.nazwa === nazwa);
 
     if (pomiar !== undefined) {
-      pomiar.spowolnienia.push(spowolnienie);
+      pomiar.rundy.push({ nr, spowolnienie });
       pomiar.trwaloMs.push(trwaloMs);
       dopiszNajkrotsze(pomiar.najkrotszeDawnej, najkrotszeDawnej);
       dopiszNajkrotsze(pomiar.najkrotszeKandydata, najkrotszeKandydata);
@@ -129,8 +134,10 @@ async function runda(nr: number, plik: string, pomiary: readonly Badany[]): Prom
   }
 }
 
-function wyrok({ spowolnienia }: Badany): Wyrok {
-  return rozstrzygnij(spowolnienia);
+const typoweSpowolnienie = ({ rundy }: Badany): number => mediana(bezWplywuKolejnosci(rundy));
+
+function wyrok({ rundy }: Badany): Wyrok {
+  return rozstrzygnij(rundy);
 }
 
 await kilkaNaraz(globSync(PLIKI_POMIAROW), wczytajListe);
@@ -160,10 +167,10 @@ for (let zrobione = 0; zrobione < NAJWIECEJ_RUND && bledy.length === 0; ) {
   }
 }
 
-for (const pomiar of badane.toSorted((a, b) => mediana(b.spowolnienia) - mediana(a.spowolnienia))) {
+for (const pomiar of badane.toSorted((a, b) => typoweSpowolnienie(b) - typoweSpowolnienie(a))) {
   const najwolniejszyPrzypadekMs = Math.max(...pomiar.najkrotszeKandydata.values());
 
-  const opis = `„${pomiar.nazwa}” ${procent(mediana(pomiar.spowolnienia))} wobec main, ${pomiar.spowolnienia.length} rund, ${najwolniejszyPrzypadekMs.toFixed(1).replace('.', ',')} ms`;
+  const opis = `„${pomiar.nazwa}” ${procent(typoweSpowolnienie(pomiar))} wobec main, ${pomiar.rundy.length} rund, ${najwolniejszyPrzypadekMs.toFixed(1).replace('.', ',')} ms`;
 
   const jaki = wyrok(pomiar);
 
@@ -178,6 +185,10 @@ for (const pomiar of badane.toSorted((a, b) => mediana(b.spowolnienia) - mediana
     ostrzezenia.push(`${opis}: maszyna mierzyła bardzo nierówno, więc wierzymy tylko medianie.`);
   }
 
+  if (jaki === 'wolniejszy' || jaki === 'za duży szum') {
+    doWyjasnienia.push(pomiar);
+  }
+
   const przekroczenie = przekroczenieGranicy({
     dawnaMs: Math.max(...pomiar.najkrotszeDawnej.values()),
     kandydatMs: najwolniejszyPrzypadekMs,
@@ -188,6 +199,14 @@ for (const pomiar of badane.toSorted((a, b) => mediana(b.spowolnienia) - mediana
 
   if (przekroczenie !== undefined) {
     ostrzezenia.push(`„${pomiar.nazwa}” ${przekroczenie}.`);
+  }
+}
+
+for (const { nazwa, plik } of doWyjasnienia) {
+  console.log(`Co urosło w „${nazwa}”, czas własny funkcji:`);
+
+  for (const wiersz of await coUroslo({ katalog: katalogOdniesienia, plik }, { katalog: process.cwd(), plik }, nazwa).catch((blad: Error) => [`nie udało się zmierzyć: ${blad.message}`])) {
+    console.log(`  ${wiersz}`);
   }
 }
 

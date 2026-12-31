@@ -1,7 +1,9 @@
 .strona {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
+  container: wykresy / inline-size;
 }
 .tresc {
   display: grid;
@@ -70,6 +72,23 @@
 .drugi {
   stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   stroke-width: 1.5;
+}
+.przedRysami {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  stroke-linejoin: round;
+}
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
+}
+.legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--odstep-rzeczy);
 }
 
 @media (max-width: 68.74em) {

@@ -6,7 +6,7 @@ import type { Projekt } from '@strzemie/silnik';
 import { zPowierzchnia, type Powierzchnia } from '@strzemie/powierzchnie';
 import { odczytajJson, pewne } from '@strzemie/silnik/granica';
 import { wczytajDokument as wczytajStrop, type Teczka } from '@strzemie/strop';
-import { wczytajDokument, type Uklad } from '@strzemie/uklady';
+import { poprawStaryUklad, wczytajDokument, type Uklad, type Zapisane } from '@strzemie/uklady';
 import { z } from 'zod';
 
 export function wczytajUklad(json: unknown): Uklad {
@@ -84,7 +84,19 @@ export function wczytajTresc(json: unknown): Tresc {
   }
 }
 
-export const wczytajTrescZTekstu = (tekst: string): Tresc => wczytajTresc(pewne(odczytajJson(z.unknown(), tekst)));
+export interface OtwartaTresc {
+  readonly tresc: Tresc;
+  readonly zmiany: readonly string[];
+}
+
+export function otworzZapisana(json: Zapisane): OtwartaTresc {
+  const nazwany = zNazwany.safeParse(json);
+  const poprawiony = nazwany.success && nazwany.data.rodzaj === 'uklad' ? poprawStaryUklad(json) : null;
+
+  return { tresc: wczytajTresc(poprawiony?.uklad ?? json), zmiany: poprawiony?.zmiany ?? [] };
+}
+
+export const otworzZapisanaZTekstu = (tekst: string): OtwartaTresc => otworzZapisana(pewne(odczytajJson(z.json(), tekst)));
 
 export const taSamaTresc = (a: Tresc, b: Tresc): boolean => JSON.stringify(wczytajTresc(a)) === JSON.stringify(wczytajTresc(b));
 

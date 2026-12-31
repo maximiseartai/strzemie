@@ -1,6 +1,6 @@
 /** Belki w bazie na dysku, przez serwer z `npm start`, i belki w plikach. Każda odpowiedź to zwykła wartość, brak serwera też, więc nic tu nie rzuca wyjątku. */
 import { zProjekt, type Projekt } from '@strzemie/silnik';
-import { wczytajTresc, type Pochodzenie } from '@strzemie/dokumenty';
+import { otworzZapisana, wczytajTresc, type OtwartaTresc, type Pochodzenie } from '@strzemie/dokumenty';
 import { odczytaj, odczytajJson } from '@strzemie/silnik/granica';
 import { config, z, ZodError } from 'zod';
 import type { Tresc } from '../stan/dokument.ts';
@@ -18,16 +18,18 @@ const zWpisZOdmiana = zWpisListy.extend({ odmiana: z.string().exactOptional() })
 
 export type WpisZOdmiana = z.infer<typeof zWpisZOdmiana>;
 
-const zTresc = zJson.transform((surowe, ctx): Tresc => {
+const zTresc = zJson.transform((surowe, ctx): OtwartaTresc => {
   const w = sprawdzTresc(surowe);
 
-  if (w.ok) return w.tresc;
+  if (w.ok) return w;
   ctx.addIssue({ code: 'custom', message: w.powod });
 
   return z.NEVER;
 });
 
-const zZapisany = zWpisZOdmiana.extend({ projekt: zTresc });
+const zZapisany = zWpisZOdmiana.extend({ projekt: zTresc, zmiany: z.array(z.string()).default([]) }).transform(({ projekt, zmiany, ...wpis }) => ({
+  ...wpis, projekt: projekt.tresc, zmiany: [...zmiany, ...projekt.zmiany],
+}));
 
 export type ZapisanyProjekt = z.infer<typeof zZapisany>;
 
@@ -143,16 +145,22 @@ export function sprawdzProjekt(surowe: Json): Sprawdzony {
   return { ok: false, powod: `Brakujące lub błędne pola: ${pola.slice(0, 3).join(', ')}${pola.length > 3 ? ` i ${pola.length - 3} więcej` : ''}.` };
 }
 
-type SprawdzonaTresc = { ok: true; tresc: Tresc } | { ok: false; powod: string };
+type SprawdzonaTresc = { ok: true; tresc: Tresc; zmiany: readonly string[] } | { ok: false; powod: string };
 
 /** Każdy zapisany dokument. Rozpoznaje je pole `rodzaj`, którego belka nigdy nie miała. */
-export function sprawdzTresc(surowe: Json): SprawdzonaTresc {
+export const sprawdzTresc = (surowe: Json): SprawdzonaTresc => sprawdz(surowe, otworzZapisana);
+
+export const sprawdzNowaTresc = (surowe: Json): SprawdzonaTresc => sprawdz(surowe, (json) => ({ tresc: wczytajTresc(json), zmiany: [] }));
+
+function sprawdz(surowe: Json, wczytaj: (json: Json) => OtwartaTresc): SprawdzonaTresc {
   if (!jestPolami(surowe) || surowe.rodzaj === undefined) {
     const belka = sprawdzProjekt(surowe);
-    return belka.ok ? { ok: true, tresc: belka.projekt } : belka;
+
+    return belka.ok ? { ok: true, tresc: belka.projekt, zmiany: [] } : belka;
   }
+
   try {
-    return { ok: true, tresc: wczytajTresc(surowe) };
+    return { ok: true, ...wczytaj(surowe) };
   } catch (e) {
     const obcy = `To nie jest ${slowa(surowe).mianownik} ze Strzemienia.`;
     if (e instanceof ZodError) return { ok: false, powod: coWpisac(e) ?? obcy };

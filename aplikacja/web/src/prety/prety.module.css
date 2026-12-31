@@ -41,7 +41,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
-  scrollbar-width: thin;
 }
 /* Tak jak na kartce: przekrój obok wykazu. Gdy przekrojów jest więcej, schodzą pod wykaz, bo on wskazuje pręty na rysunku wyżej. */
 .dol {

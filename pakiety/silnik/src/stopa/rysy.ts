@@ -1,5 +1,5 @@
 import type { Pasmo } from '../przekroj/geometria.ts';
-import { pelzanie } from '../sgu/reologia.ts';
+import { krokPelzaniaZTekstu, pelzanie } from '../sgu/reologia.ts';
 import { KT, szerokoscRysy, type GeometriaRys } from '../sgu/rysy.ts';
 import { stosunek } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
@@ -125,7 +125,13 @@ function najwiekszeMomenty(dane: DaneStopy, ciezar: CiezarStopy, kombinacje: rea
 export const pelzanieStopy = ({ beton }: Pick<DaneStopy, 'beton'>, { pasma, h }: PrzekrojRys, slad?: Krok[]): number => {
   const b = Math.max(...pasma.map((p) => p.b));
 
-  return pelzanie({ fcm: beton.fcm, t0: PRZYJETE_PELZANIE.wiek, RH: PRZYJETE_PELZANIE.wilgotnosc, h0: (b * h) / (b + h) }, slad).phi;
+  const otoczenie = { fcm: beton.fcm, t0: PRZYJETE_PELZANIE.wiek, RH: PRZYJETE_PELZANIE.wilgotnosc, h0: (b * h) / (b + h) };
+
+  const policzone = pelzanie(otoczenie);
+
+  slad?.push(krokPelzaniaZTekstu(policzone, otoczenie));
+
+  return policzone.phi;
 };
 
 function geometriaRys({ stopa, beton, stal }: DaneStopy, kierunek: KierunekStopy, { pasma, h, d, As }: PrzekrojRys): GeometriaRys {

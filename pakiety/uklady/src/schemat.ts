@@ -8,6 +8,7 @@
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
 import {
+  LUZ_OSI_M, osiePozaPretem,
   GATUNKI_KONSTRUKCYJNE, GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, wGranicach, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zSladAgenta, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type RodzajMaterialu, type Wiez,
 } from '@strzemie/silnik';
 import { zapis } from '@strzemie/silnik/zapis';
@@ -491,7 +492,7 @@ export function jestPrzekrojemStali(p: PrzekrojUkladu | undefined): boolean {
   return Math.abs((100 * p.A) / zTablic.A - 1) < TABLICE_I_STATYKA && (zTablic.rodzaj === 'katownik' || Math.abs((1e4 * p.I) / zTablic.Iy - 1) < TABLICE_I_STATYKA);
 }
 
-const zKsztaltUkladu = z.object({
+export const zKsztaltUkladu = z.object({
   rodzaj: z.literal('uklad'),
   wersja: z.literal(2),
   nazwa: z.string().min(1).max(120),
@@ -527,9 +528,9 @@ export const NAJKROTSZY_PRET = 1e-3;
 /** Czy każdy pręt zaczyna się tam, gdzie kończy się poprzedni. */
 export const jestCiagiem = (prety: readonly Pick<Pret, 'od' | 'do'>[]): boolean => prety.every((p, i) => i === 0 || prety[i - 1]!.do === p.od);
 
-export const LUZ_NA_KONCU_M = 0.01;
+export const LUZ_NA_KONCU_M = LUZ_OSI_M;
 
-const metry = (v: number): string => `${zapis(v, 2)}\u202Fm`;
+export const metry = (v: number): string => `${zapis(v, 2)}\u202Fm`;
 
 interface ZlePole {
   readonly pole: readonly string[];
@@ -537,7 +538,7 @@ interface ZlePole {
 }
 
 function pozaPretem(o: ObciazenieUkladu, dlugosc: (idPreta: string) => number | null): ZlePole | null {
-  if (!('prety' in o) || o.rodzaj === 'temperatura' || o.rodzaj === 'pojazd') return null;
+  if (!('prety' in o) || o.rodzaj === 'temperatura') return null;
 
   const dlugosci = o.prety.flatMap((idPreta) => dlugosc(idPreta) ?? []);
 
@@ -545,13 +546,18 @@ function pozaPretem(o: ObciazenieUkladu, dlugosc: (idPreta: string) => number | 
 
   const L = dlugosci.reduce((s, l) => s + l, 0);
 
+  if (o.rodzaj === 'pojazd') {
+    return o.przejazd || osiePozaPretem(o, L).length < o.osie.length ? null
+      : { pole: ['x'], tresc: `Pojazd ${o.nazwa || o.id} stoi w całości poza prętem, który ma ${metry(L)}. Postaw na nim choć jedną oś albo włącz przejazd.` };
+  }
+
   const miejsca = 'x' in o ? [['x', o.x] as const] : [['x1', o.x1] as const, ['x2', o.x2] as const];
   const zle = miejsca.find(([, x]) => x < -LUZ_NA_KONCU_M || x > L + LUZ_NA_KONCU_M);
 
   return zle ? { pole: [zle[0]], tresc: `Obciążenie ${o.nazwa || o.id} sięga ${metry(zle[1])} od początku pręta, a pręt ma ${metry(L)}. Wpisz od 0 do ${metry(L)}.` } : null;
 }
 
-const maWymiar = (s: PrzekrojUkladu | undefined, wymiar: 'h' | 'b'): boolean => s === undefined || (s.rodzaj !== 'sztywnosc' && s.rodzaj !== 'wlasny') || s[wymiar] !== undefined;
+export const maWymiar = (s: PrzekrojUkladu | undefined, wymiar: 'h' | 'b'): boolean => s === undefined || (s.rodzaj !== 'sztywnosc' && s.rodzaj !== 'wlasny') || s[wymiar] !== undefined;
 
 function ogrzanieBezWymiaru({ prety, roznica, roznicaBok = 0 }: Extract<ObciazenieUkladu, { rodzaj: 'temperatura' }>, przekroj: (pret: string) => PrzekrojUkladu | undefined): { readonly pole: string; readonly tresc: string } | null {
   for (const idPreta of prety) {
@@ -645,6 +651,14 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
       } else ciag(['obciazenia', i, 'prety'], `Obciążenie ${o.id}`, o.prety);
     } else if (!wezly.has(o.wezel)) zle(['obciazenia', i, 'wezel'], `Obciążenie ${o.id} działa w węźle ${o.wezel}, którego nie ma.`);
   });
+
+  for (const p of u.przypadki) {
+    const jadace = u.obciazenia.flatMap((o, i) => (o.rodzaj === 'pojazd' && o.przejazd && o.przypadek === p.id ? [i] : []));
+    const [, drugi] = jadace;
+
+    if (p.grupa !== undefined && drugi !== undefined) zle(['obciazenia', drugi, 'przejazd'], `W ${p.nazwa || p.id} przejeżdżają dwa pojazdy, a ten schemat działa na zmianę z innymi. Przenieś drugi pojazd do osobnego schematu albo wyłącz jego przejazd.`);
+  }
+
   const grupy = new Map<string, PrzypadekUkladu>();
   u.przypadki.forEach((p, i) => {
     if (p.grupa === undefined) return;

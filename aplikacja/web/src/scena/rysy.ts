@@ -3,7 +3,7 @@
  * zależy tylko, które widać, jak wysoko sięgają i jak są szerokie, a to liczy shader z tablicy pól. Reguły W1 do W25: research/08, rozdział 7.
  */
 import type { Geometria, Model, PolaStanu, Proba, RysaProby, Tablica } from '@strzemie/silnik';
-import { wPunkcie } from './pola.ts';
+import { wMiejscu, type WStacjach } from './pola.ts';
 import { element, wymagane } from '@strzemie/silnik/krotki';
 
 export interface Rysa {
@@ -16,9 +16,8 @@ export interface Rysa {
 }
 
 /** Siły w chwili zniszczenia. Od nich zależy pochylenie spirali. */
-export interface SilyWBelce {
-  M: Tablica;
-  T: Tablica;
+export interface SilyWBelce extends WStacjach {
+  readonly sily: Pick<PolaStanu['sily'], 'M' | 'T'>;
 }
 
 const zginanie = (r: Pick<Rysa, 'rodzaj'>) => r.rodzaj === 'glowna' || r.rodzaj === 'krotka';
@@ -69,11 +68,11 @@ const COT_SPIRALI = { najbardziejStroma: 1 / Math.tan((70 * Math.PI) / 180), naj
  * Rysa staje w poprzek największego rozciągania. Od samego skręcania biegnie pod 45°, a zginanie prostuje ją tam, gdzie rozciąga beton,
  * i kładzie tam, gdzie go ściska. Wzór na kierunek naprężeń głównych, tuż przed zarysowaniem. Kotangens kąta do osi belki.
  */
-function pochylenieSpirali({ geometria: g, x: stacje }: Model, { M, T }: SilyWBelce): (x: number, y: number) => number {
+function pochylenieSpirali({ geometria: g }: Model, pola: SilyWBelce): (x: number, y: number) => number {
   const opor = wymagane(g.rury(0)[0], 'wartość').oporBetonu;
   return (x, y) => {
-    const sigma = (-wPunkcie(stacje, M, x) * (y * 1000 - g.yc)) / g.I;
-    const tau = Math.abs(wPunkcie(stacje, T, x)) / opor;
+    const sigma = (-wMiejscu(pola, (q) => q.sily.M, x) * (y * 1000 - g.yc)) / g.I;
+    const tau = Math.abs(wMiejscu(pola, (q) => q.sily.T, x)) / opor;
     const cot = Math.tan(Math.atan2(2 * tau, sigma) / 2);
     return Math.min(Math.max(cot, COT_SPIRALI.najbardziejStroma), COT_SPIRALI.najplytsza);
   };
@@ -83,7 +82,7 @@ function pochylenieSpirali({ geometria: g, x: stacje }: Model, { M, T }: SilyWBe
  * Spirale leżą na jednym polu kierunków, więc koniec zwoju na tylnej ścianie trafia dokładnie w początek następnego. Tam, gdzie moment
  * skręcający ma inny znak, biegną w drugą stronę. Zaczynają się też za końcami belki, bo stamtąd wchodzą na nią kolejne zwoje.
  */
-function spirale(znane: readonly Rysa[], model: Model, sily: SilyWBelce | null): Rysa[] {
+function spirale(znane: readonly Rysa[], model: Model, pola: SilyWBelce | null): Rysa[] {
   if (znane.length === 0) return [];
   const { boki, dlugosci, obwod, doPolowy } = obwodBetonu(model);
   const L = model.projekt.belka.dlugosc;
@@ -96,9 +95,9 @@ function spirale(znane: readonly Rysa[], model: Model, sily: SilyWBelce | null):
     }
     return wymagane(boki[0], 'bok obrysu').a.y;
   };
-  const cot = sily ? pochylenieSpirali(model, sily) : () => 1;
+  const cot = pola ? pochylenieSpirali(model, pola) : () => 1;
   const wBelce = (x: number) => Math.min(Math.max(x, 0), L);
-  const znakT = (x: number) => (sily && wPunkcie(model.x, sily.T, wBelce(x)) < 0 ? -1 : 1);
+  const znakT = (x: number) => (pola && wMiejscu(pola, (q) => q.sily.T, wBelce(x)) < 0 ? -1 : 1);
 
   return ([1, -1] as const).flatMap((kier) => {
     const tutaj = znane.filter((r) => znakT(r.x) === kier);
@@ -134,7 +133,7 @@ function spirale(znane: readonly Rysa[], model: Model, sily: SilyWBelce | null):
  * Miejsca rys w belce, której próba nie bada, bo zgina się też w bok. Odstęp bierzemy z obliczeń szerokości rys, a między dwie długie
  * wchodzi jedna krótka. Które z nich widać i jak wysoko sięgają na której ścianie, i tak rozstrzyga shader.
  */
-export function rysySchematyczne(model: Model, pola: Pick<PolaStanu, 'rozstawRys' | 'rozstawRysSkosnych' | 'sily'>): RysaProby[] {
+export function rysySchematyczne(model: Model, pola: Pick<PolaStanu, 'x' | 'rozstawRys' | 'rozstawRysSkosnych' | 'sily'>): RysaProby[] {
   const L = model.projekt.belka.dlugosc;
   const najmniejszy = (t: Tablica) => t.reduce((m, v) => (v > 0 && v < m ? v : m), Infinity) / 1000;
   const rzad = (s: number, zrob: (x: number, i: number) => RysaProby[]): RysaProby[] => {
@@ -148,8 +147,8 @@ export function rysySchematyczne(model: Model, pola: Pick<PolaStanu, 'rozstawRys
   return [
     ...rzad(najmniejszy(pola.rozstawRys) / 2, (x, i) => strony.map((strona): RysaProby => ({ ...wspolne, x, strona, rodzaj: i % 2 === 0 ? 'glowna' : 'krotka' }))),
     ...rzad(najmniejszy(pola.rozstawRysSkosnych), (x) => {
-      const skreca = Math.abs(wPunkcie(model.x, pola.sily.T, x)) >= 0.05;
-      return [{ ...wspolne, x, strona: wPunkcie(model.x, M, x) < 0 ? 'gora' : 'dol', rodzaj: skreca ? 'spiralna' : 'ukosna' }];
+      const skreca = Math.abs(wMiejscu(pola, (q) => q.sily.T, x)) >= 0.05;
+      return [{ ...wspolne, x, strona: wMiejscu(pola, (q) => q.sily.M, x) < 0 ? 'gora' : 'dol', rodzaj: skreca ? 'spiralna' : 'ukosna' }];
     }),
   ];
 }
@@ -173,7 +172,7 @@ const maStrzemiona = ({ sekcje }: Model, x: number) => (sekcje.find((s) => x <= 
  * Rysy tej belki. Pierwsza próba ustala ich miejsca na stałe. Późniejsza dokłada tylko rodzaj, którego jeszcze nie było, na przykład
  * rysy od góry, gdy siła stanęła na wsporniku. `null` = próba dopiero się liczy, więc zostają miejsca z poprzedniej belki.
  */
-export function rysyBelki(model: Model, proba: readonly RysaProby[] | null, sily: SilyWBelce | null = null): readonly Rysa[] {
+export function rysyBelki(model: Model, proba: readonly RysaProby[] | null, pola: SilyWBelce | null = null): readonly Rysa[] {
   const L = model.projekt.belka.dlugosc;
   const klucz = belka(model);
   const znane = ustalone.get(klucz);
@@ -193,7 +192,7 @@ export function rysyBelki(model: Model, proba: readonly RysaProby[] | null, sily
   const gora = grupa((r) => zginanie(r) && r.strona === 'gora');
   const wynik: Rysa[] = [
     ...dol, ...gora, ...grupa((r) => r.rodzaj === 'ukosna', (nowe) => uzupelnij(nowe, L).filter(swoje)),
-    ...grupa((r) => r.rodzaj === 'spiralna', (nowe) => spirale(nowe, model, sily).filter(swoje)), ...proba.filter(pojedyncza),
+    ...grupa((r) => r.rodzaj === 'spiralna', (nowe) => spirale(nowe, model, pola).filter(swoje)), ...proba.filter(pojedyncza),
   ].map(({ x, strona, rodzaj, zwoj }: Rysa) => ({ x, strona, rodzaj, ...(zwoj ? { zwoj } : {}) }));
   ustalone.delete(klucz);
   ustalone.set(klucz, wynik);
@@ -205,7 +204,7 @@ export function rysyBelki(model: Model, proba: readonly RysaProby[] | null, sily
   return wynik;
 }
 
-export const rysyZProby = (model: Model, proba: Pick<Proba, 'rysy' | 'kroki'> | null): readonly Rysa[] => rysyBelki(model, proba?.rysy ?? null, proba?.kroki.at(-1)?.pola.sily);
+export const rysyZProby = (model: Model, proba: Pick<Proba, 'rysy' | 'kroki'> | null): readonly Rysa[] => rysyBelki(model, proba?.rysy ?? null, proba?.kroki.at(-1)?.pola);
 
 // ---------------------------------------------------------------- kształt
 

@@ -1,5 +1,6 @@
 {
   "obietnice": {
+    "LiczenieMaKoniec": "Każde liczenie kiedyś się kończy: liczbą albo zdaniem. Wątek, który zamilkł, nie zostawia ekranu przy „liczę”.",
     "LiczbaMaSwojPodpis": "Liczba nigdy nie jest podpisana pytaniem, z którego nie powstała.",
     "SuwakMaOdpowiedz": "Kto przestał ruszać suwakiem, widzi liczbę dla tego położenia albo zdanie, że się nie udało. Dotyczy każdej części ekranu, która liczy w osobnym wątku.",
     "ZdanieOPorazceDotyczyObecnego": "Zdanie „nie udało się” stoi tylko przy pytaniu, którego dotyczy, i znika, gdy ktoś zapyta o coś innego.",
@@ -59,6 +60,12 @@
     ],
     "aplikacja/web/src/uklad/wynik.ts": [
       "widziany"
+    ],
+    "aplikacja/web/src/uklad/poprawki.ts": [
+      "liczenie",
+      "naEkranie",
+      "doliczPoprawki",
+      "useCzekaNaPoprawki"
     ],
     "aplikacja/web/src/teczka/sprawdzanie.ts": [
       "liczenie",
@@ -172,8 +179,18 @@
       ],
       "lamie": "AgentMaOdpowiedz",
       "konfiguracja": "Obliczenia-dwoje.cfg"
+    },
+    {
+      "nazwa": "nikt nie mierzy, jak długo wątek milczy",
+      "gdzie": "wykonawcy.ts, jedenWatek: mierzCisze",
+      "zamien": [
+        "  /\\ milczy # ZADEN\n  /\\ ~(Ma(\"limitPoKawalku\")",
+        "  /\\ FALSE\n  /\\ ~(Ma(\"limitPoKawalku\")"
+      ],
+      "lamie": "LiczenieMaKoniec",
+      "konfiguracja": "Obliczenia-dwoje.cfg"
     }
   ],
   "znane": {},
-  "potwierdzono": "3aa8a6e44c31"
+  "potwierdzono": "f876a8ba632b"
 }

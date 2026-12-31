@@ -14,7 +14,7 @@ import { useKlocki } from '../klocki/stan.ts';
 import { KrokiNosnosci } from './KrokiNosnosci.tsx';
 import { policzPrzekroj } from './KrokStref.tsx';
 import { W4 } from './liczby.ts';
-import { useMoje } from './obliczenia.ts';
+import { useMoje } from './moje.ts';
 import { RysunekNosnosci, ustawMechanizm, useStojace } from './RysunekNosnosci.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';

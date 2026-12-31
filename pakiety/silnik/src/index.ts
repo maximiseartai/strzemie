@@ -179,6 +179,8 @@ export { rozrysujPrety, type KoniecGrupy, type PoziomNosnosci, type Rozrysowanie
 
 export { zapasBelki } from './zapas.ts';
 
+export { LUZ_OSI_M, osiePozaPretem, type OsPozaPretem } from './osie-pojazdu.ts';
+
 export { wspolczynnikiMaterialow } from './sgn/sytuacje.ts';
 
 export { decydujacy, najbardziejWytezone, naGranicyBezZapasu } from './decydujacy.ts';

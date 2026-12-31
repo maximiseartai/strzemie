@@ -313,7 +313,7 @@ describe('zapis', () => {
   });
 
   it('plik i link przechodzą przez schemat, a zepsuta ściana mówi zdaniem, co jest nie tak', () => {
-    for (const p of [scianaZOknem(), plytaKwadratowa()]) expect(sprawdzTresc(JSON.parse(JSON.stringify(p)))).toEqual({ ok: true, tresc: p });
+    for (const p of [scianaZOknem(), plytaKwadratowa()]) expect(sprawdzTresc(JSON.parse(JSON.stringify(p)))).toEqual({ ok: true, tresc: p, zmiany: [] });
     expect(sprawdzTresc({ ...scianaZOknem(), obrys: scianaZOknem().obrys.slice(0, 3) })).toMatchObject({ ok: false, powod: expect.stringMatching(/\.$/) });
     expect(sprawdzTresc({ rodzaj: 'powierzchnia', praca: 'plyta' })).toEqual({ ok: false, powod: 'To nie jest płyta ze Strzemienia.' });
   });

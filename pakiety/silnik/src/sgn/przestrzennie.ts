@@ -8,13 +8,13 @@ import type { Projekt } from '../schemat.ts';
 import { trzyma } from '../podpory.ts';
 import { siegaPoza } from '../przekroj/kawalki.ts';
 import { podporaWBok } from '../przekroj/kierunek.ts';
-import { przypadkiBelki, przypadkiPodstawowe, type Przypadek } from '../statyka/belka.ts';
+import { przypadkiBelki, type Przypadek } from '../statyka/belka.ts';
 import { obwiedniaSgn } from '../statyka/kombinacje.ts';
 import { zmniejszNadPodporami } from '../statyka/moment-podporowy.ts';
 import type { Analiza, Krok, Nosnosci, NosnosciBok, Obwiednia, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
 import type { IdSprawdzeniaSgn, NosnosciWzdluz, RodzajNosnosci, ScinanieStacji } from './index.ts';
 import { czySkreca, ilePretow, sprawdzeniaKonstrukcyjne, srednicaStrony } from './konstrukcja.ts';
-import { jestZPrawej, kotwica, przebuduj, stacjaW } from './miejsce.ts';
+import { jestZPrawej, kotwica, przebuduj, przypadkiPoZmianie, stacjaW } from './miejsce.ts';
 import { silaBoczna, silaPrzyPodporach, strzemionaPrzySile } from './przypodporze.ts';
 import {
   alfaCw, cotKratownicy, granicaZPretow, katSamegoSkrecania, nosnoscScinania, polaczeniePolki, wplywNaRyseSkretna, type SilyPrzekroju, type ZakresSily,
@@ -453,10 +453,10 @@ function policzZginanie(belka: Belka) {
 
 function nosnoscNaZginanie({ model, przypadki }: Belka, i: number, projekt: Projekt): number {
   const inny = przebuduj(model, projekt);
-  const nowe = przypadki.some((p) => p.zUkladu) ? { ok: true as const, wartosc: przypadki } : przypadkiPodstawowe(inny);
+  const nowe = przypadkiPoZmianie(model, inny, przypadki);
 
-  if (!nowe.ok) return Number.NaN;
-  const belka = przygotuj(inny, zmniejszNadPodporami(inny, nowe.wartosc, obwiedniaSgn(inny, nowe.wartosc)), nowe.wartosc);
+  if (!nowe) return Number.NaN;
+  const belka = przygotuj(inny, zmniejszNadPodporami(inny, nowe, obwiedniaSgn(inny, nowe)), [...nowe]);
   const { zginanie, scinania } = policzZginanie(belka);
   const stacja = stacjaW(inny, kotwica(model, model.x[i] ?? Number.NaN).wModelu(inny), jestZPrawej(model, i));
   const [scinanie, wytezenie] = [scinania[stacja], zginanie[stacja]];

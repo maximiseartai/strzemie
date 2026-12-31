@@ -14,6 +14,7 @@ function zmierz(): CoWidac {
   const LUZ_PX = 2;
   const PISANE = 'h1, h2, h3, p, span, b, td, th, dt, dd, label, figcaption, text';
   const NACISKANE = 'button, a[href], input, [role=combobox], [role=tab], [role=menuitem], [role=slider]';
+  const TRAFIANE = 'button, a[href], [role=combobox], [role=tab], [role=menuitem]';
   const okno: Pole = { x0: 0, y0: 0, x1: innerWidth, y1: innerHeight };
 
   const miara = {
@@ -64,6 +65,14 @@ function zmierz(): CoWidac {
   const naStronie = (wzor: string): Element[] => [...document.querySelectorAll(wzor)].filter((e) => miara.widac(e) && wielkosc(e));
   const pozaZasiegiem = [...naStronie(NACISKANE), ...naStronie(PISANE).filter(miara.maTekst)].filter((e) => urwany(e) || nieDaSieDojechac(e, 'X') || nieDaSieDojechac(e, 'Y'));
 
+  const zasloniete = naStronie(TRAFIANE).filter((e) => {
+    const p = miara.pole(e);
+    const naWierzchu = document.elementFromPoint((p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2);
+    const wPrzewinieciu = [...document.querySelectorAll('main *')].filter((a) => a !== e && a.contains(e) && getComputedStyle(a).overflowY !== 'visible').some((a) => miara.wystaje(p, miara.pole(a), 'Y'));
+
+    return naWierzchu !== null && !wPrzewinieciu && !e.contains(naWierzchu) && !naWierzchu.contains(e);
+  });
+
   const zlamanaObokNazwy = naStronie('[data-streszczenie]').filter((e) => {
     const nazwa = e.previousElementSibling;
 
@@ -82,6 +91,7 @@ function zmierz(): CoWidac {
     tabeleWBok,
     bledy: [...new Set([
       ...pozaZasiegiem.map((e) => `nie widać całego i nie da się do niego dojechać: ${miara.nazwa(e)}`),
+      ...zasloniete.map((e) => `coś zasłania środek przycisku: ${miara.nazwa(e)}`),
       ...zlamanaObokNazwy.map((e) => `długa wartość łamie się obok nazwy zamiast zejść pod nią: ${miara.nazwa(e)}`),
     ])],
     odpowiedz: calyWOknie(document.querySelector('main h1')),
