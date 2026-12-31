@@ -58,6 +58,8 @@ function macierzPreta({ odM, doM, promienM, y, z, dokad }: PretWZmianie, postep:
 
   const { wDol, rozmiar } = wypadanie(postep);
 
+  if (rozmiar === 0) return NIEWIDOCZNY;
+
   return new Matrix4().makeScale(doM - odM, promienM * rozmiar, promienM * rozmiar).setPosition(odM, y - wDol * (spadek + y), z);
 }
 
@@ -67,6 +69,8 @@ function macierzStrzemienia({ x, dokad }: StrzemieWZmianie, postep: number, { dl
   if (dokad !== null) return new Matrix4().makeTranslation(przesuniete(x, dokad, postep), 0, 0);
 
   const { wDol, rozmiar } = wypadanie(falaOdLewej(postep, x / dlugosc));
+
+  if (rozmiar === 0) return NIEWIDOCZNY;
 
   return new Matrix4().makeScale(1, rozmiar, rozmiar).setPosition(x, -wDol * spadek, 0);
 }

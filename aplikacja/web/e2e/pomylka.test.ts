@@ -30,6 +30,10 @@ const BELKA_NA_OBRAZIE = { od: 0.35, do: 0.75 };
 
 const POD_BELKA_NA_OBRAZIE = { od: 0.78, do: 1 };
 
+const ROZOWY_OD = 15;
+
+const NAJMNIEJSZE_OKNO = { width: 1280, height: 640 };
+
 async function przejdzDoPomylki(page: Page): Promise<void> {
   const wejscie = page.getByRole('button', { name: 'Błąd na budowie' });
 
@@ -59,24 +63,28 @@ async function rozowePiksele(page: Page, pas: { od: number; do: number }): Promi
   const { x, y, width, height } = (await pomylona(page).boundingBox())!;
   const png = await page.screenshot({ clip: { x: x + width * 0.2, y: y + height * pas.od, width: width * 0.6, height: height * (pas.do - pas.od) } });
 
-  return page.evaluate(async (obraz) => {
+  return page.evaluate(async ({ obraz, rozowyOd }) => {
     const mapa = await createImageBitmap(await (await fetch(`data:image/png;base64,${obraz}`)).blob());
     const plotno = new OffscreenCanvas(mapa.width, mapa.height).getContext('2d')!;
     plotno.drawImage(mapa, 0, 0);
     const { data } = plotno.getImageData(0, 0, mapa.width, mapa.height);
 
-    return data.reduce((ile, czerwony, i) => (i % 4 === 0 && czerwony - data[i + 1]! > 60 ? ile + 1 : ile), 0);
-  }, png.toString('base64'));
+    return data.reduce((ile, czerwony, i) => (i % 4 === 0 && czerwony - data[i + 1]! > rozowyOd ? ile + 1 : ile), 0);
+  }, { obraz: png.toString('base64'), rozowyOd: ROZOWY_OD });
 }
 
-test('druga belka zjeżdża spod pierwszej, traci co drugie strzemię i staje obok', async ({ page }) => {
-  await otworzPomylke(page);
-  await expect(zProjektu(page)).toBeVisible();
-  await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
+test.describe('ruch przy wejściu', () => {
+  test.use({ viewport: NAJMNIEJSZE_OKNO });
 
-  const [gora, dol] = [(await zProjektu(page).boundingBox())!, (await pomylona(page).boundingBox())!];
-  expect(dol.y).toBeGreaterThanOrEqual(gora.y + gora.height - 1);
-  expect(dol.width).toBeCloseTo(gora.width, 0);
+  test('druga belka zjeżdża spod pierwszej, traci co drugie strzemię i staje obok', async ({ page }) => {
+    await otworzPomylke(page);
+    await expect(zProjektu(page)).toBeVisible();
+    await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
+
+    const [gora, dol] = [(await zProjektu(page).boundingBox())!, (await pomylona(page).boundingBox())!];
+    expect(dol.y).toBeGreaterThanOrEqual(gora.y + gora.height - 1);
+    expect(dol.width).toBeCloseTo(gora.width, 0);
+  });
 });
 
 test('ten sam ciężar rośnie na obu belkach, a o wyniku program mówi dopiero, gdy belka z pomyłką pęknie', async ({ page }) => {
@@ -179,7 +187,7 @@ test.describe('mniej ruchu', () => {
   });
 });
 
-for (const okno of [{ width: 1366, height: 690 }, { width: 1280, height: 640 }]) {
+for (const okno of [{ width: 1366, height: 690 }, NAJMNIEJSZE_OKNO]) {
   test.describe(`okno laptopa ${okno.width} na ${okno.height}`, () => {
     test.use({ ...BEZ_RUCHU, viewport: okno });
 
