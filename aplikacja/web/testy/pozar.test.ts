@@ -30,6 +30,8 @@ const BELKI = [
   zPozarem(skrzynka), zPozarem(trapez), zPozarem(katowa),
 ].map((p) => [`${p.nazwa}, R ${p.pozar!.wymagana}, ${p.pozar!.strony}, osłona ${p.pozar!.oslona}`, policz(p)] as const);
 
+const rosnaco = (liczby: readonly number[]): number[] => liczby.toSorted((a, b) => a - b);
+
 describe('liczby na ekranie są te same co w silniku', () => {
   it.each(BELKI)('%s', (_, { projekt, model, pozar }) => {
     // Czas: te same słowa co w zdaniu silnika.
@@ -47,8 +49,8 @@ describe('liczby na ekranie są te same co w silniku', () => {
     const x = miejsceCiecia(model, pozar.x);
     const rzedy = rzedyPretow(model, pozar, x);
     const widoczne = projekt.zbrojenie.prety.flatMap((g, i) => (g.odX <= x && x <= g.doX ? pozar.prety[i]! : []));
-    expect(rzedy.flat().map((p) => p.temperatura(minuta)).sort()).toEqual(widoczne.map((p) => p.T[klatka]!).sort());
-    expect(rzedy.flat().map((p) => p.reszta(minuta)).sort()).toEqual(widoczne.map((p) => p.reszta[klatka]!).sort());
+    expect(rosnaco(rzedy.flat().map((p) => p.temperatura(minuta)))).toEqual(rosnaco(widoczne.map((p) => p.T[klatka]!)));
+    expect(rosnaco(rzedy.flat().map((p) => p.reszta(minuta)))).toEqual(rosnaco(widoczne.map((p) => p.reszta[klatka]!)));
     for (const r of rzedy) expect(najgoretszy(r, minuta).temperatura(minuta)).toBeCloseTo(Math.max(...r.map((p) => p.temperatura(minuta))), 5);
 
     // Obraz: kolor w osi każdego pręta odpowiada temperaturze, którą podaje podpis.

@@ -100,7 +100,7 @@ export function sladPrzekroju(g: Geometria): Krok[] {
   String.raw`I_y = \sum \left(I_{y,i} + A_i \cdot (z_i - z_c)^2\right)`, steiner((q) => q.Iy, (q) => `${wNawiasie(q.z - zc)}^2`));
   dodaj('I_z', Iz, 'cm⁴', 'Moment bezwładności przy zginaniu w bok.',
     String.raw`I_z = \sum \left(I_{z,i} + A_i \cdot (y_i - y_c)^2\right)`, steiner((q) => q.Iz, (q) => `${wNawiasie(q.y - yc)}^2`));
-  const [iy2, iz2] = [`${tex(Iy, 0)}`, `${tex(Iz, 0)}`];
+  const [iy2, iz2] = [tex(Iy, 0), tex(Iz, 0)];
   if (p.D !== 0) {
     dodaj('I_{yz}', Iyz, 'cm⁴', 'Moment dewiacji. Różny od zera, bo przekrój nie ma osi symetrii.',
       String.raw`I_{yz} = \sum \left(I_{yz,i} + A_i \cdot (y_i - y_c)(z_i - z_c)\right)`,

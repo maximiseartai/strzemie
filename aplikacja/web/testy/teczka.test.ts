@@ -1,7 +1,7 @@
 /** Strop na ekranie: dokument, zapis, elementy otwarte jak belka, linie rzutu, połączenia i strumień siły. */
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { nowyProjekt, type Projekt } from '@strzemie/silnik';
+import { nowyProjekt } from '@strzemie/silnik';
 import { dobierzStrop, nazwaElementu, policzSily, przelicz, rzutTeczki, silySztuki, skrajneStyku, stropHali, zeStropu, zTeczka, type Element, type Teczka } from '@strzemie/strop';
 import { ID_SLUPA, policzSlupUkladu } from '@strzemie/uklady';
 import { sprawdzTresc } from '../src/api/klient.ts';
@@ -231,7 +231,7 @@ describe('żebro i płyta otwarte jak belka', () => {
     expect(teczka()).toEqual(stropHali());
     expect(useTeczka.getState().przeszlosc).toHaveLength(0);
     otworz('zebro');
-    zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h: 600 } as Projekt['przekroj'] }));
+    zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h: 600 } }));
     const { projekt } = element(teczka(), 'zebro', 'belka');
     expect(projekt.przekroj.h).toBe(600);
     expect([projekt.obciazenia, projekt.ciezarWlasny]).toEqual([[], true]);
@@ -244,7 +244,7 @@ describe('żebro i płyta otwarte jak belka', () => {
     const [przed, silaPrzed] = [teczka(), naStyku(teczka(), 'zebro', 'B').stale];
     expect(ciezar().q1).toBeCloseTo(2.5, 9);
     for (const h of [550, 600]) {
-      zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h } as Projekt['przekroj'] }));
+      zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h } }));
       zakonczGest();
     }
     expect(ciezar().q1).toBeCloseTo(0.25 * 0.5 * 25, 9);
@@ -277,7 +277,7 @@ describe('żebro i płyta otwarte jak belka', () => {
   it('zmiana cofnięta jeszcze w belce nie zmienia stropu', () => {
     otworz('podciag');
     const przed = teczka();
-    zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h: 700 } as Projekt['przekroj'] }));
+    zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h: 700 } }));
     zakonczGest();
     cofnijNaEkranie();
     zamknijPret();

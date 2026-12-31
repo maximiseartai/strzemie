@@ -113,7 +113,7 @@ describe('podpory i obciążenia', () => {
     poprawny(p);
     for (const id of ['q1', 'q2']) p = usun(p, id);
     poprawny(zCiezarem(p, false));
-    expect(podeprzyjZwykle({ ...p, podpory: [] } as Tarcza).podpory).toHaveLength(2);
+    expect(podeprzyjZwykle({ ...p, podpory: [] }).podpory).toHaveLength(2);
   });
 });
 

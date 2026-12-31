@@ -111,7 +111,7 @@ export class Pochodzenie implements Podgladacz {
     const znana = zrodlo && this.rewizje.get(`${zrodlo.id} ${zrodlo.rewizja}`);
 
     if (znana) this.widziane.set(okno.nr, znana);
-    this.prace.set(okno.nr, [{ sesja: numer, stany: [this.zKopii(kopia, jakoTekst(tresc as Projekt))] }]);
+    this.prace.set(okno.nr, [{ sesja: numer, stany: [this.zKopii(kopia, jakoTekst(tresc))] }]);
     this.powiedz(`okno ${okno.nr} otwarte: ${this.teraz(okno.nr).opis}`);
     okno.strona.useProjekt.subscribe((po, przed) => this.zmiana(okno, po, przed));
     okno.strona.useZapis.subscribe((po, przed) => { if (po.konflikt && po.konflikt !== przed.konflikt) this.pytanie(okno, po.konflikt.id, po.konflikt.rewizja); });
@@ -236,7 +236,7 @@ export class Pochodzenie implements Podgladacz {
     if (gotowa) return this.taSamaTrescJuzTamJest(zNumeru ?? this.kto(okno, tresc), gotowa);
     const bylo = this.naSerwerze.get(id);
     const { nazwa } = JSON.parse(tresc) as Projekt;
-    const pierwowzory = nazwa.endsWith(KOPIA) ? this.wszyscy(okno, jakoTekst({ ...(projekt as object), nazwa: nazwa.slice(0, -KOPIA.length) } as Json)) : [];
+    const pierwowzory = nazwa.endsWith(KOPIA) ? this.wszyscy(okno, jakoTekst({ ...(projekt as object), nazwa: nazwa.slice(0, -KOPIA.length) })) : [];
     const kopiaZUkrycia = !bylo && odmiana === undefined && pierwowzory.length > 0;
     const jest = zNumeru ?? (kopiaZUkrycia ? undefined : this.kto(okno, tresc)) ?? this.nowy(tresc, pierwowzory);
     this.powiedz(`okno ${okno} zapisało ${id.slice(0, 4)} w wersji ${rewizja}: ${jest.opis}`);

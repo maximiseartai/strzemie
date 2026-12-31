@@ -93,7 +93,7 @@ describe('podpisy na wykresach ramy', () => {
   it('kropka wskazania leży pod liczbami, więc nie zasłania cyfr', () => {
     const u = ramy[0]!;
     const o = policzObwiednie(u, 'sgn')!;
-    const w = widziany(u, wynikRamy(u) as Obliczona, 'obwiednia', o) as Obliczona;
+    const w = widziany(u, wynikRamy(u), 'obwiednia', o) as Obliczona;
     const k = kadruj({ ...u, obciazenia: [] }, { szer: 380, wys: 300 }, Z_PRZODU, { waski: true, nalozone: 64, zWymiarami: false });
     const html = renderToStaticMarkup(createElement(Liczby, { u, k, w, wykresy: obwiedniaPretow(u, w, o, k, 'M', 40), m: wMiejscu(u, 'sgn', najwieksze(u, o, 'M')), wysokosc: 40 }));
     expect(html.match(/<text/g)!.length).toBeGreaterThan(8);

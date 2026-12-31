@@ -1,3 +1,5 @@
+import { runInNewContext } from 'node:vm';
+
 interface Grupa {
   tresc: string;
   koniec: number;
@@ -44,5 +46,5 @@ export function policzTex(tex: string): number {
 
   if (!/^[\d\s.,+\-*/()]*$/.test(js.replaceAll(/Math\.(?:sqrt|max|min|PI)/g, ''))) throw new Error(`Nieznany zapis: ${js}`);
 
-  return new Function(`return ${js}`)() as number;
+  return Number(runInNewContext(js, { Math }));
 }

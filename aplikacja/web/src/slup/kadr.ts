@@ -47,7 +47,7 @@ export function opis(w: PoliczonySlup, z: WynikZestawu, nr: number, k: number, k
   const { N, pion, bok } = z.zestaw;
 
   const miejsceSily = (M: number, Mbok: number, p: typeof A): Punkt => {
-    const [y, v] = [M / N, -Mbok / N].map((q) => Math.min(Math.max(q!, -NAJDALEJ_OD_OSI_M), NAJDALEJ_OD_OSI_M)) as [number, number];
+    const [y, v] = [M / N, -Mbok / N].map((q) => Math.min(Math.max(q, -NAJDALEJ_OD_OSI_M), NAJDALEJ_OD_OSI_M)) as [number, number];
 
     return { x: p.x + ey[0] * y + ez[0] * v, y: p.y + ey[1] * y + ez[1] * v, z: p.z + ey[2] * y + ez[2] * v };
   };

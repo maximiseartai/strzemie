@@ -154,7 +154,7 @@ function nieZalezneOdKrokow({ projekt }: Model, analiza: Analiza): Partial<Wynik
     V_Ed: Math.max(...sgn.Vmax, ...sgn.Vmin.map((v) => -v)),
     ...(projekt.zbrojenie.strzemiona.length > 0 && { V_Rd: warunek('scinanie')?.granica }),
     w_k: warunek('sgu-rysa')?.wartosc ?? 0, ...(ugiecia.length > 0 && { u: Math.max(...ugiecia) }),
-  } as Partial<Wyniki>;
+  };
 }
 
 /**

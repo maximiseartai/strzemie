@@ -1,5 +1,5 @@
 /** Ugięcie jednej części belki od chwili obciążenia do 50 lat. Prawdziwej belki nikt nie zna dokładnie, więc rysujemy zakres, a nie samą linię. */
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import type { CzescWCzasie } from '@strzemie/silnik';
 import { Info } from 'lucide-react';
 import { zapis } from '../format.ts';
@@ -64,7 +64,7 @@ function Przebieg({ czasy, czesc, szerokosc }: { czasy: readonly number[]; czesc
   return (
     <>
       <p data-zle={czesc.w[wybrana]! > granica || undefined}>{zdanie}</p>
-      <div className={suwakCss.suwak} style={{ marginLeft: LEWY - GALKA, marginRight: PRAWY - GALKA } as CSSProperties}>
+      <div className={suwakCss.suwak} style={{ marginLeft: LEWY - GALKA, marginRight: PRAWY - GALKA }}>
         <input
           type="range" min={0} max={1000} step={1} value={Math.round(1000 * miejsceNaOsi(czasy[wybrana]!))} aria-label="Czas od obciążenia" aria-valuetext={zdanie}
           onChange={(e) => wybierz(najblizszaChwila(czasy, Number(e.target.value) / 1000))}

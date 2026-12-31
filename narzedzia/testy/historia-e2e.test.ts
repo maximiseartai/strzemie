@@ -93,7 +93,7 @@ describe('historia porażki', () => {
 
     expect(pierwsza).toEqual([expect.stringContaining('znana porażka, 1 z 2 ostatnich przebiegów')]);
     expect(await historiaZGitHuba(github, przebieg(1, 'kolejka/kandydat'), pamiec)).toEqual(pierwsza);
-    expect(pobrane.toSorted()).toEqual([1, 1, 2, 3, 5]);
+    expect(pobrane.toSorted((a, b) => a - b)).toEqual([1, 1, 2, 3, 5]);
   });
 
   it('brak sieci nie wywraca bramki, tylko mówi, że historii nie ma', async () => {

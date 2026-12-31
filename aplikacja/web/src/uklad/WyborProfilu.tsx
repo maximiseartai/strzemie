@@ -12,7 +12,7 @@ const Z_CZEGO = {
 const OPCJE_SERII = SERIE_PRETOW.map((id) => {
   const { przedrostek, nazwa } = SERIE[id];
 
-  return { wartosc: id as string, etykieta: przedrostek, opis: nazwa.startsWith('Rura') ? nazwa : nazwa.split(' ')[0]! };
+  return { wartosc: id, etykieta: przedrostek, opis: nazwa.startsWith('Rura') ? nazwa : nazwa.split(' ')[0]! };
 });
 
 const WLASNY = { wartosc: 'wlasny', etykieta: 'Własny' } as const;
@@ -38,7 +38,7 @@ export function WyborProfilu({ profil, kratownica, wlasnyMaterial, onZwykly, onP
       <Segmenty nazwa="Z czego jest pręt" wartosc={wlasny ? 'wlasny' : profil === null ? 'bezProfilu' : 'profil'} opcje={opcje} onZmiana={wybierz} />
       {profil === null ? null : (
         <>
-          <PoleWyboruUkladu nazwa="Rodzaj" wartosc={seriaProfilu(profil) as string} opcje={OPCJE_SERII} onZmiana={(seria) => onProfil(najblizszyWSerii(profil, SERIE_PRETOW.find((id) => id === seria)!))} />
+          <PoleWyboruUkladu nazwa="Rodzaj" wartosc={seriaProfilu(profil)} opcje={OPCJE_SERII} onZmiana={(seria) => onProfil(najblizszyWSerii(profil, SERIE_PRETOW.find((id) => id === seria)!))} />
           <PoleWyboruUkladu nazwa="Profil" wartosc={profil} opcje={profileSerii(seriaProfilu(profil)).map(({ nazwa }) => ({ wartosc: nazwa, etykieta: nazwaProfilu(nazwa) }))} onZmiana={onProfil} />
         </>
       )}

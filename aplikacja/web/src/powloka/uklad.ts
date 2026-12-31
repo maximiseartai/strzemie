@@ -83,7 +83,7 @@ export function odczytaj(zapis: string | null): Wymiary & { lewySchowany: boolea
   let dane: Partial<Record<string, unknown>> = {};
   try {
     const wczytane: unknown = JSON.parse(zapis ?? '{}');
-    if (typeof wczytane === 'object' && wczytane !== null) dane = wczytane as typeof dane;
+    if (typeof wczytane === 'object' && wczytane !== null) dane = wczytane;
   } catch { /* zostają wartości domyślne */ }
   const wymiar = (id: IdPaska): number => {
     const v = dane[id];

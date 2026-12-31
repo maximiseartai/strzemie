@@ -61,7 +61,7 @@ test('zmiana agenta od razu jest na ekranie, a cofa ją jeden krok', async ({ pa
   expect(m.tresc).toEqual(STARTOWA);
   const po = await zapisz(m, wyzsza(m.tresc));
   expect(po).toMatchObject({ stan: 'zrobiono' });
-  await expect(odpowiedz(page)).toHaveText(wytrzyma({ ...STARTOWA, przekroj: { ...STARTOWA.przekroj, h: 700 } } as Projekt));
+  await expect(odpowiedz(page)).toHaveText(wytrzyma({ ...STARTOWA, przekroj: { ...STARTOWA.przekroj, h: 700 } }));
   await expect(page.getByText('Agent: wysokość 700 mm')).toBeVisible();
   expect((await migawka()).tresc.agent).toMatchObject([{ kto: 'Próba', co: 'wysokość 700 mm' }]);
   await page.getByRole('banner').getByRole('button', { name: /^Cofnij/ }).click();
@@ -119,8 +119,8 @@ test('dwa okna: polecenie idzie do okna ze swojej wersji, a bez wersji do ostatn
 
     return (await migawka()).wersja.split('.')[0];
   }).not.toBe(pierwsza.wersja.split('.')[0]);
-  expect((await zapisz(await migawka(pierwsza.wersja.split('.')[0]!), wyzsza(pierwsza.tresc))).stan).toBe('zrobiono');
-  await expect(odpowiedz(page)).toHaveText(wytrzyma({ ...STARTOWA, przekroj: { ...STARTOWA.przekroj, h: 700 } } as Projekt));
+  expect((await zapisz(await migawka(pierwsza.wersja.split('.')[0]), wyzsza(pierwsza.tresc))).stan).toBe('zrobiono');
+  await expect(odpowiedz(page)).toHaveText(wytrzyma({ ...STARTOWA, przekroj: { ...STARTOWA.przekroj, h: 700 } }));
   await expect(odpowiedz(drugie)).toHaveText(wytrzyma(STARTOWA));
   await page.close();
   await expect.poll(async () => (await zlec({ co: 'cofnij', wersja: pierwsza.wersja })).stan).toBe('odmowa');

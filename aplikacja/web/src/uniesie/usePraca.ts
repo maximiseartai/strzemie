@@ -31,5 +31,5 @@ export function usePraca<R extends Rodzaj>(rodzaj: R, zadanie: Prace[R]['zadanie
   const zlecenie = useMemo(() => (zadanie === null ? null : { rodzaj, zadanie } as Zlecenie), [rodzaj, zadanie]);
   const gotowe = useWynikZWatku(obliczenia, zlecenie);
 
-  return useMemo(() => gotowe && { zadanie: gotowe.pytanie.zadanie as Prace[R]['zadanie'], wynik: (gotowe.wynik?.wynik ?? null) as Prace[R]['wynik'] | null }, [gotowe]);
+  return useMemo(() => gotowe && { zadanie: gotowe.pytanie.zadanie, wynik: (gotowe.wynik?.wynik ?? null) }, [gotowe]);
 }

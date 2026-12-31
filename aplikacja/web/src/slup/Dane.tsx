@@ -47,7 +47,7 @@ export function Dane({ w, ...reszta }: Omit<Props, 'w'> & { w: WynikEkranu }) {
         {wiersz('ksztalt', ZNAK_GRUPY.przekroj, 'Kształt', 'K', s.ksztalt === 'kolo' ? `średnica ${zJednostka(s.srednica, 'wymiar')}` : `${liczba(s.b, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}`, () => <Ksztalt {...p} />)}
         {wiersz('materialy', ZNAK_GRUPY.materialy, 'Materiały', 'M', `${betonSlupa(u, p.idPreta).beton}, ${e.stalPodluzna}`, () => <Materialy {...p} />)}
         {wiersz('zbrojenie', ZNAK_GRUPY.zbrojenie, 'Zbrojenie', 'Z', opisPretow(e.zbrojenie.prety), () => <Zbrojenie w={p.w} idPreta={p.idPreta} />)}
-        {wiersz('sily', ZNAK_GRUPY.obciazenia, 'Siły', 'O', `${zJednostka(w.s.dane.zestawy[p.nr]!.N, 'sila')}`, () => <Sily {...p} />)}
+        {wiersz('sily', ZNAK_GRUPY.obciazenia, 'Siły', 'O', zJednostka(w.s.dane.zestawy[p.nr]!.N, 'sila'), () => <Sily {...p} />)}
       </div>
       <NaStope {...p} />
     </section>

@@ -178,11 +178,11 @@ function schemat(konce: readonly PodatnoscWezla[], stezony: boolean, l: number):
 function tylkoWPlaszczyznie(uklad: Uklad, p: PretModelu, plaszczyzna: Plaszczyzna): { model: Model; uklad: Uklad; przesuw: Ruch } | null {
   const [wzdluz, wPoprzek, wokol] = [wiersz(p.osie, 0), wiersz(p.osie, plaszczyzna === 'pion' ? 1 : 2), wiersz(p.osie, plaszczyzna === 'pion' ? 2 : 1)].map(osGlobalna);
   if (wzdluz === null || wPoprzek === null || wokol === null) return null;
-  const potrzebne = [RUCHY[wzdluz!]!, RUCHY[wPoprzek!]!, RUCHY[3 + wokol!]!];
+  const potrzebne = [RUCHY[wzdluz!], RUCHY[wPoprzek!], RUCHY[3 + wokol!]!];
   const ruchy = (uklad.ruchy ?? RUCHY).filter((r) => potrzebne.includes(r));
   const ograniczony = { ...uklad, ruchy };
   const model = zbudujModel(ograniczony);
-  return pozaPlaszczyzna(model) ? null : { model, uklad: ograniczony, przesuw: RUCHY[wPoprzek!]! };
+  return pozaPlaszczyzna(model) ? null : { model, uklad: ograniczony, przesuw: RUCHY[wPoprzek!] };
 }
 
 const BEZ_WIEZI = { x: 'wolny', y: 'wolny', z: 'wolny', wokolX: 'wolny', wokolY: 'wolny', wokolZ: 'wolny' } as const;

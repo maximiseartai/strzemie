@@ -103,7 +103,7 @@ describe('belka żelbetowa 2 × 5 m, 300 × 500, C30/37, dołem 4⌀16: mechaniz
         b.zbrojenie.strzemiona = [{ id: 's', odX: 0, doX: 10, srednica: 10, ramiona: 2, rozstaw: 100 }];
       });
       const u = ukladZBelki(projekt);
-      const z = zadanie({ ...u, elementy: undefined } as Uklad, nosnosciZelbetu(projekt, u));
+      const z = zadanie({ ...u, elementy: undefined }, nosnosciZelbetu(projekt, u));
       expect(nosnoscStatyczna(z)!.mnoznik).toBeCloseTo(zMechanizmu, 0);
       expect(mechanizmy(z)[0]!.mnoznik! / nosnoscStatyczna(z)!.mnoznik).toBeCloseTo(1, 5);
       const proba = probaBezCiezaru(projekt);

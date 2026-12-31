@@ -19,4 +19,8 @@ export async function puscNaraz(...programy: readonly (readonly string[])[]): Pr
   return wyniki.every(Boolean);
 }
 
-export const TYPY_I_LINT = [['narzedzia/typy.ts', '--pomin-bez-zaleznosci'], ['narzedzia/lint/sprawdz.ts']];
+const TYPY = ['narzedzia/typy.ts', '--pomin-bez-zaleznosci'];
+
+export const TYPY_I_LINT = [TYPY, ['narzedzia/lint/sprawdz.ts']];
+
+export const PRZED_COMMITEM = [TYPY, ['narzedzia/lint/sprawdz.ts', '--zmienione']];

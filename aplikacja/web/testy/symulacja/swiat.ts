@@ -8,6 +8,7 @@ import { nowyMost, type MostOkien, type ZdarzenieOkna } from '../../../serwer/sr
 import { oknoProgramu, type OknoProgramu } from '../../../serwer/src/agent/okno-programu.ts';
 import { utworzApi } from '../../../serwer/src/api.ts';
 import { otworzMagazyn, type Magazyn } from '../../../serwer/src/baza.ts';
+import { trescZapytania } from '../tresc-zapytania.ts';
 import type { Strona } from './wejscie.ts';
 
 const ADRES = 'http://localhost:4310';
@@ -175,7 +176,7 @@ export class Swiat {
     return oknoProgramu({
       plik: () => ({ token: TOKEN, adres: this.adresWPliku, wersja: WERSJA }),
       wyslij: (_, { body, signal }) => this.polacz('okno', async () => {
-        const { kto, polecenie } = JSON.parse(String(body)) as { kto: string; polecenie: Json };
+        const { kto, polecenie } = JSON.parse(trescZapytania(body)) as { kto: string; polecenie: Json };
         const odpowiedz = await this.most.wykonaj(zPolecenie.parse(polecenie), { kto, przerwij: signal ?? new AbortController().signal });
         const tekst = JSON.stringify({ wersja: WERSJA, odpowiedz });
 

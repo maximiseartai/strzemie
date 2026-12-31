@@ -68,7 +68,7 @@ const wzory = (p: PretMetody, zTablic: boolean, sztywnosc: string): { koniec: 'o
 };
 
 const NAZWA_TYPU: Record<TypPreta, string> = { utwierdzony: 'sztywny z obu stron', przegubDo: 'z przegubem na końcu', przegubOd: 'z przegubem na początku', przegubowy: 'z przegubem z obu stron', wspornik: 'wspornik' };
-const czynneKonce = (p: PretMetody): ('od' | 'do')[] => ({ utwierdzony: ['od', 'do'], przegubDo: ['od'], przegubOd: ['do'], przegubowy: [], wspornik: [] } as const)[p.typ].slice() as ('od' | 'do')[];
+const czynneKonce = (p: PretMetody): ('od' | 'do')[] => ({ utwierdzony: ['od', 'do'], przegubDo: ['od'], przegubOd: ['do'], przegubowy: [], wspornik: [] } as const)[p.typ].slice();
 
 interface Wspolne { m: MetodaPrzemieszczen; przyczyny: readonly Przyczyna[]; o: Oznaczenia; s: Symbole; indeks: string }
 
@@ -453,7 +453,7 @@ function SilyPoprzeczneIPodluzne({ m, przyczyny, o, sily, po }: Wspolne & { sily
   return (
     <>
       <p>{T} wynika z równowagi pręta: momenty na końcach i to, co na nim leży.</p>
-      <Wzor tex={`${naKoncu(T, pret, 'od')} = ${naKoncu(`${T}^{\\circ}`, pret, 'od')} - \\frac{${naKoncu('M', pret, 'od')} + ${naKoncu('M', pret, 'do')}}{l} = ${zPlusem([tex4(zero(sily.prety[pret.nr]!.T.od + (sily.prety[pret.nr]!.M.od + sily.prety[pret.nr]!.M.do) / pret.L)), `${tex4(zero(-(sily.prety[pret.nr]!.M.od + sily.prety[pret.nr]!.M.do) / pret.L))}`])} = ${tex4(zero(sily.prety[pret.nr]!.T.od))}\\;\\text{kN}`} />
+      <Wzor tex={`${naKoncu(T, pret, 'od')} = ${naKoncu(`${T}^{\\circ}`, pret, 'od')} - \\frac{${naKoncu('M', pret, 'od')} + ${naKoncu('M', pret, 'do')}}{l} = ${zPlusem([tex4(zero(sily.prety[pret.nr]!.T.od + (sily.prety[pret.nr]!.M.od + sily.prety[pret.nr]!.M.do) / pret.L)), (tex4(zero(-(sily.prety[pret.nr]!.M.od + sily.prety[pret.nr]!.M.do) / pret.L)))])} = ${tex4(zero(sily.prety[pret.nr]!.T.od))}\\;\\text{kN}`} />
       {w !== null ? <><p>N wynika z równowagi węzłów. Węzeł {m.niewiadome[0]!.wezel}:</p><div className={css.uklad}>{rownowagaWezla(m, sily, przyczyny, w, T).map((t) => <Wzor key={t} tex={t} />)}</div></> : null}
       <div className={css.przewijana} tabIndex={0} role="region" aria-label="Siły na końcach prętów">
         <table className={css.tabela}>

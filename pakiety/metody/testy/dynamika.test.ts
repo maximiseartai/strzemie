@@ -71,7 +71,7 @@ it('jedna masa na ramie 1 × 1 m, 100 kg, EI = 5000: pierwsza amplituda równa 1
 
   expect(d.postacie.map((q) => q.omega)).toEqual([expect.closeTo(180.16, 1), expect.closeTo(629.38, 1)]);
   expect([pierwsza![0], druga![0]]).toEqual([1, 1]);
-  expect([pierwsza![1]!, druga![1]!].map(Math.abs).toSorted()).toEqual([expect.closeTo(Math.SQRT2 - 1, 4), expect.closeTo(Math.SQRT2 + 1, 4)]);
+  expect([pierwsza![1]!, druga![1]!].map(Math.abs).toSorted((a, b) => a - b)).toEqual([expect.closeTo(Math.SQRT2 - 1, 4), expect.closeTo(Math.SQRT2 + 1, 4)]);
   expect(pierwsza![1]! * druga![1]!).toBeCloseTo(-1, 6);
 
   const [warunek] = ortogonalnosc(d, 'pierwsza');

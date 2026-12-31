@@ -29,7 +29,7 @@ describe('kontrola kodu przed uruchomieniem', () => {
   it('przyjmuje też kod z typami i wszystkie linie bazowe', () => {
     expect(sprawdzKod('export function oblicz(b: { a: number }): { r: number } { return { r: b.a }; }', { nazwy }).ok).toBe(true);
     for (const l of LINIE_BAZOWE) {
-      expect(sprawdzKod(`export ${l.oblicz}`, { nazwy: { ...NAZWY_JAWNE, wyjscia: [l.wielkosc] }, limity: null })).toMatchObject({ ok: true });
+      expect(sprawdzKod(`export ${l.oblicz.toString()}`, { nazwy: { ...NAZWY_JAWNE, wyjscia: [l.wielkosc] }, limity: null })).toMatchObject({ ok: true });
     }
   });
 
