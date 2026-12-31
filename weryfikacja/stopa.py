@@ -64,17 +64,117 @@ def losuj(r: random.Random, nr: int) -> dict:
     }
 
 
+RODZAJE = {'piasekSredni': False, 'piasekDrobny': False, 'zwir': False, 'glina': True, 'glinaPiaszczysta': True, 'pyl': True, 'il': True}
+
+
+def losowa_warstwa(r: random.Random, strop: float) -> dict:
+    rodzaj = r.choice(list(RODZAJE))
+    ciezar = round(r.uniform(16, 21), 1)
+    w = {'rodzaj': rodzaj, 'strop': strop, 'ciezar': ciezar, 'fi': round(r.uniform(5, 35), 1), 'c': round(r.uniform(2, 30), 1) if RODZAJE[rodzaj] else 0, 'cu': round(r.uniform(30, 120), 0)}
+    w['M0'] = round(r.uniform(8, 120), 1)
+    if r.random() < 0.7:
+        w['M'] = round(w['M0'] * r.uniform(1, 1.7), 1)
+    if r.random() < 0.6:
+        w['ciezarPodWoda'] = round(ciezar - r.uniform(6.5, 9.5), 1)
+    return w
+
+
+def losowy_profil(r: random.Random, D: float, szerokosc: float) -> dict:
+    """Od dwóch do pięciu warstw. W co drugim profilu woda swobodna, w co trzecim jedna warstwa z wodą pod ciśnieniem."""
+    granice = sorted({round(r.uniform(0.3, D + 2.4 * szerokosc), 2) for _ in range(r.randint(1, 4))})
+    warstwy = [losowa_warstwa(r, z) for z in [0, *granice]]
+    profil = {'rodzaj': 'profil', 'warstwy': warstwy}
+    if r.random() < 0.5:
+        profil['woda'] = round(r.uniform(0.2, D + 2), 2)
+    if r.random() < 0.34:
+        w = r.choice(warstwy[1:])
+        w['wodaUstabilizowana'] = round(max(0, w['strop'] - r.uniform(-0.3, 0.7) * w['strop']), 2)
+    return profil
+
+
 def dodaj_teren(d: dict, nr: int) -> dict:
     r = random.Random(700_000 + nr)
     s, g = d['stopa'], d['grunt']
+    szerokosc = min(s['stopnie'][0]['L'], s['stopnie'][0]['B'])
     s['naziomZObuStron'] = nr % 2 == 0
     s['naziomZmienny'] = r.choice([0, 3, 8])
-    if nr % 3 != 2:
+    if nr % 3 == 0:
         g['slabsza'] = {
-            'strop': round(s['glebokosc'] + r.uniform(-0.2, 1.4 * min(s['stopnie'][0]['L'], s['stopnie'][0]['B'])), 2), 'ciezar': round(r.uniform(16, 21), 1),
+            'strop': round(s['glebokosc'] + r.uniform(-0.2, 1.4 * szerokosc), 2), 'ciezar': round(r.uniform(16, 21), 1),
             'fi': round(r.uniform(5, 25), 1), 'c': round(r.uniform(0, 25), 1), 'cu': round(r.uniform(30, 90), 0),
         }
+    if nr % 3 == 1:
+        d['grunt'] = losowy_profil(r, s['glebokosc'], szerokosc)
+        d['odprezenie'] = r.choice(['sztywne', 'wiotkie', 'pominiete'])
     return d
+
+
+def warstwy_gruntu(d: dict) -> list[dict]:
+    """Każdy sposób opisu gruntu jako lista warstw od terenu, z ciężarem nad wodą i pod nią."""
+    g, D = d['grunt'], d['stopa']['glebokosc']
+    if g['rodzaj'] == 'profil':
+        lista = [{**w, 'spoista': RODZAJE[w['rodzaj']]} for w in g['warstwy']]
+    else:
+        glowna = {k: g[k] for k in ('fi', 'c', 'cu')}
+        lista = [{**glowna, 'strop': 0, 'ciezar': g['ciezar']}, {**glowna, 'strop': D, 'ciezar': g.get('ciezarPod', g['ciezar'])}]
+        if 'slabsza' in g:
+            lista = [w for w in lista if w['strop'] < g['slabsza']['strop']] + [dict(g['slabsza'])]
+        for w in lista:
+            w['spoista'] = True
+    return [{**w, 'pod_woda': w.get('ciezarPodWoda', w['ciezar'] - GAMMA_W)} for w in lista]
+
+
+class Grunt:
+    """Naprężenia od ciężaru gruntu i ciśnienie wody, zsumowane po plasterkach grubości 5 mm."""
+
+    KROK = 0.005
+
+    def __init__(self, d: dict):
+        self.warstwy = warstwy_gruntu(d)
+        self.swobodna = d['grunt'].get('woda', math.inf)
+        self.z = np.arange(0, 40, self.KROK)
+        srodki = self.z + self.KROK / 2
+        nr = np.searchsorted([w['strop'] for w in self.warstwy], srodki, side='right') - 1
+        mokro = np.array([self.mokro(z) for z in srodki])
+        suchy, zanurzony = (np.array([w[k] for w in self.warstwy])[nr] for k in ('ciezar', 'pod_woda'))
+        waga = np.where(mokro, zanurzony + GAMMA_W, suchy)
+        self.suma = np.concatenate([[0], np.cumsum(waga * self.KROK)])
+
+    def ktora(self, z: float) -> int:
+        return max(i for i, w in enumerate(self.warstwy) if w['strop'] <= z + 1e-9)
+
+    def poziom_nad(self, i: int) -> float:
+        """Zwierciadło, od którego woda nad warstwą i jest hydrostatyczna."""
+        wyzej = [w['wodaUstabilizowana'] for w in self.warstwy[: i + 1] if 'wodaUstabilizowana' in w]
+        return wyzej[-1] if wyzej else self.swobodna
+
+    def w_uszczelnieniu(self, z: float):
+        i = self.ktora(z)
+        if i + 1 < len(self.warstwy) and 'wodaUstabilizowana' in self.warstwy[i + 1]:
+            return self.warstwy[i]['strop'], self.warstwy[i + 1]['strop'], self.poziom_nad(i), self.warstwy[i + 1]['wodaUstabilizowana']
+        return None
+
+    def mokro(self, z: float) -> bool:
+        u = self.w_uszczelnieniu(z)
+        if u is None:
+            return z > self.poziom_nad(self.ktora(z))
+        gora, _, nad, pod = u
+        return nad < gora or z > min(nad, pod)
+
+    def u(self, z: float) -> float:
+        szczelna = self.w_uszczelnieniu(z)
+        if szczelna is None:
+            return GAMMA_W * max(0, z - self.poziom_nad(self.ktora(z)))
+        gora, dol, nad, pod = szczelna
+        start, uS = (gora, GAMMA_W * (gora - nad)) if nad < gora else (min(dol, max(gora, min(nad, pod))), 0)
+        uD = GAMMA_W * max(0, dol - pod)
+        return uS + (uD - uS) * (z - start) / (dol - start) if dol > start and z >= start else 0
+
+    def calkowite(self, z: float) -> float:
+        return float(np.interp(z, np.append(self.z, 40), self.suma))
+
+    def efektywne(self, z: float) -> float:
+        return self.calkowite(z) - self.u(z)
 
 
 def siatka(L: float, B: float):
@@ -109,10 +209,10 @@ def odpor(L: float, B: float, V: float, eL: float, eB: float):
     return sr * start[0], sr * start[1] / L, sr * start[2] / B
 
 
-def nosnosc(d: dict, V: float, H: tuple[float, float], e: tuple[float, float], odplyw: bool) -> float:
-    """Opór charakterystyczny z załącznika D, kN."""
-    s, g = d['stopa'], d['grunt']
-    L, B, D = s['stopnie'][0]['L'], s['stopnie'][0]['B'], s['glebokosc']
+def nosnosc(s: dict, grunt: Grunt, D: float, V: float, H: tuple[float, float], e: tuple[float, float], odplyw: bool) -> float:
+    """Opór charakterystyczny z załącznika D na głębokości D, kN. `s` ma wymiary podstawy, która tam stoi."""
+    L, B = s['L'], s['B']
+    w = grunt.warstwy[grunt.ktora(D)]
     boki = sorted([(B - 2 * abs(e[1]), 'B'), (L - 2 * abs(e[0]), 'L')])
     (b, nazwa), (l, _) = boki
     if b <= 0:
@@ -121,18 +221,14 @@ def nosnosc(d: dict, V: float, H: tuple[float, float], e: tuple[float, float], o
     HL, HB = H
     h_krotszy, h_dluzszy = (HB, HL) if nazwa == 'B' else (HL, HB)
     h = math.hypot(HL, HB)
-    q = g['ciezar'] * D + (s['naziom'] if s['naziomZObuStron'] else 0)
     if not odplyw:
-        if h > A * g['cu']:
+        if h > A * w['cu']:
             return 0.0
-        return A * ((math.pi + 2) * g['cu'] * (1 + 0.2 * b / l) * 0.5 * (1 + math.sqrt(1 - h / (A * g['cu']))) + q)
-    fi = math.radians(g['fi'])
-    pod = g.get('ciezarPod', g['ciezar'])
-    if 'woda' in g:
-        zw = g['woda']
-        q -= GAMMA_W * max(0, D - zw)
-        zanurzona = 1 - min(1, max(0, zw - D) / min(L, B))
-        pod -= GAMMA_W * zanurzona
+        return A * ((math.pi + 2) * w['cu'] * (1 + 0.2 * b / l) * 0.5 * (1 + math.sqrt(1 - h / (A * w['cu']))) + grunt.calkowite(D) + s['posadzka'])
+    fi = math.radians(w['fi'])
+    q = max(0, grunt.efektywne(D)) + s['posadzka']
+    klin = min(L, B)
+    pod = max(0, (grunt.efektywne(D + klin) - grunt.efektywne(D)) / klin)
     Nq = math.exp(math.pi * math.tan(fi)) * (1 + math.sin(fi)) / (1 - math.sin(fi))
     Nc = (Nq - 1) / math.tan(fi)
     Ng = 2 * (Nq - 1) * math.tan(fi)
@@ -141,35 +237,71 @@ def nosnosc(d: dict, V: float, H: tuple[float, float], e: tuple[float, float], o
     mB, mL = (2 + b / l) / (1 + b / l), (2 + l / b) / (1 + l / b)
     teta = math.atan2(abs(h_krotszy), abs(h_dluzszy))
     m = mL * math.cos(teta) ** 2 + mB * math.sin(teta) ** 2
-    baza = max(0, 1 - h / (V + A * g['c'] / math.tan(fi)))
+    baza = max(0, 1 - h / (V + A * w['c'] / math.tan(fi)))
     iq, ig = baza**m, baza ** (m + 1)
     ic = max(0, iq - (1 - iq) / (Nc * math.tan(fi)))
-    return A * (g['c'] * Nc * sc * ic + q * Nq * sq * iq + 0.5 * pod * b * Ng * sg * ig)
+    return A * (w['c'] * Nc * sc * ic + q * Nq * sq * iq + 0.5 * pod * b * Ng * sg * ig)
 
 
-def nosnosc_slabszej(d: dict, V: float, H: tuple[float, float], M: list[float], odplyw: bool) -> float:
-    s, g = d['stopa'], d['grunt']
-    slaba = g['slabsza']
-    L, B, D = s['stopnie'][0]['L'], s['stopnie'][0]['B'], s['glebokosc']
-    strop = max(D, slaba['strop'])
+def nosnosc_glebiej(s: dict, grunt: Grunt, D: float, nr: int, V: float, H: tuple[float, float], M: list[float], odplyw: bool) -> float:
+    """Fundament zastępczy na stropie warstwy nr."""
+    strop = grunt.warstwy[nr]['strop']
     h = strop - D
-    pod = g.get('ciezarPod', g['ciezar'])
-    blisko, daleko = (4, 3) if g['c'] > 0 or 'cu' in g else (3, 1.5)
-    Lz, Bz = (bok + h / (blisko if h <= bok else daleko) for bok in (L, B))
-    nacisk_bryly = h * pod
-    if odplyw and 'woda' in g:
-        nacisk_bryly -= GAMMA_W * (max(0, strop - g['woda']) - max(0, D - g['woda']))
-    Vz = V + Lz * Bz * nacisk_bryly
+    spoiscie = any(w['spoista'] for w in grunt.warstwy[grunt.ktora(D) : nr])
+    blisko, daleko = (4, 3) if spoiscie else (3, 1.5)
+    Lz, Bz = (bok + h / (blisko if h <= bok else daleko) for bok in (s['L'], s['B']))
+    naprezenie = grunt.efektywne if odplyw else grunt.calkowite
+    Vz = V + Lz * Bz * (naprezenie(strop) - naprezenie(D))
     e = tuple((m + x * h) / Vz for m, x in zip(M, H))
-    zastepczy = {
-        'stopa': {**s, 'stopnie': [{'L': Lz, 'B': Bz, 'h': h}], 'glebokosc': strop},
-        'grunt': {**{k: g[k] for k in ('woda',) if k in g}, 'ciezar': (g['ciezar'] * D + pod * h) / strop, 'ciezarPod': slaba['ciezar'], 'fi': slaba['fi'], 'c': slaba['c'], 'cu': slaba['cu']},
-    }
-    return nosnosc(zastepczy, Vz, H, e, odplyw)
+    return nosnosc({'L': Lz, 'B': Bz, 'posadzka': s['posadzka']}, grunt, strop, Vz, H, e, odplyw)
+
+
+WEZLY, WAGI = np.polynomial.legendre.leggauss(64)
+
+
+def pod_punktem(x: np.ndarray, y: np.ndarray, L: float, B: float, z: float) -> np.ndarray:
+    """Naprężenie w głębi pod punktem (x, y) prostokąta z obciążeniem 1: cztery prostokąty, które mają w nim wspólne naroże."""
+    suma = np.zeros_like(x)
+    for l in (x, L - x):
+        for b in (y, B - y):
+            r = np.sqrt(l * l + b * b + z * z)
+            suma += (np.arctan(l * b / (z * r)) + l * b * z / r * (1 / (l * l + z * z) + 1 / (b * b + z * z))) / (2 * math.pi)
+    return suma
+
+
+def srednio_pod_podstawa(L: float, B: float, z: float) -> float:
+    X, Y = np.meshgrid((WEZLY + 1) / 2 * L, (WEZLY + 1) / 2 * B)
+    return float((pod_punktem(X, Y, L, B, z) * np.outer(WAGI, WAGI)).sum() / 4)
+
+
+def osiadanie(grunt: Grunt, L: float, B: float, D: float, p: float, odprezenie: str) -> dict:
+    """Suma warstewek nie grubszych niż 1/8 krótszego boku, do 20% naprężenia pierwotnego albo do spągu warstwy dwa razy miększej od następnej."""
+    p0, stropy, krok = grunt.efektywne(D), [w['strop'] for w in grunt.warstwy], min(L, B) / 8
+    srodek = (np.array([L / 2]), np.array([B / 2]))
+
+    def naprezenia(z: float) -> tuple[float, float]:
+        od_stopy = srednio_pod_podstawa(L, B, z) * p
+        zdjete = (float(pod_punktem(*srodek, L, B, z)[0]) if odprezenie == 'wiotkie' else srednio_pod_podstawa(L, B, z)) * p0
+        return max(0, od_stopy - zdjete), 0 if odprezenie == 'pominiete' else min(od_stopy, zdjete)
+
+    z, s = D, 0.0
+    while True:
+        nr = grunt.ktora(z)
+        w = grunt.warstwy[nr]
+        nastepny = stropy[nr + 1] if nr + 1 < len(stropy) else math.inf
+        dol = min(z + krok, nastepny)
+        dodatkowe, wtorne = naprezenia((z + dol) / 2 - D)
+        s += (dol - z) * (dodatkowe / w['M0'] + wtorne / w.get('M', w['M0']))
+        z = dol
+        dosc = naprezenia(z - D)[0] <= 0.2 * grunt.efektywne(z)
+        miekka = nastepny < math.inf and z < nastepny - 1e-9 and grunt.warstwy[nr + 1]['M0'] >= 2 * w['M0']
+        if dosc and not miekka:
+            return {'s': s, 'zasieg': z - D}
 
 
 def policz(d: dict) -> dict | None:
-    s, g = d['stopa'], d['grunt']
+    s = d['stopa']
+    grunt = Grunt(d)
     L, B, h = (s['stopnie'][0][k] for k in 'LBh')
     slup, prz, D = s['slup'], s['przesuniecie'], s['glebokosc']
     kolo = slup['ksztalt'] == 'kolo'
@@ -182,7 +314,7 @@ def policz(d: dict) -> dict | None:
     MW = [(trzon - Asl * na_m2) * prz[k] for k in 'LB']
     zmienne_W = (L * B - Asl) * s['naziomZmienny']
     zmienne_MW = [-Asl * s['naziomZmienny'] * prz[k] for k in 'LB']
-    U = GAMMA_W * max(0, D - g['woda']) * L * B if 'woda' in g else 0
+    U = grunt.u(D) * L * B
 
     def stan(gG: float, gQ: float, gW: float):
         st, zm = d['stale'], d['zmienne']
@@ -202,9 +334,12 @@ def policz(d: dict) -> dict | None:
     if max(abs(e[0]) / L, abs(e[1]) / B) > 0.44:
         return None
     ek, ekc = [m / efk for m in Mk], [m / (Vk + W1) for m in Mk]
-    wynik['RkZ'], wynik['RkBez'] = nosnosc(d, efk, tuple(Hk), tuple(ek), True), nosnosc(d, Vk + W1, tuple(Hk), tuple(ekc), False)
-    if 'slabsza' in g:
-        wynik['RkSlabszejZ'], wynik['RkSlabszejBez'] = nosnosc_slabszej(d, efk, tuple(Hk), Mk, True), nosnosc_slabszej(d, Vk + W1, tuple(Hk), Mk, False)
+    podstawa_stopy = {'L': L, 'B': B, 'posadzka': s['naziom'] if s['naziomZObuStron'] else 0}
+    wynik['RkZ'], wynik['RkBez'] = (nosnosc(podstawa_stopy, grunt, D, sila, tuple(Hk), tuple(m), o) for sila, m, o in ((efk, ek, True), (Vk + W1, ekc, False)))
+    w_zasiegu = [nr for nr in range(grunt.ktora(D) + 1, len(grunt.warstwy)) if grunt.warstwy[nr]['strop'] <= D + 2 * min(L, B) + 1e-12]
+    wynik['glebiej'] = [{'nr': nr, 'RkZ': nosnosc_glebiej(podstawa_stopy, grunt, D, nr, efk, tuple(Hk), Mk, True), 'RkBez': nosnosc_glebiej(podstawa_stopy, grunt, D, nr, Vk + W1, tuple(Hk), Mk, False)} for nr in w_zasiegu]
+    if d['grunt']['rodzaj'] == 'profil':
+        wynik['osiadanie'] = osiadanie(grunt, L, B, D, efk / (L * B), d['odprezenie'])
     p = odpor(L, B, ef, *e)
     X, Y, dA = siatka(L, B)
     q = np.maximum(0, p[0] + p[1] * X + p[2] * Y)

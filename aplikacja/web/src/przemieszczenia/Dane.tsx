@@ -36,7 +36,7 @@ export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
       {grupa('sily', ZnakObciazenia, 'Siły', streszczenieObciazen(uklad, 'sily'), sily.length === 0 ? <p>Bez sił konstrukcję poruszy tylko temperatura albo podpora.</p> : <PolaObciazen obciazenia={sily} uklad={uklad} zmien={zmien} />)}
       {grupa('temperatura', Thermometer, 'Temperatura', pomiary ? rozneTemperatury(uklad, pomiary) : streszczenieObciazen(uklad, 'temperatura'), <Temperatura pomiary={pomiary} uklad={uklad} zmien={zmien} />)}
       {grupa('osiadania', ArrowDownToLine, 'Osiadanie podpór', streszczenieObciazen(uklad, 'osiadanie'), <Osiadania uklad={uklad} zmien={zmien} />)}
-      {grupa('sztywnosci', ZnakPrzekroju, 'Sztywność prętów', zadanie.profile ? [...new Set(zadanie.profile.grupy.map((g) => g.profil.nazwa))].join(' i ') : `${W4(EI)}\u202f${litery === 'EI' ? 'kNm²' : 'kN'}`, <Sztywnosci podstawa={podstawa} zmien={zmien} />)}
+      {grupa('sztywnosci', ZnakPrzekroju, 'Sztywność prętów', zadanie.profile ? [...new Set(zadanie.profile.grupy.map((g) => g.profil.nazwa))].join(' i ') : `${W4(EI)}\u202f${litery === 'EA' ? 'kN' : 'kNm²'}`, <Sztywnosci podstawa={podstawa} zmien={zmien} />)}
       {kopia ? <div className={css.powrot}><Przycisk znak={RotateCcw} onClick={() => ustaw((s) => ({ kopia: null, przeszlosc: [...s.przeszlosc, s.kopia], przyszlosc: [], gest: null }))}>Przywróć dane</Przycisk></div> : null}
     </section>
   );

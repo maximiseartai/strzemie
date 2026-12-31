@@ -84,19 +84,21 @@ const GRUNT_WYSADZINOWY = 'W pyle, glinie, ile i piasku pylastym lód podnosi st
 
 const uwaga = (poziom: Uwaga['poziom'], tresc: string): Uwaga => ({ poziom, pole: 'stopa.glebokosc', tresc });
 
-export function uwagiPrzemarzania(glebokosc: number, przemarzanie: Przemarzanie | undefined): Uwaga[] {
+const NIE_WYSADZINOWY = 'Grunt pod stopą nie zatrzymuje wody, więc lód jej nie podniesie i norma na to pozwala.';
+
+export function uwagiPrzemarzania(glebokosc: number, przemarzanie: Przemarzanie | undefined, wysadzinowy = true): Uwaga[] {
   const zaPlytko: readonly Uwaga[] = glebokosc < NAJPLYCEJ_W_OGOLE ? [uwaga('ostrzezenie', 'Stopa leży płycej niż 0,5 m. Deszcz i wykop obok mogą naruszyć grunt pod nią.')] : [];
 
   if (przemarzanie) {
     const { glebokosc: strefa, miejscowosc } = przemarzanie;
 
     return glebokosc < strefa
-      ? [...zaPlytko, uwaga('ostrzezenie', `Spód leży na ${pl(glebokosc, 2)} m, a ${miejscowosc === undefined ? 'w tej strefie' : `w miejscowości ${miejscowosc}`} grunt przemarza do ${pl(strefa, 1)} m. ${GRUNT_WYSADZINOWY}`)]
+      ? [...zaPlytko, uwaga(wysadzinowy ? 'ostrzezenie' : 'informacja', `Spód leży na ${pl(glebokosc, 2)} m, a ${miejscowosc === undefined ? 'w tej strefie' : `w miejscowości ${miejscowosc}`} grunt przemarza do ${pl(strefa, 1)} m. ${wysadzinowy ? GRUNT_WYSADZINOWY : NIE_WYSADZINOWY}`)]
       : [...zaPlytko];
   }
 
   if (glebokosc < NAJPLYTSZE) {
-    return [...zaPlytko, uwaga('ostrzezenie', `Spód leży na ${pl(glebokosc, 2)} m, a grunt w Polsce przemarza na 0,8 do 1,4 m. ${GRUNT_WYSADZINOWY}`)];
+    return [...zaPlytko, uwaga(wysadzinowy ? 'ostrzezenie' : 'informacja', `Spód leży na ${pl(glebokosc, 2)} m, a grunt w Polsce przemarza na 0,8 do 1,4 m. ${wysadzinowy ? GRUNT_WYSADZINOWY : NIE_WYSADZINOWY}`)];
   }
 
   return glebokosc < NAJGLEBSZE ? [uwaga('informacja', 'Nie podano miejscowości, więc przemarzanie nie jest sprawdzone. W Polsce sięga od 0,8 do 1,4 m.')] : [];

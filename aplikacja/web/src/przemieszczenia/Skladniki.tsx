@@ -4,6 +4,7 @@ import type { Uklad } from '@strzemie/uklady';
 import { tex4, type Praca } from '@strzemie/metody';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { W4 } from './liczby.ts';
+import { useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
 
 /** Główny iloczyn to momenty, a w kratownicy siły podłużne. Reszta stoi przy pozostałych składnikach, bo na kartce zwykle się ją pomija. */
@@ -19,6 +20,7 @@ const RUCH = { x: 'poziomo', y: 'pionowo', wokolZ: 'obrót' } as Record<string, 
 /** @param jednostka mm albo mrad: przemieszczenie w miejscu siły jednostkowej */
 export function PozostaleSkladniki({ praca, uklad, EI, litery, jednostka }: { praca: Praca; uklad: Uklad; EI: number; litery: string; jednostka: string }) {
   const { sprezyny, ogrzania, osiadania } = praca;
+  const { ogrzanie } = useSymbole();
   const wiersze = [
     ...pozostaleIloczyny(praca).flatMap((m) => m.figury.map((f) => ({
       co: m.wielkosc === 'N' ? 'Siła podłużna' : 'Siła poprzeczna', gdzie: uklad.prety[m.odcinki[f.odcinek]!.pret]!.id, rachunek: `${W4(f.pole)} · ${W4(f.rzedna)} : ${W4(m.odcinki[f.odcinek]!.sztywnosc)} kN`, wklad: f.wklad,
@@ -35,7 +37,7 @@ export function PozostaleSkladniki({ praca, uklad, EI, litery, jednostka }: { pr
       co: 'Osiadanie', gdzie: `${o.wezel}, ${RUCH[o.ruch] ?? ''}`, rachunek: `−(${W4(o.jednostkowa)}) · ${W4(1000 * o.oIle)} ${o.ruch.startsWith('wokol') ? 'mrad' : 'mm'}`, wklad: o.wklad,
     })),
   ];
-  const wzory = [...new Set(ogrzania.flatMap((o) => wzorOgrzania(uklad, o)))];
+  const wzory = [...new Set(ogrzania.flatMap((o) => wzorOgrzania(uklad, o, ogrzanie.tex)))];
   return (
     <>
     {wzory.map((w) => <Wzor key={w} tex={w} />)}
@@ -48,11 +50,11 @@ export function PozostaleSkladniki({ praca, uklad, EI, litery, jednostka }: { pr
 }
 
 /** Skąd biorą się krzywizna i wydłużenie, raz dla każdej wysokości przekroju. */
-function wzorOgrzania(uklad: Uklad, o: Praca['ogrzania'][number]): string[] {
+function wzorOgrzania(uklad: Uklad, o: Praca['ogrzania'][number], t0: string): string[] {
   const p = uklad.prety[o.pret]!;
   const t = uklad.obciazenia.flatMap((q) => (q.rodzaj === 'temperatura' && q.prety.includes(p.id) ? [q] : []));
   const [roznica, srednia] = [Math.abs(t.reduce((s, q) => s + (q.roznica ?? 0), 0)), t.reduce((s, q) => s + (q.rownomierna ?? 0), 0)];
-  if (o.wielkosc === 'N') return srednia === 0 ? [] : [String.raw`\alpha_t\,t_0 = ${potega(o.odksztalcenie / srednia)} \cdot ${tex4(srednia)} = ${potega(o.odksztalcenie)}`];
+  if (o.wielkosc === 'N') return srednia === 0 ? [] : [String.raw`\alpha_t\,${t0} = ${potega(o.odksztalcenie / srednia)} \cdot ${tex4(srednia)} = ${potega(o.odksztalcenie)}`];
   const przekroj = uklad.przekroje.find((q) => q.id === p.przekroj)!;
   const h = 'h' in przekroj ? przekroj.h : przekroj.rodzaj === 'ksztalt' && 'h' in przekroj.ksztalt ? przekroj.ksztalt.h : undefined;
   if (h === undefined || roznica === 0) return [];

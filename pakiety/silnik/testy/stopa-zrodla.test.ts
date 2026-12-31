@@ -19,12 +19,12 @@ import { describe, expect, it } from 'vitest';
 import { betonKlasy, PARAMETRY_PL, stalGatunku } from '../src/index.ts';
 import { krokiStopy, policzStope, przebicieNaObwodzie, type DaneStopy } from '../src/stopa/index.ts';
 import { nosnoscGruntu, przesuw } from '../src/stopa/grunt.ts';
+import { podlozeStopy } from '../src/stopa/podloze.ts';
 import { obliczeniowe, sily, stopa, zestaw } from './stopa-pomoc.ts';
 
 /** Względna odchyłka. Źródła zaokrąglają po drodze, więc wolno tyle, ile podano. */
 const blisko = (jest: number, ma: number, wolno: number) => expect(Math.abs(jest / ma - 1), `${jest} zamiast ${ma}`).toBeLessThanOrEqual(wolno);
 const kwadrat = (bok: number) => ({ ksztalt: 'prostokat', L: bok, B: bok }) as const;
-const parametry = (d: DaneStopy) => { if (d.grunt.rodzaj !== 'parametry') throw new Error('grunt'); return d.grunt; };
 const krok = (d: DaneStopy, symbol: string, rozdzial: string) => {
   const k = krokiStopy(d, policzStope(d)).find((r) => r.id === rozdzial)!.czesci.flatMap((c) => c.kroki).find((q) => q.symbol === symbol);
   if (!k) throw new Error(`brak kroku ${symbol}`);
@@ -52,7 +52,7 @@ describe('[O] Olsztyn: stopa 2 × 3 m na glinie, podejście 2*', () => {
   });
 
   it('nośność bez odpływu', () => {
-    const n = nosnoscGruntu(d, parametry(d), k, 'bezOdplywu');
+    const n = nosnoscGruntu(d, podlozeStopy(d)!, k, 'bezOdplywu');
     blisko(n.pole.A, 5.277, 1e-4);
     blisko(n.Vd, 1422.6, 1e-5);
     // Źródło bierze s_c = 1,15 i i_c = 0,92, a potem dostaje 2327,4 zamiast 2316.
@@ -61,7 +61,7 @@ describe('[O] Olsztyn: stopa 2 × 3 m na glinie, podejście 2*', () => {
 
   it('nośność z odpływem: w źródle 1568,7 kN, ale z podstawionych tam liczb wychodzi 1531 kN', () => {
     const zPodstawienia = (5.277 * (21.7 * 11.56 * 1.27 * 0.85 + 24.24 * 4.29 * 1.21 * 0.885 + 0.5 * 20.2 * 2 * 1.88 * 0.77 * 0.813)) / 1.4;
-    const { Rd, wytezenie } = nosnoscGruntu(d, parametry(d), k, 'zOdplywem');
+    const { Rd, wytezenie } = nosnoscGruntu(d, podlozeStopy(d)!, k, 'zOdplywem');
     blisko(Rd, zPodstawienia, 2e-3);
     blisko(Rd, 1531, 1e-3);
     expect(wytezenie).toBeLessThan(1);
@@ -123,7 +123,7 @@ describe('[W] Wrocław: stopa 2,3 × 2,3 m pod słupem hali', () => {
   });
 
   it('współczynniki i opór gruntu', () => {
-    const n = nosnoscGruntu(d, parametry(d), I, 'zOdplywem');
+    const n = nosnoscGruntu(d, podlozeStopy(d)!, I, 'zOdplywem');
     blisko(krok(d, 'N_q', 'grunt'), 23.18, 1e-3);
     blisko(krok(d, String.raw`N_\gamma`, 'grunt'), 27.72, 1e-3);
     blisko(krok(d, "q'", 'grunt'), 26.35, 1e-3);
@@ -183,9 +183,8 @@ describe('[A] InterSoft: słup przesunięty o 20 cm, siły w dwóch kierunkach, 
   });
 
   it('nośność i przesuw', () => {
-    const g = parametry(d);
-    blisko(nosnoscGruntu(d, g, k, 'zOdplywem').Rd, 2043.93, 0.012);
-    blisko(nosnoscGruntu(d, g, k, 'bezOdplywu').Rd, 1706.48, 5e-3);
+    blisko(nosnoscGruntu(d, podlozeStopy(d)!, k, 'zOdplywem').Rd, 2043.93, 0.012);
+    blisko(nosnoscGruntu(d, podlozeStopy(d)!, k, 'bezOdplywu').Rd, 1706.48, 5e-3);
     blisko(przesuw(d, k, 'zOdplywem')!.Rd, 269.97, 3e-3);
     // Źródło bierze pole efektywne 7,10 m², a norma pole, które dociska grunt: tu całą podstawę.
     blisko((przesuw(d, k, 'bezOdplywu')!.Rd * 7.1) / 7.7, 387.36, 2e-3);
@@ -200,15 +199,15 @@ describe('[M] wzorcowe rozwiązanie: kwadratowa stopa, podejście 2', () => {
 
   it('bez odpływu wystarcza bok 1,57 m, a 1,56 m już nie', () => {
     const d = zadanie(1.57);
-    const n = nosnoscGruntu(d, parametry(d), policzStope(d).kombinacje[0]!, 'bezOdplywu');
+    const n = nosnoscGruntu(d, podlozeStopy(d)!, policzStope(d).kombinacje[0]!, 'bezOdplywu');
     blisko(n.Vd, 2178.9, 1e-4);
     blisko(n.Rd, 2203.6, 1e-4);
     const mniejsza = zadanie(1.55);
-    expect(nosnoscGruntu(mniejsza, parametry(mniejsza), policzStope(mniejsza).kombinacje[0]!, 'bezOdplywu').wytezenie).toBeGreaterThan(1);
+    expect(nosnoscGruntu(mniejsza, podlozeStopy(mniejsza)!, policzStope(mniejsza).kombinacje[0]!, 'bezOdplywu').wytezenie).toBeGreaterThan(1);
   });
 
   it('z odpływem i wodą do terenu 1,87 m, a 1,86 m już nie', () => {
-    const n = (bok: number) => { const d = zadanie(bok, 0); return nosnoscGruntu(d, parametry(d), policzStope(d).kombinacje[0]!, 'zOdplywem'); };
+    const n = (bok: number) => { const d = zadanie(bok, 0); return nosnoscGruntu(d, podlozeStopy(d)!, policzStope(d).kombinacje[0]!, 'zOdplywem'); };
     blisko(n(1.87).Vd, 2168.9, 2e-4);
     blisko(n(1.87).Rd, 2174.6, 2e-3);
     expect(n(1.87).wytezenie).toBeLessThan(1);
@@ -361,8 +360,8 @@ describe('[I] stopa 2 × 2 m na glinie zwałowej', () => {
     blisko(w.ciezar.zasypka, 76.8, 1e-9);
     blisko(k.obliczeniowe.calkowite.V, 1781.6, 1e-4);
     blisko(k.obliczeniowe.efektywne.V, 1702.1, 1e-4);
-    blisko(nosnoscGruntu(d, parametry(d), k, 'bezOdplywu').Rk, 5054.4, 1e-3);
+    blisko(nosnoscGruntu(d, podlozeStopy(d)!, k, 'bezOdplywu').Rk, 5054.4, 1e-3);
     // Z tych samych współczynników, co w źródle: N_q = 14,72, N_γ = 14,59, s_q = 1,47, s_γ = 0,7.
-    blisko(nosnoscGruntu(d, parametry(d), k, 'zOdplywem').Rk, 4 * (15.29 * 14.72 * 1.47 + 0.5 * 10.19 * 2 * 14.59 * 0.7), 2e-3);
+    blisko(nosnoscGruntu(d, podlozeStopy(d)!, k, 'zOdplywem').Rk, 4 * (15.29 * 14.72 * 1.47 + 0.5 * 10.19 * 2 * 14.59 * 0.7), 2e-3);
   });
 });

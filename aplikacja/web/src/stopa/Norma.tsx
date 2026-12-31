@@ -12,6 +12,12 @@ import cssPaska from '../uklad/pasek.module.css';
 
 const PARAMETRY = [['gammaGsup', 'Stałe, gdy szkodzą'], ['gammaGinf', 'Stałe, gdy pomagają'], ['gammaQ', 'Zmienne'], ['ksi', 'Redukcja ξ w 6.10b'], ['gammaC', 'Beton'], ['gammaS', 'Stal']] as const satisfies readonly (readonly [keyof Parametry, string])[];
 
+const ODPREZENIE: readonly { wartosc: OpcjeStopy['odprezenie']; etykieta: string }[] = [
+  { wartosc: 'sztywne', etykieta: 'Jak pod stopą' },
+  { wartosc: 'wiotkie', etykieta: 'Jak pod wykopem' },
+  { wartosc: 'pominiete', etykieta: 'Pominięte, budowa do roku' },
+];
+
 export default function NormaStopy() {
   const uklad = useUklad((s) => s.uklad)!;
   const e = stopaZ(uklad);
@@ -30,6 +36,12 @@ export default function NormaStopy() {
       {e.grunt.rodzaj === 'opor' ? <PoleWyboruUkladu nazwa="Nacisk do porównania" wartosc={opcje.rozklad} opcje={[{ wartosc: 'liniowy', etykieta: 'Największy' }, { wartosc: 'efektywny', etykieta: 'Średni' }]} onZmiana={(rozklad) => zmienOpcje({ rozklad })} /> : null}
       <ZaznacznikUkladu nazwa="Stałe w rdzeniu, jak na zajęciach" wartosc={opcje.rdzenOdStalych} onZmiana={(rdzenOdStalych) => zmienOpcje({ rdzenOdStalych })} />
       <ZaznacznikUkladu nazwa="Stałe i zmienne w rdzeniu, jak na zajęciach" wartosc={opcje.rdzenZeZmiennymi} onZmiana={(rdzenZeZmiennymi) => zmienOpcje({ rdzenZeZmiennymi })} />
+      {e.grunt.rodzaj === 'profil' ? (
+        <>
+          <PoleWyboruUkladu nazwa="Odprężenie od wykopu" wartosc={opcje.odprezenie} opcje={ODPREZENIE} onZmiana={(odprezenie) => zmienOpcje({ odprezenie })} />
+          <PoleUkladu nazwa="Największe osiadanie" jednostka="mm" krok={5} miejsca={0} min={5} max={300} wartosc={opcje.najwiekszeOsiadanie} zmien={(u, najwiekszeOsiadanie) => zmienElement(u, { opcje: { ...stopaZ(u).opcje, najwiekszeOsiadanie } })} />
+        </>
+      ) : null}
       {WSPOLCZYNNIKI.map((k) => (
         <ZPowrotem key={k} zmienione={wspolczynniki[k] !== WSPOLCZYNNIKI_GRUNTU_PL[k]} domyslna={zapis(WSPOLCZYNNIKI_GRUNTU_PL[k], 2)} onPowrot={() => bez(k)}>
           <PoleUkladu nazwa={NAZWY_WSPOLCZYNNIKOW[k]} jednostka="" krok={0.05} miejsca={2} min={0.5} max={3} wartosc={wspolczynniki[k]} zmien={(u, v) => zmienElement(u, { wspolczynniki: { ...stopaZ(u).wspolczynniki, [k]: v } })} />

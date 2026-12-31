@@ -27,6 +27,7 @@ import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx'
 import { maWlasnyWidok, otworzPretRamy } from './otworz.ts';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
 import { jestSciana, katPodpory, rodzajWezla, sprezyna, ustawPodpore, wiezyZnaku, zeSprezyna, type NowaPodpora } from './podpory.ts';
+import { RuchyWezla, UgieciePreta } from './Ruchy.tsx';
 import { znakWokolZera } from './rozmieszczenie.ts';
 import { schematy } from './schematy.ts';
 import { Schematy } from './Schematy.tsx';
@@ -274,6 +275,7 @@ function Wezly({ u, ids, zwiezle }: { u: Uklad; ids: readonly string[]; zwiezle:
         onZmiana={(p) => zmienUklad((q) => ustawPodpore(q, wszystkie, p))}
         sztywnosc={k ? { ...k, onZmiana: (v) => zmienUklad((q) => ({ ...q, wezly: q.wezly.map((s) => (wszystkie.has(s.id) && s.podpora ? { ...s, podpora: zeSprezyna(s.podpora, v) } : s)) }), 'sprezyna') } : null}
       />
+      {ids.length > 1 || zwiezle ? null : <RuchyWezla u={u} id={pierwszy} />}
       {zwiezle ? null : <Przyciski>
         <Przycisk znak={ZNAK_OBCIAZENIA.sila} onClick={() => { const r = dodajSile(u, { wezel: pierwszy }, rysowanie().sila.P, rysowanie().sila.kierunek, naKtorySchemat(u)); zmienUklad(() => r.u); zaznacz({ co: 'obciazenie', ids: [r.id] }); }}>Siła</Przycisk>
         <Przycisk znak={ZNAK_OBCIAZENIA.moment} onClick={() => { const r = dodajMoment(u, { wezel: pierwszy }, rysowanie().moment, naKtorySchemat(u)); zmienUklad(() => r.u); zaznacz({ co: 'obciazenie', ids: [r.id] }); }}>Moment</Przycisk>
@@ -322,6 +324,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
           <div><dt>{Math.abs(sily.N) < 0.05 ? 'Siła podłużna' : sily.N < 0 ? 'Ściskanie' : 'Rozciąganie'}</dt><dd>{zJednostka(Math.abs(sily.N), 'sila')}</dd></div>
         </dl>
       ) : null}
+      {sily && !p.praca ? <UgieciePreta u={u} id={p.id} /> : null}
       {dlaczego && sily ? <p className={css.dopisek}>{dlaczego}</p> : null}
       <Przyciski>
         {jeden && sily && maWlasnyWidok(u, p) ? <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(p.id)}>{rola(u, p) === 'slup' ? 'Otwórz jak słup' : rygiel.length > 1 ? `Otwórz ${nazwaRygla(u, p).toLowerCase().replace(/ .*/, '')} ${nazwaRygla(u, p).replace(/^\S+ /, '')} jak belkę` : 'Otwórz jak belkę'}</Przycisk> : null}

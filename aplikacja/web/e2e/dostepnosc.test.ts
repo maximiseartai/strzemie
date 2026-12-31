@@ -201,7 +201,7 @@ test('przemieszczenia i metoda sił', async ({ page }) => {
   await page.getByRole('option', { name: 'Metoda sił', exact: true }).click();
   await bezUwag(page, 'metoda sił, wybór więzi');
   await page.getByRole('group', { name: 'Układy podstawowe' }).getByRole('button').first().click();
-  for (const id of ['stopien', 'stany', 'wspolczynniki', 'rownania', 'nalozenie', 'kontrola']) await page.locator(`[data-krok-metody="${id}"] h3 button`).click();
+  for (const id of ['stopien', 'niezmiennosc', 'stany', 'wspolczynniki', 'rownania', 'nalozenie', 'kontrola']) await page.locator(`[data-krok-metody="${id}"] h3 button`).click();
   await bezUwag(page, 'metoda sił, wszystkie kroki');
   await page.getByRole('button', { name: 'Krok po kroku' }).click();
   await bezUwag(page, 'metoda sił, krok do odgadnięcia');

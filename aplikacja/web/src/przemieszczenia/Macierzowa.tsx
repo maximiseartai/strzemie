@@ -11,18 +11,22 @@ import { zJednostka } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { RysunekMacierzy } from './RysunekMacierzy.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { UstawieniaMacierzy } from './UstawieniaMacierzy.tsx';
 import css from './przemieszczenia.module.css';
 
 export function Macierzowa({ podstawa, gora, najwyzej }: PropsMetody) {
-  const gotowa = useMemo(() => metodaMacierzowa(podstawa.uklad), [podstawa.uklad]);
+  const redukcja = usePrzemieszczenia((s) => s.redukcjaStatyczna);
+  const gotowa = useMemo(() => metodaMacierzowa(podstawa.uklad, { redukcja }), [podstawa.uklad, redukcja]);
   if (!gotowa.ok) return <Arkusz podstawa={podstawa} uwagi={[]} gora={gora} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>Ta metoda tu nie pasuje</h1><p>{gotowa.powod}</p></div>} />;
   return (
-    <Arkusz podstawa={podstawa} uwagi={gotowa.metoda.uwagi} gora={gora} odpowiedz={<Odpowiedz m={gotowa.metoda} podstawa={podstawa} />}>
+    <Arkusz podstawa={podstawa} uwagi={gotowa.metoda.uwagi} gora={gora} odpowiedz={<Odpowiedz m={gotowa.metoda} podstawa={podstawa} />} dane={<UstawieniaMacierzy litery={podstawa.litery} maPrzegub={maPrzegub(gotowa.metoda)} />}>
       <RysunekMacierzy podstawa={podstawa} metoda={gotowa.metoda} najwyzej={najwyzej} />
       <KrokiMacierzy podstawa={podstawa} metoda={gotowa.metoda} />
     </Arkusz>
   );
 }
+
+const maPrzegub = ({ rodzaj, elementy, przemieszczenia }: MetodaMacierzowa): boolean => rodzaj !== 'kratownica' && (elementy.some((e) => e.typ !== 'sztywny') || przemieszczenia.some((p) => p.wPrzegubie));
 
 const rownan = (n: number): string => (n === 1 ? 'Zostaje 1 równanie' : n < 5 ? `Zostają ${n} równania` : `Zostaje ${n} równań`);
 
