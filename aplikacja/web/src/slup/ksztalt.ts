@@ -17,7 +17,7 @@ export interface Ksztalt {
 const pamiec = new WeakMap<SlupUkladu['rama'], Map<number, Ksztalt>>();
 export function ksztalt(s: SlupUkladu, nr: number): Ksztalt {
   let wedlug = pamiec.get(s.rama);
-  if (!wedlug) pamiec.set(s.rama, (wedlug = new Map()));
+  if (!wedlug) pamiec.set(s.rama, (wedlug = new Map<number, Ksztalt>()));
   let k = wedlug.get(nr);
   if (!k) wedlug.set(nr, (k = policz(s, nr)));
   return k;

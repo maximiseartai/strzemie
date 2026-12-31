@@ -79,7 +79,7 @@ const pamiec = new WeakMap<Projekt | Plyta, Map<string, Odpowiedz>>();
 export function odpowiedz(dokument: Projekt | Plyta, droga: Droga, porty: readonly string[]): Odpowiedz {
   const klucz = `${droga}/${[...porty].sort().join('/')}`;
   let wgKlucza = pamiec.get(dokument);
-  if (!wgKlucza) pamiec.set(dokument, (wgKlucza = new Map()));
+  if (!wgKlucza) pamiec.set(dokument, (wgKlucza = new Map<string, Odpowiedz>()));
   let wynik = wgKlucza.get(klucz);
   if (!wynik) wgKlucza.set(klucz, (wynik = policz('rodzaj' in dokument ? projektPlyty(dokument) : dokument, droga, porty)));
   return wynik;

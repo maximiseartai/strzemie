@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { ID_CIEZARU_WLASNEGO, nowyProjekt, SILY_ZEROWE, type MomentySlupa, type Wiez } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
-import { przekrojDwuteowy } from '@strzemie/stal';
+import { ALFA_T_STALI, E_MPA, przekrojDwuteowy, type IdSprawdzeniaStali } from '@strzemie/stal';
 import { OGRANICZENIA, nowaStopa, policzSlupUkladu, policzStopeUkladu, RACHUNKI_ELEMENTOW, ramaWKombinacjach, slupNaPodporach, STAL, zRelacja, zUklad, type ElementBelka, type ElementPretow, type ElementSlup, type ObciazenieUkladu, type PrzypadekUkladu, type SilaPreta, type Uklad, type WiezyWezla } from '../src/index.ts';
 import { miejscePreta, silaW } from '../src/obwiednia.ts';
 import { ZuzyteSily } from '../src/zuzycie-sil.ts';
@@ -88,24 +88,33 @@ const policz = (rodzaj: Rodzaj, u: Uklad) => RACHUNKI_ELEMENTOW[rodzaj](u, ELEME
 
 const odcisk = (w: ReturnType<typeof policz>): string => (w.ok ? w.sprawdzenia.map((s) => `${s.id} ${s.wytezenie}`).join() : `odmowa: ${w.uwagi.map((q) => q.tresc).join(' ')}`);
 
-interface Nazwane {
+const IPE_400 = wymagane(przekrojDwuteowy('IPE 400') ?? undefined, 'IPE 400');
+
+const WLASNY = (IPE_400.A / 1e6) * 78.5;
+
+const zRownego = (q: number): number => (Math.abs(q) * L ** 2) / 8;
+
+const TYLKO_W_PRZESTRZENI = true;
+
+interface Policzone {
   co: string;
-  powod: RegExp;
+  sprawdzenie: IdSprawdzeniaStali;
+  wartosc: number;
+  tylkoWPrzestrzeni: boolean;
   obciazenia: readonly object[];
 }
 
-const nazwane = (co: string, powod: RegExp, ...obciazenia: readonly object[]): Nazwane => ({ co, powod, obciazenia });
+const policzone = (co: string, [sprawdzenie, wartosc]: readonly [IdSprawdzeniaStali, number], obciazenia: readonly object[], tylkoWPrzestrzeni = false): Policzone => ({ co, sprawdzenie, wartosc, obciazenia, tylkoWPrzestrzeni });
 
-const NAZWANE = [
-  nazwane('ściskanie w osi', /siła podłużna około 3\s000\s?kN/, { ...wNastepnym, rodzaj: 'silaWezla', wezel: 'B', P: 3000, pochylenie: 90 }),
-  nazwane('rozciąganie w osi', /siła podłużna około 80\s?kN/, { ...wNastepnym, rodzaj: 'silaWezla', wezel: 'B', P: -80, pochylenie: 90 }),
-  nazwane('siła wzdłuż w przęśle', /siła podłużna/, { ...wNastepnym, rodzaj: 'sila', prety: [PRET], x: 3, P: 40, pochylenie: 90 }),
-  nazwane('zginanie w bok', /ścinanie w bok około 300.*zginanie w bok około 450|w którym ten układ się nie rusza/, { ...wNastepnym, rodzaj: 'liniowe', prety: [PRET], x1: 0, x2: L, q1: 100, q2: 100, kat: 90 }),
-  nazwane('skręcanie', /skręcanie około 25|w którym ten układ się nie rusza/, { ...wNastepnym, rodzaj: 'skrecajacy', prety: [PRET], x: 3, T: 50 }),
-  nazwane('strop na mimośrodzie', /skręcanie około 12|w którym ten układ się nie rusza/, { ...wNastepnym, rodzaj: 'liniowe', prety: [PRET], x1: 0, x2: L, q1: 20, q2: 20, mimosrod: 200 }),
-  nazwane('ogrzanie z jednej strony', /ogrzanie/, { ...wNastepnym, rodzaj: 'temperatura', prety: [PRET], sredni: 0, roznica: 60 }),
-  nazwane('trzy siły, które znoszą się poza swoim odcinkiem', /równomiernym na całej długości/, { ...wNastepnym, rodzaj: 'sila', prety: [PRET], x: 3.6, P: 200 }, { ...wNastepnym, id: 'n2', rodzaj: 'sila', prety: [PRET], x: 4.2, P: -400 }, { ...wNastepnym, id: 'n3', rodzaj: 'sila', prety: [PRET], x: 4.8, P: 200 }),
-  nazwane('ssanie większe niż ciężar', /obciążenie do góry/, { ...strop('n', WIATR, -60) }),
+const POLICZONE = [
+  policzone('rozciąganie w osi', ['stal-sila', 1.5 * 3000], [{ ...wNastepnym, rodzaj: 'silaWezla', wezel: 'B', P: 3000, pochylenie: 90 }]),
+  policzone('ściskanie w osi', ['stal-wyboczenie', 1.5 * 80], [{ ...wNastepnym, rodzaj: 'silaWezla', wezel: 'B', P: -80, pochylenie: 90 }]),
+  policzone('siła wzdłuż w przęśle', ['stal-sila', 1.5 * 40], [{ ...wNastepnym, rodzaj: 'sila', prety: [PRET], x: 3, P: 40, pochylenie: 90 }]),
+  policzone('zginanie w bok', ['stal-zginanie-bok', zRownego(1.5 * 100)], [{ ...wNastepnym, rodzaj: 'liniowe', prety: [PRET], x1: 0, x2: L, q1: 100, q2: 100, kat: 90 }], TYLKO_W_PRZESTRZENI),
+  policzone('siła w bok przy podporze', ['stal-scinanie-bok', 1.5 * 100 * (L / 2)], [{ ...wNastepnym, rodzaj: 'liniowe', prety: [PRET], x1: 0, x2: L, q1: 100, q2: 100, kat: 90 }], TYLKO_W_PRZESTRZENI),
+  policzone('dół cieplejszy niż góra', ['stal-ugiecie', (1000 * ALFA_T_STALI * 60 * L ** 2) / (8 * 0.4) + (5e12 * (17.5 + WLASNY) * L ** 4) / (384 * E_MPA * IPE_400.Iy)], [{ ...wNastepnym, rodzaj: 'temperatura', prety: [PRET], sredni: 0, roznica: -60 }]),
+  policzone('trzy siły, które znoszą się poza swoim odcinkiem', ['stal-zginanie', 1.5 * 600 * 0.6 - ((10 + WLASNY + 1.5 * 7.5) * 4.2 * 1.8) / 2], [{ ...wNastepnym, rodzaj: 'sila', prety: [PRET], x: 3.6, P: 600 }, { ...wNastepnym, id: 'n2', rodzaj: 'sila', prety: [PRET], x: 4.2, P: -1200 }, { ...wNastepnym, id: 'n3', rodzaj: 'sila', prety: [PRET], x: 4.8, P: 600 }]),
+  policzone('ssanie większe niż ciężar', ['stal-zginanie', zRownego(1.5 * 60 - 10 - WLASNY)], [strop('n', WIATR, -60)]),
 ];
 
 const skrajneMomenty = ({ poczatek, koniec, miedzy }: MomentySlupa): number[] => [poczatek, koniec, miedzy?.min ?? 0, miedzy?.max ?? 0].map(Math.abs);
@@ -119,8 +128,11 @@ describe.each(kazdy)('%s, %s: każda siła jest policzona albo wynik mówi, któ
     expect(w.ok && w.sily).toBeInstanceOf(ZuzyteSily);
   });
 
-  it.each(rodzaj === 'belkaStalowa' ? NAZWANE : [])('$co', ({ powod, obciazenia }) => {
-    expect(odcisk(policz(rodzaj, zObciazeniem(u, ...obciazenia)))).toMatch(powod);
+  it.each(rodzaj === 'belkaStalowa' ? POLICZONE.filter((p) => ustawienie === 'przestrzenna' || !p.tylkoWPrzestrzeni) : [])('$co: skutek jak z ręcznego rachunku', ({ sprawdzenie, wartosc, obciazenia }) => {
+    const w = policz(rodzaj, zObciazeniem(u, ...obciazenia));
+    const s = w.ok ? w.sprawdzenia.find((q) => q.id === sprawdzenie) : undefined;
+
+    expect(wymagane(s, odcisk(w)).wartosc / wartosc).toBeCloseTo(1, 2);
   });
 
   it('losowa siła albo moment zmienia wynik albo daje odmowę', () => {
@@ -150,7 +162,10 @@ describe.each(kazdy)('%s, %s: każda siła jest policzona albo wynik mówi, któ
 
       if (!cosDoszlo) continue;
       ile++;
-      expect(odcisk(policz(rodzaj, po)), JSON.stringify(dolozone)).not.toBe(bez);
+      const w = policz(rodzaj, po);
+      expect(odcisk(w), JSON.stringify(dolozone)).not.toBe(bez);
+
+      if (rodzaj === 'belkaStalowa' && rama.rama.obciazenia.pominiete.length === 0) expect(w.ok && w.sprawdzenia.every((q) => Number.isFinite(q.wytezenie)), `${JSON.stringify(dolozone)}: ${odcisk(w)}`).toBe(true);
     }
 
     expect(ile).toBeGreaterThan(ILE_LOSOWYCH[rodzaj] / 2);

@@ -3,12 +3,12 @@ import { BEZ_HISTORII, historiaZ, krokiW, type Edycja, type Okno, type PolaHisto
 import { create } from './magazyn.ts';
 import { projektStartowy, type Projekt } from '@strzemie/silnik';
 import { przeliczStropy } from '../strop/edycja.ts';
+import { z } from 'zod';
 
 /** Zapis na serwerze, z którego pochodzi projekt. `rewizja` chroni przed nadpisaniem zmian z innego okna. */
-export interface Zrodlo {
-  id: string;
-  rewizja: number;
-}
+export const zZrodlo = z.object({ id: z.string(), rewizja: z.number() });
+
+export type Zrodlo = z.infer<typeof zZrodlo>;
 
 interface StanProjektu extends PolaHistorii<Projekt> {
   projekt: Projekt;

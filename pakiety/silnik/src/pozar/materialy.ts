@@ -2,15 +2,21 @@
 import type { Beton, Stal } from '../materialy.ts';
 import type { UstawieniaPozaru } from './ustawienia.ts';
 
-/** Krzywa odcinkowo liniowa stablicowana co 1°C. Wszystkie załamania w normie leżą w pełnych stopniach, więc odczyt jest dokładny. */
-export type Krzywa = Float64Array;
+/** Krzywa odcinkowo liniowa, tablicowana co 1°C przy pierwszym odczycie. Wszystkie załamania w normie leżą w pełnych stopniach, więc odczyt jest dokładny. */
+export interface Krzywa {
+  readonly T: readonly number[];
+  readonly wartosci: readonly number[];
+  tablica: Float64Array | null;
+}
 
 const T_MAX = 1400;
 
 /** Najwyższa temperatura, dla której norma podaje własności. Wyżej materiał nie ma już wytrzymałości. */
 export const T_NORMY = 1200;
 
-function krzywa(T: readonly number[], wartosci: readonly number[]): Krzywa {
+const krzywa = (T: readonly number[], wartosci: readonly number[]): Krzywa => ({ T, wartosci, tablica: null });
+
+function stablicuj({ T, wartosci }: Krzywa): Float64Array {
   const wynik = new Float64Array(T_MAX + 2);
   let i = 0;
   for (let t = 0; t < wynik.length; t++) {
@@ -21,7 +27,8 @@ function krzywa(T: readonly number[], wartosci: readonly number[]): Krzywa {
   return wynik;
 }
 
-export function odczytaj(k: Krzywa, T: number): number {
+export function odczytaj(wlasnosc: Krzywa, T: number): number {
+  const k = (wlasnosc.tablica ??= stablicuj(wlasnosc));
   const i = Math.min(T_MAX, Math.max(0, Math.floor(T)));
   return k[i]! + (T - i) * (k[i + 1]! - k[i]!);
 }

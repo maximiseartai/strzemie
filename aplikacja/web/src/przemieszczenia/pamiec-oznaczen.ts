@@ -7,15 +7,12 @@ const KLUCZ = 'strzemie-oznaczenia';
 
 const DOMYSLNE: Oznaczenia = { uczelnia: 'poznan', poprzeczna: OZNACZENIA.poznan.poprzeczna };
 
-const UCZELNIE = new Map(Object.keys(OZNACZENIA).map((id) => [id, id as Uczelnia]));
+const zUczelnia = z.custom<Uczelnia>((id) => Object.hasOwn(OZNACZENIA, String(id)));
 
-const POPRZECZNE = new Map<string, Oznaczenia['poprzeczna']>([['T', 'T'], ['V', 'V']]);
+const zZapamietane = z.string().transform((zapis) => zapis.split(' ')).pipe(z.tuple([zUczelnia, z.enum(['T', 'V'])])).transform(([uczelnia, poprzeczna]): Oznaczenia => ({ uczelnia, poprzeczna }));
 
 export function zapamietaneOznaczenia(): Oznaczenia {
-  const [id = '', litera = ''] = (zPamieci(KLUCZ, z.string()) ?? '').split(' ');
-  const [uczelnia, poprzeczna] = [UCZELNIE.get(id), POPRZECZNE.get(litera)];
-
-  return uczelnia && poprzeczna ? { uczelnia, poprzeczna } : DOMYSLNE;
+  return zPamieci(KLUCZ, zZapamietane) ?? DOMYSLNE;
 }
 
 export const zapamietajOznaczenia = ({ uczelnia, poprzeczna }: Oznaczenia): boolean => doPamieci(KLUCZ, `${uczelnia} ${poprzeczna}`);
