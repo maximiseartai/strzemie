@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronDown, Lightbulb } from 'lucide-react';
 import type { PropozycjaSlupa, Sprawdzenie } from '@strzemie/silnik';
 import { PRETY_PRZYKLADOWE, zastrzezenieSlupa } from '@strzemie/edycja/zastrzezenia';
 import { dobierzZbrojenieSlupa } from '@strzemie/uklady';
+import { usePowrotStad } from '../api/obok.ts';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { zapasSilSlowami } from './slowa.ts';
 import { liczba, stanWykorzystania } from '../format.ts';
@@ -18,7 +19,7 @@ import { nazwaPreta, pret } from '@strzemie/edycja/uklad';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
 import { opisPretow, zmienZbrojenie } from '@strzemie/edycja/slup';
-import { usePowrot, wrocDoRamy } from './otworz.ts';
+import { wrocZeSlupa } from './otworz.ts';
 import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
 import type { PoliczonySlup, WynikEkranu } from './wynik.ts';
 import { WierszWarunku } from '../powloka/WierszWarunku.tsx';
@@ -42,12 +43,9 @@ export function Odpowiedz({ w, idPreta }: { w: WynikEkranu; idPreta: string }) {
 
 function Powrot() {
   const rama = useUklad((s) => (s.uklad && !jestSamymSlupem(s.uklad) ? s.uklad.nazwa : null));
-  const sesja = useUklad((s) => s.sesja);
-  const { sesja: czyja, powrot } = usePowrot();
-  const skad = czyja === sesja ? powrot : null;
-  const nazwa = skad?.nazwa ?? rama;
+  const nazwa = usePowrotStad()?.nazwa ?? rama;
   return nazwa === null ? null : (
-    <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={() => (skad ? skad.wroc(useUklad.getState().uklad!) : wrocDoRamy())}>{nazwa}</Przycisk></div>
+    <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={wrocZeSlupa}>{nazwa}</Przycisk></div>
   );
 }
 

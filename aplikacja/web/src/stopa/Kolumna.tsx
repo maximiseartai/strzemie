@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ArrowLeft, ChevronDown, ScanSearch } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
+import { usePowrotStad } from '../api/obok.ts';
 import { stanWykorzystania } from '../format.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
@@ -38,7 +39,7 @@ export function Odpowiedz({ u }: { u: Uklad }) {
   const { zdanie, pod, zle, blad } = odpowiedz(r);
   const otwarte = useStopa((s) => s.otwarte === 'warunki');
   const zRamy = useUklad((s) => (s.stopa !== null ? s.uklad!.nazwa : null));
-  const powrot = useStopa((s) => s.powrot?.nazwa) ?? zRamy;
+  const powrot = usePowrotStad()?.nazwa ?? zRamy;
   const zeStropu = useZeStropu();
   // Czytnik słyszy wynik po zakończeniu ruchu, a nie w każdej klatce.
   const wRuchu = useUklad((s) => s.gest !== null);

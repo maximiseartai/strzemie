@@ -100,7 +100,7 @@ test('trzy przyczyny osobno i razem', async ({ page }) => {
   await otworzKrok(page, 'pozostale');
   await expect(krok(page, 'pozostale').getByRole('row')).toHaveCount(2);
   // Cofanie oddaje dane zadania, a nie belkę.
-  await page.keyboard.press('ControlOrMeta+z');
+  await page.getByRole('button', { name: /^Cofnij/ }).click();
   await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByRole('button', { name: 'Osiadanie', exact: true })).toHaveCount(0);
 });

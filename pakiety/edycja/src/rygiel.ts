@@ -8,6 +8,7 @@ import { zdaniePasma } from './pasmo-ugiecia.ts';
 import { poprawkiRamy, type PoprawkiPreta } from './rama-po-rysach.ts';
 import { zrodlaRygla, type RygielZSilami } from './zrodla-rygla.ts';
 import { SILY_RYGLA_Z_RAMY } from './zastrzezenia.ts';
+import { teSame } from './slad.ts';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
   czesciObciazenia, dlugoscCiagu, gabaryt, jakoWlasne, jestPionowy, jestZelbetowy, konce, nazwaRygla, nowyId, pret, rola, uporzadkuj, ustawMaterial, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
@@ -256,8 +257,8 @@ function zRamy(u: Uklad, { prety, poczatki }: CiagRygla, L: number, lewy: boolea
   return [...poczatek, ...wWezlach, ...sila('V', 0, -od(pierwszy.V)), ...sila('B', 0, -od(pierwszy.bok.V), { kat: 90 }), ...sila('N', 0, -od(pierwszy.N), { pochylenie: 90 }), ...skret(0, -od(pierwszy.T))];
 }
 
-function zBelki(u0: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
-  if (po === przed) return u0;
+export function wpiszBelke(u0: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
+  if (teSame(przed, po)) return u0;
   const e = elementPreta(u0, id);
   const { stalPodluzna, stalStrzemion, ...beton } = po.materialy;
   const { wiekObciazenia: wiek, ...srodowisko } = po.srodowisko;
@@ -411,6 +412,10 @@ const bezPodluznej = (p: Przypadek): Przypadek => ({ ...p, sily: { ...p.sily, N:
 
 export type MnoznikiPokazanego = (przypadki: readonly Przypadek[]) => Float64Array | undefined;
 
+const proby = new WeakMap<Projekt, Projekt>();
+
+const doZbadania = new WeakSet<Projekt>();
+
 export interface Rygiel {
   nazwa: string;
   poczatek: Projekt;
@@ -432,17 +437,14 @@ const zPasmem = ({ model, analiza: { sprawdzenia } }: Extract<WynikAnalizy, { ok
   return { ...s, opis: `${s.opis} ${zdaniePasma(polozenie)}` };
 });
 
-export function rygielRamy(u0: Uklad, id: string): Rygiel {
-  const poczatek = belkaZPreta(u0, id);
+export function rygielRamy(u0: Uklad, id: string, poczatek: Projekt = belkaZPreta(u0, id)): Rygiel {
   const uklady = new WeakMap<Projekt, Uklad>();
-  const proby = new WeakMap<Projekt, Projekt>();
-  const doZbadania = new WeakSet<Projekt>();
   const nazwa = nazwaRygla(u0, pret(u0, id));
 
   const doUkladu = (belka: Projekt): Uklad => {
     let u = uklady.get(belka);
 
-    if (!u) uklady.set(belka, (u = zBelki(u0, id, poczatek, belka)));
+    if (!u) uklady.set(belka, (u = wpiszBelke(u0, id, poczatek, belka)));
 
     return u;
   };

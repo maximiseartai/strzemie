@@ -6,17 +6,18 @@ import { cudze, cytat, zdanie, type Zdanie } from '@strzemie/narzedzia/zdanie';
 import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edycja/slad';
 import { zadanieZDanych } from '@strzemie/zadania';
 import { sprawdzTresc } from '../api/klient.ts';
+import { powiedzOZmianie } from '../api/dymek-cofania.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import { odswiezListe, otworzOdAgenta, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, jestZapisany, useZapis, zapiszJako } from '../api/zapis.ts';
 import {
-  cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, moznaKrok, naZmianeDokumentu, zakoncz, zrobKrok, type Tresc,
+  cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, moznaKrok, naZmianeDokumentu, ponowNaEkranie, zakoncz, type Tresc,
 } from '../stan/dokument.ts';
-import { usePowierzchnia, zmienPowierzchnie } from '../stan/powierzchnia.ts';
-import { useProjekt, zmienProjekt } from '../stan/projekt.ts';
+import { zmienPowierzchnie } from '../stan/powierzchnia.ts';
+import { zmienProjekt } from '../stan/projekt.ts';
 import { slowa } from '@strzemie/edycja/slowa';
-import { useTeczka, zmienTeczke } from '../stan/teczka.ts';
-import { useUklad, zmienUklad } from '../stan/uklad.ts';
-import { zmienPodElementem } from '../stan/w-elemencie.ts';
+import { zmienTeczke } from '../stan/teczka.ts';
+import { zmienUklad } from '../stan/uklad.ts';
+import type { Kierunek } from '../stan/kroki.ts';
 import { wydruk } from '../stan/wydruk.ts';
 import { useWidok } from '../stan/widok.ts';
 import { otworzWczytane, useZadania } from '../zadania/stan.ts';
@@ -58,15 +59,7 @@ const zrobiono = (naWersji: string): Odpowiedz => ({ stan: 'zrobiono', wersja: n
 
 const konflikt = (): Odpowiedz => ({ stan: 'konflikt', wersja: wersja(), zmieniono: ostatniaZmiana });
 
-const trwaGest = (): boolean => {
-  const { pret, zeStropu, gest } = useUklad.getState();
-
-  if (pret) return useProjekt.getState().gest !== null;
-
-  if (zeStropu) return gest !== null;
-
-  return [gest, useProjekt.getState().gest, useTeczka.getState().gest, usePowierzchnia.getState().gest].some((g) => g !== null);
-};
+const trwaGest = (): boolean => dokument().gest !== null;
 
 function koniecGestu(): Promise<boolean> {
   if (!trwaGest()) return Promise.resolve(true);
@@ -104,17 +97,6 @@ function jakoAgent(opis: PowodKonfliktu, zmiana: () => void): Odpowiedz {
   return zrobiono(wersja());
 }
 
-function powiedzOZmianie(opis: string): void {
-  const { tresc: po } = dokument();
-  const { bezPrzycisku } = powiadom({ tytul: `Agent: ${opis}`, przycisk: 'Cofnij', onPrzycisk: cofnijNaEkranie, onZamknij: () => przestan() });
-
-  const przestan = naZmianeDokumentu(() => {
-    if (dokument().tresc === po) return;
-    przestan();
-    bezPrzycisku();
-  });
-}
-
 function zapiszZmiane(surowa: Json, opis: string, kto: string): Odpowiedz {
   const nowa = sprawdzTresc(surowa);
 
@@ -126,18 +108,23 @@ function zapiszZmiane(surowa: Json, opis: string, kto: string): Odpowiedz {
 
   if (po === przed) return { stan: 'nic' };
   zakoncz();
-  const wynik = jakoAgent('agent zmienił dokument', () => zmienPodElementem(() => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis }))));
+  const wynik = jakoAgent('agent zmienił dokument', () => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis })));
 
   if (useWidok.getState().strona === 'nowa') useWidok.setState({ strona: 'belka' });
-  powiedzOZmianie(opis);
+  powiedzOZmianie(`Agent: ${opis}`);
 
   return wynik;
 }
 
-function wHistorii(co: 'cofnij' | 'ponow'): Odpowiedz {
-  const kierunek = co === 'cofnij' ? 'przeszlosc' : 'przyszlosc';
+const HISTORIA = {
+  cofnij: { krok: cofnijNaEkranie, zmiana: 'agent cofnął zmianę' },
+  ponow: { krok: ponowNaEkranie, zmiana: 'agent ponowił zmianę' },
+} as const satisfies Record<Kierunek, { readonly krok: () => void; readonly zmiana: PowodKonfliktu }>;
 
-  return moznaKrok(kierunek) ? jakoAgent(co === 'cofnij' ? 'agent cofnął zmianę' : 'agent ponowił zmianę', () => zrobKrok(kierunek)) : { stan: 'nic' };
+function wHistorii(co: Kierunek): Odpowiedz {
+  const { krok, zmiana } = HISTORIA[co];
+
+  return moznaKrok(co) ? jakoAgent(zmiana, krok) : { stan: 'nic' };
 }
 
 async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promise<Odpowiedz> {
@@ -193,7 +180,7 @@ function migawka(): Odpowiedz {
 
   return {
     stan: 'migawka', wersja: wersja(), tresc, ekran: ekranTeraz(),
-    historia: { cofnij: moznaKrok('przeszlosc'), ponow: moznaKrok('przyszlosc') },
+    historia: dokument().mozna,
     ...(tryb === 'uklada' && ukladane && useWidok.getState().strona === 'zadania' && { zadanie: ukladane.zadanie }),
   };
 }

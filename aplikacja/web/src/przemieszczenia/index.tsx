@@ -2,7 +2,7 @@
  * Mechanika budowli: siły wewnętrzne, przemieszczenia, metoda sił i przemieszczeń, nośność graniczna i drgania, tak jak liczy się je na mechanice budowli. Z lewej pytanie i odpowiedź, w środku konstrukcja, która naprawdę
  * się przemieszcza, a pod nią droga do wyniku krok po kroku.
  */
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link2 } from 'lucide-react';
 import { indeksPrzyczyny, jestPlaski, metodaSil, ocenPodstawowy, przygotujPrzemieszczenie } from '@strzemie/metody';
 import { ZPaskami } from '../powloka/Paski.tsx';
@@ -26,7 +26,7 @@ import { LukKolowy } from './LukKolowy.tsx';
 import { SilyWewnetrzne } from './SilyWewnetrzne.tsx';
 import { Statecznosc } from './Statecznosc.tsx';
 import type { Podstawa } from './obliczenia.ts';
-import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
+import { otworzZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
 import { WypadkowaUkladu } from './WypadkowaUkladu.tsx';
 import { MasaPretow } from './MasaPretow.tsx';
 import { PlytaKolowaEkran } from './PlytaKolowaEkran.tsx';
@@ -70,8 +70,6 @@ export default function Przemieszczenia() {
   const { metoda, ugiecie: { znam } } = usePrzemieszczenia();
   const opis = METODY[metoda];
   const WlasneDane = 'WlasneDane' in opis ? opis.WlasneDane : metoda === 'ugiecie' && znam !== 'obciazenie' ? WLASNE_DANE_UGIECIA[znam] : null;
-
-  useCofanie();
 
   if (WlasneDane) return <WlasneDane gora={{ nadWlasnymiDanymi: <section className={css.pytanie} aria-label="Zadanie"><WyborMetody metoda={metoda} /></section> }} />;
 
@@ -144,19 +142,4 @@ function Sily({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
       {wynik.wyznaczalnosc.stopien > 0 ? <KrokiSil podstawa={podstawa} wynik={wynik} metoda={metoda} gotowa={gotowa} /> : null}
     </Arkusz>
   );
-}
-
-/** Cofanie najpierw oddaje zmiany zrobione na tym ekranie, a dopiero potem w belce. */
-function useCofanie(): void {
-  useEffect(() => {
-    const klawisz = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey || !['z', 'y'].includes(e.key.toLowerCase())) return;
-      if (e.target instanceof HTMLInputElement && e.target.ariaRoleDescription !== 'Number field') return;
-      if (!(e.shiftKey || e.key.toLowerCase() === 'y' ? ponowZadanie() : cofnijZadanie())) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-    };
-    window.addEventListener('keydown', klawisz, true);
-    return () => window.removeEventListener('keydown', klawisz, true);
-  }, []);
 }

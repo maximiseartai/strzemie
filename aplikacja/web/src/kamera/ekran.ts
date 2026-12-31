@@ -147,6 +147,10 @@ export function gdyDojedzie(zrob: () => void): void {
   pokazObraz();
 }
 
+export function nieCzekajNaDojazd(): void {
+  poDojechaniu = null;
+}
+
 export const obrazUstawionyRecznie = (): boolean => ruch.ustawionyRecznie || ruch.przyblizenie > 1.06;
 
 export const obrazJedzie = (): boolean => !ruch.prawieNaMiejscu;

@@ -1,56 +1,26 @@
 /** Ściana albo płyta i historia jej zmian. Program ma na ekranie jeden dokument: tę powierzchnię, konstrukcję ze `stan/uklad.ts` albo belkę ze `stan/projekt.ts`. */
+import { BEZ_HISTORII, historiaZ, krokiW, type PolaHistorii } from './kroki.ts';
 import { create } from './magazyn.ts';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import { useProjekt, type Zrodlo } from './projekt.ts';
 
-interface StanPowierzchni {
+interface StanPowierzchni extends PolaHistorii<Powierzchnia> {
   /** null = na ekranie jest coś innego. */
   powierzchnia: Powierzchnia | null;
   /** Jak w `stan/projekt.ts`: wersja, której nie trzeba zapisywać. */
   zapisana: Powierzchnia | null;
   zrodlo: Zrodlo | null;
   sesja: number;
-  przeszlosc: Powierzchnia[];
-  przyszlosc: Powierzchnia[];
-  gest: string | null;
 }
 
-const LIMIT_HISTORII = 200;
-const PUSTY: StanPowierzchni = { powierzchnia: null, zapisana: null, zrodlo: null, sesja: 0, przeszlosc: [], przyszlosc: [], gest: null };
+const PUSTY: StanPowierzchni = { ...BEZ_HISTORII, powierzchnia: null, zapisana: null, zrodlo: null, sesja: 0 };
 
 export const usePowierzchnia = create<StanPowierzchni>(() => PUSTY);
 
-/** Zmienia powierzchnię. Zmiany z tym samym `gest` tworzą jeden krok cofania, aż do `zakonczGestPowierzchni`. */
-export function zmienPowierzchnie(zmiana: (p: Powierzchnia) => Powierzchnia, gest: string | null = null): void {
-  usePowierzchnia.setState((s) => {
-    if (!s.powierzchnia) return s;
-    const powierzchnia = zmiana(s.powierzchnia);
-    if (powierzchnia === s.powierzchnia) return s;
-    const kontynuacja = gest !== null && gest === s.gest;
-    return { powierzchnia, gest, przeszlosc: kontynuacja ? s.przeszlosc : [...s.przeszlosc, s.powierzchnia].slice(-LIMIT_HISTORII), przyszlosc: [] };
-  });
-}
+export const krokiPowierzchni = krokiW(usePowierzchnia, (s) => s.powierzchnia && historiaZ(s.powierzchnia, s), ({ teraz, ...h }) => ({ powierzchnia: teraz, ...h }));
 
-export const zakonczGestPowierzchni = (): void => { if (usePowierzchnia.getState().gest !== null) usePowierzchnia.setState({ gest: null }); };
-
-/** Przerwany gest nie zostawia śladu, także w historii. */
-export function odwolajGestPowierzchni(): void {
-  usePowierzchnia.setState((s) => (s.gest !== null && s.przeszlosc.length > 0 ? { powierzchnia: s.przeszlosc.at(-1)!, przeszlosc: s.przeszlosc.slice(0, -1), gest: null } : s));
-}
-
-export function cofnijPowierzchnie(): void {
-  usePowierzchnia.setState((s) => {
-    const powierzchnia = s.przeszlosc.at(-1);
-    return powierzchnia && s.powierzchnia ? { powierzchnia, gest: null, przeszlosc: s.przeszlosc.slice(0, -1), przyszlosc: [s.powierzchnia, ...s.przyszlosc] } : s;
-  });
-}
-
-export function ponowPowierzchnie(): void {
-  usePowierzchnia.setState((s) => {
-    const [powierzchnia, ...reszta] = s.przyszlosc;
-    return powierzchnia && s.powierzchnia ? { powierzchnia, gest: null, przeszlosc: [...s.przeszlosc, s.powierzchnia], przyszlosc: reszta } : s;
-  });
-}
+export const { zmien: zmienPowierzchnie, przerwij: odwolajGestPowierzchni } = krokiPowierzchni;
+export const zakonczGestPowierzchni = (): void => krokiPowierzchni.zakoncz();
 
 let ostatniaSesja = 0;
 

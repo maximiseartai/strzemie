@@ -136,9 +136,8 @@ describe('wykres', () => {
 });
 
 describe('siły na stopę', () => {
-  const nic = () => undefined;
   it('wpisane siły idą do stopy jako obliczeniowe, z momentem u podstawy', () => {
-    const s = silyNaStope(policz(start), 'Słup', nic)!;
+    const s = silyNaStope(policz(start), 'Słup')!;
     expect(s.slup).toEqual({ ksztalt: 'prostokat', L: 400, B: 300 });
     expect(s.zestawy).toHaveLength(3);
     expect(s.zestawy[0]!.sily).toMatchObject({ rodzaj: 'obliczeniowe', razem: { V: expect.closeTo(1400, 6) } });
@@ -146,7 +145,7 @@ describe('siły na stopę', () => {
   });
   it('utwierdzony wspornik oddaje stopie moment, który dociska prawą krawędź', () => {
     const u = zmienSily(ustawPodparcie(ustawWysokosc(start, 3), 'b'), 0, { N: 800, gora: 20, H: 10 });
-    const s = silyNaStope(policz(u), 'Słup', nic)!;
+    const s = silyNaStope(policz(u), 'Słup')!;
     const q = s.zestawy[0]!.sily;
     if (q.rodzaj !== 'obliczeniowe') throw new Error('miały być obliczeniowe');
     expect(q.razem.H.L).toBeCloseTo(10, 6);
@@ -157,7 +156,7 @@ describe('siły na stopę', () => {
     const rama = zbudujZaczatek('rama');
     const slup = rama.prety.find((p) => daSieOtworzycSlup(rama, p))!;
     const w = policz(rama, slup.id);
-    const s = silyNaStope(w, 'Słup', nic)!;
+    const s = silyNaStope(w, 'Słup')!;
     expect(podstawa(w.u, w.e.prety)).toBe(slup.od);
     expect(s.zestawy.every((z) => z.sily.rodzaj === 'charakterystyczne')).toBe(true);
     expect(s.zestawy.length).toBeGreaterThan(1);
@@ -166,7 +165,7 @@ describe('siły na stopę', () => {
   it('słup, który stoi na innym słupie, nie ma stopy', () => {
     const pietra = zbudujZaczatek('pietra');
     const wyzej = pietra.prety.find((p) => daSieOtworzycSlup(pietra, p) && !pietra.wezly.find((q) => q.id === p.od)!.podpora)!;
-    expect(silyNaStope(policz(pietra, wyzej.id), 'Słup', nic)).toBeNull();
+    expect(silyNaStope(policz(pietra, wyzej.id), 'Słup')).toBeNull();
   });
 });
 

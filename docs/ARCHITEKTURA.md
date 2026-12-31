@@ -242,6 +242,8 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 Otwarty jest jeden dokument: `Projekt` albo `Uklad`. Zapis, nazwa, cofanie i link pytają o niego `stan/dokument.ts` i nie wiedzą, który to. Belka nie zna konstrukcji i działa tak jak przed jej dodaniem.
 
+Kroki, gest, Esc, Cofnij i Ponów układa jedno miejsce, `stan/kroki.ts`. Rygiel, żebro, płyta, słup i stopa otwarte z większego dokumentu nie mają własnej historii: to okna na ten sam dokument. `oknoNa` bierze dwie funkcje, `widok` (element z dokumentu) i `wpisz` (dokument po zmianie elementu), a resztę robi na dokumencie. Pilnują tego reguła `repo/jedna-historia` i model w `.agents/skills/verify-cofanie/`.
+
 Rygiel otwarty jak belka to zwykły `Projekt` w `stan/projekt.ts`, więc wszystkie widoki belki działają na nim bez zmian. `OtwartyPret` w `stan/uklad.ts` mówi, skąd ta belka bierze siły i jak jej zmiana wraca do pręta. Dokumentem zostaje konstrukcja: to ona się zapisuje i idzie w linku.
 
 Rozważone: trzymać rygiel jako osobną belkę połączoną z ramą. Odrzucone, bo po zmianie ramy leżałyby na liście dwie różne prawdy o tym samym pręcie.
@@ -260,7 +262,7 @@ Człowiek i agent zmieniają dokument funkcjami z `pakiety/edycja`. Każda bierz
 
 ### Zmiana od agenta
 
-Agent zmienia dokument tą samą drogą co człowiek: przez `stan/dokument.ts`, jednym krokiem cofania. `agent/okno.ts` liczy wersje treści i odrzuca polecenie do starej, czeka na koniec gestu i nie wykonuje niczego po terminie. Zmiana pod otwartym ryglem albo elementem stropu idzie przez `stan/w-elemencie.ts`: praca człowieka rozdziela się na jego kroki, element zamyka się i otwiera z powrotem, a cofanie dalej działa bez wychodzenia z niego. Ślad zmian leży w dokumencie, w polu `agent`, więc znika po cofnięciu i jedzie z plikiem. Kod agenta przychodzi dopiero po włączeniu. Opis: [AGENT.md](AGENT.md).
+Agent zmienia dokument tą samą drogą co człowiek: przez `stan/dokument.ts`, jednym krokiem cofania. `agent/okno.ts` liczy wersje treści i odrzuca polecenie do starej, czeka na koniec gestu i nie wykonuje niczego po terminie. Otwarty rygiel albo element stropu liczy się wtedy na nowo z dokumentu, tak samo jak po Cofnij i po zmianie nazwy. Ślad zmian leży w dokumencie, w polu `agent`, więc znika po cofnięciu i jedzie z plikiem. Kod agenta przychodzi dopiero po włączeniu. Opis: [AGENT.md](AGENT.md).
 
 ### Gdzie leżą belki
 

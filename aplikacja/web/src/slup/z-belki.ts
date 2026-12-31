@@ -2,7 +2,7 @@
 import type { Podpora, Projekt, ZakresReakcji } from '@strzemie/silnik';
 import { slupNaPodporach, type Uklad } from '@strzemie/uklady';
 import { useProjekt } from '../stan/projekt.ts';
-import { useUklad, zamknijPret } from '../stan/uklad.ts';
+import { useUklad } from '../stan/uklad.ts';
 import { jestPionowy, konce, wWezle, wezel } from '@strzemie/edycja/uklad';
 import { przykladoweZbrojenie } from '@strzemie/edycja/slup';
 import { otworzSlupPodBelka, otworzSlupRamy } from './otworz.ts';
@@ -33,7 +33,7 @@ export function slupPodBelka({ materialy, parametry, srodowisko, przekroj, nazwa
 }
 
 /** Rygiel z ramy ma prawdziwy słup, więc otwiera się ten. Zwykła belka dostaje nowy, a powrót prowadzi do niej. */
-export function otworzSlupPodpory(podpora: Podpora, reakcje: ZakresReakcji): void {
+export async function otworzSlupPodpory(podpora: Podpora, reakcje: ZakresReakcji): Promise<void> {
   const { uklad, pret } = useUklad.getState();
   if (!uklad || !pret) {
     const { projekt } = useProjekt.getState();
@@ -43,6 +43,5 @@ export function otworzSlupPodpory(podpora: Podpora, reakcje: ZakresReakcji): voi
   const slupy = wWezle(uklad, podpora.id).filter((p) => jestPionowy(...konce(uklad, p)));
   const pod = slupy.find((p) => konce(uklad, p).some((w) => w.y < y - 1e-6)) ?? slupy[0];
   if (!pod) return;
-  zamknijPret();
   otworzSlupRamy(pod.id);
 }
