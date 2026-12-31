@@ -142,6 +142,28 @@ it('DymekAgentaCofa: Cofnij w dymku zabiera zmianę agenta także po otwarciu ż
   expect(coJest()).toBe('Strop hali, płyta 160, żebro 500, słup 350');
 });
 
+it.each(['pisze nazwę', 'ciągnie wymiar'] as const)('agent czeka, aż człowiek skończy, gdy ten przy otwartym żebrze %s, i oba kroki cofają się osobno', async (co) => {
+  const e = new Ekran('strop');
+  await e.otworz();
+  const naPoczatku = coJest();
+
+  if (co === 'pisze nazwę') e.piszNazwe(1);
+  else e.ciagnij(2);
+  const wTrakcie = coJest();
+  const zmianaAgenta = e.agentZmienia(3);
+  await new Promise((gotowe) => { setTimeout(gotowe, 0); });
+  expect(coJest()).toBe(wTrakcie);
+
+  if (co === 'pisze nazwę') e.zatwierdzNazwe();
+  else e.pusc();
+  await zmianaAgenta;
+  expect(coJest()).not.toBe(wTrakcie);
+  e.cofnij();
+  expect(coJest()).toBe(wTrakcie);
+  e.cofnij();
+  expect(coJest()).toBe(naPoczatku);
+});
+
 it('DrugiElementMaSwojKrok: gdy agent otworzy słup przy otwartym żebrze, każda zmiana cofa się osobno', async () => {
   const e = new Ekran('strop');
   await e.otworz();

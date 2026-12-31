@@ -68,6 +68,7 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 
 ## Czego model nie obejmuje
 
+- Czekania agenta na koniec gestu. Model je zakłada, a pilnuje go `cofanie-obietnice.test.ts`.
 - Liczb: czy siły po cofnięciu są dobre. Model wie tylko, czy to ten sam dokument.
 - Rodzajów zmian. Zmiana to zawsze nowa wartość w rysunku, w elemencie albo w nazwie.
 - Które zmiany widać w którym elemencie, poza dwoma przypadkami: słup przy otwartym żebrze i obciążenie jednego rygla przy otwartym drugim.
