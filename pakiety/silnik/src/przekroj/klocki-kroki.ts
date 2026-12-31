@@ -2,14 +2,13 @@
  * Droga od klocków do osi głównych i rdzenia, taka jaką oddaje się w projekcie. W centymetrach, bo w nich są tablice.
  * Litery jak na ekranie: y w prawo, z w górę, a I_y = ∫z² dA to zginanie w pionie.
  */
-import { pl, texKrotko } from '../sgn/wspolne.ts';
 import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import type { XY } from './kontur.ts';
 import type { Wklad, Zlozony } from './klocki.ts';
 import type { PrzekrojKlockow } from './naprezenia-klockow.ts';
 import { KROK_LUKU, type PunktObrysu } from './pasma-klockow.ts';
 import { rdzenPrzekroju } from './rdzen.ts';
-import { miejscaDlaCyfr } from '../zapis.ts';
+import { miejscaDlaCyfr, pl, texKrotko } from '../zapis.ts';
 
 export interface OsieGlowne {
   /** Główne momenty bezwładności, mm⁴. Oś 1 to ta z większym. */

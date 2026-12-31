@@ -5,19 +5,15 @@
  * w jednym miejscu, więc obwiednia i konkretna kombinacja pokazywana użytkownikowi nie mogą się rozjechać.
  * Skutkiem może być siła w przekroju, reakcja albo ugięcie: każde z nich ma własny najgorszy układ.
  */
-import { TABELA_ODDZIALYWAN, type GrupaZmienna, type Psi } from '../dane/oddzialywania.ts';
-import { sinCos } from '../przekroj/kierunek.ts';
-import type { IdOddzialywania, Parametry } from '../schemat.ts';
+import { ID_OSIADANIA, TABELA_ODDZIALYWAN, type GrupaZmienna, type ParametryKombinacji, type Psi } from '../dane/oddzialywania.ts';
+import { sinCos } from '../przekroj/kat.ts';
+import type { IdOddzialywania } from '../schemat.ts';
 import type { RuchPodpor, IdStanu, Obwiednia, Sytuacja, Tablica, ZakresReakcji } from '../wyniki.ts';
-import { ID_OSIADANIA, type Przypadek, type StanSprezysty } from './belka.ts';
+import type { Przypadek, StanSprezysty } from './belka.ts';
 import { BEZ_WAGI, JEDNAKOWA, nalezyDoGrupy, type GrupaTrwania, type WagaKombinacji } from './trwanie.ts';
 
 /** Stan, w którym program szuka najgorszego układu. `teraz` to jeden układ, więc nie ma czego szukać. */
 export type StanKombinacji = Exclude<IdStanu, 'teraz'>;
-
-export const KOMBINACYJNE = ['kombinacja', 'gammaGsup', 'gammaGinf', 'gammaQ', 'ksi', 'szachownica'] as const satisfies readonly (keyof Parametry)[];
-
-export type ParametryKombinacji = Pick<Parametry, (typeof KOMBINACYJNE)[number]>;
 
 export interface WarunkiKombinacji {
   projekt: { parametry: ParametryKombinacji };

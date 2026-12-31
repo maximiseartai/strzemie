@@ -2,11 +2,10 @@
  * Pręt ściskany osiowo o przekroju z klocków, tak jak liczy się go na wytrzymałości: smukłość w dwóch płaszczyznach, smukłość graniczna,
  * a potem wzór Eulera albo prosta Tetmajera-Jasińskiego. To nie jest nośność z normy: nie ma imperfekcji ani współczynników.
  */
-import { texKrotko } from '../sgn/wspolne.ts';
 import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import { osieGlowne } from './klocki-kroki.ts';
 import type { Zlozony } from './klocki.ts';
-import { miejscaDlaCyfr } from '../zapis.ts';
+import { miejscaDlaCyfr, texKrotko } from '../zapis.ts';
 
 export interface PretSciskany {
   /** m. */

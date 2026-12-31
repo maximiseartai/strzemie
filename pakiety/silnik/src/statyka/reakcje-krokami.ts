@@ -8,7 +8,7 @@
  */
 import { zaokraglijX, type Model } from '../model.ts';
 import { trzyma } from '../podpory.ts';
-import { pl, texKrotko as t } from '../sgn/wspolne.ts';
+import { pl, texKrotko as t } from '../zapis.ts';
 import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import type { Reakcja } from '../wyniki.ts';
 import { obciazeniaPolozone, type ObciazenieProste } from './belka.ts';

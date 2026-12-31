@@ -7,6 +7,7 @@
 import { DOMYSLNE } from '../domyslne.ts';
 import { trzyma, type Podpora } from '../podpory.ts';
 import type { Obciazenie, Projekt } from '../schemat.ts';
+import { sinCos } from './kat.ts';
 
 /** W pionie i w bok to dwie płaszczyzny zginania: `pion` widać z boku, a `bok` z góry. */
 export type Plaszczyzna = 'pion' | 'bok';
@@ -16,17 +17,6 @@ export interface Skladowe {
   pion: number;
   bok: number;
   wzdluz: number;
-}
-
-/** Sinus i cosinus kąta w stopniach, dokładne dla wielokrotności 90°, żeby siła czysto boczna nie miała śladowej części pionowej. */
-export function sinCos(stopnie: number): [number, number] {
-  switch (((stopnie % 360) + 360) % 360) {
-    case 0: return [0, 1];
-    case 90: return [1, 0];
-    case 180: return [0, -1];
-    case 270: return [-1, 0];
-    default: return [Math.sin((stopnie * Math.PI) / 180), Math.cos((stopnie * Math.PI) / 180)];
-  }
 }
 
 /** @param obrot obrót przekroju. Kąt obciążenia liczy się od pionu, a wynik jest w osiach przekroju. */

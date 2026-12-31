@@ -1,5 +1,4 @@
 /** Naprężenia w jednym punkcie przekroju z klocków, krok po kroku: σ od wszystkich sił, τ od siły poprzecznej, τ od skręcania i naprężenie zredukowane. */
-import { texKrotko } from '../sgn/wspolne.ts';
 import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import { osieGlowne } from './klocki-kroki.ts';
 import type { XY } from './kontur.ts';
@@ -7,7 +6,7 @@ import { poleKlockow, wypadkoweTau, type PrzekrojKlockow, type SilyKlockow } fro
 import { nadLinia } from './pasma-klockow.ts';
 import { skrecanieKlockow } from './scinanie-klockow.ts';
 import { naprezenieHubera, naprezenieTreski } from './wytezenie.ts';
-import { miejscaDlaCyfr, pl } from '../zapis.ts';
+import { miejscaDlaCyfr, pl, texKrotko } from '../zapis.ts';
 
 /** Cztery cyfry znaczące, tyle ile na kartce. */
 const t = (v: number): string => texKrotko(v, miejscaDlaCyfr(v, 4, 6));

@@ -2,7 +2,7 @@
  * Charakterystyki geometryczne przekroju, takie jak w zadaniach z wytrzymałości materiałów: momenty główne i ich kierunek, promienie
  * bezwładności, wskaźniki wytrzymałości, moment statyczny. Wymiary w mm, osie jak w `geometria.ts`.
  */
-import { pl, tex } from '../sgn/wspolne.ts';
+import { pl, tex } from '../zapis.ts';
 import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import type { Geometria, Kawalek, Punkt } from './geometria.ts';
 import { przekrojSprezysty, rdzenPrzekroju, type PrzekrojSprezysty } from './rdzen.ts';

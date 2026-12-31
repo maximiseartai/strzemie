@@ -6,7 +6,7 @@ import { oparcieWProjekcie, type Oparcie } from '../oparcie.ts';
 import { niosace } from '../podpory.ts';
 import { geometriaPrzekroju } from '../przekroj/geometria.ts';
 import type { Podpora, Projekt } from '../schemat.ts';
-import { pl, texKrotko as t } from '../sgn/wspolne.ts';
+import { pl, texKrotko as t } from '../zapis.ts';
 import type { KrokZeZrodlem as Krok } from '../normy.ts';
 
 export interface RozpietoscPrzesla {

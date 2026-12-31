@@ -2,7 +2,7 @@
 import { zaokraglijX, type Model } from '../model.ts';
 import { oparta, RODZAJE_PRZEGUBOW, rodzajPrzegubu, trzyma, zamocowana, type Wiez } from '../podpory.ts';
 import { spietaWzdluz } from '../przekroj/kierunek.ts';
-import { pl } from '../sgn/wspolne.ts';
+import { pl } from '../zapis.ts';
 import type { Obwiednia, Uwaga } from '../wyniki.ts';
 import { przypadkiPodstawowe } from './belka.ts';
 import { obwiedniaSgn } from './kombinacje.ts';
