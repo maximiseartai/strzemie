@@ -6,10 +6,12 @@ import { Rysunki } from '../druk/Rysunki.tsx';
 import { Pusto } from '../ui/index.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
+import { zarysowujeSie } from '@strzemie/edycja/momenty-po-rysach';
 import { jestKratownica } from '@strzemie/edycja/uklad';
 import { Liczby } from './Nakladka.tsx';
 import { NosnoscGranicznaRamy } from './Nosnosc.tsx';
 import { nazwyWezlow } from './nazwy.ts';
+import { MomentyPoZarysowaniu } from './MomentyPoZarysowaniu.tsx';
 import { PasekWykresow } from './PasekWykresow.tsx';
 import { poleTekstu } from '../ui/etykiety.ts';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
@@ -19,7 +21,7 @@ import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { WykresyNaPapierze } from './WykresyNaPapierze.tsx';
 import { wskaz } from './wskazywanie.ts';
 import { WyboczenieRamy } from './Wyboczenie.tsx';
-import { obwiedniaPretow, wykresPretow, type WykresNaPrecie } from './wykres.ts';
+import { obwiedniaPretow, wykresPretow, zLiczbamiNaRysunku } from './wykres.ts';
 import { type Obliczona, type Wielkosc } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
@@ -44,6 +46,8 @@ export function WykresyKonstrukcji() {
 
   if (zamiast === 'tabela') return <TabeleKonstrukcji u={u} w={w} />;
 
+  if (zamiast === 'poRysach' && zarysowujeSie(u)) return <MomentyPoZarysowaniu u={u} />;
+
   if (zamiast === 'nosnosc') return <NosnoscGranicznaRamy u={u} w={w} />;
 
   if (zamiast === 'wyboczenie') return <WyboczenieRamy u={u} w={w} />;
@@ -64,16 +68,6 @@ const konceNajwiekszego = (u: Uklad, id: string): ReadonlySet<string> => new Set
 const RZEDNA = { duza: 60, mala: 40, naWaskim: 30, kratownicy: 14 } as const;
 
 const SZEROKI_WYKRES_OD_PX = 544;
-
-function zLiczbamiNaRysunku(wykres: WykresNaPrecie, szer: number): WykresNaPrecie {
-  return {
-    ...wykres, podpisy: wykres.podpisy.map((p) => {
-      const { x0, x1 } = poleTekstu(p);
-
-      return { ...p, x: p.x + Math.max(-x0, 0) - Math.max(x1 - szer, 0) };
-    }),
-  };
-}
 
 function Wykres({ u, w, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; id: Wielkosc; nazwa: string; jednostka: string }) {
   const [podlacz, { szer, wys }] = useRozmiar();

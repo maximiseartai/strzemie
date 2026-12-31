@@ -20,7 +20,7 @@ export { policzBezOstrzezen, policzKonstrukcje, policzKonstrukcjeBezOstrzezen, p
 
 export * from './wyniki.ts';
 
-export { ramaPoRysach, wPlaszczyznie, type MomentyKoncow, type PretPoRysach, type PunktPreta, type RamaPoRysach } from './po-rysach.ts';
+export { ramaPoRysach, wPlaszczyznie, zPoprawkaMomentow, type MomentyKoncow, type PretPoRysach, type PunktPreta, type RamaPoRysach } from './po-rysach.ts';
 
 export { bezResztek, bezResztekRazem, najwiekszyModul, skalaRuchu, skalaSil, ZNIKOME, type SkalaRuchu } from './zero.ts';
 

@@ -18,7 +18,7 @@ export type Zaznaczenie =
   | { co: 'obciazenie' | 'lacznik'; ids: readonly [string] }
   | { co: 'skrzyzowanie'; ids: readonly []; gdzie: Skrzyzowanie };
 
-export type ZamiastWykresow = 'tabela' | 'wyboczenie' | 'nosnosc';
+export type ZamiastWykresow = 'tabela' | 'poRysach' | 'wyboczenie' | 'nosnosc';
 
 export const GATUNKI_PROFILI = ['235', '275', '355'] as const;
 

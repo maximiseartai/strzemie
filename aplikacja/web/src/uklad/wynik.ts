@@ -44,7 +44,7 @@ function policz(u: Uklad): WynikRamy {
   return zeStanem(u, wynik, stanTeraz(wynik), obciazona ? 'gotowe' : 'bezObciazen');
 }
 
-function zeStanem(u: Uklad, policzony: Policzony, teraz: Stan, stan: Obliczona['stan']): Obliczona {
+export function zeStanem(u: Uklad, policzony: Policzony, teraz: Stan, stan: Obliczona['stan']): Obliczona {
   const najwieksza = (wielkosci: readonly ('M' | 'Mbok' | 'V' | 'Vbok' | 'N')[]): Najwieksza => u.prety.reduce<Najwieksza>((naj, p, nr) => {
     for (const w of wielkosci) {
       const { min, max } = skrajne(policzony, teraz, nr, w);

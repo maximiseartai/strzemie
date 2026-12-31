@@ -2,6 +2,7 @@ import { sztywnosc } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
 import { iloczynMacierzy, iloczynSkalarny, macierzRazyWektor, odwrotna, rozkladSymetryczny, transponowana, type Macierz } from './macierze.ts';
 import { obrotWPlaszczyznie, type Model, type PretModelu } from './model.ts';
+import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI, type Wielkosc } from './statyka/pret.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { przedzialyPreta, wartosc, type Policzony, type Przedzial } from './wyniki.ts';
 
@@ -180,4 +181,33 @@ export function ramaPoRysach(wynik: Policzony, prety: ReadonlyMap<number, PretPo
     }),
     odSkurczu: () => uzgodnij(({ pret: { L }, strona }, rysy) => [-rysy.skrocenieOdSkurczu * L, ...poPunktach(rysy, L, (p) => strona * p.krzywiznaBezMomentu1M)]),
   };
+}
+
+const wspolczynniki = (przedzial: number, co: Wielkosc): number => przedzial * NA_PRZEDZIAL + WIELKOSCI.indexOf(co) * WSPOLCZYNNIKI;
+
+export function zPoprawkaMomentow({ model, przedzialy, obciazenia }: Policzony, stan: Stan, zmiana: ReadonlyMap<number, MomentyKoncow>): Stan {
+  const W = Float64Array.from(stan.W);
+
+  const dodaj = (gdzie: number, v: number): void => {
+    W[gdzie] = wymagane(W[gdzie], 'współczynnik wielomianu') + v;
+  };
+
+  for (const { nr, L, osie } of model.prety) {
+    const m = zmiana.get(nr);
+
+    if (!m) continue;
+
+    const nachylenie = (m.koniecKNm - m.poczatekKNm) / L;
+    const [moment, poprzeczna] = obrotWPlaszczyznie(osie) === 'obrot' ? ['M', 'V'] as const : ['Mbok', 'Vbok'] as const;
+
+    for (const [j, od] of wymagane(obciazenia.granice[nr], 'granice pręta').subarray(0, -1).entries()) {
+      const przedzial = wymagane(przedzialy[nr], 'przedziały pręta') + j;
+
+      dodaj(wspolczynniki(przedzial, moment), m.poczatekKNm + nachylenie * od);
+      dodaj(wspolczynniki(przedzial, moment) + 1, nachylenie);
+      dodaj(wspolczynniki(przedzial, poprzeczna), nachylenie);
+    }
+  }
+
+  return { ...stan, W };
 }
