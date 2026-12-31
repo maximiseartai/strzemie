@@ -5,6 +5,8 @@ import type { PropozycjaSlupa } from '@strzemie/silnik';
 import type { IdWidoku } from '../scena/kadr.ts';
 import type { Kierunek } from './wynik.ts';
 
+export interface PunktDrogi { M: number; N: number }
+
 export type GrupaSlupa = 'warunki' | 'wysokosc' | 'ksztalt' | 'materialy' | 'zbrojenie' | 'sily';
 
 interface StanSlupa {
@@ -16,7 +18,7 @@ interface StanSlupa {
   /** Punkt krzywej pod kursorem: siła i strona. Przekrój pokazuje wtedy jego oś obojętną. */
   naKrzywej: { N: number; znak: 1 | -1 } | null;
   /** Krzywa sprzed gestu. Zostaje pod nową, więc widać, o ile urosła. */
-  bylaKrzywa: string | null;
+  bylaKrzywa: readonly PunktDrogi[] | null;
   kolory: boolean;
   /** null = ktoś obrócił słup ręką. */
   widok: IdWidoku | null;

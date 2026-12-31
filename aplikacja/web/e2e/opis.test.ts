@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { koduj } from '@strzemie/edycja/kod';
 import { nowaTeczka, policzSily, silySztuki, skrajneStyku, stropHali } from '@strzemie/strop';
 import { belkaCiagla, belkaPrzyGranicy } from '../../../pakiety/silnik/testy/belka-przy-granicy.ts';
-import { ile } from './lista.ts';
+import { ile, teksty } from './lista.ts';
 import { kartki, pozaKartka, poUlozeniu } from './papier.ts';
 import { pl } from './silnik.ts';
 import { doOpisu, expect, odpowiedz, test } from './zaplecze.ts';
@@ -26,11 +26,10 @@ test('opis stropu: pięć pozycji z tym samym układem, siły z góry równe si�
   await otworzOpis(page);
   const strony = okno(page).getByRole('article');
   await expect(strony.getByRole('heading', { level: 1 })).toHaveText(['Strop hali', 'Poz. 1. Płyta stropu', 'Poz. 2. Żebro', 'Poz. 3. Podciąg', 'Poz. 4. Słup', 'Poz. 5. Stopa']);
-  for (const nr of [1, 2, 3, 4, 5]) {
-    for (const [i, tytul] of ['Geometria', 'Zebranie obciążeń', 'Statyka', 'Nośność', 'Użytkowalność', 'Przyjęte rozwiązanie'].entries()) {
-      await expect(strony.getByRole('heading', { level: 2, name: `${nr}.${i + 1}. ${tytul}` }).first()).toBeAttached();
-    }
-  }
+  await poUlozeniu(page);
+  const rozdzialy = [1, 2, 3, 4, 5].flatMap((nr) => ['Geometria', 'Zebranie obciążeń', 'Statyka', 'Nośność', 'Użytkowalność', 'Przyjęte rozwiązanie'].map((tytul, i) => `${nr}.${i + 1}. ${tytul}`));
+  const naglowki = (await teksty(strony.getByRole('heading', { level: 2 }), rozdzialy.length)).map((t) => t.replaceAll(/\s+/g, ' '));
+  expect(rozdzialy.filter((rozdzial) => !naglowki.some((naglowek) => naglowek.includes(rozdzial))), 'rozdziały, których nie ma w dokumencie').toEqual([]);
   const t = stropHali();
   const { stale, zmienne } = skrajneStyku(silySztuki(policzSily(t), 'zebro')!.dostaje[0]!.sila.zajecia);
   await expect(strony.getByRole('row', { name: /^1 Płyta stropu, stałe z poz\. 1, podpora B/ })).toContainText(pl(stale, 2));

@@ -352,7 +352,9 @@ Zgodność w punktach 2-4 jest więc słabszym dowodem niż w pozostałych. Por�
 ```
 cd weryfikacja/stal && uv run stal.py            # stal.json, ok. 10 s, ziarno 20261231
 cd weryfikacja/stal && CCX=ccx uv run bryly.py   # bryly.json, ok. 10 s, wymaga programu CalculiX 2.24
+cd weryfikacja/stal && uv run prety.py           # prety.json, ok. 5 s, ziarno 20270104
 npx tsx weryfikacja/stal/porownaj.ts             # z katalogu głównego
+npx tsx weryfikacja/stal/porownaj-prety.ts       # pręty z sześcioma siłami
 ```
 
 | Wielkość | Porównań | Z czym | Największa odchyłka | Tolerancja |
@@ -362,10 +364,15 @@ npx tsx weryfikacja/stal/porownaj.ts             # z katalogu głównego
 | siły, nośności przekroju, ugięcie, zginanie ze ścinaniem, 240 losowych belek | 1520 | drugi rachunek od normy | 0,0000% | 0,1% |
 | M_cr z dowolnymi stężeniami | 205 | szereg sinusów, inna metoda niż w silniku | 0,13% | 0,5% |
 | M_b,Rd | 240 | drugi rachunek od normy | 0,02% | 0,5% |
+| skręcanie ze spaczeniem i wszystkie siły w przekroju, 160 losowych prętów | 320 | różnice skończone i drugi rachunek od normy | 0,10% | 0,5% |
+| siła krytyczna giętno-skrętna i N_b,Rd | 110 | szereg sinusów | 0,00% | 0,5% |
+| M_cr przy dowolnym wykresie momentów, χ_LT | 301 | szereg sinusów | 0,36% | 0,5% |
+| ściskanie, zginanie w obu kierunkach i bimoment razem, metoda 2 | 160 | drugi rachunek od normy | 0,10% | 0,5% |
 | M_cr, kontur przekroju sztywny | 13 | CalculiX, bryły C3D20R | 1,9% | 2,5% |
 
 - **I_t i I_w są jak w tablicach profili,** bo z nimi porówna je student. Dla najmniejszych profili, do wysokości 120 mm, wzory z tablic zawyżają je o 3 do 4,4%. Tolerancję ustaloną najpierw na 4% i 3% podniesiono po pierwszym porównaniu. Pozostałych nie zmieniano.
 - **Prawdziwa belka ucieka trochę wcześniej niż w teorii.** Bryły ze zwykłej stali dają M_cr o 1,6 do 5,3% mniejsze niż energia, najwięcej przy krótkich odcinkach między stężeniami. Gdy przekrój nie może zmienić kształtu, zostaje 0,2 do 1,9%, więc różnicę robi wyginanie się samego środnika. Teoria belki, na której stoją wzory na M_cr i krzywe normy, tego nie widzi.
+- **Szczyt momentu tuż przy stężeniu** wypadał między punktami, w których program czytał wykres, i pięć prętów na 160 miało χ_LT za duże o 1 do 5%. Pokazało to dopiero to porównanie. Wykres jest teraz czytany w 400 punktach, a z odcinków prawie jednakowo obciążonych bierze się gorszy.
 - Element powłokowy OpenSees się tu nie nadaje: w obu wersjach gubi część wpływu naprężeń w płaszczyźnie pasa i jako pierwszy wybacza się pas rozciągany.
 
 ## Błędy i pułapki bibliotek

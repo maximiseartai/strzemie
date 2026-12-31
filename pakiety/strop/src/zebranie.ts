@@ -162,7 +162,9 @@ function zBelkiAlboPlyty(t: Teczka, sily: Policzone, s: SilySztuki): ZebraneObci
   const plyta = 'rodzaj' in d;
   const naDlugosci: JednostkaObciazenia = plyta ? 'kN/m²' : 'kN/m';
   const wSrodku = (x: number) => Math.min(Math.max(x, 0), L);
-  const [rownomierne, odcinki, punkty]: [Surowy[], Map<string, Surowy[]>, { x: number; wiersze: Surowy[] }[]] = [[], new Map(), []];
+  const rownomierne: Surowy[] = [];
+  const odcinki = new Map<string, Surowy[]>();
+  const punkty: { x: number; wiersze: Surowy[] }[] = [];
   const pozaTabela: string[] = [];
 
   for (const q of s.dostaje) {

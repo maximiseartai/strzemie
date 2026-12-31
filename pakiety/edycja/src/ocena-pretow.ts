@@ -1,5 +1,5 @@
 import type { Pret, Uklad, WynikBelkiStalowej } from '@strzemie/uklady';
-import { jestBelkaStalowa, wynikBelkiStalowej } from './belka-stalowa.ts';
+import { jestBelkaStalowa, wynikPretaStalowego } from './belka-stalowa.ts';
 import { daSieOtworzyc } from './rygiel.ts';
 import { daSieOtworzycSlup } from './slup.ts';
 import { rola } from './uklad.ts';
@@ -10,7 +10,7 @@ export const otwieraSieJakZelbet = (u: Uklad, p: Pret): boolean => daSieOtworzyc
 function wynikStali(u: Uklad, { id }: Pret): WynikBelkiStalowej | null {
   const element = u.elementy?.filter(jestBelkaStalowa).find((e) => e.prety.includes(id));
 
-  return element ? wynikBelkiStalowej(u, element.id) : null;
+  return element ? wynikPretaStalowego(u, element.id) : null;
 }
 
 export const oceniaProgram = (u: Uklad, p: Pret): boolean => otwieraSieJakZelbet(u, p) || wynikStali(u, p)?.ok === true;

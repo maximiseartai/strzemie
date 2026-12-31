@@ -64,7 +64,7 @@ export function PrzekrojHali({ u, przypadki, obciazenia, opis }: { u: Uklad; prz
           <Podpory r={r} />
           <Obciazenia r={r} zaznaczone={null} />
           {pola.map((q) => <text key={q.klucz} className={css.pole} x={q.x} y={q.y} textAnchor="middle">{q.nazwa}</text>)}
-          {[...(liczby ?? new Map()).values()].map((q) => <text key={q.klucz} className={cssRysunku.wartosc} x={q.x} y={q.y} textAnchor={q.kotwica}>{q.tekst}</text>)}
+          {[...(liczby?.values() ?? [])].map((q) => <text key={q.klucz} className={cssRysunku.wartosc} x={q.x} y={q.y} textAnchor={q.kotwica}>{q.tekst}</text>)}
         </svg>
       ) : null}
     </div>
