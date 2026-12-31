@@ -8,6 +8,7 @@ import { CZASY, czasyZDziennika, wierszCzasu } from '../ci/czasy.ts';
 import { czasCzesci, podziel, wczytajCzesc, zCzasem, type Czasy } from '../ci/podzial.ts';
 import { PRZEGLADAREK_NARAZ, type CzasyE2e } from '../ci/podzial-e2e.ts';
 import { PROCESOW_VITESTA } from '../ci/testy.ts';
+import { PROB_NARAZ_NA_GITHUBIE } from '../modele/tlc.ts';
 import { POROWNAN_NARAZ_NA_GITHUBIE } from '../../weryfikacja/wszystkie.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
@@ -21,6 +22,7 @@ const E2E: CzasyE2e = JSON.parse(readFileSync(join(KORZEN, 'narzedzia/ci/czasy-e
 const DZIELONE: readonly { readonly id: string; readonly czasy: Czasy; readonly naraz: number; readonly najwyzejS?: number }[] = [
   { id: 'e2e', czasy: E2E['chromium'] ?? {}, naraz: PRZEGLADAREK_NARAZ },
   { id: 'testy', czasy: CZASY.testy, naraz: PROCESOW_VITESTA },
+  { id: 'modele', czasy: CZASY.modele, naraz: PROB_NARAZ_NA_GITHUBIE },
   { id: 'weryfikacja', czasy: CZASY.porownania, naraz: POROWNAN_NARAZ_NA_GITHUBIE },
   { id: 'szybkosc', czasy: CZASY.szybkosc, naraz: 1, najwyzejS: NAJDLUZSZY_KROK_POMIARU_S },
 ];

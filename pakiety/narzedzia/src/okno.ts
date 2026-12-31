@@ -66,6 +66,31 @@ export const zPolecenie = z.discriminatedUnion('co', [
 
 export type Polecenie = z.infer<typeof zPolecenie>;
 
+export const zZlecenieOkna = z.object({ nr: z.number(), kto: z.string(), wazneDo: z.number(), polecenie: zPolecenie });
+
+export type ZlecenieOkna = z.infer<typeof zZlecenieOkna>;
+
+export const zZdarzenieOkna = z.discriminatedUnion('co', [z.object({ co: z.literal('polecenie'), zlecenie: zZlecenieOkna }), z.object({ co: z.literal('odloz') }), z.object({ co: z.literal('koniec') })]);
+
+export type ZdarzenieOkna = z.infer<typeof zZdarzenieOkna>;
+
+export const zZgloszoneOkno = z.discriminatedUnion('wlaczony', [z.object({ wlaczony: z.literal(false) }), z.object({ wlaczony: z.literal(true), id: z.string(), klucz: z.string() })]);
+
+export type ZgloszoneOkno = z.infer<typeof zZgloszoneOkno>;
+
+export const zStanAgenta = z.object({
+  wlaczony: z.boolean(),
+  polaczenie: z.object({ kto: z.string(), kiedy: z.string(), droga: z.enum(['stdio', 'HTTP']) }).nullable(),
+  polecenie: z.array(z.string()).nullable(),
+  srodowisko: z.record(z.string(), z.string()),
+  plikTokenu: z.string(),
+  windows: z.boolean(),
+  adres: z.string(),
+  okna: z.number(),
+});
+
+export type StanAgenta = z.infer<typeof zStanAgenta>;
+
 export const czekaNaCzlowieka = ({ co }: Pick<Polecenie, 'co'>): boolean => co === 'usunZapisany';
 
 export const oknoPolecenia = (p: Polecenie): string | undefined => ('wersja' in p ? oknoWersji(p.wersja) : p.okno);
@@ -137,5 +162,7 @@ export const KOMUNIKATY = {
   nieOdpowiada: zdanie`Okno nie odpowiedziało na czas. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.`,
   czlowiekNieOdpowiedzial: zdanie`Użytkownik nie potwierdził tego w oknie Strzemienia. Nic nie zrobiono.`,
   zajete: zdanie`Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.`,
-  zadanieStudenta: zdanie`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam.`,
+  zadanieStudenta: zdanie`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam. Do innej pracy wystarczy, że je zamknie.`,
+  belkaZZadania: zdanie`Na ekranie jest belka z zadania od prowadzącego, więc agent jej nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam. Do innej pracy wystarczy, że otworzy inną belkę.`,
+  zadanieWTrakcie: zdanie`W trakcie tego polecenia użytkownik otworzył zadanie od prowadzącego. Ekran mógł się już zmienić, więc polecenia nie powtarzaj. Wywołaj stan i sprawdź.`,
 } as const;

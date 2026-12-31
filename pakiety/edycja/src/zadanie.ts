@@ -20,8 +20,14 @@ const bezStropu = (p: Projekt): Projekt => ({
   }),
 });
 
+function doWzoru(projekt: Projekt): Projekt {
+  const { zadanieOdProwadzacego: _, ...wlasny } = projekt;
+
+  return bezStropu(wlasny);
+}
+
 export function noweZadanie(projekt: Projekt, ziarno: number): Zadanie {
-  const wzor = bezStropu(projekt);
+  const wzor = doWzoru(projekt);
   const dostepne = wielkosciZadania({ element: 'belka', wzor });
   const wybrane = dostepne.some((w) => w.id.startsWith('A_s1')) ? PYTANIA : SAME_SILY;
 
@@ -98,7 +104,7 @@ export function bladZakresu({ od, do: dokad, co }: { od: number; do: number; co:
 }
 
 export function zmienWzor(z: Zadanie, projekt: Projekt): Zadanie {
-  const wzor = bezStropu(projekt);
+  const wzor = doWzoru(projekt);
   const { wybor, wlasne } = zmienne(z);
   const [stare, nowe] = [pola(z.wzor), pola(wzor)];
 

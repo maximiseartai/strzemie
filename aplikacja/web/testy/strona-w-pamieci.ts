@@ -110,7 +110,13 @@ function podstawStrone(): void {
     createTextNode: (tekst: string) => new Wezel(3, '#text', tekst, dokument),
   };
 
-  const okno = { document: dokument, addEventListener: nic, removeEventListener: nic, HTMLElement: Element, HTMLIFrameElement: Element };
+  const okno = {
+    document: dokument, addEventListener: nic, removeEventListener: nic, HTMLElement: Element, HTMLIFrameElement: Element,
+    setTimeout: (zrob: () => void, ms?: number) => setTimeout(zrob, ms),
+    clearTimeout: (zegar: number) => clearTimeout(zegar),
+    matchMedia: () => ({ matches: false, addEventListener: nic, removeEventListener: nic }),
+  };
+
   dokument.defaultView = okno;
   vi.stubGlobal('window', okno);
   vi.stubGlobal('document', dokument);

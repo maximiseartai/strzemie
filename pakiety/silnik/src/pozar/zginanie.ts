@@ -210,7 +210,7 @@ export function redukcjaOdksztalcen(o: PrzekrojWOgniu, prety: Prety, strona: Str
   const { model: { beton: { fck }, stal }, ustawienia: { kruszywo } } = o;
   let dlaPola = redukcje.get(o.pole);
   if (!dlaPola) redukcje.set(o.pole, (dlaPola = new Map()));
-  const klucz = JSON.stringify([strona, fck, stal.fyk, stal.epsUk, o.krzyweStali.sy[500], kruszywo, prety.map((p) => [p.y, p.z, p.As])]);
+  const klucz = JSON.stringify([strona, fck, stal.fyk, stal.epsUk, odczytaj(o.krzyweStali.sy, 500), kruszywo, prety.map((p) => [p.y, p.z, p.As])]);
   const znana = dlaPola.get(klucz);
   if (znana !== undefined) return znana;
 

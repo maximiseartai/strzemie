@@ -92,7 +92,7 @@ for (const b of zBryl) {
   const { h, Iz, It, Iw, G } = b.cechy;
 
   const { mnoznik } = zwichrzenieZEnergii({
-    L, sztywnosci: { EIz: E * Iz, GIt: G * It, EIw: E * Iw }, moment: (x) => (x * (L - x)) / 2, obciazenie: { q: 1, wysokosc: { gora: h / 2, os: 0, dol: -h / 2 }[b.obciazenie] }, sily: [],
+    L, sztywnosci: { EIz: E * Iz, GIt: G * It, EIw: E * Iw }, moment: (x) => (x * (L - x)) / 2, obciazenie: { q: () => 1, wysokosc: { gora: h / 2, os: 0, dol: -h / 2 }[b.obciazenie] }, sily: [],
     trzymanie: b.stezenia.length > 0 ? { wysokosc: h / 2, gdzie: b.stezenia.map((s) => s * 1000) } : null,
   }, 1e6, h / 2)!;
 

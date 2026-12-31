@@ -14,9 +14,11 @@ export { STAL, jestZBetonu, maBeton, materialyPretow, pekaniePreta, rodzajMateri
 
 export { obrotWPlaszczyznie, przegubNaKoncu, zbudujModel, type Model, type PretModelu } from './model.ts';
 
-export { policzBezOstrzezen, policzUklad } from './policz.ts';
+export { policzBezOstrzezen, policzKonstrukcje, policzKonstrukcjeBezOstrzezen, policzUklad } from './policz.ts';
 
 export * from './wyniki.ts';
+
+export { ramaPoRysach, wPlaszczyznie, type MomentyKoncow, type PretPoRysach, type PunktPreta, type RamaPoRysach } from './po-rysach.ts';
 
 export { bezResztek, bezResztekRazem, najwiekszyModul, skalaRuchu, skalaSil, ZNIKOME, type SkalaRuchu } from './zero.ts';
 
@@ -75,7 +77,9 @@ export {
 
 export { ID_STOPY, nowaStopa, policzStopeUkladu, silyZRamy, slupStopy, zmienSlupStopy, type StopaUkladu, type StopaZSilami } from './stopa.ts';
 
-export { bezCiezaruBelki, policzBelkeStalowa, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type WynikBelkiStalowej } from './belka-stalowa.ts';
+export { bezCiezaruBelki, policzBelkeStropowa, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type WynikBelkiStropowej } from './belka-stalowa.ts';
+
+export { opisPretaStalowego, policzBelkeStalowa, policzPretStalowy, type OpisPretaStalowego, type PretStalowyUkladu, type WynikBelkiStalowej } from './pret-stalowy.ts';
 
 export * from './gotowe.ts';
 

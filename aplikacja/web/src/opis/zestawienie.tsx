@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { najwiecejPretow, type GrupaPretow, type Projekt, type Sklad } from '@strzemie/silnik';
+import { opisPretaStalowego } from '@strzemie/uklady';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
 import { Kawalki, type Sekcja } from '../notka/Strony.tsx';
@@ -67,9 +68,9 @@ function zbrojenie(r: Rachunek): string[] {
 
       return [...(['B', 'L'] as const).map((k) => `${p[k].liczba}⌀${liczba(p[k].srednica, 'wymiar')} co ${liczba(p[k].rozstaw, 'wymiar')}`), zJednostka(dane.stopa.glebokosc, 'polozenie')]; }
 
-    case 'belkaStalowa': { const { belka } = r.wynik;
+    case 'belkaStalowa': { const pret = opisPretaStalowego(r.wynik);
 
-      return [belka.gatunek, ktoTrzymaSlowem(belka), zapis(masaNaMetr(belka.przekroj) * belka.rozpietoscM, 0)]; }
+      return [pret.gatunek, ktoTrzymaSlowem(pret), zapis(masaNaMetr(pret.przekroj) * pret.dlugoscM, 0)]; }
 
     default: return r satisfies never;
   }

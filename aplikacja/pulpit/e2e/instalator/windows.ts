@@ -29,7 +29,9 @@ export function plikInstalatora(wydanie: Wydanie): string {
   return join(KATALOG_WYDANIA[wydanie], plik);
 }
 
-export const katalogDanych = (): string => join(process.env['APPDATA'] ?? '', 'Strzemie');
+export const katalogDanych = (): string => join(process.env['USERPROFILE'] ?? '', 'Strzemie');
+
+export const katalogPamieciOkna = (): string => join(process.env['APPDATA'] ?? '', 'Strzemie');
 
 export const plikZainstalowanego = (): string => join(process.env['LOCALAPPDATA'] ?? '', 'Programs', 'strzemie', 'Strzemie.exe');
 

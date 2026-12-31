@@ -10,6 +10,7 @@ import type { ElementBelkaStalowa, Uklad } from './schemat.ts';
 import { nieLiczyTejSily, Odmowa, uwagiOdmowy, ZuzyteSily, type Odmowy, type PunktSily, type RachunekSil, type WykresSily, type WynikElementu } from './zuzycie-sil.ts';
 
 export interface BelkaStalowaUkladu {
+  rodzaj: 'rownomierna';
   element: ElementBelkaStalowa;
   belka: BelkaStalowa;
   obciazenie: ObciazenieBelki;
@@ -20,7 +21,7 @@ export interface BelkaStalowaUkladu {
   kroki: GrupaKrokow[];
 }
 
-export type WynikBelkiStalowej = WynikElementu<BelkaStalowaUkladu>;
+export type WynikBelkiStropowej = WynikElementu<BelkaStalowaUkladu>;
 
 export const UGIECIE_BELKI_STROPOWEJ = 250;
 
@@ -32,9 +33,9 @@ const RESZTA = 1e-6;
 
 const TYLKO_SWOBODNA = 'Program liczy na razie stalową belkę swobodnie podpartą, z obciążeniem równomiernym na całej długości.';
 
-const nieDaSie = (tresc: string): Extract<WynikBelkiStalowej, { ok: false }> => ({ ok: false, uwagi: [{ poziom: 'blad', pole: 'elementy', tresc }] });
+const nieDaSie = (tresc: string): Extract<WynikBelkiStropowej, { ok: false }> => ({ ok: false, uwagi: [{ poziom: 'blad', pole: 'elementy', tresc }] });
 
-function ktoTrzyma(pas: ElementBelkaStalowa['gornyPas'], rozpietoscM: number): KtoTrzymaPas {
+export function ktoTrzyma(pas: ElementBelkaStalowa['gornyPas'], rozpietoscM: number): KtoTrzymaPas {
   switch (pas.trzyma) {
     case 'nikt': return { rodzaj: 'nikt' };
     case 'plyta': return { rodzaj: 'plyta' };
@@ -101,7 +102,7 @@ function zebraneZRamy(r: RamaWKombinacjach, nr: number, L: number, { wykresy }: 
   };
 }
 
-function odmowa({ odmowy, pominiete }: Odmowy): Extract<WynikBelkiStalowej, { ok: false }> {
+function odmowa({ odmowy, pominiete }: Odmowy): Extract<WynikBelkiStropowej, { ok: false }> {
   const inne = odmowy.filter((o) => o !== NIE_ROWNOMIERNE.co);
 
   return { ok: false, uwagi: [...uwagiOdmowy('belka', { odmowy: inne, pominiete }), ...(inne.length < odmowy.length ? nieDaSie(TYLKO_SWOBODNA).uwagi : [])] };
@@ -109,7 +110,7 @@ function odmowa({ odmowy, pominiete }: Odmowy): Extract<WynikBelkiStalowej, { ok
 
 export const bezCiezaruBelki = ({ skladniki }: ObciazenieBelki): SkladnikObciazenia[] => skladniki.slice(1).map(({ dzialanie, kNm }) => ({ dzialanie, kNm }));
 
-export function policzBelkeStalowa(u: Uklad, idElementu: string): WynikBelkiStalowej {
+export function policzBelkeStropowa(u: Uklad, idElementu: string): WynikBelkiStropowej {
   const element = u.elementy?.find((e) => e.id === idElementu);
 
   if (element?.rodzaj !== 'belkaStalowa') throw new Error(`Element ${idElementu} nie jest belką stalową.`);
@@ -140,5 +141,5 @@ export function policzBelkeStalowa(u: Uklad, idElementu: string): WynikBelkiStal
   const { wynik } = policzona;
   const pas = pasStropu(u, element.prety, L);
 
-  return { ok: true, sily, element, belka, obciazenie, pas, parametry: r.parametry, wynik, sprawdzenia: sprawdzeniaBelki(belka, wynik), kroki: krokiBelki(belka, wynik, { o: obciazenie, pas }) };
+  return { ok: true, rodzaj: 'rownomierna', sily, element, belka, obciazenie, pas, parametry: r.parametry, wynik, sprawdzenia: sprawdzeniaBelki(belka, wynik), kroki: krokiBelki(belka, wynik, { o: obciazenie, pas }) };
 }

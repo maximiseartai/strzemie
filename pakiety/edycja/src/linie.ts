@@ -1,8 +1,13 @@
 import { rowneOsie, siatkaRzutu, type Rzut } from '@strzemie/strop';
+import { z } from 'zod';
 
-export type Rodzaj = 'slupy' | 'podciagi' | 'zebra';
+export const zRodzajLinii = z.enum(['slupy', 'podciagi', 'zebra']);
 
-export type Linia = { co: Rodzaj; nr: number } | { co: 'krawedz'; os: 'x' | 'z' };
+export type Rodzaj = z.infer<typeof zRodzajLinii>;
+
+export const zLinia = z.union([z.object({ co: zRodzajLinii, nr: z.number() }), z.object({ co: z.literal('krawedz'), os: z.enum(['x', 'z']) })]);
+
+export type Linia = z.infer<typeof zLinia>;
 
 export const kluczLinii = (l: Linia): string => (l.co === 'krawedz' ? `krawedz-${l.os}` : `${l.co}-${l.nr}`);
 

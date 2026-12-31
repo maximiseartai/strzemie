@@ -1,0 +1,38 @@
+name: Pamięć podręczna
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pamiec
+  cancel-in-progress: true
+
+jobs:
+  zapisz:
+    name: ${{ matrix.maszyna }}
+    runs-on: ${{ matrix.maszyna }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        maszyna: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/biblioteki
+        with:
+          pulpit: ${{ matrix.maszyna != 'ubuntu-24.04-arm' }}
+          electron: ${{ matrix.maszyna != 'ubuntu-24.04-arm' }}
+          zapisz: true
+      - if: matrix.maszyna != 'ubuntu-24.04-arm'
+        uses: ./.github/actions/przegladarka
+        with:
+          chromium: ${{ matrix.maszyna == 'ubuntu-latest' }}
+          zapisz: true

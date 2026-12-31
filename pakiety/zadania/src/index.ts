@@ -6,6 +6,9 @@ export {
 } from './format.ts';
 export { BladWzoru, oblicz, type Wartosc } from './wzor.ts';
 export { ileRoznych, kolejka, zlozDane, type Kolejka, type Wariant } from './warianty.ts';
+
+export { odciskBelki } from './odcisk.ts';
+
 export { sprawdzarka, wykrywalnosc, type Ocena } from './sprawdz.ts';
 export { csvKlucza, symbolWZapisie } from './csv.ts';
 export { daneZWyboru, pola, wyborZDanych, type Pole, type Wybor } from './belka/pola.ts';

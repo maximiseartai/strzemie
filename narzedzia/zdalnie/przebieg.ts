@@ -13,6 +13,8 @@ const TYLKO_DLA_MAIN = 'sprawdzony';
 
 export const DOMYSLNE = ['testy', 'statyczne'];
 
+export const zModelami = (zadania: readonly string[]): string[] => zadania.flatMap((zadanie) => (zadanie === 'statyczne' && !zadania.includes('modele') ? [zadanie, 'modele'] : [zadanie]));
+
 export function przebiegNaZadanie(sprawdz: string, wybrane: readonly string[]): string {
   const { jobs, ...reszta } = zPrzebieg.parse(parse(sprawdz));
   const znane = Object.keys(jobs).filter((nazwa) => nazwa !== TYLKO_DLA_MAIN);

@@ -6,7 +6,8 @@ import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakZadania } from '../ui/znaki.tsx';
 import { kiedy } from '../api/Projekty.tsx';
 import { Rozwiazywanie } from './Rozwiazywanie.tsx';
-import { otworzPlikZadania, otworzZapisane, ulozZBelki, usunZapisane, useZadania, wejdz } from './stan.ts';
+import { KlopotZPamiecia, KLOPOT_LISTY } from './KlopotZPamiecia.tsx';
+import { otworzPlikZadania, otworzZapisane, ulozZBelki, usunZaczete, usunZapisane, useZadania, wejdz, wrocDoZaczetego } from './stan.ts';
 import { Ukladanie } from './Ukladanie.tsx';
 import css from './zadania.module.css';
 
@@ -22,31 +23,44 @@ export default function Zadania() {
 
 /** Zadania z tej przeglądarki. Kto jeszcze żadnego nie ma, trafia od razu do układania. */
 function Start() {
-  const zapisane = useZadania((s) => s.zapisane);
+  const zapisane = useZadania((s) => s.zapisane) ?? [];
+  const zaczete = useZadania((s) => s.zaczete) ?? [];
+
   return (
     <ZPaskami strona srodek="dokument" kolumna={(
       <div className={css.kolumna}>
-        <h1 className={css.zdanie}>{zapisane?.length ? 'Które zadanie?' : 'Zadanie z tej belki'}</h1>
+        <h1 className={css.zdanie}>{zapisane.length + zaczete.length > 0 ? 'Które zadanie?' : 'Zadanie z tej belki'}</h1>
         <Przyciski>
           <Przycisk znak={Plus} wariant="glowny" onClick={() => ulozZBelki()}>Nowe z tej belki</Przycisk>
           <OtworzPlik />
         </Przyciski>
+        <KlopotZPamiecia slowa={KLOPOT_LISTY} />
       </div>
     )}
     >
       <div className={css.arkusz}>
         <ul className={css.lista}>
-          {zapisane?.map((u) => (
-            <li key={u.klucz}>
-              <button type="button" className={css.wierszZadania} onClick={() => otworzZapisane(u)}>
-                <ZnakZadania aria-hidden /><span>{u.zadanie.tytul}</span><span className={css.dopisek}>{kiedy(u.zmieniono)}</span>
-              </button>
-              <Przycisk znak={Trash2} ikona={`Usuń „${u.zadanie.tytul}”`} onClick={() => void usunZapisane(u)} />
-            </li>
-          ))}
+          {zaczete.map((z) => <Wiersz key={z.klucz} tytul={z.zadanie.tytul} dopisek={`Twój numer ${z.numer}`} onOtworz={() => void wrocDoZaczetego(z)} onUsun={() => void usunZaczete(z)} />)}
+          {zapisane.map((u) => <Wiersz key={u.klucz} tytul={u.zadanie.tytul} dopisek={kiedy(u.zmieniono)} onOtworz={() => void otworzZapisane(u)} onUsun={() => void usunZapisane(u)} />)}
         </ul>
       </div>
     </ZPaskami>
+  );
+}
+
+interface PropsWiersza {
+  readonly tytul: string;
+  readonly dopisek: string;
+  readonly onOtworz: () => void;
+  readonly onUsun: () => void;
+}
+
+function Wiersz({ tytul, dopisek, onOtworz, onUsun }: PropsWiersza) {
+  return (
+    <li>
+      <button type="button" className={css.wierszZadania} onClick={onOtworz}><ZnakZadania aria-hidden /><span>{tytul}</span><span className={css.dopisek}>{dopisek}</span></button>
+      <Przycisk znak={Trash2} ikona={`Usuń „${tytul}”`} onClick={onUsun} />
+    </li>
   );
 }
 

@@ -5,7 +5,7 @@
 import { skladowe } from '@strzemie/silnik';
 import type { Model, PretModelu } from '../model.ts';
 import { iloczyn, kierunekSily, osMomentu, wektorowo, wiersz, type Osie, type Wektor } from '../osie.ts';
-import { RUCHY, type ObciazenieUkladu, type Ruch } from '../schemat.ts';
+import { LUZ_NA_KONCU_M, RUCHY, type ObciazenieUkladu, type Ruch } from '../schemat.ts';
 import { SKLADOWE, type ObciazeniePreta } from './pret.ts';
 
 export interface ObciazeniePrzypadku {
@@ -100,10 +100,11 @@ export function rozlozObciazenia(model: Model): RozlozoneObciazenia {
   };
   const przyciagnij = (x: number, L: number): number => (x <= JEDNO_MIEJSCE ? 0 : x >= L - JEDNO_MIEJSCE ? L : x);
 
-  const skupione = (o: { id: string; prety: readonly string[] }, c: number, x: number, s: (p: PretModelu) => Skladowe6) => {
+  const skupione = (o: { id: string; prety: readonly string[] }, c: number, podane: number, s: (p: PretModelu) => Skladowe6) => {
     const kawalki = ciag(o.prety);
     const L = kawalki.at(-1)!.do;
-    if (x < -JEDNO_MIEJSCE || x > L + JEDNO_MIEJSCE) { pomin(o.id, 'pozaPretem'); return; }
+    const x = Math.min(Math.max(podane, 0), L);
+    if (Math.abs(x - podane) > LUZ_NA_KONCU_M) { pomin(o.id, 'pozaPretem'); return; }
     // Siła dokładnie w węźle należy do pręta, który się w nim zaczyna, tak jak w belce siła w przegubie do części po jego prawej.
     const k = kawalki.findLast((q) => x >= q.od - JEDNO_MIEJSCE)!;
     surowe[k.p.nr]!.skupione.push({ c, x: przyciagnij(x - k.od, k.p.L), s: czynne(o, k.p, s(k.p)) });
@@ -111,7 +112,7 @@ export function rozlozObciazenia(model: Model): RozlozoneObciazenia {
   const ciagle = (o: { id: string; prety: readonly string[] }, c: number, xa: number, xb: number, qa: number, qb: number, s: (p: PretModelu) => Skladowe6) => {
     const [x1, x2, q1, q2] = xa <= xb ? [xa, xb, qa, qb] : [xb, xa, qb, qa];
     const kawalki = ciag(o.prety);
-    if (x1 < -JEDNO_MIEJSCE || x2 > kawalki.at(-1)!.do + JEDNO_MIEJSCE) pomin(o.id, 'pozaPretem');
+    if (x1 < -LUZ_NA_KONCU_M || x2 > kawalki.at(-1)!.do + LUZ_NA_KONCU_M) pomin(o.id, 'pozaPretem');
     if (x2 - x1 <= JEDNO_MIEJSCE) return;
     const q = (x: number) => q1 + ((q2 - q1) * (x - x1)) / (x2 - x1);
     for (const k of kawalki) {

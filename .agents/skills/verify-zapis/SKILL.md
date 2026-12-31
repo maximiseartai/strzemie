@@ -30,7 +30,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zapis.tla` i wi
 | `zapis.ts` `zapisz`, `wyslijToCoNaEkranie` | Zapisy idą po kolei. Między wysłaniem a odpowiedzią może stać się wszystko, a odpowiedź potwierdza wysłaną wersję, nie tę z ekranu. |
 | `zapis.ts` `zamienPoZapisie`, `odlozNiezapisana` | Inna belka wchodzi na ekran dopiero po próbie zapisu, a niezapisana poprzednia jest najpierw odkładana. |
 | `zapis.ts` `rozwiazKonflikt` | „Weź nowszą” porzuca moją zmianę świadomie, więc jej nie odkłada. |
-| `zapis.ts` `uruchomZapis`, `zapiszKopie` | Zamknięcie okna zapisuje kopię karty i odkłada to, czego nie ma na liście. |
+| `zapis.ts` `uruchomZapis`, `zapiszKopie`, `sprawdzKopieZLista`, `otworzOstatniZListyGdyPamiecOknaZniknela` | Zamknięcie okna zapisuje kopię karty i odkłada to, czego nie ma na liście. Po starcie kopia inna niż lista przestaje być zapisana, więc rozstrzyga ją zwykły zapis. Gdy kopii nie ma, otwiera się ostatnia belka z listy. |
 | `zapis.ts` `ponawiajBezSerwera` | Bez serwera zapis ponawia się sam. |
 | `odlozone.ts` | Odłożona praca trafia na listę, gdy jest serwer i choć jedno okno. |
 | `pochodzenie.ts` `ocenZapis`, `polaczPochodzenie` | Serwer zna wersje, z których powstała obecna, i na tym opiera cztery odpowiedzi. Numer rewizji nic tu nie znaczy, bo na bazie z innego komputera bywa równy przypadkiem. |

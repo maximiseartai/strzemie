@@ -162,6 +162,10 @@ test('student: link, numer, a potem odpowiedzi krok po kroku', async ({ page, dr
   await otworz();
   await expect(naglowek(s)).toHaveText('Wszystko się zgadza', { timeout: 20_000 });
   await expect(s.getByRole('textbox', { name: 'Numer na liście' })).toHaveValue('7');
+  await s.reload();
+  await zMenu(s, 'Zadanie dla studentów');
+  await s.getByRole('button', { name: /Twój numer 7/ }).click();
+  await expect(naglowek(s)).toHaveText('Wszystko się zgadza');
 });
 
 test('typowy błąd ma nazwę, a wykładowca wie, że nikt go nie zauważy', async ({ page }) => {
@@ -198,6 +202,11 @@ test('poprawiona belka, rozdane kartki i zły plik', async ({ page }) => {
   await expect(page.getByText('Rozdane numery mają teraz inne dane.')).toBeVisible();
   await page.getByRole('button', { name: 'Wróć do rozdanych' }).click();
   await expect(liczba(page, 'Wysokość')).toHaveText('500\u202fmm');
+  await zmieniaj(page, 'Beton');
+  await pobierz(page, 'Pobierz plik');
+  await expect(page.getByText('Część osób może mieć pod tymi numerami inne dane.')).toBeVisible();
+  await page.getByRole('button', { name: 'Wszyscy mają te dane' }).click();
+  await expect(page.getByText('Część osób może mieć pod tymi numerami inne dane.')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Wróć do belki' }).click();
   await otworzGrupe(page, 'Kształt');

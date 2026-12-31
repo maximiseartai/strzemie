@@ -98,6 +98,10 @@ export const CIEZAR = 'ciezar';
 
 const { gammaC, gammaS, alfaCC, kombinacja, gammaGsup, gammaGinf, gammaQ, ksi } = zProjekt.shape.parametry.shape;
 
+const { ekspozycja, wilgotnosc, wiekObciazenia } = zProjekt.shape.srodowisko.shape;
+
+export const SRODOWISKO_DOMYSLNE = { ekspozycja: 'XC1', wilgotnosc: 50, wiekObciazenia: 28 } as const satisfies z.infer<typeof wspolne.srodowisko>;
+
 const wspolne = {
   rodzaj: z.literal('powierzchnia'),
   wersja: z.literal(1),
@@ -122,6 +126,7 @@ const wspolne = {
     /** Kierunek prętów bliżej powierzchni płyty. Drugi leży głębiej i ma mniejsze ramię. Brak = x. */
     blizej: z.enum(['x', 'y']).optional(),
   }),
+  srodowisko: z.object({ ekspozycja, wilgotnosc, wiekObciazenia }).optional(),
   przypadki: z.array(zPrzypadekPowierzchni).min(1).max(20),
   kombinacje: z.array(zKombinacja).max(50).optional(),
   parametry: z.object({ gammaC, gammaS, alfaCC, kombinacja, gammaGsup, gammaGinf, gammaQ, ksi }),

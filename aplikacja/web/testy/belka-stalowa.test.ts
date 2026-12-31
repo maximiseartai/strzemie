@@ -8,7 +8,7 @@ import { czemuBezOceny, oceniaProgram, otwieraSieJakZelbet } from '@strzemie/edy
 import { dodajRozlozone, uporzadkuj } from '@strzemie/edycja/uklad';
 import { PRET_POZA_PROGRAMEM } from '@strzemie/edycja/zastrzezenia';
 import { belkaZProfilem, dobierzProfil, przekrojDwuteowy } from '@strzemie/stal';
-import { bezCiezaruBelki, policzBelkeStalowa, zbudujGotowy, type BelkaStalowaUkladu, type Uklad } from '@strzemie/uklady';
+import { bezCiezaruBelki, policzBelkeStalowa, policzBelkeStropowa, zbudujGotowy, type BelkaStalowaUkladu, type Uklad } from '@strzemie/uklady';
 import { opisRamy } from '../src/opis/rama/tresc.ts';
 import { odpowiedzStali } from '../src/stal/slowa.ts';
 import { jestSamaBelkaStalowa } from '../src/stan/uklad.ts';
@@ -16,7 +16,7 @@ import { jestSamaBelkaStalowa } from '../src/stan/uklad.ts';
 const START = belkaStalowaNaStart();
 
 function policz(u: Uklad): BelkaStalowaUkladu {
-  const w = policzBelkeStalowa(u, ID_BELKI_STALOWEJ);
+  const w = policzBelkeStropowa(u, ID_BELKI_STALOWEJ);
 
   if (!w.ok) throw new Error(w.uwagi[0]!.tresc);
 
@@ -48,11 +48,20 @@ describe('belka stalowa jako rama z jednym prętem', () => {
     expect(policz(dodajRozlozone(START, 'AB', 2, 'dol').u).pas).toBeNull();
   });
 
-  it('gdy ktoś zmieni schemat, program mówi, że takiej belki jeszcze nie liczy, zamiast policzyć inną', () => {
-    const utwierdzona = { ...START, wezly: START.wezly.map((w) => ({ ...w, podpora: { wiezy: { ...w.podpora!.wiezy, wokolZ: 'zablokowany' as const } } })) };
-    const poPolowie = { ...START, obciazenia: START.obciazenia.map((o) => (o.rodzaj === 'liniowe' ? { ...o, x2: 3 } : o)) };
+  it('gdy ktoś zmieni schemat, belka otwiera się jako konstrukcja i dalej ma liczby, takie jak z tablic', () => {
+    const utwierdzona = { ...START, wezly: START.wezly.map((w, i) => (i === 0 ? { ...w, podpora: { wiezy: { ...w.podpora!.wiezy, wokolZ: 'zablokowany' as const } } } : w)) };
+    const poPolowie = { ...START, przypadki: START.przypadki.map((p) => ({ ...p, ciezarWlasny: false })), obciazenia: START.obciazenia.map((o) => (o.rodzaj === 'liniowe' ? { ...o, x2: 3 } : o)) };
+    const [q, bezCiezaru] = [policz(START).belka.obliczenioweKNm, policz({ ...START, przypadki: poPolowie.przypadki }).belka.obliczenioweKNm];
 
-    for (const u of [utwierdzona, poPolowie]) expect(policzBelkeStalowa(u, ID_BELKI_STALOWEJ)).toMatchObject({ ok: false, uwagi: [{ tresc: expect.stringContaining('swobodnie podpartą') }] });
+    for (const [u, moment] of [[utwierdzona, (q * 6 ** 2) / 8], [poPolowie, (9 * bezCiezaru * 6 ** 2) / 128]] as const) {
+      const w = policzBelkeStalowa(u, ID_BELKI_STALOWEJ);
+
+      expect(jestSamaBelkaStalowa(u)).toBe(false);
+
+      if (!w.ok || w.rodzaj !== 'dowolna') throw new Error('Belka nie ma ogólnego wyniku.');
+      expect(Math.abs(w.wynik.przekroje.zginanieY.sily.My) / 1e6 / moment).toBeCloseTo(1, 2);
+      expect(odpowiedzStali(w).zdanie).toContain('IPE 300');
+    }
   });
 
   it('profilu spoza tablic ani betonu nie da się zapisać jako belki stalowej', () => {
@@ -126,10 +135,11 @@ describe('kto ocenia pręt', () => {
     expect(ocena(START)).toEqual({ ocenia: true, jakZelbet: false, czemuNie: null });
   });
 
-  it('gdy belki stalowej nie da się policzyć, powód jest ten sam, który widać na ekranie', () => {
+  it('ocenia też belkę o innym schemacie i belkę, którą coś skręca', () => {
     const utwierdzona = { ...START, wezly: START.wezly.map((w) => ({ ...w, podpora: { wiezy: { ...w.podpora!.wiezy, wokolZ: 'zablokowany' as const } } })) };
+    const skrecana: Uklad = { ...START, obciazenia: [...START.obciazenia, { id: 't', przypadek: 'G', rodzaj: 'skrecajacy', prety: ['AB'], x: 3, T: 5 }] };
 
-    expect(ocena(utwierdzona)).toEqual({ ocenia: false, jakZelbet: false, czemuNie: expect.stringContaining('swobodnie podpartą') });
+    for (const u of [utwierdzona, skrecana]) expect(ocena(u)).toEqual({ ocenia: true, jakZelbet: false, czemuNie: null });
   });
 
   it('sam profil stalowy, o którym nikt nie powiedział, kto trzyma pas, dalej nie ma oceny', () => {

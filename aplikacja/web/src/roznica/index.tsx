@@ -1,5 +1,5 @@
 /** Porównaj z innym wynikiem: cudze liczby po lewej, a na belce dwa rachunki i powód, który przesuwa jeden na drugi. */
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { Pencil } from 'lucide-react';
 import { przygotujRachunek, sprawdzSily, zalozeniaPowodow, zrodlaRoznicy, type IdPowodu, type Rozpoznanie, type WielkoscWyniku, type Zalozenia } from '@strzemie/silnik';
 import { ZPaskami } from '../powloka/Paski.tsx';
@@ -15,6 +15,7 @@ import { pytanieZ, useRoznica } from './stan.ts';
 import Tabela from './Tabela.tsx';
 import { useLicz } from './useLicz.ts';
 import Wykres, { type Punkt } from './Wykres.tsx';
+import { useTaSama } from '../ui/ta-sama.ts';
 import css from './roznica.module.css';
 import { element, wymagane } from '@strzemie/silnik/krotki';
 
@@ -103,14 +104,6 @@ function mnozniki(rachunek: NonNullable<ReturnType<typeof przygotujRachunek>>, l
   const d = r.dopasowania.find((q) => kluczPowodu(q) === klucz);
   if (!d?.powody.some((p) => p === 'jednostka' || p === 'dziesiec')) return null;
   return liczby.map((l, i) => element(d.przewidziane, i) / Math.abs(rachunek.licz(l, d.zalozenia)));
-}
-
-function useTaSama(teraz: Zalozenia | null): Zalozenia | null {
-  const trzymana = useRef(teraz);
-
-  if (JSON.stringify(trzymana.current) !== JSON.stringify(teraz)) trzymana.current = teraz;
-
-  return trzymana.current;
 }
 
 function WykresPowodu({ rachunek, wielkosc, zalozenia, teraz, nazwa, ...reszta }: {

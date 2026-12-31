@@ -2,7 +2,7 @@
 import type { Uwaga } from '@strzemie/silnik';
 import { zbudujModel, type Model, type PretModelu } from './model.ts';
 import { iloczyn, wiersz, type Osie, type Wektor } from './osie.ts';
-import type { Uklad } from './schemat.ts';
+import type { PodporaWezla, Ruch, Uklad } from './schemat.ts';
 import { wyznaczalnosc, znajdzMechanizm } from './statyka/niezmiennosc.ts';
 import { rozlozObciazenia, type Pominiete, type ObciazeniePrzypadku } from './statyka/obciazenia.ts';
 import { przygotuj, rozwiazUklad, type Nieprzejete, type Stan } from './statyka/rozwiaz.ts';
@@ -94,3 +94,52 @@ export function uwagaPominietego({ obciazenia, przypadki }: Uklad, { idObciazeni
   const nazwa = o.nazwa || przypadki.find((p) => p.id === o.przypadek)!.nazwa || o.id;
   return { poziom: POWODY[powod].poziom, pole: `obciazenia.${i}`, tresc: `${nazwa}: ${POWODY[powod].tresc}` };
 }
+
+const TRZYMANA_W_BOK: Uwaga = { poziom: 'informacja', pole: 'wezly', tresc: 'Obciążenie działa też w bok albo skręca pręty. Program liczy je przy węzłach, które coś trzyma w bok, na przykład strop albo płatwie.' };
+
+const BEZ_WIEZI: PodporaWezla['wiezy'] = { x: 'wolny', y: 'wolny', z: 'wolny', wokolX: 'wolny', wokolY: 'wolny', wokolZ: 'wolny' };
+
+const PRZESUNIECIA = ['x', 'y', 'z'] as const;
+
+const ROWNOLEGLE = 1 - 1e-6;
+
+const obrotyWokol = (osie: readonly Wektor[]): readonly ('wokolX' | 'wokolY')[] => {
+  if (osie.every((o) => Math.abs(o[0]) > ROWNOLEGLE)) return ['wokolX'];
+
+  return osie.every((o) => Math.abs(o[1]) > ROWNOLEGLE) ? ['wokolY'] : ['wokolX', 'wokolY'];
+};
+
+function trzymaneWBok({ prety, wezly }: Model, ruchy: readonly Ruch[], widelki: boolean): Uklad['wezly'] {
+  const blokowane = PRZESUNIECIA.filter((r) => !ruchy.includes(r));
+
+  return wezly.map((w, nr) => {
+    const osie = prety.flatMap((p) => (p.od === nr || p.do === nr ? [wiersz(p.osie, 0)] : []));
+    const [pierwsza] = osie;
+    const naroze = pierwsza !== undefined && osie.some((o) => Math.abs(iloczyn(o, pierwsza)) < ROWNOLEGLE);
+
+    if (!w.podpora && !naroze) return w;
+
+    const wiezy = { ...(w.podpora?.wiezy ?? BEZ_WIEZI) };
+
+    for (const r of blokowane) wiezy[r] = 'zablokowany';
+
+    if (w.podpora && widelki) for (const r of obrotyWokol(osie)) if (!ruchy.includes(r)) wiezy[r] = 'zablokowany';
+
+    return { ...w, podpora: { ...w.podpora, wiezy } };
+  });
+}
+
+export function policzKonstrukcje(uklad: Uklad): WynikUkladu {
+  const plaski = policzUklad(uklad);
+
+  if (!plaski.ok || !uklad.ruchy || !plaski.obciazenia.pominiete.some((p) => p.powod === 'kierunek')) return plaski;
+
+  const { ruchy, ...reszta } = uklad;
+  const wPrzestrzeni = (widelki: boolean): WynikUkladu => policzUklad({ ...reszta, wezly: trzymaneWBok(plaski.model, ruchy, widelki) });
+  const bezWidelek = wPrzestrzeni(false);
+  const wynik = bezWidelek.ok ? bezWidelek : wPrzestrzeni(true);
+
+  return wynik.ok ? { ...wynik, wyznaczalnosc: plaski.wyznaczalnosc, modelWPlaszczyznie: plaski.model, uwagi: [TRZYMANA_W_BOK, ...wynik.uwagi] } : wynik;
+}
+
+export const policzKonstrukcjeBezOstrzezen = (uklad: Uklad): WynikUkladu => policzKonstrukcje(uklad);

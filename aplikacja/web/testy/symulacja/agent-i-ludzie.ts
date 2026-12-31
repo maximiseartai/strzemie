@@ -1,8 +1,10 @@
 import type vm from 'node:vm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CZEKAJ_NA_OKNO_MS, oknoPolecenia, oknoWersji, type Migawka, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
-import type { Projekt } from '@strzemie/silnik';
-import { Swiat, zbudujStrone, type Okno, type Siec } from './symulacja/swiat.ts';
+import { zProjekt, type Projekt } from '@strzemie/silnik';
+import type { Json } from '@strzemie/edycja/json';
+import { jestBelka } from '../../src/stan/dokument.ts';
+import { Swiat, zbudujStrone, type Okno, type Siec } from './swiat.ts';
 
 const ZIAREN = Number(process.env.STRZEMIE_ZIAREN ?? 12);
 
@@ -19,6 +21,16 @@ const SIECI = {
   'wolna sieć': { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0, najwolniej: 4000 },
   'gubiona sieć': { zgubioneZapytania: 0.08, zgubioneOdpowiedzi: 0.12, najwolniej: 800 },
 } satisfies { readonly [nazwa: string]: Siec };
+
+type NazwaSieci = keyof typeof SIECI;
+
+function jakoBelka(tresc: Parameters<typeof jestBelka>[0]): Projekt {
+  if (!jestBelka(tresc)) throw new Error('Symulacja pracuje tylko na belce.');
+
+  return tresc;
+}
+
+const jestProjektem = (tresc: Json): tresc is Json & Projekt => zProjekt.safeParse(tresc).success;
 
 const znaki = (p: Projekt): string[] => p.obciazenia.map((o) => o.id).filter((id) => /^[ac]-\d+$/.test(id)).toSorted();
 
@@ -38,8 +50,6 @@ interface Zlecona {
 type Zlec = (p: Polecenie) => Promise<Odpowiedz>;
 
 let skrypt: vm.Script;
-
-beforeAll(async () => { skrypt = await zbudujStrone(); });
 
 const wpisz = (okno: Okno, x: number, id: string, gest: string | null): void => { okno.strona.zmienProjekt((p) => (p.obciazenia.length > 36 ? p : zeZnakiem(p, id, x)), gest); };
 
@@ -61,8 +71,8 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   const slad = (co: string) => { if (process.env.STRZEMIE_SLAD) console.log(((s.teraz - start) / 1000).toFixed(2), co); };
 
   const pilnuj = (okno: Okno): Okno => {
-    slad(`okno ${okno.nr} otwarte: ${znaki(okno.strona.dokument().tresc as Projekt).join(' ')} zrodlo ${JSON.stringify(okno.strona.dokument().zrodlo)}`);
-    okno.strona.useZapis.subscribe((po, przed) => { if (po.konflikt !== przed.konflikt) slad(`okno ${okno.nr} konflikt ${po.konflikt ? `${po.konflikt.id} ${znaki(po.konflikt.projekt as Projekt).join(' ')}` : 'rozwiązany'}`); });
+    slad(`okno ${okno.nr} otwarte: ${znaki(jakoBelka(okno.strona.dokument().tresc)).join(' ')} zrodlo ${JSON.stringify(okno.strona.dokument().zrodlo)}`);
+    okno.strona.useZapis.subscribe((po, przed) => { if (po.konflikt !== przed.konflikt) slad(`okno ${okno.nr} konflikt ${po.konflikt ? `${po.konflikt.id} ${znaki(jakoBelka(po.konflikt.projekt)).join(' ')}` : 'rozwiązany'}`); });
     okno.strona.useProjekt.subscribe((po, przed) => {
       if (po.projekt !== przed.projekt || po.zrodlo !== przed.zrodlo) slad(`okno ${okno.nr} ${po.sesja === przed.sesja ? '' : 'INNY '}${po.projekt.nazwa}: ${znaki(po.projekt).join(' ')} zrodlo ${JSON.stringify(po.zrodlo)}`);
 
@@ -155,7 +165,8 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
       await czekaj(s.los() < 0.5 ? los(0, 15) : los(0, 1500));
 
       if (s.los() < 0.15 && !m.bezOkna) await wyslij({ co: 'cofnij', wersja: m.wersja });
-      else await zmieniaj(wyslij, m, m.tresc as Projekt);
+      else if (jestProjektem(m.tresc)) await zmieniaj(wyslij, m, m.tresc);
+      else zle('agent dostał migawkę, która nie jest belką');
     }
   };
 
@@ -284,7 +295,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
     if (z.odpowiedz?.stan === 'odmowa' && !/Nie wiadomo, czy/.test(z.odpowiedz.powod) && z.wykonano.length > 0) zle(`${id} odmówiono („${z.odpowiedz.powod}”), a weszło`);
   }
 
-  const wszystkie = [...s.projekty(), ...zywe().map((o) => o.strona.dokument().tresc as Projekt), ...(stdio.wPamieci() as readonly Projekt[])];
+  const wszystkie = [...s.projekty(), ...zywe().map((o) => jakoBelka(o.strona.dokument().tresc)), ...stdio.wPamieci().map(jakoBelka)];
   const gdziekolwiek = new Set(wszystkie.flatMap(znaki));
 
   for (const p of wszystkie.filter((q) => (q.agent?.length ?? 0) < NAJDLUZSZY_SLAD)) {
@@ -301,15 +312,20 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
 
   if (zgubionePamieci.length > 0) zle(`zginęła praca agenta bez okna: ${zgubionePamieci.join(', ')}`);
 
-  for (const o of zywe()) if (!o.strona.jestZapisany(o.strona.dokument()) && znaki(o.strona.dokument().tresc as Projekt).length > 0) zle(`okno ${o.nr} zostało z niezapisaną pracą`);
+  for (const o of zywe()) if (!o.strona.jestZapisany(o.strona.dokument()) && znaki(jakoBelka(o.strona.dokument().tresc)).length > 0) zle(`okno ${o.nr} zostało z niezapisaną pracą`);
   expect(problemy, `ziarno ${ziarno}`).toEqual([]);
   expect(s.bledy, `ziarno ${ziarno}`).toEqual([]);
 
   return zlecone.size;
 }
 
-describe.each(Object.entries(SIECI))('most i zapis, %s', (_, siec) => {
-  let zlecen = 0;
-  it.each(Array.from({ length: ZIAREN }, (__, i) => OD_ZIARNA + i))('ziarno %i: nic nie ginie i nic nie dzieje się dwa razy', async (ziarno) => { zlecen += await przebieg(ziarno, { ...siec }); });
-  it('agent naprawdę pracował', () => expect(zlecen / ZIAREN).toBeGreaterThan(5));
-});
+export function agentILudzie(nazwa: NazwaSieci): void {
+  describe(`most i zapis, ${nazwa}`, () => {
+    let zlecen = 0;
+
+    beforeAll(async () => { skrypt = await zbudujStrone(); });
+
+    it.each(Array.from({ length: ZIAREN }, (_, i) => OD_ZIARNA + i))('ziarno %i: nic nie ginie i nic nie dzieje się dwa razy', async (ziarno) => { zlecen += await przebieg(ziarno, { ...SIECI[nazwa] }); });
+    it('agent naprawdę pracował', () => expect(zlecen / ZIAREN).toBeGreaterThan(5));
+  });
+}

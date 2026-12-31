@@ -6,10 +6,12 @@
  */
 import { create } from 'zustand';
 import { gdzieIDlaczego, trafienie, trzyma, zamocowana, type Mechanizm, type Model, type Proba, type Projekt } from '@strzemie/silnik';
+import { z } from 'zod';
 import { zJednostka } from '../format.ts';
 import { podwazaReszte } from '../powloka/werdykt.ts';
 import { analizaProjektu } from './analiza.ts';
 import { zapytajONosnosc, zbadaj, type BrakRuchu } from './liczydlo.ts';
+import { zPamieci } from './pamiec-przegladarki.ts';
 import {
   moznaZgadywac, NIC_NIE_WIADOMO, nowoOtwarta, poBadaniu, poPomiarze, poPytaniu, poWskazaniu, poZmianie, pytajJeszczeRaz, type CoWiadomo, type NaEkranie, type Okolicznosci, type Zapis,
 } from './pekanie.ts';
@@ -32,13 +34,8 @@ export const mniejRuchu = (): boolean => window.matchMedia('(prefers-reduced-mot
 
 /** Kto raz pominął pytanie, następnym razem od razu widzi pęknięcie. Wraca do pytań przyciskiem „Zgadnij”. */
 const KLUCZ = 'strzemie-bez-pytan';
-const bezPytan = (): boolean => {
-  try {
-    return localStorage.getItem(KLUCZ) !== null;
-  } catch {
-    return false;
-  }
-};
+const bezPytan = (): boolean => zPamieci(KLUCZ, z.string()) !== null;
+
 function zapamietajBezPytan(tak: boolean): void {
   try {
     if (tak) localStorage.setItem(KLUCZ, '1');
@@ -61,7 +58,7 @@ function odslonBelke(): void {
   useWidok.setState({ x: null, ciecie: false, otwarte: listaWarunkowZdradzaOdpowiedz ? null : otwarte });
 }
 
-function zmienZapis(zmiana: (z: Zapis) => Zapis): void {
+function zmienZapis(zmiana: (dotad: Zapis) => Zapis): void {
   const { zapis } = useZapis.getState();
   const nowy = zmiana(zapis);
 
@@ -71,14 +68,14 @@ function zmienZapis(zmiana: (z: Zapis) => Zapis): void {
   useZapis.setState({ zapis: nowy });
 }
 
-export const wskazMiejscePekniecia = (x: number): void => zmienZapis((z) => poWskazaniu(z, x));
+export const wskazMiejscePekniecia = (x: number): void => zmienZapis((dotad) => poWskazaniu(dotad, x));
 
 /** Odpowiedź na pytanie. null = „Pokaż od razu”. */
 export function odpowiedzNaPytanie(wybor: number | null): void {
   if (coWiadomoO(useProjekt.getState().projekt).stan !== 'pytanie') return;
   zapamietajBezPytan(wybor === null);
   useWidok.setState({ x: null });
-  zmienZapis((z) => poPytaniu(z, { wybor, filmOd: 'tuzPrzedPeknieciem' }, { bezRuchu: mniejRuchu }));
+  zmienZapis((dotad) => poPytaniu(dotad, { wybor, filmOd: 'tuzPrzedPeknieciem' }, { bezRuchu: mniejRuchu }));
 }
 
 export function zgadnij(): void {
@@ -90,7 +87,7 @@ export function zgadnij(): void {
 
 /** Kto odszedł od belki w trakcie pytania, nie odpowiada na nie. Po powrocie widzi ją pękniętą. */
 function odejdzOdPytania(): void {
-  if (!mozePytac()) zmienZapis((z) => poPytaniu(z, { wybor: null, filmOd: 'poWszystkim' }, { bezRuchu: mniejRuchu }));
+  if (!mozePytac()) zmienZapis((dotad) => poPytaniu(dotad, { wybor: null, filmOd: 'poWszystkim' }, { bezRuchu: mniejRuchu }));
 }
 
 export function obejrzyjOdPoczatku(pokaz: Pokaz): void {
@@ -122,7 +119,7 @@ const okolicznosci = (projekt: Projekt): Okolicznosci => ({ wolnoPytac: !bezPyta
 function zbadajBelke({ belka, poprzednia }: Zapis): void {
   zbadaj('belka', doProby(belka), 'srednie', poprzednia === 'otwarto' ? 'zawsze' : 'gdyPeka', (b) => {
     if (useProjekt.getState().gest !== null) return;
-    zmienZapis((z) => (z.belka === belka ? poBadaniu(z, b, okolicznosci(belka)) : z));
+    zmienZapis((dotad) => (dotad.belka === belka ? poBadaniu(dotad, b, okolicznosci(belka)) : dotad));
   });
 }
 
@@ -132,7 +129,7 @@ function zmierz(projekt: Projekt, gest: string): void {
     const teraz = useProjekt.getState();
 
     if (teraz.gest !== gest && teraz.projekt !== projekt) return;
-    zmienZapis((z) => poPomiarze(z, { projekt, niesie: mnoznik !== null && mnoznik > 1 && probaRozstrzyga(projekt) }));
+    zmienZapis((dotad) => poPomiarze(dotad, { projekt, niesie: mnoznik !== null && mnoznik > 1 && probaRozstrzyga(projekt) }));
   });
 }
 
@@ -142,7 +139,7 @@ function poZmianieBelki(s: NaEkranie, przed: NaEkranie): void {
   const { zapis } = useZapis.getState();
 
   if (!puszczono && s.projekt === zapis.belka && s.sesja === zapis.sesja) return;
-  zmienZapis((z) => poZmianie(z, s));
+  zmienZapis((dotad) => poZmianie(dotad, s));
 
   if (s.gest === null) zbadajBelke(useZapis.getState().zapis);
   else zmierz(s.projekt, s.gest);

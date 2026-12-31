@@ -3,7 +3,7 @@
  * i trzeba dopiero znaleźć miejsca, w których dalej się opiera.
  */
 import { miejscaDlaCyfr, plKrotko } from '@strzemie/silnik/zapis';
-import type { Uwaga } from '@strzemie/silnik';
+import { liczbaZTablicy as element, type Uwaga } from '@strzemie/silnik';
 import {
   macierzeElementow, momentyElementow, NA_ELEMENT, ruchyElementow, RUCHOW, wOsiachPlyty, type SztywnoscPlyty,
 } from './mes/plyta.ts';
@@ -16,7 +16,7 @@ import { krawedzieKsztaltu, naKrawedzi, wBetonie, zakresNaKrawedzi, zbudujSiatke
 import { szukacz, wspolnaCzesc, type Szukacz } from './siatka/miejsce.ts';
 import { modulBetonu, type NiePoliczona, type OpcjeObliczen } from './tarcza.ts';
 
-interface PodporaNaSiatce {
+export interface PodporaNaSiatce {
   podpora: PodporaPlyty;
   /** Podparte boki. Słup ich nie ma. */
   boki: Bok[];
@@ -76,6 +76,7 @@ export interface StanPlyty {
   /** Czy udało się ustalić, gdzie płyta się unosi. Zawsze prawda, gdy podpory trzymają w obie strony. */
   ustalone: boolean;
   niedokladnosc: number;
+  readonly ruchWOsiachWezlow: Float64Array;
 }
 
 const blad = (tresc: string, pole = ''): NiePoliczona => ({ ok: false, uwagi: [{ poziom: 'blad', pole, tresc }], ruch: null });
@@ -356,6 +357,67 @@ function silyPrzypadkow(p: Plyta, siatka: Siatka, znajdz: Szukacz, uwagi: Uwaga[
   });
 }
 
+const dodajWezlowi = (dokad: Map<number, number>, wezel: number, ile: number): void => { dokad.set(wezel, (dokad.get(wezel) ?? 0) + ile); };
+
+export type StronaLinii = 'lewa' | 'prawa';
+
+export interface ScinanieStrony {
+  readonly strona: StronaLinii;
+  readonly rozklad: RozkladReakcji;
+}
+
+export function scinaniePrzyLinii(w: PoliczonaPlyta, { boki, podpora }: PodporaNaSiatce, { ruchWOsiachWezlow: ruch }: Pick<StanPlyty, 'ruchWOsiachWezlow'>, mnozniki: readonly number[]): readonly ScinanieStrony[] {
+  if (podpora.rodzaj !== 'linia' || boki.length === 0) return [];
+  const { siatka: { x, y, trojkaty }, macierze } = w;
+  const { a, b } = podpora;
+  const naLinii = new Set(boki.flatMap((q) => [q.a, q.b]));
+  const strony = { lewa: new Map<number, number>(), prawa: new Map<number, number>() };
+  const pola = { lewa: new Map<number, number>(), prawa: new Map<number, number>() };
+
+  for (let e = 0; e < trojkaty.length / 3; e++) {
+    const wezly = Array.from(trojkaty.subarray(3 * e, 3 * e + 3));
+
+    if (!wezly.some((v) => naLinii.has(v))) continue;
+    const [px, py] = [wezly.map((v) => element(x, v)), wezly.map((v) => element(y, v))];
+    const srodek = { x: px.reduce((s, v) => s + v, 0) / 3, y: py.reduce((s, v) => s + v, 0) / 3 };
+    const strona = (b.x - a.x) * (srodek.y - a.y) - (b.y - a.y) * (srodek.x - a.x) > 0 ? 'lewa' : 'prawa';
+    const pole = Math.abs(podwojnePole(wezly.map((_, i) => ({ x: element(px, i), y: element(py, i) }))));
+
+    wezly.forEach((wezel, i) => {
+      if (!naLinii.has(wezel)) return;
+      let sila = 0;
+
+      for (let j = 0; j < NA_ELEMENT; j++) sila += element(macierze, NA_ELEMENT * NA_ELEMENT * e + 3 * i * NA_ELEMENT + j) * element(ruch, 3 * element(wezly, Math.floor(j / 3)) + (j % 3));
+      dodajWezlowi(strony[strona], wezel, -sila);
+      dodajWezlowi(pola[strona], wezel, pole);
+    });
+  }
+
+  const obciazenie = (wezel: number): number => w.obciazenia.reduce((s, o, i) => s + (mnozniki[i] ?? 0) * element(o, 3 * wezel), 0);
+
+  return (['lewa', 'prawa'] as const).map((strona) => ({
+    strona,
+    rozklad: bezZabkow(rozkladWzdluz(boki, (wezel) => {
+      const swoje = pola[strona].get(wezel) ?? 0;
+
+      return (strony[strona].get(wezel) ?? 0) + (obciazenie(wezel) * swoje) / (swoje + (pola[strona === 'lewa' ? 'prawa' : 'lewa'].get(wezel) ?? 0) || 1);
+    }, false)),
+  }));
+}
+
+export const odSamegoCiezaru = (w: PoliczonaPlyta): PoliczonaPlyta => ({ ...w, obciazenia: silyPrzypadkow({ ...w.dokument, obciazenia: [] }, w.siatka, w.znajdz, []) });
+
+const PODZIAL_SLUPA = 9;
+
+const probkiBoku = (srodek: number, bokMm: number): number[] => Array.from({ length: PODZIAL_SLUPA }, (_, i) => srodek + ((i + 0.5) / PODZIAL_SLUPA - 0.5) * (bokMm / 1000));
+
+function srodekOparcia(p: Plyta, { x, y, a, b }: Extract<PodporaPlyty, { rodzaj: 'slup' }>): Punkt[] {
+  if (wBetonie(p, { x, y })) return [{ x, y }];
+  const oparte = probkiBoku(x, a).flatMap((px) => probkiBoku(y, b).map((py) => ({ x: px, y: py }))).filter((q) => wBetonie(p, q));
+
+  return oparte.length === 0 ? [] : [{ x: oparte.reduce((s, q) => s + q.x, 0) / oparte.length, y: oparte.reduce((s, q) => s + q.y, 0) / oparte.length }];
+}
+
 function czyStoi(p: Plyta, krawedzie: Krawedz[]): NiePoliczona | null {
   const [cx, cy] = [p.obrys.reduce((s, n) => s + n.x, 0) / p.obrys.length, p.obrys.reduce((s, n) => s + n.y, 0) / p.obrys.length];
   const R = Math.max(...p.obrys.map((n) => Math.hypot(n.x - cx, n.y - cy)));
@@ -363,7 +425,7 @@ function czyStoi(p: Plyta, krawedzie: Krawedz[]): NiePoliczona | null {
   const blokady = p.podpory.flatMap((v): Blokada[] => {
     const w = (q: Punkt): Blokada => [1, (q.x - cx) / R, (q.y - cy) / R];
 
-    const punkty = v.rodzaj === 'slup' ? [{ x: v.x, y: v.y }] : v.rodzaj === 'linia' ? [v.a, v.b] : (() => {
+    const punkty = v.rodzaj === 'slup' ? srodekOparcia(p, v) : v.rodzaj === 'linia' ? [v.a, v.b] : (() => {
       const k = krawedzie.find((q) => q.id === v.krawedz)!;
       const [od, dokad] = zakresNaKrawedzi(v, k.dlugosc);
 
@@ -373,7 +435,7 @@ function czyStoi(p: Plyta, krawedzie: Krawedz[]): NiePoliczona | null {
     const [a, b] = punkty;
     const utwierdzenie: Blokada[] = v.rodzaj === 'krawedz' && v.obrot !== 'wolny' && a && b ? [[0, (b.y - a.y) / Math.hypot(b.x - a.x, b.y - a.y), -(b.x - a.x) / Math.hypot(b.x - a.x, b.y - a.y)]] : [];
 
-    return [...(v.ugiecie === 'wolny' ? [] : punkty.filter((q) => v.rodzaj !== 'slup' || wBetonie(p, q)).map(w)), ...utwierdzenie];
+    return [...(v.ugiecie === 'wolny' ? [] : punkty.map(w)), ...utwierdzenie];
   });
 
   if (ruchyBezOporu(blokady).length === 0) return null;
@@ -446,7 +508,7 @@ export function stanPlyty(w: PoliczonaPlyta, mnozniki: readonly number[]): StanP
 
   return {
     ruch: wOsiach, momenty: momentyWWezlach(siatka, momentyElementow(siatka, w.sztywnosc, wOsiach), w.krawedzie), reakcje, naroza,
-    uniesione, ustalone, niedokladnosc: skala > 0 ? Math.abs(suma) / skala : 0,
+    uniesione, ustalone, niedokladnosc: skala > 0 ? Math.abs(suma) / skala : 0, ruchWOsiachWezlow: ruch,
   };
 }
 

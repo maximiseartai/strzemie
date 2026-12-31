@@ -1,10 +1,13 @@
 /** Zapis w pamięci tej przeglądarki (IndexedDB). Nic stąd nie wychodzi z komputera. */
-import type { Json } from '@strzemie/edycja/json';
+import { zJson } from '@strzemie/edycja/json';
 import { slowa } from '@strzemie/edycja/slowa';
 import { idTakzeBezHttps } from './nowe-id.ts';
 import { dopiszRownowazna, ocenZapis, zPochodzenieAlboBrak, polaczPochodzenie, taSamaTresc, type Pochodzenie } from '@strzemie/dokumenty';
 import type { Tresc } from '../stan/dokument.ts';
-import { sprawdzTresc, type Magazyn, type Odpowiedz, type WpisZOdmiana, type ZapisanyProjekt } from './klient.ts';
+import { odczytaj, pewne } from '@strzemie/silnik/granica';
+import { z } from 'zod';
+import { zKluczSzuflady } from './klucz-szuflady.ts';
+import { sprawdzTresc, zWpisListy, type Magazyn, type Odpowiedz, type WpisListy, type WpisZOdmiana, type ZapisanyProjekt } from './klient.ts';
 
 const BELKI = 'belki';
 const SZUFLADY = 'szuflady';
@@ -33,9 +36,9 @@ function polacz(): Promise<IDBDatabase> {
   return polaczenie;
 }
 
-const wynik = <T>(z: IDBRequest<T>): Promise<T> => new Promise((ok, zle) => {
-  z.onsuccess = () => ok(z.result);
-  z.onerror = () => zle(z.error);
+const wynik = <T>(zlecone: IDBRequest<T>): Promise<T> => new Promise((ok, zle) => {
+  zlecone.onsuccess = () => ok(zlecone.result);
+  zlecone.onerror = () => zle(zlecone.error);
 });
 
 type Praca<T> = (sklad: IDBObjectStore) => Promise<T>;
@@ -66,9 +69,17 @@ async function wykonaj<T>(sklad: string, tryb: IDBTransactionMode, praca: Praca<
 
 // ---------------------------------------------------------------- belki
 
-type Rekord = Omit<ZapisanyProjekt, 'projekt' | 'odmiana'> & { projekt: Json; pochodzenie?: Pochodzenie };
+const zRekord = z.looseObject({ ...zWpisListy.shape, projekt: zJson, pochodzenie: zJson.optional() });
 
-const wpis = ({ id, nazwa, rewizja, zmieniono }: Rekord) => ({ id, nazwa, rewizja, zmieniono });
+type Rekord = z.infer<typeof zRekord>;
+
+const wpis = ({ id, nazwa, rewizja, zmieniono }: Rekord): WpisListy => ({ id, nazwa, rewizja, zmieniono });
+
+const rekord = async (s: IDBObjectStore, id: string): Promise<Rekord | null> => {
+  const w = await wynik<unknown>(s.get(id));
+
+  return w === undefined ? null : pewne(odczytaj(zRekord, w));
+};
 
 const zOdmiana = (r: Rekord): WpisZOdmiana => {
   const p = zPochodzenieAlboBrak.parse(r.pochodzenie);
@@ -115,15 +126,21 @@ const usuniete = new Map<string, Rekord>();
 
 export const przegladarka: Magazyn = {
   lista: () => wykonaj(BELKI, 'readonly', async (s) => {
-    const rekordy = await wynik<Rekord[]>(s.getAll());
-    return { stan: 'ok', dane: rekordy.map(wpis).sort((a, b) => b.zmieniono.localeCompare(a.zmieniono)) };
+    const czytelne = (await wynik<unknown[]>(s.getAll())).flatMap((w) => {
+      const r = odczytaj(zRekord, w);
+
+      return r.ok ? [wpis(r.dane)] : [];
+    });
+
+    return { stan: 'ok', dane: czytelne.toSorted((a, b) => b.zmieniono.localeCompare(a.zmieniono)) };
   }),
   odczytaj: (id) => wykonaj(BELKI, 'readonly', async (s) => {
-    const r = await wynik<Rekord | undefined>(s.get(id));
+    const r = await rekord(s, id);
+
     return r ? odczytany(r) : { stan: 'brakProjektu' };
   }),
   dodaj: (projekt, id = idTakzeBezHttps(), pochodzenie) => wykonaj(BELKI, 'readwrite', async (s) => {
-    const jest = await wynik<Rekord | undefined>(s.get(id));
+    const jest = await rekord(s, id);
 
     if (jest) return wobecZapisanego(s, jest, null, projekt, pochodzenie);
     const r: Rekord = { id, nazwa: projekt.nazwa, rewizja: 1, zmieniono: new Date().toISOString(), projekt, ...(pochodzenie && { pochodzenie }) };
@@ -132,11 +149,13 @@ export const przegladarka: Magazyn = {
     return { stan: 'ok', dane: zOdmiana(r) };
   }),
   zapisz: (id, rewizja, projekt, pochodzenie) => wykonaj(BELKI, 'readwrite', async (s) => {
-    const stary = await wynik<Rekord | undefined>(s.get(id));
+    const stary = await rekord(s, id);
+
     return stary ? wobecZapisanego(s, stary, rewizja, projekt, pochodzenie) : { stan: 'brakProjektu' };
   }),
   usun: (id) => wykonaj(BELKI, 'readwrite', async (s) => {
-    const r = await wynik<Rekord | undefined>(s.get(id));
+    const r = await rekord(s, id);
+
     if (!r) return { stan: 'brakProjektu' };
     await wynik(s.delete(id));
     usuniete.set(id, r);
@@ -145,7 +164,7 @@ export const przegladarka: Magazyn = {
   przywroc: (id) => wykonaj(BELKI, 'readwrite', async (s) => {
     const r = usuniete.get(id);
     if (!r) return { stan: 'brakProjektu' };
-    const zajete = await wynik<Rekord | undefined>(s.get(id));
+    const zajete = await rekord(s, id);
     await wynik(s.put(zajete ? { ...r, id: idTakzeBezHttps() } : r));
     usuniete.delete(id);
     return { stan: 'ok', dane: undefined };
@@ -157,14 +176,22 @@ export const przegladarka: Magazyn = {
 /** `pamiec` = przeglądarka nie daje zapisywać, `miejsce` = nie ma już miejsca. */
 export type Zapisano = 'ok' | 'pamiec' | 'miejsce';
 
+export type OdczytZSzuflady<T> = { readonly stan: 'jest'; readonly wartosc: T } | { readonly stan: 'brak' } | { readonly stan: 'nieczytelne' };
+
+interface WpisWSzufladzie<T> {
+  readonly klucz: string;
+  readonly wartosc: T;
+}
+
 export interface Szuflada<T> {
-  /** null także wtedy, gdy zapis jest uszkodzony albo przeglądarka nie daje do niego dostępu. */
-  odczytaj(klucz: string): Promise<T | null>;
+  odczytaj(klucz: string): Promise<OdczytZSzuflady<T>>;
   zapisz(klucz: string, wartosc: T): Promise<Zapisano>;
   usun(klucz: string): Promise<Zapisano>;
-  /** Uszkodzone są pominięte, ale zostają w pamięci. */
-  wszystkie(): Promise<{ klucz: string; wartosc: T }[]>;
+  /** Uszkodzone są pominięte, ale zostają w pamięci. null = przeglądarka nie oddała niczego. */
+  wszystkie(poczatekKlucza?: string): Promise<WpisWSzufladzie<T>[] | null>;
 }
+
+const PO_KAZDYM_TEKSCIE = '\uffff';
 
 /**
  * Miejsce na dane inne niż belki, na przykład odpowiedzi do zadania. Działa tak samo po `npm start` i w wersji ze strony.
@@ -185,18 +212,27 @@ export function szuflada<T>(nazwa: string, sprawdz: (surowe: unknown) => T | nul
   return {
     odczytaj: async (klucz) => {
       const o = await wSzufladzie('readonly', (s) => wynik<unknown>(s.get([nazwa, klucz])));
-      return o.stan === 'ok' ? sprawdz(o.dane) : null;
+
+      if (o.stan !== 'ok') return { stan: 'nieczytelne' };
+
+      if (o.dane === undefined) return { stan: 'brak' };
+      const wartosc = sprawdz(o.dane);
+
+      return wartosc === null ? { stan: 'nieczytelne' } : { stan: 'jest', wartosc };
     },
     zapisz: (klucz, wartosc) => zmien((s) => s.put(wartosc, [nazwa, klucz])),
     usun: (klucz) => zmien((s) => s.delete([nazwa, klucz])),
-    wszystkie: async () => {
-      const zakres = IDBKeyRange.bound([nazwa], [nazwa, []]);
+    wszystkie: async (poczatekKlucza = '') => {
+      const zakres = IDBKeyRange.bound([nazwa, poczatekKlucza], [nazwa, `${poczatekKlucza}${PO_KAZDYM_TEKSCIE}`]);
       const o = await wSzufladzie('readonly', (s) => Promise.all([wynik(s.getAllKeys(zakres)), wynik<unknown[]>(s.getAll(zakres))]));
-      if (o.stan !== 'ok') return [];
+
+      if (o.stan !== 'ok') return null;
       const [klucze, wartosci] = o.dane;
-      return klucze.flatMap((k, i) => {
+
+      return klucze.flatMap((klucz, i) => {
         const wartosc = sprawdz(wartosci[i]);
-        return wartosc === null ? [] : [{ klucz: (k as [string, string])[1], wartosc }];
+
+        return wartosc === null ? [] : [{ klucz: zKluczSzuflady.parse(klucz), wartosc }];
       });
     },
   };

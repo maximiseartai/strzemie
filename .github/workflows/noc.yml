@@ -63,10 +63,29 @@ jobs:
       - run: npm run paczki --prefix aplikacja/pulpit -- --win nsis --x64
       - uses: ./.github/actions/droga-studenta
 
+  zajety-mac:
+    name: Program na zajętym Macu
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix aplikacja/pulpit
+      - run: npm run spakuj --prefix aplikacja/pulpit
+      - run: npm run instalator:test --prefix aplikacja/pulpit -- zajety-procesor
+
   powiadom:
     name: Zgłoś porażkę
     if: failure()
-    needs: [mac, miara, instalator]
+    needs: [mac, miara, instalator, zajety-mac]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

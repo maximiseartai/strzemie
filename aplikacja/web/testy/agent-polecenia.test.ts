@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { PROGRAMY, programy, type StanAgenta } from '../src/agent/polecenia.ts';
+import type { StanAgenta } from '@strzemie/narzedzia/okno';
+import { PROGRAMY, programy } from '../src/agent/polecenia.ts';
 
 const stan = (katalog: string, windows = false) => ({
-  wlaczony: true, polaczenie: null, polecenie: ['/opt/node', `${katalog}/agent.mjs`, katalog], srodowisko: {}, plikTokenu: `${katalog}/agent-token.txt`, windows, adres: 'http://localhost:4310/mcp',
+  wlaczony: true, polaczenie: null, polecenie: ['/opt/node', `${katalog}/agent.mjs`, katalog], srodowisko: {}, plikTokenu: `${katalog}/agent-token.txt`, windows, adres: 'http://localhost:4310/mcp', okna: 0,
 }) satisfies StanAgenta;
 
 const ZMIENNA = 'ELECTRON_RUN_AS_NODE=1';

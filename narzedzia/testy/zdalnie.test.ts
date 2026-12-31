@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 
 import { gdzieSzybciej, plikiZPolecenia } from '../vitest/gdzie-szybciej.ts';
-import { coPadlo, przebiegNaZadanie } from '../zdalnie/przebieg.ts';
+import { coPadlo, przebiegNaZadanie, zModelami } from '../zdalnie/przebieg.ts';
 
 const SPRAWDZ = readFileSync('.github/workflows/sprawdz.yml', 'utf8');
 
@@ -28,6 +28,11 @@ it('zwykłe sprawdzanie pomija gałęzie, które liczą się na żądanie', () =
 
 it('mówi, jakie zadania są, gdy ktoś poda inne', () => {
   expect(() => przebiegNaZadanie(SPRAWDZ, ['tsety'])).toThrow(/Nie ma zadań: tsety\. Są: .*testy/u);
+});
+
+it('typy i lint idą razem z modelami, bo to one mówią, że kod modelu się zmienił', () => {
+  expect(zModelami(['testy', 'statyczne'])).toEqual(['testy', 'statyczne', 'modele']);
+  expect(zModelami(['modele', 'statyczne', 'przegladarka'])).toEqual(['modele', 'statyczne', 'przegladarka']);
 });
 
 it('z dziennika zostaje to, co padło', () => {
