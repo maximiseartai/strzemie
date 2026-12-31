@@ -70,7 +70,7 @@ export function Wplyw({ projekt, model, miejsce, zamiast }: { projekt: Projekt; 
   useEffect(() => () => wskazX(null), []);
 
   const prowadz = (e: PointerEvent, co: 'sila' | 'przekroj') => {
-    const px = e.clientX - pole.current!.getBoundingClientRect().left;
+    const px = e.clientX - wymagane(pole.current, 'pole').getBoundingClientRect().left;
     const gdzie = miejsceKursora(os, px, co === 'sila' && wPrzekroju ? [...magnesy, x0] : magnesy);
     // Przeglądarka podaje ruch tuż przed narysowaniem klatki, a React domyślnie rysuje dopiero po niej.
     flushSync(() => (co === 'sila' ? useWplyw.setState({ sila: gdzie, rozlozone: null }) : przypnijX(gdzie)));
@@ -79,7 +79,7 @@ export function Wplyw({ projekt, model, miejsce, zamiast }: { projekt: Projekt; 
     if (e.button !== 0 || !e.isPrimary) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     // Znacznik przekroju stoi na osi pod wykresem. Wszystko powyżej należy do siły.
-    const co = wPrzekroju && e.clientY - pole.current!.getBoundingClientRect().top > dol ? 'przekroj' : 'sila';
+    const co = wPrzekroju && e.clientY - wymagane(pole.current, 'pole').getBoundingClientRect().top > dol ? 'przekroj' : 'sila';
     ustawTrzymana(co);
     (co === 'sila' ? uchwyt : znacznik).current?.focus({ preventScroll: true });
     prowadz(e, co);
@@ -121,8 +121,8 @@ export function Wplyw({ projekt, model, miejsce, zamiast }: { projekt: Projekt; 
       <div
         ref={pole} className={`${wspolne.pole} ${css.pole}`} data-trzymana={trzymana ?? undefined}
         // Przeglądarka pokazuje obrys także po fokusie ustawionym z kodu, a przy chwytaniu myszą wystarcza kolor.
-        onPointerDownCapture={() => { pole.current!.dataset.mysz = ''; }}
-        onKeyDownCapture={() => { delete pole.current!.dataset.mysz; }}
+        onPointerDownCapture={() => { wymagane(pole.current, 'pole').dataset.mysz = ''; }}
+        onKeyDownCapture={() => { delete wymagane(pole.current, 'pole').dataset.mysz; }}
         onPointerDown={chwyc}
         onPointerMove={(e) => { if (trzymana) prowadz(e, trzymana); }}
         onPointerUp={(e) => { if (trzymana) prowadz(e, trzymana); ustawTrzymana(null); }}

@@ -15,6 +15,7 @@ import { bez, edytuj, zmienRaz } from './edycja.ts';
 import { Pole, PoleWyboru, TrescUwagi, Wiecej } from './pola.tsx';
 import { WierszDanych } from './WierszDanych.tsx';
 import css from './dane.module.css';
+import { klucze } from '@strzemie/silnik/krotki';
 
 /** Najczęstsze wymaganie dla belki w budynku. Stoi w nazwie przycisku, więc nikt nie dostaje go po cichu. */
 const POCZATKOWA: KlasaR = 60;
@@ -75,7 +76,7 @@ function Wiersz({ pozar, otwarty }: { pozar: UstawieniaPozaru; otwarty: boolean 
 }
 
 const KLASY = [...KLASY_R.map((k) => ({ wartosc: String(k), etykieta: nazwaKlasy(k), opis: `${zapis(k, 0)} minut` })), { wartosc: 'null', etykieta: 'Bez wymagania' }];
-const opcje = <T extends string>(nazwy: Record<T, string>) => (Object.keys(nazwy) as T[]).map((wartosc) => ({ wartosc, etykieta: nazwy[wartosc] }));
+const opcje = <T extends string>(nazwy: Record<T, string>) => klucze(nazwy).map((wartosc) => ({ wartosc, etykieta: nazwy[wartosc] }));
 
 type Walcowanie = 'gatunek' | 'goraco' | 'zimno';
 const WALCOWANIE: readonly { wartosc: Walcowanie; etykieta: string }[] = [

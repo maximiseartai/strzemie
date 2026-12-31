@@ -80,7 +80,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
   const srednica = Math.max(4, Math.min(7, pasmo / 9));
 
   const najblizszy = (e: PointerEvent): Punkt | null => {
-    const r = ref.current!.getBoundingClientRect();
+    const r = wymagane(ref.current, 'element strony').getBoundingClientRect();
     const [x, y] = [e.clientX - r.left, e.clientY - r.top];
     let naj: Punkt | null = null;
     let odleglosc = e.pointerType === 'touch' ? Infinity : ZASIEG ** 2;
@@ -117,7 +117,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
   };
   const ciagnie = (e: PointerEvent) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const x = Math.min(Math.max(e.clientX - ref.current!.getBoundingClientRect().left, BRZEG.lewy + pasmo), w - BRZEG.prawy);
+    const x = Math.min(Math.max(e.clientX - wymagane(ref.current, 'element strony').getBoundingClientRect().left, BRZEG.lewy + pasmo), w - BRZEG.prawy);
     ciagnij(x);
     ogranicz({ h: wysokoscPod(x) });
   };

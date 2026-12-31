@@ -137,7 +137,7 @@ function PoleNazwy({ ref, onKoniec }: { ref: RefObject<HTMLInputElement | null>;
   const poczatkowa = useDokument((d) => d.tresc.nazwa);
   const [tekst, ustaw] = useState(poczatkowa);
   const [zmieniana, ustawZmieniana] = useState(false);
-  useLayoutEffect(() => { ref.current!.select(); }, [ref]);
+  useLayoutEffect(() => { wymagane(ref.current, 'element strony').select(); }, [ref]);
   const klawisz = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape' && zmieniana) cofnijNaEkranie();
     if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();

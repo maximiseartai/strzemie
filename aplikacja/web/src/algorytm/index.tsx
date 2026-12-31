@@ -13,7 +13,7 @@ import { ListaZwijanych } from '../ui/Zwijane.tsx';
 import dane from './dane.json';
 import { BELEK_W_TESCIE, KOD, kodPierwszej, NA_SEKUNDE, POTWIERDZONE, TEST, type Wariant } from './wersja2.ts';
 import css from './algorytm.module.css';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
 const NAZWY: Record<Wielkosc, string> = { m_rd_knm: 'Zginanie', v_rd_kn: 'Ścinanie', t_rd_knm: 'Skręcanie', w_k_mm: 'Rysa', f_mm: 'Ugięcie' };
 const zdane = dane.wielkosci.filter((w) => w.spelnia).length;
@@ -157,7 +157,7 @@ function Test() {
       <tbody>
         {dane.wielkosci.map((w) => (
           <tr key={w.id}>
-            <th scope="row">{NAZWY[w.id as Wielkosc]}<span className={css.wzor}>{w.wzor}</span></th>
+            <th scope="row">{wymagane(new Map<string, string>(Object.entries(NAZWY)).get(w.id), 'nazwa wielkości')}<span className={css.wzor}>{w.wzor}</span></th>
             <td data-nazwa="średnio">{blad(w.algorytm.sredni)}</td>
             <td data-nazwa="książka">{blad(w.ksiazka.sredni)}</td>
             <td data-nazwa="najgroźniej">{grozny(w.algorytm.najgorszy)}</td>
@@ -220,7 +220,7 @@ function Przyklady() {
   return (
     <table className={css.tabela}>
       <tbody>
-        {(Object.keys(ZESTAWY) as (keyof typeof ZESTAWY)[]).map((id) => (
+        {klucze(ZESTAWY).map((id) => (
           <tr key={id}>
             <th scope="row">{ZESTAWY[id]}</th>
             <td>{zapis(dane.zestawy[id], 0)}</td>

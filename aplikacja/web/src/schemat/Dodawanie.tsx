@@ -9,6 +9,7 @@ import { PROG_RUCHU } from '../ui/kursor.tsx';
 import { magnesy, przyciagnij, przyciaganieDla } from './gest.ts';
 import { grot } from './ksztalty.ts';
 import css from './schemat.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   os: OsX;
@@ -23,7 +24,7 @@ export function Dodawanie({ os, svg, yGora, trwaGest, onDodaj }: Props) {
   const nacisk = useRef<{ x: number; y: number } | null>(null);
 
   const miejsce = (e: PointerEvent): number => {
-    const px = e.clientX - svg.current!.getBoundingClientRect().left;
+    const px = e.clientX - wymagane(svg.current, 'element strony').getBoundingClientRect().left;
     const pxNaMetr = os.doPx(1) - os.doPx(0);
     const krok = przyciaganieDla(pxNaMetr, e.pointerType === 'touch', e.altKey);
     return Math.min(przyciagnij(os.doX(px), [0], magnesy(useProjekt.getState().projekt, null), krok).x, os.L);

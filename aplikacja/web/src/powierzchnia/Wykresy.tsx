@@ -63,7 +63,7 @@ function Kreska({ p, w }: { p: Powierzchnia; w: Policzone }) {
     if (Math.hypot((nowy.x - drugi.x) * L, (nowy.y - drugi.y) * H) < 0.2) return;
     ustaw({ kreska: ktory === 0 ? [nowy, drugi] : [drugi, nowy] });
   };
-  const gdzie = (e: PointerEvent): Punkt => { const r = ref.current!.getBoundingClientRect(); return zPx(e.clientX - r.left, e.clientY - r.top); };
+  const gdzie = (e: PointerEvent): Punkt => { const r = wymagane(ref.current, 'element strony').getBoundingClientRect(); return zPx(e.clientX - r.left, e.clientY - r.top); };
   const nacisnij = (ktory: 0 | 1 | 'cala') => (e: PointerEvent<SVGElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     wReku.current = { ktory, od: gdzie(e), start: ekran().kreska };

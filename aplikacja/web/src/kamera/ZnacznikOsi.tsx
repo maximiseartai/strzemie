@@ -46,8 +46,8 @@ function Rysunek({ k, w, rysowana, wskazana, onSciana }: { k: Kamera; w: Wymiary
   return (
     <svg className={css.tarcza} viewBox={`0 0 ${w.pole} ${w.pole}`} aria-hidden>
       {OSIE_XYZ.map(({ os }) => {
-        const [a, b] = OSIE_XYZ.filter((q) => q.os !== os);
-        const [p, q] = [T(a!.kierunek, w.sciana), T(b!.kierunek, w.sciana)];
+        const [a, b] = OSIE_XYZ.filter((q) => q.os !== os).map((q) => T(q.kierunek, w.sciana));
+        const [p, q] = [wymagane(a, 'bok ściany'), wymagane(b, 'bok ściany')];
         const d = `M${srodek} ${srodek}L${p.join(' ')}L${p[0] + q[0] - srodek} ${p[1] + q[1] - srodek}L${q.join(' ')}Z`;
 
         return <path key={os} className={css.sciana} d={d} data-rysowana={rysowana === os || undefined} data-sciana={wskazana?.(os)} onClick={onSciana ? () => onSciana(os) : undefined} />;

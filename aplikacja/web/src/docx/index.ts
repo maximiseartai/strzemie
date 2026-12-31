@@ -4,6 +4,7 @@ import { pobierzPlik } from '../api/zapis.ts';
 import { naPng, samodzielnySvg, type PamiecKrojow } from '../druk/obraz.ts';
 import { MM } from '../prety/arkusz.ts';
 import { blokiSekcji, type RysunekZTresci } from './z-tresci.ts';
+import { wPare } from '@strzemie/silnik/krotki';
 
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
@@ -17,7 +18,7 @@ export interface DoWorda {
 
 async function obraz({ svg, os, opis, nazwa, podpis }: RysunekZTresci<SVGSVGElement>, pamiec: PamiecKrojow): Promise<Blok> {
   const png = await naPng(await samodzielnySvg(svg, { ...NA_BIALYM, os }, pamiec));
-  const [szerokoscMm, wysokoscMm] = [svg.width.baseVal.value, svg.height.baseVal.value + (os?.height.baseVal.value ?? 0)].map((px) => (px + 2 * NA_BIALYM.margines) / MM) as [number, number];
+  const [szerokoscMm, wysokoscMm] = wPare([svg.width.baseVal.value, svg.height.baseVal.value + (os?.height.baseVal.value ?? 0)], (px) => (px + 2 * NA_BIALYM.margines) / MM);
 
   return { rodzaj: 'rysunek', png: new Uint8Array(await png.arrayBuffer()), szerokoscMm, wysokoscMm, opis, podpis: podpis ?? nazwa };
 }

@@ -70,7 +70,7 @@ function WBelce({ uchwyt, onZapisz, material, onMaterial, wynik, przekroj }: Pro
           {wBok ? <PoleLiczbowe etykieta="Punkt w prawo od osi" jednostka="mm" wartosc={-punkt.z || 0} onZmiana={(w) => wybierz({ ...punkt, z: -w })} krok={10} krokMaly={1} krokDuzy={50} miejsca={0} /> : null}
         </div>
       </div>
-      <Przyciski><ZapisRysunku onZapisz={(sposob) => onZapisz(rysunek.current!, sposob)} /></Przyciski>
+      <Przyciski><ZapisRysunku onZapisz={(sposob) => onZapisz(wymagane(rysunek.current, 'rysunek'), sposob)} /></Przyciski>
     </>
   );
 }

@@ -22,7 +22,8 @@ const NA_JAKA: Record<IdRodzajuPodpory, string> = {
 export function nazwaPoprawki(zmiany: readonly ZmianaUkladu[], belka: Projekt['belka']): { znak: Znak; nazwa: string } {
   const nowe = zmiany.flatMap((z) => (z.co === 'dodajPodpore' ? [z.x] : [])).sort((a, b) => a - b);
   if (nowe.length > 1) return { znak: Plus, nazwa: `Podpory w ${nowe.slice(0, -1).map((x) => liczba(x, 'polozenie')).join(', ')} i ${zJednostka(wymagane(nowe.at(-1), 'nowa pozycja'), 'polozenie')}` };
-  const [z] = zmiany as [ZmianaUkladu];
+  const z = wymagane(zmiany[0], 'zmiana układu');
+
   switch (z.co) {
     case 'dodajPodpore': return { znak: Plus, nazwa: `Podpora w ${zJednostka(z.x, 'polozenie')}` };
     case 'usunPrzegub': return { znak: Trash2, nazwa: `Usuń przegub w ${zJednostka(wymagane(belka.przeguby?.find((g) => g.id === z.idPrzegubu), 'przegub').x, 'polozenie')}` };

@@ -11,7 +11,7 @@ import { Probka } from './Desen.tsx';
 import { dodajWarstwe, ustawStrop, ustawWode, usunWarstwe, zakresStropu, zasiegWarstwy, zmienWarstwe } from './profil.ts';
 import css from './profil.module.css';
 import { ustaw, useStopa } from './stan.ts';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
 const OPCJE = RODZAJE_GRUNTU.map((rodzaj) => ({ wartosc: rodzaj, etykieta: `${GRUNTY[rodzaj].nazwa}, ${GRUNTY[rodzaj].skrot}` }));
 
@@ -39,7 +39,7 @@ const NAJWIEKSZE: Partial<Record<Nieobowiazkowa, number>> = { cu: 1000, M0: 1000
 
 const BEZ_CISNIENIA = NIEOBOWIAZKOWE.filter(({ klucz }) => klucz !== 'wodaUstabilizowana');
 
-const jakoOpcje = <T extends string>(nazwy: Readonly<Record<T, string>>) => (Object.keys(nazwy) as T[]).map((wartosc) => ({ wartosc, etykieta: nazwy[wartosc] }));
+const jakoOpcje = <T extends string>(nazwy: Readonly<Record<T, string>>) => klucze(nazwy).map((wartosc) => ({ wartosc, etykieta: nazwy[wartosc] }));
 
 const GRUPY = jakoOpcje(KONSOLIDACJA);
 

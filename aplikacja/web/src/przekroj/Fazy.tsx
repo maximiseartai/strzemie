@@ -17,6 +17,7 @@ import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
 import rdzen from './rdzen.module.css';
 import wlasne from './fazy.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   uchwyt: UchwytDymkow;
@@ -70,7 +71,7 @@ function Porownanie({ uchwyt, onZapisz, przekroj, fazy, faza2, teraz }: Props & 
           </tbody>
         </table>
       </div>
-      <Przyciski><ZapisRysunku onZapisz={(sposob) => onZapisz(rysunek.current!, sposob)} /></Przyciski>
+      <Przyciski><ZapisRysunku onZapisz={(sposob) => onZapisz(wymagane(rysunek.current, 'rysunek'), sposob)} /></Przyciski>
     </>
   );
 }

@@ -1,5 +1,5 @@
 /** Skąd wzięły się liczby: obciążenia, kombinacje, współczynniki, znaki, norma i zakres programu. */
-import { geometriaPrzekroju, PARAMETRY_PL, TABELA_ODDZIALYWAN, type Obciazenie, type Parametry, type Projekt, type Sprawdzenie, type Uwaga } from '@strzemie/silnik';
+import { geometriaPrzekroju, PARAMETRY_PL, TABELA_ODDZIALYWAN, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga } from '@strzemie/silnik';
 import { stropObciazenia } from '../dane/edycja.ts';
 import { wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
@@ -12,7 +12,7 @@ import { porcje } from './strony.ts';
 import { danePrzyjete, kombinacje, zakresX } from './tresc.ts';
 import { pozaZakresem } from './zakres.ts';
 import css from './notka.module.css';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
 function polozenie(o: Obciazenie, L: number): string {
   switch (o.rodzaj) {
@@ -95,7 +95,7 @@ export function Obciazenia({ projekt }: { projekt: Projekt }) {
 export function Wspolczynniki({ projekt }: { projekt: Projekt }) {
   const { parametry, srodowisko, materialy } = projekt;
   const zmienione = new Set(zmienioneParametry(parametry));
-  const klucze = (Object.keys(PARAMETRY) as (keyof Parametry)[]).filter((k) => k !== 'ksi' || parametry.kombinacja === '6.10ab');
+  const wypisane = klucze(PARAMETRY).filter((k) => k !== 'ksi' || parametry.kombinacja === '6.10ab');
   return (
     <Kawalki>
       <table className={css.tabela}>
@@ -103,7 +103,7 @@ export function Wspolczynniki({ projekt }: { projekt: Projekt }) {
           <tr><th scope="col">Współczynnik</th><th scope="col">Symbol</th><th scope="col">Przyjęto</th><th scope="col" className={css.doLewej}>Punkt normy</th></tr>
         </thead>
         <tbody>
-          {klucze.map((k) => (
+          {wypisane.map((k) => (
             <tr key={k} data-zmieniony={zmienione.has(k) || undefined}>
               <th scope="row">{PARAMETRY[k].nazwa}{zmienione.has(k) ? <em>domyślnie {zapiszParametr(k, PARAMETRY_PL)}</em> : null}</th>
               <td>{PARAMETRY[k].symbol}</td>

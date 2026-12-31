@@ -26,6 +26,7 @@ import { UwagiGrupy } from './Uwagi.tsx';
 import { Warstwy } from './Warstwy.tsx';
 import css from './dane.module.css';
 import cssDanych from '../dane/dane.module.css';
+import { klucze } from '@strzemie/silnik/krotki';
 
 export function DaneStopy({ u }: { u: Uklad }) {
   const otwarte = useStopa((s) => s.otwarte);
@@ -57,7 +58,7 @@ const Podtytul = ({ children }: { children: ReactNode }) => <div className={cssD
 
 const RYSUNKI: Record<Ksztalt, string> = { plaska: 'M4 26h40v-9H28V4h-8v13H4z', schodkowa: 'M4 26h40v-6H35v-6H28V4h-8v10h-7v6H4z', lawa: 'M10 26h28v-8H29V4H19v14h-9z' };
 const NAZWY: Record<Ksztalt, string> = { plaska: 'Płaska', schodkowa: 'Schodkowa', lawa: 'Ława' };
-const OPCJE_KSZTALTU = (Object.keys(NAZWY) as Ksztalt[]).map((k) => ({ wartosc: k, nazwa: k === 'lawa' ? 'Ława pod ścianą, pasek 1 m' : `Stopa ${NAZWY[k].toLowerCase()}`, podpis: NAZWY[k], rysunek: <svg className={css.ksztalt} viewBox="0 0 48 30" aria-hidden><path d={RYSUNKI[k]} /></svg> }));
+const OPCJE_KSZTALTU = klucze(NAZWY).map((k) => ({ wartosc: k, nazwa: k === 'lawa' ? 'Ława pod ścianą, pasek 1 m' : `Stopa ${NAZWY[k].toLowerCase()}`, podpis: NAZWY[k], rysunek: <svg className={css.ksztalt} viewBox="0 0 48 30" aria-hidden><path d={RYSUNKI[k]} /></svg> }));
 
 function PolaKsztaltu({ u }: { u: Uklad }) {
   const { stopa } = stopaZ(u);

@@ -43,7 +43,7 @@ export function Rysunek({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean 
   const P = useMemo(() => przechyl(o, skala, przechylona), [o, skala, przechylona]);
 
   useLayoutEffect(() => {
-    const el = ref.current!;
+    const el = wymagane(ref.current, 'element strony');
     const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }) });
     return () => {
       odlacz();
@@ -85,7 +85,7 @@ function Plotno({ o, P, przebicie, szer, wys }: { o: Obraz; P: ReturnType<typeof
   const pokaz = useStopa((s) => s.pokaz);
   const skala = useStopa((s) => s.skala);
   useLayoutEffect(() => {
-    bryla.current = utworzBryleStopy(plotno.current!);
+    bryla.current = utworzBryleStopy(wymagane(plotno.current, 'płótno'));
     return () => {
       bryla.current?.zwolnij();
       bryla.current = null;

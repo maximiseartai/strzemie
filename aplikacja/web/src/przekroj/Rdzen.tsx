@@ -78,7 +78,7 @@ export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZa
       <Przyciski>
         <Przycisk znak={Table2} aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>Charakterystyki</Przycisk>
         {zBelki && proba ? <Przycisk znak={RotateCcw} onClick={() => ustawProbe(null)}>Siła z tej belki</Przycisk> : null}
-        {szczegoly ? <ZapisRysunku onZapisz={(sposob) => onZapisz(rysunek.current!, sposob)} /> : null}
+        {szczegoly ? <ZapisRysunku onZapisz={(sposob) => onZapisz(wymagane(rysunek.current, 'rysunek'), sposob)} /> : null}
       </Przyciski>
       {szczegoly ? (
         <>

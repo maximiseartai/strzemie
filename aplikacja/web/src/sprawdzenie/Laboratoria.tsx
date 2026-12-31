@@ -11,11 +11,11 @@ import type { BelkaZbadana, DaneSprawdzenia, GrupaBelek } from './typy.ts';
 import { jednostka, para, podpis, roznicaBadania, zakres } from './zapis.ts';
 import { Wykres } from './Wykres.tsx';
 import css from './sprawdzenie.module.css';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
 type Dane = DaneSprawdzenia['laboratoria'];
 
-const OPCJE = (Object.keys(RODZAJE) as Rodzaj[]).map((r) => ({ wartosc: r, etykieta: RODZAJE[r].nazwa }));
+const OPCJE = klucze(RODZAJE).map((r) => ({ wartosc: r, etykieta: RODZAJE[r].nazwa }));
 
 export function Laboratoria({ dane, blad }: { dane: Dane; blad: number }) {
   const [rodzaj, wybierz] = useState<Rodzaj>('zginanie');

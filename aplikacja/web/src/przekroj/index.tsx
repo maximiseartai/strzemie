@@ -26,6 +26,7 @@ import { KrzywaNosnosci, nosnoscUkosna } from './Ukosnie.tsx';
 import { oddajRysunek, type Sposob } from '../druk/zapis.ts';
 import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export default function Przekroj() {
   const wynik = useAnaliza();
@@ -100,7 +101,7 @@ function Naprezenia({ uchwyt, material, onMaterial }: { uchwyt: UchwytDymkow } &
 
   const zapisz = (sposob: Sposob) => {
     const miejsce = `x = ${zJednostka(x, 'polozenie')}`;
-    void oddajRysunek({ svg: rysunek.current!, naglowek: `${opisKsztaltu(projekt)}, ${miejsce}${przekroj ? `, M = ${zJednostka(przekroj.M, 'moment')}` : ''}`, plik: `${projekt.nazwa}, przekrój w ${miejsce}` }, sposob);
+    void oddajRysunek({ svg: wymagane(rysunek.current, 'rysunek'), naglowek: `${opisKsztaltu(projekt)}, ${miejsce}${przekroj ? `, M = ${zJednostka(przekroj.M, 'moment')}` : ''}`, plik: `${projekt.nazwa}, przekrój w ${miejsce}` }, sposob);
   };
 
   return (

@@ -4,7 +4,7 @@ import { OsXKontekst, utworzOsX, type OsX } from '../os-x.ts';
 import Schemat from '../schemat/index.tsx';
 import { policzUklad, type Uklad } from '../schemat/uklad.ts';
 import { useDwaKierunki, useRzut } from '../stan/analiza.ts';
-import { NAZWA_RZUTU, rzutBelki, type Rzut } from '@strzemie/edycja/kierunki';
+import { NAZWA_RZUTU, rzutBelki } from '@strzemie/edycja/kierunki';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Segmenty } from '../ui/index.tsx';
@@ -14,8 +14,9 @@ import { useWidacWplyw } from '../wykresy/wplyw.ts';
 import { REM } from '../ui/rem.ts';
 import { mierzTerazIPoZmianie } from '../ui/rozmiar.ts';
 import css from './uklad.module.css';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
-const RZUTY = (Object.keys(NAZWA_RZUTU) as Rzut[]).map((wartosc) => ({ wartosc, etykieta: NAZWA_RZUTU[wartosc] }));
+const RZUTY = klucze(NAZWA_RZUTU).map((wartosc) => ({ wartosc, etykieta: NAZWA_RZUTU[wartosc] }));
 
 /** Wiersz przełącznika, tyle samo co w `uklad.module.css`. Zabiera miejsce wykresom, więc nic nie wychodzi poza okno. */
 const WYS_PRZELACZNIKA = 3 * REM;
@@ -43,8 +44,8 @@ export default function WidokWykresow() {
   /** Linia wpływu nie zależy od obciążeń belki, a siła 1 kN stoi na własnym rysunku podpór, więc schemat ustępuje jej miejsca. */
   const wplyw = useWidacWplyw();
   useLayoutEffect(() => {
-    const el = kolumna.current!;
-    const okno = el.parentElement!;
+    const el = wymagane(kolumna.current, 'kolumna');
+    const okno = wymagane(el.parentElement, 'okno wykresów');
     const zmierz = () => ustaw((m) => (m.szerokosc === el.clientWidth && m.wysokosc === okno.clientHeight ? m : { szerokosc: el.clientWidth, wysokosc: okno.clientHeight }));
 
     return mierzTerazIPoZmianie([el, okno], zmierz);

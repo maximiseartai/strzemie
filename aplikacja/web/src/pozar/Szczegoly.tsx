@@ -1,5 +1,5 @@
 /** Drugi poziom: obie drogi normy obok siebie, nośności w oglądanej minucie i temperatura każdego pręta. */
-import { CZAS_MAX, type AnalizaPozarowa, type Model, type NosnoscWCzasie, type PostacWPozarze } from '@strzemie/silnik';
+import { CZAS_MAX, type AnalizaPozarowa, type Model } from '@strzemie/silnik';
 import { Calculator } from 'lucide-react';
 import { NAZWA_POLOZENIA } from '../dane/opisy.ts';
 import { liczba, zJednostka } from '../format.ts';
@@ -11,7 +11,7 @@ import { NAZWA_POSTACI, okolo } from './slowa.ts';
 import { wChwili } from './stan.ts';
 import css from './pozar.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   model: Model;
@@ -24,7 +24,11 @@ export function Szczegoly({ model, pozar, x, minuta }: Props) {
   const { tablica, przebieg, sprawdzenia } = pozar;
   const zObliczeniami = (id: string, nazwa: string) =>
     (sprawdzenia.some((s) => s.id === `pozar-${id}` && s.status !== 'nieDotyczy') ? <Przycisk znak={Calculator} onClick={() => pokazObliczenia(`pozar-${id}`)}>{nazwa}</Przycisk> : nazwa);
-  const postacie = (Object.entries(przebieg) as [PostacWPozarze, NosnoscWCzasie | null][]).flatMap(([id, p]) => (p ? [{ id, p }] : []));
+  const postacie = klucze(przebieg).flatMap((id) => {
+    const p = przebieg[id];
+
+    return p ? [{ id, p }] : [];
+  });
   return (
     <div className={przekrojCss.tabele}>
       <dl className={css.drogi}>
@@ -64,7 +68,7 @@ function Prety({ model, rzedy, minuta }: { model: Model; rzedy: readonly PretWOg
       <thead><tr><th scope="col"><span className="tylko-czytnik">Pręty</span></th><th scope="col">od osi</th><th scope="col">temperatura</th><th scope="col">zostało siły</th></tr></thead>
       <tbody>
         {jednakowe.map((prety) => {
-          const [p] = prety as [PretWOgniu];
+          const p = wymagane(prety[0], 'pręt w ogniu');
           const polozenie = wymagane(model.projekt.zbrojenie.prety.find((g) => g.id === p.idGrupy), 'pręt').polozenie;
           return (
             <tr key={p.klucz}>

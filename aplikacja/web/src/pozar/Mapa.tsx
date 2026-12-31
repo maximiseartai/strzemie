@@ -97,7 +97,7 @@ function Beton({ obraz, minuta, obrys, u, gora, szerokosc, wysokosc, zGranica }:
     pokoloruj(pole, kolory, piksele.data);
     naMaly.putImageData(piksele, 0, 0);
 
-    const el = plotno.current!;
+    const el = wymagane(plotno.current, 'płótno');
     const gestosc = window.devicePixelRatio;
     el.width = Math.round(szerokosc * gestosc);
     el.height = Math.round(wysokosc * gestosc);

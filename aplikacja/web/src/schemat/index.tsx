@@ -186,8 +186,8 @@ export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasR
       style={{ height: wysokosc, '--kursor-od': `${yGora}px` }}
       data-ruch={ruch?.rodzaj}
       // Przeglądarka pokazuje obrys także po fokusie ustawionym z kodu, a przy chwytaniu myszą ma zostać sam kolor chwytu.
-      onPointerDownCapture={() => { pudelko.current!.dataset.mysz = ''; }}
-      onKeyDownCapture={() => { delete pudelko.current!.dataset.mysz; }}
+      onPointerDownCapture={() => { wymagane(pudelko.current, 'element strony').dataset.mysz = ''; }}
+      onKeyDownCapture={() => { delete wymagane(pudelko.current, 'element strony').dataset.mysz; }}
       onKeyDown={(e: KeyboardEvent) => {
         const klawisz = e.key.toLowerCase();
 
@@ -209,7 +209,7 @@ export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasR
         onPointerMove={(e: PointerEvent) => {
           if (trwa()) naSvg.onPointerMove(e);
           else if (e.pointerType !== 'touch') {
-            wskazX(miejsceKursora(os, e.clientX - svg.current!.getBoundingClientRect().left, miejscaKursora));
+            wskazX(miejsceKursora(os, e.clientX - wymagane(svg.current, 'element strony').getBoundingClientRect().left, miejscaKursora));
           }
         }}
         onPointerLeave={() => wskazX(null)}

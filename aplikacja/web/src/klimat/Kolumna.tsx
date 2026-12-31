@@ -94,13 +94,13 @@ export function PolaKlimatu({ u, ustawienia: k }: { u: Uklad; ustawienia: Ustawi
     <section className={cssPaska.pasek} aria-label="Miejsce i hala">
       <div className={cssPaska.pola}>
         <Lista nazwa="Miejscowość" wartosc={miasto?.nazwa ?? INNA} opcje={MIEJSCA} onZmiana={(v) => zmienKlimat(wMiejscowosci(v === INNA ? null : v))} />
-        <ZPowrotem pole="wybor" zmienione={miasto !== undefined && miasto.snieg !== snieg.strefa} domyslna={`strefa ${miasto?.snieg}`} onPowrot={() => zmienKlimat(zeSniegiem({ strefa: miasto!.snieg }))}>
-          <Lista nazwa={wlasna(miasto !== undefined && miasto.snieg !== snieg.strefa, 'Strefa śniegu')} wartosc={String(snieg.strefa)} opcje={STREFY_SNIEGU.map((s) => ({ wartosc: String(s), etykieta: String(s), opis: `${zapis(obciazenieGruntu(s, k.wysokoscNpm), 2)} kN/m²` }))} onZmiana={(v) => zmienKlimat(zeSniegiem({ strefa: Number(v) as (typeof STREFY_SNIEGU)[number] }))} />
+        <ZPowrotem pole="wybor" zmienione={miasto !== undefined && miasto.snieg !== snieg.strefa} domyslna={`strefa ${miasto?.snieg}`} onPowrot={() => { if (miasto) zmienKlimat(zeSniegiem({ strefa: miasto.snieg })); }}>
+          <Lista nazwa={wlasna(miasto !== undefined && miasto.snieg !== snieg.strefa, 'Strefa śniegu')} wartosc={String(snieg.strefa)} opcje={STREFY_SNIEGU.map((s) => ({ wartosc: String(s), etykieta: String(s), opis: `${zapis(obciazenieGruntu(s, k.wysokoscNpm), 2)} kN/m²` }))} onZmiana={(v) => zmienKlimat(zeSniegiem({ strefa: wymagane(STREFY_SNIEGU.find((s) => String(s) === v), 'strefa śniegu') }))} />
         </ZPowrotem>
-        <ZPowrotem pole="wybor" zmienione={miasto !== undefined && miasto.wiatr !== wiatr.strefa} domyslna={`strefa ${miasto?.wiatr}`} onPowrot={() => zmienKlimat(zWiatrem({ strefa: miasto!.wiatr }))}>
-          <Lista nazwa={wlasna(miasto !== undefined && miasto.wiatr !== wiatr.strefa, 'Strefa wiatru')} wartosc={String(wiatr.strefa)} opcje={STREFY_WIATRU.map((s) => ({ wartosc: String(s), etykieta: String(s), opis: `${zapis(predkoscPodstawowa(s, k.wysokoscNpm).vb0, 1)} m/s` }))} onZmiana={(v) => zmienKlimat(zWiatrem({ strefa: Number(v) as (typeof STREFY_WIATRU)[number] }))} />
+        <ZPowrotem pole="wybor" zmienione={miasto !== undefined && miasto.wiatr !== wiatr.strefa} domyslna={`strefa ${miasto?.wiatr}`} onPowrot={() => { if (miasto) zmienKlimat(zWiatrem({ strefa: miasto.wiatr })); }}>
+          <Lista nazwa={wlasna(miasto !== undefined && miasto.wiatr !== wiatr.strefa, 'Strefa wiatru')} wartosc={String(wiatr.strefa)} opcje={STREFY_WIATRU.map((s) => ({ wartosc: String(s), etykieta: String(s), opis: `${zapis(predkoscPodstawowa(s, k.wysokoscNpm).vb0, 1)} m/s` }))} onZmiana={(v) => zmienKlimat(zWiatrem({ strefa: wymagane(STREFY_WIATRU.find((s) => String(s) === v), 'strefa wiatru') }))} />
         </ZPowrotem>
-        <ZPowrotem zmienione={miasto !== undefined && miasto.stacjaNpm !== k.wysokoscNpm} domyslna={`${miasto?.stacjaNpm} m`} onPowrot={() => zmienKlimat((q) => ({ ...q, wysokoscNpm: miasto!.stacjaNpm }))}>
+        <ZPowrotem zmienione={miasto !== undefined && miasto.stacjaNpm !== k.wysokoscNpm} domyslna={`${miasto?.stacjaNpm} m`} onPowrot={() => { if (miasto) zmienKlimat((q) => ({ ...q, wysokoscNpm: miasto.stacjaNpm })); }}>
           <PoleKlimatu nazwa="Wysokość nad morzem" jednostka="m" krok={10} miejsca={0} min={-10} max={2500} wartosc={k.wysokoscNpm} onZmiana={(wysokoscNpm) => (q) => ({ ...q, wysokoscNpm })} />
         </ZPowrotem>
         <Lista nazwa="Kategoria terenu" wartosc={wiatr.teren} opisyPod opcje={TERENY_WIATRU.map((t) => ({ wartosc: t, etykieta: t, opis: OPIS_TERENU_WIATRU[t] }))} onZmiana={(teren) => zmienKlimat(zWiatrem({ teren }))} />

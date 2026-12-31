@@ -72,7 +72,7 @@ function usePomiar(miara: RefObject<HTMLDivElement | null>, zmierz: (el: HTMLDiv
 
     const odRazuNaKartkach = (): void => flushSync(jezeliWidac);
 
-    const przestan = mierzTerazIPoZmianie(miara.current!.children, jezeliWidac, odRazuNaKartkach);
+    const przestan = mierzTerazIPoZmianie(wymagane(miara.current, 'miara kartki').children, jezeliWidac, odRazuNaKartkach);
     const koniec = sledzKroje(() => { if (!zKrojami && krojeWczytane()) odRazuNaKartkach(); });
 
     return () => {

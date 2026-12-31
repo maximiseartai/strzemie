@@ -3,14 +3,14 @@ import { nowaBelka, otworzOkno, otworzPlik, otworzPrzyklady, skopiujLinkDoBelki,
 import { nazwaPliku } from './klient.ts';
 import { drukuj, gdyKartkiGotowe } from '../druk/gotowosc.ts';
 import { powiadom } from './powiadomienia.tsx';
-import type { Polecenie, Pulpit } from './pulpit-umowa.ts';
+import type { Polecenie } from './pulpit-umowa.ts';
 import { historia } from '../powloka/historia.ts';
 import { piszeTekst } from '../powloka/skroty.ts';
 import { dokument } from '../stan/dokument.ts';
 import { useWidok } from '../stan/widok.ts';
 import { wydruk } from '../stan/wydruk.ts';
 
-const pulpit = (globalThis as { pulpit?: Pulpit }).pulpit;
+const pulpit = 'window' in globalThis ? window.pulpit : undefined;
 
 /** Notka, rozrysowanie prętów i kartki z zadaniem. Tylko te ekrany mają kartki do druku. */
 const saKartki = (): boolean => document.querySelector('[role="dialog"] [role="region"][aria-label^="Podgląd"]') !== null;
@@ -37,7 +37,7 @@ export function sluchajPulpitu(otworzNotke: () => void): void {
     skopiujLink: () => void skopiujLinkDoBelki(),
     notka: () => zKartkami(() => {}),
     drukuj: () => zKartkami(drukuj),
-    zapiszPdf: () => zKartkami(() => gdyKartkiGotowe(() => pulpit!.zapiszPdf(nazwaPliku(dokument().tresc.nazwa, 'pdf')))),
+    zapiszPdf: () => zKartkami(() => gdyKartkiGotowe(() => pulpit?.zapiszPdf(nazwaPliku(dokument().tresc.nazwa, 'pdf')))),
     cofnij: () => wHistorii('cofnij'),
     ponow: () => wHistorii('ponow'),
     dokladnosc: () => useWidok.setState({ strona: 'sprawdzenie' }),

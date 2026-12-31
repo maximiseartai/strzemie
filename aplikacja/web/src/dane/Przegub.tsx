@@ -11,9 +11,9 @@ import { BELKA, Figura, PLOTNO, Wolne, type Ruch } from './ruchy.tsx';
 import { WyborZRysunku } from './WyborZRysunku.tsx';
 import css from './podpora.module.css';
 import wspolne from './dane.module.css';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
-const RODZAJE = Object.keys(RODZAJE_PRZEGUBOW) as IdRodzajuPrzegubu[];
+const RODZAJE = klucze(RODZAJE_PRZEGUBOW);
 const PODPIS: Partial<Record<IdRodzajuPrzegubu, string>> = { przegubPrzesuwny: 'Przegub przesuwny' };
 const RUCHY = ['pion', 'wzdluz', 'obrot'] as const satisfies readonly Ruch[];
 /** Siła, która znika razem z zabranym połączeniem. */

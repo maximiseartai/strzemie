@@ -20,6 +20,7 @@ import { Zwijane } from '../ui/Zwijane.tsx';
 import css from './dane.module.css';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const UwagiKontekst = createContext<ReadonlyMap<string, Uwaga[]>>(new Map());
 /** Czy belka zgina się w dwóch płaszczyznach albo ma siłę podłużną. */
@@ -142,7 +143,7 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, u
           onKeyDown={(e) => {
             if (usunNazwa === null || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
             e.stopPropagation();
-            const sasiad = ref.current!.nextElementSibling ?? ref.current!.previousElementSibling;
+            const sasiad = wymagane(ref.current, 'element strony').nextElementSibling ?? wymagane(ref.current, 'element strony').previousElementSibling;
             usunElement();
             sasiad?.querySelector('button')?.focus();
           }}
@@ -174,7 +175,7 @@ function usePoleCelu<T extends HTMLElement>(sciezka: string | undefined): RefObj
   const cel = useCel((s) => sciezka !== undefined && s.pole === sciezka);
   useEffect(() => {
     if (!cel) return;
-    ref.current!.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
+    wymagane(ref.current, 'element strony').querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
     useCel.setState({ pole: null });
     void przewinPoRozwinieciu(() => ref.current, { block: 'center' });
   }, [cel]);

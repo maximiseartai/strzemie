@@ -24,7 +24,7 @@ export function RuchUkladu({ uklad, os, yGora, yDol, rusza }: { uklad: UkladZmie
   });
   const klucz = czesci.map((c) => c.poza(1)).join();
   useEffect(() => {
-    const wezly = [...grupa.current!.children] as SVGElement[];
+    const wezly = [...wymagane(grupa.current, 'element strony').children] as SVGElement[];
     if (!gra) {
       wezly.forEach((w, i) => { w.style.transform = wymagane(czesci[i], 'część').poza(1); });
       return;

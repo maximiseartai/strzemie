@@ -48,7 +48,7 @@ export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }
   const zLegenda = p.praca === 'plyta' ? pokaz !== 'prety' : mapa !== null && pokaz === 'nitki';
 
   useLayoutEffect(() => {
-    const el = ref.current!;
+    const el = wymagane(ref.current, 'element strony');
     const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }), jednymPalcem: () => (ekran().narzedzie ? 'przesuniecie' : 'obrot') });
     podlaczEkran({ element: el, waski, poGescie: () => odswiezObraz(false) });
     return () => {
@@ -131,7 +131,7 @@ function Bryly({ p, w, szer, wys }: { p: Powierzchnia; w: Policzone | null; szer
   const gra = useKolysanie((s) => s.gra);
   const ukosem = zUkosa(k);
   useLayoutEffect(() => {
-    rysunek.current = utworzRysunek(plotno.current!);
+    rysunek.current = utworzRysunek(wymagane(plotno.current, 'płótno'));
     return () => {
       rysunek.current?.zwolnij();
       rysunek.current = null;
@@ -207,9 +207,9 @@ function PoleWpisu() {
   useEffect(() => {
     podlaczPole(pole.current);
     if (!wpis) return;
-    pole.current!.value = wpis.tekst;
-    pole.current!.focus({ preventScroll: true });
-    if (wpis.bezZmian) pole.current!.select();
+    wymagane(pole.current, 'pole').value = wpis.tekst;
+    wymagane(pole.current, 'pole').focus({ preventScroll: true });
+    if (wpis.bezZmian) wymagane(pole.current, 'pole').select();
   }, [wpis]);
   const naRysunek = useCallback(() => document.querySelector<HTMLElement>('[data-rysunek]')?.focus({ preventScroll: true }), []);
   if (!wpis) return null;

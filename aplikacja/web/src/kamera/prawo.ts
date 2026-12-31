@@ -1,3 +1,5 @@
+import { wPare } from '@strzemie/silnik/krotki';
+
 export interface P2 {
   x: number;
   y: number;
@@ -77,7 +79,7 @@ export const ogranicz = (v: number, od: number, dokad: number): number => Math.m
 const miedzy = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export function odejmij({ lewa, gora, szer, wys }: Pole, m: Marginesy, najwyzej = NAJWYZEJ_ODSTEPOW): Pole {
-  const [poziomo, pionowo] = [[m.lewo + m.prawo, szer], [m.gora + m.dol, wys]].map(([zajete, jest]) => Math.min(1, (najwyzej * jest!) / Math.max(zajete!, 1e-9))) as [number, number];
+  const [poziomo, pionowo] = wPare([{ zajete: m.lewo + m.prawo, jest: szer }, { zajete: m.gora + m.dol, jest: wys }], ({ zajete, jest }) => Math.min(1, (najwyzej * jest) / Math.max(zajete, 1e-9)));
 
   return { lewa: lewa + m.lewo * poziomo, gora: gora + m.gora * pionowo, szer: szer - (m.lewo + m.prawo) * poziomo, wys: wys - (m.gora + m.dol) * pionowo };
 }
@@ -655,8 +657,9 @@ export class RuchKamery<O extends Okno = Okno> {
     p.t += dt;
     const t = Math.min(p.t / this.ruchPaska.czas, 1);
     const u = t === 1 ? 1 : this.ruchPaska.krzywa(t);
-    const [lewo, prawo, dol] = KRAWEDZIE.map((k) => miedzy(p.od[k], p.dokad[k], u)) as [number, number, number];
-    this.okno = { ...this.okno, lewo, prawo, dol };
+    const teraz = (k: (typeof KRAWEDZIE)[number]) => miedzy(p.od[k], p.dokad[k], u);
+
+    this.okno = { ...this.okno, lewo: teraz('lewo'), prawo: teraz('prawo'), dol: teraz('dol') };
     this.zmiescTrzymane();
 
     if (t === 1) this.paski = null;
@@ -666,14 +669,15 @@ export class RuchKamery<O extends Okno = Okno> {
 
   private krokPodpisow(dt: number): boolean {
     const cel = this.podpisyNaMiejscu();
+    const { podpisy } = this;
 
-    if (!cel || !this.podpisy || STRONY.every((s) => cel[s] === this.podpisy![s])) {
+    if (!cel || !podpisy || STRONY.every((s) => cel[s] === podpisy[s])) {
       this.podpisy = cel;
 
       return false;
     }
 
-    const nowe = { ...this.podpisy };
+    const nowe = { ...podpisy };
 
     for (const s of STRONY) [nowe[s], this.vPodpisow[s]] = sprezyna(nowe[s], this.vPodpisow[s], cel[s], dt, PODPISY_S);
     const juz = STRONY.every((s) => Math.abs(nowe[s] - cel[s]) < 0.05);

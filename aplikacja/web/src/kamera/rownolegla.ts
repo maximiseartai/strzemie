@@ -61,7 +61,7 @@ function najblizej(czesci: readonly Czesc[], o: ReturnType<typeof osie>, gdzie: 
   for (const czesc of czesci) {
     const [a, b, c] = czesc;
     const px = czesc.map((p) => rzutNa(o, p));
-    const srodek = c && wTrojkacie(px as [P2, P2, P2], gdzie);
+    const srodek = c && wTrojkacie([rzutNa(o, a), rzutNa(o, b), rzutNa(o, c)], gdzie);
 
     if (srodek) {
       sprawdz(wPlaszczyznie(a, b, c, srodek), 0);
