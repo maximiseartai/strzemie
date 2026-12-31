@@ -126,7 +126,7 @@ function Liczby({ t, s, E, telefon, pole }: Props & { s: Strumien; E: (p: Punkt)
   const ulozone = uloz(glowne, pismo, pole);
 
   return (
-    <g className={css.liczby}>
+    <g>
       {boczne.map((q) => {
         const w = s.kawalki.find((v) => v.styk === q);
 

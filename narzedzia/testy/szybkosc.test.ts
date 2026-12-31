@@ -1,10 +1,11 @@
+import { spawnSync } from 'node:child_process';
 import { globSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import type { Pomiar } from '../../pakiety/silnik/testy/szybkosc.ts';
-import { zmierzNaPrzemian } from '../szybkosc/na-przemian.ts';
+import { zmierzNaPrzemian, type Zegar } from '../szybkosc/na-przemian.ts';
 import { DOKLADANE_RUNDY, dozwoloneWyjatki, NAJWIECEJ_RUND, PIERWSZE_RUNDY, rozstrzygnij, type Wyrok } from '../szybkosc/rozstrzygnij.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
@@ -51,12 +52,38 @@ function wyroki(spowolnienie: number, szum: number, ile = 2000): Map<Wyrok, numb
   return licznik;
 }
 
-function zajmij(ms: number): void {
-  const start = process.threadCpuUsage().user;
+function podstawionyZegar(): Zegar {
+  let minelo = 0;
 
-  while (process.threadCpuUsage().user - start < 1000 * ms) {
-    Math.cbrt(start);
-  }
+  return {
+    teraz: () => minelo,
+    zajmij: (ms) => {
+      minelo += ms;
+    },
+  };
+}
+
+function zmierzPrace(zwyklyMs: number, przypadki: number) {
+  const zegar = podstawionyZegar();
+
+  const slad: string[] = [];
+
+  const wersja = (nazwa: string) => {
+    const znane = new Set<number>();
+
+    return {
+      sztucznieWolniejszaOCzesc: 0,
+      praca: {
+        praca: (nr: number) => {
+          slad.push(`${nazwa} ${nr}`);
+          zegar.zajmij(znane.has(nr % przypadki) ? zwyklyMs : 30);
+          znane.add(nr % przypadki);
+        },
+      },
+    };
+  };
+
+  return { slad, ...zmierzNaPrzemian(wersja('main'), wersja('kandydat'), przypadki, false, zegar) };
 }
 
 describe('wyrok z rund', () => {
@@ -87,45 +114,42 @@ describe('wyrok z rund', () => {
   });
 });
 
-describe('pomiar na przemian', () => {
-  it('obie wersje dostają te same numery, na zmianę od innej strony, a pierwsze spotkanie przypadku się nie liczy', () => {
-    const slad: string[] = [];
+describe('pomiar na przemian, z podstawionym zegarem', () => {
+  it.each([
+    ['ciężkie zadanie, jedno na porcję', 3],
+    ['lekkie zadanie, pięć na porcję, czyli tyle co przypadków', 0.4],
+  ])('%s: pierwsze spotkanie przypadku się nie liczy, a każdy przypadek ma swój czas', (_, zwyklyMs) => {
+    const { spowolnienie, najkrotszeKandydata } = zmierzPrace(zwyklyMs, 5);
 
-    const wersja = (nazwa: string) => {
-      const znane = new Set<number>();
+    expect(spowolnienie).toBeCloseTo(0, 9);
+    expect(najkrotszeKandydata.map(([przypadek]) => przypadek).toSorted()).toEqual([0, 1, 2, 3, 4]);
 
-      return {
-        sztucznieWolniejszaOCzesc: 0,
-        praca: {
-          praca: (nr: number) => {
-            slad.push(`${nazwa}${nr}`);
-            zajmij(znane.has(nr % 5) ? 3 : 30);
-            znane.add(nr % 5);
-          },
-        },
-      };
-    };
-
-    const { spowolnienie, najkrotszeKandydata } = zmierzNaPrzemian(wersja('main '), wersja('kandydat '), 5, false);
-
-    expect(slad.slice(-4).map((wpis) => wpis.split(' ')[0])).toEqual(['main', 'kandydat', 'kandydat', 'main']);
-    expect(slad.flatMap((wpis) => (wpis.startsWith('main') ? [wpis.slice(5)] : []))).toEqual(slad.flatMap((wpis) => (wpis.startsWith('kandydat') ? [wpis.slice(9)] : [])));
-    expect(Math.abs(spowolnienie)).toBeLessThan(0.2);
-    expect(najkrotszeKandydata).toHaveLength(5);
-    expect(Math.max(...najkrotszeKandydata.map(([, ms]) => ms))).toBeLessThan(15);
+    for (const [, ms] of najkrotszeKandydata) {
+      expect(ms).toBeCloseTo(zwyklyMs, 9);
+    }
   });
 
-  it('sztuczne spowolnienie o połowę widać jako około połowę', () => {
+  it('obie wersje dostają te same numery, a kolejność to main, kandydat, kandydat, main', () => {
+    const { slad } = zmierzPrace(3, 5);
+
+    const numery = (nazwa: string) => slad.flatMap((wpis) => (wpis.startsWith(`${nazwa} `) ? [wpis.slice(nazwa.length + 1)] : []));
+
+    expect(slad.slice(-4).map((wpis) => wpis.split(' ')[0])).toEqual(['main', 'kandydat', 'kandydat', 'main']);
+    expect(numery('main')).toEqual(numery('kandydat'));
+  });
+
+  it.each([true, false])('sztuczne spowolnienie o połowę to dokładnie połowa, kandydat pierwszy: %s', (kandydatPierwszy) => {
+    const zegar = podstawionyZegar();
+
     const praca = {
       praca: () => {
-        zajmij(2);
+        zegar.zajmij(2);
       },
     };
 
-    const { spowolnienie } = zmierzNaPrzemian({ praca, sztucznieWolniejszaOCzesc: 0 }, { praca, sztucznieWolniejszaOCzesc: 0.5 }, 1, true);
+    const { spowolnienie } = zmierzNaPrzemian({ praca, sztucznieWolniejszaOCzesc: 0 }, { praca, sztucznieWolniejszaOCzesc: 0.5 }, 1, kandydatPierwszy, zegar);
 
-    expect(spowolnienie).toBeGreaterThan(0.35);
-    expect(spowolnienie).toBeLessThan(0.65);
+    expect(spowolnienie).toBeCloseTo(0.5, 9);
   });
 });
 
@@ -139,6 +163,22 @@ describe('pomiary pakietów', async () => {
       }),
     )
   ).flat();
+
+  it('nie importują Vitesta, bo druga jego kopia obok kodu z main wywraca wczytanie', () => {
+    const BEZ_VITESTA = `
+      import { registerHooks } from 'node:module';
+      registerHooks({ resolve: (nazwa, kontekst, dalej) => {
+        if (nazwa === 'vitest' || nazwa.startsWith('vitest/')) throw new Error('Vitest w pomiarach: ' + kontekst.parentURL);
+        return dalej(nazwa, kontekst);
+      } });`;
+
+    for (const plik of globSync('pakiety/*/testy/pomiary.ts', { cwd: KORZEN })) {
+      const { status, stderr } = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(BEZ_VITESTA)}`, join(KORZEN, plik)], { encoding: 'utf8' });
+
+      expect(stderr, plik).not.toContain('Vitest w pomiarach');
+      expect(status, plik).toBe(0);
+    }
+  });
 
   it('mają różne nazwy, bo po nazwie szuka się ich na main', () => {
     expect(new Set(pomiary.map(({ nazwa }) => nazwa)).size).toBe(pomiary.length);

@@ -18,6 +18,14 @@ const wzniesienie = async (page: Page) => (await katy(page))[1];
 
 const znacznik = (page: Page) => page.locator('[data-znacznik-osi]');
 
+test('na płaskiej kartce metry stoją na obu osiach', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Narysuj sam', exact: true }).click();
+  await ustoi(page, () => kamera(page));
+
+  for (const metry of ['2', '4']) await expect(page.locator('[data-siatka] text').filter({ hasText: new RegExp(`^${metry}$`) }), `${metry} m w prawo i w górę`).toHaveCount(2);
+});
+
 test('siatka stoi przy pustej kartce, klawisz A i przełącznik ją gaszą, a wybór i rozstaw zostają po odświeżeniu', async ({ page, isMobile }) => {
   const siatka = page.locator('[data-siatka]');
 
@@ -37,7 +45,11 @@ test('siatka stoi przy pustej kartce, klawisz A i przełącznik ją gaszą, a wy
   await expect(przelacznik).toBeChecked();
   await rozstaw.fill('0,6');
   await rozstaw.press('Enter');
-  await expect(siatka.locator('text').filter({ hasText: /^(1,2|2,4|3|6)$/ }).first()).toBeAttached();
+  await expect.poll(async () => {
+    const metry = (await siatka.locator('text').allTextContents()).filter((t) => t !== 'm').map((t) => Number(t.replace('−', '-').replace(',', '.')));
+
+    return metry.some((v) => v !== 0) && metry.every((v) => Math.abs(v / 0.6 - Math.round(v / 0.6)) < 1e-6);
+  }, 'liczby stoją co wielokrotność 0,6 m').toBe(true);
   await page.getByRole('button', { name: 'Dobieraj do przybliżenia' }).click();
   await expect(rozstaw).not.toHaveValue('0,6');
 

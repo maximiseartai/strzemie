@@ -10,6 +10,7 @@ import { pokazObliczenia } from '../stan/widok.ts';
 import { zParametrami } from '../uklad/model.ts';
 import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 import { Przycisk } from '../ui/index.tsx';
+import { WierszPrzejscia } from '../ui/przejscia.tsx';
 import { zmienElement } from './model.ts';
 import { wynikSlupa } from './wynik.ts';
 import css from '../powloka/norma.module.css';
@@ -39,7 +40,12 @@ export function Norma() {
   const zle = warunki.filter((s) => s.status === 'przekroczone');
   return (
     <div className={css.norma}>
-      <div className={css.wiersz}><span>Warunki konstrukcyjne</span><Przycisk znak={ListChecks} onClick={() => pokazObliczenia((zle[0] ?? warunki[0]!).id)}>{zle.length === 0 ? 'Spełnione' : `Przekroczone: ${zle.length}`}</Przycisk></div>
+      <div className={css.przejscie}>
+        <WierszPrzejscia
+          znak={ListChecks} nazwa="Warunki konstrukcyjne" stan={zle.length === 0 ? 'spełnione' : `przekroczone: ${zle.length}`}
+          onClick={() => pokazObliczenia((zle[0] ?? warunki[0]!).id)}
+        />
+      </div>
       <h3>Drugi rząd</h3>
       <PoleWyboruUkladu nazwa="Metoda" wartosc={e.metoda ?? 'krzywizna'} opcje={[{ wartosc: 'krzywizna', etykieta: 'Krzywizna', opis: 'nominalna, 5.8.8' }, { wartosc: 'sztywnosc', etykieta: 'Sztywność', opis: 'nominalna, 5.8.7' }]} onZmiana={(metoda) => zmien({ metoda })} />
       <PoleWyboruUkladu

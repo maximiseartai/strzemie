@@ -450,7 +450,7 @@ function Dane({ p }: { p: Powierzchnia }) {
   const gotowe = Math.abs(p.parametry.gammaGsup - 1) < 1e-9 && Math.abs(p.parametry.gammaQ - 1) < 1e-9;
   const siatka = w?.praca === 'tarcza' && w.zbrojenie ? pretyNaMetr(w.zbrojenie.minimalne / 2, 8, w.zbrojenie.rozstaw) : null;
   return (
-    <div className={cssPaska.dane}>
+    <div>
       <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={`${bezZer(c.x1 - c.x0)} × ${bezZer(c.y1 - c.y0)}\u202fm, ${zJednostka(p.grubosc, 'wymiar')}`} klawisz="K" otwarty={otwarte === 'ksztalt'} onZmiana={otworz('ksztalt')}>
         {prostokat ? (
           <><Pole nazwa="Długość" jednostka="m" wartosc={c.x1 - c.x0} min={0.3} max={100} zmien={(q, v) => { const [, b] = [q.obrys[0]!, q.obrys.find((n) => n.x > c.x0 + 1e-6)!]; return przesunNaroze(q, b.id, { x: c.x0 + v, y: b.y }); }} />

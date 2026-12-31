@@ -11,7 +11,7 @@ import {
 import { PRACA_W_BELCE, zakonczPraceWBelce, zmienUklad, type OtwartyPret } from '../stan/uklad.ts';
 import { idZRamy, jestZRamy } from '../stan/z-ramy.ts';
 import {
-  czesciObciazenia, dlugoscCiagu, gabaryt, jakoWlasne, jestPionowy, jestZelbetowy, konce, nazwaRygla, nowyId, pret, rola, uporzadkuj, ustawBeton, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
+  czesciObciazenia, dlugoscCiagu, gabaryt, jakoWlasne, jestPionowy, jestZelbetowy, konce, nazwaRygla, nowyId, pret, rola, uporzadkuj, ustawMaterial, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
 } from './model.ts';
 import { jestObliczona, wynikRamy } from './wynik.ts';
 
@@ -285,7 +285,7 @@ function zBelki(u0: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
 
   if (JSON.stringify(po.przekroj) !== JSON.stringify(przed.przekroj)) u = ustawKsztalt(u, new Set(e.prety), po.przekroj);
 
-  if (JSON.stringify([beton, wiek]) !== JSON.stringify([bezStali(przed), przed.srodowisko.wiekObciazenia])) u = ustawBeton(u, new Set(e.prety), { rodzaj: 'beton', ...beton, wiek });
+  if (JSON.stringify([beton, wiek]) !== JSON.stringify([bezStali(przed), przed.srodowisko.wiekObciazenia])) u = ustawMaterial(u, new Set(e.prety), { rodzaj: 'beton', ...beton, wiek });
 
   if (po.ciezarWlasny !== przed.ciezarWlasny) u = zCiezarem(u, po.ciezarWlasny);
 

@@ -90,6 +90,10 @@ test('wykresy, prawy pasek i rygiel otwarty jak belka', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: 'Wykresy' }).click();
   await expect(page.getByRole('img', { name: /^Moment zginający/ })).toBeVisible();
   await bezUwag(page);
+  await page.getByRole('button', { name: 'Tabela', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Tabele wyników' })).toBeVisible();
+  await bezUwag(page);
+  await page.getByRole('button', { name: 'Wykresy', exact: true }).last().click();
   await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: '3D' }).click();
   await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
   await bezUwag(page);

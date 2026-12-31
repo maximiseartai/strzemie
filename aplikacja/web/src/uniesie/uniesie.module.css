@@ -58,18 +58,6 @@
   font-weight: 600;
 }
 
-.panel {
-  height: var(--collapsible-panel-height);
-  overflow: clip;
-  transition:
-    height 220ms var(--ease-out),
-    opacity 220ms var(--ease-out);
-}
-.panel[data-starting-style],
-.panel[data-ending-style] {
-  height: 0;
-  opacity: 0;
-}
 .szczegoly {
   display: grid;
   gap: var(--odstep-grupy);
@@ -155,9 +143,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .panel {
-    transition: opacity 200ms ease;
-  }
   .zdanie svg {
     transition: none;
   }

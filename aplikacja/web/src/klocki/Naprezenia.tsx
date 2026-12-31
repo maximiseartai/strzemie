@@ -15,8 +15,9 @@ import { Odnosnik } from '../ui/przejscia.tsx';
 import { mpa } from './liczby.ts';
 import { dobierz, doWyboru, kluczSzukanej, najgorszy, ocena, punkty, type PunktZNaprezeniem } from './naprezenia.ts';
 import { rzut, sciezka, type Rzut } from './rzut.ts';
-import { MATERIALY, useKlocki, zakonczGest, zmien, type Hipoteza, type Material } from './stan.ts';
+import { MATERIALY, useKlocki, zakonczGest, zmien, zmienMaterial, type Hipoteza, type Material } from './stan.ts';
 import type { useSkrecanie } from './Wyniki.tsx';
+import { ZPreta } from './ZPreta.tsx';
 import tabele from '../przekroj/przekroj.module.css';
 import rdzen from '../przekroj/rdzen.module.css';
 import css from './klocki.module.css';
@@ -36,22 +37,26 @@ const HIPOTEZY = [{ wartosc: 'huber', etykieta: 'Huber' }, { wartosc: 'treska', 
 export function SilyIMaterial({ p, lista }: { p: PrzekrojKlockow; lista: readonly PunktZNaprezeniem[] }) {
   const { sily, material } = useKlocki((s) => s.przekroj);
   const hipoteza = useKlocki((s) => s.hipoteza);
+  const zPreta = useKlocki((s) => s.pret);
+  const bezWytrzymalosci = zPreta?.nieznanaWytrzymalosc ?? false;
   const [wBok, pokazWBok] = useState(sily.N !== 0 || sily.Mbok !== 0 || sily.Vbok !== 0 || (sily.Ms ?? 0) !== 0);
   const { wykorzystanie: w, litera, naprezenie } = ocena(p, sily, lista, hipoteza, material);
   const skrecany = (sily.Ms ?? 0) !== 0;
   const sila = (klucz: keyof SilyKlockow, nazwa: string, jednostka: string, krok: number) => (
     <PoleLiczbowe etykieta={nazwa} jednostka={jednostka} wartosc={sily[klucz] ?? 0} krok={krok} miejsca={3} onKoniec={zakonczGest} onZmiana={(v) => zmien((q) => ({ ...q, sily: { ...q.sily, [klucz]: v } }), `sila:${klucz}`)} />
   );
-  const zMaterialem = (zmiana: Partial<Material>, gest: string | null) => zmien((q) => ({ ...q, material: { ...q.material, rodzaj: 'wlasny', ...zmiana } }), gest);
+  const zMaterialem = (zmiana: Partial<Material>, gest: string | null) => zmienMaterial((m) => ({ ...m, rodzaj: 'wlasny', ...zmiana }), gest);
   const liczba = (klucz: 'f' | 'E' | 'nu', nazwa: string, jednostka: string, krok: number, max: number) => (
     <PoleLiczbowe etykieta={nazwa} jednostka={jednostka} wartosc={material[klucz]} krok={krok} min={klucz === 'nu' ? 0 : 0.1} max={max} miejsca={2} onKoniec={zakonczGest} onZmiana={(v) => zMaterialem({ [klucz]: v }, `material:${klucz}`)} />
   );
   return (
     <div className={css.panel}>
       <div role="status">
-        <h1 className={css.odpowiedz} data-zle={w > 1 || undefined}>{w === 0 ? 'Bez sił nie ma naprężeń' : w > 1 ? 'Nie wytrzyma' : 'Wytrzyma'}</h1>
-        {w > 0 ? <p>{litera ? `W punkcie ${litera}` : 'Na brzegu'} jest {mpa(naprezenie)} MPa, czyli {wykorzystanie(w)} wytrzymałości.</p> : null}
+        <h1 className={css.odpowiedz} data-zle={(w > 1 && !bezWytrzymalosci) || undefined}>{w === 0 ? 'Bez sił nie ma naprężeń' : w > 1 && !bezWytrzymalosci ? 'Nie wytrzyma' : zPreta ? `Naprężenie do ${mpa(naprezenie)} MPa` : 'Wytrzyma'}</h1>
+        {w === 0 ? null : bezWytrzymalosci ? <p>Największe jest {litera ? `w punkcie ${litera}` : 'na brzegu'}. Wpisz wytrzymałość f, a program powie, czy wystarczy.</p>
+          : <p>{litera ? `W punkcie ${litera}` : 'Na brzegu'} jest {mpa(naprezenie)} MPa, czyli {wykorzystanie(w)} wytrzymałości.</p>}
       </div>
+      <ZPreta />
       <fieldset className={css.grupa}>
         <legend>Siły</legend>
         {sila('M', 'Moment w pionie', 'kNm', 1)}
@@ -60,7 +65,7 @@ export function SilyIMaterial({ p, lista }: { p: PrzekrojKlockow; lista: readonl
       </fieldset>
       <fieldset className={css.grupa}>
         <legend>Materiał</legend>
-        <Segmenty<Material['rodzaj']> nazwa="Materiał" wartosc={material.rodzaj} opcje={NAZWY_MATERIALOW} onZmiana={(r) => zmien((q) => ({ ...q, material: r === 'wlasny' ? { ...q.material, rodzaj: r } : MATERIALY[r] }))} />
+        <Segmenty<Material['rodzaj']> nazwa="Materiał" wartosc={material.rodzaj} opcje={NAZWY_MATERIALOW} onZmiana={(r) => zmienMaterial((m) => (r === 'wlasny' ? { ...m, rodzaj: r } : MATERIALY[r]))} />
         {liczba('f', 'Wytrzymałość f', 'MPa', 5, 100_000)}
         {liczba('E', 'Sprężystość E', 'GPa', 5, 10_000)}
         {liczba('nu', 'Poissona ν', '', 0.05, 0.5)}

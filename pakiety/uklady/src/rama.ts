@@ -40,6 +40,7 @@ export interface OpisPrzypadku {
   przeslo: number | null;
   prety: readonly string[] | null;
   zwrot: 1 | -1 | null;
+  osiadanie: boolean;
 }
 
 export interface RamaWKombinacjach {
@@ -106,7 +107,7 @@ function policzRame(uklad: Uklad, parametry: ParametryKombinacji, przechyl: Prze
   return {
     ok: true, rama, uwagi: ostrzezenia(rama), opis, przechyl: jaki, wersje: wersjeRamy(rama, jaki), parametry,
     model: zbudujModelBelki({ ...nowyProjekt(), parametry: { ...PARAMETRY_PL, ...parametry } }),
-    przypadki: opis.map(({ zrodlo, przeslo, zwrot }): Przypadek => ({ ...tozsamosc(zrodlo, przeslo, zwrot), ...BEZ_SIL })),
+    przypadki: opis.map((o): Przypadek => ({ ...tozsamosc(o, o.przeslo), ...BEZ_SIL })),
   };
 }
 
@@ -115,8 +116,9 @@ const PUSTA = new Float64Array(0);
 const BEZ_SIL = { sily: { M: PUSTA, V: PUSTA, T: PUSTA }, ugiecie: PUSTA, reakcje: [] };
 
 /** Pola, po których kombinacja poznaje, co z czym może działać. */
-export const tozsamosc = (zrodlo: PrzypadekUkladu, przeslo: number | null, zwrot: 1 | -1 | null) =>
-  ({ idObciazenia: zrodlo.id, dzialanie: zrodlo.dzialanie, przeslo, polozenie: null, ...(zwrot && { zwrot }), ...(zrodlo.grupa !== undefined && { grupa: zrodlo.grupa }) });
+export const tozsamosc = ({ zrodlo, zwrot, osiadanie }: Pick<OpisPrzypadku, 'zrodlo' | 'zwrot' | 'osiadanie'>, przeslo: number | null) => ({
+  idObciazenia: zrodlo.id, dzialanie: zrodlo.dzialanie, przeslo, polozenie: null, ...(zwrot && { zwrot }), ...(zrodlo.grupa !== undefined && { grupa: zrodlo.grupa }), ...(osiadanie && { osiadanie }),
+});
 
 const STRONY = { x: ['prawo', 'lewo'], z: ['przod', 'tyl'] } as const;
 
@@ -213,13 +215,13 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
   const przypadki: Uklad['przypadki'] = [];
   const obciazenia: ObciazenieUkladu[] = [];
 
-  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], prety: readonly string[] | null, lista: readonly ObciazenieUkladu[]) => {
+  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], prety: readonly string[] | null, lista: readonly ObciazenieUkladu[], osiadanie = false) => {
     const przeslo = prety && numer.get(prety[0]!)!;
 
     for (const zwrot of zrodlo.obustronny ? ([1, -1] as const) : [null]) {
       const id = `c${przypadki.length}`;
-      opis.push({ zrodlo, przeslo, prety, zwrot });
-      przypadki.push(zRelacja({ id, nazwa: '', ...(zrodlo.ciezarWlasny && { ciezarWlasny: true }) }, zrodlo.dzialanie, { dowolnie: true }));
+      opis.push({ zrodlo, przeslo, prety, zwrot, osiadanie });
+      przypadki.push(zRelacja({ id, nazwa: '', ...(zrodlo.ciezarWlasny && !osiadanie && { ciezarWlasny: true }) }, zrodlo.dzialanie, { dowolnie: true }));
       obciazenia.push(...lista.map((o) => ({ ...o, id: `${id}-${o.id}`, przypadek: id })));
     }
   };
@@ -228,8 +230,14 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
     const swoje = uklad.obciazenia.filter((o) => o.przypadek === c.id);
     // Wiatr z grupy to jeden schemat dla całej ramy: parcie na słup nie występuje bez ssania na dachu.
     const calosc = c.dzialanie === 'G' || c.ciezarWlasny || c.grupa !== undefined || swoje.some((o) => o.rodzaj === 'pojazd' || o.rodzaj === 'temperatura');
+    const osiadania = c.dzialanie === 'G' ? swoje.filter((o) => o.rodzaj === 'osiadanie') : [];
+    const samoOsiadanie = osiadania.length > 0 && osiadania.length === swoje.length && !c.ciezarWlasny;
 
-    if (calosc) { dodaj(c, null, swoje); continue; }
+    if (osiadania.length > 0) dodaj(c, null, osiadania, true);
+
+    if (samoOsiadanie) continue;
+
+    if (calosc) { dodaj(c, null, osiadania.length > 0 ? swoje.filter((o) => o.rodzaj !== 'osiadanie') : swoje); continue; }
 
     const wezlowe = swoje.filter((o) => !('prety' in o));
 

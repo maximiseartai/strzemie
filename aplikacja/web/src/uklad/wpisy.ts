@@ -154,7 +154,7 @@ export function dalej(wstecz: boolean): void {
   const { klucz, rodzaj } = wpis;
   zatwierdzWpis();
   const { podpisy } = rozmiesc(useUklad.getState().uklad!, useKamera.getState(), false);
-  const takie = podpisy.filter((p) => (rodzaj === 'wymiar') === (p.cel.co === 'wymiar'));
+  const takie = podpisy.filter((p) => (rodzaj === 'wymiar' ? p.cel.co === 'wymiar' : p.cel.co === 'wartosc' && p.klucz === p.cel.id));
   const nastepny = takie[takie.findIndex((p) => p.klucz === klucz) + (wstecz ? -1 : 1)];
   if (!nastepny) return;
   if (nastepny.cel.co === 'wymiar') otworzWymiar(nastepny);

@@ -6,7 +6,7 @@ export { WERSJA_UKLADU, wczytajDokument, type Dokument } from './wersje.ts';
 
 export { kierunekSily, osMomentu, osiePodpory, osiePreta, wiersz, type Osie, type Wektor } from './osie.ts';
 
-export type { CechyPreta } from './cechy.ts';
+export { cechyMaterialu, type CechyMaterialu, type CechyPreta } from './cechy.ts';
 
 export { ciagPreta, ciagiPretow } from './ciagi.ts';
 
@@ -49,6 +49,10 @@ export {
 export {
   DO_UGIEC, skrajneUgiecie, ugieciePrzesla, zakresRuchuWezla, type StanUzytkowania, type Ugiecie, type UgiecieWKombinacji,
 } from './ugiecia.ts';
+
+export {
+  najwiekszeNaprezenie, najwiekszeNaprezenieTu, najwiekszeNaprezenieWKombinacjach, najwiekszeNaprezenieWKombinacjachTu, silyWMiejscu, type NaprezenieWKombinacji, type NaprezenieWPrecie, type SilyWMiejscu, type WplywSil,
+} from './naprezenia.ts';
 
 export { zakresReakcji, type Zakres as ZakresWezla } from './zakres-wezla.ts';
 

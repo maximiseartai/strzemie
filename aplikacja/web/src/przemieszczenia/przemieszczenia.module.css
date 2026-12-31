@@ -63,6 +63,11 @@
   font-size: var(--t-2);
 }
 
+.wyborStanow {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+  padding: var(--odstep-rzeczy) var(--brzeg) var(--odstep-grupy);
+}
 .dane p {
   color: var(--tekst-2);
 }
@@ -885,16 +890,6 @@
 }
 .rozwiniecie {
   display: flow-root;
-  height: var(--collapsible-panel-height);
-  overflow: clip;
-  transition:
-    height 200ms var(--ease-out),
-    opacity 200ms var(--ease-out);
-}
-.rozwiniecie[data-starting-style],
-.rozwiniecie[data-ending-style] {
-  height: 0;
-  opacity: 0;
 }
 .trescKroku {
   display: grid;
@@ -1258,9 +1253,6 @@ figure > figcaption {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rozwiniecie {
-    transition: opacity 200ms var(--ease-out);
-  }
   .strzalka {
     transition: none;
   }

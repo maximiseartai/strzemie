@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import type { Okno } from '../kamera/prawo.ts';
 import type { Kamera } from '../kamera/rzut.ts';
 import type { Punkt } from '../uklad/model.ts';
-import { poleNachodzi, type PoleTekstu } from '../ui/etykiety.ts';
+import { poleNachodzi, poleTekstu, type PoleTekstu } from '../ui/etykiety.ts';
 import { wPolu } from '../ui/w-polu.ts';
 import { linieSiatki, plaszczyznaTla, type Plaszczyzna, type Zakres } from './linie.ts';
 import { przelaczSiatke, ustawDomyslna, ustawKrokNaEkranie, useSiatka, widacSiatke } from './stan.ts';
@@ -23,8 +23,6 @@ interface Props {
 const ZERO: Punkt = { x: 0, y: 0, z: 0 };
 
 const NIC: readonly PoleTekstu[] = [];
-
-const OBOK_LICZBY_PX = 10;
 
 export const KLAWISZ_SIATKI = 'A';
 
@@ -55,7 +53,12 @@ export function Siatka({ k, okno, zakres, podloga, telefon, rysowana = null, dom
   if (!linie) return null;
 
   const { drobne, grube, podklad } = linie;
-  const liczby = linie.liczby.filter(({ x, y }) => x - OBOK_LICZBY_PX >= pole.x0 && x + OBOK_LICZBY_PX <= pole.x1 && !zajete.some((p) => poleNachodzi(p, { x0: x - OBOK_LICZBY_PX, x1: x + OBOK_LICZBY_PX, y0: y - OBOK_LICZBY_PX, y1: y })));
+
+  const liczby = linie.liczby.filter((l) => {
+    const napis = poleTekstu(l);
+
+    return napis.x0 >= pole.x0 && napis.x1 <= pole.x1 && !zajete.some((p) => poleNachodzi(p, napis));
+  });
 
   return (
     <svg className={css.siatka} width={okno.szer} height={okno.wys} aria-hidden data-siatka="" data-rysowana={rysowana ? '' : undefined}>

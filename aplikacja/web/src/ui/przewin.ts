@@ -18,7 +18,26 @@ function czekaNaRozwiniecie(cel: Cel): boolean {
   return Boolean(cel?.closest(DOPIERO_SIE_ROZWINIE) ?? cel?.querySelector(DOPIERO_SIE_ROZWINIE));
 }
 
+function zatrzymajPrzewijanie(cel: Cel): void {
+  for (let e = cel?.parentElement; e; e = e.parentElement) {
+    if (e.scrollHeight > e.clientHeight) {
+      e.scrollTo({ top: e.scrollTop, behavior: 'instant' });
+    }
+  }
+}
+
 export async function przewinPoRozwinieciu(znajdz: () => Cel, { block, plynnie = false }: { block: ScrollLogicalPosition; plynnie?: boolean }): Promise<void> {
+  let ktosDotknalEkranu = false;
+
+  addEventListener(
+    'pointerdown',
+    () => {
+      ktosDotknalEkranu = true;
+      zatrzymajPrzewijanie(znajdz());
+    },
+    { capture: true, once: true },
+  );
+
   let stoi = false;
 
   while (!stoi) {
@@ -30,5 +49,7 @@ export async function przewinPoRozwinieciu(znajdz: () => Cel, { block, plynnie =
     stoi = trwa.length === 0 && !czekaNaRozwiniecie(znajdz());
   }
 
-  znajdz()?.scrollIntoView({ block, behavior: plynnie && !mniejRuchu() ? 'smooth' : 'auto' });
+  if (!ktosDotknalEkranu) {
+    znajdz()?.scrollIntoView({ block, behavior: plynnie && !mniejRuchu() ? 'smooth' : 'auto' });
+  }
 }

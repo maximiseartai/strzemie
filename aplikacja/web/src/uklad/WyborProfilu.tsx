@@ -15,14 +15,31 @@ const OPCJE_SERII = SERIE_PRETOW.map((id) => {
   return { wartosc: id as string, etykieta: przedrostek, opis: nazwa.startsWith('Rura') ? nazwa : nazwa.split(' ')[0]! };
 });
 
-export function WyborProfilu({ profil, kratownica, onZmiana }: { profil: string | null; kratownica: boolean; onZmiana: (profil: string | null) => void }) {
+const WLASNY = { wartosc: 'wlasny', etykieta: 'Własny' } as const;
+
+interface Props {
+  profil: string | null;
+  kratownica: boolean;
+  wlasnyMaterial: boolean;
+  onZwykly: (profil: string | null) => void;
+  onProfil: (profil: string) => void;
+}
+
+export function WyborProfilu({ profil, kratownica, wlasnyMaterial, onZwykly, onProfil }: Props) {
+  const wlasny = wlasnyMaterial && !kratownica;
+  const opcje: readonly { wartosc: 'bezProfilu' | 'profil' | 'wlasny'; etykieta: string }[] = wlasny ? [...Z_CZEGO.rama, WLASNY] : Z_CZEGO[kratownica ? 'kratownica' : 'rama'];
+
+  const wybierz = (z: 'bezProfilu' | 'profil' | 'wlasny') => {
+    if (z !== 'wlasny') onZwykly(z === 'profil' ? (profil ?? PROFIL_NA_START) : null);
+  };
+
   return (
     <>
-      <Segmenty nazwa="Z czego jest pręt" wartosc={profil === null ? 'bezProfilu' : 'profil'} opcje={Z_CZEGO[kratownica ? 'kratownica' : 'rama']} onZmiana={(z) => onZmiana(z === 'profil' ? PROFIL_NA_START : null)} />
+      <Segmenty nazwa="Z czego jest pręt" wartosc={wlasny ? 'wlasny' : profil === null ? 'bezProfilu' : 'profil'} opcje={opcje} onZmiana={wybierz} />
       {profil === null ? null : (
         <>
-          <PoleWyboruUkladu nazwa="Rodzaj" wartosc={seriaProfilu(profil) as string} opcje={OPCJE_SERII} onZmiana={(seria) => onZmiana(najblizszyWSerii(profil, SERIE_PRETOW.find((id) => id === seria)!))} />
-          <PoleWyboruUkladu nazwa="Profil" wartosc={profil} opcje={profileSerii(seriaProfilu(profil)).map(({ nazwa }) => ({ wartosc: nazwa, etykieta: nazwaProfilu(nazwa) }))} onZmiana={onZmiana} />
+          <PoleWyboruUkladu nazwa="Rodzaj" wartosc={seriaProfilu(profil) as string} opcje={OPCJE_SERII} onZmiana={(seria) => onProfil(najblizszyWSerii(profil, SERIE_PRETOW.find((id) => id === seria)!))} />
+          <PoleWyboruUkladu nazwa="Profil" wartosc={profil} opcje={profileSerii(seriaProfilu(profil)).map(({ nazwa }) => ({ wartosc: nazwa, etykieta: nazwaProfilu(nazwa) }))} onZmiana={onProfil} />
         </>
       )}
     </>

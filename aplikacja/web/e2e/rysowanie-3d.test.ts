@@ -135,3 +135,25 @@ test('po wpisaniu liczby myszą rysunek ma klawiaturę bez ramki, a po Tab ramk�
   await page.keyboard.press('Shift+Tab');
   expect(await ramka()).toEqual([true, true]);
 });
+
+test('pręt z własnym materiałem ma w przełączniku „Własny”, a „Stal” oddaje mu profil z tablic', async ({ page, serwer }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Rama', exact: true }).click();
+  await page.getByRole('button', { name: /^Pręty/ }).click();
+  await page.getByRole('button', { name: /^Rygiel CD/ }).click();
+
+  const zCzego = page.getByRole('group', { name: 'Z czego jest pręt' });
+
+  await expect(zCzego.getByRole('button')).toHaveText(['Żelbet', 'Stal']);
+  await page.getByRole('button', { name: /^Materiał/ }).click();
+  await page.getByRole('textbox', { name: /^Moduł E/ }).fill('11');
+  await page.keyboard.press('Enter');
+  await expect(zCzego.getByRole('button', { name: 'Własny' })).toHaveAttribute('aria-pressed', 'true');
+  await zCzego.getByRole('button', { name: 'Stal' }).click();
+  await expect(zCzego.getByRole('button')).toHaveText(['Żelbet', 'Stal']);
+
+  const u = await zapisany(page, serwer);
+  const rygiel = u.prety.find((p) => p.id === 'CD')!;
+
+  expect([rygiel.material, u.przekroje.find((s) => s.id === rygiel.przekroj)]).toEqual(['stal', expect.objectContaining({ nazwa: 'HEB 200' })]);
+});

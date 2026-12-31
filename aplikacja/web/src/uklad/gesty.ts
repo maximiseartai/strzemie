@@ -16,7 +16,7 @@ import { krokSiatki, naPrecieCo, pretPod, promien, skrzyzowaniePod, traf, wezelP
 import { rozmiesc, type Podpis } from './rozmieszczenie.ts';
 import { rzedna } from './Nakladka.tsx';
 import { gotowa, type Wskazane } from './obwiednia.ts';
-import { coWidac, naKtorySchemat, odlozPioro, rysowanie, ustaw, zaznacz, type Cel, type Zaznaczenie } from './stan.ts';
+import { coWidac, naKtorySchemat, odlozPioro, pokazObciazenie, rysowanie, ustaw, zaznacz, type Cel, type Zaznaczenie } from './stan.ts';
 import { wskaz } from './wskazywanie.ts';
 import { widoczny } from './wynik.ts';
 import { otworzWartosc, otworzWymiar, zatwierdzWpis } from './wpisy.ts';
@@ -261,7 +261,7 @@ export function postawPret(od: Punkt, dokad: Punkt): string {
   let koniec = '';
   let nowy: string | null = null;
   zmienUklad((u) => {
-    const w = dodajPret(u, od, dokad, rysowanie().kratownica, rysowanie().profil);
+    const w = dodajPret(u, od, dokad, rysowanie().kratownica, rysowanie().profil, rysowanie().materialJakRama);
     ({ koniec, pret: nowy } = w);
     return w.u;
   });
@@ -350,22 +350,25 @@ function przyloz(gdzie: Px, dotyk: boolean, kierunek: IdKierunku | null): void {
     const jest = swoje.find((o) => o.rodzaj === 'liniowe' && o.prety.includes(p!.id) && ktoryKierunek(u, o) === kier);
     if (jest) return zaznacz({ co: 'obciazenie', ids: [jest.id] });
     ustaw({ rozlozone: { ...rozlozone, kierunek: kier } });
-    return poloz(dodajRozlozone(u, p!.id, rozlozone.q, kier, schemat));
+
+    return polozObciazenie(dodajRozlozone(u, p!.id, rozlozone.q, kier, schemat));
   }
   const naPrecie = p && naPrecieCo(u, k, p, krokSiatki(k.s, dotyk));
   const q = p && pret(u, p.id);
   const L = q ? odleglosc(...konce(u, q)) : 0;
   const miejsce: Miejsce = w !== null ? { wezel: w } : naPrecie!.t * L < 1e-3 ? { wezel: q!.od } : (1 - naPrecie!.t) * L < 1e-3 ? { wezel: q!.do } : { pret: p!.id, t: naPrecie!.t };
-  if (narzedzie === 'moment') return poloz(dodajMoment(u, miejsce, moment, schemat));
+
+  if (narzedzie === 'moment') return polozObciazenie(dodajMoment(u, miejsce, moment, schemat));
   const kier = kierunek ?? sila.kierunek;
   const jest = swoje.find((o) => ((o.rodzaj === 'silaWezla' && 'wezel' in miejsce && o.wezel === miejsce.wezel) || (o.rodzaj === 'sila' && 'pret' in miejsce && o.prety.length === 1 && o.prety[0] === miejsce.pret && Math.abs(o.x - miejsce.t * L) < 1e-3)) && ktoryKierunek(u, o) === kier);
   if (jest) return zaznacz({ co: 'obciazenie', ids: [jest.id] });
   ustaw({ sila: { ...sila, kierunek: kier } });
-  poloz(dodajSile(u, miejsce, sila.P, kier, schemat));
+  polozObciazenie(dodajSile(u, miejsce, sila.P, kier, schemat));
 }
-function poloz({ u, id }: ReturnType<typeof dodajSile>): void {
+
+export function polozObciazenie({ u, id }: ReturnType<typeof dodajSile>): void {
   zmienUklad(() => u);
-  zaznacz({ co: 'obciazenie', ids: [id] });
+  pokazObciazenie(u, id);
 }
 
 // ---------------------------------------------------------------- dla ekranu
