@@ -1,6 +1,6 @@
 /** Lewy pasek pod odpowiedzią: czym rysować, zaznaczona rzecz i dane całej konstrukcji. */
 import type { KeyboardEvent } from 'react';
-import { ArrowDown, ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Combine, Layers2, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Combine, Layers2, Trash2 } from 'lucide-react';
 import { RODZAJE_PODPOR, type IdRodzajuPodpory, type Przekroj, type RodzajPodpory } from '@strzemie/silnik';
 import { ciagPreta, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad } from '@strzemie/uklady';
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
@@ -24,6 +24,7 @@ import {
   dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, nazwaPreta, nazwaRygla, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
   przesunWezel, rola, RYGIEL, SLUP, typyPretow, ustawDlugosc, ustawKratownice, ustawKsztalt, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
 } from './model.ts';
+import { dodajOsiadanie, trzymaneRuchy } from './osiadanie.ts';
 import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx';
 import { maWlasnyWidok, otworzPretRamy } from './otworz.ts';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
@@ -38,7 +39,7 @@ import { usePokaz, useWidziany } from './useWidziany.ts';
 import { patrz } from './widok.ts';
 import { silyPreta } from './wykres.ts';
 import { dodajTemperature } from './wymuszenia.ts';
-import { PolaTemperatury, UwagiObciazenia } from './Wymuszenia.tsx';
+import { PolaOsiadania, PolaTemperatury, UwagiObciazenia } from './Wymuszenia.tsx';
 import { jestObliczona, naRysunku } from './wynik.ts';
 import { ZACZATKI, zbudujZaczatek } from './zaczatki.ts';
 import css from './pasek.module.css';
@@ -283,6 +284,7 @@ function Wezly({ u, ids, zwiezle }: { u: Uklad; ids: readonly string[]; zwiezle:
       {zwiezle ? null : <Przyciski>
         <Przycisk znak={ZNAK_OBCIAZENIA.sila} onClick={() => polozObciazenie(dodajSile(u, { wezel: pierwszy }, rysowanie().sila.P, rysowanie().sila.kierunek, naKtorySchemat(u)))}>Siła</Przycisk>
         <Przycisk znak={ZNAK_OBCIAZENIA.moment} onClick={() => polozObciazenie(dodajMoment(u, { wezel: pierwszy }, rysowanie().moment, naKtorySchemat(u)))}>Moment</Przycisk>
+        {ids.length === 1 && trzymaneRuchy(u, podpora).length > 0 ? <Przycisk znak={ArrowDownToLine} onClick={() => polozObciazenie(dodajOsiadanie(u, pierwszy, ogladanySchemat(u)))}>Osiadanie</Przycisk> : null}
         {jestKratownica(u) ? null : <Przycisk znak={ZnakPrzegubu} aria-pressed={ids.every((id) => jestPrzegubem(u, id))} onClick={() => zmienUklad((q) => ids.reduce(przelaczPrzegubWezla, q))}>Przegub</Przycisk>}
         {lacznik ? <Przycisk znak={Combine} onClick={() => { zmienUklad((q) => zespol(q, lacznik.id)); zaznacz(null); }}>Połącz sztywno</Przycisk> : null}
         {podpora ? <Przycisk znak={Trash2} onClick={() => usunPodpory(ids)}>Usuń podporę</Przycisk> : null}
@@ -368,6 +370,7 @@ function Obciazenie({ u, o, zwiezle }: { u: Uklad; o: ObciazenieUkladu; zwiezle:
       {maKierunek(o) ? <Kierunek wartosc={ktoryKierunek(u, o)} onZmiana={(k) => zmienUklad(zmien((q) => (maKierunek(q) ? wKierunku(u, q, k) : q)))} /> : null}
       {naPochylym && o.rodzaj === 'liniowe' ? <ZaznacznikUkladu nazwa="Na metr rzutu, jak śnieg" wartosc={o.naRzut ?? false} onZmiana={(naRzut) => zmienUklad(zmien(({ ...q }) => { if ('naRzut' in q) delete q.naRzut; return { ...q, ...(naRzut && { naRzut }) } as ObciazenieUkladu; }))} /> : null}
       {o.rodzaj === 'temperatura' ? <PolaTemperatury u={u} o={o} /> : null}
+      {o.rodzaj === 'osiadanie' ? <PolaOsiadania key={o.id} u={u} o={o} /> : null}
       <UwagiObciazenia u={u} id={o.id} />
       {zwiezle ? null : <SchematObciazenia u={u} o={o} />}
       <Przyciski><Przycisk znak={Trash2} onClick={usunZaznaczone}>Usuń</Przycisk></Przyciski>

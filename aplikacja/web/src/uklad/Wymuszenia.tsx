@@ -1,6 +1,9 @@
-import { TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
+import { Compass, TriangleAlert } from 'lucide-react';
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
-import { pret, zmienObciazenie } from './model.ts';
+import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { pret, wezel, zmienObciazenie } from './model.ts';
+import { RUCHY_PODPORY, trzymaneRuchy, type Osiadanie } from './osiadanie.ts';
 import { PoleUkladu } from './Pola.tsx';
 import { useWidziany } from './useWidziany.ts';
 import { cieplejszaStrona, rozszerzaSie, saSlupy, zginaSie, type Temperatura } from './wymuszenia.ts';
@@ -22,6 +25,34 @@ export function PolaTemperatury({ u, o }: { u: Uklad; o: Temperatura }) {
       {rozszerzaSie(u) ? <PoleUkladu nazwa="Cały cieplejszy o" jednostka="°C" {...ZAKRES_STOPNI} wartosc={o.rownomierna ?? 0} zmien={zmien((rownomierna) => ({ rownomierna }))} /> : null}
       {zginane ? <PoleUkladu nazwa={NAZWA_ROZNICY[strona]} jednostka="°C" {...ZAKRES_STOPNI} wartosc={o.roznica} zmien={zmien((roznica) => ({ roznica }))} /> : null}
       {zginane && strona === 'gora' && saSlupy(u, o) ? <p className={css.dopisek}>W słupie góra to lewa strona.</p> : null}
+    </>
+  );
+}
+
+const ZAKRES_RUCHU = { mm: { min: -500, max: 500 }, mrad: { min: -100, max: 100 } } as const;
+
+const PO_ILE_NARAZ = 3;
+
+export function PolaOsiadania({ u, o }: { u: Uklad; o: Osiadanie }) {
+  const [wszystkie, pokazWszystkie] = useState(false);
+  const { podpora } = wezel(u, o.wezel);
+  const ruchy = trzymaneRuchy(u, podpora);
+  const widoczne = wszystkie || ruchy.length <= PO_ILE_NARAZ ? ruchy : ruchy.filter((r, i) => i === 0 || o.ruch[r]);
+  const obrocona = (podpora?.obrot?.z ?? 0) !== 0;
+
+  return (
+    <>
+      {widoczne.map((r) => {
+        const { nazwa, przyObroconej = nazwa, znak, jednostka } = RUCHY_PODPORY[r];
+
+        return (
+          <PoleUkladu
+            key={r} nazwa={obrocona ? przyObroconej : nazwa} jednostka={jednostka} krok={1} miejsca={1} {...ZAKRES_RUCHU[jednostka]} wartosc={znak * (o.ruch[r] ?? 0) + 0}
+            zmien={(s, v) => zmienObciazenie(s, o.id, (q) => (q.rodzaj === 'osiadanie' ? { ...q, ruch: { ...q.ruch, [r]: znak * v } } : q))}
+          />
+        );
+      })}
+      {widoczne.length < ruchy.length ? <Przyciski><Przycisk znak={Compass} onClick={() => pokazWszystkie(true)}>Inne kierunki i obroty</Przycisk></Przyciski> : null}
     </>
   );
 }

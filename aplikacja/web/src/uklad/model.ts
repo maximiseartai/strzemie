@@ -7,7 +7,7 @@
 import { ID_CIEZARU_WLASNEGO, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import { zKlimatem } from '@strzemie/klimat';
 import {
-  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, relacjaNaStart, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad, type Wektor, type Wezel,
+  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, relacjaNaStart, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzekrojUkladu, type Ruch, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
 
 export type Os = 'x' | 'y' | 'z';
@@ -218,13 +218,22 @@ function belkiNaRyglach(u: Uklad, elementy: readonly ElementUkladu[]): ElementUk
   return [...elementy.filter((e) => e.rodzaj !== 'belka'), ...nowe];
 }
 
+function naPodporze(o: Extract<ObciazenieUkladu, { rodzaj: 'osiadanie' }>, podpora: PodporaWezla | undefined): ObciazenieUkladu[] {
+  const ruch = Object.entries(o.ruch).filter(([r]) => podpora && podpora.wiezy[r as Ruch] !== 'wolny');
+
+  if (ruch.length === Object.keys(o.ruch).length && podpora) return [o];
+
+  return ruch.length === 0 ? [] : [{ ...o, ruch: Object.fromEntries(ruch) }];
+}
+
 /** Co zostaje po każdej zmianie: nic nie wisi w powietrzu, a element żelbetowy leży dokładnie na jednym ryglu albo słupie. */
 export function uporzadkuj(u: Uklad): Uklad {
   const uzyte = new Set(u.prety.flatMap((p) => [p.od, p.do]));
   const wezly = u.wezly.filter((w) => uzyte.has(w.id));
   const sa = new Set(wezly.map((w) => w.id));
   const prety = new Map(u.prety.map((p) => [p.id, p]));
-  const obciazenia = u.obciazenia.filter((o) => ('prety' in o ? o.prety.every((p) => prety.has(p)) : sa.has(o.wezel)));
+  const podpory = new Map(wezly.map((w) => [w.id, w.podpora]));
+  const obciazenia = u.obciazenia.filter((o) => ('prety' in o ? o.prety.every((p) => prety.has(p)) : sa.has(o.wezel))).flatMap((o) => (o.rodzaj === 'osiadanie' ? naPodporze(o, podpory.get(o.wezel)) : [o]));
   const zajete = new Set(obciazenia.map((o) => o.przypadek));
   // W ramie z obwiednią schemat najpierw się dodaje, a dopiero potem kładzie na nim obciążenia.
   const przypadki = u.przypadki.filter((p) => p.ciezarWlasny || zajete.has(p.id) || u.obwiednia);

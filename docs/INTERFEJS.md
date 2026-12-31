@@ -200,6 +200,7 @@ Podstawa: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md), rozdział „Kombina
 - **Kursor na wykresie** podaje wartość ze znakiem i jej kombinację, i przyciąga się do podpisanych wartości. Na telefonie robi to dotknięcie, a dymek stoi u góry, bo przy palcu zasłaniałby ramę.
 - **Schemat** pokazuje swoje obciążenie i swój wykres, bez współczynników. Obciążenie położone przy wybranym schemacie należy do niego, a położone przy obwiedni do pierwszego zmiennego i ekran tam przechodzi. Esc wraca do obwiedni.
 - **Temperatura ma własny schemat.** Przycisk przy pręcie sam go zakłada, dwa takie schematy działają jeden naraz, a siła dodana przy oglądanej temperaturze trafia na schemat sił.
+- **Osiadanie podpory** też ma własny schemat. Pola pokazują tylko ruchy, które podpora trzyma, a kombinacja bierze osiadanie wtedy, gdy szkodzi.
 - **Relacje mają wartości z pochodzenia**: stałe zawsze razem, użytkowe dowolnie, śnieg i wiatr jeden naraz. Razem z przechyłem i współczynnikami stoją w zakładce `Norma`, więc kto ich nie szuka, ten ich nie widzi.
 - **Obliczenia** to trzy tabele: rygle, słupy, stopy. Każda liczba ma własną kombinację. Klik otwiera rygiel, słup albo stopę z tą kombinacją, a powrót prowadzi do tabeli. Element i tak sprawdza wszystkie zestawy, więc tabela niczego za nikogo nie wybiera. Mimośród stoi przy słupie tylko dla porównania z zajęciami.
 - **Nic się nie przepisuje.** Rygiel, słup i stopa czytają siły z ramy przy każdej zmianie, a dokument ich nie przechowuje.

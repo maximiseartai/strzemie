@@ -20,7 +20,7 @@ import {
 import { rysowanie, ustaw, Z_OBWIEDNIA, type Pokaz } from './stan.ts';
 import { useSklad, useWidziany } from './useWidziany.ts';
 import { podjedzGdyTrzeba } from './widok.ts';
-import { ogrzejWszystkie, przyjmujeSily } from './wymuszenia.ts';
+import { ogrzejWszystkie } from './wymuszenia.ts';
 import css from './schematy.module.css';
 import cssDanych from '../dane/dane.module.css';
 import cssPaska from './pasek.module.css';
@@ -150,7 +150,7 @@ function PolaSchematu({ u, s: { p, symbol, nazwa } }: { u: Uklad; s: Schemat }) 
       <Przyciski>
         {policzony ? <Przycisk znak={Calculator} onClick={() => otworzKlimat(p.id)}>Skąd te liczby</Przycisk> : null}
         {jestPoprawiony(u, p) ? <Przycisk znak={RotateCcw} onClick={() => zmienUklad((q) => wrocDoPoliczonego(q, p.id))}>Wróć do policzonego</Przycisk> : null}
-        {puste && !przyjmujeSily(p) ? <Przycisk znak={ZNAK_OBCIAZENIA.temperatura} wariant="glowny" onClick={() => polozObciazenie(ogrzejWszystkie(u, p.id))}>Ogrzej wszystkie pręty</Przycisk>
+        {puste && p.dzialanie === 'temperatura' ? <Przycisk znak={ZNAK_OBCIAZENIA.temperatura} wariant="glowny" onClick={() => polozObciazenie(ogrzejWszystkie(u, p.id))}>Ogrzej wszystkie pręty</Przycisk>
           : puste ? <Przycisk znak={ZNAK_OBCIAZENIA.liniowe} wariant="glowny" onClick={() => ustaw({ narzedzie: 'rozlozone', zaznaczone: null })}>Połóż obciążenie</Przycisk>
           : <Przycisk znak={CopyPlus} onClick={() => { let id = ''; zmienUklad((q) => {
             const w = powielSchemat(q, p.id);

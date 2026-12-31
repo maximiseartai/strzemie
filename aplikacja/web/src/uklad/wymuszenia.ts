@@ -1,23 +1,27 @@
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 import type { ObciazenieUkladu, Pret, PrzypadekUkladu, Uklad } from '@strzemie/uklady';
+import { jestSchematemOsiadan, type Dodane } from './osiadanie.ts';
 import { jestPionowy, konce, nowyId, pret, uporzadkuj, zPrzypadkiem } from './model.ts';
 
 export type Temperatura = Extract<ObciazenieUkladu, { rodzaj: 'temperatura' }>;
 
 type NiepusteId = readonly [string, ...string[]];
 
-export interface Dodane {
-  u: Uklad;
-  id: string;
-}
-
 const NA_START_STOPNI = 20;
 
-export const przyjmujeSily = (p: PrzypadekUkladu): boolean => p.dzialanie !== 'temperatura';
+type ZObciazeniami = Pick<Uklad, 'obciazenia'>;
 
-export const zWlasnymSchematem = (o: ObciazenieUkladu): o is Temperatura => o.rodzaj === 'temperatura';
+export const przyjmujeSily = (u: ZObciazeniami, p: PrzypadekUkladu): boolean => p.dzialanie !== 'temperatura' && !jestSchematemOsiadan(u, p);
 
-export const naTenSchemat = (o: ObciazenieUkladu, p: PrzypadekUkladu): boolean => !p.ciezarWlasny && zWlasnymSchematem(o) !== przyjmujeSily(p);
+export const zWlasnymSchematem = (o: ObciazenieUkladu): boolean => o.rodzaj === 'temperatura' || o.rodzaj === 'osiadanie';
+
+export function naTenSchemat(u: ZObciazeniami, o: ObciazenieUkladu, p: PrzypadekUkladu): boolean {
+  if (p.ciezarWlasny) return false;
+
+  if (o.rodzaj === 'temperatura') return p.dzialanie === 'temperatura';
+
+  return o.rodzaj === 'osiadanie' ? jestSchematemOsiadan(u, p) : przyjmujeSily(u, p);
+}
 
 export const rozszerzaSie = (u: Uklad): boolean => u.ruchy === undefined || u.ruchy.includes('x');
 

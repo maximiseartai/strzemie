@@ -9,7 +9,7 @@ import { pokazObciazenie } from './stan.ts';
 import { naTenSchemat, zWlasnymSchematem } from './wymuszenia.ts';
 
 export function SchematObciazenia({ u, o }: { u: Uklad; o: ObciazenieUkladu }) {
-  const lista = schematy(u).filter(({ p }) => p.id === o.przypadek || naTenSchemat(o, p));
+  const lista = schematy(u).filter(({ p }) => p.id === o.przypadek || naTenSchemat(u, o, p));
 
   if (zWlasnymSchematem(o) && lista.length < 2) return null;
 

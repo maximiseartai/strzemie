@@ -5,11 +5,13 @@ import { EI, p, PRZEGUB, stoi, uklad, w, WALEK } from '../../../pakiety/uklady/t
 import { losowyUklad } from '../../../pakiety/uklady/testy/losowy-uklad.ts';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut } from '../src/kamera/rzut.ts';
 import { dodajSile, miedzy, zmienObciazenie } from '../src/uklad/model.ts';
-import { dodajSchemat, powielSchemat, schematy, zObwiednia } from '../src/uklad/schematy.ts';
+import { dodajSchemat, powielSchemat, relacje, schematy, zObwiednia } from '../src/uklad/schematy.ts';
 import { kadruj, rozmiesc, type Podpis } from '../src/uklad/rozmieszczenie.ts';
 import { naKtorySchemat, odNowa, ustaw } from '../src/uklad/stan.ts';
+import { dodajOsiadanie, jestSchematemOsiadan, trzymaneRuchy, type Dodane, type Osiadanie } from '../src/uklad/osiadanie.ts';
+import { ustawPodpore } from '../src/uklad/podpory.ts';
 import { slowemWartosc } from '../src/uklad/slowem.ts';
-import { dodajTemperature, naTenSchemat, ogrzejWszystkie, poStronach, slowemTemperatura, type Dodane, type Temperatura } from '../src/uklad/wymuszenia.ts';
+import { dodajTemperature, naTenSchemat, ogrzejWszystkie, poStronach, slowemTemperatura, type Temperatura } from '../src/uklad/wymuszenia.ts';
 import { jestObliczona, naRysunku, wynikRamy } from '../src/uklad/wynik.ts';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
 
@@ -152,7 +154,7 @@ describe('dwa schematy temperatury', () => {
 
     expect(u.przypadki.find((q) => q.id === sila.przypadek)!.dzialanie).not.toBe('temperatura');
 
-    for (const o of u.obciazenia) for (const q of u.przypadki) if (naTenSchemat(o, q)) expect(q.dzialanie === 'temperatura').toBe(o.rodzaj === 'temperatura');
+    for (const o of u.obciazenia) for (const q of u.przypadki) if (naTenSchemat(u, o, q)) expect(q.dzialanie === 'temperatura').toBe(o.rodzaj === 'temperatura');
   });
 });
 
@@ -203,6 +205,75 @@ describe('temperatura na rysunku', () => {
     expect(slowemTemperatura({ ...t, roznica: 15 })).toBe('+27,5\u202f°C i +12,5\u202f°C');
     expect(poStronach({ ...t, rownomierna: -10, roznica: 40 })).toEqual({ gora: 10, dol: -30 });
     expect(rozmiesc(u, PIERWSZA, false).podpisy.filter((q) => q.cel.co === 'wartosc' && q.cel.id === id)).toHaveLength(1);
+  });
+});
+
+const osiadania = (u: Uklad): Osiadanie[] => u.obciazenia.filter((o) => o.rodzaj === 'osiadanie');
+
+describe('osiadanie podpory na ekranie ramy', () => {
+  it.each(zaczatki)('%s: każda podpora osiada w kierunku, w którym trzyma, i układ dalej stoi', (id) => {
+    const u = zbudujZaczatek(id);
+
+    for (const { id: wezel, podpora } of u.wezly) {
+      if (!podpora) continue;
+      const { u: osiadly, id: nowe } = dodajOsiadanie(u, wezel);
+      const [o] = osiadania(osiadly);
+      const wynik = wynikRamy(osiadly);
+
+      expect(wynik.stan, wezel).toBe('gotowe');
+      expect(jestObliczona(wynik) && wynik.uwagi.filter((q) => q.pole?.startsWith('obciazenia')), wezel).toEqual([]);
+      expect(o).toMatchObject({ id: nowe, wezel });
+      expect(jestSchematemOsiadan(osiadly, osiadly.przypadki.find((q) => q.id === o!.przypadek)!)).toBe(true);
+      expect(osiadly.ruchy).toEqual(u.ruchy);
+      expect(dodajOsiadanie(osiadly, wezel)).toEqual({ u: osiadly, id: nowe });
+    }
+  });
+
+  it('osiadania dwóch podpór leżą w jednym schemacie, a siła dodana przy nim idzie gdzie indziej', () => {
+    const rama = zObwiednia(zbudujZaczatek('rama'));
+    const [a, b] = rama.wezly.filter((q) => q.podpora).map((q) => q.id) as [string, string];
+    const { u } = dodajOsiadanie(dodajOsiadanie(rama, a).u, b);
+    const [schemat, ...inne] = [...new Set(osiadania(u).map((o) => o.przypadek))] as [string, ...string[]];
+
+    expect(inne).toEqual([]);
+    ustaw({ pokaz: { schemat } });
+    expect(naKtorySchemat(u)).not.toBe(schemat);
+    expect(relacje(u).find((r) => r.jak === 'gdySzkodzi')?.symbole).toEqual([schematy(u).find((q) => q.p.id === schemat)!.symbol]);
+    expect(relacje(u).flatMap((r) => r.symbole).toSorted()).toEqual(schematy(u).map((q) => q.symbol).toSorted());
+  });
+
+  it('podpora, która przestaje trzymać, zabiera swój ruch, a usunięta całe osiadanie', () => {
+    const { u: zUtwierdzeniem, id } = dodajOsiadanie(zbudujZaczatek('rama', { ...ZACZATKI.rama.start, podstawa: 'utwierdzona' }), 'A');
+    const u = zmienObciazenie(zUtwierdzeniem, id, (o) => ({ ...o, ruch: { y: -10, wokolZ: 2 } }) as Osiadanie);
+    const naPrzegubie = ustawPodpore(u, new Set(['A']), { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false });
+
+    expect(osiadania(u)[0]!.ruch).toEqual({ y: -10, wokolZ: 2 });
+    expect(osiadania(naPrzegubie)[0]!.ruch).toEqual({ y: -10 });
+    expect(osiadania(ustawPodpore(u, new Set(['A']), null))).toEqual([]);
+  });
+
+  it.each([0, 45, 90, -90])('podpora obrócona o %d°: strzałka na rysunku pokazuje tam, dokąd węzeł naprawdę idzie', (kat) => {
+    const rama = ustawPodpore(zbudujZaczatek('rama', { ...ZACZATKI.rama.start, snieg: 0, wiatr: 0 }), new Set(['A']), { rodzaj: 'przegubowaNieprzesuwna', kat, wBok: false });
+    const { u } = dodajOsiadanie({ ...rama, przypadki: rama.przypadki.filter((q) => !q.ciezarWlasny) }, 'A');
+    const wynik = wynikRamy(u);
+
+    if (!jestObliczona(wynik)) throw new Error('Rama się nie policzyła.');
+
+    const [dx, dy] = ruchWezla(wynik.teraz, wynik.policzony.model.numerWezla.get('A')!).przesuniecie;
+    const [x1, y1, x2, y2] = rozmiesc(u, PIERWSZA, false).obciazenia.find((o) => o.id === osiadania(u)[0]!.id)!.cienkie[0]!;
+    const dlugosc = Math.hypot(x2 - x1, y2 - y1);
+
+    expect(Math.hypot(dx, dy)).toBeCloseTo(10, 6);
+    expect([(x2 - x1) / dlugosc, -(y2 - y1) / dlugosc].map((v) => Math.round(v * 100) / 100 + 0)).toEqual([dx / 10, dy / 10].map((v) => Math.round(v * 100) / 100 + 0));
+  });
+
+  it('pola to tylko ruchy, które podpora trzyma w tej konstrukcji', () => {
+    const plaska = zbudujZaczatek('rama', { ...ZACZATKI.rama.start, podstawa: 'utwierdzona' });
+    const przestrzenna = zbudujZaczatek('rama3d');
+
+    expect(trzymaneRuchy(plaska, plaska.wezly[0]!.podpora)).toEqual(['y', 'x', 'wokolZ']);
+    expect(trzymaneRuchy(przestrzenna, przestrzenna.wezly.find((q) => q.podpora)!.podpora)).toHaveLength(6);
+    expect(slowemWartosc({ id: 'o', przypadek: 'p', rodzaj: 'osiadanie', wezel: 'A', ruch: { y: -20, wokolZ: 2 } })).toBe('20\u202fmm w dół, 2\u202fmrad przeciw zegarowi');
   });
 });
 

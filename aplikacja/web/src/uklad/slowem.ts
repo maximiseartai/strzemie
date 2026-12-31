@@ -1,6 +1,7 @@
 import type { ObciazenieUkladu } from '@strzemie/uklady';
 import { odmiana } from '../dane/opisy.ts';
 import { liczba, zJednostka, type Wielkosc } from '../format.ts';
+import { ruchyOsiadania } from './osiadanie.ts';
 import { slowemTemperatura } from './wymuszenia.ts';
 
 const NAJMNIEJSZA_ROZNICA = 1e-9;
@@ -18,7 +19,7 @@ export function slowemWartosc(o: ObciazenieUkladu): string {
     case 'skrecajace_liniowe': return `${odDo(o.t1, o.t2, 'moment')}/m`;
     case 'pojazd': return `${o.osie.length} ${odmiana(o.osie.length, 'oś', 'osie', 'osi')}, razem ${zJednostka(o.osie.reduce((s, os) => s + os.P, 0), 'sila')}`;
     case 'temperatura': return slowemTemperatura(o);
-    case 'osiadanie': return Object.entries(o.ruch).filter(([, v]) => v !== 0).map(([r, v]) => (r.startsWith('wokol') ? zJednostka(v, 'obrot') : zJednostka(v, 'ugiecie'))).join(', ');
+    case 'osiadanie': return ruchyOsiadania(o, {}).map((r) => r.slowem).join(', ') || '0\u202fmm';
     default: return o satisfies never;
   }
 }

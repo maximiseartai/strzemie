@@ -31,9 +31,9 @@ export function ogladanySchemat(u: Pick<Uklad, 'obwiednia' | 'przypadki'>): stri
   return typeof co === 'object' ? co.schemat : undefined;
 }
 
-export function naKtorySchemat(u: Pick<Uklad, 'obwiednia' | 'przypadki'>): string | undefined {
+export function naKtorySchemat(u: Pick<Uklad, 'obwiednia' | 'przypadki' | 'obciazenia'>): string | undefined {
   const ogladany = ogladanySchemat(u);
-  const doSil = u.przypadki.filter(przyjmujeSily);
+  const doSil = u.przypadki.filter((p) => przyjmujeSily(u, p));
 
   if (doSil.some((p) => p.id === ogladany)) return ogladany;
 
