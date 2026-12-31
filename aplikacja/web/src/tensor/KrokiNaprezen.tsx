@@ -3,6 +3,7 @@ import { bezResztek } from '@strzemie/uklady';
 import {
   aksjator,
   dewiator,
+  dwaCzysteScinania,
   glowne,
   hipotezaHubera,
   hipotezaTreski,
@@ -16,6 +17,7 @@ import {
   SKLADOWE,
   sredniaTensora,
   type Tensor,
+  type Wektor3,
 } from '@strzemie/silnik';
 import { tex4 } from '@strzemie/metody';
 import { Wzor } from '../obliczenia/Wzor.tsx';
@@ -30,6 +32,16 @@ const RZYMSKIE = ['I', 'II', 'III'] as const;
 
 const MPA = '\\;\\text{MPa}';
 
+const przekatnaTex = (v: Wektor3): string => macierzWpisow((_s, i, j) => (i === j ? tex4(v[i]!) : '0'));
+
+function scinaniaTex(t: Tensor): string {
+  const [pierwsze, drugie] = dwaCzysteScinania(t);
+  const wierzch: Wektor3 = [pierwsze.tau, -pierwsze.tau, 0];
+  const spod: Wektor3 = [0, -drugie.tau, drugie.tau];
+
+  return `${przekatnaTex([wierzch[0], wierzch[1] + spod[1], spod[2]])} = ${przekatnaTex(wierzch)} + ${przekatnaTex(spod)}${MPA}`;
+}
+
 function krokAksjatora(t: Tensor): KrokMetody {
   const srednia = sredniaTensora(t);
 
@@ -43,6 +55,9 @@ function krokAksjatora(t: Tensor): KrokMetody {
         <Wzor tex={`\\sigma_a = \\frac{\\sigma_{11} + \\sigma_{22} + \\sigma_{33}}{3} = \\frac{${tex4(t['11'])} + ${liczbaTex(t['22'])} + ${liczbaTex(t['33'])}}{3} = ${tex4(srednia)}${MPA}`} />
         <Szeroki opis="Rozkład tensora" tex={`${tensorTex(t)} = ${tensorTex(aksjator(t))} + ${tensorTex(dewiator(t))}`} />
         <p>Aksjator zmienia samą objętość, a dewiator sam kształt. Metal zniszczy tylko dewiator.</p>
+        <h4>Dewiator to dwa czyste ścinania</h4>
+        <Szeroki opis="Dewiator w kierunkach głównych jako dwa czyste ścinania" tex={scinaniaTex(t)} />
+        <p>W kierunkach głównych każda z dwóch ostatnich macierzy ma dwie liczby równe co do wartości i przeciwne. Tak wygląda czyste ścinanie obrócone o 45°.</p>
       </>
     ),
   };

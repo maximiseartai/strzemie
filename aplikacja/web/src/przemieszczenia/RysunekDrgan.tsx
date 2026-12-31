@@ -9,10 +9,11 @@ import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { mniejRuchu } from '../stan/zniszczenie.ts';
+import { gestWBok } from '../ui/gest.ts';
 import { KROK_CZESTOSCI, wZaokragleniu, zapisCzestosci } from './czestosc.ts';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
-import { chwycPalcem, jestBelka, Plotno } from './Plotno.tsx';
+import { jestBelka, Plotno } from './Plotno.tsx';
 import { lamana, Nazwy, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, Wymiary, type Punkt, type Rzut } from './rysunek/index.ts';
 import { Przesuwka } from './Przesuwka.tsx';
 import { miejscePunktu } from './RysunekPunktu.tsx';
@@ -50,7 +51,7 @@ export function RysunekDrgan({ podstawa, d, masy, punktSily, wymuszenie: w, post
   const belka = jestBelka(uklad);
   const boki = belka ? 60 : 110;
   return (
-    <Plotno uklad={uklad} margines={{ gora: 90, prawo: boki, dol: belka ? 128 : 78, lewo: boki }} najwyzej={najwyzej} opis="Konstrukcja z masami" poczatkowa={900} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={{ gora: 90, prawo: boki, dol: belka ? 128 : 78, lewo: boki }} najwyzej={najwyzej} opis="Konstrukcja z masami" poczatkowa={900}>
       {(rzut) => (
         <>
           <Schemat uklad={uklad} rzut={rzut} cien /><Podpory uklad={uklad} rzut={rzut} />
@@ -228,9 +229,9 @@ const [WYS, GORA, DOL, NAJWIEKSZE] = [156, 14, 34, 8];
 /** Ile razy drgania są większe od przesunięcia pod tą samą siłą, która nie drga. Przy każdej częstości własnej krzywa ucieka w górę. */
 export function KrzywaRezonansu({ d, wymuszenie: w, jednostka }: { d: Drgania; wymuszenie: Wymuszenie; jednostka: JednostkaCzestosci }) {
   const strefaZeZrodla = usePrzemieszczenia((s) => s.strefa);
-  const [ramka, szer] = useSzerokosc(900);
+  const [podlacz, szer, ramka] = useSzerokosc(900);
   const [trzymany, ustawTrzymany] = useState(false);
-  useEffect(() => chwycPalcem(ramka.current!), [ramka]);
+  useEffect(() => gestWBok(ramka.current), [ramka]);
   const koniec = Math.max(1.35 * d.postacie[Math.min(d.postacie.length, 3) - 1]!.omega, 1.1 * w.p);
   const [lewy, prawy] = [44, szer - 24];
   const x = (p: number) => lewy + ((prawy - lewy) * p) / koniec;
@@ -251,7 +252,7 @@ export function KrzywaRezonansu({ d, wymuszenie: w, jednostka }: { d: Drgania; w
   return (
     <figure className={css.rezonans}>
       <figcaption><b>Ile razy większe drgania</b> <span>przy tej częstości siły</span></figcaption>
-      <div ref={ramka}>
+      <div ref={podlacz}>
         <svg width={szer} height={WYS} role="group" aria-label="Krzywa wzmocnienia">
           {ocenRezonans(d, w.p, strefaZeZrodla).postacie.map(({ omegaRadNaS, strefaRadNaS: strefa }, i) => (strefa.od < koniec ? (
             <g key={i} pointerEvents="none">

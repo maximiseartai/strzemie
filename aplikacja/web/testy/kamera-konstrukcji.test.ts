@@ -26,9 +26,11 @@ const slup = (telefon: boolean) => {
   return ogladanySlup(opis(w, w.s.wynik.zestawy[0]!, 0, 1, true, true), telefon);
 };
 
-const stopa = (telefon: boolean) => { const o = obraz(startowaStopa(), null);
+const stopa = (telefon: boolean) => {
+  const o = obraz(startowaStopa(), null);
 
- return ogladanaStopa(o, nowaSkala(o), telefon); };
+  return ogladanaStopa(o, nowaSkala(o), telefon);
+};
 
 const narysowanyStrop = (rozsuniecie: number): Czesc[] => {
   const sily = policzSily(stropHali());

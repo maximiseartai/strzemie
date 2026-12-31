@@ -25,11 +25,11 @@ describe('schematy', () => {
     expect(symbole(usunSchemat(projekt, 'snieg1'))).toEqual(['STA1', 'STA2', 'EKSP1', 'SN1', 'SN2', 'WIATR1', 'WIATR2']);
   });
   it('relacja wynika z pochodzenia, a nowy schemat wchodzi w tę, którą ktoś już wybrał', () => {
-    expect(relacje(projekt).map((r) => [r.dzialanie, r.jedenNaraz])).toEqual([['G', false], ['B', false], ['snieg', true], ['wiatr', true]]);
+    expect(relacje(projekt).map((r) => [r.dzialanie, r.jak])).toEqual([['G', 'zawsze'], ['B', 'dowolnie'], ['snieg', 'jedenNaraz'], ['wiatr', 'jedenNaraz']]);
     const drugieUzytkowe = dodajSchemat(projekt, 'B');
     expect(drugieUzytkowe.u.przypadki.find((p) => p.id === drugieUzytkowe.id)!.grupa).toBeUndefined();
     const jeden = dodajSchemat(ustawRelacje(projekt, 'B', true), 'B');
-    expect(relacje(jeden.u)[1]).toMatchObject({ symbole: ['EKSP1', 'EKSP2'], jedenNaraz: true });
+    expect(relacje(jeden.u)[1]).toMatchObject({ symbole: ['EKSP1', 'EKSP2'], jak: 'jedenNaraz' });
     expect(zUklad.safeParse(jeden.u).success).toBe(true);
     // Zmiana pochodzenia zmienia też grupę, bo jedna grupa ma jedno pochodzenie.
     expect(zUklad.safeParse(zmienPochodzenie(projekt, 'snieg2', 'wiatr')).success).toBe(true);

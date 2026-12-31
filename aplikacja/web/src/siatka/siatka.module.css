@@ -1,0 +1,28 @@
+.siatka {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.podklad {
+  fill: color-mix(in oklab, var(--tekst) 5%, transparent);
+}
+.drobna,
+.gruba {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 5%, transparent);
+}
+.gruba {
+  stroke: color-mix(in oklab, var(--tekst) 15%, transparent);
+}
+.liczba {
+  fill: var(--tekst-2);
+  paint-order: stroke;
+  stroke: var(--tlo);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}

@@ -2,7 +2,7 @@ import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edy
 import { analizuj, ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Krok, type Uwaga, zPrzekroj } from '@strzemie/silnik';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { czemuBezOceny, maWybraneZbrojenie, oceniaProgram } from '@strzemie/edycja/ocena-pretow';
-import { LICZONA_SPREZYSCIE, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
+import { liczonaSprezyscie, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
 import { maPrzykladoweZbrojenie, rygielRamy } from '@strzemie/edycja/rygiel';
 import { KLIMAT_NA_POCZATEK, czegoKlimatNieDal, wMiejscowosci } from '@strzemie/edycja/klimat';
 import { dodajSchemat, schematy, zObwiednia, type Schemat } from '@strzemie/edycja/schematy';
@@ -99,7 +99,7 @@ function rachunekUkladu(u: Uklad): Rachunek {
   return {
     sprawdzenia: wyniki.flatMap(({ id, nazwa, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${id}/${s.id}`, nazwa: `${nazwa}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ nazwa, r }) => r.bledy.map((b) => `${nazwa}: ${b}`)),
     niesprawdzone: niesprawdzonePrety(u),
-    nieObejmuje: [...(zZelbetu(u).length > 0 ? [LICZONA_SPREZYSCIE] : []), ...wyniki.flatMap(({ nazwa, r }) => r.nieObejmuje.map((n) => `${nazwa}: ${n}`))],
+    nieObejmuje: [...(zZelbetu(u).length > 0 ? [liczonaSprezyscie(u)] : []), ...wyniki.flatMap(({ nazwa, r }) => r.nieObejmuje.map((n) => `${nazwa}: ${n}`))],
     uwagi: [...ostrzezenia(w), ...w.uwagi, ...czegoKlimatNieDal(u).map((tresc): Uwaga => ({ poziom: 'ostrzezenie', pole: 'klimat', tresc })), ...wyniki.flatMap(({ nazwa, r }) => ostrzezenia(r).map((q) => ({ ...q, tresc: `${nazwa}: ${q.tresc}` })))],
     kroki: (id) => {
       const [p, ...reszta] = id.split('/');

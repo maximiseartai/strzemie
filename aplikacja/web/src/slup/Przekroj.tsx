@@ -6,8 +6,8 @@ import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { PretySlupa } from '@strzemie/silnik';
 import { liczba, zapis } from '../format.ts';
-import { bezPrzewijania } from '../przekroj/dotyk.ts';
 import { odwolajGest, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
+import { gest as gestPalca } from '../ui/gest.ts';
 import { zmienZbrojenie, zPretami } from '@strzemie/edycja/slup';
 import { poRuchu, zKlawisza, type Ruch } from './prety.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
@@ -110,7 +110,7 @@ export function RysunekPrzekroju({ w, idPreta, nr, kierunek, szer, wys }: Props)
         const moc = Math.min(Math.abs(e * stal.Es) / fyd, 1);
         return (
           <g
-            key={i} ref={bezPrzewijania} className={css.pret} data-pret={i} data-w-reku={gest?.nr === i || undefined} transform={`translate(${zKropka(x, 2)} ${zKropka(y, 2)})`} tabIndex={i === 0 ? 0 : -1} role="button"
+            key={i} ref={gestPalca} className={css.pret} data-pret={i} data-w-reku={gest?.nr === i || undefined} transform={`translate(${zKropka(x, 2)} ${zKropka(y, 2)})`} tabIndex={i === 0 ? 0 : -1} role="button"
             aria-label={`${g.prety.length} prętów, średnica ${p.srednica} mm. Strzałki w bok zmieniają liczbę, w górę i w dół średnicę.`}
             onKeyDown={klawisz(i)}
           >

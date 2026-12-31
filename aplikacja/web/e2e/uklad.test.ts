@@ -1,8 +1,9 @@
 /** Konstrukcja z prętów od pierwszego uruchomienia: rysowanie, cofanie, rygiel jako belka, zapis i link. */
 import type { Page } from '@playwright/test';
 import type { Uklad } from '@strzemie/uklady';
+import { odczytaj } from './lista.ts';
 import { narzedzie, naEkranie, Reka, rysunek } from './rysownik.ts';
-import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 const p = (x: number, y: number, z = 0) => ({ x, y, z });
@@ -101,7 +102,7 @@ test.describe('mysz', () => {
     await page.mouse.down();
     await page.mouse.move(x + 20, y, { steps: 3 });
     const { zmiany, czas } = await rysunek(page).evaluate((el, [px, py]) => {
-      const stan = () => [el.querySelector('svg')!.innerHTML, document.querySelector('[aria-label="Odpowiedź"] h1')!.textContent].join('\n');
+      const stan = () => [el.querySelector('svg:not([data-siatka])')!.innerHTML, document.querySelector('[aria-label="Odpowiedź"] h1')!.textContent].join('\n');
       let [poprzedni, ile] = [stan(), 0];
       const start = performance.now();
       const razy = 12;
@@ -200,7 +201,7 @@ test.describe('trzy osie', () => {
     await page.getByRole('button', { name: 'Narysuj sam' }).click();
     await expect(rysunek(page)).toBeVisible();
     await page.keyboard.press('0');
-    await expect(page.getByRole('group', { name: 'Na czym rysuję' })).toBeVisible();
+    await expect(page.getByText('Zacznij od rzutu na podłodze albo od słupa w górę.')).toBeVisible();
     await page.waitForTimeout(400);
     const r = new Reka(page);
     for (const q of [p(0, 0), p(0, 3), p(4, 3), p(4, 3, -3), p(4, 0, -3)]) {
@@ -287,8 +288,9 @@ test('palec: pociągnięcie rysuje pręt, drugi palec go przerywa, a cele mają 
   }
   await expect(rysunek(page)).toHaveAttribute('aria-label', /prętów: 2/);
   await narzedzie(page, 'Podpora').tap();
+  await ustoi(page, () => rysunek(page).getAttribute('data-kamera'));
   await stuknij(1, 0);
   await expect(odpowiedz(page)).toHaveText('Konstrukcja się nie trzyma');
-  const male = await page.getByRole('button').evaluateAll((l) => l.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => [(e.textContent || e.getAttribute('aria-label'))!.trim(), Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)] as const).filter(([, w, h]) => w < 44 || h < 44));
+  const male = await odczytaj(page.getByRole('button'), (l) => l.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => [(e.textContent || e.getAttribute('aria-label'))!.trim(), Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)] as const).filter(([, w, h]) => w < 44 || h < 44));
   expect(male).toEqual([]);
 });

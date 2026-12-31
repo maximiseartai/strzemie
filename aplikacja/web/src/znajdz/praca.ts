@@ -1,6 +1,7 @@
 /** Przegląd i sprawdzanie poza wątkiem ekranu. Trwający przegląd dobiega do końca, a potem rusza najnowszy, więc przy ciąganiu wynik zmienia się na żywo. */
 import { useEffect, useState } from 'react';
 import { podziel, type WariantBelki } from '@strzemie/uproszczony';
+import { kolejkaWatku } from '../stan/kolejka-watku.ts';
 import type { Ocena, Zlecenie } from '@strzemie/edycja/znajdz/projekt';
 import type { Przekroj } from '@strzemie/edycja/znajdz/siatka';
 import type { Kryterium, Wskazany } from './stan.ts';
@@ -27,7 +28,6 @@ const PORCJE_NA_WATEK = 6;
  * Ich kod jest w pliku tego widoku, więc działają też wtedy, gdy serwer się zatrzyma. Jeden rdzeń zostaje dla ekranu.
  */
 let szukacze: Worker[] | null = null;
-let sprawdzacz: Worker | null = null;
 const uruchomSzukacze = (): Worker[] => Array.from({ length: Math.min(Math.max((navigator.hardwareConcurrency || 4) - 1, 1), 8) }, () => new Szukacz());
 let trwa = false;
 let nastepne: Zamowienie | null = null;
@@ -87,14 +87,20 @@ const oceny = new WeakMap<WariantBelki, Ocena>();
 export const ocenaWariantu = (w: WariantBelki): Ocena | undefined => oceny.get(w);
 export const odrzucona = ({ wariant }: Punkt): boolean => (oceny.get(wariant)?.przekroczone.length ?? 0) > 0;
 
+interface DoOceny {
+  zlecenie: Zlecenie;
+  warianty: readonly WariantBelki[];
+}
+
+const sprawdzanie = kolejkaWatku<DoOceny, Ocena[]>(() => new Sprawdzacz());
+
 const sprawdz = (zlecenie: Zlecenie, warianty: readonly WariantBelki[]): Promise<void> => new Promise((koniec, blad) => {
-  sprawdzacz ??= new Sprawdzacz();
-  sprawdzacz.onmessage = ({ data }: MessageEvent<Ocena[]>) => {
-    data.forEach((o, i) => oceny.set(warianty[i]!, o));
+  sprawdzanie.zapytaj(Symbol('ocena belek'), { zlecenie, warianty }, (wynik) => {
+    if (!wynik) return blad(new Error('Silnik nie sprawdził belek.'));
+
+    wynik.forEach((o, nr) => oceny.set(warianty[nr]!, o));
     koniec();
-  };
-  sprawdzacz.onerror = blad;
-  sprawdzacz.postMessage({ zlecenie, warianty });
+  });
 });
 
 /** Punkty, z których wybieramy, i to, co ktoś wskazał. */

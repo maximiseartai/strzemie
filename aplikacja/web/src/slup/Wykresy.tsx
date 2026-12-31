@@ -7,7 +7,7 @@ import { Segmenty } from '../ui/index.tsx';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { ustawDroge } from './Dane.tsx';
 import { podparcie } from '@strzemie/edycja/slup';
-import { useRozmiar } from './rozmiar.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import { ksztaltWyboczenia } from './Schemat.tsx';
 import { useSlup, type PropsWidoku } from './useSlup.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
@@ -17,6 +17,8 @@ import css from './wykresy.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
 
 const MARGINES = { gora: 62, dol: 58 } as const;
+
+const NAJWEZSZE_OBOK_PX = 600;
 
 export default function Wykresy() {
   const widok = useSlup()?.widok;
@@ -31,15 +33,16 @@ function Rysunki({ w, idPreta, nr, sam, telefon }: PropsWidoku) {
   const d = w.s.dlugosci[q];
   const { smuklosc: s } = z.kierunki[q];
   const { kierunki } = w.s.dane;
-  const [ref, { szer, wys }] = useRozmiar<HTMLDivElement>();
+  const [ref, { szer, wys }] = useRozmiar();
   const slupki = useMemo(() => drogi(d), [d]);
   const L = w.s.dane.l;
   const [od, dokad] = [Math.min(0, ...slupki.map((p) => p.od)), Math.max(L, ...slupki.map((p) => p.od + p.do))];
-  const wysokosc = telefon ? 380 : Math.max(wys, 320);
+  const pietrami = telefon || szer < NAJWEZSZE_OBOK_PX;
+  const wysokosc = pietrami ? 380 : Math.max(wys, 320);
   const skala = (wysokosc - MARGINES.gora - MARGINES.dol) / (dokad - od);
   const Y = (y: number) => MARGINES.gora + (dokad - y) * skala;
   return (
-    <div className={css.wykresy}>
+    <div className={css.wykresy} data-pietrami={pietrami || undefined}>
       <div className={css.naglowek}>
         <p>{d.stezony ? 'Górę słupa coś trzyma, więc słup jest stężony.' : 'Góry słupa nic nie trzyma, więc słup jest przechyłowy.'} Smukłość {zapis(s.lambda, 1)}{s.granica < Infinity ? `, granica ${zapis(s.granica, 1)}` : ''}: {s.smukly ? 'drugi rząd trzeba policzyć.' : 'drugi rząd wolno pominąć.'}</p>
         <Segmenty nazwa="Kierunek zginania" wartosc={q} opcje={[{ wartosc: 'pion', etykieta: 'Oś y', dymek: `Zginanie na wysokości h, ${kierunki.pion.nazwa}` }, { wartosc: 'bok', etykieta: 'Oś z', dymek: `Zginanie na szerokości b, ${kierunki.bok.nazwa}` }]} onZmiana={(k) => ustawStan({ kierunek: k })} />
@@ -49,11 +52,11 @@ function Rysunki({ w, idPreta, nr, sam, telefon }: PropsWidoku) {
           <>
             <figure>
               <figcaption>Długość wyboczeniowa l₀</figcaption>
-              <Dlugosci w={w} idPreta={idPreta} nr={nr} q={q} d={d} sam={sam} slupki={slupki} szer={telefon ? szer : Math.min(szer * 0.44, 520)} wys={wysokosc} Y={Y} L={L} />
+              <Dlugosci w={w} idPreta={idPreta} nr={nr} q={q} d={d} sam={sam} slupki={slupki} szer={pietrami ? szer : Math.min(szer * 0.44, 520)} wys={wysokosc} Y={Y} L={L} />
             </figure>
             <figure>
               <figcaption>Siły w zestawie {z.zestaw.nazwa}</figcaption>
-              <SilySlupa w={w} nr={nr} q={q} szer={telefon ? szer : szer - Math.min(szer * 0.44, 520) - 24} wys={wysokosc} Y={Y} L={L} />
+              <SilySlupa w={w} nr={nr} q={q} szer={pietrami ? szer : szer - Math.min(szer * 0.44, 520) - 24} wys={wysokosc} Y={Y} L={L} />
             </figure>
           </>
         ) : null}

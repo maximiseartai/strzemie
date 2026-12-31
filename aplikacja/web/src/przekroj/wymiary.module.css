@@ -63,8 +63,6 @@
 }
 .wymiar {
   cursor: ew-resize;
-  /* Palec na wymiarze zmienia wymiar, a obok niego przewija listę. */
-  touch-action: none;
 }
 .wymiar[data-pion] {
   cursor: ns-resize;

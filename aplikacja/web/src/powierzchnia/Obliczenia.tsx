@@ -1,15 +1,15 @@
 /** Krok po kroku od sił do prętów: w ścianie przez kratownicę, w płycie przez momenty w najgorszym miejscu. */
 import { useState, type ReactNode } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
-import { ChevronDown, GraduationCap, Scale } from 'lucide-react';
+import { GraduationCap, Scale } from 'lucide-react';
 import { pretyNaMetr, WARSTWY, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
+import { ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { Tok } from '../obliczenia/Slad.tsx';
+import { Zwiniete } from '../obliczenia/Zwiniete.tsx';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
-import { KRESKA, Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
-import { ZnakKraty, ZnakPretow, type Znak } from '../ui/znaki.tsx';
+import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
+import { ZnakKraty, ZnakPretow } from '../ui/znaki.tsx';
 import { jestPoliczone, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
-import { ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, useWynik } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
 import cssTabeli from './obliczenia.module.css';
@@ -38,22 +38,6 @@ export function ObliczeniaPowierzchni() {
   );
 }
 
-function Zwiniete({ nazwa, znak: Z, wynik, otwarte = false, children }: { nazwa: string; znak: Znak; wynik?: string; otwarte?: boolean; children: ReactNode }) {
-  const [chce, ustaw] = useState(otwarte);
-  return (
-    <Collapsible.Root className={css.pozycja} open={chce} onOpenChange={ustaw}>
-      <h4>
-        <Collapsible.Trigger className={css.czesc}>
-          <Z strokeWidth={KRESKA} /><span className={css.nazwa}>{nazwa}</span>
-          {wynik ? <span className={css.porownanie}>{wynik}</span> : null}
-          <ChevronDown size={16} className={css.strzalka} aria-hidden />
-        </Collapsible.Trigger>
-      </h4>
-      <Collapsible.Panel className={css.rozwiniecie}>{children}</Collapsible.Panel>
-    </Collapsible.Root>
-  );
-}
-
 function Kratownica({ p, w, nauka, przycisk }: { p: Powierzchnia; w: WynikTarczy; nauka: boolean; przycisk: ReactNode }) {
   const k = kratownicaNaEkranie(p);
   const q = k && policzonaKratownica(p, k, w);
@@ -63,7 +47,7 @@ function Kratownica({ p, w, nauka, przycisk }: { p: Powierzchnia; w: WynikTarczy
   const krzyzulce = q.prety.filter((r) => r.N < 0).sort((a, b) => a.N - b.N);
   return (
     <>
-      <Zwiniete nazwa="Najmocniejszy ściąg, węzeł i krzyżulec" znak={ZnakKraty} otwarte><div className={css.tresc}>{przycisk}<Tok kroki={q.kroki} nauka={nauka} /></div></Zwiniete>
+      <Zwiniete nazwa="Najmocniejszy ściąg, węzeł i krzyżulec" znak={ZnakKraty} pokaz><div className={css.tresc}>{przycisk}<Tok kroki={q.kroki} nauka={nauka} /></div></Zwiniete>
       <Zwiniete nazwa="Ściągi" znak={ZnakPretow} wynik={`${zapis(q.masaSciagow, 0)}\u202fkg stali`}>
         <table className={cssTabeli.tabela}>
           <thead><tr><th scope="col">Ściąg</th><th scope="col">Siła</th><th scope="col">Trzeba</th><th scope="col">Pręty</th></tr></thead>
@@ -89,7 +73,7 @@ function Warstwy({ w, nauka, przycisk }: { w: WynikPlyty; nauka: boolean; przyci
   return (
     <>
       {uwagi.map((u) => <p key={u.tresc} className={css.podstawa}>{u.tresc}</p>)}
-      {potrzebne.map((k, i) => { const q = prety[k]; return <Zwiniete key={k} nazwa={NAZWA[k]} znak={ZnakPretow} otwarte={i === 0} wynik={q === 'zaGesto' || !q ? 'za gęsto' : `⌀${liczba(q.srednica, 'wymiar')} co ${liczba(q.rozstaw, 'wymiar')}`}><div className={css.tresc}>{przycisk}<Tok kroki={kroki[k]} nauka={nauka} /></div></Zwiniete>; })}
+      {potrzebne.map((k, i) => { const q = prety[k]; return <Zwiniete key={k} nazwa={NAZWA[k]} znak={ZnakPretow} pokaz={i === 0} wynik={q === 'zaGesto' || !q ? 'za gęsto' : `⌀${liczba(q.srednica, 'wymiar')} co ${liczba(q.rozstaw, 'wymiar')}`}><div className={css.tresc}>{przycisk}<Tok kroki={kroki[k]} nauka={nauka} /></div></Zwiniete>; })}
       {potrzebne.length === 0 ? <p>Bez obciążenia płyta nie potrzebuje prętów.</p> : null}
     </>
   );

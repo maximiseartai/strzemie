@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Uklad } from '@strzemie/uklady';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
+import { teksty } from './lista.ts';
 import { expect, odpowiedz, otworzWidok, test, zMenu } from './zaplecze.ts';
 
 const GUBIONE = 'leży poza prętem i nie jest liczona';
@@ -30,7 +31,7 @@ test('każda metoda z listy pokazuje ostrzeżenie rachunku', async ({ page }) =>
   const opcje = page.getByRole('option');
   await lista.click();
   await expect(opcje.last()).toBeVisible();
-  const metody = await opcje.allTextContents();
+  const metody = await teksty(opcje);
   await page.keyboard.press('Escape');
 
   expect(metody.length).toBeGreaterThan(5);

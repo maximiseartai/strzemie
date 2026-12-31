@@ -1,6 +1,7 @@
 /** Podpory i przeguby: każdy rodzaj zmienia wynik tak, jak liczy silnik, a wszystko da się zrobić myszą, palcem i klawiaturą. */
 import type { Locator, Page } from '@playwright/test';
 import { analizuj, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Projekt, type RodzajPodpory } from '@strzemie/silnik';
+import { ile, jestObok, odczytaj } from './lista.ts';
 import { pl, policz, STARTOWA, szczyt } from './silnik.ts';
 import { dane, expect, odpowiedz, otworzGrupe, otworzWidok, przeciagnij, test, wpisz, wykres, zamknijGrupe, zapisana, zMenu } from './zaplecze.ts';
 
@@ -26,7 +27,7 @@ async function wybierzPodpore(page: Page, rodzaj: IdRodzajuPodpory): Promise<voi
 }
 async function wykresyPokazuja(page: Page, p: Projekt): Promise<void> {
   if (telefon(page)) {
-    if ((await page.locator('[aria-keyshortcuts][aria-expanded="true"]').count()) > 0) await zamknijGrupe(page);
+    if (await jestObok(page.getByRole('banner'), page.locator('[aria-keyshortcuts][aria-expanded="true"]'))) await zamknijGrupe(page);
     await otworzWidok(page, 'Wykresy');
   }
   const { analiza } = policz(p);
@@ -176,9 +177,8 @@ test('belka, która nie stoi, rusza się, a każdy przycisk z poprawką ją napr
   await page.getByRole('button', { name: 'Zatrzymaj ruch' }).click();
   await expect.poll(ruchy).toBe(0);
   const poprawki = alarm.getByRole('button').filter({ hasNotText: /ruch|Więcej|Mniej/ });
-  const ile = await poprawki.count();
-  expect(ile).toBeGreaterThan(1);
-  for (let i = 0; i < ile; i++) {
+  const ilePoprawek = await ile(poprawki, 2);
+  for (let i = 0; i < ilePoprawek; i++) {
     await poprawki.nth(i).click();
     await expect(alarm).toHaveCount(0);
     expect(analizuj(await zapisana(page, serwer)).ok).toBe(true);
@@ -233,7 +233,7 @@ test('w najwęższym pasku żadna nazwa podpory ani przegubu nie jest ucięta', 
   await page.getByRole('separator', { name: 'Szerokość danych' }).press('Home');
   await dane(page).getByRole('button', { name: 'Dodaj: Przegub' }).click();
   await expect(rodzajPrzegubu(page).getByRole('button')).toHaveCount(4);
-  const uciete = (grupa: Locator) => grupa.getByRole('button').evaluateAll((e) => e.filter((b) => b.scrollWidth > b.clientWidth + 1 || [...b.querySelectorAll('span')].some((s) => getComputedStyle(s).textOverflow === 'ellipsis')).map((b) => b.textContent));
+  const uciete = (grupa: Locator) => odczytaj(grupa.getByRole('button'), (e) => e.filter((b) => b.scrollWidth > b.clientWidth + 1 || [...b.querySelectorAll('span')].some((s) => getComputedStyle(s).textOverflow === 'ellipsis')).map((b) => b.textContent));
   expect(await uciete(rodzajPrzegubu(page))).toEqual([]);
   await rozwin(page, /^Podpora B,/);
   await page.getByRole('button', { name: 'Rzadsze podpory' }).click();

@@ -6,13 +6,12 @@ import { liczba, zapis, zJednostka } from '../format.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
 import { PISMO, PISMO_TRESCI, rozstawPodpisy, szerokoscTekstu, type PodpisWMiejscu } from '../ui/etykiety.ts';
-import { krokSiatki } from '../uklad/przyciaganie.ts';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { najwiekszeUgiecie } from './obraz.ts';
 import { jestPozioma, wPodporze, type Policzone, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { naroza } from './otwory.ts';
 import { doCm, obszar, obszarOtworu, rogi, wSrodku } from '@strzemie/edycja/powierzchnia';
-import { zEkranu, type NaEkran } from './przestrzen.ts';
+import { type NaEkran } from './przestrzen.ts';
 import type { Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useEkran, type Zaznaczenie } from './stan.ts';
 import css from './powierzchnia.module.css';
@@ -57,7 +56,6 @@ export function Nakladka(wszystko: Props) {
   return (
     <svg className={css.nakladka} width={szer} height={wys} aria-hidden>
       <clipPath id={przyciecie}><path d={obrys} clipRule="evenodd" /></clipPath>
-      <Siatka p={p} k={k} telefon={telefon} szer={szer} wys={wys} />
       {/* Bez podparcia nie ma dokąd płynąć, więc wynik poprzedniego kształtu znika. */}
       <g clipPath={`url(#${przyciecie})`} visibility={stoi ? undefined : 'hidden'}>
         {w?.praca === 'tarcza' && plynie ? <Nitki w={w} E={E} wybrana={[zaznaczone, wskazane].find((z) => z?.co === 'podpora' || z?.co === 'obciazenie')?.id ?? null} /> : null}
@@ -385,25 +383,7 @@ function Naroza({ p, E, wysokosc, zaznaczone, wskazane }: { p: Powierzchnia; E: 
  return <circle key={v.id} data-naroze={v.id} className={cssRysunku.wezel} cx={x} cy={y} r={jestZaznaczone(zaznaczone, 'naroze', v.id) || jestZaznaczone(wskazane, 'naroze', v.id) ? 6 : 3.5} />; });
 }
 
-// ---------------------------------------------------------------- pióro i siatka
-
-/** Widać ją tylko wtedy, gdy ktoś rysuje kształt. Leży tam, gdzie trafi następny róg. */
-function Siatka({ p, k, telefon, szer, wys }: { p: Powierzchnia; k: Kamera; telefon: boolean; szer: number; wys: number }) {
-  const rysuje = useEkran((s) => s.narzedzie === 'obrys');
-
-  if (!rysuje || zUkosa(k)) return null;
-  const [a, b] = [zEkranu(p, k, [0, wys]), zEkranu(p, k, [szer, 0])];
-
-  if (!a || !b) return null;
-  const krok = krokSiatki(k.s, telefon);
-  let d = '';
-
-  for (let x = Math.ceil(a.x / krok) * krok; x <= b.x; x += krok) { const X = f(((x - a.x) / (b.x - a.x)) * szer); d += `M${X} 0V${f(wys)}`; }
-
-  for (let y = Math.ceil(a.y / krok) * krok; y <= b.y; y += krok) { const Y = f(wys - ((y - a.y) / (b.y - a.y)) * wys); d += `M0 ${Y}H${f(szer)}`; }
-
-  return <path className={cssRysunku.siatka} d={d} />;
-}
+// ---------------------------------------------------------------- pióro
 
 function Pioro({ p, E, telefon, kratownica }: { p: Powierzchnia; E: NaEkran; telefon: boolean; kratownica: Kratownica | null }) {
   const { pioro, cel, kursor, odWezla, prostokat, wpis, narzedzie } = useEkran();

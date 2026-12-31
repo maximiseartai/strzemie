@@ -3,14 +3,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { polozKlimat } from '@strzemie/klimat';
 import type { Uklad } from '@strzemie/uklady';
-import { PISMO, szerokoscTekstu } from '../src/ui/etykiety.ts';
+import { PISMO, poleTekstu, szerokoscTekstu } from '../src/ui/etykiety.ts';
 import { Liczby } from '../src/uklad/Nakladka.tsx';
+import { nazwyWezlow } from '../src/uklad/nazwy.ts';
 import { najwieksze, policzObwiednie, wMiejscu } from '../src/uklad/obwiednia.ts';
 import { kadruj, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
 import { zObwiednia } from '@strzemie/edycja/schematy';
 import { obwiedniaPretow, wykresPretow, type WykresNaPrecie } from '../src/uklad/wykres.ts';
 import { widziany, wynikRamy, type Obliczona } from '../src/uklad/wynik.ts';
-import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
+import { ZACZATKI, zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const Z_PRZODU = { az: 0, el: 0 } as const;
 
@@ -47,6 +48,45 @@ describe('podpisy na wykresach ramy', () => {
         expect(wykresy.flatMap((w) => w.podpisy.map((q) => q.tekst.replace(/^[-−]/, ''))), `${szer}, ${co}`).toContain(najwieksza);
         expect(nachodzace(wykresPretow(u, widziany(u, calosc, { schemat: 'wiatr1' }, null) as Obliczona, k, co, 40, 'wszystkie'))).toEqual([]);
       }
+    }
+  });
+
+  it.each(okna)('kratownica w oknie %i × %i: siły w krzyżulcach nie wchodzą na siebie, a największa zostaje', (szer, wys) => {
+    for (const rodzaj of ZACZATKI.kratownica.parametry.flatMap((p) => ('opcje' in p ? p.opcje.map((o) => o.wartosc) : []))) for (const pola of [4, 6, 8]) {
+      const u = zbudujZaczatek('kratownica', { ...ZACZATKI.kratownica.start, rodzaj, pola });
+      const w = wynikRamy(u) as Obliczona;
+      const k = kadruj({ ...u, obciazenia: [] }, { szer, wys }, Z_PRZODU, { telefon: szer < 600, nalozone: 64, zWymiarami: false });
+      const wykresy = wykresPretow(u, w, k, 'N', 40, 'wszystkie');
+
+      expect(nachodzace(wykresy), `${rodzaj}, ${pola}`).toEqual([]);
+      expect(wykresy.flatMap((q) => q.podpisy.map((p) => p.tekst.replace(/^[-−]/, ''))), `${rodzaj}, ${pola}`).toContain(Math.abs(w.naj.N.wartosc).toFixed(1).replace('.', ',').replace(',0', ''));
+    }
+  });
+
+  it('siła pręta kratownicy stoi przy swoim pręcie, a nie na podporze pod nim', () => {
+    const u = zbudujZaczatek('kratownica');
+    const k = kadruj({ ...u, obciazenia: [] }, { szer: 358, wys: 300 }, Z_PRZODU, { telefon: true, nalozone: 38, zWymiarami: false });
+    const { wezly } = rozmiesc(u, k, true);
+
+    for (const { pret: id, podpisy } of wykresPretow(u, wynikRamy(u) as Obliczona, k, 'N', 14, 'wszystkie')) for (const { x, y } of podpisy) {
+      const p = u.prety.find((q) => q.id === id)!;
+      const [[ax, ay], [bx, by]] = [wezly.get(p.od)!, wezly.get(p.do)!];
+      const L = Math.hypot(bx - ax, by - ay);
+      const odSrodka = Math.abs(((x - (ax + bx) / 2) * (bx - ax) + (y - 4 - (ay + by) / 2) * (by - ay)) / L);
+
+      expect(odSrodka, id).toBeLessThanOrEqual(L / 2 + 4);
+    }
+  });
+
+  it('pręt z największą siłą ma na telefonie litery na obu końcach, bo zdanie nazywa go od nich', () => {
+    for (const id of ['kratownica', 'rama', 'rama3d'] as const) {
+      const u = { ...zbudujZaczatek(id), obciazenia: [] };
+      const w = wynikRamy(zbudujZaczatek(id)) as Obliczona;
+      const k = kadruj(u, { szer: 358, wys: 300 }, Z_PRZODU, { telefon: true, nalozone: 22, zWymiarami: false });
+      const { od, do: dokad } = u.prety.find((p) => p.id === w.naj.N.pret)!;
+      const nazwy = nazwyWezlow(u, k, { ...rozmiesc(u, k, true), podpisy: [] }, new Set([od, dokad]), wykresPretow(u, w, k, 'N', 22, 'wszystkie').flatMap((q) => q.podpisy.map(poleTekstu)));
+
+      expect(nazwy.map((q) => q.wezel), id).toEqual(expect.arrayContaining([od, dokad]));
     }
   });
 

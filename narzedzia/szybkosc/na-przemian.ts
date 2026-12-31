@@ -18,9 +18,9 @@ export interface Wersja {
   readonly sztucznieWolniejszaOCzesc: number;
 }
 
-interface CzasPorcji {
-  readonly ms: number;
-  readonly najkrotszyMs: number;
+export interface Zegar {
+  readonly teraz: () => number;
+  readonly zajmij: (ms: number) => void;
 }
 
 export interface WynikNaPrzemian {
@@ -34,46 +34,38 @@ function procesorMs(): number {
   return (user + system) / 1000;
 }
 
-function zajmijProcesor(ms: number): void {
-  const koniec = procesorMs() + ms;
+const ZEGAR_PROCESORA: Zegar = {
+  teraz: procesorMs,
+  zajmij: (ms) => {
+    const koniec = procesorMs() + ms;
 
-  while (procesorMs() < koniec) {
-    Math.cbrt(koniec);
-  }
-}
-
-function zmierzPorcje({ praca, sztucznieWolniejszaOCzesc }: Wersja, nr: number, ile: number): CzasPorcji {
-  let ms = 0;
-
-  let najkrotszyMs = Number.POSITIVE_INFINITY;
-
-  for (let i = 0; i < ile; i++) {
-    praca.przed?.(nr + i);
-
-    const start = procesorMs();
-
-    praca.praca(nr + i);
-
-    if (sztucznieWolniejszaOCzesc > 0) {
-      zajmijProcesor(sztucznieWolniejszaOCzesc * (procesorMs() - start));
+    while (procesorMs() < koniec) {
+      Math.cbrt(koniec);
     }
+  },
+};
 
-    const czas = procesorMs() - start;
+function zmierz({ praca, sztucznieWolniejszaOCzesc }: Wersja, nr: number, { teraz, zajmij }: Zegar): number {
+  praca.przed?.(nr);
 
-    ms += czas;
-    najkrotszyMs = Math.min(najkrotszyMs, czas);
+  const start = teraz();
+
+  praca.praca(nr);
+
+  if (sztucznieWolniejszaOCzesc > 0) {
+    zajmij(sztucznieWolniejszaOCzesc * (teraz() - start));
   }
 
-  return { ms, najkrotszyMs };
+  return teraz() - start;
 }
 
-function rozgrzej(wersja: Wersja, przypadki: number): number {
+function rozgrzej(wersja: Wersja, przypadki: number, zegar: Zegar): number {
   let zuzyte = 0;
 
   let najkrotszy = Number.POSITIVE_INFINITY;
 
   for (let nr = 0; potrzebaWiecej(nr, zuzyte, Math.max(NAJMNIEJ_POWTORZEN, 2 * przypadki), ROZGRZEWKA); nr++) {
-    const { ms } = zmierzPorcje(wersja, nr, 1);
+    const ms = zmierz(wersja, nr, zegar);
 
     zuzyte += ms;
     najkrotszy = Math.min(najkrotszy, ms);
@@ -82,10 +74,10 @@ function rozgrzej(wersja: Wersja, przypadki: number): number {
   return najkrotszy;
 }
 
-export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: number, kandydatPierwszy: boolean): WynikNaPrzemian {
+export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: number, kandydatPierwszy: boolean, zegar = ZEGAR_PROCESORA): WynikNaPrzemian {
   const [pierwsza, druga] = kandydatPierwszy ? [kandydat, dawna] : [dawna, kandydat];
 
-  const ile = Math.max(1, Math.round(PORCJA_MS / Math.min(rozgrzej(pierwsza, przypadki), rozgrzej(druga, przypadki))));
+  const ile = Math.max(1, Math.round(PORCJA_MS / Math.min(rozgrzej(pierwsza, przypadki, zegar), rozgrzej(druga, przypadki, zegar))));
 
   const najmniejCzworek = Math.max(NAJMNIEJ_POWTORZEN, przypadki);
 
@@ -106,15 +98,15 @@ export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: num
       [druga, nr + ile],
       [pierwsza, nr + ile],
     ] as const) {
-      const { ms, najkrotszyMs } = zmierzPorcje(wersja, numer, ile);
+      for (let i = numer; i < numer + ile; i++) {
+        const ms = zmierz(wersja, i, zegar);
 
-      if (wersja === kandydat) {
-        const przypadek = numer % przypadki;
-
-        kandydatMs += ms;
-        najkrotsze.set(przypadek, Math.min(najkrotsze.get(przypadek) ?? Number.POSITIVE_INFINITY, najkrotszyMs));
-      } else {
-        dawnaMs += ms;
+        if (wersja === kandydat) {
+          kandydatMs += ms;
+          najkrotsze.set(i % przypadki, Math.min(najkrotsze.get(i % przypadki) ?? Number.POSITIVE_INFINITY, ms));
+        } else {
+          dawnaMs += ms;
+        }
       }
     }
 

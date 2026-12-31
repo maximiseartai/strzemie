@@ -59,7 +59,7 @@ export function RysunekBlokad({ podstawa, metoda: m, z, najwyzej }: { podstawa: 
   const czesci = R.map((v, i) => v / skale[m.niewiadome[i]!.co === 'obrot' ? 0 : 1]!);
   const najwieksza = czesci.reduce((n, c, i) => (Math.abs(c) > Math.abs(czesci[n]!) + 1e-6 ? i : n), 0);
   return (
-    <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Układ podstawowy z blokadami" poczatkowa={900} nad={(rzut) => <Powiekszenie razy={powiekszenie(rzut)} />} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Układ podstawowy z blokadami" poczatkowa={900} nad={(rzut) => <Powiekszenie razy={powiekszenie(rzut)} />}>
       {(rzut, { szer }) => {
         const razy = powiekszenie(rzut);
         return (

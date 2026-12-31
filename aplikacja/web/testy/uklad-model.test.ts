@@ -118,6 +118,16 @@ it('rama powielona w głąb ma drugą taką samą ramę, łączące rygle, podpo
   expect(powielWGlab(dwie, 5).prety).toHaveLength(13);
 });
 
+const narysowana = (prety: readonly (readonly [Punkt, Punkt])[]) => poprawny(prety.reduce((u, [a, b]) => dodajPret(u, a, b, true).u, pustyUklad()));
+
+it('krzyżulec dorysowany do pasa nie robi z kratownicy ramy, niezależnie od tego, co było pierwsze', () => {
+  const [pas, krzyzulce] = [[[p(0, 0), p(8, 0)]], [[p(0, 0), p(2, 2)], [p(2, 2), p(4, 0)], [p(4, 0), p(6, 2)], [p(6, 2), p(8, 0)]]] as const;
+  const [najpierwPas, naKoncuPas] = [narysowana([...pas, ...krzyzulce]), narysowana([...krzyzulce, ...pas])];
+
+  expect(najpierwPas.prety.map((q) => [q.praca, q.koniecOd, q.koniecDo])).toEqual(najpierwPas.prety.map(() => ['osiowa', undefined, undefined]));
+  expect(najpierwPas.prety).toHaveLength(naKoncuPas.prety.length);
+});
+
 it('kratownica to przeguby w każdym węźle, a powrót oddaje sztywne', () => {
   const k = poprawny(ustawKratownice(PORTAL, true));
   expect(k.prety.every((q) => q.praca === 'osiowa')).toBe(true);

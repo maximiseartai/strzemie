@@ -14,6 +14,7 @@ import { useWidok, type IdMapy, type Zaznaczenie } from '../stan/widok.ts';
 import { wytrzymalosciStanu, type Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { ZnakWykresow } from '../ui/znaki.tsx';
+import { gest } from '../ui/gest.ts';
 import { katObciazenia, maKierunek, pochylenieObciazenia, ugiecieWypadkowe } from '@strzemie/edycja/kierunki';
 import type { ReakcjaPodpory } from '../wykresy/reakcje.ts';
 import { Etykiety, type Etykieta } from './Etykiety.tsx';
@@ -154,6 +155,7 @@ function Obraz({
   onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onPrzegub, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, mechanizm = null, pasek, patrz = null, onSpojrzenie = nic, onKierunek = nic, onGotowa = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
+  useEffect(() => gest(plotno.current), []);
   const idOpisu = useId();
   const [most] = useState(nowyMost);
   const ustawKamere = useCallback((widok: IdWidoku) => most.sterowanie?.ustawWidok(widok), [most]);

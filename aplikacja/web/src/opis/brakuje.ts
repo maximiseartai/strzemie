@@ -3,9 +3,9 @@ import type { Element, Teczka } from '@strzemie/strop';
 import type { DoDopisania } from './koniec.tsx';
 import { zakresSlowami, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
 
-export const RYSUNEK_BELKI = 'Rysunek zbrojenia i wykaz stali. Są w programie po otwarciu tego elementu: Drukuj, a potem Rozrysowanie prętów.';
+export const RYSUNEK_BELKI = 'Rysunek zbrojenia i wykaz stali. Otwórz ten element i wybierz Drukuj, Rozrysowanie prętów.';
 
-export const RYSUNEK_ELEMENTU = 'Rysunek zbrojenia i wykaz stali. Są w programie po otwarciu tego elementu: Drukuj, a potem Rysunek zbrojenia.';
+export const RYSUNEK_ELEMENTU = 'Rysunek zbrojenia i wykaz stali. Otwórz ten element i wybierz Drukuj, Rysunek zbrojenia.';
 
 const warstwyJednaLiczba = ({ elementy }: Teczka): boolean =>
   elementy.some((e) => e.rodzaj === 'plyta' && e.plyta.obciazenia.some((o) => o.dzialanie === 'G' && !(o.rodzaj === 'liniowe' && o.zeStropu)));

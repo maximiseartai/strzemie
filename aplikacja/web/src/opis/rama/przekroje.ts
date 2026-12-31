@@ -1,6 +1,7 @@
-import type { Material, Pret, PrzekrojUkladu, Uklad } from '@strzemie/uklady';
-import { liczba, zapis, zJednostka } from '../../format.ts';
+import type { Pret, PrzekrojUkladu, Uklad } from '@strzemie/uklady';
+import { liczba, zJednostka } from '../../format.ts';
 import { wymiaryZewnetrzne } from '../../przekroj/nazwa.ts';
+import { nazwaMaterialu } from '@strzemie/edycja/material';
 import type { Obliczona } from '../../uklad/wynik.ts';
 
 export function wymiaryPrzekroju(s: PrzekrojUkladu): string {
@@ -12,8 +13,6 @@ export function wymiaryPrzekroju(s: PrzekrojUkladu): string {
     default: return s satisfies never;
   }
 }
-
-export const nazwaMaterialu = (m: Material | undefined): string => (!m ? '–' : m.rodzaj === 'beton' ? m.beton : m.nazwa || `E = ${zapis(m.E / 1000, 0)}\u202fGPa`);
 
 export interface TypPreta {
   readonly klucz: string;

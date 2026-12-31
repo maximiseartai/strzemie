@@ -22,7 +22,7 @@ import { useKierunek } from './Nosnosc.tsx';
 import { nazwaSlupa } from './Odpowiedz.tsx';
 import { RysunekPrzekroju } from './Przekroj.tsx';
 import { SchematPodparcia } from './Schemat.tsx';
-import { useRozmiar } from './rozmiar.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
 import { skrotZestawu } from './slowa.ts';
 import type { PoliczonySlup, WynikEkranu } from './wynik.ts';
@@ -48,7 +48,7 @@ export function Dane({ w, ...reszta }: Omit<Props, 'w'> & { w: WynikEkranu }) {
   if (p.telefon && otwarte === 'warunki') return null;
   return (
     <section className={css.pasek} aria-label="Dane słupa">
-      <div className={css.dane}>
+      <div>
         {wiersz('wysokosc', ZNAK_GRUPY.belka, 'Wysokość i podpory', 'D', zJednostka(wysokoscSlupa(u, e), 'polozenie'), () => <Wysokosc {...p} />)}
         {wiersz('ksztalt', ZNAK_GRUPY.przekroj, 'Kształt', 'K', s.ksztalt === 'kolo' ? `średnica ${zJednostka(s.srednica, 'wymiar')}` : `${liczba(s.b, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}`, () => <Ksztalt {...p} />)}
         {wiersz('materialy', ZNAK_GRUPY.materialy, 'Materiały', 'M', `${betonSlupa(u, p.idPreta).beton}, ${e.stalPodluzna}`, () => <Materialy {...p} />)}
@@ -156,7 +156,7 @@ const fi = (lista: readonly number[], teraz: number) => [...new Set([...lista, t
 function Zbrojenie({ w, idPreta, nr, telefon }: Props) {
   const { prety, strzemiona: s, otulina } = w.e.zbrojenie;
   const { przekroj } = w.s.dane;
-  const [ref, { szer }] = useRozmiar<HTMLDivElement>();
+  const [ref, { szer }] = useRozmiar();
   const kierunek = useKierunek(w, nr);
   const zPret = (u: Parameters<typeof zmienZbrojenie>[0], nowe: PretySlupa) => zmienZbrojenie(u, idPreta, (z) => zPretami(przekroj, z, nowe));
   const strzemiona = (z: Partial<typeof s>) => (u: Parameters<typeof zmienZbrojenie>[0]) => zmienZbrojenie(u, idPreta, (q) => ({ ...q, strzemiona: { ...q.strzemiona, ...z } }));

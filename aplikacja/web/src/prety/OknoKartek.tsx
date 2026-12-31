@@ -1,34 +1,17 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { Maximize2, Minimize2, Printer, X } from 'lucide-react';
+import { Maximize2, Minimize2, X } from 'lucide-react';
+import { useKrojeWczytane } from '../druk/gotowosc.ts';
+import { PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import { formatDaty } from '../notka/skala.ts';
 import { Przycisk } from '../ui/index.tsx';
+import { useRozmiarTresci } from '../ui/rozmiar.ts';
 import { KARTKA, MM, stopka, type Format } from './arkusz.ts';
 import css from './wydruk.module.css';
 
 export const FORMATY = (['A4', 'A3', 'A2', 'A1'] as const).map((f) => ({ wartosc: f, etykieta: f }));
 
-function useMiejsce() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [miejsce, ustaw] = useState(1000);
-
-  useLayoutEffect(() => {
-    const el = ref.current!;
-
-    const zmierz = () => {
-      const styl = getComputedStyle(el);
-      ustaw(el.clientWidth - parseFloat(styl.paddingLeft) - parseFloat(styl.paddingRight));
-    };
-
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
-
-    return () => obserwator.disconnect();
-  }, []);
-
-  return [ref, miejsce] as const;
-}
+const PRZED_POMIAREM = { szer: 1000, wys: 0 };
 
 export function OknoKartek({ onZamknij, children }: { onZamknij: () => void; children: ReactNode }) {
   const okno = useRef<HTMLDivElement>(null);
@@ -44,7 +27,7 @@ export function OknoKartek({ onZamknij, children }: { onZamknij: () => void; chi
 
 export function PodgladKartek({ tytul, format, narzedzia, children }: { tytul: string; format: Format; narzedzia: ReactNode; children: ReactNode }) {
   const [naturalna, ustawNaturalna] = useState(false);
-  const [stol, miejsce] = useMiejsce();
+  const [stol, { szer: miejsce }] = useRozmiarTresci(PRZED_POMIAREM);
   const dopasowana = Math.min(miejsce / (KARTKA[format].szerokosc * MM), 1);
 
   return (
@@ -53,12 +36,10 @@ export function PodgladKartek({ tytul, format, narzedzia, children }: { tytul: s
         <Dialog.Title className={css.tytul}>{tytul}</Dialog.Title>
         {dopasowana < 1 ? <Przycisk znak={naturalna ? Minimize2 : Maximize2} onClick={() => ustawNaturalna(!naturalna)}>{naturalna ? 'Cała kartka' : 'Prawdziwy rozmiar'}</Przycisk> : null}
         {narzedzia}
-        <Przycisk znak={Printer} wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
+        <PrzyciskDruku />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij podgląd" />} />
       </header>
-      <div ref={stol} className={css.stol} tabIndex={0} role="region" aria-label="Podgląd kartek">
-        <div className={css.kartki} data-rysunek="" style={{ zoom: naturalna ? 1 : dopasowana }}>{children}</div>
-      </div>
+      <PodgladDruku ref={stol} nazwa="Podgląd kartek" kartka={KARTKA[format]} skala={naturalna ? 1 : dopasowana} gotowy={useKrojeWczytane()} klasaStolu={css.stol} klasaKartek={css.kartki}>{children}</PodgladDruku>
     </>
   );
 }
@@ -74,7 +55,7 @@ interface PropsKartki {
 }
 
 export function Kartka({ nazwa, opis, skale, format, nr, ile, children }: PropsKartki) {
-  const wymiary = { '--szer': `${KARTKA[format].szerokosc}mm`, '--wys': `${KARTKA[format].wysokosc}mm`, '--stopka': `${stopka(format)}mm` } as CSSProperties;
+  const wymiary = { '--stopka': `${stopka(format)}mm` } as CSSProperties;
   const data = formatDaty.format(new Date());
 
   return (

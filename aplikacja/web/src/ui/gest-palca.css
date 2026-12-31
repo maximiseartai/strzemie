@@ -1,0 +1,7 @@
+input[type='range'],
+[data-gest='zadne'] {
+  touch-action: none;
+}
+[data-gest='w-pionie'] {
+  touch-action: pan-y pinch-zoom;
+}

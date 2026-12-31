@@ -52,7 +52,7 @@ export function RysunekNosnosci({ zadanie: z, m, rozklad, przeguby, najwyzej, ob
   const margines = { gora: 78 + wysokoscPieter(uklad), prawo: belka ? 60 : 90, dol: belka ? 74 : 60, lewo: belka ? 60 : 90 };
   return (
     <div className={css.dwaRysunki} data-belka={belka || undefined} data-jeden={rozklad ? undefined : ''}>
-      <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Konstrukcja z przegubami plastycznymi" poczatkowa={900} svg={{ className: css.glowny }}>
+      <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Konstrukcja z przegubami plastycznymi" poczatkowa={900}>
         {(rzut) => (
           <>
             <Schemat uklad={uklad} rzut={rzut} cien={m.ruchy === 1} /><Podpory uklad={uklad} rzut={rzut} />

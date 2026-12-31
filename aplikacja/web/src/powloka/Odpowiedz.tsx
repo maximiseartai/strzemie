@@ -1,6 +1,5 @@
 /** Jedno zdanie: czy belka wytrzyma, a pod nim jeden następny krok. Po kliknięciu w zdanie lista warunków. */
 import { useRef, useState, type ReactNode } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { ArrowLeft, BookOpen, ChevronDown, Pencil, Play, SkipForward, Weight } from 'lucide-react';
 import type { Analiza, Projekt, Sprawdzenie, UkladZmienny, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
 import { pokazPole, poprawBlad } from '../dane/cel.ts';
@@ -26,6 +25,7 @@ import { coZmienic, przyczyna } from './dzialania.ts';
 import { przyjeteZdecydowalo } from './przyjete.ts';
 import { jestPytaniem, krotko, odpowiedz, opisZapasu, warunkiBelki, wymagaZdania, oPrecie } from './werdykt.ts';
 import { WierszWarunku } from './WierszWarunku.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import css from './odpowiedz.module.css';
 
 export default function Odpowiedz() {
@@ -89,17 +89,17 @@ function Wynik({ wynik }: { wynik: Policzone }) {
       <>
         <h1 className={css.zdanie} data-zle>{nazwany('Belka pęknie. Gdzie?')}</h1>
         <Ogloszenie tekst={nazwany('Belka pęknie. Wskaż miejsce na belce.')} />
-        <div className={css.krok} data-pytanie=""><Przycisk znak={SkipForward} onClick={() => odpowiedzNaPytanie(null)}>Pokaż od razu</Przycisk></div>
+        <div className={css.krok} data-pytanie="" data-miejsce="belka"><Przycisk znak={SkipForward} onClick={() => odpowiedzNaPytanie(null)}>Pokaż od razu</Przycisk></div>
       </>
     );
   }
   return (
-    <Collapsible.Root open={otwarte} onOpenChange={(o) => otworz(o ? 'warunki' : null)}>
+    <Zwijane.Calosc open={otwarte} onOpenChange={(o) => otworz(o ? 'warunki' : null)}>
       <h1 className={css.zdanie} data-zle={zle || undefined}>
-        <Collapsible.Trigger>{tresc}<ChevronDown size={20} aria-label="Pokaż warunki" /></Collapsible.Trigger>
+        <Zwijane.Naglowek>{tresc}<ChevronDown size={20} aria-label="Pokaż warunki" /></Zwijane.Naglowek>
       </h1>
       <Ogloszenie tekst={przekroczony ? `${tresc}. ${przyczyna(przekroczony, projekt)}.` : `${tresc}.`} />
-      <div className={css.krok} data-krok="">
+      <div className={css.krok} data-krok="" data-miejsce="belka">
         {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
         <Przyciski>
           {przekroczony ? <><Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" />{pret?.analizuj ? null : <PrzyciskPropozycji />}</>
@@ -111,10 +111,10 @@ function Wynik({ wynik }: { wynik: Policzone }) {
       </div>
       <UwagaZRamy />
       <Zastrzezenie uwagi={analiza.uwagi} />
-      <Collapsible.Panel className={css.warunki}>
+      <Zwijane.Tresc>
         <Warunki analiza={analiza} projekt={projekt} zapas={zapas} />
-      </Collapsible.Panel>
-    </Collapsible.Root>
+      </Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 

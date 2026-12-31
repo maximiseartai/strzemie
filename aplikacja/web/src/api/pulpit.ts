@@ -1,6 +1,7 @@
 /** Jedyne miejsce, w którym strona wie, że działa w aplikacji na komputer: menu, pliki i linki z systemu. W przeglądarce nic się tu nie dzieje. */
 import { nowaBelka, otworzOkno, otworzPlik, otworzPrzyklady, skopiujLinkDoBelki, zapisz, zapiszDoPliku } from './zapis.ts';
 import { nazwaPliku } from './klient.ts';
+import { drukuj, gdyKartkiGotowe } from '../druk/gotowosc.ts';
 import { powiadom } from './powiadomienia.tsx';
 import type { Polecenie, Pulpit } from './pulpit-umowa.ts';
 import { historia } from '../powloka/historia.ts';
@@ -37,8 +38,8 @@ export function sluchajPulpitu(otworzNotke: () => void): void {
     zapiszDoPliku,
     skopiujLink: () => void skopiujLinkDoBelki(),
     notka: () => zKartkami(() => {}),
-    drukuj: () => zKartkami(() => window.print()),
-    zapiszPdf: () => zKartkami(() => pulpit!.zapiszPdf(nazwaPliku(dokument().tresc.nazwa, 'pdf'))),
+    drukuj: () => zKartkami(drukuj),
+    zapiszPdf: () => zKartkami(() => gdyKartkiGotowe(() => pulpit!.zapiszPdf(nazwaPliku(dokument().tresc.nazwa, 'pdf')))),
     cofnij: () => wHistorii('cofnij'),
     ponow: () => wHistorii('ponow'),
     dokladnosc: () => useWidok.setState({ strona: 'sprawdzenie' }),

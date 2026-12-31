@@ -26,18 +26,6 @@
 .pola > button {
   justify-self: start;
 }
-.panel {
-  height: var(--collapsible-panel-height);
-  overflow: clip;
-  transition:
-    height 220ms var(--ease-out),
-    opacity 220ms var(--ease-out);
-}
-.panel[data-starting-style],
-.panel[data-ending-style] {
-  height: 0;
-  opacity: 0;
-}
 
 .suwak {
   height: var(--cel);
@@ -50,7 +38,6 @@
   background: transparent;
   cursor: grab;
   appearance: none;
-  touch-action: none;
 }
 .suwak input:active {
   cursor: grabbing;
@@ -178,10 +165,5 @@
   }
   .narzucone {
     padding-block: 0 var(--odstep-czesci);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .panel {
-    transition: opacity 200ms ease;
   }
 }

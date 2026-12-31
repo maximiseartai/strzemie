@@ -2,11 +2,12 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
-import { Files, Printer, X } from 'lucide-react';
+import { Files, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
 import { sekcjaAgenta } from './agent.tsx';
 import { dokument } from '../stan/dokument.ts';
 import { widoczny } from '../powloka/werdykt.ts';
+import { A4_PION, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
 import { maBok, maSilePodluzna } from '@strzemie/edycja/kierunki';
 import { useProjekt } from '../stan/projekt.ts';
@@ -15,7 +16,7 @@ import { Podsumowanie, ZWIEZLOSC } from './Podsumowanie.tsx';
 import { Pozar } from './Pozar.tsx';
 import { Rdzen } from './Rdzen.tsx';
 import { Sily } from './Sily.tsx';
-import { formatDaty, pomniejszenie, SZER_TRESCI, useSkala } from './skala.ts';
+import { formatDaty, SZER_TRESCI, useSkala } from './skala.ts';
 import { Miara, MiaraWariantow, Strony, usePierwszyPasujacy, usePodzial, type Sekcja } from './Strony.tsx';
 import { miarodajne, skrotWarunkow } from './tresc.ts';
 import { WszystkieWarunki } from './Warunki.tsx';
@@ -46,9 +47,9 @@ function Zawartosc() {
   const [zakres, ustawZakres] = useState<Zakres>('podsumowanie');
   const [wybrane, ustawWybrane] = useState<readonly string[]>(() => (wynik.ok ? miarodajne(wynik.analiza.sprawdzenia) : []));
   const warianty = useMemo(() => ZWIEZLOSC.map((z, i) => <Podsumowanie key={i} projekt={projekt} wynik={wynik} szerokosc={SZER_TRESCI} zwiezlosc={z} />), [projekt, wynik]);
-  const { miara: miaraWariantow, wybrany } = usePierwszyPasujacy(warianty);
+  const { miara: miaraWariantow, wybrany, gotowy: jestWariant } = usePierwszyPasujacy(warianty);
   const sekcje = useMemo(() => zlozSekcje(projekt, wynik, zakres, wybrane, warianty[wybrany]), [projekt, wynik, zakres, wybrane, warianty, wybrany]);
-  const { miara, strony } = usePodzial(sekcje);
+  const { miara, strony, gotowy } = usePodzial(sekcje);
   const [stol, skala] = useSkala();
   return (
     <>
@@ -65,14 +66,12 @@ function Zawartosc() {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
-        <Przycisk znak={Printer} wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
+        <PrzyciskDruku />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij notkę" />} />
       </header>
-      <div ref={stol} className={css.stol} tabIndex={0} role="region" aria-label="Podgląd notki">
-        <div className={css.kartki} data-rysunek="" {...pomniejszenie(skala)}>
-          <Strony sekcje={sekcje} strony={strony} projekt={projekt.nazwa} data={data} />
-        </div>
-      </div>
+      <PodgladDruku ref={stol} nazwa="Podgląd notki" kartka={A4_PION} skala={skala} gotowy={gotowy && jestWariant} klasaStolu={css.stol} klasaKartek={css.kartki}>
+        <Strony sekcje={sekcje} strony={strony} projekt={projekt.nazwa} data={data} />
+      </PodgladDruku>
       <Miara ref={miara} sekcje={sekcje} />
       <MiaraWariantow ref={miaraWariantow}>{warianty}</MiaraWariantow>
     </>

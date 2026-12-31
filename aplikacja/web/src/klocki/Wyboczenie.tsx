@@ -6,6 +6,7 @@ import { Tok } from '../obliczenia/Slad.tsx';
 import { PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { ZnakSlupa } from '../ui/znaki.tsx';
 import { cyfry } from './liczby.ts';
+import { PytanieOdwrotne } from './PytanieOdwrotne.tsx';
 import { useKlocki, zakonczGest, zmien } from './stan.ts';
 import css from './klocki.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
@@ -36,8 +37,9 @@ function Karta({ p, s }: { p: PrzekrojKlockow; s: Slup }) {
   const [nauka, uczSie] = useState(false);
   // Granica proporcjonalności powyżej plastyczności nie ma sensu, a przy słabszym materiale tak by wyszło.
   const d = useMemo((): PretSciskany => ({ L: s.L, mi: [s.miY, s.miZ], E, RH: Math.min(s.RH, f), Re: f }), [s, E, f]);
-  const w = useMemo(() => wyboczenieKlockow(p, d), [p, d]);
-  const kroki = useMemo(() => krokiWyboczenia(p, d, w), [p, d, w]);
+  const cechy = useMemo(() => (s.podane ? { A: 100 * s.podane.poleCm2, Ix: 1e4 * s.podane.IyCm4, Iy: 1e4 * s.podane.IzCm4, Ixy: 0 } : p), [p, s.podane]);
+  const w = useMemo(() => wyboczenieKlockow(cechy, d), [cechy, d]);
+  const kroki = useMemo(() => krokiWyboczenia(cechy, d, w), [cechy, d, w]);
   const ustaw = (zmiana: Partial<Slup>, gest: string | null) => zmien((q) => ({ ...q, slup: { ...NA_POCZATEK, ...q.slup, ...zmiana } }), gest);
   const material = (klucz: 'E' | 'f', v: number) => zmien((q) => ({ ...q, material: { ...q.material, rodzaj: 'wlasny', [klucz]: v } }), `material:${klucz}`);
   const [a, b] = w.plaszczyzny;
@@ -52,11 +54,27 @@ function Karta({ p, s }: { p: PrzekrojKlockow; s: Slup }) {
           <PoleLiczbowe etykieta="Sprężystość E" jednostka="GPa" wartosc={E} krok={5} min={0.1} max={10_000} miejsca={2} onKoniec={zakonczGest} onZmiana={(v) => material('E', v)} />
           <PoleLiczbowe etykieta={<>Proporcjonalność R<sub>H</sub></>} nazwa="Granica proporcjonalności" jednostka="MPa" wartosc={d.RH} krok={5} min={0.1} max={f} miejsca={1} onKoniec={zakonczGest} onZmiana={(RH) => ustaw({ RH }, 'slup:RH')} />
           <PoleLiczbowe etykieta={<>Plastyczność R<sub>e</sub></>} nazwa="Granica plastyczności" jednostka="MPa" wartosc={f} krok={5} min={0.1} max={100_000} miejsca={1} onKoniec={zakonczGest} onZmiana={(v) => material('f', v)} />
+          <Podane p={p} podane={s.podane} onZmiana={(podane, gest) => ustaw({ podane }, gest)} />
         </div>
         <Wykres d={d} w={w} />
       </div>
       <Przyciski><Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => uczSie(!nauka)}>Krok po kroku</Przycisk></Przyciski>
       <Tok kroki={kroki} nauka={nauka} />
+      <PytanieOdwrotne A={cechy.A} zLiczb={s.podane !== undefined} dane={d} wyboczenie={w} onDlugosc={(L) => ustaw({ L }, null)} />
+    </>
+  );
+}
+
+function Podane({ p, podane, onZmiana }: { p: PrzekrojKlockow; podane: Slup['podane']; onZmiana: (podane: Slup['podane'], gest: string | null) => void }) {
+  const zPrzekroju = { poleCm2: p.A / 100, IyCm4: p.Ix / 1e4, IzCm4: p.Iy / 1e4 };
+  const pole = (etykieta: string, jednostka: string, klucz: keyof typeof zPrzekroju) => (podane ? <PoleLiczbowe etykieta={etykieta} jednostka={jednostka} wartosc={podane[klucz]} krok={1} min={0.001} miejsca={3} onKoniec={zakonczGest} onZmiana={(v) => onZmiana({ ...podane, [klucz]: v }, 'slup:podane')} /> : null);
+
+  return (
+    <>
+      <Przyciski><Przycisk wariant="cichy" znak={null} aria-pressed={podane !== undefined} onClick={() => onZmiana(podane ? undefined : zPrzekroju, null)}>Pole i momenty z treści zadania</Przycisk></Przyciski>
+      {pole('Pole A', 'cm²', 'poleCm2')}
+      {pole('Moment I wokół osi y', 'cm⁴', 'IyCm4')}
+      {pole('Moment I wokół osi z', 'cm⁴', 'IzCm4')}
     </>
   );
 }

@@ -1,7 +1,8 @@
 /** Jedno zdanie: co dalej, a gdy konstrukcja jest gotowa, jak pracuje. Pod nim stopień niewyznaczalności i jeden następny krok. */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CloudSnow, Lock, Pause, Play, Plus } from 'lucide-react';
 import { halaZRamy } from '@strzemie/klimat';
+import { liczonaSprezyscie } from '@strzemie/edycja/zastrzezenia';
 import { analizuj, zapasBelki, type StanKombinacji } from '@strzemie/silnik';
 import { ciagPreta, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
@@ -9,20 +10,23 @@ import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { zJednostka } from '../format.ts';
 import { NazwaUkladu } from '../klimat/NazwaUkladu.tsx';
 import { otworzKlimat } from '../klimat/stan.ts';
+import { useKamera } from '../kamera/ekran.ts';
+import { zUkosa } from '../kamera/rzut.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
-import { ZnakPrzekroju, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
+import { ZnakPodpory, ZnakPrzekroju, ZnakSlupa, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
 import { wynikSlupa } from '../slup/wynik.ts';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { otwartyPret } from './otwarty-pret.ts';
 import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaPreta, nazwaRygla, pret, rola, uporzadkuj, wPrecie } from '@strzemie/edycja/uklad';
 import { otworzPretRamy } from './otworz.ts';
+import { naSlupach, podeprzyjNaDole } from './podparcie.ts';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
-import { LICZONA_SPREZYSCIE } from '@strzemie/edycja/zastrzezenia';
+import { bezZer } from './rozmieszczenie.ts';
 import { schematy } from '@strzemie/edycja/schematy';
 import { policzObwiednie } from './Schematy.tsx';
-import { useRysowanie, type Pokaz } from './stan.ts';
+import { odlozPioro, ustaw as ustawRysowanie, useRysowanie, type Pokaz } from './stan.ts';
 import { useWidziany } from './useWidziany.ts';
 import { silyPreta } from './wykres.ts';
 import { jestObliczona, type Obliczona, type WynikRamy } from './wynik.ts';
@@ -116,11 +120,11 @@ function zdanie(u: Uklad, w: WynikRamy, zla: OcenaRygla | undefined): string {
 /** Skąd jest liczba w zdaniu nad spodem. */
 const Z_KOMBINACJI: Record<StanKombinacji, string> = { sgn: 'Największy ze wszystkich kombinacji.', charakterystyczna: 'Największy w kombinacji charakterystycznej.', quasiStala: 'Największy w kombinacji prawie stałej.' };
 
-function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, telefon: boolean): string {
+function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, telefon: boolean, wPrzestrzeni: boolean): string {
   // Kto rysuje pierwszy raz, nie wie, że po kliknięciu pręt idzie dalej.
   if (ciag) return u.prety.length === 0 ? 'Wskaż jego koniec.' : telefon ? 'Wskaż następny koniec. Drugie dotknięcie kończy.' : 'Wskaż koniec następnego pręta. Esc albo dwuklik kończy.';
 
-  if (w.stan === 'pusto') return 'Zacznij w dowolnym miejscu.';
+  if (w.stan === 'pusto') return wPrzestrzeni ? 'Zacznij od rzutu na podłodze albo od słupa w górę.' : telefon ? 'Dotknij początku, a potem końca.' : 'Kliknij początek, a potem koniec.';
 
   if (w.stan === 'nieStoi') return w.mechanizm.chwiejny ? 'Więzi jest dość, ale źle ustawione.' : `Brakuje więzi: ${w.mechanizm.brakuje}.`;
 
@@ -135,8 +139,8 @@ function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, telefon: b
     return `${s.symbol}, ${zMalej(s.nazwa).replace(/\.$/, '')}. Bez współczynników.`;
   }
 
-  if (w.obwiednia) return `${Z_KOMBINACJI[w.obwiednia.stan]} ${LICZONA_SPREZYSCIE}`;
-  const sprezyscie = w.stan === 'gotowe' && u.prety.some((p) => jestZelbetowy(u, p)) ? ` ${LICZONA_SPREZYSCIE}` : '';
+  if (w.obwiednia) return `${Z_KOMBINACJI[w.obwiednia.stan]} ${liczonaSprezyscie(u)}`;
+  const sprezyscie = w.stan === 'gotowe' && u.prety.some((p) => jestZelbetowy(u, p)) ? ` ${liczonaSprezyscie(u)}` : '';
 
   return `${stopien === 0 ? 'Statycznie wyznaczalna.' : `Statycznie niewyznaczalna, stopień ${stopien}.`}${sprezyscie}`;
 }
@@ -147,7 +151,7 @@ export function Odpowiedz({ telefon }: { telefon: boolean }) {
   const oceny_ = useOceny(u);
   const zla = pierwszaZla(oceny_);
   const tekst = zdanie(u, w, zla);
-  const pod = podZdaniem(u, w, co, useRysowanie((s) => s.od !== null && s.ciagnie === null), telefon);
+  const pod = podZdaniem(u, w, co, useRysowanie((s) => s.od !== null && s.ciagnie === null), telefon, useKamera((k) => zUkosa(k)));
   const czerwone = w.stan === 'nieStoi' || w.stan === 'blad' || (w.stan === 'gotowe' && zla !== undefined);
   const wReku = useUklad((s) => s.gest !== null);
   const [ogloszone, oglos] = useState(tekst);
@@ -174,6 +178,8 @@ export function NastepnyKrok() {
   const wolne = useRysowanie((s) => s.zaznaczone?.co !== 'prety' && s.od === null);
 
   if (w.stan === 'nieStoi') return <div className={cssPaska.krok} data-krok=""><Poprawki u={u} mechanizm={w.mechanizm} /></div>;
+
+  if (w.stan === 'bezPodpor') return <Podparcie u={u} />;
   const rygiel = w.stan === 'gotowe' && wolne && typeof co === 'string' ? (zla?.pret ?? najbardziejZginany(u, w)) : null;
   // Rama z obciążeniem zmiennym ma kombinacje, a z nich obwiednię. Samo obciążenie stałe nie ma z czego wybierać.
   const doKlimatu = !u.obwiednia && halaZRamy(u).ok;
@@ -188,6 +194,40 @@ export function NastepnyKrok() {
         <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(rygiel)}>Otwórz {zMalej(nazwaRygla(u, pret(u, rygiel)))}{rola(u, pret(u, rygiel)) === 'slup' ? '' : ' jak belkę'}</Przycisk>
         {doObwiedni ? <Przycisk znak={ZnakWykresow} onClick={policzObwiednie}>Obwiednia kombinacji</Przycisk> : null}
         {klimat}
+      </Przyciski>
+    </div>
+  );
+}
+
+function postaw(po: Uklad | null): void {
+  if (!po) return;
+
+  odlozPioro();
+  ustawRysowanie({ narzedzie: null, zaznaczone: null, ostatni: null, zapowiedz: null });
+  zmienUklad(() => po);
+}
+
+const schowajZapowiedz = (): void => ustawRysowanie({ zapowiedz: null });
+
+const zapowiedz = (zrob: () => Uklad | null) => {
+  const pokaz = () => ustawRysowanie({ zapowiedz: zrob() });
+
+  return { onPointerEnter: pokaz, onPointerLeave: schowajZapowiedz, onFocus: pokaz, onBlur: schowajZapowiedz };
+};
+
+function Podparcie({ u }: { u: Uklad }) {
+  const slupy = useMemo(() => naSlupach(u), [u]);
+  const naDole = useMemo(() => podeprzyjNaDole(u), [u]);
+
+  useEffect(() => schowajZapowiedz, []);
+
+  if (!slupy && !naDole) return null;
+
+  return (
+    <div className={cssPaska.krok} data-krok="">
+      <Przyciski>
+        {slupy ? <Przycisk znak={ZnakSlupa} wariant="glowny" onClick={() => postaw(slupy.postaw())} {...zapowiedz(slupy.postaw)}>Postaw na słupach {bezZer(slupy.wysokosc)}{'\u202f'}m</Przycisk> : null}
+        {naDole ? <Przycisk znak={ZnakPodpory} wariant={slupy ? 'zwykly' : 'glowny'} onClick={() => postaw(naDole)} {...zapowiedz(() => naDole)}>Podeprzyj na dole</Przycisk> : null}
       </Przyciski>
     </div>
   );

@@ -172,7 +172,7 @@
     position: sticky;
     z-index: 3;
     top: 0;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(min-content, 1fr));
     gap: var(--odstep-rzeczy);
     margin: 0;
     padding: 0 var(--odstep-kontrolki);

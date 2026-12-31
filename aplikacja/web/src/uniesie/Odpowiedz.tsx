@@ -1,6 +1,5 @@
 /** Jedna liczba, a pod nią to, co ją ogranicza. Reszta otwiera się po kliknięciu w liczbę. */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { ChevronDown, Pencil, Plus, Weight } from 'lucide-react';
 import type { OdpowiedzObciazenia, Projekt, Uniesie } from '@strzemie/silnik';
 import { LIMITY } from '../dane/edycja.ts';
@@ -10,6 +9,7 @@ import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { zastosuj } from '../prety/zastosuj.ts';
 import { useWidok, zaznacz } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import type { WynikUniesie, ZadanieUniesie } from './licz.ts';
 import { doProjektu, NAZWA_OBCIAZENIA } from './wstaw.ts';
 import { useUniesie } from './stan.ts';
@@ -124,13 +124,13 @@ const Dopisek = ({ tekst }: { tekst: string | null }) => (tekst ? <p>{tekst}</p>
 /** Zdanie w największym rozmiarze otwiera szczegóły, tak samo jak odpowiedź przy belce. */
 function Zdanie({ tresc, zle = false, szczegoly, children }: { tresc: ReactNode; zle?: boolean; szczegoly: ReactNode; children: ReactNode }) {
   return (
-    <Collapsible.Root>
+    <Zwijane.Calosc>
       <h1 className={css.zdanie} data-zle={zle || undefined}>
-        {szczegoly ? <Collapsible.Trigger>{tresc}<ChevronDown size={20} aria-label="Pokaż szczegóły" /></Collapsible.Trigger> : tresc}
+        {szczegoly ? <Zwijane.Naglowek>{tresc}<ChevronDown size={20} aria-label="Pokaż szczegóły" /></Zwijane.Naglowek> : tresc}
       </h1>
       <div className={css.powod}>{children}</div>
-      <Collapsible.Panel className={css.panel}>{szczegoly}</Collapsible.Panel>
-    </Collapsible.Root>
+      <Zwijane.Tresc>{szczegoly}</Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 

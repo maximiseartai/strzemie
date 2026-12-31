@@ -247,6 +247,12 @@
   margin: 0;
   padding: 0;
 }
+[data-opisy-pod] > .pozycja:not(:has(> .znak)) {
+  grid-template-columns: 1rem minmax(0, 1fr);
+}
+[data-opisy-pod] > .pozycja:not(:has(> .znak)) > .pozycjaOpis {
+  grid-column: 2;
+}
 .tytulGrupy {
   padding: var(--odstep-rzeczy) var(--odstep-grupy);
   color: var(--tekst-2);

@@ -5,7 +5,7 @@ import { zakonczGestUkladu, zmienUklad, useZeStropu } from '../stan/uklad.ts';
 import { Segmenty } from '../ui/index.tsx';
 import { mozliwe, odczytajSily, opisPretow, zmienSily, type SilyZestawu } from '@strzemie/edycja/slup';
 import { RysunekPrzekroju, useStanPrzekroju } from './Przekroj.tsx';
-import { useRozmiar } from './rozmiar.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
 import type { PropsWidoku } from './useSlup.ts';
 import { WykresMN, type NaPrzesuniecie } from './WykresMN.tsx';
@@ -62,8 +62,8 @@ function przesuwanie(w: PoliczonySlup, nr: number, kierunek: Kierunek): { rusz: 
 export function NosnoscSlupa({ w, idPreta, nr, sam, telefon }: PropsWidoku) {
   const kierunek = useKierunek(w, nr);
   const swoje = useZeStropu() === null && sam;
-  const [ref, { szer, wys }] = useRozmiar<HTMLDivElement>();
-  const [refP, p] = useRozmiar<HTMLDivElement>();
+  const [ref, { szer, wys }] = useRozmiar();
+  const [refP, p] = useRozmiar();
   return (
     <>
       <section className={css.wykres} aria-label="Nośność">

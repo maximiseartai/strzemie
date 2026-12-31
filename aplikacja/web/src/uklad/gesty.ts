@@ -16,7 +16,7 @@ import { krokSiatki, naPrecieCo, pretPod, promien, skrzyzowaniePod, traf, wezelP
 import { rozmiesc, type Podpis } from './rozmieszczenie.ts';
 import { rzedna } from './Nakladka.tsx';
 import { gotowa, type Wskazane } from './obwiednia.ts';
-import { coWidac, naKtorySchemat, odlozPioro, rysowanie, ustaw, zaznacz, type Cel, type Zaznaczenie } from './stan.ts';
+import { coWidac, naKtorySchemat, odlozPioro, pokazObciazenie, rysowanie, ustaw, zaznacz, type Cel, type Zaznaczenie } from './stan.ts';
 import { wskaz } from './wskazywanie.ts';
 import { widoczny } from './wynik.ts';
 import { otworzWartosc, otworzWymiar, zatwierdzWpis } from './wpisy.ts';
@@ -25,7 +25,7 @@ type Gest =
   | { co: 'obraz'; trzyma: Trzyma }
   | { co: 'ramka' }
   | { co: 'podpis'; podpis: Podpis }
-  | { co: 'pret'; start: Cel | null; /** Ciąg trwał, zanim zaczął się ten gest. */ ciag: boolean }
+  | { co: 'pret'; start: Cel | null; zWezla: Cel | null; /** Ciąg trwał, zanim zaczął się ten gest. */ ciag: boolean }
   | { co: 'maluj'; byly: Set<string> }
   | { co: 'obciazenie' }
   | { co: 'wezel'; id: string; skad: Punkt; klucz: string }
@@ -42,6 +42,8 @@ interface WReku {
 /** Krótszy ruch jest kliknięciem, px. */
 const PROG = { mysz: 5, dotyk: 10 } as const;
 
+const BLIZEJ_NIZ_PODPIS = 8;
+
 let wReku: WReku | null = null;
 /** Ekran rysunku mówi, gdzie jest i co zrobić, gdy konstrukcja przestała się mieścić. */
 let ekran: { element: HTMLElement; poGescie: () => void; telefon: boolean } | null = null;
@@ -53,8 +55,9 @@ export const naTelefonie = (): boolean => ekran?.telefon ?? false;
 const uklad = () => useUklad.getState().uklad!;
 const kamera = () => useKamera.getState();
 const warunki = (dotyk: boolean, od: Warunki['od'], bez?: string): Warunki => {
-  const { blokada, plaszczyzna, poziom } = rysowanie();
-  return { dotyk, od, blokada, plaszczyzna, poziom, ...(bez !== undefined && { bez }) };
+  const { blokada, plaszczyzna, poziom, osie } = rysowanie();
+
+  return { dotyk, od, blokada, plaszczyzna, poziom, osie, ...(bez !== undefined && { bez }) };
 };
 const miejscePx = (e: { clientX: number; clientY: number }): Px => {
   const r = ekran!.element.getBoundingClientRect();
@@ -78,10 +81,13 @@ function zacznij(gdzie: Px, dotyk: boolean, e: PointerEvent): Gest {
   const u = uklad();
   const k = kamera();
   if (e.button === 1 || e.button === 2) return { co: 'obraz', trzyma: 'przesuniecie' };
-  const podpis = podpisPod(gdzie);
+
+  const podWezlem = wezelPod(u, k, gdzie, narzedzie ? promien(dotyk) : BLIZEJ_NIZ_PODPIS);
+  const podpis = podWezlem === null ? podpisPod(gdzie) : undefined;
+
   // W trakcie ciągu liczba na rysunku nie może zabrać kliknięcia, które ma postawić koniec pręta.
   if (podpis && od === null && !(narzedzie === 'pret' && podpis.cel.co === 'wartosc')) return { co: 'podpis', podpis };
-  if (narzedzie === 'pret') return { co: 'pret', start: od ?? traf(u, k, gdzie, warunki(dotyk, null)), ciag: od !== null };
+  if (narzedzie === 'pret') return { co: 'pret', start: od ?? traf(u, k, gdzie, warunki(dotyk, null)), zWezla: podWezlem === null || podWezlem === od?.wezel ? null : traf(u, k, gdzie, warunki(dotyk, null)), ciag: od !== null };
   if (narzedzie === 'podpora' || narzedzie === 'przegub') return { co: 'maluj', byly: new Set() };
   if (narzedzie) return { co: 'obciazenie' };
   const r = promien(dotyk);
@@ -149,7 +155,11 @@ function rusz(e: PointerEvent): void {
   wReku.ruszyl = true;
   switch (gest.co) {
     case 'ramka': return ustaw({ ramka: [Math.min(od[0], gdzie[0]), Math.min(od[1], gdzie[1]), Math.max(od[0], gdzie[0]), Math.max(od[1], gdzie[1])] });
-    case 'pret': return ustaw({ kursor: gdzie, ciagnie: 'pret', od: gest.start, cel: traf(uklad(), kamera(), gdzie, warunki(dotyk, gest.start)) });
+    case 'pret': {
+      const start = gest.zWezla ?? gest.start;
+
+      return ustaw({ kursor: gdzie, ciagnie: 'pret', od: start, cel: traf(uklad(), kamera(), gdzie, warunki(dotyk, start)) });
+    }
     case 'maluj': return maluj(gdzie, gest.byly, dotyk);
     case 'obciazenie': return ustaw({ kursor: od, strzalka: kierunekRuchu(gdzie[0] - od[0], gdzie[1] - od[1]) });
     case 'wezel': {
@@ -203,7 +213,7 @@ function pusc(e: PointerEvent): void {
 
 function zakoncz({ gest, od, dotyk, ruszyl, shift }: WReku, gdzie: Px): void {
   switch (gest.co) {
-    case 'pret': return ruszyl ? pociagniety(gest.start, gdzie, dotyk) : klikniety(gdzie, dotyk);
+    case 'pret': return ruszyl ? pociagniety(gest.zWezla ?? gest.start, gdzie, dotyk) : klikniety(gdzie, dotyk);
     case 'obciazenie': {
       const { strzalka } = rysowanie();
       przyloz(od, dotyk, ruszyl ? strzalka : null);
@@ -251,7 +261,7 @@ export function postawPret(od: Punkt, dokad: Punkt): string {
   let koniec = '';
   let nowy: string | null = null;
   zmienUklad((u) => {
-    const w = dodajPret(u, od, dokad, rysowanie().kratownica);
+    const w = dodajPret(u, od, dokad, rysowanie().kratownica, rysowanie().profil, rysowanie().materialJakRama);
     ({ koniec, pret: nowy } = w);
     return w.u;
   });
@@ -340,22 +350,25 @@ function przyloz(gdzie: Px, dotyk: boolean, kierunek: IdKierunku | null): void {
     const jest = swoje.find((o) => o.rodzaj === 'liniowe' && o.prety.includes(p!.id) && ktoryKierunek(u, o) === kier);
     if (jest) return zaznacz({ co: 'obciazenie', ids: [jest.id] });
     ustaw({ rozlozone: { ...rozlozone, kierunek: kier } });
-    return poloz(dodajRozlozone(u, p!.id, rozlozone.q, kier, schemat));
+
+    return polozObciazenie(dodajRozlozone(u, p!.id, rozlozone.q, kier, schemat));
   }
   const naPrecie = p && naPrecieCo(u, k, p, krokSiatki(k.s, dotyk));
   const q = p && pret(u, p.id);
   const L = q ? odleglosc(...konce(u, q)) : 0;
   const miejsce: Miejsce = w !== null ? { wezel: w } : naPrecie!.t * L < 1e-3 ? { wezel: q!.od } : (1 - naPrecie!.t) * L < 1e-3 ? { wezel: q!.do } : { pret: p!.id, t: naPrecie!.t };
-  if (narzedzie === 'moment') return poloz(dodajMoment(u, miejsce, moment, schemat));
+
+  if (narzedzie === 'moment') return polozObciazenie(dodajMoment(u, miejsce, moment, schemat));
   const kier = kierunek ?? sila.kierunek;
   const jest = swoje.find((o) => ((o.rodzaj === 'silaWezla' && 'wezel' in miejsce && o.wezel === miejsce.wezel) || (o.rodzaj === 'sila' && 'pret' in miejsce && o.prety.length === 1 && o.prety[0] === miejsce.pret && Math.abs(o.x - miejsce.t * L) < 1e-3)) && ktoryKierunek(u, o) === kier);
   if (jest) return zaznacz({ co: 'obciazenie', ids: [jest.id] });
   ustaw({ sila: { ...sila, kierunek: kier } });
-  poloz(dodajSile(u, miejsce, sila.P, kier, schemat));
+  polozObciazenie(dodajSile(u, miejsce, sila.P, kier, schemat));
 }
-function poloz({ u, id }: ReturnType<typeof dodajSile>): void {
+
+export function polozObciazenie({ u, id }: ReturnType<typeof dodajSile>): void {
   zmienUklad(() => u);
-  zaznacz({ co: 'obciazenie', ids: [id] });
+  pokazObciazenie(u, id);
 }
 
 // ---------------------------------------------------------------- dla ekranu

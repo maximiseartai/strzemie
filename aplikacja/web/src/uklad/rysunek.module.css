@@ -6,7 +6,6 @@
   overflow: hidden;
   outline: 0;
   isolation: isolate;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -79,9 +78,11 @@
   stroke-width: 1.5;
 }
 .litera {
-  fill: var(--chwyt);
-  font-size: var(--t-2);
+  fill: var(--tekst-2);
   font-weight: 600;
+}
+.litera[data-wybrany] {
+  fill: var(--chwyt);
 }
 .litera,
 .wartosc,
@@ -208,11 +209,34 @@
   stroke-width: 5;
   stroke-linecap: round;
 }
+.zapowiedz {
+  animation: zapowiedz var(--czas-lista) var(--ease-out);
+}
+@keyframes zapowiedz {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zapowiedz {
+    animation: none;
+  }
+}
+.wzor {
+  stroke: var(--chwyt);
+  stroke-width: 3;
+}
 .prowadnica {
   stroke: color-mix(in oklab, var(--tekst) 15%, transparent);
 }
 .prowadnica[data-czynna] {
   stroke: var(--chwyt);
+  stroke-dasharray: 2 4;
+}
+.nadPodloga line {
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+.nadPodloga .wDol {
   stroke-dasharray: 2 4;
 }
 .ramka {

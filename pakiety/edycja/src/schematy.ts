@@ -1,9 +1,10 @@
 import { TABELA_ODDZIALYWAN, type IdOddzialywania } from '@strzemie/silnik';
 import { klimatRamy, zKlimatem } from '@strzemie/klimat';
 import {
-  JEDEN_NARAZ, jestKlimatyczne, jestZKlimatu, relacjaPrzypadku, zRelacja, type KombinacjaRamy, type ObciazenieUkladu, type PrzypadekUkladu, type Relacja, type SkladnikKombinacji, type Uklad,
+  JEDEN_NARAZ, jestKlimatyczne, jestZKlimatu, relacjaNaStart, relacjaPrzypadku, zRelacja, type KombinacjaRamy, type ObciazenieUkladu, type PrzypadekUkladu, type Relacja, type SkladnikKombinacji, type Uklad,
 } from '@strzemie/uklady';
 import { jakoWlasne, nazwaRygla, nowyId, pret, uporzadkuj, type UkladZId } from './uklad.ts';
+import { jestSchematemOsiadan } from './osiadanie.ts';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 
 type Grupa = (typeof TABELA_ODDZIALYWAN)[IdOddzialywania]['grupa'];
@@ -44,23 +45,25 @@ const JEDEN = (d: IdOddzialywania): Relacja => (jestKlimatyczne(d) ? JEDEN_NARAZ
 function wRelacjiBraci({ przypadki }: Pick<Uklad, 'przypadki'>, p: Parameters<typeof zRelacja>[0], dzialanie: IdOddzialywania): PrzypadekUkladu {
   const brat = przypadki.find((q) => wspolneZ(dzialanie)(q) && q.id !== p.id);
 
-  return zRelacja(p, dzialanie, brat ? relacjaPrzypadku(brat) : jestKlimatyczne(dzialanie) ? JEDEN_NARAZ[dzialanie] : { dowolnie: true });
+  return zRelacja(p, dzialanie, brat ? relacjaPrzypadku(brat) : relacjaNaStart(dzialanie));
 }
 
 export interface RelacjaPochodzenia {
   dzialanie: IdOddzialywania;
   symbole: string[];
-  jedenNaraz: boolean;
+  jak: 'zawsze' | 'gdySzkodzi' | 'jedenNaraz' | 'dowolnie';
 }
 
-export function relacje(u: Pick<Uklad, 'przypadki'>): RelacjaPochodzenia[] {
-  const wynik = new Map<IdOddzialywania, RelacjaPochodzenia>();
+export function relacje(u: Pick<Uklad, 'przypadki' | 'obciazenia'>): RelacjaPochodzenia[] {
+  const wynik = new Map<string, RelacjaPochodzenia>();
 
   for (const { p, symbol } of schematy(u)) {
-    const r = wynik.get(p.dzialanie);
+    const jak = jestSchematemOsiadan(u, p) ? 'gdySzkodzi' : p.dzialanie === 'G' ? 'zawsze' : p.grupa === undefined ? 'dowolnie' : 'jedenNaraz';
+    const klucz = jak === 'gdySzkodzi' ? jak : p.dzialanie;
+    const r = wynik.get(klucz);
 
     if (r) r.symbole.push(symbol);
-    else wynik.set(p.dzialanie, { dzialanie: p.dzialanie, symbole: [symbol], jedenNaraz: p.grupa !== undefined });
+    else wynik.set(klucz, { dzialanie: p.dzialanie, symbole: [symbol], jak });
   }
 
   return [...wynik.values()];

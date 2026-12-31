@@ -1,10 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 import { rozstawPodpisy } from '../ui/etykiety.ts';
 import { rzut, type Px } from '../kamera/rzut.ts';
 import { dlugosc, jestPionowy, konce, miedzy, pret } from '@strzemie/edycja/uklad';
 import { Obciazenia, Podpory } from '../uklad/Nakladka.tsx';
 import { kadruj, rozmiesc } from '../uklad/rozmieszczenie.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import cssRysunku from '../uklad/rysunek.module.css';
 import cssWykresow from '../uklad/wykresy.module.css';
 import css from './klimat.module.css';
@@ -23,17 +24,7 @@ interface NazwaPola {
 }
 
 export function PrzekrojHali({ u, przypadki, obciazenia, telefon, opis }: { u: Uklad; przypadki: Uklad['przypadki']; obciazenia: readonly ObciazenieUkladu[]; telefon: boolean; opis: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [{ szer, wys }, ustaw] = useState({ szer: 0, wys: 0 });
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    const zmierz = () => ustaw((r) => (r.szer === el.clientWidth && r.wys === el.clientHeight ? r : { szer: el.clientWidth, wys: el.clientHeight }));
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
-
-    return () => obserwator.disconnect();
-  }, []);
+  const [podlacz, { szer, wys }] = useRozmiar();
   const zUkladem = useMemo((): Uklad => ({ ...u, przypadki, obciazenia: [...obciazenia] }), [u, przypadki, obciazenia]);
   const k = useMemo(() => (szer > 0 ? kadruj(zUkladem, { szer, wys }, Z_PRZODU, { telefon, nalozone: 0, zWymiarami: false, zJednostkami: false }) : null), [zUkladem, szer, wys, telefon]);
   const r = k && rozmiesc(zUkladem, k, telefon, false);
@@ -62,7 +53,7 @@ export function PrzekrojHali({ u, przypadki, obciazenia, telefon, opis }: { u: U
   });
 
   return (
-    <div ref={ref} className={css.rysunek}>
+    <div ref={podlacz} className={css.rysunek}>
       {k && r ? (
         <svg width={szer} height={wys} role="img" aria-label={opis} className={cssRysunku.nakladka}>
           {u.prety.map((p) => {

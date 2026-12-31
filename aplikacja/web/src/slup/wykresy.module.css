@@ -22,6 +22,16 @@
   min-height: 0;
   overflow: hidden;
 }
+@media (min-width: 48em) {
+  .wykresy[data-pietrami] {
+    grid-template-rows: auto auto;
+    overflow: auto;
+  }
+  .wykresy[data-pietrami] .pole {
+    display: grid;
+    overflow: visible;
+  }
+}
 .pole figure {
   margin: 0;
 }

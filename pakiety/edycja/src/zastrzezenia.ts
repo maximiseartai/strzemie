@@ -1,8 +1,9 @@
 import { czegoNieSprawdza, ZAKRES_ELEMENTU, zakresSlupa, type WynikStopy } from '@strzemie/silnik';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import { najdluzszyZakresStop, type Element } from '@strzemie/strop';
+import { maBeton, type Uklad } from '@strzemie/uklady';
 
-export const LICZONA_SPREZYSCIE = 'Liczona sprężyście, bez rys w betonie.';
+export const liczonaSprezyscie = (u: Uklad): string => (maBeton(u) ? 'Liczona sprężyście, bez rys w betonie.' : 'Liczona sprężyście.');
 
 export const SILY_RYGLA_Z_RAMY = 'Siły są z ramy liczonej sprężyście. Jej ugięcia z rysami i smukłości rygla program jeszcze nie sprawdza.';
 

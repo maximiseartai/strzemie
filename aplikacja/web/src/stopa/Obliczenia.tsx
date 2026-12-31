@@ -1,6 +1,5 @@
 /** Obliczenia stopy krok po kroku, w kolejności z zajęć. Wygląd i „Krok po kroku” są te same co przy belce. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Accordion } from '@base-ui/react/accordion';
 import { BookOpen, ChevronDown, GraduationCap } from 'lucide-react';
 import { krokiStopy, podlozeStopy, type Grunt, type RozdzialStopy, type Sprawdzenie, type WarstwaPodloza, type WynikStopy } from '@strzemie/silnik';
 import { wykorzystanie } from '../format.ts';
@@ -19,6 +18,7 @@ import { ustaw, type Pokaz } from './stan.ts';
 import { TabelaOsiadania } from './TabelaOsiadania.tsx';
 import { TabelaParametrow } from './TabelaParametrow.tsx';
 import { TabelaWarstw } from './TabelaWarstw.tsx';
+import { ListaZwijanych } from '../ui/Zwijane.tsx';
 import css from '../obliczenia/obliczenia.module.css';
 import cssStopy from './obliczenia.module.css';
 
@@ -44,9 +44,9 @@ export function Obliczenia() {
   return (
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
-      <Accordion.Root multiple value={otwarte} onValueChange={ustawOtwarte}>
+      <ListaZwijanych.Calosc multiple value={otwarte} onValueChange={ustawOtwarte}>
         {rozdzialy.map((q) => <Rozdzial key={q.id} r={q} sprawdzenia={r.wynik.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && rozdzialWarunku(s.id) === q.id)} nauka={nauka} onNauka={ustawNauke} zProfilem={r.dane.grunt.rodzaj !== 'opor'} wynik={r.wynik} grunt={r.dane.grunt} warstwy={podlozeStopy(r.dane)?.warstwy ?? []} />)}
-      </Accordion.Root>
+      </ListaZwijanych.Calosc>
       <div className={css.norma}>
         <p>{NORMY}</p>
         <Przycisk znak={BookOpen} onClick={() => pokazPanel('norma')}>Założenia</Przycisk>
@@ -64,9 +64,9 @@ function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem, wynik, grunt, war
   const naProfilu = zProfilem && (r.id === 'grunt' || r.id === 'warstwy' || r.id === 'osiadanie');
   const pokaz = naProfilu ? undefined : NA_BRYLE[r.id];
   return (
-    <Accordion.Item value={r.id} className={css.pozycja} data-status={naj?.status} data-rozdzial={r.id}>
-      <Accordion.Header render={<h3 />}>
-        <Accordion.Trigger className={css.naglowek}>
+    <ListaZwijanych.Pozycja value={r.id} className={css.pozycja} data-status={naj?.status} data-rozdzial={r.id}>
+      <ListaZwijanych.Tytul render={<h3 />}>
+        <ListaZwijanych.Naglowek className={css.naglowek}>
           <span className={css.nazwa}>{r.tytul}</span>
           {zle.length > 0 ? <span className={css.opis}><Tekst>{zle[0]!.opis}</Tekst></span> : null}
           {naj && para ? (
@@ -79,9 +79,9 @@ function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem, wynik, grunt, war
             </>
           ) : null}
           <ChevronDown size={16} className={css.strzalka} aria-hidden />
-        </Accordion.Trigger>
-      </Accordion.Header>
-      <Accordion.Panel className={css.rozwiniecie}>
+        </ListaZwijanych.Naglowek>
+      </ListaZwijanych.Tytul>
+      <ListaZwijanych.Tresc className={css.rozwiniecie}>
         <div className={css.tresc}>
           {r.uwaga ? <p className={css.podstawa}>{r.uwaga}</p> : null}
           {r.id === 'grunt' ? <p className={css.podstawa}>{SKAD_WSPOLCZYNNIKI}</p> : null}
@@ -102,7 +102,7 @@ function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem, wynik, grunt, war
           {r.id === 'osiadanie' && osiadanie ? <TabelaOsiadania wynik={osiadanie} warstwy={warstwy} /> : null}
           {r.czesci.map((c) => <section key={c.nazwa} className={cssStopy.czesc}><h4>{c.nazwa}</h4><Tok kroki={c.kroki} nauka={nauka} /></section>)}
         </div>
-      </Accordion.Panel>
-    </Accordion.Item>
+      </ListaZwijanych.Tresc>
+    </ListaZwijanych.Pozycja>
   );
 }

@@ -64,6 +64,25 @@ describe('rama w rękach rysującego', () => {
     expect(naPrawo()).toBeGreaterThan(przed + 300);
     expect(najblizszaCzesc(r, rama.prety.map((p) => konce(rama, p)))).toBeLessThan(1);
   });
+  it('z piórem w ręku na ekranie jest też róg, którego jeszcze nikt nie narysował', () => {
+    for (let i = 1; i <= 8; i++) for (const [o, telefon] of [[OKNA[0]!, false], [OKNA[2]!, true]] as const) for (const k of Object.values(KIERUNKI_KAMERY)) {
+      const u = losowaRama(i);
+      const { wezly } = u;
+      const r = new RuchKamery(ogladanyUklad(u, { ...sposob(telefon), rysuje: true }), o);
+
+      r.rysuj(0.75);
+      r.pokaz(katyKamery(k), true);
+      r.dojedz();
+
+      const w = wolne(o);
+
+      for (const { x } of wezly) for (const { y } of wezly) for (const { z } of wezly) {
+        const [px, py] = doPx(r)({ x, y, z });
+
+        expect(px >= w.x0 && px <= w.x1 && py >= w.y0 && py <= w.y1, `rama ${i}, okno ${o.szer}, ${x} ${y} ${z}`).toBe(true);
+      }
+    }
+  });
   it('podpisy i wymiary też są całe, gdy obraz stoi', () => {
     for (const id of Object.keys(ZACZATKI) as IdZaczatku[]) for (const [o, telefon] of [[OKNA[0]!, false], [OKNA[2]!, true]] as const) for (const k of Object.values(KIERUNKI_KAMERY)) {
       const u = zbudujZaczatek(id);

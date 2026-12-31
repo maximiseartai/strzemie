@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEven
 import { flushSync } from 'react-dom';
 import { konturyKlocka, osieGlowne, ramkaCalosci, ramkaKlocka, type Klocek, type XY, type Zlozony } from '@strzemie/silnik';
 import { prostaWPolu } from '../przekroj/rdzen.ts';
-import { bezPrzewijania } from '../przekroj/dotyk.ts';
 import { Uchwyt } from '../przekroj/Uchwyt.tsx';
 import { usun, useKlocki, zakonczGest, zaznacz, zmienKlocki } from './stan.ts';
 import { numery } from './numery.ts';
@@ -12,6 +11,7 @@ import { mm, nazwaKlocka, obrocony, przyklej, wymiar, type Prowadnica } from './
 import { linieWymiarow, odleglosci, poCiagnieciu, wierzcholki, zNowymWierzcholkiem, zWierzcholkiem, type LiniaWymiaru } from './wymiary.ts';
 import rysunek from '../przekroj/przekroj.module.css';
 import wymiary from '../przekroj/wymiary.module.css';
+import { gest as gestPalca } from '../ui/gest.ts';
 import css from './klocki.module.css';
 
 /** Z tylu pikseli klocek przeskakuje na cudzą krawędź. Na ekranie zawsze tyle samo, bez względu na skalę. */
@@ -100,7 +100,7 @@ export function Plansza({ ref, zlozony, szerokosc, wysokosc }: { ref: Ref<SVGSVG
       {klocki.filter((k) => k.ksztalt.rodzaj === 'profil').map((k) => {
         const { x0, y0, x1, y1 } = ramkaKlocka(k);
         return (
-          <g key={k.id} ref={bezPrzewijania} className={css.klocek} aria-hidden data-pole={klocki.indexOf(k) + 1} data-chwycony={(gest?.id === k.id && ruszony) || undefined} onPointerDown={(e) => chwyc(e, k.id, null)} {...ruchy}>
+          <g key={k.id} ref={gestPalca} className={css.klocek} aria-hidden data-pole={klocki.indexOf(k) + 1} data-chwycony={(gest?.id === k.id && ruszony) || undefined} onPointerDown={(e) => chwyc(e, k.id, null)} {...ruchy}>
             <rect x={r.x(x0)} y={r.y(y1)} width={(x1 - x0) * r.skala} height={(y1 - y0) * r.skala} className={rysunek.pole} data-pomocnicze="" />
           </g>
         );
@@ -110,7 +110,7 @@ export function Plansza({ ref, zlozony, szerokosc, wysokosc }: { ref: Ref<SVGSVG
         const { odLewej, odDolu } = odleglosci(k, ramka);
         return (
           <g
-            key={k.id} ref={bezPrzewijania} className={css.klocek} data-klocek={nr} data-odjety={k.odjety || undefined} data-zaznaczony={k.id === zaznaczony || undefined}
+            key={k.id} ref={gestPalca} className={css.klocek} data-klocek={nr} data-odjety={k.odjety || undefined} data-zaznaczony={k.id === zaznaczony || undefined}
             data-chwycony={(gest?.id === k.id && ruszony) || undefined}
             role="button" tabIndex={0} aria-pressed={k.id === zaznaczony}
             aria-label={`${k.odjety ? 'Wycięcie' : 'Klocek'} ${nr}, ${nazwaKlocka(k.ksztalt)}, od lewej ${mm(odLewej)}, od dołu ${mm(odDolu)} mm`}
@@ -133,7 +133,7 @@ export function Plansza({ ref, zlozony, szerokosc, wysokosc }: { ref: Ref<SVGSVG
         <g data-pomocnicze="">
           {linieWymiarow(klocki, wybrany).map((l) => (
             <g
-              key={l.klucz} ref={bezPrzewijania} className={wymiary.wymiar} data-wymiar={l.klucz} data-pion={Math.abs(l.do.y - l.od.y) > Math.abs(l.do.x - l.od.x) || undefined}
+              key={l.klucz} ref={gestPalca} className={wymiary.wymiar} data-wymiar={l.klucz} data-pion={Math.abs(l.do.y - l.od.y) > Math.abs(l.do.x - l.od.x) || undefined}
               data-chwycony={gest?.linia?.klucz === l.klucz || undefined} onPointerDown={(e) => chwyc(e, wybrany.id, l)} {...ruchy}
             >
               <Wymiar l={l} r={r} wartosc={wymiar(wybrany.ksztalt, l.klucz)} />

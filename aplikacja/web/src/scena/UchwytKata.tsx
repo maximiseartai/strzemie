@@ -2,6 +2,7 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useRef } from 'react';
 import { Vector2, Vector3 } from 'three';
 import { zapis } from '../format.ts';
+import { gest } from '../ui/gest.ts';
 import type { Most } from './most.ts';
 import type { Obracane } from './obciazenia.ts';
 import css from './scena.module.css';
@@ -143,7 +144,7 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
   }, []);
 
   const naWcisniecie = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || ciagniety.current) return;
+    if (e.button !== 0 || ciagniety.current || most.sterowanie?.jedzie()) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     e.currentTarget.focus({ preventScroll: true });
     e.preventDefault();
@@ -173,7 +174,7 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
       <svg className={css.luk} aria-hidden><path ref={luk} data-luk="" /><path ref={kreski} /><path ref={lacznik} /></svg>
       <div ref={kolko} className={css.przypiete}>
         <div
-          className={css.kolko} role="slider" tabIndex={0} aria-label={`${nazwa}, kąt od pionu`} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={kat} aria-valuetext={`${zapis(kat, 0)} stopni`}
+          ref={gest} className={css.kolko} role="slider" tabIndex={0} aria-label={`${nazwa}, kąt od pionu`} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={kat} aria-valuetext={`${zapis(kat, 0)} stopni`}
           onPointerDown={naWcisniecie} onPointerMove={naRuch} onPointerUp={() => pusc(false)} onPointerCancel={() => pusc(true)} onLostPointerCapture={() => pusc(false)}
           onKeyDown={naKlawisz} onKeyUp={(e) => { if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End') onKoniec(kat); }}
         />

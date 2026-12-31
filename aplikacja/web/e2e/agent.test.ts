@@ -7,6 +7,7 @@ import { zJson, type PolaJson } from '@strzemie/edycja/json';
 import { zTeczka } from '@strzemie/strop';
 import { odczytajWynik, odKlienta, type Nazwa, type Wynik } from '../../../pakiety/narzedzia/testy/wyniki.ts';
 import { bezUwag } from './axe.ts';
+import { teksty } from './lista.ts';
 import { doDruku, expect, menuBelki, odpowiedz, test, zMenu, type Serwer } from './zaplecze.ts';
 
 const AGENT = resolve(import.meta.dirname, '../../serwer/dist/agent.mjs');
@@ -189,7 +190,7 @@ test('zastrzeżenia, które widać przy odpowiedzi, dostaje też agent, a „spe
     await expect(panel.getByRole('heading', { level: 1 })).not.toHaveText(/^(Liczę|Sprawdzam)/);
 
     if (rodzaj !== 'strop' || element !== undefined) await expect(panel.getByText(ZASTRZEZENIE).first(), `${rodzaj} ${element ?? ''}`).toBeVisible();
-    const zdania = (await panel.locator('p').allInnerTexts()).flatMap((t) => t.split(/(?<=\.)\s+/)).filter((z) => ZASTRZEZENIE.test(z));
+    const zdania = (await teksty(panel.locator('p'))).flatMap((t) => t.split(/(?<=\.)\s+/)).filter((z) => ZASTRZEZENIE.test(z));
 
     for (const zdanie of zdania) expect(odAgenta, `${rodzaj} ${element ?? ''}`).toContain(zdanie.replaceAll(/\s+/g, ' '));
     expect(werdykt.spelnione === true && werdykt.niesprawdzone.length + werdykt.niePoliczono.length > 0).toBe(false);
