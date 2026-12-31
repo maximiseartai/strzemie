@@ -1,6 +1,6 @@
 # Strop: elementy, które przekazują sobie siły
 
-Dotyczy pakietu `pakiety/strop`, płyty w `pakiety/silnik/src/plyta` i ekranu w `aplikacja/web/src/teczka`. Jak ten ekran wygląda, mówi [INTERFEJS.md](INTERFEJS.md), rozdział „Strop”. Zasady wspólne są w [ARCHITEKTURA.md](ARCHITEKTURA.md). Skąd wymagania: [research/22c](../research/22c-studia-konstrukcje-betonowe.md), rozdział 6.
+Dotyczy pakietu `pakiety/strop`, płyty w `pakiety/silnik/src/plyta` i ekranu w `aplikacja/web/src/teczka`. Jak ten ekran wygląda, mówi [INTERFEJS.md](INTERFEJS.md), rozdział „Strop”. Zasady wspólne są w [ARCHITEKTURA.md](ARCHITEKTURA.md). Wymagania wzięto z projektów na zajęciach z konstrukcji betonowych.
 
 ## Zasada
 

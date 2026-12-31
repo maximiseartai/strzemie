@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { obwiedniaSgn, PRZYKLADY, przypadkiPodstawowe, zbudujModel } from '../src/index.ts';
 
 /** Siły z niezależnej kontroli autora przykładów, kombinacje 6.10a i 6.10b (research/dane/belki-przykladowe.json). */
-import dane from '../../../research/dane/belki-przykladowe.json' with { type: 'json' };
+import dane from './dane/belki-przykladowe.json' with { type: 'json' };
 
 describe('przykładowe belki', () => {
   it.each(PRZYKLADY.map((p) => [p.id, p] as const))('%s: obwiednia zgadza się z niezależną kontrolą', (id, { projekt }) => {

@@ -1,6 +1,6 @@
 /** Ugięcie od obciążenia do 50 lat: zgodność ze sprawdzeniem na końcu, niezależny rachunek po drodze i badania długotrwałe. */
 import { describe, expect, it } from 'vitest';
-import przyklady from '../../../research/dane/przyklady-zmeczenie-drgania.json' with { type: 'json' };
+import przyklady from './dane/przyklady-zmeczenie-drgania.json' with { type: 'json' };
 import { porownajWCzasie, rozrzut } from '../../../weryfikacja/laboratorium/w-czasie.ts';
 import { analizuj, CZASY, nowyProjekt, PRZYKLADY, ugiecieWCzasie, type OpcjeCzasu, type Projekt } from '../src/index.ts';
 import { belkaNaPodporach, liniowe, swobodna, wspornik } from './pomoc.ts';

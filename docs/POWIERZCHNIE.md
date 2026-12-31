@@ -204,7 +204,7 @@ interface Uklad {
 | Tarcza: stałe naprężenie, czyste zginanie | dokładnie | błąd zaokrągleń, także przy dwóch trójkątach na wysokości |
 | Wspornik Timoszenki | wzór | ugięcie 0,0001%, naprężenia 0,08% |
 | Otwór w tarczy | Kirsch, 3σ | 0,5% |
-| Płyta Naviera, ν = 0 i 0,3 | szereg i zadanie 15 z [22c](../research/22c-studia-konstrukcje-betonowe.md) | ugięcie 0,2%, moment 0,3%, siła w narożu 0,6% |
+| Płyta Naviera, ν = 0 i 0,3 | szereg i zadanie z zajęć | ugięcie 0,2%, moment 0,3%, siła w narożu 0,6% |
 | Płyta utwierdzona na obwodzie | [arXiv:1001.3016](https://arxiv.org/abs/1001.3016), tablica 5 | przęsło 0,5%, krawędź 1,0% |
 | 40 losowych tarcz | scikit-fem, elementy P2 na siatce z gmsh | reakcje 0,15%, przesunięcia 0,7%, naprężenia 2,2% |
 | 40 losowych płyt, w tym 14, które się unoszą | scikit-fem, element Argyrisa | reakcje 0,12%, ugięcia 1,0%, momenty 2,3% |

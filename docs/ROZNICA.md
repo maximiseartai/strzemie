@@ -1,6 +1,6 @@
 # Skąd różnica: porównanie z innym wynikiem
 
-Ktoś wpisuje wynik z Robota, Soldisa albo z kartki, a program mówi, skąd wzięła się różnica. Powód zamówienia: [research/23](../research/23-pozycja-wobec-programow.md), rozdziały 4, 6.1, 7 i 8.
+Ktoś wpisuje wynik z Robota, Soldisa albo z kartki, a program mówi, skąd wzięła się różnica.
 
 ## Jak to działa
 
@@ -52,7 +52,7 @@ Po 200 belek, na których dobrano progi, i 200 nowych (`--ziarno 2027`). Obie po
 - Najsłabiej wypadają otulina, klasa betonu i metoda, bo zmieniają zbrojenie o 1 do 3% i przy trzech cyfrach naprawdę wyglądają tak samo.
 - Sprawdzenie nie dowodzi, że prawdziwy Robot daje takie liczby. Prawdziwego Robota nikt tu nie uruchomił.
 
-Prawdziwy przykład: liczby wykładowcy z Wrocławia ([22c](../research/22c-studia-konstrukcje-betonowe.md), rozdział 4) wpisane przy belce „Strop hali, żebro” z galerii.
+Prawdziwy przykład: liczby wykładowcy z Wrocławia wpisane przy belce „Strop hali, żebro” z galerii.
 
 | | Przęsło 1 | Przęsło 2 | Nad podporą |
 | --- | ---: | ---: | ---: |

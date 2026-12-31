@@ -211,7 +211,7 @@ function Kod({ nazwa, kod }: { nazwa: string; kod: string }) {
   );
 }
 
-const PLIKI = import.meta.glob<string>('../../../../eksperyment/zbiory/{testowy,pokazowy,poza_zakresem,trudny}{.csv,.excel.csv,.json}', { query: '?url', import: 'default', eager: true });
+const PLIKI = import.meta.glob<string>('./zbiory/{testowy,pokazowy,poza_zakresem,trudny}{.csv,.excel.csv,.json}', { query: '?url', import: 'default', eager: true });
 const ZESTAWY = { testowy: 'Test', pokazowy: 'Widziało je AI', poza_zakresem: 'Większe przekroje', trudny: 'Kruche zniszczenie' } as const;
 const FORMATY = [['.csv', 'CSV'], ['.excel.csv', 'Excel'], ['.json', 'JSON']] as const;
 
@@ -225,7 +225,7 @@ function Przyklady() {
             <td>{zapis(dane.zestawy[id], 0)}</td>
             {FORMATY.map(([koncowka, nazwa]) => (
               <td key={nazwa} className={css.plik}>
-                <a href={PLIKI[`../../../../eksperyment/zbiory/${id}${koncowka}`]} download={`belki-${id.replaceAll('_', '-')}${koncowka}`} aria-label={`${ZESTAWY[id]}, ${nazwa}`}>{nazwa}</a>
+                <a href={PLIKI[`./zbiory/${id}${koncowka}`]} download={`belki-${id.replaceAll('_', '-')}${koncowka}`} aria-label={`${ZESTAWY[id]}, ${nazwa}`}>{nazwa}</a>
               </td>
             ))}
           </tr>

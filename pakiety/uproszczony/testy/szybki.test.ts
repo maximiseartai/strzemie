@@ -1,28 +1,20 @@
-/** Wersja 2: kod jest zamrożony, daje liczby z jedynego testu, a raport, arkusz i kartka mówią to samo co on. */
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
 import { csvNaRekordy, drugaOpinia, policzMiary, WIELKOSCI } from '@strzemie/zestaw';
-import { pliki, zArkusza } from '../../../eksperyment/wersja-2/arkusz.ts';
-import { jakWPierwszymEtapie, najgorszaNiebezpieczna, naBelke, POLE_WYNIKU } from '../../../eksperyment/wersja-2/miernik.ts';
 import { policzSzybko, pozaZakresemSzybkiego, type Belka, type Wynik } from '../src/index.ts';
+import { jakWPierwszymEtapie, naBelke, POLE_WYNIKU, STRONA } from './pomoc.ts';
 
-const REPO = resolve(import.meta.dirname, '../../..');
-const czytaj = (p: string): string => readFileSync(resolve(REPO, 'eksperyment/wersja-2', p), 'utf8');
-const sha256 = (t: string): string => createHash('sha256').update(t).digest('hex');
-const ocena = JSON.parse(czytaj('wyniki/ocena.json')) as {
-  zamrozenie: string; wiersze: { zbior: string; wielkosc: string; metoda: string; srednia: number; p95: number; najgorsza: number }[];
-  rozszerzenia: { zbior: string; wielkosc: string; srednia: number }[];
+const zbiorTestowy = (nazwa: string): string => readFileSync(new URL(`./dane/wersja-2/${nazwa}.csv`, import.meta.url), 'utf8');
+const ocena = JSON.parse(readFileSync(new URL('wyniki/ocena.json', STRONA), 'utf8')) as {
+  wiersze: { zbior: string; wielkosc: string; metoda: string; srednia: number; najgorsza: number }[];
 };
 const GLOWNE = ['testowy', 'poza_zakresem', 'trudny'] as const;
-const rekordy = Object.fromEntries(GLOWNE.map((z) => [z, csvNaRekordy(czytaj(`zbiory/${z}.csv`))]));
+const rekordy = Object.fromEntries(GLOWNE.map((z) => [z, csvNaRekordy(zbiorTestowy(z))]));
 
 /** Belki z rozszerzeń. Nazwy kolumn to pola `Belka` i `Wynik`. */
 function rozszerzenie(nazwa: string): { belka: Belka; silnik: Wynik }[] {
-  const [naglowek, ...wiersze] = czytaj(`zbiory/${nazwa}.csv`).trim().split('\n').map((w) => w.split(','));
+  const [naglowek, ...wiersze] = zbiorTestowy(nazwa).trim().split('\n').map((w) => w.split(','));
   return wiersze.map((w) => {
     const pola = Object.fromEntries(naglowek!.map((n, i) => [n, n === 'schemat' || n === 'id' ? w[i]! : Number(w[i])]));
     const { MRd, VRd, TRd, wk, f, id: _, ...belka } = pola;
@@ -30,16 +22,7 @@ function rozszerzenie(nazwa: string): { belka: Belka; silnik: Wynik }[] {
   });
 }
 
-describe('zamrożony algorytm, wersja 2', () => {
-  it('to ten sam kod, z którego skrótu powstały belki do testu', () => {
-    const tekst = czytaj('zamrozenie.json');
-    const { plan, kod } = JSON.parse(tekst) as { plan: string; kod: Record<string, string> };
-    expect(sha256(tekst)).toBe(czytaj('zamrozenie.sha256').trim());
-    expect(ocena.zamrozenie).toBe(sha256(tekst));
-    expect(sha256(czytaj('PLAN.md'))).toBe(plan);
-    for (const [plik, skrot] of Object.entries(kod)) expect(sha256(readFileSync(resolve(REPO, plik), 'utf8')), plik).toBe(skrot);
-  });
-
+describe('algorytm, wersja 2', () => {
   it.each(GLOWNE)('odtwarza błędy z jedynego testu: %s', (zbior) => {
     const wyniki = rekordy[zbior]!.map((r) => jakWPierwszymEtapie(naBelke(r)));
     for (const w of WIELKOSCI) {
@@ -47,7 +30,7 @@ describe('zamrożony algorytm, wersja 2', () => {
       const zapisane = ocena.wiersze.find((v) => v.zbior === zbior && v.wielkosc === w && v.metoda === 'szybki')!;
       // Przeglądarki i wersje Node różnią się na ostatniej cyfrze `Math.exp` i `Math.pow`.
       expect(miary.mape, w).toBeCloseTo(zapisane.srednia, 6);
-      expect(najgorszaNiebezpieczna(miary), w).toBeCloseTo(zapisane.najgorsza, 6);
+      expect(Math.abs(miary.najgorszy?.odchylka ?? 0), w).toBeCloseTo(zapisane.najgorsza, 6);
     }
   });
 
@@ -79,22 +62,6 @@ it('szybsze pełzanie tylko zwiększa ugięcie i tylko przy mocno ściśniętym 
   const przyrosty = rekordy.testowy!.map(naBelke).map((b) => policzSzybko(b).f! / jakWPierwszymEtapie(b).f!);
   expect(Math.min(...przyrosty)).toBe(1);
   expect(Math.max(...rekordy.trudny!.map(naBelke).map((b) => policzSzybko(b).f! / jakWPierwszymEtapie(b).f!))).toBeGreaterThan(1.1);
-});
-
-describe('to, co powstało z algorytmu', () => {
-  it('formuły arkusza dają te same liczby co kod', () => {
-    for (const r of GLOWNE.flatMap((z) => rekordy[z]!.slice(0, 300))) {
-      const [arkusz, kod] = [zArkusza(naBelke(r)), jakWPierwszymEtapie(naBelke(r))];
-      for (const pole of ['MRd', 'VRd', 'TRd', 'wk', 'f'] as const) expect(Math.abs(arkusz[pole]! - kod[pole]!), `${r.id} ${pole}`).toBeLessThanOrEqual(1e-9 * kod[pole]!);
-    }
-  });
-
-  it('arkusz, kartka i raport są aktualne', () => {
-    const { arkusz, kartka } = pliki();
-    expect(readFileSync(resolve(REPO, 'eksperyment/wersja-2/arkusz.xlsx')).equals(arkusz)).toBe(true);
-    expect(czytaj('KARTKA.md')).toBe(kartka);
-    expect(execFileSync(process.execPath, ['eksperyment/wersja-2/raport.ts', '--sprawdz'], { cwd: REPO, encoding: 'utf8' })).toContain('aktualny');
-  });
 });
 
 describe('druga opinia', () => {

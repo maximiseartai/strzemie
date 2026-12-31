@@ -7,7 +7,7 @@ import { obwiedniaSgn, wspolczynnikiStanu, zlozStan } from '../src/statyka/kombi
 import { belkaNaPodporach, liniowe as rozlozone, przegubowe } from './pomoc.ts';
 
 const { obwiednie, obciazenia_ruchome, kombinacje } = JSON.parse(
-  readFileSync(new URL('../../../research/dane/schematy-wzory.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('./dane/schematy-wzory.json', import.meta.url), 'utf8'),
 ) as {
   obwiednie: {
     id: string;

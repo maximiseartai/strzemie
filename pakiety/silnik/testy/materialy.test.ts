@@ -5,7 +5,7 @@ import {
 } from '../src/index.ts';
 import { liniowe, policz, swobodna } from './pomoc.ts';
 
-const dane = (plik: string) => JSON.parse(readFileSync(new URL(`../../../research/dane/${plik}`, import.meta.url), 'utf8'));
+const dane = (plik: string) => JSON.parse(readFileSync(new URL(`./dane/${plik}`, import.meta.url), 'utf8'));
 
 describe('beton wg tablicy 3.1', () => {
   const klasy: { klasa: KlasaBetonu; tablica_3_1: Record<string, number> }[] = dane('beton.json').klasy;

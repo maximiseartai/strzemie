@@ -1,11 +1,11 @@
-// Zamienia research/dane/belki-przykladowe.json na dokumenty Projekt w pakiety/silnik/src/dane/przyklady.ts.
+// Zamienia pakiety/silnik/testy/dane/belki-przykladowe.json na dokumenty Projekt w pakiety/silnik/src/dane/przyklady.ts.
 // Uruchom ponownie po każdej zmianie danych albo schematu:  npx tsx narzedzia/przyklady.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { nowyProjekt } from '../pakiety/silnik/src/domyslne.ts';
 import { geometriaPrzekroju } from '../pakiety/silnik/src/przekroj/geometria.ts';
 import { zProjekt } from '../pakiety/silnik/src/schemat.ts';
 
-const zrodlo = JSON.parse(readFileSync('research/dane/belki-przykladowe.json', 'utf8')).przyklady;
+const zrodlo = JSON.parse(readFileSync('pakiety/silnik/testy/dane/belki-przykladowe.json', 'utf8')).przyklady;
 const m = (mm) => Math.round(mm) / 1000;
 
 // Uwagi w danych badawczych są dla autorów. Użytkownik dostaje tylko to, co zmienia jego decyzję.
@@ -84,7 +84,7 @@ function obciazeniaPrzypadku(p) {
   return wynik;
 }
 
-writeFileSync('pakiety/silnik/src/dane/przyklady.ts', `/** Przykładowe belki. Plik tworzy narzedzia/przyklady.mjs z research/dane/belki-przykladowe.json, nie edytuj go ręcznie. */
+writeFileSync('pakiety/silnik/src/dane/przyklady.ts', `/** Przykładowe belki. Plik tworzy narzedzia/przyklady.mjs z pakiety/silnik/testy/dane/belki-przykladowe.json, nie edytuj go ręcznie. */
 import type { Projekt } from '../schemat.ts';
 
 export interface Przyklad {

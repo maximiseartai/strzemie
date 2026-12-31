@@ -67,7 +67,7 @@ export interface WynikBadania {
 }
 
 export function porownajWCzasie(sposob: 'w ciemno' | 'z pomiarów'): WynikBadania[] {
-  const { przyklady } = JSON.parse(readFileSync(new URL('../../research/dane/przyklady-zmeczenie-drgania.json', import.meta.url), 'utf8')) as { przyklady: Proba[] };
+  const { przyklady } = JSON.parse(readFileSync(new URL('../../pakiety/silnik/testy/dane/przyklady-zmeczenie-drgania.json', import.meta.url), 'utf8')) as { przyklady: Proba[] };
   return przyklady.filter((p) => /^CZ-[BS]\d/.test(p.id)).map((p) => {
     const czasy = p.dane.wiek_dni.map((w) => w - WIEK_OBCIAZENIA);
     let model: Model = zbudujModel(projekt(p));

@@ -17,7 +17,7 @@
     "build": "npm run build -w @strzemie/web",
     "build:strona": "npm run build -w @strzemie/web -- --mode strona",
     "typy": "npm run typy --workspaces --if-present",
-    "lint": "oxlint --deny-warnings",
+    "lint": "oxlint --deny-warnings && node narzedzia/lint/wiedza.ts",
     "test": "vitest run",
     "szybkosc": "vitest run --config vitest.szybkosc.config.ts",
     "test:e2e": "playwright test",

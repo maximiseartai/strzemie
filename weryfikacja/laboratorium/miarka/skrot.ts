@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const PLIKI = [
   'dane.ts', 'granica.ts', 'miarka.ts', 'ocena.ts', 'odlozone.ts', 'przewidywanie.ts', 'skrot.ts', 'punkt-wyjscia.json', '../belki.ts',
-  ...['badania', 'poprawki-badan', 'powtorzone-badania', 'zbior-zapieczetowany'].map((n) => `../../../research/dane/${n}.json`),
+  ...['badania', 'poprawki-badan', 'powtorzone-badania', 'zbior-zapieczetowany'].map((n) => `../dane/${n}.json`),
 ];
 const ZAPISANY = new URL('zamrozona.txt', import.meta.url);
 

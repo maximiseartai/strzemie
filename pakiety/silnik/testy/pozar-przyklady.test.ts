@@ -18,7 +18,7 @@ import { momentZOdksztalceniami, nosnoscIzotermy, nosnoscZginania } from '../src
 type Liczby = Record<string, number>;
 interface Przyklad { id: string; wynik_zrodla: Record<string, number | boolean>; obliczenie_wlasne: Liczby; tolerancja_proc: number; status: 'zgodny' | 'porownanie' }
 const { przyklady } = JSON.parse(
-  readFileSync(new URL('../../../research/dane/przyklady-pozar.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('./dane/przyklady-pozar.json', import.meta.url), 'utf8'),
 ) as { przyklady: Przyklad[] };
 
 /** Belka o danym przekroju, wytrzymałościach i prętach. Pręty: odległość od boku środnika, od spodu, średnica, krotność. */

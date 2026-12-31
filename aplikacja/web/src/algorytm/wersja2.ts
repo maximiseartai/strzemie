@@ -1,7 +1,7 @@
 /** Wyniki szybkiego algorytmu z zamkniętego testu i jego kod. Nic tu nie jest wpisane ręcznie, wszystko czyta się z plików eksperymentu. */
 import type { Wielkosc } from '@strzemie/uproszczony';
-import ocena from '../../../../eksperyment/wersja-2/wyniki/ocena.json';
-import poCo from '../../../../eksperyment/wersja-2/wyniki/po-co.json';
+import ocena from './wyniki/ocena.json';
+import poCo from './wyniki/po-co.json';
 import wzoryV1 from '../../../../pakiety/uproszczony/src/algorytmy.ts?raw';
 import dane from './dane.json';
 

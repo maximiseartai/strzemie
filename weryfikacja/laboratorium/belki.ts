@@ -46,7 +46,7 @@ const W_SCHEMACIE = new Set(['L_mm', 'a_mm']);
 const W_ORYGINALE = new Set(['fsu_MPa', 'x1_m', 'y1_m']);
 
 export function wczytajBadania(): z.infer<typeof zPlik> & { poprawek: number } {
-  const dane = (nazwa: string): unknown => JSON.parse(readFileSync(new URL(`../../research/dane/${nazwa}.json`, import.meta.url), 'utf8'));
+  const dane = (nazwa: string): unknown => JSON.parse(readFileSync(new URL(`./dane/${nazwa}.json`, import.meta.url), 'utf8'));
   const plik = zPlik.parse(dane('badania'));
   const { poprawki, poprawkiWartosci } = zPoprawki.parse(dane('poprawki-badan'));
   const poId = new Map(plik.belki.map((b) => [b.id, b]));

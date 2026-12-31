@@ -9,7 +9,7 @@ import { statystyka } from '../../../weryfikacja/laboratorium/statystyka.ts';
 import { nosnoscProby, probaModelu, type Model } from '../src/index.ts';
 
 interface Krzywa { id: string; belka_w_badania_json: string; punkty: { u: number; P: number }[]; dokladnosc: { szczyt_z_tablicy_4: { P: number; u: number } } }
-const { krzywe } = JSON.parse(readFileSync(new URL('../../../research/dane/krzywe-sila-ugiecie.json', import.meta.url), 'utf8')) as { krzywe: Krzywa[] };
+const { krzywe } = JSON.parse(readFileSync(new URL('./dane/krzywe-sila-ugiecie.json', import.meta.url), 'utf8')) as { krzywe: Krzywa[] };
 const { belki } = wczytajBadania();
 const badanie = (id: string) => belki.find((b) => b.id === id)!;
 /** Stosunek siły zmierzonej do obliczonej. */

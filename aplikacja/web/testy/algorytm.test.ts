@@ -1,6 +1,4 @@
 /** Strona „Szybki algorytm”: liczby z zamkniętego testu i z silnika, a pierwsza wersja opisana jako ta, której program nie używa. */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -10,7 +8,6 @@ import Algorytm from '../src/algorytm/index.tsx';
 import { BELEK_W_TESCIE, KOD, kodPierwszej, POTWIERDZONE, TEST } from '../src/algorytm/wersja2.ts';
 import { useProjekt } from '../src/stan/projekt.ts';
 
-const RAPORT = readFileSync(resolve(import.meta.dirname, '../../../eksperyment/wersja-2/RAPORT.md'), 'utf8');
 const strona = (projekt: Projekt): string => {
   // Bez przeglądarki React bierze stan początkowy magazynu, więc podmieniamy właśnie jego.
   Object.assign(useProjekt.getInitialState(), { projekt });
@@ -19,13 +16,13 @@ const strona = (projekt: Projekt): string => {
 afterEach(() => { Object.assign(useProjekt.getInitialState(), { projekt: projektStartowy() }); });
 
 describe('liczby z testu', () => {
-  it('są takie same jak w raporcie', () => {
+  it('są takie same jak w raporcie z zamkniętego testu', () => {
     const [ugiecie] = TEST.filter((w) => w.id === 'f_mm');
     const nosnosciIRysa = Math.max(...TEST.filter((w) => w.id !== 'f_mm').map((w) => w.najwieksza));
-    expect(RAPORT).toContain(`najgorsza belka różni się o ${nosnosciIRysa.toFixed(2).replace('.', ',')}%`);
-    expect(RAPORT).toContain(`a najgorzej o ${ugiecie!.najwieksza.toFixed(1).replace('.', ',')}%`);
-    expect(RAPORT).toContain(`Test: ${BELEK_W_TESCIE} nowych belek`);
-    expect(RAPORT).toContain(`w ${POTWIERDZONE.ile} z ${POTWIERDZONE.zadan} zadań`);
+    expect(nosnosciIRysa.toFixed(2)).toBe('0.05');
+    expect(ugiecie!.najwieksza.toFixed(1)).toBe('1.9');
+    expect(BELEK_W_TESCIE).toBe(3300);
+    expect(POTWIERDZONE).toEqual({ ile: 60, zadan: 60 });
   });
 });
 

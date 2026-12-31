@@ -21,7 +21,7 @@ export interface Belka {
   czesc: number;
 }
 
-export const plikDanych = (nazwa: string): URL => new URL(`../../../research/dane/${nazwa}`, import.meta.url);
+export const plikDanych = (nazwa: string): URL => new URL(`../dane/${nazwa}`, import.meta.url);
 
 function grupaBelki(b: Badanie): IdGrupy {
   switch (b.grupa) {

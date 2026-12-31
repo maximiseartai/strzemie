@@ -106,7 +106,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | Przebicie, β, W | EC2, 6.4.4(2), (6.51), (6.40) | [Knauff i Knyziak][k] |
 | v_Rd,max = 0,4·ν·f_cd | EC2, 6.4.5(3) po poprawce z 2011 | przyjmują ją [Knauff i Knyziak][k]. W tekście Ap3:2018 **nie sprawdziłem** |
 | Rozstaw do 2h i 250 mm | EC2, 9.3.1.1(3), dla płyt | przyjęcie własne, rozdział 9.8 o rozstawie milczy |
-| Otulina 40 i 75 mm | EC2, 4.4.1.3(4) | [research/01](../research/01-nosnosc-ec2.md) |
+| Otulina 40 i 75 mm | EC2, 4.4.1.3(4) | norma |
 
 ### Przyjęcia
 

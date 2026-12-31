@@ -91,7 +91,7 @@ interface Uklad {
 
 ### Zadania z mechaniki budowli
 
-Wymagania z [research/22b](../research/22b-studia-mechanika-budowli.md):
+Wymagania z zajęć z mechaniki budowli:
 
 | Potrzeba | Zapis |
 | --- | --- |
@@ -422,7 +422,7 @@ ukladZBelki(projekt), belkaZUkladu(uklad, idElementu), przypadkiElementu(uklad, 
 | słupy z [przykładów](../pakiety/silnik/testy/slup-przyklady.test.ts) | Concrete Centre 5.1 do 5.4, JRC B2, hala z Wrocławia | zgodne, różnice opisane w testach |
 | obwiednie M, V, N 40 losowych ram z trzema śniegami, dwoma wiatrami i przechyłem, 17 490 wartości | siły z PyNite i 69 312 kombinacji wypisanych po kolei | do 0,0001% |
 | te same obwiednie w 24 ramach, a w nich rygiel, słup i stopa | wszystkie kombinacje wypisane w teście, zestawienia i sprawdzenia elementów | te same liczby |
-| 13 zadań z wykładów | research/22b i materiały | zgodne |
+| 13 zadań z wykładów | wyniki z zajęć | zgodne |
 | losowe belki silnika i przykłady jako układy | silnik belek | te same siły, reakcje, ugięcia, obwiednie i sprawdzenia nośności |
 | równowaga, praca wirtualna, metoda sił, Maxwell, obrót całości, podział pręta | same prawa mechaniki | bez wyjątków |
 

@@ -17,7 +17,7 @@ const T = (p: PoleTemperatury, t: number, z: number, y: number) => przebiegTempe
 
 interface Odczyt { rysunek: string; belka?: string; t: number; x?: number; T_norma?: number; linia?: 'bok' | 'spod'; izoterma?: number; x_norma?: number }
 const { zalacznik_A: { odczyty } } = JSON.parse(
-  readFileSync(new URL('../../../research/dane/pozar.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('./dane/pozar.json', import.meta.url), 'utf8'),
 ) as { zalacznik_A: { odczyty: Odczyt[] } };
 
 describe('załącznik A normy', () => {

@@ -3,7 +3,7 @@
  * Tabela porównawcza pochodzi z niezależnego skryptu w Pythonie, research/dane/przekroje.json.
  */
 import { describe, expect, it } from 'vitest';
-import dane from '../../../research/dane/przekroje.json' with { type: 'json' };
+import dane from './dane/przekroje.json' with { type: 'json' };
 import {
   analizuj, geometriaPrzekroju, naprezeniaStyczne, nowyProjekt, PRZEKROJE_DOMYSLNE, rozmiescPrety, zbudujModel,
   type IdKsztaltu, type Model, type Projekt, type Przekroj, type Punkt,

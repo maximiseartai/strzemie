@@ -10,7 +10,7 @@ interface Tablice {
   t5_7: { wiersze: Record<string, number> };
   srodnik: { wiersze: Record<string, { WA: number }> };
 }
-const { tablice: norma } = JSON.parse(readFileSync(new URL('../../../research/dane/pozar.json', import.meta.url), 'utf8')) as { tablice: Tablice };
+const { tablice: norma } = JSON.parse(readFileSync(new URL('./dane/pozar.json', import.meta.url), 'utf8')) as { tablice: Tablice };
 
 /** Prostokąt, w którym każdy pręt leży `a` od spodu i od boku. */
 const belka = (b: number, a: number, zmiany: Partial<BelkaWTablicy> = {}): BelkaWTablicy =>

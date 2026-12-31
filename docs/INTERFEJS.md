@@ -1,6 +1,6 @@
 # Interfejs Strzemienia
 
-Podstawa: [research/18](../research/18-nowoczesny-interfejs.md) (układ, paski, nazwy i ikony), a w tym, czego on nie mówi, [research/04](../research/04-narzedzia-ui.md) część 7 i [research/05](../research/05-glosy-branzy.md) (decyzje 1 do 18).
+Podstawa: badanie nowoczesnych interfejsów (układ, paski, nazwy i ikony), a w tym, czego ono nie mówi, przegląd narzędzi i głosy z branży.
 Przy sprzeczności wygrywa ten plik.
 
 ## Zmiany względem rekomendacji
@@ -13,7 +13,7 @@ Przy sprzeczności wygrywa ten plik.
 | Rzeczy do chwycenia | Tylko one są w kolorze `--chwyt` | Użytkownik od razu widzi, co może ruszyć |
 | Spełnione | Nie ma koloru, także blisko granicy. Kolor pojawia się dopiero po przekroczeniu | Ekran bez problemów jest spokojny, a czerwony od razu widać. Bliskość granicy pokazuje miara i procent |
 | Nie spełnia normy, a pęka | Dwie różne rzeczy i dwa różne zdania. Norma bierze wytrzymałości obliczeniowe, a pęknięcie liczy próba na średnich. Belka, która nie spełnia normy, ale uniosłaby obciążenie, zostaje na obrazie cała | Belka przeciążona o 10% względem normy zwykle nie pęka, a ktoś, kto zobaczy ją połamaną, przestanie wierzyć programowi |
-| Pękanie | Rusza po puszczeniu obciążenia, nigdy w trakcie. Najpierw pytanie „gdzie?”, potem jedno zwolnione ujęcie w prawdziwej skali. Kamera i podpis stoją. Chwycenie zatrzymuje, zmiana danych kończy od razu. Na telefonie pytanie czeka, aż ktoś zamknie grupę, w której wpisuje liczby | Zgadywanie przed pokazem uczy, samo oglądanie prawie nie (research/15) |
+| Pękanie | Rusza po puszczeniu obciążenia, nigdy w trakcie. Najpierw pytanie „gdzie?”, potem jedno zwolnione ujęcie w prawdziwej skali. Kamera i podpis stoją. Chwycenie zatrzymuje, zmiana danych kończy od razu. Na telefonie pytanie czeka, aż ktoś zamknie grupę, w której wpisuje liczby | Zgadywanie przed pokazem uczy, samo oglądanie prawie nie |
 | Powiększenie ugięcia | Stałe dla wymiarów belki, zwykle 10 razy. Dopiero tuż nad podłogą rośnie wolniej. Skręcenie ma własne powiększenie i podany prawdziwy kąt | Większe obciążenie zawsze wygląda na większe ugięcie, a sztywny balkon na sztywny |
 | Zapis | Dzieje się sam, 1,2 s po ostatniej zmianie. Góra pokazuje stan, nie przycisk | Nikt nie traci pracy i nie musi o niej pamiętać |
 | Za długie liczenie | Ruch pękającej belki liczymy najwyżej 5 s, potem jedno zdanie zamiast filmu | Tak długo liczy się tylko belka nierealnie cienka, a czekający ekran wygląda na zepsuty |
@@ -26,7 +26,7 @@ Przy sprzeczności wygrywa ten plik.
 
 ## Stopniowe odsłanianie
 
-Najważniejsza zasada, nadrzędna wobec reszty tego pliku i research/04. Zleceniodawca ocenił pierwszą wersję jako zbyt tłoczną.
+Najważniejsza zasada, nadrzędna wobec reszty tego pliku. Zleceniodawca ocenił pierwszą wersję jako zbyt tłoczną.
 Osoba, która otwiera program pierwszy raz, ma zobaczyć belkę, obciążenie i jedną odpowiedź. Reszta pojawia się, gdy o nią poprosi.
 
 | Poziom | Co widać | Jak się tam dochodzi |
@@ -170,7 +170,7 @@ Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod brył
 
 ### Konstrukcja z prętów
 
-Podstawa: [research/24](../research/24-rysowanie-konstrukcji.md). Katalog `uklad/`.
+Podstawa: badanie, jak rysuje się konstrukcje w innych programach. Katalog `uklad/`.
 
 - **Start.** Pierwsze uruchomienie i „Nowa konstrukcja” w menu pytają „Co chcesz policzyć?”. Karta otwiera gotową konstrukcję, którą od razu można zmieniać, a „Narysuj sam” pustą kartkę z piórem w ręku. Kto ma już zapisaną belkę, zaczyna od niej jak dotąd. Ściana i płyta mają karty w tym samym miejscu: `KARTY` w `uklad/Start.tsx`.
 - **Pióro.** Klik zaczyna pręt, klik go kończy i zaczyna następny. Ciąg zamyka się sam na istniejącym węźle albo pręcie. W trakcie rysowania wystarczy wpisać długość. Kto zacznie na pręcie, dzieli go węzłem.
@@ -234,7 +234,7 @@ Podstawa: [STOPA.md](STOPA.md). Katalog `stopa/`. Część kalkulatorów stóp o
 
 ### Strop
 
-Podstawa: [STROP.md](STROP.md) i [research/22c](../research/22c-studia-konstrukcje-betonowe.md), rozdział 6. Katalog `teczka/`. Obejrzane narzędzia: Calcs.com łączy reakcję z następnym elementem listą w formularzu, StructLoads i LoadTakedown zbierają obciążenie z powierzchni wprost na słup. Żadne z nich w swoich opisach nie pozwala postawić siły w dowolnym punkcie podłogi i zobaczyć liczby na każdym styku.
+Podstawa: [STROP.md](STROP.md) i projekty z zajęć z konstrukcji betonowych. Katalog `teczka/`. Obejrzane narzędzia: Calcs.com łączy reakcję z następnym elementem listą w formularzu, StructLoads i LoadTakedown zbierają obciążenie z powierzchni wprost na słup. Żadne z nich w swoich opisach nie pozwala postawić siły w dowolnym punkcie podłogi i zobaczyć liczby na każdym styku.
 
 - **Trzy widoki.** `Rzut`: jak strop stoi. `3D`: co niesie i czy wytrzyma. `Obliczenia`: zestawienie sił do przepisania. Nowy strop zaczyna od rzutu, zapisany od 3D.
 - **Rzut to ten sam strop widziany z góry**, a nie osobny rysunek. Przejście do 3D przechyla kamerę, więc widać, że linia jest żebrem. Dłuższy bok hali leży zawsze poziomo.
@@ -251,7 +251,7 @@ Podstawa: [STROP.md](STROP.md) i [research/22c](../research/22c-studia-konstrukc
 
 ### Ściana i płyta
 
-Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: [research/24](../research/24-rysowanie-konstrukcji.md), rozdział 9, i narzędzia obejrzane przed budową (Awatif, QuickerStrut&Tie, Elementarium, AutoCalcs). Żadne nie pokazuje drogi siły przy przesuwaniu okna, więc to ona jest głównym obrazem.
+Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: badanie, jak rysuje się konstrukcje w innych programach, i narzędzia obejrzane przed budową (Awatif, QuickerStrut&Tie, Elementarium, AutoCalcs). Żadne nie pokazuje drogi siły przy przesuwaniu okna, więc to ona jest głównym obrazem.
 
 - **Nitki.** Cała siła to 20 nitek, każda niesie tyle samo, a zdanie na górze mówi ile. Pod podporą stoi reakcja i liczba nitek, które do niej doszły, więc rachunek da się sprawdzić palcem. Wskazana podpora albo obciążenie zostawia wyraźne tylko swoje nitki. Siła w bok płynie przerywanymi i ma własny wiersz pod podporą.
 - **Ruch raz.** Po otwarciu i po każdej zmianie siła raz spływa po nitkach. Nie powtarza się sama, a przy `prefers-reduced-motion` jej nie ma.
@@ -495,7 +495,7 @@ Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie
 - „Najmniej stali”, a nie „najlżejsza”, bo belka z najmniejszą ilością stali jest zwykle najcięższa.
 - `Weź tę belkę` wstawia ją jako jedną zmianę, więc cofnięcie przywraca poprzednią. Na telefonie pola i odpowiedź stoją nad chmurą, a ograniczenia pod nią.
 
-`Szybki algorytm` (katalog `algorytm/`): pierwsze zdanie mówi, że algorytm szuka, a silnik potwierdza, bo dwa razy wzięto go za coś, co liczy belkę. Potem różnica od silnika w tej belce i w teście, szybkość i kod, a na końcu pierwsza wersja, której program nie używa, z kodem A, B i C. Liczby czyta się z plików w `eksperyment/`.
+`Szybki algorytm` (katalog `algorytm/`): pierwsze zdanie mówi, że algorytm szuka, a silnik potwierdza, bo dwa razy wzięto go za coś, co liczy belkę. Potem różnica od silnika w tej belce i w teście, szybkość i kod, a na końcu pierwsza wersja, której program nie używa, z kodem A, B i C. Liczby czyta się z plików w `algorytm/wyniki/`.
 `Dokładność programu` (katalog `sprawdzenie/`) odpowiada na dwa różne pytania i nigdy ich nie miesza. „Czy dobrze liczy”: te same belki w innych programach i w książkach, o tym jest pierwsze zdanie. „Kiedy pęknie prawdziwa belka”: badania laboratoryjne, osobno zginanie, ścinanie i skręcanie, więc na osiach stoi jedna wielkość z jedną jednostką, nazwana słowami. Zleceniodawca przeczytał kiedyś 20% z laboratoriów jako błąd liczenia. Dane z testów, nie wpisane ręcznie.
 
 `Przemieszczenia` (katalog `przemieszczenia/`): zadania z mechaniki budowli na belce, ramie i kratownicy, liczone przez `pakiety/metody`. To ekran zadania, a nie projektu: bez ciężaru własnego, współczynników, normy i rys, a liczby mają cztery cyfry znaczące, więc nie idą przez `format.ts`, tylko przez `przemieszczenia/liczby.ts`.
