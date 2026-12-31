@@ -6,7 +6,7 @@
  * dla każdego z osobna najgorszy układ wybiera się wprost z listy skutków przypadków. Regułę zna `kombinacje.ts` silnika.
  */
 import {
-  KOMBINACYJNE, najgorszyUkladStanu, PARAMETRY_PL, type Parametry, type ParametryKombinacji, type Przypadek, type StanKombinacji, type Sytuacja, type Uwaga, type WarunkiKombinacji,
+  KOMBINACYJNE, NA_DACHU_OSOBNO, najgorszyUkladStanu, PARAMETRY_PL, uzytkoweDachuOsobno, type Parametry, type ParametryKombinacji, type Przypadek, type StanKombinacji, type Sytuacja, type Uwaga, type WarunkiKombinacji,
 } from '@strzemie/silnik';
 import { ciagPreta } from './ciagi.ts';
 import { przechylRamy, stanyPrzechylu, type Przechyl } from './imperfekcje.ts';
@@ -41,6 +41,7 @@ export interface OpisPrzypadku {
   prety: readonly string[] | null;
   zwrot: 1 | -1 | null;
   osiadanie: boolean;
+  pozaDachem?: true;
 }
 
 export interface RamaWKombinacjach {
@@ -110,8 +111,8 @@ const PUSTA = new Float64Array(0);
 const BEZ_SIL = { sily: { M: PUSTA, V: PUSTA, T: PUSTA }, ugiecie: PUSTA, reakcje: [] };
 
 /** Pola, po których kombinacja poznaje, co z czym może działać. */
-export const tozsamosc = ({ zrodlo, zwrot, osiadanie }: Pick<OpisPrzypadku, 'zrodlo' | 'zwrot' | 'osiadanie'>, przeslo: number | null) => ({
-  idObciazenia: zrodlo.id, dzialanie: zrodlo.dzialanie, przeslo, polozenie: null, ...(zwrot && { zwrot }), ...(zrodlo.grupa !== undefined && { grupa: zrodlo.grupa }), ...(osiadanie && { osiadanie }),
+export const tozsamosc = ({ zrodlo, zwrot, osiadanie, pozaDachem }: Pick<OpisPrzypadku, 'zrodlo' | 'zwrot' | 'osiadanie' | 'pozaDachem'>, przeslo: number | null) => ({
+  idObciazenia: zrodlo.id, dzialanie: zrodlo.dzialanie, przeslo, polozenie: null, ...(zwrot && { zwrot }), ...(zrodlo.grupa !== undefined && { grupa: zrodlo.grupa }), ...(osiadanie && { osiadanie }), ...(pozaDachem && { pozaDachem }),
 });
 
 const STRONY = { x: ['prawo', 'lewo'], z: ['przod', 'tyl'] } as const;
@@ -204,6 +205,23 @@ export function skladKombinacji({ opis }: Pick<RamaWKombinacjach, 'opis'>, { mno
 
 // --- Podział przypadków ---
 
+const pretyPrzypadkow = ({ przypadki, obciazenia }: Pick<Uklad, 'przypadki' | 'obciazenia'>, pasuje: (p: PrzypadekUkladu) => boolean): ReadonlySet<string> => {
+  const ids = new Set(przypadki.filter(pasuje).map((p) => p.id));
+
+  return new Set(obciazenia.flatMap((o) => (ids.has(o.przypadek) && 'prety' in o ? o.prety : [])));
+};
+
+function wiejePozaDachem(u: Pick<Uklad, 'przypadki' | 'obciazenia'>, { id, dzialanie }: PrzypadekUkladu): boolean {
+  if (dzialanie !== 'wiatr') return false;
+
+  const dach = pretyPrzypadkow(u, (p) => p.dzialanie === NA_DACHU_OSOBNO.uzytkowe);
+
+  return ![...pretyPrzypadkow(u, (p) => p.id === id)].some((pret) => dach.has(pret));
+}
+
+export const dachOsobno = (u: Pick<Uklad, 'przypadki' | 'obciazenia'>): boolean =>
+  uzytkoweDachuOsobno(u.przypadki.map((p) => ({ dzialanie: p.dzialanie, ...(wiejePozaDachem(u, p) && { pozaDachem: true as const }) })));
+
 /** Każda część obciążenia zmiennego, o której kombinacja decyduje osobno, dostaje własny przypadek. */
 export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadku[] } {
   const numer = new Map(uklad.prety.map((p, i) => [p.id, i]));
@@ -216,7 +234,7 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
 
     for (const zwrot of zrodlo.obustronny ? ([1, -1] as const) : [null]) {
       const id = `c${przypadki.length}`;
-      opis.push({ zrodlo, przeslo, prety, zwrot, osiadanie });
+      opis.push({ zrodlo, przeslo, prety, zwrot, osiadanie, ...(wiejePozaDachem(uklad, zrodlo) && { pozaDachem: true }) });
       przypadki.push(zRelacja({ id, nazwa: '', ...(zrodlo.ciezarWlasny && !osiadanie && { ciezarWlasny: true }) }, zrodlo.dzialanie, { dowolnie: true }));
       obciazenia.push(...lista.map((o) => ({ ...o, id: `${id}-${o.id}`, przypadek: id })));
     }
