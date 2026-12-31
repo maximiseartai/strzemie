@@ -8,7 +8,7 @@
   font-variant-numeric: tabular-nums;
 }
 .tabela :is(th, td) {
-  padding: var(--o-1) var(--o-2);
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki);
   border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, transparent);
   font-weight: 400;
   text-align: right;

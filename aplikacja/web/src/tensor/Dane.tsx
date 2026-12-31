@@ -3,7 +3,7 @@ import { NumberField } from '@base-ui/react/number-field';
 import { Input } from '@base-ui/react/input';
 import { Box, Grid3x3, Layers2, Scale, Sigma } from 'lucide-react';
 import { odczytajWielomian, odksztalceniaZNaprezen, OSIE, skladowa, SKLADOWE, type Skladowa, type Tensor, type Wektor3 } from '@strzemie/silnik';
-import { Grupa } from '../przemieszczenia/Dane.tsx';
+import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { W4 } from '../przemieszczenia/liczby.ts';
 import { POLE, PoleLiczbowe, Segmenty } from '../ui/index.tsx';
 import { materialTensora, naprezeniaZeStanu, razyKazda, ustawTensor, useTensor, type TrzyZapisy, type Wpisane } from './stan.ts';
@@ -75,15 +75,15 @@ export function DaneNaprezenia() {
 
   return (
     <>
-      <Grupa znak={Layers2} nazwa="Płaszczyzna" streszczenie={`n = [${normalna.map(W4).join('; ')}]`} otwarta={spojrzenie === 'plaszczyzna'} onZmiana={(tak) => ustawTensor({ spojrzenie: tak ? 'plaszczyzna' : 'kostka' })}>
+      <WierszDanych znak={Layers2} nazwa="Płaszczyzna" streszczenie={`n = [${normalna.map(W4).join('; ')}]`} otwarty={spojrzenie === 'plaszczyzna'} onZmiana={(tak) => ustawTensor({ spojrzenie: tak ? 'plaszczyzna' : 'kostka' })}>
         <div className={css.trzy}>{OSIE.map((os) => <PoleMacierzy key={os} nazwa={`n${DOLNE[os]}`} wartosc={normalna[os]} krok={0.1} onZmiana={(v) => ustawTensor({ normalna: trzyLiczby(normalna, os, v) })} />)}</div>
         <p>Długość wektora nie ma znaczenia, program sam go skraca do 1.</p>
-      </Grupa>
-      <Grupa znak={Scale} nazwa="Materiał" streszczenie={`E = ${W4(EGPa)} GPa, ν = ${W4(nu)}`}>
+      </WierszDanych>
+      <WierszDanych znak={Scale} nazwa="Materiał" streszczenie={`E = ${W4(EGPa)} GPa, ν = ${W4(nu)}`}>
         <PoleLiczbowe etykieta="Moduł E" jednostka="GPa" wartosc={EGPa} krok={5} min={0.001} miejsca={3} onZmiana={(v) => ustawTensor({ EGPa: v })} />
         <PoleLiczbowe etykieta="Współczynnik ν" jednostka="" wartosc={nu} krok={0.01} min={0} max={0.49} miejsca={3} onZmiana={(v) => ustawTensor({ nu: v })} />
         <PoleLiczbowe etykieta="Wytrzymałość f" jednostka="MPa" wartosc={granicaMPa} krok={5} min={0.1} miejsca={1} onZmiana={(v) => ustawTensor({ granicaMPa: v })} />
-      </Grupa>
+      </WierszDanych>
     </>
   );
 }
@@ -114,9 +114,9 @@ export function DanePrzemieszczen() {
         {OSIE.map((os) => <PoleWzoru key={os} etykieta={`u${DOLNE[os]}`} zapis={przemieszczenia[os]} onZmiana={(z) => ustawTensor({ przemieszczenia: podmieniony(przemieszczenia, os, z) })} />)}
         <p>Pisz tak: 2x1^2 - 3x2 + x1x3.</p>
       </section>
-      <Grupa znak={Box} nazwa="Punkt" streszczenie={`(${punkt.map(W4).join('; ')})`}>
+      <WierszDanych znak={Box} nazwa="Punkt" streszczenie={`(${punkt.map(W4).join('; ')})`}>
         <div className={css.trzy}>{OSIE.map((os) => <PoleMacierzy key={os} nazwa={`x${DOLNE[os]}`} wartosc={punkt[os]} krok={1} onZmiana={(v) => ustawTensor({ punkt: trzyLiczby(punkt, os, v) })} />)}</div>
-      </Grupa>
+      </WierszDanych>
     </>
   );
 }
@@ -126,12 +126,12 @@ export function DaneRownowagi() {
 
   return (
     <>
-      <Grupa znak={Grid3x3} nazwa="Naprężenia" streszczenie="σᵢⱼ(x₁, x₂, x₃)" otwarta>
+      <WierszDanych znak={Grid3x3} nazwa="Naprężenia" streszczenie="σᵢⱼ(x₁, x₂, x₃)" otwarty>
         {SKLADOWE.map((s) => <PoleWzoru key={s} etykieta={`σ${indeks(s)}`} zapis={poleNaprezen[s]} onZmiana={(z) => ustawTensor({ poleNaprezen: { ...poleNaprezen, [s]: z } })} />)}
-      </Grupa>
-      <Grupa znak={Sigma} nazwa="Siły objętościowe" streszczenie={silyObjetosciowe.join('; ')} otwarta>
+      </WierszDanych>
+      <WierszDanych znak={Sigma} nazwa="Siły objętościowe" streszczenie={silyObjetosciowe.join('; ')} otwarty>
         {OSIE.map((os) => <PoleWzoru key={os} etykieta={`G${DOLNE[os]}`} zapis={silyObjetosciowe[os]} onZmiana={(z) => ustawTensor({ silyObjetosciowe: podmieniony(silyObjetosciowe, os, z) })} />)}
-      </Grupa>
+      </WierszDanych>
     </>
   );
 }

@@ -6,9 +6,9 @@
 .panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-width: 0;
-  padding: 0 var(--brzeg) var(--o-4);
+  padding: 0 var(--brzeg) var(--odstep-czesci);
 }
 
 /* Co widać i w którym miejscu belki. Zostaje na górze, gdy przewijają się tabele. */
@@ -17,10 +17,10 @@
   z-index: 1;
   top: 0;
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   /* Trochę szerzej niż treść, bo wygładzony brzeg liter wystaje poza nią i byłoby go widać obok nagłówka. */
-  margin: 0 calc(-1 * var(--o-1));
-  padding: var(--o-1) var(--o-1) var(--o-2);
+  margin: 0 calc(-1 * var(--odstep-rzeczy));
+  padding: var(--odstep-rzeczy) var(--odstep-rzeczy) var(--odstep-kontrolki);
   background: var(--tlo);
 }
 
@@ -260,8 +260,8 @@
   grid-template-columns: minmax(0, 1fr);
   /* Przy piśmie powiększonym do 200% tabela przewija się w swoim miejscu. */
   overflow-x: auto;
-  gap: var(--o-4);
-  margin-top: var(--o-2);
+  gap: var(--odstep-czesci);
+  margin-top: var(--odstep-kontrolki);
 }
 .tabela {
   width: 100%;
@@ -271,7 +271,7 @@
 .tabela th,
 .tabela td {
   height: var(--cel);
-  padding: 0 0 0 var(--o-2);
+  padding: 0 0 0 var(--odstep-kontrolki);
   font-weight: 400;
   text-align: right;
   white-space: nowrap;
@@ -285,7 +285,7 @@
   text-align: left;
 }
 .tabela tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .cichy {
   color: var(--tekst-2);
@@ -300,7 +300,7 @@
   position: relative;
 }
 .udzial svg {
-  margin-right: var(--o-1);
+  margin-right: var(--odstep-rzeczy);
   color: var(--zle);
   vertical-align: -0.2em;
 }
@@ -342,7 +342,7 @@
   .panel {
     grid-template: 'sterowanie sterowanie' auto 'rysunek przyciski' auto / minmax(0, 20rem) minmax(0, 1fr);
     align-content: start;
-    gap: var(--o-2) var(--o-4);
+    gap: var(--odstep-kontrolki) var(--odstep-czesci);
   }
   .sterowanie {
     grid-area: sterowanie;

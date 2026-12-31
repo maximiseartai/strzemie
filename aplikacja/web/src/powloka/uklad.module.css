@@ -1,6 +1,6 @@
 /* Góra stoi na całej szerokości, pod nią środek ekranu z dwoma paskami, a na telefonie na dole widoki. */
 .aplikacja {
-  --brzeg: var(--o-3);
+  --brzeg: var(--odstep-grupy);
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
@@ -35,11 +35,11 @@
 .znajdz button {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
-  width: calc(100% - 2 * var(--o-2));
+  gap: var(--odstep-kontrolki);
+  width: calc(100% - 2 * var(--odstep-kontrolki));
   min-height: var(--wiersz);
-  margin: 0 var(--o-2);
-  padding: 0 calc(var(--brzeg) - var(--o-2));
+  margin: 0 var(--odstep-kontrolki);
+  padding: 0 calc(var(--brzeg) - var(--odstep-kontrolki));
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -73,8 +73,8 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: var(--o-3);
-  padding: var(--o-4);
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-czesci);
   color: var(--tekst-2);
   pointer-events: none;
   animation: pojawienie 160ms ease 200ms backwards;

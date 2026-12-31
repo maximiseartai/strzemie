@@ -8,15 +8,15 @@
 }
 .sterowanie {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   min-width: 0;
-  padding: var(--o-3) var(--brzeg) var(--o-4);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-czesci);
 }
 .stan {
   display: grid;
   grid-template-columns: 13rem minmax(0, 1fr);
   align-items: center;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   /* Zdanie ma jeden albo dwa wiersze, a oś pod nim nie może skakać. */
   min-height: 3.5rem;
 }
@@ -28,12 +28,12 @@
 }
 @media (max-width: 47.99em) {
   .sterowanie {
-    gap: var(--o-2);
-    padding: var(--o-2) var(--brzeg) var(--o-3);
+    gap: var(--odstep-kontrolki);
+    padding: var(--odstep-kontrolki) var(--brzeg) var(--odstep-grupy);
   }
   .stan {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--o-2);
+    gap: var(--odstep-kontrolki);
     min-height: 9rem;
     align-content: start;
   }

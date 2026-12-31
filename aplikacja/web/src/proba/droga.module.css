@@ -6,14 +6,14 @@
 }
 .przystanki {
   position: relative;
-  height: calc(var(--cel) + var(--o-2));
+  height: calc(var(--cel) + var(--odstep-kontrolki));
 }
 .przystanki > svg {
   position: absolute;
   top: var(--cel);
   left: 0;
   /* Kreska sięga od nazwy do środka osi, na której stoi kropka. */
-  height: calc(var(--o-2) + var(--cel) / 2);
+  height: calc(var(--odstep-kontrolki) + var(--cel) / 2);
 }
 .przystanki > svg line {
   stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
@@ -52,7 +52,7 @@
 }
 .doPekniecia {
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-  box-shadow: 0 0 0 2px var(--tlo);
+  box-shadow: var(--otoczka);
 }
 /* Ten sam kolor co strzałki na belce, bo to jest to samo obciążenie. */
 .przebyta {
@@ -104,7 +104,7 @@
   height: calc(2 * var(--srodek));
   border-radius: var(--r-chwyt);
   background: var(--chwyt);
-  box-shadow: 0 0 0 2px var(--tlo);
+  box-shadow: var(--otoczka);
   appearance: none;
 }
 .tor input::-moz-range-thumb {
@@ -113,13 +113,13 @@
   border: 0;
   border-radius: var(--r-chwyt);
   background: var(--chwyt);
-  box-shadow: 0 0 0 2px var(--tlo);
+  box-shadow: var(--otoczka);
 }
 .procenty {
   position: relative;
-  height: var(--o-4);
+  height: var(--odstep-czesci);
   color: var(--tekst-2);
-  line-height: var(--o-4);
+  line-height: var(--odstep-czesci);
 }
 .procenty span {
   position: absolute;
@@ -128,13 +128,16 @@
 }
 .procenty button {
   position: relative;
-  min-height: var(--o-4);
+  min-height: var(--odstep-czesci);
 }
-/* Napis zostaje mały, a palec ma większe pole. Tylko w górę, bo tuż pod napisem prowadzi się kropkę po ugięciu. */
-.procenty button::before {
-  position: absolute;
-  inset: calc(-1 * var(--o-2)) calc(-1 * var(--o-2)) 0;
-  content: '';
+@media (pointer: coarse) {
+  .procenty {
+    height: var(--cel);
+    line-height: var(--cel);
+  }
+  .procenty button {
+    min-height: var(--cel);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .przystanki button {

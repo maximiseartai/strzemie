@@ -2,7 +2,6 @@
 import { bezUwag } from './axe.ts';
 import { dane, doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzGrupe, otworzSzczegoly, otworzWidok, pokazWPrzekroju, test, wpisz, zMenu, zamknijGrupe, zapisana, zmienNazwe } from './zaplecze.ts';
 
-
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('slider', { name: 'Miejsce przekroju' })).toBeVisible();
@@ -13,11 +12,13 @@ test('belka: odpowiedź, grupy danych, strop i pożar', async ({ page }) => {
   await odpowiedz(page).getByRole('button').click();
   await bezUwag(page, 'warunki');
   await odpowiedz(page).getByRole('button').click();
+
   for (const g of ['Długość i podpory', 'Kształt', 'Materiały', 'Zbrojenie', 'Obciążenia'] as const) {
     await otworzGrupe(page, g);
     await bezUwag(page, `grupa ${g}`);
     await zamknijGrupe(page);
   }
+
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '1');
   await page.getByRole('button', { name: 'Dodaj: Strop' }).click();
@@ -108,6 +109,7 @@ test('podpory, przeguby i belka, która nie stoi', async ({ page }) => {
 test('belka, która pęka, i belka, której nie da się policzyć', async ({ page }) => {
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '200');
+
   if (page.viewportSize()!.width < 768) await zamknijGrupe(page);
   await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
   await bezUwag(page, 'pytanie');
@@ -168,6 +170,7 @@ test('strony z menu', async ({ page }) => {
   await zMenu(page, 'Dokładność programu');
   const dowody = page.getByRole('navigation', { name: 'Dowody' }).getByRole('button');
   await expect(dowody).toHaveCount(5);
+
   for (const d of await dowody.all()) {
     await d.click();
     await bezUwag(page, `sprawdzenie: ${await d.textContent()}`);
@@ -187,6 +190,7 @@ test('znajdź belkę i szybki algorytm', async ({ page }) => {
   await bezUwag(page, 'żadna belka');
   await page.getByRole('button', { name: 'Szybki algorytm', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Belek na sekundę, w jednym wątku' })).toBeVisible();
+
   for (const nazwa of [/^Kod szybkiego/, /^Test na/, /^Kod A, B/]) await page.getByRole('button', { name: nazwa }).click();
   await bezUwag(page, 'szybki algorytm');
 });
@@ -201,6 +205,7 @@ test('przemieszczenia i metoda sił', async ({ page }) => {
   await page.getByRole('option', { name: 'Metoda sił', exact: true }).click();
   await bezUwag(page, 'metoda sił, wybór więzi');
   await page.getByRole('group', { name: 'Układy podstawowe' }).getByRole('button').first().click();
+
   for (const id of ['stopien', 'niezmiennosc', 'stany', 'wspolczynniki', 'rownania', 'nalozenie', 'kontrola']) await page.locator(`[data-krok-metody="${id}"] h3 button`).click();
   await bezUwag(page, 'metoda sił, wszystkie kroki');
   await page.getByRole('button', { name: 'Krok po kroku' }).click();
@@ -209,10 +214,12 @@ test('przemieszczenia i metoda sił', async ({ page }) => {
 
 test('siły wewnętrzne, profile, temperatura pręta i skręcanie przekroju', async ({ page }) => {
   await zMenu(page, 'Mechanika budowli');
+
   const wybierz = async (lista: string, opcja: string) => {
     await page.getByRole('combobox', { name: lista, exact: true }).click();
     await page.getByRole('option', { name: opcja, exact: true }).click();
   };
+
   const grupa = (nazwa: RegExp) => page.getByRole('region', { name: 'Dane zadania' }).getByRole('button', { name: nazwa });
   await wybierz('Układ', 'Rama z przegubem');
   await grupa(/^Temperatura/).click();
@@ -238,18 +245,22 @@ test('siły wewnętrzne, profile, temperatura pręta i skręcanie przekroju', as
 for (const uklad of ['Belka na trzech podporach', 'Rama ze słupem i ryglem']) {
   test(`metody z mechaniki budowli: ${uklad}`, async ({ page }) => {
     await zMenu(page, 'Mechanika budowli');
+
     const wybierz = async (lista: string, opcja: string) => {
       await page.getByRole('combobox', { name: lista, exact: true }).click();
       await page.getByRole('option', { name: opcja, exact: true }).click();
     };
+
     const wszystkieKroki = () => page.locator('[data-krok-metody] h3 button[aria-expanded="false"]:not([disabled])').evaluateAll((kroki) => { for (const k of kroki) (k as HTMLElement).click(); });
     await wybierz('Układ', uklad);
+
     for (const [metoda, ruch] of [['Metoda przemieszczeń', /^Zwolnij/], ['Metoda przemieszczeń, macierzowo', 'Skreśl podpory'], ['Nośność graniczna', 'Znajdź najmniejszy'], ['Drgania z masami', 'Siła']] as const) {
       await wybierz('Metoda', metoda);
       await bezUwag(page, `${metoda}, na początku`);
       await page.getByRole('button', { name: ruch, exact: typeof ruch === 'string' }).click();
       // Ruch bez końca zatrzymujemy, bo inaczej każda chwila ma inny obraz.
       const stop = page.getByRole('button', { name: 'Zatrzymaj' });
+
       if (await stop.isVisible()) await stop.click();
       await wszystkieKroki();
       await bezUwag(page, `${metoda}, wszystkie kroki`);

@@ -15,18 +15,18 @@
 .nieobowiazkowe {
   display: flex;
   flex-direction: column;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .naglowek {
   display: flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .przelacznik {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-width: 0;
   min-height: var(--cel);
   padding: 0;

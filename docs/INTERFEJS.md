@@ -60,7 +60,7 @@ Najpierw badanie narzędzi, które już ją mają: jak wygląda i jak się nią 
 
 ## Skala wizualna
 
-Wartości stoją tylko w `aplikacja/web/src/styl/tokeny.css`. Test `aplikacja/web/testy/styl.test.ts` zgłasza plik i wiersz, gdy ktoś użyje koloru, odstępu, pisma, grubości albo promienia spoza skali.
+Wartości stoją tylko w `aplikacja/web/src/styl/tokeny.css`. Test `aplikacja/web/testy/styl.test.ts` zgłasza plik i wiersz, gdy ktoś użyje koloru, pisma albo grubości spoza skali, a `npm run lint` odstęp, linię, ramkę i promień. Test dostępności mierzy na każdym ekranie, w trzech szerokościach, czy sąsiednie rzeczy dzieli co najmniej 4 px, czy napisy na siebie nie wchodzą i czy palec ma 44 px.
 Nowej wartości się nie dodaje. Bierze się najbliższą, a gdy żadna nie pasuje, poprawia się układ.
 
 | Token | Wartość | Do czego |
@@ -83,7 +83,8 @@ Gradient jest tylko na samej bryle i w legendzie mapy. Róż, czerwień, dwa nap
 | Skala | Wartości | Zasada |
 | --- | --- | --- |
 | Pismo | 13, 16, 28 px, grubość 400 i 600 | 13 opisuje, 16 to treść, 28 ma tylko odpowiedź. Na ekranie jest jedna rzecz w największym rozmiarze |
-| Odstępy | 4, 8, 16, 24, 40 px | 4 i 8 wewnątrz rzeczy, 16 między rzeczami, 24 między grupami i od krawędzi, 40 między częściami strony |
+| Odstępy | 4, 8, 16, 24, 40 px | `--odstep-rzeczy` w jednej rzeczy, na przykład między liczbą a jednostką. `--odstep-kontrolki` w kontrolce i między kontrolkami jednej grupy, więc pola w kolumnie i wiersze danych stoją co 40 px. `--odstep-grupy` między grupami. `--odstep-czesci` między częściami ekranu i od jego krawędzi. `--odstep-konca` pod ostatnią rzeczą na stronie |
+| Linie i ramki | 1 i 2 px | Cienka linia (`--linia`) dzieli, mocniejsza (`--linia-mocna`) oddziela wynik i nagłówek tabeli. Ramka 1 px (`--ramka-pola`) czeka na wartość, a 2 px (`--ramka-wybrana`) znaczy, że rzecz jest wybrana albo w użyciu |
 | Promień | 6 px, a dla uchwytu pełne koło | Okrągłe jest tylko to, co się chwyta: uchwyt na bryle i uchwyt krawędzi paska |
 | Znak | 20 px (`--znak`), kreska 1,75 | Stoi przed słowem. Strzałki i ptaszki mają 16 px z kreską 2, bo tylko dopowiadają |
 | Cel | 32 px, na dotyku 44 px (`--cel`) | Mniejszy znak dostaje większe pole dotyku, a nie większy rysunek |

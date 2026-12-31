@@ -13,7 +13,7 @@ import {
 } from '@strzemie/metody';
 import { Wybor } from '../ui/index.tsx';
 import { Arkusz, type Policzona, type PropsMetody } from './Arkusz.tsx';
-import { Grupa } from './Dane.tsx';
+import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { KrokiLinii } from './KrokiLinii.tsx';
 import { dana, W4 } from './liczby.ts';
 import type { MiejsceNaPrecie } from './Przesuwka.tsx';
@@ -95,12 +95,12 @@ export function LinieWplywu({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
       <div className={css.trescGrupy}>
         <Wybor nazwa="Szukana wielkość" wartosc={szukana.klucz} opcje={szukane.map((q) => ({ wartosc: q.klucz, etykieta: q.etykieta }))} onZmiana={(klucz) => zmien({ szukana: klucz })} />
       </div>
-      <Grupa znak={Spline} nazwa="Droga siły" streszczenie={tor.join(', ')}>
+      <WierszDanych znak={Spline} nazwa="Droga siły" streszczenie={tor.join(', ')}>
         <div className={css.pary} role="group" aria-label="Pręty, po których jedzie siła">
           {wynik.model.prety.map(({ dane: { id } }) => <button key={id} type="button" aria-pressed={tor.includes(id)} onClick={() => zmien({ tor: przelaczony(tor, id), sila: null })}>{id}</button>)}
         </div>
         {kratownica ? <p>W kratownicy siła przechodzi na węzły, więc między nimi linia jest prosta.</p> : null}
-      </Grupa>
+      </WierszDanych>
     </section>
   );
 

@@ -38,7 +38,7 @@ export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer,
   const otwierany = useRysowanie((s) => s.otwierany);
   if (otwierany !== null) return null;
   const wysokosc = rzedna(u, telefon);
-  const linie_ = !wykres || !jestObliczona(wynik) ? [] : wynik.obwiednia ? obwiedniaPretow(u, wynik, wynik.obwiednia, k, wykres, wysokosc) : wykresPretow(u, wynik, k, wykres, wysokosc, zObciazeniem ? 'wszystkie' : 'najwieksza');
+  const linie_ = !wykres || !jestObliczona(wynik) ? [] : wynik.obwiednia ? obwiedniaPretow(u, wynik, wynik.obwiednia, k, wykres, wysokosc) : wykresPretow(u, wynik, k, wykres, wysokosc, zObciazeniem ? 'wszystkie' : 'najwieksza', zObciazeniem ? r.podpisy.filter((p) => !p.ukryty && p.cel.co === 'wartosc') : []);
   const obciazenia = zObciazeniem || !wykres;
   return (
     <svg className={css.nakladka} width={szer} height={wys} aria-hidden>
