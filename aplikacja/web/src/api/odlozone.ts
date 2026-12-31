@@ -40,14 +40,19 @@ export function zabierzSwoje(): void {
   }, undefined);
 }
 
-export function odloz(o: Odlozone): void {
-  zabierzSwoje();
-  wPamieci(() => {
-    const klucz = `${PRZEDROSTEK}${crypto.randomUUID()}`;
-    localStorage.setItem(klucz, JSON.stringify({ ...o, kiedy: Date.now() }));
-    sessionStorage.setItem(MOJE, klucz);
-  }, undefined);
+function dopiszDoCzekajacych(o: Odlozone): string {
+  const klucz = `${PRZEDROSTEK}${crypto.randomUUID()}`;
+  localStorage.setItem(klucz, JSON.stringify({ ...o, kiedy: Date.now() }));
+
+  return klucz;
 }
+
+export function odlozDoPowrotuKarty(o: Odlozone): void {
+  zabierzSwoje();
+  wPamieci(() => sessionStorage.setItem(MOJE, dopiszDoCzekajacych(o)), undefined);
+}
+
+export const odlozPrzyZmianieBelki = (o: Odlozone): void => wPamieci(() => void dopiszDoCzekajacych(o), undefined);
 
 const jestZrodlem = (v: Json): v is Json & Zrodlo => jestPolami(v) && jestTekstem(v.id) && jestLiczba(v.rewizja);
 
