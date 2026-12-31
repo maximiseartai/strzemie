@@ -220,7 +220,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "909dd007a788",
+  "potwierdzono": "8708b02d1e5b",
   "skroty": {
     "aplikacja/web/src/stan/pekanie.ts#nowoOtwarta": "d6685bc9868da62e",
     "aplikacja/web/src/stan/pekanie.ts#jakaByla": "687fa263a807c8cb",
@@ -229,9 +229,9 @@
     "aplikacja/web/src/stan/pekanie.ts#poPomiarze": "abd7328288e8c765",
     "aplikacja/web/src/stan/pekanie.ts#ocen": "5ced99a2029d046a",
     "aplikacja/web/src/stan/pekanie.ts#wlacz": "616c30d0b85543c4",
-    "aplikacja/web/src/stan/pekanie.ts#zFilmem": "2f5aef1fee8256b5",
+    "aplikacja/web/src/stan/pekanie.ts#zFilmem": "a1eb4ab25b25f132",
     "aplikacja/web/src/stan/pekanie.ts#poWskazaniu": "931fd59187319b6f",
-    "aplikacja/web/src/stan/pekanie.ts#poBadaniu": "c2db0c8a8cab6fc3",
+    "aplikacja/web/src/stan/pekanie.ts#poBadaniu": "50c58fc56ce2e0ad",
     "aplikacja/web/src/stan/pekanie.ts#poPytaniu": "c8ffbfbe59d01568",
     "aplikacja/web/src/stan/pekanie.ts#moznaZgadywac": "24d000a563d825d2",
     "aplikacja/web/src/stan/pekanie.ts#pytajJeszczeRaz": "a7b707ac2ae598f0",
