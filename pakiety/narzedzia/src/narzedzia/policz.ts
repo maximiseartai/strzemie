@@ -6,6 +6,7 @@ import { krokiUkladu } from '@strzemie/uklady';
 import { z } from 'zod';
 import { jestUkladem, type Cel } from '../cel.ts';
 import { czytaj } from '../czytaj.ts';
+import { statusyNorm } from '../norma.ts';
 import { zWersjaArgumentu } from '../okno.ts';
 import { policzonyUklad } from '../rodzaje/sily-ramy.ts';
 import { reakcjeRamy, tabelaRamy, zTabela, type Tabela } from '../rodzaje/tabele-ramy.ts';
@@ -13,7 +14,7 @@ import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { krok, liczba, warunek, wTekscie, zKrok, zLiczba, zdania, zWarunek, type Liczba, type Warunek } from '../wspolne.ts';
 import { cudze, cytat, idy, zdanie, zUwag } from '../zdanie.ts';
 
-const NAJWIECEJ_WARUNKOW = 24;
+const NAJWIECEJ_WARUNKOW = 20;
 
 const NAJWIECEJ_KROKOW = 40;
 
@@ -235,15 +236,18 @@ export const policz = narzedzie({
   tytul: 'Zapytaj silnik',
   dostep: 'odczyt',
   opis: [
-    'Zadaje silnikowi jedno pytanie o otwarty dokument albo jego element. Każda liczba ma jednostkę i zrodlo, a warunek także granicę i punkt normy.',
+    'Zadaje silnikowi jedno pytanie o otwarty dokument albo jego element. Każda liczba ma jednostkę i zrodlo, a warunek także granicę, normę z wydaniem i punkt.',
     'Siły w miejscu, linie wpływu, próba, wykaz i wymiarowanie dotyczą belki, rygla, żebra i podciągu. Niczego nie zmienia i nie szacuje.',
     'Liczby, której tu nie ma, nie podawaj. Rys i przebicia płyty nie liczy.',
   ].join(' '),
   wejscie: z.object({ pytanie: zPytanie, element: z.string().max(40).optional(), wersja: zWersjaArgumentu.optional() }),
-  wynik: z.object({ wersja: z.string(), warunki: z.array(zWarunek).optional(), kroki: z.array(zKrok).optional(), liczby: z.array(zLiczba).optional(), tabela: zTabela.optional(), zdania: z.array(z.string()).optional() }),
+  wynik: z.object({ wersja: z.string(), warunki: z.array(zWarunek).optional(), kroki: z.array(zKrok).optional(), liczby: z.array(zLiczba).optional(), tabela: zTabela.optional(), zdania: z.array(z.string()).optional(), normy: z.array(z.string()).optional().describe('do kiedy wolno stosować użyte normy') }),
   wykonaj: async ({ pytanie, element, wersja }, otoczenie) => {
     const m = await czytaj(otoczenie, { element, wersja });
 
-    return { wersja: m.wersja, ...odpowiedz(m.cel, pytanie) };
+    const o = odpowiedz(m.cel, pytanie);
+    const normy = statusyNorm([...(o.warunki ?? []), ...(o.kroki ?? [])].map((q) => q.norma));
+
+    return { wersja: m.wersja, ...o, ...(normy.length > 0 && { normy }) };
   },
 });

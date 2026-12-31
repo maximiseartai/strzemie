@@ -2,6 +2,7 @@ import { jestLiczba, jestLista, jestPolami, type Json, type PolaJson } from '@st
 import type { Krok, Sprawdzenie, Uwaga } from '@strzemie/silnik';
 import { doCyfr, zapisKrotko } from '@strzemie/silnik/zapis';
 import { z } from 'zod';
+import { nazwaZrodla } from './norma.ts';
 
 const SZUM = 1e-6;
 
@@ -46,6 +47,7 @@ export const zWarunek = z.object({
   granica: zZmierzona,
   jednostka: z.string(),
   wytezenie: zZmierzona.describe('1 = granica'),
+  norma: z.string().describe('norma z wydaniem; podawaj ją razem z punktem'),
   punkt: z.string().describe('punkt normy'),
   x: zZmierzona.nullable().describe('m'),
   status: z.string(),
@@ -82,12 +84,12 @@ export const zKolejneLiczby = z.object({ co: z.string().min(1), kolejno: z.array
 
 export const kolejneLiczby = (co: string, wartosci: readonly number[], jednostka: string, zrodlo: string): z.output<typeof zKolejneLiczby> => ({ co, kolejno: wartosci.map(zmierzona), jednostka, zrodlo });
 
-export const zKrok = z.object({ symbol: z.string(), opis: z.string(), wzor: z.string(), podstawienie: z.string(), wynik: zZmierzona, jednostka: z.string(), punkt: z.string() });
+export const zKrok = z.object({ symbol: z.string(), opis: z.string(), wzor: z.string(), podstawienie: z.string(), wynik: zZmierzona, jednostka: z.string(), norma: z.string(), punkt: z.string() });
 
-export const krok = (k: Krok): z.output<typeof zKrok> => ({ symbol: k.symbol, opis: k.nazwa ?? k.opis, wzor: k.wzor, podstawienie: k.podstawienie, wynik: zmierzona(k.wynik), jednostka: k.jednostka, punkt: k.punkt });
+export const krok = (k: Krok): z.output<typeof zKrok> => ({ symbol: k.symbol, opis: k.nazwa ?? k.opis, wzor: k.wzor, podstawienie: k.podstawienie, wynik: zmierzona(k.wynik), jednostka: k.jednostka, norma: nazwaZrodla(k), punkt: k.punkt });
 
 export const warunek = (s: Sprawdzenie): Warunek => ({
-  zrodlo: s.id, nazwa: s.nazwa, wartosc: zmierzona(s.wartosc), granica: zmierzona(s.granica), jednostka: s.jednostka, wytezenie: zmierzona(s.wytezenie), punkt: s.punkt, x: s.x === null ? null : zmierzona(s.x),
+  zrodlo: s.id, nazwa: s.nazwa, wartosc: zmierzona(s.wartosc), granica: zmierzona(s.granica), jednostka: s.jednostka, wytezenie: zmierzona(s.wytezenie), norma: nazwaZrodla(s), punkt: s.punkt, x: s.x === null ? null : zmierzona(s.x),
   status: s.status, opis: s.opis, ...(s.przyjete !== undefined && { przyjete: s.przyjete }),
 });
 
