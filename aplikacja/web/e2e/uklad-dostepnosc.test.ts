@@ -20,10 +20,16 @@ test('ekran startowy', async ({ page }) => {
   await bezUwag(page);
 });
 
-test('pusta kartka i wybór płaszczyzny z ukosa', async ({ page }) => {
+test('pusta kartka i wybór płaszczyzny z ukosa', async ({ page, isMobile }) => {
   await otworz(page, 'Narysuj sam');
   await bezUwag(page);
-  await page.getByRole('button', { name: 'Z ukosa' }).click();
+
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Skąd patrzysz' }).tap();
+    await bezUwag(page);
+    await page.getByRole('menuitem', { name: 'Z ukosa' }).tap();
+  } else await page.getByRole('button', { name: 'Z ukosa' }).click();
+
   await bezUwag(page);
 });
 

@@ -211,7 +211,7 @@ test.describe('mysz', () => {
     await page.mouse.down();
     await page.mouse.move(x + 20, y, { steps: 3 });
     const { zmiany, czas } = await rysunek(page).evaluate((el, [px, py]) => {
-      const stan = () => el.querySelector('svg')!.innerHTML;
+      const stan = () => el.querySelector('svg:not([data-siatka])')!.innerHTML;
       let [poprzedni, ile] = [stan(), 0];
       const start = performance.now();
       const razy = 12;

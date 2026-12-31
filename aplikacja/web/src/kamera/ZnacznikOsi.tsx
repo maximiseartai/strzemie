@@ -115,7 +115,7 @@ function NaTelefonie({ k, widok, patrz, rysowana = null }: Srodek) {
 
   return (
     <Menu.Root>
-      <Menu.Trigger className={css.przycisk} aria-label="Skąd patrzysz" onPointerDown={(e) => e.stopPropagation()}>
+      <Menu.Trigger className={css.przycisk} aria-label="Skąd patrzysz, osie XYZ" onPointerDown={(e) => e.stopPropagation()}>
         <Rysunek k={k} w={w} rysowana={rysowana} />
         {OSIE_XYZ.map(({ litera, kierunek }) => {
           const [x, y] = T(kierunek, w.os + w.kolo);

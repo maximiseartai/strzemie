@@ -42,13 +42,13 @@ async function drogaSily(page: Page): Promise<void> {
 }
 /** Rusza wskaźnikiem w pętli i mierzy, ile trwa jeden ruch razem z narysowaniem zmiany. */
 const ruchy = (page: Page, od: readonly [number, number], krok: readonly [number, number]) => rysunek(page).evaluate((el, [[x, y], [dx, dy]]) => {
-  let [poprzedni, zmiany] = [el.querySelector('svg')!.innerHTML, 0];
+  let [poprzedni, zmiany] = [el.querySelector('svg:not([data-siatka])')!.innerHTML, 0];
   const czasy: number[] = [];
   for (let i = 1; i <= 15; i++) {
     const start = performance.now();
     el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: x + i * dx, clientY: y + i * dy }));
     czasy.push(performance.now() - start);
-    const teraz = el.querySelector('svg')!.innerHTML;
+    const teraz = el.querySelector('svg:not([data-siatka])')!.innerHTML;
     if (teraz !== poprzedni) zmiany++;
     poprzedni = teraz;
   }
