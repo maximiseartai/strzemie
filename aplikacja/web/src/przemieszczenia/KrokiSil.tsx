@@ -21,6 +21,7 @@ import { Podpory, Przeguby, rzedne, Schemat, type WielkoscWykresu } from './rysu
 import { ReakcjeStanow } from './Reakcje.tsx';
 import { maPozostale, PozostaleSkladniki } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia, wybierzPodstawowy } from './stan.ts';
+import { krokNiezmiennosci } from './Tarcze.tsx';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
 
@@ -53,6 +54,7 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
 
   const kroki: KrokMetody[] = [
     krokStopnia(wynik, o),
+    ...krokNiezmiennosci(wynik, o),
     {
       id: 'podstawowy', tytul: 'Układ podstawowy', wynik: m ? m.zdjete.map((w, i) => `X_{${i + 1}} = ${symbolWiezi(w, wezelWiezi(m))}`).join(',\\; ') : undefined,
       tresc: <WyborPodstawowego wynik={wynik} metoda={m} />,
