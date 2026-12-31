@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { WIEDZA, type Uwaga } from './reszta.ts';
 
 const KATALOGI_Z_MAGAZYNU = ['research/', 'eksperyment/'];
 
@@ -26,36 +26,18 @@ const DOZWOLONE_MD: ReadonlySet<string> = new Set([
   'weryfikacja/uklady/README.md',
 ]);
 
-export function wiedzaWRepo(pliki: readonly string[]): string[] {
+export function wiedzaWRepo(pliki: readonly string[]): Uwaga[] {
   return pliki.flatMap((plik) => {
+    const uwaga = { plik, linia: 1, regula: WIEDZA, wartosc: 1 };
+
     if (KATALOGI_Z_MAGAZYNU.some((katalog) => plik.startsWith(katalog))) {
-      return [`${plik}: badania i eksperyment leżą w magazynie wiedzy, a do repo trafia wniosek jako dane, typ albo test.`];
+      return [{ ...uwaga, powod: 'Badania i eksperyment leżą w magazynie wiedzy, a do repo trafia wniosek jako dane, typ albo test.' }];
     }
 
     if (plik.toLowerCase().endsWith('.md') && !DOZWOLONE_MD.has(plik)) {
-      return [`${plik}: nowy plik .md. Wyraź to kodem albo dopisz do istniejącego pliku w docs/. Listę trzyma narzedzia/lint/wiedza.ts.`];
+      return [{ ...uwaga, powod: 'Nowy plik .md. Wyraź to kodem albo dopisz do istniejącego pliku w docs/. Listę trzyma narzedzia/lint/wiedza.ts.' }];
     }
 
     return [];
   });
-}
-
-export function plikiRepo(): string[] {
-  const opcje = ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--deduplicate'];
-
-  const usuniete = new Set(execFileSync('git', ['ls-files', '-z', '--deleted'], { encoding: 'utf8' }).split('\0'));
-
-  return execFileSync('git', opcje, { encoding: 'utf8', maxBuffer: 2 ** 28 })
-    .split('\0')
-    .filter((plik) => plik !== '' && !usuniete.has(plik));
-}
-
-if (import.meta.main) {
-  const uwagi = wiedzaWRepo(plikiRepo());
-
-  for (const uwaga of uwagi) {
-    console.error(uwaga);
-  }
-
-  process.exitCode = uwagi.length > 0 ? 1 : 0;
 }

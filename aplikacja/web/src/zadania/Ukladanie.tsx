@@ -23,7 +23,7 @@ import css from './zadania.module.css';
 /** Od tytułu i zapisu wyniki nie zależą, więc ich zmiana niczego nie liczy od nowa. */
 function useDoLiczenia(z: Zadanie): Zadanie {
   const { element, wzor, parametry, dane, dopuszczalne, pytania, typoweBledy, ziarno } = z;
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- reszta pól nie zmienia wyników
+  // Reszta pól nie zmienia wyników.
   return useMemo(() => z, [element, wzor, parametry, dane, dopuszczalne, pytania, typoweBledy, ziarno]);
 }
 

@@ -24,7 +24,7 @@ interface Hosting {
 const TYPY: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2' };
 
 const test = podstawa.extend<{ hosting: Hosting }>({
-  // eslint-disable-next-line no-empty-pattern -- Playwright wymaga tu rozpakowania, nawet pustego.
+  // Playwright wymaga tu rozpakowania, nawet pustego.
   hosting: async ({}, use) => {
     const serwer = createServer((zapytanie, odpowiedzSerwera) => {
       const { pathname } = new URL(zapytanie.url!, 'http://localhost');

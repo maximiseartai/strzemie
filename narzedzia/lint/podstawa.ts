@@ -1,0 +1,62 @@
+import { spawnSync } from 'node:child_process';
+
+import { przekroczenia, wczytajDlug, type Dlug, type Przekroczenie } from './dlug.ts';
+import { KONFIGURACJA, wlaczoneReguly } from './oxlint.ts';
+import { KOMENTARZ } from './reszta.ts';
+
+export const PLIK_DLUGU = 'narzedzia/lint/dlug.json';
+
+const ZADANA_PODSTAWA = process.env['DLUG_PODSTAWA'];
+
+interface Podstawa {
+  readonly commit: string;
+  readonly dlug: Dlug;
+}
+
+function git(...argumenty: readonly string[]): string | undefined {
+  const { status, stdout } = spawnSync('git', argumenty, { encoding: 'utf8', maxBuffer: 2 ** 28 });
+
+  return status === 0 ? stdout : undefined;
+}
+
+function wspolnyCommit(): string | undefined {
+  if (ZADANA_PODSTAWA === undefined || ZADANA_PODSTAWA === '') {
+    return (git('merge-base', 'HEAD', 'origin/main') ?? git('merge-base', 'HEAD', 'main') ?? git('rev-parse', 'HEAD'))?.trim();
+  }
+
+  const commit = git('merge-base', 'HEAD', ZADANA_PODSTAWA)?.trim();
+
+  if (commit === undefined) {
+    throw new Error(`Nie ma z czym porównać długu, bo w tej kopii repo brakuje „${ZADANA_PODSTAWA}”.`);
+  }
+
+  return commit;
+}
+
+function bramkaJuzByla(commit: string): boolean {
+  return git('show', `${commit}:${KONFIGURACJA}`)?.includes(KOMENTARZ) ?? false;
+}
+
+export function wczytajPodstawe(): Podstawa | undefined {
+  const commit = wspolnyCommit();
+
+  if (commit === undefined || !bramkaJuzByla(commit)) {
+    return undefined;
+  }
+
+  const tekst = git('show', `${commit}:${PLIK_DLUGU}`);
+
+  return { commit, dlug: tekst === undefined ? new Map() : wczytajDlug(tekst) };
+}
+
+export function podwyzszenia(dlug: Dlug, podstawa: Podstawa): Przekroczenie[] {
+  const wyzsze = przekroczenia(dlug, podstawa.dlug);
+
+  if (wyzsze.length === 0) {
+    return [];
+  }
+
+  const dawneReguly = wlaczoneReguly(git('show', `${podstawa.commit}:${KONFIGURACJA}`) ?? '{}');
+
+  return wyzsze.filter(({ regula }) => dawneReguly.has(regula));
+}

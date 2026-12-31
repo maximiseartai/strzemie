@@ -36,7 +36,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 ## Konwencje
 
 - Jednostki i znaki: nagłówki `schemat.ts` i `wyniki.ts`. Wewnątrz funkcji nośności liczymy w N i mm, a zamiana na kN i kNm następuje na wyjściu funkcji publicznej.
-- Nazwy domenowe po polsku bez znaków diakrytycznych, komentarze i teksty dla użytkownika z pełną polszczyzną.
+- Nazwy domenowe po polsku bez znaków diakrytycznych, teksty dla użytkownika z pełną polszczyzną. Nowy kod nie ma komentarzy, a gdzie wpisać powód, mówi [AGENTS.md](../AGENTS.md).
 - Bez klas, bez stanu globalnego, bez `any`. Funkcje publiczne modułu są eksportowane z jego pliku, reszta zostaje prywatna.
 - Pole dodane do schematu później jest opcjonalne, a jego wartość domyślna stoi w `DOMYSLNE` w `domyslne.ts`. Stary projekt wczytuje się bez zmian.
 - Walidacja tylko na granicy: `wczytajTresc` z `pakiety/dokumenty` w API, a w przeglądarce `sprawdzTresc` dla pliku, linku i zapisu w jej pamięci. Silnik ufa typom.

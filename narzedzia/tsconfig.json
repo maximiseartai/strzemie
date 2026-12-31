@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.baza.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["lint", "bramka", "ci", "oxlint/repo", "testy"]
+}

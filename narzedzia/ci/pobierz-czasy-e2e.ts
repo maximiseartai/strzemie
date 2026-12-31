@@ -8,7 +8,11 @@ const ILE_PRZEBIEGOW = 5;
 
 const WIERSZ_TESTU = /\s([✓-])\s+\d+ \[(\w+)\] › aplikacja\/web\/e2e\/([^:]+):\d+:\d+ › (.+?)(?: \(([\d.]+)(ms|s|m)\))?$/u;
 
-const SEKUND: Readonly<Record<string, number>> = { ms: 0.001, s: 1, m: 60 };
+const SEKUND = new Map([
+  ['ms', 0.001],
+  ['s', 1],
+  ['m', 60],
+]);
 
 function gh(...argumenty: readonly string[]): string {
   return execFileSync('gh', argumenty, { encoding: 'utf8', maxBuffer: 2 ** 28 });
@@ -29,7 +33,7 @@ for (const { databaseId } of przebiegi) {
 
       const nazwa = `${plik} › ${tytul}`;
 
-      testy.set(nazwa, [...(testy.get(nazwa) ?? []), znak === '-' ? 0 : Number(liczba) * (SEKUND[jednostka ?? ''] ?? Number.NaN)]);
+      testy.set(nazwa, [...(testy.get(nazwa) ?? []), znak === '-' ? 0 : Number(liczba) * (SEKUND.get(jednostka ?? '') ?? Number.NaN)]);
       zmierzone.set(projekt, testy);
     }
   }
@@ -43,4 +47,5 @@ const czasy = Object.fromEntries(
 );
 
 writeFileSync(join(import.meta.dirname, 'czasy-e2e.json'), `${JSON.stringify(czasy, null, 2)}\n`);
+
 console.log([...zmierzone].map(([projekt, testy]) => `${projekt}: ${testy.size} testów`).join(', '), `z ${przebiegi.length} przebiegów.`);

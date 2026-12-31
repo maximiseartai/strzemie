@@ -95,7 +95,7 @@ async function pilnuj(okno: BrowserContext, spodziewane: RegExp | null, pierwszy
 export const test = podstawa.extend<Zaplecze>({
   spodziewane: [null, { option: true }],
   pierwszyRaz: [false, { option: true }],
-  // eslint-disable-next-line no-empty-pattern -- Playwright wymaga tu rozpakowania, nawet pustego.
+  // Playwright wymaga tu rozpakowania, nawet pustego.
   serwer: async ({}, use) => {
     const katalog = await mkdtemp(join(tmpdir(), 'strzemie-e2e-'));
     const serwer = new Serwer(join(katalog, 'baza.db'));
