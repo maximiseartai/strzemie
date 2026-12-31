@@ -16,6 +16,11 @@
   inset: 0;
   --brzeg: var(--o-4);
 }
+.uklad:not([data-strona]) .srodek[data-dokument] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
 
 .lewy,
 .prawy {

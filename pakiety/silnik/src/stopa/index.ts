@@ -23,6 +23,14 @@ export type { ScinanieStopy, Wspornik, ZginanieStopy } from './zginanie.ts';
 
 export { PRZEMARZANIE_W_MIEJSCOWOSCIACH, GLEBOKOSCI_PRZEMARZANIA, type GlebokoscPrzemarzania, type Przemarzanie } from './przemarzanie.ts';
 
-export type { FundamentZastepczy, NosnoscSlabszej } from './slabsza.ts';
+export { GRUNTY, RODZAJE_GRUNTU, zProfilGruntu, type ProfilGruntu, type RodzajGruntu, type WarstwaGruntu } from './profil.ts';
 
-export { zakresStopy, type IdSprawdzeniaStopy, type SprawdzenieStopy } from './zakres.ts';
+export { cisnienieWody, naprezenieEfektywne, numerWarstwyPod, podlozeStopy, type Podloze, type WarstwaPodloza } from './podloze.ts';
+
+export type { FundamentZastepczy, NosnoscWarstwy } from './slabsza.ts';
+
+export { domyslnaGrupa, KONSOLIDACJA, maTablice, nazwaStanu, odczytajZTablic, parametryZTablic, WILGOTNOSC, zTablic, type ParametryZTablic } from './z-tablic.ts';
+
+export { rozkladPodSztywna, type OsiadanieStopy, type Warstewka } from './osiadanie.ts';
+
+export { rodzajSprawdzenia, zakresStopy, type IdSprawdzeniaStopy, type RodzajSprawdzeniaStopy, type SprawdzenieStopy } from './zakres.ts';

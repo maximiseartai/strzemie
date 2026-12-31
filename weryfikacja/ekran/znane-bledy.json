@@ -42,6 +42,18 @@
     "naprawiony": null
   },
   {
+    "tytul": "Woda pod szeroką ławą odciążała grunt za mało",
+    "skutek": "Program brał warstwę grubości 1 m, bo tyle ma pasek ławy, a grunt wypiera się na głębokość jej szerokości. Nośność ławy szerszej niż 1 m nad wodą wychodziła za duża.",
+    "znaleziony": "2026-12-31",
+    "naprawiony": "2026-12-31"
+  },
+  {
+    "tytul": "Wykresy i obliczenia stopy były ucięte",
+    "skutek": "Obliczenia nie dawały się przewinąć na żadnym ekranie, a wykresy na telefonie. Wszystko poniżej pierwszego ekranu było nie do odczytania.",
+    "znaleziony": "2026-12-31",
+    "naprawiony": "2026-12-31"
+  },
+  {
     "tytul": "Posadzka nad stopą zawsze podnosiła nośność gruntu",
     "skutek": "Wolno ją doliczyć tylko wtedy, gdy leży na stałe z obu stron. Pod słupem hali z posadzką 6 kPa opór wychodził 5048 zamiast 4249 kN.",
     "znaleziony": "2026-12-31",
@@ -213,6 +225,12 @@
     "tytul": "Pożar i próba do zniszczenia liczą tylko siły w pionie",
     "skutek": "Przy sile z boku lub wzdłuż belki czas w pożarze jest w rzeczywistości krótszy, a próby program nie robi. W obu miejscach o tym mówi.",
     "znaleziony": "2026-12-30",
+    "naprawiony": null
+  },
+  {
+    "tytul": "Osiadania stopy nie porównaliśmy z pomiarami",
+    "skutek": "Zgadza się z ćwiczeniami i z niezależnym rachunkiem. Prawdziwy grunt osiada inaczej, a norma każe traktować ten wynik jako przybliżenie.",
+    "znaleziony": "2026-12-31",
     "naprawiony": null
   }
 ]

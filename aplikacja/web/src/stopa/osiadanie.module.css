@@ -1,0 +1,35 @@
+.przewijana {
+  overflow-x: auto;
+}
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.tabela :is(th, td) {
+  padding: var(--o-1) var(--o-2);
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, transparent);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.tabela thead th {
+  color: var(--tekst-2);
+  vertical-align: top;
+}
+.tabela thead span {
+  display: block;
+  font-size: var(--t-1);
+}
+.tabela :is(th, td):nth-child(3) {
+  text-align: left;
+}
+.tabela tfoot :is(th, td) {
+  border-bottom: 0;
+  font-weight: 600;
+}
+.tabela tr[data-zle] td:last-child {
+  color: var(--zle);
+  font-weight: 600;
+}
