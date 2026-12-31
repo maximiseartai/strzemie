@@ -5,7 +5,7 @@
 import type { PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { odwolajGest, useUklad, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
-import { reka, useKamera } from '../kamera/ekran.ts';
+import { obrazJedzie, reka, useKamera } from '../kamera/ekran.ts';
 import type { Trzyma } from '../kamera/reka.ts';
 import { rzut, rzutKierunku, naWprost, zUkosa, type Px } from '../kamera/rzut.ts';
 import {
@@ -107,12 +107,17 @@ function nacisnij(e: PointerEvent): void {
   if (document.activeElement instanceof HTMLElement && document.activeElement !== ekran.element) document.activeElement.blur();
   ekran.element.dataset.mysz = '';
   ekran.element.focus({ preventScroll: true });
+  const wLocie = obrazJedzie();
+
   reka.poloz(e, 'rzecz');
   // Drugi palec przerywa pręt w połowie, zanim powstanie.
   if (reka.oburacz) return przerwij();
   const { ostatni } = rysowanie();
   if (ostatni?.swiezy) ustaw({ ostatni: { ...ostatni, swiezy: false } });
   wReku = { gest: zacznij(gdzie, dotyk, e), od: gdzie, dotyk, shift: e.shiftKey, ruszyl: false };
+
+  if (wLocie && wReku.gest.co === 'wezel') wReku.gest = { co: 'obraz', trzyma: 'obrot' };
+
   if (wReku.gest.co === 'obraz') reka.trzymaj(wReku.gest.trzyma);
   if (wReku.gest.co === 'maluj') maluj(gdzie, wReku.gest.byly, dotyk);
   if (wReku.gest.co === 'pret' && dotyk) ustaw({ kursor: gdzie });
