@@ -1,7 +1,7 @@
 /** Skąd patrzy kamera na konstrukcję i kiedy podjeżdża. W trakcie rysowania obraz stoi, a rusza się dopiero wtedy, gdy coś przestało się mieścić. */
 import { useUklad } from '../stan/uklad.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
-import { caloscSieMiesci, gdyDojedzie, obrazUstawionyRecznie, patrzZ, poleRysunku, rysujNaObrazie, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
+import { caloscSieMiesci, gdyDojedzie, nieCzekajNaDojazd, obrazUstawionyRecznie, patrzZ, poleRysunku, rysujNaObrazie, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
 import type { Ogladane, Okno } from '../kamera/prawo.ts';
 import { katyKamery, KIERUNKI_KAMERY, rzut } from '../kamera/rzut.ts';
 import { samRygiel } from '@strzemie/edycja/uklad';
@@ -135,4 +135,11 @@ export function podjedzDoPreta(potem: () => void): void {
   ustawObraz(okno, rzecz, { plynnie: true });
   wrocDoCalosci();
   gdyDojedzie(potem);
+}
+
+export function zaniechajPodjazdu(): void {
+  przyPrecie = false;
+  nieCzekajNaDojazd();
+  ustaw({ otwierany: null });
+  pokazCalosc();
 }

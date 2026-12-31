@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useCiagniecie } from '../gest/useCiagniecie.ts';
 import { doCyfr, zKropka } from '@strzemie/silnik/zapis';
 import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import {
@@ -19,9 +20,10 @@ import {
 import { W4 } from '../przemieszczenia/liczby.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { naEkran, naProstych, przekrojKostki, scianyKostki, W_GORE, W_PRAWO, type PunktEkranu, type Rzut3D, type Sciana } from './rzut.ts';
-import { ustawTensor } from './stan.ts';
+import { ustawTensor, useTensor } from './stan.ts';
 import { gest } from '../ui/gest.ts';
 import css from './tensor.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const POL_KRAWEDZI_PX = 68;
 
@@ -124,9 +126,8 @@ const ktoreGlowne = (glowneMPa: Wektor3, v: number): Os => OSIE.reduce<Os>((naj,
 const najwiekszeScinanie = (t: Tensor): number => Math.max(Math.abs(t['12']), Math.abs(t['13']), Math.abs(t['23']));
 
 export function Kostka({ sigma, osie, szer, wys }: { sigma: Tensor; osie: Macierz3; szer: number; wys: number }) {
-  const [trzymana, ustawTrzymana] = useState(false);
   const poprzednio = useRef<PunktEkranu>([0, 0]);
-  const wReku = useRef(osie);
+  const osieTeraz = useRef(osie);
   const rzut: Rzut3D = { srodek: [szer / 2, wys / 2 + 8], pxNaJednostke: POL_KRAWEDZI_PX };
   const { wartosci } = glowne(sigma);
   const najwieksze = najwiekszyModul(wartosci);
@@ -135,20 +136,16 @@ export function Kostka({ sigma, osie, szer, wys }: { sigma: Tensor; osie: Macier
   const sciany = scianyKostki(osie);
 
   useEffect(() => {
-    wReku.current = osie;
+    osieTeraz.current = osie;
   }, [osie]);
 
   const obroc = (wPrawoRad: number, wDolRad: number) => {
-    wReku.current = obroconeOsie(obroconeOsie(wReku.current, W_GORE, wPrawoRad), W_PRAWO, wDolRad);
-    ustawTensor({ drogaDoGlownych: null, osieZReki: wReku.current });
+    osieTeraz.current = obroconeOsie(obroconeOsie(osieTeraz.current, W_GORE, wPrawoRad), W_PRAWO, wDolRad);
+    ustawTensor({ drogaDoGlownych: null, osieZReki: osieTeraz.current });
   };
 
   const pusc = () => {
-    if (!trzymana) return;
-
-    ustawTrzymana(false);
-
-    if (najwiekszeScinanie(wOsiach(sigma, wReku.current)) < PRZYCIAGA_OD * (wartosci[0] - wartosci[2])) ustawTensor({ osieZReki: najblizszeOsieGlowne(sigma, wReku.current) });
+    if (najwiekszeScinanie(wOsiach(sigma, osieTeraz.current)) < PRZYCIAGA_OD * (wartosci[0] - wartosci[2])) ustawTensor({ osieZReki: najblizszeOsieGlowne(sigma, osieTeraz.current) });
   };
 
   const klawisz = (e: KeyboardEvent) => {
@@ -158,29 +155,28 @@ export function Kostka({ sigma, osie, szer, wys }: { sigma: Tensor; osie: Macier
     if (!ruch) return;
 
     e.preventDefault();
-    obroc(ruch[0]!, ruch[1]!);
+    obroc(wymagane(ruch[0], 'ruch'), wymagane(ruch[1], 'ruch'));
   };
 
-  const chwyc = (e: PointerEvent<SVGGElement>) => {
-    if (e.button !== 0 || !e.isPrimary) return;
+  const { trzymany, onPointerDown } = useCiagniecie<SVGGElement>({
+    zacznij: (e) => {
+      const { drogaDoGlownych, osieZReki } = useTensor.getState();
+      poprzednio.current = [e.clientX, e.clientY];
 
-    e.currentTarget.setPointerCapture(e.pointerId);
-    poprzednio.current = [e.clientX, e.clientY];
-    ustawTrzymana(true);
-  };
-
-  const prowadz = (e: PointerEvent<SVGGElement>) => {
-    if (!trzymana) return;
-
-    obroc((e.clientX - poprzednio.current[0]) * RADIANOW_NA_PX, (e.clientY - poprzednio.current[1]) * RADIANOW_NA_PX);
-    poprzednio.current = [e.clientX, e.clientY];
-  };
+      return () => ustawTensor({ drogaDoGlownych, osieZReki });
+    },
+    rusz: (e) => {
+      obroc((e.clientX - poprzednio.current[0]) * RADIANOW_NA_PX, (e.clientY - poprzednio.current[1]) * RADIANOW_NA_PX);
+      poprzednio.current = [e.clientX, e.clientY];
+    },
+    pusc,
+  });
 
   return (
     <svg width={szer} height={wys} role="group" aria-label={`Kostka naprężeń${wGlownych ? ' w kierunkach głównych, bez ścinania' : ''}`}>
       <OsieUkladu rzut={rzut} />
       {sciany.map((s) => (s.widoczna ? null : <path key={`${s.os}${s.strona}`} className={css.niewidoczna} d={`${linia(s.naroza.map((n) => naEkran(rzut, n)))}Z`} />))}
-      <g ref={gest} className={css.kostka} tabIndex={0} role="group" aria-label="Obracana kostka. Strzałki na klawiaturze obracają." data-trzymany={trzymana || undefined} onPointerDown={chwyc} onPointerMove={prowadz} onPointerUp={pusc} onPointerCancel={pusc} onKeyDown={klawisz}>
+      <g ref={gest} className={css.kostka} tabIndex={0} role="group" aria-label="Obracana kostka. Strzałki na klawiaturze obracają." data-trzymany={trzymany || undefined} onPointerDown={onPointerDown} onKeyDown={klawisz}>
         <circle className={css.poleChwytu} cx={rzut.srodek[0]} cy={rzut.srodek[1]} r={1.9 * POL_KRAWEDZI_PX} />
         {sciany.map((s) => (s.widoczna ? <path key={`${s.os}${s.strona}`} className={css.sciana} d={`${linia(s.naroza.map((n) => naEkran(rzut, n)))}Z`} /> : null))}
       </g>

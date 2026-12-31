@@ -1,29 +1,30 @@
 /** Droga z konstrukcji do jej pręta: rygiel otwiera się jak belka, a słup we własnym widoku. */
 import { mnoznikiElementu, ramaWKombinacjach, zestawZKombinacji, type KombinacjaRamy, type KomorkaRygla, type Uklad } from '@strzemie/uklady';
-import { otworzPret, useUklad } from '../stan/uklad.ts';
+import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { otworzSlupRamy } from '../slup/otworz.ts';
 import { wynikSlupa } from '../slup/wynik.ts';
-import { otwartyPret } from './otwarty-pret.ts';
+import { otworzRygiel } from './otwarty-pret.ts';
 import { rysowanie, ustaw } from './stan.ts';
-import { podjedzDoPreta } from './widok.ts';
+import { powrotDo, powrotTutaj } from './powrot.ts';
+import { podjedzDoPreta, zaniechajPodjazdu } from './widok.ts';
 import { jestObliczona, wynikRamy } from './wynik.ts';
 
 /** Rygiel z komórki zestawienia: ta sama kombinacja, przekrój w tym samym miejscu, a powrót do tabeli. */
 export function otworzRygielZKombinacja(u: Uklad, id: string, { xOdPoczatkuRygla: x, kombinacja }: Pick<KomorkaRygla, 'xOdPoczatkuRygla' | 'kombinacja'>, opis: string): void {
   const r = ramaWKombinacjach(u);
   if (!r.ok) return;
-  const otwarty = otwartyPret(u, id);
   const mnozniki = mnoznikiElementu(r, kombinacja);
-  const { widok, stan } = useWidok.getState();
-  otworzPret({
-    ...otwarty,
-    // Na początku listy bywa jeszcze zerowy ciężar własny. Po zmianie schematów lista jest inna i ta kombinacja już jej nie dotyczy.
-    pokazany: (sily) => { const przed = sily.length - mnozniki.length; if (przed !== 0 && przed !== 1) return undefined; const w = new Float64Array(sily.length); w.set(mnozniki, przed); return w; },
-    uwaga: `Kombinacja: ${opis}. ${otwarty.uwaga}`,
-    zamknij: () => { otwarty.zamknij(); useWidok.setState({ widok, stan, panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null }); },
+  const { strona, widok, stan } = useWidok.getState();
+  otworzRygiel(id, {
+    wlasne: ({ uwaga }) => ({
+      // Na początku listy bywa jeszcze zerowy ciężar własny. Po zmianie schematów lista jest inna i ta kombinacja już jej nie dotyczy.
+      pokazany: (sily) => { const przed = sily.length - mnozniki.length; if (przed !== 0 && przed !== 1) return undefined; const w = new Float64Array(sily.length); w.set(mnozniki, przed); return w; },
+      uwaga: `Kombinacja: ${opis}. ${uwaga}`,
+    }),
+    powrot: powrotDo({ strona, widok, stan }),
   });
   useWidok.setState({ widok: '3d', stan: 'sgn', panel: 'przekroj', otwarte: null, zaznaczenie: null, x: null, xPrzypiety: Math.round(x * 100) / 100 });
 }
@@ -34,17 +35,47 @@ export function otworzSlupZKombinacja(u: Uklad, id: string, kombinacja: Kombinac
   otworzSlupRamy(id, w.ok ? zestawZKombinacji(w.s, kombinacja) : null);
 }
 
+export function otworzRygielRamy(id: string): void {
+  if (otworzRygiel(id, { powrot: powrotTutaj() })) useWidok.setState({ strona: 'belka', widok: '3d', panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null });
+}
+
+const naCoPatrzy = () => {
+  const { uklad, powrot } = useUklad.getState();
+  const { strona, widok, notka } = useWidok.getState();
+
+  return [uklad, powrot, strona, widok, notka];
+};
+
+function odwolajGdyZmieniSieEkran(): () => void {
+  const przed = naCoPatrzy();
+
+  const koniec = [useUklad, useWidok].map((stan) => stan.subscribe(() => {
+    if (naCoPatrzy().every((v, i) => v === przed[i])) return;
+
+    przestan();
+    zaniechajPodjazdu();
+  }));
+
+  const przestan = (): void => koniec.forEach((k) => k());
+
+  return przestan;
+}
+
 export function otworzPretRamy(id: string): void {
   const { uklad } = useUklad.getState();
   const p = uklad?.prety.find((q) => q.id === id);
   if (!uklad || !p || rysowanie().otwierany || !otwieraSieJakZelbet(uklad, p) || !jestObliczona(wynikRamy(uklad))) return;
+
   const slup = daSieOtworzycSlup(uklad, p);
+  const przestanPilnowac = odwolajGdyZmieniSieEkran();
   // Reszta ramy blednie, obraz podjeżdża do pręta i dopiero wtedy zmienia się widok, więc widać, skąd on jest.
   ustaw({ otwierany: id, od: null, cel: null, kursor: null });
+
   podjedzDoPreta(() => {
+    przestanPilnowac();
     ustaw({ otwierany: null, narzedzie: null, zaznaczone: { co: 'prety', ids: [id] } });
-    if (slup) return otworzSlupRamy(id);
-    otworzPret(otwartyPret(uklad, id));
-    useWidok.setState({ widok: '3d', panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null });
+
+    if (slup) otworzSlupRamy(id);
+    else otworzRygielRamy(id);
   });
 }

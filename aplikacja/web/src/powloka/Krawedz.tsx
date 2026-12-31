@@ -1,7 +1,8 @@
 /**
  * Krawędź paska: ciągnie się ją myszą, palcem albo strzałkami. Pasek trzyma się swojego minimum, a poniżej jego połowy znika i wraca w tym samym ruchu.
  */
-import type { KeyboardEvent, PointerEvent } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
+import { useCiagniecie } from '../gest/useCiagniecie.ts';
 import { useWidok, zamknijPanel, type Panel } from '../stan/widok.ts';
 import { Dymek } from '../ui/index.tsx';
 import { REM } from '../ui/rem.ts';
@@ -38,37 +39,32 @@ export function Krawedz({ id, sterowany, przycisk }: { id: IdPaska; sterowany: s
   const [min, max] = [ZAKRES[id].najmniej * REM, najwiecej(id, wybrane, okno) * REM];
   const ustaw = (px: number) => ustawWymiar(id, Math.min(px, max) / REM);
 
-  const chwyc = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || !e.isPrimary) return;
-    const krawedz = e.currentTarget;
-    const palec = e.pointerId;
-    const miejsce = (q: { clientX: number; clientY: number }) => (pozioma ? q.clientY : q.clientX);
-    const poczatek = miejsce(e);
-    let ruszona = false;
-    const ruch = (q: globalThis.PointerEvent) => {
-      if (q.pointerId !== palec || (!ruszona && miejsce(q) === poczatek)) return;
-      ruszona = true;
-      const chciana = teraz + (miejsce(q) - poczatek) * ROSNIE[id];
+  const chwyt = useRef({ px: 0, przedtem: teraz });
+  const miejsce = (q: { readonly clientX: number; readonly clientY: number }) => (pozioma ? q.clientY : q.clientX);
+  const pusc = () => usePaski.setState({ wReku: null, idzie: false });
+  const { onPointerDown } = useCiagniecie<HTMLDivElement>({
+    zacznij: (e) => {
+      const { lewySchowany, panel } = useWidok.getState();
+      const przed = usePaski.getState().wybrane;
+      chwyt.current = { px: miejsce(e), przedtem: teraz };
+      usePaski.setState({ wReku: id });
+
+      return () => {
+        usePaski.setState({ wybrane: przed, wReku: null, idzie: false });
+        useWidok.setState({ lewySchowany, panel });
+      };
+    },
+    rusz: (e) => {
+      const { px, przedtem } = chwyt.current;
+      const chciana = przedtem + (miejsce(e) - px) * ROSNIE[id];
       const zniknie = znika(id, chciana / REM);
       usePaski.setState({ idzie: chciana >= min });
       schowaj(id, zniknie);
-      // Schowany pasek wraca później do szerokości sprzed ciągnięcia, a nie do minimum, przez które przeszedł.
-      ustaw(zniknie ? teraz : chciana);
-    };
-    const koniec = (q: globalThis.PointerEvent) => {
-      if (q.pointerId !== palec) return;
-      window.removeEventListener('pointermove', ruch);
-      window.removeEventListener('pointerup', koniec);
-      window.removeEventListener('pointercancel', koniec);
-      usePaski.setState({ wReku: null, idzie: false });
-    };
-    // Schowany pasek przestaje dostawać zdarzenia, a ten sam ruch ma go przywrócić. Dlatego słucha okno.
-    window.addEventListener('pointermove', ruch);
-    window.addEventListener('pointerup', koniec);
-    window.addEventListener('pointercancel', koniec);
-    krawedz.setPointerCapture(palec);
-    usePaski.setState({ wReku: id });
-  };
+      const poPowrocieJakPrzedtem = zniknie ? przedtem : chciana;
+      ustaw(poPowrocieJakPrzedtem);
+    },
+    pusc,
+  });
 
   const klawisz = (e: KeyboardEvent<HTMLDivElement>) => {
     const krok = (e.shiftKey ? DUZY_KROK : KROK) * ROSNIE[id];
@@ -89,7 +85,7 @@ export function Krawedz({ id, sterowany, przycisk }: { id: IdPaska; sterowany: s
       <div
         ref={gest} className={css.krawedz} data-pasek={id} data-w-reku={wReku || undefined} role="separator" tabIndex={0} aria-label={NAZWA[id]} aria-controls={sterowany}
         aria-orientation={pozioma ? 'horizontal' : 'vertical'} aria-valuemin={min} aria-valuemax={Math.round(max)} aria-valuenow={teraz} aria-valuetext={`${teraz} pikseli`}
-        onPointerDown={chwyc} onKeyDown={klawisz} onDoubleClick={() => ustawWymiar(id, ZAKRES[id].domyslnie)}
+        onPointerDown={onPointerDown} onKeyDown={klawisz} onDoubleClick={() => ustawWymiar(id, ZAKRES[id].domyslnie)}
         // Bez tego dwuklik zaznacza tekst obok, a następne ciągnięcie przeglądarka bierze za przenoszenie zaznaczenia i przerywa.
         onMouseDown={(e) => e.preventDefault()}
       />

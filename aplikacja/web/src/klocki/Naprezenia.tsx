@@ -15,7 +15,7 @@ import { Odnosnik } from '../ui/przejscia.tsx';
 import { mpa } from './liczby.ts';
 import { dobierz, doWyboru, kluczSzukanej, najgorszy, ocena, punkty, type PunktZNaprezeniem } from './naprezenia.ts';
 import { rzut, sciezka, type Rzut } from './rzut.ts';
-import { MATERIALY, useKlocki, zakonczGest, zmien, zmienMaterial, type Hipoteza, type Material } from './stan.ts';
+import { MATERIALY, useKlocki, zakonczGest, zapamietaj, zmien, zmienMaterial, type Hipoteza, type Material } from './stan.ts';
 import { CienkieScianki } from './CienkieScianki.tsx';
 import { KatSkreceniaPreta } from './KatSkreceniaPreta.tsx';
 import type { useSkrecanie } from './Wyniki.tsx';
@@ -159,7 +159,7 @@ export function PlanszaNaprezen({ ref, p, szerokosc, wysokosc, uchwyt, lista, wy
     zmien((q) => ({ ...q, punkty: lista.map((s, j): XY => (j === i ? nowy : { x: s.x, y: s.y })) }), `punkt:${i}`);
   };
   return (
-    <div onPointerUp={zakonczGest}>
+    <div>
       <svg ref={ref} className={tabele.rysunek} width={szerokosc} height={wysokosc} role="group" aria-label={`Naprężenia w przekroju, od ${mpa(strefy.min)} do ${mpa(strefy.max)} MPa`}>
         <defs><clipPath id={id}><path d={d} /></clipPath></defs>
         <Strefy stan={strefy} pole={{ skala, y: r.y, z: (mm) => r.x(-mm), szerokosc, wysokosc }} obrys={d} wycinek={id} />
@@ -172,7 +172,7 @@ export function PlanszaNaprezen({ ref, p, szerokosc, wysokosc, uchwyt, lista, wy
         {lista.map((q, i) => (
           <g key={q.litera} onPointerDown={() => onWybierz(i)} data-najgorszy={q === zly || undefined}>
             {q === zly ? <circle cx={r.x(q.x)} cy={r.y(q.y)} r="13" className={css.najgorszy} /> : null}
-            <Uchwyt x={r.x(q.x)} y={r.y(q.y)} co="punkt" onPrzesun={(x, y, dokladnie) => przesun(i, { x, y }, dokladnie)}><text y="4.5" textAnchor="middle" className={css.litera} data-wybrany={i === wybrany || undefined}>{q.litera}</text></Uchwyt>
+            <Uchwyt x={r.x(q.x)} y={r.y(q.y)} co="punkt" zapamietaj={zapamietaj} onPrzesun={(x, y, dokladnie) => przesun(i, { x, y }, dokladnie)}><text y="4.5" textAnchor="middle" className={css.litera} data-wybrany={i === wybrany || undefined}>{q.litera}</text></Uchwyt>
           </g>
         ))}
       </svg>

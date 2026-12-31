@@ -41,7 +41,7 @@ export function naprezeniaUzytkowe(
   const sigmaC = Math.max(0, -odksztalcenie(p, h) * o.Ec);
   const sigmaS = prety.length > 0 ? Math.max(0, odksztalcenie(p, yPreta) * o.Ec * alfaE) : 0;
   if (slad && p.kappa > 0) {
-    opiszZwezenie(sekcja, o.strona, slad);
+    opiszZwezenie(sekcja, o.strona, slad, model);
     const [x, d] = [h - p.eps0 / p.kappa, h - yPreta];
     const I = moment / (o.Ec * p.kappa);
     const faza = zarysowany ? 'II' : 'I';

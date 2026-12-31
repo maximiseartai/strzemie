@@ -1,3 +1,5 @@
+import { wymagane } from '@strzemie/silnik/krotki';
+
 /** Podpisy na rysunkach: rozmiar, szerokość tekstu i rozsuwanie. */
 
 /** Pismo rysunków, px. To `--t-1` z tokenów, a kod musi je znać, żeby policzyć miejsce. */
@@ -34,12 +36,12 @@ interface Grupa {
  * Zwraca środki w kolejności wejścia. Gdy wszystkie razem nie mieszczą się w zakresie, wychodzą poza `koniec`.
  */
 export function rozsun(podpisy: readonly Podpis[], poczatek: number, koniec: number, odstep: number): number[] {
-  const kolejnosc = podpisy.map((_, i) => i).sort((a, b) => podpisy[a]!.srodek - podpisy[b]!.srodek || a - b);
+  const kolejnosc = podpisy.map((_, i) => i).sort((a, b) => wymagane(podpisy[a], 'podpis').srodek - wymagane(podpisy[b], 'podpis').srodek || a - b);
   const miejsce = (g: Grupa) => Math.max(Math.min(g.suma / g.waga, koniec - g.rozmiar), poczatek);
   const grupy: Grupa[] = [];
 
   for (const i of kolejnosc) {
-    const { srodek, rozmiar, waga = 1 } = podpisy[i]!;
+    const { srodek, rozmiar, waga = 1 } = wymagane(podpisy[i], 'podpis');
     let g: Grupa = { od: 0, rozmiar, waga, suma: waga * (srodek - rozmiar / 2), indeksy: [i] };
     g.od = miejsce(g);
 
@@ -65,7 +67,7 @@ export function rozsun(podpisy: readonly Podpis[], poczatek: number, koniec: num
     let x = g.od;
 
     for (const i of g.indeksy) {
-      const { rozmiar } = podpisy[i]!;
+      const { rozmiar } = wymagane(podpisy[i], 'podpis');
       wynik[i] = x + rozmiar / 2;
       x += rozmiar + odstep;
     }
@@ -130,20 +132,20 @@ export function rozstawPodpisy<P extends PodpisWMiejscu>(podpisy: readonly DoRoz
   type Wiersz = (typeof grupy)[number];
 
   const nachodza = (a: Wiersz, b: Wiersz): boolean => a.podpisy.some((p, i) => b.podpisy.some((r, j) =>
-    Math.abs(p.podpis.y - r.podpis.y) < WIERSZ_PX && Math.abs(a.srodki[i]! - b.srodki[j]!) < (p.rozmiar + r.rozmiar) / 2 + MIEDZY_PODPISAMI_PX - 1e-6));
+    Math.abs(p.podpis.y - r.podpis.y) < WIERSZ_PX && Math.abs(wymagane(a.srodki[i], 'środek') - wymagane(b.srodki[j], 'środek')) < (p.rozmiar + r.rozmiar) / 2 + MIEDZY_PODPISAMI_PX - 1e-6));
 
   for (;;) {
     const a = grupy.find((g, i) => grupy.some((h, j) => j > i && nachodza(g, h)));
 
     if (!a) break;
-    const b = grupy.find((h) => h !== a && nachodza(a, h))!;
+    const b = wymagane(grupy.find((h) => h !== a && nachodza(a, h)), 'grupa');
     const razem = [...a.podpisy, ...b.podpisy];
     const srodki = rozsun(razem, -Infinity, Infinity, MIEDZY_PODPISAMI_PX);
-    const zaDaleko = srodki.some((x, i) => Math.abs(x - razem[i]!.srodek) > NAJDALEJ_PX);
+    const zaDaleko = srodki.some((x, i) => Math.abs(x - wymagane(razem[i], 'suma').srodek) > NAJDALEJ_PX);
     const najmniejszy = razem.reduce((m, p) => (p.waga < m.waga ? p : m));
     const nowe = zaDaleko ? razem.flatMap((p) => (p === najmniejszy ? [] : [{ podpisy: [p], srodki: [p.srodek] }])) : [{ podpisy: razem, srodki }];
     grupy = [...grupy.filter((g) => g !== a && g !== b), ...nowe];
   }
 
-  return new Map(grupy.flatMap((g) => g.podpisy.map((p, i): [P, P] => [p.podpis, g.podpisy.length > 1 ? { ...p.podpis, x: g.srodki[i]!, kotwica: 'middle' } : p.podpis])));
+  return new Map(grupy.flatMap((g) => g.podpisy.map((p, i): [P, P] => [p.podpis, g.podpisy.length > 1 ? { ...p.podpis, x: wymagane(g.srodki[i], 'środek'), kotwica: 'middle' } : p.podpis])));
 }

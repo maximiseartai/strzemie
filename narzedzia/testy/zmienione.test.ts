@@ -7,7 +7,7 @@ import { JEDEN_KOMENTARZ, NOWY, STARY } from './probne-pliki.ts';
 
 afterAll(posprzataj);
 
-it.each([['.oxlintrc.json'], ['narzedzia/oxlint/repo/reguly/nowa.ts'], ['narzedzia/lint/jadra.ts'], ['pakiety/silnik/tsconfig.json'], ['package-lock.json']])('zmiana w %s każe sprawdzić wszystko', (plik) => {
+it.each([['.oxlintrc.json'], ['narzedzia/oxlint/repo/reguly/nowa.ts'], ['narzedzia/lint/jadra.ts'], ['pakiety/silnik/tsconfig.json'], ['package-lock.json'], ['playwright.config.ts']])('zmiana w %s każe sprawdzić wszystko', (plik) => {
   expect(trzebaSprawdzicWszystko(['pakiety/silnik/src/a.ts', plik])).toBe(true);
 });
 

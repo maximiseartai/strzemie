@@ -90,17 +90,17 @@ export function fywd(model: Model, slad?: Krok[]): number {
 }
 
 /** Krok śladu dla ściskanej półki, którą norma pozwala liczyć tylko w części. Bez zwężenia nic nie zapisuje. */
-export const opiszZwezenie = ({ zwezone }: Pick<Sekcja, 'zwezone'>, rozciagana: Strona, slad: Krok[] | undefined, model?: Model): void => opiszPolke(zwezone?.[rozciagana]?.polka, slad, model);
+export const opiszZwezenie = ({ zwezone }: Pick<Sekcja, 'zwezone'>, rozciagana: Strona, slad: Krok[] | undefined, zrodlo: Pick<Model, 'projekt'>): void => opiszPolke(zwezone?.[rozciagana]?.polka, slad, zrodlo);
 
 /** To samo dla dowolnej zwężonej półki, na przykład rozciąganej w zbrojeniu minimalnym. */
-export function opiszPolke(q: ZwezonaPolka | null | undefined, slad: Krok[] | undefined, model?: Model): void {
+export function opiszPolke(q: ZwezonaPolka | null | undefined, slad: Krok[] | undefined, { projekt }: Pick<Model, 'projekt'>): void {
   if (!q || !brakuje(slad, 'b_{eff}')) return;
   const wysieg = String.raw`\min(0{,}2 \cdot b_i + 0{,}1 \cdot l_0; 0{,}2 \cdot l_0; b_i)`;
   slad.push({
     symbol: 'b_{eff}', punkt: '5.3.2.1(3) (5.7), (5.7a)', jednostka: 'mm', wynik: q.bw + q.ile * q.bEff,
     opis: `Szerokość współpracująca półki. Podana półka wystaje ${pl(q.b)} mm poza środnik, więcej niż 0,2·l0 = ${pl(200 * q.l0)} mm, więc jej dalsza część nie pracuje. l0 = ${pl(q.l0, 2)} m to odległość miejsc, w których moment jest zerem (rys. 5.2).`,
     wzor: String.raw`b_{eff} = b_w + ${q.ile === 2 ? String.raw`2 \cdot ` : ''}${wysieg}`,
-    ...szerokoscPolki(q, model?.projekt),
+    ...szerokoscPolki(q, projekt),
   });
 }
 

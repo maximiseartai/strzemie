@@ -3,6 +3,7 @@ import { kierunekSily, type ObciazenieUkladu, type Uklad } from '@strzemie/uklad
 import { grot, luk } from '../../schemat/ksztalty.ts';
 import { doPunktu, lamana, pretNaEkranie, punktPreta, type PretNaEkranie, type Punkt, type Rzut } from './geometria.ts';
 import { przyPunkcie, WZDLUZ_PASMA, type Odcinek, type PodpisDoRozstawienia } from './podpisy.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface RysunekObciazenia {
   id: string;
@@ -93,14 +94,14 @@ export function rysunekObciazenia(uklad: Uklad, o: ObciazenieUkladu, rzut: Rzut,
 
   switch (o.rodzaj) {
     case 'silaWezla': {
-      const w = uklad.wezly.find((q) => q.id === o.wezel)!;
+      const w = wymagane(uklad.wezly.find((q) => q.id === o.wezel), 'węzeł');
       strzalka(rzut.px(w.x, w.y), naEkranie(o, null, Math.sign(o.P) || 1), dlugoscSily(pasmPodSpodem), zapis(Math.abs(o.P), 'kN'));
 
       return wynik;
     }
 
     case 'momentWezla': {
-      const w = uklad.wezly.find((q) => q.id === o.wezel)!;
+      const w = wymagane(uklad.wezly.find((q) => q.id === o.wezel), 'węzeł');
       moment(rzut.px(w.x, w.y), o.M);
 
       return wynik;
@@ -169,7 +170,7 @@ export function rysunekObciazenia(uklad: Uklad, o: ObciazenieUkladu, rzut: Rzut,
     }
 
     case 'osiadanie': {
-      const w = uklad.wezly.find((q) => q.id === o.wezel)!;
+      const w = wymagane(uklad.wezly.find((q) => q.id === o.wezel), 'węzeł');
       const [x, y] = rzut.px(w.x, w.y);
       const [dx, dy] = [o.ruch.x ?? 0, -(o.ruch.y ?? 0)];
       const d = Math.hypot(dx, dy);

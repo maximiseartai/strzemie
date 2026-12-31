@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import { create } from 'zustand';
+import { doPamieci, zPamieci } from '../stan/pamiec-przegladarki.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useOkno, useZapytanie } from '../ui/kursor.tsx';
 import { REM } from '../ui/rem.ts';
@@ -93,16 +94,7 @@ export function odczytaj(zapis: string | null): Wymiary & { lewySchowany: boolea
   return wczytane.ok ? wczytane.dane : zPaski.parse({});
 }
 
-/** Przeglądarka z zablokowaną pamięcią rzuca wyjątek już przy samym dostępie. */
-function pamiec<T>(zrob: (p: Storage) => T): T | null {
-  try {
-    return zrob(globalThis.localStorage);
-  } catch {
-    return null;
-  }
-}
-
-const zapamietane = odczytaj(pamiec((p) => p.getItem(KLUCZ)));
+const zapamietane = odczytaj(zPamieci(KLUCZ, z.string()));
 
 interface StanPaskow {
   /** Wybrane przez użytkownika, rem. */
@@ -119,7 +111,7 @@ useWidok.setState({ lewySchowany: zapamietane.lewySchowany });
 function zapamietaj(): void {
   const { wybrane, wReku } = usePaski.getState();
   // W trakcie ciągnięcia zmienia się co klatkę, a zapis należy się temu, na czym ktoś się zatrzymał.
-  if (wReku === null) pamiec((p) => p.setItem(KLUCZ, JSON.stringify({ ...wybrane, lewySchowany: useWidok.getState().lewySchowany })));
+  if (wReku === null) doPamieci(KLUCZ, JSON.stringify({ ...wybrane, lewySchowany: useWidok.getState().lewySchowany }));
 }
 usePaski.subscribe((s, przed) => { if (s.wybrane !== przed.wybrane || s.wReku !== przed.wReku) zapamietaj(); });
 useWidok.subscribe((s, przed) => { if (s.lewySchowany !== przed.lewySchowany) zapamietaj(); });

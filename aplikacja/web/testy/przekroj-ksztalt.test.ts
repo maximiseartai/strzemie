@@ -102,7 +102,7 @@ describe('skręcanie na rysunku', () => {
     const naroza = [{ y: 0, z: -50 }, { y: 0, z: 50 }, { y: 100, z: 50 }, { y: 100, z: -50 }];
     const obwod = (rura: number) => naroza.map((od, i) => ({ rura, od, do: naroza[(i + 1) % 4]!, t: 20, q: 1, tau: 1 }));
     const wstecz = (rura: number) => obwod(rura).map((s) => ({ ...s, od: s.do, do: s.od }));
-    const r = utworzRzut(1, 100, 100);
+    const r = utworzRzut({ skala: 1, x0: 100, dol: 100 });
     const petle = petlePrzeplywu([...obwod(0), ...wstecz(1)], r);
     expect(petle.map((p) => [p.rura, p.groty.length, p.grubosc])).toEqual([[0, 4, 20], [1, 4, 20]]);
     const wierzcholki = (d: string) => new Set(d.replaceAll(/[MZ]/g, '').split('L'));

@@ -2,11 +2,11 @@
  * Przekrój słupa widziany z góry, tak jak stoi: prawa strona rysunku to prawa strona słupa. Pokazuje chwilę, w której nośność się kończy: oś obojętną,
  * ściskany beton i to, które pręty są rozciągane. Pręt chwyta się i ciągnie: wzdłuż boku zmienia się ich liczba, w poprzek średnica.
  */
-import { useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { flushSync } from 'react-dom';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { useCiagniecie } from '../gest/useCiagniecie.ts';
 import type { PretySlupa } from '@strzemie/silnik';
 import { liczba, zapis } from '../format.ts';
-import { odwolajGest, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
+import { zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
 import { gest as gestPalca } from '../ui/gest.ts';
 import { zmienZbrojenie, zPretami } from '@strzemie/edycja/slup';
 import { poRuchu, zKlawisza, type Ruch } from './prety.ts';
@@ -34,6 +34,8 @@ export function useStanPrzekroju(w: PoliczonySlup, nr: number, kierunek: Kierune
 
 const MARGINES = { x: 34, gora: 14, dol: 30 };
 
+const odloz = () => ustawStan({ bylaKrzywa: null });
+
 export function RysunekPrzekroju({ w, idPreta, nr, kierunek, szer, wys }: Props) {
   const stan = useStanPrzekroju(w, nr, kierunek);
   const { geometria: g } = w.s.wynik;
@@ -57,33 +59,33 @@ export function RysunekPrzekroju({ w, idPreta, nr, kierunek, szer, wys }: Props)
   const promien = kolo ? 0 : Math.min((fi / 2 + 2 * fi) * skala, 10);
   const fyd = stal.fyk / w.e.parametry.gammaS;
 
-  const [gest, ustawGest] = useState<{ nr: number; x: number; y: number; ruch: Ruch; klucz: string } | null>(null);
+  const chwyt = useRef<{ x: number; y: number; ruch: Ruch; klucz: string } | null>(null);
+  const [chwycony, ustawChwycony] = useState<number | null>(null);
   const zmien = (po: PretySlupa, klucz: string) => zmienUklad((u) => zmienZbrojenie(u, idPreta, (z) => (JSON.stringify(z.prety) === JSON.stringify(po) ? z : zPretami(przekroj, z, po))), klucz);
-  const chwyc = (e: PointerEvent<SVGSVGElement>) => {
-    const wezel = e.target instanceof Element ? e.target.closest('[data-pret]') : null;
-    if (e.button !== 0 || !wezel) return;
-    e.preventDefault();
-    // Chwyta cały rysunek, bo pręt, od którego zaczął się gest, może zniknąć, gdy ich liczba maleje.
-    e.currentTarget.setPointerCapture(e.pointerId);
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    const nrPreta = Number(wezel.getAttribute('data-pret'));
-    ustawStan({ naKrzywej: null, bylaKrzywa: krzywa(w, w.s.wynik.zestawy[nr]!, kierunek) });
-    ustawGest({ nr: nrPreta, x: e.clientX, y: e.clientY, ruch: { prety: zbrojenie.prety, geometria: g, pret: g.prety[nrPreta]!, os: null }, klucz: `prety:${e.timeStamp}` });
-  };
-  const ciagnij = (e: PointerEvent) => {
-    if (!gest) return;
-    // Rysunek jest odwrócony: w prawo maleje y, a w dół rośnie z.
-    const po = poRuchu(gest.ruch, -(e.clientX - gest.x) / skala, (e.clientY - gest.y) / skala, 1 / skala);
-    if (po) flushSync(() => zmien(po, gest.klucz));
-  };
-  const koniec = (przerwany: boolean) => (e: PointerEvent) => {
-    if (!gest) return;
-    if (przerwany) odwolajGest(gest.klucz);
-    else ciagnij(e);
-    zakonczGestUkladu();
-    ustawGest(null);
-    ustawStan({ bylaKrzywa: null });
-  };
+  const { trzymany, onPointerDown } = useCiagniecie<SVGSVGElement>({
+    zacznij: (e, klucz) => {
+      const wezel = e.target instanceof Element ? e.target.closest('[data-pret]') : null;
+      const nrPreta = Number(wezel?.getAttribute('data-pret'));
+      const pret = g.prety[nrPreta];
+      const zestaw = w.s.wynik.zestawy[nr];
+
+      if (!wezel || !pret || !zestaw) return null;
+      e.preventDefault();
+      ustawStan({ naKrzywej: null, bylaKrzywa: krzywa(w, zestaw, kierunek) });
+      chwyt.current = { x: e.clientX, y: e.clientY, ruch: { prety: zbrojenie.prety, geometria: g, pret, os: null }, klucz };
+      ustawChwycony(nrPreta);
+
+      return odloz;
+    },
+    rusz: (e) => {
+      if (!chwyt.current) return;
+      const { x, y, ruch, klucz } = chwyt.current;
+      const naRysunkuOdwroconym = { y: -(e.clientX - x) / skala, z: (e.clientY - y) / skala };
+      const po = poRuchu(ruch, naRysunkuOdwroconym.y, naRysunkuOdwroconym.z, 1 / skala);
+      if (po) zmien(po, klucz);
+    },
+    pusc: odloz,
+  });
   const klawisz = (i: number) => (e: KeyboardEvent) => {
     const po = zKlawisza(zbrojenie.prety, g.prety[i]!, e.key, e.shiftKey);
     if (!po) return;
@@ -94,8 +96,7 @@ export function RysunekPrzekroju({ w, idPreta, nr, kierunek, szer, wys }: Props)
   };
   return (
     <svg
-      className={css.przekroj} width={szer} height={wys} role="group" aria-label={`Przekrój słupa ${kolo ? `średnica ${liczba(g.h, 'wymiar')}` : `${liczba(g.b, 'wymiar')} na ${liczba(g.h, 'wymiar')}`} mm, pręty ${g.prety.length}`} data-skala={skala} data-chwycony={gest ? '' : undefined}
-      onPointerDown={chwyc} onPointerMove={ciagnij} onPointerUp={koniec(false)} onPointerCancel={koniec(true)}
+      className={css.przekroj} width={szer} height={wys} role="group" aria-label={`Przekrój słupa ${kolo ? `średnica ${liczba(g.h, 'wymiar')}` : `${liczba(g.b, 'wymiar')} na ${liczba(g.h, 'wymiar')}`} mm, pręty ${g.prety.length}`} data-skala={skala} data-chwycony={trzymany ? '' : undefined} onPointerDown={onPointerDown}
     >
       <path className={css.beton} d={sciezka(obrys)} />
       {sciskana.length > 2 ? <path className={css.sciskana} d={sciezka(sciskana)} /> : null}
@@ -110,7 +111,7 @@ export function RysunekPrzekroju({ w, idPreta, nr, kierunek, szer, wys }: Props)
         const moc = Math.min(Math.abs(e * stal.Es) / fyd, 1);
         return (
           <g
-            key={i} ref={gestPalca} className={css.pret} data-pret={i} data-w-reku={gest?.nr === i || undefined} transform={`translate(${zKropka(x, 2)} ${zKropka(y, 2)})`} tabIndex={i === 0 ? 0 : -1} role="button"
+            key={i} ref={gestPalca} className={css.pret} data-pret={i} data-w-reku={(trzymany && chwycony === i) || undefined} transform={`translate(${zKropka(x, 2)} ${zKropka(y, 2)})`} tabIndex={i === 0 ? 0 : -1} role="button"
             aria-label={`${g.prety.length} prętów, średnica ${p.srednica} mm. Strzałki w bok zmieniają liczbę, w górę i w dół średnicę.`}
             onKeyDown={klawisz(i)}
           >

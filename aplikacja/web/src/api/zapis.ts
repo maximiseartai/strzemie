@@ -9,13 +9,13 @@ import type { Uklad } from '@strzemie/uklady';
 import {
   dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, jeszczeNicNieZapisano, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc,
 } from '../stan/dokument.ts';
-import { usePowierzchnia } from '../stan/powierzchnia.ts';
-import { useProjekt, zZrodlo, type Zrodlo } from '../stan/projekt.ts';
+import { krokiPowierzchni } from '../stan/powierzchnia.ts';
+import { krokiSamejBelki, zZrodlo, type Zrodlo } from '../stan/projekt.ts';
 import { zJson, type Json } from '@strzemie/edycja/json';
 import { nicNieNarysowano } from '@strzemie/edycja/pusty-rysunek';
 import { slowa } from '@strzemie/edycja/slowa';
-import { useTeczka } from '../stan/teczka.ts';
-import { useUklad } from '../stan/uklad.ts';
+import { krokiTeczki } from '../stan/teczka.ts';
+import { krokiUkladu } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import {
   nazwaPliku, serwer, sprawdzTresc, trescZTekstu, type Magazyn, type Odpowiedz, type PowodBraku, type WpisListy, type ZapisanyProjekt,
@@ -23,8 +23,9 @@ import {
 import { odbierzLink, skopiujLink } from './link.ts';
 import { cosCzekaNaZapis, odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSwoje, zapiszOdlozone, zPraca, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
-import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje } from './praca.ts';
+import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, rozpoznajTenDokument, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Rozstrzyga to budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy belek. */
 export const W_PRZEGLADARCE = import.meta.env.MODE === 'strona';
@@ -107,9 +108,14 @@ function zamien(tresc: Tresc, zrodlo: Zrodlo | null, doZapisania = false): void 
   otworzTresc(tresc, zrodlo, doZapisania);
   useWidok.setState(naEkranie(tresc));
   zamknijOkno();
+  przypomnijONiezapisanej(poprzedni, wroc, `Otwarto „${tresc.nazwa}”`);
+}
+
+function przypomnijONiezapisanej(poprzedni: Dokument, wroc: () => void, tytul: string): void {
   if (jestZapisany(poprzedni)) return;
+
   powiadom({
-    tytul: `Otwarto „${tresc.nazwa}”`,
+    tytul,
     opis: `W „${poprzedni.tresc.nazwa}” zostały niezapisane zmiany.`,
     czas: 20_000,
     przycisk: 'Wróć do tamtej',
@@ -148,7 +154,27 @@ async function zamienPoZapisie<T>(przygotuj: () => Promise<T | null>, podstaw: (
   }
 }
 
-const wrocPoZapisie = (wroc: () => void): Promise<Zamiana> => zamienPoZapisie(async () => wroc, (f) => f());
+function odpowiedzNaPytanieOWersje(): Promise<void> {
+  return new Promise((gotowe) => {
+    const przestan = useZapis.subscribe(({ konflikt }) => {
+      if (konflikt) return;
+      przestan();
+      gotowe();
+    });
+  });
+}
+
+export async function wrocPoZapisie(wroc: () => void): Promise<void> {
+  const nadalOpuszczany = rozpoznajTenDokument();
+
+  const podstaw = (): void => {
+    const [poprzedni, doTamtej] = [dokument(), powrot()];
+    wroc();
+    przypomnijONiezapisanej(poprzedni, doTamtej, `Na ekranie jest znowu „${dokument().tresc.nazwa}”`);
+  };
+
+  while ((await zamienPoZapisie(async () => podstaw, (f) => f(), { wolno: nadalOpuszczany, wszystkoNaListe: false })) === 'czeka konflikt') await odpowiedzNaPytanieOWersje();
+}
 
 /** Zapis dzieje się sam, więc bez tego na liście stanęłoby kilka belek o tej samej nazwie. */
 async function zWolnaNazwa<T extends Tresc>(projekt: T): Promise<T> {
@@ -224,7 +250,7 @@ const Z_LINKU: Record<string, (dane: Json) => void | Promise<void>> = {
 async function otworzLink(): Promise<void> {
   const link = await odbierzLink();
   if (link === null) return;
-  if (link !== 'uszkodzony' && Object.hasOwn(Z_LINKU, link.rodzaj)) await Z_LINKU[link.rodzaj]!(link.dane);
+  if (link !== 'uszkodzony' && Object.hasOwn(Z_LINKU, link.rodzaj)) await wymagane(Z_LINKU[link.rodzaj], 'dane z linku')(link.dane);
   else powiadom({ tytul: 'Nie można otworzyć linku', opis: 'Jest niepełny albo uszkodzony. Skopiuj go jeszcze raz w całości.', czas: 10_000 });
 }
 
@@ -247,7 +273,18 @@ export async function nowaBelka(): Promise<void> {
 
 /** Nowa konstrukcja z prętów, także pusta kartka. */
 export async function nowaKonstrukcja(uklad: Uklad): Promise<void> {
-  await zamienPoZapisie(() => zWolnaNazwa(uklad), (nowa) => zamien(nowa, null));
+  await nowaKonstrukcjaZPowrotem(uklad);
+}
+
+export async function nowaKonstrukcjaZPowrotem(uklad: Uklad): Promise<(() => void) | null> {
+  let wroc: (() => void) | null = null;
+
+  await zamienPoZapisie(() => zWolnaNazwa(uklad), (nowa) => {
+    wroc = powrot();
+    zamien(nowa, null);
+  });
+
+  return wroc;
 }
 
 /** Nowa ściana albo płyta, także pusta kartka. */
@@ -424,12 +461,14 @@ const dopiszDoListy = ({ projekt: surowy, zrodlo, praca }: Odlozone): Promise<bo
   return odp.stan !== 'brakZapisu';
 });
 
-/** Ta sama praca pod inną nazwą. Historia cofania zostaje. */
+/** Ta sama praca pod inną nazwą. Historia cofania zostaje, także pod nową nazwą. */
 function podmien(tresc: Tresc): void {
-  if (jestPowierzchnia(tresc)) usePowierzchnia.setState({ powierzchnia: tresc });
-  else if (jestTeczka(tresc)) useTeczka.setState({ teczka: tresc });
-  else if (jestUkladem(tresc)) useUklad.setState({ uklad: tresc });
-  else useProjekt.setState({ projekt: tresc });
+  const { nazwa } = tresc;
+
+  if (jestPowierzchnia(tresc)) krokiPowierzchni.podmienWszedzie((p) => (p === krokiPowierzchni.teraz() ? tresc : { ...p, nazwa }));
+  else if (jestTeczka(tresc)) krokiTeczki.podmienWszedzie((t) => (t === krokiTeczki.teraz() ? tresc : { ...t, nazwa }));
+  else if (jestUkladem(tresc)) krokiUkladu.podmienWszedzie((u) => (u === krokiUkladu.teraz() ? tresc : { ...u, nazwa }));
+  else krokiSamejBelki.podmienWszedzie((p) => (p === krokiSamejBelki.teraz() ? tresc : { ...p, nazwa }));
 }
 
 /** Rozstrzygnięcie konfliktu: moja wersja zastępuje nowszą, nowsza zastępuje moją albo zostają obie. */

@@ -43,7 +43,7 @@ describe('punkt na betonie', () => {
 });
 
 describe('linia rysy', () => {
-  const linia = (y: number, pole = belka) => liniaRysy(pole, { y, z: 0 }, 'boku', zakresBetonu(PROSTOKAT, { y, z: 0 }, 'boku'), 0.35, 200, 2.9);
+  const linia = (y: number, pole = belka) => liniaRysy(pole, { y, z: 0 }, 'boku', zakresBetonu(PROSTOKAT, { y, z: 0 }, 'boku'), { skala: 0.35, polowa: 200, fct: 2.9 });
 
   it('od spodu idzie pionowo, na osi obojętnej pod 45°, a potem kładzie się ku środkowi przęsła', () => {
     const l = linia(125);
@@ -86,7 +86,7 @@ describe('kostka i koło Mohra', () => {
   it('koło przechodzi przez obie ścianki, a kąt od ścianki do σ₁ jest dwa razy większy niż na kostce', () => {
     for (const [sigma, tau] of [[4, -1], [-6, 2], [0, 3], [5, 0], [-5, 0]] as const) {
       const kostka = stanKostki({ sigma, tau: { y: tau, z: 0 } });
-      const k = koloMohra(kostka, 2.9, 0, 200, 50, 40)!;
+      const k = koloMohra(kostka, { fct: 2.9, od: 0, do: 200, cy: 50, r: 40 })!;
       const px = 40 / ((kostka.s1 - kostka.s2) / 2);
       for (const q of [k.scianka, k.naprzeciw]) expect(Math.hypot(q.x - k.cx, q.y - k.cy)).toBeCloseTo(40, 9);
       expect((k.scianka.x - k.zero) / px).toBeCloseTo(sigma, 9);
@@ -95,7 +95,7 @@ describe('kostka i koło Mohra', () => {
       const kat = (Math.atan2(k.scianka.y - k.cy, k.scianka.x - k.cx) * 180) / Math.PI;
       expect(Math.cos(((kat - 2 * kostka.kat) * Math.PI) / 180)).toBeCloseTo(1, 9);
     }
-    expect(koloMohra(stanKostki({ sigma: 0, tau: { y: 0, z: 0 } }), 2.9, 0, 200, 50, 40)).toBeNull();
+    expect(koloMohra(stanKostki({ sigma: 0, tau: { y: 0, z: 0 } }), { fct: 2.9, od: 0, do: 200, cy: 50, r: 40 })).toBeNull();
   });
 
   it('zdanie nazywa zakres wzoru tam, gdzie przekrój już pękł', () => {

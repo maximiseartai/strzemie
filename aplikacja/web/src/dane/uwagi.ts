@@ -1,6 +1,7 @@
 /** Przypisuje uwagi z analizy do miejsc w panelu danych. Uwaga nigdy nie ginie: bez dokładnego pola trafia do grupy albo na górę panelu. */
 import type { Projekt, Uwaga } from '@strzemie/silnik';
 import type { IdGrupy, Zaznaczenie } from '../stan/widok.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const ELEMENT = /^(belka\.podpory|belka\.przeguby|zbrojenie\.prety|zbrojenie\.strzemiona|obciazenia)\.(\d+)/;
 
@@ -18,7 +19,7 @@ const GRUPA_POLA: Record<string, IdGrupy> = {
 };
 
 /** Pręty półek podaje się przy kształcie, bo tylko od niego zależy, czy półka jest. */
-export const grupaPola = (pole: string): IdGrupy | null => (pole.startsWith('zbrojenie.polki') ? 'przekroj' : GRUPA_POLA[pole.split('.')[0]!] ?? null);
+export const grupaPola = (pole: string): IdGrupy | null => (pole.startsWith('zbrojenie.polki') ? 'przekroj' : GRUPA_POLA[wymagane(pole.split('.')[0], 'pole')] ?? null);
 
 /** Najbliższe miejsce, w którym panel pokazuje uwagę: element listy, pole, `grupa:…` albo pusty napis dla całej belki. */
 export function miejsceUwagi(pole: string): string {

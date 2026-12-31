@@ -15,6 +15,7 @@ import { BEZ_OGRANICZEN, useZnajdz, type Kryterium } from './stan.ts';
 import { wymien } from '@strzemie/edycja/znajdz/z-belki';
 import type { Punkt } from '@strzemie/edycja/znajdz/wybor';
 import css from './znajdz.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const PIERWSZA: Record<Kryterium, string> = { koszt: 'Najtańsza belka', stal: 'Najmniej stali', wysokosc: 'Najniższa belka' };
 
@@ -35,7 +36,7 @@ export default function Odpowiedz({ ustalone, nieudane, aktualna, najnizsza }: P
   if (!ustalone) return <section className={css.odpowiedz} aria-label="Odpowiedź" />;
   const { wybrana, wskazany, kryterium, przeglad: { zlecenie } } = ustalone;
   if (!wybrana) return <Zadna najnizsza={najnizsza} L={zlecenie.zadanie.L / 1000} />;
-  const { przekroczone, najblizej, koszt, stal } = ocenaWariantu(wybrana.wariant)!;
+  const { przekroczone, najblizej, koszt, stal } = wymagane(ocenaWariantu(wybrana.wariant), 'ocena wariantu');
   const dobra = przekroczone.length === 0;
   const naglowek = `${!dobra ? 'Silnik odrzuca' : wskazany ? 'Wybrana belka' : PIERWSZA[kryterium]} ${wymiary(wybrana)}`;
   return (

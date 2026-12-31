@@ -3,6 +3,7 @@ import { rysunekPozycji, type ElementRysunku, type Model, type Pozycja, type Spi
 import { PISMO } from '../ui/etykiety.ts';
 import { rozmiarKresek, type RozmiarKresek } from './Kreski.tsx';
 import { dlugoscRysunku, SZEROKOSC_BRZEGOW, ulozPrzekroj, ulozWidok, type Przekroj, type UkladWidoku } from './uklad.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type Format = 'A4' | 'A3' | 'A2' | 'A1';
 
@@ -55,7 +56,7 @@ export function wRzedach<T extends RozmiarKresek>(rysunki: readonly T[], szeroko
       wolne = szerokosc;
     }
 
-    rzedy.at(-1)!.push(r);
+    wymagane(rzedy.at(-1), 'rząd').push(r);
     wolne -= r.szerokosc + ODSTEP;
   }
 
@@ -93,12 +94,12 @@ export function zlozArkusze(model: Model, wykaz: Wykaz, przekroje: readonly Prze
   const zNia = zObwiednia && pasujace(true).length > 0;
   const widokW = (s: number) => uloz(s, zNia);
   const wszystkie = pasujace(zNia);
-  const skale = wszystkie.length > 0 ? wszystkie : [SKALE.at(-1)!];
-  const skalaWidoku = skale.find((s) => s === skala) ?? skale[0]!;
+  const skale = wszystkie.length > 0 ? wszystkie : [wymagane(SKALE.at(-1), 'skala')];
+  const skalaWidoku = skale.find((s) => s === skala) ?? wymagane(skale[0], 'skala');
   const widok = widokW(skalaWidoku);
 
   const { h, szerokoscCalkowita: { od, do: dokad } } = model.geometria;
-  const skalaPrzekrojow = SKALE.find((s) => (dokad - od) / s <= NAJWIEKSZY_PRZEKROJ.szerokosc && h / s <= NAJWIEKSZY_PRZEKROJ.wysokosc) ?? SKALE.at(-1)!;
+  const skalaPrzekrojow = SKALE.find((s) => (dokad - od) / s <= NAJWIEKSZY_PRZEKROJ.szerokosc && h / s <= NAJWIEKSZY_PRZEKROJ.wysokosc) ?? wymagane(SKALE.at(-1), 'skala');
   const pxNaMm = MM / skalaPrzekrojow;
   const { szerokosc: szerPrzekroju, wysokosc: wysPrzekroju } = ulozPrzekroj(model, pxNaMm);
 
@@ -118,8 +119,8 @@ export function zlozArkusze(model: Model, wykaz: Wykaz, przekroje: readonly Prze
     wolne = H;
   };
   const poloz = (czesc: Czesc, wysokosc: number) => {
-    if (wysokosc > wolne && kartki.at(-1)!.length > 0) nowaKartka();
-    kartki.at(-1)!.push(czesc);
+    if (wysokosc > wolne && wymagane(kartki.at(-1), 'kartka').length > 0) nowaKartka();
+    wymagane(kartki.at(-1), 'kartka').push(czesc);
     wolne -= wysokosc + ODSTEP;
   };
 

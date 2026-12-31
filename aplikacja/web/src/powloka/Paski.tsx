@@ -15,9 +15,12 @@ import { useZdaniePozaWidokiem } from './zdanie-na-gorze.ts';
 import css from './paski.module.css';
 
 export const LEWY = 'lewy-pasek';
+
 export const PRAWY = 'prawy-pasek';
+
 /** Przyciski na górze, które chowają i przywracają paski. */
 export const PRZYCISK_LEWEGO = 'przycisk-lewego-paska';
+
 export const PRZYCISK_PRAWEGO = 'przycisk-prawego-paska';
 
 interface NaSrodku {
@@ -53,6 +56,7 @@ export function ZPaskami(ekran: StronaZMenu | EkranElementu) {
   const { children, srodek, strona = false, szczegoly = ZAKLADKI } = ekran;
   const uklad = useUklad();
   const schowany = useWidok((s) => s.lewySchowany);
+
   return (
     <main className={css.uklad} data-strona={strona || undefined}>
       <div className={css.tresc}>
@@ -73,8 +77,10 @@ function Lewy({ schowany, strona, children }: { schowany: boolean; strona: boole
     <div id={LEWY} className={css.lewy} data-schowany={schowany || undefined} inert={schowany} style={{ width: lewy }}>
       {strona ? <NazwaStrony /> : null}
       <div ref={przewin} className={css.przewin} data-ze-zdaniem={zdanie ? '' : undefined}>
-        {zdanie ? <div className={css.naGorze} aria-hidden><p data-zle={zdanie.zle || undefined} title={zdanie.tekst} data-odpowiedz-na-gorze="">{zdanie.tekst}</p></div> : null}
-        {children}
+        <div className={css.stalaSzerokosc}>
+          {zdanie ? <div className={css.naGorze} aria-hidden><p data-zle={zdanie.zle || undefined} title={zdanie.tekst} data-odpowiedz-na-gorze="">{zdanie.tekst}</p></div> : null}
+          {children}
+        </div>
       </div>
       <Krawedz id="lewy" sterowany={LEWY} przycisk={PRZYCISK_LEWEGO} />
     </div>
@@ -99,6 +105,7 @@ function NazwaStrony() {
 
 function Srodek({ dokument, children }: { dokument: boolean; children: ReactNode }) {
   const { zaslonieteLewo: left, zaslonietePrawo: right, zaslonietyDol: bottom } = useZasloniete();
+
   return <div className={css.srodek} data-dokument={dokument || undefined} style={dokument ? { left, right, bottom } : undefined}>{children}</div>;
 }
 
@@ -114,8 +121,10 @@ function Prawy({ uklad, zakladki }: { uklad: Uklad; zakladki: readonly ZakladkaP
   const { lewy, prawy, dol } = useWymiaryPaskow();
   const { zaslonieteLewo } = useZasloniete();
   const [tresc, ustawTresc] = useState(panel);
+
   if (panel !== null && panel !== tresc) ustawTresc(panel);
   const dolny = uklad === 'sredni';
+
   return (
     <aside
       id={PRAWY} className={css.prawy} aria-label="Szczegóły" data-schowany={panel === null || undefined} inert={panel === null}
@@ -128,7 +137,7 @@ function Prawy({ uklad, zakladki }: { uklad: Uklad; zakladki: readonly ZakladkaP
           {zakladki.map(({ id, nazwa, Znak }) => <Tabs.Tab key={id} value={id} className={css.zakladka}><Znak strokeWidth={KRESKA} />{nazwa}</Tabs.Tab>)}
         </Tabs.List>
         {zakladki.map(({ id, Tresc }) => (
-          <Tabs.Panel key={id} value={id} className={css.trescZakladki} tabIndex={-1}><Granica><Tresc /></Granica></Tabs.Panel>
+          <Tabs.Panel key={id} value={id} className={css.trescZakladki} tabIndex={-1}><div className={css.stalaSzerokosc}><Granica><Tresc /></Granica></div></Tabs.Panel>
         ))}
       </Tabs.Root>
     </aside>

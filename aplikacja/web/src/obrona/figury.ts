@@ -6,6 +6,7 @@ import { modelStopy, zeStopaRamy } from '@strzemie/edycja/stopa';
 import { pret } from '@strzemie/edycja/uklad';
 import type { WidokZmiany } from '@strzemie/obrona';
 import { obrysWSkali, strzemionaWSkali, utworzRzut } from '../przekroj/uklad.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Kropka {
   readonly x: number;
@@ -55,8 +56,8 @@ function przekrojRygla(projekt: Projekt, x: number): Figura {
   const { prety, otulina, strzemiona } = projekt.zbrojenie;
   const z = g.obrys.map((q) => q.z);
   const [lewa, szer] = [Math.max(...z), Math.max(...z) - Math.min(...z)];
-  const r = utworzRzut(1, lewa, g.h);
-  const wPrzekroju = rozmiescPrety(projekt).flatMap((grupa, i) => (jestWMiejscu(prety[i]!, x) ? grupa : []));
+  const r = utworzRzut({ skala: 1, x0: lewa, dol: g.h });
+  const wPrzekroju = rozmiescPrety(projekt).flatMap((grupa, i) => (jestWMiejscu(wymagane(prety[i], 'pręt'), x) ? grupa : []));
   const tu = strzemiona.find((s) => jestWMiejscu(s, x)) ?? strzemiona[0];
 
   return {
@@ -73,7 +74,7 @@ function rygielZBoku(projekt: Projekt): Figura {
   const { przekroj: { h }, belka, zbrojenie: { prety, otulina } } = projekt;
   const szer = Math.min(belka.dlugosc * MM_W_M, WYSOKOSCI_NA_RYSUNKU * h);
   const pionowe = miejscaStrzemion(zbudujModel(projekt)).flatMap((s) => s.x).map((x) => Math.round(x * MM_W_M)).filter((x) => x < szer).map((x) => `M${x} ${otulina}V${h - otulina}`);
-  const naRysunku = rozmiescPrety(projekt).flatMap((grupa, i) => [...new Set(grupa.map((p) => p.y))].map((y) => ({ y: h - y, od: prety[i]!.odX * MM_W_M, do: Math.min(prety[i]!.doX * MM_W_M, szer) })));
+  const naRysunku = rozmiescPrety(projekt).flatMap((grupa, i) => [...new Set(grupa.map((p) => p.y))].map((y) => ({ y: h - y, od: wymagane(prety[i], 'pręt').odX * MM_W_M, do: Math.min(wymagane(prety[i], 'pręt').doX * MM_W_M, szer) })));
 
   return {
     szer, wys: h, beton: `M${szer} 0H0V${h}H${szer}`, strzemiona: pionowe.join(''), prety: naRysunku.flatMap((q) => (q.od < q.do ? [`M${q.od} ${q.y}H${q.do}`] : [])).join(''),

@@ -28,7 +28,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
-  scrollbar-width: thin;
 }
 .arkusz section {
   display: grid;

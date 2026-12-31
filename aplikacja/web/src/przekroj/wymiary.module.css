@@ -91,10 +91,10 @@
   paint-order: stroke;
 }
 .wartosc,
-.wymiar[data-chwycony] .symbol {
+.wymiar[data-trzymany] .symbol {
   font-weight: 600;
 }
-.wymiar[data-chwycony] .linia {
+.wymiar[data-trzymany] .linia {
   stroke-width: 2;
 }
 @media (hover: hover) and (pointer: fine) {

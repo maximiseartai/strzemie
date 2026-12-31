@@ -16,6 +16,7 @@ import { usePlynnie } from './plynnie.ts';
 import { RysunekBlokad, wReku } from './RysunekBlokad.tsx';
 import { otworzZadanie, ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function Przemieszczen({ podstawa, gora, najwyzej }: PropsMetody) {
   const gotowa = useMemo(() => metodaPrzemieszczen(podstawa.uklad), [podstawa.uklad]);
@@ -52,19 +53,19 @@ function Odpowiedz({ m, podstawa: { przyczyny }, z, o }: { m: MetodaPrzemieszcze
   const skala = Math.max(...wolne.map(Math.abs), ...reakcjeBlokad(m, przyczyny, z.map(() => 0)).map(Math.abs), 1e-9);
   const zostaje = R.map((v) => bezResztek(v, skala));
   const puste = zostaje.every((v) => v === 0);
-  const naj = R.reduce((a, v, i) => (Math.abs(v) > Math.abs(R[a]!) ? i : a), 0);
-  const q = m.niewiadome[naj]!;
+  const naj = R.reduce((a, v, i) => (Math.abs(v) > Math.abs(wymagane(R[a], 'reakcja')) ? i : a), 0);
+  const q = wymagane(m.niewiadome[naj], 'niewiadoma');
   const indeks = razem(o, przyczyny, 'przemieszczenia');
   return (
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
       <h1 className={css.zdanie}>
-        {puste ? (n > 1 ? 'Blokady nic już nie trzymają' : 'Blokada nic już nie trzyma') : q.co === 'obrot' ? <>Blokada w {q.wezel} trzyma <span className={css.liczba}>{zJednostka(Math.abs(R[naj]!), 'kNm')}</span></> : <>Dodana podpora trzyma <span className={css.liczba}>{zJednostka(Math.abs(R[naj]!), 'kN')}</span></>}
+        {puste ? (n > 1 ? 'Blokady nic już nie trzymają' : 'Blokada nic już nie trzyma') : q.co === 'obrot' ? <>Blokada w {q.wezel} trzyma <span className={css.liczba}>{zJednostka(Math.abs(wymagane(R[naj], 'reakcja')), 'kNm')}</span></> : <>Dodana podpora trzyma <span className={css.liczba}>{zJednostka(Math.abs(wymagane(R[naj], 'reakcja')), 'kN')}</span></>}
       </h1>
       <div className={css.zywe} data-kilka={n > 1 || undefined}>
         {m.niewiadome.slice(0, ileRownan(n)).map((_, i) => (
           <div key={i}>
             <Wzor tex={rownanieBlokady(m, { r, wolne, z: cel }, i, 'litery', indeks, symbole(o)).replace('= 0', `= R_{${i + 1}}`)} />
-            <Wzor tex={`${zPlusem([...z.map((v, k) => { const c = v * m.EI; return `${tex4(r[i]![k]! / m.EI)} \\cdot ${c < 0 ? `(${tex4(c)})` : tex4(c)}`; }), tex4(wolne[i]!)])} = ${tex4(zostaje[i]!)}`} />
+            <Wzor tex={`${zPlusem([...z.map((v, k) => { const c = v * m.EI; return `${tex4(wymagane(r[i]?.[k], 'współczynnik r') / m.EI)} \\cdot ${c < 0 ? `(${tex4(c)})` : tex4(c)}`; }), tex4(wymagane(wolne[i], 'wyraz wolny'))])} = ${tex4(wymagane(zostaje[i], 'pozostały stopień'))}`} />
           </div>
         ))}
         <p>{ileRownan(n) === 0 ? `Równań jest ${n}. Są w krokach poniżej.` : `${n > ileRownan(n) ? `Pierwsze ${ileRownan(n)} z ${n} równań. ` : ''}Przemieszczenia z pomnożone przez ${symbole(o).sztywnosc}.`}</p>

@@ -13,6 +13,7 @@ import type { Podstawa } from './obliczenia.ts';
 import { useZamykanie } from './RysunekSil.tsx';
 import { otworzZadanie, ustaw, usePrzemieszczenia, wybierzMetode, type Przyczyny } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function WyborPrzyczyny({ podstawa: { dostepne, wybrana } }: { podstawa: Podstawa }) {
   if (dostepne.length < 2) return null;
@@ -82,18 +83,18 @@ export function OdpowiedzSil({ podstawa, wynik, metoda, mechanizm, X, indeks }: 
   const skala = Math.max(...naStart.map(Math.abs), 1e-12);
   const zamkniete = luki.every((l) => Math.abs(l) < 1e-6 * skala);
   const najwieksza = luki.reduce((a, b, i) => (Math.abs(b) > Math.abs(a.v) ? { v: b, i } : a), { v: 0, i: 0 });
-  const moment = (i: number) => ['wokolZ', 'obrot'].includes(metoda.zdjete[i]!.ruch);
+  const moment = (i: number) => ['wokolZ', 'obrot'].includes(wymagane(metoda.zdjete[i], 'zdjęta więź').ruch);
   return (
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
       <h1 className={css.zdanie}>
-        {zamkniete ? (brakuje > 0 ? 'Szczelina zamknięta' : metoda.zdjete.length === 1 ? <>Szczelina zamknięta, <span className={css.liczba}>X<sub>1</sub> = {zJednostka(X[0]!, moment(0) ? 'kNm' : 'kN')}</span></> : 'Szczeliny zamknięte')
+        {zamkniete ? (brakuje > 0 ? 'Szczelina zamknięta' : metoda.zdjete.length === 1 ? <>Szczelina zamknięta, <span className={css.liczba}>X<sub>1</sub> = {zJednostka(wymagane(X[0], 'siła nadliczbowa'), moment(0) ? 'kNm' : 'kN')}</span></> : 'Szczeliny zamknięte')
           : <>{moment(najwieksza.i) ? 'Kąt' : 'Szczelina'} <span className={css.liczba}>{zJednostka(Math.abs(1000 * najwieksza.v), moment(najwieksza.i) ? 'mrad' : 'mm')}</span></>}
       </h1>
       <div className={css.zywe} data-kilka={metoda.zdjete.length > 1 || undefined}>
         {metoda.zdjete.map((_, i) => (
           <div key={i}>
             <Wzor tex={rownanieTex(metoda, { ...r, X: cel }, i, 'litery', indeks)} />
-            <Wzor tex={podstawione(metoda, r, X, i, zamkniete ? 0 : luki[i]!)} />
+            <Wzor tex={podstawione(metoda, r, X, i, zamkniete ? 0 : wymagane(luki[i], 'łuk'))} />
           </div>
         ))}
         <p>Liczby pomnożone przez {podstawa.litery}.</p>
@@ -109,7 +110,7 @@ export function OdpowiedzSil({ podstawa, wynik, metoda, mechanizm, X, indeks }: 
 
 /** Równanie z obecnymi X. Prawa strona to szczelina, a gdy się zamknie, zero albo zadane osiadanie. */
 function podstawione(m: MetodaSil, r: Omit<ReturnType<typeof rownania>, 'X'>, X: readonly number[], i: number, luka: number): string {
-  const czlony = [...X.map((x, k) => { const d = r.delta[i]![k]! * m.EI; return `${tex4(d)} \\cdot ${x < 0 ? `(${tex4(x)})` : tex4(x)}`; }), tex4(r.wolne[i]! * m.EI)];
-  const prawa = luka + r.prawa[i]!;
+  const czlony = [...X.map((x, k) => { const d = wymagane(r.delta[i]?.[k], 'współczynnik δ') * m.EI; return `${tex4(d)} \\cdot ${x < 0 ? `(${tex4(x)})` : tex4(x)}`; }), tex4(wymagane(r.wolne[i], 'wyraz wolny') * m.EI)];
+  const prawa = luka + wymagane(r.prawa[i], 'prawa strona równania');
   return `${czlony.map((c, k) => (k > 0 && !c.startsWith('-') ? `+ ${c}` : c)).join(' ')} = ${Math.abs(luka) === 0 && r.prawa[i] === 0 ? '0' : tex4(prawa * m.EI)}`;
 }

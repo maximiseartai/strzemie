@@ -1,6 +1,7 @@
 /** Temperatura prętów w jednym przekroju, ułożona warstwami do podpisania na rysunku i w tabeli. */
 import type { AnalizaPozarowa, Model } from '@strzemie/silnik';
 import { wChwili } from './stan.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface PretWOgniu {
   klucz: string;
@@ -19,8 +20,8 @@ const RZAD = 6;
 
 /** Rzędy od góry do dołu. W rzędzie pręty od największego z, czyli od lewej strony rysunku. */
 export function rzedyPretow({ projekt, prety }: Model, pozar: AnalizaPozarowa, x: number): PretWOgniu[][] {
-  const wPrzekroju = projekt.zbrojenie.prety.flatMap(({ id, odX, doX }, g) => (odX > x + 1e-9 || x - 1e-9 > doX ? [] : prety[g]!.map((p, nr): PretWOgniu => {
-    const przebieg = pozar.prety[g]![nr]!;
+  const wPrzekroju = projekt.zbrojenie.prety.flatMap(({ id, odX, doX }, g) => (odX > x + 1e-9 || x - 1e-9 > doX ? [] : wymagane(prety[g], 'pręt').map((p, nr): PretWOgniu => {
+    const przebieg = wymagane(pozar.prety[g]?.[nr], 'pręt');
     return {
       klucz: `${id}/${nr}`, idGrupy: id, y: p.y, z: p.z, srednica: p.srednica,
       temperatura: (m) => wChwili(przebieg.T, m), reszta: (m) => wChwili(przebieg.reszta, m),
@@ -29,7 +30,7 @@ export function rzedyPretow({ projekt, prety }: Model, pozar: AnalizaPozarowa, x
   const rzedy: PretWOgniu[][] = [];
   for (const p of wPrzekroju.sort((a, b) => b.y - a.y)) {
     const rzad = rzedy.at(-1);
-    if (rzad && rzad[0]!.y - p.y < RZAD) rzad.push(p);
+    if (rzad && wymagane(rzad[0], 'rząd').y - p.y < RZAD) rzad.push(p);
     else rzedy.push([p]);
   }
   return rzedy.map((r) => r.sort((a, b) => b.z - a.z));

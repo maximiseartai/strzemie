@@ -1,0 +1,18 @@
+@media screen {
+  .wydanie {
+    position: fixed;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+.wydanie * {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media print {
+  :global(body):has(> .wydanie) > *:not(.wydanie) {
+    display: none !important;
+  }
+}

@@ -9,6 +9,6 @@ contextBridge.exposeInMainWorld('pulpit', {
     // Menu i pliki z systemu czekają, aż ktoś ich słucha.
     ipcRenderer.send('pulpit-slucha');
   },
-  zapiszPdf: (nazwa) => ipcRenderer.send('pulpit-pdf', nazwa),
+  zapiszPdf: (nazwa) => ipcRenderer.invoke('pulpit-pdf', nazwa),
   zapisane: (wszystkoWBazie) => ipcRenderer.send('pulpit-zapisane', wszystkoWBazie),
 } satisfies Pulpit);

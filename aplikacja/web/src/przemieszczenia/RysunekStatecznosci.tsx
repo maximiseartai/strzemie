@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, type KeyboardEvent } from 'react';
 import { osOdksztalcona } from '@strzemie/uklady';
 import { przyczynaObciazenia, razyWiekszeWychylenie, type Statecznosc } from '@strzemie/metody';
 import { doCyfr } from '@strzemie/silnik/zapis';
@@ -8,9 +8,13 @@ import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { jestBelka, Plotno } from './Plotno.tsx';
 import { lamana, Nazwy, Obciazenia, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, Wymiary, wysokoscPieter, type Rzut } from './rysunek/index.ts';
-import { ustaw, useSymbole } from './stan.ts';
+import { ustaw, useSymbole, zapamietaj } from './stan.ts';
+import { Chwytany } from '../gest/Chwytany.tsx';
+import type { Ruch } from '../gest/useCiagniecie.ts';
 import { gestWBok } from '../ui/gest.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 const BEZ_SCISKANIA_PX = 6;
 
@@ -43,7 +47,7 @@ function Ruch({ s, rzut, wychyleniePx }: { s: Statecznosc; rzut: Rzut; wychyleni
       return lamana(Array.from({ length: PUNKTOW_NA_PRECIE + 1 }, (_, i) => {
         const [x, y] = punktPreta(pret, (pret.L * i) / PUNKTOW_NA_PRECIE);
 
-        return [x + (px * os[3 * i]!) / 1000, y - (px * os[3 * i + 1]!) / 1000];
+        return [x + (px * wymagane(os[3 * i], 'oś')) / 1000, y - (px * wymagane(os[3 * i + 1], 'oś')) / 1000];
       }));
     }).join('');
 
@@ -110,7 +114,6 @@ const KONIEC_OSI = 1.15;
 
 export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number }) {
   const [podlacz, szer, ramka] = useSzerokosc(900);
-  const [trzymany, ustawTrzymany] = useState(false);
   const okno = useId();
 
   useEffect(() => gestWBok(ramka.current), [ramka]);
@@ -140,9 +143,7 @@ export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number
     nadaj(nowe);
   };
 
-  const prowadz = (e: PointerEvent<SVGGElement>) => {
-    if (trzymany) nadaj(((e.clientX - e.currentTarget.ownerSVGElement!.getBoundingClientRect().left - LEWY_MARGINES) / (prawy - LEWY_MARGINES)) * KONIEC_OSI);
-  };
+  const prowadz = (e: Ruch<SVGGElement>) => nadaj(((e.clientX - ramkaRysunku(e).left - LEWY_MARGINES) / (prawy - LEWY_MARGINES)) * KONIEC_OSI);
 
   const obciazenie = `P = ${W4(udzial * s.lambda2Krytyczne)} ${sztywnosc}`;
   const skutek = Number.isFinite(teraz) ? `${W4(doCyfr(teraz, 3))} razy większe wychylenie` : 'rama wyboczona';
@@ -159,7 +160,8 @@ export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number
           {[1, 5, 10].map((v) => <text key={v} className={css.nazwaWezla} x={LEWY_MARGINES - 8} y={y(v) + 4} textAnchor="end">{v}</text>)}
           <clipPath id={okno}><rect x={LEWY_MARGINES} y={GORA} width={Math.max(prawy - LEWY_MARGINES, 1)} height={WYSOKOSC - DOL - GORA} /></clipPath>
           <path className={css.krzywaRezonansu} clipPath={`url(#${okno})`} d={lamana(krzywa.map(({ u, razy }) => [x(u), y(razy)]))} />
-          <g
+          <Chwytany
+            ruchy={{ zacznij: zapamietaj, rusz: prowadz }}
             role="slider"
             tabIndex={0}
             aria-label="Obciążenie"
@@ -168,22 +170,12 @@ export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number
             aria-valuenow={udzial}
             aria-valuetext={`${obciazenie}, ${skutek}`}
             className={css.silaX}
-            data-trzymany={trzymany || undefined}
-            onPointerDown={(e) => {
-              if (e.button !== 0 || !e.isPrimary) return;
-
-              e.currentTarget.setPointerCapture(e.pointerId);
-              ustawTrzymany(true);
-            }}
-            onPointerMove={prowadz}
-            onPointerUp={() => ustawTrzymany(false)}
-            onPointerCancel={() => ustawTrzymany(false)}
             onKeyDown={klawisz}
           >
             <path className={css.trzonX} strokeWidth={2} d={lamana([[x(udzial), GORA], [x(udzial), WYSOKOSC - DOL + 6]])} />
             <circle className={css.poleChwytu} cx={x(udzial)} cy={WYSOKOSC - DOL + 10} r={22} />
             <circle className={css.uchwyt} cx={x(udzial)} cy={WYSOKOSC - DOL + 10} r={8} />
-          </g>
+          </Chwytany>
           {Number.isFinite(teraz) ? <circle className={css.punktKrzywej} pointerEvents="none" cx={x(udzial)} cy={Math.max(y(teraz), GORA)} r={4} /> : null}
           <g className={css.nazwaX} pointerEvents="none"><text className={css.kat} x={Math.min(Math.max(x(udzial), LEWY_MARGINES + 40), prawy - 50)} y={WYSOKOSC - 2} textAnchor="middle">{obciazenie}</text></g>
         </svg>

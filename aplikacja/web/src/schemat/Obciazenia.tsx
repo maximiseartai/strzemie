@@ -11,6 +11,7 @@ import { PLYTKA } from '../ui/etykiety.ts';
 import { otworzGrupe } from '../stan/widok.ts';
 import css from './schemat.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Akcje {
   chwyc: (e: PointerEvent, chwyt: Chwyt) => void;
@@ -149,9 +150,9 @@ function RysunekPunktowy(props: Props & { punktowe: Punktowe }) {
 
   const yOgona = Math.min(...strzalki.map((s) => Math.min(s.yOd, s.yDo)));
 
-  if (strzalki.some((s) => s.xOd !== s.x)) return <Pochylona {...props} s={strzalki[0]!} />;
-  const pierwsza = strzalki[0]!;
-  const ostatnia = strzalki.at(-1)!;
+  if (strzalki.some((s) => s.xOd !== s.x)) return <Pochylona {...props} s={wymagane(strzalki[0], 'strzałka')} />;
+  const pierwsza = wymagane(strzalki[0], 'strzałka');
+  const ostatnia = wymagane(strzalki.at(-1), 'strzałka');
 
   return (
     <g {...suwak(props, o, cel, 'położenie')} className={css.punkt}>
@@ -203,7 +204,7 @@ function LiniePodpisow({ podpisy }: { podpisy: readonly PodpisObciazenia[] }) {
 const otworzListe = () => otworzGrupe('obciazenia');
 
 function RysunekRazem({ razem: { odcinki, yBaza, tor } }: { razem: PasmoRazem }) {
-  const [x1, x2] = [odcinki[0]!.x1, odcinki.at(-1)!.x2];
+  const [x1, x2] = [wymagane(odcinki[0], 'odcinek wykresu').x1, wymagane(odcinki.at(-1), 'odcinek wykresu').x2];
 
   return (
     <g className={css.razem} onClick={otworzListe}>
@@ -239,7 +240,7 @@ export function Podpisy(props: Props) {
   const { projekt, uklad, zaznaczone, edycja, akcje } = props;
 
   const podpisy = uklad.podpisy.map((p) => {
-    const o = projekt.obciazenia.find((v) => v.id === p.id)!;
+    const o = wymagane(projekt.obciazenia.find((v) => v.id === p.id), 'obciążenie');
     const adres = { id: p.id, ktora: p.ktora };
 
     const cel: Cel | null = o.rodzaj === 'temperatura' ? null

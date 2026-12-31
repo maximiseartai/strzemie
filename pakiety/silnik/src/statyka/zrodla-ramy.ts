@@ -6,6 +6,7 @@ export type WartoscWRamie = (projekt: Projekt, przypadki: readonly Przypadek[]) 
 
 export interface ZrodlaRamy {
   readonly coZmienia: (idObciazenia: string | null, wartosc: WartoscWRamie) => readonly ZrodloLiczby[];
+  readonly coZmieniaPoRysach: (wartosc: WartoscWRamie) => readonly ZrodloLiczby[];
 }
 
 const zrodlaRam = new WeakMap<PochodzenieZUkladu, ZrodlaRamy>();

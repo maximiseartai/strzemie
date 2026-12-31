@@ -242,6 +242,10 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 Otwarty jest jeden dokument: `Projekt` albo `Uklad`. Zapis, nazwa, cofanie i link pytają o niego `stan/dokument.ts` i nie wiedzą, który to. Belka nie zna konstrukcji i działa tak jak przed jej dodaniem.
 
+Kroki, gest, Esc, Cofnij i Ponów układa jedno miejsce, `stan/kroki.ts`: dokumentu, dowolnego przekroju i zadania z mechaniki. Rygiel, żebro, płyta, słup i stopa otwarte z większego dokumentu nie mają własnej historii: to okna na ten sam dokument. `oknoNa` bierze dwie funkcje, `widok` (element z dokumentu) i `wpisz` (dokument po zmianie elementu), a resztę robi na dokumencie. Pilnują tego reguła `repo/jedna-historia` i model w `.agents/skills/verify-cofanie/`.
+
+Rzecz w ręku trzyma też jedno miejsce, `gest/w-reku.ts`: w całym programie najwyżej jedną. Gest zna dokument i narzędzie, od których się zaczął, i zawsze się kończy: puszczeniem albo odwołaniem, które oddaje stan sprzed chwytu. Rysunki biorą rzecz przez `gestyRysunku`, `useCiagniecie` albo `Chwytany`, a miejsce pod wskaźnikiem przez `najechanie`. Pilnują tego reguła `repo/jeden-gest-palca` i model w `.agents/skills/verify-rysowanie/`.
+
 Rygiel otwarty jak belka to zwykły `Projekt` w `stan/projekt.ts`, więc wszystkie widoki belki działają na nim bez zmian. `OtwartyPret` w `stan/uklad.ts` mówi, skąd ta belka bierze siły i jak jej zmiana wraca do pręta. Dokumentem zostaje konstrukcja: to ona się zapisuje i idzie w linku.
 
 Rozważone: trzymać rygiel jako osobną belkę połączoną z ramą. Odrzucone, bo po zmianie ramy leżałyby na liście dwie różne prawdy o tym samym pręcie.
@@ -260,7 +264,7 @@ Człowiek i agent zmieniają dokument funkcjami z `pakiety/edycja`. Każda bierz
 
 ### Zmiana od agenta
 
-Agent zmienia dokument tą samą drogą co człowiek: przez `stan/dokument.ts`, jednym krokiem cofania. `agent/okno.ts` liczy wersje treści i odrzuca polecenie do starej, czeka na koniec gestu i nie wykonuje niczego po terminie. Zmiana pod otwartym ryglem albo elementem stropu idzie przez `stan/w-elemencie.ts`: praca człowieka rozdziela się na jego kroki, element zamyka się i otwiera z powrotem, a cofanie dalej działa bez wychodzenia z niego. Ślad zmian leży w dokumencie, w polu `agent`, więc znika po cofnięciu i jedzie z plikiem. Kod agenta przychodzi dopiero po włączeniu. Opis: [AGENT.md](AGENT.md).
+Agent zmienia dokument tą samą drogą co człowiek: przez `stan/dokument.ts`, jednym krokiem cofania. `agent/okno.ts` liczy wersje treści i odrzuca polecenie do starej, czeka na koniec gestu i nie wykonuje niczego po terminie. Otwarty rygiel albo element stropu liczy się wtedy na nowo z dokumentu, tak samo jak po Cofnij i po zmianie nazwy. Ślad zmian leży w dokumencie, w polu `agent`, więc znika po cofnięciu i jedzie z plikiem. Kod agenta przychodzi dopiero po włączeniu. Opis: [AGENT.md](AGENT.md).
 
 ### Gdzie leżą belki
 
@@ -295,7 +299,7 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 Polityka treści stoi w `vite.config.ts` i obowiązuje w obu wersjach, więc pilnują jej wszystkie testy e2e. Strona korzysta tylko z własnych plików i nie tworzy kodu z tekstu. Adresy plików są względne, bo strona może stać w podkatalogu.
 Publikację opisuje [PUBLIKACJA.md](PUBLIKACJA.md).
 
-Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s. Wszystkie wątki idą przez `stan/kolejka-watku.ts`. Wątek, który przez 30 s nie da znaku życia, jest zatrzymywany, program próbuje raz jeszcze, a potem mówi zdaniem, co zmienić. Granica mierzy ciszę, a nie całe liczenie, więc dobór dużego stropu może trwać minuty, jeśli po każdym kroku woła `liczyDalej`.
+Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s. Awaria oddaje to, co już policzono, nie zostaje w pamięci, a następna belka dostaje nowy wątek. Wszystkie wątki idą przez `stan/kolejka-watku.ts`. Wątek, który przez 30 s nie da znaku życia, jest zatrzymywany, program próbuje raz jeszcze, a potem mówi zdaniem, co zmienić. Granica mierzy ciszę, a nie całe liczenie, więc dobór dużego stropu może trwać minuty, jeśli po każdym kroku woła `liczyDalej`.
 `zadania/useWarianty.ts` liczy warianty kawałkami i porzuca pracę, gdy zadanie się zmieni.
 `roznica/useLicz.ts` szuka powodu różnicy, `uniesie/usePraca.ts` liczy, ile belka uniesie, propozycje zmian i ugięcie w czasie. Wszystkie robią jedną rzecz naraz, a z czekających zostaje najnowsza.
 

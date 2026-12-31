@@ -7,6 +7,7 @@ import { obrysWSkali, strzemionaWSkali, utworzRzut, zbrojeniePolek, type Rzut } 
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import { najmocniejObciazone } from './wykresy.ts';
 import css from './porownanie.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Ok = Extract<WynikAnalizy, { ok: true }>;
 
@@ -25,7 +26,7 @@ export default function Rysunki({ a, b, szerokosc, waski }: { a: Ok; b: Ok; szer
   const dol = NAD + gora;
   const pa = useMemo(() => najmocniejObciazone(a), [a]);
   const pb = useMemo(() => najmocniejObciazone(b), [b]);
-  const rzut = utworzRzut(skala, 0, dol);
+  const rzut = utworzRzut({ skala, x0: 0, dol });
   return (
     <div className={css.rysunki} data-waski={waski || undefined}>
       <svg width={2 * kolumna} height={waski ? dol + POD - NAD / 2 : dol + POD} viewBox={`0 ${waski ? NAD / 2 : 0} ${2 * kolumna} ${waski ? dol + POD - NAD / 2 : dol + POD}`} aria-hidden>
@@ -53,7 +54,7 @@ const opisNaprezen = (a: { zginanie: StanPrzekroju; scinanie: StanPrzekroju }, b
 function Beton({ wynik: { model }, skala, srodek, dol }: { wynik: Ok; skala: number; srodek: number; dol: number }) {
   const { geometria, prety, projekt: { zbrojenie } } = model;
   const { od, do: dokad } = geometria.szerokoscCalkowita;
-  const rzut = utworzRzut(skala, srodek + ((od + dokad) / 2) * skala, dol);
+  const rzut = utworzRzut({ skala, x0: srodek + ((od + dokad) / 2) * skala, dol });
   const strzemie = zbrojenie.strzemiona[0];
   return (
     <>
@@ -80,13 +81,13 @@ function Wykres({ tytul, od, do: dokad, rzut, a, b, zapis: zapisz, rodzaj }: {
   const zero = od - min * px;
   const linia = (punkty: readonly Punkt[]) => `M${punkty.map((p) => `${n(zero + p.v * px)} ${n(rzut.y(p.y))}`).join('L')}`;
   const pole = (punkty: readonly Punkt[], znak: 1 | -1) => {
-    const [pierwszy, ostatni] = [punkty[0]!, punkty.at(-1)!];
+    const [pierwszy, ostatni] = [wymagane(punkty[0], 'punkt wykresu'), wymagane(punkty.at(-1), 'punkt wykresu')];
     return `M${n(zero)} ${n(rzut.y(pierwszy.y))}L${punkty.map((p) => `${n(zero + (p.v * znak > 0 ? p.v * px : 0))} ${n(rzut.y(p.y))}`).join('L')}L${n(zero)} ${n(rzut.y(ostatni.y))}Z`;
   };
   const skrajna = (punkty: readonly Punkt[]) => punkty.reduce((m, p) => (rodzaj === 'sigma' ? p.v < m : p.v > m) ? p.v : m, 0);
   const podpisy = [skrajna(a), skrajna(b)];
   const miejsca = rozsun(podpisy.map((v) => ({ srodek: zero + v * px, rozmiar: szerokoscTekstu(zapisz(v), PISMO) })), od - BRZEG, dokad + BRZEG, 6);
-  const h = Math.max(a.at(-1)!.y, b.at(-1)!.y);
+  const h = Math.max(wymagane(a.at(-1), 'wartość').y, wymagane(b.at(-1), 'wartość').y);
   return (
     <>
       <text x={(od + dokad) / 2} y="12" className={css.podpis} textAnchor="middle">{tytul}</text>
@@ -98,8 +99,8 @@ function Wykres({ tytul, od, do: dokad, rzut, a, b, zapis: zapisz, rodzaj }: {
       ) : <path d={pole(b, 1)} className={css.styczne} />}
       <line x1={zero} x2={zero} y1={rzut.y(h)} y2={rzut.y(0)} className={css.zero} />
       <path d={linia(a)} className={css.wzor} />
-      <text x={miejsca[0]} y={rzut.y(h) - 8} className={css.podpis} textAnchor="middle">{zapisz(podpisy[0]!)}</text>
-      <text x={miejsca[1]} y={rzut.y(h) - 8} className={css.wartosc} textAnchor="middle">{zapisz(podpisy[1]!)}</text>
+      <text x={miejsca[0]} y={rzut.y(h) - 8} className={css.podpis} textAnchor="middle">{zapisz(wymagane(podpisy[0], 'podpis'))}</text>
+      <text x={miejsca[1]} y={rzut.y(h) - 8} className={css.wartosc} textAnchor="middle">{zapisz(wymagane(podpisy[1], 'podpis'))}</text>
     </>
   );
 }

@@ -9,7 +9,7 @@ import { Vector3 } from 'three';
 import { obrotBelki, type AnalizaPozarowa, type Model, type PolaStanu, type StanPrzekroju, type Tablica, type UkladZmienny } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
-import { mniejRuchu, useZniszczenie } from '../stan/zniszczenie.ts';
+import { coWiadomoO, mniejRuchu } from '../stan/zniszczenie.ts';
 import { useWidok, type IdMapy, type Zaznaczenie } from '../stan/widok.ts';
 import { wytrzymalosciStanu, type Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { Przycisk } from '../ui/index.tsx';
@@ -21,7 +21,7 @@ import { Etykiety, type Etykieta } from './Etykiety.tsx';
 import { WIDOKI_KAMERY, type IdWidoku, type Zaslonieta } from './kadr.ts';
 import { Legenda } from './Legenda.tsx';
 import { NAZWA_MAPY, opisSkali, skalaBetonu, skalaPrzekroju, skalaStali } from './mapy.ts';
-import { nowyMost, type Most } from './most.ts';
+import { nowyMost, type Most, type KoniecRuchu } from './most.ts';
 import { DymekSceny, miejsceUchwytu, UchwytPrzekroju } from './Nakladki.tsx';
 import { rosnaceObciazenie, rozstawWyposazenie, wysokoscPodpor, type MiejsceEtykiety, type Wyposazenie } from './obciazenia.ts';
 import { miejsceObciazenia, napisPodpory, napisPrzegubu, opisz, podsumowanie, type Kontekst } from './opis.ts';
@@ -38,6 +38,7 @@ import { najwiekszaNaBelce, pelnaSkala, podpisyWykresu, wykresPol, type Wielkosc
 import { WartosciObciazen } from './WartosciObciazen.tsx';
 import { Zawartosc } from './Zawartosc.tsx';
 import type { ZmianaNaOczach } from './ZbrojenieWZmianie.tsx';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface PropsBryly {
   model: Model;
@@ -80,7 +81,7 @@ export interface PropsBryly {
   /** Klawiatura stanęła na elemencie. */
   onFokus?: (z: Zaznaczenie) => void;
   /** Przeciąganie obciążenia lub podpory. Bez tego propsa stoją w miejscu. */
-  onPrzesun?: (z: Zaznaczenie, x: number, koniec: boolean) => void;
+  onPrzesun?: (z: Zaznaczenie, x: number, koniec: KoniecRuchu) => void;
   /** Klawisz G: nowy przegub w miejscu przekroju. */
   onPrzegub?: ((x: number) => void) | undefined;
   /** Obracanie obciążenia wokół belki. Bez tego propsa zaznaczone obciążenie nie ma uchwytu. */
@@ -248,8 +249,8 @@ function Obraz({
       const { prety, strzemiona: strefy } = zbrojenie;
       onZaznacz?.(
         w?.rodzaj === 'element' ? w.zaznaczenie
-          : w?.rodzaj === 'pret' ? { rodzaj: 'prety', id: prety[w.grupa]!.id }
-            : w?.rodzaj === 'strzemie' ? { rodzaj: 'strzemiona', id: strefy[w.strefa]!.id } : null,
+          : w?.rodzaj === 'pret' ? { rodzaj: 'prety', id: wymagane(prety[w.grupa], 'pręt').id }
+            : w?.rodzaj === 'strzemie' ? { rodzaj: 'strzemiona', id: wymagane(strefy[w.strefa], 'strefa').id } : null,
       );
     },
     onDwuklikObok: () => most.sterowanie?.calosc(),
@@ -271,7 +272,7 @@ function Obraz({
     const o = model.projekt.obciazenia.find((q) => q.id === z.id);
     // Siła dokładnie wzdłuż belki nie ma kąta, o który można by ją obrócić.
     if (!o || !maKierunek(o) || o.rodzaj === 'moment' || Math.abs(pochylenieObciazenia(o)) === 90) return;
-    onKat!(z.id, zawin(katObciazenia(o) + krok), koniec ? 'tak' : 'nie');
+    onKat?.(z.id, zawin(katObciazenia(o) + krok), koniec ? 'tak' : 'nie');
   };
   const naKlawisz = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -322,7 +323,7 @@ function Obraz({
           onCreated={({ gl, scene, camera }) => {
             gl.domElement.addEventListener('webglcontextlost', () => { if (gl.domElement.isConnected) onUtrata(); });
             // Dostęp dla pomiarów wydajności, tak jak `strzemie` w main.tsx.
-            if (import.meta.env.DEV) Object.assign(window, { scena3d: { gl, scene, camera, most, useZniszczenie } });
+            if (import.meta.env.DEV) Object.assign(window, { scena3d: { gl, scene, camera, most, coWiadomoO } });
           }}
         >
           <Zawartosc
@@ -339,7 +340,7 @@ function Obraz({
       {obracane && obciazenie ? (
         <UchwytKata
           key={obracane.id} most={most} cel={cel} obracane={obracane} kat={katObciazenia(obciazenie)} obrot={obrotBelki(model.projekt)} nazwa={obciazenie.nazwa || 'Obciążenie'}
-          onKat={(kat) => onKat!(obracane.id, kat, 'nie')} onKoniec={(kat) => onKat!(obracane.id, kat, 'tak')} onOdwolaj={() => onKat!(obracane.id, katObciazenia(obciazenie), 'odwolaj')}
+          onKat={(kat) => onKat?.(obracane.id, kat, 'nie')} onKoniec={(kat) => onKat?.(obracane.id, kat, 'tak')} onOdwolaj={() => onKat?.(obracane.id, katObciazenia(obciazenie), 'odwolaj')}
         />
       ) : null}
       {onWybor ? (
@@ -353,7 +354,7 @@ function Obraz({
           <Przycisk znak={Maximize} onClick={() => most.sterowanie?.calosc()}>Cała belka</Przycisk>
         </div>
       ) : null}
-      {opis ? <DymekSceny opis={opis} kursor={wskazanie!.kursor} /> : null}
+      {opis && wskazanie ? <DymekSceny opis={opis} kursor={wskazanie.kursor} /> : null}
     </div>
   );
 }
@@ -363,8 +364,11 @@ function useSkalaWykresu(max: number | null, wielkosc: WielkoscNaBelce | null, w
   const poprzednia = useRef<{ wielkosc: WielkoscNaBelce | null; skala: number } | null>(null);
   return useMemo(() => {
     const p = poprzednia.current;
-    if (!wRuchu || p?.wielkosc !== wielkosc || (max ?? 0) > p.skala) poprzednia.current = { wielkosc, skala: pelnaSkala(max ?? 0) };
-    return poprzednia.current!.skala;
+    const teraz = p && wRuchu && p.wielkosc === wielkosc && (max ?? 0) <= p.skala ? p : { wielkosc, skala: pelnaSkala(max ?? 0) };
+
+    poprzednia.current = teraz;
+
+    return teraz.skala;
   }, [max, wielkosc, wRuchu]);
 }
 
@@ -375,16 +379,16 @@ function zlozEtykiety(
   const { projekt } = cel.model;
   const ten = (z: Zaznaczenie, q: Zaznaczenie | null) => q?.rodzaj === z.rodzaj && q.id === z.id;
   const zlozona = (i: number, tekst: (wskazana: boolean) => string, miejsca: readonly MiejsceEtykiety[], opis: string, cicha: boolean, ku?: Vector3): Etykieta => {
-    const e = elementy[i]!;
+    const e = wymagane(elementy[i], 'element');
     const z = e.zaznaczenie;
     const wskazana = ten(z, wskazany);
     return {
       element: i, z, tekst: tekst(wskazana), miejsca: () => miejsca.map((m) => ({ ...m, punkt: naBelce(cel, e, m.punkt) })),
-      lezy: () => z.rodzaj === 'podpora' || (cel.obraz.rozpad?.trzymaSie(e.kx ?? miejsca[0]!.punkt.x) ?? true), x: polozenieElementu(projekt, z) ?? 0, opis, aktywna: wskazana || ten(z, zaznaczony), cicha, ku,
+      lezy: () => z.rodzaj === 'podpora' || (cel.obraz.rozpad?.trzymaSie(e.kx ?? wymagane(miejsca[0], 'miejsce podpisu').punkt.x) ?? true), x: polozenieElementu(projekt, z) ?? 0, opis, aktywna: wskazana || ten(z, zaznaczony), cicha, ku,
     };
   };
   const obciazenia = etykiety.flatMap((q) => {
-    const o = projekt.obciazenia.find((v) => v.id === elementy[q.element]!.zaznaczenie.id);
+    const o = projekt.obciazenia.find((v) => v.id === wymagane(elementy[q.element], 'element').zaznaczenie.id);
     if (!o) return [];
     const nazwa = o.nazwa || 'Obciążenie';
     return zlozona(q.element, (wskazana) => (!wskazana ? q.tekst : ciagniety ? `${q.tekst}, ${miejsceObciazenia(o)}` : `${nazwa}, ${q.tekst}`), q.miejsca, `${nazwa}, położenie`, false, q.ku);
@@ -423,7 +427,7 @@ function useWyroznienie(most: Most, { uniformy: u }: Zasoby, model: Model, wypos
     ];
     if (nowe.every((v, i) => v === (i < 4 ? u.uWybor.value[i] : u.uElement.value.getComponent(i - 4)))) return;
     u.uWybor.value = nowe.slice(0, 4);
-    u.uElement.value.set(nowe[4]!, nowe[5]!);
+    u.uElement.value.set(wymagane(nowe[4], 'nowy pręt'), wymagane(nowe[5], 'nowy pręt'));
     most.odswiez();
   }, [most, u, model, wyposazenie, w, z]);
 }
