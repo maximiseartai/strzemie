@@ -1,10 +1,12 @@
 import type { StanKombinacji } from '@strzemie/silnik';
 import { ciagPreta } from './ciagi.ts';
 import { miejscePreta } from './obwiednia.ts';
-import { najgorszaKombinacja, stanKombinacjiRamy, wKombinacji, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
+import { najgorszaKombinacja, stanKombinacjiRamy, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
+import type { Ruch } from './schemat.ts';
 import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI } from './statyka/pret.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { miejscaZerowe, pochodna, wartosc, type Policzony } from './wyniki.ts';
+import { zakresWWezle, type Zakres } from './zakres-wezla.ts';
 
 export type StanUzytkowania = Exclude<StanKombinacji, 'sgn'>;
 
@@ -175,23 +177,8 @@ export function skrajneUgiecie(r: RamaWKombinacjach, stan: StanUzytkowania, pret
   }).reduce(wieksze);
 }
 
-export type RuchWezlaCo = 'x' | 'y' | 'z' | 'wokolX' | 'wokolY' | 'wokolZ';
+export function zakresRuchuWezla(r: RamaWKombinacjach, stan: StanUzytkowania, wezel: string, co: Ruch): Zakres {
+  const { min, max } = zakresWWezle(r, stan, wezel, co, ({ ruch }) => ruch);
 
-const RUCHY_WEZLA = ['x', 'y', 'z', 'wokolX', 'wokolY', 'wokolZ'] as const satisfies readonly RuchWezlaCo[];
-
-export interface ZakresRuchu {
-  min: number;
-  max: number;
-}
-
-export function zakresRuchuWezla(r: RamaWKombinacjach, stan: StanUzytkowania, wezel: string, co: RuchWezlaCo): ZakresRuchu {
-  const i = 6 * r.rama.model.numerWezla.get(wezel)! + RUCHY_WEZLA.indexOf(co);
-
-  const skrajny = (znak: 1 | -1): number => {
-    const k = najgorszaKombinacja(r, stan, ({ ruch }) => znak * ruch[i]!);
-
-    return 1000 * wKombinacji(r, k, ({ ruch }) => ruch[i]!) + 0;
-  };
-
-  return { min: skrajny(-1), max: skrajny(1) };
+  return { min: 1000 * min, max: 1000 * max };
 }

@@ -1,19 +1,23 @@
 /** Trzy wykresy tej samej konstrukcji, każdy na własnym rysunku, tak jak oddaje się je na papierze. */
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { Table2 } from 'lucide-react';
 import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
-import { Pusto } from '../ui/index.tsx';
+import { Pusto, Przycisk } from '../ui/index.tsx';
+import { ZnakWykresow } from '../ui/znaki.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { jestKratownica } from './model.ts';
 import { Liczby } from './Nakladka.tsx';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
-import { ustaw as ustawRysowanie } from './stan.ts';
+import { ustaw as ustawRysowanie, useRysowanie } from './stan.ts';
+import { TabeleKonstrukcji } from './Tabele.tsx';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { wskaz } from './wskazywanie.ts';
 import { obwiedniaPretow, wykresPretow } from './wykres.ts';
 import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
 import css from './wykresy.module.css';
+import cssWykresow from '../wykresy/wykresy.module.css';
 import cssRysunku from './rysunek.module.css';
 import { pl } from '@strzemie/silnik/zapis';
 
@@ -25,17 +29,24 @@ const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj po
 
 const najwiekszaRzedna = (u: Uklad, id: Wielkosc, telefon: boolean): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' && !telefon ? RZEDNA.duza : RZEDNA.mala);
 
+const Przelacznik = ({ tabela }: { tabela: boolean }) => <Przycisk znak={tabela ? ZnakWykresow : Table2} onClick={() => ustawRysowanie({ tabela: !tabela })}>{tabela ? 'Wykresy' : 'Tabela'}</Przycisk>;
+
 export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   const u = useUklad((s) => s.uklad)!;
   const { wynik: w } = useWidziany(u);
+  const tabela = useRysowanie((s) => s.tabela);
 
   if (!jestObliczona(w) || w.stan === 'bezObciazen') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan as keyof typeof POWODY]}</Pusto>;
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
 
+  if (tabela) return <TabeleKonstrukcji u={u} w={w} powrot={<Przelacznik tabela />} />;
+
   return (
-    // W wąskim oknie wykresy się przewijają, więc klawiatura też musi umieć je przewinąć.
-    <div className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
-      {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
+    <div className={css.zTabela}>
+      <header className={cssWykresow.nadTabela}><Przelacznik tabela={false} /></header>
+      <div className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
+        {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
+      </div>
     </div>
   );
 }

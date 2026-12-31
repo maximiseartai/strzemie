@@ -47,8 +47,10 @@ export {
 } from './obwiednia.ts';
 
 export {
-  DO_UGIEC, skrajneUgiecie, ugieciePrzesla, zakresRuchuWezla, type RuchWezlaCo, type StanUzytkowania, type Ugiecie, type UgiecieWKombinacji, type ZakresRuchu,
+  DO_UGIEC, skrajneUgiecie, ugieciePrzesla, zakresRuchuWezla, type StanUzytkowania, type Ugiecie, type UgiecieWKombinacji,
 } from './ugiecia.ts';
+
+export { zakresReakcji, type Zakres as ZakresWezla } from './zakres-wezla.ts';
 
 export { SZTYWNOSC_RYGLI, type DlugoscWyboczeniowa, type PodatnoscWezla, type SchematWyboczenia } from './dlugosc.ts';
 
