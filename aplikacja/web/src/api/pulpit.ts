@@ -1,5 +1,5 @@
 /** Jedyne miejsce, w którym strona wie, że działa w aplikacji na komputer: menu, pliki i linki z systemu. W przeglądarce nic się tu nie dzieje. */
-import { nowaBelka, otworzOkno, otworzPlik, otworzPrzyklady, skopiujLinkDoBelki, zapisz, zapiszDoPliku } from './zapis.ts';
+import { nowaBelka, otworzOkno, otworzPlik, otworzPrzyklady, skopiujLinkDoBelki, wszystkoNaLiscie, zapisz, zapiszDoPliku } from './zapis.ts';
 import { nazwaPliku } from './klient.ts';
 import { drukuj, gdyKartkiGotowe } from '../druk/gotowosc.ts';
 import { powiadom } from './powiadomienia.tsx';
@@ -48,6 +48,6 @@ export function sluchajPulpitu(otworzNotke: () => void): void {
     if ('polecenie' in w) POLECENIA[w.polecenie]();
     else if ('plik' in w) void otworzPlik(new File([w.plik.tresc], w.plik.nazwa));
     else if ('link' in w) location.hash = w.link;
-    else void zapisz().finally(() => pulpit.zapisane());
+    else void zapisz().finally(() => pulpit.zapisane(wszystkoNaLiscie()));
   });
 }

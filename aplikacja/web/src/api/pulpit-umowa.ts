@@ -18,5 +18,5 @@ export interface Pulpit {
   sluchaj(odbierz: (w: Wiadomosc) => void): void;
   /** Zapisuje do PDF to, co strona ma do druku. Miejsce wybiera się w oknie systemu. */
   zapiszPdf(nazwa: string): void;
-  zapisane(): void;
+  zapisane(wszystkoWBazie: boolean): void;
 }

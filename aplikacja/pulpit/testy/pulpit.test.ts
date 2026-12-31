@@ -9,6 +9,7 @@ import { dawneBazy } from '../src/dawne-bazy.ts';
 import { odczytajPolaczenie, zapiszPolaczenie } from '../src/plik-polaczenia.ts';
 import { NAJMNIEJSZE, odczytajStan, ustawOkno, zapiszStan } from '../src/stan-okna.ts';
 import { TELEFON } from '../../web/src/stan/widok.ts';
+import { mozeSkonczycOdRazu } from '../src/koniec.ts';
 import { linkZTekstu, wczytajPlik, zArgumentow } from '../src/z-systemu.ts';
 import { gdyPlikSieZwolni } from '../src/zajety-plik.ts';
 
@@ -152,5 +153,15 @@ describe('plik, który trzyma antywirus', () => {
   it('zajęty na stałe nie zatrzymuje programu, a inny błąd nie jest udawany', async () => {
     expect(await gdyPlikSieZwolni(zajetyPrzez(1000, 'EBUSY').zrob, () => Promise.resolve())).toBe('nadal zajęty');
     await expect(gdyPlikSieZwolni(zajetyPrzez(1, 'ENOSPC').zrob, () => Promise.resolve())).rejects.toThrow('ENOSPC');
+  });
+});
+
+describe('koniec programu', () => {
+  it('nie czeka na porządki Electrona tylko wtedy, gdy nie ma już czego stracić', () => {
+    const zwykly = { system: 'darwin', programWystartowal: true, wszystkoWBazie: true } as const;
+    expect(mozeSkonczycOdRazu(zwykly)).toBe(true);
+    expect(mozeSkonczycOdRazu({ ...zwykly, wszystkoWBazie: false })).toBe(false);
+    expect(mozeSkonczycOdRazu({ ...zwykly, programWystartowal: false })).toBe(false);
+    expect(mozeSkonczycOdRazu({ ...zwykly, system: 'win32' })).toBe(false);
   });
 });

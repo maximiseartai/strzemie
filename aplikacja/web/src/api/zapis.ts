@@ -19,7 +19,7 @@ import {
   nazwaPliku, serwer, sprawdzTresc, trescZTekstu, type Magazyn, type Odpowiedz, type PowodBraku, type WpisListy, type ZapisanyProjekt,
 } from './klient.ts';
 import { odbierzLink, skopiujLink } from './link.ts';
-import { odloz, pilnujOdlozonych, zabierzSwoje, zPraca, type Odlozone } from './odlozone.ts';
+import { cosCzekaNaZapis, odloz, pilnujOdlozonych, zabierzSwoje, zPraca, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
 import { nowyNumerPoKazdejZmianie, pracaNadKopia, wrocDoPracy } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
@@ -181,6 +181,8 @@ const zLinkow = new WeakSet<Tresc>();
 export const czekaZLinku = ({ tresc, zrodlo }: Pick<Dokument, 'tresc' | 'zrodlo'>): boolean => zrodlo === null && zLinkow.has(tresc);
 
 const naLiscie = (d: Dokument): boolean => jestZapisany(d) && !czekaZLinku(d);
+
+export const wszystkoNaLiscie = (): boolean => naLiscie(dokument()) && !cosCzekaNaZapis();
 
 /** Belka od kogoś innego niczego nie zastępuje: poprzednia zostaje na liście, a ta trafia na nią dopiero po zmianie albo na życzenie. */
 async function otworzZLinku(dane: Json): Promise<void> {

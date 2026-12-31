@@ -10,5 +10,5 @@ contextBridge.exposeInMainWorld('pulpit', {
     ipcRenderer.send('pulpit-slucha');
   },
   zapiszPdf: (nazwa) => ipcRenderer.send('pulpit-pdf', nazwa),
-  zapisane: () => ipcRenderer.send('pulpit-zapisane'),
+  zapisane: (wszystkoWBazie) => ipcRenderer.send('pulpit-zapisane', wszystkoWBazie),
 } satisfies Pulpit);

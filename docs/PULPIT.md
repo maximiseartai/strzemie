@@ -165,6 +165,13 @@ Serwer MCP jest w `aplikacja/serwer/src/agent` ([AGENT.md](AGENT.md)), ale dzia�
  Strona rozmawia z serwerem przez `fetch` pod `/api`, także strumieniem, ale nie przez WebSocket, bo własny adres go nie zna.
 W wersji przenośnej i w AppImage ścieżka do środka programu zmienia się przy każdym starcie, więc tam zostaje adres z `polaczenie.json`.
 
+## Gdy Electron nie potrafi się skończyć
+
+Przy całkiem zajętym procesorze Electron na Macu i na Windowsie robi dwie rzeczy, które student zobaczy jako „program nie działa”. Pilnuje ich `e2e/instalator/zajety-procesor.test.ts`, co noc i bez podłączonego Playwrighta, bo ten podnosi oknu priorytet i ukrywa pierwszą z nich.
+
+- **Nie rysuje ukrytego okna.** Program czekał na pierwszy rysunek, zanim pokazał okno, więc okno nie pojawiało się wcale. Teraz pokazuje je najpóźniej po 1,5 s.
+- **Nie kończy się po zamknięciu okna** ([zgłoszenie 55647](https://github.com/electron/electron/issues/55647), otwarte 31.12.2026). Taki niewidoczny proces uchodziłby dalej za uruchomiony program i następny dwuklik nie otwierałby okna, więc program sam oddaje blokadę „jeden program naraz”, gdy tylko zamknie bazę. Na Macu, gdy strona potwierdzi, że wszystko jest w bazie, program kończy się też od razu, bez porządków Electrona (`koniec.ts`).
+
 ## Pomiary
 
 MacBook z M4 Max, 31.12.2026, zapisana wcześniej belka, ekran o podwójnej gęstości.

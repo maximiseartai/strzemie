@@ -30,7 +30,7 @@ export function srodowiskoJakPoDwukliku(): Record<string, string> {
   return Object.fromEntries(Object.entries(process.env).flatMap(([nazwa, wartosc]) => (wartosc === undefined || ZMIENNE_TERMINALA.has(nazwa) ? [] : [[nazwa, wartosc]])));
 }
 
-function poprosOKoniecJakKrzyzyk(proces: ChildProcess): void {
+export function poprosOKoniecJakKrzyzyk(proces: ChildProcess): void {
   if (process.platform === 'win32') {
     spawn('taskkill', ['/PID', String(proces.pid)]);
   } else {

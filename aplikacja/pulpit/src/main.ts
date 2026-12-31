@@ -3,6 +3,7 @@ import { existsSync, renameSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as odczekaj } from 'node:timers/promises';
 import { app, clipboard, dialog, ipcMain, session, shell, type BrowserWindow } from 'electron';
 import type { Wiadomosc } from '../../web/src/api/pulpit-umowa.ts';
 import { sprawdzAktualizacje } from './aktualizacje.ts';
@@ -10,6 +11,7 @@ import { NAPIS, opiszAwarie } from './awaria.ts';
 import { katalogDanych } from './dane.ts';
 import { dawneBazy } from './dawne-bazy.ts';
 import { zapiszKrok } from './dziennik.ts';
+import { mozeSkonczycOdRazu, skonczBezPorzadkowElectrona } from './koniec.ts';
 import { ustawMenu } from './menu.ts';
 import { opcjeZapisu, utworzOkno, W_TLE, zapytaj, zabezpiecz, zapamietajKatalog, zapisyDoPlikow } from './okno.ts';
 import { usunPolaczenie, zapiszPolaczenie } from './plik-polaczenia.ts';
@@ -72,8 +74,13 @@ function pokaz(): void {
   if (W_TLE) return;
   if (okno?.isMinimized()) okno.restore();
   okno?.show();
+  zapiszKrok('okno pokazane');
   okno?.focus();
 }
+
+const NAJDLUZEJ_BEZ_OKNA_MS = 1500;
+
+let programWystartowal = false;
 
 async function start(): Promise<void> {
   zapiszKrok('Electron gotowy');
@@ -110,8 +117,8 @@ async function start(): Promise<void> {
   nowe.loadURL(ADRES).catch(() => powiedz('Nie udało się wczytać programu. Zainstaluj Strzemię jeszcze raz.'));
   if (!(await serwerWstal())) return;
   zapiszKrok('serwer gotowy');
-  await narysowane;
-  zapiszKrok('okno narysowane');
+  programWystartowal = true;
+  await Promise.race([narysowane.then(() => zapiszKrok('okno narysowane')), odczekaj(NAJDLUZEJ_BEZ_OKNA_MS)]);
   pokaz();
   if (pierwszyRaz) await zaproponujPrzeniesienie(dawneBazy(homedir()));
   void sprawdzAktualizacje().catch(() => {});
@@ -226,6 +233,8 @@ async function przenies(baza: string): Promise<void> {
 /** Tyle czeka okno, gdy strona albo serwer nie odpowiada. Zapis trwa zwykle kilka milisekund. */
 const NAJDLUZSZY_ZAPIS = 2000;
 
+let wszystkoWBazie = false;
+
 /** Zapis rusza dopiero po chwili ciszy, więc kto zmienił coś i od razu zamyka okno, straciłby tę zmianę. */
 function zapiszPrzedZamknieciem(o: BrowserWindow): void {
   let zapisane = false;
@@ -245,7 +254,10 @@ function zapiszPrzedZamknieciem(o: BrowserWindow): void {
     wyslij({ zamykanie: true });
     setTimeout(zamknij, NAJDLUZSZY_ZAPIS);
   });
-  ipcMain.on('pulpit-zapisane', zamknij);
+  ipcMain.on('pulpit-zapisane', (_zdarzenie, wBazie: boolean) => {
+    wszystkoWBazie = wBazie;
+    zamknij();
+  });
 }
 
 // Jedno okno to cały program, także na Macu.
@@ -255,6 +267,21 @@ app.on('before-quit', () => zapiszKrok('prośba o koniec programu'));
 
 app.on('quit', () => zapiszKrok('koniec programu'));
 
+const TYLE_TRWA_ZAPIS_PAMIECI_OKNA_MS = 250;
+
+async function skonczPoZamknieciuSerwera(): Promise<void> {
+  zapiszKrok('serwer zamknięty');
+  app.releaseSingleInstanceLock();
+
+  if (mozeSkonczycOdRazu({ system: process.platform, programWystartowal, wszystkoWBazie })) {
+    session.defaultSession.flushStorageData();
+    await odczekaj(TYLE_TRWA_ZAPIS_PAMIECI_OKNA_MS);
+    app.once('quit', skonczBezPorzadkowElectrona);
+  }
+
+  app.quit();
+}
+
 let zamkniete = false;
 app.on('will-quit', (e) => {
   if (zamkniete || !serwer) return;
@@ -262,5 +289,5 @@ app.on('will-quit', (e) => {
   zamkniete = true;
   usunPolaczenie(dane);
   zapiszKrok('zamykam serwer');
-  void serwer.zamknij().then(() => { zapiszKrok('serwer zamknięty'); app.quit(); });
+  void serwer.zamknij().then(skonczPoZamknieciuSerwera);
 });
