@@ -26,7 +26,7 @@ test('na płaskiej kartce metry stoją na obu osiach', async ({ page }) => {
   for (const metry of ['2', '4']) await expect(page.locator('[data-siatka] text').filter({ hasText: new RegExp(`^${metry}$`) }), `${metry} m w prawo i w górę`).toHaveCount(2);
 });
 
-test('siatka stoi przy pustej kartce, klawisz A i przełącznik ją gaszą, a wybór i rozstaw zostają po odświeżeniu', async ({ page, isMobile }) => {
+test('siatka stoi przy pustej kartce, klawisz A i przełącznik ją gaszą, a wybór i rozstaw zostają po odświeżeniu', async ({ page }) => {
   const siatka = page.locator('[data-siatka]');
 
   await page.goto('/');
@@ -53,8 +53,7 @@ test('siatka stoi przy pustej kartce, klawisz A i przełącznik ją gaszą, a wy
   await page.getByRole('button', { name: 'Dobieraj do przybliżenia' }).click();
   await expect(rozstaw).not.toHaveValue('0,6');
 
-  if (isMobile) await przelacznik.locator('..').tap();
-  else await przelacznik.locator('..').click();
+  await przelacznik.locator('..').click();
 
   await expect(siatka).toHaveCount(0);
   await page.reload();
@@ -63,21 +62,13 @@ test('siatka stoi przy pustej kartce, klawisz A i przełącznik ją gaszą, a wy
 });
 
 for (const karta of ['Narysuj sam', 'Słup', 'Stopa', 'Płyta', 'Strop'] as const) {
-  test(`${karta}: znacznik osi mówi, skąd się patrzy, i ustawia widok`, async ({ page, isMobile }) => {
+  test(`${karta}: znacznik osi mówi, skąd się patrzy, i ustawia widok`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: karta, exact: true }).click();
 
     if (karta === 'Strop') await otworzWidok(page, '3D');
 
     await expect(znacznik(page)).toBeVisible();
-
-    if (isMobile) {
-      await page.getByRole('button', { name: 'Skąd patrzysz' }).tap();
-      await page.getByRole('menuitem', { name: 'Z góry' }).tap();
-      await expect.poll(() => wzniesienie(page)).toBe(zGory);
-
-      return;
-    }
 
     const strona = (nazwa: string) => znacznik(page).getByRole('button', { name: nazwa });
 
@@ -100,8 +91,7 @@ for (const karta of ['Narysuj sam', 'Słup', 'Stopa', 'Płyta', 'Strop'] as cons
   });
 }
 
-test('obrót znacznikiem nie odkłada pióra, a znacznik pokazuje płaszczyznę, w której się rysuje', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Palcem obraca się dwoma palcami albo z menu znacznika.');
+test('obrót znacznikiem nie odkłada pióra, a znacznik pokazuje płaszczyznę, w której się rysuje', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Narysuj sam' }).click();
   await expect(znacznik(page).locator('[data-rysowana]')).toHaveAttribute('data-sciana', 'bok');
@@ -115,8 +105,7 @@ test('obrót znacznikiem nie odkłada pióra, a znacznik pokazuje płaszczyznę,
   await expect(rysunek(page)).toHaveAttribute('aria-label', /prętów: 1/);
 });
 
-test('liczba przesunięta pod znacznik zostaje na wierzchu, a znacznik znika i wraca z całym obrazem', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Przesuwa prawy przycisk myszy.');
+test('liczba przesunięta pod znacznik zostaje na wierzchu, a znacznik znika i wraca z całym obrazem', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Ściana', exact: true }).click();
 

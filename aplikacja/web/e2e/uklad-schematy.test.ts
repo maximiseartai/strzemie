@@ -8,7 +8,6 @@ import { punkt, SCHEMATY, ukladZe } from './schematy.ts';
 import { expect, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
-test.beforeEach(({ browserName }, info) => { test.skip(browserName !== 'chromium' || info.project.name === 'telefon', 'Ta sama mysz i ten sam kod w każdej przeglądarce. Palec ma własny test.'); });
 
 for (const s of schematyNaKazdyGest(SCHEMATY)) {
   test(`${s.nr}. ${s.nazwa}`, async ({ page, serwer }) => {

@@ -14,7 +14,7 @@ interface Przesuniecie extends PerformanceEntry {
 
 declare global {
   interface Window {
-    ruchyPodPalcem: string[];
+    ruchyPodKursorem: string[];
   }
 }
 
@@ -43,7 +43,7 @@ const nagrywajRuchy = (page: Page): Promise<void> => page.evaluate(() => {
   const staloPrzedOtwarciem = new WeakSet<Node>(document.querySelectorAll('*'));
   let zmianaEkranu: number | null = null;
   const ruchy: string[] = [];
-  window.ruchyPodPalcem = ruchy;
+  window.ruchyPodKursorem = ruchy;
 
   new PerformanceObserver((lista) => {
     for (const { startTime, sources } of lista.getEntries() as Przesuniecie[]) {
@@ -69,7 +69,7 @@ async function ruchyPoOtwarciu(page: Page, otworz: (page: Page) => Promise<void>
   await page.waitForLoadState('networkidle');
   await ustoi(page, () => page.getByRole('main').innerText());
 
-  return page.evaluate(() => window.ruchyPodPalcem);
+  return page.evaluate(() => window.ruchyPodKursorem);
 }
 
 async function konstrukcjaStoi(page: Page, karta: string): Promise<void> {
@@ -85,8 +85,6 @@ async function konstrukcjaStoi(page: Page, karta: string): Promise<void> {
   expect(poElemencie).toEqual([]);
   expect(await ruchyPoOtwarciu(page, zakladka('Obliczenia'))).toEqual([]);
 }
-
-test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'Tylko Chromium zgłasza przesunięcia układu.'); });
 
 for (const [widok, otworz] of Object.entries(WIDOKI_BELKI)) {
   test(`belka, ${widok}: po otwarciu nic do naciśnięcia się nie przesuwa`, async ({ page }) => {

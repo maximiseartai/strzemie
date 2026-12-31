@@ -140,7 +140,6 @@ test('belka, która pęka, i belka, której nie da się policzyć', async ({ pag
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '200');
 
-  if (page.viewportSize()!.width < 768) await zamknijGrupe(page);
   await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
   await bezUwag(page, 'pytanie');
   await page.getByRole('button', { name: 'Pokaż od razu' }).click();

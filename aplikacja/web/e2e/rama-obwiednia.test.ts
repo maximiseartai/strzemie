@@ -47,7 +47,7 @@ test('pierwszy widok to obwiednia, a kombinacja największego momentu świeci na
   await expect(page.getByText('Największy ze wszystkich kombinacji.')).toBeVisible();
 });
 
-test('kursor na wykresie podaje wartość i kombinację, a lista zapala te same schematy', async ({ page, isMobile, serwer }) => {
+test('kursor na wykresie podaje wartość i kombinację, a lista zapala te same schematy', async ({ page, serwer }) => {
   await otworz(page);
   // Zapis pokazuje, na jakiej ramie liczyć oczekiwaną wartość.
   await wpisz(page.getByRole('textbox', { name: 'Stałe, kN/m' }), '30');
@@ -56,13 +56,11 @@ test('kursor na wykresie podaje wartość i kombinację, a lista zapala te same 
   const nr = r.rama.model.numerPreta.get('DE')!;
   const oczekiwana = skrajnaWMiejscu(r, 'sgn', 'M', miejscePreta(r, nr, 3.6), 1).wartosc;
   const [x, y] = await naEkranie(page, p(3.6, 3.6));
-  if (isMobile) await page.touchscreen.tap(x, y + 24);
-  else await page.mouse.move(x, y + 24);
+  await page.mouse.move(x, y + 24);
   await expect(dymek(page)).toContainText('·STA1 + ');
   // Kursor stoi co najwyżej o piksel obok, a szczyt paraboli jest płaski.
   const [, liczba] = /(-?[\d,]+)/.exec((await dymek(page).locator('b').textContent())!.replace('\u2212', '-'))!;
   expect(Math.abs(Number(liczba!.replace(',', '.')) - oczekiwana)).toBeLessThan(0.02 * oczekiwana);
-  if (isMobile) return;
   const slowa = (await dymek(page).locator('span').textContent())!;
   for (const [, mnoznik, symbol] of slowa.matchAll(/([\d,]+)·([A-Z]+\d)/g)) await expect(wiersz(page, new RegExp(`^${symbol} .*mnożnik ${mnoznik}`))).toBeVisible();
   for (const symbol of ['STA1', 'STA2', 'EKSP1', 'SN1', 'SN2', 'SN3', 'WIATR1', 'WIATR2'].filter((s) => !slowa.includes(s))) await expect(wiersz(page, new RegExp(`^${symbol} [^,]*$`))).not.toContainText('mnożnik');
@@ -163,8 +161,6 @@ test('relacje i przechył są schowane, a zmienione zmieniają obwiednię', asyn
 });
 
 test.describe('mysz', () => {
-  test.beforeEach(({ isMobile }) => { test.skip(isMobile, 'Rysowanie palcem ma własne testy.'); });
-
   test('rama narysowana ręką dostaje obwiednię, a potem drugi śnieg z menu', async ({ page, serwer }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Narysuj sam' }).click();
@@ -233,19 +229,17 @@ test.describe('mysz', () => {
   });
 });
 
-test('trzy obwiednie na Wykresach też mówią, z której są kombinacji', async ({ page, isMobile }) => {
+test('trzy obwiednie na Wykresach też mówią, z której są kombinacji', async ({ page }) => {
   await otworz(page);
   await otworzWidok(page, 'Wykresy');
   for (const nazwa of ['moment zginający', 'siła poprzeczna', 'siła podłużna']) await expect(page.getByText(new RegExp(`^Obwiednia: ${nazwa}`))).toBeVisible();
   const N = page.getByRole('img', { name: /^Siła podłużna/ });
-  // Dolny pasek telefonu zasłania to, co przeglądarka uważa za widoczne.
   await N.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const r = (await N.boundingBox())!;
   // Słup środkowy ściska najmocniej, więc coś leży pod kursorem w środku rysunku na pewno dopiero po przejechaniu po nim.
   for (let i = 0; i < 12 && !(await jestObok(N, dymek(page))); i++) {
     const gdzie = [r.x + r.width * (0.3 + 0.035 * i), r.y + r.height * 0.6] as const;
-    if (isMobile) await page.touchscreen.tap(...gdzie);
-    else await page.mouse.move(...gdzie);
+    await page.mouse.move(...gdzie);
   }
   await expect(dymek(page)).toContainText('·STA1');
 });

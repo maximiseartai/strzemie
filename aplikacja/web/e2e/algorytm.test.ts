@@ -5,7 +5,7 @@ import { expect, odpowiedz, otworzGrupe, test, zMenu } from './zaplecze.ts';
 
 const REPO = resolve(import.meta.dirname, '../../..');
 
-test('mówi, że belkę potwierdza silnik, porównuje obie strony, prowadzi do szukania i pokazuje kod obu wersji', async ({ page, browserName }) => {
+test('mówi, że belkę potwierdza silnik, porównuje obie strony, prowadzi do szukania i pokazuje kod obu wersji', async ({ page }) => {
   await page.goto('/');
   await zMenu(page, 'Szybki algorytm');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Szybki algorytm szuka belki, a silnik ją potwierdza');
@@ -16,12 +16,10 @@ test('mówi, że belkę potwierdza silnik, porównuje obie strony, prowadzi do s
 
   await page.getByRole('button', { name: /^Kod szybkiego algorytmu/ }).click();
   await expect(page.getByRole('region', { name: 'Kod szybkiego algorytmu', exact: true })).toContainText('export function policzSzybko(');
-  if (browserName === 'chromium') {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.getByRole('button', { name: 'Kopiuj kod' }).click();
-    await expect(page.getByRole('button', { name: 'Skopiowano' })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await readFile(resolve(REPO, 'pakiety/uproszczony/src/szybki.ts'), 'utf8'));
-  }
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Kopiuj kod' }).click();
+  await expect(page.getByRole('button', { name: 'Skopiowano' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await readFile(resolve(REPO, 'pakiety/uproszczony/src/szybki.ts'), 'utf8'));
 
   await page.getByRole('button', { name: /^Test na/ }).click();
   await expect(page.getByRole('row', { name: /^Skręcanie.*nie spełnia/ })).toBeVisible();

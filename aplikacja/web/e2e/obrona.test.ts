@@ -52,8 +52,7 @@ async function miesciSie(page: Page, co: string): Promise<void> {
   }
 }
 
-test('cała rozmowa na laptopie: pytanie, przyciski i rysunki mieszczą się bez przewijania, a „Nie wiem” wyjaśnia bez słowa „źle”', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Rozmowa jest na komputer.');
+test('cała rozmowa na laptopie: pytanie, przyciski i rysunki mieszczą się bez przewijania, a „Nie wiem” wyjaśnia bez słowa „źle”', async ({ page }) => {
   await przedObrona(page);
 
   for (const [nr, p] of ROZMOWA.entries()) {
@@ -83,8 +82,7 @@ test('cała rozmowa na laptopie: pytanie, przyciski i rysunki mieszczą się bez
   await expect(pytanie(page).getByRole('heading')).toHaveText(ulozRozmowe(PYTANIA, [ROZMOWA.map((q) => q.id)])[0]!.tresc.tekst);
 });
 
-test('odpowiedź z liczbą i droga do obliczeń: powrót prowadzi do tego samego pytania', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Rozmowa jest na komputer.');
+test('odpowiedź z liczbą i droga do obliczeń: powrót prowadzi do tego samego pytania', async ({ page }) => {
   await page.setViewportSize(LAPTOPY[0]);
   await przedObrona(page);
   await bezUwag(page, 'pytanie z wyborem');

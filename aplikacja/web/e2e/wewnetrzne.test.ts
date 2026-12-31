@@ -37,7 +37,6 @@ test('rama z przegubem: wzory każdego pręta, a przekrój idzie za ręką i za 
   await krok(page, 'przedzialy').getByRole('region', { name: 'Pręt AB', exact: true }).getByRole('button', { name: /≤ x ≤/ }).click();
   await expect(przekroj).toHaveAttribute('aria-valuetext', /^pręt AB/);
   const przed = await przekroj.getAttribute('aria-valuetext');
-  // Na telefonie rysunek jest wtedy nad ekranem.
   await przekroj.scrollIntoViewIfNeeded();
   await przeciagnij(page, przekroj.locator('circle').last(), 8, -30);
   await expect(przekroj).not.toHaveAttribute('aria-valuetext', przed!);
