@@ -89,7 +89,7 @@ const INTERLINIA = 1.4;
 
 const ZAPAS_NA_LAMANIE = 1.12;
 
-function wysokoscUwag(uwagi: readonly string[], szerokosc: number): number {
+export function wysokoscUwag(uwagi: readonly string[], szerokosc: number): number {
   const wierszy = uwagi.reduce((s, u) => s + Math.ceil((ZAPAS_NA_LAMANIE * szerokoscTekstu(u, PISMO)) / szerokosc), 0);
 
   return uwagi.length > 0 ? ODSTEP + Math.ceil(wierszy * PISMO * INTERLINIA) : 0;

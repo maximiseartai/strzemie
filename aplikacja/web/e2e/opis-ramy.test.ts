@@ -3,7 +3,7 @@ import { ramaWKombinacjach, wczytajDokument, zestawienieRygli, zestawienieStop, 
 import { ile } from './lista.ts';
 import { kartki, pozaKartka } from './papier.ts';
 import { pl } from './silnik.ts';
-import { expect, menuBelki, odpowiedz, otworzWidok, test, zMenu, type Serwer } from './zaplecze.ts';
+import { doOpisu, expect, menuBelki, odpowiedz, otworzWidok, test, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -21,7 +21,7 @@ async function otworz(page: Page, konstrukcja: string): Promise<void> {
 
 async function otworzOpis(page: Page, isMobile: boolean): Promise<void> {
   if (isMobile) await zMenu(page, 'Opis obliczeń');
-  else await page.getByRole('banner').getByRole('button', { name: 'Drukuj' }).click();
+  else await doOpisu(page);
 
   await expect(kartkiOpisu(page).first()).toBeVisible();
 }

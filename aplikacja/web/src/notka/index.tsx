@@ -71,7 +71,7 @@ function Zawartosc() {
         </Popover.Root>
         <PrzyciskWorda miara={miara} sekcje={sekcje} nazwa={projekt.nazwa} norma={stopkaKartki(['zelbet'])} gotowy={gotowy && jestWariant} />
         <Rysunki zrodlo={() => miara.current} nazwa={projekt.nazwa} />
-        <PrzyciskDruku />
+        <PrzyciskDruku nazwa={projekt.nazwa} />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij notkę" />} />
       </header>
       <PodgladDruku ref={stol} nazwa="Podgląd notki" kartka={A4_PION} skala={skala} gotowy={gotowy && jestWariant} klasaStolu={css.stol} klasaKartek={css.kartki}>

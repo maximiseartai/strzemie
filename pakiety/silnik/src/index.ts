@@ -200,6 +200,8 @@ export { wykazStali, type Wykaz } from './wykaz/pozycje.ts';
 
 export { dlugoscCiecia, masaMetra, masaPreta, numerSztuki, zestawienieStali, zlozSpis, type Pozycja, type SpisStali, type Sztuka, type Zestawienie } from './wykaz/spis.ts';
 
+export { zestawienieZbiorcze, type ElementZeStala, type ZestawienieZbiorcze } from './wykaz/zbiorcze.ts';
+
 export { poziomyKrawedzi, rysunekPozycji, type NazwaWarstwy } from './wykaz/kreski.ts';
 
 export { arkuszDxf, type CzescRysunku, type PodzialCzesci, type RodzajCzesci, type RozmiarKartki, type RysunekZbrojenia } from './wykaz/arkusz.ts';

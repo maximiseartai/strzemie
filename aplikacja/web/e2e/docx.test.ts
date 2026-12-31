@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { rozpakuj, rozpakujBajty } from '@strzemie/wymiana';
 import { poUlozeniu } from './papier.ts';
-import { expect, test } from './zaplecze.ts';
+import { doOpisu, expect, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -44,7 +44,7 @@ test('opis stropu w Wordzie: tabele i wzory są prawdziwe, a rysunki ostre i nie
   await page.goto('/');
   await page.getByRole('button', { name: 'Strop', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Drukuj' }).click();
+  await doOpisu(page);
 
   const okno = page.getByRole('dialog', { name: 'Opis' });
   await okno.getByRole('button', { name: 'Pozycje' }).click();

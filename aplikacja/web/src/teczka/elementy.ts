@@ -11,6 +11,7 @@ import { useTeczka, zakonczPraceWElemencie, zmienTeczke } from '../stan/teczka.t
 import { otworzPret, PRACA_W_BELCE, type InnaGrupa, type OtwartyPret } from '../stan/uklad.ts';
 import type { GrupaDanych } from '../stan/widok.ts';
 import { nazwaSztuki } from './opisy.ts';
+import { slupyPodBelka } from './sasiedzi.ts';
 import { GruboscPlyty, PretyPlyty, ZRzutu } from './Pola.tsx';
 
 // ---------------------------------------------------------------- płyta jako pasmo
@@ -132,7 +133,7 @@ export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgo
   const zRzutu = rzutTeczki(t0) !== null;
   const nadNim = [...new Set(t0.polaczenia.filter((p) => p.do.element === id).map((p) => p.z.element))].map((q) => nazwaElementu(t0.elementy.find((e) => e.id === q)!));
   const skad = nadNim.length === 0 ? '' : `Obciąża ją „${nadNim.join('” i „')}”.`;
-  const slupy = new Map(t0.polaczenia.filter((p) => p.z.element === id && (p.z.nr ?? 0) === nr && t0.elementy.find((e) => e.id === p.do.element)?.rodzaj === 'slup').map((p) => [p.z.podpora, { dol: true, gora: false }]));
+  const slupy = slupyPodBelka(t0, id, nr);
   const grupy: Partial<Record<GrupaDanych, InnaGrupa>> = {
     ...(zRzutu && { belka: { streszczenie: (p: Projekt) => `${zJednostka(p.belka.dlugosc, 'polozenie')}, z rzutu`, Tresc: ZRzutu } }),
     ...(!plyta && nadNim.length > 0 && { obciazenia: { streszczenie: ({ obciazenia }: Projekt) => { const n = obciazenia.filter((o) => !zeStropu(o)).length; return n > 0 ? `${n} i siły ze stropu` : 'siły ze stropu'; } } }),

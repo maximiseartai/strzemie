@@ -71,7 +71,7 @@ function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz }: Props) {
         </Popover.Root>
         <PrzyciskWorda miara={miara} sekcje={sekcje} nazwa={projekt} norma={norma} gotowy={gotowy && !liczy} />
         <Rysunki zrodlo={() => miara.current} nazwa={projekt} />
-        <PrzyciskDruku />
+        <PrzyciskDruku nazwa={projekt} />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij opis" />} />
       </header>
       <PodgladDruku ref={stol} nazwa="Podgląd opisu" kartka={A4_PION} skala={skala} gotowy={gotowy && !liczy} klasaStolu={notka.stol} klasaKartek={notka.kartki}>

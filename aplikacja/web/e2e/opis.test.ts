@@ -3,7 +3,7 @@ import { policzSily, silySztuki, skrajneStyku, stropHali } from '@strzemie/strop
 import { ile } from './lista.ts';
 import { kartki, pozaKartka } from './papier.ts';
 import { pl } from './silnik.ts';
-import { expect, odpowiedz, test } from './zaplecze.ts';
+import { doOpisu, expect, odpowiedz, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -13,7 +13,7 @@ async function otworzZeStropu(page: Page, isMobile: boolean): Promise<void> {
   if (isMobile) {
     await page.getByRole('button', { name: 'Strop hali' }).click();
     await page.getByRole('menuitem', { name: 'Opis obliczeń' }).click();
-  } else await page.getByRole('button', { name: 'Drukuj' }).click();
+  } else await doOpisu(page);
 }
 
 async function otworzOpis(page: Page, isMobile: boolean): Promise<void> {

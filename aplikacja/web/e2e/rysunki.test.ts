@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { rozpakujBajty } from '@strzemie/wymiana';
 import { ile } from './lista.ts';
 import { poUlozeniu } from './papier.ts';
-import { expect, odpowiedz, otworzWidok, test } from './zaplecze.ts';
+import { doOpisu, expect, odpowiedz, otworzWidok, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -52,7 +52,7 @@ test('wykres belki z ekranu ma w pliku szerokość kartki, oś i ani śladu kurs
 test('z opisu stropu wszystkie rysunki idą w jednym pliku, każdy pod nazwą swojej pozycji', async ({ page }) => {
   test.slow();
   await otworz(page, 'Strop');
-  await page.getByRole('banner').getByRole('button', { name: 'Drukuj' }).click();
+  await doOpisu(page);
   await poUlozeniu(page);
   const przycisk = page.getByRole('dialog', { name: 'Opis' }).getByRole('button', { name: 'Rysunki do pobrania' });
   await przycisk.click();
