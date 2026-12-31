@@ -7,7 +7,7 @@ import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { kadrCalosci, type Okno } from '../kamera/prawo.ts';
-import { kameraKadru, PUSTA_KARTKA, rownolegle, zPodpisami, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
+import { kameraKadru, kartkaRysownika, naKartce, ogladanaKartka, rownolegle, zPodpisami, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
 import { katyKamery, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from '../kamera/rzut.ts';
 import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from './model.ts';
 import { jestSciana, katZnaku, wiezyZnaku } from './podpory.ts';
@@ -403,6 +403,7 @@ export interface SposobRysowania {
   zWymiarami: boolean;
   zJednostkami?: boolean;
   rysuje?: boolean;
+  zOsiami?: readonly Punkt[];
 }
 
 const rogiPudla = (wezly: readonly Punkt[]): Punkt[] => {
@@ -412,12 +413,17 @@ const rogiPudla = (wezly: readonly Punkt[]): Punkt[] => {
   return [0, -1].flatMap((i) => [0, -1].flatMap((j) => [0, -1].map((l) => ({ x: x.at(i)!, y: y.at(j)!, z: z.at(l)! }))));
 };
 
-export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true, rysuje = false }: SposobRysowania): OgladaneRownolegle {
-  if (u.wezly.length === 0) return PUSTA_KARTKA;
+export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true, rysuje = false, zOsiami = [] }: SposobRysowania): OgladaneRownolegle {
+  const kartka = kartkaRysownika(zOsiami);
+
+  if (u.wezly.length === 0) return ogladanaKartka(kartka);
+
+  if (rysuje && naKartce(kartka, u.wezly)) return ogladanaKartka(kartka, u.prety.map((p) => konce(u, p)));
+
   const ekran = telefon ? 'telefon' : 'duzy';
   const luz = LUZ[ekran];
   const rzecz = rownolegle({
-    punkty: rysuje ? [...u.wezly, ...rogiPudla(u.wezly)] : u.wezly, czesci: u.prety.length > 0 ? u.prety.map((p) => konce(u, p)) : u.wezly.map((w): Czesc => [w, w]),
+    punkty: rysuje ? [...u.wezly, ...rogiPudla([...u.wezly, ...zOsiami])] : u.wezly, czesci: u.prety.length > 0 ? u.prety.map((p) => konce(u, p)) : u.wezly.map((w): Czesc => [w, w]),
     marginesy: { lewo: luz, prawo: luz, gora: luz, dol: luz }, naciagniecie: NACIAGNIECIE[ekran], najwiecejPxNaMetr: NAJBLIZEJ, najmniejszyWycinek: NAJMNIEJSZY_WYCINEK_M,
   });
   return zPodpisami(rzecz, (k) => {

@@ -61,7 +61,7 @@ test('słup w górę, rygiel w głąb i koniec ze współrzędnych, a przy kurso
 
   for (const q of [[0, 0, 0], [0, 3, 0], [0, 3, 4]] as const) await wskaz(page, isMobile, q);
 
-  const wspolrzedne = page.getByRole('button', { name: 'Wpisz współrzędne' });
+  const wspolrzedne = page.locator('[data-wspolrzedne]');
 
   await expect(wspolrzedne).toHaveText(/^X\s0\s+Y\s4\s+Z\s3\sm$/);
 
@@ -71,12 +71,34 @@ test('słup w górę, rygiel w głąb i koniec ze współrzędnych, a przy kurso
     await expect(rysunek(page).locator('[data-nad-podloga]')).toBeAttached();
   }
 
-  await wspolrzedne.click();
+  if (isMobile) await expect(rysunek(page).getByRole('button'), 'dotknięcie obok przycisku trafia w przycisk, więc na rysunku stoi tylko znacznik osi').toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Wpisz współrzędne' }).click();
   await page.getByRole('textbox', { name: 'Koniec pręta, m' }).fill('5 4 2,5');
   await expect(page.getByText(/^X\s5, Y\s4, Z\s2,5$/)).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(wspolrzedne).toHaveText(/^X\s5\s+Y\s4\s+Z\s2,5\sm$/);
   expect(miejsca(await zapisany(page, serwer))).toEqual(['0 0 0', '0 3 0', '0 3 4', '5 2.5 4']);
+});
+
+test('osie konstrukcyjne i profil stalowy: słupy stoją na skrzyżowaniach osi, których nie ma na siatce', async ({ page, isMobile, serwer }) => {
+  await wPrzestrzeni(page);
+  await page.getByRole('button', { name: 'Osie konstrukcyjne' }).click();
+  await page.getByRole('textbox', { name: /^Osie 1, 2/ }).fill('5,4');
+  await page.getByRole('textbox', { name: /^Osie A, B/ }).fill('4,2');
+  await page.keyboard.press('Enter');
+  await page.getByText('Stal', { exact: true }).click();
+  await expect(rysunek(page).locator('[data-os]')).toHaveCount(4);
+
+  for (const q of [[0, 0, 0], [5.4, 0, 0], [5.4, 0, 4.2], [0, 0, 4.2], [0, 0, 0]] as const) await wskaz(page, isMobile, q);
+
+  await page.getByRole('button', { name: /^Postaw na słupach 3/ }).click();
+  await expect(odpowiedz(page)).toHaveText('Stoi. Dodaj obciążenie');
+
+  const u = await zapisany(page, serwer);
+
+  expect(miejsca(u)).toEqual(['0 0 0', '0 0 4.2', '0 3 0', '0 3 4.2', '5.4 0 0', '5.4 0 4.2', '5.4 3 0', '5.4 3 4.2']);
+  expect(u.przekroje.map((s) => 'nazwa' in s && s.nazwa)).toEqual(['HEB 200']);
 });
 
 test('podpora staje w węźle, na którym leży liczba wymiaru', async ({ page, isMobile, serwer }) => {

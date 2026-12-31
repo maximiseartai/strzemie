@@ -5,6 +5,7 @@ import { caloscSieMiesci, gdyDojedzie, obrazUstawionyRecznie, patrzZ, poleRysunk
 import type { Ogladane, Okno } from '../kamera/prawo.ts';
 import { katyKamery, KIERUNKI_KAMERY, rzut } from '../kamera/rzut.ts';
 import { samRygiel } from './model.ts';
+import { naroznikiOsi } from './osie.ts';
 import { ogladanyUklad } from './rozmieszczenie.ts';
 import { rysowanie, ustaw } from './stan.ts';
 import { widoczny } from './wynik.ts';
@@ -34,13 +35,13 @@ function rzeczNaEkranie(): Ogladane | null {
   const { uklad } = useUklad.getState();
 
   if (!uklad) return null;
-  const { otwierany, wykres, pokaz, narzedzie } = rysowanie();
+  const { otwierany, wykres, pokaz, narzedzie, osie } = rysowanie();
   const rysuje = narzedzie === 'pret';
-  const klucz = [uklad, otwierany, wykres, pokaz, telefon, rysuje];
+  const klucz = [uklad, otwierany, wykres, pokaz, telefon, rysuje, osie];
 
   if (ostatnia && klucz.every((v, i) => v === ostatnia!.klucz[i])) return ostatnia.rzecz;
   // Wykres zakrywa linie wymiarowe, więc kadr nie trzyma dla nich miejsca.
-  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { telefon, nalozone: wykres ? rzedna(uklad, telefon) + 24 : 0, zWymiarami: wykres === null, rysuje }) : ogladanyUklad(samRygiel(uklad, otwierany), { telefon, nalozone: 0, zWymiarami: true });
+  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { telefon, nalozone: wykres ? rzedna(uklad, telefon) + 24 : 0, zWymiarami: wykres === null, rysuje, zOsiami: naroznikiOsi(osie) }) : ogladanyUklad(samRygiel(uklad, otwierany), { telefon, nalozone: 0, zWymiarami: true });
   ostatnia = { klucz, rzecz };
 
   return rzecz;
@@ -120,8 +121,8 @@ export function podjedzGdyTrzeba(): void {
   if (piszePrzyBrzegu() || (!zaczynaPierwszy && !obrazUstawionyRecznie() && !caloscSieMiesci())) wrocDoCalosci();
 }
 
-export function wezPioro(wReku: boolean, pustaKartka: boolean): void {
-  rysujNaObrazie(!wReku ? null : pustaKartka ? 1 : NA_NASTEPNY_PRET);
+export function wezPioro(wReku: boolean, miesciSieNaKartce: boolean): void {
+  rysujNaObrazie(!wReku ? null : miesciSieNaKartce ? 1 : NA_NASTEPNY_PRET);
 
   if (!wReku) podjedzGdyTrzeba();
 }

@@ -12,22 +12,22 @@
   padding: 0;
   border: 0;
   background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.odczyt {
+  padding: var(--o-1) var(--o-2);
+  border-radius: var(--r);
+  background: var(--tlo);
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
   white-space: pre;
-  cursor: pointer;
-  pointer-events: auto;
-}
-.wspolrzedne span {
-  padding: var(--o-1) var(--o-2);
-  border-radius: var(--r);
-  background: var(--tlo);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .wspolrzedne:hover span {
+  .wspolrzedne:hover .odczyt {
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
 }

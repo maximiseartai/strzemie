@@ -16,6 +16,9 @@ import { zUkosa } from '../kamera/rzut.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { Nakladka, rzedna } from './Nakladka.tsx';
 import type { Obwiednie } from './obwiednia.ts';
+import { naroznikiOsi } from './osie.ts';
+import { OsieNaRysunku } from './Osie.tsx';
+import { kartkaRysownika, naKartce } from '../kamera/rownolegla.ts';
 import { wymiar } from './podpory.ts';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { rozmiesc } from './rozmieszczenie.ts';
@@ -81,8 +84,10 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
     gotowy.current = true;
   }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, dolRysunku]);
 
-  const pustaKartka = u.prety.length === 0;
-  useLayoutEffect(() => wezPioro(narzedzie === 'pret', pustaKartka), [narzedzie === 'pret', pustaKartka]);
+  const osie = useRysowanie((s) => s.osie);
+  const miesciSie = useMemo(() => naKartce(kartkaRysownika(naroznikiOsi(osie)), u.wezly), [osie, u.wezly]);
+
+  useLayoutEffect(() => wezPioro(narzedzie === 'pret', miesciSie), [narzedzie === 'pret', miesciSie]);
   useLayoutEffect(() => { if (wReku) odswiezObraz(); else podjedzGdyTrzeba(); }, [u, wReku]);
 
   // Skala ugięcia stoi, dopóki coś jest w ręku.
@@ -106,6 +111,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
       }}
     >
       <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} telefon={telefon} rysowana={rysowana} zajete={wymiary} />
+      <OsieNaRysunku u={u} k={k} telefon={telefon} />
       {szer > 0 ? <Bryly u={u} wynik={wynik} szer={szer} wys={wys} /> : null}
       <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} telefon={telefon} szer={szer} wys={wys} />
       <Wskazowka k={k} />

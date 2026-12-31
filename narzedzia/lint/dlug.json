@@ -593,7 +593,7 @@
   "aplikacja/web/src/uklad/Wykresy.tsx": {"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":4},
   "aplikacja/web/src/uklad/belka.ts": {"anti-slop/no-chained-type-assertions":1,"anti-slop/no-known-value-widening":2,"anti-slop/no-object-parameters":1,"anti-slop/no-runtime-typeof":1,"repo/bez-komentarzy":28,"unicorn/consistent-function-scoping":2},
   "aplikacja/web/src/uklad/bryla.ts": {"anti-slop/no-shape-in-symbol-names":3,"anti-slop/require-readable-spacing":43,"repo/bez-komentarzy":14},
-  "aplikacja/web/src/uklad/gesty.ts": {"anti-slop/no-conditional-empty-object-spread":2,"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":86,"repo/bez-komentarzy":28},
+  "aplikacja/web/src/uklad/gesty.ts": {"anti-slop/no-conditional-empty-object-spread":2,"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":85,"repo/bez-komentarzy":28},
   "aplikacja/web/src/uklad/index.tsx": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":8},
   "aplikacja/web/src/uklad/klawisze.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":38,"repo/bez-komentarzy":5},
   "aplikacja/web/src/uklad/model.ts": {"anti-slop/no-known-value-widening":14,"anti-slop/no-runtime-typeof":2,"no-shadow":1,"oxc/no-accumulating-spread":1,"repo/bez-komentarzy":61,"unicorn/consistent-function-scoping":3,"unicorn/no-array-sort":4},

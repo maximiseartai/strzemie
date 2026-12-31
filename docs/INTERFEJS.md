@@ -198,6 +198,9 @@ Podstawa: badanie, jak rysuje się konstrukcje w innych programach. Katalog `ukl
 - **Podpowiedź na pustej kartce** rysuje się sama w kółko, cztery kliknięcia portalu albo rzutu na podłodze, i znika przy pierwszym kliknięciu. Kto wyłączył ruch, widzi gotowy kształt. Potem następny krok prowadzi do chwili, w której konstrukcja stoi, a kursor nad jego przyciskiem pokazuje na rysunku, co powstanie.
 - **Nazwy węzłów** stoją przy węzłach zawsze, bo zdanie mówi „rygiel CD”, a pręt nazywa się od swoich końców. Litera szuka miejsca obok węzła, z dala od prętów, wymiarów i podpór. Gdy go nie ma, znika, a zostaje przy węźle zaznaczonym i pod kursorem (`uklad/nazwy.ts`).
 - **Równolegle i prostopadle.** Koniec pręta łapie kierunek ukośnego pręta i jego prostopadłą, a na samym pręcie spodek prostopadłej. Wzór się podświetla, a przy kursorze stoi „równolegle do AB”. Kratka siatki wygrywa, gdy kursor jest bliżej niej (`uklad/kierunki.ts`).
+- **Osie konstrukcyjne** 1, 2 w prawo i A, B w głąb wpisuje się rozstawami, tak jak na rysunku: `2×5 4`. Kursor staje na ich skrzyżowaniach, choćby nie leżały na siatce. W gotowej konstrukcji przycisk bierze je ze słupów. Osie pomagają rysować i nie należą do dokumentu (`uklad/osie.ts`).
+- **Profil stalowy** wybiera się w piórze obok żelbetu, a w stojącym pręcie w jego panelu. Pole i momenty bezwładności liczą się z obrysu z tablic, a na bryle widać prawdziwy kształt. Następny pręt i słupy biorą profil z konstrukcji, gdy wszystkie pręty mają ten sam (`uklad/profil.ts`).
+- **Kadr z piórem w ręku** to cała kartka, dopóki konstrukcja się na niej mieści, więc obraz nie rusza się między kliknięciami. Potem obejmuje także rogi, których jeszcze nikt nie narysował.
 - **Węzeł przed podpisem.** Gdy liczba wymiaru leży na węźle, klik trafia w węzeł. Pociągnięcie z węzła zaczyna tam nowy pręt, choćby trwał inny ciąg.
 - **Pręty, które się mijają**, nie łączą się same. Skrzyżowanie jest zaznaczone i pyta, czy je połączyć, czy położyć jeden na drugim.
 - **Kolor pokazuje moment**, a w kratownicy siłę podłużną, rozciąganie i ściskanie tymi samymi dwoma kolorami co w belce. Nie pokazuje wytężenia, bo rama prosto z kartki nie ma jeszcze zbrojenia. Czerwony ma tylko pręt, który ktoś otworzył, uzbroił i który nie wytrzymał.
@@ -463,7 +466,9 @@ Konstrukcja z prętów:
 | Powiel w głąb | lewy, przy płaskiej ramie | własny `w-glab` |
 | Na płasko, W przestrzeni | lewy, na pustej kartce | |
 | Podeprzyj na dole, Postaw na słupach | lewy, następny krok, gdy nie ma podpór | własne `podpora`, `slup` |
-| Współrzędne X, Y, Z | obok znacznika osi, z piórem w ręku, Enter | |
+| Współrzędne X, Y, Z | obok znacznika osi, z piórem w ręku, Enter, a na telefonie „Wpisz współrzędne” pod rysunkiem | `crosshair` |
+| Osie konstrukcyjne | lewy, z piórem w ręku | `grid-2x2` |
+| Żelbet, Stal, Rodzaj, Profil | lewy, z piórem w ręku i przy zaznaczonym pręcie | |
 | Połącz, Połóż na | lewy, po kliknięciu skrzyżowania | `combine`, `layers-2` |
 | Obwiednia kombinacji | lewy, obok następnego kroku, gdy rama ma obciążenie zmienne | własny `wykresy` |
 | Obwiednia, STA1, EKSP1, SN1, WIATR1 | lewy, lista schematów | własny `wykresy`, a schemat ma symbol z projektu |

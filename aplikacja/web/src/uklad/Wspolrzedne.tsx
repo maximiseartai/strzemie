@@ -15,11 +15,15 @@ export function Wspolrzedne({ lewo, dol, telefon }: { lewo: number; dol: number;
 
   const tekst = miejsce ? `${naEkranieWspolrzedne(miejsce)}\u00a0m` : 'X  Y  Z';
 
+  const styl = { left: lewo + OBOK_ZNACZNIKA_PX[telefon ? 'telefon' : 'komputer'], bottom: dol };
+
+  if (telefon) return <div className={css.miejsce} style={styl}><span className={css.odczyt} data-wspolrzedne="">{tekst}</span></div>;
+
   return (
-    <div className={css.miejsce} style={{ left: lewo + OBOK_ZNACZNIKA_PX[telefon ? 'telefon' : 'komputer'], bottom: dol }}>
+    <div className={css.miejsce} style={styl}>
       <Dymek tresc="Wpisz współrzędne, Enter">
         <button type="button" className={css.wspolrzedne} aria-label={`${tekst}, wpisz współrzędne`} aria-keyshortcuts="Enter" onPointerDown={(e) => e.stopPropagation()} onClick={otworzMiejsce} data-wspolrzedne="">
-          <span>{tekst}</span>
+          <span className={css.odczyt}>{tekst}</span>
         </button>
       </Dymek>
     </div>

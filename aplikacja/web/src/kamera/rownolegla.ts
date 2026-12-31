@@ -127,10 +127,33 @@ export function trojkatyPudla(od: P3, dokad: P3, wPrzestrzeni: (p: P3) => P3 = (
   return ([[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]] as const).flatMap(([a, b, c, d]): Czesc[] => [[rog(a), rog(b), rog(c)], [rog(a), rog(c), rog(d)]]);
 }
 
-const KARTKA = { od: { x: -1.5, y: -1.5, z: -5 }, dokad: { x: 7.5, y: 4.5, z: 1 } } as const;
+export interface Kartka {
+  od: P3;
+  dokad: P3;
+}
 
-export const PUSTA_KARTKA: OgladaneRownolegle = rownolegle({
-  punkty: trojkatyPudla(KARTKA.od, KARTKA.dokad).flat(),
-  czesci: [...trojkatyPudla({ ...KARTKA.od, z: 0 }, { ...KARTKA.dokad, z: 0 }), ...trojkatyPudla({ ...KARTKA.od, y: 0 }, { ...KARTKA.dokad, y: 0 })],
+const KARTKA: Kartka = { od: { x: -1.5, y: -1.5, z: -5 }, dokad: { x: 7.5, y: 4.5, z: 1 } };
+
+const WOKOL_OSI_M = 2;
+
+export function kartkaRysownika(naroznikiOsi: readonly P3[]): Kartka {
+  if (naroznikiOsi.length === 0) return KARTKA;
+
+  const [x, z] = [naroznikiOsi.map((p) => p.x), naroznikiOsi.map((p) => p.z)];
+
+  return {
+    od: { x: Math.min(...x) - WOKOL_OSI_M, y: KARTKA.od.y, z: Math.min(...z) - WOKOL_OSI_M },
+    dokad: { x: Math.max(...x) + WOKOL_OSI_M, y: KARTKA.dokad.y, z: Math.max(...z) + 1 },
+  };
+}
+
+export const naKartce = ({ od, dokad }: Kartka, punkty: readonly P3[]): boolean => punkty.every((p) => (['x', 'y', 'z'] as const).every((os) => p[os] >= od[os] && p[os] <= dokad[os]));
+
+const sciany = ({ od, dokad }: Kartka): Czesc[] => [...trojkatyPudla({ ...od, z: 0 }, { ...dokad, z: 0 }), ...trojkatyPudla({ ...od, y: 0 }, { ...dokad, y: 0 })];
+
+export const ogladanaKartka = (kartka: Kartka, narysowane: readonly Czesc[] = []): OgladaneRownolegle => rownolegle({
+  punkty: trojkatyPudla(kartka.od, kartka.dokad).flat(), czesci: narysowane.length > 0 ? narysowane : sciany(kartka),
   marginesy: { lewo: 12, prawo: 12, gora: 12, dol: 12 }, naciagniecie: 10, najwiecejPxNaMetr: 60, najmniejszyWycinek: 1.2,
 });
+
+export const PUSTA_KARTKA: OgladaneRownolegle = ogladanaKartka(KARTKA);

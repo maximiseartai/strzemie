@@ -1,0 +1,28 @@
+.osie {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-weight: 600;
+  pointer-events: none;
+}
+.osie line {
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+  stroke-dasharray: 12 3 2 3;
+}
+.osie circle {
+  fill: var(--tlo);
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+.osie text {
+  fill: var(--tekst);
+}
+.pole {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--pole);
+  align-items: center;
+  gap: var(--o-2);
+  color: var(--tekst-2);
+}

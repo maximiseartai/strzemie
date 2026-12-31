@@ -55,8 +55,9 @@ export const naTelefonie = (): boolean => ekran?.telefon ?? false;
 const uklad = () => useUklad.getState().uklad!;
 const kamera = () => useKamera.getState();
 const warunki = (dotyk: boolean, od: Warunki['od'], bez?: string): Warunki => {
-  const { blokada, plaszczyzna, poziom } = rysowanie();
-  return { dotyk, od, blokada, plaszczyzna, poziom, ...(bez !== undefined && { bez }) };
+  const { blokada, plaszczyzna, poziom, osie } = rysowanie();
+
+  return { dotyk, od, blokada, plaszczyzna, poziom, osie, ...(bez !== undefined && { bez }) };
 };
 const miejscePx = (e: { clientX: number; clientY: number }): Px => {
   const r = ekran!.element.getBoundingClientRect();
@@ -260,7 +261,7 @@ export function postawPret(od: Punkt, dokad: Punkt): string {
   let koniec = '';
   let nowy: string | null = null;
   zmienUklad((u) => {
-    const w = dodajPret(u, od, dokad, rysowanie().kratownica);
+    const w = dodajPret(u, od, dokad, rysowanie().kratownica, rysowanie().profil);
     ({ koniec, pret: nowy } = w);
     return w.u;
   });

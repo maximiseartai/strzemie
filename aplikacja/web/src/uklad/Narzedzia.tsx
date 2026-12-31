@@ -11,6 +11,7 @@ import { nowaPowierzchnia } from '../api/zapis.ts';
 import { pusta as pustaPowierzchnia } from '../powierzchnia/wzory.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
+import { useUklad as useUkladOkna } from '../powloka/uklad.ts';
 import { KRESKA, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import {
   ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, type Znak,
@@ -20,11 +21,14 @@ import { zUkosa } from '../kamera/rzut.ts';
 import { KLAWISZ, usunPodpory, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
 import {
   dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, nazwaPreta, nazwaRygla, pochodzenie, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
-  przesunWezel, rola, RYGIEL, SLUP, typyPretow, ustawDlugosc, ustawKratownice, ustawKsztalt, ustawPochodzenie, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
+  przesunWezel, rola, RYGIEL, SLUP, typyPretow, ustawDlugosc, ustawKratownice, ustawProfil, ustawKsztalt, ustawPochodzenie, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
 } from './model.ts';
 import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx';
 import { maWlasnyWidok, otworzPretRamy } from './otworz.ts';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
+import { PolaOsi } from './Osie.tsx';
+import { jestProfilem } from './profil.ts';
+import { WyborProfilu } from './WyborProfilu.tsx';
 import { jestSciana, katPodpory, rodzajWezla, sprezyna, ustawPodpore, wiezyZnaku, zeSprezyna, type NowaPodpora } from './podpory.ts';
 import { znakWokolZera } from './rozmieszczenie.ts';
 import { schematy } from './schematy.ts';
@@ -56,7 +60,7 @@ export function Kolumna({ telefon }: { telefon: boolean }) {
       <Odpowiedz telefon={telefon} />
       <section className={css.pasek} aria-label="Rysowanie" onKeyDown={klawiszPola}>
         {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, więc rysunek nie zmienia wysokości, a potem do zaznaczonej rzeczy. */}
-        {telefon && rysuje ? <><Narzedzia /><OpcjeNarzedzia /><Zaznaczone zwiezle /><NastepnyKrok /></>
+        {telefon && rysuje ? <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone zwiezle /></>
           : telefon && jestZaznaczenie ? <Zaznaczone />
             // Rama ze schematami jest już narysowana, więc najpierw stoi to, co się z niej czyta, a narzędzia czekają niżej.
               : lista && !telefon ? <>{lista}<Zaznaczone /><NastepnyKrok /><Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><DaneKonstrukcji /></>
@@ -139,7 +143,8 @@ function OpcjeNarzedzia() {
 const JAK_RYSUJESZ = [{ wartosc: 'plasko', etykieta: 'Na płasko' }, { wartosc: 'przestrzen', etykieta: 'W przestrzeni' }] as const;
 
 function OpcjePreta() {
-  const { plaszczyzna, poziom, kratownica, od } = useRysowanie();
+  const telefon = useUkladOkna() === 'telefon';
+  const { plaszczyzna, poziom, kratownica, od, profil } = useRysowanie();
   const ukosem = useKamera((k) => zUkosa(k));
   const u = useUklad((s) => s.uklad)!;
   const krata = u.prety.length > 0 ? jestKratownica(u) : kratownica;
@@ -166,6 +171,8 @@ function OpcjePreta() {
         nazwa="Węzły" wartosc={krata ? 'krata' : 'sztywne'} odRazu={4} opcje={zeZnakiem([{ wartosc: 'sztywne', nazwa: 'Sztywne węzły', Znak: ZnakWezla }, { wartosc: 'krata', nazwa: 'Kratownica', Znak: ZnakKraty }])}
         onZmiana={(v) => { ustaw({ kratownica: v === 'krata', kolory: v === 'krata' ? 'N' : 'M' }); if (u.prety.length > 0) zmienUklad((q) => ustawKratownice(q, v === 'krata')); }}
       />
+      <PolaOsi telefon={telefon} />
+      <WyborProfilu profil={profil} zBetonem onZmiana={(p) => ustaw({ profil: p })} />
     </div>
   );
 }
@@ -313,6 +320,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
     <Grupa nazwa={jeden ? nazwaPreta(u, p) : `Pręty, ${prety.length}`}>
       {jeden && ocena && ocena !== pierwszaZla(oceny) ? <p>{ocena.zdanie}.</p> : null}
       {jeden ? <PoleUkladu nazwa="Długość" jednostka="m" wartosc={dlugosc(u, p)} min={0.05} zmien={(q, v) => ustawDlugosc(q, p.id, v)} /> : null}
+      {s.rodzaj === 'ksztalt' || jestProfilem(s) ? <WyborProfilu profil={jestProfilem(s) ? s.nazwa : null} zBetonem={!p.praca} onZmiana={(n) => { zmienUklad((q) => ustawProfil(q, ids, n)); ustaw({ profil: n }); }} /> : null}
       {s.rodzaj === 'ksztalt' ? <PoleWyboruUkladu nazwa="Kształt" wartosc={JSON.stringify(s.ksztalt)} opcje={[...opcje].map(([wartosc, etykieta]) => ({ wartosc, etykieta }))} onZmiana={(v) => zmienUklad((q) => ustawKsztalt(q, ids, JSON.parse(v) as Przekroj))} /> : null}
       {sily ? (
         <dl className={css.sily}>

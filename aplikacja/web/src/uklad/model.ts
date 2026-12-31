@@ -6,6 +6,7 @@
  */
 import { ID_CIEZARU_WLASNEGO, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import { zKlimatem } from '@strzemie/klimat';
+import { jestProfilem, przekrojProfilu, wspolnyProfil } from './profil.ts';
 import {
   ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
@@ -65,6 +66,43 @@ function zPrzekrojem(u: Uklad, ksztalt: Przekroj): { u: Uklad; id: string } {
   const id = nowyId(u.przekroje, 'typ');
 
   return { u: { ...u, przekroje: [...u.przekroje, { id, rodzaj: 'ksztalt', ksztalt }] }, id };
+}
+
+interface ZPrzekrojem {
+  u: Uklad;
+  id: string;
+}
+
+function zProfilem(u: Uklad, nazwa: string): ZPrzekrojem {
+  const jest = u.przekroje.find((s) => s.rodzaj === 'wlasny' && s.nazwa === nazwa);
+
+  if (jest) return { u, id: jest.id };
+
+  const nowy = przekrojProfilu(nazwa);
+
+  return { u: { ...u, przekroje: [...u.przekroje, nowy] }, id: nowy.id };
+}
+
+export function ustawProfil(u: Uklad, prety: ReadonlySet<string>, nazwa: string | null): Uklad {
+  if (nazwa !== null) {
+    const s = zProfilem(zMaterialem(u, STAL), nazwa);
+
+    return uporzadkuj({ ...s.u, prety: s.u.prety.map((p) => (prety.has(p.id) ? { ...p, przekroj: s.id, material: STAL.id } : p)) });
+  }
+
+  let nowy = zMaterialem(u, BETON);
+
+  const zmienione = nowy.prety.map((p): Pret => {
+    if (!prety.has(p.id)) return p;
+
+    const s = zPrzekrojem(nowy, jestPionowy(...konce(nowy, p)) ? SLUP : RYGIEL);
+
+    nowy = s.u;
+
+    return { ...p, przekroj: s.id, material: BETON.id };
+  });
+
+  return uporzadkuj({ ...nowy, prety: zmienione });
 }
 
 function zMaterialem(u: Uklad, m: Material): Uklad {
@@ -360,10 +398,11 @@ export interface NowyPret {
 }
 
 /** Pręt między dwoma miejscami. Gdy po drodze stoją węzły, łączy się z każdym z nich. */
-export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestKratownica(u0)): NowyPret {
+export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestKratownica(u0), profil = wspolnyProfil(u0)): NowyPret {
   const a = wezelW(u0, od);
   const b = wezelW(a.u, dokad);
-  let u = zMaterialem(b.u, kratownica ? STAL : BETON);
+  const stalowy = kratownica || profil !== null;
+  let u = zMaterialem(b.u, stalowy ? STAL : BETON);
   const [A, B] = [wezel(u, a.id), wezel(u, b.id)];
 
   if (A === B) return { u: uporzadkuj(u), koniec: b.id, pret: null };
@@ -386,9 +425,10 @@ export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestK
     const id = nowyId(u.prety, '\0p');
     let przekroj = RURA.id;
 
-    if (kratownica) u = u.przekroje.some((s) => s.id === RURA.id) ? u : { ...u, przekroje: [...u.przekroje, RURA] };
+    if (profil !== null) ({ u, id: przekroj } = zProfilem(u, profil));
+    else if (kratownica) u = u.przekroje.some((s) => s.id === RURA.id) ? u : { ...u, przekroje: [...u.przekroje, RURA] };
     else ({ u, id: przekroj } = zPrzekrojem(u, jestPionowy(p, q) ? SLUP : RYGIEL));
-    u = { ...u, prety: [...u.prety, { id, od: p.id, do: q.id, przekroj, material: kratownica ? STAL.id : BETON.id, ...(kratownica && { praca: 'osiowa' }) }] };
+    u = { ...u, prety: [...u.prety, { id, od: p.id, do: q.id, przekroj, material: stalowy ? STAL.id : BETON.id, ...(kratownica && { praca: 'osiowa' }) }] };
     ostatni = `${p.id}${q.id}`;
   }
 
@@ -692,6 +732,9 @@ export function ustawKratownice(u: Uklad, tak: boolean): Uklad {
   const prety = nowy.prety.map((p): Pret => {
     if (tak === (p.praca === 'osiowa')) return p;
     const { praca: _, koniecOd: __, koniecDo: ___, ...reszta } = p;
+    const stalowy = jestProfilem(nowy.przekroje.find((q) => q.id === p.przekroj));
+
+    if (stalowy) return tak ? { ...reszta, praca: 'osiowa' } : reszta;
 
     if (tak) return { ...reszta, praca: 'osiowa', przekroj: RURA.id, material: STAL.id };
     const s = zPrzekrojem(nowy, jestPionowy(...konce(nowy, p)) ? SLUP : RYGIEL);

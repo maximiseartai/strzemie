@@ -7,6 +7,7 @@ import { zakresWokol, type Plaszczyzna, type Zakres } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
 import type { PoleTekstu } from '../ui/etykiety.ts';
 import { linie, OSIE, type Os, type Punkt } from './model.ts';
+import { naroznikiOsi } from './osie.ts';
 import { plaszczyznaRobocza, poziomRoboczy } from './przyciaganie.ts';
 import { useRysowanie } from './stan.ts';
 
@@ -47,11 +48,15 @@ export function useRysowana(u: Uklad, k: Kamera): Plaszczyzna | null {
 export function Tlo({ u, k, okno, telefon, rysowana, zajete }: { u: Uklad; k: Kamera; okno: Okno; telefon: boolean; rysowana: Plaszczyzna | null; zajete: readonly PoleTekstu[] }) {
   const kursor = useRysowanie(useShallow((s) => (s.cel ? OSIE.map((os) => Math.round(s.cel![os] / ROSNIE_CO_M) * ROSNIE_CO_M) : null)));
 
-  const zakres = useMemo(() => {
-    if (!rysowana && u.wezly.length > 0) return zakresWokol(u.wezly, WOKOL_KONSTRUKCJI_M);
+  const osie = useRysowanie((s) => s.osie);
 
-    return zakresRysowania(u.wezly, kursor && { x: kursor[0]!, y: kursor[1]!, z: kursor[2]! });
-  }, [u.wezly, kursor, rysowana]);
+  const zakres = useMemo(() => {
+    const punkty = [...u.wezly, ...naroznikiOsi(osie)];
+
+    if (!rysowana && punkty.length > 0) return zakresWokol(punkty, WOKOL_KONSTRUKCJI_M);
+
+    return zakresRysowania(punkty, kursor && { x: kursor[0]!, y: kursor[1]!, z: kursor[2]! });
+  }, [u.wezly, osie, kursor, rysowana]);
 
   const podloga = linie(u, 'y')[0] ?? 0;
 
