@@ -64,6 +64,18 @@ describe('docisk słupa do stopy, 6.7', () => {
     expect(policzStope(dane({ L: 0.6 })).polaczenie.docisk?.granica).toBeCloseTo(F_CD * (0.6 / C), 9);
   });
 
+  it('w wysokiej i szerokiej stopie rozdział kończy się na 3, bo F_Rdu nie przekracza 3 · f_cd · A_c0, (6.63)', () => {
+    expect(policzStope(dane({ h: 1.2 })).polaczenie.docisk?.granica).toBeCloseTo(3 * F_CD, 9);
+  });
+
+  it('siła pozioma nad stopą dokłada moment na ramieniu do wierzchu stopy, a nie do spodu', () => {
+    const [ramie, HL] = [0.6, 20];
+
+    const { docisk } = policzStope(dane({ glebokosc: 1.5, poziomSil: H + ramie, zestawy: [obliczeniowe(sily(1500, { ML: 30, HL }))] })).polaczenie;
+
+    expect(docisk?.mimosrod.L).toBeCloseTo((30 + HL * ramie) / 1500, 12);
+  });
+
   it('mały moment przesuwa siłę, więc pole docisku maleje do c − 2e w obu kierunkach', () => {
     const { docisk } = policzStope(dane({ zestawy: [obliczeniowe(sily(1500, { ML: 45, MB: 30 }))] })).polaczenie;
 
@@ -190,6 +202,15 @@ describe('rozszczepienie, 6.7(4)', () => {
     expect(z?.As).toBeCloseTo((250 * 1.01 * F_CD * C ** 2 * 1e3 * (1 - (0.7 * C) / H)) / F_YD, 6);
   });
 
+  it('nacisk gruntu ponad 5 MPa też wymaga strzemion, chociaż słup naciska słabo, 9.8.4(1)', () => {
+    const [mniej, wiecej] = [4.8, 5.2].map((q) => policzStope(dane({ L: 0.6, B: 0.6, zestawy: [obliczeniowe(sily(q * 0.6 ** 2 * 1e3))], inne: { ciezar: 0 } })).polaczenie.rozszczepienie);
+
+    expect(mniej?.sigma).toBeLessThan(F_CD);
+    expect(mniej?.As).toBe(0);
+    expect(wiecej?.sigma).toBeLessThan(F_CD);
+    expect(wiecej?.As).toBeGreaterThan(0);
+  });
+
   it('strzemion jest tyle, żeby niosły całą siłę, najmniej dwa, a gdy się nie mieszczą, warunek nie przechodzi', () => {
     expect(dobierzStrzemionaStartowe({ As: 0, naProsto: 400 })).toMatchObject({ liczba: 2, srednica: 8 });
 
@@ -223,7 +244,15 @@ describe('przejście sił przez styk', () => {
   });
 
   it('słaby i wąski beton stopy ogranicza styk do wytrzymałości na docisk', () => {
-    expect(zeSlupem(16, { L: 0.4, B: 0.4 }).polaczenie.styk.fcd).toBeCloseTo(F_CD, 9);
+    const slup = slupZPretami(16);
+
+    const slupNaStopie = { ...slup, dane: { ...slup.dane, beton: betonKlasy('C50/60') } };
+
+    const beton = (bok: number) => policzStope(dane({ L: bok, B: bok, inne: { slupNaStopie } })).polaczenie.styk.fcd;
+
+    expect(beton(0.4)).toBeCloseTo(F_CD, 9);
+    expect(beton(0.6)).toBeCloseTo(F_CD * 1.5, 9);
+    expect(beton(2.4)).toBeCloseTo(50 / 1.4, 9);
   });
 
   it('gdy słup tylko ciągnie, całą siłę niosą pręty', () => {
