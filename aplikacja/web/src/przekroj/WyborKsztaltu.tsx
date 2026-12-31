@@ -14,7 +14,7 @@ const OBRYS = new Map(KSZTALTY.map((id) => {
   const g = geometriaPrzekroju(PRZEKROJE_DOMYSLNE[id]);
   const { od, do: dokad } = g.szerokoscCalkowita;
   const skala = Math.min((IKONA.szer - 2) / (dokad - od), (IKONA.wys - 2) / g.h);
-  return [id, obrysWSkali(g, utworzRzut(skala, IKONA.szer / 2 + ((od + dokad) / 2) * skala, IKONA.wys - 1))] as const;
+  return [id, obrysWSkali(g, utworzRzut({ skala, x0: IKONA.szer / 2 + ((od + dokad) / 2) * skala, dol: IKONA.wys - 1 }))] as const;
 }));
 
 /** Pod małym rysunkiem mieści się jedno słowo. */

@@ -56,7 +56,7 @@ function przekrojRygla(projekt: Projekt, x: number): Figura {
   const { prety, otulina, strzemiona } = projekt.zbrojenie;
   const z = g.obrys.map((q) => q.z);
   const [lewa, szer] = [Math.max(...z), Math.max(...z) - Math.min(...z)];
-  const r = utworzRzut(1, lewa, g.h);
+  const r = utworzRzut({ skala: 1, x0: lewa, dol: g.h });
   const wPrzekroju = rozmiescPrety(projekt).flatMap((grupa, i) => (jestWMiejscu(wymagane(prety[i], 'pręt'), x) ? grupa : []));
   const tu = strzemiona.find((s) => jestWMiejscu(s, x)) ?? strzemiona[0];
 

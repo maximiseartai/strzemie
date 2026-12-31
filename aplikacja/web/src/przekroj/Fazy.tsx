@@ -127,8 +127,8 @@ function Wykres({ u, k, faza, h, beton, stal, prety, uchwyt, tytul, tresc, naglo
   u: Uklad; k: Kolumna; faza: Faza; h: number; beton: number; stal: number; prety: readonly Wiersz[]; uchwyt: UchwytDymkow; tytul: string; tresc: string; naglowek: string; teraz: boolean;
 }) {
   const wysokosci = [...new Set([0, faza.yOsi, h])].sort((a, b) => a - b);
-  const { zero, px } = skalaWykresu(k, 0.5, beton, beton);
-  const pxStali = skalaWykresu(k, 0.5, stal, stal).px;
+  const { zero, px } = skalaWykresu(k, { ulamekZera: 0.5, sciskanie: beton, rozciaganie: beton });
+  const pxStali = skalaWykresu(k, { ulamekZera: 0.5, sciskanie: stal, rozciaganie: stal }).px;
   const punkty = wysokosci.map((y) => ({ y, v: faza.beton(y) }));
   return (
     <>

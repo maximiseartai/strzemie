@@ -146,13 +146,12 @@ function uruchomJedno(sprawdzenie: Sprawdzenie, zlecenie: Zlecenie, katalogWynik
 
     proces.on('close', (kod, sygnal) => {
       trwajace.delete(proces);
-      plik.end();
 
       const { wystarcza, opis } = ocenDowod(sprawdzenie, stripVTControlCharacters(wyjscie));
 
       const zakonczenie = kod === 0 ? '' : `, ${sygnal === null ? `kod ${kod}` : `przerwane przez ${sygnal}`}`;
 
-      gotowe({
+      const wynik: WynikSprawdzenia = {
         id: sprawdzenie.id,
         gdzie: 'ten komputer',
         polecenie,
@@ -162,7 +161,9 @@ function uruchomJedno(sprawdzenie: Sprawdzenie, zlecenie: Zlecenie, katalogWynik
         czasS: Math.round((performance.now() - poczatek) / 1000),
         obciazenie,
         dziennik,
-      });
+      };
+
+      plik.end(() => gotowe(wynik));
     });
   });
 }

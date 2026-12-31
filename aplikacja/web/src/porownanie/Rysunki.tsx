@@ -26,7 +26,7 @@ export default function Rysunki({ a, b, szerokosc, waski }: { a: Ok; b: Ok; szer
   const dol = NAD + gora;
   const pa = useMemo(() => najmocniejObciazone(a), [a]);
   const pb = useMemo(() => najmocniejObciazone(b), [b]);
-  const rzut = utworzRzut(skala, 0, dol);
+  const rzut = utworzRzut({ skala, x0: 0, dol });
   return (
     <div className={css.rysunki} data-waski={waski || undefined}>
       <svg width={2 * kolumna} height={waski ? dol + POD - NAD / 2 : dol + POD} viewBox={`0 ${waski ? NAD / 2 : 0} ${2 * kolumna} ${waski ? dol + POD - NAD / 2 : dol + POD}`} aria-hidden>
@@ -54,7 +54,7 @@ const opisNaprezen = (a: { zginanie: StanPrzekroju; scinanie: StanPrzekroju }, b
 function Beton({ wynik: { model }, skala, srodek, dol }: { wynik: Ok; skala: number; srodek: number; dol: number }) {
   const { geometria, prety, projekt: { zbrojenie } } = model;
   const { od, do: dokad } = geometria.szerokoscCalkowita;
-  const rzut = utworzRzut(skala, srodek + ((od + dokad) / 2) * skala, dol);
+  const rzut = utworzRzut({ skala, x0: srodek + ((od + dokad) / 2) * skala, dol });
   const strzemie = zbrojenie.strzemiona[0];
   return (
     <>

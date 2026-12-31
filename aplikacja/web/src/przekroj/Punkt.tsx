@@ -154,7 +154,7 @@ function ZBoku({ u, kolumna, geometria, pole, punkt, kostka, fct, prety, strefa,
   /** Z góry kostka stoi w środku, a beton przesuwa się pod nią. Dodatnie z jest bliżej patrzącego, czyli niżej. */
   const naRysunku = (w: number) => (zBoku ? u.y(w) : y0 + (w - punkt.z) * u.skala);
   const linia = useMemo(
-    () => (kostka.s1 < 0.005 ? [] : liniaRysy(pole, punkt, kostka.widok, zakresBetonu(geometria, punkt, kostka.widok), u.skala, polowa, fct)),
+    () => (kostka.s1 < 0.005 ? [] : liniaRysy(pole, punkt, kostka.widok, zakresBetonu(geometria, punkt, kostka.widok), { skala: u.skala, polowa, fct })),
     [pole, punkt, kostka.widok, kostka.s1, geometria, u.skala, polowa, fct],
   );
   const sciezka = (czesc: readonly OdcinekRysy[]) => (czesc.length < 2 ? '' : `M${czesc.map((p) => `${zKropka(x0 + p.x)} ${zKropka(naRysunku(p.w))}`).join('L')}`);
@@ -313,7 +313,7 @@ export function Liczby({ kostka: { sigma, tau, s1, s2, kat }, skrecany, x, y, uc
 
 export function Kolo({ kostka, fct, kolumna, cy, uchwyt }: { kostka: StanKostki; fct: number; kolumna: Kolumna; cy: number; uchwyt: UchwytDymkow }) {
   const id = useId();
-  const k = koloMohra(kostka, fct, kolumna.od, kolumna.do, cy, Math.min(PROMIEN, (kolumna.do - kolumna.od) / 2 - 22));
+  const k = koloMohra(kostka, { fct, od: kolumna.od, do: kolumna.do, cy, r: Math.min(PROMIEN, (kolumna.do - kolumna.od) / 2 - 22) });
   const srodek = (kolumna.od + kolumna.do) / 2;
   const zero = k?.zero ?? srodek;
   const [gora, dol] = [cy - PROMIEN - 8, cy + PROMIEN + 8];

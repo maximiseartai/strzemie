@@ -11,16 +11,16 @@ export interface WierszRachunku {
 
 const m2 = (v: number): string => `${zapis(v, 2)}\u202fkN/m²`;
 
-export interface ObciazenieZeStropu {
+type NaOdcinku = { x1: number; x2: number } | { x1?: undefined };
+
+export type ObciazenieZeStropu = NaOdcinku & {
   rodzaj: string;
-  x1?: number;
-  x2?: number;
   zeStropu?: { czesc: 'stale' | 'zmienne' } | undefined;
-}
+};
 
 export function rachunek(strop: Strop, belka: Pick<Projekt['belka'], 'dlugosc' | 'podpory'>, obciazenia: readonly ObciazenieZeStropu[]): WierszRachunku[] {
   const uzytkowe = obciazenia.find((o) => o.zeStropu?.czesc === 'zmienne');
-  const zakres = strop.rozklad.rodzaj === 'pasmo' && uzytkowe?.x1 !== undefined && uzytkowe.x2 !== undefined ? { x1: uzytkowe.x1, x2: uzytkowe.x2 } : undefined;
+  const zakres = strop.rozklad.rodzaj === 'pasmo' && uzytkowe?.x1 !== undefined ? { x1: uzytkowe.x1, x2: uzytkowe.x2 } : undefined;
   const { g, q, alfaA, szerokosc, stale, zmienne } = zbierzStrop(strop, belka, zakres);
   const razy = `\u00a0· ${zJednostka(szerokosc, 'polozenie')}`;
   // Pod trapezem i trójkątem to wartość w najwyższym miejscu.

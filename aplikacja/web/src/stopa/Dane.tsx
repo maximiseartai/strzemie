@@ -123,12 +123,23 @@ const zmienGrunt = (zmiana: object): void => zmienUklad((q) => zmienElement(q, {
 
 const poleGruntu = (klucz: string) => (q: Uklad, v: number): Uklad => zmienElement(q, { grunt: { ...stopaZ(q).grunt, [klucz]: v } });
 
+interface PoleNieobowiazkowe {
+  klucz: string;
+  nazwa: string;
+  podpis: string;
+  wartosc: number | undefined;
+  domyslna: number;
+  jednostka: string;
+  max: number;
+  krok?: number;
+}
+
 function PolaGruntu({ u }: { u: Uklad }) {
   const { grunt: g, stopa: { glebokosc } } = stopaZ(u);
   // Kto przełączy się tam i z powrotem, nie traci wpisanych liczb.
   const [drugi, ustawDrugi] = useState<typeof g | null>(null);
   /** Liczba, której można nie znać. Bez niej program mówi, czego nie sprawdził. */
-  const nieobowiazkowe = (klucz: string, nazwa: string, podpis: string, wartosc: number | undefined, domyslna: number, jednostka: string, max: number, krok = 1) => (
+  const nieobowiazkowe = ({ klucz, nazwa, podpis, wartosc, domyslna, jednostka, max, krok = 1 }: PoleNieobowiazkowe) => (
     <>
       <ZaznacznikUkladu nazwa={nazwa} wartosc={wartosc !== undefined} onZmiana={(tak) => (tak ? zmienGrunt({ [klucz]: domyslna }) : bezPolaGruntu(klucz))} />
       {wartosc === undefined ? null : <PoleUkladu nazwa={podpis} jednostka={jednostka} krok={krok} miejsca={2} min={0} max={max} wartosc={wartosc} zmien={poleGruntu(klucz)} />}
@@ -149,23 +160,23 @@ function PolaGruntu({ u }: { u: Uklad }) {
         <>
           <PoleUkladu nazwa="Opór gruntu" jednostka="kPa" krok={10} miejsca={1} min={10} max={5000} wartosc={g.q} zmien={poleGruntu('q')} />
           <PoleWyboruUkladu nazwa="Rodzaj oporu" wartosc={g.wartosc} opcje={[{ wartosc: 'obliczeniowy', etykieta: 'Obliczeniowy' }, { wartosc: 'dopuszczalny', etykieta: 'Dopuszczalny' }]} onZmiana={(wartosc) => zmienGrunt({ wartosc })} />
-          {nieobowiazkowe('tarcie', 'Sprawdź przesuw', 'Kąt tarcia pod stopą', g.tarcie, 20, '°', 50)}
+          {nieobowiazkowe({ klucz: 'tarcie', nazwa: 'Sprawdź przesuw', podpis: 'Kąt tarcia pod stopą', wartosc: g.tarcie, domyslna: 20, jednostka: '°', max: 50 })}
         </>
       ) : g.rodzaj === 'profil' ? (
         <>
           <Warstwy profil={g} />
-          {nieobowiazkowe('tarcie', 'Własny kąt tarcia pod stopą', 'Kąt tarcia pod stopą', g.tarcie, 20, '°', 50)}
+          {nieobowiazkowe({ klucz: 'tarcie', nazwa: 'Własny kąt tarcia pod stopą', podpis: 'Kąt tarcia pod stopą', wartosc: g.tarcie, domyslna: 20, jednostka: '°', max: 50 })}
         </>
       ) : (
         <>
           <PoleUkladu nazwa="Ciężar gruntu" jednostka="kN/m³" krok={0.5} miejsca={1} min={5} max={30} wartosc={g.ciezar} zmien={poleGruntu('ciezar')} />
           <PoleUkladu nazwa="Kąt tarcia φ′" jednostka="°" krok={1} miejsca={1} min={1} max={50} wartosc={g.fi} zmien={poleGruntu('fi')} />
           <PoleUkladu nazwa="Spójność c′" jednostka="kPa" krok={1} miejsca={1} min={0} max={500} wartosc={g.c} zmien={poleGruntu('c')} />
-          {nieobowiazkowe('cu', 'Sprawdź bez odpływu', 'Wytrzymałość bez odpływu', g.cu, 60, 'kPa', 1000)}
-          {nieobowiazkowe('woda', 'Woda gruntowa', 'Od terenu do wody', g.woda, 1, 'm', 50, 0.1)}
-          {nieobowiazkowe('ciezarPod', 'Inny grunt pod stopą', 'Ciężar pod stopą', g.ciezarPod, g.ciezar, 'kN/m³', 30, 0.5)}
+          {nieobowiazkowe({ klucz: 'cu', nazwa: 'Sprawdź bez odpływu', podpis: 'Wytrzymałość bez odpływu', wartosc: g.cu, domyslna: 60, jednostka: 'kPa', max: 1000 })}
+          {nieobowiazkowe({ klucz: 'woda', nazwa: 'Woda gruntowa', podpis: 'Od terenu do wody', wartosc: g.woda, domyslna: 1, jednostka: 'm', max: 50, krok: 0.1 })}
+          {nieobowiazkowe({ klucz: 'ciezarPod', nazwa: 'Inny grunt pod stopą', podpis: 'Ciężar pod stopą', wartosc: g.ciezarPod, domyslna: g.ciezar, jednostka: 'kN/m³', max: 30, krok: 0.5 })}
           <SlabszaWarstwa u={u} grunt={g} />
-          {nieobowiazkowe('tarcie', 'Własny kąt tarcia pod stopą', 'Kąt tarcia pod stopą', g.tarcie, Math.round((2 / 3) * g.fi), '°', 50)}
+          {nieobowiazkowe({ klucz: 'tarcie', nazwa: 'Własny kąt tarcia pod stopą', podpis: 'Kąt tarcia pod stopą', wartosc: g.tarcie, domyslna: Math.round((2 / 3) * g.fi), jednostka: '°', max: 50 })}
         </>
       )}
     </>

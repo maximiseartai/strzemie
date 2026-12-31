@@ -1,18 +1,18 @@
 /** Punkt w przekroju: gdzie wolno mu stać, w jakiej płaszczyźnie leży kostka, którędy pójdzie rysa i jak narysować koło Mohra. Bez Reacta. */
 import { naprezeniaGlowne, type Geometria, type NaprezeniaGlowne, type Punkt, type StanPunktu } from '@strzemie/silnik';
 import type { Rzut } from './uklad.ts';
+import { ogranicz } from '../ogranicz.ts';
 
 export type Pole = (p: Punkt) => StanPunktu;
 
-const ogranicz = (v: number, min: number, max: number): number => Math.min(Math.max(v, min), max);
 
 /** Najbliższy punkt betonu. @param polowa najdalej od osi środnika, bo szeroką półkę rysunek urywa */
 export function wBeton({ kawalki }: Pick<Geometria, 'kawalki'>, { y, z }: Punkt, polowa = Infinity): Punkt {
   const kandydaci = kawalki.map((k) => {
-    const yk = ogranicz(y, k.y0, k.y1);
+    const yk = ogranicz(y, [k.y0, k.y1]);
     const t = (yk - k.y0) / (k.y1 - k.y0);
     const [od, dokad] = [k.dol.od + (k.gora.od - k.dol.od) * t, k.dol.do + (k.gora.do - k.dol.do) * t];
-    return { y: yk, z: ogranicz(z, Math.max(od, -polowa), Math.min(dokad, polowa)) };
+    return { y: yk, z: ogranicz(z, [Math.max(od, -polowa), Math.min(dokad, polowa)]) };
   });
   const odleglosc = (p: Punkt) => Math.hypot(p.y - y, p.z - z);
   return kandydaci.reduce((a, b) => (odleglosc(b) < odleglosc(a) ? b : a));
@@ -77,7 +77,7 @@ const KONIEC_RYSY = 0.03;
  * Siły bierzemy z tego jednego przekroju, więc dalej od niego to przybliżenie.
  * @param polowa połowa szerokości rysunku, px
  */
-export function liniaRysy(pole: Pole, punkt: Punkt, widok: StanKostki['widok'], [od, dokad]: readonly [number, number], skala: number, polowa: number, fct: number): OdcinekRysy[] {
+export function liniaRysy(pole: Pole, punkt: Punkt, widok: StanKostki['widok'], [od, dokad]: readonly [number, number], { skala, polowa, fct }: { skala: number; polowa: number; fct: number }): OdcinekRysy[] {
   const zBoku = widok === 'boku';
   const wMiejscu = (w: number) => {
     const { sigma, tau } = pole(zBoku ? { y: w, z: punkt.z } : { y: punkt.y, z: w });
@@ -122,7 +122,7 @@ export function liniaRysy(pole: Pole, punkt: Punkt, widok: StanKostki['widok'], 
 /** Zakres betonu nad i pod punktem albo po jego bokach, mm. Rysa nie wyjdzie poza niego. */
 export function zakresBetonu({ kawalki }: Pick<Geometria, 'kawalki'>, { y, z }: Punkt, widok: StanKostki['widok']): readonly [number, number] {
   const naWysokosci = kawalki.map((k) => {
-    const t = ogranicz((y - k.y0) / (k.y1 - k.y0), 0, 1);
+    const t = ogranicz((y - k.y0) / (k.y1 - k.y0), [0, 1]);
     return { k, od: k.dol.od + (k.gora.od - k.dol.od) * t, do: k.dol.do + (k.gora.do - k.dol.do) * t };
   });
   if (widok === 'gory') {
@@ -162,7 +162,7 @@ export interface KoloMohra {
  * Oś τ biegnie w dół, więc na kole obraca się w tę samą stronę co na kostce, tylko o kąt dwa razy większy.
  * null = brak naprężeń, więc koło jest punktem.
  */
-export function koloMohra({ sigma, tau, kat, s1, s2 }: StanKostki, fct: number, od: number, dokad: number, cy: number, r: number): KoloMohra | null {
+export function koloMohra({ sigma, tau, kat, s1, s2 }: StanKostki, { fct, od, do: dokad, cy, r }: { fct: number; od: number; do: number; cy: number; r: number }): KoloMohra | null {
   const promien = (s1 - s2) / 2;
   if (promien < 0.005) return null;
   const cx = (od + dokad) / 2;

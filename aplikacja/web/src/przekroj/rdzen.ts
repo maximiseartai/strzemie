@@ -18,7 +18,7 @@ export interface PoleRysunku extends Rzut {
 export function utworzPole({ h, szerokoscCalkowita: { od, do: dokad } }: Pick<Geometria, 'h' | 'szerokoscCalkowita'>, szerokosc: number, najwyzej: number = NAJWYZEJ): PoleRysunku {
   const skala = Math.min((szerokosc - 2 * MARGINES.x) / (dokad - od), najwyzej / h);
   const wysokosc = Math.round(h * skala) + 2 * MARGINES.y;
-  return { ...utworzRzut(skala, szerokosc / 2 + ((od + dokad) / 2) * skala, wysokosc - MARGINES.y), szerokosc, wysokosc };
+  return { ...utworzRzut({ skala, x0: szerokosc / 2 + ((od + dokad) / 2) * skala, dol: wysokosc - MARGINES.y }), szerokosc, wysokosc };
 }
 
 /** Mimośród: o ile siła jest przesunięta od środka ciężkości, mm. Dodatni w prawo na rysunku i w górę. */

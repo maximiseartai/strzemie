@@ -74,7 +74,7 @@ export function wartoscMapy({ mapa, model, pola, wytezenie }: Kontekst, x: numbe
  * Naprężenie w jednym pręcie, MPa. Przy zginaniu w dwóch płaszczyznach pręty jednej grupy pracują różnie, więc liczy się miejsce pręta,
  * a silnik w polach podaje tylko najbardziej wytężony. Po uplastycznieniu pręt nie bierze już więcej.
  */
-export function naprezeniePreta(model: Model, pola: PolaStanu, grupa: number, nr: number, x: number, fy: number): number {
+export function naprezeniePreta(model: Model, pola: PolaStanu, { grupa, nr, x, fy }: { grupa: number; nr: number; x: number; fy: number }): number {
   const p = pola.plaszczyzna;
   const pret = model.prety[grupa]?.find((q) => q.nr === nr);
   if (!p || !pret) return wPunkcie(model.x, wymagane(pola.sigmaPretow[grupa], 'naprężenie prętów'), x);
@@ -94,7 +94,7 @@ export function opisz(w: Exclude<Wskazanie, { rodzaj: 'element' }>, k: Kontekst)
   switch (w.rodzaj) {
     case 'pret': {
       const g = wymagane(model.projekt.zbrojenie.prety[w.grupa], 'pręt');
-      const sigma = naprezeniePreta(model, pola, w.grupa, w.nr, w.x, f.fy);
+      const sigma = naprezeniePreta(model, pola, { grupa: w.grupa, nr: w.nr, x: w.x, fy: f.fy });
       return {
         tytul: `${POLOZENIE[g.polozenie]} ⌀${g.srednica}, ${zJednostka(sigma, 'sigmaStali')}`, zdanie: stanPreta(sigma, f.fy),
         znacznik: k.mapa === 'stalNaprezenia' ? sigma : znacznikPrzekroju,
@@ -110,7 +110,7 @@ export function opisz(w: Exclude<Wskazanie, { rodzaj: 'element' }>, k: Kontekst)
     }
     case 'beton': {
       const sigma = w.naCieciu && k.przekroj
-        ? zRozkladu(k.przekroj, w.y, w.z) : naprezenieBetonu(dane, model.projekt.belka.dlugosc, model.geometria.h, w.x, w.y, w.z);
+        ? zRozkladu(k.przekroj, w.y, w.z) : naprezenieBetonu(dane, { L: model.projekt.belka.dlugosc, h: model.geometria.h, x: w.x, y: w.y, z: w.z });
       const zarysowany = wMiejscu(pola.zarysowany) >= 0.5;
       const zdanie = sigma < -0.02 * f.fc
         ? `Beton ściskany, wykorzystane ${wykorzystanie(-sigma / f.fc)} wytrzymałości.`
@@ -154,7 +154,7 @@ function zNarozy(naroza: NonNullable<StanPrzekroju['naroza']>, y: number, z: num
 }
 
 /** To samo co `naprezenieBetonu` w shaderze: dymek ma podawać wartość koloru, na który wskazuje. */
-export function naprezenieBetonu(dane: Float32Array, L: number, h: number, x: number, y: number, z: number): number {
+export function naprezenieBetonu(dane: Float32Array, { L, h, x, y, z }: { L: number; h: number; x: number; y: number; z: number }): number {
   const kanaly = (nr: number): [number, number, number, number] => [probka(dane, L, nr, 0, x), probka(dane, L, nr, 1, x), probka(dane, L, nr, 2, x), probka(dane, L, nr, 3, x)];
   const p = kanaly(W_PLASZCZYZNA);
 

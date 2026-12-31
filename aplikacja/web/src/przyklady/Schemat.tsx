@@ -29,7 +29,7 @@ const wzdluz = (o: Obciazenie): boolean => 'pochylenie' in o && Math.abs(o.pochy
 export function Schemat({ projekt, szerokosc, podpis, prostopadle = [], zGory = false }: Props) {
   const { belka: { dlugosc: L, podpory, przeguby = [] }, obciazenia } = projekt;
   const margines = podpis ? 26 : 18;
-  const os = osSymetryczna(L, szerokosc, margines);
+  const os = osSymetryczna({ L, szerokosc, margines });
   const lewy = os.lewy - margines;
   const wPolu = (srodek: number, szer: number) => Math.min(Math.max(srodek, lewy + szer / 2), lewy + szerokosc - szer / 2);
   const tekst = (o: Obciazenie) => (podpis ? skroc(podpis(o), szerokosc) : '');
@@ -106,7 +106,7 @@ function groty(o: Obciazenie, os: OsX): number[] {
 }
 
 /** `utworzOsX` zostawia miejsce na podpisy osi pionowej. Tu ich nie ma, więc oś jest dłuższa, a rysunek przesunięty. */
-function osSymetryczna(L: number, szerokosc: number, margines: number): OsX {
+function osSymetryczna({ L, szerokosc, margines }: { L: number; szerokosc: number; margines: number }): OsX {
   const { lewy, prawy } = utworzOsX(L, szerokosc);
   return utworzOsX(L, szerokosc + lewy + prawy - 2 * margines);
 }
