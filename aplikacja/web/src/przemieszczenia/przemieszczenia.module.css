@@ -42,6 +42,7 @@
   white-space: nowrap;
 }
 .zywe {
+  position: relative;
   display: grid;
   gap: var(--odstep-kontrolki);
   min-width: 0;
@@ -473,6 +474,7 @@
   stroke-width: 2;
 }
 .szeroki {
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
@@ -928,6 +930,7 @@
   color: var(--tekst-2);
 }
 .waskie {
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
 }
@@ -1174,6 +1177,7 @@ figure > figcaption {
   font-weight: 600;
 }
 .przewijana {
+  position: relative;
   max-height: 22rem;
   overflow: auto;
 }
@@ -1332,6 +1336,7 @@ figure > figcaption {
   }
   .wynikKroku,
   .czeka {
+    position: relative;
     grid-area: wynik;
     justify-self: start;
     max-width: 100%;
@@ -1342,6 +1347,7 @@ figure > figcaption {
   }
   .figury,
   .skladniki {
+    position: relative;
     display: block;
     max-width: 100%;
     overflow-x: auto;

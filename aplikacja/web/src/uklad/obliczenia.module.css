@@ -1,4 +1,5 @@
 .strona {
+  position: relative;
   display: grid;
   align-content: start;
   gap: var(--odstep-konca);
@@ -28,6 +29,7 @@
   font-weight: 600;
 }
 .przewin {
+  position: relative;
   overflow-x: auto;
 }
 .przewin table {

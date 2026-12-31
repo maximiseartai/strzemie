@@ -7,7 +7,7 @@ import { stanWykorzystania } from '../format.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
 import { useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
-import { pokazObliczenia, useWidok } from '../stan/widok.ts';
+import { pokazObliczenia } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
 import { DaneStopy } from './Dane.tsx';
@@ -23,26 +23,18 @@ import { WierszWarunku } from '../powloka/WierszWarunku.tsx';
 import css from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
 
-export function Kolumna({ telefon }: { telefon: boolean }) {
-  const u = useUklad((s) => s.uklad)!;
-  const otwarte = useStopa((s) => s.otwarte);
-  const naBryle = useWidok((s) => s.widok === '3d');
-  // Na telefonie pod rysunkiem jest jedno miejsce. Zajmuje je lista warunków albo dane, a przy dokumencie dane czekają, aż ktoś je otworzy.
-  const bezDanych = telefon && (otwarte === 'warunki' || (!naBryle && otwarte === null));
+export function Dane({ u, telefon }: { u: Uklad; telefon: boolean }) {
+  const wGrupie = useStopa((s) => s.otwarte !== null);
+
   return (
-    <>
-      <Odpowiedz u={u} />
-      {bezDanych ? null : (
-        <section className={cssPaska.pasek} aria-label="Dane stopy">
-          {telefon && otwarte !== null ? null : <Dobor u={u} />}
-          <DaneStopy u={u} />
-        </section>
-      )}
-    </>
+    <section className={cssPaska.pasek} aria-label="Dane stopy">
+      {telefon && wGrupie ? null : <Dobor u={u} />}
+      <DaneStopy u={u} />
+    </section>
   );
 }
 
-function Odpowiedz({ u }: { u: Uklad }) {
+export function Odpowiedz({ u }: { u: Uklad }) {
   const r = policzona(u);
   const { zdanie, pod, zle, blad } = odpowiedz(r);
   const otwarte = useStopa((s) => s.otwarte === 'warunki');

@@ -24,6 +24,7 @@
 }
 @media (min-width: 48em) {
   .wykresy[data-pietrami] {
+    position: relative;
     grid-template-rows: auto auto;
     overflow: auto;
   }

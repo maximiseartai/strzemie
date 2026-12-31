@@ -229,6 +229,7 @@
 }
 
 .srodek {
+  position: relative;
   display: grid;
   align-content: center;
   height: 100%;

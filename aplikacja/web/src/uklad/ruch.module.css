@@ -15,6 +15,7 @@
   min-height: 0;
 }
 .opis {
+  position: relative;
   display: grid;
   align-content: start;
   gap: var(--odstep-grupy);
@@ -73,6 +74,7 @@
 
 @media (max-width: 68.74em) {
   .tresc {
+    position: relative;
     grid-template-rows: 24rem auto;
     grid-template-columns: minmax(0, 1fr);
     overflow: auto;

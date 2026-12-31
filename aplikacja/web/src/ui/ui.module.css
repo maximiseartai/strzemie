@@ -176,6 +176,7 @@
   z-index: 60;
 }
 .lista {
+  position: relative;
   max-height: var(--available-height);
   overflow-y: auto;
   padding: var(--odstep-rzeczy) 0;
