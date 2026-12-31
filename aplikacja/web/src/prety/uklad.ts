@@ -1,5 +1,5 @@
 /** Położenie wszystkiego, co jest na rysunku prętów. Ten sam układ służy ekranowi, kartce i podglądowi propozycji. */
-import { odLewejNaPrzekroju, oparta, zamocowana, type GrupaPretow, type Model, type Wykaz } from '@strzemie/silnik';
+import { odLewejNaPrzekroju, oparta, poziomyKrawedzi, zamocowana, type GrupaPretow, type Model, type Wykaz } from '@strzemie/silnik';
 
 type UlozonyPret = Wykaz['prety'][number];
 export type Sekcja = Model['sekcje'][number];
@@ -32,6 +32,7 @@ export interface UkladWidoku {
   beton: { od: number; do: number };
   yStref: number;
   yPrzesel: number;
+  yPodpor: number | null;
   /** Pas na obwiednię momentów między belką a prętami, px. null = rysunek jej nie ma. */
   obwiednia: { gora: number; dol: number } | null;
   wyciagniete: Wyciagniety[];
@@ -80,6 +81,12 @@ function zasieg({ projekt: { belka } }: Model, { prety }: Pick<Wykaz, 'prety'>):
   };
 }
 
+export function licaPodpor({ projekt: { belka: { podpory } } }: Model, { od, do: dokad }: UkladWidoku['beton']): number[] {
+  const lica = podpory.flatMap((p) => (oparta(p) && p.szerokosc > 0 ? [p.x - p.szerokosc / 2000, p.x + p.szerokosc / 2000] : [p.x]));
+
+  return [od, ...lica, dokad].filter((x) => x >= od - 1e-6 && x <= dokad + 1e-6).toSorted((a, b) => a - b).filter((x, i, t) => i === 0 || x - t[i - 1]! > 1e-4);
+}
+
 export const gruboscSciany = ({ szerokosc }: { szerokosc: number }): number => Math.max(szerokosc, 200) / 1000;
 
 /** Ile milimetrów w poziomie zajmuje belka z podporami. */
@@ -100,7 +107,8 @@ export function ulozWidok(model: Model, wykaz: Wykaz, { szerokosc, skala: zadana
   const dol = gora + wysBelki;
   const yStref = dol + PODPORA + RZAD_WYMIAROW;
   const yPrzesel = yStref + RZAD_WYMIAROW;
-  let py = yPrzesel + BRZEG;
+  const yPodpor = zadana ? yPrzesel + RZAD_WYMIAROW : null;
+  let py = (yPodpor ?? yPrzesel) + BRZEG;
   const pas = obwiednia === 0 || samaBelka ? null : { gora: py + NAD_OBWIEDNIA, dol: py + NAD_OBWIEDNIA + obwiednia };
   if (pas) py = pas.dol + POD_OBWIEDNIA;
   const wyciagniete = samaBelka ? [] : wRzedach(model, rozne(model, wykaz), x).flatMap((rzad): Wyciagniety[] => {
@@ -115,7 +123,7 @@ export function ulozWidok(model: Model, wykaz: Wykaz, { szerokosc, skala: zadana
   // Pod ostatnim prętem mieści się jeszcze odczyt przy ciągniętym końcu.
   if (pas) py += BRZEG;
   return {
-    szerokosc: Math.ceil(x(dokad) + BRZEG), wysokosc: Math.ceil(samaBelka ? dol + PODPORA + BRZEG : py), skala, x, y: (mm) => dol - (mm / h) * wysBelki, beton, yStref, yPrzesel, obwiednia: pas, wyciagniete,
+    szerokosc: Math.ceil(x(dokad) + BRZEG), wysokosc: Math.ceil(samaBelka ? dol + PODPORA + BRZEG : py), skala, x, y: (mm) => dol - (mm / h) * wysBelki, beton, yStref, yPrzesel, yPodpor, obwiednia: pas, wyciagniete,
   };
 }
 
@@ -173,7 +181,7 @@ export function roznePrzekroje({ sekcje }: Model): Przekroj[] {
 /** Miejsce na opisy prętów obok przekroju, px. */
 export const OPISY_PRZEKROJU = 88;
 const NAD_PRZEKROJEM = 24;
-const POD_PRZEKROJEM = 24;
+const RZAD_WYMIAROW_PRZEKROJU = 20;
 
 export interface UkladPrzekroju {
   szerokosc: number;
@@ -183,16 +191,21 @@ export interface UkladPrzekroju {
   /** Krawędzie betonu na rysunku, px. Opisy stoją na prawo od prawej. */
   lewa: number;
   prawa: number;
+  wymiary: { readonly z: readonly number[]; readonly y: readonly number[] };
 }
+
+const naWymiary = (poziomy: readonly number[]): number => (poziomy.length === 0 ? 0 : RZAD_WYMIAROW_PRZEKROJU * (poziomy.length > 2 ? 2 : 1));
 
 /** @param skala px na mm, w obu kierunkach ta sama */
 export function ulozPrzekroj({ geometria }: Model, skala: number, zOpisami = true): UkladPrzekroju {
-  const { h, szerokoscCalkowita: { od, do: dokad } } = geometria;
+  const { h, obrys, szerokoscCalkowita: { od, do: dokad } } = geometria;
   const dol = (zOpisami ? NAD_PRZEKROJEM : BRZEG) + h * skala;
+  const wymiary = zOpisami ? { z: poziomyKrawedzi(obrys.map((p) => p.z)), y: poziomyKrawedzi(obrys.map((p) => p.y)) } : { z: [], y: [] };
+  const lewa = BRZEG + naWymiary(wymiary.y);
+
   return {
-    szerokosc: Math.ceil((dokad - od) * skala + 2 * BRZEG + (zOpisami ? OPISY_PRZEKROJU : 0)), wysokosc: Math.ceil(dol + (zOpisami ? POD_PRZEKROJEM : BRZEG)),
-    // Ta sama strona co w pliku DXF i w panelu przekroju, bo rysunki trafiają na budowę razem.
-    lewa: BRZEG, prawa: BRZEG + (dokad - od) * skala, x: (z) => BRZEG + odLewejNaPrzekroju(geometria, z) * skala, y: (mm) => dol - mm * skala,
+    szerokosc: Math.ceil(lewa + (dokad - od) * skala + BRZEG + (zOpisami ? OPISY_PRZEKROJU : 0)), wysokosc: Math.ceil(dol + BRZEG + naWymiary(wymiary.z)),
+    lewa, prawa: lewa + (dokad - od) * skala, x: (z) => lewa + odLewejNaPrzekroju(geometria, z) * skala, y: (mm) => dol - mm * skala, wymiary,
   };
 }
 

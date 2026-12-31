@@ -3,7 +3,7 @@
  * chwyta się na rysunku. Belka jest liczona od nowa w tej samej klatce, więc skok linii nośności jedzie razem z ręką.
  */
 import { useMemo, useRef, type KeyboardEvent } from 'react';
-import { rozrysujPrety, type KoniecGrupy, type Projekt, type Wykaz, type WynikAnalizy } from '@strzemie/silnik';
+import { rozrysujPrety, type KoniecGrupy, type Projekt, type SlupyPodpor, type Wykaz, type WynikAnalizy } from '@strzemie/silnik';
 import { zapis, zJednostka } from '../format.ts';
 import { magnesyPretow } from './magnesy.ts';
 import { polozenie, ustawPolozenie, type Cel } from '../schemat/gest.ts';
@@ -23,6 +23,7 @@ interface Props {
   wykaz: Wykaz;
   szerokosc: number;
   przekroje: readonly Przekroj[];
+  slupy: SlupyPodpor | undefined;
   wskazywanie: Wskazywanie;
   /** Grupa wskazana na rysunku. */
   grupa: number | null;
@@ -31,7 +32,7 @@ interface Props {
 const WYSOKA = 208;
 const NISKA = 160;
 
-export function Arkusz({ wynik, wykaz, szerokosc, przekroje, wskazywanie, grupa }: Props) {
+export function Arkusz({ wynik, wykaz, szerokosc, przekroje, slupy, wskazywanie, grupa }: Props) {
   const { model, analiza } = wynik;
   const { projekt } = model;
   const r = useMemo(() => rozrysujPrety(model, analiza), [model, analiza]);
@@ -45,7 +46,7 @@ export function Arkusz({ wynik, wykaz, szerokosc, przekroje, wskazywanie, grupa 
   const wskazana = ciagniety ?? grupa;
   return (
     <Widok
-      model={model} wykaz={wykaz} u={u} przekroje={przekroje} wskazywanie={ciagniety === null ? wskazywanie : { ...wskazywanie, nr: nrGrupy(ciagniety), onWskaz: () => undefined }}
+      model={model} wykaz={wykaz} u={u} przekroje={przekroje} slupy={slupy} wskazywanie={ciagniety === null ? wskazywanie : { ...wskazywanie, nr: nrGrupy(ciagniety), onWskaz: () => undefined }}
       gesty={{ ref: svg, ...naSvg, 'data-ciagnie': cel ? '' : undefined } as object}
     >
       {r && u.obwiednia ? <Obwiednia analiza={analiza} r={r} x={u.x} szerokosc={u.szerokosc} pas={u.obwiednia} wskazana={wskazana} ciagniety={cel?.koniec ?? null} /> : null}

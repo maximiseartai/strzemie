@@ -1,6 +1,7 @@
 import type { GatunekStali } from '../schemat.ts';
 import { DLUGOSC_HANDLOWA } from '../sgn/zaklady.ts';
-import { masaPreta, wykazStali, type Wykaz } from '../wykaz/pozycje.ts';
+import { wykazStali, type Wykaz } from '../wykaz/pozycje.ts';
+import { masaPreta } from '../wykaz/spis.ts';
 import type { WynikPlyty } from './analizuj.ts';
 import { projektPlyty } from './model.ts';
 import { zKropka } from '../zapis.ts';

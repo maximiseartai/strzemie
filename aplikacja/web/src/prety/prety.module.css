@@ -90,6 +90,9 @@
   stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   stroke-dasharray: 6 4;
 }
+.trzon {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
 .podpora,
 .sciana {
   fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
@@ -244,6 +247,17 @@
 }
 .razem td:nth-child(2) {
   text-align: left;
+}
+.wykazNaKartce .nadSrednicami {
+  border-bottom-color: transparent;
+}
+.wykazNaKartce .srednica:first-child {
+  width: auto;
+  padding-left: var(--o-2);
+  text-align: right;
+}
+.wykazNaKartce .srednica:nth-child(2) {
+  text-align: right;
 }
 
 @media (max-width: 47.99em) {

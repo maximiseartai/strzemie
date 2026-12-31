@@ -2,10 +2,11 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Maximize2, Minimize2, Printer, X } from 'lucide-react';
-import { rozrysujPrety, type Projekt, type Rozrysowanie, type Wykaz, type WynikAnalizy } from '@strzemie/silnik';
+import { rozrysujPrety, type Projekt, type Rozrysowanie, type SlupyPodpor, type Wykaz, type WynikAnalizy } from '@strzemie/silnik';
 import { Zaznacznik } from '../dane/pola.tsx';
 import { Przycisk, Segmenty, Wybor } from '../ui/index.tsx';
-import { KARTKA, MM, stopka, zlozArkusze, type Arkusze, type Czesc, type Format } from './arkusz.ts';
+import { KARTKA, MM, stopka, zlozArkusze, type Arkusze, type Czesc, type Format, type Rysunek } from './arkusz.ts';
+import { Kreski } from './Kreski.tsx';
 import { Obwiednia } from './Obwiednia.tsx';
 import { PrzekrojPretow, Widok } from './Rysunek.tsx';
 import { TabelaNaKartce } from './Tabela.tsx';
@@ -18,6 +19,7 @@ interface Props {
   wynik: Ok;
   wykaz: Wykaz;
   przekroje: readonly Przekroj[];
+  slupy: SlupyPodpor | undefined;
   onZamknij: () => void;
 }
 
@@ -35,7 +37,7 @@ export default function Wydruk(props: Props) {
   );
 }
 
-function Zawartosc({ wynik, wykaz, przekroje }: Props) {
+function Zawartosc({ wynik, wykaz, przekroje, slupy }: Props) {
   const [format, ustawFormat] = useState<Format>('A4');
   const [skala, ustawSkale] = useState<number | null>(null);
   const [obwiednia, ustawObwiednie] = useState(true);
@@ -60,7 +62,7 @@ function Zawartosc({ wynik, wykaz, przekroje }: Props) {
         <div className={css.kartki} data-rysunek="" style={{ zoom }}>
           {arkusze.kartki.map((czesci, i) => (
             <Kartka key={`${format}/${i}`} projekt={wynik.model.projekt} arkusze={arkusze} format={format} nr={i + 1}>
-              {czesci.map((c, k) => <CzescKartki key={k} c={c} arkusze={arkusze} wynik={wynik} r={r} wykaz={wykaz} przekroje={przekroje} />)}
+              {czesci.map((c, k) => <CzescKartki key={k} c={c} arkusze={arkusze} wynik={wynik} r={r} wykaz={wykaz} przekroje={przekroje} slupy={slupy} />)}
             </Kartka>
           ))}
         </div>
@@ -98,17 +100,20 @@ function Kartka({ projekt: { nazwa, materialy: m, zbrojenie }, arkusze: { skalaW
   );
 }
 
-function CzescKartki({ c, arkusze: { widok, skalaPrzekrojow }, wynik: { model, analiza }, r, wykaz, przekroje }: {
-  c: Czesc; arkusze: Arkusze; wynik: Ok; r: Rozrysowanie | null; wykaz: Wykaz; przekroje: readonly Przekroj[];
+function CzescKartki({ c, arkusze: { widok, skalaPrzekrojow }, wynik: { model, analiza }, r, wykaz, przekroje, slupy }: {
+  c: Czesc; arkusze: Arkusze; wynik: Ok; r: Rozrysowanie | null; wykaz: Wykaz; przekroje: readonly Przekroj[]; slupy: SlupyPodpor | undefined;
 }) {
-  const rysunki = (lista: readonly Przekroj[]) => lista.map((p) => <PrzekrojPretow key={p.nazwa} model={model} wykaz={wykaz} przekroj={p} skala={MM / skalaPrzekrojow} />);
+  const rysunki = (lista: readonly Rysunek[]) => lista.map((q) => (q.rodzaj === 'przekroj'
+    ? <PrzekrojPretow key={q.przekroj.nazwa} model={model} wykaz={wykaz} przekroj={q.przekroj} skala={MM / skalaPrzekrojow} />
+    : <Kreski key={q.pozycja.nr} elementy={q.elementy} skala={MM / skalaPrzekrojow} opis={`Kształt pozycji ${q.pozycja.nr}`} />));
+
   switch (c.rodzaj) {
     case 'widok': return (
-      <Widok model={model} wykaz={wykaz} u={widok} przekroje={przekroje}>
+      <Widok model={model} wykaz={wykaz} u={widok} przekroje={przekroje} slupy={slupy}>
         {r && widok.obwiednia ? <Obwiednia analiza={analiza} r={r} x={widok.x} szerokosc={widok.szerokosc} pas={widok.obwiednia} wskazana={null} ciagniety={null} /> : null}
       </Widok>
     );
-    case 'przekroje': return <div className={css.rzad}>{rysunki(c.przekroje)}</div>;
+    case 'przekroje': return <div className={css.rzad}>{rysunki(c.rzad)}</div>;
     case 'wykaz': return <div className={css.rzad}>{rysunki(c.obok)}<TabelaNaKartce wykaz={wykaz} od={c.od} do={c.do} zSumami={c.zSumami} /></div>;
     default: return c satisfies never;
   }

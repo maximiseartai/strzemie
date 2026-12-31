@@ -9,31 +9,15 @@ import { zaokraglijX, type Model } from '../model.ts';
 import { trzyma, zamocowana } from '../podpory.ts';
 import type { KawalekPreta } from '../przekroj/kawalki.ts';
 import { strzemionaPolek, strzemionaSrodnikow, type Punkt, type Strona } from '../przekroj/geometria.ts';
-import { poleKola } from '../przekroj/prety.ts';
-import type { GatunekStali, GrupaPretow, Podpora, Projekt } from '../schemat.ts';
+import type { GrupaPretow, Podpora, Projekt } from '../schemat.ts';
 import { pl } from '../sgn/wspolne.ts';
 import { DLUGOSC_HANDLOWA, zakladyPreta } from '../sgn/zaklady.ts';
 import { dlugoscZaLicem, koniecBelki } from '../sgn/zakotwienie-podpory.ts';
 import { koncePrzyPrzegubach, ramiePrzyPrzegubie } from '../sgn/zakotwienie-przegubu.ts';
 import { miejscaStrzemion, rozstawione } from '../strzemiona.ts';
 import type { Analiza, Sprawdzenie, WynikAnalizy } from '../wyniki.ts';
-import { dlugoscPreta, hakStrzemienia, potracenie90, prosty, strzemieZamkniete, type Ksztalt } from './ksztalt.ts';
-
-export interface Pozycja {
-  /** Numer na rysunku, od 1. */
-  nr: number;
-  rodzaj: 'pret' | 'strzemie' | 'spinka' | 'pretPolki';
-  srednica: number;
-  gatunek: GatunekStali;
-  ksztalt: Ksztalt;
-  /** Jednej sztuki, w osi pręta, mm. */
-  dlugosc: number;
-  liczba: number;
-  /** Wszystkich sztuk razem, m. */
-  dlugoscRazem: number;
-  /** kg. */
-  masa: number;
-}
+import { hakStrzemienia, potracenie90, prosty, strzemieZamkniete, type Ksztalt } from './ksztalt.ts';
+import { numerSztuki, zlozSpis, type SpisStali } from './spis.ts';
 
 /** Jeden kawałek pręta podłużnego w belce. Suma po numerze pozycji to jej liczba. */
 export interface UlozonyPret {
@@ -63,22 +47,11 @@ export interface UlozoneStrzemiona {
   naroza: Punkt[];
 }
 
-export interface Wykaz {
-  /** Najpierw podłużne od najdłuższych, potem strzemiona. */
-  pozycje: Pozycja[];
-  /** Według gatunku i średnicy. */
-  sumy: { gatunek: GatunekStali; srednica: number; dlugosc: number; masa: number }[];
-  /** Razem, kg. */
-  masa: number;
+export interface Wykaz extends SpisStali {
   prety: UlozonyPret[];
   strzemiona: UlozoneStrzemiona[];
   uwagi: string[];
 }
-
-/** kg/m³. */
-const GESTOSC = 7850;
-
-export const masaPreta = (srednica: number, dlugosc: number): number => poleKola(srednica) * dlugosc * GESTOSC * 1e-9;
 
 const wDol10 = (mm: number): number => Math.floor(mm / 10 + 1e-6) * 10;
 const wGore10 = (mm: number): number => Math.ceil(mm / 10 - 1e-6) * 10;
@@ -91,47 +64,19 @@ export function wykazStali(projekt: Projekt, wynik: WynikAnalizy = analizuj(proj
   const podluzne = projekt.zbrojenie.prety.flatMap((g, i) => kawalkiGrupy(model, analiza, g, i, uwagi));
   const poprzeczne = [...strzemionaStref(model), ...pretyPolek(model)];
 
-  const pozycje = numeruj([
-    ...podluzne.map((k) => ({ rodzaj: 'pret' as const, srednica: k.srednica, gatunek: projekt.materialy.stalPodluzna, ksztalt: k.ksztalt, ile: 1 })),
-    ...poprzeczne.map((s) => ({ rodzaj: s.rodzaj, srednica: s.srednica, gatunek: projekt.materialy.stalStrzemion, ksztalt: s.ksztalt, ile: s.x.length })),
-  ]);
-  const nr = (rodzaj: Pozycja['rodzaj'], srednica: number, ksztalt: Ksztalt) =>
-    pozycje.find((p) => klucz(p) === klucz({ rodzaj, srednica, ksztalt }))!.nr;
+  const { stalPodluzna, stalStrzemion } = projekt.materialy;
 
-  const sumy = new Map<string, Wykaz['sumy'][number]>();
-  for (const p of pozycje) {
-    const k = `${p.gatunek}/${p.srednica}`;
-    const s = sumy.get(k) ?? { gatunek: p.gatunek, srednica: p.srednica, dlugosc: 0, masa: 0 };
-    sumy.set(k, { ...s, dlugosc: s.dlugosc + p.dlugoscRazem, masa: s.masa + p.masa });
-  }
+  const spis = zlozSpis([
+    ...podluzne.map((k) => ({ rodzaj: 'pret' as const, srednica: k.srednica, gatunek: stalPodluzna, ksztalt: k.ksztalt, liczba: 1 })),
+    ...poprzeczne.map((s) => ({ rodzaj: s.rodzaj, srednica: s.srednica, gatunek: stalStrzemion, ksztalt: s.ksztalt, liczba: s.x.length })),
+  ]);
+
   return {
-    pozycje,
-    sumy: [...sumy.values()].sort((a, b) => a.gatunek.localeCompare(b.gatunek) || a.srednica - b.srednica),
-    masa: pozycje.reduce((s, p) => s + p.masa, 0),
-    prety: podluzne.map(({ srednica, ksztalt, ...p }) => ({ nr: nr('pret', srednica, ksztalt), ...p })),
-    strzemiona: poprzeczne.map(({ rodzaj, srednica, ksztalt, ...s }) => ({ nr: nr(rodzaj, srednica, ksztalt), ...s })),
+    ...spis,
+    prety: podluzne.map(({ srednica, ksztalt, ...p }) => ({ nr: numerSztuki(spis, { rodzaj: 'pret', srednica, gatunek: stalPodluzna, ksztalt }), ...p })),
+    strzemiona: poprzeczne.map(({ rodzaj, srednica, ksztalt, ...s }) => ({ nr: numerSztuki(spis, { rodzaj, srednica, gatunek: stalStrzemion, ksztalt }), ...s })),
     uwagi: [...new Set(uwagi)],
   };
-}
-
-// --- Pozycje ---
-
-const klucz = ({ rodzaj, srednica, ksztalt: k }: Pick<Pozycja, 'rodzaj' | 'srednica' | 'ksztalt'>): string =>
-  [rodzaj, srednica, k.odcinki.join(','), k.katy.join(','), k.haki.poczatek?.prosty, k.haki.koniec?.prosty].join('/');
-
-/** Łączy jednakowe sztuki w pozycje i nadaje im numery. */
-function numeruj(sztuki: (Pick<Pozycja, 'rodzaj' | 'srednica' | 'gatunek' | 'ksztalt'> & { ile: number })[]): Pozycja[] {
-  const grupy = new Map<string, Omit<Pozycja, 'nr' | 'dlugoscRazem' | 'masa'>>();
-  for (const { ile, ...s } of sztuki) {
-    const g = grupy.get(klucz(s));
-    // Zbrojarnia tnie z dokładnością do centymetra, więc sumujemy długości już zaokrąglone.
-    if (g) g.liczba += ile;
-    else grupy.set(klucz(s), { ...s, dlugosc: Math.round(dlugoscPreta(s.ksztalt, s.srednica) / 10) * 10, liczba: ile });
-  }
-  const kolejnosc: readonly Pozycja['rodzaj'][] = ['pret', 'strzemie', 'spinka', 'pretPolki'];
-  return [...grupy.values()]
-    .sort((a, b) => kolejnosc.indexOf(a.rodzaj) - kolejnosc.indexOf(b.rodzaj) || b.dlugosc - a.dlugosc || b.srednica - a.srednica)
-    .map((p, i) => ({ ...p, nr: i + 1, dlugoscRazem: (p.liczba * p.dlugosc) / 1000, masa: p.liczba * masaPreta(p.srednica, p.dlugosc) }));
 }
 
 // --- Pręty podłużne ---

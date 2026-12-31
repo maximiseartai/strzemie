@@ -1,10 +1,10 @@
 /** Belka z boku z wyciągniętymi prętami i jej przekroje. Pręt i pozycja w wykazie wskazują się nawzajem. */
 import type { ComponentProps, ReactNode } from 'react';
-import { oparta, zamocowana, type Model, type Pozycja, type Wykaz } from '@strzemie/silnik';
-import { zapis, zJednostka } from '../format.ts';
+import { oparta, zamocowana, type Model, type Pozycja, type SlupPrzyPodporze, type SlupyPodpor, type Wykaz } from '@strzemie/silnik';
+import { zapis } from '../format.ts';
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import css from './prety.module.css';
-import { gruboscSciany, PODPORA, ulozPrzekroj, wWidoku, type Przekroj, type UkladWidoku } from './uklad.ts';
+import { gruboscSciany, licaPodpor, PODPORA, ulozPrzekroj, wWidoku, type Przekroj, type UkladPrzekroju, type UkladWidoku } from './uklad.ts';
 
 export interface Wskazywanie {
   nr: number | null;
@@ -17,6 +17,7 @@ interface PropsWidoku {
   wykaz: Wykaz;
   u: UkladWidoku;
   przekroje?: readonly Przekroj[];
+  slupy?: SlupyPodpor | undefined;
   wskazywanie?: Wskazywanie;
   /** Grupy prętów i strefy strzemion, które różnią się od belki obok. */
   zmienione?: ReadonlySet<string>;
@@ -45,7 +46,7 @@ function Czesc({ nr, grupa, wskazywanie, wyrozniona = false, children }: { nr: n
 /** Widoczna linia i niewidoczna, w którą łatwo trafić. */
 const Linia = ({ d, klasa }: { d: string; klasa: string | undefined }) => <><path className={css.trafienie} d={d} /><path className={klasa} d={d} /></>;
 
-export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione, gesty, children }: PropsWidoku) {
+export function Widok({ model, wykaz, u, przekroje = [], slupy, wskazywanie, zmienione, gesty, children }: PropsWidoku) {
   const { projekt, geometria: { h, obrys, otwor } } = model;
   const { belka: { podpory, dlugosc: L }, zbrojenie } = projekt;
   const { x, y } = u;
@@ -54,6 +55,7 @@ export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione,
   const strefy = new Map(wykaz.strzemiona.filter((s) => s.indeksStrefy !== null).map((s) => [`${s.indeksStrefy}/${s.nr}`, s]));
   const osie = [...new Set([0, ...podpory.map((p) => p.x), L])].sort((a, b) => a - b);
   const zWymiarami = u.wyciagniete.length > 0;
+  const lica = licaPodpor(model, u.beton);
   return (
     <svg className={css.rysunek} width={u.szerokosc} height={u.wysokosc} viewBox={`0 0 ${u.szerokosc} ${u.wysokosc}`} role={gesty ? 'group' : 'img'} aria-label={`Zbrojenie belki: ${projekt.nazwa}`} {...gesty}>
       {u.obwiednia ? <path className={css.os} d={podpory.flatMap((p) => { const s = model.strefyPodpor.find((q) => q.id === p.id); return (s ? [s.od, s.do] : [p.x]).map((v) => `M${n(x(v))} ${n(y(0))}V${u.wysokosc}`); }).join('')} /> : null}
@@ -62,6 +64,10 @@ export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione,
       {otwor ? <path className={css.ukryta} d={poziomy(otwor)} /> : null}
       {podpory.map((p) => {
         const wLewo = p.x < L / 2;
+        const slup = slupy?.get(p.id);
+
+        if (slup) return <Slup key={p.id} lewy={x(p.x - p.szerokosc / 2000)} prawy={x(p.x + p.szerokosc / 2000)} gora={y(h)} dol={y(0)} slup={slup} />;
+
         if (!oparta(p) && !zamocowana(p)) return null;
         if (oparta(p)) {
           const pol = Math.max(p.szerokosc, 100) / 2000;
@@ -104,12 +110,26 @@ export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione,
             const opis = mm(b - osie[i]!);
             return <Wymiar key={b} a={x(osie[i]!)} b={x(b)} y={u.yPrzesel} opis={szerokoscTekstu(opis, PISMO) < x(b) - x(osie[i]!) - 8 ? opis : undefined} />;
           })}
+          {u.yPodpor === null ? null : lica.slice(1).map((b, i) => <Wymiar key={b} a={x(lica[i]!)} b={x(b)} y={u.yPodpor!} opis={mm(b - lica[i]!)} />)}
         </>
       ) : null}
       {u.wyciagniete.map((p, i) => <WyciagnietyPret key={`${p.indeksGrupy}/${i}`} p={p} u={u} wykaz={wykaz} wskazywanie={wskazywanie} />)}
       {children}
     </svg>
   );
+}
+
+const WYSOKOSC_SLUPA_PX = 14;
+
+function Slup({ lewy, prawy, gora, dol, slup }: { lewy: number; prawy: number; gora: number; dol: number; slup: SlupPrzyPodporze }) {
+  const czesci = [...(slup.gora ? [{ od: gora, do: gora - WYSOKOSC_SLUPA_PX }] : []), ...(slup.dol ? [{ od: dol, do: dol + WYSOKOSC_SLUPA_PX }] : [])];
+
+  return czesci.map((c) => (
+    <g key={c.do}>
+      <rect className={css.trzon} x={lewy} y={Math.min(c.od, c.do)} width={prawy - lewy} height={WYSOKOSC_SLUPA_PX} />
+      <path className={css.krawedz} d={`M${n(lewy)} ${n(c.od)}V${n(c.do)}M${n(prawy)} ${n(c.od)}V${n(c.do)}`} />
+    </g>
+  ));
 }
 
 /** Zagięty koniec, dłuższy niż belka jest wysoka, wchodzi w ścianę, a na tym rysunku kończy się na jej krawędzi. */
@@ -126,6 +146,10 @@ function WyciagnietyPret({ p, u: { x, szerokosc }, wykaz, wskazywanie }: { p: Uk
       <Linia klasa={css.pret} d={`M${n(a)} ${n(p.py + p.hakOd)}V${n(p.py)}H${n(b)}V${n(p.py + p.hakDo)}`} />
       <Numer nr={p.nr} x={od + 9} y={p.py - 12} />
       <text className={css.opis} x={od + 24} y={p.py - 7.5}>{opis}</text>
+      {[{ px: a, hak: p.hakOd, ramie: p.ramieOd, zwrot: -1 }, { px: b, hak: p.hakDo, ramie: p.ramieDo, zwrot: 1 }].map(({ px, hak, ramie, zwrot }) => (ramie === 0 ? null : (
+        <text key={zwrot} className={css.wymiarHaka} x={px - zwrot * 5} y={p.py + hak / 2 + 4.5} textAnchor={zwrot > 0 ? 'end' : 'start'}>{zapis(Math.abs(ramie), 0)}</text>
+      )))}
+      {p.ramieOd !== 0 || p.ramieDo !== 0 ? <text className={css.liczba} x={(a + b) / 2} y={p.py + 14}>{zapis(pozycja.ksztalt.odcinki[1]!, 0)}</text> : null}
       {/* Oba kawałki leżą tuż obok siebie, a długość zakładu stoi pod miejscem, w którym zachodzą. */}
       {p.zaklad > 0 ? <text className={css.opisZakladu} x={a + (x(p.zaklad) - x(0)) / 2} y={p.yZakladu + 15}>zakład {mm(p.zaklad)}</text> : null}
     </Czesc>
@@ -146,6 +170,31 @@ const Wymiar = ({ a, b, y, opis }: { a: number; b: number; y: number; opis: stri
   </>
 );
 
+const OD_BETONU = 18;
+
+const DRUGI_RZAD = 20;
+
+function WymiaryPrzekroju({ u: { x, y, wymiary, lewa } }: { u: UkladPrzekroju }) {
+  const wPoprzek = [...wymiary.z].toSorted((a, b) => x(a) - x(b));
+  const [lewy, prawy, gora] = [wPoprzek[0]!, wPoprzek.at(-1)!, wymiary.y.at(-1)!];
+  const poziome = [{ poziomy: wPoprzek, yLinii: y(0) + OD_BETONU }, ...(wPoprzek.length > 2 ? [{ poziomy: [lewy, prawy], yLinii: y(0) + OD_BETONU + DRUGI_RZAD }] : [])];
+  const pionowe = [{ poziomy: wymiary.y, xLinii: lewa - OD_BETONU / 2 }, ...(wymiary.y.length > 2 ? [{ poziomy: [0, gora], xLinii: lewa - OD_BETONU / 2 - DRUGI_RZAD }] : [])];
+
+  return (
+    <>
+      {poziome.flatMap((rzad) => rzad.poziomy.slice(1).map((v, i) => <Wymiar key={`${rzad.yLinii}/${v}`} a={x(rzad.poziomy[i]!)} b={x(v)} y={rzad.yLinii} opis={zapis(Math.abs(v - rzad.poziomy[i]!), 0)} />))}
+      {pionowe.flatMap((rzad) => rzad.poziomy.slice(1).map((v, i) => <WymiarPionowy key={`${rzad.xLinii}/${v}`} a={y(rzad.poziomy[i]!)} b={y(v)} x={rzad.xLinii} opis={zapis(v - rzad.poziomy[i]!, 0)} />))}
+    </>
+  );
+}
+
+const WymiarPionowy = ({ a, b, x, opis }: { a: number; b: number; x: number; opis: string }) => (
+  <>
+    <path className={css.wymiar} d={`M${n(x)} ${n(a)}V${n(b)}M${n(x - 3)} ${n(a + 3)}l6 -6M${n(x - 3)} ${n(b + 3)}l6 -6`} />
+    <text className={css.liczba} transform={`translate(${n(x - 4)} ${n((a + b) / 2)}) rotate(-90)`}>{opis}</text>
+  </>
+);
+
 interface PropsPrzekroju {
   model: Model;
   wykaz: Wykaz;
@@ -158,7 +207,7 @@ interface PropsPrzekroju {
 }
 
 export function PrzekrojPretow({ model, wykaz, przekroj: { nazwa, sekcja, x }, skala, wskazywanie, zmienione, zOpisami = true }: PropsPrzekroju) {
-  const { projekt: { zbrojenie }, geometria: { h, obrys, otwor, szerokoscCalkowita: { od, do: dokad } } } = model;
+  const { projekt: { zbrojenie }, geometria: { obrys, otwor } } = model;
   const u = ulozPrzekroj(model, skala, zOpisami);
   const lamana = (punkty: readonly { y: number; z: number }[], zamknieta: boolean) => `M${punkty.map((p) => `${n(u.x(p.z))} ${n(u.y(p.y))}`).join('L')}${zamknieta ? 'Z' : ''}`;
   const wSekcji = wykaz.prety.filter((p) => p.odX <= x && x <= p.doX);
@@ -197,7 +246,7 @@ export function PrzekrojPretow({ model, wykaz, przekroj: { nazwa, sekcja, x }, s
       {zOpisami ? (
         <>
           <text className={css.tytulPrzekroju} x={u.lewa} y={14}>{nazwa}-{nazwa}</text>
-          <text className={css.wymiarHaka} x={u.lewa} y={u.y(0) + 16}>{zapis(dokad - od, 0)} × {zJednostka(h, 'wymiar')}</text>
+          <WymiaryPrzekroju u={u} />
         </>
       ) : null}
     </svg>

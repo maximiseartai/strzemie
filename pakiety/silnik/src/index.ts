@@ -85,9 +85,16 @@ export {
 export { dobierzZbrojenie, type Dobor, type Propozycja, type Zmiana } from './dobor/index.ts';
 export type { Element } from './dobor/elementy.ts';
 export { miejscaStrzemion, rozstawione, type MiejscaStrzemion } from './strzemiona.ts';
-export { wykazStali, type Pozycja, type Wykaz } from './wykaz/pozycje.ts';
+export { wykazStali, type Wykaz } from './wykaz/pozycje.ts';
+
+export { dlugoscCiecia, masaMetra, masaPreta, zestawienieStali, zlozSpis, type Pozycja, type SpisStali, type Sztuka, type Zestawienie } from './wykaz/spis.ts';
+
+export { poziomyKrawedzi, rysunekPozycji, type NazwaWarstwy } from './wykaz/kreski.ts';
+
+export { zasieg as zasiegRysunku, type ElementRysunku, type Punkt2 } from './wykaz/dxf.ts';
+
 export { punktyKsztaltu, type Ksztalt } from './wykaz/ksztalt.ts';
-export { odLewejNaPrzekroju, rysunekDxf } from './wykaz/rysunek.ts';
+export { odLewejNaPrzekroju, rysunekDxf, type SlupPrzyPodporze, type SlupyPodpor } from './wykaz/rysunek.ts';
 export * from './roznica/index.ts';
 export * from './import/index.ts';
 export * from './slup/index.ts';

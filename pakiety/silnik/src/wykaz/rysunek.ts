@@ -9,25 +9,11 @@ import type { Geometria } from '../przekroj/geometria.ts';
 import type { GrupaPretow, Podpora, Projekt } from '../schemat.ts';
 import { pl } from '../sgn/wspolne.ts';
 import type { WynikAnalizy } from '../wyniki.ts';
-import { zapiszDxf, type ElementRysunku, type Punkt2, type Warstwa } from './dxf.ts';
+import { zapiszDxf, zasieg, type ElementRysunku, type Punkt2 } from './dxf.ts';
+import { ksztaltZWymiarami, lamana, lancuch, linia, napis, poziomyKrawedzi, WARSTWY, wymiar, type NazwaWarstwy } from './kreski.ts';
 import { punktyKsztaltu } from './ksztalt.ts';
-import { wykazStali, type Pozycja, type UlozonyPret, type Wykaz } from './pozycje.ts';
-
-export const WARSTWY = [
-  { nazwa: 'BETON', kolor: 7 },
-  { nazwa: 'KRAWEDZIE_NIEWIDOCZNE', kolor: 8, linia: 'DASHED' },
-  { nazwa: 'PODPORY', kolor: 8 },
-  { nazwa: 'PRETY_DOLNE', kolor: 1 },
-  { nazwa: 'PRETY_GORNE', kolor: 5 },
-  { nazwa: 'PRETY_BOCZNE', kolor: 6 },
-  { nazwa: 'STRZEMIONA', kolor: 3 },
-  { nazwa: 'PRETY_POLEK', kolor: 4 },
-  { nazwa: 'WYMIARY', kolor: 8 },
-  { nazwa: 'OPISY', kolor: 7 },
-  { nazwa: 'WYKAZ', kolor: 7 },
-] as const satisfies readonly Warstwa[];
-
-type NazwaWarstwy = (typeof WARSTWY)[number]['nazwa'];
+import { wykazStali, type UlozonyPret, type Wykaz } from './pozycje.ts';
+import { zestawienieStali, type Pozycja } from './spis.ts';
 
 const WARSTWA_PRETOW: Record<GrupaPretow['polozenie'], NazwaWarstwy> = { dol: 'PRETY_DOLNE', gora: 'PRETY_GORNE', bok: 'PRETY_BOCZNE' };
 
@@ -35,9 +21,19 @@ const PISMO = 50;
 const TYTUL = 80;
 const ODSTEP = 6 * PISMO;
 
-/** Rysunek jako tekst pliku .dxf. @param wynik gotowa analiza tego samego projektu */
-export function rysunekDxf(projekt: Projekt, wynik: WynikAnalizy = analizuj(projekt)): string {
-  if (!wynik.ok) return zapiszDxf(wynik.uwagi.map((u, i) => ({ typ: 'tekst', warstwa: 'OPISY', p: [0, -2 * PISMO * i], wysokosc: PISMO, tresc: u.tresc })), WARSTWY);
+export interface SlupPrzyPodporze {
+  readonly dol: boolean;
+  readonly gora: boolean;
+}
+
+export type SlupyPodpor = ReadonlyMap<string, SlupPrzyPodporze>;
+
+const BEZ_SLUPOW: SlupyPodpor = new Map();
+
+export const rysunekDxf = (projekt: Projekt, wynik: WynikAnalizy = analizuj(projekt), slupy = BEZ_SLUPOW): string => zapiszDxf(kreskiBelki(projekt, wynik, slupy), WARSTWY);
+
+export function kreskiBelki(projekt: Projekt, wynik: WynikAnalizy = analizuj(projekt), slupy = BEZ_SLUPOW): ElementRysunku[] {
+  if (!wynik.ok) return wynik.uwagi.map((u, i) => podpis('OPISY', [0, -2 * PISMO * i], u.tresc));
   const { model } = wynik;
   const wykaz = wykazStali(projekt, wynik);
   const przekroje = roznePrzekroje(model);
@@ -47,33 +43,20 @@ export function rysunekDxf(projekt: Projekt, wynik: WynikAnalizy = analizuj(proj
 
   const wyciagniete = pretyWyciagniete(model, wykaz, -3.5 * ODSTEP);
   const strzemiona = strzemionaWyciagniete(wykaz, obok, -3.5 * ODSTEP);
-  const elementy: ElementRysunku[] = [
-    napis('OPISY', [0, h + 2 * ODSTEP], projekt.nazwa, TYTUL),
-    napis('OPISY', [0, h + 2 * ODSTEP - 2 * PISMO], opisMaterialow(projekt)),
-    ...widok(model, wykaz, przekroje),
+  return [
+    podpis('OPISY', [0, h + 2 * ODSTEP], projekt.nazwa, TYTUL),
+    podpis('OPISY', [0, h + 2 * ODSTEP - 2 * PISMO], opisMaterialow(projekt)),
+    ...widok(model, wykaz, przekroje, slupy),
     ...wyciagniete.elementy,
     ...przekroje.flatMap((p, i) => przekroj(model, wykaz, p, obok + i * (szerokosc(model) + 2.5 * ODSTEP))),
     ...strzemiona.elementy,
     ...tabelaWykazu(wykaz, projekt, Math.min(wyciagniete.dol, strzemiona.dol) - ODSTEP),
   ];
-  return zapiszDxf(elementy, WARSTWY);
 }
 
-// --- Cegiełki ---
+const podpis = (warstwa: NazwaWarstwy, p: Punkt2, tresc: string, wysokosc = PISMO, wyrownanie: 'lewo' | 'srodek' | 'prawo' = 'lewo'): ElementRysunku => napis(warstwa, p, tresc, wysokosc, { wyrownanie });
 
-const linia = (warstwa: NazwaWarstwy, a: Punkt2, b: Punkt2): ElementRysunku => ({ typ: 'linia', warstwa, a, b });
-const lamana = (warstwa: NazwaWarstwy, punkty: readonly Punkt2[], zamknieta = false): ElementRysunku => ({ typ: 'lamana', warstwa, punkty, zamknieta });
-const napis = (warstwa: NazwaWarstwy, p: Punkt2, tresc: string, wysokosc = PISMO, wyrownanie: 'lewo' | 'srodek' | 'prawo' = 'lewo'): ElementRysunku =>
-  ({ typ: 'tekst', warstwa, p, wysokosc, tresc, wyrownanie });
-
-function wymiar(x1: number, x2: number, y: number, tresc = pl(x2 - x1)): ElementRysunku[] {
-  const kreska = PISMO / 2;
-  return [
-    linia('WYMIARY', [x1, y], [x2, y]),
-    ...[x1, x2].map((x) => linia('WYMIARY', [x - kreska, y - kreska], [x + kreska, y + kreska])),
-    napis('WYMIARY', [(x1 + x2) / 2, y + PISMO / 3], tresc, PISMO, 'srodek'),
-  ];
-}
+const poziomy = (x1: number, x2: number, y: number, tresc?: string): ElementRysunku[] => wymiar([x1, y], [x2, y], { pismo: PISMO, ...(tresc !== undefined && { tresc }) });
 
 const opisMaterialow = ({ materialy: m, zbrojenie, przekroj }: Projekt): string =>
   `Beton ${m.beton}, pręty ${m.stalPodluzna}, strzemiona ${m.stalStrzemion}, otulina ${pl(zbrojenie.otulina)} mm. Wymiary w mm.${przekroj.ksztalt === 'katowy' ? ' Przekroje widziane od prawego końca belki.' : ''}`;
@@ -88,8 +71,15 @@ function koncePodpor({ belka }: Projekt): [number, number] {
   return [-zaKoniec(0), belka.dlugosc * 1000 + zaKoniec(belka.dlugosc)];
 }
 
-function rysunekPodpory(p: Podpora, h: number, L: number): ElementRysunku[] {
+function rysunekPodpory(p: Podpora, h: number, L: number, slup: SlupPrzyPodporze | undefined): ElementRysunku[] {
   const x = p.x * 1000;
+
+  if (slup) {
+    const [lewy, prawy] = [x - p.szerokosc / 2, x + p.szerokosc / 2];
+
+    return [...(slup.dol ? [[0, -ODSTEP] as const] : []), ...(slup.gora ? [[h, h + ODSTEP] as const] : [])].flatMap(([od, dokad]) => [linia('PODPORY', [lewy, od], [lewy, dokad]), linia('PODPORY', [prawy, od], [prawy, dokad])]);
+  }
+
   if (oparta(p)) {
     const polowa = Math.max(p.szerokosc, 100) / 2;
     return [lamana('PODPORY', [[x - polowa, 0], [x + polowa, 0], [x + polowa, -ODSTEP], [x - polowa, -ODSTEP]], true)];
@@ -100,7 +90,13 @@ function rysunekPodpory(p: Podpora, h: number, L: number): ElementRysunku[] {
   return [lamana('PODPORY', [[x, -ODSTEP], [x + grubosc, -ODSTEP], [x + grubosc, h + ODSTEP], [x, h + ODSTEP]], true)];
 }
 
-function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[]): ElementRysunku[] {
+function licaPodpor(podpory: readonly Podpora[], od: number, dokad: number): number[] {
+  const lica = podpory.flatMap((p) => (oparta(p) && p.szerokosc > 0 ? [p.x * 1000 - p.szerokosc / 2, p.x * 1000 + p.szerokosc / 2] : [p.x * 1000]));
+
+  return [od, ...lica, dokad].filter((x) => x >= od - 1e-3 && x <= dokad + 1e-3).toSorted((a, b) => a - b).filter((x, i, t) => i === 0 || x - t[i - 1]! > 0.1);
+}
+
+function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[], slupy: SlupyPodpor): ElementRysunku[] {
   const { projekt, geometria: { h, obrys, otwor } } = model;
   const { belka, zbrojenie } = projekt;
   const L = belka.dlugosc * 1000;
@@ -112,7 +108,7 @@ function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[]): Elem
     lamana('BETON', [[x0, 0], [x1, 0], [x1, h], [x0, h]], true),
     ...krawedzie('BETON', obrys),
     ...krawedzie('KRAWEDZIE_NIEWIDOCZNE', otwor ?? []),
-    ...belka.podpory.flatMap((p) => rysunekPodpory(p, h, L)),
+    ...belka.podpory.flatMap((p) => rysunekPodpory(p, h, L, slupy.get(p.id))),
     // Miejsce połączenia. Jego kształt zależy od systemu, więc rysunek pokazuje tylko, gdzie jest.
     ...(belka.przeguby ?? []).map((g) => linia('PODPORY', [g.x * 1000, -0.5 * ODSTEP], [g.x * 1000, h + 0.5 * ODSTEP])),
     ...pretyWWidoku(wykaz.prety).map((p) => lamana(WARSTWA_PRETOW[zbrojenie.prety[p.indeksGrupy]!.polozenie], osPreta(p))),
@@ -120,14 +116,15 @@ function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[]): Elem
     ...miejsca(wykaz).flatMap(({ x, y0, y1 }) => x.map((v) => linia('STRZEMIONA', [v * 1000, y0], [v * 1000, y1]))),
     ...zbrojenie.strzemiona.flatMap((s, i) => {
       const u = wykaz.strzemiona.find((q) => q.indeksStrefy === i);
-      return u ? wymiar(Math.max(0, s.odX * 1000), Math.min(L, s.doX * 1000), -1.4 * ODSTEP, `${u.x.length} nr${u.nr} co ${pl(Math.floor((u.rozstaw ?? s.rozstaw) + 1e-6))}`) : [];
+      return u ? poziomy(Math.max(0, s.odX * 1000), Math.min(L, s.doX * 1000), -1.4 * ODSTEP, `${u.x.length} nr${u.nr} co ${pl(Math.floor((u.rozstaw ?? s.rozstaw) + 1e-6))}`) : [];
     }),
-    ...osie.slice(1).flatMap((x, i) => wymiar(osie[i]!, x, -1.9 * ODSTEP)),
+    ...osie.slice(1).flatMap((x, i) => poziomy(osie[i]!, x, -1.9 * ODSTEP)),
+    ...lancuch(licaPodpor(belka.podpory, x0, x1).map((x): Punkt2 => [x, -2.4 * ODSTEP]), { pismo: PISMO }),
     ...przekroje.flatMap((p) => {
       const x = p.x * 1000;
       return [
         linia('WYMIARY', [x, h + 0.2 * ODSTEP], [x, h + 0.6 * ODSTEP]), linia('WYMIARY', [x, -0.2 * ODSTEP], [x, -0.6 * ODSTEP]),
-        napis('OPISY', [x + PISMO / 2, h + 0.35 * ODSTEP], p.nazwa), napis('OPISY', [x + PISMO / 2, -0.55 * ODSTEP], p.nazwa),
+        podpis('OPISY', [x + PISMO / 2, h + 0.35 * ODSTEP], p.nazwa), podpis('OPISY', [x + PISMO / 2, -0.55 * ODSTEP], p.nazwa),
       ];
     }),
   ];
@@ -173,11 +170,11 @@ function pretyWyciagniete(model: Model, wykaz: Wykaz, odY: number): { elementy: 
     y -= Math.max(0, p.ramieOd, p.ramieDo);
     elementy.push(
       lamana(WARSTWA_PRETOW[polozenie(p)], osPreta(p, y)),
-      napis('OPISY', [(a + b) / 2, y + PISMO / 2], opisPozycji({ ...pozycja, liczba: sztuk }), PISMO, 'srodek'),
+      podpis('OPISY', [(a + b) / 2, y + PISMO / 2], opisPozycji({ ...pozycja, liczba: sztuk }), PISMO, 'srodek'),
       // Odcinek prosty stoi w kształcie po ramieniu, a gdy ramion nie ma, jest jedyny.
-      napis('WYMIARY', [(a + b) / 2, y - 1.4 * PISMO], pl(pozycja.ksztalt.odcinki[1] ?? pozycja.ksztalt.odcinki[0]!), PISMO, 'srodek'),
+      podpis('WYMIARY', [(a + b) / 2, y - 1.4 * PISMO], pl(pozycja.ksztalt.odcinki[1] ?? pozycja.ksztalt.odcinki[0]!), PISMO, 'srodek'),
       ...([[a, p.ramieOd, 'prawo'], [b, p.ramieDo, 'lewo']] as const).filter(([, ramie]) => ramie !== 0).map(([x, ramie, strona]) =>
-        napis('WYMIARY', [x + (strona === 'lewo' ? 1 : -1) * (PISMO / 2), y + ramie / 2], pl(Math.abs(ramie)), PISMO, strona)),
+        podpis('WYMIARY', [x + (strona === 'lewo' ? 1 : -1) * (PISMO / 2), y + ramie / 2], pl(Math.abs(ramie)), PISMO, strona)),
     );
     y -= Math.max(0, -p.ramieOd, -p.ramieDo) + ODSTEP;
   }
@@ -199,14 +196,11 @@ function strzemionaWyciagniete(wykaz: Wykaz, odX: number, odY: number): { elemen
     if (p.rodzaj === 'pret') continue;
     const os = punktyKsztaltu(p.ksztalt, p.rodzaj === 'pretPolki' && p.ksztalt.odcinki.length === 1 ? 0 : -90);
     const [xs, ys] = [os.map((q) => q.x), os.map((q) => q.y)];
-    const [lewy, gora] = [Math.min(...xs), Math.max(...ys)];
-    const [szer, wys] = [Math.max(...xs) - lewy, gora - Math.min(...ys)];
-    elementy.push(
-      lamana(p.rodzaj === 'pretPolki' ? 'PRETY_POLEK' : 'STRZEMIONA', os.map((q) => [x + q.x - lewy, odY + q.y - gora])),
-      napis('OPISY', [x, odY + PISMO], opisPozycji(p)),
-      napis('WYMIARY', [x, odY - wys - 1.5 * PISMO], opisKsztaltu(p)),
-    );
-    dol = Math.min(dol, odY - wys - 2 * PISMO);
+    const [szer, wys] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+    const start = p.rodzaj === 'pretPolki' && p.ksztalt.odcinki.length === 1 ? 0 : -90;
+    const ksztalt = ksztaltZWymiarami(p.ksztalt, [x, odY - wys], { pismo: PISMO, warstwa: p.rodzaj === 'pretPolki' ? 'PRETY_POLEK' : 'STRZEMIONA', start });
+    elementy.push(...ksztalt, podpis('OPISY', [x, odY + PISMO], opisPozycji(p)));
+    dol = Math.min(dol, zasieg(ksztalt).min[1]);
     x += Math.max(szer, 14 * PISMO) + ODSTEP;
   }
   return { elementy, dol };
@@ -243,6 +237,16 @@ const szerokosc = ({ geometria: { szerokoscCalkowita: { od, do: dokad } } }: Mod
  */
 export const odLewejNaPrzekroju = ({ szerokoscCalkowita }: Pick<Geometria, 'szerokoscCalkowita'>, z: number): number => szerokoscCalkowita.do - z;
 
+function wymiaryPrzekroju({ obrys, h }: Geometria, naRysunek: (p: { y: number; z: number }) => Punkt2): ElementRysunku[] {
+  const [wPoprzek, wPionie] = [poziomyKrawedzi(obrys.map((p) => naRysunek(p)[0])), poziomyKrawedzi(obrys.map((p) => p.y))];
+  const [lewy, prawy] = [wPoprzek[0]!, wPoprzek.at(-1)!];
+
+  return [
+    ...lancuch(wPoprzek.map((x): Punkt2 => [x, 0]), { pismo: PISMO, odsun: -2 * PISMO }), ...(wPoprzek.length > 2 ? wymiar([lewy, 0], [prawy, 0], { pismo: PISMO, odsun: -4.5 * PISMO }) : []),
+    ...lancuch(wPionie.map((y): Punkt2 => [lewy, y]), { pismo: PISMO, odsun: 1.5 * PISMO }), ...(wPionie.length > 2 ? wymiar([lewy, 0], [lewy, h], { pismo: PISMO, odsun: 4 * PISMO }) : []),
+  ];
+}
+
 function przekroj(model: Model, wykaz: Wykaz, { nazwa, sekcja, x }: Przekroj, wX: number): ElementRysunku[] {
   const { geometria, projekt: { zbrojenie } } = model;
   const { h, obrys, otwor } = geometria;
@@ -261,33 +265,44 @@ function przekroj(model: Model, wykaz: Wykaz, { nazwa, sekcja, x }: Przekroj, wX
     ...sekcja.prety.map((p): ElementRysunku => ({
       typ: 'okrag', warstwa: WARSTWA_PRETOW[zbrojenie.prety[p.indeksGrupy]!.polozenie], srodek: naRysunek(p), r: p.srednica / 2,
     })),
-    napis('OPISY', [wX, h + 0.35 * ODSTEP], `${nazwa}-${nazwa}`, TYTUL),
-    ...wymiar(wX, wX + szerokosc(model), -0.6 * ODSTEP),
-    napis('WYMIARY', [wX - PISMO, h / 2], `h=${pl(h)}`, PISMO, 'prawo'),
-    ...opisy.map((o, i) => napis('OPISY', [wX, -ODSTEP - 1.5 * PISMO * i], o)),
+    podpis('OPISY', [wX, h + 0.35 * ODSTEP], `${nazwa}-${nazwa}`, TYTUL),
+    ...wymiaryPrzekroju(geometria, naRysunek),
+    ...opisy.map((o, i) => podpis('OPISY', [wX, -ODSTEP - 1.5 * PISMO * i], o)),
   ];
 }
 
 // --- Tabela ---
 
+const KOLUMNY = [['Nr', 200], ['ø [mm]', 300], ['Kształt [mm]', 1300], ['Długość [mm]', 600], ['Liczba', 350]] as const;
+
+const KOLUMNA_SREDNICY = 420;
+
+const wierszSumy = (podpisSumy: string, wartosci: readonly string[]): string[] => ['', '', podpisSumy, '', '', ...wartosci];
+
 function tabelaWykazu(wykaz: Wykaz, { nazwa }: Projekt, odY: number): ElementRysunku[] {
-  const KOLUMNY = [['Nr', 200], ['ø [mm]', 300], ['Stal', 400], ['Kształt [mm]', 1300], ['Długość [mm]', 600], ['Liczba', 350], ['Razem [m]', 450], ['Masa [kg]', 450]] as const;
-  const szer = KOLUMNY.reduce((s, [, w]) => s + w, 0);
+  const z = zestawienieStali(wykaz);
+  const jednaStal = new Set(z.kolumny.map((k) => k.gatunek)).size === 1;
   const wiersz = 2 * PISMO;
-  const wiersze = [
-    KOLUMNY.map(([n]) => n as string),
-    ...wykaz.pozycje.map((p) => [String(p.nr), pl(p.srednica), p.gatunek, opisKsztaltu(p), String(p.dlugosc), String(p.liczba), pl(p.dlugoscRazem, 2), pl(p.masa, 1)]),
-    ...wykaz.sumy.map((s) => ['', pl(s.srednica), s.gatunek, 'razem', '', '', pl(s.dlugosc, 2), pl(s.masa, 1)]),
-    ['', '', '', 'Masa stali', '', '', '', pl(wykaz.masa, 1)],
+
+  const wiersze: readonly (readonly string[])[] = [
+    [...KOLUMNY.map(([n]) => n), ...z.kolumny.map((k) => `ø${pl(k.srednica)}${jednaStal ? '' : ` ${k.gatunek}`} [m]`)],
+    ...z.wiersze.map(({ pozycja: p, wKolumnach }) => [String(p.nr), pl(p.srednica), opisKsztaltu(p), String(p.dlugosc), String(p.liczba), ...wKolumnach.map((v) => (v === null ? '' : pl(v, 2)))]),
+    wierszSumy('Długość razem [m]', z.kolumny.map((k) => pl(k.dlugosc, 2))),
+    wierszSumy('Masa 1 m [kg]', z.kolumny.map((k) => pl(k.masaMetra, 3))),
+    wierszSumy('Masa [kg]', z.kolumny.map((k) => pl(k.masa, 1))),
+    wierszSumy(`Masa stali ${jednaStal ? `${z.kolumny[0]?.gatunek ?? ''} ` : ''}[kg]`, z.kolumny.map((_, i) => (i === z.kolumny.length - 1 ? pl(z.masa, 1) : ''))),
   ];
+
   const y = (i: number) => odY - wiersz * i;
   let x = 0;
-  const granice = [0, ...KOLUMNY.map(([, w]) => (x += w))];
+  const granice = [0, ...KOLUMNY.map(([, w]) => (x += w)), ...z.kolumny.map(() => (x += KOLUMNA_SREDNICY))];
+  const szer = granice.at(-1)!;
+
   return [
-    napis('WYKAZ', [0, odY + PISMO], `Wykaz stali: ${nazwa}`, TYTUL),
+    podpis('WYKAZ', [0, odY + PISMO], `Wykaz stali: ${nazwa}`, TYTUL),
     ...Array.from({ length: wiersze.length + 1 }, (_, i) => linia('WYKAZ', [0, y(i)], [szer, y(i)])),
     ...granice.map((g) => linia('WYKAZ', [g, y(0)], [g, y(wiersze.length)])),
-    ...wiersze.flatMap((w, i) => w.flatMap((t, k) => (t ? [napis('WYKAZ', [granice[k]! + PISMO / 2, y(i + 1) + PISMO / 2], t)] : []))),
-    ...wykaz.uwagi.map((u, i) => napis('OPISY', [0, y(wiersze.length) - 2 * PISMO * (i + 1)], u)),
+    ...wiersze.flatMap((w, i) => w.flatMap((t, k) => (t ? [podpis('WYKAZ', [granice[k]! + PISMO / 2, y(i + 1) + PISMO / 2], t)] : []))),
+    ...wykaz.uwagi.map((u, i) => podpis('OPISY', [0, y(wiersze.length) - 2 * PISMO * (i + 1)], u)),
   ];
 }

@@ -1,0 +1,43 @@
+.kreski {
+  display: block;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.kreski path,
+.kreski circle {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-linejoin: round;
+}
+.kreski text {
+  fill: var(--tekst);
+  white-space: pre;
+}
+.kreski [data-warstwa='beton'] {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.kreski [data-warstwa='krawedzie_niewidoczne'] {
+  stroke-dasharray: 6 4;
+}
+.kreski [data-warstwa='podpory'] {
+  fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  stroke: none;
+}
+.kreski path[data-pret] {
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.kreski circle[data-pret] {
+  fill: var(--tekst);
+  stroke: none;
+}
+.kreski path[data-warstwa='wymiary'] {
+  stroke-width: 0.75;
+}
+.kreski text[data-warstwa='wymiary'] {
+  fill: var(--tekst-2);
+}
+.kreski circle[data-warstwa='opisy'] {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+}
