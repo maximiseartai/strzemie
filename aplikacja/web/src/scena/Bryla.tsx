@@ -114,6 +114,8 @@ export interface PropsBryly {
   nazwa?: string;
   bezNapisow?: boolean;
   spokojna?: boolean;
+  bezObciazen?: boolean;
+  koniecObciazenia?: number | undefined;
 }
 
 const NIC_NIE_ZASLANIA: Zaslonieta = { prawo: 0, dol: 0 };
@@ -157,7 +159,7 @@ export function Bryla(props: PropsBryly) {
 function Obraz({
   model, pola, mapa, ogien = null, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
   reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
-  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onPrzegub, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, mechanizm = null, pasek, patrz = null, onSpojrzenie = nic, onKierunek = nic, onGotowa = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, zmianaZbrojenia = null, nazwa = 'Belka w trzech wymiarach', bezNapisow = false, spokojna = false, onUtrata,
+  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onPrzegub, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, mechanizm = null, pasek, patrz = null, onSpojrzenie = nic, onKierunek = nic, onGotowa = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, zmianaZbrojenia = null, nazwa = 'Belka w trzech wymiarach', bezNapisow = false, spokojna = false, bezObciazen = false, koniecObciazenia, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
   useEffect(() => gest(plotno.current), []);
@@ -219,8 +221,8 @@ function Obraz({
     // Strzemiona zależą tylko od zbrojenia i kształtu, a model zmienia się przy każdym ruchu obciążenia.
   }, [zbrojenie, ksztalt, model.projekt.belka.dlugosc]);
   const rysy = useMemo(() => podaneRysy ?? rysyBelki(model, null), [podaneRysy, model]);
-  const wyposazenie = useMemo(() => rozstawWyposazenie(model, podloga), [model, podloga]);
-  const wProbie = useMemo(() => (rosnace && pokaz ? rosnaceObciazenie(model, podloga, pokaz) : null), [rosnace, model, podloga, pokaz]);
+  const wyposazenie = useMemo(() => rozstawWyposazenie(bezObciazen ? { ...model, projekt: { ...model.projekt, obciazenia: [] } } : model, podloga), [model, podloga, bezObciazen]);
+  const wProbie = useMemo(() => (rosnace && pokaz ? rosnaceObciazenie(model, podloga, pokaz, koniecObciazenia) : null), [rosnace, model, podloga, pokaz, koniecObciazenia]);
 
   useWyroznienie(most, zasoby, model, wyposazenie, wskazanie?.w ?? null, zaznaczenie);
 

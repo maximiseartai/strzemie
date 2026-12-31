@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { type BufferGeometry, Color, type InstancedMesh, type Material, Matrix4 } from 'three';
 import type { Model } from '@strzemie/silnik';
 import { naHex } from '../ui/kolor.ts';
@@ -39,6 +39,14 @@ const ZAPALONE_NA_S = 0.45;
 
 const NAJDLUZSZA_KLATKA_S = 0.1;
 
+const NAD_WSZYSTKIM = 6;
+
+const KRESKA_PX = 9;
+
+const NAJKROTSZA_KRESKA_M = 0.06;
+
+const CZESC_OKNA_NA_BELKE = 0.75;
+
 const NIEWIDOCZNY = new Matrix4().makeScale(0, 0, 0);
 
 const slad = (postep: number, macierz: Matrix4): Matrix4 => (postep > 0 ? macierz : NIEWIDOCZNY);
@@ -74,12 +82,13 @@ interface PropsWarstwy<T> {
   macierz: (e: T, postep: number) => Matrix4;
   material: Material;
   zapalony?: Material;
+  porzadek?: number;
   zegar: Zegar;
 }
 
-function Warstwa<T>({ elementy, geometria, atrybuty, macierz, material, zapalony = material, zegar }: PropsWarstwy<T>) {
+function Warstwa<T>({ elementy, geometria, atrybuty, macierz, material, zapalony = material, porzadek = 0, zegar }: PropsWarstwy<T>) {
   const naStarcie = useMemo<DaneEgzemplarzy>(() => ({ macierze: elementy.map((e) => macierz(e, zegar.postep())), atrybuty: atrybuty(elementy) }), [elementy, atrybuty, macierz, zegar]);
-  const siatka: InstancedMesh = usePowielone(geometria, [geometria], material, naStarcie);
+  const siatka: InstancedMesh = usePowielone(geometria, [geometria], material, naStarcie, porzadek);
 
   useFrame(() => {
     const postep = zegar.postep();
@@ -115,8 +124,12 @@ export function ZbrojenieWZmianie({ przed, po, trwa, odRazu, opoznienieS, onKoni
   }, -2);
 
   const kolor = useMemo(() => new Color(naHex('var(--chwyt)')), []);
-  const zapalony = useZwalniane(() => zasoby.materialWyrozniony('pret', kolor, false), [zasoby, kolor]);
-  const przerywany = useZwalniane(() => zasoby.materialWyrozniony('pret', kolor, true), [zasoby, kolor]);
+  const zapalony = useZwalniane(() => zasoby.materialWyrozniony('pret', kolor, null), [zasoby, kolor]);
+  const szerokoscPx = useThree((s) => s.size.width);
+  const kreska = useRef({ value: NAJKROTSZA_KRESKA_M }).current;
+  kreska.value = Math.max(NAJKROTSZA_KRESKA_M, (KRESKA_PX * otoczenie.dlugosc) / (CZESC_OKNA_NA_BELKE * szerokoscPx));
+
+  const przerywany = useZwalniane(() => zasoby.materialWyrozniony('pret', kolor, kreska), [zasoby, kolor, kreska]);
   const [stojace, zmieniane] = useMemo(() => [prety.filter((q) => !zmieniaMiejsce(q)), prety.filter(zmieniaMiejsce)], [prety]);
   const macierz = useCallback((q: PretWZmianie, postep: number) => macierzPreta(q, postep, otoczenie), [otoczenie]);
   const wspolne = { geometria: geometriaPreta, atrybuty: atrybutyPretow, zegar };
@@ -125,16 +138,16 @@ export function ZbrojenieWZmianie({ przed, po, trwa, odRazu, opoznienieS, onKoni
     <>
       <Warstwa {...wspolne} elementy={stojace} macierz={macierz} material={zasoby.materialy.prety} />
       <Warstwa {...wspolne} elementy={zmieniane} macierz={macierz} material={zasoby.materialy.prety} zapalony={zapalony} />
-      <Warstwa {...wspolne} elementy={zmieniane} macierz={sladPreta} material={przerywany} />
-      {typy.map((typ) => <StrzemionaWZmianie key={typ.klucz} typ={typ} zegar={zegar} otoczenie={otoczenie} zasoby={zasoby} kolor={kolor} />)}
+      <Warstwa {...wspolne} elementy={zmieniane} macierz={sladPreta} material={przerywany} porzadek={NAD_WSZYSTKIM} />
+      {typy.map((typ) => <StrzemionaWZmianie key={typ.klucz} typ={typ} zegar={zegar} otoczenie={otoczenie} zasoby={zasoby} kolor={kolor} kreska={kreska} />)}
     </>
   );
 }
 
-function StrzemionaWZmianie({ typ: { osie, srednica, strzemiona }, zegar, otoczenie, zasoby, kolor }: { typ: TypStrzemionWZmianie; zegar: Zegar; otoczenie: Otoczenie; zasoby: Zasoby; kolor: Color }) {
+function StrzemionaWZmianie({ typ: { osie, srednica, strzemiona }, zegar, otoczenie, zasoby, kolor, kreska }: { typ: TypStrzemionWZmianie; zegar: Zegar; otoczenie: Otoczenie; zasoby: Zasoby; kolor: Color; kreska: { value: number } }) {
   const zwykly = useZwalniane(() => zasoby.materialStrzemion(srednica, false), [zasoby, srednica]);
-  const zapalony = useZwalniane(() => zasoby.materialWyrozniony('strzemie', kolor, false), [zasoby, kolor]);
-  const przerywany = useZwalniane(() => zasoby.materialWyrozniony('strzemie', kolor, true), [zasoby, kolor]);
+  const zapalony = useZwalniane(() => zasoby.materialWyrozniony('strzemie', kolor, null), [zasoby, kolor]);
+  const przerywany = useZwalniane(() => zasoby.materialWyrozniony('strzemie', kolor, kreska), [zasoby, kolor, kreska]);
   const [zostaja, wypadaja] = useMemo(() => [strzemiona.filter((s) => s.dokad !== null), strzemiona.filter((s) => s.dokad === null)], [strzemiona]);
   const geometria = useCallback(() => geometriaStrzemienia(osie, srednica), [osie, srednica]);
   const macierz = useCallback((s: StrzemieWZmianie, postep: number) => macierzStrzemienia(s, postep, otoczenie), [otoczenie]);
@@ -145,7 +158,7 @@ function StrzemionaWZmianie({ typ: { osie, srednica, strzemiona }, zegar, otocze
     <>
       <Warstwa {...wspolne} elementy={zostaja} macierz={macierz} material={zwykly} />
       <Warstwa {...wspolne} elementy={wypadaja} macierz={macierz} material={zwykly} zapalony={zapalony} />
-      <Warstwa {...wspolne} elementy={wypadaja} macierz={macierzSladu} material={przerywany} />
+      <Warstwa {...wspolne} elementy={wypadaja} macierz={macierzSladu} material={przerywany} porzadek={NAD_WSZYSTKIM} />
     </>
   );
 }

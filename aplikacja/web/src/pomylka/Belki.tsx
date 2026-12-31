@@ -1,15 +1,17 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { domyslnaPodloga, zbudujModel, type Model, type Projekt } from '@strzemie/silnik';
+import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useZasloniete } from '../powloka/uklad.ts';
 import { Bryla } from '../scena/Bryla.tsx';
 import type { Zaslonieta } from '../scena/kadr.ts';
 import { wysokoscPodpor } from '../scena/obciazenia.ts';
-import { rysyBelki } from '../scena/rysy.ts';
 import type { ZmianaNaOczach } from '../scena/ZbrojenieWZmianie.tsx';
 import { analizaProjektu } from '../stan/analiza.ts';
 import { mniejRuchu } from '../stan/zniszczenie.ts';
 import type { MozliwaPomylka } from './licz.ts';
 import css from './pomylka.module.css';
+import { odCiezaruWlasnego } from './przy-zerze.ts';
+import { opisPekniecia } from './slowa.ts';
 import { useZPokazu } from './useWspolnyPokaz.ts';
 import type { BelkaWPokazie, WspolnyPokaz } from './wspolny-pokaz.ts';
 
@@ -32,8 +34,6 @@ export default function Belki({ projekt, czynna, pokaz, children }: Props) {
   const wynik = analizaProjektu(projekt);
   const [pierwszaGotowa, ustawPierwszaGotowa] = useState(false);
   const naGotowa = useCallback(() => ustawPierwszaGotowa(true), []);
-  const ruszyl = useZPokazu(pokaz, (p) => p.stan !== 'poczatek', false);
-  const wRuchu = ruszyl ? pokaz : null;
   const podloga = useMemo(() => pokaz && wspolnaPodloga(pokaz, projekt), [pokaz, projekt]);
 
   if (!wynik.ok) return null;
@@ -43,10 +43,10 @@ export default function Belki({ projekt, czynna, pokaz, children }: Props) {
   return (
     <div className={css.belki} style={{ paddingBottom: dol }}>
       <figure className={css.belka}>
-        <JednaBelka {...wspolne} projekt={projekt} pokaz={wRuchu} belka={wRuchu?.belki[0] ?? null} nazwa="Belka jak w projekcie" onGotowa={naGotowa} zmianaZbrojenia={null} />
-        <figcaption style={{ left: lewo }}>Jak w projekcie</figcaption>
+        <JednaBelka {...wspolne} projekt={projekt} pokaz={pokaz} belka={pokaz?.belki[0] ?? null} nazwa="Belka jak w projekcie" onGotowa={naGotowa} zmianaZbrojenia={null} />
+        <Podpis lewo={lewo} pokaz={pokaz} belka={pokaz?.belki[0] ?? null}>Jak w projekcie</Podpis>
       </figure>
-      {czynna ? <Druga {...wspolne} przed={wynik.model} czynna={czynna} pokaz={wRuchu} moznaRuszac={pierwszaGotowa} /> : null}
+      {czynna ? <Druga {...wspolne} przed={wynik.model} czynna={czynna} pokaz={pokaz} moznaRuszac={pierwszaGotowa} /> : null}
       <div className={css.podBelkami} style={{ marginLeft: lewo, marginRight: prawo }}>{children}</div>
     </div>
   );
@@ -94,7 +94,7 @@ function Druga({ przed, czynna, moznaRuszac, ...wspolne }: PropsDrugiej) {
   return (
     <figure className={css.belka} data-druga="" data-etap={etap}>
       <JednaBelka {...wspolne} projekt={czynna.projekt} belka={wspolne.pokaz?.belki[1] ?? null} nazwa="Belka z pomyłką" onGotowa={naGotowa} zmianaZbrojenia={zmianaZbrojenia} />
-      <figcaption style={{ left: wspolne.zaslonieta.lewo }} aria-live="polite">{czynna.zmiana}</figcaption>
+      <Podpis lewo={wspolne.zaslonieta.lewo ?? 0} pokaz={wspolne.pokaz} belka={wspolne.pokaz?.belki[1] ?? null}>{czynna.zmiana}</Podpis>
     </figure>
   );
 }
@@ -109,19 +109,38 @@ interface PropsJednej extends Wspolne {
 
 function JednaBelka({ projekt, belka, pokaz, zaslonieta, podloga, nazwa, onGotowa, zmianaZbrojenia }: PropsJednej) {
   const wynik = analizaProjektu(projekt);
+  const ruszyl = useZPokazu(pokaz, (p) => p.stan !== 'poczatek', false);
   const nrOdcinka = useZPokazu(pokaz, (p) => (belka ? p.nrOdcinka(belka) : 0), 0);
-  const film = belka?.odcinki[nrOdcinka]?.pokaz ?? null;
-  const model = useMemo(() => (film && nrOdcinka > 0 && belka ? zbudujModel(belka.odcinki[nrOdcinka]!.projekt) : null), [belka, film, nrOdcinka]) ?? (wynik.ok ? wynik.model : null);
-  const rysy = useMemo(() => (film && model ? rysyBelki(model, film.proba.rysy, film.proba.kroki.at(-1)!.pola.sily) : undefined), [film, model]);
+  const film = (ruszyl && belka?.odcinki[nrOdcinka]?.pokaz) || null;
+  const model = useMemo(() => (belka && nrOdcinka > 0 ? zbudujModel(belka.odcinki[nrOdcinka]!.projekt) : null), [belka, nrOdcinka]) ?? (wynik.ok ? wynik.model : null);
 
-  if (!wynik.ok || !model) return null;
+  const proba = belka?.odcinki[nrOdcinka]?.pokaz.proba ?? null;
+  const obraz = useMemo(() => model && odCiezaruWlasnego(model, proba), [model, proba]);
+
+  if (!model || !obraz) return null;
 
   return (
     <Bryla
-      model={model} pola={film ? film.proba.kroki[0]!.pola : wynik.analiza.stany.teraz} mapa="brak" skalaUgiecia={1} x={projekt.belka.dlugosc / 2} przeciety={false} przekroj={null}
-      zaslonieta={zaslonieta} podloga={podloga} nazwa={nazwa} bezNapisow spokojna={film === null} pelny={film !== null} pokaz={film} rosnace={film !== null} onGotowa={onGotowa} zmianaZbrojenia={zmianaZbrojenia}
-      {...(rysy && { rysy })}
+      {...obraz} model={model} mapa="brak" skalaUgiecia={1} x={projekt.belka.dlugosc / 2} przeciety={false} przekroj={null} zaslonieta={zaslonieta} podloga={podloga} nazwa={nazwa} bezNapisow
+      spokojna={film === null} bezObciazen={film === null} pelny={film !== null} pokaz={film} rosnace={film !== null} koniecObciazenia={pokaz?.koniec} onGotowa={onGotowa} zmianaZbrojenia={zmianaZbrojenia}
     />
   );
 }
 
+interface PropsPodpisu {
+  lewo: number;
+  pokaz: WspolnyPokaz | null;
+  belka: BelkaWPokazie | null;
+  children: string;
+}
+
+function Podpis({ lewo, pokaz, belka, children }: PropsPodpisu) {
+  const pekla = useZPokazu(pokaz, (p) => belka !== null && p.pekla(belka), false);
+
+  return (
+    <figcaption style={{ left: lewo }} aria-live="polite">
+      <span><Tekst>{children}</Tekst></span>
+      {pekla && belka ? <strong>{opisPekniecia(belka.peka)}</strong> : null}
+    </figcaption>
+  );
+}

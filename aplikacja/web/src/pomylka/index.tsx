@@ -1,14 +1,14 @@
 import { lazy, Suspense } from 'react';
 import { ZPaskami } from '../powloka/Paski.tsx';
-import { useUklad } from '../powloka/uklad.ts';
 import { doProby } from '../stan/uklad.ts';
 import { useProjekt } from '../stan/projekt.ts';
+import { useZapytanie } from '../ui/kursor.tsx';
 import { usePraca } from '../uniesie/usePraca.ts';
 import { Lista } from './Lista.tsx';
 import { Pytanie } from './Pytanie.tsx';
 import { czekaNaOdpowiedz, czynnaPomylka, usePomylka, wspolnyPowod } from './stan.ts';
 import { Sterowanie } from './Sterowanie.tsx';
-import { useWspolnyPokaz } from './useWspolnyPokaz.ts';
+import { useWspolnyPokaz, useZPokazu } from './useWspolnyPokaz.ts';
 import { Wynik } from './Wynik.tsx';
 import css from './pomylka.module.css';
 
@@ -24,8 +24,9 @@ export default function Pomylka() {
   const stan = useWspolnyPokaz(projekt, czynna);
   const pytanie = usePomylka((s) => czekaNaOdpowiedz(s, czynna));
   const zadanoPytanie = usePomylka((s) => s.bezPytan || s.odpowiedzi.size > 0);
-  const telefon = useUklad() === 'telefon';
+  const nisko = useZapytanie('(max-height: 47.99em)');
   const pokaz = stan.co === 'gotowy' ? stan.pokaz : null;
+  const ruszyl = useZPokazu(pokaz, (p) => p.stan !== 'poczatek', false);
   const wynik = czynna && stan.co !== 'liczy' ? <Wynik key={czynna.id} pokaz={pokaz} czynna={czynna} /> : null;
 
   return (
@@ -34,15 +35,14 @@ export default function Pomylka() {
       kolumna={
         <>
           <h1 className={css.pytanie}>Co, jeśli na budowie ktoś się pomyli?</h1>
-          {czynna ? <Lista lista={lista} czynna={czynna} /> : powod ? <p className={css.odmowa}>{powod}</p> : <p className="tylko-czytnik" role="status">Liczę pomyłki</p>}
-          {telefon ? null : wynik}
+          {czynna ? <Lista lista={lista} czynna={czynna} zwinieta={nisko && ruszyl} /> : powod ? <p className={css.odmowa}>{powod}</p> : <p className="tylko-czytnik" role="status">Liczę pomyłki</p>}
+          {wynik}
         </>
       }
     >
       <Suspense fallback={null}>
         <Belki projekt={projekt} czynna={czynna} pokaz={pokaz}>
           {pokaz && czynna && pytanie ? <Pytanie key={czynna.id} pokaz={pokaz} czynna={czynna} /> : pokaz ? <Sterowanie pokaz={pokaz} poPytaniu={zadanoPytanie} /> : stan.co === 'bezRuchu' ? <p>{stan.powod}</p> : null}
-          {telefon ? wynik : null}
         </Belki>
       </Suspense>
     </ZPaskami>

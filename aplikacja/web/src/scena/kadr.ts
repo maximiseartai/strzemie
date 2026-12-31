@@ -62,7 +62,7 @@ const PRZED_KRAWEDZIA = 4;
 /** Miejsce na podpis siły, px. */
 const NAD_BELKA = 36;
 
-const CIASNO = { nad: 40, pod: 12 } as const;
+const CIASNO = { nad: 28, pod: 4 } as const;
 /** W bardzo niskim albo wąskim obrazie odstępy zabierają najwyżej taką jego część. */
 const NAJWYZEJ_ODSTEPOW = 0.6;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { miejscaStrzemion, nowyProjekt, POMYLKI, projektStartowy, PRZYKLADY, zbudujModel, type IdPomylki, type Projekt } from '@strzemie/silnik';
 import { policzPomylki, type MozliwaPomylka } from '../src/pomylka/licz.ts';
-import { zdanieWyboru } from '../src/pomylka/slowa.ts';
+import { opisObciazenia, opisPekniecia, zdanieWyboru } from '../src/pomylka/slowa.ts';
 import { czekaNaOdpowiedz, czynnaPomylka, odpowiedz, pominPytania, usePomylka, wspolnyPowod } from '../src/pomylka/stan.ts';
 import { dokadKazdy, falaOdLewej, przesuniete, wypadanie, zmianaZbrojenia } from '../src/scena/zmiana-zbrojenia.ts';
 
@@ -124,5 +124,15 @@ describe('zgadywanie', () => {
     expect(zdanieWyboru('nagle', 0.02)).toBe('Twój wybór: pęknie nagle. Tak nie kończy prawie żadna taka belka.');
     expect(zdanieWyboru('ostrzeze', 0.93)).toBe('Twój wybór: ostrzeże. Tak kończy 1 taka belka na 10.');
     expect(zdanieWyboru('nagle', 1)).toBe('Twój wybór: pęknie nagle. Tak kończą prawie wszystkie takie belki.');
+  });
+});
+
+describe('podpisy', () => {
+  it('przy zerze mówi o ciężarze własnym, jeśli belka go ma', () => {
+    expect([opisObciazenia(0, true), opisObciazenia(0, false), opisObciazenia(208, true)]).toEqual(['Tylko ciężar własny', 'Bez obciążenia', '208% obciążenia z projektu']);
+  });
+
+  it('przy pękniętej belce stoi, przy ilu pękła', () => {
+    expect([opisPekniecia(0.381), opisPekniecia(2.29), opisPekniecia(0)]).toEqual(['Pękła przy 38%', 'Pękła przy 229%', 'Pękła pod własnym ciężarem']);
   });
 });

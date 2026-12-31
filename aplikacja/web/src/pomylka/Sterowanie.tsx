@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { Pause, RotateCcw, SkipForward, Weight } from 'lucide-react';
-import { zapis } from '../format.ts';
 import droga from '../proba/droga.module.css';
 import { mniejRuchu } from '../stan/zniszczenie.ts';
 import { Przycisk } from '../ui/index.tsx';
 import css from './pomylka.module.css';
+import { opisObciazenia } from './slowa.ts';
 import { useZPokazu } from './useWspolnyPokaz.ts';
 import type { Stan, WspolnyPokaz } from './wspolny-pokaz.ts';
 
@@ -23,6 +23,7 @@ export function Sterowanie({ pokaz, poPytaniu }: { pokaz: WspolnyPokaz; poPytani
   const stan = useZPokazu<Stan>(pokaz, (p) => p.stan, 'poczatek');
   const procent = useZPokazu(pokaz, (p) => Math.round(PROCENT * p.mnoznik), 0);
   const bezRuchu = mniejRuchu();
+  const opis = opisObciazenia(procent, pokaz.belki[0].odcinki[0]!.projekt.ciezarWlasny);
   const { nazwa, Znak } = bezRuchu && stan !== 'koniec' ? { nazwa: 'Następna chwila', Znak: SkipForward } : PRZYCISK[stan];
 
   const przeskocz = (kierunek: 1 | -1): void => {
@@ -51,13 +52,11 @@ export function Sterowanie({ pokaz, poPytaniu }: { pokaz: WspolnyPokaz; poPytani
   return (
     <div className={css.sterowanie}>
       <Przycisk znak={Znak} wariant="glowny" autoFocus={poPytaniu && stan === 'gra'} onClick={naPrzycisk}>{nazwa}</Przycisk>
-      <Suwak pokaz={pokaz} opis={opisObciazenia(procent)} onKeyDown={naKlawisz} />
-      <p className={css.ile}>{opisObciazenia(procent)}</p>
+      <Suwak pokaz={pokaz} opis={opis} onKeyDown={naKlawisz} />
+      <p className={css.ile}>{opis}</p>
     </div>
   );
 }
-
-const opisObciazenia = (procent: number): string => (procent === 0 ? 'Bez obciążenia' : `${zapis(procent, 0)}% obciążenia z projektu`);
 
 function Suwak({ pokaz, opis, onKeyDown }: { pokaz: WspolnyPokaz; opis: string; onKeyDown: (e: KeyboardEvent) => void }) {
   const suwak = useRef<HTMLInputElement>(null);

@@ -70,6 +70,7 @@ test.describe('mniej ruchu', () => {
     await page.getByRole('button', { name: 'Pokaż od razu' }).click();
 
     const dalej = page.getByRole('button', { name: 'Następna chwila' });
+    await expect(dalej).toBeVisible();
 
     while (await dalej.isVisible()) await dalej.click();
 
@@ -109,9 +110,11 @@ test('ten sam ciężar rośnie na obu belkach, a o wyniku program mówi dopiero,
   await expect(skutek(page)).toHaveCount(0);
 
   await odPoczatku(page);
-  await expect(suwak(page)).toHaveAttribute('aria-valuetext', 'Bez obciążenia');
+  await expect(suwak(page)).toHaveAttribute('aria-valuetext', 'Tylko ciężar własny');
+  await expect(zPomylka(page)).not.toContainText('Pękła');
   await doPekniecia(page);
 
+  await expect(zPomylka(page)).toContainText(/Pękła przy \d+%/);
   await expect(page.getByText(mozliwa('coDrugieStrzemie').liczba)).toBeVisible();
   await expect(page.getByText(zdanieWyboru('nagle', mozliwa('coDrugieStrzemie').bezOstrzezenia.po))).toBeVisible();
   await expect(page.getByRole('list', { name: /na 10 pęka bez ostrzeżenia|na 10 belek pęka bez ostrzeżenia/ })).toBeVisible();
@@ -130,3 +133,40 @@ test('strona nie ma błędów dostępności, także po pęknięciu', async ({ pa
 
   await bezUwag(page, 'Błąd na budowie po pęknięciu', { takzeLekkie: true });
 });
+
+test('suwak złapany myszą nie dostaje ramki, a złapany klawiszem Tab dostaje', async ({ page }) => {
+  await page.goto('/');
+  await otworzPomylke(page);
+  await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+  await suwak(page).click();
+  await expect(suwak(page)).toBeFocused();
+  await expect(suwak(page)).toHaveCSS('outline-style', 'none');
+
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(suwak(page)).toBeFocused();
+  await expect(suwak(page)).toHaveCSS('outline-style', 'solid');
+});
+
+for (const okno of [{ width: 1366, height: 690 }, { width: 1280, height: 640 }]) {
+  test.describe(`okno laptopa ${okno.width} na ${okno.height}`, () => {
+    test.use({ viewport: okno });
+
+    test('obie belki, suwak i odpowiedź widać naraz, bez przewijania', async ({ page }) => {
+      await page.goto('/');
+      await otworzPomylke(page);
+      const belki = [page.getByRole('group', { name: 'Belka jak w projekcie' }), page.getByRole('group', { name: 'Belka z pomyłką' })];
+
+      await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
+      await expect(page.getByRole('radio').last()).toBeInViewport({ ratio: 1 });
+
+      for (const rzecz of [...belki, page.getByRole('button', { name: 'Pokaż od razu' })]) await expect(rzecz).toBeInViewport({ ratio: 1 });
+
+      await page.getByRole('button', { name: 'Nie, pęknie nagle' }).click();
+      await odPoczatku(page);
+      await doPekniecia(page);
+
+      for (const rzecz of [...belki, suwak(page), skutek(page)]) await expect(rzecz).toBeInViewport({ ratio: 1 });
+    });
+  });
+}

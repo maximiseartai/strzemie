@@ -1,3 +1,4 @@
+import { Tekst } from '../obliczenia/Tekst.tsx';
 import { DziesiecBelek } from './DziesiecBelek.tsx';
 import type { MozliwaPomylka } from './licz.ts';
 import css from './pomylka.module.css';
@@ -14,9 +15,9 @@ export function Wynik({ pokaz, czynna }: { pokaz: WspolnyPokaz | null; czynna: M
     <div className={css.wynik} role="status">
       {pekla || pokaz === null ? (
         <>
-          <p className={css.skutek}>{czynna.skutek}</p>
+          <p className={css.skutek}><Tekst>{czynna.skutek}</Tekst></p>
           {czynna.werdykt === 'bezOstrzezenia' ? <DziesiecBelek bezOstrzezenia={czynna.bezOstrzezenia.po} /> : null}
-          <p>{czynna.liczba}</p>
+          <p><Tekst>{czynna.liczba}</Tekst></p>
           {wybor ? <p>{zdanieWyboru(wybor, czynna.bezOstrzezenia.po)}</p> : null}
         </>
       ) : null}

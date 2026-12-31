@@ -91,8 +91,7 @@ export interface RosnaceObciazenie {
   jest: () => boolean;
 }
 
-export function rosnaceObciazenie(model: Model, podloga: number, pokaz: Pick<Pokaz, 'mnoznik' | 'proba'>): RosnaceObciazenie {
-  const koniec = koniecOsi(pokaz.proba);
+export function rosnaceObciazenie(model: Model, podloga: number, pokaz: Pick<Pokaz, 'mnoznik' | 'proba'>, koniec = koniecOsi(pokaz.proba)): RosnaceObciazenie {
   const przy = (mnoznik: number) => rozstawWyposazenie(model, podloga, { mnoznik, dlugosc: mnoznik / koniec });
   let ostatnie = { mnoznik: koniec, w: przy(koniec) };
   return {

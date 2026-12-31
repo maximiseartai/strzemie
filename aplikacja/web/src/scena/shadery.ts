@@ -337,6 +337,19 @@ vec3 zebruj(vec3 n, float zebra, float fi, out float cien) {
 }
 `;
 
+const EKRAN = `
+#ifdef PIKSELI
+uniform vec2 uEkran;
+#endif
+`;
+
+const POGRUB = `
+#ifdef PIKSELI
+  vec2 wBok = (projectionMatrix * viewMatrix * vec4(obroc(normal, p.x), 0.0)).xy * uEkran;
+  gl_Position.xy += normalize(wBok + 1e-6) * PIKSELI / uEkran * gl_Position.w;
+#endif
+`;
+
 const PRET_ATRYBUTY = /* glsl */ `
 attribute vec4 aOs;
 attribute vec4 aPret; /* indeks grupy, numer pręta w belce, od x, do x */
@@ -346,6 +359,7 @@ varying vec2 vSrodek;
 
 const PRET_V = /* glsl */ `
 ${PRET_ATRYBUTY}
+${EKRAN}
 varying vec3 vMat, vN, vSwiat, vOs;
 varying vec2 vRura;
 void main() {
@@ -360,6 +374,7 @@ void main() {
   vN = obroc(normal, p.x);
   vSwiat = odksztalc(p.xyz);
   gl_Position = projectionMatrix * viewMatrix * vec4(vSwiat, 1.0);
+  ${POGRUB}
 }`;
 
 /* Przy zginaniu ukośnym każdy pręt grupy pracuje inaczej, więc liczy się jego miejsce, a nie grupa. Powyżej granicy pręt płynie. */
@@ -391,6 +406,7 @@ void main() {
 }`;
 
 const STRZEMIE_V = /* glsl */ `
+${EKRAN}
 attribute vec4 aOs;
 attribute float aNumer;
 uniform float uFi;
@@ -407,6 +423,7 @@ void main() {
   vN = obroc(normal, p.x);
   vSwiat = odksztalc(p.xyz);
   gl_Position = projectionMatrix * viewMatrix * vec4(vSwiat, 1.0);
+  ${POGRUB}
 }`;
 
 const STRZEMIE_F = /* glsl */ `
@@ -429,13 +446,13 @@ void main() {
 }`;
 
 const WYROZNIENIE_F = `
-uniform vec3 uWyroznienie, uTlo;
+uniform vec3 uWyroznienie;
+uniform float uKreska;
 void main() {
   if (vMat.x > uCiecie) discard;
   vec3 kolor = uWyroznienie;
 #ifdef PRZERYWANY
-  if (fract(vRura.x / 0.07) > 0.55) discard;
-  kolor = mix(uTlo, kolor, 0.7);
+  if (fract(vRura.x / uKreska) > 0.6) discard;
 #endif
   vec3 v = normalize(cameraPosition - vSwiat);
   gl_FragColor = vec4(oswietl(kolor, normalize(vN), v, 0.1, 30.0), 1.0);
@@ -842,8 +859,8 @@ export function utworzZasoby() {
       m.addEventListener('dispose', () => { if (dwoiste.includes(m)) dwoiste.splice(dwoiste.indexOf(m), 1); });
       return m;
     },
-    materialWyrozniony(co: 'pret' | 'strzemie', kolorWyroznienia: Color, przerywany: boolean): ShaderMaterial {
-      const m = zWariantem(material(co === 'pret' ? PRET_V : STRZEMIE_V, STAL + WYROZNIENIE_F, przerywany ? { defines: { PRZERYWANY: '1' } } : {}, { uWyroznienie: { value: kolorWyroznienia }, uFi: { value: 0 } }), przestrzen);
+    materialWyrozniony(co: 'pret' | 'strzemie', kolorWyroznienia: Color, kreska: { value: number } | null): ShaderMaterial {
+      const m = zWariantem(material(co === 'pret' ? PRET_V : STRZEMIE_V, STAL + WYROZNIENIE_F, kreska ? { defines: { PRZERYWANY: '1', PIKSELI: '3.0' }, depthTest: false, transparent: true } : { defines: { PIKSELI: '2.0' } }, { uWyroznienie: { value: kolorWyroznienia }, uFi: { value: 0 }, uKreska: kreska ?? { value: 1 } }), przestrzen);
       dwoiste.push(m);
       m.addEventListener('dispose', () => { if (dwoiste.includes(m)) dwoiste.splice(dwoiste.indexOf(m), 1); });
 

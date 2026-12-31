@@ -238,7 +238,7 @@ describe('co mówi program', () => {
     expect(poza.po.zakres).toEqual(poza.po.rozklad.szeroko);
     expect(zdanieLiczby(poza)).toContain('Zakres jest szeroki, bo belek z prętami po złej stronie');
     expect(wMiarce.po.miarka).toEqual({ wMiarce: true, powody: [] });
-    expect(zdanieLiczby(wMiarce)).toMatch(/^Pęknie przy około \d+% obciążenia z projektu, w 9 przypadkach na 10 między/);
+    expect(zdanieLiczby(wMiarce)).toMatch(/^W 9 przypadkach na 10 pęknie między \d+ a \d+% obciążenia z projektu, a bez pomyłki przy około \d+%\.$/);
   });
 
   it('nie obiecuje ostrzeżenia belce, która już w projekcie może pęknąć bez niego', () => {
@@ -253,6 +253,15 @@ describe('co mówi program', () => {
     const projekt = swobodna(6, [{ id: 'q', nazwa: 'q', dzialanie: 'G', rodzaj: 'liniowe', x1: 0, x2: 6, q1: 10, q2: 10, mimosrod: 200 }]);
 
     expect(skutekPomylki(projekt, 'coDrugieStrzemie')).toMatchObject({ ok: false, powod: expect.stringContaining('skręca') });
+  });
+
+  it('liczba bez pomyłki w zdaniu to ta sama, przy której belka z projektu pęka w próbie', () => {
+    for (const id of ['podciąg', 'wspornik', 'z wysięgnikiem', 'mocno zbrojona']) {
+      const s = skutek(typowa(id), 'zgubionyPret');
+      const w = nosnoscProby(zbudujModel(typowa(id)), { materialy: 'srednie' });
+
+      expect(zdanieLiczby(s)).toContain(`bez pomyłki przy około ${5 * Math.round((w.ok ? w.mnoznik : 0) * 20)}%`);
+    }
   });
 
   it('każda pomyłka ma zdanie na każdy wynik', () => {

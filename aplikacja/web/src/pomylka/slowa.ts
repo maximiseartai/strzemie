@@ -1,8 +1,19 @@
+import { zapis } from '../format.ts';
 import type { Odpowiedz } from './stan.ts';
 
 const BELEK = 10;
 
-export const NAZWY_ODPOWIEDZI: Record<Odpowiedz, string> = { ostrzeze: 'Tak, ugnie się i porysuje', nagle: 'Nie, pęknie nagle' };
+const PROCENT = 100;
+
+export const opisPekniecia = (peka: number): string => (peka === 0 ? 'Pękła pod własnym ciężarem' : `Pękła przy ${zapis(PROCENT * peka, 0)}%`);
+
+export function opisObciazenia(procent: number, ciezarWlasny: boolean): string {
+  if (procent > 0) return `${zapis(procent, 0)}% obciążenia z projektu`;
+
+  return ciezarWlasny ? 'Tylko ciężar własny' : 'Bez obciążenia';
+}
+
+export const NAZWY_ODPOWIEDZI: Record<Odpowiedz, string> = { ostrzeze: 'Tak, ugnie się', nagle: 'Nie, pęknie nagle' };
 
 const WYBOR: Record<Odpowiedz, string> = { ostrzeze: 'ostrzeże', nagle: 'pęknie nagle' };
 

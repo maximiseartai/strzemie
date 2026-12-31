@@ -69,7 +69,7 @@ export function zdanieSkutku(skutek: SkutekPomylki): string {
 }
 
 export function zdanieLiczby({ przed, po: { rozklad, zakres, miarka: { wMiarce, powody } } }: SkutekPomylki): string {
-  const bezPomylki = procent(przed.rozklad.mediana);
+  const bezPomylki = procent(przed.mnoznik);
 
   if (rozklad.mediana === 0) return `Bez pomyłki pęka dopiero przy około ${bezPomylki}% obciążenia z projektu.`;
 
@@ -77,5 +77,5 @@ export function zdanieLiczby({ przed, po: { rozklad, zakres, miarka: { wMiarce, 
 
   if (!wMiarce) return `Pęknie gdzieś między ${od} a ${dokad}% obciążenia z projektu, a bez pomyłki przy około ${bezPomylki}%. Zakres jest szeroki, bo ${malaLitera(powody[0]!)}`;
 
-  return `Pęknie przy około ${procent(rozklad.mediana)}% obciążenia z projektu, w 9 przypadkach na 10 między ${od} a ${dokad}%. Bez pomyłki przy około ${bezPomylki}%.`;
+  return `W 9 przypadkach na 10 pęknie między ${od} a ${dokad}% obciążenia z projektu, a bez pomyłki przy około ${bezPomylki}%.`;
 }
