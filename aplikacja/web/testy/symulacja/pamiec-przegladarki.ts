@@ -27,6 +27,8 @@ interface Transakcja {
 
 const jakoTekst = ([szuflada, klucz]: Klucz): string => `${szuflada}\n${klucz}`;
 
+const KASOWAC_WOLNO_ZAWSZE = true;
+
 export class PamiecPrzegladarki {
   pelna = false;
   nieczytelna = false;
@@ -96,10 +98,10 @@ export class PamiecPrzegladarki {
       return prosba;
     };
 
-    const zapis = (zmien: Zdarzenie): Prosba => {
+    const zapis = (zmien: Zdarzenie, maMiejsce = !this.pelna): Prosba => {
       const prosba: Prosba = { result: undefined, onsuccess: null };
 
-      if (this.pelna) {
+      if (!maMiejsce) {
         queueMicrotask(() => przerwij('QuotaExceededError'));
       } else {
         zmien();
@@ -116,7 +118,7 @@ export class PamiecPrzegladarki {
         getAll: (od: Klucz) => odczyt(od, this.wpisyOd(od).map(({ rekord }) => rekord)),
         getAllKeys: (od: Klucz) => odczyt(od, this.wpisyOd(od).map(({ klucz }) => [...klucz])),
         put: (rekord: Json, klucz: Klucz) => zapis(() => void this.wpisy.set(jakoTekst(klucz), { klucz, rekord: structuredClone(rekord) })),
-        delete: (klucz: Klucz) => zapis(() => void this.wpisy.delete(jakoTekst(klucz))),
+        delete: (klucz: Klucz) => zapis(() => void this.wpisy.delete(jakoTekst(klucz)), KASOWAC_WOLNO_ZAWSZE),
       }),
     });
   }
