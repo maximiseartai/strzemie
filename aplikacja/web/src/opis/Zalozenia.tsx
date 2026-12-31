@@ -69,7 +69,7 @@ export function Zalozenia({ o, szerokosc }: { o: OpisStropu; szerokosc: number }
         <tbody>
           {pozycje.map((p) => (
             <tr key={p.nr} data-status={p.zle ? 'przekroczone' : undefined}>
-              <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{ileSztuk(p.element)}</td><td>{wymiaryElementu(p.element)}</td><td><b>{wykorzystaniePozycji(p)}</b></td><td className={notka.doLewej}>{coDecyduje(p.sprawdzenia, p.naGranicy)}</td>
+              <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{ileSztuk(p.element)}</td><td>{wymiaryElementu(p.element)}</td><td><b>{wykorzystaniePozycji(p)}</b></td><td className={`${notka.doLewej} ${notka.lamany}`}>{coDecyduje(p.sprawdzenia, p.naGranicy)}</td>
             </tr>
           ))}
         </tbody>

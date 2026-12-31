@@ -41,7 +41,7 @@ function TabelaPozycji({ nazwa, pozycje, samodzielny }: OpisRamy) {
         {samodzielny ? null : <tr><td>{NR_RAMY}</td><th scope="row" className={notka.doLewej}>{nazwa}</th><td>–</td><td>–</td><td className={notka.doLewej}>daje siły pozostałym</td></tr>}
         {pozycje.map((p) => (
           <tr key={p.nr} data-status={p.zle ? 'przekroczone' : undefined}>
-            <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{p.wymiary}</td><td><b>{wytezenie(p)}</b></td><td className={notka.doLewej}>{coDecyduje(p.sprawdzenia, naGranicyBezZapasu(p.sprawdzenia))}</td>
+            <td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th><td>{p.wymiary}</td><td><b>{wytezenie(p)}</b></td><td className={`${notka.doLewej} ${notka.lamany}`}>{coDecyduje(p.sprawdzenia, naGranicyBezZapasu(p.sprawdzenia))}</td>
           </tr>
         ))}
       </tbody>
