@@ -27,14 +27,14 @@
     "szybkosc": "node narzedzia/szybkosc/szybkosc.ts",
     "szybkosc:miara": "node narzedzia/szybkosc/sprawdz-miare.ts",
     "test:e2e": "playwright test",
-    "czasy:e2e": "node narzedzia/ci/pobierz-czasy-e2e.ts",
+    "czasy": "node narzedzia/ci/pobierz-czasy.ts",
     "czas:ci": "node narzedzia/ci/czas-ci.ts",
     "szybko": "node narzedzia/szybko/szybko.ts",
     "bramka": "node narzedzia/bramka/uruchom.ts",
     "proba": "node narzedzia/proba/proba.ts",
     "kolejka": "node narzedzia/kolejka/uruchom.ts",
     "prepare": "node narzedzia/hooki/wlacz.ts",
-    "weryfikacja": "node weryfikacja/wszystkie.mjs"
+    "weryfikacja": "node weryfikacja/wszystkie.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

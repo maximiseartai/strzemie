@@ -50,6 +50,8 @@ const wynik: WynikRundy = {
       return [];
     }
 
+    const poczatek = performance.now();
+
     const grupa = Math.floor(nr / 2) % (pomiar.grupy ?? 1);
 
     const { spowolnienie, najkrotszeDawnej, najkrotszeKandydata } = zmierzNaPrzemian(
@@ -61,7 +63,7 @@ const wynik: WynikRundy = {
 
     const zGrupa = ([przypadek, ms]: readonly [przypadek: number, ms: number]) => [`${grupa}/${przypadek}`, ms] as const;
 
-    return [{ nazwa: pomiar.nazwa, spowolnienie, najkrotszeDawnej: najkrotszeDawnej.map(zGrupa), najkrotszeKandydata: najkrotszeKandydata.map(zGrupa) }];
+    return [{ nazwa: pomiar.nazwa, spowolnienie, trwaloMs: performance.now() - poczatek, najkrotszeDawnej: najkrotszeDawnej.map(zGrupa), najkrotszeKandydata: najkrotszeKandydata.map(zGrupa) }];
   }),
   bladDawnej,
 };

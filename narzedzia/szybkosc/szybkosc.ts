@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 
 import { limitCzasu } from '../../pakiety/silnik/testy/szybkosc.ts';
+import { CZASY, wierszCzasu } from '../ci/czasy.ts';
+import { mojaCzesc, wczytajCzesc, zCzasem } from '../ci/podzial.ts';
 import { przekroczenieGranicy } from './granica.ts';
-import { mojePomiary, wczytajCzesc } from './podzial.ts';
 import { DOKLADANE_RUNDY, mediana, NAJWIECEJ_RUND, PIERWSZE_RUNDY, PROG_SPOWOLNIENIA, rozstrzygnij, type Wyrok } from './rozstrzygnij.ts';
 import type { WynikRundy, ZlecenieRundy } from './umowa.ts';
 import { commitOdniesienia, przygotujWersje } from './wersja-odniesienia.ts';
@@ -16,6 +17,7 @@ interface Badany {
   readonly nazwa: string;
   readonly granicaMs: number;
   readonly spowolnienia: number[];
+  readonly trwaloMs: number[];
   readonly najkrotszeDawnej: Map<string, number>;
   readonly najkrotszeKandydata: Map<string, number>;
 }
@@ -28,7 +30,7 @@ const { values } = parseArgs({
   options: { wobec: { type: 'string' }, 'sztuczne-spowolnienie': { type: 'string', default: '0' }, tylko: { type: 'string', default: '' }, czesc: { type: 'string', default: '1/1' } },
 });
 
-const mojaCzesc = wczytajCzesc(values.czesc);
+const naszaCzesc = wczytajCzesc(values.czesc);
 
 const sztuczneSpowolnienie = Number(values['sztuczne-spowolnienie']);
 
@@ -96,7 +98,7 @@ async function wczytajListe(plik: string): Promise<void> {
   for (const { nazwa, granicaMs, porownywalny } of wynik.opisy) {
     if (nazwa.includes(values.tylko)) {
       if (porownywalny === 'tak') {
-        znalezione.push({ plik, nazwa, granicaMs, spowolnienia: [], najkrotszeDawnej: new Map(), najkrotszeKandydata: new Map() });
+        znalezione.push({ plik, nazwa, granicaMs, spowolnienia: [], trwaloMs: [], najkrotszeDawnej: new Map(), najkrotszeKandydata: new Map() });
       } else {
         ostrzezenia.push(`„${nazwa}” nie ma z czym porównać, bo ${porownywalny === 'nowy' ? 'na main nie ma takiego pomiaru' : 'zmieniło się samo zadanie'}.`);
       }
@@ -113,11 +115,12 @@ function dopiszNajkrotsze(najkrotsze: Map<string, number>, nowe: readonly (reado
 async function runda(nr: number, plik: string, pomiary: readonly Badany[]): Promise<void> {
   const wynik = await puscRunde(plik, pomiary.map(({ nazwa }) => nazwa), nr);
 
-  for (const { nazwa, spowolnienie, najkrotszeDawnej, najkrotszeKandydata } of wynik?.wyniki ?? []) {
+  for (const { nazwa, spowolnienie, trwaloMs, najkrotszeDawnej, najkrotszeKandydata } of wynik?.wyniki ?? []) {
     const pomiar = pomiary.find((badany) => badany.nazwa === nazwa);
 
     if (pomiar !== undefined) {
       pomiar.spowolnienia.push(spowolnienie);
+      pomiar.trwaloMs.push(trwaloMs);
       dopiszNajkrotsze(pomiar.najkrotszeDawnej, najkrotszeDawnej);
       dopiszNajkrotsze(pomiar.najkrotszeKandydata, najkrotszeKandydata);
     }
@@ -130,7 +133,9 @@ function wyrok({ spowolnienia }: Badany): Wyrok {
 
 await kilkaNaraz(globSync('pakiety/*/testy/pomiary.ts'), wczytajListe);
 
-const badane = mojePomiary(znalezione, mojaCzesc);
+const naszePomiary = new Set(mojaCzesc(zCzasem(znalezione.map(({ nazwa }) => nazwa).toSorted(), CZASY.szybkosc), naszaCzesc, 1));
+
+const badane = znalezione.filter(({ nazwa }) => naszePomiary.has(nazwa));
 
 for (let zrobione = 0; zrobione < NAJWIECEJ_RUND && bledy.length === 0; ) {
   const nierozstrzygniete = badane.filter((pomiar) => zrobione === 0 || wyrok(pomiar) === 'za duży szum');
@@ -161,6 +166,7 @@ for (const pomiar of badane.toSorted((a, b) => mediana(b.spowolnienia) - mediana
   const jaki = wyrok(pomiar);
 
   console.log(`  ${opis}`);
+  console.log(wierszCzasu('szybkosc', pomiar.nazwa, pomiar.trwaloMs.reduce((suma, ms) => suma + ms, 0) / 1000 / RUND_NARAZ));
 
   if (jaki === 'wolniejszy') {
     bledy.push(`${opis}: wolniejszy o ponad ${100 * PROG_SPOWOLNIENIA}%.`);

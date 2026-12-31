@@ -1,5 +1,4 @@
 import { globSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
 
 interface NaGitHubie {
   readonly zadanie: string;
@@ -38,7 +37,7 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     dowod: { wzor: /^Szybkość: (\d+) pomiarów/gmu, licz: 'liczba', najmniej: 1, czego: 'pomiarów' },
     ostrzezenia: /^Ostrzeżenie: .+$/gmu,
     rdzenie: 4,
-    github: { zadanie: 'Szybkość', czesci: 6, wyborCzesci: (czesc, ileCzesci) => ` -- --czesc=${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Szybkość', czesci: 12, wyborCzesci: (czesc, ileCzesci) => ` -- --czesc=${czesc}/${ileCzesci}` },
   },
   {
     id: 'typy',
@@ -63,24 +62,24 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
   },
   {
     id: 'testy',
-    polecenie: `npm test -- --allowOnly=false --maxWorkers=${Math.min(4, Math.max(1, availableParallelism() - 1))}`,
+    polecenie: 'node narzedzia/ci/testy.ts',
     ...TESTY_VITEST,
     rdzenie: 4,
-    github: { zadanie: 'Testy', czesci: 4, wyborCzesci: (czesc, ileCzesci) => ` --shard=${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Testy', czesci: 8, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
   },
   {
     id: 'weryfikacja',
     polecenie: 'npm run weryfikacja',
-    dowod: { wzor: /^=== \S+\.ts$/gmu, licz: 'trafienia', najmniej: globSync('weryfikacja/{,*/}porownaj*.ts').length, czego: 'porównań' },
+    dowod: { wzor: /^=== \S+\.ts$/gmu, licz: 'trafienia', najmniej: 1, czego: 'porównań' },
     rdzenie: 4,
-    github: { zadanie: 'Weryfikacja', czesci: 1, wyborCzesci: () => '' },
+    github: { zadanie: 'Weryfikacja', czesci: 3, wyborCzesci: (czesc, ileCzesci) => ` -- ${czesc}/${ileCzesci}` },
   },
   {
     id: 'e2e',
     polecenie: 'node narzedzia/ci/e2e.ts',
     ...TESTY_PLAYWRIGHT,
     rdzenie: 4,
-    github: { zadanie: 'Przeglądarka', czesci: 12, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Przeglądarka', czesci: 26, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
   },
   {
     id: 'pulpit-windows',

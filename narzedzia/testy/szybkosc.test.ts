@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import type { Pomiar } from '../../pakiety/silnik/testy/szybkosc.ts';
 import { zmierzNaPrzemian, ZEGAR_PROCESORA, type Zegar } from '../szybkosc/na-przemian.ts';
 import { przekroczenieGranicy } from '../szybkosc/granica.ts';
-import { mojePomiary, wczytajCzesc } from '../szybkosc/podzial.ts';
 import { DOKLADANE_RUNDY, dozwoloneWyjatki, NAJWIECEJ_RUND, PIERWSZE_RUNDY, rozstrzygnij, type Wyrok } from '../szybkosc/rozstrzygnij.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
@@ -87,21 +86,6 @@ function zmierzPrace(zwyklyMs: number, przypadki: number) {
 
   return { slad, ...zmierzNaPrzemian(wersja('main'), wersja('kandydat'), przypadki, false, zegar) };
 }
-
-describe('podział pomiarów na maszyny', () => {
-  const pomiary = Array.from({ length: 23 }, (_, i) => ({ nazwa: `pomiar ${i}` }));
-
-  it.each([1, 4, 7])('przy %i maszynach każdy pomiar robi dokładnie jedna, także gdy każda wczytała je w innej kolejności', (ile) => {
-    const zrobione = Array.from({ length: ile }, (_, i) => mojePomiary(i % 2 === 0 ? pomiary : pomiary.toReversed(), { nr: i + 1, ile }));
-
-    expect(zrobione.flat().map(({ nazwa }) => nazwa).toSorted()).toEqual(pomiary.map(({ nazwa }) => nazwa).toSorted());
-    expect(Math.max(...zrobione.map(({ length }) => length)) - Math.min(...zrobione.map(({ length }) => length))).toBeLessThanOrEqual(1);
-  });
-
-  it.each(['0/4', '5/4', '2', 'x/4', ''])('zła część „%s” to błąd, a nie pusty pomiar', (czesc) => {
-    expect(() => wczytajCzesc(czesc)).toThrow('numer/ile');
-  });
-});
 
 describe('ostrzeżenie o granicy w ms', () => {
   it.each([

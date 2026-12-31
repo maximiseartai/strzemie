@@ -1336,6 +1336,5 @@
   "weryfikacja/roznica/proba.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":27,"no-shadow":1,"oxc/no-accumulating-spread":1,"repo/bez-komentarzy":17,"unicorn/consistent-function-scoping":2,"unicorn/no-array-sort":1},
   "weryfikacja/slupy/porownaj.ts": {"anti-slop/require-readable-spacing":27,"repo/bez-komentarzy":6,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":1},
   "weryfikacja/uklady/porownaj-obwiednia.ts": {"anti-slop/require-readable-spacing":15,"repo/bez-komentarzy":2},
-  "weryfikacja/uklady/porownaj.ts": {"anti-slop/require-readable-spacing":27,"repo/bez-komentarzy":4,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":1},
-  "weryfikacja/wszystkie.mjs": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":1,"unicorn/no-array-sort":1}
+  "weryfikacja/uklady/porownaj.ts": {"anti-slop/require-readable-spacing":27,"repo/bez-komentarzy":4,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":1}
 }
