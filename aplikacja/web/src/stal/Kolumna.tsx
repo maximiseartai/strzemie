@@ -30,7 +30,7 @@ interface BelkaNaEkranie {
 export function Odpowiedz({ u, w }: BelkaNaEkranie) {
   return (
     <PanelElementu>
-      {w.ok ? <ZdanieZWarunkami b={w} /> : <h1 className={cssOdpowiedzi.zdanie} data-zle>{w.uwagi[0]!.tresc}</h1>}
+      {w.ok ? <ZdanieZWarunkami b={w} /> : <BezOdpowiedzi powod={w.uwagi[0]!.tresc} />}
       <KtoTrzyma u={u} />
     </PanelElementu>
   );
@@ -42,6 +42,15 @@ export function Dane({ u, w }: BelkaNaEkranie) {
       {w.ok ? <Dobor b={w} /> : null}
       <DaneBelki u={u} />
     </section>
+  );
+}
+
+function BezOdpowiedzi({ powod }: { powod: string }) {
+  return (
+    <>
+      <h1 className={cssOdpowiedzi.zdanie}>Nie wiadomo, czy ta belka wytrzyma</h1>
+      <p className={cssPaska.podZdaniem} role="status">{powod}</p>
+    </>
   );
 }
 
