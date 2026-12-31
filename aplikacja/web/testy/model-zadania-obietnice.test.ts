@@ -271,6 +271,15 @@ obietnica('LiczbyPrzezyjaZlyOdczyt', 'przeglądarka raz nie odda liczb: ekran to
   return { jest: { zlyDzien: klopot(zlyDzien), nazajutrz: liczby(nazajutrz) }, powinno: { zlyDzien: { zapis: false, odczyt: true }, nazajutrz: ['M 7 1'] } };
 });
 
+obietnica('LiczbyPrzezyjaZlyOdczyt', 'przeglądarka odda numer, ale nie liczby: puste pola nie udają, że nic nie było wpisane', async () => {
+  await studentLiczy(await noweOkno());
+  const okno = await noweOkno();
+  pamiec.nieczytelnaSzuflada = 'odpowiedzi';
+  await otworzLink(okno);
+
+  return { jest: { liczby: liczby(okno), klopot: klopot(okno), ...zapisane(pamiec) }, powinno: { liczby: [], klopot: { zapis: false, odczyt: true }, naglowek: { wersja: 1, numer: 7 }, pamiec: ['M 7 1'] } };
+});
+
 obietnica('EkranMowiZeNieZapisal', 'w pełnej pamięci student widzi, że liczby nie są zapisane, a po zwolnieniu miejsca zapisują się wszystkie', async () => {
   const okno = await noweOkno();
   pamiec.pelna = true;

@@ -90,5 +90,6 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 - Połączenia z pamięcią zerwanego przez nowszą wersję programu w innej karcie.
 - Dwóch okien, w których prowadzący naraz układa to samo zadanie. Zostaje ostatni zapis.
 - Zmiany numeru i danych jednocześnie z pracą w dwóch oknach. Zakresy są osobne, bo razem mają miliony stanów.
+- Odczytu, który udał się w połowie. Numer i liczby czyta się osobno, a model robi to w jednym kroku. Sprawdza to test `LiczbyPrzezyjaZlyOdczyt`.
 - Ponawiania nieudanych zapisów po kolei. W programie każdy idzie osobno i część może się udać wcześniej.
 - `pomylka/stan.ts`. Trzyma tylko wybór i odpowiedzi na pytania o pokaz, a po odświeżeniu zaczyna od nowa bez szkody.

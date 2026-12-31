@@ -30,6 +30,7 @@ const jakoTekst = ([szuflada, klucz]: Klucz): string => `${szuflada}\n${klucz}`;
 export class PamiecPrzegladarki {
   pelna = false;
   nieczytelna = false;
+  nieczytelnaSzuflada: string | null = null;
   private readonly wpisy = new Map<string, Wpis>();
   private trzymajOdczyty = false;
   private wstrzymane: Zdarzenie[] = [];
@@ -85,9 +86,9 @@ export class PamiecPrzegladarki {
       transakcja.onabort?.();
     };
 
-    const odczyt = (rekord: Json | undefined): Prosba => {
+    const odczyt = ([szuflada]: Klucz, rekord: Json | undefined): Prosba => {
       const prosba: Prosba = { result: structuredClone(rekord), onsuccess: null };
-      const zakoncz = this.nieczytelna ? () => przerwij('UnknownError') : () => oddaj(prosba);
+      const zakoncz = this.nieczytelna || this.nieczytelnaSzuflada === szuflada ? () => przerwij('UnknownError') : () => oddaj(prosba);
 
       if (this.trzymajOdczyty) this.wstrzymane.push(zakoncz);
       else queueMicrotask(zakoncz);
@@ -111,9 +112,9 @@ export class PamiecPrzegladarki {
     return Object.assign(transakcja, {
       objectStore: () => ({
         transaction: { commit: () => undefined },
-        get: (klucz: Klucz) => odczyt(this.wpisy.get(jakoTekst(klucz))?.rekord),
-        getAll: (od: Klucz) => odczyt(this.wpisyOd(od).map(({ rekord }) => rekord)),
-        getAllKeys: (od: Klucz) => odczyt(this.wpisyOd(od).map(({ klucz }) => [...klucz])),
+        get: (klucz: Klucz) => odczyt(klucz, this.wpisy.get(jakoTekst(klucz))?.rekord),
+        getAll: (od: Klucz) => odczyt(od, this.wpisyOd(od).map(({ rekord }) => rekord)),
+        getAllKeys: (od: Klucz) => odczyt(od, this.wpisyOd(od).map(({ klucz }) => [...klucz])),
         put: (rekord: Json, klucz: Klucz) => zapis(() => void this.wpisy.set(jakoTekst(klucz), { klucz, rekord: structuredClone(rekord) })),
         delete: (klucz: Klucz) => zapis(() => void this.wpisy.delete(jakoTekst(klucz))),
       }),
