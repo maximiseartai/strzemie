@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { TABELA_ODDZIALYWAN, type StanKombinacji } from '@strzemie/silnik';
-import { krokiPrzechylu, parametryWRamie, PRZECHYL, reakcjaWezla, type ObciazenieUkladu, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
+import { TABELA_ODDZIALYWAN, ZDANIE_O_DACHU, type StanKombinacji } from '@strzemie/silnik';
+import { dachOsobno, krokiPrzechylu, parametryWRamie, PRZECHYL, reakcjaWezla, type ObciazenieUkladu, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
 import { liczba, zapis } from '../../format.ts';
 import { NazwaUkladu } from '../../klimat/NazwaUkladu.tsx';
 import notka from '../../notka/notka.module.css';
@@ -131,6 +131,7 @@ function TabelaRelacji({ u }: { u: Uklad }) {
           })}
         </tbody>
       </table>
+      {dachOsobno(u) ? <p>{ZDANIE_O_DACHU}</p> : null}
     </div>
   );
 }

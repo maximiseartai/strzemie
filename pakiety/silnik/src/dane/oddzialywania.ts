@@ -2,6 +2,7 @@
  * Oddziaływania i ich współczynniki wg PN-EN 1990 z załącznikiem krajowym PL.
  * Kombinacje biorą gamma z `projekt.parametry`, bo użytkownik może je zmienić. Tu są wartości normowe.
  */
+import { NORMY, type IdNormy } from '../normy.ts';
 import type { IdOddzialywania, Parametry } from '../schemat.ts';
 
 export const ID_CIEZARU_WLASNEGO = 'ciezar-wlasny';
@@ -34,6 +35,12 @@ export type GrupaZmienna = 'uzytkowe' | 'suwnica' | 'snieg' | 'wiatr' | 'tempera
 export type Oddzialywanie =
   | (Wspolne & { grupa: GrupaZmienna; psi: Psi })
   | (Wspolne & { grupa: 'stale' | 'wyjatkowe'; psi: null });
+
+export const NA_DACHU_OSOBNO = { uzytkowe: 'H', klimat: ['snieg', 'wiatr'], norma: 'EC1-1-1:2004', punkt: '3.3.2(1)' } as const satisfies {
+  readonly uzytkowe: IdOddzialywania; readonly klimat: readonly GrupaZmienna[]; readonly norma: IdNormy; readonly punkt: string;
+};
+
+export const ZDANIE_O_DACHU = `Użytkowe dachu nie działa razem ze śniegiem ani z wiatrem na dachu, ${NORMY[NA_DACHU_OSOBNO.norma].znak}, ${NA_DACHU_OSOBNO.punkt}.`;
 
 const Q = { niekorzystne: KOMBINACJA_PL.gammaQ, korzystne: 0 };
 

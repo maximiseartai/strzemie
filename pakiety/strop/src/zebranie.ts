@@ -1,5 +1,5 @@
 import {
-  ciezarWarstwy, geometriaPrzekroju, TABELA_ODDZIALYWAN, zbierzStrop, type IdOddzialywania, type Obciazenie, type Parametry, type Plyta, type Projekt,
+  ciezarWarstwy, geometriaPrzekroju, osobneNaDachu, TABELA_ODDZIALYWAN, zbierzStrop, type IdOddzialywania, type Obciazenie, type Parametry, type Plyta, type Projekt,
 } from '@strzemie/silnik';
 import { bryla, ciezarStopy, slupNad } from './na-uklad.ts';
 import { CIEZAR_BEZ_PLYTY } from './odpowiedz.ts';
@@ -79,13 +79,17 @@ function zlozTabele(miejsce: MiejsceObciazenia, jednostka: JednostkaObciazenia, 
 
 function obieKombinacje(wiersze: readonly Surowy[], { gammaGsup, gammaGinf, gammaQ, ksi }: Parametry): Record<'6.10a' | '6.10b', number> {
   const G = wiersze.filter((w) => w.dzialanie === 'G').reduce((s, w) => s + w.charakterystyczne, 0);
-  const zmienne = wiersze.filter((w) => w.dzialanie !== 'G' && w.charakterystyczne > 0).map((w) => {
+  const warianty = osobneNaDachu(wiersze.filter((w) => w.dzialanie !== 'G' && w.charakterystyczne > 0)).map((dzialajace) => dzialajace.map((w) => {
     const { grupa, psi } = TABELA_ODDZIALYWAN[w.dzialanie];
+
     return { grupa, Q: w.charakterystyczne, psi0: psi?.psi0 ?? 1 };
-  });
-  const zWiodaca = (wiodaca: string | null) => zmienne.reduce((s, q) => s + gammaQ * (q.grupa === wiodaca ? 1 : q.psi0) * q.Q, 0);
-  const zmienneB = Math.max(0, ...zmienne.map((q) => zWiodaca(q.grupa)));
-  return { '6.10a': (G >= 0 ? gammaGsup : gammaGinf) * G + zWiodaca(null), '6.10b': (G >= 0 ? ksi * gammaGsup : gammaGinf) * G + zmienneB };
+  }));
+
+  const zWiodaca = (zmienne: (typeof warianty)[number], wiodaca: string | null) => zmienne.reduce((s, q) => s + gammaQ * (q.grupa === wiodaca ? 1 : q.psi0) * q.Q, 0);
+  const zmienneA = Math.max(...warianty.map((zmienne) => zWiodaca(zmienne, null)));
+  const zmienneB = Math.max(0, ...warianty.flatMap((zmienne) => zmienne.map((q) => zWiodaca(zmienne, q.grupa))));
+
+  return { '6.10a': (G >= 0 ? gammaGsup : gammaGinf) * G + zmienneA, '6.10b': (G >= 0 ? ksi * gammaGsup : gammaGinf) * G + zmienneB };
 }
 
 const elementTeczki = (t: Teczka, id: string): Element => t.elementy.find((e) => e.id === id)!;

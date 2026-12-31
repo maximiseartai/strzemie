@@ -5,7 +5,7 @@
  *
  * Tu naprężenia w MPa, a zbrojenie w cm² na metr.
  */
-import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN, wgNormy, type Beton, type IdOddzialywania, type Krok, type KrokRachunku, type Uwaga } from '@strzemie/silnik';
+import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN, uzytkoweDachuOsobno, wgNormy, type Beton, type IdOddzialywania, type Krok, type KrokRachunku, type Uwaga } from '@strzemie/silnik';
 import { stanPlyty, type PoliczonaPlyta, type StanPlyty } from './plyta.ts';
 import { wklesleNaroza, type Plyta, type Powierzchnia, type Punkt } from './schemat.ts';
 import type { Siatka } from './siatka/index.ts';
@@ -47,7 +47,7 @@ export function kombinacjeSgn(p: Powierzchnia): KombinacjaSgn[] {
   const { przypadki, parametry: g } = p;
   const rodzaj = (d: IdOddzialywania) => TABELA_ODDZIALYWAN[d];
   const stale = przypadki.flatMap((v, i) => (rodzaj(v.dzialanie).grupa === 'stale' ? [i] : []));
-  const zmienne = przypadki.flatMap((v, i) => { const o = rodzaj(v.dzialanie); return o.psi ? [{ i, id: v.id, grupa: o.grupa, psi0: o.psi.psi0 }] : []; });
+  const zmienne = przypadki.flatMap((v, i) => { const o = rodzaj(v.dzialanie); return o.psi ? [{ i, id: v.id, dzialanie: v.dzialanie, grupa: o.grupa, psi0: o.psi.psi0 }] : []; });
   if (zmienne.length > NAJWIECEJ_WPROST) {
     const wzor = (gammaG: number) => (g.kombinacja === '6.10' || gammaG === g.gammaGinf ? '6.10' : gammaG === g.gammaGsup ? '6.10a' : '6.10b');
     return ukladySzkodliwe(p, stale, zmienne.map((z) => z.i)).map((mnozniki) => ({
@@ -65,6 +65,9 @@ export function kombinacjeSgn(p: Powierzchnia): KombinacjaSgn[] {
   // Od wszystkich obciążeń zmiennych do żadnego.
   for (let maska = 2 ** zmienne.length - 1; maska >= 0; maska--) {
     const dzialaja = zmienne.filter((_, k) => (maska >> k) & 1);
+
+    if (uzytkoweDachuOsobno(dzialaja)) continue;
+
     if (g.kombinacja === '6.10ab') dodaj('6.10a', g.gammaGsup, dzialaja, null);
     for (const w of dzialaja.length > 0 ? dzialaja : [null]) {
       if (g.kombinacja === '6.10') dodaj('6.10', g.gammaGsup, dzialaja, w); else dodaj('6.10b', g.ksi * g.gammaGsup, dzialaja, w);
