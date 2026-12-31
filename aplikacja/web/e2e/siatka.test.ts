@@ -140,7 +140,7 @@ test('liczba przesunięta pod znacznik zostaje na wierzchu, a znacznik znika i w
   await page.mouse.move(...(await srodek(znacznik(page))), { steps: 8 });
   await ustoi(page, () => kamera(page));
   await page.mouse.up({ button: 'right' });
-  await page.mouse.move(...(await srodek(rysunek(page))));
+  await page.mouse.move(...(await srodek(page.locator('[data-rysunek]'))));
   await expect(znacznik(page)).toBeHidden();
   await expect(reakcja).toBeVisible();
   await page.keyboard.press('0');
