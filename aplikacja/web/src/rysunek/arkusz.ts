@@ -163,14 +163,21 @@ function skaleDoWyboru(pasujace: readonly number[], podzielone: ReadonlySet<numb
   return cale.length > 0 && (cale[0]! <= NAJMNIEJSZA_CZYTELNA_RZUTU || wCzesciach.length === 0) ? cale.slice(0, 1) : wCzesciach;
 }
 
+function wspolnaSkala(przekrojeW: (skala: number) => readonly Klocek[], kartka: RozmiarKresek): number {
+  const samePodpisy = przekrojeW(SKALE.at(-1)!);
+  const [szerokosc, wysokosc] = [Math.min(NAJWIEKSZY_PRZEKROJ_MM.szerokosc * MM, kartka.szerokosc), Math.min(NAJWIEKSZY_PRZEKROJ_MM.wysokosc * MM, kartka.wysokosc)];
+  const miejsce = samePodpisy.map((k): RozmiarKresek => ({ szerokosc: Math.max(szerokosc, k.szerokosc), wysokosc: Math.max(wysokosc, k.wysokosc) }));
+
+  return SKALE.find((s) => przekrojeW(s).every((k, i) => miesciSie(k, miejsce[i]!))) ?? SKALE.at(-1)!;
+}
+
 export function zlozArkusz(r: RysunekZbrojenia, format: Format, wybrana: number | null): Arkusz {
   const kartka = wnetrze(format);
   const przekrojeW = (skala: number): Klocek[] => r.narysuj({ widok: pismoW(skala), przekroj: pismoW(skala) }).flatMap((c) => (c.rodzaj === 'przekroj' ? [naKlocek(c, skala)] : []));
-  const najwiekszy = { szerokosc: Math.min(NAJWIEKSZY_PRZEKROJ_MM.szerokosc * MM, kartka.szerokosc), wysokosc: Math.min(NAJWIEKSZY_PRZEKROJ_MM.wysokosc * MM, kartka.wysokosc) };
   const widoki = new Map(SKALE.map((s) => [s as number, widokiW(r, s, kartka)]));
   const pasujace = SKALE.filter((s) => widoki.get(s)!.mieszczaSie);
   const skale: readonly number[] = pasujace.length > 0 ? pasujace : [SKALE.at(-1)!];
-  const skalaPrzekroju = SKALE.find((s) => przekrojeW(s).every((k) => miesciSie(k, najwiekszy))) ?? SKALE.at(-1)!;
+  const skalaPrzekroju = wspolnaSkala(przekrojeW, kartka);
 
   const zloz = (s: number): NaKartce[][] => {
     const { klocki, plan } = widoki.get(s)!;

@@ -52,6 +52,7 @@ export interface TrescKartki {
   readonly skale: string;
   readonly tresc: ReactNode;
   readonly obiekt?: string;
+  readonly bezDopisku?: boolean;
 }
 
 interface PropsKartki {
@@ -63,9 +64,9 @@ interface PropsKartki {
 
 const Podpis = () => <td className={css.podpis} />;
 
-function Tabliczka({ kartka: { nazwa, skale, obiekt }, format, nr, ile }: PropsKartki) {
+function Tabliczka({ kartka: { nazwa, skale, obiekt, bezDopisku }, format, nr, ile }: PropsKartki) {
   const data = formatDaty.format(new Date());
-  const rysunek = <><b>{nazwa}</b>, zbrojenie</>;
+  const rysunek = <><b>{nazwa}</b>{bezDopisku ? null : ', zbrojenie'}</>;
   const numer = `${nr} z ${ile}`;
 
   if (format === 'A4') {

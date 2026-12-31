@@ -54,6 +54,14 @@ describe('komplet rysunków stropu', () => {
     expect(zeSpisu.slice(0, -1).reduce((s, v) => s + v, 0)).toBeCloseTo(zeSpisu.at(-1)!, 6);
   });
 
+  it('przekrój nie maleje tylko dlatego, że jego podpis jest długi', () => {
+    for (const format of ['A4', 'A3'] as const) {
+      const skale = kartkiKompletu(STROP, format).flatMap((k) => [...k.skale.matchAll(/przekroje 1:(\d+)/g)].map(([, s]) => Number(s)));
+      expect(skale.length).toBeGreaterThan(3);
+      expect(Math.max(...skale)).toBeLessThanOrEqual(25);
+    }
+  });
+
   it('element bez prętów nie ma kartki, a spis mówi dlaczego', () => {
     const k = kompletStropu(bezPretowSlupa(stropHali()), OPCJE);
     expect(k.elementy.map((e) => e.nazwa)).not.toContain('Słup');

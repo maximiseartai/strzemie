@@ -54,7 +54,7 @@ export function kartkiZbiorcze(komplet: Komplet, naArkuszach: readonly NaArkusza
   const jednaStal = new Set(kolumny.map((k) => k.gatunek)).size === 1;
 
   return czesciZestawienia(naArkuszach.length, uwagi, format).map(({ od, do: dokad, koniec }) => ({
-    obiekt: komplet.obiekt, nazwa: 'Spis rysunków i zbiorczy wykaz stali', opis: 'Masa wszystkich sztuk razem', skale: 'bez skali',
+    obiekt: komplet.obiekt, bezDopisku: true, nazwa: 'Spis rysunków i wykaz stali', opis: 'Masa wszystkich sztuk razem', skale: 'bez skali',
     tresc: (
       <div>
         <table className={`${prety.wykazNaKartce} ${css.zbiorcze}`} aria-label="Zbiorczy wykaz stali">
