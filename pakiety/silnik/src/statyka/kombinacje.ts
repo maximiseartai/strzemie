@@ -477,8 +477,17 @@ const zParametru = (p: ParametryKombinacji, parametr: 'gammaGsup' | 'gammaGinf' 
 
 const zTablicy = (wartosc: number): CzynnikMnoznika => ({ parametr: null, wartosc });
 
-function mozliweMnozniki(p: ParametryKombinacji, dzialanie: IdOddzialywania, sytuacja?: Sytuacja): readonly (readonly CzynnikMnoznika[])[] {
+export interface ZeStanu {
+  readonly sytuacja?: Sytuacja | undefined;
+  readonly stan?: StanKombinacji | undefined;
+}
+
+function mozliweMnozniki(p: ParametryKombinacji, dzialanie: IdOddzialywania, { sytuacja, stan = 'sgn' }: ZeStanu): readonly (readonly CzynnikMnoznika[])[] {
   const { psi } = TABELA_ODDZIALYWAN[dzialanie];
+
+  if (stan === 'charakterystyczna') return [[zTablicy(1)], ...(psi ? [[zTablicy(psi.psi0)]] : [])];
+
+  if (stan === 'quasiStala') return [psi ? [zTablicy(psi.psi2)] : [zTablicy(1)]];
 
   if (sytuacja === 'wyjatkowa') return [[zTablicy(1)], ...(psi ? [[zTablicy(psi.psi1)], [zTablicy(psi.psi2)]] : [])];
 
@@ -487,8 +496,8 @@ function mozliweMnozniki(p: ParametryKombinacji, dzialanie: IdOddzialywania, syt
   return psi ? [[zParametru(p, 'gammaQ')], [zTablicy(psi.psi0), zParametru(p, 'gammaQ')]] : [[zTablicy(1)]];
 }
 
-export function zCzegoMnoznik(p: ParametryKombinacji, dzialanie: IdOddzialywania, mnoznik: number, sytuacja?: Sytuacja): readonly CzynnikMnoznika[] | null {
-  return mozliweMnozniki(p, dzialanie, sytuacja).find((czynniki) => Math.abs(czynniki.reduce((iloczyn, c) => iloczyn * c.wartosc, 1) - mnoznik) < 1e-9) ?? null;
+export function zCzegoMnoznik(p: ParametryKombinacji, dzialanie: IdOddzialywania, mnoznik: number, zeStanu: ZeStanu = {}): readonly CzynnikMnoznika[] | null {
+  return mozliweMnozniki(p, dzialanie, zeStanu).find((czynniki) => Math.abs(czynniki.reduce((iloczyn, c) => iloczyn * c.wartosc, 1) - mnoznik) < 1e-9) ?? null;
 }
 
 function regulyStanu(model: WarunkiKombinacji, zestaw: Zestaw, stan: StanKombinacji): Regula[] {

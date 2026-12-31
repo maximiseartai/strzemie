@@ -18,9 +18,9 @@ export {
   type BrakZrodel, type Czlon, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
-export { coZmienia, liczbyW, poruszone, taSama, zmienPole } from './co-zmienia.ts';
+export { coZmienia, jestCalkowite, liczbyW, poruszone, taSama, zmienPole } from './co-zmienia.ts';
 
-export { zapamietajRame, type ZrodlaRamy } from './statyka/zrodla-ramy.ts';
+export { zapamietajRame, type WartoscWRamie, type ZrodlaRamy } from './statyka/zrodla-ramy.ts';
 
 export * from './materialy.ts';
 
