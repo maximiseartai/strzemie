@@ -89,7 +89,10 @@ function Arkusz({ w, nr }: PropsWidoku) {
 function oUkladzie({ s: { rama, mnozniki } }: PoliczonySlup, nr: number): Rozdzial[] {
   const m = mnozniki[nr]!;
   const krytyczna = wyboczenie(rama, m, { elementy: [1, 2, 4], postac: false });
-  return krytyczna.mnoznik === null ? [] : [rozdzialSilyKrytycznej(rama, krytyczna), rozdzialDrugiegoRzedu(rama, drugiRzad(rama, m))];
+
+  if (krytyczna.mnoznik === null) return krytyczna.uwagi.length > 0 ? [rozdzialSilyKrytycznej(rama, krytyczna)] : [];
+
+  return [rozdzialSilyKrytycznej(rama, krytyczna), rozdzialDrugiegoRzedu(rama, drugiRzad(rama, m))];
 }
 
 function Warunek({ w, s, otwarty, nauka, onNauka }: { w: PoliczonySlup; s: Sprawdzenie; otwarty: boolean; nauka: boolean; onNauka: (tak: boolean) => void }) {

@@ -190,7 +190,9 @@ export function statecznosc(zadany: Uklad): WynikStatecznosci {
   const { metoda } = wynik;
   const dokladnie = wyboczenie(metoda.wprost, mnoznikiPrzyczyn(metoda.wprost, ['sily']), { elementy: [] });
 
-  if (dokladnie.mnoznik === null || dokladnie.postac === null) return { ok: false, powod: 'Żaden pręt nie jest ściskany, więc nic się nie wyboczy. Dodaj siłę, która ściska słup.' };
+  const powod = dokladnie.uwagi.map((u) => u.tresc).join(' ') || 'Żaden pręt nie jest ściskany, więc nic się nie wyboczy. Dodaj siłę, która ściska słup.';
+
+  if (dokladnie.mnoznik === null || dokladnie.postac === null) return { ok: false, powod };
 
   const najwieksza = najwiekszyModul(dokladnie.N);
 

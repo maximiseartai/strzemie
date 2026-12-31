@@ -99,8 +99,10 @@ export function dlugoscWyboczeniowa(s: SlupWUkladzie, plaszczyzna: Plaszczyzna):
   const l = e.wSwietle ?? L;
   const uwagi: string[] = [];
   const wUkladzie = plaszczyzna === 'pion' ? pierwszy.dziala.pion : pierwszy.dziala.bok;
+
   if (!wUkladzie) {
     if (opcje.l0 === undefined) uwagi.push('Układ jest płaski, więc nie wie, co trzyma słup z boku. Program przyjął przegub na obu końcach, l₀ = l. Inną długość wpisz w ustawieniach słupa.');
+
     return {
       plaszczyzna, l, stezony: opcje.stezony ?? true, porownanie: null, tablica: { schemat: 'a', od: 1, do: 1, l0: l }, wezly: null, silaKrytyczna: null,
       droga: opcje.l0 === undefined ? 'przyjeta' : 'podana', l0: opcje.l0 ?? l, uwagi,
@@ -108,7 +110,14 @@ export function dlugoscWyboczeniowa(s: SlupWUkladzie, plaszczyzna: Plaszczyzna):
   }
   const plaski = tylkoWPlaszczyznie(wynik.model.uklad, pierwszy, plaszczyzna);
   const model = oslabRygle(plaski?.model ?? wynik.model, e.sztywnoscRygli ?? SZTYWNOSC_RYGLI);
-  const krytyczny = (m: Model): number | null => (znajdzMechanizm(m, zbudujSiatke(m)) ? null : wyboczenie({ ...wynik, model: m }, mnozniki, { elementy: [], postac: false }).mnoznik);
+
+  const krytyczny = (m: Model): number | null => {
+    if (znajdzMechanizm(m, zbudujSiatke(m))) return null;
+    const { mnoznik, uwagi: nieudane } = wyboczenie({ ...wynik, model: m }, mnozniki, { elementy: [], postac: false });
+    uwagi.push(...nieudane.map((u) => u.tresc).filter((tresc) => !uwagi.includes(tresc)));
+
+    return mnoznik;
+  };
   const swobodny = N > 0 ? krytyczny(model) : null;
   const EI = pierwszy.cechy.E * (plaszczyzna === 'pion' ? pierwszy.cechy.I : pierwszy.cechy.Ibok);
   const zSily = swobodny === null ? null : { mnoznik: swobodny, N, NB: swobodny * N, EI, l0: Math.PI * Math.sqrt(EI / (swobodny * N)) };
@@ -135,7 +144,7 @@ export function dlugoscWyboczeniowa(s: SlupWUkladzie, plaszczyzna: Plaszczyzna):
   let droga: DlugoscWyboczeniowa['droga'] = opcje.l0 !== undefined ? 'podana' : opcje.droga ?? 'wezly';
   if (droga === 'silaKrytyczna' && !zSily) {
     droga = 'wezly';
-    uwagi.push('Słup nie jest ściskany, więc nie ma siły krytycznej. Długość jest z podatności węzłów.');
+    uwagi.push(N > 0 ? 'Długość jest z podatności węzłów.' : 'Słup nie jest ściskany, więc nie ma siły krytycznej. Długość jest z podatności węzłów.');
   }
   if (droga === 'tablica' && tablica.l0 === null && tablica.do === null) {
     droga = 'wezly';

@@ -232,5 +232,11 @@
     "skutek": "Zgadza się z ćwiczeniami i z niezależnym rachunkiem. Prawdziwy grunt osiada inaczej, a norma każe traktować ten wynik jako przybliżenie.",
     "znaleziony": "2026-12-31",
     "naprawiony": null
+  },
+  {
+    "tytul": "Rama z cienkim ściągiem miała złą siłę krytyczną i zły drugi rząd",
+    "skutek": "Mnożnik krytyczny ramy ze stalowym ściągiem mógł wyjść kilka razy za duży, a przy prętach okrągłych i małych profilach rachunek się nie kończył. Teraz zgadza się ze wzorami i z tą samą ramą podzieloną na drobniejsze pręty.",
+    "znaleziony": "2026-12-31",
+    "naprawiony": "2026-12-31"
   }
 ]
