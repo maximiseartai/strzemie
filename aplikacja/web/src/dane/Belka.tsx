@@ -5,7 +5,7 @@ import { zJednostka } from '../format.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { Dodaj, Dymek, Przycisk } from '../ui/index.tsx';
-import { LIMITY, bez, dodaj, dodajPodpore, dodajPrzegub, edytuj, ustawPodpore, zakresPodpory, zmienBelke, zmienDlugosc, zmienPodpore, zmienRaz, zmienSwiatlo } from './edycja.ts';
+import { LIMITY, bez, dodaj, dodajPodpore, dodajPrzegub, edytuj, najszerszaPodpora, poszerzPodpore, ustawPodpore, zakresPodpory, zmienBelke, zmienDlugosc, zmienPodpore, zmienRaz, zmienSwiatlo } from './edycja.ts';
 import { dlugoscZaLicem } from './opisy.ts';
 import { ReakcjePodpory, RuchyPodpory, SlupPodPodpora, WyborPodpory } from './Podpora.tsx';
 import { PoprawkiWGrupie } from './Poprawki.tsx';
@@ -144,6 +144,7 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
   const otulina = useProjekt((st) => st.projekt.zbrojenie.otulina);
   // Pręty kotwi się w podporze tylko tam, gdzie belka się kończy.
   const skrajna = useProjekt(({ projekt }) => oparcieWProjekcie(projekt, s).belkaBiegnieTylkoW !== null);
+  const najszersza = useProjekt((st) => najszerszaPodpora(st.projekt, s.id));
   const zmien = (pole: string, z: Partial<Podpora>) => edytuj(`podpora:${s.id}:${pole}`, zmienPodpore(s.id, z));
   const wroc = (klucz: 'zakotwienie' | 'kotwa' | 'wBok' | 'zespolona') => zmienRaz((p) => ({ ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === s.id ? bez(q, klucz) : q)) } }));
   return (
@@ -154,7 +155,7 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
       <SlupPodPodpora s={s} />
       <Sztywnosc s={s} />
       <Wiecej nazwa="Więcej o podporze" pola={['podpora.szerokosc', 'podpora.zakotwienie', 'podpora.kotwa']}>
-        <Pole nazwa="Szerokość oparcia" jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} {...zGranic('oparcie')} uwagi="podpora.szerokosc" onZmiana={(szerokosc) => zmien('szerokosc', { szerokosc })} />
+        <Pole nazwa="Szerokość oparcia" jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} {...zGranic('oparcie')} max={Math.max(najszersza, s.szerokosc)} uwagi="podpora.szerokosc" onZmiana={(szerokosc) => edytuj(`podpora:${s.id}:szerokosc`, (p) => poszerzPodpore(p, s.id, szerokosc))} />
         {skrajna ? (
           <ZPowrotem zmienione={s.zakotwienie !== undefined} domyslna={`${zJednostka(dlugoscZaLicem({ szerokosc: s.szerokosc }, otulina), 'wymiar')}, z szerokości oparcia`} onPowrot={() => wroc('zakotwienie')}>
             <Pole

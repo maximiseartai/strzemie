@@ -146,7 +146,7 @@ export { type StrefaPodpory } from './statyka/moment-podporowy.ts';
 
 export { zasiegPodwieszenia_m } from './sgn/podwieszenie.ts';
 
-export { oparcieWModelu, oparcieWPlycie, oparcieWProjekcie, type Oparcie } from './oparcie.ts';
+export { nachodzacePodpory, oparcieWModelu, oparcieWPlycie, oparcieWProjekcie, type Oparcie } from './oparcie.ts';
 
 export { rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
 
@@ -178,6 +178,8 @@ export { rozrysujPrety, type KoniecGrupy, type PoziomNosnosci, type Rozrysowanie
 export { zapasBelki } from './zapas.ts';
 
 export { wspolczynnikiMaterialow } from './sgn/sytuacje.ts';
+
+export { decydujacy, najbardziejWytezone, naGranicyBezZapasu } from './decydujacy.ts';
 
 export { dwieDrogi, sredniceZTablicy, type DrogaUproszczona, type DwieDrogi } from './sgu/dwie-drogi.ts';
 
@@ -229,6 +231,8 @@ export { miejscaStrzemion, rozstawione, type MiejscaStrzemion } from './strzemio
 export { wykazStali, type Wykaz } from './wykaz/pozycje.ts';
 
 export { dlugoscCiecia, masaMetra, masaPreta, numerSztuki, zestawienieStali, zlozSpis, type Pozycja, type SpisStali, type Sztuka, type Zestawienie } from './wykaz/spis.ts';
+
+export { zestawienieZbiorcze, type ElementZeStala, type ZestawienieZbiorcze } from './wykaz/zbiorcze.ts';
 
 export { poziomyKrawedzi, rysunekPozycji, type NazwaWarstwy } from './wykaz/kreski.ts';
 

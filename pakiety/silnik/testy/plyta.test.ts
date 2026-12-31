@@ -148,9 +148,13 @@ describe('warunki z 9.3', () => {
     expect(policz(p).jedno('plyta-zakotwienieNaPodporze').status).toBe('przekroczone');
   });
 
-  it('5.3.1(4): przęsło krótsze niż pięć grubości to nie płyta', () => {
-    expect(policz(plyta([0.8], { grubosc: 180 })).jedno('plyta-granicaPlyty').status).toBe('przekroczone');
-    expect(policz(plyta([3])).jedno('plyta-granicaPlyty').status).toBe('spelnione');
+  it('5.3.1(4): od trzech do pięciu grubości to szeroka belka, więc liczy się tak samo, ale rysy trzeba sprawdzić', () => {
+    const krotka = policz(plyta([0.8], { grubosc: 180 }));
+
+    expect(krotka.analiza.sprawdzenia.filter((s) => s.status === 'przekroczone')).toEqual([]);
+    expect(krotka.analiza.uwagi.map((u) => u.tresc).join(' ')).toContain('norma nazywa je belką, a nie płytą (5.3.1(4))');
+    expect(krotka.jedno('sgu-rysa').status).not.toBe('nieDotyczy');
+    expect(policz(plyta([3])).analiza.uwagi).toEqual([]);
   });
 
   it('otulina ma klasę o jeden niższą niż belka i tę samą tablicę 4.4N', () => {

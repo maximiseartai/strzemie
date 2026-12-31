@@ -17,7 +17,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 
 | Ścieżka | Odpowiada za | Zależy od |
 | --- | --- | --- |
-| `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń, a także słup (`slup/`), stopa i ława (`stopa/`, [STOPA.md](STOPA.md)) i płyta (`plyta/`) | zod |
+| `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń, a także słup (`slup/`), stopa i ława (`stopa/`, [STOPA.md](STOPA.md)) i płyta (`plyta/`; przęsło krótsze niż trzy grubości liczy `krotkie-warunki.ts` jak tarczę, z ramieniem sił z zeszytu 240 DAfStb) | zod |
 | `pakiety/uklady` | ramy, kratownice i ruszty z prętów: model, statyka w przestrzeni, układy, które nie stoją. Opis: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md) | silnik, zod |
 | `pakiety/powierzchnie` | tarcza i płyta metodą elementów skończonych: siatka, naprężenia i linie sił, zbrojenie, model kratownicowy. Opis: [POWIERZCHNIE.md](POWIERZCHNIE.md) | silnik, uklady, zod |
 | `pakiety/strop` | teczka: płyta, żebro, podciąg, słup i stopa połączone siłami, droga siły do gruntu, rozstawienie z rzutu. Opis: [STROP.md](STROP.md) | silnik, uklady, zod |
@@ -36,6 +36,8 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `aplikacja/web` | interfejs, zapis w przeglądarce, belka w linku | silnik, uklady, strop, uproszczony, zadania, zestaw |
 | `aplikacja/pulpit` | aplikacja na komputer: okno, menu, pliki i linki z systemu, paczki. Ten sam interfejs i serwer. Opis: [PULPIT.md](PULPIT.md) | serwer, a z web tylko umowa w `api/pulpit-umowa.ts` |
 | `weryfikacja` | porównanie z bibliotekami Pythona i badaniami laboratoryjnymi | nic z powyższych w obliczeniach |
+
+Start programu nie wczytuje wymiany plików, KaTeX-a ani bryły 3D. Lista jest w `aplikacja/web/leniwe.ts`. Gdy któryś z nich trafi do głównego pliku, budowa pada i wypisuje importy, które go tam zaprowadziły.
 
 ## Konwencje
 

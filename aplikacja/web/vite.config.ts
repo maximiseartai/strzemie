@@ -3,6 +3,7 @@ import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { leniweModuly } from './leniwe.ts';
 
 /** Z czego wolno korzystać stronie: tylko z własnych plików. Stoi w samej stronie, bo zwykły hosting plików nie zawsze pozwala ustawić nagłówki. */
 const POLITYKA = [
@@ -58,7 +59,7 @@ export default defineConfig(({ mode }) => {
   const strona = mode === 'strona';
   return {
     base: './',
-    plugins: [react(), polityka, jedenArkuszStylow, ...(strona ? [bezSieci] : [])],
+    plugins: [react(), polityka, jedenArkuszStylow, leniweModuly, ...(strona ? [bezSieci] : [])],
     server: { port: 5310, strictPort: true, proxy: { '/api': 'http://127.0.0.1:4310' } },
     // Mały krój wklejony w CSS pobierałby się zawsze, także ten z literami, których na ekranie nie ma.
     build: { target: 'es2023', cssCodeSplit: false, chunkSizeWarningLimit: 1200, assetsInlineLimit: 0, ...(strona ? { outDir: 'dist-strona' } : {}) },

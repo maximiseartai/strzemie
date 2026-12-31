@@ -2,7 +2,7 @@
 import { Children, createContext, use, useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { krojeWczytane, sledzKroje } from '../druk/gotowosc.ts';
-import { LUZ, rozlozNaStrony, type Fragment } from './strony.ts';
+import { LUZ, razemZPodwierszem, rozlozNaStrony, type Fragment } from './strony.ts';
 import { mierzTerazIPoZmianie } from '../ui/rozmiar.ts';
 import css from './notka.module.css';
 
@@ -50,7 +50,7 @@ const wysokosc = (e: Element | null): number => e?.getBoundingClientRect().heigh
 
 function wierszeTabel(kawalki: readonly Element[]): Map<number, number[]> {
   return new Map(kawalki.flatMap((kawalek, i) => {
-    const wiersze = [...kawalek.querySelectorAll('table[data-dzielona] > tbody > tr')].map(wysokosc);
+    const wiersze = razemZPodwierszem([...kawalek.querySelectorAll('table[data-dzielona] > tbody > tr')].map((w) => ({ wysokosc: wysokosc(w), podWierszem: w.hasAttribute('data-pod-wierszem') })));
 
     return wiersze.length > 0 ? [[i, wiersze] as const] : [];
   }));

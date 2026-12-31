@@ -18,6 +18,7 @@ import { opiszMimosrody, opiszMoment, opiszSmuklosc } from './momenty.ts';
 import { nosnoscPrzySile, opiszNosnosc } from './nosnosc.ts';
 import { KIERUNKI, kierunekSily, przygotuj, slupWOgniu, wektor, type UkosneSlupa, type WynikKierunku, type WynikSlupa } from './ocena.ts';
 import type { GeometriaSlupa } from './przekroj.ts';
+import { krokSamejSily } from './sama-sila.ts';
 import { scinanieSlupa } from './scinanie.ts';
 import { opiszSkrecanie } from './skrecanie-kroki.ts';
 import { opiszWymiarowanie, wymiarujSlup } from './wymiarowanie.ts';
@@ -44,6 +45,8 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
     id, tytul, uwaga, czesci: czesci.map((c) => ({ ...c, kroki: wgNormy('EC2-1-1:2008', c.kroki.map((q) => ({ ...q, podstawienie: q.podstawienie.replaceAll('Infinity', String.raw`\infty`) }))) })),
   });
   const wymiarowania = KIERUNKI.map((q) => ({ q, w: wymiarujSlup(dane, zestaw.sytuacja, q, zestaw.N, Math.abs(kierunki[q].MEd), g.symetria[q] ? 'symetryczne' : 'niesymetryczne') }));
+  const materialy = krokiMaterialow(dane, m);
+  const samaSila = (skutek?: string): Krok => krokSamejSily({ dane, g, m, materialy }, zestaw.N < 0 ? 'rozciaganie' : 'sciskanie', skutek);
   const krokiSkrecania: Krok[] = [];
 
   if (skrecanie) opiszSkrecanie({ dane, nr, skrecanie, scinanie: [scinanie.pion, scinanie.bok] }, krokiSkrecania);
@@ -51,7 +54,7 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
   warunkiKonstrukcyjne(dane, g, Math.max(...dane.zestawy.map((z) => z.N)), warunki);
   return [
     rozdzial('dane', 'Dane i materiały', [
-      { nazwa: 'Materiały', kroki: krokiMaterialow(dane, m) },
+      { nazwa: 'Materiały', kroki: materialy },
       { nazwa: 'Przekrój', kroki: krokiPrzekroju(g, m) },
       ...(oPelzaniu.length > 0 ? [{ nazwa: 'Pełzanie', kroki: oPelzaniu }] : []),
     ]),
@@ -61,7 +64,15 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
     rozdzial('momenty', 'Moment obliczeniowy', wObu((r, slad) => opiszMoment(k, r, dane.kierunki[r.kierunek], N, r.zImperfekcja[r.strona === 1 ? 0 : 1], slad))),
     rozdzial('zbrojenie', 'Potrzebne zbrojenie', wymiarowania.flatMap(({ q, w }) => (w ? [{ nazwa: `Zginanie ${dane.kierunki[q].nazwa}`, kroki: opiszWymiarowanie(w) }] : [])),
       dane.przekroj.ksztalt === 'kolo' ? 'Wzory z dwoma rzędami prętów są dla prostokąta. Okrągły słup liczy tylko metoda ogólna, niżej.' : null),
-    rozdzial('nosnosc', 'Nośność przy tej sile', wObu((r, slad) => opiszNosnosc(g, m, r.kierunek, zestaw.N, nosnoscPrzySile(g, m, zestaw.N, ...wektor(r.kierunek, r.strona)), slad))),
+    rozdzial('nosnosc', 'Nośność przy tej sile', [
+      ...wObu((r, slad) => {
+        const nosnosc = nosnoscPrzySile(g, m, zestaw.N, ...wektor(r.kierunek, r.strona));
+
+        if (nosnosc.opis) opiszNosnosc(g, m, r.kierunek, zestaw.N, nosnosc, slad);
+        else slad.push(samaSila('Siła w słupie jest większa, więc na moment nie zostaje nic.'));
+      }),
+      { nazwa: 'Sama siła', kroki: zestaw.N === 0 ? [] : [samaSila()] },
+    ]),
     rozdzial('ukosne', 'Zginanie w obu kierunkach', [{ nazwa: 'Czy trzeba je sprawdzać', kroki: krokiUkosneKryteria(g, zestaw, kierunki, u) }, { nazwa: 'Nośność', kroki: krokiUkosne(g, m, N, u) }],
       u.wolnoPominac ? 'Oba warunki (5.38) są spełnione, więc norma pozwala na tym skończyć. Program i tak liczy dalej.' : null),
     rozdzial('scinanie', 'Ścinanie', KIERUNKI.map((q) => {
