@@ -82,7 +82,7 @@
 .wiecejPol {
   display: flex;
   flex-direction: column;
-  gap: var(--o-1);
+  gap: var(--o-2);
 }
 .wiecejPol {
   padding-top: var(--o-2);
@@ -124,7 +124,7 @@
   display: grid;
   /* Bez tego najdłuższa nazwa rozpychałaby wszystkie wiersze i pola wychodziłyby poza kolumnę. */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-1);
+  gap: var(--o-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -185,8 +185,8 @@
 .szczegoly {
   display: flex;
   flex-direction: column;
-  gap: var(--o-1);
-  padding-top: var(--o-1);
+  gap: var(--o-2);
+  padding-top: var(--o-2);
 }
 
 /* Pola w wierszu. Dwa obok siebie mają razem szerokość jednego. */
@@ -322,7 +322,7 @@
 .osie {
   display: flex;
   flex-direction: column;
-  gap: var(--o-1);
+  gap: var(--o-2);
   padding: 0;
   list-style: none;
 }

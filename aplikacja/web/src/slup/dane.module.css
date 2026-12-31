@@ -1,7 +1,7 @@
 .dlugosc,
 .bok {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--o-2);
 }
 .wartosc {
   display: flex;

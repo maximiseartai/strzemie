@@ -66,23 +66,16 @@
   font-size: var(--t-2);
 }
 
-.dane {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-}
-.dane:has(+ .dane) {
-  border-bottom: 0;
-}
-.grupa {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-}
 .grupa h2 button {
   display: flex;
   align-items: center;
   gap: var(--o-2);
-  width: 100%;
+  width: calc(100% - 2 * var(--o-2));
   min-height: var(--wiersz);
-  padding: 0 var(--brzeg);
+  margin: 0 var(--o-2);
+  padding: 0 calc(var(--brzeg) - var(--o-2));
   border: 0;
+  border-radius: var(--r);
   background: transparent;
   font-weight: 400;
   text-align: left;

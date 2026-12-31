@@ -12,13 +12,13 @@
 .zestaw {
   display: flex;
   flex-direction: column;
-  gap: var(--o-1);
+  gap: var(--o-2);
 }
 /* Litera, dwie kolumny liczb i jednostka. Wszystkie wiersze stoją w tych samych kolumnach. */
 .sily {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr) 2.25rem;
-  gap: var(--o-1) var(--o-2);
+  gap: var(--o-2);
   align-items: center;
   margin-top: var(--o-1);
 }
