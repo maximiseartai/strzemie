@@ -53,6 +53,7 @@ strzemie://app/api/…   ── zapis ──►   dokłada token        ── H
 - **Rozmiar okna.** Za pierwszym razem ma 1440 × 900, a gdy tyle się nie mieści, zajmuje cały ekran. Najmniejsze ma 616 × 520: na Windowsie zostaje wtedy 600 px na treść, czyli tyle, ile potrzebuje układ komputera, i mieści się ono na połowie laptopa ze skalowaniem 150%.
 - **Okno pokazuje się dopiero wtedy, gdy strona i serwer są gotowe.** Gdy baza albo port zawiodą, zamiast okna jest jedno zdanie i przyciski. Uszkodzonej bazy program nie kasuje, tylko odkłada ją obok.
 - **Zamknięcie czeka na zapis**, zwykle kilka milisekund, najwyżej 2 s.
+- **Zamknięcie czeka też, aż strona się wyśle** (`wysylanie.ts`). Inaczej Electron 45 czyta z pamięci, której już nie ma, i na Windowsie program kończy się kodem `0xC0000005` ([electron#56484](https://github.com/electron/electron/issues/56484)). Gdy to naprawią, można tę część usunąć. Kod wyjścia sprawdza każdy test w `e2e`.
 - **Strona wie o aplikacji w jednym pliku**, `aplikacja/web/src/api/pulpit.ts`. Stamtąd idą polecenia z menu, pliki i linki. Zapis do pliku robi tak jak w przeglądarce, a program zamienia go na okno systemu.
 
 ### Gdzie są dane
