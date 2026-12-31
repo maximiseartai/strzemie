@@ -29,7 +29,7 @@ export const SILA_PODLUZNA: Wielkosc = { nazwa: 'Siła podłużna', jednostka: '
 
 export interface Skutek {
   readonly wielkosc: Wielkosc;
-  readonly przekroj: { readonly gdzie: Kotwica; readonly x: number } | null;
+  readonly przekroj: { readonly gdzie: Kotwica; readonly x: number; readonly policzony?: Liczba } | null;
   readonly udzial: Liczba | null;
   readonly wModelu: (model: Model) => (przypadek: Przypadek) => number;
 }
@@ -158,7 +158,7 @@ function wartoscCzesci(belka: ObciazonaBelka, { skutek, razem: calosc }: Rozlozo
   const obciazenia = [...wgObciazen].flatMap(([id, skladniki]) => {
     const wartosc = skladniki.reduce((suma, s) => suma + s.wartosc, 0);
 
-    return skladniki.slice(0, 1).map(({ przypadek }) => Liczba.prostoZDanych(`${nazwa} od obciążenia ${nazwaObciazenia(belka.model, id, przypadek)}`, wartosc, jednostka, () => zrodlaObciazenia(belka, id, skladniki, skutek)));
+    return skladniki.slice(0, 1).map(({ przypadek }) => Liczba.prostoZDanych(`${nazwa} od obciążenia ${nazwaObciazenia(belka.model, id, przypadek)}`, wartosc, jednostka, () => [...zrodlaObciazenia(belka, id, skladniki, skutek), ...(skutek.przekroj?.policzony ? [skutek.przekroj.policzony] : [])]));
   });
 
   const [jedno, ...wiecej] = obciazenia;
@@ -181,7 +181,7 @@ export function rozpisz(belka: ObciazonaBelka, rozlozony: Rozlozony): Czlon | nu
   });
 
   if (!pierwszy) return null;
-  const miejsce = skutek.przekroj ? [przekrojBelki(belka.model, skutek.przekroj.x, skutek.przekroj.gdzie)] : [];
+  const miejsce = skutek.przekroj ? [skutek.przekroj.policzony ?? przekrojBelki(belka.model, skutek.przekroj.x, skutek.przekroj.gdzie)] : [];
   const suma = czlon`${ciag([pierwszy, ...reszta], ' + ')}${takze(miejsce)}`;
 
   return skutek.udzial ? czlon`${wpisz(skutek.udzial, 2)} \cdot (${suma})` : suma;

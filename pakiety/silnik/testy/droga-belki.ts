@@ -53,6 +53,13 @@ export function szerokiSlup(): Projekt {
   };
 }
 
+export function zDodatkowymiPretami(projekt: Projekt): Projekt {
+  const { belka: { dlugosc: L }, zbrojenie } = projekt;
+  const dodatkowe = { id: 'dodatkowe', polozenie: 'dol' as const, warstwa: 2, liczba: 3, srednica: 20, odX: 0.35 * L, doX: 0.62 * L };
+
+  return { ...projekt, zbrojenie: { ...zbrojenie, prety: [...zbrojenie.prety.flatMap((g) => (g.id === 'krotkie' ? [] : [g.id === 'dol' ? { ...g, liczba: 2 } : g])), dodatkowe] } };
+}
+
 const DO_POLICZENIA: ReadonlySet<string> = new Set([W_OSI, W_LICU, NAD_PODPORA, 'M_{Ed}', 'f_{cd}', 'f_{yd}', 'b_{eff}', 'A_{s1}', 'd', 'F_{s1}', 'z', 'M_{Rd}', String.raw`\frac{M_{Ed}}{M_{Rd}}`]);
 
 const ZAOKRAGLENIA = 0.005;
