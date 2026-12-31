@@ -75,7 +75,7 @@
 }
 .przedRysami {
   fill: none;
-  stroke: color-mix(in oklab, var(--tekst) 65%, var(--tlo));
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   stroke-width: 1.5;
   stroke-dasharray: 5 3;
   stroke-linejoin: round;
