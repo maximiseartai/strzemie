@@ -4,7 +4,7 @@ export const PIERWSZE_RUNDY = 12;
 
 export const DOKLADANE_RUNDY = 4;
 
-export const NAJWIECEJ_RUND = 100;
+export const NAJWIECEJ_RUND = 72;
 
 const NAJWIEKSZE_RYZYKO_POMYLKI = 1 / 3800;
 

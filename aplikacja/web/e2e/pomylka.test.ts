@@ -5,7 +5,7 @@ import { zdanieWyboru } from '../src/pomylka/slowa.ts';
 import { bezUwag } from './axe.ts';
 import { jestObok } from './lista.ts';
 import { STARTOWA } from './silnik.ts';
-import { expect, odpowiedz, test, zamknijGrupe } from './zaplecze.ts';
+import { expect, odpowiedz, piksele, test, zamknijGrupe } from './zaplecze.ts';
 
 const LISTA = policzPomylki(STARTOWA);
 
@@ -62,7 +62,7 @@ async function doPekniecia(page: Page): Promise<void> {
 
 async function rozowePiksele(page: Page, pas: { od: number; do: number }): Promise<number> {
   const { x, y, width, height } = (await pomylona(page).boundingBox())!;
-  const png = await page.screenshot({ clip: { x: x + width * 0.2, y: y + height * pas.od, width: width * 0.6, height: height * (pas.do - pas.od) } });
+  const png = await piksele(page, { clip: { x: x + width * 0.2, y: y + height * pas.od, width: width * 0.6, height: height * (pas.do - pas.od) } });
 
   return page.evaluate(async ({ obraz, rozowyOd }) => {
     const mapa = await createImageBitmap(await (await fetch(`data:image/png;base64,${obraz}`)).blob());
@@ -71,7 +71,7 @@ async function rozowePiksele(page: Page, pas: { od: number; do: number }): Promi
     const { data } = plotno.getImageData(0, 0, mapa.width, mapa.height);
 
     return data.reduce((ile, czerwony, i) => (i % 4 === 0 && czerwony - data[i + 1]! > rozowyOd ? ile + 1 : ile), 0);
-  }, { obraz: png.toString('base64'), rozowyOd: ROZOWY_OD });
+  }, { obraz: png, rozowyOd: ROZOWY_OD });
 }
 
 test.describe('ruch przy wejściu', () => {
@@ -114,7 +114,7 @@ test('ten sam ciężar rośnie na obu belkach, a o wyniku program mówi dopiero,
 });
 
 test.describe('mniej ruchu', () => {
-  test.use(BEZ_RUCHU);
+  test.use({ ...BEZ_RUCHU, rysujBryle: true });
 
   test('druga belka od razu stoi obok, a po brakującym zbrojeniu został tylko ślad w belce', async ({ page }) => {
     await otworzPomylke(page);
