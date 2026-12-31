@@ -4,8 +4,10 @@
  * Siły w stacjach podwojonych: pierwszy element to wartość z lewej, drugi z prawej. Na końcach belki wartości są
  * wewnętrzne, więc V przy podporze skrajnej to reakcja, a nie zero.
  */
+import { ID_CIEZARU_WLASNEGO, ID_OSIADANIA } from '../dane/oddzialywania.ts';
 import { zaokraglijX, type Model } from '../model.ts';
-import { obrotBelki, sinCos, skladowe, type Plaszczyzna } from '../przekroj/kierunek.ts';
+import { sinCos } from '../przekroj/kat.ts';
+import { obrotBelki, skladowe, type Plaszczyzna } from '../przekroj/kierunek.ts';
 import type { IdOddzialywania, Obciazenie } from '../schemat.ts';
 import type { Reakcja, RuchPodpor, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { dodajLiniowe, dodajMoment, dodajMomentRozlozony, dodajSile, domknij, nowePole, pulaTablic, type Pole } from './pole.ts';
@@ -17,9 +19,6 @@ import { silaPodluzna } from './wzdluz.ts';
 import { przygotujZgodnosc, uzgodnij, type Zgodnosc } from './zgodnosc.ts';
 
 export type { BladStatyki, WynikStatyki } from './uklad.ts';
-
-export const ID_CIEZARU_WLASNEGO = 'ciezar-wlasny';
-export const ID_OSIADANIA = 'osiadanie';
 
 /** Współczynnik rozszerzalności cieplnej betonu wg 3.1.3(5), 1/°C. */
 const ALFA_T = 10e-6;

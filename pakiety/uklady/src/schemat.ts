@@ -8,10 +8,11 @@
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
 import {
-  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type Wiez,
+  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zSladAgenta, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type RodzajMaterialu, type Wiez,
 } from '@strzemie/silnik';
 import { z } from 'zod';
 import { zUstawieniaKlimatu } from './klimat.ts';
+import { rodzajMaterialuPreta } from './material-preta.ts';
 
 const id = z.string().min(1).max(40);
 
@@ -425,6 +426,8 @@ export type ElementUkladu = z.infer<typeof zElement>;
 
 export type RodzajElementuUkladu = KazdyMaZakres<ElementUkladu['rodzaj']>;
 
+export const MATERIAL_ELEMENTU = { belka: 'zelbet', slup: 'zelbet', stopa: 'zelbet' } as const satisfies Record<ElementUkladu['rodzaj'], RodzajMaterialu>;
+
 /** Element, który leży na prętach, a nie pod węzłem. */
 export type ElementPretow = Exclude<ElementUkladu, { rodzaj: 'stopa' }>;
 
@@ -453,6 +456,7 @@ const zKsztaltUkladu = z.object({
   obwiednia: zObwiednia.optional(),
   klimat: zUstawieniaKlimatu.optional(),
   elementy: z.array(zElement).max(500).optional(),
+  agent: zSladAgenta,
 });
 
 export type Uklad = z.infer<typeof zKsztaltUkladu>;
@@ -572,14 +576,14 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
 
     if (!swoje[0]) return;
     const p = przekroj.get(swoje[0].przekroj);
-    const zBetonu = u.materialy.find((m) => m.id === swoje[0]!.material)?.rodzaj === 'beton';
+    const zSwojegoMaterialu = rodzajMaterialuPreta(u, swoje[0]) === MATERIAL_ELEMENTU[e.rodzaj];
 
-    if (e.rodzaj === 'belka' && (p?.rodzaj !== 'ksztalt' || !zBetonu)) zle(['elementy', i], `Element ${e.id} jest żelbetowy, więc potrzebuje kształtu przekroju i klasy betonu.`);
+    if (e.rodzaj === 'belka' && (p?.rodzaj !== 'ksztalt' || !zSwojegoMaterialu)) zle(['elementy', i], `Element ${e.id} jest żelbetowy, więc potrzebuje kształtu przekroju i klasy betonu.`);
 
     if (e.rodzaj === 'slup') {
       const okragly = p?.rodzaj === 'kolo';
 
-      if (!zBetonu || !(okragly || (p?.rodzaj === 'ksztalt' && p.ksztalt.ksztalt === 'prostokat'))) zle(['elementy', i], `Słup ${e.id} potrzebuje przekroju prostokątnego albo okrągłego i klasy betonu.`);
+      if (!zSwojegoMaterialu || !(okragly || (p?.rodzaj === 'ksztalt' && p.ksztalt.ksztalt === 'prostokat'))) zle(['elementy', i], `Słup ${e.id} potrzebuje przekroju prostokątnego albo okrągłego i klasy betonu.`);
       else if (okragly !== (e.zbrojenie.prety.uklad === 'okrag')) zle(['elementy', i, 'zbrojenie', 'prety'], okragly ? `Słup ${e.id} jest okrągły, więc pręty stoją na okręgu.` : `Słup ${e.id} jest prostokątny, więc pręty stoją na bokach.`);
     }
   });

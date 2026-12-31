@@ -34,7 +34,7 @@ const DOBRA: JednaProba = { nazwa: 'a.test.ts › gest', wynik: 'przeszła', ble
 
 const ZLA: JednaProba = { nazwa: 'a.test.ts › gest', wynik: 'padła', bledy: ['Error: przycisk niewidoczny\n  szczegóły'], zdarzenia: '−1,204 s  touchstart  (10, 20) button „Rama”' };
 
-const PLAN: PlanProby = { test: 'a.test.ts:5', projekt: 'telefon', testow: 1, powtorzen: [2, 1] };
+const PLAN: PlanProby = { test: 'a.test.ts:5', projekt: 'chromium', testow: 1, powtorzen: [2, 1] };
 
 interface WynikPolecenia {
   readonly kod: number;
@@ -73,7 +73,7 @@ writeFileSync(gdzie + '/wynik-proby.json', JSON.stringify(w));
   return new Promise((gotowe) => {
     execFile(
       process.execPath,
-      ['narzedzia/proba/proba.ts', 'kamera.test.ts', '--ile', '3', '--maszyn', '2', '--projekt', 'telefon', '--z-niezapisanymi'],
+      ['narzedzia/proba/proba.ts', 'kamera.test.ts', '--ile', '3', '--maszyn', '2', '--projekt', 'chromium', '--z-niezapisanymi'],
       {
         cwd: KORZEN,
         env: {
@@ -111,7 +111,7 @@ describe('plan i podsumowanie próby', () => {
     ]);
 
     expect({ przeszlo, razem, pewne }).toEqual({ przeszlo: 2, razem: 3, pewne: true });
-    expect(wiersze[0]).toBe('a.test.ts:5 [telefon]: przeszło 2 z 3.');
+    expect(wiersze[0]).toBe('a.test.ts:5 [chromium]: przeszło 2 z 3.');
     expect(wiersze).toContain('  1 × Error: przycisk niewidoczny');
     expect(wiersze.at(-1)).toContain('touchstart');
   });
@@ -159,7 +159,7 @@ describe('całe polecenie z podstawionym GitHubem', () => {
   it('wypycha próbę, zbiera wyniki, mówi X z Y i sprząta gałąź', async () => {
     const { kod, wyjscie, zdalne, wypchniete } = await pusc([2 * TESTOW_W_PLIKU, TESTOW_W_PLIKU], [ZLA, ...Array.from({ length: 7 }, () => DOBRA)]);
 
-    expect(wyjscie).toContain('kamera.test.ts [telefon]: przeszło 10 z 12.');
+    expect(wyjscie).toContain('kamera.test.ts [chromium]: przeszło 10 z 12.');
     expect(wyjscie).toContain('touchstart');
     expect(kod).toBe(1);
     expect(wypchniete.trim().split('\n')).toHaveLength(2);

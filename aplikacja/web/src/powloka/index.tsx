@@ -1,6 +1,7 @@
 /** Układ całej aplikacji: góra, środek z bryłą albo dokumentem i dwa paski po bokach. */
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
 import { Search } from 'lucide-react';
+import { sluchajAgenta } from '../agent/wlacz.ts';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
@@ -57,7 +58,7 @@ export default function Powloka() {
   const stopa = useNaEkranieStopa();
   const strop = useNaEkranieStrop();
   const powierzchnia = useNaEkraniePowierzchnia();
-  const [notka, ustawNotke] = useState(false);
+  const notka = useWidok((s) => s.notka);
   const [rysunek, ustawRysunek] = useState(false);
 
   const DoWydruku = KARTKI[useWydruk() ?? 'notka'];
@@ -69,17 +70,18 @@ export default function Powloka() {
   useSkroty();
   useUpuszczonyPlik();
   useEffect(sluchajLinkow, []);
-  useEffect(() => sluchajPulpitu(() => ustawNotke(true)), []);
+  useEffect(sluchajAgenta, []);
+  useEffect(() => sluchajPulpitu(() => useWidok.setState({ notka: true })), []);
   useEffect(() => { document.title = `${nazwa}, Strzemię`; }, [nazwa]);
   return (
     <DostawcaDymkow delay={500}>
       <div className={css.aplikacja} data-krawedz={krawedz ?? undefined}>
-        <Naglowek onNotka={() => ustawNotke(true)} onRysunek={() => ustawRysunek(true)} />
+        <Naglowek onNotka={() => useWidok.setState({ notka: true })} onRysunek={() => ustawRysunek(true)} />
         {Dodatkowa ? <Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica> : <Belka />}
         {telefon && strona !== 'nowa' ? <Zakladki /> : null}
       </div>
       {rysunek ? <Granica><Suspense fallback={null}><OknoRysunku onZamknij={() => ustawRysunek(false)} /></Suspense></Granica> : null}
-      {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => ustawNotke(false)} /></Suspense></Granica> : null}
+      {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => useWidok.setState({ notka: false })} /></Suspense></Granica> : null}
       <Projekty />
       <Konflikt cechy={CECHY} />
       <Porownanie cechy={CZESCI_BELKI} />
@@ -91,16 +93,11 @@ export default function Powloka() {
 function Belka() {
   const telefon = useUklad() === 'telefon';
   const widok = useWidok((s) => s.widok);
-  const daneWidoczne = useWidok((s) => {
-    if (!telefon) return true;
-    if (s.panel !== null || s.otwarte === 'warunki') return false;
-    return s.widok === '3d' || s.otwarte !== null;
-  });
-  const grupaNaTelefonie = useWidok((s) => telefon && s.otwarte !== null);
+  const otwarte = useWidok((s) => s.otwarte);
   const zRamy = useDokument((d) => !jestBelka(d.tresc));
   const Widok = WIDOKI.find((w) => w.id === widok)?.Widok;
   return (
-    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} kolumna={<Granica><Odpowiedz />{daneWidoczne && !grupaNaTelefonie && !zRamy ? <ZnajdzBelke /> : null}{daneWidoczne ? <Dane /> : null}</Granica>}>
+    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} otwarte={otwarte} odpowiedz={<Odpowiedz />} dane={<>{(telefon && otwarte !== null) || zRamy ? null : <ZnajdzBelke />}<Dane /></>}>
       <Granica><Suspense fallback={<Wczytywanie />}>{Widok ? <div className={css.widok}><Widok /></div> : <Bryla />}</Suspense></Granica>
     </ZPaskami>
   );

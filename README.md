@@ -25,6 +25,10 @@ Program otworzy się pod adresem http://localhost:4310, a belki zapisze w bazie 
 `npm run build:strona` buduje program jako zwykłe pliki w `aplikacja/web/dist-strona`. Wystarczy wystawić je pod jednym adresem: grupa niczego nie instaluje i nie zakłada kont, belki każdego zostają w jego przeglądarce, a po pierwszym otwarciu działa to bez internetu.
 Belkę podaje się dalej linkiem z menu pod jej nazwą albo plikiem. Publicznego adresu na razie nie ma. Jak go zrobić i co powiedzieć studentom: [docs/PUBLIKACJA.md](docs/PUBLIKACJA.md).
 
+### Z agentem AI
+
+Agenta, którego już masz (Claude Code, Codex i inne), łączysz jednym poleceniem z menu, `Agent`. Mówisz mu, co zrobić, a zmiana od razu jest na ekranie. Liczy dalej silnik. Bez włączenia nic się nie zmienia. Szczegóły: [docs/AGENT.md](docs/AGENT.md).
+
 ## Co liczy
 
 - belki wolnopodparte, wsporniki, utwierdzone, ciągłe i przegubowe, na siedmiu rodzajach podpór, także sprężystych, z obciążeniem w dół, w bok, wzdłuż i pod kątem, kombinacje PN-EN 1990
@@ -37,7 +41,7 @@ Belkę podaje się dalej linkiem z menu pod jej nazwą albo plikiem. Publicznego
 - ile jeszcze uniesie istniejąca belka, w kN i kilogramach
 - próbę do zniszczenia na modelach opartych na badaniach: gdzie i jak belka pęknie
 
-Zmęczenie, sprężenie, otwory i podcięcia belki nie są liczone. Program nie używa AI. Te same dane dają zawsze ten sam wynik.
+Zmęczenie, sprężenie, otwory i podcięcia belki nie są liczone. W obliczeniach nie ma AI. Te same dane dają zawsze ten sam wynik.
 
 ## Jak jest sprawdzany
 
@@ -48,7 +52,8 @@ Zmęczenie, sprężenie, otwory i podcięcia belki nie są liczone. Program nie 
 | ponad 1000 belek policzonych osobnym programem, napisanym od zera bez czytania silnika | [weryfikacja/od-zera](weryfikacja/od-zera/README.md) |
 | 1238 belek zniszczonych w laboratoriach | `npx tsx weryfikacja/laboratorium/licz.ts` |
 | czas obliczeń wobec main, na przemian na tym samym komputerze | `npm run szybkosc` |
-| droga użytkownika w przeglądarce, na komputerze i telefonie, w obu wersjach | `npm run test:e2e`, za pierwszym razem po `npx playwright install chromium webkit` |
+| droga użytkownika po ekranach | `npm run test:e2e -- --project=chromium`, za pierwszym razem po `npx playwright install chromium` |
+| gotowy program na komputer | `npm run pulpit:test`, najpierw `npm run spakuj --prefix aplikacja/pulpit` |
 | wszystko naraz, na jednym zapisanym commicie | `npm run bramka` |
 
 ## Szybki algorytm

@@ -4,9 +4,9 @@ import { jestCienki, miejsce, punkt, SCHEMATY, ukladZe, type Schemat } from '../
 import {
   czesciObciazenia, dodajMoment, dodajPret, dodajRozlozone, dodajSile, dlugosc, KIERUNKI, linie, naPrecie, nastepnyTyp, konce, osadzWezel, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, pustyUklad, rozsun,
   skrzyzowania, usun, ustawDlugosc, ustawKratownice, wezel, zmienObciazenie, type IdKierunku, type Miejsce, type Punkt,
-} from '../src/uklad/model.ts';
+} from '@strzemie/edycja/uklad';
 import { CZESCI_KONSTRUKCJI } from '../src/uklad/opisy.ts';
-import { ustawPodpore } from '../src/uklad/podpory.ts';
+import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { policzony, roznica } from './uklad-pomoc.ts';
 
 const p = (x: number, y: number, z = 0): Punkt => ({ x, y, z });

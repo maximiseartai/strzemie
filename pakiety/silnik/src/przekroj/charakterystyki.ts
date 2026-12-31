@@ -2,8 +2,8 @@
  * Charakterystyki geometryczne przekroju, takie jak w zadaniach z wytrzymałości materiałów: momenty główne i ich kierunek, promienie
  * bezwładności, wskaźniki wytrzymałości, moment statyczny. Wymiary w mm, osie jak w `geometria.ts`.
  */
-import { pl, tex } from '../sgn/wspolne.ts';
-import type { Krok } from '../wyniki.ts';
+import { pl, tex } from '../zapis.ts';
+import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import type { Geometria, Kawalek, Punkt } from './geometria.ts';
 import { przekrojSprezysty, rdzenPrzekroju, type PrzekrojSprezysty } from './rdzen.ts';
 
@@ -80,7 +80,7 @@ export function sladPrzekroju(g: Geometria): Krok[] {
   const kroki: Krok[] = [];
   const dodaj = (symbol: string, wynik: number, jednostka: string, opis: string, wzor: string, podstawienie: string) =>
     // To nie są warunki z normy, więc nie ma punktu, na który można by wskazać.
-    kroki.push({ symbol, wynik, jednostka, opis, wzor, podstawienie, punkt: '' });
+    kroki.push({ symbol, wynik, jednostka, opis, wzor, podstawienie, ...Z_MECHANIKI });
   type Czesc = (typeof czesci)[number];
   const suma = (f: (q: Czesc) => string) => czesci.map(f).join(' + ');
   /** Własny moment części i jej pole razy odległości od wspólnego środka. */
@@ -137,7 +137,7 @@ function sladRdzenia(p: PrzekrojSprezysty): Krok[] {
       const odcinek = (n: number) => (Math.abs(n) < 1e-9 * Math.hypot(ny, nz) ? String.raw`\infty` : tex((ny * a.y + nz * a.z) / n, 2));
       const zKropka = (v: number) => tex(Math.abs(v) < blad ? 0 : v, 2);
       return {
-        symbol: `e_{${i + 1}}`, jednostka: 'cm', wynik: Math.hypot(e.y, e.z), punkt: '',
+        symbol: `e_{${i + 1}}`, jednostka: 'cm', wynik: Math.hypot(e.y, e.z), ...Z_MECHANIKI,
         opis: `Wierzchołek rdzenia, gdy oś obojętna leży wzdłuż boku od (${pl(a.y, 1)}; ${pl(a.z, 1)}) do (${pl(b.y, 1)}; ${pl(b.z, 1)}). Wynik to jego odległość od środka ciężkości.`,
         wzor: ukosny
           ? String.raw`e_y = -\frac{1}{A}\left(\frac{I_z}{a_y} + \frac{I_{yz}}{a_z}\right),\quad e_z = -\frac{1}{A}\left(\frac{I_{yz}}{a_y} + \frac{I_y}{a_z}\right)`

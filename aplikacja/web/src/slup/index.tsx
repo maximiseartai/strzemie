@@ -44,10 +44,9 @@ export default function EkranSlupa() {
   useEffect(() => { if (telefon && widok !== '3d') otworzGrupe(null); }, [widok, telefon]);
   if (!slup) return null;
   const { idPreta, wynik: w, nr, widok: wspolne } = slup;
-  const daneWidoczne = !telefon || (panel === null && (widok === '3d' || otwarte !== null));
   const Inny = widok === '3d' || widok === 'rzut' || widok === 'klimat' ? null : WIDOKI_SLUPA[widok];
   return (
-    <ZPaskami srodek="dokument" szczegoly={SZCZEGOLY} kolumna={<Granica><Odpowiedz w={w} idPreta={idPreta} />{daneWidoczne ? <Dane w={w} idPreta={idPreta} nr={nr} telefon={telefon} /> : null}</Granica>}>
+    <ZPaskami srodek="dokument" szczegoly={SZCZEGOLY} otwarte={otwarte} odpowiedz={<Odpowiedz w={w} idPreta={idPreta} />} dane={<Dane w={w} idPreta={idPreta} nr={nr} telefon={telefon} />}>
       <Granica>
         <div className={css.obszar}>
           {!wspolne ? <Pusto>Najpierw popraw słup.</Pusto> : Inny ? <Suspense fallback={null}><Inny /></Suspense> : <div className={css.trojwymiar}><Slup3D {...wspolne} /><NosnoscSlupa {...wspolne} /></div>}

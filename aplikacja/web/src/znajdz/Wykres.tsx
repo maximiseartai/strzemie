@@ -6,12 +6,12 @@ import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { ladnaLiczba, podzialki, type Zakres } from '../wykresy/skala.ts';
 import { zapis } from '../format.ts';
 import { gest, gestWBok } from '../ui/gest.ts';
-import { NAJWYZSZA, SZEROKOSCI, WYSOKOSCI } from './siatka.ts';
+import { NAJWYZSZA, SZEROKOSCI, WYSOKOSCI } from '@strzemie/edycja/znajdz/siatka';
 import { ocenaWariantu } from './praca.ts';
 import { RysunekPrzekroju } from './RysunekPrzekroju.tsx';
 import { klasa, wartosc, wymiary } from './slowa.ts';
 import { ogranicz, useZnajdz, type Kryterium, type Ograniczenia, type Wskazany } from './stan.ts';
-import { klucz, type Punkt } from './wybor.ts';
+import { klucz, type Punkt } from '@strzemie/edycja/znajdz/wybor';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykres.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';

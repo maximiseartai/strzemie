@@ -3,7 +3,7 @@ import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from 'no
 import { basename, dirname, join } from 'node:path';
 
 import { porazkiZDziennika, testyZDziennika, type Znak } from './dziennik-e2e.ts';
-import type { GitHub, Przebieg } from './github.ts';
+import { doszedlDoKoncaIToNiePomiar, type GitHub, type Przebieg } from './github.ts';
 
 const ILE_PRZEBIEGOW = 30;
 
@@ -73,7 +73,7 @@ export async function historiaZGitHuba(github: GitHub, ten: Przebieg, pamiec = P
     }
 
     const kolejka = (await github.przebiegi('status=completed'))
-      .filter(({ id, conclusion, head_branch: galaz }) => id !== ten.id && !galaz.startsWith('proba/') && (conclusion === 'success' || conclusion === 'failure'))
+      .filter((przebieg) => przebieg.id !== ten.id && doszedlDoKoncaIToNiePomiar(przebieg))
       .slice(0, ILE_PRZEBIEGOW);
 
     const dawne: DawnyPrzebieg[] = [];

@@ -11,6 +11,7 @@ import {
 import { cofnij, otworzProjekt, ponow, potwierdzZapis, useProjekt, zakonczGest, zmienProjekt, type Zrodlo } from './projekt.ts';
 import { cofnijTeczke, otworzTeczke, ponowTeczke, potwierdzZapisTeczki, useTeczka, zakonczGestTeczki, zamknijTeczke, zmienTeczke } from './teczka.ts';
 import { cofnijUklad, otworzUklad, ponowUklad, potwierdzZapisUkladu, stopaNaEkranie, useUklad, zakonczGestUkladu, zamknijUklad, zmienUklad } from './uklad.ts';
+import { krokPodElementem, moznaPodElementem, useMoznaPodElementem, zmienPodElementem, type Kierunek } from './w-elemencie.ts';
 
 export type { Tresc };
 /** To, co da się rozwiązać jak zadanie z mechaniki. Strop, ściana ani płyta nim nie są. */
@@ -97,6 +98,13 @@ export function potwierdz(tresc: Tresc, zrodlo: Zrodlo): void {
   else potwierdzZapis(tresc, zrodlo);
 }
 
+export function jeszczeNicNieZapisano(): void {
+  if (usePowierzchnia.getState().powierzchnia) usePowierzchnia.setState({ zapisana: null });
+  else if (useTeczka.getState().teczka) useTeczka.setState({ zapisana: null });
+  else if (useUklad.getState().uklad) useUklad.setState({ zapisany: null });
+  else useProjekt.setState({ zapisany: null });
+}
+
 /** Cały stan pracy, do którego da się wrócić razem z historią cofania. */
 export function migawka(): () => void {
   const [p, u, t, s] = [useProjekt.getState(), useUklad.getState(), useTeczka.getState(), usePowierzchnia.getState()];
@@ -123,12 +131,30 @@ export function zakoncz(): void {
 }
 
 // W otwartym pręcie cofa się zmiany belki, a nie rysunku, który został pod spodem.
-export const cofnijNaEkranie = (): void => (naEkraniePowierzchnia() ? cofnijPowierzchnie() : naEkranieStrop() ? cofnijTeczke() : naEkranieUklad() ? cofnijUklad() : cofnij());
-export const ponowNaEkranie = (): void => (naEkraniePowierzchnia() ? ponowPowierzchnie() : naEkranieStrop() ? ponowTeczke() : naEkranieUklad() ? ponowUklad() : ponow());
-function useHistoriaNaEkranie(kierunek: 'przeszlosc' | 'przyszlosc'): boolean {
+export const cofnijNaEkranie = (): void => (moznaPodElementem('przeszlosc') ? krokPodElementem('przeszlosc') : naEkraniePowierzchnia() ? cofnijPowierzchnie() : naEkranieStrop() ? cofnijTeczke() : naEkranieUklad() ? cofnijUklad() : cofnij());
+export const ponowNaEkranie = (): void => (moznaPodElementem('przyszlosc') ? krokPodElementem('przyszlosc') : naEkraniePowierzchnia() ? ponowPowierzchnie() : naEkranieStrop() ? ponowTeczke() : naEkranieUklad() ? ponowUklad() : ponow());
+function historiaNaEkranie(kierunek: Kierunek): readonly Tresc[] {
+  if (naEkraniePowierzchnia()) return usePowierzchnia.getState()[kierunek];
+
+  if (naEkranieStrop()) return useTeczka.getState()[kierunek];
+
+  return naEkranieUklad() ? useUklad.getState()[kierunek] : useProjekt.getState()[kierunek];
+}
+
+const historiaDokumentu = (kierunek: Kierunek): readonly Tresc[] => [usePowierzchnia, useTeczka, useUklad].map((s) => s.getState()[kierunek]).find((h) => h.length > 0) ?? [];
+
+export const moznaKrok = (kierunek: Kierunek): boolean => moznaPodElementem(kierunek) || historiaNaEkranie(kierunek).length > 0 || historiaDokumentu(kierunek).length > 0;
+
+export function zrobKrok(kierunek: Kierunek): void {
+  if (moznaPodElementem(kierunek) || historiaNaEkranie(kierunek).length > 0) return kierunek === 'przeszlosc' ? cofnijNaEkranie() : ponowNaEkranie();
+  zmienPodElementem(kierunek === 'przeszlosc' ? cofnijNaEkranie : ponowNaEkranie);
+}
+
+function useHistoriaNaEkranie(kierunek: Kierunek): boolean {
+  const podElementem = useMoznaPodElementem(kierunek);
   const [powierzchnia, strop, uklad] = [useNaEkraniePowierzchnia(), useNaEkranieStrop(), useNaEkranieUklad()];
   const [q, t, u, p] = [usePowierzchnia((s) => s[kierunek].length > 0), useTeczka((s) => s[kierunek].length > 0), useUklad((s) => s[kierunek].length > 0), useProjekt((s) => s[kierunek].length > 0)];
-  return powierzchnia ? q : strop ? t : uklad ? u : p;
+  return podElementem || (powierzchnia ? q : strop ? t : uklad ? u : p);
 }
 export const useMoznaCofnac = (): boolean => useHistoriaNaEkranie('przeszlosc');
 export const useMoznaPonowic = (): boolean => useHistoriaNaEkranie('przyszlosc');

@@ -15,9 +15,9 @@ import { PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from '../uklad
 import { Dodaj, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import {
   betonSlupa, dodajZestaw, liczbaPretow, mozliwe, odczytajSily, opisPretow, podparcie, PODPARCIA, SREDNICE, STRZEMIONA, ustawPodparcie, ustawPrzekroj, ustawWysokosc, usunZestaw, wysokoscSlupa, zmienBeton, zmienElement, zmienSily,
-  zmienZbrojenie, zPretami, type IdPodparcia, type SilyZestawu,
-} from './model.ts';
-import { podstawa, silyNaStope, silyWPodstawie } from './na-stope.ts';
+  zmienZbrojenie, zPretami, type IdPodparcia, type SilyZestawu, podstawa,
+} from '@strzemie/edycja/slup';
+import { silyNaStope, silyWPodstawie } from './na-stope.ts';
 import { useKierunek } from './Nosnosc.tsx';
 import { nazwaSlupa } from './Odpowiedz.tsx';
 import { RysunekPrzekroju } from './Przekroj.tsx';
@@ -45,7 +45,6 @@ export function Dane({ w, ...reszta }: Omit<Props, 'w'> & { w: WynikEkranu }) {
   const s = w.s.dane.przekroj;
   const wiersz = (id: Exclude<GrupaSlupa, 'warunki'>, znak: typeof ZNAK_GRUPY.belka, nazwa: string, klawisz: string, streszczenie: string, tresc: () => ReactNode) => (p.telefon && otwarte !== null && otwarte !== id ? null
     : <Wiersz key={id} znak={znak} nazwa={nazwa} klawisz={klawisz} streszczenie={streszczenie} otwarty={otwarte === id} onZmiana={(o) => otworzGrupe(o ? id : null)}>{otwarte === id ? tresc() : null}</Wiersz>);
-  if (p.telefon && otwarte === 'warunki') return null;
   return (
     <section className={css.pasek} aria-label="Dane słupa">
       <div>

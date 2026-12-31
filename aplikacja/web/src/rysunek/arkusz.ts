@@ -1,4 +1,4 @@
-import type { CzescRysunku, RodzajCzesci, RysunekZbrojenia } from '@strzemie/silnik';
+import { UWAGA_O_PODZIALE, type CzescRysunku, type RodzajCzesci, type RysunekZbrojenia } from '@strzemie/silnik';
 import { MM, ODSTEP, szerokoscWykazu, WIERSZE_NAGLOWKA, wnetrze, WYS_POZYCJI, WYS_WIERSZA, wysokoscWykazu, type Format } from '../prety/arkusz.ts';
 import { rozmiarKresek, type RozmiarKresek } from '../prety/Kreski.tsx';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
@@ -25,6 +25,14 @@ const SKALE = [10, 20, 25, 50, 100, 200, 500] as const;
 const NAJWIEKSZY_PRZEKROJ_MM = { szerokosc: 95, wysokosc: 85 };
 
 const NAJMNIEJSZA_CZYTELNA = 50;
+
+const NAJMNIEJSZA_CZYTELNA_RZUTU = 100;
+
+const NAJWIECEJ_CZESCI = 12;
+
+const NAJWIEKSZY_PLAN_MM = { szerokosc: 90, wysokosc: 60 };
+
+const SKALE_PLANU = [100, 200, 500, 1000, 2000, 5000] as const;
 
 interface Wolne extends RozmiarKresek {
   readonly x: number;
@@ -114,20 +122,64 @@ interface Proba {
 
 const koszt = ({ s, kartki }: Proba): number => kartki.length + Math.log2(s);
 
+const naKlocek = (czesc: CzescRysunku, skala: number): Klocek => ({ rodzaj: 'czesc', czesc, skala: MM / skala, ...rozmiarKresek(czesc.elementy, MM / skala) });
+
+interface Widoki {
+  readonly klocki: readonly Klocek[];
+  readonly plan: ((pismo: number) => CzescRysunku) | null;
+  readonly mieszczaSie: boolean;
+}
+
+function widokiW(r: RysunekZbrojenia, skala: number, kartka: RozmiarKresek): Widoki {
+  let plan: Widoki['plan'] = null;
+
+  const klocki = r.narysuj({ widok: pismoW(skala), przekroj: pismoW(skala) }).filter((c) => c.rodzaj === 'widok').flatMap((czesc) => {
+    const caly = naKlocek(czesc, skala);
+    const podzial = miesciSie(caly, kartka) ? null : czesc.podziel?.({ szerokosc: (kartka.szerokosc * skala) / MM, wysokosc: (kartka.wysokosc * skala) / MM, najwiecejCzesci: NAJWIECEJ_CZESCI });
+
+    if (!podzial) return [caly];
+    plan = podzial.plan;
+
+    return podzial.czesci.map((q) => naKlocek(q, skala));
+  });
+
+  return { klocki, plan, mieszczaSie: klocki.every((k) => miesciSie(k, kartka)) };
+}
+
+function planNaKartce(plan: NonNullable<Widoki['plan']>): Klocek {
+  const naj = { szerokosc: NAJWIEKSZY_PLAN_MM.szerokosc * MM, wysokosc: NAJWIEKSZY_PLAN_MM.wysokosc * MM };
+  const wSkali = (skala: number): Klocek => naKlocek(plan(pismoW(skala)), skala);
+
+  return wSkali(SKALE_PLANU.find((s) => miesciSie(wSkali(s), naj)) ?? SKALE_PLANU.at(-1)!);
+}
+
+function skaleDoWyboru(pasujace: readonly number[], podzielone: ReadonlySet<number>): readonly number[] {
+  const cale = pasujace.filter((s) => !podzielone.has(s));
+  const czytelne = cale.filter((s) => s <= NAJMNIEJSZA_CZYTELNA);
+
+  if (czytelne.length > 0) return czytelne;
+  const wCzesciach = pasujace.filter((s) => podzielone.has(s) && s <= NAJMNIEJSZA_CZYTELNA_RZUTU);
+
+  return cale.length > 0 && (cale[0]! <= NAJMNIEJSZA_CZYTELNA_RZUTU || wCzesciach.length === 0) ? cale.slice(0, 1) : wCzesciach;
+}
+
 export function zlozArkusz(r: RysunekZbrojenia, format: Format, wybrana: number | null): Arkusz {
   const kartka = wnetrze(format);
-
-  const czesciW = (skala: number, rodzaj: RodzajCzesci): Klocek[] => r.narysuj({ widok: pismoW(skala), przekroj: pismoW(skala) }).filter((c) => c.rodzaj === rodzaj)
-    .map((czesc) => ({ rodzaj: 'czesc', czesc, skala: MM / skala, ...rozmiarKresek(czesc.elementy, MM / skala) }));
-
+  const przekrojeW = (skala: number): Klocek[] => r.narysuj({ widok: pismoW(skala), przekroj: pismoW(skala) }).flatMap((c) => (c.rodzaj === 'przekroj' ? [naKlocek(c, skala)] : []));
   const najwiekszy = { szerokosc: Math.min(NAJWIEKSZY_PRZEKROJ_MM.szerokosc * MM, kartka.szerokosc), wysokosc: Math.min(NAJWIEKSZY_PRZEKROJ_MM.wysokosc * MM, kartka.wysokosc) };
-  const pasujace = SKALE.filter((s) => czesciW(s, 'widok').every((k) => miesciSie(k, kartka)));
-  const skale = pasujace.length > 0 ? pasujace : [SKALE.at(-1)!];
-  const skalaPrzekroju = SKALE.find((s) => czesciW(s, 'przekroj').every((k) => miesciSie(k, najwiekszy))) ?? SKALE.at(-1)!;
-  const koniec = czesciWykazu(r, kartka.wysokosc);
-  const czytelne = skale.filter((s) => s <= NAJMNIEJSZA_CZYTELNA);
-  const zloz = (s: number): NaKartce[][] => rozloz([...czesciW(s, 'widok'), ...czesciW(skalaPrzekroju, 'przekroj'), ...koniec], kartka);
-  const proby = (wybrana !== null && skale.includes(wybrana as (typeof SKALE)[number]) ? [wybrana] : czytelne.length > 0 ? czytelne : skale.slice(0, 1)).map((s) => ({ s, kartki: zloz(s) }));
+  const widoki = new Map(SKALE.map((s) => [s as number, widokiW(r, s, kartka)]));
+  const pasujace = SKALE.filter((s) => widoki.get(s)!.mieszczaSie);
+  const skale: readonly number[] = pasujace.length > 0 ? pasujace : [SKALE.at(-1)!];
+  const skalaPrzekroju = SKALE.find((s) => przekrojeW(s).every((k) => miesciSie(k, najwiekszy))) ?? SKALE.at(-1)!;
+
+  const zloz = (s: number): NaKartce[][] => {
+    const { klocki, plan } = widoki.get(s)!;
+
+    return rozloz([...klocki, ...przekrojeW(skalaPrzekroju), ...(plan ? [planNaKartce(plan)] : []), ...czesciWykazu(plan ? { ...r, uwagi: [UWAGA_O_PODZIALE, ...r.uwagi] } : r, kartka.wysokosc)], kartka);
+  };
+
+  const podzielone = new Set(skale.filter((s) => widoki.get(s)!.plan !== null));
+  const proby = (wybrana !== null && skale.includes(wybrana) ? [wybrana] : skaleDoWyboru(skale, podzielone)).map((s) => ({ s, kartki: zloz(s) }));
   const najlepsza = proby.reduce((a, b) => (koszt(b) < koszt(a) - 1e-9 ? b : a));
 
   return { skale, skala: { widok: najlepsza.s, przekroj: skalaPrzekroju }, kartki: najlepsza.kartki };

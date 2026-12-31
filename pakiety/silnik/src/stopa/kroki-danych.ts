@@ -1,7 +1,7 @@
 import { tex, texKrotko as t } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 
-import { wymiarySlupa, wysokosc, type CzescStopy, type DaneStopy } from './dane.ts';
+import { wymiarySlupa, wysokosc, type DaneStopy } from './dane.ts';
 import { CIEZAR_WODY, numerWarstwyPod, type Podloze } from './podloze.ts';
 import { GRUNTY, type WarstwaGruntu } from './profil.ts';
 import { nazwaStanu, zTablic, Z_TABLIC, type ParametryZTablic } from './z-tablic.ts';
@@ -34,7 +34,12 @@ function opisWarstwy(warstwa: WarstwaGruntu, stan: number): string {
   return `${nazwa} od ${t(warstwa.strop)} m, ${nazwaStanu(warstwa)}, ${spoisty ? 'IL' : 'ID'} = ${t(stan)}`.replaceAll('{,}', ',');
 }
 
-export function parametryWarstw({ grunt }: Pick<DaneStopy, 'grunt'>): CzescStopy[] {
+export interface CzescRachunku {
+  nazwa: string;
+  kroki: Krok[];
+}
+
+export function parametryWarstw({ grunt }: Pick<DaneStopy, 'grunt'>): CzescRachunku[] {
   if (grunt.rodzaj !== 'profil') return [];
 
   return grunt.warstwy.flatMap((warstwa) => {

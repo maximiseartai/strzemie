@@ -6,6 +6,7 @@ import type { Projekt } from '@strzemie/silnik';
 import { zPowierzchnia, type Powierzchnia } from '@strzemie/powierzchnie';
 import { wczytajDokument as wczytajStrop, type Teczka } from '@strzemie/strop';
 import { wczytajDokument, type Uklad } from '@strzemie/uklady';
+import { z } from 'zod';
 
 export function wczytajUklad(json: unknown): Uklad {
   const d = wczytajDokument(json);
@@ -44,12 +45,39 @@ export type Rodzaj = keyof typeof RODZAJE;
 
 export type Tresc = Projekt | ReturnType<(typeof RODZAJE)[Rodzaj]>;
 
+const Z_NOWSZEGO_PROGRAMU = 'Ten projekt jest z nowszej wersji programu i ma w sobie coś, czego ta jeszcze nie zna. Zaktualizuj Strzemię.';
+
+type Json = z.core.util.JSONType;
+
+const zNazwa = z.string().min(1);
+
+const zNazwany = z.looseObject({ rodzaj: zNazwa });
+
+const jestZnany = (rodzaj: string): rodzaj is Rodzaj => Object.hasOwn(RODZAJE, rodzaj);
+
+const wMiejscu = (json: Json, sciezka: readonly PropertyKey[]): Json | undefined =>
+  sciezka.reduce<Json | undefined>((w, klucz) => new Map(Object.entries(w ?? {})).get(String(klucz)), json);
+
+const maNieznanyRodzaj = (json: Json, { issues }: z.ZodError): boolean =>
+  issues.some((i) => i.code === 'invalid_union' && i.errors.length === 0 && zNazwa.safeParse(wMiejscu(json, i.path)).success);
+
 /** `ZodError`, gdy dokument jest zepsuty, a zwykły błąd ze zdaniem dla człowieka, gdy pochodzi z nowszego programu. */
 export function wczytajTresc(json: unknown): Tresc {
-  const rodzaj = typeof json === 'object' && json !== null && 'rodzaj' in json ? json.rodzaj : null;
+  const nazwany = zNazwany.safeParse(json);
+  const rodzaj = nazwany.success ? nazwany.data.rodzaj : null;
 
-  if (typeof rodzaj === 'string' && Object.hasOwn(RODZAJE, rodzaj)) return RODZAJE[rodzaj as Rodzaj](json);
-  const d = wczytajDokument(json);
+  if (rodzaj !== null && !jestZnany(rodzaj)) throw new Error(Z_NOWSZEGO_PROGRAMU);
 
-  return d.rodzaj === 'uklad' ? d.uklad : d.projekt;
+  try {
+    if (rodzaj !== null) return RODZAJE[rodzaj](json);
+    const d = wczytajDokument(json);
+
+    return d.rodzaj === 'uklad' ? d.uklad : d.projekt;
+  } catch (e) {
+    throw e instanceof z.ZodError && maNieznanyRodzaj(z.json().catch(null).parse(json), e) ? new Error(Z_NOWSZEGO_PROGRAMU, { cause: e }) : e;
+  }
 }
+
+export const taSamaTresc = (a: Tresc, b: Tresc): boolean => JSON.stringify(wczytajTresc(a)) === JSON.stringify(wczytajTresc(b));
+
+export { NAJWIECEJ_PRZODKOW, dopiszRownowazna, ocenZapis, polaczPochodzenie, zPochodzenie, type Pochodzenie } from './pochodzenie.ts';

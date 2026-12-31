@@ -1,7 +1,7 @@
 import type { Pret, PrzekrojUkladu, Uklad } from '@strzemie/uklady';
 import { liczba, zJednostka } from '../../format.ts';
 import { wymiaryZewnetrzne } from '../../przekroj/nazwa.ts';
-import { nazwaMaterialu } from '../../uklad/material.ts';
+import { nazwaMaterialu } from '@strzemie/edycja/material';
 import type { Obliczona } from '../../uklad/wynik.ts';
 
 export function wymiaryPrzekroju(s: PrzekrojUkladu): string {

@@ -1,7 +1,7 @@
 import type { Uklad, Wezel } from '@strzemie/uklady';
 import type { IdRodzajuPodpory } from '@strzemie/silnik';
-import { dodajPret, jestKratownica, konce, uporzadkuj, wWezle } from './model.ts';
-import { ustawPodpore } from './podpory.ts';
+import { dodajPret, jestKratownica, konce, uporzadkuj, wWezle } from '@strzemie/edycja/uklad';
+import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { wynikRamy } from './wynik.ts';
 
 const NA_TYM_SAMYM_POZIOMIE_M = 1e-3;

@@ -18,7 +18,7 @@ import {
   zmienBryle, zmienElement, zmienZestaw, zRamy, type Bryla, type Ksztalt,
 } from './model.ts';
 import { wymiary } from './opis.ts';
-import { naProfil } from './profil.ts';
+import { naProfil } from '@strzemie/edycja/profil-gruntu';
 import { SlabszaWarstwa } from './SlabszaWarstwa.tsx';
 import { useStopa, type Grupa } from './stan.ts';
 import { Miejscowosc, Posadzka } from './Teren.tsx';

@@ -130,7 +130,7 @@
   background: var(--tlo);
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .okno {
     top: var(--odstep-grupy);
     max-height: calc(100dvh - 2 * var(--odstep-grupy));

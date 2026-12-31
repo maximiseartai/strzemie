@@ -1,4 +1,4 @@
-/** Belka z pliku .str: rysunek konstrukcji, wybór ciągu prętów i pytania, na które plik nie odpowiada. */
+/** Konstrukcja albo belka z pliku .str: rysunek konstrukcji, wybór ciągu prętów i pytania, na które plik nie odpowiada. */
 import { useMemo, useRef } from 'react';
 import { FileUp, FolderOpen } from 'lucide-react';
 import { TABELA_ODDZIALYWAN, type IdOddzialywania } from '@strzemie/silnik';
@@ -9,7 +9,9 @@ import { odmiana } from '../dane/opisy.ts';
 import { zJednostka } from '../format.ts';
 import { KRESKA, Przycisk, Pusto, Wybor } from '../ui/index.tsx';
 import { ZnakPodpor } from '../ui/znaki.tsx';
-import { belka, otworzBelke, useRobot, wczytajStr, type WyborDzialania } from './robot.ts';
+import { belka, otworzBelke, useRobot, wczytajPlik, type WyborDzialania } from './robot.ts';
+import { otworzRame } from './rama.ts';
+import { opisRamy, SamaRama, UwagiRamy } from './RamaZPliku.tsx';
 import { Konstrukcja } from './Konstrukcja.tsx';
 import { Niezrozumiane } from './Tabela.tsx';
 import css from './roznica.module.css';
@@ -19,24 +21,26 @@ const OPCJE: { wartosc: WyborDzialania; etykieta: string }[] = [...RODZAJE.map((
 
 export default function Robot() {
   const stan = useRobot();
-  const { plik, problem, ciag, dzialania } = stan;
+  const { plik, rama, problem, ciag, dzialania } = stan;
   const wejscie = useRef<HTMLInputElement>(null);
   const wynik = useMemo(() => belka(stan), [stan]);
   const wybierzPlik = (
     <>
       <input
-        ref={wejscie} type="file" accept=".str,.rtd,text/plain" className="tylko-czytnik" tabIndex={-1} aria-label="Plik z Robota"
-        onChange={(e) => { const [f] = e.target.files ?? []; if (f) void wczytajStr(f); e.target.value = ''; }}
+        ref={wejscie} type="file" accept=".str,.rtd,.xlsx,text/plain" className="tylko-czytnik" tabIndex={-1} aria-label="Plik z Robota"
+        onChange={(e) => { const [f] = e.target.files ?? []; if (f) void wczytajPlik(f); e.target.value = ''; }}
       />
-      <Przycisk znak={FileUp} wariant={plik ? 'zwykly' : 'glowny'} onClick={() => wejscie.current!.click()}>{plik ? 'Inny plik' : 'Wybierz plik .str'}</Przycisk>
+      <Przycisk znak={FileUp} wariant={plik || rama ? 'zwykly' : 'glowny'} onClick={() => wejscie.current!.click()}>{plik || rama ? 'Inny plik' : 'Wybierz plik'}</Przycisk>
     </>
   );
+  if (!plik && rama) return <SamaRama rama={rama} wybierzPlik={wybierzPlik} />;
+
   if (!plik) {
     return (
       <ZPaskami strona srodek="dokument" kolumna={(
         <section className={css.odpowiedz} aria-label="Odpowiedź">
-          <h1 className={css.zdanie}>{problem ? 'Tego pliku nie otworzę' : 'Otwórz belkę zapisaną w Robocie'}</h1>
-          <p>{problem ?? 'Potrzebny jest plik tekstowy .str. Robot zapisuje go obok zwykłego .rtd, gdy przy zapisie zmieni się rodzaj pliku.'}</p>
+          <h1 className={css.zdanie}>{problem ? 'Tego pliku nie otworzę' : 'Otwórz konstrukcję z innego programu'}</h1>
+          <p>{problem ?? 'Z Robota potrzebny jest plik tekstowy .str. Robot zapisuje go obok zwykłego .rtd, gdy przy zapisie zmieni się rodzaj pliku. Z RFEM, SCIA i AxisVM potrzebny jest plik SAF, czyli .xlsx.'}</p>
           {wybierzPlik}
         </section>
       )}>
@@ -46,20 +50,33 @@ export default function Robot() {
   }
   const { model, ciagi, nazwa } = plik;
   const wybrany = ciagi[ciag]!;
+  const cala = wybrany.prety.length < model.prety.length ? rama : null;
   const doWyboru = model.przypadki.filter((c) => c.obciazenia.length > 0);
   const niewiadome = doWyboru.filter((c) => dzialania[c.nr] === 'nieWiem' && c.obciazenia.some((o) => o.rodzaj !== 'ciezar')).length;
   const pilne = wynik?.uwagi.filter((u) => u.poziom !== 'informacja' && !u.tresc.includes('nie ma wybranego rodzaju')) ?? [];
+  const opisBelki = wynik?.ok ? `Belka ${zJednostka(wybrany.dlugosc, 'polozenie')}, ${wynik.wartosc.belka.podpory.length} ${odmiana(wynik.wartosc.belka.podpory.length, 'podpora', 'podpory', 'podpór')}` : 'Z tego ciągu nie będzie belki';
+  const przyciskBelki = <Przycisk znak={FolderOpen} wariant={cala ? 'zwykly' : 'glowny'} disabled={!wynik?.ok || niewiadome > 0} onClick={() => { if (wynik?.ok) void otworzBelke(wynik.wartosc); }}>Otwórz belkę</Przycisk>;
+
   return (
     <ZPaskami strona srodek="dokument" kolumna={(
       <>
         <section className={css.odpowiedz} aria-label="Odpowiedź">
-          <h1 className={css.zdanie}>{wynik?.ok ? `Belka ${zJednostka(wybrany.dlugosc, 'polozenie')}, ${wynik.wartosc.belka.podpory.length} ${odmiana(wynik.wartosc.belka.podpory.length, 'podpora', 'podpory', 'podpór')}` : 'Z tego ciągu nie będzie belki'}</h1>
+          <h1 className={css.zdanie}>{cala ? opisRamy(cala) : opisBelki}</h1>
           <p>{nazwa}</p>
           <div className={css.przyciski}>
-            <Przycisk znak={FolderOpen} wariant="glowny" disabled={!wynik?.ok || niewiadome > 0} onClick={() => { if (wynik?.ok) void otworzBelke(wynik.wartosc); }}>Otwórz belkę</Przycisk>
+            {cala ? <Przycisk znak={FolderOpen} wariant="glowny" onClick={() => void otworzRame(cala)}>Otwórz całą konstrukcję</Przycisk> : null}
+            {cala ? null : przyciskBelki}
             {wybierzPlik}
           </div>
+          {cala ? <UwagiRamy rama={cala} /> : null}
         </section>
+        {cala ? (
+          <section className={css.pytanie} aria-label="Sama belka">
+            <h2 className={css.podtytul}>Albo tylko jeden ciąg prętów</h2>
+            <p>{opisBelki}</p>
+            <div className={css.przyciski}>{przyciskBelki}</div>
+          </section>
+        ) : null}
         {doWyboru.length > 0 ? (
           <section className={css.pytanie} aria-label="Przypadki obciążenia">
             <h2 className={css.podtytul}>{niewiadome > 0 ? 'Czym są te obciążenia?' : 'Obciążenia'}</h2>
@@ -89,6 +106,7 @@ export default function Robot() {
             </ul>
           </section>
         ) : null}
+        {problem ? <p>{`Całej konstrukcji nie otworzę, tylko belkę. ${problem}`}</p> : null}
         {pilne.length > 0 || model.niezrozumiane.length > 0 ? (
           <section className={css.pytanie} aria-label="Uwagi do pliku">
             <h2 className={css.podtytul}>Czego nie ma w tej belce</h2>

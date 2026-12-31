@@ -6,7 +6,7 @@ import { liczba, zapis, zJednostka } from '../format.ts';
 import { Segmenty } from '../ui/index.tsx';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { ustawDroge } from './Dane.tsx';
-import { podparcie } from './model.ts';
+import { podparcie } from '@strzemie/edycja/slup';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import { ksztaltWyboczenia } from './Schemat.tsx';
 import { useSlup, type PropsWidoku } from './useSlup.ts';

@@ -2,14 +2,13 @@
  * Droga od klocków do osi głównych i rdzenia, taka jaką oddaje się w projekcie. W centymetrach, bo w nich są tablice.
  * Litery jak na ekranie: y w prawo, z w górę, a I_y = ∫z² dA to zginanie w pionie.
  */
-import { pl, texKrotko } from '../sgn/wspolne.ts';
-import type { Krok } from '../wyniki.ts';
+import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import type { XY } from './kontur.ts';
 import type { Wklad, Zlozony } from './klocki.ts';
 import type { PrzekrojKlockow } from './naprezenia-klockow.ts';
 import { KROK_LUKU, type PunktObrysu } from './pasma-klockow.ts';
 import { rdzenPrzekroju } from './rdzen.ts';
-import { miejscaDlaCyfr } from '../zapis.ts';
+import { miejscaDlaCyfr, pl, texKrotko } from '../zapis.ts';
 
 export interface OsieGlowne {
   /** Główne momenty bezwładności, mm⁴. Oś 1 to ta z większym. */
@@ -71,7 +70,7 @@ export function sladKlockow(p: PrzekrojKlockow): Krok[] {
   const [Iy, Iz, Iyz] = [p.Ix / CM4, p.Iy / CM4, p.Ixy / CM4];
   const kroki: Krok[] = [];
   const dodaj = (symbol: string, nazwa: string, wynik: number, jednostka: string, opis: string, wzor: string, podstawienie: string) =>
-    kroki.push({ symbol, nazwa, wynik, jednostka, opis, wzor, podstawienie, punkt: '' });
+    kroki.push({ symbol, nazwa, wynik, jednostka, opis, wzor, podstawienie, ...Z_MECHANIKI });
   const [ai, sam] = [(q: Wklad) => cyfry(Math.abs(q.A) / CM2), w.length === 1];
   dodaj('A', 'Pole', A, 'cm²', 'Suma pól klocków. Wycięcie ma minus.', String.raw`A = \sum A_i`, suma(w, pole));
   dodaj('y_c', 'Środek ciężkości w poziomie', yc, 'cm', 'Moment statyczny całości podzielony przez pole. Mierzony od osi początkowej.', String.raw`y_c = \frac{\sum A_i \cdot y_i}{A}`,

@@ -10,7 +10,7 @@ export { cechyMaterialu, type CechyMaterialu, type CechyPreta } from './cechy.ts
 
 export { ciagPreta, ciagiPretow } from './ciagi.ts';
 
-export { jestZBetonu, maBeton, pekaniePreta, type Pekanie } from './material-preta.ts';
+export { jestZBetonu, maBeton, materialyPretow, pekaniePreta, rodzajMaterialuPreta, type Pekanie } from './material-preta.ts';
 
 export { obrotWPlaszczyznie, przegubNaKoncu, zbudujModel, type Model, type PretModelu } from './model.ts';
 
@@ -40,9 +40,10 @@ export { drugiRzad, powiekszenieMomentu, type DrugiRzad, type KrokDrugiegoRzedu 
 
 export { krokiPrzechylu, przechylRamy, type Przechyl } from './imperfekcje.ts';
 
+export { PRZECHYL } from './przechyl-wg-normy.ts';
+
 export {
-  parametryWRamie, ramaWKombinacjach, skladKombinacji, stanKombinacjiRamy, type KombinacjaRamy, type RamaWKombinacjach, type SkladnikKombinacji, type Strona, type WynikRamy,
-} from './rama.ts';
+  parametryWRamie, ramaWKombinacjach, skladKombinacji, stanKombinacjiRamy, type KombinacjaRamy, type RamaWKombinacjach, type SkladnikKombinacji, type Strona, type WynikRamy, najgorszaKombinacja } from './rama.ts';
 
 export {
   miejscePreta, obwiedniaRamy, silyOdpowiadajace, skrajnaNaPrecie, skrajnaWMiejscu, type MiejscePreta, type ObwiedniaPreta, type ObwiedniaRamy, type SilaPreta, type SilaSkrajna,
@@ -58,7 +59,9 @@ export {
 
 export { zakresReakcji, type Zakres as ZakresWezla } from './zakres-wezla.ts';
 
-export { SZTYWNOSC_RYGLI, type DlugoscWyboczeniowa, type PodatnoscWezla, type SchematWyboczenia } from './dlugosc.ts';
+export { potrzebaDrugiegoRzedu, powiekszeniePrzechylu, PROGI_DRUGIEGO_RZEDU, statecznoscRamy, type PotrzebaDrugiegoRzedu, type SciskanyCiag, type StatecznoscRamy, type WynikStatecznosci } from './statecznosc-ramy.ts';
+
+export { jestSlupem, SZTYWNOSC_RYGLI, type DlugoscWyboczeniowa, type PodatnoscWezla, type SchematWyboczenia } from './dlugosc.ts';
 
 export { dobierzZbrojenieSlupa, krokiSlupaUkladu, policzSlupUkladu, zestawZKombinacji, type SlupUkladu, type WynikSlupaUkladu } from './slup.ts';
 

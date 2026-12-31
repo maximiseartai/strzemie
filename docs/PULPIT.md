@@ -1,7 +1,7 @@
 # Aplikacja na komputer
 
 Strzemię jako zwykły program: ikona, okno, projekty na dysku. Bez Node, terminala i przeglądarki. Kod leży w `aplikacja/pulpit`.
-Interfejs i serwer są te same co po `npm start`. Wersja w przeglądarce zostaje na telefon, link i zajęcia.
+Interfejs i serwer są te same co po `npm start`. To jest Strzemię, które się pobiera: na laptopy i komputery. Telefony i tablety dostaną później własną aplikację.
 
 Niczego jeszcze nie publikujemy. Paczki buduje się u siebie albo przyciskiem na GitHubie.
 
@@ -25,7 +25,7 @@ Pulpit ma własny `package-lock.json`, więc kto używa tylko `npm start`, nie p
 | `Strzemie-…-windows-przenosne.exe` | pracownia i pendrive, bez instalacji | 105 MB |
 | `Strzemie-…-linux-x64.AppImage` | Linux | 118 MB |
 
-Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Nie był jeszcze uruchomiony.
+Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Nie był jeszcze uruchomiony. Sam program bez instalatora buduje i sprawdza każda zmiana, na Windowsie i na Linuksie (`npm run bramka`).
 
 ## Dlaczego Electron, a nie Tauri
 
@@ -50,6 +50,7 @@ strzemie://app/api/…   ── zapis ──►   dokłada token        ── H
 - **Stały adres strony.** Port serwera jest nowy przy każdym starcie, a pamięć strony (kopia robocza, szerokość pasków) należy do adresu. Dlatego okno ma własny adres `strzemie://app/`.
 - **Token** ma 32 losowe bajty, żyje do zamknięcia programu i nie trafia do strony ani na listę procesów. Kto pyta bez niego, dostaje 401.
 - **Serwer w osobnym procesie.** Długie liczenie nie zatrzymuje okna. Gdy serwer padnie, program uruchamia go sam, najwyżej trzy razy w minucie.
+- **Rozmiar okna.** Za pierwszym razem ma 1440 × 900, a gdy tyle się nie mieści, zajmuje cały ekran. Najmniejsze ma 616 × 520: na Windowsie zostaje wtedy 600 px na treść, czyli tyle, ile potrzebuje układ komputera, i mieści się ono na połowie laptopa ze skalowaniem 150%.
 - **Okno pokazuje się dopiero wtedy, gdy strona i serwer są gotowe.** Gdy baza albo port zawiodą, zamiast okna jest jedno zdanie i przyciski. Uszkodzonej bazy program nie kasuje, tylko odkłada ją obok.
 - **Zamknięcie czeka na zapis**, zwykle kilka milisekund, najwyżej 2 s.
 - **Strona wie o aplikacji w jednym pliku**, `aplikacja/web/src/api/pulpit.ts`. Stamtąd idą polecenia z menu, pliki i linki. Zapis do pliku robi tak jak w przeglądarce, a program zamienia go na okno systemu.
@@ -138,7 +139,15 @@ $env:ELECTRON_RUN_AS_NODE = 1
 & "$env:LOCALAPPDATA\Programs\strzemie\Strzemie.exe" "$env:LOCALAPPDATA\Programs\strzemie\resources\app.asar\dist\polaczenie.cjs"
 ```
 
-Serwer MCP po stdio dodaje się tak samo: plik w `aplikacja/pulpit/src`, wpis obok `polaczenie` w `zbuduj.mjs`, adres z `odczytajPolaczenie`. Trasa `/mcp` dopisana w `aplikacja/serwer/src/serwer.ts` od razu wymaga tokenu. Strona rozmawia z serwerem przez `fetch` pod `/api`, także strumieniem, ale nie przez WebSocket, bo własny adres go nie zna.
+Serwer MCP jest w `aplikacja/serwer/src/agent` ([AGENT.md](AGENT.md)), ale działa na razie tylko po `npm start`, a w aplikacji nie ma pozycji `Agent` w menu. Żeby ją dodać:
+
+1. W `zbuduj.mjs` dopisz `aplikacja/serwer/src/agent/stdio.ts` obok `polaczenie`, a `watek.ts` obok `robotnik`.
+2. W `proces-serwera.ts` podaj `uruchomSerwer` pole `agent`: katalog danych, polecenie w trybie Node i wersję. `/mcp` i `/okno` mają własny token, trwały i zapisany w `agent.json`, więc polecenie u użytkownika nie zmienia się przy każdym starcie.
+3. W `agent/polecenia.ts` dopisz zmienną `ELECTRON_RUN_AS_NODE`: `claude mcp add` i `codex mcp add` przyjmują ją jako opcję.
+4. Link z `oddaj` musi zaczynać się od `strzemie://`, bo aplikacja nie wystawia strony pod adresem serwera.
+5. Zmień `MA_AGENTA` w `agent/wlacz.ts`.
+
+ Strona rozmawia z serwerem przez `fetch` pod `/api`, także strumieniem, ale nie przez WebSocket, bo własny adres go nie zna.
 W wersji przenośnej i w AppImage ścieżka do środka programu zmienia się przy każdym starcie, więc tam zostaje adres z `polaczenie.json`.
 
 ## Pomiary

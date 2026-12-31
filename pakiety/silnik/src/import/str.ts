@@ -30,12 +30,15 @@ export type ObciazenieStr = { linia: number } & (
   | { rodzaj: 'sila'; prety: number[]; sily: Partial<Record<string, number>>; x: number; wzgledne: boolean; lokalne: boolean }
   /** Jeden punkt to obciążenie równomierne na całym pręcie. */
   | { rodzaj: 'rozlozone'; prety: number[]; punkty: { x: number; sily: Partial<Record<string, number>> }[]; wzgledne: boolean; lokalne: boolean }
+  | { rodzaj: 'temperatura'; prety: number[]; stopnie: Partial<Record<'TX' | 'TY' | 'TZ', number>> }
+  | { rodzaj: 'ruchPodpory'; wezly: number[]; ruch: Partial<Record<RuchRobota, number>> }
 );
 export interface PrzypadekStr { nr: number; nazwa: string; obciazenia: ObciazenieStr[]; linia: number }
 export interface KombinacjaStr { nr: number; nazwa: string; skladniki: { przypadek: number; razy: number }[]; linia: number }
 
 export interface ModelStr {
   plaski: boolean;
+  kratownica: boolean;
   /** Ile metrów i kiloniutonów ma jednostka z pliku. Wszystkie liczby w modelu są już przeliczone. */
   jednostki: { dlugosc: number; sila: number };
   wezly: WezelStr[];
@@ -59,7 +62,7 @@ const SEKCJE: readonly (readonly [string, Sekcja | 'koniec' | 'rama' | 'numeracj
   ['ZWO', 'zwolnienia'], ['REL', 'zwolnienia'],
   ['OBC', 'obciazenia'], ['LOA', 'obciazenia'],
   ['JED', 'jednostki'], ['UNI', 'jednostki'],
-  ['RAM', 'rama'], ['FRA', 'rama'], ['POR', 'rama'], ['STR', 'rama'], ['KON', 'koniec'], ['END', 'koniec'], ['FIN', 'koniec'], ['NUM', 'numeracja'],
+  ['RAM', 'rama'], ['FRA', 'rama'], ['POR', 'rama'], ['STR', 'rama'], ['KRA', 'rama'], ['TRU', 'rama'], ['TRE', 'rama'], ['KON', 'koniec'], ['END', 'koniec'], ['FIN', 'koniec'], ['NUM', 'numeracja'],
   // Rzeczy, które belki nie dotyczą. Czytnik mówi o nich raz, a nie w każdej linii.
   ['ANA', 'pomijana'], ['RES', 'pomijana'], ['WYN', 'pomijana'], ['MAS', 'pomijana'], ['DYN', 'pomijana'], ['PAN', 'pomijana'], ['GRU', 'pomijana'], ['GRO', 'pomijana'], ['OFF', 'pomijana'],
 ];
@@ -72,7 +75,7 @@ const SILY: Record<string, number> = { N: 1e-3, DAN: 1e-2, KN: 1, MN: 1e3, KG: 9
 /** null = to nie jest plik z Robota. */
 export function czytajStr(tekst: string): ModelStr | null {
   const m: ModelStr = {
-    plaski: false, jednostki: { dlugosc: 1, sila: 1 }, wezly: [], prety: [], przekroje: [], podpory: [], zwolnienia: [], przypadki: [], kombinacje: [], niezrozumiane: [],
+    plaski: false, kratownica: false, jednostki: { dlugosc: 1, sila: 1 }, wezly: [], prety: [], przekroje: [], podpory: [], zwolnienia: [], przypadki: [], kombinacje: [], niezrozumiane: [],
   };
   let sekcja: Sekcja = 'naglowek';
   let material = '';
@@ -83,6 +86,7 @@ export function czytajStr(tekst: string): ModelStr | null {
   let maJednostki = false;
   /** Pręty z poprzedniej linii, gdy lista była za długa i obciążenie stoi dopiero w następnej. */
   let zaczeta: number[] = [];
+  let obcyNaglowek: Niezrozumiany | null = null;
 
   const linie = tekst.split(/\r\n|\r|\n/);
   for (let i = 0; i < linie.length; i++) {
@@ -146,7 +150,12 @@ export function czytajStr(tekst: string): ModelStr | null {
 
     const klucz = !/^\d/.test(t) && !t.startsWith('"') ? SEKCJE.find(([s]) => pierwsze.startsWith(s))?.[1] : undefined;
     if (klucz === 'koniec') break;
-    if (klucz === 'rama') { m.plaski = slowa.slice(1).some((s) => zaczyna(uprosc(s), 'PLA')); znany = true; continue; }
+    if (klucz === 'rama') {
+      m.plaski = slowa.slice(1).some((s) => zaczyna(uprosc(s), 'PLA'));
+      m.kratownica = zaczyna(pierwsze, 'KRA', 'TRU', 'TRE');
+      znany = true;
+      continue;
+    }
     if (klucz === 'numeracja') continue;
     // „ZWOlnienia” otwierają część, a niżej każda linia zaczyna się od „ELEmenty 3 POCzątek RY”.
     if (klucz && !(sekcja === 'zwolnienia' && klucz === 'prety')) {
@@ -220,9 +229,26 @@ export function czytajStr(tekst: string): ModelStr | null {
       }
       case 'obciazenia': {
         if (!przypadek) { nieRozumiem('Obciążenie stoi przed pierwszym przypadkiem.'); break; }
-        if (!/^\d/.test(t)) { grupa = 'inne'; nieRozumiem(`Tego rodzaju obciążenia nie znam: „${slowa[0]}”.`); break; }
-        if (grupa === 'inne' || grupa === null) { nieRozumiem('Nie wiem, czy to obciążenie węzłów, czy prętów.'); break; }
+        if (!/^\d/.test(t)) {
+          grupa = 'inne';
+          obcyNaglowek = { linia, tekst: surowa.trim().slice(0, 200), powod: `Tego rodzaju obciążenia nie znam: „${slowa[0]}”.` };
+          break;
+        }
         const { numery, reszta } = lista(slowa);
+        const zWartosci = temperaturaAlboRuch([...zaczeta, ...numery], reszta, { linia, d });
+
+        if (zWartosci) {
+          przypadek.obciazenia.push(zWartosci);
+          zaczeta = [];
+          break;
+        }
+
+        if (grupa === 'inne' && obcyNaglowek) {
+          m.niezrozumiane.push(obcyNaglowek);
+          obcyNaglowek = null;
+        }
+
+        if (grupa === 'inne' || grupa === null) { nieRozumiem('Nie wiem, czy to obciążenie węzłów, czy prętów.'); break; }
         const wszystkie = [...zaczeta, ...numery];
         if (reszta.length === 0 && grupa !== 'ciezar') { zaczeta = wszystkie; break; }
         zaczeta = [];
@@ -267,6 +293,32 @@ export function lista(slowa: readonly string[]): { numery: number[]; reszta: str
     else numery.push(...nowe);
   }
   return { numery, reszta: slowa.slice(k) };
+}
+
+const TEMPERATURA = /^T([XYZ]?)=(.+)$/;
+
+const RUCH_PODPORY = /^([UR][XYZ])=(.+)$/;
+
+function temperaturaAlboRuch(numery: readonly number[], slowa: readonly string[], { linia, d }: { linia: number; d: number }): ObciazenieStr | null {
+  if (numery.length === 0 || slowa.length === 0) return null;
+  const stopnie: Partial<Record<'TX' | 'TY' | 'TZ', number>> = {};
+  const ruch: Partial<Record<RuchRobota, number>> = {};
+
+  for (const s of slowa.map(uprosc)) {
+    const [t, r] = [TEMPERATURA.exec(s), RUCH_PODPORY.exec(s)];
+    const v = naLiczbe(t?.[2] ?? r?.[2] ?? '');
+
+    if (!Number.isFinite(v)) return null;
+
+    if (t) stopnie[`T${t[1] || 'X'}` as 'TX'] = v;
+    else if (r) ruch[r[1] as RuchRobota] = r[1]!.startsWith('U') ? v * d : v;
+  }
+
+  const [ileStopni, ileRuchow] = [Object.keys(stopnie).length, Object.keys(ruch).length];
+
+  if (ileStopni > 0 && ileRuchow > 0) return null;
+
+  return ileStopni > 0 ? { rodzaj: 'temperatura', prety: [...numery], stopnie, linia } : { rodzaj: 'ruchPodpory', wezly: [...numery], ruch, linia };
 }
 
 /** Jedna linia obciążenia. Tekst = powód, dla którego jej nie rozumiemy. */

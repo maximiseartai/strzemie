@@ -1,6 +1,6 @@
 /** Spis widoków. Zakładki powstają z tej listy, więc nowy widok dopisuje się tylko tutaj, a stronę także w menu nagłówka. */
 import { createElement, lazy, useState, type ComponentType } from 'react';
-import { Box, Calculator, FileInput, Rotate3d, Search, Target, Weight, Zap } from 'lucide-react';
+import { Bot, Box, Calculator, FileInput, FileOutput, HardHat, MessageCircleQuestionMark, Rotate3d, Search, Target, Weight, Zap } from 'lucide-react';
 import { slupNaEkranie, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
 import { ZnakGruntu, ZnakKlockow, ZnakPodpor, ZnakPretow, ZnakProby, ZnakPrzemieszczenia, ZnakRoznicy, ZnakRzutu, ZnakWykresow, ZnakZadania, type Znak } from '../ui/znaki.tsx';
@@ -12,6 +12,7 @@ interface Wpis<T extends string> {
   Widok: ComponentType;
   /** Moduł jeszcze nic nie rysuje, więc nie ma do niego wejścia. Po zbudowaniu widoku usuń to pole. */
   pusty?: true;
+  zaczynaPytaniem?: true;
 }
 
 type Wczytaj = () => Promise<{ default: ComponentType }>;
@@ -96,16 +97,20 @@ export const WIDOKI_SLUPA: Readonly<Record<Exclude<WidokBelki, '3d' | 'rzut' | '
 /** Strony, które otwiera przycisk albo menu. Nazwa i powrót do belki stoją na początku lewego paska. */
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka' | 'nowa'>>[] = [
   { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', znak: Weight, Widok: widok(() => import('../uniesie/index.tsx')) },
+  { id: 'pomylka', nazwa: 'Błąd na budowie', zaczynaPytaniem: true, znak: HardHat, Widok: widok(() => import('../pomylka/index.tsx')) },
   { id: 'znajdz', nazwa: 'Znajdź belkę', znak: Search, Widok: widok(() => import('../znajdz/index.tsx')) },
   { id: 'prety', nazwa: 'Rozrysowanie prętów', znak: ZnakPretow, Widok: widok(() => import('../prety/index.tsx')) },
   { id: 'klocki', nazwa: 'Dowolny przekrój', znak: ZnakKlockow, Widok: widok(() => import('../klocki/index.tsx')) },
   { id: 'zadania', nazwa: 'Zadanie dla studentów', znak: ZnakZadania, Widok: widok(() => import('../zadania/index.tsx')) },
   { id: 'roznica', nazwa: 'Porównaj z innym wynikiem', znak: ZnakRoznicy, Widok: widok(() => import('../roznica/index.tsx')) },
-  { id: 'robot', nazwa: 'Belka z Robota', znak: FileInput, Widok: widok(() => import('../roznica/Robot.tsx')) },
+  { id: 'robot', nazwa: 'Otwórz z Robota albo SAF', znak: FileInput, Widok: widok(() => import('../roznica/Robot.tsx')) },
+  { id: 'wymiana', nazwa: 'Zabierz do Robota', znak: FileOutput, Widok: widok(() => import('../wymiana/index.tsx')) },
+  { id: 'obrona', nazwa: 'Przed obroną', znak: MessageCircleQuestionMark, Widok: widok(() => import('../obrona/index.tsx')) },
   { id: 'podciag', nazwa: 'Żebro na podciągu', znak: ZnakPodpor, Widok: widok(() => import('../roznica/Podciag.tsx')) },
   { id: 'przemieszczenia', nazwa: 'Mechanika budowli', znak: ZnakPrzemieszczenia, Widok: widok(() => import('../przemieszczenia/index.tsx')) },
   { id: 'tensor', nazwa: 'Stan naprężenia', znak: Rotate3d, Widok: widok(() => import('../tensor/index.tsx')) },
   { id: 'nacisk', nazwa: 'Nacisk na grunt', znak: ZnakGruntu, Widok: widok(() => import('../nacisk/index.tsx')) },
   { id: 'sprawdzenie', nazwa: 'Dokładność programu', znak: Target, Widok: widok(() => import('../sprawdzenie/index.tsx')) },
+  { id: 'agent', nazwa: 'Agent', znak: Bot, Widok: widok(() => import('../agent/index.tsx')) },
   { id: 'algorytm', nazwa: 'Szybki algorytm', znak: Zap, Widok: widok(() => import('../algorytm/index.tsx')) },
 ];

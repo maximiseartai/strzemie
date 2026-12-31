@@ -1,6 +1,6 @@
 import type { Uklad } from '@strzemie/uklady';
 import { rzut, type Kamera, type Px } from '../kamera/rzut.ts';
-import { konce, linie, miedzy, odleglosc, OSIE, pret, type Os, type Punkt } from './model.ts';
+import { konce, linie, miedzy, odleglosc, OSIE, pret, type Os, type Punkt } from '@strzemie/edycja/uklad';
 
 export interface Wzgledem {
   jak: 'rownolegle' | 'prostopadle';

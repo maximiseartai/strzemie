@@ -32,6 +32,7 @@
   font-variant-numeric: tabular-nums;
 }
 .arkusz {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -260,7 +261,7 @@
   text-align: right;
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .kolumna {
     padding: 0 var(--brzeg) var(--odstep-grupy);
   }

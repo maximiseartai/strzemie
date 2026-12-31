@@ -31,7 +31,7 @@ export function czesciWarunku(s: Sprawdzenie, [pierwszy, ...reszta]: readonly Kr
 
 export function KrokSladu({ k }: { k: Krok }) {
   return (
-    <div className={css.krok}>
+    <div className={css.krok} data-krok="">
       <div><Tekst>{k.opis}</Tekst> <i>{k.punkt}</i></div>
       <div className={css.krokWynik}><Wzor tex={`${k.symbol} =`} /> <b>{zapiszWynik(k.wynik, k.jednostka)}</b></div>
       <div className={css.krokWzory}>

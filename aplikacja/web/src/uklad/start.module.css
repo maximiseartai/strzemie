@@ -1,6 +1,7 @@
 .start {
+  position: relative;
   display: grid;
-  align-content: center;
+  align-content: safe center;
   justify-items: center;
   gap: var(--odstep-konca);
   min-height: 0;
@@ -41,6 +42,18 @@
   max-width: 11rem;
   height: auto;
 }
+@media (max-height: 43.99em) {
+  .start {
+    gap: var(--odstep-grupy);
+    padding-block: var(--odstep-grupy);
+  }
+  .karta {
+    padding-block: var(--odstep-kontrolki);
+  }
+  .karta svg {
+    max-height: 13dvh;
+  }
+}
 .kreska {
   fill: none;
   stroke: var(--tekst);
@@ -78,7 +91,7 @@
     box-shadow: var(--ramka-wskazana);
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .start {
     align-content: start;
     gap: var(--odstep-czesci);

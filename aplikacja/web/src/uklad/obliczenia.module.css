@@ -1,4 +1,5 @@
 .strona {
+  position: relative;
   display: grid;
   align-content: start;
   gap: var(--odstep-konca);
@@ -28,6 +29,7 @@
   font-weight: 600;
 }
 .przewin {
+  position: relative;
   overflow-x: auto;
 }
 .przewin table {
@@ -126,7 +128,7 @@
     background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .strona {
     padding: var(--odstep-grupy);
   }

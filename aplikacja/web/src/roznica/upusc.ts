@@ -1,7 +1,7 @@
 /** Plik z Robota można upuścić na dowolny ekran. Program sam przechodzi wtedy do wczytywania. */
 import { useEffect } from 'react';
 
-const zRobota = (nazwa: string): boolean => /\.(?:str|rtd)$/i.test(nazwa);
+const zRobota = (nazwa: string): boolean => /\.(?:str|rtd|xlsx)$/i.test(nazwa);
 
 export function useUpuszczonyPlik(): void {
   useEffect(() => {
@@ -12,7 +12,7 @@ export function useUpuszczonyPlik(): void {
       if (!maPlik(e)) return;
       e.preventDefault();
       const plik = [...(e.dataTransfer?.files ?? [])].find((f) => zRobota(f.name));
-      if (plik) void import('./robot.ts').then((m) => m.wczytajStr(plik));
+      if (plik) void import('./robot.ts').then((m) => m.wczytajPlik(plik));
     };
     window.addEventListener('dragover', nad);
     window.addEventListener('drop', upuszczono);

@@ -1,10 +1,13 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useMemo, useRef } from 'react';
+import { FileSpreadsheet } from 'lucide-react';
 import type { Uklad } from '@strzemie/uklady';
 import { liczba } from '../format.ts';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { useWidok } from '../stan/widok.ts';
+import { Przycisk } from '../ui/index.tsx';
 import { Odnosnik } from '../ui/przejscia.tsx';
 import { Kopiuj } from '../wykresy/Kopiuj.tsx';
+import { PasekWykresow } from './PasekWykresow.tsx';
 import { rysowanie, ustaw } from './stan.ts';
 import { tabeleDoSchowka, tabeleKonstrukcji, type KolumnaTabeli, type TabelaKonstrukcji, type WierszTabeli } from './tabele.ts';
 import type { Obliczona } from './wynik.ts';
@@ -52,16 +55,16 @@ function Tabela({ t: { nazwa, skad, pierwsza, druga, kolumny, wiersze } }: { t: 
   );
 }
 
-export function TabeleKonstrukcji({ u, w, powrot }: { u: Uklad; w: Obliczona; powrot: ReactNode }) {
+export function TabeleKonstrukcji({ u, w }: { u: Uklad; w: Obliczona }) {
   const tabele = useMemo(() => tabeleKonstrukcji(u, w), [u, w]);
   const ramka = useRef<HTMLDivElement>(null);
 
   return (
     <div className={`${cssWykresow.tabela} ${css.tabele}`}>
-      <header className={cssWykresow.nadTabela}>
+      <PasekWykresow teraz="tabela">
         <Kopiuj tabela={ramka} tekst={() => tabeleDoSchowka(tabele)} />
-        {powrot}
-      </header>
+        <Przycisk znak={FileSpreadsheet} onClick={() => void import('../wymiana/zapis.ts').then((m) => m.pobierzXlsx(tabele, u.nazwa))}>Do Excela</Przycisk>
+      </PasekWykresow>
       <div ref={ramka} className={`${cssWykresow.przewijana} ${css.przewijane}`} tabIndex={0} role="region" aria-label="Tabele wyników">
         {tabele.map((t) => <Tabela key={t.nazwa} t={t} />)}
       </div>

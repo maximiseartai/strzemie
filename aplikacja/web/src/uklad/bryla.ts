@@ -1,4 +1,5 @@
 /** Pręty jako bryły, wygięte razem i pokolorowane tym, jak pracują. Kamera, siatka i podpisy należą do rysunku, tutaj są tylko pręty i cokoły. */
+import { zapamietajRysunek } from '../scena/plotna.ts';
 import {
   BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, HemisphereLight, Matrix4, Mesh, MeshLambertMaterial, OrthographicCamera, Scene, ShapeUtils, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
@@ -6,9 +7,9 @@ import { geometriaPrzekroju, type Przekroj } from '@strzemie/silnik';
 import { osiePreta, wiersz, type Pret, type PrzekrojUkladu, type Uklad } from '@strzemie/uklady';
 import { naHex } from '../ui/kolor.ts';
 import { osieKamery, type Kamera } from '../kamera/rzut.ts';
-import { gabaryt, jestPionowy, konce, maPrzegub, wWezle } from './model.ts';
-import { obrysProfilu } from './profil.ts';
-import { jestSciana, wiezyZnaku } from './podpory.ts';
+import { gabaryt, jestPionowy, konce, maPrzegub, wWezle } from '@strzemie/edycja/uklad';
+import { obrysProfilu } from '@strzemie/edycja/profil-stalowy';
+import { jestSciana, wiezyZnaku } from '@strzemie/edycja/podpory';
 
 /** Na ile części dzieli się pręt, żeby jego ugięcie było gładkie. */
 export const CZESCI = 16;
@@ -107,6 +108,7 @@ export function utworzScene(plotno: HTMLCanvasElement): Scena3d | null {
       oko.matrixWorld.copy(M);
       oko.matrixWorldInverse.copy(M).invert();
       karta.render(scena, oko);
+      zapamietajRysunek(plotno, () => karta.render(scena, oko));
     },
     rozmiar(w, h) {
       if (w === szer && h === wys) return;

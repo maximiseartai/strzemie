@@ -8,7 +8,7 @@ import { skalaPrzekroju } from './mapy.ts';
 import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { opiszWPozarze } from './opis-pozaru.ts';
-import { opisKierunku, ugiecieWypadkowe } from '../stan/kierunki.ts';
+import { opisKierunku, ugiecieWypadkowe } from '@strzemie/edycja/kierunki';
 import { probka, W_PLASZCZYZNA, W_SKRAJNE, wPunkcie } from './pola.ts';
 import type { Wskazanie } from './wskazanie.ts';
 

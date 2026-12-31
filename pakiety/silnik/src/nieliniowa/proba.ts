@@ -9,7 +9,8 @@ import { pl } from '../sgn/wspolne.ts';
 import { stanScinania, type StanScinania } from '../sgu/kratownica.ts';
 import { krzywiznaTemperatury, polaWarunkow, WARUNKI_DORAZNE } from '../sgu/pola.ts';
 import { odksztalcenie } from '../sgu/rownowaga.ts';
-import { ID_CIEZARU_WLASNEGO, przypadkiPodstawowe } from '../statyka/belka.ts';
+import { ID_CIEZARU_WLASNEGO } from '../dane/oddzialywania.ts';
+import { przypadkiPodstawowe } from '../statyka/belka.ts';
 import { wspolczynnikiStanu, zlozStan } from '../statyka/kombinacje.ts';
 import { katSkrecenia, rozlozSkrecanie } from '../statyka/skrecanie.ts';
 import { niosace } from '../podpory.ts';
@@ -27,6 +28,7 @@ import { przygotujRedystrybucje } from './zgodnosc.ts';
 
 export interface OpcjeProby {
   materialy: Materialy;
+  nosnoscScinaniaRazy?: number;
 }
 
 /** Belka, której nie da się zbadać, to zwykły wynik z powodem gotowym do pokazania. */
@@ -44,25 +46,28 @@ const OTOCZENIE_ZDARZENIA = 0.004;
 const MAKS_MNOZNIK = 1e6;
 
 /** Belka przy jednym mnożniku. */
-interface StanBelki {
+export interface StanBelki {
   sily: SilyWewnetrzne;
   /** Liczone dopiero na żądanie, bo przy zdarzeniach od zginania nie jest potrzebne. */
   scinanie(): StanScinania;
 }
 
 /** Belka doprowadzona do zniszczenia, z funkcją, która odtwarza ją przy dowolnym mniejszym mnożniku. */
-interface Obciazona {
+export interface Obciazona {
   przekroje: Przekroje;
   graniczny: { przed: number; po: number; wynik: Miejsce };
   stanPrzy(mnoznik: number): StanBelki;
+  stanSil(sily: SilyWewnetrzne): StanBelki;
+  ciezarWlasny: SilyWewnetrzne;
+  obciazenia: SilyWewnetrzne;
   /** Obrót na metr belki w stacji, mrad/m. */
   skret(stacja: number, T: number): number;
   reakcjePrzy(mnoznik: number, sily: SilyWewnetrzne): Reakcja[];
 }
 
 /** To samo co `proba`, ale dla gotowego modelu, np. z wytrzymałościami zmierzonymi w laboratorium. */
-export function probaModelu(pelny: Model, { materialy }: OpcjeProby): WynikProby {
-  const obciazona = doprowadzDoZniszczenia(pelny, materialy);
+export function probaModelu(pelny: Model, { materialy, nosnoscScinaniaRazy }: OpcjeProby): WynikProby {
+  const obciazona = doprowadzDoZniszczenia(pelny, materialy, znajdzZniszczenie, nosnoscScinaniaRazy);
   if (!obciazona.ok) return obciazona;
   const model: Model = pelny.przestrzen ? { ...pelny, przestrzen: null } : pelny;
   const { przekroje, graniczny, stanPrzy, skret, reakcjePrzy } = obciazona.belka;
@@ -150,7 +155,9 @@ function najdluzszaCzesc(model: Model): number {
   return podzial.ok ? Math.max(...podzial.wartosc.przesla.map((o) => (o.rodzaj === 'przeslo' ? 1 : 2) * o.dlugosc)) : 0;
 }
 
-function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true; belka: Obciazona } | { ok: false; powod: string } {
+export type Doprowadzona = { ok: true; belka: Obciazona } | { ok: false; powod: string; podWlasnymCiezarem?: Miejsce };
+
+export function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy, szukaj: SzukanieZniszczenia = znajdzZniszczenie, nosnoscScinaniaRazy = 1): Doprowadzona {
   if (pelny.przestrzen && !samKatownik(pelny)) return { ok: false, powod: TYLKO_W_PIONIE };
   const model: Model = pelny.przestrzen ? { ...pelny, przestrzen: null } : pelny;
   const przypadki = przypadkiPodstawowe(model);
@@ -172,7 +179,7 @@ function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true;
   const zmiekczenie = materialy === 'srednie' ? VECCHIO_COLLINS : HSU_MO;
   const skrecanie = (sekcja: number) => (prawaSkrecania[sekcja] ??= prawoSkrecania(model, model.sekcje[sekcja]!, model.beton.Ecm, zmiekczenie));
   const skret = (i: number, T: number) => Math.sign(T) * skrecanie(model.sekcjaStacji[i]!).skret(Math.abs(T));
-  const policzScinanie = materialy === 'srednie' ? przygotujScinanie(model, skrecanie)
+  const policzScinanie = materialy === 'srednie' ? przygotujScinanie(model, skrecanie, nosnoscScinaniaRazy)
     : (sily: SilyWewnetrzne, nosnoscM: (i: number) => number) => stanScinania(model, sily, nosnoscM);
   const sprezyste = (mnoznik: number): SilyWewnetrzne => {
     const suma = (a: Float64Array, b: Float64Array) => a.map((v, i) => v + mnoznik * b[i]!);
@@ -181,11 +188,16 @@ function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true;
       ...(stale.podatne && rosnace.podatne && { podatne: { przesuw: suma(stale.podatne.przesuw, rosnace.podatne.przesuw), obrot: suma(stale.podatne.obrot, rosnace.podatne.obrot) } }),
     };
   };
+  const stanSil = (sily: SilyWewnetrzne): StanBelki => {
+    let policzone: StanScinania | undefined;
+
+    return { sily, scinanie: () => (policzone ??= policzScinanie(sily, (i) => przekroje.w(i, sily.M[i]!).nosnosc)) };
+  };
+
   const stanPrzy = (mnoznik: number): StanBelki => {
     const poRedystrybucji = redystrybuuj({ sily: sprezyste(mnoznik) });
-    const sily: SilyWewnetrzne = { ...poRedystrybucji, T: rozlozSkrecanie(model, poRedystrybucji.T, skret) };
-    let policzone: StanScinania | undefined;
-    return { sily, scinanie: () => (policzone ??= policzScinanie(sily, (i) => przekroje.w(i, sily.M[i]!).nosnosc)) };
+
+    return stanSil({ ...poRedystrybucji, T: rozlozSkrecanie(model, poRedystrybucji.T, skret) });
   };
   /** Redystrybucja zmienia reakcję o tyle, o ile zmienia skok siły poprzecznej nad podporą. */
   const reakcjePrzy = (mnoznik: number, { V }: SilyWewnetrzne): Reakcja[] => {
@@ -197,10 +209,11 @@ function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true;
       return { ...r, R: r.R + mnoznik * reakcjeRosnace[k]!.R + skok(V) - skok(V0) };
     });
   };
-  const zniszczenieW = (s: StanBelki) => znajdzZniszczenie(model, przekroje, s);
+  const zniszczenieW = (s: StanBelki) => szukaj(model, przekroje, s);
+  const podWlasnymCiezarem = zniszczenieW(stanPrzy(0));
 
-  if (zniszczenieW(stanPrzy(0))) {
-    return { ok: false, powod: 'Belka nie przenosi nawet własnego ciężaru. Zwiększ przekrój albo dodaj zbrojenie po stronie rozciąganej.' };
+  if (podWlasnymCiezarem) {
+    return { ok: false, podWlasnymCiezarem, powod: 'Belka nie przenosi nawet własnego ciężaru. Zwiększ przekrój albo dodaj zbrojenie po stronie rozciąganej.' };
   }
   let nosi = 0;
   let niszczy = 1;
@@ -212,7 +225,7 @@ function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true;
     pierwsze = zniszczenieW(stanPrzy(niszczy));
   }
   const graniczny = polowienie(nosi, { mnoznik: niszczy, wynik: pierwsze }, (m) => zniszczenieW(stanPrzy(m)));
-  return { ok: true, belka: { przekroje, graniczny, stanPrzy, skret, reakcjePrzy } };
+  return { ok: true, belka: { przekroje, graniczny, stanPrzy, stanSil, ciezarWlasny: stale, obciazenia: rosnace, skret, reakcjePrzy } };
 }
 
 // --- Zdarzenia ---
@@ -225,7 +238,7 @@ interface Zdarzenie {
 }
 
 /** Miejsce, w którym belka się zniszczyła. */
-interface Miejsce extends Omit<Zdarzenie, 'mnoznik'> {
+export interface Miejsce extends Omit<Zdarzenie, 'mnoznik'> {
   ksztalt: Zniszczenie;
 }
 
@@ -255,14 +268,22 @@ const odPodpory = ({ x, projekt: { belka } }: Model) => (stacja: number): number
 
 const metry = (x: number): string => `${pl(x, 2)} m`;
 
-function znajdzZniszczenie(model: Model, przekroje: Przekroje, stan: StanBelki): Miejsce | null {
+export type SzukanieZniszczenia = (model: Model, przekroje: Przekroje, stan: StanBelki) => Miejsce | null;
+
+const znajdzZniszczenie: SzukanieZniszczenia = (model, przekroje, stan) => zniszczenieOdZginania(model, przekroje, stan) ?? zniszczenieOdScinania(model, stan);
+
+export function zniszczenieOdZginania(model: Model, przekroje: Przekroje, stan: StanBelki): Miejsce | null {
   const { sily } = stan;
   const zginanie = najbardziej(stan, (i) => {
     const wykorzystanie = Math.abs(sily.M[i]!) / przekroje.w(i, sily.M[i]!).nosnosc;
     return wykorzystanie > 1 ? wykorzystanie : 0;
   }, bezRemisu);
-  if (zginanie !== null) return opiszZginanie(model, przekroje.w(zginanie, sily.M[zginanie]!), zginanie);
 
+  return zginanie === null ? null : opiszZginanie(model, przekroje.w(zginanie, sily.M[zginanie]!), zginanie);
+}
+
+export function zniszczenieOdScinania(model: Model, stan: StanBelki): Miejsce | null {
+  const { sily } = stan;
   const scinanie = stan.scinanie();
   const miejsce = najbardziej(stan, (i) => (scinanie.zarysowanie[i]! > 1 && scinanie.kratownica[i]! > 1 ? scinanie.kratownica[i]! : 0), odPodpory(model));
   if (miejsce === null) return null;
@@ -288,12 +309,17 @@ function znajdzZniszczenie(model: Model, przekroje: Przekroje, stan: StanBelki):
   };
 }
 
-function opiszZginanie(model: Model, { o, krucha }: Przekroj, stacja: number): Miejsce {
+function opiszZginanie(model: Model, { o, krucha, zbrojonyPoRozciaganej }: Przekroj, stacja: number): Miejsce {
   const x = model.x[stacja]!;
   const strona = o.strona === 'dol' ? 'dołem' : 'górą';
   if (o.przekroj.prety.length === 0) {
     return { rodzaj: 'utrataRownowagi', x, ksztalt: { rodzaj: 'pekniecie', x, strona: o.strona }, opis: `Beton pękł w x = ${metry(x)}, a w tym miejscu nie ma żadnych prętów. Belka rozpadła się od razu.` };
   }
+
+  if (!zbrojonyPoRozciaganej) {
+    return { rodzaj: 'utrataRownowagi', x, ksztalt: { rodzaj: 'pekniecie', x, strona: o.strona }, opis: `Beton pękł w x = ${metry(x)}, a pręty leżą po drugiej stronie, tam, gdzie belka jest ściskana. Belka rozpadła się od razu.` };
+  }
+
   const { przyczyna, koniec } = o.granica!;
   const osOdRozciaganej = koniec.eps0 / koniec.kappa;
   const zerwanie: Zniszczenie = { rodzaj: 'zerwaniePretow', x, strona: o.strona, wysokoscRysy: osOdRozciaganej };

@@ -1,3 +1,5 @@
+export const PLIKI_POMIAROW = ['pakiety/*/testy/pomiary.ts', 'aplikacja/web/testy/pomiary.ts'];
+
 export interface ZlecenieRundy {
   readonly plikKandydata: string;
   readonly plikDawny: string;
@@ -15,6 +17,8 @@ export interface OpisPomiaru {
 export interface WynikPomiaru {
   readonly nazwa: string;
   readonly spowolnienie: number;
+  readonly trwaloMs: number;
+  readonly najkrotszeDawnej: readonly (readonly [przypadek: string, ms: number])[];
   readonly najkrotszeKandydata: readonly (readonly [przypadek: string, ms: number])[];
 }
 

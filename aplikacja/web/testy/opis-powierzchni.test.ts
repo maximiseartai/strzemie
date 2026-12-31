@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Siatka } from '@strzemie/powierzchnie';
-import { licz } from '../src/powierzchnia/licz.ts';
-import { plytaKwadratowa, scianaZOknem } from '../src/powierzchnia/wzory.ts';
+import { licz } from '@strzemie/edycja/powierzchnia-wynik';
+import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
 import { izolinia, poziomy } from '../src/opis/powierzchnia/izolinie.ts';
 import { opisPowierzchni } from '../src/opis/powierzchnia/tresc.ts';
 

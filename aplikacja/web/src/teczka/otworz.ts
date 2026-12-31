@@ -1,10 +1,11 @@
 /** Droga ze stropu do elementu w jego własnym widoku i z powrotem. */
-import { geometriaPrzekroju, type RygielPrzySlupie, type SlupNaStopie } from '@strzemie/silnik';
-import { bezPretow, silySztuki, ukladSlupa, zSilamiStropu, type Teczka } from '@strzemie/strop';
-import { ID_SLUPA, policzSlupUkladu, type Uklad } from '@strzemie/uklady';
+import { geometriaPrzekroju, type RygielPrzySlupie } from '@strzemie/silnik';
+import { bezPretow, silySztuki, zSilamiStropu, type Teczka } from '@strzemie/strop';
+import type { Uklad } from '@strzemie/uklady';
 import { useTeczka, zakonczPraceWElemencie } from '../stan/teczka.ts';
-import { otworzPret, otworzZeStropu, wrocDoStropu } from '../stan/uklad.ts';
+import { otworzPret, otworzZeStropu, wrocDoStropu, type SlupNadStopa } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
+import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import { poZmianachUkladu, ukladElementu, type SlupAlboStopa } from './ekrany.ts';
 import { ktoraSztuka, najgorszaSztuka, otwartyElement, wpisz } from './elementy.ts';
 import { element, nazwaSztuki } from './opisy.ts';
@@ -29,7 +30,7 @@ export function otworzElement(id: string, nr?: number): void {
   } else {
     const otwarty = otwartyElement(teczka, id, sztuka, ktora);
     if (!otwarty) return;
-    otworzPret({ ...otwarty, zamknij: () => { otwarty.zamknij(); naStrop(); } });
+    otworzPret({ ...otwarty, zamknij: () => { otwarty.zamknij(); naStrop(); }, otworzPonownie: () => otworzElement(id, sztuka) });
   }
   useWidok.setState({ ...NA_POCZATEK, strona: 'belka', widok: '3d' });
 }
@@ -51,16 +52,10 @@ function rygielNadSlupem(id: string, nr: number): RygielPrzySlupie | null {
   }, null);
 }
 
-function slupNaStopie(id: string, nr: number): SlupNaStopie | null {
+function slupNaStopie(id: string, nr: number): SlupNadStopa | null {
   const { teczka } = useTeczka.getState();
-  const nad = teczka?.polaczenia.find((p) => p.do.element === id && (p.do.nr ?? 0) === nr)?.z;
-  const e = teczka && nad && element(teczka, nad.element);
-  const sily = teczka && nad && silySztuki(silyStropu(teczka), nad.element, nad.nr ?? 0);
 
-  if (!teczka || !sily || e?.rodzaj !== 'slup' || !e.slup.zbrojenie) return null;
-  const s = policzSlupUkladu(ukladSlupa(teczka, sily), ID_SLUPA);
-
-  return s.ok ? { dane: s.dane, wzdluzL: 'b' } : null;
+  return teczka && slupWStropie(teczka, silyStropu(teczka), id, nr);
 }
 
 /** Fałsz, gdy elementu nie da się policzyć, bo coś nad nim jest zepsute. Wtedy tylko się zaznacza. */
@@ -73,6 +68,7 @@ function otworzWlasnyEkran(t0: Teczka, e0: SlupAlboStopa, nr: number, ktora: 'na
   }
   const pod = t0.polaczenia.find((p) => p.z.element === e0.id && (p.z.nr ?? 0) === nr && element(t0, p.do.element)?.rodzaj === 'stopa')?.do;
   otworzZeStropu(poczatek, {
+    element: { id: e0.id, nr },
     rygielNadSlupem: () => rygielNadSlupem(e0.id, nr), slupNaStopie: () => slupNaStopie(e0.id, nr),
     nazwa: nazwaSztuki(t0, e0.id, nr), uwaga: ktoraSztuka(e0, ktora),
     naStope: pod ? () => { wrocDoStropu(); otworzElement(pod.element, pod.nr ?? 0); } : null,
@@ -83,6 +79,7 @@ function otworzWlasnyEkran(t0: Teczka, e0: SlupAlboStopa, nr: number, ktora: 'na
       return zSilamiStropu(u, uklad(wpisz(t0, e), e)!);
     },
     zamknij: () => { zakonczPraceWElemencie(); naStrop(); },
+    otworzPonownie: () => otworzElement(e0.id, nr),
   });
   return true;
 }

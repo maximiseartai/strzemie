@@ -43,6 +43,7 @@
   width: 6rem;
 }
 .stol {
+  position: relative;
   overflow: auto;
   overscroll-behavior: contain;
   padding: var(--odstep-czesci);
@@ -115,7 +116,7 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .stol {
     padding: var(--odstep-kontrolki);
   }

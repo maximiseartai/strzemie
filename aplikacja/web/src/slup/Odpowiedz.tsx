@@ -1,7 +1,8 @@
 /** Jedno zdanie, czy słup wytrzyma, a pod nim dobór prętów. Po kliknięciu w zdanie lista warunków, tak jak w belce. */
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronDown, Lightbulb } from 'lucide-react';
-import { czegoNieSprawdza, zakresSlupa, type PropozycjaSlupa, type Sprawdzenie } from '@strzemie/silnik';
+import type { PropozycjaSlupa, Sprawdzenie } from '@strzemie/silnik';
+import { PRETY_PRZYKLADOWE, zastrzezenieSlupa } from '@strzemie/edycja/zastrzezenia';
 import { dobierzZbrojenieSlupa } from '@strzemie/uklady';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { zapasSilSlowami } from './slowa.ts';
@@ -13,10 +14,10 @@ import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
 import { jestSamymSlupem, useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
-import { nazwaPreta, pret } from '../uklad/model.ts';
+import { nazwaPreta, pret } from '@strzemie/edycja/uklad';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
-import { opisPretow, zmienZbrojenie } from './model.ts';
+import { opisPretow, zmienZbrojenie } from '@strzemie/edycja/slup';
 import { usePowrot, wrocDoRamy } from './otworz.ts';
 import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
 import type { PoliczonySlup, WynikEkranu } from './wynik.ts';
@@ -79,7 +80,7 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
         </Przyciski>
         <Dobor idPreta={idPreta} />
       </div>
-      <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? 'Pręty są przykładowe. ' : ''}{czegoNieSprawdza(zakresSlupa(w.e.odpornosc !== undefined))}</p>
+      <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? `${PRETY_PRZYKLADOWE} ` : ''}{zastrzezenieSlupa(w.e.odpornosc !== undefined)}</p>
       <Zwijane.Tresc><Warunki sprawdzenia={sprawdzenia} zapas={w.zapas.mnoznik} /></Zwijane.Tresc>
     </Zwijane.Calosc>
   );

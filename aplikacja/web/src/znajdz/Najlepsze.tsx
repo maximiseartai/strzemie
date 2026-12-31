@@ -4,7 +4,7 @@ import { ocenaWariantu, type Ustalone } from './praca.ts';
 import { RysunekPrzekroju } from './RysunekPrzekroju.tsx';
 import { klasa, wartosc, wymiary } from './slowa.ts';
 import { useZnajdz } from './stan.ts';
-import { klucz } from './wybor.ts';
+import { klucz } from '@strzemie/edycja/znajdz/wybor';
 import css from './najlepsze.module.css';
 
 const NAJWYZSZY_RYSUNEK = 88;

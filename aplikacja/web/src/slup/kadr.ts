@@ -3,10 +3,10 @@ import type { WynikZestawu } from '@strzemie/silnik';
 import { rownolegle, trojkatyPudla, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
 import { rzut, type Px } from '../kamera/rzut.ts';
 import { poleTekstu, type PoleTekstu } from '../ui/etykiety.ts';
-import { gabaryt, konce, pret, wWezle, type Punkt } from '../uklad/model.ts';
+import { gabaryt, konce, pret, wWezle, type Punkt } from '@strzemie/edycja/uklad';
 import type { OpisBryly, Sasiad } from './bryla.ts';
 import { ksztalt, naObrazie, powiekszenie } from './ksztalt.ts';
-import { wysokoscSlupa } from './model.ts';
+import { wysokoscSlupa } from '@strzemie/edycja/slup';
 import { miedzyTrzema, wytezenieNaWysokosci, type PoliczonySlup } from './wynik.ts';
 
 export const SILA = { dlugosc: 74, luz: 6 } as const;

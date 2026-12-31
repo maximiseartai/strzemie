@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { geometriaPrzekroju, type Obciazenie } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
-import { katObciazenia, kierunekObciazenia, pochylenieObciazenia, zKierunkiem, type Kierunek as TKierunek } from '../stan/kierunki.ts';
+import { katObciazenia, kierunekObciazenia, pochylenieObciazenia, zKierunkiem, type Kierunek as TKierunek } from '@strzemie/edycja/kierunki';
 import { useProjekt } from '../stan/projekt.ts';
 import { Dymek } from '../ui/index.tsx';
 import { bez, edytuj, zmienObciazenie, zmienRaz } from './edycja.ts';

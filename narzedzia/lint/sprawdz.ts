@@ -1,23 +1,26 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 import { przekroczenia, wczytajDlug, zapiszDlug, zliczUwagi, type Dlug, type Przekroczenie } from './dlug.ts';
+import { GRANICA_MATERIALOW, pozaGranica } from './granica-materialow.ts';
 import { sprawdzOdstepy } from './odstepy.ts';
 import { BLAD_OXLINTA, sprawdzOxlintem } from './oxlint.ts';
 import { plikiRepo } from './pliki.ts';
 import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
+import { PRZEWIJANIE, sprawdzPrzewijanie } from './przewijanie.ts';
 import { DYREKTYWA, GEST_POZA_WSPOLNYM, jestDlaOxlinta, NIECZYTELNY, NIEZNANY, sprawdzReszte, UKLAD_W_RUCHU, WIEDZA, type Uwaga } from './reszta.ts';
+import { RZAD_PRZYCISKOW, sprawdzRzedyPrzyciskow } from './rzad-przyciskow.ts';
 import { wiedzaWRepo } from './wiedza.ts';
 import { DRUGI_RACHUNEK, pozaWlascicielem } from './wlasciciele.ts';
 
-const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK];
+const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, PRZEWIJANIE, RZAD_PRZYCISKOW, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK, GRANICA_MATERIALOW];
 
 const NAJWYZEJ_WIERSZY = 8;
 
 function sprawdz(pliki: readonly string[]): Uwaga[] {
-  return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pliki.flatMap((plik) => {
+  return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pozaGranica(pliki, (plik) => readFileSync(plik, 'utf8')), ...pliki.flatMap((plik) => {
     const wczytaj = (): string => readFileSync(plik, 'utf8');
 
-    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj)];
+    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj), ...sprawdzPrzewijanie(plik, wczytaj), ...sprawdzRzedyPrzyciskow(plik, wczytaj, (sciezka) => readFileSync(sciezka, 'utf8'))];
   })];
 }
 

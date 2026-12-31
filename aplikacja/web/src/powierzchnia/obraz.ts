@@ -1,7 +1,7 @@
 /** O ile płyta jest wygięta na obrazie. Korzysta z tego bryła, podpisy i chwytanie, więc siła stoi zawsze na płycie, a nie nad nią. */
 import type { Powierzchnia, Punkt } from '@strzemie/powierzchnie';
-import type { WynikPlyty } from './licz.ts';
-import { wymiar } from './model.ts';
+import type { WynikPlyty } from '@strzemie/edycja/powierzchnia-wynik';
+import { wymiar } from '@strzemie/edycja/powierzchnia';
 import { ekran } from './stan.ts';
 import { useWynik, znajdz } from './wynik.ts';
 

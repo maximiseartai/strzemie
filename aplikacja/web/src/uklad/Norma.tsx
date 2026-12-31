@@ -1,12 +1,12 @@
 /** Zakładka „Norma” ramy: relacje między schematami, przechył i współczynniki. Wszystko ma wartości domyślne, więc zagląda tu tylko ten, kto chce coś zmienić. */
 import { PARAMETRY_PL, TABELA_ODDZIALYWAN, type Parametry, type StanKombinacji } from '@strzemie/silnik';
-import { maBeton, parametryWRamie, przechylRamy, zbudujModel, type Uklad, type UstawieniaObwiedni } from '@strzemie/uklady';
+import { parametryWRamie, PRZECHYL, przechylRamy, zbudujModel, type Uklad, type UstawieniaObwiedni } from '@strzemie/uklady';
 import { ZPowrotem } from '../dane/pola.tsx';
 import { zapis } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
-import { zParametrami } from './model.ts';
+import { zParametrami } from '@strzemie/edycja/uklad';
 import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from './Pola.tsx';
-import { relacje, ustawRelacje } from './schematy.ts';
+import { relacje, ustawRelacje } from '@strzemie/edycja/schematy';
 import { ustaw, useRysowanie } from './stan.ts';
 import css from '../powloka/norma.module.css';
 import cssPaska from './pasek.module.css';
@@ -44,7 +44,7 @@ export default function NormaRamy() {
           <h3>Przechył ramy</h3>
           <PoleWyboruUkladu
             nazwa="Odchyłka od pionu" wartosc={u.obwiednia.przechyl ?? 'bez'} onZmiana={ustawPrzechyl}
-            opcje={[{ wartosc: 'norma', etykieta: `1/${Math.round(1 / przechyl.theta)}`, opis: maBeton(u) ? 'z normy, 5.2(5)' : 'z wysokości ramy i liczby słupów' }, { wartosc: 'zajecia', etykieta: '1/200', opis: 'jak na zajęciach' }, { wartosc: 'bez', etykieta: 'Bez przechyłu' }]}
+            opcje={[{ wartosc: 'norma', etykieta: `1/${Math.round(1 / przechyl.theta)}`, opis: przechyl.wgMaterialu ? `z normy, ${PRZECHYL[przechyl.wgMaterialu].punkt.split(' ')[0]}` : 'z wysokości ramy i liczby słupów' }, { wartosc: 'zajecia', etykieta: '1/200', opis: 'jak na zajęciach' }, { wartosc: 'bez', etykieta: 'Bez przechyłu' }]}
           />
           {u.obwiednia.przechyl ? <p className={cssPaska.dopisek}>To samo, co przesunięcie węzłów o y/{u.obwiednia.przechyl === 'zajecia' ? 200 : Math.round(1 / przechyl.theta)}, w prawo i w lewo.</p> : null}
         </>

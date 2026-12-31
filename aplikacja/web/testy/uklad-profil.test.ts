@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { profileSerii } from '@strzemie/silnik';
 import { wczytajDokument, type Uklad } from '@strzemie/uklady';
-import { dodajPret, jestKratownica, pustyUklad, ustawKratownice, ustawProfil, type Punkt } from '../src/uklad/model.ts';
+import { dodajPret, jestKratownica, pustyUklad, ustawKratownice, ustawProfil, type Punkt } from '@strzemie/edycja/uklad';
 import { naSlupach, podeprzyjNaDole } from '../src/uklad/podparcie.ts';
-import { najblizszyWSerii, obrysProfilu, przekrojProfilu, SERIE_PRETOW, wspolnyProfil } from '../src/uklad/profil.ts';
+import { najblizszyWSerii, obrysProfilu, przekrojProfilu, SERIE_PRETOW, wspolnyProfil } from '@strzemie/edycja/profil-stalowy';
 import { wynikRamy } from '../src/uklad/wynik.ts';
 
 const p = (x: number, y: number, z = 0): Punkt => ({ x, y, z });

@@ -5,7 +5,7 @@
  */
 import { naciskW, wymiarySlupa, type DaneStopy, type KombinacjaStopy, type Odpor, type PunktRzutu, type WynikStopy } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { ktoreSily, policzona, slupZ, stopaZ, wysokosc, type Bryla, type Slup } from './model.ts';
 import { numerKombinacji } from './stan.ts';
 

@@ -8,13 +8,13 @@ import { cofnijNaEkranie, dokument, naEkraniePowierzchnia, otworzTresc, ponowNaE
 import { odwolajGestPowierzchni, usePowierzchnia, zakonczGestPowierzchni, zmienPowierzchnie } from '../src/stan/powierzchnia.ts';
 import { otworzProjekt } from '../src/stan/projekt.ts';
 import { useUklad } from '../src/stan/uklad.ts';
-import { ILE_NITEK, jestPoliczone, licz, podpowiedz, wPodporze, type WynikPlyty, type WynikTarczy } from '../src/powierzchnia/licz.ts';
+import { ILE_NITEK, jestPoliczone, licz, podpowiedz, wPodporze, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import {
-  dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, NAJWEZEJ, obszar, obszarOtworu, podeprzyjZwykle, przesunNaroze, przesunOtwor, przesunPoKrawedzi, przesunWezel, rozsun, uporzadkuj, ustawLezenie, ustawOtwor, ustawPochodzenie, usun, usunZKratownicy, wytnijDrzwi, zCiezarem,
-} from '../src/powierzchnia/model.ts';
+  dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, NAJWEZSZY_PAS_BETONU_M, obszar, obszarOtworu, podeprzyjZwykle, przesunNaroze, przesunOtwor, przesunPoKrawedzi, przesunWezel, rozsun, uporzadkuj, ustawLezenie, ustawOtwor, ustawPochodzenie, usun, usunZKratownicy, wytnijDrzwi, zCiezarem,
+} from '@strzemie/edycja/powierzchnia';
 import { policzonaKratownica, pretDoRownowagi } from '../src/powierzchnia/wynik.ts';
-import { plytaKwadratowa, pusta, scianaZOknem } from '../src/powierzchnia/wzory.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { plytaKwadratowa, pusta, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const poprawny = <P extends Powierzchnia>(p: P): P => { expect(zPowierzchnia.parse(JSON.parse(JSON.stringify(p)))).toEqual(p); return p; };
 const okno = (p: Powierzchnia) => obszarOtworu(p.otwory[0]!);
@@ -26,7 +26,7 @@ describe('otwór w ręku', () => {
     const [stary] = p.otwory;
     expect(okno(przesunOtwor(p, stary!, -0.5, 0.2))).toEqual({ x0: 1.5, x1: 2.9, y0: 1.2, y1: 2.3 });
     const wRogu = przesunOtwor(p, stary!, -9, 0.3);
-    expect(okno(wRogu).x0).toBeCloseTo(NAJWEZEJ, 1);
+    expect(okno(wRogu).x0).toBeCloseTo(NAJWEZSZY_PAS_BETONU_M, 1);
     expect(okno(wRogu).y0).toBeCloseTo(1.3, 9);
     expect(okno(wRogu).x1 - okno(wRogu).x0).toBeCloseTo(1.4, 9);
     poprawny(wRogu);

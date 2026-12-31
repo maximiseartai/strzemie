@@ -51,11 +51,15 @@ export const KATALOG_WYNIKOW = '.bramka';
 
 const NIEURUCHOMIONE = 'nieuruchomione';
 
+const WINDOWS = process.platform === 'win32';
+
 const trwajace = new Set<ChildProcess>();
 
 export function przerwijWszystko(): void {
   for (const { pid } of trwajace) {
-    if (pid !== undefined) {
+    if (pid !== undefined && WINDOWS) {
+      execFileSync('taskkill', ['/T', '/F', '/PID', String(pid)], { stdio: 'ignore' });
+    } else if (pid !== undefined) {
       process.kill(-pid, 'SIGTERM');
     }
   }
@@ -120,7 +124,7 @@ function uruchomJedno(sprawdzenie: Sprawdzenie, zlecenie: Zlecenie, katalogWynik
     const proces = spawn(polecenie, {
       cwd: zlecenie.katalog,
       shell: true,
-      detached: true,
+      detached: !WINDOWS,
       stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, FORCE_COLOR: undefined, NO_COLOR: '1' },
     });

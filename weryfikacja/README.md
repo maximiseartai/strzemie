@@ -37,6 +37,9 @@ cd weryfikacja && uv run skrecanie.py    # naprężenia od skręcania w przekroj
 npx tsx weryfikacja/porownaj-skrecanie.ts
 cd weryfikacja && uv run wyboczenie.py   # siła krytyczna pręta z klocków, po klocki.py, ok. 2 s
 npx tsx weryfikacja/porownaj-wyboczenie.ts
+cd weryfikacja && uv run pomylki.py      # belki z błędem z budowy: zginanie na włóknach, ścinanie z publikowanych wzorów, ok. 30 s
+npx tsx weryfikacja/porownaj-pomylki.ts
+npx tsx weryfikacja/laboratorium/rozrzut.ts --zapisz   # rozrzut z laboratoriów dla silnika, po każdej zmianie laboratorium/wyniki.json
 cd weryfikacja && uv run przedzialy.py   # N, T i M w przekrojach ram i reakcje, ok. 7 s
 npx tsx weryfikacja/porownaj-przedzialy.ts
 cd weryfikacja && uv run stopa.py # naprężenia pod stopą, momenty i przebicie
@@ -69,6 +72,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/metody.json` | po 60 belek i ram dla metody przemieszczeń klasycznie, macierzowo, nośności granicznej i drgań |
 | `odniesienie/opis-stropu.json` | tabele obciążeń każdej pozycji w 100 losowych stropach, obiema drogami, otulina 400 elementów z tablicami pożarowymi i momenty 200 płyt po wyrównaniu |
 | `odniesienie/skrecanie.json` | 43 przekroje z rozwiązaniem zamkniętym i 10 profili z siatki trójkątów |
+| `odniesienie/pomylki.json` | 30 belek wyznaczalnych, każda w projekcie i z pięcioma pomyłkami, i 12 belek o dwóch przęsłach po pęknięciu nad podporą |
 | `odniesienie/wyboczenie.json` | 120 prętów o przekrojach z `klocki.json`, w dwóch płaszczyznach podpartych różnie |
 | `odniesienie/przedzialy.json` | 80 belek, ram i kratownic: siły w siedmiu przekrojach każdego pręta i reakcje |
 | `roznica/` | drugi program do belek i losowe pomyłki dla `roznica/porownaj-*.ts`, wyniki w [docs/ROZNICA.md](../docs/ROZNICA.md) |
@@ -132,6 +136,16 @@ Silnik ma na brzegu przekroju funkcję spaczenia i z niej bierze τ. `skrecanie.
 | moment bezwładności profili, do siatki | 10 | 0,55% | 1% |
 
 W ostrym narożu wklęsłym teoria daje τ nieskończone, więc liczba zależy tam od podziału brzegu. Program nie proponuje takich miejsc do sprawdzenia.
+
+## Belka z błędem z budowy
+
+`pomylki.py` sam wprowadza pomyłkę i sam liczy siły z równowagi. Nie liczy siły skupionej bliżej niż 2,5d od podpory ani obrotu przegubu przed pęknięciem.
+
+| Wielkość, 30 belek w projekcie i z pomyłkami | Porównań | Największa różnica | Tolerancja |
+|---|---:|---:|---:|
+| obciążenie, przy którym belka się zgina | 179 | 0,21% | 0,5% |
+| obciążenie, przy którym belka się ścina | 170 | 1,65% | 2% |
+| dwa przęsła po pęknięciu nad podporą, 8·Mu/L² | 12 | poniżej 0,5% | 0,5% |
 
 ## Pręt ściskany osiowo
 

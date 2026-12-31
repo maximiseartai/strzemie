@@ -4,7 +4,7 @@ import type { IdWidoku } from '../scena/kadr.ts';
 import { caloscSieMiesci, gdyDojedzie, obrazUstawionyRecznie, patrzZ, poleRysunku, rysujNaObrazie, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
 import type { Ogladane, Okno } from '../kamera/prawo.ts';
 import { katyKamery, KIERUNKI_KAMERY, rzut } from '../kamera/rzut.ts';
-import { samRygiel } from './model.ts';
+import { samRygiel } from '@strzemie/edycja/uklad';
 import { naroznikiOsi } from './osie.ts';
 import { ogladanyUklad } from './rozmieszczenie.ts';
 import { rysowanie, ustaw } from './stan.ts';
@@ -29,6 +29,8 @@ let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
 
 let telefon = false;
 
+let znacznikObokLegendy = false;
+
 let ostatnia: { klucz: readonly unknown[]; rzecz: Ogladane } | null = null;
 
 function rzeczNaEkranie(): Ogladane | null {
@@ -37,11 +39,11 @@ function rzeczNaEkranie(): Ogladane | null {
   if (!uklad) return null;
   const { otwierany, wykres, pokaz, narzedzie, osie } = rysowanie();
   const rysuje = narzedzie === 'pret';
-  const klucz = [uklad, otwierany, wykres, pokaz, telefon, rysuje, osie];
+  const klucz = [uklad, otwierany, wykres, pokaz, telefon, znacznikObokLegendy, rysuje, osie];
 
   if (ostatnia && klucz.every((v, i) => v === ostatnia!.klucz[i])) return ostatnia.rzecz;
   // Wykres zakrywa linie wymiarowe, więc kadr nie trzyma dla nich miejsca.
-  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { telefon, nalozone: wykres ? rzedna(uklad, telefon) + 24 : 0, zWymiarami: wykres === null, rysuje, zOsiami: naroznikiOsi(osie) }) : ogladanyUklad(samRygiel(uklad, otwierany), { telefon, nalozone: 0, zWymiarami: true });
+  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { telefon, znacznikObokLegendy, nalozone: wykres ? rzedna(uklad, telefon) + 24 : 0, zWymiarami: wykres === null, rysuje, zOsiami: naroznikiOsi(osie) }) : ogladanyUklad(samRygiel(uklad, otwierany), { telefon, znacznikObokLegendy, nalozone: 0, zWymiarami: true });
   ostatnia = { klucz, rzecz };
 
   return rzecz;
@@ -53,9 +55,10 @@ const strona = () => {
   return katyKamery(widok ? KIERUNKI_KAMERY[widok] : useKamera.getState());
 };
 
-export function ustawMiejsce(nowe: Okno, naTelefonie: boolean, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
+export function ustawMiejsce(nowe: Okno, ekran: { readonly waski: boolean; readonly znacznikObokLegendy: boolean }, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
   okno = nowe;
-  telefon = naTelefonie;
+  telefon = ekran.waski;
+  znacznikObokLegendy = ekran.znacznikObokLegendy;
   const rzecz = rzeczNaEkranie();
 
   if (!rzecz) return;

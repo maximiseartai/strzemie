@@ -65,7 +65,6 @@
 }
 .przewin,
 .trescZakladki {
-  /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wydłużałyby całą stronę, a nie przewijany obszar. */
   position: relative;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -201,12 +200,13 @@
 }
 
 /* Na telefonie: odpowiedź, bryła, a pod nią jedno miejsce na dane albo na szczegóły. */
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .uklad {
     display: flex;
     flex-direction: column;
   }
   .uklad[data-strona] > .tresc {
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;

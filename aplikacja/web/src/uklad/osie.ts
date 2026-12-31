@@ -1,7 +1,7 @@
 import type { Uklad } from '@strzemie/uklady';
 import { rzut, rzutKierunku, type Kamera } from '../kamera/rzut.ts';
 import type { PoleTekstu } from '../ui/etykiety.ts';
-import { linie, type Os, type Punkt } from './model.ts';
+import { linie, type Os, type Punkt } from '@strzemie/edycja/uklad';
 import { bezZer } from './rozmieszczenie.ts';
 import { plaszczyznaPatrzenia } from './wspolrzedne.ts';
 

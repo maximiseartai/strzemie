@@ -1,5 +1,5 @@
 import { ogladanyUklad, type SposobRysowania } from '../src/uklad/rozmieszczenie.ts';
-import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import { sprawdzWlasnosci } from './kamera-wlasnosci.ts';
 
 const sposob = (telefon: boolean): SposobRysowania => ({ telefon, nalozone: 0, zWymiarami: true });

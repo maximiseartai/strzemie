@@ -7,8 +7,10 @@ import { opiszAwarie } from '../src/awaria.ts';
 import { katalogDanych } from '../src/dane.ts';
 import { dawneBazy } from '../src/dawne-bazy.ts';
 import { odczytajPolaczenie, zapiszPolaczenie } from '../src/plik-polaczenia.ts';
-import { odczytajStan, ustawOkno, zapiszStan } from '../src/stan-okna.ts';
+import { NAJMNIEJSZE, odczytajStan, ustawOkno, zapiszStan } from '../src/stan-okna.ts';
+import { TELEFON } from '../../web/src/stan/widok.ts';
 import { linkZTekstu, wczytajPlik, zArgumentow } from '../src/z-systemu.ts';
+import { gdyPlikSieZwolni } from '../src/zajety-plik.ts';
 
 let katalog: string;
 beforeEach(() => { katalog = mkdtempSync(join(tmpdir(), 'strzemie-pulpit-')); });
@@ -18,9 +20,24 @@ describe('miejsce okna', () => {
   const EKRAN = { x: 0, y: 25, width: 1440, height: 875 };
   const DRUGI = { x: 1440, y: 0, width: 1920, height: 1080 };
 
-  it('za pierwszym razem stoi na środku i mieści się na małym ekranie', () => {
-    expect(ustawOkno(null, [{ x: 0, y: 0, width: 1920, height: 1080 }]).ramka).toEqual({ x: 240, y: 90, width: 1440, height: 900 });
-    expect(ustawOkno(null, [{ x: 0, y: 0, width: 1366, height: 728 }]).ramka).toEqual({ x: 0, y: 0, width: 1366, height: 728 });
+  it('za pierwszym razem stoi na środku, a gdy się tam nie mieści, zajmuje cały ekran', () => {
+    expect(ustawOkno(null, [{ x: 0, y: 0, width: 1920, height: 1080 }])).toEqual({ ramka: { x: 240, y: 90, width: 1440, height: 900 }, powiekszone: false });
+    expect(ustawOkno(null, [{ x: 0, y: 0, width: 1366, height: 720 }])).toEqual({ ramka: { x: 137, y: 72, width: 1093, height: 576 }, powiekszone: true });
+    expect(ustawOkno(null, [{ x: 0, y: 0, width: 1536, height: 816 }]).powiekszone).toBe(true);
+    expect(ustawOkno(null, [{ x: 0, y: 0, width: 1280, height: 672 }]).powiekszone).toBe(true);
+  });
+
+  it('zapamiętany rozmiar zostaje, nawet gdy domyślny by się nie zmieścił', () => {
+    const zapisany = { ramka: { x: 40, y: 30, width: 900, height: 600 }, powiekszone: false };
+    expect(ustawOkno(zapisany, [{ x: 0, y: 0, width: 1366, height: 720 }])).toEqual(zapisany);
+  });
+
+  it('najmniejsze okno ma jeszcze układ komputera i mieści się na połowie najmniejszego laptopa', () => {
+    const RAMKA_WINDOWS_PX = 16;
+    const POLOWA_1280_Z_RAMKA_PX = 654;
+    const [, prog = ''] = /max-width: ([\d.]+)em/.exec(TELEFON) ?? [];
+    expect(NAJMNIEJSZE.width - RAMKA_WINDOWS_PX).toBeGreaterThan(Number(prog) * 16);
+    expect(NAJMNIEJSZE.width).toBeLessThanOrEqual(POLOWA_1280_Z_RAMKA_PX);
   });
 
   it('wraca tam, gdzie było, a po odłączeniu ekranu na ten, który został', () => {
@@ -108,5 +125,32 @@ describe('awaria na starcie', () => {
     expect(opiszAwarie('baza', 'Baza pochodzi z nowszej wersji programu (9). Zaktualizuj Strzemię.', 'b.db').wyjscia).not.toContain('odNowa');
     expect(opiszAwarie('baza', 'database is locked', 'b.db').wyjscia).toEqual(['ponow', 'pokaz', 'zamknij']);
     expect(opiszAwarie('port', 'listen EACCES', 'b.db').wyjscia).toEqual(['ponow', 'zamknij']);
+  });
+});
+
+function zajetyPrzez(ile: number, code: string) {
+  let prob = 0;
+
+  return {
+    prob: () => prob,
+    zrob() {
+      prob += 1;
+
+      if (prob <= ile) throw Object.assign(new Error(code), { code });
+    },
+  };
+}
+
+describe('plik, który trzyma antywirus', () => {
+  it.each(['EBUSY', 'EPERM', 'EACCES'])('po chwili się zwalnia: %s', async (code) => {
+    const plik = zajetyPrzez(3, code);
+
+    expect(await gdyPlikSieZwolni(plik.zrob, () => Promise.resolve())).toBe('zrobione');
+    expect(plik.prob()).toBe(4);
+  });
+
+  it('zajęty na stałe nie zatrzymuje programu, a inny błąd nie jest udawany', async () => {
+    expect(await gdyPlikSieZwolni(zajetyPrzez(1000, 'EBUSY').zrob, () => Promise.resolve())).toBe('nadal zajęty');
+    await expect(gdyPlikSieZwolni(zajetyPrzez(1, 'ENOSPC').zrob, () => Promise.resolve())).rejects.toThrow('ENOSPC');
   });
 });

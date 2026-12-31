@@ -1,6 +1,6 @@
 import { zUkosa, rzut, type Kamera } from '../kamera/rzut.ts';
 import { useUklad } from '../stan/uklad.ts';
-import type { Punkt } from './model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import type { OsieKonstrukcyjne } from './osie.ts';
 import { useRysowanie } from './stan.ts';
 import css from './wskazowka.module.css';

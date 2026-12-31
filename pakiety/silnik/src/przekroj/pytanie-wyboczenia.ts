@@ -1,4 +1,4 @@
-import type { Krok } from '../wyniki.ts';
+import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import { miejscaDlaCyfr, texKrotko } from '../zapis.ts';
 import { naprezenieKrytyczne, smukloscGraniczna, type PlaszczyznaWyboczenia, type PretSciskany, type Wyboczenie } from './wyboczenie-klockow.ts';
 
@@ -81,7 +81,7 @@ export function odwrocWyboczenie(pretPrzy: (v: number) => PretPytania | null, wa
 
 const cyfry = (v: number): string => texKrotko(v, miejscaDlaCyfr(v, 4, 4));
 
-const krok = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string, wzor: string, podstawienie: string): Krok => ({ symbol, nazwa, opis, wynik, jednostka, wzor, podstawienie, punkt: '' });
+const krok = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string, wzor: string, podstawienie: string): Krok => ({ symbol, nazwa, opis, wynik, jednostka, wzor, podstawienie, ...Z_MECHANIKI });
 
 function krokSmuklosci(warunek: WarunekWyboczenia, { E, RH, Re }: PretSciskany, naprezenieMPa: number): Krok {
   const graniczna = smukloscGraniczna(E, RH);

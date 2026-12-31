@@ -1,9 +1,10 @@
 /** Belki w bazie na dysku, przez serwer z `npm start`, i belki w plikach. Każda odpowiedź to zwykła wartość, brak serwera też, więc nic tu nie rzuca wyjątku. */
 import { zProjekt, type Projekt } from '@strzemie/silnik';
-import { wczytajTresc } from '@strzemie/dokumenty';
+import { wczytajTresc, type Pochodzenie } from '@strzemie/dokumenty';
 import { config, ZodError } from 'zod';
 import type { Tresc } from '../stan/dokument.ts';
-import { slowa } from '../stan/slowa.ts';
+import { jestPolami, type Json } from '@strzemie/edycja/json';
+import { nazwaPliku, slowa } from '@strzemie/edycja/slowa';
 
 // Polityka treści strony zabrania tworzenia kodu z tekstu, a zod bez tego sprawdza, czy wolno, i zostawia błąd w konsoli.
 config({ jitless: true });
@@ -28,7 +29,7 @@ export type Odpowiedz<T> =
   | { stan: 'ok'; dane: T }
   | { stan: 'brakZapisu'; powod: PowodBraku }
   | { stan: 'brakProjektu' }
-  | { stan: 'konflikt'; aktualny: ZapisanyProjekt }
+  | { stan: 'konflikt' | 'jestWNowszej'; aktualny: ZapisanyProjekt }
   | { stan: 'odmowa'; tresc: string };
 
 /** Miejsce na belki. Są dwa: baza na dysku tutaj i pamięć przeglądarki w `przegladarka.ts`. */
@@ -36,9 +37,9 @@ export interface Magazyn {
   /** Od ostatnio zmienionej. */
   lista(): Promise<Odpowiedz<WpisListy[]>>;
   odczytaj(id: string): Promise<Odpowiedz<ZapisanyProjekt>>;
-  dodaj(projekt: Tresc): Promise<Odpowiedz<WpisListy>>;
+  dodaj(projekt: Tresc, id?: string, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisListy>>;
   /** Zapisuje tylko wtedy, gdy nikt nie zmienił belki od `rewizja`. Inaczej oddaje nowszą wersję. */
-  zapisz(id: string, rewizja: number, projekt: Tresc): Promise<Odpowiedz<WpisListy>>;
+  zapisz(id: string, rewizja: number, projekt: Tresc, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisListy>>;
   usun(id: string): Promise<Odpowiedz<undefined>>;
   przywroc(id: string): Promise<Odpowiedz<undefined>>;
 }
@@ -58,7 +59,11 @@ async function zapytaj<T>(sciezka: string, metoda = 'GET', cialo?: unknown): Pro
   const tresc: unknown = await odp.json().catch(() => null);
   // Pośrednik, który nie doczekał się serwera, odpowiada sam, bez treści JSON.
   if (tresc === null) return { stan: 'brakZapisu', powod: 'serwer' };
-  if (odp.ok) return { stan: 'ok', dane: tresc as T };
+  if (odp.ok) {
+    const { nowszy } = tresc as { nowszy?: ZapisanyProjekt };
+
+    return nowszy ? { stan: 'jestWNowszej', aktualny: nowszy } : { stan: 'ok', dane: tresc as T };
+  }
   if (odp.status === 404) return { stan: 'brakProjektu' };
   if (odp.status === 409) return { stan: 'konflikt', aktualny: (tresc as { aktualny: ZapisanyProjekt }).aktualny };
   return { stan: 'odmowa', tresc: (tresc as { blad?: string }).blad ?? 'Serwer nie przyjął danych.' };
@@ -69,8 +74,8 @@ const adres = (id: string) => `/projekty/${encodeURIComponent(id)}`;
 export const serwer: Magazyn = {
   lista: () => zapytaj('/projekty'),
   odczytaj: (id) => zapytaj(adres(id)),
-  dodaj: (projekt) => zapytaj('/projekty', 'POST', { projekt }),
-  zapisz: (id, rewizja, projekt) => zapytaj(adres(id), 'PUT', { rewizja, projekt }),
+  dodaj: (projekt, id, pochodzenie) => zapytaj('/projekty', 'POST', { projekt, id, pochodzenie }),
+  zapisz: (id, rewizja, projekt, pochodzenie) => zapytaj(adres(id), 'PUT', { rewizja, projekt, pochodzenie }),
   usun: (id) => zapytaj(adres(id), 'DELETE'),
   przywroc: (id) => zapytaj(`${adres(id)}/przywroc`, 'POST'),
 };
@@ -86,7 +91,7 @@ export function projektZTekstu(tekst: string): Sprawdzony {
 }
 
 /** Belka z pliku, z linku albo z pamięci przeglądarki. Błąd mówi, które pole jest złe. */
-export function sprawdzProjekt(surowe: unknown): Sprawdzony {
+export function sprawdzProjekt(surowe: Json): Sprawdzony {
   const wynik = zProjekt.safeParse(surowe);
   if (wynik.success) return { ok: true, projekt: wynik.data };
   const pola = [...new Set(wynik.error.issues.map((i) => i.path.join('.')).filter(Boolean))];
@@ -97,8 +102,8 @@ export function sprawdzProjekt(surowe: unknown): Sprawdzony {
 type SprawdzonaTresc = { ok: true; tresc: Tresc } | { ok: false; powod: string };
 
 /** Każdy zapisany dokument. Rozpoznaje je pole `rodzaj`, którego belka nigdy nie miała. */
-export function sprawdzTresc(surowe: unknown): SprawdzonaTresc {
-  if (typeof surowe !== 'object' || surowe === null || !('rodzaj' in surowe)) {
+export function sprawdzTresc(surowe: Json): SprawdzonaTresc {
+  if (!jestPolami(surowe) || surowe.rodzaj === undefined) {
     const belka = sprawdzProjekt(surowe);
     return belka.ok ? { ok: true, tresc: belka.projekt } : belka;
   }
@@ -119,6 +124,4 @@ export function trescZTekstu(tekst: string): SprawdzonaTresc {
   }
 }
 
-/** Nazwa pliku bez znaków, których nie przyjmie Windows. */
-export const nazwaPliku = (nazwa: string, rozszerzenie: 'json' | 'csv' | 'dxf' | 'pdf'): string =>
-  `${nazwa.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim() || 'belka'}.${rozszerzenie}`;
+export { nazwaPliku };

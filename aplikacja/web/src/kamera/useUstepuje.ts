@@ -1,7 +1,6 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import { poleNachodzi, type PoleTekstu } from '../ui/etykiety.ts';
-
-const OBRAZ_STOI_MS = 100;
+import { zegarSpoczynku } from './spoczynek.ts';
 
 const NAPISY = 'svg:not([data-siatka], [data-osie]) text:not([data-nazwa], [data-dymek] *)';
 
@@ -36,20 +35,15 @@ export function useUstepuje(znacznik: RefObject<HTMLElement | null>): boolean {
   useLayoutEffect(() => {
     const el = znacznik.current!;
     const rysunek = el.parentElement!;
-    let czeka: ReturnType<typeof setTimeout> | undefined;
-
-    const poRuchu = () => {
-      clearTimeout(czeka);
-      czeka = setTimeout(() => ustaw(cosPod(el, rysunek)), OBRAZ_STOI_MS);
-    };
-
-    const zmiany = new MutationObserver(poRuchu);
+    const rysunekStoi = zegarSpoczynku();
+    const zmiany = new MutationObserver(rysunekStoi.ruszyl);
+    rysunekStoi.gdyStanie(() => ustaw(cosPod(el, rysunek)));
     zmiany.observe(rysunek, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['x', 'y', 'data-kamera'] });
-    poRuchu();
+    rysunekStoi.ruszyl();
 
     return () => {
       zmiany.disconnect();
-      clearTimeout(czeka);
+      rysunekStoi.zwolnij();
     };
   }, [znacznik]);
 

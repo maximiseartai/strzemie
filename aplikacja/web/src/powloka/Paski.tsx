@@ -3,7 +3,7 @@ import { Suspense, useState, type ReactNode } from 'react';
 import { Tabs } from '@base-ui/react/tabs';
 import { ArrowLeft, BookOpen, Eye } from 'lucide-react';
 import Przekroj from '../przekroj/index.tsx';
-import { pokazPanel, useWidok, type Panel } from '../stan/widok.ts';
+import { pokazPanel, useWidok, type Panel, type WidokBelki } from '../stan/widok.ts';
 import { KRESKA, Przycisk } from '../ui/index.tsx';
 import { ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
 import { Granica } from './Granica.tsx';
@@ -19,16 +19,27 @@ export const PRAWY = 'prawy-pasek';
 export const PRZYCISK_LEWEGO = 'przycisk-lewego-paska';
 export const PRZYCISK_PRAWEGO = 'przycisk-prawego-paska';
 
-interface Props {
-  /** Lewy pasek: odpowiedź i dane, a na stronie z menu jej pytanie. */
-  kolumna: ReactNode;
+interface NaSrodku {
   children: ReactNode;
   /** `bryla` leży pod paskami na całym oknie, `dokument` stoi między nimi. */
   srodek: 'bryla' | 'dokument';
-  /** Na telefonie strona przewija się cała, a przy belce każda część ma swoje miejsce. */
-  strona?: boolean;
   /** Zakładki prawego paska, gdy na środku nie stoi belka. */
   szczegoly?: readonly ZakladkaPaska[];
+}
+
+interface StronaZMenu extends NaSrodku {
+  readonly strona: true;
+  readonly kolumna: ReactNode;
+}
+
+interface Kolumna {
+  readonly odpowiedz: ReactNode;
+  readonly dane: ReactNode;
+  readonly otwarte?: string | null | undefined;
+}
+
+interface EkranElementu extends NaSrodku, Kolumna {
+  readonly strona?: never;
 }
 
 export interface ZakladkaPaska {
@@ -38,14 +49,24 @@ export interface ZakladkaPaska {
   Tresc: () => ReactNode;
 }
 
-export function ZPaskami({ kolumna, children, srodek, strona = false, szczegoly = ZAKLADKI }: Props) {
+const RYSUNKI: ReadonlySet<WidokBelki> = new Set(['3d', 'rzut']);
+
+function KolumnaElementu({ odpowiedz, dane, otwarte = null, telefon }: Kolumna & { readonly telefon: boolean }) {
+  const naRysunku = useWidok((s) => RYSUNKI.has(s.widok));
+  const jestMiejsceNaDane = !telefon || (otwarte !== 'warunki' && (naRysunku || otwarte !== null));
+
+  return <Granica>{odpowiedz}{jestMiejsceNaDane ? dane : null}</Granica>;
+}
+
+export function ZPaskami(ekran: StronaZMenu | EkranElementu) {
+  const { children, srodek, strona = false, szczegoly = ZAKLADKI } = ekran;
   const uklad = useUklad();
   const telefon = uklad === 'telefon';
   const schowany = useWidok((s) => s.lewySchowany) && !telefon;
   return (
     <main className={css.uklad} data-strona={strona || undefined}>
       <div className={css.tresc}>
-        <Lewy schowany={schowany} telefon={telefon} strona={strona}>{kolumna}</Lewy>
+        <Lewy schowany={schowany} telefon={telefon} strona={strona}>{ekran.strona ? ekran.kolumna : <KolumnaElementu odpowiedz={ekran.odpowiedz} dane={ekran.dane} otwarte={ekran.otwarte} telefon={telefon} />}</Lewy>
         <Srodek dokument={srodek === 'dokument'}>{children}</Srodek>
       </div>
       {telefon && strona ? null : <Prawy uklad={uklad} zakladki={szczegoly} />}
@@ -64,13 +85,18 @@ function Lewy({ schowany, telefon, strona, children }: { schowany: boolean; tele
   );
 }
 
+const wroc = (): void => useWidok.setState({ strona: 'belka' });
+
 /** Gdzie jestem i jak stąd wyjść, na każdej stronie z menu tak samo. Powrót prowadzi do widoku, z którego ktoś przyszedł. */
 function NazwaStrony() {
-  const nazwa = useWidok((s) => STRONY.find((q) => q.id === s.strona)?.nazwa);
+  const strona = useWidok((s) => STRONY.find((q) => q.id === s.strona));
+
+  if (strona?.zaczynaPytaniem) return <div className={css.nazwaStrony}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={wroc}>Wróć do belki</Przycisk></div>;
+
   return (
     <div className={css.nazwaStrony}>
-      <Przycisk znak={ArrowLeft} ikona="Wróć do belki (Esc)" onClick={() => useWidok.setState({ strona: 'belka' })} />
-      <span aria-current="page">{nazwa}</span>
+      <Przycisk znak={ArrowLeft} ikona="Wróć do belki (Esc)" onClick={wroc} />
+      <span aria-current="page">{strona?.nazwa}</span>
     </div>
   );
 }

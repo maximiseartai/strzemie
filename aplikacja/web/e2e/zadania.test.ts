@@ -89,8 +89,6 @@ test('wykładowca: od belki do kartek, klucza i arkusza', async ({ page }) => {
   await page.getByRole('button', { name: 'Następna grupa' }).click();
   await expect(page.getByRole('row')).toHaveCount(31);
   await expect(page.getByRole('row', { name: /^31 / })).toContainText(warianty[30]!.wyniki.M_Ed!.toPrecision(4).replace('.', ','));
-  // Po odświeżeniu nic nie ginie.
-  await page.waitForTimeout(700);
   await page.reload();
   await zMenu(page, 'Zadanie dla studentów');
   await page.getByRole('button', { name: /^Belka, zginanie/ }).click();
@@ -169,7 +167,6 @@ test('student: link, numer, a potem odpowiedzi krok po kroku', async ({ page, dr
   await wpiszOdp(2, wyniki.A_s1!, 'Zgadza się.');
   await expect(naglowek(s)).toHaveText('Wszystko się zgadza');
   // Numer i liczby czekają na komputerze studenta, gdy otworzy to samo jeszcze raz.
-  await s.waitForTimeout(300);
   await s.goto('about:blank');
   await otworz();
   await expect(naglowek(s)).toHaveText('Wszystko się zgadza', { timeout: 20_000 });

@@ -9,11 +9,18 @@ import type { ComponentType } from 'react';
 import { create } from 'zustand';
 import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
+import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
 import type { GrupaDanych } from './widok.ts';
 
+export interface ElementNaEkranie {
+  id: string;
+  nr: number;
+}
+
 /** Pręt ramy albo element stropu otwarty jak belka. Funkcje daje katalog `uklad/` albo `teczka/`, więc belka działa bez ich kodu. */
 export interface OtwartyPret {
+  element: ElementNaEkranie;
   /** Nazwa z rysunku, na przykład „Rygiel BC”. */
   nazwa: string;
   /** Mnożniki `sily` w kombinacji, z którą otwarto rygiel z zestawienia. Pokazuje ją stan obliczeniowy. Brak = ta z największym momentem. */
@@ -24,6 +31,7 @@ export interface OtwartyPret {
   przyjmij(belka: Projekt): Projekt;
   /** Koniec pracy w belce. Praca, którą ktoś w całości cofnął, nie zostawia pustego kroku w historii. */
   zamknij(): void;
+  otworzPonownie(): void;
   /** Siły z ramy na stacjach tej belki. null = konstrukcja z nią nie stoi albo belka liczy siły sama. */
   sily(belka: Projekt): Przypadek[] | null;
   /** Własne obliczenia elementu, który nie jest zwykłą belką. */
@@ -53,8 +61,13 @@ export interface InnaGrupa {
   Tresc?: ComponentType;
 }
 
+export interface SlupNadStopa extends SlupNaStopie {
+  readonly przyklad: boolean;
+}
+
 /** Słup albo stopa ze stropu na swoim ekranie. Dokumentem zostaje strop, więc układ nie jest nigdzie zapisywany osobno, a każda jego zmiana od razu wraca do stropu. */
 export interface ZeStropu {
+  element: ElementNaEkranie;
   /** Na przykład „Słup 2”. */
   nazwa: string;
   /** Która to sztuka. Pusty, gdy jest jedna. */
@@ -62,12 +75,13 @@ export interface ZeStropu {
   /** Otwiera stopę, na której stoi ten słup. null = nie stoi na żadnej. */
   naStope: (() => void) | null;
   rygielNadSlupem?: () => RygielPrzySlupie | null;
-  slupNaStopie?: () => SlupNaStopie | null;
+  slupNaStopie?: () => SlupNadStopa | null;
   /** Nikt nie wybrał jeszcze prętów, więc widać te na początek. */
   przyklad(uklad: Uklad): boolean;
   /** Wpisuje zmieniony układ do stropu i oddaje go z siłami po tej zmianie. Ten sam układ = siły zostały. */
   przyjmij(uklad: Uklad): Uklad;
   zamknij(): void;
+  otworzPonownie(): void;
 }
 
 interface StanUkladu {
@@ -97,7 +111,7 @@ export const useUklad = create<StanUkladu>(() => PUSTY);
 export function zmienUklad(zmiana: (u: Uklad) => Uklad, gest: string | null = null): void {
   useUklad.setState((s) => {
     if (!s.uklad) return s;
-    const uklad = zmiana(s.uklad);
+    const uklad = przeliczStropyRamy(zmiana(s.uklad), s.uklad);
     if (uklad === s.uklad) return s;
     const kontynuacja = gest !== null && gest === s.gest;
     return { uklad, gest, przeszlosc: kontynuacja ? s.przeszlosc : [...s.przeszlosc, s.uklad].slice(-LIMIT_HISTORII), przyszlosc: [] };

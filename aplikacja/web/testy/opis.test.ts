@@ -1,3 +1,4 @@
+import { Z_MECHANIKI } from '@strzemie/silnik';
 import { describe, expect, it } from 'vitest';
 import { stropHali, type Element, type Teczka } from '@strzemie/strop';
 import { doDopisania } from '../src/opis/brakuje.ts';
@@ -47,7 +48,7 @@ describe('opis stropu', () => {
   });
 
   it('ten sam krok stoi w pozycji raz, a wynik każdego rachunku zawsze', () => {
-    const krok = (symbol: string, wynik: number) => ({ symbol, wynik, podstawienie: String(wynik), wzor: '', opis: '', jednostka: '', punkt: '' });
+    const krok = (symbol: string, wynik: number) => ({ symbol, wynik, podstawienie: String(wynik), wzor: '', opis: '', jednostka: '', ...Z_MECHANIKI });
     const nowe = bezPowtorzen();
     expect(nowe([krok('f', 1), krok('M', 2)]).map((k) => k.symbol)).toEqual(['f', 'M']);
     expect(nowe([krok('f', 1), krok('d', 3), krok('M', 2)]).map((k) => k.symbol)).toEqual(['d', 'M']);

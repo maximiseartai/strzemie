@@ -22,13 +22,16 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `pakiety/powierzchnie` | tarcza i płyta metodą elementów skończonych: siatka, naprężenia i linie sił, zbrojenie, model kratownicowy. Opis: [POWIERZCHNIE.md](POWIERZCHNIE.md) | silnik, uklady, zod |
 | `pakiety/strop` | teczka: płyta, żebro, podciąg, słup i stopa połączone siłami, droga siły do gruntu, rozstawienie z rzutu. Opis: [STROP.md](STROP.md) | silnik, uklady, zod |
 | `pakiety/dokumenty` | jedna lista rodzajów, które program zapisuje. Nowy rodzaj to jeden wpis w `RODZAJE` | silnik, uklady, powierzchnie, strop |
+| `pakiety/edycja` | to, co człowiek na ekranie i agent robią z dokumentem tą samą drogą, bez stanu okna: zmiany belki, układu, słupa, stopy, stropu, ściany i płyty, rygiel wycięty z ramy, pytanie dla `Znajdź belkę`, zapis liczb, kod linku i ślad zmian agenta | silnik, uklady, strop, powierzchnie, zadania, zestaw |
+| `pakiety/narzedzia` | dziewięć narzędzi dla agenta AI: schematy, opisy, umowa z oknem i okno w pamięci. Bez ekranu i sieci. Opis: [AGENT.md](AGENT.md) | silnik, uklady, powierzchnie, strop, dokumenty, edycja, zadania, wymiana, zod |
 | `pakiety/klimat` | śnieg i wiatr na ramę hali: ze stref, terenu i wymiarów gotowe schematy w kN/m na prętach układu, z krokami. Opis: [KLIMAT.md](KLIMAT.md) | silnik, uklady, zod |
-| `pakiety/wymiana` | układ i siły z innych programów i do nich: SAF sprawdzony na prawdziwych plikach, Robot i Soldis na razie tylko na atrapach. | silnik, uklady, zod |
+| `pakiety/wymiana` | układ i siły z innych programów i do nich: SAF sprawdzony na prawdziwych plikach, `.str` Robota na opisie składni i na odczycie własnego zapisu, Soldis na razie tylko na atrapach. Zapisuje też Excela i Worda bez bibliotek: `docx/wzory.ts` zamienia MathML z KaTeX-a na wzory Worda, a `zip.ts` pakuje. | silnik, uklady, zod |
 | `pakiety/metody` | mechanika budowli krok po kroku na układach: przemieszczenia z pracy wirtualnej, metoda sił, metoda przemieszczeń klasyczna i macierzowa, nośność graniczna z mechanizmów i ze statyki, drgania z masami skupionymi, kontrola kinematyczna i statyczna, zapis z trzech uczelni | silnik, uklady |
 | `pakiety/uproszczony` | `szybki.ts`: szybki algorytm, wersja 2. `szukaj.ts`: przegląd setek tysięcy belek tym algorytmem. `algorytmy.ts`: zamrożone kody A, B i C z pierwszego eksperymentu | nic, także nie silnik |
 | `pakiety/zestaw` | zestaw przykładów i ich format, ocena algorytmów, `potwierdz.ts`: silnik potwierdza belkę znalezioną przez przegląd | silnik, uproszczony |
 | `pakiety/zadania` | plik zadania, warianty z numeru na liście, klucz i sprawdzanie liczb studenta, opis w [ZADANIA.md](ZADANIA.md). Bez ekranu | silnik, zod |
-| `aplikacja/serwer` | zapis projektów (SQLite) po `npm start`, API, generator zestawu przykładów, eksport. Wersja ze strony go nie ma | silnik, uklady, strop, uproszczony |
+| `pakiety/obrona` | pytania z obrony o policzoną ramę: rygiel, słup, stopa i śnieg. Liczba w odpowiedzi powstaje tylko ze śladu obliczeń, a „co się zmieni, gdy…” liczy całą ramę od nowa. Bez ekranu | silnik, uklady, klimat, edycja |
+| `aplikacja/serwer` | zapis projektów (SQLite) po `npm start`, API, generator zestawu przykładów, eksport, serwer MCP i most do okna (`src/agent`). Wersja ze strony go nie ma | silnik, uklady, strop, uproszczony, narzedzia |
 | `aplikacja/web` | interfejs, zapis w przeglądarce, belka w linku | silnik, uklady, strop, uproszczony, zadania, zestaw |
 | `aplikacja/pulpit` | aplikacja na komputer: okno, menu, pliki i linki z systemu, paczki. Ten sam interfejs i serwer. Opis: [PULPIT.md](PULPIT.md) | serwer, a z web tylko umowa w `api/pulpit-umowa.ts` |
 | `weryfikacja` | porównanie z bibliotekami Pythona i badaniami laboratoryjnymi | nic z powyższych w obliczeniach |
@@ -43,6 +46,9 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Walidacja tylko na granicy: `wczytajTresc` z `pakiety/dokumenty` w API, a w przeglądarce `sprawdzTresc` dla pliku, linku i zapisu w jej pamięci. Silnik ufa typom.
 - Krok z polem `nazwa` pokazuje na ekranie samą nazwę, a `opis` ma w dymku. Bez niej `opis` stoi obok wzoru.
 - Każda funkcja, która liczy wartość do notki, przyjmuje opcjonalny `slad?: Krok[]` i dopisuje do niego kroki w tej samej ścieżce kodu. Nie ma osobnej funkcji, która opisuje obliczenia.
+- Ten sam numer punktu znaczy w każdej normie co innego, więc krok i sprawdzenie wychodzą z pakietu z polem `norma`, razem z wydaniem, na przykład `EC2-1-1:2008`. Wewnątrz modułu wystarcza `punkt`, a normę dokłada na wyjściu `wgNormy` z `normy.ts`. Typy `Krok` i `Sprawdzenie` widziane z zewnątrz bez normy się nie skompilują, a napis, po którym nie widać, czyj jest, zatrzymuje reguła `repo/punkt-z-norma`.
+- Pakiet jednego materiału, na przykład `pakiety/stal`, bierze z silnika tylko `@strzemie/silnik/wspolne`: kombinacje, normy, przekroje i zapis liczb. Tego, że wspólna część nie sięga do żelbetu, pilnuje `narzedzia/lint/granica-materialow.ts`, które idzie po importach od wejścia.
+- Kombinacja może mieć wagę zależną od czasu trwania obciążenia (`statyka/trwanie.ts`). Drewno bierze najgorszy iloraz siły i k_mod, a nie największą siłę.
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
 - Element dokumentu (podpora, obciążenie, pręt, połączenie) albo zmienia wynik, albo program nazywa go w uwagach. Pilnuje tego `cicheElementy` z `pakiety/silnik/testy/ciche-elementy.ts` w silniku, układach, powierzchniach i stropie. Nowy pakiet z dokumentem dostaje taki sam test.
 
@@ -163,6 +169,10 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 // nieliniowa/krzywa-mk.ts  krzywaMK(model, sekcja, strona, materialy): KrzywaMK
 // nieliniowa/proba.ts      proba(projekt, opcje): Proba
+// nieliniowa/osobno.ts     nosnosciOsobno(model): przy jakim obciążeniu belka się zegnie, a przy jakim zetnie. Mniejsza z nich to wynik próby
+// nieliniowa/po-peknieciu.ts  fazyBelki(projekt): co belka ciągła niesie dalej, gdy pęknie nad podporą. Każde pęknięcie to nowy przegub i nowy rozkład sił
+// pomylka/                 skutekPomylki(projekt, pomylka): ta sama belka z błędem z budowy. Projekt się nie zmienia, pomyłka to osobny projekt.
+//                          rozklad.ts nakłada na wynik rozrzut z laboratoriów, a miarka.ts mówi, czy takie belki w ogóle badano. Bez tego nie ma jednej liczby
 
 // pozar/index.ts      analizaPozarowa(model, zimna, ustawienia): AnalizaPozarowa;  sladPozaru(model, zimna, ustawienia, id). Bez ustawień pożar jest wyłączony
 // pozar/pole.ts       temperatura w przekroju w czasie. Kształt bierze z `kawalki`, więc skrzynka ma prawdziwy otwór
@@ -181,6 +191,9 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // strop/             warstwy stropu zamienione na obciążenia belki
 // wykaz/             pręty na budowę: kształty, wykaz stali, rysunek i DXF. `spis.ts` łączy sztuki w pozycje i liczy masy dla każdego elementu,
 //                    a `kreski.ts` to cegiełki rysunku w mm: z tych samych linii powstaje kartka (`prety/Kreski.tsx`) i plik DXF.
+//                    DXF jest w 1:1 i mm, w R12 i ASCII. `skalaDxf` dobiera wydruk, na którym rzut mieści się na A3, a napisy mają 2,5 mm.
+//                    Belka ma tak widok i pręty, a przekroje zostają przy 1:20. Rzut płyty umie się podzielić (`CzescRysunku.podziel`):
+//                    `okno.ts` tnie kreski do części i omija otwory, słupy i podpory, a każda część ma swoje podpisy prętów
 //                    `slup.ts`, `stopa.ts` i `rzut.ts` oddają `RysunekZbrojenia`: wykaz i części do ułożenia. Pręty płyty z siatki tnie do obrysu
 //                    `powierzchnie/src/rysunek.ts`, a rysunek składa z nich `rzut.ts`
 // zniszczenie/       ruchZniszczenia(model, proba): jak części belki spadają po pęknięciu, trafienie(): czy użytkownik wskazał dobre miejsce
@@ -221,6 +234,22 @@ Rygiel otwarty jak belka to zwykły `Projekt` w `stan/projekt.ts`, więc wszystk
 
 Rozważone: trzymać rygiel jako osobną belkę połączoną z ramą. Odrzucone, bo po zmianie ramy leżałyby na liście dwie różne prawdy o tym samym pręcie.
 
+### Zmiany dokumentu
+
+Człowiek i agent zmieniają dokument funkcjami z `pakiety/edycja`. Każda bierze dokument i oddaje nowy, który przechodzi przez schemat. Decyzje, których z kodu nie widać:
+
+- **Belka.** Podpora i obciążenie z końca zostają na końcu, a zbrojenie trzyma podział na strefy. Usunięcie jednego obciążenia zebranego ze stropu usuwa wszystkie z tego stropu, bo reszta dawałaby fałszywy rachunek. Nowy przegub staje tam, gdzie moment i tak zmienia znak.
+- **Konstrukcja.** Węzły powstają na końcach prętów, a pręt nazywa się literami swoich węzłów, więc zdania silnika mówią o tym, co widać. Obciążenie w pionie na pręcie ukośnym jest na metr rzutu. Wpisany wymiar rozsuwa wszystko, co leży dalej, więc słupy zostają pionowe.
+- **Rygiel z ramy.** Stoi na dwóch podporach, a na końcach działa to, co oddaje rama. Ugięcie liczy się od cięciwy, w wsporniku od stycznej w zamocowaniu. Próba do zniszczenia bada go bez siły podłużnej, bo zgina belkę tylko w pionie. Poprawione obciążenie zostaje w swoim schemacie, bo dwa układy śniegu mają to samo pochodzenie.
+- **Słup.** Na ekranie moment jest dodatni, gdy siła leży na prawo od osi albo bliżej patrzącego. Silnik nazywa dodatnim ten, który rozciąga prawą stronę, a znak zmienia się tylko w `edycja/slup.ts` i `slup/wynik.ts`. Strzemiona dobiera się najrzadsze z 9.5.3, a spinki, gdy pręt leży dalej niż 150 mm od naroża, 9.5.3(6). Zbrojenie, które ktoś wybrał, ma odchyłkę otuliny zapisaną wprost i po tym różni się od przykładowego.
+- **Stopa.** Opór dopuszczalny porównuje się z siłami charakterystycznymi, a każdy inny z obliczeniowymi. Przesunięta ręką siła to zmiana momentu M = V · e, tego większego: od stałych albo od zmiennych. Stopa w ramie nie ma sił w dokumencie, bierze je z obwiedni.
+- **Ściana i płyta.** Między otworem a krawędzią zostaje 10 cm betonu, bo tyle zajmują dwa pręty z otuliną. Drzwi stają się wcięciem w obrysie. Każde obciążenie zmienne ma własny przypadek, bo tam, gdzie pomaga, norma każe je pominąć.
+- **Przegląd belek.** Kończy się na 950 mm, bo od 1000 mm norma każe dodać pręty na bokach, a szybki algorytm ich nie zna. Ceny są przykładowe, nie z cennika.
+
+### Zmiana od agenta
+
+Agent zmienia dokument tą samą drogą co człowiek: przez `stan/dokument.ts`, jednym krokiem cofania. `agent/okno.ts` liczy wersje treści i odrzuca polecenie do starej, czeka na koniec gestu i nie wykonuje niczego po terminie. Zmiana pod otwartym ryglem albo elementem stropu idzie przez `stan/w-elemencie.ts`: praca człowieka rozdziela się na jego kroki, element zamyka się i otwiera z powrotem, a cofanie dalej działa bez wychodzenia z niego. Ślad zmian leży w dokumencie, w polu `agent`, więc znika po cofnięciu i jedzie z plikiem. Kod agenta przychodzi dopiero po włączeniu. Opis: [AGENT.md](AGENT.md).
+
 ### Gdzie leżą belki
 
 Program buduje się w dwóch wersjach z tego samego kodu. Różnią się tylko miejscem zapisu i pracą bez sieci.
@@ -235,6 +264,8 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 
 - Oba miejsca spełniają jeden interfejs `Magazyn`, a resztę (zapis sam z siebie, konflikt wersji, cofnięcie usunięcia) robi wspólny `api/zapis.ts`. Miejsce wybiera budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy.
 - Zapis podaje numer wersji, od której zaczął. Gdy druga karta zapisała nowszą, użytkownik wybiera. W przeglądarce porównanie i zapis to jedna transakcja.
+- Nowy dokument ma numer od pierwszej zmiany, a nie od pierwszego zapisu, a każdy jego stan dostaje własny losowy numer (`api/praca.ts`). Zapis niesie numer stanu i jego poprzedników, więc serwer w jednym kroku rozstrzyga, czy to powtórka, dalszy ciąg, wersja już zawarta w nowszej czy cudza zmiana (`ocenZapis` w `pakiety/dokumenty`). Treści się do tego nie porównuje, bo ta sama wartość może wrócić z czyjejś ręki. Pilnuje tego `karty-symulacja.test.ts`: kilka kart, trzy wysokości, dwie nazwy i własny rodowód każdego stanu.
+- Otwarcie innego dokumentu idzie przez `zamienPoZapisie`: zapis poprzedniego, przygotowanie nowego i jeszcze jedno sprawdzenie, czy nikt niczego w tym czasie nie zmienił. Karta zamknięta z niezapisaną zmianą odkłada ją w pamięci przeglądarki (`api/odlozone.ts`), a drugie okno albo następny start dopisuje ją do listy.
 - Belki, której nie da się odczytać, program nie kasuje i nie nadpisuje. Mogła ją zapisać nowsza wersja.
 - Na tej samej liście leżą konstrukcje z prętów, stropy, ściany i płyty. Granica czyta je wszystkie jedną funkcją: `wczytajTresc` na serwerze i w `sprawdzTresc` w przeglądarce. Jak dokument nazywa się w zdaniach i w linku, mówi jeden wpis w `stan/slowa.ts`.
 - Dane inne niż belki, na przykład odpowiedzi do zadań, mają `szuflada` w `api/przegladarka.ts`.

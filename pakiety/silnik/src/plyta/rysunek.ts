@@ -1,6 +1,7 @@
 import { oparcieWPlycie } from '../oparcie.ts';
 import { pl } from '../zapis.ts';
 import type { RysunekZbrojenia } from '../wykaz/arkusz.ts';
+import type { Punkt2 } from '../wykaz/dxf.ts';
 import { rysunekPlyty, type PasmoPretow } from '../wykaz/rzut.ts';
 import type { SpisStali } from '../wykaz/spis.ts';
 import type { WynikPlyty } from './analizuj.ts';
@@ -36,13 +37,18 @@ export function rysunekPasma({ plyta }: Extract<WynikPlyty, { ok: true }>, wykaz
 
     return swoje.map((p, i) => pasma(p, W, otulina, swoje.slice(0, i).filter((q) => q.rola === p.rola).length)); };
 
+  const naBok = W > x1 - x0;
+  const naRzucie = (wzdluz: number, wPoprzek: number): Punkt2 => (naBok ? [wPoprzek, wzdluz] : [wzdluz, wPoprzek]);
+  const obrocone = (lista: readonly PasmoPretow[]): PasmoPretow[] => (naBok ? lista.map((p) => ({ ...p, kierunek: p.kierunek === 'x' ? 'y' : 'x' })) : [...lista]);
+  const [wzdluz, wPoprzek] = [[x0, ...belka.podpory.map((s) => s.x * 1000), x1], [0, W]];
+
   return rysunekPlyty({
     nazwa, spis: spisPlyty(wykaz), otwory: [], slupy: [],
     materialy: `Beton ${materialy.beton}, stal ${wykaz.gatunek}, otulina ${pl(otulina)} mm, grubość ${pl(grubosc)} mm`,
-    obrys: [[x0, 0], [x1, 0], [x1, W], [x0, W]],
-    podpory: podparcia.flatMap((krawedzie) => [...new Set(krawedzie)].flatMap((x) => (x > x0 + 1 && x < x1 - 1 ? [[[x, 0], [x, W]] as const] : []))),
-    osie: { x: [x0, ...belka.podpory.map((s) => s.x * 1000), x1], y: [0, W] },
-    warstwy: [{ id: 'dol', nazwa: 'Pręty dolne', pasma: warstwa('dol', ['dolny', 'rozdzielczyDolny']) }, { id: 'gora', nazwa: 'Pręty górne', pasma: warstwa('gora', ['gorny', 'rozdzielczyGorny']) }],
+    obrys: [naRzucie(x0, 0), naRzucie(x1, 0), naRzucie(x1, W), naRzucie(x0, W)],
+    podpory: podparcia.flatMap((krawedzie) => [...new Set(krawedzie)].flatMap((x) => (x > x0 + 1 && x < x1 - 1 ? [[naRzucie(x, 0), naRzucie(x, W)] as const] : []))),
+    osie: naBok ? { x: wPoprzek!, y: wzdluz! } : { x: wzdluz!, y: wPoprzek! },
+    warstwy: [{ id: 'dol', nazwa: 'Pręty dolne', pasma: obrocone(warstwa('dol', ['dolny', 'rozdzielczyDolny'])) }, { id: 'gora', nazwa: 'Pręty górne', pasma: obrocone(warstwa('gora', ['gorny', 'rozdzielczyGorny'])) }],
     uwagi: [...wykaz.uwagi, 'Pręty dłuższe niż 12 m są podzielone, a zakład jest już w ich długości. Na budowie daje się zakłady na zmianę.'],
   });
 }

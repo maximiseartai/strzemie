@@ -5,8 +5,8 @@ import { KLASY_BETONU, zProjekt, type IdOddzialywania, type KlasaBetonu, type Ob
 import type { Uwaga } from '../wyniki.ts';
 import { zaokraglijX } from '../model.ts';
 import type { ModelStr, RuchRobota } from './str.ts';
-import { uprosc, type Wczytane } from './typy.ts';
-import { plKrotko } from '../zapis.ts';
+import { naLiczbe, uprosc, type Wczytane } from './typy.ts';
+import { doCyfr, plKrotko } from '../zapis.ts';
 
 export interface CiagPretow {
   /** Od lewej. `odwrocony` = pręt biegnie w pliku w przeciwną stronę. */
@@ -88,12 +88,26 @@ export function dzialanieZNazwy(nazwa: string): IdOddzialywania | null {
   if (/^(?:WIA|WIND|VENT)/.test(n)) return 'wiatr';
   if (/^(?:EKS|UZY|Q(?![A-Z])|LL|LIVE|EXPL|ZM)/.test(n)) return 'A';
   if (/^(?:TEMP)/.test(n)) return 'temperatura';
+
+  if (/^(?:WYJ|ACC)/.test(n)) return 'wyjatkowe';
   return null;
 }
 
+export const cechyZOpisu = (opis: string): ReadonlyMap<string, number> => new Map([...opis.matchAll(/([A-Z]+)=([^\s]+)/gi)].map(([, k, v]) => [k!.toUpperCase(), naLiczbe(v!)]));
+
+export function prostokatZOpisu(opis: string, metrow: number): { b: number; h: number } | null {
+  const [b, h] = ['B', 'H'].map((k) => cechyZOpisu(opis).get(k));
+  const wMm = (v: number): number => doCyfr(v * metrow * 1000, 12);
+
+  return b && h ? { b: wMm(b), h: wMm(h) } : null;
+}
+
 /** Prostokąt z nazwy takiej jak „B 30x50”. Wymiary mniejsze niż 200 są w centymetrach. null = nazwa nie opisuje prostokąta z betonu. */
-export function przekrojZNazwy(nazwa: string, material: string): Przekroj | null {
+export function przekrojZNazwy(nazwa: string, material: string, metrow = 1): Przekroj | null {
   if (/STA|STEEL|ACIER|S\s?(?:235|275|355)/.test(uprosc(material))) return null;
+  const zWymiarow = prostokatZOpisu(nazwa, metrow);
+
+  if (zWymiarow) return { ksztalt: 'prostokat', ...zWymiarow };
   const w = /^(?:B|BR|B R|S|C|R|P|RECT|BETON)?\s*_?(\d+(?:[.,]\d+)?)\s*[X*×]\s*(\d+(?:[.,]\d+)?)$/i.exec(uprosc(nazwa).trim());
   if (!w) return null;
   const [b, h] = [w[1]!, w[2]!].map((v) => Number(v.replace(',', '.')));
@@ -102,7 +116,7 @@ export function przekrojZNazwy(nazwa: string, material: string): Przekroj | null
 }
 
 const DAWNE_KLASY: Record<string, KlasaBetonu> = { B15: 'C12/15', B20: 'C16/20', B25: 'C20/25', B30: 'C25/30', B37: 'C30/37', B45: 'C35/45', B50: 'C40/50', B55: 'C45/55' };
-function betonZNazwy(material: string): KlasaBetonu | null {
+export function betonZNazwy(material: string): KlasaBetonu | null {
   const n = uprosc(material).replace(/\s/g, '');
   return KLASY_BETONU.find((k) => n.includes(k)) ?? DAWNE_KLASY[/B\d\d/.exec(n)?.[0] ?? ''] ?? null;
 }
@@ -177,7 +191,7 @@ export function belkaZRobota(m: ModelStr, ciag: CiagPretow, dzialania: ReadonlyM
   let pominieteKierunki = false;
   for (const c of m.przypadki) {
     const dzialanie = dzialania.get(c.nr);
-    const dotyczy = c.obciazenia.some((o) => (o.rodzaj === 'wezel' ? o.wezly.some((w) => ciag.wezly.some((v) => v.nr === w)) : o.prety.length === 0 || o.prety.some((q) => moje.has(q))));
+    const dotyczy = c.obciazenia.some((o) => ('wezly' in o ? o.wezly.some((w) => ciag.wezly.some((v) => v.nr === w)) : o.prety.length === 0 || o.prety.some((q) => moje.has(q))));
     if (!dotyczy) continue;
     if (!dzialanie && c.obciazenia.some((o) => o.rodzaj !== 'ciezar')) { uwaga('ostrzezenie', 'obciazenia', `Przypadek ${c.nr} „${c.nazwa}” nie ma wybranego rodzaju obciążenia, więc go pominąłem.`); continue; }
     const wspolne = { nazwa: (c.nazwa || `Przypadek ${c.nr}`).slice(0, 80), dzialanie: dzialanie ?? ('G' as const) };
@@ -199,6 +213,11 @@ export function belkaZRobota(m: ModelStr, ciag: CiagPretow, dzialania: ReadonlyM
         if (ile > 0 && ile < moje.size) uwaga('ostrzezenie', 'ciezarWlasny', 'Ciężar własny w pliku mają tylko niektóre pręty belki. W Strzemieniu waży cała.');
         if (ile > 0) p.ciezarWlasny = true;
         if (ile > 0 && o.razy !== 1) uwaga('ostrzezenie', 'ciezarWlasny', `Ciężar własny ma w pliku mnożnik ${pl(o.razy)}, a tu liczy się raz.`);
+        continue;
+      }
+
+      if (o.rodzaj === 'temperatura' || o.rodzaj === 'ruchPodpory') {
+        uwaga('ostrzezenie', 'obciazenia', `Przypadek ${c.nr} ma ${o.rodzaj === 'temperatura' ? 'temperaturę' : 'osiadanie podpory'}. Do belki tego nie przeniosłem, otwórz plik jako ramę.`);
         continue;
       }
       if (o.rodzaj === 'wezel') {
@@ -235,7 +254,7 @@ export function belkaZRobota(m: ModelStr, ciag: CiagPretow, dzialania: ReadonlyM
 
   const nazwy = [...new Set(ciag.prety.map((q) => m.przekroje.findLast((r) => r.prety.includes(q.nr))).filter((r) => r !== undefined))];
   const [pierwszy] = nazwy;
-  const przekroj = pierwszy ? przekrojZNazwy(pierwszy.nazwa, pierwszy.material) : null;
+  const przekroj = pierwszy ? przekrojZNazwy(pierwszy.nazwa, pierwszy.material, m.jednostki.dlugosc) : null;
   if (przekroj) p.przekroj = przekroj;
   else uwaga('ostrzezenie', 'przekroj', `${pierwszy ? `Przekroju „${pierwszy.nazwa}” nie umiem przenieść` : 'W pliku nie ma przekroju tych prętów'}. Stoi prostokąt 300 × 500 mm, więc wpisz właściwy.`);
   if (new Set(nazwy.map((r) => r.nazwa)).size > 1) uwaga('ostrzezenie', 'przekroj', `Pręty mają w pliku różne przekroje: ${[...new Set(nazwy.map((r) => r.nazwa))].join(', ')}. Belka ma jeden, pierwszy z lewej.`);

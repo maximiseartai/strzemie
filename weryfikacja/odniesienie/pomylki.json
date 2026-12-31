@@ -1,0 +1,3123 @@
+{
+ "belki": [
+  {
+   "id": "podciąg",
+   "schemat": "swobodna",
+   "L": 6,
+   "b": 300,
+   "h": 550,
+   "beton": "C25/30",
+   "otulina": 30,
+   "q": 42.94,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 5,
+     "fi": 20,
+     "od": 0,
+     "do": 6,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 12,
+     "od": 0,
+     "do": 6,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 1.5,
+     "fi": 8,
+     "s": 150
+    },
+    {
+     "od": 1.5,
+     "do": 4.5,
+     "fi": 8,
+     "s": 300
+    },
+    {
+     "od": 4.5,
+     "do": 6,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.815221322001198,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.642318134166999
+    },
+    "gorneNaDole": {
+     "zginanie": 0.2384788898297862,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.635403904820123
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.815221322001198,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.7353102001834486
+    },
+    "zgubionyPret": {
+     "zginanie": 1.4687029684163286,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.425650672739721
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.6879148118906255,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.4880220713021117
+    },
+    "slabszyBeton": {
+     "zginanie": 1.749885195976537,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.5097702858329285
+    }
+   }
+  },
+  {
+   "id": "nadproże",
+   "schemat": "swobodna",
+   "L": 3,
+   "b": 250,
+   "h": 300,
+   "beton": "C25/30",
+   "otulina": 25,
+   "q": 20,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 3,
+     "fi": 14,
+     "od": 0,
+     "do": 3,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 3,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 3,
+     "fi": 6,
+     "s": 180
+    }
+   ],
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 2.5100389888640606,
+     "x": 1.5,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.852532254113612
+    },
+    "gorneNaDole": {
+     "zginanie": 0.9373245468424675,
+     "x": 1.5,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.586170812483033
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 2.5100389888640606,
+     "x": 1.5,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.735468534538086
+    },
+    "zgubionyPret": {
+     "zginanie": 1.7139857402593943,
+     "x": 1.5,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.351248802318878
+    },
+    "pretyOsiadly": {
+     "zginanie": 2.2368015155318055,
+     "x": 1.5,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.5621348137829045
+    },
+    "slabszyBeton": {
+     "zginanie": 2.4315851671609647,
+     "x": 1.5,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.6501628390760743
+    }
+   }
+  },
+  {
+   "id": "mocno zbrojona",
+   "schemat": "swobodna",
+   "L": 6,
+   "b": 300,
+   "h": 450,
+   "beton": "C25/30",
+   "otulina": 30,
+   "q": 25,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 4,
+     "fi": 25,
+     "od": 0,
+     "do": 6,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 16,
+     "od": 0,
+     "do": 6,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 1.5,
+     "fi": 8,
+     "s": 130
+    },
+    {
+     "od": 1.5,
+     "do": 4.5,
+     "fi": 8,
+     "s": 250
+    },
+    {
+     "od": 4.5,
+     "do": 6,
+     "fi": 8,
+     "s": 130
+    }
+   ],
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 2.968739908401542,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.2222170691456995
+    },
+    "gorneNaDole": {
+     "zginanie": 0.6193679665776322,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.623051924383617
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 2.968739908401542,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.925249603413249
+    },
+    "zgubionyPret": {
+     "zginanie": 2.2758659630051947,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.799952466160903
+    },
+    "pretyOsiadly": {
+     "zginanie": 2.700783248191179,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.9094277456206328
+    },
+    "slabszyBeton": {
+     "zginanie": 2.8362500602127754,
+     "x": 3.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.021842173424375
+    }
+   }
+  },
+  {
+   "id": "wspornik",
+   "schemat": "wspornik",
+   "L": 2.2,
+   "b": 300,
+   "h": 500,
+   "beton": "C30/37",
+   "otulina": 30,
+   "q": 40,
+   "P": 10,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 2,
+     "fi": 16,
+     "od": 0,
+     "do": 2.2,
+     "warstwa": 1
+    },
+    {
+     "id": "g",
+     "strona": "gora",
+     "n": 4,
+     "fi": 20,
+     "od": 0,
+     "do": 2.2,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 1.2,
+     "fi": 8,
+     "s": 120
+    },
+    {
+     "od": 1.2,
+     "do": 2.2,
+     "fi": 8,
+     "s": 200
+    }
+   ],
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 2.224169296807508,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.319193376246403
+    },
+    "gorneNaDole": {
+     "zginanie": 0.24054512729945543,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": false
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 2.224169296807508,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.4855786592161166
+    },
+    "zgubionyPret": {
+     "zginanie": 1.6935635947211367,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.982915204756864
+    },
+    "pretyOsiadly": {
+     "zginanie": 2.0549256388001673,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.0556102867740265
+    },
+    "slabszyBeton": {
+     "zginanie": 2.164549552601061,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.2246255792961165
+    }
+   }
+  },
+  {
+   "id": "balkon",
+   "schemat": "wspornik",
+   "L": 1.5,
+   "b": 1000,
+   "h": 180,
+   "beton": "C30/37",
+   "otulina": 25,
+   "q": 7,
+   "P": 1,
+   "prety": [
+    {
+     "id": "g",
+     "strona": "gora",
+     "n": 6,
+     "fi": 10,
+     "od": 0,
+     "do": 1.5,
+     "warstwa": 1
+    },
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 5,
+     "fi": 8,
+     "od": 0,
+     "do": 1.5,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [],
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 3.6295836618097908,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 11.916558328921383
+    },
+    "gorneNaDole": {
+     "zginanie": 1.1367295994536235,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": false
+    },
+    "zgubionyPret": {
+     "zginanie": 3.0359206687088975,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 11.390191580867395
+    },
+    "pretyOsiadly": {
+     "zginanie": 2.9270909463617114,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 10.547734567226144
+    },
+    "slabszyBeton": {
+     "zginanie": 3.4752499752389774,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 10.463488501172833
+    }
+   }
+  },
+  {
+   "id": "z wysięgnikiem",
+   "schemat": "wysiegnik",
+   "L": 8,
+   "podpora": 6,
+   "b": 300,
+   "h": 500,
+   "beton": "C30/37",
+   "otulina": 30,
+   "q": 30,
+   "P": 10,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 4,
+     "fi": 16,
+     "od": 0,
+     "do": 8,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 12,
+     "od": 0,
+     "do": 8,
+     "warstwa": 1
+    },
+    {
+     "id": "n",
+     "strona": "gora",
+     "n": 3,
+     "fi": 16,
+     "od": 4,
+     "do": 8,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 4,
+     "fi": 8,
+     "s": 220
+    },
+    {
+     "od": 4,
+     "do": 8,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.730347802661087,
+     "x": 2.564,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.737478240760538
+    },
+    "gorneNaDole": {
+     "zginanie": 0.7853821865524174,
+     "x": 6.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.7850402279327682
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.730347802661087,
+     "x": 2.564,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.0929309170969645
+    },
+    "zgubionyPret": {
+     "zginanie": 1.3009071733775057,
+     "x": 2.564,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.737478240760538
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.7322214248040686,
+     "x": 2.564,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.545073256442265
+    },
+    "slabszyBeton": {
+     "zginanie": 1.6804219288633755,
+     "x": 2.564,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.6390632062430086
+    }
+   }
+  },
+  {
+   "id": "losowa 0",
+   "schemat": "wspornik",
+   "L": 2.6,
+   "b": 200,
+   "h": 500,
+   "beton": "C20/25",
+   "otulina": 30,
+   "P": 14.1,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "gora",
+     "n": 3,
+     "fi": 20,
+     "od": 0,
+     "do": 2.6,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "dol",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 2.6,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 2.6,
+     "fi": 10,
+     "s": 125
+    }
+   ],
+   "q": 31.1,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.3158323353313386,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.110227682045661
+    },
+    "gorneNaDole": {
+     "zginanie": 0.07594649402713942,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": false
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.3158323353313386,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.16759440028909
+    },
+    "zgubionyPret": {
+     "zginanie": 0.8968133186804391,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.955864992163697
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.2126947540527118,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.873213492657669
+    },
+    "slabszyBeton": {
+     "zginanie": 1.2617622359746352,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.0730195903015556
+    }
+   }
+  },
+  {
+   "id": "losowa 1",
+   "schemat": "wspornik",
+   "L": 4.5,
+   "b": 200,
+   "h": 700,
+   "beton": "C20/25",
+   "otulina": 30,
+   "P": 29.7,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "gora",
+     "n": 3,
+     "fi": 25,
+     "od": 0,
+     "do": 4.5,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "dol",
+     "n": 2,
+     "fi": 14,
+     "od": 0,
+     "do": 4.5,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 4.5,
+     "fi": 6,
+     "s": 125
+    }
+   ],
+   "q": 20.3,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.203951679783476,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.8549728937614418
+    },
+    "gorneNaDole": {
+     "zginanie": 0.008933786908400592,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": false
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.203951679783476,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.382113291983842
+    },
+    "zgubionyPret": {
+     "zginanie": 0.8077844985833925,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.579702984145115
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.1362962713553506,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.755728471562179
+    },
+    "slabszyBeton": {
+     "zginanie": 1.155279596532415,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.7927953827529564
+    }
+   }
+  },
+  {
+   "id": "losowa 2",
+   "schemat": "wspornik",
+   "L": 1.5,
+   "b": 400,
+   "h": 300,
+   "beton": "C40/50",
+   "otulina": 35,
+   "P": 29.1,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "gora",
+     "n": 4,
+     "fi": 20,
+     "od": 0,
+     "do": 1.5,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "dol",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 1.5,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 1.5,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "q": 70.5,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.166476304196274,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.390339072495408
+    },
+    "gorneNaDole": {
+     "zginanie": 0.14555384691695106,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": false
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.166476304196274,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.0077845565683674
+    },
+    "zgubionyPret": {
+     "zginanie": 0.8979188917048847,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.2536295092650107
+    },
+    "pretyOsiadly": {
+     "zginanie": 0.9796771401589983,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.3210242807326722
+    },
+    "slabszyBeton": {
+     "zginanie": 1.1350664218603663,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.3423518051422434
+    }
+   }
+  },
+  {
+   "id": "losowa 3",
+   "schemat": "swobodna",
+   "L": 7.1,
+   "b": 250,
+   "h": 700,
+   "beton": "C35/45",
+   "otulina": 30,
+   "P": 0.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 5,
+     "fi": 12,
+     "od": 0,
+     "do": 7.1,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 7.1,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.1,
+     "fi": 6,
+     "s": 250
+    }
+   ],
+   "q": 12.3,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 2.21622577718139,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.697511803697125
+    },
+    "gorneNaDole": {
+     "zginanie": 0.520607385080436,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.176504005532479
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 2.21622577718139,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.728031489845307
+    },
+    "zgubionyPret": {
+     "zginanie": 1.7478468988246734,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.276519657159952
+    },
+    "pretyOsiadly": {
+     "zginanie": 2.0876286024869213,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.505707633707061
+    },
+    "slabszyBeton": {
+     "zginanie": 2.1562577552679563,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.498330762689875
+    }
+   }
+  },
+  {
+   "id": "losowa 4",
+   "schemat": "swobodna",
+   "L": 7.8,
+   "b": 300,
+   "h": 750,
+   "beton": "C40/50",
+   "otulina": 25,
+   "P": 0.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 3,
+     "fi": 20,
+     "od": 0,
+     "do": 7.8,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 14,
+     "od": 0,
+     "do": 7.8,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.8,
+     "fi": 10,
+     "s": 200
+    }
+   ],
+   "q": 22.3,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.8189898548493881,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 5.002753461121756
+    },
+    "gorneNaDole": {
+     "zginanie": 0.49054087305399313,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.0533338634668326
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.8189898548493881,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.8230814827329596
+    },
+    "zgubionyPret": {
+     "zginanie": 1.1811878649959007,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.194288497164962
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.7371372230398243,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.844899368545157
+    },
+    "slabszyBeton": {
+     "zginanie": 1.7785151685638885,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.887438477471733
+    }
+   }
+  },
+  {
+   "id": "losowa 5",
+   "schemat": "swobodna",
+   "L": 4.2,
+   "b": 200,
+   "h": 450,
+   "beton": "C30/37",
+   "otulina": 35,
+   "P": 0.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 3,
+     "fi": 25,
+     "od": 0,
+     "do": 4.2,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 4.2,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 4.2,
+     "fi": 6,
+     "s": 200
+    }
+   ],
+   "q": 48.2,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 2.3794816385032527,
+     "x": 2.1,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.983943408140476
+    },
+    "gorneNaDole": {
+     "zginanie": 0.30769062151321097,
+     "x": 2.1,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 0.9189568019974104
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 2.3794816385032527,
+     "x": 2.1,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.6183172081400699
+    },
+    "zgubionyPret": {
+     "zginanie": 1.6565940392324898,
+     "x": 2.1,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.773509829545219
+    },
+    "pretyOsiadly": {
+     "zginanie": 2.1321103143135143,
+     "x": 2.1,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.8140880751161603
+    },
+    "slabszyBeton": {
+     "zginanie": 2.2643737196076765,
+     "x": 2.1,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.8653108451144362
+    }
+   }
+  },
+  {
+   "id": "losowa 6",
+   "schemat": "wysiegnik",
+   "L": 10.7,
+   "b": 200,
+   "h": 650,
+   "beton": "C30/37",
+   "otulina": 30,
+   "P": 11.1,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 5,
+     "fi": 12,
+     "od": 0,
+     "do": 10.7,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 10.7,
+     "warstwa": 1
+    },
+    {
+     "id": "c",
+     "strona": "gora",
+     "n": 3,
+     "fi": 16,
+     "od": 4.8,
+     "do": 10.7,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 10.7,
+     "fi": 8,
+     "s": 200
+    }
+   ],
+   "podpora": 8.1,
+   "q": 4.4,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 5.054050493644464,
+     "x": 8.1,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 8.949021668813657
+    },
+    "gorneNaDole": {
+     "zginanie": 1.167814939453658,
+     "x": 8.1,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 7.385235380843369
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 5.054050493644464,
+     "x": 8.1,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 6.771317784496205
+    },
+    "zgubionyPret": {
+     "zginanie": 3.741543191356342,
+     "x": 8.1,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 7.860650690054172
+    },
+    "pretyOsiadly": {
+     "zginanie": 4.761942120068151,
+     "x": 8.1,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 8.435107860987046
+    },
+    "slabszyBeton": {
+     "zginanie": 4.957818706378026,
+     "x": 8.1,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 8.693935512183089
+    }
+   }
+  },
+  {
+   "id": "losowa 7",
+   "schemat": "wspornik",
+   "L": 3.9,
+   "b": 250,
+   "h": 650,
+   "beton": "C35/45",
+   "otulina": 30,
+   "P": 21.8,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "gora",
+     "n": 5,
+     "fi": 20,
+     "od": 0,
+     "do": 3.9,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "dol",
+     "n": 2,
+     "fi": 14,
+     "od": 0,
+     "do": 3.9,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 3.9,
+     "fi": 8,
+     "s": 125
+    }
+   ],
+   "q": 31.1,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.3242409888313327,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.347342891662265
+    },
+    "gorneNaDole": {
+     "zginanie": 0.08858912397822315,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": false
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.3242409888313327,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.7386450838785095
+    },
+    "zgubionyPret": {
+     "zginanie": 1.064435048528111,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.144572066135879
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.245958623770577,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.2117838210942864
+    },
+    "slabszyBeton": {
+     "zginanie": 1.2906777253755162,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.295311946909351
+    }
+   }
+  },
+  {
+   "id": "losowa 8",
+   "schemat": "swobodna",
+   "L": 8.0,
+   "b": 200,
+   "h": 600,
+   "beton": "C35/45",
+   "otulina": 35,
+   "P": 0.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 5,
+     "fi": 12,
+     "od": 0,
+     "do": 8.0,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 14,
+     "od": 0,
+     "do": 8.0,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 8.0,
+     "fi": 6,
+     "s": 150
+    }
+   ],
+   "q": 6.9,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 2.4749725475951787,
+     "x": 4.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 6.9785915907232265
+    },
+    "gorneNaDole": {
+     "zginanie": 1.2276099757231778,
+     "x": 4.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 5.357301639232901
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 2.4749725475951787,
+     "x": 4.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 5.489018851058063
+    },
+    "zgubionyPret": {
+     "zginanie": 1.9375355008777397,
+     "x": 4.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 6.345056796326389
+    },
+    "pretyOsiadly": {
+     "zginanie": 2.2727056065805686,
+     "x": 4.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 6.562230666750111
+    },
+    "slabszyBeton": {
+     "zginanie": 2.4136203103011042,
+     "x": 4.0,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 6.755581033703493
+    }
+   }
+  },
+  {
+   "id": "losowa 9",
+   "schemat": "wspornik",
+   "L": 2.3,
+   "b": 200,
+   "h": 500,
+   "beton": "C40/50",
+   "otulina": 25,
+   "P": 10.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "gora",
+     "n": 5,
+     "fi": 25,
+     "od": 0,
+     "do": 2.3,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "dol",
+     "n": 2,
+     "fi": 12,
+     "od": 0,
+     "do": 2.3,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 2.3,
+     "fi": 6,
+     "s": 150
+    }
+   ],
+   "q": 120.3,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.4057245663490312,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.9348828137626697
+    },
+    "gorneNaDole": {
+     "zginanie": 0.07300959206751485,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": false
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.4057245663490312,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.7472963962209178
+    },
+    "zgubionyPret": {
+     "zginanie": 1.1620349373958425,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.8786512983715511
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.3142786627330327,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.8754634141587303
+    },
+    "slabszyBeton": {
+     "zginanie": 1.3484666575122697,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.8966552932361083
+    }
+   }
+  },
+  {
+   "id": "losowa 10",
+   "schemat": "swobodna",
+   "L": 3.9,
+   "b": 300,
+   "h": 350,
+   "beton": "C40/50",
+   "otulina": 25,
+   "P": 0.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 5,
+     "fi": 25,
+     "od": 0,
+     "do": 3.9,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 12,
+     "od": 0,
+     "do": 3.9,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 3.9,
+     "fi": 10,
+     "s": 125
+    }
+   ],
+   "q": 97.2,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.7008083299357142,
+     "x": 1.95,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.1721620207426895
+    },
+    "gorneNaDole": {
+     "zginanie": 0.2101271536726871,
+     "x": 1.95,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.1564865854415984
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.7008083299357142,
+     "x": 1.95,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.5581508580726222
+    },
+    "zgubionyPret": {
+     "zginanie": 1.4046924292937286,
+     "x": 1.95,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.0551710898507736
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.53226993110652,
+     "x": 1.95,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.017049609512469
+    },
+    "slabszyBeton": {
+     "zginanie": 1.6295118238100725,
+     "x": 1.95,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.1172154013947875
+    }
+   }
+  },
+  {
+   "id": "losowa 11",
+   "schemat": "wspornik",
+   "L": 3.3,
+   "b": 200,
+   "h": 550,
+   "beton": "C30/37",
+   "otulina": 35,
+   "P": 12.8,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "gora",
+     "n": 3,
+     "fi": 20,
+     "od": 0,
+     "do": 3.3,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "dol",
+     "n": 2,
+     "fi": 12,
+     "od": 0,
+     "do": 3.3,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 3.3,
+     "fi": 8,
+     "s": 125
+    }
+   ],
+   "q": 16.0,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.6212732506275962,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.487412134272745
+    },
+    "gorneNaDole": {
+     "zginanie": 0.11920800186292776,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": false
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.6212732506275962,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.5346247574998415
+    },
+    "zgubionyPret": {
+     "zginanie": 1.0858143267572573,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.18291060762931
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.4858124252124127,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.2148904232599307
+    },
+    "slabszyBeton": {
+     "zginanie": 1.57347599081903,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.42214449927269
+    }
+   }
+  },
+  {
+   "id": "losowa 12",
+   "schemat": "wspornik",
+   "L": 1.9,
+   "b": 200,
+   "h": 350,
+   "beton": "C35/45",
+   "otulina": 25,
+   "P": 28.4,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "gora",
+     "n": 4,
+     "fi": 25,
+     "od": 0,
+     "do": 1.9,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "dol",
+     "n": 2,
+     "fi": 12,
+     "od": 0,
+     "do": 1.9,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 1.9,
+     "fi": 8,
+     "s": 250
+    }
+   ],
+   "q": 74.5,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.2853396499239336,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.9624948620512441
+    },
+    "gorneNaDole": {
+     "zginanie": 0.05611286924283543,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": false
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.2853396499239336,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.6243910721605062
+    },
+    "zgubionyPret": {
+     "zginanie": 1.0162961004434972,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.8871315684700676
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.1539572622204286,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.8712632967763057
+    },
+    "slabszyBeton": {
+     "zginanie": 1.1909610016948164,
+     "x": 0.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.9218100392172346
+    }
+   }
+  },
+  {
+   "id": "losowa 13",
+   "schemat": "swobodna",
+   "L": 7.1,
+   "b": 250,
+   "h": 600,
+   "beton": "C40/50",
+   "otulina": 25,
+   "P": 0.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 4,
+     "fi": 16,
+     "od": 0,
+     "do": 7.1,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 12,
+     "od": 0,
+     "do": 7.1,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.1,
+     "fi": 6,
+     "s": 150
+    }
+   ],
+   "q": 14.2,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 2.335927447874603,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.933790131944988
+    },
+    "gorneNaDole": {
+     "zginanie": 0.5505455040158417,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.138189806959417
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 2.335927447874603,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.9041738033120055
+    },
+    "zgubionyPret": {
+     "zginanie": 1.7377498552917399,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.4061336314734945
+    },
+    "pretyOsiadly": {
+     "zginanie": 2.207746093212118,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.73293770735836
+    },
+    "slabszyBeton": {
+     "zginanie": 2.2862563226294492,
+     "x": 3.55,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.7557989793676825
+    }
+   }
+  },
+  {
+   "id": "losowa 14",
+   "schemat": "swobodna",
+   "L": 6.4,
+   "b": 300,
+   "h": 650,
+   "beton": "C40/50",
+   "otulina": 25,
+   "P": 0.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 3,
+     "fi": 12,
+     "od": 0,
+     "do": 6.4,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 6.4,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 6.4,
+     "fi": 6,
+     "s": 150
+    }
+   ],
+   "q": 10.1,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.8185333070604315,
+     "x": 3.2,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 6.20883399144077
+    },
+    "gorneNaDole": {
+     "zginanie": 0.9853607833206374,
+     "x": 3.2,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 6.0770893658809655
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.8185333070604315,
+     "x": 3.2,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.911887173184368
+    },
+    "zgubionyPret": {
+     "zginanie": 1.0754478289627523,
+     "x": 3.2,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 6.06640571340904
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.72445400461601,
+     "x": 3.2,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 5.979253200221137
+    },
+    "slabszyBeton": {
+     "zginanie": 1.7850415076318675,
+     "x": 3.2,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 5.9928288028459065
+    }
+   }
+  },
+  {
+   "id": "losowa 15",
+   "schemat": "wysiegnik",
+   "L": 11.9,
+   "b": 350,
+   "h": 750,
+   "beton": "C20/25",
+   "otulina": 35,
+   "P": 6.5,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 4,
+     "fi": 16,
+     "od": 0,
+     "do": 11.9,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 14,
+     "od": 0,
+     "do": 11.9,
+     "warstwa": 1
+    },
+    {
+     "id": "c",
+     "strona": "gora",
+     "n": 4,
+     "fi": 12,
+     "od": 5.4,
+     "do": 11.9,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 11.9,
+     "fi": 8,
+     "s": 100
+    }
+   ],
+   "podpora": 9.0,
+   "q": 7.4,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 4.56026523754783,
+     "x": 3.7961000000000005,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 10.621045783136651
+    },
+    "gorneNaDole": {
+     "zginanie": 1.9716514274765373,
+     "x": 9.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 9.602932242160023
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 4.56026523754783,
+     "x": 3.7961000000000005,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 7.784145234254538
+    },
+    "zgubionyPret": {
+     "zginanie": 3.271203939048791,
+     "x": 3.8080000000000003,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 10.621045783136651
+    },
+    "pretyOsiadly": {
+     "zginanie": 4.529840894989839,
+     "x": 3.7961000000000005,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 9.953173444264394
+    },
+    "slabszyBeton": {
+     "zginanie": 4.407378812304817,
+     "x": 3.7961000000000005,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 10.362563717044395
+    }
+   }
+  },
+  {
+   "id": "losowa 16",
+   "schemat": "swobodna",
+   "L": 2.7,
+   "b": 350,
+   "h": 300,
+   "beton": "C35/45",
+   "otulina": 30,
+   "P": 0.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 4,
+     "fi": 25,
+     "od": 0,
+     "do": 2.7,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 14,
+     "od": 0,
+     "do": 2.7,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 2.7,
+     "fi": 8,
+     "s": 100
+    }
+   ],
+   "q": 169.0,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.3678018560170908,
+     "x": 1.35,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.3983046572320745
+    },
+    "gorneNaDole": {
+     "zginanie": 0.29414767207819964,
+     "x": 1.35,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 0.7762455218289688
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.3678018560170908,
+     "x": 1.35,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.0522830756599433
+    },
+    "zgubionyPret": {
+     "zginanie": 1.063624809884813,
+     "x": 1.35,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.2988295728609955
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.1732867813495467,
+     "x": 1.35,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.3386689614708303
+    },
+    "slabszyBeton": {
+     "zginanie": 1.310221565863236,
+     "x": 1.35,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 1.3484985669310845
+    }
+   }
+  },
+  {
+   "id": "losowa 17",
+   "schemat": "wysiegnik",
+   "L": 6.0,
+   "b": 400,
+   "h": 400,
+   "beton": "C35/45",
+   "otulina": 25,
+   "P": 14.4,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 3,
+     "fi": 25,
+     "od": 0,
+     "do": 6.0,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 12,
+     "od": 0,
+     "do": 6.0,
+     "warstwa": 1
+    },
+    {
+     "id": "c",
+     "strona": "gora",
+     "n": 4,
+     "fi": 20,
+     "od": 2.7,
+     "do": 6.0,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 6.0,
+     "fi": 8,
+     "s": 200
+    }
+   ],
+   "podpora": 4.6,
+   "q": 34.6,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 3.6333182195777414,
+     "x": 1.965,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.194197472057567
+    },
+    "gorneNaDole": {
+     "zginanie": 1.4042779133480572,
+     "x": 4.6,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.5812219688996265
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 3.6333182195777414,
+     "x": 1.965,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.650783840163058
+    },
+    "zgubionyPret": {
+     "zginanie": 2.4778534814579873,
+     "x": 1.965,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.194197472057567
+    },
+    "pretyOsiadly": {
+     "zginanie": 3.621896329415617,
+     "x": 1.965,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 2.9913679655146552
+    },
+    "slabszyBeton": {
+     "zginanie": 3.5367192472484823,
+     "x": 1.965,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.0292381859726447
+    }
+   }
+  },
+  {
+   "id": "losowa 18",
+   "schemat": "swobodna",
+   "L": 7.4,
+   "b": 400,
+   "h": 600,
+   "beton": "C25/30",
+   "otulina": 35,
+   "P": 0.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 4,
+     "fi": 20,
+     "od": 0,
+     "do": 7.4,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 14,
+     "od": 0,
+     "do": 7.4,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.4,
+     "fi": 10,
+     "s": 200
+    }
+   ],
+   "q": 23.9,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.8232304667702801,
+     "x": 3.7,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.5209463056744426
+    },
+    "gorneNaDole": {
+     "zginanie": 0.3412369780469168,
+     "x": 3.7,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.0024178837447835
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.8232304667702801,
+     "x": 3.7,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 3.476625650037022
+    },
+    "zgubionyPret": {
+     "zginanie": 1.346245023921542,
+     "x": 3.7,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.034488884317398
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.676340397504807,
+     "x": 3.7,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.251624215667107
+    },
+    "slabszyBeton": {
+     "zginanie": 1.7647301875874863,
+     "x": 3.7,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 4.354812669989769
+    }
+   }
+  },
+  {
+   "id": "losowa 19",
+   "schemat": "swobodna",
+   "L": 7.8,
+   "b": 300,
+   "h": 650,
+   "beton": "C35/45",
+   "otulina": 35,
+   "P": 0.0,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 4,
+     "fi": 12,
+     "od": 0,
+     "do": 7.8,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 7.8,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.8,
+     "fi": 8,
+     "s": 100
+    }
+   ],
+   "q": 7.6,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.9503950742410558,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 11.577667592373473
+    },
+    "gorneNaDole": {
+     "zginanie": 0.5629361839124163,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 11.597998898450896
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.9503950742410558,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 7.671708287780348
+    },
+    "zgubionyPret": {
+     "zginanie": 1.3622757856464347,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 11.577667592373473
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.784211122909589,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 10.727843419754208
+    },
+    "slabszyBeton": {
+     "zginanie": 1.8830666217047465,
+     "x": 3.9,
+     "strona": "dol",
+     "zbrojony": true,
+     "scinanie": 11.194004269618745
+    }
+   }
+  },
+  {
+   "id": "losowa 20",
+   "schemat": "wysiegnik",
+   "L": 4.0,
+   "b": 200,
+   "h": 300,
+   "beton": "C30/37",
+   "otulina": 30,
+   "P": 12.8,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 5,
+     "fi": 25,
+     "od": 0,
+     "do": 4.0,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 14,
+     "od": 0,
+     "do": 4.0,
+     "warstwa": 1
+    },
+    {
+     "id": "c",
+     "strona": "gora",
+     "n": 2,
+     "fi": 16,
+     "od": 1.8,
+     "do": 4.0,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 4.0,
+     "fi": 10,
+     "s": 125
+    }
+   ],
+   "podpora": 3.0,
+   "q": 97.7,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 1.309920625973091,
+     "x": 3.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.4616371197371336
+    },
+    "gorneNaDole": {
+     "zginanie": 0.7789338324214644,
+     "x": 3.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.0948047706369834
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 1.309920625973091,
+     "x": 3.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 0.9926825234288117
+    },
+    "zgubionyPret": {
+     "zginanie": 0.9778660453063474,
+     "x": 3.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.3155301347433124
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.1312166191523416,
+     "x": 3.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.3809933505945082
+    },
+    "slabszyBeton": {
+     "zginanie": 1.269726442450049,
+     "x": 3.0,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.4368443778403162
+    }
+   }
+  },
+  {
+   "id": "losowa 21",
+   "schemat": "wysiegnik",
+   "L": 6.2,
+   "b": 200,
+   "h": 400,
+   "beton": "C25/30",
+   "otulina": 30,
+   "P": 18.5,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 3,
+     "fi": 12,
+     "od": 0,
+     "do": 6.2,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 6.2,
+     "warstwa": 1
+    },
+    {
+     "id": "c",
+     "strona": "gora",
+     "n": 4,
+     "fi": 20,
+     "od": 2.8,
+     "do": 6.2,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 6.2,
+     "fi": 8,
+     "s": 200
+    }
+   ],
+   "podpora": 4.7,
+   "q": 7.2,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 5.975887722273838,
+     "x": 4.7,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 5.900273745974118
+    },
+    "gorneNaDole": {
+     "zginanie": 1.07814156429374,
+     "x": 4.7,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.456848294063093
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 5.975887722273838,
+     "x": 4.7,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 4.434495690111362
+    },
+    "zgubionyPret": {
+     "zginanie": 4.8030913372492545,
+     "x": 4.7,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 5.470741475674004
+    },
+    "pretyOsiadly": {
+     "zginanie": 5.3737813396884215,
+     "x": 4.7,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 5.352400078900246
+    },
+    "slabszyBeton": {
+     "zginanie": 5.691950403363547,
+     "x": 4.7,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 5.685078963651904
+    }
+   }
+  },
+  {
+   "id": "losowa 22",
+   "schemat": "wysiegnik",
+   "L": 8.3,
+   "b": 200,
+   "h": 600,
+   "beton": "C30/37",
+   "otulina": 30,
+   "P": 7.4,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 5,
+     "fi": 25,
+     "od": 0,
+     "do": 8.3,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 8.3,
+     "warstwa": 1
+    },
+    {
+     "id": "c",
+     "strona": "gora",
+     "n": 4,
+     "fi": 12,
+     "od": 3.7,
+     "do": 8.3,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 8.3,
+     "fi": 10,
+     "s": 200
+    }
+   ],
+   "podpora": 6.3,
+   "q": 33.0,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 2.0386721473359573,
+     "x": 6.3,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.568717936046596
+    },
+    "gorneNaDole": {
+     "zginanie": 0.6640792234133084,
+     "x": 6.3,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.0413667958382575
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 2.0386721473359573,
+     "x": 6.3,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.8495364282534865
+    },
+    "zgubionyPret": {
+     "zginanie": 1.6697248561897393,
+     "x": 6.3,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.370762729769922
+    },
+    "pretyOsiadly": {
+     "zginanie": 1.9121848603822877,
+     "x": 6.3,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.450568742751784
+    },
+    "slabszyBeton": {
+     "zginanie": 2.0035544571176964,
+     "x": 6.3,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.514736138527951
+    }
+   }
+  },
+  {
+   "id": "losowa 23",
+   "schemat": "wysiegnik",
+   "L": 9.5,
+   "b": 350,
+   "h": 600,
+   "beton": "C25/30",
+   "otulina": 30,
+   "P": 13.7,
+   "prety": [
+    {
+     "id": "a",
+     "strona": "dol",
+     "n": 5,
+     "fi": 25,
+     "od": 0,
+     "do": 9.5,
+     "warstwa": 1
+    },
+    {
+     "id": "b",
+     "strona": "gora",
+     "n": 2,
+     "fi": 14,
+     "od": 0,
+     "do": 9.5,
+     "warstwa": 1
+    },
+    {
+     "id": "c",
+     "strona": "gora",
+     "n": 4,
+     "fi": 20,
+     "od": 4.3,
+     "do": 9.5,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 9.5,
+     "fi": 8,
+     "s": 250
+    }
+   ],
+   "podpora": 7.2,
+   "q": 25.8,
+   "scinanie": true,
+   "stany": {
+    "projekt": {
+     "zginanie": 4.113161347176734,
+     "x": 7.2,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 3.0806657833272766
+    },
+    "gorneNaDole": {
+     "zginanie": 1.040447873258589,
+     "x": 7.2,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 1.6328186011924117
+    },
+    "coDrugieStrzemie": {
+     "zginanie": 4.113161347176734,
+     "x": 7.2,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.4607400766581122
+    },
+    "zgubionyPret": {
+     "zginanie": 3.3039274393074374,
+     "x": 7.2,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.861062254451099
+    },
+    "pretyOsiadly": {
+     "zginanie": 3.8547278774613916,
+     "x": 7.2,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.9156112061900785
+    },
+    "slabszyBeton": {
+     "zginanie": 4.056448658447964,
+     "x": 7.2,
+     "strona": "gora",
+     "zbrojony": true,
+     "scinanie": 2.894252424921433
+    }
+   }
+  }
+ ],
+ "dwaPrzesla": [
+  {
+   "id": "dwa przęsła 0",
+   "schemat": "swobodna",
+   "L": 7.3,
+   "b": 300,
+   "h": 450,
+   "beton": "C30/37",
+   "otulina": 30,
+   "q": 18.9,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 5,
+     "fi": 16,
+     "od": 0,
+     "do": 7.3,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 7.3,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.3,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 1.3833681154598716,
+   "momentWPrzesle": 196.64447898712362,
+   "silaPrzyPodporze": 107.75039944499923
+  },
+  {
+   "id": "dwa przęsła 1",
+   "schemat": "swobodna",
+   "L": 6.4,
+   "b": 250,
+   "h": 600,
+   "beton": "C30/37",
+   "otulina": 30,
+   "q": 38.0,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 3,
+     "fi": 20,
+     "od": 0,
+     "do": 6.4,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 6.4,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 6.4,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 1.2252994912137114,
+   "momentWPrzesle": 257.59426901053973,
+   "silaPrzyPodporze": 160.99641813158732
+  },
+  {
+   "id": "dwa przęsła 2",
+   "schemat": "swobodna",
+   "L": 6.5,
+   "b": 350,
+   "h": 550,
+   "beton": "C30/37",
+   "otulina": 30,
+   "q": 58.1,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 5,
+     "fi": 20,
+     "od": 0,
+     "do": 6.5,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 6.5,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 6.5,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 1.1537861208387121,
+   "momentWPrzesle": 379.444470059476,
+   "silaPrzyPodporze": 233.5042892673698
+  },
+  {
+   "id": "dwa przęsła 3",
+   "schemat": "swobodna",
+   "L": 6.7,
+   "b": 300,
+   "h": 650,
+   "beton": "C20/25",
+   "otulina": 30,
+   "q": 49.7,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 4,
+     "fi": 20,
+     "od": 0,
+     "do": 6.7,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 6.7,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 6.7,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 1.204615603021945,
+   "momentWPrzesle": 363.2969890821075,
+   "silaPrzyPodporze": 216.8937248251388
+  },
+  {
+   "id": "dwa przęsła 4",
+   "schemat": "swobodna",
+   "L": 7.7,
+   "b": 350,
+   "h": 550,
+   "beton": "C20/25",
+   "otulina": 30,
+   "q": 26.0,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 3,
+     "fi": 20,
+     "od": 0,
+     "do": 7.7,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 7.7,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.7,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 1.0217602559345254,
+   "momentWPrzesle": 232.55217874166354,
+   "silaPrzyPodporze": 120.80632661904599
+  },
+  {
+   "id": "dwa przęsła 5",
+   "schemat": "swobodna",
+   "L": 7.1,
+   "b": 250,
+   "h": 450,
+   "beton": "C30/37",
+   "otulina": 30,
+   "q": 19.6,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 4,
+     "fi": 16,
+     "od": 0,
+     "do": 7.1,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 7.1,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.1,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 1.1358053874652512,
+   "momentWPrzesle": 157.99934210120213,
+   "silaPrzyPodporze": 89.01371385983218
+  },
+  {
+   "id": "dwa przęsła 6",
+   "schemat": "swobodna",
+   "L": 6.3,
+   "b": 350,
+   "h": 600,
+   "beton": "C20/25",
+   "otulina": 30,
+   "q": 44.2,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 5,
+     "fi": 16,
+     "od": 0,
+     "do": 6.3,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 6.3,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 6.3,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 1.1349680491905583,
+   "momentWPrzesle": 274.93058484486227,
+   "silaPrzyPodporze": 174.55910148880145
+  },
+  {
+   "id": "dwa przęsła 7",
+   "schemat": "swobodna",
+   "L": 5.8,
+   "b": 300,
+   "h": 650,
+   "beton": "C25/30",
+   "otulina": 30,
+   "q": 43.4,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 3,
+     "fi": 20,
+     "od": 0,
+     "do": 5.8,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 5.8,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 5.8,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 1.447051904333329,
+   "momentWPrzesle": 284.58200638511954,
+   "silaPrzyPodporze": 196.26345267939277
+  },
+  {
+   "id": "dwa przęsła 8",
+   "schemat": "swobodna",
+   "L": 8.0,
+   "b": 350,
+   "h": 550,
+   "beton": "C30/37",
+   "otulina": 30,
+   "q": 25.2,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 3,
+     "fi": 20,
+     "od": 0,
+     "do": 8.0,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 8.0,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 8.0,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 0.9955687679550195,
+   "momentWPrzesle": 239.20666361973193,
+   "silaPrzyPodporze": 119.60333180986596
+  },
+  {
+   "id": "dwa przęsła 9",
+   "schemat": "swobodna",
+   "L": 7.1,
+   "b": 300,
+   "h": 550,
+   "beton": "C25/30",
+   "otulina": 30,
+   "q": 48.4,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 5,
+     "fi": 20,
+     "od": 0,
+     "do": 7.1,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 7.1,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.1,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 1.1225843648418783,
+   "momentWPrzesle": 368.35899713165844,
+   "silaPrzyPodporze": 207.5261955671315
+  },
+  {
+   "id": "dwa przęsła 10",
+   "schemat": "swobodna",
+   "L": 7.1,
+   "b": 250,
+   "h": 450,
+   "beton": "C20/25",
+   "otulina": 30,
+   "q": 34.0,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 4,
+     "fi": 20,
+     "od": 0,
+     "do": 7.1,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 7.1,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.1,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 0.9746424495613962,
+   "momentWPrzesle": 226.5321006251574,
+   "silaPrzyPodporze": 127.62371866206051
+  },
+  {
+   "id": "dwa przęsła 11",
+   "schemat": "swobodna",
+   "L": 7.2,
+   "b": 350,
+   "h": 650,
+   "beton": "C20/25",
+   "otulina": 30,
+   "q": 31.7,
+   "P": 0,
+   "prety": [
+    {
+     "id": "d",
+     "strona": "dol",
+     "n": 5,
+     "fi": 16,
+     "od": 0,
+     "do": 7.2,
+     "warstwa": 1
+    },
+    {
+     "id": "m",
+     "strona": "gora",
+     "n": 2,
+     "fi": 10,
+     "od": 0,
+     "do": 7.2,
+     "warstwa": 1
+    }
+   ],
+   "strzemiona": [
+    {
+     "od": 0,
+     "do": 7.2,
+     "fi": 8,
+     "s": 150
+    }
+   ],
+   "poPeknieciu": 1.2932673676015622,
+   "momentWPrzesle": 302.51280958324253,
+   "silaPrzyPodporze": 168.0626719906903
+  }
+ ]
+}

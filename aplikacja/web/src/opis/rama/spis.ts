@@ -1,5 +1,5 @@
 import { skladKombinacji, type KombinacjaRamy, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
-import { opisKombinacji } from '../../uklad/schematy.ts';
+import { opisKombinacji } from '@strzemie/edycja/schematy';
 
 export interface SpisKombinacji {
   readonly symbol: (k: KombinacjaRamy) => string;

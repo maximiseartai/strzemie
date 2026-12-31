@@ -1,10 +1,10 @@
 /** Belka 3D połączona ze stanem aplikacji: mapa kolorów, przecięcie, ugięcie, przeciąganie i pękanie. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { domyslnaPodloga, powiekszenieSkrecenia, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
+import { domyslnaPodloga, powiekszenieSkrecenia, zbudujModel, type PolaStanu } from '@strzemie/silnik';
 import { dodaj, dodajPrzegub, LIMITY } from '../dane/edycja.ts';
 import { useOgien } from '../pozar/stan.ts';
 import { useAnaliza, useDwaKierunki, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
-import { katObciazenia, maKierunek, ugiecieWypadkowe, zKatem } from '../stan/kierunki.ts';
+import { katObciazenia, maKierunek, ugiecieWypadkowe, zKatem } from '@strzemie/edycja/kierunki';
 import { chwilePekania } from '../stan/pokaz.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzElement, otworzPrzekroj, pokazPanel, TELEFON, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
@@ -17,6 +17,7 @@ import { najwieksza, skalaUgiecia } from './mapy.ts';
 import { wytrzymalosciStanu } from '../stan/wytrzymalosci.ts';
 import { wysokoscPodpor } from './obciazenia.ts';
 import { Odtwarzacz } from './Odtwarzacz.tsx';
+import { polaZerowe } from './pola-zerowe.ts';
 import { przesunElement } from './przesuwanie.ts';
 import { rodzajeRys, rysyBelki, rysySchematyczne } from './rysy.ts';
 
@@ -183,13 +184,4 @@ function useEscape(wlaczony: boolean, obsluz: () => boolean): void {
     window.addEventListener('keydown', naKlawisz, true);
     return () => window.removeEventListener('keydown', naKlawisz, true);
   }, [wlaczony]);
-}
-
-function polaZerowe(projekt: Projekt, n: number): PolaStanu {
-  const zero = new Float64Array(n);
-  return {
-    sily: { M: zero, V: zero, T: zero }, krzywizna: zero, ugiecie: zero, zarysowany: new Uint8Array(n),
-    sigmaBetonuGora: zero, sigmaBetonuDol: zero, sigmaPretow: projekt.zbrojenie.prety.map(() => zero),
-    sigmaStrzemion: zero, rysa: zero, rozstawRys: zero, rysaSkosna: zero, rozstawRysSkosnych: zero, yOsi: zero.map(() => Number.NaN), katSkrecenia: zero,
-  };
 }

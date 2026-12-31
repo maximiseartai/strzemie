@@ -3,7 +3,7 @@ import {
   rozmiescPrety, strefaWStacji,
   type Analiza, type Geometria, type GrupaPretow, type IdStanu, type NaprezeniaStyczne, type Model, type Projekt, type StanPreta, type StanPrzekroju, type StrefaSciskana, type StrefaStrzemion, type Tablica,
 } from '@strzemie/silnik';
-import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
+import { maBok, maSilePodluzna } from '@strzemie/edycja/kierunki';
 
 /**
  * Czyta tablice stacyjne w miejscu x, liniowo między stacjami.

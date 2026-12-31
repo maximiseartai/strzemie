@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { TABELA_ODDZIALYWAN, type StanKombinacji } from '@strzemie/silnik';
-import { krokiPrzechylu, maBeton, parametryWRamie, reakcjaWezla, type ObciazenieUkladu, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
+import { krokiPrzechylu, parametryWRamie, PRZECHYL, reakcjaWezla, type ObciazenieUkladu, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
 import { liczba, zapis } from '../../format.ts';
 import { NazwaUkladu } from '../../klimat/NazwaUkladu.tsx';
 import notka from '../../notka/notka.module.css';
 import { Kawalki, type Sekcja } from '../../notka/Strony.tsx';
-import { jestKratownica, nazwaPreta, rola } from '../../uklad/model.ts';
-import { NAZWA_SCHEMATU_OSIADAN } from '../../uklad/osiadanie.ts';
-import { grupaPochodzenia, jestPusty, relacje, schematy, type RelacjaPochodzenia, type Schemat } from '../../uklad/schematy.ts';
+import { jestKratownica, nazwaPreta, rola } from '@strzemie/edycja/uklad';
+import { NAZWA_SCHEMATU_OSIADAN } from '@strzemie/edycja/osiadanie';
+import { grupaPochodzenia, jestPusty, relacje, schematy, type RelacjaPochodzenia, type Schemat } from '@strzemie/edycja/schematy';
 import { bezZer } from '../../uklad/rozmieszczenie.ts';
 import { silyPreta } from '../../uklad/wykres.ts';
 import { jestObliczona, naRysunku, widziany, type Obliczona, type Wielkosc } from '../../uklad/wynik.ts';
@@ -19,6 +19,9 @@ import { rozdzialKlimatu } from './klimat.tsx';
 import { typyPretow, wymiaryPrzekroju } from './przekroje.ts';
 import { RysunekRamy, type Warstwa } from './Rysunek.tsx';
 import { spisKombinacji } from './spis.ts';
+import { obciazeniaZeStropow } from './stropy.tsx';
+import { wymiaryWstepneRamy } from './wstepne.tsx';
+import type { Wybor } from '../Okno.tsx';
 import { kombinacjeZestawien, listaKombinacji, naKartki, tabeleZestawien } from './Tabele.tsx';
 import { NR_RAMY, type OpisRamy } from './tresc.ts';
 import css from './rama.module.css';
@@ -80,12 +83,12 @@ function RysunekSchematu({ u, w, s, szerokosc, pelne: wPelnych, zSilami }: { u: 
     <div className={css.schemat} data-duzy={pelne || undefined}>
       <h3><NazwaUkladu>{tytul}</NazwaUkladu></h3>
       <figure>
-        <RysunekRamy u={zCiezarem(u, w, s)} warstwa={{ co: 'obciazenia' }} szer={szer} najwyzej={najwyzej} opis={`Obciążenie, ${tytul}`} />
+        <RysunekRamy u={zCiezarem(u, w, s)} warstwa={{ co: 'obciazenia' }} szer={szer} najwyzej={najwyzej} opis={`Obciążenie charakterystyczne, ${tytul}`} />
         <figcaption>Obciążenie charakterystyczne{ciezarSlupow(u, w, s)}</figcaption>
       </figure>
       {zSilami && jestObliczona(zeSchematu) ? (
         <figure>
-          <RysunekRamy u={u} warstwa={kratownica ? silyOsiowe(u, zeSchematu) : { co: 'wykres', wielkosc, w: zeSchematu, rzednaPx, liczby }} szer={szer} najwyzej={najwyzej} opis={`${nazwa}, ${tytul}`} />
+          <RysunekRamy u={u} warstwa={kratownica ? silyOsiowe(u, zeSchematu) : { co: 'wykres', wielkosc, w: zeSchematu, rzednaPx, liczby }} szer={szer} najwyzej={najwyzej} opis={`${nazwa}, ${jednostka}, ${tytul}`} />
           <figcaption>{nazwa}, {jednostka}</figcaption>
         </figure>
       ) : null}
@@ -134,8 +137,8 @@ function TabelaRelacji({ u }: { u: Uklad }) {
 
 function przechyl(r: RamaWKombinacjach, pelne: boolean): ReactNode[] {
   if (!r.przechyl) return [<p key="przechyl">Rama jest liczona jako prosta, bez odchyłek od pionu.</p>];
-  const { theta, sposob } = r.przechyl;
-  const wedlugNormy = maBeton(r.rama.model.uklad) ? 'według 5.2(5) i (8) PN-EN 1992-1-1' : 'policzone z wysokości ramy i liczby słupów';
+  const { theta, sposob, wgMaterialu } = r.przechyl;
+  const wedlugNormy = wgMaterialu ? `według ${PRZECHYL[wgMaterialu].powolanie}` : 'policzone z wysokości ramy i liczby słupów';
   const podstawa = sposob === 'norma' ? wedlugNormy : 'bez zmniejszania, jak na zajęciach';
 
   const zdanie = <p key="przechyl">Obok ramy prostej liczy się rama krzywa w prawo i w lewo o 1/{zapis(1 / theta, 0)}, {podstawa}. To siły poziome θ·N w węzłach, tak samo jak przesunięcie węzłów.</p>;
@@ -229,13 +232,16 @@ function tabele({ u, zestawienia: z }: OpisRamy, pelne: boolean): ReactNode[] {
   return [...tabeleZestawien(u, z, spis, 'obliczeniowe'), ...uzytkowe.flatMap(({ q, nazwa }) => tabeleZestawien(u, q, spis, nazwa)), ...listaKombinacji(spis)];
 }
 
-export function sekcjeRamy(o: OpisRamy, pelne: boolean, szerokosc: number): Sekcja[] {
+export function sekcjeRamy(o: OpisRamy, { pelne, zapisLiter }: Pick<Wybor, 'pelne' | 'zapisLiter'>, szerokosc: number): Sekcja[] {
   const { u, bezSchematow: w, zestawienia: z, powod } = o;
   const czynne = schematy(u).filter(({ p }) => !jestPusty(u, p));
+  const wOpisie = new Set(o.pozycje.flatMap(({ element }) => (element.rodzaj === 'belka' ? element.prety : [])));
 
   const rozdzialy: { tytul: string; tresc: ReactNode[] }[] = [
     { tytul: 'Przekroje', tresc: w ? przekroje(u, w) : [] },
+    { tytul: 'Obciążenia ze stropów', tresc: obciazeniaZeStropow(u) },
     { tytul: 'Śnieg i wiatr', tresc: rozdzialKlimatu(u, pelne) },
+    { tytul: 'Wymiary wstępne', tresc: wymiaryWstepneRamy(u, { pelne, zapisLiter }, wOpisie) },
     { tytul: 'Schematy obciążeń', tresc: w ? czynne.map((s) => <RysunekSchematu key={s.p.id} u={u} w={w} s={s} szerokosc={szerokosc} pelne={pelne} zSilami={czynne.length > 1 || !jestKratownica(u)} />) : [] },
     { tytul: 'Kombinacje', tresc: z ? [<TabelaRelacji key="relacje" u={u} />, <Lista key="wspolczynniki" wiersze={wspolczynniki(u)} />, ...przechyl(z.r, pelne)] : [] },
     { tytul: 'Siły w prętach', tresc: powod === null ? [...wykresy(o, szerokosc), ...silyBezObwiedni(o), ...tabele(o, pelne)] : [<p key="powod">{powod}</p>] },

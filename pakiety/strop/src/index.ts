@@ -20,6 +20,9 @@ export {
 } from './zebranie.ts';
 export { bilans, dlugoscPlyty, type Bilans } from './bilans.ts';
 export { bezPretowPlyty } from './nad-zebrem.ts';
+
+export { polowyPlyty } from './polka.ts';
+
 export { rozniceDrog, zdanieDrog, type RoznicaDrog } from './drogi.ts';
 export { drogaDoGruntu, type DrogaDoGruntu, type StykDrogi } from './droga.ts';
 export {

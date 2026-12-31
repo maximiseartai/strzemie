@@ -3,7 +3,7 @@ import { RotateCcw, SwatchBook } from 'lucide-react';
 import { cechyMaterialu, type Pret, type Uklad } from '@strzemie/uklady';
 import { zmienUklad } from '../stan/uklad.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
-import { jestWlasny, materialPreta, nazwaMaterialu, POLA_MATERIALU, zmienMaterial, zwyklyMaterial, zZwyklegoMaterialu } from './material.ts';
+import { jestWlasny, materialPreta, nazwaMaterialu, POLA_MATERIALU, zmienMaterial, zwyklyMaterial, zZwyklegoMaterialu } from '@strzemie/edycja/material';
 import { PoleUkladu } from './Pola.tsx';
 import cssDanych from '../dane/dane.module.css';
 import css from './pasek.module.css';

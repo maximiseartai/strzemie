@@ -253,6 +253,7 @@
   gap: var(--odstep-grupy) var(--odstep-czesci);
 }
 .cienkie {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--odstep-kontrolki);
@@ -453,7 +454,7 @@ svg.plansza {
   stroke-width: 2;
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .slup {
     grid-template-columns: minmax(0, 1fr);
   }

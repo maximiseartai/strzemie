@@ -5,14 +5,14 @@ import type { Katy, Okno } from '../src/kamera/prawo.ts';
 import type { OgladaneRownolegle } from '../src/kamera/rownolegla.ts';
 import { KIERUNKI_KAMERY, katyKamery, rzut, type Kamera } from '../src/kamera/rzut.ts';
 import { ogladanaPowierzchnia } from '../src/powierzchnia/kadr.ts';
-import { jestPoliczone, licz } from '../src/powierzchnia/licz.ts';
+import { jestPoliczone, licz } from '@strzemie/edycja/powierzchnia-wynik';
 import { Nakladka as NakladkaPowierzchni } from '../src/powierzchnia/Nakladka.tsx';
 import { naEkran } from '../src/powierzchnia/przestrzen.ts';
 import { rozmiesc as rozmiescPowierzchnie } from '../src/powierzchnia/rozmieszczenie.ts';
 import { useEkran } from '../src/powierzchnia/stan.ts';
-import { plytaKwadratowa, scianaZOknem } from '../src/powierzchnia/wzory.ts';
+import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
 import { NAD_LEGENDA_PX, ogladanySlup, opis, punkt } from '../src/slup/kadr.ts';
-import { slupStartowy, zmienSily } from '../src/slup/model.ts';
+import { slupStartowy, zmienSily } from '@strzemie/edycja/slup';
 import { Sily } from '../src/slup/Slup3D.tsx';
 import { wynikSlupa } from '../src/slup/wynik.ts';
 import { ogladanaStopa } from '../src/stopa/kadr.ts';
@@ -25,10 +25,10 @@ import { NakladkaStropu } from '../src/teczka/NakladkaStropu.tsx';
 import { silyStropu } from '../src/teczka/stan.ts';
 import { kierunek, ogladanyStrop, WIDOKI_STROPU } from '../src/teczka/widok.ts';
 import { Nakladka as NakladkaUkladu, rzedna } from '../src/uklad/Nakladka.tsx';
-import { ogladanyUklad, POD_RYSUNKIEM_NA_TELEFONIE, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
+import { NA_LEGENDE_PX, ogladanyUklad, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
 import { useRysowanie } from '../src/uklad/stan.ts';
 import { wynikRamy, type Wielkosc } from '../src/uklad/wynik.ts';
-import { zbudujZaczatek, ZACZATKI, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek, ZACZATKI, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 
 export interface Ekran extends Okno {
   telefon: boolean;
@@ -60,7 +60,7 @@ function rama(id: IdZaczatku, wykres: Wielkosc | null): GotowyRysunek {
 
   return {
     ...ZWYKLY, nazwa: `${ZACZATKI[id].nazwa}${wykres ? `, wykres ${wykres}` : ''}`,
-    okno: (e) => zLegenda(e.telefon ? POD_RYSUNKIEM_NA_TELEFONIE : 0)(e), znacznikNadDolem: (telefon) => (telefon ? -POD_RYSUNKIEM_NA_TELEFONIE : 0),
+    okno: (e) => zLegenda(e.telefon ? NA_LEGENDE_PX : 0)(e), znacznikNadDolem: (telefon) => (telefon ? -NA_LEGENDE_PX : 0),
     rzecz: (e) => rzecz(e, true), samePodpisy: (e) => rzecz(e, false).podpisy,
     nakladka(k, { telefon, szer, wys }) {
       pierwszyStan(useRysowanie, { wykres });

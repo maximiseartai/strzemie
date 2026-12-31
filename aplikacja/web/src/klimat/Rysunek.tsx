@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 import { rozstawPodpisy } from '../ui/etykiety.ts';
 import { rzut, type Px } from '../kamera/rzut.ts';
-import { dlugosc, jestPionowy, konce, miedzy, pret } from '../uklad/model.ts';
+import { dlugosc, jestPionowy, konce, miedzy, pret } from '@strzemie/edycja/uklad';
 import { Obciazenia, Podpory } from '../uklad/Nakladka.tsx';
 import { kadruj, rozmiesc } from '../uklad/rozmieszczenie.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';

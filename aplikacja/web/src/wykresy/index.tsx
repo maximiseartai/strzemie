@@ -6,7 +6,7 @@ import { liczba, zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
 import { useAnaliza, useRzut } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import type { Rzut } from '../stan/kierunki.ts';
+import type { Rzut } from '@strzemie/edycja/kierunki';
 import { useJestPlyta } from '../stan/uklad.ts';
 import { przelaczNaWykresach, useWidok, type NaWykresach, type WielkoscWykresu } from '../stan/widok.ts';
 import { Dymek, Przycisk, Przyciski, Pusto, Segmenty } from '../ui/index.tsx';

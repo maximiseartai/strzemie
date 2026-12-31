@@ -1,4 +1,5 @@
 .arkusz {
+  position: relative;
   display: grid;
   /* Bez tego najdłuższy wiersz kodu rozpychałby całą stronę. */
   grid-template-columns: minmax(0, 60rem);
@@ -132,6 +133,7 @@
   padding: var(--odstep-kontrolki) 0 var(--odstep-czesci);
 }
 .kod {
+  position: relative;
   overflow: auto;
   max-height: 32rem;
   margin-top: var(--odstep-kontrolki);
@@ -168,7 +170,7 @@
     text-underline-offset: 0.25em;
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .zdanie {
     padding: 0 var(--brzeg) var(--odstep-grupy);
   }

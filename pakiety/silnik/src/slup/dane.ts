@@ -12,7 +12,8 @@ import type { Beton, Stal } from '../materialy.ts';
 import type { KlasaTablicy } from '../pozar/tablice.ts';
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
 import type { KlasaCementu, Parametry, Projekt } from '../schemat.ts';
-import type { Krok, Sytuacja } from '../wyniki.ts';
+import type { KrokZeZrodlem } from '../normy.ts';
+import type { Sytuacja } from '../wyniki.ts';
 
 const dodatnia = z.number().positive();
 const liczba = (min: number) => z.number().int().min(min).max(20);
@@ -122,7 +123,7 @@ export interface DaneSlupa {
 /** Kroki dotyczące jednej rzeczy. Układ dokłada do nich węzły, pręty i siły do podświetlenia. */
 export interface CzescSlupa {
   nazwa: string;
-  kroki: Krok[];
+  kroki: KrokZeZrodlem[];
 }
 
 export interface RozdzialSlupa {

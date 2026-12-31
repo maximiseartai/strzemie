@@ -1,6 +1,7 @@
 /** Układ Strzemienia jako plik, z którego `strzemie_robot.py` buduje model w Robocie. */
-import { trzyma, type Wczytane, type Wiez } from '@strzemie/silnik';
+import { PROFILE, trzyma, type Wczytane, type Wiez } from '@strzemie/silnik';
 import { kierunekSily, osMomentu, RUCHY, type KoniecPreta, type Ruch, type Uklad, type Wektor } from '@strzemie/uklady';
+import { powiedzCzegoNieMa } from '../czego-nie-ma.ts';
 import { dlugosc, naZwPionie, razy } from '../osie.ts';
 import { doZapisu, momentWPrecie, naOsie, rozlozNaPrety, silaWPrecie, wiezyWPrzestrzeni } from '../skladowe.ts';
 import { zbierajUwagi } from '../wynik.ts';
@@ -21,9 +22,7 @@ export function zapiszRobot(dokument: Uklad): Wczytane<ZapisRobota> {
   const uklad = doZapisu(dokument);
   const uwagi = zbierajUwagi();
   const plaska = uklad.ruchy !== undefined && uklad.ruchy.length === PLASKI.length && PLASKI.every((r) => uklad.ruchy!.includes(r));
-  if (uklad.laczniki?.length) uwagi.dodaj('blad', 'Belek, które leżą na sobie i mają wspólne samo ugięcie, do Robota nie zapiszemy.');
-  if (uklad.scinanie) uwagi.dodaj('informacja', 'Sprawdź w Robocie, czy ścinanie wygina pręty, bo ustawia się to w nim osobno.');
-  if (uklad.elementy?.length) uwagi.dodaj('informacja', 'Zbrojenie nie idzie do Robota, tylko sam układ i obciążenia.');
+  powiedzCzegoNieMa(dokument, 'robot', uwagi);
   const rozlozone = rozlozNaPrety(uklad);
   if (!rozlozone.ok) return { ok: false, uwagi: [...uwagi.lista(), ...rozlozone.uwagi] };
 
@@ -38,7 +37,7 @@ export function zapiszRobot(dokument: Uklad): Wczytane<ZapisRobota> {
   const podpory: Robot['podpory'] = [];
   const wezly = uklad.wezly.map((w): Robot['wezly'][number] => {
     const [x, y, z] = naZwPionie([w.x, w.y, w.z]);
-    if ([w.podpora?.obrot?.x, w.podpora?.obrot?.y, w.podpora?.obrot?.z].some((k) => k)) uwagi.dodaj('blad', 'Podpory obróconej do Robota nie zapiszemy.', w.id);
+    if ([w.podpora?.obrot?.x, w.podpora?.obrot?.y, w.podpora?.obrot?.z].some((k) => k)) uwagi.dodaj('blad', 'Podpory pod kątem innym niż wielokrotność 90° do Robota nie zapiszemy.', w.id);
     const wiezy = plaska ? w.podpora?.wiezy : wiezyWPrzestrzeni(uklad, w);
     const podpora = wiezy && Object.values(wiezy).some(trzyma) ? `Podpora ${w.id}` : null;
     if (wiezy && podpora) podpory.push({ nazwa: podpora, stale: RUCHY_ROBOTA.map((r) => wiezy[r] === 'zablokowany'), sprezyny: RUCHY_ROBOTA.map((r) => sprezyna(wiezy[r])), obrot: [0, 0, 0] });
@@ -64,6 +63,7 @@ export function zapiszRobot(dokument: Uklad): Wczytane<ZapisRobota> {
       const k = zrodlo.rodzaj === 'ksztalt' ? zrodlo.ksztalt : null;
       przekroje.set(nazwa, {
         nazwa, material, AX: A, IX: J, IY: I, IZ: Ibok, ...(k?.ksztalt === 'prostokat' && { prostokat: [k.b / 1000, k.h / 1000] }),
+        ...(zrodlo.rodzaj === 'wlasny' && zrodlo.nazwa && PROFILE.has(zrodlo.nazwa) && { profil: zrodlo.nazwa }),
         ...(k?.ksztalt === 'teowy' && k.polka === 'gora' && { teowy: [k.bw / 1000, k.h / 1000, k.bf / 1000, k.hf / 1000] }),
       });
     }

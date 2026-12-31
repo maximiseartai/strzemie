@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import { zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
-import { zmienObciazenie } from '../src/uklad/model.ts';
-import { dodajOsiadanie } from '../src/uklad/osiadanie.ts';
-import { dodajTemperature } from '../src/uklad/wymuszenia.ts';
+import { zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
+import { zmienObciazenie } from '@strzemie/edycja/uklad';
+import { dodajOsiadanie } from '@strzemie/edycja/osiadanie';
+import { dodajTemperature } from '@strzemie/edycja/wymuszenia';
 import { jestObliczona, wynikRamy } from '../src/uklad/wynik.ts';
 import { bezUwag } from './axe.ts';
 import { naEkranie, rysunek } from './rysownik.ts';

@@ -23,7 +23,6 @@
   color: var(--tekst-2);
 }
 .nazwaGrupy {
-  flex-shrink: 0;
   font-weight: 400;
 }
 .znakUwagi {
@@ -31,7 +30,7 @@
 }
 .streszczenie {
   flex: 1;
-  min-width: 0;
+  min-width: min-content;
   overflow: hidden;
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
@@ -378,7 +377,7 @@
 }
 
 /* Na telefonie otwarta grupa zajmuje całe miejsce pod bryłą, a pozostałe wracają po jej zamknięciu. */
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .panel {
     /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wydłużałyby całą stronę, a nie przewijany obszar. */
     position: relative;

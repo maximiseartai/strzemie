@@ -3,11 +3,11 @@ import { useEffect } from 'react';
 import { Eye } from 'lucide-react';
 import { Granica } from '../powloka/Granica.tsx';
 import { ZPaskami, type ZakladkaPaska } from '../powloka/Paski.tsx';
-import { useUklad as useUkladOkna, useZasloniete } from '../powloka/uklad.ts';
+import { useUklad as useUkladOkna, useWaskiRysunek, useZasloniete } from '../powloka/uklad.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useKlawisze } from './klawisze.ts';
-import { Kolumna } from './Kolumna.tsx';
+import { Elementy, Odpowiedz } from './Kolumna.tsx';
 import { KolumnaRzutu, silaNaStart } from './KolumnaRzutu.tsx';
 import { Obliczenia } from './Obliczenia.tsx';
 import { Plotno } from './Plotno.tsx';
@@ -45,11 +45,11 @@ export default function EkranStropu() {
   // Zamykany ekran rysuje się jeszcze raz, zanim zniknie, a dokumentu już wtedy nie ma.
   if (!teczka) return null;
   return (
-    <ZPaskami srodek={widok === 'obliczenia' ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} kolumna={<Granica>{widok === 'rzut' ? <KolumnaRzutu /> : <Kolumna telefon={telefon} zestawienie={widok === 'obliczenia'} />}</Granica>}>
-      <Granica>{widok === 'obliczenia' ? <Obliczenia /> : <Rysunek telefon={telefon} naRzucie={widok === 'rzut'} />}</Granica>
+    <ZPaskami srodek={widok === 'obliczenia' ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} odpowiedz={widok === 'rzut' ? <KolumnaRzutu /> : <Odpowiedz t={teczka} />} dane={widok === 'rzut' ? null : <Elementy t={teczka} telefon={telefon} />}>
+      <Granica>{widok === 'obliczenia' ? <Obliczenia /> : <Rysunek naRzucie={widok === 'rzut'} />}</Granica>
     </ZPaskami>
   );
 }
 
 /** Osobno, żeby ciągnięta krawędź paska odświeżała tylko rysunek. */
-const Rysunek = (p: { telefon: boolean; naRzucie: boolean }) => <Plotno {...useZasloniete()} {...p} />;
+const Rysunek = ({ naRzucie }: { naRzucie: boolean }) => <Plotno {...useZasloniete()} telefon={useWaskiRysunek()} naRzucie={naRzucie} />;

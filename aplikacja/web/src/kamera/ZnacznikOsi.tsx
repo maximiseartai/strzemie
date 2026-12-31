@@ -2,7 +2,7 @@ import { useRef, type CSSProperties, type PointerEvent } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Check } from 'lucide-react';
 import { WIDOKI_KAMERY, type IdWidoku } from '../scena/kadr.ts';
-import type { Os, Punkt } from '../uklad/model.ts';
+import type { Os, Punkt } from '@strzemie/edycja/uklad';
 import { gest } from '../ui/gest.ts';
 import { Dymek, KRESKA, NAKLADKA } from '../ui/index.tsx';
 import { ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';

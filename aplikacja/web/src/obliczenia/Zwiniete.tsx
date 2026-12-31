@@ -5,11 +5,11 @@ import type { Znak } from '../ui/znaki.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
 import css from './obliczenia.module.css';
 
-export function Zwiniete({ nazwa, znak: ZnakCzesci, wynik, pokaz = false, children }: { nazwa: string; znak?: Znak; wynik?: string; pokaz?: boolean; children: ReactNode }) {
+export function Zwiniete({ nazwa, znak: ZnakCzesci, wynik, pokaz = false, miejsce, children }: { nazwa: string; znak?: Znak; wynik?: string; pokaz?: boolean; miejsce?: string; children: ReactNode }) {
   const [chce, ustaw] = useState<boolean | null>(null);
 
   return (
-    <Zwijane.Calosc className={css.pozycja} open={chce ?? pokaz} onOpenChange={ustaw}>
+    <Zwijane.Calosc className={css.pozycja} data-sprawdzenie={miejsce} open={chce ?? pokaz} onOpenChange={ustaw}>
       <h4>
         <Zwijane.Naglowek className={css.czesc}>
           {ZnakCzesci ? <ZnakCzesci strokeWidth={KRESKA} /> : null}<span className={css.nazwa}>{nazwa}</span>

@@ -3,7 +3,7 @@ import { Matrix4, Vector3 } from 'three';
 import { obrotBelki, skladowe, zamocowana, type Model, type Obciazenie } from '@strzemie/silnik';
 import { bezPodpisu } from '../dane/edycja.ts';
 import { zJednostka } from '../format.ts';
-import { katObciazenia, kierunekObciazenia, opisKierunku } from '../stan/kierunki.ts';
+import { katObciazenia, kierunekObciazenia, opisKierunku } from '@strzemie/edycja/kierunki';
 import { koniecOsi, type Pokaz } from '../stan/pokaz.ts';
 import { doKrawedzi, pudlo, wzdluz, type Egzemplarz, type Element } from './bryly.ts';
 import { LUK_DO, LUK_OD, type PasObciazenia } from './geometrie.ts';
@@ -91,8 +91,7 @@ export interface RosnaceObciazenie {
   jest: () => boolean;
 }
 
-export function rosnaceObciazenie(model: Model, podloga: number, pokaz: Pick<Pokaz, 'mnoznik' | 'proba'>): RosnaceObciazenie {
-  const koniec = koniecOsi(pokaz.proba);
+export function rosnaceObciazenie(model: Model, podloga: number, pokaz: Pick<Pokaz, 'mnoznik' | 'proba'>, koniec = koniecOsi(pokaz.proba)): RosnaceObciazenie {
   const przy = (mnoznik: number) => rozstawWyposazenie(model, podloga, { mnoznik, dlugosc: mnoznik / koniec });
   let ostatnie = { mnoznik: koniec, w: przy(koniec) };
   return {

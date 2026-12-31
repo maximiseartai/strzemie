@@ -2,7 +2,7 @@
 import { memo, useMemo } from 'react';
 import { geometriaPrzekroju, miejscaStrzemion, rozmiescPrety, zbudujModel, type Projekt } from '@strzemie/silnik';
 import type { OsX } from '../os-x.ts';
-import type { Rzut } from '../stan/kierunki.ts';
+import type { Rzut } from '@strzemie/edycja/kierunki';
 import css from './schemat.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
 

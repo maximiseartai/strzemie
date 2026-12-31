@@ -2,7 +2,7 @@ import type { Teczka } from '@strzemie/strop';
 import { zJednostka } from '../format.ts';
 import type { Px } from '../kamera/rzut.ts';
 import type { PodpisWMiejscu } from '../ui/etykiety.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import type { Bryly } from './geometria.ts';
 
 export interface UchwytGrubosci {

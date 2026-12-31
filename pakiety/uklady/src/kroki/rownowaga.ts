@@ -1,5 +1,5 @@
 /** Pierwsze rozdziały każdego zadania: ile brakuje równań, równowaga całości i równowaga każdego węzła. */
-import type { Krok, RozdzialSlupa } from '@strzemie/silnik';
+import { Z_MECHANIKI, type Krok, type RozdzialSlupa } from '@strzemie/silnik';
 import type { Policzony } from '../wyniki.ts';
 import { czysty, razem, zapisz, type Wyraz } from './zapis.ts';
 import { dzialaniaNaWezel, miejsceWezla, momentWzgledem, reakcjeUkladu, wypadkoweObciazen, type Dzialanie, type Rachunek, type Trojka } from './sily.ts';
@@ -44,7 +44,7 @@ export function rozdzialWyznaczalnosci(wynik: Policzony): Rozdzial {
   const wzor = `n = ${naPret === 1 ? '' : naPret}p + r ${laczniki > 0 ? '+ l ' : ''}- ${naWezel}w${zPrzegubami ? ' - s' : ''}`;
   const podstawienie = `${naPret === 1 ? '' : String.raw`${naPret} \cdot `}${p} + ${reakcje} ${laczniki > 0 ? `+ ${laczniki} ` : ''}- ${naWezel} \\cdot ${w}${zPrzegubami ? ` - ${przeguby}` : ''}`;
   const krok: Krok = {
-    symbol: 'n', punkt: '', jednostka: '', wynik: stopien, wzor, podstawienie,
+    symbol: 'n', ...Z_MECHANIKI, jednostka: '', wynik: stopien, wzor, podstawienie,
     nazwa: stopien === 0 ? 'Statycznie wyznaczalny' : `Statycznie niewyznaczalny, ${suma(stopien, 'raz', 'razy', 'razy')}`,
     opis: `Stopień statycznej niewyznaczalności: niewiadome minus równania równowagi. ${suma(p, 'pręt', 'pręty', 'prętów')} p, ${suma(reakcje, 'reakcja', 'reakcje', 'reakcji')} r, ${suma(w, 'węzeł', 'węzły', 'węzłów')} w.${
       laczniki > 0 ? ` Łączniki przekazują ${suma(laczniki, 'siłę', 'siły', 'sił')} l.` : ''}${zPrzegubami ? ' Przeguby s: ten, w którym schodzi się k prętów, liczy się k − 1 razy.' : ''} ${
@@ -62,7 +62,7 @@ export function rownania(ruchy: readonly boolean[], sily: readonly Dzialanie[], 
     // Najmniejsze siły to zaokrąglenia, a w równaniu tylko by przeszkadzały.
     const skala = wyrazy.reduce((s, q) => Math.max(s, Math.abs(razem(q))), 0);
     const istotne = wyrazy.filter((q) => Math.abs(razem(q)) > 1e-7 * skala && Math.abs(razem(q)) > 1e-6);
-    return { symbol, nazwa, opis, jednostka, punkt: '', wzor: `${symbol} = 0`, podstawienie: zapisz(istotne), wynik: czysty(istotne.reduce((s, q) => s + razem(q), 0), istotne) };
+    return { symbol, nazwa, opis, jednostka, ...Z_MECHANIKI, wzor: `${symbol} = 0`, podstawienie: zapisz(istotne), wynik: czysty(istotne.reduce((s, q) => s + razem(q), 0), istotne) };
   };
   const plaski = !ruchy[2] && !ruchy[3] && !ruchy[4];
   return [

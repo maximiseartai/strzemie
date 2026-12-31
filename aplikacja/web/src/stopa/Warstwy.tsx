@@ -1,4 +1,5 @@
-import { GRUNTY, KONSOLIDACJA, maTablice, nazwaStanu, odczytajZTablic, RODZAJE_GRUNTU, WILGOTNOSC, zTablic, type ProfilGruntu, type RodzajGruntu, type WarstwaGruntu } from '@strzemie/silnik';
+import { GRUNTY, KONSOLIDACJA, maTablice, nazwaStanu, odczytajZTablic, RODZAJE_GRUNTU, WILGOTNOSC, zTablic, type ProfilGruntu, type WarstwaGruntu } from '@strzemie/silnik';
+import { naRodzaj, nowaWarstwa } from '@strzemie/edycja/profil-gruntu';
 import type { Uklad } from '@strzemie/uklady';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 
@@ -7,7 +8,7 @@ import { Dodaj, Przycisk } from '../ui/index.tsx';
 import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 
 import { Probka } from './Desen.tsx';
-import { dodajWarstwe, nowaWarstwa, ustawStrop, ustawWode, usunWarstwe, zakresStropu, zasiegWarstwy, zmienWarstwe } from './profil.ts';
+import { dodajWarstwe, ustawStrop, ustawWode, usunWarstwe, zakresStropu, zasiegWarstwy, zmienWarstwe } from './profil.ts';
 import css from './profil.module.css';
 import { ustaw, useStopa } from './stan.ts';
 
@@ -42,14 +43,6 @@ const jakoOpcje = <T extends string>(nazwy: Readonly<Record<T, string>>) => (Obj
 const GRUPY = jakoOpcje(KONSOLIDACJA);
 
 const WILGOTNOSCI = jakoOpcje(WILGOTNOSC);
-
-function naRodzaj(warstwa: WarstwaGruntu, rodzaj: RodzajGruntu): WarstwaGruntu {
-  const nowa = nowaWarstwa(rodzaj, warstwa.strop);
-  const tenSamStan = GRUNTY[rodzaj].spoisty === GRUNTY[warstwa.rodzaj].spoisty && maTablice(rodzaj) && warstwa.stan !== undefined;
-  const { wodaUstabilizowana } = warstwa;
-
-  return { ...(tenSamStan ? odczytajZTablic({ ...nowa, stan: warstwa.stan }) : nowa), ...(wodaUstabilizowana === undefined ? null : { wodaUstabilizowana }) };
-}
 
 function CechaWiodaca({ warstwa, nr }: { warstwa: WarstwaGruntu; nr: number }) {
   const { rodzaj, stan } = warstwa;

@@ -1,25 +1,26 @@
 /** Trzy wykresy tej samej konstrukcji, każdy na własnym rysunku, tak jak oddaje się je na papierze. */
 import { useMemo, type PointerEvent } from 'react';
-import { Table2 } from 'lucide-react';
 import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
-import { Pusto, Przycisk } from '../ui/index.tsx';
+import { Pusto } from '../ui/index.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
-import { jestKratownica } from './model.ts';
+import { jestKratownica } from '@strzemie/edycja/uklad';
 import { Liczby } from './Nakladka.tsx';
+import { NosnoscGranicznaRamy } from './Nosnosc.tsx';
 import { nazwyWezlow } from './nazwy.ts';
+import { PasekWykresow } from './PasekWykresow.tsx';
 import { poleTekstu } from '../ui/etykiety.ts';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
 import { ustaw as ustawRysowanie, useRysowanie } from './stan.ts';
 import { TabeleKonstrukcji } from './Tabele.tsx';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { wskaz } from './wskazywanie.ts';
-import { obwiedniaPretow, wykresPretow } from './wykres.ts';
+import { WyboczenieRamy } from './Wyboczenie.tsx';
+import { obwiedniaPretow, wykresPretow, type WykresNaPrecie } from './wykres.ts';
 import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
-import cssWykresow from '../wykresy/wykresy.module.css';
 import cssRysunku from './rysunek.module.css';
 import { pl } from '@strzemie/silnik/zapis';
 
@@ -31,21 +32,23 @@ const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj po
 
 const najwiekszaRzedna = (u: Uklad, id: Wielkosc, telefon: boolean): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' && !telefon ? RZEDNA.duza : RZEDNA.mala);
 
-const Przelacznik = ({ tabela }: { tabela: boolean }) => <Przycisk znak={Table2} aria-pressed={tabela} onClick={() => ustawRysowanie({ tabela: !tabela })}>Tabela</Przycisk>;
-
 export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   const u = useUklad((s) => s.uklad)!;
   const { wynik: w } = useWidziany(u);
-  const tabela = useRysowanie((s) => s.tabela);
+  const zamiast = useRysowanie((s) => s.zamiastWykresow);
 
   if (!jestObliczona(w) || w.stan === 'bezObciazen') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan as keyof typeof POWODY]}</Pusto>;
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
 
-  if (tabela) return <TabeleKonstrukcji u={u} w={w} powrot={<Przelacznik tabela />} />;
+  if (zamiast === 'tabela') return <TabeleKonstrukcji u={u} w={w} />;
+
+  if (zamiast === 'nosnosc') return <NosnoscGranicznaRamy u={u} w={w} />;
+
+  if (zamiast === 'wyboczenie') return <WyboczenieRamy u={u} w={w} />;
 
   return (
     <div className={css.zTabela}>
-      <header className={cssWykresow.nadTabela}><Przelacznik tabela={false} /></header>
+      <PasekWykresow teraz={null} />
       <div className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
         {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
       </div>
@@ -57,6 +60,16 @@ const konceNajwiekszego = (u: Uklad, id: string): ReadonlySet<string> => new Set
 
 /** Największa rzędna, px. Moment ma większy rysunek, bo to o niego najczęściej chodzi. */
 const RZEDNA = { duza: 60, mala: 40, kratownicy: 14 } as const;
+
+function zLiczbamiNaRysunku(wykres: WykresNaPrecie, szer: number): WykresNaPrecie {
+  return {
+    ...wykres, podpisy: wykres.podpisy.map((p) => {
+      const { x0, x1 } = poleTekstu(p);
+
+      return { ...p, x: p.x + Math.max(-x0, 0) - Math.max(x1 - szer, 0) };
+    }),
+  };
+}
 
 function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; telefon: boolean; id: Wielkosc; nazwa: string; jednostka: string }) {
   const [podlacz, { szer, wys }] = useRozmiar();
@@ -75,7 +88,7 @@ function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczon
     ustawRysowanie({ wskazane: wskaz(u, w.obwiednia, k, [e.clientX - pole.left, e.clientY - pole.top], id, rzedna) });
   };
 
-  const linie = !k ? [] : w.obwiednia ? obwiedniaPretow(u, w, w.obwiednia, k, id, rzedna) : wykresPretow(u, w, k, id, rzedna, 'wszystkie');
+  const linie = !k ? [] : (w.obwiednia ? obwiedniaPretow(u, w, w.obwiednia, k, id, rzedna) : wykresPretow(u, w, k, id, rzedna, 'wszystkie')).map((q) => zLiczbamiNaRysunku(q, szer));
   const nazwy = k && r ? nazwyWezlow(bez, k, { ...r, podpisy: [] }, konceNajwiekszego(u, w.naj[id].pret), linie.flatMap((q) => q.podpisy.map(poleTekstu))) : [];
 
   return (

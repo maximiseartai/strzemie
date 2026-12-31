@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Uklad } from '@strzemie/uklady';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { teksty } from './lista.ts';
 import { expect, odpowiedz, otworzWidok, test, zMenu } from './zaplecze.ts';
 

@@ -1,7 +1,8 @@
 /** Obiekty trójwymiarowe. Geometria zależy od belki i zbrojenia, a obciążenie zmienia tylko uniformy i tablicę pól. */
+import { zapamietajRysunek } from './plotna.ts';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BufferAttribute, BufferGeometry, type Group, InstancedBufferAttribute, InstancedMesh, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, type Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, type Group, InstancedMesh, LineSegments, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, type Vector3 } from 'three';
 import { oparcieWModelu, trzyma, type AnalizaPozarowa, type Model, type StanPrzekroju } from '@strzemie/silnik';
 import type { Pokaz } from '../stan/pokaz.ts';
 import type { IdMapy } from '../stan/widok.ts';
@@ -27,6 +28,8 @@ import { Temperatura } from './Temperatura.tsx';
 import type { Strzemiona } from './wskazanie.ts';
 import { obrotWUniformie, scianyBoczne } from './wykres.ts';
 import { POZA_STREFAMI } from './zbrojenie.ts';
+import { usePowielone, useZwalniane, type DaneEgzemplarzy } from './powielone.ts';
+import { ZbrojenieWZmianie, type ZmianaNaOczach } from './ZbrojenieWZmianie.tsx';
 
 export interface PropsZawartosci {
   most: Most;
@@ -62,57 +65,12 @@ export interface PropsZawartosci {
   dwaKierunki: boolean;
   /** Belka nie stoi, więc kołysze się tak, jak pozwalają podpory, a w miejscu zostaje jej ślad. */
   mechanizm: boolean;
+  zmianaZbrojenia: ZmianaNaOczach | null;
+  spokojna: boolean;
 }
 
 /** Od takiego cosinusa kąta między osią belki a kierunkiem patrzenia widać już właściwie samo jej czoło. */
 export const WZDLUZ_BELKI = 0.97;
-
-interface Zwalniane {
-  dispose: () => void;
-}
-
-/** Zasób karty graficznej, który znika razem ze zmianą zależności. */
-function useZwalniane<T extends Zwalniane>(utworz: () => T, zaleznosci: readonly unknown[]): T {
-  const zasob = useMemo(utworz, zaleznosci);
-  useEffect(() => () => zasob.dispose(), [zasob]);
-  return zasob;
-}
-
-interface DaneEgzemplarzy {
-  macierze: readonly Matrix4[];
-  /** Atrybuty: nazwa, liczba składowych, wartości wszystkich egzemplarzy po kolei. */
-  atrybuty: readonly (readonly [string, number, readonly number[]])[];
-}
-
-/** Jedna geometria powielona wiele razy. Bufory mają zapas, więc przeciąganie obciążenia ich nie wymienia. */
-function usePowielone(utworz: () => BufferGeometry, zaleznosci: readonly unknown[], material: Material, d: DaneEgzemplarzy, porzadek = 0): InstancedMesh {
-  const ile = d.macierze.length;
-  const pojemnosc = 2 ** Math.ceil(Math.log2(Math.max(ile, 4)));
-  const geometria = useZwalniane(() => {
-    const g = utworz();
-    for (const [nazwa, skladowe] of d.atrybuty) {
-      g.setAttribute(nazwa, new InstancedBufferAttribute(new Float32Array(pojemnosc * skladowe), skladowe));
-    }
-    return g;
-  }, [pojemnosc, ...zaleznosci]);
-  const siatka = useZwalniane(() => {
-    const m = new InstancedMesh(geometria, material, pojemnosc);
-    m.frustumCulled = false;
-    m.renderOrder = porzadek;
-    return m;
-  }, [geometria, material]);
-  useLayoutEffect(() => {
-    siatka.count = ile;
-    d.macierze.forEach((m, i) => siatka.setMatrixAt(i, m));
-    siatka.instanceMatrix.needsUpdate = true;
-    for (const [nazwa, , wartosci] of d.atrybuty) {
-      const a = geometria.getAttribute(nazwa) as InstancedBufferAttribute;
-      a.array.set(wartosci);
-      a.needsUpdate = true;
-    }
-  }, [siatka, geometria, d, ile]);
-  return siatka;
-}
 
 export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
   const { most, zasoby, model, x } = p;
@@ -122,6 +80,7 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
   }, [most, invalidate]);
   useUniformy(p);
   const { gl, scene, camera } = useThree();
+  useEffect(() => zapamietajRysunek(gl.domElement, () => gl.render(scene, camera)), [gl, scene, camera]);
   // Materiały przekroju są na początku niewidoczne. Bez tego pierwsze przecięcie czekałoby na ich kompilację.
   useEffect(() => void gl.compileAsync(scene, camera), [gl, scene, camera]);
   useBlizniaki(zasoby);
@@ -142,8 +101,17 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
         <Beton model={model} zasoby={zasoby} slad={p.mechanizm} />
         <RysyBelki model={model} zasoby={zasoby} rysy={p.rysy} />
         <group ref={zbrojenie}>
-          <Prety model={model} zasoby={zasoby} przeciety={p.przeciety} />
-          {p.strzemiona.map((s) => <StrzemionaTypu key={`${s.srednica}/${s.ramiona}`} s={s} zasoby={zasoby} model={model} />)}
+          {p.zmianaZbrojenia ? (
+            <ZbrojenieWZmianie
+              key={p.zmianaZbrojenia.klucz} przed={p.zmianaZbrojenia.przed} po={model} trwa={p.zmianaZbrojenia.trwa} odRazu={p.zmianaZbrojenia.odRazu} opoznienieS={p.zmianaZbrojenia.opoznienieS}
+              onKoniec={p.zmianaZbrojenia.onKoniec} spadek={p.podloga} zasoby={zasoby}
+            />
+          ) : (
+            <>
+              <Prety model={model} zasoby={zasoby} przeciety={p.przeciety} />
+              {p.strzemiona.map((s) => <StrzemionaTypu key={`${s.srednica}/${s.ramiona}`} s={s} zasoby={zasoby} model={model} />)}
+            </>
+          )}
         </group>
       </group>
       <Przygotowane zasoby={zasoby} wlasne={wlasne} />
@@ -189,17 +157,22 @@ const KOLORY_SCENY = {
   uChwyt: 'var(--chwyt)', uChwytMocny: 'color-mix(in oklab, var(--chwyt) 50%, var(--tekst))', uCien: 'var(--tekst)', uTlo: 'var(--tlo)', uWykres: 'var(--dane-3)',
 } as const;
 
-function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosci }: PropsZawartosci) {
+const KOLORY_SPOKOJNE = {
+  ...KOLORY_SCENY,
+  uChwyt: 'color-mix(in oklab, var(--tekst) 50%, var(--tlo))', uChwytMocny: 'color-mix(in oklab, var(--tekst) 50%, var(--tlo))', uBeton: 'color-mix(in oklab, var(--tekst) 5%, var(--tlo))',
+} as const satisfies Record<keyof typeof KOLORY_SCENY, string>;
+
+function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosci, spokojna }: PropsZawartosci) {
   const { uniformy: u, rozklad } = zasoby;
   const { width, height } = useThree((s) => s.size);
 
   useLayoutEffect(() => {
-    for (const [uniform, kolor] of Object.entries(KOLORY_SCENY)) {
+    for (const [uniform, kolor] of Object.entries(spokojna ? KOLORY_SPOKOJNE : KOLORY_SCENY)) {
       u[uniform as keyof typeof KOLORY_SCENY].value.set(naHex(kolor));
     }
     NAPREZENIA.forEach((k, i) => naOklab(naHex(k), u.uNaprezenia.value[i]));
     skalaPrzekroju(mapa, model)?.kolory.forEach((k, i) => naOklab(naHex(k), u.uMapa.value[i]));
-  }, [u, mapa, model]);
+  }, [u, mapa, model, spokojna]);
 
   useLayoutEffect(() => {
     const { geometria, projekt } = model;

@@ -74,6 +74,7 @@ Format nie ma publicznego opisu, a autor poradnika ostrzega, że plik nie zawier
 | [zapis ramy w otwartym programie](https://github.com/kuisidu/metku/blob/7a36ba04b669e540aaf6b34ed7a60066db7ba38c/metku/raami/raami.py) i [starsza wersja](https://github.com/kuisidu/metku/blob/7a36ba04b669e540aaf6b34ed7a60066db7ba38c/metku/frame2d/frame2d.py) | milimetry i niutony, obciążenie trapezowe z `TILl`, zwolnienia obu końców |
 | [wątek na forum Autodesk](https://forums.autodesk.com/t5/robot-structural-analysis-forum/different-manual-combination-table/td-p/13253396) | ciężar własny i kombinacje z mnożnikami |
 | [podręcznik po polsku](https://wbliw.pwr.edu.pl/fcp/BGBUKOQtTKlQhbx08SlkTUAFQX2o8DAoHNiwFE1wZDyEPG1gnBVcoFW8SBDRKTxMKRy0SODwBBAEIMQheCFVAORFCHzY/_users/code_FCEUDOBBAIVZ7Uw49BRNdCl9XR3g8Gh9MDCEUHxYb/jszolomicki/robot_podr_pl_2010.pdf) z 2010 roku, rozdział o listach | `6DO10K2`, `4P3K2`, `BEZ` |
+| [pomoc Robota, zapis wartości obciążeń](https://help.autodesk.com/cloudhelp/2019/PLK/RSAPRO-UsersGuide/files/GUID-510E97ED-10F8-49C8-82D1-F7CA1AF5FB3F.htm) | `TX=15 TZ=20`, `UX UY`, `X=… PZ=… DO X=… PZ=…`, siły w osiach pręta i na rzut |
 
 Pliki w `pakiety/silnik/testy/pliki-str/` są własne, ułożone na ten wzór, bo cudzych nie wolno tu wstawić. Oba duże pliki czytnik przeszedł bez ani jednej niezrozumianej linii.
 
@@ -81,7 +82,9 @@ Pliki w `pakiety/silnik/testy/pliki-str/` są własne, ułożone na ten wzór, b
 - Czytnik ma dwie warstwy: `czytajStr` oddaje model tak, jak stoi w pliku, a `belkaZRobota` robi z wybranego ciągu prętów projekt.
 - Pręty, szerokości podpór i często przekrój w pliku nie stoją. Program podaje, co przyjął.
 - Rodzaj obciążenia bierze się z nazwy przypadku (STA1, EKSP1, SN1), a gdy nazwa nic nie mówi, program pyta.
-- Rama: wybiera się jeden poziomy ciąg prętów. Słupy stają się zwykłymi podporami i mówi o tym uwaga.
+- Zapis (`pakiety/wymiana/src/robot/str.ts`) nie wypuści pliku, który po odczycie daje inne siły. Ciężar własny stoi w nim jako obciążenie prętów, bo zastępczy przekrój ze stali ważyłby w Robocie co innego niż u nas.
+- Nagłówków tabel z temperaturą i osiadaniem podpory nie ma w żadnym z tych źródeł. Zapis ich nie zgaduje, tylko podaje wiersze do wklejenia w „Edycji tekstowej”.
+- Belka z ramy: wybiera się jeden poziomy ciąg prętów. Słupy stają się zwykłymi podporami i mówi o tym uwaga.
 
 ## Tabela ze schowka
 

@@ -1,11 +1,12 @@
 import { analizuj, type Sprawdzenie } from '@strzemie/silnik';
 import { ciagiPretow, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
-import { daSieOtworzycSlup, zSlupem } from '../../slup/model.ts';
+import { daSieOtworzycSlup, zSlupem } from '@strzemie/edycja/slup';
 import { jestSamaStopa, jestSamymSlupem } from '../../stan/uklad.ts';
 import { ksztalt } from '../../stopa/model.ts';
 import { metry } from '../../stopa/opis.ts';
-import { daSieOtworzyc, otwartyPret } from '../../uklad/belka.ts';
-import { jestKratownica, nazwaPreta, nazwaRygla, pret } from '../../uklad/model.ts';
+import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
+import { otwartyPret } from '../../uklad/otwarty-pret.ts';
+import { jestKratownica, nazwaPreta, nazwaRygla, pret } from '@strzemie/edycja/uklad';
 import { obwiednie } from '../../uklad/obwiednia.ts';
 import { jestObliczona, widziany, wynikRamy, type Obliczona } from '../../uklad/wynik.ts';
 import { zestawienia, type Zestawienia } from '../../uklad/zestawienia.ts';

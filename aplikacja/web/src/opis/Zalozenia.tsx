@@ -1,4 +1,4 @@
-import { betonKlasy, OPIS_UZYTKOWANIA, stalGatunku, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { OPIS_UZYTKOWANIA, PARAMETRY_PL, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { ileSztuk, materialyStropu, type Element } from '@strzemie/strop';
 import { OPCJE_EKSPOZYCJI } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
@@ -6,6 +6,7 @@ import notka from '../notka/notka.module.css';
 import { Kawalki } from '../notka/Strony.tsx';
 import { wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { metry } from '../stopa/opis.ts';
+import { MODELE_MATERIALOW, opisBetonu, opisStali } from './materialy.ts';
 import { RzutStropu } from './Rysunki.tsx';
 import { kategoria, wykorzystaniePozycji, type OpisStropu } from './tresc.ts';
 
@@ -31,20 +32,31 @@ function uzytkowanie({ pozycje }: OpisStropu): string {
   return [...new Set(zmienne.map((o) => `${o.rodzaj === 'liniowe' && o.zeStropu ? `${OPIS_UZYTKOWANIA[o.zeStropu.strop.uzytkowanie].nazwa}, ` : ''}${kategoria(o.dzialanie)}${'q1' in o ? `, ${zapis(o.q1, 2)}\u202fkN/m²` : ''}`))].join('; ');
 }
 
+type Wiersze = (readonly [string, string])[];
+
+const Spis = ({ nazwa, wiersze }: { nazwa: string; wiersze: Wiersze }) =>
+  <div><h3>{nazwa}</h3><dl className={notka.dane}>{wiersze.map(([co, tekst]) => <div key={co}><dt>{co}</dt><dd>{indeksy(tekst)}</dd></div>)}</dl></div>;
+
 export function Zalozenia({ o, szerokosc }: { o: OpisStropu; szerokosc: number }) {
   const { t, pozycje } = o;
   const m = materialyStropu(t);
   const w = wspolne(o);
-  const [beton, stal] = [betonKlasy(m.beton), stalGatunku(m.stalPodluzna)];
   const { droga, skladanie } = t.ustawienia;
-  const wiersze: [string, string][] = [
-    ['Beton', `${m.beton}, f_ck = ${zJednostka(beton.fck, 'sigmaBetonu')}${w ? `, do obliczeń f_cd = ${zapis((w.parametry.alfaCC * beton.fck) / w.parametry.gammaC, 2)}\u202fMPa` : ''}`],
-    ['Stal', `${m.stalPodluzna}, f_yk = ${zJednostka(stal.fyk, 'sigmaStali')}${w ? `, do obliczeń f_yd = ${zapis(stal.fyk / w.parametry.gammaS, 1)}\u202fMPa` : ''}`],
+
+  const materialy: Wiersze = [
+    ['Beton', opisBetonu(m.beton, w?.parametry ?? PARAMETRY_PL)],
+    ['Stal', opisStali(m.stalPodluzna, w?.parametry ?? PARAMETRY_PL)],
+    MODELE_MATERIALOW,
     ...(w ? [
       ['Środowisko', `${w.srodowisko.ekspozycja}, ${OPCJE_EKSPOZYCJI.find((q) => q.wartosc === w.srodowisko.ekspozycja)!.opis}`],
       ['Okres użytkowania', `${w.srodowisko.okresUzytkowania ?? 50} lat, klasa konstrukcji S${(w.srodowisko.okresUzytkowania ?? 50) === 100 ? 6 : 4} przed zmianami z tablicy 4.3N`],
+    ] satisfies Wiersze : []),
+  ];
+
+  const obliczenia: Wiersze = [
+    ...(w ? [
       ['Współczynniki', `γ_C = ${zapis(w.parametry.gammaC, 2)}, γ_S = ${zapis(w.parametry.gammaS, 2)}, γ_G = ${zapis(w.parametry.gammaGsup, 2)}, γ_Q = ${zapis(w.parametry.gammaQ, 2)}, kombinacja ${w.parametry.kombinacja === '6.10' ? '(6.10)' : `(6.10a) i (6.10b), ξ = ${zapis(w.parametry.ksi, 2)}`}`],
-    ] satisfies [string, string][] : []),
+    ] satisfies Wiersze : []),
     ['Odporność ogniowa', t.ustawienia.odpornosc === undefined ? 'nie wybrano klasy, więc pożaru nie sprawdzono' : `REI ${t.ustawienia.odpornosc}`],
     ['Użytkowanie', uzytkowanie(o) || 'bez obciążenia zmiennego'],
     ['Siły między pozycjami', `${droga === 'pasmo' ? 'z pasma, po połowie przęsła z każdej strony' : 'reakcje belek ciągłych'}, ${skladanie === 'uklad' ? 'z jednego układu obciążeń' : 'na każdym styku największa reakcja'}`],
@@ -63,7 +75,8 @@ export function Zalozenia({ o, szerokosc }: { o: OpisStropu; szerokosc: number }
           ))}
         </tbody>
       </table>
-      <dl className={notka.dane}>{wiersze.map(([nazwa, tekst]) => <div key={nazwa}><dt>{nazwa}</dt><dd>{indeksy(tekst)}</dd></div>)}</dl>
+      <Spis nazwa="Materiały" wiersze={materialy} />
+      <Spis nazwa="Obliczenia" wiersze={obliczenia} />
     </Kawalki>
   );
 }
