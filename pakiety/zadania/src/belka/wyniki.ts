@@ -131,9 +131,16 @@ function statyka(model: Model, reakcje: readonly Reakcja[], przyjete: Readonly<W
   const [Mmax, Mmin] = [Math.max(0, ...M), Math.min(0, ...M)];
   const prog = PROG * Math.max(Mmax, -Mmin, 1);
   return {
-    ...Object.fromEntries(podpory.flatMap((p, i) => [
-      ...(trzyma(p.wiezy.pion) ? [[`R_${p.id}`, reakcje[i]!.R]] : []), ...(trzyma(p.wiezy.obrot) ? [[`M_${p.id}`, reakcje[i]!.M]] : []),
-    ])),
+    ...Object.fromEntries(podpory.flatMap((p, i) => {
+      const { R, M: utwierdzenia } = reakcje[i]!;
+      const trzymane: [string, number][] = [];
+
+      if (trzyma(p.wiezy.pion)) trzymane.push([`R_${p.id}`, R]);
+
+      if (trzyma(p.wiezy.obrot)) trzymane.push([`M_${p.id}`, utwierdzenia]);
+
+      return trzymane;
+    })),
     ...(Mmax > prog && { M_max: Mmax }), ...(-Mmin > prog && { M_min: Mmin }), V_max: Math.max(...V),
   };
 }

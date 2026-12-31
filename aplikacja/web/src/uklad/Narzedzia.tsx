@@ -321,7 +321,8 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
   const s = u.przekroje.find((q) => q.id === p.przekroj)!;
   const swoj = materialPreta(u, p);
   const maWlasny = swoj !== undefined && jestWlasny(swoj);
-  const opcje = new Map([...CZESTE.map((k): PrzekrojUkladu => ({ id: '', rodzaj: 'ksztalt', ksztalt: k })), ...typyPretow(u).filter((t) => t.rodzaj === 'ksztalt')].map((t) => [JSON.stringify('ksztalt' in t ? t.ksztalt : ''), nazwaKsztaltuPreta(t)]));
+  const ksztalty = new Map([...CZESTE, ...typyPretow(u).flatMap((t) => (t.rodzaj === 'ksztalt' ? [t.ksztalt] : []))].map((ksztalt) => [JSON.stringify(ksztalt), ksztalt]));
+  const opcje = [...ksztalty].map(([wartosc, ksztalt]) => ({ wartosc, etykieta: nazwaKsztaltuPreta({ id: '', rodzaj: 'ksztalt', ksztalt }) }));
   const sily = jeden && jestObliczona(wynik) ? silyPreta(wynik, u.prety.indexOf(p)) : null;
   const schemat = naKtorySchemat(u);
   const dlaczego = jeden ? bezOdpowiedzi(u, p) : null;
@@ -330,7 +331,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
       {jeden && ocena && ocena !== pierwszaZla(oceny) ? <p>{ocena.zdanie}.</p> : null}
       {jeden ? <PoleUkladu nazwa="Długość" jednostka="m" wartosc={dlugosc(u, p)} min={0.05} zmien={(q, v) => ustawDlugosc(q, p.id, v)} /> : null}
       {s.rodzaj === 'ksztalt' || jestProfilem(s) || jestRura(s) ? <WyborProfilu profil={jestProfilem(s) ? s.nazwa : null} kratownica={p.praca !== undefined} wlasnyMaterial={maWlasny} onZwykly={(n) => { zmienUklad((q) => ustawProfil(q, ids, n)); ustaw({ profil: n, materialJakRama: false }); }} onProfil={(n) => { zmienUklad((q) => ustawProfil(q, ids, n, maWlasny)); ustaw({ profil: n }); }} /> : null}
-      {s.rodzaj === 'ksztalt' ? <PoleWyboruUkladu nazwa="Kształt" wartosc={JSON.stringify(s.ksztalt)} opcje={[...opcje].map(([wartosc, etykieta]) => ({ wartosc, etykieta }))} onZmiana={(v) => zmienUklad((q) => ustawKsztalt(q, ids, JSON.parse(v) as Przekroj))} /> : null}
+      {s.rodzaj === 'ksztalt' ? <PoleWyboruUkladu nazwa="Kształt" wartosc={JSON.stringify(s.ksztalt)} opcje={opcje} onZmiana={(v) => zmienUklad((q) => ustawKsztalt(q, ids, ksztalty.get(v) ?? s.ksztalt))} /> : null}
       <MaterialPretow key={`material ${p.id}`} u={u} prety={[p, ...prety.slice(1)]} ids={ids} />
       {sily ? (
         <dl className={css.sily}>

@@ -4,13 +4,13 @@ import { dirname } from 'node:path';
 import { otworzMagazyn, type Magazyn } from '../../serwer/src/baza.ts';
 import type { Serwer } from '../../serwer/src/serwer.ts';
 import { WERSJA_PROGRAMU } from '../../serwer/src/wersja.ts';
+import { trescBledu } from './awaria.ts';
 import { skopiujBazeZDawnegoMiejsca } from './dawna-baza.ts';
 import { uruchomNaPoprzednimPorcie } from './poprzedni-port.ts';
 import type { DoSerwera, OdSerwera, PowodAwarii } from './umowa-serwera.ts';
 
 const okno = process.parentPort;
 const wyslij = (w: OdSerwera): void => okno.postMessage(w);
-const trescBledu = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 let magazyn: Magazyn | null = null;
 let serwer: Serwer | null = null;

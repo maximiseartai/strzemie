@@ -245,3 +245,25 @@ it('gdy na liście jest wersja niewiadomego pochodzenia, program po starcie pyta
   expect(nowe.strona.dokument().tresc.nazwa).toBe('Garaż');
   expect(nowe.strona.useZapis.getState().konflikt?.projekt.nazwa).toBe('Garaż z innego komputera');
 });
+
+it('uszkodzona kopia okna nie dokłada na listę belki, której nikt nie zrobił', async () => {
+  const { s } = await pierwszaKarta(DOBRA_SIEC);
+  await s.biegnij(3000);
+  const [wpis] = s.magazyn.lista();
+
+  if (wpis === undefined) throw new Error('Belki nie ma na liście.');
+  s.wyrwijWtyczke(new Map([['strzemie.roboczy', JSON.stringify({ projekt: { zepsuty: true }, zrodlo: { id: wpis.id, rewizja: 0 }, zapisany: true, zLinku: false, praca: null })]]));
+  s.otworz();
+  await s.biegnij(DO_KONCA_MS);
+  expect(naLiscie(s)).toEqual(['Garaż']);
+});
+
+it('gdy pamięć okna zniknęła, program otwiera ostatnią belkę z listy, zamiast pytać, co policzyć', async () => {
+  const { s } = await pierwszaKarta(DOBRA_SIEC);
+  await s.biegnij(3000);
+  s.wyrwijWtyczke(new Map());
+  const nowe = s.otworz();
+  await s.biegnij(DO_KONCA_MS);
+  expect(nowe.strona.dokument().tresc.nazwa).toBe('Garaż');
+  expect(naLiscie(s)).toEqual(['Garaż']);
+});

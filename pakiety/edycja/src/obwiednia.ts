@@ -85,7 +85,7 @@ const pamiec = new WeakMap<Uklad, Map<StanKombinacji, Obwiednie | null>>();
 export function zapamietaj(u: Uklad, stan: StanKombinacji, o: Obwiednie | null): void {
   let wedlug = pamiec.get(u);
 
-  if (!wedlug) pamiec.set(u, (wedlug = new Map()));
+  if (!wedlug) pamiec.set(u, (wedlug = new Map<StanKombinacji, Obwiednie | null>()));
   wedlug.set(stan, o);
 }
 
