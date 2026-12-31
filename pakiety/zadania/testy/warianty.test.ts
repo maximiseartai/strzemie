@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ileRoznych, kolejka, zadanieZTekstu, zapiszZadanie, type Zadanie } from '../src/index.ts';
+import { kolejka, zadanieZTekstu, zapiszZadanie } from '../src/index.ts';
 import { NAZWY_TEMATOW, temat, warianty, zgodne } from './pomoc.ts';
 
 describe.each(NAZWY_TEMATOW)('temat %s', (nazwa) => {
@@ -69,48 +69,5 @@ describe('klucz zgadza się z rachunkiem na kartce', () => {
       zgodne(wyniki.ksi_podpora, ksi);
       zgodne(wyniki.A_s1_podpora, (wyniki.M_Ed_podpora! * 1e6) / ((1 - ksi / 2) * wyniki.d_podpora! * (500 / 1.15)) / 100);
     }
-  });
-});
-
-describe('kogo kolejka pomija', () => {
-  const zebro = temat('zebro');
-  const zakres = (zmiany: Partial<Zadanie['parametry']>): Zadanie => ({ ...zebro, dopuszczalne: {}, parametry: { ...zebro.parametry, ...zmiany } as Zadanie['parametry'] });
-
-  it('belki, której nie da się zazbroić, nikt nie dostaje', () => {
-    const k = kolejka(zakres({ L: { nazwa: 'Rozpiętość', jednostka: 'm', od: 6, do: 12, co: 0.5 } }));
-    k.doNumeru(100);
-    expect(k.odrzucone.zbrojenie).toBeGreaterThan(20);
-    for (const w of k.warianty) expect(w.wyniki.ksi_podpora).toBeLessThan(0.494);
-  });
-
-  it('siła, która wyszłaby za podporę, to już inne zadanie', () => {
-    const z = temat('gerbera');
-    const k = kolejka({ ...z, parametry: { ...z.parametry, c: { nazwa: 'Siła od podpory A', jednostka: 'm', od: 4, do: 8, co: 1 } } });
-    k.doNumeru(60);
-    expect(k.odrzucone.uklad).toBeGreaterThan(20);
-    for (const { parametry: { c, L1 } } of k.warianty) expect(Number(c)).toBeLessThan(Number(L1));
-  });
-
-  it('dwie kombinacje z tą samą belką to jeden wariant', () => {
-    const { wzor } = zebro;
-    const p = (nazwa: string) => ({ nazwa, od: 1, do: 3, co: 1 });
-    const z: Zadanie = { ...zebro, wzor, typoweBledy: [], dopuszczalne: {}, dane: { 'obciazenia.0.q1': '=a+b', 'obciazenia.0.q2': '=a+b' }, parametry: { a: p('a'), b: p('b') } };
-    const k = kolejka(z);
-    k.doNumeru(100);
-    expect(k.kombinacji).toBe(9);
-    expect(k.warianty).toHaveLength(5);
-    expect(ileRoznych(k)).toEqual({ ile: 5, dokladnie: true });
-  });
-
-  it('zakres, w którym nic nie pasuje, kończy się od razu, także przy setkach milionów kombinacji', () => {
-    const p = (nazwa: string, od: number) => ({ nazwa, od, do: od + 199, co: 1 });
-    const z: Zadanie = {
-      ...zebro, typoweBledy: [], dopuszczalne: {}, parametry: { a: p('a', 900), b: p('b', 900), c: p('c', 1), d: p('d', 1) },
-      dane: { 'obciazenia.0.q1': '=a', 'obciazenia.0.q2': '=a', 'obciazenia.1.q1': '=b+c+d', 'obciazenia.1.q2': '=b+c+d' },
-    };
-    const k = kolejka(z);
-    k.doNumeru(1);
-    expect(k.kombinacji).toBe(1.6e9);
-    expect([k.koniec, k.warianty.length]).toEqual([true, 0]);
   });
 });

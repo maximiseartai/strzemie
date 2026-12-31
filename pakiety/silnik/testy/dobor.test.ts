@@ -1,36 +1,13 @@
 /** Propozycje zbrojenia. Każdą sprawdzamy od nowa przez `analizuj`, czyli drogą, którą pójdzie projekt po przyjęciu. */
 import { describe, expect, it } from 'vitest';
-import { dobierzZbrojenie, type Dobor } from '../src/dobor/index.ts';
+import { dobierzZbrojenie } from '../src/dobor/index.ts';
 import { nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, type Projekt } from '../src/index.ts';
-import { wykazStali } from '../src/wykaz/pozycje.ts';
-import { belkaNaPodporach, liniowe, losowe, policz, sila, swobodna, wspornik } from './pomoc.ts';
+import { przekroczone, sprawdzObietnice } from './obietnice-doboru.ts';
+import { belkaNaPodporach, liniowe, sila, swobodna } from './pomoc.ts';
 
-const przekroczone = (p: Projekt): string[] => policz(p).analiza.sprawdzenia.filter((s) => s.status === 'przekroczone').map((s) => s.id);
 const przyklad = (id: string): Projekt => PRZYKLADY.find((p) => p.id === id)!.projekt;
 /** Z zapowiedzianymi ściankami, bo o niepodanych program tylko pyta. */
 const zeSciankami = (p: Projekt): Projekt => ({ ...p, belka: { ...p.belka, przyrostGraniczny: 500 } });
-
-/** To, co obiecuje każda propozycja. */
-function sprawdzObietnice(projekt: Projekt, d: Dobor, opis = ''): void {
-  expect(d.propozycje.length, opis).toBeLessThanOrEqual(3);
-  const zle = przekroczone(projekt);
-  expect(d.przekroczone.map((s) => s.id), opis).toEqual(zle);
-  for (const p of d.propozycje) {
-    const zostalo = przekroczone(p.projekt);
-    const gdzie = `${opis} ${p.zdanie}`;
-    expect(p.pozostale.map((s) => s.id), gdzie).toEqual(zostalo);
-    // Naprawia co najmniej jeden warunek i nie psuje żadnego innego.
-    expect(zostalo.length, gdzie).toBeLessThan(zle.length);
-    for (const id of zostalo) expect(zle, gdzie).toContain(id);
-    expect(p.zmiany.length, gdzie).toBeGreaterThan(0);
-    for (const z of p.zmiany) expect(z.naprawia.length, `${gdzie} ${z.opis}`).toBeGreaterThan(0);
-    expect(p.stal.po, gdzie).toBeCloseTo(wykazStali(p.projekt).masa, 9);
-    expect(p.stal.przed, gdzie).toBeCloseTo(wykazStali(projekt).masa, 9);
-    for (const { id, przed, po } of p.skutki) {
-      expect([policz(projekt).jedno(id).wytezenie, policz(p.projekt).jedno(id).wytezenie], `${gdzie} ${id}`).toEqual([przed, po]);
-    }
-  }
-}
 
 describe('dobór zbrojenia', () => {
   it('belka, która wszystko spełnia, nie dostaje propozycji', () => {
@@ -129,35 +106,5 @@ describe('dobór zbrojenia', () => {
     const d = dobierzZbrojenie(p);
     sprawdzObietnice(p, d);
     expect(d.propozycje[0]!.pozostale).toEqual([]);
-  });
-
-  describe('losowe belki: każda propozycja robi to, co obiecuje, z prętów handlowych', () => {
-    const { miedzy, z, los } = losowe(77);
-    let propozycji = 0;
-    let i = 0;
-
-    it.each([8, 16, 24])('do belki %i', (doIlu) => {
-      for (; i < doIlu; i++) {
-        const L = miedzy(4, 7);
-        const zmien = (q: Projekt) => {
-          q.zbrojenie.prety[0]!.srednica = z([12, 16, 20]);
-          q.zbrojenie.prety[1]! = { ...q.zbrojenie.prety[1]!, liczba: 2, srednica: z([10, 12, 16]) };
-          q.zbrojenie.strzemiona[0]!.rozstaw = z([150, 250, 400]);
-          q.zbrojenie.otulina = z([15, 25, 30]);
-        };
-        const obciazenia = (dlugosc: number) => [liniowe('g', 'G', miedzy(5, 25), 0, dlugosc), liniowe('q', 'A', miedzy(5, 20), 0, dlugosc)];
-        const p = los() < 0.2 ? wspornik(L / 3, obciazenia(L / 3), zmien) : los() < 0.4 ? belkaNaPodporach([0, L, 2 * L], 2 * L, obciazenia(2 * L), zmien) : swobodna(L, obciazenia(L), zmien);
-        const d = dobierzZbrojenie(p);
-        sprawdzObietnice(p, d, `belka ${i}`);
-        propozycji += d.propozycje.length;
-        for (const { projekt } of d.propozycje) {
-          const nowe = projekt.zbrojenie.prety.filter((g) => !p.zbrojenie.prety.some((q) => q.id === g.id && q.srednica === g.srednica));
-          for (const g of nowe) expect([12, 14, 16, 20, 25, 28, 32]).toContain(g.srednica);
-        }
-      }
-      expect(i).toBe(doIlu);
-    });
-
-    it('propozycji jest ponad 20', () => { expect(propozycji).toBeGreaterThan(20); });
   });
 });

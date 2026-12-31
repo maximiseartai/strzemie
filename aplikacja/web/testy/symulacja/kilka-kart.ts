@@ -1,8 +1,8 @@
 import type vm from 'node:vm';
 import type { Projekt } from '@strzemie/silnik';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Pochodzenie } from './symulacja/pochodzenie.ts';
-import { Swiat, zbudujStrone, type Okno, type Siec } from './symulacja/swiat.ts';
+import { Pochodzenie } from './pochodzenie.ts';
+import { Swiat, zbudujStrone, type Okno, type Siec } from './swiat.ts';
 
 const ZIAREN = Number(process.env.STRZEMIE_ZIAREN ?? 30);
 
@@ -22,9 +22,7 @@ const SIECI = {
   'gubiona sieć': { zgubioneZapytania: 0.08, zgubioneOdpowiedzi: 0.12, najwolniej: 800 },
 } satisfies { readonly [nazwa: string]: Siec };
 
-let skrypt: vm.Script;
-
-beforeAll(async () => { skrypt = await zbudujStrone(); });
+export type NazwaSieci = keyof typeof SIECI;
 
 const zmien = ({ strona }: Okno, f: (q: Projekt) => Projekt): void => {
   strona.zmienProjekt(f);
@@ -38,7 +36,7 @@ interface Przebieg {
   readonly falszywe: number;
 }
 
-async function przebieg(ziarno: number, siec: Siec): Promise<Przebieg> {
+async function przebieg(skrypt: vm.Script, ziarno: number, siec: Siec): Promise<Przebieg> {
   const s = new Swiat(skrypt, ziarno, siec);
   const p = new Pochodzenie(s);
   const zywe = (): Okno[] => s.okna.filter((o) => o.zyje);
@@ -95,9 +93,15 @@ async function przebieg(ziarno: number, siec: Siec): Promise<Przebieg> {
   return { problemy: [...p.problemy, ...s.bledy.map(String)], slad: p.slad, pytania: p.pytania, falszywe: p.falszywePytania };
 }
 
-describe.each(Object.entries(SIECI))('kilka kart, w których te same wartości wracają, %s', (_, siec) => {
-  it.each(Array.from({ length: ZIAREN }, (__, i) => OD_ZIARNA + i))('ziarno %i: niczyja zmiana nie znika bez pytania i nie ma podwójnych wpisów', async (ziarno) => {
-    const { problemy, slad } = await przebieg(ziarno, { ...siec });
-    expect(problemy, slad.join('\n')).toEqual([]);
+export function kilkaKart(siec: NazwaSieci): void {
+  describe(`kilka kart, w których te same wartości wracają, ${siec}`, () => {
+    let skrypt: vm.Script;
+
+    beforeAll(async () => { skrypt = await zbudujStrone(); });
+
+    it.each(Array.from({ length: ZIAREN }, (_, i) => OD_ZIARNA + i))('ziarno %i: niczyja zmiana nie znika bez pytania i nie ma podwójnych wpisów', async (ziarno) => {
+      const { problemy, slad } = await przebieg(skrypt, ziarno, { ...SIECI[siec] });
+      expect(problemy, slad.join('\n')).toEqual([]);
+    });
   });
-});
+}
