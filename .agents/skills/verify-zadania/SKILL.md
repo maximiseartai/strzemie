@@ -31,6 +31,7 @@ Zadanie przechodzi przez kilka miejsc, które nic o sobie nie wiedzą: okno prow
 | `AgentNieZnaBelkiZZadania` | Belki otwartej z zadania agent nie czyta także po odświeżeniu, z listy i z drugiego okna. | Agent rozwiązuje zadanie okrężną drogą. |
 | `PorazkeLiczeniaWidac` | Gdy belki nie udało się policzyć, ekran to mówi i daje spróbować jeszcze raz. | „Szukam belki” stoi bez końca. |
 | `ChwaliDopieroPoPytaniach` | „Na każde pytanie masz dobrą odpowiedź” stoi dopiero po zadaniu pytań. | Student słyszy, że umie wszystko, choć nikt go nie zapytał. |
+| `ObronaZadajePytania` | Gdy rama daje pytania, program je zadaje, także po naprawie ramy, której nie dało się policzyć. | „Układam pytania” stoi bez końca. |
 
 Każda ma test o tej samej nazwie w `aplikacja/web/testy/model-zadania-obietnice.test.ts`, na prawdziwym kodzie i słowami człowieka przy ekranie.
 
@@ -51,20 +52,27 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 
 | Kod | Na czym opiera się model |
 | --- | --- |
-| `zadania/stan.ts` `rozdano`, `rozdaneInaczej`, `wszyscyMajaTeDane` | Zadanie pamięta każdą rozdaną wersję. Porównuje tylko to, od czego zależą numery, i tylko prowadzący może powiedzieć, że dawnych wersji nikt już nie ma. |
-| `pakiety/zadania/src/format.ts`, `zapiszPlikProwadzacego` | Plik z rozdanymi wersjami ma `wersja: 2`, więc starszy program prosi o aktualizację, zamiast je zgubić. |
+| `zadania/stan.ts` `rozdano`, `rozdaneInaczej`, `wszyscyMajaTeDane`, `wrocDoRozdanego` | Zadanie pamięta każdą rozdaną wersję. Porównuje tylko to, od czego zależą numery, i tylko prowadzący może powiedzieć, że dawnych wersji nikt już nie ma. |
 | `zadania/stan.ts` `zapisUkladanego`, `stan/zapis-po-ciszy.ts` | Układanie zapisuje się po pół sekundy ciszy, a od razu przy zamknięciu okna i przejściu do innego zadania. |
 | `zadania/stan.ts` `otworzZapisane` | Lista mówi tylko, które zadanie otworzyć. Treść przychodzi z pamięci w chwili otwarcia i nie zapisuje się, dopóki ktoś jej nie zmieni. |
-| `zadania/odpowiedzi.ts` `jestDoInnejBelki` | Odpowiedź niesie odcisk belki, dla której ją wpisano, a ekran porównuje go z belką, którą pokazuje. |
-| `zadania/stan.ts` `rozwiaz` | Najpierw odczyt, potem ekran. Otwarcie nie zapisuje żadnej odpowiedzi, tylko numer. Na ekranie zostaje to, co wpisano w trakcie odczytu. |
-| `zadania/stan.ts` `odpowiedz`, `zmienNumer`, `zadania/odpowiedzi.ts` | Każda odpowiedź to osobny wpis w pamięci, z zadaniem, numerem i wielkością w kluczu, więc okna i numery niczego sobie nie nadpisują. Zapis to jeden `put` w tej samej chwili, bo odczyt przed zapisem nie zdążyłby przy zamykaniu okna. |
-| `zadania/pamiec.ts` `zapamietaj` | Nieudany zapis czeka i idzie jeszcze raz po następnym udanym. Dopóki coś czeka, ekran o tym mówi. |
+| `zadania/stan.ts` `rozwiaz` | Najpierw odczyt, potem ekran. Otwarcie nie zapisuje żadnej odpowiedzi, tylko numer. Na ekranie zostaje to, co wpisano w trakcie odczytu, i to, czego nie udało się zapisać. |
+| `zadania/stan.ts` `odpowiedz`, `zmienNumer`, `zadania/odpowiedzi.ts` | Każda odpowiedź to osobny wpis w pamięci, z zadaniem, numerem i wielkością w kluczu, więc okna i numery niczego sobie nie nadpisują. Zapis to jeden `put` w tej samej chwili, bo odczyt przed zapisem nie zdążyłby przy zamykaniu okna. Odpowiedź niesie odcisk belki, dla której ją wpisano. |
+| `zadania/pamiec.ts` `zapamietaj`, `ponowNieudane` | Nieudany zapis czeka i idzie jeszcze raz po następnym udanym. Model robi to w jednym kroku. |
+| `zadania/KlopotZPamiecia.tsx` | Dopóki jakiś zapis czeka, zdanie o tym stoi na ekranie, także przed zdaniem o nieudanym odczycie. |
 | `api/przegladarka.ts` `szuflada` | Zapisy i odczyty idą w kolejności zlecenia. Zapis zlecony przed zamknięciem okna dochodzi. Odczyt odróżnia brak zapisu od nieudanego odczytu. |
+| `api/link.ts` `odbierzLink` | Adres czyści się od razu, więc po odświeżeniu do zadania prowadzi lista, a nie adres. |
+| `zadania/otworz.ts` `otworzZadanie` | Link i plik idą tą samą drogą, a zepsute zadanie niczego nie otwiera. |
+| `zadania/index.tsx` | Lista pokazuje zaczęte zadania studenta i układane przez prowadzącego. Bez żadnego zaczyna się nowe. |
+| `pakiety/zadania/src/format.ts`, `zapiszPlikProwadzacego` | Plik z rozdanymi wersjami ma `wersja: 2`, więc starszy program prosi o aktualizację, zamiast je zgubić. |
+| `zadania/Rozwiazywanie.tsx` | „Zamknij zadanie” jest zawsze, a przy liczbie do innej belki stoi, że jest do poprzednich danych. |
+| `zadania/Ukladanie.tsx` | Ostrzeżenie po rozdaniu ma dwa zdania: nikt nie ma tych danych albo część osób ma inne. |
+| `zadania/Klucz.tsx` | Podgląd „tak jak student” niczego nie zapisuje, więc nie miesza się z pracą studenta. |
+| `zadania/usePonawiane.ts`, `zadania/useWarianty.ts` | Pusty wynik z wątku znaczy porażkę, a ekran o niej mówi. „Spróbuj jeszcze raz” zleca to samo nowym obiektem. Sam wątek i jego kolejka mają własny model, `verify-obliczenia`. |
 | `agent/okno.ts` `zakazZadania`, `wykonaj`, `agent/ekran.ts` `ustawEkran` | Zakaz jest sprawdzany na początku i jeszcze raz po każdym czekaniu, tuż przed zmianą ekranu. Patrzy na stan okna i na pole `zadanieOdProwadzacego` w dokumencie. |
-| `zadania/usePonawiane.ts`, `Rozwiazywanie.tsx`, `Ukladanie.tsx` | Pusty wynik z wątku znaczy porażkę. „Spróbuj jeszcze raz” zleca to samo nowym obiektem. Sam wątek i jego kolejka mają własny model, `verify-obliczenia`. |
-| `obrona/stan.ts` `usePytania`, `obrona/index.tsx` | Rozmowa zaczyna się, gdy są pytania, i od nowa, gdy z ramy zniknęło wszystko, o co program pytał. Bez zadanych pytań ekran końcowy się nie pokaże. |
+| `obrona/stan.ts` `usePytania`, `wybierzElement` | Program pamięta ostatnio ułożone pytania i dla której ramy i elementu są. Gdy pasują, rozmowa rusza od razu, zanim ktoś zdąży kliknąć. Zaczyna się, gdy są pytania i żadne z nich nie było zadane. |
+| `obrona/rozmowa.ts` `zadane`, `obrona/index.tsx` `Tresc` | Zadane jest tylko to pytanie, które dzisiejsza rama dalej daje. Bez takiego pytania ekran końcowy się nie pokaże. |
 
-`model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- zadania --potwierdz`.
+`model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, zapisz commit i dopiero wtedy: `npm run modele -- zadania --potwierdz`. Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, użyj `/maintain-formal-verification-skill`.
 
 ## Gdy coś pada
 
@@ -82,4 +90,5 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 - Połączenia z pamięcią zerwanego przez nowszą wersję programu w innej karcie.
 - Dwóch okien, w których prowadzący naraz układa to samo zadanie. Zostaje ostatni zapis.
 - Zmiany numeru i danych jednocześnie z pracą w dwóch oknach. Zakresy są osobne, bo razem mają miliony stanów.
+- Ponawiania nieudanych zapisów po kolei. W programie każdy idzie osobno i część może się udać wcześniej.
 - `pomylka/stan.ts`. Trzyma tylko wybór i odpowiedzi na pytania o pokaz, a po odświeżeniu zaczyna od nowa bez szkody.

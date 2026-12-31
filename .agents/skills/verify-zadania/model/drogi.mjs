@@ -45,7 +45,7 @@ const naglowek = ({ wersja, numer }) => (wersja === 0 ? null : { wersja, numer }
 function widac(s) {
   switch (s.zakres) {
     case 'liczenie': return { belka: s.belka };
-    case 'obrona': return { rama: s.rama, rozmowa: s.rozmowa };
+    case 'obrona': return { rama: s.rama, element: s.element, saPytania: taSama(s.ulozone, [s.rama, s.element]), rozmowa: s.rozmowa };
     default: return {
       dane: s.dane, rozdane: s.rozdane.toSorted(), zapisany: { dane: s.zapisany.dane, rozdane: s.zapisany.rozdane.toSorted() },
       okna: s.tryb.slice(0, s.zakres === 'dwa okna' ? 2 : 1).map((tryb, o) => (tryb === 'zadanie' ? { ...naglowek(s.ekran[o]), liczby: liczby(s.ekran[o].liczby) } : null)),
@@ -82,7 +82,7 @@ function cecha({ krok, przed, po }) {
   const { okno: o, bezMiejsca, zlyOdczyt } = argumenty(krok, przed, po);
   const zmienia = (nazwa) => (taSama(przed[nazwa], po[nazwa]) ? 0 : po[nazwa]);
 
-  return JSON.stringify([krok, przed.zakres, bezMiejsca, zlyOdczyt, o === undefined ? [ostrzega(przed), ostrzega(po)] : okno(przed, o - 1), zmienia('zginelo'), zmienia('zapomnial'), zmienia('zaslonil'), zmienia('agentZna'), przed.belka, przed.rama, przed.rozmowa]);
+  return JSON.stringify([krok, przed.zakres, bezMiejsca, zlyOdczyt, o === undefined ? [ostrzega(przed), ostrzega(po)] : okno(przed, o - 1), zmienia('zginelo'), zmienia('zapomnial'), zmienia('zaslonil'), zmienia('agentZna'), przed.belka, przed.rama, taSama(przed.ulozone, [przed.rama, przed.element]), przed.rozmowa, taSama(po.ulozone, [po.rama, po.element]), krok.startsWith('Agent') && [przed.tryb[0], przed.dokument[0], przed.agent.widzial], przed.zakres === 'agent' && [po.tryb[0], po.dokument[0]]]);
 }
 
 function wczytaj(dot) {

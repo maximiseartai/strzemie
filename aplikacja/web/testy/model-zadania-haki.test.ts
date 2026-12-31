@@ -11,7 +11,7 @@ import { noweRamyNaObrone } from './symulacja/ramy-na-obrone.ts';
 
 const zLiczenie = z.object({ belka: z.literal(['nie szuka', 'szuka', 'jest', 'nie udalo sie']) });
 
-const zObrona = z.object({ rama: z.literal(['stoi', 'nie stoi']), rozmowa: z.literal(['nie zaczeta', 'bez pytan', 'pyta', 'skonczona']) });
+const zObrona = z.object({ rama: z.literal(['stoi', 'nie stoi']), element: z.literal([1, 2]), saPytania: z.boolean(), rozmowa: z.literal(['nie zaczeta', 'bez pytan', 'pyta', 'skonczona']) });
 
 const drogi = (zakres: string) => drogiModelu().drogi.filter((d) => d.zakres === zakres).map((d, nr) => [nr + 1, d.kroki.map((k) => k.krok).join(' '), d] as const);
 
@@ -74,6 +74,8 @@ it.each(drogi('liczenie'))('zakres „liczenie”, droga %i: %s', async (_nr, _k
   await hak.zniknij();
 });
 
+const RYGLE = { 1: 'DE', 2: 'EF' } as const;
+
 const SESJA = 5;
 
 const DO_KONCA_UKLADANIA_MS = 1000;
@@ -90,9 +92,8 @@ function etap(r: Rozmowa): z.infer<typeof zObrona>['rozmowa'] {
 
 it.each(drogi('obrona'))('zakres „obrona”, droga %i: %s', async (_nr, _kroki, { poczatek, kroki }) => {
   let stan = zObrona.parse(poczatek);
-  let element = 0;
   const ramy = noweRamyNaObrone();
-  useObrona.setState({ sesja: SESJA, wybrane: {}, rozmowa: NIEZACZETA });
+  useObrona.setState({ sesja: SESJA, wybrane: { rygiel: RYGLE[1] }, rozmowa: NIEZACZETA });
   const hak = await uruchomHak(({ rama }: { readonly rama: keyof typeof ramy }) => usePytania(ramy[rama], SESJA), { rama: stan.rama });
   const ulozone = (): Promise<void> => hak.zrob(() => void vi.advanceTimersByTime(DO_KONCA_UKLADANIA_MS));
 
@@ -100,23 +101,18 @@ it.each(drogi('obrona'))('zakres „obrona”, droga %i: %s', async (_nr, _kroki
     stan = zObrona.parse({ ...stan, ...zmiana });
 
     if (krok === 'UkladaPytania') await ulozone();
-    else if (krok === 'ZmieniaRame') {
-      await hak.podaj({ rama: stan.rama });
-
-      if (stan.rozmowa !== 'nie zaczeta') await ulozone();
-    } else if (krok === 'WybieraInnyElement') {
-      const rygle = hak.wynik().mozliwe.rygiel;
-      const wybrany = rygle[++element % rygle.length];
-      await hak.zrob(() => { if (wybrany) wybierzElement('rygiel', wybrany.id); });
-    } else if (krok === 'OdpowiadaDobrze') {
+    else if (krok === 'ZmieniaRame') await hak.podaj({ rama: stan.rama });
+    else if (krok === 'WybieraElement') await hak.zrob(() => wybierzElement('rygiel', RYGLE[stan.element]));
+    else if (krok === 'OdpowiadaDobrze') {
       const pytania = hak.wynik().pytania ?? [];
       const lista = zadane(useObrona.getState().rozmowa, pytania);
       await hak.zrob(() => { for (const p of lista) zmienRozmowe((r) => dalej(odpowiedz(r, p, { rodzaj: 'nieWiem' }), lista.length)); });
     } else nieznany(krok);
 
-    expect(etap(useObrona.getState().rozmowa), krok).toBe(stan.rozmowa);
-
-    if (stan.rozmowa !== 'nie zaczeta') expect((hak.wynik().pytania ?? []).length > 0, `pytania po ${krok}`).toBe(stan.rama === 'stoi');
+    const { pytania } = hak.wynik();
+    const ruszyJeszczeWTejChwili = stan.saPytania && stan.rama === 'stoi' && stan.rozmowa === 'nie zaczeta';
+    expect(etap(useObrona.getState().rozmowa), krok).toBe(ruszyJeszczeWTejChwili ? 'pyta' : stan.rozmowa);
+    expect(pytania && pytania.length > 0, `pytania po ${krok}`).toBe(stan.saPytania ? stan.rama === 'stoi' : null);
   }
 
   await hak.zniknij();

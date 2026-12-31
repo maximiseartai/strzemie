@@ -1,16 +1,16 @@
 ---- MODULE Zadania ----
-EXTENDS Naturals, Sequences
+EXTENDS Integers, Sequences
 
 CONSTANT Zakresy
 
-VARIABLES zakres, dane, rozdane, zapisany, lista, uLudzi, zapomnial, cofnal, tryb, ekran, czyta, naglowek, pamiec, niezapisane, klopot, wpisane, zginelo, oddane, dokument, agent, agentZna, zaslonil, belka, rama, rozmowa
+VARIABLES zakres, dane, rozdane, zapisany, lista, uLudzi, zapomnial, cofnal, tryb, ekran, czyta, naglowek, pamiec, niezapisane, klopot, wpisane, zginelo, oddane, dokument, agent, agentZna, zaslonil, belka, rama, element, ulozone, rozmowa
 
 prowadzacy == <<dane, rozdane, zapisany, lista, uLudzi, zapomnial, cofnal>>
 wPamieci == <<naglowek, pamiec, niezapisane, klopot, wpisane, zginelo>>
 student == <<tryb, ekran, czyta, wPamieci, oddane>>
 zAgentem == <<dokument, agent, agentZna, zaslonil>>
-obok == <<zakres, belka, rama, rozmowa>>
-vars == <<zakres, prowadzacy, student, zAgentem, belka, rama, rozmowa>>
+obok == <<zakres, belka, rama, element, ulozone, rozmowa>>
+vars == <<zakres, prowadzacy, student, zAgentem, belka, rama, element, ulozone, rozmowa>>
 
 Okna == {1, 2}
 Wersje == {1, 2}
@@ -57,6 +57,8 @@ Init ==
   /\ zaslonil = FALSE
   /\ belka = "nie szuka"
   /\ rama = "nie stoi"
+  /\ element = 1
+  /\ ulozone = <<"nic", 0>>
   /\ rozmowa = "nie zaczeta"
 
 Teraz == [dane |-> dane, rozdane |-> rozdane]
@@ -64,6 +66,7 @@ Ostrzega == \E w \in rozdane : w # dane
 GrupaMaInneBelki == \E w \in uLudzi : w # dane
 Zapomina(przez) == zapomnial' = IF zapomnial = "nie" /\ ~(rozdane \subseteq rozdane') THEN przez ELSE zapomnial
 
+KoniecDrogi == zakres = "droga" /\ oddane # NieOddane
 TrwaOtwieranie == \E o \in Okna : czyta[o] # NieCzyta
 UkladaZadanie == zakres = "uklad" \/ (zakres = "droga" /\ ~TrwaOtwieranie)
 PracujeStudent(o) == o \in UzywaneOkna /\ (zakres \in {"dwa okna", "pamiec", "agent"} \/ (zakres = "droga" /\ ~TrwaOtwieranie))
@@ -161,7 +164,7 @@ ZapisujeLiczbe(o, k, liczba) ==
   \/ ZapisNieudany(o, FALSE, {liczba})
 
 Czyta(o, w, n) ==
-  /\ oddane = NieOddane
+  /\ ~KoniecDrogi
   /\ czyta[o] = NieCzyta
   /\ \E udany \in {TRUE} \cup (IF ZawodnaPamiec THEN {FALSE} ELSE {}) :
        czyta' = [czyta EXCEPT ![o] = [wersja |-> w, numer |-> n, udany |-> udany, naglowek |-> IF udany THEN naglowek ELSE BezNaglowka, liczby |-> IF udany THEN pamiec ELSE {}]]
@@ -206,7 +209,7 @@ PokazujeZadanie(o) ==
 
 WpisujeNumer(o) ==
   /\ PracujeStudent(o)
-  /\ oddane = NieOddane
+  /\ ~KoniecDrogi
   /\ tryb[o] = "zadanie"
   /\ \E n \in Numery \ {ekran[o].numer} :
        /\ ekran' = [ekran EXCEPT ![o].numer = n]
@@ -217,7 +220,7 @@ WpisujeNumer(o) ==
 
 WpisujeLiczbe(o) ==
   /\ PracujeStudent(o)
-  /\ oddane = NieOddane
+  /\ ~KoniecDrogi
   /\ tryb[o] = "zadanie"
   /\ ekran[o].numer # BezNumeru
   /\ \E p \in Pytania :
@@ -231,7 +234,7 @@ WpisujeLiczbe(o) ==
 
 OdswiezaOkno(o) ==
   /\ PracujeStudent(o)
-  /\ oddane = NieOddane
+  /\ ~KoniecDrogi
   /\ tryb[o] = "zadanie"
   /\ tryb' = [tryb EXCEPT ![o] = "bez zadania"]
   /\ ekran' = [ekran EXCEPT ![o] = Pusto]
@@ -244,7 +247,7 @@ OdswiezaOkno(o) ==
 
 WychodziZZadania(o) ==
   /\ PracujeStudent(o)
-  /\ oddane = NieOddane
+  /\ ~KoniecDrogi
   /\ tryb[o] = "zadanie"
   /\ tryb' = [tryb EXCEPT ![o] = "bez zadania"]
   /\ ekran' = [ekran EXCEPT ![o] = Pusto]
@@ -252,8 +255,9 @@ WychodziZZadania(o) ==
   /\ UNCHANGED <<prowadzacy, czyta, naglowek, pamiec, niezapisane, wpisane, zginelo, oddane, zAgentem, obok>>
 
 Oddaje(o) ==
+  /\ zakres = "droga"
   /\ PracujeStudent(o)
-  /\ oddane = NieOddane
+  /\ ~KoniecDrogi
   /\ tryb[o] = "zadanie"
   /\ ekran[o].numer # BezNumeru
   /\ NaEkranie(ekran[o]) = {<<p, ekran[o].numer, ekran[o].wersja>> : p \in Pytania}
@@ -307,41 +311,48 @@ LiczydloSzuka ==
   /\ zakres = "liczenie"
   /\ belka # "szuka"
   /\ belka' = "szuka"
-  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, rama, rozmowa>>
+  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, rama, element, ulozone, rozmowa>>
 
 LiczydloOddaje ==
   /\ belka = "szuka"
   /\ belka' = "jest"
-  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, rama, rozmowa>>
+  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, rama, element, ulozone, rozmowa>>
 
 LiczydloPada ==
   /\ belka = "szuka"
   /\ belka' = "nie udalo sie"
-  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, rama, rozmowa>>
+  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, rama, element, ulozone, rozmowa>>
+
+BrakZadanych == rozmowa \in {"nie zaczeta", "bez pytan"}
+SaPytania == ulozone = <<rama, element>>
+PytaniaCzekajaNaStart == SaPytania /\ rama = "stoi" /\ BrakZadanych
 
 UkladaPytania ==
   /\ zakres = "obrona"
-  /\ rozmowa = "nie zaczeta"
-  /\ rama = "stoi"
-  /\ rozmowa' = "pyta"
-  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, belka, rama>>
+  /\ ~SaPytania \/ PytaniaCzekajaNaStart
+  /\ ulozone' = <<rama, element>>
+  /\ rozmowa' = IF rama = "stoi" /\ BrakZadanych THEN "pyta" ELSE rozmowa
+  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, belka, rama, element>>
 
 ZmieniaRame ==
   /\ zakres = "obrona"
+  /\ ~PytaniaCzekajaNaStart
   /\ rama' = IF rama = "stoi" THEN "nie stoi" ELSE "stoi"
-  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, belka, rozmowa>>
+  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, belka, element, ulozone, rozmowa>>
 
 OdpowiadaDobrze ==
   /\ rozmowa = "pyta"
   /\ rama = "stoi"
+  /\ SaPytania
   /\ rozmowa' = "skonczona"
-  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, belka, rama>>
+  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, belka, rama, element, ulozone>>
 
-WybieraInnyElement ==
+WybieraElement ==
   /\ zakres = "obrona"
-  /\ rozmowa # "nie zaczeta"
+  /\ ~PytaniaCzekajaNaStart
+  /\ element' = 3 - element
   /\ rozmowa' = "nie zaczeta"
-  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, belka, rama>>
+  /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, belka, rama, ulozone>>
 
 Next ==
   \/ Rozdaje
@@ -372,7 +383,7 @@ Next ==
   \/ UkladaPytania
   \/ ZmieniaRame
   \/ OdpowiadaDobrze
-  \/ WybieraInnyElement
+  \/ WybieraElement
 
 Spec == Init /\ [][Next]_vars
 
@@ -384,8 +395,9 @@ NapisPrzyBelce ==
   ELSE "Belka"
 
 NapisNaObronie ==
-  IF rama = "nie stoi" THEN "Najpierw popraw rame"
-  ELSE IF rozmowa = "nie zaczeta" THEN "Ukladam pytania"
+  IF ~SaPytania THEN "Ukladam pytania"
+  ELSE IF rama = "nie stoi" THEN "Najpierw popraw rame"
+  ELSE IF BrakZadanych THEN "Ukladam pytania"
   ELSE IF rozmowa = "pyta" THEN "Pytanie"
   ELSE "Na kazde pytanie masz dobra odpowiedz"
 
@@ -404,10 +416,11 @@ LiczbyPrzezyjaPonowneOtwarcie == zginelo # "ponowne otwarcie"
 LiczbyPrzezyjaDrugieOkno == zginelo # "drugie okno"
 LiczbyPrzezyjaZlyOdczyt == zginelo # "zly odczyt"
 EkranMowiZeNieZapisal == \A o \in Okna : niezapisane[o] # NicNieCzeka => klopot[o].zapis
-ZadanieWracaBezLinku == \A o \in UzywaneOkna : tryb[o] = "bez zadania" /\ ~TrwaOtwieranie /\ oddane = NieOddane /\ pamiec # {} => ENABLED WracaDoZaczetego(o)
-ZadanieDaSieZamknac == \A o \in UzywaneOkna : tryb[o] = "zadanie" /\ oddane = NieOddane /\ ~TrwaOtwieranie => ENABLED WychodziZZadania(o)
+ZadanieWracaBezLinku == \A o \in UzywaneOkna : tryb[o] = "bez zadania" /\ pamiec # {} => czyta[o] # NieCzyta \/ ENABLED WracaDoZaczetego(o)
+ZadanieDaSieZamknac == \A o \in UzywaneOkna : tryb[o] = "zadanie" => ENABLED WychodziZZadania(o)
 AgentNieZaslaniaZadania == ~zaslonil
 AgentNieZnaBelkiZZadania == "belka z zadania" \notin agentZna
 PorazkeLiczeniaWidac == belka = "nie udalo sie" => NapisPrzyBelce # "Szukam belki"
 ChwaliDopieroPoPytaniach == NapisNaObronie = "Na kazde pytanie masz dobra odpowiedz" => rozmowa = "skonczona"
+ObronaZadajePytania == rama = "stoi" /\ SaPytania => rozmowa # "bez pytan"
 ====

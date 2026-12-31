@@ -19,7 +19,8 @@
     "AgentNieZaslaniaZadania": "Agent, który zaczął coś otwierać przed zadaniem, nie zasłania i nie podmienia zadania na ekranie.",
     "AgentNieZnaBelkiZZadania": "Belki z zadania, którą student otworzył w programie, agent nie widzi także po odświeżeniu okna.",
     "PorazkeLiczeniaWidac": "Gdy belki dla numeru nie udało się policzyć, ekran to mówi, zamiast szukać jej bez końca.",
-    "ChwaliDopieroPoPytaniach": "Ekran przed obroną mówi „Na każde pytanie masz dobrą odpowiedź” dopiero po zadaniu pytań."
+    "ChwaliDopieroPoPytaniach": "Ekran przed obroną mówi „Na każde pytanie masz dobrą odpowiedź” dopiero po zadaniu pytań.",
+    "ObronaZadajePytania": "Gdy rama daje pytania, program je zadaje, także gdy student wszedł na obronę z ramą, której nie dało się policzyć."
   },
   "kod": {
     "aplikacja/web/src/zadania/stan.ts": [
@@ -107,7 +108,8 @@
       "najwazniejszyKlopot",
       "odczytano",
       "nieudaneOdpowiedzi",
-      "zapamietaj"
+      "zapamietaj",
+      "ponowNieudane"
     ],
     "aplikacja/web/src/zadania/odpowiedzi.ts": [
       "kluczOdpowiedzi",
@@ -349,13 +351,23 @@
       "konfiguracja": "Zadania-szeroko.cfg"
     },
     {
-      "nazwa": "rozmowa zaczyna się bez pytań",
-      "gdzie": "obrona/stan.ts usePytania, przyjmij",
+      "nazwa": "ekran końcowy nie pyta, czy cokolwiek zadano",
+      "gdzie": "obrona/index.tsx Tresc, lista.length === 0",
       "zamien": [
-        "  /\\ rama = \"stoi\"\n  /\\ rozmowa' = \"pyta\"\n",
-        "  /\\ rozmowa' = IF rama = \"stoi\" THEN \"pyta\" ELSE \"bez pytan\"\n"
+        "  ELSE IF BrakZadanych THEN \"Ukladam pytania\"\n",
+        ""
       ],
       "lamie": "ChwaliDopieroPoPytaniach",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "rozmowa zaczyna się tylko raz, także bez pytań",
+      "gdzie": "obrona/stan.ts usePytania, przyjmij",
+      "zamien": [
+        "  /\\ ~SaPytania \\/ PytaniaCzekajaNaStart\n  /\\ ulozone' = <<rama, element>>\n  /\\ rozmowa' = IF rama = \"stoi\" /\\ BrakZadanych THEN \"pyta\" ELSE rozmowa\n",
+        "  /\\ ~SaPytania \\/ rozmowa = \"nie zaczeta\"\n  /\\ ulozone' = <<rama, element>>\n  /\\ rozmowa' = IF rozmowa = \"nie zaczeta\" THEN (IF rama = \"stoi\" THEN \"pyta\" ELSE \"bez pytan\") ELSE rozmowa\n"
+      ],
+      "lamie": "ObronaZadajePytania",
       "konfiguracja": "Zadania-szeroko.cfg"
     }
   ],
