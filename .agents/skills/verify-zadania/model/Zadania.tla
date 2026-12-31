@@ -1,12 +1,13 @@
 ---- MODULE Zadania ----
-EXTENDS Naturals
+EXTENDS Naturals, Sequences
 
 CONSTANTS Zakresy, Poprawki
 
-VARIABLES zakres, dane, rozdane, zapisany, lista, uLudzi, zapomnial, cofnal, tryb, ekran, czyta, pamiec, wpisane, zginelo, oddane, dokument, agent, agentZna, zaslonil, belka, rama, rozmowa
+VARIABLES zakres, dane, rozdane, zapisany, lista, uLudzi, zapomnial, cofnal, tryb, ekran, czyta, naglowek, pamiec, niezapisane, klopot, wpisane, zginelo, oddane, dokument, agent, agentZna, zaslonil, belka, rama, rozmowa
 
 prowadzacy == <<dane, rozdane, zapisany, lista, uLudzi, zapomnial, cofnal>>
-student == <<tryb, ekran, czyta, pamiec, wpisane, zginelo, oddane>>
+wPamieci == <<naglowek, pamiec, niezapisane, klopot, wpisane, zginelo>>
+student == <<tryb, ekran, czyta, wPamieci, oddane>>
 zAgentem == <<dokument, agent, agentZna, zaslonil>>
 obok == <<zakres, belka, rama, rozmowa>>
 vars == <<zakres, prowadzacy, student, zAgentem, belka, rama, rozmowa>>
@@ -23,20 +24,17 @@ BezNumeru == 0
 NieRozdane == {}
 NieOddane == 0
 Nikt == [okno |-> 0, widzial |-> "nic"]
-Pusto == [wersja |-> 0, numer |-> BezNumeru, liczby |-> {}, odlozone |-> {}]
-NieCzyta == [wersja |-> 0, numer |-> BezNumeru, bylo |-> Pusto, wtedy |-> Pusto]
+BezNaglowka == [wersja |-> 0, numer |-> BezNumeru]
+Pusto == [wersja |-> 0, numer |-> BezNumeru, liczby |-> {}]
+NieCzyta == [wersja |-> 0, numer |-> BezNumeru, udany |-> TRUE, naglowek |-> BezNaglowka, liczby |-> {}]
+NicNieCzeka == [numer |-> FALSE, liczby |-> {}]
+BezKlopotu == [zapis |-> FALSE, odczyt |-> FALSE]
 BezListy == [dane |-> 0, rozdane |-> NieRozdane]
 
 PamietaKazdeRozdanie == "DrugieRozdanieOstrzega" \in Poprawki
 PlikNiesieRozdanie == "PlikPamietaRozdanie" \in Poprawki
 ListaCzytaNaNowo == "DrugieOknoPamietaRozdanie" \in Poprawki
 MowiOInnychDanych == "StudentWieOInnychDanych" \in Poprawki
-TrzymaLiczbyKazdegoNumeru == "LiczbyPrzezyjaZmianeNumeru" \in Poprawki
-BierzeSwiezyZapis == "LiczbyPrzezyjaPonowneOtwarcie" \in Poprawki
-ScalaZapisyOkien == "LiczbyPrzezyjaDrugieOkno" \in Poprawki
-NieOtwieraNieczytelnego == "LiczbyPrzezyjaZlyOdczyt" \in Poprawki
-MowiOBrakuMiejsca == "EkranMowiZeNieZapisal" \in Poprawki
-MaListeZaczetych == "ZadanieWracaBezLinku" \in Poprawki
 MaWyjscie == "ZadanieDaSieZamknac" \in Poprawki
 AgentPytaDrugiRaz == "AgentNieZaslaniaZadania" \in Poprawki
 DokumentWieZeZZadania == "AgentNieZnaBelkiZZadania" \in Poprawki
@@ -55,7 +53,10 @@ Init ==
   /\ tryb = [o \in Okna |-> "bez zadania"]
   /\ ekran = [o \in Okna |-> Pusto]
   /\ czyta = [o \in Okna |-> NieCzyta]
-  /\ pamiec = Pusto
+  /\ naglowek = BezNaglowka
+  /\ pamiec = {}
+  /\ niezapisane = [o \in Okna |-> NicNieCzeka]
+  /\ klopot = [o \in Okna |-> BezKlopotu]
   /\ wpisane = {}
   /\ zginelo = "nic"
   /\ oddane = NieOddane
@@ -135,53 +136,73 @@ OtwieraZDawnejListy ==
   /\ Zapomina("drugie okno")
   /\ UNCHANGED <<uLudzi, cofnal, student, zAgentem, obok>>
 
-Wszystkie(k) == k.liczby \cup k.odlozone
+TaSama(l, k) == l[1] = k[1] /\ l[2] = k[2]
+Najnowsze(dawne, nowe) == {l \in dawne : \A k \in nowe : ~TaSama(l, k)} \cup nowe
+NaEkranie(k) == {l \in k.liczby : l[2] = k.numer}
 
-NaNumer(k, n) ==
-  LET liczby == IF TrzymaLiczbyKazdegoNumeru THEN Wszystkie(k) ELSE {}
-  IN [k EXCEPT !.numer = n, !.liczby = {l \in liczby : l[2] = n}, !.odlozone = {l \in liczby : l[2] # n}]
+Zginely == ~(wpisane' \subseteq pamiec' \cup UNION {niezapisane'[o].liczby : o \in Okna})
+Zginie(przez) == zginelo' = IF zginelo = "nic" /\ Zginely THEN przez ELSE zginelo
 
-Scalone(co) ==
-  LET zInnychOkien == IF ScalaZapisyOkien THEN {l \in Wszystkie(pamiec) : \A k \in Wszystkie(co) : k[1] # l[1] \/ k[2] # l[2]} ELSE {}
-  IN [co EXCEPT !.liczby = @ \cup {l \in zInnychOkien : l[2] = co.numer}, !.odlozone = @ \cup {l \in zInnychOkien : l[2] # co.numer}]
+ZapisUdany(o, nowyNaglowek, liczby) ==
+  /\ naglowek' = nowyNaglowek
+  /\ pamiec' = Najnowsze(pamiec, Najnowsze(niezapisane[o].liczby, liczby))
+  /\ niezapisane' = [niezapisane EXCEPT ![o] = NicNieCzeka]
+  /\ klopot' = [klopot EXCEPT ![o].zapis = FALSE]
 
-Zginie(co, przez) == zginelo' = IF zginelo = "nic" /\ ~(wpisane' \subseteq Wszystkie(co)) THEN przez ELSE zginelo
+ZapisNieudany(o, zNumerem, liczby) ==
+  /\ ZawodnaPamiec
+  /\ niezapisane' = [niezapisane EXCEPT ![o] = [numer |-> @.numer \/ zNumerem, liczby |-> Najnowsze(@.liczby, liczby)]]
+  /\ klopot' = [klopot EXCEPT ![o].zapis = TRUE]
+  /\ UNCHANGED <<naglowek, pamiec>>
 
-Zapisuje(co, przez) ==
-  \/ pamiec' = Scalone(co) /\ Zginie(Scalone(co), przez)
-  \/ ZawodnaPamiec /\ pamiec # Scalone(co) /\ pamiec' = pamiec /\ Zginie(pamiec, "brak miejsca")
+ZapisujeNumer(o, k) == ZapisUdany(o, [wersja |-> k.wersja, numer |-> k.numer], {}) \/ ZapisNieudany(o, TRUE, {})
+
+ZapisujeLiczbe(o, k, liczba) ==
+  \/ ZapisUdany(o, IF niezapisane[o].numer THEN [wersja |-> k.wersja, numer |-> k.numer] ELSE naglowek, {liczba})
+  \/ ZapisNieudany(o, FALSE, {liczba})
+
+Czyta(o, w, n) ==
+  /\ oddane = NieOddane
+  /\ czyta[o] = NieCzyta
+  /\ \E udany \in {TRUE} \cup (IF ZawodnaPamiec THEN {FALSE} ELSE {}) :
+       czyta' = [czyta EXCEPT ![o] = [wersja |-> w, numer |-> n, udany |-> udany, naglowek |-> IF udany THEN naglowek ELSE BezNaglowka, liczby |-> IF udany THEN pamiec ELSE {}]]
+  /\ UNCHANGED <<prowadzacy, tryb, ekran, wPamieci, oddane, zAgentem, obok>>
 
 OtwieraLink(o) ==
   /\ PracujeStudent(o)
-  /\ oddane = NieOddane
-  /\ czyta[o] = NieCzyta
-  /\ \E w \in uLudzi, n \in {BezNumeru} \cup NumeryWLinkach, bylo \in {pamiec} \cup (IF ZawodnaPamiec THEN {Pusto} ELSE {}) :
-       czyta' = [czyta EXCEPT ![o] = [wersja |-> w, numer |-> n, bylo |-> bylo, wtedy |-> pamiec]]
-  /\ UNCHANGED <<prowadzacy, tryb, ekran, pamiec, wpisane, zginelo, oddane, zAgentem, obok>>
+  /\ \E w \in uLudzi, n \in {BezNumeru} \cup NumeryWLinkach : Czyta(o, w, n)
 
-NieczytelnyZapis(c) == c.bylo # c.wtedy
+WracaDoZaczetego(o) ==
+  /\ PracujeStudent(o)
+  /\ tryb[o] # "zadanie"
+  /\ naglowek # BezNaglowka
+  /\ Czyta(o, naglowek.wersja, naglowek.numer)
 
-Otwarte(c) ==
-  LET bylo == IF BierzeSwiezyZapis /\ pamiec # c.wtedy THEN pamiec ELSE c.bylo
-  IN IF bylo = Pusto THEN [Pusto EXCEPT !.wersja = c.wersja, !.numer = c.numer]
-     ELSE IF c.numer \in {BezNumeru, bylo.numer} THEN [bylo EXCEPT !.wersja = c.wersja]
-     ELSE [NaNumer(bylo, c.numer) EXCEPT !.wersja = c.wersja]
+Pierwszy(numery) == LET niezerowe == SelectSeq(numery, LAMBDA n : n # BezNumeru) IN IF niezerowe = <<>> THEN BezNumeru ELSE Head(niezerowe)
 
-CoMogloZgubic(c) ==
-  IF pamiec # c.wtedy THEN "ponowne otwarcie"
-  ELSE IF NieczytelnyZapis(c) THEN "zly odczyt"
-  ELSE IF c.numer \notin {BezNumeru, c.bylo.numer} THEN "inny numer"
-  ELSE "zwykla praca"
+Otwarte(o) == [wersja |-> czyta[o].wersja, numer |-> Pierwszy(<<czyta[o].numer, ekran[o].numer, czyta[o].naglowek.numer>>), liczby |-> Najnowsze(czyta[o].liczby, ekran[o].liczby)]
 
 PokazujeZadanie(o) ==
   /\ czyta[o] # NieCzyta
   /\ czyta' = [czyta EXCEPT ![o] = NieCzyta]
+  /\ tryb' = [tryb EXCEPT ![o] = "zadanie"]
+  /\ ekran' = [ekran EXCEPT ![o] = Otwarte(o)]
   /\ wpisane' = wpisane
-  /\ IF NieOtwieraNieczytelnego /\ NieczytelnyZapis(czyta[o])
-     THEN UNCHANGED <<tryb, ekran, pamiec, zginelo>>
-     ELSE /\ tryb' = [tryb EXCEPT ![o] = "zadanie"]
-          /\ ekran' = [ekran EXCEPT ![o] = Otwarte(czyta[o])]
-          /\ Zapisuje(Otwarte(czyta[o]), CoMogloZgubic(czyta[o]))
+  /\ IF Otwarte(o).numer = BezNumeru
+     THEN klopot' = [klopot EXCEPT ![o].odczyt = ~czyta[o].udany] /\ UNCHANGED <<naglowek, pamiec, niezapisane>>
+     ELSE \/ /\ naglowek' = [wersja |-> Otwarte(o).wersja, numer |-> Otwarte(o).numer]
+             /\ pamiec' = Najnowsze(pamiec, niezapisane[o].liczby)
+             /\ niezapisane' = [niezapisane EXCEPT ![o] = NicNieCzeka]
+             /\ klopot' = [klopot EXCEPT ![o] = [zapis |-> FALSE, odczyt |-> ~czyta[o].udany]]
+          \/ /\ ZawodnaPamiec
+             /\ niezapisane' = [niezapisane EXCEPT ![o].numer = TRUE]
+             /\ klopot' = [klopot EXCEPT ![o] = [zapis |-> TRUE, odczyt |-> ~czyta[o].udany]]
+             /\ UNCHANGED <<naglowek, pamiec>>
+  /\ zginelo' = IF zginelo # "nic" THEN zginelo
+                ELSE IF ~(ekran[o].liczby \subseteq ekran'[o].liczby) THEN "ponowne otwarcie"
+                ELSE IF Zginely THEN (IF czyta[o].udany THEN "ponowne otwarcie" ELSE "zly odczyt")
+                ELSE IF ~(Najnowsze(czyta[o].liczby, ekran[o].liczby) \subseteq ekran'[o].liczby) THEN "zwykla praca"
+                ELSE "nic"
   /\ UNCHANGED <<prowadzacy, oddane, zAgentem, obok>>
 
 WpisujeNumer(o) ==
@@ -189,10 +210,10 @@ WpisujeNumer(o) ==
   /\ oddane = NieOddane
   /\ tryb[o] = "zadanie"
   /\ \E n \in Numery \ {ekran[o].numer} :
-       LET nowe == NaNumer(ekran[o], n)
-       IN /\ ekran' = [ekran EXCEPT ![o] = nowe]
-          /\ wpisane' = wpisane
-          /\ Zapisuje(nowe, IF ekran[o].liczby = pamiec.liczby THEN "inny numer" ELSE "drugie okno")
+       /\ ekran' = [ekran EXCEPT ![o].numer = n]
+       /\ wpisane' = wpisane
+       /\ ZapisujeNumer(o, ekran'[o])
+       /\ Zginie("inny numer")
   /\ UNCHANGED <<prowadzacy, tryb, czyta, oddane, zAgentem, obok>>
 
 WpisujeLiczbe(o) ==
@@ -201,13 +222,12 @@ WpisujeLiczbe(o) ==
   /\ tryb[o] = "zadanie"
   /\ ekran[o].numer # BezNumeru
   /\ \E p \in Pytania :
-       LET e == ekran[o]
-           liczba == <<p, e.numer, e.wersja>>
-           nowe == [e EXCEPT !.liczby = {l \in @ : l[1] # p} \cup {liczba}]
-       IN /\ liczba \notin e.liczby
-          /\ ekran' = [ekran EXCEPT ![o] = nowe]
-          /\ wpisane' = {l \in wpisane : l[1] # p \/ l[2] # e.numer} \cup {liczba}
-          /\ Zapisuje(nowe, IF e.liczby = pamiec.liczby THEN "zwykla praca" ELSE "drugie okno")
+       LET liczba == <<p, ekran[o].numer, ekran[o].wersja>>
+       IN /\ liczba \notin ekran[o].liczby
+          /\ ekran' = [ekran EXCEPT ![o].liczby = Najnowsze(@, {liczba})]
+          /\ wpisane' = Najnowsze(wpisane, {liczba})
+          /\ ZapisujeLiczbe(o, ekran[o], liczba)
+          /\ Zginie(IF ekran[o].liczby = pamiec THEN "zwykla praca" ELSE "drugie okno")
   /\ UNCHANGED <<prowadzacy, tryb, czyta, oddane, zAgentem, obok>>
 
 OdswiezaOkno(o) ==
@@ -218,7 +238,10 @@ OdswiezaOkno(o) ==
   /\ ekran' = [ekran EXCEPT ![o] = Pusto]
   /\ czyta' = [czyta EXCEPT ![o] = NieCzyta]
   /\ agent' = IF agent.okno = o THEN Nikt ELSE agent
-  /\ UNCHANGED <<prowadzacy, pamiec, wpisane, zginelo, oddane, dokument, agentZna, zaslonil, obok>>
+  /\ wpisane' = wpisane \ (niezapisane[o].liczby \ pamiec)
+  /\ niezapisane' = [niezapisane EXCEPT ![o] = NicNieCzeka]
+  /\ klopot' = [klopot EXCEPT ![o] = BezKlopotu]
+  /\ UNCHANGED <<prowadzacy, naglowek, pamiec, zginelo, oddane, dokument, agentZna, zaslonil, obok>>
 
 WychodziZZadania(o) ==
   /\ PracujeStudent(o)
@@ -227,27 +250,16 @@ WychodziZZadania(o) ==
   /\ tryb[o] = "zadanie"
   /\ tryb' = [tryb EXCEPT ![o] = "bez zadania"]
   /\ ekran' = [ekran EXCEPT ![o] = Pusto]
-  /\ UNCHANGED <<prowadzacy, czyta, pamiec, wpisane, zginelo, oddane, zAgentem, obok>>
-
-WracaDoZaczetego(o) ==
-  /\ PracujeStudent(o)
-  /\ oddane = NieOddane
-  /\ MaListeZaczetych
-  /\ tryb[o] # "zadanie"
-  /\ czyta[o] = NieCzyta
-  /\ pamiec # Pusto
-  /\ tryb' = [tryb EXCEPT ![o] = "zadanie"]
-  /\ ekran' = [ekran EXCEPT ![o] = pamiec]
-  /\ UNCHANGED <<prowadzacy, czyta, pamiec, wpisane, zginelo, oddane, zAgentem, obok>>
+  /\ UNCHANGED <<prowadzacy, czyta, wPamieci, oddane, zAgentem, obok>>
 
 Oddaje(o) ==
   /\ PracujeStudent(o)
   /\ oddane = NieOddane
   /\ tryb[o] = "zadanie"
   /\ ekran[o].numer # BezNumeru
-  /\ ekran[o].liczby = {<<p, ekran[o].numer, ekran[o].wersja>> : p \in Pytania}
+  /\ NaEkranie(ekran[o]) = {<<p, ekran[o].numer, ekran[o].wersja>> : p \in Pytania}
   /\ oddane' = ekran[o].wersja
-  /\ UNCHANGED <<prowadzacy, tryb, ekran, czyta, pamiec, wpisane, zginelo, zAgentem, obok>>
+  /\ UNCHANGED <<prowadzacy, tryb, ekran, czyta, wPamieci, zAgentem, obok>>
 
 OtwieraBelkeWProgramie(o) ==
   /\ zakres = "agent"
@@ -369,19 +381,19 @@ NapisNaObronie ==
 ProwadzacyWieOZmianie == GrupaMaInneBelki /\ zapomnial = "nie" => Ostrzega
 UkladWracaPoZamknieciu == ~cofnal
 LiczbyWracaja == zginelo # "zwykla praca"
-LiczbyPrzySwoimNumerze == \A o \in Okna : \A l \in ekran[o].liczby : l[2] = ekran[o].numer
+LiczbyPrzySwoimNumerze == \A o \in Okna : \A l \in NaEkranie(ekran[o]) : l[2] = ekran[o].numer
 AgentOdmawiaPrzyZadaniu == "zadanie" \notin agentZna
 
 DrugieRozdanieOstrzega == GrupaMaInneBelki /\ zapomnial = "drugie rozdanie" => Ostrzega
 PlikPamietaRozdanie == GrupaMaInneBelki /\ zapomnial = "plik" => Ostrzega
 DrugieOknoPamietaRozdanie == GrupaMaInneBelki /\ zapomnial = "drugie okno" => Ostrzega
-StudentWieOInnychDanych == \A o \in Okna : \A l \in ekran[o].liczby : l[3] = ekran[o].wersja \/ MowiOInnychDanych
+StudentWieOInnychDanych == \A o \in Okna : \A l \in NaEkranie(ekran[o]) : l[3] = ekran[o].wersja \/ MowiOInnychDanych
 LiczbyPrzezyjaZmianeNumeru == zginelo # "inny numer"
 LiczbyPrzezyjaPonowneOtwarcie == zginelo # "ponowne otwarcie"
 LiczbyPrzezyjaDrugieOkno == zginelo # "drugie okno"
 LiczbyPrzezyjaZlyOdczyt == zginelo # "zly odczyt"
-EkranMowiZeNieZapisal == zginelo = "brak miejsca" => MowiOBrakuMiejsca
-ZadanieWracaBezLinku == \A o \in UzywaneOkna : tryb[o] = "bez zadania" /\ oddane = NieOddane /\ Wszystkie(pamiec) # {} => ENABLED WracaDoZaczetego(o) \/ (MaListeZaczetych /\ TrwaOtwieranie)
+EkranMowiZeNieZapisal == \A o \in Okna : niezapisane[o] # NicNieCzeka => klopot[o].zapis
+ZadanieWracaBezLinku == \A o \in UzywaneOkna : tryb[o] = "bez zadania" /\ ~TrwaOtwieranie /\ oddane = NieOddane /\ pamiec # {} => ENABLED WracaDoZaczetego(o)
 ZadanieDaSieZamknac == \A o \in UzywaneOkna : tryb[o] = "zadanie" /\ oddane = NieOddane => ENABLED WychodziZZadania(o) \/ (MaWyjscie /\ TrwaOtwieranie)
 AgentNieZaslaniaZadania == ~zaslonil
 AgentNieZnaBelkiZZadania == "belka z zadania" \notin agentZna

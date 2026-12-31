@@ -23,8 +23,7 @@
   },
   "kod": {
     "aplikacja/web/src/zadania/stan.ts": [
-      "ukladane",
-      "rozwiazywane",
+      "Rozwiazywane",
       "zapisUkladanego",
       "odczytajZapisane",
       "wejdz",
@@ -40,7 +39,11 @@
       "zapiszPlik",
       "otworzPlikZadania",
       "otworzWczytane",
+      "zapamietajNumer",
+      "zapamietajOdpowiedz",
       "rozwiaz",
+      "zobaczJakStudent",
+      "wrocDoZaczetego",
       "zmienNumer",
       "odpowiedz",
       "wrocDoUkladania"
@@ -88,6 +91,28 @@
     "aplikacja/web/src/obrona/index.tsx": [
       "Koniec",
       "Tresc"
+    ],
+    "aplikacja/web/src/zadania/pamiec.ts": [
+      "ukladaneWPamieci",
+      "studentWPamieci",
+      "odpowiedziWPamieci",
+      "jestZaczete",
+      "najwazniejszyKlopot",
+      "odczytano",
+      "zapamietaj"
+    ],
+    "aplikacja/web/src/zadania/odpowiedzi.ts": [
+      "kluczOdpowiedzi",
+      "poczatekKluczy",
+      "najnowsze",
+      "wpisaneDla"
+    ],
+    "aplikacja/web/src/zadania/KlopotZPamiecia.tsx": [
+      "KlopotZPamiecia"
+    ],
+    "aplikacja/web/src/zadania/index.tsx": [
+      "Zadania",
+      "Start"
     ]
   },
   "mutacje": [
@@ -109,36 +134,6 @@
         "naZamknieciu == zapisany"
       ],
       "lamie": "UkladWracaPoZamknieciu",
-      "konfiguracja": "Zadania-szeroko.cfg"
-    },
-    {
-      "nazwa": "otwarcie zadania zaczyna od pustego, zamiast od zapisanego",
-      "gdzie": "zadania/stan.ts rozwiaz, tenSam",
-      "zamien": [
-        "THEN [bylo EXCEPT !.wersja = c.wersja]",
-        "THEN [Pusto EXCEPT !.wersja = c.wersja]"
-      ],
-      "lamie": "LiczbyWracaja",
-      "konfiguracja": "Zadania-szeroko.cfg"
-    },
-    {
-      "nazwa": "wpisana liczba zostaje tylko na ekranie",
-      "gdzie": "zadania/stan.ts, useZadania.subscribe",
-      "zamien": [
-        "Zapisuje(nowe, IF e.liczby = pamiec.liczby",
-        "Zapisuje(pamiec, IF e.liczby = pamiec.liczby"
-      ],
-      "lamie": "LiczbyWracaja",
-      "konfiguracja": "Zadania-szeroko.cfg"
-    },
-    {
-      "nazwa": "zmiana numeru zostawia liczby z poprzedniego",
-      "gdzie": "zadania/stan.ts zmienNumer",
-      "zamien": [
-        "LET nowe == NaNumer(ekran[o], n)",
-        "LET nowe == [ekran[o] EXCEPT !.numer = n]"
-      ],
-      "lamie": "LiczbyPrzySwoimNumerze",
       "konfiguracja": "Zadania-szeroko.cfg"
     },
     {
@@ -192,66 +187,6 @@
       "konfiguracja": "Zadania-po-poprawkach.cfg"
     },
     {
-      "nazwa": "zmiana numeru kasuje liczby",
-      "gdzie": "zadania/stan.ts zmienNumer",
-      "zamien": [
-        "\"LiczbyPrzezyjaZmianeNumeru\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "LiczbyPrzezyjaZmianeNumeru",
-      "konfiguracja": "Zadania-po-poprawkach-bez-scalania.cfg"
-    },
-    {
-      "nazwa": "po odczycie program nie patrzy, co zmieniło się w tym czasie",
-      "gdzie": "zadania/stan.ts rozwiaz",
-      "zamien": [
-        "\"LiczbyPrzezyjaPonowneOtwarcie\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "LiczbyPrzezyjaPonowneOtwarcie",
-      "konfiguracja": "Zadania-po-poprawkach-bez-scalania.cfg"
-    },
-    {
-      "nazwa": "okno zapisuje całe swoje odpowiedzi na cudzych",
-      "gdzie": "api/przegladarka.ts szuflada, zapisz",
-      "zamien": [
-        "\"LiczbyPrzezyjaDrugieOkno\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "LiczbyPrzezyjaDrugieOkno",
-      "konfiguracja": "Zadania-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "nieudany odczyt udaje brak zapisu",
-      "gdzie": "api/przegladarka.ts szuflada, odczytaj",
-      "zamien": [
-        "\"LiczbyPrzezyjaZlyOdczyt\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "LiczbyPrzezyjaZlyOdczyt",
-      "konfiguracja": "Zadania-po-poprawkach-bez-scalania.cfg"
-    },
-    {
-      "nazwa": "nikt nie czyta wyniku zapisu",
-      "gdzie": "zadania/stan.ts, useZadania.subscribe",
-      "zamien": [
-        "\"EkranMowiZeNieZapisal\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "EkranMowiZeNieZapisal",
-      "konfiguracja": "Zadania-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "program nie pokazuje zaczętych zadań",
-      "gdzie": "zadania/index.tsx Start",
-      "zamien": [
-        "\"ZadanieWracaBezLinku\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "ZadanieWracaBezLinku",
-      "konfiguracja": "Zadania-po-poprawkach.cfg"
-    },
-    {
       "nazwa": "zadanie z linku nie ma wyjścia",
       "gdzie": "zadania/Rozwiazywanie.tsx zUkladania",
       "zamien": [
@@ -300,6 +235,96 @@
       ],
       "lamie": "ChwaliDopieroPoPytaniach",
       "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "otwarte zadanie nie pokazuje liczb z pamięci",
+      "gdzie": "zadania/stan.ts rozwiaz, najnowsze",
+      "zamien": [
+        "liczby |-> Najnowsze(czyta[o].liczby, ekran[o].liczby)]\n",
+        "liczby |-> ekran[o].liczby]\n"
+      ],
+      "lamie": "LiczbyWracaja",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "wpisana liczba zostaje tylko na ekranie",
+      "gdzie": "zadania/stan.ts odpowiedz, zapamietajOdpowiedz",
+      "zamien": [
+        "          /\\ ZapisujeLiczbe(o, ekran[o], liczba)\n",
+        "          /\\ UNCHANGED <<naglowek, pamiec, niezapisane, klopot>>\n"
+      ],
+      "lamie": "LiczbyWracaja",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "ekran pokazuje liczby wszystkich numerów",
+      "gdzie": "zadania/odpowiedzi.ts wpisaneDla",
+      "zamien": [
+        "NaEkranie(k) == {l \\in k.liczby : l[2] = k.numer}",
+        "NaEkranie(k) == k.liczby"
+      ],
+      "lamie": "LiczbyPrzySwoimNumerze",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zmiana numeru kasuje liczby",
+      "gdzie": "zadania/stan.ts zmienNumer",
+      "zamien": [
+        "       /\\ ZapisujeNumer(o, ekran'[o])\n",
+        "       /\\ naglowek' = [wersja |-> ekran[o].wersja, numer |-> n]\n       /\\ pamiec' = {l \\in pamiec : l[2] = n}\n       /\\ UNCHANGED <<niezapisane, klopot>>\n"
+      ],
+      "lamie": "LiczbyPrzezyjaZmianeNumeru",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "odczyt zastępuje to, co wpisano w tym czasie",
+      "gdzie": "zadania/stan.ts rozwiaz, naEkranie",
+      "zamien": [
+        "liczby |-> Najnowsze(czyta[o].liczby, ekran[o].liczby)]\n",
+        "liczby |-> czyta[o].liczby]\n"
+      ],
+      "lamie": "LiczbyPrzezyjaPonowneOtwarcie",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "okno zapisuje wszystkie swoje odpowiedzi na cudzych",
+      "gdzie": "zadania/stan.ts zapamietajOdpowiedz",
+      "zamien": [
+        "  /\\ pamiec' = Najnowsze(pamiec, Najnowsze(niezapisane[o].liczby, liczby))\n",
+        "  /\\ pamiec' = ekran'[o].liczby\n"
+      ],
+      "lamie": "LiczbyPrzezyjaDrugieOkno",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "po nieudanym odczycie program zapisuje puste zadanie",
+      "gdzie": "zadania/stan.ts rozwiaz",
+      "zamien": [
+        "     THEN klopot' = [klopot EXCEPT ![o].odczyt = ~czyta[o].udany] /\\ UNCHANGED <<naglowek, pamiec, niezapisane>>\n",
+        "     THEN klopot' = [klopot EXCEPT ![o].odczyt = ~czyta[o].udany] /\\ pamiec' = czyta[o].liczby /\\ UNCHANGED <<naglowek, niezapisane>>\n"
+      ],
+      "lamie": "LiczbyPrzezyjaZlyOdczyt",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "nikt nie czyta wyniku zapisu",
+      "gdzie": "zadania/pamiec.ts zapamietaj",
+      "zamien": [
+        "  /\\ klopot' = [klopot EXCEPT ![o].zapis = TRUE]\n",
+        "  /\\ klopot' = klopot\n"
+      ],
+      "lamie": "EkranMowiZeNieZapisal",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "program nie pokazuje zaczętych zadań",
+      "gdzie": "zadania/index.tsx Start, wrocDoZaczetego",
+      "zamien": [
+        "  /\\ naglowek # BezNaglowka\n",
+        "  /\\ FALSE\n"
+      ],
+      "lamie": "ZadanieWracaBezLinku",
+      "konfiguracja": "Zadania-szeroko.cfg"
     }
   ],
   "znane": {
@@ -318,30 +343,6 @@
     "StudentWieOInnychDanych": {
       "konfiguracja": "Zadania.cfg",
       "co": "Poprawione zadanie otwiera się z dawnymi liczbami i pokazuje przy nich „Nie zgadza się”, bez słowa o nowych danych."
-    },
-    "LiczbyPrzezyjaZmianeNumeru": {
-      "konfiguracja": "Zadania-szeroko.cfg",
-      "co": "Zmiana numeru od razu kasuje liczby także w pamięci, więc powrót do swojego numeru pokazuje puste pola."
-    },
-    "LiczbyPrzezyjaPonowneOtwarcie": {
-      "konfiguracja": "Zadania-szeroko.cfg",
-      "co": "Liczba wpisana między kliknięciem linku a otwarciem zadania znika z ekranu i z pamięci."
-    },
-    "LiczbyPrzezyjaDrugieOkno": {
-      "konfiguracja": "Zadania-szeroko.cfg",
-      "co": "Każde okno zapisuje całe swoje odpowiedzi, więc zostają tylko liczby z okna, w którym pisano ostatnio."
-    },
-    "LiczbyPrzezyjaZlyOdczyt": {
-      "konfiguracja": "Zadania-szeroko.cfg",
-      "co": "Nieudany albo nieczytelny odczyt wygląda jak brak zapisu, a puste zadanie od razu go nadpisuje."
-    },
-    "EkranMowiZeNieZapisal": {
-      "konfiguracja": "Zadania-szeroko.cfg",
-      "co": "Wynik zapisu odpowiedzi i zadania prowadzącego nie jest nigdzie sprawdzany, więc pełna pamięć nie zostawia śladu na ekranie."
-    },
-    "ZadanieWracaBezLinku": {
-      "konfiguracja": "Zadania.cfg",
-      "co": "Po odświeżeniu menu otwiera układanie nowego zadania. Liczby są w pamięci, ale prowadzi do nich tylko pierwotny link."
     },
     "ZadanieDaSieZamknac": {
       "konfiguracja": "Zadania-szeroko.cfg",
@@ -364,13 +365,12 @@
       "co": "Rozmowa zaczęta przy ramie, której nie da się policzyć, zostaje pusta. Po naprawie ramy ekran od razu chwali."
     }
   },
-  "potwierdzono": "34318f7ab6ce",
+  "potwierdzono": "cca1f0388840",
   "skroty": {
-    "aplikacja/web/src/zadania/stan.ts#ukladane": "c551c9dcb6645ecf",
-    "aplikacja/web/src/zadania/stan.ts#rozwiazywane": "bb9bb22cb19b23fb",
-    "aplikacja/web/src/zadania/stan.ts#zapisUkladanego": "ee3cf519f52059d7",
-    "aplikacja/web/src/zadania/stan.ts#odczytajZapisane": "e2b4e3aac62309c7",
-    "aplikacja/web/src/zadania/stan.ts#wejdz": "cf786b5234a4f2cc",
+    "aplikacja/web/src/zadania/stan.ts#Rozwiazywane": "bd351763807c72a2",
+    "aplikacja/web/src/zadania/stan.ts#zapisUkladanego": "3f82a15aecd0d837",
+    "aplikacja/web/src/zadania/stan.ts#odczytajZapisane": "2cb66829de14caab",
+    "aplikacja/web/src/zadania/stan.ts#wejdz": "b446636c382cc4f3",
     "aplikacja/web/src/zadania/stan.ts#uklada": "a830518d2726df1c",
     "aplikacja/web/src/zadania/stan.ts#otworzZapisane": "6f37c94bddc86043",
     "aplikacja/web/src/zadania/stan.ts#pokazStart": "50071f7cd8553078",
@@ -383,19 +383,23 @@
     "aplikacja/web/src/zadania/stan.ts#zapiszPlik": "0999fd7f48db7407",
     "aplikacja/web/src/zadania/stan.ts#otworzPlikZadania": "749f34a5b6d0fe4c",
     "aplikacja/web/src/zadania/stan.ts#otworzWczytane": "eba33edf88a51390",
-    "aplikacja/web/src/zadania/stan.ts#rozwiaz": "38f8cf29be79ecbb",
-    "aplikacja/web/src/zadania/stan.ts#zmienNumer": "99f8e68ff855ca30",
-    "aplikacja/web/src/zadania/stan.ts#odpowiedz": "e7093872d183c534",
+    "aplikacja/web/src/zadania/stan.ts#zapamietajNumer": "ee3a952c6ccff89f",
+    "aplikacja/web/src/zadania/stan.ts#zapamietajOdpowiedz": "bb44d477b97f8cd6",
+    "aplikacja/web/src/zadania/stan.ts#rozwiaz": "d123203c9672fd7d",
+    "aplikacja/web/src/zadania/stan.ts#zobaczJakStudent": "0da2472bff2682ac",
+    "aplikacja/web/src/zadania/stan.ts#wrocDoZaczetego": "287c8ad0e746bd3f",
+    "aplikacja/web/src/zadania/stan.ts#zmienNumer": "997cbb3c65397886",
+    "aplikacja/web/src/zadania/stan.ts#odpowiedz": "386efcf405c121ec",
     "aplikacja/web/src/zadania/stan.ts#wrocDoUkladania": "102797a3043ea979",
     "aplikacja/web/src/zadania/otworz.ts#otworzZadanie": "8bc3a7d6ab0c9658",
-    "aplikacja/web/src/zadania/Rozwiazywanie.tsx#Rozwiazywanie": "4cb57d527108cfc3",
-    "aplikacja/web/src/zadania/Ukladanie.tsx#Ukladanie": "a36ea56ae328cf54",
+    "aplikacja/web/src/zadania/Rozwiazywanie.tsx#Rozwiazywanie": "cf196490f147ed54",
+    "aplikacja/web/src/zadania/Ukladanie.tsx#Ukladanie": "8e08931c9b6bfa68",
     "aplikacja/web/src/zadania/useWarianty.ts#uruchom": "922737c775a86859",
     "aplikacja/web/src/zadania/useWarianty.ts#useWarianty": "d1aa99fe7bbe8a8d",
-    "aplikacja/web/src/stan/zapis-po-ciszy.ts#zapisPoCiszy": "8dd5af3b237a7d6c",
+    "aplikacja/web/src/stan/zapis-po-ciszy.ts#zapisPoCiszy": "db89d7598e70499d",
     "aplikacja/web/src/api/przegladarka.ts#transakcja": "cf1b3fedb47d863a",
     "aplikacja/web/src/api/przegladarka.ts#wykonaj": "6ca9d283d680642a",
-    "aplikacja/web/src/api/przegladarka.ts#szuflada": "f8fd5cd592122f33",
+    "aplikacja/web/src/api/przegladarka.ts#szuflada": "bdaa9604ce35c144",
     "aplikacja/web/src/api/link.ts#odbierzLink": "6569ac22ce84a980",
     "aplikacja/web/src/agent/okno.ts#poOtwarciu": "bf88e578ad3b3a12",
     "aplikacja/web/src/agent/okno.ts#otworzTresc": "d41ed82da6559774",
@@ -408,6 +412,20 @@
     "aplikacja/web/src/obrona/rozmowa.ts#dalej": "91a3eeb207578e24",
     "aplikacja/web/src/obrona/rozmowa.ts#doPowtorki": "555d0fbd626715ea",
     "aplikacja/web/src/obrona/index.tsx#Koniec": "327ff1bce707d2aa",
-    "aplikacja/web/src/obrona/index.tsx#Tresc": "95936cd2dce3daec"
+    "aplikacja/web/src/obrona/index.tsx#Tresc": "95936cd2dce3daec",
+    "aplikacja/web/src/zadania/pamiec.ts#ukladaneWPamieci": "3be2ae5b5b8117f3",
+    "aplikacja/web/src/zadania/pamiec.ts#studentWPamieci": "82e7550ac8028e35",
+    "aplikacja/web/src/zadania/pamiec.ts#odpowiedziWPamieci": "802abf244e218c31",
+    "aplikacja/web/src/zadania/pamiec.ts#jestZaczete": "5cce70d698ef32b4",
+    "aplikacja/web/src/zadania/pamiec.ts#najwazniejszyKlopot": "2d4c9b78ec7789f3",
+    "aplikacja/web/src/zadania/pamiec.ts#odczytano": "67e66900621c724c",
+    "aplikacja/web/src/zadania/pamiec.ts#zapamietaj": "10775856168bac7d",
+    "aplikacja/web/src/zadania/odpowiedzi.ts#kluczOdpowiedzi": "04402143e5755dc1",
+    "aplikacja/web/src/zadania/odpowiedzi.ts#poczatekKluczy": "220fb7ab001fbf7a",
+    "aplikacja/web/src/zadania/odpowiedzi.ts#najnowsze": "0feefeacf3048047",
+    "aplikacja/web/src/zadania/odpowiedzi.ts#wpisaneDla": "49e7494e5c908ca4",
+    "aplikacja/web/src/zadania/KlopotZPamiecia.tsx#KlopotZPamiecia": "150876f728dfd5c8",
+    "aplikacja/web/src/zadania/index.tsx#Zadania": "75ba7ad61b92cc32",
+    "aplikacja/web/src/zadania/index.tsx#Start": "8645f17f9d569819"
   }
 }

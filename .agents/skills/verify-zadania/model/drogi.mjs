@@ -40,7 +40,7 @@ const taSama = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const liczby = (zbior) => zbior.map((l) => l.join(' ')).toSorted();
 
-const kartka = ({ wersja, numer, liczby: l }) => (wersja === 0 ? null : { wersja, numer, liczby: liczby(l) });
+const naglowek = ({ wersja, numer }) => (wersja === 0 ? null : { wersja, numer });
 
 function widac(s) {
   switch (s.zakres) {
@@ -48,8 +48,8 @@ function widac(s) {
     case 'obrona': return { rama: s.rama, rozmowa: s.rozmowa };
     default: return {
       dane: s.dane, rozdane: s.rozdane[0] ?? 0, zapisany: [s.zapisany.dane, s.zapisany.rozdane[0] ?? 0],
-      okna: s.tryb.slice(0, s.zakres === 'dwa okna' ? 2 : 1).map((tryb, o) => (tryb === 'zadanie' ? kartka(s.ekran[o]) : null)),
-      czyta: s.czyta.map((c) => c.wersja > 0).slice(0, s.zakres === 'dwa okna' ? 2 : 1), pamiec: kartka(s.pamiec),
+      okna: s.tryb.slice(0, s.zakres === 'dwa okna' ? 2 : 1).map((tryb, o) => (tryb === 'zadanie' ? { ...naglowek(s.ekran[o]), liczby: liczby(s.ekran[o].liczby) } : null)),
+      czyta: s.czyta.map((c) => c.wersja > 0).slice(0, s.zakres === 'dwa okna' ? 2 : 1), klopot: s.klopot.slice(0, s.zakres === 'dwa okna' ? 2 : 1), naglowek: naglowek(s.naglowek), pamiec: liczby(s.pamiec),
       ...(s.zakres === 'agent' && { zZadania: s.dokument[0] === 'z zadania', agentZna: s.agentZna.length > 0, zaslonil: s.zaslonil }),
     };
   }
@@ -62,17 +62,18 @@ function argumenty(krok, przed, po) {
   const nowa = po.ekran[o].liczby.find((l) => !przed.ekran[o].liczby.some((q) => taSama(l, q)));
 
   switch (krok) {
-    case 'OtwieraLink': return { okno: o + 1, wersja: po.czyta[o].wersja, numer: po.czyta[o].numer, ...(!taSama(po.czyta[o].bylo, przed.pamiec) && { zlyOdczyt: true }) };
-    case 'PokazujeZadanie': return { okno: o + 1, ...(!taSama(po.ekran[o], po.pamiec) && { bezMiejsca: true }) };
-    case 'WpisujeNumer': return { okno: o + 1, numer: po.ekran[o].numer, ...(!taSama(po.ekran[o], po.pamiec) && { bezMiejsca: true }) };
-    case 'WpisujeLiczbe': return { okno: o + 1, pytanie: nowa[0], ...(!taSama(po.ekran[o], po.pamiec) && { bezMiejsca: true }) };
+    case 'OtwieraLink': return { okno: o + 1, wersja: po.czyta[o].wersja, numer: po.czyta[o].numer, ...(!po.czyta[o].udany && { zlyOdczyt: true }) };
+    case 'WracaDoZaczetego': return { okno: o + 1, ...(!po.czyta[o].udany && { zlyOdczyt: true }) };
+    case 'PokazujeZadanie': return { okno: o + 1, ...((po.niezapisane[o].numer || po.niezapisane[o].liczby.length > 0) && { bezMiejsca: true }) };
+    case 'WpisujeNumer': return { okno: o + 1, numer: po.ekran[o].numer, ...((po.niezapisane[o].numer || po.niezapisane[o].liczby.length > 0) && { bezMiejsca: true }) };
+    case 'WpisujeLiczbe': return { okno: o + 1, pytanie: nowa[0], ...((po.niezapisane[o].numer || po.niezapisane[o].liczby.length > 0) && { bezMiejsca: true }) };
     case 'OdswiezaOkno': case 'Oddaje': return { okno: po.oddane === przed.oddane ? o + 1 : przed.ekran.findIndex((e) => e.liczby.length > 0) + 1 };
     case 'ZmieniaDane': return { wersja: po.dane };
     default: return {};
   }
 }
 
-const okno = (s, o) => [s.tryb[o], s.ekran[o].numer > 0, s.ekran[o].liczby.length > 0, s.czyta[o].wersja > 0, taSama(s.ekran[o], s.pamiec)];
+const okno = (s, o) => [s.tryb[o], s.ekran[o].numer > 0, s.ekran[o].liczby.length > 0, s.czyta[o].wersja > 0, taSama(s.ekran[o].liczby, s.pamiec), s.klopot[o].zapis];
 
 const ostrzega = (s) => s.rozdane.some((w) => w !== s.dane);
 

@@ -16,19 +16,19 @@ Zadanie przechodzi przez kilka miejsc, które nic o sobie nie wiedzą: okno prow
 | `LiczbyWracaja` | Zatwierdzona liczba wraca po ponownym otwarciu zadania. | Student liczy drugi raz to samo. |
 | `LiczbyPrzySwoimNumerze` | Na ekranie stoją tylko liczby wpisane dla tego numeru. | Dobra liczba dla cudzej belki wygląda na pomyłkę. |
 | `AgentOdmawiaPrzyZadaniu` | Przy otwartym zadaniu agent dostaje odmowę. | Agent rozwiązuje zadanie za studenta. |
+| `LiczbyPrzezyjaDrugieOkno` | Zadanie w dwóch oknach nie kasuje liczb wpisanych w jednym z nich. | Student traci liczby z jednego okna. |
+| `LiczbyPrzezyjaZmianeNumeru` | Kto pomylił numer i wrócił do swojego, ma dalej swoje liczby. | Literówka kasuje wszystko. |
+| `LiczbyPrzezyjaPonowneOtwarcie` | Ponowne kliknięcie linku nie kasuje liczby wpisanej w tej chwili. | Liczba znika na oczach studenta. |
+| `LiczbyPrzezyjaZlyOdczyt` | Nieudany odczyt niczego nie zapisuje na liczbach z pamięci. | Jedna awaria przeglądarki kasuje całą pracę. |
+| `EkranMowiZeNieZapisal` | Gdy czegoś nie da się zapisać, ekran to mówi, a program ponawia zapis. | Praca ginie bez słowa. |
+| `ZadanieWracaBezLinku` | Zaczęte zadanie stoi na liście w programie. | Po odświeżeniu student nie ma jak wrócić. |
 
 ## Obietnice, których program jeszcze nie dotrzymuje
 
-`znane` w `model/opis.json` mówi przy każdej, co się dzieje. Każda ma test o tej samej nazwie w `aplikacja/web/testy/model-zadania-naruszenia.test.ts`, na prawdziwym kodzie.
+`znane` w `model/opis.json` mówi przy każdej, co się dzieje. Każda ma test o tej samej nazwie w `aplikacja/web/testy/model-zadania-obietnice.test.ts`, na prawdziwym kodzie.
 
 | Nazwa w modelu | Szkoda | Poprawka, przy której w modelu trzyma |
 | --- | --- | --- |
-| `LiczbyPrzezyjaDrugieOkno` | Student traci liczby z jednego z dwóch okien. | Zapis zmienia w pamięci jedną odpowiedź, zamiast zastępować wszystkie. |
-| `LiczbyPrzezyjaZmianeNumeru` | Literówka w numerze kasuje wszystko. | Liczby są zapisane osobno dla każdego numeru. |
-| `LiczbyPrzezyjaPonowneOtwarcie` | Liczba wpisana w chwili otwierania linku znika. | Po odczycie wygrywa to, co zmieniło się w międzyczasie. |
-| `LiczbyPrzezyjaZlyOdczyt` | Jeden nieudany odczyt kasuje zapis. | Nieudany odczyt różni się od braku zapisu i nie otwiera zadania. |
-| `EkranMowiZeNieZapisal` | Przy pełnej pamięci praca ginie bez słowa, także prowadzącemu. | Wynik zapisu trafia na ekran. |
-| `ZadanieWracaBezLinku` | Po odświeżeniu student widzi układanie cudzego zadania zamiast swojego. | Program pokazuje zaczęte zadania. |
 | `ZadanieDaSieZamknac` | Agent odmawia do zamknięcia okna, także przy własnej belce. | Zadanie z linku ma wyjście. |
 | `StudentWieOInnychDanych` | Dobre liczby mają nagle „Nie zgadza się”. | Ekran mówi, że prowadzący zmienił dane. |
 | `DrugieRozdanieOstrzega` | Dwie osoby z numerem 7 mają inne belki. | Zadanie pamięta każde rozdanie, a nie tylko ostatnie. |
@@ -52,7 +52,6 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 | `Zadania.cfg` | Droga prowadzącego i jednego studenta, do rysunku. |
 | `Zadania-szeroko.cfg` | Sześć zakresów, każdy osobno: układanie w dwóch oknach, dwa okna studenta, zawodna pamięć, agent, liczenie belki, rozmowa przed obroną. |
 | `Zadania-po-poprawkach.cfg` | Program ze wszystkimi poprawkami z tabeli wyżej. Trzymają wszystkie obietnice, więc poprawki wystarczają i nie kłócą się ze sobą. |
-| `Zadania-po-poprawkach-bez-scalania.cfg` | To samo bez poprawki dwóch okien, bo ona zasłania trzy inne. |
 
 ## Czy Twoja zmiana tego dotyczy
 
@@ -61,9 +60,10 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 | `zadania/stan.ts` `rozdano`, `zmienionePoRozdaniu`, `wyznaczaNumery` | Zadanie pamięta jedno, ostatnie rozdanie. Ostrzeżenie porównuje z nim tylko to, od czego zależą numery. |
 | `zadania/stan.ts` `zapisUkladanego`, `stan/zapis-po-ciszy.ts` | Układanie zapisuje się po pół sekundy ciszy, a od razu przy zamknięciu okna i przejściu do innego zadania. |
 | `zadania/stan.ts` `odczytajZapisane`, `otworzZapisane` | Lista jest z chwili otwarcia strony, a wybrane z niej zadanie zapisuje się na nowszym. |
-| `zadania/stan.ts` `rozwiaz` | Najpierw odczyt, potem ekran i od razu zapis. Tylko między odczytem a ekranem może wcisnąć się coś innego. |
-| `zadania/stan.ts` `odpowiedz`, `zmienNumer` | Każda zmiana studenta idzie do pamięci w tej samej chwili. Zmiana numeru zaczyna od pustych pól. |
-| `api/przegladarka.ts` `szuflada` | Zapisy i odczyty idą w kolejności zlecenia. Zapis zlecony przed zamknięciem okna dochodzi. `null` z odczytu znaczy brak zapisu albo błąd. |
+| `zadania/stan.ts` `rozwiaz` | Najpierw odczyt, potem ekran. Otwarcie nie zapisuje żadnej odpowiedzi, tylko numer. Na ekranie zostaje to, co wpisano w trakcie odczytu. |
+| `zadania/stan.ts` `odpowiedz`, `zmienNumer`, `zadania/odpowiedzi.ts` | Każda odpowiedź to osobny wpis w pamięci, z zadaniem, numerem i wielkością w kluczu, więc okna i numery niczego sobie nie nadpisują. Zapis to jeden `put` w tej samej chwili, bo odczyt przed zapisem nie zdążyłby przy zamykaniu okna. |
+| `zadania/pamiec.ts` `zapamietaj` | Nieudany zapis czeka i idzie jeszcze raz po następnym udanym. Dopóki coś czeka, ekran o tym mówi. |
+| `api/przegladarka.ts` `szuflada` | Zapisy i odczyty idą w kolejności zlecenia. Zapis zlecony przed zamknięciem okna dochodzi. Odczyt odróżnia brak zapisu od nieudanego odczytu. |
 | `agent/okno.ts` `wykonaj` | Zakaz jest sprawdzany raz, na początku, i patrzy tylko na stan okna. |
 | `zadania/useWarianty.ts`, `Rozwiazywanie.tsx` | Pusty wynik z wątku znaczy porażkę, a ekran pokazuje wtedy to samo co w trakcie liczenia. |
 | `obrona/stan.ts` `usePytania`, `obrona/index.tsx` | Rozmowa zaczyna się raz na sesję, a pusta lista pytań wygląda jak rozmowa skończona. |
@@ -73,7 +73,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 ## Gdy coś pada
 
 - Pada `model-zadania*.test.ts` na jednym kroku: program i model rozeszły się w tym kroku. Zmiana była zamierzona, to popraw model. Nie była, to błąd programu.
-- Pada obietnica w TLC, a testy przechodzą: narysuj drogę przez `/statechart` i odtwórz ją testem w `model-zadania-naruszenia.test.ts`. Test też pokazuje szkodę: błąd programu. Test nie pokazuje: model robi krok, którego program nie robi.
+- Pada obietnica w TLC, a testy przechodzą: narysuj drogę przez `/statechart` i odtwórz ją testem w `model-zadania-obietnice.test.ts`. Test też pokazuje szkodę: błąd programu. Test nie pokazuje: model robi krok, którego program nie robi.
 - Pada test znanego naruszenia: ktoś je naprawił. Zmień model tak, żeby opisywał nowy kod bez przełącznika z `Poprawki`, usuń obietnicę z `znane` i przerób test na zwykły.
 
 Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem kod. Po każdej zmianie modelu uruchom `node .agents/skills/verify-zadania/model/drogi.mjs`. Zapisuje drogi, które przechodzą testy, a bez tego pierwszy test pada.
@@ -82,8 +82,9 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 
 - Liczby w polu przed Enterem albo wyjściem z pola. Żyje tylko w `PustaLiczba` i zamknięcie karty skrótem może ją zgubić. Sprawdzi to dopiero przeglądarka.
 - Nowej wersji silnika, która odrzuca inne belki niż stara i przez to przesuwa numery. Pilnuje tego test „numery znaczą to samo co w dniu rozdania”.
-- Usuwania zadań z listy i cofania tego usunięcia, kasowania pojedynczej odpowiedzi, pytań i tolerancji.
+- Usuwania zadań z listy i cofania tego usunięcia, kasowania pojedynczej odpowiedzi, pytań i tolerancji. Usuwanie i dawny format zapisu sprawdza `model-zadania-obietnice.test.ts`.
 - Dwóch linków klikniętych tak szybko, że drugi rozpakuje się przed pierwszym.
 - Połączenia z pamięcią zerwanego przez nowszą wersję programu w innej karcie.
+- Dwóch okien, w których prowadzący naraz układa to samo zadanie. Zostaje ostatni zapis.
 - Zmiany numeru i danych jednocześnie z pracą w dwóch oknach. Zakresy są osobne, bo razem mają miliony stanów.
 - `pomylka/stan.ts`. Trzyma tylko wybór i odpowiedzi na pytania o pokaz, a po odświeżeniu zaczyna od nowa bez szkody.

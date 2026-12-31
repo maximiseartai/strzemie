@@ -12,6 +12,7 @@ import { Dane } from './Dane.tsx';
 import { noweZadanie, zmienWzor } from '@strzemie/edycja/zadanie';
 import { Kartki } from './Kartki.tsx';
 import { Klucz } from './Klucz.tsx';
+import { KlopotZPamiecia, KLOPOT_PROWADZACEGO } from './KlopotZPamiecia.tsx';
 import type { Postep } from './licz.ts';
 import { ileBelek, ileZmiennych, odpadajace } from './opis.ts';
 import { Pytania } from './Pytania.tsx';
@@ -39,6 +40,7 @@ export function Ukladanie({ u }: { u: Ukladane }) {
   const wszystkie = Object.keys(zadanie.parametry).length;
   const rozdawanie = (
     <>
+      <KlopotZPamiecia slowa={KLOPOT_PROWADZACEGO} />
       {zmienionePoRozdaniu(u) ? (
         <div className={css.uwaga}>
           <p><TriangleAlert size={16} aria-hidden />Rozdane numery mają teraz inne dane.</p>

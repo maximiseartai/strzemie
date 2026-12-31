@@ -1,16 +1,19 @@
 import { nowyProjekt } from '@strzemie/silnik';
-import { kolejka, zapiszZadanie } from '@strzemie/zadania';
+import { zapiszZadanie } from '@strzemie/zadania';
 import { vi } from 'vitest';
 import { z } from 'zod';
-import { chwila, coWidziAgent, kartka, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, TYTUL, WERSJE, wersjaDlaAgenta, wpiszLiczbe, zWersja, type Karta, type Okno } from './okno-zadania.ts';
+import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, TYTUL, WERSJE, wersjaDlaAgenta, wpiszLiczbe, zapisane, zWersja, type Karta, type Okno } from './okno-zadania.ts';
 import { PamiecPrzegladarki } from './pamiec-przegladarki.ts';
 
 const BELKA_AGENTA = 'Belka agenta';
 
-const zKartka = z.object({ wersja: z.number(), numer: z.number(), liczby: z.array(z.string()) }).nullable();
+const zNaglowek = z.object({ wersja: z.number(), numer: z.number() });
+
+const zKartka = zNaglowek.extend({ liczby: z.array(z.string()) }).nullable();
 
 export const zWidac = z.object({
-  dane: z.number(), rozdane: z.number(), zapisany: z.tuple([z.number(), z.number()]), okna: z.array(zKartka), czyta: z.array(z.boolean()), pamiec: zKartka,
+  dane: z.number(), rozdane: z.number(), zapisany: z.tuple([z.number(), z.number()]), okna: z.array(zKartka), czyta: z.array(z.boolean()), klopot: z.array(z.object({ zapis: z.boolean(), odczyt: z.boolean() })),
+  naglowek: zNaglowek.nullable(), pamiec: z.array(z.string()),
   zZadania: z.boolean().optional(), agentZna: z.boolean().optional(), zaslonil: z.boolean().optional(),
 });
 
@@ -24,6 +27,7 @@ export const zKrok = z.discriminatedUnion('krok', [
   z.object({ krok: z.literal(['Rozdaje', 'WracaDoRozdanych', 'MijaCisza', 'ZamykaIWracaDoUkladu', 'OtwieraZadanieZPliku', 'DrugieOknoPokazujeListe', 'OtwieraZDawnejListy', 'OtwieraBelkeWProgramie', 'AgentCzyta', 'AgentZaczynaOtwierac', 'AgentOtwiera']) }),
   z.object({ krok: z.literal('ZmieniaDane'), wersja: zNrWersji }),
   z.object({ krok: z.literal('OtwieraLink'), okno: zNrOkna, wersja: zNrWersji, numer: z.number(), zlyOdczyt: z.boolean().optional() }),
+  z.object({ krok: z.literal('WracaDoZaczetego'), okno: zNrOkna, zlyOdczyt: z.boolean().optional() }),
   z.object({ krok: z.literal('PokazujeZadanie'), okno: zNrOkna, bezMiejsca: z.boolean().optional() }),
   z.object({ krok: z.literal('WpisujeNumer'), okno: zNrOkna, numer: z.number(), bezMiejsca: z.boolean().optional() }),
   z.object({ krok: z.literal('WpisujeLiczbe'), okno: zNrOkna, pytanie: z.literal(['M', 'A']), bezMiejsca: z.boolean().optional() }),
@@ -38,6 +42,7 @@ interface MiejsceStudenta {
   readonly karta: Karta;
   okno: Okno | null;
   oddajOdczyt: (() => void) | null;
+  zlyOdczyt: boolean;
 }
 
 interface OknoStudenta extends MiejsceStudenta {
@@ -58,7 +63,7 @@ export class Zajecia {
 
   private constructor(prowadzacy: Okno, ileOkien: number) {
     this.prowadzacy = prowadzacy;
-    this.studenci = Array.from({ length: ileOkien }, () => ({ karta: nowaKarta(), okno: null, oddajOdczyt: null }));
+    this.studenci = Array.from({ length: ileOkien }, () => ({ karta: nowaKarta(), okno: null, oddajOdczyt: null, zlyOdczyt: false }));
   }
 
   static async zacznij(ileOkien: number): Promise<Zajecia> {
@@ -116,6 +121,14 @@ export class Zajecia {
     okno.otworzZapisane(najnowsze);
   }
 
+  private async zatrzymaj({ okno, zlyOdczyt = false }: { readonly okno: number; readonly zlyOdczyt?: boolean | undefined }, odczytaj: () => void): Promise<void> {
+    const student = await this.student(okno);
+    pamiec.nieczytelna = zlyOdczyt;
+    student.oddajOdczyt = await pamiec.zatrzymajOdczyt(odczytaj, chwila);
+    student.zlyOdczyt = zlyOdczyt;
+    pamiec.nieczytelna = false;
+  }
+
   private async wPelnejPamieci(bezMiejsca: boolean | undefined, zrob: () => void): Promise<void> {
     pamiec.pelna = bezMiejsca === true;
     zrob();
@@ -153,20 +166,30 @@ export class Zajecia {
 
         return this.zListy(this.prowadzacy);
       case 'OtwieraLink': {
-        const student = await this.student(k.okno);
-        pamiec.nieczytelna = k.zlyOdczyt === true;
-        student.oddajOdczyt = await pamiec.zatrzymajOdczyt(() => void student.okno.otworzZadanie(this.prowadzacy.dlaStudenta(WERSJE[k.wersja], k.numer === 0 ? undefined : k.numer)), chwila);
-        pamiec.nieczytelna = false;
+        const { okno } = await this.student(k.okno);
 
-        return;
+        return this.zatrzymaj(k, () => void okno.otworzZadanie(okno.dlaStudenta(WERSJE[k.wersja], k.numer === 0 ? undefined : k.numer)));
+      }
+
+      case 'WracaDoZaczetego': {
+        const { okno } = await this.student(k.okno);
+        await okno.wejdz();
+        const [zaczete] = okno.useZadania.getState().zaczete ?? [];
+
+        if (!zaczete) throw new Error('Na liście nie ma zaczętego zadania.');
+
+        return this.zatrzymaj(k, () => void okno.wrocDoZaczetego(zaczete));
       }
 
       case 'PokazujeZadanie': {
         const student = await this.student(k.okno);
         const { oddajOdczyt } = student;
-        student.oddajOdczyt = null;
+        pamiec.nieczytelna = student.zlyOdczyt;
+        Object.assign(student, { oddajOdczyt: null, zlyOdczyt: false });
+        await this.wPelnejPamieci(k.bezMiejsca, () => oddajOdczyt?.());
+        pamiec.nieczytelna = false;
 
-        return this.wPelnejPamieci(k.bezMiejsca, () => oddajOdczyt?.());
+        return;
       }
 
       case 'WpisujeNumer': {
@@ -184,7 +207,7 @@ export class Zajecia {
       case 'OdswiezaOkno': {
         const student = await this.student(k.okno);
         await student.okno.zniknij();
-        Object.assign(student, { okno: null, oddajOdczyt: null });
+        Object.assign(student, { okno: null, oddajOdczyt: null, zlyOdczyt: false });
         this.czekaSiec = null;
 
         return;
@@ -221,17 +244,12 @@ export class Zajecia {
   private async otworzWProgramie(): Promise<void> {
     const { okno } = await this.student(1);
     const na = naKartce(okno);
-    const { zadanie } = okno.useZadania.getState().rozwiazywane ?? {};
+    const wersja = zNrWersji.safeParse(na?.wersja);
 
-    if (!na || !zadanie) throw new Error('Na ekranie nie ma zadania.');
-    const k = kolejka(zadanie);
-    k.doNumeru(na.numer);
-    const wariant = k.warianty[na.numer - 1];
-
-    if (!wariant) throw new Error(`Nie ma numeru ${na.numer}.`);
+    if (!na || !wersja.success) throw new Error('Na ekranie nie ma zadania.');
     const czekaSiecAgenta = this.czekaSiec;
     this.czekaSiec = null;
-    await okno.otworzPrzyklad({ ...wariant.dane, nazwa: `${TYTUL}, numer ${na.numer}` });
+    await okno.otworzPrzyklad({ ...belkaNumeru(wersja.data, na.numer).dane, nazwa: `${TYTUL}, numer ${na.numer}` });
     this.czekaSiec = czekaSiecAgenta;
   }
 
@@ -245,13 +263,13 @@ export class Zajecia {
 
   async widac(zakres: string): Promise<Widac> {
     const { zadanie, rozdane } = this.ukladane();
-    const zapisane = pamiec.wSzufladzie('zadania').map((w) => zZapisany.parse(w)).toSorted((a, b) => b.zmieniono.localeCompare(a.zmieniono));
-    const [najnowsze] = zapisane;
-    const [rozwiazanie] = pamiec.wSzufladzie('rozwiazania').map(kartka);
+    const zadania = pamiec.wSzufladzie('zadania').map((w) => zZapisany.parse(w)).toSorted((a, b) => b.zmieniono.localeCompare(a.zmieniono));
+    const [najnowsze] = zadania;
 
     const widac: Widac = {
       dane: zWersja.parse(zadanie), rozdane: rozdane ? zWersja.parse(rozdane) : 0, zapisany: [najnowsze?.zadanie ?? 0, najnowsze?.rozdane ?? 0],
-      okna: this.studenci.map(({ okno }) => (okno ? naKartce(okno) : null)), czyta: this.studenci.map((s) => s.oddajOdczyt !== null), pamiec: rozwiazanie ?? null,
+      okna: this.studenci.map(({ okno }) => (okno ? naKartce(okno) : null)), czyta: this.studenci.map((s) => s.oddajOdczyt !== null), 
+      klopot: this.studenci.map(({ okno }) => (okno ? klopot(okno) : { zapis: false, odczyt: false })), ...zapisane(pamiec),
     };
 
     if (zakres !== 'agent') return widac;

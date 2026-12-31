@@ -1,7 +1,7 @@
 /** Student: jego belka, dane do policzenia i miejsce na wyniki. Program odpowiada przy każdej liczbie, ale sam żadnej nie podaje. */
 import { useCallback, useMemo, useState } from 'react';
 import { ArrowLeft, Box, Check, CircleAlert, Printer } from 'lucide-react';
-import { NAJWYZSZY_NUMER, sprawdzarka, wielkosciZadania, type Ocena, type Pole, type Wariant, type Zadanie } from '@strzemie/zadania';
+import { NAJWYZSZY_NUMER, odciskBelki, sprawdzarka, wielkosciZadania, type Ocena, type Pole, type Wariant, type Zadanie } from '@strzemie/zadania';
 import { otworzPrzyklad } from '../api/zapis.ts';
 import { Symbol, Tekst } from '../obliczenia/Tekst.tsx';
 import { ZPaskami } from '../powloka/Paski.tsx';
@@ -11,25 +11,30 @@ import { zmienne } from '@strzemie/edycja/zadanie';
 import { faktyBelki } from './karta.ts';
 import { Kartki } from './Kartki.tsx';
 import { symbolWielkosci, wielkoscZ, zdanieOceny } from './opis.ts';
+import { KlopotZPamiecia, KLOPOT_STUDENTA } from './KlopotZPamiecia.tsx';
+import { wpisaneDla } from './odpowiedzi.ts';
 import { Podpis, PustaLiczba, szerokoscNapisu } from './pola.tsx';
 import { Rysunek } from './Rysunek.tsx';
 import { odpowiedz, useZadania, wrocDoUkladania, zmienNumer, type Rozwiazywane } from './stan.ts';
 import { useWarianty } from './useWarianty.ts';
 import css from './zadania.module.css';
 
-export function Rozwiazywanie({ r: { zadanie, numer, odpowiedzi } }: { r: Rozwiazywane }) {
+export function Rozwiazywanie({ r }: { r: Rozwiazywane }) {
+  const { zadanie, numer } = r;
   const zlecenie = useMemo(() => (numer === null ? null : { zadanie, od: numer, ile: 1, podglad: false }), [zadanie, numer]);
   const liczone = useWarianty(zlecenie);
   const klucz = liczone && liczone.zlecenie === zlecenie ? liczone.postep?.klucz : undefined;
   const wariant = klucz?.[0] ?? null;
   const nieMa = numer !== null && klucz !== undefined && klucz !== null && wariant === null;
   const ocen = useMemo(() => wariant && sprawdzarka(zadanie, wariant), [zadanie, wariant]);
+  const odpowiedzi = useMemo(() => Object.fromEntries(wpisaneDla(r.odpowiedzi, numer).map((o) => [o.wielkosc, o.wartosc])), [r.odpowiedzi, numer]);
   const oceny = useMemo(() => ocen?.(odpowiedzi) ?? {}, [ocen, odpowiedzi]);
+  const belka = useMemo(() => wariant && odciskBelki(wariant.dane), [wariant]);
   const zUkladania = useZadania((s) => s.ukladane !== null);
   const [druk, ustawDruk] = useState(false);
   const wyniki = wariant ? (
     <>
-      <Odpowiedzi zadanie={zadanie} odpowiedzi={odpowiedzi} oceny={oceny} />
+      <Odpowiedzi zadanie={zadanie} odpowiedzi={odpowiedzi} oceny={oceny} onWpisz={(wielkosc, wartosc) => odpowiedz({ wielkosc, wartosc, belka })} />
       <Przyciski>
         <Przycisk znak={Printer} onClick={() => ustawDruk(true)}>Drukuj kartkę</Przycisk>
         <Przycisk znak={Box} onClick={() => void otworzPrzyklad({ ...wariant.dane, nazwa: `${zadanie.tytul.slice(0, 100)}, numer ${numer}` })}>Pokaż w programie, z wynikami</Przycisk>
@@ -41,6 +46,7 @@ export function Rozwiazywanie({ r: { zadanie, numer, odpowiedzi } }: { r: Rozwia
       <div className={css.kolumna}>
         <div className={css.odpowiedz} role="status"><h1 className={css.zdanie}><Symbol>{naglowek(zadanie, numer, oceny)}</Symbol></h1></div>
         <div className={css.wierszZapisu}><span>Numer na liście</span><PustaLiczba nazwa="Numer na liście" calkowita wartosc={numer} min={1} max={NAJWYZSZY_NUMER} onZmiana={zmienNumer} /></div>
+        <KlopotZPamiecia slowa={KLOPOT_STUDENTA} />
         {wyniki}
         {zUkladania ? <Przyciski><Przycisk znak={ArrowLeft} onClick={wrocDoUkladania}>Wróć do układania</Przycisk></Przyciski> : null}
       </div>
@@ -67,7 +73,14 @@ function naglowek(zadanie: Zadanie, numer: number | null, oceny: Readonly<Record
   return `Na razie dobrze: ${ile} z ${zadanie.pytania.length}`;
 }
 
-function Odpowiedzi({ zadanie, odpowiedzi, oceny }: { zadanie: Zadanie; odpowiedzi: Readonly<Record<string, number>>; oceny: Readonly<Record<string, Ocena>> }) {
+interface PropsOdpowiedzi {
+  readonly zadanie: Zadanie;
+  readonly odpowiedzi: Readonly<Record<string, number>>;
+  readonly oceny: Readonly<Record<string, Ocena>>;
+  readonly onWpisz: (wielkosc: string, wartosc: number | null) => void;
+}
+
+function Odpowiedzi({ zadanie, odpowiedzi, oceny, onWpisz }: PropsOdpowiedzi) {
   const wielkosci = useMemo(() => wielkoscZ(zadanie), [zadanie]);
   const symbol = (id: string) => symbolWielkosci(wielkosci(id), zadanie);
   return (
@@ -80,7 +93,7 @@ function Odpowiedzi({ zadanie, odpowiedzi, oceny }: { zadanie: Zadanie; odpowied
           <li key={wielkosc}>
             <div className={css.wierszZapisu}>
               <b><Symbol>{symbol(wielkosc)}</Symbol></b>
-              <PustaLiczba nazwa={w.nazwa} jednostka={w.jednostka} wartosc={odpowiedzi[wielkosc] ?? null} opisujeJe={id} onZmiana={(v) => odpowiedz(wielkosc, v)} />
+              <PustaLiczba nazwa={w.nazwa} jednostka={w.jednostka} wartosc={odpowiedzi[wielkosc] ?? null} opisujeJe={id} onZmiana={(v) => onWpisz(wielkosc, v)} />
             </div>
             <p className={css.opisWielkosci}>{w.nazwa}</p>
             <p id={id} className={css.ocena} role="status" data-zla={zla(ocena) || undefined}>

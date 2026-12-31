@@ -9,7 +9,7 @@ import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import type { Postep } from './licz.ts';
 import { symbolWielkosci, wartosc, wielkoscZ, wynik } from './opis.ts';
 import { PustaLiczba } from './pola.tsx';
-import { dlaStudenta, rozdano, rozwiaz, zmienNumery, type Ukladane } from './stan.ts';
+import { dlaStudenta, rozdano, zmienNumery, zobaczJakStudent, type Ukladane } from './stan.ts';
 import css from './zadania.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
 
@@ -58,7 +58,7 @@ export function TabelaKlucza({ zadanie, warianty, zPrzyciskami = false, wielkosc
             {pytania.map(({ id }) => <td key={id} data-wynik="">{wynik(w.wyniki[id], zadanie.zapis.cyfry)}</td>)}
             {zPrzyciskami ? (
               <td className={css.przyciskiWiersza}>
-                <Przycisk znak={Eye} ikona={`Zobacz numer ${w.numer} tak jak student`} onClick={() => void rozwiaz(zadanie, w.numer)} />
+                <Przycisk znak={Eye} ikona={`Zobacz numer ${w.numer} tak jak student`} onClick={() => zobaczJakStudent(zadanie, w.numer)} />
                 <Przycisk znak={Link} ikona={`Skopiuj link dla numeru ${w.numer}`} onClick={() => { void skopiujLink('zadanie', dlaStudenta(zadanie, w.numer)); rozdano(); }} />
               </td>
             ) : null}

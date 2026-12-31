@@ -275,7 +275,7 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 - Otwarcie innego dokumentu idzie przez `zamienPoZapisie`: zapis poprzedniego, przygotowanie nowego i jeszcze jedno sprawdzenie, czy nikt niczego w tym czasie nie zmienił. Karta zamknięta z niezapisaną zmianą odkłada ją w pamięci przeglądarki (`api/odlozone.ts`), a drugie okno albo następny start dopisuje ją do listy.
 - Belki, której nie da się odczytać, program nie kasuje i nie nadpisuje. Mogła ją zapisać nowsza wersja.
 - Na tej samej liście leżą konstrukcje z prętów, stropy, ściany i płyty. Granica czyta je wszystkie jedną funkcją: `wczytajTresc` na serwerze i w `sprawdzTresc` w przeglądarce. Jak dokument nazywa się w zdaniach i w linku, mówi jeden wpis w `stan/slowa.ts`.
-- Dane inne niż belki, na przykład odpowiedzi do zadań, mają `szuflada` w `api/przegladarka.ts`.
+- Dane inne niż belki, na przykład odpowiedzi do zadań, mają `szuflada` w `api/przegladarka.ts`. Każda odpowiedź studenta to osobny wpis, więc dwa okna i dwa numery niczego sobie nie nadpisują (`zadania/pamiec.ts`).
 
 ### Belka w linku
 

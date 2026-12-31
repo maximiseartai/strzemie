@@ -1,36 +1,27 @@
 /** Zadanie układane przez wykładowcę i zadanie rozwiązywane przez studenta. Oba zostają w tej przeglądarce i w plikach, nic nie idzie na serwer. */
 import { create } from 'zustand';
-import { NAJWYZSZY_NUMER, zadanieZDanych, zadanieZTekstu, zapiszZadanie, type Zadanie } from '@strzemie/zadania';
+import { zadanieZTekstu, zapiszZadanie, type Zadanie } from '@strzemie/zadania';
 import type { Projekt } from '@strzemie/silnik';
 import { nazwaPliku } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
-import { szuflada } from '../api/przegladarka.ts';
+import type { Zapisano } from '../api/przegladarka.ts';
 import { pobierzPlik } from '../api/zapis.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { noweZadanie } from '@strzemie/edycja/zadanie';
 import { element } from '@strzemie/silnik/krotki';
-import { z } from 'zod';
+import { kluczOdpowiedzi, najnowsze, poczatekKluczy, type Odpowiedz } from './odpowiedzi.ts';
+import { jestZaczete, odczytano, odpowiedziWPamieci, studentWPamieci, ukladaneWPamieci, zapamietaj, type Ukladane, type Zaczete } from './pamiec.ts';
 
-export interface Ukladane {
-  klucz: string;
-  zadanie: Zadanie;
-  /** Numery grupy, która dostaje zadanie teraz. */
-  od: number;
-  ile: number;
-  /** Zadanie w chwili, gdy ostatnio poszły z niego kartki, link albo plik. Zmiana danych po tej chwili zmienia belki ludziom, którzy już je mają. */
-  rozdane: Zadanie | null;
-  /** ISO 8601. */
-  zmieniono: string;
-}
+export type { Ukladane } from './pamiec.ts';
 
 export interface Rozwiazywane {
-  klucz: string;
-  zadanie: Zadanie;
-  numer: number | null;
-  /** Wpisane liczby po nazwie wielkości. Przy zmianie numeru znikają, bo dotyczyły innej belki. */
-  odpowiedzi: Record<string, number>;
+  readonly klucz: string;
+  readonly zadanie: Zadanie;
+  readonly numer: number | null;
+  readonly odpowiedzi: readonly Odpowiedz[];
+  readonly podglad: boolean;
 }
 
 export type Krok = 'dane' | 'pytania' | 'klucz';
@@ -42,38 +33,14 @@ interface Stan {
   rozwiazywane: Rozwiazywane | null;
   /** Zapisane w tej przeglądarce, od najnowszego. null = jeszcze nie odczytano. */
   zapisane: Ukladane[] | null;
+  zaczete: Zaczete[] | null;
 }
 
-export const useZadania = create<Stan>(() => ({ tryb: 'start', krok: 'dane', ukladane: null, rozwiazywane: null, zapisane: null }));
+export const useZadania = create<Stan>(() => ({ tryb: 'start', krok: 'dane', ukladane: null, rozwiazywane: null, zapisane: null, zaczete: null }));
 
 // ---------------------------------------------------------------- pamięć przeglądarki
 
-const zSlownik = z.record(z.string(), z.unknown()).catch({});
-
-const zLiczby = zSlownik.transform((d) => Object.fromEntries(Object.entries(d).flatMap(([klucz, v]) => (typeof v === 'number' ? [[klucz, v]] : []))));
-
-const numer = (v: unknown, domyslnie: number): number => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= NAJWYZSZY_NUMER ? v : domyslnie);
-const zadanieAlboNull = (d: unknown): Zadanie | null => {
-  const w = zadanieZDanych(d);
-  return w.ok ? w.zadanie : null;
-};
-
-const ukladane = szuflada<Ukladane>('zadania', (surowe) => {
-  const d = zSlownik.parse(surowe);
-  const zadanie = zadanieAlboNull(d.zadanie);
-  if (!zadanie || typeof d.klucz !== 'string') return null;
-  return { klucz: d.klucz, zadanie, od: numer(d.od, 1), ile: numer(d.ile, 30), rozdane: d.rozdane ? zadanieAlboNull(d.rozdane) : null, zmieniono: String(d.zmieniono) };
-});
-
-const rozwiazywane = szuflada<Rozwiazywane>('rozwiazania', (surowe) => {
-  const d = zSlownik.parse(surowe);
-  const zadanie = zadanieAlboNull(d.zadanie);
-  if (!zadanie || typeof d.klucz !== 'string') return null;
-  const odpowiedzi = zLiczby.parse(d.odpowiedzi);
-  return { klucz: d.klucz, zadanie, numer: d.numer === null ? null : numer(d.numer, 1), odpowiedzi };
-});
-
-const zapisUkladanego = zapisPoCiszy<Ukladane>((u) => void ukladane.zapisz(u.klucz, u), 500);
+const zapisUkladanego = zapisPoCiszy<Ukladane>((u) => void zapamietaj(`zadanie ${u.klucz}`, () => ukladaneWPamieci.zapisz(u.klucz, u)), 500);
 
 /** Puste zadanie, w którym nic się jeszcze nie zmienia, nie zajmuje miejsca na liście. */
 const jestCoZapisac = (u: Ukladane): boolean => Object.keys(u.zadanie.parametry).length > 0;
@@ -84,13 +51,18 @@ useZadania.subscribe((s, przed) => {
   if (s.ukladane !== przed.ukladane && s.ukladane && jestCoZapisac(s.ukladane)) {
     zapisUkladanego.zaplanuj(s.ukladane);
   }
-  if (s.rozwiazywane !== przed.rozwiazywane && s.rozwiazywane) void rozwiazywane.zapisz(s.rozwiazywane.klucz, s.rozwiazywane);
 });
 
-async function odczytajZapisane(): Promise<Ukladane[]> {
-  const lista = (await ukladane.wszystkie()).map((w) => w.wartosc).sort((a, b) => b.zmieniono.localeCompare(a.zmieniono));
-  useZadania.setState({ zapisane: lista });
-  return lista;
+const odNajnowszego = (a: { readonly zmieniono: string }, b: { readonly zmieniono: string }): number => b.zmieniono.localeCompare(a.zmieniono);
+
+async function odczytajZapisane(): Promise<number> {
+  const [zadania, studenta] = await Promise.all([ukladaneWPamieci.wszystkie(), studentWPamieci.wszystkie()]);
+  const zapisane = (zadania ?? []).map((w) => w.wartosc).toSorted(odNajnowszego);
+  const zaczete = (studenta ?? []).map((w) => w.wartosc).filter(jestZaczete).toSorted(odNajnowszego);
+  odczytano(zadania !== null && studenta !== null);
+  useZadania.setState({ zapisane, zaczete });
+
+  return zapisane.length + zaczete.length;
 }
 
 // ---------------------------------------------------------------- wykładowca
@@ -99,7 +71,7 @@ async function odczytajZapisane(): Promise<Ukladane[]> {
 export async function wejdz(): Promise<void> {
   const wolne = () => useZadania.getState().tryb === 'start';
   // W trakcie odczytu mogło przyjść zadanie z linku.
-  if (wolne() && (await odczytajZapisane()).length === 0 && wolne()) ulozZBelki();
+  if (wolne() && (await odczytajZapisane()) === 0 && wolne()) ulozZBelki();
 }
 
 const uklada = (u: Omit<Ukladane, 'zmieniono'>, krok: Krok = 'dane'): void =>
@@ -116,10 +88,26 @@ export function pokazStart(): void {
   void odczytajZapisane();
 }
 
-export async function usunZapisane(u: Ukladane): Promise<void> {
-  await ukladane.usun(u.klucz);
+type NaLiscie = () => Promise<Zapisano | Zapisano[]>;
+
+async function usunZListy(tytul: string, usun: NaLiscie, przywroc: NaLiscie): Promise<void> {
+  await usun();
   void odczytajZapisane();
-  powiadom({ tytul: `Usunięto „${u.zadanie.tytul}”`, czas: 8000, przycisk: 'Cofnij', onPrzycisk: () => void ukladane.zapisz(u.klucz, u).then(odczytajZapisane) });
+  powiadom({ tytul: `Usunięto „${tytul}”`, czas: 8000, przycisk: 'Cofnij', onPrzycisk: () => void przywroc().then(odczytajZapisane) });
+}
+
+export const usunZapisane = (u: Ukladane): Promise<void> => usunZListy(u.zadanie.tytul, () => ukladaneWPamieci.usun(u.klucz), () => ukladaneWPamieci.zapisz(u.klucz, u));
+
+export async function usunZaczete({ klucz, zadanie }: Zaczete): Promise<void> {
+  const [student, liczby] = await Promise.all([studentWPamieci.odczytaj(klucz), odpowiedziWPamieci.wszystkie(poczatekKluczy(klucz))]);
+
+  if (student.stan !== 'jest' || liczby === null) return odczytano(false);
+
+  await usunZListy(
+    zadanie.tytul,
+    () => Promise.all([studentWPamieci.usun(klucz), ...liczby.map((l) => odpowiedziWPamieci.usun(l.klucz))]),
+    () => Promise.all([studentWPamieci.zapisz(klucz, student.wartosc), ...liczby.map((l) => odpowiedziWPamieci.zapisz(l.klucz, l.wartosc))]),
+  );
 }
 
 export function zmienZadanie(zmiana: (z: Zadanie) => Zadanie): void {
@@ -165,22 +153,61 @@ export async function otworzWczytane(wczytane: Zadanie): Promise<void> {
 
 // ---------------------------------------------------------------- student
 
+const zapamietajNumer = ({ klucz, zadanie, numer }: Rozwiazywane): void => {
+  if (numer === null) return;
+  const student = { klucz, zadanie, numer, zmieniono: new Date().toISOString(), odpowiedzi: {} };
+  void zapamietaj(`numer ${klucz}`, () => studentWPamieci.zapisz(klucz, student));
+};
+
+const zapamietajOdpowiedz = (o: Odpowiedz): void => {
+  const klucz = kluczOdpowiedzi(o);
+  void zapamietaj(klucz, () => odpowiedziWPamieci.zapisz(klucz, o));
+};
+
+const PRZED_KAZDA_INNA = 0;
+
 /** To samo zadanie otwarte drugi raz pamięta numer i wpisane liczby. */
 export async function rozwiaz(zadanie: Zadanie, nr: number | null): Promise<void> {
   const klucz = `${zadanie.ziarno}:${zadanie.tytul}`;
-  // Najpierw odczyt: każda zmiana stanu idzie od razu do szuflady, więc pusty początek skasowałby to, co tam leży.
-  const dawny = await rozwiazywane.odczytaj(klucz);
-  const tenSam = dawny !== null && (nr === null || dawny.numer === nr);
-  useZadania.setState({ tryb: 'rozwiazuje', rozwiazywane: tenSam ? { ...dawny, zadanie } : { klucz, zadanie, numer: nr, odpowiedzi: {} } });
+  const [student, zapisane] = await Promise.all([studentWPamieci.odczytaj(klucz), odpowiedziWPamieci.wszystkie(poczatekKluczy(klucz))]);
+  const { rozwiazywane } = useZadania.getState();
+  const naEkranie = rozwiazywane?.klucz === klucz && !rozwiazywane.podglad ? rozwiazywane : null;
+  const dawny = student.stan === 'jest' ? student.wartosc : null;
+  const zDawnegoZapisu = Object.entries(dawny?.odpowiedzi ?? {}).flatMap(([wielkosc, wartosc]) => (dawny?.numer ? [{ zadanie: klucz, numer: dawny.numer, wielkosc, wartosc, belka: null, kiedy: PRZED_KAZDA_INNA }] : []));
+
+  const otwarte: Rozwiazywane = {
+    klucz, zadanie, numer: nr ?? naEkranie?.numer ?? dawny?.numer ?? null, podglad: false,
+    odpowiedzi: najnowsze(zDawnegoZapisu, (zapisane ?? []).map((w) => w.wartosc), naEkranie?.odpowiedzi ?? []),
+  };
+
+  odczytano(student.stan !== 'nieczytelne' && zapisane !== null);
+  useZadania.setState({ tryb: 'rozwiazuje', rozwiazywane: otwarte });
+  zDawnegoZapisu.forEach(zapamietajOdpowiedz);
+  zapamietajNumer(otwarte);
 }
 
-export const zmienNumer = (nr: number | null): void =>
-  useZadania.setState((s) => (s.rozwiazywane && s.rozwiazywane.numer !== nr ? { rozwiazywane: { ...s.rozwiazywane, numer: nr, odpowiedzi: {} } } : s));
+export const zobaczJakStudent = (zadanie: Zadanie, numer: number): void => useZadania.setState({ tryb: 'rozwiazuje', rozwiazywane: { klucz: 'podgląd', zadanie, numer, odpowiedzi: [], podglad: true } });
 
-export const odpowiedz = (wielkosc: string, wartosc: number | null): void => useZadania.setState((s) => {
-  if (!s.rozwiazywane) return s;
-  const { [wielkosc]: _, ...reszta } = s.rozwiazywane.odpowiedzi;
-  return { rozwiazywane: { ...s.rozwiazywane, odpowiedzi: wartosc === null ? reszta : { ...reszta, [wielkosc]: wartosc } } };
-});
+export const wrocDoZaczetego = ({ zadanie, numer }: Zaczete): Promise<void> => rozwiaz(zadanie, numer);
+
+export function zmienNumer(numer: number | null): void {
+  const { rozwiazywane } = useZadania.getState();
+
+  if (!rozwiazywane || rozwiazywane.numer === numer) return;
+  const nowe = { ...rozwiazywane, numer };
+  useZadania.setState({ rozwiazywane: nowe });
+
+  if (!nowe.podglad) zapamietajNumer(nowe);
+}
+
+export function odpowiedz({ wielkosc, wartosc, belka }: Pick<Odpowiedz, 'wielkosc' | 'wartosc' | 'belka'>): void {
+  const { rozwiazywane } = useZadania.getState();
+
+  if (!rozwiazywane || rozwiazywane.numer === null) return;
+  const nowa = { zadanie: rozwiazywane.klucz, numer: rozwiazywane.numer, wielkosc, wartosc, belka, kiedy: Date.now() };
+  useZadania.setState({ rozwiazywane: { ...rozwiazywane, odpowiedzi: najnowsze(rozwiazywane.odpowiedzi, [nowa]) } });
+
+  if (!rozwiazywane.podglad) zapamietajOdpowiedz(nowa);
+}
 
 export const wrocDoUkladania = (): void => useZadania.setState({ tryb: 'uklada', rozwiazywane: null });

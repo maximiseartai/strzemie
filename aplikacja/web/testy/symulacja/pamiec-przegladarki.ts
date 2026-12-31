@@ -43,10 +43,14 @@ export class PamiecPrzegladarki {
     },
   };
 
-  readonly IDBKeyRange = { bound: ([szuflada]: readonly [string]): string => szuflada };
+  readonly IDBKeyRange = { bound: (od: Klucz): Klucz => od };
 
   wSzufladzie(szuflada: string): Json[] {
-    return this.wpisySzuflady(szuflada).map(({ rekord }) => structuredClone(rekord));
+    return this.wpisyOd([szuflada, '']).map(({ rekord }) => structuredClone(rekord));
+  }
+
+  wloz(klucz: Klucz, rekord: Json): void {
+    this.wpisy.set(jakoTekst(klucz), { klucz, rekord: structuredClone(rekord) });
   }
 
   wyczysc(): void {
@@ -64,8 +68,8 @@ export class PamiecPrzegladarki {
     return () => { for (const oddaj of zatrzymane) oddaj(); };
   }
 
-  private wpisySzuflady(szuflada: string): Wpis[] {
-    return [...this.wpisy.values()].filter(({ klucz }) => klucz[0] === szuflada);
+  private wpisyOd([szuflada, poczatek]: Klucz): Wpis[] {
+    return [...this.wpisy.values()].filter(({ klucz }) => klucz[0] === szuflada && klucz[1].startsWith(poczatek));
   }
 
   private transakcja(): Transakcja {
@@ -76,11 +80,17 @@ export class PamiecPrzegladarki {
       queueMicrotask(() => transakcja.oncomplete?.());
     };
 
-    const odczyt = (rekord: Json | undefined): Prosba => {
-      const prosba: Prosba = { result: this.nieczytelna ? undefined : structuredClone(rekord), onsuccess: null };
+    const przerwij = (name: string): void => {
+      transakcja.error = Object.assign(new Error('Przeglądarka przerwała transakcję.'), { name });
+      transakcja.onabort?.();
+    };
 
-      if (this.trzymajOdczyty) this.wstrzymane.push(() => oddaj(prosba));
-      else queueMicrotask(() => oddaj(prosba));
+    const odczyt = (rekord: Json | undefined): Prosba => {
+      const prosba: Prosba = { result: structuredClone(rekord), onsuccess: null };
+      const zakoncz = this.nieczytelna ? () => przerwij('UnknownError') : () => oddaj(prosba);
+
+      if (this.trzymajOdczyty) this.wstrzymane.push(zakoncz);
+      else queueMicrotask(zakoncz);
 
       return prosba;
     };
@@ -89,8 +99,7 @@ export class PamiecPrzegladarki {
       const prosba: Prosba = { result: undefined, onsuccess: null };
 
       if (this.pelna) {
-        transakcja.error = Object.assign(new Error('Brak miejsca.'), { name: 'QuotaExceededError' });
-        queueMicrotask(() => transakcja.onabort?.());
+        queueMicrotask(() => przerwij('QuotaExceededError'));
       } else {
         zmien();
         queueMicrotask(() => oddaj(prosba));
@@ -103,8 +112,8 @@ export class PamiecPrzegladarki {
       objectStore: () => ({
         transaction: { commit: () => undefined },
         get: (klucz: Klucz) => odczyt(this.wpisy.get(jakoTekst(klucz))?.rekord),
-        getAll: (szuflada: string) => odczyt(this.wSzufladzie(szuflada)),
-        getAllKeys: (szuflada: string) => odczyt(this.wpisySzuflady(szuflada).map(({ klucz }) => [...klucz])),
+        getAll: (od: Klucz) => odczyt(this.wpisyOd(od).map(({ rekord }) => rekord)),
+        getAllKeys: (od: Klucz) => odczyt(this.wpisyOd(od).map(({ klucz }) => [...klucz])),
         put: (rekord: Json, klucz: Klucz) => zapis(() => void this.wpisy.set(jakoTekst(klucz), { klucz, rekord: structuredClone(rekord) })),
         delete: (klucz: Klucz) => zapis(() => void this.wpisy.delete(jakoTekst(klucz))),
       }),
