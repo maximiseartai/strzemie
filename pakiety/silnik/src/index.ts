@@ -53,6 +53,13 @@ export { jestDwuteownikiem, profil, PROFILE, profileSerii, SERIE, type IdSerii, 
 
 export { wskaznikPlastyczny } from './przekroj/wskaznik-plastyczny.ts';
 
+export { ostatni, pierwszy, wymagane } from './wymagane.ts';
+
+export {
+  krokiUplastycznienia, momentPrzekroju, rdzenieOdPlastycznego, rdzenSprezysty, sigmaUplastyczniona, uplastycznienie,
+  type BrakUplastycznienia, type RdzenPrzyMomencie, type RdzenSprezysty, type Uplastycznienie, type WynikUplastycznienia,
+} from './przekroj/uplastycznienie.ts';
+
 
 export {
   najwiekszaSigma, poleKlockow, przekrojKlockow, punktyDoSprawdzenia, sigmaKlockow, skrajneSigma, tauPoWysokosci, wMaterial, wypadkoweTau, znajdzWymiar,

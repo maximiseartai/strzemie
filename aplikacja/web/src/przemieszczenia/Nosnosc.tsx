@@ -9,7 +9,10 @@ import { PoleLiczbowe, Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPrzekroju } from '../ui/znaki.tsx';
 import { Arkusz, type PropsMetody } from './Arkusz.tsx';
 import { WierszDanych } from '../dane/WierszDanych.tsx';
+import { nazwaKlocka } from '../klocki/uklad.ts';
+import { useKlocki } from '../klocki/stan.ts';
 import { KrokiNosnosci } from './KrokiNosnosci.tsx';
+import { policzPrzekroj } from './KrokStref.tsx';
 import { W4 } from './liczby.ts';
 import { useMoje } from './obliczenia.ts';
 import { RysunekNosnosci, ustawMechanizm, useStojace } from './RysunekNosnosci.tsx';
@@ -36,20 +39,32 @@ function Gotowa({ z, projekt, podstawa, gora, najwyzej, dane }: Omit<PropsMetody
   const graniczna = useMemo(() => nosnoscStatyczna(z), [z]);
   const lista = useMemo(() => schematyZniszczenia(z, graniczna), [z, graniczna]);
   const obciazenie = useMemo(() => zapisz(podstawa.uklad), [podstawa.uklad]);
+  const przekrojMpl = usePrzemieszczenia((s) => s.przekrojMpl);
+  const przekroj = useMemo(() => {
+    const w = przekrojMpl && policzPrzekroj(przekrojMpl);
+
+    return w?.ok ? w.policzony : null;
+  }, [przekrojMpl]);
+
   return (
     <Arkusz podstawa={podstawa} uwagi={z.uwagi} gora={gora} dane={dane} odpowiedz={<Odpowiedz z={z} m={m} rozklad={rozklad} obciazenie={obciazenie} graniczna={graniczna?.mnoznik ?? null} najmniejszy={lista[0] ?? null} />}>
       <RysunekNosnosci zadanie={z} m={m} rozklad={rozklad} przeguby={przeguby} najwyzej={najwyzej} obciazenia={podstawa.uklad} />
-      {graniczna ? <KrokiNosnosci z={z} m={m} lista={lista} rozklad={rozklad} statyczna={graniczna.mnoznik} obciazenie={obciazenie} projekt={projekt} /> : null}
+      {graniczna ? <KrokiNosnosci z={z} m={m} lista={lista} rozklad={rozklad} statyczna={graniczna.mnoznik} przekroj={przekroj} obciazenie={obciazenie} projekt={projekt} /> : null}
     </Arkusz>
   );
 }
 
 function Przekroje({ prety, mpl }: { prety: readonly string[]; mpl: Readonly<Record<string, number>> }) {
   const wartosci = [...new Set(prety.map((id) => mpl[id] ?? MPL))];
+  const { klocki, material } = useKlocki((s) => s.przekroj);
+  const zKlockow = useMemo(() => policzPrzekroj({ klocki, material }), [klocki, material]);
+
   return (
     <section className={css.dane} aria-label="Nośność przekroju">
       <WierszDanych znak={ZnakPrzekroju} nazwa="Nośność przekroju" streszczenie={wartosci.length === 1 ? `${W4(wartosci[0]!)}\u202fkNm` : 'różna'}>
-        {prety.map((id) => <PoleLiczbowe key={id} etykieta={`Pręt ${id}`} jednostka="kNm" wartosc={mpl[id] ?? MPL} krok={5} min={0.1} miejsca={2} onZmiana={(v) => ustaw((s) => ({ mpl: { ...s.mpl, [id]: v } }))} />)}
+        {prety.map((id) => <PoleLiczbowe key={id} etykieta={`Pręt ${id}`} jednostka="kNm" wartosc={mpl[id] ?? MPL} krok={5} min={0.1} miejsca={2} onZmiana={(v) => ustaw((s) => ({ mpl: { ...s.mpl, [id]: v }, przekrojMpl: null }))} />)}
+        <Przyciski><Przycisk znak={ZnakPrzekroju} disabled={!zKlockow.ok} onClick={() => { if (zKlockow.ok) ustaw({ mpl: Object.fromEntries(prety.map((id) => [id, zKlockow.policzony.M0])), przekrojMpl: { klocki, material } }); }}>Weź z „Dowolnego przekroju”</Przycisk></Przyciski>
+        <p>{zKlockow.ok ? `${klocki.map((k) => nazwaKlocka(k.ksztalt)).join(', ')}: M₀ = ${W4(zKlockow.policzony.M0)} kNm przy ${W4(material.f)} MPa.` : `„Dowolny przekrój” ${zKlockow.powod}, więc nie ma z niego momentu.`}</p>
       </WierszDanych>
     </section>
   );

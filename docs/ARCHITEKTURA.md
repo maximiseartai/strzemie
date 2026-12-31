@@ -41,6 +41,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 
 - Jednostki i znaki: nagłówki `schemat.ts` i `wyniki.ts`. Wewnątrz funkcji nośności liczymy w N i mm, a zamiana na kN i kNm następuje na wyjściu funkcji publicznej.
 - Liczbę na tekst zamienia tylko `zapis.ts` w silniku, z zewnątrz `@strzemie/silnik/zapis`: `pl` do zdania, `zapis` na ekran, `tex` do wzoru, `zKropka` do rysunku i klucza, `doMiejsc` i `doCyfr`, gdy wynik ma zostać liczbą. Dzięki temu ta sama liczba ma wszędzie to samo zaokrąglenie, a zero nie ma minusa. Pilnuje tego reguła `repo/jeden-zapis-liczb`.
+- Liczbę pomijalną wobec reszty zestawienia (poniżej 1e-6 największej) zeruje rachunek, `bezResztek` albo `bezResztekRazem`, a nie zapis. Skalą jest cała rodzina: wszystkie X, cały wykres, cała macierz podatności, bo zapis widzi jedną liczbę i zgubiłby prawdziwe 0,4 obok EA = 4 500 000. Pręt nierozciągliwy zostawia ślad rzędu 1e-7. Pilnuje tego `resztki-zamiast-zera.test.ts` na losowych ramach.
 - Nazwy domenowe po polsku bez znaków diakrytycznych, teksty dla użytkownika z pełną polszczyzną. Nowy kod nie ma komentarzy, a gdzie wpisać powód, mówi [AGENTS.md](../AGENTS.md).
 - Bez klas, bez stanu globalnego, bez `any`. Funkcje publiczne modułu są eksportowane z jego pliku, reszta zostaje prywatna.
 - Pole dodane do schematu później jest opcjonalne, a jego wartość domyślna stoi w `DOMYSLNE` w `domyslne.ts`. Stary projekt wczytuje się bez zmian.
