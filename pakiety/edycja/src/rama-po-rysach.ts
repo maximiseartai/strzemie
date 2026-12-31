@@ -214,7 +214,13 @@ function miedzyStacjami(stacjeM: Tablica, wartosci: Tablica): (xM: Tablica) => T
   });
 }
 
-function uzgodnij({ rama: { stany }, rama: policzona, opis, przypadki }: RamaWKombinacjach, czlony: readonly Czlon[], stan: StanPoRysach): Uzgodniona | null {
+interface Uzgadniane {
+  readonly czlony: readonly Czlon[];
+  readonly stan: StanPoRysach;
+  readonly poKroku: () => void;
+}
+
+function uzgodnij({ rama: { stany }, rama: policzona, opis, przypadki }: RamaWKombinacjach, { czlony, stan, poKroku }: Uzgadniane): Uzgodniona | null {
   const mnozniki = mnoznikiOdniesienia(przypadki, stan);
   const odniesienie = zlozStany(stany, mnozniki);
   let poprawka: MomentyPretow | null = null;
@@ -228,13 +234,18 @@ function uzgodnij({ rama: { stany }, rama: policzona, opis, przypadki }: RamaWKo
     if (!rama) return null;
 
     poprawka = stan === 'poLatach' ? razem(rama.odObciazenia(odniesienie), rama.odSkurczu()) : rama.odObciazenia(odniesienie);
+    poKroku();
 
     if (dotad && roznica(dotad, poprawka) < ZBIEGLO) break;
   }
 
   const gotowa = wymagane(rama, 'rama po zarysowaniu');
 
-  return { zmiana: wymagane(poprawka, 'zmiana momentów'), odSkurczu: gotowa.odSkurczu(), odObciazen: opis.map(({ zwrot }, k) => razyZwrot(gotowa.odObciazenia(wymagane(stany[k], 'stan przypadku')), zwrot ?? 1)) };
+  return { zmiana: wymagane(poprawka, 'zmiana momentów'), odSkurczu: gotowa.odSkurczu(), odObciazen: opis.map(({ zwrot }, k) => {
+    poKroku();
+
+    return razyZwrot(gotowa.odObciazenia(wymagane(stany[k], 'stan przypadku')), zwrot ?? 1);
+  }) };
 }
 
 interface PoprawkiCzlonu {
@@ -254,15 +265,23 @@ export const BEZ_POPRAWEK: PoprawkiRamy = { naPretach: new Map(), zmianaPoLatach
 
 const tylkoSwoje = (momenty: MomentyPretow, kawalki: readonly KawalekCzlonu[]): MomentyPretow => new Map(kawalki.map(({ nr }) => [nr, wymagane(momenty.get(nr), 'moment pręta')]));
 
-export function policzPoprawki(u: Uklad): PoprawkiRamy {
+const bezZnaku = (): void => undefined;
+
+export function policzPoprawki(u: Uklad, poKroku: () => void = bezZnaku): PoprawkiRamy {
   const r = ramaWKombinacjach(u);
 
   if (!r.ok || !wPlaszczyznie(r.rama.model)) return BEZ_POPRAWEK;
 
   const pierwsze = u.prety.filter((p) => (daSieOtworzyc(u, p) ? ciagPreta(u, p.id)[0] === p.id : daSieOtworzycSlup(u, p)));
   const prosta = bezPrzechylu(u);
-  const czlony = pierwsze.flatMap((p) => czlon(prosta, p) ?? []);
-  const [poLatach, zaraz] = STANY.map((stan) => uzgodnij(r, czlony, stan));
+
+  const czlony = pierwsze.flatMap((p) => {
+    poKroku();
+
+    return czlon(prosta, p) ?? [];
+  });
+
+  const [poLatach, zaraz] = STANY.map((stan) => uzgodnij(r, { czlony, stan, poKroku }));
 
   if (!poLatach || !zaraz) return BEZ_POPRAWEK;
 

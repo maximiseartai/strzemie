@@ -74,6 +74,14 @@ describe('rama po zarysowaniu w tle', () => {
     expect(ugiecie(rygiel.policz(rygiel.poczatek, undefined, () => ({ poprawki: zWatku, stan: 'aktualne' })))).toEqual(ugiecie(rygiel.policz(rygiel.poczatek)));
   });
 
+  it('w trakcie rachunku daje znak przy każdym pręcie i każdym przypadku, a liczby są te same', () => {
+    const u = duza();
+    const poKroku = vi.fn<() => void>();
+
+    expect(policzPoprawki(u, poKroku)).toEqual(policzPoprawki(u));
+    expect(poKroku.mock.calls.length).toBeGreaterThan(u.prety.length + 2 * u.przypadki.length);
+  });
+
   it('mała rama liczy się od razu i nie budzi wątku', () => {
     const przed = watki.wszystkie.length;
     const belka = otworzRygiel(ramaZelbetowa({ naw: 2, kondygnacji: 2 }));
