@@ -9,6 +9,8 @@ export const bezSladu = (t: Tresc): Omit<Tresc, 'agent'> => {
   return reszta;
 };
 
+export const PO_ANGIELSKU = /\b(?:invalid|expected|received|unrecognized|required|too (?:small|big)|must|undefined|string|number|boolean|array|object|input|option|items?|characters?|value)\b/i;
+
 export function rozmowa(tresc?: Tresc, okno: OknoWPamieci = oknoWPamieci(tresc, 'okno', false)) {
   const propozycje = nowePropozycje();
   const wywolaj = (nazwa: Nazwa, argumenty: PolaJson): Promise<WynikNarzedzia> => PO_NAZWIE[nazwa].wykonaj(argumenty, { okno, propozycje, kto: 'Test', przerwij: new AbortController().signal });

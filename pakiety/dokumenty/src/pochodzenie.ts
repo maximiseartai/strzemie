@@ -1,10 +1,12 @@
 import { z } from 'zod';
 
-export const NAJWIECEJ_PRZODKOW = 60;
+export const NAJWIECEJ_PRZODKOW = 400;
 
 const zOdmiana = z.string().regex(/^[\w-]{8,64}$/);
 
-export const zPochodzenie = z.object({ odmiana: zOdmiana, przodkowie: z.array(zOdmiana).max(NAJWIECEJ_PRZODKOW) });
+const zZapisanePochodzenie = z.object({ odmiana: zOdmiana, przodkowie: z.array(zOdmiana) });
+
+export const zPochodzenie = zZapisanePochodzenie.extend({ przodkowie: zZapisanePochodzenie.shape.przodkowie.max(NAJWIECEJ_PRZODKOW) });
 
 export type Pochodzenie = z.infer<typeof zPochodzenie>;
 
@@ -18,16 +20,18 @@ type Ocena = 'zapisz' | 'jestJuzZapisana' | 'jestWNowszej' | 'konflikt';
 export function ocenZapis(naLiscie: Wersja, nowa: Wersja): Ocena {
   const [stara, moja] = [naLiscie.pochodzenie, nowa.pochodzenie];
 
-  if (stara && moja) {
-    if (stara.odmiana === moja.odmiana) return 'jestJuzZapisana';
+  if (stara === null || moja === null) return naLiscie.rewizja === nowa.rewizja ? 'zapisz' : 'konflikt';
 
-    if (moja.przodkowie.includes(stara.odmiana)) return 'zapisz';
+  if (stara.odmiana === moja.odmiana) return 'jestJuzZapisana';
 
-    if (stara.przodkowie.includes(moja.odmiana)) return 'jestWNowszej';
-  }
+  if (moja.przodkowie.includes(stara.odmiana)) return 'zapisz';
 
-  return naLiscie.rewizja === nowa.rewizja ? 'zapisz' : 'konflikt';
+  return stara.przodkowie.includes(moja.odmiana) ? 'jestWNowszej' : 'konflikt';
 }
+
+export const zPochodzenieAlboBrak = zZapisanePochodzenie
+  .transform(({ odmiana, przodkowie }): Pochodzenie | null => ({ odmiana, przodkowie: przodkowie.slice(-NAJWIECEJ_PRZODKOW) }))
+  .catch(null);
 
 export function polaczPochodzenie(stare: Pochodzenie | null, nowe: Pochodzenie): Pochodzenie {
   const przodkowie = new Set([...(stare ? [...stare.przodkowie, stare.odmiana] : []), ...nowe.przodkowie]);

@@ -14,6 +14,8 @@ import type { Strona } from './wejscie.ts';
 
 const ADRES = 'http://localhost:4310';
 
+const CHWILA_MS = 10;
+
 const PRZEKROCZONY_CZAS_MS = 8000;
 
 const WERSJA = 'z symulacji';
@@ -67,6 +69,7 @@ export interface Siec {
   zgubioneZapytania: number;
   zgubioneOdpowiedzi: number;
   najwolniej: number;
+  gubiOdpowiedziNa?: string;
 }
 
 interface Karta {
@@ -116,26 +119,41 @@ const pamiec = (m: Map<string, string>, zmieniono: (klucz: string, wartosc: stri
 export class Swiat {
   teraz = 1_800_000_000_000;
   readonly los: () => number;
-  readonly magazyn: Magazyn = otworzMagazyn(':memory:');
+  magazyn: Magazyn;
   most: MostOkien;
   dziala = true;
   readonly okna: Okno[] = [];
   readonly bledy: unknown[] = [];
   podglada: Podgladacz | null = null;
-  private readonly api = utworzApi(this.magazyn);
+  private api: ReturnType<typeof utworzApi>;
   private readonly wspolna = new Map<string, string>([['strzemie.roboczy', 'null']]);
-  private readonly siec: Siec;
+  private siec: Siec;
   private readonly skrypt: vm.Script;
   private readonly wToku = new Set<() => void>();
   private adresWPliku: string | null = ADRES;
   private kolejka: Zaplanowane[] = [];
+  wDrodze = 0;
   private nr = 0;
 
-  constructor(skrypt: vm.Script, ziarno: number, siec: Siec) {
+  constructor(skrypt: vm.Script, ziarno: number, siec: Siec, plikBazy = ':memory:') {
+    this.magazyn = otworzMagazyn(plikBazy);
+    this.api = utworzApi(this.magazyn);
     this.skrypt = skrypt;
     this.los = losowe(ziarno);
     this.siec = siec;
     this.most = this.nowyMost();
+  }
+
+  ustawSiec(siec: Siec): void {
+    this.siec = siec;
+  }
+
+  async przyZamknietejBazie(plikBazy: string, praca: () => void): Promise<void> {
+    while (this.wDrodze > 0) await this.biegnij(CHWILA_MS);
+    this.magazyn.zamknij();
+    praca();
+    this.magazyn = otworzMagazyn(plikBazy);
+    this.api = utworzApi(this.magazyn);
   }
 
   private nowyMost(): MostOkien {
@@ -235,14 +253,21 @@ export class Swiat {
 
   private fetch(okno: Karta, jsonOkna: JSON, adres: string, { method = 'GET', body }: RequestInit = {}): Promise<OdpowiedzSieci> {
     return new Promise((ok, zle) => {
-      const [bezZapytania, bezOdpowiedzi] = [this.los() < this.siec.zgubioneZapytania, this.los() < this.siec.zgubioneOdpowiedzi];
+      const [bezZapytania, zgubiona] = [this.los() < this.siec.zgubioneZapytania, this.los() < this.siec.zgubioneOdpowiedzi];
+      const bezOdpowiedzi = zgubiona || (this.siec.gubiOdpowiedziNa !== undefined && `${method} ${adres}` === this.siec.gubiOdpowiedziNa);
 
       if (bezZapytania || bezOdpowiedzi) this.zaplanuj(PRZEKROCZONY_CZAS_MS, () => zle(new Error('Przekroczony czas.')), okno);
 
       if (bezZapytania) return;
+      this.wDrodze++;
       this.polacz('serwer', () => this.serwer(okno.nr, adres, method, body as string | undefined)).then(({ status, tekst }) => {
+        this.zaplanuj(0, () => { this.wDrodze--; });
+
         if (!bezOdpowiedzi) this.zaplanuj(0, () => ok({ ok: status < 300, status, json: async () => (tekst === '' ? null : zJson.parse(jsonOkna.parse(tekst))) }), okno);
-      }, (e: Error) => { this.zaplanuj(0, () => zle(e), okno); });
+      }, (e: Error) => {
+        this.zaplanuj(0, () => { this.wDrodze--; });
+        this.zaplanuj(0, () => zle(e), okno);
+      });
     });
   }
 
