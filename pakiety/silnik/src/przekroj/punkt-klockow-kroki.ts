@@ -70,10 +70,15 @@ function krokSigma(p: PrzekrojKlockow, { N, M, Mbok }: SilyKlockow, q: XY): Tres
   };
 }
 
+const W_NAROZU = 'W wolnym narożu naprężenie musiałoby iść wzdłuż dwóch ścianek naraz, więc jest zerem.';
+
 function krokOdSily(p: PrzekrojKlockow, { V, Vbok }: SilyKlockow, q: XY, odSily: { x: number | null; y: number | null }): Tresc {
   const baza = { symbol: '\\tau_V', nazwa: 'Naprężenie od siły poprzecznej', opis: 'S to moment statyczny części nad punktem, a b to szerokość materiału na jego wysokości.' };
+  const wolno = p.dozwoloneScinanie(q);
 
-  if (Vbok === 0 && p.Ixy === 0 && Math.abs(odSily.x ?? 0) < 1e-9) {
+  if (!wolno.x && !wolno.y) return { ...baza, opis: W_NAROZU, wzor: '\\tau_V = 0', podstawienie: '0' };
+
+  if (wolno.y && Vbok === 0 && p.Ixy === 0 && Math.abs(odSily.x ?? 0) < 1e-9) {
     const o = nadLinia(p.obszar, q.y, q.y < p.obszar.pasma.at(-1)!.y1);
     const b = o.ciecie.reduce((s, c) => s + c.do - c.od, 0);
     const S = Math.abs(o.calki.Sy - o.calki.A * p.y);
@@ -81,7 +86,7 @@ function krokOdSily(p: PrzekrojKlockow, { V, Vbok }: SilyKlockow, q: XY, odSily:
     if (b > 1e-3) return { ...baza, wzor: '\\tau_V = \\frac{V\\,S}{I_y\\,b}', podstawienie: `10 \\cdot \\frac{${t(Math.abs(V))} \\cdot ${t(S / 1e3)}}{${t(p.Ix / 1e4)} \\cdot ${t(b / 10)}}` };
   }
 
-  return { ...baza, opis: 'Każda siła daje naprężenie w swoim kierunku ze wzoru V·S/(I·b), a w półce także wzdłuż niej.', wzor: '\\tau_V = \\sqrt{\\tau_{V,z}^2 + \\tau_{V,y}^2}', podstawienie: `\\sqrt{${wNawiasie(odSily.y ?? 0)}^2 + ${wNawiasie(odSily.x ?? 0)}^2}` };
+  return { ...baza, opis: `Każda siła daje naprężenie w swoim kierunku ze wzoru V·S/(I·b), a w półce także wzdłuż niej.${wolno.x && wolno.y ? '' : ' Punkt leży na wolnej ściance, więc zostaje tylko naprężenie wzdłuż niej.'}`, wzor: '\\tau_V = \\sqrt{\\tau_{V,z}^2 + \\tau_{V,y}^2}', podstawienie: `\\sqrt{${wNawiasie(odSily.y ?? 0)}^2 + ${wNawiasie(odSily.x ?? 0)}^2}` };
 }
 
 /** W prostokącie wskaźnik ma wzór z tablic: α przy dłuższym boku i γ przy krótszym. Gdzie indziej naprężenie podaje funkcja naprężeń Prandtla. */
@@ -90,6 +95,9 @@ function krokiSkrecania(p: PrzekrojKlockow, Ms: number, q: XY, tauS: number): (T
   const baza = { symbol: '\\tau_s', nazwa: 'Naprężenie od skręcania' };
 
   if (!s) return [{ ...baza, opis: 'Przekroju w kilku kawałkach albo z klocków, które na siebie zachodzą, nie da się tak policzyć.', wzor: '\\tau_s = 0', podstawienie: '0', wynik: 0 }];
+  const wolno = p.dozwoloneScinanie(q);
+
+  if (!wolno.x && !wolno.y) return [{ ...baza, opis: W_NAROZU, wzor: '\\tau_s = 0', podstawienie: '0', wynik: 0 }];
   const M = t(Math.abs(100 * Ms));
   const r = prostokat(p);
 
@@ -104,8 +112,6 @@ function krokiSkrecania(p: PrzekrojKlockow, Ms: number, q: XY, tauS: number): (T
     const [wzdluz, wPoprzek] = poziomy ? [dx, dy] : [dy, dx];
     const blisko = (a: number, b: number) => Math.abs(a - b) < 1e-3 * dluzszy;
     const wskaznik = { symbol: 'W_s', nazwa: 'Wskaźnik na skręcanie', opis: `h to dłuższy bok, b krótszy, a α zależy od ich stosunku. Dla h/b = ${(dluzszy / krotszy).toFixed(2).replace('.', ',')} jest to ${alfa.toFixed(3).replace('.', ',')}.`, jednostka: 'cm³', wzor: 'W_s = \\alpha\\,h\\,b^2', podstawienie: `${t(alfa)} \\cdot ${t(dluzszy / 10)} \\cdot ${t(krotszy / 10)}^2`, wynik: (alfa * dluzszy * krotszy ** 2) / 1e3 };
-
-    if (blisko(wzdluz, dluzszy / 2) && blisko(wPoprzek, krotszy / 2)) return [{ ...baza, opis: 'W narożu naprężenie musiałoby iść wzdłuż dwóch boków naraz, więc jest zerem.', wzor: '\\tau_s = 0', podstawienie: '0', wynik: 0 }];
 
     if (blisko(wzdluz, 0) && blisko(wPoprzek, krotszy / 2)) return [wskaznik, { ...baza, opis: 'W środku dłuższego boku jest największe.', wzor: '\\tau_s = \\frac{M_s}{W_s}', podstawienie: `10 \\cdot \\frac{${M}}{${t(wskaznik.wynik)}}`, wynik: tauS }];
 

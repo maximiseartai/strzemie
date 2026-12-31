@@ -73,6 +73,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 // przekroj/pasma-klockow.ts prawdziwy kształt: suma dodanych minus odjęte, podzielona na pasma dokładnie w miejscach przecięć. Z niego są część
 //                           odcięta, szerokość, obrys, otoczka i to, które klocki na siebie zachodzą
 // przekroj/naprezenia-klockow.ts  σ i τ w dowolnych osiach, punkty do sprawdzenia, znajdzWymiar z warunku σ ≤ f
+// przekroj/wolny-brzeg.ts   w którą stronę może ścinać w danym punkcie: na wolnej ściance tylko wzdłuż niej, w wolnym narożu wcale
 // przekroj/wytezenie.ts     naprężenie zredukowane Hubera i Treski, odkształcenia
 // przekroj/scinanie-klockow.ts  środek ścinania i skręcanie metodą elementów brzegowych, około 30 ms, więc po puszczeniu klocka
 // przekroj/klocki-kroki.ts  kroki od pola do niezmienników i rdzeń na dwa sposoby
