@@ -37,6 +37,7 @@ import { osieStrzemienia, POZA_STREFAMI, typyStrzemion, zbrojeniePolek } from '.
 import { najwiekszaNaBelce, pelnaSkala, podpisyWykresu, wykresPol, type WielkoscNaBelce } from './wykres.ts';
 import { WartosciObciazen } from './WartosciObciazen.tsx';
 import { Zawartosc } from './Zawartosc.tsx';
+import type { ZmianaNaOczach } from './ZbrojenieWZmianie.tsx';
 
 export interface PropsBryly {
   model: Model;
@@ -109,6 +110,12 @@ export interface PropsBryly {
   zRamka?: boolean;
   /** Paski leżące na obrazie. Kamera odsuwa od nich belkę. */
   zaslonieta?: Zaslonieta;
+  zmianaZbrojenia?: ZmianaNaOczach | null;
+  nazwa?: string;
+  bezNapisow?: boolean;
+  spokojna?: boolean;
+  bezObciazen?: boolean;
+  koniecObciazenia?: number | undefined;
 }
 
 const NIC_NIE_ZASLANIA: Zaslonieta = { prawo: 0, dol: 0 };
@@ -152,7 +159,7 @@ export function Bryla(props: PropsBryly) {
 function Obraz({
   model, pola, mapa, ogien = null, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
   reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
-  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onPrzegub, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, mechanizm = null, pasek, patrz = null, onSpojrzenie = nic, onKierunek = nic, onGotowa = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
+  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onPrzegub, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, mechanizm = null, pasek, patrz = null, onSpojrzenie = nic, onKierunek = nic, onGotowa = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, zmianaZbrojenia = null, nazwa = 'Belka w trzech wymiarach', bezNapisow = false, spokojna = false, bezObciazen = false, koniecObciazenia, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
   useEffect(() => gest(plotno.current), []);
@@ -214,8 +221,8 @@ function Obraz({
     // Strzemiona zależą tylko od zbrojenia i kształtu, a model zmienia się przy każdym ruchu obciążenia.
   }, [zbrojenie, ksztalt, model.projekt.belka.dlugosc]);
   const rysy = useMemo(() => podaneRysy ?? rysyBelki(model, null), [podaneRysy, model]);
-  const wyposazenie = useMemo(() => rozstawWyposazenie(model, podloga), [model, podloga]);
-  const wProbie = useMemo(() => (rosnace && pokaz ? rosnaceObciazenie(model, podloga, pokaz) : null), [rosnace, model, podloga, pokaz]);
+  const wyposazenie = useMemo(() => rozstawWyposazenie(bezObciazen ? { ...model, projekt: { ...model.projekt, obciazenia: [] } } : model, podloga), [model, podloga, bezObciazen]);
+  const wProbie = useMemo(() => (rosnace && pokaz ? rosnaceObciazenie(model, podloga, pokaz, koniecObciazenia) : null), [rosnace, model, podloga, pokaz, koniecObciazenia]);
 
   useWyroznienie(most, zasoby, model, wyposazenie, wskazanie?.w ?? null, zaznaczenie);
 
@@ -304,7 +311,7 @@ function Obraz({
   return (
     <div className={css.bryla} onKeyDown={naKlawisz}>
       <div
-        ref={plotno} className={css.plotno} tabIndex={0} role="group" aria-label="Belka w trzech wymiarach" aria-describedby={idOpisu}
+        ref={plotno} className={css.plotno} tabIndex={0} role="group" aria-label={nazwa} aria-describedby={idOpisu}
         onPointerDownCapture={() => {
           zatrzymanie.current = pokaz?.gra ?? false;
           pokaz?.stoj();
@@ -320,7 +327,7 @@ function Obraz({
         >
           <Zawartosc
             most={most} zasoby={zasoby} model={model} dane={dane} strzemiona={narysowane} wyposazenie={wyposazenie} rosnaceObciazenie={wProbie} mapa={mapa} ogien={ogien}
-            skala={mechanizm ? 1 : skalaUgiecia} mechanizm={mechanizm !== null} skalaSkretu={skalaSkretu} rysy={rysy} pelny={pelny} pokaz={pokaz} podloga={podloga} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={zRamka} zaslonieta={zaslonieta}
+            skala={mechanizm ? 1 : skalaUgiecia} mechanizm={mechanizm !== null} skalaSkretu={skalaSkretu} rysy={rysy} pelny={pelny} pokaz={pokaz} podloga={podloga} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={zRamka} zaslonieta={zaslonieta} zmianaZbrojenia={zmianaZbrojenia} spokojna={spokojna}
             wykres={daneWykresu ? (dwaKierunki ? 'obie' : 'pion') : null} dwaKierunki={dwaKierunki}
           />
         </Canvas>
@@ -328,7 +335,7 @@ function Obraz({
       <p id={idOpisu} className="tylko-czytnik">
         {podsumowanie(kontekst)} {opisSkali(skalaUgiecia, skalaSkretu)}. Położenie rys jest schematyczne. Strzałki obracają belkę, plus i minus przybliżają, cyfry od 0 do 3 zmieniają widok.
       </p>
-      {wProbie ? <WartosciObciazen most={most} cel={cel} obciazenie={wProbie} /> : <Etykiety most={most} etykiety={etykiety} L={model.projekt.belka.dlugosc} onFokus={onFokus} onOtworz={(z) => onZaznacz?.(z)} onPrzesun={onPrzesun ?? null} onObroc={onKat ? obroc : null} wyniki={wyniki} uchwyt={() => (onX ? miejsceUchwytu(most, cel, x) : null)} zaslonieta={zaslonieta} />}
+      {bezNapisow ? null : wProbie ? <WartosciObciazen most={most} cel={cel} obciazenie={wProbie} /> : <Etykiety most={most} etykiety={etykiety} L={model.projekt.belka.dlugosc} onFokus={onFokus} onOtworz={(z) => onZaznacz?.(z)} onPrzesun={onPrzesun ?? null} onObroc={onKat ? obroc : null} wyniki={wyniki} uchwyt={() => (onX ? miejsceUchwytu(most, cel, x) : null)} zaslonieta={zaslonieta} />}
       {obracane && obciazenie ? (
         <UchwytKata
           key={obracane.id} most={most} cel={cel} obracane={obracane} kat={katObciazenia(obciazenie)} obrot={obrotBelki(model.projekt)} nazwa={obciazenie.nazwa || 'Obciążenie'}

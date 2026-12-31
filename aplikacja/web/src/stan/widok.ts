@@ -11,7 +11,7 @@ export type Zaznaczenie = CzescBelki;
 export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy' | 'temperatura';
 
 export type Strona =
-  | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'tensor' | 'nacisk' | 'roznica' | 'robot' | 'podciag' | 'wymiana' | 'agent';
+  | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'pomylka' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'tensor' | 'nacisk' | 'roznica' | 'robot' | 'podciag' | 'wymiana' | 'agent';
 /** `rzut` ma tylko strop, a `klimat` tylko rama. */
 export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia' | 'rzut' | 'klimat';
 
