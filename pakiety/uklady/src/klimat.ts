@@ -1,6 +1,6 @@
+import { wGranicach } from '@strzemie/silnik';
 import { z } from 'zod';
 
-const dodatnia = z.number().positive();
 
 export const TERENY_SNIEGU = ['wystawiony', 'normalny', 'osloniety'] as const;
 
@@ -16,12 +16,12 @@ export const STREFY_WIATRU = [1, 2, 3] as const;
 
 export const zUstawieniaKlimatu = z.object({
   miejscowosc: z.string().max(80).optional(),
-  wysokoscNpm: z.number().min(-10).max(2500),
+  wysokoscNpm: wGranicach('nadMorzem'),
   snieg: z.object({
     strefa: z.literal(STREFY_SNIEGU),
     teren: z.enum(TERENY_SNIEGU),
-    cieplyDach: z.object({ U: dodatnia, temperatura: z.number() }).optional(),
-    wlasneSk: dodatnia.max(20).optional(),
+    cieplyDach: z.object({ U: wGranicach('przenikanie'), temperatura: wGranicach('wBudynku') }).optional(),
+    wlasneSk: wGranicach('sniegNaGruncie').optional(),
   }),
   wiatr: z.object({
     strefa: z.literal(STREFY_WIATRU),
@@ -30,13 +30,13 @@ export const zUstawieniaKlimatu = z.object({
     kierunkowy: z.number().min(0.7).max(1).optional(),
     wewnetrzne: z.array(z.number().min(-1.5).max(1)).min(1).max(4).optional(),
     brakKorelacji: z.boolean().optional(),
-    wlasneQp: dodatnia.max(10).optional(),
+    wlasneQp: wGranicach('cisnienieWiatru').optional(),
   }),
   hala: z.object({
-    dlugosc: dodatnia.max(1000),
-    rozstaw: dodatnia.max(100),
-    attyka: dodatnia.max(10).optional(),
-    odSzczytu: z.number().nonnegative().optional(),
+    dlugosc: wGranicach('dlugoscBudynku'),
+    rozstaw: wGranicach('rozstawRam'),
+    attyka: wGranicach('attyka').optional(),
+    odSzczytu: wGranicach('poziom').optional(),
   }),
   pominiete: z.array(z.string().max(40)).max(60).optional(),
 });

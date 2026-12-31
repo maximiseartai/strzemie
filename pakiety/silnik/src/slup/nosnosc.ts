@@ -121,15 +121,7 @@ export function najwiekszaSila(g: GeometriaSlupa, m: MaterialyGraniczne, rodzaj:
 /** Kroki od siły do momentu, tak jak robi się to na kartce: oś obojętna, odkształcenia, siły, ramię. @param N kN */
 export function opiszNosnosc(g: GeometriaSlupa, m: MaterialyGraniczne, kierunek: Plaszczyzna, N: number, { MRd, stan, opis }: NosnoscPrzySile, slad: Krok[]): void {
   const os = kierunek === 'pion' ? 'y' : 'z';
-  if (!stan || !opis) {
-    slad.push({
-      symbol: 'N_{Rd}', nazwa: 'Największa siła', punkt: '6.1(5)', jednostka: 'kN', wynik: najwiekszaSila(g, m),
-      opis: 'Tyle przenosi cały przekrój ściskany równomiernie o 2‰. Siła w słupie jest większa, więc na moment nie zostaje nic. Stal ma przy tym skróceniu najwyżej 400 MPa.',
-      wzor: String.raw`N_{Rd} = f_{cd} \cdot (A_c - A_s) + \sigma_s(\varepsilon_{c2}) \cdot A_s`,
-      podstawienie: String.raw`${tex(m.fcd, 2)} \cdot (${tex(g.A, 0)} - ${tex(g.As, 0)}) + ${tex(Math.min(m.Es * m.epsC2, m.fyd))} \cdot ${tex(g.As, 0)}`,
-    });
-    return;
-  }
+  if (!stan || !opis) return;
   const { x, d1, epsStali, Fs, Fc, z, sciskanie } = opis;
   /** Jak daleko od środka, po stronie ściskanej, działa wypadkowa ściskania, m. */
   const ec = (kierunek === 'pion' ? sciskanie.y * Math.sign(stan.M) : -sciskanie.z * Math.sign(stan.Mbok)) / 1e3;

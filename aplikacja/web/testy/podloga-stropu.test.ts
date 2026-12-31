@@ -1,9 +1,11 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import type { Warstwa } from '@strzemie/silnik';
 import { dwaWarianty, jednaLiczba, stropHali, teczkaZRzutu, zalozeniaDomyslne, zPodloga, type Teczka } from '@strzemie/strop';
-import { doDopisania } from '../src/opis/brakuje.ts';
+import { lukiStropu } from '../src/opis/brakuje.ts';
+import { ZebranieObciazen } from '../src/opis/Obciazenia.tsx';
+import { doDopisania } from '../src/opis/koniec.tsx';
 import { opisStropu } from '../src/opis/tresc.ts';
 import { Warstwy } from '../src/strop/Pola.tsx';
 import { uwagiPodlogi } from '../src/strop/uwagi.ts';
@@ -18,7 +20,7 @@ function lista(warstwy: readonly Warstwa[], razem: string, otwarte: boolean): st
   return renderToStaticMarkup(createElement(Warstwy, { nazwa: 'Warstwy podłogi', razem, naPlycie: true, warstwy, uwagi: uwagiPodlogi(warstwy), otwarte, onOtwarte: nic, onWpisz: nic, onWybierz: nic, onKoniec: nic })).replaceAll(/<[^>]+>/gu, '|');
 }
 
-const zalozenia = (t: Teczka): string => doDopisania(opisStropu(t), new Set())[0]!.punkty.join('\n');
+const zalozenia = (t: Teczka): string => doDopisania(lukiStropu(opisStropu(t), new Set()))[0]!.punkty.join('\n');
 
 describe('warstwy podłogi na ekranie stropu', () => {
   it('zwinięte podają sumę, a rozwinięte każdą warstwę i razem', () => {
@@ -40,5 +42,16 @@ describe('opis techniczny stropu', () => {
     expect(zalozenia(stropHali())).toContain('Warstwy podłogi.');
     expect(zalozenia(strop)).not.toContain('Warstwy podłogi.');
     expect(zalozenia(zPodloga(strop, { warstwy: jednaLiczba(2) })!)).toContain('Warstwy podłogi.');
+  });
+
+  it('drukuje każdą warstwę jako grubość razy ciężar, a suma zgadza się z listą na ekranie', () => {
+    const [rzut] = dwaWarianty({ dlugosc: 18, szerokosc: 12, brzeg: 'sciany' });
+    const o = opisStropu(teczkaZRzutu(rzut, { ...zalozeniaDomyslne(), warstwy: POSADZKA }));
+    const plyta = o.pozycje.find((p) => p.element.rodzaj === 'plyta');
+    assert(plyta);
+    const tabela = renderToStaticMarkup(createElement(ZebranieObciazen, { o, p: plyta })).replaceAll(/<[^>]+>/gu, ' ').replaceAll(/\s+/gu, ' ');
+
+    expect(tabela).toContain('Płytki 0,01 m · 21 kN/m³ 0,21');
+    expect(tabela).toContain('Jastrych 0,07 m · 21 kN/m³ 1,47');
   });
 });

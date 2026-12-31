@@ -19,9 +19,11 @@ export function policzonyUklad(u: Uklad): PoliczonyUklad {
   return { w, ostrzezenia: zdania(ostrzezenia(w)) };
 }
 
-const SILY_PRETA = [['M', 'M', 'kNm'], ['Mbok', 'M w bok', 'kNm'], ['V', 'V', 'kN'], ['Vbok', 'V w bok', 'kN'], ['N', 'N', 'kN']] as const;
+const SILY_PRETA = [['M', 'M', 'kNm'], ['Mbok', 'M w bok', 'kNm'], ['V', 'V', 'kN'], ['Vbok', 'V w bok', 'kN'], ['N', 'N', 'kN'], ['T', 'M skręcający', 'kNm']] as const satisfies readonly (readonly [SilaPreta, string, string])[];
 
-const W_PLASKIEJ = new Set<string>(['M', 'V', 'N']);
+const ZAWSZE: ReadonlySet<SilaPreta> = new Set<SilaPreta>(['M', 'V', 'N']);
+
+const SZUM = 1e-6;
 
 export const BEZ_WSPOLCZYNNIKOW = 'obciążenia bez współczynników';
 
@@ -50,14 +52,14 @@ function silyRamy(u: Uklad, w: Policzony): SilyRamy {
   } };
 }
 
-const plaska = (u: Uklad): boolean => u.wezly.every((q) => q.z === u.wezly[0]?.z);
-
-const sily = (u: Uklad) => SILY_PRETA.filter(([sila]) => W_PLASKIEJ.has(sila) || !plaska(u));
+const dziala = (s: SilyRamy, nr: number, sila: SilaPreta): boolean => ([-1, 1] as const).some((strona) => Math.abs(s.skrajna(nr, sila, strona).wartosc) > SZUM);
 
 function silyPreta(u: Uklad, s: SilyRamy, id: string, x?: number): Liczba[] {
   const nr = u.prety.findIndex((p) => p.id === id);
 
-  return sily(u).flatMap(([sila, co, j]) => {
+  return SILY_PRETA.flatMap(([sila, co, j]) => {
+    if (!ZAWSZE.has(sila) && !dziala(s, nr, sila)) return [];
+
     if (x !== undefined) return s.wMiejscu(nr, sila, x).map((q) => liczba(`${co}${q.ktora} w ${id}, x = ${wTekscie(x)} m`, q.wartosc, j, s.zrodlo));
 
     return ([-1, 1] as const).map((strona) => {

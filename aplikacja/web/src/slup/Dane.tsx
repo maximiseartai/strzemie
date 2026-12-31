@@ -1,4 +1,5 @@
 /** Dane słupa w pięciu wierszach, w tej samej kolejności i pod tymi samymi literami co w belce. W ramie podparcie i siły należą do rysunku. */
+import { zGranic } from '@strzemie/silnik';
 import { useState, type ReactNode } from 'react';
 import { ArrowDownToLine, ChevronRight, Plus, RulerDimensionLine, Trash2 } from 'lucide-react';
 import type { PretySlupa } from '@strzemie/silnik';
@@ -82,7 +83,7 @@ function Wysokosc({ w, idPreta }: Props) {
   const uwagi = [...new Set((['pion', 'bok'] as const).flatMap((q) => s.dlugosci[q].uwagi))];
   return (
     <>
-      {sam ? <PoleUkladu nazwa="Wysokość" jednostka="m" krok={0.1} miejsca={2} min={0.5} max={30} wartosc={wysokoscSlupa(u, e)} zmien={ustawWysokosc} /> : <p>Wysokość i podparcie są z ramy.</p>}
+      {sam ? <PoleUkladu nazwa="Wysokość" jednostka="m" krok={0.1} miejsca={2} {...zGranic('wysokoscSlupa')} wartosc={wysokoscSlupa(u, e)} zmien={ustawWysokosc} /> : <p>Wysokość i podparcie są z ramy.</p>}
       {sam ? (
         <div className={cssDanych.calaSzerokosc}><WyborZRysunku
           nazwa="Podparcie" wartosc={podparcie(u)} odRazu={3} reszta="Inne podparcie" znakReszty={ZNAK_GRUPY.belka} onZmiana={(id: IdPodparcia) => zmienUklad((q) => ustawPodparcie(q, id))}
@@ -97,7 +98,7 @@ function Wysokosc({ w, idPreta }: Props) {
         return (
           <div key={q} className={cssSlupa.dlugosc}>
             <PoleWyboruUkladu nazwa={q === 'pion' ? 'Oś y' : 'Oś z'} wartosc={droga} opcje={mozna.map((k) => ({ wartosc: k, etykieta: DROGI[k] }))} onZmiana={(k) => ustawDroge(idPreta, q, k, d.l0, d.stezony)} />
-            {droga === 'podana' ? <PoleUkladu nazwa="l₀" jednostka="m" krok={0.1} miejsca={2} min={0.1} max={60} wartosc={d.l0} zmien={(v, l0) => zmienElement(v, idPreta, (x) => ({ ...x, wyboczenie: { ...x.wyboczenie, [q]: { l0, stezony: d.stezony } } }))} />
+            {droga === 'podana' ? <PoleUkladu nazwa="l₀" jednostka="m" krok={0.1} miejsca={2} {...zGranic('dlugoscWyboczeniowa')} wartosc={d.l0} zmien={(v, l0) => zmienElement(v, idPreta, (x) => ({ ...x, wyboczenie: { ...x.wyboczenie, [q]: { l0, stezony: d.stezony } } }))} />
               : <p className={cssSlupa.wartosc}><span>l₀</span><span>{zJednostka(d.l0, 'polozenie')}</span></p>}
           </div>
         );
@@ -112,7 +113,7 @@ function Wysokosc({ w, idPreta }: Props) {
 
 function Ksztalt({ w, idPreta }: Props) {
   const s = w.s.dane.przekroj;
-  const pole = (nazwa: string, wartosc: number, na: (v: number) => typeof s) => <PoleUkladu key={nazwa} nazwa={nazwa} jednostka="mm" krok={50} miejsca={0} min={150} max={2000} wartosc={wartosc} zmien={(u, v) => ustawPrzekroj(u, idPreta, na(v))} />;
+  const pole = (nazwa: string, wartosc: number, na: (v: number) => typeof s) => <PoleUkladu key={nazwa} nazwa={nazwa} jednostka="mm" krok={50} miejsca={0} {...zGranic('wymiar')} wartosc={wartosc} zmien={(u, v) => ustawPrzekroj(u, idPreta, na(v))} />;
   return (
     <>
       <Segmenty
@@ -134,10 +135,10 @@ function Materialy({ w: { u, e }, idPreta }: Props) {
       <PoleWyboruUkladu nazwa="Stal strzemion" wartosc={e.stalStrzemion} opcje={OPCJE_STALI} onZmiana={(stalStrzemion) => element({ stalStrzemion })} />
       <PoleWyboruUkladu nazwa="Ekspozycja" wartosc={e.srodowisko.ekspozycja} opcje={OPCJE_EKSPOZYCJI} onZmiana={(ekspozycja) => element({ srodowisko: { ...e.srodowisko, ekspozycja } })} />
       <Wiecej nazwa="Wilgotność i skład betonu" pola={[]}>
-        <PoleUkladu nazwa="Wilgotność" jednostka="%" krok={5} miejsca={0} min={20} max={100} wartosc={e.srodowisko.wilgotnosc} zmien={(q, wilgotnosc) => zmienElement(q, idPreta, (x) => ({ ...x, srodowisko: { ...x.srodowisko, wilgotnosc } }))} />
-        <PoleUkladu nazwa="Wiek przy obciążeniu" jednostka="dni" krok={1} miejsca={0} min={1} max={36500} wartosc={m.wiek ?? 28} zmien={(q, wiek) => zmienBeton(q, idPreta, { wiek })} />
+        <PoleUkladu nazwa="Wilgotność" jednostka="%" krok={5} miejsca={0} {...zGranic('wilgotnosc')} wartosc={e.srodowisko.wilgotnosc} zmien={(q, wilgotnosc) => zmienElement(q, idPreta, (x) => ({ ...x, srodowisko: { ...x.srodowisko, wilgotnosc } }))} />
+        <PoleUkladu nazwa="Wiek przy obciążeniu" jednostka="dni" krok={1} miejsca={0} {...zGranic('wiek')} wartosc={m.wiek ?? 28} zmien={(q, wiek) => zmienBeton(q, idPreta, { wiek })} />
         <PoleWyboruUkladu nazwa="Cement" wartosc={m.cement ?? 'N'} opcje={OPCJE_CEMENTU} onZmiana={(cement) => zmienUklad((q) => zmienBeton(q, idPreta, { cement }))} />
-        <PoleUkladu nazwa="Kruszywo do" jednostka="mm" krok={1} miejsca={0} min={4} max={63} wartosc={m.kruszywo} zmien={(q, kruszywo) => zmienBeton(q, idPreta, { kruszywo })} />
+        <PoleUkladu nazwa="Kruszywo do" jednostka="mm" krok={1} miejsca={0} {...zGranic('kruszywo')} wartosc={m.kruszywo} zmien={(q, kruszywo) => zmienBeton(q, idPreta, { kruszywo })} />
       </Wiecej>
     </>
   );
@@ -163,10 +164,10 @@ function Zbrojenie({ w, idPreta }: Omit<Props, 'nr'>) {
       ) : <Boki prety={prety} rzad={liczbaWRzedzie} onZmiana={(nowe) => zmienUklad((u) => zPret(u, nowe))} />}
       <h3>Strzemiona</h3>
       <PoleWyboruUkladu nazwa="Średnica strzemion" wartosc={String(s.srednica)} opcje={fi(STRZEMIONA, s.srednica)} onZmiana={(d) => zmienUklad(strzemiona({ srednica: Number(d) }))} />
-      <PoleUkladu nazwa="Rozstaw" jednostka="mm" krok={10} miejsca={0} min={40} max={600} wartosc={s.rozstaw} zmien={(u, rozstaw) => strzemiona({ rozstaw })(u)} />
-      <PoleUkladu nazwa="Przy końcach" jednostka="mm" krok={10} miejsca={0} min={40} max={600} wartosc={s.rozstawPrzyKoncach} zmien={(u, rozstawPrzyKoncach) => strzemiona({ rozstawPrzyKoncach })(u)} />
+      <PoleUkladu nazwa="Rozstaw" jednostka="mm" krok={10} miejsca={0} {...zGranic('rozstaw')} wartosc={s.rozstaw} zmien={(u, rozstaw) => strzemiona({ rozstaw })(u)} />
+      <PoleUkladu nazwa="Przy końcach" jednostka="mm" krok={10} miejsca={0} {...zGranic('rozstaw')} wartosc={s.rozstawPrzyKoncach} zmien={(u, rozstawPrzyKoncach) => strzemiona({ rozstawPrzyKoncach })(u)} />
       {prety.uklad === 'boki' && liczbaPretow(prety) > 4 ? <ZaznacznikUkladu nazwa="Spinki przy prętach pośrednich" wartosc={s.spinki} onZmiana={(spinki) => zmienUklad(strzemiona({ spinki }))} /> : null}
-      <PoleUkladu nazwa="Otulina strzemion" jednostka="mm" krok={5} miejsca={1} min={10} max={100} wartosc={otulina} zmien={(u, v) => zmienZbrojenie(u, idPreta, (z) => ({ ...z, otulina: v }))} />
+      <PoleUkladu nazwa="Otulina strzemion" jednostka="mm" krok={5} miejsca={1} {...zGranic('otulina')} wartosc={otulina} zmien={(u, v) => zmienZbrojenie(u, idPreta, (z) => ({ ...z, otulina: v }))} />
     </>
   );
 }

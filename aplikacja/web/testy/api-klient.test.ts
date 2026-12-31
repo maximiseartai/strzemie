@@ -10,7 +10,9 @@ describe('projekt z pliku', () => {
     expect(projektZTekstu('{')).toEqual({ ok: false, powod: 'To nie jest plik JSON.' });
     expect(projektZTekstu('[]')).toEqual({ ok: false, powod: 'To nie jest projekt Strzemienia.' });
     const zepsuty = { ...nowyProjekt(), belka: { ...nowyProjekt().belka, dlugosc: -1 } };
-    expect(projektZTekstu(JSON.stringify(zepsuty))).toEqual({ ok: false, powod: 'Brakujące lub błędne pola: belka.dlugosc.' });
+    expect(projektZTekstu(JSON.stringify(zepsuty))).toEqual({ ok: false, powod: 'Długość belki: od 0,2 do 60\u202fm.' });
+    const { belka: _, ...bezBelki } = nowyProjekt();
+    expect(projektZTekstu(JSON.stringify(bezBelki))).toEqual({ ok: false, powod: 'Brakujące lub błędne pola: belka.' });
   });
 });
 

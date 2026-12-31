@@ -131,6 +131,12 @@ const PYTANIA: readonly { nazwa: string; pasuje: RegExp }[] = [
 /** Nazwa warunku bez numeru przęsła, taka sama na liście, w tabeli i w zdaniu. */
 export const nazwaPytania = (s: Sprawdzenie): string => PYTANIA.find((q) => q.pasuje.test(s.id))?.nazwa ?? s.nazwa.split(',')[0]!;
 
+const nazwaWZdaniu = ({ nazwa }: Sprawdzenie): string => `${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}`;
+
+export const naGranicySlowami = (s: Sprawdzenie | null): string[] => (s ? [`na granicy: ${nazwaWZdaniu(s)}, ${wykorzystanie(s.wytezenie)}`] : []);
+
+export const nieSpelniaSlowami = (s: Sprawdzenie | null): string[] => (s ? [`nie spełnia: ${nazwaWZdaniu(s)}`] : []);
+
 /** Nazwa z numerem przęsła, dla obliczeń. Silnik mówi o przyroście, a na liście i w notce ten sam warunek nazywa się po tym, czego pilnuje. */
 export const nazwaWarunku = (s: Sprawdzenie): string => s.nazwa.replace(/^Przyrost ugięcia/, 'Ugięcie po wykonaniu ścianek');
 

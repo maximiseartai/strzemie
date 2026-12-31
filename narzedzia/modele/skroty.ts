@@ -1,6 +1,4 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 import type { Opis } from './opis.ts';
 
@@ -22,10 +20,10 @@ export function trescDeklaracji(kod: string, nazwa: string): string | null {
 
 const skrot = (tekst: string): string => createHash('sha256').update(tekst.replaceAll(/\s+/gu, ' ')).digest('hex').slice(0, 16);
 
-export function policzSkroty(katalog: string, kod: Opis['kod']): Record<string, string> {
+export function policzSkroty(kod: Opis['kod'], wczytaj: (plik: string) => string): Record<string, string> {
   return Object.fromEntries(
     Object.entries(kod).flatMap(([plik, nazwy]) => {
-      const tresc = readFileSync(join(katalog, plik), 'utf8');
+      const tresc = wczytaj(plik);
 
       return nazwy.map((nazwa) => {
         const deklaracja = trescDeklaracji(tresc, nazwa);

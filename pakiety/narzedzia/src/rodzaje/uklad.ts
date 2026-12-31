@@ -21,6 +21,7 @@ import {
 } from '@strzemie/edycja/uklad';
 import { cechyMaterialu, jestZKlimatu, krokiUkladu, ostrzezenia, policzUklad, ramaWKombinacjach, zmienUklad, zObciazenieUkladu, zUstawieniaKlimatu, type ObciazenieUkladu, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
 import { przyjmijUklad } from '../czytnik.ts';
+import { czemuNieZmieniono } from '../pusty.ts';
 import { przyjmij, scalone, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { informacja, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
@@ -476,6 +477,9 @@ export const edytorUkladu: Edytor<Uklad> = {
     return po;
   },
   popraw: (u, nr) => {
+    const pusto = czemuNieZmieniono(u);
+
+    if (pusto) throw new BladNarzedzia(pusto);
     const w = policzUklad(u);
     const poprawka = w.ok ? undefined : w.mechanizm?.poprawki[nr];
 

@@ -23,11 +23,17 @@ interface Schemat {
   additionalProperties?: Schemat | false;
 }
 
-const WIELKA = 1e9;
+const SZEROKI_ZAKRES = 200;
 
-const zakres = ({ minimum, exclusiveMinimum, maximum }: Schemat): string => [
-  exclusiveMinimum !== undefined && exclusiveMinimum > -WIELKA && `> ${exclusiveMinimum}`, minimum !== undefined && minimum > -WIELKA && `od ${minimum}`, maximum !== undefined && maximum < WIELKA && `do ${maximum}`,
-].filter(Boolean).join(' ');
+function zakres({ minimum, exclusiveMinimum, maximum = Infinity }: Schemat): string {
+  const od = minimum ?? exclusiveMinimum ?? -Infinity;
+
+  if (od <= -SZEROKI_ZAKRES) return '';
+
+  if (maximum < SZEROKI_ZAKRES) return minimum === undefined ? `> ${od} do ${maximum}` : `${od}..${maximum}`;
+
+  return od > 0 ? '> 0' : `od ${od}`;
+}
 
 const zOpisem = (s: Schemat, t: string, klucz = '', p: OpisPola | null = null): string => {
   const grupa = s.const !== undefined || s.properties !== undefined || s.propertyNames?.enum !== undefined || s.items !== undefined || (s.oneOf ?? s.anyOf)?.some((w) => w.properties !== undefined);
