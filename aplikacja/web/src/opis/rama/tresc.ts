@@ -1,6 +1,6 @@
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { ciagiPretow, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
-import { wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
+import { ciagiPretow, opisPretaStalowego, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
+import { stalowe, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import { daSieOtworzycSlup, zSlupem } from '@strzemie/edycja/slup';
 import { jestSamaBelkaStalowa, jestSamaStopa, jestSamymSlupem } from '../../stan/uklad.ts';
 import { ksztalt } from '../../stopa/model.ts';
@@ -34,7 +34,18 @@ export interface BezPretow {
   readonly stopy: readonly string[];
 }
 
+export interface StalWRamie {
+  readonly id: string;
+  readonly nazwa: string;
+  readonly profil: string;
+  readonly gatunek: string;
+  readonly dlugoscM: number;
+  readonly wytezenie: number;
+  readonly decyduje: string;
+}
+
 export interface OpisRamy {
+  readonly stalowe: readonly StalWRamie[];
   readonly u: Uklad;
   readonly nazwa: string;
   readonly bezSchematow: Obliczona | null;
@@ -123,6 +134,20 @@ function nazwaKonstrukcji(u: Uklad): string {
   return u.wezly.every((w) => Math.abs(w.z - u.wezly[0]!.z) < 1e-6) ? 'Belka' : 'Ruszt';
 }
 
+function staloweBezPozycji(u: Uklad): StalWRamie[] {
+  const zPozycja = new Set((u.elementy ?? []).map((e) => e.id));
+
+  return stalowe(u).filter((e) => !zPozycja.has(e.id)).flatMap((e) => {
+    const w = wynikPretaStalowego(u, e.id);
+
+    if (!w.ok) return [];
+    const { przekroj, gatunek, dlugoscM } = opisPretaStalowego(w);
+    const decyduje = w.sprawdzenia.reduce((a, b) => (b.grupa !== 'konstrukcja' && b.wytezenie > a.wytezenie ? b : a));
+
+    return [{ id: e.id, nazwa: nazwaElementu(u, e), profil: przekroj.nazwa, gatunek, dlugoscM, wytezenie: decyduje.wytezenie, decyduje: decyduje.nazwa }];
+  });
+}
+
 function zloz(u: Uklad): OpisRamy {
   const w = wynikRamy(u);
   const bezSchematow = jestObliczona(w) ? w : null;
@@ -137,7 +162,7 @@ function zloz(u: Uklad): OpisRamy {
     u, nazwa: nazwaKonstrukcji(u), bezSchematow, zestawienia: z, bezPretow: bezPretow(u, z),
     sily: widok && jestObliczona(widok) ? widok : null,
     powod: w.stan === 'gotowe' ? null : w.stan === 'blad' ? w.tresc : POWODY[w.stan],
-    pozycje: elementy.map((e, i) => pozycja(u, e, pierwszy + i)), samodzielny,
+    pozycje: elementy.map((e, i) => pozycja(u, e, pierwszy + i)), samodzielny, stalowe: policzona ? staloweBezPozycji(u) : [],
   };
 }
 

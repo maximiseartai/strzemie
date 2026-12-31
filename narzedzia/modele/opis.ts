@@ -12,7 +12,7 @@ const zOpis = z.strictObject({
   mutacje: z.array(zMutacja).nonempty(),
   znane: z.record(z.string(), z.strictObject({ konfiguracja: z.string(), co: z.string().min(1) })),
   potwierdzono: z.string(),
-  skroty: z.record(z.string(), z.string()),
+  skroty: z.unknown().optional(),
 });
 
 export type Opis = z.infer<typeof zOpis>;

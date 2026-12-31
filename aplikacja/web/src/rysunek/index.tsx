@@ -7,7 +7,7 @@ import { pobierzPlik } from '../api/zapis.ts';
 import { Liczba } from '../dane/pola.tsx';
 import type { Format } from '../prety/arkusz.ts';
 import { Kreski } from '../prety/Kreski.tsx';
-import { FORMATY, Kartki, OknoKartek, PodgladKartek, type TrescKartki } from '../prety/OknoKartek.tsx';
+import { FORMATY, OknoKartek, PodgladKartek, type TrescKartki } from '../prety/OknoKartek.tsx';
 import { TabelaNaKartce } from '../prety/Tabela.tsx';
 import wydruk from '../prety/wydruk.module.css';
 import { Przycisk, Pusto, Segmenty, Wybor } from '../ui/index.tsx';
@@ -68,7 +68,7 @@ function Arkusze({ rysunek, opcje }: Extract<Zrodlo, { rysunek: RysunekZbrojenia
 
   return (
     <PodgladKartek
-      tytul={TYTUL} nazwa={rysunek.nazwa} format={format}
+      tytul={TYTUL} nazwa={rysunek.nazwa} format={format} kartki={kartki}
       narzedzia={(
         <>
           {opcje ? <OpcjePretow zRyglem={opcje === 'pretyIRygiel'} /> : null}
@@ -77,9 +77,7 @@ function Arkusze({ rysunek, opcje }: Extract<Zrodlo, { rysunek: RysunekZbrojenia
           <Przycisk znak={Download} aria-label="DXF, pobierz plik" onClick={() => pobierzPlik(arkuszDxf(rysunek), 'application/dxf', nazwaPliku(`${rysunek.nazwa} zbrojenie`, 'dxf'))}>DXF</Przycisk>
         </>
       )}
-    >
-      <Kartki kartki={kartki} format={format} />
-    </PodgladKartek>
+    />
   );
 }
 

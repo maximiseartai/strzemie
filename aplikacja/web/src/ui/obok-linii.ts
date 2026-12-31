@@ -1,5 +1,6 @@
 import { PISMO, szerokoscTekstu, type PodpisWMiejscu } from './etykiety.ts';
 import { LICZB_NA_ODCINEK, sasiedztwo, zajeteMiejsca, type Obszar, type Odcinki } from './sasiedztwo.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type PunktRysunku = readonly [number, number];
 
@@ -45,10 +46,10 @@ const polePodpisu = (x: number, y: number, szerokosc: number, kotwica: PodpisWMi
 
 function przecina({ x0, x1, y0, y1 }: Obszar, odcinki: Odcinki, nr: number): boolean {
   const i = nr * LICZB_NA_ODCINEK;
-  const ax = odcinki[i]!;
-  const ay = odcinki[i + 1]!;
-  const dx = odcinki[i + 2]! - ax;
-  const dy = odcinki[i + 3]! - ay;
+  const ax = wymagane(odcinki[i], 'odcinek wykresu');
+  const ay = wymagane(odcinki[i + 1], 'odcinek wykresu');
+  const dx = wymagane(odcinki[i + 2], 'odcinek wykresu') - ax;
+  const dy = wymagane(odcinki[i + 3], 'odcinek wykresu') - ay;
   let wejscie = 0;
   let wyjscie = 1;
 
@@ -77,7 +78,7 @@ const strona = (ax: number, ay: number, bx: number, by: number, x: number, y: nu
 
 function przecinajaSie(odcinki: Odcinki, nr: number, [px, py]: PunktRysunku, qx: number, qy: number): boolean {
   const i = nr * LICZB_NA_ODCINEK;
-  const [ax, ay, bx, by] = [odcinki[i]!, odcinki[i + 1]!, odcinki[i + 2]!, odcinki[i + 3]!];
+  const [ax, ay, bx, by] = [wymagane(odcinki[i], 'odcinek wykresu'), wymagane(odcinki[i + 1], 'odcinek wykresu'), wymagane(odcinki[i + 2], 'odcinek wykresu'), wymagane(odcinki[i + 3], 'odcinek wykresu')];
 
   return strona(ax, ay, bx, by, px, py) * strona(ax, ay, bx, by, qx, qy) < 0 && strona(px, py, qx, qy, ax, ay) * strona(px, py, qx, qy, bx, by) < 0;
 }
@@ -92,10 +93,10 @@ export function odcinkiKrzywych(krzywe: readonly Float64Array[]): Odcinki {
 
   for (const krzywa of krzywe) {
     for (let j = 0; j + 3 < krzywa.length; j += 2) {
-      odcinki[i++] = krzywa[j]!;
-      odcinki[i++] = krzywa[j + 1]!;
-      odcinki[i++] = krzywa[j + 2]!;
-      odcinki[i++] = krzywa[j + 3]!;
+      odcinki[i++] = wymagane(krzywa[j], 'punkt krzywej');
+      odcinki[i++] = wymagane(krzywa[j + 1], 'punkt krzywej');
+      odcinki[i++] = wymagane(krzywa[j + 2], 'punkt krzywej');
+      odcinki[i++] = wymagane(krzywa[j + 3], 'punkt krzywej');
     }
   }
 

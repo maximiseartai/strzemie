@@ -9,6 +9,7 @@ import { projektBelki } from './projekt.ts';
 import type { BelkaZbadana, Cechy, DaneSprawdzenia } from './typy.ts';
 import { podpis, roznicaBadania, zakres } from './zapis.ts';
 import css from './sprawdzenie.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Dane = DaneSprawdzenia['laboratoria'];
 
@@ -44,7 +45,7 @@ export function Podobne({ wynik, dane }: { wynik: Podobienstwo | null; dane: Dan
   }
   if (wynik.powod === 'ksztalt') return <Zdanie>W badaniach nie ma belki podobnej do twojej. Porównujemy z belkami prostokątnymi, a twoja ma inny przekrój.</Zdanie>;
   if (wynik.powod === 'zlozone') {
-    const { liczba: ile } = dane.grupy.find((g) => g.id === 'skrecanieZlozone')!;
+    const { liczba: ile } = wymagane(dane.grupy.find((g) => g.id === 'skrecanieZlozone'), 'grupa prętów');
     return <Zdanie>W badaniach nie ma belki podobnej do twojej. Skręcanie razem ze zginaniem zbadano tylko na {ile} małych belkach, około 150 × 305 mm.</Zdanie>;
   }
   return <Zdanie>{wynik.opis}</Zdanie>;
@@ -85,7 +86,7 @@ function Zestawienie({ sposob, twoja, belki, dane, odstaje }: { sposob: Sposob; 
             <tr key={b.id}>
               <th scope="row">{nazwa}</th>{komorki(b.cechy)}
               <td data-nazwa="Różnica">{roznicaBadania(b.model / b.zmierzone - 1)}</td>
-              <td>{belka ? <Przycisk znak={FolderOpen} onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz</Przycisk> : null}</td>
+              <td>{belka ? <Przycisk znak={FolderOpen} onClick={() => void otworzBelke(wymagane(projektBelki(belka, nazwa), 'projekt belki'))}>Otwórz</Przycisk> : null}</td>
             </tr>
           );
         })}

@@ -13,6 +13,7 @@ import { Przeguby } from './Przegub.tsx';
 import { Sztywnosc } from './Sztywnosc.tsx';
 import { Element, Liczba, Pole, PoleWyboru, Wiecej, Zaznacznik, ZPowrotem, useZaznaczony } from './pola.tsx';
 import css from './dane.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const W_BOK = {
   przegubowa: { przesuw: 'zablokowany', obrot: 'wolny' }, utwierdzenie: { przesuw: 'zablokowany', obrot: 'zablokowany' }, wolna: { przesuw: 'wolny', obrot: 'wolny' },
@@ -64,7 +65,7 @@ function ZeSwiatla() {
   const przekroj = useProjekt((s) => s.projekt.przekroj);
   const przesla = rozpietosciPrzesel({ belka, przekroj });
   if (przesla.length === 0) return null;
-  const podpory = [przesla[0]!.lewa, ...przesla.map((q) => q.prawa)];
+  const podpory = [wymagane(przesla[0], 'przęsło').lewa, ...przesla.map((q) => q.prawa)];
   return (
     <>
       {przesla.map((q, i) => (

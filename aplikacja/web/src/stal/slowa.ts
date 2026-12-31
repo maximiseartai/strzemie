@@ -23,10 +23,12 @@ const NIE_WYTRZYMA = {
   'stal-przekroj': 'nie wytrzyma wszystkich sił naraz',
   'stal-wyboczenie': 'nie wytrzyma, wyboczy się',
   'stal-interakcja': 'nie wytrzyma, wygnie się w bok',
+  'stal-docisk': 'nie wytrzyma, zgniecie się środnik',
+  'stal-drgania': 'wytrzyma, ale będzie drżeć pod krokami',
 } as const satisfies Record<IdSprawdzeniaStali, string>;
 
 const NAJPIERW = [
-  'stal-srodnik', 'stal-wyboczenie', 'stal-zwichrzenie', 'stal-sila', 'stal-zginanie', 'stal-zginanie-scinanie', 'stal-scinanie', 'stal-zginanie-bok', 'stal-scinanie-bok', 'stal-skrecanie', 'stal-przekroj', 'stal-interakcja', 'stal-ugiecie',
+  'stal-srodnik', 'stal-wyboczenie', 'stal-zwichrzenie', 'stal-sila', 'stal-zginanie', 'stal-zginanie-scinanie', 'stal-scinanie', 'stal-zginanie-bok', 'stal-scinanie-bok', 'stal-skrecanie', 'stal-przekroj', 'stal-interakcja', 'stal-docisk', 'stal-ugiecie', 'stal-drgania',
 ] as const satisfies readonly IdSprawdzeniaStali[];
 
 export interface OdpowiedzStali {
@@ -38,14 +40,14 @@ const najwazniejszy = (lista: readonly SprawdzenieStali[]): SprawdzenieStali | n
   NAJPIERW.flatMap((id) => lista.filter((s) => s.id === id && s.status === 'przekroczone'))[0] ?? null;
 
 export function odpowiedzStali(b: WynikStali): OdpowiedzStali {
-  const { sprawdzenia } = b;
+  const { sprawdzenia, pominiete } = b;
   const przekroczony = najwazniejszy(sprawdzenia);
   const { nazwa } = opisPretaStalowego(b).przekroj;
 
   if (przekroczony) return { zdanie: `${nazwa} ${NIE_WYTRZYMA[przekroczony.id]}`, przekroczony };
   const najwiecej = Math.max(...sprawdzenia.map((s) => (s.grupa === 'nosnosc' ? s.wytezenie : 0)));
 
-  return { zdanie: `${nazwa} wytrzyma, ${zapasSlowami(1 / najwiecej)}`, przekroczony };
+  return { zdanie: pominiete.length > 0 ? `${nazwa} bez pominiętego obciążenia ma ${zapasSlowami(1 / najwiecej)}` : `${nazwa} wytrzyma, ${zapasSlowami(1 / najwiecej)}`, przekroczony };
 }
 
 const GESTOSC_STALI_KG_M3 = 7850;

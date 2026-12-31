@@ -3,6 +3,7 @@ import { wymagane } from '@strzemie/silnik/wspolne';
 import { krokiPreta } from '../src/pret-kroki.ts';
 import { sprawdzeniaPreta } from '../src/pret-sprawdzenia.ts';
 import { policzPret, type PretStalowy } from '../src/pret.ts';
+import { przekrojStalowy, type PrzekrojStalowy } from '../src/przekroj-stalowy.ts';
 import { przekrojDwuteowy, type PrzekrojDwuteowy } from '../src/przekroj.ts';
 import type { NazwaSily, Wielomian } from '../src/sily-preta.ts';
 
@@ -114,6 +115,28 @@ const PUNKTY: readonly (readonly [string, string, PretStalowy, number])[] = [
   ['EN 1993-1-5, 7.1(1)', String.raw`\bar\eta_1`, SMUKLY_SCINANY, 90 / MPL],
 ];
 
+const zTablic = (nazwa: string): PrzekrojStalowy => wymagane(przekrojStalowy(nazwa) ?? undefined, nazwa);
+
+const [RURA, KOLO, CEOWNIK] = [zTablic('RP 200x100x8'), zTablic('RO 168.3x5'), zTablic('UPE 200')];
+
+const CIENKA = { ...KOLO, ...(KOLO.rodzaj === 'ruraOkragla' && { t: 1.5 }) };
+
+const zProfilem = (przekroj: PrzekrojStalowy, sily: Partial<Record<NazwaSily, Wielomian>>, reszta: Partial<PretStalowy> = {}): PretStalowy => pret(sily, { przekroj, ...reszta });
+
+const [NPL_RURY, NPL_KOLA] = [(RURA.A * FY) / 1e3, (KOLO.A * FY) / 1e3];
+
+const INNE_KSZTALTY: typeof PUNKTY = [
+  ['6.2.9.1(5) (6.39)', 'M_{N,y,Rd}', zProfilem(RURA, { N: [-0.4 * NPL_RURY], My: [20] }), Math.min(1, 0.6 / (1 - 0.5 * Math.min(0.5, (RURA.A - 2 * 100 * 8) / RURA.A))) * ((RURA.WplY * FY) / 1e6)],
+  ['6.2.9.1(6), rura okrągła', 'M_{N,y,Rd}', zProfilem(KOLO, { N: [-0.4 * NPL_KOLA], My: [10] }), (1 - 0.4 ** 1.7) * (((168.3 ** 3 - 158.3 ** 3) / 6) * FY) / 1e6],
+  ['6.2.7(9) (6.28)', 'V_{pl,T,z,Rd}', zProfilem(RURA, { T: [10], Vz: [50], My: [5] }), (1 - 10e6 / 251e3 / (FY / Math.sqrt(3))) * (((RURA.A * 200) / 300) * (FY / Math.sqrt(3))) / 1e3],
+  ['6.2.2.5(5), rura z tak cienką ścianką jak 168,3 × 1,5', 'A_{eff}', zProfilem(CIENKA, { N: [-100] }), (KOLO.A / 100) * Math.sqrt(90 / (168.3 / 1.5))],
+  ['6.3.1.4(2), ceownik wygina się i skręca naraz', 'N_{cr,z}', zProfilem(CEOWNIK, { N: [-100] }, { ktoTrzyma: { rodzaj: 'belki', gdzieM: [1, 2, 3] }, wyboczenieWPionie: { dlugoscM: 10, przechylowe: false } }), 1 / (1 / euler(CEOWNIK.Iy, 10) + 1 / nSkretneNaMetr())],
+];
+
+function nSkretneNaMetr(): number {
+  return (G * CEOWNIK.It + (Math.PI ** 2 * E * CEOWNIK.Iw) / 1000 ** 2) / ((CEOWNIK.Iy + CEOWNIK.Iz) / CEOWNIK.A + 54.1 ** 2) / 1e3;
+}
+
 function wSrodniku(p: PretStalowy): number {
   const { sily } = policzPret(p).przekroje.scinanieZ;
 
@@ -121,7 +144,7 @@ function wSrodniku(p: PretStalowy): number {
 }
 
 describe('każdy punkt normy daje liczbę policzoną obok, z jego wzoru', () => {
-  it.each(PUNKTY)('%s: %s', (_, symbol, p, ma) => {
+  it.each([...PUNKTY, ...INNE_KSZTALTY])('%s: %s', (_, symbol, p, ma) => {
     const krok = kroki(p).flatMap((g) => g.kroki).find((k) => k.symbol === symbol);
 
     expect(wymagane(krok, `krok ${symbol}`).wynik / ma).toBeCloseTo(1, 3);
@@ -136,6 +159,13 @@ describe('każdy punkt normy daje liczbę policzoną obok, z jego wzoru', () => 
     expect(naprezenia.get(String.raw`\tau_{t,Ed}`)).toBeCloseTo((Math.abs(swobodne) * IPE.tf) / IPE.It, 6);
     expect(naprezenia.get(String.raw`\tau_{w,Ed}`)).toBeCloseTo((Math.abs(spaczeniowe) * 6) / (4 * IPE.b * IPE.tf * (IPE.h - IPE.tf)), 1);
     expect(naprezenia.get(String.raw`\tau_{Ed}`)).toBeCloseTo((naprezenia.get(String.raw`\tau_{t,Ed}`) ?? 0) + (naprezenia.get(String.raw`\tau_{w,Ed}`) ?? 0), 9);
+  });
+
+  it.each([[5, 1200, 172], [6.3, 1470, 208], [8, 1800, 251], [10, 2160, 295], [12.5, 2540, 341]])('rura 200 × 100 × %d ma I_t i W_t z tablic PN-EN 10210-2', (t, It, Wt) => {
+    const p = wymagane(przekrojStalowy(`RP 200x100x${t}`) ?? undefined, 'rura');
+
+    expect(p.It / 1e4 / It).toBeCloseTo(1, 2);
+    expect('wskaznikSkrecania' in p && p.wskaznikSkrecania / 1e3 / Wt).toBeCloseTo(1, 2);
   });
 
   it('6.2.9.2 i 6.2.9.3: w klasie 3 i 4 udziały sił dodają się wprost', () => {

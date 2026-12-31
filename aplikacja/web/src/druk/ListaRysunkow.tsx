@@ -2,8 +2,9 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Copy } from 'lucide-react';
 import notka from '../notka/notka.module.css';
 import { Przycisk } from '../ui/index.tsx';
-import { pelnaNazwa, znajdzRysunki, type Znaleziony } from './rysunki.ts';
-import { doZapisu, oddajRysunek, pobierzWszystkie, type Format } from './zapis.ts';
+import { pelnaNazwa, type Znaleziony } from './rysunki.ts';
+import { Wydanie } from './wydanie.ts';
+import { oddajRysunek, pobierzWszystkie, rysunkiStrony, rysunkiZWydania, type Format, type Sposob } from './zapis.ts';
 import css from './rysunki.module.css';
 
 export type Skad = { readonly zrodlo: () => Element | null; readonly tresc?: never } | { readonly tresc: () => ReactNode; readonly zrodlo?: never };
@@ -18,13 +19,27 @@ function Formaty({ nazwa, onZapisz }: { nazwa: string; onZapisz: (format: Format
   return FORMATY.map(({ format, napis }) => <Przycisk key={format} znak={null} aria-label={`${napis}: ${nazwa}`} onClick={() => onZapisz(format)}>{napis}</Przycisk>);
 }
 
-function Lista({ rysunki, dokument }: { rysunki: readonly Rysunek[]; dokument: string }) {
+interface PropsListy {
+  readonly korzen: () => Element | null;
+  readonly rysunki: readonly Rysunek[];
+  readonly dokument: string;
+}
+
+function Lista({ korzen, rysunki, dokument }: PropsListy) {
   const [pakuje, ustaw] = useState(false);
   const pozycje = [...wPozycjach(rysunki)];
 
+  const zTejChwili = async (zrob: (wydanie: Wydanie) => Promise<void>): Promise<void> => {
+    const zrodlo = korzen();
+
+    if (zrodlo) await Wydanie.zrob(zrodlo, zrob);
+  };
+
+  const jeden = (r: Rysunek, sposob: Sposob): Promise<void> => zTejChwili((wydanie) => oddajRysunek(rysunkiZWydania(wydanie, dokument).find((q) => q.plik === pelnaNazwa(r)) ?? null, sposob));
+
   const wszystkie = async (format: Format): Promise<void> => {
     ustaw(true);
-    await pobierzWszystkie(rysunki.map(doZapisu), format, dokument);
+    await zTejChwili((wydanie) => pobierzWszystkie(wydanie, format, dokument));
     ustaw(false);
   };
 
@@ -40,8 +55,8 @@ function Lista({ rysunki, dokument }: { rysunki: readonly Rysunek[]; dokument: s
             {jej.map((r) => (
               <li key={r.nazwa} className={css.wiersz}>
                 <span>{r.nazwa}</span>
-                <Przycisk znak={Copy} aria-label={`Kopiuj: ${pelnaNazwa(r)}`} onClick={() => void oddajRysunek(doZapisu(r), 'kopiuj')} />
-                <Formaty nazwa={pelnaNazwa(r)} onZapisz={(format) => void oddajRysunek(doZapisu(r), format)} />
+                <Przycisk znak={Copy} aria-label={`Kopiuj: ${pelnaNazwa(r)}`} onClick={() => void jeden(r, 'kopiuj')} />
+                <Formaty nazwa={pelnaNazwa(r)} onZapisz={(format) => void jeden(r, format)} />
               </li>
             ))}
           </ul>
@@ -51,25 +66,27 @@ function Lista({ rysunki, dokument }: { rysunki: readonly Rysunek[]; dokument: s
   );
 }
 
-const zbierz = (korzen: Element | null, nazwa: string): readonly Rysunek[] => (korzen ? znajdzRysunki<SVGSVGElement>(korzen, nazwa) : []);
-
 function ZTresci({ children, nazwa }: { children: ReactNode; nazwa: string }) {
   const ukryte = useRef<HTMLDivElement>(null);
   const [rysunki, ustaw] = useState<readonly Rysunek[]>([]);
-  useLayoutEffect(() => ustaw(zbierz(ukryte.current, nazwa)), [nazwa]);
+  useLayoutEffect(() => { if (ukryte.current) ustaw(rysunkiStrony(ukryte.current, nazwa)); }, [nazwa]);
 
   return (
     <>
       <div ref={ukryte} className={css.ukryte} aria-hidden inert><div className={notka.miara} data-rysunek="">{children}</div></div>
-      <Lista rysunki={rysunki} dokument={nazwa} />
+      <Lista korzen={() => ukryte.current} rysunki={rysunki} dokument={nazwa} />
     </>
   );
 }
 
 function ZEkranu({ zrodlo, nazwa }: { zrodlo: () => Element | null; nazwa: string }) {
-  const [rysunki] = useState(() => zbierz(zrodlo(), nazwa));
+  const [rysunki] = useState(() => {
+    const korzen = zrodlo();
 
-  return <Lista rysunki={rysunki} dokument={nazwa} />;
+    return korzen ? rysunkiStrony(korzen, nazwa) : [];
+  });
+
+  return <Lista korzen={zrodlo} rysunki={rysunki} dokument={nazwa} />;
 }
 
 export default function ListaRysunkow({ nazwa, zrodlo, tresc }: Skad & { readonly nazwa: string }) {

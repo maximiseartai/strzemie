@@ -106,7 +106,7 @@ function Zgadnij({ pytanie }: { pytanie: KrokMetody['pytanie'] }) {
         </>
       ) : null}
       <Przycisk znak={Eye} wariant="glowny" onClick={dalej}>Odsłoń</Przycisk>
-      <p role="status">{ocena === 'dobrze' ? `Zgadza się. Dokładnie wychodzi ${zJednostka(pytanie!.wartosc, pytanie!.jednostka)}.` : ocena === 'znak' ? 'Liczba dobra, a znak przeciwny. Sprawdź, po której stronie leżą oba wykresy.' : ocena === 'zle' ? 'Wychodzi co innego. Spróbuj jeszcze raz albo odsłoń.' : ''}</p>
+      <p role="status">{ocena === 'dobrze' && pytanie ? `Zgadza się. Dokładnie wychodzi ${zJednostka(pytanie.wartosc, pytanie.jednostka)}.` : ocena === 'znak' ? 'Liczba dobra, a znak przeciwny. Sprawdź, po której stronie leżą oba wykresy.' : ocena === 'zle' ? 'Wychodzi co innego. Spróbuj jeszcze raz albo odsłoń.' : ''}</p>
     </div>
   );
 }

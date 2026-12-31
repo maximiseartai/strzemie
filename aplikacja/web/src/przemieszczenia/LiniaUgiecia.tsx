@@ -15,6 +15,7 @@ import { Przesuwka, type MiejsceNaPrecie } from './Przesuwka.tsx';
 import { dobierzPowiekszenie, Nazwy, Obciazenia, Odksztalcona, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, Wymiary } from './rysunek/index.ts';
 import { otworzZadanie, ustaw, usePrzemieszczenia, useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJDALEJ_PX = 46;
 
@@ -37,7 +38,7 @@ function miejsceNaBelce(wynik: Policzona, x: number): MiejsceNaPrecie {
     zostalo -= p.L;
   }
 
-  return { pret: wynik.model.prety.at(-1)!.dane.id, x: wynik.model.prety.at(-1)!.L };
+  return { pret: wymagane(wynik.model.prety.at(-1), 'pręt').dane.id, x: wymagane(wynik.model.prety.at(-1), 'pręt').L };
 }
 
 const ZAPISY = [{ wartosc: 'liczby', etykieta: 'Liczby' }, { wartosc: 'litery', etykieta: 'Litery' }] as const;
@@ -143,7 +144,7 @@ function RysunekUgiecia({ podstawa: { uklad }, wynik, rachunek, miejsce, najwyze
   return (
     <Plotno uklad={uklad} margines={{ gora: 110, prawo: 60, dol: 128, lewo: 60 }} najwyzej={najwyzej} opis="Belka wygięta od obciążenia" poczatkowa={900}>
       {(rzut) => {
-        const [x, y] = punktPreta(pretNaEkranie(uklad, wynik.model.numerPreta.get(miejsce.pret)!, rzut), miejsce.x);
+        const [x, y] = punktPreta(pretNaEkranie(uklad, wymagane(wynik.model.numerPreta.get(miejsce.pret), 'numer pręta'), rzut), miejsce.x);
 
         return (
           <>

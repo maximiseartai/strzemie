@@ -95,27 +95,5 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "239e69923c6c",
-  "skroty": {
-    "aplikacja/web/src/api/zapis.ts#odlozNiezapisana": "233624af1fc919ed",
-    "aplikacja/web/src/api/zapis.ts#zamienPoZapisie": "fad0135949eb2767",
-    "aplikacja/web/src/api/zapis.ts#zapisz": "a5c35179db061377",
-    "aplikacja/web/src/api/zapis.ts#wyslijToCoNaEkranie": "e726fdd663d14981",
-    "aplikacja/web/src/api/zapis.ts#dopiszDoListy": "799f46c5d92a7cac",
-    "aplikacja/web/src/api/zapis.ts#rozwiazKonflikt": "9b4fa5b181645cc8",
-    "aplikacja/web/src/api/zapis.ts#zapiszKopie": "77c618e4dd338896",
-    "aplikacja/web/src/api/zapis.ts#ponawiajBezSerwera": "ee60ef8e59da7c93",
-    "aplikacja/web/src/api/zapis.ts#sprawdzKopieZLista": "03ca8043bcb261cb",
-    "aplikacja/web/src/api/zapis.ts#otworzOstatniZListyGdyPamiecOknaZniknela": "951998c257f89430",
-    "aplikacja/web/src/api/zapis.ts#uruchomZapis": "55e16bf855ea1c94",
-    "aplikacja/web/src/api/odlozone.ts#zabierzSwoje": "f9c7652d2eea9f18",
-    "aplikacja/web/src/api/odlozone.ts#odlozDoPowrotuKarty": "e9f0dab433fddb24",
-    "aplikacja/web/src/api/odlozone.ts#odlozPrzyZmianieBelki": "ee527d3a2a96d892",
-    "aplikacja/web/src/api/odlozone.ts#zapiszOdlozone": "00963aefaae9f118",
-    "aplikacja/web/src/api/odlozone.ts#pilnujOdlozonych": "e768da7c4814608d",
-    "aplikacja/web/src/api/praca.ts#wrocDoPracy": "2dc4b6c37f16e5ec",
-    "aplikacja/web/src/api/praca.ts#nowyNumerPoKazdejZmianie": "0cd1c206c72b8089",
-    "pakiety/dokumenty/src/pochodzenie.ts#ocenZapis": "19e3d2cfac17e65c",
-    "pakiety/dokumenty/src/pochodzenie.ts#polaczPochodzenie": "ad63fd64b56853a7"
-  }
+  "potwierdzono": "0d630e567fce"
 }

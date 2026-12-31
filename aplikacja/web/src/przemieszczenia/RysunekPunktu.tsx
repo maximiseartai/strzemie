@@ -1,10 +1,9 @@
 /** Konstrukcja, która przemieszcza się naprawdę, z punktem do prowadzenia po prętach. Przy punkcie stoi, o ile się przesunął i obrócił. */
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useMemo, useRef, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { bezResztek, osOdksztalcona, skalaRuchu, type Policzony, type SkalaRuchu } from '@strzemie/uklady';
 import { kierunkiPunktu, obrotPrzekroju, obrotPrzyPrzegubie, odPrzyczyn, przyczynaObciazenia, stronaKierunku, type Kierunek, type Punkt } from '@strzemie/metody';
 import { grot } from '../schemat/ksztalty.ts';
-import { PROG_RUCHU } from '../ui/kursor.tsx';
 import { otworzKrok } from './Krok.tsx';
 import { dana, literaRuchu, nazwaKierunku, ruch, ruchSlowami } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
@@ -12,9 +11,14 @@ import { jestBelka, Plotno } from './Plotno.tsx';
 import { PodpisyPretow } from './Podpisy.tsx';
 import { Powiekszenie } from './Powiekszenie.tsx';
 import { dobierzPowiekszenie, najblizszyPunkt, Nazwy, Obciazenia, Odksztalcona, Podpory, pretNaEkranie, punktPreta, Schemat, Wymiary, wysokoscPieter, type Rzut } from './rysunek/index.ts';
-import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { ustaw, usePrzemieszczenia, zapamietaj } from './stan.ts';
+import { Chwytany } from '../gest/Chwytany.tsx';
+import type { Ruch } from '../gest/useCiagniecie.ts';
+import { useWReku } from '../gest/w-reku.ts';
 import { stopnie, wypadkowa, type Kierunkowa } from './Wypadkowa.tsx';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 /** Punkt trzyma się węzła, gdy jest od niego bliżej niż tyle, px. */
 const MAGNES = 11;
@@ -28,7 +32,7 @@ function naDrodze(wynik: Policzony, s: number): Punkt {
     if (zostalo <= p.L + 1e-9) return zostalo < 1e-6 ? { wezel: p.dane.od } : zostalo > p.L - 1e-6 ? { wezel: p.dane.do } : { pret: p.dane.id, x: Math.round(zostalo * 1000) / 1000 };
     zostalo -= p.L;
   }
-  return { wezel: prety.at(-1)!.dane.do };
+  return { wezel: wymagane(prety.at(-1), 'pręt').dane.do };
 }
 
 /** Pręt i miejsce na nim, także dla węzła. */
@@ -52,28 +56,27 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
   const m = miejscePunktu(wynik, punkt);
   const calosc = wynik.model.prety.reduce((s, p) => s + p.L, 0);
   const obracany = kratownica && 'pret' in punkt;
-  const srodek = obracany ? wynik.model.prety[m.nr]!.L / 2 : m.x;
+  const srodek = obracany ? wymagane(wynik.model.prety[m.nr], 'pręt').L / 2 : m.x;
   const przesuniecie = useMemo(() => {
-    const p = wynik.model.prety[m.nr]!;
+    const p = wymagane(wynik.model.prety[m.nr], 'pręt');
     // Oś pręta w stu równych odstępach trafia w punkt co najmniej tak dokładnie, jak go widać.
     const t = osOdksztalcona(wynik, stan, m.nr, 100);
     const i = Math.min(Math.round((100 * srodek) / p.L), 100);
-    return [t[3 * i]! / 1000, t[3 * i + 1]! / 1000] as const;
+    return [wymagane(t[3 * i], 'wartość') / 1000, wymagane(t[3 * i + 1], 'wartość') / 1000] as const;
   }, [wynik, stan, m.nr, srodek]);
   const wartosci = useMemo(() => new Map(kierunkiPunktu(uklad, punkt).map((k): [Kierunek, number] => [k,
     k === 'poziomo' ? przesuniecie[0] : k === 'pionowo' ? -przesuniecie[1] : stronaKierunku(k) !== null && 'wezel' in punkt ? obrotPrzyPrzegubie(wynik, stan, punkt.wezel, k) : obrotPrzekroju(wynik, stan, m.nr, srodek)])), [uklad, wynik, stan, punkt, przesuniecie, m.nr, srodek]);
 
   const chwyt = useRef<SVGGElement>(null);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const [trzymany, ustawTrzymany] = useState(false);
+  const trzymany = useWReku((s) => s.co !== null);
   const belka = jestBelka(uklad);
   const pietra = wysokoscPieter(uklad);
   const margines = { gora: (belka ? 84 : 72) + pietra + (0), prawo: belka ? 40 : 112, dol: belka ? 158 : 84, lewo: belka ? 40 : 84 };
 
-  const wskaz = (e: PointerEvent<SVGElement>, rzut: Rzut) => {
-    const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+  const wskaz = (e: Ruch<SVGElement>, rzut: Rzut) => {
+    const r = ramkaRysunku(e);
     const q = najblizszyPunkt(uklad, rzut, [e.clientX - r.left, e.clientY - r.top]);
-    const p = wynik.model.prety[q.pret]!;
+    const p = wymagane(wynik.model.prety[q.pret], 'pręt');
     const px = q.x * rzut.skala;
     const dl = p.L * rzut.skala;
     // W kratownicy środek pręta znaczy cały pręt, a reszta najbliższy węzeł.
@@ -89,7 +92,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
     if (kratownica && 'wezel' in punkt && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       const i = wezly.findIndex((w) => w.id === punkt.wezel) + (e.key === 'ArrowRight' ? 1 : -1);
-      przesun({ wezel: wezly[(i + wezly.length) % wezly.length]!.id });
+      przesun({ wezel: wymagane(wezly[(i + wezly.length) % wezly.length], 'węzeł').id });
       return;
     }
     const s = { ArrowLeft: m.droga - krok, ArrowRight: m.droga + krok, Home: 0, End: calosc }[e.key];
@@ -101,7 +104,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
     const mijany = e.key === 'Home' || e.key === 'End' ? undefined : wezlyNaDrodze.find((v) => (v - m.droga) * (v - s) < 0 && Math.abs(v - m.droga) > 1e-6);
     przesun(naDrodze(wynik, mijany ?? Math.min(Math.max(s, 0), calosc)));
   };
-  const nazwa = 'wezel' in punkt ? `węzeł ${punkt.wezel}` : obracany ? `pręt ${punkt.pret}` : `pręt ${punkt.pret}, ${dana(punkt.x, 'm')} od ${wynik.model.prety[m.nr]!.dane.od}`;
+  const nazwa = 'wezel' in punkt ? `węzeł ${punkt.wezel}` : obracany ? `pręt ${punkt.pret}` : `pręt ${punkt.pret}, ${dana(punkt.x, 'm')} od ${wymagane(wynik.model.prety[m.nr], 'pręt').dane.od}`;
 
   return (
     <Plotno
@@ -117,7 +120,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
           </>
         );
       }}
-      svg={{ 'data-trzymany': trzymany || undefined } as React.SVGProps<SVGSVGElement>}
+      svg={{ 'data-trzymany': trzymany || undefined }}
     >
       {(rzut, { szer, wys }) => {
         const powiekszenie = mnoznik * dobierzPowiekszenie(wynik, stan, rzut, 64);
@@ -126,21 +129,18 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
         const [px, py] = [x + przesuniecie[0] * k, y - przesuniecie[1] * k];
         return (
           <g>
-            <rect
-              width={szer} height={wys} className={css.tlo}
-              onPointerDown={(e) => {
-                if (e.button !== 0 || !e.isPrimary) return;
-                start.current = { x: e.clientX, y: e.clientY };
+            <Chwytany
+              ruchy={{
+                zacznij: () => () => undefined,
+                rusz: () => undefined,
               }}
-              onPointerUp={(e) => {
-                const s = start.current;
-                start.current = null;
-                // Klik w pręt albo tuż obok stawia tam punkt.
-                if (!s || Math.hypot(e.clientX - s.x, e.clientY - s.y) > PROG_RUCHU * 2) return;
+              klik={(e) => {
                 const { nowy, odleglosc } = wskaz(e, rzut);
                 if (odleglosc < 26) przesun(nowy);
               }}
-            />
+            >
+              <rect width={szer} height={wys} className={css.tlo} />
+            </Chwytany>
             <Schemat uklad={uklad} rzut={rzut} cien />
             <Podpory uklad={uklad} rzut={rzut} />
             <Obciazenia uklad={uklad} rzut={rzut} zapis={dana} pokaz={(o) => przyczyny.includes(przyczynaObciazenia(o))} />
@@ -150,24 +150,21 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
             {kratownica ? null : <Wymiary uklad={uklad} rzut={rzut} odstep={{ dol: belka ? 144 : 70, prawo: 84 }} zapis={dana} />}
             {obracany ? <path className={css.wybranyPret} d={(() => { const q = pretNaEkranie(uklad, m.nr, rzut); return `M${q.a[0]} ${q.a[1]}L${q.b[0]} ${q.b[1]}`; })()} /> : null}
             <Droga od={[x, y]} do={[px, py]} />
-            <g
+            <Chwytany
+              ruchy={{
+                zacznij: (e) => {
+                  e.currentTarget.focus({ preventScroll: true });
+
+                  return zapamietaj();
+                },
+                rusz: (e) => przesun(wskaz(e, rzut).nowy),
+              }}
               ref={chwyt} role="slider" tabIndex={0} aria-label="Punkt na konstrukcji" aria-valuemin={0} aria-valuemax={Math.round(calosc * 100) / 100} aria-valuenow={Math.round(m.droga * 100) / 100}
-              aria-valuetext={`${nazwa}, ${nazwaKierunku(kierunek)} ${ruch(wartosci.get(kierunek) ?? 0, kierunek, najwiekszy)}`} className={css.punkt} data-trzymany={trzymany || undefined} onKeyDown={klawisz}
-              onPointerDown={(e) => {
-                if (e.button !== 0 || !e.isPrimary) return;
-                e.currentTarget.setPointerCapture(e.pointerId);
-                e.currentTarget.focus({ preventScroll: true });
-                ustawTrzymany(true);
-              }}
-              onPointerMove={(e) => {
-                if (!trzymany) return;
-                przesun(wskaz(e, rzut).nowy);
-              }}
-              onPointerUp={(e) => { if (trzymany) przesun(wskaz(e, rzut).nowy); ustawTrzymany(false); }} onPointerCancel={() => ustawTrzymany(false)}
+              aria-valuetext={`${nazwa}, ${nazwaKierunku(kierunek)} ${ruch(wartosci.get(kierunek) ?? 0, kierunek, najwiekszy)}`} className={css.punkt} onKeyDown={klawisz}
             >
               <circle className={css.poleChwytu} cx={x} cy={y} r={22} />
               <circle className={css.uchwyt} cx={x} cy={y} r={8} />
-            </g>
+            </Chwytany>
           </g>
         );
       }}
@@ -184,7 +181,7 @@ function PrzegubyPo({ podstawa: { uklad }, wynik, stan, rzut, powiekszenie }: { 
         if (!konce.some(Boolean)) return null;
         const [x, y] = rzut.px(w.x, w.y);
         const nr = wynik.model.numerWezla.get(w.id) ?? i;
-        return <circle key={w.id} className={css.przegub} cx={x + k * stan.ruch[6 * nr]!} cy={y - k * stan.ruch[6 * nr + 1]!} r={4} />;
+        return <circle key={w.id} className={css.przegub} cx={x + k * wymagane(stan.ruch[6 * nr], 'ruch')} cy={y - k * wymagane(stan.ruch[6 * nr + 1], 'ruch')} r={4} />;
       })}
     </g>
   );

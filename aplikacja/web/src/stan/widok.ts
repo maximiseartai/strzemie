@@ -28,14 +28,6 @@ export type GrupaDanych = Exclude<IdGrupy, 'zalozenia'>;
 /** Zakładki prawego paska: jak patrzymy na belkę, co jest w środku i według czego liczymy. */
 export type Panel = 'widok' | 'przekroj' | 'norma';
 
-/** Belka pęka pod obecnym obciążeniem. Ustawia to próba do zniszczenia, a pokazuje odpowiedź. */
-export interface Pekniecie {
-  /** Całe zdanie, na przykład „Belka pęka: beton miażdży się w środku przęsła”. */
-  zdanie: string;
-  /** null = nie ma czego odtworzyć. */
-  odtworz: (() => void) | null;
-}
-
 interface StanWidoku {
   strona: Strona;
   widok: WidokBelki;
@@ -65,9 +57,6 @@ interface StanWidoku {
   zaznaczenie: Zaznaczenie | null;
   /** Czy belka 3D jest przecięta w miejscu przekroju. */
   ciecie: boolean;
-  pekniecie: Pekniecie | null;
-  /** Belka zaraz pęknie, a użytkownik ma wskazać gdzie. `x` to miejsce pod kursorem, m. */
-  pytanie: { x: number | null } | null;
   notka: boolean;
 }
 
@@ -92,8 +81,6 @@ export const useWidok = create<StanWidoku>(() => ({
   rzut: 'boku',
   zaznaczenie: null,
   ciecie: false,
-  pekniecie: null,
-  pytanie: null,
   notka: false,
 }));
 

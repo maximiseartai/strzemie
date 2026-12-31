@@ -15,6 +15,7 @@ import { Wybor } from '../ui/index.tsx';
 import { W4 } from './liczby.ts';
 import { ustaw } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { klucze } from '@strzemie/silnik/krotki';
 
 const NAGLOWEK: Record<PolozenieWobecRezonansu, string | null> = {
   'w strefie': 'Rezonans',
@@ -50,7 +51,7 @@ export function OpisRezonansu({ o, ocena, strefa }: { o: Odpowiedz | null; ocena
   );
 }
 
-const STREFY = (Object.keys(ZRODLA_STREFY) as IdStrefy[]).map((id) => ({
+const STREFY = klucze(ZRODLA_STREFY).map((id) => ({
   wartosc: id,
   etykieta: `${ZRODLA_STREFY[id].iloraz} ${zakres(ZRODLA_STREFY[id].granice)}`,
 }));

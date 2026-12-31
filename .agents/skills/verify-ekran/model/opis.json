@@ -1,0 +1,513 @@
+{
+  "obietnice": {
+    "RygielOddajeWidok": "Po „Wróć” z rygla rama stoi w tym widoku, z którego ktoś go otworzył.",
+    "SlupOddajeMiejsce": "Po „Wróć” ze słupa ramy ktoś jest na tej stronie i w tym widoku, z których wszedł.",
+    "StopaOddajeMiejsce": "Po „Wróć” ze stopy ramy ktoś jest tam, skąd wszedł, a jeżeli wszedł ze słupa, to w zestawieniu, w którym stoją siły tej stopy.",
+    "StronaOddajeMiejsce": "Strona z menu niczego nie rusza: po „Wróć” jest ten sam element w tym samym widoku.",
+    "WidacToCoOtwarto": "Kto otworzył rygiel, słup albo stopę, widzi właśnie ten element, a nie inny, otwarty wcześniej.",
+    "ZakladkaIstnieje": "Otwarta zakładka zawsze należy do tego, co widać. Rama nie stoi na „Próbie”, której nie ma.",
+    "PodjazdNieZabieraEkranu": "Rygiel albo słup, do którego podjeżdża kamera, otwiera się tylko wtedy, gdy ktoś dalej patrzy na ten sam rysunek.",
+    "OtwartyDokumentZostaje": "Dokument, który wszedł na ekran, zostaje na nim. Nie zastępuje go rygiel z poprzedniej ramy ani cofnięta zmiana.",
+    "BelkaNadSlupemNieGinie": "Zmiana w belce zostaje, gdy ktoś otworzy słup pod nią: na ekranie, na liście albo odłożona na dysku.",
+    "SlupPodBelkaNieGinie": "Zmiana w słupie pod belką zostaje, gdy ktoś wróci do belki albo pójdzie dalej do stopy: na ekranie, na liście albo odłożona na dysku.",
+    "StopaPodSlupemNieGinie": "Zmiana w stopie pod słupem zostaje, gdy ktoś wróci do słupa: na ekranie, na liście albo odłożona na dysku.",
+    "KazdyDokumentNaSwoimMiejscu": "Odpowiedź na pytanie o wersję zapisuje dokument, o który program pytał, a nie inny, który wszedł na ekran.",
+    "OsobnyOddajeWidok": "Po „Wróć” ze słupa pod belką albo ze stopy pod słupem jest ta zakładka, z której ktoś wyszedł.",
+    "NaKartkachOtwartyDokument": "Na kartkach do druku jest dokument z ekranu, a nie belka, która została pod spodem. Gdy nie ma czego drukować, podgląd się zamyka.",
+    "DrukujeszToCoWybrano": "Kartki powstają dopiero wtedy, gdy ktoś wybrał, co liczy.",
+    "DrukCzekaNaKartki": "Na drukarkę idą tylko kartki ułożone do końca, z wczytanymi krojami.",
+    "DrukujeszToCoKliknieto": "Drukują się kartki z tej wersji dokumentu, przy której ktoś kliknął „Drukuj”.",
+    "ZamkniecieKasujeDruk": "Zamknięcie podglądu odwołuje druk, który czekał na kartki, więc nic nie wyjdzie samo przy następnym otwarciu.",
+    "PoZamknieciuNicSieNieDrukuje": "Kto zamknął podgląd, nie zobaczy już okna drukarki.",
+    "PdfJestTymCoWPodgladzie": "W pliku PDF jest to, co było w podglądzie, gdy ktoś kliknął „Zapisz jako PDF”.",
+    "WordJestZJednejWersji": "Plik Worda pokazuje jedną wersję dokumentu od pierwszej do ostatniej strony.",
+    "ZlecenieNieGinie": "Każde kliknięte „Drukuj” i „Zapisz jako PDF” kończy się drukiem, plikiem albo zdaniem, dlaczego nic nie wyszło."
+  },
+  "kod": {
+    "aplikacja/web/src/stan/widok.ts": [
+      "useWidok",
+      "otworzZakladke",
+      "pokazObliczenia"
+    ],
+    "aplikacja/web/src/stan/uklad.ts": [
+      "slupNaEkranie",
+      "pokazSlup",
+      "stopaNaEkranie",
+      "pokazStope",
+      "zdejmijElement",
+      "otworzPret",
+      "zamknijElement",
+      "otworzUklad",
+      "zamknijUklad",
+      "zniknalZDokumentu"
+    ],
+    "aplikacja/web/src/stan/wydruk.ts": [
+      "wydruk"
+    ],
+    "aplikacja/web/src/slup/otworz.ts": [
+      "naSlup",
+      "otworzSlupRamy",
+      "otworzSlupPodBelka",
+      "wrocZeSlupa"
+    ],
+    "aplikacja/web/src/slup/z-belki.ts": [
+      "otworzSlupPodpory"
+    ],
+    "aplikacja/web/src/stopa/otworz.ts": [
+      "NA_BRYLE",
+      "otworzZeSlupa",
+      "otworzStopeRamy",
+      "wroc"
+    ],
+    "aplikacja/web/src/uklad/otworz.ts": [
+      "otworzRygielZKombinacja",
+      "otworzRygielRamy",
+      "naCoPatrzy",
+      "odwolajGdyZmieniSieEkran",
+      "otworzPretRamy"
+    ],
+    "aplikacja/web/src/uklad/otwarty-pret.ts": [
+      "otwartyPret",
+      "otworzRygiel"
+    ],
+    "aplikacja/web/src/uklad/widok.ts": [
+      "podjedzDoPreta",
+      "zaniechajPodjazdu"
+    ],
+    "aplikacja/web/src/uklad/powrot.ts": [
+      "powrotDo",
+      "patrzyNaElement",
+      "powrotTutaj",
+      "powrotZeStopy"
+    ],
+    "aplikacja/web/src/kamera/ekran.ts": [
+      "pokazObraz",
+      "gdyDojedzie",
+      "nieCzekajNaDojazd"
+    ],
+    "aplikacja/web/src/obrona/otworz.ts": [
+      "pokazWObliczeniach"
+    ],
+    "aplikacja/web/src/agent/ekran.ts": [
+      "otworzNaEkranie"
+    ],
+    "aplikacja/web/src/powloka/Paski.tsx": [
+      "wroc"
+    ],
+    "aplikacja/web/src/powloka/index.tsx": [
+      "KARTKI",
+      "Powloka"
+    ],
+    "aplikacja/web/src/api/obok.ts": [
+      "otworzObok",
+      "stad",
+      "powrotStad"
+    ],
+    "aplikacja/web/src/api/praca.ts": [
+      "rozpoznajTenDokument"
+    ],
+    "aplikacja/web/src/api/zapis.ts": [
+      "naEkranie",
+      "powrot",
+      "zamien",
+      "przypomnijONiezapisanej",
+      "zamienPoZapisie",
+      "odpowiedzNaPytanieOWersje",
+      "wrocPoZapisie",
+      "nowaKonstrukcjaZPowrotem",
+      "rozwiazKonflikt"
+    ],
+    "aplikacja/web/src/api/pulpit.ts": [
+      "zapiszPdf",
+      "zKartkami",
+      "sluchajPulpitu"
+    ],
+    "aplikacja/web/src/druk/zlecenia.ts": [
+      "odwolaj",
+      "wykonajNastepne",
+      "zlec",
+      "drukuj",
+      "jestPodglad",
+      "usePodglad"
+    ],
+    "aplikacja/web/src/druk/wydanie.ts": [
+      "wPowlokachPrzodkow",
+      "Wydanie"
+    ],
+    "aplikacja/web/src/druk/okno-kartek.ts": [
+      "zamknijKartki",
+      "otworzKartki"
+    ],
+    "aplikacja/web/src/druk/ListaRysunkow.tsx": [
+      "Lista"
+    ],
+    "aplikacja/web/src/druk/zapis.ts": [
+      "rysunkiZWydania",
+      "pobierzWszystkie"
+    ],
+    "aplikacja/web/src/druk/obraz.ts": [
+      "samodzielnySvg"
+    ],
+    "aplikacja/web/src/notka/index.tsx": [
+      "Zawartosc"
+    ],
+    "aplikacja/web/src/opis/Okno.tsx": [
+      "Zawartosc"
+    ],
+    "aplikacja/web/src/notka/Strony.tsx": [
+      "usePodzial"
+    ],
+    "aplikacja/web/src/docx/Przycisk.tsx": [
+      "PrzyciskWorda"
+    ],
+    "aplikacja/web/src/docx/index.ts": [
+      "pobierzDoWorda"
+    ],
+    "aplikacja/pulpit/src/main.ts": [
+      "zapiszPdf",
+      "zapiszGotowyPdf"
+    ]
+  },
+  "mutacje": [
+    {
+      "nazwa": "rygiel z tabeli wraca do rysunku zamiast do tabeli",
+      "gdzie": "uklad/otworz.ts otworzRygielZKombinacja, powrot",
+      "zamien": [
+        "Otwiera(\"rygiel\", Miejsce(strona, widok))",
+        "Otwiera(\"rygiel\", Miejsce(\"dokument\", \"3d\"))"
+      ],
+      "lamie": "RygielOddajeWidok",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "adres powrotu to zawsze rysunek, a nie miejsce, w którym ktoś był",
+      "gdzie": "uklad/powrot.ts powrotTutaj",
+      "zamien": [
+        "ELSE Miejsce(strona, WidokBezUkrytego)",
+        "ELSE Miejsce(\"dokument\", \"3d\")"
+      ],
+      "lamie": "SlupOddajeMiejsce",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "słup otwarty z rygla każe wracać do rygla, którego już nie ma",
+      "gdzie": "uklad/powrot.ts patrzyNaElement",
+      "zamien": [
+        "PatrzyNaElement == strona = \"dokument\" /\\ powrot # Nigdzie",
+        "PatrzyNaElement == FALSE"
+      ],
+      "lamie": "SlupOddajeMiejsce",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "element otwarty z „Przed obroną” dostaje adres poprzedniego elementu",
+      "gdzie": "uklad/powrot.ts patrzyNaElement, strona",
+      "zamien": [
+        "PatrzyNaElement == strona = \"dokument\" /\\ powrot # Nigdzie",
+        "PatrzyNaElement == powrot # Nigdzie"
+      ],
+      "lamie": "StopaOddajeMiejsce",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "stopa otwarta ze słupa wraca tam, dokąd słup",
+      "gdzie": "uklad/powrot.ts powrotZeStopy",
+      "zamien": [
+        "PowrotZeStopy == IF PatrzyNaElement /\\ slup THEN Zestawienie ELSE PowrotTutaj",
+        "PowrotZeStopy == PowrotTutaj"
+      ],
+      "lamie": "StopaOddajeMiejsce",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "powrót ze strony z menu zawsze otwiera 3D",
+      "gdzie": "powloka/Paski.tsx wroc",
+      "zamien": [
+        "  /\\ widok' = widok\n  /\\ przedStrona' = NieWchodzil",
+        "  /\\ widok' = \"3d\"\n  /\\ przedStrona' = NieWchodzil"
+      ],
+      "lamie": "StronaOddajeMiejsce",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "otwarcie z innej strony zapamiętuje zakładkę ukrytego rygla",
+      "gdzie": "uklad/powrot.ts zamknijUkryty",
+      "zamien": [
+        "WidokBezUkrytego == IF powrot = Nigdzie THEN widok ELSE powrot.widok",
+        "WidokBezUkrytego == widok"
+      ],
+      "lamie": "ZakladkaIstnieje",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "element, który zniknął z ramy, znika z ekranu bez powrotu",
+      "gdzie": "stan/uklad.ts zniknalZDokumentu",
+      "zamien": [
+        "  /\\ widok' = powrot.widok\n",
+        "  /\\ widok' = widok\n"
+      ],
+      "lamie": "ZakladkaIstnieje",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "otwarcie elementu nie zdejmuje z ekranu rygla",
+      "gdzie": "stan/uklad.ts zdejmijElement",
+      "zamien": [
+        "  /\\ pret' = (co = \"rygiel\")",
+        "  /\\ pret' = (co = \"rygiel\" \\/ pret)"
+      ],
+      "lamie": "WidacToCoOtwarto",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "zmiana ekranu nie odwołuje podjazdu kamery",
+      "gdzie": "uklad/otworz.ts odwolajGdyZmieniSieEkran",
+      "zamien": [
+        "OdwolujePodjazd == podjezdza' = \"nic\"",
+        "OdwolujePodjazd == podjezdza' \\in {\"nic\", podjezdza}"
+      ],
+      "lamie": "PodjazdNieZabieraEkranu",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "otwarty plik nie zamyka rygla poprzedniej ramy",
+      "gdzie": "stan/dokument.ts otworzTresc, zamknijUklad",
+      "zamien": [
+        "  /\\ dok' = \"z pliku\"\n  /\\ strona' = \"dokument\"\n  /\\ pret' = FALSE",
+        "  /\\ dok' = \"z pliku\"\n  /\\ strona' = \"dokument\"\n  /\\ pret' = pret"
+      ],
+      "lamie": "OtwartyDokumentZostaje",
+      "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "przejście nie sprawdza, czy ktoś zmienił dokument w trakcie zapisu",
+      "gdzie": "api/zapis.ts zamienPoZapisie, dokument().tresc !== tresc",
+      "zamien": [
+        "  /\\ IF ruszono\n     THEN ZapisujeJeszczeRaz /\\ naLiscie'",
+        "  /\\ IF FALSE\n     THEN ZapisujeJeszczeRaz /\\ naLiscie'"
+      ],
+      "lamie": "BelkaNadSlupemNieGinie"
+    },
+    {
+      "nazwa": "niezapisany dokument nie jest odkładany na dysk",
+      "gdzie": "api/zapis.ts zamienPoZapisie, odlozNiezapisana",
+      "zamien": [
+        "odlozone' = (odlozone \\cup {dok}) \\ NowyBezPracy(idzie)",
+        "odlozone' = odlozone \\ NowyBezPracy(idzie)"
+      ],
+      "lamie": "SlupPodBelkaNieGinie"
+    },
+    {
+      "nazwa": "powrót nie czeka na odpowiedź, więc zmiana stopy zostaje w pytaniu bez ekranu",
+      "gdzie": "api/zapis.ts wrocPoZapisie, odpowiedzNaPytanieOWersje",
+      "zamien": [
+        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
+        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<strona, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
+      ],
+      "lamie": "StopaPodSlupemNieGinie"
+    },
+    {
+      "nazwa": "powrót nie czeka na odpowiedź, więc „moja” zapisuje słup w miejscu stopy",
+      "gdzie": "api/zapis.ts wrocPoZapisie, odpowiedzNaPytanieOWersje",
+      "zamien": [
+        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
+        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<strona, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
+      ],
+      "lamie": "KazdyDokumentNaSwoimMiejscu"
+    },
+    {
+      "nazwa": "powrót z osobnego dokumentu zawsze otwiera 3D",
+      "gdzie": "api/zapis.ts powrot, widok",
+      "zamien": [
+        "THEN zPowrotem[idzie] ELSE \"3d\"",
+        "THEN \"3d\" ELSE \"3d\""
+      ],
+      "lamie": "OsobnyOddajeWidok"
+    },
+    {
+      "nazwa": "pusty rysunek nie zamyka podglądu",
+      "gdzie": "druk/okno-kartek.ts naZmianeDokumentu",
+      "zamien": [
+        "  /\\ PodgladZnika({\"zdanie\"})\n",
+        "  /\\ NowaWersja\n"
+      ],
+      "lamie": "NaKartkachOtwartyDokument",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "kartki otwierają się przy pytaniu, co liczyć",
+      "gdzie": "druk/okno-kartek.ts otworzKartki, strona nowa",
+      "zamien": [
+        "  /\\ IF strona = \"nowa\" \\/ Wydruk = \"nic\"\n",
+        "  /\\ IF Wydruk = \"nic\"\n"
+      ],
+      "lamie": "DrukujeszToCoWybrano",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "zlecenie nie pyta, czy kartki są gotowe",
+      "gdzie": "druk/zlecenia.ts wykonajNastepne, podglad.gotowy",
+      "zamien": [
+        "kartki' # \"gotowe\" \\/ p.trwa",
+        "kartki' = \"brak\" \\/ p.trwa"
+      ],
+      "lamie": "DrukCzekaNaKartki",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "zlecenie nie pamięta wersji, przy której je kliknięto",
+      "gdzie": "druk/zlecenia.ts usePodglad, z.wersja",
+      "zamien": [
+        "  /\\ kartki' = \"ukladaja\"\n  /\\ czekaja' = <<>>\n  /\\ budzik' = FALSE\n  /\\ wyszlo' = Odwolane\n",
+        "  /\\ kartki' = \"ukladaja\"\n  /\\ czekaja' = czekaja\n  /\\ budzik' = FALSE\n  /\\ wyszlo' = {}\n"
+      ],
+      "lamie": "DrukujeszToCoKliknieto",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "zamknięty podgląd zostawia czekające zlecenia",
+      "gdzie": "druk/zlecenia.ts usePodglad, sprzątanie przy zamknięciu",
+      "zamien": [
+        "  /\\ kartki' = \"brak\"\n  /\\ czekaja' = <<>>\n",
+        "  /\\ kartki' = \"brak\"\n  /\\ czekaja' = czekaja\n"
+      ],
+      "lamie": "ZamkniecieKasujeDruk",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "zamknięty podgląd wykonuje czekające zlecenia, zamiast je odwołać",
+      "gdzie": "druk/zlecenia.ts usePodglad, sprzątanie przy zamknięciu",
+      "zamien": [
+        "  /\\ wyszlo' = Odwolane \\cup dodatkowo\n",
+        "  /\\ wyszlo' = Zamowione(czekaja) \\cup dodatkowo\n"
+      ],
+      "lamie": "PoZamknieciuNicSieNieDrukuje",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "PDF bierze żywą stronę zamiast wydania",
+      "gdzie": "api/pulpit.ts zapiszPdf, Wydanie.zrob",
+      "zamien": [
+        "[pdf EXCEPT !.trwa = FALSE]",
+        "[pdf EXCEPT !.trwa = FALSE, !.wersja = wersja, !.ulozona = (kartki = \"gotowe\")]"
+      ],
+      "lamie": "PdfJestTymCoWPodgladzie",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "Word bierze żywą stronę zamiast wydania",
+      "gdzie": "docx/Przycisk.tsx PrzyciskWorda, Wydanie.zrob",
+      "zamien": [
+        "IF word.wersja = word.kliknieta",
+        "IF wersja = word.kliknieta"
+      ],
+      "lamie": "WordJestZJednejWersji",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "na kartki czeka tylko jedno zlecenie",
+      "gdzie": "druk/zlecenia.ts zlec, czekaja",
+      "zamien": [
+        "WykonajNastepne(Append(czekaja, [co |-> co, wersja |-> wersja]), pdf, {})",
+        "WykonajNastepne(<<[co |-> co, wersja |-> wersja]>>, pdf, {})"
+      ],
+      "lamie": "ZlecenieNieGinie",
+      "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "odwołane zlecenie nic nie mówi",
+      "gdzie": "druk/zlecenia.ts odwolaj",
+      "zamien": [
+        "Odwolane == IF czekaja = <<>> THEN {} ELSE {\"zdanie\"}",
+        "Odwolane == {}"
+      ],
+      "lamie": "ZlecenieNieGinie",
+      "konfiguracja": "Ekran-druk.cfg"
+    }
+  ],
+  "znane": {},
+  "potwierdzono": "fea271eccef6",
+  "skroty": {
+    "aplikacja/web/src/stan/widok.ts#useWidok": "2b12be85cb841846",
+    "aplikacja/web/src/stan/widok.ts#otworzZakladke": "3c8e2b69e4dfca86",
+    "aplikacja/web/src/stan/widok.ts#pokazObliczenia": "8565179902fb51f3",
+    "aplikacja/web/src/stan/uklad.ts#slupNaEkranie": "78d025f6c010edaa",
+    "aplikacja/web/src/stan/uklad.ts#pokazSlup": "e156a4db1f4c2d16",
+    "aplikacja/web/src/stan/uklad.ts#stopaNaEkranie": "14a035b36b76078d",
+    "aplikacja/web/src/stan/uklad.ts#pokazStope": "3a8b14e174405c44",
+    "aplikacja/web/src/stan/uklad.ts#zdejmijElement": "00f898bd63e2929d",
+    "aplikacja/web/src/stan/uklad.ts#otworzPret": "b2075ec4c1e0b57b",
+    "aplikacja/web/src/stan/uklad.ts#zamknijElement": "feac856fa4fbfcec",
+    "aplikacja/web/src/stan/uklad.ts#otworzUklad": "5fa9679a81eccd6b",
+    "aplikacja/web/src/stan/uklad.ts#zamknijUklad": "c8a43c952c54280c",
+    "aplikacja/web/src/stan/uklad.ts#zniknalZDokumentu": "f86d7b1d51c9962c",
+    "aplikacja/web/src/stan/wydruk.ts#wydruk": "77c0036cb06e8c35",
+    "aplikacja/web/src/slup/otworz.ts#naSlup": "a9550cb7026986d2",
+    "aplikacja/web/src/slup/otworz.ts#otworzSlupRamy": "57baaf8821f4146f",
+    "aplikacja/web/src/slup/otworz.ts#otworzSlupPodBelka": "7d9c22418b79a0b4",
+    "aplikacja/web/src/slup/otworz.ts#wrocZeSlupa": "150df8db226af72d",
+    "aplikacja/web/src/slup/z-belki.ts#otworzSlupPodpory": "a7dd11055fd9b456",
+    "aplikacja/web/src/stopa/otworz.ts#NA_BRYLE": "47dcd7460d9ac799",
+    "aplikacja/web/src/stopa/otworz.ts#otworzZeSlupa": "5ef0a97d1a79809e",
+    "aplikacja/web/src/stopa/otworz.ts#otworzStopeRamy": "8a19e4facb7da9ce",
+    "aplikacja/web/src/stopa/otworz.ts#wroc": "9d089856d6d39779",
+    "aplikacja/web/src/uklad/otworz.ts#otworzRygielZKombinacja": "c6b5c415fcf946c4",
+    "aplikacja/web/src/uklad/otworz.ts#otworzRygielRamy": "ff9ab66a83115459",
+    "aplikacja/web/src/uklad/otworz.ts#naCoPatrzy": "2d5ef877aaf65606",
+    "aplikacja/web/src/uklad/otworz.ts#odwolajGdyZmieniSieEkran": "1eb23bb93f44970f",
+    "aplikacja/web/src/uklad/otworz.ts#otworzPretRamy": "4a15f04eaf751b12",
+    "aplikacja/web/src/uklad/otwarty-pret.ts#otwartyPret": "824d7662413ae634",
+    "aplikacja/web/src/uklad/otwarty-pret.ts#otworzRygiel": "b3e30c09aa743f4d",
+    "aplikacja/web/src/uklad/widok.ts#podjedzDoPreta": "018c8ebadffb0246",
+    "aplikacja/web/src/uklad/widok.ts#zaniechajPodjazdu": "49a6edbfd06b2671",
+    "aplikacja/web/src/uklad/powrot.ts#powrotDo": "9652872ab4a8d9e0",
+    "aplikacja/web/src/uklad/powrot.ts#patrzyNaElement": "5d3b5cbd3d592a70",
+    "aplikacja/web/src/uklad/powrot.ts#powrotTutaj": "35d64c9eb102d394",
+    "aplikacja/web/src/uklad/powrot.ts#powrotZeStopy": "aad8b31a8bc286d7",
+    "aplikacja/web/src/kamera/ekran.ts#pokazObraz": "023e63dfb27236c0",
+    "aplikacja/web/src/kamera/ekran.ts#gdyDojedzie": "cdac01f259e86777",
+    "aplikacja/web/src/kamera/ekran.ts#nieCzekajNaDojazd": "273338d759a91446",
+    "aplikacja/web/src/obrona/otworz.ts#pokazWObliczeniach": "b945ae5fb11ce340",
+    "aplikacja/web/src/agent/ekran.ts#otworzNaEkranie": "3b8e460f0467a97d",
+    "aplikacja/web/src/powloka/Paski.tsx#wroc": "580361f5be6a7710",
+    "aplikacja/web/src/powloka/index.tsx#KARTKI": "ceb1c1429d8db852",
+    "aplikacja/web/src/powloka/index.tsx#Powloka": "468de8147e6baa0e",
+    "aplikacja/web/src/api/obok.ts#otworzObok": "f66abfb6b7e99c6b",
+    "aplikacja/web/src/api/obok.ts#stad": "aedb524822f5379c",
+    "aplikacja/web/src/api/obok.ts#powrotStad": "24d1dae0ec3d7dd7",
+    "aplikacja/web/src/api/praca.ts#rozpoznajTenDokument": "9df93674b64b69de",
+    "aplikacja/web/src/api/zapis.ts#naEkranie": "08e82d0d8a0589c6",
+    "aplikacja/web/src/api/zapis.ts#powrot": "ec87b5fa3a49f7dd",
+    "aplikacja/web/src/api/zapis.ts#zamien": "e2cd99c23670b431",
+    "aplikacja/web/src/api/zapis.ts#przypomnijONiezapisanej": "945c6f734748c154",
+    "aplikacja/web/src/api/zapis.ts#zamienPoZapisie": "d20634333f919017",
+    "aplikacja/web/src/api/zapis.ts#odpowiedzNaPytanieOWersje": "b8ed49a26af5dfef",
+    "aplikacja/web/src/api/zapis.ts#wrocPoZapisie": "cf0b1a42f4955b3d",
+    "aplikacja/web/src/api/zapis.ts#nowaKonstrukcjaZPowrotem": "a648fa8aa723b13d",
+    "aplikacja/web/src/api/zapis.ts#rozwiazKonflikt": "9b4fa5b181645cc8",
+    "aplikacja/web/src/api/pulpit.ts#zapiszPdf": "304e76e4bfdaf597",
+    "aplikacja/web/src/api/pulpit.ts#zKartkami": "171a80277cb4fc44",
+    "aplikacja/web/src/api/pulpit.ts#sluchajPulpitu": "7a84aaa39b6c4d5a",
+    "aplikacja/web/src/druk/zlecenia.ts#odwolaj": "3356501a06aa0ddf",
+    "aplikacja/web/src/druk/zlecenia.ts#wykonajNastepne": "da30985e84d12f2a",
+    "aplikacja/web/src/druk/zlecenia.ts#zlec": "911839335b260dd3",
+    "aplikacja/web/src/druk/zlecenia.ts#drukuj": "efd341a387040b91",
+    "aplikacja/web/src/druk/zlecenia.ts#jestPodglad": "e64c6d45a5646bfe",
+    "aplikacja/web/src/druk/zlecenia.ts#usePodglad": "4cbc67f4a64ae8b1",
+    "aplikacja/web/src/druk/wydanie.ts#wPowlokachPrzodkow": "f6b3c3f1b266da7f",
+    "aplikacja/web/src/druk/wydanie.ts#Wydanie": "bac2c952c88749c3",
+    "aplikacja/web/src/druk/okno-kartek.ts#zamknijKartki": "b9442756d0e00c3d",
+    "aplikacja/web/src/druk/okno-kartek.ts#otworzKartki": "f3f1c684f694b11d",
+    "aplikacja/web/src/druk/ListaRysunkow.tsx#Lista": "9ecb1db508cd1296",
+    "aplikacja/web/src/druk/zapis.ts#rysunkiZWydania": "e8940c7fad5593d2",
+    "aplikacja/web/src/druk/zapis.ts#pobierzWszystkie": "052946de09fe518f",
+    "aplikacja/web/src/druk/obraz.ts#samodzielnySvg": "c312d58b56e4a4ca",
+    "aplikacja/web/src/notka/index.tsx#Zawartosc": "9ae1dbd0dd44a1d4",
+    "aplikacja/web/src/opis/Okno.tsx#Zawartosc": "3734d6b2d168683a",
+    "aplikacja/web/src/notka/Strony.tsx#usePodzial": "d1d0619ff52ef7fd",
+    "aplikacja/web/src/docx/Przycisk.tsx#PrzyciskWorda": "ddaea97fa3c6619c",
+    "aplikacja/web/src/docx/index.ts#pobierzDoWorda": "db526f43371c58d1",
+    "aplikacja/pulpit/src/main.ts#zapiszPdf": "7f49016c7d32cb06",
+    "aplikacja/pulpit/src/main.ts#zapiszGotowyPdf": "39f10981d88bb8d2"
+  }
+}

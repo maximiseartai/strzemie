@@ -1,17 +1,18 @@
 /** Droga ze stropu do elementu w jego własnym widoku i z powrotem. */
 import type { RygielPrzySlupie } from '@strzemie/silnik';
-import { bezPretow, silySztuki, zSilamiStropu, type Teczka } from '@strzemie/strop';
+import { bezPretow, silySztuki, type Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
-import { useTeczka, zakonczPraceWElemencie } from '../stan/teczka.ts';
+import { oknoNa, type Okno } from '../stan/kroki.ts';
+import { krokiTeczki, useTeczka } from '../stan/teczka.ts';
 import { wstepneStropu } from '../opis/wstepne.ts';
 import { rozdzialWstepny } from '../opis/z-pozycji.ts';
 import type { RozdzialZPozycji } from '../stan/rozdzial.ts';
-import { otworzPret, otworzZeStropu, useUklad, wrocDoStropu, type SlupNadStopa } from '../stan/uklad.ts';
+import { otworzPret, otworzZeStropu, useUklad, type Powrot, type SlupNadStopa, type ZeStropu } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { policzona } from '../stopa/model.ts';
 import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import { poZmianachUkladu, ukladElementu, type SlupAlboStopa } from './ekrany.ts';
-import { ktoraSztuka, najgorszaSztuka, otwartyElement, wpisz } from './elementy.ts';
+import { ktoraSztuka, najgorszaSztuka, oknoBelki, otwartyElement, zElementem } from './elementy.ts';
 import { element, nazwaSztuki } from './opisy.ts';
 import { rygielNadSlupem } from './sasiedzi.ts';
 import { useSprawdzanie } from './sprawdzanie.ts';
@@ -21,23 +22,37 @@ const NA_POCZATEK = { panel: null, otwarte: null, zaznaczenie: null, x: null, xP
 
 /** @param nr wskazana sztuka. Brak = ta, która dostaje najwięcej, bo to ona decyduje o elemencie. */
 export function otworzElement(id: string, nr?: number): void {
-  const { teczka } = useTeczka.getState();
-  const e = teczka && element(teczka, id);
-  if (!teczka || !e) return;
+  const { teczka: przed } = useTeczka.getState();
+  const e = przed && element(przed, id);
+  if (!e) return;
   const najgorsza = najgorszaSztuka(useSprawdzanie.getState().oceny.get(id)?.skrot);
   const sztuka = nr ?? najgorsza;
   const ktora = sztuka === najgorsza ? 'najgorsza' : 'wskazana';
-  // Powrót prowadzi do widoku stropu, z którego ktoś wyszedł, a nie do tego, na którym skończył w elemencie.
-  const { widok } = useWidok.getState();
-  const naStrop = () => useWidok.setState({ ...NA_POCZATEK, widok });
+  const powrot = useUklad.getState().powrot ?? powrotNaStrop(przed);
+
   if (e.rodzaj === 'slup' || e.rodzaj === 'stopa') {
-    if (!otworzWlasnyEkran(teczka, e, sztuka, ktora, naStrop)) return;
+    if (!otworzWlasnyEkran(e, { nr: sztuka, ktora, powrot })) return zaznaczSztuke({ element: id, nr: sztuka });
   } else {
-    const otwarty = otwartyElement(teczka, id, sztuka, ktora);
-    if (!otwarty) return;
-    otworzPret({ ...otwarty, zamknij: () => { otwarty.zamknij(); naStrop(); }, otworzPonownie: () => otworzElement(id, sztuka) });
+    const opis = () => {
+      const { teczka } = useTeczka.getState();
+
+      return teczka && otwartyElement(teczka, id, sztuka, ktora);
+    };
+
+    if (!otworzPret({ okno: oknoBelki(id, sztuka), opis, powrot })) return;
   }
+
   useWidok.setState({ ...NA_POCZATEK, strona: 'belka', widok: '3d' });
+}
+
+/** Powrót prowadzi do widoku stropu, z którego ktoś wyszedł, a nie do tego, na którym skończył w elemencie. */
+function powrotNaStrop(przed: Teczka): Powrot {
+  const { widok } = useWidok.getState();
+
+  return () => {
+    useTeczka.setState((s) => ({ przed: s.teczka === przed ? null : przed }));
+    useWidok.setState({ ...NA_POCZATEK, widok });
+  };
 }
 
 function rygielNad(id: string, nr: number): RygielPrzySlupie | null {
@@ -63,28 +78,48 @@ function rozdzialyElementu(id: string, nr: number): readonly RozdzialZPozycji[] 
   return rozdzialWstepny(wstepneStropu({ t }, { element: e, sily, rachunek: e.rodzaj === 'slup' ? { rodzaj: 'slup', wynik: null } : { rodzaj: 'stopa', wynik: policzona(uklad) } }));
 }
 
+const wlasnyElement = (t: Teczka, id: string): SlupAlboStopa | null => {
+  const e = element(t, id);
+
+  return e?.rodzaj === 'slup' || e?.rodzaj === 'stopa' ? e : null;
+};
+
+const oknoUkladu = (id: string, nr: number): Okno<Uklad> => oknoNa(krokiTeczki, {
+  widok: (t) => {
+    const [e, sily] = [wlasnyElement(t, id), silySztuki(silyStropu(t), id, nr)];
+
+    return e && sily && ukladElementu(t, e, sily);
+  },
+  wpisz: (t, przed, po) => {
+    const e = wlasnyElement(t, id);
+
+    return e ? zElementem(t, poZmianachUkladu(e, przed, po)) : t;
+  },
+});
+
+interface JakOtworzyc {
+  readonly nr: number;
+  readonly ktora: 'najgorsza' | 'wskazana';
+  readonly powrot: Powrot;
+}
+
 /** Fałsz, gdy elementu nie da się policzyć, bo coś nad nim jest zepsute. Wtedy tylko się zaznacza. */
-function otworzWlasnyEkran(t0: Teczka, e0: SlupAlboStopa, nr: number, ktora: 'najgorsza' | 'wskazana', naStrop: () => void): boolean {
-  const uklad = (t: Teczka, e: SlupAlboStopa): Uklad | null => { const s = silySztuki(silyStropu(t), e.id, nr); return s && ukladElementu(t, e, s); };
-  const poczatek = uklad(t0, e0);
-  if (!poczatek) {
-    zaznaczSztuke({ element: e0.id, nr });
-    return false;
-  }
-  const pod = t0.polaczenia.find((p) => p.z.element === e0.id && (p.z.nr ?? 0) === nr && element(t0, p.do.element)?.rodzaj === 'stopa')?.do;
-  otworzZeStropu(poczatek, {
-    element: { id: e0.id, nr },
-    rygielNadSlupem: () => rygielNad(e0.id, nr), slupNaStopie: () => slupNaStopie(e0.id, nr), rozdzialy: () => rozdzialyElementu(e0.id, nr),
-    nazwa: nazwaSztuki(t0, e0.id, nr), uwaga: ktoraSztuka(e0, ktora),
-    naStope: pod ? () => { wrocDoStropu(); otworzElement(pod.element, pod.nr ?? 0); } : null,
-    // Słup sam wie, czy jego pręty są przykładowe. W stopie przyjmuje je każda zmiana, bo stoją w danych od początku.
-    przyklad: (u) => e0.rodzaj === 'stopa' && bezPretow(e0) && u === poczatek,
-    przyjmij: (u) => {
-      const e = poZmianachUkladu(e0, poczatek, u);
-      return zSilamiStropu(u, uklad(wpisz(t0, e), e)!);
-    },
-    zamknij: () => { zakonczPraceWElemencie(); naStrop(); },
-    otworzPonownie: () => otworzElement(e0.id, nr),
-  });
-  return true;
+function otworzWlasnyEkran({ id }: SlupAlboStopa, { nr, ktora, powrot }: JakOtworzyc): boolean {
+  const opis = (): ZeStropu | null => {
+    const { teczka: t } = useTeczka.getState();
+    const e = t && wlasnyElement(t, id);
+    if (!t || !e) return null;
+    const pod = t.polaczenia.find((p) => p.z.element === id && (p.z.nr ?? 0) === nr && element(t, p.do.element)?.rodzaj === 'stopa')?.do;
+
+    return {
+      element: { id, nr },
+      rygielNadSlupem: () => rygielNad(id, nr), slupNaStopie: () => slupNaStopie(id, nr), rozdzialy: () => rozdzialyElementu(id, nr),
+      nazwa: nazwaSztuki(t, id, nr), uwaga: ktoraSztuka(e, ktora),
+      naStope: pod ? () => otworzElement(pod.element, pod.nr ?? 0) : null,
+      // Słup sam wie, czy jego pręty są przykładowe. W stopie przyjmuje je każda zmiana, bo stoją w danych od początku.
+      przyklad: () => e.rodzaj === 'stopa' && bezPretow(e),
+    };
+  };
+
+  return otworzZeStropu({ okno: oknoUkladu(id, nr), opis, powrot });
 }

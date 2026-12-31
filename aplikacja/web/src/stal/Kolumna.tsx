@@ -48,7 +48,7 @@ export function Dane({ u, w }: BelkaNaEkranie) {
 function BezOdpowiedzi({ powod }: { powod: string }) {
   return (
     <>
-      <h1 className={cssOdpowiedzi.zdanie}>Nie wiadomo, czy ta belka wytrzyma</h1>
+      <h1 className={cssOdpowiedzi.zdanie}>Belka czeka na obciążenie</h1>
       <p className={cssPaska.podZdaniem} role="status">{powod}</p>
     </>
   );

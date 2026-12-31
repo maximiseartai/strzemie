@@ -9,6 +9,7 @@ import { projektBelki } from './projekt.ts';
 import type { Porownanie, Temat, Zrodlo } from './typy.ts';
 import { para, roznica, tolerancja } from './zapis.ts';
 import css from './sprawdzenie.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   dane: Zrodlo;
@@ -44,7 +45,7 @@ function przyklady(porownania: readonly Porownanie[]): Porownanie[][] {
   const wynik: Porownanie[][] = [];
   for (const p of porownania) {
     const ostatni = wynik.at(-1);
-    if (ostatni && ostatni[0]!.opis === p.opis && ostatni[0]!.skad?.strona === p.skad?.strona) ostatni.push(p);
+    if (ostatni && wymagane(ostatni[0], 'ostatnia pozycja').opis === p.opis && wymagane(ostatni[0], 'ostatnia pozycja').skad?.strona === p.skad?.strona) ostatni.push(p);
     else wynik.push([p]);
   }
   return wynik;
@@ -59,26 +60,26 @@ export function Porownania({ temat, zrodla, projekty }: { temat: Temat; zrodla: 
         <span aria-hidden>Źródło</span><span aria-hidden>Program</span><span aria-hidden>Różnica</span>
       </div>
       <ul className={css.przyklady}>
-        {lista.map((grupa, i) => <Przyklad key={`${grupa[0]!.opis} ${i}`} grupa={grupa} zrodla={zrodla} projekty={projekty} />)}
+        {lista.map((grupa, i) => <Przyklad key={`${wymagane(grupa[0], 'grupa').opis} ${i}`} grupa={grupa} zrodla={zrodla} projekty={projekty} />)}
       </ul>
     </>
   );
 }
 
 function Przyklad({ grupa, zrodla, projekty }: { grupa: Porownanie[]; zrodla: Zrodlo['zrodla']; projekty: Props['projekty'] }) {
-  const { opis, skad } = grupa[0]!;
+  const { opis, skad } = wymagane(grupa[0], 'grupa');
   const poprawki = [...new Set(grupa.flatMap((p) => p.poprawka ?? []))];
   const zZrodla = grupa.find((p) => p.belka)?.belka;
-  const gotowy = projekty[grupa[0]!.projekt ?? ''];
+  const gotowy = projekty[wymagane(grupa[0], 'grupa').projekt ?? ''];
   // Belka zbudowana z przekroju ma siłę dobraną do jednego wzoru, więc od razu pokazujemy ten wzór.
-  const otworz = gotowy ? () => otworzBelke(gotowy) : zZrodla ? () => otworzBelke(projektBelki(zZrodla, opis.replace(/_/g, ''))!, 'zginanie') : null;
+  const otworz = gotowy ? () => otworzBelke(gotowy) : zZrodla ? () => otworzBelke(wymagane(projektBelki(zZrodla, opis.replace(/_/g, '')), 'projekt belki'), 'zginanie') : null;
   return (
     <li className={css.przyklad}>
       <div className={css.opisPrzykladu}>
         <h4><Indeksy>{opis}</Indeksy></h4>
         {otworz ? <Przycisk znak={FolderOpen} onClick={() => void otworz()}>Otwórz belkę</Przycisk> : null}
       </div>
-      {skad ? <p className={css.drobne}><Odnosnik url={zrodla[skad.nr]!.url}>{zrodla[skad.nr]!.tytul}</Odnosnik>, {skad.strona}</p> : null}
+      {skad ? <p className={css.drobne}><Odnosnik url={wymagane(zrodla[skad.nr], 'źródło').url}>{wymagane(zrodla[skad.nr], 'źródło').tytul}</Odnosnik>, {skad.strona}</p> : null}
       {grupa.map((p) => {
         const [zrodlo, program] = para(p.zrodlo, p.program);
         return (

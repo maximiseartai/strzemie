@@ -1,15 +1,18 @@
 import { Liczba, NORMY, zrodlaWprost, type Plyta, type Projekt, type SkadDana, type ZrodloLiczby } from '@strzemie/silnik';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
-import { poleSciezki } from '@strzemie/narzedzia/pola';
 import { ileSztuk, nazwaElementu, type Teczka } from '@strzemie/strop';
+import type { Uklad } from '@strzemie/uklady';
 import { zaznaczeniePola } from '../dane/uwagi.ts';
 import type { Zaznaczenie } from '../stan/widok.ts';
+import { daneRamy, jestRama } from './dane-ramy.ts';
+import { poleDanej } from './pole-danej.ts';
 
 export interface Dokumenty {
   readonly projekt: Projekt;
   readonly teczka: Teczka | null;
   readonly element: string | null;
   readonly skad: SkadDana;
+  readonly zRamy: boolean;
 }
 
 export interface WierszDrogi {
@@ -36,12 +39,14 @@ function zapiszLiczbe(v: number, jednostka: string): string {
   return `${zapisKrotko(v, Math.min(Math.max(CYFR_ZNACZACYCH - przedPrzecinkiem, 0), 4))}${jednostka === '' ? '' : `\u202f${jednostka}`}`;
 }
 
-type Rozpoznane = { readonly rodzaj: 'dana'; readonly sciezka: Sciezka } | { readonly rodzaj: 'policzona'; readonly liczba: Liczba };
+type Rozpoznane = { readonly rodzaj: 'dana'; readonly sciezka: Sciezka } | { readonly rodzaj: 'zRamy'; readonly rama: Uklad; readonly sciezka: Sciezka } | { readonly rodzaj: 'policzona'; readonly liczba: Liczba };
 
 function rozpoznaj(z: ZrodloLiczby): Rozpoznane {
-  if (!(z instanceof Liczba)) return { rodzaj: 'dana', sciezka: z.miejsce.sciezka };
+  const miejsce = !(z instanceof Liczba) ? z.miejsce : z.pochodzenie.rodzaj === 'dane' ? z.pochodzenie : null;
 
-  return z.pochodzenie.rodzaj === 'dane' ? { rodzaj: 'dana', sciezka: z.pochodzenie.sciezka } : { rodzaj: 'policzona', liczba: z };
+  if (miejsce) return jestRama(miejsce.dokument) ? { rodzaj: 'zRamy', rama: miejsce.dokument, sciezka: miejsce.sciezka } : { rodzaj: 'dana', sciezka: miejsce.sciezka };
+
+  return z instanceof Liczba ? { rodzaj: 'policzona', liczba: z } : { rodzaj: 'dana', sciezka: z.miejsce.sciezka };
 }
 
 function sciezkaZrodla(z: ZrodloLiczby): Sciezka | null {
@@ -99,10 +104,6 @@ function nazwaPolaczenia({ teczka }: Dokumenty, [, nr]: Sciezka): string {
 
   return element && z ? `${nazwaElementu(element)}${ileSztuk(element) > 1 ? ` ${(z.nr ?? 0) + 1}` : ''}` : '';
 }
-
-const NUMER_NA_LISCIE = /^\d+$/u;
-
-export const poleDanej = (sciezka: Sciezka) => poleSciezki(sciezka.filter((k) => !NUMER_NA_LISCIE.test(k)).join('.'));
 
 interface NazwaDanej {
   readonly nazwa: string;
@@ -204,12 +205,19 @@ export function wierszeDrogi(d: Dokumenty, liczba: Liczba): readonly WierszDrogi
   }));
 
   const [policzone, dane] = [new Map<Liczba, WierszDrogi>(), new Map<string, WierszDrogi>()];
+  const zRamy = new Map<Uklad, readonly (readonly [Sciezka, ZrodloLiczby])[]>();
 
   for (const z of zrodla) {
     const zrodlo = rozpoznaj(z);
 
     if (zrodlo.rodzaj === 'policzona') {
       if (!policzone.has(zrodlo.liczba)) policzone.set(zrodlo.liczba, { ...zLiczby(zrodlo.liczba, policzone.size), najwieksza: z === glowna });
+
+      continue;
+    }
+
+    if (zrodlo.rodzaj === 'zRamy') {
+      zRamy.set(zrodlo.rama, [...(zRamy.get(zrodlo.rama) ?? []), [zrodlo.sciezka, z]]);
 
       continue;
     }
@@ -229,10 +237,12 @@ export function wierszeDrogi(d: Dokumenty, liczba: Liczba): readonly WierszDrogi
     if (!dane.has(ten)) dane.set(ten, wiersz);
   }
 
-  return [...policzone.values(), ...dane.values()];
+  const ramy = [...zRamy].flatMap(([rama, dalsze]) => daneRamy(rama, dalsze)).map((dana): WierszDrogi => ({ klucz: `rama/${dana.nazwa}`, symbol: null, ...dana, liczba: null, dalej: false, pole: null, cel: null, najwieksza: false }));
+
+  return [...policzone.values(), ...dane.values(), ...ramy];
 }
 
-export const celWiersza = (d: Dokumenty, { cel, liczba }: WierszDrogi): Zaznaczenie | null => cel ?? (liczba ? celLiczby(d, zrodlaWprost(liczba) ?? []) : null);
+export const celWiersza = (d: Dokumenty, { cel, liczba }: WierszDrogi): Zaznaczenie | null => cel ?? (liczba && !d.zRamy ? celLiczby(d, zrodlaWprost(liczba) ?? []) : null);
 
 export function przekrojDrogi(d: Dokumenty, liczba: Liczba): number | null {
   const przekroj = (zrodlaWprost(liczba, d.skad) ?? []).find((z) => z instanceof Liczba && z.pochodzenie.rodzaj === 'rachunek' && z.pochodzenie.nazwa.startsWith('Przekrój '));

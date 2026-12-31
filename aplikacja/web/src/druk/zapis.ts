@@ -3,7 +3,8 @@ import { nazwaPliku } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import { pobierzPlik } from '../api/zapis.ts';
 import { naPng, PIKSELI_NA_METR, samodzielnySvg, type PamiecKrojow } from './obraz.ts';
-import { pelnaNazwa, type Znaleziony } from './rysunki.ts';
+import { pelnaNazwa, znajdzRysunki, type Znaleziony } from './rysunki.ts';
+import type { Wydanie } from './wydanie.ts';
 
 export type Format = 'png' | 'svg';
 
@@ -22,7 +23,9 @@ const MARGINES_PX = 12;
 
 const NIE_POWSTAL = 'Obraz nie powstał';
 
-export const doZapisu = (r: Znaleziony<SVGSVGElement>): RysunekDoZapisu => ({ svg: r.svg, os: r.os, naglowek: r.naglowek, plik: pelnaNazwa(r) });
+export const rysunkiStrony = (korzen: Element, nazwa: string): Znaleziony<SVGSVGElement>[] => znajdzRysunki(korzen, nazwa, (w): w is SVGSVGElement => w instanceof SVGSVGElement);
+
+export const rysunkiZWydania = ({ kopia }: Wydanie, nazwa: string): RysunekDoZapisu[] => rysunkiStrony(kopia, nazwa).map((r) => ({ svg: r.svg, os: r.os, naglowek: r.naglowek, plik: pelnaNazwa(r) }));
 
 const jakoSvg = ({ svg, os = null, naglowek }: RysunekDoZapisu, pamiec?: PamiecKrojow): Promise<Blob> => samodzielnySvg(svg, { margines: MARGINES_PX, podpis: naglowek, tlo: 'white', os }, pamiec);
 
@@ -48,7 +51,13 @@ async function kopiuj(rysunek: RysunekDoZapisu): Promise<void> {
   }
 }
 
-export async function oddajRysunek(rysunek: RysunekDoZapisu, sposob: Sposob): Promise<void> {
+export async function oddajRysunek(rysunek: RysunekDoZapisu | null, sposob: Sposob): Promise<void> {
+  if (!rysunek) {
+    powiadom({ tytul: NIE_POWSTAL, opis: 'Kartki zmieniły się i nie ma już na nich tego rysunku. Otwórz listę jeszcze raz.' });
+
+    return;
+  }
+
   if (sposob === 'kopiuj') {
     await kopiuj(rysunek);
 
@@ -62,12 +71,12 @@ export async function oddajRysunek(rysunek: RysunekDoZapisu, sposob: Sposob): Pr
   }
 }
 
-export async function pobierzWszystkie(rysunki: readonly RysunekDoZapisu[], format: Format, nazwa: string): Promise<void> {
+export async function pobierzWszystkie(wydanie: Wydanie, format: Format, nazwa: string): Promise<void> {
   const pamiec: PamiecKrojow = new Map();
   const pliki: [string, Bajty][] = [];
 
   try {
-    for (const r of rysunki) pliki.push([nazwaPliku(r.plik, format), await trescPliku(r, format, pamiec)]);
+    for (const r of rysunkiZWydania(wydanie, nazwa)) pliki.push([nazwaPliku(r.plik, format), await trescPliku(r, format, pamiec)]);
     const { spakuj } = await wczytajPliki();
     pobierzPlik(await spakuj(pliki), 'application/zip', nazwaPliku(`${nazwa}, rysunki`, 'zip'));
   } catch {

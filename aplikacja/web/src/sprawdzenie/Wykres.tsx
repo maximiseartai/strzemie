@@ -12,7 +12,10 @@ import { projektBelki } from './projekt.ts';
 import type { BelkaZbadana, DaneSprawdzenia } from './typy.ts';
 import { jednostka, para, podpis, roznicaBadania } from './zapis.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
+import { najechanie } from '../gest/najechanie.ts';
+import { useCiagniecie } from '../gest/useCiagniecie.ts';
 import css from './sprawdzenie.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Dane = DaneSprawdzenia['laboratoria'];
 
@@ -52,7 +55,7 @@ export function Wykres({ dane, belki, osie, blad }: Props) {
   }, [dane.grupy, belki, szer, wys]);
   const kolejno = useMemo(() => [...punkty].sort((a, b) => a.x - b.x || a.y - b.y), [punkty]);
 
-  const najblizszy = (e: PointerEvent<HTMLElement>): Punkt | null => {
+  const najblizszy = (e: { readonly clientX: number; readonly clientY: number; readonly currentTarget: HTMLElement }): Punkt | null => {
     const { left, top } = e.currentTarget.getBoundingClientRect();
     const [px, py] = [e.clientX - left, e.clientY - top];
     let wynik: Punkt | null = null;
@@ -63,6 +66,21 @@ export function Wykres({ dane, belki, osie, blad }: Props) {
     }
     return wynik;
   };
+
+  const podswietl = (e: PointerEvent<HTMLElement>) => {
+    if (wskazany?.przypiety) return;
+    ustawZKlawiatury(false);
+    const punkt = najblizszy(e);
+
+    if (punkt !== (wskazany?.punkt ?? null)) wskaz(punkt && { punkt, przypiety: false });
+  };
+
+  const { onPointerDown } = useCiagniecie<HTMLDivElement>({
+    zacznij: () => () => undefined,
+    rusz: () => undefined,
+    pusc: (e) => { const punkt = najblizszy(e); wskaz(punkt && { punkt, przypiety: true }); },
+  });
+
   const klawisz = (e: KeyboardEvent) => {
     const krok = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
     if (krok) {
@@ -94,14 +112,8 @@ export function Wykres({ dane, belki, osie, blad }: Props) {
     <div
       ref={podlacz} className={css.wykres} role="group" tabIndex={0}
       aria-label={`${belki.length} belek. W pionie: ${osie.pekla}. W poziomie: ${osie.przewidziana}. Strzałki przechodzą po belkach, Enter otwiera szczegóły.`}
-      onPointerMove={(e) => {
-        if (e.pointerType !== 'mouse' || wskazany?.przypiety) return;
-        ustawZKlawiatury(false);
-        const punkt = najblizszy(e);
-        if (punkt !== (wskazany?.punkt ?? null)) wskaz(punkt && { punkt, przypiety: false });
-      }}
-      onPointerLeave={() => { if (!wskazany?.przypiety) wskaz(null); }}
-      onPointerUp={(e) => { const punkt = najblizszy(e); wskaz(punkt && { punkt, przypiety: true }); }}
+      {...najechanie(podswietl, () => { if (!wskazany?.przypiety) wskaz(null); })}
+      onPointerDown={onPointerDown}
       onKeyDown={klawisz}
     >
       {szer > 0 ? (
@@ -130,7 +142,7 @@ export function Wykres({ dane, belki, osie, blad }: Props) {
 type Skala = ReturnType<typeof scaleLog<number, number>>;
 
 function Tlo({ x, y, szer, wys, blad, osie }: { x: Skala; y: Skala; szer: number; wys: number; blad: number; osie: Props['osie'] }) {
-  const [min, max] = x.domain() as [number, number];
+  const [min = 1, max = 1] = x.domain();
   const dol = wys - BRZEG.dol;
   const prawa = szer - BRZEG.prawy;
   // Różnica liczy się od wartości zmierzonej, więc pasmo nie jest symetryczne: zmierzone = obliczone / (1 ± błąd).
@@ -182,8 +194,8 @@ function Karta({ b, zbiory, przypieta }: { b: BelkaZbadana; zbiory: Dane['zbiory
         {wiersz('Program przewidział', model, b.model / b.zmierzone - 1)}
         {przypieta ? wiersz('Wzór normy', norma, b.norma / b.zmierzone - 1) : null}
       </dl>
-      {przypieta ? <Odnosnik url={zbiory[b.zbior]!.url}>Skąd te dane</Odnosnik> : null}
-      {przypieta && belka ? <Przycisk znak={FolderOpen} wariant="glowny" onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz belkę</Przycisk> : null}
+      {przypieta ? <Odnosnik url={wymagane(zbiory[b.zbior], 'zbiór').url}>Skąd te dane</Odnosnik> : null}
+      {przypieta && belka ? <Przycisk znak={FolderOpen} wariant="glowny" onClick={() => void otworzBelke(wymagane(projektBelki(belka, nazwa), 'projekt belki'))}>Otwórz belkę</Przycisk> : null}
     </div>
   );
 }

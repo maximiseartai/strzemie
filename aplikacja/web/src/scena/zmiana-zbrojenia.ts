@@ -1,5 +1,6 @@
 import { miejscaStrzemion, type Model } from '@strzemie/silnik';
 import { osieStrzemienia, type PunktOsi } from './zbrojenie.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface PretWZmianie {
   grupa: number;
@@ -41,7 +42,7 @@ export function dokadKazdy(stare: readonly number[], nowe: readonly number[]): (
     let najblizszy = pierwszyWolny;
 
     for (let k = pierwszyWolny + 1; k <= ostatniMozliwy; k++) {
-      if (Math.abs(stare[k]! - miejsce) < Math.abs(stare[najblizszy]! - miejsce) - TO_SAMO_MIEJSCE) najblizszy = k;
+      if (Math.abs(wymagane(stare[k], 'stary pręt') - miejsce) < Math.abs(wymagane(stare[najblizszy], 'stary pręt') - miejsce) - TO_SAMO_MIEJSCE) najblizszy = k;
     }
 
     wynik[najblizszy] = i;
@@ -52,13 +53,13 @@ export function dokadKazdy(stare: readonly number[], nowe: readonly number[]): (
 }
 
 export function zmianaZbrojenia(przed: Model, po: Model): ZmianaZbrojenia {
-  const nowaGrupa = new Map(po.projekt.zbrojenie.prety.map((g, i) => [g.id, po.prety[i]!]));
-  const nowaStrefa = new Map(miejscaStrzemion(po).map((m) => [po.projekt.zbrojenie.strzemiona[m.indeksStrefy]!.id, m.x]));
+  const nowaGrupa = new Map(po.projekt.zbrojenie.prety.map((g, i) => [g.id, wymagane(po.prety[i], 'pręt')]));
+  const nowaStrefa = new Map(miejscaStrzemion(po).map((m) => [wymagane(po.projekt.zbrojenie.strzemiona[m.indeksStrefy], 'strefa strzemion').id, m.x]));
   const typy = new Map<string, TypStrzemionWZmianie>();
   let numer = 0;
 
   const prety = przed.projekt.zbrojenie.prety.flatMap((g, grupa) => {
-    const stare = przed.prety[grupa]!;
+    const stare = wymagane(przed.prety[grupa], 'pręt');
     const nowe = nowaGrupa.get(g.id) ?? [];
     const dokad = dokadKazdy(stare.map((q) => q.z), nowe.map((q) => q.z));
 
@@ -72,11 +73,11 @@ export function zmianaZbrojenia(przed: Model, po: Model): ZmianaZbrojenia {
   for (const { srednica, ramiona, indeksStrefy, x } of miejscaStrzemion(przed)) {
     const klucz = `${srednica}/${ramiona}`;
     const typ = typy.get(klucz) ?? { klucz, srednica, osie: osieStrzemienia(przed, srednica, ramiona), strzemiona: [] };
-    const nowe = nowaStrefa.get(przed.projekt.zbrojenie.strzemiona[indeksStrefy]!.id) ?? [];
+    const nowe = nowaStrefa.get(wymagane(przed.projekt.zbrojenie.strzemiona[indeksStrefy], 'strefa strzemion').id) ?? [];
     const dokad = dokadKazdy(x, nowe);
 
     typy.set(klucz, typ);
-    typ.strzemiona.push(...x.map((v, i) => ({ strefa: indeksStrefy, x: v, dokad: dokad[i] == null ? null : nowe[dokad[i]]! })));
+    typ.strzemiona.push(...x.map((v, i) => ({ strefa: indeksStrefy, x: v, dokad: dokad[i] == null ? null : wymagane(nowe[dokad[i]], 'nowy pręt') })));
   }
 
   return { prety, typy: [...typy.values()] };

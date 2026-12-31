@@ -13,6 +13,8 @@ import { SilyZeSlupa } from './SilyZeSlupa.tsx';
 import { Kolko, Uchwyt } from './Uchwyt.tsx';
 import css from './rysunek.module.css';
 import cssPlaski from './plaski.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { podstawaZ, policzonaZ } from './podstawa.ts';
 
 /** Tyle miejsca zajmuje strzałka siły nad terenem i wykres nacisku pod spodem, px. */
 const GORA = 60;
@@ -26,7 +28,7 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
   const ciagnie = useStopa((s) => s.ciagnie);
   const zeStropu = useZeStropu();
   const { stopa: { stopnie, przesuniecie, glebokosc: D, zbrojenie: z, naziom }, c, h, policzone, sila, odpor, granica } = o;
-  const [a] = stopnie as [(typeof stopnie)[number]];
+  const a = podstawaZ(o.stopa);
   const drugi = k === 'L' ? 'B' : 'L';
   const p = przesuniecie[k];
   const s0 = Math.max(Math.min((szer - 2 * BOKI) / (a[k] * 1.12), (wys - GORA - DOL) / D), 8);
@@ -48,7 +50,7 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
   const prawa = lewa.map(([x, w], i): Px => [2 * srodek(i) - x, w]).toReversed();
   const beton = [...lewa, ...prawa].map(([x, w]): Px => [X(x), Y(w)]);
   const zg = policzone?.wynik.zginanie[k];
-  const wzdluz = (x: number) => ({ [k]: x, [drugi]: sila?.e[drugi] ?? 0 }) as { L: number; B: number };
+  const wzdluz = (x: number) => (k === 'L' ? { L: x, B: sila?.e.B ?? 0 } : { L: sila?.e.L ?? 0, B: x });
   const e = sila?.e[k] ?? 0;
   const eRys = Math.min(Math.max(e, -0.6 * a[k]), 0.6 * a[k]);
   const ciezar = policzone?.wynik.ciezar;
@@ -71,17 +73,17 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
       <path className={cssPlaski.beton} d={sciezka(beton)} pointerEvents="none" />
       <path className={cssPlaski.pret} strokeWidth={Math.max((z[k].srednica / 1000) * s, 2)} d={`M${n(X(-a[k] / 2 + z.otulina / 1000))} ${n(Y(yPreta(k)))}H${n(X(a[k] / 2 - z.otulina / 1000))}`} />
       {kropki.map((x) => <circle key={x} className={cssPlaski.kropka} cx={n(X(x))} cy={n(Y(yPreta(drugi)))} r={Math.max((z[drugi].srednica / 2000) * s, 1.5)} />)}
-      {ciezar ? <Ciezary o={o} X={X} Y={Y} lewo={-a[k] / 2} slup={p - (stopnie.at(-1)![k] === a[k] ? c[k] : stopnie.at(-1)![k]) / 2} s={s} naziom={naziom ?? 0} /> : null}
-      {zg ? <Wspornik x={zg.wspornik.x} krawedz={(zg.wspornik.strona * a[k]) / 2} M={zg.M} X={X} y={Y(stopnie[0]!.h)} /> : null}
+      {ciezar ? <Ciezary o={o} X={X} Y={Y} lewo={-a[k] / 2} slup={p - (wymagane(stopnie.at(-1), 'stopień swobody')[k] === a[k] ? c[k] : wymagane(stopnie.at(-1), 'stopień swobody')[k]) / 2} s={s} naziom={naziom ?? 0} /> : null}
+      {zg ? <Wspornik x={zg.wspornik.x} krawedz={(zg.wspornik.strona * a[k]) / 2} M={zg.M} X={X} y={Y(wymagane(stopnie[0], 'stopień swobody').h)} /> : null}
       <Uchwyt
         co={k === 'L' ? 'bokL' : 'bokB'} nazwa={`Bok ${k}`} suwak={{ teraz: a[k], od: zakresBoku(u, k)[0], do: zakresBoku(u, k)[1], tekst: `${metry(a[k])} m` }}
         ruch={(przed, dx, _dy, drobno) => rozciagnij(przed, k, dx / s, drobno)} klawisz={(przed, prawo, gora, drobno) => rozciagnij(przed, k, ((prawo || gora) * (drobno ? KROK.drobno : KROK.bok)) / 2, drobno)}
       ><path className={css.poleLinii} d={`M${n(X(a[k] / 2))} ${n(Y(0))}V${n(Y(a.h))}`} /><Kolko x={X(a[k] / 2)} y={Y(a.h / 2)} /></Uchwyt>
       <text className={css.wymiar} data-czynny={ciagnie === (k === 'L' ? 'bokL' : 'bokB') || undefined} x={n(X(a[k] / 2) + 14)} y={n(Y(a.h / 2) + 4)}>{k} = {metry(a[k])} m</text>
       <Uchwyt
-        co="wysokosc" nazwa="Wysokość stopy" suwak={{ teraz: stopnie.at(-1)!.h, od, do: dokad, tekst: `${metry(h)} m` }}
+        co="wysokosc" nazwa="Wysokość stopy" suwak={{ teraz: wymagane(stopnie.at(-1), 'stopień swobody').h, od, do: dokad, tekst: `${metry(h)} m` }}
         ruch={(przed, _dx, dy, drobno) => podnies(przed, -dy / s, drobno)} klawisz={(przed, prawo, gora, drobno) => podnies(przed, (prawo || gora) * (drobno ? KROK.drobno : KROK.bok), drobno)}
-      ><Kolko x={X((stopnie.length > 1 ? p : 0) - stopnie.at(-1)![k] / 2)} y={Y(h)} /><text className={css.wymiar} data-czynny={ciagnie === 'wysokosc' || undefined} x={n(X((stopnie.length > 1 ? p : 0) - stopnie.at(-1)![k] / 2) - 12)} y={n(Y(h) + 4)} textAnchor="end">h = {metry(h)} m</text></Uchwyt>
+      ><Kolko x={X((stopnie.length > 1 ? p : 0) - wymagane(stopnie.at(-1), 'stopień swobody')[k] / 2)} y={Y(h)} /><text className={css.wymiar} data-czynny={ciagnie === 'wysokosc' || undefined} x={n(X((stopnie.length > 1 ? p : 0) - wymagane(stopnie.at(-1), 'stopień swobody')[k] / 2) - 12)} y={n(Y(h) + 4)} textAnchor="end">h = {metry(h)} m</text></Uchwyt>
       <Uchwyt
         co="glebokosc" nazwa="Głębokość spodu" suwak={{ teraz: D, od: h, do: 10, tekst: `${metry(D)} m` }}
         ruch={(przed, _dx, dy, drobno) => poglebiaj(przed, -dy / s, drobno)} klawisz={(przed, prawo, gora, drobno) => poglebiaj(przed, (prawo || gora) * (drobno ? KROK.drobno : KROK.bok), drobno)}
@@ -123,7 +125,8 @@ function Nacisk({ o: { odpor, granica }, X, y0, wzdluz, bok, skala }: { o: Obraz
   const [a, b] = [w(poczatek), w(koniec)];
   const zero = a * b < 0 ? -bok / 2 + (bok * a) / (a - b) : null;
   const y = (v: number) => y0 + (NACISK * v) / skala;
-  const punkty: Px[] = [[X(-bok / 2), y(lewy)], ...(zero === null ? [] : [[X(zero), y0] as Px]), [X(bok / 2), y(prawy)]];
+  const wZerze: Px[] = zero === null ? [] : [[X(zero), y0]];
+  const punkty: Px[] = [[X(-bok / 2), y(lewy)], ...wZerze, [X(bok / 2), y(prawy)]];
   const obrys = (gora: number, dol: (v: number) => number): string => sciezka([[X(-bok / 2), gora], ...punkty.map(([x, v]): Px => [x, dol(v)]), [X(bok / 2), gora]]);
   return (
     <g>
@@ -141,13 +144,14 @@ function NadGranica({ punkty, y }: { punkty: readonly Px[]; y: number }) {
     if (v > y) nad.push([x, v]);
     if (q && v > y !== q[1] > y) nad.push([x + ((q[0] - x) * (y - v)) / (q[1] - v), y]);
   });
-  const [pierwszy, ostatni] = [nad[0]!, nad.at(-1)!];
+  const [pierwszy, ostatni] = [wymagane(nad[0], 'podpis nad belką'), wymagane(nad.at(-1), 'podpis nad belką')];
   return <path className={cssPlaski.nadmiar} d={sciezka([[pierwszy[0], y], ...nad, [ostatni[0], y]])} />;
 }
 
 /** Ile waży beton, grunt i posadzka i ile wypycha woda. Każda liczba stoi na tym, co opisuje. */
-function Ciezary({ o: { policzone, stopa, h }, X, Y, lewo, slup, s, naziom }: { o: Obraz; X: (v: number) => number; Y: (v: number) => number; lewo: number; slup: number; s: number; naziom: number }) {
-  const c = policzone!.wynik.ciezar;
+function Ciezary({ o, X, Y, lewo, slup, s, naziom }: { o: Obraz; X: (v: number) => number; Y: (v: number) => number; lewo: number; slup: number; s: number; naziom: number }) {
+  const { stopa, h } = o;
+  const c = policzonaZ(o).wynik.ciezar;
   const x = X((lewo + slup) / 2);
   const wolne = (slup - lewo) * s;
   if (wolne < 88) return null;
@@ -155,10 +159,10 @@ function Ciezary({ o: { policzone, stopa, h }, X, Y, lewo, slup, s, naziom }: { 
   const zasypka = stopa.glebokosc - h;
   return (
     <g>
-      {stopa.stopnie[0]!.h * s > 34 ? wiersz(`beton ${zJednostka(c.beton, 'sila')}`, Y(stopa.stopnie[0]!.h * 0.62)) : null}
+      {wymagane(stopa.stopnie[0], 'stopień swobody').h * s > 34 ? wiersz(`beton ${zJednostka(c.beton, 'sila')}`, Y(wymagane(stopa.stopnie[0], 'stopień swobody').h * 0.62)) : null}
       {zasypka * s > 20 && c.zasypka > 0 ? wiersz(`zasypka ${zJednostka(c.zasypka, 'sila')}`, Y(h + zasypka / 2)) : null}
       {naziom > 0 ? wiersz(`posadzka ${zJednostka(c.naziom, 'sila')}`, Y(stopa.glebokosc) - 12) : null}
-      {c.wypor > 0 && stopa.stopnie[0]!.h * s > 56 ? wiersz(`woda −${zJednostka(c.wypor, 'sila')}`, Y(stopa.stopnie[0]!.h * 0.62) + 16) : null}
+      {c.wypor > 0 && wymagane(stopa.stopnie[0], 'stopień swobody').h * s > 56 ? wiersz(`woda −${zJednostka(c.wypor, 'sila')}`, Y(wymagane(stopa.stopnie[0], 'stopień swobody').h * 0.62) + 16) : null}
     </g>
   );
 }

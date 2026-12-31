@@ -1,5 +1,6 @@
 /** Ugięcie na tej samej osi co droga obciążenia. Linia opada tak jak belka. */
-import { type PointerEvent, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import { useCiagniecie } from '../gest/useCiagniecie.ts';
 import { zapis, zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
@@ -47,7 +48,7 @@ export function Ugiecie({ pokaz, przystanki, prowadzenie, szerokosc, wysokosc }:
   });
 
   /** Najbliższe miejsce na krzywej, liczone na ekranie, bo tam jest palec. */
-  const prowadz = (e: PointerEvent<SVGSVGElement>) => {
+  const prowadz = (e: { readonly clientX: number; readonly clientY: number; readonly currentTarget: SVGSVGElement }) => {
     const r = e.currentTarget.getBoundingClientRect();
     const [mx, my] = [e.clientX - r.left, e.clientY - r.top];
     let [naj, mnoznik] = [Infinity, 0];
@@ -62,12 +63,23 @@ export function Ugiecie({ pokaz, przystanki, prowadzenie, szerokosc, wysokosc }:
 
     prowadzenie.prowadz(mnoznik);
   };
+
+  const { onPointerDown } = useCiagniecie<SVGSVGElement>({
+    zacznij: (e) => {
+      const { t } = pokaz;
+      prowadzenie.chwyc();
+      prowadz(e);
+
+      return () => pokaz.ustaw(t);
+    },
+    rusz: prowadz,
+    pusc: () => prowadzenie.pusc(),
+  });
+
   return (
     <svg
       ref={gest} className={css.ugiecie} width={szerokosc} height={wysokosc} role="img" aria-label="Ugięcie belki przy każdym obciążeniu"
-      onPointerDown={(e) => { if (e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); prowadzenie.chwyc(); prowadz(e); } }}
-      onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) prowadz(e); }}
-      onPointerUp={prowadzenie.pusc} onPointerCancel={prowadzenie.pusc}
+      onPointerDown={onPointerDown}
     >
       {podzialki(zakres).map((v) => (
         <g key={v}>

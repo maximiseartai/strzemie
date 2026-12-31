@@ -1,5 +1,6 @@
 /** Ścieżki SVG z tablic stacyjnych. Podwojona stacja ma to samo x, więc skok wychodzi pionowy bez osobnej obsługi. */
 import type { Tablica } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type Skala = (v: number) => number;
 
@@ -10,12 +11,12 @@ export function linia(x: Tablica, y: Tablica, px: Skala, py: Skala): string {
   let d = '';
   let rysuje = false;
   for (let i = 0; i < x.length; i++) {
-    const v = y[i]!;
+    const v = wymagane(y[i], 'rzędna');
     if (!Number.isFinite(v)) {
       rysuje = false;
       continue;
     }
-    d += `${rysuje ? 'L' : 'M'}${f(px(x[i]!))} ${f(py(v))}`;
+    d += `${rysuje ? 'L' : 'M'}${f(px(wymagane(x[i], 'położenie')))} ${f(py(v))}`;
     rysuje = true;
   }
   return d;
@@ -27,13 +28,13 @@ export function pole(x: Tablica, gora: Tablica, dol: Tablica | null, px: Skala, 
   let od = 0;
   const zamknij = (doo: number) => {
     if (doo - od < 2) return;
-    d += `M${f(px(x[od]!))} ${f(py(gora[od]!))}`;
-    for (let i = od + 1; i < doo; i++) d += `L${f(px(x[i]!))} ${f(py(gora[i]!))}`;
-    for (let i = doo - 1; i >= od; i--) d += `L${f(px(x[i]!))} ${f(py(dol ? dol[i]! : 0))}`;
+    d += `M${f(px(wymagane(x[od], 'położenie')))} ${f(py(wymagane(gora[od], 'góra')))}`;
+    for (let i = od + 1; i < doo; i++) d += `L${f(px(wymagane(x[i], 'położenie')))} ${f(py(wymagane(gora[i], 'góra')))}`;
+    for (let i = doo - 1; i >= od; i--) d += `L${f(px(wymagane(x[i], 'położenie')))} ${f(py(dol ? wymagane(dol[i], 'dół') : 0))}`;
     d += 'Z';
   };
   for (let i = 0; i <= x.length; i++) {
-    if (i < x.length && Number.isFinite(gora[i]!) && (!dol || Number.isFinite(dol[i]!))) continue;
+    if (i < x.length && Number.isFinite(wymagane(gora[i], 'góra')) && (!dol || Number.isFinite(wymagane(dol[i], 'dół')))) continue;
     zamknij(i);
     od = i + 1;
   }
@@ -66,22 +67,22 @@ export function przekroczenia(x: Tablica, skutek: Tablica, granica: Tablica, zna
     biezace = null;
   };
   for (let i = 0; i < x.length; i++) {
-    const [e, r] = [skutek[i]! * znak, granica[i]!];
+    const [e, r] = [wymagane(skutek[i], 'skutek') * znak, wymagane(granica[i], 'granica')];
     const nad = e - r;
     if (!Number.isFinite(nad)) {
       zamknij();
       continue;
     }
     if (i > 0) {
-      const [e0, r0] = [skutek[i - 1]! * znak, granica[i - 1]!];
+      const [e0, r0] = [wymagane(skutek[i - 1], 'skutek') * znak, wymagane(granica[i - 1], 'granica')];
       const nad0 = e0 - r0;
       if (Number.isFinite(nad0) && nad0 > 0 !== nad > 0) {
         const t = nad0 / (nad0 - nad);
-        dodaj(x[i - 1]! + t * (x[i]! - x[i - 1]!), e0 + t * (e - e0), r0 + t * (r - r0));
+        dodaj(wymagane(x[i - 1], 'położenie') + t * (wymagane(x[i], 'położenie') - wymagane(x[i - 1], 'położenie')), e0 + t * (e - e0), r0 + t * (r - r0));
         if (nad <= 0) zamknij();
       }
     }
-    if (nad > 0) dodaj(x[i]!, e, r);
+    if (nad > 0) dodaj(wymagane(x[i], 'położenie'), e, r);
   }
   zamknij();
   return wynik;
@@ -99,11 +100,11 @@ export const sciezkaSkutku = ({ skutek }: Przekroczenie, px: Skala, py: Skala): 
 export function staleOdcinki(x: Tablica, y: Tablica): { od: number; do: number; wartosc: number }[] {
   const wynik: { od: number; do: number; wartosc: number }[] = [];
   for (let i = 0; i < x.length; i++) {
-    const v = y[i]!;
+    const v = wymagane(y[i], 'rzędna');
     if (!Number.isFinite(v)) continue;
     const ostatni = wynik.at(-1);
-    if (ostatni && Math.abs(v - ostatni.wartosc) <= 0.002 * Math.abs(ostatni.wartosc)) ostatni.do = x[i]!;
-    else wynik.push({ od: x[i]!, do: x[i]!, wartosc: v });
+    if (ostatni && Math.abs(v - ostatni.wartosc) <= 0.002 * Math.abs(ostatni.wartosc)) ostatni.do = wymagane(x[i], 'położenie');
+    else wynik.push({ od: wymagane(x[i], 'położenie'), do: wymagane(x[i], 'położenie'), wartosc: v });
   }
   return wynik.filter((o) => o.do > o.od);
 }
@@ -115,14 +116,14 @@ export function prostyOdcinek(punkty: readonly Punkt[], dlugosc: number): [Punkt
   for (let i = 0; i < punkty.length; i++) {
     let [min, max] = [Infinity, -Infinity];
     for (let k = i + 1; k < punkty.length; k++) {
-      const [a, b] = [punkty[k - 1]!, punkty[k]!];
+      const [a, b] = [wymagane(punkty[k - 1], 'punkt wykresu'), wymagane(punkty[k], 'punkt wykresu')];
       if (!Number.isFinite(b[1]) || !Number.isFinite(a[1])) break;
       if (b[0] > a[0]) {
         const kat = Math.atan2(b[1] - a[1], b[0] - a[0]);
         [min, max] = [Math.min(min, kat), Math.max(max, kat)];
       } else if (b[1] !== a[1]) break;
       if (max - min >= 0.25) break;
-      if (b[0] - punkty[i]![0] >= dlugosc) return [punkty[i]!, b];
+      if (b[0] - wymagane(punkty[i], 'punkt wykresu')[0] >= dlugosc) return [wymagane(punkty[i], 'punkt wykresu'), b];
     }
   }
   return null;

@@ -17,6 +17,7 @@ import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { zapisMacierzy, type ZapisMacierzy } from './zapis-macierzy.ts';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const KIERUNEK: Record<Przemieszczenie['co'], string> = { u: 'w prawo', v: 'w dół', fi: 'obrót zgodnie z zegarem' };
 const LITERY = { u: 'u', v: 'v', fi: '\\varphi' } as const;
@@ -60,7 +61,7 @@ export const KrokiMacierzy = memo(function KrokiMacierzy({ podstawa, metoda: m }
   const q = useMemo(() => wszystkiePrzemieszczenia(m, przyczyny, u.q), [m, przyczyny, u]);
   const po = useMemo(() => stanPrzyQ(m, przyczyny, q), [m, przyczyny, q]);
   const kontrole = useMemo(() => kontroleRozwiazania(m.wprost, stanPrzyQ(m, przyczyny, wszystkiePrzemieszczenia(m, przyczyny, zredukowany(m, przyczyny, 4).q)), przyczyny), [m, przyczyny]);
-  const e = m.elementy.find((k) => k.nr === element) ?? m.elementy[0]!;
+  const e = m.elementy.find((k) => k.nr === element) ?? wymagane(m.elementy[0], 'element');
   const zapis = zapisMacierzy(m, liczby, litery);
   const w: Wspolne = { m, przyczyny, litery, zapis };
   const n = m.przemieszczenia.length;
@@ -82,7 +83,7 @@ export const KrokiMacierzy = memo(function KrokiMacierzy({ podstawa, metoda: m }
     },
     ...krokProfili(podstawa),
     { id: 'powiazania', tytul: 'Tablica powiązań', tresc: <Powiazania {...w} e={e} /> },
-    { id: 'elementy', tytul: 'Macierze elementów', tresc: <MacierzElementu {...w} e={e} />, pytanie: { co: `k_{11}^{(${e.nr + 1})}${zapis.wprost ? '' : ` : ${litery}`}`, wartosc: e.K[0]![0]! / zapis.przez, jednostka: '' } },
+    { id: 'elementy', tytul: 'Macierze elementów', tresc: <MacierzElementu {...w} e={e} />, pytanie: { co: `k_{11}^{(${e.nr + 1})}${zapis.wprost ? '' : ` : ${litery}`}`, wartosc: wymagane(e.K[0]?.[0], 'wyraz macierzy sztywności') / zapis.przez, jednostka: '' } },
     { id: 'agregacja', tytul: 'Agregacja', wynik: `\\mathbf K_{${n}\\times ${n}}`, tresc: <Agregacja {...w} /> },
     {
       id: 'podpory', tytul: 'Skreślenie podpór', wynik: `\\text{zostaje } ${m.wolne.map((i) => `q_{${i + 1}}`).slice(0, 6).join(',\\,')}${m.wolne.length > 6 ? '\\ldots' : ''}`,
@@ -95,12 +96,12 @@ export const KrokiMacierzy = memo(function KrokiMacierzy({ podstawa, metoda: m }
       ),
     },
     {
-      id: 'rozwiazanie', tytul: 'Przemieszczenia węzłów', pytanie: m.wolne.length > 0 ? { co: `q_{${m.wolne[0]! + 1}} \\cdot ${litery}`, wartosc: u.q[0]! * m.porownawcza, jednostka: '' } : undefined,
+      id: 'rozwiazanie', tytul: 'Przemieszczenia węzłów', pytanie: m.wolne.length > 0 ? { co: `q_{${wymagane(m.wolne[0], 'wyraz wolny') + 1}} \\cdot ${litery}`, wartosc: wymagane(u.q[0], 'wartość') * m.porownawcza, jednostka: '' } : undefined,
       tresc: (
         <div className={css.przewijana} tabIndex={0} role="region" aria-label="Przemieszczenia węzłów">
           <table className={css.tabela}>
             <thead><tr><th scope="col">Przemieszczenie</th><th scope="col">Razy {litery}</th><th scope="col">Naprawdę</th></tr></thead>
-            <tbody>{m.wolne.map((i, k) => { const p = m.przemieszczenia[i]!; return <tr key={i}><th scope="row"><Wzor tex={`q_{${i + 1}} = ${symbolPrzemieszczenia(p)}`} /></th><td><b>{W4(u.q[k]! * m.porownawcza)}</b></td><td>{W4(1000 * u.q[k]!)}{'\u202f'}{p.co === 'fi' ? 'mrad' : 'mm'}</td></tr>; })}</tbody>
+            <tbody>{m.wolne.map((i, k) => { const p = wymagane(m.przemieszczenia[i], 'przemieszczenie'); return <tr key={i}><th scope="row"><Wzor tex={`q_{${i + 1}} = ${symbolPrzemieszczenia(p)}`} /></th><td><b>{W4(wymagane(u.q[k], 'wartość') * m.porownawcza)}</b></td><td>{W4(1000 * wymagane(u.q[k], 'wartość'))}{'\u202f'}{p.co === 'fi' ? 'mrad' : 'mm'}</td></tr>; })}</tbody>
           </table>
         </div>
       ),
@@ -158,7 +159,7 @@ function sztywnosciElementu({ rodzaj, porownawcza }: MetodaMacierzowa, { EI, EA 
 function MacierzElementu({ m, e, przyczyny, litery, zapis }: Wspolne & { e: Element }) {
   const [c, s] = [Math.cos((e.kat * Math.PI) / 180), Math.sin((e.kat * Math.PI) / 180)];
   const obrocony = e.T.some((w, i) => w.some((v, j) => Math.abs(v - Number(i === j)) > 1e-9));
-  const R0 = e.numery.map((_, a) => przyczyny.reduce((q, p) => q + e.R0[p][a]!, 0));
+  const R0 = e.numery.map((_, a) => przyczyny.reduce((q, p) => q + wymagane(e.R0[p][a], 'siły wyjściowe'), 0));
   const nr = e.nr + 1;
   return (
     <>
@@ -183,7 +184,7 @@ function MacierzElementu({ m, e, przyczyny, litery, zapis }: Wspolne & { e: Elem
 function Agregacja({ m, przyczyny, zapis }: Wspolne) {
   const { element, pole, etap } = usePrzemieszczenia(useShallow((s) => ({ element: s.element, pole: s.pole, etap: s.etap })));
   const czynny = m.elementy.find((k) => k.nr === element);
-  const R0 = m.P.map((_, i) => przyczyny.reduce((s, p) => s + m.R0[p][i]!, 0));
+  const R0 = m.P.map((_, i) => przyczyny.reduce((s, p) => s + wymagane(m.R0[p][i], 'siły wyjściowe'), 0));
   const P = przyczyny.includes('sily') ? m.P : m.P.map(() => 0);
   const zero = zapis.wyraz;
   const wolne = new Set(m.wolne);
@@ -202,7 +203,7 @@ function Agregacja({ m, przyczyny, zapis }: Wspolne) {
                   const skladniki = wPolu(m, i, j).map((q) => zero(q.ile)).filter((k) => k !== 0);
                   return <td key={j} data-zapalone={(czynny?.numery.includes(i) && czynny.numery.includes(j)) || undefined} data-wskazane={(pole?.[0] === i && pole[1] === j) || undefined} data-skreslone={skreslony(j)}>{W4(zero(v))}{skladniki.length > 1 ? <small>{skladniki.map((k) => W4(k)).join(' + ').replaceAll('+ \u2212', '\u2212 ')}</small> : null}</td>;
                 })}
-                <td>{W4(bezResztek(R0[i]!, najwiekszyModul(R0)))}</td><td>{W4(P[i]!)}</td>
+                <td>{W4(bezResztek(wymagane(R0[i], 'siły wyjściowe'), najwiekszyModul(R0)))}</td><td>{W4(wymagane(P[i], 'siła'))}</td>
               </tr>
             ))}
           </tbody>
@@ -215,21 +216,21 @@ function Agregacja({ m, przyczyny, zapis }: Wspolne) {
 function SilyElementow({ m, e, q, przyczyny, litery, zapis, o, po }: Wspolne & { e: Element; q: readonly number[]; o: Oznaczenia; po: ReturnType<typeof stanPrzyQ> }): ReactNode {
   const s = silyMacierzowe(m, przyczyny, q);
   const nr = e.nr + 1;
-  const R0 = e.numery.map((_, a) => przyczyny.reduce((k, p) => k + e.R0[p][a]!, 0));
+  const R0 = e.numery.map((_, a) => przyczyny.reduce((k, p) => k + wymagane(e.R0[p][a], 'siły wyjściowe'), 0));
   const naj = najwiekszyModul(s.prety.flatMap((k) => [k.M.od, k.M.do, k.T.od, k.T.do, k.N.od, k.N.do]));
   const zero = (v: number) => bezResztek(v, naj);
   const kratownica = m.rodzaj === 'kratownica';
   return (
     <>
       <WyborElementu m={m} e={e} />
-      <Szeroki opis={`Siły węzłowe elementu ${nr}`} tex={`\\mathbf R_{${nr}} = \\mathbf K_{${nr}}\\mathbf q_{${nr}} + \\mathbf R_{0${nr}} = ${macierzWZapisie(e.K, m, zapis)}${zapis.wprost ? '' : `\\frac{1}{${litery}}`}${wektorTex(e.numery.map((i) => q[i]! * (zapis.wprost ? 1 : m.porownawcza)))} + ${wektorTex(R0)} = ${wektorTex(silyElementu(e, przyczyny, q).map(zero))}`} />
+      <Szeroki opis={`Siły węzłowe elementu ${nr}`} tex={`\\mathbf R_{${nr}} = \\mathbf K_{${nr}}\\mathbf q_{${nr}} + \\mathbf R_{0${nr}} = ${macierzWZapisie(e.K, m, zapis)}${zapis.wprost ? '' : `\\frac{1}{${litery}}`}${wektorTex(e.numery.map((i) => wymagane(q[i], 'wartość') * (zapis.wprost ? 1 : m.porownawcza)))} + ${wektorTex(R0)} = ${wektorTex(silyElementu(e, przyczyny, q).map(zero))}`} />
       <p>To siły, którymi węzły działają na element. {m.rodzaj === 'belka' ? `${o.poprzeczna} na początku ma przeciwny znak niż na wykresie, a na końcu ten sam.` : `Są w prawo i w dół, więc ${kratownica ? 'N' : `${o.poprzeczna} i N`} dostaje się po obrocie do osi pręta.`}</p>
       <div className={css.przewijana} tabIndex={0} role="region" aria-label="Siły na końcach elementów">
         <table className={css.tabela}>
           <thead><tr><th scope="col">Element</th>{kratownica ? <th scope="col">N, kN</th> : <>{(['początek', 'koniec'] as const).flatMap((k) => ['M', o.poprzeczna, ...(m.rodzaj === 'rama' ? ['N'] : [])].map((l) => <th key={`${k}-${l}`} scope="col">{l}, {k}</th>))}</>}</tr></thead>
           <tbody>
             {m.elementy.map((k) => {
-              const f = s.prety[k.nr]!;
+              const f = wymagane(s.prety[k.nr], 'pręt');
               return <tr key={k.id} data-czynny={k === e || undefined}><th scope="row">{k.nr + 1}, {k.id}</th>{(kratownica ? [f.N.do] : (['od', 'do'] as const).flatMap((c) => [f.M[c], f.T[c], ...(m.rodzaj === 'rama' ? [f.N[c]] : [])])).map((v, i) => <td key={i}>{W4(zero(v))}</td>)}</tr>;
             })}
           </tbody>
@@ -242,14 +243,14 @@ function SilyElementow({ m, e, q, przyczyny, litery, zapis, o, po }: Wspolne & {
 
 function ReakcjePodpor({ m, przyczyny, q }: Wspolne & { q: readonly number[] }) {
   const s = silyMacierzowe(m, przyczyny, q);
-  const podparte = m.przemieszczenia.flatMap((p, i) => (p.podpora === null ? [] : [{ p, i, R: s.R[i]! }]));
+  const podparte = m.przemieszczenia.flatMap((p, i) => (p.podpora === null ? [] : [{ p, i, R: wymagane(s.R[i], 'reakcja') }]));
   const naj = najwiekszyModul(podparte.map((k) => k.R));
   const zero = (v: number) => bezResztek(v, naj);
   const sily = przyczyny.includes('sily');
   // Suma sił, które oddają podpory, i tych, które przyłożono w węzłach i na prętach.
   const suma = (os: 0 | 1) => {
     const reakcje = s.reakcje.reduce((k, R) => k + (R ? R[os] : 0), 0);
-    const obciazenia = sily ? m.przemieszczenia.reduce((k, p, i) => (p.kierunek ? k + (m.P[i]! - m.R0.sily[i]!) * p.kierunek[os] : k), 0) : 0;
+    const obciazenia = sily ? m.przemieszczenia.reduce((k, p, i) => (p.kierunek ? k + (wymagane(m.P[i], 'siła') - wymagane(m.R0.sily[i], 'siły pręta')) * p.kierunek[os] : k), 0) : 0;
     return { reakcje, obciazenia };
   };
   return (
@@ -261,7 +262,7 @@ function ReakcjePodpor({ m, przyczyny, q }: Wspolne & { q: readonly number[] }) 
           <tbody>{podparte.map(({ p, i, R }) => <tr key={i}><th scope="row"><Wzor tex={`R_{${i + 1}}`} /></th><td>{p.wezel}</td><td>{p.co === 'fi' ? 'zgodnie z zegarem' : KIERUNEK[p.co]}</td><td><b>{W4(zero(R))}</b>{'\u202f'}{p.co === 'fi' ? 'kNm' : 'kN'}</td></tr>)}</tbody>
         </table>
       </div>
-      <div className={css.uklad}>{([[1, 'Y'], ...(m.rodzaj === 'belka' ? [] : [[0, 'X']])] as [0 | 1, string][]).map(([os, nazwa]) => { const { reakcje, obciazenia } = suma(os); return <Wzor key={nazwa} tex={`\\Sigma ${nazwa}:\\; ${tex4(zero(obciazenia))} ${reakcje < 0 ? '-' : '+'} ${tex4(Math.abs(zero(reakcje)))} = ${tex4(zero(obciazenia + reakcje))}`} />; })}</div>
+      <div className={css.uklad}>{([{ os: 1, nazwa: 'Y' }, { os: 0, nazwa: 'X' }] as const).slice(0, m.rodzaj === 'belka' ? 1 : 2).map(({ os, nazwa }) => { const { reakcje, obciazenia } = suma(os); return <Wzor key={nazwa} tex={`\\Sigma ${nazwa}:\\; ${tex4(zero(obciazenia))} ${reakcje < 0 ? '-' : '+'} ${tex4(Math.abs(zero(reakcje)))} = ${tex4(zero(obciazenia + reakcje))}`} />; })}</div>
     </>
   );
 }

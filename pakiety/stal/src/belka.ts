@@ -1,3 +1,4 @@
+import type { Oparcie } from './docisk.ts';
 import { zwichrzenieZEnergii, type PunktPostaci, type TrzymanieZBoku } from './energia.ts';
 import { E_MPA, G_MPA, GAMMA_M1, granicaPlastycznosci, type GatunekStali } from './gatunki.ts';
 import { klasaPrzyZginaniu, type Klasa, type KlasaPrzekroju } from './klasa.ts';
@@ -17,6 +18,13 @@ export interface BelkaStalowa {
   obciazenieNa: 'gornyPas' | 'os';
   metoda: MetodaZwichrzenia;
   ugiecieGraniczne: number;
+  oparcie?: Oparcie;
+  strop?: StropNaBelce;
+}
+
+export interface StropNaBelce {
+  prawieStaleKNm: number;
+  publiczny: boolean;
 }
 
 export interface WynikZwichrzenia extends WspolczynnikZwichrzenia {
@@ -62,7 +70,7 @@ const momentKNm = (q: number, L: number, x: number): number => (q * x * (L - x))
 
 const scinanieKN = (q: number, L: number, x: number): number => Math.abs(q * (L / 2 - x));
 
-export function trzymanieZBoku(kto: KtoTrzymaPas, { h }: PrzekrojDwuteowy): TrzymanieZBoku | null {
+export function trzymanieZBoku(kto: KtoTrzymaPas, { h }: Pick<PrzekrojDwuteowy, 'h'>): TrzymanieZBoku | null {
   switch (kto.rodzaj) {
     case 'nikt': return null;
     case 'belki': return { wysokosc: h / 2, gdzie: kto.gdzieM.map((x) => x * MM) };
@@ -133,7 +141,7 @@ export function policzBelke(belka: BelkaStalowa): Policzona {
   const fy = granicaPlastycznosci(gatunek, Math.max(przekroj.tf, przekroj.tw));
   const klasa = klasaPrzyZginaniu(przekroj, fy);
 
-  if (!jestNosnaKlasa(klasa)) return { ok: false, powod: `${przekroj.nazwa} ze stali ${gatunek} ma ścianki tak smukłe, że wybrzuszą się przed osiągnięciem granicy plastyczności (klasa 4). Takich przekrojów program jeszcze nie liczy.` };
+  if (!jestNosnaKlasa(klasa)) return { ok: false, powod: `${przekroj.nazwa} ze stali ${gatunek} ma ścianki tak smukłe, że wybrzuszą się przed osiągnięciem granicy plastyczności (klasa 4). Liczy je rachunek pręta w konstrukcji.` };
   const W = wskaznikKlasy(przekroj, klasa.klasa);
   const MEdKNm = momentKNm(q, L, L / 2);
   const zwichrzenie = policzZwichrzenie(belka, W, fy, MEdKNm);

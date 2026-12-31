@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client';
 import Powloka from './powloka/index.tsx';
 import './styl/baza.css';
 import { krojeEkranuWczytane } from './styl/kroje.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 void krojeEkranuWczytane().then(() => {
-  createRoot(document.getElementById('root')!).render(
+  createRoot(wymagane(document.getElementById('root'), 'miejsce na program w index.html')).render(
     <StrictMode>
       <Powloka />
     </StrictMode>,

@@ -11,10 +11,11 @@ import type { BelkaZbadana, DaneSprawdzenia, GrupaBelek } from './typy.ts';
 import { jednostka, para, podpis, roznicaBadania, zakres } from './zapis.ts';
 import { Wykres } from './Wykres.tsx';
 import css from './sprawdzenie.module.css';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
 type Dane = DaneSprawdzenia['laboratoria'];
 
-const OPCJE = (Object.keys(RODZAJE) as Rodzaj[]).map((r) => ({ wartosc: r, etykieta: RODZAJE[r].nazwa }));
+const OPCJE = klucze(RODZAJE).map((r) => ({ wartosc: r, etykieta: RODZAJE[r].nazwa }));
 
 export function Laboratoria({ dane, blad }: { dane: Dane; blad: number }) {
   const [rodzaj, wybierz] = useState<Rodzaj>('zginanie');
@@ -94,7 +95,7 @@ function Belka({ b, dane: { zbiory } }: { b: BelkaZbadana; dane: Dane }) {
       <span><span className={css.nazwaKomorki}>badanie </span>{zmierzone}</span>
       <span><span className={css.nazwaKomorki}>program </span>{model}</span>
       <span><span className={css.nazwaKomorki}>różnica </span>{roznicaBadania(b.model / b.zmierzone - 1)}</span>
-      {belka ? <Przycisk znak={FolderOpen} onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz</Przycisk> : null}
+      {belka ? <Przycisk znak={FolderOpen} onClick={() => void otworzBelke(wymagane(projektBelki(belka, nazwa), 'projekt belki'))}>Otwórz</Przycisk> : null}
     </li>
   );
 }

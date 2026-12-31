@@ -1,12 +1,15 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { rygielRamy } from '@strzemie/edycja/rygiel';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { analizuj, droga, Liczba, nowyProjekt, type Projekt, type Warstwa } from '@strzemie/silnik';
 import { policzSily, projektZSilami, silySztuki, stropHali, zPodloga, type Teczka } from '@strzemie/strop';
 import { grupaPola } from '../src/dane/uwagi.ts';
 import { czytajDroge, dokumentyDrogi, krokiNaDrodze, type CzytanaDroga } from '../src/droga/czytaj.ts';
 import { TrescDrogi } from '../src/droga/Panel.tsx';
-import { celWiersza, poleDanej, type Dokumenty } from '../src/droga/wiersze.ts';
+import { poleDanej } from '../src/droga/pole-danej.ts';
+import { celWiersza, type Dokumenty } from '../src/droga/wiersze.ts';
 import { krokiWarunku } from '../src/obliczenia/kroki.ts';
 
 const POSADZKA: readonly Warstwa[] = [{ nazwa: 'Płytki', grubosc: 10, ciezar: 21 }, { nazwa: 'Jastrych', grubosc: 30, ciezar: 21 }];
@@ -149,20 +152,47 @@ describe('droga liczby na ekranie', () => {
     }
 
     const e = belkaCiagla(true);
-    const naDrodze = krokiNaDrodze(e.kroki, nrKroku(e, 'M_{Ed}'), e.dokumenty);
+    const naDrodze = krokiNaDrodze(e.kroki, nrKroku(e, 'M_{Ed}'));
 
     expect(e.kroki.flatMap((k, i) => (naDrodze.has(i) ? [k.symbol] : []))).toEqual([String.raw`M_{\text{lico}}`, String.raw`M_{\text{podp}}`, 'M_{Ed}']);
   });
 
   it('na drodze są tylko kroki, z których liczba naprawdę wychodzi', () => {
     const e = ekran(nowyProjekt());
-    const symbole = (symbol: string): string[] => e.kroki.flatMap((k, i) => (krokiNaDrodze(e.kroki, nrKroku(e, symbol), e.dokumenty).has(i) ? [k.symbol] : []));
+    const symbole = (symbol: string): string[] => e.kroki.flatMap((k, i) => (krokiNaDrodze(e.kroki, nrKroku(e, symbol)).has(i) ? [k.symbol] : []));
 
     expect(symbole('M_{Ed}')).toEqual(['M_{Ed}']);
     expect(symbole('M_{Rd}')).toEqual(expect.arrayContaining(['f_{cd}', 'f_{yd}', 'F_{s1}', 'z', 'M_{Rd}']));
     expect(symbole('M_{Rd}')).not.toContain('M_{Ed}');
     expect(symbole(WYKORZYSTANIE)).toEqual(expect.arrayContaining(['M_{Ed}', 'M_{Rd}']));
     expect(czytajDroge(e.kroki, { krok: nrKroku(e, String.raw`\rho_l`), wglab: [] }, e.dokumenty)).toBeNull();
+  });
+});
+
+describe('droga liczby w ryglu ramy', () => {
+  const rygiel = rygielRamy(zbudujZaczatek('projekt'), 'DE');
+  const wynik = rygiel.policz(rygiel.poczatek);
+
+  if (!wynik.ok) throw new Error('Tego rygla nie da się policzyć.');
+  const e: Ekran = { kroki: krokiWarunku(wynik, 'zginanie'), dokumenty: dokumentyDrogi(wynik, null, null) };
+
+  it('moment rygla prowadzi do obciążeń i wymiarów ramy, a nie do pól samej belki', () => {
+    expect(zapisane(zejdz(e, 'M_{Ed,y}', 'Moment od obciążenia „Użytkowe”'))).toEqual([
+      'Wymiary ramy: 12 × 7,2 m', 'Przekrój prętów AD, BE, CF i dalszych: 350 × 450 mm', 'Przekrój prętów DE, EF: 350 × 600 mm', 'Przekrój prętów GH, HI: 350 × 500 mm',
+      '„Użytkowe” na prętach DE, EF: 15 kN/m',
+    ]);
+  });
+
+  it('dane ramy tylko się czyta, bo zmienia się je w ramie', () => {
+    const { wiersze } = zejdz(e, 'M_{Ed,y}', 'Moment od obciążenia „Użytkowe”');
+
+    expect(wiersze.flatMap((w) => [w.pole, celWiersza(e.dokumenty, w)])).toEqual(wiersze.flatMap(() => [null, null]));
+  });
+
+  it('wykorzystanie rygla przygasza kroki, z których nie wychodzi', () => {
+    const naDrodze = krokiNaDrodze(e.kroki, nrKroku(e, WYKORZYSTANIE));
+
+    expect(e.kroki.flatMap((k, i) => (naDrodze.has(i) ? [k.symbol] : []))).toEqual(expect.arrayContaining(['M_{Ed,y}', 'N_{Ed}', 'f_{cd}', 'f_{yd}', 'M_{Rd}', WYKORZYSTANIE]));
   });
 });
 

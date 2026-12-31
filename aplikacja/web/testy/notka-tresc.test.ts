@@ -15,21 +15,21 @@ const zapas = (mnoznik: number) => ({ mnoznik, przyczyna: 'zginanie' as const, x
 describe('wniosek na pierwszej stronie', () => {
   const p = nowyProjekt();
   it('przy spełnionych warunkach mówi, które obciążenia mogą wzrosnąć, o ile i co wyczerpie się pierwsze', () => {
-    expect(wniosek([s('zginanie', 'Zginanie', 0.8), brakSkrecania], zapas(1.25), p))
+    expect(wniosek([s('zginanie', 'Zginanie', 0.8), brakSkrecania], zapas(1.25), p, undefined))
       .toBe('Belka spełnia wszystkie sprawdzane warunki. Wszystkie obciążenia razem z ciężarem belki mogą naraz wzrosnąć o 25%. Potem wyczerpie się zginanie w\u00a0x\u00a0=\u00a03,00\u202fm.');
   });
   it('przekroczone wymienia od nośności, choćby inny warunek był przekroczony mocniej, i pomija te, które nie dotyczą belki', () => {
     const otulina = s('otulina', 'Otulina', 2, { grupa: 'konstrukcja', x: null });
     const bezStrzemion = s('stopien', 'Najmniej strzemion', Number.POSITIVE_INFINITY, { grupa: 'konstrukcja', x: null });
-    expect(wniosek([otulina, bezStrzemion, s('zginanie', 'Zginanie', 1.1, { x: null }), brakSkrecania], zapas(0.9), p))
+    expect(wniosek([otulina, bezStrzemion, s('zginanie', 'Zginanie', 1.1, { x: null }), brakSkrecania], zapas(0.9), p, undefined))
       .toBe('Belka nie wytrzyma. Nie spełnia 3 z 3 warunków: zginanie 110%, najmniej strzemion i otulina 200%.');
   });
   it('to samo pytanie z kilku przęseł wymienia raz, z najgorszego miejsca', () => {
     const ugiecie = (nr: number, w: number) => s(`sgu-ugiecie-${nr}`, `Ugięcie, przęsło ${nr}`, w, { grupa: 'uzytkowalnosc', x: nr });
-    expect(wniosek([ugiecie(1, 1.2), ugiecie(2, 1.4)], zapas(1.1), p)).toBe('Belka wytrzyma, ale za bardzo się ugnie. Nie spełnia 2 z 2 warunków: ugięcie 140% w\u00a0x\u00a0=\u00a02,00\u202fm.');
+    expect(wniosek([ugiecie(1, 1.2), ugiecie(2, 1.4)], zapas(1.1), p, undefined)).toBe('Belka wytrzyma, ale za bardzo się ugnie. Nie spełnia 2 z 2 warunków: ugięcie 140% w\u00a0x\u00a0=\u00a02,00\u202fm.');
   });
   it('dla belki bez obciążeń nie podaje nieskończonego zapasu', () => {
-    expect(wniosek([s('zginanie', 'Zginanie', 0)], zapas(Number.POSITIVE_INFINITY), p)).not.toMatch(/∞|–|NaN|Infinity/);
+    expect(wniosek([s('zginanie', 'Zginanie', 0)], zapas(Number.POSITIVE_INFINITY), p, undefined)).not.toMatch(/∞|–|NaN|Infinity/);
   });
 });
 
@@ -42,12 +42,12 @@ describe('pytanie o ścianki', () => {
     expect(nazwaOceny(pytanie)).toBe('Pytanie');
     expect(pytanie.opis).toMatch(/^Jeśli staną na niej ścianki, mogą popękać/);
     expect(miarodajne(lista)).toContain(pytanie.id);
-    expect(wniosek(lista, zapas(1.2), projekt)).toMatch(/^Belka spełnia wszystkie sprawdzane warunki.* Do ustalenia zostaje ugięcie po wykonaniu ścianek\.$/s);
+    expect(wniosek(lista, zapas(1.2), projekt, undefined)).toMatch(/^Belka spełnia wszystkie sprawdzane warunki.* Do ustalenia zostaje ugięcie po wykonaniu ścianek\.$/s);
   });
   it('znika, gdy ktoś na nie odpowie', () => {
     const lista = sprawdzenia({ ...projekt, belka: { ...projekt.belka, przyrostGraniczny: null } });
     expect(miarodajne(lista).filter((id) => id.startsWith('sgu-przyrost'))).toEqual([]);
-    expect(wniosek(lista, zapas(1.2), projekt)).not.toContain('Do ustalenia');
+    expect(wniosek(lista, zapas(1.2), projekt, undefined)).not.toContain('Do ustalenia');
   });
 });
 

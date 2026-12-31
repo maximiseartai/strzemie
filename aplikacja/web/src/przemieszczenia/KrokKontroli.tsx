@@ -10,6 +10,8 @@ import type { Podstawa } from './obliczenia.ts';
 import { maPozostale, PozostaleSkladniki } from './Skladniki.tsx';
 import { ustaw } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { wPlaszczyznie } from './w-plaszczyznie.ts';
 
 /** Od siły rzędna wykresu ma metry, a od momentu nie ma jednostki. */
 export const jednostkaWykresu = (w: WiezUkladu): string => (w.ruch === 'wokolZ' || w.ruch === 'obrot' ? '–' : 'm');
@@ -18,7 +20,7 @@ export const jednostkaWykresu = (w: WiezUkladu): string => (w.ruch === 'wokolZ' 
 export const wezelWiezi = ({ uklad }: { uklad: Podstawa['uklad'] }) => (w: WiezUkladu): string => {
   if (w.co === 'podpora') return w.wezel;
   if (w.co === 'lacznik') return w.lacznik;
-  const p = uklad.prety.find((q) => q.id === w.pret)!;
+  const p = wymagane(uklad.prety.find((q) => q.id === w.pret), 'pręt');
   return w.koniec === 'od' ? p.od : p.do;
 };
 
@@ -31,7 +33,7 @@ export function krokKontroli({ uklad, EI, litery, kratownica }: Podstawa, mozliw
   const k = mozliwe.find((q) => kluczWiezi(q.wiez) === wybrana) ?? mozliwe[0];
   if (!k) return { ...krok, tresc: <p>W tym układzie nie zostało przemieszczenie, które byłoby znane i niezerowe w rachunku.</p> };
   const nazwaWezla = wezelWiezi({ uklad });
-  const symbol = (w: WiezUkladu) => (w.co === 'koniec' ? (w.ruch === 'wzdluz' ? `\\Delta_{${texNazwy(w.pret)}}` : `\\Delta\\varphi_{${texNazwy(nazwaWezla(w))}}`) : `${{ x: 'u', y: 'v', wokolZ: '\\varphi' }[w.ruch as 'x' | 'y' | 'wokolZ']}_{${texNazwy(nazwaWezla(w))}}`);
+  const symbol = (w: WiezUkladu) => (w.co === 'koniec' ? (w.ruch === 'wzdluz' ? `\\Delta_{${texNazwy(w.pret)}}` : `\\Delta\\varphi_{${texNazwy(nazwaWezla(w))}}`) : `${wPlaszczyznie(w.ruch, { x: 'u', y: 'v', wokolZ: '\\varphi' })}_{${texNazwy(nazwaWezla(w))}}`);
   const opcje = mozliwe.map((q) => ({ wartosc: kluczWiezi(q.wiez), etykieta: slowami(q.wiez, nazwaWezla) }));
   const wybor = { nazwa: 'Znane przemieszczenie', wartosc: kluczWiezi(k.wiez), opcje, onZmiana: (id: string) => ustaw({ kontrola: id }) };
   const M = kratownica ? 'N' : 'M';
@@ -54,4 +56,4 @@ export function krokKontroli({ uklad, EI, litery, kratownica }: Podstawa, mozliw
   };
 }
 
-const slowami = (w: WiezUkladu, wezel: (w: WiezUkladu) => string): string => (w.co === 'koniec' ? (w.ruch === 'wzdluz' ? `pręt ${w.pret}` : `kąt w ${wezel(w)}`) : `${{ x: 'poziomo', y: 'pionowo', wokolZ: 'obrót' }[w.ruch as 'x' | 'y' | 'wokolZ']} w ${wezel(w)}`);
+const slowami = (w: WiezUkladu, wezel: (w: WiezUkladu) => string): string => (w.co === 'koniec' ? (w.ruch === 'wzdluz' ? `pręt ${w.pret}` : `kąt w ${wezel(w)}`) : `${wPlaszczyznie(w.ruch, { x: 'poziomo', y: 'pionowo', wokolZ: 'obrót' })} w ${wezel(w)}`);

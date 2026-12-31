@@ -8,6 +8,7 @@ import { pretNaEkranie, Sztywnosci, type Rzut } from './rysunek/index.ts';
 import { temperaturyPreta } from './zadania.ts';
 import { useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function PodpisyPretow({ podstawa: { uklad, zadanie, przyczyny, EI, litery, kratownica }, rzut }: { podstawa: Podstawa; rzut: Rzut }) {
   const krotnosci = useMemo(() => zbudujModel(uklad).prety.map(({ cechy: c }) => (kratownica ? c.EA : c.E * c.I) / EI), [uklad, EI, kratownica]);
@@ -16,7 +17,7 @@ export function PodpisyPretow({ podstawa: { uklad, zadanie, przyczyny, EI, liter
   const ogrzane = zTemperatura && t === null;
   return (
     <>
-      <Sztywnosci uklad={uklad} rzut={rzut} krotnosci={krotnosci} zapis={(k, nr) => (zadanie.profile ? zadanie.profile.grupy[grupaPreta(zadanie.profile, uklad.prety[nr]!.id)]!.profil.nazwa : Math.abs(k - 1) < 1e-6 ? litery : `${W4(k)} ${litery}`)} />
+      <Sztywnosci uklad={uklad} rzut={rzut} krotnosci={krotnosci} zapis={(k, nr) => (zadanie.profile ? wymagane(zadanie.profile.grupy[grupaPreta(zadanie.profile, wymagane(uklad.prety[nr], 'pręt').id)], 'grupa').profil.nazwa : Math.abs(k - 1) < 1e-6 ? litery : `${W4(k)} ${litery}`)} />
       {kratownica ? (
         <g pointerEvents="none" className={css.nazwyPretow}>
           {uklad.prety.map((p, nr) => {

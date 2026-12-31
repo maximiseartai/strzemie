@@ -9,6 +9,7 @@ import { useUklad } from '../stan/uklad.ts';
 import { pokazPanel } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { CZESCI, mieszanka, utworzBryle, type Bryla, type WygladPreta } from './bryla.ts';
+import { otwartePole } from '../gest/w-reku.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
 import { podlaczObraz, useKamera } from '../kamera/ekran.ts';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
@@ -265,6 +266,7 @@ function podgladWpisu(rodzaj: Wpis['rodzaj'], tekst: string): string {
 function PoleWpisu() {
   const wpis = useRysowanie((s) => s.wpis);
   const pole = useRef<HTMLInputElement>(null);
+  useEffect(() => (wpis ? otwartePole() : undefined), [wpis !== null]);
   const [podglad, ustawPodglad] = useState('');
   useEffect(() => {
     podlaczPole(pole.current);
