@@ -12,8 +12,8 @@
  * obliczeniowego momentu, więc zmniejsza tylko nośność. Belka, która na podporze leży, ma w użytkowalności moment z osi, po bezpiecznej stronie.
  */
 import type { Model } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { niosace, oparta, trzyma } from '../podpory.ts';
-import type { Podpora, Projekt } from '../schemat.ts';
 import { pl, tex } from '../sgn/wspolne.ts';
 import type { Krok, MomentPodpory, Obwiednia, Tablica } from '../wyniki.ts';
 import type { Przypadek } from './belka.ts';
@@ -45,23 +45,24 @@ interface Przeslo {
 
 const zaokraglij = (x: number): number => Math.round(x * 1e6) / 1e6;
 
-export function strefyPodpor({ belka }: Projekt): StrefaPodpory[] {
+export function strefyPodpor(model: Pick<Model, 'projekt' | 'geometria' | 'osPodpor'>): StrefaPodpory[] {
+  const { belka } = model.projekt;
   const { dlugosc: L, przeguby = [] } = belka;
   const podpory = [...niosace(belka.podpory)].sort((a, b) => a.x - b.x);
-  /** Połowa szerokości, która mieści się między sąsiadami. */
+  const oparcia = podpory.map((p) => oparcieWModelu(model, p));
+  /** Od osi do lica, ale nie dalej niż do połowy drogi do sąsiada. */
   const polowa = (i: number): number => {
-    const { x, szerokosc } = podpory[i]!;
+    const { x } = podpory[i]!;
     const sasiedzi = [podpory[i - 1]?.x, podpory[i + 1]?.x].filter((v) => v !== undefined);
-    return Math.min(szerokosc / 2000, ...sasiedzi.map((v) => Math.abs(v - x) / 2));
+    return Math.min(oparcia[i]!.odOsiDoLica_m, ...sasiedzi.map((v) => Math.abs(v - x) / 2));
   };
-  const posrednia = ({ x, szerokosc }: Podpora) => x > szerokosc / 2000 && L - x > szerokosc / 2000;
   // Teleskop przenosi moment i siłę poprzeczną, więc wykresu nie przerywa.
   const przerwy = przeguby.filter((g) => g.zwalnia.obrot || g.zwalnia.pion).map((g) => g.x);
   const przerwaMiedzy = (a: number, b: number) => przerwy.some((g) => g >= a && g <= b);
 
   return podpory.flatMap((p, i): StrefaPodpory[] => {
     const pol = polowa(i);
-    if (!posrednia(p) || pol <= 0 || przerwaMiedzy(p.x - pol, p.x + pol)) return [];
+    if (oparcia[i]!.belkaBiegnieTylkoW !== null || pol <= 0 || przerwaMiedzy(p.x - pol, p.x + pol)) return [];
     const [od, dokad] = [zaokraglij(p.x - pol), zaokraglij(p.x + pol)];
     const zespolona = p.zespolona === true || trzyma(p.wiezy.obrot);
     const wolne = !przerwaMiedzy(podpory[i - 1]?.x ?? 0, podpory[i + 1]?.x ?? L);
@@ -72,9 +73,7 @@ export function strefyPodpor({ belka }: Projekt): StrefaPodpory[] {
       const druga = podpory[k];
       if (!druga || zasada === 'wierzcholek') return null;
       const krancowa = !podpory[k + znak];
-      // Utwierdzony koniec belki leży już w licu ściany.
-      const doLica = krancowa && !oparta(druga) && !posrednia(druga) ? druga.x : druga.x - znak * polowa(k);
-      return { odLica: znak > 0 ? dokad : od, doLica: zaokraglij(doLica), przegub: krancowa && oparta(druga) };
+      return { odLica: znak > 0 ? dokad : od, doLica: zaokraglij(druga.x - znak * polowa(k)), przegub: krancowa && oparta(druga) };
     };
     return [{ id: p.id, x: p.x, od, do: dokad, zasada, lewe: przeslo(i - 1, -1), prawe: przeslo(i + 1, 1) }];
   });

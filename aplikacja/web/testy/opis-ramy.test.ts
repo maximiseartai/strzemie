@@ -14,7 +14,7 @@ import { zmienZbrojenie } from '../src/slup/model.ts';
 import { zeStopaRamy } from '../src/stopa/model.ts';
 import { PISMO, szerokoscTekstu } from '../src/ui/etykiety.ts';
 import { otwartyPret } from '../src/uklad/belka.ts';
-import { KIERUNKI_KAMERY } from '../src/uklad/kamera.ts';
+import { KIERUNKI_KAMERY } from '../src/kamera/rzut.ts';
 import { kadruj, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
 import { schematy } from '../src/uklad/schematy.ts';
 import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
@@ -164,7 +164,7 @@ describe('schemat obciążeń na kartce', () => {
 
   it.each(uklad.przypadki.map((p) => p.id))('%s: każda wartość jest podpisana i żadne dwie na siebie nie wchodzą', (id) => {
     const u = { ...uklad, obciazenia: uklad.obciazenia.filter((o) => o.przypadek === id) };
-    const r = rozmiesc(u, kadruj(u, { lewo: 0, prawo: 315, gora: 0, dol: 236 }, KIERUNKI_KAMERY.bok, true, 0, false), true);
+    const r = rozmiesc(u, kadruj(u, { szer: 315, wys: 236 }, KIERUNKI_KAMERY.bok, { telefon: true, nalozone: 0, zWymiarami: false }), true);
     const podpisy = wartosciObciazen(r, 5);
 
     expect(podpisy.map((p) => p.klucz).toSorted()).toEqual(r.podpisy.flatMap((p) => (p.cel.co === 'wartosc' ? [p.klucz] : [])).toSorted());

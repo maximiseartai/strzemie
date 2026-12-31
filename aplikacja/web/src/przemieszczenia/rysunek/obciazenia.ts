@@ -191,6 +191,15 @@ export function rysunekObciazenia(uklad: Uklad, o: ObciazenieUkladu, rzut: Rzut,
       return wynik;
     }
 
-    default: return null;
+    case 'temperatura':
+    case 'skrecajacy':
+    case 'skrecajace_liniowe':
+    case 'pojazd':
+      return null;
+    default:
+      return o satisfies never;
   }
 }
+
+export const nakladyPojazdu = (o: ObciazenieUkladu): ObciazenieUkladu[] =>
+  (o.rodzaj === 'pojazd' ? o.osie.map(({ dx, P }, i) => ({ id: `${o.id}-os-${i}`, przypadek: o.przypadek, rodzaj: 'sila', prety: o.prety, x: o.x + dx, P })) : [o]);

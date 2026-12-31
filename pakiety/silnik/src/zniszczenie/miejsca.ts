@@ -1,6 +1,7 @@
 /** Gdzie belka może pęknąć: główne pęknięcie z próby i przekroje, które puszczą po nim. */
 import { zaokraglijX, type Model } from '../model.ts';
 import { krzywaMK } from '../nieliniowa/krzywa-mk.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { oparta, zamocowana } from '../podpory.ts';
 import { ostatniaStacja, pierwszaStacja } from '../statyka/uklad.ts';
 import { lyzwa, polaczeniaBelki } from './polaczenia.ts';
@@ -167,7 +168,7 @@ function konceRysyUkosnej(model: Model, z: Extract<Zniszczenie, { rodzaj: 'rysaU
   const zaSrodkiem = (x: number) => (x - z.xSrodka) * kuPodporze;
   const podpora = belka.podpory.filter((p) => zaSrodkiem(p.x) > -0.5 * h * MM).sort((a, b) => zaSrodkiem(a.x) - zaSrodkiem(b.x))[0];
   if (podpora && !polaczeniaBelki(model).some((g) => (g.x - z.xSrodka) * (podpora.x - g.x) > 0)) {
-    const lico = podpora.x - kuPodporze * (zamocowana(podpora) ? 0 : Math.max(podpora.szerokosc / 2, 0.06 * h) * MM);
+    const lico = podpora.x - kuPodporze * (zamocowana(podpora) ? 0 : Math.max(oparcieWModelu(model, podpora).doOsiTeoretycznej_m, 0.06 * h * MM));
     if ((dol - lico) * kuPodporze > 0) dol = lico;
     const sily = obciazenia.flatMap((o) => (o.rodzaj === 'sila' ? [o.x] : o.rodzaj === 'pojazd' ? o.osie.map((s) => o.x + s.dx) : []));
     for (const x of sily) if ((x - gora) * kuPodporze > 0 && (lico - x) * kuPodporze > 0.1 * h * MM) gora = x + kuPodporze * 0.09 * h * MM;
@@ -185,7 +186,7 @@ function odpadaOtulina(model: Model, proba: Proba, x1: number): number | null {
   const odspojenieDo = odspojoneDo(model, proba);
   if (odspojenieDo === null || z.rodzaj !== 'rysaUkosna' || z.strona === 'gora') return null;
   const podpora = belka.podpory.find((p) => Math.abs(p.x - odspojenieDo) < 1e-3);
-  const polowa = podpora ? Math.max(podpora.szerokosc / 2, 0.06 * h) * MM : 0;
+  const polowa = podpora ? Math.max(oparcieWModelu(model, podpora).doOsiTeoretycznej_m, 0.06 * h * MM) : 0;
   const kier = odspojenieDo < x1 ? 1 : -1;
   return (x1 - odspojenieDo) * kier > polowa + 0.02 ? odspojenieDo + kier * polowa : null;
 }
@@ -206,7 +207,7 @@ function przyLicuPodpory(model: Model, proba: Proba, p: Pekniecie): Pekniecie {
   const [lewy, prawy] = [obrot(poprzednia, p.x), obrot(p.x, nastepna)];
   const wLewo = Math.abs(lewy - prawy) > 1e-6 ? lewy > prawy
     : Math.abs(wartosc(model.x, V, zaokraglijX(p.x), 'lewa')) >= Math.abs(wartosc(model.x, V, zaokraglijX(p.x), 'prawa'));
-  const lico = p.x + (wLewo ? -1 : 1) * Math.max((podpory[k]!.szerokosc * MM) / 2, (0.06 * model.geometria.h) * MM);
+  const lico = p.x + (wLewo ? -1 : 1) * Math.max(oparcieWModelu(model, podpory[k]!).doOsiTeoretycznej_m, 0.06 * model.geometria.h * MM);
   return { ...p, x: lico, doX: lico, naPodporze: wLewo ? 'prawa' : 'lewa' };
 }
 

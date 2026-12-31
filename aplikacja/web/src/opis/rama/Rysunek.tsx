@@ -1,7 +1,7 @@
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 import { wartosciObciazen } from '../podpisy.ts';
 import { PISMO, rozstawPodpisy, szerokoscTekstu, type PodpisWMiejscu } from '../../ui/etykiety.ts';
-import { KIERUNKI_KAMERY, type Kamera, type Px } from '../../uklad/kamera.ts';
+import { KIERUNKI_KAMERY, type Kamera, type Px } from '../../kamera/rzut.ts';
 import { jestPrzegubem, wWezle } from '../../uklad/model.ts';
 import { Obciazenia, Podpory } from '../../uklad/Nakladka.tsx';
 import { przegubyPretow } from '../../uklad/przeguby.ts';
@@ -42,7 +42,7 @@ export function RysunekRamy({ u, warstwa, szer, najwyzej, opis }: Props) {
   const naRysunku: Uklad = warstwa.co === 'obciazenia' ? u : { ...u, obciazenia: BEZ_OBCIAZEN };
   const nalozone = warstwa.co === 'wykres' ? warstwa.rzednaPx + ZAPAS_NA_WYKRES_PX : 0;
   const zWymiarami = warstwa.co === 'plan';
-  const k = kadruj(naRysunku, { lewo: 0, prawo: szer, gora: 0, dol: najwyzej }, stronaRysunku(u), true, nalozone, zWymiarami);
+  const k = kadruj(naRysunku, { szer, wys: najwyzej }, stronaRysunku(u), { telefon: true, nalozone, zWymiarami });
   const r = rozmiesc(naRysunku, k, true);
   const wykresy = warstwa.co === 'wykres' ? wykresyPretow(u, k, warstwa) : [];
   const wartosci = warstwa.co === 'obciazenia' ? wartosciObciazen(r, NAD_GROTEM_PX) : [];

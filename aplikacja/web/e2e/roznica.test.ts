@@ -1,7 +1,7 @@
 /** Skąd różnica: wpisany wynik, tabela ze schowka, plik z Robota i żebro na podciągu. Oczekiwane liczby są policzone tutaj, na kartce. */
 import { readFileSync } from 'node:fs';
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { bezUwag } from './axe.ts';
 import { dane, expect, menuBelki, odpowiedz, test, zapisana, zMenu } from './zaplecze.ts';
 
 /** Belka startowa: 6 m, ciężar własny 0,3·0,5·25, warstwy 8, użytkowe 10 kN/m i stałe 30 kN w x = 2 m. */
@@ -165,26 +165,21 @@ test('moment nad podciągiem wraca, gdy podciąg jest wyższy', async ({ page })
 
 test('strony przechodzą axe bez poważnych naruszeń', async ({ page }) => {
   await page.goto('/');
-  const zbadaj = async (ekran: string) => {
-    await page.waitForTimeout(600);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 160)}`)), ekran).toEqual([]);
-  };
   await zMenu(page, 'Porównaj z innym wynikiem');
-  await zbadaj('pusta');
+  await bezUwag(page, 'pusta');
   await pole(page, /^Moment w przęśle/).fill(pl(M610, 1));
   await powody(page).click();
-  await zbadaj('włączony powód');
+  await bezUwag(page, 'włączony powód');
   await page.getByRole('button', { name: 'Co zmienia każdy powód' }).click();
-  await zbadaj('wszystkie powody');
+  await bezUwag(page, 'wszystkie powody');
   await page.getByRole('button', { name: 'Wklej tabelę' }).click();
   await pole(page, 'Tabela z siłami').fill('x;M\n0;0\n3;150\n4;abc\n6;0');
-  await zbadaj('tabela');
+  await bezUwag(page, 'tabela');
   await zMenu(page, 'Belka z Robota');
-  await zbadaj('Robot bez pliku');
+  await bezUwag(page, 'Robot bez pliku');
   await page.getByLabel('Plik z Robota').setInputFiles(plik('uszkodzony'));
-  await zbadaj('Robot z plikiem');
+  await bezUwag(page, 'Robot z plikiem');
   await zMenu(page, 'Przykładowe belki');
   await page.getByRole('button', { name: 'Dlaczego w Robocie zniknął moment nad podciągiem?' }).click();
-  await zbadaj('podciąg');
+  await bezUwag(page, 'podciąg');
 });

@@ -66,7 +66,7 @@ const podparcieLinii = {
   tylkoDociska: z.boolean().optional(),
 };
 export const zPodporaPlyty = z.discriminatedUnion('rodzaj', [
-  z.object({ id, nazwa, rodzaj: z.literal('krawedz'), ...naKrawedzi, ...podparcieLinii }),
+  z.object({ id, nazwa, rodzaj: z.literal('krawedz'), ...naKrawedzi, ...podparcieLinii, luk: z.boolean().optional() }),
   /** Ściana albo belka pod płytą, w dowolnym miejscu. Płyta nad nią jest ciągła. */
   z.object({ id, nazwa, rodzaj: z.literal('linia'), a: zPunkt, b: zPunkt, ugiecie: zWiez, tylkoDociska: z.boolean().optional() }),
   /** Słup o wymiarach `a` wzdłuż x i `b` wzdłuż y, mm. Nacisk jest równy na całym przekroju. */
@@ -184,7 +184,12 @@ export const zPowierzchnia = z.discriminatedUnion('praca', [zTarczaKsztalt, zPly
     if (b > l + 1e-6) zle(path, `${czyj} ${v.id} wystaje poza krawędź ${v.krawedz}.`);
     if (!('s' in v) && b - a < 1e-3) zle(path, `${czyj} ${v.id} nie ma długości.`);
   };
-  p.podpory.forEach((v, i) => { nowy(['podpory', i, 'id'], v.id); naBrzegu(['podpory', i], 'Podpora', v); });
+  p.podpory.forEach((v, i) => {
+    nowy(['podpory', i, 'id'], v.id);
+    naBrzegu(['podpory', i], 'Podpora', v);
+
+    if ('luk' in v && v.luk && v.tylkoDociska) zle(['podpory', i, 'luk'], `Podpora ${v.id} jest łukiem, a łuk trzyma płytę w obie strony. Wybierz jedno: łuk albo płytę, która tylko leży.`);
+  });
   p.obciazenia.forEach((v, i) => {
     nowy(['obciazenia', i, 'id'], v.id);
     naBrzegu(['obciazenia', i], 'Obciążenie', v);

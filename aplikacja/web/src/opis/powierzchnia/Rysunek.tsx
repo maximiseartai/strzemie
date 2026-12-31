@@ -1,18 +1,20 @@
 import type { Kratownica, PoliczonaKratownica, Powierzchnia, Punkt } from '@strzemie/powierzchnie';
 import { zapisKrotko, zKropka } from '@strzemie/silnik/zapis';
 import { zapis } from '../../format.ts';
-import { naroza } from '../../powierzchnia/bryla.ts';
+import type { Marginesy } from '../../kamera/prawo.ts';
+import { KIERUNKI_KAMERY, type Px } from '../../kamera/rzut.ts';
 import type { WynikPlyty, WynikTarczy } from '../../powierzchnia/licz.ts';
 import { obszar } from '../../powierzchnia/model.ts';
+import { naroza } from '../../powierzchnia/otwory.ts';
 import { Krata, Obciazenia, Podpory, Prety, Wymiary, zTablicy } from '../../powierzchnia/Nakladka.tsx';
-import { kadruj, naEkran, type NaEkran, type Wolne } from '../../powierzchnia/przestrzen.ts';
+import { naEkran, type NaEkran } from '../../powierzchnia/przestrzen.ts';
 import { rozmiesc, type Pole } from '../../powierzchnia/rozmieszczenie.ts';
-import { KIERUNKI_KAMERY, type Px } from '../../uklad/kamera.ts';
 import cssPowierzchni from '../../powierzchnia/powierzchnia.module.css';
 import cssRysunku from '../../uklad/rysunek.module.css';
 import cssRamy from '../rama/rama.module.css';
 import { wartosciObciazen } from '../podpisy.ts';
 import { izolinia, poziomy } from './izolinie.ts';
+import { kadrNaKartce } from './kadr.ts';
 import css from './powierzchnia.module.css';
 
 export type WielkoscPlyty = 'ugiecie' | 'Mx' | 'My' | 'Mxy';
@@ -32,9 +34,9 @@ interface Props {
   readonly opis: string;
 }
 
-const Z_WYMIARAMI: Wolne = { lewo: 64, prawo: 48, gora: 76, dol: 104 };
+const Z_WYMIARAMI: Marginesy = { lewo: 64, prawo: 48, gora: 76, dol: 104 };
 
-const BEZ_WYMIAROW: Wolne = { lewo: 44, prawo: 44, gora: 20, dol: 44 };
+const BEZ_WYMIAROW: Marginesy = { lewo: 44, prawo: 44, gora: 20, dol: 44 };
 
 const BRZEG_PX = 4;
 
@@ -48,7 +50,7 @@ const zakresY = (rogi: readonly Px[], pola: readonly Pole[]): readonly [number, 
 
 export function RysunekPowierzchni({ p, warstwa, szer, najwyzej, opis }: Props) {
   const zWymiarami = warstwa.co === 'ksztalt';
-  const k = kadruj(p, WIDOK[p.praca], { lewo: 0, prawo: szer, gora: 0, dol: najwyzej }, zWymiarami ? Z_WYMIARAMI : BEZ_WYMIAROW);
+  const k = kadrNaKartce(p, WIDOK[p.praca], { szer, wys: najwyzej }, zWymiarami ? Z_WYMIARAMI : BEZ_WYMIAROW);
   const E = naEkran(p, k);
   const r = rozmiesc(p, k, true, null);
   const rogi = p.obrys.map((q) => E(q));

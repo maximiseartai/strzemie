@@ -1,6 +1,7 @@
 /** Mechanika budowli: cała droga na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
 import type { Locator, Page } from '@playwright/test';
 import { czteryCyfry, metodaSil, przygotujPrzemieszczenie, rownania, ruchPunktu, wspolczynnik } from '@strzemie/metody';
+import { koduj } from '../src/api/kod.ts';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
 
@@ -83,6 +84,22 @@ test('trzy przyczyny osobno i razem', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+z');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByRole('button', { name: 'Osiadanie', exact: true })).toHaveCount(0);
+});
+
+test('własna konstrukcja z temperaturą: panel pokazuje to samo, co jest w wyniku', async ({ page }) => {
+  const { obciazenia, ...rama } = PRZYKLADY.rama.uklad();
+  const ogrzany = { id: 't1', przypadek: 'P', rodzaj: 'temperatura', prety: ['BC'], roznica: 20, rownomierna: -10 };
+  await page.goto(`/#konstrukcja=${await koduj({ ...rama, obciazenia: [...obciazenia, ogrzany] })}`);
+  await expect(odpowiedz(page).getByRole('heading')).toHaveText(/w ryglu BC$/);
+  await zMenu(page, 'Mechanika budowli');
+  const dane = page.getByRole('region', { name: 'Dane zadania' });
+  await dane.getByRole('button', { name: 'Temperatura 1 pręt' }).click();
+  await expect(dane.getByRole('textbox', { name: 'Góra minus dół na BC, °C' })).toHaveValue('20');
+  await otworzKrok(page, 'wynik');
+  await expect(krok(page, 'wynik').getByRole('row', { name: /^Temperatura/ })).toBeVisible();
+  await dane.getByRole('button', { name: 'Bez temperatury' }).click();
+  await expect(dane.getByRole('button', { name: 'Temperatura brak' })).toBeVisible();
+  await expect(krok(page, 'wynik').getByRole('row', { name: /^Temperatura/ })).toHaveCount(0);
 });
 
 test('metoda sił na ramie: zdjęta podpora, ciągnięte X i zamknięta szczelina', async ({ page }) => {

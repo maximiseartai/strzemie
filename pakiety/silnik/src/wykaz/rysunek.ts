@@ -4,6 +4,7 @@
  */
 import { analizuj } from '../analizuj.ts';
 import type { Model, Sekcja } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { oparta, zamocowana } from '../podpory.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import type { GrupaPretow, Podpora, Projekt } from '../schemat.ts';
@@ -66,23 +67,25 @@ export const opisPozycji = (p: Pozycja): string => `${p.nr}  ${p.liczba}ø${pl(p
 // --- Widok z boku ---
 
 /** Prawdziwe końce betonu, mm. Model kończy belkę w osi podpory, a beton leży na całej jej szerokości. */
-function koncePodpor({ belka }: Projekt): [number, number] {
-  const zaKoniec = (x: number) => belka.podpory.filter((p) => oparta(p) && Math.abs(p.x - x) < 1e-6).reduce((s, p) => Math.max(s, p.szerokosc / 2), 0);
-  return [-zaKoniec(0), belka.dlugosc * 1000 + zaKoniec(belka.dlugosc)];
+function koncePodpor(model: Model): [number, number] {
+  const { belka } = model.projekt;
+  const krawedzie = (x: number) => belka.podpory.filter((p) => oparta(p) && Math.abs(p.x - x) < 1e-6).flatMap((p) => oparcieWModelu(model, p).krawedzie_m);
+  return [Math.min(0, ...krawedzie(0)) * 1000, Math.max(belka.dlugosc, ...krawedzie(belka.dlugosc)) * 1000];
 }
 
-function rysunekPodpory(p: Podpora, h: number, L: number, slup: SlupPrzyPodporze | undefined): ElementRysunku[] {
+function rysunekPodpory(model: Model, p: Podpora, h: number, L: number, slup: SlupPrzyPodporze | undefined): ElementRysunku[] {
   const x = p.x * 1000;
 
   if (slup) {
-    const [lewy, prawy] = [x - p.szerokosc / 2, x + p.szerokosc / 2];
+    const [lewy, prawy] = oparcieWModelu(model, p).krawedzie_m.map((v) => v * 1000) as [number, number];
 
     return [...(slup.dol ? [[0, -ODSTEP] as const] : []), ...(slup.gora ? [[h, h + ODSTEP] as const] : [])].flatMap(([od, dokad]) => [linia('PODPORY', [lewy, od], [lewy, dokad]), linia('PODPORY', [prawy, od], [prawy, dokad])]);
   }
 
   if (oparta(p)) {
-    const polowa = Math.max(p.szerokosc, 100) / 2;
-    return [lamana('PODPORY', [[x - polowa, 0], [x + polowa, 0], [x + polowa, -ODSTEP], [x - polowa, -ODSTEP]], true)];
+    const { krawedzie_m: [lewa, prawa] } = oparcieWModelu(model, p);
+    const [od, dokad] = [Math.min(lewa * 1000, x - 50), Math.max(prawa * 1000, x + 50)];
+    return [lamana('PODPORY', [[od, 0], [dokad, 0], [dokad, -ODSTEP], [od, -ODSTEP]], true)];
   }
   if (!zamocowana(p)) return [];
   // Ściana stoi po tej stronie lica, po której nie ma belki.
@@ -90,17 +93,18 @@ function rysunekPodpory(p: Podpora, h: number, L: number, slup: SlupPrzyPodporze
   return [lamana('PODPORY', [[x, -ODSTEP], [x + grubosc, -ODSTEP], [x + grubosc, h + ODSTEP], [x, h + ODSTEP]], true)];
 }
 
-function licaPodpor(podpory: readonly Podpora[], od: number, dokad: number): number[] {
-  const lica = podpory.flatMap((p) => (oparta(p) && p.szerokosc > 0 ? [p.x * 1000 - p.szerokosc / 2, p.x * 1000 + p.szerokosc / 2] : [p.x * 1000]));
+export function licaPodpor(model: Model): number[] {
+  const [od, dokad] = koncePodpor(model).map((v) => v / 1000) as [number, number];
+  const lica = model.projekt.belka.podpory.flatMap((p) => (oparta(p) && p.szerokosc > 0 ? oparcieWModelu(model, p).krawedzie_m : [p.x]));
 
-  return [od, ...lica, dokad].filter((x) => x >= od - 1e-3 && x <= dokad + 1e-3).toSorted((a, b) => a - b).filter((x, i, t) => i === 0 || x - t[i - 1]! > 0.1);
+  return [od, ...lica, dokad].filter((x) => x >= od - 1e-6 && x <= dokad + 1e-6).toSorted((a, b) => a - b).filter((x, i, t) => i === 0 || x - t[i - 1]! > 1e-4);
 }
 
 function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[], slupy: SlupyPodpor): ElementRysunku[] {
   const { projekt, geometria: { h, obrys, otwor } } = model;
   const { belka, zbrojenie } = projekt;
   const L = belka.dlugosc * 1000;
-  const [x0, x1] = koncePodpor(projekt);
+  const [x0, x1] = koncePodpor(model);
   const krawedzie = (warstwa: NazwaWarstwy, punkty: readonly { y: number }[]) =>
     [...new Set(punkty.map((p) => p.y))].filter((y) => y > 0 && y < h).map((y) => linia(warstwa, [x0, y], [x1, y]));
   const osie = [0, ...belka.podpory.map((p) => p.x * 1000), L].sort((a, b) => a - b).filter((x, i, t) => i === 0 || x - t[i - 1]! > 1e-3);
@@ -108,7 +112,7 @@ function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[], slupy
     lamana('BETON', [[x0, 0], [x1, 0], [x1, h], [x0, h]], true),
     ...krawedzie('BETON', obrys),
     ...krawedzie('KRAWEDZIE_NIEWIDOCZNE', otwor ?? []),
-    ...belka.podpory.flatMap((p) => rysunekPodpory(p, h, L, slupy.get(p.id))),
+    ...belka.podpory.flatMap((p) => rysunekPodpory(model, p, h, L, slupy.get(p.id))),
     // Miejsce połączenia. Jego kształt zależy od systemu, więc rysunek pokazuje tylko, gdzie jest.
     ...(belka.przeguby ?? []).map((g) => linia('PODPORY', [g.x * 1000, -0.5 * ODSTEP], [g.x * 1000, h + 0.5 * ODSTEP])),
     ...pretyWWidoku(wykaz.prety).map((p) => lamana(WARSTWA_PRETOW[zbrojenie.prety[p.indeksGrupy]!.polozenie], osPreta(p))),
@@ -119,7 +123,7 @@ function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[], slupy
       return u ? poziomy(Math.max(0, s.odX * 1000), Math.min(L, s.doX * 1000), -1.4 * ODSTEP, `${u.x.length} nr${u.nr} co ${pl(Math.floor((u.rozstaw ?? s.rozstaw) + 1e-6))}`) : [];
     }),
     ...osie.slice(1).flatMap((x, i) => poziomy(osie[i]!, x, -1.9 * ODSTEP)),
-    ...lancuch(licaPodpor(belka.podpory, x0, x1).map((x): Punkt2 => [x, -2.4 * ODSTEP]), { pismo: PISMO }),
+    ...lancuch(licaPodpor(model).map((x): Punkt2 => [x * 1000, -2.4 * ODSTEP]), { pismo: PISMO }),
     ...przekroje.flatMap((p) => {
       const x = p.x * 1000;
       return [

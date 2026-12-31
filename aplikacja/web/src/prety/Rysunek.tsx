@@ -1,10 +1,10 @@
 /** Belka z boku z wyciągniętymi prętami i jej przekroje. Pręt i pozycja w wykazie wskazują się nawzajem. */
 import type { ComponentProps, ReactNode } from 'react';
-import { oparta, zamocowana, type Model, type Pozycja, type SlupPrzyPodporze, type SlupyPodpor, type Wykaz } from '@strzemie/silnik';
+import { licaPodpor, oparcieWModelu, oparta, zamocowana, type Model, type Pozycja, type SlupPrzyPodporze, type SlupyPodpor, type Wykaz } from '@strzemie/silnik';
 import { zapis } from '../format.ts';
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import css from './prety.module.css';
-import { gruboscSciany, licaPodpor, PODPORA, ulozPrzekroj, wWidoku, type Przekroj, type UkladPrzekroju, type UkladWidoku } from './uklad.ts';
+import { gruboscSciany, PODPORA, ulozPrzekroj, wWidoku, type Przekroj, type UkladPrzekroju, type UkladWidoku } from './uklad.ts';
 
 export interface Wskazywanie {
   nr: number | null;
@@ -55,7 +55,7 @@ export function Widok({ model, wykaz, u, przekroje = [], slupy, wskazywanie, zmi
   const strefy = new Map(wykaz.strzemiona.filter((s) => s.indeksStrefy !== null).map((s) => [`${s.indeksStrefy}/${s.nr}`, s]));
   const osie = [...new Set([0, ...podpory.map((p) => p.x), L])].sort((a, b) => a - b);
   const zWymiarami = u.wyciagniete.length > 0;
-  const lica = licaPodpor(model, u.beton);
+  const lica = licaPodpor(model);
   return (
     <svg className={css.rysunek} width={u.szerokosc} height={u.wysokosc} viewBox={`0 0 ${u.szerokosc} ${u.wysokosc}`} role={gesty ? 'group' : 'img'} aria-label={`Zbrojenie belki: ${projekt.nazwa}`} {...gesty}>
       {u.obwiednia ? <path className={css.os} d={podpory.flatMap((p) => { const s = model.strefyPodpor.find((q) => q.id === p.id); return (s ? [s.od, s.do] : [p.x]).map((v) => `M${n(x(v))} ${n(y(0))}V${u.wysokosc}`); }).join('')} /> : null}
@@ -66,12 +66,18 @@ export function Widok({ model, wykaz, u, przekroje = [], slupy, wskazywanie, zmi
         const wLewo = p.x < L / 2;
         const slup = slupy?.get(p.id);
 
-        if (slup) return <Slup key={p.id} lewy={x(p.x - p.szerokosc / 2000)} prawy={x(p.x + p.szerokosc / 2000)} gora={y(h)} dol={y(0)} slup={slup} />;
+        if (slup) {
+          const [lewy, prawy] = oparcieWModelu(model, p).krawedzie_m;
+
+          return <Slup key={p.id} lewy={x(lewy)} prawy={x(prawy)} gora={y(h)} dol={y(0)} slup={slup} />;
+        }
+
 
         if (!oparta(p) && !zamocowana(p)) return null;
         if (oparta(p)) {
-          const pol = Math.max(p.szerokosc, 100) / 2000;
-          return <rect key={p.id} className={css.podpora} x={x(p.x - pol)} y={y(0)} width={x(2 * pol) - x(0)} height={PODPORA} />;
+          const { krawedzie_m: [lewa, prawa] } = oparcieWModelu(model, p);
+          const [od, dokad] = [Math.min(lewa, p.x - 0.05), Math.max(prawa, p.x + 0.05)];
+          return <rect key={p.id} className={css.podpora} x={x(od)} y={y(0)} width={x(dokad) - x(od)} height={PODPORA} />;
         }
         const g = gruboscSciany(p);
         return <rect key={p.id} className={css.sciana} x={x(wLewo ? p.x - g : p.x)} y={y(h) - 8} width={x(g) - x(0)} height={y(0) - y(h) + 16} />;

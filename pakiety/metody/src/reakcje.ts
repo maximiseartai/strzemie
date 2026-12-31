@@ -2,7 +2,7 @@
  * Reakcje podpór i równania, z których student je dostaje. W układzie statycznie wyznaczalnym wystarcza równowaga całości i momenty względem
  * przegubów. Równania są dobrane tak, żeby każde dawało od razu jedną reakcję, a gdy się nie da, kilka z nich tworzy układ.
  */
-import { osiePodpory, RUCHY, wypadkoweObciazen, type Dzialanie, type Kawalek, type Rachunek } from '@strzemie/uklady';
+import { bezResztek, najwiekszyModul, skalaSil, osiePodpory, RUCHY, wypadkoweObciazen, type Dzialanie, type Kawalek, type Rachunek } from '@strzemie/uklady';
 import { rozwiaz } from './metodaSil.ts';
 import { wOsiachPodpory } from './praca.ts';
 import { tex4, texNazwy } from './zapis.ts';
@@ -36,7 +36,7 @@ const RUCHY_PLASKIE = ['x', 'y', 'wokolZ'] as const;
 
 export function reakcjePodpor(r: Rachunek): Reakcja[] {
   const { model } = r.wynik;
-  const skala = r.stan.reakcje.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  const skala = skalaSil(r.wynik, r.stan);
   return model.wezly.flatMap((w, nr): Reakcja[] => {
     if (!w.podpora) return [];
     const osie = osiePodpory(w.podpora);
@@ -45,7 +45,7 @@ export function reakcjePodpor(r: Rachunek): Reakcja[] {
       if (w.podpora!.wiezy[ruch] === 'wolny' || !model.ruchy[k]) return [];
       const dokladnie = wOsiachPodpory(r.stan.reakcje, nr, k, osie);
       // Pręt prawie nierozciągliwy zostawia przy zerze resztkę, której student nie ma w swoim równaniu.
-      const v = Math.abs(dokladnie) < 1e-7 * skala ? 0 : dokladnie;
+      const v = bezResztek(dokladnie, skala);
       return [{
         wezel: w.id, ruch, symbol: `${LITERA[ruch]}${osie && ruch !== 'wokolZ' ? "'" : ''}_{${texNazwy(w.id)}}`, wartosc: ruch === 'wokolZ' ? -v || 0 : v, jednostka: ruch === 'wokolZ' ? 'kNm' : 'kN',
         kierunek: ruch === 'wokolZ' ? [0, 0] : osie ? [osie[3 * k]!, osie[3 * k + 1]!] : ruch === 'x' ? [1, 0] : [0, 1], gdzie: [w.x, w.y],
@@ -179,7 +179,7 @@ export function sprawdzenieReakcji(r: Rachunek): { suma: string; rozpisane: stri
       ...reakcje.map((q) => q.wartosc * wspolczynnik(q, s, model.numerWezla.get(q.wezel)!)), ...wypadkoweObciazen(r).map((d) => { const q = wyrazObciazenia(d, s.co); return q.wartosc * (q.ramie ?? 1); }),
     ];
     const suma = skladniki.reduce((a, b) => a + b, 0);
-    return { suma: s.nazwa, rozpisane: rozpisz(r, reakcje, s, new Set(reakcje)), wynik: Math.abs(suma) < 1e-6 * Math.max(1, ...skladniki.map(Math.abs)) ? 0 : suma };
+    return { suma: s.nazwa, rozpisane: rozpisz(r, reakcje, s, new Set(reakcje)), wynik: bezResztek(suma, najwiekszyModul(skladniki)) };
   });
 }
 

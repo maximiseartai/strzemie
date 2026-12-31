@@ -15,9 +15,9 @@ import css from './przemieszczenia.module.css';
 
 export function Macierzowa({ podstawa, gora, najwyzej }: PropsMetody) {
   const gotowa = useMemo(() => metodaMacierzowa(podstawa.uklad), [podstawa.uklad]);
-  if (!gotowa.ok) return <Arkusz podstawa={podstawa} gora={gora} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>Ta metoda tu nie pasuje</h1><p>{gotowa.powod}</p></div>} />;
+  if (!gotowa.ok) return <Arkusz podstawa={podstawa} uwagi={[]} gora={gora} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>Ta metoda tu nie pasuje</h1><p>{gotowa.powod}</p></div>} />;
   return (
-    <Arkusz podstawa={podstawa} gora={gora} odpowiedz={<Odpowiedz m={gotowa.metoda} podstawa={podstawa} />}>
+    <Arkusz podstawa={podstawa} uwagi={gotowa.metoda.uwagi} gora={gora} odpowiedz={<Odpowiedz m={gotowa.metoda} podstawa={podstawa} />}>
       <RysunekMacierzy podstawa={podstawa} metoda={gotowa.metoda} najwyzej={najwyzej} />
       <KrokiMacierzy podstawa={podstawa} metoda={gotowa.metoda} />
     </Arkusz>

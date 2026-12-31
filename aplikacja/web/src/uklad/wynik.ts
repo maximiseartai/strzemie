@@ -1,6 +1,7 @@
 /** Co konstrukcja robi pod obciążeniem. Liczy się przy każdej zmianie rysunku, więc wynik zależy tylko od dokumentu i jest zapamiętany razem z nim. */
+import type { Uwaga } from '@strzemie/silnik';
 import {
-  policzUklad, skrajne, stanTeraz, type Policzony, type Stan, type Uklad, type UkladZmienny,
+  ostrzezenia, policzUklad, skrajne, stanTeraz, type Policzony, type Stan, type Uklad, type UkladZmienny,
 } from '@strzemie/uklady';
 import { wartoscObciazenia } from './model.ts';
 import type { Obwiednie, Wielkosc } from './obwiednia.ts';
@@ -19,7 +20,7 @@ export type WynikRamy =
   | { stan: 'pusto' | 'bezPodpor' }
   | { stan: 'nieStoi'; mechanizm: UkladZmienny }
   | { stan: 'blad'; tresc: string }
-  | { stan: 'bezObciazen' | 'gotowe'; policzony: Policzony; teraz: Stan; naj: Record<Wielkosc, Najwieksza>; /** Największe przesunięcie, mm. */ ruch: number; /** Gdy widać obwiednię. Nie jest jednym stanem, więc nie ma odkształcenia. */ obwiednia?: Obwiednie };
+  | { stan: 'bezObciazen' | 'gotowe'; policzony: Policzony; uwagi: Uwaga[]; teraz: Stan; naj: Record<Wielkosc, Najwieksza>; /** Największe przesunięcie, mm. */ ruch: number; /** Gdy widać obwiednię. Nie jest jednym stanem, więc nie ma odkształcenia. */ obwiednia?: Obwiednie };
 export type Obliczona = Extract<WynikRamy, { policzony: Policzony }>;
 export const jestObliczona = (w: WynikRamy): w is Obliczona => 'policzony' in w;
 
@@ -51,7 +52,7 @@ function zeStanem(u: Uklad, policzony: Policzony, teraz: Stan, stan: Obliczona['
   }, { wartosc: 0, pret: u.prety[0]!.id });
   let ruch = 0;
   u.prety.forEach((_, nr) => { for (const w of ['w', 'wbok', 'u'] as const) { const { min, max } = skrajne(policzony, teraz, nr, w); ruch = Math.max(ruch, -min.wartosc, max.wartosc); } });
-  return { stan, policzony, teraz, naj: { M: najwieksza(['M', 'Mbok']), V: najwieksza(['V', 'Vbok']), N: najwieksza(['N']) }, ruch: 1000 * ruch };
+  return { stan, policzony, uwagi: ostrzezenia(policzony), teraz, naj: { M: najwieksza(['M', 'Mbok']), V: najwieksza(['V', 'Vbok']), N: najwieksza(['N']) }, ruch: 1000 * ruch };
 }
 
 const zeSchematu = new WeakMap<Obliczona, Map<string, Obliczona>>();

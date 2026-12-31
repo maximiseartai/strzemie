@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Uklad } from '@strzemie/uklady';
 import { losowe } from '../../silnik/testy/pomoc.ts';
 import { p, PRZEGUB, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.ts';
-import { drgania, odpowiedz, silyDynamiczne, stanSil, udzialy, wPunkcie, zObrotow, type Drgania, type Masa } from '../src/index.ts';
+import { drgania, ocenRezonans, odpowiedz, silyDynamiczne, stanSil, udzialy, wPunkcie, zObrotow, type Drgania, type Masa } from '../src/index.ts';
 
 const POZNAN = 'https://przemyslaw.litewka.pracownik.put.poznan.pl';
 const jakWZrodle = (nasza: number, zrodlo: number, wzgledem = 2e-3) => expect(Math.abs(nasza - zrodlo), `${nasza} zamiast ${zrodlo}`).toBeLessThanOrEqual(wzgledem * Math.abs(zrodlo));
@@ -58,7 +58,7 @@ describe(`zadanie 11: słup 4 m z wysięgiem 1 m, 300 kg w połowie słupa i 100
     jakWZrodle(Math.abs(M(2, F)), 0.681, 1e-3);
     // Ciężar 1 kN na wysięgu 1 m.
     expect(Math.abs(M(0, [], 1))).toBeCloseTo(1, 6);
-    expect(oa.rezonans).toBe(false);
+    expect(ocenRezonans(d, pw).najblizsza.polozenie).toBe('poza strefą');
   });
 });
 
@@ -126,7 +126,7 @@ it('200 losowych układów z masami: równania ruchu, prostopadłość postaci, 
     // Powolna siła działa jak statyczna, a im bliżej częstości własnej, tym większa amplituda.
     expect(sila(o1 / 1000).wzmocnienie).toBeCloseTo(1, 4);
     if (Math.abs(d.postacie[0]!.A[0]!) > 0.05) expect(sila(0.98 * o1).wzmocnienie).toBeGreaterThan(sila(0.7 * o1).wzmocnienie);
-    expect(sila(0.95 * o1).rezonans).toBe(true);
+    expect(ocenRezonans(d, 0.95 * o1).najblizsza.polozenie).toBe('w strefie');
     najwiecej = Math.max(najwiecej, n);
     sprawdzone++;
   }

@@ -1,6 +1,6 @@
 /** Siły jako tabela: wspólna postać wyników z SAF, Robota, Soldisa i ze schowka. Znaki i jednostki są nasze. */
 import type { WierszSil } from '@strzemie/silnik';
-import { policzUklad, przedzialyPreta, stanKombinacji, wartosc, wykresPreta, type Policzony, type Stan, type Uklad, type Wielkosc } from '@strzemie/uklady';
+import { policzBezOstrzezen, przedzialyPreta, stanKombinacji, wartosc, wykresPreta, type Policzony, type Stan, type Uklad, type Wielkosc } from '@strzemie/uklady';
 
 export const WIELKOSCI_SIL = ['N', 'V', 'M', 'T', 'Vbok', 'Mbok'] as const satisfies readonly Wielkosc[];
 export type WielkoscSily = (typeof WIELKOSCI_SIL)[number];
@@ -31,7 +31,7 @@ export interface Zgodnosc {
  * formatu. @param czesci obcy pręt to ciąg naszych prętów. Brak wpisu = ten sam pręt.
  */
 export function sprawdzSily(uklad: Uklad, sily: readonly WierszSil[], czesci: ReadonlyMap<string, readonly string[]> = new Map()): Zgodnosc[] | null {
-  const wynik = policzUklad(uklad);
+  const wynik = policzBezOstrzezen(uklad);
   if (!wynik.ok) return null;
   const { numerPreta, prety } = wynik.model;
   const stany = new Map<string, Stan>([

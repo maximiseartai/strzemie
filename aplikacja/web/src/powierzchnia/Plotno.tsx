@@ -8,7 +8,8 @@ import { KOLYSANIE_MS, useKolysanie, wychylenie } from '../stan/kolysanie.ts';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { pokazPanel } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
-import { przybliz, useKamera, zUkosa } from '../uklad/kamera.ts';
+import { podlaczObraz, rysujNaObrazie, useKamera } from '../kamera/ekran.ts';
+import { zUkosa } from '../kamera/rzut.ts';
 import { BETON, brylaKsztaltu, brylaPodpor, brylaSiatki, mieszaj, rampa, utworzRysunek, type Rysunek3D } from './bryla.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
 import { jestPoliczone, type Policzone } from './licz.ts';
@@ -18,7 +19,7 @@ import { jestWygieta, najwiekszeUgiecie, powiekszenie, ugiecieNaObrazie } from '
 import { naEkran, zEkranu } from './przestrzen.ts';
 import { rozmiesc } from './rozmieszczenie.ts';
 import { ekran, ustaw, useEkran } from './stan.ts';
-import { jestCalosc, pokazCalosc, ustawMiejsce } from './widok.ts';
+import { odswiezObraz, pokazCalosc, ustawMiejsce } from './widok.ts';
 import { podlaczPole, zatwierdzWpis } from './wpisy.ts';
 import { kratownicaNaEkranie, policzonaKratownica, useWynik, znajdz } from './wynik.ts';
 import cssRysunku from '../uklad/rysunek.module.css';
@@ -36,7 +37,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   const k = useKamera();
   const ref = useRef<HTMLDivElement>(null);
   const [{ szer, wys }, ustawRozmiar] = useState({ szer: 0, wys: 0 });
-  const { narzedzie, zaznaczone, wskazane, ciagnie, pokaz, mapa, skala } = useEkran();
+  const { narzedzie, zaznaczone, wskazane, ciagnie, pokaz, mapa, skala, pioro } = useEkran();
   const { zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku } = zaslonieta;
   // Wynik ściany nie może stanąć na płycie, którą ktoś przed chwilą otworzył.
   const w = dobry?.praca === p.praca && p.obrys.length > 0 ? dobry : null;
@@ -49,17 +50,11 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
     zmierz();
     const obserwator = new ResizeObserver(zmierz);
     obserwator.observe(el);
-    // Reakcja na kółko w React nie może zatrzymać przewijania strony.
-    const kolko = (e: WheelEvent) => {
-      e.preventDefault();
-      const r = el.getBoundingClientRect();
-      przybliz([e.clientX - r.left, e.clientY - r.top], Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)));
-    };
-    el.addEventListener('wheel', kolko, { passive: false });
-    podlaczEkran({ element: el, telefon, poGescie: () => pokazCalosc() });
+    const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }), jednymPalcem: () => (ekran().narzedzie ? 'przesuniecie' : 'obrot') });
+    podlaczEkran({ element: el, telefon, poGescie: () => odswiezObraz(false) });
     return () => {
       obserwator.disconnect();
-      el.removeEventListener('wheel', kolko);
+      odlacz();
       podlaczEkran(null);
     };
   }, [telefon]);
@@ -68,10 +63,12 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   const gotowy = useRef(false);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ lewo: zaslonieteLewo, prawo: szer - zaslonietePrawo, gora: 0, dol: wys - zaslonietyDol - (zLegenda ? LEGENDA : 0) }, telefon);
-    pokazCalosc(!gotowy.current || krawedzWReku);
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + (zLegenda ? LEGENDA : 0) }, telefon, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
   }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, zLegenda]);
+
+  useLayoutEffect(() => rysujNaObrazie(narzedzie === 'obrys' ? 1 : null), [narzedzie === 'obrys']);
+  useLayoutEffect(() => odswiezObraz(ciagnie !== null || pioro.length > 0), [p, ciagnie, pioro.length > 0]);
 
   // Skala ugięcia stoi, dopóki coś jest w ręku, więc większe obciążenie zawsze wygląda na większe ugięcie.
   useLayoutEffect(() => { if (ciagnie === null && w?.praca === 'plyta') ustaw({ skala: powiekszenie(p, w) }); }, [p, w, ciagnie]);
@@ -87,7 +84,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
     const policzona = q && policzonaKratownica(p, q, w);
     return q && policzona ? { k: q, wynik: policzona } : null;
   }, [p, w, pokaz, podpowiedz]);
-  const calosc = useMemo(() => ciagnie !== null || szer === 0 || jestCalosc(), [k, p, szer, ciagnie]);
+  const calosc = ciagnie !== null || szer === 0 || !k.czesc;
   const kursor = narzedzie ? undefined : wskazane ? (wskazane.co === 'pret' ? 'wybor' : 'chwyt') : undefined;
   return (
     // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt.

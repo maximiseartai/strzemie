@@ -10,6 +10,7 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { krotko, nazwaOceny, odpowiedz, oPrecie, warunkiBelki, wymagaZdania } from '../powloka/werdykt.ts';
 import { useKrotka } from '../stan/krotka.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
+import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
 import { jestSamymSlupem, useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
 import { nazwaPreta, pret } from '../uklad/model.ts';
@@ -27,12 +28,12 @@ export function nazwaSlupa(u: PoliczonySlup['u'], idPreta: string): string {
 
 export function Odpowiedz({ w, idPreta }: { w: WynikEkranu; idPreta: string }) {
   return (
-    <section className={css.odpowiedz} aria-label="Odpowiedź">
+    <PanelElementu>
       <PowrotDoKonstrukcji /><Powrot />
       {w.ok ? <Wynik w={w} idPreta={idPreta} /> : (
         <><h1 className={css.zdanie} data-zle>Nie da się policzyć</h1><div role="alert"><ul className={css.bledy}>{w.uwagi.map((q) => <li key={q.tresc}><p><Tekst>{q.tresc}</Tekst></p></li>)}</ul></div></>
       )}
-    </section>
+    </PanelElementu>
   );
 }
 

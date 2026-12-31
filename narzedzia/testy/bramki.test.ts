@@ -1,4 +1,8 @@
+import { readFile } from 'node:fs/promises';
+
 import { afterAll, describe, it } from 'vitest';
+
+import { REGULY } from '../oxlint/repo/index.ts';
 
 import { DLUG, konfiguracja, posprzataj, probneRepo, repoZDlugiem } from './proba-repo.ts';
 
@@ -25,21 +29,15 @@ afterAll(posprzataj);
 describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
   const proby: readonly (readonly [string, string, string, string])[] = [
     ['komentarz w TypeScripcie', NOWY, JEDEN_KOMENTARZ, 'repo/bez-komentarzy, jest 1, wolno 0'],
-    ['opis JSDoc', NOWY, '/** opis */\nexport const a = 1;\n', 'repo/bez-komentarzy'],
-    ['komentarz w JSX', 'aplikacja/nowy.tsx', 'export const A = () => <p>{/* x */}</p>;\n', 'repo/bez-komentarzy'],
     ['komentarz w CSS', 'aplikacja/nowy.css', 'a { color: red; } /* x */\n', 'repo/bez-komentarzy'],
     ['komentarz w YAML', '.github/workflows/nowy.yml', 'a: 1 # x\n', 'repo/bez-komentarzy'],
     ['dyrektywa Oxlinta', NOWY, `/* ${WYLACZ_OXLINT} */\nexport const a = 1;\n`, 'repo/dyrektywa-lintu'],
     ['dyrektywa ESLinta nie ukrywa uwag', NOWY, `/* ${WYLACZ_ESLINT} */\ndebugger;\n`, 'no-debugger'],
-    ['własny limit czasu testu', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit.each([1, 2])('x %i', () => {}, 60_000);\n", 'repo/jeden-limit-czasu'],
-    ['własny limit czasu w opcjach', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit('x', { timeout: 60_000 }, () => {});\n", 'repo/jeden-limit-czasu'],
-    ['własne zaokrąglenie liczby', 'pakiety/a/src/nowy.ts', "export const m = (v: number): string => v.toFixed(2);\n", 'repo/jeden-zapis-liczb'],
-    ['własny przecinek w liczbie', 'pakiety/a/src/nowy.ts', "export const m = (v: number): string => String(v).replace('.', ',');\n", 'repo/jeden-zapis-liczb'],
-    ['własny format liczb', 'aplikacja/web/src/nowy.ts', "export const f = new Intl.NumberFormat('pl-PL');\n", 'repo/jeden-zapis-liczb'],
     ['1001 wierszy', NOWY, plikOWierszach(1001), 'max-lines, jest 1001, wolno 0'],
     ['badania w repo', 'research/30-nowe.md', '# x\n', 'repo/wiedza-poza-repo'],
     ['nieznany typ pliku', '.eslintignore', 'pakiety\n', 'repo/nieznany-plik'],
     ['błąd składni', NOWY, 'const = ;\n', 'oxlint/blad'],
+    ...Object.entries(REGULY).flatMap(([id, { zle }]) => zle.map(({ nazwa, plik, tresc }) => [nazwa, plik, tresc, `repo/${id}`] as const)),
   ];
 
   for (const [nazwa, plik, tresc, powod] of proby) {
@@ -57,6 +55,17 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
 
       expect((await repo.zapiszDlug()).kod).toBe(1);
       expect(await repo.czytaj(DLUG)).toBe(dlug);
+    });
+  }
+});
+
+describe('każda reguła z narzedzia/oxlint/repo/reguly', () => {
+  for (const [nazwa, { zle }] of Object.entries(REGULY)) {
+    it(`${nazwa} jest włączona i ma przykład złego kodu`, async ({ expect }) => {
+      const { rules } = JSON.parse(await readFile(new URL('../../.oxlintrc.json', import.meta.url), 'utf8'));
+
+      expect(rules).toHaveProperty([`repo/${nazwa}`], 'error');
+      expect(zle.length).toBeGreaterThan(0);
     });
   }
 });

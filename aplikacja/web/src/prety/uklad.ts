@@ -1,5 +1,5 @@
 /** Położenie wszystkiego, co jest na rysunku prętów. Ten sam układ służy ekranowi, kartce i podglądowi propozycji. */
-import { odLewejNaPrzekroju, oparta, poziomyKrawedzi, zamocowana, type GrupaPretow, type Model, type Wykaz } from '@strzemie/silnik';
+import { odLewejNaPrzekroju, oparcieWModelu, oparta, poziomyKrawedzi, zamocowana, type GrupaPretow, type Model, type Wykaz } from '@strzemie/silnik';
 
 type UlozonyPret = Wykaz['prety'][number];
 export type Sekcja = Model['sekcje'][number];
@@ -70,21 +70,15 @@ const NAJDLUZSZY_HAK = 28;
 const kolejnosc: Record<GrupaPretow['polozenie'], number> = { gora: 0, bok: 1, dol: 2 };
 
 /** Beton leży na całej szerokości podpory, a ściana stoi poza belką, m. */
-function zasieg({ projekt: { belka } }: Model, { prety }: Pick<Wykaz, 'prety'>): { beton: UkladWidoku['beton']; od: number; do: number } {
-  const { dlugosc: L, podpory } = belka;
+function zasieg(model: Model, { prety }: Pick<Wykaz, 'prety'>): { beton: UkladWidoku['beton']; od: number; do: number } {
+  const { dlugosc: L, podpory } = model.projekt.belka;
   const naKoncu = (x: number, jaka: typeof oparta) => podpory.filter((p) => jaka(p) && Math.abs(p.x - x) < 1e-6);
-  const oparcie = (x: number) => Math.max(0, ...naKoncu(x, oparta).map((p) => p.szerokosc / 2000));
+  const krawedzie = (x: number) => naKoncu(x, oparta).flatMap((p) => oparcieWModelu(model, p).krawedzie_m);
   const sciana = (x: number) => Math.max(0, ...naKoncu(x, zamocowana).map(gruboscSciany));
-  const beton = { od: -oparcie(0), do: L + oparcie(L) };
+  const beton = { od: Math.min(0, ...krawedzie(0)), do: Math.max(L, ...krawedzie(L)) };
   return {
     beton, od: Math.min(beton.od, -sciana(0), ...prety.map((p) => p.odX)), do: Math.max(beton.do, L + sciana(L), ...prety.map((p) => p.doX)),
   };
-}
-
-export function licaPodpor({ projekt: { belka: { podpory } } }: Model, { od, do: dokad }: UkladWidoku['beton']): number[] {
-  const lica = podpory.flatMap((p) => (oparta(p) && p.szerokosc > 0 ? [p.x - p.szerokosc / 2000, p.x + p.szerokosc / 2000] : [p.x]));
-
-  return [od, ...lica, dokad].filter((x) => x >= od - 1e-6 && x <= dokad + 1e-6).toSorted((a, b) => a - b).filter((x, i, t) => i === 0 || x - t[i - 1]! > 1e-4);
 }
 
 export const gruboscSciany = ({ szerokosc }: { szerokosc: number }): number => Math.max(szerokosc, 200) / 1000;

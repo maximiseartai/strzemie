@@ -1,9 +1,9 @@
 /** Zadanie dla studentów: od belki na ekranie do klucza, a potem link i sprawdzanie liczb po stronie studenta. */
 import { readFile } from 'node:fs/promises';
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { analizuj } from '@strzemie/silnik';
 import { kolejka, zadanieZTekstu, type Wariant, type Zadanie } from '@strzemie/zadania';
+import { bezUwag } from './axe.ts';
 import { kartki } from './papier.ts';
 import { expect, menuBelki, otworzGrupe, test, wpisz, zMenu } from './zaplecze.ts';
 
@@ -32,11 +32,6 @@ function zPliku(tresc: string, ile: number): { zadanie: Zadanie; warianty: reado
   return { zadanie: w.zadanie, warianty: k.warianty };
 }
 
-async function bezNaruszen(page: Page, ekran: string): Promise<void> {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 160)}`)), ekran).toEqual([]);
-}
 
 const poPolsku = (v: number): string => String(Number(v.toPrecision(3))).replace('.', ',');
 
@@ -234,23 +229,23 @@ test('poprawiona belka, rozdane kartki i zły plik', async ({ page }) => {
 test('każdy ekran zadania przechodzi axe', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
   await zMenu(page, 'Zadanie dla studentów');
-  await bezNaruszen(page, 'pusta');
+  await bezUwag(page, 'pusta');
   for (const n of ['Rozpiętość AB', 'Użytkowe']) await zmieniaj(page, n);
   await liczba(page, 'Beton').click();
-  await bezNaruszen(page, 'okienko z wartościami');
+  await bezUwag(page, 'okienko z wartościami');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Przykłady' })).toBeVisible();
-  await bezNaruszen(page, 'dane');
+  await bezUwag(page, 'dane');
   await czesc(page, 'Pytania').click();
   await page.getByRole('button', { name: 'Dodaj: Błąd' }).click();
-  await bezNaruszen(page, 'pytania');
+  await bezUwag(page, 'pytania');
   await czesc(page, 'Klucz').click();
   await expect(page.getByRole('row')).toHaveCount(31);
-  await bezNaruszen(page, 'klucz');
+  await bezUwag(page, 'klucz');
   await page.getByRole('button', { name: 'Drukuj kartki i klucz' }).click();
-  await bezNaruszen(page, 'kartki');
+  await bezUwag(page, 'kartki');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Zobacz numer 2 tak jak student' }).click();
   await wpisz(page.getByRole('list', { name: 'Twoje liczby' }).getByRole('textbox').first(), '3');
-  await bezNaruszen(page, 'student');
+  await bezUwag(page, 'student');
 });

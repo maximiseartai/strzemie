@@ -1,4 +1,5 @@
 /** Liczby na tym ekranie mają cztery cyfry znaczące, jak na kartce. Przemieszczenia stoją nad EI i w milimetrach. */
+import { bezResztek, type SkalaRuchu } from '@strzemie/uklady';
 import { czteryCyfry, rodzajKierunku, stronaKierunku, WZAJEMNY, type Kierunek } from '@strzemie/metody';
 import { doCyfr } from '@strzemie/silnik/zapis';
 
@@ -8,14 +9,16 @@ export const zJednostka = (v: number, jednostka: string): string => `${W4(v)}${j
 export const dana = (v: number, jednostka = ''): string => zJednostka(doCyfr(v, 6), jednostka);
 
 export const jednostkaRuchu = (k: Kierunek): string => (rodzajKierunku(k) === 'obrot' ? 'mrad' : 'mm');
+const bezSladu = (v: number, k: Kierunek, skala: SkalaRuchu): number => bezResztek(v, skala[rodzajKierunku(k) === 'obrot' ? 'obrot' : 'przesuniecie']);
+
 /** m i rad na mm i mrad. */
-export const ruch = (v: number, k: Kierunek): string => zJednostka(Math.abs(v) < 1e-9 ? 0 : 1000 * v, jednostkaRuchu(k));
+export const ruch = (v: number, k: Kierunek, skala: SkalaRuchu): string => zJednostka(1000 * bezSladu(v, k, skala), jednostkaRuchu(k));
 
 const STRONY = { poziomo: ['w prawo', 'w lewo'], pionowo: ['w dół', 'w górę'], obrot: ['zgodnie z zegarem', 'przeciwnie do zegara'] };
 /** Wartość bez znaku i słowo, które mówi, w którą stronę. */
-export function ruchSlowami(v: number, k: Kierunek): { liczba: string; strona: string } {
-  const zero = Math.abs(v) < 1e-9;
-  return { liczba: ruch(Math.abs(v), k), strona: zero ? '' : k === WZAJEMNY ? 'między prętami' : STRONY[rodzajKierunku(k)][v > 0 ? 0 : 1]! };
+export function ruchSlowami(v: number, k: Kierunek, skala: SkalaRuchu): { liczba: string; strona: string } {
+  const zero = bezSladu(v, k, skala) === 0;
+  return { liczba: ruch(Math.abs(v), k, skala), strona: zero ? '' : k === WZAJEMNY ? 'między prętami' : STRONY[rodzajKierunku(k)][v > 0 ? 0 : 1]! };
 }
 /** Obrót przy przegubie ma w nazwie pręt, bo każda strona obraca się inaczej. */
 export const nazwaKierunku = (k: Kierunek): string => (k === WZAJEMNY ? 'obrót wzajemny' : k === 'poziomo' || k === 'pionowo' ? k : `obrót${stronaKierunku(k) ? ` ${stronaKierunku(k)}` : ''}`);

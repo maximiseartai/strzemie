@@ -4,7 +4,7 @@
  *
  * Znaki jak na zajęciach: u w prawo, v w dół, φ i moment zgodnie z zegarem. Belka ma w węźle v i φ, rama także u, a kratownica u i v.
  */
-import { jestKratownica, policzUklad, rachunek, zbudujModel, type Policzony, type Rachunek, type Uklad } from '@strzemie/uklady';
+import { jestKratownica, ostrzezenia, policzBezOstrzezen, policzUklad, rachunek, zbudujModel, type Policzony, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { iloczyn2, kierunekPodpory, osiePretaKartki, RUCHY_KARTKI, silyUtwierdzonego, silyWezla, wypadkowePreta, ZNAK_RUCHU, type Plaski, type RuchKartki } from './kartka.ts';
 import { ukladRownan } from './lancuch.ts';
 import { postawBlokady, samaSztywnosc, stanBlokady, type SilyKoncowe, type SilyPreta } from './metodaPrzemieszczen.ts';
@@ -57,7 +57,7 @@ export interface Element {
   R0: Record<Przyczyna, number[]>;
 }
 
-export interface MetodaMacierzowa {
+export interface MetodaMacierzowa extends ZUwagami {
   uklad: Uklad;
   wprost: Policzony;
   rodzaj: 'belka' | 'rama' | 'kratownica';
@@ -112,7 +112,7 @@ export function wzoryElementu(typ: TypElementu, zEA: boolean): Pick<Element, 'sw
 }
 
 export function metodaMacierzowa(zadany: Uklad): WynikMacierzowej {
-  const kratownica = (() => { const w = policzUklad(zadany); return w.ok && jestKratownica(w); })();
+  const kratownica = (() => { const w = policzBezOstrzezen(zadany); return w.ok && jestKratownica(w); })();
   const { prety: zadane } = zbudujModel(zadany);
   const bezEA = zadany.prety.some((p) => { const s = zadany.przekroje.find((q) => q.id === p.przekroj)!; return s.rodzaj === 'sztywnosc' && s.EA === undefined; });
   const uklad = samaSztywnosc(zadany, (p) => (bezEA ? EA_DO_EI * p.cechy.E * p.cechy.I : p.cechy.EA));
@@ -189,7 +189,7 @@ export function metodaMacierzowa(zadany: Uklad): WynikMacierzowej {
   return {
     ok: true,
     metoda: {
-      uklad, wprost, rodzaj, przemieszczenia, elementy, K, R0: { sily: zloz('sily'), temperatura: zloz('temperatura'), osiadanie: zloz('osiadanie') },
+      uklad, wprost, uwagi: ostrzezenia(wprost, podstawowy), rodzaj, przemieszczenia, elementy, K, R0: { sily: zloz('sily'), temperatura: zloz('temperatura'), osiadanie: zloz('osiadanie') },
       P: przemieszczenia.map((q) => { const F = silyWezla(wprost, 0, q.nr); return q.kierunek ? iloczyn2([F[0], F[1]], q.kierunek) : F[2]; }),
       wolne: przemieszczenia.flatMap((q, i) => (q.podpora === 'zablokowane' ? [] : [i])), podstawowy,
       porownawcza: kratownica ? Math.min(...elementy.map((e) => e.EA)) : sztywnoscPorownawcza(zadany), przyjeteEA: bezEA && rodzaj === 'rama' ? EA_DO_EI : null,

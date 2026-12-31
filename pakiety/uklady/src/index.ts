@@ -12,9 +12,11 @@ export { ciagPreta, ciagiPretow } from './ciagi.ts';
 
 export { zbudujModel, type Model, type PretModelu } from './model.ts';
 
-export { policzUklad } from './policz.ts';
+export { policzBezOstrzezen, policzUklad } from './policz.ts';
 
 export * from './wyniki.ts';
+
+export { bezResztek, najwiekszyModul, skalaRuchu, skalaSil, ZNIKOME, type SkalaRuchu } from './zero.ts';
 
 export type { Stan } from './statyka/rozwiaz.ts';
 
@@ -61,3 +63,5 @@ export * from './gotowe.ts';
 export { jestKratownica, krokiUkladu, przekrojRittera, rachunek, wypadkoweObciazen, type Czesc, type Dzialanie, type Kawalek, type PrzekrojRittera, type Rachunek, type Rozdzial } from './kroki/index.ts';
 
 export { rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej } from './kroki/statecznosc.ts';
+
+export { ostrzezenia, type ZUwagami } from './ostrzezenia.ts';
