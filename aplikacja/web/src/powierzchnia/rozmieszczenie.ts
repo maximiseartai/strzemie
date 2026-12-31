@@ -6,7 +6,7 @@ import { krawedzieKsztaltu, kierunek, naKrawedzi, zakresNaKrawedzi, type Krawedz
 import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
-import { rzutKierunku, zUkosa, osieKamery, type Kamera, type Px } from '../uklad/kamera.ts';
+import { rzutKierunku, zUkosa, osieKamery, type Kamera, type Px } from '../kamera/rzut.ts';
 import { bezZer, type Kotwica } from '../uklad/rozmieszczenie.ts';
 import { krawedz, linie, naZewnatrz, obszar, obszarOtworu, type Obciazenie, type Podpora } from './model.ts';
 import { naEkran, wSwiat, type NaEkran } from './przestrzen.ts';

@@ -1,5 +1,5 @@
 /** Stopa w przestrzeni: bryła z naciskiem gruntu pod spodem, a na niej siła, krawędzie, słup i obręcz przebicia do chwycenia. */
-import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Maximize } from 'lucide-react';
 import { Legenda } from '../scena/Legenda.tsx';
 import { RAMPA } from '../scena/mapy.ts';
@@ -7,9 +7,9 @@ import cssSceny from '../scena/scena.module.css';
 import { useUklad } from '../stan/uklad.ts';
 import { pokazPanel } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
-import { obroc, przesunKamere, przybliz, useKamera, zatrzymajKamere, type Px } from '../uklad/kamera.ts';
+import { podlaczObraz, reka, useKamera } from '../kamera/ekran.ts';
 import { utworzBryleStopy, type BrylaStopy } from './bryla.ts';
-import { jestCalosc, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce } from './kadr.ts';
+import { podjedzGdyTrzeba, pokazCalosc, ustawMiejsce } from './kadr.ts';
 import { Nakladka } from './Nakladka.tsx';
 import { obwodNaRysunku, type Obwod } from './obwod.ts';
 import { nowaSkala, obraz, przechyl, type Obraz } from './przestrzen.ts';
@@ -43,16 +43,10 @@ export function Rysunek({ telefon, ...zaslonieta }: Zaslonieta & { telefon: bool
     zmierz();
     const obserwator = new ResizeObserver(zmierz);
     obserwator.observe(el);
-    // Reakcja na kółko w React nie może zatrzymać przewijania strony.
-    const kolko = (e: WheelEvent) => {
-      e.preventDefault();
-      const r = el.getBoundingClientRect();
-      przybliz([e.clientX - r.left, e.clientY - r.top], Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)));
-    };
-    el.addEventListener('wheel', kolko, { passive: false });
+    const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }) });
     return () => {
       obserwator.disconnect();
-      el.removeEventListener('wheel', kolko);
+      odlacz();
     };
   }, []);
 
@@ -65,17 +59,16 @@ export function Rysunek({ telefon, ...zaslonieta }: Zaslonieta & { telefon: bool
   }, [o, ciagnie, szer, wys]);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ lewo: zaslonieteLewo, prawo: szer - zaslonietePrawo, gora: 0, dol: wys - zaslonietyDol - LEGENDA }, telefon);
-    pokazCalosc(!gotowy.current || krawedzWReku);
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + LEGENDA }, telefon, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
   }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon]);
 
-  const calosc = useMemo(() => ciagnie !== null || szer === 0 || jestCalosc(), [u, k, szer, ciagnie]);
+  const calosc = ciagnie !== null || szer === 0 || !k.czesc;
   return (
-    <div ref={ref} className={css.rysunek} role="group" aria-label="Rysunek stopy" data-rysunek="" data-kamera={JSON.stringify(k)} {...useObracanie(ref)} onDoubleClick={() => { ustaw({ widok: 'start' }); pokazCalosc(); }}>
+    <div ref={ref} className={css.rysunek} role="group" aria-label="Rysunek stopy" data-rysunek="" data-kamera={JSON.stringify(k)} {...OBRACANIE} onDoubleClick={pokazCalosc}>
       {szer > 0 ? <Plotno o={o} P={P} przebicie={przebicie} szer={szer} wys={wys} /> : null}
       {szer > 0 ? <Nakladka u={u} o={o} P={P} k={k} przebicie={przebicie} szer={szer} wys={wys} dol={wys - zaslonietyDol - LEGENDA} telefon={telefon} /> : null}
-      {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cała stopa</Przycisk></div>}
+      {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={pokazCalosc}>Cała stopa</Przycisk></div>}
       <div className={cssSceny.dol} data-pasek="" style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><Podpis o={o} telefon={telefon} /></div>
     </div>
   );
@@ -123,49 +116,13 @@ function Podpis({ o, telefon }: { o: Obraz; telefon: boolean }) {
   );
 }
 
-/** Obrót na piksel, radiany. Tyle samo co w rysunku konstrukcji. */
-const NA_PIKSEL = 0.008;
-/** Puste miejsce obraca, prawy przycisk i dwa palce przesuwają, a szczypanie przybliża. */
-function useObracanie(ref: React.RefObject<HTMLDivElement | null>) {
-  const palce = useRef(new Map<number, Px>());
-  const start = useRef<{ od: Px; az: number; el: number; przesuwa: boolean } | null>(null);
-  const szczypta = useRef<{ odstep: number; srodek: Px } | null>(null);
-  const miejsce = (e: PointerEvent): Px => { const r = ref.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const para = () => { const [a, b] = [...palce.current.values()] as [Px, Px]; return { odstep: Math.hypot(a[0] - b[0], a[1] - b[1]), srodek: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as Px }; };
-  const pusc = (e: PointerEvent) => {
-    palce.current.delete(e.pointerId);
-    start.current = null;
-    szczypta.current = null;
-  };
-  return {
-    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-    onPointerDown: (e: PointerEvent) => {
-      if (e.target instanceof Element && e.target.closest('button')) return;
-      ref.current!.setPointerCapture(e.pointerId);
-      zatrzymajKamere();
-      palce.current.set(e.pointerId, miejsce(e));
-      const { az, el } = useKamera.getState();
-      start.current = palce.current.size === 1 ? { od: miejsce(e), az, el, przesuwa: e.button === 1 || e.button === 2 } : null;
-      szczypta.current = palce.current.size === 2 ? para() : null;
-    },
-    onPointerMove: (e: PointerEvent) => {
-      if (!palce.current.has(e.pointerId)) return;
-      const [gdzie, przedtem] = [miejsce(e), palce.current.get(e.pointerId)!];
-      palce.current.set(e.pointerId, gdzie);
-      if (szczypta.current && palce.current.size === 2) {
-        const p = para();
-        przesunKamere(p.srodek[0] - szczypta.current.srodek[0], p.srodek[1] - szczypta.current.srodek[1]);
-        przybliz(p.srodek, p.odstep / Math.max(szczypta.current.odstep, 1));
-        szczypta.current = p;
-      } else if (start.current?.przesuwa) przesunKamere(gdzie[0] - przedtem[0], gdzie[1] - przedtem[1]);
-      else if (start.current) {
-        const { od, az, el } = start.current;
-        ustaw({ widok: null });
-        // Od spodu stopy nie widać, bo leży na gruncie.
-        obroc(az - (gdzie[0] - od[0]) * NA_PIKSEL, Math.max(el + (gdzie[1] - od[1]) * NA_PIKSEL, 0));
-      }
-    },
-    onPointerUp: pusc,
-    onPointerCancel: pusc,
-  };
-}
+const OBRACANIE = {
+  onContextMenu: (e: MouseEvent) => e.preventDefault(),
+  onPointerDown: (e: PointerEvent) => {
+    if ((e.target instanceof Element && e.target.closest('button')) || !reka.przyjmie(e)) return;
+    reka.poloz(e, e.pointerType === 'touch' || e.button === 0 ? 'obrot' : 'przesuniecie');
+  },
+  onPointerMove: (e: PointerEvent) => { reka.rusz(e); },
+  onPointerUp: (e: PointerEvent) => reka.pusc(e),
+  onPointerCancel: (e: PointerEvent) => reka.pusc(e),
+};

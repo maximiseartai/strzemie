@@ -5,7 +5,7 @@ import {
 } from 'three';
 import type { GeometriaSlupa, PrzekrojSlupa, ZbrojenieSlupa } from '@strzemie/silnik';
 import { wiersz } from '@strzemie/uklady';
-import { osieKamery, type Kamera } from '../uklad/kamera.ts';
+import { osieKamery, type Kamera } from '../kamera/rzut.ts';
 import { naHex } from '../ui/kolor.ts';
 import { CZESCI } from './ksztalt.ts';
 

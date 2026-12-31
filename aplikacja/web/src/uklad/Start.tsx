@@ -9,7 +9,7 @@ import { dokument } from '../stan/dokument.ts';
 import { startowaStopa } from '../stopa/model.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { KIERUNKI_KAMERY, PIERWSZA, rzut } from './kamera.ts';
+import { KIERUNKI_KAMERY, PIERWSZA, rzut } from '../kamera/rzut.ts';
 import { jestKratownica, pustyUklad } from './model.ts';
 import { rozmiesc } from './rozmieszczenie.ts';
 import { odNowa, Z_OBWIEDNIA } from './stan.ts';

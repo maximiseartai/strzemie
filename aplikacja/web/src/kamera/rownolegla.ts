@@ -1,0 +1,134 @@
+import { kadrCalosci, odejmij, type Kadr, type Katy, type Marginesy, type Ogladane, type P2, type P3 } from './prawo.ts';
+import { iloczyn, osieKamery, type Kamera } from './rzut.ts';
+
+export type Czesc = readonly [P3, P3] | readonly [P3, P3, P3];
+
+export interface OpisRzeczy {
+  punkty: readonly P3[];
+  czesci: readonly Czesc[];
+  marginesy: Marginesy;
+  naciagniecie: number;
+  najwiecejPxNaMetr: number;
+  najmniejszyWycinek: number;
+}
+
+const osie = ({ obrot, wzniesienie }: Katy) => osieKamery({ az: obrot, el: wzniesienie });
+
+const rzutNa = ({ prawo, gora }: ReturnType<typeof osie>, p: P3): P2 => ({ x: iloczyn(p, prawo), y: iloczyn(p, gora) });
+
+const naOdcinku = (a: P3, b: P3, t: number): P3 => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
+
+const wPlaszczyznie = (a: P3, b: P3, c: P3, [s, t]: readonly [number, number]): P3 => {
+  const w = (os: keyof P3) => a[os] + (b[os] - a[os]) * s + (c[os] - a[os]) * t;
+
+  return { x: w('x'), y: w('y'), z: w('z') };
+};
+
+interface Trafienie {
+  miejsce: P3;
+  odleglosc: number;
+}
+
+function wTrojkacie([a, b, c]: readonly [P2, P2, P2], { x, y }: P2): readonly [number, number] | null {
+  const pole = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+
+  if (Math.abs(pole) < 1e-12) return null;
+  const s = ((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / pole;
+  const t = ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / pole;
+
+  return s >= 0 && t >= 0 && s + t <= 1 ? [s, t] : null;
+}
+
+function najblizej(czesci: readonly Czesc[], o: ReturnType<typeof osie>, gdzie: P2): Trafienie {
+  let naj: Trafienie & { glebia: number } = { miejsce: czesci[0]![0], odleglosc: Infinity, glebia: -Infinity };
+
+  const sprawdz = (miejsce: P3, odleglosc: number) => {
+    const glebia = iloczyn(miejsce, o.oko);
+
+    if (odleglosc < naj.odleglosc - 1e-9 || (odleglosc < naj.odleglosc + 1e-9 && glebia > naj.glebia)) naj = { miejsce, odleglosc, glebia };
+  };
+
+  for (const czesc of czesci) {
+    const [a, b, c] = czesc;
+    const px = czesc.map((p) => rzutNa(o, p));
+    const srodek = c && wTrojkacie(px as [P2, P2, P2], gdzie);
+
+    if (srodek) {
+      sprawdz(wPlaszczyznie(a, b, c, srodek), 0);
+      continue;
+    }
+
+    for (let i = 0; i < (c ? 3 : 1); i++) {
+      const j = (i + 1) % czesc.length;
+      const [p, q] = [px[i]!, px[j]!];
+      const [dx, dy] = [q.x - p.x, q.y - p.y];
+      const t = Math.min(Math.max(((gdzie.x - p.x) * dx + (gdzie.y - p.y) * dy) / Math.max(dx * dx + dy * dy, 1e-12), 0), 1);
+      sprawdz(naOdcinku(czesc[i]!, czesc[j]!, t), Math.hypot(gdzie.x - p.x - t * dx, gdzie.y - p.y - t * dy));
+    }
+  }
+
+  return naj;
+}
+
+export interface OgladaneRownolegle extends Ogladane {
+  readonly czesci: readonly Czesc[];
+}
+
+export function rownolegle(opis: OpisRzeczy): OgladaneRownolegle {
+  const { punkty, czesci, marginesy, naciagniecie, najwiecejPxNaMetr, najmniejszyWycinek } = opis;
+  const zakres = (os: keyof P3) => [Math.min(...punkty.map((p) => p[os])), Math.max(...punkty.map((p) => p[os]))] as const;
+
+  const [x, y, z] = [zakres('x'), zakres('y'), zakres('z')];
+
+  const naLinii = (k: Katy, gdzie: P2, luz: number): P3 => {
+    const o = osie(k);
+    const { miejsce, odleglosc } = najblizej(czesci, o, gdzie);
+    const tu = rzutNa(o, miejsce);
+    const u = odleglosc > luz ? luz / odleglosc : 1;
+    const [dx, dy] = [(gdzie.x - tu.x) * u, (gdzie.y - tu.y) * u];
+    const w = (os: keyof P3) => miejsce[os] + dx * o.prawo[os] + dy * o.gora[os];
+
+    return { x: w('x'), y: w('y'), z: w('z') };
+  };
+
+  return {
+    punkty, czesci, srodek: { x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2, z: (z[0] + z[1]) / 2 },
+    jednostekNaMetr: 1, szerokoscZBoku: x[1] - x[0], najwiekszaSkala: najwiecejPxNaMetr, najmniejszyWycinek,
+    rzut: (k, p) => rzutNa(osie(k), p),
+    wolne: ({ szer, wys, lewo, prawo, dol }) => odejmij({ lewa: lewo, gora: 0, szer: szer - lewo - prawo, wys: wys - dol }, marginesy),
+    naciagniecie: () => naciagniecie,
+    naLinii,
+    przyciagnij: (k, p, luz) => (najblizej(czesci, osie(k), rzutNa(osie(k), p)).odleglosc <= luz ? p : naLinii(k, rzutNa(osie(k), p), luz)),
+  };
+}
+
+const KROKOW_PODPISOW = 3;
+
+export function zPodpisami(rzecz: OgladaneRownolegle, zmierz: (k: Kamera) => Marginesy): OgladaneRownolegle {
+  return {
+    ...rzecz,
+    podpisy(okno, katy) {
+      let marginesy: Marginesy = { lewo: 0, prawo: 0, gora: 0, dol: 0 };
+
+      for (let i = 0; i < KROKOW_PODPISOW; i++) marginesy = zmierz(kameraKadru(katy, kadrCalosci(rzecz, okno, katy, marginesy)));
+
+      return marginesy;
+    },
+  };
+}
+
+export const kameraKadru = ({ obrot, wzniesienie }: Katy, { skala, srodek, px }: Kadr): Kamera => ({
+  az: obrot, el: wzniesienie, s: skala, srodek: { x: 0, y: 0, z: 0 }, cx: px.x - srodek.x * skala, cy: px.y + srodek.y * skala,
+});
+
+export function trojkatyPudla(od: P3, dokad: P3, wPrzestrzeni: (p: P3) => P3 = (p) => p): Czesc[] {
+  const rog = (i: number): P3 => wPrzestrzeni({ x: i & 1 ? dokad.x : od.x, y: i & 2 ? dokad.y : od.y, z: i & 4 ? dokad.z : od.z });
+
+  return ([[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]] as const).flatMap(([a, b, c, d]): Czesc[] => [[rog(a), rog(b), rog(c)], [rog(a), rog(c), rog(d)]]);
+}
+
+const KARTKA = [{ x: -1.5, y: -1.5, z: 0 }, { x: 7.5, y: -1.5, z: 0 }, { x: 7.5, y: 4.5, z: 0 }, { x: -1.5, y: 4.5, z: 0 }] as const;
+
+export const PUSTA_KARTKA: OgladaneRownolegle = rownolegle({
+  punkty: KARTKA, czesci: [[KARTKA[0], KARTKA[1], KARTKA[2]], [KARTKA[0], KARTKA[2], KARTKA[3]]], marginesy: { lewo: 12, prawo: 12, gora: 12, dol: 12 }, naciagniecie: 10, najwiecejPxNaMetr: 60, najmniejszyWycinek: 1.2,
+});

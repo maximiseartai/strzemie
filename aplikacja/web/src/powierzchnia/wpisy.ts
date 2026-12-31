@@ -1,6 +1,6 @@
 /** Liczby poprawiane tam, gdzie stoją: wymiar całości, odległość okna od krawędzi i wartość obciążenia. */
 import { usePowierzchnia, zakonczGestPowierzchni, zmienPowierzchnie } from '../stan/powierzchnia.ts';
-import { useKamera } from '../uklad/kamera.ts';
+import { useKamera } from '../kamera/ekran.ts';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { czytajLiczby } from '../uklad/wpisy.ts';
 import { obszar, obszarOtworu, rozsun, ustawOtwor, zmienObciazenie, type Obciazenie } from './model.ts';
