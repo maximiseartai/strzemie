@@ -3,6 +3,8 @@ import type { Uklad } from '@strzemie/uklady';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut, type Kamera } from '../src/kamera/rzut.ts';
 import { dodajPret, pustyUklad, type Punkt } from '../src/uklad/model.ts';
 import { naSlupach, podeprzyjNaDole } from '../src/uklad/podparcie.ts';
+import { kadruj, polaPodpor, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
+import { poleNachodzi, poleTekstu } from '../src/ui/etykiety.ts';
 import { rodzajWezla, ustawPodpore } from '../src/uklad/podpory.ts';
 import { traf, type Warunki } from '../src/uklad/przyciaganie.ts';
 import { wynikRamy } from '../src/uklad/wynik.ts';
@@ -76,6 +78,19 @@ describe('postaw na słupach', () => {
     expect(naSlupach(narysuj(PORTAL))).toBeNull();
     expect(naSlupach(narysuj([[[0, 0], [4, 0]]], true))).toBeNull();
   });
+});
+
+it.each([[1040, 780, false], [390, 300, true]] as const)('w oknie %i × %i liczba wymiaru nie chowa się pod znakiem podpory', (szer, wys, telefon) => {
+  const naJednymPolu = naSlupach(narysuj([[[0, 0, 0], [5, 0, 0]], [[5, 0, 0], [5, 0, 4]], [[5, 0, 4], [0, 0, 4]], [[0, 0, 4], [0, 0, 0]]]))!.postaw()!;
+
+  for (const u of [naJednymPolu, naSlupach(narysuj(RZUT))!.postaw()!, zbudujZaczatek('rama3d')]) {
+    const k = kadruj(u, { szer, wys }, KIERUNKI_KAMERY.start, { telefon, nalozone: 0, zWymiarami: true });
+    const r = rozmiesc(u, k, telefon);
+
+    for (const p of r.podpisy.filter((q) => q.cel.co === 'wymiar' && !q.ukryty)) {
+      expect(polaPodpor(u, r.wezly, telefon).some((znak) => poleNachodzi(znak, poleTekstu(p))), `${p.klucz}: ${p.tekst}`).toBe(false);
+    }
+  }
 });
 
 describe('współrzędne', () => {
