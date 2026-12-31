@@ -2,6 +2,7 @@
 import type { NaprezeniaStyczne, Tablica } from '@strzemie/silnik';
 import { zapis } from '../format.ts';
 import type { Rzut } from './uklad.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 /** Największy obrót na rysunku, stopnie. Mniejszego nie widać, a przy większym trudno porównać go z cieniem. */
 const NAJWIEKSZY = 12;
@@ -13,11 +14,11 @@ const NA_STOPNIE = 180 / Math.PI / 1000;
  */
 export function obrotNaRysunku(stacje: Tablica, kat: Tablica, x: number): { katowo: number; powiekszenie: number } {
   let i = 0;
-  while (i < stacje.length - 2 && stacje[i + 1]! < x) i++;
-  const [a, b] = [stacje[i]!, stacje[i + 1]!];
+  while (i < stacje.length - 2 && element(stacje, i + 1) < x) i++;
+  const [a, b] = [element(stacje, i), element(stacje, i + 1)];
   const u = b > a ? Math.min(Math.max((x - a) / (b - a), 0), 1) : 0;
   const najwiekszy = kat.reduce((m, v) => (Number.isFinite(v) ? Math.max(m, Math.abs(v)) : m), 0) * NA_STOPNIE;
-  return { katowo: (kat[i]! + (kat[i + 1]! - kat[i]!) * u) * NA_STOPNIE, powiekszenie: najwiekszy > 0 ? okragla(NAJWIEKSZY / najwiekszy) : 1 };
+  return { katowo: (wymagane(kat[i], 'kąt') + (wymagane(kat[i + 1], 'kąt') - wymagane(kat[i], 'kąt')) * u) * NA_STOPNIE, powiekszenie: najwiekszy > 0 ? okragla(NAJWIEKSZY / najwiekszy) : 1 };
 }
 
 /** Największa z liczb 1, 2, 5, 10, 20… nie większa niż `v`. */
@@ -53,15 +54,15 @@ export function petlePrzeplywu(scianki: NaprezeniaStyczne['skrecanie'], r: Rzut)
   return [...Map.groupBy(scianki, (s) => s.rura)].map(([rura, obwod]) => {
     const punkty = obwod.map((s) => ({ x: r.z(s.od.z), y: r.y(s.od.y) }));
     const dalsze = obwod.map((s) => ({ x: r.z(s.do.z), y: r.y(s.do.y) }));
-    const bokGrotu = obwod.map((_, i) => Math.hypot(dalsze[i]!.x - punkty[i]!.x, dalsze[i]!.y - punkty[i]!.y));
+    const bokGrotu = obwod.map((_, i) => Math.hypot(wymagane(dalsze[i], 'dalszy punkt').x - wymagane(punkty[i], 'punkt wykresu').x, wymagane(dalsze[i], 'dalszy punkt').y - wymagane(punkty[i], 'punkt wykresu').y));
     const polGrotu = Math.max(Math.min(GROT, Math.min(...bokGrotu) * 0.45), 2);
     // Przy odwrotnym zwrocie momentu silnik zamienia końce ścianek, więc obwód trzeba złożyć z tych, które po sobie następują.
-    const naroza = punkty.map((p, i) => (bliskie(dalsze[i]!, punkty[(i + 1) % punkty.length]!) ? p : dalsze[i]!));
+    const naroza = punkty.map((p, i) => (bliskie(wymagane(dalsze[i], 'dalszy punkt'), wymagane(punkty[(i + 1) % punkty.length], 'punkt wykresu')) ? p : wymagane(dalsze[i], 'dalszy punkt')));
     return {
       rura,
       linia: `M${naroza.map((p) => `${n(p.x)} ${n(p.y)}`).join('L')}Z`,
       grubosc: (obwod.reduce((s, q) => s + q.t, 0) / obwod.length) * r.skala,
-      groty: obwod.flatMap((_, i) => (bokGrotu[i]! < 4 * polGrotu ? [] : [grot(dalsze[i]!, punkty[i]!, polGrotu)])),
+      groty: obwod.flatMap((_, i) => (wymagane(bokGrotu[i], 'bok grotu') < 4 * polGrotu ? [] : [grot(wymagane(dalsze[i], 'dalszy punkt'), wymagane(punkty[i], 'punkt wykresu'), polGrotu)])),
     };
   });
 }

@@ -23,6 +23,7 @@ import { odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSw
 import { powiadom } from './powiadomienia.tsx';
 import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Rozstrzyga to budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy belek. */
 export const W_PRZEGLADARCE = import.meta.env.MODE === 'strona';
@@ -220,7 +221,7 @@ const Z_LINKU: Record<string, (dane: Json) => void | Promise<void>> = {
 async function otworzLink(): Promise<void> {
   const link = await odbierzLink();
   if (link === null) return;
-  if (link !== 'uszkodzony' && Object.hasOwn(Z_LINKU, link.rodzaj)) await Z_LINKU[link.rodzaj]!(link.dane);
+  if (link !== 'uszkodzony' && Object.hasOwn(Z_LINKU, link.rodzaj)) await wymagane(Z_LINKU[link.rodzaj], 'dane z linku')(link.dane);
   else powiadom({ tytul: 'Nie można otworzyć linku', opis: 'Jest niepełny albo uszkodzony. Skopiuj go jeszcze raz w całości.', czas: 10_000 });
 }
 

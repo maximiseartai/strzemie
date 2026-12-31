@@ -71,13 +71,15 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
     const traf = (e: PointerEvent): Wskazanie | null => {
       const { most, cel } = biezaca.current;
       const p = promienPrzez(most, el, e.clientX, e.clientY);
-      if (!p || !most.kamera) return null;
+      const { kamera } = most;
+
+      if (!p || !kamera) return null;
       const wskaz = (i: number): Wskazanie | null => {
         const q = cel.elementy[i];
         return q ? { rodzaj: 'element', zaznaczenie: q.zaznaczenie, x: q.kx } : null;
       };
       const element = (pelne: boolean, tolerancja: number) =>
-        wskaz(trafElement(cel, p.punkt, most.kamera!, el.clientWidth, el.clientHeight, pelne, tolerancja));
+        wskaz(trafElement(cel, p.punkt, kamera, el.clientWidth, el.clientHeight, pelne, tolerancja));
       const { x, y } = p.punkt;
       // Podpis ma 22 px wysokości. Palec dostaje drugie tyle, a z dwóch sąsiednich wygrywa ten, do którego jest bliżej.
       const luz = e.pointerType === 'touch' ? 11 : 0;

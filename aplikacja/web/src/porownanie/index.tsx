@@ -45,7 +45,7 @@ function Tresc({ cechy }: { cechy: readonly Cecha[] }) {
   const poczatek = useProjekt((s) => s.przeszlosc[0] ?? null);
   const ksztalt = usePorownanie((s) => s.ksztalt);
   const tryb = usePorownanie((s) => (s.tryb === 'zmiana' && poczatek ? 'zmiana' : 'ksztalt'));
-  const para = tryb === 'zmiana' ? paraZmian(poczatek!, projekt) : paraKsztaltow(projekt, ksztalt);
+  const para = tryb === 'zmiana' && poczatek ? paraZmian(poczatek, projekt) : paraKsztaltow(projekt, ksztalt);
   const [a, b] = [policz(para.a.projekt), policz(para.b.projekt)];
   const skrecana = [a, b].some(({ wynik }) => wynik.ok && wynik.analiza.stany.sgn.sily.T.some((T) => Math.abs(T) > 0.05));
 

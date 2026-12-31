@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+import { zNaszegoWatku } from './watek.ts';
+
 type Watek = Pick<Worker, 'postMessage' | 'addEventListener'>;
 
 type Pytajacy = symbol;
@@ -43,7 +45,7 @@ export function kolejkaWatku<P, W>(nowyWatek: () => Watek): KolejkaWatku<P, W> {
     if (watek) return watek;
     const nowy = nowyWatek();
 
-    nowy.addEventListener('message', ({ data }: MessageEvent<W>) => oddaj(data));
+    nowy.addEventListener('message', zNaszegoWatku<W>(oddaj));
     nowy.addEventListener('error', () => {
       watek = null;
       oddaj(null);

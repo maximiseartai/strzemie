@@ -4,6 +4,7 @@
  */
 import { mnoznikiTeraz, zaleznoscOdSiatki, type Powierzchnia, type Punkt, type Tarcza } from '@strzemie/powierzchnie';
 import { licz, maDuzoPrzypadkow, podpowiedz, type Podpowiedz, type Wynik, type Zlecenie } from '@strzemie/edycja/powierzchnia-wynik';
+import { zNaszegoWatku } from '../stan/watek.ts';
 
 export type Praca =
   | { co: 'obraz'; zlecenie: Zlecenie }
@@ -19,7 +20,7 @@ function wykonaj(p: Praca): Oddane {
     default: return p satisfies never;
   }
 }
-onmessage = ({ data }: MessageEvent<Praca>) => {
-  if (data.co === 'obraz' && !data.zlecenie.wReku && maDuzoPrzypadkow(data.zlecenie.powierzchnia)) postMessage({ co: 'obraz', wynik: licz({ ...data.zlecenie, wReku: true }), ms: 0, dalej: true } satisfies Oddane);
-  postMessage(wykonaj(data));
-};
+onmessage = zNaszegoWatku<Praca>((praca) => {
+  if (praca.co === 'obraz' && !praca.zlecenie.wReku && maDuzoPrzypadkow(praca.zlecenie.powierzchnia)) postMessage({ co: 'obraz', wynik: licz({ ...praca.zlecenie, wReku: true }), ms: 0, dalej: true } satisfies Oddane);
+  postMessage(wykonaj(praca));
+});

@@ -5,7 +5,7 @@ import type { Vector3 } from 'three';
 import { PISMO, PISMO_TRESCI, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rozstawPodpisy } from './etykiety.ts';
 import type { Zaslonieta } from './kadr.ts';
-import type { Most, PoleEtykiety } from './most.ts';
+import type { Most } from './most.ts';
 import type { MiejsceEtykiety } from './obciazenia.ts';
 import css from './scena.module.css';
 import { naEkran, punktNaObrazie } from './wskazanie.ts';
@@ -76,7 +76,7 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
       const pismo = szer < WASKI ? PISMO : PISMO_TRESCI;
       el.toggleAttribute('data-waski', szer < WASKI);
       // Patrząc z góry albo wzdłuż belki, wartości zasłaniałyby przekrój.
-      const [kx, ky, kz] = [8, 9, 10].map((i) => kamera.matrixWorld.elements[i]!) as [number, number, number];
+      const { elements: { 8: kx, 9: ky, 10: kz } } = kamera.matrixWorld;
       const zBoku = Math.abs(kz) >= 0.3;
       const widac = (ku: Vector3 | undefined) => (ku ? Math.abs(ku.x * kx + ku.y * ky + ku.z * kz) < NA_WPROST * ku.length() && Math.abs(kx) < NA_WPROST : zBoku);
       const naObrazie = (miejsca: readonly MiejsceEtykiety[]) => miejsca.map(({ punkt, strona }) => ({ ...punktNaObrazie(punkt, kamera, szer, wys), strona }));
@@ -93,14 +93,14 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
         })),
         ...biezace.current.wyniki.map((e) => ({ element: BEZ_ELEMENTU, szerokosc: szerokosc(e.tekst), aktywny: false, omija, ukryty: !widac(e.ku), miejsca: naObrazie(e.miejsca()) })),
       ], szer, wys, biezace.current.zaslonieta);
-      const wezly = el.children as HTMLCollectionOf<HTMLElement>;
       pola.forEach((p, i) => {
-        const wezel = wezly[i];
-        if (!wezel) return;
+        const wezel = el.children[i];
+
+        if (!(wezel instanceof HTMLElement)) return;
         wezel.toggleAttribute('data-widoczna', p !== null);
         if (p) wezel.style.transform = `translate(${zKropka(p.lewa)}px, ${zKropka(p.gora)}px)`;
       });
-      most.etykiety = pola.filter((p) => p !== null && p.element !== BEZ_ELEMENTU) as PoleEtykiety[];
+      most.etykiety = pola.flatMap((p) => (p !== null && p.element !== BEZ_ELEMENTU ? [p] : []));
     };
     most.nakladki.add(rozstaw);
     return () => void most.nakladki.delete(rozstaw);

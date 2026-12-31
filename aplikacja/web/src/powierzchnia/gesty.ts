@@ -20,6 +20,7 @@ import { ekran, odlozPioro, poplyn, ustaw, zaznacz, type Zaznaczenie } from './s
 import { pokazCalosc } from './widok.ts';
 import { otworzWpis, zatwierdzWpis } from './wpisy.ts';
 import { kratownicaNaEkranie } from './wynik.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Gest =
   | { co: 'obraz'; trzyma: Trzyma }
@@ -43,10 +44,10 @@ export function podlaczEkran(e: typeof podlaczony): void {
   podlaczony = e;
 }
 
-const teraz = (): Powierzchnia => usePowierzchnia.getState().powierzchnia!;
+const teraz = (): Powierzchnia => wymagane(usePowierzchnia.getState().powierzchnia, 'otwarta tarcza albo płyta');
 const kamera = () => useKamera.getState();
 const px = (a: Px, b: Px): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const miejscePx = (e: { clientX: number; clientY: number }): Px => { const r = podlaczony!.element.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const miejscePx = (e: { clientX: number; clientY: number }): Px => { const r = wymagane(podlaczony, 'ekran rysunku').element.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const rozmieszczenie = (p: Powierzchnia): Rozmieszczenie => { const { zaznaczone, pokaz } = ekran(); return rozmiesc(p, kamera(), podlaczony?.waski ?? false, zaznaczone?.co === 'otwor' && pokaz !== 'kratownica' ? zaznaczone.id : null, ugiecieNaObrazie()); };
 const naKartce = (gdzie: Px): Punkt | null => zEkranu(teraz(), kamera(), gdzie);
 
@@ -73,7 +74,7 @@ export function podKursorem(gdzie: Px, dotyk: boolean): Zaznaczenie | null {
   const podpora = q.podpory.find((v) => wPolu(v.pole, gdzie, dotyk ? 6 : 0) && p.podpory.some((u) => u.id === v.id && (u.rodzaj === 'slup' || !wSrodku(p, naKartce(gdzie) ?? { x: NaN, y: NaN }))));
   if (podpora) return { co: 'podpora', id: podpora.id };
   if (k) {
-    const pret = k.prety.map((v) => { const [a, b] = [E(k.wezly.find((w) => w.id === v.od)!), E(k.wezly.find((w) => w.id === v.do)!)]; return { v, d: odOdcinka(gdzie, a, b) }; }).filter(({ d }) => d < r * 0.7).sort((a, b) => a.d - b.d)[0];
+    const pret = k.prety.map((v) => { const [a, b] = [E(wymagane(k.wezly.find((w) => w.id === v.od), 'węzeł')), E(wymagane(k.wezly.find((w) => w.id === v.do), 'węzeł'))]; return { v, d: odOdcinka(gdzie, a, b) }; }).filter(({ d }) => d < r * 0.7).sort((a, b) => a.d - b.d)[0];
     if (pret) return { co: 'pret', id: pret.v.id };
   }
   const m = naKartce(gdzie);
@@ -128,7 +129,7 @@ function zacznij(gdzie: Px, dotyk: boolean, e: PointerEvent): Gest {
   if (z.co === 'pret') return { co: 'wybor', z };
   const srodek = miejsce(p, z);
   if (!srodek) return { co: 'wybor', z };
-  return { co: 'rzecz', z, klucz, skad: q, odsun: { x: srodek.x - q.x, y: srodek.y - q.y }, otwor: z.co === 'otwor' ? p.otwory.find((o) => o.id === z.id)! : null };
+  return { co: 'rzecz', z, klucz, skad: q, odsun: { x: srodek.x - q.x, y: srodek.y - q.y }, otwor: z.co === 'otwor' ? wymagane(p.otwory.find((o) => o.id === z.id), 'otwór') : null };
 }
 
 /** Gdzie teraz jest rzecz, którą da się przesunąć. null = można ją tylko zaznaczyć. */
@@ -227,7 +228,7 @@ function ciagnij(gest: Extract<Gest, { co: 'rzecz' }>, gdzie: Px, bezMagnesu: bo
       const k = kratownicaNaEkranie(p);
       if (!k || p.praca !== 'tarcza') return p;
       // Ukośny pręt, któremu niewiele brakuje do pionu albo poziomu, sam się prostuje. Alt rusza tylko ten jeden węzeł, bez prostowania.
-      const sasiedzi = k.prety.flatMap((r) => (r.od === z.id ? [r.do] : r.do === z.id ? [r.od] : [])).map((id) => k.wezly.find((v) => v.id === id)!);
+      const sasiedzi = k.prety.flatMap((r) => (r.od === z.id ? [r.do] : r.do === z.id ? [r.od] : [])).map((id) => wymagane(k.wezly.find((v) => v.id === id), 'węzeł'));
       const q = bezMagnesu ? cel : { x: domagnesuj(cel.x, sasiedzi.map((v) => v.x), s), y: domagnesuj(cel.y, sasiedzi.map((v) => v.y), s) };
       const nowa = przesunWezel(p, k, z.id, q, bezMagnesu);
       return nowa === k ? p : { ...p, kratownica: nowa };

@@ -20,17 +20,26 @@ import { Zwijane } from '../ui/Zwijane.tsx';
 import css from './dane.module.css';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const UwagiKontekst = createContext<ReadonlyMap<string, Uwaga[]>>(new Map());
 /** Czy belka zgina się w dwóch płaszczyznach albo ma siłę podłużną. */
 const PrzestrzenKontekst = createContext(false);
 export const usePrzestrzenna = (): boolean => useContext(PrzestrzenKontekst);
 
+function useTaSamaTresc(teraz: readonly Uwaga[]): readonly Uwaga[] {
+  const trzymana = useRef(teraz);
+
+  if (JSON.stringify(trzymana.current) !== JSON.stringify(teraz)) trzymana.current = teraz;
+
+  return trzymana.current;
+}
+
 /** Podczas przeciągania wyniki zmieniają się co klatkę, a uwagi rzadko. Panel odświeża się tylko z powodu uwag. */
 export function DostawcaUwag({ children }: { children: ReactNode }) {
   const wynik = useAnaliza();
-  const tresc = JSON.stringify(wynik.ok ? wynik.analiza.uwagi : wynik.uwagi);
-  const mapa = useMemo(() => rozdzielUwagi(JSON.parse(tresc) as Uwaga[]), [tresc]);
+  const uwagi = useTaSamaTresc(wynik.ok ? wynik.analiza.uwagi : wynik.uwagi);
+  const mapa = useMemo(() => rozdzielUwagi(uwagi), [uwagi]);
   return <PrzestrzenKontekst value={wynik.ok && wynik.model.przestrzen !== null}><UwagiKontekst value={mapa}>{children}</UwagiKontekst></PrzestrzenKontekst>;
 }
 
@@ -142,7 +151,7 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, u
           onKeyDown={(e) => {
             if (usunNazwa === null || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
             e.stopPropagation();
-            const sasiad = ref.current!.nextElementSibling ?? ref.current!.previousElementSibling;
+            const sasiad = wymagane(ref.current, 'element strony').nextElementSibling ?? wymagane(ref.current, 'element strony').previousElementSibling;
             usunElement();
             sasiad?.querySelector('button')?.focus();
           }}
@@ -174,7 +183,8 @@ function usePoleCelu<T extends HTMLElement>(sciezka: string | undefined): RefObj
   const cel = useCel((s) => sciezka !== undefined && s.pole === sciezka);
   useEffect(() => {
     if (!cel) return;
-    ref.current!.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
+    const pole: HTMLElement | null = ref.current;
+    wymagane(pole, 'element strony').querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
     useCel.setState({ pole: null });
     void przewinPoRozwinieciu(() => ref.current, { block: 'center' });
   }, [cel]);

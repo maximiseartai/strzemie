@@ -1,3 +1,5 @@
+export { wymagane } from './wymagane.ts';
+
 type Rzecz = object | number | string;
 
 export type Niepusta<T> = readonly [T, ...T[]];
@@ -39,12 +41,6 @@ export function trojkiWKolo<T extends Rzecz>(lista: readonly T[]): [T, T, T][] {
   }
 
   return trojki;
-}
-
-export function wymagane<T>(wartosc: T | null | undefined, czego: string): T {
-  if (wartosc === null || wartosc === undefined) throw new Error(`Brakuje: ${czego}.`);
-
-  return wartosc;
 }
 
 export function element(tablica: ArrayLike<number>, i: number): number {

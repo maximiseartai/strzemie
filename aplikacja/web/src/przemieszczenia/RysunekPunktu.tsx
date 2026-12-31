@@ -15,6 +15,8 @@ import { dobierzPowiekszenie, najblizszyPunkt, Nazwy, Obciazenia, Odksztalcona, 
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { stopnie, wypadkowa, type Kierunkowa } from './Wypadkowa.tsx';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 /** Punkt trzyma się węzła, gdy jest od niego bliżej niż tyle, px. */
 const MAGNES = 11;
@@ -28,7 +30,7 @@ function naDrodze(wynik: Policzony, s: number): Punkt {
     if (zostalo <= p.L + 1e-9) return zostalo < 1e-6 ? { wezel: p.dane.od } : zostalo > p.L - 1e-6 ? { wezel: p.dane.do } : { pret: p.dane.id, x: Math.round(zostalo * 1000) / 1000 };
     zostalo -= p.L;
   }
-  return { wezel: prety.at(-1)!.dane.do };
+  return { wezel: wymagane(prety.at(-1), 'pręt').dane.do };
 }
 
 /** Pręt i miejsce na nim, także dla węzła. */
@@ -52,13 +54,13 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
   const m = miejscePunktu(wynik, punkt);
   const calosc = wynik.model.prety.reduce((s, p) => s + p.L, 0);
   const obracany = kratownica && 'pret' in punkt;
-  const srodek = obracany ? wynik.model.prety[m.nr]!.L / 2 : m.x;
+  const srodek = obracany ? wymagane(wynik.model.prety[m.nr], 'pręt').L / 2 : m.x;
   const przesuniecie = useMemo(() => {
-    const p = wynik.model.prety[m.nr]!;
+    const p = wymagane(wynik.model.prety[m.nr], 'pręt');
     // Oś pręta w stu równych odstępach trafia w punkt co najmniej tak dokładnie, jak go widać.
     const t = osOdksztalcona(wynik, stan, m.nr, 100);
     const i = Math.min(Math.round((100 * srodek) / p.L), 100);
-    return [t[3 * i]! / 1000, t[3 * i + 1]! / 1000] as const;
+    return [wymagane(t[3 * i], 'wartość') / 1000, wymagane(t[3 * i + 1], 'wartość') / 1000] as const;
   }, [wynik, stan, m.nr, srodek]);
   const wartosci = useMemo(() => new Map(kierunkiPunktu(uklad, punkt).map((k): [Kierunek, number] => [k,
     k === 'poziomo' ? przesuniecie[0] : k === 'pionowo' ? -przesuniecie[1] : stronaKierunku(k) !== null && 'wezel' in punkt ? obrotPrzyPrzegubie(wynik, stan, punkt.wezel, k) : obrotPrzekroju(wynik, stan, m.nr, srodek)])), [uklad, wynik, stan, punkt, przesuniecie, m.nr, srodek]);
@@ -71,9 +73,9 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
   const margines = { gora: (belka ? 84 : 72) + pietra + (0), prawo: belka ? 40 : 112, dol: belka ? 158 : 84, lewo: belka ? 40 : 84 };
 
   const wskaz = (e: PointerEvent<SVGElement>, rzut: Rzut) => {
-    const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+    const r = ramkaRysunku(e);
     const q = najblizszyPunkt(uklad, rzut, [e.clientX - r.left, e.clientY - r.top]);
-    const p = wynik.model.prety[q.pret]!;
+    const p = wymagane(wynik.model.prety[q.pret], 'pręt');
     const px = q.x * rzut.skala;
     const dl = p.L * rzut.skala;
     // W kratownicy środek pręta znaczy cały pręt, a reszta najbliższy węzeł.
@@ -89,7 +91,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
     if (kratownica && 'wezel' in punkt && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       const i = wezly.findIndex((w) => w.id === punkt.wezel) + (e.key === 'ArrowRight' ? 1 : -1);
-      przesun({ wezel: wezly[(i + wezly.length) % wezly.length]!.id });
+      przesun({ wezel: wymagane(wezly[(i + wezly.length) % wezly.length], 'węzeł').id });
       return;
     }
     const s = { ArrowLeft: m.droga - krok, ArrowRight: m.droga + krok, Home: 0, End: calosc }[e.key];
@@ -101,7 +103,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
     const mijany = e.key === 'Home' || e.key === 'End' ? undefined : wezlyNaDrodze.find((v) => (v - m.droga) * (v - s) < 0 && Math.abs(v - m.droga) > 1e-6);
     przesun(naDrodze(wynik, mijany ?? Math.min(Math.max(s, 0), calosc)));
   };
-  const nazwa = 'wezel' in punkt ? `węzeł ${punkt.wezel}` : obracany ? `pręt ${punkt.pret}` : `pręt ${punkt.pret}, ${dana(punkt.x, 'm')} od ${wynik.model.prety[m.nr]!.dane.od}`;
+  const nazwa = 'wezel' in punkt ? `węzeł ${punkt.wezel}` : obracany ? `pręt ${punkt.pret}` : `pręt ${punkt.pret}, ${dana(punkt.x, 'm')} od ${wymagane(wynik.model.prety[m.nr], 'pręt').dane.od}`;
 
   return (
     <Plotno
@@ -117,7 +119,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
           </>
         );
       }}
-      svg={{ 'data-trzymany': trzymany || undefined } as React.SVGProps<SVGSVGElement>}
+      svg={{ 'data-trzymany': trzymany || undefined }}
     >
       {(rzut, { szer, wys }) => {
         const powiekszenie = mnoznik * dobierzPowiekszenie(wynik, stan, rzut, 64);
@@ -184,7 +186,7 @@ function PrzegubyPo({ podstawa: { uklad }, wynik, stan, rzut, powiekszenie }: { 
         if (!konce.some(Boolean)) return null;
         const [x, y] = rzut.px(w.x, w.y);
         const nr = wynik.model.numerWezla.get(w.id) ?? i;
-        return <circle key={w.id} className={css.przegub} cx={x + k * stan.ruch[6 * nr]!} cy={y - k * stan.ruch[6 * nr + 1]!} r={4} />;
+        return <circle key={w.id} className={css.przegub} cx={x + k * wymagane(stan.ruch[6 * nr], 'ruch')} cy={y - k * wymagane(stan.ruch[6 * nr + 1], 'ruch')} r={4} />;
       })}
     </g>
   );

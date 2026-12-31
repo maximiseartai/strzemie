@@ -26,6 +26,7 @@ import { ZnakPretow, ZnakWplywu, type Znak } from '../ui/znaki.tsx';
 import { gestWBok } from '../ui/gest.ts';
 import { useMaLinieWplywu, useWidacWplyw } from './wplyw.ts';
 import { Wplyw } from './Wplyw.tsx';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 /** Poniżej tej szerokości przełącznik ma jeden wiersz, a przyciski drugi, px. */
 const DWA_WIERSZE = 740;
@@ -119,12 +120,12 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
 
   const doPretow = plyta ? null : <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onPointerDown={(e) => e.stopPropagation()} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
   const przyciski = <Przyciski>{doPretow}{zamiast}<div onPointerDown={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()}><Rysunki tresc={() => <WykresyNaPapierze projekt={projekt} dane={dane} stan={stan} />} nazwa={projekt.nazwa} samZnak /></div></Przyciski>;
-  const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={dane[0]!.wielkosc} />;
+  const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={wymagane(dane[0], 'dane').wielkosc} />;
 
   return (
     <div className={css.zestaw} data-ciasno={ciasno || undefined}>
       {osobno ? <div className={css.przyciski} data-dwa={os.szerokosc < DWA_WIERSZE || undefined} data-bez-znakow={os.szerokosc < ZE_ZNAKAMI_OD_PX || undefined}>{wybor}{przyciski}</div> : null}
-      <PoleKursora dane={dane} miejsca={miejsca.map((m) => m.x)} maksimum={() => najwiekszyBezwzglednie(dane[0]!)}>
+      <PoleKursora dane={dane} miejsca={miejsca.map((m) => m.x)} maksimum={() => najwiekszyBezwzglednie(wymagane(dane[0], 'dane'))}>
         {dane.map((d, i) => (
           <Wykres
             key={`${rzut}:${d.wielkosc}`} dane={d} os={os} wysokosc={wysokosci[d.wielkosc]} podpory={podpory}
@@ -145,7 +146,7 @@ function CoPokazujemy({ analiza, stan, rzut, wielkosc }: { analiza: Analiza; sta
   const [teraz, obwiednia] = useMemo(() => (['teraz', 'sgn'] as const).map((s) => {
     const { min, max } = daneWykresu(wielkosc, analiza, s, rzut);
 
-    return liczba(max.reduce((m, v, i) => Math.max(m, v, -min[i]!), 0), WIELKOSCI[wielkosc].format);
+    return liczba(max.reduce((m, v, i) => Math.max(m, v, -element(min, i)), 0), WIELKOSCI[wielkosc].format);
   }), [analiza, rzut, wielkosc]);
 
   return (

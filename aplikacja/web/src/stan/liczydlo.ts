@@ -1,6 +1,7 @@
 /** Kolejka do wątku, który liczy próby. Robi jedną rzecz naraz, a z czekających zostaje najnowsza od każdego pytającego. */
 import type { Projekt, Proba } from '@strzemie/silnik';
 import type { Materialy, RuchBelki, Wiadomosc, Zlecenie } from './zniszczenie.worker.ts';
+import { zNaszegoWatku } from './watek.ts';
 
 export type { Materialy } from './zniszczenie.worker.ts';
 
@@ -50,7 +51,7 @@ function przerwij(): void {
 
 function uruchom(): Worker {
   const w = new Worker(new URL('./zniszczenie.worker.ts', import.meta.url), { type: 'module' });
-  w.onmessage = ({ data }: MessageEvent<Wiadomosc>) => odbierz(data);
+  w.onmessage = zNaszegoWatku<Wiadomosc>(odbierz);
   // Belka, której silnik nie umie zbadać, nie może zatrzymać kolejnych.
   w.onerror = () => odbierz({ co: 'proba', proba: null, powod: null, koniec: true });
   return w;

@@ -15,9 +15,10 @@ import { klucz, type Punkt } from '@strzemie/edycja/znajdz/wybor';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykres.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const BRZEG = { lewy: 56, prawy: 16, gora: 40, dol: 48 } as const;
-const NAJNIZSZA = WYSOKOSCI[0]!;
+const NAJNIZSZA = wymagane(WYSOKOSCI[0], 'wysokość');
 const KROK = 50;
 /** Dalej niż tyle od punktu kursor niczego nie wskazuje, px. */
 const ZASIEG = 28;
@@ -71,7 +72,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
   const dol = h - BRZEG.dol;
   const px = (wys: number): number => BRZEG.lewy + ((wys - NAJNIZSZA) / KROK + 0.5) * pasmo;
   const py = (v: number): number => dol - ((v - zakres.min) / (zakres.max - zakres.min)) * (dol - BRZEG.gora);
-  const miejsce = (p: Punkt) => ({ x: px(p.h) + (((p.b - SZEROKOSCI[0]!) / KROK + 0.5) / SZEROKOSCI.length - 0.5) * pasmo * 0.86, y: py(p.y) });
+  const miejsce = (p: Punkt) => ({ x: px(p.h) + (((p.b - wymagane(SZEROKOSCI[0], 'szerokość')) / KROK + 0.5) / SZEROKOSCI.length - 0.5) * pasmo * 0.86, y: py(p.y) });
 
   const rozmiar = [w, h, zakres] as const;
   const naEkranie = useMemo(() => punkty.map((p) => ({ p, ...miejsce(p), widoczny: dostepna(p) })), [punkty, dostepna, ...rozmiar]);
@@ -79,7 +80,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
   const srednica = Math.max(4, Math.min(7, pasmo / 9));
 
   const najblizszy = (e: PointerEvent): Punkt | null => {
-    const r = ref.current!.getBoundingClientRect();
+    const r = wymagane(ref.current, 'element strony').getBoundingClientRect();
     const [x, y] = [e.clientX - r.left, e.clientY - r.top];
     let naj: Punkt | null = null;
     let odleglosc = e.pointerType === 'touch' ? Infinity : ZASIEG ** 2;
@@ -102,7 +103,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
         : e.key === 'Home' ? [najlepszeWKolumnie, 0, 0] : e.key === 'End' ? [najlepszeWKolumnie, najlepszeWKolumnie.length - 1, 0] : [[], 0, 0];
     if (t.length === 0) return;
     e.preventDefault();
-    wskaz(t[Math.min(Math.max(i + krok, 0), t.length - 1)]!);
+    wskaz(wymagane(t[Math.min(Math.max(i + krok, 0), t.length - 1)], 'wartość'));
   };
 
   const pod = podKursorem === null ? null : naEkranie.find((q) => klucz(q.p) === podKursorem && q.widoczny) ?? null;
@@ -112,11 +113,11 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
 
   const wysokoscPod = (x: number): number => {
     const i = Math.round((x - BRZEG.lewy) / pasmo) - 1;
-    return WYSOKOSCI[Math.min(Math.max(i, 0), WYSOKOSCI.length - 1)]!;
+    return wymagane(WYSOKOSCI[Math.min(Math.max(i, 0), WYSOKOSCI.length - 1)], 'wysokość');
   };
   const ciagnie = (e: PointerEvent) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const x = Math.min(Math.max(e.clientX - ref.current!.getBoundingClientRect().left, BRZEG.lewy + pasmo), w - BRZEG.prawy);
+    const x = Math.min(Math.max(e.clientX - wymagane(ref.current, 'element strony').getBoundingClientRect().left, BRZEG.lewy + pasmo), w - BRZEG.prawy);
     ciagnij(x);
     ogranicz({ h: wysokoscPod(x) });
   };

@@ -11,6 +11,7 @@ import css from './scena.module.css';
 import { sledzOs, type Kursor } from './useMysz.ts';
 import { naEkran, odksztalc, type Cel } from './wskazanie.ts';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Przesuwa element nad punkt sceny w tej samej klatce, w której rysuje się obraz. */
 function usePrzypiecie(most: Most, punkt: () => Vector3): RefObject<HTMLDivElement | null> {
@@ -52,7 +53,7 @@ export function miejsceUchwytu(most: Most, cel: Cel, x: number): Vector3 {
   const b = Math.max(...cel.model.geometria.pasma.map((p) => p.b)) / 2000;
   const naroza = [-0.08 * h, 1.08 * h].flatMap((y) => [-1, 1].map((s) => odksztalc(cel, new Vector3(x, y, s * (b + 0.08 * h)))));
   const { kamera } = most;
-  if (!kamera) return naroza[0]!;
+  if (!kamera) return wymagane(naroza[0], 'naroże');
   const wysokosc = (p: Vector3) => p.clone().project(kamera).y;
   return naroza.reduce((a, q) => (wysokosc(q) < wysokosc(a) ? q : a));
 }

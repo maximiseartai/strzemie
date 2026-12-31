@@ -3,6 +3,7 @@ import type { OsiadanieStopy, WarstwaPodloza, Warstewka } from '@strzemie/silnik
 import { zapis } from '../format.ts';
 
 import css from './osiadanie.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface KolumnaOsiadania {
   readonly nazwa: string;
@@ -16,7 +17,7 @@ export const KOLUMNY_OSIADANIA: readonly KolumnaOsiadania[] = [
 ];
 
 export function komorkiWarstewki({ od, dokad, warstwa, pierwotne, eta, dodatkowe, wtorne, s }: Warstewka, warstwy: readonly WarstwaPodloza[]): string[] {
-  const { nazwa, M0 = 0, M = M0 } = warstwy[warstwa]!;
+  const { nazwa, M0 = 0, M = M0 } = wymagane(warstwy[warstwa], 'warstwa');
 
   return [zapis(od, 2), zapis(dokad, 2), nazwa, zapis(pierwotne, 1), zapis(eta, 3), zapis(dodatkowe, 1), zapis(wtorne, 1), zapis(M0, 0), zapis(M, 0), zapis(s, 2)];
 }

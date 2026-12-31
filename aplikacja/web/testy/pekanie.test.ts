@@ -6,7 +6,7 @@ import { rosnaceObciazenie, rozstawWyposazenie } from '../src/scena/obciazenia.t
 import { przerwyBelki } from '../src/scena/podpory.ts';
 import { KOLUMNY } from '../src/scena/pola.ts';
 import { siatkiRozpadu } from '../src/scena/rozpad-siatki.ts';
-import { ksztaltUkosnej, lamaneRysy, rysyBelki } from '../src/scena/rysy.ts';
+import { ksztaltUkosnej, lamaneRysy, rysyBelki, rysyZProby } from '../src/scena/rysy.ts';
 import { CALE_DOJSCIE, NAJWOLNIEJ, osCzasu, trzyChwile, utworzPokaz } from '../src/stan/pokaz.ts';
 import { probaPodCiezarem } from '../src/stan/wlasny-ciezar.ts';
 import { zdanieKoncowe } from '../src/stan/zniszczenie.ts';
@@ -217,6 +217,13 @@ describe('rysy', () => {
     expect(a).toBeCloseTo(b!, 9);
     expect(lamane.some((l) => l.punkty.every((q) => q.y > 0.499))).toBe(false);
   });
+  it('dopóki próba się liczy, scena ma rysy z poprzedniej belki', () => {
+    const { model, proba } = zniszcz(() => {});
+
+    expect(rysyZProby(model, null)).toEqual(rysyBelki(model, null));
+    expect(rysyZProby(model, proba)).toEqual(rysyBelki(model, proba.rysy, proba.kroki.at(-1)?.pola.sily));
+  });
+
   it('dopóki nowa próba się liczy, zostają rysy z poprzedniej belki, ale nie poza jej końcem', () => {
     siatka((p) => { p.nazwa = 'dluga'; });
     const krotka = zbudujModel({ ...nowyProjekt(), belka: { ...nowyProjekt().belka, dlugosc: 3, podpory: nowyProjekt().belka.podpory.map((q, i) => ({ ...q, x: 3 * i })) } });

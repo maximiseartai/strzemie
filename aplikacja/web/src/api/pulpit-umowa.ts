@@ -20,3 +20,9 @@ export interface Pulpit {
   zapiszPdf(nazwa: string): void;
   zapisane(): void;
 }
+
+declare global {
+  interface Window {
+    pulpit?: Pulpit;
+  }
+}

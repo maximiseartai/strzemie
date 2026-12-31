@@ -20,6 +20,8 @@ import { miejscePunktu } from './RysunekPunktu.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
 import { doCyfr, zKropka } from '@strzemie/silnik/zapis';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 /** Tyle ma na ekranie największa amplituda postaci, przesunięcie od samej siły bez drgań i najdalsze wychylenie w ogóle, px. */
 const [POSTAC, BEZ_DRGAN, NAJDALEJ] = [38, 7, 84];
@@ -35,8 +37,8 @@ interface Ksztalty { linie: Float32Array[][]; masy: { x: number[]; y: number[] }
 const ILE = 24;
 function ksztalty(d: Drgania): Ksztalty {
   const { podstawowy } = d;
-  const stany = stanyJednostkowe(d).map((id) => podstawowy.stany[podstawowy.model.uklad.przypadki.findIndex((p) => p.id === id)]!);
-  const wezel = (nr: number) => ({ x: stany.map((s) => s.ruch[6 * nr]!), y: stany.map((s) => -s.ruch[6 * nr + 1]!) });
+  const stany = stanyJednostkowe(d).map((id) => wymagane(podstawowy.stany[podstawowy.model.uklad.przypadki.findIndex((p) => p.id === id)], 'stan'));
+  const wezel = (nr: number) => ({ x: stany.map((s) => wymagane(s.ruch[6 * nr], 'ruch')), y: stany.map((s) => -wymagane(s.ruch[6 * nr + 1], 'ruch')) });
   return {
     linie: podstawowy.model.prety.map((_, nr) => stany.map((s) => osOdksztalcona(podstawowy, s, nr, ILE))),
     masy: d.masy.map((m) => wezel(m.nr)), sila: d.wezelSily === null ? null : wezel(d.wezelSily),
@@ -82,7 +84,7 @@ function Ruch({ podstawa: { uklad, wynik }, d, masy, punktSily, w, postac, rzut,
   const pxNaMetr = useMemo(() => {
     const najdalej = (F: readonly number[]) => Math.max(...k.masy.map((m) => Math.hypot(suma(m.x, F), suma(m.y, F))), 1e-12);
     const sila = samaSila(d, w);
-    return { postaci: d.postacie.map((p) => POSTAC / najdalej(silyPostaci(d, p))), sily: BEZ_DRGAN / najdalej(sila), reki: POSTAC / najdalej(silyPostaci(d, d.postacie[0]!)) * Math.max(...silyPostaci(d, d.postacie[0]!).map(Math.abs), 1e-9) };
+    return { postaci: d.postacie.map((p) => POSTAC / najdalej(silyPostaci(d, p))), sily: BEZ_DRGAN / najdalej(sila), reki: POSTAC / najdalej(silyPostaci(d, wymagane(d.postacie[0], 'postać drgań'))) * Math.max(...silyPostaci(d, wymagane(d.postacie[0], 'postać drgań')).map(Math.abs), 1e-9) };
   }, [d, k, w]);
   const o = useMemo(() => odpowiedz(d, w), [d, w]);
 
@@ -92,7 +94,7 @@ function Ruch({ podstawa: { uklad, wynik }, d, masy, punktSily, w, postac, rzut,
     const c = px * (naj > NAJDALEJ / 2 ? (NAJDALEJ * (1 - Math.exp(-naj / NAJDALEJ))) / naj : 1);
     gdzie?.setAttribute('d', k.linie.map((stany, nr) => {
       const p = pretNaEkranie(d.uklad, nr, rzut);
-      return lamana(Array.from({ length: ILE + 1 }, (_, i) => { const [x, y] = punktPreta(p, (p.L * i) / ILE); let [u, v] = [0, 0]; stany.forEach((s, a) => { u += (F[a] ?? 0) * s[3 * i]!; v += (F[a] ?? 0) * s[3 * i + 1]!; }); return [x + (c * u) / 1000, y - (c * v) / 1000]; }));
+      return lamana(Array.from({ length: ILE + 1 }, (_, i) => { const [x, y] = punktPreta(p, (p.L * i) / ILE); let [u, v] = [0, 0]; stany.forEach((s, a) => { u += (F[a] ?? 0) * wymagane(s[3 * i], 'odcinek'); v += (F[a] ?? 0) * wymagane(s[3 * i + 1], 'odcinek'); }); return [x + (c * u) / 1000, y - (c * v) / 1000]; }));
     }).join(''));
     if (gdzie !== linia.current) return;
     const przesun = (grupa: SVGGElement | null | undefined, q: { x: number[]; y: number[] }) => grupa?.setAttribute('transform', `translate(${zKropka(c * suma(q.x, F))} ${zKropka(c * suma(q.y, F))})`);
@@ -108,30 +110,30 @@ function Ruch({ podstawa: { uklad, wynik }, d, masy, punktSily, w, postac, rzut,
     let id = 0;
     if (puszczone && !mniejRuchu() && gra) {
       const poczatek = puszczone.F;
-      const u0 = d.delta.map((q) => q.reduce((s, v, i) => s + v.razem * poczatek[i]!, 0));
+      const u0 = d.delta.map((q) => q.reduce((s, v, i) => s + v.razem * wymagane(poczatek[i], 'początek'), 0));
       const q = udzialy(d, u0);
-      const wolniej = zwolnienie(d.postacie[0]!.omega);
+      const wolniej = zwolnienie(wymagane(d.postacie[0], 'postać drgań').omega);
       const klatka = (t: number) => {
         const s = Math.max(t - puszczone.kiedy, 0) / 1000 / wolniej;
         const F = d.stopnie.map(() => 0);
-        d.postacie.forEach((p, n) => { const c = q[n]! * Math.exp(-TLUMIENIE * p.omega * s) * Math.cos(p.omega * s); silyPostaci(d, p).forEach((v, i) => { F[i]! += c * v; }); });
+        d.postacie.forEach((p, n) => { const c = wymagane(q[n], 'wartość') * Math.exp(-TLUMIENIE * p.omega * s) * Math.cos(p.omega * s); silyPostaci(d, p).forEach((v, i) => { F[i] = (F[i] ?? 0) + c * v; }); });
         pokaz(F, pxNaMetr.sily);
-        if (Math.exp(-TLUMIENIE * d.postacie[0]!.omega * s) > 0.02) id = requestAnimationFrame(klatka);
+        if (Math.exp(-TLUMIENIE * wymagane(d.postacie[0], 'postać drgań').omega * s) > 0.02) id = requestAnimationFrame(klatka);
         else pusc(null);
       };
       id = requestAnimationFrame(klatka);
       return () => cancelAnimationFrame(id);
     }
-    const p = postac === null ? null : d.postacie[postac]!;
+    const p = postac === null ? null : wymagane(d.postacie[postac], 'postać drgań');
     const F = p ? silyPostaci(d, p) : o ? silyDynamiczne(d, w, o) : silyPostaci(d, d.postacie.reduce((a, b) => (Math.abs(b.omega - w.p) < Math.abs(a.omega - w.p) ? b : a))).map((v) => v * 1e6);
-    const px = p ? pxNaMetr.postaci[postac!]! : pxNaMetr.sily;
+    const px = postac === null ? pxNaMetr.sily : wymagane(pxNaMetr.postaci[postac], 'postać');
     if (!gra) {
       // Bez ruchu widać oba skrajne położenia naraz.
       pokaz(F, px);
       narysuj(F.map((v) => -v), px, druga.current);
       return;
     }
-    const tempo = p ? 1 : Math.min(Math.max(w.p / d.postacie[0]!.omega, 0.25), 3);
+    const tempo = p ? 1 : Math.min(Math.max(w.p / wymagane(d.postacie[0], 'postać drgań').omega, 0.25), 3);
     let poprzednia = performance.now();
     const klatka = (t: number) => {
       // Faza biegnie dalej, gdy zmienia się częstość albo masa, więc ruch nie zaczyna się od nowa przy każdym pikselu suwaka.
@@ -147,14 +149,14 @@ function Ruch({ podstawa: { uklad, wynik }, d, masy, punktSily, w, postac, rzut,
   /** Siły, od których ta masa przesuwa się tak jak ręka. Rusza się tylko tam, gdzie konstrukcja jej pozwala. */
   const zaReka = (masa: number, dx: number, dy: number): number[] => {
     const F = d.stopnie.map(() => 0);
-    d.stopnie.forEach((s, i) => { if (s.masa === masa) F[i] = ((s.kierunek === 'x' ? dx : dy) / pxNaMetr.sily) / d.delta[i]![i]!.razem; });
+    d.stopnie.forEach((s, i) => { if (s.masa === masa) F[i] = ((s.kierunek === 'x' ? dx : dy) / pxNaMetr.sily) / wymagane(d.delta[i]?.[i], 'współczynnik δ').razem; });
     return F;
   };
   const chwyc = (e: PointerEvent<SVGGElement>, masa: number) => {
     if (e.button !== 0 || !e.isPrimary) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    const [x, y] = [k.masy[masa]!.x, k.masy[masa]!.y].map((t) => pxNaMetr.sily * suma(t, widoczne.current)) as [number, number];
-    reka.current = { masa, x: e.clientX, y: e.clientY, od: [x, y] };
+    const { x, y } = wymagane(k.masy[masa], 'masa');
+    reka.current = { masa, x: e.clientX, y: e.clientY, od: wPare([x, y], (t) => pxNaMetr.sily * suma(t, widoczne.current)) };
     pusc(null);
     ustawTrzymana(masa);
   };
@@ -166,7 +168,7 @@ function Ruch({ podstawa: { uklad, wynik }, d, masy, punktSily, w, postac, rzut,
     narysuj(F, pxNaMetr.sily);
   };
   const puscReke = () => { if (!reka.current) return; reka.current = null; pusc({ F: widoczne.current, kiedy: performance.now() }); ustawTrzymana(null); };
-  useImperativeHandle(ref, () => ({ szarpnij: () => { const s = d.stopnie[0]!; const F = zaReka(s.masa, s.kierunek === 'x' ? POSTAC : 0, s.kierunek === 'y' ? POSTAC : 0); widoczne.current = F; pusc({ F, kiedy: performance.now() }); } }));
+  useImperativeHandle(ref, () => ({ szarpnij: () => { const s = wymagane(d.stopnie[0], 'stopień swobody'); const F = zaReka(s.masa, s.kierunek === 'x' ? POSTAC : 0, s.kierunek === 'y' ? POSTAC : 0); widoczne.current = F; pusc({ F, kiedy: performance.now() }); } }));
 
   return (
     <>
@@ -178,12 +180,12 @@ function Ruch({ podstawa: { uklad, wynik }, d, masy, punktSily, w, postac, rzut,
         const p = pretNaEkranie(uklad, nr, rzut);
         const [cx, cy] = punktPreta(p, x);
         const r = Math.min(Math.max(7 + 0.9 * Math.cbrt(m.m), 10), 20);
-        const wezel = d.masy.findIndex((q) => { const v = d.uklad.wezly[q.nr]!; const [a, b] = rzut.px(v.x, v.y); return Math.hypot(a - cx, b - cy) < 0.5; });
+        const wezel = d.masy.findIndex((q) => { const v = wymagane(d.uklad.wezly[q.nr], 'węzeł'); const [a, b] = rzut.px(v.x, v.y); return Math.hypot(a - cx, b - cy) < 0.5; });
         const sila = postac === null && w.masa === wezel;
         const chwytany = d.stopnie.some((s) => s.masa === wezel);
         return (
           <g key={i}>
-            <Przesuwka nazwa={`Miejsce masy ${i + 1}`} miejsce={{ pret: uklad.prety[nr]!.id, x }} onZmiana={(punkt) => ustaw({ masy: masy.map((q, nrMasy) => (nrMasy === i ? { ...q, punkt } : { ...q })) })} wynik={wynik} rzut={rzut} />
+            <Przesuwka nazwa={`Miejsce masy ${i + 1}`} miejsce={{ pret: wymagane(uklad.prety[nr], 'pręt').id, x }} onZmiana={(punkt) => ustaw({ masy: masy.map((q, nrMasy) => (nrMasy === i ? { ...q, punkt } : { ...q })) })} wynik={wynik} rzut={rzut} />
             <g ref={(el) => { if (wezel >= 0) grupy.current[wezel] = el; }}>
               {sila ? <StrzalkaSily kierunek={w.kierunek} cx={cx} cy={cy} odstep={r} /> : null}
               <g className={chwytany ? css.silaX : undefined} data-masa={i + 1} data-trzymany={trzymana === wezel || undefined} {...(chwytany ? { onPointerDown: (e: PointerEvent<SVGGElement>) => chwyc(e, wezel), onPointerMove: prowadz, onPointerUp: puscReke, onPointerCancel: puscReke } : {})} data-chwyt="">
@@ -216,7 +218,7 @@ function SilaObokMasy({ punkt, kierunek, widoczna, uklad, wynik, rzut, ref }: { 
 
   return (
     <g>
-      <Przesuwka nazwa="Miejsce siły" miejsce={{ pret: uklad.prety[nr]!.id, x }} onZmiana={(nowy) => ustaw((s) => ({ wymuszenie: { ...s.wymuszenie, punkt: nowy } }))} wynik={wynik} rzut={rzut} />
+      <Przesuwka nazwa="Miejsce siły" miejsce={{ pret: wymagane(uklad.prety[nr], 'pręt').id, x }} onZmiana={(nowy) => ustaw((s) => ({ wymuszenie: { ...s.wymuszenie, punkt: nowy } }))} wynik={wynik} rzut={rzut} />
       <g ref={ref}>{widoczna ? <StrzalkaSily kierunek={kierunek} cx={cx} cy={cy} odstep={2} /> : null}</g>
     </g>
   );
@@ -232,7 +234,7 @@ export function KrzywaRezonansu({ d, wymuszenie: w, jednostka }: { d: Drgania; w
   const [podlacz, szer, ramka] = useSzerokosc(900);
   const [trzymany, ustawTrzymany] = useState(false);
   useEffect(() => gestWBok(ramka.current), [ramka]);
-  const koniec = Math.max(1.35 * d.postacie[Math.min(d.postacie.length, 3) - 1]!.omega, 1.1 * w.p);
+  const koniec = Math.max(1.35 * wymagane(d.postacie[Math.min(d.postacie.length, 3) - 1], 'postać drgań').omega, 1.1 * w.p);
   const [lewy, prawy] = [44, szer - 24];
   const x = (p: number) => lewy + ((prawy - lewy) * p) / koniec;
   // Krzywa wychodzi górą poza wykres, bo w rezonansie nie ma szczytu, a płaski wierzchołek by go udawał.
@@ -265,7 +267,7 @@ export function KrzywaRezonansu({ d, wymuszenie: w, jednostka }: { d: Drgania; w
           <clipPath id={okno}><rect x={lewy} y={GORA} width={Math.max(prawy - lewy, 1)} height={WYS - DOL - GORA} /></clipPath>
           <path className={css.krzywaRezonansu} clipPath={`url(#${okno})`} d={lamana(krzywa.map(({ p, v }) => [x(p), y(v)]))} />
           <g role="slider" tabIndex={0} aria-label="Częstość siły" aria-valuemin={0} aria-valuemax={wZaokragleniu(koniec, jednostka).wartosc} aria-valuenow={wZaokragleniu(w.p, jednostka).wartosc} aria-valuetext={`${zapisCzestosci(w.p, jednostka)}, ${W4(doCyfr(teraz, 3))} razy większe drgania`} className={css.silaX} data-trzymany={trzymany || undefined}
-            onPointerDown={(e) => { if (e.button !== 0 || !e.isPrimary) return; e.currentTarget.setPointerCapture(e.pointerId); ustawTrzymany(true); }} onPointerMove={(e) => { if (trzymany) nadaj(((e.clientX - e.currentTarget.ownerSVGElement!.getBoundingClientRect().left - lewy) / (prawy - lewy)) * koniec); }} onPointerUp={() => ustawTrzymany(false)} onPointerCancel={() => ustawTrzymany(false)} onKeyDown={klawisz}>
+            onPointerDown={(e) => { if (e.button !== 0 || !e.isPrimary) return; e.currentTarget.setPointerCapture(e.pointerId); ustawTrzymany(true); }} onPointerMove={(e) => { if (trzymany) nadaj(((e.clientX - ramkaRysunku(e).left - lewy) / (prawy - lewy)) * koniec); }} onPointerUp={() => ustawTrzymany(false)} onPointerCancel={() => ustawTrzymany(false)} onKeyDown={klawisz}>
             <path className={css.trzonX} strokeWidth={2} d={lamana([[x(w.p), GORA], [x(w.p), WYS - DOL + 6]])} />
             <circle className={css.poleChwytu} cx={x(w.p)} cy={WYS - DOL + 10} r={22} /><circle className={css.uchwyt} cx={x(w.p)} cy={WYS - DOL + 10} r={8} />
           </g>

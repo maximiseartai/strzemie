@@ -11,6 +11,7 @@ import {
   magnesy, polozenie, przyciagnij, przyciaganieDla, punktyZaczepienia, ustawPolozenie, ustawWartosc, wartosc, wartoscZRuchu,
   type Cel, type KtoraWartosc, type Magnes,
 } from './gest.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface AdresWartosci {
   id: string;
@@ -125,7 +126,7 @@ export function useGesty(os: Pick<OsX, 'doPx'>, svg: RefObject<SVGSVGElement | n
   const chwyc = (e: PointerEvent, chwyt: Chwyt) => {
     if (e.button !== 0 || trwajacy.current) return;
     e.stopPropagation();
-    svg.current!.setPointerCapture(e.pointerId);
+    wymagane(svg.current, 'element strony').setPointerCapture(e.pointerId);
     trwajacy.current = {
       wskaznik: e.pointerId, chwyt, x0: e.clientX, y0: e.clientY, prog: e.pointerType === 'touch' ? 6 : PROG_RUCHU,
       tryb: null, migawka: migawka(), zdarzenie: null, klatka: 0,

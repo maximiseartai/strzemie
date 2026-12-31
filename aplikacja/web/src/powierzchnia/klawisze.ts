@@ -12,9 +12,10 @@ import { patrz } from './widok.ts';
 import { otworzWpis, otworzWymiaryPiora } from './wpisy.ts';
 import { kratownicaNaEkranie } from './wynik.ts';
 import { wPolu } from '../ui/w-polu.ts';
+import { jestKluczem, klucze, wymagane } from '@strzemie/silnik/krotki';
 
 export const KLAWISZ: Record<Narzedzie, string> = { obrys: 'R', podpora: 'U', sila: 'S', rozlozone: 'Q', pret: 'T' };
-const NARZEDZIE = Object.fromEntries(Object.entries(KLAWISZ).map(([n, k]) => [k.toLowerCase(), n as Narzedzie]));
+const NARZEDZIE = new Map(klucze(KLAWISZ).map((n) => [KLAWISZ[n].toLowerCase(), n]));
 const KIERUNEK: Partial<Record<string, IdWidoku>> = { Digit0: 'start', Digit1: 'bok', Digit2: 'przod', Digit3: 'gora' };
 const GRUPA = { k: 'ksztalt', m: 'materialy', o: 'obciazenia', d: 'podpory' } as const;
 const RUCH: Partial<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
@@ -44,7 +45,7 @@ function przesun(dx: number, dy: number): void {
     const o = z?.co === 'otwor' ? p.otwory.find((v) => v.id === z.id) : undefined;
     if (o) return przesunOtwor(p, o, dx, dy);
     const k = z?.co === 'wezel' ? kratownicaNaEkranie(p) : null;
-    const w = k?.wezly.find((v) => v.id === z!.id);
+    const w = k?.wezly.find((v) => v.id === z?.id);
     return k && w && p.praca === 'tarcza' ? { ...p, kratownica: przesunWezel(p, k, w.id, { x: doCm(w.x + dx), y: doCm(w.y + dy) }) } : p;
   });
 }
@@ -83,14 +84,16 @@ function klawisz(e: KeyboardEvent): void {
     return zrobione();
   }
   if (/^[0-9,-]$/.test(e.key)) {
-    if (s.zaznaczone?.co === 'obciazenie') {
-      const podpis = rozmiesc(p, useKamera.getState(), false, null).podpisy.find((q) => q.klucz === s.zaznaczone!.id);
+    const { zaznaczone } = s;
+
+    if (zaznaczone?.co === 'obciazenie') {
+      const podpis = rozmiesc(p, useKamera.getState(), false, null).podpisy.find((q) => q.klucz === zaznaczone.id);
       if (podpis) otworzWpis(podpis, e.key);
       return zrobione();
     }
     const postaw = (a: number, b: number | null) => {
       const { pioro, cel } = ekran();
-      const od = pioro.at(-1)!;
+      const od = wymagane(pioro.at(-1), 'punkt pod piórem');
       if (b !== null) return postawRog({ x: doCm(od.x + a), y: doCm(od.y + b) });
       // Jedna liczba to długość krawędzi w stronę, w którą idzie kursor.
       const [dx, dy] = [(cel?.x ?? od.x + 1) - od.x, (cel?.y ?? od.y) - od.y];
@@ -105,13 +108,14 @@ function klawisz(e: KeyboardEvent): void {
     return zrobione();
   }
   const litera = e.key.toLowerCase();
-  const narzedzie = NARZEDZIE[litera];
+  const narzedzie = NARZEDZIE.get(litera);
   if (narzedzie && (narzedzie !== 'pret' || s.pokaz === 'kratownica')) {
     wybierzNarzedzie(narzedzie);
     return zrobione();
   }
-  if (litera in GRUPA) {
-    const grupa = GRUPA[litera as keyof typeof GRUPA];
+  if (jestKluczem(GRUPA, litera)) {
+    const grupa = GRUPA[litera];
+
     ustaw({ otwarte: s.otwarte === grupa ? null : grupa });
     zrobione();
   }

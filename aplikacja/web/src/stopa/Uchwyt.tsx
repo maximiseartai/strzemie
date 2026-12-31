@@ -1,10 +1,11 @@
 /** Rzecz na rysunku stopy, którą się chwyta: idzie za ręką jeden do jednego, Esc odwołuje ruch, a strzałki robią to samo z klawiatury. */
 import type { ReactNode } from 'react';
 import type { Uklad } from '@strzemie/uklady';
-import { useUklad, useZeStropu } from '../stan/uklad.ts';
+import { useZeStropu } from '../stan/uklad.ts';
 import { Uchwyt as UchwytUkladu, type RuchUchwytu, type Suwak } from '../uklad/Uchwyt.tsx';
 import { stanStopy, ustaw, type Uchwycone } from './stan.ts';
 import css from './rysunek.module.css';
+import { otwartaRama } from './podstawa.ts';
 
 export { Kolko, odwolajRuch } from '../uklad/Uchwyt.tsx';
 
@@ -24,7 +25,7 @@ interface Props extends Omit<RuchUchwytu<Przed>, 'przed' | 'onChwyt' | 'onKoniec
   children: ReactNode;
 }
 
-const przed = (): Przed => ({ u: useUklad.getState().uklad!, obwod: stanStopy().obwod });
+const przed = (): Przed => ({ u: otwartaRama(), obwod: stanStopy().obwod });
 
 function pusc(odwolany: Przed | null): void {
   ustaw({ ciagnie: null, ...(odwolany && { obwod: odwolany.obwod }) });

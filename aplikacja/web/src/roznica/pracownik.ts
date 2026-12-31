@@ -1,4 +1,5 @@
 /** Web Worker z rozpoznaniem powodu. */
 import { policz, type Zadanie } from './licz.ts';
+import { zNaszegoWatku } from '../stan/watek.ts';
 
-onmessage = ({ data }: MessageEvent<Zadanie>) => postMessage(policz(data));
+onmessage = zNaszegoWatku<Zadanie>((zadanie) => postMessage(policz(zadanie)));

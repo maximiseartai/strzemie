@@ -26,6 +26,7 @@ import css from './przekroj.module.css';
 import rdzen from './rdzen.module.css';
 import wlasne from './punkt.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props extends ZCzego {
   uchwyt: UchwytDymkow;
@@ -69,7 +70,7 @@ function WBelce({ uchwyt, onZapisz, material, onMaterial, wynik, przekroj }: Pro
           {wBok ? <PoleLiczbowe etykieta="Punkt w prawo od osi" jednostka="mm" wartosc={-punkt.z || 0} onZmiana={(w) => wybierz({ ...punkt, z: -w })} krok={10} krokMaly={1} krokDuzy={50} miejsca={0} /> : null}
         </div>
       </div>
-      <Przyciski><ZapisRysunku onZapisz={(sposob) => onZapisz(rysunek.current!, sposob)} /></Przyciski>
+      <Przyciski><ZapisRysunku onZapisz={(sposob) => onZapisz(wymagane(rysunek.current, 'rysunek'), sposob)} /></Przyciski>
     </>
   );
 }
@@ -153,7 +154,7 @@ function ZBoku({ u, kolumna, geometria, pole, punkt, kostka, fct, prety, strefa,
   /** Z góry kostka stoi w środku, a beton przesuwa się pod nią. Dodatnie z jest bliżej patrzącego, czyli niżej. */
   const naRysunku = (w: number) => (zBoku ? u.y(w) : y0 + (w - punkt.z) * u.skala);
   const linia = useMemo(
-    () => (kostka.s1 < 0.005 ? [] : liniaRysy(pole, punkt, kostka.widok, zakresBetonu(geometria, punkt, kostka.widok), u.skala, polowa, fct)),
+    () => (kostka.s1 < 0.005 ? [] : liniaRysy(pole, punkt, kostka.widok, zakresBetonu(geometria, punkt, kostka.widok), { skala: u.skala, polowa, fct })),
     [pole, punkt, kostka.widok, kostka.s1, geometria, u.skala, polowa, fct],
   );
   const sciezka = (czesc: readonly OdcinekRysy[]) => (czesc.length < 2 ? '' : `M${czesc.map((p) => `${zKropka(x0 + p.x)} ${zKropka(naRysunku(p.w))}`).join('L')}`);
@@ -181,7 +182,7 @@ function ZBoku({ u, kolumna, geometria, pole, punkt, kostka, fct, prety, strefa,
       {strzemiona.length > 0 && strzemie !== null ? (
         <Pojecie uchwyt={uchwyt} tytul="Strzemię" tresc="Przecina ukośną rysę i trzyma jej brzegi razem, czego poziome pręty same nie zrobią.">
           {strzemiona.map((v) => <line key={v} x1={v} x2={v} y1={u.gora + 6} y2={u.dol - 6} className={css.pole} stroke="transparent" strokeWidth="12" data-pomocnicze="" />)}
-          {strzemiona.map((v) => <line key={v} x1={v} x2={v} y1={u.gora + 6} y2={u.dol - 6} className={wlasne.zbrojenie} strokeWidth={Math.max(strefa!.srednica * u.skala, 1.5)} />)}
+          {strzemiona.map((v) => <line key={v} x1={v} x2={v} y1={u.gora + 6} y2={u.dol - 6} className={wlasne.zbrojenie} strokeWidth={Math.max(wymagane(strefa, 'strefa strzemion').srednica * u.skala, 1.5)} />)}
           <text x={wKolumnie(strzemie, 26)} y={odDolu ? u.gora - 7 : u.dol + 15} className={css.objasniony} textAnchor="middle">strzemię</text>
         </Pojecie>
       ) : null}
@@ -209,7 +210,7 @@ function pekniete(linia: readonly OdcinekRysy[]): OdcinekRysy[][] {
   const czesci: OdcinekRysy[][] = [];
   linia.forEach((p, i) => {
     if (!p.peka) return;
-    if (linia[i - 1]?.peka) czesci.at(-1)!.push(p);
+    if (linia[i - 1]?.peka) wymagane(czesci.at(-1), 'część').push(p);
     else czesci.push([p]);
   });
   return czesci;
@@ -312,7 +313,7 @@ export function Liczby({ kostka: { sigma, tau, s1, s2, kat }, skrecany, x, y, uc
 
 export function Kolo({ kostka, fct, kolumna, cy, uchwyt }: { kostka: StanKostki; fct: number; kolumna: Kolumna; cy: number; uchwyt: UchwytDymkow }) {
   const id = useId();
-  const k = koloMohra(kostka, fct, kolumna.od, kolumna.do, cy, Math.min(PROMIEN, (kolumna.do - kolumna.od) / 2 - 22));
+  const k = koloMohra(kostka, { fct, od: kolumna.od, do: kolumna.do, cy, r: Math.min(PROMIEN, (kolumna.do - kolumna.od) / 2 - 22) });
   const srodek = (kolumna.od + kolumna.do) / 2;
   const zero = k?.zero ?? srodek;
   const [gora, dol] = [cy - PROMIEN - 8, cy + PROMIEN + 8];

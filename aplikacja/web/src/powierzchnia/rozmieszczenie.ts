@@ -11,6 +11,8 @@ import { bezZer, type Kotwica } from '../uklad/rozmieszczenie.ts';
 import { jestPozioma } from '@strzemie/edycja/powierzchnia-wynik';
 import { krawedz, linie, naZewnatrz, obszar, obszarOtworu, type Obciazenie, type Podpora } from '@strzemie/edycja/powierzchnia';
 import { naEkran, wSwiat, type NaEkran } from './przestrzen.ts';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
+import { obciazeniaZ, podporyZ } from './czesci.ts';
 
 export interface Pole { x0: number; y0: number; x1: number; y1: number }
 export type CelPodpisu =
@@ -99,7 +101,7 @@ const skalaZnaku = (waski: boolean): number => (waski ? 1.15 : 1.35);
 
 function podpora(p: Powierzchnia, k: Kamera, E: NaEkran, v: Podpora, waski: boolean): RysunekPodpory[] {
   if (!('krawedz' in v)) {
-    if (v.rodzaj === 'linia') { const q = [E(v.a), E(v.b)]; return [{ id: v.id, kreski: M(q[0]!) + L(q[1]!), cienkie: '', znak: null, podpis: q[1]!, pole: wokol(q, 8) }]; }
+    if (v.rodzaj === 'linia') { const q = [E(v.a), E(v.b)]; return [{ id: v.id, kreski: M(wymagane(q[0], 'wartość')) + L(wymagane(q[1], 'wartość')), cienkie: '', znak: null, podpis: wymagane(q[1], 'wartość'), pole: wokol(q, 8) }]; }
     // Słup pod płytą: jego przekrój z przekątnymi, tak jak na rzucie stropu.
     const [a, b] = ['a' in v ? v.a / 2000 : 0.2, 'b' in v ? v.b / 2000 : 0.2];
     const [x, y] = [v.x, v.y];
@@ -154,7 +156,7 @@ function obciazenia(p: Powierzchnia, k: Kamera, E: NaEkran, wysokosc: (q: Punkt)
   const podpisy: Podpis[] = [];
   const rzedy = new Map<string, number>();
   const opis = (o: Obciazenie, x: number, y: number, kotwica: Kotwica, v: number, jednostka: string) => podpisy.push(podpis(o.id, x, y, `${bezZer(v)}\u202f${jednostka}`, kotwica, { co: 'wartosc', id: o.id }));
-  const rysunki = (p.obciazenia as Obciazenie[]).flatMap((o): RysunekObciazenia[] => {
+  const rysunki = obciazeniaZ(p).flatMap((o): RysunekObciazenia[] => {
     if ('krawedz' in o) return naKrawedziSciany(p, k, E, o, rzedy, opis);
     const h = p.grubosc / 2000;
     if (o.rodzaj === 'sila' && 'x' in o) {
@@ -163,7 +165,7 @@ function obciazenia(p: Powierzchnia, k: Kamera, E: NaEkran, wysokosc: (q: Punkt)
       const pion = rzutKierunku(k, wSwiat('plyta', { x: 0, y: 0 }, 1));
       const slad = 'slad' in o ? o.slad : undefined;
       const obrys = slad ? ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => { const r = { x: q.x + (a * slad.a) / 2000, y: q.y + (b * slad.b) / 2000 }; return E(r, h + wysokosc(r)); }) : null;
-      const pasmo = obrys ? `${M(obrys[0]!)}${obrys.slice(1).map(L).join('')}Z` : '';
+      const pasmo = obrys ? `${M(wymagane(obrys[0], 'naroże'))}${obrys.slice(1).map(L).join('')}Z` : '';
       if (-pion[1] < 0.3 * k.s) {
         // Z góry strzałka idzie prosto w rysunek: kółko z krzyżykiem, jak lotki strzały.
         const [r, d] = [8, 5.6];
@@ -182,20 +184,20 @@ function obciazenia(p: Powierzchnia, k: Kamera, E: NaEkran, wysokosc: (q: Punkt)
     const obrys = o.obszar ?? p.obrys;
     const dol = obrys.map((q) => E(q, h));
     const gora = obrys.map((q) => E(q, h + NAD_PLYTA));
-    const zGory = Math.hypot(gora[0]![0] - dol[0]![0], gora[0]![1] - dol[0]![1]) < 12;
+    const zGory = Math.hypot(wymagane(gora[0], 'góra')[0] - wymagane(dol[0], 'dół')[0], wymagane(gora[0], 'góra')[1] - wymagane(dol[0], 'dół')[1]) < 12;
     const srodekGory = gora.reduce((naj, q) => (q[1] < naj[1] ? q : naj));
     if (zGory) {
       const s = o.obszar ? wokol(dol, 0) : null;
       const naj = wokol(dol, 0);
       opis(o, s ? (s.x0 + s.x1) / 2 : (naj.x0 + naj.x1) / 2, s ? (s.y0 + s.y1) / 2 : naj.y0 - 18, 'middle', o.q, 'kN/m²');
-      return [{ id: o.id, pasmo: o.obszar ? `${M(dol[0]!)}${dol.slice(1).map(L).join('')}Z` : '', cienkie: o.obszar ? `${M(dol[0]!)}${dol.slice(1).map(L).join('')}Z` : '', grube: '', groty: '', pole: s ? wokol(dol, 0) : { x0: 0, x1: 0, y0: 0, y1: 0 } }];
+      return [{ id: o.id, pasmo: o.obszar ? `${M(wymagane(dol[0], 'dół'))}${dol.slice(1).map(L).join('')}Z` : '', cienkie: o.obszar ? `${M(wymagane(dol[0], 'dół'))}${dol.slice(1).map(L).join('')}Z` : '', grube: '', groty: '', pole: s ? wokol(dol, 0) : { x0: 0, x1: 0, y0: 0, y1: 0 } }];
     }
     // Strzałki stoją tylko wzdłuż dalszych brzegów, więc nie zasłaniają tego, co dzieje się z płytą.
     let [cienkie, groty] = ['', ''];
     let najdluzszy = { l: 0, x: srodekGory[0], y: srodekGory[1] };
     const srodek = wokol(dol, 0);
     obrys.forEach((a, i) => {
-      const b = obrys[(i + 1) % obrys.length]!;
+      const b = wymagane(obrys[(i + 1) % obrys.length], 'naroże');
       const [A, B] = [E(a, h + NAD_PLYTA), E(b, h + NAD_PLYTA)];
       if ((E(a, h)[1] + E(b, h)[1]) / 2 > (srodek.y0 + srodek.y1) / 2) return;
       cienkie += M(A) + L(B);
@@ -215,13 +217,15 @@ function obciazenia(p: Powierzchnia, k: Kamera, E: NaEkran, wysokosc: (q: Punkt)
   return { rysunki, podpisy };
 }
 
+const odcinekWolny = (poczatek: number, koniec: number): [number, number] => [poczatek, koniec];
+
 function naKrawedziSciany(p: Powierzchnia, k: Kamera, E: NaEkran, o: Extract<Obciazenie, { krawedz: string }>, rzedy: Map<string, number>, opis: (o: Obciazenie, x: number, y: number, kotwica: Kotwica, v: number, jednostka: string) => void): RysunekObciazenia[] {
   const kr: Krawedz | undefined = krawedz(p, o.krawedz);
   if (!kr || kr.kolo) return [];
   const z = naZewnatrz(p, kr);
   const wartosc = o.rodzaj === 'sila' ? o.P : o.q;
   const znak = Math.sign(wartosc || 1);
-  const d = kierunek(o.pochylenie).map((v) => v * znak) as [number, number];
+  const d = wPare(kierunek(o.pochylenie), (v) => v * znak);
   const e0 = rzutKierunku(k, { x: d[0], y: d[1], z: 0 });
   const dl = Math.hypot(...e0) || 1;
   const e: Px = [e0[0] / dl, e0[1] / dl];
@@ -245,9 +249,9 @@ function naKrawedziSciany(p: Powierzchnia, k: Kamera, E: NaEkran, o: Extract<Obc
   const q2 = o.q2 ?? o.q;
   const najwieksza = Math.max(Math.abs(o.q), Math.abs(q2), 1e-9);
   // Podpory stoją na tej samej krawędzi co podwieszone obciążenie, więc strzałki robią im miejsce.
-  const zajete = ciagnie ? (p.podpory as Podpora[]).flatMap((v) => ('krawedz' in v && v.krawedz === kr.id && v.rodzaj === 'slup' ? [zakresNaKrawedzi(v, kr.dlugosc)] : [])) : [];
+  const zajete = ciagnie ? podporyZ(p).flatMap((v) => ('krawedz' in v && v.krawedz === kr.id && v.rodzaj === 'slup' ? [zakresNaKrawedzi(v, kr.dlugosc)] : [])) : [];
   const zapas = 14 / k.s;
-  const wolne = zajete.sort((a, b) => a[0] - b[0]).reduce<[number, number][]>((c, [a, b]) => c.flatMap(([x, y]): [number, number][] => (b + zapas <= x || a - zapas >= y ? [[x, y]] : [...(a - zapas > x + 0.05 ? [[x, a - zapas] as [number, number]] : []), ...(b + zapas < y - 0.05 ? [[b + zapas, y] as [number, number]] : [])])), [[od, dokad]]);
+  const wolne = zajete.sort((a, b) => a[0] - b[0]).reduce<[number, number][]>((c, [a, b]) => c.flatMap(([x, y]): [number, number][] => (b + zapas <= x || a - zapas >= y ? [[x, y]] : [...(a - zapas > x + 0.05 ? [odcinekWolny(x, a - zapas)] : []), ...(b + zapas < y - 0.05 ? [odcinekWolny(b + zapas, y)] : [])])), [[od, dokad]]);
   const odsun = 2 + rzad * (PASMO + 6);
   const wysokosc = (s: number) => (PASMO * Math.abs(o.q + ((q2 - o.q) * (s - od)) / Math.max(dokad - od, 1e-9))) / najwieksza;
   const strona = ciagnie ? 1 : -1;
@@ -300,11 +304,11 @@ function wymiary(p: Powierzchnia, k: Kamera, E: NaEkran, waski: boolean, zajete:
       punkt = (v) => [lewo, E({ x: c.x0, y: v })[1]];
     }
     const px = l.map(punkt);
-    wynik.linie.push([...px[0]!, ...px.at(-1)!]);
+    wynik.linie.push([...wymagane(px[0], 'punkt na ekranie'), ...wymagane(px.at(-1), 'punkt na ekranie')]);
     for (const [x, y] of px) wynik.kreski.push([x - 4, y + 4, x + 4, y - 4]);
     for (let i = 0; i + 1 < l.length; i++) {
-      const [a, b] = [px[i]!, px[i + 1]!];
-      const wartosc = l[i + 1]! - l[i]!;
+      const [a, b] = [wymagane(px[i], 'punkt na ekranie'), wymagane(px[i + 1], 'punkt na ekranie')];
+      const wartosc = wymagane(l[i + 1], 'wartość') - wymagane(l[i], 'wartość');
       const [x, y] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const tekst = bezZer(wartosc);
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) < (pionowa ? 14 : szerokoscTekstu(tekst, PISMO) + 4)) continue;

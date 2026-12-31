@@ -3,14 +3,14 @@ import { nowaBelka, otworzOkno, otworzPlik, otworzPrzyklady, skopiujLinkDoBelki,
 import { nazwaPliku } from './klient.ts';
 import { drukuj, gdyKartkiGotowe } from '../druk/gotowosc.ts';
 import { powiadom } from './powiadomienia.tsx';
-import type { Polecenie, Pulpit } from './pulpit-umowa.ts';
+import type { Polecenie } from './pulpit-umowa.ts';
 import { historia } from '../powloka/historia.ts';
 import { piszeTekst } from '../powloka/skroty.ts';
 import { dokument } from '../stan/dokument.ts';
 import { useWidok } from '../stan/widok.ts';
 import { wydruk } from '../stan/wydruk.ts';
 
-const pulpit = (globalThis as { pulpit?: Pulpit }).pulpit;
+const pulpit = 'window' in globalThis ? window.pulpit : undefined;
 
 export const zapiszPdf = pulpit ? (nazwa: string): void => gdyKartkiGotowe(() => pulpit.zapiszPdf(nazwaPliku(nazwa, 'pdf'))) : null;
 

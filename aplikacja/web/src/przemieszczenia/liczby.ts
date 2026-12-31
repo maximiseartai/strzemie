@@ -2,6 +2,7 @@
 import { bezResztek, type SkalaRuchu } from '@strzemie/uklady';
 import { czteryCyfry, rodzajKierunku, stronaKierunku, WZAJEMNY, type Kierunek } from '@strzemie/metody';
 import { doCyfr } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export const W4 = czteryCyfry;
 export const zJednostka = (v: number, jednostka: string): string => `${W4(v)}${jednostka ? `\u202f${jednostka}` : ''}`;
@@ -18,7 +19,7 @@ const STRONY = { poziomo: ['w prawo', 'w lewo'], pionowo: ['w dół', 'w górę'
 /** Wartość bez znaku i słowo, które mówi, w którą stronę. */
 export function ruchSlowami(v: number, k: Kierunek, skala: SkalaRuchu): { liczba: string; strona: string } {
   const zero = bezSladu(v, k, skala) === 0;
-  return { liczba: ruch(Math.abs(v), k, skala), strona: zero ? '' : k === WZAJEMNY ? 'między prętami' : STRONY[rodzajKierunku(k)][v > 0 ? 0 : 1]! };
+  return { liczba: ruch(Math.abs(v), k, skala), strona: zero ? '' : k === WZAJEMNY ? 'między prętami' : wymagane(STRONY[rodzajKierunku(k)][v > 0 ? 0 : 1], 'strona') };
 }
 /** Obrót przy przegubie ma w nazwie pręt, bo każda strona obraca się inaczej. */
 export const nazwaKierunku = (k: Kierunek): string => (k === WZAJEMNY ? 'obrót wzajemny' : k === 'poziomo' || k === 'pionowo' ? k : `obrót${stronaKierunku(k) ? ` ${stronaKierunku(k)}` : ''}`);

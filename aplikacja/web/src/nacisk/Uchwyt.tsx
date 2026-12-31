@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { PunktRzutu } from '@strzemie/silnik';
 import { dana } from '../przemieszczenia/liczby.ts';
 import css from './nacisk.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const KROK_M = 0.05;
 
@@ -41,7 +42,7 @@ export function Uchwyt({ nazwa, px: [x, y], gdzie, najdalej, skala, wPoprzek = f
     if (!ruch) return;
 
     e.preventDefault();
-    ustaw(gdzie.L + ruch[0]!, gdzie.B + ruch[1]!);
+    ustaw(gdzie.L + wymagane(ruch[0], 'ruch'), gdzie.B + wymagane(ruch[1], 'ruch'));
   };
 
   const odSrodka = `${dana(gdzie.L, 'm')} od środka${wPoprzek ? `, w poprzek ${dana(gdzie.B, 'm')}` : ''}`;

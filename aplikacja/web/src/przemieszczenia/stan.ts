@@ -127,14 +127,18 @@ export const zakonczZmiane = (): void => ustaw({ gest: null });
 
 export function cofnijZadanie(): boolean {
   const { przeszlosc, przyszlosc, kopia } = usePrzemieszczenia.getState();
-  if (przeszlosc.length === 0) return false;
-  ustaw({ kopia: przeszlosc.at(-1)!, przeszlosc: przeszlosc.slice(0, -1), przyszlosc: [kopia, ...przyszlosc], gest: null });
+  const poprzednia = przeszlosc.at(-1);
+
+  if (poprzednia === undefined) return false;
+  ustaw({ kopia: poprzednia, przeszlosc: przeszlosc.slice(0, -1), przyszlosc: [kopia, ...przyszlosc], gest: null });
   return true;
 }
 export function ponowZadanie(): boolean {
   const { przeszlosc, przyszlosc, kopia } = usePrzemieszczenia.getState();
-  if (przyszlosc.length === 0) return false;
-  ustaw({ kopia: przyszlosc[0]!, przyszlosc: przyszlosc.slice(1), przeszlosc: [...przeszlosc, kopia], gest: null });
+  const [nastepna] = przyszlosc;
+
+  if (nastepna === undefined) return false;
+  ustaw({ kopia: nastepna, przyszlosc: przyszlosc.slice(1), przeszlosc: [...przeszlosc, kopia], gest: null });
   return true;
 }
 

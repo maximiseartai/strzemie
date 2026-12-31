@@ -5,10 +5,11 @@
 import {
   nowyProjekt, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, sztywnoscSlupa, zbudujModel, type GrupaPretow, type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Podpora, type Projekt, type Przyklad,
 } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const wzor = nowyProjekt();
 
-const podpora = (id: string, x: number, rodzaj: IdRodzajuPodpory, z: Partial<Podpora> = {}): Podpora => ({ ...wzor.belka.podpory[0]!, id, x, wiezy: RODZAJE_PODPOR[rodzaj].wiezy, ...z });
+const podpora = (id: string, x: number, rodzaj: IdRodzajuPodpory, z: Partial<Podpora> = {}): Podpora => ({ ...wymagane(wzor.belka.podpory[0], 'podpora'), id, x, wiezy: RODZAJE_PODPOR[rodzaj].wiezy, ...z });
 const przegub = (id: string, x: number, rodzaj: IdRodzajuPrzegubu = 'przegub') => ({ id, x, zwalnia: RODZAJE_PRZEGUBOW[rodzaj].zwalnia });
 /** Grupa prętów: gdzie, ile, jakie, od, do. */
 type Prety = [polozenie: GrupaPretow['polozenie'], liczba: number, srednica: GrupaPretow['srednica'], odX: number, doX: number];

@@ -1,7 +1,9 @@
 /** Zamiana przekroju w milimetrach na rysunek w pikselach. Czysta geometria, bez Reacta. */
 import {
-  geometriaPrzekroju, strzemionaPolek, strzemionaSrodnikow, zakresSrodnika, type Geometria, type Projekt, type Przekroj, type Punkt,
+  geometriaPrzekroju, strzemionaPolek, strzemionaSrodnikow, zakresSrodnika, type Geometria, type Projekt, type Przekroj, type Punkt, type StrefaStrzemion,
 } from '@strzemie/silnik';
+import { wTrojke, wymagane } from '@strzemie/silnik/krotki';
+import { ogranicz } from '../ogranicz.ts';
 
 export interface Kolumna {
   od: number;
@@ -22,7 +24,7 @@ export interface Rzut {
 }
 
 /** @param x0 miejsce osi z = 0, px. @param dol spód przekroju, px. */
-export const utworzRzut = (skala: number, x0: number, dol: number): Rzut => ({ skala, y: (mm) => dol - mm * skala, z: (mm) => x0 - mm * skala });
+export const utworzRzut = ({ skala, x0, dol }: { skala: number; x0: number; dol: number }): Rzut => ({ skala, y: (mm) => dol - mm * skala, z: (mm) => x0 - mm * skala });
 
 /** `ukosny`: przekrój z liczbami przy narożach i τ, bo σ zmienia się też w poprzek i jedna kolumna by jej nie pokazała. `naprezenia`: przekrój, σ i τ. `pelny` dodaje odkształcenia i siły. `sam`: tylko przekrój, więc może być większy. */
 export type ZakresRysunku = 'naprezenia' | 'pelny' | 'sam' | 'ukosny';
@@ -52,7 +54,6 @@ const ODSTEP = 6;
 const NAD = 38;
 const POD = 42;
 
-const ogranicz = (v: number, min: number, max: number): number => Math.min(Math.max(v, min), max);
 
 /** Podział miejsca obok przekroju. Kolumna, której nie ma, ma zero. */
 const KOLUMNY: Record<ZakresRysunku, Record<'epsilon' | 'sigma' | 'tau' | 'sily', number>> = {
@@ -65,7 +66,7 @@ const KOLUMNY: Record<ZakresRysunku, Record<'epsilon' | 'sigma' | 'tau' | 'sily'
 const NA_PRZEKROJ: Record<ZakresRysunku, number> = { naprezenia: 0.5, pelny: 0.42, sam: 0.5, ukosny: 0.74 };
 
 export function utworzUklad(p: Przekroj, szerokosc: number, zakres: ZakresRysunku = 'pelny'): Uklad {
-  const najwyzej = Math.round(ogranicz(szerokosc * (zakres === 'naprezenia' || zakres === 'ukosny' ? 0.65 : 0.55), 140, 200));
+  const najwyzej = Math.round(ogranicz(szerokosc * (zakres === 'naprezenia' || zakres === 'ukosny' ? 0.65 : 0.55), [140, 200]));
   // Urywamy tylko górną półkę teowego, bo jest nią strop. Pozostałe kształty mają własne, skończone wymiary i rysujemy je całe.
   const strop = p.ksztalt === 'teowy' && p.polka === 'gora';
   const { od: zLewa, do: zPrawa } = geometriaPrzekroju(p).szerokoscCalkowita;
@@ -73,7 +74,7 @@ export function utworzUklad(p: Przekroj, szerokosc: number, zakres: ZakresRysunk
   const bSrodnika = p.ksztalt === 'teowy' ? p.bw : bPolki;
   const margines = zakres === 'ukosny' ? PRZY_NAROZU : MARGINES;
   const potrzebna = (najwyzej / p.h) * bPolki + 2 * margines;
-  const kolumna = ogranicz(potrzebna, 0.4 * szerokosc, NA_PRZEKROJ[zakres] * szerokosc);
+  const kolumna = ogranicz(potrzebna, [0.4 * szerokosc, NA_PRZEKROJ[zakres] * szerokosc]);
   const naBeton = kolumna - 2 * margines;
   // Szeroką półkę urywamy, żeby środnik ze zbrojeniem pozostał czytelny.
   const skala = Math.min(najwyzej / p.h, strop ? (naBeton * 0.6) / bSrodnika : naBeton / bPolki);
@@ -91,7 +92,7 @@ export function utworzUklad(p: Przekroj, szerokosc: number, zakres: ZakresRysunk
     return k;
   };
   return {
-    ...utworzRzut(skala, kolumna / 2 + ((zLewa + zPrawa) / 2) * skala, dol),
+    ...utworzRzut({ skala, x0: kolumna / 2 + ((zLewa + zPrawa) / 2) * skala, dol }),
     szerokosc,
     wysokosc: dol + POD,
     przekroj: { od: 0, do: kolumna },
@@ -125,8 +126,8 @@ export function zbrojeniePolek(g: Geometria, r: Rzut, { polki, otulina }: Projek
   if (!polki) return '';
   return strzemionaPolek(g, otulina + polki.srednica / 2).map((naroza, i) => {
     if (polki.zamkniete) return wielokat(naroza, r);
-    const [dolny, gorny, naprzeciw] = naroza as [Punkt, Punkt, Punkt];
-    const y = r.y((g.polki[i]!.strona === 'dol' ? dolny : gorny).y);
+    const [dolny, gorny, naprzeciw] = wTrojke([0, 1, 2], (o) => wymagane(naroza[o], 'naroże strzemienia'));
+    const y = r.y((wymagane(g.polki[i], 'półka').strona === 'dol' ? dolny : gorny).y);
     return `M${punkt(r.z(gorny.z), y)}L${punkt(r.z(naprzeciw.z), y)}`;
   }).join('');
 }
@@ -182,7 +183,7 @@ export function sciezkaStrzemienia(p: Przekroj, u: Uklad, otulina: number, sredn
 }
 
 /** Ramiona wewnętrzne strzemion wieloramiennych, położenia w mm od osi symetrii. */
-export function ramionaWewnetrzne(p: Przekroj, otulina: number, srednica: number, ramiona: number): number[] {
+export function ramionaWewnetrzne(p: Przekroj, { otulina, srednica, ramiona }: Pick<Projekt['zbrojenie'], 'otulina'> & Pick<StrefaStrzemion, 'srednica' | 'ramiona'>): number[] {
   const { srodniki, h } = geometriaPrzekroju(p);
   return srodniki.flatMap((s) => {
     const { od, do: dokad } = zakresSrodnika({ ...s, bDol: s.b, bGora: s.b }, h, 0, otulina + srednica / 2);
@@ -200,12 +201,12 @@ export function poleWykresu(
   // Po jednym sąsiednim punkcie z zerem, żeby pole kończyło się na osi, a nie biegło wzdłuż niej.
   const od = Math.max(pierwszy - 1, 0);
   const dokad = Math.min(wartosci.findLastIndex((v) => v !== 0) + 2, punkty.length);
-  const linia = punkty.slice(od, dokad).map((p, i) => punkt(zero + wartosci[od + i]! * pxNaJednostke, u.y(p.y))).join('L');
-  return `M${punkt(zero, u.y(punkty[od]!.y))}L${linia}L${punkt(zero, u.y(punkty[dokad - 1]!.y))}Z`;
+  const linia = punkty.slice(od, dokad).map((p, i) => punkt(zero + wymagane(wartosci[od + i], 'wartość') * pxNaJednostke, u.y(p.y))).join('L');
+  return `M${punkt(zero, u.y(wymagane(punkty[od], 'punkt wykresu').y))}L${linia}L${punkt(zero, u.y(wymagane(punkty[dokad - 1], 'punkt wykresu').y))}Z`;
 }
 
 /** Skala pozioma wykresu, w której mieszczą się obie strony. `zero` leży w danym ułamku szerokości kolumny. */
-export function skalaWykresu(k: Kolumna, ulamekZera: number, sciskanie: number, rozciaganie: number): { zero: number; px: number } {
+export function skalaWykresu(k: Kolumna, { ulamekZera, sciskanie, rozciaganie }: { ulamekZera: number; sciskanie: number; rozciaganie: number }): { zero: number; px: number } {
   const szer = k.do - k.od;
   const px = Math.min(
     (szer * ulamekZera) / Math.max(sciskanie, Number.MIN_VALUE),

@@ -65,7 +65,7 @@ export default function WymiaryPrzekroju({ przekroj, onZmiana, onKoniec }: {
   const strona = 'strona' in przekroj ? przekroj.strona + przekroj.polka : '';
   const kadr = dopasujKadr(poprzedni.current, geometria, `${idKsztaltu(przekroj)}${strona}${szerokosc}`, szerokosc, gest !== null);
   useLayoutEffect(() => { poprzedni.current = kadr; });
-  const rzut = utworzRzut(kadr.skala, kadr.x0, kadr.dol);
+  const rzut = utworzRzut({ skala: kadr.skala, x0: kadr.x0, dol: kadr.dol });
 
   const chwyc = (e: PointerEvent<SVGGElement>, linia: LiniaWymiarowa) => {
     if (e.button !== 0) return;

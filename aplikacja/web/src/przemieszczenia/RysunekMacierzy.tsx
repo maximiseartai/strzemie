@@ -16,12 +16,13 @@ import {
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { zapisMacierzy } from './zapis-macierzy.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJDALEJ = 46;
 
 export const wybierzElement = (nr: number): void => ustaw((s) => ({ element: s.element === nr ? null : nr, pole: null }));
 /** Które pręty dokładają coś do pola. */
-export const wPolu = (m: MetodaMacierzowa, i: number, j: number) => m.elementy.flatMap((e) => { const [a, b] = [e.numery.indexOf(i), e.numery.indexOf(j)]; return a < 0 || b < 0 ? [] : [{ e, ile: e.K[a]![b]! }]; });
+export const wPolu = (m: MetodaMacierzowa, i: number, j: number) => m.elementy.flatMap((e) => { const [a, b] = [e.numery.indexOf(i), e.numery.indexOf(j)]; return a < 0 || b < 0 ? [] : [{ e, ile: wymagane(e.K[a]?.[b], 'wyraz macierzy sztywności') }]; });
 
 export function RysunekMacierzy({ podstawa, metoda: m, najwyzej }: { podstawa: Podstawa; metoda: MetodaMacierzowa; najwyzej: number }) {
   return (
@@ -37,7 +38,7 @@ function Konstrukcja({ podstawa: { uklad, przyczyny }, m, najwyzej }: { podstawa
   const belka = jestBelka(uklad);
   const margines = { gora: 78 + wysokoscPieter(uklad), prawo: 64, dol: belka ? 84 : 64, lewo: 64 };
   const wynik = useMemo(() => stanPrzyQ(m, przyczyny, wszystkiePrzemieszczenia(m, przyczyny, zredukowany(m, przyczyny).q)), [m, przyczyny]);
-  const jednostkowy = useMemo(() => (pole && !m.przemieszczenia[pole[1]]!.wPrzegubie ? stanPrzyQ(m, [], m.przemieszczenia.map((_, k) => Number(k === pole[1]))) : null), [m, pole]);
+  const jednostkowy = useMemo(() => (pole && !wymagane(m.przemieszczenia[pole[1]], 'przemieszczenie').wPrzegubie ? stanPrzyQ(m, [], m.przemieszczenia.map((_, k) => Number(k === pole[1]))) : null), [m, pole]);
   const widoczny = jednostkowy ?? (etap === 'rozwiazana' ? wynik : null);
   const razy = (rzut: Rzut) => (widoczny ? dobierzPowiekszenie(widoczny.wynik, widoczny.stan, rzut, NAJDALEJ) * (jednostkowy ? 1 : mnoznik) : 1);
   const czynny = m.elementy.find((e) => e.nr === element) ?? null;
@@ -55,7 +56,7 @@ function Konstrukcja({ podstawa: { uklad, przyczyny }, m, najwyzej }: { podstawa
             {/* Łuk obrotu zajmuje miejsce, w którym zwykle stoi nazwa węzła, więc tutaj jest ona zawsze z lewej pod węzłem. */}
             {uklad.wezly.map((w) => { const [x, y] = rzut.px(w.x, w.y); return <text key={w.id} className={css.nazwaWezla} pointerEvents="none" x={x - 18} y={y + 21} textAnchor="middle">{w.id}</text>; })}
             {m.przemieszczenia.map((_, i) => {
-              const { nr } = m.przemieszczenia[i]!;
+              const { nr } = wymagane(m.przemieszczenia[i], 'przemieszczenie');
               const d: Punkt = jednostkowy && pole?.[1] === i ? przesuniecieWezla(jednostkowy.stan, nr, rzut, k) : [0, 0];
               return <Strzalka key={i} m={m} i={i} rzut={rzut} przesuniecie={d} zapalona={zapalone.has(i)} skreslona={etap !== 'calosc' && !m.wolne.includes(i)} />;
             })}
@@ -96,8 +97,8 @@ function naPrecie({ uklad }: MetodaMacierzowa, { pret, koniec }: KoniecElementu,
 
 /** Dodatni kierunek przemieszczenia i jego numer. */
 function Strzalka({ m, i, rzut, przesuniecie: [px, py], zapalona, skreslona }: { m: MetodaMacierzowa; i: number; rzut: Rzut; przesuniecie: Punkt; zapalona: boolean; skreslona: boolean }) {
-  const { nr, kierunek, wPrzegubie } = m.przemieszczenia[i]!;
-  const w = m.uklad.wezly[nr]!;
+  const { nr, kierunek, wPrzegubie } = wymagane(m.przemieszczenia[i], 'przemieszczenie');
+  const w = wymagane(m.uklad.wezly[nr], 'węzeł');
   const [x0, y0] = wPrzegubie ? naPrecie(m, wPrzegubie, rzut) : rzut.px(w.x, w.y);
   const [x, y] = [x0 + px, y0 + py];
   const znak = (): { linia: string; grot: string; napis: Punkt } => {
@@ -158,12 +159,12 @@ function OpisPola({ m, litery }: { m: MetodaMacierzowa; litery: string }) {
   if (pole) {
     const [i, j] = pole;
     const skladniki = wPolu(m, i, j);
-    const podpora = i === j ? m.przemieszczenia[i]!.podpora : null;
+    const podpora = i === j ? wymagane(m.przemieszczenia[i], 'przemieszczenie').podpora : null;
     const liczby = [...skladniki.map((q) => W4(wyraz(q.ile))), ...(typeof podpora === 'number' ? [`${W4(wyraz(podpora))} ze sprężyny`] : [])];
     return (
       <>
-        <b>k<sub>{i + 1},{j + 1}</sub> = {W4(wyraz(m.K[i]![j]!))} {jednostka}</b>
-        <span>{liczby.length > 1 ? `${liczby.join(' + ').replaceAll('+ \u2212', '\u2212 ')}, pręty ${skladniki.map((q) => q.e.nr + 1).join(' i ')}` : skladniki.length === 1 ? `${bezResztek(m.K[i]![j]!, m.porownawcza) === 0 ? 'zero ' : ''}z pręta ${skladniki[0]!.e.nr + 1}` : 'tych węzłów nie łączy żaden pręt'}</span>
+        <b>k<sub>{i + 1},{j + 1}</sub> = {W4(wyraz(wymagane(m.K[i]?.[j], 'wyraz macierzy sztywności')))} {jednostka}</b>
+        <span>{liczby.length > 1 ? `${liczby.join(' + ').replaceAll('+ \u2212', '\u2212 ')}, pręty ${skladniki.map((q) => q.e.nr + 1).join(' i ')}` : skladniki.length === 1 ? `${bezResztek(wymagane(m.K[i]?.[j], 'wyraz macierzy sztywności'), m.porownawcza) === 0 ? 'zero ' : ''}z pręta ${wymagane(skladniki[0], 'składnik').e.nr + 1}` : 'tych węzłów nie łączy żaden pręt'}</span>
       </>
     );
   }

@@ -2,12 +2,13 @@ import { OZNACZENIA, type Oznaczenia, type Uczelnia } from '@strzemie/metody';
 import { z } from 'zod';
 
 import { doPamieci, zPamieci } from '../stan/pamiec-przegladarki.ts';
+import { klucze } from '@strzemie/silnik/krotki';
 
 const KLUCZ = 'strzemie-oznaczenia';
 
 const DOMYSLNE: Oznaczenia = { uczelnia: 'poznan', poprzeczna: OZNACZENIA.poznan.poprzeczna };
 
-const UCZELNIE = new Map(Object.keys(OZNACZENIA).map((id) => [id, id as Uczelnia]));
+const UCZELNIE = new Map<string, Uczelnia>(klucze(OZNACZENIA).map((id) => [id, id]));
 
 const POPRZECZNE = new Map<string, Oznaczenia['poprzeczna']>([['T', 'T'], ['V', 'V']]);
 

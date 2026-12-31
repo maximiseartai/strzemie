@@ -11,9 +11,12 @@ let baza: { klucz: string; projekt: Projekt } | null = null;
  * belka ma przez chwilę 1 m, a obciążenia i tak wracają na swoje miejsca.
  */
 export function edytuj(klucz: string, zmiana: (p: Projekt) => Projekt): void {
-  const trwa = useProjekt.getState().gest === klucz && baza?.klucz === klucz;
-  if (!trwa) baza = { klucz, projekt: useProjekt.getState().projekt };
-  const { projekt } = baza!;
+  const trwa = baza !== null && useProjekt.getState().gest === klucz && baza.klucz === klucz;
+  const teraz = trwa && baza ? baza : { klucz, projekt: useProjekt.getState().projekt };
+
+  baza = teraz;
+
+  const { projekt } = teraz;
   zmienProjekt(() => zmiana(projekt), klucz);
 }
 

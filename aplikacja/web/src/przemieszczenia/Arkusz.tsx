@@ -1,7 +1,7 @@
 /** Wspólny układ każdej metody: z lewej pytanie, odpowiedź i dane, w środku konstrukcja, a pod nią kroki. */
 import type { ReactNode } from 'react';
 import type { Uwaga } from '@strzemie/silnik';
-import { OZNACZENIA, type Uczelnia } from '@strzemie/metody';
+import { OZNACZENIA } from '@strzemie/metody';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { ZPaskami } from '../powloka/Paski.tsx';
 import { Segmenty, Wybor } from '../ui/index.tsx';
@@ -9,6 +9,7 @@ import { Dane } from './Dane.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { usePrzemieszczenia, wybierzOznaczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { klucze } from '@strzemie/silnik/krotki';
 
 export type Policzona = Extract<Podstawa['wynik'], { ok: true }>;
 
@@ -29,7 +30,7 @@ export interface PropsMetody { podstawa: Podstawa; wynik: Policzona; gora: GoraU
 
 export interface PropsWlasnychDanych { gora: GoraWlasnychDanych }
 
-const UCZELNIE = Object.entries(OZNACZENIA).map(([id, o]) => ({ wartosc: id as Uczelnia, etykieta: o.nazwa }));
+const UCZELNIE = klucze(OZNACZENIA).map((id) => ({ wartosc: id, etykieta: OZNACZENIA[id].nazwa }));
 
 /** @param dane grupy danych, które ma tylko ta metoda */
 export function Arkusz({ podstawa, uwagi, gora, odpowiedz, dane, children }: PropsArkusza) {

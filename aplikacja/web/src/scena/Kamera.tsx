@@ -1,7 +1,7 @@
 /** Łączy kamerę belki z ekranem: wymiary okna, gesty i klatki. Zasady ruchu i gestów są w `kamera/`. */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { PerspectiveCamera } from 'three';
+import { PerspectiveCamera } from 'three';
 import type { Model } from '@strzemie/silnik';
 import { krzywa } from '../kamera/krzywa.ts';
 import { RuchKamery } from '../kamera/prawo.ts';
@@ -32,7 +32,10 @@ interface Props {
 }
 
 export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKierunki }: Props) {
-  const kamera = useThree((s) => s.camera) as PerspectiveCamera;
+  const kamera = useThree((s) => (s.camera instanceof PerspectiveCamera ? s.camera : null));
+
+  if (kamera === null) throw new Error('Belkę pokazuje kamera z perspektywą.');
+
   const plotno = useThree((s) => s.gl.domElement);
   const { width: szer, height: wys } = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);

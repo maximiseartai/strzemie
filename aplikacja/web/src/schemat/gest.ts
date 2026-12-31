@@ -2,6 +2,8 @@
 import type { Obciazenie, Podpora, Projekt } from '@strzemie/silnik';
 import { usun, ustawPodpore, ustawPrzegub, zakresPodpory, zakresPrzegubu, zmienPrety } from '../dane/edycja.ts';
 import type { Rzut } from '@strzemie/edycja/kierunki';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { ogranicz } from '../ogranicz.ts';
 
 /** Rzecz, którą można przesunąć wzdłuż belki. */
 export type Cel =
@@ -29,7 +31,6 @@ const MIN_PRET = 0.3;
 const PX_NA_KROK = 3;
 
 const doMm = (x: number): number => Math.round(x * 1000) / 1000;
-const ogranicz = (x: number, min: number, max: number): number => Math.min(Math.max(x, min), max);
 
 export const podporyOdLewej = (p: Projekt): Podpora[] => [...p.belka.podpory].sort((a, b) => a.x - b.x);
 
@@ -65,10 +66,10 @@ export function zakresPolozenia(p: Projekt, cel: Cel): { min: number; max: numbe
   if (cel.co === 'przegub') return zakresPrzegubu(p, cel.id);
   if (cel.co === 'granica') return miedzy([0, ...graniceStref(p), L], x, MIN_ODCINEK_M);
   if (cel.co === 'pret') {
-    const g = p.zbrojenie.prety.find((q) => q.id === cel.id)!;
+    const g = wymagane(p.zbrojenie.prety.find((q) => q.id === cel.id), 'pręt');
     return cel.koniec === 'odX' ? { min: 0, max: g.doX - MIN_PRET } : { min: g.odX + MIN_PRET, max: L };
   }
-  const o = p.obciazenia.find((v) => v.id === cel.id)!;
+  const o = wymagane(p.obciazenia.find((v) => v.id === cel.id), 'obciążenie');
   if (o.rodzaj === 'pojazd') return { min: -Math.max(...o.osie.map((os) => os.dx)), max: L };
   if (!('x1' in o)) return { min: 0, max: L };
   if (cel.czesc === 'poczatek') return { min: 0, max: o.x2 - MIN_ODCINEK_M };
@@ -86,7 +87,7 @@ export function ustawPolozenie(p: Projekt, cel: Cel, xNowe: number): Projekt {
   const stare = polozenie(p, cel);
   if (stare === null) return p;
   const { min, max } = zakresPolozenia(p, cel);
-  const x = doMm(ogranicz(xNowe, min, max));
+  const x = doMm(ogranicz(xNowe, [min, max]));
   if (x === doMm(stare)) return p;
   if (cel.co === 'podpora') return ustawPodpore(p, cel.id, x);
   if (cel.co === 'przegub') return ustawPrzegub(p, cel.id, x);
@@ -224,7 +225,7 @@ export function dodajSile(p: Projekt, x: number, rzut: Rzut = 'boku'): { projekt
   let nr = 1;
   while (p.obciazenia.some((o) => o.nazwa === `P${nr}` || o.id === `P${nr}`)) nr++;
   const id = `P${nr}`;
-  const sila: Obciazenie = { id, nazwa: id, dzialanie: 'A', rodzaj: 'sila', x: doMm(ogranicz(x, 0, p.belka.dlugosc)), P: 10, mimosrod: 0, ...(rzut === 'gory' ? { kat: 90 } : {}) };
+  const sila: Obciazenie = { id, nazwa: id, dzialanie: 'A', rodzaj: 'sila', x: doMm(ogranicz(x, [0, p.belka.dlugosc])), P: 10, mimosrod: 0, ...(rzut === 'gory' ? { kat: 90 } : {}) };
   return { projekt: { ...p, obciazenia: [...p.obciazenia, sila] }, id };
 }
 

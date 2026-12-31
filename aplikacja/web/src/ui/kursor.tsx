@@ -8,6 +8,7 @@ import { przypnijX, useWidok, wskazX } from '../stan/widok.ts';
 import { NAJWEZSZY_PROGRAM } from './najwezszy-program.ts';
 import { REM } from './rem.ts';
 import css from './kursor.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Ruch krótszy niż tyle pikseli to kliknięcie. */
 export const PROG_RUCHU = 3;
@@ -58,7 +59,7 @@ export function useWskazywanie(
   onKlik?: (x: number) => void,
 ) {
   const nacisk = useRef<{ id: number; px: number; ciagnie: boolean } | null>(null);
-  const pxMyszy = (e: PointerEvent) => e.clientX - obszar.current!.getBoundingClientRect().left;
+  const pxMyszy = (e: PointerEvent) => e.clientX - wymagane(obszar.current, 'element strony').getBoundingClientRect().left;
   return {
     onPointerDown(e: PointerEvent) {
       if (e.button !== 0 || !e.isPrimary) return;

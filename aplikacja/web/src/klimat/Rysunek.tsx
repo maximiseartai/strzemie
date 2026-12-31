@@ -9,6 +9,7 @@ import { useRozmiar } from '../ui/rozmiar.ts';
 import cssRysunku from '../uklad/rysunek.module.css';
 import cssWykresow from '../uklad/wykresy.module.css';
 import css from './klimat.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const Z_PRZODU = { az: 0, el: 0 } as const;
 
@@ -33,7 +34,7 @@ export function PrzekrojHali({ u, przypadki, obciazenia, opis }: { u: Uklad; prz
 
   const pola = !k ? [] : obciazenia.flatMap((o): NazwaPola[] => {
     if (o.rodzaj !== 'liniowe') return [];
-    const p = pret(u, o.prety[0]!);
+    const p = pret(u, wymagane(o.prety[0], 'pręt'));
     const [a, b] = konce(u, p);
     const L = dlugosc(u, p);
 
@@ -57,7 +58,7 @@ export function PrzekrojHali({ u, przypadki, obciazenia, opis }: { u: Uklad; prz
       {k && r ? (
         <svg width={szer} height={wys} role="img" aria-label={opis} className={cssRysunku.nakladka}>
           {u.prety.map((p) => {
-            const [a, b] = [r.wezly.get(p.od)!, r.wezly.get(p.do)!];
+            const [a, b] = [wymagane(r.wezly.get(p.od), 'węzeł'), wymagane(r.wezly.get(p.do), 'węzeł')];
 
             return <line key={p.id} className={cssWykresow.pret} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />;
           })}

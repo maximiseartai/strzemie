@@ -7,6 +7,8 @@ import { pokazStope, useUklad, zmienUklad } from '../stan/uklad.ts';
 import { useWidok, type SkadPrzyszedl } from '../stan/widok.ts';
 import { policzona, stopaPodSlup, zeStopaRamy } from './model.ts';
 import { odNowa, stanStopy } from './stan.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { otwartaRama } from './podstawa.ts';
 
 const NA_BRYLE = { strona: 'belka', widok: '3d', panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null, sprawdzenie: null } as const;
 
@@ -18,7 +20,7 @@ export async function otworzZeSlupa({ nazwa, slup, beton, zestawy, uwaga, wroc }
   odNowa({ powrot: { nazwa, sesja: useUklad.getState().sesja, wroc } });
   useWidok.setState(NA_BRYLE);
   const r = policzona(gotowa);
-  if (!r.ok) powiadom({ tytul: 'Stopy nie da się jeszcze policzyć', opis: r.uwagi[0]!.tresc });
+  if (!r.ok) powiadom({ tytul: 'Stopy nie da się jeszcze policzyć', opis: wymagane(r.uwagi[0], 'uwaga').tresc });
 }
 
 /** Widok ramy, z którego otwarto stopę. */
@@ -31,7 +33,7 @@ export function otworzStopeRamy(wezel: string, sily?: SilyStopy): void {
   skad = useUklad.getState().slup === null ? { strona, widok } : { strona: 'belka', widok: 'obliczenia' };
   pokazStope(wezel);
   zmienUklad((u) => zeStopaRamy(u, wezel));
-  const r = policzona(useUklad.getState().uklad!);
+  const r = policzona(otwartaRama());
   const ta = (a: SilyStopy, b: SilyStopy) => Math.hypot(a.V - b.V, a.H.L - b.H.L, a.H.B - b.H.B, a.M.L - b.M.L, a.M.B - b.M.B) < 1e-3;
   const nr = sily && r.ok ? r.wynik.kombinacje.findIndex((k) => ta(k.obliczeniowe.slup, sily)) : -1;
   odNowa({ kombinacja: nr < 0 ? null : nr });

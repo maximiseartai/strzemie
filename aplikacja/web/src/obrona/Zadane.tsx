@@ -11,6 +11,7 @@ import { pokazWObliczeniach } from './otworz.ts';
 import { zWielkiej } from './slowa.ts';
 import { Rysunki } from './Rysunki.tsx';
 import css from './obrona.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const WYNIK = { dobrze: 'Dobrze', blisko: 'Blisko', zle: 'Źle' } as const satisfies Record<Exclude<Ocena['wynik'], 'nieWiem'>, string>;
 
@@ -24,7 +25,7 @@ function JedenWzor({ zmiana, skladnik }: { zmiana: Zmiana; skladnik: Skladnik })
       <Wzor tex={wzor.includes('=') ? wzor : `${symbol} = ${wzor}`} className={css.wzor} />
       <dl className={css.porownanie}>
         {nazwyWierszy(zmiana).map((nazwa, i) => {
-          const { krok } = skladnik[i]!;
+          const { krok } = wymagane(skladnik[i], 'składnik');
 
           return <div key={nazwa}><dt>{nazwa}</dt><dd><Wzor tex={`${krok.podstawienie} =`} /> <strong>{zapiszWynik(krok.wynik, krok.jednostka)}</strong></dd></div>;
         })}
@@ -41,7 +42,7 @@ function Skladniki({ zmiana }: { zmiana: Zmiana }) {
         {nazwyWierszy(zmiana).map((nazwa, i) => (
           <tr key={nazwa}>
             <th scope="row">{nazwa}</th>
-            {zmiana.skladniki.map((s) => <td key={s[0].krok.symbol}>{s[i]!.tekst}{i === 0 ? null : <span className={css.zrodlo}> {s[i]!.wzgledem(s[0])}</span>}</td>)}
+            {zmiana.skladniki.map((s) => <td key={s[0].krok.symbol}>{wymagane(s[i], 'wartość').tekst}{i === 0 ? null : <span className={css.zrodlo}> {wymagane(s[i], 'wartość').wzgledem(s[0])}</span>}</td>)}
           </tr>
         ))}
       </tbody>

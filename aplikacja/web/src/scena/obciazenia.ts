@@ -9,6 +9,7 @@ import { doKrawedzi, pudlo, wzdluz, type Egzemplarz, type Element } from './bryl
 import { LUK_DO, LUK_OD, type PasObciazenia } from './geometrie.ts';
 import { najdluzszyOdcinek } from './mapy.ts';
 import { dodajPodpore, dodajPrzegub, przerwyBelki, type CzesciPodpor } from './podpory.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Miejsce na podpis: na punkcie, nad nim albo obok, po tej stronie, na którą na ekranie wychodzi koniec pasma. */
 export interface MiejsceEtykiety {
@@ -53,6 +54,8 @@ export const wysokoscPodpor = (model: Model): number => Math.max(model.geometria
  * Wysokość obciążeń nad spodem belki, na którą zostawiamy miejsce w kadrze. Nie zależy od wartości ani położenia,
  * więc kadr stoi, gdy użytkownik zmienia siłę. Siła na samym końcu belki może dlatego wejść pod przyciski.
  */
+const naKrancachPasma = ({ x1, x2 }: { x1: number; x2: number }, h1: number, h2: number): { x: number; rzedna: number }[] => [{ x: x1, rzedna: h1 }, { x: (x1 + x2) / 2, rzedna: (h1 + h2) / 2 }, { x: x2, rzedna: h2 }];
+
 export function szczytObciazen(model: Model): number {
   // Obciążenie, które działa dokładnie w bok, nie stoi na belce i nie potrzebuje miejsca nad nią.
   const obciazenia = model.projekt.obciazenia.filter((o) => kierunekObciazenia(o) !== 'bok' || o.rodzaj === 'moment');
@@ -190,7 +193,7 @@ function dodajObciazenia(w: Wyposazenie, model: Model, { mnoznik, dlugosc }: Wzr
     const naPasmie = (x: number, d: number) => new Vector3(x, y, z).addScaledVector(ku, d);
     const element = dodaj(o, {
       pelny: true, kx: null,
-      punkty: [[o.x1, h1], [(o.x1 + o.x2) / 2, (h1 + h2) / 2], [o.x2, h2]].flatMap(([x, h0]) => [naPasmie(x!, 0), naPasmie(x!, Math.abs(h0!))]),
+      punkty: naKrancachPasma(o, h1, h2).flatMap(({ x, rzedna }) => [naPasmie(x, 0), naPasmie(x, Math.abs(rzedna))]),
     });
     w.pasy.push({ element, x1: o.x1, x2: o.x2, y, z, h1, h2, ku });
     const ile = Math.min(Math.max(Math.round((o.x2 - o.x1) / (0.5 * U)), 1), 60);
@@ -229,12 +232,9 @@ function dodajObciazenia(w: Wyposazenie, model: Model, { mnoznik, dlugosc }: Wzr
     const z = o.mimosrod / 1000;
     const szczyt = Math.max(Math.abs(h1), Math.abs(h2));
     const y = postaw(o.x1, o.x2, szczyt + 0.03 * D);
-    const naKrancach = [o.x1, (o.x1 + o.x2) / 2, o.x2];
     const element = dodaj(o, {
       pelny: true, kx: null,
-      punkty: naKrancach.flatMap((x, i) => [
-        new Vector3(x, y, z), new Vector3(x, y + Math.abs([h1, (h1 + h2) / 2, h2][i]!), z),
-      ]),
+      punkty: naKrancachPasma(o, h1, h2).flatMap(({ x, rzedna }) => [new Vector3(x, y, z), new Vector3(x, y + Math.abs(rzedna), z)]),
     });
     w.pasy.push({ element, x1: o.x1, x2: o.x2, y, z, h1, h2, ku: GORA });
     const l = liniaDzialania(model, o);
@@ -300,7 +300,7 @@ function dodajObciazenia(w: Wyposazenie, model: Model, { mnoznik, dlugosc }: Wzr
     const element = dodaj(o, { punkty: [koniec, gora], pelny: false, kx: x });
     if (P >= 0) strzalka(element, x, gora, koniec, 0.028 * grubosc);
     else strzalka(element, x, koniec, gora, 0.028 * grubosc);
-    const bGora = model.geometria.pasma.at(-1)!.b / 1000;
+    const bGora = wymagane(model.geometria.pasma.at(-1), 'pasmo').b / 1000;
     if (Math.abs(z) > bGora / 2) {
       // Siła stoi obok belki, więc pokazujemy ramię, na którym działa.
       const od = (Math.sign(z) * bGora) / 2;

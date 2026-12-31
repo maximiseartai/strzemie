@@ -22,6 +22,7 @@ import { PoleWartosci } from './PoleWartosci.tsx';
 import { policzUklad, type Aktywne, type NieruchomePodczasRuchu } from './uklad.ts';
 import { useGesty, type AdresWartosci } from './useGesty.ts';
 import css from './schemat.module.css';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 /** Położenie kursora poza renderowaniem, takie samo jak w `useXPrzekroju`. */
 function xKursora(): number {
@@ -39,7 +40,7 @@ const najwiekszyMoment = (rzut: Rzut) => (): number | null => {
   const { sily } = wynik.analiza.stany[useWidok.getState().stan];
   const M = (rzut === 'gory' ? sily.bok?.M : null) ?? sily.M;
 
-  return wynik.analiza.x[M.reduce((naj, v, i) => (Math.abs(v) > Math.abs(M[naj]!) ? i : naj), 0)]!;
+  return wymagane(wynik.analiza.x[M.reduce((naj, v, i) => (Math.abs(v) > Math.abs(element(M, naj)) ? i : naj), 0)], 'położenie');
 };
 
 export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasRuchu }) {
@@ -93,10 +94,10 @@ export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasR
   const zmienny = wynik.ok ? null : wynik.mechanizm;
   const wskazywanie = useWskazywanie(os, svg, miejscaKursora, znacznik, otworzPrzekroj);
 
-  const element = (klucz: string) => svg.current?.querySelector<SVGElement>(`[data-klucz="${CSS.escape(klucz)}"]`) ?? null;
+  const poKluczu = (klucz: string) => svg.current?.querySelector<SVGElement>(`[data-klucz="${CSS.escape(klucz)}"]`) ?? null;
   useEffect(() => {
     if (!doFokusu) return;
-    element(doFokusu)?.focus({ preventScroll: true });
+    poKluczu(doFokusu)?.focus({ preventScroll: true });
     ustawDoFokusu(null);
   }, [doFokusu]);
 
@@ -185,8 +186,8 @@ export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasR
       style={{ height: wysokosc, '--kursor-od': `${yGora}px` }}
       data-ruch={ruch?.rodzaj}
       // Przeglądarka pokazuje obrys także po fokusie ustawionym z kodu, a przy chwytaniu myszą ma zostać sam kolor chwytu.
-      onPointerDownCapture={() => { pudelko.current!.dataset.mysz = ''; }}
-      onKeyDownCapture={() => { delete pudelko.current!.dataset.mysz; }}
+      onPointerDownCapture={() => { wymagane(pudelko.current, 'element strony').dataset.mysz = ''; }}
+      onKeyDownCapture={() => { delete wymagane(pudelko.current, 'element strony').dataset.mysz; }}
       onKeyDown={(e: KeyboardEvent) => {
         const klawisz = e.key.toLowerCase();
 
@@ -208,7 +209,7 @@ export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasR
         onPointerMove={(e: PointerEvent) => {
           if (trwa()) naSvg.onPointerMove(e);
           else if (e.pointerType !== 'touch') {
-            wskazX(miejsceKursora(os, e.clientX - svg.current!.getBoundingClientRect().left, miejscaKursora));
+            wskazX(miejsceKursora(os, e.clientX - wymagane(svg.current, 'element strony').getBoundingClientRect().left, miejscaKursora));
           }
         }}
         onPointerLeave={() => wskazX(null)}

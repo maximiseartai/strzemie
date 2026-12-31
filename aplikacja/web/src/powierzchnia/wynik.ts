@@ -14,6 +14,8 @@ import { dodajPretKratownicy } from '@strzemie/edycja/powierzchnia';
 import type { Oddane, Praca } from './pracownik.ts';
 import Pracownik from './pracownik.ts?worker&inline';
 import { useEkran } from './stan.ts';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
+import { zNaszegoWatku } from '../stan/watek.ts';
 
 interface StanWyniku {
   /** null = jeszcze nic nie policzono. */
@@ -29,9 +31,9 @@ export const useWynik = create<StanWyniku>(() => PUSTY);
 /** Zmieniła się sama kratownica albo nazwa, więc naprężenia są te same. */
 function taSamaBryla(a: Powierzchnia, b: Powierzchnia): boolean {
   if (a === b) return true;
-  const { kratownica: _a, nazwa: _x, ...x } = a as Tarcza;
-  const { kratownica: _b, nazwa: _y, ...y } = b as Tarcza;
-  return Object.keys({ ...x, ...y }).every((k) => x[k as keyof typeof x] === y[k as keyof typeof y]);
+  const [x, y] = wPare([a, b], (p) => new Map<string, unknown>(Object.entries(p).filter(([klucz]) => klucz !== 'kratownica' && klucz !== 'nazwa')));
+
+  return [...x.keys(), ...y.keys()].every((klucz) => x.get(klucz) === y.get(klucz));
 }
 
 /** Wątek, który liczy zawsze najnowsze zlecenie. Pośrednie przepadają. @param dlugie zlecenie, na którego koniec nowe nie czeka, tylko je przerywa */
@@ -54,10 +56,10 @@ function kolejka<Z>(praca: (z: Z) => Praca, odbierz: (z: Z, o: Oddane) => void, 
         [trwa, nastepne] = [null, null];
         if (n !== null) wyslij(n);
       };
-      watek.onmessage = ({ data }: MessageEvent<Oddane>) => {
-        if (trwa !== null && usePowierzchnia.getState().powierzchnia) odbierz(trwa, data);
-        if (!(data.co === 'obraz' && data.dalej)) dalej();
-      };
+      watek.onmessage = zNaszegoWatku<Oddane>((oddane) => {
+        if (trwa !== null && usePowierzchnia.getState().powierzchnia) odbierz(trwa, oddane);
+        if (!(oddane.co === 'obraz' && oddane.dalej)) dalej();
+      });
       watek.onerror = dalej;
     }
     trwa = z;
@@ -147,12 +149,12 @@ export function policzonaKratownica(p: Powierzchnia, k: Kratownica, w: WynikTarc
 export function pretDoRownowagi(p: Tarcza, k: Kratownica, w: WynikTarczy): Kratownica['prety'][number] | null {
   let naj: { pret: Kratownica['prety'][number]; masa: number } | null = null;
   const nieStoi = policzonaKratownica(p, k, w)?.nieStoi;
-  const kombinacje = [w.kombinacje[0]!, ...(nieStoi ? [nieStoi] : [])];
+  const kombinacje = [wymagane(w.kombinacje[0], 'kombinacja'), ...(nieStoi ? [nieStoi] : [])];
   for (const [i, a] of k.wezly.entries()) for (const b of k.wezly.slice(i + 1)) {
     const z = dodajPretKratownicy(k, a.id, b.id);
     if (z === k) continue;
     const q = policzKratowniceWKombinacjach(p, kombinacje, z);
-    const pret = z.prety.at(-1)!;
+    const pret = wymagane(z.prety.at(-1), 'pręt');
     const wBetonie = !q.uwagi.some((u) => u.pole === `kratownica.prety.${z.prety.length - 1}`);
     if (q.wRownowadze && q.nieStoi === null && wBetonie && (!naj || q.masaSciagow < naj.masa)) naj = { pret, masa: q.masaSciagow };
   }
@@ -173,7 +175,7 @@ export function useSzczyt(p: Powierzchnia, miejsce: Punkt | null): readonly (War
     ustaw([]);
     // Osobny wątek kończy się razem z pytaniem, więc niczyja stara odpowiedź nie przyjdzie później.
     const w = new Pracownik();
-    w.onmessage = ({ data }: MessageEvent<Oddane>) => { if (data.co === 'szczyt') ustaw((v) => [...v, data.wynik?.[0] ?? null]); };
+    w.onmessage = zNaszegoWatku<Oddane>((oddane) => { if (oddane.co === 'szczyt') ustaw((v) => [...v, oddane.wynik?.[0] ?? null]); });
     for (const gestosc of SIATKI) w.postMessage({ co: 'szczyt', powierzchnia: p, miejsce: { x, y }, gestosc } satisfies Praca);
     return () => w.terminate();
   }, [p, x, y]);

@@ -11,6 +11,8 @@ import { lamana, Nazwy, Obciazenia, Podpory, pretNaEkranie, Przeguby, punktPreta
 import { ustaw, useSymbole } from './stan.ts';
 import { gestWBok } from '../ui/gest.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 const BEZ_SCISKANIA_PX = 6;
 
@@ -43,7 +45,7 @@ function Ruch({ s, rzut, wychyleniePx }: { s: Statecznosc; rzut: Rzut; wychyleni
       return lamana(Array.from({ length: PUNKTOW_NA_PRECIE + 1 }, (_, i) => {
         const [x, y] = punktPreta(pret, (pret.L * i) / PUNKTOW_NA_PRECIE);
 
-        return [x + (px * os[3 * i]!) / 1000, y - (px * os[3 * i + 1]!) / 1000];
+        return [x + (px * wymagane(os[3 * i], 'oś')) / 1000, y - (px * wymagane(os[3 * i + 1], 'oś')) / 1000];
       }));
     }).join('');
 
@@ -141,7 +143,7 @@ export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number
   };
 
   const prowadz = (e: PointerEvent<SVGGElement>) => {
-    if (trzymany) nadaj(((e.clientX - e.currentTarget.ownerSVGElement!.getBoundingClientRect().left - LEWY_MARGINES) / (prawy - LEWY_MARGINES)) * KONIEC_OSI);
+    if (trzymany) nadaj(((e.clientX - ramkaRysunku(e).left - LEWY_MARGINES) / (prawy - LEWY_MARGINES)) * KONIEC_OSI);
   };
 
   const obciazenie = `P = ${W4(udzial * s.lambda2Krytyczne)} ${sztywnosc}`;

@@ -90,9 +90,14 @@ const krokNaZewnatrz = (kierunek: Kierunek): void => {
 
 const dokumentPo = (stan: Projekt | Uklad): DokumentZElementami | undefined => (useTeczka.getState().teczka ? stropPo : ukladPo).get(stan);
 
-function dokumentPrzedPracaTutaj(): DokumentZElementami | undefined {
+function stanPrzedPracaTutaj(): Projekt | Uklad | null {
   const { pret, uklad } = useUklad.getState();
-  const stan = pret ? useProjekt.getState().projekt : uklad;
+
+  return pret ? useProjekt.getState().projekt : uklad;
+}
+
+function dokumentPrzedPracaTutaj(): DokumentZElementami | undefined {
+  const stan = stanPrzedPracaTutaj();
 
   return stan ? dokumentPo(stan) : undefined;
 }
@@ -115,11 +120,52 @@ export function moznaPodElementem(kierunek: Kierunek): boolean {
 
 export const jestKrokWElemencie = (kierunek: Kierunek): boolean => otwarty() !== null && wElemencie(kierunek).length > 0;
 
-function przeniesCofnieteNaZewnatrz(przedPraca: DokumentZElementami | undefined, cofniete: readonly DokumentZElementami[]): void {
-  const od = przedPraca === undefined ? -1 : naZewnatrz('przeszlosc').lastIndexOf(przedPraca);
+interface PracaTutaj<D> {
+  readonly przed: D | undefined;
+  readonly cofniete: readonly D[];
+}
 
-  if (useTeczka.getState().teczka) useTeczka.setState((s) => ({ przyszlosc: [...cofniete as Teczka[], ...s.przyszlosc], ...(od >= 0 && { teczka: przedPraca as Teczka, przeszlosc: s.przeszlosc.slice(0, od) }) }));
-  else useUklad.setState((s) => ({ przyszlosc: [...cofniete as Uklad[], ...s.przyszlosc], ...(od >= 0 && { uklad: przedPraca as Uklad, przeszlosc: s.przeszlosc.slice(0, od) }) }));
+function pracaTutaj<D extends DokumentZElementami>(po: WeakMap<Projekt | Uklad, D>): PracaTutaj<D> {
+  const stan = stanPrzedPracaTutaj();
+
+  return { przed: stan ? po.get(stan) : undefined, cofniete: wElemencie('przyszlosc').map((s) => po.get(s)).filter((d) => d !== undefined) };
+}
+
+function zCofnietymi<D>({ przed, cofniete }: PracaTutaj<D>, { przeszlosc, przyszlosc }: { readonly przeszlosc: readonly D[]; readonly przyszlosc: readonly D[] }) {
+  const od = przed === undefined ? -1 : przeszlosc.lastIndexOf(przed);
+
+  return { przyszlosc: [...cofniete, ...przyszlosc], powrot: przed === undefined || od < 0 ? null : { dokument: przed, przeszlosc: przeszlosc.slice(0, od) } };
+}
+
+interface Przeniesienie {
+  readonly ile: number;
+  readonly przenies: () => void;
+}
+
+function przeniesienieNaZewnatrz(): Przeniesienie {
+  if (useTeczka.getState().teczka) {
+    const praca = pracaTutaj(stropPo);
+
+    return {
+      ile: praca.cofniete.length,
+      przenies: () => useTeczka.setState((s) => {
+        const { przyszlosc, powrot } = zCofnietymi(praca, s);
+
+        return { przyszlosc, ...(powrot && { teczka: powrot.dokument, przeszlosc: powrot.przeszlosc }) };
+      }),
+    };
+  }
+
+  const praca = pracaTutaj(ukladPo);
+
+  return {
+    ile: praca.cofniete.length,
+    przenies: () => useUklad.setState((s) => {
+      const { przyszlosc, powrot } = zCofnietymi(praca, s);
+
+      return { przyszlosc, ...(powrot && { uklad: powrot.dokument, przeszlosc: powrot.przeszlosc }) };
+    }),
+  };
 }
 
 function naZmianePracy(f: () => void): () => void {
@@ -135,14 +181,13 @@ export function useMoznaPodElementem(kierunek: Kierunek): boolean {
 }
 
 export function krokPodElementem(kierunek: Kierunek): void {
-  const przedPraca = dokumentPrzedPracaTutaj();
-  const cofniete = wElemencie('przyszlosc').map(dokumentPo).filter((d) => d !== undefined);
+  const { ile, przenies } = przeniesienieNaZewnatrz();
   const { doPonowienia } = usePraca.getState();
   zmienPodElementem(() => {
-    if (kierunek === 'przeszlosc') przeniesCofnieteNaZewnatrz(przedPraca, cofniete);
+    if (kierunek === 'przeszlosc') przenies();
     krokNaZewnatrz(kierunek);
   });
-  usePraca.setState({ doPonowienia: kierunek === 'przeszlosc' ? doPonowienia + cofniete.length + 1 : doPonowienia - 1 });
+  usePraca.setState({ doPonowienia: kierunek === 'przeszlosc' ? doPonowienia + ile + 1 : doPonowienia - 1 });
 }
 
 useUklad.subscribe((s, przed) => {

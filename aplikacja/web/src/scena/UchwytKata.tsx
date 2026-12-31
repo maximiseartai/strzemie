@@ -8,6 +8,7 @@ import type { Obracane } from './obciazenia.ts';
 import css from './scena.module.css';
 import { naBelce, naEkran, type Cel } from './wskazanie.ts';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Miejsca, do których kąt sam wskakuje: w dół, w bok, w górę i dokładnie pomiędzy. */
 const MAGNES = 45;
@@ -77,8 +78,9 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
     return naBelce(cel, { kx: srodek.x, zaznaczenie: { rodzaj: 'obciazenie', id: obracane.id } }, new Vector3(srodek.x, srodek.y + r * Math.cos(a), srodek.z - r * Math.sin(a)));
   };
   const naEkranie = (k: number, r?: number): Vector2 => {
-    const obraz = kolko.current!.offsetParent!;
-    return naEkran(punkt(k, r), most.kamera!, obraz.clientWidth, obraz.clientHeight);
+    const obraz = wymagane(kolko.current?.offsetParent ?? null, 'obraz belki');
+
+    return naEkran(punkt(k, r), wymagane(most.kamera, 'kamera'), obraz.clientWidth, obraz.clientHeight);
   };
   const biezace = useRef({ naEkranie, kat, onKat, onKoniec, onOdwolaj });
   useLayoutEffect(() => {
@@ -98,9 +100,9 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
       const [od, doo] = [-12, Math.max(102, Math.abs(k) + 12)];
       const kroki = Math.ceil((doo - od) / 4);
       const napisz = (q: Vector2) => `${zKropka(q.x)} ${zKropka(q.y)}`;
-      luk.current!.setAttribute('d', `M${Array.from({ length: kroki + 1 }, (_, i) => napisz(na(strona * (od + ((doo - od) * i) / kroki)))).join('L')}`);
-      kreski.current!.setAttribute('d', [0, 45, 90].map((m) => `M${napisz(na(strona * m, 0.95 * obracane.promien))}L${napisz(na(strona * m, 1.05 * obracane.promien))}`).join(''));
-      lacznik.current!.setAttribute('d', obracane.odSrodka < 0.99 * obracane.promien ? `M${napisz(na(k, obracane.odSrodka))}L${napisz(p)}` : '');
+      luk.current?.setAttribute('d', `M${Array.from({ length: kroki + 1 }, (_, i) => napisz(na(strona * (od + ((doo - od) * i) / kroki)))).join('L')}`);
+      kreski.current?.setAttribute('d', [0, 45, 90].map((m) => `M${napisz(na(strona * m, 0.95 * obracane.promien))}L${napisz(na(strona * m, 1.05 * obracane.promien))}`).join(''));
+      lacznik.current?.setAttribute('d', obracane.odSrodka < 0.99 * obracane.promien ? `M${napisz(na(k, obracane.odSrodka))}L${napisz(p)}` : '');
     };
     ustaw();
     most.nakladki.add(ustaw);

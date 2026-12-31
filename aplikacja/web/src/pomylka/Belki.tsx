@@ -14,6 +14,7 @@ import { odCiezaruWlasnego } from './przy-zerze.ts';
 import { opisPekniecia } from './slowa.ts';
 import { useZPokazu } from './useWspolnyPokaz.ts';
 import type { BelkaWPokazie, WspolnyPokaz } from './wspolny-pokaz.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Etap = 'pod' | 'zjezdza' | 'zmienia' | 'stoi';
 
@@ -112,7 +113,7 @@ function JednaBelka({ projekt, belka, pokaz, zaslonieta, podloga, nazwa, onGotow
   const ruszyl = useZPokazu(pokaz, (p) => p.stan !== 'poczatek', false);
   const nrOdcinka = useZPokazu(pokaz, (p) => (belka ? p.nrOdcinka(belka) : 0), 0);
   const film = (ruszyl && belka?.odcinki[nrOdcinka]?.pokaz) || null;
-  const model = useMemo(() => (belka && nrOdcinka > 0 ? zbudujModel(belka.odcinki[nrOdcinka]!.projekt) : null), [belka, nrOdcinka]) ?? (wynik.ok ? wynik.model : null);
+  const model = useMemo(() => (belka && nrOdcinka > 0 ? zbudujModel(wymagane(belka.odcinki[nrOdcinka], 'odcinek').projekt) : null), [belka, nrOdcinka]) ?? (wynik.ok ? wynik.model : null);
 
   const proba = belka?.odcinki[nrOdcinka]?.pokaz.proba ?? null;
   const obraz = useMemo(() => model && odCiezaruWlasnego(model, proba), [model, proba]);

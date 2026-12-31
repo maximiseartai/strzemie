@@ -4,12 +4,13 @@ import type { WynikPlyty } from '@strzemie/edycja/powierzchnia-wynik';
 import { wymiar } from '@strzemie/edycja/powierzchnia';
 import { ekran } from './stan.ts';
 import { useWynik, znajdz } from './wynik.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Największe ugięcie jest na obrazie taką częścią większego boku. Mniej, a uniesionego naroża nie widać. */
 const NA_OBRAZIE = 0.1;
 export const najwiekszeUgiecie = ({ ruch, siatka: { wierzcholki } }: WynikPlyty): { dol: number; gora: number } => {
   let [dol, gora] = [0, 0];
-  for (let i = 0; i < wierzcholki; i++) { dol = Math.max(dol, ruch[3 * i]!); gora = Math.min(gora, ruch[3 * i]!); }
+  for (let i = 0; i < wierzcholki; i++) { dol = Math.max(dol, wymagane(ruch[3 * i], 'ruch')); gora = Math.min(gora, wymagane(ruch[3 * i], 'ruch')); }
   return { dol, gora: -gora };
 };
 
@@ -34,6 +35,6 @@ export function ugiecieNaObrazie(): (q: Punkt) => number {
   const f = znajdz(w);
   return ({ x, y }) => {
     const m = f(x, y);
-    return m ? -skala * m.l.reduce((s, l, i) => s + l * w.ruch[3 * w.siatka.trojkaty[3 * m.t + i]!]!, 0) : 0;
+    return m ? -skala * m.l.reduce((s, l, i) => s + l * wymagane(w.ruch[3 * wymagane(w.siatka.trojkaty[3 * m.t + i], 'trójkąt')], 'ruch'), 0) : 0;
   };
 }

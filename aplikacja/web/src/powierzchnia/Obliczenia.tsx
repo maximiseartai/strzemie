@@ -13,9 +13,10 @@ import { jestPoliczone, type WynikPlyty, type WynikTarczy } from '@strzemie/edyc
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, useWynik } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
 import cssTabeli from './obliczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function ObliczeniaPowierzchni() {
-  const p = usePowierzchnia((s) => s.powierzchnia)!;
+  const p = wymagane(usePowierzchnia((s) => s.powierzchnia), 'otwarta tarcza albo płyta');
   const { wynik } = useWynik();
   const [nauka, ustawNauke] = useState(false);
   if (p.obrys.length === 0 || p.podpory.length === 0) return <Pusto>{p.obrys.length === 0 ? 'Najpierw coś narysuj.' : 'Najpierw dodaj podpory.'}</Pusto>;
@@ -43,7 +44,7 @@ function Kratownica({ p, w, nauka, przycisk }: { p: Powierzchnia; w: WynikTarczy
   const q = k && policzonaKratownica(p, k, w);
   if (!q) return <p>{podpowiedzDla(p) === undefined ? 'Szukam kratownicy.' : 'W tej ścianie program nie znalazł prostej kratownicy.'}</p>;
   const siatka = w.zbrojenie && pretyNaMetr(w.zbrojenie.minimalne / 2, 8, w.zbrojenie.rozstaw);
-  const sciagi = q.prety.filter((r) => r.sciag).sort((a, b) => b.sciag!.sila - a.sciag!.sila);
+  const sciagi = q.prety.flatMap(({ id, od, do: dokad, sciag }) => (sciag ? [{ id, od, do: dokad, sciag }] : [])).toSorted((a, b) => b.sciag.sila - a.sciag.sila);
   const krzyzulce = q.prety.filter((r) => r.N < 0).sort((a, b) => a.N - b.N);
   return (
     <>
@@ -51,7 +52,7 @@ function Kratownica({ p, w, nauka, przycisk }: { p: Powierzchnia; w: WynikTarczy
       <Zwiniete nazwa="Ściągi" znak={ZnakPretow} wynik={`${zapis(q.masaSciagow, 0)}\u202fkg stali`}>
         <table className={cssTabeli.tabela}>
           <thead><tr><th scope="col">Ściąg</th><th scope="col">Siła</th><th scope="col">Trzeba</th><th scope="col">Pręty</th></tr></thead>
-          <tbody>{sciagi.map((r) => <tr key={r.id}><th scope="row">{r.od}–{r.do}</th><td>{zJednostka(r.sciag!.sila, 'sila')}</td><td>{zJednostka(r.sciag!.As, 'pole')}</td><td>{r.sciag!.prety}⌀{liczba(p.zbrojenie.srednica, 'wymiar')}</td></tr>)}</tbody>
+          <tbody>{sciagi.map((r) => <tr key={r.id}><th scope="row">{r.od}–{r.do}</th><td>{zJednostka(r.sciag.sila, 'sila')}</td><td>{zJednostka(r.sciag.As, 'pole')}</td><td>{r.sciag.prety}⌀{liczba(p.zbrojenie.srednica, 'wymiar')}</td></tr>)}</tbody>
         </table>
         {siatka ? <p>Poza ściągami ściana dostaje z każdej strony siatkę ⌀{liczba(siatka.srednica, 'wymiar')} co {zJednostka(siatka.rozstaw, 'wymiar')} w obu kierunkach (9.7).</p> : null}
       </Zwiniete>
