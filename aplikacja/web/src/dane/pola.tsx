@@ -1,6 +1,5 @@
 /** Cegiełki panelu danych: grupa, wiersz elementu, pola i uwagi. */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { Field } from '@base-ui/react/field';
 import { NumberField } from '@base-ui/react/number-field';
 import { ChevronRight, CircleAlert, Ellipsis, Info, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
@@ -17,6 +16,7 @@ import { KLAWISZE_GRUPY } from './klawiatura.ts';
 import { doSkrocenia, Skrot } from './skrot.tsx';
 import { grupaPola, rozdzielUwagi } from './uwagi.ts';
 import { WierszDanych } from './WierszDanych.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import css from './dane.module.css';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
@@ -94,10 +94,10 @@ export function Wiecej<const T extends string>({ nazwa, pola, obok, zmienione = 
   useEffect(() => { if (cel) ustaw(true); }, [cel]);
   const otwarte = chce || pola.some((p) => uwagi.has(p));
   return (
-    <Collapsible.Root open={otwarte} onOpenChange={ustaw}>
-      <Przyciski>{obok}<Collapsible.Trigger render={<Przycisk znak={Ellipsis}>{nazwa}</Przycisk>} /></Przyciski>
-      <Collapsible.Panel className={css.panelGrupy}><div className={css.wiecejPol}>{children}</div></Collapsible.Panel>
-    </Collapsible.Root>
+    <Zwijane.Calosc open={otwarte} onOpenChange={ustaw}>
+      <Przyciski>{obok}<Zwijane.Naglowek render={<Przycisk znak={Ellipsis}>{nazwa}</Przycisk>} /></Przyciski>
+      <Zwijane.Tresc><div className={css.wiecejPol}>{children}</div></Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 
