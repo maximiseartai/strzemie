@@ -19,7 +19,6 @@
 .uklad:not([data-strona]) .srodek[data-dokument] {
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .lewy,
@@ -36,6 +35,7 @@
   left: 0;
   display: flex;
   flex-direction: column;
+  container: lewy / inline-size;
 }
 /* Znak strzałki stoi równo z treścią pod nim, a jego pole dotyku wychodzi w margines. */
 .nazwaStrony {
@@ -66,15 +66,16 @@
 .przewin,
 .trescZakladki {
   position: relative;
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+}
+.stalaSzerokosc {
+  width: 100cqw;
 }
 .przewin {
   flex: 1;
   min-height: 0;
   padding-bottom: var(--odstep-czesci);
-  container: lewy / inline-size;
 }
 .przewin[data-ze-zdaniem] {
   --pod-zdaniem: var(--wiersz);
@@ -106,6 +107,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  container: prawy / inline-size;
 }
 .zakladki {
   display: flex;
@@ -136,8 +138,8 @@
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   color: var(--tekst);
 }
-.przewin > :first-child:not(.naGorze),
-.przewin > .naGorze + * {
+.przewin > .stalaSzerokosc > :first-child:not(.naGorze),
+.przewin > .stalaSzerokosc > .naGorze + * {
   padding-top: var(--odstep-grupy);
 }
 .trescZakladki {

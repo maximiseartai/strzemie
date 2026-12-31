@@ -130,6 +130,12 @@
   }
 }
 
+@container strona (max-width: 18rem) {
+  .strona > :first-child {
+    grid-auto-flow: row;
+    min-height: calc(3 * var(--cel));
+  }
+}
 @container strona (max-width: 36rem) {
   .strona > :first-child {
     grid-auto-columns: auto;
