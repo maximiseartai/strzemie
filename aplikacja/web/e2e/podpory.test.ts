@@ -1,18 +1,15 @@
-/** Podpory i przeguby: każdy rodzaj zmienia wynik tak, jak liczy silnik, a wszystko da się zrobić myszą, palcem i klawiaturą. */
+/** Podpory i przeguby: każdy rodzaj zmienia wynik tak, jak liczy silnik, a wszystko da się zrobić myszą i klawiaturą. */
 import type { Locator, Page } from '@playwright/test';
 import { analizuj, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Projekt, type RodzajPodpory } from '@strzemie/silnik';
 import { ile, jestObok, odczytaj } from './lista.ts';
 import { pl, policz, STARTOWA, szczyt } from './silnik.ts';
 import { dane, expect, odpowiedz, otworzGrupe, otworzWidok, przeciagnij, test, wpisz, wykres, zamknijGrupe, zapisana, zMenu } from './zaplecze.ts';
 
-const telefon = (page: Page): boolean => page.viewportSize()!.width < 768;
 const rodzajPodpory = (page: Page): Locator => page.getByRole('group', { name: 'Rodzaj podpory' });
 const rodzajPrzegubu = (page: Page): Locator => page.getByRole('group', { name: 'Rodzaj przegubu' });
 
 /** Rozwija wiersz podpory albo przegubu w danych. */
 async function rozwin(page: Page, nazwa: RegExp): Promise<void> {
-  // Na telefonie pod wykresami danych nie ma, bo wykresy zajmują cały ekran.
-  if (telefon(page)) await otworzWidok(page, '3D');
   await otworzGrupe(page, 'Długość i podpory');
   const wiersz = dane(page).getByRole('button', { name: nazwa });
   if ((await wiersz.getAttribute('aria-expanded')) !== 'true') await wiersz.click();
@@ -26,10 +23,6 @@ async function wybierzPodpore(page: Page, rodzaj: IdRodzajuPodpory): Promise<voi
   await expect(opcja).toHaveAttribute('aria-pressed', 'true');
 }
 async function wykresyPokazuja(page: Page, p: Projekt): Promise<void> {
-  if (telefon(page)) {
-    if (await jestObok(page.getByRole('banner'), page.locator('[aria-keyshortcuts][aria-expanded="true"]'))) await zamknijGrupe(page);
-    await otworzWidok(page, 'Wykresy');
-  }
   const { analiza } = policz(p);
   const { sily, ugiecie } = analiza.stany.teraz;
   await expect(wykres(page, 'Moment zginający')).toHaveAccessibleName(new RegExp(szczyt(analiza, sily.M, 'kNm')));
@@ -43,7 +36,7 @@ const zPodpora = (p: Projekt, id: string, rodzaj: IdRodzajuPodpory): Projekt =>
 
 test('każdy rodzaj podpory zmienia wykresy, reakcje i zapis tak, jak liczy silnik', async ({ page, serwer }) => {
   await page.goto('/');
-  if (!telefon(page)) await otworzWidok(page, 'Wykresy');
+  await otworzWidok(page, 'Wykresy');
   for (const rodzaj of Object.keys(RODZAJE_PODPOR) as IdRodzajuPodpory[]) {
     await rozwin(page, /^Podpora A,/);
     await wybierzPodpore(page, rodzaj);
@@ -74,7 +67,7 @@ test('każdy rodzaj przegubu zmienia wykresy i zapis, cofa się i wraca z listy 
   await rozwin(page, /^Podpora C,/);
   await wybierzPodpore(page, 'utwierdzenie');
   const bez = await zapisana(page, serwer);
-  if (!telefon(page)) await otworzWidok(page, 'Wykresy');
+  await otworzWidok(page, 'Wykresy');
   await otworzGrupe(page, 'Długość i podpory');
   await dane(page).getByRole('button', { name: 'Dodaj: Przegub' }).click();
   await expect(rodzajPrzegubu(page)).toBeVisible();
@@ -112,7 +105,7 @@ test('przegub przeciąga się na bryle i na schemacie, a jedno przeciągnięcie 
       await przegub.focus();
     }
     const przed = Number(await przegub.getAttribute('aria-valuenow'));
-    await przeciagnij(page, przegub, telefon(page) ? 30 : 60, 0);
+    await przeciagnij(page, przegub, 60, 0);
     await expect(przegub).not.toHaveAttribute('aria-valuenow', String(przed));
     expect(Number(await przegub.getAttribute('aria-valuenow'))).toBeGreaterThan(przed);
     await page.getByRole('button', { name: /^Cofnij/ }).click();
@@ -228,7 +221,6 @@ test('sztywność ze słupa: rachunek podaje dwie wartości i wpisuje wybraną',
 });
 
 test('w najwęższym pasku żadna nazwa podpory ani przegubu nie jest ucięta', async ({ page }) => {
-  test.skip(telefon(page), 'Na telefonie pasek ma całą szerokość okna.');
   await trzyPodpory(page);
   await page.getByRole('separator', { name: 'Szerokość danych' }).press('Home');
   await dane(page).getByRole('button', { name: 'Dodaj: Przegub' }).click();
@@ -245,13 +237,7 @@ test('belka Gerbera otwiera się z galerii i od razu jest policzona', async ({ p
   await page.goto('/');
   await zMenu(page, 'Przykładowe belki');
   const belka = page.getByRole('button', { name: /Belka Gerbera/ });
-  // Palec najpierw widzi opis, a otwiera przyciskiem w nim.
-  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
-    // Kliknięcie menu zostawia wskaźnik myszy nad listą, a ten otwierałby opis innej belki.
-    await page.mouse.move(0, 0);
-    await belka.tap();
-    await page.getByRole('button', { name: 'Otwórz belkę' }).tap();
-  } else await belka.click();
+  await belka.click();
   await expect(odpowiedz(page)).toHaveText(/^Belka wytrzyma, zapas \d+%/);
   await expect(page.getByRole('slider', { name: /^Przegub \d/ })).toHaveCount(2);
 });

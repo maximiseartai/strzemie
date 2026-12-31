@@ -49,7 +49,7 @@ test('tensor z wykładu: naprężenia główne, hipotezy, płaszczyzna i odkszta
   await expect(page.getByText(`Na tej płaszczyźnie σ = ${czteryCyfry(q.sigma)} MPa, a τ = ${czteryCyfry(q.tau)} MPa.`)).toBeVisible();
 });
 
-test('kostka: w kierunkach głównych ścinanie znika, a ręka obraca ją dowolnie', async ({ page, isMobile }) => {
+test('kostka: w kierunkach głównych ścinanie znika, a ręka obraca ją dowolnie', async ({ page }) => {
   await otworz(page);
   const scinanie = page.locator('[data-rodzaj="scinanie"]');
   await expect(scinanie).toHaveCount(6);
@@ -63,8 +63,7 @@ test('kostka: w kierunkach głównych ścinanie znika, a ręka obraca ją dowoln
 
   const kostka = page.getByRole('group', { name: /^Obracana kostka/ });
 
-  if (isMobile) await kostka.press('Shift+ArrowRight');
-  else await przeciagnij(page, kostka.locator('circle'), 60, 20);
+  await przeciagnij(page, kostka.locator('circle'), 60, 20);
 
   await expect(obrot).toHaveAttribute('aria-valuetext', 'obrócona ręką');
   await page.getByRole('button', { name: 'Wróć do osi' }).click();
