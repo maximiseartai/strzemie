@@ -10,7 +10,7 @@ import { nosnoscScinaniaWOgniu, nosnoscSkrecaniaWOgniu, punktStrzemienia } from 
 import { nosnoscZginania as zginanieWOgniu } from '../src/pozar/zginanie.ts';
 import { nosnosciWzdluz, nosnoscScinania, nosnoscSkrecania, nosnoscZginania } from '../src/sgn/index.ts';
 import { limitCzasu, mierz } from './szybkosc.ts';
-import { przegubowe, utwierdzona } from './pomoc.ts';
+import { liniowe, losowe as losoweLiczby, przegubowe, utwierdzona } from './pomoc.ts';
 
 // --- Narzędzia ---
 
@@ -415,6 +415,35 @@ describe('rady', () => {
 
     expect(gestsza.zbrojenie.strzemiona).not.toEqual(nowyProjekt().zbrojenie.strzemiona);
     expect(sprawdzenie(pozar(gestsza, { wymagana: 180 }), 'scinanie').status).not.toBe('przekroczone');
+  });
+
+  it.each([['scinanie', 0], ['skrecanie', 60]] as const)('rozstaw z rady wystarcza na losowych belkach: %s', (id, mimosrod) => {
+    const r = losoweLiczby(21);
+    let rad = 0;
+
+    for (let k = 0; k < 60; k++) {
+      const p = projekt((q) => {
+        q.przekroj = { ksztalt: 'prostokat', b: r.z([250, 300, 350]), h: 500 };
+        q.zbrojenie.strzemiona = [{ id: 's', odX: 0, doX: q.belka.dlugosc, srednica: r.z([8, 10]), ramiona: 2, rozstaw: r.z([150, 200, 250, 300]) }];
+
+        for (const g of q.zbrojenie.prety) g.liczba = 6;
+        q.obciazenia = [liniowe('g', 'G', r.miedzy(10, 45), 0, q.belka.dlugosc)].map((o) => ({ ...o, mimosrod }) as typeof o);
+      });
+
+      const wymagana = r.z([90, 120, 180] as const);
+      const { status, opis } = sprawdzenie(pozar(p, { wymagana }), id);
+      const co = /do (?:najwyżej )?(\d+) mm/.exec(opis)?.[1];
+
+      if (status !== 'przekroczone' || !opis.includes('Zagęść je') || !co) continue;
+      rad++;
+      p.zbrojenie.strzemiona[0]!.rozstaw = Number(co);
+      const po = pozar(p, { wymagana }).sprawdzenia.find((s) => s.id === `pozar-${id}`)!;
+
+      if (id === 'skrecanie' && !po.opis.includes('trzemion')) continue;
+      expect(po.status, `belka ${k}: ${opis} Potem: ${po.opis}`).not.toBe('przekroczone');
+    }
+
+    expect(rad).toBeGreaterThan(3);
   });
 
   it('otulina z rady tablicy wystarcza', () => {

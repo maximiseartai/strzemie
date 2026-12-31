@@ -10,9 +10,15 @@ import { polePasa, przekrojZastepczy, silaWSciance, wysokoscRury, type PrzekrojZ
 import { fcd, fctd, fyd, fywd, ni, polePretow, polozeniePreta, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { nosnoscZginania } from './zginanie.ts';
 
+export interface SilaNaKratownice {
+  naStrzemiona: number;
+  naBeton: number;
+}
+
 export interface SilyPrzekroju {
   /** kN. Znak bez znaczenia. */
   VEd: number;
+  VEdNaStrzemiona?: number;
   /** kNm. Znak wskazuje stronę rozciąganą: ujemny = góra. */
   MEd: number;
   /** kNm. Znak bez znaczenia. */
@@ -242,7 +248,21 @@ export function nosnoscBezStrzemion(model: Model, pas: PasScinany, slad?: Krok[]
   return VRdc;
 }
 
-export const wGranicach = ({ projekt: { parametry: p } }: Model, cot: number): number =>
+const naKratownice = ({ VEd, VEdNaStrzemiona = VEd }: Pick<SilyPrzekroju, 'VEd' | 'VEdNaStrzemiona'>): SilaNaKratownice =>
+  ({ naStrzemiona: Math.abs(VEdNaStrzemiona), naBeton: Math.abs(VEd) });
+
+interface WykorzystaniePrzyCot1 {
+  strzemion: number | 'doDobrania';
+  polowaBetonu: number;
+}
+
+const cotRownegoWykorzystania = ({ strzemion, polowaBetonu }: WykorzystaniePrzyCot1): number =>
+  (strzemion === 'doDobrania' ? 1 / Math.tan(0.5 * Math.asin(Math.min(1, 2 * polowaBetonu))) : Math.sqrt(Math.max(0, strzemion / polowaBetonu - 1)));
+
+export const cotKratownicy = (model: Model, wykorzystanie: WykorzystaniePrzyCot1, najwyzej = Infinity): number =>
+  wGranicach(model, Math.min(cotRownegoWykorzystania(wykorzystanie), najwyzej));
+
+const wGranicach = ({ projekt: { parametry: p } }: Model, cot: number): number =>
   p.cotTheta ?? Math.min(Math.max(cot, p.cotThetaMin), p.cotThetaMax);
 
 /**
@@ -251,7 +271,7 @@ export const wGranicach = ({ projekt: { parametry: p } }: Model, cot: number): n
  */
 export function najwiekszyCot(model: Model, VEd: number, VRdmax45: number): number | null {
   const nacisk = VEd / VRdmax45;
-  const cot = wGranicach(model, 1 / Math.tan(0.5 * Math.asin(Math.min(1, nacisk))));
+  const cot = cotKratownicy(model, { strzemion: 'doDobrania', polowaBetonu: nacisk / 2 });
 
   return nacisk * (cot + 1 / cot) > 2 + 1e-9 ? null : cot;
 }
@@ -282,32 +302,37 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
   const fyw = fywd(model);
   const TEd = Math.abs(sily.TEd) * 1e6;
   const rura = TEd > 0 ? przekrojZastepczy(model, sekcja) : null;
+  const { naStrzemiona, naBeton } = naKratownice(sily);
+
+  const wykorzystanieOdV = (naStrzemionaKN: number, naBetonKN: number) =>
+    ({ strzemion: (naStrzemionaKN * 1e3) / ((s.Asw / s.rozstaw) * z * fyw), polowaBetonu: (naBetonKN * 1e3) / (bw * z * nuFcd) });
+
   let cot: number;
+  let wynik: number;
 
   if (!rura || rura.Ak === 0) {
-    cot = Math.sqrt(Math.max(0, (bw * s.rozstaw * nuFcd) / (s.Asw * fyw) - 1));
+    const odV = naBeton > 0 ? wykorzystanieOdV(naStrzemiona, naBeton) : wykorzystanieOdV(1, 1);
+    const pelnaWieksza = naBeton > naStrzemiona * (1 + 1e-9);
+    cot = cotRownegoWykorzystania(odV);
+    wynik = cotKratownicy(model, odV);
     slad?.push({
       symbol: String.raw`\cot\theta^*`, punkt: '6.2.3(3) (6.8), (6.9)', jednostka: '', wynik: cot,
-      opis: 'Pochylenie, przy którym strzemiona i beton wyczerpują się jednocześnie. Wtedy nośność na ścinanie jest największa.',
-      wzor: String.raw`\cot\theta^* = \sqrt{\max(0; \frac{b_w \cdot s \cdot \nu \cdot f_{cd}}{A_{sw} \cdot f_{ywd}} - 1)}`,
-      podstawienie: String.raw`\sqrt{\max(0; \frac{${tex(bw)} \cdot ${tex(s.rozstaw)} \cdot ${tex(nuFcd, 3)}}{${tex(s.Asw, 2)} \cdot ${tex(fyw)}} - 1)}`,
+      opis: `Pochylenie, przy którym strzemiona i beton są wykorzystane tak samo.${pelnaWieksza ? ' Strzemiona przenoszą siłę z odległości d od lica, a beton pełną siłę przy podporze.' : ' Wtedy nośność na ścinanie jest największa.'}`,
+      wzor: String.raw`\cot\theta^* = \sqrt{\max(0; ${pelnaWieksza ? String.raw`\frac{V_{Ed,d}}{V_{Ed}} \cdot ` : ''}\frac{b_w \cdot s \cdot \nu \cdot f_{cd}}{A_{sw} \cdot f_{ywd}} - 1)}`,
+      podstawienie: String.raw`\sqrt{\max(0; ${pelnaWieksza ? String.raw`\frac{${tex(naStrzemiona, 2)}}{${tex(naBeton, 2)}} \cdot ` : ''}\frac{${tex(bw)} \cdot ${tex(s.rozstaw)} \cdot ${tex(nuFcd, 3)}}{${tex(s.Asw, 2)} \cdot ${tex(fyw)}} - 1)}`,
     });
   } else {
-    const VEd = Math.abs(sily.VEd) * 1e3;
-    // Wykorzystanie strzemion przy cot θ = 1 i połowa wykorzystania betonu przy cot θ = 1.
-    let strzemion = VEd / ((s.Asw / s.rozstaw) * z * fyw) + TEd / (rura.oporStrzemion * fyw);
-    let betonu = VEd / (bw * z * nuFcd) + TEd / (nuFcd * rura.oporBetonu);
+    const obieScianki = (V: number) => 2 * silaWSciance(rura.rury[0]!, V, sily.TEd);
+    const odV = rura.lity ? wykorzystanieOdV(naStrzemiona, naBeton) : wykorzystanieOdV(obieScianki(naStrzemiona), obieScianki(naBeton));
+    const betonuOdT = TEd / (nuFcd * rura.oporBetonu);
 
-    if (!rura.lity) {
-      // W skrzynce liczy się bardziej obciążona ścianka, a w płycie samo skręcanie. Tak samo sprawdzamy ją potem.
-      const obieScianki = 2e3 * silaWSciance(rura.rury[0]!, sily.VEd, sily.TEd);
-      strzemion = obieScianki / ((s.Asw / s.rozstaw) * z * fyw);
-      betonu = Math.max(obieScianki / (bw * z * nuFcd), TEd / (nuFcd * rura.oporBetonu));
-    }
+    const razem = rura.lity ? { strzemion: odV.strzemion + TEd / (rura.oporStrzemion * fyw), polowaBetonu: odV.polowaBetonu + betonuOdT }
+      : { strzemion: odV.strzemion, polowaBetonu: Math.max(odV.polowaBetonu, betonuOdT) };
 
-    const zBetonu = Math.sqrt(Math.max(0, strzemion / betonu - 1));
-    const zPretow = granicaZPretow(model, sekcja, strona, sily, strzemion, rura);
+    const zBetonu = cotRownegoWykorzystania(razem);
+    const zPretow = granicaZPretow(model, sekcja, strona, sily, razem.strzemion, rura);
     cot = Math.min(zBetonu, zPretow);
+    wynik = cotKratownicy(model, razem, zPretow);
     slad?.push({
       symbol: String.raw`\cot\theta^*`, punkt: '6.3.2(2), 6.2.3(3)', jednostka: '', wynik: cot,
       opis: 'Pochylenie wspólne dla ścinania i skręcania. Pierwsza liczba zrównuje wykorzystanie strzemion i betonu, druga pilnuje prętów podłużnych.',
@@ -316,7 +341,6 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
     });
   }
 
-  const wynik = wGranicach(model, cot);
   slad?.push({
     symbol: String.raw`\cot\theta`, punkt: '6.2.3(2), NA.2.5', jednostka: '', wynik,
     opis: 'Przyjęte pochylenie krzyżulców, w granicach dopuszczonych przez załącznik krajowy.',

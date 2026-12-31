@@ -3,6 +3,7 @@ import type { Model, Sekcja } from '../model.ts';
 import { czySkreca } from '../sgn/konstrukcja.ts';
 import { silaPrzyPodporach, type SilaPoprzeczna } from '../sgn/przypodporze.ts';
 import { zakotwieniaGrup, zakotwioneWMiejscu, type Strona } from '../sgn/index.ts';
+import { nosnoscScinania } from '../sgn/scinanie.ts';
 import { najmniejszeD, polePretow, przeciwna, stosunek, wysokoscUzyteczna } from '../sgn/wspolne.ts';
 import { poleZaPrzekrojem } from '../sgn/zakotwienie.ts';
 import type { Przypadek } from '../statyka/belka.ts';
@@ -47,6 +48,8 @@ export interface ZginanieWPozarze extends Przebieg {
 export interface ScinanieWPozarze extends Przebieg {
   sila: SilaPoprzeczna;
   nosnosc(stacja: number, klatka: number): NosnoscScinaniaWOgniu;
+  katPoZageszczeniu(stacja: number, gestosc: number): number;
+  poZageszczeniu(stacja: number, klatka: number, gestosc: number): NosnoscScinaniaWOgniu;
   dane(stacja: number): { sekcja: Sekcja; strona: Strona; punkt: PunktStrzemienia; ustawienia: UstawieniaScinania };
 }
 
@@ -218,7 +221,9 @@ export const glownyPrzegub = ({ przeguby }: NosnoscGraniczna) =>
 function policzScinanie(o: PrzekrojWOgniu, sily: Obwiednia, zimna: BelkaNaZimno, lbd: readonly number[], zredukowane: PrzekrojZredukowany[]): ScinanieWPozarze {
   const { model } = o;
   const { x } = model;
-  const sila = silaPrzyPodporach(model, sily, model.sekcje.map((s) => najmniejszeD(model, s)));
+  const d = model.sekcje.map((s) => najmniejszeD(model, s));
+  const sila = silaPrzyPodporach(model, sily, d);
+  let naZimno: SilaPoprzeczna | undefined;
 
   type Grupa = { sekcja: Sekcja; strona: Strona; punkt: PunktStrzemienia; zakotwione: number; nosnosci: NosnoscScinaniaWOgniu[] };
 
@@ -275,6 +280,18 @@ function policzScinanie(o: PrzekrojWOgniu, sily: Obwiednia, zimna: BelkaNaZimno,
     return scinaniePrzyKacie(nosnosci[klatka]!, cotTheta[i]!, sekcja.strzemiona !== null);
   };
 
+  const katPoZageszczeniu = (i: number, gestosc: number): number => {
+    const { sekcja, strona } = grupaStacji[i]!;
+    const { Mmin, Mmax, Tmin, Tmax } = zimna.sgn;
+    const strzemiona = { ...sekcja.strzemiona!, rozstaw: sekcja.strzemiona!.rozstaw / gestosc };
+    naZimno ??= silaPrzyPodporach(model, zimna.sgn, d);
+
+    return nosnoscScinania(model, { ...sekcja, strzemiona }, {
+      VEd: naZimno.pelna[i]!, VEdNaStrzemiona: naZimno.wOdleglosciD[i]!,
+      MEd: strona === 'dol' ? Math.max(0, Mmax[i]!) : Math.min(-1e-9, Mmin[i]!), TEd: Math.max(Math.abs(Tmin[i]!), Math.abs(Tmax[i]!)),
+    }).cotTheta;
+  };
+
   const przebieg = najgorszaStacja(o, (i, k) => {
     const v = nosnosc(i, k);
 
@@ -283,6 +300,12 @@ function policzScinanie(o: PrzekrojWOgniu, sily: Obwiednia, zimna: BelkaNaZimno,
 
   return {
     ...przebieg, sila, nosnosc,
+    katPoZageszczeniu,
+    poZageszczeniu(i, klatka, gestosc) {
+      const przy45 = grupaStacji[i]!.nosnosci[klatka]!;
+
+      return scinaniePrzyKacie({ ...przy45, VRds: przy45.VRds * gestosc }, katPoZageszczeniu(i, gestosc), true);
+    },
     dane(i) {
       const { sekcja, strona, punkt, zakotwione } = grupaStacji[i]!;
 

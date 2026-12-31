@@ -45,9 +45,10 @@ export type StanStrzemion = 'konstrukcyjne' | 'obliczeniowe' | 'zmiazdzenie' | '
 export interface WymiarowanieScinania {
   miejsce: MiejsceScinania;
   stan: StanStrzemion;
-  /** Siła w osi podpory, do zmiażdżenia betonu, i siła do doboru strzemion, kN. */
+  /** Siła w osi podpory i siła do doboru strzemion, kN. */
   VEd: number;
   VEdD: number;
+  VEdLico: number;
   /** Jak daleko od osi podpory bierze się siłę do doboru, m. */
   xD: number;
   VRdc: number;
@@ -280,7 +281,8 @@ function zaprojektujMiejsce({ model, analiza, lbd, strzemiona, zasady, konstrukc
   const xD = doMiejsca(dMin);
 
   const VEd = wykres.V[0]!;
-  const przyPodporze = silaPrzyPodporach(model, analiza.sgn, model.sekcje.map(() => dMin)).wOdleglosciD[wykres.pierwsza]!;
+  const sila = silaPrzyPodporach(model, analiza.sgn, model.sekcje.map(() => dMin));
+  const [przyPodporze, VEdLico] = [sila.wOdleglosciD[wykres.pierwsza]!, sila.pelna[wykres.pierwsza]!];
   // Obciążenie do góry potrafi zwiększyć siłę dalej w przęśle.
   const dalej = wykres.V.reduce((naj, v, i) => (wykres.odOsi[i]! >= xD ? Math.max(naj, v) : naj), 0);
   const VEdD = Math.max(przyPodporze, dalej);
@@ -317,7 +319,7 @@ function zaprojektujMiejsce({ model, analiza, lbd, strzemiona, zasady, konstrukc
     qDoD === null ? `${tex(VEd, 2)} - ${tex(VEd - VEdD, 2)}` : String.raw`${tex(VEd, 2)} - ${t(qDoD)} \cdot (${t(m.polowa, 3)} + ${t(dMin / 1000, 4)})`, '6.2.1(8)');
   }
 
-  const cot = VEdD <= VRdc ? 1 : parametry.cotTheta ?? najwiekszyCot(model, VEd, pod45.VRdmax) ?? parametry.cotThetaMin;
+  const cot = VEdD <= VRdc ? 1 : parametry.cotTheta ?? najwiekszyCot(model, VEdLico, pod45.VRdmax) ?? parametry.cotThetaMin;
   const { VRdmax, VRds: VRdsProby } = nosnosc(ROZSTAWY_STRZEMION[0], cot);
   const slad: Krok[] = [];
   nosnosc(ROZSTAWY_STRZEMION[0], cot, slad);
@@ -336,27 +338,31 @@ function zaprojektujMiejsce({ model, analiza, lbd, strzemiona, zasady, konstrukc
 
   if (potrzebne) {
     zNosnosci(slad, String.raw`\nu`, 'f_{cd}', 'z');
+    const qDoLica = obciazeniePo(wykres, m.polowa);
+    dodaj('V_{Ed,l}', 'Pełna siła w licu podpory', 'Beton przy podporze ściska cała siła, która do niej dochodzi. Obciążenie nad samą podporą już go nie ściska. Na zajęciach bierze się często siłę z osi, trochę większą.', VEdLico, 'kN',
+      qDoLica === null ? String.raw`V_{Ed,l} = V_{Ed}(a_n)` : 'V_{Ed,l} = V_{Ed} - (g + q) \\cdot a_n',
+      qDoLica === null ? tex(VEdLico, 2) : String.raw`${tex(VEd, 2)} - ${t(qDoLica)} \cdot ${t(m.polowa, 3)}`, '6.2.1(8)');
 
     if (parametry.cotTheta === null) {
       dodaj(String.raw`\cot\theta`, 'Pochylenie krzyżulców', 'Największe, przy którym beton jeszcze wytrzymuje, bo wtedy strzemion trzeba najmniej. Możesz też wybrać je samodzielnie.', cot, '',
-        String.raw`\cot\theta = \min(\cot(\frac{1}{2} \arcsin\frac{2 \cdot V_{Ed}}{b_w \cdot z \cdot \nu \cdot f_{cd}}); ${t(cotThetaMax)})`,
-        String.raw`\min(\cot(\frac{1}{2} \arcsin ${tex(Math.min(1, VEd / pod45.VRdmax), 3)}); ${t(cotThetaMax)})`, '6.2.3(2), NA.2.5');
+        String.raw`\cot\theta = \min(\cot(\frac{1}{2} \arcsin\frac{2 \cdot V_{Ed,l}}{b_w \cdot z \cdot \nu \cdot f_{cd}}); ${t(cotThetaMax)})`,
+        String.raw`\min(\cot(\frac{1}{2} \arcsin ${tex(Math.min(1, VEdLico / pod45.VRdmax), 3)}); ${t(cotThetaMax)})`, '6.2.3(2), NA.2.5');
     } else {
       dodaj(String.raw`\cot\theta`, 'Pochylenie krzyżulców', `Wybrane z góry, w granicach z załącznika krajowego. Większe oszczędza strzemiona, a mocniej ściska beton.`, cot, '',
         String.raw`${t(cotThetaMin)} \le \cot\theta \le ${t(cotThetaMax)}`, t(cot), '6.2.3(2), NA.2.5');
     }
 
     zNosnosci(slad, 'V_{Rd,max}');
-    const zmiazdzy = VEd > VRdmax * (1 + 1e-9);
-    dodaj('V_{Ed} / V_{Rd,max}', zmiazdzy ? 'Beton się zmiażdży' : 'Beton się nie zmiażdży', 'Tu liczy się pełna siła, z osi podpory. Gdy jest większa od nośności krzyżulców, gęstsze strzemiona nie pomogą.', (100 * VEd) / VRdmax, '%',
-      String.raw`V_{Ed} \le V_{Rd,max}`, String.raw`${tex(VEd)} ${zmiazdzy ? '>' : String.raw`\le`} ${tex(VRdmax)}`, '6.2.1(8), 6.2.3(3)');
+    const zmiazdzy = VEdLico > VRdmax * (1 + 1e-9);
+    dodaj('V_{Ed,l} / V_{Rd,max}', zmiazdzy ? 'Beton się zmiażdży' : 'Beton się nie zmiażdży', 'Tu liczy się pełna siła przy podporze. Gdy jest większa od nośności krzyżulców, gęstsze strzemiona nie pomogą.', (100 * VEdLico) / VRdmax, '%',
+      String.raw`V_{Ed,l} \le V_{Rd,max}`, String.raw`${tex(VEdLico)} ${zmiazdzy ? '>' : String.raw`\le`} ${tex(VRdmax)}`, '6.2.1(8), 6.2.3(3)');
 
     lw = Math.min(dokadWieksza(wykres, VRdc), m.zasieg);
 
     if (zmiazdzy) {
       stan = 'zmiazdzenie';
       const wolny = { ...model, projekt: { ...model.projekt, parametry: { ...parametry, cotTheta: null } } };
-      const inny = najwiekszyCot(wolny, VEd, pod45.VRdmax);
+      const inny = najwiekszyCot(wolny, VEdLico, pod45.VRdmax);
       rada = inny === null || parametry.cotTheta === null ? 'Beton zmiażdży się przy każdym pochyleniu krzyżulców. Zwiększ przekrój albo klasę betonu.'
         : `Przy tym cot θ beton się zmiażdży. Wytrzyma przy cot θ do ${pl(Math.floor(inny * 100) / 100, 2)}.`;
     } else {
@@ -441,7 +447,7 @@ function zaprojektujMiejsce({ model, analiza, lbd, strzemiona, zasady, konstrukc
   const dana = (symbol: string, nazwa: string, wartosc: number, jednostka = '', miejsca = 0): DanaWymiarowania => ({ symbol, nazwa, wartosc, jednostka, miejsca });
 
   return {
-    miejsce: m, stan, VEd, VEdD, xD, VRdc, VRdmax, cotTheta: cot, sPotrzebny, lw, rozstaw, rada, wBelce, zaMalo, kroki,
+    miejsce: m, stan, VEd, VEdD, VEdLico, xD, VRdc, VRdmax, cotTheta: cot, sPotrzebny, lw, rozstaw, rada, wBelce, zaMalo, kroki,
     dane: [
       dana('V_Ed', 'Siła poprzeczna w osi podpory, największa ze wszystkich układów obciążeń', VEd, 'kN', 1),
       ...(qDoD === null ? [] : [dana('g + q', 'Obciążenie rozłożone ze współczynnikami', qDoD, 'kN/m', 1)]),

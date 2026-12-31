@@ -31,7 +31,7 @@ export const TOLERANCJE = {
   'ugięcie z rysami': [0.05, 'dyskretyzacja 0,1%, reszta to f_ctm albo f_ctm,fl i siatka krzywizn'],
   MRd: [0.005, 'biblioteki różnią się do 0,09%; blok prostokątny zamiast paraboli dałby do 0,7% i ma być widoczny'],
   VRdc: [0.001, 'wzór zamknięty, biblioteki identyczne'],
-  cotTheta: [0.01, 'maksimum V_Rd jest ostre, zapas na szukanie numeryczne'],
+  cotTheta: [0.01, 'strzemiona i beton wykorzystane tak samo, połowienie na nośnościach z biblioteki'],
   VRds: [0.001, 'wzór zamknięty, przy kącie silnika'],
   VRdmax: [0.001, 'wzór zamknięty, przy kącie silnika'],
   VRd: [0.001, 'wzór zamknięty, przy kącie silnika'],
@@ -299,6 +299,36 @@ function wysokosciUzyteczne({ prety, projekt }: Model, x: number): Record<'dol' 
   return { dol: srednia('dol'), gora: srednia('gora') };
 }
 
+const krzyzulec = (cot: number): number => cot / (1 + cot * cot);
+
+interface SilyWMiejscu { naStrzemiona: number; naBeton: number }
+
+function silyWMiejscu(a: Analiza, { belka: { podpory } }: Projekt, x: number): SilyWMiejscu {
+  const nadPodpora = podpory.find((q) => q.wiezy.obrot === 'wolny' && Math.abs(q.x - x) < q.szerokosc / 2000);
+  const wLicu = nadPodpora ? nadPodpora.x + (Math.sign(x - nadPodpora.x) * nadPodpora.szerokosc) / 2000 : x;
+
+  return { naStrzemiona: odczytaj(a.x, a.VEdMiarodajne, x, null), naBeton: Math.max(-odczytaj(a.x, a.sgn.Vmin, wLicu, null), odczytaj(a.x, a.sgn.Vmax, wLicu, null)) };
+}
+
+function katRownegoWykorzystania(z: { cot: number; VRds: number; VRdmax: number }, { naStrzemiona, naBeton }: SilyWMiejscu, [min, max]: readonly [number, number]): number {
+  if (naBeton <= 0) return z.cot;
+  const betonGorszy = (c: number) => (naBeton * krzyzulec(z.cot)) / (z.VRdmax * krzyzulec(c)) > (naStrzemiona * z.cot) / (z.VRds * c);
+  let [od, dokad] = [min, max];
+
+  if (betonGorszy(od)) return od;
+
+  if (!betonGorszy(dokad)) return dokad;
+
+  for (let k = 0; k < 60; k++) {
+    const srodek = (od + dokad) / 2;
+
+    if (betonGorszy(srodek)) dokad = srodek;
+    else od = srodek;
+  }
+
+  return od;
+}
+
 function porownajNosnosci(z: Zbior, a: Analiza, p: Przekroj, projekt: Projekt, stalWzmocniona: boolean, d: Record<'dol' | 'gora', number>): void {
   const n = a.nosnosci;
   const w = (t: Tablica) => odczytaj(a.x, t, p.x, null);
@@ -331,7 +361,6 @@ function porownajNosnosci(z: Zbior, a: Analiza, p: Przekroj, projekt: Projekt, s
   const obaZnaki = w(a.sgn.Mmin) < -1e-6 && w(a.sgn.Mmax) > 1e-6;
   const druga = d[p.strona === 'dol' ? 'gora' : 'dol'];
   const doDrugiej = obaZnaki && druga > 0 ? druga / s.d : 1;
-  const krzyzulec = (cot: number) => cot / (1 + cot * cot);
   const miara = s.cotTheta === undefined ? 1 : w(n.VRdmax) / krzyzulec(w(n.cotTheta)) / (s.VRdmax! / krzyzulec(s.cotTheta));
   const naDrugiej = Math.abs(miara - doDrugiej) < Math.abs(miara - 1) ? doDrugiej : 1;
 
@@ -356,7 +385,8 @@ function porownajNosnosci(z: Zbior, a: Analiza, p: Przekroj, projekt: Projekt, s
   const skrecana = projekt.obciazenia.some((o) => o.rodzaj.startsWith('skrecaj') || ('mimosrod' in o && o.mimosrod !== 0));
   // Przy skręcaniu kąt może zależeć od T_Ed, więc sprawdzamy tylko granice krajowe.
   const { cotTheta: zadany, cotThetaMin, cotThetaMax } = projekt.parametry;
-  wzgledem('cotTheta', c, skrecana && zadany === null ? [cotThetaMin, cotThetaMax] : [s.cotTheta]);
+  const przySilach = zadany ?? katRownegoWykorzystania({ cot: s.cotTheta, VRds: s.VRds!, VRdmax: s.VRdmax! }, silyWMiejscu(a, projekt, p.x), [cotThetaMin, cotThetaMax]);
+  wzgledem('cotTheta', c, skrecana && zadany === null ? [cotThetaMin, cotThetaMax] : [przySilach]);
 
   if (projekt.przekroj.ksztalt !== 'prostokat') return z.pomin('TRd: przekrój teowy, norma dopuszcza podział na prostokąty');
   const t = wartosci(p.skrecanie!);
@@ -453,7 +483,7 @@ export function porownaj(analizuj: Analizuj, belki: Belka[], odniesienie: Odnies
     porownajObwiednieReakcji(z, analiza, o, b.projekt.parametry);
 
     for (const p of o.przekroje) {
-      porownajNosnosci(z, analiza, p, b.projekt, stalWzmocniona, wysokosciUzyteczne(model, p.x));
+      porownajNosnosci(z, analiza, p, model.projekt, stalWzmocniona, wysokosciUzyteczne(model, p.x));
       porownajNaprezenia(z, analiza, p, model);
     }
 

@@ -11,14 +11,14 @@ import { analizuj, zaprojektujStrzemiona, zProjekt, type StanStrzemion } from '@
 
 /** Ułamek wartości. Rodzaj strzemion i przyjęty rozstaw muszą się zgadzać co do sztuki. */
 const TOLERANCJE = {
-  'V_Ed w osi': 1e-4, 'V_Ed w odległości d': 1e-4, 'V_Rd,c': 1e-4, 'rodzaj strzemion': 0, 'cot θ': 1e-4, 'V_Rd,max': 1e-4, 'potrzebny rozstaw': 1e-4, 'odcinek l_w': 1e-4,
+  'V_Ed w osi': 1e-4, 'V_Ed w odległości d': 1e-4, 'V_Ed w licu': 1e-4, 'V_Rd,c': 1e-4, 'rodzaj strzemion': 0, 'cot θ': 1e-4, 'V_Rd,max': 1e-4, 'potrzebny rozstaw': 1e-4, 'odcinek l_w': 1e-4,
   'przyjęty rozstaw': 0, 'A_sw,max': 1e-4, 'rozstaw poza odcinkiem': 0,
 } as const;
 
 type Wielkosc = keyof typeof TOLERANCJE;
 
 interface Miejsce {
-  x: number; znak: 1 | -1; VEd: number; VEdD: number; VRdc: number; stan: StanStrzemion; cot?: number; VRdmax?: number; s?: number; lw?: number; przyjety?: number; AswMax?: number;
+  x: number; znak: 1 | -1; VEd: number; VEdD: number; VEdLico?: number; VRdc: number; stan: StanStrzemion; cot?: number; VRdmax?: number; s?: number; lw?: number; przyjety?: number; AswMax?: number;
 }
 
 const dane = JSON.parse(readFileSync(new URL('./odniesienie/strzemiona.json', import.meta.url), 'utf8')) as { belki: { id: string; projekt: unknown; konstrukcyjny: number; miejsca: Miejsce[] }[] };
@@ -45,6 +45,8 @@ for (const b of dane.belki.filter((q) => !wybrana || q.id === wybrana)) {
     dodaj('rodzaj strzemion', gdzie, stan === m.stan ? 1 : 0, 1);
     dodaj('V_Ed w osi', gdzie, q?.VEd, m.VEd);
     dodaj('V_Ed w odległości d', gdzie, q?.VEdD, m.VEdD);
+
+    if (m.VEdLico !== undefined) dodaj('V_Ed w licu', gdzie, q?.VEdLico, m.VEdLico);
     dodaj('V_Rd,c', gdzie, q?.VRdc, m.VRdc);
 
     if (m.cot !== undefined) dodaj('cot θ', gdzie, q?.cotTheta, m.cot);

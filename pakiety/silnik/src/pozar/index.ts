@@ -430,6 +430,8 @@ function radaNaZginanie(o: PrzekrojWOgniu, z: ZginanieWPozarze, klatka: number):
   return `Pręty ${NAZWA[p.strona]} za szybko się nagrzewają: ${zdanie}. Pomoże też szersza belka.`;
 }
 
+const NAJGESTSZE_Z_RADY = 50;
+
 function radaNaScinanie({ model }: PrzekrojWOgniu, { scinanie }: WynikWzdluz, klatka: number): string {
   if (scinanie.mnoznik[0]! < 1) return BEZ_OGNIA;
   const { strzemiona: strefy } = model.projekt.zbrojenie;
@@ -438,18 +440,20 @@ function radaNaScinanie({ model }: PrzekrojWOgniu, { scinanie }: WynikWzdluz, kl
 
   for (let i = 0; i < model.x.length; i++) {
     const { sekcja: { strzemiona: s } } = scinanie.dane(i);
-    const v = scinanie.nosnosc(i, klatka);
-    const V = scinanie.sila.wOdleglosciD[i]!;
+    const wytrzyma = ({ VRd, VRdmax }: Pick<ReturnType<typeof scinanie.nosnosc>, 'VRd' | 'VRdmax'>) => scinanie.sila.wOdleglosciD[i]! <= VRd && scinanie.sila.pelna[i]! <= VRdmax;
+
+    if (wytrzyma(scinanie.nosnosc(i, klatka))) continue;
     const wx = `x = ${pl(model.x[i]!, 2)} m`;
+    const najwiecejBetonu = s ? scinanie.poZageszczeniu(i, klatka, s.rozstaw / NAJGESTSZE_Z_RADY).VRdmax : scinanie.nosnosc(i, klatka).VRdmax;
 
-    if (scinanie.sila.pelna[i]! > v.VRdmax) return `Środnik w ${wx} za bardzo się nagrzewa, więc gęstsze strzemiona nie pomogą. Zwiększ szerokość belki albo otulinę.`;
-
-    if (V <= v.VRd) continue;
+    if (scinanie.sila.pelna[i]! > najwiecejBetonu) return `Środnik w ${wx} za bardzo się nagrzewa, więc gęstsze strzemiona nie pomogą. Zwiększ szerokość belki albo otulinę.`;
 
     if (!s) return `Beton w ${wx} pęknie ukośnie, a nie ma tam strzemion. Dodaj strzemiona albo zwiększ szerokość belki.`;
-    const rozstaw = Math.floor((s.rozstaw * v.VRds) / V / 10) * 10;
+    let rozstaw = Math.ceil(s.rozstaw / 10) * 10 - 10;
 
-    if (rozstaw < 50) return `Strzemiona w ${wx} prawie całkiem słabną, więc samo zagęszczenie nie wystarczy. Zwiększ otulinę albo osłoń belkę.`;
+    while (rozstaw >= NAJGESTSZE_Z_RADY && !wytrzyma(scinanie.poZageszczeniu(i, klatka, s.rozstaw / rozstaw))) rozstaw -= 10;
+
+    if (rozstaw < NAJGESTSZE_Z_RADY) return `Strzemiona w ${wx} prawie całkiem słabną, więc samo zagęszczenie nie wystarczy. Zwiększ otulinę albo osłoń belkę.`;
     rozstawy.set(s.indeksStrefy, Math.min(rozstaw, rozstawy.get(s.indeksStrefy) ?? Infinity));
   }
 
@@ -464,14 +468,22 @@ function radaNaSkrecanie(o: PrzekrojWOgniu, { skrecanie, scinanie }: WynikWzdluz
   const i = skrecanie!.stacja[klatka]!;
   const wx = `x = ${pl(o.model.x[i]!, 2)} m`;
   const { beton, strzemiona, prety } = skrecanie!.wykorzystanie(i, klatka);
-  const { sekcja: { strzemiona: s } } = scinanie.dane(i);
+  const { sekcja: { strzemiona: s }, ustawienia: { cotTheta: cot } } = scinanie.dane(i);
+
+  const przyRozstawie = (rozstaw: number): boolean => {
+    const kat = scinanie.katPoZageszczeniu(i, s!.rozstaw / rozstaw);
+
+    return Math.max(strzemiona * (rozstaw / s!.rozstaw) * (cot / kat), beton * ((kat + 1 / kat) / (cot + 1 / cot)), prety * (kat / cot)) <= 1;
+  };
 
   if (beton >= strzemiona && beton >= prety) return `Beton w ${wx} za bardzo się nagrzewa, więc gęstsze strzemiona nie pomogą. Zwiększ szerokość belki.`;
 
   if (prety > strzemiona) return `Prętów podłużnych w ${wx} nie wystarcza na skręcanie i zginanie razem. Dodaj pręty w narożach albo zwiększ otulinę.`;
-  const rozstaw = s ? Math.floor(s.rozstaw / strzemiona / 10) * 10 : 0;
+  let rozstaw = s ? Math.ceil(s.rozstaw / 10) * 10 - 10 : 0;
 
-  return rozstaw >= 50 ? `Strzemiona w ${wx} za szybko słabną. Zagęść je do najwyżej ${rozstaw} mm. Pomoże też grubsza otulina.`
+  while (rozstaw >= NAJGESTSZE_Z_RADY && !przyRozstawie(rozstaw)) rozstaw -= 10;
+
+  return rozstaw >= NAJGESTSZE_Z_RADY ? `Strzemiona w ${wx} za szybko słabną. Zagęść je do najwyżej ${rozstaw} mm. Pomoże też grubsza otulina.`
     : `Dodaj w ${wx} grubsze zamknięte strzemiona i zwiększ otulinę albo szerokość belki.`;
 }
 

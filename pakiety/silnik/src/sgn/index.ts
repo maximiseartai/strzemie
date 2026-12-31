@@ -15,7 +15,7 @@ import { kawalkiW } from '../przekroj/kawalki.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import { nosnosciPrzestrzenne, sladPrzestrzenny } from './przestrzennie.ts';
 import { silaPrzyPodporach, strzemionaPrzySile, type SilaPoprzeczna } from './przypodporze.ts';
-import { katSamegoSkrecania, najwiekszyCot, nosnoscScinania, polaczeniePolki, type NosnoscScinania } from './scinanie.ts';
+import { katSamegoSkrecania, najwiekszyCot, nosnoscScinania, polaczeniePolki, type NosnoscScinania, type SilaNaKratownice } from './scinanie.ts';
 import { opiszStrone, przygotujStrony } from './strona-scinania.ts';
 import { nosnoscSkrecania, podzialPretow, silaWSciance, type NosnoscSkrecania, type PodzialPretow } from './skrecanie.ts';
 import {
@@ -266,12 +266,32 @@ function scinanieW(belka: Belka, i: number, slad?: Krok[]): ScinanieStacji {
   return { ...(slad ? scinaniePoStronie(belka, i, wybor.strona, slad) : poStronie(wybor.strona)), al: poStronie(zObwiedni).al, udzialSily: wybor.udzial };
 }
 
-function scinaniePoStronie({ model, sila, TEd, skreca, lbd, wstepne, zginanie }: Belka, i: number, strona: Strona, slad?: Krok[]): NosnoscScinania {
+function scinaniePoStronie(belka: Belka, i: number, strona: Strona, slad?: Krok[]): NosnoscScinania {
+  const { model, sila } = belka;
+  const [zwykla, zBeta] = [sila.wOdleglosciD[i]!, sila.zBeta[i]!];
+  const katZalezyOdSily = model.projekt.parametry.cotTheta === null && sekcjaW(model, i).strzemiona !== null;
+
+  if (!katZalezyOdSily || zBeta >= zwykla) {
+    return scinanieZSily(belka, i, strona, zwykla, slad);
+  }
+
+  const wytezenie = (nosnosc: NosnoscScinania) => wykorzystanieScinania(belka, { ...nosnosc, udzialSily: 1 }, i).wytezenie;
+  const [przyZwyklej, przyZBeta] = [scinanieZSily(belka, i, strona, zwykla), scinanieZSily(belka, i, strona, zBeta)];
+  const zBetaLepiej = wytezenie(przyZBeta) < wytezenie(przyZwyklej);
+
+  if (slad) {
+    return scinanieZSily(belka, i, strona, zBetaLepiej ? zBeta : zwykla, slad);
+  }
+
+  return zBetaLepiej ? przyZBeta : przyZwyklej;
+}
+
+function scinanieZSily({ model, sila, TEd, skreca, lbd, wstepne, zginanie }: Belka, i: number, strona: Strona, VEdNaStrzemiona: number, slad?: Krok[]): NosnoscScinania {
   const sekcja = sekcjaW(model, i);
   const d = wysokoscUzyteczna(model, sekcja, strona);
 
   return nosnoscScinania(model, sekcja, {
-    VEd: sila.wOdleglosciD[i]!,
+    VEd: sila.pelna[i]!, VEdNaStrzemiona,
     MEd: strona === 'dol' ? Math.max(0, wstepne.Mmax[i]!) : wstepne.Mmin[i]!,
     TEd: skreca ? TEd[i]! : 0,
     Asl: poleZaPrzekrojem(model, sekcja, strona, lbd, d, model.x[i]!),
@@ -629,11 +649,11 @@ function radaNaZginanie(belka: Belka, wytezenia: Tablica, przesuniete: Analiza['
 }
 
 /** Największy rozstaw istniejących strzemion, który przeniesie siłę, mm. null = nie wytrzyma już beton. */
-function potrzebnyRozstaw(model: Model, d: number, Asw: number, VEd: number): number | null {
+function potrzebnyRozstaw(model: Model, d: number, Asw: number, { naStrzemiona, naBeton }: SilaNaKratownice): number | null {
   const z = 0.9 * d;
-  const cot = najwiekszyCot(model, VEd, (model.geometria.bw * z * ni(model) * fcd(model)) / 2e3);
+  const cot = najwiekszyCot(model, naBeton, (model.geometria.bw * z * ni(model) * fcd(model)) / 2e3);
 
-  return cot === null ? null : (Asw * z * fywd(model) * cot) / (VEd * 1e3);
+  return cot === null ? null : (Asw * z * fywd(model) * cot) / (naStrzemiona * 1e3);
 }
 
 function sprawdzScinanie(belka: Belka, wytezenia: Tablica, scinania: ScinanieStacji[], sila: SilaPoprzeczna): Sprawdzenie {
@@ -650,7 +670,7 @@ function sprawdzScinanie(belka: Belka, wytezenia: Tablica, scinania: ScinanieSta
   const rada = (): string => {
     if (v.d === 0) return `W ${wx} brakuje prętów podłużnych po stronie rozciąganej, a bez nich strzemiona nie mają się o co oprzeć. Dodaj pręty ${NAZWA[v.strona]}.`;
     const Asw = s?.Asw ?? 2 * model.geometria.srodniki.length * poleKola(8);
-    const rozstaw = potrzebnyRozstaw(model, v.d, Asw, v.udzialSily * sila.wOdleglosciD[i]!);
+    const rozstaw = potrzebnyRozstaw(model, v.d, Asw, { naStrzemiona: v.udzialSily * sila.wOdleglosciD[i]!, naBeton: sila.pelna[i]! });
 
     if (decyduje === 'zmiazdzenie' || rozstaw === null) {
       return `W ${wx} miażdży się beton, więc gęstsze strzemiona nie pomogą. Zwiększ szerokość lub wysokość środnika albo klasę betonu.`;

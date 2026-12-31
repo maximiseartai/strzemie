@@ -157,7 +157,8 @@ describe('skręcanie', () => {
       const sekcja = w.model.sekcje[0]!;
       const katy = Array.from({ length: 401 }, (_, i) => nosnoscSkrecania(w.model, sekcja, 1 + i / 400).TRd);
       expect(nosnosci.TRd[0]! / Math.max(...katy), id).toBeGreaterThan(0.9999);
-      expect(nosnosci.VRd[0], id).toBe(nosnoscScinania(w.model, sekcja, { VEd: 1, MEd: 1, TEd: 0 }).VRd);
+      const dalejNizD = w.model.x.findIndex((x) => x > 1);
+      expect(nosnosci.VRd[dalejNizD], id).toBe(nosnoscScinania(w.model, sekcja, { VEd: 1, MEd: 1, TEd: 0 }).VRd);
     }
   });
 });

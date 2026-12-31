@@ -49,7 +49,7 @@ describe('stany', () => {
   });
 
   it('przy wybranym cot θ beton się miażdży: program mówi, przy którym wytrzyma', () => {
-    const belka = (cotTheta: number) => { const p = swobodna(4, [liniowe('q', 'G', 220, 0, 4)]); p.parametry.cotTheta = cotTheta; return zaprojektuj(p); };
+    const belka = (cotTheta: number) => { const p = swobodna(4, [liniowe('q', 'G', 240, 0, 4)]); p.parametry.cotTheta = cotTheta; return zaprojektuj(p); };
     const { miejsca: [w], strefy } = belka(2);
     expect([w!.stan, w!.rozstaw, strefy]).toEqual(['zmiazdzenie', null, null]);
     const doIlu = Number(/do (\d,\d+)/.exec(w!.rada!)![1]!.replace(',', '.'));

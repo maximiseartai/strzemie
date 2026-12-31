@@ -184,12 +184,12 @@ Odchyłka to zaokrąglenie pliku odniesienia do 7 cyfr. ζ_eff porównujemy tam,
 
 | Wielkość, 893 końce przęseł | Porównań | Największa odchyłka | Tolerancja |
 |---|---:|---:|---:|
-| siła w osi i w odległości d od lica, V_Rd,c | 2679 | 0,00005% | 0,01% |
+| siła w osi, w licu i w odległości d od lica, V_Rd,c | 3295 | 0,00005% | 0,01% |
 | cot θ i V_Rd,max | 1232 | 0,00004% | 0,01% |
-| potrzebny rozstaw, odcinek l_w, A_sw,max | 1582 | 0,00005% | 0,01% |
-| rodzaj strzemion, przyjęty rozstaw, rozstaw poza odcinkiem | 1655 | 0 | 0 |
+| potrzebny rozstaw, odcinek l_w, A_sw,max | 1604 | 0,00005% | 0,01% |
+| rodzaj strzemion, przyjęty rozstaw, rozstaw poza odcinkiem | 1661 | 0 | 0 |
 
-To, że wstawione strzemiona spełniają warunki ścinania i zginania w całej belce, sprawdza na losowych belkach `pakiety/silnik/testy/strzemiona-projekt.test.ts`.
+To, że wstawione strzemiona spełniają warunki ścinania i zginania w całej belce, sprawdza na losowych belkach `pakiety/silnik/testy/strzemiona-projekt.test.ts`. To, że projektowanie i warunek uznają te same belki, sprawdza `kat-krzyzulcow.test.ts`.
 
 ## Wymiary wstępne i uproszczone rysy i ugięcie
 
@@ -288,7 +288,7 @@ Wartości i krótkie uzasadnienia są w `TOLERANCJE` w `porownaj.ts`. Ustalono j
 | M, V, T, reakcje | 0,1% | solvery różnią się o 5e-7, interpolacja między stacjami silnika wnosi do 4e-5 |
 | wzory na ścinanie i skręcanie | 0,1% | wzory zamknięte |
 | M_Rd | 0,5% | biblioteki różnią się do 0,09%. Uproszczony blok prostokątny dałby do 0,7% i ma być widoczny |
-| cot θ | 1% | szukanie numeryczne |
+| cot θ | 1% | szukanie numeryczne. Przy podporze strzemiona biorą siłę z odległości d, a beton pełną, więc kąt wychodzi z obu sił |
 | ugięcie bez rys / z rysami | 1% / 5% | dyskretyzacja odniesienia 0,07%, reszta to wybór f_ctm albo f_ctm,fl i siatka |
 | σ_s / σ_c | 2% / 5% | krzywoliniowy wykres betonu w silniku, porównanie σ_c tylko do 0,45·f_ck |
 | w_k | 5% | 2% w σ_s zmienia w_k do 2,5 raza bardziej |

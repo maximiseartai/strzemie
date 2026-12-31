@@ -108,9 +108,11 @@ def belka(r: random.Random, nr: str) -> dict | None:
             if VEdD <= VRdc:
                 miejsca.append(m | {'stan': 'konstrukcyjne'})
                 continue
-            wytrzyma = lambda cot: krzyzulcow(cot) >= VEd
+            VEd_lico = E(polowa)
+            m['VEdLico'] = VEd_lico
+            wytrzyma = lambda cot: krzyzulcow(cot) >= VEd_lico
             cot = zadany or (2.0 if wytrzyma(2.0) else polowienie(wytrzyma, 1.0, 2.0))
-            if not krzyzulcow(cot) >= VEd * (1 - 1e-9):
+            if not krzyzulcow(cot) >= VEd_lico * (1 - 1e-9):
                 miejsca.append(m | {'stan': 'zmiazdzenie', 'cot': cot, 'VRdmax': krzyzulcow(cot)})
                 continue
             s = polowienie(lambda s: strzemion(s, cot) >= VEdD, 1e-3, 1e5)
