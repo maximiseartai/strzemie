@@ -180,7 +180,6 @@ test('przekrój zostaje po odświeżeniu, a cofanie nie rusza belki', async ({ p
   await otworz(page);
   await gotowy(page, 'Dwa ceowniki');
   await expect(liczba(page, 'Pole')).toHaveText('88,37');
-  await page.waitForTimeout(400);
   await page.reload();
   await zMenu(page, 'Dowolny przekrój');
   await expect(liczba(page, 'Pole')).toHaveText('88,37');
