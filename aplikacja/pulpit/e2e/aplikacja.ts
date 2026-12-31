@@ -30,21 +30,24 @@ interface Zaplecze {
   odSrodka: () => Promise<{ app: ElectronApplication; okno: Page }>;
 }
 
+const srodowiskoJakPoDwukliku = (): Record<string, string> => Object.fromEntries(Object.entries(process.env as Record<string, string>).filter(([nazwa]) => nazwa !== 'NO_COLOR' && nazwa !== 'FORCE_COLOR'));
+
 export const test = podstawa.extend<Zaplecze>({
   // Playwright wymaga tu rozpakowania, nawet pustego.
   miejsce: async ({}, use) => {
     const dom = await mkdtemp(join(tmpdir(), 'strzemie-pulpit-'));
     const dane = join(dom, 'dane');
-    await use({ dom, dane, env: { ...(process.env as Record<string, string>), HOME: dom, USERPROFILE: dom, STRZEMIE_DANE: dane, STRZEMIE_W_TLE: '1' } });
+    await use({ dom, dane, env: { ...srodowiskoJakPoDwukliku(), HOME: dom, USERPROFILE: dom, STRZEMIE_DANE: dane, STRZEMIE_W_TLE: '1' } });
     await rm(dom, { recursive: true, force: true, maxRetries: 5 });
   },
-  otworz: async ({ miejsce }, use) => {
+  otworz: async ({ miejsce }, use, info) => {
     const otwarte: { proces: ChildProcess; most: Browser }[] = [];
+    let caleWyjscie = '';
     await use(async (argumenty = [], odpowiedz = '') => {
       await rm(join(miejsce.dane, 'DevToolsActivePort'), { force: true });
       const proces = spawn(plikProgramu(katalogProgramu()), ['--remote-debugging-port=0', ...argumenty], { env: { ...miejsce.env, STRZEMIE_ODPOWIEDZ: odpowiedz }, stdio: ['ignore', 'ignore', 'pipe'] });
       let wyjscie = '';
-      proces.stderr.on('data', (d: Buffer) => { wyjscie += String(d); });
+      proces.stderr.on('data', (d: Buffer) => { wyjscie += String(d); caleWyjscie += String(d); });
       const port = await poczekajNaPlik(join(miejsce.dane, 'DevToolsActivePort'));
       const most = await chromium.connectOverCDP(`http://127.0.0.1:${port.split('\n')[0]}`);
       otwarte.push({ proces, most });
@@ -61,6 +64,8 @@ export const test = podstawa.extend<Zaplecze>({
         },
       };
     });
+    if (info.status !== info.expectedStatus) await info.attach('wyjście programu', { body: caleWyjscie, contentType: 'text/plain' });
+
     for (const { proces, most } of otwarte) {
       await most.close().catch(() => {});
       if (proces.exitCode === null && proces.signalCode === null) proces.kill('SIGKILL');

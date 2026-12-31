@@ -72,10 +72,18 @@ const RODZAJE: Record<string, string> = { json: 'Projekt Strzemienia', pdf: 'PDF
 let ostatniKatalog: string | null = null;
 
 /** Okno zapisu zaczyna tam, gdzie ktoś zapisał poprzednim razem. */
+function folderDokumentow(): string {
+  try {
+    return app.getPath('documents');
+  } catch {
+    return app.getPath('home');
+  }
+}
+
 export function opcjeZapisu(nazwa: string): Electron.SaveDialogOptions {
   const rozszerzenie = extname(nazwa).slice(1);
   return {
-    defaultPath: join(ostatniKatalog ?? app.getPath('documents'), nazwa),
+    defaultPath: join(ostatniKatalog ?? folderDokumentow(), nazwa),
     ...(rozszerzenie ? { filters: [{ name: RODZAJE[rozszerzenie] ?? rozszerzenie.toUpperCase(), extensions: [rozszerzenie] }] } : {}),
   };
 }

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
-import { podzielE2e, PRZEGLADAREK_NARAZ, type CzasyE2e, type TestE2e } from './podzial-e2e.ts';
+import { podzielE2e, PROJEKTY_E2E, PRZEGLADAREK_NARAZ, type CzasyE2e, type TestE2e } from './podzial-e2e.ts';
 
 interface Zestaw {
   readonly title: string;
@@ -12,9 +12,9 @@ interface Zestaw {
   readonly suites?: readonly Zestaw[];
 }
 
-const PROJEKTY = ['--project=chromium', '--project=telefon'];
-
 const PLAYWRIGHT = join(import.meta.dirname, '../../node_modules/.bin/playwright');
+
+const WYBOR_PROJEKTOW = PROJEKTY_E2E.map((projekt) => `--project=${projekt}`);
 
 const [czesc = Number.NaN, ileCzesci = Number.NaN] = (process.argv[2] ?? '1/1').split('/').map(Number);
 
@@ -33,13 +33,13 @@ function testyZestawu({ title, specs = [], suites = [] }: Zestaw, nad: readonly 
 }
 
 async function wypiszTesty(...argumenty: readonly string[]): Promise<TestE2e[]> {
-  const { stdout } = await promisify(execFile)(PLAYWRIGHT, ['test', '--list', '--reporter=json', ...PROJEKTY, ...argumenty], { maxBuffer: 2 ** 28 });
+  const { stdout } = await promisify(execFile)(PLAYWRIGHT, ['test', '--list', '--reporter=json', ...WYBOR_PROJEKTOW, ...argumenty], { maxBuffer: 2 ** 28 });
 
   const { suites }: { readonly suites: readonly Zestaw[] } = JSON.parse(stdout);
 
   const testy = suites.flatMap((zestaw) => testyZestawu(zestaw));
 
-  return ['chromium', 'telefon'].flatMap((projekt) => testy.filter((test) => test.projekt === projekt));
+  return PROJEKTY_E2E.flatMap((projekt) => testy.filter((test) => test.projekt === projekt));
 }
 
 function wiersze(testy: readonly TestE2e[]): string {
@@ -64,7 +64,7 @@ writeFileSync(lista, wiersze(moje));
 
 console.log(`Część ${czesc} z ${ileCzesci}: ${moje.length} z ${wszystkie.length} testów.`);
 
-const proces = spawn(PLAYWRIGHT, ['test', ...PROJEKTY, '--forbid-only', `--test-list=${lista}`, `--workers=${PRZEGLADAREK_NARAZ}`], { stdio: 'inherit' });
+const proces = spawn(PLAYWRIGHT, ['test', ...WYBOR_PROJEKTOW, '--forbid-only', `--test-list=${lista}`, `--workers=${PRZEGLADAREK_NARAZ}`], { stdio: 'inherit' });
 
 const kodWyjscia = new Promise<number>((gotowe) => {
   proces.on('close', (kod) => {

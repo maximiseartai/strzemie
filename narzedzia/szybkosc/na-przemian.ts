@@ -25,16 +25,23 @@ export interface Zegar {
 
 export interface WynikNaPrzemian {
   readonly spowolnienie: number;
+  readonly najkrotszeDawnej: readonly (readonly [przypadek: number, ms: number])[];
   readonly najkrotszeKandydata: readonly (readonly [przypadek: number, ms: number])[];
 }
 
+function odswiezLicznikWatkuKtoryLinuksPrzesuwaCoKilkaMilisekund(): void {
+  process.cpuUsage();
+}
+
 function procesorMs(): number {
+  odswiezLicznikWatkuKtoryLinuksPrzesuwaCoKilkaMilisekund();
+
   const { user, system } = process.threadCpuUsage();
 
   return (user + system) / 1000;
 }
 
-const ZEGAR_PROCESORA: Zegar = {
+export const ZEGAR_PROCESORA: Zegar = {
   teraz: procesorMs,
   zajmij: (ms) => {
     const koniec = procesorMs() + ms;
@@ -77,13 +84,19 @@ function rozgrzej(wersja: Wersja, przypadki: number, zegar: Zegar): number {
 export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: number, kandydatPierwszy: boolean, zegar = ZEGAR_PROCESORA): WynikNaPrzemian {
   const [pierwsza, druga] = kandydatPierwszy ? [kandydat, dawna] : [dawna, kandydat];
 
-  const ile = Math.max(1, Math.round(PORCJA_MS / Math.min(rozgrzej(pierwsza, przypadki, zegar), rozgrzej(druga, przypadki, zegar))));
+  const najkrotszyMs = Math.min(rozgrzej(pierwsza, przypadki, zegar), rozgrzej(druga, przypadki, zegar));
+
+  if (najkrotszyMs <= 0) {
+    throw new Error('Zegar procesora nie widzi tak krótkiej pracy, więc nie wiadomo, ile razy ją powtórzyć.');
+  }
+
+  const ile = Math.max(1, Math.round(PORCJA_MS / najkrotszyMs));
 
   const najmniejCzworek = Math.max(NAJMNIEJ_POWTORZEN, przypadki);
 
   const stosunki: number[] = [];
 
-  const najkrotsze = new Map<number, number>();
+  const najkrotsze = { dawna: new Map<number, number>(), kandydat: new Map<number, number>() };
 
   let zmierzoneMs = 0;
 
@@ -101,9 +114,12 @@ export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: num
       for (let i = numer; i < numer + ile; i++) {
         const ms = zmierz(wersja, i, zegar);
 
+        const najkrotszeWersji = wersja === kandydat ? najkrotsze.kandydat : najkrotsze.dawna;
+
+        najkrotszeWersji.set(i % przypadki, Math.min(najkrotszeWersji.get(i % przypadki) ?? Number.POSITIVE_INFINITY, ms));
+
         if (wersja === kandydat) {
           kandydatMs += ms;
-          najkrotsze.set(i % przypadki, Math.min(najkrotsze.get(i % przypadki) ?? Number.POSITIVE_INFINITY, ms));
         } else {
           dawnaMs += ms;
         }
@@ -114,5 +130,5 @@ export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: num
     stosunki.push(kandydatMs / dawnaMs);
   }
 
-  return { spowolnienie: mediana(stosunki) - 1, najkrotszeKandydata: [...najkrotsze] };
+  return { spowolnienie: mediana(stosunki) - 1, najkrotszeDawnej: [...najkrotsze.dawna], najkrotszeKandydata: [...najkrotsze.kandydat] };
 }
