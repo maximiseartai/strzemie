@@ -1513,3 +1513,63 @@ figure > figcaption {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.tarczaPelna {
+  fill: color-mix(in oklab, var(--dane-2) 15%, var(--tlo));
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.tarczaPretowa,
+.wnetrzeTarczyPretowej {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wnetrzeTarczyPretowej {
+  stroke: color-mix(in oklab, var(--dane-2) 15%, var(--tlo));
+  stroke-width: 8;
+}
+.pretTarcz,
+.pretRozciaganyTarcz,
+.pretSciskanyTarcz {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.75;
+}
+.pretRozciaganyTarcz {
+  stroke: var(--rozciaganie);
+  stroke-width: 3;
+}
+.pretSciskanyTarcz {
+  stroke: var(--sciskanie);
+  stroke-width: 3;
+}
+.podlozeTarcz,
+.wymiaryTarcz path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.wymiaryTarcz text {
+  fill: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.strzalkaReakcji {
+  fill: var(--chwyt);
+  stroke: var(--chwyt);
+  stroke-width: 2.5;
+}
+.rownaniaTarczy {
+  position: relative;
+  display: grid;
+  gap: var(--odstep-rzeczy);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.rownaniaTarczy h4 {
+  font-size: var(--t-2);
+  font-weight: 600;
+}

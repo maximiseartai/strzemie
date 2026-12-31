@@ -48,7 +48,7 @@ test('każda metoda, która liczy układ, pokazuje ostrzeżenie rachunku', async
     else zWlasnymiDanymi.push({ metoda, zdanie: await odpowiedz(page).innerText() });
   }
 
-  expect(zWlasnymiDanymi.map((q) => q.metoda)).toEqual(['Wypadkowa układu sił', 'Łuk kołowy']);
+  expect(zWlasnymiDanymi.map((q) => q.metoda)).toEqual(['Wypadkowa układu sił', 'Układ tarcz', 'Łuk kołowy']);
 
   await wyborUkladu.click();
   await page.getByRole('option', { name: PRZYKLADY.rama.nazwa, exact: true }).click();

@@ -71,3 +71,9 @@ export * from './literyRamy.ts';
 export { strefyPlastyczne, type StrefaPlastyczna } from './strefyPlastyczne.ts';
 
 export * from './wypadkowaSil.ts';
+
+export * from './ukladTarcz.ts';
+
+export { obciazenieStartowe, SCHEMATY_TARCZ } from './schematyTarcz.ts';
+
+export { nazwaCialaTarcz, tarczeJakoPrety } from './tarczeJakoPrety.ts';

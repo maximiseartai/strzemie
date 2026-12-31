@@ -28,6 +28,7 @@ import { Statecznosc } from './Statecznosc.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
 import { WypadkowaUkladu } from './WypadkowaUkladu.tsx';
+import { UkladTarczSztywnych } from './UkladTarczSztywnych.tsx';
 import { TwierdzeniaOWzajemnosci } from './Wzajemnosc.tsx';
 import { ZLinii } from './ZLinii.tsx';
 import { ZMomentow } from './ZMomentow.tsx';
@@ -39,6 +40,7 @@ type OpisMetody = { nazwa: string } & ({ Ekran: (p: PropsMetody) => ReactNode; r
 
 const METODY: Record<Metoda, OpisMetody> = {
   wypadkowa: { nazwa: 'Wypadkowa układu sił', WlasneDane: WypadkowaUkladu },
+  tarcze: { nazwa: 'Układ tarcz', WlasneDane: UkladTarczSztywnych },
   wewnetrzne: { nazwa: 'Reakcje i siły wewnętrzne', Ekran: SilyWewnetrzne, rysunek: 0.54 },
   punkt: { nazwa: 'Przemieszczenie punktu', Ekran: Punkt, rysunek: 0.5 },
   ugiecie: { nazwa: 'Linia ugięcia', Ekran: LiniaUgiecia, rysunek: 0.46 },

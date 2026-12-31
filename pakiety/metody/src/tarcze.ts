@@ -1,5 +1,5 @@
 import { bezResztek, osiePodpory, przegubNaKoncu, skalaSil, type Model, type Rachunek } from '@strzemie/uklady';
-import { texNazwy } from './zapis.ts';
+import { czteryCyfry, texNazwy } from './zapis.ts';
 
 type Punkt = readonly [number, number];
 
@@ -44,11 +44,14 @@ const sila = ([x, y]: Punkt, [dx, dy]: Punkt): Wiez => [dx, dy, x * dy - y * dx]
 
 const OBROT: Wiez = [0, 0, 1];
 
-function rzad(wiezy: readonly Wiez[], rozmiar: number): number {
-  const w = wiezy.map(([x, y, m]) => [x, y, m / rozmiar]);
+const rzad = (wiezy: readonly Wiez[], rozmiar: number): number => rzadWierszy(wiezy.map(([x, y, m]) => [x, y, m / rozmiar]));
+
+function rzadWierszy(wiersze: readonly (readonly number[])[]): number {
+  const w = wiersze.map((v) => [...v]);
+  const kolumn = w[0]?.length ?? 0;
   let r = 0;
 
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < kolumn; k++) {
     const naj = w.slice(r).reduce((n, v, i) => (Math.abs(v[k]!) > Math.abs(w[n]![k]!) ? i + r : n), r);
 
     if (r >= w.length || Math.abs(w[naj]![k]!) < ZNIKOME) continue;
@@ -255,6 +258,101 @@ function najprostsze(uklad: Uklad, rozmiary: ReadonlyMap<number, number>, odPodl
   return naj?.zlaczenie ?? null;
 }
 
+interface WiezPary {
+  linia: Wiez;
+  polaczenie: Polaczenie | null;
+  lacznik: Lacznik | null;
+}
+
+interface Trojka {
+  ciala: readonly [number, number, number];
+  pary: { x: number; y: number; wiezi: readonly [WiezPary, WiezPary] }[];
+}
+
+function wieziPary(x: number, y: number, z: number, sasiedzi: ReadonlyMap<number, Polaczenie[]>, zajete: ReadonlySet<number>, rozmiar: number): readonly [WiezPary, WiezPary] | null {
+  const wprost = sasiedzi.get(x)!.filter((p) => drugi(p, x) === y).flatMap((polaczenie) => polaczenie.wiezy.map((linia): WiezPary => ({ linia, polaczenie, lacznik: null })));
+  const przezPrety = lacznikiMiedzy(x, y, sasiedzi).filter((l) => l.cialo !== z && !zajete.has(l.cialo)).map((lacznik): WiezPary => ({ linia: jednostkowa(kierunek(lacznik)), polaczenie: null, lacznik }));
+  const wszystkie = [...wprost, ...przezPrety];
+
+  for (const [i, a] of wszystkie.entries()) {
+    const b = wszystkie.slice(i + 1).find((q) => q.lacznik?.cialo !== a.lacznik?.cialo || q.lacznik === null ? rzad([a.linia, q.linia], rozmiar) === 2 : false);
+
+    if (b) return [a, b];
+  }
+
+  return null;
+}
+
+const wzgledemPierwszej = (linia: Wiez, x: number, y: number, [, b, c]: readonly [number, number, number], rozmiar: number): number[] => {
+  const wiersz = [linia[0], linia[1], linia[2] / rozmiar];
+  const razy = (znak: number): number[] => wiersz.map((v) => znak * v);
+
+  return [b, c].flatMap((cialo) => razy(Number(y === cialo) - Number(x === cialo)));
+};
+
+function trzyTarcze(uklad: Uklad): Trojka | null {
+  const sasiedzi = sasiedztwo(uklad);
+  const kolejno = [...sasiedzi.keys()].toSorted((a, b) => a - b);
+
+  for (const [i, a] of kolejno.entries()) {
+    for (const [j, b] of kolejno.slice(i + 1).entries()) {
+      for (const c of kolejno.slice(i + j + 2)) {
+        const ciala = [a, b, c] as const;
+        const zajete = new Set<number>();
+        const pary: Trojka['pary'] = [];
+
+        for (const [x, y, z] of [[a, b, c], [b, c, a], [a, c, b]] as const) {
+          const wiezi = wieziPary(x, y, z, sasiedzi, zajete, uklad.rozmiar);
+
+          if (!wiezi) break;
+          pary.push({ x, y, wiezi });
+
+          for (const w of wiezi) if (w.lacznik) zajete.add(w.lacznik.cialo);
+        }
+
+        if (pary.length === 3 && rzadWierszy(pary.flatMap((p) => p.wiezi.map((w) => wzgledemPierwszej(w.linia, p.x, p.y, ciala, uklad.rozmiar)))) === 6) return { ciala, pary };
+      }
+    }
+  }
+
+  return null;
+}
+
+const wspolnyWezel = ([p, q]: readonly [WiezPary, WiezPary]): string | undefined => {
+  const wezly = ({ polaczenie, lacznik }: WiezPary): string[] => (polaczenie ? [polaczenie.wezel] : [lacznik!.od.wezel, lacznik!.do.wezel]);
+
+  return wezly(p).find((w) => wezly(q).includes(w));
+};
+
+function gdziePrzegub(wiezi: readonly [WiezPary, WiezPary]): string {
+  const [p, q] = wiezi;
+  const wspolny = wspolnyWezel(wiezi);
+
+  if (wspolny) return `przegub ${wspolny}`;
+  const [[a, b, m], [c, d, n]] = [p.linia, q.linia];
+  const w = a * d - b * c;
+
+  if (Math.abs(w) < ZNIKOME) return 'są równoległe, więc przegub leży w nieskończoności';
+
+  return `przecinają się w x = ${czteryCyfry((c * m - a * n) / -w)}, y = ${czteryCyfry((d * m - b * n) / -w)} m i tam jest przegub fikcyjny`;
+}
+
+function opiszTrojke({ ciala, pary }: Trojka, nazwa: (cialo: number) => string): KrokTarcz {
+  const jedna = ({ polaczenie, lacznik }: WiezPary): string => (polaczenie ? opisWiezi(polaczenie) : nazwa(lacznik!.cialo));
+
+  const zdania = pary.map(({ x, y, wiezi }) => {
+    const [pierwsza, druga] = wiezi.map(jedna);
+    const poczatek = `${nazwa(x)} i ${nazwa(y)}`;
+
+    return pierwsza === druga ? `${poczatek}: ${pierwsza}` : `${poczatek}: ${pierwsza} i ${druga}, ${gdziePrzegub(wiezi)}`;
+  });
+
+  return {
+    opis: `Trzy części: ${wymien(ciala.map(nazwa))}. Każde dwie łączą dwie więzi, które działają jak przegub. ${zdania.map((z) => `${z[0]!.toUpperCase()}${z.slice(1)}.`).join(' ')} Te trzy przeguby nie leżą na jednej prostej.`,
+    wezly: [...new Set(pary.flatMap((p) => p.wiezi.flatMap(({ polaczenie, lacznik }) => (polaczenie ? [polaczenie.wezel] : [lacznik!.od.wezel, lacznik!.do.wezel]))))],
+  };
+}
+
 const opisWiezi = (p: Polaczenie): string => {
   if (p.rodzaj === 'przegub') return `przegub ${p.wezel}`;
 
@@ -288,7 +386,7 @@ function opisz(z: Zlaczenie, nazwa: (cialo: number) => string): KrokTarcz {
   };
 }
 
-export function niezmiennosc(model: Model): Niezmiennosc | null {
+export function niezmiennosc(model: Model, nazwaCiala: ((prety: readonly string[]) => string) | null = null): Niezmiennosc | null {
   if (model.ruchy.filter(Boolean).length > 3 || model.laczniki.length > 0) return null;
 
   const uklad = zbudujPolaczenia(model);
@@ -296,7 +394,7 @@ export function niezmiennosc(model: Model): Niezmiennosc | null {
   const samePrety = nazwy.size === model.prety.length && nazwy.size > NAJWIECEJ_Z_NUMEREM;
   const skladniki = new Map<number, number[]>([[PODLOZE, []], ...[...nazwy.keys()].map((k): [number, number[]] => [k, [k]])]);
   const kroki: KrokTarcz[] = [];
-  const jedna = (cialo: number): string => `${samePrety ? 'pręt' : 'tarcza'} ${nazwy.get(cialo)!.nazwa}`;
+  const jedna = (cialo: number): string => nazwaCiala?.(nazwy.get(cialo)!.prety) ?? `${samePrety ? 'pręt' : 'tarcza'} ${nazwy.get(cialo)!.nazwa}`;
 
   const nazwa = (cialo: number): string => {
     const czesci = skladniki.get(cialo)!;
@@ -309,12 +407,13 @@ export function niezmiennosc(model: Model): Niezmiennosc | null {
   for (let zostalo = nazwy.size; zostalo > 0; zostalo--) {
     const rozmiary = new Map([...skladniki].map(([k, v]) => [k, v.length]));
     const z = najprostsze(uklad, rozmiary, !samePrety);
+    const trojka = z ? null : trzyTarcze(uklad);
 
-    if (!z) break;
+    if (!z && !trojka) break;
 
-    kroki.push(opisz(z, nazwa));
+    kroki.push(z ? opisz(z, nazwa) : opiszTrojke(trojka!, nazwa));
 
-    const razem = [z.x, z.y, ...z.laczniki.map((l) => l.cialo)];
+    const razem = z ? [z.x, z.y, ...z.laczniki.map((l) => l.cialo)] : [...trojka!.ciala, ...trojka!.pary.flatMap((p) => p.wiezi.flatMap((w) => (w.lacznik ? [w.lacznik.cialo] : [])))];
     const czesci = razem.flatMap((c) => skladniki.get(c)!);
 
     for (const c of razem) {
