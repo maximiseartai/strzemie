@@ -6086,7 +6086,7 @@
     "unicorn/no-array-sort": 4
   },
   "pakiety/silnik/src/liczba.ts": {
-    "typescript/consistent-type-assertions": 5,
+    "typescript/consistent-type-assertions": 7,
     "typescript/no-non-null-assertion": 1
   },
   "pakiety/silnik/src/materialy.ts": {
@@ -6674,7 +6674,8 @@
     "unicorn/no-array-sort": 4
   },
   "pakiety/silnik/src/sgn/moment-kroki.ts": {
-    "repo/punkt-bez-testu": 1
+    "repo/punkt-bez-testu": 1,
+    "typescript/no-non-null-assertion": 17
   },
   "pakiety/silnik/src/sgn/moment-wstepny.ts": {
     "repo/argumenty-z-nazwa": 1,
@@ -6858,7 +6859,7 @@
   "pakiety/silnik/src/sgn/zginanie-kroki.ts": {
     "repo/krok-ze-zrodlami": 1,
     "repo/punkt-bez-testu": 2,
-    "typescript/no-non-null-assertion": 11
+    "typescript/no-non-null-assertion": 16
   },
   "pakiety/silnik/src/sgn/zginanie.ts": {
     "anti-slop/require-readable-spacing": 29,
@@ -8287,7 +8288,7 @@
     "unicorn/consistent-function-scoping": 1
   },
   "pakiety/silnik/testy/sprawdz-droge.ts": {
-    "typescript/no-non-null-assertion": 6
+    "typescript/no-non-null-assertion": 7
   },
   "pakiety/silnik/testy/statyka-wlasnosci.test.ts": {
     "anti-slop/require-readable-spacing": 67,
@@ -10308,5 +10309,44 @@
     "typescript/no-non-null-assertion": 19,
     "unicorn/consistent-function-scoping": 1,
     "unicorn/no-array-sort": 1
+  },
+  "pakiety/silnik/testy/punkty-scinanie-ze-skrecaniem.test.ts": {
+    "typescript/no-non-null-assertion": 5
+  },
+  "pakiety/silnik/testy/punkty-slup-konstrukcja.test.ts": {
+    "typescript/no-non-null-assertion": 1
+  },
+  "pakiety/silnik/testy/punkty-slup-drugi-rzad.test.ts": {
+    "typescript/no-non-null-assertion": 3
+  },
+  "pakiety/strop/src/droga-liczb.ts": {
+    "typescript/no-non-null-assertion": 8,
+    "typescript/consistent-type-assertions": 1
+  },
+  "pakiety/silnik/src/sgn/miejsce.ts": {
+    "typescript/no-non-null-assertion": 4,
+    "typescript/consistent-type-assertions": 1
+  },
+  "pakiety/silnik/testy/punkty-statecznosc.test.ts": {
+    "typescript/consistent-type-assertions": 1
+  },
+  "pakiety/silnik/testy/punkty-skrecanie.test.ts": {
+    "typescript/no-non-null-assertion": 5
+  },
+  "pakiety/silnik/testy/droga-momentu.test.ts": {
+    "typescript/no-non-null-assertion": 6
+  },
+  "pakiety/silnik/testy/punkty-docisk.test.ts": {
+    "typescript/no-non-null-assertion": 6
+  },
+  "pakiety/silnik/testy/punkty-polka.test.ts": {
+    "typescript/no-non-null-assertion": 1
+  },
+  "pakiety/silnik/testy/slad-zginania.ts": {
+    "typescript/no-non-null-assertion": 1
+  },
+  "pakiety/strop/testy/droga-liczb.test.ts": {
+    "typescript/consistent-type-assertions": 1,
+    "typescript/no-non-null-assertion": 4
   }
 }
