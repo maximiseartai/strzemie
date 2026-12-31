@@ -645,6 +645,8 @@ Praca obciążenia stoi pod przemieszczeniem punktu, gdy działają same siły: 
 
 „Układ tarcz” ma szesnaście schematów z ćwiczeń, a student wpisuje swoje wymiary i obciążenia. Najpierw liczy się więzi, potem dowodzi niezmienności regułami dwóch i trzech tarcz, także z przegubem fikcyjnym w przecięciu dwóch prętów, a na końcu wycina każdą tarczę i pisze jej trzy równania. Gdy przy tych wymiarach układ jest chwiejny, zdanie mówi to od razu, a kroki z siłami czekają.
 
+„Płyta kołowa” liczy płytę pełną albo z otworem ze wzoru zamkniętego, więc liczby są dokładne, a stałe C₁ do C₄ widać w kroku. Wykresy w, M_r, M_φ i Q_r stoją pod przekrojem przez środek, w tej samej skali poziomej. Pod siłą skupioną momenty są teoretycznie nieskończone, więc wykres zaczyna się kawałek dalej, a zdanie mówi dlaczego.
+
 „Strefa sprężysta i moment graniczny” stoi pod punktem z bliska. Suwak prowadzi moment od zera do M₀, a na przekroju i na wykresie σ widać tę samą granicę między tym, co płynie, a tym, co jest jeszcze sprężyste. W „Nośności granicznej” jeden przycisk bierze stamtąd M₀ dla wszystkich prętów. Dopiero wtedy ostatni krok może pokazać strefy plastyczne wzdłuż belki, bo sama liczba M_pl nie mówi, przy jakim momencie płynie pierwsze włókno. Ręczna zmiana M_pl odcina ten krok od przekroju.
 
 „Pytania o przekrój” pod klockami zadaje się po jednym: kiedy oba momenty bezwładności są równe, pod jakim kątem siła zgina tak samo w obu kierunkach, czy siła w danym miejscu skręca pręt i ile wynosi I względem innej osi. Wynik da się od razu wstawić do przekroju albo do naprężeń.

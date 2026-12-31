@@ -28,6 +28,7 @@ import { Statecznosc } from './Statecznosc.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
 import { WypadkowaUkladu } from './WypadkowaUkladu.tsx';
+import { PlytaKolowaEkran } from './PlytaKolowaEkran.tsx';
 import { UkladTarczSztywnych } from './UkladTarczSztywnych.tsx';
 import { TwierdzeniaOWzajemnosci } from './Wzajemnosc.tsx';
 import { ZLinii } from './ZLinii.tsx';
@@ -52,6 +53,7 @@ const METODY: Record<Metoda, OpisMetody> = {
   drgania: { nazwa: 'Drgania z masami', Ekran: Drgania, rysunek: 0.42 },
   nosnosc: { nazwa: 'Nośność graniczna', Ekran: Nosnosc, rysunek: 0.46 },
   statecznosc: { nazwa: 'Stateczność ramy', Ekran: Statecznosc, rysunek: 0.46 },
+  plytaKolowa: { nazwa: 'Płyta kołowa', WlasneDane: PlytaKolowaEkran },
   linie: { nazwa: 'Linie wpływu', Ekran: LinieWplywu, rysunek: 0.5 },
   wzajemnosc: { nazwa: 'Twierdzenia o wzajemności', Ekran: TwierdzeniaOWzajemnosci, rysunek: 0.4 },
 };
