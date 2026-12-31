@@ -3,6 +3,9 @@ import { WIEDZA, type Uwaga } from './reszta.ts';
 const KATALOGI_Z_MAGAZYNU = ['research/', 'eksperyment/'];
 
 const DOZWOLONE_MD: ReadonlySet<string> = new Set([
+  '.agents/skills/design-principles/SKILL.md',
+  '.agents/skills/empirical-research/SKILL.md',
+  '.agents/skills/project-goals/SKILL.md',
   'AGENTS.md',
   'README.md',
   'docs/ARCHITEKTURA-UKLADY.md',

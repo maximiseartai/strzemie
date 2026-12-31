@@ -1,6 +1,14 @@
 # Strzemię
 
-Program do projektowania i badania belek żelbetowych według PN-EN 1992-1-1. Budowa pakietów i kontrakty: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md). Ekran: [docs/INTERFEJS.md](docs/INTERFEJS.md).
+Program do nauki i projektowania konstrukcji: belki, ramy, słupy, stopy, stropy, ściany, płyty i mechanika budowli. Dziś żelbet według PN-EN 1992-1-1, potem stal i drewno.
+
+Zanim zaczniesz, przeczytaj trzy krótkie pliki:
+
+- [cele](.agents/skills/project-goals/SKILL.md): co jest ważniejsze i kiedy coś jest skończone,
+- [zasady](.agents/skills/design-principles/SKILL.md): shift left, czyli każdy złapany błąd kończy się blokadą całej klasy, i rzeczy, których nie wolno złamać,
+- [badanie](.agents/skills/empirical-research/SKILL.md): jak sprawdzić pomysł, zanim powstanie kod.
+
+Budowa pakietów i kontrakty: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md). Ekran: [docs/INTERFEJS.md](docs/INTERFEJS.md).
 
 ## Prywatność
 
