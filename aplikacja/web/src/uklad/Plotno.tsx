@@ -35,7 +35,7 @@ import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
 import { jestObliczona, naRysunku, powiekszenie, WYCHYLENIE, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
 import { otworzPretRamy } from './otworz.ts';
-import { useUklad as useUkladOkna } from '../powloka/uklad.ts';
+import { useSzerokoscRysunku, useUklad as useUkladOkna } from '../powloka/uklad.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
@@ -74,7 +74,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   }, [telefon]);
 
   const naTelefonie = useUkladOkna() === 'telefon';
-  const legendaPodZnacznikiem = szer - zaslonieteLewo - zaslonietePrawo < LEGENDA_OBOK_ZNACZNIKA_PX;
+  const legendaPodZnacznikiem = useSzerokoscRysunku() < LEGENDA_OBOK_ZNACZNIKA_PX;
   const dolRysunku = zaslonietyDol + (naTelefonie || legendaPodZnacznikiem ? NA_LEGENDE_PX : 0);
   const widok = useRysowanie((s) => s.widok);
   const rysowana = useRysowana(u, k);
