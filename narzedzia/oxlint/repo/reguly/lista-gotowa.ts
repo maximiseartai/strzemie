@@ -6,7 +6,7 @@ const TESTY_EKRANU = /\/aplikacja\/[^/]+\/e2e\//;
 
 const CZYTANIE_PO_CZEKANIU = '/aplikacja/web/e2e/lista.ts';
 
-const NIE_CZEKAJA = new Set(['allTextContents', 'allInnerTexts', 'all', 'count', 'evaluateAll']);
+const NIE_CZEKAJA = new Set(['allTextContents', 'allInnerTexts', 'all', 'count', 'evaluateAll', 'isVisible', 'isHidden']);
 
 export const regula = defineRule({
   meta: {

@@ -6,7 +6,7 @@ import type { Locator, Page } from '@playwright/test';
 import { czteryCyfry, drgania, liniaWplywuUkladu, odpowiedz, wartoscLinii, wzajemnosc, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, statecznosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
 import type { Uklad } from '@strzemie/uklady';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
-import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
+import { expect, poKlatkach, przeciagnij, test, zMenu } from './zaplecze.ts';
 
 const W = '\u202f';
 const tekst = (v: number) => czteryCyfry(v);
@@ -401,7 +401,7 @@ test.describe('mniej ruchu', () => {
     await otworz(page, 'Drgania z masami', 'Belka na trzech podporach');
     const ksztalt = page.locator('[data-drgania]');
     const klatka = await ksztalt.getAttribute('d');
-    await page.waitForTimeout(400);
+    await poKlatkach(page, 24);
     expect(await ksztalt.getAttribute('d')).toBe(klatka);
     await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
     await page.getByRole('button', { name: 'Zwolnij blokadę' }).click();

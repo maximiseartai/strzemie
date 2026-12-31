@@ -37,7 +37,7 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     dowod: { wzor: /^Szybkość: (\d+) pomiarów/gmu, licz: 'liczba', najmniej: 1, czego: 'pomiarów' },
     ostrzezenia: /^Ostrzeżenie: .+$/gmu,
     rdzenie: 4,
-    github: { zadanie: 'Szybkość', czesci: 7, wyborCzesci: (czesc, ileCzesci) => ` -- --czesc=${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Szybkość', czesci: 8, wyborCzesci: (czesc, ileCzesci) => ` -- --czesc=${czesc}/${ileCzesci}` },
   },
   {
     id: 'typy',
@@ -65,21 +65,21 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     polecenie: 'node narzedzia/ci/testy.ts',
     ...TESTY_VITEST,
     rdzenie: 4,
-    github: { zadanie: 'Testy', czesci: 8, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Testy', czesci: 12, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
   },
   {
     id: 'weryfikacja',
     polecenie: 'npm run weryfikacja',
     dowod: { wzor: /^=== \S+\.ts$/gmu, licz: 'trafienia', najmniej: 1, czego: 'porównań' },
     rdzenie: 4,
-    github: { zadanie: 'Weryfikacja', czesci: 4, wyborCzesci: (czesc, ileCzesci) => ` -- ${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Weryfikacja', czesci: 3, wyborCzesci: (czesc, ileCzesci) => ` -- ${czesc}/${ileCzesci}` },
   },
   {
     id: 'e2e',
     polecenie: 'node narzedzia/ci/e2e.ts',
     ...TESTY_PLAYWRIGHT,
     rdzenie: 4,
-    github: { zadanie: 'Przeglądarka', czesci: 30, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Przeglądarka', czesci: 24, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
   },
   {
     id: 'pulpit-windows',

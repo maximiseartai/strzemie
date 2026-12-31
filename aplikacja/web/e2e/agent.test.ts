@@ -8,7 +8,7 @@ import { zTeczka } from '@strzemie/strop';
 import { odczytajWynik, odKlienta, type Nazwa, type Wynik } from '../../../pakiety/narzedzia/testy/wyniki.ts';
 import { bezUwag } from './axe.ts';
 import { teksty } from './lista.ts';
-import { doDruku, expect, menuBelki, odpowiedz, test, zMenu, type Serwer } from './zaplecze.ts';
+import { doDruku, expect, menuBelki, odpowiedz, otworzGrupe, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 const AGENT = resolve(import.meta.dirname, '../../serwer/dist/agent.mjs');
 
@@ -101,6 +101,52 @@ test('otwarty rygiel ramy zostaje otwarty po zmianie agenta, a werdykt jest ten 
   expect((await a.wolaj('stan')).ekran.otwartyElement).toMatch(/^CD/);
   const { werdykt } = await a.wolaj('stan', { element: 'CD' });
   await expect(odpowiedz(page)).toHaveText(`Rygiel CD wytrzyma, zapas ${Math.round(werdykt.zapas!.wartosc)}%`);
+  await a.zamknij();
+});
+
+test('w otwartym ryglu Cofnij i Ponów przechodzą przez zmianę agenta i człowieka tam i z powrotem', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const rama = await a.wolaj('dokument', { wersja: (await a.wolaj('stan')).wersja, zrob: { co: 'nowy', rodzaj: 'rama' } });
+  const { wersja } = await a.wolaj('ekran', { wersja: rama.wersja, otworz: 'CD' });
+  const ksztalt = page.getByRole('button', { name: /^Kształt/ });
+  await expect(ksztalt).toContainText('300 × 700');
+  await a.wolaj('zmien', { wersja, dzialania: [{ co: 'ustaw', element: 'CD', gdzie: 'przekroj.b', wartosc: 350 }] });
+  await expect(ksztalt).toContainText('350 × 700');
+  await otworzGrupe(page, 'Kształt');
+  await wpisz(page.getByRole('textbox', { name: /^Wysokość/ }).first(), '620');
+  await expect(ksztalt).toContainText('350 × 620');
+
+  for (const [przycisk, wymiary] of [[/^Cofnij/, '350 × 700'], [/^Cofnij/, '300 × 700'], [/^Ponów/, '350 × 700'], [/^Ponów/, '350 × 620']] as const) {
+    await page.getByRole('banner').getByRole('button', { name: przycisk }).click();
+    await expect(ksztalt).toContainText(wymiary);
+  }
+
+  expect((await a.wolaj('stan')).ekran.otwartyElement).toMatch(/^CD/);
+  await a.zamknij();
+});
+
+test('powiadomienie o zmianie agenta cofa ją przyciskiem, a po zmianie człowieka przycisk znika', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const ksztalt = page.getByRole('button', { name: /^Kształt/ });
+  const powiadomienia = page.getByRole('region', { name: 'Powiadomienia' });
+  const cofnij = powiadomienia.getByRole('button', { name: 'Cofnij', exact: true });
+  const naWysokosc = async (h: number) => a.wolaj('zmien', { wersja: (await a.wolaj('stan')).wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: h }] });
+  await naWysokosc(620);
+  await expect(ksztalt).toContainText('620');
+  await naWysokosc(640);
+  await expect(ksztalt).toContainText('640');
+  await cofnij.click();
+  await expect(ksztalt).toContainText('620');
+  await naWysokosc(660);
+  await expect(cofnij).toBeVisible();
+  await otworzGrupe(page, 'Kształt');
+  await wpisz(page.getByRole('textbox', { name: /^Wysokość/ }).first(), '700');
+  await expect(cofnij).toHaveCount(0);
+  await expect(ksztalt).toContainText('700');
   await a.zamknij();
 });
 

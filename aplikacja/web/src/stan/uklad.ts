@@ -9,6 +9,7 @@ import type { ComponentType } from 'react';
 import { create } from 'zustand';
 import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
+import { teSame } from '@strzemie/edycja/slad';
 import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
 import type { GrupaDanych } from './widok.ts';
@@ -215,7 +216,11 @@ export function zamknijPret(): void {
 
 /** Wszystko, co zrobiono w otwartej belce, to jeden gest, więc i jeden krok cofania. */
 export const PRACA_W_BELCE = 'belka';
-export const zakonczPraceWBelce = (): void => useUklad.setState((s) => ({ gest: null, ...(s.przeszlosc.at(-1) === s.uklad ? { przeszlosc: s.przeszlosc.slice(0, -1) } : {}) }));
+export const zakonczPraceWBelce = (): void => useUklad.setState((s) => {
+  const przedPraca = s.przeszlosc.at(-1);
+
+  return { gest: null, ...(przedPraca && teSame(przedPraca, s.uklad) ? { uklad: przedPraca, przeszlosc: s.przeszlosc.slice(0, -1) } : {}) };
+});
 
 useProjekt.subscribe((s, przed) => {
   if (otwieram || s.projekt === przed.projekt) return;

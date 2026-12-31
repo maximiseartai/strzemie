@@ -43,3 +43,5 @@ export function zdanieAgenta(zmiany: readonly ZmianaAgenta[] | undefined): strin
 
   return `Z pomocą agenta AI (${kto}) ${od === dokad ? od : `od ${od} do ${dokad}`} zmieniono: ${co.join('; ')}${pominiete > 0 ? ` i wcześniej ${pominiete} innych rzeczy` : ''}. Obliczenia wykonało Strzemię.`;
 }
+
+export const teSame = (a: Json, b: Json): boolean => zachowajWspolne(a, b) === a;

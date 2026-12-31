@@ -21,7 +21,7 @@ async function rozwin(page: Page, nazwa: RegExp): Promise<void> {
 async function wybierzPodpore(page: Page, rodzaj: IdRodzajuPodpory): Promise<void> {
   const { nazwa, inaczej }: RodzajPodpory = RODZAJE_PODPOR[rodzaj];
   const opcja = rodzajPodpory(page).getByRole('button', { name: inaczej ? `${nazwa}, ${inaczej}` : nazwa, exact: true });
-  if (!(await opcja.isVisible())) await page.getByRole('button', { name: 'Rzadsze podpory' }).click();
+  if (!(await jestObok(rodzajPodpory(page), opcja))) await page.getByRole('button', { name: 'Rzadsze podpory' }).click();
   await opcja.click();
   await expect(opcja).toHaveAttribute('aria-pressed', 'true');
 }

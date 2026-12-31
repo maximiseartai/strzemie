@@ -1,4 +1,4 @@
-import { zachowajWspolne } from '@strzemie/edycja/slad';
+import { teSame } from '@strzemie/edycja/slad';
 import { jestLiczba, jestLista, jestPolami, jestTekstem, type Json } from '@strzemie/edycja/json';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 import type { Cel } from './cel.ts';
@@ -30,8 +30,6 @@ function podpis(v: Json, i: number): string {
 
   return jestPolami(v) && jestTekstem(v.id) ? v.id : String(i + 1);
 }
-
-export const teSame = (a: Json, b: Json): boolean => zachowajWspolne(a, b) === a;
 
 interface Miejsce {
   w: Json;
