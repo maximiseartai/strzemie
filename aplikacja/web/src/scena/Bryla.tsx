@@ -14,7 +14,7 @@ import { useWidok, type IdMapy, type Zaznaczenie } from '../stan/widok.ts';
 import { wytrzymalosciStanu, type Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { ZnakWykresow } from '../ui/znaki.tsx';
-import { katObciazenia, maKierunek, pochylenieObciazenia, ugiecieWypadkowe } from '../stan/kierunki.ts';
+import { katObciazenia, maKierunek, pochylenieObciazenia, ugiecieWypadkowe } from '@strzemie/edycja/kierunki';
 import type { ReakcjaPodpory } from '../wykresy/reakcje.ts';
 import { Etykiety, type Etykieta } from './Etykiety.tsx';
 import { WIDOKI_KAMERY, type IdWidoku, type Zaslonieta } from './kadr.ts';

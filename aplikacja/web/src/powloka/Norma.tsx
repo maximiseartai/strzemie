@@ -6,7 +6,7 @@ import { pobierzPlik } from '../api/zapis.ts';
 import Zalozenia from '../dane/Zalozenia.tsx';
 import { odmiana } from '../dane/opisy.ts';
 import { DostawcaUwag, PoleWyboru } from '../dane/pola.tsx';
-import { csvBelki, type Odmiana } from '../notka/csv.ts';
+import { csvBelki, type Odmiana } from '@strzemie/edycja/csv-belki';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { pokazObliczenia, useWidok } from '../stan/widok.ts';

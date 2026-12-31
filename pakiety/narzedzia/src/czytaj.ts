@@ -1,0 +1,32 @@
+import type { Tresc } from '@strzemie/dokumenty';
+import { cel, poprawnaTresc, type Cel } from './cel.ts';
+import { oknoWersji, KOMUNIKATY, zWersja, type Migawka, type Odpowiedz, type Zlecajacy } from './okno.ts';
+import { BladNarzedzia, type OknoOdczytu } from './typ.ts';
+
+export type Otwarty = Omit<Migawka, 'tresc'> & { tresc: Tresc; cel: Cel };
+
+export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOdczytu }, { element, wersja, idOkna }: { element?: string | undefined; wersja?: string | undefined; idOkna?: string | undefined } = {}): Promise<Otwarty> {
+  if (wersja !== undefined && !zWersja.safeParse(wersja).success) throw new BladNarzedzia(`„${wersja}” nie jest wersją. Weź ją z ostatniego wyniku stan albo zmien.`);
+  const id = wersja === undefined ? idOkna : oknoWersji(wersja);
+  const m = await okno.wykonaj({ co: 'migawka', ...(id !== undefined && { okno: id }) }, { kto, przerwij });
+  if (m.stan === 'odmowa') throw new BladNarzedzia(m.powod);
+  if (m.stan !== 'migawka') throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);
+  const tresc = poprawnaTresc(m.tresc);
+  return { ...m, tresc, cel: cel(tresc, element) };
+}
+
+export function zrobione(o: Odpowiedz): string {
+  switch (o.stan) {
+    case 'zrobiono':
+    case 'ekran': return o.wersja;
+    case 'konflikt': throw new BladNarzedzia(`Nic nie zmieniono. Dokument ma już wersję ${o.wersja}, bo ${o.zmieniono}. Wywołaj stan i zdecyduj, czy zmiana nadal ma sens.`);
+    case 'zajete': throw new BladNarzedzia(KOMUNIKATY.zajete);
+    case 'nic': throw new BladNarzedzia('Nic się nie zmieniło: dokument jest już taki albo nie ma czego cofnąć.');
+    case 'odmowa': throw new BladNarzedzia(o.powod);
+    case 'migawka':
+    case 'zapisane': throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);
+    default: return o satisfies never;
+  }
+}
+
+export const zSkadZmiany = (m: Pick<Migawka, 'bezOkna' | 'ekran'>): string => (m.bezOkna ? 'bez okna: Strzemię nie jest uruchomione, więc liczę w pamięci i niczego nie widać na ekranie. Projekt oddasz linkiem przez oddaj' : m.ekran.widoczne ? 'w oknie Strzemienia' : 'w oknie Strzemienia, które jest teraz w tle');

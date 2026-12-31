@@ -16,7 +16,7 @@ import { otworzPorownanie } from '../porownanie/index.tsx';
 import { useKrotka } from '../stan/krotka.ts';
 import { jestSamymSlupem, useJestPlyta, useSlupNaEkranie } from '../stan/uklad.ts';
 import { pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
-import { slowa } from '../stan/slowa.ts';
+import { slowa } from '@strzemie/edycja/slowa';
 import { Dymek, KRESKA, NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { LewyPasekOtwarty, LewyPasekSchowany, PrawyPasekOtwarty, PrawyPasekSchowany, type Znak } from '../ui/znaki.tsx';
 import { historia, useHistoria } from './historia.ts';

@@ -9,7 +9,7 @@ import {
 } from '../stan/dokument.ts';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useProjekt, type Zrodlo } from '../stan/projekt.ts';
-import { slowa } from '../stan/slowa.ts';
+import { slowa } from '@strzemie/edycja/slowa';
 import { useTeczka } from '../stan/teczka.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';

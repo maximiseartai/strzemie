@@ -9,7 +9,7 @@ import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
 import { liczba, zJednostka } from '../format.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { nowaPowierzchnia } from '../api/zapis.ts';
-import { pusta as pustaPowierzchnia } from '../powierzchnia/wzory.ts';
+import { pusta as pustaPowierzchnia } from '@strzemie/edycja/powierzchnia-wzory';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { KRESKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import {

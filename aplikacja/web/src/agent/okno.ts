@@ -11,7 +11,7 @@ import {
 } from '../stan/dokument.ts';
 import { usePowierzchnia, zmienPowierzchnie } from '../stan/powierzchnia.ts';
 import { useProjekt, zmienProjekt } from '../stan/projekt.ts';
-import { slowa } from '../stan/slowa.ts';
+import { slowa } from '@strzemie/edycja/slowa';
 import { useTeczka, zmienTeczke } from '../stan/teczka.ts';
 import { useUklad, wrocDoStropu, zamknijPret, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';

@@ -6,7 +6,7 @@ import { Files, Printer, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
 import { widoczny } from '../powloka/werdykt.ts';
 import { useAnaliza } from '../stan/analiza.ts';
-import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
+import { maBok, maSilePodluzna } from '@strzemie/edycja/kierunki';
 import { useProjekt } from '../stan/projekt.ts';
 import { NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Podsumowanie, ZWIEZLOSC } from './Podsumowanie.tsx';

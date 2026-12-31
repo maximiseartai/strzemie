@@ -1,8 +1,24 @@
 /** Z przejrzanych przekrojów: te, które mieszczą się w ograniczeniach, brzeg chmury i lista najlepszych. */
-import type { WariantBelki } from '@strzemie/uproszczony';
-import type { Ocena } from '@strzemie/edycja/znajdz/projekt';
-import type { Przekroj } from '@strzemie/edycja/znajdz/siatka';
-import type { Kryterium, Ograniczenia, Wskazany } from './stan.ts';
+import type { Ceny, WariantBelki } from '@strzemie/uproszczony';
+import type { Ocena } from './projekt.ts';
+import { NAJSZERSZA, NAJWYZSZA, type Przekroj } from './siatka.ts';
+
+/** Przykładowe ceny robót, nie z cennika. Te same, którymi mierzono przegląd w `eksperyment/wersja-2`. */
+export const CENY: Ceny = { beton: { 20: 415, 25: 430, 30: 450, 35: 475, 40: 500, 45: 525, 50: 550 }, stal: 6, deskowanie: 90 };
+
+export type Kryterium = 'koszt' | 'stal' | 'wysokosc';
+
+/** Przekrój wskazany na wykresie albo na liście. Zostaje wybrany także wtedy, gdy zmieni się rozpiętość, a razem z nią pręty. */
+export type Wskazany = `${number}x${number}x${number}`;
+
+export interface Ograniczenia {
+  /** Najwyższa i najszersza dopuszczona belka, mm. Największa z przeglądu = bez ograniczenia. */
+  h: number;
+  b: number;
+  /** f_ck jedynego dopuszczonego betonu. null = dowolny. */
+  beton: number | null;
+}
+export const BEZ_OGRANICZEN: Ograniczenia = { h: NAJWYZSZA, b: NAJSZERSZA, beton: null };
 
 /** Tyle najlepszych stoi na liście. */
 export const ILE = 6;

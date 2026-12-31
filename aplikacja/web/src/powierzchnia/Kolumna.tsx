@@ -25,7 +25,7 @@ import { najwiekszeUgiecie } from './obraz.ts';
 import { ustaw, useEkran, zaznacz, type Narzedzie, type Pokaz } from './stan.ts';
 import { Szczyt } from './Szczyt.tsx';
 import { wartoscObciazenia, zWartoscia } from './wpisy.ts';
-import { bezWspolczynnikow, pusta, WSPOLCZYNNIKI } from './wzory.ts';
+import { bezWspolczynnikow, pusta, WSPOLCZYNNIKI } from '@strzemie/edycja/powierzchnia-wzory';
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, pretDoRownowagi, useWynik } from './wynik.ts';
 import css from './powierzchnia.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';

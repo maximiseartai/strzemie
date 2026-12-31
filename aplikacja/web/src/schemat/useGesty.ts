@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import type { Projekt } from '@strzemie/silnik';
 import type { OsX } from '../os-x.ts';
-import { rzutBelki, wRzucie, type Rzut } from '../stan/kierunki.ts';
+import { rzutBelki, wRzucie, type Rzut } from '@strzemie/edycja/kierunki';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { wskazX } from '../stan/widok.ts';
 import { PROG_RUCHU } from '../ui/kursor.tsx';

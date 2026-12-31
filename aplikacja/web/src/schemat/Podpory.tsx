@@ -4,7 +4,7 @@ import { podporaWBok, rodzajPodpory, rodzajPrzegubu, RODZAJE_PODPOR, RODZAJE_PRZ
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useAnaliza } from '../stan/analiza.ts';
-import type { Rzut } from '../stan/kierunki.ts';
+import type { Rzut } from '@strzemie/edycja/kierunki';
 import { useWidok } from '../stan/widok.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { reakcjePodpor, stanReakcji, type ReakcjaPodpory } from '../wykresy/reakcje.ts';

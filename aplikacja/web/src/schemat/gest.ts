@@ -1,7 +1,7 @@
 /** Zamiana ruchu na zmianę projektu. Czyste funkcje: zawsze liczą od projektu sprzed gestu, więc błąd się nie sumuje. */
 import type { Obciazenie, Podpora, Projekt } from '@strzemie/silnik';
 import { usun, ustawPodpore, ustawPrzegub, zakresPodpory, zakresPrzegubu, zmienPrety } from '../dane/edycja.ts';
-import type { Rzut } from '../stan/kierunki.ts';
+import type { Rzut } from '@strzemie/edycja/kierunki';
 
 /** Rzecz, którą można przesunąć wzdłuż belki. */
 export type Cel =

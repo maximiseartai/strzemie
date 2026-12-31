@@ -52,11 +52,4 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
   return { zdanie: 'Stopa spełnia warunki', pod: `${KROTKO.find(([id]) => id.test(naj.id))?.[1] ?? naj.nazwa} ${wykorzystanie(naj.wytezenie)}. ${NIE_SPRAWDZAMY}`, zle: null, blad: false };
 }
 
-/** Rozdział obliczeń, w którym stoi dany warunek. */
-const ROZDZIAL: readonly [RegExp, RozdzialStopy['id']][] = [
-  [/^(naprezeniePodStopa|nosnosc)/, 'grunt'], [/^(przesuwStopy|obrotStopy)$/, 'przesuw'], [/^(odrywanieStopy|rdzenStopy)$/, 'naprezenia'], [/^zakotwienieStopy/, 'zakotwienie'], [/^przebicie/, 'przebicie'], [/^scinanieStopy$/, 'scinanie'],
-];
-/** Rozstaw, otulina i zbrojenie minimalne dotyczą dolnych prętów. */
-export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => ROZDZIAL.find(([wzor]) => wzor.test(id))?.[1] ?? 'zginanie';
-
 export const jestPrzebita = ({ przebicie }: WynikStopy): boolean => (przebicie?.wytezenie ?? 0) > 1;

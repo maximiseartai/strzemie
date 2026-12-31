@@ -1,8 +1,14 @@
 /** Wartości wzdłuż belki jako plik CSV. Liczby idą prosto z tablic analizy, zaokrąglone dopiero na szóstym miejscu. */
 import type { Analiza, GrupaPretow, IdStanu, Projekt, Tablica } from '@strzemie/silnik';
-import { liczba } from '../format.ts';
-import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
-import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
+import { liczba } from './format.ts';
+import { maBok, maSilePodluzna } from './kierunki.ts';
+
+export const NAZWA_SKUTKU: Record<IdStanu, string> = {
+  teraz: 'jak położone',
+  sgn: 'obliczeniowe',
+  charakterystyczna: 'charakterystyczne',
+  quasiStala: 'quasi-stałe',
+};
 
 /** `kropka`: przecinek między kolumnami i kropka w liczbach. `excel`: średnik i przecinek, tak jak czyta polski Excel. */
 export type Odmiana = 'kropka' | 'excel';

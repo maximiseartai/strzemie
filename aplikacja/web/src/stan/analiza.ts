@@ -1,7 +1,7 @@
 /** Dostęp widoków do wyników. Wynik zależy tylko od projektu, więc pamiętamy go po referencji projektu. */
 import { useMemo } from 'react';
 import { analizuj, przekrojW, sladObliczen, sladPlyty, zapasBelki, type Krok, type Projekt, type StanPrzekroju, type WynikAnalizy, type WynikPlyty, type Zapas } from '@strzemie/silnik';
-import { maBok, type Rzut } from './kierunki.ts';
+import { maBok, type Rzut } from '@strzemie/edycja/kierunki';
 import { useProjekt } from './projekt.ts';
 import { useUklad } from './uklad.ts';
 import { useWidok } from './widok.ts';

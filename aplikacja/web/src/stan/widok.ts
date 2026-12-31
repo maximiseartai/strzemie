@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { CzescBelki } from '@strzemie/edycja/belka';
 import type { IdStanu } from '@strzemie/silnik';
 import type { IdWidoku } from '../scena/kadr.ts';
-import type { Rzut } from './kierunki.ts';
+import type { Rzut } from '@strzemie/edycja/kierunki';
 
 export type Zaznaczenie = CzescBelki;
 

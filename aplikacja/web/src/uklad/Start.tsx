@@ -3,7 +3,7 @@ import type { Uklad } from '@strzemie/uklady';
 import { projektStartowy } from '@strzemie/silnik';
 import { stropHali } from '@strzemie/strop';
 import { nowaBelka, nowaKonstrukcja, nowaPowierzchnia, nowyStrop } from '../api/zapis.ts';
-import { plytaKwadratowa, scianaZOknem } from '../powierzchnia/wzory.ts';
+import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
 import { slupStartowy } from '@strzemie/edycja/slup';
 import { dokument } from '../stan/dokument.ts';
 import { startowaStopa } from '@strzemie/edycja/stopa';

@@ -1,0 +1,196 @@
+import {
+  bezWymiarowania, ileUniesie, liniaWplywu, miejscaWymiarowania, najgorszeUstawienie, proba, przygotujRachunek, rozpoznaj, stacjaPrzy, ugiecieWCzasie, ukladKrokami, wykazStali, wymiarujZginanie, type CudzaLiczba, type IdOddzialywania, type Projekt, type WynikAnalizy,
+} from '@strzemie/silnik';
+import { krokiUkladu, policzUklad } from '@strzemie/uklady';
+import { z } from 'zod';
+import { jestUkladem, type Cel } from '../cel.ts';
+import { czytaj } from '../czytaj.ts';
+import { zWersjaArgumentu } from '../okno.ts';
+import { reakcjeUkladu, najwiekszeSily } from '../rodzaje/uklad.ts';
+import { BladNarzedzia, narzedzie } from '../typ.ts';
+import { krok, liczba, warunek, zKrok, zLiczba, zWarunek, type Liczba, type Warunek } from '../wspolne.ts';
+
+const NAJWIECEJ_WARUNKOW = 24;
+const NAJWIECEJ_KROKOW = 40;
+const UZYTKOWE = ['A', 'B', 'C', 'D', 'E', 'F', 'Gp', 'H'] as const satisfies readonly IdOddzialywania[];
+const WIELKOSCI_OBCE = ['M', 'V', 'R', 'As', 'MRd', 'ugiecie', 'rysa'] as const;
+
+const zPytanie = z.discriminatedUnion('o', [
+  z.object({ o: z.literal('warunki') }),
+  z.object({ o: z.literal('kroki'), zrodlo: z.string().describe('id warunku: zginanie, zebro/zginanie') }),
+  z.object({ o: z.literal('sily'), x: z.number().nonnegative().optional().describe('m; bez tego największe') }),
+  z.object({ o: z.enum(['reakcje', 'ugiecie_w_czasie', 'proba_zniszczenia', 'wykaz_stali', 'wymiarowanie', 'mechanika']) }),
+  z.object({ o: z.literal('linia_wplywu'), wielkosc: z.enum(['M', 'V', 'R']), x: z.number().nonnegative().optional().describe('m, przekrój dla M i V'), podpora: z.string().optional().describe('dla R') }),
+  z.object({ o: z.literal('ile_uniesie'), obciazenie: z.enum(['liniowe', 'sila']), x: z.number().nonnegative().optional().describe('m, miejsce siły'), kategoria: z.enum(UZYTKOWE).optional(), zUgieciem: z.boolean().optional().describe('true = także rysy i ugięcia') }),
+  z.object({ o: z.literal('porownaj'), liczby: z.array(z.object({ wielkosc: z.enum(WIELKOSCI_OBCE), wartosc: z.number(), miejsce: z.enum(['przeslo', 'podpora']), nr: z.number().describe('od 0, od lewej') })).min(1).max(12) }),
+]);
+type Pytanie = z.output<typeof zPytanie>;
+
+interface Odpowiedz {
+  warunki?: Warunek[];
+  kroki?: z.output<typeof zKrok>[];
+  liczby?: Liczba[];
+  zdania?: string[];
+}
+
+type Policzona = Extract<WynikAnalizy, { ok: true }>;
+
+function policzonaBelka(c: Cel): { projekt: Projekt; wynik: Policzona } {
+  const { projekt, wynik } = c.belka();
+  if (!wynik.ok) throw new BladNarzedzia(`Tej belki nie da się policzyć: ${wynik.uwagi.map((u) => u.tresc).join(' ')}`);
+  return { projekt, wynik };
+}
+
+const naBelce = ({ belka: { dlugosc } }: Projekt, x: number): number => {
+  if (x > dlugosc) throw new BladNarzedzia(`Belka ma ${dlugosc} m, a x = ${x} m leży poza nią.`);
+  return x;
+};
+
+function silyBelki(c: Cel, x: number | undefined): Liczba[] {
+  const { projekt, wynik } = policzonaBelka(c);
+  const { sgn, stany } = wynik.analiza;
+  const os = wynik.model.x;
+  const w = (co: string, t: Float64Array, i: number, j: string, zrodlo: string) => liczba(`${co}, x = ${Number(os[i]!.toFixed(3))} m`, t[i]!, j, zrodlo);
+  const naj = (t: Float64Array, znak: 1 | -1) => t.reduce((n, v, i) => (znak * v > znak * t[n]! ? i : n), 0);
+  const obwiednia = 'obwiednia obliczeniowa (SGN)';
+  const teraz = 'obciążenia bez współczynników';
+  if (x === undefined) return [w('M_Ed największe', sgn.Mmax, naj(sgn.Mmax, 1), 'kNm', obwiednia), w('M_Ed najmniejsze', sgn.Mmin, naj(sgn.Mmin, -1), 'kNm', obwiednia), w('V_Ed największe', sgn.Vmax, naj(sgn.Vmax, 1), 'kN', obwiednia), w('V_Ed najmniejsze', sgn.Vmin, naj(sgn.Vmin, -1), 'kN', obwiednia), w('ugięcie, stan quasi-stały', stany.quasiStala.ugiecie, naj(stany.quasiStala.ugiecie, 1), 'mm', 'kombinacja quasi-stała')];
+  const i = stacjaPrzy(os, naBelce(projekt, x));
+  return [w('M_Ed największe', sgn.Mmax, i, 'kNm', obwiednia), w('M_Ed najmniejsze', sgn.Mmin, i, 'kNm', obwiednia), w('V_Ed największe', sgn.Vmax, i, 'kN', obwiednia), w('V_Ed najmniejsze', sgn.Vmin, i, 'kN', obwiednia), w('M', stany.teraz.sily.M, i, 'kNm', teraz), w('V', stany.teraz.sily.V, i, 'kN', teraz)];
+}
+
+function reakcje(c: Cel): Liczba[] {
+  if (c.rodzaj === 'ściana' || c.rodzaj === 'płyta') return c.liczby().filter((l) => l.co.startsWith('reakcja'));
+  if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
+    const w = policzUklad(c.tresc);
+    if (!w.ok) throw new BladNarzedzia(w.uwagi.map((u) => u.tresc).join(' '));
+    return reakcjeUkladu(c.tresc, w);
+  }
+  const { wynik } = policzonaBelka(c);
+  return [
+    ...wynik.analiza.obwiednieReakcji.sgn.flatMap((r) => [liczba(`R podpory ${r.idPodpory}, największa`, r.Rmax, 'kN', 'obwiednia obliczeniowa (SGN)'), liczba(`R podpory ${r.idPodpory}, najmniejsza`, r.Rmin, 'kN', 'obwiednia obliczeniowa (SGN)')]),
+    ...wynik.analiza.reakcje.teraz.flatMap((r) => [liczba(`R podpory ${r.idPodpory}`, r.R, 'kN', 'obciążenia bez współczynników'), ...(r.M === 0 ? [] : [liczba(`moment w podporze ${r.idPodpory}`, r.M, 'kNm', 'obciążenia bez współczynników')])]),
+  ];
+}
+
+function mechanika(c: Cel): Odpowiedz {
+  if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
+    const w = policzUklad(c.tresc);
+    if (!w.ok) throw new BladNarzedzia(w.uwagi.map((u) => u.tresc).join(' '));
+    const rozdzialy = krokiUkladu(w);
+    return { zdania: rozdzialy.flatMap((r) => (r.uwaga ? [`${r.tytul}: ${r.uwaga}`] : [r.tytul])), kroki: rozdzialy.flatMap((r) => r.czesci.flatMap((q) => q.kroki)).slice(0, NAJWIECEJ_KROKOW).map(krok) };
+  }
+  const { wynik } = policzonaBelka(c);
+  const u = ukladKrokami(wynik.model, wynik.analiza.reakcje.teraz);
+  return { zdania: u.metoda ? [u.metoda] : [], kroki: [u.wyznaczalnosc, ...u.kroki, ...u.sprawdzenie].slice(0, NAJWIECEJ_KROKOW).map(krok) };
+}
+
+function liniaWplywuBelki(c: Cel, p: Extract<Pytanie, { o: 'linia_wplywu' }>): Odpowiedz {
+  const { projekt, wynik } = policzonaBelka(c);
+  if (p.wielkosc === 'R' && !projekt.belka.podpory.some((s) => s.id === p.podpora)) throw new BladNarzedzia(`Podaj podpora: ${projekt.belka.podpory.map((s) => s.id).join(', ')}.`);
+  if (p.wielkosc !== 'R' && p.x === undefined) throw new BladNarzedzia('Podaj x przekroju w metrach.');
+  const linia = liniaWplywu(wynik.model, p.wielkosc === 'R' ? { rodzaj: 'R', idPodpory: p.podpora! } : { rodzaj: p.wielkosc, x: naBelce(projekt, p.x!) });
+  if (!linia) throw new BladNarzedzia('Tej linii wpływu silnik nie liczy.');
+  const j = p.wielkosc === 'M' ? 'm' : '';
+  return {
+    liczby: ([1, -1] as const).flatMap((znak) => {
+      const u = najgorszeUstawienie(linia, znak);
+      const co = znak === 1 ? 'największy dodatni' : 'największy ujemny';
+      return u ? [liczba(`${co}: gdzie postawić siłę`, u.sila.x, 'm', 'linia wpływu'), liczba(`${co}: rzędna, wynik od 1 kN`, u.sila.rzedna, j, 'linia wpływu'), liczba(`${co}: wynik od 1 kN/m na ${u.odcinki.map((o) => `${o.od.toFixed(2)} do ${o.do.toFixed(2)} m`).join(' i ')}`, u.pole, j ? 'm²' : 'm', 'linia wpływu')] : [];
+    }),
+  };
+}
+
+function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
+  switch (p.o) {
+    case 'warunki': {
+      const { sprawdzenia, bledy, uwagi } = c.rachunek();
+      const wazne = sprawdzenia.toSorted((a, b) => Number(b.status === 'przekroczone') - Number(a.status === 'przekroczone') || b.wytezenie - a.wytezenie);
+      return { warunki: wazne.slice(0, NAJWIECEJ_WARUNKOW).map(warunek), zdania: [...bledy, ...uwagi, ...(wazne.length > NAJWIECEJ_WARUNKOW ? [`Pokazano ${NAJWIECEJ_WARUNKOW} z ${wazne.length} warunków, od najgorszego.${c.elementy.length > 0 ? ' Resztę podaje to samo pytanie z polem element.' : ''}`] : [])] };
+    }
+    case 'kroki': {
+      const r = c.rachunek();
+      const kroki = r.kroki(p.zrodlo);
+      if (kroki.length === 0) throw new BladNarzedzia(`Nie ma kroków dla „${p.zrodlo}”. Są: ${r.sprawdzenia.map((s) => s.id).slice(0, 40).join(', ') || 'żadne'}.`);
+      return { kroki: kroki.slice(0, NAJWIECEJ_KROKOW).map(krok) };
+    }
+    case 'sily': {
+      if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
+        const u = c.tresc;
+        const w = policzUklad(u);
+        if (!w.ok) throw new BladNarzedzia(w.uwagi.map((q) => q.tresc).join(' '));
+        if (p.x !== undefined) throw new BladNarzedzia('Miejsce x podaje się razem z polem element, czyli prętem.');
+        return { liczby: u.prety.slice(0, 20).flatMap((q) => najwiekszeSily(u, w, q.id)) };
+      }
+      return { liczby: silyBelki(c, p.x) };
+    }
+    case 'reakcje': return { liczby: reakcje(c) };
+    case 'mechanika': return mechanika(c);
+    case 'linia_wplywu': return liniaWplywuBelki(c, p);
+    case 'ugiecie_w_czasie': {
+      const u = ugiecieWCzasie(policzonaBelka(c).wynik);
+      if (!u) throw new BladNarzedzia('Ugięcia tej belki nie da się policzyć w czasie.');
+      const chwile = [0, Math.floor(u.czasy.length / 2), u.czasy.length - 1];
+      return { zdania: [u.zdanie, ...u.zalozenia], liczby: u.czesci.flatMap((q) => [...chwile.map((i) => liczba(`ugięcie przęsła ${q.numer} po ${u.czasy[i]!} dniach`, q.w[i]!, 'mm', 'ugięcie w czasie')), liczba(`granica w przęśle ${q.numer}`, q.granica, 'mm', 'ugięcie w czasie')]) };
+    }
+    case 'proba_zniszczenia': {
+      const { projekt } = policzonaBelka(c);
+      const w = proba(projekt, { materialy: 'srednie' });
+      if (!w.ok) throw new BladNarzedzia(w.powod);
+      const q = w.proba;
+      return { zdania: ['To wynik na średnich wytrzymałościach, bez współczynników bezpieczeństwa. Nie zastępuje warunków normy.', ...q.zdarzenia.map((e) => e.opis), ...q.uwagi.map((u) => u.tresc)], liczby: [...q.zdarzenia.map((e) => liczba(`${e.rodzaj} w x = ${e.x.toFixed(2)} m, krotność obciążeń`, e.mnoznik, '', 'próba do zniszczenia')), liczba('zniszczenie, krotność obciążeń', q.mnoznikGraniczny, '', 'próba do zniszczenia')] };
+    }
+    case 'wykaz_stali': {
+      const { projekt, wynik } = policzonaBelka(c);
+      const w = wykazStali(projekt, wynik);
+      return { zdania: w.uwagi, liczby: [...w.sumy.flatMap((s) => [liczba(`${s.gatunek} ⌀${s.srednica}, długość`, s.dlugosc, 'm', 'wykaz stali'), liczba(`${s.gatunek} ⌀${s.srednica}, masa`, s.masa, 'kg', 'wykaz stali')]), liczba('stal razem', w.masa, 'kg', 'wykaz stali')] };
+    }
+    case 'wymiarowanie': {
+      const { wynik } = policzonaBelka(c);
+      const brak = bezWymiarowania(wynik.model);
+      if (brak) throw new BladNarzedzia(brak);
+      const zrodlo = 'wymiarowanie na zginanie metodą uproszczoną';
+      return { liczby: miejscaWymiarowania(wynik.model).flatMap((m) => {
+        const w = wymiarujZginanie(wynik.model, wynik.analiza, m.strona, m);
+        if (!w) return [];
+        const gdzie = `${m.nazwa}, pręty ${m.strona === 'dol' ? 'dolne' : 'górne'}`;
+        return [liczba(`${gdzie}: M_Ed`, w.MEd, 'kNm', zrodlo), liczba(`${gdzie}: potrzebne A_s1`, Math.max(w.As1, w.AsMin) / 100, 'cm²', w.AsMin > w.As1 ? `${zrodlo}, decyduje zbrojenie minimalne` : zrodlo), liczba(`${gdzie}: jest w belce`, w.AsWBelce / 100, 'cm²', zrodlo), ...(w.prety ? [liczba(`${gdzie}: wystarczy prętów ⌀${w.prety.srednica}`, w.prety.liczba, 'szt.', zrodlo)] : [])];
+      }) };
+    }
+    case 'ile_uniesie': {
+      const { projekt } = policzonaBelka(c);
+      const x = p.x ?? projekt.belka.dlugosc / 2;
+      const w = ileUniesie(projekt, { obciazenie: p.obciazenie === 'sila' ? { rodzaj: 'sila', x: naBelce(projekt, x) } : { rodzaj: 'liniowe' }, pochodzenie: { rodzaj: 'uzytkowe', ...(p.kategoria && { kategoria: p.kategoria }) }, warunki: p.zUgieciem ? 'nosnoscIUzytkowalnosc' : 'nosnosc' });
+      if (w.rodzaj !== 'uniesie') return { zdania: [w.zdanie], ...(w.rodzaj === 'nieUniesieObecnego' && { warunki: w.przekroczone.map(warunek) }) };
+      return { zdania: [w.zdanie, ...w.zastrzezenia.map((s) => s.opis)], liczby: [liczba('dodatkowe obciążenie, bez współczynników', w.wartosc, w.jednostka, 'ile uniesie'), liczba('to samo w kilogramach', w.kilogramy, w.jednostka.replace('kN', 'kg'), 'ile uniesie')], warunki: [warunek(w.decyduje.sprawdzenie)] };
+    }
+    case 'porownaj': {
+      const r = przygotujRachunek(policzonaBelka(c).projekt);
+      if (!r) throw new BladNarzedzia('Porównanie z innym wynikiem działa tylko dla belki zginanej w pionie.');
+      const obce = p.liczby.map((l): CudzaLiczba => ({ wielkosc: l.wielkosc, miejsce: { rodzaj: l.miejsce, nr: l.nr }, wartosc: l.wartosc, dokladnosc: Math.max(Math.abs(l.wartosc) * 0.005, 1e-3) }));
+      const w = rozpoznaj(r, obce);
+      return {
+        liczby: obce.map((l, i) => liczba(`Strzemię: ${l.wielkosc}, ${l.miejsce.rodzaj} ${l.miejsce.nr}`, w.wlasne[i]!, l.wielkosc === 'As' ? 'cm²' : l.wielkosc === 'ugiecie' || l.wielkosc === 'rysa' ? 'mm' : l.wielkosc === 'M' || l.wielkosc === 'MRd' ? 'kNm' : 'kN', 'porównanie z innym wynikiem')),
+        zdania: [w.wniosek === 'zgodne' ? 'Liczby zgadzają się w granicach zaokrąglenia.' : w.wniosek === 'zaden' ? 'Żaden znany powód nie pasuje.' : w.wniosek === 'jeden' ? 'Najpewniej jeden powód.' : 'Pasuje kilka powodów.', ...w.dopasowania.slice(0, 3).map((d) => d.nazwy.map((n, i) => `${n}: ${d.opisy[i] ?? ''}`).join(' i '))],
+      };
+    }
+    default: return p satisfies never;
+  }
+}
+
+export const policz = narzedzie({
+  nazwa: 'policz',
+  tytul: 'Zapytaj silnik',
+  dostep: 'odczyt',
+  opis: [
+    'Zadaje silnikowi jedno pytanie o otwarty dokument albo jego element. Każda liczba ma jednostkę i zrodlo, a warunek także granicę i punkt normy.',
+    'Siły w miejscu, linie wpływu, próba, wykaz i wymiarowanie dotyczą belki, rygla, żebra i podciągu. Niczego nie zmienia i nie szacuje.',
+    'Liczby, której tu nie ma, nie podawaj. Śniegu i wiatru z lokalizacji, osiadania stopy, rys i przebicia płyty nie liczy.',
+  ].join(' '),
+  wejscie: z.object({ pytanie: zPytanie, element: z.string().max(40).optional(), wersja: zWersjaArgumentu.optional() }),
+  wynik: z.object({ wersja: z.string(), warunki: z.array(zWarunek).optional(), kroki: z.array(zKrok).optional(), liczby: z.array(zLiczba).optional(), zdania: z.array(z.string()).optional() }),
+  wykonaj: async ({ pytanie, element, wersja }, otoczenie) => {
+    const m = await czytaj(otoczenie, { element, wersja });
+    return { wersja: m.wersja, ...odpowiedz(m.cel, pytanie) };
+  },
+});

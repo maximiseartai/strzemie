@@ -5,7 +5,7 @@ import { NAZWA_POLOZENIA, opisKruszywa, poleGrupy, wartoscObciazenia, zmienioneP
 import { liczba, zJednostka } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { dokladnyZapas } from '../stan/analiza.ts';
-import { maBok, NAZWA_RZUTU, rzutBelki, type Rzut } from '../stan/kierunki.ts';
+import { maBok, NAZWA_RZUTU, rzutBelki, type Rzut } from '@strzemie/edycja/kierunki';
 import { utworzUchwyt } from '../przekroj/Dymki.tsx';
 import { strefaStrzemion, wierszePretow } from '../przekroj/odczyt.ts';
 import Rysunek from '../przekroj/Rysunek.tsx';

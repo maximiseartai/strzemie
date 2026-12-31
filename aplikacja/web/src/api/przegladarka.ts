@@ -1,5 +1,5 @@
 /** Zapis w pamięci tej przeglądarki (IndexedDB). Nic stąd nie wychodzi z komputera. */
-import { slowa } from '../stan/slowa.ts';
+import { slowa } from '@strzemie/edycja/slowa';
 import { sprawdzTresc, type Magazyn, type Odpowiedz, type ZapisanyProjekt } from './klient.ts';
 
 const BELKI = 'belki';

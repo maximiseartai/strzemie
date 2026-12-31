@@ -12,7 +12,7 @@ import Odpowiedz from './Odpowiedz.tsx';
 import { ocenaWariantu, odrzucona, usePrzeglad, useUstalone, type Przeglad } from './praca.ts';
 import { Narzucone, Pytanie } from './Pytanie.tsx';
 import { CENY, useZnajdz, type Kryterium, type Ograniczenia } from './stan.ts';
-import { miesciSie, najlepsze, punkty, type Punkt } from './wybor.ts';
+import { miesciSie, najlepsze, punkty, type Punkt } from '@strzemie/edycja/znajdz/wybor';
 import Wykres from './Wykres.tsx';
 import { zBelki } from '@strzemie/edycja/znajdz/z-belki';
 import { betonyDla, szukane, zloz } from '@strzemie/edycja/znajdz/zlecenie';

@@ -3,7 +3,7 @@ import { Menu } from '@base-ui/react/menu';
 import { Plus, X } from 'lucide-react';
 import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
-import { kierunekObciazenia, maKierunek } from '../stan/kierunki.ts';
+import { kierunekObciazenia, maKierunek } from '@strzemie/edycja/kierunki';
 import { CIEZAR_BEZ_PLYTY, zeStropu } from '@strzemie/strop';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { useJestPlyta, useUklad } from '../stan/uklad.ts';

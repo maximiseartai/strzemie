@@ -1,6 +1,6 @@
 export * from './schemat.ts';
 export {
-  oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, niosace, przegubNadPodpora, rodzajPodpory, rodzajPrzegubu, sztywnosc, trzyma, zamocowana,
+  oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, niosace, przegubNadPodpora, rodzajPodpory, rodzajPrzegubu, sztywnosc, trzyma, zamocowana, zPodpora, zPrzegub,
   type IdRodzajuPodpory, type IdRodzajuPrzegubu, type RodzajPodpory, type RodzajPrzegubu,
 } from './podpory.ts';
 export type * from './wyniki.ts';

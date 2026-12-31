@@ -4,7 +4,7 @@ import { OsXKontekst, utworzOsX } from '../os-x.ts';
 import Schemat from '../schemat/index.tsx';
 import { wymiarySchematu } from '../schemat/uklad.ts';
 import { useDwaKierunki } from '../stan/analiza.ts';
-import { NAZWA_RZUTU, type Rzut } from '../stan/kierunki.ts';
+import { NAZWA_RZUTU, type Rzut } from '@strzemie/edycja/kierunki';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Segmenty } from '../ui/index.tsx';

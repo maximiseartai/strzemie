@@ -5,7 +5,7 @@ import { podziel, polacz, przeszukaj, type WariantBelki, type Zadanie } from '@s
 import { naProjekt, ocen, type Ocena, type Zlecenie } from '@strzemie/edycja/znajdz/projekt';
 import { ilePrzekrojow, przejrzyj, type Przekroj } from '@strzemie/edycja/znajdz/siatka';
 import { BEZ_OGRANICZEN, CENY, type Kryterium } from '../src/znajdz/stan.ts';
-import { ILE, klucz, miesciSie, najlepsze, punkty, type Punkt } from '../src/znajdz/wybor.ts';
+import { ILE, klucz, miesciSie, najlepsze, punkty, type Punkt } from '@strzemie/edycja/znajdz/wybor';
 import { osWartosci } from '../src/znajdz/Wykres.tsx';
 import { zBelki, type ZBelki } from '@strzemie/edycja/znajdz/z-belki';
 import { betonyDla, szukane, zloz } from '@strzemie/edycja/znajdz/zlecenie';

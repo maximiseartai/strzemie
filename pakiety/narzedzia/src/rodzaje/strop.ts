@@ -1,0 +1,212 @@
+import { krokiStopy, sladPlyty, zPlyta, zProjekt, type Projekt } from '@strzemie/silnik';
+import { krokiWarunkuSlupa, rozdzialWarunku } from '@strzemie/edycja/kroki-warunku';
+import { ustawHale, ustawLiczbe, wymiarHali } from '@strzemie/edycja/linie';
+import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, usunElement, type NowyElement } from '@strzemie/edycja/polaczenia';
+import {
+  bezPretow, bilans, ileSztuk, kluczSztuki, nazwaElementu, policzSily, projektZSilami, przelicz, rzutTeczki, silySztuki, sprawdzElement, ustawGrubosc, zeStropu, zRzutem, zSlup, zStopa, type Element, type Sily, type Teczka, type WynikElementu,
+} from '@strzemie/strop';
+import { z } from 'zod';
+import { jestObiektem, jestSurowe, przyjmij, ustawPole, type Surowe } from '../sciezka.ts';
+import { BladNarzedzia } from '../typ.ts';
+import { liczba, nieLiczy, zaokraglij, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
+import { czesciBelki, daneBelki, dodajDoBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
+import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
+
+const NAJWEZSZE_POLE = 0.6;
+const NOWE = Object.keys(NAZWA_NOWEGO) as NowyElement[];
+const osie = z.array(z.number().positive()).max(20).refine((o) => o.every((v, i) => i === 0 || v - o[i - 1]! >= NAJWEZSZE_POLE), 'Osie idą od najmniejszej, co najmniej 0,6 m od siebie.');
+const zRzut = z.object({ dlugosc: z.number().min(3).max(60), szerokosc: z.number().min(3).max(60), brzeg: z.enum(['sciany', 'slupy']), podciagi: z.enum(['dlugosc', 'szerokosc']), osiePodciagow: osie, osieSlupow: osie, osieZeber: osie })
+  .refine((r) => { const [wzdluz, wPoprzek] = r.podciagi === 'dlugosc' ? [r.dlugosc, r.szerokosc] : [r.szerokosc, r.dlugosc]; return [...r.osieSlupow, ...r.osieZeber].every((v) => v < wzdluz) && r.osiePodciagow.every((v) => v < wPoprzek); }, 'Każda oś musi leżeć wewnątrz hali.');
+const gotowa = (p: Projekt | Surowe): Projekt => (jestSurowe(p) ? przyjmij(p, zProjekt) : p);
+const LINIE = ['slupy', 'podciagi', 'zebra'] as const;
+const BRAK_PRETOW = 'Nikt nie dobrał jeszcze prętów, więc nośności nie sprawdzono. Propozycję daje dobierz.';
+
+export const elementStropu = (t: Teczka, id: string): Element => {
+  const e = t.elementy.find((q) => q.id === id);
+  if (!e) throw new BladNarzedzia(`Nie ma elementu „${id}”. Są: ${t.elementy.map((q) => q.id).join(', ')}.`);
+  return e;
+};
+
+export function rachunekWyniku(e: Element, w: WynikElementu | null): Rachunek {
+  if (!w) return nieLiczy(['Tego elementu nie da się policzyć, bo coś nad nim jest niepołączone albo zepsute.']);
+  if (bezPretow(e)) return { sprawdzenia: [], bledy: [], uwagi: [BRAK_PRETOW], kroki: () => [] };
+  const sztuki = ileSztuk(e) > 1 ? [`Liczby dotyczą sztuki, która dostaje najwięcej, z ${ileSztuk(e)} takich samych.`] : [];
+  const zUwagami = (r: Rachunek): Rachunek => ({ ...r, uwagi: [...r.uwagi, ...sztuki] });
+  if (w.rodzaj === 'belka') return zUwagami(rachunekBelki(w.wersje[w.miarodajny]!.wynik));
+  if (w.rodzaj === 'plyta') {
+    const { wynik } = w.wersje[w.miarodajny]!;
+    return wynik.ok ? zUwagami({ sprawdzenia: wynik.analiza.sprawdzenia, bledy: [], uwagi: zdania(wynik.analiza.uwagi), kroki: (id) => sladPlyty(wynik, id) }) : nieLiczy(zdania(wynik.uwagi));
+  }
+  if (w.rodzaj === 'slup') {
+    const { wynik } = w.wersje[w.miarodajny]!;
+    if (!wynik) return nieLiczy(['Na tym słupie nic nie stoi.']);
+    return wynik.ok ? zUwagami({ sprawdzenia: wynik.wynik.sprawdzenia, bledy: [], uwagi: zdania(wynik.wynik.uwagi), kroki: (id) => krokiWarunkuSlupa(wynik, id)?.kroki ?? [] }) : nieLiczy(zdania(wynik.uwagi));
+  }
+  const { wynik } = w.wersje[w.miarodajny]!;
+  if (!wynik) return nieLiczy(['Na tej stopie nic nie stoi.']);
+  return wynik.ok ? zUwagami({
+    sprawdzenia: wynik.wynik.sprawdzenia, bledy: [], uwagi: zdania(wynik.wynik.uwagi), kroki: (id) => krokiStopy(wynik.dane, wynik.wynik).filter((r) => r.id === rozdzialWarunku(id)).flatMap((r) => r.czesci.flatMap((c) => c.kroki)),
+  }) : nieLiczy(zdania(wynik.uwagi));
+}
+
+export function rachunekStropu(t: Teczka): Rachunek {
+  const { sily, sprawdzone } = przelicz(t);
+  if (!sily.ok) return nieLiczy(['Elementy stropu obciążają się w kółko. Usuń jedno z połączeń.']);
+  const wyniki = t.elementy.map((e) => ({ e, r: rachunekWyniku(e, sprawdzone.get(e.id) ?? null) }));
+  return {
+    sprawdzenia: wyniki.flatMap(({ e, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${e.id}/${s.id}`, nazwa: `${nazwaElementu(e)}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ e, r }) => r.bledy.map((b) => `${nazwaElementu(e)}: ${b}`)),
+    uwagi: wyniki.flatMap(({ e, r }) => r.uwagi.filter((u) => u === BRAK_PRETOW).map((u) => `${nazwaElementu(e)}: ${u}`)),
+    kroki: (id) => { const [e, ...reszta] = id.split('/'); return wyniki.find((q) => q.e.id === e)?.r.kroki(reszta.join('/')) ?? []; },
+  };
+}
+
+const wymiary = (e: Element): string => {
+  switch (e.rodzaj) {
+    case 'plyta': return `grubość ${e.plyta.grubosc} mm, ${e.plyta.belka.dlugosc} m, ${e.plyta.zbrojenie.prety.map((p) => `${p.polozenie} ⌀${p.srednica} co ${p.rozstaw}`).join(', ')}`;
+    case 'belka': return `${JSON.stringify(e.projekt.przekroj)}, ${e.projekt.belka.dlugosc} m`;
+    case 'slup': return `${JSON.stringify(e.slup.przekroj)}, wysokość ${e.slup.wysokosc} m`;
+    case 'stopa': return `${e.stopa.B} × ${e.stopa.L} m, wysokość ${e.stopa.wysokosc} m`;
+    default: return e satisfies never;
+  }
+};
+
+export function daneStropu(t: Teczka): Record<string, unknown> {
+  const rzut = rzutTeczki(t);
+  return {
+    nazwa: t.nazwa, ustawienia: t.ustawienia, elementy: t.elementy.map((e) => `${e.id}: ${nazwaElementu(e)}, sztuk ${ileSztuk(e)}, ${wymiary(e)}`),
+    ...(rzut ? { rzut: rzut.rzut, obciazenieStale: rzut.zalozenia.g, obciazenieZmienne: rzut.zalozenia.q, dzialanie: rzut.zalozenia.dzialanie, oporGruntu: rzut.zalozenia.oporGruntu } : { rzut: 'brak: strop złożono ręcznie' }),
+  };
+}
+
+const Z_BILANSU = 'bilans stropu, wartości charakterystyczne';
+function bilansStropu(t: Teczka): Liczba[] {
+  const b = bilans(policzSily(t));
+  return b ? [
+    liczba('położono na stropie, stałe', b.polozono.stale, 'kN', Z_BILANSU), liczba('położono na stropie, zmienne', b.polozono.zmienne, 'kN', Z_BILANSU),
+    liczba('doszło do gruntu, stałe', b.naGruncie.stale, 'kN', Z_BILANSU), liczba('doszło do gruntu, zmienne', b.naGruncie.zmienne, 'kN', Z_BILANSU), liczba('poszło na ściany i inne podpory', b.pozaTeczka, 'kN', Z_BILANSU),
+  ] : [];
+}
+
+function czesciStropu(t: Teczka): Czesc[] {
+  return t.polaczenia.length > 24 ? [{ id: '', co: `${t.polaczenia.length} połączeń. Połączenia jednego elementu podaje stan z polem element.` }] : t.polaczenia.map((p) => ({ id: p.id, co: `połączenie ${p.z.element}${p.z.nr ? ` nr ${p.z.nr}` : ''}, podpora ${p.z.podpora} na ${p.do.element}${p.do.nr ? ` nr ${p.do.nr}` : ''}${p.do.x === undefined ? '' : `, x = ${p.do.x} m`}` }));
+}
+
+const zRzutu = (t: Teczka) => {
+  const r = rzutTeczki(t);
+  if (!r) throw new BladNarzedzia('Ten strop złożono ręcznie, więc nie ma rzutu z liniami. Zmieniaj elementy i połączenia.');
+  return r;
+};
+
+function ustawRzut(t: Teczka, pole: string, wartosc: unknown, gdzie: string): Teczka {
+  const { rzut, zalozenia } = zRzutu(t);
+  if (pole === 'obciazenieStale' || pole === 'obciazenieZmienne') return zRzutem(t, rzut, { ...zalozenia, [pole === 'obciazenieStale' ? 'g' : 'q']: jakoLiczba(wartosc, gdzie) });
+  if (pole === 'dlugosc' || pole === 'szerokosc') {
+    const os = (pole === 'dlugosc') === (rzut.podciagi === 'dlugosc') ? 'x' : 'z';
+    const v = jakoLiczba(wartosc, gdzie);
+    const po = ustawHale(rzut, os, v);
+    const jest = wymiarHali(po, os);
+    if (Math.abs(jest - v) > 1e-3) throw new BladNarzedzia(`„${gdzie}” nie może mieć ${v} m, najbliżej ${zaokraglij(jest)} m. Długość to zawsze dłuższy bok, a hala ma od 3 do 60 m.`);
+    return zRzutem(t, po);
+  }
+  const linie = jakoTekst(pole, gdzie, LINIE);
+  const ile = jakoLiczba(wartosc, gdzie);
+  if (!Number.isInteger(ile) || ile < 0 || ile > 20) throw new BladNarzedzia(`„${gdzie}” to liczba linii od 0 do 20.`);
+  return zRzutem(t, ustawLiczbe(rzut, linie, ile));
+}
+
+export const edytorStropu: Edytor<Teczka> = {
+  co: 'strop',
+  dane: daneStropu,
+  czesci: czesciStropu,
+  rachunek: rachunekStropu,
+  liczby: bilansStropu,
+  ustaw: (t, kroki, wartosc, gdzie) => {
+    const [a, b, c, d] = kroki;
+    if (a === 'rzut' && b !== undefined) {
+      if (kroki.length === 2 && ['dlugosc', 'szerokosc', ...LINIE].includes(b)) return ustawRzut(t, b, wartosc, gdzie);
+      return zRzutem(t, przyjmij(ustawPole(zRzutu(t).rzut, kroki.slice(1), wartosc), zRzut));
+    }
+    if (a === 'obciazenieStale' || a === 'obciazenieZmienne') return ustawRzut(t, a, wartosc, gdzie);
+    if (a === 'elementy' && b !== undefined && c === 'plyta' && d === 'grubosc') { elementStropu(t, b); return ustawGrubosc(t, b, jakoLiczba(wartosc, gdzie)); }
+    return ustawPole(t, kroki, wartosc);
+  },
+  dodaj: (t, rodzaj, dane) => {
+    if (rodzaj === 'element') { const s = dodajElement(t, jakoTekst(dane.rodzaj, 'dane.rodzaj', NOWE)); return { d: s.t, id: s.id }; }
+    if (rodzaj !== 'polaczenie') return nieDodaje('Strop', ['element', 'polaczenie'])(rodzaj);
+    const [skad, cel] = [dane.z, dane.do];
+    if (!jestObiektem(skad) || !jestObiektem(cel)) throw new BladNarzedzia('Połączenie to {z: {element, nr, podpora}, do: {element, nr, x}}. Pola podaje opis.');
+    for (const s of [skad, cel]) elementStropu(t, String(s.element));
+    const nr = (v: unknown) => (v === undefined ? 0 : jakoLiczba(v, 'nr'));
+    const po = polacz(t, { element: String(skad.element), nr: nr(skad.nr), podpora: String(skad.podpora) }, { element: String(cel.element), nr: nr(cel.nr), ...(cel.x !== undefined && { x: jakoLiczba(cel.x, 'do.x') }) });
+    if (!po) throw new BladNarzedzia('Tak połączone elementy obciążałyby się w kółko.');
+    return { d: po, id: po.polaczenia.at(-1)!.id };
+  },
+  usun: (t, id) => {
+    if (t.elementy.some((e) => e.id === id)) return usunElement(t, id);
+    if (t.polaczenia.some((p) => p.id === id)) return odlacz(t, id);
+    throw new BladNarzedzia(`Nie ma „${id}”. Elementy: ${t.elementy.map((e) => e.id).join(', ')}.`);
+  },
+};
+
+function najgorszaSztuka(t: Teczka, sily: Sily, e: Element): number {
+  const w = sprawdzElement(t, sily, e.id);
+  return w?.wersje[w.miarodajny]?.nry[0] ?? 0;
+}
+
+function belkaZSilami(t: Teczka, e: Extract<Element, { rodzaj: 'belka' }>): Projekt {
+  const sily = policzSily(t);
+  const s = silySztuki(sily, e.id, najgorszaSztuka(t, sily, e));
+  return (s && projektZSilami(t, s)) ?? e.projekt;
+}
+
+export const edytorElementu = (id: string): Edytor<Teczka> => {
+  const podmien = (t: Teczka, e: Element): Teczka => ({ ...t, elementy: t.elementy.map((q) => (q.id === id ? e : q)) });
+  const zBelka = (t: Teczka, zmiana: (p: Projekt) => Projekt): Teczka => {
+    const e = elementStropu(t, id);
+    if (e.rodzaj !== 'belka') throw new BladNarzedzia(`${nazwaElementu(e)} nie jest belką: ustaw jej pola.`);
+    return podmien(t, { ...e, projekt: zmiana(e.projekt) });
+  };
+  return {
+    co: 'element stropu',
+    dane: (t) => {
+      const e = elementStropu(t, id);
+      const sily = policzSily(t);
+      const dostaje = sily.ok ? silySztuki(sily, id, najgorszaSztuka(t, sily, e))?.dostaje.length ?? 0 : 0;
+      const wspolne = { element: id, sztuk: ileSztuk(e), ...(dostaje > 0 && { obciazeniaZGory: dostaje }) };
+      switch (e.rodzaj) {
+        case 'belka': return { ...wspolne, ...daneBelki(e.projekt) };
+        case 'plyta': { const { parametry: _, ...plyta } = e.plyta; return { ...wspolne, ...plyta }; }
+        case 'slup': { const { parametry: _, ...slup } = e.slup; return { ...wspolne, ...slup }; }
+        case 'stopa': { const { parametry: _, ...stopa } = e.stopa; return { ...wspolne, ...stopa }; }
+        default: return e satisfies never;
+      }
+    },
+    czesci: (t) => {
+      const e = elementStropu(t, id);
+      const swoje = e.rodzaj === 'belka' ? czesciBelki(belkaZSilami(t, e)).map((c) => (zeStropu(c) ? { ...c, co: `${c.co}, z góry stropu, nie zmienia się tutaj` } : c)) : [];
+      const polaczenia = t.polaczenia.filter((p) => p.z.element === id || p.do.element === id).slice(0, 12).map((p) => ({ id: p.id, co: `połączenie ${kluczSztuki(p.z.element, p.z.nr)} podpora ${p.z.podpora} na ${kluczSztuki(p.do.element, p.do.nr)}` }));
+      return [...swoje, ...polaczenia];
+    },
+    rachunek: (t) => rachunekWyniku(elementStropu(t, id), sprawdzElement(t, policzSily(t), id)),
+    ustaw: (t, kroki, wartosc, gdzie) => {
+      const e = elementStropu(t, id);
+      if (kroki[0] === 'ile') throw new BladNarzedzia('Liczba sztuk wynika z linii rzutu.');
+      switch (e.rodzaj) {
+        case 'belka': return podmien(t, { ...e, projekt: gotowa(ustawWBelce(e.projekt, kroki, wartosc, gdzie)) });
+        case 'plyta': return kroki[0] === 'grubosc' ? ustawGrubosc(t, id, jakoLiczba(wartosc, gdzie)) : podmien(t, { ...e, plyta: przyjmij(ustawPole(e.plyta, kroki, wartosc), zPlyta) });
+        case 'slup': return podmien(t, { ...e, slup: przyjmij(ustawPole(e.slup, kroki, wartosc), zSlup) });
+        case 'stopa': return podmien(t, { ...e, stopa: przyjmij(ustawPole(e.stopa, kroki, wartosc), zStopa) });
+        default: return e satisfies never;
+      }
+    },
+    dodaj: (t, rodzaj, dane) => { let nowe = ''; const d = zBelka(t, (p) => { const s = dodajDoBelki(p, rodzaj, dane); nowe = s.id; return s.d; }); return { d, id: nowe }; },
+    usun: (t, idCzesci) => zBelka(t, (p) => usunZBelki(p, idCzesci)),
+    belka: (t) => {
+      const e = elementStropu(t, id);
+      const w = sprawdzElement(t, policzSily(t), id);
+      if (e.rodzaj !== 'belka' || w?.rodzaj !== 'belka') throw new BladNarzedzia('To pytanie dotyczy belki, żebra, podciągu albo rygla. Wybierz taki element.');
+      const { projekt, wynik } = w.wersje[w.miarodajny]!;
+      return { projekt, wynik };
+    },
+  };
+};

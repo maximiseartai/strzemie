@@ -3,7 +3,7 @@ import { zProjekt, type Projekt } from '@strzemie/silnik';
 import { wczytajTresc } from '@strzemie/dokumenty';
 import { config, ZodError } from 'zod';
 import type { Tresc } from '../stan/dokument.ts';
-import { slowa } from '../stan/slowa.ts';
+import { nazwaPliku, slowa } from '@strzemie/edycja/slowa';
 
 // Polityka treści strony zabrania tworzenia kodu z tekstu, a zod bez tego sprawdza, czy wolno, i zostawia błąd w konsoli.
 config({ jitless: true });
@@ -119,6 +119,4 @@ export function trescZTekstu(tekst: string): SprawdzonaTresc {
   }
 }
 
-/** Nazwa pliku bez znaków, których nie przyjmie Windows. */
-export const nazwaPliku = (nazwa: string, rozszerzenie: 'json' | 'csv' | 'dxf'): string =>
-  `${nazwa.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim() || 'belka'}.${rozszerzenie}`;
+export { nazwaPliku };

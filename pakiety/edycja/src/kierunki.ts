@@ -3,7 +3,7 @@
  * Zwykła belka ma tylko pierwszą, więc wszystko, co tu powstaje, jest dla niej puste.
  */
 import { obrotBelki, podporaWBok, skladowe, trzymaWBok, type Analiza, type Obciazenie, type PolaStanu, type Projekt } from '@strzemie/silnik';
-import { zapis } from '../format.ts';
+import { zapis } from './format.ts';
 
 /** Skąd patrzymy na belkę. Te same słowa ma kamera. */
 export type Rzut = 'boku' | 'gory';

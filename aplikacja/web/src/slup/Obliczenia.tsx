@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { BookOpen, ChevronDown, GraduationCap, ListChecks } from 'lucide-react';
-import type { Krok, Sprawdzenie, WynikZestawu } from '@strzemie/silnik';
+import type { Krok, Sprawdzenie } from '@strzemie/silnik';
+import { krokiWarunkuSlupa } from '@strzemie/edycja/kroki-warunku';
 import { drugiRzad, krokiSlupaUkladu, rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej, wyboczenie, type Rozdzial } from '@strzemie/uklady';
 import { wykorzystanie, zapis } from '../format.ts';
 import { NORMA, STATUS_NORMY } from '../obliczenia/norma.ts';
@@ -19,24 +20,6 @@ import { useSlup, type PropsWidoku } from './useSlup.ts';
 import type { PoliczonySlup } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
 import cssSlupa from './obliczenia.module.css';
-
-/** Który zestaw decyduje o warunku i z których rozdziałów bierze się jego rachunek. */
-const RACHUNEK: readonly { id: RegExp; ile: (z: WynikZestawu) => number; rozdzialy: readonly string[]; czesc?: 0 | 1 }[] = [
-  { id: /^silaSlupa$/, ile: (z) => z.sila, rozdzialy: ['slup-sily'] },
-  { id: /^zginanieSlupa-pion$/, ile: (z) => z.kierunki.pion.wytezenie, rozdzialy: ['slup-smuklosc', 'slup-imperfekcje', 'slup-momenty', 'slup-nosnosc'], czesc: 0 },
-  { id: /^zginanieSlupa-bok$/, ile: (z) => z.kierunki.bok.wytezenie, rozdzialy: ['slup-smuklosc', 'slup-imperfekcje', 'slup-momenty', 'slup-nosnosc'], czesc: 1 },
-  { id: /^zginanieUkosneSlupa$/, ile: (z) => z.ukosne.wytezenie, rozdzialy: ['slup-ukosne'] },
-  { id: /^scinanieSlupa-pion$/, ile: (z) => z.scinanie.pion.VEd / z.scinanie.pion.VRd, rozdzialy: ['slup-scinanie'], czesc: 0 },
-  { id: /^scinanieSlupa-bok$/, ile: (z) => z.scinanie.bok.VEd / z.scinanie.bok.VRd, rozdzialy: ['slup-scinanie'], czesc: 1 },
-];
-
-function krokiWarunku({ s }: PoliczonySlup, id: string): { kroki: Krok[]; zestaw: string } | null {
-  const r = RACHUNEK.find((q) => q.id.test(id));
-  if (!r) return null;
-  const nr = s.wynik.zestawy.reduce((naj, z, i) => (r.ile(z) > r.ile(s.wynik.zestawy[naj]!) ? i : naj), 0);
-  const wszystkie = krokiSlupaUkladu(s, nr);
-  return { zestaw: s.dane.zestawy[nr]!.nazwa, kroki: r.rozdzialy.flatMap((q) => { const { czesci = [] } = wszystkie.find((x) => x.id === q) ?? {}; return (r.czesc === undefined ? czesci : czesci.slice(r.czesc, r.czesc + 1)).flatMap((c) => c.kroki); }) };
-}
 
 export default function Obliczenia() {
   const widok = useSlup()?.widok;
@@ -126,7 +109,7 @@ function Warunek({ w, s, otwarty, nauka, onNauka }: { w: PoliczonySlup; s: Spraw
 }
 
 function Rachunek({ w, s, zOpisem, nauka, onNauka }: { w: PoliczonySlup; s: Sprawdzenie; zOpisem: boolean; nauka: boolean; onNauka: (tak: boolean) => void }) {
-  const r = useMemo(() => krokiWarunku(w, s.id), [w, s.id]);
+  const r = useMemo(() => krokiWarunkuSlupa(w.s, s.id), [w, s.id]);
   return (
     <div className={css.tresc}>
       {zOpisem ? <p className={css.podstawa}><Tekst>{s.opis}</Tekst> <span className={css.punkt}>{s.punkt}</span></p> : null}

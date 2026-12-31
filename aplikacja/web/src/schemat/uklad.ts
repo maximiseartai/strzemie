@@ -3,7 +3,7 @@ import { geometriaPrzekroju, type Obciazenie, type Projekt } from '@strzemie/sil
 import { bezPodpisu } from '../dane/edycja.ts';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
-import type { Rzut } from '../stan/kierunki.ts';
+import type { Rzut } from '@strzemie/edycja/kierunki';
 import { PISMO, PLYTKA, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import { wartosc, type KtoraWartosc } from './gest.ts';
 

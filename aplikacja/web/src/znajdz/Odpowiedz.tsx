@@ -11,7 +11,7 @@ import { naProjekt } from '@strzemie/edycja/znajdz/projekt';
 import { klasa, wymiary, zbrojenie } from './slowa.ts';
 import { BEZ_OGRANICZEN, useZnajdz, type Kryterium } from './stan.ts';
 import { wymien } from '@strzemie/edycja/znajdz/z-belki';
-import type { Punkt } from './wybor.ts';
+import type { Punkt } from '@strzemie/edycja/znajdz/wybor';
 import css from './znajdz.module.css';
 
 const PIERWSZA: Record<Kryterium, string> = { koszt: 'Najtańsza belka', stal: 'Najmniej stali', wysokosc: 'Najniższa belka' };

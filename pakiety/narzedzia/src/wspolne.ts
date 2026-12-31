@@ -1,0 +1,81 @@
+import type { Krok, Sprawdzenie, Uwaga } from '@strzemie/silnik';
+import { z } from 'zod';
+
+const SZUM = 1e-6;
+const BEZ_GRANICY = 999_999;
+const CYFRY = 4;
+
+export const zaokraglij = (v: number): number => (Number.isFinite(v) ? (Math.abs(v) < SZUM ? 0 : Number(v.toPrecision(CYFRY))) : v > 0 ? BEZ_GRANICY : -BEZ_GRANICY);
+
+export const zaokraglijWszystko = (v: unknown): unknown => (typeof v === 'number' ? (Number.isInteger(v) ? v : Number(v.toPrecision(6)))
+  : Array.isArray(v) ? v.map(zaokraglijWszystko)
+    : typeof v === 'object' && v !== null ? Object.fromEntries(Object.entries(v).filter(([, w]) => w !== undefined).map(([k, w]) => [k, zaokraglijWszystko(w)])) : v);
+
+export const zZmierzona = z.number().brand<'silnik'>();
+export type Zmierzona = z.output<typeof zZmierzona>;
+const zmierzona = (v: number): Zmierzona => zaokraglij(v) as Zmierzona;
+
+export const zDaneDokumentu = z.record(z.string(), z.unknown()).brand<'dokument'>();
+export type DaneDokumentu = z.output<typeof zDaneDokumentu>;
+export const zDokumentu = (dane: Record<string, unknown>): DaneDokumentu => zaokraglijWszystko(dane) as DaneDokumentu;
+
+export const zWarunek = z.object({
+  zrodlo: z.string().min(1).describe('id warunku do policz o: kroki'),
+  nazwa: z.string(),
+  wartosc: zZmierzona,
+  granica: zZmierzona,
+  jednostka: z.string(),
+  wytezenie: zZmierzona.describe('1 = granica'),
+  punkt: z.string().describe('punkt normy'),
+  x: zZmierzona.nullable().describe('m'),
+  status: z.string(),
+  opis: z.string(),
+  przyjete: z.string().optional().describe('pole, którego nikt nie podał, a od którego zależy ten warunek'),
+});
+export type Warunek = z.output<typeof zWarunek>;
+
+const zSkrotWarunku = zWarunek.pick({ zrodlo: true, nazwa: true, wytezenie: true });
+type SkrotWarunku = z.output<typeof zSkrotWarunku>;
+
+export const zWerdykt = z.object({
+  spelnione: z.boolean().nullable().describe('null = nie wiadomo, powód w niePoliczono albo doWyjasnienia'),
+  przekroczone: z.array(zSkrotWarunku),
+  niePoliczono: z.array(z.string()),
+  decyduje: zSkrotWarunku.nullable().describe('najgorszy przekroczony, a gdy takich nie ma, najbliższy granicy'),
+  doWyjasnienia: z.array(z.string()).describe('nie psują werdyktu, ale trzeba o nich powiedzieć'),
+});
+export type Werdykt = z.output<typeof zWerdykt>;
+
+export const zLiczba = z.object({ co: z.string().min(1), wartosc: zZmierzona, jednostka: z.string(), zrodlo: z.string().min(1) });
+export type Liczba = z.output<typeof zLiczba>;
+export const liczba = (co: string, wartosc: number, jednostka: string, zrodlo: string): Liczba => ({ co, wartosc: zmierzona(wartosc), jednostka, zrodlo });
+
+export const zKrok = z.object({ symbol: z.string(), opis: z.string(), wzor: z.string(), podstawienie: z.string(), wynik: zZmierzona, jednostka: z.string(), punkt: z.string() });
+export const krok = (k: Krok): z.output<typeof zKrok> => ({ symbol: k.symbol, opis: k.nazwa ?? k.opis, wzor: k.wzor, podstawienie: k.podstawienie, wynik: zmierzona(k.wynik), jednostka: k.jednostka, punkt: k.punkt });
+
+export const warunek = (s: Sprawdzenie): Warunek => ({
+  zrodlo: s.id, nazwa: s.nazwa, wartosc: zmierzona(s.wartosc), granica: zmierzona(s.granica), jednostka: s.jednostka, wytezenie: zmierzona(s.wytezenie), punkt: s.punkt, x: s.x === null ? null : zmierzona(s.x),
+  status: s.status, opis: s.opis, ...(s.przyjete !== undefined && { przyjete: s.przyjete }),
+});
+const skrot = (s: Sprawdzenie): SkrotWarunku => ({ zrodlo: s.id, nazwa: s.nazwa, wytezenie: zmierzona(s.wytezenie) });
+
+export interface Rachunek {
+  sprawdzenia: readonly Sprawdzenie[];
+  bledy: readonly string[];
+  uwagi: readonly string[];
+  kroki(zrodlo: string): readonly Krok[];
+}
+
+export const nieLiczy = (bledy: readonly string[]): Rachunek => ({ sprawdzenia: [], bledy, uwagi: [], kroki: () => [] });
+export const zdania = (uwagi: readonly Uwaga[]): string[] => uwagi.map((u) => u.tresc);
+
+export function werdykt({ sprawdzenia, bledy, uwagi }: Pick<Rachunek, 'sprawdzenia' | 'bledy' | 'uwagi'>): Werdykt {
+  const zle = sprawdzenia.filter((s) => s.status === 'przekroczone').toSorted((a, b) => b.wytezenie - a.wytezenie);
+  const pytania = sprawdzenia.filter((s) => s.status !== 'przekroczone' && (s.wytezenie > 1 || s.przyjete !== undefined));
+  const wiazace = sprawdzenia.filter((s) => s.status !== 'przekroczone' && s.wytezenie <= 1 && s.grupa !== 'konstrukcja').toSorted((a, b) => b.wytezenie - a.wytezenie);
+  const naj = zle[0] ?? wiazace[0];
+  return {
+    spelnione: zle.length > 0 ? false : bledy.length > 0 || sprawdzenia.length === 0 ? null : true, przekroczone: zle.map(skrot), niePoliczono: [...bledy], decyduje: naj ? skrot(naj) : null,
+    doWyjasnienia: [...pytania.map((s) => `${s.nazwa} (${s.id}): ${s.opis}`), ...uwagi],
+  };
+}

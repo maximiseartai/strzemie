@@ -7,6 +7,7 @@ export const CZEKAJ_NA_GEST_MS = 2_000;
 
 export const zIdOkna = z.string().regex(/^[a-z0-9]{1,12}$/);
 export const zWersja = z.string().regex(/^[a-z0-9]{1,12}\.\d{1,9}$/, 'To nie jest wersja z narzędzia stan.');
+export const zWersjaArgumentu = z.string().max(24);
 export const oknoWersji = (wersja: string): string => wersja.slice(0, wersja.indexOf('.'));
 
 const opis = z.string().min(1).max(300);

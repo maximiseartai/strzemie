@@ -10,7 +10,7 @@ import { ocenaWariantu } from './praca.ts';
 import { RysunekPrzekroju } from './RysunekPrzekroju.tsx';
 import { klasa, wartosc, wymiary } from './slowa.ts';
 import { ogranicz, useZnajdz, type Kryterium, type Ograniczenia, type Wskazany } from './stan.ts';
-import { klucz, type Punkt } from './wybor.ts';
+import { klucz, type Punkt } from '@strzemie/edycja/znajdz/wybor';
 import css from './wykres.module.css';
 
 const BRZEG = { lewy: 56, prawy: 16, gora: 40, dol: 48 } as const;

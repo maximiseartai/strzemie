@@ -25,3 +25,7 @@ export function slowa(tresc: unknown): SlowaDokumentu {
   if (tresc.rodzaj !== 'powierzchnia') return SLOWA.uklad;
   return 'praca' in tresc && tresc.praca === 'plyta' ? SLOWA.plyta : SLOWA.tarcza;
 }
+
+/** Nazwa pliku bez znaków, których nie przyjmie Windows. */
+export const nazwaPliku = (nazwa: string, rozszerzenie: 'json' | 'csv' | 'dxf' | 'xlsx'): string =>
+  `${nazwa.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim() || 'belka'}.${rozszerzenie}`;

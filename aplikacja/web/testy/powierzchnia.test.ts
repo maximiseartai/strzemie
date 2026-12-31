@@ -13,7 +13,7 @@ import {
   dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, NAJWEZEJ, obszar, obszarOtworu, podeprzyjZwykle, przesunNaroze, przesunOtwor, przesunPoKrawedzi, przesunWezel, rozsun, uporzadkuj, ustawLezenie, ustawOtwor, ustawPochodzenie, usun, usunZKratownicy, wytnijDrzwi, zCiezarem,
 } from '@strzemie/edycja/powierzchnia';
 import { policzonaKratownica, pretDoRownowagi } from '../src/powierzchnia/wynik.ts';
-import { plytaKwadratowa, pusta, scianaZOknem } from '../src/powierzchnia/wzory.ts';
+import { plytaKwadratowa, pusta, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const poprawny = <P extends Powierzchnia>(p: P): P => { expect(zPowierzchnia.parse(JSON.parse(JSON.stringify(p)))).toEqual(p); return p; };

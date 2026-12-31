@@ -1,0 +1,128 @@
+import {
+  dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, przesunNaroze, usun, ustawLezenie, ustawOtwor, ustawPochodzenie, zCiezarem, zmienPromien, type RodzajPodparcia,
+} from '@strzemie/edycja/powierzchnia';
+import { jestPoliczone, licz, podpowiedz, type Policzone } from '@strzemie/edycja/powierzchnia-wynik';
+import type { IdOddzialywania } from '@strzemie/silnik';
+import { policzKratowniceWKombinacjach, WARSTWY, type Kratownica, type Powierzchnia, type Punkt, type Warstwa } from '@strzemie/powierzchnie';
+import { jestObiektem, ustawPole } from '../sciezka.ts';
+import { BladNarzedzia } from '../typ.ts';
+import { liczba, nieLiczy, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
+import { jakoLiczba, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
+
+const PODPARCIA = { tarcza: ['nieprzesuwna', 'przesuwna', 'krawedz'], plyta: ['podparta', 'utwierdzona', 'slup'] } as const satisfies Record<Powierzchnia['praca'], readonly RodzajPodparcia[]>;
+const NAZWA_WARSTWY: Record<Warstwa, string> = { dolX: 'dołem wzdłuż x', dolY: 'dołem wzdłuż y', goraX: 'górą wzdłuż x', goraY: 'górą wzdłuż y' };
+const NIE_SPRAWDZA = { tarcza: 'Rys i zakotwienia ściągów w ścianie program nie sprawdza.', plyta: 'Rys, przebicia i ścinania w płycie program nie sprawdza.' } as const;
+
+const policzona = (p: Powierzchnia): ReturnType<typeof licz> => licz({ powierzchnia: p, wReku: false, gestosc: 1, kratownica: false, kombinacje: null });
+
+function sciagi(w: Extract<Policzone, { praca: 'tarcza' }>): { k: Kratownica; policzona: ReturnType<typeof policzKratowniceWKombinacjach> } | null {
+  const k = w.dokument.kratownica ?? podpowiedz(w.dokument)?.kratownica;
+  return k ? { k, policzona: policzKratowniceWKombinacjach(w.dokument, w.kombinacje, k) } : null;
+}
+
+function rachunek(p: Powierzchnia): Rachunek {
+  const w = policzona(p);
+  if (!jestPoliczone(w)) return nieLiczy(zdania(w.uwagi));
+  if (w.praca === 'plyta') {
+    const zaGesto = WARSTWY.filter((v) => w.zbrojenie?.prety[v] === 'zaGesto').map((v) => `Pręty ${NAZWA_WARSTWY[v]} musiałyby stać za gęsto. Płyta jest za cienka.`);
+    return { sprawdzenia: [], bledy: zaGesto, uwagi: [NIE_SPRAWDZA.plyta, ...zdania(w.uwagi), ...zdania(w.zbrojenie?.uwagi ?? [])], kroki: (id) => { const v = WARSTWY.find((q) => q === id); return v ? w.zbrojenie?.kroki[v] ?? [] : []; } };
+  }
+  const s = sciagi(w);
+  return {
+    sprawdzenia: [], bledy: s && !s.policzona.wRownowadze ? ['Kratownica w ścianie nie jest w równowadze.'] : [],
+    uwagi: [NIE_SPRAWDZA.tarcza, ...zdania(w.zbrojenie?.uwagi ?? []), ...zdania(s?.policzona.uwagi ?? []), ...(s && !w.dokument.kratownica ? ['Kratownicę podpowiedział program, nikt jej nie zmieniał.'] : [])], kroki: () => s?.policzona.kroki ?? [],
+  };
+}
+
+function liczby(p: Powierzchnia): Liczba[] {
+  const w = policzona(p);
+  if (!jestPoliczone(w)) return [];
+  const zrodlo = 'obciążenia bez współczynników';
+  if (w.praca === 'plyta') {
+    const ugiecie = Math.max(0, ...w.ruch.filter((_, i) => i % 3 === 0));
+    return [
+      liczba('największe ugięcie w dół, beton bez rys', 1000 * ugiecie, 'mm', zrodlo), ...w.reakcje.map((r) => liczba(`reakcja ${r.idPodpory}`, r.R, 'kN', zrodlo)),
+      ...WARSTWY.flatMap((v) => {
+        const prety = w.zbrojenie?.prety[v];
+        return prety && prety !== 'zaGesto' ? [liczba(`potrzebne zbrojenie ${NAZWA_WARSTWY[v]} (kroki: ${v})`, w.zbrojenie!.najwieksze[v].As, 'cm²/m', 'najgorsza kombinacja obliczeniowa'), liczba(`rozstaw prętów ⌀${prety.srednica} ${NAZWA_WARSTWY[v]}`, prety.rozstaw, 'mm', 'najgorsza kombinacja obliczeniowa')] : [];
+      }),
+    ];
+  }
+  const s = sciagi(w);
+  return [
+    ...w.reakcje.flatMap((r) => [liczba(`reakcja ${r.idPodpory}, w pionie`, r.y, 'kN', zrodlo), liczba(`reakcja ${r.idPodpory}, w poziomie`, r.x, 'kN', zrodlo)]),
+    ...(s?.policzona.prety ?? []).flatMap((q) => (q.sciag ? [liczba(`ściąg ${q.id} od ${q.od} do ${q.do}, siła`, q.sciag.sila, 'kN', 'kratownica, najgorsza kombinacja'), liczba(`ściąg ${q.id}, pręty ⌀${p.zbrojenie.srednica}`, q.sciag.prety, 'szt.', 'kratownica, najgorsza kombinacja')] : [])),
+    ...(s ? [liczba('stal ściągów', s.policzona.masaSciagow, 'kg', 'kratownica')] : []),
+  ];
+}
+
+const punktZ = (v: Record<string, unknown>): Punkt => ({ x: jakoLiczba(v.x, 'x'), y: jakoLiczba(v.y, 'y') });
+
+function udalo<T>(w: T | null, co: string): T {
+  if (w === null) throw new BladNarzedzia(`${co} nie mieści się na krawędzi albo w betonie. Współrzędne x i y podaje się w metrach, w osiach obrysu.`);
+  return w;
+}
+
+export const edytorPowierzchni: Edytor<Powierzchnia> = {
+  co: 'ściana albo płyta',
+  dane: (p) => {
+    const { podpory: _, obciazenia: __, przypadki: ___, parametry: ____, kombinacje: _____, ...dane } = p;
+    return { ...dane, ciezarWlasny: p.przypadki.some((v) => v.ciezarWlasny) };
+  },
+  czesci: (p) => [
+    ...p.podpory.map(({ id, ...v }) => ({ id, co: `podpora ${JSON.stringify(zaokraglijWszystko(v))}` })),
+    ...p.obciazenia.map(({ id, przypadek, ...v }) => ({ id, co: `obciążenie ${JSON.stringify(zaokraglijWszystko({ dzialanie: p.przypadki.find((q) => q.id === przypadek)?.dzialanie, ...v }))}` })),
+  ],
+  rachunek,
+  liczby,
+  ustaw: (p, kroki, wartosc, gdzie) => {
+    const [a, b, c] = kroki;
+    if (a === 'ciezarWlasny') return zCiezarem(p, wartosc === true);
+    if (a === 'narozaMogaSieUniesc' && p.praca === 'plyta') return ustawLezenie(p, wartosc === true);
+    if (a === 'otwory' && b !== undefined && kroki.length === 3) {
+      if (!p.otwory.some((o) => o.id === b)) throw new BladNarzedzia(`Nie ma otworu „${b}”. Są: ${p.otwory.map((o) => o.id).join(', ') || 'żadne'}.`);
+      const v = jakoLiczba(wartosc, gdzie);
+      const po = c === 'r' ? zmienPromien(p, b, v) : c === 'x' || c === 'y' || c === 'b' || c === 'h' ? ustawOtwor(p, b, { [c]: v }) : null;
+      if (!po) throw new BladNarzedzia('Otwór ma pola x, y (od lewego dolnego rogu ściany do rogu otworu), b, h, a okrągły x, y, r.');
+      if (po === p) throw new BladNarzedzia(`Otwór „${b}” nie zmieściłby się w betonie.`);
+      return po;
+    }
+    if (a === 'obrys' && b !== undefined && (c === 'x' || c === 'y')) {
+      const n = p.obrys.find((v) => v.id === b);
+      if (!n) throw new BladNarzedzia(`Nie ma naroża „${b}”. Są: ${p.obrys.map((v) => v.id).join(', ')}.`);
+      return przesunNaroze(p, b, { ...n, [c]: jakoLiczba(wartosc, gdzie) });
+    }
+    if (a === 'obciazenia' && b !== undefined && c === 'dzialanie') return ustawPochodzenie(p, b, wartosc as IdOddzialywania);
+    return ustawPole(p, kroki, wartosc);
+  },
+  dodaj: (p, rodzaj, dane) => {
+    if (rodzaj === 'otwor') {
+      const { x, y, b, h } = { x: jakoLiczba(dane.x, 'x'), y: jakoLiczba(dane.y, 'y'), b: jakoLiczba(dane.b, 'b'), h: jakoLiczba(dane.h, 'h') };
+      const s = udalo(dodajObrys(p, [{ x, y }, { x: x + b, y }, { x: x + b, y: y + h }, { x, y: y + h }]), 'Otwór');
+      return { d: s.p, id: s.otwor ?? '' };
+    }
+    if (rodzaj === 'podpora') {
+      const s = udalo(dodajPodpore(p, punktZ(dane), jakoTekst(dane.rodzaj, 'rodzaj', PODPARCIA[p.praca])), 'Podpora');
+      return { d: s.p, id: s.id };
+    }
+    if (rodzaj === 'obciazenie') {
+      const zPochodzeniem = (s: { p: Powierzchnia; id: string }) => ({ d: dane.dzialanie === undefined ? s.p : ustawPochodzenie(s.p, s.id, dane.dzialanie as IdOddzialywania), id: s.id });
+      if (dane.P !== undefined) return zPochodzeniem(udalo(dodajSile(p, punktZ(dane), jakoLiczba(dane.P, 'P')), 'Siła'));
+      const obszar = Array.isArray(dane.obszar) ? dane.obszar.filter(jestObiektem).map(punktZ) : null;
+      return zPochodzeniem(udalo(dodajRozlozone(p, obszar?.[0] ?? punktZ(dane), jakoLiczba(dane.q, 'q'), obszar), 'Obciążenie'));
+    }
+    if (rodzaj === 'pret' && p.praca === 'tarcza') {
+      const k = p.kratownica ?? podpowiedz(p)?.kratownica;
+      if (!k) throw new BladNarzedzia('W tej ścianie nie da się ułożyć kratownicy.');
+      const koniec = (v: unknown): string | Punkt => (typeof v === 'string' ? v : jestObiektem(v) ? punktZ(v) : udalo<Punkt>(null, 'Koniec pręta'));
+      const nowa = dodajPretKratownicy(k, koniec(dane.od), koniec(dane.do));
+      return { d: { ...p, kratownica: nowa }, id: nowa.prety.at(-1)!.id };
+    }
+    return nieDodaje(p.praca === 'tarcza' ? 'Ściana' : 'Płyta', p.praca === 'tarcza' ? ['otwor', 'podpora', 'obciazenie', 'pret'] : ['otwor', 'podpora', 'obciazenie'])(rodzaj);
+  },
+  usun: (p, id) => {
+    const po = usun(p, id);
+    if (JSON.stringify(po) === JSON.stringify(p)) throw new BladNarzedzia(`Nie ma „${id}”. Są: ${[...p.otwory, ...p.podpory, ...p.obciazenia].map((v) => v.id).join(', ')}.`);
+    return po;
+  },
+};
