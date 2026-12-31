@@ -13,11 +13,12 @@ import { najgorszyUkladStanu, obwiedniaReakcji } from '../statyka/kombinacje.ts'
 import type { Przypadek } from '../statyka/belka.ts';
 import { sprawdzOdrywanie } from '../statyka/unoszenie.ts';
 import { podzialZginania } from '../statyka/uklad.ts';
-import type { Analiza, Krok, Sprawdzenie, Uwaga } from '../wyniki.ts';
+import type { Analiza, Krok, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
 import { ilePretow, srednicaStrony } from './konstrukcja.ts';
 import { DLUGOSC_HANDLOWA, zakladyPreta } from './zaklady.ts';
 import { brylaNosnosci, poziomySily, wytezeniePunktu } from './bryla.ts';
 import { drugiRzadBoczny, opiszDrugiRzad, sztywnoscBoczna } from './statecznosc.ts';
+import { PUNKT_PODWIESZENIA, zasiegPodwieszenia_m } from './podwieszenie.ts';
 import { klasaBetonuWSrodowisku, klasaStali, uwagiMlodegoBetonu } from './trwalosc.ts';
 import { fcd, fywd, nieDotyczy, pl, polozeniePreta, sprawdzenie, stezonaZBoku, stosunek, tex, wGore, zeroJedynkowe } from './wspolne.ts';
 import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
@@ -410,88 +411,174 @@ const pretyWNarozach: Warunek = ({ model }, slad) => {
 
 type OdDolu = Extract<Obciazenie, { rodzaj: 'sila' | 'liniowe' | 'pojazd' }>;
 
-/**
- * Charakterystyczne obciążenie, które wisi w miejscu `x`, kN/m. Siłę skupioną podnoszą strzemiona na odcinku `zasieg` po obu stronach.
- * @param polozenie położenie pierwszej osi w przejeździe
- */
-function zawieszone(o: OdDolu, polozenie: number | null, x: number, zasieg: number): number {
-  if (o.rodzaj === 'liniowe') {
-    const [a, b, qa, qb] = o.x1 <= o.x2 ? [o.x1, o.x2, o.q1, o.q2] : [o.x2, o.x1, o.q2, o.q1];
+interface Odcinek { od: number; do: number }
 
-    return x < a || x > b || a === b ? 0 : qa + ((qb - qa) * (x - a)) / (b - a);
+const wspolny = (a: Odcinek, b: Odcinek): Odcinek => ({ od: Math.max(a.od, b.od), do: Math.max(Math.max(a.od, b.od), Math.min(a.do, b.do)) });
+
+const dlugoscOdcinka = ({ od, do: dokad }: Odcinek): number => dokad - od;
+
+function strefaPodwieszenia({ geometria: { h }, projekt: { belka } }: Model, x: number, szerokoscZebra_mm?: number): Odcinek {
+  const zasieg = zasiegPodwieszenia_m(h, szerokoscZebra_mm);
+
+  return wspolny({ od: x - zasieg, do: x + zasieg }, { od: 0, do: belka.dlugosc });
+}
+
+function wartoscLiniowego({ x1, x2, q1, q2 }: Extract<OdDolu, { rodzaj: 'liniowe' }>, x: number): number {
+  const [a, b, qa, qb] = x1 <= x2 ? [x1, x2, q1, q2] : [x2, x1, q2, q1];
+
+  return x < a || x > b || a === b ? 0 : qa + ((qb - qa) * (x - a)) / (b - a);
+}
+
+const sily = (o: Exclude<OdDolu, { rodzaj: 'liniowe' }>, polozenie: number | null): { x: number; P: number; szerokosc?: number | undefined }[] =>
+  (o.rodzaj === 'sila' ? [{ x: o.x, P: o.P, szerokosc: o.szerokoscZebra_mm }] : o.osie.map(({ dx, P }) => ({ x: (polozenie ?? o.x) + dx, P })));
+
+function zawieszoneNaOdcinku_kN(model: Model, o: OdDolu, polozenie: number | null, odcinek: Odcinek, przeslo: Odcinek): number {
+  if (o.rodzaj === 'liniowe') {
+    const w = wspolny(wspolny(odcinek, przeslo), { od: Math.min(o.x1, o.x2), do: Math.max(o.x1, o.x2) });
+
+    return ((wartoscLiniowego(o, w.od) + wartoscLiniowego(o, w.do)) / 2) * dlugoscOdcinka(w);
   }
 
-  const osie = o.rodzaj === 'sila' ? [{ x: o.x, P: o.P }] : o.osie.map(({ dx, P }) => ({ x: (polozenie ?? o.x) + dx, P }));
+  return sily(o, polozenie).reduce((suma, s) => {
+    const strefa = strefaPodwieszenia(model, s.x, s.szerokosc);
 
-  return osie.reduce((s, os) => (Math.abs(os.x - x) <= zasieg + 1e-9 ? s + os.P / (2 * zasieg) : s), 0);
+    return dlugoscOdcinka(strefa) > 0 ? suma + (s.P * dlugoscOdcinka(wspolny(strefa, odcinek))) / dlugoscOdcinka(strefa) : suma;
+  }, 0);
+}
+
+function zawieszoneBezSilStojacych_kN_na_m(model: Model, o: OdDolu, polozenie: number | null, x: number): number {
+  if (o.rodzaj === 'sila') return 0;
+
+  if (o.rodzaj === 'liniowe') return wartoscLiniowego(o, x);
+
+  return sily(o, polozenie).reduce((suma, s) => {
+    const strefa = strefaPodwieszenia(model, s.x);
+
+    return x >= strefa.od - 1e-9 && x <= strefa.do + 1e-9 ? suma + s.P / dlugoscOdcinka(strefa) : suma;
+  }, 0);
+}
+
+function srednia(x: Tablica, wartosc: (i: number) => number, { od, do: dokad }: Odcinek): number {
+  let calka = 0;
+
+  for (let i = 1; i < x.length; i++) {
+    const [a, b] = [Math.max(x[i - 1]!, od), Math.min(x[i]!, dokad)];
+
+    if (b <= a) continue;
+    const w = (v: number) => wartosc(i - 1) + ((wartosc(i) - wartosc(i - 1)) * (v - x[i - 1]!)) / (x[i]! - x[i - 1]!);
+    calka += ((w(a) + w(b)) / 2) * (b - a);
+  }
+
+  return calka / (dokad - od);
 }
 
 /** Strzemiona najpierw podnoszą zawieszone obciążenie do góry, a dopiero potem przenoszą je na podporę, więc oba zadania się sumują. */
 const podwieszenie: Warunek = ({ model, przypadki, analiza }, slad) => {
   const { x, geometria: { h }, projekt: { obciazenia } } = model;
-  const opis = { id: 'podwieszenie', nazwa: 'Podwieszenie obciążenia od dołu', grupa: 'nosnosc', punkt: '6.2.1(9), 9.2.5', warunek: 'max', jednostka: 'cm²/m' } as const;
+  const opis = { id: 'podwieszenie', nazwa: 'Podwieszenie obciążenia od dołu', grupa: 'nosnosc', punkt: PUNKT_PODWIESZENIA, warunek: 'max', jednostka: 'cm²/m' } as const;
   const wiszace = obciazenia.filter((o): o is OdDolu => 'poziom' in o && o.poziom === 'dolna_polka');
 
   if (wiszace.length === 0) return nieDotyczy({ ...opis, opis: 'Wszystkie obciążenia działają od góry.' });
-  // Jak dla belki opartej na belce: h/3 po obu stronach, rys. 9.7. Szerokości tego, co wisi, program nie zna, więc jej nie dolicza.
-  const zasieg = h / 3000;
-  const czesci = przeslaBelki(model);
-  const wPrzesle = (nr: number | null, i: number) => nr === null || (i >= czesci[nr]!.od && i <= czesci[nr]!.do);
+  const cala = { od: 0, do: x.length - 1 };
+  const przesla = przeslaBelki(model);
+  const { sgn, nosnosci } = analiza;
 
-  const wMiejscu = (i: number) => Math.max(0, najgorszyUkladStanu(model, przypadki, 'sgn', przypadki.map((p) => {
+  const najgorsze = (skutek: (o: OdDolu, p: Przypadek, stacjePrzesla: Odcinek) => number) => Math.max(0, najgorszyUkladStanu(model, przypadki, 'sgn', przypadki.map((p) => {
     const o = wiszace.find((q) => q.id === p.idObciazenia);
 
-    return o && wPrzesle(p.przeslo, i) ? zawieszone(o, p.polozenie, x[i]!, zasieg) : 0;
+    return o ? skutek(o, p, p.przeslo === null ? cala : przesla[p.przeslo]!) : 0;
   })).skutek);
 
-  const { sgn, nosnosci } = analiza;
-  let n: { i: number; q: number; odV: number; odQ: number; odT: number; jest: number } | undefined;
+  const strzemiona = (i: number) => sekcjaW(model, i).strzemiona;
 
-  for (let i = 0; i < x.length; i++) {
-    const q = wMiejscu(i);
+  const jest = (i: number) => {
+    const s = strzemiona(i);
 
-    if (q <= 1e-9) continue;
-    const s = sekcjaW(model, i).strzemiona;
-    const jest = s ? s.Asw / s.rozstaw : 0;
-    // Redukcje siły przy podporze dotyczą obciążenia od góry, więc tu bierzemy ją w całości.
+    return s ? s.Asw / s.rozstaw : 0;
+  };
+
+  // Redukcje siły przy podporze dotyczą obciążenia od góry, więc tu bierzemy ją w całości.
+  const odV = (i: number) => {
     const V = Math.max(Math.abs(sgn.Vmin[i]!), Math.abs(sgn.Vmax[i]!));
-    const odV = V <= nosnosci.VRdc[i]! || nosnosci.VRds[i] === 0 ? 0 : (jest * V) / nosnosci.VRds[i]!;
-    const T = Math.max(Math.abs(sgn.Tmin[i]!), Math.abs(sgn.Tmax[i]!));
-    const odT = jest > 0 && T > nosnosci.TRdc[i]! ? jest * Math.min(1, stosunek(T, nosnosci.TRd[i]!)) : 0;
-    const odQ = q / fywd(model);
 
-    if (!n || (odV + odT + odQ) / jest > (n.odV + n.odT + n.odQ) / n.jest) n = { i, q, odV, odQ, odT, jest };
+    return V <= nosnosci.VRdc[i]! || nosnosci.VRds[i] === 0 ? 0 : (jest(i) * V) / nosnosci.VRds[i]!;
+  };
+
+  const odT = (i: number) => {
+    const T = Math.max(Math.abs(sgn.Tmin[i]!), Math.abs(sgn.Tmax[i]!));
+
+    return jest(i) > 0 && T > nosnosci.TRdc[i]! ? jest(i) * Math.min(1, stosunek(T, nosnosci.TRd[i]!)) : 0;
+  };
+
+  interface Miejsce { i: number; q: number; odV: number; odQ: number; odT: number; jest: number; strefa: { l: number; szerokosc: number } | null }
+
+  let n: Miejsce | undefined;
+
+  const rozwaz = (m: Omit<Miejsce, 'odQ'>) => {
+    const odQ = m.q / fywd(model);
+
+    if (m.q > 1e-9 && (!n || (m.odV + m.odT + odQ) / m.jest > (n.odV + n.odT + n.odQ) / n.jest)) n = { ...m, odQ };
+  };
+
+  if (wiszace.some((o) => o.rodzaj !== 'sila')) {
+    for (let i = 0; i < x.length; i++) {
+      rozwaz({ i, q: najgorsze((o, p, stacje) => (i >= stacje.od && i <= stacje.do ? zawieszoneBezSilStojacych_kN_na_m(model, o, p.polozenie, x[i]!) : 0)), odV: odV(i), odT: odT(i), jest: jest(i), strefa: null });
+    }
+  }
+
+  for (const o of wiszace) {
+    if (o.rodzaj !== 'sila') continue;
+    const strefa = strefaPodwieszenia(model, o.x, o.szerokoscZebra_mm);
+    const i = x.indexOf(zaokraglijX(o.x));
+
+    if (i < 0 || dlugoscOdcinka(strefa) <= 0) continue;
+    rozwaz({
+      i, q: najgorsze((q, p, stacje) => zawieszoneNaOdcinku_kN(model, q, p.polozenie, strefa, { od: x[stacje.od]!, do: x[stacje.do]! })) / dlugoscOdcinka(strefa),
+      odV: srednia(x, odV, strefa), odT: srednia(x, odT, strefa), jest: srednia(x, jest, strefa), strefa: { l: 1000 * dlugoscOdcinka(strefa), szerokosc: o.szerokoscZebra_mm ?? 0 },
+    });
   }
 
   if (!n) return nieDotyczy({ ...opis, opis: 'Obciążenie od dołu leży poza belką.' });
   // mm²/mm to 10 cm²/m.
-  const [potrzeba, jest] = [10 * (n.odV + n.odT + n.odQ), 10 * n.jest];
+  const [potrzeba, maja] = [10 * (n.odV + n.odT + n.odQ), 10 * n.jest];
+
+  if (n.strefa) {
+    slad?.push({
+      symbol: 'l_p', punkt: '9.2.5(2), rys. 9.7', jednostka: 'mm', wynik: n.strefa.l,
+      opis: `Na tej długości strzemiona podnoszą siłę: do h/3 od boku żebra i najdalej h/2 od jego osi. Tu h to wysokość belki, która niesie żebro.${n.strefa.szerokosc === 0 ? ' Szerokości nie podano, więc liczymy od osi.' : ''}`,
+      wzor: String.raw`l_p = 2 \cdot \min(\frac{b_{\text{ż}}}{2} + \frac{h}{3}; \frac{h}{2})`,
+      podstawienie: String.raw`2 \cdot \min(\frac{${tex(n.strefa.szerokosc)}}{2} + \frac{${tex(h)}}{3}; \frac{${tex(h)}}{2})`,
+    });
+  }
+
   slad?.push({
     symbol: 'q_d', punkt: opis.punkt, jednostka: 'kN/m', wynik: n.q,
-    opis: `Obliczeniowe obciążenie zawieszone pod belką w x = ${pl(x[n.i]!, 2)} m. Siłę skupioną rozkładamy na strzemiona na długości ${pl(2 * zasieg * 1000)} mm.`,
-    wzor: String.raw`q_d = \sum \gamma \cdot q_k`, podstawienie: tex(n.q, 2),
+    opis: `Obliczeniowe obciążenie zawieszone pod belką w x = ${pl(x[n.i]!, 2)} m.${n.strefa ? ' Siła skupiona rozkłada się na całą długość, na której strzemiona ją podnoszą.' : ''}`,
+    wzor: n.strefa ? String.raw`q_d = \frac{\sum \gamma \cdot P_k}{l_p}` : String.raw`q_d = \sum \gamma \cdot q_k`,
+    podstawienie: n.strefa ? String.raw`\frac{${tex((n.q * n.strefa.l) / 1000, 2)}}{${tex(n.strefa.l / 1000, 3)}}` : tex(n.q, 2),
   }, {
     symbol: String.raw`(A_{sw}/s)_{pion}`, punkt: '6.2.1(9)', jednostka: 'cm²/m', wynik: 10 * n.odQ,
     opis: 'Strzemiona, które podnoszą to obciążenie do góry belki.',
     wzor: String.raw`\frac{q_d}{f_{ywd}}`, podstawienie: String.raw`\frac{${tex(n.q, 3)}}{${tex(fywd(model), 2)}} \cdot 10`,
   }, {
     symbol: String.raw`(A_{sw}/s)_{V}`, punkt: '6.2.3(3) (6.8)', jednostka: 'cm²/m', wynik: 10 * (n.odV + n.odT),
-    opis: `Strzemiona zajęte przez ścinanie${n.odT > 0 ? ' i skręcanie' : ''}. Siły przy podporze nie zmniejszamy, bo to wolno tylko dla obciążenia od góry.`,
+    opis: `Strzemiona zajęte przez ścinanie${n.odT > 0 ? ' i skręcanie' : ''}${n.strefa ? ', średnio na tej długości' : ''}. Siły przy podporze nie zmniejszamy, bo to wolno tylko dla obciążenia od góry.`,
     wzor: String.raw`\frac{A_{sw}}{s} \cdot \frac{V_{Ed}}{V_{Rd,s}}`, podstawienie: tex(10 * (n.odV + n.odT), 3),
   }, {
     symbol: String.raw`(A_{sw}/s)_{razem}`, punkt: opis.punkt, jednostka: 'cm²/m', wynik: potrzeba,
-    opis: 'Oba zadania razem. Tyle strzemion musi być w tym miejscu.',
+    opis: `Oba zadania razem. Tyle strzemion musi być ${n.strefa ? 'średnio na tej długości' : 'w tym miejscu'}.`,
     wzor: String.raw`(A_{sw}/s)_{pion} + (A_{sw}/s)_{V}`, podstawienie: `${tex(10 * n.odQ, 3)} + ${tex(10 * (n.odV + n.odT), 3)}`,
   });
-  const s = sekcjaW(model, n.i).strzemiona;
-  const rozstaw = s ? Math.max(10, Math.floor((s.rozstaw * jest) / potrzeba / 10) * 10) : 0;
+  const s = strzemiona(n.i);
+  const rozstaw = s ? Math.max(10, Math.floor(s.Asw / potrzeba) * 10) : 0;
+  const naDlugosci = n.strefa ? ` na długości ${pl(n.strefa.l)} mm` : '';
 
   return sprawdzenie({
-    ...opis, wartosc: potrzeba, granica: jest, x: x[n.i]!,
+    ...opis, wartosc: potrzeba, granica: maja, x: x[n.i]!,
     opis: {
       dobrze: 'Strzemiona podnoszą obciążenie zawieszone od dołu i przenoszą jeszcze ścinanie.',
       zle: s
-        ? `Obciążenie wisi na dole belki, a strzemiona w x = ${pl(x[n.i]!, 2)} m nie podniosą go razem ze ścinaniem. Zagęść je do co najwyżej ${pl(rozstaw)} mm.`
+        ? `Obciążenie wisi na dole belki, a strzemiona w x = ${pl(x[n.i]!, 2)} m nie podniosą go razem ze ścinaniem. Zagęść je${naDlugosci} do co najwyżej ${pl(rozstaw)} mm.`
         : `Obciążenie wisi na dole belki, a w x = ${pl(x[n.i]!, 2)} m nie ma strzemion, które je podniosą. Dodaj strzemiona, co najmniej ${wGore(potrzeba, 1)} cm² na metr.`,
     },
   });

@@ -212,10 +212,10 @@ describe('żebro dochodzi do podciągu z boku, 9.2.5', () => {
     const { projekt, podwieszenie } = podciag(wroclaw());
     const odDolu = projekt.obciazenia.flatMap((o) => (o.rodzaj === 'sila' && o.poziom === 'dolna_polka' ? [o.x] : []));
     expect([...new Set(odDolu)]).toEqual([2.25, 4.5, 9, 11.25]);
-    // Na kartce: 1,35 · 80,84 + 1,5 · 129,24 = 303 kN na odcinku 2 · 650 / 3 mm, przez f_ywd = 435 MPa.
+    // Na kartce: 1,35 · 80,84 + 1,5 · 129,24 = 303 kN przez f_ywd = 435 MPa. Żebro ma 250 mm, więc odcinek to 2 · min(125 + 650/3; 650/2) = 650 mm.
     const R = 1.35 * 80.84 + 1.5 * 129.24;
-    const samoPodwieszenie = (R * 1e3) / ((2 * 650) / 3) / (500 / 1.15);
-    expect(samoPodwieszenie * 10).toBeCloseTo(16.08, 1);
+    const samoPodwieszenie = (R * 1e3) / 650 / (500 / 1.15);
+    expect(samoPodwieszenie * 10).toBeCloseTo(10.72, 1);
     // Do tego dochodzi część, którą zajmuje ścinanie, więc trzeba więcej, a ⌀8 co 150 to 6,7 cm²/m.
     expect(podwieszenie!.wartosc).toBeGreaterThan(samoPodwieszenie * 10);
     expect(podwieszenie).toMatchObject({ status: 'przekroczone', granica: expect.closeTo(6.7, 1) });
@@ -225,7 +225,7 @@ describe('żebro dochodzi do podciągu z boku, 9.2.5', () => {
     const t = dobierzStrop(wroclaw(), 'prety');
     const { projekt, podwieszenie } = podciag(t);
     const strefy = jaki(t, 'podciag', 'belka').projekt.zbrojenie.strzemiona;
-    expect(strefy.filter((s) => s.id.startsWith('zebro-')).map((s) => [s.odX, s.doX])).toEqual([2.25, 4.5, 9, 11.25].map((x) => [expect.closeTo(x - 0.25, 9), expect.closeTo(x + 0.25, 9)]));
+    expect(strefy.filter((s) => s.id.startsWith('zebro-')).map((s) => [s.odX, s.doX])).toEqual([2.25, 4.5, 9, 11.25].map((x) => [expect.closeTo(x - 0.35, 9), expect.closeTo(x + 0.35, 9)]));
     // Odcinki stykają się i pokrywają całą belkę.
     expect([strefy[0]!.odX, strefy.at(-1)!.doX]).toEqual([0, projekt.belka.dlugosc]);
     strefy.slice(1).forEach((s, i) => expect(s.odX).toBeCloseTo(strefy[i]!.doX, 9));

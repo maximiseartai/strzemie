@@ -191,6 +191,14 @@ Odchyłka to zaokrąglenie pliku odniesienia do 7 cyfr. ζ_eff porównujemy tam,
 
 To, że wstawione strzemiona spełniają warunki ścinania i zginania w całej belce, sprawdza na losowych belkach `pakiety/silnik/testy/strzemiona-projekt.test.ts`. To, że projektowanie i warunek uznają te same belki, sprawdza `kat-krzyzulcow.test.ts`.
 
+## Podwieszenie żebra
+
+`podwieszenie.py` losuje 200 belek (ziarno 925) z żebrem dochodzącym z boku i strzemionami zagęszczonymi obok niego. Długość z rys. 9.7 to część wspólna dwóch odcinków, h/3 od boku żebra i h/2 od jego osi, a strzemiona są sumowane co ułamek milimetra.
+
+| Wielkość | Porównań | Największa odchyłka | Tolerancja |
+|---|---:|---:|---:|
+| długość podwieszenia, strzemiona potrzebne i te, które stoją | 600 | 0,005% | 0,01% |
+
 ## Wymiary wstępne i uproszczone rysy i ugięcie
 
 `zajecia.py` losuje 240 belek swobodnie podpartych, w tym 65 teowych (ziarno 1231). Wysokość do założonego stopnia zbrojenia znajduje połowienie na równowadze przekroju, a oś obojętną w rysie połowienie momentu statycznego. Pełzanie, tablica 7.2N i wzór (7.16) są napisane od nowa z tekstu normy.

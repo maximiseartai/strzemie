@@ -150,6 +150,34 @@ describe('obciążenie od dołu, 6.2.1(9)', () => {
     expect(sprawdz(p, 'podwieszenie').wartosc).toBeCloseTo((10 * 135e3) / (1000 / 3) / FYD, 6);
   });
 
+  it.each([[0, 2 * (500 / 3)], [100, 100 + 2 * (500 / 3)], [250, 500], [600, 500]])('żebro szerokie na %s mm podnoszą strzemiona na długości %s mm, rys. 9.7', (szerokoscZebra_mm, dlugosc) => {
+    const p = swobodna(6, [{ ...sila('P', 'G', 3, 100), poziom: 'dolna_polka', szerokoscZebra_mm } as Obciazenie]);
+    expect(sprawdz(p, 'podwieszenie').wartosc).toBeCloseTo((10 * 135e3) / dlugosc / FYD, 6);
+  });
+
+  it('strzemiona, które podnoszą wąskie żebro, podnoszą też szersze, także zagęszczone tylko obok niego', () => {
+    const r = losowe(17);
+    const bilans = { przechodzi: 0, nie: 0 };
+
+    for (let k = 0; k < 60; k++) {
+      const [L, x, obok, P, dzialanie] = [6, r.miedzy(0.3, 5.7), r.miedzy(0.1, 0.4), r.miedzy(40, 260), r.z(['G', 'A'] as const)];
+
+      const wytezenie = (szerokoscZebra_mm: number) => sprawdz(swobodna(L, [
+        { ...sila('P', dzialanie, x, P), poziom: 'dolna_polka', szerokoscZebra_mm } as Obciazenie, liniowe('g', 'G', 10, 0, L),
+      ], (p) => {
+        const [od, dokad] = [Math.max(0.05, x - obok), Math.min(L - 0.05, x + obok)];
+        p.zbrojenie.strzemiona = ([[0, od, 250], [od, dokad, 80], [dokad, L, 250]] as const).map(([odX, doX, rozstaw], i) => ({ id: `s${i}`, odX, doX, srednica: 8, ramiona: 2, rozstaw }));
+      }), 'podwieszenie').wytezenie;
+
+      const przechodzi = wytezenie(0) <= 1;
+      bilans[przechodzi ? 'przechodzi' : 'nie']++;
+
+      if (przechodzi) expect(wytezenie(300), `belka ${k}, x = ${x}`).toBeLessThanOrEqual(1);
+    }
+
+    expect(Math.min(bilans.przechodzi, bilans.nie)).toBeGreaterThan(10);
+  });
+
   it('siły zawieszonej od dołu nie zmniejsza bliskość podpory', () => {
     const V = (poziom: 'gora' | 'dolna_polka') => policz(swobodna(6, [{ ...sila('P', 'G', 0.6, 200), poziom } as Obciazenie], (p) => {
       for (const s of p.belka.podpory) s.zakotwienie = 1000;

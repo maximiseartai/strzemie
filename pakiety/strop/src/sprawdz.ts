@@ -2,7 +2,7 @@
  * Sprawdzenia elementów i ich stan. Siły całego stropu liczą się przy każdym ruchu, a sprawdzenia trwają kilkadziesiąt razy dłużej, więc
  * powtarza się je tylko tam, gdzie zmienił się dokument elementu albo siła, którą dostaje.
  */
-import { analizuj, analizujPlyte, oparcieWProjekcie, type KlasaTablicy, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
+import { analizuj, analizujPlyte, geometriaPrzekroju, oparcieWProjekcie, type KlasaTablicy, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
 import { ID_SLUPA, ID_STOPY, policzSlupUkladu, policzStopeUkladu, type StopaUkladu, type WynikSlupaUkladu } from '@strzemie/uklady';
 import { zapisPlyty, zPretamiPlyty } from './nad-zebrem.ts';
 import { materialyStropu, slupNad, ukladSlupa, ukladStopy } from './na-uklad.ts';
@@ -48,10 +48,11 @@ export function projektZSilami(teczka: Teczka, sily: SilySztuki): Projekt | null
     const obciazenie = (co: string, opis: string, dzialanie: Obciazenie['dzialanie'], v: number): Obciazenie => {
       const wspolne = { id: `${ZE_STYKU}${polaczenie.id}-${co}`, nazwa: `${skad}, ${opis}`, dzialanie, mimosrod: 0 };
 
-      return polaczenie.do.x === undefined ? { ...wspolne, rodzaj: 'liniowe', x1: 0, x2: L, q1: v, q2: v } : { ...wspolne, rodzaj: 'sila', x: polaczenie.do.x, P: v, ...(zBoku && { poziom: 'dolna_polka' }) };
+      return polaczenie.do.x === undefined ? { ...wspolne, rodzaj: 'liniowe', x1: 0, x2: L, q1: v, q2: v } : { ...wspolne, rodzaj: 'sila', x: polaczenie.do.x, P: v, ...(zBoku && { poziom: 'dolna_polka', szerokoscZebra_mm: geometriaPrzekroju(zBoku).bw }) };
     };
 
-    const zBoku = teczka.elementy.find((e) => e.id === polaczenie.z.element)!.rodzaj === 'belka' && !nadPodpora(podstawa, polaczenie.do.x);
+    const zrodlo = teczka.elementy.find((e) => e.id === polaczenie.z.element)!;
+    const zBoku = zrodlo.rodzaj === 'belka' && !nadPodpora(podstawa, polaczenie.do.x) ? zrodlo.projekt.przekroj : null;
     const { stale, zmienne } = skrajneStyku(sila[skladanie]);
 
     return [

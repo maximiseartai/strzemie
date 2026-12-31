@@ -908,7 +908,7 @@
   "pakiety/silnik/src/roznica/typy.ts": {"repo/bez-komentarzy":16},
   "pakiety/silnik/src/schemat.ts": {"anti-slop/require-readable-spacing":19,"repo/bez-komentarzy":74},
   "pakiety/silnik/src/sgn/bryla.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/require-readable-spacing":51,"repo/bez-komentarzy":28,"unicorn/no-array-reverse":2,"unicorn/no-array-sort":3},
-  "pakiety/silnik/src/sgn/granice.ts": {"repo/bez-komentarzy":34,"unicorn/no-array-sort":1},
+  "pakiety/silnik/src/sgn/granice.ts": {"repo/bez-komentarzy":32,"unicorn/no-array-sort":1},
   "pakiety/silnik/src/sgn/index.ts": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/no-known-value-widening":1,"repo/bez-komentarzy":31},
   "pakiety/silnik/src/sgn/konstrukcja.ts": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":107,"no-shadow":3,"repo/bez-komentarzy":41,"unicorn/no-array-sort":4},
   "pakiety/silnik/src/sgn/przestrzennie.ts": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/require-readable-spacing":104,"repo/bez-komentarzy":42,"unicorn/consistent-function-scoping":1},

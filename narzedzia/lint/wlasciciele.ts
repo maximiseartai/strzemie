@@ -22,6 +22,13 @@ export const ZASADY: readonly ZasadaZWlascicielem[] = [
       ['aplikacja/web/src/scena/podpory.ts', 'słup ramy stoi w osi węzła'],
     ]),
   },
+  {
+    zasada: 'długość podwieszenia, 9.2.5(2) i rys. 9.7',
+    wlasciciel: 'pakiety/silnik/src/sgn/podwieszenie.ts',
+    zakazane: /\bh \/ 3(?:000)?\b/u,
+    zamiast: 'zasiegPodwieszenia_m',
+    wyjatki: new Map([['pakiety/metody/src/figury.ts', 'środek ciężkości trójkąta']]),
+  },
 ];
 
 const ZRODLA = /^(?:pakiety\/[^/]+|aplikacja\/[^/]+)\/src\/.*\.tsx?$/u;

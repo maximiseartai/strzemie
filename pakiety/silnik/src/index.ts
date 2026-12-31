@@ -86,6 +86,8 @@ export { ukladPrzesel, type PrzesloWUkladzie } from './statyka/uklad-przesel.ts'
 
 export { type StrefaPodpory } from './statyka/moment-podporowy.ts';
 
+export { zasiegPodwieszenia_m } from './sgn/podwieszenie.ts';
+
 export { oparcieWModelu, oparcieWPlycie, oparcieWProjekcie, type Oparcie } from './oparcie.ts';
 
 export { rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';

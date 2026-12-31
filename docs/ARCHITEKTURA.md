@@ -128,6 +128,8 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk; rury; udzialy }
 // sgn/konstrukcja.ts  sprawdzeniaKonstrukcyjne(model, obwiednia): Sprawdzenie[]
 // sgn/granice.ts      warunki poza nośnością przekroju: tarcza, smukłość boczna, docisk, podwieszenie, pręty górne. Nowy warunek dopisuje się do WARUNKI
+// sgn/podwieszenie.ts  zasiegPodwieszenia_m(h, szerokoscZebra_mm): dokąd od osi żebra sięgają strzemiona, które je podnoszą, rys. 9.7. Szerokość żebra stoi przy sile
+//                     (`szerokoscZebra_mm`), a w stropie wpisuje ją styk. Warunek liczy strzemiona na całej tej długości, a nie w każdym jej punkcie osobno
 // sgn/sytuacje.ts     nośność osobno w sytuacji zwykłej i wyjątkowej (2.4.2.4), w każdym miejscu zostaje gorsza. Współczynniki materiałów daje
 //                     wspolczynnikiMaterialow(parametry, sytuacja), także ekranowi. `analiza.sytuacjaSgn` mówi, z której jest stan `sgn`
 // zapas.ts            zapasBelki(wynik): Zapas, dokładny, z drugiego sprawdzenia. W trakcie przeciągania wystarcza `analiza.zapas`
