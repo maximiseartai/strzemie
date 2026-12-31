@@ -1,11 +1,12 @@
-import { jestLiczba, jestLista, jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
+import { zachowajWspolne } from '@strzemie/edycja/slad';
+import { jestLiczba, jestLista, jestPolami, jestTekstem, type Json } from '@strzemie/edycja/json';
 import type { Cel } from './cel.ts';
 import { pole } from './pola.ts';
 import { krokiSciezki, nazwaElementuListy } from './sciezka.ts';
 
 const KROTKO = 40;
 
-const JEDEN_Z = new Map([['podpory', 'podpora'], ['przeguby', 'przegub'], ['wezly', 'węzeł'], ['prety', 'pręt'], ['obciazenia', 'obciążenie'], ['otwory', 'otwór'], ['obrys', 'naroże'], ['zestawy', 'zestaw'], ['materialy', 'materiał']]);
+const JEDEN_Z = new Map([['podpory', 'podpora'], ['przeguby', 'przegub'], ['wezly', 'węzeł'], ['prety', 'pręt'], ['obciazenia', 'obciążenie'], ['otwory', 'otwór'], ['obrys', 'naroże'], ['zestawy', 'zestaw'], ['materialy', 'materiał'], ['elementy', 'element']]);
 
 const uciete = (t: string): string => (t.length > KROTKO ? `${t.slice(0, KROTKO)}…` : t);
 
@@ -20,6 +21,8 @@ export function krotko(v: Json): string {
 const zlozona = (v: Json): boolean => v === null || jestLista(v) || jestPolami(v);
 
 const podpis = (v: Json, i: number): string => (jestPolami(v) && jestTekstem(v.nazwa) && v.nazwa !== '' ? `„${v.nazwa}”` : nazwaElementuListy(v, i));
+
+export const teSame = (a: Json, b: Json): boolean => zachowajWspolne(a, b) === a;
 
 interface Miejsce {
   w: Json;
@@ -37,6 +40,10 @@ function idz({ w, rodzic, przed }: Miejsce, krok: string): Miejsce {
   return { w: jestPolami(w) ? w[krok] : undefined, rodzic: krok, przed };
 }
 
+const miejsce = (c: Cel, kroki: readonly string[]): Miejsce => kroki.reduce(idz, { w: c.pola(), rodzic: '', przed: [] });
+
+export const wartoscPola = (c: Cel, gdzie: string): Json => miejsce(c, krokiSciezki(gdzie)).w;
+
 const wElemencie = (c: Cel, element: string | undefined, zdanie: string): string => {
   if (element === undefined) return zdanie;
   const { nazwa } = c.pola();
@@ -44,26 +51,43 @@ const wElemencie = (c: Cel, element: string | undefined, zdanie: string): string
   return `${jestTekstem(nazwa) && nazwa !== '' ? nazwa : element}: ${zdanie}`;
 };
 
-export function ustawiono(c: Cel, element: string | undefined, gdzie: string, wartosc: Json): string {
+export function ustawiono(przed: Cel, po: Cel, element: string | undefined, gdzie: string): string | null {
+  const [bylo, jest] = [wartoscPola(przed, gdzie), wartoscPola(po, gdzie)];
   const kroki = krokiSciezki(gdzie);
   const ostatni = kroki.at(-1)!;
-  const { w, rodzic, przed } = kroki.slice(0, -1).reduce(idz, { w: c.pola(), rodzic: '', przed: [] });
+  const { rodzic, przed: poDrodze } = miejsce(przed, kroki.slice(0, -1));
   const p = pole(rodzic, ostatni);
-  const co = [...przed, p?.nazwa ?? ostatni].join(', ');
-  const bylo = jestPolami(w) ? w[ostatni] : undefined;
-  const jednostka = p?.jednostka ? ` ${p.jednostka}` : '';
+  const co = [...poDrodze, p?.nazwa ?? ostatni].join(', ');
 
-  if (wartosc === null) return wElemencie(c, element, `${co}: usunięto`);
+  if (bylo === undefined && jest === undefined) return teSame(przed.tresc, po.tresc) ? null : wElemencie(po, element, `${co}: zmieniono`);
 
-  if (zlozona(wartosc)) return wElemencie(c, element, `${co}: zmieniono`);
+  if (teSame(bylo, jest)) return null;
 
-  return wElemencie(c, element, `${co} ${bylo === undefined || zlozona(bylo) ? '' : `${krotko(bylo)} → `}${krotko(wartosc)}${jednostka}`);
+  if (jest === undefined) return wElemencie(po, element, `${co}: usunięto`);
+
+  if (zlozona(jest)) return wElemencie(po, element, `${co}: zmieniono`);
+
+  return wElemencie(po, element, `${co} ${bylo === undefined || zlozona(bylo) ? '' : `${krotko(bylo)} → `}${krotko(jest)}${p?.jednostka ? ` ${p.jednostka}` : ''}`);
 }
 
-export const dodano = (c: Cel, element: string | undefined, rodzaj: string, id: string, dane: PolaJson): string => wElemencie(c, element, `dodano ${(pole('', rodzaj)?.nazwa ?? rodzaj)} ${podpis({ ...dane, id }, 0)}`);
+function poId(v: Json, id: string): Json {
+  if (jestLista(v)) return v.map((w, i) => (nazwaElementuListy(w, i) === id && jestPolami(w) ? w : poId(w, id))).find((w) => w !== undefined);
 
-export function usunieto(c: Cel, element: string | undefined, id: string): string {
-  const czesc = c.czesci().find((v) => v.id === id);
+  return jestPolami(v) ? Object.values(v).map((w) => poId(w, id)).find((w) => w !== undefined) : undefined;
+}
 
-  return wElemencie(c, element, `usunięto ${czesc ? uciete(czesc.co) : id}`);
+export const maCzesc = (c: Cel, id: string): boolean => c.czesci().some((q) => q.id === id) || c.elementy.includes(id) || poId(c.pola(), id) !== undefined;
+
+export function dodano(po: Cel, element: string | undefined, rodzaj: string, id: string): string | null {
+  if (!maCzesc(po, id)) return null;
+  const jest = poId(po.pola(), id);
+
+  return wElemencie(po, element, `dodano ${pole('', rodzaj)?.nazwa ?? rodzaj} ${jest === undefined ? id : podpis(jest, 0)}`);
+}
+
+export function usunieto(przed: Cel, po: Cel, element: string | undefined, id: string): string | null {
+  if (teSame(przed.tresc, po.tresc)) return null;
+  const czesc = przed.czesci().find((v) => v.id === id);
+
+  return wElemencie(po, element, `usunięto ${czesc ? uciete(czesc.co) : id}`);
 }

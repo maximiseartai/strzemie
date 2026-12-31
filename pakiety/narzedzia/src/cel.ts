@@ -160,8 +160,12 @@ function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, ele
   };
 }
 
+const BEZ_ELEMENTOW: ReadonlySet<RodzajDokumentu> = new Set<RodzajDokumentu>(['belka', 'słup', 'stopa', 'ściana', 'płyta']);
+
 export function cel(t: Tresc, element?: string): Cel {
   const rodzaj = rodzajDokumentu(t);
+
+  if (element !== undefined && BEZ_ELEMENTOW.has(rodzaj)) throw new BladNarzedzia(zdanie`${rodzaj} nie ma elementów, pomiń pole element.`);
 
   if (jestStropem(t)) {
     const elementy = t.elementy.map((e) => e.id);
@@ -189,8 +193,6 @@ export function cel(t: Tresc, element?: string): Cel {
     if (pret && daSieOtworzyc(t, pret)) return zwiaz(edytorRygla(element), t, rodzaj, elementy);
     throw new BladNarzedzia(zdanie`Element ${cudze(element)} nie jest żelbetowym ryglem, słupem ani stopą. Są: ${idy(elementy)}.`);
   }
-
-  if (element !== undefined) throw new BladNarzedzia(zdanie`${rodzaj} nie ma elementów, pomiń pole element.`);
 
   return jestPowierzchnia(t) ? zwiaz(edytorPowierzchni, t, rodzaj, []) : zwiaz(edytorBelki, t, rodzaj, []);
 }

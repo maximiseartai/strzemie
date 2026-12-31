@@ -204,3 +204,24 @@ describe('ślad zmian po polsku, z jednostką', () => {
     expect((await rozmowa(nowyDokument(rodzaj, {}, undefined)).zmien(dzialanie)).zmiany).toEqual([zdanie]);
   });
 });
+
+describe('opis zmian powstaje z dokumentu po zmianie, a nie z prośby', () => {
+  it('pole, którego dokument nie przyjął, zatrzymuje całą listę, zamiast trafić do opisu', async () => {
+    const k = rozmowa(nowyDokument('rama', {}, undefined));
+    const dzialania = [{ co: 'ustaw', gdzie: 'nazwa', wartosc: 'Inna' }, { co: 'ustaw', element: 'CD', gdzie: 'nazwa', wartosc: 'Moja belka' }];
+    expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania })).toMatch(/„nazwa” zostaje bez zmian: „Rygiel CD”/);
+    expect(k.okno.krokow()).toBe(0);
+  });
+  it('wartość, która już taka jest, niczego nie zmienia, także zbrojenia, którego nikt nie wybrał', async () => {
+    const k = rozmowa(nowyDokument('rama', {}, undefined));
+    const w = await k.zmien({ co: 'ustaw', gdzie: 'nazwa', wartosc: 'Inna' }, { co: 'ustaw', element: 'CD', gdzie: 'przekroj.h', wartosc: 700 });
+    expect(w.zmiany).toEqual([expect.stringMatching(/^nazwa .* → Inna$/)]);
+    expect(w.po.niesprawdzone).toEqual(w.przed.niesprawdzone);
+  });
+  it('to, co następne działanie cofnęło, nie jest opisane', async () => {
+    const k = rozmowa();
+    const w = await k.zmien({ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 700 }, { co: 'ustaw', gdzie: 'przekroj.b', wartosc: 350 }, { co: 'ustaw', gdzie: 'przekroj.h', wartosc: 500 });
+    expect(w.zmiany).toEqual(['szerokość przekroju 300 → 350 mm']);
+    expect(k.okno.tresc().agent).toMatchObject([{ co: 'szerokość przekroju 300 → 350 mm' }]);
+  });
+});

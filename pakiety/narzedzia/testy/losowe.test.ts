@@ -1,7 +1,8 @@
-import { jestLista, jestPolami, jestTekstem, zPolaJson, type Json } from '@strzemie/edycja/json';
+import { jestLiczba, jestLista, jestPolami, jestTekstem, zPolaJson, type Json } from '@strzemie/edycja/json';
 import { describe, expect, it } from 'vitest';
 import { wczytajTresc } from '@strzemie/dokumenty';
 import { BladNarzedzia } from '../src/index.ts';
+import { cel } from '../src/cel.ts';
 import { nowyDokument, RODZAJE_NOWEGO } from '../src/nowy.ts';
 import { OPISY } from '../src/rodzaje/schematy.ts';
 import { bezSladu, rozmowa } from './pomoc.ts';
@@ -30,6 +31,8 @@ const sciezki = (v: Json, gdzie: readonly string[] = []): string[] => {
   return Object.entries(v).flatMap(([k, w]) => [...(gdzie.length > 0 || k !== 'id' ? [[...gdzie, k].join('.')] : []), ...sciezki(w, [...gdzie, k])]);
 };
 
+const wszystkieLiczby = (v: Json): string[] => (jestLiczba(v) ? [String(v).replace('.', ',')] : jestLista(v) ? v.flatMap(wszystkieLiczby) : jestPolami(v) ? Object.values(v).flatMap(wszystkieLiczby) : []);
+
 describe.each(RODZAJE_NOWEGO)('losowe działania: %s', (rodzaj) => {
   it.each(Array.from({ length: ZIAREN }, (_, i) => i + 1))('ziarno %i: każde to jeden krok, który da się cofnąć, albo zdanie, co poprawić', async (ziarno) => {
     const los = losowe(ziarno * 7919 + rodzaj.length);
@@ -56,8 +59,10 @@ describe.each(RODZAJE_NOWEGO)('losowe działania: %s', (rodzaj) => {
       const krokow = k.okno.krokow();
       const opis = `ziarno ${ziarno}, krok ${i}: ${JSON.stringify(dzialanie)}`;
 
+      let zmiany: readonly string[] = [];
+
       try {
-        await k.wolaj('zmien', { wersja: s.wersja, dzialania: [dzialanie] });
+        ({ zmiany } = await k.wolaj('zmien', { wersja: s.wersja, dzialania: [dzialanie] }));
       } catch (e) {
         if (!(e instanceof BladNarzedzia)) throw new Error(opis, { cause: e });
         expect(e.message.length, opis).toBeGreaterThan(10);
@@ -67,6 +72,11 @@ describe.each(RODZAJE_NOWEGO)('losowe działania: %s', (rodzaj) => {
       }
 
       expect(k.okno.krokow(), opis).toBe(krokow + 1);
+      expect(zmiany.length, opis).toBe(1);
+      const [, jest] = / → (-?[\d,]+)/.exec(zmiany[0]!) ?? [];
+      const liczby = [k.okno.tresc(), ...['', ...cel(k.okno.tresc()).elementy].map((e) => cel(k.okno.tresc(), e || undefined).pola())].flatMap(wszystkieLiczby);
+
+      if (jest !== undefined) expect(liczby, `${opis}: ${zmiany[0]}`).toContain(jest);
       expect(() => wczytajTresc(JSON.parse(JSON.stringify(k.okno.tresc()))), opis).not.toThrow();
 
       if (los() < 0.5) {

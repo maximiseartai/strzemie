@@ -1,11 +1,11 @@
-import { zJson, zPolaJson } from '@strzemie/edycja/json';
+import { jestLista, jestPolami, zJson, zPolaJson } from '@strzemie/edycja/json';
 import type { Tresc } from '@strzemie/dokumenty';
 import { z } from 'zod';
-import { cel } from '../cel.ts';
+import { cel, type Cel } from '../cel.ts';
 import { poprawnaTresc } from '../czytnik.ts';
 import { czytaj, ZMIENIL_TUZ_PO, zrobione } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
-import { dodano, krotko, usunieto, ustawiono } from '../slowami.ts';
+import { dodano, krotko, teSame, ustawiono, usunieto, wartoscPola } from '../slowami.ts';
 import { kluczPropozycji, odczytajIdPropozycji, policzPropozycje } from '../propozycje.ts';
 import { BladNarzedzia, narzedzie, type Propozycje } from '../typ.ts';
 import { werdykt, zWerdykt } from '../wspolne.ts';
@@ -24,34 +24,58 @@ const zDzialanie = z.discriminatedUnion('co', [
 
 type Dzialanie = z.output<typeof zDzialanie>;
 
+type OpisPoFakcie = (koniec: Tresc) => string | null;
+
 interface Praca {
   tresc: Tresc;
-  opisy: string[];
+  opisy: OpisPoFakcie[];
   dodane: string[];
 }
 
+const maElement = (t: Tresc, id: string | undefined): boolean => id === undefined || cel(t).elementy.includes(id);
+
+const odPoczatku = (przed: Tresc, c: Cel, { element: id, gdzie }: Extract<Dzialanie, { co: 'ustaw' }>): Cel => {
+  const poczatek = maElement(przed, id) ? cel(przed, id) : null;
+
+  return poczatek && wartoscPola(poczatek, gdzie) !== undefined ? poczatek : c;
+};
+
+function ustaw(c: Cel, tresc: Tresc, { element: gdzieJest, gdzie, wartosc }: Extract<Dzialanie, { co: 'ustaw' }>): Tresc {
+  const bylo = wartoscPola(c, gdzie);
+
+  if (bylo !== undefined && teSame(bylo, wartosc)) return tresc;
+  const po = c.ustaw(gdzie, wartosc);
+  const jest = maElement(po, gdzieJest) ? wartoscPola(cel(po, gdzieJest), gdzie) : undefined;
+  const bezSkutku = teSame(bylo, jest) && (bylo !== undefined || teSame(tresc, po));
+
+  if (!bezSkutku || (bylo === undefined && wartosc === null)) return po;
+  const ile = bylo === undefined || jestLista(bylo) || jestPolami(bylo) ? zdanie`` : zdanie`: ${cudze(krotko(bylo))}`;
+  throw new BladNarzedzia(zdanie`Nic nie zmieniono. ${cudze(gdzie)} zostaje bez zmian${ile}. Program liczy to sam albo nie przyjmuje tej wartości.`);
+}
+
 function wykonajJedno(przed: Tresc, { tresc, opisy, dodane }: Praca, d: Dzialanie, wersja: string, propozycje: Propozycje, nr: number): Praca {
+  const poFakcie = (opis: (koniec: Cel) => string | null, id: string | undefined): OpisPoFakcie[] => [...opisy, (koniec) => (maElement(koniec, id) ? opis(cel(koniec, id)) : null)];
+
   switch (d.co) {
     case 'ustaw': {
       const c = cel(tresc, d.element);
 
-      return { tresc: c.ustaw(d.gdzie, d.wartosc), opisy: [...opisy, ustawiono(c, d.element, d.gdzie, d.wartosc)], dodane };
+      return { tresc: ustaw(c, tresc, d), opisy: poFakcie((koniec) => ustawiono(odPoczatku(przed, c, d), koniec, d.element, d.gdzie), d.element), dodane };
     }
 
     case 'dodaj': {
-      const c = cel(tresc, d.element);
-      const s = c.dodaj(d.rodzaj, d.dane);
+      const s = cel(tresc, d.element).dodaj(d.rodzaj, d.dane);
 
-      return { tresc: s.tresc, opisy: [...opisy, dodano(c, d.element, d.rodzaj, s.id, d.dane)], dodane: [...dodane, s.id] };
+      return { tresc: s.tresc, opisy: poFakcie((koniec) => dodano(koniec, d.element, d.rodzaj, s.id), d.element), dodane: [...dodane, s.id] };
     }
 
     case 'usun': {
       const c = cel(tresc, d.element);
 
-      return { tresc: c.usun(d.id), opisy: [...opisy, usunieto(c, d.element, d.id)], dodane };
+      return { tresc: c.usun(d.id), opisy: poFakcie((koniec) => usunieto(c, koniec, d.element, d.id), d.element), dodane };
     }
 
-    case 'popraw': return { tresc: cel(tresc).popraw(d.nr), opisy: [...opisy, 'poprawiono podparcie'], dodane };
+    case 'popraw': return { tresc: cel(tresc).popraw(d.nr), opisy: [...opisy, () => 'poprawiono podparcie'], dodane };
     case 'przyjmij': {
       const p = odczytajIdPropozycji(d.propozycja);
       const wybrana = propozycje.daj(kluczPropozycji(wersja, p.element, p.czego, p.granice), () => policzPropozycje(przed, p.element, p.czego, p.granice))[p.nr];
@@ -59,8 +83,9 @@ function wykonajJedno(przed: Tresc, { tresc, opisy, dodane }: Praca, d: Dzialani
       if (!wybrana) throw new BladNarzedzia(zdanie`Nie ma propozycji ${cudze(d.propozycja)}. Wywołaj dobierz jeszcze raz.`);
 
       if (nr > 0 && !wybrana.doInnej) throw new BladNarzedzia(zdanie`przyjmij musi być tu pierwszym działaniem na liście, bo ta propozycja zmienia cały dokument sprzed zmian.`);
+      const po = nr > 0 ? poprawnaTresc(wybrana.doInnej!(tresc)) : wybrana.tresc;
 
-      return { tresc: nr > 0 ? poprawnaTresc(wybrana.doInnej!(tresc)) : wybrana.tresc, opisy: [...opisy, `${p.element === undefined ? '' : `${p.element}: `}propozycja silnika: ${krotko(wybrana.opis)}`], dodane };
+      return { tresc: po, opisy: [...opisy, () => (teSame(tresc, po) ? null : `${p.element === undefined ? '' : `${p.element}: `}propozycja silnika: ${krotko(wybrana.opis)}`)], dodane };
     }
 
     case 'cofnij':
@@ -102,10 +127,11 @@ export const zmien = narzedzie({
     const tresc = poprawnaTresc(praca.tresc);
     const po = werdykt(cel(tresc).rachunek());
     przerwij.throwIfAborted();
-    const skutek = { zmiany: praca.opisy, dodane: praca.dodane, przed, po };
+    const zmiany = [...new Set(praca.opisy.flatMap((opis) => opis(tresc) ?? []))];
+    const skutek = { zmiany, dodane: praca.dodane, przed, po };
 
     if (naProbe) return { wersja, zmieniono: false, ...skutek };
 
-    return { wersja: zrobione(await okno.wykonaj({ co: 'zapisz', wersja, tresc, opis: praca.opisy.join('; ').slice(0, NAJDLUZSZY_OPIS) }, otoczenie)), zmieniono: true, ...skutek };
+    return { wersja: zrobione(await okno.wykonaj({ co: 'zapisz', wersja, tresc, opis: (zmiany.join('; ') || 'poprawki w dokumencie').slice(0, NAJDLUZSZY_OPIS) }, otoczenie)), zmieniono: true, ...skutek };
   },
 });

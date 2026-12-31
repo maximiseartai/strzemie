@@ -210,7 +210,7 @@ const opisSchematu = ({ id, nazwa, dzialanie, grupa }: Uklad['przypadki'][number
 export const edytorUkladu: Edytor<Uklad> = {
   co: 'konstrukcja z prętów',
   dane: daneUkladu,
-  pola: (u) => ({ ...u, prety: u.prety.map((p) => ({ ...p, dlugosc: zaokraglij(dlugosc(u, p)) })) }),
+  pola: (u) => ({ ...u, kratownica: jestKratownica(u), ciezarWlasny: u.przypadki.some((p) => p.ciezarWlasny), prety: u.prety.map((p) => ({ ...p, dlugosc: zaokraglij(dlugosc(u, p)) })) }),
   czesci: czesciUkladu,
   rachunek: rachunekUkladu,
   liczby: najwiekszeWPretach,
