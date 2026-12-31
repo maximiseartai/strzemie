@@ -99,17 +99,9 @@ const { positionals, values } = parseArgs({ allowPositionals: true, options: { p
 
 const modele = wczytajModele(KATALOG, positionals);
 
-if (values.potwierdz) {
-  if (positionals.length === 0) throw new Error('Podaj obszar, który potwierdzasz.');
-  const odmowy = modele.flatMap(potwierdz);
+if (values.potwierdz && positionals.length === 0) throw new Error('Podaj obszar, który potwierdzasz.');
 
-  if (odmowy.length > 0) {
-    console.error(odmowy.join('\n'));
-    process.exit(1);
-  }
-}
-
-const stareModele = values.potwierdz ? [] : modele.flatMap((m) => [...rozjazdy(m), ...brakiUmiejetnosci({ tresc: m.umiejetnosc, wszystkiePliki: m.wszystkiePliki, opis: m.opis }).map((brak) => `${m.obszar}: SKILL.md. ${brak}`)]);
+const uwagi = values.potwierdz ? modele.flatMap(potwierdz) : modele.flatMap((m) => [...rozjazdy(m), ...brakiUmiejetnosci({ tresc: m.umiejetnosc, wszystkiePliki: m.wszystkiePliki, opis: m.opis }).map((brak) => `${m.obszar}: SKILL.md. ${brak}`)]);
 
 const wszystkie = modele.flatMap(proby);
 
@@ -119,8 +111,8 @@ const kolejka = wszystkie.filter(({ opis }) => mojeOpisy.has(opis));
 
 const zle = await przeprowadz(await znajdzNarzedzia(), kolejka);
 
-for (const wiersz of stareModele) console.error(wiersz);
+for (const wiersz of uwagi) console.error(wiersz);
 
-console.log(`Modele: ${modele.length} obszarów, ${kolejka.length} prób, źle ${zle + stareModele.length}.`);
+console.log(`Modele: ${modele.length} obszarów, ${kolejka.length} prób, źle ${zle + uwagi.length}.`);
 
-process.exitCode = zle + stareModele.length === 0 ? 0 : 1;
+process.exitCode = zle + uwagi.length === 0 ? 0 : 1;
