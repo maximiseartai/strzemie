@@ -155,4 +155,12 @@ describe('pasek belki stalowej', () => {
     expect(pasek(niesiona)).toMatch(/Kto trzyma górny pas\?.*Profil/);
     expect(elementStalowy(niesiona).id).toBe(ID_BELKI_STALOWEJ);
   });
+
+  it('belka ściskana z pliku nie dostaje „wytrzyma” ani profilu do wzięcia, tylko nazwę siły, której program nie sprawdza', () => {
+    const sciskana: Uklad = { ...PRZYPADKI.płyta, obciazenia: [...START.obciazenia, { id: 'n', przypadek: START.obciazenia.at(-1)!.przypadek, rodzaj: 'silaWezla', wezel: 'B', P: 3000, pochylenie: 90 }] };
+    const tekst = pasek(sciskana);
+
+    expect(tekst).toMatch(/Nie wiadomo, czy ta belka wytrzyma.*siła podłużna około 3 000 kN/);
+    expect(tekst).not.toMatch(/zapas|Weź|Lżejszy profil/);
+  });
 });
