@@ -14,6 +14,7 @@ import { rzut, sciezka } from './rzut.ts';
 import { useKlocki, zakonczGest, zmien } from './stan.ts';
 import tabele from '../przekroj/przekroj.module.css';
 import css from './klocki.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Przekrój postawiony spodem na zerze, bo tak rysuje go wspólny rysunek rdzenia. */
 export function naZerze(p: PrzekrojKlockow): { ksztalt: KsztaltRysunku; sprezysty: PrzekrojSprezysty; kontury: Kontur[] } {
@@ -118,11 +119,13 @@ function Kroki({ pole, p, sposob, kroki, ile }: { pole: PoleRysunku; p: Przekroj
         const teraz = i === ile - 1;
         const linia = os(k);
         const punkty = k.punkty.map(na);
+        const [pierwszy, drugi] = punkty;
+
         return (
           <g key={i} className={teraz ? css.krokTeraz : css.krokBylo}>
             {linia ? <line x1={linia[0]} y1={linia[1]} x2={linia[2]} y2={linia[3]} /> : null}
-            {teraz && sposob === 'boki' && punkty.length === 2 ? <path d={`M${punkty[0]!.x} ${punkty[0]!.y}L${punkty[1]!.x} ${punkty[1]!.y}`} className={css.bokTeraz} /> : null}
-            {teraz && sposob === 'naroza' ? <circle cx={punkty[0]!.x} cy={punkty[0]!.y} r="6" className={css.srodek} /> : null}
+            {teraz && sposob === 'boki' && punkty.length === 2 && pierwszy && drugi ? <path d={`M${pierwszy.x} ${pierwszy.y}L${drugi.x} ${drugi.y}`} className={css.bokTeraz} /> : null}
+            {teraz && sposob === 'naroza' && pierwszy ? <circle cx={pierwszy.x} cy={pierwszy.y} r="6" className={css.srodek} /> : null}
             {k.wierzcholek ? <circle cx={na(k.wierzcholek).x} cy={na(k.wierzcholek).y} r={teraz ? 5 : 3} className={css.srodek} /> : null}
           </g>
         );
@@ -153,7 +156,7 @@ export function DrogaRdzenia({ p, krok, onSposob, onKrok }: { p: PrzekrojKlockow
   const { sposob, kroki, ile } = krok;
   const [naroza, luki] = [sposob === 'naroza', kroki.some((k) => k.luk)];
   const wiersz = (k: KrokRdzenia): ReactNode[] => [
-    k.luk ? `łuk, środek ${para(k.punkty[0]!)}` : k.punkty.map(para).join(' do '), cm(k.odcinki.y), cm(k.odcinki.z), ...(k.wierzcholek ? [para(k.wierzcholek)] : []),
+    k.luk ? `łuk, środek ${para(wymagane(k.punkty[0], 'środek łuku'))}` : k.punkty.map(para).join(' do '), cm(k.odcinki.y), cm(k.odcinki.z), ...(k.wierzcholek ? [para(k.wierzcholek)] : []),
   ];
   return (
     <section className={css.wklad}>

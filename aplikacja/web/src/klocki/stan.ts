@@ -45,7 +45,7 @@ const LIMIT_HISTORII = 200;
 const KLUCZ = 'strzemie-przekroj';
 
 const poczatkowy = (): Przekroj => ({
-  klocki: GOTOWE[0]!.klocki(), sily: { N: 0, M: 2, Mbok: 0, V: 5, Vbok: 0 }, material: MATERIALY.stal, punkty: null, proba: null,
+  klocki: GOTOWE[0].klocki(), sily: { N: 0, M: 2, Mbok: 0, V: 5, Vbok: 0 }, material: MATERIALY.stal, punkty: null, proba: null,
 });
 
 

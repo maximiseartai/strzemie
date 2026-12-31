@@ -1,5 +1,5 @@
 /** Belka z boku: obciążenia, podpory i zbrojenie na wspólnej osi x. Tu się chwyta, przesuwa i dodaje, a kliknięcie otwiera edycję. */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Projekt } from '@strzemie/silnik';
 import { dodajPrzegub, LIMITY } from '../dane/edycja.ts';
 import { zJednostka } from '../format.ts';
@@ -182,7 +182,7 @@ export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasR
     <div
       ref={pudelko}
       className={css.schemat}
-      style={{ height: wysokosc, '--kursor-od': `${yGora}px` } as CSSProperties}
+      style={{ height: wysokosc, '--kursor-od': `${yGora}px` }}
       data-ruch={ruch?.rodzaj}
       // Przeglądarka pokazuje obrys także po fokusie ustawionym z kodu, a przy chwytaniu myszą ma zostać sam kolor chwytu.
       onPointerDownCapture={() => { pudelko.current!.dataset.mysz = ''; }}
