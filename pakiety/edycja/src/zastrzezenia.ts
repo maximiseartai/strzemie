@@ -15,6 +15,8 @@ export const PRET_POZA_PROGRAMEM = 'Czy taki pręt wytrzyma, program jeszcze nie
 
 export const ZASTRZEZENIE_BELKI = czegoNieSprawdza(ZAKRES_ELEMENTU.belka);
 
+export const ZASTRZEZENIE_BELKI_STALOWEJ = czegoNieSprawdza(ZAKRES_ELEMENTU.belkaStalowa);
+
 export const ZASTRZEZENIE_POWIERZCHNI = {
   tarcza: 'Liczona bez rys. Zakotwienia ściągów program nie sprawdza.', plyta: 'Liczona bez rys. Przebicia i ścinania program nie sprawdza.',
 } as const satisfies Record<Powierzchnia['praca'], string>;

@@ -18,6 +18,7 @@ interface PrzechylWgNormy {
   norma: IdNormy;
   punkt: string;
   punktSil: string | null;
+  slupyLiczyWgSil: boolean;
   powolanie: string;
   kat: (slupy: Slupy) => KatPrzechylu;
   slowami: (slupy: Slupy) => string;
@@ -44,13 +45,13 @@ const PRZEZ_SAMA_WYSOKOSC = {
 };
 
 export const PRZECHYL = {
-  zelbet: { norma: 'EC2-1-1:2008', punkt: '5.2(5) (5.1)', punktSil: '5.2(8) (5.4)', powolanie: '5.2(5) i (8) PN-EN 1992-1-1', ...PRZEZ_WYSOKOSC_I_SLUPY },
-  stal: { norma: 'EC3-1-1:2006', punkt: '5.3.2(3) (5.5)', punktSil: '5.3.2(7)', powolanie: '5.3.2(3) i (7) PN-EN 1993-1-1', ...PRZEZ_WYSOKOSC_I_SLUPY },
-  drewno: { norma: 'EC5-1-1:2010', punkt: '5.4.4(2) (5.1)', punktSil: null, powolanie: '5.4.4(2) PN-EN 1995-1-1', ...PRZEZ_SAMA_WYSOKOSC },
+  zelbet: { norma: 'EC2-1-1:2008', punkt: '5.2(5) (5.1)', punktSil: '5.2(8) (5.4)', slupyLiczyWgSil: false, powolanie: '5.2(5) i (8) PN-EN 1992-1-1', ...PRZEZ_WYSOKOSC_I_SLUPY },
+  stal: { norma: 'EC3-1-1:2006', punkt: '5.3.2(3) (5.5)', punktSil: '5.3.2(7)', slupyLiczyWgSil: true, powolanie: '5.3.2(3) i (7) PN-EN 1993-1-1', ...PRZEZ_WYSOKOSC_I_SLUPY },
+  drewno: { norma: 'EC5-1-1:2010', punkt: '5.4.4(2) (5.1)', punktSil: null, slupyLiczyWgSil: false, powolanie: '5.4.4(2) PN-EN 1995-1-1', ...PRZEZ_SAMA_WYSOKOSC },
 } as const satisfies Record<RodzajMaterialu, PrzechylWgNormy>;
 
 export function materialPrzechylu(materialy: ReadonlySet<RodzajMaterialu>, slupy: Slupy): RodzajMaterialu | null {
   const theta = (m: RodzajMaterialu): number => PRZECHYL[m].kat(slupy).theta;
 
-  return [...materialy].reduce<RodzajMaterialu | null>((a, b) => (a !== null && theta(a) >= theta(b) ? a : b), null);
+  return [...materialy].filter((m) => !PRZECHYL[m].slupyLiczyWgSil).reduce<RodzajMaterialu | null>((a, b) => (a !== null && theta(a) >= theta(b) ? a : b), null);
 }

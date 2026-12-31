@@ -3,7 +3,8 @@ import {
   ileSztuk, nazwaElementu, PODSTAWA, policzSily, pozycjeStropu, silySztuki, sprawdzElement, stanElementu, zbierzObciazenia,
   type Element, type PozycjaStropu, type Sily, type SilySztuki, type StanElementu, type Teczka, type WynikElementu, type ZebraneObciazenia, type ZPozycji,
 } from '@strzemie/strop';
-import type { StopaUkladu, WynikSlupaUkladu } from '@strzemie/uklady';
+import type { StopaUkladu, WynikBelkiStalowej, WynikSlupaUkladu } from '@strzemie/uklady';
+import { odpowiedzStali } from '../stal/slowa.ts';
 import { wykorzystanie } from '../format.ts';
 import { wniosek } from '../notka/tresc.ts';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
@@ -17,7 +18,8 @@ export type Rachunek =
   | { rodzaj: 'plyta'; plyta: Plyta; projekt: Projekt; wynik: WynikAnalizy }
   | { rodzaj: 'belka'; projekt: Projekt; wynik: WynikAnalizy }
   | { rodzaj: 'slup'; wynik: WynikSlupaUkladu | null }
-  | { rodzaj: 'stopa'; wynik: StopaUkladu | null };
+  | { rodzaj: 'stopa'; wynik: StopaUkladu | null }
+  | { rodzaj: 'belkaStalowa'; wynik: WynikBelkiStalowej };
 
 export interface PozycjaOpisu extends PozycjaStropu {
   nazwa: string;
@@ -98,13 +100,14 @@ function rachunekSztuki(e: Element, w: WynikElementu): Rachunek {
 export function sprawdzeniaRachunku({ wynik }: Rachunek): readonly Sprawdzenie[] {
   if (!wynik?.ok) return [];
 
-  return 'analiza' in wynik ? wynik.analiza.sprawdzenia : wynik.wynik.sprawdzenia;
+  return 'analiza' in wynik ? wynik.analiza.sprawdzenia : 'sprawdzenia' in wynik ? wynik.sprawdzenia : wynik.wynik.sprawdzenia;
 }
 
 export function nieObejmuje(r: Rachunek): readonly NieObejmuje[] {
   switch (r.rodzaj) {
     case 'plyta':
-    case 'belka': return ZAKRES_ELEMENTU[r.rodzaj];
+    case 'belka':
+    case 'belkaStalowa': return ZAKRES_ELEMENTU[r.rodzaj];
     case 'slup': return zakresSlupa(r.wynik?.ok === true && r.wynik.dane.odpornosc !== undefined);
     case 'stopa': return r.wynik?.ok ? r.wynik.wynik.nieObejmuje : ZAKRES_ELEMENTU.stopa;
     default: return r satisfies never;
@@ -128,16 +131,27 @@ export function lukiZakresu(r: Rachunek, zPretamiWStopie = false): Luka[] {
 export function uwagiRachunku(r: Rachunek): readonly Uwaga[] {
   const { wynik } = r;
 
-  if (!wynik?.ok) return [];
+  if (!wynik?.ok || 'sprawdzenia' in wynik) return [];
   const naKoncu = new Set(nieObejmuje(r).map(({ tresc }) => tresc));
 
   return ('analiza' in wynik ? wynik.analiza.uwagi : wynik.wynik.uwagi).filter(({ tresc }) => !naKoncu.has(tresc));
 }
 
-export function zdaniePozycji(nazwa: string, r: Rachunek): { zdanie: string; zle: boolean } {
+interface ZdaniePozycji {
+  zdanie: string;
+  zle: boolean;
+}
+
+export function zdaniePozycji(nazwa: string, r: Rachunek): ZdaniePozycji {
   if (r.wynik === null) return { zdanie: 'Bez prętów. Poniżej są tylko siły, a o nośności program nic nie mówi.', zle: false };
 
   if (!r.wynik.ok) return { zdanie: `Nie da się policzyć. ${r.wynik.uwagi.map((u) => u.tresc).join(' ')}`, zle: true };
+
+  if (r.rodzaj === 'belkaStalowa') {
+    const { zdanie, przekroczony } = odpowiedzStali(r.wynik);
+
+    return { zdanie: przekroczony ? `${zdanie}. ${przekroczony.opis}` : `${zdanie}. Spełnia wszystkie sprawdzane warunki.`, zle: przekroczony !== null };
+  }
 
   if (r.rodzaj === 'stopa') { const o = odpowiedzStopy(r.wynik);
 

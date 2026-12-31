@@ -1,5 +1,7 @@
 import { daSieOtworzyc, maPrzykladoweZbrojenie, rygielRamy, type Rygiel } from '@strzemie/edycja/rygiel';
 import type { Uklad } from '@strzemie/uklady';
+import { wstepneRygla } from '../opis/rama/wstepne-rygle.ts';
+import { rozdzialWstepny } from '../opis/z-pozycji.ts';
 import { otworzPret, PRACA_W_BELCE, useUklad, zakonczPraceWBelce, zmienUklad, type OtwartyPret } from '../stan/uklad.ts';
 
 export type PretRamy = OtwartyPret & Rygiel;
@@ -9,6 +11,7 @@ export function otwartyPret(uklad: Uklad, id: string): PretRamy {
 
   return {
     ...rygiel, element: { id, nr: 0 }, zamknij: zakonczPraceWBelce, przyklad: maPrzykladoweZbrojenie,
+    rozdzialy: () => rozdzialWstepny(wstepneRygla(useUklad.getState().uklad ?? uklad, id)),
     otworzPonownie: () => {
       const { uklad: teraz } = useUklad.getState();
 

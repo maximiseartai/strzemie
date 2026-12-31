@@ -2,8 +2,9 @@
 import type { Page } from '@playwright/test';
 import { stropHali, zTeczka, type Teczka } from '@strzemie/strop';
 import { wroclaw } from '../../../pakiety/strop/testy/pomoc.ts';
+import { naRysunku, obrazStoi } from './rysownik.ts';
 import { odczytaj } from './lista.ts';
-import { expect, KLATKA, odpowiedz, otworzWidok, przeciagnij, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -19,14 +20,7 @@ const zapisany = async (page: Page, serwer: Serwer): Promise<Teczka> => {
 };
 
 /** Gdzie na ekranie jest punkt stropu, z tej samej kamery, którą widać. */
-async function naEkranie(page: Page, p: Punkt): Promise<[number, number]> {
-  const [k, r] = await rysunek(page).evaluate((el) => [JSON.parse(el.getAttribute('data-kamera')!), el.getBoundingClientRect().toJSON()] as const);
-  const [sa, ca, se, ce] = [Math.sin(k.az), Math.cos(k.az), Math.sin(k.el), Math.cos(k.el)];
-  const [dx, dy, dz] = [p.x - k.srodek.x, p.y - k.srodek.y, p.z - k.srodek.z];
-  return [r.x + k.cx + k.s * (ca * dx - sa * dz), r.y + k.cy - k.s * (-sa * se * dx + ce * dy - ca * se * dz)];
-}
-
-const obrazStropu = async (page: Page): Promise<string> => (await rysunek(page).screenshot()).toString('base64');
+const naEkranie = (page: Page, p: Punkt) => naRysunku(rysunek(page), p);
 
 async function nowyStrop(page: Page): Promise<void> {
   await page.goto('/');
@@ -39,7 +33,7 @@ async function drogaSily(page: Page): Promise<void> {
   await expect(rysunek(page).locator('[data-styk]')).toHaveCount(5);
   await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
   // Kamera przechyla się z rzutu do 3D, a strop się rozsuwa.
-  await page.waitForTimeout(400);
+  await obrazStoi(rysunek(page));
 }
 /** Rusza wskaźnikiem w pętli i mierzy, ile trwa jeden ruch razem z narysowaniem zmiany. */
 const ruchy = (page: Page, od: readonly [number, number], krok: readonly [number, number]) => rysunek(page).evaluate((el, [[x, y], [dx, dy]]) => {
@@ -98,7 +92,7 @@ test('strop z zajęć we Wrocławiu z pliku: klik w podłogę pokazuje na stykac
   await expect(page.locator('[role="dialog"], [role="menu"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(rysunek(page).locator('[data-styk]')).toHaveCount(0);
-  await ustoi(page, () => obrazStropu(page));
+  await obrazStoi(rysunek(page));
   const gdzie = await naEkranie(page, { x: 2.3, y: 4.325, z: 6.4 });
   await page.mouse.click(...gdzie);
   // 8,26 i 15,89 kN/m oraz 80,82 i 129,25 kN stoją w obliczeniach prowadzącego (research/22c, 6.1).
@@ -153,7 +147,7 @@ test('siła, linia i grubość idą za ręką w jednej klatce', async ({ page })
   await page.mouse.up();
   await page.keyboard.press('ControlOrMeta+z');
   await widok(page, 'Rzut').click();
-  await page.waitForTimeout(400);
+  await obrazStoi(rysunek(page));
   wyniki['linia'] = await ruchy(page, await zlap(page.getByRole('slider', { name: 'Podciąg A, m' }).locator('circle')), [9, 0]);
   await page.mouse.up();
   console.log(Object.entries(wyniki).map(([co, w]) => `${co}: ${w.czas.toFixed(1)} ms`).join(', '));
@@ -325,7 +319,7 @@ test('płyta ma pręty „⌀8 co 190”, a rozstaw zmienia nośność i tabelę
   await zbrojenie.click();
   await otworzWidok(page, 'Obliczenia');
   await page.getByRole('button', { name: /^Wymiarowanie/ }).click();
-  await expect(page.getByRole('row', { name: /^Przęsło 1/ })).toContainText('⌀8 co 150');
+  await expect(page.getByRole('row', { name: /^Przęsło 1 / })).toContainText('⌀8 co 150');
   await expect.poll(async () => { const e = (await zapisany(page, serwer)).elementy[0]!; return e.rodzaj === 'plyta' ? e.plyta.zbrojenie.prety.map((g) => g.rozstaw) : []; }).toEqual([150, 190]);
 });
 
@@ -334,14 +328,14 @@ test('strzałka reakcji przeciągnięta na słup opiera na nim podciąg', async 
   await page.getByRole('button', { name: 'Dodaj: Element' }).click();
   await page.getByRole('menuitem', { name: 'Słup' }).click();
   await expect(page.getByRole('region', { name: 'Słup B' })).toBeVisible();
-  await page.waitForTimeout(500);
+  await obrazStoi(rysunek(page));
   const nowy = await rysunek(page).evaluate((el) => { const r = [...el.querySelectorAll('[data-chwyt="reakcja"] circle')].at(-1)!.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2 - 70] as const; });
   // Podciąg wystaje spod płyty, więc da się w niego trafić na jego końcu.
   const koniec = await naEkranie(page, { x: 0.2, y: 5.45, z: 6.625 });
   await page.mouse.click(...koniec);
   const podciag = page.getByRole('region', { name: /^Podciąg \d$/ });
   await expect(podciag).toBeVisible();
-  await page.waitForTimeout(300);
+  await obrazStoi(rysunek(page));
   const strzalka = page.getByRole('img', { name: /^Reakcja A:.*bez podparcia/ }).locator('circle').last();
   const r = (await strzalka.boundingBox())!;
   await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);

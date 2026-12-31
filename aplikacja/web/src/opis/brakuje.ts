@@ -1,5 +1,5 @@
 import { czyPozar } from '@strzemie/silnik';
-import type { Element, Teczka } from '@strzemie/strop';
+import { opisaneWarstwy, type Element, type Teczka } from '@strzemie/strop';
 import { dlaCzytelnika } from '../notka/dla-czytelnika.ts';
 import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import { autor, czytelnik, type Luka, type LukiPozycji } from './koniec.tsx';
@@ -13,7 +13,7 @@ export const RYSUNEK_ELEMENTU = autor('Rysunek zbrojenia i wykaz stali: Drukuj, 
 export const PRZEKROCZONY = autor('Najpierw popraw ten element: co najmniej jeden warunek jest przekroczony.');
 
 const warstwyJednaLiczba = ({ elementy }: Teczka): boolean =>
-  elementy.some((e) => e.rodzaj === 'plyta' && e.plyta.obciazenia.some((o) => o.dzialanie === 'G' && !(o.rodzaj === 'liniowe' && o.zeStropu)));
+  elementy.some((e) => e.rodzaj === 'plyta' && e.plyta.obciazenia.some((o) => o.dzialanie === 'G' && !(o.rodzaj === 'liniowe' && opisaneWarstwy(o))));
 
 function oWymiarach(o: OpisStropu): Luka[] {
   const bez = o.pozycje.filter((p) => !wstepneStropu(o, p)).map((p) => `poz. ${p.nr}`);

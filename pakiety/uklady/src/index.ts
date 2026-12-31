@@ -10,7 +10,7 @@ export { cechyMaterialu, type CechyMaterialu, type CechyPreta } from './cechy.ts
 
 export { ciagPreta, ciagiPretow } from './ciagi.ts';
 
-export { jestZBetonu, maBeton, materialyPretow, pekaniePreta, rodzajMaterialuPreta, type Pekanie } from './material-preta.ts';
+export { STAL, jestZBetonu, maBeton, materialyPretow, pekaniePreta, rodzajMaterialuPreta, type Pekanie } from './material-preta.ts';
 
 export { obrotWPlaszczyznie, przegubNaKoncu, zbudujModel, type Model, type PretModelu } from './model.ts';
 
@@ -72,6 +72,8 @@ export {
 } from './zestawienia.ts';
 
 export { ID_STOPY, nowaStopa, policzStopeUkladu, silyZRamy, slupStopy, zmienSlupStopy, type StopaUkladu, type StopaZSilami } from './stopa.ts';
+
+export { bezCiezaruBelki, policzBelkeStalowa, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type WynikBelkiStalowej } from './belka-stalowa.ts';
 
 export * from './gotowe.ts';
 

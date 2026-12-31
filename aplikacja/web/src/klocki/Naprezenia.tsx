@@ -17,7 +17,9 @@ import { dobierz, doWyboru, kluczSzukanej, najgorszy, ocena, punkty, type PunktZ
 import { rzut, sciezka, type Rzut } from './rzut.ts';
 import { MATERIALY, useKlocki, zakonczGest, zmien, zmienMaterial, type Hipoteza, type Material } from './stan.ts';
 import { CienkieScianki } from './CienkieScianki.tsx';
+import { KatSkreceniaPreta } from './KatSkreceniaPreta.tsx';
 import type { useSkrecanie } from './Wyniki.tsx';
+import { PoCzasie } from './PoCzasie.tsx';
 import { ZPreta } from './ZPreta.tsx';
 import tabele from '../przekroj/przekroj.module.css';
 import rdzen from '../przekroj/rdzen.module.css';
@@ -299,6 +301,7 @@ export function TabelaPunktow({ p, lista, wybrany, onWybierz, uchwyt }: { p: Prz
         {reczne ? <Przycisk znak={RotateCcw} onClick={() => ustaw(null)}>Punkty z programu</Przycisk> : null}
       </Przyciski>
       <CienkieScianki />
+      <KatSkreceniaPreta p={p} />
     </div>
   );
 }
@@ -333,6 +336,7 @@ export function PunktZBliska({ p, q, uchwyt, szerokosc }: { p: PrzekrojKlockow; 
           </tbody>
         </table>
       </div>
+      <PoCzasie sigma={q.sigma} litera={q.litera} />
       <DrogaPunktu p={p} q={q} />
     </section>
   );

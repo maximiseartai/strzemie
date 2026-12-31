@@ -47,6 +47,8 @@ const NIKT_NIE_DOBRAL = 'Nikt nie dobrał jeszcze prętów.';
 
 const NIE_DA_SIE_POLICZYC = 'Nie da się policzyć tego elementu.';
 
+const BEZ_RYSUNKU_STALI = 'Program nie rysuje jeszcze belek stalowych.';
+
 const PRZEKROCZONY = 'Co najmniej jeden warunek jest przekroczony.';
 
 type Narysowany = { readonly rysunek: RysunekElementu } | { readonly powod: string };
@@ -88,6 +90,7 @@ function zeStropu(t: Teczka, p: PozycjaOpisu, { slupyIdaWyzej }: OpcjeKompletu):
     case 'belka': return belka(r, slupyPodBelka(t, e.id, sztuka));
     case 'slup': return slup(r, { nazwa, dol: null, gora: rygielNadSlupem(t, e.id, sztuka), wyzej: slupyIdaWyzej }, false);
     case 'stopa': return stopa(r, slupWStropie(t, sily, e.id, sztuka), nazwa);
+    case 'belkaStalowa': return { powod: BEZ_RYSUNKU_STALI };
     default: return r satisfies never;
   }
 }
@@ -98,6 +101,7 @@ function zRamy(u: Uklad, { element: e, rachunek: r, nazwa, przyklad }: PozycjaRa
     case 'slup': return e.rodzaj === 'slup' ? slup(r, otoczenieWRamie(u, e, nazwa), przyklad) : { powod: NIE_DA_SIE_POLICZYC };
     case 'stopa': return stopa(r, e.rodzaj === 'stopa' ? slupNaWezle(u, e.wezel) : null, nazwa);
     case 'plyta': return { powod: NIE_DA_SIE_POLICZYC };
+    case 'belkaStalowa': return { powod: BEZ_RYSUNKU_STALI };
     default: return r satisfies never;
   }
 }

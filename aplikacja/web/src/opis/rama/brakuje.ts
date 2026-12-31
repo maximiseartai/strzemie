@@ -7,7 +7,7 @@ import { PRZEKROCZONY, pytaniaOPozar, RYSUNEK_ELEMENTU, RYSUNKI_CALOSCI } from '
 import { tytulPozycji } from '../kartka.ts';
 import { autor, czytelnik, type Luka, type LukiPozycji } from '../koniec.tsx';
 import { lukiZakresu } from '../tresc.ts';
-import { wstepneRygle } from './wstepne.tsx';
+import { wstepneRygle } from './wstepne-rygle.ts';
 import { NR_RAMY, type BezPretow, type OpisRamy, type PozycjaRamy } from './tresc.ts';
 
 const maObciazenie = (u: Uklad, id: string): boolean => u.obciazenia.some((o) => o.przypadek === id);
@@ -61,11 +61,14 @@ const POLACZENIE_RYGLA = czytelnik('Nie sprawdzono połączenia ze słupem, czyl
 
 const BEZ_BADAN = { dlaAutora: 'Skąd jest opór gruntu. Podaj wynik badań podłoża.', dlaCzytelnika: 'Opór gruntu podano wprost, bez obliczenia z badań podłoża.' } as const satisfies Luka;
 
+const RYSUNEK_STALI = autor('Rysunek belki stalowej ze stężeniami, połączeniami i wykazem stali. Program go nie rysuje.');
+
 function oElemencie(e: ElementUkladu, samodzielny: boolean): readonly Luka[] {
   switch (e.rodzaj) {
     case 'belka': return [POLACZENIE_RYGLA];
     case 'slup': return samodzielny ? [RYSUNEK_ELEMENTU] : [];
     case 'stopa': return [...(e.grunt.rodzaj === 'opor' ? [BEZ_BADAN] : []), ...(samodzielny ? [RYSUNEK_ELEMENTU] : [])];
+    case 'belkaStalowa': return [RYSUNEK_STALI];
     default: return e satisfies never;
   }
 }

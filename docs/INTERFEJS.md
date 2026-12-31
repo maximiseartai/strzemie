@@ -40,6 +40,7 @@ Osoba, która otwiera program pierwszy raz, ma zobaczyć belkę, obciążenie i 
 - Element, bez którego początkujący nadal rozumie ekran, nie należy do poziomu 0.
 - Nic nie ginie: każda funkcja zostaje, ale schowana ma widoczne, przewidywalne wejście.
 - Przekroczony warunek zawsze przebija się na poziom 0: z nazwą, miejscem i przyciskiem, który otwiera rzecz do zmiany.
+- Druk nie wie więcej niż ekran. Każda liczba z opisu i z notki stoi też w Obliczeniach tego elementu, a `testy/druk-i-ekran.test.ts` porównuje je wszystkie. Dział obliczeń otwiera się po nazwie (`sprawdzenie` w `stan/widok.ts`), więc każdy przycisk może do niego zaprowadzić.
 - To, co belki nie dotyczy, nie istnieje na ekranie. Skręcanie pojawia się dopiero wtedy, gdy coś ją skręca, drugi kierunek dopiero wtedy, gdy coś działa w bok, a nowe grupy warunków (pożar, zmęczenie) dopiero po włączeniu.
 - Ta sama liczba stoi na ekranie w jednym miejscu.
 - Miejsce, w którym nie ma czego pokazać, to `Pusto` z `ui/`: jedno zdanie i to, co można zrobić.
@@ -278,6 +279,19 @@ Podstawa: [STOPA.md](STOPA.md). Katalog `stopa/`. Część kalkulatorów stóp o
 - **Ze słupa** przychodzi się z gotowymi zestawami sił (`stan/na-stope.ts`), a wraca strzałką nad odpowiedzią. Stopa jest wtedy osobnym dokumentem. Pod słupem ramy z obwiednią jest jej częścią: siły są do odczytania, bo zmienia się je w ramie.
 - **Na telefonie** wymiary stoją w wierszu pod rysunkiem, a na nim pojawia się tylko ten, który ktoś właśnie zmienia.
 
+### Belka stalowa
+
+Katalog `stal/`. Dokumentem jest rama z jednym prętem i elementem `belkaStalowa`, więc profil i materiał stoją tylko w pręcie, a gatunek i to, kto trzyma pas, w elemencie.
+
+- **Pierwsze pytanie** brzmi „Kto trzyma górny pas?”, bo od niego zależy, czy ta sama belka wytrzyma. Stoi pod odpowiedzią, nad danymi, i razem z nimi mieści się w oknie 1280×640 bez przewijania.
+- **Kształt jest z obliczeń.** Belka ugina się i skręca tak, jak wychodzi z energii. Wychylenie to łuk z tablicy 5.1 powiększony przez obciążenie. Ugięcie na rysunku jest zawsze 10 razy większe, a wychylenie rośnie coraz wolniej, żeby belka przed momentem krytycznym nie wyglądała jak po nim.
+- **Ucieczka** rusza po puszczeniu, nigdy w ręku, zaczyna się powoli i przyspiesza. Zdanie nad belką mówi, że to, jak daleko ucieknie, jest pokazem. Ruch przerywa każda zmiana i idzie on dalej bez skoku (`stal/ruch.ts`). Kto prosi o mniej ruchu, widzi od razu gotowy kształt.
+- **Bliższa połowa stropu** jest odcięta do samego obrysu, bo cała zasłaniała pas, o którym jest ten ekran.
+- **Kolor** to naprężenie: górny pas jest ściskany i dlatego ucieka.
+- **Co się chwyta.** Belkę poprzeczną, wzdłuż pasa, co 5 cm, z Alt co 1 cm. Nie przechodzi przez sąsiednią. Odpowiedź, kształt i proponowany profil zmieniają się pod ręką.
+- **Profil stoi**, a obok jest najlżejszy, który wystarcza. Program nigdy nie zmienia go sam.
+- **Dwie drogi.** W Normie obok nośności z momentu krytycznego stoi ta z metody uproszczonej 6.3.2.4, bo jej uczy się na projektach.
+
 ### Strop
 
 Podstawa: [STROP.md](STROP.md) i projekty z zajęć z konstrukcji betonowych. Katalog `teczka/`. Obejrzane narzędzia: Calcs.com łączy reakcję z następnym elementem listą w formularzu, StructLoads i LoadTakedown zbierają obciążenie z powierzchni wprost na słup. Żadne z nich w swoich opisach nie pozwala postawić siły w dowolnym punkcie podłogi i zobaczyć liczby na każdym styku.
@@ -378,6 +392,15 @@ Na stropie:
 | Enter | otwiera zaznaczoną sztukę |
 | Delete | usuwa zaznaczony element |
 | Esc | przerywa gest, zdejmuje siłę albo zaznaczenie, a w otwartym elemencie wraca do stropu |
+
+Na belce stalowej:
+
+| Klawisz | Działanie |
+| --- | --- |
+| D, O, Q, K, M | rozpiętość, strop, użytkowe, profil, stal |
+| strzałki na belce poprzecznej | ruch o 5 cm, z Alt o 1 cm |
+| Delete | usuwa belkę poprzeczną |
+| Esc | przerywa ruch, a potem zamyka otwartą grupę |
 
 Na ścianie i płycie:
 
@@ -596,7 +619,7 @@ Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie
 `Szybki algorytm` (katalog `algorytm/`): pierwsze zdanie mówi, że algorytm szuka, a silnik potwierdza, bo dwa razy wzięto go za coś, co liczy belkę. Potem różnica od silnika w tej belce i w teście, szybkość i kod, a na końcu pierwsza wersja, której program nie używa, z kodem A, B i C. Liczby czyta się z plików w `algorytm/wyniki/`.
 `Stan naprężenia` (katalog `tensor/`): tensor 3 × 3 wpisany wprost, w naprężeniach albo w odkształceniach. Kostkę obraca się ręką, suwakiem albo przyciskiem „Usuń ścinanie”, a strzałki ścinania maleją na oczach i w kierunkach głównych znikają. Punkty 1, 2 i 3 między kołami Mohra to jej ścianki, więc wtedy schodzą na oś σ. „Płaszczyzna” tnie kostkę i rozkłada f na σ i τ. Osie ma jak na wykładach: x₁ do patrzącego, x₂ w prawo, x₃ w górę. Odkształcenia z przemieszczeń i równania równowagi liczą się z wielomianów, które czyta zamknięty rozbiór zapisu, a nie wykonywany kod.
 
-Metoda „Linia ugięcia” prowadzi od EIw″ = −M przez nawiasy Clebscha i warunki do w(x). Reakcje, C, D i załamania w przegubach są niewiadomymi jednego układu, więc belka niewyznaczalna nie potrzebuje tu metody sił. Przełącznik „Znam linię ugięcia” odwraca zadanie: z podanego w(x) liczą się pochodne aż do q.
+Metoda „Linia ugięcia” prowadzi od EIw″ = −M przez nawiasy Clebscha i warunki do w(x). Reakcje, C, D i załamania w przegubach są niewiadomymi jednego układu, więc belka niewyznaczalna nie potrzebuje tu metody sił. Przy belce wyznaczalnej jest jeszcze droga z belki fikcyjnej: figury wykresu M/EI jako siły, zamienione podpory i ten sam silnik, który liczy zwykłe belki. „Znam linię ugięcia” odwraca zadanie: z podanego w(x) liczą się pochodne aż do q. „Znam wykres M” idzie krócej: z punktów wykresu i strzałek paraboli odczytuje V, obciążenie rozłożone i siły w załamaniach. Test stawia to obciążenie na belce i dostaje ten sam wykres.
 
 Przełącznik „Litery” podaje te same kroki jako ułamki razy qL⁴/EI, PL³/EI, ΦL albo α_tΔtL²/h. Układ warunków rozwiązuje się wtedy na ułamkach, a nie na liczbach zmiennoprzecinkowych. Rozpoznawanie ułamka z gotowej liczby odpadło po próbie: pręty w silniku są prawie nierozciągliwe, a mianowniki w zwykłych zadaniach przekraczają 20 000. Długość, którą nazywa się L, wybiera student.
 
@@ -616,6 +639,20 @@ W metodzie przemieszczeń w węźle stoi blokada z ramieniem. Ramię jest styczn
 W ujęciu macierzowym obok konstrukcji stoi mapa macierzy K. Klik w pręt zapala jego pola na mapie, w tablicy powiązań i w tabeli z liczbami, a wskazane pole przesuwa węzeł o 1 i pokazuje, z których prętów jest suma. Trzy ruchy prowadzą do końca: skreśl podpory, rozwiąż, pokaż siły.
 W nośności granicznej różowe kółko stoi tam, gdzie przekrój może się uplastycznić. Klik stawia przegub, drugi go zabiera, a w obciążonym przęśle przegub się przesuwa. Mechanizm rusza sam i da się go zatrzymać. Pod nim stoi wykres momentów z liniami M_pl, a w pasku przedział, w którym leży nośność: od dołu ze statyki, od góry z pracy. Gdy się zejdą, zdanie zmienia się z „Najwyżej” na „Nośność graniczna”.
 W twierdzeniach o wzajemności stoją obok siebie dwa stany z przyczyną równą 1 i dwie liczby, które muszą być równe albo różnić się znakiem. Przyczyną jest siła, moment albo ruch podpory.
+„Co mówi równanie” stoi w obu metodach zaraz za układem równań. Zdania powstają z tych samych więzi i blokad co liczby (`metody/src/znaczenie.ts`), a test sprawdza każde drugim rachunkiem: liczba przy zdaniu o przesuwie to przesuw węzła, a przy zdaniu o blokadzie jej reakcja. Wyraz równy zero mówi, dlaczego znika, i nie stoi w równaniu.
+
+Praca obciążenia stoi pod przemieszczeniem punktu, gdy działają same siły: połowa iloczynu siły i jej przemieszczenia, a obok ta sama liczba z energii w prętach. Kąt skręcenia jest w klockach pod naprężeniami, gdy przekrój jest skręcany, i pyta tylko o długość pręta.
+
+„Co się stanie po latach” stoi przy punkcie z bliska, bo tam są już jego σ i ε. Przełącznik mówi, co się nie zmienia: obciążenie (pełzanie) albo długość (relaksacja). Oba wykresy są obok siebie i liczą się z jednego φ.
+
+„Pytania o przekrój” pod klockami zadaje się po jednym: kiedy oba momenty bezwładności są równe, pod jakim kątem siła zgina tak samo w obu kierunkach, czy siła w danym miejscu skręca pręt i ile wynosi I względem innej osi. Wynik da się od razu wstawić do przekroju albo do naprężeń.
+
+„Skąd wzór” to te same kroki co rachunek: wzór, podstawienie i liczba w każdym wierszu, więc widać, że przekształcenie niczego nie zmienia. Są trzy: σ_kr od smukłości pod wyboczeniem, moment statyczny z całki pod wzorami przekroju i twierdzenie redukcyjne przy przemieszczeniu punktu.
+
+„To samo na literach” w metodzie przemieszczeń i „Prawa strona na literach” w ujęciu macierzowym zapisują współczynniki, momenty i siły poprzeczne na a, b, c, q, P i M z dokładnymi ułamkami. Test podstawia do wzorów inne wymiary i inne siły i porównuje z rachunkiem na liczbach. Układ, w którym jedno obciążenie zależy od dwóch długości, dostaje powód zamiast wzoru.
+
+„Łuk kołowy” ma własne dane, bo nie jest prętami: promień, kąt i siły na wolnym końcu. Moment to zawsze a + b·sin φ + c·cos φ, więc całka po kącie jest dokładna. Podpora na końcu dokłada metodę sił. Test porównuje całkę z łamaną z 40 prętów i z całkowaniem krzywizny.
+
 W liniach wpływu po konstrukcji jedzie siła 1, a pod drogą stoi linia z rzędną w miejscu siły. Plus rysuje się w dół. Układ wyznaczalny idzie drogą z równowagi części bez siły, niewyznaczalny z metody sił i twierdzenia Maxwella, a kratownica przekrojem Rittera w węźle, w którym siła akurat stoi. Na końcu linia liczy wynik od sił z zadania.
 W stateczności rama kołysze się w postaci wyboczenia, a pod nią stoi krzywa: ile razy większe jest wychylenie od tej samej małej siły z boku. Suwak przesuwa obciążenie aż do siły krytycznej. Liczby przy siłach to krotności P, a wynik ma postać P_kr = k·EI, jak na egzaminie. Wzory z funkcjami α′, β′, γ′ i α″ liczą siłę krytyczną osobno od silnika, a gdy nie obejmują konstrukcji, ekran to mówi.
 W drganiach masę się szarpie, a osobny suwak obok pręta przesuwa ją po konstrukcji. Po puszczeniu wyższe postacie gasną pierwsze. Pod konstrukcją stoi krzywa wzmocnienia z częstością siły do przesuwania i strefą rezonansu. Obok wyniku zawsze stoi p/ω najbliższej częstości i granice strefy, bo samo „tak” albo „nie” nie mówi, ile brakuje. Źródła podają różne granice i strefę wybiera się w kroku o rezonansie. Na początku stoi najszersza, a kto weźmie węższą, między nią a najszerszą i tak czyta „Blisko rezonansu”. Siła działa na masę albo obok niej i wtedy ma własny suwak. Naprężenia dochodzą, gdy pręty mają profile. Ekran podaje, ile razy wolniej niż naprawdę drga rysunek. Przy `prefers-reduced-motion` konstrukcja stoi wychylona w obie strony naraz.
@@ -696,6 +733,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel, `schematy.ts` zna symbole i relacje schematów, a `obwiednia.ts` pamięta policzoną obwiednię |
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
 | `stopa/` | stopa i ława: bryła z naciskiem gruntu, rzut, przekrój, przebicie, dobór i obliczenia. `model.ts` zmienia dokument, `ruchy.ts` mówi, co znaczy pociągnięcie każdej rzeczy, `przestrzen.ts` ma wspólne punkty bryły i uchwytów |
+| `stal/` | belka stalowa: bryła w obliczonym kształcie, pytanie o górny pas, dane, obliczenia. `ksztalt.ts` zamienia wynik na przekroje na rysunku, `ruch.ts` prowadzi je sprężynami, `klatki.ts` liczy klatki |
 | `teczka/` | strop: rzut z liniami, bryły z drogą siły, lista elementów i zestawienie sił. `geometria.ts` układa bryły i strumień, `linie.ts` i `polaczenia.ts` zmieniają dokument czystymi funkcjami, `elementy.ts` zamienia płytę i żebro na belkę i z powrotem, `sprawdzanie.ts` pilnuje sprawdzeń w tle |
 | `opis/` | opis obliczeń stropu do druku. `tresc.ts` zbiera wyniki pozycji, `pozycja.tsx` układa rozdziały, `brakuje.ts` mówi, co trzeba dopisać. Kartki i ich podział są z `notka/` |
 | `powierzchnia/` | ściana i płyta. `model.ts` zmienia dokument czystymi funkcjami, `licz.ts` liczy wszystko, co widać, w wątku z `pracownik.ts`, `rozmieszczenie.ts` mówi rysunkowi i ręce, gdzie co stoi, a `gesty.ts` zamienia ruch na zmiany |

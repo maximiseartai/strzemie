@@ -37,10 +37,12 @@ export function PozostaleSkladniki({ praca, uklad, EI, litery, jednostka }: { pr
       co: 'Osiadanie', gdzie: `${o.wezel}, ${RUCH[o.ruch] ?? ''}`, rachunek: `−(${W4(o.jednostkowa)}) · ${W4(1000 * o.oIle)} ${o.ruch.startsWith('wokol') ? 'mrad' : 'mm'}`, wklad: o.wklad,
     })),
   ];
+  const jednakowe = ogrzania.length > 0 && ogrzania.every((o) => o.wielkosc === 'N' && Math.abs(o.odksztalcenie / ogrzania[0]!.odksztalcenie - 1) < 1e-9);
   const wzory = [...new Set(ogrzania.flatMap((o) => wzorOgrzania(uklad, o, ogrzanie.tex)))];
   return (
     <>
     {wzory.map((w) => <Wzor key={w} tex={w} />)}
+    {jednakowe ? <Wzor tex={`\\sum \\bar N\\,l \\cdot \\alpha_t\\,${ogrzanie.tex} = ${tex4(ogrzania.reduce((s, o) => s + o.pole, 0))}\\,\\alpha_t\\,${ogrzanie.tex}`} /> : null}
     <Tabela nazwa="Pozostałe składniki">
       <thead><tr><th scope="col">Składnik</th><th scope="col">Rachunek</th><th scope="col">{jednostka}</th></tr></thead>
       <tbody>{wiersze.map((w, i) => <tr key={i}><th scope="row">{w.co} <small>{w.gdzie}</small></th><td>{w.rachunek}</td><td><b>{W4(1000 * w.wklad)}</b></td></tr>)}</tbody>

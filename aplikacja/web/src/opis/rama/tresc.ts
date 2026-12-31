@@ -1,7 +1,7 @@
 import { analizuj, type Sprawdzenie } from '@strzemie/silnik';
-import { ciagiPretow, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
+import { ciagiPretow, policzBelkeStalowa, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
 import { daSieOtworzycSlup, zSlupem } from '@strzemie/edycja/slup';
-import { jestSamaStopa, jestSamymSlupem } from '../../stan/uklad.ts';
+import { jestSamaBelkaStalowa, jestSamaStopa, jestSamymSlupem } from '../../stan/uklad.ts';
 import { ksztalt } from '../../stopa/model.ts';
 import { metry } from '../../stopa/opis.ts';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
@@ -45,19 +45,20 @@ export interface OpisRamy {
   readonly samodzielny: boolean;
 }
 
-const KOLEJNOSC = ['belka', 'slup', 'stopa'] as const satisfies readonly ElementUkladu['rodzaj'][];
+const KOLEJNOSC = Object.keys({ belka: true, belkaStalowa: true, slup: true, stopa: true } as const satisfies Record<ElementUkladu['rodzaj'], true>);
 
 export const nazwaStopy = (wezel: string): string => `Stopa pod słupem ${wezel}`;
 
-const jestSamodzielny = (u: Uklad): boolean => jestSamymSlupem(u) || jestSamaStopa(u);
+const jestSamodzielny = (u: Uklad): boolean => jestSamymSlupem(u) || jestSamaStopa(u) || jestSamaBelkaStalowa(u);
 
 function nazwaElementu(u: Uklad, e: ElementUkladu): string {
-  if (jestSamodzielny(u)) return e.rodzaj === 'slup' ? 'Słup' : e.rodzaj === 'stopa' && ksztalt(e.stopa) === 'lawa' ? 'Ława' : 'Stopa';
+  const sam = jestSamodzielny(u);
 
   switch (e.rodzaj) {
+    case 'belkaStalowa': return sam ? 'Belka stalowa' : nazwaRygla(u, pret(u, e.prety[0]!));
     case 'belka': return nazwaRygla(u, pret(u, e.prety[0]!));
-    case 'slup': return nazwaPreta(u, pret(u, e.prety[0]!));
-    case 'stopa': return nazwaStopy(e.wezel);
+    case 'slup': return sam ? 'Słup' : nazwaPreta(u, pret(u, e.prety[0]!));
+    case 'stopa': return sam ? (ksztalt(e.stopa) === 'lawa' ? 'Ława' : 'Stopa') : nazwaStopy(e.wezel);
     default: return e satisfies never;
   }
 }
@@ -73,6 +74,7 @@ function rachunekElementu(u: Uklad, e: ElementUkladu): Pick<PozycjaRamy, 'rachun
 
     case 'slup': return { rachunek: { rodzaj: 'slup', wynik: policzSlupUkladu(u, e.id) }, przyklad: zSlupem(u, e.prety[0]!).przyklad };
     case 'stopa': return { rachunek: { rodzaj: 'stopa', wynik: policzStopeUkladu(u, e.id) }, przyklad: false };
+    case 'belkaStalowa': return { rachunek: { rodzaj: 'belkaStalowa', wynik: policzBelkeStalowa(u, e.id) }, przyklad: false };
     default: return e satisfies never;
   }
 }

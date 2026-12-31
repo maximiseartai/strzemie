@@ -1,4 +1,4 @@
-import { ciagiPretow, maBeton, parametryWRamie, type ElementPretow, type Uklad } from '@strzemie/uklady';
+import { ciagiPretow, maBeton, parametryWRamie, type Uklad } from '@strzemie/uklady';
 import { OPCJE_EKSPOZYCJI } from '../../dane/opisy.ts';
 import { wykorzystanie } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
@@ -64,9 +64,10 @@ function materialy({ u, pozycje, samodzielny }: OpisRamy): WierszListy[] {
   if (samodzielny && pierwszy?.element.rodzaj === 'stopa') return [...materialyStopy(pierwszy.element), ZAOKRAGLENIA];
   const parametry = parametryWRamie(u);
 
-  const elementy = pozycje.flatMap(({ element }) => (element.rodzaj === 'stopa' ? [] : [element]));
-  const stale = [...new Set(elementy.map((e: ElementPretow) => e.stalPodluzna))];
-  const ekspozycje = jedyne(elementy.map((e: ElementPretow) => `${e.srodowisko.ekspozycja}, ${OPCJE_EKSPOZYCJI.find((q) => q.wartosc === e.srodowisko.ekspozycja)!.opis}`));
+  const elementy = pozycje.flatMap(({ element }) => (element.rodzaj === 'belka' || element.rodzaj === 'slup' ? [element] : []));
+  const stale = [...new Set(elementy.map((e) => e.stalPodluzna))];
+  const konstrukcyjna = [...new Set(pozycje.flatMap(({ element }) => (element.rodzaj === 'belkaStalowa' ? [element.gatunek] : [])))];
+  const ekspozycje = jedyne(elementy.map((e) => `${e.srodowisko.ekspozycja}, ${OPCJE_EKSPOZYCJI.find((q) => q.wartosc === e.srodowisko.ekspozycja)!.opis}`));
 
   const wlasne = u.materialy.filter(jestWlasny).map((m): WierszListy => ['Własny materiał', <TekstNaKartce key={m.id}>{`${opisMaterialu(m)}, ${pretyZMaterialu(u, m.id)}`}</TekstNaKartce>]);
   const zwykle = u.materialy.filter((m) => !jestWlasny(m)).map((m): string => (m.rodzaj === 'beton' ? opisBetonu(m.beton, parametry) : opisMaterialu(m)));
@@ -75,6 +76,7 @@ function materialy({ u, pozycje, samodzielny }: OpisRamy): WierszListy[] {
     ...(zwykle.length > 0 ? [['Materiał', <TekstNaKartce key="m">{jedyne(zwykle)}</TekstNaKartce>] as const] : []),
     ...wlasne,
     ...stale.map((s): WierszListy => ['Stal', <TekstNaKartce key="s">{opisStali(s, parametry)}</TekstNaKartce>]),
+    ...konstrukcyjna.map((s): WierszListy => ['Stal konstrukcyjna', <TekstNaKartce key={s}>{s}</TekstNaKartce>]),
     ...(maBeton(u) ? [MODELE_MATERIALOW] : []),
     ...(ekspozycje ? [['Środowisko', ekspozycje] as const] : []),
     ...(samodzielny ? [] : [['Statyka', `sprężysta, pierwszego rzędu, w osiach prętów${maBeton(u) ? ', bez rys w betonie' : ''}`] as const]),

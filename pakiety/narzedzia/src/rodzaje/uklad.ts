@@ -1,7 +1,8 @@
 import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { analizuj, ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
+import { jestBelkaStalowa, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
-import { czemuBezOceny, maWybraneZbrojenie, oceniaProgram } from '@strzemie/edycja/ocena-pretow';
+import { czemuBezOceny, maWybraneZbrojenie, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { liczonaSprezyscie, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
 import { maPrzykladoweZbrojenie, rygielRamy } from '@strzemie/edycja/rygiel';
 import { KLIMAT_NA_POCZATEK, czegoKlimatNieDal, wMiejscowosci } from '@strzemie/edycja/klimat';
@@ -24,9 +25,12 @@ import { przyjmij, scalone, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { informacja, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
 import { rachunekBelki } from './belka.ts';
+import { rachunekStali } from './belka-stalowa.ts';
+import { ustawPoleStropu } from './pole-stropu.ts';
 import { najwiekszeWPretach, silyWPretach } from './sily-ramy.ts';
 import { zStropRygla } from './schematy.ts';
 import { rachunekSlupa } from './slup.ts';
+import { statecznoscKonstrukcji } from './statecznosc.ts';
 import { idStopy } from '../okno.ts';
 import { rachunekStopy } from './stopa.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
@@ -63,7 +67,7 @@ export function rachunekPreta(u: Uklad, id: string): Rachunek {
   return { ...r, nieObejmuje: [rygiel.uwaga, ...r.nieObejmuje], uwagi: [...(maPrzykladoweZbrojenie(rygiel.poczatek) ? [informacja(PRETY_PRZYKLADOWE)] : []), ...ostrzezeniaRamy(u), ...r.uwagi] };
 }
 
-export const zZelbetu = (u: Uklad): Pret[] => u.prety.filter((p) => oceniaProgram(u, p));
+export const zZelbetu = (u: Uklad): Pret[] => u.prety.filter((p) => otwieraSieJakZelbet(u, p));
 
 function niesprawdzonePrety(u: Uklad): string[] {
   const bezZbrojenia = zZelbetu(u).filter((p) => !maWybraneZbrojenie(u, p)).map((p) => p.id);
@@ -100,6 +104,7 @@ function rachunekUkladu(u: Uklad): Rachunek {
   const wyniki = [
     ...elementy.map((p) => ({ id: p.id, nazwa: nazwaPreta(u, p), r: rachunekPreta(u, p.id) })),
     ...(u.elementy ?? []).flatMap((e) => (e.rodzaj === 'stopa' ? [{ id: idStopy(e.wezel), nazwa: `Stopa ${e.wezel}`, r: rachunekStopy(u, e.wezel) }] : [])),
+    ...(u.elementy ?? []).filter(jestBelkaStalowa).filter((e) => wynikBelkiStalowej(u, e.id).ok).map((e) => ({ id: e.prety[0]!, nazwa: nazwaPreta(u, pret(u, e.prety[0]!)), r: rachunekStali(u, e.id) })),
   ];
 
   return {
@@ -357,6 +362,7 @@ export const edytorUkladu: Edytor<Uklad> = {
   rachunek: rachunekUkladu,
   liczby: najwiekszeWPretach,
   sily: (u, x) => silyWPretach(u, null, x),
+  statecznosc: statecznoscKonstrukcji,
   ustaw: (u, kroki, wartosc, gdzie) => {
     const [a, b, c] = kroki;
 
@@ -392,7 +398,7 @@ export const edytorUkladu: Edytor<Uklad> = {
 
     if (a === 'klimat') return ustawKlimat(u, kroki.slice(1), wartosc);
 
-    if (a === 'stropy' && b !== undefined) return ulozStrop(u, przyjmij(ustawPole(stropZ(u, b), kroki.slice(2), wartosc), zStropRygla));
+    if (a === 'stropy' && b !== undefined) return ulozStrop(u, ustawPoleStropu(stropZ(u, b), kroki.slice(2), wartosc));
 
     if (a === 'obciazenia' && b !== undefined && c !== undefined) {
       if (!u.obciazenia.some((o) => o.id === b)) throw new BladNarzedzia(zdanie`Nie ma obciążenia ${cudze(b)}. Są: ${idy(u.obciazenia.map((o) => o.id))}.`);

@@ -10,6 +10,7 @@ import {
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useProjekt, type Zrodlo } from '../stan/projekt.ts';
 import type { Json } from '@strzemie/edycja/json';
+import { nicNieNarysowano } from '@strzemie/edycja/pusty-rysunek';
 import { slowa } from '@strzemie/edycja/slowa';
 import { useTeczka } from '../stan/teczka.ts';
 import { useUklad } from '../stan/uklad.ts';
@@ -69,9 +70,7 @@ export async function odswiezListe(): Promise<void> {
   if (odp.stan === 'ok') useZapis.setState({ lista: odp.dane });
 }
 
-/** Kartki, na której nikt jeszcze niczego nie narysował, nie ma po co zapisywać. */
-const pusta = (t: Tresc): boolean => (jestUkladem(t) && t.prety.length === 0) || (jestTeczka(t) && t.elementy.length === 0) || (jestPowierzchnia(t) && t.obrys.length === 0);
-export const jestZapisany = ({ tresc, zapisana }: Pick<Dokument, 'tresc' | 'zapisana'>): boolean => tresc === zapisana || pusta(tresc);
+export const jestZapisany = ({ tresc, zapisana }: Pick<Dokument, 'tresc' | 'zapisana'>): boolean => tresc === zapisana || nicNieNarysowano(tresc);
 
 // ---------------------------------------------------------------- otwieranie
 
@@ -459,7 +458,7 @@ function odczytajKopie(): string | null {
 function zapiszKopie(): void {
   const s = dokument();
   // Kto zamknął kartę bez wyboru, następnym razem znowu zobaczy pytanie.
-  if (pusta(s.tresc) || (useWidok.getState().strona === 'nowa' && s.sesja === 0 && !s.zmieniony)) return;
+  if (nicNieNarysowano(s.tresc) || (useWidok.getState().strona === 'nowa' && s.sesja === 0 && !s.zmieniony)) return;
   const niezapisana = !jestZapisany(s);
   if (niezapisana) jeszczeNicNieZapisano();
   const tresc = JSON.stringify({ projekt: s.tresc, zrodlo: s.zrodlo, zapisany: !niezapisana, zLinku: czekaZLinku(s), praca: nowyNumerPoKazdejZmianie() });

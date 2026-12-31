@@ -12,7 +12,8 @@ import { POLE, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/
 import { ZnakPrzekroju } from '../ui/znaki.tsx';
 import { usun, useKlocki, zakonczGest, zaznacz, zmien, zmienKlocki } from './stan.ts';
 import { rzut, sciezka } from './rzut.ts';
-import { doloz, GOTOWE, lustrzany, nazwaKlocka, nazwaProfilu, noweId, obrocony, wymiar, wymiaryDoZmiany, zBelki, zmienKsztalt, zWymiarem } from './uklad.ts';
+import { doloz, GOTOWE, lustrzany, nazwaKlocka, nazwaProfilu, obrocony, wymiar, wymiaryDoZmiany, zmienKsztalt, zWymiarem } from './uklad.ts';
+import { noweId, zBelki } from '@strzemie/edycja/klocki-przekroju';
 import { bezWierzcholka, odleglosci, wierzcholki, zWierzcholkiem } from './wymiary.ts';
 import kafelki from '../przekroj/wymiary.module.css';
 import css from './klocki.module.css';

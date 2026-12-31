@@ -62,18 +62,20 @@ function zMomentu({ projekt, wynik }: Extract<Rachunek, { rodzaj: 'belka' }>): W
   return { kroki: [...moment.kroki, ...bezRadyOProporcji(w.kroki, w.proporcjonalna)], zdanie: `na moment wstępny ${zJednostka(moment.MEd, 'moment')} przy b = ${zJednostka(b, 'wymiar')} i 1% zbrojenia trzeba h = ${zJednostka(w.h, 'wymiar')}. Przyjęto ${zJednostka(h, 'wymiar')}` };
 }
 
-function najwiekszaSila({ t }: OpisStropu, { sily, element: e }: PozycjaOpisu): number {
+type Wstepna = Pick<PozycjaOpisu, 'sily' | 'element' | 'rachunek'>;
+
+function najwiekszaSila({ t }: Pick<OpisStropu, 't'>, { sily, element: e }: Wstepna): number {
   if (!sily.przekroje || (e.rodzaj !== 'slup' && e.rodzaj !== 'stopa')) return 0;
 
   return Math.max(...zestawySil(sily.przekroje, t.ustawienia.skladanie, e.rodzaj === 'slup' ? e.slup.parametry : e.stopa.parametry).map((z) => z.Ndol));
 }
 
-export function wstepneStropu(o: OpisStropu, p: PozycjaOpisu): WstepneKartki | null {
+export const wstepneBelki = (r: Extract<Rachunek, { rodzaj: 'plyta' | 'belka' }>): WstepneKartki | null => (r.rodzaj === 'plyta' ? zRozpietosci(r) : zMomentu(r));
+
+export function wstepneStropu(o: Pick<OpisStropu, 't'>, p: Wstepna): WstepneKartki | null {
   const { element: e, rachunek: r } = p;
 
-  if (r.rodzaj === 'plyta') return zRozpietosci(r);
-
-  if (r.rodzaj === 'belka') return zMomentu(r);
+  if (r.rodzaj === 'plyta' || r.rodzaj === 'belka') return wstepneBelki(r);
   const N = najwiekszaSila(o, p);
 
   if (N <= 0) return null;

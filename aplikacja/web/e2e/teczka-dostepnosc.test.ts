@@ -1,5 +1,6 @@
 /** Te same zasady dostępności co na ekranach belki, na każdym ekranie stropu, i droga bez myszy. */
 import type { Page } from '@playwright/test';
+import { jestObok } from './lista.ts';
 import { bezUwag } from './axe.ts';
 import { expect, odpowiedz, otworzWidok, test } from './zaplecze.ts';
 
@@ -14,17 +15,24 @@ const otworz = async (page: Page) => {
 /** Bez myszy: strzałki na rysunku wybierają sztukę, tu od dołu stropu. */
 const zaznacz = async (page: Page, nazwa: string) => {
   const rysunek = page.getByRole('group', { name: /^Strop w przestrzeni/ });
+  const sztuka = page.getByRole('region', { name: nazwa, exact: true });
 
-  for (let i = 0; i < 4 && !(await page.getByRole('region', { name: nazwa, exact: true }).isVisible()); i++) await rysunek.press('ArrowUp');
-  await expect(page.getByRole('region', { name: nazwa, exact: true })).toBeVisible();
+  for (let i = 0; i < 4 && !(await jestObok(rysunek, sztuka)); i++) await rysunek.press('ArrowUp');
+  await expect(sztuka).toBeVisible();
 };
 
-test('rzut, droga siły, zaznaczony słup, przekazywanie sił i zestawienie', async ({ page }) => {
+test('rzut i droga siły', async ({ page }) => {
   await otworz(page);
   await bezUwag(page);
   await page.getByRole('button', { name: 'Pokaż drogę siły' }).click();
   await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
   await bezUwag(page);
+});
+
+test('zaznaczony słup, przekazywanie sił i zestawienie', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Pokaż drogę siły' }).click();
+  await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
   await zaznacz(page, 'Słup 2');
   await bezUwag(page);
   await page.getByRole('button', { name: /^Przekazywanie sił/ }).click();
@@ -46,13 +54,18 @@ test('pręty płyty i żebro z siłami ze stropu', async ({ page }) => {
   await bezUwag(page);
 });
 
-test('słup i stopa z siłami ze stropu', async ({ page }) => {
+test('słup z siłami ze stropu', async ({ page }) => {
   await otworz(page);
   await otworzWidok(page, '3D');
   await page.getByRole('button', { name: /^Słup/ }).click();
   await page.getByRole('button', { name: /^Siły/ }).click();
   await bezUwag(page);
-  await page.getByRole('button', { name: /^Siły/ }).click();
+});
+
+test('stopa z siłami ze stropu', async ({ page }) => {
+  await otworz(page);
+  await otworzWidok(page, '3D');
+  await page.getByRole('button', { name: /^Słup/ }).click();
   await page.getByRole('button', { name: 'Policz stopę' }).click();
   await page.getByRole('button', { name: /^Siły ze słupa/ }).click();
   await bezUwag(page);

@@ -1,6 +1,7 @@
 import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import { miejscaDlaCyfr, texKrotko } from '../zapis.ts';
 import { naprezenieKrytyczne, smukloscGraniczna, type PlaszczyznaWyboczenia, type PretSciskany, type Wyboczenie } from './wyboczenie-klockow.ts';
+import { najblizszaZmianaZnaku, type ZmianaZnaku } from './zmiana-znaku.ts';
 
 export type PlaszczyznaPytania = 'slabsza' | 0 | 1;
 
@@ -16,17 +17,9 @@ export interface PretPytania {
   wyboczenie: Wyboczenie;
 }
 
-export interface ZnalezioneWyboczenie {
-  wartosc: number;
-  wiekszeSpelnia: boolean;
+export interface ZnalezioneWyboczenie extends ZmianaZnaku {
   pret: PretPytania;
 }
-
-const MNOZNIK_KROKU = 1.05;
-
-const NAJDALEJ_KROKOW = 95;
-
-const POLOWIENIA = 60;
 
 export const plaszczyznaPytania = ({ wyboczenie }: PretPytania, { plaszczyzna }: Pick<WarunekWyboczenia, 'plaszczyzna'>): PlaszczyznaWyboczenia => wyboczenie.plaszczyzny[plaszczyzna === 'slabsza' ? wyboczenie.decyduje : plaszczyzna];
 
@@ -43,40 +36,13 @@ export function mierzonaWielkosc(pret: PretPytania, warunek: Pick<WarunekWybocze
 const zapas = (pret: PretPytania, warunek: WarunekWyboczenia): number => mierzonaWielkosc(pret, warunek) - (warunek.co === 'granica' ? smukloscGraniczna(pret.dane.E, pret.dane.RH) : warunek.cel);
 
 export function odwrocWyboczenie(pretPrzy: (v: number) => PretPytania | null, warunek: WarunekWyboczenia, teraz: number): ZnalezioneWyboczenie | null {
-  const zapasPrzy = (v: number): number | null => {
+  const znaleziona = najblizszaZmianaZnaku((v) => {
     const pret = pretPrzy(v);
 
     return pret && zapas(pret, warunek);
-  };
+  }, teraz);
 
-  const przedzial = (od: number, dokad: number): { mniejsza: number; wieksza: number } | null => {
-    const [mniejsza, wieksza] = [Math.min(od, dokad), Math.max(od, dokad)];
-    const [a, b] = [zapasPrzy(mniejsza), zapasPrzy(wieksza)];
-
-    return a !== null && b !== null && a * b <= 0 ? { mniejsza, wieksza } : null;
-  };
-
-  for (let i = 0; i < NAJDALEJ_KROKOW; i++) {
-    const znaleziony = przedzial(teraz * MNOZNIK_KROKU ** i, teraz * MNOZNIK_KROKU ** (i + 1)) ?? przedzial(teraz / MNOZNIK_KROKU ** i, teraz / MNOZNIK_KROKU ** (i + 1));
-
-    if (!znaleziony) continue;
-
-    let { mniejsza, wieksza } = znaleziony;
-    const wiekszeSpelnia = zapasPrzy(wieksza)! >= zapasPrzy(mniejsza)!;
-
-    for (let k = 0; k < POLOWIENIA; k++) {
-      const srodek = (mniejsza + wieksza) / 2;
-
-      if (zapasPrzy(srodek)! >= 0 === wiekszeSpelnia) wieksza = srodek;
-      else mniejsza = srodek;
-    }
-
-    const wartosc = (mniejsza + wieksza) / 2;
-
-    return { wartosc, wiekszeSpelnia, pret: pretPrzy(wartosc)! };
-  }
-
-  return null;
+  return znaleziona && { ...znaleziona, pret: pretPrzy(znaleziona.wartosc)! };
 }
 
 const cyfry = (v: number): string => texKrotko(v, miejscaDlaCyfr(v, 4, 4));

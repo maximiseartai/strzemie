@@ -46,7 +46,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
     if (p.co === 'migawka') {
       return {
         stan: 'migawka', wersja: wersja(), tresc: structuredClone(teraz), ekran: { strona: 'dokument', widok: '3d', otwartyElement: null, zaznaczone: null, widoczne: true }, historia: { cofnij: przeszlosc.length > 0, ponow: przyszlosc.length > 0 },
-        ...(bezOkna && { bezOkna: { adres: null } }),
+        ...(bezOkna && { bezOkna: { adres: null, nietkniete: prace().length === 0 } }),
       };
     }
 

@@ -4,7 +4,7 @@ import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { dokument, jestBelka, jestPowierzchnia, jestTeczka, naEkranieUklad, type Tresc } from '../stan/dokument.ts';
 import { narysujOdNowa } from '../scena/plotna.ts';
-import { jestSamymSlupem, otworzPret, pokazSlup, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
+import { jestSamaBelkaStalowa, jestSamymSlupem, otworzPret, pokazSlup, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import { otworzElement as zaznaczICzesc, useWidok, type Zaznaczenie } from '../stan/widok.ts';
 
 const ZRZUT_PX = 1000;
@@ -79,6 +79,8 @@ const kameraDla = async (t: Tresc): Promise<((k: 'start' | 'bok' | 'przod' | 'go
 
     return (widok) => ustawStan({ widok });
   }
+
+  if (uklad && jestSamaBelkaStalowa(uklad)) return (await import('../stal/kadr.ts')).patrz;
 
   return stopaNaEkranie(useUklad.getState()) !== null ? (await import('../stopa/kadr.ts')).patrz : (await import('../uklad/widok.ts')).patrz;
 };

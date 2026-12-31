@@ -1,7 +1,7 @@
 /** Bryła stopy: beton, słup, pod spodem nacisk gruntu, a w środku pręty i stożek, który słup by wyciął. Uchwyty i podpisy należą do nakładki. */
-import { BufferAttribute, BufferGeometry, DoubleSide, LineBasicMaterial, LineSegments, Mesh, MeshLambertMaterial, ShapeUtils, Vector2 } from 'three';
+import { BufferGeometry, DoubleSide, LineBasicMaterial, LineSegments, Mesh, MeshLambertMaterial, ShapeUtils, Vector2 } from 'three';
 import { przytnij, type PunktRzutu, type RozkladNacisku } from '@strzemie/silnik';
-import { barwa, mieszanka, nowyBufor, trojkat, utworzScene, wstaw, type Bufor, type Scena3d, type Trojka } from '../uklad/bryla.ts';
+import { barwa, mieszanka, nowyBufor, trojkat, utworzScene, wstaw, wstawLinie, type Bufor, type Scena3d, type Trojka } from '../uklad/bryla.ts';
 import type { Punkt } from '@strzemie/edycja/uklad';
 import type { Pokaz } from './stan.ts';
 import { glebokoscNacisku, naciskWPunkcie, nadStopa, odsuniety, type Obraz } from './przestrzen.ts';
@@ -56,10 +56,7 @@ export function utworzBryleStopy(plotno: HTMLCanvasElement): BrylaStopy | null {
       wstaw(pelne, b);
       wstaw(blade, przezroczyste);
       wstaw(grunt, ziemia);
-      linie.geometry.dispose();
-      linie.geometry = new BufferGeometry();
-      linie.geometry.setAttribute('position', new BufferAttribute(Float32Array.from(krawedzie.miejsca), 3));
-      linie.geometry.setAttribute('color', new BufferAttribute(Float32Array.from(krawedzie.kolory), 3));
+      wstawLinie(linie, krawedzie);
     },
     rysuj: rysunek.rysuj,
     rozmiar: rysunek.rozmiar,

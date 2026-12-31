@@ -2,7 +2,8 @@
  * Strop i historia jego zmian. Program ma na ekranie jeden dokument: tę teczkę, konstrukcję ze `stan/uklad.ts` albo belkę ze `stan/projekt.ts`.
  * Płyta, żebro i podciąg otwierają się jak belka tą samą drogą co pręt ramy, przez `pret` w `stan/uklad.ts`, a słup i stopa przez `zeStropu`.
  */
-import { create } from 'zustand';
+import { create } from './magazyn.ts';
+import { teSame } from '@strzemie/edycja/slad';
 import type { Teczka } from '@strzemie/strop';
 import { useProjekt, type Zrodlo } from './projekt.ts';
 import { useUklad } from './uklad.ts';
@@ -59,7 +60,11 @@ export function ponowTeczke(): void {
 }
 
 /** Praca w otwartym elemencie, którą ktoś w całości cofnął, nie zostawia pustego kroku w historii. */
-export const zakonczPraceWElemencie = (): void => useTeczka.setState((s) => ({ gest: null, ...(s.przeszlosc.at(-1) === s.teczka ? { przeszlosc: s.przeszlosc.slice(0, -1), przed: null } : {}) }));
+export const zakonczPraceWElemencie = (): void => useTeczka.setState((s) => {
+  const przedPraca = s.przeszlosc.at(-1);
+
+  return { gest: null, ...(przedPraca && teSame(przedPraca, s.teczka) ? { teczka: przedPraca, przeszlosc: s.przeszlosc.slice(0, -1), przed: null } : {}) };
+});
 
 let ostatniaSesja = 0;
 

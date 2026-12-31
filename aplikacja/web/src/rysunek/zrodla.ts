@@ -10,7 +10,7 @@ import { useWynik } from '../powierzchnia/wynik.ts';
 import { wynikSlupa } from '../slup/wynik.ts';
 import { nazwaStopy } from '../opis/rama/tresc.ts';
 import { policzona } from '../stopa/model.ts';
-import { slupNaWezle } from '../stopa/slup-nad-stopa.ts';
+import { slupNadStopa } from '../stopa/slup-nad-stopa.ts';
 import { gabaryt, konce, nazwaPreta, pret, rola, wWezle } from '@strzemie/edycja/uklad';
 import { useOpcjeSlupa, type OpcjeSlupa } from './opcje.ts';
 
@@ -84,7 +84,7 @@ function zeStopy(uklad: Uklad): Zrodlo {
 
   if (!s.ok) return { powod: 'Najpierw popraw stopę.' };
   const { zeStropu, stopa } = useUklad.getState();
-  const slup = zeStropu?.slupNaStopie?.() ?? (stopa === null ? null : slupNaWezle(uklad, stopa));
+  const slup = slupNadStopa({ uklad, stopa, zeStropu });
 
   const nazwa = stopa === null ? (s.element.nazwa ?? uklad.nazwa) : nazwaStopy(stopa);
 

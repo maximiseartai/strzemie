@@ -12,7 +12,7 @@ import { POROWNAN_NARAZ_NA_GITHUBIE } from '../../weryfikacja/wszystkie.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
-const NAJDLUZSZY_KROK_S = 75;
+const NAJDLUZSZY_KROK_S = 65;
 
 const E2E: CzasyE2e = JSON.parse(readFileSync(join(KORZEN, 'narzedzia/ci/czasy-e2e.json'), 'utf8'));
 

@@ -8,7 +8,7 @@ import { jestKratownica } from '@strzemie/edycja/uklad';
 import { PasekWykresow } from './PasekWykresow.tsx';
 import { CZESCI_RUCHU, rownomiernie, RysunekRuchu, type KsztaltPreta } from './RuchRamy.tsx';
 import css from './ruch.module.css';
-import { policzWyboczenie, wierszeWyboczenia, zalozeniaWyboczenia, zdanieDrugiegoRzedu, zdanieKratownicy, zdanieWyboczenia } from './wyboczenie.ts';
+import { policzWyboczenie, wierszeWyboczenia, zalozeniaWyboczenia, zdanieDrugiegoRzedu, zdanieKratownicy, zdanieWyboczenia } from '@strzemie/edycja/wyboczenie';
 import type { Obliczona } from './wynik.ts';
 
 const MM_NA_M = 1000;

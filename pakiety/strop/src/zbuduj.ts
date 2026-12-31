@@ -1,5 +1,6 @@
 /** Teczka z rozstawienia: każde żebro, podciąg, słup i stopa na swoim miejscu, z wymiarami wstępnymi i pierwszym zbrojeniem. */
 import { nowaPlyta, nowyProjekt, RODZAJE_PODPOR, type GrupaPretow, type Plyta, type Podpora, type Projekt } from '@strzemie/silnik';
+import { nowaPodloga } from './podloga.ts';
 import { policzWariant, przesla, type Rzut, type WymiarBelki, type Zalozenia } from './rozstawienie.ts';
 import { PODSTAWA, type Element, type Polaczenie, type Slup, type Stopa, type Teczka } from './schemat.ts';
 
@@ -30,7 +31,7 @@ export function teczkaZRzutu(rzut: Rzut, zalozenia: Zalozenia, dotychczasowa?: T
     ...(staraPlyta ?? {
       ...nowa, grubosc, materialy: { ...nowa.materialy, beton: zalozenia.beton, stalPodluzna: zalozenia.stal }, parametry: zalozenia.parametry,
       obciazenia: [
-        { id: 'g', nazwa: 'Warstwy podłogi', dzialanie: 'G', rodzaj: 'liniowe', x1: 0, x2: s.Lx, q1: zalozenia.g, q2: zalozenia.g, mimosrod: 0 },
+        nowaPodloga(s.Lx, zalozenia.warstwy),
         { id: 'q', nazwa: 'Użytkowe', dzialanie: zalozenia.dzialanie, rodzaj: 'liniowe', x1: 0, x2: s.Lx, q1: zalozenia.q, q2: zalozenia.q, mimosrod: 0 },
       ],
       zbrojenie: { ...nowa.zbrojenie, otulina: zalozenia.otulinaPlyty },

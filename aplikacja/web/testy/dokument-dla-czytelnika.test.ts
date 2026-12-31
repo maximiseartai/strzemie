@@ -1,4 +1,5 @@
 import { globSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -55,7 +56,9 @@ const OPISY: readonly (readonly [string, DokumentOpisu])[] = [
 
 const DOKUMENTY: readonly (readonly [string, readonly string[]])[] = [...OPISY.map(([nazwa, d]) => [nazwa, napisy(wszystkieSekcje(d))] as const), ...NOTKI.map((p, i) => [`notka ${i + 1}`, napisy(notka(p))] as const)];
 
-const ZRODLA = globSync('aplikacja/web/src/**/*.tsx').map((plik) => readFileSync(plik, 'utf8')).join('\n');
+const SRC = join(import.meta.dirname, '../src');
+
+const ZRODLA = globSync('**/*.tsx', { cwd: SRC }).map((plik) => readFileSync(join(SRC, plik), 'utf8')).join('\n');
 
 const NAZWY_PRZYCISKOW = [...new Set([...ZRODLA.matchAll(/<(?:Przycisk|Pozycja)\b[^>]*>([^<{]+)<\//g), ...ZRODLA.matchAll(/ikona="([^"]+)"/g)].flatMap(([, napis]) => (/\S\s+\S/.test(napis!) ? [napis!.trim()] : [])))];
 

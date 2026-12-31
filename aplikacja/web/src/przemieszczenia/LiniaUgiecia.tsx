@@ -3,10 +3,11 @@ import { Link2 } from 'lucide-react';
 import { belkaNaLiterach, MIARY, najwiekszeUgiecie, naLiterach, naLiterachTex, odPrzyczyn, rownanieClebscha, ulamekZLiczby, wielokrotnoscTex, zRownania, type RownanieClebscha } from '@strzemie/metody';
 import type { Rachunek } from '@strzemie/uklady';
 import { Wzor } from '../obliczenia/Wzor.tsx';
-import { PoleLiczbowe, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
+import { PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { Arkusz, type Policzona, type PropsMetody } from './Arkusz.tsx';
 import { KrokiLiter } from './KrokiLiter.tsx';
 import { KrokiUgiecia } from './KrokiUgiecia.tsx';
+import { krokFikcyjnej } from './KrokFikcyjnej.tsx';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { Plotno } from './Plotno.tsx';
@@ -17,12 +18,12 @@ import css from './przemieszczenia.module.css';
 
 const NAJDALEJ_PX = 46;
 
-const ZNAM = [{ wartosc: 'obciazenie', etykieta: 'Znam obciążenie' }, { wartosc: 'linia', etykieta: 'Znam linię ugięcia' }] as const;
+const ZNAM = [{ wartosc: 'obciazenie', etykieta: 'Znam obciążenie' }, { wartosc: 'linia', etykieta: 'Znam linię ugięcia' }, { wartosc: 'momenty', etykieta: 'Znam wykres M' }] as const;
 
 export function CoZnam() {
   const znam = usePrzemieszczenia((s) => s.ugiecie.znam);
 
-  return <Segmenty nazwa="Co jest dane" wartosc={znam} opcje={ZNAM} onZmiana={(wybrane) => ustaw((s) => ({ ugiecie: { ...s.ugiecie, znam: wybrane } }))} />;
+  return <Wybor nazwa="Co jest dane" wartosc={znam} opcje={ZNAM} onZmiana={(wybrane) => ustaw((s) => ({ ugiecie: { ...s.ugiecie, znam: wybrane } }))} />;
 }
 
 const drogaPrzed = (wynik: Policzona, pret: string): number => wynik.model.prety.slice(0, wynik.model.numerPreta.get(pret)).reduce((suma, p) => suma + p.L, 0);
@@ -107,6 +108,8 @@ function NaLiczbach({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   const rachunek = useMemo(() => odPrzyczyn(wynik, podstawa.przyczyny), [wynik, podstawa.przyczyny]);
   const policzone = useMemo(() => rownanieClebscha(rachunek), [rachunek]);
   const wskazane = usePrzemieszczenia((s) => s.ugiecie.miejsce);
+  const { sztywnosc } = useSymbole();
+  const poprzeczna = usePrzemieszczenia((s) => s.oznaczenia.poprzeczna);
 
   if (!policzone.ok) return <Odmowa podstawa={podstawa} gora={gora} powod={policzone.powod} />;
 
@@ -119,7 +122,7 @@ function NaLiczbach({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   return (
     <Arkusz podstawa={podstawa} uwagi={[]} gora={gora} odpowiedz={<Odpowiedz rownanie={rownanie} najdalsze={najdalsze} x={x} />}>
       <RysunekUgiecia podstawa={podstawa} wynik={wynik} rachunek={rachunek} miejsce={miejsce} najwyzej={najwyzej} />
-      <KrokiUgiecia rownanie={rownanie} wynik={wynik} x={x} />
+      <KrokiUgiecia rownanie={rownanie} wynik={wynik} x={x} innaDroga={krokFikcyjnej(podstawa, miejsce, sztywnosc, poprzeczna)} />
     </Arkusz>
   );
 }
