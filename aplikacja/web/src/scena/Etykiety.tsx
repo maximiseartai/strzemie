@@ -10,6 +10,7 @@ import type { MiejsceEtykiety } from './obciazenia.ts';
 import css from './scena.module.css';
 import { naEkran } from './wskazanie.ts';
 import type { PodpisWykresu } from './wykres.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 /** `--t-2` z tokenów. W wąskim obrazie podpisy są mniejsze, bo zabierają belce szerokość. */
 const PISMO_TRESCI = 16;
@@ -99,7 +100,7 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
         const wezel = wezly[i];
         if (!wezel) return;
         wezel.toggleAttribute('data-widoczna', p !== null);
-        if (p) wezel.style.transform = `translate(${p.lewa.toFixed(1)}px, ${p.gora.toFixed(1)}px)`;
+        if (p) wezel.style.transform = `translate(${zKropka(p.lewa)}px, ${zKropka(p.gora)}px)`;
       });
       most.etykiety = pola.filter((p) => p !== null && p.element !== BEZ_ELEMENTU) as PoleEtykiety[];
     };

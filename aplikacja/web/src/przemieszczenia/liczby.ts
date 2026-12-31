@@ -1,10 +1,11 @@
 /** Liczby na tym ekranie mają cztery cyfry znaczące, jak na kartce. Przemieszczenia stoją nad EI i w milimetrach. */
 import { czteryCyfry, rodzajKierunku, stronaKierunku, WZAJEMNY, type Kierunek } from '@strzemie/metody';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 export const W4 = czteryCyfry;
 export const zJednostka = (v: number, jednostka: string): string => `${W4(v)}${jednostka ? `\u202f${jednostka}` : ''}`;
 /** Wartości obciążeń i wymiary: tyle cyfr, ile wpisano. */
-export const dana = (v: number, jednostka = ''): string => zJednostka(Number(v.toPrecision(6)), jednostka);
+export const dana = (v: number, jednostka = ''): string => zJednostka(doCyfr(v, 6), jednostka);
 
 export const jednostkaRuchu = (k: Kierunek): string => (rodzajKierunku(k) === 'obrot' ? 'mrad' : 'mm');
 /** m i rad na mm i mrad. */

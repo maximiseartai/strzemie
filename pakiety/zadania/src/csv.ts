@@ -2,12 +2,13 @@
 import { wielkosciZadania, type Zadanie } from './format.ts';
 import type { Wariant } from './warianty.ts';
 import type { Wartosc } from './wzor.ts';
+import { doArkusza, doCyfr } from '@strzemie/silnik/zapis';
 
 /** Arkusz wykonuje pole, które zaczyna się od takiego znaku, a tekst w pliku zadania mógł napisać ktoś obcy. */
 const jakTekst = (t: string): string => (/^[=+\-@\t\r]/.test(t) ? `'${t}` : t);
 const pole = (t: string): string => (/[;"\n\r]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t);
 const komorka = (v: Wartosc | undefined): string => {
-  if (typeof v === 'number') return Number.isFinite(v) ? String(Number(v.toPrecision(8))).replace('.', ',') : '';
+  if (typeof v === 'number') return Number.isFinite(v) ? doArkusza(doCyfr(v, 8)) : '';
   return v === undefined ? '' : pole(jakTekst(String(v)));
 };
 

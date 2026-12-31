@@ -3,6 +3,7 @@ import { DLUGOSC_HANDLOWA } from '../sgn/zaklady.ts';
 import { masaPreta, wykazStali, type Wykaz } from '../wykaz/pozycje.ts';
 import type { WynikPlyty } from './analizuj.ts';
 import { projektPlyty } from './model.ts';
+import { zKropka } from '../zapis.ts';
 
 export type RolaPreta = 'dolny' | 'gorny' | 'rozdzielczyDolny' | 'rozdzielczyGorny';
 
@@ -43,7 +44,7 @@ function glowne({ plyta, model, analiza }: Policzona, szerokosc: number): { pret
   const wykaz: Wykaz = wykazStali(projektPlyty(plyta), { ok: true, model, analiza: { ...analiza, sprawdzenia: jakWBelce } });
   const byly = new Set<string>();
   const prety = wykaz.prety.flatMap((p): BezNumeru[] => {
-    const klucz = `${p.indeksGrupy}|${p.odX.toFixed(4)}|${p.doX.toFixed(4)}`;
+    const klucz = `${p.indeksGrupy}|${zKropka(p.odX, 4)}|${zKropka(p.doX, 4)}`;
     if (byly.has(klucz)) return [];
     byly.add(klucz);
     const g = plyta.zbrojenie.prety[p.indeksGrupy]!;

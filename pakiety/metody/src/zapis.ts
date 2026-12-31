@@ -1,4 +1,5 @@
 /** Oznaczenia i liczby takie jak na zajęciach. Uczelnie liczą to samo, a piszą inaczej. */
+import { doCyfr, miejscaDlaCyfr, plKrotko, zTysiacami } from '@strzemie/silnik/zapis';
 import type { WiezUkladu } from '@strzemie/uklady';
 import type { Przyczyna } from './zadanie.ts';
 
@@ -23,17 +24,17 @@ export const wykresPrzyczyny = (o: Oznaczenia, co: string, p: Przyczyna): string
 
 const CYFRY = 4;
 
+const NAJWIECEJ_MIEJSC = 9;
+
+const OD_TEJ_Z_ODSTEPAMI = 1e4;
+
 /** Cztery cyfry znaczące z przecinkiem, tekst. Duże i małe liczby bez potęg, bo tak pisze się je na kartce. */
 export function czteryCyfry(v: number): string {
   if (!Number.isFinite(v)) return '–';
-  const z = Number(v.toPrecision(CYFRY));
-  if (z === 0) return '0';
-  const rzad = Math.floor(Math.log10(Math.abs(z)));
-  const miejsca = Math.min(Math.max(CYFRY - 1 - rzad, 0), 9);
-  // Równe liczby bez zer na końcu: 4 zamiast 4,000.
-  const tekst = z.toFixed(miejsca).replace(/\.?0+$/, (m) => (m.startsWith('.') || miejsca > 0 ? '' : m)).replace('.', ',').replace('-', '\u2212');
-  // Od pięciu cyfr liczba dostaje wąski odstęp co trzy, jak w reszcie programu.
-  return Math.abs(z) >= 1e4 ? tekst.replace(/(\d)(?=(\d{3})+$)/g, '$1\u202f') : tekst;
+  const z = doCyfr(v, CYFRY);
+  const tekst = plKrotko(z, miejscaDlaCyfr(z, CYFRY, NAJWIECEJ_MIEJSC));
+
+  return Math.abs(z) >= OD_TEJ_Z_ODSTEPAMI ? zTysiacami(tekst) : tekst;
 }
 /** To samo w LaTeX-u. */
 export const tex4 = (v: number): string => czteryCyfry(v).replace(',', '{,}').replace('\u2212', '-').replaceAll('\u202f', '\\,').replace('–', String.raw`\text{–}`);

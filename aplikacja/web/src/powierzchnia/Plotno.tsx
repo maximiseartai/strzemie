@@ -23,6 +23,7 @@ import { podlaczPole, zatwierdzWpis } from './wpisy.ts';
 import { kratownicaNaEkranie, policzonaKratownica, useWynik, znajdz } from './wynik.ts';
 import cssRysunku from '../uklad/rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
+import { zapisKrotko } from '@strzemie/silnik/zapis';
 
 export interface Zaslonieta { zaslonieteLewo: number; zaslonietePrawo: number; zaslonietyDol: number; krawedzWReku: boolean }
 
@@ -192,7 +193,7 @@ function LegendaKolorow({ p, w, telefon }: { p: Powierzchnia; w: Policzone; tele
   const m = kursor && zEkranu(p, k, [kursor[0], kursor[1]]);
   const znacznik = m ? wPunkcie(w, m, pokaz, kierunek, mapa) : null;
   const powiekszone = w.praca === 'plyta' && pokaz === 'ugiecie' && skala > 1 && Math.max(najwiekszeUgiecie(w).dol, najwiekszeUgiecie(w).gora) > 1e-6;
-  const nazwa = telefon ? kolory.skala.tytul : powiekszone ? `${kolory.skala.tytul}, na obrazie ×${skala.toLocaleString('pl-PL')}` : kolory.skala.tytul;
+  const nazwa = telefon ? kolory.skala.tytul : powiekszone ? `${kolory.skala.tytul}, na obrazie ×${zapisKrotko(skala, 3)}` : kolory.skala.tytul;
   const barwy = w.praca === 'plyta' ? RAMPA : mapa === 'sigma1' ? ROZCIAGANIE : SCISKANIE;
   return <Legenda nazwa={nazwa} skala={{ ...kolory.skala, kolory: barwy, slowoDol: null, slowoGora: null, dol: 0, gora: kolory.naj, ponad: '' }} znacznik={znacznik} przekracza={false} onKlik={() => pokazPanel('widok')} />;
 }

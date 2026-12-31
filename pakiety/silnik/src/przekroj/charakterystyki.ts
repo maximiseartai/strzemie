@@ -135,14 +135,14 @@ function sladRdzenia(p: PrzekrojSprezysty): Krok[] {
       const [ny, nz] = [b.z - a.z, a.y - b.y];
       // Odcinek, który bok odcina na osi. Równoległy do osi nigdy jej nie przecina.
       const odcinek = (n: number) => (Math.abs(n) < 1e-9 * Math.hypot(ny, nz) ? String.raw`\infty` : tex((ny * a.y + nz * a.z) / n, 2));
-      const wspolrzedna = (v: number) => tex(Math.abs(v) < blad ? 0 : v, 2);
+      const zKropka = (v: number) => tex(Math.abs(v) < blad ? 0 : v, 2);
       return {
         symbol: `e_{${i + 1}}`, jednostka: 'cm', wynik: Math.hypot(e.y, e.z), punkt: '',
         opis: `Wierzchołek rdzenia, gdy oś obojętna leży wzdłuż boku od (${pl(a.y, 1)}; ${pl(a.z, 1)}) do (${pl(b.y, 1)}; ${pl(b.z, 1)}). Wynik to jego odległość od środka ciężkości.`,
         wzor: ukosny
           ? String.raw`e_y = -\frac{1}{A}\left(\frac{I_z}{a_y} + \frac{I_{yz}}{a_z}\right),\quad e_z = -\frac{1}{A}\left(\frac{I_{yz}}{a_y} + \frac{I_y}{a_z}\right)`
           : String.raw`e_y = -\frac{i_z^2}{a_y},\quad e_z = -\frac{i_y^2}{a_z}`,
-        podstawienie: String.raw`a_y = ${odcinek(ny)},\ a_z = ${odcinek(nz)}\ \Rightarrow\ (${wspolrzedna(e.y)};\ ${wspolrzedna(e.z)})`,
+        podstawienie: String.raw`a_y = ${odcinek(ny)},\ a_z = ${odcinek(nz)}\ \Rightarrow\ (${zKropka(e.y)};\ ${zKropka(e.z)})`,
       };
     });
 }

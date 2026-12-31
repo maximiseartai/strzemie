@@ -11,6 +11,7 @@ import { belkaZOdpornoscia, plytaZOdpornoscia } from './odpornosc.ts';
 import { policzSily, skrajneStyku, type Sily, type SilySztuki } from './sily.ts';
 import { zestawySil } from './slup.ts';
 import { ileSztuk, nazwaElementu, type Element, type Teczka } from './schemat.ts';
+import { cyframiZKropka } from '@strzemie/silnik/zapis';
 
 const ZE_STYKU = 'styk-';
 /** Czy to obciążenie przyszło z innego elementu. Na ekranie jest do oglądania, a nie do zmiany. */
@@ -92,7 +93,7 @@ const sztukiElementu = (sily: Extract<Sily, { ok: true }>, element: Element): Si
   Array.from({ length: ileSztuk(element) }, (_, nr) => sily.sztuki.get(`${element.id}#${nr}`)!);
 
 /** Siły zapisane tak, żeby te same dały ten sam tekst. Dziewięć cyfr wystarcza, a nie rozróżnia zaokrągleń. */
-const zapis = (v: number): string => (Math.abs(v) < 1e-9 ? '0' : v.toPrecision(9));
+const zapis = (v: number): string => (Math.abs(v) < 1e-9 ? '0' : cyframiZKropka(v, 9));
 
 function wejscie(teczka: Teczka, sily: Extract<Sily, { ok: true }>, element: Element): Wejscie {
   const { skladanie } = teczka.ustawienia;

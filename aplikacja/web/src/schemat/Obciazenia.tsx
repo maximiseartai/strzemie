@@ -10,6 +10,7 @@ import type { AdresWartosci, Chwyt } from './useGesty.ts';
 import { PLYTKA } from '../ui/etykiety.ts';
 import { otworzGrupe } from '../stan/widok.ts';
 import css from './schemat.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 export interface Akcje {
   chwyc: (e: PointerEvent, chwyt: Chwyt) => void;
@@ -196,7 +197,7 @@ function Pochylona(props: Props & { punktowe: Punktowe; s: Punktowe['strzalki'][
 
 function LiniePodpisow({ podpisy }: { podpisy: readonly PodpisObciazenia[] }) {
   return podpisy.map((p) =>
-    p.drogaOdRysunku ? <path key={`${p.id}:${p.ktora}`} pointerEvents="none" className={css.liniaPodpisu} d={`M${p.drogaOdRysunku.map((q) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join('L')}`} /> : null);
+    p.drogaOdRysunku ? <path key={`${p.id}:${p.ktora}`} pointerEvents="none" className={css.liniaPodpisu} d={`M${p.drogaOdRysunku.map((q) => `${zKropka(q.x)} ${zKropka(q.y)}`).join('L')}`} /> : null);
 }
 
 const otworzListe = () => otworzGrupe('obciazenia');

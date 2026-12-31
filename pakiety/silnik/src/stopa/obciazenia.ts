@@ -3,6 +3,7 @@ import { pl, tex, texKrotko as t } from '../sgn/wspolne.ts';
 import type { Krok, Sytuacja } from '../wyniki.ts';
 import { KIERUNKI_STOPY, wymiarySlupa, wysokosc, type DaneStopy, type SilyStopy, type WKierunkach } from './dane.ts';
 import { odporGruntu, type Odpor } from './odpor.ts';
+import { plKrotko } from '../zapis.ts';
 
 export const CIEZAR_WODY = 9.81;
 
@@ -149,7 +150,7 @@ export function kombinacjeStopy(dane: DaneStopy, ciezar: CiezarStopy): Kombinacj
   });
 }
 
-const mnoznik = (v: number): string => (v === 1 ? '' : `${String(Math.round(v * 1e4) / 1e4).replace('.', ',')}·`);
+const mnoznik = (v: number): string => (v === 1 ? '' : `${plKrotko(v, 4)}·`);
 
 // --- Ślad ---
 

@@ -36,6 +36,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 ## Konwencje
 
 - Jednostki i znaki: nagłówki `schemat.ts` i `wyniki.ts`. Wewnątrz funkcji nośności liczymy w N i mm, a zamiana na kN i kNm następuje na wyjściu funkcji publicznej.
+- Liczbę na tekst zamienia tylko `zapis.ts` w silniku, z zewnątrz `@strzemie/silnik/zapis`: `pl` do zdania, `zapis` na ekran, `tex` do wzoru, `zKropka` do rysunku i klucza, `doMiejsc` i `doCyfr`, gdy wynik ma zostać liczbą. Dzięki temu ta sama liczba ma wszędzie to samo zaokrąglenie, a zero nie ma minusa. Pilnuje tego reguła `repo/jeden-zapis-liczb`.
 - Nazwy domenowe po polsku bez znaków diakrytycznych, teksty dla użytkownika z pełną polszczyzną. Nowy kod nie ma komentarzy, a gdzie wpisać powód, mówi [AGENTS.md](../AGENTS.md).
 - Bez klas, bez stanu globalnego, bez `any`. Funkcje publiczne modułu są eksportowane z jego pliku, reszta zostaje prywatna.
 - Pole dodane do schematu później jest opcjonalne, a jego wartość domyślna stoi w `DOMYSLNE` w `domyslne.ts`. Stary projekt wczytuje się bez zmian.

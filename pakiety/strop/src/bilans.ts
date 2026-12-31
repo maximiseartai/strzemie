@@ -3,6 +3,7 @@ import { geometriaPrzekroju, type Obciazenie, type Plyta, type Projekt } from '@
 import { punktSztuki } from './graf.ts';
 import { ciezarSlupa, type Sily, type SilySztuki } from './sily.ts';
 import type { Slup } from './schemat.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 export interface Bilans {
   /** Charakterystyczne, wszystko naraz, kN. */
@@ -79,7 +80,7 @@ export function bilans(sily: Sily): Bilans | null {
     const wgPodpory = Map.groupBy(s.sztuka.odchodzi, (p) => p.z.podpora);
     for (const [podpora, lista] of wgPodpory) {
       // Płyta może leżeć na kilku żebrach w jednej linii, jedno za drugim. To nie to samo co jedna siła w kilku miejscach.
-      const obok = plyta && new Set(lista.map((p) => { const m = sily.polozenia.get(`${p.do.element}#${p.do.nr ?? 0}`)!; return punktSztuki(m, 0).z.toFixed(3); })).size === lista.length;
+      const obok = plyta && new Set(lista.map((p) => { const m = sily.polozenia.get(`${p.do.element}#${p.do.nr ?? 0}`)!; return zKropka(punktSztuki(m, 0).z, 3); })).size === lista.length;
       if (lista.length > 1 && !obok) wynik.powielone.push({ element: s.sztuka.element.id, podpora, ile: lista.length });
     }
   }

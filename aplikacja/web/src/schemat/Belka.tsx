@@ -4,6 +4,7 @@ import { geometriaPrzekroju, miejscaStrzemion, rozmiescPrety, zbudujModel, type 
 import type { OsX } from '../os-x.ts';
 import type { Rzut } from '../stan/kierunki.ts';
 import css from './schemat.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 interface PropsBelki {
   przekroj: Projekt['przekroj'];
@@ -41,7 +42,7 @@ export const Belka = memo(function Belka({ przekroj, zbrojenie, projekt, os, yGo
   const miejsca = useMemo(() => miejscaStrzemion(zbudujModel(projekt)), [projekt.belka, przekroj, zbrojenie, projekt.materialy]);
   const strzemiona = miejsca.map(({ indeksStrefy, srednica, x }) => ({
     id: zbrojenie.strzemiona[indeksStrefy]!.id, klucz: `${indeksStrefy}/${x[0]}`, grubosc: Math.max(srednica * skalaY, 0.9),
-    d: x.map((v) => `M${os.doPx(v).toFixed(1)} ${y(strzemieOd).toFixed(1)}V${y(strzemieDo).toFixed(1)}`).join(''),
+    d: x.map((v) => `M${zKropka(os.doPx(v))} ${zKropka(y(strzemieOd))}V${zKropka(y(strzemieDo))}`).join(''),
   }));
 
   const yPolki = !zGory && przekroj.ksztalt === 'teowy' ? (przekroj.polka === 'gora' ? y(przekroj.h - przekroj.hf) : y(przekroj.hf)) : null;

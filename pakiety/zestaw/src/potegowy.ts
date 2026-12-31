@@ -1,6 +1,7 @@
 /** Wzór potęgowy y = C·∏ xᵢ^aᵢ, dopasowany regresją liniową na logarytmach do tych samych belek, które widzi LLM. */
 import type { Rekord } from './rekord.ts';
 import { WEJSCIA, WIELKOSCI, type NazwaWejscia, type Wielkosc } from './umowa.ts';
+import { cyframiZKropka, zKropka } from '@strzemie/silnik/zapis';
 
 /** Średnica strzemion wynika z ich pola, liczby cięć i rozstawu, więc w logarytmach byłaby kombinacją tamtych kolumn. */
 const ZMIENNE = WEJSCIA.filter((n) => n !== 'fi_strz_mm');
@@ -15,8 +16,8 @@ export function kodPotegowy(rekordy: readonly Rekord[]): string {
     const belki = rekordy.filter((r) => r[wielkosc] > 0);
     const [stala, ...potegi] = najmniejszeKwadraty(
       belki.map((r) => [1, ...zmienne.map((n) => Math.log(r[n]))]), belki.map((r) => Math.log(r[wielkosc])));
-    const czynniki = zmienne.map((n, i) => `b.${n} ** ${nawias(potegi[i]!.toFixed(5))}`);
-    return `    ${wielkosc}: ${[Math.exp(stala!).toPrecision(8), ...czynniki].join(' * ')},`;
+    const czynniki = zmienne.map((n, i) => `b.${n} ** ${nawias(zKropka(potegi[i]!, 5))}`);
+    return `    ${wielkosc}: ${[cyframiZKropka(Math.exp(stala!), 8), ...czynniki].join(' * ')},`;
   });
   return `export function oblicz(b) {\n  return {\n${pola.join('\n')}\n  };\n}\n`;
 }

@@ -10,6 +10,7 @@ import { TabelaKlucza } from './Klucz.tsx';
 import { symbolWielkosci } from './opis.ts';
 import { BelkaZDanymi } from './Rozwiazywanie.tsx';
 import css from './kartki.module.css';
+import { zapisKrotko } from '@strzemie/silnik/zapis';
 
 interface Props {
   zadanie: Zadanie;
@@ -74,7 +75,7 @@ function Kartka({ zadanie, w }: { zadanie: Zadanie; w: Wariant }) {
         <tbody>
           {zadanie.pytania.map(({ wielkosc, punkty }) => {
             const q = wielkosci.get(wielkosc)!;
-            return <tr key={wielkosc}><th scope="row"><Symbol>{symbolWielkosci(q, zadanie)}</Symbol></th><td>{q.nazwa}</td><td className={css.miejsce} /><td>{q.jednostka}</td><td>{punkty > 0 ? `${punkty.toLocaleString('pl-PL')} pkt` : ''}</td></tr>;
+            return <tr key={wielkosc}><th scope="row"><Symbol>{symbolWielkosci(q, zadanie)}</Symbol></th><td>{q.nazwa}</td><td className={css.miejsce} /><td>{q.jednostka}</td><td>{punkty > 0 ? `${zapisKrotko(punkty, 3)} pkt` : ''}</td></tr>;
           })}
         </tbody>
       </table>

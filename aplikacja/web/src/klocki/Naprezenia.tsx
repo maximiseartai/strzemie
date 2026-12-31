@@ -19,6 +19,7 @@ import type { useSkrecanie } from './Wyniki.tsx';
 import tabele from '../przekroj/przekroj.module.css';
 import rdzen from '../przekroj/rdzen.module.css';
 import css from './klocki.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 export function usePunkty(p: PrzekrojKlockow | null): PunktZNaprezeniem[] {
   const sily = useKlocki((s) => s.przekroj.sily);
@@ -247,7 +248,7 @@ function WykresTau({ p, sily, r, od, do: dokad, uchwyt }: PropsWykresu) {
   const najwieksze = rozklad.reduce((a, b) => (Math.abs(b.tau) > Math.abs(a.tau) ? b : a));
   const zero = od + 12;
   const px = najwieksze.tau === 0 ? 0 : (dokad - zero - 48) / Math.abs(najwieksze.tau);
-  const linia = rozklad.map((q) => `${(zero + Math.abs(q.tau) * px).toFixed(1)} ${r.y(q.y).toFixed(1)}`).join('L');
+  const linia = rozklad.map((q) => `${zKropka(zero + Math.abs(q.tau) * px)} ${zKropka(r.y(q.y))}`).join('L');
   return (
     <g>
       <path d={`M${zero} ${r.y(rozklad[0]!.y)}L${linia}L${zero} ${r.y(rozklad.at(-1)!.y)}Z`} className={tabele.poleStycznych} />

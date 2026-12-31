@@ -7,6 +7,7 @@ import {
 import { ilePasmPodSila, pietroPasma, rysunekObciazenia } from './obciazenia.ts';
 import { podpisyWykresu, rozstaw, type PodpisRysunku } from './podpisy.ts';
 import css from './rysunek.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 export const Podpis = ({ x, y, tekst, kotwica, mocny = false }: PodpisRysunku & { mocny?: boolean }) => (
   <text className={css.podpis} data-mocny={mocny || undefined} x={x} y={y} textAnchor={kotwica}>{tekst}</text>
@@ -40,7 +41,7 @@ export function Podpory({ uklad, rzut, puszczone }: { uklad: Uklad; rzut: Rzut; 
         const p = podporaNaEkranie(uklad, id, rzut);
         if (!p) return null;
         return (
-          <g key={id} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.obrot})`} data-puszczona={puszczone?.has(id) || undefined} className={css.podporaGrupa}>
+          <g key={id} transform={`translate(${zKropka(p.x)} ${zKropka(p.y)}) rotate(${p.obrot})`} data-puszczona={puszczone?.has(id) || undefined} className={css.podporaGrupa}>
             <path className={css.podloze} d={p.znak.podloze} />
             <path className={css.podpora} d={p.znak.kreski + p.znak.naBelce} />
             <path className={css.podpora} d={p.znak.bryly} />
@@ -90,7 +91,7 @@ export function Wykres({ wynik, stan, wielkosc, rzut, skala, zapis, znaki = wiel
 function Znaki({ wynik, stan, wielkosc, rzut, skala }: { wynik: Policzony; stan: Stan; wielkosc: WielkoscWykresu; rzut: Rzut; skala: number }) {
   return wynik.model.prety.map((_, nr) => {
     const z = znakPreta(wynik, stan, nr, wielkosc, rzut, skala);
-    return z ? <g key={nr} transform={`translate(${z.x.toFixed(1)} ${z.y.toFixed(1)})`}><circle className={css.kolko} r={7} /><path className={css.znak} d={z.dodatni ? 'M-3.5 0h7M0 -3.5v7' : 'M-3.5 0h7'} /></g> : null;
+    return z ? <g key={nr} transform={`translate(${zKropka(z.x)} ${zKropka(z.y)})`}><circle className={css.kolko} r={7} /><path className={css.znak} d={z.dodatni ? 'M-3.5 0h7M0 -3.5v7' : 'M-3.5 0h7'} /></g> : null;
   });
 }
 

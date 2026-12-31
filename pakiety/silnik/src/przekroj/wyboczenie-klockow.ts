@@ -6,6 +6,7 @@ import { texKrotko } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 import { osieGlowne } from './klocki-kroki.ts';
 import type { Zlozony } from './klocki.ts';
+import { miejscaDlaCyfr } from '../zapis.ts';
 
 export interface PretSciskany {
   /** m. */
@@ -63,7 +64,7 @@ export function wyboczenieKlockow(p: Pick<Zlozony, 'A' | 'Ix' | 'Iy' | 'Ixy'>, d
 }
 
 /** Cztery cyfry znaczące, tyle ile na kartce. */
-const t = (v: number): string => texKrotko(v, v === 0 ? 0 : Math.min(4, Math.max(0, 3 - Math.floor(Math.log10(Math.abs(Number(v.toPrecision(4))))))));
+const t = (v: number): string => texKrotko(v, miejscaDlaCyfr(v, 4, 4));
 
 /** W centymetrach i kN, jak na kartce. */
 export function krokiWyboczenia({ A }: Pick<Zlozony, 'A'>, d: PretSciskany, w: Wyboczenie): Krok[] {

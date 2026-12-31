@@ -3,20 +3,15 @@
  * i kadr, więc podpis nigdy nie jest ucięty, a trafia się w to, co widać.
  */
 import { osiePreta, wiersz, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
-import { zapis } from '../format.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from './kamera.ts';
 import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from './model.ts';
 import { jestSciana, katZnaku, wiezyZnaku } from './podpory.ts';
+import { zapisKrotko as bezZer } from '@strzemie/silnik/zapis';
 
-/** Liczba bez zbędnych zer: 4, a nie 4,00. */
-export function bezZer(v: number, miejsca = 2): string {
-  const tekst = zapis(v, miejsca);
-
-  return tekst.includes(',') ? tekst.replace(/,?0+$/, '') : tekst;
-}
+export { bezZer };
 
 export type Kotwica = 'start' | 'middle' | 'end';
 

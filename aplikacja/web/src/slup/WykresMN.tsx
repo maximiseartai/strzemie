@@ -11,6 +11,7 @@ import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
 import { krzywa, naWykresie, type Kierunek, type PoliczonySlup } from './wynik.ts';
 import css from './wykres.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 /** Punkt w ręku: nowy moment i nowa siła, kNm i kN. */
 export type NaPrzesuniecie = (M: number, N: number, dokladnie: boolean) => void;
@@ -59,7 +60,7 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
   const [sx, sy] = [(szer - M.lewo - M.prawo) / (Z.M1 - Z.M0), (wys - M.gora - M.dol) / (Z.N1 - Z.N0)];
   const X = (m: number) => M.lewo + (m - Z.M0) * sx;
   const Y = (n: number) => M.gora + (Z.N1 - n) * sy;
-  const linia = (l: readonly PunktDrogi[]) => l.map((q, i) => `${i ? 'L' : 'M'}${X(q.M).toFixed(1)} ${Y(q.N).toFixed(1)}`).join('');
+  const linia = (l: readonly PunktDrogi[]) => l.map((q, i) => `${i ? 'L' : 'M'}${zKropka(X(q.M))} ${zKropka(Y(q.N))}`).join('');
   const d = `${linia(punkty)}Z`;
   const [krokM, krokN] = [podzialka(Z.M1 - Z.M0, waski ? 5 : 7), podzialka(Z.N1 - Z.N0, 6)];
   const kreski = (od: number, dokad: number, krok: number) => Array.from({ length: Math.floor(dokad / krok) - Math.ceil(od / krok) + 1 }, (_, i) => (Math.ceil(od / krok) + i) * krok);

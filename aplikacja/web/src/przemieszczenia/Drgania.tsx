@@ -11,6 +11,7 @@ import { W4, zJednostka } from './liczby.ts';
 import { KrzywaRezonansu, RysunekDrgan, zwolnienie, type Szarpniecie } from './RysunekDrgan.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 const NAJWIECEJ_MAS = 4;
 
@@ -60,9 +61,9 @@ function Odpowiedz({ d, w, postac, szarpnij }: { d: Policzone; w: Wymuszenie; po
       <h1 className={css.zdanie}>
         {q ? <span className={css.liczba}>ω<sub>{postac! + 1}</sub> = {zJednostka(q.omega, 'rad/s')}</span> : !o || o.rezonans ? 'Rezonans' : <>Masa {w.masa + 1} wychyla się o <span className={css.liczba}>{zJednostka(Math.abs(1000 * o.A[s]!), 'mm')}</span></>}
       </h1>
-      <p>{q ? `To ${W4(Number((q.omega / 2 / Math.PI).toPrecision(3)))} Hz. Na ekranie ${W4(Number(zwolnienie(q.omega).toPrecision(2)))} razy wolniej.`
+      <p>{q ? `To ${W4(doCyfr(q.omega / 2 / Math.PI, 3))} Hz. Na ekranie ${W4(doCyfr(zwolnienie(q.omega), 2))} razy wolniej.`
         : !o ? 'Siła trafia dokładnie w częstość własną. Bez tłumienia amplituda rośnie bez końca.'
-          : o.rezonans ? `Siła jest za blisko częstości własnej ${W4(o.najblizsza)} rad/s. Drgania są ${W4(Number(o.wzmocnienie.toPrecision(3)))} razy większe niż od tej samej siły bez drgań.` : `${W4(Number(o.wzmocnienie.toPrecision(3)))} razy tyle, co od tej samej siły bez drgań.`}</p>
+          : o.rezonans ? `Siła jest za blisko częstości własnej ${W4(o.najblizsza)} rad/s. Drgania są ${W4(doCyfr(o.wzmocnienie, 3))} razy większe niż od tej samej siły bez drgań.` : `${W4(doCyfr(o.wzmocnienie, 3))} razy tyle, co od tej samej siły bez drgań.`}</p>
       <Przyciski>
         <Przycisk znak={Zap} wariant="glowny" onClick={szarpnij}>Szarpnij</Przycisk>
         <Przycisk znak={gra ? Pause : Play} onClick={() => useKolysanie.setState({ gra: !gra })}>{gra ? 'Zatrzymaj' : 'Porusz'}</Przycisk>

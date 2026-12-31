@@ -218,7 +218,7 @@ export function szerokoscRysy(g: GeometriaRys, yOsi: number, odksztalcenieNa: (y
     srMax = 1.3 * yOsi;
     slad?.push({
       symbol: 's_{r,max}', punkt: '7.3.4(3) (7.14)', jednostka: 'mm', wynik: srMax,
-      opis: `Pręty stoją rzadziej niż co 5(c + φ/2) = ${zasieg.toFixed(0)} mm, więc rysy między nimi rozchodzą się szerzej i obowiązuje większy rozstaw.`,
+      opis: `Pręty stoją rzadziej niż co 5(c + φ/2) = ${pl(zasieg)} mm, więc rysy między nimi rozchodzą się szerzej i obowiązuje większy rozstaw.`,
       wzor: String.raw`s_{r,max} = 1{,}3 \cdot (h - x)`,
       podstawienie: String.raw`1{,}3 \cdot (${tex(h, 0)} - ${tex(x)})`,
     });

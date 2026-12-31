@@ -4,6 +4,7 @@
  */
 import { nazwaElementu, type Droga, type Teczka } from './schemat.ts';
 import { policzSily, skrajneStyku } from './sily.ts';
+import { pl } from '@strzemie/silnik/zapis';
 
 export interface RoznicaDrog {
   dawca: string;
@@ -44,5 +45,5 @@ const WARTO_POWIEDZIEC = 0.1;
 export function zdanieDrog(t: Teczka): string | null {
   const [r] = rozniceDrog(t);
   if (!r || Math.abs(r.udzial) <= WARTO_POWIEDZIEC) return null;
-  return `${nazwaElementu(t.elementy.find((e) => e.id === r.odbiorca)!)} dostaje z pasma o ${(Math.abs(r.udzial) * 100).toFixed(0)}% ${r.udzial < 0 ? 'mniej' : 'więcej'} niż z reakcji belki ciągłej.`;
+  return `${nazwaElementu(t.elementy.find((e) => e.id === r.odbiorca)!)} dostaje z pasma o ${pl(Math.abs(r.udzial) * 100)}% ${r.udzial < 0 ? 'mniej' : 'więcej'} niż z reakcji belki ciągłej.`;
 }

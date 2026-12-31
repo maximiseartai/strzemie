@@ -6,6 +6,7 @@ import type { Uwaga } from '../wyniki.ts';
 import { zaokraglijX } from '../model.ts';
 import type { ModelStr, RuchRobota } from './str.ts';
 import { uprosc, type Wczytane } from './typy.ts';
+import { plKrotko } from '../zapis.ts';
 
 export interface CiagPretow {
   /** Od lewej. `odwrocony` = pręt biegnie w pliku w przeciwną stronę. */
@@ -260,5 +261,5 @@ export function belkaZRobota(m: ModelStr, ciag: CiagPretow, dzialania: ReadonlyM
 
 /** Podpory z pliku nie mają nazw, więc dostają litery jak w Strzemieniu. */
 const litera = (i: number): string => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i] ?? String(i + 1);
-const pl = (v: number): string => String(Math.round(v * 100) / 100).replace('.', ',');
+const pl = (v: number): string => plKrotko(v);
 

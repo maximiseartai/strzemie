@@ -2,6 +2,7 @@ import { TABELA_ODDZIALYWAN } from '../dane/oddzialywania.ts';
 import type { Model } from '../model.ts';
 import type { Przypadek } from './belka.ts';
 import { podzialZginania, type Odcinek } from './uklad.ts';
+import { pl } from '../zapis.ts';
 
 export const nazwaCzesci = ({ rodzaj, prowadzony }: Pick<Odcinek, 'rodzaj' | 'prowadzony'>, numer: number): string =>
   (rodzaj === 'przeslo' || prowadzony ? `przęsło ${numer}` : rodzaj === 'wspornikLewy' ? 'lewy wspornik' : 'prawy wspornik');
@@ -17,7 +18,7 @@ interface Obciazenie {
 const zmienne = (p: Przypadek): boolean => TABELA_ODDZIALYWAN[p.dzialanie].grupa !== 'stale';
 
 function miejsce({ miejsca, caly, osPojazduX, dziala }: Obciazenie): string | null {
-  if (osPojazduX !== null) return `z pierwszą osią w x = ${osPojazduX.toFixed(2).replace('.', ',')} m`;
+  if (osPojazduX !== null) return `z pierwszą osią w x = ${pl(osPojazduX, 2)} m`;
 
   if (!dziala) return null;
 

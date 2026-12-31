@@ -19,6 +19,7 @@ import { BlokadyNaRysunku } from './RysunekBlokad.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 const naw = (v: number): string => (v < 0 ? `(${tex4(v)})` : tex4(v));
 /** Liczba razy EI: 1,333 EI, a zamiast 1 EI samo EI. */
@@ -168,7 +169,7 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
   return <Kroki kroki={niewiadome.length > 0 ? kroki : kroki.filter((k) => !['wspolczynniki', 'rownania'].includes(k.id))} />;
 });
 
-const doDwoch = (v: number): number => (Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(2)));
+const doDwoch = (v: number): number => (Math.abs(v) < 1e-9 ? 0 : doCyfr(v, 2));
 
 /** Pręt z dodatnimi momentami i kątami: jedno spojrzenie zamiast zdania o znakach. */
 function UmowaZnakow() {
