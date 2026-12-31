@@ -296,9 +296,14 @@ function obrysKawalkow(kawalki: readonly Kawalek[]): Punkt[] {
 
 /** Usuwa punkty powtórzone i leżące na prostej między sąsiadami. */
 function bezZbednych(punkty: Punkt[]): Punkt[] {
-  const rozne = paryWKolo(punkty).filter(([p, q]) => p.y !== q.y || p.z !== q.z).map(([p]) => p);
+  const rozne: Punkt[] = [];
+  const naZalamaniach: Punkt[] = [];
 
-  return trojkiWKolo(rozne).filter(([a, p, b]) => Math.abs((p.y - a.y) * (b.z - p.z) - (p.z - a.z) * (b.y - p.y)) > 1e-9).map(([, p]) => p);
+  for (const [p, q] of paryWKolo(punkty)) if (p.y !== q.y || p.z !== q.z) rozne.push(p);
+
+  for (const [a, p, b] of trojkiWKolo(rozne)) if (Math.abs((p.y - a.y) * (b.z - p.z) - (p.z - a.z) * (b.y - p.y)) > 1e-9) naZalamaniach.push(p);
+
+  return naZalamaniach;
 }
 
 const obwod = (punkty: readonly Punkt[]): number =>
@@ -316,7 +321,7 @@ export function geometriaPrzekroju(p: Przekroj): Geometria {
   const { kawalki, otwor, srodniki, polki, rury } = opiszKsztalt(p);
   const { h } = p;
   const pasy = pasyZKawalkow(kawalki);
-  const czesci = pasy.map((pas) => ({ pas, ...trapez(pas) }));
+  const czesci = pasy.map((pas) => ({ ...trapez(pas), pas }));
   let A = 0;
   let moment = 0;
   for (const c of czesci) {
