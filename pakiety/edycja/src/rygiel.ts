@@ -1,11 +1,12 @@
 import {
-  analizuj, geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type CiagleKonce, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Sprawdzenie, type Tablica, type WynikAnalizy,
+  analizuj, geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zapamietajRame, zbudujModel, zlozStan, type CiagleKonce, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Sprawdzenie, type Tablica, type WynikAnalizy,
 } from '@strzemie/silnik';
 import {
   ciagPreta, katyKierunku, kierunekSily, osiePreta, parametryWRamie, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type SilyBelkiUkladu, type Uklad, type Wektor,
 } from '@strzemie/uklady';
 import { zdaniePasma } from './pasmo-ugiecia.ts';
 import { poprawkiRamy, type PoprawkiPreta } from './rama-po-rysach.ts';
+import { zrodlaRygla, type RygielZSilami } from './zrodla-rygla.ts';
 import { SILY_RYGLA_Z_RAMY } from './zastrzezenia.ts';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
@@ -329,15 +330,24 @@ function wzgledemPodpor({ x, projekt: { belka: { podpory } } }: Model, w: Tablic
   return w.map((v, k) => v - w[0]! - ((w[n - 1]! - w[0]!) * x[k]!) / x[n - 1]!);
 }
 
+function rygielZSilami(u: Uklad, id: string): RygielZSilami | null {
+  const projekt = belkaZPreta(u, id);
+  const sily = silyZRamy(u, id, projekt);
+
+  return sily.ok ? { projekt, przypadki: sily.przypadki } : null;
+}
+
 export function silyZRamy(u: Uklad, id: string, belka: Projekt): SilyBelkiUkladu {
   const model = zbudujModel(belka);
   const policzone = silyNaModelu({ u, e: elementPreta(u, id), model });
 
   if (!policzone.ok) return policzone;
 
-  const przypadki = zPoprawkami(policzone.przypadki, poprawkiRamy(u).get(id)?.(model.x));
+  const poprawione = zPoprawkami(policzone.przypadki, poprawkiRamy(u).get(id)?.(model.x));
+  const przypadki = poprawione.map((p, k) => (k === 0 ? { ...p, ciagleKonce: ciagleKonce(u, id) } : p));
+  zapamietajRame(przypadki, zrodlaRygla(u, (inny) => rygielZSilami(inny, id)));
 
-  return { ...policzone, przypadki: przypadki.map((p, k) => (k === 0 ? { ...p, ciagleKonce: ciagleKonce(u, id) } : p)) };
+  return { ...policzone, przypadki };
 }
 
 const sztywno = (p: Pret, koniec: string): boolean => (p.od === koniec ? p.koniecOd : p.koniecDo)?.obrot !== 'wolny';

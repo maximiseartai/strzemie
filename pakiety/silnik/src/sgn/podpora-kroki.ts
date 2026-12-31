@@ -95,7 +95,7 @@ function szerokoscPodpory({ model, model: { projekt } }: ObciazonaBelka, nrStref
     return strefa ? strefa.do - strefa.od : Number.NaN;
   };
 
-  return Liczba.zRachunku(`Szerokość podpory ${id}`, dokad - od, 'm', () => coZmienia(projekt, liczbyW(Liczba.dane(projekt).belka), (p) => [szerokosc(przebuduj(model, p))]).flat());
+  return Liczba.prostoZDanych(`Szerokość podpory ${id}`, dokad - od, 'm', () => coZmienia(projekt, liczbyW(Liczba.dane(projekt).belka), (p) => [szerokosc(przebuduj(model, p))]).flat());
 }
 
 function zeScietymWierzcholkiem(belka: ObciazonaBelka, nrStrefy: number, strefa: StrefaPodpory, p: MomentPodpory): ZrodlaNadPodpora {
