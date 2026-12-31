@@ -82,7 +82,7 @@ test('szersze żebro pod belką wymaga mniej strzemion', async ({ page, serwer }
   await page.goto('/');
   await otworzGrupe(page, 'Obciążenia');
   await dane(page).getByRole('button', { name: /^Słup na belce/ }).click();
-  await dane(page).getByRole('button', { name: 'Więcej' }).click();
+  await dane(page).getByRole('button', { name: 'Mimośród i miejsce' }).click();
   await dane(page).getByRole('checkbox', { name: 'Wisi pod belką' }).click();
   await wpisz(dane(page).getByRole('textbox', { name: /^Szerokość żebra/ }), '250');
 

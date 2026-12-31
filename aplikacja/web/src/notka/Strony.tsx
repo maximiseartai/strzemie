@@ -144,7 +144,7 @@ export function Strony({ sekcje, strony, projekt, data, norma = `${NORMA}, ${STA
     // Kartki nie mają własnej tożsamości poza kolejnością.
     <article key={nr} className={css.strona} aria-label={`Strona ${nr + 1} z ${strony.length}`}>
       <header className={css.naglowekStrony}><span>{projekt}</span>{rozdzial(fragmenty) ? <span>{rozdzial(fragmenty)}</span> : null}<time>{data}</time></header>
-      <div className={css.tresc}>
+      <div>
         {fragmenty.map(({ klucz, ...zakres }) => {
           const s = wgKlucza.get(klucz);
 

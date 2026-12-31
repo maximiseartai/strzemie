@@ -48,7 +48,7 @@ export function Dane({ w, ...reszta }: Omit<Props, 'w'> & { w: WynikEkranu }) {
   if (p.telefon && otwarte === 'warunki') return null;
   return (
     <section className={css.pasek} aria-label="Dane słupa">
-      <div className={css.dane}>
+      <div>
         {wiersz('wysokosc', ZNAK_GRUPY.belka, 'Wysokość i podpory', 'D', zJednostka(wysokoscSlupa(u, e), 'polozenie'), () => <Wysokosc {...p} />)}
         {wiersz('ksztalt', ZNAK_GRUPY.przekroj, 'Kształt', 'K', s.ksztalt === 'kolo' ? `średnica ${zJednostka(s.srednica, 'wymiar')}` : `${liczba(s.b, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}`, () => <Ksztalt {...p} />)}
         {wiersz('materialy', ZNAK_GRUPY.materialy, 'Materiały', 'M', `${betonSlupa(u, p.idPreta).beton}, ${e.stalPodluzna}`, () => <Materialy {...p} />)}

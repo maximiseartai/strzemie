@@ -37,15 +37,14 @@
   padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
-  background: transparent;
-  color: var(--tekst-2);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
   transition: background-color 120ms ease;
 }
 .wybor [aria-pressed='true'] {
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-  color: var(--tekst);
+  font-weight: 600;
 }
 .rysunek {
   position: relative;
@@ -81,7 +80,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .wybor button:hover:not([aria-pressed='true']) {
-    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+    background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }
 }
 @media (max-width: 47.99em) {

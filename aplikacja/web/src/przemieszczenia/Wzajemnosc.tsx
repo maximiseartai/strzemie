@@ -118,7 +118,7 @@ export function TwierdzeniaOWzajemnosci({ podstawa, wynik, gora, najwyzej }: Pro
 
   const dane = (
     <section className={css.dane} aria-label="Dwa stany">
-      <div className={css.trescGrupy}>
+      <div className={css.wyborStanow}>
         {([a!, b!] as const).map(({ wybrane }, nr) => (
           <Wybor key={nr} nazwa={`Stan ${nr + 1}`} wartosc={wybrane.klucz} opcje={mozliwe.map((q) => ({ wartosc: q.klucz, etykieta: q.etykieta(GRECKIE[nr]!) }))} onZmiana={(klucz) => zmienDzialanie(nr === 0 ? 0 : 1, klucz)} />
         ))}

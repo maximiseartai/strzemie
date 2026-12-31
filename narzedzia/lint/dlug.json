@@ -504,7 +504,7 @@
   "aplikacja/web/src/stan/zniszczenie.worker.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/no-unknown-parameters":1,"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":6,"unicorn/prefer-add-event-listener":1},
   "aplikacja/web/src/stopa/Dane.tsx": {"anti-slop/no-array-filter-map":1,"anti-slop/no-chained-type-assertions":1,"anti-slop/no-object-parameters":1,"anti-slop/no-unsafe-dictionary-type":1,"anti-slop/require-readable-spacing":27,"no-shadow":1,"no-underscore-dangle":1,"repo/bez-komentarzy":14,"unicorn/consistent-function-scoping":3,"unicorn/no-array-sort":1},
   "aplikacja/web/src/stopa/Kolumna.tsx": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":6},
-  "aplikacja/web/src/stopa/Nakladka.tsx": {"anti-slop/no-array-filter-map":1,"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":49,"oxc/no-accumulating-spread":1,"repo/bez-komentarzy":25,"unicorn/consistent-function-scoping":1},
+  "aplikacja/web/src/stopa/Nakladka.tsx": {"anti-slop/no-array-filter-map":1,"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":46,"oxc/no-accumulating-spread":1,"repo/bez-komentarzy":24,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/src/stopa/Norma.tsx": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":1,"unicorn/consistent-function-scoping":2},
   "aplikacja/web/src/stopa/Obliczenia.tsx": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":2},
   "aplikacja/web/src/stopa/Przebicie.tsx": {"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":3},

@@ -89,7 +89,7 @@ export const Obciazenia = memo(function Obciazenia({ r, zaznaczone }: { r: Rozmi
   return r.obciazenia.map((o) => (
     <g key={o.id} className={css.obciazenie} data-wybrane={jestZaznaczone(zaznaczone, 'obciazenie', o.id) || undefined}>
       {o.pasma.map((d) => <path key={d} className={css.pasmo} d={d} />)}
-      <path className={css.cienka} d={o.cienkie.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join('')} />
+      <path d={o.cienkie.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join('')} />
       <path className={css.gruba} d={o.grube.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join('') + o.luki} />
       <path className={css.grot} d={o.groty} />
     </g>

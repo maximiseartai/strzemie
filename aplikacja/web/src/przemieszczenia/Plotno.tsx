@@ -1,8 +1,9 @@
 /** Rysunek układu w pudełku, które zna swoją szerokość. Wszystkie rysunki na tym ekranie mają te same marginesy na opis. */
-import { useEffect, useMemo, type ReactNode, type Ref } from 'react';
+import { useEffect, useLayoutEffect, useMemo, type ReactNode, type Ref } from 'react';
 import type { Uklad } from '@strzemie/uklady';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { dopasuj, type Margines, type Rzut } from './rysunek/index.ts';
+import { rozsunNapisy } from './rysunek/rozsun-napisy.ts';
 import css from './przemieszczenia.module.css';
 
 export const jestBelka = (uklad: Uklad): boolean => uklad.wezly.every((w) => Math.abs(w.y - uklad.wezly[0]!.y) < 1e-6);
@@ -39,6 +40,7 @@ export function Plotno({ uklad, margines, najwyzej, opis, children, nad, svg, re
   const [ramka, szer] = useSzerokosc(poczatkowa);
   const { gora, prawo, dol, lewo } = margines;
   useEffect(() => chwycPalcem(ramka.current!), [ramka]);
+  useLayoutEffect(() => rozsunNapisy(ramka.current!));
   const wys = wysokoscRysunku(uklad, szer, margines, najwyzej);
   const rzut = useMemo(() => dopasuj(uklad.wezly, { szer, wys, margines: { gora, prawo, dol, lewo } }), [uklad.wezly, szer, wys, gora, prawo, dol, lewo]);
   return (
