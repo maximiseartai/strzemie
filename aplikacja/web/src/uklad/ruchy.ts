@@ -1,5 +1,5 @@
 import {
-  DO_UGIEC, ramaWKombinacjach, ruchWezla, skrajneUgiecie, ugieciePrzesla, zakresRuchuWezla, type RamaWKombinacjach, type RuchWezlaCo, type StanUzytkowania, type Ugiecie, type Uklad,
+  DO_UGIEC, ramaWKombinacjach, ruchWezla, skrajneUgiecie, ugieciePrzesla, zakresRuchuWezla, type RamaWKombinacjach, type Ruch, type StanUzytkowania, type Ugiecie, type Uklad,
 } from '@strzemie/uklady';
 import { liczba, zJednostka, type Wielkosc } from '../format.ts';
 import { jestPlaska, jestPrzegubem } from './model.ts';
@@ -14,7 +14,7 @@ export interface WierszRuchu {
 
 const STRONY = [['w prawo', 'w lewo'], ['w górę', 'w dół'], ['ku sobie', 'w głąb']] as const;
 
-function strona(kierunek: Ugiecie['kierunek']): string {
+export function strona(kierunek: Ugiecie['kierunek']): string {
   const naj = kierunek.reduce((a, v, k) => (Math.abs(v) > Math.abs(kierunek[a]!) + 1e-6 ? k : a), 0);
 
   return STRONY[naj]![kierunek[naj]! > 0 ? 0 : 1];
@@ -45,7 +45,7 @@ export function ugieciePreta(u: Uklad, w: Obliczona, pret: string): WierszRuchu 
 }
 
 interface Skladowa {
-  co: RuchWezlaCo;
+  co: Ruch;
   znak: 1 | -1;
   dodatnia: string;
   ujemna: string;
@@ -68,7 +68,7 @@ export function ruchyWezla(u: Uklad, w: Obliczona, wezel: string): WierszRuchu[]
   if (stan && !r) return [];
 
   const { przesuniecie: [x, y, z], obrot: [, , wokolZ] } = ruchWezla(w.teraz, w.policzony.model.numerWezla.get(wezel)!);
-  const teraz: Partial<Record<RuchWezlaCo, number>> = { x, y, z, wokolZ };
+  const teraz: Partial<Record<Ruch, number>> = { x, y, z, wokolZ };
 
   return skladowe.flatMap(({ co, znak, dodatnia, ujemna, wielkosc }): WierszRuchu[] => {
     if (!stan || !r) {
