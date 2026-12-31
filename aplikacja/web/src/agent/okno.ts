@@ -6,7 +6,7 @@ import { zachowajWspolne, zeSladem } from '@strzemie/edycja/slad';
 import { zadanieZDanych } from '@strzemie/zadania';
 import { sprawdzTresc } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
-import { odswiezListe, otworzOdAgenta, otworzZapisany, pobierzPlik, usunZListy, useZapis, zapiszJako } from '../api/zapis.ts';
+import { odswiezListe, otworzOdAgenta, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, jestZapisany, useZapis, zapiszJako } from '../api/zapis.ts';
 import {
   cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, naZmianeDokumentu, ponowNaEkranie, zakoncz, type Tresc,
 } from '../stan/dokument.ts';
@@ -51,7 +51,7 @@ naZmianeDokumentu(() => {
 
 const wersja = (): string => `${idOkna}.${licznik}`;
 
-const zrobiono = (): Odpowiedz => ({ stan: 'zrobiono', wersja: wersja() });
+const zrobiono = (naWersji: string): Odpowiedz => ({ stan: 'zrobiono', wersja: naWersji });
 
 const konflikt = (): Odpowiedz => ({ stan: 'konflikt', wersja: wersja(), zmieniono: ostatniaZmiana });
 
@@ -118,14 +118,21 @@ async function cofnijDo(przed: Tresc): Promise<void> {
   await zOtwartymElementem(() => { while (historia('przeszlosc').includes(przed)) cofnijNaEkranie(); });
 }
 
-async function jakoAgent(opis: string, praca: () => Promise<void>): Promise<void> {
-  zmieniaAgent = opis;
+async function jakoAgent(opis: string, zmiana: () => void): Promise<Odpowiedz> {
+  let poZmianie = wersja();
+  await zOtwartymElementem(() => {
+    zmieniaAgent = opis;
 
-  try {
-    await praca();
-  } finally {
-    zmieniaAgent = null;
-  }
+    try {
+      zmiana();
+    } finally {
+      zmieniaAgent = null;
+    }
+
+    poZmianie = wersja();
+  });
+
+  return zrobiono(poZmianie);
 }
 
 async function zapiszZmiane(surowa: Json, opis: string, kto: string): Promise<Odpowiedz> {
@@ -139,29 +146,40 @@ async function zapiszZmiane(surowa: Json, opis: string, kto: string): Promise<Od
 
   if (po === przed) return { stan: 'nic' };
   zakoncz();
-  await jakoAgent(`agent: ${opis}`, () => zOtwartymElementem(() => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis }))));
+  const wynik = await jakoAgent(`agent: ${opis}`, () => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis })));
 
   if (useWidok.getState().strona === 'nowa') useWidok.setState({ strona: 'belka' });
   powiadom({ tytul: `Agent: ${opis}`, przycisk: 'Cofnij', onPrzycisk: () => void cofnijDo(przed) });
 
-  return zrobiono();
+  return wynik;
 }
 
 async function wHistorii(kierunek: 'cofnij' | 'ponow'): Promise<Odpowiedz> {
   if (historia(kierunek === 'cofnij' ? 'przeszlosc' : 'przyszlosc').length === 0) return { stan: 'nic' };
-  await jakoAgent(kierunek === 'cofnij' ? 'agent cofnął zmianę' : 'agent ponowił zmianę', () => zOtwartymElementem(kierunek === 'cofnij' ? cofnijNaEkranie : ponowNaEkranie));
 
-  return zrobiono();
+  return jakoAgent(kierunek === 'cofnij' ? 'agent cofnął zmianę' : 'agent ponowił zmianę', kierunek === 'cofnij' ? cofnijNaEkranie : ponowNaEkranie);
 }
 
-async function otworzTresc(surowa: Json, opis: string, kto: string): Promise<Odpowiedz> {
+async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promise<Odpowiedz> {
+  const stan = await otwieranie;
+
+  switch (stan) {
+    case 'zamieniono': return zrobiono(wersja());
+    case 'zmienił człowiek': return konflikt();
+    case 'czeka konflikt': return odmowa(CZEKA_KONFLIKT);
+    case 'nie zapisano poprzedniego': return odmowa('Niczego nie otwarto. Dokumentu, który jest teraz w oknie, nie udało się zapisać, a otwarcie innego by go zgubiło. Powiedz o tym użytkownikowi.');
+    case 'nie ma czego otworzyć': return odmowa('Nie otwarto tego projektu. Id podaje stan z zapisane.');
+    default: return stan satisfies never;
+  }
+}
+
+async function otworzTresc(surowa: Json, opis: string, kto: string, wolno: () => boolean): Promise<Odpowiedz> {
   const nowa = sprawdzTresc(surowa);
 
   if (!nowa.ok) return odmowa(`Niczego nie otwarto. ${nowa.powod}`);
   const { agent: _, ...tresc } = nowa.tresc;
-  const otwarto = await otworzOdAgenta(zeSladem(null, tresc as Tresc, { kto, kiedy: new Date().toISOString(), co: opis }));
 
-  return otwarto ? zrobiono() : odmowa(CZEKA_KONFLIKT);
+  return poOtwarciu(otworzOdAgenta(zeSladem(null, tresc as Tresc, { kto, kiedy: new Date().toISOString(), co: opis }), wolno));
 }
 
 const CZEKA_KONFLIKT = 'Niczego nie otwarto. W oknie Strzemienia czeka pytanie, którą wersję dokumentu zostawić. Musi na nie odpowiedzieć użytkownik.';
@@ -175,7 +193,7 @@ async function zapisane(): Promise<Odpowiedz> {
   return { stan: 'zapisane', lista: lista.map(({ id, nazwa, zmieniono }) => ({ id, nazwa, zmieniono })) };
 }
 
-async function usunZapisany(id: string): Promise<Odpowiedz> {
+async function usunZapisany(id: string, naWersji: string): Promise<Odpowiedz> {
   await odswiezListe();
   const wpis = useZapis.getState().lista?.find((w) => w.id === id);
 
@@ -186,9 +204,8 @@ async function usunZapisany(id: string): Promise<Odpowiedz> {
   }));
 
   if (!zgoda) return odmowa(KOMUNIKATY.czlowiekNieOdpowiedzial);
-  await usunZListy(wpis);
 
-  return zrobiono();
+  return zrobiono((await usunZListy(wpis)) ? wersja() : naWersji);
 }
 
 function migawka(): Odpowiedz {
@@ -217,39 +234,41 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
 
   if (Date.now() > wazneDo) return odmowa(KOMUNIKATY.nieOdpowiada);
 
+  const wolno = (): boolean => p.wersja === wersja() && !trwaGest();
+
   switch (p.co) {
     case 'zapisz': return zapiszZmiane(p.tresc, p.opis, kto);
     case 'cofnij':
     case 'ponow': return wHistorii(p.co);
-    case 'otworz': return otworzTresc(p.tresc, p.opis, kto);
-    case 'otworzZapisany': {
-      await otworzZapisany(p.id);
+    case 'otworz': return otworzTresc(p.tresc, p.opis, kto, wolno);
+    case 'otworzZapisany': return poOtwarciu(otworzZapisanyOdAgenta(p.id, wolno));
+    case 'zapiszKopie': {
+      if (!(await zapiszJako(p.nazwa))) return odmowa('Nie zapisano kopii. Powód jest w oknie Strzemienia.');
 
-      return dokument().zrodlo?.id === p.id ? zrobiono() : odmowa('Nie otwarto tego projektu. Id podaje stan z zapisane.');
+      return zrobiono(jestZapisany(dokument()) ? wersja() : p.wersja);
     }
 
-    case 'zapiszKopie': return (await zapiszJako(p.nazwa)) ? zrobiono() : odmowa('Nie zapisano kopii. Powód jest w oknie Strzemienia.');
-    case 'usunZapisany': return usunZapisany(p.id);
+    case 'usunZapisany': return usunZapisany(p.id, p.wersja);
     case 'ekran': {
       const blad = await ustawEkran(p.zmiana);
 
       if (blad) return odmowa(blad);
       const zrzut = p.zrzut ? await zrobZrzut() : null;
 
-      return { stan: 'ekran', wersja: wersja(), ekran: ekranTeraz(), ...(zrzut && { zrzut }) };
+      return { stan: 'ekran', wersja: p.wersja, ekran: ekranTeraz(), ...(zrzut && { zrzut }) };
     }
 
     case 'pobierz':
       pobierzPlik(Uint8Array.from(atob(p.plik.base64), (z) => z.charCodeAt(0)), p.plik.typ, p.plik.nazwa);
 
-      return zrobiono();
+      return zrobiono(p.wersja);
     case 'notka': {
       const { tresc } = dokument();
 
       if (!jestBelka(tresc) && !(jestTeczka(tresc) && !useUklad.getState().zeStropu)) return odmowa('Do druku jest na razie notka belki i opis całego stropu.');
       useWidok.setState({ strona: 'belka', notka: true });
 
-      return zrobiono();
+      return zrobiono(p.wersja);
     }
 
     case 'uloz': {
@@ -261,7 +280,7 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
       if (useZadania.getState().tryb === 'uklada' && useWidok.getState().strona === 'zadania') useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, zadanie, zmieniono: new Date().toISOString() } } : s));
       else await otworzWczytane(zadanie);
 
-      return zrobiono();
+      return zrobiono(p.wersja);
     }
 
     default: return p satisfies never;

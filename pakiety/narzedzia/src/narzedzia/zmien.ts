@@ -3,7 +3,7 @@ import type { Tresc } from '@strzemie/dokumenty';
 import { z } from 'zod';
 import { cel } from '../cel.ts';
 import { poprawnaTresc } from '../czytnik.ts';
-import { czytaj, zrobione } from '../czytaj.ts';
+import { czytaj, ZMIENIL_TUZ_PO, zrobione } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
 import { dodano, krotko, usunieto, ustawiono } from '../slowami.ts';
 import { kluczPropozycji, odczytajIdPropozycji, policzPropozycje } from '../propozycje.ts';
@@ -91,10 +91,10 @@ export const zmien = narzedzie({
 
     if (dzialania.length === 1 && (pierwsze!.co === 'cofnij' || pierwsze!.co === 'ponow')) {
       if (naProbe) throw new BladNarzedzia('Cofania nie pokazuje się na próbę.');
-      zrobione(await okno.wykonaj({ co: pierwsze!.co, wersja }, otoczenie));
+      const nowa = zrobione(await okno.wykonaj({ co: pierwsze!.co, wersja }, otoczenie));
       const po = await czytaj(otoczenie, { wersja });
 
-      return { wersja: po.wersja, zmieniono: true, zmiany: [pierwsze!.co === 'cofnij' ? 'cofnięto ostatnią zmianę' : 'ponowiono zmianę'], dodane: [], przed, po: werdykt(po.cel.rachunek()) };
+      return { wersja: nowa, zmieniono: true, zmiany: [pierwsze!.co === 'cofnij' ? 'cofnięto ostatnią zmianę' : 'ponowiono zmianę', ...(po.wersja === nowa ? [] : [ZMIENIL_TUZ_PO])], dodane: [], przed, po: werdykt(po.cel.rachunek()) };
     }
 
     const praca = dzialania.reduce<Praca>((p, d, nr) => wykonajJedno(m.tresc, p, d, wersja, propozycje, nr), { tresc: m.tresc, opisy: [], dodane: [] });

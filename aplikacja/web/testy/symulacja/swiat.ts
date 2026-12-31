@@ -2,9 +2,10 @@ import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { build } from 'vite';
 import { zJson, type Json } from '@strzemie/edycja/json';
-import type { Odpowiedz, Polecenie } from '@strzemie/narzedzia';
+import { KOMUNIKATY, odmowa, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import type { Projekt } from '@strzemie/silnik';
 import { nowyMost, type MostOkien, type ZdarzenieOkna } from '../../../serwer/src/agent/most.ts';
+import { oknoProgramu, type OknoProgramu } from '../../../serwer/src/agent/okno-programu.ts';
 import { utworzApi } from '../../../serwer/src/api.ts';
 import { otworzMagazyn, type Magazyn } from '../../../serwer/src/baza.ts';
 import type { Strona } from './wejscie.ts';
@@ -12,6 +13,12 @@ import type { Strona } from './wejscie.ts';
 const ADRES = 'http://localhost:4310';
 
 const PRZEKROCZONY_CZAS_MS = 8000;
+
+const WERSJA = 'z symulacji';
+
+const TOKEN = 'token-z-symulacji';
+
+const brakPolaczenia = (code: 'ECONNREFUSED' | 'ECONNRESET'): TypeError => new TypeError('fetch failed', { cause: { code } });
 
 const NAJWIECEJ_ZDARZEN = 20_000;
 
@@ -79,13 +86,16 @@ export class Swiat {
   teraz = 1_800_000_000_000;
   readonly los: () => number;
   readonly magazyn: Magazyn = otworzMagazyn(':memory:');
-  readonly most: MostOkien;
+  most: MostOkien;
+  dziala = true;
   readonly okna: Okno[] = [];
   readonly bledy: unknown[] = [];
   private readonly api = utworzApi(this.magazyn);
   private readonly wspolna = new Map<string, string>([['strzemie.roboczy', 'null']]);
   private readonly siec: Siec;
   private readonly skrypt: vm.Script;
+  private readonly wToku = new Set<() => void>();
+  private adresWPliku: string | null = ADRES;
   private kolejka: Zaplanowane[] = [];
   private nr = 0;
 
@@ -93,7 +103,61 @@ export class Swiat {
     this.skrypt = skrypt;
     this.los = losowe(ziarno);
     this.siec = siec;
-    this.most = nowyMost(() => ADRES, { teraz: () => this.teraz, zaplanuj: (f, ms) => this.zaplanuj(ms, f) });
+    this.most = this.nowyMost();
+  }
+
+  private nowyMost(): MostOkien {
+    return nowyMost(() => ADRES, { teraz: () => this.teraz, zaplanuj: (f, ms) => this.zaplanuj(ms, f) });
+  }
+
+  zatrzymajSerwer(jak: 'zamknięty' | 'zabity'): void {
+    this.dziala = false;
+
+    if (jak === 'zamknięty') {
+      this.adresWPliku = null;
+      this.most.zamknij();
+    } else for (const z of this.zerwania) this.zaplanuj(this.opoznienie(), z.zerwij);
+
+    for (const zerwij of this.wToku) zerwij();
+    this.wToku.clear();
+  }
+
+  uruchomSerwer(): void {
+    this.dziala = true;
+    this.adresWPliku = ADRES;
+    this.most = this.nowyMost();
+  }
+
+  private polacz<T>(naKogoCzeka: 'serwer' | 'okno', praca: () => Promise<T>): Promise<T> {
+    return new Promise((ok, zle) => {
+      this.zaplanuj(this.opoznienie(), () => {
+        if (!this.dziala) return zle(brakPolaczenia('ECONNREFUSED'));
+        const zerwij = () => zle(brakPolaczenia('ECONNRESET'));
+        this.wToku.add(zerwij);
+
+        const gotowe = praca().then((wynik) => {
+          this.zaplanuj(this.opoznienie(), () => {
+            this.wToku.delete(zerwij);
+            ok(wynik);
+          });
+        });
+
+        return naKogoCzeka === 'serwer' ? gotowe : undefined;
+      });
+    });
+  }
+
+  agentStdio(): OknoProgramu {
+    return oknoProgramu({
+      plik: () => ({ token: TOKEN, adres: this.adresWPliku, wersja: WERSJA }),
+      wyslij: (_, { body, signal }) => this.polacz('okno', async () => {
+        const { kto, polecenie } = JSON.parse(String(body)) as { kto: string; polecenie: Json };
+        const odpowiedz = await this.most.wykonaj(zPolecenie.parse(polecenie), { kto, przerwij: signal ?? new AbortController().signal });
+        const tekst = JSON.stringify({ wersja: WERSJA, odpowiedz });
+
+        return { ok: true, status: 200, text: async () => tekst, json: async () => zJson.parse(JSON.parse(tekst)) };
+      }),
+    }, WERSJA);
   }
 
   zaplanuj(ms: number, f: () => void | Promise<void>, okno: Karta | null = null): () => void {
@@ -139,11 +203,9 @@ export class Swiat {
       if (bezZapytania || bezOdpowiedzi) this.zaplanuj(PRZEKROCZONY_CZAS_MS, () => zle(new Error('Przekroczony czas.')), okno);
 
       if (bezZapytania) return;
-      this.zaplanuj(this.opoznienie(), async () => {
-        const { status, tekst } = await this.serwer(adres, method, body as string | undefined);
-
-        if (!bezOdpowiedzi) this.zaplanuj(this.opoznienie(), () => ok({ ok: status < 300, status, json: async () => (tekst === '' ? null : zJson.parse(jsonOkna.parse(tekst))) }), okno);
-      });
+      this.polacz('serwer', () => this.serwer(adres, method, body as string | undefined)).then(({ status, tekst }) => {
+        if (!bezOdpowiedzi) this.zaplanuj(0, () => ok({ ok: status < 300, status, json: async () => (tekst === '' ? null : zJson.parse(jsonOkna.parse(tekst))) }), okno);
+      }, (e: Error) => { this.zaplanuj(0, () => zle(e), okno); });
     });
   }
 
@@ -167,8 +229,9 @@ export class Swiat {
   }
 
   private zrodloZdarzen(okno: Karta) {
-    const { most, zerwania } = this;
+    const { zerwania } = this;
     const [zaplanuj, opoznienie, teraz] = [this.zaplanuj.bind(this), this.opoznienie.bind(this), () => this.teraz];
+    const podlacz: MostOkien['podlacz'] = (klucz, nadaj) => (this.dziala ? this.most.podlacz(klucz, nadaj) : null);
 
     return class {
       private readonly sluchacze = new Map<string, (e: { data: string }) => void>();
@@ -179,7 +242,7 @@ export class Swiat {
         const klucz = adres.split('/')[4]!;
         zaplanuj(opoznienie(), () => {
           if (!this.otwarte || !okno.zyje) return;
-          this.odlacz = most.podlacz(klucz, (z: ZdarzenieOkna) => {
+          this.odlacz = podlacz(klucz, (z: ZdarzenieOkna) => {
             const data = JSON.stringify(z);
             this.ostatnie = Math.max(this.ostatnie, teraz() + opoznienie());
             zaplanuj(this.ostatnie - teraz(), () => { if (this.otwarte) this.powiedz('message', data); }, okno);
@@ -265,7 +328,12 @@ export class Swiat {
   }
 
   zlec(polecenie: Polecenie, kto = 'Agent'): Promise<Odpowiedz> {
-    return this.most.wykonaj(polecenie, { kto, przerwij: new AbortController().signal });
+    if (!this.dziala) return Promise.resolve(odmowa(KOMUNIKATY.programZamkniety));
+    const zerwane = Promise.withResolvers<Odpowiedz>();
+    const zerwij = () => zerwane.resolve(odmowa(KOMUNIKATY.zamknietoWTrakcie));
+    this.wToku.add(zerwij);
+
+    return Promise.race([zerwane.promise, this.most.wykonaj(polecenie, { kto, przerwij: new AbortController().signal })]).finally(() => this.wToku.delete(zerwij));
   }
 
   projekty(): Projekt[] {

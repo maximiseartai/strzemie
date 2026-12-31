@@ -1,6 +1,6 @@
 import type vm from 'node:vm';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CZEKAJ_NA_OKNO_MS, type Odpowiedz } from '@strzemie/narzedzia';
+import { CZEKAJ_NA_OKNO_MS, oknoPolecenia, oknoWersji, type Migawka, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import type { Projekt } from '@strzemie/silnik';
 import { Swiat, zbudujStrone, type Okno, type Siec } from './symulacja/swiat.ts';
 
@@ -29,7 +29,11 @@ interface Zlecona {
   wyslano: number;
   odpowiedz: Odpowiedz | null;
   wykonano: number[];
+  wPamieci: boolean;
+  otwiera: boolean;
 }
+
+type Zlec = (p: Polecenie) => Promise<Odpowiedz>;
 
 let skrypt: vm.Script;
 
@@ -45,6 +49,7 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   const problemy: string[] = [];
   const zle = (co: string) => problemy.push(`${((s.teraz - start) / 1000).toFixed(1)} s: ${co}`);
   const start = s.teraz;
+  const zPamieci: string[] = [];
   let numer = 0;
   const praca = { koniec: false };
   const los = (od: number, dokad: number): number => od + Math.floor(s.los() * (dokad - od));
@@ -58,7 +63,20 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
     okno.strona.useProjekt.subscribe((po, przed) => {
       if (po.projekt !== przed.projekt || po.zrodlo !== przed.zrodlo) slad(`okno ${okno.nr} ${po.sesja === przed.sesja ? '' : 'INNY '}${po.projekt.nazwa}: ${znaki(po.projekt).join(' ')} zrodlo ${JSON.stringify(po.zrodlo)}`);
 
-      if (po.projekt === przed.projekt || po.sesja !== przed.sesja) return;
+      if (po.projekt === przed.projekt) return;
+
+      if (po.sesja !== przed.sesja) {
+        const id = (po.projekt.agent ?? []).at(-1)?.co ?? '';
+        const otwarte = zlecone.get(id);
+
+        if (!otwarte?.otwiera || otwarte.wykonano.length > 0) return;
+        otwarte.wykonano.push(s.teraz);
+
+        if (JSON.stringify(otwarte.widziane) !== JSON.stringify(tresci(przed.projekt))) zle(`${id} zastąpiło dokument, którego agent nie widział`);
+
+        return;
+      }
+
       const [bylo, jest] = [znaki(przed.projekt), znaki(po.projekt)];
 
       for (const id of jest) if (id.startsWith('c-') && !bylo.includes(id)) wpisane.add(id);
@@ -101,26 +119,54 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
     return o;
   };
 
-  const agent = async (): Promise<void> => {
+  const zmieniaj = async (wyslij: Zlec, m: Pick<Migawka, 'wersja' | 'bezOkna'>, p: Projekt): Promise<void> => {
+    if (p.obciazenia.length > 34) return;
+    const id = `a-${++numer}`;
+    const nowy = s.los() < 0.12;
+    const tresc = nowy ? { ...zeZnakiem({ ...p, obciazenia: [] }, id), nazwa: 'Nowa od agenta' } : zeZnakiem(p, id);
+    const z: Zlecona = { widziane: tresci(p), wyslano: s.teraz, odpowiedz: null, wykonano: [], wPamieci: m.bezOkna !== undefined, otwiera: nowy };
+    zlecone.set(id, z);
+    z.odpowiedz = await wyslij({ co: nowy ? 'otworz' : 'zapisz', wersja: m.wersja, tresc, opis: id });
+
+    if (z.odpowiedz.stan !== 'zrobiono' || s.los() < 0.6) return;
+    await czekaj(los(0, 400));
+    await zmieniaj(wyslij, { ...m, wersja: z.odpowiedz.wersja }, tresc);
+  };
+
+  const agent = async (wyslij: Zlec): Promise<void> => {
+    let widzialOkno = false;
+    let znane: string | undefined;
+
     while (!praca.koniec) {
       await czekaj(los(50, 2500));
-      const m = await zlec({ co: 'migawka' });
+      const pytanie = { co: 'migawka', ...(znane !== undefined && s.los() < 0.5 && { okno: znane }) } as const;
+      const m = await wyslij(pytanie);
 
       if (m.stan !== 'migawka') continue;
+      znane = oknoWersji(m.wersja);
+
+      if (oknoPolecenia(pytanie) !== undefined && znane !== pytanie.okno) zle(`agent pytał o okno ${pytanie.okno}, a dostał dokument z ${znane}`);
+
+      if (m.bezOkna && widzialOkno) zle('agent dostał belkę z pamięci, choć pracował już w oknie');
+      widzialOkno ||= !m.bezOkna;
       await czekaj(s.los() < 0.5 ? los(0, 15) : los(0, 1500));
-      const p = m.tresc as Projekt;
 
-      if (p.obciazenia.length > 34) continue;
+      if (s.los() < 0.15 && !m.bezOkna) await wyslij({ co: 'cofnij', wersja: m.wersja });
+      else await zmieniaj(wyslij, m, m.tresc as Projekt);
+    }
+  };
 
-      if (s.los() < 0.15) {
-        await zlec({ co: 'cofnij', wersja: m.wersja });
-        continue;
-      }
+  const program = async (): Promise<void> => {
+    while (!praca.koniec) {
+      await czekaj(los(15_000, 60_000));
 
-      const id = `a-${++numer}`;
-      const z: Zlecona = { widziane: tresci(p), wyslano: s.teraz, odpowiedz: null, wykonano: [] };
-      zlecone.set(id, z);
-      z.odpowiedz = await zlec({ co: 'zapisz', wersja: m.wersja, tresc: zeZnakiem(p, id), opis: id });
+      if (praca.koniec) return;
+      s.zatrzymajSerwer(s.los() < 0.5 ? 'zamknięty' : 'zabity');
+      slad('program stoi');
+      await czekaj(los(200, 12_000));
+
+      if (!s.dziala) s.uruchomSerwer();
+      slad('program działa');
     }
   };
 
@@ -173,12 +219,26 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
     }
   };
 
-  pilnuj(s.otworz());
-  void agent();
-  void agent();
-  void czlowiek();
+  const stdio = s.agentStdio();
+  const naPoczatku = s.los();
+
+  if (naPoczatku < 0.25) s.zatrzymajSerwer('zamknięty');
+
+  if (naPoczatku < 0.5) s.zaplanuj(los(3000, 20_000), () => {
+    if (!s.dziala) s.uruchomSerwer();
+    pilnuj(s.otworz());
+  });
+  else pilnuj(s.otworz());
+  void agent(zlec);
+  void agent((p) => stdio.wykonaj(p, { kto: 'Agent', przerwij: new AbortController().signal }));
+  s.zaplanuj(naPoczatku < 0.5 ? 20_000 : 0, () => {
+    void czlowiek();
+    void program();
+  });
   await s.biegnij(CZAS_PRACY_MS);
   praca.koniec = true;
+
+  if (!s.dziala) s.uruchomSerwer();
   Object.assign(siec, { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0 });
 
   for (const okno of zywe()) {
@@ -195,6 +255,11 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
   }
 
   for (const [id, z] of zlecone) {
+    if (z.wPamieci) {
+      if (z.odpowiedz?.stan === 'zrobiono') zPamieci.push(id);
+      continue;
+    }
+
     if (z.odpowiedz === null) zle(`${id} zostało bez odpowiedzi`);
 
     if (z.wykonano.length > 1) zle(`${id} wykonano ${z.wykonano.length} razy`);
@@ -206,10 +271,14 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
     if (z.odpowiedz?.stan === 'odmowa' && !/Nie wiadomo, czy/.test(z.odpowiedz.powod) && z.wykonano.length > 0) zle(`${id} odmówiono („${z.odpowiedz.powod}”), a weszło`);
   }
 
-  const gdziekolwiek = new Set([...s.projekty(), ...zywe().map((o) => o.strona.dokument().tresc as Projekt)].flatMap(znaki));
+  const wszystkie = [...s.projekty(), ...zywe().map((o) => o.strona.dokument().tresc as Projekt), ...(stdio.wPamieci() as readonly Projekt[])];
+  const gdziekolwiek = new Set(wszystkie.flatMap(znaki));
   const zaginione = [...wpisane].filter((id) => !cofniete.has(id) && !gdziekolwiek.has(id));
 
   if (zaginione.length > 0) zle(`zginęła praca człowieka: ${zaginione.join(', ')}`);
+  const zgubionePamieci = zPamieci.filter((id) => !gdziekolwiek.has(id));
+
+  if (zgubionePamieci.length > 0) zle(`zginęła praca agenta bez okna: ${zgubionePamieci.join(', ')}`);
 
   for (const o of zywe()) if (!o.strona.jestZapisany(o.strona.dokument()) && znaki(o.strona.dokument().tresc as Projekt).length > 0) zle(`okno ${o.nr} zostało z niezapisaną pracą`);
   expect(problemy, `ziarno ${ziarno}`).toEqual([]);

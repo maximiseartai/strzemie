@@ -5,7 +5,7 @@ import { zJson } from '@strzemie/edycja/json';
 import { z } from 'zod';
 import { cel } from '../cel.ts';
 import { poprawnaTresc } from '../czytnik.ts';
-import { czytaj, zrobione } from '../czytaj.ts';
+import { czytaj, ZMIENIL_TUZ_PO, zrobione } from '../czytaj.ts';
 import { zWersjaArgumentu, type Polecenie } from '../okno.ts';
 import { nowyDokument, RODZAJE_NOWEGO } from '../nowy.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
@@ -107,9 +107,11 @@ export const dokument = narzedzie({
       }
     })();
 
-    zrobione(await okno.wykonaj(polecenie, otoczenie));
+    const nowa = zrobione(await okno.wykonaj(polecenie, otoczenie));
     const m = await czytaj(otoczenie, { wersja });
 
-    return { wersja: m.wersja, rodzaj: m.cel.rodzaj, nazwa: m.tresc.nazwa, werdykt: werdykt(cel(m.tresc).rachunek()), uwagi };
+    if (m.wersja !== nowa) uwagi.push(ZMIENIL_TUZ_PO);
+
+    return { wersja: nowa, rodzaj: m.cel.rodzaj, nazwa: m.tresc.nazwa, werdykt: werdykt(cel(m.tresc).rachunek()), uwagi };
   },
 });
