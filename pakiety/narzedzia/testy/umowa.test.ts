@@ -6,6 +6,7 @@ import { OPISY, RODZAJE_OPISU } from '../src/rodzaje/schematy.ts';
 import type { LiczbyZeZrodlem, OknoOdczytu } from '../src/typ.ts';
 import { zDaneDokumentu, zLiczba, zZmierzona } from '../src/wspolne.ts';
 import { pole, POLA } from '../src/pola.ts';
+import { polaSlownika } from '../src/slownik-pol.ts';
 import { rozmowa } from './pomoc.ts';
 
 const BUDZET_ZNAKOW = 12_000;
@@ -81,6 +82,8 @@ interface SchematJson {
   readonly anyOf?: readonly SchematJson[];
   readonly type?: string | readonly string[];
   readonly description?: string;
+  readonly propertyNames?: { readonly enum?: readonly string[] };
+  readonly additionalProperties?: SchematJson | false;
 }
 
 function pola(s: SchematJson, gdzie: string, rodzic: string): Lisc[] {
@@ -89,7 +92,7 @@ function pola(s: SchematJson, gdzie: string, rodzic: string): Lisc[] {
   return [
     ...w.flatMap((v) => pola(v, gdzie, rodzic)),
     ...(s.items ? pola(s.items, gdzie, rodzic) : []),
-    ...Object.entries(s.properties ?? {}).flatMap(([n, p]) => {
+    ...Object.entries({ ...s.properties, ...polaSlownika(s) }).flatMap(([n, p]) => {
       const kroki = n.split('.').filter((k) => !k.startsWith('<'));
       const klucz = kroki.at(-1)!;
       const nad = kroki.at(-2) ?? rodzic;

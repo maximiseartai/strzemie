@@ -138,7 +138,7 @@
   "aplikacja/web/src/klocki/Wyboczenie.tsx": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":6,"unicorn/consistent-function-scoping":3},
   "aplikacja/web/src/klocki/Wyniki.tsx": {"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":5},
   "aplikacja/web/src/klocki/index.tsx": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":6,"unicorn/consistent-function-scoping":1},
-  "aplikacja/web/src/klocki/klocki.module.css": {"repo/bez-komentarzy":9,"repo/ramka-spoza-skali":1},
+  "aplikacja/web/src/klocki/klocki.module.css": {"repo/bez-komentarzy":9},
   "aplikacja/web/src/klocki/liczby.ts": {"anti-slop/require-readable-spacing":3,"repo/bez-komentarzy":3},
   "aplikacja/web/src/klocki/naprezenia.ts": {"anti-slop/require-readable-spacing":18,"repo/bez-komentarzy":11},
   "aplikacja/web/src/klocki/numery.ts": {"anti-slop/require-readable-spacing":13,"repo/bez-komentarzy":5},

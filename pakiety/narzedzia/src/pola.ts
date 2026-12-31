@@ -12,7 +12,7 @@ const NAZWY = {
   skosG: ['wysokość skosu górnego', 'mm'], skosD: ['wysokość skosu dolnego', 'mm'], tw: ['grubość ścianki', 'mm'], tg: ['grubość płyty górnej', 'mm'], td: ['grubość płyty dolnej', 'mm'], wspornik: ['wysięg płyty poza ściankę', 'mm'],
   polka: ['gdzie leży półka'], strona: ['strona półki'], usztywniony: ['strop trzyma belkę z boku'],
 
-  dlugosc: ['długość', 'm'], x: ['miejsce', 'm'], y: ['miejsce w górę', 'm'], z: ['miejsce ku patrzącemu', 'm'], 'polaczenia.z': ['skąd'], 'polaczenie.z': ['skąd'], x1: ['początek', 'm'], x2: ['koniec', 'm'], odX: ['początek', 'm'], doX: ['koniec', 'm'], dx: ['odległość od pierwszej osi', 'm'], od: ['od'], do: ['do'], koniec: ['koniec'], obszar: ['część płyty'],
+  dlugosc: ['długość', 'm'], 'polaczenia.z': ['skąd'], 'polaczenie.z': ['skąd'], x1: ['początek', 'm'], x2: ['koniec', 'm'], odX: ['początek', 'm'], doX: ['koniec', 'm'], dx: ['odległość od pierwszej osi', 'm'], od: ['od'], do: ['do'], koniec: ['koniec'], obszar: ['część płyty'],
   stezonaZBoku: ['strop trzyma belkę z boku na całej długości'], strzalkaOdwrotna: ['strzałka odwrotna', 'mm'], przyrostGraniczny: ['graniczny przyrost ugięcia L/n', BEZ], 'belka.obrot': ['obrót przekroju', '°'],
   'wiezy.obrot': ['obrót'], 'wBok.obrot': ['obrót w bok'], 'zwalnia.obrot': ['puszcza obrót'], 'wiezy.pion': ['pion'], 'zwalnia.pion': ['puszcza pion'], 'wyboczenie.pion': ['wyboczenie w wysokości przekroju'], 'wiezy.wzdluz': ['wzdłuż'], 'zwalnia.wzdluz': ['puszcza wzdłuż'], przesuw: ['przesuw w bok'], wiezy: ['co trzyma podpora'], wBok: ['co trzyma podpora w bok'], zwalnia: ['co puszcza przegub'],
   'pion.sztywnosc': ['sztywność', 'kN/m'], 'wzdluz.sztywnosc': ['sztywność', 'kN/m'], 'przesuw.sztywnosc': ['sztywność', 'kN/m'], 'obrot.sztywnosc': ['sztywność', 'kNm/rad'],
@@ -30,7 +30,7 @@ const NAZWY = {
 
   dzialanie: ['pochodzenie obciążenia'], przypadek: ['przypadek'], schemat: ['schemat'], poziom: ['skąd działa'], P: ['siła', 'kN'], 'obciazenie.M': ['moment', 'kNm'], 'obciazenia.M': ['moment', 'kNm'], 'razem.M': ['moment', 'kNm'], 'stale.M': ['moment', 'kNm'], 'zmienne.M': ['moment', 'kNm'], T: ['moment skręcający', 'kNm'], N: ['siła podłużna', 'kN'], V: ['siła pionowa', 'kN'], q1: ['wartość na początku', 'kN/m'], q2: ['wartość na końcu', 'kN/m'], t1: ['skręcanie na początku', 'kNm/m'], t2: ['skręcanie na końcu', 'kNm/m'], g: ['ciężar', 'kN/m²'],
   'obciazenia.q': ['wartość'], 'obciazenie.q': ['wartość'], 'strop.q': ['obciążenie użytkowe', 'kN/m²'], szerokoscZebra_mm: ['szerokość żebra', 'mm'], 'grunt.q': ['opór gruntu', 'kPa'], scianki: ['ścianki działowe', 'kN/m²'], redukcja: ['zmniejszenie dużej powierzchni'], uzytkowanie: ['sposób użytkowania'], rozklad: ['rozkład'], obustronnie: ['płyta po obu stronach'], warstwy: ['warstwy'], strop: ['strop'], zeStropu: ['zebrane ze stropu'], czesc: ['część'],
-  mimosrod: ['przesunięcie od osi', 'mm'], 'obciazenia.kat': ['kąt od pionu', '°'], 'obciazenie.kat': ['kąt od pionu', '°'], 'podpora.kat': ['obrót podpory', '°'], pochylenie: ['pochylenie wzdłuż', '°'], 'obciazenia.wysokosc': ['wysokość przyłożenia', 'mm'], 'obciazenie.wysokosc': ['wysokość przyłożenia', 'mm'], '.wysokosc': ['wysokość', 'm'], obustronne: ['w obie strony'], kierunek: ['kierunek'], wzgledem: ['kąt liczony od'], naRzut: ['na rzut poziomy'], ruch: ['wymuszony ruch'],
+  mimosrod: ['przesunięcie od osi', 'mm'], 'ruch.x': ['przesunięcie podpory w prawo', 'mm'], 'ruch.y': ['przesunięcie podpory w górę', 'mm'], 'ruch.z': ['przesunięcie podpory ku patrzącemu', 'mm'], 'ruch.wokolX': ['obrót podpory wokół osi x', 'mrad'], 'ruch.wokolY': ['obrót podpory wokół osi y', 'mrad'], 'ruch.wokolZ': ['obrót podpory przeciw zegarowi', 'mrad'], profil: ['profil stalowy'], material: ['materiał'], 'obciazenia.kat': ['kąt od pionu', '°'], 'obciazenie.kat': ['kąt od pionu', '°'], 'podpora.kat': ['obrót podpory', '°'], pochylenie: ['pochylenie wzdłuż', '°'], 'obciazenia.wysokosc': ['wysokość przyłożenia', 'mm'], 'obciazenie.wysokosc': ['wysokość przyłożenia', 'mm'], '.wysokosc': ['wysokość', 'm'], obustronne: ['w obie strony'], kierunek: ['kierunek'], wzgledem: ['kąt liczony od'], naRzut: ['na rzut poziomy'], ruch: ['wymuszony ruch'],
   osie: ['osie pojazdu'], przejazd: ['przejazd po belce'], poziome: ['siły poziome suwnicy'], 'poziome.H': ['siła w bok na oś', 'kN'], 'poziome.ramie': ['wysokość szyny', 'mm'], roznica: ['różnica temperatur góra–dół', '°C'], roznicaBok: ['różnica temperatur przód–tył', '°C'], rownomierna: ['zmiana temperatury', '°C'],
 
   H: ['siła pozioma', 'kN'], Hbok: ['siła pozioma w bok', 'kN'], 'zestaw.gora': ['moment u góry', 'kNm'], 'zestaw.dol': ['moment u dołu', 'kNm'], 'zestawy.gora': ['moment u góry', 'kNm'], 'zestawy.dol': ['moment u dołu', 'kNm'], goraBok: ['moment u góry w bok', 'kNm'], dolBok: ['moment u dołu w bok', 'kNm'],
@@ -49,7 +49,15 @@ const NAZWY = {
   pozar: ['pożar'], wymagana: ['wymagana odporność R', 'min'], odpornosc: ['wymagana odporność R', 'min'], strony: ['grzane ściany'], stalNaZimno: ['pręty obrobione na zimno'], oslona: ['osłona', 'mm'],
 } as const satisfies { readonly [klucz: string]: Pole };
 
-export const POLA: ReadonlyMap<string, Pole> = new Map(Object.entries(NAZWY));
+const W_METRACH = {
+  x: { nazwa: 'miejsce', gdzie: ['podpory', 'przeguby', 'podpora', 'przegub', 'obciazenia', 'obciazenie', 'wezly', 'od', 'do', 'otwory', 'otwor', 'obrys', 'obszar'] },
+  y: { nazwa: 'miejsce w górę', gdzie: ['podpora', 'obciazenie', 'wezly', 'od', 'do', 'otwory', 'otwor', 'obrys', 'obszar'] },
+  z: { nazwa: 'miejsce ku patrzącemu', gdzie: ['wezly', 'od', 'do'] },
+} as const;
+
+const WSPOLRZEDNE = Object.entries(W_METRACH).flatMap(([os, { nazwa, gdzie }]) => gdzie.map((rodzic): [string, Pole] => [`${rodzic}.${os}`, [nazwa, 'm']]));
+
+export const POLA: ReadonlyMap<string, Pole> = new Map([...Object.entries<Pole>(NAZWY), ...WSPOLRZEDNE]);
 
 export interface OpisPola {
   nazwa: string;

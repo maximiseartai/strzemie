@@ -4,7 +4,7 @@ import { NAZWA_NOWEGO } from '@strzemie/edycja/polaczenia';
 import { PODPARCIA } from '@strzemie/edycja/slup';
 import { KIERUNKI } from '@strzemie/edycja/uklad';
 import { zTeczka } from '@strzemie/strop';
-import { zElementSlup, zElementStopa, zUklad, zUstawieniaKlimatu } from '@strzemie/uklady';
+import { zElementSlup, zElementStopa, zObciazenieUkladu, zUklad, zUstawieniaKlimatu } from '@strzemie/uklady';
 import { z } from 'zod';
 
 const klucze = <T extends string, W>(o: Record<T, W>): [T, ...T[]] => Object.keys(o) as [T, ...T[]];
@@ -63,6 +63,12 @@ const zKlimat = z.strictObject({
 
 const zWarstwyGruntu = zProfilGruntu.shape.warstwy.element.partial().required({ rodzaj: true, strop: true }).strict().describe('pierwsza ma strop 0 i zastępuje dotychczasowy grunt; ciężar, kąt, spójność i moduły pominięte program bierze z tablic dla rodzaju i stanu; od modułów zależy osiadanie');
 
+const { roznica, roznicaBok, rownomierna } = temperatura.shape;
+
+const zRuch = zObciazenieUkladu.options.find((o) => o.shape.rodzaj.value === 'osiadanie')!.shape as { ruch: z.ZodType };
+
+const zWlasnyMaterial = z.strictObject({ E: z.number().positive().optional().describe('samo E zmienia też G w tym samym stosunku'), G: z.number().positive().optional(), alfaT: z.number().nonnegative().optional(), ciezar: z.number().nonnegative().optional() });
+
 export const RODZAJE_OPISU = ['belka', 'konstrukcja', 'słup', 'stopa', 'strop', 'ściana', 'płyta'] as const;
 
 export type RodzajOpisu = (typeof RODZAJE_OPISU)[number];
@@ -88,12 +94,12 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
   konstrukcja: {
     schemat: z.object({ materialy: zUklad.shape.materialy, obciazenia: zUklad.shape.obciazenia }),
     wlasnePola: z.object({
-      'prety.<id>.dlugosc': m('rozsuwa konstrukcję'), 'prety.<id>.przekroj': zPrzekroj.describe('cały kształt albo jego pole'), 'wezly.<id>.x': m('także y i z'), 'wezly.<id>.podpora': z.enum(PODPORY).nullable().describe('null = bez podpory'),
+      'prety.<id>.dlugosc': m('rozsuwa konstrukcję'), 'prety.<id>.przekroj': zPrzekroj.describe('cały kształt albo jego pole'), 'prety.<id>.profil': z.string().nullable().describe('np. HEB 200, IPE 300, RK 100x100x5; null = z powrotem beton'), 'prety.<id>.material': zWlasnyMaterial.nullable().describe('null = zwykły beton albo stal'), 'wezly.<id>.x': m(), 'wezly.<id>.y': m(), 'wezly.<id>.z': m(), 'wezly.<id>.podpora': z.enum(PODPORY).nullable().describe('null = bez podpory'),
       ciezarWlasny: z.boolean(), kratownica: z.boolean(), 'klimat.<pole>': z.unknown().describe('pola jak w dodaj: klimat; klimat null zdejmuje śnieg i wiatr'),
     }),
     dodawane: {
       klimat: zKlimat,
-      pret: z.strictObject({ od: koniecPreta, do: koniecPreta, kratownica: z.boolean().optional() }),
+      pret: z.strictObject({ od: koniecPreta, do: koniecPreta, kratownica: z.boolean().optional(), profil: z.string().optional().describe('stalowy, np. HEB 200') }),
       podpora: z.strictObject({ wezel: z.string(), rodzaj: z.enum(PODPORY).optional(), kat: z.number().optional() }),
       przegub: z.union([z.strictObject({ wezel: z.string() }), z.strictObject({ pret: z.string(), koniec: z.enum(['od', 'do']) })]),
       stopa: z.strictObject({ wezel: z.string().describe('dół słupa; rama dostaje wtedy obwiednię') }),
@@ -101,6 +107,8 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
         z.strictObject({ pret: z.string(), q: z.number().describe('kN/m, na całej długości, chyba że podasz x1 i x2'), kierunek, dzialanie, schemat, x1: m().optional(), x2: m().optional(), nazwa: z.string().max(80).optional() }),
         z.strictObject({ ...wezelAlboPret, P: z.number(), kierunek, dzialanie, schemat }),
         z.strictObject({ ...wezelAlboPret, M: z.number().describe('zgodnie z zegarem'), dzialanie, schemat }),
+        z.strictObject({ prety: z.array(z.string()).min(1).describe('ogrzane albo oziębione'), rownomierna, roznica: roznica.optional(), roznicaBok, schemat }),
+        z.strictObject({ wezel: z.string().describe('z podporą'), ruch: zRuch.ruch.describe('tylko w kierunkach, w których podpora trzyma; w dół to ujemne y'), schemat }),
       ]),
     },
     przyklady: [{ co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'BC', q: 12 } }, { co: 'ustaw', gdzie: 'prety.BC.dlugosc', wartosc: 7 }, { co: 'ustaw', element: 'BC', gdzie: 'zbrojenie.prety.dol-1.srednica', wartosc: 25 }, { co: 'dodaj', rodzaj: 'klimat', dane: { miejscowosc: 'Kraków', hala: { dlugosc: 48, rozstaw: 6 } } }],
@@ -131,13 +139,13 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
   },
   ściana: {
     schemat: z.unknown(),
-    wlasnePola: z.object({ grubosc: z.number(), 'otwory.<id>.x': m('od lewego dolnego rogu ściany'), 'otwory.<id>.y': m(), 'otwory.<id>.b': m(), 'otwory.<id>.h': m(), 'obrys.<naroże>.x': m('także y'), ciezarWlasny: z.boolean(), 'obciazenia.<id>.q': z.number().describe('kN/m'), 'obciazenia.<id>.dzialanie': z.enum(ODDZIALYWANIA), 'materialy.beton': z.string(), 'zbrojenie.srednica': z.number() }),
+    wlasnePola: z.object({ grubosc: z.number(), 'otwory.<id>.x': m('od lewego dolnego rogu ściany'), 'otwory.<id>.y': m(), 'otwory.<id>.b': m(), 'otwory.<id>.h': m(), 'obrys.<naroże>.x': m(), 'obrys.<naroże>.y': m(), ciezarWlasny: z.boolean(), 'obciazenia.<id>.q': z.number().describe('kN/m'), 'obciazenia.<id>.dzialanie': z.enum(ODDZIALYWANIA), 'materialy.beton': z.string(), 'zbrojenie.srednica': z.number() }),
     dodawane: { otwor, podpora: z.strictObject({ x: m(), y: m(), rodzaj: z.enum(['nieprzesuwna', 'przesuwna', 'krawedz']) }), obciazenie: obciazeniePowierzchni, pret: z.strictObject({ od: koniecPreta, do: koniecPreta }).describe('pręt kratownicy') },
     przyklady: [{ co: 'ustaw', gdzie: 'otwory.O1.x', wartosc: 1.8 }, { co: 'ustaw', gdzie: 'grubosc', wartosc: 300 }],
   },
   płyta: {
     schemat: z.unknown(),
-    wlasnePola: z.object({ grubosc: z.number(), narozaMogaSieUniesc: z.boolean(), ciezarWlasny: z.boolean(), 'obciazenia.<id>.q': z.number().describe('kN/m²'), 'obciazenia.<id>.dzialanie': z.enum(ODDZIALYWANIA), 'obrys.<naroże>.x': m('także y'), 'materialy.beton': z.string(), 'zbrojenie.srednica': z.number() }),
+    wlasnePola: z.object({ grubosc: z.number(), narozaMogaSieUniesc: z.boolean(), ciezarWlasny: z.boolean(), 'obciazenia.<id>.q': z.number().describe('kN/m²'), 'obciazenia.<id>.dzialanie': z.enum(ODDZIALYWANIA), 'obrys.<naroże>.x': m(), 'obrys.<naroże>.y': m(), 'materialy.beton': z.string(), 'zbrojenie.srednica': z.number() }),
     dodawane: { otwor, podpora: z.strictObject({ x: m(), y: m(), rodzaj: z.enum(['podparta', 'utwierdzona', 'slup']) }), obciazenie: obciazeniePowierzchni },
     przyklady: [{ co: 'ustaw', gdzie: 'grubosc', wartosc: 200 }, { co: 'dodaj', rodzaj: 'podpora', dane: { x: 3, y: 3, rodzaj: 'slup' } }],
   },

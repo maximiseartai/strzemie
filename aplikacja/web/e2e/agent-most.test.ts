@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import type { Odpowiedz, Polecenie } from '@strzemie/narzedzia/okno';
 import type { Projekt } from '@strzemie/silnik';
 import { STARTOWA, wytrzyma, zSila } from './silnik.ts';
+import { przykryte } from './przykryte.ts';
 import { expect, menuBelki, odpowiedz, poRuchu, test, ustawSile, zMenu, type Serwer } from './zaplecze.ts';
 
 type Bez<T, K extends string> = T extends unknown ? Omit<T, K> : never;
@@ -182,6 +183,7 @@ test('usunięcie projektu czeka na kliknięcie człowieka', async ({ page, serwe
   const usun = async () => zlec({ co: 'usunZapisany', wersja: (await migawka()).wersja, id: (await serwer.lista())[0]!.id });
   const odmowione = usun();
   await expect(page.getByText(/^Agent chce usunąć/)).toBeVisible();
+  await expect.poll(() => przykryte(page), 'powiadomienie agenta niczego do naciśnięcia nie przykrywa').toEqual([]);
   const start = Date.now();
   await migawka();
   expect(Date.now() - start, 'odczyt nie czeka na odpowiedź człowieka').toBeLessThan(3000);

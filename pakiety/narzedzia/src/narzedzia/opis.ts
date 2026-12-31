@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ZACZATKI_NOWEGO } from '../nowy.ts';
 import { pole, poleSciezki, type OpisPola } from '../pola.ts';
+import { polaSlownika } from '../slownik-pol.ts';
 import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from '../rodzaje/schematy.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { cudze, idy, zdanie } from '../zdanie.ts';
@@ -18,6 +19,8 @@ interface Schemat {
   minimum?: number;
   exclusiveMinimum?: number;
   maximum?: number;
+  propertyNames?: { enum?: string[] };
+  additionalProperties?: Schemat | false;
 }
 
 const WIELKA = 1e9;
@@ -27,7 +30,7 @@ const zakres = ({ minimum, exclusiveMinimum, maximum }: Schemat): string => [
 ].filter(Boolean).join(' ');
 
 const zOpisem = (s: Schemat, t: string, klucz = '', p: OpisPola | null = null): string => {
-  const grupa = s.const !== undefined || s.properties !== undefined || s.items !== undefined || (s.oneOf ?? s.anyOf)?.some((w) => w.properties !== undefined);
+  const grupa = s.const !== undefined || s.properties !== undefined || s.propertyNames?.enum !== undefined || s.items !== undefined || (s.oneOf ?? s.anyOf)?.some((w) => w.properties !== undefined);
   const slowa = [...(grupa ? [] : [p?.nazwa === klucz ? undefined : p?.nazwa, p?.jednostka]), s.description].filter(Boolean).join(', ');
 
   return slowa ? `${t} (${slowa})` : t;
@@ -46,13 +49,13 @@ function typPola(s: Schemat, rodzic: string): string {
 
   if (s.items) return `lista [${typPola(s.items, rodzic)}]`;
 
-  if (s.properties) return `{${polaObiektu(s, rodzic)}}`;
+  if (s.properties || s.propertyNames?.enum) return `{${polaObiektu(s, rodzic)}}`;
   const nazwa = [s.type ?? []].flat().map((t) => NAZWY_TYPOW.get(t) ?? t).join(' albo ');
 
   return [nazwa, zakres(s)].filter(Boolean).join(' ');
 }
 
-const polaObiektu = (s: Schemat, rodzic: string): string => Object.entries(s.properties ?? {}).map(([n, p]) => `${n}${s.required?.includes(n) ? '' : '?'}: ${zOpisem(p, typPola(p, n), n, pole(rodzic, n))}`).join(', ');
+const polaObiektu = (s: Schemat, rodzic: string): string => Object.entries({ ...s.properties, ...polaSlownika(s) }).map(([n, p]) => `${n}${s.required?.includes(n) ? '' : '?'}: ${zOpisem(p, typPola(p, n), n, pole(rodzic, n))}`).join(', ');
 
 const naSchemat = (s: z.ZodType): Schemat => z.toJSONSchema(s, { unrepresentable: 'any', io: 'input' }) as Schemat;
 

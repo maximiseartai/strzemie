@@ -267,7 +267,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--odstep-kontrolki);
   padding-top: var(--odstep-grupy);
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .odwrotnie > .grupa {
   max-width: 24rem;
