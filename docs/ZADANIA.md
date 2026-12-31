@@ -70,6 +70,8 @@ To najłatwiejszy przypadek. Dwóch różnych błędów w jednym kroku program n
 
 Kto ma program, ten ma też wynik. Klucza nie da się ukryć, więc ocenę rozstrzyga rozmowa. To zdanie stoi na ekranie i na kartce.
 
+Agent AI zadania nie rozwiązuje. Odmawia, dopóki jest otwarte, a belka otwarta z niego w programie ma w pliku pole `zadanieOdProwadzacego`, więc agent jej nie czyta także po odświeżeniu, z listy i z drugiego okna.
+
 ## Nowy element
 
 Rama, słup albo stopa to nowy wpis w `ELEMENTY` w `pakiety/zadania/src/elementy.ts`. `Element` daje cztery rzeczy: schemat danych, listę wielkości, obliczenie wariantu z decyzją, czy wolno go rozdać, i to samo obliczenie dla danych z pomyłką. Kolejka, sprawdzanie i arkusz działają bez zmian. Klikanie liczb i gotowe błędy są w `belka/`, a nowy element ma własne. Na ekranie dochodzi jego rysunek i to, co ma stać na kartce.

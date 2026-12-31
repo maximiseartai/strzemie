@@ -80,6 +80,8 @@
       "poOtwarciu",
       "otworzTresc",
       "migawka",
+      "zakazZadania",
+      "chybaZeZadanie",
       "wykonaj"
     ],
     "aplikacja/web/src/obrona/stan.ts": [
@@ -104,6 +106,7 @@
       "jestZaczete",
       "najwazniejszyKlopot",
       "odczytano",
+      "nieudaneOdpowiedzi",
       "zapamietaj"
     ],
     "aplikacja/web/src/zadania/odpowiedzi.ts": [
@@ -123,6 +126,9 @@
     "pakiety/zadania/src/format.ts": [
       "zadanieZDanych",
       "zapiszZadanie"
+    ],
+    "aplikacja/web/src/agent/ekran.ts": [
+      "ustawEkran"
     ]
   },
   "mutacje": [
@@ -157,36 +163,6 @@
       "konfiguracja": "Zadania-szeroko.cfg"
     },
     {
-      "nazwa": "zadanie z linku nie ma wyjścia",
-      "gdzie": "zadania/Rozwiazywanie.tsx zUkladania",
-      "zamien": [
-        "\"ZadanieDaSieZamknac\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "ZadanieDaSieZamknac",
-      "konfiguracja": "Zadania-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "zakaz jest sprawdzany tylko na początku polecenia",
-      "gdzie": "agent/okno.ts wykonaj, wolno",
-      "zamien": [
-        "\"AgentNieZaslaniaZadania\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "AgentNieZaslaniaZadania",
-      "konfiguracja": "Zadania-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "dokument nie wie, że jest z zadania",
-      "gdzie": "agent/okno.ts wykonaj",
-      "zamien": [
-        "\"AgentNieZnaBelkiZZadania\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "AgentNieZnaBelkiZZadania",
-      "konfiguracja": "Zadania-po-poprawkach.cfg"
-    },
-    {
       "nazwa": "porażka liczenia wygląda jak liczenie",
       "gdzie": "zadania/Rozwiazywanie.tsx klucz",
       "zamien": [
@@ -210,7 +186,7 @@
       "nazwa": "otwarte zadanie nie pokazuje liczb z pamięci",
       "gdzie": "zadania/stan.ts rozwiaz, najnowsze",
       "zamien": [
-        "liczby |-> Najnowsze(czyta[o].liczby, ekran[o].liczby)]\n",
+        "liczby |-> Najnowsze(Najnowsze(czyta[o].liczby, niezapisane[o].liczby), ekran[o].liczby)]\n",
         "liczby |-> ekran[o].liczby]\n"
       ],
       "lamie": "LiczbyWracaja",
@@ -250,7 +226,7 @@
       "nazwa": "odczyt zastępuje to, co wpisano w tym czasie",
       "gdzie": "zadania/stan.ts rozwiaz, naEkranie",
       "zamien": [
-        "liczby |-> Najnowsze(czyta[o].liczby, ekran[o].liczby)]\n",
+        "liczby |-> Najnowsze(Najnowsze(czyta[o].liczby, niezapisane[o].liczby), ekran[o].liczby)]\n",
         "liczby |-> czyta[o].liczby]\n"
       ],
       "lamie": "LiczbyPrzezyjaPonowneOtwarcie",
@@ -335,21 +311,49 @@
       ],
       "lamie": "StudentWieOInnychDanych",
       "konfiguracja": "Zadania.cfg"
+    },
+    {
+      "nazwa": "po wyjściu z zadania niezapisane liczby nie wracają na ekran",
+      "gdzie": "zadania/stan.ts rozwiaz, nieudaneOdpowiedzi",
+      "zamien": [
+        "liczby |-> Najnowsze(Najnowsze(czyta[o].liczby, niezapisane[o].liczby), ekran[o].liczby)]\n",
+        "liczby |-> Najnowsze(czyta[o].liczby, ekran[o].liczby)]\n"
+      ],
+      "lamie": "LiczbyWracaja",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zadanie z linku nie ma wyjścia",
+      "gdzie": "zadania/Rozwiazywanie.tsx, Zamknij zadanie",
+      "zamien": [
+        "  /\\ tryb' = [tryb EXCEPT ![o] = \"bez zadania\"]\n  /\\ ekran' = [ekran EXCEPT ![o] = Pusto]\n  /\\ klopot' = [klopot EXCEPT ![o].odczyt = FALSE]\n",
+        "  /\\ FALSE\n  /\\ tryb' = tryb\n  /\\ ekran' = ekran\n  /\\ klopot' = klopot\n"
+      ],
+      "lamie": "ZadanieDaSieZamknac",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zakaz jest sprawdzany tylko na początku polecenia",
+      "gdzie": "agent/okno.ts wykonaj, wolno",
+      "zamien": [
+        "  /\\ IF dokument[o] = agent.widzial /\\ AgentWolnoPytac(o)\n",
+        "  /\\ IF dokument[o] = agent.widzial\n"
+      ],
+      "lamie": "AgentNieZaslaniaZadania",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "dokument nie wie, że jest z zadania",
+      "gdzie": "agent/okno.ts zakazZadania, zadanieOdProwadzacego",
+      "zamien": [
+        " /\\ dokument[o] # \"z zadania\"\n",
+        "\n"
+      ],
+      "lamie": "AgentNieZnaBelkiZZadania",
+      "konfiguracja": "Zadania-szeroko.cfg"
     }
   ],
   "znane": {
-    "ZadanieDaSieZamknac": {
-      "konfiguracja": "Zadania-szeroko.cfg",
-      "co": "Zadanie z linku nie ma wyjścia, więc agent odmawia do końca życia okna, także przy własnej belce studenta."
-    },
-    "AgentNieZaslaniaZadania": {
-      "konfiguracja": "Zadania-szeroko.cfg",
-      "co": "Zakaz jest sprawdzany tylko na początku polecenia. Polecenie, które czekało, otwiera swoje na wierzchu, a układanie zadania zdejmuje też zakaz."
-    },
-    "AgentNieZnaBelkiZZadania": {
-      "konfiguracja": "Zadania-szeroko.cfg",
-      "co": "Zakaz żyje tylko w stanie okna. Po odświeżeniu belka z zadania jest zwykłym dokumentem i agent ją liczy."
-    },
     "PorazkeLiczeniaWidac": {
       "konfiguracja": "Zadania-szeroko.cfg",
       "co": "Po awarii wątku liczącego ekran studenta dalej pokazuje „Szukam belki”, aż ktoś zmieni numer."
@@ -359,7 +363,7 @@
       "co": "Rozmowa zaczęta przy ramie, której nie da się policzyć, zostaje pusta. Po naprawie ramy ekran od razu chwali."
     }
   },
-  "potwierdzono": "78cce5467d88",
+  "potwierdzono": "7b48d8d929e6",
   "skroty": {
     "aplikacja/web/src/zadania/stan.ts#Rozwiazywane": "bd351763807c72a2",
     "aplikacja/web/src/zadania/stan.ts#zapisUkladanego": "3f82a15aecd0d837",
@@ -381,15 +385,15 @@
     "aplikacja/web/src/zadania/stan.ts#otworzPlikZadania": "eb9ee22f6f98d7a9",
     "aplikacja/web/src/zadania/stan.ts#otworzWczytane": "e3e164bd88cc962d",
     "aplikacja/web/src/zadania/stan.ts#zapamietajNumer": "ee3a952c6ccff89f",
-    "aplikacja/web/src/zadania/stan.ts#zapamietajOdpowiedz": "bb44d477b97f8cd6",
-    "aplikacja/web/src/zadania/stan.ts#rozwiaz": "d123203c9672fd7d",
+    "aplikacja/web/src/zadania/stan.ts#zapamietajOdpowiedz": "7204df9b0ed715eb",
+    "aplikacja/web/src/zadania/stan.ts#rozwiaz": "2978c861e2053e1d",
     "aplikacja/web/src/zadania/stan.ts#zobaczJakStudent": "0da2472bff2682ac",
     "aplikacja/web/src/zadania/stan.ts#wrocDoZaczetego": "287c8ad0e746bd3f",
     "aplikacja/web/src/zadania/stan.ts#zmienNumer": "997cbb3c65397886",
     "aplikacja/web/src/zadania/stan.ts#odpowiedz": "386efcf405c121ec",
     "aplikacja/web/src/zadania/stan.ts#wrocDoUkladania": "102797a3043ea979",
     "aplikacja/web/src/zadania/otworz.ts#otworzZadanie": "18da5936adfa696c",
-    "aplikacja/web/src/zadania/Rozwiazywanie.tsx#Rozwiazywanie": "e7308b4865851308",
+    "aplikacja/web/src/zadania/Rozwiazywanie.tsx#Rozwiazywanie": "0e8f1056b14d7c4e",
     "aplikacja/web/src/zadania/Ukladanie.tsx#Ukladanie": "57a6832f907fcafa",
     "aplikacja/web/src/zadania/Ukladanie.tsx#Rozdane": "a140e101f11bf50e",
     "aplikacja/web/src/zadania/useWarianty.ts#uruchom": "922737c775a86859",
@@ -399,10 +403,12 @@
     "aplikacja/web/src/api/przegladarka.ts#wykonaj": "6ca9d283d680642a",
     "aplikacja/web/src/api/przegladarka.ts#szuflada": "bdaa9604ce35c144",
     "aplikacja/web/src/api/link.ts#odbierzLink": "6569ac22ce84a980",
-    "aplikacja/web/src/agent/okno.ts#poOtwarciu": "bf88e578ad3b3a12",
+    "aplikacja/web/src/agent/okno.ts#poOtwarciu": "59e0b8821fb86cfd",
     "aplikacja/web/src/agent/okno.ts#otworzTresc": "d41ed82da6559774",
     "aplikacja/web/src/agent/okno.ts#migawka": "fb2ebb44ee3dd14e",
-    "aplikacja/web/src/agent/okno.ts#wykonaj": "d87acdb3c8c38aed",
+    "aplikacja/web/src/agent/okno.ts#zakazZadania": "33a894fc84f684c1",
+    "aplikacja/web/src/agent/okno.ts#chybaZeZadanie": "095aa8b62c6e204e",
+    "aplikacja/web/src/agent/okno.ts#wykonaj": "32860d79e439a328",
     "aplikacja/web/src/obrona/stan.ts#wybierzElement": "191f5012b742c35f",
     "aplikacja/web/src/obrona/stan.ts#usePytania": "d32717396a00c6d2",
     "aplikacja/web/src/obrona/rozmowa.ts#kolejna": "3552fbaa10dad0aa",
@@ -418,7 +424,8 @@
     "aplikacja/web/src/zadania/pamiec.ts#jestZaczete": "5cce70d698ef32b4",
     "aplikacja/web/src/zadania/pamiec.ts#najwazniejszyKlopot": "2d4c9b78ec7789f3",
     "aplikacja/web/src/zadania/pamiec.ts#odczytano": "67e66900621c724c",
-    "aplikacja/web/src/zadania/pamiec.ts#zapamietaj": "10775856168bac7d",
+    "aplikacja/web/src/zadania/pamiec.ts#nieudaneOdpowiedzi": "7a6581e1758bd89e",
+    "aplikacja/web/src/zadania/pamiec.ts#zapamietaj": "f7bdaaea473c8cba",
     "aplikacja/web/src/zadania/odpowiedzi.ts#kluczOdpowiedzi": "04402143e5755dc1",
     "aplikacja/web/src/zadania/odpowiedzi.ts#poczatekKluczy": "220fb7ab001fbf7a",
     "aplikacja/web/src/zadania/odpowiedzi.ts#najnowsze": "0feefeacf3048047",
@@ -428,6 +435,7 @@
     "aplikacja/web/src/zadania/index.tsx#Zadania": "75ba7ad61b92cc32",
     "aplikacja/web/src/zadania/index.tsx#Start": "3c16b0358619e89d",
     "pakiety/zadania/src/format.ts#zadanieZDanych": "c77cc47a6e23f7a3",
-    "pakiety/zadania/src/format.ts#zapiszZadanie": "6bf47fea5e368585"
+    "pakiety/zadania/src/format.ts#zapiszZadanie": "6bf47fea5e368585",
+    "aplikacja/web/src/agent/ekran.ts#ustawEkran": "3152fe4eb90769a8"
   }
 }

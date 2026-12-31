@@ -137,5 +137,6 @@ export const KOMUNIKATY = {
   nieOdpowiada: zdanie`Okno nie odpowiedziało na czas. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.`,
   czlowiekNieOdpowiedzial: zdanie`Użytkownik nie potwierdził tego w oknie Strzemienia. Nic nie zrobiono.`,
   zajete: zdanie`Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.`,
-  zadanieStudenta: zdanie`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam.`,
+  zadanieStudenta: zdanie`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam. Do innej pracy wystarczy, że je zamknie.`,
+  belkaZZadania: zdanie`Na ekranie jest belka z zadania od prowadzącego, więc agent jej nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam. Do innej pracy wystarczy, że otworzy inną belkę.`,
 } as const;

@@ -27,7 +27,9 @@ const SLOWA = {
   OtwieraLink: 'klika link',
   WpisujeNumer: 'wpisuje swój numer',
   WpisujeLiczbe: 'wpisuje policzoną liczbę',
-  OdswiezaOkno: 'odświeża albo zamyka okno',
+  OdswiezaOkno: 'zamyka zadanie albo okno',
+  WychodziZZadania: 'zamyka zadanie albo okno',
+  WracaDoZaczetego: 'wybiera zadanie z listy',
   Oddaje: 'drukuje i oddaje kartkę',
 };
 

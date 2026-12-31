@@ -24,14 +24,14 @@ const zNrOkna = z.literal([1, 2]);
 const zNrWersji = z.literal([1, 2]);
 
 export const zKrok = z.discriminatedUnion('krok', [
-  z.object({ krok: z.literal(['Rozdaje', 'WracaDoRozdanych', 'WszyscyMajaTeDane', 'MijaCisza', 'ZamykaIWracaDoUkladu', 'OtwieraZadanieZPliku', 'DrugieOknoPokazujeListe', 'OtwieraZDawnejListy', 'OtwieraBelkeWProgramie', 'AgentCzyta', 'AgentZaczynaOtwierac', 'AgentOtwiera']) }),
+  z.object({ krok: z.literal(['Rozdaje', 'WracaDoRozdanych', 'WszyscyMajaTeDane', 'MijaCisza', 'ZamykaIWracaDoUkladu', 'OtwieraZadanieZPliku', 'DrugieOknoPokazujeListe', 'OtwieraZDawnejListy', 'OtwieraBelkeWProgramie', 'OtwieraSwojaBelke', 'AgentCzyta', 'AgentZaczynaOtwierac', 'AgentOtwiera']) }),
   z.object({ krok: z.literal('ZmieniaDane'), wersja: zNrWersji }),
   z.object({ krok: z.literal('OtwieraLink'), okno: zNrOkna, wersja: zNrWersji, numer: z.number(), zlyOdczyt: z.boolean().optional() }),
   z.object({ krok: z.literal('WracaDoZaczetego'), okno: zNrOkna, zlyOdczyt: z.boolean().optional() }),
   z.object({ krok: z.literal('PokazujeZadanie'), okno: zNrOkna, bezMiejsca: z.boolean().optional() }),
   z.object({ krok: z.literal('WpisujeNumer'), okno: zNrOkna, numer: z.number(), bezMiejsca: z.boolean().optional() }),
   z.object({ krok: z.literal('WpisujeLiczbe'), okno: zNrOkna, pytanie: z.literal(['M', 'A']), bezMiejsca: z.boolean().optional() }),
-  z.object({ krok: z.literal(['OdswiezaOkno', 'Oddaje']), okno: zNrOkna }),
+  z.object({ krok: z.literal(['OdswiezaOkno', 'WychodziZZadania', 'Oddaje']), okno: zNrOkna }),
 ]);
 
 export type Krok = z.infer<typeof zKrok>;
@@ -217,8 +217,21 @@ export class Zajecia {
         return;
       }
 
+      case 'WychodziZZadania': {
+        const { okno } = await this.student(k.okno);
+        okno.pokazStart();
+
+        return chwila();
+      }
+
       case 'Oddaje': return;
       case 'OtwieraBelkeWProgramie': return this.otworzWProgramie();
+      case 'OtwieraSwojaBelke': {
+        const { okno } = await this.student(1);
+
+        return this.obokAgenta(() => okno.nowaBelka());
+      }
+
       case 'AgentCzyta': {
         const { nazwa } = await this.pytaAgent();
         this.agentZna ||= nazwa?.startsWith(TYTUL) === true;
@@ -251,9 +264,13 @@ export class Zajecia {
     const wersja = zNrWersji.safeParse(na?.wersja);
 
     if (!na || !wersja.success) throw new Error('Na ekranie nie ma zadania.');
+    await this.obokAgenta(() => okno.otworzPrzyklad({ ...belkaNumeru(wersja.data, na.numer).dane, nazwa: `${TYTUL}, numer ${na.numer}`, zadanieOdProwadzacego: true }));
+  }
+
+  private async obokAgenta(otworz: () => Promise<void>): Promise<void> {
     const czekaSiecAgenta = this.czekaSiec;
     this.czekaSiec = null;
-    await okno.otworzPrzyklad({ ...belkaNumeru(wersja.data, na.numer).dane, nazwa: `${TYTUL}, numer ${na.numer}` });
+    await otworz();
     this.czekaSiec = czekaSiecAgenta;
   }
 

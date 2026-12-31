@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { noweZadanie } from '@strzemie/edycja/zadanie';
+import { KOMUNIKATY } from '@strzemie/narzedzia/okno';
 import { nowyProjekt } from '@strzemie/silnik';
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { odciskBelki, zapiszZadanie, type Wariant } from '@strzemie/zadania';
@@ -336,58 +338,67 @@ it('przy każdym kłopocie z pamięcią ekran mówi, co zrobić, a brak zapisu j
   expect(slowaKlopotu({ nieZapisano: null, nieOdczytano: false })).toBeNull();
 });
 
-naruszenie('ZadanieDaSieZamknac', 'student kończy zadanie, wraca do swojej belki i pyta agenta', async () => {
-  const html = ekranStudenta(policzone(belkaNumeru(1, 7)));
+const przyciski = (html: string): string[] => [...html.matchAll(/data-wariant="\w+" class="[^"]+">(?:<svg.*?<\/svg>)?([^<]+)</gu)].flatMap(([, napis]) => napis ?? []);
+
+obietnica('ZadanieDaSieZamknac', 'student kończy zadanie, zamyka je i pyta agenta o swoją belkę', async () => {
   const okno = await noweOkno();
   await studentLiczy(okno);
-  okno.useWidok.setState({ strona: 'belka' });
+  const wTrakcie = (await coWidziAgent(okno)).stan;
+  okno.pokazStart();
+  await chwila();
 
   return {
-    jest: { przyciski: [...html.matchAll(/data-wariant="\w+" class="[^"]+">(?:<svg.*?<\/svg>)?([^<]+)</gu)].map(([, napis]) => napis), agent: (await coWidziAgent(okno)).stan },
-    dzis: { przyciski: ['Drukuj kartkę', 'Pokaż w programie, z wynikami'], agent: 'odmowa' },
-    powinno: { przyciski: ['Drukuj kartkę', 'Pokaż w programie, z wynikami', 'Zamknij zadanie'], agent: 'migawka' },
+    jest: { przyciski: przyciski(ekranStudenta(policzone(belkaNumeru(1, 7)))), wTrakcie, poZamknieciu: (await coWidziAgent(okno)).stan, naLiscie: okno.useZadania.getState().zaczete?.length },
+    powinno: { przyciski: ['Drukuj kartkę', 'Pokaż w programie, z wynikami', 'Zamknij zadanie'], wTrakcie: 'odmowa', poZamknieciu: 'migawka', naLiscie: 1 },
   };
 });
 
-naruszenie('AgentNieZaslaniaZadania', 'agent otwiera belkę, a w tym czasie student klika link do zadania', async () => {
+it('podgląd prowadzącego wraca do układania, a nie do listy', () => {
+  expect(przyciski(ekranStudenta(null, { podglad: true }))).toEqual(['Wróć do układania']);
+});
+
+obietnica('AgentNieZaslaniaZadania', 'agent otwiera belkę, a w tym czasie student klika link do zadania', async () => {
   const okno = await noweOkno();
   const siec = Promise.withResolvers<Response>();
   vi.stubGlobal('fetch', () => siec.promise);
   const agent = okno.wykonaj({ kto: 'Agent', wazneDo: Date.now() + 15_000, polecenie: { co: 'otworz', wersja: await wersjaDlaAgenta(okno), tresc: { ...nowyProjekt(), nazwa: 'Belka agenta' }, opis: 'nowa belka' } });
   await otworzLink(okno);
-  const { strona } = okno.useWidok.getState();
   siec.resolve(Response.json([]));
-  await agent;
 
-  return { jest: { przed: strona, po: okno.useWidok.getState().strona }, dzis: { przed: 'zadania', po: 'belka' }, powinno: { przed: 'zadania', po: 'zadania' } };
+  return { jest: { agent: await agent, strona: okno.useWidok.getState().strona }, powinno: { agent: { stan: 'odmowa', powod: KOMUNIKATY.zadanieStudenta }, strona: 'zadania' } };
 });
 
-naruszenie('AgentNieZaslaniaZadania', 'agent układa zadanie i czeka na koniec przeciągania, a student klika link', async () => {
+obietnica('AgentNieZaslaniaZadania', 'agent układa zadanie i czeka na koniec przeciągania, a student klika link', async () => {
   const okno = await noweOkno();
   const { zmienProjekt, zakonczGest } = await import('../src/stan/projekt.ts');
   zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h: 700 } }), 'h');
   const agent = okno.wykonaj({ kto: 'Agent', wazneDo: Date.now() + 15_000, polecenie: { co: 'uloz', wersja: await wersjaDlaAgenta(okno), zadanie: WERSJE[2] } });
   await studentLiczy(okno);
-  const przed = okno.useZadania.getState().tryb;
   zakonczGest();
-  await agent;
 
-  return { jest: { przed, po: okno.useZadania.getState().tryb, agent: (await coWidziAgent(okno)).stan }, dzis: { przed: 'rozwiazuje', po: 'uklada', agent: 'migawka' }, powinno: { przed: 'rozwiazuje', po: 'rozwiazuje', agent: 'odmowa' } };
+  return { jest: { agent: (await agent).stan, naEkranie: liczby(okno) }, powinno: { agent: 'odmowa', naEkranie: ['M 7 1'] } };
 });
 
-naruszenie('AgentNieZnaBelkiZZadania', 'student otwiera belkę z zadania w programie, odświeża okno i pyta agenta', async () => {
+obietnica('AgentNieZnaBelkiZZadania', 'student otwiera belkę z zadania w programie, zamyka zadanie, odświeża okno i pyta agenta', async () => {
   const karta = nowaKarta();
   const przed = await noweOkno(karta);
   przed.uruchomZapis();
   await studentLiczy(przed);
-  await przed.otworzPrzyklad({ ...belkaNumeru(1, 7).dane, nazwa: `${TYTUL}, numer 7` });
-  const odmowa = (await coWidziAgent(przed)).stan;
+  await przed.otworzPrzyklad({ ...belkaNumeru(1, 7).dane, nazwa: `${TYTUL}, numer 7`, zadanieOdProwadzacego: true });
+  przed.pokazStart();
+  const bezOdswiezenia = await coWidziAgent(przed);
   await przed.zniknij();
   const po = await noweOkno(karta);
   po.uruchomZapis();
-  const { stan, nazwa } = await coWidziAgent(po);
+  const naEkranie = po.dokument().tresc.nazwa;
+  const poOdswiezeniu = await coWidziAgent(po);
+  await po.nowaBelka();
 
-  return { jest: { odmowa, po: nazwa ?? stan }, dzis: { odmowa: 'odmowa', po: `${TYTUL}, numer 7` }, powinno: { odmowa: 'odmowa', po: 'odmowa' } };
+  return { jest: { bezOdswiezenia, naEkranie, poOdswiezeniu, przySwojej: (await coWidziAgent(po)).stan }, powinno: { bezOdswiezenia: { stan: 'odmowa', nazwa: null }, naEkranie: `${TYTUL}, numer 7`, poOdswiezeniu: { stan: 'odmowa', nazwa: null }, przySwojej: 'migawka' } };
+});
+
+it('zadanie ułożone z belki od prowadzącego nie przenosi zakazu na belki innych osób', () => {
+  expect(noweZadanie({ ...nowyProjekt(), zadanieOdProwadzacego: true }, 1).wzor).not.toHaveProperty('zadanieOdProwadzacego');
 });
 
 naruszenie('PorazkeLiczeniaWidac', 'wątek liczący pada, a student dalej widzi, że program szuka jego belki', async () => {

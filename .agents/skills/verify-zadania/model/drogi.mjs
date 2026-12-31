@@ -67,21 +67,22 @@ function argumenty(krok, przed, po) {
     case 'PokazujeZadanie': return { okno: o + 1, ...((po.niezapisane[o].numer || po.niezapisane[o].liczby.length > 0) && { bezMiejsca: true }) };
     case 'WpisujeNumer': return { okno: o + 1, numer: po.ekran[o].numer, ...((po.niezapisane[o].numer || po.niezapisane[o].liczby.length > 0) && { bezMiejsca: true }) };
     case 'WpisujeLiczbe': return { okno: o + 1, pytanie: nowa[0], ...((po.niezapisane[o].numer || po.niezapisane[o].liczby.length > 0) && { bezMiejsca: true }) };
+    case 'WychodziZZadania': return { okno: o + 1 };
     case 'OdswiezaOkno': case 'Oddaje': return { okno: po.oddane === przed.oddane ? o + 1 : przed.ekran.findIndex((e) => e.liczby.length > 0) + 1 };
     case 'ZmieniaDane': return { wersja: po.dane };
     default: return {};
   }
 }
 
-const okno = (s, o) => [s.tryb[o], s.ekran[o].numer > 0, s.ekran[o].liczby.length > 0, s.czyta[o].wersja > 0, taSama(s.ekran[o].liczby, s.pamiec), s.klopot[o].zapis];
+const okno = (s, o) => [s.tryb[o], s.ekran[o].numer > 0, s.ekran[o].liczby.length > 0, s.czyta[o].wersja > 0, taSama(s.ekran[o].liczby, s.pamiec)];
 
 const ostrzega = (s) => s.rozdane.some((w) => w !== s.dane);
 
 function cecha({ krok, przed, po }) {
-  const o = argumenty(krok, przed, po).okno;
+  const { okno: o, bezMiejsca, zlyOdczyt } = argumenty(krok, przed, po);
   const zmienia = (nazwa) => (taSama(przed[nazwa], po[nazwa]) ? 0 : po[nazwa]);
 
-  return JSON.stringify([krok, przed.zakres, o === undefined ? [ostrzega(przed), ostrzega(po)] : okno(przed, o - 1), zmienia('zginelo'), zmienia('zapomnial'), zmienia('zaslonil'), zmienia('agentZna'), przed.belka, przed.rama, przed.rozmowa]);
+  return JSON.stringify([krok, przed.zakres, bezMiejsca, zlyOdczyt, o === undefined ? [ostrzega(przed), ostrzega(po)] : okno(przed, o - 1), zmienia('zginelo'), zmienia('zapomnial'), zmienia('zaslonil'), zmienia('agentZna'), przed.belka, przed.rama, przed.rozmowa]);
 }
 
 function wczytaj(dot) {

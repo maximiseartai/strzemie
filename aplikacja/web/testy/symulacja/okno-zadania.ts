@@ -63,14 +63,14 @@ export async function noweOkno({ sesja }: Karta = nowaKarta()) {
   vi.stubGlobal('document', { visibilityState: 'visible' });
   vi.resetModules();
 
-  const [stan, { otworzZadanie }, { wykonaj }, { useWidok }, { otworzPrzyklad, uruchomZapis }, { dokument }, powiadomienia, { useStanPamieci }] = await Promise.all([
+  const [stan, { otworzZadanie }, { wykonaj }, { useWidok }, { nowaBelka, otworzPrzyklad, uruchomZapis }, { dokument }, powiadomienia, { useStanPamieci }] = await Promise.all([
     import('../../src/zadania/stan.ts'), import('../../src/zadania/otworz.ts'), import('../../src/agent/okno.ts'), import('../../src/stan/widok.ts'), import('../../src/api/zapis.ts'), import('../../src/stan/dokument.ts'), import('../../src/api/powiadomienia.tsx'), import('../../src/zadania/pamiec.ts'),
   ]);
 
   const powiedziano = vi.spyOn(powiadomienia, 'powiadom').mockReturnValue({ bezPrzycisku: () => undefined });
 
   return {
-    ...stan, otworzZadanie, wykonaj, useWidok, otworzPrzyklad, uruchomZapis, dokument, powiedziano, useStanPamieci,
+    ...stan, otworzZadanie, wykonaj, useWidok, nowaBelka, otworzPrzyklad, uruchomZapis, dokument, powiedziano, useStanPamieci,
     zniknij: async (): Promise<void> => {
       vi.stubGlobal('sessionStorage', sesja);
       zdarzenia.dispatchEvent(new Event('pagehide'));

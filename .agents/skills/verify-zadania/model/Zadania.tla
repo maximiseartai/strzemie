@@ -31,9 +31,6 @@ NicNieCzeka == [numer |-> FALSE, liczby |-> {}]
 BezKlopotu == [zapis |-> FALSE, odczyt |-> FALSE]
 BezListy == [dane |-> 0, rozdane |-> NieRozdane]
 
-MaWyjscie == "ZadanieDaSieZamknac" \in Poprawki
-AgentPytaDrugiRaz == "AgentNieZaslaniaZadania" \in Poprawki
-DokumentWieZeZZadania == "AgentNieZnaBelkiZZadania" \in Poprawki
 MowiOPorazceLiczenia == "PorazkeLiczeniaWidac" \in Poprawki
 NieZaczynaBezPytan == "ChwaliDopieroPoPytaniach" \in Poprawki
 
@@ -184,7 +181,7 @@ WracaDoZaczetego(o) ==
 
 Pierwszy(numery) == LET niezerowe == SelectSeq(numery, LAMBDA n : n # BezNumeru) IN IF niezerowe = <<>> THEN BezNumeru ELSE Head(niezerowe)
 
-Otwarte(o) == [wersja |-> czyta[o].wersja, numer |-> Pierwszy(<<czyta[o].numer, ekran[o].numer, czyta[o].naglowek.numer>>), liczby |-> Najnowsze(czyta[o].liczby, ekran[o].liczby)]
+Otwarte(o) == [wersja |-> czyta[o].wersja, numer |-> Pierwszy(<<czyta[o].numer, ekran[o].numer, czyta[o].naglowek.numer>>), liczby |-> Najnowsze(Najnowsze(czyta[o].liczby, niezapisane[o].liczby), ekran[o].liczby)]
 
 PokazujeZadanie(o) ==
   /\ czyta[o] # NieCzyta
@@ -205,7 +202,7 @@ PokazujeZadanie(o) ==
   /\ zginelo' = IF zginelo # "nic" THEN zginelo
                 ELSE IF ~(ekran[o].liczby \subseteq ekran'[o].liczby) THEN "ponowne otwarcie"
                 ELSE IF Zginely THEN (IF czyta[o].udany THEN "ponowne otwarcie" ELSE "zly odczyt")
-                ELSE IF ~(Najnowsze(czyta[o].liczby, ekran[o].liczby) \subseteq ekran'[o].liczby) THEN "zwykla praca"
+                ELSE IF ~(Najnowsze(Najnowsze(czyta[o].liczby, niezapisane[o].liczby), ekran[o].liczby) \subseteq ekran'[o].liczby) THEN "zwykla praca"
                 ELSE "nic"
   /\ UNCHANGED <<prowadzacy, oddane, zAgentem, obok>>
 
@@ -250,11 +247,11 @@ OdswiezaOkno(o) ==
 WychodziZZadania(o) ==
   /\ PracujeStudent(o)
   /\ oddane = NieOddane
-  /\ MaWyjscie
   /\ tryb[o] = "zadanie"
   /\ tryb' = [tryb EXCEPT ![o] = "bez zadania"]
   /\ ekran' = [ekran EXCEPT ![o] = Pusto]
-  /\ UNCHANGED <<prowadzacy, czyta, wPamieci, oddane, zAgentem, obok>>
+  /\ klopot' = [klopot EXCEPT ![o].odczyt = FALSE]
+  /\ UNCHANGED <<prowadzacy, czyta, naglowek, pamiec, niezapisane, wpisane, zginelo, oddane, zAgentem, obok>>
 
 Oddaje(o) ==
   /\ PracujeStudent(o)
@@ -272,9 +269,17 @@ OtwieraBelkeWProgramie(o) ==
   /\ ekran[o].numer # BezNumeru
   /\ dokument[o] = "swoj"
   /\ dokument' = [dokument EXCEPT ![o] = "z zadania"]
-  /\ UNCHANGED <<prowadzacy, student, agent, agentZna, zaslonil, obok>>
+  /\ agent' = IF agent.okno = o THEN [agent EXCEPT !.widzial = "zmieniony"] ELSE agent
+  /\ UNCHANGED <<prowadzacy, student, agentZna, zaslonil, obok>>
 
-AgentWolnoPytac(o) == tryb[o] # "zadanie" /\ ~(DokumentWieZeZZadania /\ dokument[o] = "z zadania")
+OtwieraSwojaBelke(o) ==
+  /\ zakres = "agent"
+  /\ dokument[o] = "z zadania"
+  /\ dokument' = [dokument EXCEPT ![o] = "swoj"]
+  /\ agent' = IF agent.okno = o THEN [agent EXCEPT !.widzial = "zmieniony"] ELSE agent
+  /\ UNCHANGED <<prowadzacy, student, agentZna, zaslonil, obok>>
+
+AgentWolnoPytac(o) == tryb[o] # "zadanie" /\ dokument[o] # "z zadania"
 
 AgentCzyta(o) ==
   /\ zakres = "agent"
@@ -294,7 +299,7 @@ AgentZaczynaOtwierac(o) ==
 AgentOtwiera(o) ==
   /\ agent.okno = o
   /\ agent' = Nikt
-  /\ IF dokument[o] = agent.widzial /\ ~(AgentPytaDrugiRaz /\ tryb[o] = "zadanie")
+  /\ IF dokument[o] = agent.widzial /\ AgentWolnoPytac(o)
      THEN /\ dokument' = [dokument EXCEPT ![o] = "swoj"]
           /\ zaslonil' = (zaslonil \/ tryb[o] = "zadanie")
      ELSE UNCHANGED <<dokument, zaslonil>>
@@ -359,6 +364,7 @@ Next ==
   \/ \E o \in Okna : WracaDoZaczetego(o)
   \/ \E o \in Okna : Oddaje(o)
   \/ \E o \in Okna : OtwieraBelkeWProgramie(o)
+  \/ \E o \in Okna : OtwieraSwojaBelke(o)
   \/ \E o \in Okna : AgentCzyta(o)
   \/ \E o \in Okna : AgentZaczynaOtwierac(o)
   \/ \E o \in Okna : AgentOtwiera(o)
@@ -401,7 +407,7 @@ LiczbyPrzezyjaDrugieOkno == zginelo # "drugie okno"
 LiczbyPrzezyjaZlyOdczyt == zginelo # "zly odczyt"
 EkranMowiZeNieZapisal == \A o \in Okna : niezapisane[o] # NicNieCzeka => klopot[o].zapis
 ZadanieWracaBezLinku == \A o \in UzywaneOkna : tryb[o] = "bez zadania" /\ ~TrwaOtwieranie /\ oddane = NieOddane /\ pamiec # {} => ENABLED WracaDoZaczetego(o)
-ZadanieDaSieZamknac == \A o \in UzywaneOkna : tryb[o] = "zadanie" /\ oddane = NieOddane => ENABLED WychodziZZadania(o) \/ (MaWyjscie /\ TrwaOtwieranie)
+ZadanieDaSieZamknac == \A o \in UzywaneOkna : tryb[o] = "zadanie" /\ oddane = NieOddane /\ ~TrwaOtwieranie => ENABLED WychodziZZadania(o)
 AgentNieZaslaniaZadania == ~zaslonil
 AgentNieZnaBelkiZZadania == "belka z zadania" \notin agentZna
 PorazkeLiczeniaWidac == belka = "nie udalo sie" => NapisPrzyBelce # "Szukam belki"

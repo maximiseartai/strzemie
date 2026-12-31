@@ -685,7 +685,7 @@ To ta sama strona co dawne „Pręty na budowę”, a nie trzecia obok niej i Wy
 
 `Zadanie dla studentów` (katalog `zadania/`): jedna strona dla dwóch osób.
 Wykładowca klika liczbę przy belce i od razu ma ją zmienną, w proponowanym zakresie. Okienko pozwala poprawić od, do i co. Największe zdanie mówi, ile różnych belek z tego wyjdzie, a pod belką stoją trzy przykłady. Trzy części, `Dane`, `Pytania` i `Klucz`, to wiersze lewego paska, takie jak dane belki. Pod nimi jest jeden ciemny przycisk: druk.
-Student dostaje link albo plik i wpisuje numer z listy. Widzi belkę, dane i puste pola. Wyniku program sam nie pokazuje: mówi o nim dopiero przycisk „Pokaż w programie, z wynikami”. Największe zdanie wskazuje pierwszą pomyłkę. Zła odpowiedź ma znak i pogrubienie, bez czerwieni, bo czerwony znaczy przekroczenie. Zaczęte zadanie stoi na liście zadań z numerem studenta. Gdy liczb nie da się zapisać, zdanie pod numerem mówi dlaczego i co zrobić, zanim ktoś zamknie okno.
+Student dostaje link albo plik i wpisuje numer z listy. Widzi belkę, dane i puste pola. Wyniku program sam nie pokazuje: mówi o nim dopiero przycisk „Pokaż w programie, z wynikami”. Największe zdanie wskazuje pierwszą pomyłkę. Zła odpowiedź ma znak i pogrubienie, bez czerwieni, bo czerwony znaczy przekroczenie. Zaczęte zadanie stoi na liście zadań z numerem studenta. Gdy liczb nie da się zapisać, zdanie pod numerem mówi dlaczego i co zrobić, zanim ktoś zamknie okno. Dopóki zadanie jest otwarte, agent odmawia. „Zamknij zadanie” wraca do listy, a belka otwarta z zadania zostaje dla agenta zamknięta.
 
 Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w notce przy założeniach, a w opisie stropu na ostatniej kartce. Na żadnym ekranie.
 

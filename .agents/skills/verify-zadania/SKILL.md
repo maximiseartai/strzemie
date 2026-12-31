@@ -26,6 +26,9 @@ Zadanie przechodzi przez kilka miejsc, które nic o sobie nie wiedzą: okno prow
 | `PlikPamietaRozdanie` | Plik prowadzącego niesie rozdane wersje. | To samo, po otwarciu z pliku za rok. |
 | `DrugieOknoPamietaRozdanie` | Otwarcie z listy czyta pamięć na nowo. | Dawna lista cofa zadanie i kasuje ostrzeżenie. |
 | `StudentWieOInnychDanych` | Przy liczbie do dawnej belki stoi, że jest do poprzednich danych. | Dobra liczba ma nagle „Nie zgadza się”. |
+| `ZadanieDaSieZamknac` | Zadanie z linku ma wyjście, a po nim agent znowu pomaga. | Agent odmawia do zamknięcia programu. |
+| `AgentNieZaslaniaZadania` | Polecenie agenta, które czekało, nie zasłania i nie podmienia zadania. | Zadanie znika spod ręki, a agent odzyskuje głos. |
+| `AgentNieZnaBelkiZZadania` | Belki otwartej z zadania agent nie czyta także po odświeżeniu, z listy i z drugiego okna. | Agent rozwiązuje zadanie okrężną drogą. |
 
 ## Obietnice, których program jeszcze nie dotrzymuje
 
@@ -33,9 +36,6 @@ Zadanie przechodzi przez kilka miejsc, które nic o sobie nie wiedzą: okno prow
 
 | Nazwa w modelu | Szkoda | Poprawka, przy której w modelu trzyma |
 | --- | --- | --- |
-| `ZadanieDaSieZamknac` | Agent odmawia do zamknięcia okna, także przy własnej belce. | Zadanie z linku ma wyjście. |
-| `AgentNieZaslaniaZadania` | Zadanie znika spod ręki, a przy układaniu agent odzyskuje głos. | Agent sprawdza zakaz jeszcze raz, tuż przed zmianą ekranu. |
-| `AgentNieZnaBelkiZZadania` | Po odświeżeniu agent liczy belkę z zadania. | Dokument pamięta, że pochodzi z zadania. |
 | `PorazkeLiczeniaWidac` | „Szukam belki” stoi bez końca. | Ekran mówi, że się nie udało. |
 | `ChwaliDopieroPoPytaniach` | Student słyszy, że umie wszystko, choć nikt go nie zapytał. | Rozmowa nie zaczyna się bez pytań. |
 
@@ -66,7 +66,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 | `zadania/stan.ts` `odpowiedz`, `zmienNumer`, `zadania/odpowiedzi.ts` | Każda odpowiedź to osobny wpis w pamięci, z zadaniem, numerem i wielkością w kluczu, więc okna i numery niczego sobie nie nadpisują. Zapis to jeden `put` w tej samej chwili, bo odczyt przed zapisem nie zdążyłby przy zamykaniu okna. |
 | `zadania/pamiec.ts` `zapamietaj` | Nieudany zapis czeka i idzie jeszcze raz po następnym udanym. Dopóki coś czeka, ekran o tym mówi. |
 | `api/przegladarka.ts` `szuflada` | Zapisy i odczyty idą w kolejności zlecenia. Zapis zlecony przed zamknięciem okna dochodzi. Odczyt odróżnia brak zapisu od nieudanego odczytu. |
-| `agent/okno.ts` `wykonaj` | Zakaz jest sprawdzany raz, na początku, i patrzy tylko na stan okna. |
+| `agent/okno.ts` `zakazZadania`, `wykonaj`, `agent/ekran.ts` `ustawEkran` | Zakaz jest sprawdzany na początku i jeszcze raz po każdym czekaniu, tuż przed zmianą ekranu. Patrzy na stan okna i na pole `zadanieOdProwadzacego` w dokumencie. |
 | `zadania/useWarianty.ts`, `Rozwiazywanie.tsx` | Pusty wynik z wątku znaczy porażkę, a ekran pokazuje wtedy to samo co w trakcie liczenia. |
 | `obrona/stan.ts` `usePytania`, `obrona/index.tsx` | Rozmowa zaczyna się raz na sesję, a pusta lista pytań wygląda jak rozmowa skończona. |
 

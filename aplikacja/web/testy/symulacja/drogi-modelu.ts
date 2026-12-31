@@ -47,7 +47,7 @@ export function przejdzDrogi(zakres: string): void {
         await zajecia.zrob(krok);
         expect(await zajecia.widac(zakres), `krok ${nr + 1}: ${JSON.stringify(krok)}`).toEqual(widac);
 
-        if (zakres === 'agent') expect((await zajecia.pytaAgent()).stan, `agent po kroku ${nr + 1}`).toBe(widac.okna[0] === null ? 'migawka' : 'odmowa');
+        if (zakres === 'agent') expect((await zajecia.pytaAgent()).stan, `agent po kroku ${nr + 1}`).toBe(widac.okna[0] === null && widac.zZadania !== true ? 'migawka' : 'odmowa');
       }
 
       zajecia.zakoncz();

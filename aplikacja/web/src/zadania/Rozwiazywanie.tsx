@@ -1,6 +1,6 @@
 /** Student: jego belka, dane do policzenia i miejsce na wyniki. Program odpowiada przy każdej liczbie, ale sam żadnej nie podaje. */
 import { useCallback, useMemo, useState } from 'react';
-import { ArrowLeft, Box, Check, CircleAlert, Printer } from 'lucide-react';
+import { ArrowLeft, Box, Check, CircleAlert, Printer, X } from 'lucide-react';
 import { NAJWYZSZY_NUMER, odciskBelki, sprawdzarka, wielkosciZadania, type Ocena, type Pole, type Wariant, type Zadanie } from '@strzemie/zadania';
 import { otworzPrzyklad } from '../api/zapis.ts';
 import { Symbol, Tekst } from '../obliczenia/Tekst.tsx';
@@ -15,7 +15,7 @@ import { KlopotZPamiecia, KLOPOT_STUDENTA } from './KlopotZPamiecia.tsx';
 import { jakoLiczby, jestDoInnejBelki, wpisaneDla } from './odpowiedzi.ts';
 import { Podpis, PustaLiczba, szerokoscNapisu } from './pola.tsx';
 import { Rysunek } from './Rysunek.tsx';
-import { odpowiedz, useZadania, wrocDoUkladania, zmienNumer, type Rozwiazywane } from './stan.ts';
+import { odpowiedz, pokazStart, wrocDoUkladania, zmienNumer, type Rozwiazywane } from './stan.ts';
 import { useWarianty } from './useWarianty.ts';
 import css from './zadania.module.css';
 
@@ -31,14 +31,14 @@ export function Rozwiazywanie({ r }: { r: Rozwiazywane }) {
   const wpisane = useMemo(() => wpisaneDla(r.odpowiedzi, numer), [r.odpowiedzi, numer]);
   const doPoprzednich = useMemo(() => new Set(wpisane.filter((o) => jestDoInnejBelki(o, belka)).map((o) => o.wielkosc)), [wpisane, belka]);
   const oceny = useMemo(() => ocen?.(jakoLiczby(wpisane.filter((o) => !doPoprzednich.has(o.wielkosc)))) ?? {}, [ocen, wpisane, doPoprzednich]);
-  const zUkladania = useZadania((s) => s.ukladane !== null);
+  const znakZadania = r.podglad ? {} : { zadanieOdProwadzacego: true as const };
   const [druk, ustawDruk] = useState(false);
   const wyniki = wariant ? (
     <>
       <Odpowiedzi zadanie={zadanie} odpowiedzi={jakoLiczby(wpisane)} oceny={oceny} doPoprzednich={doPoprzednich} onWpisz={(wielkosc, wartosc) => odpowiedz({ wielkosc, wartosc, belka })} />
       <Przyciski>
         <Przycisk znak={Printer} onClick={() => ustawDruk(true)}>Drukuj kartkę</Przycisk>
-        <Przycisk znak={Box} onClick={() => void otworzPrzyklad({ ...wariant.dane, nazwa: `${zadanie.tytul.slice(0, 100)}, numer ${numer}` })}>Pokaż w programie, z wynikami</Przycisk>
+        <Przycisk znak={Box} onClick={() => void otworzPrzyklad({ ...wariant.dane, nazwa: `${zadanie.tytul.slice(0, 100)}, numer ${numer}`, ...znakZadania })}>Pokaż w programie, z wynikami</Przycisk>
       </Przyciski>
     </>
   ) : null;
@@ -49,7 +49,7 @@ export function Rozwiazywanie({ r }: { r: Rozwiazywane }) {
         <div className={css.wierszZapisu}><span>Numer na liście</span><PustaLiczba nazwa="Numer na liście" calkowita wartosc={numer} min={1} max={NAJWYZSZY_NUMER} onZmiana={zmienNumer} /></div>
         <KlopotZPamiecia slowa={KLOPOT_STUDENTA} />
         {wyniki}
-        {zUkladania ? <Przyciski><Przycisk znak={ArrowLeft} onClick={wrocDoUkladania}>Wróć do układania</Przycisk></Przyciski> : null}
+        <Przyciski>{r.podglad ? <Przycisk znak={ArrowLeft} onClick={wrocDoUkladania}>Wróć do układania</Przycisk> : <Przycisk znak={X} onClick={pokazStart}>Zamknij zadanie</Przycisk>}</Przyciski>
       </div>
     )}
     >

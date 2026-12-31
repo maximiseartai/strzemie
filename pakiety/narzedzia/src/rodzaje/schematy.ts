@@ -98,7 +98,7 @@ interface OpisRodzaju {
 
 export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
   belka: {
-    schemat: zProjekt.omit({ wersja: true, agent: true, przekroj: true, obciazenia: true }),
+    schemat: zProjekt.omit({ wersja: true, agent: true, zadanieOdProwadzacego: true, przekroj: true, obciazenia: true }),
     wlasnePola: z.object({ dlugosc: m('przenosi też podpory, obciążenia i strefy prętów'), 'belka.podpory.<id>.x': m('między sąsiednimi'), 'belka.podpory.<id>.rodzaj': z.enum(PODPORY), przekroj: zPrzekroj.describe('cały kształt jako obiekt'), 'obciazenia.<id>.<pole>': z.unknown().describe('pola jak w dodaj: obciazenie') }),
     dodawane: dodawaneDoBelki,
     przyklady: [

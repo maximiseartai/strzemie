@@ -71,13 +71,20 @@ export const odczytano = (udalo: boolean): void => useStanPamieci.setState({ nie
 
 type Zapis = () => Promise<Zapisano>;
 
-const nieudane = new Map<string, Zapis>();
+interface Nieudany {
+  readonly ponow: Zapis;
+  readonly odpowiedz: Odpowiedz | null;
+}
 
-export async function zapamietaj(co: string, zapis: Zapis): Promise<void> {
+const nieudane = new Map<string, Nieudany>();
+
+export const nieudaneOdpowiedzi = (zadanie: string): Odpowiedz[] => [...nieudane.values()].flatMap(({ odpowiedz }) => (odpowiedz?.zadanie === zadanie ? [odpowiedz] : []));
+
+export async function zapamietaj(co: string, zapis: Zapis, odpowiedz: Odpowiedz | null = null): Promise<void> {
   const wynik = await zapis();
 
   if (wynik !== 'ok') {
-    nieudane.set(co, zapis);
+    nieudane.set(co, { ponow: zapis, odpowiedz });
     useStanPamieci.setState({ nieZapisano: wynik });
 
     return;
@@ -85,10 +92,10 @@ export async function zapamietaj(co: string, zapis: Zapis): Promise<void> {
 
   nieudane.delete(co);
 
-  for (const [dawne, ponow] of nieudane) {
-    if ((await ponow()) !== 'ok') return;
+  for (const [dawne, nieudany] of nieudane) {
+    if ((await nieudany.ponow()) !== 'ok') return;
 
-    if (nieudane.get(dawne) === ponow) nieudane.delete(dawne);
+    if (nieudane.get(dawne) === nieudany) nieudane.delete(dawne);
   }
 
   useStanPamieci.setState({ nieZapisano: null });

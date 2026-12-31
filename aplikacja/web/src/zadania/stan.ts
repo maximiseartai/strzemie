@@ -12,7 +12,7 @@ import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { noweZadanie } from '@strzemie/edycja/zadanie';
 import { element } from '@strzemie/silnik/krotki';
 import { kluczOdpowiedzi, najnowsze, poczatekKluczy, type Odpowiedz } from './odpowiedzi.ts';
-import { jestZaczete, odczytano, odpowiedziWPamieci, studentWPamieci, ukladaneWPamieci, zapamietaj, type Ukladane, type Zaczete } from './pamiec.ts';
+import { jestZaczete, nieudaneOdpowiedzi, odczytano, odpowiedziWPamieci, studentWPamieci, ukladaneWPamieci, zapamietaj, type Ukladane, type Zaczete } from './pamiec.ts';
 
 export type { Ukladane } from './pamiec.ts';
 
@@ -194,7 +194,7 @@ const zapamietajNumer = ({ klucz, zadanie, numer }: Rozwiazywane): void => {
 
 const zapamietajOdpowiedz = (o: Odpowiedz): void => {
   const klucz = kluczOdpowiedzi(o);
-  void zapamietaj(klucz, () => odpowiedziWPamieci.zapisz(klucz, o));
+  void zapamietaj(klucz, () => odpowiedziWPamieci.zapisz(klucz, o), o);
 };
 
 const PRZED_KAZDA_INNA = 0;
@@ -210,11 +210,11 @@ export async function rozwiaz(zadanie: Zadanie, nr: number | null): Promise<void
 
   const otwarte: Rozwiazywane = {
     klucz, zadanie, numer: nr ?? naEkranie?.numer ?? dawny?.numer ?? null, podglad: false,
-    odpowiedzi: najnowsze(zDawnegoZapisu, (zapisane ?? []).map((w) => w.wartosc), naEkranie?.odpowiedzi ?? []),
+    odpowiedzi: najnowsze(zDawnegoZapisu, (zapisane ?? []).map((w) => w.wartosc), nieudaneOdpowiedzi(klucz), naEkranie?.odpowiedzi ?? []),
   };
 
   odczytano(student.stan !== 'nieczytelne' && zapisane !== null);
-  useZadania.setState({ tryb: 'rozwiazuje', rozwiazywane: otwarte });
+  useZadania.setState({ tryb: 'rozwiazuje', ukladane: null, rozwiazywane: otwarte });
   zDawnegoZapisu.forEach(zapamietajOdpowiedz);
   zapamietajNumer(otwarte);
 }
