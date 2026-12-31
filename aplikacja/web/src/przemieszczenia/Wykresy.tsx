@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Rachunek, Uklad } from '@strzemie/uklady';
 import type { Oznaczenia } from '@strzemie/metody';
 import { Wzor } from '../obliczenia/Wzor.tsx';
+import type { ZnakStanu } from './kolory-stanow.ts';
 import { W4 } from './liczby.ts';
 import { jestBelka, Plotno } from './Plotno.tsx';
 import { Podpory, Przeguby, Schemat, SilyWPretach, skalaWykresu, Wykres, type Rzut, type WielkoscWykresu } from './rysunek/index.ts';
@@ -15,6 +16,7 @@ export interface WykresStanu {
   opis: string;
   rachunek: Rachunek;
   wielkosc: WielkoscWykresu;
+  stan?: ZnakStanu | undefined;
   /** Rzędne podane jako wielokrotność tej liczby, na przykład EI. */
   przez?: number;
 }
@@ -30,12 +32,12 @@ export function Wykresy({ uklad, stany, puste = false, nad }: { uklad: Uklad; st
   const belka = jestBelka(uklad);
   return (
     <div className={css.stany} data-belka={belka || undefined} data-szeroko={stany.some((s) => s.wielkosc === 'N' && stany.length === 1) || undefined}>
-      {stany.map(({ klucz, nazwa, opis, rachunek, wielkosc, przez = 1 }) => {
+      {stany.map(({ klucz, nazwa, opis, rachunek, wielkosc, stan, przez = 1 }) => {
         const skala = skalaWykresu(rachunek.wynik, rachunek.stan, wielkosc, 38);
         if (skala === 0 && !puste) return null;
         const kratownica = wielkosc === 'N' && rachunek.wynik.model.prety.every((p) => p.dane.praca === 'osiowa');
         return (
-          <figure key={klucz}>
+          <figure key={klucz} data-stan={stan}>
             <figcaption><Wzor tex={nazwa} />{skala === 0 ? <span>same zera</span> : null}</figcaption>
             <Plotno uklad={uklad} margines={belka ? { gora: 60, prawo: 40, dol: 62, lewo: 40 } : { gora: 54, prawo: 92, dol: 46, lewo: 88 }} najwyzej={belka ? 134 : 270} opis={opis} poczatkowa={340}>
               {(rzut) => (

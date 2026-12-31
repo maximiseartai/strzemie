@@ -35,6 +35,9 @@ const otworzKrok = async (page: Page, id: string) => {
   if ((await naglowek.getAttribute('aria-expanded')) !== 'true') await naglowek.click();
   await expect(naglowek).toHaveAttribute('aria-expanded', 'true');
 };
+
+const kolor = (gdzie: Locator, wlasciwosc: 'stroke' | 'borderBottomColor') => gdzie.first().evaluate((el, w) => getComputedStyle(el)[w], wlasciwosc);
+
 /** Uchwyt siły X jest ostatnim kółkiem w swojej grupie. */
 const uchwyt = (sila: Locator) => sila.locator('circle').last();
 
@@ -192,6 +195,20 @@ test('kratownica: siły w prętach, tabela prętów i dobór rury', async ({ pag
   await page.getByRole('button', { name: 'Profile', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Wszystkie pręty' })).toContainText(/Naprężenie [\d,]+\sMPa, pręt D2/);
   await expect(page.getByRole('combobox', { name: 'Profil, Wszystkie pręty' })).toHaveText(/^RK /);
+});
+
+test('δ w jednym wierszu trafia do schowka, a stan ma ten sam kolor na wykresie i pod symbolem', async ({ page, context, browserName }) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await otworz(page, 'Belka na trzech podporach', 'Metoda sił');
+  await krok(page, 'podstawowy').getByRole('button', { name: /^Bez więzi/ }).first().click();
+  await otworzKrok(page, 'stany');
+  const wykres = krok(page, 'stany').locator('figure[data-stan="1"]');
+  expect(await kolor(wykres.locator('figcaption .stan-1'), 'borderBottomColor')).toBe(await kolor(wykres.locator('svg path[class*="kontur"]'), 'stroke'));
+  await otworzKrok(page, 'wspolczynniki');
+  const wiersz = krok(page, 'wspolczynniki').getByRole('group', { name: 'To samo w jednym wierszu' });
+  await wiersz.getByRole('button', { name: 'Kopiuj' }).click();
+  await expect(wiersz.getByRole('button', { name: 'Skopiowane' })).toBeVisible();
+  if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^δ11 = \(.+\) \/ EI = .+ \/ EI$/);
 });
 
 test('metoda Rittera: przekrój wybranego pręta daje tę samą siłę co metoda węzłów', async ({ page }) => {

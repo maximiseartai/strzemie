@@ -12,6 +12,7 @@ import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
+import { wKolorze } from './kolory-stanow.ts';
 import { jednostkaRuchu, literaTex, nazwaKierunku, ruch, W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
 import type { Podstawa } from './obliczenia.ts';
@@ -45,8 +46,8 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
   const [obrot, strona] = [rodzajKierunku(kierunek) === 'obrot', stronaKierunku(kierunek)];
   const jednostkowa = kierunek === WZAJEMNY ? 'Para momentów 1 w przegubie' : strona ? `Moment 1 przy przegubie, na pręcie ${strona}` : `${obrot ? 'Moment 1' : 'Siła 1'} w punkcie, ${nazwaKierunku(kierunek)}`;
 
-  const odSily1: StanDoReakcji = { klucz: 'jeden', nazwa: nazwaJ, slownie: 'Reakcje od siły 1', rachunek: jednostkowy, odJedynki: true };
-  const odObciazenia: StanDoReakcji = { klucz: 'obciazenie', nazwa: nazwaM, slownie: 'Reakcje od obciążenia', rachunek: rzeczywisty, odJedynki: false };
+  const odSily1: StanDoReakcji = { klucz: 'jeden', nazwa: wKolorze(nazwaJ, kratownica ? undefined : '1'), slownie: 'Reakcje od siły 1', rachunek: jednostkowy, odJedynki: true };
+  const odObciazenia: StanDoReakcji = { klucz: 'obciazenie', nazwa: wKolorze(nazwaM, kratownica ? undefined : 'P'), slownie: 'Reakcje od obciążenia', rachunek: rzeczywisty, odJedynki: false };
   const stanyReakcji = n > 0 ? [odSily1] : [odSily1, odObciazenia];
 
   const kroki: KrokMetody[] = [
@@ -69,7 +70,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
       pytanie: praca.mnozenia.length > 0 ? { co: `${co} \\cdot ${litery}`, wartosc: zginanie * EI, jednostka: '' } : undefined,
       tresc: (
         <Mnozenie
-          rzeczywisty={rzeczywisty} jednostkowy={jednostkowy} praca={praca} EI={EI} litery={litery} nazwy={{ rzeczywisty: nazwaM, jednostkowy: nazwaJ, wynik: co }}
+          rzeczywisty={rzeczywisty} jednostkowy={jednostkowy} praca={praca} EI={EI} litery={litery} nazwy={{ rzeczywisty: nazwaM, jednostkowy: nazwaJ, wynik: co }} stany={kratownica ? undefined : { rzeczywisty: 'P', jednostkowy: '1' }}
           jednostki={kratownica ? { rzeczywisty: 'kN', jednostkowy: '–' } : { rzeczywisty: 'kNm', jednostkowy: obrot ? '–' : 'm' }}
           naJednostkowym={(rzut) => <SilaJeden zadanie={zadanie} kierunek={kierunek} rzut={rzut} />} podzial={{ ciecia, onZmiana: (c) => ustaw({ ciecia: c }) }}
         />

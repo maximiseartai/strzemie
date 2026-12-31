@@ -12,6 +12,7 @@ import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { jednostkaWykresu, krokKontroli, wezelWiezi } from './KrokKontroli.tsx';
 import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
+import { wKolorze, znakStanu, type ZnakStanu } from './kolory-stanow.ts';
 import { W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
 import type { Podstawa } from './obliczenia.ts';
@@ -163,10 +164,20 @@ function bezWiezi(uklad: MetodaSil['uklad'], zdjete: readonly WiezUkladu[]): Met
 
 // ---------------------------------------------------------------- stany
 
+const kolor = (wielkosc: 'M' | 'N', nr: number | null): ZnakStanu | undefined => {
+  if (wielkosc === 'N') return undefined;
+
+  return nr === null ? 'P' : znakStanu(nr);
+};
+
+const jedynka = (o: Oznaczenia, wielkosc: 'M' | 'N', nr: number): string => wKolorze(wykresJednostkowy(o, wielkosc, nr + 1), kolor(wielkosc, nr));
+
+const odObciazenia = (o: Oznaczenia, wielkosc: 'M' | 'N', p: Przyczyna): string => wKolorze(wykresPrzyczyny(o, wielkosc, p), kolor(wielkosc, null));
+
 function Stany({ metoda: m, przyczyny, oznaczenia: o, wielkosc }: { metoda: MetodaSil; przyczyny: readonly Przyczyna[]; oznaczenia: Oznaczenia; wielkosc: 'M' | 'N' }) {
   const stany = useMemo(() => [
-    ...m.zdjete.map((_, i) => ({ klucz: `X${i + 1}`, nazwa: wykresJednostkowy(o, wielkosc, i + 1), opis: `Wykres od X${i + 1} = 1`, rachunek: odPrzypadku(m.podstawowy, `X${i + 1}`), wielkosc })),
-    ...przyczyny.map((p) => ({ klucz: p, nazwa: wykresPrzyczyny(o, wielkosc, p), opis: 'Wykres od obciążenia', rachunek: odPrzyczyn(m.podstawowy, [p]), wielkosc })),
+    ...m.zdjete.map((_, i) => ({ klucz: `X${i + 1}`, nazwa: jedynka(o, wielkosc, i), opis: `Wykres od X${i + 1} = 1`, rachunek: odPrzypadku(m.podstawowy, `X${i + 1}`), wielkosc, stan: kolor(wielkosc, i) })),
+    ...przyczyny.map((p) => ({ klucz: p, nazwa: odObciazenia(o, wielkosc, p), opis: 'Wykres od obciążenia', rachunek: odPrzyczyn(m.podstawowy, [p]), wielkosc, stan: kolor(wielkosc, null) })),
   ], [m, przyczyny, o, wielkosc]);
   const uklad = useMemo(() => bezWiezi(m.uklad, m.zdjete), [m]);
   return (
@@ -208,6 +219,7 @@ function Wspolczynniki({ metoda: m, r, para, podstawa: { przyczyny, EI, litery, 
       <Mnozenie
         key={wybrana.id} rzeczywisty={rzeczywisty} jednostkowy={jednostkowy} praca={praca} EI={EI} litery={litery}
         nazwy={{ rzeczywisty: k === null ? wykresPrzyczyny(o, M, samaPrzyczyna) : wykresJednostkowy(o, M, k + 1), jednostkowy: wykresJednostkowy(o, M, i + 1), wynik: wybrana.tex }}
+        stany={kratownica ? undefined : { rzeczywisty: k === null ? 'P' : znakStanu(k), jednostkowy: znakStanu(i) }}
         jednostki={kratownica ? { rzeczywisty: k === null ? 'kN' : '–', jednostkowy: '–' } : { rzeczywisty: k === null ? 'kNm' : jednostkaWykresu(m.zdjete[k]!), jednostkowy: jednostkaWykresu(m.zdjete[i]!) }}
       />
       {maPozostale(praca) ? <PozostaleSkladniki praca={praca} uklad={m.podstawowy.model.uklad} EI={EI} litery={litery} jednostka="10⁻³" /> : null}
@@ -227,7 +239,7 @@ function zlozPrace(p: readonly MetodaSil['delta'][number][number][]): MetodaSil[
 function Nalozenie({ metoda: m, r, po, przyczyny, oznaczenia: o, kratownica }: { metoda: MetodaSil; r: Rownania; po: ReturnType<typeof nalozenie>; przyczyny: readonly Przyczyna[]; oznaczenia: Oznaczenia; kratownica: boolean }) {
   const wielkosci: readonly WielkoscWykresu[] = kratownica ? ['N'] : ['M', 'V', 'N'];
   const M = kratownica ? 'N' : 'M';
-  const wzor = `${M} = ${przyczyny.map((p) => wykresPrzyczyny(o, M, p)).join(' + ')} + ${m.zdjete.map((_, i) => `${wykresJednostkowy(o, M, i + 1)}\\,X_{${i + 1}}`).join(' + ')}`;
+  const wzor = `${M} = ${przyczyny.map((p) => odObciazenia(o, M, p)).join(' + ')} + ${m.zdjete.map((_, i) => `${jedynka(o, M, i)}\\,X_{${i + 1}}`).join(' + ')}`;
   return (
     <>
       <Wzor tex={wzor} />
@@ -251,7 +263,7 @@ function TabelaNalozenia({ metoda: m, r, po, przyczyny, oznaczenia: o, wielkosc 
   return (
     <div className={css.przewijana} tabIndex={0} role="region" aria-label="Wartości w punktach">
       <table className={css.tabela}>
-        <thead><tr><th scope="col">{wielkosc === 'N' ? 'Pręt' : 'Punkt'}</th><th scope="col"><Wzor tex={przyczyny.map((p) => wykresPrzyczyny(o, wielkosc, p)).join('+')} /></th>{m.zdjete.map((_, i) => <th key={i} scope="col"><Wzor tex={`${wykresJednostkowy(o, wielkosc, i + 1)}\\cdot ${tex4(r.X[i]!)}`} /></th>)}<th scope="col"><Wzor tex={wielkosc} /></th></tr></thead>
+        <thead><tr><th scope="col">{wielkosc === 'N' ? 'Pręt' : 'Punkt'}</th><th scope="col"><Wzor tex={przyczyny.map((p) => odObciazenia(o, wielkosc, p)).join('+')} /></th>{m.zdjete.map((_, i) => <th key={i} scope="col"><Wzor tex={`${jedynka(o, wielkosc, i)}\\cdot ${tex4(r.X[i]!)}`} /></th>)}<th scope="col"><Wzor tex={wielkosc} /></th></tr></thead>
         <tbody>
           {wiersze.filter((w) => zero(w.p) !== 0 || zero(w.razem) !== 0 || w.x.some((v) => zero(v) !== 0)).map((w) => (
             <tr key={w.gdzie}><th scope="row">{w.gdzie}</th><td>{W4(zero(w.p))}</td>{w.x.map((v, i) => <td key={i}>{W4(zero(v * r.X[i]!))}</td>)}<td><b>{W4(zero(w.razem))}</b></td></tr>

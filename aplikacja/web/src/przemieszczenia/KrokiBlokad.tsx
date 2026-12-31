@@ -13,6 +13,7 @@ import { dana, W4 } from './liczby.ts';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { doProcentu, krokKontroli } from './KrokKontroli.tsx';
 import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
+import { wKolorze, znakStanu } from './kolory-stanow.ts';
 import { razem, zPlusem } from './KrokiSil.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { jestBelka, Plotno } from './Plotno.tsx';
@@ -250,8 +251,8 @@ function RuchLancucha({ m, i, rzut }: { m: MetodaPrzemieszczen; i: number; rzut:
 
 function Stany({ m, przyczyny, o, s: { sztywnosc }, wybrany }: Wspolne & { wybrany: string }) {
   const stany = [
-    ...m.niewiadome.map((_, i) => ({ id: String(i + 1), tex: `z_{${i + 1}} = 1`, stan: m.jednostkowe[i]!, rachunek: odPrzypadku(m.podstawowy, `z${i + 1}`), nazwa: wykresJednostkowy(o, 'M', i + 1), prz: null })),
-    ...przyczyny.map((p) => ({ id: p, tex: `\\text{stan } ${indeksPrzyczyny(o, p, 'przemieszczenia')}`, stan: m.od[p], rachunek: odPrzypadku(m.podstawowy, p), nazwa: wykresPrzyczyny(o, 'M', p, 'przemieszczenia'), prz: p })),
+    ...m.niewiadome.map((_, i) => ({ id: String(i + 1), tex: `z_{${i + 1}} = 1`, stan: m.jednostkowe[i]!, rachunek: odPrzypadku(m.podstawowy, `z${i + 1}`), nazwa: wKolorze(wykresJednostkowy(o, 'M', i + 1), znakStanu(i)), kolor: znakStanu(i), prz: null })),
+    ...przyczyny.map((p) => ({ id: p, tex: `\\text{stan } ${indeksPrzyczyny(o, p, 'przemieszczenia')}`, stan: m.od[p], rachunek: odPrzypadku(m.podstawowy, p), nazwa: wKolorze(wykresPrzyczyny(o, 'M', p, 'przemieszczenia'), 'P'), kolor: 'P' as const, prz: p })),
   ];
   const s = stany.find((q) => q.id === wybrany) ?? stany[0];
   if (!s) return null;
@@ -262,7 +263,7 @@ function Stany({ m, przyczyny, o, s: { sztywnosc }, wybrany }: Wspolne & { wybra
       </div>
       <Wykresy
         uklad={m.uklad} puste nad={(rzut) => <BlokadyNaRysunku m={m} rzut={rzut} />}
-        stany={[{ klucz: s.id, nazwa: s.prz ? `${s.nazwa}\\;[\\text{kNm}]` : `${s.nazwa} : ${sztywnosc}`, opis: `Momenty w stanie ${s.prz ?? `z${s.id} = 1`}`, rachunek: s.rachunek, wielkosc: 'M', ...(!s.prz && { przez: m.EI }) }]}
+        stany={[{ klucz: s.id, nazwa: s.prz ? `${s.nazwa}\\;[\\text{kNm}]` : `${s.nazwa} : ${sztywnosc}`, opis: `Momenty w stanie ${s.prz ?? `z${s.id} = 1`}`, rachunek: s.rachunek, wielkosc: 'M', stan: s.kolor, ...(!s.prz && { przez: m.EI }) }]}
       />
       <div className={css.uklad}>{m.prety.filter((p) => p.wLancuchu).flatMap((p) => rozpisane(m, p, s.stan, s.prz, sztywnosc).map((tex, i) => <Wzor key={`${p.id}-${i}`} tex={tex} />))}</div>
       {s.prz === 'sily' && m.prety.some((p) => p.typ === 'wspornik') ? <p>Moment ze wspornika działa na węzeł jak obciążenie, więc wchodzi do reakcji w blokadzie.</p> : null}

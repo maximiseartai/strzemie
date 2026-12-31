@@ -8,7 +8,7 @@ Przy sprzeczności wygrywa ten plik.
 | Temat | Decyzja | Powód |
 | --- | --- | --- |
 | Widok startowy | `3D`: sama bryła, bez schematu i bez wykresu | Zleceniodawca stawia bryłę na pierwszym miejscu, a dwa rysunki tej samej belki to tłok. Schemat należy do wykresów, bo dzieli z nimi oś x |
-| Kolory wykresów | Wszystkie wykresy i mapy na bryle mają jedną rampę `--dane-1` do `--dane-3`. E_d ciągła w `--dane-3`, R_d przerywana w `--tekst-2` | Na każdym wykresie jest jedna wielkość, a nazywa ją tytuł. Drugi kolor niczego by nie dodał, a kazałby szukać legendy |
+| Kolory wykresów | Wszystkie wykresy i mapy na bryle mają jedną rampę `--dane-1` do `--dane-3`. E_d ciągła w `--dane-3`, R_d przerywana w `--tekst-2` | Na każdym wykresie jest jedna wielkość, a nazywa ją tytuł. Drugi kolor niczego by nie dodał, a kazałby szukać legendy. Wyjątek to stany w metodach: M₁, M₂, M₃ i M_P mają po jednym kolorze i jednej kresce na wykresie, w tabeli i pod symbolem we wzorze, bo student szuka tam tego samego stanu w kilku miejscach |
 | Rozciąganie i ściskanie | `--rozciaganie` pomarańczowy, `--sciskanie` niebieski. Na płaskim rysunku przekroju strefa ma jeden równy odcień, bez gradientu | Czerwony znaczy tylko przekroczenie. Jak bardzo beton pracuje, mówi wykres σ obok |
 | Rzeczy do chwycenia | Tylko one są w kolorze `--chwyt` | Użytkownik od razu widzi, co może ruszyć |
 | Spełnione | Nie ma koloru, także blisko granicy. Kolor pojawia się dopiero po przekroczeniu | Ekran bez problemów jest spokojny, a czerwony od razu widać. Bliskość granicy pokazuje miara i procent |

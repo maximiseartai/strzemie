@@ -615,6 +615,32 @@
   display: grid;
   gap: var(--o-3);
 }
+:global(.stan-P),
+:global(.stan-1),
+:global(.stan-2),
+:global(.stan-3),
+:global(.stan-4) {
+  border-bottom: 3px solid var(--dane-3);
+}
+:global(.stan-1) {
+  border-color: var(--sciskanie);
+}
+:global(.stan-2) {
+  border-bottom: 3px dashed var(--rozciaganie);
+}
+:global(.stan-3) {
+  border-bottom: 4px double var(--dane-2);
+}
+:global(.stan-4) {
+  border-bottom: 3px dotted var(--tekst-2);
+}
+.linijka {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-2) var(--o-3);
+  align-items: center;
+  max-width: 48rem;
+}
 .spr {
   display: flex;
   flex-wrap: wrap;
