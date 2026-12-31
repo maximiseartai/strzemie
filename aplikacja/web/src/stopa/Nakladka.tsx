@@ -17,6 +17,9 @@ import { KROK, podnies, przesunSile, przesunSlup, rozciagnij } from './ruchy.ts'
 import { ustaw, useStopa } from './stan.ts';
 import { Kolko, Uchwyt } from './Uchwyt.tsx';
 import css from './rysunek.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { NAROZA_PROSTOKATA, podstawaZ, policzonaZ } from './podstawa.ts';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 interface Props {
   u: Uklad;
@@ -103,8 +106,8 @@ interface NapisNaRysunku {
 
 const lezaNaSobie = (a: NapisNaRysunku, b: NapisNaRysunku): boolean => Math.abs(a.y - b.y) < PISMO && Math.abs(a.x - b.x) < (szerokoscTekstu(a.tekst, PISMO) + szerokoscTekstu(b.tekst, PISMO)) / 2 + 4;
 
-function Granica({ punkty, zle, tekst, stoja }: { punkty: Px[]; zle: boolean; tekst: string; stoja: readonly NapisNaRysunku[] }) {
-  const [a, b, c] = punkty as [Px, Px, Px];
+function Granica({ punkty, zle, tekst, stoja }: { punkty: readonly [Px, Px, Px]; zle: boolean; tekst: string; stoja: readonly NapisNaRysunku[] }) {
+  const [a, b, c] = punkty;
   const odKrotszego = ([[a, b], [b, c]] as const).toSorted(([p, q], [r, s]) => Math.hypot(q[0] - p[0], q[1] - p[1]) - Math.hypot(s[0] - r[0], s[1] - r[1]));
   const napis = odKrotszego.map(([d, e]): NapisNaRysunku => ({ x: (d[0] + e[0]) / 2, y: (d[1] + e[1]) / 2 + 18, tekst })).find((q) => !stoja.some((r) => lezaNaSobie(q, r)));
 
@@ -113,11 +116,11 @@ function Granica({ punkty, zle, tekst, stoja }: { punkty: Px[]; zle: boolean; te
 
 /** W rombie siła dociska całą podstawę. W elipsie odrywa się najwyżej połowa. */
 function Rdzen({ o, E }: Wspolne) {
-  const [p] = o.stopa.stopnie as [Obraz['stopa']['stopnie'][number]];
+  const p = podstawaZ(o.stopa);
   const lawa = o.stopa.rodzaj === 'lawa';
-  const romb = lawa ? [[-p.L / 2, -p.B / 6], [p.L / 2, -p.B / 6], [p.L / 2, p.B / 6], [-p.L / 2, p.B / 6]] : [[p.L / 6, 0], [0, p.B / 6], [-p.L / 6, 0], [0, -p.B / 6]];
+  const romb: readonly (readonly [L: number, B: number])[] = lawa ? [[-p.L / 2, -p.B / 6], [p.L / 2, -p.B / 6], [p.L / 2, p.B / 6], [-p.L / 2, p.B / 6]] : [[p.L / 6, 0], [0, p.B / 6], [-p.L / 6, 0], [0, -p.B / 6]];
   const elipsa = Array.from({ length: 48 }, (_, i) => E((p.L / 3) * Math.cos((i * Math.PI) / 24), o.h, (p.B / 3) * Math.sin((i * Math.PI) / 24)));
-  return <g><path className={css.rdzen} d={sciezka(romb.map(([L, B]) => E(L!, o.h, B!)))} />{lawa ? null : <path className={css.elipsa} d={sciezka(elipsa)} />}</g>;
+  return <g><path className={css.rdzen} d={sciezka(romb.map(([L, B]) => E(L, o.h, B)))} />{lawa ? null : <path className={css.elipsa} d={sciezka(elipsa)} />}</g>;
 }
 
 /** Część stopy, która zgina się jak wspornik, i jej moment. */
@@ -127,8 +130,8 @@ function Wspornik({ o, E }: Wspolne) {
   if (!z) return null;
   const { obszar } = z.wspornik;
   const srodek = { L: obszar.reduce((s, q) => s + q.L, 0) / obszar.length, B: obszar.reduce((s, q) => s + q.B, 0) / obszar.length };
-  const [x, y] = E(srodek.L, o.stopa.stopnie[0]!.h, srodek.B);
-  return <g><path className={css.wspornik} d={sciezka(obszar.map((q) => E(q.L, o.stopa.stopnie[0]!.h, q.B)))} /><text className={css.wartosc} x={n(x)} y={n(y)} textAnchor="middle">M = {zJednostka(z.M, 'moment')}</text></g>;
+  const [x, y] = E(srodek.L, wymagane(o.stopa.stopnie[0], 'stopień swobody').h, srodek.B);
+  return <g><path className={css.wspornik} d={sciezka(obszar.map((q) => E(q.L, wymagane(o.stopa.stopnie[0], 'stopień swobody').h, q.B)))} /><text className={css.wartosc} x={n(x)} y={n(y)} textAnchor="middle">M = {zJednostka(z.M, 'moment')}</text></g>;
 }
 
 /** Boki ciągnie się za widoczną ścianę, a wysokość za skrajny górny róg. */
@@ -136,7 +139,7 @@ function Krawedzie({ u, o, k, E, waski }: Wspolne) {
   const ciagnie = useStopa((s) => s.ciagnie);
   const { oko } = osieKamery(k);
   const { stopnie, rodzaj } = o.stopa;
-  const [p] = stopnie as [(typeof stopnie)[number]];
+  const p = podstawaZ(o.stopa);
   const strona = { L: oko.x >= 0 ? 1 : -1, B: oko.z >= 0 ? 1 : -1 };
   const bok = (q: KierunekStopy) => {
     const s = strona[q];
@@ -163,7 +166,7 @@ function Krawedzie({ u, o, k, E, waski }: Wspolne) {
     return <text key={q} className={css.wymiar} data-czynny={ciagnie === (q === 'L' ? 'bokL' : 'bokB') || undefined} x={n(x)} y={n(y - 6)} textAnchor="middle">{q} = {metry(p[q])} m</text>;
   };
   const pion = rzutKierunku(k, { x: 0, y: 1, z: 0 });
-  const gora = stopnie.at(-1)!;
+  const gora = wymagane(stopnie.at(-1), 'stopień swobody');
   const s = stopnie.length > 1 ? o.stopa.przesuniecie : { L: 0, B: 0 };
   const [gx, gy] = E(s.L - (strona.L * gora.L) / 2, o.h, s.B + (strona.B * gora.B) / 2);
   const [od, dokad] = zakresWysokosci(u);
@@ -201,7 +204,7 @@ function Slup({ u, o, k, E }: Wspolne) {
 function sylwetka(o: Obraz, E: Wspolne['E']): string {
   const { c, h, stopa: { przesuniecie: s } } = o;
   const gora = h + nadStopa(o);
-  return sciezka(otoczka([[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([x, z]) => [h, gora].map((y) => E(s.L + (x! * c.L) / 2, y, s.B + (z! * c.B) / 2)))));
+  return sciezka(otoczka(NAROZA_PROSTOKATA.flatMap(([x, z]) => [h, gora].map((y) => E(s.L + (x * c.L) / 2, y, s.B + (z * c.B) / 2)))));
 }
 
 /** Obwód wypukły punktów na ekranie. */
@@ -209,7 +212,7 @@ function otoczka(p: readonly Px[]): Px[] {
   const s = p.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);
   const pol = (lista: readonly Px[]) => lista.reduce<Px[]>((w, q) => {
     while (w.length > 1) {
-      const [a, b] = [w.at(-2)!, w.at(-1)!];
+      const [a, b] = [wymagane(w.at(-2), 'wartość'), wymagane(w.at(-1), 'wartość')];
       if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > 0) break;
       w.pop();
     }
@@ -224,7 +227,7 @@ function Obrecz({ o, E, przebicie }: Omit<Wspolne, 'k'> & { przebicie: Obwod }) 
   const { o: { a, vEd, vRd, wytezenie }, podparcie, najdalej, d } = przebicie;
   const y = podparcie.h / 1000;
   const { przesuniecie: s } = o.stopa;
-  const kawalki = liniaObwodu(o.policzone!.dane, a, podparcie).map((q) => q.map((p) => E(p.L, y, p.B)));
+  const kawalki = liniaObwodu(policzonaZ(o).dane, a, podparcie).map((q) => q.map((p) => E(p.L, y, p.B)));
   const linia = kawalki.map((q) => sciezka(q, false)).join('');
   const zle = wytezenie > 1;
   const widac = pokaz === 'przebicie' || ciagnie === 'obwod' || zle;
@@ -246,7 +249,7 @@ function Obrecz({ o, E, przebicie }: Omit<Wspolne, 'k'> & { przebicie: Obwod }) 
       klawisz={(_, prawo, gora) => { ustawObwod(a + ((prawo || gora) * d) / 20); return null; }}
     >
       <mask id="za-slupem" maskUnits="userSpaceOnUse" x="-9999" y="-9999" width="19998" height="19998"><rect className={css.widac} x="-9999" y="-9999" width="19998" height="19998" /><path className={css.nieWidac} d={sylwetka(o, E)} /></mask>
-      <path className={css.poleLinii} d={linia} onPointerDown={(e) => { const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect(); chwycony.current = { x: e.clientX - r.left, y: e.clientY - r.top, a }; }} />
+      <path className={css.poleLinii} d={linia} onPointerDown={(e) => { const r = ramkaRysunku(e); chwycony.current = { x: e.clientX - r.left, y: e.clientY - r.top, a }; }} />
       <path className={css.obrecz} mask="url(#za-slupem)" d={linia} />
       {widac && przod ? (
         <text className={css.wartosc} data-zle={zle || undefined} x={n(przod[0])} y={n(przod[1] + 18)} textAnchor="middle">
@@ -266,7 +269,7 @@ function Sila({ o, k, P, waski }: Omit<Wspolne, 'E'> & Pick<Props, 'P'>) {
   const zeStropu = useZeStropu();
   if (!o.sila || !o.policzone) return null;
   const { sila: { V, e }, policzone: { nr } } = o;
-  const [p] = o.stopa.stopnie as [Obraz['stopa']['stopnie'][number]];
+  const p = podstawaZ(o.stopa);
   // Siła, która wypadła daleko poza stopę, zostaje na rysunku tuż za krawędzią.
   const w = (q: KierunekStopy) => Math.min(Math.max(e[q], -0.62 * p[q]), 0.62 * p[q]);
   // Siła jest pionowa i nie przechyla się razem ze stopą, więc jej strzałka idzie dokładnie za ręką.

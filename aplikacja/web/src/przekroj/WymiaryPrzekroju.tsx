@@ -1,8 +1,10 @@
 /** Przekrój z wymiarami, które można chwycić. Litery są te same co przy polach obok, więc rysunek je objaśnia. */
-import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { geometriaPrzekroju, idKsztaltu, type Geometria, type Przekroj } from '@strzemie/silnik';
 import { liczba } from '../format.ts';
 import { gest as gestPalca } from '../ui/gest.ts';
+import { useCiagniecie } from '../gest/useCiagniecie.ts';
+import { useWReku } from '../gest/w-reku.ts';
 import { wymiar, type KluczWymiaru } from './ksztalt.ts';
 import { linieWymiarowe, type Bok, type LiniaWymiarowa } from './linie.ts';
 import { useSzerokosc } from './szerokosc.ts';
@@ -48,60 +50,57 @@ export function dopasujKadr(poprzedni: Kadr | null, { h, szerokoscCalkowita: { o
 
 const PRZESUNIECIE: Record<Exclude<Bok, null>, readonly [number, number]> = { lewo: [-1, 0], prawo: [1, 0], gora: [0, -1], dol: [0, 1] };
 
-interface Gest {
-  linia: LiniaWymiarowa;
-  start: number;
-  skala: number;
-  wartosc: number;
+export interface ZmianaWymiaru {
+  readonly klucz: KluczWymiaru;
+  readonly wartosc: number;
+  readonly coIle: number;
+  readonly gest: string;
 }
 
-export default function WymiaryPrzekroju({ przekroj, onZmiana, onKoniec }: {
-  przekroj: Przekroj; onZmiana: (klucz: KluczWymiaru, wartosc: number, krok: number) => void; onKoniec: () => void;
-}) {
+export default function WymiaryPrzekroju({ przekroj, onZmiana }: { przekroj: Przekroj; onZmiana: (zmiana: ZmianaWymiaru) => void }) {
   const [ramka, szerokosc] = useSzerokosc(312);
-  const [gest, ustawGest] = useState<Gest | null>(null);
+  const trwa = useWReku((s) => s.co !== null);
   const poprzedni = useRef<Kadr | null>(null);
   const geometria = useMemo(() => geometriaPrzekroju(przekroj), [przekroj]);
   const strona = 'strona' in przekroj ? przekroj.strona + przekroj.polka : '';
-  const kadr = dopasujKadr(poprzedni.current, geometria, `${idKsztaltu(przekroj)}${strona}${szerokosc}`, szerokosc, gest !== null);
+  const kadr = dopasujKadr(poprzedni.current, geometria, `${idKsztaltu(przekroj)}${strona}${szerokosc}`, szerokosc, trwa);
   useLayoutEffect(() => { poprzedni.current = kadr; });
-  const rzut = utworzRzut(kadr.skala, kadr.x0, kadr.dol);
+  const rzut = utworzRzut({ skala: kadr.skala, x0: kadr.x0, dol: kadr.dol });
 
-  const chwyc = (e: PointerEvent<SVGGElement>, linia: LiniaWymiarowa) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    ustawGest({ linia, start: pion(linia) ? e.clientY : e.clientX, skala: rzut.skala, wartosc: wymiar(przekroj, linia.klucz) });
-  };
-  const ciagnij = (e: PointerEvent<SVGGElement>) => {
-    if (!gest) return;
-    // Dodatnie y idzie na ekranie w górę, a dodatnie z w lewo, więc oba mają przeciwny znak niż piksele.
-    const mm = -((pion(gest.linia) ? e.clientY : e.clientX) - gest.start) / gest.skala;
-    onZmiana(gest.linia.klucz, gest.wartosc + mm * gest.linia.mnoznik, e.altKey ? 1 : KROK);
-  };
-  const pusc = () => {
-    if (!gest) return;
-    ustawGest(null);
-    onKoniec();
-  };
   return (
     <div ref={ramka} className={css.rysunek}>
       <svg width={szerokosc} height={WYSOKOSC} aria-hidden>
         <path d={obrysWSkali(geometria, rzut)} className={css.beton} />
-        {linieWymiarowe(przekroj).map((l) => (
-          <g
-            key={l.klucz} ref={gestPalca} className={css.wymiar} data-wymiar={l.klucz} data-pion={pion(l) || undefined} data-chwycony={gest?.linia.klucz === l.klucz || undefined}
-            onPointerDown={(e) => chwyc(e, l)} onPointerMove={ciagnij} onPointerUp={pusc} onPointerCancel={pusc}
-          >
-            <Linia l={l} rzut={rzut} wartosc={gest?.linia.klucz === l.klucz ? wymiar(przekroj, l.klucz) : null} />
-          </g>
-        ))}
+        {linieWymiarowe(przekroj).map((l) => <Wymiar key={l.klucz} l={l} rzut={rzut} przekroj={przekroj} onZmiana={onZmiana} />)}
       </svg>
     </div>
   );
 }
 
 const pion = (l: LiniaWymiarowa): boolean => l.od.z === l.do.z;
+
+function Wymiar({ l, rzut, przekroj, onZmiana }: { l: LiniaWymiarowa; rzut: Rzut; przekroj: Przekroj; onZmiana: (zmiana: ZmianaWymiaru) => void }) {
+  const chwyt = useRef({ px: 0, skala: 1, wartosc: 0, gest: '' });
+  const { trzymany, onPointerDown } = useCiagniecie<SVGGElement>({
+    zacznij: (e, krok) => {
+      e.preventDefault();
+      chwyt.current = { px: pion(l) ? e.clientY : e.clientX, skala: rzut.skala, wartosc: wymiar(przekroj, l.klucz), gest: krok };
+
+      return () => undefined;
+    },
+    rusz: (e) => {
+      const { px, skala, wartosc, gest } = chwyt.current;
+      const naEkranieWPrzeciwnaStrone = -((pion(l) ? e.clientY : e.clientX) - px) / skala;
+      onZmiana({ klucz: l.klucz, wartosc: wartosc + naEkranieWPrzeciwnaStrone * l.mnoznik, coIle: e.altKey ? 1 : KROK, gest });
+    },
+  });
+
+  return (
+    <g ref={gestPalca} className={css.wymiar} data-wymiar={l.klucz} data-pion={pion(l) || undefined} data-trzymany={trzymany || undefined} onPointerDown={onPointerDown}>
+      <Linia l={l} rzut={rzut} wartosc={trzymany ? wymiar(przekroj, l.klucz) : null} />
+    </g>
+  );
+}
 
 function Linia({ l, rzut, wartosc }: { l: LiniaWymiarowa; rzut: Rzut; wartosc: number | null }) {
   const [px, py] = l.bok ? PRZESUNIECIE[l.bok] : [0, 0];

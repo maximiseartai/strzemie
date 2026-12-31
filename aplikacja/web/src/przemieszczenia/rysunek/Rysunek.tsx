@@ -8,6 +8,7 @@ import { ilePasmPodSila, nakladyPojazdu, pietroPasma, rysunekObciazenia } from '
 import { podpisyWykresu, rozstaw, type PodpisRysunku } from './podpisy.ts';
 import css from './rysunek.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export const Podpis = ({ x, y, tekst, kotwica, mocny = false }: PodpisRysunku & { mocny?: boolean }) => (
   <text className={css.podpis} data-mocny={mocny || undefined} x={x} y={y} textAnchor={kotwica}>{tekst}</text>
@@ -105,7 +106,7 @@ function znakPreta(wynik: Policzony, stan: Stan, nr: number, wielkosc: WielkoscW
 }
 
 function wartoscW(wynik: Policzony, stan: Stan, nr: number, wielkosc: WielkoscWykresu, x: number): number {
-  const q = przedzialyNaRysunku(wynik, stan, nr, wielkosc).findLast((r) => r.od <= x + 1e-9)!;
+  const q = wymagane(przedzialyNaRysunku(wynik, stan, nr, wielkosc).findLast((r) => r.od <= x + 1e-9), 'przedział');
   return wartosc(q.a, x - q.od);
 }
 
@@ -117,15 +118,15 @@ export function SilyWPretach({ wynik, stan, rzut, zapis, czynny = null, onWskaz 
   const najwieksza = najwiekszyModul(sily);
   const zero = (v: number) => bezResztek(v, najwieksza) === 0;
   const podpisy = rozstaw(wynik.model.prety.flatMap((p, nr) => {
-    if (zero(sily[nr]!)) return [];
+    if (zero(wymagane(sily[nr], 'siły pręta'))) return [];
     const q = pretNaEkranie(wynik.model.uklad, nr, rzut);
-    return [{ podpis: { x: (q.a[0] + q.b[0]) / 2, y: (q.a[1] + q.b[1]) / 2 + 4.5, tekst: zapis(sily[nr]!), kotwica: 'middle' as const }, kierunek: q.wzdluz }];
+    return [{ podpis: { x: (q.a[0] + q.b[0]) / 2, y: (q.a[1] + q.b[1]) / 2 + 4.5, tekst: zapis(wymagane(sily[nr], 'siły pręta')), kotwica: 'middle' as const }, kierunek: q.wzdluz }];
   }));
   return (
     <g>
       {wynik.model.prety.map((p, nr) => {
         const q = pretNaEkranie(wynik.model.uklad, nr, rzut);
-        const v = sily[nr]!;
+        const v = wymagane(sily[nr], 'siły pręta');
         return (
           <path
             key={p.dane.id} className={css.silaPreta} data-znak={zero(v) ? undefined : v > 0 ? 'rozciaganie' : 'sciskanie'} data-czynny={nr === czynny || undefined} strokeWidth={zero(v) ? 1.5 : 2.5 + (5 * Math.abs(v)) / najwieksza} d={lamana([q.a, q.b])}
@@ -148,7 +149,7 @@ export function Sztywnosci({ uklad, rzut, krotnosci, zapis }: { uklad: Uklad; rz
         // Obciążenie leży zwykle na górze, więc sztywność stoi pod prętem, w jednej trzeciej długości.
         const [x, y] = [q.a[0] + (q.b[0] - q.a[0]) / 3 + q.dol[0] * 14, q.a[1] + (q.b[1] - q.a[1]) / 3 + q.dol[1] * 14];
         const pionowy = Math.abs(q.wzdluz[1]) > 0.5;
-        return <text key={p.id} className={css.nazwa} x={x} y={y + 4} textAnchor={pionowy ? (q.dol[0] > 0 ? 'start' : 'end') : 'middle'}>{zapis(krotnosci[nr]!, nr)}</text>;
+        return <text key={p.id} className={css.nazwa} x={x} y={y + 4} textAnchor={pionowy ? (q.dol[0] > 0 ? 'start' : 'end') : 'middle'}>{zapis(wymagane(krotnosci[nr], 'krotność'), nr)}</text>;
       })}
     </g>
   );
@@ -161,20 +162,20 @@ export const Odksztalcona = ({ wynik, stan, rzut, powiekszenie, cienka = false }
 
 /** Łańcuch wymiarów pod konstrukcją i z prawej strony, jak na kartce. @param odstep od skrajnych węzłów, px */
 export function Wymiary({ uklad, rzut, odstep, zapis, bezWysokosci = false }: { uklad: Uklad; rzut: Rzut; odstep: { dol: number; prawo: number }; zapis: (v: number) => string; bezWysokosci?: boolean }) {
-  const rozne = (t: number[]) => t.sort((a, b) => a - b).filter((v, i) => i === 0 || v - t[i - 1]! > 1e-3);
+  const rozne = (t: number[]) => t.sort((a, b) => a - b).filter((v, i) => i === 0 || v - wymagane(t[i - 1], 'wartość') > 1e-3);
   const xs = rozne(uklad.wezly.map((w) => w.x));
   const ys = rozne(uklad.wezly.map((w) => w.y));
   const pionowe = bezWysokosci ? [] : ys;
-  const [prawo, dol] = [rzut.px(xs.at(-1)!, 0)[0] + odstep.prawo, rzut.px(0, ys[0]!)[1] + odstep.dol];
+  const [prawo, dol] = [rzut.px(wymagane(xs.at(-1), 'położenie'), 0)[0] + odstep.prawo, rzut.px(0, wymagane(ys[0], 'rzędna'))[1] + odstep.dol];
   const kreska = (x: number, y: number) => `M${x - 4} ${y + 4}L${x + 4} ${y - 4}`;
   return (
     <g pointerEvents="none" className={css.wymiary}>
-      {xs.length > 1 ? <path d={`M${rzut.px(xs[0]!, 0)[0] - 6} ${dol}H${rzut.px(xs.at(-1)!, 0)[0] + 6}${xs.map((x) => kreska(rzut.px(x, 0)[0], dol)).join('')}`} /> : null}
-      {xs.slice(1).map((x, i) => <text key={x} x={(rzut.px(x, 0)[0] + rzut.px(xs[i]!, 0)[0]) / 2} y={dol - 5} textAnchor="middle">{zapis(x - xs[i]!)}</text>)}
-      {pionowe.length > 1 ? <path d={`M${prawo} ${rzut.px(0, ys[0]!)[1] + 6}V${rzut.px(0, ys.at(-1)!)[1] - 6}${ys.map((y) => kreska(prawo, rzut.px(0, y)[1])).join('')}`} /> : null}
+      {xs.length > 1 ? <path d={`M${rzut.px(wymagane(xs[0], 'położenie'), 0)[0] - 6} ${dol}H${rzut.px(wymagane(xs.at(-1), 'położenie'), 0)[0] + 6}${xs.map((x) => kreska(rzut.px(x, 0)[0], dol)).join('')}`} /> : null}
+      {xs.slice(1).map((x, i) => <text key={x} x={(rzut.px(x, 0)[0] + rzut.px(wymagane(xs[i], 'położenie'), 0)[0]) / 2} y={dol - 5} textAnchor="middle">{zapis(x - wymagane(xs[i], 'położenie'))}</text>)}
+      {pionowe.length > 1 ? <path d={`M${prawo} ${rzut.px(0, wymagane(ys[0], 'rzędna'))[1] + 6}V${rzut.px(0, wymagane(ys.at(-1), 'rzędna'))[1] - 6}${ys.map((y) => kreska(prawo, rzut.px(0, y)[1])).join('')}`} /> : null}
       {pionowe.slice(1).map((y, i) => {
-        const srodek = (rzut.px(0, y)[1] + rzut.px(0, ys[i]!)[1]) / 2;
-        return <text key={y} x={prawo + 7} y={srodek + 4} textAnchor="start">{zapis(y - ys[i]!)}</text>;
+        const srodek = (rzut.px(0, y)[1] + rzut.px(0, wymagane(ys[i], 'rzędna'))[1]) / 2;
+        return <text key={y} x={prawo + 7} y={srodek + 4} textAnchor="start">{zapis(y - wymagane(ys[i], 'rzędna'))}</text>;
       })}
     </g>
   );

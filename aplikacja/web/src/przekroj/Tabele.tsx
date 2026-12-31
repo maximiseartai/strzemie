@@ -221,7 +221,7 @@ function przejdzStrzalka(e: KeyboardEvent<HTMLTableElement>): void {
   const krok = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
   if (krok === 0) return;
   const przyciski = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('tbody button')];
-  const nastepny = przyciski[przyciski.indexOf(document.activeElement as HTMLButtonElement) + krok];
+  const nastepny = przyciski[przyciski.findIndex((p) => p === document.activeElement) + krok];
   if (!nastepny) return;
   e.preventDefault();
   nastepny.focus();

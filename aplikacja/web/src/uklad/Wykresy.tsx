@@ -22,6 +22,7 @@ import { WyboczenieRamy } from './Wyboczenie.tsx';
 import { obwiedniaPretow, wykresPretow, type WykresNaPrecie } from './wykres.ts';
 import { type Obliczona, type Wielkosc } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
+import { najechanie } from '../gest/najechanie.ts';
 import css from './wykresy.module.css';
 import cssRysunku from './rysunek.module.css';
 import { pl } from '@strzemie/silnik/zapis';
@@ -101,7 +102,7 @@ function Wykres({ u, w, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; id: Wi
       <figcaption>{tytul}, {jednostka}</figcaption>
       <div ref={podlacz} className={css.pole}>
         {r ? (
-          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${pl(Math.abs(w.naj[id].wartosc), 1)} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
+          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${pl(Math.abs(w.naj[id].wartosc), 1)} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} {...najechanie(wskazTu, () => ustawRysowanie({ wskazane: null }))} onPointerDown={wskazTu}>
             {linie.map((q) => <path key={q.pret} className={cssRysunku.wykres} d={q.d} />)}
             {u.prety.map((p) => { const [a, b] = [r.wezly.get(p.od)!, r.wezly.get(p.do)!];
 

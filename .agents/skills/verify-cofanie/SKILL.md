@@ -47,7 +47,7 @@ Drogi do testu wybiera `model/drogi.mjs`: każdy rodzaj kroku przy dwóch zmiana
 | `powloka/Naglowek.tsx`, `dane/index.tsx`, `scena/index.tsx` | Esc w polu nazwy, w polu liczby i przy obracaniu siły przerywa gest, a nie cofa krok. |
 | `api/dymek-cofania.ts` | Przycisk w dymku znika przy następnej zmianie dokumentu, a wcześniej cofa tak jak ten w nagłówku. |
 | `api/zapis.ts` | „Wróć do tamtej” oddaje migawkę. Zapis kopii zmienia nazwę w całej historii. |
-| `agent/okno.ts`, `agent/ekran.ts` | Agent czeka na koniec gestu dokumentu, zmienia i cofa tymi samymi funkcjami co człowiek, a drugi element otwiera w miejsce pierwszego. |
+| `agent/okno.ts`, `agent/ekran.ts` | Agent czeka na koniec gestu dokumentu, a także na wciśnięty przycisk i otwarte pole, zmienia i cofa tymi samymi funkcjami co człowiek, a drugi element otwiera w miejsce pierwszego. |
 | `teczka/elementy.ts`, `teczka/otworz.ts` | Żebro, płyta, słup i stopa: `widok` liczy je ze stropu, `wpisz` zmienia w stropie tylko ten element. |
 | `uklad/otwarty-pret.ts`, `edycja/src/rygiel.ts` | Rygiel: to samo dla ramy. Ta sama belka oddaje tę samą ramę. |
 | `edycja/src/slad.ts` | `teSame` mówi, czy dwa dokumenty to dla człowieka to samo. |

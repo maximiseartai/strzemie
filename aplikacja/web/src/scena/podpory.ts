@@ -8,6 +8,7 @@ import { oparcieWModelu, szczelina, trzyma, trzymaWBok, type Model, type Podpora
 import { useUklad } from '../stan/uklad.ts';
 import { doKrawedzi, miedzy, wzdluz, type Egzemplarz, type Element } from './bryly.ts';
 import { KOLUMNY } from './pola.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Bryły, z których składają się podpory i przeguby. */
 export interface CzesciPodpor {
@@ -33,7 +34,7 @@ const naroza = (x0: number, x1: number, y0: number, y1: number, zz: number): Vec
 export function dodajPodpore(w: CzesciPodpor, model: Model, p: Podpora, H: number): void {
   const { pion, wzdluz: wzdluzBelki, obrot } = p.wiezy;
   const h = model.geometria.h / 1000;
-  const b = model.geometria.pasma[0]!.b / 1000;
+  const b = wymagane(model.geometria.pasma[0], 'pasmo').b / 1000;
   const bMax = Math.max(...model.geometria.pasma.map((q) => q.b)) / 1000;
   const L = model.projekt.belka.dlugosc;
   const strona = p.x === 0 ? -1 : p.x === L ? 1 : 0;
@@ -235,7 +236,7 @@ export function dodajPrzegub(w: CzesciPodpor, model: Model, { g, od, do: doo }: 
   const h = model.geometria.h / 1000;
   const L = model.projekt.belka.dlugosc;
   const bMax = Math.max(...model.geometria.pasma.map((q) => q.b)) / 1000;
-  const bDol = model.geometria.pasma[0]!.b / 1000;
+  const bDol = wymagane(model.geometria.pasma[0], 'pasmo').b / 1000;
   const zLica = doKrawedzi(model.geometria, h / 2, 0, 0, 1);
   const element = w.elementy.length;
   const kolumna = (1.5 * L) / (KOLUMNY - 1);

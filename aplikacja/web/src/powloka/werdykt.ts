@@ -2,6 +2,7 @@
 import { czyPozar, type Projekt, type Sprawdzenie, type Zapas } from '@strzemie/silnik';
 import { liczba, NAZWA_STANU, wykorzystanie } from '../format.ts';
 import { gdzie } from './dzialania.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Odpowiedz {
   zdanie: string;
@@ -129,7 +130,7 @@ const PYTANIA: readonly { nazwa: string; pasuje: RegExp }[] = [
 ];
 
 /** Nazwa warunku bez numeru przęsła, taka sama na liście, w tabeli i w zdaniu. */
-export const nazwaPytania = (s: Sprawdzenie): string => PYTANIA.find((q) => q.pasuje.test(s.id))?.nazwa ?? s.nazwa.split(',')[0]!;
+export const nazwaPytania = (s: Sprawdzenie): string => PYTANIA.find((q) => q.pasuje.test(s.id))?.nazwa ?? wymagane(s.nazwa.split(',')[0], 'nazwa');
 
 const nazwaWZdaniu = ({ nazwa }: Sprawdzenie): string => `${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}`;
 

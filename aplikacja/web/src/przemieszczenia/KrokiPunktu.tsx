@@ -24,6 +24,7 @@ import { pretNaEkranie, type Rzut } from './rysunek/index.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { Wypadkowa } from './Wypadkowa.tsx';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Podstawa; wynik: Policzony; punkt: Punkt; kierunek: Kierunek }) {
   const { uklad, przyczyny, EI, litery, kratownica } = podstawa;
@@ -39,7 +40,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
   const nazwaPunktu = 'wezel' in punkt ? punkt.wezel : kratownica ? punkt.pret : zadanie.wezel;
   const co = `${literaTex(kierunek)}_{${texNazwy(nazwaPunktu)}}`;
   const M = kratownica ? 'N' : 'M';
-  const samaPrzyczyna = przyczyny.length === 1 ? przyczyny[0]! : null;
+  const samaPrzyczyna = przyczyny.length === 1 ? wymagane(przyczyny[0], 'przyczyna') : null;
   const nazwaM = n > 0 ? `${M}^{(n)}` : samaPrzyczyna ? wykresPrzyczyny(oznaczenia, M, samaPrzyczyna) : M;
   const nazwaJ = `\\bar{${M}}${n > 0 ? (redukcja ? '^{(0)}' : '^{(n)}') : ''}`;
   const zginanie = glownyIloczyn(praca)?.suma ?? 0;
@@ -57,7 +58,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
       id: 'jednostkowy', tytul: kratownica && 'pret' in punkt ? 'Para sił 1/l na końcach pręta' : jednostkowa, wynik: undefined,
       tresc: (
         <>
-          <Wzor tex={wzorPracy(praca, M, nazwaM, nazwaJ, co, litery, symbole(oznaczenia).ogrzanie.tex)} />
+          <Wzor tex={wzorPracy(praca, { M, nazwaM, nazwaJ, co, litery, ogrzanie: symbole(oznaczenia).ogrzanie.tex })} />
           {n > 0 ? (
             <Przyciski><Przycisk znak={GitBranch} aria-pressed={redukcja} onClick={() => ustaw({ redukcja: !redukcja, ciecia: [] })}>Twierdzenie redukcyjne</Przycisk></Przyciski>
           ) : null}
@@ -112,12 +113,21 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
 
 function nazwaPozostalych(p: Praca): string {
   const co = [...(pozostaleIloczyny(p).length > 0 ? ['siły podłużne'] : []), ...(p.sprezyny.length > 0 ? ['sprężyny'] : []), ...(p.ogrzania.length > 0 ? ['temperatura'] : []), ...(p.osiadania.length > 0 ? ['osiadania'] : [])];
-  const zdanie = co.length > 1 ? `${co.slice(0, -1).join(', ')} i ${co.at(-1)}` : co[0]!;
-  return zdanie[0]!.toUpperCase() + zdanie.slice(1);
+  const zdanie = co.length > 1 ? `${co.slice(0, -1).join(', ')} i ${co.at(-1)}` : wymagane(co[0], 'nazwa');
+  return wymagane(zdanie[0], 'zdanie').toUpperCase() + zdanie.slice(1);
 }
 
 /** Równanie pracy z tymi składnikami, które w zadaniu naprawdę są. */
-export function wzorPracy(p: Praca, M: string, nazwaM: string, nazwaJ: string, co: string, litery: string, ogrzanie: string): string {
+interface NazwyWePracy {
+  readonly M: string;
+  readonly nazwaM: string;
+  readonly nazwaJ: string;
+  readonly co: string;
+  readonly litery: string;
+  readonly ogrzanie: string;
+}
+
+export function wzorPracy(p: Praca, { M, nazwaM, nazwaJ, co, litery, ogrzanie }: NazwyWePracy): string {
   const N = nazwaJ.replace('{M}', '{N}');
   const skladniki = [
     ...(M === 'N' ? [String.raw`\sum \frac{${nazwaJ}\,${nazwaM}\,l}{EA}`] : p.mnozenia.some((m) => m.wielkosc === 'M') || p.ogrzania.length + p.osiadania.length === 0 ? [String.raw`\sum\!\int \frac{${nazwaJ}\,${nazwaM}}{${litery}}\,dx`] : []),
@@ -132,7 +142,7 @@ export function wzorPracy(p: Praca, M: string, nazwaM: string, nazwaJ: string, c
 /** Różowe byłoby do chwycenia, a ta siła stoi tam, gdzie punkt na głównym rysunku. */
 function SilaJeden({ zadanie, kierunek, rzut }: { zadanie: ZadaniePrzemieszczenia; kierunek: Kierunek; rzut: Rzut }) {
   if (zadanie.uklad.prety.every((p) => p.praca === 'osiowa') && 'pret' in zadanie.punkt) return null;
-  const w = zadanie.uklad.wezly.find((q) => q.id === zadanie.wezel)!;
+  const w = wymagane(zadanie.uklad.wezly.find((q) => q.id === zadanie.wezel), 'węzeł');
   const [x, y] = rzut.px(w.x, w.y);
   if (rodzajKierunku(kierunek) === 'obrot') {
     const strona = stronaKierunku(kierunek);

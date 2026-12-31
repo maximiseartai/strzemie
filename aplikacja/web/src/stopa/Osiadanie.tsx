@@ -6,13 +6,14 @@ import { metry } from './opis.ts';
 import type { Uklad2D } from './Profil.tsx';
 import css from './profil.module.css';
 import { n, sciezka, type Px } from './skala.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const CZESC_PIERWOTNEGO = 0.2;
 
 export function Osiadanie({ wynik, D, polowa, uklad: { X, Y } }: { wynik: OsiadanieStopy; D: number; polowa: number; uklad: Uklad2D }) {
   const { warstewki, nacisk, pierwotneWSpodzie, zasieg, s, granica } = wynik;
   const naSpodzie = Math.max(0, nacisk - pierwotneWSpodzie);
-  const ostatnia = warstewki.at(-1)!;
+  const ostatnia = wymagane(warstewki.at(-1), 'warstewka');
   const skala = polowa / Math.max(naSpodzie, ostatnia.pierwotne, 1);
   const [os, koniec] = [X(0), Y(D + zasieg)];
   const srodek = ({ od, dokad }: (typeof warstewki)[number]): number => Y((od + dokad) / 2);

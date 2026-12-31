@@ -6,6 +6,7 @@ import { RuchKamery, type Katy, type Ogladane, type Okno, type P2, type Zmiana }
 import { RekaKamery, type Trzyma } from './reka.ts';
 import { kameraKadru, PUSTA_KARTKA } from './rownolegla.ts';
 import type { Kamera } from './rzut.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const PIERWSZA_KLATKA_S = 1 / 60;
 
@@ -74,7 +75,7 @@ let poObrocie: () => void = () => undefined;
 
 let jednymPalcem: () => Trzyma = () => 'obrot';
 
-export const reka = new RekaKamery(ruch, () => element!, (co) => {
+export const reka = new RekaKamery(ruch, () => wymagane(element, 'obraz na ekranie'), (co) => {
   if (co === 'obrot') poObrocie();
   ruszaj();
 }, () => jednymPalcem());

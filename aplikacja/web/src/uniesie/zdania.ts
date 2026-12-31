@@ -3,6 +3,7 @@ import type { Niewiadoma, OdpowiedzObciazenia, Projekt, Sprawdzenie, Uniesie } f
 import { odmiana } from '../dane/opisy.ts';
 import { wykorzystanie, zapis } from '../format.ts';
 import { gdzie } from '../powloka/dzialania.ts';
+import { klucze } from '@strzemie/silnik/krotki';
 
 type Przyczyna = Uniesie['decyduje'];
 type Ilosc = Pick<Uniesie, 'wartosc' | 'jednostka'>;
@@ -64,7 +65,7 @@ const DO_SPRAWDZENIA: Record<Niewiadoma, string> = { beton: 'beton', stal: 'stal
 
 /** Na przykład „beton, stal i strzemiona”. */
 export function doSprawdzenia(niewiadome: readonly Niewiadoma[]): string {
-  const nazwy = (Object.keys(DO_SPRAWDZENIA) as Niewiadoma[]).filter((n) => niewiadome.includes(n)).map((n) => DO_SPRAWDZENIA[n]);
+  const nazwy = klucze(DO_SPRAWDZENIA).filter((n) => niewiadome.includes(n)).map((n) => DO_SPRAWDZENIA[n]);
   return nazwy.length < 2 ? nazwy.join('') : `${nazwy.slice(0, -1).join(', ')} i\u00a0${nazwy.at(-1)}`;
 }
 

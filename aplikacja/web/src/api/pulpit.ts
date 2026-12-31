@@ -5,13 +5,13 @@ import { otworzKartki } from '../druk/okno-kartek.ts';
 import { Wydanie } from '../druk/wydanie.ts';
 import { drukuj, jestPodglad, zlec } from '../druk/zlecenia.ts';
 import { powiadom } from './powiadomienia.tsx';
-import type { Polecenie, Pulpit } from './pulpit-umowa.ts';
+import type { Polecenie } from './pulpit-umowa.ts';
 import { historia } from '../powloka/historia.ts';
 import { piszeTekst } from '../powloka/skroty.ts';
 import { dokument } from '../stan/dokument.ts';
 import { useWidok } from '../stan/widok.ts';
 
-const pulpit = (globalThis as { pulpit?: Pulpit }).pulpit;
+const pulpit = 'window' in globalThis ? window.pulpit : undefined;
 
 export const zapiszPdf = pulpit ? (nazwa: string): void => zlec('pdf', (kartki) => Wydanie.zrob(kartki, () => pulpit.zapiszPdf(nazwaPliku(nazwa, 'pdf'))).catch(() => {
   powiadom({ tytul: 'Plik PDF nie powstał', opis: 'Spróbuj jeszcze raz.' });

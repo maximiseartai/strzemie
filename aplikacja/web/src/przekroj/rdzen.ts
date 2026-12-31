@@ -3,6 +3,7 @@ import { charakterystyki, type Geometria, type OsZerowa, type PrzekrojSprezysty,
 import { zapis } from '../format.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { utworzRzut, type Rzut } from './uklad.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Miejsce wokół przekroju: na liczby przy narożach i na siłę, która wychodzi poza beton, px. */
 const MARGINES = { x: 52, y: 32 } as const;
@@ -17,7 +18,7 @@ export interface PoleRysunku extends Rzut {
 export function utworzPole({ h, szerokoscCalkowita: { od, do: dokad } }: Pick<Geometria, 'h' | 'szerokoscCalkowita'>, szerokosc: number, najwyzej: number = NAJWYZEJ): PoleRysunku {
   const skala = Math.min((szerokosc - 2 * MARGINES.x) / (dokad - od), najwyzej / h);
   const wysokosc = Math.round(h * skala) + 2 * MARGINES.y;
-  return { ...utworzRzut(skala, szerokosc / 2 + ((od + dokad) / 2) * skala, wysokosc - MARGINES.y), szerokosc, wysokosc };
+  return { ...utworzRzut({ skala, x0: szerokosc / 2 + ((od + dokad) / 2) * skala, dol: wysokosc - MARGINES.y }), szerokosc, wysokosc };
 }
 
 /** Mimośród: o ile siła jest przesunięta od środka ciężkości, mm. Dodatni w prawo na rysunku i w górę. */
@@ -78,7 +79,7 @@ export function prostaWPolu(punkt: { x: number; y: number }, kat: number, { szer
   }
   if (od >= dokad) return null;
   const konce = [od, dokad].map((t) => [punkt.x + kx * t, punkt.y + ky * t] as const).sort((a, b) => a[0] - b[0]);
-  return [...konce[0]!, ...konce[1]!];
+  return [...wymagane(konce[0], 'koniec'), ...wymagane(konce[1], 'koniec')];
 }
 
 /** Oś obojętna na rysunku. Dodatni kąt wznosi się ku dodatniemu z, czyli w lewo. */

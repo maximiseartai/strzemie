@@ -36,6 +36,7 @@ import { ZLinii } from './ZLinii.tsx';
 import { ZMomentow } from './ZMomentow.tsx';
 import { ID_PRZYKLADOW, PRZYKLADY, zginaSieUkosnie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
 /** Każda metoda z zajęć to jedna pozycja: nazwa na liście, ekran i część wysokości okna na rysunek. */
 type OpisMetody = { nazwa: string } & ({ Ekran: (p: PropsMetody) => ReactNode; rysunek: number } | { WlasneDane: (p: PropsWlasnychDanych) => ReactNode });
@@ -59,7 +60,7 @@ const METODY: Record<Metoda, OpisMetody> = {
   linie: { nazwa: 'Linie wpływu', Ekran: LinieWplywu, rysunek: 0.5 },
   wzajemnosc: { nazwa: 'Twierdzenia o wzajemności', Ekran: TwierdzeniaOWzajemnosci, rysunek: 0.4 },
 };
-const NAZWY_METOD = (Object.keys(METODY) as Metoda[]).map((id) => ({ wartosc: id, etykieta: METODY[id].nazwa }));
+const NAZWY_METOD = klucze(METODY).map((id) => ({ wartosc: id, etykieta: METODY[id].nazwa }));
 const uklady = (moja: string): { wartosc: Zrodlo; etykieta: string }[] => [{ wartosc: 'moja', etykieta: moja }, ...ID_PRZYKLADOW.map((id) => ({ wartosc: id, etykieta: PRZYKLADY[id].nazwa }))];
 
 const WLASNE_DANE_UGIECIA = { linia: ZLinii, momenty: ZMomentow } as const;
@@ -135,7 +136,7 @@ function Sily({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   const metoda = useMemo(() => (ocena && ocena.stan !== 'mechanizm' ? metodaSil(uklad, zdjete) : null), [ocena, uklad, zdjete]);
   const mechanizm = ocena?.stan === 'mechanizm' ? ocena.wynik.mechanizm : null;
   const gotowa = ocena?.stan === 'gotowy';
-  const indeks = indeksPrzyczyny(oznaczenia, przyczyny.length === 1 ? przyczyny[0]! : 'sily');
+  const indeks = indeksPrzyczyny(oznaczenia, przyczyny.length === 1 ? wymagane(przyczyny[0], 'przyczyna') : 'sily');
   return (
     <Arkusz podstawa={podstawa} uwagi={metoda?.uwagi ?? []} gora={gora} odpowiedz={<OdpowiedzSil podstawa={podstawa} wynik={wynik} metoda={metoda} mechanizm={mechanizm} X={X} indeks={indeks} />}>
       <RysunekSil podstawa={podstawa} wynik={wynik} metoda={metoda} mechanizm={mechanizm} X={X} najwyzej={najwyzej} />

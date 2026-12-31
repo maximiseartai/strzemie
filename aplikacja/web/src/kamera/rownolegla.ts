@@ -2,6 +2,7 @@ import type { PoleTekstu } from '../ui/etykiety.ts';
 import { bliskoWidoku, odsuniecieOdZnacznika, poleZnacznika, type MiejsceZnacznika, type Odsuniecie } from './miejsce-znacznika.ts';
 import { kadrCalosci, odejmij, type Kadr, type Katy, type Marginesy, type Ogladane, type Okno, type P2, type P3 } from './prawo.ts';
 import { iloczyn, katyKamery, KIERUNKI_KAMERY, osieKamery, type Kamera } from './rzut.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type Czesc = readonly [P3, P3] | readonly [P3, P3, P3];
 
@@ -50,7 +51,7 @@ function wTrojkacie([a, b, c]: readonly [P2, P2, P2], { x, y }: P2): readonly [n
 }
 
 function najblizej(czesci: readonly Czesc[], o: ReturnType<typeof osie>, gdzie: P2): Trafienie {
-  let naj: Trafienie & { glebia: number } = { miejsce: czesci[0]![0], odleglosc: Infinity, glebia: -Infinity };
+  let naj: Trafienie & { glebia: number } = { miejsce: wymagane(czesci[0], 'część')[0], odleglosc: Infinity, glebia: -Infinity };
 
   const sprawdz = (miejsce: P3, odleglosc: number) => {
     const glebia = iloczyn(miejsce, o.oko);
@@ -61,7 +62,7 @@ function najblizej(czesci: readonly Czesc[], o: ReturnType<typeof osie>, gdzie: 
   for (const czesc of czesci) {
     const [a, b, c] = czesc;
     const px = czesc.map((p) => rzutNa(o, p));
-    const srodek = c && wTrojkacie(px as [P2, P2, P2], gdzie);
+    const srodek = c && wTrojkacie([rzutNa(o, a), rzutNa(o, b), rzutNa(o, c)], gdzie);
 
     if (srodek) {
       sprawdz(wPlaszczyznie(a, b, c, srodek), 0);
@@ -70,10 +71,10 @@ function najblizej(czesci: readonly Czesc[], o: ReturnType<typeof osie>, gdzie: 
 
     for (let i = 0; i < (c ? 3 : 1); i++) {
       const j = (i + 1) % czesc.length;
-      const [p, q] = [px[i]!, px[j]!];
+      const [p, q] = [wymagane(px[i], 'punkt na ekranie'), wymagane(px[j], 'punkt na ekranie')];
       const [dx, dy] = [q.x - p.x, q.y - p.y];
       const t = Math.min(Math.max(((gdzie.x - p.x) * dx + (gdzie.y - p.y) * dy) / Math.max(dx * dx + dy * dy, 1e-12), 0), 1);
-      sprawdz(naOdcinku(czesc[i]!, czesc[j]!, t), Math.hypot(gdzie.x - p.x - t * dx, gdzie.y - p.y - t * dy));
+      sprawdz(naOdcinku(wymagane(czesc[i], 'część'), wymagane(czesc[j], 'część'), t), Math.hypot(gdzie.x - p.x - t * dx, gdzie.y - p.y - t * dy));
     }
   }
 

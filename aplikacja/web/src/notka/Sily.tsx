@@ -9,6 +9,7 @@ import { daneNajwiekszegoUgiecia, daneWykresu, NAZWA_SKUTKU, skrecanieWystepuje,
 import { Kawalki } from './Strony.tsx';
 import { OsPozioma, Wykres } from './Wykres.tsx';
 import css from './notka.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const WYSOKOSC = { M: 148, V: 116, N: 84, T: 168, ugiecie: 96 };
 
@@ -49,9 +50,9 @@ const STANY: readonly StanReakcji[] = ['charakterystyczna', 'quasiStala', 'sgn']
 
 function Reakcje({ projekt, analiza }: { projekt: Projekt; analiza: Analiza }) {
   const wStanach = STANY.map((s) => reakcjePodpor(projekt, analiza, s));
-  const obliczeniowe = wStanach.at(-1)!;
+  const obliczeniowe = wymagane(wStanach.at(-1), 'wartość w stanie');
   const wiersze = obliczeniowe.flatMap(({ podpora, zakres }, i) => skladoweReakcji({ podpora, zakres }).map((s) => ({
-    s, podpora, zakresy: wStanach.map((r) => skrajne(r[i]!.zakres, s)),
+    s, podpora, zakresy: wStanach.map((r) => skrajne(wymagane(r[i], 'wartość').zakres, s)),
   })));
   return (
     <div>

@@ -244,6 +244,8 @@ Otwarty jest jeden dokument: `Projekt` albo `Uklad`. Zapis, nazwa, cofanie i lin
 
 Kroki, gest, Esc, Cofnij i Ponów układa jedno miejsce, `stan/kroki.ts`. Rygiel, żebro, płyta, słup i stopa otwarte z większego dokumentu nie mają własnej historii: to okna na ten sam dokument. `oknoNa` bierze dwie funkcje, `widok` (element z dokumentu) i `wpisz` (dokument po zmianie elementu), a resztę robi na dokumencie. Pilnują tego reguła `repo/jedna-historia` i model w `.agents/skills/verify-cofanie/`.
 
+Rzecz w ręku trzyma też jedno miejsce, `gest/w-reku.ts`: w całym programie najwyżej jedną. Gest zna dokument i narzędzie, od których się zaczął, i zawsze się kończy: puszczeniem albo odwołaniem, które oddaje stan sprzed chwytu. Rysunki biorą rzecz przez `gestyRysunku`, `useCiagniecie` albo `Chwytany`, a miejsce pod wskaźnikiem przez `najechanie`. Pilnują tego reguła `repo/jeden-gest-palca` i model w `.agents/skills/verify-rysowanie/`.
+
 Rygiel otwarty jak belka to zwykły `Projekt` w `stan/projekt.ts`, więc wszystkie widoki belki działają na nim bez zmian. `OtwartyPret` w `stan/uklad.ts` mówi, skąd ta belka bierze siły i jak jej zmiana wraca do pręta. Dokumentem zostaje konstrukcja: to ona się zapisuje i idzie w linku.
 
 Rozważone: trzymać rygiel jako osobną belkę połączoną z ramą. Odrzucone, bo po zmianie ramy leżałyby na liście dwie różne prawdy o tym samym pręcie.

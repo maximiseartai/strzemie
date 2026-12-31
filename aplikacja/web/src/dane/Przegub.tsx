@@ -11,8 +11,9 @@ import { BELKA, Figura, PLOTNO, Wolne, type Ruch } from './ruchy.tsx';
 import { WyborZRysunku } from './WyborZRysunku.tsx';
 import css from './podpora.module.css';
 import wspolne from './dane.module.css';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
-const RODZAJE = Object.keys(RODZAJE_PRZEGUBOW) as IdRodzajuPrzegubu[];
+const RODZAJE = klucze(RODZAJE_PRZEGUBOW);
 const PODPIS: Partial<Record<IdRodzajuPrzegubu, string>> = { przegubPrzesuwny: 'Przegub przesuwny' };
 const RUCHY = ['pion', 'wzdluz', 'obrot'] as const satisfies readonly Ruch[];
 /** Siła, która znika razem z zabranym połączeniem. */
@@ -97,7 +98,7 @@ function SilyWPrzegubie({ g }: { g: PrzegubBelki }) {
   if (!wynik.ok) return null;
   const { x, sgn } = wynik.analiza;
   const i = x.indexOf(zaokraglijX(g.x));
-  const naj = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.max(Math.abs(a[i]!), Math.abs(b[i]!));
+  const naj = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.max(Math.abs(wymagane(a[i], 'wartość')), Math.abs(wymagane(b[i], 'wartość')));
   const sily = [
     ...(g.zwalnia.pion ? [] : [{ litera: 'V', nazwa: 'Siła poprzeczna', wartosc: zJednostka(naj(sgn.Vmin, sgn.Vmax), 'sila') }]),
     ...(g.zwalnia.obrot ? [] : [{ litera: 'M', nazwa: 'Moment', wartosc: zJednostka(naj(sgn.Mmin, sgn.Mmax), 'moment') }]),

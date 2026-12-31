@@ -14,6 +14,7 @@ import { ListaUwag, MniejszeUzytkowe, PolaStropu, WyborOparcia } from './Pola.ts
 import { rachunek } from './rachunek.ts';
 import { uwagiStropu, type UwagaStropu } from './uwagi.ts';
 import wlasne from './strop.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const szczyt = (o: readonly Obciazenie[], czesc: 'stale' | 'zmienne'): number =>
   Math.max(0, ...o.flatMap((v) => (v.rodzaj === 'liniowe' && v.zeStropu?.czesc === czesc ? [v.q1, v.q2] : [])));
@@ -48,9 +49,9 @@ export const WierszStropu = memo(function WierszStropu({ strop, zaznaczone }: { 
   const ogolne = zaznaczony && warstwyWidoczne ? uwagi.filter((u) => u.warstwa === null) : uwagi;
   return (
     <Element
-      zaznaczenie={{ rodzaj: 'obciazenie', id: obciazenia[0]!.id }}
+      zaznaczenie={{ rodzaj: 'obciazenie', id: wymagane(obciazenia[0], 'obciążenie').id }}
       zaznaczony={zaznaczony}
-      miejsce={miejsca[0]!}
+      miejsce={wymagane(miejsca[0], 'miejsce')}
       nazwa={strop.nazwa}
       opis={`${strop.nazwa}, stałe i użytkowe: ${wartosc}`}
       pola={<span className={css.wynik}>{wartosc}</span>}

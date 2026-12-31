@@ -21,6 +21,7 @@ import type { Kierunek } from '../stan/kroki.ts';
 import { wydruk } from '../stan/wydruk.ts';
 import { useWidok } from '../stan/widok.ts';
 import { otworzWczytane, useZadania } from '../zadania/stan.ts';
+import { useWReku, zajete } from '../gest/w-reku.ts';
 import { ekranTeraz, ustawEkran, zrobZrzut } from './ekran.ts';
 
 export interface Zlecenie {
@@ -59,7 +60,7 @@ const zrobiono = (naWersji: string): Odpowiedz => ({ stan: 'zrobiono', wersja: n
 
 const konflikt = (): Odpowiedz => ({ stan: 'konflikt', wersja: wersja(), zmieniono: ostatniaZmiana });
 
-const trwaGest = (): boolean => dokument().gest !== null;
+const trwaGest = (): boolean => zajete() || dokument().gest !== null;
 
 function koniecGestu(): Promise<boolean> {
   if (!trwaGest()) return Promise.resolve(true);
@@ -72,7 +73,10 @@ function koniecGestu(): Promise<boolean> {
     };
 
     const zegar = setTimeout(() => oddaj(false), CZEKAJ_NA_GEST_MS);
-    const przestan = naZmianeDokumentu(() => { if (!trwaGest()) oddaj(true); });
+    const sprawdz = (): void => { if (!trwaGest()) oddaj(true); };
+
+    const slucha = [naZmianeDokumentu(sprawdz), useWReku.subscribe(sprawdz)];
+    const przestan = (): void => slucha.forEach((koniec) => koniec());
   });
 }
 

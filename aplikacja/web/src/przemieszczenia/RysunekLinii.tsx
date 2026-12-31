@@ -5,6 +5,7 @@ import { jestBelka, Plotno } from './Plotno.tsx';
 import { Przesuwka, type MiejsceNaPrecie } from './Przesuwka.tsx';
 import { lamana, Nazwy, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, Wymiary, type Punkt, type Rzut } from './rysunek/index.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJWYZSZA_RZEDNA_PX = 62;
 
@@ -28,7 +29,7 @@ export function RysunekLinii({ linia, sila, przekroj, najwyzej, zapis, onSila, o
   const { uklad, wynik } = linia;
   const belka = jestBelka(uklad);
   const skala = NAJWYZSZA_RZEDNA_PX / Math.max(Math.abs(linia.najwieksza.wartosc), Math.abs(linia.najmniejsza.wartosc), 1e-12);
-  const miejsceNa = (rzut: Rzut, pret: string, x: number): Punkt => punktPreta(pretNaEkranie(uklad, wynik.model.numerPreta.get(pret)!, rzut), x);
+  const miejsceNa = (rzut: Rzut, pret: string, x: number): Punkt => punktPreta(pretNaEkranie(uklad, wymagane(wynik.model.numerPreta.get(pret), 'numer pręta'), rzut), x);
 
   const podLinia = (rzut: Rzut, o: OdcinekToru): Punkt[] => {
     const ile = jestProsty(o) ? 1 : PUNKTOW_KRZYWEJ;
@@ -92,7 +93,7 @@ export function RysunekLinii({ linia, sila, przekroj, najwyzej, zapis, onSila, o
 }
 
 function Przekroj({ miejsce, rzut, linia, onPrzekroj }: { miejsce: MiejsceNaPrecie; rzut: Rzut; linia: LiniaUkladu; onPrzekroj: (miejsce: MiejsceNaPrecie) => void }) {
-  const pret = pretNaEkranie(linia.uklad, linia.wynik.model.numerPreta.get(miejsce.pret)!, rzut);
+  const pret = pretNaEkranie(linia.uklad, wymagane(linia.wynik.model.numerPreta.get(miejsce.pret), 'numer pręta'), rzut);
   const [x, y] = punktPreta(pret, miejsce.x);
   const [dx, dy] = pret.dol;
 

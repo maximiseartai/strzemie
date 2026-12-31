@@ -1,6 +1,7 @@
 import type { Proba, Projekt } from '@strzemie/silnik';
 import { przyMnozniku } from '../proba/zdarzenia.ts';
 import { CALE_DOJSCIE, utworzPokaz, type Pokaz, type WspolneSterowanie, type Zniszczona } from '../stan/pokaz.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 export interface BadanyOdcinek extends Zniszczona {
   projekt: Projekt;
@@ -61,9 +62,9 @@ export interface UginanaBelka {
 
 function miedzy(z: readonly number[], na: readonly number[], v: number): number {
   const k = Math.min(Math.max(z.findIndex((q) => q >= v), 1), z.length - 1);
-  const u = (v - z[k - 1]!) / Math.max(z[k]! - z[k - 1]!, 1e-12);
+  const u = (v - wymagane(z[k - 1], 'niewiadoma')) / Math.max(wymagane(z[k], 'niewiadoma') - wymagane(z[k - 1], 'niewiadoma'), 1e-12);
 
-  return na[k - 1]! + Math.min(Math.max(u, 0), 1) * (na[k]! - na[k - 1]!);
+  return wymagane(na[k - 1], 'wartość') + Math.min(Math.max(u, 0), 1) * (wymagane(na[k], 'wartość') - wymagane(na[k - 1], 'wartość'));
 }
 
 export function tempoObciazenia(belki: readonly UginanaBelka[]): TempoObciazenia {
@@ -73,13 +74,13 @@ export function tempoObciazenia(belki: readonly UginanaBelka[]): TempoObciazenia
   const czasy = [0];
 
   for (const [i, m] of mnozniki.slice(1).entries()) {
-    const poprzedni = mnozniki[i]!;
+    const poprzedni = wymagane(mnozniki[i], 'mnożnik');
     const przyrost = belki.reduce((naj, b) => (m <= b.peka ? Math.max(naj, b.ugiecieMm(m) - b.ugiecieMm(poprzedni)) : naj), 0);
 
-    czasy.push(czasy[i]! + Math.max((CZAS_OBCIAZENIA_S * (m - poprzedni)) / koniec, (CZAS_UGIECIA_S * przyrost) / najwieksze));
+    czasy.push(element(czasy, i) + Math.max((CZAS_OBCIAZENIA_S * (m - poprzedni)) / koniec, (CZAS_UGIECIA_S * przyrost) / najwieksze));
   }
 
-  return { czas: czasy.at(-1)!, mnoznikPo: (czas) => (czas >= czasy.at(-1)! ? koniec : miedzy(czasy, mnozniki, czas)), czasDla: (mnoznik) => (mnoznik >= koniec ? czasy.at(-1)! : miedzy(mnozniki, czasy, mnoznik)) };
+  return { czas: wymagane(czasy.at(-1), 'czas'), mnoznikPo: (czas) => (czas >= wymagane(czasy.at(-1), 'czas') ? koniec : miedzy(czasy, mnozniki, czas)), czasDla: (mnoznik) => (mnoznik >= koniec ? wymagane(czasy.at(-1), 'czas') : miedzy(mnozniki, czasy, mnoznik)) };
 }
 
 const ugiecie = (proba: Proba, mnoznik: number): number => przyMnozniku(proba, mnoznik, (k) => k.ugiecieMax);
@@ -90,14 +91,14 @@ const ktoryOdcinek = ({ odcinki }: BelkaWPokazie, mnoznik: number): number => {
   return nr < 0 ? odcinki.length - 1 : nr;
 };
 
-const ostatni = (b: BelkaWPokazie): Pokaz => b.odcinki.at(-1)!.pokaz;
+const ostatni = (b: BelkaWPokazie): Pokaz => wymagane(b.odcinki.at(-1), 'odcinek').pokaz;
 
-const uginana = (belka: BelkaWPokazie): UginanaBelka => ({ peka: belka.peka, ugiecieMm: (m) => ugiecie(belka.odcinki[ktoryOdcinek(belka, m)]!.pokaz.proba, m) });
+const uginana = (belka: BelkaWPokazie): UginanaBelka => ({ peka: belka.peka, ugiecieMm: (m) => ugiecie(wymagane(belka.odcinki[ktoryOdcinek(belka, m)], 'odcinek').pokaz.proba, m) });
 
 function doPokazu(belka: BadanaBelka, sterowanie: WspolneSterowanie): BelkaWPokazie {
   const odcinki = belka.map((o): OdcinekPokazu => ({ projekt: o.projekt, doMnoznika: o.doMnoznika, pokaz: utworzPokaz(o, CALE_DOJSCIE, o.podWlasnymCiezarem, sterowanie) }));
 
-  return { odcinki, peka: odcinki.at(-1)!.doMnoznika };
+  return { odcinki, peka: wymagane(odcinki.at(-1), 'odcinek').doMnoznika };
 }
 
 export function utworzWspolnyPokaz(projektowana: BadanaBelka, zPomylka: BadanaBelka): WspolnyPokaz {
@@ -138,7 +139,7 @@ export function utworzWspolnyPokaz(projektowana: BadanaBelka, zPomylka: BadanaBe
   const stan = (): Stan => (gra ? 'gra' : belki.every(lezy) ? 'koniec' : zaczete && (mnoznik > 0 || belki.some(pekla)) ? 'stoi' : 'poczatek');
 
   const obciaz = (b: BelkaWPokazie): void => {
-    const { pokaz } = b.odcinki[ktoryOdcinek(b, mnoznik)]!;
+    const { pokaz } = wymagane(b.odcinki[ktoryOdcinek(b, mnoznik)], 'odcinek');
     const { mnoznikGraniczny } = pokaz.proba;
 
     pokaz.ustaw(pokaz.chwilaObciazenia(Math.min(mnoznik / Math.max(mnoznikGraniczny, 1e-9), TUZ_PRZED)));

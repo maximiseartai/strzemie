@@ -4,6 +4,7 @@ import { Wzor } from '../obliczenia/Wzor.tsx';
 import type { KrokMetody } from './Krok.tsx';
 import { zPlusem } from './KrokiSil.tsx';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface RownanieZeZnaczeniem extends ZnaczenieRownania {
   symbole: readonly string[];
@@ -24,8 +25,8 @@ export const krokZnaczenia = (metoda: keyof typeof ZASADA, rownania: readonly Ro
 function Znaczenie({ zasada, rownania }: { zasada: string; rownania: readonly RownanieZeZnaczeniem[] }) {
   const [nr, ustawNr] = useState(0);
   const wybrane = Math.min(nr, rownania.length - 1);
-  const { zdanie, wyrazy, symbole, niewiadome, prawa, wartosci } = rownania[wybrane]!;
-  const niezerowe = wyrazy.flatMap((q, i) => (q.wartosc === 0 ? [] : [`${symbole[i]!}${q.stan === null ? '' : niewiadome[q.stan]!}`]));
+  const { zdanie, wyrazy, symbole, niewiadome, prawa, wartosci } = wymagane(rownania[wybrane], 'równanie');
+  const niezerowe = wyrazy.flatMap((q, i) => (q.wartosc === 0 ? [] : [`${wymagane(symbole[i], 'symbol')}${q.stan === null ? '' : wymagane(niewiadome[q.stan], 'niewiadoma')}`]));
 
   return (
     <>
@@ -38,7 +39,7 @@ function Znaczenie({ zasada, rownania }: { zasada: string; rownania: readonly Ro
       <Wzor tex={`${zPlusem(niezerowe)} = ${prawa}`} />
       <p className={css.zdanieRownania}>{zdanie}</p>
       <dl className={css.znaczenie}>
-        {wyrazy.map((q, i) => <Fragment key={symbole[i]}><dt><Wzor tex={`${symbole[i]!} = ${wartosci[i]!}`} /></dt><dd>{q.zdanie}</dd></Fragment>)}
+        {wyrazy.map((q, i) => <Fragment key={symbole[i]}><dt><Wzor tex={`${wymagane(symbole[i], 'symbol')} = ${wymagane(wartosci[i], 'wartość')}`} /></dt><dd>{q.zdanie}</dd></Fragment>)}
       </dl>
     </>
   );

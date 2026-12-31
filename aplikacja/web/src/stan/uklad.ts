@@ -15,6 +15,7 @@ import type { MnoznikiPokazanego } from '@strzemie/edycja/rygiel';
 import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
 import { otworzProjekt, useProjekt, zakonczGest, type Zrodlo } from './projekt.ts';
 import type { GrupaDanych } from './widok.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface ElementNaEkranie {
   id: string;
@@ -151,7 +152,7 @@ export function slupNaEkranie({ uklad, pret, slup }: Pick<StanUkladu, 'uklad' | 
   if (jestSamymSlupem(uklad)) return SAM;
   return slup !== null && uklad.prety.some((p) => p.id === slup) ? slup : null;
 }
-export const jestSamymSlupem = ({ prety, elementy }: Pick<Uklad, 'prety' | 'elementy'>): boolean => prety.length === 1 && prety[0]!.id === SAM && elementy?.[0]?.rodzaj === 'slup';
+export const jestSamymSlupem = ({ prety, elementy }: Pick<Uklad, 'prety' | 'elementy'>): boolean => prety.length === 1 && wymagane(prety[0], 'pręt').id === SAM && elementy?.[0]?.rodzaj === 'slup';
 export const useSlupNaEkranie = (): string | null => useUklad(slupNaEkranie);
 export function pokazSlup(slup: string, powrot?: Powrot): void {
   const stary = zdejmijElement();

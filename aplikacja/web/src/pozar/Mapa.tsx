@@ -10,6 +10,7 @@ import { naHex } from '../ui/kolor.ts';
 import { izoterma, obrazTemperatury, pokoloruj, PUNKTY, tablicaKolorow, type ObrazTemperatury } from './obraz.ts';
 import { najgoretszy, rzedyPretow, type PretWOgniu } from './prety.ts';
 import css from './pozar.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   model: Model;
@@ -50,7 +51,7 @@ export function Mapa({ model, pozar, x, minuta, szerokosc, zGranica }: Props) {
         })}
         {widoczne.flat().map((p) => <Pret key={p.klucz} p={p} u={u} wskazany={p.klucz === wskazany} onWskaz={wskaz} />)}
         {podpisane.map((p, i) => (
-          <text key={p.klucz} x={xPodpisu} y={yPodpisow[i]! + PISMO / 3} className={css.podpis}>
+          <text key={p.klucz} x={xPodpisu} y={wymagane(yPodpisow[i], 'wysokość podpisu') + PISMO / 3} className={css.podpis}>
             <tspan>{zJednostka(p.temperatura(minuta), 'temperatura')}</tspan>, zostało {zJednostka(p.reszta(minuta) * 100, 'procent')}
           </text>
         ))}
@@ -87,7 +88,7 @@ function Beton({ obraz, minuta, obrys, u, gora, szerokosc, wysokosc, zGranica }:
   const [zasoby] = useState(() => {
     const maly = document.createElement('canvas');
     maly.width = maly.height = PUNKTY;
-    const ctx = maly.getContext('2d')!;
+    const ctx = wymagane(maly.getContext('2d'), 'płótno');
     return { maly, ctx, piksele: ctx.createImageData(PUNKTY, PUNKTY), pole: new Float32Array(PUNKTY ** 2), kolory: tablicaKolorow([naHex(RAMPA[0]), naHex(RAMPA[1]), naHex(RAMPA[2])]) };
   });
   useLayoutEffect(() => {
@@ -96,11 +97,11 @@ function Beton({ obraz, minuta, obrys, u, gora, szerokosc, wysokosc, zGranica }:
     pokoloruj(pole, kolory, piksele.data);
     naMaly.putImageData(piksele, 0, 0);
 
-    const el = plotno.current!;
+    const el = wymagane(plotno.current, 'płótno');
     const gestosc = window.devicePixelRatio;
     el.width = Math.round(szerokosc * gestosc);
     el.height = Math.round(wysokosc * gestosc);
-    const ctx = el.getContext('2d')!;
+    const ctx = wymagane(el.getContext('2d'), 'płótno');
     ctx.scale(gestosc, gestosc);
     ctx.translate(0, -gora);
     ctx.clip(new Path2D(obrys), 'evenodd');
@@ -118,8 +119,8 @@ function Beton({ obraz, minuta, obrys, u, gora, szerokosc, wysokosc, zGranica }:
     const linia = izoterma(pole, GRANICA);
     ctx.beginPath();
     for (let i = 0; i + 3 < linia.length; i += 4) {
-      ctx.moveTo(prawa - linia[i]! * dx, dol - linia[i + 1]! * dy);
-      ctx.lineTo(prawa - linia[i + 2]! * dx, dol - linia[i + 3]! * dy);
+      ctx.moveTo(prawa - wymagane(linia[i], 'punkt linii') * dx, dol - wymagane(linia[i + 1], 'punkt linii') * dy);
+      ctx.lineTo(prawa - wymagane(linia[i + 2], 'punkt linii') * dx, dol - wymagane(linia[i + 3], 'punkt linii') * dy);
     }
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = naHex('var(--tlo)');

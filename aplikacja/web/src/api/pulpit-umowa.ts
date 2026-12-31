@@ -20,3 +20,9 @@ export interface Pulpit {
   zapiszPdf(nazwa: string): Promise<void>;
   zapisane(wszystkoWBazie: boolean): void;
 }
+
+declare global {
+  interface Window {
+    pulpit?: Pulpit;
+  }
+}

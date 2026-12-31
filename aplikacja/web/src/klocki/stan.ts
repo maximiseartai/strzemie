@@ -3,6 +3,7 @@
  */
 import { create } from 'zustand';
 import { zPrzekrojZKlockow, type Klocek, type PrzekrojZKlockow as Przekroj, type SilyKlockow } from '@strzemie/silnik';
+import { naKoniecGestu } from '../gest/w-reku.ts';
 import { BEZ_HISTORII, historiaZ, krokiW, samaHistoria, type PolaHistorii } from '../stan/kroki.ts';
 import { doPamieci, jsonZPamieci } from '../stan/pamiec-przegladarki.ts';
 import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
@@ -67,6 +68,14 @@ export const zmienKlocki = (zmiana: (k: Klocek[]) => Klocek[], gest: string | nu
     return klocki === p.klocki ? p : { ...p, klocki };
   }, gest);
 export const zakonczGest = (): void => krokiPrzekroju.zakoncz();
+
+naKoniecGestu(zakonczGest);
+
+export function zapamietaj(): () => void {
+  zakonczGest();
+
+  return () => krokiPrzekroju.przerwij();
+}
 
 export const zaznacz = (zaznaczony: string | null): void => useKlocki.setState({ zaznaczony });
 export function usun(id: string): void {

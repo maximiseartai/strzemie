@@ -3,6 +3,7 @@ import type { KierunekStopy } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { ktoreSily, policzona, stopaZ, ustawBok, ustawGlebokosc, ustawMimosrod, ustawPrzesuniecie, ustawWysokosc, wysokosc } from './model.ts';
 import type { Przed } from './Uchwyt.tsx';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Wymiary na budowie idą co 5 cm. Z Alt co 1 cm. */
 const MODUL = 0.05;
@@ -11,8 +12,8 @@ const co = (v: number, drobno: boolean): number => { const m = drobno ? DROBNO :
 type Wektor = { L: number; B: number };
 
 /** Obie krawędzie odsuwają się naraz, więc słup zostaje tam, gdzie stał. `d` to ruch jednej z nich na zewnątrz. */
-export const rozciagnij = ({ u }: Przed, k: KierunekStopy, d: number, drobno: boolean): Uklad => ustawBok(u, k, co(stopaZ(u).stopa.stopnie[0]![k] + 2 * d, drobno));
-export const podnies = ({ u }: Przed, d: number, drobno: boolean): Uklad => ustawWysokosc(u, co(stopaZ(u).stopa.stopnie.at(-1)!.h + d, drobno));
+export const rozciagnij = ({ u }: Przed, k: KierunekStopy, d: number, drobno: boolean): Uklad => ustawBok(u, k, co(wymagane(stopaZ(u).stopa.stopnie[0], 'stopień swobody')[k] + 2 * d, drobno));
+export const podnies = ({ u }: Przed, d: number, drobno: boolean): Uklad => ustawWysokosc(u, co(wymagane(stopaZ(u).stopa.stopnie.at(-1), 'stopień swobody').h + d, drobno));
 export const poglebiaj = ({ u }: Przed, d: number, drobno: boolean): Uklad => ustawGlebokosc(u, co(stopaZ(u).stopa.glebokosc + d, drobno));
 
 /** @param prog z tylu metrów siła przeskakuje na oś stopy, 0 = wcale */

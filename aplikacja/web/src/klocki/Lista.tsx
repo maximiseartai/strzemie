@@ -19,6 +19,7 @@ import { bezWierzcholka, odleglosci, wierzcholki, zWierzcholkiem } from './wymia
 import kafelki from '../przekroj/wymiary.module.css';
 import css from './klocki.module.css';
 import { klucze } from '@strzemie/silnik/krotki';
+import { pierwszy } from '@strzemie/silnik/wspolne';
 
 const IKONA = { szer: 44, wys: 32 } as const;
 
@@ -33,7 +34,7 @@ const NOWE: readonly { nazwa: string; ksztalt: (s: number) => KsztaltKlocka }[] 
   { nazwa: 'Dwuteownik', ksztalt: () => ({ rodzaj: 'profil', nazwa: 'I 200', polowa: false }) },
   { nazwa: 'Ceownik', ksztalt: () => ({ rodzaj: 'profil', nazwa: 'C 200', polowa: false }) },
   { nazwa: 'Kątownik', ksztalt: () => ({ rodzaj: 'profil', nazwa: 'L 90x60x8', polowa: false }) },
-  { nazwa: 'Rura', ksztalt: () => ({ rodzaj: 'profil', nazwa: profileSerii('RP').find((p) => p.nazwa.startsWith('RP 100x60'))?.nazwa ?? profileSerii('RP')[0]!.nazwa, polowa: false }) },
+  { nazwa: 'Rura', ksztalt: () => ({ rodzaj: 'profil', nazwa: (profileSerii('RP').find((p) => p.nazwa.startsWith('RP 100x60')) ?? pierwszy(profileSerii('RP'), 'rura prostokątna')).nazwa, polowa: false }) },
 ];
 const okragle = (v: number): number => Math.max(5, Math.round(v / 5) * 5);
 const trapez = (b: number, h: number): KsztaltKlocka => ({ rodzaj: 'wielokat', punkty: [{ x: 0, y: 0 }, { x: b, y: 0 }, { x: b - h / 2, y: h }, { x: 0, y: h }] });

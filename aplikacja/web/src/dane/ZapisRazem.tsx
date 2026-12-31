@@ -6,6 +6,7 @@ import { zmienRaz } from './edycja.ts';
 import { TrescUwagi } from './pola.tsx';
 import type { Odczyt } from './zapis-razem.ts';
 import css from './dane.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props<T> {
   /** Nazwa dla czytnika ekranu. */
@@ -70,14 +71,14 @@ function Tekst({ nazwa, zapis: { tekst, pole: podSpodem, blad }, onZmiana, onKon
   const ref = useRef<HTMLInputElement>(null);
   const idBledu = useId();
   useLayoutEffect(() => {
-    const pole = ref.current!;
+    const pole = wymagane(ref.current, 'element strony');
     pole.focus({ preventScroll: true });
     pole.setSelectionRange(pole.value.length, pole.value.length);
   }, []);
   // Uwagi nad polem pojawiają się i znikają, więc miejsce mierzymy po każdej zmianie.
   useLayoutEffect(() => {
-    const pole = ref.current!;
-    pole.style.top = `${podSpodem.parentElement!.getBoundingClientRect().top - pole.offsetParent!.getBoundingClientRect().top}px`;
+    const pole = wymagane(ref.current, 'element strony');
+    pole.style.top = `${wymagane(podSpodem.parentElement, 'wiersz pola').getBoundingClientRect().top - wymagane(pole.offsetParent, 'ramka pola').getBoundingClientRect().top}px`;
   });
   return (
     <>

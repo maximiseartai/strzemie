@@ -14,6 +14,7 @@ import { WIDOKI_KAMERY, type IdWidoku } from './kadr.ts';
 import { najwieksza, NAZWA_MAPY, opisSkali, skalaUgiecia } from './mapy.ts';
 import type { WielkoscNaBelce } from './wykres.ts';
 import css from './widok.module.css';
+import { klucze } from '@strzemie/silnik/krotki';
 
 const ZNAK_MAPY: Record<IdMapy, Znak> = {
   wytezenie: Gauge, ugiecie: ZnakUgiecia, betonNaprezenia: ZnakBetonu, stalNaprezenia: ZnakStrzemienia, rysy: ZnakRys, temperatura: Thermometer, brak: CircleOff,
@@ -31,7 +32,7 @@ export default function Widok() {
     <div className={css.widok}>
       <Czesc tytul="Kolory na belce">
         {/* Temperatura ma suwak minut w przekroju, więc włącza się ją tam. */}
-        {(Object.keys(NAZWA_MAPY) as IdMapy[]).filter((m) => m !== 'temperatura' || mapa === m).map((m) => (
+        {klucze(NAZWA_MAPY).filter((m) => m !== 'temperatura' || mapa === m).map((m) => (
           <Pozycja key={m} rodzaj="radio" nazwa={NAZWA_MAPY[m]} Znak={ZNAK_MAPY[m]} wybrana={mapa === m} onWybor={() => naBryle({ mapa: m })} />
         ))}
       </Czesc>

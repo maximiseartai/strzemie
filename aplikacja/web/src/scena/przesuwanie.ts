@@ -2,8 +2,8 @@
 import type { Obciazenie, Projekt } from '@strzemie/silnik';
 import { ustawPodpore, ustawPrzegub } from '../dane/edycja.ts';
 import type { Zaznaczenie } from '../stan/widok.ts';
+import { ogranicz } from '../ogranicz.ts';
 
-const wZakresie = (v: number, od: number, do_: number) => Math.min(Math.max(v, od), do_);
 /** Suma kroków siatki zostawia końcówki w rodzaju 2,3000000000000003. */
 const czyste = (v: number) => Math.round(v * 1e4) / 1e4;
 
@@ -36,14 +36,14 @@ function przesunObciazenie(o: Obciazenie, x: number, L: number): Obciazenie {
     case 'liniowe':
     case 'skrecajace_liniowe': {
       const dl = o.x2 - o.x1;
-      const x1 = czyste(wZakresie(x, 0, L - dl));
+      const x1 = czyste(ogranicz(x, [0, L - dl]));
       return { ...o, x1, x2: czyste(x1 + dl) };
     }
     case 'sila':
     case 'moment':
     case 'skrecajacy':
     case 'pojazd':
-      return { ...o, x: czyste(wZakresie(x, 0, L)) };
+      return { ...o, x: czyste(ogranicz(x, [0, L])) };
     case 'temperatura':
       return o;
     default:

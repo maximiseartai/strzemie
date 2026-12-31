@@ -8,6 +8,7 @@ import { skladoweReakcji, skrajne, type ReakcjaPodpory } from './reakcje.ts';
 import type { DaneWykresu } from './serie.ts';
 import { kolumnyTabeli, reakcjeDoSchowka, tekstDoSchowka, wierszeTabeli } from './wiersze.ts';
 import css from './wykresy.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   L: number;
@@ -21,7 +22,7 @@ interface Props {
 
 export function Tabela({ L, dane, miejsca, reakcje, odCzego, zamiast }: Props) {
   const kolumny = useMemo(() => kolumnyTabeli(dane), [dane]);
-  const wiersze = useMemo(() => wierszeTabeli(L, miejsca, kolumny, dane[0]!.x), [L, miejsca, kolumny, dane]);
+  const wiersze = useMemo(() => wierszeTabeli(L, miejsca, kolumny, wymagane(dane[0], 'dane').x), [L, miejsca, kolumny, dane]);
   const tabela = useRef<HTMLDivElement>(null);
 
   return (
@@ -44,7 +45,7 @@ export function Tabela({ L, dane, miejsca, reakcje, odCzego, zamiast }: Props) {
               <tr key={w.klucz} onPointerEnter={() => wskazX(w.x)} onPointerLeave={() => wskazX(null)} onClick={() => przypnijX(w.x)}>
                 <th scope="row">{liczba(w.x, 'polozenie')}</th>
                 <td>{w.opis}</td>
-                {w.wartosci.map((v, i) => <td key={kolumny[i]!.klucz}>{liczba(v, kolumny[i]!.format)}</td>)}
+                {w.wartosci.map((v, i) => <td key={wymagane(kolumny[i], 'kolumna').klucz}>{liczba(v, wymagane(kolumny[i], 'kolumna').format)}</td>)}
               </tr>
             ))}
           </tbody>

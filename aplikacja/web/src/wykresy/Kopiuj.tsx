@@ -1,6 +1,7 @@
 import { useState, type RefObject } from 'react';
 import { Copy } from 'lucide-react';
 import { Przycisk } from '../ui/index.tsx';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAPIS = { gotowe: 'Kopiuj', skopiowane: 'Skopiowano', zaznaczone: 'Zaznaczono, skopiuj' } as const;
 
@@ -14,7 +15,7 @@ export function Kopiuj({ tekst, tabela }: { tekst: () => string; tabela: RefObje
       await navigator.clipboard.writeText(tekst());
       ustawStan('skopiowane');
     } catch {
-      window.getSelection()?.selectAllChildren(tabela.current!);
+      window.getSelection()?.selectAllChildren(wymagane(tabela.current, 'element strony'));
       ustawStan('zaznaczone');
     }
 

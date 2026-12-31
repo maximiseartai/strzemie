@@ -28,6 +28,7 @@ import { LEWY, PRAWY, PRZYCISK_LEWEGO, PRZYCISK_PRAWEGO } from './Paski.tsx';
 import { przelaczLewy, SKROT } from './skroty.ts';
 import { STRONY, zakladkiNaEkranie } from './widoki.ts';
 import css from './naglowek.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Na ekranie jest rysunek całości, a nie jedna belka: konstrukcja z prętów, strop, ściana albo płyta. */
 function useCalosc(): boolean {
@@ -142,7 +143,7 @@ function klawiszNazwy(e: KeyboardEvent<HTMLInputElement>): void {
 function PoleNazwy({ ref, onKoniec }: { ref: RefObject<HTMLInputElement | null>; onKoniec: () => void }) {
   const poczatkowa = useDokument((d) => d.tresc.nazwa);
   const [tekst, ustaw] = useState(poczatkowa);
-  useLayoutEffect(() => { ref.current!.select(); }, [ref]);
+  useLayoutEffect(() => { wymagane(ref.current, 'element strony').select(); }, [ref]);
   return (
     <input
       ref={ref} className={css.pole} aria-label="Nazwa belki" value={tekst} maxLength={120} autoComplete="off" spellCheck={false} onKeyDown={klawiszNazwy}
@@ -239,7 +240,7 @@ function DoDruku({ onNotka, onRysunek, onKomplet }: Wydruki) {
 }
 
 function PozycjaStrony({ id }: { id: (typeof STRONY)[number]['id'] }) {
-  const { nazwa, znak } = STRONY.find((s) => s.id === id)!;
+  const { nazwa, znak } = wymagane(STRONY.find((s) => s.id === id), 'strona');
   return <Pozycja znak={znak} onClick={() => useWidok.setState({ strona: id })}>{nazwa}</Pozycja>;
 }
 

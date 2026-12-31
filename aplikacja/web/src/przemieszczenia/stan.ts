@@ -105,6 +105,12 @@ export const usePrzemieszczenia = create<StanEkranu>(() => ({
 }));
 export const ustaw = usePrzemieszczenia.setState;
 
+export function zapamietaj(): () => void {
+  const teraz = usePrzemieszczenia.getState();
+
+  return () => ustaw(teraz);
+}
+
 export const useSymbole = (): Symbole => symbole(usePrzemieszczenia((s) => s.oznaczenia));
 
 export function wybierzOznaczenia(oznaczenia: Oznaczenia): void {
@@ -128,14 +134,18 @@ export const zakonczZmiane = (): void => ustaw({ gest: null });
 
 function cofnijZadanie(): boolean {
   const { przeszlosc, przyszlosc, kopia } = usePrzemieszczenia.getState();
-  if (przeszlosc.length === 0) return false;
-  ustaw({ kopia: przeszlosc.at(-1)!, przeszlosc: przeszlosc.slice(0, -1), przyszlosc: [kopia, ...przyszlosc], gest: null });
+  const poprzednia = przeszlosc.at(-1);
+
+  if (poprzednia === undefined) return false;
+  ustaw({ kopia: poprzednia, przeszlosc: przeszlosc.slice(0, -1), przyszlosc: [kopia, ...przyszlosc], gest: null });
   return true;
 }
 function ponowZadanie(): boolean {
   const { przeszlosc, przyszlosc, kopia } = usePrzemieszczenia.getState();
-  if (przyszlosc.length === 0) return false;
-  ustaw({ kopia: przyszlosc[0]!, przyszlosc: przyszlosc.slice(1), przeszlosc: [...przeszlosc, kopia], gest: null });
+  const [nastepna] = przyszlosc;
+
+  if (nastepna === undefined) return false;
+  ustaw({ kopia: nastepna, przyszlosc: przyszlosc.slice(1), przeszlosc: [...przeszlosc, kopia], gest: null });
   return true;
 }
 

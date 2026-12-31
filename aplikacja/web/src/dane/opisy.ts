@@ -9,6 +9,7 @@ import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { opisKierunku } from '@strzemie/edycja/kierunki';
 import type { IdGrupy } from '../stan/widok.ts';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
+import { klucze } from '@strzemie/silnik/krotki';
 
 /** Średnice, które można kupić, mm. */
 export const SREDNICE = [6, 8, 10, 12, 14, 16, 20, 25, 28, 32, 40] as const;
@@ -54,7 +55,7 @@ const DODATKOWE: Record<KlasaDodatkowa, string> = {
 export const RODZAJE_DODATKOWE = [{ przedrostek: 'XF', nazwa: 'Mróz' }, { przedrostek: 'XA', nazwa: 'Chemia' }] as const;
 export const opcjeDodatkowe = (przedrostek: 'XF' | 'XA') => [
   { wartosc: 'brak', etykieta: 'Nie ma' },
-  ...(Object.keys(DODATKOWE) as KlasaDodatkowa[]).filter((k) => k.startsWith(przedrostek)).map((k) => ({ wartosc: k, etykieta: k, opis: DODATKOWE[k] })),
+  ...klucze(DODATKOWE).filter((k) => k.startsWith(przedrostek)).map((k) => ({ wartosc: k, etykieta: k, opis: DODATKOWE[k] })),
 ];
 
 const KRUSZYWA: Record<RodzajKruszywa, { nazwa: string; zSkaly: string }> = {
@@ -126,7 +127,7 @@ function bezKierunku(o: Obciazenie): string {
 }
 
 export function zmienioneParametry(p: Parametry): (keyof Parametry)[] {
-  return (Object.keys(PARAMETRY_PL) as (keyof Parametry)[]).filter((k) => p[k] !== PARAMETRY_PL[k]);
+  return klucze(PARAMETRY_PL).filter((k) => p[k] !== PARAMETRY_PL[k]);
 }
 
 /** Jedno zdanie na grupę. Zwinięta grupa nadal mówi, co w niej jest, a okno konfliktu pokazuje różnice. */
@@ -180,7 +181,7 @@ const WYCINEK: Record<IdGrupy, (p: Projekt) => unknown> = {
 /** Części belki do porównania dwóch wersji projektu. */
 export const CZESCI_BELKI = [
   { nazwa: 'Nazwa', wartosc: (p: Projekt): unknown => p.nazwa, opis: (p: Projekt) => p.nazwa },
-  ...(Object.keys(NAZWA_GRUPY) as IdGrupy[]).map((id) => ({ nazwa: NAZWA_GRUPY[id], wartosc: WYCINEK[id], opis: STRESZCZENIE[id] })),
+  ...klucze(NAZWA_GRUPY).map((id) => ({ nazwa: NAZWA_GRUPY[id], wartosc: WYCINEK[id], opis: STRESZCZENIE[id] })),
 ];
 
 /** Czy strop, żebro albo inny element trzyma belkę z boku. W przekroju kątowym mówi o tym także sam przekrój. */

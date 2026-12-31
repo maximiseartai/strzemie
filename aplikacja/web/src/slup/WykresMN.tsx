@@ -2,8 +2,9 @@
  * Krzywa nośności i dwa punkty: siła i moment z obciążeń oraz ten sam słup po dodaniu imperfekcji i drugiego rzędu. Póki drugi punkt leży
  * w środku, przekrój wytrzymuje, a pozioma kreska pokazuje, ile momentu jeszcze się zmieści.
  */
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { flushSync } from 'react-dom';
+import { useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { najechanie } from '../gest/najechanie.ts';
+import { useCiagniecie } from '../gest/useCiagniecie.ts';
 import { PUNKTY_KRZYWEJ } from '@strzemie/silnik';
 import { liczba, wykorzystanie, zJednostka } from '../format.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
@@ -14,7 +15,7 @@ import css from './wykres.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
 
 /** Punkt w ręku: nowy moment i nowa siła, kNm i kN. */
-export type NaPrzesuniecie = (M: number, N: number, dokladnie: boolean) => void;
+export type NaPrzesuniecie = (M: number, N: number, jak: { readonly dokladnie: boolean; readonly gest: string }) => void;
 
 interface Props {
   w: Pick<PoliczonySlup, 's'>;
@@ -44,14 +45,28 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
   const zle = droga ? droga.teraz.zle : p.wytezenie > 1;
   const najechany = useStanSlupa((s) => s.naKrzywej);
   const byla = useStanSlupa((s) => s.bylaKrzywa);
-  const [chwyt, ustawChwyt] = useState<{ dx: number; dy: number } | null>(null);
+  const chwyt = useRef({ dx: 0, dy: 0, gest: '' });
 
   /** Ukośny moment każdego zestawu ma inny kierunek, więc i inną krzywą. Punkt stoi wtedy tak blisko granicy, jak jest naprawdę. */
   const naTejKrzywej = (q: typeof z): number => { const v = naWykresie(q, kierunek); return kierunek === 'ukosnie' ? v.wytezenie * przyN(punkty, v.N, 1) : v.MEd; };
+  const { trzymany, onPointerDown } = useCiagniecie<SVGGElement>({
+    zacznij: (e, gestKroku) => {
+      e.preventDefault();
+      e.stopPropagation();
+      chwyt.current = { dx: X(p.M0) - e.clientX, dy: Y(p.N) - e.clientY, gest: gestKroku };
+
+      return () => undefined;
+    },
+    rusz: (e) => {
+      const { dx, dy, gest: gestKroku } = chwyt.current;
+      const [m, n] = [Z.M0 + (e.clientX + dx - M.lewo) / sx, Z.N1 - (e.clientY + dy - M.gora) / sy];
+      onPrzesun?.rusz(Math.abs(m * sx) < 6 && !e.altKey ? 0 : m, n, { dokladnie: e.altKey, gest: gestKroku });
+    },
+  });
   // W trakcie ciągnięcia skala stoi, inaczej punkt uciekałby spod palca. Rośnie tylko wtedy, gdy coś przestało się mieścić.
   const stala = useRef<Zakres | null>(null);
   const chce = zakres(punkty, droga ? [...droga.zDrugim, ...droga.bezDrugiego] : w.s.wynik.zestawy.map((q, i) => ({ M: i === nr ? p.MEd : naTejKrzywej(q), N: q.zestaw.N })), droga?.teraz.poza ? [] : [p.M0, p.MEd], droga?.teraz.poza ? 0 : p.N);
-  const wReku = chwyt !== null || byla !== null;
+  const wReku = trzymany || byla !== null;
   const Z = wReku && stala.current ? { M0: Math.min(stala.current.M0, chce.M0), M1: Math.max(stala.current.M1, chce.M1), N0: Math.min(stala.current.N0, chce.N0), N1: Math.max(stala.current.N1, chce.N1) } : chce;
   stala.current = Z;
 
@@ -64,38 +79,18 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
   const [krokM, krokN] = [podzialka(Z.M1 - Z.M0, waski ? 5 : 7), podzialka(Z.N1 - Z.N0, 6)];
   const kreski = (od: number, dokad: number, krok: number) => Array.from({ length: Math.floor(dokad / krok) - Math.ceil(od / krok) + 1 }, (_, i) => (Math.ceil(od / krok) + i) * krok);
 
-  const chwyc = (e: PointerEvent<SVGGElement>) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    ustawChwyt({ dx: X(p.M0) - e.clientX, dy: Y(p.N) - e.clientY });
-  };
-  const ciagnij = (e: PointerEvent<SVGGElement>) => {
-    if (!chwyt || !onPrzesun) return;
-    const [m, n] = [Z.M0 + (e.clientX + chwyt.dx - M.lewo) / sx, Z.N1 - (e.clientY + chwyt.dy - M.gora) / sy];
-    // Przeglądarka podaje ruch tuż przed narysowaniem klatki, a React domyślnie rysuje dopiero po niej.
-    flushSync(() => onPrzesun.rusz(Math.abs(m * sx) < 6 && !e.altKey ? 0 : m, n, e.altKey));
-  };
-  const pusc = (e: PointerEvent<SVGGElement>) => {
-    ciagnij(e);
-    ustawChwyt(null);
-    onPrzesun?.koniec();
-  };
   const klawisz = (e: KeyboardEvent) => {
     const krok = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
     const ruch = ({ ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 50], ArrowDown: [0, -50] } as Partial<Record<string, readonly [number, number]>>)[e.key];
     if (!ruch || !onPrzesun) return;
     e.preventDefault();
     e.stopPropagation();
-    onPrzesun.rusz(p.M0 + ruch[0] * krok, p.N + ruch[1] * krok, true);
+    onPrzesun.rusz(p.M0 + ruch[0] * krok, p.N + ruch[1] * krok, { dokladnie: true, gest: 'punkt' });
     onPrzesun.koniec();
   };
 
   /** Najbliższy punkt krzywej pod kursorem. */
   const szukaj = (e: PointerEvent<SVGSVGElement>) => {
-    if (chwyt || byla !== null || e.pointerType === 'touch') return;
     const r = e.currentTarget.getBoundingClientRect();
     const [mx, my] = [e.clientX - r.left, e.clientY - r.top];
     let naj: { q: PunktDrogi; ile: number } | null = null;
@@ -120,7 +115,7 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
 
   return (
     <svg
-      className={css.wykres} width={szer} height={wys} role="group" onPointerMove={szukaj} onPointerLeave={() => { if (najechany) ustawStan({ naKrzywej: null }); }}
+      className={css.wykres} width={szer} height={wys} role="group" {...najechanie(szukaj, () => { if (najechany) ustawStan({ naKrzywej: null }); })}
       data-tytul="Krzywa nośności"
       aria-label={`Krzywa nośności. Siła ${zJednostka(p.N, 'sila')}, moment z obciążeń ${zJednostka(Math.abs(p.M0), 'moment')}, razem z drugim rzędem ${zJednostka(Math.abs(p.MEd), 'moment')}, nośność przy tej sile ${zJednostka(Math.abs(p.MRd), 'moment')}`}
       data-zakres={JSON.stringify({ ...Z, ...M, sx, sy })}
@@ -158,9 +153,9 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
       {Number.isFinite(x1) && !droga?.teraz.poza ? <circle className={css.punkt} data-zle={zle || undefined} data-punkt="razem" cx={Math.min(Math.max(x1, 4), szer - 4)} cy={y} r={6} /> : null}
       {onPrzesun && !droga ? (
         <g
-          ref={gest} className={css.uchwyt} data-chwycony={chwyt ? '' : undefined} data-uchwyt="punkt" transform={`translate(${x0} ${y})`} tabIndex={0} role="button"
+          ref={gest} className={css.uchwyt} data-trzymany={trzymany || undefined} data-uchwyt="punkt" transform={`translate(${x0} ${y})`} tabIndex={0} role="button"
           aria-label={`Punkt z obciążeń: moment ${zJednostka(p.M0, 'moment')}, siła ${zJednostka(p.N, 'sila')}. Strzałki zmieniają.`}
-          onPointerDown={chwyc} onPointerMove={ciagnij} onPointerUp={pusc} onPointerCancel={pusc} onKeyDown={klawisz}
+          onPointerDown={onPointerDown} onKeyDown={klawisz}
         >
           <circle r="22" className={css.trafienie} /><circle r="8" className={css.galka} />
         </g>
