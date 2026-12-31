@@ -233,6 +233,9 @@ Podstawa: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md), rozdział „Kombina
 - **Obliczenia** to trzy tabele: rygle, słupy, stopy. Każda liczba ma własną kombinację. Klik otwiera rygiel, słup albo stopę z tą kombinacją, a powrót prowadzi do tabeli. Element i tak sprawdza wszystkie zestawy, więc tabela niczego za nikogo nie wybiera. Mimośród stoi przy słupie tylko dla porównania z zajęciami.
 - **Nic się nie przepisuje.** Rygiel, słup i stopa czytają siły z ramy przy każdej zmianie, a dokument ich nie przechowuje.
 - **Duża rama** liczy obwiednię w osobnym wątku. Do tego czasu na ekranie stoi poprzednia, a w trakcie ruchu ręki liczy się tylko najnowsza.
+- **Rama po zarysowaniu**, która ma więcej niż 15 prętów z betonu, też liczy się w wątku. Ugięcie rygla ma wtedy poprzednią liczbę i podpis, że liczy się nowa. Przy pierwszym liczeniu stoi liczba z momentów bez rys, też z podpisem.
+- **Po zarysowaniu** na Wykresach pokazuje momenty tej samej ramy dwa razy: przerywaną linią bez rys i skurczu, a polem po latach, w jednej skali. Tytuł podaje największą zmianę i mówi, ile z niej robi skurcz, a ile rysy. Tabela ma wszystkie. Przełącznik ma to tylko rama płaska z prętami z betonu. Nośność dalej sprawdza się na momentach bez rys i widok mówi to wprost.
+- **Pojazd na ryglu** z zaznaczonym przejazdem jedzie po całym ryglu, a kombinacja mówi, gdzie stoi pierwsza oś. Oś, która stoi poza belką, jest zdaniem przy polu, a nie ostrzeżeniem.
 
 Co wzięliśmy z innych programów: z Robota i RFEM-a relacje gotowe od pochodzenia obciążenia, zamiast tabeli do wypełnienia; z Soldisa wartość w punkcie podpisaną swoją kombinacją; ze SCIA podział na „razem” i „jeden naraz” oraz klucz kombinacji. SkyCiv ostrzega, że obwiednia nie jest jednym stanem obciążenia, i dlatego w naszych tabelach siły towarzyszące są zawsze z tej samej kombinacji co skrajna. Nasze jest to, że kluczem jest sama lista schematów, a z liczby w tabeli wchodzi się do elementu.
 

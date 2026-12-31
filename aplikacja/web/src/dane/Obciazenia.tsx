@@ -1,7 +1,7 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Plus, X } from 'lucide-react';
-import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia, type Warstwa, zGranic } from '@strzemie/silnik';
+import { geometriaPrzekroju, osiePozaPretem, type Obciazenie, type Projekt, type RodzajObciazenia, type Warstwa, zGranic } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { kierunekObciazenia, maKierunek } from '@strzemie/edycja/kierunki';
 import { CIEZAR_BEZ_PLYTY, opisaneWarstwy, zeStropu, zWarstwami, type ObciazeniePodlogi } from '@strzemie/strop';
@@ -215,7 +215,8 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
       const zOsia = (i: number, z: Partial<(typeof o.osie)[number]>) => zOsiami(o.osie.map((os, j) => (j === i ? { ...os, ...z } : os)));
       return (
         <>
-          {polozenie('Pierwsza oś x', 'x', o.x, -L, L, (x) => zmienObciazenie(o, { x }))}
+          {polozenie('Pierwsza oś x', 'x', o.x, -Math.max(...o.osie.map((os) => os.dx)), L - Math.min(...o.osie.map((os) => os.dx)), (x) => zmienObciazenie(o, { x }))}
+          <OsiePozaBelka o={o} L={L} />
           <Zaznacznik nazwa="Sprawdź przejazd po całej belce" wartosc={o.przejazd} onZmiana={(przejazd) => zmienRaz(zmienObciazenie(o, { przejazd }))} />
           {odDolu}
           <ul className={css.osie} aria-label="Osie pojazdu">
@@ -267,6 +268,18 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
 }
 
 type Pojazd = Extract<Obciazenie, { rodzaj: 'pojazd' }>;
+
+function OsiePozaBelka({ o, L }: { o: Pojazd; L: number }) {
+  const poza = o.przejazd ? [] : osiePozaPretem(o, L);
+
+  if (poza.length === 0) return null;
+
+  return (
+    <p role="status" className={css.dopisek}>
+      {poza.map(({ nr, przedPoczatkiemM, zaKoncemM }) => `Oś ${nr} stoi ${zJednostka(przedPoczatkiemM || zaKoncemM, 'polozenie')} ${przedPoczatkiemM > 0 ? 'przed początkiem' : 'za końcem'} belki, więc jej nie obciąża.`).join(' ')}
+    </p>
+  );
+}
 /** Hamowanie wózka: jedna dziesiąta nacisku koła, tyle samo co dla suwnicy podwieszonej (research/12, 2.8). Dokładną wartość podaje karta suwnicy. */
 const SILA_POZIOMA = 0.1;
 const zPoziomymi = (o: Pojazd, poziome: Pojazd['poziome'] | null) => (p: Projekt): Projekt => ({

@@ -80,7 +80,9 @@ export function policzObwiednie(u: Uklad, stan: StanKombinacji, poKroku: () => v
 
 const W_TLE = 450;
 
-export const jestDuza = (u: Uklad): boolean => u.prety.length * (u.przypadki.length + u.obciazenia.length / 2) > W_TLE;
+const PRZEJAZD_JAK_PRZYPADKOW = 20;
+
+export const jestDuza = (u: Uklad): boolean => u.prety.length * (u.przypadki.length + u.obciazenia.reduce((s, o) => s + (o.rodzaj === 'pojazd' && o.przejazd ? PRZEJAZD_JAK_PRZYPADKOW : 1 / 2), 0)) > W_TLE;
 
 const pamiec = new WeakMap<Uklad, Map<StanKombinacji, Obwiednie | null>>();
 

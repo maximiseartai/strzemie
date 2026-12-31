@@ -1,8 +1,9 @@
 /** Konstrukcja jako dokument: zapis, powrót do belki i praca w pręcie otwartym jak belka. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nowyProjekt } from '@strzemie/silnik';
-import { sprawdzTresc } from '../src/api/klient.ts';
-import { nowaBelka, nowaKonstrukcja, otworzZapisany, zapisz } from '../src/api/zapis.ts';
+import { sprawdzNowaTresc, sprawdzTresc } from '../src/api/klient.ts';
+import * as powiadomienia from '../src/api/powiadomienia.tsx';
+import { nowaBelka, nowaKonstrukcja, otworzPlik, otworzZapisany, zapisz } from '../src/api/zapis.ts';
 import { cofnijNaEkranie, dokument, naEkranieUklad, zmienNazwe } from '../src/stan/dokument.ts';
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
 import { otworzUklad, useUklad, zamknijElement, zmienUklad } from '../src/stan/uklad.ts';
@@ -63,7 +64,7 @@ describe('zapis konstrukcji', () => {
 
   it('konstrukcja z pliku albo linku przechodzi przez schemat, a zepsuta mówi zdaniem, co jest nie tak', () => {
     const u = rama();
-    expect(sprawdzTresc(JSON.parse(JSON.stringify(u)))).toEqual({ ok: true, tresc: u });
+    expect(sprawdzTresc(JSON.parse(JSON.stringify(u)))).toEqual({ ok: true, tresc: u, zmiany: [] });
     const bezWezla = sprawdzTresc({ ...u, wezly: u.wezly.slice(1) });
     expect(bezWezla).toMatchObject({ ok: false, powod: expect.stringMatching(/\.$/) });
     expect(sprawdzTresc({ rodzaj: 'coś z przyszłości' }).ok).toBe(false);
@@ -108,5 +109,34 @@ describe('pręt otwarty jak belka', () => {
     cofnijNaEkranie();
     zamknijElement();
     expect(useUklad.getState().uklad).toEqual(przed);
+  });
+});
+
+const stara = () => {
+  const u = rama();
+
+  return { ...u, nazwa: 'Dawna rama', obciazenia: [...u.obciazenia, { id: 'dawna', nazwa: 'Regał', przypadek: u.przypadki[0]?.id, rodzaj: 'sila', prety: [rygiel(u)], x: 900, P: 5, kat: 0 }] };
+};
+
+describe('stary plik z obciążeniem, które na nic nie działało', () => {
+  it.each([
+    ['z listy projektów', async () => {
+      baza.set('dawny', { id: 'dawny', rewizja: 1, nazwa: 'Dawna rama', zmieniono: '2026-11-01T00:00:00Z', projekt: stara() });
+      await otworzZapisany('dawny');
+    }],
+    ['z pliku', () => otworzPlik(new File([JSON.stringify(stara())], 'rama.json'))],
+  ])('otwarty %s działa i mówi, co program poprawił', async (_, otworz) => {
+    const powiadom = vi.spyOn(powiadomienia, 'powiadom').mockReturnValue({ bezPrzycisku: () => undefined });
+    await otworz();
+
+    expect(useUklad.getState().uklad).toEqual({ ...rama(), nazwa: 'Dawna rama' });
+    expect(powiadom.mock.calls.map(([{ tytul, opis }]) => `${tytul}. ${opis}`)).toEqual([expect.stringMatching(/^Program poprawił ten projekt przy otwieraniu. Usunięto obciążenie Regał.*Siły są takie same jak przedtem.$/u)]);
+    powiadom.mockRestore();
+  });
+
+  it('agent dostaje odmowę zamiast cichej poprawki', () => {
+    const w = sprawdzNowaTresc(stara());
+
+    expect(w.ok ? 'przyjęte' : w.powod).toContain('Wpisz od 0 do');
   });
 });

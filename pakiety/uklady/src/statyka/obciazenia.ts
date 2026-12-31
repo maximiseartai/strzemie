@@ -20,7 +20,7 @@ export interface ObciazeniePrzypadku {
 /** Obciążenie, które nie działa w całości albo wcale. */
 export interface Pominiete {
   idObciazenia: string;
-  powod: 'pozaPretem' | 'kierunek' | 'brakPodpory' | 'brakWymiarow' | 'przejazd';
+  powod: 'pozaPretem' | 'kierunek' | 'brakPodpory' | 'brakWymiarow';
   samoWBok: boolean;
 }
 
@@ -172,8 +172,10 @@ export function rozlozObciazenia(model: Model): RozlozoneObciazenia {
         ciagle(o, c, o.x1, o.x2, o.t1, o.t2, () => [0, 0, 0, 1, 0, 0]);
         break;
       case 'pojazd': {
-        if (o.przejazd) pomin(o.id, 'przejazd');
+        const dlugosc = ciag(o.prety).reduce((s, k) => s + k.p.L, 0);
+
         for (const { dx, P } of o.osie) {
+          if (o.x + dx < -LUZ_NA_KONCU_M || o.x + dx > dlugosc + LUZ_NA_KONCU_M) continue;
           skupione(o, c, o.x + dx, (p) => {
             const [wzdluz, pion, bok] = wPrecie([0, -P, 0], p.osie);
             const x = wiersz(p.osie, 0);

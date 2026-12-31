@@ -10,6 +10,7 @@ import { wynikSlupa } from '../slup/wynik.ts';
 import { odpowiedzStali } from '../stal/slowa.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { otwartyPret } from './otwarty-pret.ts';
+import { useCzekaNaPoprawki } from './poprawki.ts';
 
 export interface OcenaRygla {
   pret: string;
@@ -47,7 +48,7 @@ function policzOcene(u: Uklad, e: DoOceny): OcenaRygla[] {
     case 'belka': {
       if (!daSieOtworzyc(u, p)) return [];
       const otwarty = otwartyPret(u, id);
-      const w = otwarty.policz(otwarty.zUkladu(u));
+      const w = otwarty.policzDoKonca(otwarty.zUkladu(u));
 
       if (!w.ok) return [];
       const o = odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w), pominiete: w.pominiete, niePeka: false, bezZapasu: false });
@@ -97,9 +98,10 @@ export function ocenPorcjami(u: Uklad, gotowe: (o: OcenaRygla[]) => void): () =>
 
 export function useOceny(u: Uklad): readonly OcenaRygla[] {
   const wReku = useUklad((s) => s.gest !== null);
+  const czeka = useCzekaNaPoprawki(u, !wReku && Boolean(u.elementy?.length));
   const [wynik, ustaw] = useState<{ u: Uklad; oceny: OcenaRygla[] } | null>(null);
 
-  useEffect(() => (wReku ? undefined : ocenPorcjami(u, (oceny) => ustaw({ u, oceny }))), [u, wReku]);
+  useEffect(() => (wReku || czeka ? undefined : ocenPorcjami(u, (oceny) => ustaw({ u, oceny }))), [u, wReku, czeka]);
 
   return wynik?.u === u ? wynik.oceny : [];
 }

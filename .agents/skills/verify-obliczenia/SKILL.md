@@ -1,6 +1,6 @@
 ---
 name: verify-obliczenia
-description: "Sprawdza każdą kolejność zdarzeń między ekranem a wątkiem, który liczy: szybkie zmiany, odejście ze strony, awarię, brak kodu, limit czasu, otwarcie innego dokumentu. Sięgnij po to, gdy zmieniasz kolejka-watku.ts, wykonawcy.ts, pracownik.ts, liczydlo.ts, znajdz/praca.ts, teczka/sprawdzanie.ts, powierzchnia/wynik.ts, useWarianty.ts, useWidziany.ts albo wykonawca-w-watku.ts, gdy dodajesz coś, co liczy się w tle, gdy `npm run modele` mówi o obliczeniach, albo gdy ktoś zgłasza złą liczbę lub „liczę” bez końca."
+description: "Sprawdza każdą kolejność zdarzeń między ekranem a wątkiem, który liczy: szybkie zmiany, odejście ze strony, awarię, brak kodu, limit czasu, otwarcie innego dokumentu. Sięgnij po to, gdy zmieniasz kolejka-watku.ts, wykonawcy.ts, pracownik.ts, liczydlo.ts, znajdz/praca.ts, teczka/sprawdzanie.ts, powierzchnia/wynik.ts, useWarianty.ts, useWidziany.ts, uklad/poprawki.ts albo wykonawca-w-watku.ts, gdy dodajesz coś, co liczy się w tle, gdy `npm run modele` mówi o obliczeniach, albo gdy ktoś zgłasza złą liczbę lub „liczę” bez końca."
 ---
 
 # Czy liczba z wątku pasuje do pytania, które stoi obok
@@ -51,6 +51,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Obliczenia.tla`
 | `powierzchnia/wynik.ts`, `powierzchnia/pracownik.ts` | Miejsca `sciana` i `szczyt`: obraz przychodzi najpierw zgrubny, a szczyt po jednej siatce. Długie liczenie zatrzymuje się od razu, a nowy dokument odwołuje stare. |
 | `znajdz/praca.ts` | Miejsca `przeglad` (pula) i `wybor`: ocena belki zostaje w pamięci, także gdy nikt już na nią nie czekał. |
 | `uklad/useWidziany.ts`, `uklad/wynik.ts` | Miejsce `obwiednia`: wynik zostaje przy ramie. Liczenie i porażka to osobne stany bez żadnych liczb. |
+| `uklad/poprawki.ts` | Miejsce `rama`: rama po zarysowaniu zostaje przy dokumencie, a po drugiej awarii zostaje przy nim liczba z momentów bez rys. Poprzednia liczba stoi z podpisem i tylko w tej samej ramie, a że nowo otwarta jej nie dostaje, sprawdza `rama-w-tle.test.ts`. |
 | `teczka/sprawdzanie.ts`, `teczka/Kolumna.tsx` | Miejsce `strop`: każdy element pyta osobno, a program pamięta tylko ostatnią ocenę i ostatnią porażkę elementu. Dobór to jeszcze jeden pytający. Nagłówek trzyma ostatnie zdanie, ale nie zdanie o porażce. |
 | `proba/index.tsx` | Zdanie o porażce znika, gdy zmieni się belka. |
 | `serwer/src/agent/wykonawca-w-watku.ts`, `watek.ts` | Miejsce `serwer`: wiele poleceń naraz, każde z numerem. Awaria i limit czasu odrzucają wszystkie i wymieniają wątek. |

@@ -1,5 +1,5 @@
 import { jestSprezyna } from './wiez.ts';
-import { ID_CIEZARU_WLASNEGO, KOMBINACYJNE, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
+import { ID_CIEZARU_WLASNEGO, KOMBINACYJNE, osiePozaPretem, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import { zKlimatem } from '@strzemie/klimat';
 import { jestProfilem, przekrojProfilu, wspolnyProfil } from './profil-stalowy.ts';
 import { razNa } from './raz.ts';
@@ -291,13 +291,25 @@ function naPodporze(o: Extract<ObciazenieUkladu, { rodzaj: 'osiadanie' }>, podpo
   return ruch.length === 0 ? [] : [{ ...o, ruch: Object.fromEntries(ruch) }];
 }
 
+function zOsiaNaPrecie(u: Uklad, o: ObciazenieUkladu): ObciazenieUkladu {
+  if (o.rodzaj !== 'pojazd' || o.przejazd) return o;
+
+  const L = dlugoscCiagu(u, o.prety);
+
+  if (osiePozaPretem(o, L).length < o.osie.length) return o;
+
+  const doPreta = o.osie.map(({ dx }) => Math.min(Math.max(o.x + dx, 0), L) - (o.x + dx));
+
+  return { ...o, x: o.x + doPreta.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a)) };
+}
+
 export function uporzadkuj(u: Uklad): Uklad {
   const uzyte = new Set(u.prety.flatMap((p) => [p.od, p.do]));
   const wezly = u.wezly.filter((w) => uzyte.has(w.id));
   const sa = new Set(wezly.map((w) => w.id));
   const prety = new Map(u.prety.map((p) => [p.id, p]));
   const podpory = new Map(wezly.map((w) => [w.id, w.podpora]));
-  const obciazenia = u.obciazenia.filter((o) => ('prety' in o ? o.prety.every((p) => prety.has(p)) : sa.has(o.wezel))).flatMap((o) => (o.rodzaj === 'osiadanie' ? naPodporze(o, podpory.get(o.wezel)) : [o]));
+  const obciazenia = u.obciazenia.filter((o) => ('prety' in o ? o.prety.every((p) => prety.has(p)) : sa.has(o.wezel))).flatMap((o) => (o.rodzaj === 'osiadanie' ? naPodporze(o, podpory.get(o.wezel)) : [zOsiaNaPrecie(u, o)]));
   const zajete = new Set(obciazenia.map((o) => o.przypadek));
   const przypadki = u.przypadki.filter((p) => p.ciezarWlasny || zajete.has(p.id) || u.obwiednia);
   const [przekroje, materialy] = [new Set(u.prety.map((p) => p.przekroj)), new Set(u.prety.map((p) => p.material))];
@@ -566,7 +578,7 @@ export function zWezlami(u: Uklad, polozenia: ReadonlyMap<string, Punkt>): Uklad
         return x;
       };
 
-      return 'x1' in o ? { ...o, x1: przenies(o.x1), x2: przenies(o.x2) } : { ...o, x: przenies(o.x) };
+      return 'x1' in o ? { ...o, x1: przenies(o.x1), x2: przenies(o.x2) } : zOsiaNaPrecie(nowy, { ...o, x: przenies(o.x) });
     }),
     ...(u.elementy && { elementy: u.elementy.map((e) => (e.rodzaj === 'belka' ? { ...e, zbrojenie: skalujZbrojenie(e.zbrojenie, dlugoscCiagu(nowy, e.prety) / dlugoscCiagu(u, e.prety)) } : e)) }),
   });

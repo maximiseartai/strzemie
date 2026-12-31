@@ -5,7 +5,7 @@ import {
 } from '@strzemie/uklady';
 import { jakoWlasne, nazwaRygla, nowyId, pret, uporzadkuj, type UkladZId } from './uklad.ts';
 import { jestSchematemOsiadan } from './osiadanie.ts';
-import { zapisKrotko } from '@strzemie/silnik/zapis';
+import { zapis, zapisKrotko } from '@strzemie/silnik/zapis';
 
 type Grupa = (typeof TABELA_ODDZIALYWAN)[IdOddzialywania]['grupa'];
 
@@ -143,10 +143,10 @@ export const mnoznikSlownie = (v: number): string => zapisKrotko(Math.abs(v), 4)
 
 const PRETOW_W_NAWIASIE = 3;
 
-const gdzieDziala = (u: Uklad, { prety, mnoznik }: SkladnikKombinacji, najwyzejNazw: number): string => {
+const gdzieDziala = (u: Uklad, { prety, mnoznik, pojazdyM = [] }: SkladnikKombinacji, najwyzejNazw: number): string => {
   const nazwy = prety && [...new Set(prety.map((id) => nazwaRygla(u, pret(u, id)).replace(/^\S+ /, '')))];
 
-  return [...(nazwy === null ? [] : [nazwy.length <= najwyzejNazw ? nazwy.join(', ') : `na ${nazwy.length} prętach`]), ...(mnoznik < 0 ? ['w drugą stronę'] : [])].join(', ');
+  return [...(nazwy === null ? [] : [nazwy.length <= najwyzejNazw ? nazwy.join(', ') : `na ${nazwy.length} prętach`]), ...(mnoznik < 0 ? ['w drugą stronę'] : []), ...pojazdyM.map((m) => `pierwsza oś ${zapis(Math.abs(m), 2)}\u202Fm ${m < 0 ? 'przed początkiem' : 'od początku'}`)].join(', ');
 };
 
 export const czynne = (u: Uklad, sklad: readonly SkladnikKombinacji[]): SkladnikKombinacji[] => {

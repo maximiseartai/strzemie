@@ -7,9 +7,11 @@ import { Rysunki } from '../druk/Rysunki.tsx';
 import { Pusto } from '../ui/index.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
+import { zarysowujeSie } from '@strzemie/edycja/momenty-po-rysach';
 import { jestKratownica } from '@strzemie/edycja/uklad';
 import { Liczby } from './Nakladka.tsx';
 import { NosnoscGranicznaRamy } from './Nosnosc.tsx';
+import { MomentyPoZarysowaniu } from './MomentyPoZarysowaniu.tsx';
 import { PasekWykresow } from './PasekWykresow.tsx';
 import { ustaw as ustawRysowanie, useRysowanie } from './stan.ts';
 import { TabeleKonstrukcji } from './Tabele.tsx';
@@ -40,6 +42,8 @@ export function WykresyKonstrukcji() {
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
 
   if (zamiast === 'tabela') return <TabeleKonstrukcji u={u} w={w} />;
+
+  if (zamiast === 'poRysach' && zarysowujeSie(u)) return <MomentyPoZarysowaniu u={u} />;
 
   if (zamiast === 'nosnosc') return <NosnoscGranicznaRamy u={u} w={w} />;
 

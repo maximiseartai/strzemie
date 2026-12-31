@@ -61,6 +61,12 @@
     "aplikacja/web/src/uklad/wynik.ts": [
       "widziany"
     ],
+    "aplikacja/web/src/uklad/poprawki.ts": [
+      "liczenie",
+      "naEkranie",
+      "doliczPoprawki",
+      "useCzekaNaPoprawki"
+    ],
     "aplikacja/web/src/teczka/sprawdzanie.ts": [
       "liczenie",
       "nieUdaloSie",
@@ -186,5 +192,5 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "1d1b79707625"
+  "potwierdzono": "f876a8ba632b"
 }

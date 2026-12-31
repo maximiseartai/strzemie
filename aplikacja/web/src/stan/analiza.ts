@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { analizuj, przekrojW, zapasBelki, type Projekt, type StanPrzekroju, type WynikAnalizy, type WynikPlyty, type Zapas } from '@strzemie/silnik';
 import { maBok, type Rzut } from '@strzemie/edycja/kierunki';
 import { useProjekt } from './projekt.ts';
+import { useRamaWTle } from './rama-w-tle.ts';
 import { useUklad } from './uklad.ts';
 import { useWidok } from './widok.ts';
 
@@ -15,9 +16,11 @@ const zapasy = new WeakMap<Policzona, Zapas>();
 
 /** Belka, która jest prętem ramy, bierze siły z ramy. */
 export function analizaProjektu(projekt: Projekt): WynikAnalizy {
+  const { pret } = useUklad.getState();
   let wynik = pamiec.get(projekt);
+
+  if (wynik && pret?.wTle?.jestNowsze(projekt, wynik)) wynik = undefined;
   if (!wynik) {
-    const { pret } = useUklad.getState();
     wynik = pret ? pret.policz(projekt, pret.pokazany) : analizuj(projekt);
     pamiec.set(projekt, wynik);
   }
@@ -34,7 +37,11 @@ export function dokladnyZapas(wynik: Policzona): Zapas {
 /** W trakcie przeciągania wystarcza zapas z analizy. Dokładny liczy się po puszczeniu. */
 export const useZapas = (wynik: Policzona): Zapas => (useProjekt((s) => s.gest !== null) ? wynik.analiza.zapas : dokladnyZapas(wynik));
 
-export const useAnaliza = (): WynikAnalizy => analizaProjektu(useProjekt((s) => s.projekt));
+export function useAnaliza(): WynikAnalizy {
+  useRamaWTle((s) => s.policzonych);
+
+  return analizaProjektu(useProjekt((s) => s.projekt));
+}
 
 /** Czy belka zgina się też w bok. Tylko wtedy jest z czego wybierać. */
 export const useDwaKierunki = (): boolean => {

@@ -40,14 +40,16 @@ interface CoUlozyc {
   readonly id: Wielkosc;
   readonly pole: { readonly szer: number; readonly wys: number };
   readonly strona: Pick<Kamera, 'az' | 'el'>;
+  readonly podpisyNaWaskim?: 'najwieksza' | 'wszystkie';
 }
 
-export function ulozWykres({ u, w, id, pole, strona }: CoUlozyc): UlozonyWykres {
+export function ulozWykres({ u, w, id, pole, strona, podpisyNaWaskim = 'wszystkie' }: CoUlozyc): UlozonyWykres {
+  const waski = pole.szer < SZEROKI_WYKRES_OD_PX;
   const bezObciazen: Uklad = { ...u, obciazenia: [] };
-  const rzedna = Math.min(najwiekszaRzedna(u, id), pole.szer < SZEROKI_WYKRES_OD_PX ? RZEDNA.naWaskim : RZEDNA.duza);
+  const rzedna = Math.min(najwiekszaRzedna(u, id), waski ? RZEDNA.naWaskim : RZEDNA.duza);
   const k = kadruj(bezObciazen, pole, strona, { waski: true, nalozone: rzedna + 24, zWymiarami: false });
   const r = rozmiesc(bezObciazen, k, false);
-  const linie = (w.obwiednia ? obwiedniaPretow(u, w, w.obwiednia, k, id, rzedna) : wykresPretow(u, w, k, id, rzedna, 'wszystkie')).map((q) => zLiczbamiNaRysunku(q, pole.szer));
+  const linie = (w.obwiednia ? obwiedniaPretow(u, w, w.obwiednia, k, id, rzedna) : wykresPretow(u, w, k, id, rzedna, waski ? podpisyNaWaskim : 'wszystkie')).map((q) => zLiczbamiNaRysunku(q, pole.szer));
 
   return { k, r, rzedna, linie, nazwy: nazwyWezlow(bezObciazen, k, { ...r, podpisy: [] }, konceNajwiekszego(u, w.naj[id].pret), linie.flatMap((q) => q.podpisy.map(poleTekstu))) };
 }

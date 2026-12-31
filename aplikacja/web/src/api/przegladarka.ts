@@ -91,7 +91,7 @@ const zOdmiana = (r: Rekord): WpisZOdmiana => {
 function odczytany(r: Rekord): { stan: 'ok'; dane: ZapisanyProjekt } | { stan: 'odmowa'; tresc: string } {
   const wynik = sprawdzTresc(r.projekt);
   return wynik.ok
-    ? { stan: 'ok', dane: { ...zOdmiana(r), projekt: wynik.tresc } }
+    ? { stan: 'ok', dane: { ...zOdmiana(r), projekt: wynik.tresc, zmiany: [...wynik.zmiany] } }
     : { stan: 'odmowa', tresc: `${slowa(r.projekt).uszkodzony} albo pochodzi z nowszej wersji programu. ${wynik.powod}` };
 }
 
