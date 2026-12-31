@@ -30,8 +30,13 @@ export const WIERSZE = W_BOK + 3;
 const miedzy = (a: number, b: number, t: number) =>
   Number.isNaN(a) ? b : Number.isNaN(b) ? a : a === b ? a : a + (b - a) * t;
 
-/** Wartość pola stacyjnego w dowolnym miejscu belki. */
-export function wPunkcie(stacje: Tablica, pole: ArrayLike<number>, x: number): number {
+export interface WStacjach {
+  readonly x: Tablica;
+}
+
+export function wMiejscu<P extends WStacjach>(zapis: P, ktore: (zapis: P) => ArrayLike<number>, x: number): number {
+  const { x: stacje } = zapis;
+  const pole = ktore(zapis);
   let a = 0;
   let b = stacje.length - 1;
   while (b - a > 1) {
@@ -52,7 +57,7 @@ export function probka(dane: Float32Array, L: number, wiersz: number, kanal: num
 }
 
 /** Wykres rysowany na bryle: wartości w obu płaszczyznach i ile metrów na ekranie ma jednostka. */
-export interface WykresPol {
+export interface WykresPol extends WStacjach {
   pion: Tablica;
   bok: Tablica | null;
   skala: number;
@@ -84,10 +89,36 @@ export function polaRuchu(model: Model, { ruch, kierunek }: UkladZmienny, amplit
   return dane;
 }
 
-/** Tablica dla shadera. `mapa` to wartość mapy przekroju podzielona przez jej granicę. */
-export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null, wykres: WykresPol | null = null): Float32Array<ArrayBuffer> {
+export interface UdzialMapy extends WStacjach {
+  readonly czescGranicy: Tablica;
+}
+
+interface Kolumny {
+  readonly lewa: Uint16Array;
+  readonly udzial: Float32Array;
+}
+
+function kolumnyMiedzyStacjami(stacje: Tablica, L: number): Kolumny {
+  const dx = L / (KOLUMNY - 1);
+  const lewa = new Uint16Array(KOLUMNY);
+  const udzial = new Float32Array(KOLUMNY);
+
+  for (let i = 0, a = 0; i < KOLUMNY; i++) {
+    const x = Math.min(i * dx, L);
+
+    while (a < stacje.length - 2 && element(stacje, a + 1) <= x) a++;
+    const dl = element(stacje, a + 1) - element(stacje, a);
+    lewa[i] = a;
+    udzial[i] = dl > 0 ? Math.min((x - element(stacje, a)) / dl, 1) : 1;
+  }
+
+  return { lewa, udzial };
+}
+
+/** Tablica dla shadera. */
+export function utworzPola(model: Model, pola: PolaStanu, mapa: UdzialMapy | null, wykres: WykresPol | null = null): Float32Array<ArrayBuffer> {
   const dane = new Float32Array(KOLUMNY * WIERSZE * 4);
-  const { x: stacje, geometria, projekt } = model;
+  const { geometria, projekt } = model;
   const L = projekt.belka.dlugosc;
   const h = geometria.h / 1000;
   const dx = L / (KOLUMNY - 1);
@@ -96,19 +127,13 @@ export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null, 
     dane[(wiersz * KOLUMNY + i) * 4 + kanal] = Number.isNaN(v) ? 0 : Math.min(Math.max(v, -1e6), 1e6);
   };
 
-  const lewa = new Uint16Array(KOLUMNY);
-  const udzial = new Float32Array(KOLUMNY);
-  for (let i = 0, a = 0; i < KOLUMNY; i++) {
-    const x = Math.min(i * dx, L);
-    while (a < stacje.length - 2 && element(stacje, a + 1) <= x) a++;
-    const dl = element(stacje, a + 1) - element(stacje, a);
-    lewa[i] = a;
-    udzial[i] = dl > 0 ? Math.min((x - element(stacje, a)) / dl, 1) : 1;
-  }
-  const przepisz = (wiersz: number, kanal: number, pole: ArrayLike<number>, mnoznik = 1) => {
+  const kolumnyPol = kolumnyMiedzyStacjami(pola.x, L);
+  const { lewa } = kolumnyPol;
+  const kolumnyDla = ({ x }: WStacjach): Kolumny => (x === pola.x ? kolumnyPol : kolumnyMiedzyStacjami(x, L));
+  const przepisz = (wiersz: number, kanal: number, pole: ArrayLike<number>, mnoznik = 1, kolumny: Kolumny = kolumnyPol) => {
     for (let i = 0; i < KOLUMNY; i++) {
-      const a = element(lewa, i);
-      ustaw(wiersz, kanal, i, miedzy(element(pole, a), element(pole, a + 1), element(udzial, i)) * mnoznik);
+      const a = element(kolumny.lewa, i);
+      ustaw(wiersz, kanal, i, miedzy(element(pole, a), element(pole, a + 1), element(kolumny.udzial, i)) * mnoznik);
     }
   };
   const czytaj = (wiersz: number, kanal: number, i: number) => element(dane, (wiersz * KOLUMNY + i) * 4 + kanal);
@@ -120,7 +145,7 @@ export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null, 
     const [a, b] = sasiednie(i, dx, przeguby);
     ustaw(0, 1, i, b > a ? (czytaj(0, 0, b) - czytaj(0, 0, a)) / ((b - a) * dx) : 0);
   }
-  if (mapa) przepisz(0, 2, mapa);
+  if (mapa) przepisz(0, 2, mapa.czescGranicy, 1, kolumnyDla(mapa));
   przepisz(0, 3, pola.katSkrecenia, 1e-3);
   przepisz(1, 0, pola.sigmaBetonuGora);
   przepisz(1, 1, pola.sigmaBetonuDol);
@@ -137,8 +162,8 @@ export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null, 
     }
   }
   if (wykres) {
-    przepisz(W_BOK, 2, wykres.pion, wykres.skala);
-    if (wykres.bok) przepisz(W_BOK, 3, wykres.bok, wykres.skala);
+    przepisz(W_BOK, 2, wykres.pion, wykres.skala, kolumnyDla(wykres));
+    if (wykres.bok) przepisz(W_BOK, 3, wykres.bok, wykres.skala, kolumnyDla(wykres));
   }
   zapiszRysy(model, pola, h, { lewa, ustaw });
   if (pola.plaszczyzna) zapiszPlaszczyzne(model, pola, pola.plaszczyzna, { lewa, ustaw });

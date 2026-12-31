@@ -9,7 +9,7 @@ export interface ObrazBelki {
 }
 
 export function odCiezaruWlasnego(model: Model, proba: Proba | null): ObrazBelki {
-  if (!proba) return { pola: polaZerowe(model.projekt, model.x.length), rysy: [] };
+  if (!proba) return { pola: polaZerowe(model.projekt, model.x), rysy: [] };
 
-  return { pola: wymagane(proba.kroki[0], 'krok').pola, rysy: rysyBelki(model, proba.rysy, wymagane(proba.kroki.at(-1), 'krok').pola.sily) };
+  return { pola: wymagane(proba.kroki[0], 'krok').pola, rysy: rysyBelki(model, proba.rysy, wymagane(proba.kroki.at(-1), 'krok').pola) };
 }

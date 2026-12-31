@@ -6,7 +6,7 @@ import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useL
 import { Canvas } from '@react-three/fiber';
 import { Maximize, RotateCw } from 'lucide-react';
 import { Vector3 } from 'three';
-import { obrotBelki, type AnalizaPozarowa, type Model, type PolaStanu, type StanPrzekroju, type Tablica, type UkladZmienny } from '@strzemie/silnik';
+import { obrotBelki, type Analiza, type AnalizaPozarowa, type Model, type PolaStanu, type StanPrzekroju, type UkladZmienny } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
 import { coWiadomoO, mniejRuchu } from '../stan/zniszczenie.ts';
@@ -47,7 +47,7 @@ export interface PropsBryly {
   /** Pożar, z którego mapa temperatury bierze kolory. Chwilę wybiera suwak w panelu przekroju. */
   ogien?: AnalizaPozarowa | null;
   /** Wytężenie wzdłuż belki, 1 = cała nośność. Potrzebne mapie wytężenia. */
-  wytezenie?: Tablica | null;
+  wytezenie?: Pick<Analiza, 'x' | 'wytezenia'> | null;
   /** Ile razy powiększyć ugięcie. 1 = prawdziwa skala. */
   skalaUgiecia: number;
   /** Ile razy powiększyć skręcenie. */
@@ -202,10 +202,10 @@ function Obraz({
   const skalaWykresu = useSkalaWykresu(naBelce && najwiekszaNaBelce(pola, naBelce), naBelce, wRuchu);
   const daneWykresu = useMemo(() => naBelce && wykresPol(pola, naBelce, skalaWykresu, podloga), [pola, naBelce, skalaWykresu, podloga]);
   const { dane, przekracza } = useMemo(() => {
-    const zrodlo = mapa === 'wytezenie' ? wytezenie : mapa === 'ugiecie' ? ugiecieWypadkowe(pola) : mapa === 'rysy' ? pola.rysa : null;
-    const granica = mapa === 'wytezenie' ? 1 : (skala?.gora ?? 1);
-    const udzial = zrodlo && zrodlo.map((v) => Math.abs(v) / granica);
-    return { dane: mechanizm ? polaRuchu(model, mechanizm, WYCHYLENIE * podloga) : utworzPola(model, pola, udzial, daneWykresu), przekracza: udzial?.some((v) => v > 1) ?? false };
+    const wartosci = mapa === 'ugiecie' ? ugiecieWypadkowe(pola) : mapa === 'rysy' ? pola.rysa : null;
+    const granica = skala?.gora ?? 1;
+    const udzial = mapa === 'wytezenie' ? wytezenie && { x: wytezenie.x, czescGranicy: wytezenie.wytezenia.miarodajne } : wartosci && { x: pola.x, czescGranicy: wartosci.map((v) => Math.abs(v) / granica) };
+    return { dane: mechanizm ? polaRuchu(model, mechanizm, WYCHYLENIE * podloga) : utworzPola(model, pola, udzial, daneWykresu), przekracza: udzial?.czescGranicy.some((v) => v > 1) ?? false };
   }, [model, pola, wytezenie, mapa, skala, daneWykresu, mechanizm, podloga]);
 
   const { zbrojenie, przekroj: ksztalt } = model.projekt;
