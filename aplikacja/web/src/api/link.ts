@@ -20,8 +20,14 @@ export async function skopiujLink(rodzaj: string, dane: unknown): Promise<void> 
     powiadom({ tytul: 'Link jest w pasku adresu', opis: 'Przeglądarka nie pozwoliła go skopiować. Skopiuj go stamtąd.', czas: 15_000 });
     return;
   }
-  const lokalny = ['localhost', '127.0.0.1'].includes(location.hostname);
-  powiadom({ tytul: 'Skopiowano link', ...(lokalny ? { opis: 'Otworzy się tylko na tym komputerze, bo program działa tu lokalnie.' } : {}) });
+  const opis = gdzieSieOtworzy();
+  powiadom({ tytul: 'Skopiowano link', ...(opis === null ? {} : { opis }) });
+}
+
+/** null = wszędzie, bo to adres publicznej strony. */
+function gdzieSieOtworzy(): string | null {
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) return 'Otworzy się tylko na tym komputerze, bo program działa tu lokalnie.';
+  return location.protocol.startsWith('http') ? null : 'Otworzy się na komputerze, na którym jest zainstalowane Strzemię.';
 }
 
 /** Co niesie adres strony. null = nic. Czyści adres od razu, więc odświeżenie nie otworzy tej samej rzeczy drugi raz. */

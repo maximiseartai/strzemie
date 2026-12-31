@@ -16,6 +16,10 @@ npm start
 
 Program otworzy się pod adresem http://localhost:4310, a belki zapisze w bazie na dysku. Praca nad kodem: `npm run dev`, adres http://localhost:5310.
 
+### Jako zwykły program
+
+`aplikacja/pulpit` to to samo Strzemię z ikoną i własnym oknem, na Maca, Windows i Linuksa. Paczek jeszcze nigdzie nie ma, trzeba je zbudować samemu: [docs/PULPIT.md](docs/PULPIT.md).
+
 ### Na zajęcia
 
 `npm run build:strona` buduje program jako zwykłe pliki w `aplikacja/web/dist-strona`. Wystarczy wystawić je pod jednym adresem: grupa niczego nie instaluje i nie zakłada kont, belki każdego zostają w jego przeglądarce, a po pierwszym otwarciu działa to bez internetu.
@@ -60,6 +64,7 @@ Na 3300 nowych belkach różni się od silnika najwyżej o 0,05% w nośności i 
 | `pakiety/zestaw` | zestaw przykładów, format danych, ocena algorytmów |
 | `pakiety/uproszczony` | szybki algorytm, przegląd belek i trzy kody z pierwszej wersji |
 | `aplikacja/web`, `aplikacja/serwer` | interfejs i zapis projektów |
+| `aplikacja/pulpit` | aplikacja na komputer |
 | `weryfikacja` | niezależne porównania |
 
 ## Na czym stoi program

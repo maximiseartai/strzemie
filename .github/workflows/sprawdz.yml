@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - run: npm run typy
       - run: npm run lint
+      - run: npm ci --prefix aplikacja/pulpit
+      - run: npm run typy --prefix aplikacja/pulpit
 
   testy:
     name: Testy, część ${{ matrix.czesc }}

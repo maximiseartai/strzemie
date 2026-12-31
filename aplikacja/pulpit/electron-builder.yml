@@ -1,0 +1,112 @@
+# Paczki aplikacji na komputer. Opis, podpisy i aktualizacje: docs/PULPIT.md.
+appId: io.github.maximiseartai.strzemie
+# Bez „ę”. Mac zapisuje tę literę na dwa sposoby, a Electron porównuje nazwy plików bajt po bajcie i przy różnicy pada na starcie.
+# Użytkownik widzi „Strzemię”: na Macu z InfoPlist.strings, na Windowsie ze skrótu.
+productName: Strzemie
+copyright: Strzemię
+electronVersion: 45.8.3
+directories:
+  output: paczki
+  buildResources: zasoby
+files:
+  - dist/**
+  - package.json
+# Katalog instalacji na Windowsie bierze się z nazwy pakietu, a ta ma w repozytorium przedrostek z małpą.
+extraMetadata:
+  name: strzemie
+# Nowsze zestawy działają na każdym komputerze, na którym się buduje, a AppImage nie potrzebuje już libfuse2.
+toolsets:
+  nsis: 1.2.1
+  appimage: 1.0.3
+# Kod programu jest już złożony w całość, więc nie ma czego doinstalowywać ani przebudowywać.
+npmRebuild: false
+# Interfejs jest po polsku. Angielski to język zapasowy Chromium.
+electronLanguages: [pl, en-US]
+compression: maximum
+# Nic nie wychodzi z tego komputera. Miejsce na adres wydań: docs/PULPIT.md.
+publish: null
+
+electronFuses:
+  # Zostaje włączone, bo tak uruchamia się polecenia po stdio. Na Windowsie okno programu nie ma wejścia, więc innej drogi nie ma.
+  runAsNode: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+  enableCookieEncryption: false
+
+protocols:
+  - name: Link do Strzemienia
+    schemes: [strzemie]
+
+mac:
+  category: public.app-category.education
+  icon: ikona-mac.png
+  # Podpis bez konta Apple. Wystarcza, żeby program działał, a nie wystarcza, żeby system mu ufał.
+  identity: '-'
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  notarize: false
+  artifactName: Strzemie-${version}-mac-${arch}.${ext}
+  target:
+    - { target: dmg, arch: [arm64, x64] }
+  extraResources:
+    - { from: zasoby/InfoPlist.strings, to: pl.lproj/InfoPlist.strings }
+    - { from: zasoby/InfoPlist.strings, to: en.lproj/InfoPlist.strings }
+  extendInfo:
+    LSHasLocalizedDisplayName: true
+    CFBundleDevelopmentRegion: pl
+    NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: true }
+    CFBundleDocumentTypes:
+      - CFBundleTypeName: Projekt Strzemienia
+        CFBundleTypeRole: Editor
+        # Plików .json jest dużo i nie wszystkie są nasze, więc program tylko dopisuje się do listy „Otwórz za pomocą”.
+        LSHandlerRank: Alternate
+        LSItemContentTypes: [public.json]
+
+afterAllArtifactBuild: zasoby/zmniejsz-dmg.mjs
+
+dmg:
+  title: Strzemię ${version}
+  format: ULFO
+  # Spis bloków opisywałby plik sprzed przepakowania.
+  writeUpdateInfo: false
+  window: { width: 540, height: 380 }
+  contents:
+    - { x: 140, y: 170, type: file }
+    - { x: 400, y: 170, type: link, path: /Applications }
+
+win:
+  icon: ikona.png
+  target:
+    - { target: nsis, arch: [x64] }
+    - { target: portable, arch: [x64] }
+
+nsis:
+  # Do katalogu użytkownika, więc nikt nie pyta o hasło administratora.
+  oneClick: true
+  perMachine: false
+  shortcutName: Strzemię
+  uninstallDisplayName: Strzemię
+  artifactName: Strzemie-${version}-windows-instalator.${ext}
+  installerLanguages: [pl_PL]
+  language: '1045'
+  deleteAppDataOnUninstall: false
+  packElevateHelper: false
+  include: zasoby/instalator.nsh
+
+portable:
+  artifactName: Strzemie-${version}-windows-przenosne.${ext}
+  # Własny katalog przy każdym starcie. We wspólnym drugie uruchomienie kasowałoby pliki pierwszemu.
+  unpackDirName: false
+
+linux:
+  icon: ikona.png
+  executableName: strzemie
+  category: Education
+  syncDesktopName: true
+  synopsis: Badanie konstrukcji żelbetowych
+  artifactName: Strzemie-${version}-linux-x64.${ext}
+  target:
+    - { target: AppImage, arch: [x64] }

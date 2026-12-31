@@ -11,6 +11,7 @@ const DOZWOLONE_MD: ReadonlySet<string> = new Set([
   'docs/KLIMAT.md',
   'docs/POWIERZCHNIE.md',
   'docs/PUBLIKACJA.md',
+  'docs/PULPIT.md',
   'docs/ROZNICA.md',
   'docs/STOPA.md',
   'docs/STROP.md',

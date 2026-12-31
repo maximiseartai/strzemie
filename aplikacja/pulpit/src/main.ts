@@ -1,0 +1,251 @@
+/** Start programu. Okno i serwer ruszają równocześnie, a okno pokazuje się dopiero wtedy, gdy oba są gotowe. */
+import { existsSync, renameSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { app, clipboard, dialog, ipcMain, session, shell, type BrowserWindow } from 'electron';
+import type { Wiadomosc } from '../../web/src/api/pulpit-umowa.ts';
+import { sprawdzAktualizacje } from './aktualizacje.ts';
+import { NAPIS, opiszAwarie } from './awaria.ts';
+import { katalogDanych } from './dane.ts';
+import { dawneBazy } from './dawne-bazy.ts';
+import { ustawMenu } from './menu.ts';
+import { opcjeZapisu, utworzOkno, W_TLE, zapytaj, zabezpiecz, zapamietajKatalog, zapisyDoPlikow } from './okno.ts';
+import { usunPolaczenie, zapiszPolaczenie } from './plik-polaczenia.ts';
+import { ADRES, jestNasz, katalogStrony, obsluzSchemat, zglosSchemat } from './protokol.ts';
+import { BladSerwera, uruchomSerwer, type Serwer } from './serwer.ts';
+import { linkZTekstu, wczytajPlik, zArgumentow, type DoOtwarcia } from './z-systemu.ts';
+
+const dane = katalogDanych();
+const plikBazy = join(dane, 'strzemie.db');
+
+let okno: BrowserWindow | null = null;
+let serwer: Serwer | null = null;
+/** Strona już słucha. Wcześniej wiadomości czekają, bo plik z Findera przychodzi przed oknem. */
+let slucha = false;
+const czekaja: Wiadomosc[] = [];
+
+app.setPath('userData', dane);
+if (W_TLE) app.setActivationPolicy?.('prohibited');
+// Bez karty graficznej, na przykład w maszynie wirtualnej, bryłę policzy procesor. Chromium boi się tego przy obcych stronach, a tu jest tylko nasza.
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+app.commandLine.appendSwitch('lang', 'pl');
+zglosSchemat();
+
+if (app.requestSingleInstanceLock()) {
+  // Przed startem okna jeszcze nie ma, a zminimalizowane musi wrócić, żeby było widać, co się otworzyło.
+  const zFindera = (e: Electron.Event, co: DoOtwarcia): void => {
+    e.preventDefault();
+    if (slucha) pokaz();
+    void otworz(co);
+  };
+  app.on('open-file', (e, sciezka) => zFindera(e, { pliki: [sciezka], linki: [] }));
+  app.on('open-url', (e, url) => zFindera(e, zArgumentow([url], '')));
+  app.on('second-instance', (_e, argumenty, katalog) => {
+    pokaz();
+    void otworz(zArgumentow(argumenty.slice(1), katalog));
+  });
+  void app.whenReady().then(start);
+} else app.quit();
+
+function wyslij(w: Wiadomosc): void {
+  if (slucha) okno!.webContents.send('pulpit', w);
+  else czekaja.push(w);
+}
+
+async function otworz({ pliki, linki }: DoOtwarcia): Promise<void> {
+  for (const link of linki) wyslij({ link });
+  for (const p of pliki) {
+    try {
+      wyslij({ plik: await wczytajPlik(p) });
+    } catch (e) {
+      powiedz((e as Error).message);
+    }
+  }
+}
+
+const powiedz = (message: string, detail?: string, type: 'warning' | 'info' = 'warning'): void => void zapytaj(okno, { type, message, ...(detail ? { detail } : {}) });
+
+function pokaz(): void {
+  if (W_TLE) return;
+  if (okno?.isMinimized()) okno.restore();
+  okno?.show();
+  okno?.focus();
+}
+
+async function start(): Promise<void> {
+  const pierwszyRaz = !existsSync(plikBazy);
+  app.setAboutPanelOptions({
+    applicationName: 'Strzemię', applicationVersion: app.getVersion(), version: '', copyright: 'Badanie konstrukcji żelbetowych według PN-EN 1992-1-1.',
+    credits: 'Wyników nie używaj bez sprawdzenia do prawdziwych projektów.',
+  });
+  app.setAppUserModelId('io.github.maximiseartai.strzemie');
+  zabezpiecz();
+  ustawMenu({ polecenie: (polecenie) => { pokaz(); wyslij({ polecenie }); }, otworzPlik, otworzLinkZeSchowka, dodajZInnejBazy, pokazDane: () => void shell.openPath(dane) });
+  serwer = wystartujSerwer();
+  obsluzSchemat(katalogStrony(), () => serwer!.polaczenie());
+
+  const nowe = utworzOkno(join(dane, 'okno.json'));
+  okno = nowe;
+  zapisyDoPlikow(nowe);
+  ipcMain.on('pulpit-slucha', (e) => {
+    if (!jestNasz(e.senderFrame?.url ?? '')) return;
+    slucha = true;
+    for (const w of czekaja.splice(0)) wyslij(w);
+  });
+  ipcMain.on('pulpit-pdf', (e, nazwa: unknown) => {
+    if (jestNasz(e.senderFrame?.url ?? '') && typeof nazwa === 'string') void zapiszPdf(nazwa);
+  });
+  nowe.webContents.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument) slucha = false; });
+  nowe.webContents.on('render-process-gone', (_e, { reason }) => { if (reason !== 'clean-exit') void poAwariiOkna(); });
+  zapiszPrzedZamknieciem(nowe);
+  nowe.on('closed', () => { okno = null; });
+
+  void otworz(zArgumentow(process.argv.slice(1), process.cwd()));
+  const narysowane = new Promise<void>((gotowe) => nowe.once('ready-to-show', gotowe));
+  nowe.loadURL(ADRES).catch(() => powiedz('Nie udało się wczytać programu. Zainstaluj Strzemię jeszcze raz.'));
+  if (!(await serwerWstal())) return;
+  await narysowane;
+  pokaz();
+  if (pierwszyRaz) await zaproponujPrzeniesienie(dawneBazy(homedir()));
+  void sprawdzAktualizacje().catch(() => {});
+}
+
+// ---------------------------------------------------------------- serwer
+
+const wystartujSerwer = (): Serwer => uruchomSerwer(plikBazy, Number(process.env.STRZEMIE_PORT ?? 0), (p) => zapiszPolaczenie(dane, { ...p, pid: process.pid }), () => void serwerWstal());
+
+let czekanie: Promise<boolean> | null = null;
+/** Pyta tak długo, aż serwer wstanie albo ktoś zamknie program. Start i awaria mogą zapytać naraz, a okno ma być jedno. */
+const serwerWstal = (): Promise<boolean> => (czekanie ??= pytajOSerwer().finally(() => { czekanie = null; }));
+
+async function pytajOSerwer(): Promise<boolean> {
+  for (;;) {
+    try {
+      await serwer!.polaczenie();
+      return true;
+    } catch (e) {
+      const { powod, message } = e as BladSerwera;
+      const { zdanie, szczegoly, wyjscia } = opiszAwarie(powod, message, plikBazy);
+      const wybor = await zapytaj(null, { type: 'error', message: zdanie, detail: szczegoly, buttons: wyjscia.map((w) => NAPIS[w]), defaultId: 0, cancelId: wyjscia.indexOf('zamknij'), noLink: true });
+      switch (wyjscia[wybor]) {
+        case 'pokaz':
+          shell.showItemInFolder(plikBazy);
+          continue;
+        case 'odNowa':
+          odlozUszkodzona();
+          break;
+        case 'ponow':
+          break;
+        default:
+          app.quit();
+          return false;
+      }
+      await serwer!.zamknij();
+      serwer = wystartujSerwer();
+    }
+  }
+}
+
+/** Uszkodzonego pliku nie kasujemy, bo ktoś może z niego jeszcze coś odzyskać. */
+function odlozUszkodzona(): void {
+  const znacznik = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
+  for (const koncowka of ['', '-wal', '-shm']) if (existsSync(plikBazy + koncowka)) renameSync(plikBazy + koncowka, join(dane, `strzemie-uszkodzona-${znacznik}.db${koncowka}`));
+}
+
+async function poAwariiOkna(): Promise<void> {
+  const wybor = await zapytaj(null, { type: 'error', message: 'Okno Strzemienia przestało działać.', detail: 'Praca zapisuje się sama, więc po ponownym otwarciu będzie na miejscu.', buttons: ['Otwórz ponownie', 'Zamknij'], defaultId: 0, cancelId: 1, noLink: true });
+  if (wybor === 0) okno?.reload();
+  else app.quit();
+}
+
+// ---------------------------------------------------------------- polecenia, które potrzebują systemu
+
+async function otworzPlik(): Promise<void> {
+  pokaz();
+  const { filePaths } = await dialog.showOpenDialog(okno!, { filters: [{ name: 'Projekt Strzemienia', extensions: ['json'] }], properties: ['openFile'] });
+  await otworz({ pliki: filePaths, linki: [] });
+}
+
+async function otworzLinkZeSchowka(): Promise<void> {
+  pokaz();
+  const link = linkZTekstu(await clipboard.readText());
+  if (link) wyslij({ link });
+  else powiedz('W schowku nie ma linku do Strzemienia.', 'Skopiuj cały link i spróbuj jeszcze raz.');
+}
+
+async function zapiszPdf(nazwa: string): Promise<void> {
+  const { filePath } = await dialog.showSaveDialog(okno!, opcjeZapisu(nazwa));
+  if (!filePath) return;
+  try {
+    // Rozmiar kartki podaje strona: notka ma A4, a rysunek prętów nawet A1.
+    await writeFile(filePath, await okno!.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true }));
+    zapamietajKatalog(filePath);
+  } catch {
+    powiedz('Nie udało się zapisać pliku PDF.', 'Zamknij go, jeżeli jest otwarty w innym programie, albo wybierz inny folder.');
+  }
+}
+
+const projektow = (n: number): string => (n === 1 ? '1 projekt' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? `${n} projekty` : `${n} projektów`);
+
+/** Raz, przy pierwszym uruchomieniu. Potem zostaje pozycja w menu Plik. */
+async function zaproponujPrzeniesienie(bazy: readonly string[]): Promise<void> {
+  for (const baza of bazy) {
+    const ile = await serwer!.ileNowych(baza).catch(() => 0);
+    if (ile === 0) continue;
+    const wybor = await zapytaj(okno, { type: 'question', message: `Na tym komputerze masz ${projektow(ile)} z wersji uruchamianej przez npm start. Skopiować je tutaj?`, detail: `${baza}\n\nTamta wersja zostanie bez zmian.`, buttons: ['Skopiuj', 'Nie teraz'], defaultId: 0, cancelId: 1, noLink: true });
+    if (wybor === 0) await przenies(baza);
+  }
+}
+
+async function dodajZInnejBazy(): Promise<void> {
+  pokaz();
+  const { filePaths: [baza] } = await dialog.showOpenDialog(okno!, { message: 'Wskaż plik strzemie.db', filters: [{ name: 'Baza Strzemienia', extensions: ['db'] }], properties: ['openFile'] });
+  if (baza) await przenies(baza);
+}
+
+async function przenies(baza: string): Promise<void> {
+  try {
+    const ile = await serwer!.przenies(baza);
+    if (ile === 0) powiedz('Wszystkie projekty z tej bazy już tu są.', undefined, 'info');
+    // Lista od razu pokazuje, co doszło.
+    else wyslij({ polecenie: 'projekty' });
+  } catch (e) {
+    powiedz('Nie da się skopiować projektów z tego pliku.', (e as Error).message);
+  }
+}
+
+// ---------------------------------------------------------------- koniec
+
+/** Tyle czeka okno, gdy strona albo serwer nie odpowiada. Zapis trwa zwykle kilka milisekund. */
+const NAJDLUZSZY_ZAPIS = 2000;
+
+/** Zapis rusza dopiero po chwili ciszy, więc kto zmienił coś i od razu zamyka okno, straciłby tę zmianę. */
+function zapiszPrzedZamknieciem(o: BrowserWindow): void {
+  let zapisane = false;
+  const zamknij = (): void => {
+    if (zapisane || o.isDestroyed()) return;
+    zapisane = true;
+    // Chromium odkłada zapis pamięci strony na później, a po zamknięciu programu tego później już nie ma.
+    session.defaultSession.flushStorageData();
+    o.close();
+  };
+  o.on('close', (e) => {
+    if (zapisane || !slucha) return;
+    e.preventDefault();
+    wyslij({ zamykanie: true });
+    setTimeout(zamknij, NAJDLUZSZY_ZAPIS);
+  });
+  ipcMain.on('pulpit-zapisane', zamknij);
+}
+
+// Jedno okno to cały program, także na Macu.
+app.on('window-all-closed', () => app.quit());
+let zamkniete = false;
+app.on('will-quit', (e) => {
+  if (zamkniete || !serwer) return;
+  e.preventDefault();
+  zamkniete = true;
+  usunPolaczenie(dane);
+  void serwer.zamknij().then(() => app.quit());
+});

@@ -42,6 +42,10 @@ export interface Magazyn {
   /** Usunięcie jest odwracalne, wpis tylko znika z listy. */
   usun(id: string): boolean;
   przywroc(id: string): boolean;
+  /** Ile projektów z innej bazy Strzemienia jeszcze tu nie ma. Rzuca zdanie dla człowieka, gdy tamten plik się nie nadaje. */
+  ileNowych(sciezka: string): number;
+  /** Kopiuje je tutaj. Tamta baza zostaje bez zmian, a projekt, który już tu jest, nie zmienia się. Zwraca, ile doszło. */
+  przenies(sciezka: string): number;
   zestawy(): WpisZestawu[];
   odczytajZestaw(id: string): Zestaw | null;
   dodajZestaw(zlecenie: Pick<WpisZestawu, 'liczba' | 'ziarno' | 'zakres'>, zestaw: Zestaw): WpisZestawu;
@@ -92,6 +96,9 @@ export function otworzMagazyn(sciezka: string): Magazyn {
   const qZestaw = db.prepare('select tresc from zestawy where id = ?');
   const qDodajZestaw = db.prepare(
     `insert into zestawy (id, liczba, ziarno, zakres, silnik, utworzono, tresc) values (?, ?, ?, ?, ?, ?, ?) returning ${KOLUMNY_ZESTAWU}`);
+  const qJest = db.prepare('select 1 from projekty where id = ?');
+  const qPrzenies = db.prepare('insert into projekty (id, nazwa, rewizja, tresc, utworzono, zmieniono) values (?, ?, ?, ?, ?, ?)');
+  const noweZ = (zrodlo: string) => projektyZ(zrodlo).filter((w) => qJest.get(w.id) === undefined);
   const teraz = () => new Date().toISOString();
 
   const odczytaj = (id: string): ZapisanyProjekt | null => {
@@ -116,6 +123,19 @@ export function otworzMagazyn(sciezka: string): Magazyn {
     },
     usun: (id) => qUsun.run(teraz(), id).changes > 0,
     przywroc: (id) => qPrzywroc.run(id).changes > 0,
+    ileNowych: (zrodlo) => noweZ(zrodlo).length,
+    przenies: (zrodlo) => {
+      const nowe = noweZ(zrodlo);
+      db.exec('begin');
+      try {
+        for (const w of nowe) qPrzenies.run(w.id, w.nazwa, w.rewizja, w.tresc, w.utworzono, w.zmieniono);
+        db.exec('commit');
+      } catch (e) {
+        db.exec('rollback');
+        throw e;
+      }
+      return nowe.length;
+    },
     zestawy: () => (qZestawy.all() as unknown as WpisZestawu[]).map((w) => ({ ...w })),
     odczytajZestaw: (id) => {
       const w = qZestaw.get(id) as { tresc: string } | undefined;
@@ -128,8 +148,27 @@ export function otworzMagazyn(sciezka: string): Magazyn {
   };
 }
 
+interface SurowyProjekt extends WpisListy {
+  tresc: string;
+  utworzono: string;
+}
+
+/** Projekty z obcej bazy, otwartej tylko do odczytu, bo może z niej właśnie korzystać `npm start`. */
+function projektyZ(sciezka: string): SurowyProjekt[] {
+  const obca = new DatabaseSync(sciezka, { readOnly: true });
+  try {
+    if (wersjaBazy(obca) > MIGRACJE.length) throw new Error('Ta baza pochodzi z nowszej wersji Strzemienia.');
+    if (!obca.prepare(`select 1 from sqlite_schema where type = 'table' and name = 'projekty'`).get()) throw new Error('W tym pliku nie ma projektów Strzemienia.');
+    return obca.prepare('select id, nazwa, rewizja, tresc, utworzono, zmieniono from projekty where usunieto is null order by rowid').all() as unknown as SurowyProjekt[];
+  } finally {
+    obca.close();
+  }
+}
+
+const wersjaBazy = (db: DatabaseSync): number => (db.prepare('pragma user_version').get() as { user_version: number }).user_version;
+
 function migruj(db: DatabaseSync): void {
-  const { user_version: wersja } = db.prepare('pragma user_version').get() as { user_version: number };
+  const wersja = wersjaBazy(db);
   if (wersja > MIGRACJE.length) {
     throw new Error(`Baza pochodzi z nowszej wersji programu (${wersja}). Zaktualizuj Strzemię.`);
   }

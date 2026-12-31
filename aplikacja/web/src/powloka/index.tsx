@@ -4,6 +4,7 @@ import { ArrowRight, Search } from 'lucide-react';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
+import { sluchajPulpitu } from '../api/pulpit.ts';
 import { sluchajLinkow, uruchomZapis } from '../api/zapis.ts';
 import Dane from '../dane/index.tsx';
 import { CZESCI_BELKI } from '../dane/opisy.ts';
@@ -53,6 +54,7 @@ export default function Powloka() {
   useSkroty();
   useUpuszczonyPlik();
   useEffect(sluchajLinkow, []);
+  useEffect(() => sluchajPulpitu(() => ustawNotke(true)), []);
   useEffect(() => { document.title = `${nazwa}, Strzemię`; }, [nazwa]);
   return (
     <DostawcaDymkow delay={500}>
