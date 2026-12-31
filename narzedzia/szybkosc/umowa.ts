@@ -17,6 +17,7 @@ export interface OpisPomiaru {
 export interface WynikPomiaru {
   readonly nazwa: string;
   readonly spowolnienie: number;
+  readonly najkrotszeDawnej: readonly (readonly [przypadek: string, ms: number])[];
   readonly najkrotszeKandydata: readonly (readonly [przypadek: string, ms: number])[];
 }
 

@@ -31,6 +31,28 @@ jobs:
           ile=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sprawdz.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq '[.workflow_runs[] | select(.head_branch != "main")] | length')
           if [ "$ile" -gt 0 ]; then echo "tak=1" >> "$GITHUB_OUTPUT"; fi
 
+  szybkosc:
+    name: Szybkość, część ${{ matrix.czesc }}
+    needs: sprawdzony
+    if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        czesc: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run bramka -- szybkosc --czesc=${{ matrix.czesc }}
+
   statyczne:
     name: Typy, lint i budowa
     needs: sprawdzony
@@ -61,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3]
+        czesc: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -100,7 +122,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        czesc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -123,4 +145,49 @@ jobs:
         with:
           name: slad-${{ matrix.czesc }}
           path: test-results
+          retention-days: 7
+
+  pulpit:
+    name: Program na ${{ matrix.system }}
+    needs: sprawdzony
+    if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
+    runs-on: ${{ matrix.maszyna }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: Windowsie, maszyna: windows-latest, sprawdzenie: pulpit-windows }
+          - { system: Linuksie, maszyna: ubuntu-latest, sprawdzenie: pulpit-linux }
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            aplikacja/pulpit/package-lock.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-${{ runner.os }}-${{ hashFiles('aplikacja/pulpit/package-lock.json') }}
+      - run: npm ci
+      - run: npm ci --prefix aplikacja/pulpit
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm run bramka -- ${{ matrix.sprawdzenie }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: slad-${{ matrix.sprawdzenie }}
+          path: aplikacja/pulpit/test-results
           retention-days: 7

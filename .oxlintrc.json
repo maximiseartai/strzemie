@@ -82,6 +82,7 @@
     "repo/jedna-kolejka": "error",
     "repo/jeden-pomiar": "error",
     "repo/lista-gotowa": "error",
+    "repo/jeden-zamek-przegladarek": "error",
     "import/default": "off",
     "import/no-unassigned-import": [
       "error",

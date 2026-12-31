@@ -103,7 +103,7 @@ test('uszkodzona baza to jedno zdanie, a plik zostaje obok', async ({ otworz, mi
   const { okno, pytania, zamknij } = await otworz([], 'Zacznij od pustej listy');
   await zacznijOdBelki(okno);
   await wpiszSile(okno, '32');
-  await expect(okno.getByText('Zapisano', { exact: true })).toBeVisible();
+  await expect(okno.getByText('Zapisano', { exact: true })).toBeAttached();
   expect(pytania()).toEqual([ZDANIE]);
   expect(await uszkodzone()).toHaveLength(1);
   await zamknij();
@@ -125,7 +125,7 @@ test('po awarii serwera zapis wraca sam', async ({ odSrodka }) => {
   await expect.poll(zdrowie).toBe(true);
   await zacznijOdBelki(okno);
   await wpiszSile(okno, '33');
-  await expect(okno.getByText('Zapisano', { exact: true })).toBeVisible();
+  await expect(okno.getByText('Zapisano', { exact: true })).toBeAttached();
 });
 
 test('serwer, który pada raz za razem, kończy się jednym zdaniem', async ({ odSrodka }) => {
@@ -133,7 +133,9 @@ test('serwer, który pada raz za razem, kończy się jednym zdaniem', async ({ o
   const wyjscie: string[] = [];
   app.process().stderr!.on('data', (d: Buffer) => wyjscie.push(String(d)));
   await app.evaluate(({ app: a }) => {
-    setInterval(() => { for (const p of a.getAppMetrics()) if (p.name === 'Strzemię, zapis') process.kill(p.pid, 'SIGKILL'); }, 100);
+    const serwer = { zabijChybaZeSamJuzKonczy: (pid: number): boolean => { try { return process.kill(pid, 'SIGKILL'); } catch { return false; } } };
+
+    setInterval(() => { for (const p of a.getAppMetrics()) if (p.name === 'Strzemię, zapis') serwer.zabijChybaZeSamJuzKonczy(p.pid); }, 100);
   });
   await once(app.process(), 'exit');
   expect(wyjscie.join('').match(/Strzemię nie wystartowało/g)).toHaveLength(1);

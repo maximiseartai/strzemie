@@ -1257,7 +1257,7 @@
   "pakiety/zestaw/testy/potegowy.test.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":4},
   "pakiety/zestaw/testy/sobol.test.ts": {"anti-slop/require-readable-spacing":3},
   "pakiety/zestaw/testy/zestaw.test.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":3},
-  "playwright.config.ts": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":2},
+  "playwright.config.ts": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":1},
   "weryfikacja/ekran/ksiazki.ts": {"anti-slop/no-conditional-empty-object-spread":4,"anti-slop/no-known-value-widening":6,"anti-slop/no-object-parameters":1,"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":33,"repo/bez-komentarzy":17},
   "weryfikacja/ekran/laboratoria.ts": {"anti-slop/no-conditional-empty-object-spread":4,"anti-slop/require-readable-spacing":20,"repo/bez-komentarzy":8,"unicorn/consistent-function-scoping":2,"unicorn/no-array-sort":3},
   "weryfikacja/ekran/materialy.ts": {"anti-slop/require-readable-spacing":1,"repo/bez-komentarzy":2},

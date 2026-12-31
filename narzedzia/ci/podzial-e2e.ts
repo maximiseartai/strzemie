@@ -12,6 +12,8 @@ interface TestZCzasem extends TestE2e {
 
 export const PRZEGLADAREK_NARAZ = 2;
 
+export const PROJEKTY_E2E: readonly string[] = ['chromium'];
+
 const ROZRUCH_POMINIETEGO_TESTU_S = 0.3;
 
 export function mediana(wartosci: readonly number[]): number {

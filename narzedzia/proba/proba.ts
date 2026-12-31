@@ -10,7 +10,7 @@ import { PLIK_WYNIKU, podsumuj, rozdziel, type PlanProby, type WynikMaszyny } fr
 
 const UZYCIE = `Puszcza jeden test wiele razy na maszynach GitHuba i mówi, ile razy przeszedł.
 
-  npm run proba -- <plik testu>[:wiersz] [--ile 40] [--projekt chromium|telefon] [--maszyn 8] [--z-niezapisanymi]`;
+  npm run proba -- <plik testu>[:wiersz] [--ile 40] [--projekt chromium] [--maszyn 8] [--z-niezapisanymi]`;
 
 const CO_ILE_PYTAC_MS = 10_000;
 

@@ -1,7 +1,7 @@
 # Aplikacja na komputer
 
 Strzemię jako zwykły program: ikona, okno, projekty na dysku. Bez Node, terminala i przeglądarki. Kod leży w `aplikacja/pulpit`.
-Interfejs i serwer są te same co po `npm start`. Wersja w przeglądarce zostaje na telefon, link i zajęcia.
+Interfejs i serwer są te same co po `npm start`. To jest Strzemię, które się pobiera: na laptopy i komputery. Telefony i tablety dostaną później własną aplikację.
 
 Niczego jeszcze nie publikujemy. Paczki buduje się u siebie albo przyciskiem na GitHubie.
 
@@ -25,7 +25,7 @@ Pulpit ma własny `package-lock.json`, więc kto używa tylko `npm start`, nie p
 | `Strzemie-…-windows-przenosne.exe` | pracownia i pendrive, bez instalacji | 105 MB |
 | `Strzemie-…-linux-x64.AppImage` | Linux | 118 MB |
 
-Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Nie był jeszcze uruchomiony.
+Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Nie był jeszcze uruchomiony. Sam program bez instalatora buduje i sprawdza każda zmiana, na Windowsie i na Linuksie (`npm run bramka`).
 
 ## Dlaczego Electron, a nie Tauri
 
