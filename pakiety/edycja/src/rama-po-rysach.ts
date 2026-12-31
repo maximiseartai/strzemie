@@ -180,6 +180,7 @@ export interface MomentyWStanie {
   readonly wynik: Policzony;
   readonly sprezysty: Stan;
   readonly zmiana: ReadonlyMap<number, MomentyKoncow>;
+  readonly odSkurczu: ReadonlyMap<number, MomentyKoncow>;
 }
 
 interface Uzgodniona {
@@ -259,9 +260,10 @@ interface PoprawkiCzlonu {
 export interface PoprawkiRamy {
   readonly naPretach: ReadonlyMap<string, PoprawkiCzlonu>;
   readonly zmianaPoLatach: MomentyPretow | null;
+  readonly skurczPoLatach: MomentyPretow | null;
 }
 
-export const BEZ_POPRAWEK: PoprawkiRamy = { naPretach: new Map(), zmianaPoLatach: null };
+export const BEZ_POPRAWEK: PoprawkiRamy = { naPretach: new Map(), zmianaPoLatach: null, skurczPoLatach: null };
 
 const tylkoSwoje = (momenty: MomentyPretow, kawalki: readonly KawalekCzlonu[]): MomentyPretow => new Map(kawalki.map(({ nr }) => [nr, wymagane(momenty.get(nr), 'moment pręta')]));
 
@@ -294,7 +296,7 @@ export function policzPoprawki(u: Uklad, poKroku: () => void = bezZnaku): Popraw
     return kawalki.map(({ nr }) => [wymagane(u.prety[nr], 'pręt').id, poprawki] as const);
   }));
 
-  return { naPretach, zmianaPoLatach: poLatach.zmiana };
+  return { naPretach, zmianaPoLatach: poLatach.zmiana, skurczPoLatach: poLatach.odSkurczu };
 }
 
 export const poprawkiNaStacjach = (c: PoprawkiCzlonu, xM: Tablica): PoprawkiPreta => ({
@@ -328,8 +330,8 @@ const jedziePojazd = (u: Uklad): boolean => u.obciazenia.some((o) => o.rodzaj ==
 export const liczySieWTle = (u: Uklad): boolean => !gotowe.has(u) && u.prety.filter((p) => jestZelbetowy(u, p)).length > (jedziePojazd(u) ? PRZY_PRZEJEZDZIE : ZELBETOWYCH_NA_EKRANIE);
 
 export function momentyPoLatach(u: Uklad): MomentyWStanie | null {
-  const { zmianaPoLatach: zmiana } = odRazu(u).poprawki;
+  const { zmianaPoLatach: zmiana, skurczPoLatach: odSkurczu } = odRazu(u).poprawki;
   const r = ramaWKombinacjach(u);
 
-  return zmiana && r.ok ? { wynik: r.rama, sprezysty: zlozStany(r.rama.stany, mnoznikiOdniesienia(r.przypadki, 'poLatach')), zmiana } : null;
+  return zmiana && odSkurczu && r.ok ? { wynik: r.rama, sprezysty: zlozStany(r.rama.stany, mnoznikiOdniesienia(r.przypadki, 'poLatach')), zmiana, odSkurczu } : null;
 }

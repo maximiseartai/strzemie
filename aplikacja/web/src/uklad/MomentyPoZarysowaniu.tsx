@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { Uklad } from '@strzemie/uklady';
-import { momentyPrzedIPo, zalozeniaMomentowPoRysach, zdanieZmianyMomentow, type MomentyPrzedIPo } from '@strzemie/edycja/momenty-po-rysach';
+import { momentyPrzedIPo, skadZmianaMomentow, zalozeniaMomentowPoRysach, zdanieZmianyMomentow, type MomentyPrzedIPo } from '@strzemie/edycja/momenty-po-rysach';
 import { liczba } from '../format.ts';
 import { useKamera } from '../kamera/ekran.ts';
 import { useUklad } from '../stan/uklad.ts';
+import { poleTekstu } from '../ui/etykiety.ts';
 import { Pusto } from '../ui/index.tsx';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import { nazwyWezlow } from './nazwy.ts';
@@ -56,7 +57,7 @@ function RysunekMomentow({ u, m }: { u: Uklad; m: MomentyPrzedIPo }) {
 
   const r = k && rozmiesc(bez, k, false);
   const [przed, po] = k ? [wykresPretow(u, stany.przed, k, 'M', RZEDNA_PX, 'najwieksza'), wykresPretow(u, stany.po, k, 'M', RZEDNA_PX, 'wszystkie').map((q) => zLiczbamiNaRysunku(q, szer))] : [[], []];
-  const nazwy = k && r ? nazwyWezlow(bez, k, { ...r, podpisy: [] }, new Set(), []) : [];
+  const nazwy = k && r ? nazwyWezlow(bez, k, { ...r, podpisy: [] }, new Set(), po.flatMap((q) => q.podpisy.map(poleTekstu))) : [];
 
   return (
     <div ref={podlacz} className={css.rysunek}>
@@ -80,8 +81,8 @@ function RysunekMomentow({ u, m }: { u: Uklad; m: MomentyPrzedIPo }) {
 
 const Legenda = () => (
   <p className={css.legenda}>
-    <span><svg width="28" height="10" aria-hidden="true"><path className={css.przedRysami} d="M0 5H28" /></svg>przed zarysowaniem</span>
-    <span><svg width="28" height="10" aria-hidden="true"><path className={cssRysunku.wykres} d="M0 5H28" /></svg>po zarysowaniu</span>
+    <span><svg width="28" height="10" aria-hidden="true"><path className={css.przedRysami} d="M0 5H28" /></svg>bez rys i skurczu</span>
+    <span><svg width="28" height="10" aria-hidden="true"><path className={cssRysunku.wykres} d="M0 5H28" /></svg>po latach, z rysami i skurczem</span>
   </p>
 );
 
@@ -92,10 +93,10 @@ function Wynik({ u, m, liczySie }: { u: Uklad; m: MomentyPrzedIPo; liczySie: boo
       <section className={css.opis} aria-label="Momenty po zarysowaniu ramy" tabIndex={0}>
         {liczySie ? <p role="status">Liczą się nowe momenty. Te są jeszcze sprzed zmiany.</p> : null}
         <h2>{zdanieZmianyMomentow(u, m)}.</h2>
-        <p>Zarysowany odcinek łatwiej się wygina, więc oddaje część momentu tym, które są sztywniejsze.</p>
+        <p>{skadZmianaMomentow(m)}</p>
         <Legenda />
         <table>
-          <thead><tr><th scope="col">Moment, kNm</th><th scope="col">Przed</th><th scope="col">Po</th></tr></thead>
+          <thead><tr><th scope="col">Moment, kNm</th><th scope="col">Bez rys</th><th scope="col">Po latach</th></tr></thead>
           <tbody>{m.wiersze.map((q) => <tr key={q.klucz}><th scope="row">{q.nazwa}, {q.miejsce}</th><td>{liczba(q.przedKNm, 'moment')}</td><td>{liczba(q.poKNm, 'moment')}</td></tr>)}</tbody>
         </table>
         {zalozeniaMomentowPoRysach(u).map((z) => <p key={z} className={css.dopisek}>{z}</p>)}

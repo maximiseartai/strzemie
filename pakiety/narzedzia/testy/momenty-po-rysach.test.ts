@@ -1,4 +1,4 @@
-import { momentyPrzedIPo, zdanieZmianyMomentow } from '@strzemie/edycja/momenty-po-rysach';
+import { momentyPrzedIPo, skadZmianaMomentow, zdanieZmianyMomentow } from '@strzemie/edycja/momenty-po-rysach';
 import { momentyPoLatach } from '@strzemie/edycja/rama-po-rysach';
 import { wymagane } from '@strzemie/silnik/wspolne';
 import { describe, expect, it } from 'vitest';
@@ -59,13 +59,23 @@ describe('wykres momentów przed zarysowaniem i po nim', () => {
     expect(najwieksza).toBeGreaterThan(1);
   });
 
-  it('zdanie mówi o największej zmianie z tabeli', () => {
-    const u = losowaRama(3);
+  it.each([1, 2, 3, 4, 5, 6])('zdanie mówi o największej zmianie z tabeli i dzieli ją na skurcz i rysy, rama %i', (ziarno) => {
+    const u = losowaRama(ziarno);
     const m = wymagane(momentyPrzedIPo(u), 'momenty');
     const [najwieksza] = m.wiersze.toSorted((a, b) => Math.abs(b.poKNm - b.przedKNm) - Math.abs(a.poKNm - a.przedKNm));
-    const { miejsce, przedKNm, poKNm } = wymagane(najwieksza, 'wiersz');
+    const { miejsce, przedKNm, poKNm, odSkurczuKNm } = wymagane(najwieksza, 'wiersz');
+    const zdanie = zdanieZmianyMomentow(u, m);
 
-    expect(zdanieZmianyMomentow(u, m)).toContain(`${miejsce} ${Math.abs(poKNm) < Math.abs(przedKNm) ? 'maleje' : 'rośnie'} z ${kNm(przedKNm)}`);
-    expect(zdanieZmianyMomentow(u, m)).toContain(kNm(poKNm));
+    expect(zdanie).toContain(`${miejsce} ${przedKNm * poKNm < 0 ? 'zmienia znak' : Math.abs(poKNm) < Math.abs(przedKNm) ? 'maleje' : 'rośnie'}`);
+
+    for (const v of [przedKNm, poKNm]) expect(zdanie).toContain(kNm(v));
+
+    for (const v of [odSkurczuKNm, poKNm - przedKNm - odSkurczuKNm]) expect(skadZmianaMomentow(m)).toContain(kNm(v));
+  });
+
+  it('moment, który przechodzi na drugą stronę pręta, nie nazywa się mniejszym', () => {
+    const wiersz = { klucz: 'w', idPreta: 'Rygiel B1', nazwa: 'Rygiel', miejsce: 'przy B1', przedKNm: -8.2, poKNm: 0.9, odSkurczuKNm: 8 };
+
+    expect(zdanieZmianyMomentow(losowaRama(1), { wiersze: [wiersz] })).toMatch(/przy B1 zmienia znak, z .8,2\u202FkNm na 0,9\u202FkNm$/u);
   });
 });

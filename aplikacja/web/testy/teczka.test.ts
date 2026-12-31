@@ -68,7 +68,7 @@ describe('strop jako trzeci dokument', () => {
 
   it('strop z pliku albo linku przechodzi przez schemat, a zepsuty mówi zdaniem, co jest nie tak', () => {
     const t = stropHali();
-    expect(sprawdzTresc(JSON.parse(JSON.stringify(t)))).toEqual({ ok: true, tresc: t });
+    expect(sprawdzTresc(JSON.parse(JSON.stringify(t)))).toEqual({ ok: true, tresc: t, zmiany: [] });
     expect(sprawdzTresc({ ...t, elementy: [{ id: 'x' }] })).toEqual({ ok: false, powod: 'To nie jest strop ze Strzemienia.' });
     expect(sprawdzTresc({ ...t, wersja: 2 })).toMatchObject({ ok: false, powod: expect.stringMatching(/nowszej wersji programu/) });
   });

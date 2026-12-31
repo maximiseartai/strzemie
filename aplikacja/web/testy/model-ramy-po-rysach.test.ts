@@ -18,7 +18,7 @@ it('rama po zarysowaniu: duża rama w tle chodzi tymi samymi drogami co model', 
   await przejdzDrogi('rama', (): Swiat => {
     useUklad.setState((s) => ({ sesja: s.sesja + 1 }));
     const ramy = ponumerowane((): Uklad => ({ ...wzor }));
-    const odpowiedzi = ponumerowane((): PoprawkiRamy => ({ naPretach: new Map([['R1.1', { kawalki: [], stacjeM: new Float64Array(), rysowanie: new Float64Array(), odObciazen: [], odSkurczu: new Map() }]]), zmianaPoLatach: null }));
+    const odpowiedzi = ponumerowane((): PoprawkiRamy => ({ naPretach: new Map([['R1.1', { kawalki: [], stacjeM: new Float64Array(), rysowanie: new Float64Array(), odObciazen: [], odSkurczu: new Map() }]]), zmianaPoLatach: null, skurczPoLatach: null }));
     const strona = zamontuj((u: Uklad) => ({ czeka: useCzekaNaPoprawki(u), widac: poprawkiNaEkranie(u) }));
     let pytanie: number | null = null;
 

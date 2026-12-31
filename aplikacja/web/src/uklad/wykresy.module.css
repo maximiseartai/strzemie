@@ -1,6 +1,7 @@
 .zTabela {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
   container: wykresy / inline-size;
 }
@@ -87,5 +88,12 @@ svg.rysunek {
   .wykresy:not([data-ile='1']) {
     grid-auto-rows: 20rem;
     grid-template-rows: 20rem;
+  }
+}
+@container wykresy (max-width: 38rem) {
+  .pasek > :first-child {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
   }
 }
