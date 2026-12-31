@@ -13,6 +13,7 @@ import { RysunekMacierzy } from './RysunekMacierzy.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { UstawieniaMacierzy } from './UstawieniaMacierzy.tsx';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function Macierzowa({ podstawa, gora, najwyzej }: PropsMetody) {
   const redukcja = usePrzemieszczenia((s) => s.redukcjaStatyczna);
@@ -34,7 +35,7 @@ function Odpowiedz({ m, podstawa: { przyczyny } }: { m: MetodaMacierzowa; podsta
   const etap = usePrzemieszczenia((s) => s.etap);
   const n = m.przemieszczenia.length;
   const q = useMemo(() => wszystkiePrzemieszczenia(m, przyczyny, zredukowany(m, przyczyny).q), [m, przyczyny]);
-  const przesuwy = m.przemieszczenia.map((p, i) => ({ p, v: p.co === 'fi' ? 0 : q[i]! }));
+  const przesuwy = m.przemieszczenia.map((p, i) => ({ p, v: p.co === 'fi' ? 0 : wymagane(q[i], 'wartość') }));
   const naj = przesuwy.reduce((a, b) => (Math.abs(b.v) > Math.abs(a.v) ? b : a));
   return (
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">

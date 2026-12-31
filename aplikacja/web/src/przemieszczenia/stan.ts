@@ -6,6 +6,7 @@ import type { Tresc } from '../stan/dokument.ts';
 import { zapamietajOznaczenia, zapamietaneOznaczenia } from './pamiec-oznaczen.ts';
 import type { IdPrzykladu, Zadanie } from './zadania.ts';
 import type { WykresMomentow } from './ZMomentow.tsx';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type Zrodlo = 'moja' | IdPrzykladu;
 /** Kolejne metody z zajęć dopisuje się tutaj i w `METODY`. */
@@ -119,13 +120,13 @@ export const zakonczZmiane = (): void => ustaw({ gest: null });
 export function cofnijZadanie(): boolean {
   const { przeszlosc, przyszlosc, kopia } = usePrzemieszczenia.getState();
   if (przeszlosc.length === 0) return false;
-  ustaw({ kopia: przeszlosc.at(-1)!, przeszlosc: przeszlosc.slice(0, -1), przyszlosc: [kopia, ...przyszlosc], gest: null });
+  ustaw({ kopia: wymagane(przeszlosc.at(-1), 'poprzedni stan'), przeszlosc: przeszlosc.slice(0, -1), przyszlosc: [kopia, ...przyszlosc], gest: null });
   return true;
 }
 export function ponowZadanie(): boolean {
   const { przeszlosc, przyszlosc, kopia } = usePrzemieszczenia.getState();
   if (przyszlosc.length === 0) return false;
-  ustaw({ kopia: przyszlosc[0]!, przyszlosc: przyszlosc.slice(1), przeszlosc: [...przeszlosc, kopia], gest: null });
+  ustaw({ kopia: wymagane(przyszlosc[0], 'następny stan'), przyszlosc: przyszlosc.slice(1), przeszlosc: [...przeszlosc, kopia], gest: null });
   return true;
 }
 

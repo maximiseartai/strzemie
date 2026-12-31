@@ -8,6 +8,7 @@ import { dana, W4 } from './liczby.ts';
 import { Tabela } from './Skladniki.tsx';
 import { usePrzemieszczenia, useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export const SKAD: Record<WarunekClebscha['co'], string> = {
   silaZaKoncem: 'Za prawym końcem nie ma już siły',
@@ -19,7 +20,7 @@ export const SKAD: Record<WarunekClebscha['co'], string> = {
 };
 
 function rownanieTex({ wspolczynniki, prawa }: WarunekClebscha, niewiadome: readonly NiewiadomaClebscha[]): string {
-  const wyrazy = wspolczynniki.flatMap((v, i) => (v === 0 ? [] : [{ ujemny: v < 0, tekst: `${Math.abs(v) === 1 ? '' : `${tex4(Math.abs(v))}\\,`}${niewiadome[i]!.symbol}` }]));
+  const wyrazy = wspolczynniki.flatMap((v, i) => (v === 0 ? [] : [{ ujemny: v < 0, tekst: `${Math.abs(v) === 1 ? '' : `${tex4(Math.abs(v))}\\,`}${wymagane(niewiadome[i], 'niewiadoma').symbol}` }]));
   const lewa = wyrazy.map(({ ujemny, tekst }, i) => `${ujemny ? '-' : i > 0 ? '+' : ''} ${tekst}`).join(' ').trim();
 
   return `${lewa} = ${tex4(prawa)}`;
@@ -41,13 +42,13 @@ const konczySieWczesniej = ({ obciazenia, L }: RownanieClebscha): boolean => obc
 
 function kroki(rownanie: RownanieClebscha, wynik: Policzona, xPunktu: number, sztywnosc: string, poprzeczna: string): KrokMetody[] {
   const { niewiadome, warunki, EI } = rownanie;
-  const C = niewiadome.find((n) => n.co === 'C')!;
-  const D = niewiadome.find((n) => n.co === 'D')!;
+  const C = wymagane(niewiadome.find((n) => n.co === 'C'), 'niewiadoma');
+  const D = wymagane(niewiadome.find((n) => n.co === 'D'), 'niewiadoma');
   const zPrzegubem = niewiadome.some((n) => n.co === 'zalamanie');
   const reakcji = niewiadome.filter((n) => n.co === 'reakcja' || n.co === 'moment').length;
   const najdalsze = najwiekszeUgiecie(rownanie);
   const { prety, wezly } = wynik.model;
-  const poczatek = wezly[prety[0]!.od]!.x;
+  const poczatek = wymagane(wezly[wymagane(prety[0], 'pręt').od], 'węzeł').x;
 
   const miejsca = [
     ...wezly.map((w) => ({ nazwa: w.id, x: w.x - poczatek })).toSorted((a, b) => a.x - b.x),

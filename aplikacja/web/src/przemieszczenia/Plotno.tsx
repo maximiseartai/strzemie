@@ -6,8 +6,9 @@ import { gestWBok } from '../ui/gest.ts';
 import { dopasuj, type Margines, type Rzut } from './rysunek/index.ts';
 import { rozsunNapisy } from './rysunek/rozsun-napisy.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
-export const jestBelka = (uklad: Uklad): boolean => uklad.wezly.every((w) => Math.abs(w.y - uklad.wezly[0]!.y) < 1e-6);
+export const jestBelka = (uklad: Uklad): boolean => uklad.wezly.every((w) => Math.abs(w.y - wymagane(uklad.wezly[0], 'węzeł').y) < 1e-6);
 
 /** Wysokość, w której układ mieści się bez pustego pasa pod nim i nad nim. */
 export function wysokoscRysunku(uklad: Uklad, szer: number, m: Margines, najwyzej: number): number {
@@ -25,7 +26,7 @@ interface Props {
   children: (rzut: Rzut, wymiary: { szer: number; wys: number }) => ReactNode;
   /** To, co leży nad rysunkiem, na przykład przyciski. */
   nad?: (rzut: Rzut, wymiary: { szer: number; wys: number }) => ReactNode;
-  svg?: React.SVGProps<SVGSVGElement>;
+  svg?: React.SVGProps<SVGSVGElement> & Readonly<Record<`data-${string}`, string | boolean | undefined>>;
   ref?: Ref<SVGSVGElement>;
   poczatkowa?: number;
 }
@@ -34,7 +35,7 @@ export function Plotno({ uklad, margines, najwyzej, opis, children, nad, svg, re
   const [podlacz, szer, ramka] = useSzerokosc(poczatkowa);
   const { gora, prawo, dol, lewo } = margines;
   useEffect(() => gestWBok(ramka.current), [ramka]);
-  useLayoutEffect(() => rozsunNapisy(ramka.current!));
+  useLayoutEffect(() => rozsunNapisy(wymagane(ramka.current, 'ramka rysunku')));
   const wys = wysokoscRysunku(uklad, szer, margines, najwyzej);
   const rzut = useMemo(() => dopasuj(uklad.wezly, { szer, wys, margines: { gora, prawo, dol, lewo } }), [uklad.wezly, szer, wys, gora, prawo, dol, lewo]);
   return (

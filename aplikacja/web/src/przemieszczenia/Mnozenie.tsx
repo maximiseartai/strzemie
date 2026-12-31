@@ -19,6 +19,8 @@ import {
   lamana, Nazwy, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, SilyWPretach, skalaWykresu, Wykres, type Punkt, type PretNaEkranie, type Rzut, type WielkoscWykresu,
 } from './rysunek/index.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 interface Props {
   rzeczywisty: Rachunek;
@@ -61,18 +63,18 @@ export function Mnozenie({ rzeczywisty, jednostkowy, praca, EI, litery, nazwy, s
           <WykresZRzedna rachunek={jednostkowy} wielkosc={wielkosc} iloczyn={iloczyn} czynna={czynna} belka={belka} nad={naJednostkowym} />
         </figure>
       </div>
-      {figury.length === 0 ? (
+      {!iloczyn || figury.length === 0 ? (
         <p>{Math.abs(praca.razem) < 1e-12 ? 'Wykresy nie mają wspólnego odcinka, na którym oba są różne od zera. Iloczyn jest zerem.' : 'Tutaj nie ma czego mnożyć. Całe przemieszczenie bierze się z pozostałych składników.'}</p>
       ) : (
-        <TabelaFigur iloczyn={iloczyn!} EI={EI} litery={litery} nazwy={nazwy} czynna={czynna} onWskaz={wskaz} prety={(o) => nazwaOdcinka(uklad, o)} zakryte={zakryte} />
+        <TabelaFigur iloczyn={iloczyn} EI={EI} litery={litery} nazwy={nazwy} czynna={czynna} onWskaz={wskaz} prety={(o) => nazwaOdcinka(uklad, o)} zakryte={zakryte} />
       )}
-      {figury.length > 0 && !zakryte ? <Linijka zapis={linijkaMnozenia(iloczyn!, EI, litery, nazwy.wynik)} /> : null}
-      {podzial && wielkosc === 'M' && figury.length > 0 ? <Podzial iloczyn={iloczyn!} {...podzial} /> : null}
+      {iloczyn && figury.length > 0 && !zakryte ? <Linijka zapis={linijkaMnozenia(iloczyn, EI, litery, nazwy.wynik)} /> : null}
+      {iloczyn && podzial && wielkosc === 'M' && figury.length > 0 ? <Podzial iloczyn={iloczyn} {...podzial} /> : null}
     </div>
   );
 }
 
-const nazwaOdcinka = (uklad: Uklad, o: Odcinek): string => o.prety.map((nr) => uklad.prety[nr]!.id).join(', ');
+const nazwaOdcinka = (uklad: Uklad, o: Odcinek): string => o.prety.map((nr) => wymagane(uklad.prety[nr], 'pręt').id).join(', ');
 
 const MARGINES = { gora: 58, prawo: 92, dol: 48, lewo: 72 };
 const MARGINES_BELKI = { gora: 60, prawo: 40, dol: 66, lewo: 40 };
@@ -97,23 +99,24 @@ function MnozenieSil({ rzeczywisty, jednostkowy, iloczyn, EI, nazwy, jednostki, 
         <figure><figcaption><Wzor tex={`${nazwy.rzeczywisty}\\;[\\text{${jednostki.rzeczywisty}}]`} /></figcaption>{rysunek(rzeczywisty, 'Siły w prętach od obciążenia')}</figure>
         <figure><figcaption><Wzor tex={`${nazwy.jednostkowy}\\;[\\text{${jednostki.jednostkowy}}]`} /></figcaption>{rysunek(jednostkowy, 'Siły w prętach od siły 1', naJednostkowym)}</figure>
       </div>
-      {figury.length === 0 ? <p>Żaden pręt nie pracuje w obu stanach naraz. Iloczyn jest zerem.</p> : (
+      {!iloczyn || figury.length === 0 ? <p>Żaden pręt nie pracuje w obu stanach naraz. Iloczyn jest zerem.</p> : (
         <table className={css.figury} data-zakryte={zakryte || undefined}>
           <thead><tr><th scope="col">Pręt</th><th scope="col"><Wzor tex={'l\\;[\\text{m}]'} /></th><th scope="col"><Wzor tex={nazwy.rzeczywisty} /></th><th scope="col"><Wzor tex={nazwy.jednostkowy} /></th>{krotnosci ? <th scope="col">Przez</th> : null}<th scope="col">Iloczyn</th></tr></thead>
           <tbody>
             {figury.map((f, i) => {
-              const o = iloczyn!.odcinki[f.odcinek]!;
+              const o = wymagane(iloczyn.odcinki[f.odcinek], 'odcinek wykresu');
+
               return (
                 <tr key={i} data-czynna={o.pret === czynny || undefined} onPointerEnter={() => wskaz(o.pret)} onPointerLeave={() => wskaz(null)}>
-                  <th scope="row">{uklad.prety[o.pret]!.id}</th><td>{W4(o.h)}</td><td>{W4(f.wysokosc)}</td><td>{W4(f.rzedna)}</td>{krotnosci ? <td>{W4(o.sztywnosc / EI)} EA</td> : null}<td><b>{W4(f.wklad * EI)}</b></td>
+                  <th scope="row">{wymagane(uklad.prety[o.pret], 'pręt').id}</th><td>{W4(o.h)}</td><td>{W4(f.wysokosc)}</td><td>{W4(f.rzedna)}</td>{krotnosci ? <td>{W4(o.sztywnosc / EI)} EA</td> : null}<td><b>{W4(f.wklad * EI)}</b></td>
                 </tr>
               );
             })}
           </tbody>
-          <tfoot><tr><th scope="row" colSpan={krotnosci ? 5 : 4}><span className="tylko-czytnik">Razem </span><Wzor tex={`${nazwy.wynik}\\cdot EA`} /></th><td><b>{W4(iloczyn!.suma * EI)}</b></td></tr></tfoot>
+          <tfoot><tr><th scope="row" colSpan={krotnosci ? 5 : 4}><span className="tylko-czytnik">Razem </span><Wzor tex={`${nazwy.wynik}\\cdot EA`} /></th><td><b>{W4(iloczyn.suma * EI)}</b></td></tr></tfoot>
         </table>
       )}
-      {figury.length > 0 && !zakryte ? <Linijka zapis={linijkaMnozenia(iloczyn!, EI, 'EA', nazwy.wynik)} /> : null}
+      {iloczyn && figury.length > 0 && !zakryte ? <Linijka zapis={linijkaMnozenia(iloczyn, EI, 'EA', nazwy.wynik)} /> : null}
     </div>
   );
 }
@@ -127,7 +130,7 @@ function naOdcinku(p: PretNaEkranie, o: Odcinek, t: number, px: number): Punkt {
 
 /** Obrys figury. Druga połowa trapezu leży na przekątnej, tak jak dzieli się go na kartce. */
 export function obrysFigury(p: PretNaEkranie, o: Odcinek, f: Figura, px: number): Punkt[] {
-  const [a, b] = [o.rzeczywisty[0]!, wartosc(o.rzeczywisty, o.h)];
+  const [a, b] = [wymagane(o.rzeczywisty[0], 'wykres rzeczywisty'), wartosc(o.rzeczywisty, o.h)];
   const pkt = (t: number, v: number) => naOdcinku(p, o, t, v * px);
   switch (f.rodzaj) {
     case 'prostokat': return [pkt(0, 0), pkt(0, f.wysokosc), pkt(o.h, f.wysokosc), pkt(o.h, 0)];
@@ -150,13 +153,13 @@ export function obrysFigury(p: PretNaEkranie, o: Odcinek, f: Figura, px: number)
 function srodekObrysu(punkty: readonly Punkt[]): Punkt {
   let [A, x, y] = [0, 0, 0];
   punkty.forEach(([x1, y1], i) => {
-    const [x2, y2] = punkty[(i + 1) % punkty.length]!;
+    const [x2, y2] = wymagane(punkty[(i + 1) % punkty.length], 'punkt wykresu');
     const c = x1 * y2 - x2 * y1;
     A += c / 2;
     x += ((x1 + x2) * c) / 6;
     y += ((y1 + y2) * c) / 6;
   });
-  return Math.abs(A) < 1e-6 ? punkty[0]! : [x / A, y / A];
+  return Math.abs(A) < 1e-6 ? wymagane(punkty[0], 'punkt wykresu') : [x / A, y / A];
 }
 
 function WykresZFigurami({ rachunek: r, wielkosc, iloczyn, czynna, onWskaz, podzial, belka, opis }: {
@@ -170,7 +173,7 @@ function WykresZFigurami({ rachunek: r, wielkosc, iloczyn, czynna, onWskaz, podz
     <Plotno uklad={uklad} margines={belka ? MARGINES_BELKI : MARGINES} najwyzej={300} opis={opis} poczatkowa={420}>
       {(rzut) => {
         const figury = iloczyn?.figury.map((f) => {
-          const o = iloczyn.odcinki[f.odcinek]!;
+          const o = wymagane(iloczyn.odcinki[f.odcinek], 'odcinek wykresu');
           const obrys = obrysFigury(pretNaEkranie(uklad, o.pret, rzut), o, f, px);
           return { obrys, srodek: srodekObrysu(obrys) };
         }) ?? [];
@@ -202,8 +205,8 @@ function WykresZRzedna({ rachunek: { wynik, stan }, wielkosc, iloczyn, czynna, b
   return (
     <Plotno uklad={uklad} margines={belka ? MARGINES_BELKI : MARGINES} najwyzej={300} opis="Wykres jednostkowy" poczatkowa={420}>
       {(rzut) => {
-        const f = czynna === null ? null : iloczyn!.figury[czynna]!;
-        const o = f && iloczyn!.odcinki[f.odcinek]!;
+        const f = czynna === null ? null : wymagane(iloczyn?.figury[czynna], 'figura');
+        const o = f && wymagane(iloczyn?.odcinki[f.odcinek], 'odcinek wykresu');
         const p = o && pretNaEkranie(uklad, o.pret, rzut);
         const [od, dokad] = p ? [naOdcinku(p, o, f.srodek, 0), naOdcinku(p, o, f.srodek, f.rzedna * px)] : [null, null];
         return (
@@ -211,11 +214,11 @@ function WykresZRzedna({ rachunek: { wynik, stan }, wielkosc, iloczyn, czynna, b
             <Schemat uklad={uklad} rzut={rzut} cien /><Podpory uklad={uklad} rzut={rzut} /><Przeguby uklad={uklad} rzut={rzut} />
             <Wykres wynik={wynik} stan={stan} wielkosc={wielkosc} rzut={rzut} skala={skala} zapis={W4} />
             {nad?.(rzut)}
-            {od ? (
+            {f && od ? (
               <g pointerEvents="none" className={css.rzedna}>
                 <line x1={od[0]} y1={od[1]} x2={dokad[0]} y2={dokad[1]} />
                 <circle cx={dokad[0]} cy={dokad[1]} r={4} />
-                <text x={dokad[0] + 8} y={dokad[1] + (dokad[1] >= od[1] ? 14 : -5)}>{W4(Math.abs(f!.rzedna))}</text>
+                <text x={dokad[0] + 8} y={dokad[1] + (dokad[1] >= od[1] ? 14 : -5)}>{W4(Math.abs(f.rzedna))}</text>
               </g>
             ) : null}
           </>
@@ -234,7 +237,7 @@ function Uchwyt({ c, wynik, rzut, onZmiana }: { c: Ciecie; wynik: Policzony; rzu
   const [g, d] = [punktPreta(p, c.x, -NAJWYZSZA_RZEDNA - 8), punktPreta(p, c.x, NAJWYZSZA_RZEDNA + 8)];
   const x = (v: number) => onZmiana({ ...c, x: Math.min(Math.max(Math.round(v * 100) / 100, 0.05), p.L - 0.05) });
   const prowadz = (e: PointerEvent<SVGGElement>) => {
-    const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+    const r = ramkaRysunku(e);
     const t = ((e.clientX - r.left - p.a[0]) * p.wzdluz[0] + (e.clientY - r.top - p.a[1]) * p.wzdluz[1]) / rzut.skala;
     flushSync(() => x(t));
   };
@@ -287,7 +290,7 @@ function TabelaFigur({ iloczyn, EI, litery, nazwy, czynna, onWskaz, prety, zakry
       </thead>
       <tbody>
         {iloczyn.figury.map((f, i) => {
-          const o = iloczyn.odcinki[f.odcinek]!;
+          const o = wymagane(iloczyn.odcinki[f.odcinek], 'odcinek wykresu');
           // Moment na rysunku nie ma znaku, bo mówi o nim strona. Iloczyn jest ujemny, gdy oba wykresy leżą po przeciwnych stronach.
           const [wys, rz] = [Math.abs(f.wysokosc), Math.abs(f.rzedna)];
           return (

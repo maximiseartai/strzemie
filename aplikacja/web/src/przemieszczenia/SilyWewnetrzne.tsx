@@ -7,6 +7,7 @@ import { dana, zJednostka } from './liczby.ts';
 import { RysunekPrzekroju, SilyKratownicy } from './RysunekPrzekroju.tsx';
 import { usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function SilyWewnetrzne({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   const { przekroj, odwrocone } = usePrzemieszczenia();
@@ -15,7 +16,7 @@ export function SilyWewnetrzne({ podstawa, wynik, gora, najwyzej }: PropsMetody)
   const naj = useMemo(() => najwiekszaSila(prety), [prety]);
   const wybrany = prety.find((q) => q.pret === przekroj?.pret);
   // Bez wskazanego miejsca przekrój stoi tam, o czym mówi odpowiedź.
-  const ciecie = wybrany ? { wzory: wybrany, x: Math.min(przekroj!.x, wybrany.L) } : { wzory: naj?.wzory ?? prety[0]!, x: naj ? odPoczatku(naj.wzory, naj.punkt.x) : 0 };
+  const ciecie = wybrany && przekroj ? { wzory: wybrany, x: Math.min(przekroj.x, wybrany.L) } : { wzory: naj?.wzory ?? wymagane(prety[0], 'pręt'), x: naj ? odPoczatku(naj.wzory, naj.punkt.x) : 0 };
   const odpowiedz = (
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
       {naj === null ? <h1 className={css.zdanie}>W prętach nie ma sił</h1> : naj.co === 'M' ? (

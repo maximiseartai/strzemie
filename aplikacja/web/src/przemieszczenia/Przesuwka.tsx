@@ -3,6 +3,8 @@ import type { Policzony } from '@strzemie/uklady';
 import { dana } from './liczby.ts';
 import { lamana, najblizszyPunkt, pretNaEkranie, punktPreta, type Rzut } from './rysunek/index.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 const MAGNES_PX = 11;
 
@@ -26,11 +28,11 @@ interface PropsPrzesuwki {
 export function Przesuwka({ nazwa, miejsce, prety, onZmiana, wynik, rzut, odstepPx = 62 }: PropsPrzesuwki) {
   const [trzymany, ustawTrzymany] = useState(false);
   const { model } = wynik;
-  const tor = (prety ?? model.prety.map((p) => p.dane.id)).map((id) => model.prety[model.numerPreta.get(id)!]!);
+  const tor = (prety ?? model.prety.map((p) => p.dane.id)).map((id) => wymagane(model.prety[wymagane(model.numerPreta.get(id), 'numer pręta')], 'pręt'));
   const calosc = tor.reduce((suma, p) => suma + p.L, 0);
   const przed = tor.slice(0, Math.max(tor.findIndex((p) => p.dane.id === miejsce.pret), 0)).reduce((suma, p) => suma + p.L, 0);
   const droga = Math.round((przed + miejsce.x) * 1000) / 1000;
-  const pret = pretNaEkranie(model.uklad, model.numerPreta.get(miejsce.pret)!, rzut);
+  const pret = pretNaEkranie(model.uklad, wymagane(model.numerPreta.get(miejsce.pret), 'numer pręta'), rzut);
   const [x, y] = punktPreta(pret, miejsce.x);
   const [ox, oy] = [pret.dol[0] * odstepPx, pret.dol[1] * odstepPx];
   const [cx, cy] = [x + ox, y + oy];
@@ -54,9 +56,9 @@ export function Przesuwka({ nazwa, miejsce, prety, onZmiana, wynik, rzut, odstep
   const prowadz = (e: PointerEvent<SVGGElement>) => {
     if (!trzymany) return;
 
-    const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+    const r = ramkaRysunku(e);
     const q = najblizszyPunkt({ ...model.uklad, prety: tor.map((p) => p.dane) }, rzut, [e.clientX - r.left - ox, e.clientY - r.top - oy]);
-    const p = tor[q.pret]!;
+    const p = wymagane(tor[q.pret], 'tor');
     const naSiatce = Math.round(q.x / KROK_M) * KROK_M;
     onZmiana({ pret: p.dane.id, x: q.x * rzut.skala < MAGNES_PX ? 0 : (p.L - q.x) * rzut.skala < MAGNES_PX ? p.L : Math.round(naSiatce * 1000) / 1000 });
   };

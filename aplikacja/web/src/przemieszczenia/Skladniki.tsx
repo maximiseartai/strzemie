@@ -6,6 +6,7 @@ import { Wzor } from '../obliczenia/Wzor.tsx';
 import { W4 } from './liczby.ts';
 import { useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Główny iloczyn to momenty, a w kratownicy siły podłużne. Reszta stoi przy pozostałych składnikach, bo na kartce zwykle się ją pomija. */
 export const glownyIloczyn = (p: Praca): Praca['mnozenia'][number] | undefined => p.mnozenia.find((m) => m.wielkosc === 'M') ?? p.mnozenia.find((m) => m.wielkosc === 'N');
@@ -15,7 +16,7 @@ export const maPozostale = (p: Praca): boolean => pozostaleIloczyny(p).length + 
 /** Tabela, która bywa szersza od swojej kolumny. Przewija się wtedy sama i da się do niej dojść klawiaturą. */
 export const Tabela = ({ nazwa, children }: { nazwa: string; children: ReactNode }) => <div className={css.szeroki} tabIndex={0} role="region" aria-label={nazwa}><table className={css.skladniki}>{children}</table></div>;
 
-const RUCH = { x: 'poziomo', y: 'pionowo', wokolZ: 'obrót' } as Record<string, string>;
+const RUCH = new Map<string, string>([['x', 'poziomo'], ['y', 'pionowo'], ['wokolZ', 'obrót']]);
 
 /** @param jednostka mm albo mrad: przemieszczenie w miejscu siły jednostkowej */
 export function PozostaleSkladniki({ praca, uklad, EI, litery, jednostka }: { praca: Praca; uklad: Uklad; EI: number; litery: string; jednostka: string }) {
@@ -23,21 +24,21 @@ export function PozostaleSkladniki({ praca, uklad, EI, litery, jednostka }: { pr
   const { ogrzanie } = useSymbole();
   const wiersze = [
     ...pozostaleIloczyny(praca).flatMap((m) => m.figury.map((f) => ({
-      co: m.wielkosc === 'N' ? 'Siła podłużna' : 'Siła poprzeczna', gdzie: uklad.prety[m.odcinki[f.odcinek]!.pret]!.id, rachunek: `${W4(f.pole)} · ${W4(f.rzedna)} : ${W4(m.odcinki[f.odcinek]!.sztywnosc)} kN`, wklad: f.wklad,
+      co: m.wielkosc === 'N' ? 'Siła podłużna' : 'Siła poprzeczna', gdzie: wymagane(uklad.prety[wymagane(m.odcinki[f.odcinek], 'odcinek wykresu').pret], 'pręt').id, rachunek: `${W4(f.pole)} · ${W4(f.rzedna)} : ${W4(wymagane(m.odcinki[f.odcinek], 'odcinek wykresu').sztywnosc)} kN`, wklad: f.wklad,
     }))),
     ...sprezyny.map((s) => ({
       co: 'Sprężyna', gdzie: 'wezel' in s.miejsce ? s.miejsce.wezel : 'pret' in s.miejsce ? s.miejsce.pret : s.miejsce.lacznik,
       rachunek: `${W4(s.jednostkowa)} · ${W4(s.rzeczywista)} : ${EI / s.sztywnosc >= 0.01 ? `(${litery} : ${W4(EI / s.sztywnosc)})` : W4(s.sztywnosc)}`, wklad: s.wklad,
     })),
     ...ogrzania.map((o) => ({
-      co: o.wielkosc === 'N' ? 'Ogrzanie równomierne' : 'Różnica temperatur', gdzie: uklad.prety[o.pret]!.id,
+      co: o.wielkosc === 'N' ? 'Ogrzanie równomierne' : 'Różnica temperatur', gdzie: wymagane(uklad.prety[o.pret], 'pręt').id,
       rachunek: `pole ${o.wielkosc === 'N' ? 'N̄' : 'M̄'} ${W4(o.pole)} · ${W4(1000 * o.odksztalcenie)}${o.wielkosc === 'N' ? '‰' : ' · 10⁻³/m'}`, wklad: o.wklad,
     })),
     ...osiadania.map((o) => ({
-      co: 'Osiadanie', gdzie: `${o.wezel}, ${RUCH[o.ruch] ?? ''}`, rachunek: `−(${W4(o.jednostkowa)}) · ${W4(1000 * o.oIle)} ${o.ruch.startsWith('wokol') ? 'mrad' : 'mm'}`, wklad: o.wklad,
+      co: 'Osiadanie', gdzie: `${o.wezel}, ${RUCH.get(o.ruch) ?? ''}`, rachunek: `−(${W4(o.jednostkowa)}) · ${W4(1000 * o.oIle)} ${o.ruch.startsWith('wokol') ? 'mrad' : 'mm'}`, wklad: o.wklad,
     })),
   ];
-  const jednakowe = ogrzania.length > 0 && ogrzania.every((o) => o.wielkosc === 'N' && Math.abs(o.odksztalcenie / ogrzania[0]!.odksztalcenie - 1) < 1e-9);
+  const jednakowe = ogrzania.length > 0 && ogrzania.every((o) => o.wielkosc === 'N' && Math.abs(o.odksztalcenie / wymagane(ogrzania[0], 'ogrzany pręt').odksztalcenie - 1) < 1e-9);
   const wzory = [...new Set(ogrzania.flatMap((o) => wzorOgrzania(uklad, o, ogrzanie.tex)))];
   return (
     <>
@@ -53,11 +54,11 @@ export function PozostaleSkladniki({ praca, uklad, EI, litery, jednostka }: { pr
 
 /** Skąd biorą się krzywizna i wydłużenie, raz dla każdej wysokości przekroju. */
 function wzorOgrzania(uklad: Uklad, o: Praca['ogrzania'][number], t0: string): string[] {
-  const p = uklad.prety[o.pret]!;
+  const p = wymagane(uklad.prety[o.pret], 'pręt');
   const t = uklad.obciazenia.flatMap((q) => (q.rodzaj === 'temperatura' && q.prety.includes(p.id) ? [q] : []));
   const [roznica, srednia] = [Math.abs(t.reduce((s, q) => s + q.roznica, 0)), t.reduce((s, q) => s + (q.rownomierna ?? 0), 0)];
   if (o.wielkosc === 'N') return srednia === 0 ? [] : [String.raw`\alpha_t\,${t0} = ${potega(o.odksztalcenie / srednia)} \cdot ${tex4(srednia)} = ${potega(o.odksztalcenie)}`];
-  const przekroj = uklad.przekroje.find((q) => q.id === p.przekroj)!;
+  const przekroj = wymagane(uklad.przekroje.find((q) => q.id === p.przekroj), 'przekrój');
   const h = 'h' in przekroj ? przekroj.h : przekroj.rodzaj === 'ksztalt' && 'h' in przekroj.ksztalt ? przekroj.ksztalt.h : undefined;
   if (h === undefined || roznica === 0) return [];
   const alfa = (Math.abs(o.odksztalcenie) * (h / 1000)) / roznica;

@@ -7,6 +7,7 @@ import type { KrokMetody } from './Krok.tsx';
 import { W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const prety = ({ zadanie: { uklad } }: Podstawa, p: ProfilePretow, i: number): string => uklad.prety.filter((q) => grupaPreta(p, q.id) === i).map((q) => q.id).join(', ');
 /** Liczba grup, w których naprawdę są pręty, i ich numery. */
@@ -20,12 +21,12 @@ export function krokProfili(podstawa: Podstawa): KrokMetody[] {
   const { kratownica, EI, litery } = podstawa;
   const sztywnosc = (g: GrupaPretow) => (kratownica ? 100 * p.E * g.profil.A : (p.E * g.profil.I) / 100);
   return [{
-    id: 'profile', tytul: 'Przyjęte profile', wynik: numery.length > 1 ? numery.map((i) => { const k = sztywnosc(p.grupy[i]!) / EI; return `${litery}_{${i + 1}} = ${Math.abs(k - 1) < 1e-6 ? '' : `${tex4(k)}\\,`}${litery}`; }).join(',\\; ') : `${litery} = ${tex4(EI)}\\;\\text{${kratownica ? 'kN' : 'kNm²'}}`,
+    id: 'profile', tytul: 'Przyjęte profile', wynik: numery.length > 1 ? numery.map((i) => { const k = sztywnosc(wymagane(p.grupy[i], 'grupa')) / EI; return `${litery}_{${i + 1}} = ${Math.abs(k - 1) < 1e-6 ? '' : `${tex4(k)}\\,`}${litery}`; }).join(',\\; ') : `${litery} = ${tex4(EI)}\\;\\text{${kratownica ? 'kN' : 'kNm²'}}`,
     tresc: (
       <div className={css.przewijana} tabIndex={0} role="region" aria-label="Przyjęte profile">
         <table className={css.tabela}>
           <thead><tr><th scope="col">Pręty</th><th scope="col">Profil</th><th scope="col">A, cm²</th><th scope="col">I, cm⁴</th><th scope="col">W, cm³</th><th scope="col">{litery}, {kratownica ? 'kN' : 'kNm²'}</th></tr></thead>
-          <tbody>{numery.map((i) => { const g = p.grupy[i]!; return <tr key={i}><th scope="row">{prety(podstawa, p, i)}</th><td>{g.profil.nazwa}</td><td>{W4(g.profil.A)}</td><td>{W4(g.profil.I)}</td><td>{W4(g.profil.W)}</td><td><b>{W4(sztywnosc(g))}</b></td></tr>; })}</tbody>
+          <tbody>{numery.map((i) => { const g = wymagane(p.grupy[i], 'grupa'); return <tr key={i}><th scope="row">{prety(podstawa, p, i)}</th><td>{g.profil.nazwa}</td><td>{W4(g.profil.A)}</td><td>{W4(g.profil.I)}</td><td>{W4(g.profil.W)}</td><td><b>{W4(sztywnosc(g))}</b></td></tr>; })}</tbody>
         </table>
       </div>
     ),
@@ -44,8 +45,8 @@ export function krokNaprezen(podstawa: Podstawa, rachunek: Rachunek): KrokMetody
       <>
         {naprezenia.map((n) => (
           <div key={n.grupa} className={css.naprezenieGrupy}>
-            <h4>{p.grupy[n.grupa]!.profil.nazwa}, pręt {podstawa.zadanie.uklad.prety[n.pret]!.id}</h4>
-            <Wzor tex={wzorNaprezenia(n, p.grupy[n.grupa]!, podstawa.kratownica)} />
+            <h4>{wymagane(p.grupy[n.grupa], 'grupa').profil.nazwa}, pręt {wymagane(podstawa.zadanie.uklad.prety[n.pret], 'pręt').id}</h4>
+            <Wzor tex={wzorNaprezenia(n, wymagane(p.grupy[n.grupa], 'grupa'), podstawa.kratownica)} />
           </div>
         ))}
         <p>Siły w kN, moment razy 100, żeby był w kNcm. 1 kN/cm² to 10 MPa.</p>

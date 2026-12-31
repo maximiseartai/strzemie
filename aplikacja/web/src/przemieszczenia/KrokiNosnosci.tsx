@@ -10,6 +10,7 @@ import { lamana, Podpory, pretNaEkranie, punktPreta, Schemat, type Punkt, type R
 import { nazwaMiejsca, ustawMechanizm } from './RysunekNosnosci.tsx';
 import css from './przemieszczenia.module.css';
 import { doCyfr } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   z: ZadanieGraniczne;
@@ -24,8 +25,10 @@ interface Props {
   projekt: Projekt | null;
 }
 
+const mnoznikZ = ({ mnoznik }: Mechanizm): number => wymagane(mnoznik, 'mnożnik mechanizmu');
+
 export const KrokiNosnosci = memo(function KrokiNosnosci({ z, m, lista, rozklad, statyczna, obciazenie, projekt }: Props) {
-  const L = (pret: number) => z.wynik.model.prety[pret]!.L;
+  const L = (pret: number) => wymagane(z.wynik.model.prety[pret], 'pręt').L;
   const gdzie = (q: Mechanizm['przeguby'][number]) => nazwaMiejsca(z.uklad, q, L(q.pret));
   const jest = m.mnoznik !== null;
   const zamkniete = rozklad !== null && rozklad.wykorzystanie < 1 + 1e-4;
@@ -40,8 +43,8 @@ export const KrokiNosnosci = memo(function KrokiNosnosci({ z, m, lista, rozklad,
           <table className={css.skladniki}>
             <thead><tr><th scope="col">Pręt</th><th scope="col">Rozciągany dół, kNm</th><th scope="col">Rozciągana góra, kNm</th></tr></thead>
             <tbody>
-              {z.uklad.prety.flatMap((p, nr) => [0, ...z.nosnosci[nr]!.zmiany.filter((x) => x > 1e-6 && x < L(nr) - 1e-6)].map((x) => {
-                const v = z.nosnosci[nr]!.w(x + 1e-6);
+              {z.uklad.prety.flatMap((p, nr) => [0, ...wymagane(z.nosnosci[nr], 'nośność pręta').zmiany.filter((x) => x > 1e-6 && x < L(nr) - 1e-6)].map((x) => {
+                const v = wymagane(z.nosnosci[nr], 'nośność pręta').w(x + 1e-6);
                 return <tr key={`${p.id}-${x}`}><th scope="row">{p.id}{x > 0 ? <small> od {W4(x)} m</small> : null}</th><td>{W4(v.dol)}</td><td>{W4(v.gora)}</td></tr>;
               }))}
             </tbody>
@@ -54,8 +57,8 @@ export const KrokiNosnosci = memo(function KrokiNosnosci({ z, m, lista, rozklad,
       tresc: <p>Układ jest statycznie niewyznaczalny {n} {n === 1 ? 'raz' : 'razy'}. Każdy przegub zabiera jedną niewiadomą, a jeszcze jeden robi z całości mechanizm. Gdy łamie się tylko część, na przykład jedno przęsło, wystarczy mniej.</p>,
     },
     {
-      id: 'mechanizmy', tytul: 'Schematy zniszczenia', wynik: lista[0] ? `\\text{najmniej: ${obciazenie(lista[0].mnoznik!).krotko}}` : undefined,
-      pytanie: lista[0] ? { co: '\\text{najmniejszy mnożnik}', wartosc: lista[0].mnoznik!, jednostka: '' } : undefined,
+      id: 'mechanizmy', tytul: 'Schematy zniszczenia', wynik: lista[0] ? `\\text{najmniej: ${obciazenie(mnoznikZ(lista[0])).krotko}}` : undefined,
+      pytanie: lista[0] ? { co: '\\text{najmniejszy mnożnik}', wartosc: mnoznikZ(lista[0]), jednostka: '' } : undefined,
       tresc: (
         <>
           <p>Każdy schemat daje obciążenie nie mniejsze od prawdziwego, więc liczy się najmniejsze.</p>
@@ -65,7 +68,7 @@ export const KrokiNosnosci = memo(function KrokiNosnosci({ z, m, lista, rozklad,
               return (
                 <button key={i} type="button" aria-pressed={ten} onClick={() => ustawMechanizm(k)}>
                   <Plotno uklad={z.uklad} margines={{ gora: 34, prawo: 22, dol: 34, lewo: 22 }} najwyzej={118} opis="" poczatkowa={200} svg={{ 'aria-hidden': true }}>{(rzut) => <Miniatura z={z} m={k} rzut={rzut} />}</Plotno>
-                  <span className="tylko-czytnik">Przeguby {k.przeguby.map(gdzie).join(' i ')}: </span><span className={i === 0 ? css.najmniejszy : undefined}>{obciazenie(k.mnoznik!).krotko}</span>
+                  <span className="tylko-czytnik">Przeguby {k.przeguby.map(gdzie).join(' i ')}: </span><span className={i === 0 ? css.najmniejszy : undefined}>{obciazenie(mnoznikZ(k)).krotko}</span>
                 </button>
               );
             })}
@@ -74,14 +77,14 @@ export const KrokiNosnosci = memo(function KrokiNosnosci({ z, m, lista, rozklad,
       ),
     },
     {
-      id: 'praca', tytul: 'Równanie pracy', czeka: jest ? undefined : 'najpierw mechanizm', wynik: jest ? `\\mu = ${tex4(m.mnoznik!)}` : undefined,
+      id: 'praca', tytul: 'Równanie pracy', czeka: jest ? undefined : 'najpierw mechanizm', wynik: jest ? `\\mu = ${tex4(mnoznikZ(m))}` : undefined,
       tresc: jest ? (
         <>
           <Wzor tex="L_w = \Sigma M_{pl}\,|\theta| = \mu\,\Sigma P\,\Delta = \mu L_z" />
           <table className={css.skladniki}>
             <thead><tr><th scope="col">Przegub</th><th scope="col">Załamanie</th><th scope="col">M<sub>pl</sub>, kNm</th><th scope="col">Praca</th></tr></thead>
             <tbody>
-              {m.przeguby.map((q, i) => { const v = z.nosnosci[q.pret]!.w(q.x); const t = m.zalamania[i]!; const M = t > 0 ? v.dol : v.gora; return <tr key={i}><th scope="row">{gdzie(q)}</th><td>{W4(Math.abs(t))}</td><td>{W4(M)}</td><td><b>{W4(M * Math.abs(t))}</b></td></tr>; })}
+              {m.przeguby.map((q, i) => { const v = wymagane(z.nosnosci[q.pret], 'nośność pręta').w(q.x); const t = wymagane(m.zalamania[i], 'załamanie'); const M = t > 0 ? v.dol : v.gora; return <tr key={i}><th scope="row">{gdzie(q)}</th><td>{W4(Math.abs(t))}</td><td>{W4(M)}</td><td><b>{W4(M * Math.abs(t))}</b></td></tr>; })}
               <tr><th scope="row"><Wzor tex="L_w" /></th><td /><td /><td><b>{W4(m.Lw)}</b></td></tr>
             </tbody>
           </table>
@@ -92,17 +95,17 @@ export const KrokiNosnosci = memo(function KrokiNosnosci({ z, m, lista, rozklad,
               <tr><th scope="row"><Wzor tex="L_z" /></th><td /><td /><td><b>{W4(m.Lz)}</b></td></tr>
             </tbody>
           </table>
-          <Wzor tex={`\\mu = \\frac{L_w}{L_z} = \\frac{${tex4(m.Lw)}}{${tex4(m.Lz)}} = ${tex4(m.mnoznik!)} \\quad\\Rightarrow\\quad \\text{${obciazenie(m.mnoznik!).wartosci.join(', ')}}`} />
+          <Wzor tex={`\\mu = \\frac{L_w}{L_z} = \\frac{${tex4(m.Lw)}}{${tex4(m.Lz)}} = ${tex4(mnoznikZ(m))} \\quad\\Rightarrow\\quad \\text{${obciazenie(mnoznikZ(m)).wartosci.join(', ')}}`} />
           <p>Największe przesunięcie przyjęto równe 1. Przy innym obie prace zmieniłyby się tyle samo razy.</p>
         </>
       ) : null,
     },
     {
-      id: 'statyka', tytul: 'Oszacowanie statyczne', czeka: jest ? undefined : 'najpierw mechanizm', wynik: rozklad ? `${tex4(m.mnoznik! / rozklad.wykorzystanie)} \\le \\mu \\le ${tex4(m.mnoznik!)}` : undefined,
+      id: 'statyka', tytul: 'Oszacowanie statyczne', czeka: jest ? undefined : 'najpierw mechanizm', wynik: rozklad ? `${tex4(mnoznikZ(m) / rozklad.wykorzystanie)} \\le \\mu \\le ${tex4(mnoznikZ(m))}` : undefined,
       tresc: rozklad ? (
         <>
           <p>W przegubach stoi M<sub>pl</sub>, a resztę momentów daje równowaga. {zamkniete ? 'Nigdzie nie wychodzi więcej.' : `Najwięcej jest ${gdzie(rozklad.najgorzej)}, ${W4(rozklad.wykorzystanie)} razy tyle.`}</p>
-          <Wzor tex={zamkniete ? `\\max\\frac{|M|}{M_{pl}} = 1 \\quad\\Rightarrow\\quad \\mu_{gr} = ${tex4(m.mnoznik!)}` : `\\mu_s = \\frac{\\mu}{\\max |M| / M_{pl}} = \\frac{${tex4(m.mnoznik!)}}{${tex4(rozklad.wykorzystanie)}} = ${tex4(m.mnoznik! / rozklad.wykorzystanie)}`} />
+          <Wzor tex={zamkniete ? `\\max\\frac{|M|}{M_{pl}} = 1 \\quad\\Rightarrow\\quad \\mu_{gr} = ${tex4(mnoznikZ(m))}` : `\\mu_s = \\frac{\\mu}{\\max |M| / M_{pl}} = \\frac{${tex4(mnoznikZ(m))}}{${tex4(rozklad.wykorzystanie)}} = ${tex4(mnoznikZ(m) / rozklad.wykorzystanie)}`} />
           <p>{zamkniete ? 'Rozkład w równowadze, który nigdzie nie przekracza nośności, to oszacowanie od dołu. Równa się oszacowaniu od góry, więc to jest nośność graniczna.' : `Prawdziwa nośność leży między tymi liczbami. Przegub powstanie wcześniej ${gdzie(rozklad.najgorzej)}, więc tam trzeba go postawić.`}</p>
         </>
       ) : null,
@@ -120,7 +123,7 @@ function Miniatura({ z, m, rzut }: { z: ZadanieGraniczne; m: Mechanizm; rzut: Rz
     <>
       <Schemat uklad={z.uklad} rzut={rzut} cien /><Podpory uklad={z.uklad} rzut={rzut} />
       <path className={css.mechanizmMaly} d={m.kawalki.map((k) => lamana([punkt(k, 'od'), punkt(k, 'do')])).join('')} />
-      {m.przeguby.map((q, i) => { const k = m.kawalki.find((s) => s.pret === q.pret && q.x > s.od - 1e-6 && q.x < s.do + 1e-6)!; const [x, y] = punkt(k, Math.abs(q.x - k.od) < 1e-6 ? 'od' : 'do'); return <circle key={i} className={css.przegubMaly} cx={x} cy={y} r={3.5} />; })}
+      {m.przeguby.map((q, i) => { const k = wymagane(m.kawalki.find((s) => s.pret === q.pret && q.x > s.od - 1e-6 && q.x < s.do + 1e-6), 'odcinek pręta'); const [x, y] = punkt(k, Math.abs(q.x - k.od) < 1e-6 ? 'od' : 'do'); return <circle key={i} className={css.przegubMaly} cx={x} cy={y} r={3.5} />; })}
     </>
   );
 }

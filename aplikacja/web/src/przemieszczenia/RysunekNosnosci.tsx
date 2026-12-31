@@ -15,6 +15,8 @@ import {
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
 import { doCyfr } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 const WYCHYLENIE = 40;
 const ZAPADKA = 4;
@@ -29,7 +31,7 @@ const toSamo = (a: Miejsce, b: Miejsce): boolean => a.pret === b.pret && Math.ab
 function miejscaNaRysunku(z: ZadanieGraniczne, przeguby: readonly Miejsce[]): (Kandydat & { stoi: Miejsce | undefined })[] {
   const wszystkie = kandydaci(z);
   const jezdzi = new Set(wszystkie.flatMap((k) => (k.ruchome ? [k.pret] : [])));
-  const L = (nr: number) => z.wynik.model.prety[nr]!.L;
+  const L = (nr: number) => wymagane(z.wynik.model.prety[nr], 'pręt').L;
   const wSrodku = (q: Miejsce) => q.x > 1e-6 && q.x < L(q.pret) - 1e-6;
   return [
     ...wszystkie.filter((k) => k.ruchome || !jezdzi.has(k.pret) || !wSrodku(k)).map((k) => (k.ruchome ? { ...k, ruchome: { od: 0, do: L(k.pret) }, stoi: przeguby.find((q) => q.pret === k.pret && wSrodku(q)) } : { ...k, stoi: przeguby.find((q) => toSamo(q, k)) })),
@@ -38,7 +40,7 @@ function miejscaNaRysunku(z: ZadanieGraniczne, przeguby: readonly Miejsce[]): (K
 }
 
 export function nazwaMiejsca(uklad: Uklad, q: Miejsce, L: number): string {
-  const p = uklad.prety[q.pret]!;
+  const p = wymagane(uklad.prety[q.pret], 'pręt');
   return q.x < 1e-6 ? `w ${p.od}` : q.x > L - 1e-6 ? `w ${p.do}` : `na ${p.id}, ${dana(Math.round(q.x * 1000) / 1000)} m od ${p.od}`;
 }
 
@@ -81,7 +83,7 @@ function Przegub({ z, k, stoi, przeguby, zapadki, rzut }: { z: ZadanieGraniczne;
   const { uklad, wynik: { model } } = z;
   const [trzymany, ustawTrzymany] = useState(false);
   const start = useRef<{ x: number; y: number; ruszony: boolean } | null>(null);
-  const L = model.prety[k.pret]!.L;
+  const L = wymagane(model.prety[k.pret], 'pręt').L;
   const x = stoi?.x ?? k.x;
   const p = pretNaEkranie(uklad, k.pret, rzut);
   // Przegub na końcu pręta stoi obok węzła, bo należy do tego pręta, a nie do sąsiada.
@@ -94,10 +96,10 @@ function Przegub({ z, k, stoi, przeguby, zapadki, rzut }: { z: ZadanieGraniczne;
   const najlepsze = useMemo(() => {
     if (!stoi || !k.ruchome) return null;
     const m = ustawPrzeguby(z, przeguby.map((q) => ({ ...q, ruchome: q === stoi ? k.ruchome : null })));
-    return m.mnoznik === null ? null : m.przeguby[przeguby.indexOf(stoi)]!.x;
+    return m.mnoznik === null ? null : wymagane(m.przeguby[przeguby.indexOf(stoi)], 'przegub').x;
   }, [z, k, przeguby, stoi]);
   const postaw = (nowe: number, zapadka: boolean) => {
-    const { od, do: dokad } = k.ruchome!;
+    const { od, do: dokad } = wymagane(k.ruchome, 'odcinek przegubu');
     const w = Math.min(Math.max(nowe, od + 0.02), dokad - 0.02);
     const v = (zapadka && [najlepsze ?? NaN, ...zapadki].find((q) => Math.abs(w - q) * rzut.skala < ZAPADKA)) || w;
     flushSync(() => ustaw((s) => ({ przeguby: s.przeguby.map((q) => (q.pret === k.pret && stoi && Math.abs(q.x - stoi.x) < 1e-9 ? { pret: k.pret, x: v } : q)) })));
@@ -113,8 +115,8 @@ function Przegub({ z, k, stoi, przeguby, zapadki, rzut }: { z: ZadanieGraniczne;
     if (!s) return;
     if (!s.ruszony && Math.hypot(e.clientX - s.x, e.clientY - s.y) < KLIK) return;
     s.ruszony = true;
-    const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
-    postaw(najblizszyPunkt({ ...uklad, prety: [uklad.prety[k.pret]!] }, rzut, [e.clientX - r.left, e.clientY - r.top]).x, true);
+    const r = ramkaRysunku(e);
+    postaw(najblizszyPunkt({ ...uklad, prety: [wymagane(uklad.prety[k.pret], 'pręt')] }, rzut, [e.clientX - r.left, e.clientY - r.top]).x, true);
   };
   const pusc = (e: PointerEvent<SVGGElement>) => { const klik = start.current && !start.current.ruszony && e.type === 'pointerup'; start.current = null; ustawTrzymany(false); if (klik) zabierz(); };
   const klawisz = (e: KeyboardEvent) => {
@@ -130,7 +132,7 @@ function Przegub({ z, k, stoi, przeguby, zapadki, rzut }: { z: ZadanieGraniczne;
   const suwak = Boolean(k.ruchome && stoi);
   return (
     <g
-      role={suwak ? 'slider' : 'button'} tabIndex={0} aria-label={suwak ? `Przegub plastyczny na ${uklad.prety[k.pret]!.id}` : nazwa} className={suwak ? css.silaX : css.wiez} data-przegub="" data-stoi={stoi ? '' : undefined} data-trzymany={trzymany || undefined}
+      role={suwak ? 'slider' : 'button'} tabIndex={0} aria-label={suwak ? `Przegub plastyczny na ${wymagane(uklad.prety[k.pret], 'pręt').id}` : nazwa} className={suwak ? css.silaX : css.wiez} data-przegub="" data-stoi={stoi ? '' : undefined} data-trzymany={trzymany || undefined}
       {...(suwak ? { 'aria-valuemin': 0, 'aria-valuemax': L, 'aria-valuenow': Math.round(x * 1000) / 1000, 'aria-valuetext': nazwaMiejsca(uklad, { pret: k.pret, x }, L) } : { 'aria-pressed': stoi !== undefined, onClick: przelacz })}
       onPointerDown={chwyc} onPointerMove={prowadz} onPointerUp={pusc} onPointerCancel={pusc} onKeyDown={klawisz}
     >
@@ -154,7 +156,7 @@ function RuchMechanizmu({ m, uklad, rzut }: { m: Mechanizm; uklad: Uklad; rzut: 
       const c = (ile * WYCHYLENIE) / naj;
       sciezka.current?.setAttribute('d', m.kawalki.map((k) => lamana([punkt(k, 'od', c), punkt(k, 'do', c)])).join(''));
       kolka.current?.setAttribute('d', m.przeguby.map((q) => {
-        const k = m.kawalki.find((s) => s.pret === q.pret && q.x > s.od - 1e-6 && q.x < s.do + 1e-6)!;
+        const k = wymagane(m.kawalki.find((s) => s.pret === q.pret && q.x > s.od - 1e-6 && q.x < s.do + 1e-6), 'odcinek pręta');
         const [x, y] = punkt(k, Math.abs(q.x - k.od) < 1e-6 ? 'od' : 'do', c);
         return `M${x - 4} ${y}a4 4 0 1 0 8 0a4 4 0 1 0 -8 0`;
       }).join(''));
@@ -182,7 +184,7 @@ function WykresZGranica({ z, rozklad: { rachunek, wykorzystanie, najgorzej }, rz
       <Schemat uklad={uklad} rzut={rzut} cien /><Podpory uklad={uklad} rzut={rzut} /><Przeguby uklad={uklad} rzut={rzut} />
       <Wykres wynik={rachunek.wynik} stan={rachunek.stan} wielkosc="M" rzut={rzut} skala={skala} zapis={W4} />
       {z.nosnosci.map((n, nr) => <path key={nr} className={css.graniczna} pointerEvents="none" d={liniaGraniczna(n, nr, uklad, rzut, skala)} />)}
-      {belka ? <Podpis x={rzut.px(uklad.wezly[0]!.x, 0)[0] - 8} y={punktPreta(pretNaEkranie(uklad, 0, rzut), 0, z.nosnosci[0]!.w(0).dol * skala)[1] + 4} tekst="M pl" kotwica="end" /> : null}
+      {belka ? <Podpis x={rzut.px(wymagane(uklad.wezly[0], 'węzeł').x, 0)[0] - 8} y={punktPreta(pretNaEkranie(uklad, 0, rzut), 0, wymagane(z.nosnosci[0], 'nośność pręta').w(0).dol * skala)[1] + 4} tekst="M pl" kotwica="end" /> : null}
       {zaDuzo ? <g pointerEvents="none"><circle className={css.zaDuzo} cx={x} cy={y} r={7} /><text className={css.zaDuzoTekst} x={x} y={y + (v > 0 ? 34 : -26)} textAnchor="middle">{W4(doCyfr(wykorzystanie, 3))} razy M pl</text></g> : null}
     </>
   );

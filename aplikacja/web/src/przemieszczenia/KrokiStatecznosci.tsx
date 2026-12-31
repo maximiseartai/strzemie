@@ -29,6 +29,7 @@ import { Nazwy, Podpory, Schemat } from './rysunek/index.ts';
 import { Tabela } from './Skladniki.tsx';
 import { useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Sztywnosc = Symbole['sztywnosc'];
 
@@ -43,7 +44,7 @@ const nu = (p: Pick<PretStatecznosci, 'id'>): string => `\\nu_{${texNazwy(p.id)}
 function wyrazTex({ prety }: Statecznosc, { razyEI, funkcja, pret }: WyrazStatecznosci, sztywnosc: Sztywnosc): string {
   const liczba = Math.abs(Math.abs(razyEI) - 1) < 1e-9 ? (razyEI < 0 ? '-' : '') : `${tex4(razyEI)}\\,`;
 
-  return `${liczba}${sztywnosc}${funkcja && pret !== null ? `\\,${FUNKCJE_TEX[funkcja].symbol}(${nu(prety[pret]!)})` : ''}`;
+  return `${liczba}${sztywnosc}${funkcja && pret !== null ? `\\,${FUNKCJE_TEX[funkcja].symbol}(${nu(wymagane(prety[pret], 'pręt'))})` : ''}`;
 }
 
 const suma = (skladniki: readonly string[]): string => skladniki.join(' + ').replaceAll('+ -', '- ');
@@ -55,7 +56,7 @@ function wspolczynnikTex(s: Statecznosc, r: WspolczynnikStatecznosci, sztywnosc:
 }
 
 function momentTex(s: Statecznosc, { pret, koniec, wyrazy }: MomentStanu, sztywnosc: Sztywnosc): string {
-  const [od, dokad] = s.prety[pret]!.konce;
+  const [od, dokad] = wymagane(s.prety[pret], 'pręt').konce;
   const [tu, tam] = koniec === 'od' ? [od, dokad] : [dokad, od];
 
   return `M_{\\text{${tu}${tam}}} = ${suma(wyrazy.map((w) => wyrazTex(s, w, sztywnosc)))}`;
@@ -148,7 +149,7 @@ function krokWspolczynnikow(s: Statecznosc, sztywnosc: Sztywnosc): KrokMetody {
   return {
     id: 'wspolczynnikiStatecznosci',
     tytul: 'Współczynniki równań',
-    pytanie: s.wspolczynniki.length > 0 ? { co: `r_{11}(\\lambda = 0) : ${sztywnosc}`, wartosc: wartoscWspolczynnika(s, s.wspolczynniki[0]![0]!, 0), jednostka: '' } : undefined,
+    pytanie: s.wspolczynniki.length > 0 ? { co: `r_{11}(\\lambda = 0) : ${sztywnosc}`, wartosc: wartoscWspolczynnika(s, wymagane(s.wspolczynniki[0]?.[0], 'współczynnik'), 0), jednostka: '' } : undefined,
     tresc: (
       <>
         {pary.map(({ i, k, r }) => <Szeroki key={`${i}${k}`} opis={`Współczynnik r${i + 1}${k + 1}`} tex={`r_{${i + 1}${k + 1}} = ${wspolczynnikTex(s, r, sztywnosc)}`} />)}
@@ -170,7 +171,7 @@ function rownanieTex({ wspolczynniki }: Statecznosc): string {
 
 function krokWyznacznika(s: Statecznosc, sztywnosc: Sztywnosc): KrokMetody {
   const przesuwaja = s.wybaczaSie === 'węzły się przesuwają albo obracają';
-  const rozpisane = s.wspolczynniki.length === 2 ? `\\left(${wspolczynnikTex(s, s.wspolczynniki[0]![0]!, sztywnosc)}\\right)\\left(${wspolczynnikTex(s, s.wspolczynniki[1]![1]!, sztywnosc)}\\right) - \\left(${wspolczynnikTex(s, s.wspolczynniki[0]![1]!, sztywnosc)}\\right)^2 = 0` : null;
+  const rozpisane = s.wspolczynniki.length === 2 ? `\\left(${wspolczynnikTex(s, wymagane(s.wspolczynniki[0]?.[0], 'współczynnik'), sztywnosc)}\\right)\\left(${wspolczynnikTex(s, wymagane(s.wspolczynniki[1]?.[1], 'współczynnik'), sztywnosc)}\\right) - \\left(${wspolczynnikTex(s, wymagane(s.wspolczynniki[0]?.[1], 'współczynnik'), sztywnosc)}\\right)^2 = 0` : null;
 
   return {
     id: 'wyznacznik',
@@ -235,7 +236,7 @@ function krokDlugosci(s: Statecznosc): KrokMetody {
           <thead><tr><th scope="col">Pręt</th><th scope="col">ν przy P kr</th><th scope="col">μ</th><th scope="col">l w, m</th></tr></thead>
           <tbody>
             {sciskane.map((p) => (
-              <tr key={p.id}><th scope="row">{p.id}</th><td>{W4(Math.sqrt(p.nu2Krytyczne))}</td><td>{W4(p.dlugoscWyboczeniowa! / p.L)}</td><td><b>{W4(p.dlugoscWyboczeniowa!)}</b></td></tr>
+              <tr key={p.id}><th scope="row">{p.id}</th><td>{W4(Math.sqrt(p.nu2Krytyczne))}</td><td>{W4(wymagane(p.dlugoscWyboczeniowa, 'długość wyboczeniowa') / p.L)}</td><td><b>{W4(wymagane(p.dlugoscWyboczeniowa, 'długość wyboczeniowa'))}</b></td></tr>
             ))}
           </tbody>
         </Tabela>
@@ -269,7 +270,7 @@ function krokFunkcji(s: Statecznosc): KrokMetody[] {
           <thead><tr><th scope="col">Funkcja</th><th scope="col">Pręt</th><th scope="col">Bez siły</th><th scope="col">Przy P kr</th></tr></thead>
           <tbody>
             {kolejne.map(({ funkcja, pret }) => (
-              <tr key={`${funkcja}${pret}`}><th scope="row">{funkcja}</th><td>{s.prety[pret]!.id}</td><td>{FUNKCJE_TEX[funkcja].bezSily}</td><td><b>{W4(funkcjePreta(s.prety[pret]!.nu2Krytyczne)[funkcja])}</b></td></tr>
+              <tr key={`${funkcja}${pret}`}><th scope="row">{funkcja}</th><td>{wymagane(s.prety[pret], 'pręt').id}</td><td>{FUNKCJE_TEX[funkcja].bezSily}</td><td><b>{W4(funkcjePreta(wymagane(s.prety[pret], 'pręt').nu2Krytyczne)[funkcja])}</b></td></tr>
             ))}
           </tbody>
         </Tabela>
