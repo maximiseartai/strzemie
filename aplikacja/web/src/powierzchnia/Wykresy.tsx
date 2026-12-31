@@ -8,7 +8,6 @@ import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Pusto } from '../ui/index.tsx';
 import { gest } from '../ui/gest.ts';
 import type { Px } from '../kamera/rzut.ts';
-import { naroza } from './otwory.ts';
 import { jestPoliczone, type Policzone } from '@strzemie/edycja/powierzchnia-wynik';
 import { doCm, obszar } from '@strzemie/edycja/powierzchnia';
 import { ekran, ustaw, useEkran } from './stan.ts';
@@ -16,7 +15,8 @@ import { useWynik, znajdz } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
 import cssRysunku from '../uklad/rysunek.module.css';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
+import { petleZ } from './czesci.ts';
 
 /** Największa rzędna wykresu, część większego boku rysunku. */
 const RZEDNA = 0.2;
@@ -25,6 +25,8 @@ const ZAPAS = { x: 64, y: 40 } as const;
 function przetnij(w: Policzone, a: Punkt, b: Punkt): Przeciecie {
   return w.praca === 'tarcza' ? przecietaTarcza(w, w, a, b) : przecietaPlyta({ siatka: w.siatka, znajdz: znajdz(w) }, w, a, b);
 }
+
+const KROKI_STRZALEK = new Map<string, Punkt>([['ArrowLeft', { x: -1, y: 0 }], ['ArrowRight', { x: 1, y: 0 }], ['ArrowUp', { x: 0, y: 1 }], ['ArrowDown', { x: 0, y: -1 }]]);
 
 export function WykresPowierzchni() {
   const p = wymagane(usePowierzchnia((s) => s.powierzchnia), 'otwarta tarcza albo płyta');
@@ -45,7 +47,7 @@ function Kreska({ p, w }: { p: Powierzchnia; w: Policzone }) {
   const s = Math.max(Math.min((szer - 2 * (ZAPAS.x)) / L, (wys - 2 * (ZAPAS.y)) / H), 1);
   const E = (q: Punkt): Px => [szer / 2 + s * (q.x - (c.x0 + c.x1) / 2), wys / 2 - s * (q.y - (c.y0 + c.y1) / 2)];
   const zPx = (x: number, y: number): Punkt => ({ x: (x - szer / 2) / s + (c.x0 + c.x1) / 2, y: (wys / 2 - y) / s + (c.y0 + c.y1) / 2 });
-  const [a, b] = kreska.map((q) => ({ x: c.x0 + q.x * L, y: c.y0 + q.y * H })) as [Punkt, Punkt];
+  const [a, b] = wPare(kreska, (q): Punkt => ({ x: c.x0 + q.x * L, y: c.y0 + q.y * H }));
   const wynik = useMemo(() => przetnij(w, a, b), [w, a.x, a.y, b.x, b.y]);
   const rysunek = useMemo(() => (szer > 0 ? wykres(wynik, E(a), E(b), RZEDNA * Math.min(L, H) * s * 1.6) : null), [wynik, szer, wys, s]);
 
@@ -77,15 +79,16 @@ function Kreska({ p, w }: { p: Powierzchnia; w: Policzone }) {
   };
   const pusc = () => { wReku.current = null; ustaw({ ciagnie: null }); };
   const klawisz = (ktory: 0 | 1 | 'cala') => (e: KeyboardEvent) => {
-    const r = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    const r = KROKI_STRZALEK.get(e.key);
+
     if (!r) return;
     e.preventDefault();
     e.stopPropagation();
     const o = e.shiftKey ? 0.5 : e.altKey ? 0.01 : 0.1;
-    przesun(ktory, ekran().kreska, { x: wymagane(r[0], 'współczynnik r') * o, y: wymagane(r[1], 'współczynnik r') * o }, true);
+    przesun(ktory, ekran().kreska, { x: r.x * o, y: r.y * o }, true);
   };
-  const uchwyt = (ktory: 0 | 1 | 'cala', nazwa: string) => ({ onPointerDown: nacisnij(ktory), onPointerMove: rusz, onPointerUp: pusc, onPointerCancel: pusc, onKeyDown: klawisz(ktory), tabIndex: 0, role: 'slider', 'aria-label': nazwa, 'aria-valuenow': doCm(ktory === 'cala' ? (a.x + b.x) / 2 : [a, b][ktory]!.x), 'aria-valuetext': miejsceSlownie(ktory === 'cala' ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : [a, b][ktory]!) });
-  const petle = [p.obrys as readonly Punkt[], ...p.otwory.map(naroza)];
+  const uchwyt = (ktory: 0 | 1 | 'cala', nazwa: string) => ({ onPointerDown: nacisnij(ktory), onPointerMove: rusz, onPointerUp: pusc, onPointerCancel: pusc, onKeyDown: klawisz(ktory), tabIndex: 0, role: 'slider', 'aria-label': nazwa, 'aria-valuenow': doCm(ktory === 'cala' ? (a.x + b.x) / 2 : (ktory === 0 ? a : b).x), 'aria-valuetext': miejsceSlownie(ktory === 'cala' ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : (ktory === 0 ? a : b)) });
+  const petle = petleZ(p);
   const sciezka = petle.map((n) => `M${n.map((q) => E(q).map((v) => Math.round(v * 10) / 10).join(' ')).join('L')}Z`).join('');
   const [A, B] = [E(a), E(b)];
   const jednostka = p.praca === 'tarcza' ? 'MPa' : 'kNm/m';
@@ -103,7 +106,7 @@ function Kreska({ p, w }: { p: Powierzchnia; w: Policzone }) {
             <path className={p.praca === 'tarcza' ? css.sciskanie : css.moment} d={rysunek.ujemne} />
             <line className={css.kreska} x1={A[0]} y1={A[1]} x2={B[0]} y2={B[1]} />
             <line className={css.chwytKreski} x1={A[0]} y1={A[1]} x2={B[0]} y2={B[1]} {...uchwyt('cala', 'Kreska')} />
-            {([A, B] as const).map(([x, y], i) => <g key={i} className={css.uchwyt} {...uchwyt(i as 0 | 1, `Koniec kreski ${i + 1}`)}><circle className={css.pole2} cx={x} cy={y} r={20} /><circle className={cssRysunku.wezel} cx={x} cy={y} r={6} /></g>)}
+            {([{ i: 0, koniec: A }, { i: 1, koniec: B }] as const).map(({ i, koniec: [x, y] }) => <g key={i} className={css.uchwyt} {...uchwyt(i, `Koniec kreski ${i + 1}`)}><circle className={css.pole2} cx={x} cy={y} r={20} /><circle className={cssRysunku.wezel} cx={x} cy={y} r={6} /></g>)}
             {rysunek.podpisy.map((q) => <text key={q.tekst + q.x} className={css.wartosc} x={Math.min(Math.max(q.x, 30), szer - 30)} y={q.y} textAnchor="middle">{q.tekst}</text>)}
           </svg>
         ) : null}

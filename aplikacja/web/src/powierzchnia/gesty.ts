@@ -44,10 +44,10 @@ export function podlaczEkran(e: typeof podlaczony): void {
   podlaczony = e;
 }
 
-const teraz = (): Powierzchnia => usePowierzchnia.getState().powierzchnia!;
+const teraz = (): Powierzchnia => wymagane(usePowierzchnia.getState().powierzchnia, 'otwarta tarcza albo płyta');
 const kamera = () => useKamera.getState();
 const px = (a: Px, b: Px): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const miejscePx = (e: { clientX: number; clientY: number }): Px => { const r = podlaczony!.element.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const miejscePx = (e: { clientX: number; clientY: number }): Px => { const r = wymagane(podlaczony, 'ekran rysunku').element.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const rozmieszczenie = (p: Powierzchnia): Rozmieszczenie => { const { zaznaczone, pokaz } = ekran(); return rozmiesc(p, kamera(), podlaczony?.waski ?? false, zaznaczone?.co === 'otwor' && pokaz !== 'kratownica' ? zaznaczone.id : null, ugiecieNaObrazie()); };
 const naKartce = (gdzie: Px): Punkt | null => zEkranu(teraz(), kamera(), gdzie);
 

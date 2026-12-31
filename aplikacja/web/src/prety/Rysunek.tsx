@@ -5,7 +5,7 @@ import { zapis } from '../format.ts';
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import css from './prety.module.css';
 import { gruboscSciany, PODPORA, ulozPrzekroj, wWidoku, type Przekroj, type UkladPrzekroju, type UkladWidoku } from './uklad.ts';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { kolejnePary, wymagane } from '@strzemie/silnik/krotki';
 
 export interface Wskazywanie {
   nr: number | null;
@@ -86,7 +86,7 @@ export function Widok({ model, wykaz, u, przekroje = [], slupy, wskazywanie, zmi
       {[...strefy.values()].map((s) => {
         const [g, d] = [Math.max(...s.naroza.map((p) => p.y)), Math.min(...s.naroza.map((p) => p.y))];
         return (
-          <Czesc key={`${s.indeksStrefy}/${s.nr}`} nr={s.nr} wskazywanie={wskazywanie} wyrozniona={zmienione?.has(wymagane(zbrojenie.strzemiona[s.indeksStrefy!], 'strefa strzemion').id) ?? false}>
+          <Czesc key={`${s.indeksStrefy}/${s.nr}`} nr={s.nr} wskazywanie={wskazywanie} wyrozniona={zmienione?.has(wymagane(zbrojenie.strzemiona[wymagane(s.indeksStrefy, 'numer strefy')], 'strefa strzemion').id) ?? false}>
             <Linia klasa={css.strzemie} d={s.x.map((v) => `M${n(x(v))} ${n(y(g))}V${n(y(d))}`).join('')} />
           </Czesc>
         );
@@ -117,7 +117,7 @@ export function Widok({ model, wykaz, u, przekroje = [], slupy, wskazywanie, zmi
             const opis = mm(b - wymagane(osie[i], 'oś pręta'));
             return <Wymiar key={b} a={x(wymagane(osie[i], 'oś pręta'))} b={x(b)} y={u.yPrzesel} opis={szerokoscTekstu(opis, PISMO) < x(b) - x(wymagane(osie[i], 'oś pręta')) - 8 ? opis : undefined} />;
           })}
-          {u.yPodpor === null ? null : lica.slice(1).map((b, i) => <Wymiar key={b} a={x(wymagane(lica[i], 'lico'))} b={x(b)} y={u.yPodpor!} opis={mm(b - wymagane(lica[i], 'lico'))} />)}
+          {u.yPodpor === null ? null : <WymiaryPodpor lica={lica} x={x} y={u.yPodpor} />}
         </>
       ) : null}
       {u.wyciagniete.map((p, i) => <WyciagnietyPret key={`${p.indeksGrupy}/${i}`} p={p} u={u} wykaz={wykaz} wskazywanie={wskazywanie} />)}
@@ -259,3 +259,5 @@ export function PrzekrojPretow({ model, wykaz, przekroj: { nazwa, sekcja, x }, s
     </svg>
   );
 }
+
+const WymiaryPodpor = ({ lica, x, y }: { lica: readonly number[]; x: (v: number) => number; y: number }) => kolejnePary(lica).map(([a, b]) => <Wymiar key={b} a={x(a)} b={x(b)} y={y} opis={mm(b - a)} />);

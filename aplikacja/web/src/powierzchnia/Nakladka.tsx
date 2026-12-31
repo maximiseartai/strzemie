@@ -17,6 +17,7 @@ import { jestZaznaczone, useEkran, type Zaznaczenie } from './stan.ts';
 import css from './powierzchnia.module.css';
 import cssRysunku from '../uklad/rysunek.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
+import { petleZ } from './czesci.ts';
 
 interface Props {
   p: Powierzchnia;
@@ -52,7 +53,7 @@ export function Nakladka(wszystko: Props) {
   const strona = useEkran((s) => s.strona);
   // Gdy kształt się zmienia, znowu płyną nitki, a kratownica wraca dopiero wtedy, gdy powstanie nowa.
   const plynie = pokaz === 'nitki' || (pokaz === 'kratownica' && kratownica === null);
-  const obrys = useMemo(() => [p.obrys as readonly Punkt[], ...p.otwory.map(naroza)].map((n) => lamana(n.flatMap((a, i) => probki(a, wymagane(n[(i + 1) % n.length], 'wartość'), p.praca === 'plyta' ? 10 : 1)).map((q) => E(q, p.grubosc / 2000 * znakWierzchu(p, k) + wysokosc(q))), true)).join(''), [p, k, E, wysokosc]);
+  const obrys = useMemo(() => petleZ(p).map((n) => lamana(n.flatMap((a, i) => probki(a, wymagane(n[(i + 1) % n.length], 'wartość'), p.praca === 'plyta' ? 10 : 1)).map((q) => E(q, p.grubosc / 2000 * znakWierzchu(p, k) + wysokosc(q))), true)).join(''), [p, k, E, wysokosc]);
 
   return (
     <svg className={css.nakladka} width={szer} height={wys} aria-hidden>

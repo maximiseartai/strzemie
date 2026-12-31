@@ -32,6 +32,7 @@ import css from './powierzchnia.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
+import { obciazeniaZ, podporyZ } from './czesci.ts';
 
 export function Rysowanie({ p }: { p: Powierzchnia }) {
   const stoi = p.obrys.length > 0;
@@ -233,7 +234,7 @@ function NastepnyKrok({ p }: { p: Powierzchnia }) {
     return (
       <div className={cssPaska.krok} data-krok="">
         <Przyciski>
-          {wPoziomie ? <Przycisk znak={Lock} wariant="glowny" onClick={() => zmienPowierzchnie((q) => zmienPodpore(q, wymagane(q.podpory[0], 'podpora').id, (v) => ({ ...v, x: 'zablokowany' }) as Podpora))}>Zablokuj w poziomie</Przycisk> : podeprzyj}
+          {wPoziomie ? <Przycisk znak={Lock} wariant="glowny" onClick={() => zmienPowierzchnie((q) => zmienPodpore(q, wymagane(q.podpory[0], 'podpora').id, (v) => ('ugiecie' in v ? v : { ...v, x: 'zablokowany' })))}>Zablokuj w poziomie</Przycisk> : podeprzyj}
           {wynik.ruch ? <Przycisk znak={gra ? Pause : Play} onClick={() => useKolysanie.setState({ gra: !gra })}>{gra ? 'Zatrzymaj ruch' : 'Pokaż ruch'}</Przycisk> : null}
         </Przyciski>
       </div>
@@ -316,9 +317,9 @@ function Zaznaczone({ p }: { p: Powierzchnia }) {
   switch (z.co) {
     case 'otwor': { const o = p.otwory.find((v) => v.id === z.id); return o ? <Otwor p={p} id={o.id} /> : null; }
 
-    case 'podpora': { const v = (p.podpory as Podpora[]).find((q) => q.id === z.id); return v ? <PolaPodpory p={p} v={v} w={w} /> : null; }
+    case 'podpora': { const v = podporyZ(p).find((q) => q.id === z.id); return v ? <PolaPodpory p={p} v={v} w={w} /> : null; }
 
-    case 'obciazenie': { const o = (p.obciazenia as Obciazenie[]).find((q) => q.id === z.id); return o ? <PolaObciazenia p={p} o={o} /> : null; }
+    case 'obciazenie': { const o = obciazeniaZ(p).find((q) => q.id === z.id); return o ? <PolaObciazenia p={p} o={o} /> : null; }
 
     case 'naroze': {
       const v = [...p.obrys, ...p.otwory.flatMap((o) => (o.ksztalt === 'wielokat' ? o.naroza : []))].find((q) => q.id === z.id);
@@ -339,7 +340,7 @@ function Otwor({ p, id }: { p: Powierzchnia; id: string }) {
       if (v.id !== id) return v;
       const [sx, sy] = [(t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2];
       if (v.ksztalt === 'wielokat') return { id, ksztalt: 'kolo' as const, x: sx, y: sy, r: Math.min(b, h) / 2 };
-      return { id, ksztalt: 'wielokat' as const, naroza: ([[t.x0, t.y0], [t.x1, t.y0], [t.x1, t.y1], [t.x0, t.y1]] as const).map(([a, d], i) => ({ id: `${id}${'abcd'[i]!}`, x: a, y: d })) };
+      return { id, ksztalt: 'wielokat' as const, naroza: [{ id: `${id}a`, x: t.x0, y: t.y0 }, { id: `${id}b`, x: t.x1, y: t.y0 }, { id: `${id}c`, x: t.x1, y: t.y1 }, { id: `${id}d`, x: t.x0, y: t.y1 }] };
     }),
   }));
   return (
@@ -368,7 +369,7 @@ function PolaPodpory({ p, v, w }: { p: Powierzchnia; v: Podpora; w: Policzone | 
       {'szerokosc' in v ? <Pole nazwa="Szerokość" jednostka="mm" krok={50} miejsca={0} min={50} max={5000} wartosc={v.szerokosc} zmien={(q, s) => zmienPodpore(q, v.id, (u) => ('szerokosc' in u ? { ...u, szerokosc: s, s: wPodkladce(u.s, l, s) } : u))} /> : null}
       {'s' in v ? <Pole nazwa="Miejsce" jednostka="m" wartosc={v.s} min={0} max={l} zmien={(q, s) => zmienPodpore(q, v.id, (u) => ('szerokosc' in u ? { ...u, s: wPodkladce(s, l, u.szerokosc) } : u))} /> : null}
       {v.rodzaj === 'slup' && 'a' in v ? (
-        <><Pole nazwa="Wymiar wzdłuż x" jednostka="mm" krok={50} miejsca={0} min={100} max={3000} wartosc={v.a} zmien={(q, a) => zmienPodpore(q, v.id, (u) => ({ ...u, a }) as Podpora)} /><Pole nazwa="Wymiar wzdłuż y" jednostka="mm" krok={50} miejsca={0} min={100} max={3000} wartosc={v.b} zmien={(q, b) => zmienPodpore(q, v.id, (u) => ({ ...u, b }) as Podpora)} /></>
+        <><Pole nazwa="Wymiar wzdłuż x" jednostka="mm" krok={50} miejsca={0} min={100} max={3000} wartosc={v.a} zmien={(q, a) => zmienPodpore(q, v.id, (u) => (u.rodzaj === 'slup' && 'a' in u ? { ...u, a } : u))} /><Pole nazwa="Wymiar wzdłuż y" jednostka="mm" krok={50} miejsca={0} min={100} max={3000} wartosc={v.b} zmien={(q, b) => zmienPodpore(q, v.id, (u) => (u.rodzaj === 'slup' && 'b' in u ? { ...u, b } : u))} /></>
       ) : null}
       {reakcje.length > 0 ? <Liczby wiersze={reakcje} /> : null}
       <Usun nazwa="Usuń podporę" />
@@ -384,15 +385,21 @@ function PolaObciazenia({ p, o }: { p: Powierzchnia; o: Obciazenie }) {
   const zmien = (f: (q: Obciazenie) => Obciazenie) => (q: Powierzchnia) => zmienObciazenie(q, o.id, f);
   const l = 'krawedz' in o ? (krawedz(p, o.krawedz)?.dlugosc ?? 0) : 0;
   const slad = o.rodzaj === 'sila' && 'x' in o ? (o.slad ?? null) : undefined;
-  const ustawSlad = (s: { a: number; b: number } | null) => zmien((q) => { const { slad: _, ...bez } = q as Obciazenie & { slad?: unknown }; return (s ? { ...bez, slad: s } : bez) as Obciazenie; });
+  const ustawSlad = (s: { a: number; b: number } | null) => zmien((q) => {
+    if (q.rodzaj !== 'sila' || !('x' in q)) return q;
+    const { slad: _, ...bez } = q;
+
+    return s ? { ...bez, slad: s } : bez;
+  });
+
 
   return (
     <Grupa nazwa={o.rodzaj === 'sila' ? 'Siła' : 'Obciążenie'}>
       <Pole nazwa="Wartość" jednostka={jednostka} krok={o.rodzaj === 'sila' ? 10 : 1} wartosc={v} zmien={(q, n) => zmien((u) => zWartoscia(u, n))(q)} />
-      {o.rodzaj === 'krawedziowe' ? <Pole nazwa="Na końcu" jednostka={jednostka} krok={1} wartosc={o.q2 ?? o.q} zmien={(q, n) => zmien((u) => ({ ...u, q2: n }) as Obciazenie)(q)} /> : null}
-      {'szerokosc' in o ? <Pole nazwa="Szerokość" jednostka="mm" krok={50} miejsca={0} min={20} max={5000} wartosc={o.szerokosc} zmien={(q, n) => zmien((u) => ({ ...u, szerokosc: n }) as Obciazenie)(q)} /> : null}
+      {o.rodzaj === 'krawedziowe' ? <Pole nazwa="Na końcu" jednostka={jednostka} krok={1} wartosc={o.q2 ?? o.q} zmien={(q, n) => zmien((u) => (u.rodzaj === 'krawedziowe' ? { ...u, q2: n } : u))(q)} /> : null}
+      {'szerokosc' in o ? <Pole nazwa="Szerokość" jednostka="mm" krok={50} miejsca={0} min={20} max={5000} wartosc={o.szerokosc} zmien={(q, n) => zmien((u) => ('szerokosc' in u ? { ...u, szerokosc: n } : u))(q)} /> : null}
       {'s' in o ? <Pole nazwa="Miejsce" jednostka="m" wartosc={o.s} min={0} max={l} zmien={(q, n) => zmien((u) => ('szerokosc' in u ? { ...u, s: wPodkladce(n, l, u.szerokosc) } : u))(q)} /> : null}
-      {'krawedz' in o ? <WyborZRysunku nazwa="Kierunek" wartosc={String(o.pochylenie ?? 0)} odRazu={4} opcje={STRONY.map(({ wartosc, nazwa, Znak: Z }) => ({ wartosc, nazwa, podpis: nazwa, rysunek: <Z className={cssPaska.kafelek} strokeWidth={KRESKA} aria-hidden /> }))} onZmiana={(k) => zmienPowierzchnie(zmien((u) => ({ ...u, pochylenie: Number(k) }) as Obciazenie))} /> : null}
+      {'krawedz' in o ? <WyborZRysunku nazwa="Kierunek" wartosc={String(o.pochylenie ?? 0)} odRazu={4} opcje={STRONY.map(({ wartosc, nazwa, Znak: Z }) => ({ wartosc, nazwa, podpis: nazwa, rysunek: <Z className={cssPaska.kafelek} strokeWidth={KRESKA} aria-hidden /> }))} onZmiana={(k) => zmienPowierzchnie(zmien((u) => ('krawedz' in u ? { ...u, pochylenie: Number(k) } : u)))} /> : null}
       {slad === undefined ? null : (
         <>
           <ZaznacznikUkladu nazwa="Stoi na polu" wartosc={slad !== null} onZmiana={(tak) => zmienPowierzchnie(ustawSlad(tak ? { a: SLAD, b: SLAD } : null))} />
@@ -471,13 +478,13 @@ function Dane({ p }: { p: Powierzchnia }) {
         <ZaznacznikUkladu nazwa="Ciężar własny" wartosc={maCiezar(p)} onZmiana={(tak) => zmienPowierzchnie((q) => zCiezarem(q, tak))} />
         <ZaznacznikUkladu nazwa="Wartości już obliczeniowe" wartosc={gotowe} onZmiana={(tak) => zmienPowierzchnie((q) => { const { gammaC, gammaS, alfaCC } = q.parametry; const z = { ...WSPOLCZYNNIKI, gammaC, gammaS, alfaCC }; return { ...q, parametry: tak ? bezWspolczynnikow(z) : z }; })} />
         <ul className={cssPaska.lista}>
-          {(p.obciazenia as Obciazenie[]).map((o) => { const { v, jednostka } = wartoscObciazenia(o); return <li key={o.id}><button type="button" onClick={() => zaznacz({ co: 'obciazenie', id: o.id })}><span>{gdzie(p, o)}</span><span>{bezZer(v)}{'\u202f'}{jednostka}</span><ChevronRight size={16} aria-hidden /></button></li>; })}
+          {obciazeniaZ(p).map((o) => { const { v, jednostka } = wartoscObciazenia(o); return <li key={o.id}><button type="button" onClick={() => zaznacz({ co: 'obciazenie', id: o.id })}><span>{gdzie(p, o)}</span><span>{bezZer(v)}{'\u202f'}{jednostka}</span><ChevronRight size={16} aria-hidden /></button></li>; })}
         </ul>
       </Wiersz>
       {p.podpory.length > 0 || p.otwory.length > 0 ? (
         <Wiersz znak={ZNAK_GRUPY.belka} nazwa="Podpory i otwory" streszczenie={`${p.podpory.length} i ${p.otwory.length}`} klawisz="D" otwarty={otwarte === 'podpory'} onZmiana={otworz('podpory')}>
           <ul className={cssPaska.lista}>
-            {(p.podpory as Podpora[]).map((v, i) => <li key={v.id}><button type="button" onClick={() => zaznacz({ co: 'podpora', id: v.id })}><span>{i + 1}. {NAZWA_PODPARCIA[rodzajPodpory(p, v)].toLowerCase()}</span><span>{w ? zJednostka(w.praca === 'tarcza' ? (w.reakcje.find((r) => r.idPodpory === v.id)?.y ?? NaN) : (w.reakcje.find((r) => r.idPodpory === v.id)?.R ?? NaN), 'sila') : ''}</span><ChevronRight size={16} aria-hidden /></button></li>)}
+            {podporyZ(p).map((v, i) => <li key={v.id}><button type="button" onClick={() => zaznacz({ co: 'podpora', id: v.id })}><span>{i + 1}. {NAZWA_PODPARCIA[rodzajPodpory(p, v)].toLowerCase()}</span><span>{w ? zJednostka(w.praca === 'tarcza' ? (w.reakcje.find((r) => r.idPodpory === v.id)?.y ?? NaN) : (w.reakcje.find((r) => r.idPodpory === v.id)?.R ?? NaN), 'sila') : ''}</span><ChevronRight size={16} aria-hidden /></button></li>)}
             {p.otwory.map((o) => { const t = obszarOtworu(o); return <li key={o.id}><button type="button" onClick={() => zaznacz({ co: 'otwor', id: o.id })}><span>{p.praca === 'tarcza' ? 'Okno' : 'Otwór'}</span><span>{bezZer(t.x1 - t.x0)} × {bezZer(t.y1 - t.y0)}{'\u202f'}m</span><ChevronRight size={16} aria-hidden /></button></li>; })}
           </ul>
         </Wiersz>

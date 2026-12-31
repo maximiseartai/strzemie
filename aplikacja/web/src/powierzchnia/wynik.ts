@@ -14,7 +14,7 @@ import { dodajPretKratownicy } from '@strzemie/edycja/powierzchnia';
 import type { Oddane, Praca } from './pracownik.ts';
 import Pracownik from './pracownik.ts?worker&inline';
 import { useEkran } from './stan.ts';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
 
 interface StanWyniku {
   /** null = jeszcze nic nie policzono. */
@@ -30,9 +30,9 @@ export const useWynik = create<StanWyniku>(() => PUSTY);
 /** Zmieniła się sama kratownica albo nazwa, więc naprężenia są te same. */
 function taSamaBryla(a: Powierzchnia, b: Powierzchnia): boolean {
   if (a === b) return true;
-  const { kratownica: _a, nazwa: _x, ...x } = a as Tarcza;
-  const { kratownica: _b, nazwa: _y, ...y } = b as Tarcza;
-  return Object.keys({ ...x, ...y }).every((k) => x[k as keyof typeof x] === y[k as keyof typeof y]);
+  const [x, y] = wPare([a, b], (p) => new Map<string, unknown>(Object.entries(p).filter(([klucz]) => klucz !== 'kratownica' && klucz !== 'nazwa')));
+
+  return [...x.keys(), ...y.keys()].every((klucz) => x.get(klucz) === y.get(klucz));
 }
 
 /** Wątek, który liczy zawsze najnowsze zlecenie. Pośrednie przepadają. @param dlugie zlecenie, na którego koniec nowe nie czeka, tylko je przerywa */

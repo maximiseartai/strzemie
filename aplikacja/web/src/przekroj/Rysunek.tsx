@@ -55,7 +55,7 @@ export default function Rysunek({
   const d = wysokoscUzyteczna(projekt, wiersze, rozciaganaGora);
   const zginany = przekroj !== null && maMoment(przekroj);
   const os = zginany && !ukosnie ? przekroj.yOsi : null;
-  const pochylona = ukosnie ? osNaRysunku(przekroj!, u) : null;
+  const pochylona = ukosnie && przekroj ? osNaRysunku(przekroj, u) : null;
   const yOsi = os === null ? null : u.y(os);
   const zarysowany = przekroj?.zarysowany ?? false;
   const [powyzej, ponizej] = [{ y: u.gora, height: Math.max((yOsi ?? u.gora) - u.gora, 0) }, { y: yOsi ?? u.dol, height: Math.max(u.dol - (yOsi ?? u.dol), 0) }];

@@ -131,9 +131,9 @@ function Strzemie({ k }: { k: KsztaltPreta }) {
   return (
     <>
       <path className={css.strzemie} d={`M${punkty.map(px).join('L')}`} />
-      <text className={css.wymiarHaka} x={lewy - 5} y={WYS / 2 + 4.5} textAnchor="end">{k.srednicaOkregu === undefined ? '' : '⌀'}{zapis(wys!, 0)}</text>
+      <text className={css.wymiarHaka} x={lewy - 5} y={WYS / 2 + 4.5} textAnchor="end">{k.srednicaOkregu === undefined ? '' : '⌀'}{zapis(wymagane(wys, 'wysokość strzemienia'), 0)}</text>
       <text className={css.wymiarHaka} x={prawy + 6} y={WYS / 2 - 3}>{szer === undefined ? '' : `× ${zapis(szer, 0)}`}</text>
-      <text className={css.wymiarHaka} x={prawy + 6} y={WYS / 2 + 13}>haki {k.haki.poczatek!.prosty}</text>
+      <text className={css.wymiarHaka} x={prawy + 6} y={WYS / 2 + 13}>haki {wymagane(k.haki.poczatek, 'hak').prosty}</text>
     </>
   );
 }

@@ -3,7 +3,7 @@
  * więc na panelu i na bryle zawsze jest to samo. Czysta matematyka, bez przeglądarki.
  */
 import { KROK_KLATKI, klatkaPola, type Geometria, type PoleTemperatury, type Tablica } from '@strzemie/silnik';
-import { element, wymagane } from '@strzemie/silnik/krotki';
+import { element, wTrojke, wymagane } from '@strzemie/silnik/krotki';
 
 /** Punktów w wierszu i w kolumnie. Skrajne leżą dokładnie na krawędziach przekroju. */
 export const PUNKTY = 128;
@@ -106,7 +106,7 @@ const nieliniowo = (v: number) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 
 type Trojka = readonly [number, number, number];
 
 function naOklab(hex: string): Trojka {
-  const [r, g, b] = [1, 3, 5].map((i) => liniowo(Number.parseInt(hex.slice(i, i + 2), 16) / 255)) as [number, number, number];
+  const [r, g, b] = wTrojke([1, 3, 5], (i) => liniowo(Number.parseInt(hex.slice(i, i + 2), 16) / 255));
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -121,24 +121,26 @@ function zOklab([L, a, b]: Trojka): Trojka {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return [
+
+  return wTrojke([
     4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
-  ].map((v) => Math.round(255 * nieliniowo(Math.min(Math.max(v, 0), 1)))) as unknown as Trojka;
+  ], (v) => Math.round(255 * nieliniowo(Math.min(Math.max(v, 0), 1))));
 }
 
 const STOPNI = 256;
 
 /** Rampa z trzech kolorów jako tabela RGB, mieszana tak samo jak w shaderze i w legendzie. */
 export function tablicaKolorow(kolory: readonly [string, string, string]): Uint8Array {
-  const k = kolory.map(naOklab);
+  const [zimny, srodkowy, goracy] = wTrojke(kolory, naOklab);
   const wynik = new Uint8Array(STOPNI * 3);
   for (let i = 0; i < STOPNI; i++) {
     const u = (2 * i) / (STOPNI - 1);
-    const [a, b] = u < 1 ? [wymagane(k[0], 'wartość'), wymagane(k[1], 'wartość')] : [wymagane(k[1], 'wartość'), wymagane(k[2], 'wartość')];
+    const [a, b] = u < 1 ? [zimny, srodkowy] : [srodkowy, goracy];
     const t = u < 1 ? u : u - 1;
-    wynik.set(zOklab([0, 1, 2].map((q) => wymagane(a[q], 'wartość') + t * (wymagane(b[q], 'wartość') - wymagane(a[q], 'wartość'))) as unknown as Trojka), 3 * i);
+
+    wynik.set(zOklab([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])]), 3 * i);
   }
   return wynik;
 }

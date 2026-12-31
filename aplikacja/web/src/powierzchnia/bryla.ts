@@ -7,9 +7,10 @@ import { naKrawedzi, zakresNaKrawedzi, type Powierzchnia, type Punkt, type Siatk
 import { naHex } from '../ui/kolor.ts';
 import { osieKamery, type Kamera } from '../kamera/rzut.ts';
 import { krawedz, naZewnatrz } from '@strzemie/edycja/powierzchnia';
-import { naroza } from './otwory.ts';
 import { PODPARCIE, wSwiat } from './przestrzen.ts';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { paryWKolo, wTrojke, wymagane } from '@strzemie/silnik/krotki';
+import { petleZ } from './czesci.ts';
+import { zszyj } from '../zszyj.ts';
 
 export interface Rysunek3D {
   beton(b: Bufor | null): void;
@@ -128,14 +129,14 @@ function pisz(miejsca: number[], kolory: number[]) {
 export function trojkatyZDziurami(petle: readonly (readonly Punkt[])[]): [number, number, number][] {
   const [obrys, ...dziury] = petle.map((n) => n.map((q) => new Vector2(q.x, q.y)));
 
-  return ShapeUtils.triangulateShape(obrys!, dziury) as [number, number, number][];
+  return ShapeUtils.triangulateShape(wymagane(obrys, 'obrys kształtu'), dziury).map((t) => wTrojke([0, 1, 2], (i) => wymagane(t[i], 'wierzchołek trójkąta')));
 }
 
 /** Kształt wprost z dokumentu, więc idzie za ręką bez czekania na obliczenia. */
 export function brylaKsztaltu(p: Powierzchnia): Bufor {
   const [miejsca, kolory]: [number[], number[]] = [[], []];
   const { w, trojkat, sciana } = pisz(miejsca, kolory);
-  const petle = [p.obrys as readonly Punkt[], ...p.otwory.map(naroza)];
+  const petle = petleZ(p);
   const h = p.grubosc / 2000;
   const k = BETON();
   const wszystkie = petle.flat();
@@ -177,10 +178,13 @@ export function brylaPodpor(p: Powierzchnia): Bufor {
   const szary = mieszaj('var(--tekst)', 'var(--tlo)', 0.78);
   /** Graniastosłup na czworokącie w płaszczyźnie powierzchni, od `h0` do `h1` w poprzek niej. */
   const klocek = (n: readonly [Punkt, Punkt, Punkt, Punkt], h0: number, h1: number) => {
-    const [d, g] = [n.map((q) => w(p.praca, q, h0)), n.map((q) => w(p.praca, q, h1))] as [Trojka, Trojka, Trojka, Trojka][];
-    sciana(...d!, szary);
-    sciana(...g!, szary);
-    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; sciana(wymagane(d?.[i], 'wartość'), wymagane(d?.[j], 'wartość'), wymagane(g?.[j], 'grupa prętów'), wymagane(g?.[i], 'grupa prętów'), szary); }
+    const naWysokosci = (h: number): [Trojka, Trojka, Trojka, Trojka] => [w(p.praca, n[0], h), w(p.praca, n[1], h), w(p.praca, n[2], h), w(p.praca, n[3], h)];
+    const [d, g] = [naWysokosci(h0), naWysokosci(h1)];
+
+    sciana(...d, szary);
+    sciana(...g, szary);
+
+    for (const [dol, gora] of zszyj(paryWKolo(d), paryWKolo(g), 'bok słupa')) sciana(dol[0], dol[1], gora[1], gora[0], szary);
   };
   const h = p.grubosc / 2000;
   for (const v of p.podpory) {

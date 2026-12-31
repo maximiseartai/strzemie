@@ -5,7 +5,7 @@ import type { Powierzchnia, Punkt, Siatka } from '@strzemie/powierzchnie';
 import { zapis } from '../format.ts';
 import { zmienPowierzchnie } from '../stan/powierzchnia.ts';
 import { Przycisk } from '../ui/index.tsx';
-import { zmienObciazenie, type Obciazenie } from '@strzemie/edycja/powierzchnia';
+import { zmienObciazenie } from '@strzemie/edycja/powierzchnia';
 import { zaznacz, useEkran } from './stan.ts';
 import { SIATKI, useSzczyt } from './wynik.ts';
 import css from './powierzchnia.module.css';
@@ -41,7 +41,7 @@ export function Szczyt({ p }: { p: Powierzchnia }) {
         })}
       </dl>
       <p className={css.podSiatkami}>{slad ? 'Gęstsza siatka już prawie nic nie zmienia.' : wszystkie ? 'Płyta jest ta sama, zmieniły się tylko trójkąty. Im mniejsze, tym większa liczba, i tak bez końca.' : 'Ta sama płyta na coraz mniejszych trójkątach.'}</p>
-      {slad ? null : <Przycisk znak={Square} onClick={() => { zmienPowierzchnie((q) => zmienObciazenie(q, sila.id, (o) => ({ ...o, slad: { a: SLAD, b: SLAD } }) as Obciazenie)); zaznacz({ co: 'obciazenie', id: sila.id }); }}>Postaw siłę na polu {SLAD} × {SLAD}{'\u202f'}mm</Przycisk>}
+      {slad ? null : <Przycisk znak={Square} onClick={() => { zmienPowierzchnie((q) => zmienObciazenie(q, sila.id, (o) => (o.rodzaj === 'sila' && 'x' in o ? { ...o, slad: { a: SLAD, b: SLAD } } : o))); zaznacz({ co: 'obciazenie', id: sila.id }); }}>Postaw siłę na polu {SLAD} × {SLAD}{'\u202f'}mm</Przycisk>}
     </section>
   );
 }

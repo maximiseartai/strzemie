@@ -11,7 +11,8 @@ import { bezZer, type Kotwica } from '../uklad/rozmieszczenie.ts';
 import { jestPozioma } from '@strzemie/edycja/powierzchnia-wynik';
 import { krawedz, linie, naZewnatrz, obszar, obszarOtworu, type Obciazenie, type Podpora } from '@strzemie/edycja/powierzchnia';
 import { naEkran, wSwiat, type NaEkran } from './przestrzen.ts';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
+import { obciazeniaZ, podporyZ } from './czesci.ts';
 
 export interface Pole { x0: number; y0: number; x1: number; y1: number }
 export type CelPodpisu =
@@ -155,7 +156,7 @@ function obciazenia(p: Powierzchnia, k: Kamera, E: NaEkran, wysokosc: (q: Punkt)
   const podpisy: Podpis[] = [];
   const rzedy = new Map<string, number>();
   const opis = (o: Obciazenie, x: number, y: number, kotwica: Kotwica, v: number, jednostka: string) => podpisy.push(podpis(o.id, x, y, `${bezZer(v)}\u202f${jednostka}`, kotwica, { co: 'wartosc', id: o.id }));
-  const rysunki = (p.obciazenia as Obciazenie[]).flatMap((o): RysunekObciazenia[] => {
+  const rysunki = obciazeniaZ(p).flatMap((o): RysunekObciazenia[] => {
     if ('krawedz' in o) return naKrawedziSciany(p, k, E, o, rzedy, opis);
     const h = p.grubosc / 2000;
     if (o.rodzaj === 'sila' && 'x' in o) {
@@ -216,13 +217,15 @@ function obciazenia(p: Powierzchnia, k: Kamera, E: NaEkran, wysokosc: (q: Punkt)
   return { rysunki, podpisy };
 }
 
+const odcinekWolny = (poczatek: number, koniec: number): [number, number] => [poczatek, koniec];
+
 function naKrawedziSciany(p: Powierzchnia, k: Kamera, E: NaEkran, o: Extract<Obciazenie, { krawedz: string }>, rzedy: Map<string, number>, opis: (o: Obciazenie, x: number, y: number, kotwica: Kotwica, v: number, jednostka: string) => void): RysunekObciazenia[] {
   const kr: Krawedz | undefined = krawedz(p, o.krawedz);
   if (!kr || kr.kolo) return [];
   const z = naZewnatrz(p, kr);
   const wartosc = o.rodzaj === 'sila' ? o.P : o.q;
   const znak = Math.sign(wartosc || 1);
-  const d = kierunek(o.pochylenie).map((v) => v * znak) as [number, number];
+  const d = wPare(kierunek(o.pochylenie), (v) => v * znak);
   const e0 = rzutKierunku(k, { x: d[0], y: d[1], z: 0 });
   const dl = Math.hypot(...e0) || 1;
   const e: Px = [e0[0] / dl, e0[1] / dl];
@@ -246,9 +249,9 @@ function naKrawedziSciany(p: Powierzchnia, k: Kamera, E: NaEkran, o: Extract<Obc
   const q2 = o.q2 ?? o.q;
   const najwieksza = Math.max(Math.abs(o.q), Math.abs(q2), 1e-9);
   // Podpory stoją na tej samej krawędzi co podwieszone obciążenie, więc strzałki robią im miejsce.
-  const zajete = ciagnie ? (p.podpory as Podpora[]).flatMap((v) => ('krawedz' in v && v.krawedz === kr.id && v.rodzaj === 'slup' ? [zakresNaKrawedzi(v, kr.dlugosc)] : [])) : [];
+  const zajete = ciagnie ? podporyZ(p).flatMap((v) => ('krawedz' in v && v.krawedz === kr.id && v.rodzaj === 'slup' ? [zakresNaKrawedzi(v, kr.dlugosc)] : [])) : [];
   const zapas = 14 / k.s;
-  const wolne = zajete.sort((a, b) => a[0] - b[0]).reduce<[number, number][]>((c, [a, b]) => c.flatMap(([x, y]): [number, number][] => (b + zapas <= x || a - zapas >= y ? [[x, y]] : [...(a - zapas > x + 0.05 ? [[x, a - zapas] as [number, number]] : []), ...(b + zapas < y - 0.05 ? [[b + zapas, y] as [number, number]] : [])])), [[od, dokad]]);
+  const wolne = zajete.sort((a, b) => a[0] - b[0]).reduce<[number, number][]>((c, [a, b]) => c.flatMap(([x, y]): [number, number][] => (b + zapas <= x || a - zapas >= y ? [[x, y]] : [...(a - zapas > x + 0.05 ? [odcinekWolny(x, a - zapas)] : []), ...(b + zapas < y - 0.05 ? [odcinekWolny(b + zapas, y)] : [])])), [[od, dokad]]);
   const odsun = 2 + rzad * (PASMO + 6);
   const wysokosc = (s: number) => (PASMO * Math.abs(o.q + ((q2 - o.q) * (s - od)) / Math.max(dokad - od, 1e-9))) / najwieksza;
   const strona = ciagnie ? 1 : -1;

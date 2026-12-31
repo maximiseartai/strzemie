@@ -95,7 +95,7 @@ export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZa
                   <th scope="row">
                     <Pojecie
                       wTekscie uchwyt={uchwyt} tytul="Ściskanie, które usuwa rozciąganie"
-                      tresc={`Belkę zgina tu ${zJednostka(Math.abs(przekroj!.M), 'moment')}. Od takiej siły w środku ciężkości żadna krawędź nie byłaby rozciągana. Tak działa sprężenie.`}
+                      tresc={`Belkę zgina tu ${zJednostka(Math.abs(wymagane(przekroj, 'przekrój').M), 'moment')}. Od takiej siły w środku ciężkości żadna krawędź nie byłaby rozciągana. Tak działa sprężenie.`}
                     >
                       Bez rozciągania od
                     </Pojecie>, <span className={css.cichy}>kN</span>

@@ -182,7 +182,7 @@ function ZBoku({ u, kolumna, geometria, pole, punkt, kostka, fct, prety, strefa,
       {strzemiona.length > 0 && strzemie !== null ? (
         <Pojecie uchwyt={uchwyt} tytul="Strzemię" tresc="Przecina ukośną rysę i trzyma jej brzegi razem, czego poziome pręty same nie zrobią.">
           {strzemiona.map((v) => <line key={v} x1={v} x2={v} y1={u.gora + 6} y2={u.dol - 6} className={css.pole} stroke="transparent" strokeWidth="12" data-pomocnicze="" />)}
-          {strzemiona.map((v) => <line key={v} x1={v} x2={v} y1={u.gora + 6} y2={u.dol - 6} className={wlasne.zbrojenie} strokeWidth={Math.max(strefa!.srednica * u.skala, 1.5)} />)}
+          {strzemiona.map((v) => <line key={v} x1={v} x2={v} y1={u.gora + 6} y2={u.dol - 6} className={wlasne.zbrojenie} strokeWidth={Math.max(wymagane(strefa, 'strefa strzemion').srednica * u.skala, 1.5)} />)}
           <text x={wKolumnie(strzemie, 26)} y={odDolu ? u.gora - 7 : u.dol + 15} className={css.objasniony} textAnchor="middle">strzemię</text>
         </Pojecie>
       ) : null}

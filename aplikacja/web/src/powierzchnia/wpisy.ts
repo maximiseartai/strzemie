@@ -7,6 +7,8 @@ import { obszar, obszarOtworu, rozsun, ustawOtwor, zmienObciazenie, type Obciaze
 import { naEkran } from './przestrzen.ts';
 import type { Podpis } from './rozmieszczenie.ts';
 import { ekran, ustaw } from './stan.ts';
+import { obciazeniaZ } from './czesci.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 let pole: HTMLInputElement | null = null;
 export const podlaczPole = (p: HTMLInputElement | null): void => { pole = p; };
@@ -31,15 +33,16 @@ export function otworzWpis({ cel, pole: p }: Pick<Podpis, 'cel' | 'pole'>, tekst
   const [x, y] = [(p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2];
   const wspolne = { x, y, bezZmian: tekst === undefined };
   if (cel.co === 'wartosc') {
-    const o = (usePowierzchnia.getState().powierzchnia!.obciazenia as Obciazenie[]).find((v) => v.id === cel.id);
+    const o = obciazeniaZ(wymagane(usePowierzchnia.getState().powierzchnia, 'otwarta tarcza albo płyta')).find((v) => v.id === cel.id);
     if (!o) return;
     const { v, jednostka } = wartosc(o);
     return ustaw({
       wpis: {
         ...wspolne, jednostka, nazwa: 'Wartość', tekst: tekst ?? bezZer(v, 3), zatwierdz: ([nowa]) => {
-          zmienPowierzchnie((s) => zmienObciazenie(s, cel.id, (q) => zWartoscia(q, nowa!)));
+          if (nowa === undefined) return;
+          zmienPowierzchnie((s) => zmienObciazenie(s, cel.id, (q) => zWartoscia(q, nowa)));
           // Następne będzie takie samo, bo w zadaniach wartości się powtarzają.
-          ustaw(o.rodzaj === 'sila' ? { sila: nowa! } : { rozlozone: nowa! });
+          ustaw(o.rodzaj === 'sila' ? { sila: nowa } : { rozlozone: nowa });
         },
       },
     });
@@ -47,21 +50,21 @@ export function otworzWpis({ cel, pole: p }: Pick<Podpis, 'cel' | 'pole'>, tekst
   ustaw({
     wpis: {
       ...wspolne, jednostka: 'm', nazwa: 'Wymiar', tekst: tekst ?? bezZer(cel.wartosc, 3), zatwierdz: ([nowa]) => {
-        if (!(nowa! >= 0)) return;
+        if (nowa === undefined || !(nowa >= 0)) return;
         zmienPowierzchnie((s) => {
-          if (cel.co === 'wymiar') return nowa! > 0.1 ? rozsun(s, cel.os, cel.odcinek, nowa!) : s;
+          if (cel.co === 'wymiar') return nowa > 0.1 ? rozsun(s, cel.os, cel.odcinek, nowa) : s;
           const o = s.otwory.find((v) => v.id === cel.id);
           if (!o) return s;
           const [t, c] = [obszarOtworu(o), obszar(s.obrys)];
           // Odległość liczy się od najbliższego betonu, a okno przesuwa się o tyle, o ile ona się zmieniła.
-          const d = nowa! - cel.wartosc;
+          const d = nowa - cel.wartosc;
           switch (cel.pole) {
             case 'x': return ustawOtwor(s, cel.id, { x: t.x0 - c.x0 + d });
             case 'doPrawej': return ustawOtwor(s, cel.id, { x: t.x0 - c.x0 - d });
             case 'y': return ustawOtwor(s, cel.id, { y: t.y0 - c.y0 + d });
             case 'doGory': return ustawOtwor(s, cel.id, { y: t.y0 - c.y0 - d });
-            case 'b': return ustawOtwor(s, cel.id, { b: nowa! });
-            case 'h': return ustawOtwor(s, cel.id, { h: nowa! });
+            case 'b': return ustawOtwor(s, cel.id, { b: nowa });
+            case 'h': return ustawOtwor(s, cel.id, { h: nowa });
             default: return cel.pole satisfies never;
           }
         });
