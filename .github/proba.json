@@ -1,0 +1,11 @@
+{
+  "test": "aplikacja/web/e2e/pekniecie.test.ts:133",
+  "projekt": "chromium",
+  "testow": 1,
+  "powtorzen": [
+    1,
+    1,
+    1,
+    1
+  ]
+}
