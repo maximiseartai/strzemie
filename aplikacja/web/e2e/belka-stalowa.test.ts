@@ -21,6 +21,8 @@ const rysunek = (page: Page): Locator => page.getByRole('group', { name: 'Rysune
 
 const ktoTrzyma = (page: Page, kto: 'Nic' | 'Belki' | 'Płyta'): Locator => page.getByRole('group', { name: 'Kto trzyma górny pas' }).getByRole('button', { name: kto, exact: true });
 
+const rozdzial = (page: Page, id: string): Locator => page.locator(`[data-rozdzial="${id}"]`).getByRole('button').first();
+
 async function otworz(page: Page): Promise<void> {
   await page.goto(`/#konstrukcja=${await koduj(START)}`);
   await expect(odpowiedz(page)).toHaveText(zdanie(START));
@@ -58,7 +60,7 @@ test('z listy warunków przechodzi się do rachunku, a metoda z zakładki Norma 
   await otworz(page);
   await odpowiedz(page).getByRole('button').click();
   await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: /^Zwichrzenie/ }).click();
-  await expect(page.getByRole('button', { name: /^Zwichrzenie/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(rozdzial(page, 'stal-zwichrzenie')).toHaveAttribute('aria-expanded', 'true');
   await bezUwag(page);
 
   await otworzWidok(page, '3D');
@@ -69,7 +71,7 @@ test('z listy warunków przechodzi się do rachunku, a metoda z zakładki Norma 
   await expect(odpowiedz(page)).toHaveText(zdanie(zmienElementStalowy(ustawKtoTrzyma(START, 'belki'), { metoda: 'ogolna' })));
   await bezUwag(page);
   await page.getByRole('button', { name: /^W uproszczeniu, 6\.3\.2\.4/ }).click();
-  await expect(page.getByRole('button', { name: /^Zwichrzenie metodą uproszczoną/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(rozdzial(page, 'zwichrzenie-uproszczone')).toHaveAttribute('aria-expanded', 'true');
   await bezUwag(page);
 });
 
