@@ -1,12 +1,12 @@
 /**
- * Metoda przemieszczeń, klasycznie i macierzowo, nośność graniczna i drgania na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdzają zadania
+ * Metoda przemieszczeń, klasycznie i macierzowo, nośność graniczna i drgania na belce i na ramie, myszą i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdzają zadania
  * z zajęć i Python.
  */
 import type { Locator, Page } from '@playwright/test';
 import { czteryCyfry, drgania, liniaWplywuUkladu, odpowiedz, wartoscLinii, wzajemnosc, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, statecznosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
 import type { Uklad } from '@strzemie/uklady';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
-import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
+import { expect, poKlatkach, przeciagnij, test, zMenu } from './zaplecze.ts';
 
 const W = '\u202f';
 const tekst = (v: number) => czteryCyfry(v);
@@ -243,7 +243,6 @@ test('drgania ramy: częstość siły dochodzi do rezonansu, a kroki to liczą',
   await expect(zdanie(page)).toHaveText(/^Masa 1 wychyla się o/);
   const czestosc = page.getByRole('slider', { name: 'Częstość siły' });
   const przed = await wartosc(czestosc);
-  // Na telefonie krzywa jest niżej niż ekran.
   await czestosc.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await przeciagnij(page, uchwyt(czestosc), 12, 0);
   expect(await wartosc(czestosc)).toBeGreaterThan(przed);
@@ -401,7 +400,7 @@ test.describe('mniej ruchu', () => {
     await otworz(page, 'Drgania z masami', 'Belka na trzech podporach');
     const ksztalt = page.locator('[data-drgania]');
     const klatka = await ksztalt.getAttribute('d');
-    await page.waitForTimeout(400);
+    await poKlatkach(page, 24);
     expect(await ksztalt.getAttribute('d')).toBe(klatka);
     await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
     await page.getByRole('button', { name: 'Zwolnij blokadę' }).click();

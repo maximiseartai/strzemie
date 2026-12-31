@@ -26,7 +26,6 @@ async function wpisz(page: Page, ...wartosci: (string | null)[]): Promise<void> 
     await page.keyboard.press('Enter');
   }
 }
-const telefon = (page: Page) => page.evaluate(() => matchMedia('(pointer: coarse)').matches);
 
 test('kto ma sam przekrój, trafia do niego w dwóch kliknięciach: z menu i z kształtu belki', async ({ page }) => {
   await otworz(page);
@@ -37,7 +36,6 @@ test('kto ma sam przekrój, trafia do niego w dwóch kliknięciach: z menu i z k
 });
 
 test('teownik z półkolem: trzy kafelki i liczby z klawiatury', async ({ page }) => {
-  test.skip(test.info().project.name === 'telefon', 'Na telefonie kursor nie wchodzi sam do pola, bo zasłoniłby planszę klawiaturą.');
   await otworz(page);
   await page.getByRole('button', { name: 'Wyczyść' }).click();
   await expect(page.getByText('Dołóż pierwszy klocek albo weź gotowy układ.')).toBeVisible();
@@ -79,7 +77,6 @@ test('chwycona półka przykleja się z powrotem do środnika, a cofnięcie to j
 });
 
 test('środek ciężkości, osie i liczby zmieniają się w tej samej klatce co klocek', async ({ page }) => {
-  test.skip(test.info().project.name === 'telefon');
   await otworz(page);
   await gotowy(page, 'C, L i I');
   const r = (await klocek(page, 3).boundingBox())!;
@@ -109,7 +106,6 @@ test('środek ciężkości, osie i liczby zmieniają się w tej samej klatce co 
 });
 
 test('klawiatura: strzałka przesuwa, R obraca, Delete usuwa, Esc odznacza, a dopiero potem wychodzi', async ({ page }) => {
-  test.skip(test.info().project.name === 'telefon');
   await otworz(page);
   await klocek(page, 2).focus();
   await page.keyboard.press('Shift+ArrowUp');
@@ -184,21 +180,11 @@ test('przekrój zostaje po odświeżeniu, a cofanie nie rusza belki', async ({ p
   await zMenu(page, 'Dowolny przekrój');
   await expect(liczba(page, 'Pole')).toHaveText('88,37');
   await page.getByRole('button', { name: 'Wróć do belki (Esc)' }).click();
-  if (!(await telefon(page))) await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeDisabled();
-});
-
-test('palec przesuwa klocek, a nie stronę', async ({ page }) => {
-  test.skip(test.info().project.name !== 'telefon');
-  await otworz(page);
-  const przed = (await plansza(page).boundingBox())!.y;
-  await przeciagnij(page, klocek(page, 2), 20, 60);
-  expect((await plansza(page).boundingBox())!.y).toBe(przed);
-  await expect(klocek(page, 2)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeDisabled();
 });
 
 for (const na of ['Klocki', 'Rdzeń', 'Naprężenia'] as const) {
   test(`axe nie zgłasza nic w widoku ${na}`, async ({ page }) => {
-    test.skip(test.info().project.name === 'webkit');
     await otworz(page);
     await gotowy(page, 'Strzałka');
     if (na === 'Klocki') await klocek(page, 2).click();
@@ -214,6 +200,8 @@ test('pręt ściskany: dwie płaszczyzny, Euler albo Tetmajer-Jasiński i droga 
   const karta = page.getByRole('region', { name: 'Ściskanie osiowe' });
   // Teownik z dwóch prostokątów 20 na 60: I_z = 40 cm⁴, A = 24 cm², więc i_z = 1,291 cm i λ_z = 300 / 1,291.
   await expect(karta.getByRole('heading', { level: 2 })).toHaveText(/^Wyboczy się wokół osi z przy sile 92,12\skN$/);
+  await karta.getByRole('button', { name: 'Skąd wzór na σkr' }).click();
+  await expect(karta.getByText('Smukłość zamiast długości')).toBeVisible();
   await expect(karta.getByRole('list').first().getByRole('listitem')).toHaveCount(7);
   await expect(karta).toContainText('Naprężenie krytyczne, Euler');
   await expect(karta.getByRole('textbox', { name: 'Granica proporcjonalności, MPa' })).toHaveValue('200');
@@ -325,4 +313,55 @@ test('skręcana skrzynka: obok dokładnych naprężeń stoi wzór Bredta z zaję
 
   const najcienszaScianka = 4e6 / (2 * 94 * 152 * 6);
   await expect(page.getByRole('region', { name: 'Skręcanie ze wzoru dla cienkich ścianek' })).toContainText(`tak jak na zajęciach: ${najcienszaScianka.toFixed(2).replace('.', ',')} MPa`);
+
+  const kat = page.getByRole('region', { name: 'Kąt skręcenia' });
+  const naMetr = await kat.getByRole('heading').textContent();
+  await kat.getByRole('textbox', { name: 'Długość pręta, m' }).fill('3');
+  await page.keyboard.press('Enter');
+  await expect(kat.getByRole('heading')).not.toHaveText(naMetr!);
+  await expect(kat.getByRole('heading')).toHaveText(/^Koniec pręta obróci się o 0,\d+\srad$/);
+});
+
+test('pytania o przekrój: równe momenty, kąt siły, skręcanie i inna oś', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Pytania o przekrój' }).click();
+  const karta = page.getByRole('region', { name: 'Pytania o przekrój' });
+
+  const zapytaj = async (pytanie: string): Promise<void> => {
+    await karta.getByRole('combobox', { name: 'Pytanie' }).click();
+    await page.getByRole('option', { name: pytanie }).click();
+  };
+
+  await karta.getByRole('button', { name: /^Ustaw/ }).click();
+  await expect(karta.getByRole('status')).toContainText('Wtedy każda oś przez środek jest główna.');
+  await zapytaj('Przy jakim kącie siły oba σ są równe?');
+  await expect(karta.getByRole('status')).toContainText('° od pionu');
+  await zapytaj('Ile wynosi I względem innej osi?');
+  await karta.getByRole('textbox', { name: 'Znany moment I₁, cm⁴' }).fill('288');
+  await page.keyboard.press('Enter');
+  await expect(karta.getByRole('status')).toHaveText(/^I₂ = 78(,0+)? cm⁴$/);
+  await zapytaj('Czy siła w tym miejscu skręca pręt?');
+  await expect(karta.getByRole('status')).toHaveText('Nie skręca. Siła przechodzi przez środek ścinania.');
+  await karta.getByRole('textbox', { name: 'Linia siły od lewej krawędzi, mm' }).fill('10');
+  await page.keyboard.press('Enter');
+  await expect(karta.getByRole('status')).toContainText('Skręca.');
+});
+
+test('moment statyczny z całki dla wybranej figury, a w punkcie pełzanie i relaksacja', async ({ page }) => {
+  await otworz(page);
+  await gotowy(page, 'Strzałka');
+  await page.getByRole('button', { name: 'Wzory i podstawienia' }).click();
+  await page.getByRole('combobox', { name: 'Figura' }).click();
+  await page.getByRole('option', { name: 'Półkole r 30' }).click();
+  await expect(page.getByRole('region', { name: 'Moment statyczny z definicji' })).toContainText('18\u202fcm³');
+
+  await patrz(page, 'Naprężenia');
+  await page.getByRole('button', { name: 'Co się stanie po latach' }).click();
+  const karta = page.getByRole('region', { name: 'Pełzanie i relaksacja' });
+  await expect(karta.getByRole('heading')).toHaveText('Pełzanie');
+  await expect(karta.getByRole('img', { name: /^Naprężenie zostaje/ })).toBeVisible();
+  await karta.getByRole('button', { name: 'Stała długość' }).click();
+  await expect(karta.getByRole('heading')).toHaveText('Relaksacja');
+  await expect(karta.getByRole('img', { name: /^Odkształcenie zostaje/ })).toBeVisible();
+  await expect(karta).toContainText('spadnie 3 razy');
 });

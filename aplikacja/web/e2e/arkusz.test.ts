@@ -5,7 +5,7 @@ import { PRZYKLADY_ZE_STUDIOW } from '../src/przyklady/ze-studiow.ts';
 import { ile } from './lista.ts';
 import { kartki } from './papier.ts';
 import { pl } from './silnik.ts';
-import { doDruku, expect, odpowiedz, otworzWidok, test, zMenu } from './zaplecze.ts';
+import { doDruku, expect, odpowiedz, otworzPrzyklad, otworzWidok, test } from './zaplecze.ts';
 
 const { projekt: ZEBRO } = PRZYKLADY_ZE_STUDIOW.find((p) => p.id === 'S5')!;
 const wynik = analizuj(ZEBRO);
@@ -15,11 +15,7 @@ const minus = (v: number, miejsca = 1) => pl(v, miejsca).replace('-', '−');
 
 async function otworzZebro(page: Page): Promise<void> {
   await page.goto('/');
-  await zMenu(page, 'Przykładowe belki');
-  await page.getByRole('button', { name: ZEBRO.nazwa }).click();
-  // Na dotyku pierwsze stuknięcie pokazuje opis, a belkę otwiera przycisk w nim.
-  const otworz = page.getByRole('button', { name: 'Otwórz belkę' });
-  if (await otworz.isVisible().catch(() => false)) await otworz.click();
+  await otworzPrzyklad(page, ZEBRO.nazwa);
   await expect(odpowiedz(page)).toHaveText(/^Belka wytrzyma/);
 }
 const uchwyt = (page: Page, nazwa: string | RegExp, nr = 0) => page.getByRole('slider', { name: nazwa }).nth(nr);
@@ -81,7 +77,6 @@ test('koniec pręta w ręku: linia nośności, masa i liczby zmieniają się w t
   });
   const [przed, po] = await stan();
   for (const co of ['uchwyt', 'x', 'nosnosc', 'masa'] as const) expect(po[co], co).not.toBe(przed[co]);
-  // WebKit po zmianie rysunku zgłasza jeszcze raz prawdziwe miejsce myszy, więc dalej idzie już ona.
   await page.mouse.move(r.x + r.width / 2 - 72, r.y + r.height / 2, { steps: 4 });
   // Pręt jest teraz za krótki: widać, gdzie i ile brakuje, i mówi to też warunek w pasku.
   await expect(page.getByText(/^brakuje [\d,]+/)).toBeVisible();
@@ -132,8 +127,7 @@ test('tabela wymiarowania ma każde przęsło i podporę, a wiersz pokazuje swoj
   expect((kropka.x + kropka.width / 2 - rysunek.x) / rysunek.width).toBeCloseTo(0.5, 1);
 });
 
-test('wydruk na A2 ma tabelkę rysunkową, wybraną skalę i obwiednię', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Plik PDF potrafi zapisać tylko Chromium.');
+test('wydruk na A2 ma tabelkę rysunkową, wybraną skalę i obwiednię', async ({ page }) => {
   await otworzZebro(page);
   await doDruku(page, 'Rozrysowanie prętów');
   await page.getByRole('button', { name: 'Drukuj rysunek' }).click();

@@ -1,15 +1,17 @@
 import { z } from 'zod';
 import type { Tresc } from '@strzemie/dokumenty';
 import { zmienDlugosc } from '@strzemie/edycja/belka';
+import { belkaStalowaNaStart, ustawRozpietoscBelki } from '@strzemie/edycja/belka-stalowa';
 import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
 import { slupStartowy, ustawWysokosc } from '@strzemie/edycja/slup';
 import { startowaStopa } from '@strzemie/edycja/stopa';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import { projektStartowy } from '@strzemie/silnik';
-import { dwaWarianty, teczkaZRzutu, zalozeniaDomyslne } from '@strzemie/strop';
+import { ciezarPodlogi, dwaWarianty, jednaLiczba, teczkaZRzutu, zalozeniaDomyslne } from '@strzemie/strop';
 import type { WartosciParametrow } from '@strzemie/uklady';
 import { cel } from './cel.ts';
 import { poprawnaTresc } from './czytnik.ts';
+import { GRANICE_BELKI_STALOWEJ } from './rodzaje/belka-stalowa.ts';
 import { BladNarzedzia } from './typ.ts';
 import { cudze, idy, zdanie } from './zdanie.ts';
 
@@ -47,11 +49,12 @@ function strop(w: Wymiary): Tresc {
   const [wzdluz, wPoprzek] = dwaWarianty({ dlugosc: Math.max(a, b), szerokosc: Math.min(a, b), brzeg });
   const zalozenia = zalozeniaDomyslne();
 
-  return teczkaZRzutu(w.podciagi === 'szerokosc' ? wPoprzek : wzdluz, { ...zalozenia, g: liczbaZ(w, 'obciazenieStale', zalozenia.g, 0, 50), q: liczbaZ(w, 'obciazenieZmienne', zalozenia.q, 0, 50), oporGruntu: liczbaZ(w, 'oporGruntu', zalozenia.oporGruntu, 20, 2000), wysokoscSlupa: liczbaZ(w, 'wysokoscSlupa', zalozenia.wysokoscSlupa, 2, 12) });
+  return teczkaZRzutu(w.podciagi === 'szerokosc' ? wPoprzek : wzdluz, { ...zalozenia, warstwy: jednaLiczba(liczbaZ(w, 'obciazenieStale', ciezarPodlogi(zalozenia.warstwy), 0, 50)), q: liczbaZ(w, 'obciazenieZmienne', zalozenia.q, 0, 50), oporGruntu: liczbaZ(w, 'oporGruntu', zalozenia.oporGruntu, 20, 2000), wysokoscSlupa: liczbaZ(w, 'wysokoscSlupa', zalozenia.wysokoscSlupa, 2, 12) });
 }
 
 export const ZACZATKI_NOWEGO = {
   belka: { parametry: [{ klucz: 'dlugosc', opis: 'm, od 0,5 do 60' }], zbuduj: (w) => zmienDlugosc(projektStartowy(), liczbaZ(w, 'dlugosc', 6, 0.5, 60)) },
+  belka_stalowa: { parametry: [{ klucz: 'rozpietosc', opis: 'm, od 1 do 30' }], zbuduj: (w) => ustawRozpietoscBelki(belkaStalowaNaStart(), liczbaZ(w, 'rozpietosc', 6, ...GRANICE_BELKI_STALOWEJ.rozpietosc)) },
   rama: zPrzesuwania('rama'),
   rama_pietrowa: zPrzesuwania('pietra'),
   rama_projektu: zPrzesuwania('projekt'),

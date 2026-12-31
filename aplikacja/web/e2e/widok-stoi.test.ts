@@ -14,7 +14,7 @@ interface Przesuniecie extends PerformanceEntry {
 
 declare global {
   interface Window {
-    ruchyPodPalcem: string[];
+    ruchyPodKursorem: string[];
   }
 }
 
@@ -43,7 +43,7 @@ const nagrywajRuchy = (page: Page): Promise<void> => page.evaluate(() => {
   const staloPrzedOtwarciem = new WeakSet<Node>(document.querySelectorAll('*'));
   let zmianaEkranu: number | null = null;
   const ruchy: string[] = [];
-  window.ruchyPodPalcem = ruchy;
+  window.ruchyPodKursorem = ruchy;
 
   new PerformanceObserver((lista) => {
     for (const { startTime, sources } of lista.getEntries() as Przesuniecie[]) {
@@ -69,10 +69,22 @@ async function ruchyPoOtwarciu(page: Page, otworz: (page: Page) => Promise<void>
   await page.waitForLoadState('networkidle');
   await ustoi(page, () => page.getByRole('main').innerText());
 
-  return page.evaluate(() => window.ruchyPodPalcem);
+  return page.evaluate(() => window.ruchyPodKursorem);
 }
 
-test.beforeEach(({ browserName }) => { test.skip(browserName !== 'chromium', 'Tylko Chromium zgłasza przesunięcia układu.'); });
+async function konstrukcjaStoi(page: Page, karta: string): Promise<void> {
+  await page.goto('/');
+  const wybor = page.getByRole('main').getByRole('button', { name: karta, exact: true });
+  await expect(wybor).toBeVisible();
+
+  const poElemencie = await ruchyPoOtwarciu(page, async () => {
+    await wybor.click();
+    await expect(odpowiedz(page)).toBeVisible();
+  });
+
+  expect(poElemencie).toEqual([]);
+  expect(await ruchyPoOtwarciu(page, zakladka('Obliczenia'))).toEqual([]);
+}
 
 for (const [widok, otworz] of Object.entries(WIDOKI_BELKI)) {
   test(`belka, ${widok}: po otwarciu nic do naciśnięcia się nie przesuwa`, async ({ page }) => {
@@ -87,18 +99,11 @@ test.describe('konstrukcje', () => {
   test.use({ pierwszyRaz: true });
 
   for (const karta of KONSTRUKCJE) {
-    test(`${karta}: po otwarciu elementu i jego obliczeń nic do naciśnięcia się nie przesuwa`, async ({ page }) => {
-      await page.goto('/');
-      const wybor = page.getByRole('main').getByRole('button', { name: karta, exact: true });
-      await expect(wybor).toBeVisible();
-
-      const poElemencie = await ruchyPoOtwarciu(page, async () => {
-        await wybor.click();
-        await expect(odpowiedz(page)).toBeVisible();
-      });
-
-      expect(poElemencie).toEqual([]);
-      expect(await ruchyPoOtwarciu(page, zakladka('Obliczenia'))).toEqual([]);
-    });
+    test(`${karta}: po otwarciu elementu i jego obliczeń nic do naciśnięcia się nie przesuwa`, ({ page }) => konstrukcjaStoi(page, karta));
   }
+
+  test('Rama z projektu na pół ekranu: znacznik osi od razu stoi nad legendą', async ({ page }) => {
+    await page.setViewportSize({ width: 638, height: 614 });
+    await konstrukcjaStoi(page, 'Rama z projektu');
+  });
 });

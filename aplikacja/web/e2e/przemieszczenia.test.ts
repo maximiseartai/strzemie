@@ -1,6 +1,6 @@
-/** Mechanika budowli: cała droga na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
+/** Mechanika budowli: cała droga na belce i na ramie, myszą i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
 import type { Locator, Page } from '@playwright/test';
-import { czteryCyfry, metodaSil, odPrzyczyn, przygotujPrzemieszczenie, rownania, ruchPunktu, wedlugPrzyczyn, wPunkcie, wspolczynnik } from '@strzemie/metody';
+import { czteryCyfry, metodaSil, odPrzyczyn, pracaUkladu, przygotujPrzemieszczenie, rownania, ruchPunktu, wedlugPrzyczyn, wPunkcie, wspolczynnik } from '@strzemie/metody';
 import { policzUklad, type Uklad } from '@strzemie/uklady';
 import { koduj } from '@strzemie/edycja/kod';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
@@ -78,6 +78,10 @@ test('rama: tabela z formularza, podział na figury bez zmiany sumy i wskazana f
   await otworzKrok(page, 'wynik');
   await krok(page, 'wynik').getByRole('button', { name: `${tekst(1000 * ruchPunktu(z, ['sily'], 'pionowo'))}\u202fmm` }).click();
   await expect(odpowiedz(page).getByRole('heading')).toHaveText(/w dół$/);
+
+  await otworzKrok(page, 'praca');
+  await expect(krok(page, 'praca')).toContainText(tekst(pracaUkladu(z.wynik).zewnetrznaKJ));
+  await expect(krok(page, 'praca')).toContainText('To twierdzenie Clapeyrona.');
 });
 
 test('trzy przyczyny osobno i razem', async ({ page }) => {
@@ -199,8 +203,8 @@ test('kratownica: siły w prętach, tabela prętów i dobór rury', async ({ pag
   await expect(page.getByRole('combobox', { name: 'Profil, Wszystkie pręty' })).toHaveText(/^RK /);
 });
 
-test('δ w jednym wierszu trafia do schowka, a stan ma ten sam kolor na wykresie i pod symbolem', async ({ page, context, browserName }) => {
-  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('δ w jednym wierszu trafia do schowka, a stan ma ten sam kolor na wykresie i pod symbolem', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await otworz(page, 'Belka na trzech podporach', 'Metoda sił');
   await krok(page, 'podstawowy').getByRole('button', { name: /^Bez więzi/ }).first().click();
   await otworzKrok(page, 'stany');
@@ -210,7 +214,7 @@ test('δ w jednym wierszu trafia do schowka, a stan ma ten sam kolor na wykresie
   const wiersz = krok(page, 'wspolczynniki').getByRole('group', { name: 'To samo w jednym wierszu' });
   await wiersz.getByRole('button', { name: 'Kopiuj' }).click();
   await expect(wiersz.getByRole('button', { name: 'Skopiowane' })).toBeVisible();
-  if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^δ11 = \(.+\) \/ EI = .+ \/ EI$/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^δ11 = \(.+\) \/ EI = .+ \/ EI$/);
 });
 
 test('rama z przegubem: tarcze, dowód niezmienności i siły, które przegub oddaje obu tarczom', async ({ page }) => {
@@ -283,6 +287,40 @@ test('zapis z innej uczelni zmienia litery, a nie liczby', async ({ page }) => {
   await wybierz(page, 'Oznaczenia z uczelni', 'Wrocław');
   await expect(krok(page, 'stopien')).not.toContainText('SSN');
   await expect(page.getByRole('button', { name: 'V', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('każde równanie obu metod mówi słowami, czego dotyczy', async ({ page }) => {
+  await otworz(page, 'Rama z ukośnym słupem', 'Metoda sił');
+  await page.getByRole('group', { name: 'Układy podstawowe' }).getByRole('button').first().click();
+  await otworzKrok(page, 'znaczenie');
+  await expect(krok(page, 'znaczenie')).toContainText(/, więc (przesuwy|obroty) od X₁.* i obciążenia dają razem zero\./);
+
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
+  await otworzKrok(page, 'znaczenie');
+  await expect(krok(page, 'znaczenie')).toContainText('naprawdę nie ma, więc jej moment musi być zerem');
+  await krok(page, 'znaczenie').getByRole('button', { name: 'Równanie 3' }).click();
+  await expect(krok(page, 'znaczenie')).toContainText('naprawdę nie ma, więc jej siła musi być zerem');
+});
+
+test('twierdzenie redukcyjne: krok z wyprowadzeniem pojawia się razem z układem podstawowym', async ({ page }) => {
+  await otworz(page, 'Rama ze słupem i ryglem');
+  await expect(krok(page, 'redukcyjne')).toHaveCount(0);
+  await otworzKrok(page, 'jednostkowy');
+  await krok(page, 'jednostkowy').getByRole('button', { name: 'Twierdzenie redukcyjne' }).click();
+  await otworzKrok(page, 'redukcyjne');
+  await expect(krok(page, 'redukcyjne')).toContainText('a tam prawdziwy układ się nie rusza');
+});
+
+test('rama i belka na literach: współczynniki, momenty i prawa strona układu macierzowego', async ({ page }) => {
+  await otworz(page, 'Rama ze słupem i ryglem');
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
+  await otworzKrok(page, 'literyRamy');
+  await expect(krok(page, 'literyRamy').getByRole('heading', { name: 'Momenty na końcach prętów' })).toBeVisible();
+
+  await wybierz(page, 'Układ', 'Belka na trzech podporach');
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń, macierzowo');
+  await otworzKrok(page, 'prawaStrona');
+  await expect(krok(page, 'prawaStrona').getByRole('region', { name: 'Wektor prawej strony na literach' })).toBeVisible();
 });
 
 test('drugi zapis z Poznania: litery w obu metodach i wybór, który zostaje po powrocie', async ({ page }) => {

@@ -52,7 +52,7 @@ export function RysunekRamy({ u, warstwa, szer, najwyzej, opis }: Props) {
   const wys = Math.ceil(y1 - y0) + 2 * BRZEG_PX;
 
   return (
-    <svg className={`${cssRysunku.nakladka} ${css.rysunek}`} width={szer} height={wys} viewBox={`0 ${Math.floor(y0) - BRZEG_PX} ${szer} ${wys}`} role="img" aria-label={opis}>
+    <svg className={`${cssRysunku.nakladka} ${css.rysunek}`} width={szer} height={wys} viewBox={`0 ${Math.floor(y0) - BRZEG_PX} ${szer} ${wys}`} role="img" aria-label={opis} {...(warstwa.co === 'wykres' ? { 'data-naglowek': opis } : {})}>
       {warstwa.co === 'wykres' ? <Wykresy u={u} r={r} wykresy={wykresy} /> : <Prety u={u} r={r} wskazany={warstwa.co === 'plan' ? warstwa.wskazany : undefined} />}
       <Podpory r={r} />
       <Wezly u={u} r={r} />

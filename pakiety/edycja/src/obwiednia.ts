@@ -130,6 +130,8 @@ export function najwieksze(u: Uklad, o: Obwiednie, co: Wielkosc): Wskazane & { w
   return { pret: u.prety[p.nr]!.id, x: p.x, znak: p.znak, co, wartosc: p.wartosc };
 }
 
+export type Pokaz = 'obwiednia' | 'razem' | { schemat: string };
+
 export interface RamaNaEkranie {
   policzony: Policzony;
   teraz: Stan;

@@ -58,7 +58,7 @@ const zapisano = (page: Page) => expect(page.getByText('Zapisano', { exact: true
 const zapiszUSiebie = (page: Page): Locator => page.getByRole('button', { name: 'Zapisz u siebie' });
 const link = async (belka: Json): Promise<string> => `./#belka=${await koduj(belka)}`;
 
-/** Wkleja tak jak człowiek, bo odczytu schowka przez stronę Safari nie pozwala włączyć w teście. */
+/** Wkleja tak jak człowiek, bez odczytu schowka przez stronę. */
 async function zeSchowka(page: Page): Promise<string> {
   const pole = await page.evaluateHandle(() => {
     const e = document.body.appendChild(document.createElement('textarea'));
@@ -140,9 +140,9 @@ test('dwie karty z tą samą belką: starsza niczego nie nadpisuje i pyta, co zo
 });
 
 test.describe('belka w linku', () => {
-  test('skopiowany link otwiera ją w czystej przeglądarce, a na listę trafia dopiero na życzenie', async ({ page, context, browserName, drugieOkno }) => {
+  test('skopiowany link otwiera ją w czystej przeglądarce, a na listę trafia dopiero na życzenie', async ({ page, context, drugieOkno }) => {
     // Chrome pozwala na to sam w karcie, na którą ktoś patrzy, ale nie w przeglądarce bez okna.
-    if (browserName === 'chromium') await context.grantPermissions(['clipboard-write']);
+    await context.grantPermissions(['clipboard-write']);
     await page.goto('./');
     await zmienNazwe(page, 'Żebro grupy 3');
     await ustawSile(page, 12);
@@ -181,8 +181,7 @@ test.describe('belka w linku', () => {
     await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P: 12 })));
   });
 
-  test('gdy schowek jest zamknięty, link staje w pasku adresu', async ({ page, browserName, drugieOkno }) => {
-    test.skip(browserName !== 'chromium', 'WebKit w teście zawsze pozwala kopiować.');
+  test('gdy schowek jest zamknięty, link staje w pasku adresu', async ({ page, drugieOkno }) => {
     await page.goto('./');
     await ustawSile(page, 12);
     await zMenu(page, 'Skopiuj link do belki');
@@ -210,7 +209,7 @@ test.describe('belka w linku', () => {
 test.describe('bez sieci', () => {
   test.use({ spodziewane: /ERR_CONNECTION_REFUSED|Could not connect to the server|Failed to load resource/ });
 
-  test('po pierwszym otwarciu działa każdy widok, zapis i ponowne otwarcie', async ({ page, context, hosting }) => {
+  test('po pierwszym otwarciu działa każdy widok', async ({ page, hosting }) => {
     await page.goto('./');
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await hosting.wylacz();
@@ -225,8 +224,12 @@ test.describe('bez sieci', () => {
     await expect(odpowiedz(page)).toHaveText(/^Uniesie jeszcze \d/);
     await doDruku(page, 'Notka z obliczeniami');
     await expect(page.getByRole('article')).toHaveCount(1);
-    await page.keyboard.press('Escape');
-    await otworzWidok(page, '3D');
+  });
+
+  test('po pierwszym otwarciu działa zapis i ponowne otwarcie', async ({ page, context, hosting }) => {
+    await page.goto('./');
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await hosting.wylacz();
     await ustawSile(page, 12);
     await zapisano(page);
 
@@ -258,8 +261,7 @@ test.describe('gdy nie da się zapisać', () => {
     expect((await pobieranie).suggestedFilename()).toBe('Belka stropowa.json');
   });
 
-  test('pełna pamięć: zmiany czekają i zapisują się same, gdy zrobi się miejsce', async ({ page, context, browserName, baseURL }) => {
-    test.skip(browserName !== 'chromium', 'Tylko Chromium pozwala ustawić wielkość pamięci.');
+  test('pełna pamięć: zmiany czekają i zapisują się same, gdy zrobi się miejsce', async ({ page, context, baseURL }) => {
     const cdp = await context.newCDPSession(page);
     const { origin } = new URL(baseURL!);
     await cdp.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: 1 });

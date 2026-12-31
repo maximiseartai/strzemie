@@ -71,8 +71,7 @@ test.describe('ta sama belka w dwóch oknach', () => {
     return okno;
   }
 
-  test('druga karta wraca do dawnej wysokości, a pierwsza zmienia nazwę: program pyta, a nie nadpisuje', async ({ page, context, serwer, isMobile }) => {
-    test.skip(isMobile, 'dwie karty na komputerze');
+  test('druga karta wraca do dawnej wysokości, a pierwsza zmienia nazwę: program pyta, a nie nadpisuje', async ({ page, context, serwer }) => {
     await page.goto('/');
 
     for (const h of [550, 600]) {
@@ -189,4 +188,17 @@ test('zmiana z karty zamkniętej od razu po wpisaniu trafia na listę z drugiego
     return wpis && ((await (await fetch(`${serwer.adres}/api/projekty/${wpis.id}`)).json()) as { projekt: typeof STARTOWA }).projekt.obciazenia;
   }).toEqual(zSila({ P: 13 }).obciazenia);
   expect((await serwer.lista()).map((w) => w.nazwa).toSorted()).toEqual(['Nadal otwarta', 'Zamknięta za szybko']);
+});
+
+test('karta opuszczona tuż po zmianie i otwarta przyciskiem wstecz ma tę zmianę, a na liście jest jedna belka', async ({ page, serwer }) => {
+  await page.goto('/');
+  await ustawSile(page, 14);
+  await page.goto('about:blank');
+  await page.goBack();
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P: 14 })));
+  await expect.poll(() => serwer.lista()).toHaveLength(1);
+  await expect.poll(() => serwer.projekt()).toEqual(zSila({ P: 14 }));
+  await ustawSile(page, 9);
+  await expect.poll(() => serwer.projekt()).toEqual(zSila({ P: 9 }));
+  expect(await serwer.lista()).toHaveLength(1);
 });

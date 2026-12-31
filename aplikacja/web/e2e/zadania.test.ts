@@ -95,9 +95,7 @@ test('wykładowca: od belki do kartek, klucza i arkusza', async ({ page }) => {
   await expect(czesc(page, 'Klucz')).toContainText('numery 31 do 60');
 });
 
-test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'PDF robi tylko Chromium.');
-  // Kartka jest szersza niż telefon, a tu liczy się papier.
+test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
   await zMenu(page, 'Zadanie dla studentów');
   for (const n of ['Rozpiętość AB', 'Użytkowe', 'Wysokość']) await zmieniaj(page, n);
@@ -117,27 +115,20 @@ test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page, 
   expect(await kartki(page)).toEqual([{ szerokosc: 297, wysokosc: 210 }]);
 });
 
-test('student: link, numer, a potem odpowiedzi krok po kroku', async ({ page, drugieOkno, browserName, context }) => {
+test('student: link, numer, a potem odpowiedzi krok po kroku', async ({ page, drugieOkno, context }) => {
   await zMenu(page, 'Zadanie dla studentów');
   for (const n of ['Rozpiętość AB', 'Użytkowe', 'Wysokość']) await zmieniaj(page, n);
   const { tresc } = await pobierz(page, 'Pobierz plik');
   const { zadanie, warianty } = zPliku(tresc, 7);
   const { wyniki, parametry } = warianty[6]!;
-  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: 'Skopiuj link' }).click();
   // Bez zgody na schowek link stoi w pasku adresu.
   await expect(page.getByText(/^(Skopiowano link|Link jest w pasku adresu)$/)).toBeVisible();
   const wPasku = page.url().includes('#zadanie=');
-  const link = wPasku ? page.url() : browserName === 'chromium' ? await page.evaluate(() => navigator.clipboard.readText()) : null;
+  const link = wPasku ? page.url() : await page.evaluate(() => navigator.clipboard.readText());
   const s = drugieOkno;
-  const otworz = async () => {
-    if (link) return void await s.goto(link);
-    // Webkit oddaje schowek tylko człowiekowi, więc student dostaje to samo w pliku.
-    await s.goto('/');
-    await zMenu(s, 'Zadanie dla studentów');
-    await s.getByRole('button', { name: 'Inne zadania' }).click();
-    await s.locator('input[type="file"][aria-label="Plik zadania"]').setInputFiles({ name: 'zadanie.json', mimeType: 'application/json', buffer: Buffer.from(tresc) });
-  };
+  const otworz = () => s.goto(link);
   await otworz();
   // Kod strony i zadanie z linku przychodzą po starcie programu.
   await expect(naglowek(s)).toHaveText('Wpisz swój numer z listy', { timeout: 20_000 });
@@ -224,8 +215,13 @@ test('poprawiona belka, rozdane kartki i zły plik', async ({ page }) => {
   await expect(page.getByText('Nie można otworzyć pliku „zly.json”')).toBeVisible();
 });
 
-test('każdy ekran zadania przechodzi axe', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
+async function zadanieZDwiemaZmiennymi(page: Page): Promise<void> {
+  await zMenu(page, 'Zadanie dla studentów');
+
+  for (const n of ['Rozpiętość AB', 'Użytkowe']) await zmieniaj(page, n);
+}
+
+test('dostępność: pusta kartka, okienko z wartościami i dane', async ({ page }) => {
   await zMenu(page, 'Zadanie dla studentów');
   await bezUwag(page, 'pusta');
   for (const n of ['Rozpiętość AB', 'Użytkowe']) await zmieniaj(page, n);
@@ -234,6 +230,10 @@ test('każdy ekran zadania przechodzi axe', async ({ page, browserName }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Przykłady' })).toBeVisible();
   await bezUwag(page, 'dane');
+});
+
+test('dostępność: pytania, klucz i kartki', async ({ page }) => {
+  await zadanieZDwiemaZmiennymi(page);
   await czesc(page, 'Pytania').click();
   await page.getByRole('button', { name: 'Dodaj: Błąd' }).click();
   await bezUwag(page, 'pytania');
@@ -242,7 +242,11 @@ test('każdy ekran zadania przechodzi axe', async ({ page, browserName }) => {
   await bezUwag(page, 'klucz');
   await page.getByRole('button', { name: 'Drukuj kartki i klucz' }).click();
   await bezUwag(page, 'kartki');
-  await page.keyboard.press('Escape');
+});
+
+test('dostępność: zadanie widziane przez studenta', async ({ page }) => {
+  await zadanieZDwiemaZmiennymi(page);
+  await czesc(page, 'Klucz').click();
   await page.getByRole('button', { name: 'Zobacz numer 2 tak jak student' }).click();
   await wpisz(page.getByRole('list', { name: 'Twoje liczby' }).getByRole('textbox').first(), '3');
   await bezUwag(page, 'student');

@@ -7,7 +7,7 @@ export interface WierszTestu {
   readonly czasS: number;
 }
 
-const WIERSZ_TESTU = /\s([✓✘-])\s+\d+ \[(\w+)\] › (?:aplikacja\/web\/e2e\/)?([^:]+):\d+:\d+ › (.+?)(?: \(([\d.]+)(ms|s|m)\))?$/u;
+const WIERSZ_TESTU = /\s([✓✘-])\s+\d+ \[([\w-]+)\] › (?:aplikacja\/web\/e2e\/)?([^:]+):\d+:\d+ › (.+?)(?: \(([\d.]+)(ms|s|m)\))?$/u;
 
 const SEKUND = new Map([
   ['ms', 0.001],

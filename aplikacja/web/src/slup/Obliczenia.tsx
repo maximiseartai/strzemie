@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, GraduationCap, ListChecks } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
 import { krokiWarunkuSlupa } from '@strzemie/edycja/kroki-warunku';
-import { drugiRzad, krokiSlupaUkladu, rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej, wyboczenie, type Rozdzial } from '@strzemie/uklady';
+import { krokiSlupaUkladu, type Rozdzial } from '@strzemie/uklady';
+import { krokiStatecznosci } from '@strzemie/edycja/wyboczenie';
 import { wykorzystanie, zapis } from '../format.ts';
 import { NORMA, STATUS_NORMY } from '../obliczenia/norma.ts';
 import { Tok } from '../obliczenia/Slad.tsx';
@@ -37,7 +38,7 @@ function Arkusz({ w, nr }: PropsWidoku) {
   const nosnosc = sprawdzenia.filter((s) => s.grupa === 'nosnosc');
   const konstrukcja = sprawdzenia.filter((s) => s.grupa === 'konstrukcja');
   const zle = konstrukcja.filter((s) => s.status === 'przekroczone').length;
-  const rozdzialy = useMemo((): Rozdzial[] => [...krokiSlupaUkladu(w.s, nr), ...oUkladzie(w, nr)], [w, nr]);
+  const rozdzialy = useMemo((): Rozdzial[] => [...krokiSlupaUkladu(w.s, nr), ...krokiStatecznosci(w.s.rama, w.s.mnozniki[nr]!)], [w, nr]);
   const zeStropu = useUklad((s) => s.zeStropu);
   const zStropu = useMemo(() => zeStropu?.rozdzialy?.() ?? [], [zeStropu, w]);
   const pozycja = (s: Sprawdzenie) => <Warunek key={s.id} w={w} s={s} otwarty={wskazane === s.id} nauka={nauka} onNauka={ustawNauke} />;
@@ -70,16 +71,6 @@ function Arkusz({ w, nr }: PropsWidoku) {
       </div>
     </div>
   );
-}
-
-/** Siła krytyczna i drugi rząd całego układu, tak jak liczy je mechanika budowli. */
-function oUkladzie({ s: { rama, mnozniki } }: PoliczonySlup, nr: number): Rozdzial[] {
-  const m = mnozniki[nr]!;
-  const krytyczna = wyboczenie(rama, m, { elementy: [1, 2, 4], postac: false });
-
-  if (krytyczna.mnoznik === null) return krytyczna.uwagi.length > 0 ? [rozdzialSilyKrytycznej(rama, krytyczna)] : [];
-
-  return [rozdzialSilyKrytycznej(rama, krytyczna), rozdzialDrugiegoRzedu(rama, drugiRzad(rama, m))];
 }
 
 function Warunek({ w, s, otwarty, nauka, onNauka }: { w: PoliczonySlup; s: Sprawdzenie; otwarty: boolean; nauka: boolean; onNauka: (tak: boolean) => void }) {

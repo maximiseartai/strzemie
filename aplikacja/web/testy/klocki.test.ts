@@ -1,7 +1,8 @@
 import { KSZTALTY, PRZEKROJE_DOMYSLNE, geometriaPrzekroju, przekrojKlockow, ramkaKlocka, zKlocek, type Klocek, type KsztaltKlocka } from '@strzemie/silnik';
 import { describe, expect, it } from 'vitest';
 import { cyfry } from '../src/klocki/liczby.ts';
-import { doloz, GOTOWE, kotwica, lustrzany, nazwaKlocka, odRogu, powieksz, przyklej, przyklejonyWymiar, zBelki, zmienKsztalt, zWymiarem } from '../src/klocki/uklad.ts';
+import { doloz, GOTOWE, kotwica, lustrzany, nazwaKlocka, powieksz, przyklej, przyklejonyWymiar, zmienKsztalt, zWymiarem } from '../src/klocki/uklad.ts';
+import { odRogu, zBelki } from '@strzemie/edycja/klocki-przekroju';
 
 const prostokat = (b: number, h: number): KsztaltKlocka => ({ rodzaj: 'prostokat', b, h });
 const ramki = (k: readonly Klocek[]) => k.map((q) => { const r = ramkaKlocka(q); return [r.x0, r.y0, r.x1, r.y1].map((v) => Math.round(v * 1e6) / 1e6 || 0); });

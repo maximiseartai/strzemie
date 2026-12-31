@@ -5,7 +5,7 @@ import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { bledyWygladu } from './wyglad-przyciskow.ts';
 import { expect, test } from './zaplecze.ts';
 
-const TELEFON_DO = 768;
+const STRONA_NIE_MA_RAMEK_WIEC_WYSTARCZY_JEDNA_KARTA = true;
 
 const SREDNIE_OKNO = { width: 820, height: 800 };
 
@@ -46,10 +46,6 @@ async function odstepyTakzeWSrednimOknie(page: Page, ekran: string): Promise<voi
   await odstepyWOknie(page, ekran);
   const okno = page.viewportSize()!;
 
-  if (okno.width < TELEFON_DO) {
-    return;
-  }
-
   await page.setViewportSize(SREDNIE_OKNO);
   await odstepyWOknie(page, ekran);
   await page.setViewportSize(okno);
@@ -59,7 +55,7 @@ async function odstepyTakzeWSrednimOknie(page: Page, ekran: string): Promise<voi
 export async function bezUwag(page: Page, ekran = test.info().title, { tylko, takzeLekkie = false }: Zakres = {}): Promise<void> {
   await czekajAzNicSieNiePrzenika(page);
 
-  const axe = new AxeBuilder({ page });
+  const axe = new AxeBuilder({ page }).setLegacyMode(STRONA_NIE_MA_RAMEK_WIEC_WYSTARCZY_JEDNA_KARTA);
 
   const { violations } = await (tylko === undefined ? axe : axe.include(tylko)).analyze();
 

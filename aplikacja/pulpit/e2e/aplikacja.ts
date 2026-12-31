@@ -1,12 +1,11 @@
 /** Każdy test ma pusty katalog domowy i własne dane, więc nie dotyka zainstalowanego Strzemienia ani projektów tego, kto go puszcza. */
-import { spawn, type ChildProcess } from 'node:child_process';
-import { once } from 'node:events';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { _electron, chromium, expect, test as podstawa, type Browser, type ElectronApplication, type Page } from '@playwright/test';
+import { _electron, expect, test as podstawa, type ElectronApplication, type Page } from '@playwright/test';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
 import { katalogProgramu, KOPIA, plikProgramu } from './paczka.ts';
+import { CIERPLIWOSC, srodowiskoJakPoDwukliku, uruchomProgram, type Uruchomiony } from './uruchom.ts';
 
 export interface Miejsce {
   dom: string;
@@ -30,8 +29,6 @@ interface Zaplecze {
   odSrodka: () => Promise<{ app: ElectronApplication; okno: Page }>;
 }
 
-const srodowiskoJakPoDwukliku = (): Record<string, string> => Object.fromEntries(Object.entries(process.env as Record<string, string>).filter(([nazwa]) => nazwa !== 'NO_COLOR' && nazwa !== 'FORCE_COLOR'));
-
 export const test = podstawa.extend<Zaplecze>({
   // Playwright wymaga tu rozpakowania, nawet pustego.
   miejsce: async ({}, use) => {
@@ -41,35 +38,19 @@ export const test = podstawa.extend<Zaplecze>({
     await rm(dom, { recursive: true, force: true, maxRetries: 5 });
   },
   otworz: async ({ miejsce }, use, info) => {
-    const otwarte: { proces: ChildProcess; most: Browser }[] = [];
-    let caleWyjscie = '';
-    await use(async (argumenty = [], odpowiedz = '') => {
-      await rm(join(miejsce.dane, 'DevToolsActivePort'), { force: true });
-      const proces = spawn(plikProgramu(katalogProgramu()), ['--remote-debugging-port=0', ...argumenty], { env: { ...miejsce.env, STRZEMIE_ODPOWIEDZ: odpowiedz }, stdio: ['ignore', 'ignore', 'pipe'] });
-      let wyjscie = '';
-      proces.stderr.on('data', (d: Buffer) => { wyjscie += String(d); caleWyjscie += String(d); });
-      const port = await poczekajNaPlik(join(miejsce.dane, 'DevToolsActivePort'));
-      const most = await chromium.connectOverCDP(`http://127.0.0.1:${port.split('\n')[0]}`);
-      otwarte.push({ proces, most });
-      const okno = most.contexts()[0]!.pages()[0] ?? await most.contexts()[0]!.waitForEvent('page');
-      okno.setDefaultTimeout(CIERPLIWOSC);
-      await okno.waitForLoadState();
-      return {
-        okno,
-        pytania: () => wyjscie.split('\n').filter((w) => /projekt/.test(w)),
-        zamknij: async () => {
-          const koniec = once(proces, 'exit');
-          poprosOKoniec(proces);
-          await koniec;
-        },
-      };
-    });
-    if (info.status !== info.expectedStatus) await info.attach('wyjście programu', { body: caleWyjscie, contentType: 'text/plain' });
+    const otwarte: Uruchomiony[] = [];
 
-    for (const { proces, most } of otwarte) {
-      await most.close().catch(() => {});
-      if (proces.exitCode === null && proces.signalCode === null) proces.kill('SIGKILL');
-    }
+    await use(async (argumenty = [], odpowiedz = '') => {
+      const program = await uruchomProgram({ plik: plikProgramu(katalogProgramu()), dane: miejsce.dane, argumenty, env: { ...miejsce.env, STRZEMIE_ODPOWIEDZ: odpowiedz } });
+
+      otwarte.push(program);
+
+      return { okno: program.okno, zamknij: program.zamknij, pytania: () => program.wyjscie().split('\n').filter((w) => /projekt/.test(w)) };
+    });
+
+    if (info.status !== info.expectedStatus) await info.attach('wyjście programu', { body: otwarte.map((program) => program.wyjscie()).join('\n'), contentType: 'text/plain' });
+
+    for (const program of otwarte) await program.ubij().catch(() => {});
   },
   odSrodka: async ({ miejsce }, use) => {
     const otwarte: ElectronApplication[] = [];
@@ -86,20 +67,6 @@ export const test = podstawa.extend<Zaplecze>({
 });
 
 export { expect };
-
-const CIERPLIWOSC = process.env.CI ? 30_000 : 7_000;
-
-/** `window.close()` ze strony się nie nadaje: wyładowuje ją, zanim program dowie się, że ktoś zamyka okno. */
-function poprosOKoniec(proces: ChildProcess): void {
-  if (process.platform === 'win32') spawn('taskkill', ['/PID', String(proces.pid)]);
-  else proces.kill('SIGTERM');
-}
-
-async function poczekajNaPlik(sciezka: string): Promise<string> {
-  let tresc = '';
-  await expect.poll(async () => (tresc = await readFile(sciezka, 'utf8').catch(() => '')), { message: sciezka }).toContain('\n');
-  return tresc;
-}
 
 export const projekt = (nazwa: string): Projekt => ({ ...nowyProjekt(), nazwa });
 export const nazwaBelki = (okno: Page) => okno.locator('header button[aria-haspopup="menu"]').first();

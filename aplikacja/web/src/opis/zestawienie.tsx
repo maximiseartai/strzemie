@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { najwiecejPretow, type GrupaPretow, type Projekt, type Sklad } from '@strzemie/silnik';
-import { liczba, zJednostka } from '../format.ts';
+import { liczba, zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
 import { Kawalki, type Sekcja } from '../notka/Strony.tsx';
 import { TabelaNaKartki } from '../notka/TabelaNaKartki.tsx';
 import { opisPretow } from '@strzemie/edycja/slup';
+import { ktoTrzymaSlowem, masaNaMetr } from '../stal/slowa.ts';
 import type { CzescDokumentu } from './Dokument.tsx';
 import type { Rachunek } from './tresc.ts';
 
@@ -22,6 +23,7 @@ type Rodzaj = Rachunek['rodzaj'];
 const TABELE = [
   { rodzaj: 'plyta', nazwa: 'Płyty', wymiary: 'Grubość', kolumny: ['Pręty dolne', 'Pręty górne', 'Rozdzielcze'] },
   { rodzaj: 'belka', nazwa: 'Belki i rygle', wymiary: 'Przekrój', kolumny: ['Pręty dolne', 'Pręty górne', 'Strzemiona'] },
+  { rodzaj: 'belkaStalowa', nazwa: 'Belki stalowe', wymiary: 'Profil', kolumny: ['Stal', 'Górny pas trzyma', 'Masa, kg'] },
   { rodzaj: 'slup', nazwa: 'Słupy', wymiary: 'Przekrój', kolumny: ['Pręty', 'Strzemiona', 'Przy końcach'] },
   { rodzaj: 'stopa', nazwa: 'Stopy', wymiary: 'Wymiary', kolumny: ['Pręty wzdłuż B', 'Pręty wzdłuż L', 'Spód'] },
 ] as const satisfies readonly { rodzaj: Rodzaj; nazwa: string; wymiary: string; kolumny: readonly string[] }[];
@@ -52,7 +54,7 @@ function pretyPlyty({ plyta: { zbrojenie: { prety, rozdzielcze } } }: Extract<Ra
 }
 
 function zbrojenie(r: Rachunek): string[] {
-  if (!r.wynik?.ok) return [BEZ_PRETOW, '–', '–'];
+  if (!r.wynik?.ok) return [r.rodzaj === 'belkaStalowa' ? '–' : BEZ_PRETOW, '–', '–'];
 
   switch (r.rodzaj) {
     case 'plyta': return pretyPlyty(r);
@@ -64,6 +66,10 @@ function zbrojenie(r: Rachunek): string[] {
     case 'stopa': { const { wynik: { prety: p }, dane } = r.wynik;
 
       return [...(['B', 'L'] as const).map((k) => `${p[k].liczba}⌀${liczba(p[k].srednica, 'wymiar')} co ${liczba(p[k].rozstaw, 'wymiar')}`), zJednostka(dane.stopa.glebokosc, 'polozenie')]; }
+
+    case 'belkaStalowa': { const { belka } = r.wynik;
+
+      return [belka.gatunek, ktoTrzymaSlowem(belka), zapis(masaNaMetr(belka.przekroj) * belka.rozpietoscM, 0)]; }
 
     default: return r satisfies never;
   }
@@ -82,7 +88,7 @@ export function zestawienieElementow(pozycje: readonly PozycjaZestawienia[]): Re
       <TabelaNaKartki
         key={rodzaj}
         nazwa={nazwa}
-        naglowek={<tr><th scope="col">Poz.</th><th scope="col" className={notka.doLewej}>Element</th>{zeSztukami ? <th scope="col">Sztuk</th> : null}<th scope="col">{wymiary}</th>{kolumny.map((k) => <th key={k} scope="col">{k}{k.startsWith('Pręty') || rodzaj !== 'stopa' ? ', mm' : ''}</th>)}</tr>}
+        naglowek={<tr><th scope="col">Poz.</th><th scope="col" className={notka.doLewej}>Element</th>{zeSztukami ? <th scope="col">Sztuk</th> : null}<th scope="col">{wymiary}</th>{kolumny.map((k) => <th key={k} scope="col">{k}{rodzaj !== 'belkaStalowa' && (k.startsWith('Pręty') || rodzaj !== 'stopa') ? ', mm' : ''}</th>)}</tr>}
         wiersze={swoje.map((p) => <tr key={p.nr}><td>{p.nr}</td><th scope="row" className={notka.doLewej}>{p.nazwa}</th>{zeSztukami ? <td>{p.sztuk}</td> : null}<td>{p.wymiary}</td>{zbrojenie(p.rachunek).map((q, i) => <td key={kolumny[i]}>{q}</td>)}</tr>)}
         dopisek={DOPISEK[rodzaj] ?? ''}
       />,

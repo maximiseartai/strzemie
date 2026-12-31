@@ -9,6 +9,7 @@ import { Przycisk } from '../ui/index.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { krokStopnia } from './KrokiSil.tsx';
 import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
+import { krokWydluzenia } from './KrokWydluzenia.tsx';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { Reakcje } from './Reakcje.tsx';
@@ -38,7 +39,7 @@ export function KrokiWewnetrznych({ podstawa, rachunek: r, prety, ciecie }: { po
     ...(kratownica ? [{ id: 'ritter', tytul: 'Metoda Rittera', tresc: <Ritter uklad={uklad} rachunek={r} /> }] : []),
     { id: 'wykresy', tytul: kratownica ? 'Siły w prętach' : `Wykresy M, ${o.poprzeczna} i N`, tresc: <Wykresy uklad={uklad} stany={wykresy} /> },
     ...(kratownica ? [] : [{ id: 'wezly', tytul: 'Sprawdzenie: równowaga węzłów', tresc: <Wycinki rozdzial={rozdzial('wezly')!} /> }]),
-    ...krokProfili(podstawa), ...krokNaprezen(podstawa, r),
+    ...krokProfili(podstawa), ...krokNaprezen(podstawa, r), ...(kratownica ? [krokWydluzenia(uklad, r)] : []),
   ];
   return <Kroki kroki={kroki} />;
 }

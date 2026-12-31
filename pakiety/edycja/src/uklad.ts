@@ -4,7 +4,7 @@ import { zKlimatem } from '@strzemie/klimat';
 import { jestProfilem, przekrojProfilu, wspolnyProfil } from './profil-stalowy.ts';
 import { razNa } from './raz.ts';
 import {
-  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, relacjaNaStart, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzekrojUkladu, type Ruch, type Uklad, type Wektor, type Wezel,
+  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, relacjaNaStart, jestProfilemBelki, rodzajMaterialuPreta, wiersz, wstawWezel, zRelacja, STAL, type ElementUkladu, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzekrojUkladu, type Ruch, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
 
 export type Os = 'x' | 'y' | 'z';
@@ -60,7 +60,7 @@ export const wWezle = (u: Uklad, id: string): readonly Pret[] => pretyWezlow(u.p
 
 export const BETON: Material = { id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 };
 
-export const STAL: Material = { id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 210_000, G: 81_000, alfaT: 1.2e-5, ciezar: 78.5 };
+export { STAL };
 
 const RURA: PrzekrojUkladu = { id: 'rura', rodzaj: 'wlasny', nazwa: 'Rura 80 × 80 × 4', A: 12.16, I: 117.4, Ibok: 117.4, J: 175.6, h: 80, b: 80 };
 
@@ -302,8 +302,14 @@ export function uporzadkuj(u: Uklad): Uklad {
     const [p, ...dalsze] = e.prety.map((id) => prety.get(id));
 
     if (!p) return false;
+    const jednakowe = dalsze.every((q) => q && q.przekroj === p.przekroj && q.material === p.material && q.obrot === p.obrot);
 
-    return e.rodzaj === 'slup' ? pasujeDoSlupa(u, e, p) && dalsze.every((q) => q && q.przekroj === p.przekroj && q.material === p.material && q.obrot === p.obrot) : jestZelbetowy(u, p) && dalsze.every((q) => q);
+    switch (e.rodzaj) {
+      case 'belka': return jestZelbetowy(u, p) && dalsze.every((q) => q);
+      case 'slup': return pasujeDoSlupa(u, e, p) && jednakowe;
+      case 'belkaStalowa': return rodzajMaterialuPreta(u, p) === 'stal' && jestProfilemBelki(u.przekroje.find((s) => s.id === p.przekroj)) && jednakowe;
+      default: return e satisfies never;
+    }
   });
 
   const { ruchy: _, laczniki: __, elementy: ___, ...reszta } = u;

@@ -32,7 +32,9 @@ export {
 export { maPierwszeZbrojenie, teczkaZRzutu, ustawGrubosc } from './zbuduj.ts';
 
 export { dobierzStrop, type CoDobrac } from './dobierz.ts';
-export { betonStropu, rzutTeczki, zalozeniaTeczki, zRzutem, type BetonStropu, type RzutTeczki } from './rzut.ts';
+export { betonStropu, rzutTeczki, zalozeniaTeczki, zPodloga, zRzutem, type BetonStropu, type RzutTeczki } from './rzut.ts';
+
+export { ciezarPodlogi, jednaLiczba, jedyneObciazenie, opisaneWarstwy, warstwyObciazenia, zWarstwami, type ObciazeniePodlogi } from './podloga.ts';
 export { stropHali } from './przyklad.ts';
 
 export { najdluzszyZakresStop } from './zakres.ts';

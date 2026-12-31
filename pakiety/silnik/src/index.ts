@@ -67,6 +67,16 @@ export { najwiekszeCienkoscienneMPa, wSciancePodMomentemMPa, wzorCienkoscienny, 
 
 export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klockow.ts';
 
+export { katSkrecenia, type KatSkrecenia } from './przekroj/kat-skrecenia.ts';
+
+export { stanKoncowy, stanPoCzasie, type CoStoi, type MaterialLepkosprezysty, type StanWCzasie } from './przekroj/pelzanie-i-relaksacja.ts';
+
+export { wyprowadzenieEulera, wyprowadzenieMomentuStatycznego } from './przekroj/wyprowadzenia.ts';
+
+export {
+  katRownychNaprezen, krokiRownychMomentow, momentPoZmianieOsi, rowneMomenty, skrecanieOdSily, type KatRownychNaprezen, type MomentPoZmianieOsi, type RowneMomenty, type SkrecanieOdSily, type ZmianaOsi,
+} from './przekroj/pytania-o-przekroj.ts';
+
 export { krokiWyboczenia, naprezenieKrytyczne, smukloscGraniczna, wyboczenieKlockow, type PretSciskany, type Wyboczenie } from './przekroj/wyboczenie-klockow.ts';
 
 export {
@@ -98,7 +108,7 @@ export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trw
 
 export * from './dane/oddzialywania.ts';
 
-export { NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
+export { GATUNKI_KONSTRUKCYJNE, NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
 
 export * from './dane/przyklady.ts';
 

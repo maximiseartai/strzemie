@@ -11,7 +11,7 @@ type Bez<T, K extends string> = T extends unknown ? Omit<T, K> : never;
 type Migawka = Omit<Extract<Odpowiedz, { stan: 'migawka' }>, 'tresc'> & { tresc: Projekt };
 
 async function wlacz(page: Page): Promise<void> {
-  const podlaczone = page.waitForRequest(/\/api\/agent\/okna\/.+\/zdarzenia/);
+  const podlaczone = page.waitForResponse(/\/api\/agent\/okna\/.+\/zdarzenia/);
   expect(await page.evaluate(async () => (await fetch('/api/agent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"wlaczony":true}' })).status)).toBe(200);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await podlaczone;
@@ -82,8 +82,7 @@ test('gdy człowiek zmienił belkę po odczycie, zmiana agenta niczego nie nadpi
   expect((await zapisz(await migawka(), wyzsza(stara.tresc))).stan).toBe('zrobiono');
 });
 
-test('agent czeka na koniec gestu, a ruch człowieka zostaje jednym krokiem', async ({ page, serwer, isMobile }) => {
-  test.skip(isMobile, 'gest myszą');
+test('agent czeka na koniec gestu, a ruch człowieka zostaje jednym krokiem', async ({ page, serwer }) => {
   await page.goto('/');
   await wlacz(page);
   const { migawka, zapisz } = zlecenia(serwer);
@@ -209,11 +208,15 @@ test('nowy dokument od agenta zapisuje się sam, a do poprzedniego jest powrót'
   await expect(menuBelki(page)).toHaveText(STARTOWA.nazwa);
 });
 
-test('otwarte okno nie wstrzymuje zamknięcia programu, a plik traci adres', async ({ page, serwer }) => {
-  await page.goto('/');
-  await wlacz(page);
-  const start = Date.now();
-  await serwer.zakonczLagodnie();
-  expect(Date.now() - start).toBeLessThan(4000);
-  expect(JSON.parse(readFileSync(serwer.plikAgenta, 'utf8'))).toMatchObject({ adres: null });
+test.describe('program się zamyka', () => {
+  test.use({ spodziewane: /ERR_CONNECTION_REFUSED/ });
+
+  test('otwarte okno nie wstrzymuje zamknięcia programu, a plik traci adres', async ({ page, serwer }) => {
+    await page.goto('/');
+    await wlacz(page);
+    const start = Date.now();
+    await serwer.zakonczLagodnie();
+    expect(Date.now() - start).toBeLessThan(4000);
+    expect(JSON.parse(readFileSync(serwer.plikAgenta, 'utf8'))).toMatchObject({ adres: null });
+  });
 });

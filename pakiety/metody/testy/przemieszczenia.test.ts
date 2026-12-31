@@ -6,6 +6,7 @@ import { EI, p, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.t
 import {
   kierunkiPunktu, kontrolaStatyczna, kontroleRozwiazania, metodaPrzemieszczen, odPrzyczyn, pracaObciazen, PROG_KONTROLI, przemieszczenie, przygotujPrzemieszczenie, PRZYCZYNY, reakcjeBlokad, rownaniaPrzemieszczen, ruchPunktu, silyKoncowe, stanPrzy, type MetodaPrzemieszczen, type Przyczyna,
 } from '../src/index.ts';
+import { prawieRuchomy, ramaZZajec } from './losowe-ramy.ts';
 
 const POZNAN = 'https://przemyslaw.litewka.pracownik.put.poznan.pl';
 const jakWZrodle = (nasza: number, zrodlo: number, wzgledem = 2e-3) => expect(Math.abs(nasza - zrodlo), `${nasza} zamiast ${zrodlo}`).toBeLessThanOrEqual(wzgledem * Math.abs(zrodlo));
@@ -92,26 +93,11 @@ describe(`zadanie 8: rama przesuwna, słup 3 m, rygiel 5 m, ${POZNAN}/metoda-prz
   });
 });
 
-/** Losowy układ z tego, co mają zadania: pręty nierozciągliwe, przeguby, sprężyny pod podporami, podpory pod kątem. */
-function doMetody(u: Uklad): Uklad {
-  const przegub = (k: Uklad['prety'][number]['koniecOd']) => (k?.obrot === 'wolny' || k?.obrotWBok === 'wolny' ? { obrot: 'wolny' as const } : undefined);
-  return { ...u, prety: u.prety.map(({ koniecOd, koniecDo, obrot: _o, ...q }) => ({ ...q, ...(przegub(koniecOd) && { koniecOd: { obrot: 'wolny' as const } }), ...(przegub(koniecDo) && { koniecDo: { obrot: 'wolny' as const } }) })) };
-}
-
-/**
- * Losowe węzły stają czasem tak, że o ich przesuwie decyduje już tylko wydłużenie prętów. Siły podłużne są wtedy dziesiątki razy większe od momentów,
- * a pręt „nierozciągliwy” z zajęć i bardzo sztywny z silnika to dwa różne układy.
- */
-const prawieRuchomy = (m: MetodaPrzemieszczen): boolean => m.podstawowy.stany.some(({ konce }) => {
-  const [N, M] = [konce.reduce((s, v, i) => (i % 6 === 0 ? Math.max(s, Math.abs(v)) : s), 0), konce.reduce((s, v, i) => (i % 6 === 5 ? Math.max(s, Math.abs(v)) : s), 0)];
-  return N > 1e-3 && N > 15 * M;
-});
-
 describe('200 losowych układów: metoda przemieszczeń daje te same siły co silnik', () => {
   const zadania: { m: MetodaPrzemieszczen; ziarno: number }[] = [];
   let [prawieRuchome, odrzucone] = [0, 0];
   for (let ziarno = 1; zadania.length < 200; ziarno++) {
-    const m = metodaPrzemieszczen(doMetody(losowyUklad(ziarno, { przestrzen: false })));
+    const m = metodaPrzemieszczen(ramaZZajec(ziarno));
     if (!m.ok) odrzucone++;
     else if (prawieRuchomy(m.metoda)) prawieRuchome++;
     else zadania.push({ m: m.metoda, ziarno });

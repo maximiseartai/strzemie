@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 import { bezWymiarowania, dwieDrogi, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, zakotwieniePretowSlupa, type DwieDrogi, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
 import { przesla } from '@strzemie/strop';
-import { krokiSlupaUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
+import { krokiSlupaUkladu, type BelkaStalowaUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
+import { ktoTrzymaSlowem, masaNaMetr } from '../stal/slowa.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
 import { Dane, Przekroj } from '../notka/Podsumowanie.tsx';
@@ -87,6 +88,7 @@ function rozdzialy(k: Kontekst): RozdzialyRachunku {
     case 'belka': return zBelki(k, r.projekt, r.wynik);
     case 'slup': return zeSlupa(k, r.wynik?.ok ? r.wynik : null);
     case 'stopa': return zeStopy(k, r.wynik?.ok ? r.wynik : null);
+    case 'belkaStalowa': return zeStali(k, r.wynik.ok ? r.wynik : null);
     default: return r satisfies never;
   }
 }
@@ -106,7 +108,7 @@ function otulina({ p }: Pick<Kontekst, 'p'>): ReactNode[] {
 
 const zGrupy = (sprawdzenia: readonly Sprawdzenie[], grupa: Sprawdzenie['grupa']): Sprawdzenie[] => sprawdzenia.filter((s) => s.grupa === grupa && widoczny(s));
 
-const CALOSC: Record<Rachunek['rodzaj'], string> = { plyta: 'cała płyta', belka: 'cała belka', slup: 'cały słup', stopa: 'cała stopa' };
+const CALOSC: Record<Rachunek['rodzaj'], string> = { plyta: 'cała płyta', belka: 'cała belka', slup: 'cały słup', stopa: 'cała stopa', belkaStalowa: 'cała belka' };
 
 const tabelaWarunkow = ({ p, pelne }: Kontekst, sprawdzenia: readonly Sprawdzenie[], tytul?: string): ReactNode[] => {
   const wiersze = pelne ? sprawdzenia : warunkiBelki(sprawdzenia);
@@ -398,6 +400,31 @@ function KrzywaNosnosci({ s, szerokosc }: { s: SlupUkladu; szerokosc: number }) 
       <figcaption>Duże punkty to zestaw {z.zestaw.nazwa}, który decyduje, a małe to pozostałe. Punkt w środku krzywej znaczy, że przekrój wytrzyma.</figcaption>
     </figure>
   );
+}
+
+function zeStali(k: Kontekst, w: BelkaStalowaUkladu | null): RozdzialyRachunku {
+  const { p, pelne } = k;
+
+  if (!w) return { geometria: wCzesciach('geometria', [<Lista key="wymiary" wiersze={p.geometria} />]), statyka: zdanie('Bez wyniku.'), nosnosc: zdanie('Bez wyniku.'), uzytkowalnosc: zdanie('Bez wyniku.'), przyjete: zdanie('Bez wyniku.') };
+  const { belka, wynik, sprawdzenia, kroki } = w;
+  const nowe = bezPowtorzen();
+  const grupa = (id: string): ReactNode[] => kroki.flatMap((g) => (pelne && g.id === id ? krokiZNaglowkiem(id, <h3>{g.nazwa}</h3>, nowe(g.kroki)) : []));
+  const dzial = (ktory: Sprawdzenie['grupa']): ReactNode[] => zGrupy(sprawdzenia, ktory).flatMap((s) => grupa(s.id));
+  const masa = `${zapis(masaNaMetr(belka.przekroj), 1)}\u202fkg/m`;
+
+  return {
+    geometria: wCzesciach('geometria', [
+      <Lista key="wymiary" wiersze={[['Rozpiętość', zJednostka(belka.rozpietoscM, 'polozenie')], ['Profil', `${belka.przekroj.nazwa}, ${masa}`], ['Górny pas trzyma', ktoTrzymaSlowem(belka)], ['Obciążenie leży', belka.obciazenieNa === 'gornyPas' ? 'na górnym pasie' : 'w osi belki']]} />,
+      ...grupa('przekroj'),
+    ]),
+    statyka: wCzesciach('statyka', [
+      <Lista key="sily" wiersze={[['Obciążenie obliczeniowe', `${zapis(belka.obliczenioweKNm, 2)}\u202fkN/m`], ['Największy moment', zJednostka(wynik.MEdKNm, 'moment')], ['Siła przy podporze', zJednostka(wynik.VEdKN, 'sila')]]} />,
+      ...grupa('obciazenie'),
+    ]),
+    nosnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', dzial('nosnosc')), ...zasadyKonstrukcyjne(k), ...wCzesciach('zasady', dzial('konstrukcja'))],
+    uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...wCzesciach('ugiecie', dzial('uzytkowalnosc'))],
+    przyjete: wCzesciach('przyjete', [<Lista key="przyjete" wiersze={[['Profil', belka.przekroj.nazwa], ['Stal', `${belka.gatunek}, f_y = ${zapis(wynik.fy, 0)}\u202fMPa`], ['Masa', masa]]} />]),
+  };
 }
 
 function zeSlupa(k: Kontekst, s: SlupUkladu | null): RozdzialyRachunku {

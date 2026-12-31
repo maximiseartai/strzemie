@@ -258,6 +258,9 @@ async function przebieg(ziarno: number, siec: Siec): Promise<number> {
     await s.biegnij(CISZA_MS);
   }
 
+  if (zywe().length === 0) pilnuj(s.otworz());
+  await s.biegnij(CISZA_MS);
+
   for (const [id, z] of zlecone) {
     if (z.wPamieci) {
       if (z.odpowiedz?.stan === 'zrobiono') zPamieci.push(id);

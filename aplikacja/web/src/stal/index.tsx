@@ -1,0 +1,51 @@
+import { useEffect } from 'react';
+import { BookOpen, Eye } from 'lucide-react';
+import { wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
+import type { BelkaStalowaUkladu, Uklad } from '@strzemie/uklady';
+import { Granica } from '../powloka/Granica.tsx';
+import { ZPaskami, type ZakladkaPaska } from '../powloka/Paski.tsx';
+import { useZasloniete } from '../powloka/uklad.ts';
+import { useUklad } from '../stan/uklad.ts';
+import { useWidok } from '../stan/widok.ts';
+import { Pusto } from '../ui/index.tsx';
+import { Dane, Odpowiedz } from './Kolumna.tsx';
+import { useKlawisze } from './klawisze.ts';
+import NormaStali from './Norma.tsx';
+import { Obliczenia } from './Obliczenia.tsx';
+import { Rysunek } from './Rysunek.tsx';
+import { odNowa } from './stan.ts';
+import WidokStali from './Widok.tsx';
+import css from '../powloka/uklad.module.css';
+
+const SZCZEGOLY: readonly ZakladkaPaska[] = [{ id: 'widok', nazwa: 'Widok', Znak: Eye, Tresc: WidokStali }, { id: 'norma', nazwa: 'Norma', Znak: BookOpen, Tresc: NormaStali }];
+
+let otwarta: number | null = null;
+
+export default function EkranStali() {
+  const { sesja, uklad } = useUklad();
+  const widok = useWidok((s) => s.widok);
+  const panel = useWidok((s) => s.panel);
+  useKlawisze();
+  useEffect(() => { if (panel === 'przekroj') useWidok.setState({ panel: 'widok' }); }, [panel]);
+  useEffect(() => { if (widok !== '3d' && widok !== 'obliczenia') useWidok.setState({ widok: '3d' }); }, [widok]);
+
+  useEffect(() => {
+    if (otwarta === sesja) return;
+    otwarta = sesja;
+    odNowa();
+  }, [sesja]);
+
+  if (!uklad?.elementy?.some((e) => e.rodzaj === 'belkaStalowa')) return null;
+  const w = wynikBelkiStalowej(uklad);
+  const dokument = widok === 'obliczenia';
+
+  return (
+    <ZPaskami srodek={dokument ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} odpowiedz={<Odpowiedz u={uklad} w={w} />} dane={<Dane u={uklad} w={w} />}>
+      <Granica>{w.ok ? <Srodek u={uklad} b={w} dokument={dokument} /> : <Pusto>{w.uwagi[0]!.tresc}</Pusto>}</Granica>
+    </ZPaskami>
+  );
+}
+
+const Srodek = ({ u, b, dokument }: { u: Uklad; b: BelkaStalowaUkladu; dokument: boolean }) => (dokument ? <div className={css.widok}><Obliczenia b={b} /></div> : <Bryla u={u} b={b} />);
+
+const Bryla = (co: { u: Uklad; b: BelkaStalowaUkladu }) => <Rysunek {...useZasloniete()} {...co} />;

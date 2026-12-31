@@ -4,6 +4,7 @@
  * Węzły ram nazywają się jak osie na rzucie budynku: litera osi i numer piętra, a w ramie przestrzennej jeszcze numer ramy. Pręty kratownicy
  * jak na zajęciach: G to pas górny, D dolny, S słupek, K krzyżulec.
  */
+import { STAL } from './material-preta.ts';
 import { zUklad, OGRANICZENIA, type Lacznik, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzekrojUkladu, type Uklad, type WiezyWezla, type Wezel } from './schemat.ts';
 
 const [Z, W] = ['zablokowany', 'wolny'] as const;
@@ -17,7 +18,6 @@ const PRZEGUB = wiezy(true, true, true, false, true, false);
 const PRZESUWNA = wiezy(false, true, true, true, true, false);
 
 const BETON: Material = { id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 };
-const STAL: Material = { id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 210_000, G: 81_000, alfaT: 1.2e-5, ciezar: 78.5 };
 const prostokat = (id: string, b: number, h: number): PrzekrojUkladu => ({ id, rodzaj: 'ksztalt', ksztalt: { ksztalt: 'prostokat', b, h } });
 /** Rura kwadratowa: bok i ścianka, mm. */
 const rura = (id: string, a: number, t: number): PrzekrojUkladu => {

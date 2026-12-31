@@ -69,6 +69,17 @@ const STRINGS: Skladnia = {
   ],
 };
 
+const POWERSHELL: Skladnia = {
+  napisy: [
+    { otwarcie: "'", zamkniecie: "'", ucieczka: false },
+    { otwarcie: '"', zamkniecie: '"', ucieczka: false },
+  ],
+  komentarze: [
+    { otwarcie: '<#', zamkniecie: '#>' },
+    { otwarcie: '#', zamkniecie: '\n' },
+  ],
+};
+
 const ZNACZNIKI: Skladnia = { napisy: [], komentarze: [{ otwarcie: '<!--', zamkniecie: '-->' }] };
 
 function numerLinii(tresc: string, pozycja: number): number {
@@ -243,6 +254,7 @@ const SPRAWDZENIA_ROZSZERZEN = new Map<string, Sprawdzenie>([
   ['.toml', komentarzeSkladni(TOML, 'Usuń komentarz TOML.')],
   ['.strings', komentarzeSkladni(STRINGS, 'Usuń komentarz z pliku .strings.')],
   ['.nsh', wiersze(/^\s*[;#]/u, KOMENTARZ, 'Usuń komentarz ze skryptu instalatora.')],
+  ['.ps1', komentarzeSkladni(POWERSHELL, 'Usuń komentarz ze skryptu PowerShella.')],
   ['.html', znaczniki],
   ['.svg', znaczniki],
 ]);

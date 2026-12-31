@@ -1,12 +1,11 @@
 /** Ściana i płyta na dwóch prawdziwych zadaniach: belka-ściana z ECP 6.8 i płyta krzyżowo zbrojona z research/22c, zadanie 15. */
 import type { Page } from '@playwright/test';
 import type { Plyta, Powierzchnia, Tarcza } from '@strzemie/powierzchnie';
+import { naRysunku } from './rysownik.ts';
 import { odczytaj, teksty } from './lista.ts';
-import { expect, menuBelki, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, piksele, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
-type Px = [number, number];
-interface Kamera { az: number; el: number; s: number; srodek: { x: number; y: number; z: number }; cx: number; cy: number }
 
 const rysunek = (page: Page) => page.getByRole('group', { name: /^Rysunek (ściany|płyty)/ });
 const przycisk = (page: Page, nazwa: string | RegExp) => page.getByRole('button', { name: nazwa, exact: true });
@@ -15,12 +14,8 @@ const zapisana = async <P extends Powierzchnia>(page: Page, serwer: Serwer): Pro
   return (await serwer.projekt()) as unknown as P;
 };
 /** Gdzie na ekranie jest punkt ściany albo płyty, z tej samej kamery, którą widać. */
-async function naEkranie(page: Page, x: number, y: number, plyta = false): Promise<Px> {
-  const [k, r] = await rysunek(page).evaluate((el) => [JSON.parse(el.getAttribute('data-kamera')!), el.getBoundingClientRect().toJSON()] as [Kamera, { x: number; y: number }]);
-  const [sa, ca, se, ce] = [Math.sin(k.az), Math.cos(k.az), Math.sin(k.el), Math.cos(k.el)];
-  const [dx, dy, dz] = plyta ? [x - k.srodek.x, -k.srodek.y, -y - k.srodek.z] : [x - k.srodek.x, y - k.srodek.y, -k.srodek.z];
-  return [r.x + k.cx + k.s * (ca * dx - sa * dz), r.y + k.cy - k.s * (-sa * se * dx + ce * dy - ca * se * dz)];
-}
+const naEkranie = (page: Page, x: number, y: number, plyta = false) => naRysunku(rysunek(page), plyta ? { x, y: 0, z: -y } : { x, y, z: 0 });
+
 async function otworz(page: Page, karta: 'Ściana' | 'Płyta'): Promise<void> {
   await page.goto('/');
   await przycisk(page, karta).click();
@@ -36,11 +31,26 @@ const wPodporach = (page: Page) => teksty(page.locator('[data-nitek]'));
 /** Reakcje i nitki, takie jak stoją pod podporami. */
 const PO_DZIESIEC = ['810,0\u202fkN10 nitek', '810,0\u202fkN10 nitek'];
 const okno = (p: Powierzchnia) => { const [o] = p.otwory; return o?.ksztalt === 'wielokat' ? o.naroza.map((v) => [v.x, v.y]) : []; };
-const tylkoMysza = () => test.beforeEach(({ isMobile }) => { test.skip(isMobile, 'Palec ma własny test.'); });
+
+test.describe('ruch na prawdziwym obrazie', () => {
+  test.use({ rysujBryle: true });
+
+  test('ściana na samych rolkach odjeżdża, a jeden przycisk ją zatrzymuje', async ({ page }) => {
+    await otworz(page, 'Ściana');
+    await page.mouse.click(...(await naEkranie(page, 0.2, -0.08)));
+    await przycisk(page, 'Przesuwna').click();
+    await expect(odpowiedz(page)).toHaveText('Ściana się nie trzyma');
+    await expect(page.getByText('Ściana może odjechać w bok')).toBeVisible();
+    await expect(page.locator('[data-nitek]')).toHaveCount(0);
+    const obraz = () => piksele(rysunek(page).locator('canvas'));
+    const pierwszy = await obraz();
+    await expect.poll(async () => (await obraz()) !== pierwszy).toBe(true);
+    await przycisk(page, 'Zablokuj w poziomie').click();
+    await expect(odpowiedz(page)).toHaveText('Jedna nitka niesie 81\u202fkN');
+  });
+});
 
 test.describe('ściana', () => {
-  tylkoMysza();
-
   test('nitki policzone w podporze dają jej reakcję, a przesunięte okno je rozsuwa, bez zmiany sumy', async ({ page, serwer }) => {
     await otworz(page, 'Ściana');
     await expect(page.locator('[data-nitki] path')).toHaveCount(20);
@@ -85,7 +95,7 @@ test.describe('ściana', () => {
     await page.mouse.up();
     expect(zmiany).toBe(20);
     // Wspólna maszyna nie nadaje się do mierzenia milisekund, więc tam pilnujemy tylko rzędu wielkości.
-    expect(czas, 'jeden ruch mieści się w klatce').toBeLessThan(process.env.CI ? 100 : 16);
+    expect(czas, 'jeden ruch mieści się w klatce').toBeLessThan(KLATKA);
   });
 
   test('kratownica z ECP 6.8: wieszaki po 405 kN, ciągnięty węzeł zmienia kilogramy, a podpowiedź da się przywrócić', async ({ page, serwer }) => {
@@ -138,7 +148,6 @@ test.describe('ściana', () => {
     await expect(odpowiedz(page)).toHaveText('Stoi. Dodaj obciążenie');
     await przycisk(page, 'Obciąż górną krawędź').click();
     await expect(odpowiedz(page)).toHaveText('Jedna nitka niesie 30\u202fkN');
-    await page.waitForTimeout(400);
     await page.keyboard.press('r');
     await page.mouse.move(...(await naEkranie(page, 2.5, -0.3)));
     await page.mouse.down();
@@ -157,7 +166,6 @@ test.describe('ściana', () => {
     await expect(odpowiedz(page)).toHaveText('Narysuj ścianę');
     for (const [x, y] of [[0, 0], [5, 0], [5, 2], [3, 2], [3, 3], [0, 3], [0, 0]] as const) await page.mouse.click(...(await naEkranie(page, x, y)));
     await expect(rysunek(page)).toHaveAttribute('aria-label', /naroży: 6/);
-    await page.waitForTimeout(400);
     await page.keyboard.press('r');
     for (const [x, y] of [[1, 1], [2, 2]] as const) await page.mouse.click(...(await naEkranie(page, x, y)));
     await expect(rysunek(page)).toHaveAttribute('aria-label', /otworów: 1/);
@@ -165,20 +173,6 @@ test.describe('ściana', () => {
     // Wpisana liczba przesuwa okno dokładnie.
     await wpisz(page.getByRole('region', { name: 'Okno' }).getByRole('textbox', { name: 'Od lewej, m' }), '0,75');
     await expect.poll(async () => okno(await zapisana<Tarcza>(page, serwer))[0]).toEqual([0.75, 1]);
-  });
-
-  test('ściana na samych rolkach odjeżdża, a jeden przycisk ją zatrzymuje', async ({ page }) => {
-    await otworz(page, 'Ściana');
-    await page.mouse.click(...(await naEkranie(page, 0.2, -0.08)));
-    await przycisk(page, 'Przesuwna').click();
-    await expect(odpowiedz(page)).toHaveText('Ściana się nie trzyma');
-    await expect(page.getByText('Ściana może odjechać w bok')).toBeVisible();
-    await expect(page.locator('[data-nitek]')).toHaveCount(0);
-    const obraz = async () => (await rysunek(page).locator('canvas').screenshot()).toString('base64');
-    const pierwszy = await obraz();
-    await expect.poll(async () => (await obraz()) !== pierwszy).toBe(true);
-    await przycisk(page, 'Zablokuj w poziomie').click();
-    await expect(odpowiedz(page)).toHaveText('Jedna nitka niesie 81\u202fkN');
   });
 
   test('kreska przez ścianę pokazuje naprężenie na całej wysokości i idzie za ręką', async ({ page }) => {
@@ -198,8 +192,6 @@ test.describe('ściana', () => {
 });
 
 test.describe('płyta', () => {
-  tylkoMysza();
-
   test('zadanie 15: moment 0,0368·q·l², a naroża, których nic nie trzyma, naprawdę się unoszą', async ({ page, serwer }) => {
     await otworz(page, 'Płyta');
     await expect(page.getByText(/^3[23],\d\u202fkN$/).first()).toBeVisible();
@@ -238,8 +230,7 @@ test.describe('płyta', () => {
   });
 });
 
-test('zapis, plik i link niosą całą ścianę, także do drugiej przeglądarki, a obok niej na liście stoi belka', async ({ page, serwer, drugieOkno, context, browserName, isMobile }) => {
-  test.skip(browserName !== 'chromium' || isMobile, 'Tylko Chromium oddaje testowi schowek.');
+test('zapis, plik i link niosą całą ścianę, także do drugiej przeglądarki, a obok niej na liście stoi belka', async ({ page, serwer, drugieOkno, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await otworz(page, 'Ściana');
   await page.mouse.click(...(await naEkranie(page, 2.7, 1.5)));
@@ -268,8 +259,7 @@ test('zapis, plik i link niosą całą ścianę, także do drugiej przeglądarki
 test.describe('bez zapisu', () => {
   test.use({ spodziewane: /Failed to load resource|due to access control checks/ });
 
-  test('ze stropu wraca się do zmienionej ściany, w tym widoku, w którym została', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Ta sama droga co na komputerze.');
+  test('ze stropu wraca się do zmienionej ściany, w tym widoku, w którym została', async ({ page }) => {
     // Zmiana nie ma gdzie się zapisać, więc program proponuje powrót.
     await page.route('**/api/**', (r) => r.abort());
     await otworz(page, 'Ściana');
@@ -284,24 +274,5 @@ test.describe('bez zapisu', () => {
     await otworzWidok(page, '3D');
     await expect(rysunek(page)).toBeVisible();
     await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeEnabled();
-  });
-});
-
-test.describe('palec', () => {
-  test.beforeEach(({ isMobile }) => { test.skip(!isMobile, 'Mysz ma własne testy.'); });
-
-  test('okno idzie za palcem, liczby w podporach zostają, a kratownica wraca po puszczeniu', async ({ page, serwer }) => {
-    await otworz(page, 'Ściana');
-    await przeciagnij(page, page.locator('[data-otwor]'), -45, 12);
-    await expect.poll(async () => await wPodporach(page)).toEqual(PO_DZIESIEC);
-    const [lewy] = okno(await zapisana<Tarcza>(page, serwer));
-    expect(lewy![0]).toBeLessThan(1.6);
-    await expect(page.getByRole('region', { name: 'Okno' })).toBeVisible();
-    await rysunek(page).focus();
-    await page.keyboard.press('Escape');
-    await przycisk(page, 'Kratownica').tap();
-    await expect(odpowiedz(page)).toHaveText(/^Ściągi ważą \d+\u202fkg$/);
-    await otworzWidok(page, 'Wykresy');
-    await expect(page.getByText('Naprężenie w poprzek kreski, MPa')).toBeVisible();
   });
 });

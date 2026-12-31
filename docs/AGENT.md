@@ -32,7 +32,7 @@ agent -- HTTP ---> /mcp (liczy wątek serwera) ----------^
 | Most, token, oba wejścia MCP | `aplikacja/serwer/src/agent` |
 | Wykonanie w oknie i strona „Agent” | `aplikacja/web/src/agent` |
 
-Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową treść razem z `wersja`. Okno przyjmuje ją tylko wtedy, gdy nic się w nim nie zmieniło. Bez otwartego okna proces stdio liczy w pamięci i oddaje link, a po otwarciu programu przenosi do okna każdy dokument z tej pracy, razem ze śladem. Gdy agent widział już okno, a program zniknął, proces odmawia: w pamięci ma tylko belkę startową.
+Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową treść razem z `wersja`. Okno przyjmuje ją tylko wtedy, gdy nic się w nim nie zmieniło. Bez otwartego okna proces stdio liczy w pamięci i oddaje link, a po otwarciu programu przenosi do okna każdy dokument z tej pracy, razem ze śladem. Gdy agent widział już okno, a program zniknął, proces odmawia. Nowy proces bez okna też: dopóki agent nie zacznie dokumentu, w pamięci jest tylko belka startowa, więc działają `stan` i `dokument`, a reszta mówi, co zrobić (`czytaj.ts`). Na pustym rysunku działa jeszcze `zmien`, bo od niego zaczyna się rysowanie (`pusty.ts`).
 
 ## Reguły i co ich pilnuje
 
@@ -41,13 +41,14 @@ Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową
 | Liczba w wyniku pochodzi z silnika albo z dokumentu | typ `LiczbyZeZrodlem` w `typ.ts`: narzędzie z gołą liczbą się nie skompiluje |
 | `spelnione` to prawda tylko wtedy, gdy sprawdzono każdą część | wymagane `niesprawdzone` i `nieObejmuje` w `Rachunek`, `werdykt.test.ts` |
 | Ekran i agent mówią to samo o tym, czego program nie sprawdza | jeden plik `pakiety/edycja/src/zastrzezenia.ts`, lint `repo/jedno-zastrzezenie`, e2e `agent.test.ts` |
-| Liczba z nagłówka ramy i każda tabela sił są u agenta takie jak na ekranie | `aplikacja/web/testy/agent-ekran.test.ts` |
+| Liczba z nagłówka ramy, każda tabela sił, mnożnik krytyczny, naprężenia i dobrany profil belki stalowej są u agenta takie jak na ekranie | `aplikacja/web/testy/agent-ekran.test.ts` |
 | Każdy warunek i krok ma normę z wydaniem, a wycofana także termin | `norma.test.ts` |
 | Po zmianie agenta okno niczego nie przelicza po swojemu | `agent-ekran.test.ts`: jedno `przeliczStropyRamy` dla obu |
 | Opis zmiany czyta wartości z dokumentu po zmianie, nigdy z prośby | `slowami.ts`, `losowe.test.ts` |
 | Tekst z dokumentu wchodzi do zdania błędu tylko jako cytat | typ `Zdanie` w `zdanie.ts` |
 | Narzędzie do odczytu nie zmienia dokumentu | typ i lista `DOZWOLONE` w `typ.ts` |
 | Jedno wywołanie to jeden krok cofania | `umowa.test.ts`, `zmien.test.ts` |
+| n cofnięć i n ponowień wraca przez te same dokumenty, także w otwartym elemencie i na zmianę z człowiekiem | `aplikacja/web/testy/cofanie-w-elemencie.test.ts` |
 | Każde pole ma polską nazwę, a liczba jednostkę | `umowa.test.ts` |
 | Opisy mieszczą się w 12 000 znaków, a wynik w 8 KB | `umowa.test.ts` |
 | Dowolne wartości kończą się zmianą albo zdaniem, co poprawić | `losowe.test.ts`, więcej ziaren: `STRZEMIE_ZIAREN=60` |

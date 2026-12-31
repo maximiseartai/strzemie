@@ -1,4 +1,5 @@
 import { kawalki, type Blok, type KomorkaWorda, type Wezel, type Wtret } from '@strzemie/wymiana';
+import { nazwaRysunku, osWsrod } from '../druk/rysunki.ts';
 import { zapisKroku } from './krok.ts';
 
 export interface RysunekZTresci<E> {
@@ -95,12 +96,10 @@ function listaDanych(w: Wezel): BlokZTresci<never>[] {
   return wiersze.length > 0 ? [{ rodzaj: 'tabela', wiersze, wierszyNaglowka: 0 }] : [];
 }
 
-const jestOsia = (w: Wezel): boolean => nazwa(w) === 'svg' && cecha(w, 'data-os') !== null;
-
 function rysunek<E extends Wezel>(svg: E, os: E | null): BlokZTresci<E>[] {
-  const opis = cecha(svg, 'aria-label');
+  const nazwaSvg = nazwaRysunku(svg);
 
-  return opis === null || jestOsia(svg) ? [] : [{ rodzaj: 'rysunek', svg, os, opis, nazwa: cecha(svg, 'data-tytul') ?? opis, podpis: null }];
+  return nazwaSvg === null ? [] : [{ rodzaj: 'rysunek', svg, os, opis: cecha(svg, 'aria-label') ?? nazwaSvg, nazwa: nazwaSvg, podpis: null }];
 }
 
 const bezBialych = (t: string): string => t.replaceAll(/[ \n\t]+/g, ' ').trim();
@@ -133,7 +132,7 @@ function figura<E extends Wezel>(w: E, os: E | null): BlokZTresci<E>[] {
 }
 
 function mieszane<E extends Wezel>(w: E, osNadrzedna: E | null): BlokZTresci<E>[] {
-  const os = (dzieci(w).find(jestOsia) as E | undefined) ?? osNadrzedna;
+  const os = osWsrod(w, osNadrzedna);
   const wynik: BlokZTresci<E>[] = [];
   let zdanie: Wtret[] = [];
 

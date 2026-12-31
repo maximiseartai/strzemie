@@ -1,15 +1,16 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Plus, X } from 'lucide-react';
-import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
+import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia, type Warstwa } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { kierunekObciazenia, maKierunek } from '@strzemie/edycja/kierunki';
-import { CIEZAR_BEZ_PLYTY, zeStropu } from '@strzemie/strop';
+import { CIEZAR_BEZ_PLYTY, opisaneWarstwy, zeStropu, zWarstwami, type ObciazeniePodlogi } from '@strzemie/strop';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { useJestPlyta, useUklad } from '../stan/uklad.ts';
 import { jestZRamy } from '@strzemie/edycja/z-ramy';
 import { useWidok } from '../stan/widok.ts';
 import { DodajStrop, WierszStropu } from '../strop/index.tsx';
+import { WarstwyPodlogi } from '../strop/Podloga.tsx';
 import { Dodaj, Dymek, KRESKA, NAKLADKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import { LIMITY, MIN_ODCINEK_M, NAZWA_RODZAJU, bez, dodaj, dodajObciazenie, edytuj, stropObciazenia, zmienObciazenie, zmienRaz } from './edycja.ts';
 import { ZNAK_OBCIAZENIA } from './ikony.tsx';
@@ -35,8 +36,8 @@ export default function Obciazenia() {
           // Siły z ramy zmienia tylko rama, więc nie ma tu czego edytować.
           if (jestZRamy(o)) return null;
           if (zeStropu(o)) return <WierszZeStropu key={o.id} o={o} />;
-          const strop = stropObciazenia(o);
-          if (!strop) return <WierszObciazenia key={o.id} o={o} nr={i} L={L} zaznaczony={o.id === zaznaczony} />;
+          const strop = plyta ? null : stropObciazenia(o);
+          if (!strop) return <WierszObciazenia key={o.id} o={o} nr={i} L={L} zaznaczony={o.id === zaznaczony} naPlycie={plyta} />;
           // Strop ma jeden wiersz, w miejscu pierwszego ze swoich obciążeń.
           return obciazenia.findIndex((v) => stropObciazenia(v)?.id === strop.id) === i ? <WierszStropu key={strop.id} strop={strop} zaznaczone={zaznaczony} /> : null;
         })}
@@ -91,7 +92,10 @@ function DodajObciazenie() {
   );
 }
 
-const WierszObciazenia = memo(function WierszObciazenia({ o, nr, L, zaznaczony }: { o: Obciazenie; nr: number; L: number; zaznaczony: boolean }) {
+const podlogaZWarstw = (o: ObciazeniePodlogi, warstwy: readonly Warstwa[]) => (p: Projekt): Projekt => ({ ...p, obciazenia: p.obciazenia.map((v) => (v.id === o.id ? zWarstwami(o, warstwy) : v)) });
+
+const WierszObciazenia = memo(function WierszObciazenia({ o, nr, L, zaznaczony, naPlycie }: { o: Obciazenie; nr: number; L: number; zaznaczony: boolean; naPlycie: boolean }) {
+  const podloga = naPlycie && o.rodzaj === 'liniowe' && o.dzialanie === 'G' && o.q1 === o.q2 && o.q1 >= 0 ? o : null;
   const nazwa = o.nazwa.trim() || NAZWA_RODZAJU[o.rodzaj];
   return (
     <Element
@@ -100,9 +104,10 @@ const WierszObciazenia = memo(function WierszObciazenia({ o, nr, L, zaznaczony }
       miejsce={`obciazenia.${nr}`}
       nazwa={nazwa}
       opis={`${nazwa}: ${wartoscObciazenia(o)}`}
-      pola={<WartoscWiersza o={o} nazwa={nazwa} />}
+      pola={podloga && opisaneWarstwy(podloga) ? <span className={css.wynik}>{wartoscObciazenia(o)}</span> : <WartoscWiersza o={o} nazwa={nazwa} />}
       usunNazwa="Usuń obciążenie"
     >
+      {podloga ? <WarstwyPodlogi obciazenie={podloga} wpisz={(k, warstwy) => edytuj(`warstwa:${o.id}:${k}`, podlogaZWarstw(podloga, warstwy))} wybierz={(warstwy) => zmienRaz(podlogaZWarstw(podloga, warstwy))} onKoniec={zakonczGest} /> : null}
       <div className={css.poleWyboru}>
         <label className={css.etykieta} htmlFor={`nazwa-${o.id}`}>Nazwa</label>
         <input

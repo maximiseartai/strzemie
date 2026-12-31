@@ -39,11 +39,9 @@ async function sprawdz(page: Page, okno: string): Promise<void> {
   }
 }
 
-test('na Wykresach podpisy obciążeń mają swoje miejsce, a przyciski nie dotykają wykresu', async ({ page, isMobile }) => {
+test('na Wykresach podpisy obciążeń mają swoje miejsce, a przyciski nie dotykają wykresu', async ({ page }) => {
   await page.goto('/');
   await otworzWidok(page, 'Wykresy');
-
-  if (isMobile) return sprawdz(page, 'telefon');
 
   for (const okno of OKNA) {
     await page.setViewportSize(okno);
@@ -53,8 +51,7 @@ test('na Wykresach podpisy obciążeń mają swoje miejsce, a przyciski nie doty
 
 const WYSOKOSCI_OKNA = [640, 700, 760, 820, 860, 900, 960, 1040];
 
-test('liczby na wykresach nie wchodzą na siebie w żadnej wysokości okna', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Na telefonie wykresy przewijają się i mają stałą wysokość.');
+test('liczby na wykresach nie wchodzą na siebie w żadnej wysokości okna', async ({ page }) => {
   await page.goto('/');
   await otworzWidok(page, 'Wykresy');
   await expect(wykres(page, 'Moment zginający')).toBeVisible();

@@ -1,12 +1,13 @@
 /** Lewy pasek rzutu: dwa warianty obok siebie, z rozpiętościami i betonem, a pod nimi hala, liczba linii i obciążenie podłogi. */
 import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { betonStropu, dwaWarianty, policzWariant, przesla, rzutTeczki, siatkaRzutu, teczkaZRzutu, type Rzut, type RzutTeczki, type Teczka, type Zalozenia } from '@strzemie/strop';
+import { betonStropu, dwaWarianty, jedyneObciazenie, policzWariant, przesla, rzutTeczki, siatkaRzutu, teczkaZRzutu, zPodloga, type Rzut, type RzutTeczki, type Teczka, type Zalozenia } from '@strzemie/strop';
 import { liczba, zapis } from '../format.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { useWidok } from '../stan/widok.ts';
 import { PoleLiczbowe, Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
 import { BOK_HALI_M, polaMiedzySlupami, ustawHale, ustawLiczbe, wymiarHali } from '@strzemie/edycja/linie';
+import { WarstwyPodlogi } from '../strop/Podloga.tsx';
 import { zmienRzut } from './NakladkaRzutu.tsx';
 import { element } from './opisy.ts';
 import { postawSile, silyStropu, strop, ustaw, useSily, useStrop } from './stan.ts';
@@ -154,18 +155,21 @@ function PolaHali({ t, rzut }: { t: Teczka; rzut: Rzut }) {
   );
 }
 
+const zmienPodloge = (zmiana: Parameters<typeof zPodloga>[1], gest: string | null): void => zmienTeczke((s) => zPodloga(s, zmiana) ?? s, gest);
+
 /** Obciążenie całej podłogi. Gdy płyta ma ich więcej, zmienia się je w płycie, bo jedno pole nie wie, o które chodzi. */
 function Obciazenia({ t }: { t: Teczka }) {
-  const plyta = element(t, 'plyta');
-  if (plyta?.rodzaj !== 'plyta') return null;
-  const { obciazenia } = plyta.plyta;
-  const jedno = (stale: boolean) => { const q = obciazenia.filter((o) => (o.dzialanie === 'G') === stale); return q.length === 1 && q[0]!.rodzaj === 'liniowe' && q[0]!.q1 === q[0]!.q2 ? q[0]! : null; };
-  const pole = (etykieta: string, o: ReturnType<typeof jedno>) => (o?.rodzaj !== 'liniowe' ? null : (
-    <PoleLiczbowe key={o.id} etykieta={etykieta} jednostka="kN/m²" wartosc={o.q1} krok={0.5} miejsca={2} min={0} max={50} onKoniec={koniec} onZmiana={(q) => zmienTeczke((s) => ({
-      ...s, elementy: s.elementy.map((e) => (e.id === plyta.id && e.rodzaj === 'plyta' ? { ...e, plyta: { ...e.plyta, obciazenia: e.plyta.obciazenia.map((w) => (w.id === o.id ? { ...w, q1: q, q2: q } : w)) as typeof obciazenia } } : e)),
-    }), `q:${o.id}`)} />
-  ));
-  return <>{pole('Warstwy podłogi', jedno(true))}{pole('Użytkowe', jedno(false))}</>;
+  const e = element(t, 'plyta');
+
+  if (e?.rodzaj !== 'plyta') return null;
+  const [stale, zmienne] = [jedyneObciazenie(e.plyta, 'stale'), jedyneObciazenie(e.plyta, 'zmienne')];
+
+  return (
+    <>
+      {stale ? <WarstwyPodlogi obciazenie={stale} wpisz={(nr, warstwy) => zmienPodloge({ warstwy }, `warstwa:${nr}`)} wybierz={(warstwy) => { koniec(); zmienPodloge({ warstwy }, null); }} onKoniec={koniec} /> : null}
+      {zmienne ? <PoleLiczbowe etykieta="Użytkowe" jednostka="kN/m²" wartosc={zmienne.q1} krok={0.5} miejsca={2} min={0} max={50} onKoniec={koniec} onZmiana={(q) => zmienPodloge({ q }, `q:${zmienne.id}`)} /> : null}
+    </>
+  );
 }
 
 /** Skrót: gdy siła jeszcze nie stoi, staje w typowym polu. */

@@ -18,7 +18,7 @@ import { useSzerokosc } from './szerokosc.ts';
 import { Uchwyt } from './Uchwyt.tsx';
 import { narozaDoPodpisu, osNaRysunku } from './Ukosnie.tsx';
 import { obrysWSkali, wielokat, type Rzut } from './uklad.ts';
-import type { Format } from './zapisz.ts';
+import type { Sposob } from '../druk/zapis.ts';
 import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
 import wlasne from './rdzen.module.css';
@@ -30,7 +30,7 @@ interface Proba {
   e: Mimosrod;
 }
 
-export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZapisz: (svg: SVGSVGElement, format: Format) => void }) {
+export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZapisz: (svg: SVGSVGElement, sposob: Sposob) => void }) {
   const wynik = useAnaliza();
   const przekroj = usePrzekroj();
   const ksztalt = useProjekt((s) => s.projekt.przekroj);
@@ -77,7 +77,7 @@ export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZa
       <Przyciski>
         <Przycisk znak={Table2} aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>Charakterystyki</Przycisk>
         {zBelki && proba ? <Przycisk znak={RotateCcw} onClick={() => ustawProbe(null)}>Siła z tej belki</Przycisk> : null}
-        {szczegoly ? <ZapisRysunku onZapisz={(format) => onZapisz(rysunek.current!, format)} /> : null}
+        {szczegoly ? <ZapisRysunku onZapisz={(sposob) => onZapisz(rysunek.current!, sposob)} /> : null}
       </Przyciski>
       {szczegoly ? (
         <>

@@ -29,7 +29,11 @@ export { naprezenieHubera } from './przekroj/wytezenie.ts';
 
 export type { IdOddzialywania } from './schemat.ts';
 
+export { nieDotyczy, sprawdzenie, zeroJedynkowe } from './sprawdzenie.ts';
+
 export { najgorszyUkladStanu, wyszukiwarka, type NajgorszyUklad, type StanKombinacji, type WarunkiKombinacji, type Wyszukiwarka, type Zakres } from './statyka/kombinacje.ts';
+
+export type { Przypadek } from './statyka/belka.ts';
 
 export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trwanie.ts';
 
