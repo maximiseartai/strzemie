@@ -36,6 +36,10 @@ function dopieroGdyTrzeba(policz: () => readonly Krok[]): () => readonly Krok[] 
   return () => (gotowe ??= policz());
 }
 
+const BEZ_ZMIAN = 0.005;
+
+const NA_PROCENTY = 100;
+
 export const CYFR = 3;
 
 export const NAJWIECEJ_MIEJSC = 4;
@@ -88,6 +92,12 @@ export class Liczba {
   get tekst(): string { return liczbaSlownie(this.#krok.wynik, this.#krok.jednostka); }
 
   zMiejscami(miejsca: number): string { return `${zapis(this.#krok.wynik, miejsca)}${this.#krok.jednostka === '' ? '' : `\u202f${this.#krok.jednostka}`}`; }
+
+  wzgledem(inna: Liczba): string {
+    const zmiana = Math.abs(this.wartosc) / Math.abs(inna.wartosc) - 1;
+
+    return Math.abs(zmiana) < BEZ_ZMIAN ? 'bez zmian' : `${zmiana > 0 ? '+' : '−'}${zapis(Math.abs(zmiana) * NA_PROCENTY, 0)}%`;
+  }
 
   get nazwa(): string { return this.#krok.nazwa ?? this.#miejsce.tytul; }
 

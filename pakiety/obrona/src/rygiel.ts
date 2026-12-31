@@ -1,6 +1,6 @@
 import type { Uklad } from '@strzemie/uklady';
 import { dlugoscCiagu, pret } from '@strzemie/edycja/uklad';
-import type { Pytanie } from './pytanie.ts';
+import { skladnik, type Pytanie } from './pytanie.ts';
 import { Liczba, NAD_KONCEM, Slad } from './slad.ts';
 import { cienszePrety, grupaPretow, innaWysokosc, inneStrzemiona, jedenPretWiecej, mocniejszyBeton, rygiel } from './zmiany.ts';
 import { Nazwa, Zdanie } from './zdanie.ts';
@@ -57,11 +57,11 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
   const strzemiona = inneStrzemiona(u, id);
   const zeStrzemionami = Slad.rygla(strzemiona.u, id);
   const [VRd, VRdPo] = [zWykorzystania(slad, 'scinanie'), zeStrzemionami && zWykorzystania(zeStrzemionami, 'scinanie')];
-  const odStrzemion = zeStrzemionami && Liczba.zeSladu(zeStrzemionami, 'scinanie', 'V_{Rd,s}');
+  const odStrzemion = skladnik(Liczba.zeSladu(slad, 'scinanie', 'V_{Rd,s}'), zeSladuRygla(zeStrzemionami, 'scinanie', 'V_{Rd,s}'));
 
-  wynik.push(VRd && VRdPo && {
-    ...wspolne, id: 'rygiel-strzemiona', zmiana: { widok: 'rygielZBoku', przed: u, warianty: [{ nazwa: Zdanie.z('co ', strzemiona.nowa), u: strzemiona.u }] }, tresc: Zdanie.z('Co się stanie z nośnością rygla ', nazwa, ' na ścinanie, gdy strzemiona będą wszędzie co ', strzemiona.nowa, '?'),
-    odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('nośność na ścinanie'), przed: VRd, po: VRdPo }, krok: odStrzemion ?? VRdPo,
+  wynik.push(VRd && VRdPo && odStrzemion && {
+    ...wspolne, id: 'rygiel-strzemiona', zmiana: { skladniki: [odStrzemion], widok: 'rygielZBoku', przed: u, warianty: [{ nazwa: Zdanie.z('co ', strzemiona.nowa), u: strzemiona.u }] }, tresc: Zdanie.z('Co się stanie z nośnością rygla ', nazwa, ' na ścinanie, gdy strzemiona będą wszędzie co ', strzemiona.nowa, '?'),
+    odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('nośność na ścinanie'), przed: VRd, po: VRdPo }, krok: odStrzemion.at(-1)!,
   });
 
   const [gorne, dolne] = [grupaPretow(u, id, 'gora'), grupaPretow(u, id, 'dol')];
@@ -70,21 +70,25 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
   const MRd = (z: Uklad): Liczba | null => zRygla(z, 'zginanie', NOSNOSC_ZGINANIA);
   const [teraz, zBetonem, zWysokoscia, zPretem] = [MRd(u), beton && MRd(beton.u), wyzszy && MRd(wyzszy.u), wiecej && MRd(wiecej.u)];
 
-  wynik.push(beton && wyzszy && wiecej && zBetonem && zWysokoscia && zPretem && {
-    ...wspolne, id: 'rygiel-co-pomoze', rozumienie: true, zmiana: { widok: 'przekrojRygla', przed: u, warianty: [{ nazwa: Zdanie.z('beton ', beton.nowa), u: beton.u }, { nazwa: Zdanie.z('wysokość ', wyzszy.nowa), u: wyzszy.u }, { nazwa: Zdanie.z('górą ', wiecej.nowa), u: wiecej.u }] }, tresc: Zdanie.z('Co najbardziej zwiększy nośność rygla ', nazwa, ' na zginanie?'),
+  const wKazdym = (symbol: string) => skladnik(...[u, beton?.u, wyzszy?.u, wiecej?.u].map((z) => zRygla(z, 'zginanie', symbol)));
+  const [sila, ramie] = [wKazdym('F_{s1}'), wKazdym('z')];
+
+  wynik.push(beton && wyzszy && wiecej && zBetonem && zWysokoscia && zPretem && sila && ramie && {
+    ...wspolne, id: 'rygiel-co-pomoze', rozumienie: true, powod: Zdanie.z('Nośność na zginanie to siła w rozciąganych prętach razy jej ramię. Najwięcej daje to, co najbardziej powiększa jedno z nich.'), zmiana: { skladniki: [sila, ramie], widok: 'przekrojRygla', przed: u, warianty: [{ nazwa: Zdanie.z('beton ', beton.nowa), u: beton.u }, { nazwa: Zdanie.z('wysokość ', wyzszy.nowa), u: wyzszy.u }, { nazwa: Zdanie.z('górą ', wiecej.nowa), u: wiecej.u }] }, tresc: Zdanie.z('Co najbardziej zwiększy nośność rygla ', nazwa, ' na zginanie?'),
     odpowiedz: {
       rodzaj: 'najwieksza', co: Zdanie.z('nośność na zginanie'), przed: teraz,
       opcje: [{ nazwa: Zdanie.z('beton ', beton.nowa), ile: zBetonem }, { nazwa: Zdanie.z('wysokość ', wyzszy.nowa), ile: zWysokoscia }, { nazwa: Zdanie.z('górą ', wiecej.nowa), ile: zPretem }],
     },
-    krok: Liczba.zeSladu(slad, 'zginanie', String.raw`\varepsilon_{s1}`) ?? zPretem,
+    krok: sila[0],
   });
 
   const ciensze = gorne && cienszePrety(u, id, gorne);
-  const [wk, wkPo, rozstawRys] = [zRygla(u, 'sgu-rysa', 'w_k'), zRygla(ciensze?.u, 'sgu-rysa', 'w_k'), zRygla(ciensze?.u, 'sgu-rysa', 's_{r,max}')];
+  const [wk, wkPo] = [zRygla(u, 'sgu-rysa', 'w_k'), zRygla(ciensze?.u, 'sgu-rysa', 'w_k')];
+  const rozstawRys = skladnik(...[u, ciensze?.u].map((z) => zRygla(z, 'sgu-rysa', 's_{r,max}')));
 
-  wynik.push(gorne && ciensze && wk && wkPo && {
-    ...wspolne, id: 'rygiel-rysa', cwiczenie: 'cienszePrety', zmiana: { widok: 'przekrojRygla', przed: u, warianty: [{ nazwa: Zdanie.z('górą ', ciensze.nowa), u: ciensze.u }] }, tresc: Zdanie.z('Górą zamiast ', Nazwa.pretowBelki(rygiel(u, id), gorne.id), ' dajesz ', ciensze.nowa, ', czyli prawie tyle samo stali. Co się stanie z szerokością rysy?'),
-    odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('szerokość rysy'), przed: wk, po: wkPo }, krok: rozstawRys ?? wkPo,
+  wynik.push(gorne && ciensze && wk && wkPo && rozstawRys && {
+    ...wspolne, id: 'rygiel-rysa', cwiczenie: 'cienszePrety', zmiana: { skladniki: [rozstawRys], widok: 'przekrojRygla', przed: u, warianty: [{ nazwa: Zdanie.z('górą ', ciensze.nowa), u: ciensze.u }] }, tresc: Zdanie.z('Górą zamiast ', Nazwa.pretowBelki(rygiel(u, id), gorne.id), ' dajesz ', ciensze.nowa, ', czyli prawie tyle samo stali. Co się stanie z szerokością rysy?'),
+    odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('szerokość rysy'), przed: wk, po: wkPo }, krok: rozstawRys.at(-1)!,
   });
 
   const AsMin = Liczba.zeSladu(slad, 'zbrojenieMinimalne', 'A_{s,min}');
@@ -98,16 +102,18 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
   const [lb, lbPo] = [zRygla(u, 'zakotwienieNaPodporze', 'l_{b,rqd}'), zRygla(cienszeDolne?.u, 'zakotwienieNaPodporze', 'l_{b,rqd}')];
 
   wynik.push(dolne && cienszeDolne && lb && lbPo && {
-    ...wspolne, id: 'rygiel-zakotwienie', cwiczenie: 'cienszePrety', zmiana: { widok: 'przekrojRygla', przed: u, warianty: [{ nazwa: Zdanie.z('dołem ', cienszeDolne.nowa), u: cienszeDolne.u }] }, tresc: Zdanie.z('Dołem zamiast ', Nazwa.pretowBelki(rygiel(u, id), dolne.id), ' dajesz ', cienszeDolne.nowa, ', czyli prawie tyle samo stali. Co się stanie z długością zakotwienia nad podporą?'),
+    ...wspolne, id: 'rygiel-zakotwienie', cwiczenie: 'cienszePrety', zmiana: { skladniki: [[lb, lbPo]], widok: 'przekrojRygla', przed: u, warianty: [{ nazwa: Zdanie.z('dołem ', cienszeDolne.nowa), u: cienszeDolne.u }] }, tresc: Zdanie.z('Dołem zamiast ', Nazwa.pretowBelki(rygiel(u, id), dolne.id), ' dajesz ', cienszeDolne.nowa, ', czyli prawie tyle samo stali. Co się stanie z długością zakotwienia nad podporą?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('podstawowa długość zakotwienia'), przed: lb, po: lbPo }, krok: lbPo,
   });
 
   const nizszy = innaWysokosc(u, id, -1);
   const [f, fPo] = [zRygla(u, 'sgu-ugiecie-1', 'f'), zRygla(nizszy?.u, 'sgu-ugiecie-1', 'f')];
 
-  wynik.push(nizszy && f && fPo && {
-    ...wspolne, id: 'rygiel-ugiecie', rozumienie: true, zmiana: { widok: 'przekrojRygla', przed: u, warianty: [{ nazwa: Zdanie.z('wysokość ', nizszy.nowa), u: nizszy.u }] }, tresc: Zdanie.z('Rygiel ', nazwa, ' ma mieć tylko ', nizszy.nowa, ' wysokości. Co się stanie z ugięciem?'),
-    odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('ugięcie'), przed: f, po: fPo }, krok: zRygla(nizszy?.u, 'sgu-smuklosc-1', 'l/d') ?? fPo,
+  const smuklosc = skladnik(...[u, nizszy?.u].map((z) => zRygla(z, 'sgu-smuklosc-1', 'l/d')));
+
+  wynik.push(nizszy && f && fPo && smuklosc && {
+    ...wspolne, id: 'rygiel-ugiecie', rozumienie: true, zmiana: { skladniki: [smuklosc], widok: 'przekrojRygla', przed: u, warianty: [{ nazwa: Zdanie.z('wysokość ', nizszy.nowa), u: nizszy.u }] }, tresc: Zdanie.z('Rygiel ', nazwa, ' ma mieć tylko ', nizszy.nowa, ' wysokości. Co się stanie z ugięciem?'),
+    odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('ugięcie'), przed: f, po: fPo }, krok: smuklosc.at(-1)!,
   });
 
   return wynik.filter((p) => p !== null);

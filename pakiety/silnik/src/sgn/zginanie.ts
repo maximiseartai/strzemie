@@ -9,6 +9,7 @@ import { pracujacy, type Model, type Sekcja } from '../model.ts';
 import { kawalkiW, type KawalekPreta } from '../przekroj/kawalki.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
 import type { Krok } from '../wyniki.ts';
+import { krokSilyWPretach, OPIS_RAMIENIA } from './kroki-ramienia.ts';
 import { fcd, fyd, opiszZwezenie, polePretow, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 
 /**
@@ -89,12 +90,16 @@ export function nosnoscZginania(model: Model, sekcja: Sekcja, strona: Strona, sl
   const Fc = silaBetonu(x);
   let M = fc * (x / epsCu) ** 2 * calkaBetonu(x, G1);
   let Fs1 = 0;
+  let AsRozciagane_mm2 = 0;
   let Fs2 = 0;
   for (const w of warstwy) {
     const F = w.As * sigmaWarstwy(w, x);
     M += F * (w.t - x);
-    if (F > 0) Fs1 += F;
-    else Fs2 -= F;
+
+    if (F > 0) {
+      Fs1 += F;
+      AsRozciagane_mm2 += w.As;
+    } else Fs2 -= F;
   }
   const d = wysokoscUzyteczna(model, sekcja, strona);
   const z = M / Fs1;
@@ -134,9 +139,10 @@ export function nosnoscZginania(model: Model, sekcja: Sekcja, strona: Strona, sl
         wzor: String.raw`\varepsilon_{s1} = \varepsilon_{cu2} \cdot \frac{d_{1} - x}{x}`,
         podstawienie: String.raw`${tex(epsCu * 1e3, 2)} \cdot \frac{${tex(tMax)} - ${tex(x)}}{${tex(x)}}`,
       },
+      krokSilyWPretach(Fs1, AsRozciagane_mm2),
       {
         symbol: 'z', punkt: '6.1', jednostka: 'mm', wynik: z,
-        opis: 'Ramię sił wewnętrznych, czyli odległość między wypadkową rozciągania a wypadkową ściskania.',
+        opis: OPIS_RAMIENIA,
         wzor: String.raw`z = a_{Fs1} - a_{Fc}`,
         podstawienie: `${tex(srodekSil(warstwy, x, sigmaWarstwy, Fs1))} - ${tex(srodekSil(warstwy, x, sigmaWarstwy, Fs1) - z)}`,
       },

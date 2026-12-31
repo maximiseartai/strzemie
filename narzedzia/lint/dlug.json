@@ -901,7 +901,7 @@
   "pakiety/silnik/src/sgn/zakotwienie-podpory.ts": {"anti-slop/require-readable-spacing":24,"repo/bez-komentarzy":20},
   "pakiety/silnik/src/sgn/zakotwienie-przegubu.ts": {"anti-slop/require-readable-spacing":21,"repo/bez-komentarzy":14},
   "pakiety/silnik/src/sgn/zakotwienie.ts": {"anti-slop/require-readable-spacing":13,"repo/bez-komentarzy":19},
-  "pakiety/silnik/src/sgn/zginanie.ts": {"anti-slop/require-readable-spacing":33,"repo/bez-komentarzy":17},
+  "pakiety/silnik/src/sgn/zginanie.ts": {"anti-slop/require-readable-spacing":32,"repo/bez-komentarzy":17},
   "pakiety/silnik/src/sgu/boki.ts": {"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":4,"unicorn/no-array-sort":1},
   "pakiety/silnik/src/sgu/dwie-drogi.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":17,"repo/bez-komentarzy":12},
   "pakiety/silnik/src/sgu/fazy.ts": {"anti-slop/require-readable-spacing":3,"repo/bez-komentarzy":14},

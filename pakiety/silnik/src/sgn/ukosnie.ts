@@ -13,6 +13,7 @@ import { dlugotrwale } from '../sgu/reologia.ts';
 import type { Analiza, Krok, Obwiednia, Tablica } from '../wyniki.ts';
 import { brylaNosnosci, KIERUNKI, nosnoscWPionie, poziomySily, wytezenieObwiedni, wytezeniePunktu, type Bryla } from './bryla.ts';
 import { mimosrodySciskania, opiszMimosrody, type MimosrodyPlaszczyzny, type Sciskanie } from './sciskanie.ts';
+import { krokRamienia, krokSilyWPretach } from './kroki-ramienia.ts';
 import { fcd, fyd, tex, type Strona } from './wspolne.ts';
 import { przesun, sekcjaW } from './wzdluz.ts';
 import { udzialZakotwienia } from './zginanie.ts';
@@ -361,6 +362,8 @@ export function opiszZginanie(
       podstawienie: Number.isFinite(opis.x) ? String.raw`${tex(-opis.epsBetonu * 1e3, 2)} \cdot \frac{${tex(opis.d1)} - ${tex(opis.x)}}{${tex(opis.x)}}` : tex(opis.epsStali * 1e3, 2),
     });
     const { rozciaganie: r, sciskanie: s, Fs, Fc } = opis;
+
+    if (Fs > 0) slad.push(krokSilyWPretach(Fs, opis.AsRozciagane_mm2), krokRamienia(r, s));
     slad.push({
       symbol: `M_{Rd${y}}`, punkt: '6.1', jednostka: 'kNm', wynik: stan.M / 1e6,
       opis: 'Moment w pionie, przy którym przekrój się wyczerpuje: siły w betonie i prętach razy ich odległości od środka ciężkości.',
