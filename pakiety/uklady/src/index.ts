@@ -6,7 +6,7 @@ export { WERSJA_UKLADU, wczytajDokument, type Dokument } from './wersje.ts';
 
 export { kierunekSily, osMomentu, osiePodpory, osiePreta, wiersz, type Osie, type Wektor } from './osie.ts';
 
-export type { CechyPreta } from './cechy.ts';
+export { cechyMaterialu, type CechyMaterialu, type CechyPreta } from './cechy.ts';
 
 export { ciagPreta, ciagiPretow } from './ciagi.ts';
 

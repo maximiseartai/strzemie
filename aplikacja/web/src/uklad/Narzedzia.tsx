@@ -19,6 +19,7 @@ import {
 import { useKamera } from '../kamera/ekran.ts';
 import { zUkosa } from '../kamera/rzut.ts';
 import { polozObciazenie } from './gesty.ts';
+import { MaterialPretow } from './Material.tsx';
 import { KLAWISZ, usunPodpory, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
 import {
   dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, nazwaPreta, nazwaRygla, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
@@ -322,6 +323,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
       {jeden && ocena && ocena !== pierwszaZla(oceny) ? <p>{ocena.zdanie}.</p> : null}
       {jeden ? <PoleUkladu nazwa="Długość" jednostka="m" wartosc={dlugosc(u, p)} min={0.05} zmien={(q, v) => ustawDlugosc(q, p.id, v)} /> : null}
       {s.rodzaj === 'ksztalt' ? <PoleWyboruUkladu nazwa="Kształt" wartosc={JSON.stringify(s.ksztalt)} opcje={[...opcje].map(([wartosc, etykieta]) => ({ wartosc, etykieta }))} onZmiana={(v) => zmienUklad((q) => ustawKsztalt(q, ids, JSON.parse(v) as Przekroj))} /> : null}
+      <MaterialPretow key={`material ${p.id}`} u={u} prety={[p, ...prety.slice(1)]} ids={ids} />
       {sily ? (
         <dl className={css.sily}>
           {p.praca ? null : <><div><dt>Moment</dt><dd>{zJednostka(sily.M, 'moment')}</dd></div><div><dt>Siła poprzeczna</dt><dd>{zJednostka(sily.V, 'sila')}</dd></div></>}

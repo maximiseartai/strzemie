@@ -41,9 +41,9 @@ export const wWezle = (u: Uklad, id: string): Pret[] => u.prety.filter((p) => p.
 
 // ---------------------------------------------------------------- co na start
 
-const BETON: Material = { id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 };
+export const BETON: Material = { id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 };
 
-const STAL: Material = { id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 210_000, G: 81_000, alfaT: 1.2e-5, ciezar: 78.5 };
+export const STAL: Material = { id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 210_000, G: 81_000, alfaT: 1.2e-5, ciezar: 78.5 };
 
 /** Rura kwadratowa 80 × 80 × 4. */
 const RURA: PrzekrojUkladu = { id: 'rura', rodzaj: 'wlasny', nazwa: 'Rura 80 × 80 × 4', A: 12.16, I: 117.4, Ibok: 117.4, J: 175.6, h: 80, b: 80 };
@@ -71,13 +71,18 @@ function zMaterialem(u: Uklad, m: Material): Uklad {
   return u.materialy.some((q) => q.id === m.id) ? u : { ...u, materialy: [...u.materialy, m] };
 }
 
-/** Beton tylko tych prętów. Taki sam jak w innym pręcie jest tym samym materiałem. */
-export function ustawBeton(u: Uklad, prety: ReadonlySet<string>, beton: Omit<Extract<Material, { rodzaj: 'beton' }>, 'id'>): Uklad {
-  const bezId = (m: Omit<Material, 'id'>) => JSON.stringify(Object.entries(m).filter(([k]) => k !== 'id').sort());
-  const jest = u.materialy.find((m) => bezId(m) === bezId(beton));
-  const id = jest?.id ?? nowyId(u.materialy, 'beton-');
+export type MaterialBezId = { [R in Material['rodzaj']]: Omit<Extract<Material, { rodzaj: R }>, 'id'> }[Material['rodzaj']];
 
-  return uporzadkuj({ ...u, materialy: jest ? u.materialy : [...u.materialy, { ...beton, id }], prety: u.prety.map((p) => (prety.has(p.id) ? { ...p, material: id } : p)) });
+const bezId = (m: MaterialBezId): string => JSON.stringify(Object.entries(m).filter(([k, v]) => k !== 'id' && v !== undefined).sort());
+
+export const tenSamMaterial = (a: MaterialBezId, b: MaterialBezId): boolean => bezId(a) === bezId(b);
+
+/** Materiał tylko tych prętów. Taki sam jak w innym pręcie jest tym samym materiałem. */
+export function ustawMaterial(u: Uklad, prety: ReadonlySet<string>, material: MaterialBezId): Uklad {
+  const jest = u.materialy.find((m) => tenSamMaterial(m, material));
+  const id = jest?.id ?? nowyId(u.materialy, `${material.rodzaj}-`);
+
+  return uporzadkuj({ ...u, materialy: jest ? u.materialy : [...u.materialy, { ...material, id }], prety: u.prety.map((p) => (prety.has(p.id) ? { ...p, material: id } : p)) });
 }
 
 export function nowyId(lista: readonly { id: string }[], przedrostek: string): string {
@@ -378,9 +383,16 @@ export interface NowyPret {
 }
 
 /** Pręt między dwoma miejscami. Gdy po drodze stoją węzły, łączy się z każdym z nich. */
+function wspolnyMaterial(u: Uklad, kratownica: boolean): string | undefined {
+  const [pierwszy, ...inne] = new Set(u.prety.map((p) => p.material));
+
+  return inne.length === 0 && jestKratownica(u) === kratownica ? pierwszy : undefined;
+}
+
 export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestKratownica(u0)): NowyPret {
   const a = wezelW(u0, od);
   const b = wezelW(a.u, dokad);
+  const material = wspolnyMaterial(u0, kratownica) ?? (kratownica ? STAL.id : BETON.id);
   let u = zMaterialem(b.u, kratownica ? STAL : BETON);
   const [A, B] = [wezel(u, a.id), wezel(u, b.id)];
 
@@ -406,7 +418,7 @@ export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestK
 
     if (kratownica) u = u.przekroje.some((s) => s.id === RURA.id) ? u : { ...u, przekroje: [...u.przekroje, RURA] };
     else ({ u, id: przekroj } = zPrzekrojem(u, jestPionowy(p, q) ? SLUP : RYGIEL));
-    u = { ...u, prety: [...u.prety, { id, od: p.id, do: q.id, przekroj, material: kratownica ? STAL.id : BETON.id, ...(kratownica && { praca: 'osiowa' }) }] };
+    u = { ...u, prety: [...u.prety, { id, od: p.id, do: q.id, przekroj, material, ...(kratownica && { praca: 'osiowa' }) }] };
     ostatni = `${p.id}${q.id}`;
   }
 
