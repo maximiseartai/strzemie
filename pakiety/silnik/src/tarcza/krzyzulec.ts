@@ -5,7 +5,7 @@ import { PARAMETRY_LICZONE } from '../dane/parametry-krajowe.ts';
 import type { Model } from '../model.ts';
 import { oparta } from '../podpory.ts';
 import type { Podpora } from '../schemat.ts';
-import type { Geometria } from '../przekroj/geometria.ts';
+import { szerokoscOparcia } from '../sgn/oparcie-przekroju.ts';
 import { fcd, pl, sprawdzenie, tex } from '../sgn/wspolne.ts';
 import { dlugoscZaLicem } from '../sgn/zakotwienie-podpory.ts';
 import { zBetonu, zeSladu } from '../sgn/zrodla.ts';
@@ -47,30 +47,30 @@ export function wysokoscWezla({ projekt: { zbrojenie, belka }, prety }: Model, p
   return najwyzej - najnizej + (zaPodpora >= 2 * najnizej ? 2 * najnizej : 0);
 }
 
-interface Scisniety extends Nachylony {
+export interface Scisniety extends Nachylony {
   readonly naPodporze: number;
   readonly wysokosc: number;
   readonly szerokosc: number;
-  readonly potrzebna: number;
   readonly sigma: number;
-  readonly wytezenie: number;
 }
 
-function sciskaj(model: Model, b: number, wytrzymalosc: number, { sily, stacje }: { readonly sily: Sily; readonly stacje: Model['x'] }) {
-  return (n: Nachylony): Scisniety => {
+export function scisnieteNadPodporami(model: Model, praca: PracaTarcz, sily: Sily): Scisniety[] {
+  const { x } = model;
+  const b = szerokoscOparcia(model.geometria);
+
+  return krzyzulceTarcz(praca, sily).filter(({ koniec, V }) => oparta(koniec.podpora) && V > 1e-6).map((n) => {
     const { podpora, znak, stacja } = n.koniec;
     const poDrugiej = stacja - znak;
-    const zDrugiej = poDrugiej >= 0 && poDrugiej < stacje.length && element(stacje, poDrugiej) === element(stacje, stacja) ? silaW(sily, poDrugiej) : 0;
+    const zDrugiej = poDrugiej >= 0 && poDrugiej < x.length && element(x, poDrugiej) === element(x, stacja) ? silaW(sily, poDrugiej) : 0;
     const naPodporze = (podpora.szerokosc * n.V) / (n.V + zDrugiej);
     const wysokosc = zDrugiej > 0 ? 0 : wysokoscWezla(model, podpora, znak);
-    const cos = n.cot * n.sin;
-    const szerokosc = szerokoscKrzyzulca({ docisk: naPodporze, wysokosc }, { sin: n.sin, cos });
-    const potrzebna = (1000 * n.V) / (n.sin * b * wytrzymalosc);
-    const sigma = (1000 * n.V) / (n.sin * szerokosc * b);
+    const szerokosc = szerokoscKrzyzulca({ docisk: naPodporze, wysokosc }, { sin: n.sin, cos: n.cot * n.sin });
 
-    return { ...n, naPodporze, wysokosc, szerokosc, sigma, potrzebna: Math.max(0, (potrzebna - wysokosc * cos) / n.sin), wytezenie: podpora.szerokosc > 0 ? sigma / wytrzymalosc : Infinity };
-  };
+    return { ...n, naPodporze, wysokosc, szerokosc, sigma: (1000 * n.V) / (n.sin * szerokosc * b) };
+  });
 }
+
+const potrzebnaPodpora = ({ V, sin, cot, wysokosc }: Scisniety, naMilimetr: number): number => Math.max(0, ((1000 * V) / (sin * naMilimetr) - wysokosc * cot * sin) / sin);
 
 export interface KontekstTarczy {
   readonly model: Model;
@@ -79,25 +79,25 @@ export interface KontekstTarczy {
 
 const wGore10 = (mm: number): number => Math.ceil(mm / 10 - 1e-9) * 10;
 
-export function sprawdzKrzyzulec({ model, analiza: { sgn } }: KontekstTarczy, szerokosc: (g: Geometria) => number, slad?: Krok[]): Sprawdzenie | null {
+export function sprawdzKrzyzulec({ model, analiza: { sgn } }: KontekstTarczy, slad?: Krok[]): Sprawdzenie | null {
   const praca = PracaTarcz.belki(model);
 
   if (!praca) return null;
-  const b = szerokosc(model.geometria);
+  const b = szerokoscOparcia(model.geometria);
   const wytrzymalosc = wytrzymaloscKrzyzulca({ fck: model.beton.fck, fcd: fcd(model) }, 'rozciagany');
-  const scisniete = krzyzulceTarcz(praca, sgn).filter(({ koniec, V }) => oparta(koniec.podpora) && V > 1e-6).map(sciskaj(model, b, wytrzymalosc, { sily: sgn, stacje: model.x }));
-  const [pierwszy, ...reszta] = scisniete;
+  const [pierwszy, ...reszta] = scisnieteNadPodporami(model, praca, sgn);
 
   if (!pierwszy) return null;
-  const n = reszta.reduce((naj, q) => (q.wytezenie > naj.wytezenie ? q : naj), pierwszy);
+  const n = reszta.reduce((naj, q) => (q.sigma > naj.sigma ? q : naj), pierwszy);
+  const potrzebna = potrzebnaPodpora(n, b * wytrzymalosc);
   const { podpora } = n.koniec;
   const opis = { id: 'krzyzulecTarczy', nazwa: 'Krzyżulec tarczy', grupa: 'nosnosc', punkt: '6.5.2(2) (6.56)', warunek: 'max', x: podpora.x } as const;
-  const szerokoscPodpory = pl(wGore10((n.potrzebna * Math.max(podpora.szerokosc, 1)) / Math.max(n.naPodporze, 1)));
+  const szerokoscPodpory = pl(wGore10((potrzebna * Math.max(podpora.szerokosc, 1)) / Math.max(n.naPodporze, 1)));
 
   if (slad) opiszKrzyzulec({ model, n, b, wytrzymalosc }, slad);
 
   if (podpora.szerokosc === 0) {
-    return sprawdzenie({ ...opis, jednostka: 'mm', wartosc: n.potrzebna, granica: 0, opis: { dobrze: '', zle: `${n.tarcza.nazwa} opiera się na podporze ${podpora.id} ukośnym pasmem betonu, a ta podpora ma szerokość 0. Wpisz co najmniej ${pl(wGore10(n.potrzebna))} mm.` } });
+    return sprawdzenie({ ...opis, jednostka: 'mm', wartosc: potrzebna, granica: 0, opis: { dobrze: '', zle: `${n.tarcza.nazwa} opiera się na podporze ${podpora.id} ukośnym pasmem betonu, a ta podpora ma szerokość 0. Wpisz co najmniej ${pl(wGore10(potrzebna))} mm.` } });
   }
 
   return sprawdzenie({

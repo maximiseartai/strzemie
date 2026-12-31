@@ -548,7 +548,7 @@ const podwieszenie: Warunek = ({ model, przypadki, analiza }, slad) => {
 // --- Lista ---
 
 const WARUNKI = {
-  krzyzulecTarczy: (k, slad) => sprawdzKrzyzulec(k, szerokoscOparcia, slad), siatkaPionowa: sprawdzSiatke('pionowe'), siatkaPozioma: sprawdzSiatke('poziome'), smukloscBoczna, statecznoscBoczna, docisk, podwieszenie, pretyNadPodpora, pretyWNarozach, klasaBetonu: klasaBetonuWSrodowisku, klasaStali,
+  krzyzulecTarczy: sprawdzKrzyzulec, siatkaPionowa: sprawdzSiatke('pionowe'), siatkaPozioma: sprawdzSiatke('poziome'), smukloscBoczna, statecznoscBoczna, docisk, podwieszenie, pretyNadPodpora, pretyWNarozach, klasaBetonu: klasaBetonuWSrodowisku, klasaStali,
   zakotwienieWUtwierdzeniu: ({ model, analiza }, slad) => zakotwienieWUtwierdzeniu(model, analiza, slad),
   odrywanie: ({ model, przypadki }, slad) => sprawdzOdrywanie(model, przypadki, slad),
 } satisfies Record<string, Warunek>;

@@ -21,7 +21,7 @@ import type {
 } from '../wyniki.ts';
 import type { Materialy } from './krzywa-mk.ts';
 import { DLUGOSC_ZMIAZDZENIA, rysaSpiralna, rysaUkosna, skupPlyniecie, sledzRysy } from './ksztalt.ts';
-import { zKrzyzulcamiNormy } from './krzyzulce-tarczy.ts';
+import { przygotujNadPodporami } from './nad-podpora.ts';
 import { przygotujPrzekroje, type Przekroj, type Przekroje } from './przekroje.ts';
 import { przygotujScinanie, ugiecieOdScinania } from './scinanie.ts';
 import { HSU_MO, prawoSkrecania, VECCHIO_COLLINS, type PrawoSkrecania } from './skrecanie.ts';
@@ -51,6 +51,7 @@ export interface StanBelki {
   sily: SilyWewnetrzne;
   /** Liczone dopiero na żądanie, bo przy zdarzeniach od zginania nie jest potrzebne. */
   scinanie(): StanScinania;
+  nadPodpora(): Miejsce | null;
 }
 
 /** Belka doprowadzona do zniszczenia, z funkcją, która odtwarza ją przy dowolnym mniejszym mnożniku. */
@@ -174,7 +175,7 @@ export function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy, szuka
   const skrecanie = (sekcja: number) => (prawaSkrecania[sekcja] ??= prawoSkrecania(model, model.sekcje[sekcja]!, model.beton.Ecm, zmiekczenie));
   const skret = (i: number, T: number) => Math.sign(T) * skrecanie(model.sekcjaStacji[i]!).skret(Math.abs(T));
   const policzScinanie = materialy === 'srednie' ? przygotujScinanie(model, skrecanie, nosnoscScinaniaRazy)
-    : zKrzyzulcamiNormy(model, (sily: SilyWewnetrzne, nosnoscM: (i: number) => number) => stanScinania(model, sily, nosnoscM));
+    : (sily: SilyWewnetrzne, nosnoscM: (i: number) => number) => stanScinania(model, sily, nosnoscM);
   const sprezyste = (mnoznik: number): SilyWewnetrzne => {
     const suma = (a: Float64Array, b: Float64Array) => a.map((v, i) => v + mnoznik * b[i]!);
     return {
@@ -182,10 +183,12 @@ export function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy, szuka
       ...(stale.podatne && rosnace.podatne && { podatne: { przesuw: suma(stale.podatne.przesuw, rosnace.podatne.przesuw), obrot: suma(stale.podatne.obrot, rosnace.podatne.obrot) } }),
     };
   };
+  const nadPodporami = przygotujNadPodporami(model, materialy);
+
   const stanSil = (sily: SilyWewnetrzne): StanBelki => {
     let policzone: StanScinania | undefined;
 
-    return { sily, scinanie: () => (policzone ??= policzScinanie(sily, (i) => przekroje.w(i, sily.M[i]!).nosnosc)) };
+    return { sily, nadPodpora: () => nadPodporami(sily), scinanie: () => (policzone ??= policzScinanie(sily, (i) => przekroje.w(i, sily.M[i]!).nosnosc)) };
   };
 
   const stanPrzy = (mnoznik: number): StanBelki => {
@@ -264,7 +267,7 @@ const metry = (x: number): string => `${pl(x, 2)} m`;
 
 export type SzukanieZniszczenia = (model: Model, przekroje: Przekroje, stan: StanBelki) => Miejsce | null;
 
-const znajdzZniszczenie: SzukanieZniszczenia = (model, przekroje, stan) => zniszczenieOdZginania(model, przekroje, stan) ?? zniszczenieOdScinania(model, stan);
+const znajdzZniszczenie: SzukanieZniszczenia = (model, przekroje, stan) => zniszczenieOdZginania(model, przekroje, stan) ?? zniszczenieOdScinania(model, stan) ?? stan.nadPodpora();
 
 export function zniszczenieOdZginania(model: Model, przekroje: Przekroje, stan: StanBelki): Miejsce | null {
   const { sily } = stan;

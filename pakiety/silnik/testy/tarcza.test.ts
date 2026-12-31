@@ -221,7 +221,7 @@ describe('ściana zbadana przez Leonhardta i Walthera (1966), 1440 × 1600 × 10
     expect((2 * 86.1 * ramieTarczy({ h: 1600, L: 1440, uklad: 'jedno' })) / 400).toBeCloseTo(372, 0);
   });
 
-  it('próba do zniszczenia na zmierzonych wytrzymałościach trafia w siłę niszczącą do 15% i z bezpiecznej strony', () => {
+  it('próba do zniszczenia na zmierzonych wytrzymałościach jest po bezpiecznej stronie, najwyżej o 20%: beton nad podporą był w badaniu dodatkowo spięty', () => {
     const beton = { ...zbadana.beton, fck: 22.2, fcm: 30.2 };
     const POLE_5_DO_6 = (5 / 6) ** 2;
 
@@ -231,9 +231,22 @@ describe('ściana zbadana przez Leonhardta i Walthera (1966), 1440 × 1600 × 10
     }, { materialy: 'srednie' });
 
     assert(w.ok);
-    expect(w.mnoznik).toBeGreaterThan(0.85);
+    expect(w.mnoznik).toBeGreaterThan(0.8);
     expect(w.mnoznik).toBeLessThan(1);
   });
+});
+
+it('w próbie krótkiej belki beton nad podporą nie uniesie więcej niż jego średnia wytrzymałość, a zdanie wskazuje tę podporę', () => {
+  const p = belkaNaPodporach([0, 2, 4], 4, g(200, 4), wysoka);
+  const w = proba(p, { materialy: 'srednie' });
+  assert(w.ok);
+  const ostatnie = w.proba.zdarzenia.at(-1);
+  const reakcja = policz(p).w.analiza.reakcje.charakterystyczna[1];
+  assert(ostatnie && reakcja);
+  expect(ostatnie).toMatchObject({ rodzaj: 'zmiazdzenie', x: 2 });
+  expect(ostatnie.opis).toContain('Beton nad podporą');
+  expect((1000 * reakcja.R * w.proba.mnoznikGraniczny) / (A_PODPORY * B * 38)).toBeGreaterThan(0.9);
+  expect((1000 * reakcja.R * w.proba.mnoznikGraniczny) / (A_PODPORY * B * 38)).toBeLessThan(1.1);
 });
 
 it('wyższa ściana przestaje pomagać, gdy przerosła swoją rozpiętość', () => {
