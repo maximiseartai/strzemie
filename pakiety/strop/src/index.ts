@@ -24,6 +24,8 @@ export { bezPretowPlyty } from './nad-zebrem.ts';
 export { polowyPlyty } from './polka.ts';
 
 export { rozniceDrog, zdanieDrog, type RoznicaDrog } from './drogi.ts';
+export { DrogaStropu, type SztukaStropu } from './droga-liczb.ts';
+
 export { drogaDoGruntu, type DrogaDoGruntu, type StykDrogi } from './droga.ts';
 export {
   dwaWarianty, policzWariant, przesla, rowneOsie, siatkaRzutu, zalozeniaDomyslne, ZWYKLE_ROZPIETOSCI,

@@ -471,6 +471,26 @@ function regulySgn({ projekt: { parametry: p }, sytuacja }: { projekt: { paramet
   return osobnoNaDachu(reguly, zestaw);
 }
 
+export type CzynnikMnoznika = { readonly parametr: 'gammaGsup' | 'gammaGinf' | 'gammaQ' | 'ksi'; readonly wartosc: number } | { readonly parametr: null; readonly wartosc: number };
+
+const zParametru = (p: ParametryKombinacji, parametr: 'gammaGsup' | 'gammaGinf' | 'gammaQ' | 'ksi'): CzynnikMnoznika => ({ parametr, wartosc: p[parametr] });
+
+const zTablicy = (wartosc: number): CzynnikMnoznika => ({ parametr: null, wartosc });
+
+function mozliweMnozniki(p: ParametryKombinacji, dzialanie: IdOddzialywania, sytuacja?: Sytuacja): readonly (readonly CzynnikMnoznika[])[] {
+  const { psi } = TABELA_ODDZIALYWAN[dzialanie];
+
+  if (sytuacja === 'wyjatkowa') return [[zTablicy(1)], ...(psi ? [[zTablicy(psi.psi1)], [zTablicy(psi.psi2)]] : [])];
+
+  if (dzialanie === 'G') return [[zParametru(p, 'gammaGsup')], [zParametru(p, 'gammaGinf')], [zParametru(p, 'ksi'), zParametru(p, 'gammaGsup')]];
+
+  return psi ? [[zParametru(p, 'gammaQ')], [zTablicy(psi.psi0), zParametru(p, 'gammaQ')]] : [[zTablicy(1)]];
+}
+
+export function zCzegoMnoznik(p: ParametryKombinacji, dzialanie: IdOddzialywania, mnoznik: number, sytuacja?: Sytuacja): readonly CzynnikMnoznika[] | null {
+  return mozliweMnozniki(p, dzialanie, sytuacja).find((czynniki) => Math.abs(czynniki.reduce((iloczyn, c) => iloczyn * c.wartosc, 1) - mnoznik) < 1e-9) ?? null;
+}
+
 function regulyStanu(model: WarunkiKombinacji, zestaw: Zestaw, stan: StanKombinacji): Regula[] {
   const { wersje } = zestaw;
   // Odchyłek pionu nie bierze się do użytkowalności, 5.2(3), więc tam zostaje wersja podstawowa.
