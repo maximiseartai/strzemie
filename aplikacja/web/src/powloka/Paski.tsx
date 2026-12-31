@@ -72,9 +72,9 @@ function Lewy({ schowany, strona, children }: { schowany: boolean; strona: boole
   return (
     <div id={LEWY} className={css.lewy} data-schowany={schowany || undefined} inert={schowany} style={{ width: lewy }}>
       {strona ? <NazwaStrony /> : null}
-      <div className={css.kolumna}>
-        <div ref={przewin} className={css.przewin} data-ze-zdaniem={zdanie ? '' : undefined}>{children}</div>
-        {zdanie ? <p className={css.naGorze} data-zle={zdanie.zle || undefined} title={zdanie.tekst} data-odpowiedz-na-gorze="" aria-hidden>{zdanie.tekst}</p> : null}
+      <div ref={przewin} className={css.przewin} data-ze-zdaniem={zdanie ? '' : undefined}>
+        {zdanie ? <div className={css.naGorze} aria-hidden><p data-zle={zdanie.zle || undefined} title={zdanie.tekst} data-odpowiedz-na-gorze="">{zdanie.tekst}</p></div> : null}
+        {children}
       </div>
       <Krawedz id="lewy" sterowany={LEWY} przycisk={PRZYCISK_LEWEGO} />
     </div>

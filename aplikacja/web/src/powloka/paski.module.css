@@ -76,21 +76,17 @@
   padding-bottom: var(--odstep-czesci);
   container: lewy / inline-size;
 }
-.kolumna {
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
 .przewin[data-ze-zdaniem] {
   --pod-zdaniem: var(--wiersz);
   scroll-padding-top: var(--pod-zdaniem);
 }
 .naGorze {
-  position: absolute;
+  position: sticky;
   z-index: 3;
-  inset: 0 0 auto;
+  top: 0;
+  height: 0;
+}
+.naGorze > p {
   overflow: hidden;
   padding: 0 var(--brzeg);
   border-bottom: var(--linia);
@@ -100,7 +96,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.naGorze[data-zle] {
+.naGorze > [data-zle] {
   color: var(--zle);
 }
 
@@ -140,7 +136,8 @@
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   color: var(--tekst);
 }
-.przewin > :first-child {
+.przewin > :first-child:not(.naGorze),
+.przewin > .naGorze + * {
   padding-top: var(--odstep-grupy);
 }
 .trescZakladki {
