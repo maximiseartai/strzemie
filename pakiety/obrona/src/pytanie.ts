@@ -18,6 +18,7 @@ export type WidokZmiany = 'przekrojRygla' | 'rygielZBoku' | 'przekrojSlupa' | 'r
 export type Skladnik = readonly [teraz: Liczba, ...warianty: Liczba[]];
 
 export interface Zmiana {
+  readonly powod: Zdanie;
   readonly skladniki: readonly [Skladnik, ...Skladnik[]];
   readonly widok: WidokZmiany;
   readonly przed: Uklad;
@@ -33,7 +34,6 @@ export interface Pytanie {
   readonly tresc: Zdanie;
   readonly odpowiedz: Odpowiedz;
   readonly krok: Liczba;
-  readonly powod?: Zdanie;
 }
 
 export type OdpowiedzStudenta = { readonly rodzaj: 'nieWiem' } | { readonly rodzaj: 'liczba'; readonly wartosc: number } | { readonly rodzaj: 'wybor'; readonly nr: number };
@@ -153,8 +153,8 @@ export function jestJednoznaczne({ odpowiedz: o }: Pytanie): boolean {
   return o.opcje.every((q) => q === najlepsza || roznica(q.ile, najlepsza.ile) >= NA_STYKU);
 }
 
-export function ocen({ odpowiedz: o, krok, powod }: Pytanie, studenta: OdpowiedzStudenta): Ocena {
-  const wspolne = { naStyku: naStyku(o), odpowiedz: odpowiedzSlownie(o), dlaczego: powod?.tekst ?? krok.opis, miejsce: o.rodzaj === 'zmiana' ? o.przed.miejsce : krok.miejsce, zrodlo: krok.zrodlo };
+export function ocen({ odpowiedz: o, krok, zmiana }: Pytanie, studenta: OdpowiedzStudenta): Ocena {
+  const wspolne = { naStyku: naStyku(o), odpowiedz: odpowiedzSlownie(o), dlaczego: zmiana?.powod.tekst ?? krok.opis, miejsce: o.rodzaj === 'zmiana' ? o.przed.miejsce : krok.miejsce, zrodlo: krok.zrodlo };
 
   if (o.rodzaj === 'liczba') {
     if (studenta.rodzaj !== 'liczba') return { ...wspolne, wynik: 'nieWiem' };

@@ -44,7 +44,7 @@ export function pytaniaSlupa(u: Uklad, id: string): Pytanie[] {
   const l0Po = doObliczen(naPrzegubie);
 
   wynik.push(podstawa && naPrzegubie && l0 && l0Po && {
-    ...wspolne, id: 'slup-przegub', rozumienie: true, powod: Zdanie.z('W węźle ', Nazwa.wezla(u, podstawa.id), ' słup może się teraz obracać, więc wygina się na większej długości.'), zmiana: { skladniki: [[skadDlugosc(slad, l0), skadDlugosc(naPrzegubie, l0Po)]], widok: 'rama', przed: u, warianty: [{ nazwa: Zdanie.z('na przegubach'), u: naPrzegubach(u) }] }, tresc: Zdanie.z('Stopy przestają trzymać obrót, więc słupy stoją na przegubach. Co się stanie z długością wyboczeniową słupa ', nazwa, '?'),
+    ...wspolne, id: 'slup-przegub', rozumienie: true, zmiana: { powod: Zdanie.z('W węźle ', Nazwa.wezla(u, podstawa.id), ' słup może się teraz obracać, więc wygina się na większej długości.'), skladniki: [[skadDlugosc(slad, l0), skadDlugosc(naPrzegubie, l0Po)]], widok: 'rama', przed: u, warianty: [{ nazwa: Zdanie.z('na przegubach'), u: naPrzegubach(u) }] }, tresc: Zdanie.z('Stopy przestają trzymać obrót, więc słupy stoją na przegubach. Co się stanie z długością wyboczeniową słupa ', nazwa, '?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('długość wyboczeniowa'), przed: l0, po: l0Po }, krok: skadDlugosc(naPrzegubie, l0Po),
   });
 
@@ -52,7 +52,7 @@ export function pytaniaSlupa(u: Uklad, id: string): Pytanie[] {
   const lambdaPo = wyzszy && smuklosc(Slad.slupa(wyzszy.u, id));
 
   wynik.push(wyzszy && lambda && lambdaPo && {
-    ...wspolne, id: 'slup-wysokosc', zmiana: { skladniki: [[lambda, lambdaPo]], widok: 'przekrojSlupa', przed: u, warianty: [{ nazwa: Zdanie.z('bok ', wyzszy.nowa), u: wyzszy.u }] }, tresc: Zdanie.z('Bok słupa ', nazwa, ' w płaszczyźnie ramy rośnie do ', wyzszy.nowa, '. Co się stanie ze smukłością?'),
+    ...wspolne, id: 'slup-wysokosc', zmiana: { powod: Zdanie.z('Smukłość to długość wyboczeniowa podzielona przez promień bezwładności, a grubszy słup ma ten promień większy.'), skladniki: [[lambda, lambdaPo]], widok: 'przekrojSlupa', przed: u, warianty: [{ nazwa: Zdanie.z('bok ', wyzszy.nowa), u: wyzszy.u }] }, tresc: Zdanie.z('Bok słupa ', nazwa, ' w płaszczyźnie ramy rośnie do ', wyzszy.nowa, '. Co się stanie ze smukłością?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('smukłość'), przed: lambda, po: lambdaPo }, krok: lambdaPo,
   });
 
@@ -74,7 +74,7 @@ export function pytaniaSlupa(u: Uklad, id: string): Pytanie[] {
   const [sMax, sMaxPo] = [rozstaw(slad), ciensze && rozstaw(Slad.slupa(ciensze.u, id))];
 
   wynik.push(ciensze && sMax && sMaxPo && {
-    ...wspolne, id: 'slup-strzemiona', cwiczenie: 'cienszePrety', zmiana: { skladniki: [[sMax, sMaxPo]], widok: 'przekrojSlupa', przed: u, warianty: [{ nazwa: Zdanie.z('pręty ', ciensze.nowa), u: ciensze.u }] }, tresc: Zdanie.z('Pręty podłużne słupa ', nazwa, ' mają teraz średnicę ', ciensze.nowa, '. Co się stanie z największym dozwolonym rozstawem strzemion?'),
+    ...wspolne, id: 'slup-strzemiona', cwiczenie: 'cienszePrety', zmiana: { powod: Zdanie.z('Cieńszy pręt łatwiej wybacza się między strzemionami, dlatego norma wiąże ich rozstaw z jego średnicą.'), skladniki: [[sMax, sMaxPo]], widok: 'przekrojSlupa', przed: u, warianty: [{ nazwa: Zdanie.z('pręty ', ciensze.nowa), u: ciensze.u }] }, tresc: Zdanie.z('Pręty podłużne słupa ', nazwa, ' mają teraz średnicę ', ciensze.nowa, '. Co się stanie z największym dozwolonym rozstawem strzemion?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('największy rozstaw strzemion'), przed: sMax, po: sMaxPo }, krok: sMaxPo,
   });
 

@@ -1,6 +1,6 @@
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import type { Odpowiedz, Pytanie } from '../src/pytanie.ts';
+import type { Odpowiedz, Pytanie, Zmiana } from '../src/pytanie.ts';
 import type { Liczba, Slad } from '../src/slad.ts';
 import { Zadana, Zdanie, type BezCyfr } from '../src/zdanie.ts';
 
@@ -18,6 +18,11 @@ describe('odpowiedzi nie da się wpisać ręką', () => {
     expectTypeOf<Extract<Odpowiedz, { rodzaj: 'liczba' }>['wlasciwa']>().toEqualTypeOf<Liczba>();
     expectTypeOf<Pytanie['krok']>().toEqualTypeOf<Liczba>();
     expectTypeOf<Pytanie['tresc']>().toEqualTypeOf<Zdanie>();
+  });
+
+  it('pytanie „co się stanie, gdy” nie powstanie bez zdania, dlaczego tak się stanie', () => {
+    expectTypeOf<Zmiana['powod']>().toEqualTypeOf<Zdanie>();
+    expectTypeOf<Omit<Zmiana, 'powod'>>().not.toExtend<Zmiana>();
   });
 
   it('tekst pytania nie przyjmie cyfry ani tekstu złożonego w biegu', () => {

@@ -35,7 +35,7 @@ export function pytaniaStopy(u: Uklad, wezel: string): Pytanie[] {
   const wysieg = skladnik(zeStopy(slad, 'zginanie', 's_{L}'), wieksza && zeStopy(Slad.stopy(wieksza.u, wezel), 'zginanie', 's_{L}'));
 
   wynik.push(wieksza && M && MPo && wysieg && {
-    ...wspolne, id: 'stopa-wieksza', zmiana: { skladniki: [wysieg], widok: 'stopa', przed: u, warianty: [{ nazwa: Zdanie.z('bok ', wieksza.nowa), u: wieksza.u }] }, tresc: Zdanie.z('Stopa ', nazwa, ' ma mieć bok ', wieksza.nowa, '. Co się stanie z momentem, który zgina jej wspornik?'),
+    ...wspolne, id: 'stopa-wieksza', zmiana: { powod: Zdanie.z('Większa stopa wystaje dalej poza słup, więc nacisk gruntu zgina jej wspornik na większym ramieniu.'), skladniki: [wysieg], widok: 'stopa', przed: u, warianty: [{ nazwa: Zdanie.z('bok ', wieksza.nowa), u: wieksza.u }] }, tresc: Zdanie.z('Stopa ', nazwa, ' ma mieć bok ', wieksza.nowa, '. Co się stanie z momentem, który zgina jej wspornik?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('moment wspornika'), przed: M, po: MPo }, krok: wysieg.at(-1)!,
   });
 
@@ -44,7 +44,7 @@ export function pytaniaStopy(u: Uklad, wezel: string): Pytanie[] {
   const [v, vPo] = [przebicie(slad), grubsza && przebicie(Slad.stopy(grubsza.u, wezel))];
 
   wynik.push(grubsza && v && vPo && {
-    ...wspolne, id: 'stopa-grubsza', zmiana: { skladniki: [[v, vPo]], widok: 'stopa', przed: u, warianty: [{ nazwa: Zdanie.z('grubość ', grubsza.nowa), u: grubsza.u }] }, tresc: Zdanie.z('Stopa ', nazwa, ' ma mieć ', grubsza.nowa, ' grubości. Co się stanie z naprężeniem, które przebija beton?'),
+    ...wspolne, id: 'stopa-grubsza', zmiana: { powod: Zdanie.z('Siła ze słupa rozkłada się na powierzchnię równą obwodowi razy wysokość użyteczna, a grubsza stopa ma tę wysokość większą.'), skladniki: [[v, vPo]], widok: 'stopa', przed: u, warianty: [{ nazwa: Zdanie.z('grubość ', grubsza.nowa), u: grubsza.u }] }, tresc: Zdanie.z('Stopa ', nazwa, ' ma mieć ', grubsza.nowa, ' grubości. Co się stanie z naprężeniem, które przebija beton?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('naprężenie przy przebiciu'), przed: v, po: vPo }, krok: vPo,
   });
 
