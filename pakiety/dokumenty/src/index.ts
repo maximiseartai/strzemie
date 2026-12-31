@@ -58,8 +58,11 @@ const zNazwany = z.looseObject({ rodzaj: zNazwa });
 
 const jestZnany = (rodzaj: string): rodzaj is Rodzaj => Object.hasOwn(RODZAJE, rodzaj);
 
-const wMiejscu = (json: Json, sciezka: readonly PropertyKey[]): Json | undefined =>
-  sciezka.reduce<Json | undefined>((w, klucz) => new Map(Object.entries(w ?? {})).get(String(klucz)), json);
+const zPola = z.record(z.string(), z.json());
+
+const wGlab = (w: Json | undefined, klucz: PropertyKey): Json | undefined => (Array.isArray(w) ? w[Number(klucz)] : zPola.safeParse(w).data?.[String(klucz)]);
+
+const wMiejscu = (json: Json, sciezka: readonly PropertyKey[]): Json | undefined => sciezka.reduce(wGlab, json);
 
 const maNieznanyRodzaj = (json: Json, { issues }: z.ZodError): boolean =>
   issues.some((i) => i.code === 'invalid_union' && i.errors.length === 0 && zNazwa.safeParse(wMiejscu(json, i.path)).success);

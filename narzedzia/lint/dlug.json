@@ -988,7 +988,7 @@
   "narzedzia/testy/zmienione.test.ts": {"typescript/no-unsafe-assignment":1},
   "narzedzia/uruchom.mjs": {"anti-slop/require-readable-spacing":7,"repo/bez-komentarzy":4,"typescript/no-unsafe-assignment":1,"typescript/no-unsafe-call":3,"typescript/no-unsafe-return":1},
   "narzedzia/zrzut.mjs": {"anti-slop/require-readable-spacing":20,"repo/bez-komentarzy":6,"repo/dane-przez-granice":1,"typescript/no-unsafe-argument":5,"typescript/no-unsafe-assignment":3,"typescript/no-unsafe-call":3,"typescript/no-unsafe-member-access":3,"typescript/no-unsafe-return":3},
-  "pakiety/dokumenty/src/index.ts": {"anti-slop/no-unknown-parameters":5,"anti-slop/no-unknown-returns":1,"repo/bez-komentarzy":3,"typescript/no-unsafe-return":1},
+  "pakiety/dokumenty/src/index.ts": {"anti-slop/no-unknown-parameters":5,"anti-slop/no-unknown-returns":1,"repo/bez-komentarzy":3},
   "pakiety/dokumenty/testy/dokumenty.test.ts": {"anti-slop/no-unknown-parameters":1,"anti-slop/no-unknown-returns":1,"repo/dane-przez-granice":1,"typescript/no-non-null-assertion":1},
   "pakiety/edycja/src/belka-stalowa.ts": {"repo/argumenty-z-nazwa":1,"typescript/no-non-null-assertion":7},
   "pakiety/edycja/src/belka.ts": {"repo/argumenty-z-nazwa":1,"typescript/no-non-null-assertion":12},
