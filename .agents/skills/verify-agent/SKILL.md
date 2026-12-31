@@ -57,20 +57,23 @@ Dziś nie ma żadnego. Gdyby doszło, wpisz je do `znane` w `model/opis.json` z 
 
 | Kod | Na czym opiera się model |
 | --- | --- |
-| `most.ts` `nowyMost` | Odlicza 15 s, a przy usuwaniu 45 s. Po tym czasie i po zniknięciu okna odpowiada sam, zawsze „nie wiadomo”, a okno pracuje dalej. |
-| `okno-programu.ts` `oknoProgramu` | Urwane połączenie przy zmianie daje „nie wiadomo”, także w procesie, który nie widział jeszcze okna. Praca bez okna przechodzi w jednej kolejce i liczy się dopiero po odpowiedzi. Przy konflikcie próbuje trzy razy, a zapis w pamięci czeka na koniec przenoszenia. |
-| `index.ts` `utworzAgenta` | Zerwany strumień odłącza okno, a zamknięcie programu najpierw kończy rozpoczęte odpowiedzi. |
-| `agent/okno.ts` `wykonaj`, `koniecGestu` | Wersja jest sprawdzana przed czekaniem na koniec ruchu i po nim. Między tym sprawdzeniem a zmianą rysunku nic się nie wciśnie. |
-| `agent/okno.ts` `usunZapisany`, `PO_USUNIECIU` | Brak odpowiedzi serwera to „nie wiadomo”, a jego odmowa to „nic”. |
-| `api/pytanie.ts` `pytanieZTerminem` | Pytanie ma własny termin, 2 s przed końcem czekania serwera. Uśpione okno może je pokazać dłużej, ale klik po terminie znaczy „nie”. |
-| `api/powiadomienia.tsx` `zapytaj` | Powiadomienia zatrzymują odliczanie, gdy okno jest w tle, więc pytanie nie korzysta z ich zegara. |
-| `agent/polaczenie.ts` `polacz`, `obsluz` | Polecenia idą po kolei, a usuwanie nie trzyma kolejki. Po ponownym połączeniu okno ma nowy numer, więc stare wersje przestają pasować. |
-| `zapis.ts` `zamienPoZapisie`, `zapiszJako`, `usunZListy` | Zapis, kopia i usuwanie stoją w jednej kolejce. Przed otwarciem i przed kopią okno pyta jeszcze raz, czy wolno. Brak odpowiedzi serwera to „nie wiadomo”. |
-| `narzedzia/src/typ.ts` `zlecanie`, `zrobione.ts` | Po otwarciu, kopii, usunięciu i cofnięciu narzędzie czyta dokument drugi raz. Nieudany odczyt nie zmienia tego, że polecenie jest wykonane. |
-| `agent/okno.ts` `pilnujZadania` | Zmiana zadania widocznego w oknie podnosi wersję tak samo jak zmiana dokumentu. |
-| `zapis.ts` `otworzPraceAgentaRaz` | Praca bez okna ma numer związany z treścią. Okno poznaje ją po nim na ekranie i na liście, więc powtórka niczego nie dokłada. |
+| `serwer/src/agent/most.ts` `nowyMost` | Odlicza 15 s, a przy usuwaniu 45 s. Po tym czasie i po zniknięciu okna odpowiada sam, zawsze „nie wiadomo”, a okno pracuje dalej. |
+| `serwer/src/agent/okno-programu.ts` `oknoProgramu` | Urwane połączenie przy zmianie daje „nie wiadomo”, także w procesie, który nie widział jeszcze okna. Praca bez okna przechodzi w jednej kolejce i liczy się dopiero po odpowiedzi. Przy konflikcie próbuje trzy razy, a zapis w pamięci czeka na koniec przenoszenia. |
+| `serwer/src/agent/index.ts` `utworzAgenta` | Zerwany strumień odłącza okno, a zamknięcie programu najpierw kończy rozpoczęte odpowiedzi. |
+| `web/src/agent/okno.ts` `wykonaj`, `koniecGestu`, `trwaGest` | Wersja jest sprawdzana przed czekaniem na koniec ruchu i po nim. Między tym sprawdzeniem a zmianą rysunku nic się nie wciśnie. |
+| `web/src/agent/okno.ts` `PO_USUNIECIU`, `PO_KOPII` | Brak odpowiedzi serwera to „nie wiadomo”, a jego odmowa to „nic”. Kopia, której nie ma na ekranie, oddaje starą wersję. |
+| `web/src/agent/okno.ts` `pilnujZadania` | Zmiana zadania widocznego w oknie podnosi wersję tak samo jak zmiana dokumentu. |
+| `web/src/agent/polaczenie.ts` `polacz`, `obsluz` | Polecenia idą po kolei, a usuwanie nie trzyma kolejki. Po ponownym połączeniu okno ma nowy numer, więc stare wersje przestają pasować. |
+| `web/src/api/pytanie.ts` `pytanieZTerminem` | Pytanie ma własny termin, 2 s przed końcem czekania serwera. Uśpione okno może je pokazać dłużej, ale klik po terminie znaczy „nie”. |
+| `web/src/api/powiadomienia.tsx` `zapytaj` | Powiadomienia zatrzymują odliczanie, gdy okno jest w tle, więc pytanie nie korzysta z ich zegara. |
+| `web/src/api/zapis.ts` `zamienPoZapisie`, `zapiszJako`, `usunZListy` | Zapis, kopia i usuwanie stoją w jednej kolejce. Przed otwarciem i przed kopią okno pyta jeszcze raz, czy wolno. Brak odpowiedzi serwera to „nie wiadomo”. |
+| `web/src/api/zapis.ts` `otworzPraceAgentaRaz`, `web/src/api/praca.ts` `zacznijPrace` | Praca bez okna ma numer związany z treścią. Okno poznaje ją po nim na ekranie i na liście, więc powtórka niczego nie dokłada. |
+| `narzedzia/src/okno.ts` | Czasy czekania, i to, że każde zdanie w `KOMUNIKATY` ma typ zgodny z tym, co wtedy wiadomo. |
+| `narzedzia/src/typ.ts` `zlecanie`, `narzedzia/src/zrobione.ts` | Po otwarciu, kopii, usunięciu i cofnięciu narzędzie czyta dokument drugi raz. Nieudany odczyt nie zmienia tego, że polecenie jest wykonane. |
+| `narzedzia/src/czytaj.ts` `czytaj`, `narzedzia/src/narzedzia/zmien.ts`, `zadanie.ts` | Przed zmianą narzędzie czyta okno, więc proces agenta już je zna. |
+| `narzedzia/src/narzedzia/dokument.ts` | Wysyła polecenie bez czytania, więc może trafić na nowy proces, który okna jeszcze nie widział. |
 
-Gdy któraś z tych funkcji się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- agent --potwierdz`.
+Gdy któraś z tych funkcji się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy zapisz commit z kodem, a po nim `npm run modele -- agent --potwierdz`. Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, użyj umiejętności `/maintain-formal-verification-skill`.
 
 ## Gdy coś pada
 
@@ -83,6 +86,7 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 
 ## Czego model nie obejmuje
 
+- Pracy zmienionej bez okna po tym, jak zginęła odpowiedź o jej przeniesieniu. Na listę trafiają wtedy obie wersje, żadna nie ginie.
 - Samych liczb i treści zmian. Pilnują ich testy narzędzi.
 - Zadania od prowadzącego otwartego w chwili, gdy agent czeka.
 - Pytania „którą wersję zostawić” i dwóch okien z tą samą belką: to `verify-zapis`. Drugie okno liczy się tu tylko jako „tamtego okna nie ma, a inne jest”.
