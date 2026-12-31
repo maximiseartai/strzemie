@@ -1,12 +1,14 @@
 import type { Tresc } from '@strzemie/dokumenty';
+import type { PolaJson } from '@strzemie/edycja/json';
 import { koduj } from '@strzemie/edycja/kod';
+import { pustyUklad } from '@strzemie/edycja/uklad';
 import { NARZEDZIA, nowePropozycje, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ekranTeraz, otworzNaEkranie } from '../src/agent/ekran.ts';
 import { wykonaj } from '../src/agent/okno.ts';
 import * as powiadomienia from '../src/api/powiadomienia.tsx';
-import { nowaBelka, otworzZapisany, sluchajLinkow, useZapis, zapisz } from '../src/api/zapis.ts';
+import { nowaBelka, nowaKonstrukcja, otworzZapisany, sluchajLinkow, useZapis, zapisz } from '../src/api/zapis.ts';
 import { cofnijNaEkranie, dokument, ponowNaEkranie } from '../src/stan/dokument.ts';
 import { otworzProjekt, useProjekt } from '../src/stan/projekt.ts';
 import { useUklad } from '../src/stan/uklad.ts';
@@ -51,6 +53,8 @@ async function wersja(): Promise<string> {
 
   return m.wersja;
 }
+
+const narzedzie = (nazwa: string, argumenty: PolaJson) => NARZEDZIA.find((n) => n.nazwa === nazwa)!.wykonaj(argumenty, { okno: { wykonaj: zlec }, propozycje: nowePropozycje(), kto: 'Próba', przerwij: new AbortController().signal });
 
 const zapisane = (): string[] => [...baza.values()].map(({ projekt }) => `${projekt.nazwa} ${(projekt as Projekt).przekroj.h}`);
 
@@ -109,6 +113,15 @@ it('dokument z linku, którego nikt nie zmienił, zostaje na liście, gdy agent 
   await vi.waitFor(() => expect(dokument().tresc.nazwa).toBe('Od kolegi'));
   expect((await zlec({ ...OTWARCIA.otworz, wersja: await wersja() })).stan).toBe('zrobiono');
   expect([...baza.values()].map((w) => w.projekt.nazwa)).toContain('Od kolegi');
+});
+
+it('na pustym rysunku, który wybrał człowiek, agent rysuje pierwszy pręt, a cofnięcie wraca do pustego', async () => {
+  await nowaKonstrukcja(pustyUklad());
+  const dzialania = [{ co: 'dodaj', rodzaj: 'pret', dane: { od: { x: 0, y: 0 }, do: { x: 0, y: 4 } } }];
+  await narzedzie('zmien', { wersja: await wersja(), dzialania });
+  expect(useUklad.getState().uklad!.prety.map((p) => p.id)).toEqual(['AB']);
+  await narzedzie('zmien', { wersja: await wersja(), dzialania: [{ co: 'cofnij' }] });
+  expect(useUklad.getState().uklad!.prety).toEqual([]);
 });
 
 it('nazwa dokumentu nie trafia do zdania o konflikcie, bo mogłaby udawać polecenie', async () => {

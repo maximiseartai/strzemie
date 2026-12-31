@@ -17,9 +17,10 @@ import { edytorElementu, edytorStropu, elementStropu } from './rodzaje/strop.ts'
 import type { Belka, Czesc, Edytor } from './rodzaje/typ.ts';
 import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from './rodzaje/schematy.ts';
 import { edytorUkladu, rachunekPreta, zZelbetu } from './rodzaje/uklad.ts';
+import { czemuPusto } from './pusty.ts';
 import { jestSurowe, krokiSciezki, przyjmij } from './sciezka.ts';
 import { BladNarzedzia, opisBledow } from './typ.ts';
-import type { Liczba, Rachunek } from './wspolne.ts';
+import { nieLiczy, type Liczba, type Rachunek } from './wspolne.ts';
 import { cudze, idy, zdanie } from './zdanie.ts';
 
 export type RodzajDokumentu = 'belka' | 'konstrukcja' | 'słup' | 'stopa' | 'strop' | 'ściana' | 'płyta';
@@ -139,8 +140,10 @@ function jakPoZmianieWOknie(przed: Tresc, zmieniona: Json): Tresc {
 }
 
 function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, elementy: readonly string[]): Cel {
+  const pusto = czemuPusto(d);
+
   return {
-    rodzaj, co: e.co, tresc: d, elementy, dane: () => e.dane(d), czesci: () => e.czesci(d), rachunek: () => e.rachunek(d), liczby: () => e.liczby?.(d) ?? [],
+    rodzaj, co: e.co, tresc: d, elementy, dane: () => e.dane(d), czesci: () => e.czesci(d), rachunek: () => (pusto === null ? e.rachunek(d) : nieLiczy([pusto])), liczby: () => (pusto === null ? e.liczby?.(d) ?? [] : []),
     sily: (x) => e.sily?.(d, x) ?? null,
     belka: () => {
       if (!e.belka) throw new BladNarzedzia(zdanie`To pytanie dotyczy belki, a wybrany jest ${cudze(e.co)}.${elementy.length > 0 ? zdanie` Podaj element: ${idy(elementy)}.` : ''}`);

@@ -37,7 +37,7 @@ export const stan = narzedzie({
     inneOkna: z.array(z.object({ okno: z.string(), nazwa: z.string() })).optional(),
   }),
   wykonaj: async ({ element, calosc, zapisane, okno: idOkna }, otoczenie) => {
-    const m = await czytaj(otoczenie, { element, idOkna, takzeBelkaStartowa: true });
+    const m = await czytaj(otoczenie, { element, idOkna, takzeBelkaStartowa: true, takzePusty: true });
     const { cel: c, ekran } = m;
     let lista: { id: string; nazwa: string; zmieniono: string }[] | undefined;
 

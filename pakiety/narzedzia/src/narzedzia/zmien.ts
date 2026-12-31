@@ -110,7 +110,7 @@ export const zmien = narzedzie({
   wynik: z.object({ wersja: z.string(), zmieniono: z.boolean(), zmiany: z.array(z.string()), dodane: z.array(z.string()).describe('id nowych części, po kolei'), przed: zWerdykt, po: zWerdykt }),
   wykonaj: async ({ wersja, dzialania, naProbe }, otoczenie) => {
     const { okno, przerwij, propozycje } = otoczenie;
-    const m = await czytaj(otoczenie, { wersja });
+    const m = await czytaj(otoczenie, { wersja, takzePusty: true });
 
     if (m.wersja !== wersja) zrobione({ stan: 'konflikt', wersja: m.wersja, zmieniono: 'dokument zmienił się po tamtym odczycie' });
     const przed = werdykt(m.cel.rachunek());
@@ -119,7 +119,7 @@ export const zmien = narzedzie({
     if (dzialania.length === 1 && (pierwsze!.co === 'cofnij' || pierwsze!.co === 'ponow')) {
       if (naProbe) throw new BladNarzedzia(zdanie`Cofania nie pokazuje się na próbę.`);
       const nowa = zrobione(await okno.wykonaj({ co: pierwsze!.co, wersja }, otoczenie));
-      const po = await czytaj(otoczenie, { wersja });
+      const po = await czytaj(otoczenie, { wersja, takzePusty: true });
 
       return { wersja: nowa, zmieniono: true, zmiany: [pierwsze!.co === 'cofnij' ? 'cofnięto ostatnią zmianę' : 'ponowiono zmianę', ...(po.wersja === nowa ? [] : [ZMIENIL_TUZ_PO])], dodane: [], przed, po: werdykt(po.cel.rachunek()) };
     }
