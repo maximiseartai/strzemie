@@ -4,7 +4,9 @@ import {
   belkaStalowaNaStart, czescDlugosciZMetrow, elementStalowy, ID_BELKI_STALOWEJ, profilBelki, przesunStezenie, rozstawStezeniaRowno, rozstawBelek, rozpietoscBelki, stropBelki, ustawKtoTrzyma, ustawProfilBelki, ustawRozpietoscBelki, ustawRozstawBelek,
   usunStezenie, zmienElementStalowy,
 } from '@strzemie/edycja/belka-stalowa';
+import { czemuBezOceny, oceniaProgram, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { dodajRozlozone, uporzadkuj } from '@strzemie/edycja/uklad';
+import { PRET_POZA_PROGRAMEM } from '@strzemie/edycja/zastrzezenia';
 import { belkaZProfilem, dobierzProfil, przekrojDwuteowy } from '@strzemie/stal';
 import { bezCiezaruBelki, policzBelkeStalowa, zbudujGotowy, type BelkaStalowaUkladu, type Uklad } from '@strzemie/uklady';
 import { opisRamy } from '../src/opis/rama/tresc.ts';
@@ -110,5 +112,27 @@ describe('odpowiedź', () => {
     expect(samodzielny).toBe(true);
     expect(pozycje.map((p) => [p.nazwa, p.zle, p.wymiary])).toEqual([['Belka stalowa', true, 'IPE 300']]);
     expect(pozycje[0]!.zdanie).toContain(zdanie(START));
+  });
+});
+
+function ocena(u: Uklad) {
+  const [p] = u.prety as [Uklad['prety'][number]];
+
+  return { ocenia: oceniaProgram(u, p), jakZelbet: otwieraSieJakZelbet(u, p), czemuNie: czemuBezOceny(u, p) };
+}
+
+describe('kto ocenia pręt', () => {
+  it('belkę stalową ocenia program, ale nie otwiera się ona jak belka żelbetowa', () => {
+    expect(ocena(START)).toEqual({ ocenia: true, jakZelbet: false, czemuNie: null });
+  });
+
+  it('gdy belki stalowej nie da się policzyć, powód jest ten sam, który widać na ekranie', () => {
+    const utwierdzona = { ...START, wezly: START.wezly.map((w) => ({ ...w, podpora: { wiezy: { ...w.podpora!.wiezy, wokolZ: 'zablokowany' as const } } })) };
+
+    expect(ocena(utwierdzona)).toEqual({ ocenia: false, jakZelbet: false, czemuNie: expect.stringContaining('swobodnie podpartą') });
+  });
+
+  it('sam profil stalowy, o którym nikt nie powiedział, kto trzyma pas, dalej nie ma oceny', () => {
+    expect(ocena({ ...START, elementy: [] })).toEqual({ ocenia: false, jakZelbet: false, czemuNie: PRET_POZA_PROGRAMEM });
   });
 });
