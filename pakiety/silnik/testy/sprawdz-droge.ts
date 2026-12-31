@@ -1,5 +1,5 @@
 import { jestCalkowite, liczbyW, poruszone, zmiana, zmienPole } from '../src/co-zmienia.ts';
-import { droga, Liczba, type Dokument, type Droga } from '../src/liczba.ts';
+import { droga, Liczba, zrodlaLiczby, type Dokument, type Droga } from '../src/liczba.ts';
 
 export interface Obraz {
   readonly droga?: (liczba: Liczba) => Droga;
@@ -23,10 +23,26 @@ export interface WynikDrogi {
 
 const jestKrokiem = ({ krok }: Liczba): boolean => krok !== null;
 
-export function wszystkieZDrogi(konce: readonly Liczba[], znajdz: (liczba: Liczba) => Droga = droga): ReadonlyMap<string, Liczba> {
+const zrodlaSzukaneDopieroNaPytanie = ({ pochodzenie }: Liczba): boolean => pochodzenie.rodzaj === 'rachunek' && !Object.hasOwn(pochodzenie, 'z');
+
+function bezSzukaniaZrodel(konce: readonly Liczba[]): ReadonlySet<Liczba> {
+  const liczby = new Set<Liczba>();
+  const doPrzejscia = [...konce];
+
+  for (let liczba = doPrzejscia.pop(); liczba !== undefined; liczba = doPrzejscia.pop()) {
+    if (liczby.has(liczba)) continue;
+    liczby.add(liczba);
+
+    if (!zrodlaSzukaneDopieroNaPytanie(liczba)) doPrzejscia.push(...(zrodlaLiczby(liczba) ?? []).filter((z) => z instanceof Liczba));
+  }
+
+  return liczby;
+}
+
+export function wszystkieZDrogi(konce: readonly Liczba[]): ReadonlyMap<string, Liczba> {
   const liczby = new Map<string, Liczba>();
 
-  for (const liczba of new Set(konce.flatMap((k) => znajdz(k).liczby))) {
+  for (const liczba of bezSzukaniaZrodel(konce)) {
     const { pochodzenie } = liczba;
     const nazwa = pochodzenie.rodzaj === 'krok' ? pochodzenie.krok.symbol : pochodzenie.rodzaj === 'rachunek' ? pochodzenie.nazwa : null;
 

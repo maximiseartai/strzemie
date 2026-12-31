@@ -34,6 +34,19 @@ function podciag(): Ekran {
   return ekran(projekt, t);
 }
 
+function belkaCiagla(zespolona: boolean): Ekran {
+  const wzor = nowyProjekt();
+  const [lewa, prawa] = wzor.belka.podpory;
+
+  if (!lewa || !prawa) throw new Error('Nowa belka nie ma dwóch podpór.');
+
+  return ekran({
+    ...wzor, belka: { dlugosc: 12, podpory: [lewa, { ...prawa, id: 'S', x: 6, szerokosc: 300, zespolona }, { ...prawa, id: 'K', x: 12 }] },
+    obciazenia: [{ id: 'g', nazwa: 'Ściana', dzialanie: 'G', rodzaj: 'liniowe', x1: 0, x2: 12, q1: 20, q2: 20, mimosrod: 0 }],
+    zbrojenie: { ...wzor.zbrojenie, prety: (['dol', 'gora'] as const).map((polozenie) => ({ id: polozenie, polozenie, warstwa: 1, liczba: polozenie === 'dol' ? 6 : 2, srednica: 16, odX: 0, doX: 12 })) },
+  });
+}
+
 const nrKroku = ({ kroki }: Ekran, symbol: string): number => kroki.findIndex((k) => k.symbol === symbol);
 
 function czytana(e: Ekran, symbol: string, wglab: readonly number[]): CzytanaDroga {
@@ -115,6 +128,30 @@ describe('droga liczby na ekranie', () => {
     expect(wskazane(belka, 'Moment od obciążenia „Użytkowe”')).toEqual(naBryle(belka, 'Użytkowe'));
     expect(wskazane(strop, 'Moment od obciążenia „Żebro, stałe” w x = 2,25 m', 'Moment od obciążeń stałych, które go zwiększają')).toEqual(naBryle(strop, 'Żebro, stałe', 2.25));
     expect(naBryle(strop, 'Żebro, stałe', 2.25)).toHaveLength(1);
+  });
+
+  it('nad podporą, na której belka leży, droga idzie przez moment w osi, reakcję i szerokość podpory', () => {
+    const e = belkaCiagla(false);
+    const NAD_PODPORA = String.raw`M_{\text{podp}}`;
+
+    expect(zejdz(e, 'M_{Ed}').wiersze.map((w) => w.symbol)).toEqual([NAD_PODPORA]);
+    expect(zejdz(e, 'M_{Ed}', NAD_PODPORA).wiersze.map((w) => w.symbol ?? w.nazwa)).toEqual([String.raw`M_{\text{oś}}`, 'Reakcja podpory S w tym samym układzie', 'Szerokość podpory S']);
+    expect(zapisane(zejdz(e, 'M_{Ed}', NAD_PODPORA, 'Szerokość podpory S'))).toEqual(['Podpora S, szerokość podpory: 300 mm']);
+    expect(zapisane(zejdz(e, 'M_{Ed}', NAD_PODPORA, 'Reakcja podpory S w tym samym układzie')).slice(0, 1)).toEqual(['Reakcja od obciążeń stałych, które ją zwiększają: 178,1 kN']);
+  });
+
+  it('nad słupem świeci lico i to, co w nim działa, a każda dana ma nazwę', () => {
+    for (const e of [belkaCiagla(true), belkaCiagla(false)]) {
+      const { dane, urwana } = droga(czytana(e, WYKORZYSTANIE, []).liczba, e.dokumenty.skad);
+
+      expect(urwana).toEqual([]);
+      expect(dane.flatMap(({ sciezka }) => (poleDanej(sciezka) ? [] : [sciezka.join('.')]))).toEqual([]);
+    }
+
+    const e = belkaCiagla(true);
+    const naDrodze = krokiNaDrodze(e.kroki, nrKroku(e, 'M_{Ed}'), e.dokumenty);
+
+    expect(e.kroki.flatMap((k, i) => (naDrodze.has(i) ? [k.symbol] : []))).toEqual([String.raw`M_{\text{lico}}`, String.raw`M_{\text{podp}}`, 'M_{Ed}']);
   });
 
   it('na drodze są tylko kroki, z których liczba naprawdę wychodzi', () => {

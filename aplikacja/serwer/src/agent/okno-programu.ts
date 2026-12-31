@@ -1,6 +1,7 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { KOMUNIKATY, odmowa, oknoPolecenia, oknoWPamieci, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie } from '@strzemie/narzedzia';
 import { cytat, idy, zdanie, type Zdanie } from '@strzemie/narzedzia/zdanie';
+import { odczytaj, odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import { dowodZnajomosciTokenu, nowaLiczba, SCIEZKA_DOWODU, takieSame, zDowod } from './dowod.ts';
 import type { PlikAgenta } from './plik.ts';
@@ -48,13 +49,13 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
 
     const odp = await zapytaj(`${adres}${SCIEZKA_DOWODU}`, {
       method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ liczba }), signal: przerwij ? AbortSignal.any([przerwij, zaDlugo]) : zaDlugo,
-    }).then(async (o) => ({ status: o.status, tresc: o.ok ? zDowod.safeParse(await o.json()).data : undefined })).catch((cause: unknown) => {
+    }).then(async (o) => ({ status: o.status, dowod: o.ok ? odczytaj(zDowod, await o.json()) : null })).catch((cause: unknown) => {
       if (przerwij?.aborted) throw cause;
 
       return null;
     });
 
-    if (odp?.tresc && takieSame(odp.tresc.dowod, dowodZnajomosciTokenu({ token, port: Number(new URL(adres).port), liczba }))) return 'Strzemię';
+    if (odp?.dowod?.ok && takieSame(odp.dowod.dane.dowod, dowodZnajomosciTokenu({ token, port: Number(new URL(adres).port), liczba }))) return 'Strzemię';
 
     return odp?.status === 404 && zPliku !== wersja ? 'inna wersja' : 'ktoś inny';
   };
@@ -84,11 +85,11 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
     if (odp.status === 404) return { stan: 'nieDziala' };
 
     if (!odp.ok) return { stan: 'odpowiedz', odpowiedz: odmowa(cytat(odp.tresc)) };
-    const w = zOdProgramu.safeParse(JSON.parse(odp.tresc));
+    const w = odczytajJson(zOdProgramu, odp.tresc);
 
-    if (!w.success || w.data.wersja !== wersja) return { stan: 'odpowiedz', odpowiedz: odmowa(inneWersje(w.success ? w.data.wersja : 'inną', wersja)) };
+    if (!w.ok || w.dane.wersja !== wersja) return { stan: 'odpowiedz', odpowiedz: odmowa(inneWersje(w.ok ? w.dane.wersja : 'inną', wersja)) };
 
-    return { stan: 'odpowiedz', odpowiedz: w.data.odpowiedz ?? { stan: 'nic' } };
+    return { stan: 'odpowiedz', odpowiedz: w.dane.odpowiedz ?? { stan: 'nic' } };
   };
 
   const doPrzeniesienia = (): readonly Tresc[] => pamiec.prace().slice(przeniesione);

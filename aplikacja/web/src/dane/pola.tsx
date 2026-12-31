@@ -19,6 +19,7 @@ import { WierszDanych } from './WierszDanych.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
 import css from './dane.module.css';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
+import { useTaSama } from '../ui/ta-sama.ts';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
 import { wymagane } from '@strzemie/silnik/krotki';
 
@@ -27,18 +28,10 @@ const UwagiKontekst = createContext<ReadonlyMap<string, Uwaga[]>>(new Map());
 const PrzestrzenKontekst = createContext(false);
 export const usePrzestrzenna = (): boolean => useContext(PrzestrzenKontekst);
 
-function useTaSamaTresc(teraz: readonly Uwaga[]): readonly Uwaga[] {
-  const trzymana = useRef(teraz);
-
-  if (JSON.stringify(trzymana.current) !== JSON.stringify(teraz)) trzymana.current = teraz;
-
-  return trzymana.current;
-}
-
 /** Podczas przeciągania wyniki zmieniają się co klatkę, a uwagi rzadko. Panel odświeża się tylko z powodu uwag. */
 export function DostawcaUwag({ children }: { children: ReactNode }) {
   const wynik = useAnaliza();
-  const uwagi = useTaSamaTresc(wynik.ok ? wynik.analiza.uwagi : wynik.uwagi);
+  const uwagi = useTaSama(wynik.ok ? wynik.analiza.uwagi : wynik.uwagi);
   const mapa = useMemo(() => rozdzielUwagi(uwagi), [uwagi]);
   return <PrzestrzenKontekst value={wynik.ok && wynik.model.przestrzen !== null}><UwagiKontekst value={mapa}>{children}</UwagiKontekst></PrzestrzenKontekst>;
 }

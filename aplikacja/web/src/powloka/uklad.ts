@@ -83,18 +83,15 @@ export const znika = (id: IdPaska, chciana: number): boolean => chciana < ZAPADK
 
 const KLUCZ = 'strzemie-paski';
 
-const zWymiar = z.number().nullable().catch(null);
+const zWymiar = (id: IdPaska) => z.number().transform((v) => wZakresie(id, v)).catch(ZAKRES[id].domyslnie);
 
-const zPaskow = z.object({ lewy: zWymiar, prawy: zWymiar, dol: zWymiar, lewySchowany: z.boolean().catch(false) });
+const zPaski = z.object({ lewy: zWymiar('lewy'), prawy: zWymiar('prawy'), dol: zWymiar('dol'), lewySchowany: z.boolean().catch(false) });
 
 /** Zapis bywa uszkodzony, z innej wersji albo niedostępny. Każda zła wartość wraca wtedy do domyślnej, osobno. */
 export function odczytaj(zapis: string | null): Wymiary & { lewySchowany: boolean } {
-  const w = odczytajJson(zPaskow, zapis ?? '{}');
-  const wymiar = (id: IdPaska): number => {
-    const v = w.ok ? w.dane[id] : null;
-    return v === null ? ZAKRES[id].domyslnie : wZakresie(id, v);
-  };
-  return { lewy: wymiar('lewy'), prawy: wymiar('prawy'), dol: wymiar('dol'), lewySchowany: w.ok && w.dane.lewySchowany };
+  const wczytane = odczytajJson(zPaski, zapis ?? '{}');
+
+  return wczytane.ok ? wczytane.dane : zPaski.parse({});
 }
 
 const zapamietane = odczytaj(zPamieci(KLUCZ, z.string()));

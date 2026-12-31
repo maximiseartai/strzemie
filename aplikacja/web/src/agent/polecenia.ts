@@ -1,12 +1,4 @@
-export interface StanAgenta {
-  wlaczony: boolean;
-  polaczenie: { kto: string; kiedy: string; droga: 'stdio' | 'HTTP' } | null;
-  polecenie: readonly string[] | null;
-  srodowisko: Readonly<Record<string, string>>;
-  plikTokenu: string;
-  windows: boolean;
-  adres: string;
-}
+import type { StanAgenta } from '@strzemie/narzedzia/okno';
 
 type ZPoleceniem = StanAgenta & { readonly polecenie: readonly string[] };
 

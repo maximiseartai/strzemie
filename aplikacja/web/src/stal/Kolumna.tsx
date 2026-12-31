@@ -3,7 +3,7 @@ import { ChevronDown, Replace } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
 import { elementStalowy, najlzejszyProfil, NAJWIECEJ_STEZEN, rozstawStezeniaRowno, ustawKtoTrzyma, ustawProfilBelki } from '@strzemie/edycja/belka-stalowa';
 import { ZASTRZEZENIE_BELKI_STALOWEJ } from '@strzemie/edycja/zastrzezenia';
-import type { BelkaStalowaUkladu, Uklad, WynikBelkiStalowej } from '@strzemie/uklady';
+import type { BelkaStalowaUkladu, Uklad, WynikBelkiStropowej } from '@strzemie/uklady';
 import { stanWykorzystania, zapis } from '../format.ts';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
 import { WierszWarunku } from '../powloka/WierszWarunku.tsx';
@@ -24,7 +24,7 @@ const KTO_TRZYMA = [{ wartosc: 'nikt', etykieta: 'Nic' }, { wartosc: 'belki', et
 
 interface BelkaNaEkranie {
   u: Uklad;
-  w: WynikBelkiStalowej;
+  w: WynikBelkiStropowej;
 }
 
 export function Odpowiedz({ u, w }: BelkaNaEkranie) {

@@ -6,16 +6,16 @@
  */
 import { create } from 'zustand';
 import { trafienie, trzyma, zamocowana, type Mechanizm, type Model, type Proba, type Projekt } from '@strzemie/silnik';
+import { z } from 'zod';
 import { zJednostka } from '../format.ts';
 import { podwazaReszte } from '../powloka/werdykt.ts';
 import { analizaProjektu } from './analiza.ts';
 import { zapytajONosnosc, zbadaj, type Badanie } from './liczydlo.ts';
+import { zPamieci } from './pamiec-przegladarki.ts';
 import { KROTKIE_DOJSCIE, trzyChwile, utworzPokaz, type Pokaz } from './pokaz.ts';
 import { useProjekt } from './projekt.ts';
 import { doProby } from './uklad.ts';
 import { useWidok } from './widok.ts';
-import { zPamieci } from './pamiec-przegladarki.ts';
-import { z } from 'zod';
 
 interface StanZniszczenia {
   /** Przy ilu obecnych obciążeniach belka pęka. Do 1 = pęka już teraz. null = jeszcze nie wiadomo albo nie da się zbadać. */
@@ -37,6 +37,7 @@ export const mniejRuchu = (): boolean => window.matchMedia('(prefers-reduced-mot
 /** Kto raz pominął pytanie, następnym razem od razu widzi pęknięcie. Wraca do pytań przyciskiem „Zgadnij”. */
 const KLUCZ = 'strzemie-bez-pytan';
 const bezPytan = (): boolean => zPamieci(KLUCZ, z.string()) !== null;
+
 function zapamietajBezPytan(tak: boolean): void {
   try {
     if (tak) localStorage.setItem(KLUCZ, '1');

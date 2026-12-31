@@ -1,17 +1,7 @@
-import type { Json } from '@strzemie/edycja/json';
 import { randomBytes } from 'node:crypto';
 import {
-  czekaNaCzlowieka, CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_OKNO_MS, KOMUNIKATY, odmowa, oknoPolecenia, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie, type Zlecajacy,
+  czekaNaCzlowieka, CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_OKNO_MS, KOMUNIKATY, odmowa, oknoPolecenia, type Odpowiedz, type Okno, type Polecenie, type ZdarzenieOkna, type Zlecajacy, type ZlecenieOkna,
 } from '@strzemie/narzedzia';
-
-export interface ZlecenieOkna {
-  nr: number;
-  kto: string;
-  wazneDo: number;
-  polecenie: Polecenie;
-}
-
-export type ZdarzenieOkna = { co: 'polecenie'; zlecenie: ZlecenieOkna } | { co: 'odloz' } | { co: 'koniec' };
 
 interface Otwarte {
   id: string;
@@ -25,7 +15,7 @@ interface Otwarte {
 export interface MostOkien extends Okno {
   zglos(nazwa: string): { id: string; klucz: string };
   podlacz(klucz: string, nadaj: (z: ZdarzenieOkna) => void): (() => void) | null;
-  odpowiedz(klucz: string, nr: number, odpowiedz: Json): boolean;
+  odpowiedz(klucz: string, nr: number, odpowiedz: Odpowiedz): boolean;
   uzyte(klucz: string, nazwa: string): boolean;
   ile(): number;
   zamknij(): void;
@@ -135,12 +125,11 @@ export function nowyMost(adres: () => string, zegar: Zegar = ZEGAR_SYSTEMU): Mos
 
       return () => usun(o);
     },
-    odpowiedz: (klucz, numer, tresc) => {
+    odpowiedz: (klucz, numer, odpowiedz) => {
       const oddaj = poKluczu(klucz)?.czekaja.get(numer);
 
       if (!oddaj) return false;
-      const o = zOdpowiedz.safeParse(tresc);
-      oddaj(o.success ? o.data : odmowa(KOMUNIKATY.nieOdpowiada));
+      oddaj(odpowiedz);
 
       return true;
     },

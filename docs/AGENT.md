@@ -52,7 +52,7 @@ Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową
 | Każde pole ma polską nazwę, a liczba jednostkę | `umowa.test.ts` |
 | Opisy mieszczą się w 12 000 znaków, a wynik w 8 KB | `umowa.test.ts` |
 | Dowolne wartości kończą się zmianą albo zdaniem, co poprawić | `losowe.test.ts`, więcej ziaren: `STRZEMIE_ZIAREN=60` |
-| Nic nie ginie przy dwóch oknach, spóźnionych odpowiedziach, zamkniętej karcie, restarcie programu i ruchu człowieka | `aplikacja/web/testy/agent-symulacja.test.ts` |
+| Nic nie ginie przy dwóch oknach, spóźnionych odpowiedziach, zamkniętej karcie, restarcie programu i ruchu człowieka | `aplikacja/web/testy/agent-symulacja-*.test.ts` |
 | Tylko ten komputer, z tokenem, bez obcych stron | `aplikacja/serwer/testy/agent.test.ts` |
 | Obcy program, który zajął nasz port, nie dostaje tokenu ani belki, a agent go nie słucha | `aplikacja/serwer/testy/agent-obcy.test.ts` |
 | To, co agent dodał, naprawdę jest w dokumencie | typ `IdCzesci` w `rodzaje/typ.ts`, `losowe.test.ts` |

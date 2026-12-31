@@ -1,7 +1,7 @@
 import { createElement, Fragment, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { belkaStalowaNaStart, elementStalowy, ID_BELKI_STALOWEJ, najlzejszyProfil, przesunStezenie, rozstawStezeniaRowno, stropBelki, ustawKtoTrzyma, ustawProfilBelki, ustawRozpietoscBelki, ustawRozstawBelek, wynikBelkiStalowej, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
+import { belkaStalowaNaStart, elementStalowy, ID_BELKI_STALOWEJ, najlzejszyProfil, przesunStezenie, rozstawStezeniaRowno, stropBelki, ustawKtoTrzyma, ustawProfilBelki, ustawRozpietoscBelki, ustawRozstawBelek, wynikBelkiStalowej, wynikPretaStalowego, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
 import type { BelkaStalowaUkladu, Uklad } from '@strzemie/uklady';
 import { kadrCalosci } from '../src/kamera/prawo.ts';
 import { kameraKadru } from '../src/kamera/rownolegla.ts';
@@ -12,9 +12,9 @@ import { ksztaltBelki, POWIEKSZENIE_UGIECIA, przekrojW, wierzchPasa, wPrzekroju,
 import NormaStali from '../src/stal/Norma.tsx';
 import { Obliczenia } from '../src/stal/Obliczenia.tsx';
 import { obrazBelki } from '../src/stal/obraz.ts';
-import { coWidac } from '../src/stal/slowa.ts';
+import { coWidac, odpowiedzStali } from '../src/stal/slowa.ts';
 import WidokStali from '../src/stal/Widok.tsx';
-import { useUklad } from '../src/stan/uklad.ts';
+import { jestSamaBelkaStalowa, useUklad } from '../src/stan/uklad.ts';
 import { DostawcaDymkow } from '../src/ui/index.tsx';
 
 const START = belkaStalowaNaStart();
@@ -156,11 +156,12 @@ describe('pasek belki stalowej', () => {
     expect(elementStalowy(niesiona).id).toBe(ID_BELKI_STALOWEJ);
   });
 
-  it('belka ściskana z pliku nie dostaje „wytrzyma” ani profilu do wzięcia, tylko nazwę siły, której program nie sprawdza', () => {
-    const sciskana: Uklad = { ...PRZYPADKI.płyta, obciazenia: [...START.obciazenia, { id: 'n', przypadek: START.obciazenia.at(-1)!.przypadek, rodzaj: 'silaWezla', wezel: 'B', P: 3000, pochylenie: 90 }] };
-    const tekst = pasek(sciskana);
+  it('belka ściskana z pliku otwiera się jako konstrukcja i ma zdanie o tym, co ją niszczy', () => {
+    const sciskana: Uklad = { ...PRZYPADKI.płyta, obciazenia: [...START.obciazenia, { id: 'n', przypadek: START.obciazenia.at(-1)!.przypadek, rodzaj: 'silaWezla', wezel: 'B', P: -3000, pochylenie: 90 }] };
+    const w = wynikPretaStalowego(sciskana, ID_BELKI_STALOWEJ);
 
-    expect(tekst).toMatch(/Nie wiadomo, czy ta belka wytrzyma.*siła podłużna około 3 000 kN/);
-    expect(tekst).not.toMatch(/zapas|Weź|Lżejszy profil/);
+    expect([START, sciskana].map((u) => jestSamaBelkaStalowa(u))).toEqual([true, false]);
+    expect(w.ok && odpowiedzStali(w).zdanie).toBe('IPE 300 nie wytrzyma, wyboczy się');
+    expect(w.ok && w.sprawdzenia.find((s) => s.id === 'stal-sila')?.wartosc).toBeCloseTo(4500, 6);
   });
 });

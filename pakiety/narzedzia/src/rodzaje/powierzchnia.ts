@@ -5,7 +5,7 @@ import {
 import { razNaDokument } from '@strzemie/edycja/policzony-raz';
 import { jestPoliczone, licz, podpowiedz, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { UZYTKOWALNOSC_POWIERZCHNI, ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
-import type { IdOddzialywania } from '@strzemie/silnik';
+import { ODDZIALYWANIA } from '@strzemie/silnik';
 import { policzKratowniceWKombinacjach, WARSTWY, type Kratownica, type Powierzchnia, type Punkt, type Warstwa } from '@strzemie/powierzchnie';
 import { ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
@@ -134,7 +134,7 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
       return przesunNaroze(p, b, { ...n, [c]: jakoLiczba(wartosc, gdzie) });
     }
 
-    if (a === 'obciazenia' && b !== undefined && c === 'dzialanie') return ustawPochodzenie(p, b, wartosc as IdOddzialywania);
+    if (a === 'obciazenia' && b !== undefined && c === 'dzialanie') return ustawPochodzenie(p, b, jakoTekst(wartosc, gdzie, ODDZIALYWANIA));
 
     return ustawPole(p, kroki, wartosc);
   },
@@ -160,7 +160,7 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
     }
 
     if (rodzaj === 'obciazenie') {
-      const zPochodzeniem = (s: { p: Powierzchnia; id: string }) => dodana(dane.dzialanie === undefined ? s.p : ustawPochodzenie(s.p, s.id, dane.dzialanie as IdOddzialywania), s.id);
+      const zPochodzeniem = (s: { p: Powierzchnia; id: string }) => dodana(dane.dzialanie === undefined ? s.p : ustawPochodzenie(s.p, s.id, jakoTekst(dane.dzialanie, 'dzialanie', ODDZIALYWANIA)), s.id);
 
       if (dane.P !== undefined) return zPochodzeniem(udalo(dodajSile(p, punktZ(dane), jakoLiczba(dane.P, 'P')), 'Siła'));
       const obszar = Array.isArray(dane.obszar) ? dane.obszar.filter(jestPolami).map(punktZ) : null;
