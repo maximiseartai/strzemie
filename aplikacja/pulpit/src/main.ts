@@ -7,7 +7,7 @@ import { setTimeout as czekaj } from 'node:timers/promises';
 import { app, clipboard, dialog, ipcMain, session, shell, type BrowserWindow } from 'electron';
 import type { Wiadomosc } from '../../web/src/api/pulpit-umowa.ts';
 import { sprawdzAktualizacje } from './aktualizacje.ts';
-import { NAPIS, opiszAwarie } from './awaria.ts';
+import { NAPIS, opiszAwarie, trescBledu } from './awaria.ts';
 import { katalogDanych } from './dane.ts';
 import { dawneBazy } from './dawne-bazy.ts';
 import { ustawMenu } from './menu.ts';
@@ -64,7 +64,7 @@ async function otworz({ pliki, linki }: DoOtwarcia): Promise<void> {
     try {
       wyslij({ plik: await wczytajPlik(p) });
     } catch (e) {
-      powiedz((e as Error).message);
+      powiedz(trescBledu(e));
     }
   }
 }
@@ -130,7 +130,8 @@ async function pytajOSerwer(): Promise<boolean> {
       await serwer!.polaczenie();
       return true;
     } catch (e) {
-      const { powod, message } = e as BladSerwera;
+      if (!(e instanceof BladSerwera)) throw e;
+      const { powod, message } = e;
       const { zdanie, szczegoly, wyjscia } = opiszAwarie(powod, message, plikBazy);
       const wybor = await zapytaj(null, { type: 'error', message: zdanie, detail: szczegoly, buttons: wyjscia.map((w) => NAPIS[w]), defaultId: 0, cancelId: wyjscia.indexOf('zamknij'), noLink: true });
       switch (wyjscia[wybor]) {
@@ -216,7 +217,7 @@ async function przenies(baza: string): Promise<void> {
     // Lista od razu pokazuje, co doszło.
     else wyslij({ polecenie: 'projekty' });
   } catch (e) {
-    powiedz('Nie da się skopiować projektów z tego pliku.', (e as Error).message);
+    powiedz('Nie da się skopiować projektów z tego pliku.', trescBledu(e));
   }
 }
 

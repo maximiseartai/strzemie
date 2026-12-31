@@ -2,15 +2,16 @@ import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { build } from 'vite';
 import { zJson, type Json } from '@strzemie/edycja/json';
-import { KOMUNIKATY, odmowa, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
+import { KOMUNIKATY, odmowa, zOdpowiedz, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import type { Projekt } from '@strzemie/silnik';
+import { odczytajJson, pewne } from '@strzemie/silnik/granica';
 import type { ZdarzenieOkna } from '@strzemie/narzedzia/okno';
 import { nowyMost, type MostOkien } from '../../../serwer/src/agent/most.ts';
 import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from '../../../serwer/src/agent/dowod.ts';
 import { oknoProgramu, type OknoProgramu } from '../../../serwer/src/agent/okno-programu.ts';
 import { utworzApi } from '../../../serwer/src/api.ts';
 import { otworzMagazyn, type Magazyn } from '../../../serwer/src/baza.ts';
-import { trescZapytania } from '../tresc-zapytania.ts';
+import { trescZapytania, zNazwany } from '../tresc-zapytania.ts';
 import type { Strona } from './wejscie.ts';
 
 const ADRES = 'http://localhost:4310';
@@ -203,7 +204,7 @@ export class Swiat {
       plik: () => ({ token: TOKEN, adres: this.adresWPliku, wersja: WERSJA }),
       wyslij: (adres, { body, signal }) => this.polacz('okno', async () => {
         if (adres.endsWith(SCIEZKA_DOWODU)) {
-          const { liczba } = zPytanieODowod.parse(JSON.parse(trescZapytania(body)));
+          const { liczba } = pewne(odczytajJson(zPytanieODowod, trescZapytania(body)));
 
           return jakoOdpowiedz({ dowod: dowodZnajomosciTokenu({ token: TOKEN, port: Number(new URL(adres).port), liczba }) });
         }
@@ -277,13 +278,12 @@ export class Swiat {
     const [, klucz, co, nr] = /^\/agent\/okna(?:\/([^/]+)\/(\w+)(?:\/(\d+))?)?$/.exec(sciezka) ?? [];
 
     if (sciezka.startsWith('/agent')) {
-      const tresc = body === undefined ? {} : JSON.parse(body) as { nazwa?: string };
+      if (co === 'odpowiedzi') return { status: 200, tekst: JSON.stringify({ przyjeto: this.most.odpowiedz(klucz!, Number(nr), pewne(odczytajJson(zOdpowiedz, body ?? 'null'))) }) };
+      const { nazwa } = pewne(odczytajJson(zNazwany, body ?? '{}'));
 
-      if (co === 'odpowiedzi') return { status: 200, tekst: JSON.stringify({ przyjeto: this.most.odpowiedz(klucz!, Number(nr), tresc) }) };
+      if (co === 'uzyte') return { status: 200, tekst: JSON.stringify({ jest: this.most.uzyte(klucz!, nazwa) }) };
 
-      if (co === 'uzyte') return { status: 200, tekst: JSON.stringify({ jest: this.most.uzyte(klucz!, tresc.nazwa ?? '') }) };
-
-      return { status: 200, tekst: JSON.stringify({ wlaczony: true, ...this.most.zglos(tresc.nazwa ?? '') }) };
+      return { status: 200, tekst: JSON.stringify({ wlaczony: true, ...this.most.zglos(nazwa) }) };
     }
 
     const odp = await this.api.fetch(new Request(`${ADRES}${sciezka}`, { method, ...(body !== undefined && { body, headers: { 'content-type': 'application/json' } }) }));

@@ -1,9 +1,9 @@
 /** Start serwera: API pod /api, a gdy podano zbudowany interfejs, także strona. Używa go `npm start` i aplikacja na komputer. */
 import { createHash, timingSafeEqual } from 'node:crypto';
-import type { AddressInfo } from 'node:net';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import { z } from 'zod';
 import type { OpcjeAgenta } from './agent/index.ts';
 import { utworzApi } from './api.ts';
 import type { Magazyn } from './baza.ts';
@@ -26,6 +26,8 @@ export interface Serwer {
 
 const BEZCZYNNE_CO_MS = 50;
 
+const zZajete = z.object({ port: z.number() });
+
 /** Odrzuca obietnicę, gdy nie da się zająć portu. */
 export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token, agent: opcjeAgenta }: OpcjeSerwera): Promise<Serwer> {
   const app = new Hono();
@@ -46,7 +48,7 @@ export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token, age
   }
   const serwer = serve({ fetch: app.fetch, port, hostname: '127.0.0.1' });
   await new Promise<void>((gotowe, odrzuc) => serwer.once('listening', gotowe).once('error', odrzuc));
-  const zajety = (serwer.address() as AddressInfo).port;
+  const zajety = zZajete.parse(serwer.address()).port;
   agent?.dziala(zajety);
 
   return {
