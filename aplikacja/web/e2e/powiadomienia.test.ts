@@ -49,6 +49,21 @@ const NA_BELCE = {
   },
 } satisfies Record<string, (page: Page) => Promise<void>>;
 
+test('to samo powiadomienie drugi raz odświeża się w miejscu, zamiast stanąć na poprzednim', async ({ page }) => {
+  const naEkranie = page.locator('[data-powiadomienie]:not([data-ending-style])');
+  await page.goto('/');
+  await zMenu(page, 'Zadanie dla studentów');
+  await page.getByRole('button', { name: 'Rozpiętość AB: ' }).click();
+  await page.keyboard.press('Escape');
+
+  for (let raz = 0; raz < 3; raz++) {
+    await page.getByRole('button', { name: 'Skopiuj link' }).click();
+    await expect(naEkranie).toHaveCount(1);
+    await expect(naEkranie).toHaveText(/^(Skopiowano link|Link jest w pasku adresu)/);
+    await expect(naEkranie).toHaveCSS('opacity', '1');
+  }
+});
+
 const PIERWSZY_EKRAN = { 'Rama z projektu': 'Skopiuj link do konstrukcji', Słup: 'Skopiuj link do słupa', Stopa: 'Skopiuj link do konstrukcji', Ściana: 'Skopiuj link do ściany', Płyta: 'Skopiuj link do płyty', Strop: 'Skopiuj link do stropu' } as const;
 
 for (const [kiedy, doprowadz] of Object.entries(NA_BELCE)) {

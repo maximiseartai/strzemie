@@ -21,8 +21,19 @@ interface Pokazane {
   bezPrzycisku(): void;
 }
 
-export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk, onZamknij }: Powiadomienie): Pokazane {
+const WLASNE_COFNIJ_MA_KAZDE_Z_PRZYCISKIEM = undefined;
+
+const toSamoZdanie = ({ tytul, opis, przycisk, onZamknij }: Powiadomienie): string | undefined =>
+  (przycisk === undefined && onZamknij === undefined ? JSON.stringify([tytul, opis]) : WLASNE_COFNIJ_MA_KAZDE_Z_PRZYCISKIEM);
+
+export function powiadom(powiadomienie: Powiadomienie): Pokazane {
+  const { tytul, opis, czas = 6000, przycisk, onPrzycisk, onZamknij } = powiadomienie;
+  const powtorzone = toSamoZdanie(powiadomienie);
+
+  if (powtorzone !== undefined) menedzer.close(powtorzone);
+
   const id = menedzer.add({
+    ...(powtorzone !== undefined && { id: powtorzone }),
     title: tytul,
     description: opis,
     timeout: czas,
