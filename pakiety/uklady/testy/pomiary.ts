@@ -1,4 +1,4 @@
-import { policzSlup } from '@strzemie/silnik';
+import { policzSlup, type ZbrojenieSlupa } from '@strzemie/silnik';
 
 import type { Pomiar, PracaDoZmierzenia } from '../../silnik/testy/szybkosc.ts';
 import {
@@ -37,10 +37,17 @@ function klatkaPrzeciagania(uklad: Uklad, pretow: number, idWezla: string): Prac
   };
 }
 
+const NIEZALEZNE_OD_DOMYSLNEGO: ZbrojenieSlupa = {
+  otulina: 30,
+  strzemiona: { srednica: 8, rozstaw: 350, rozstawPrzyKoncach: 210, spinki: false },
+  prety: { uklad: 'boki', dol: { liczba: 2, srednica: 20 }, gora: { liczba: 2, srednica: 20 }, przod: { liczba: 0, srednica: 20 }, tyl: { liczba: 0, srednica: 20 } },
+};
+
 function slupTrzechZestawow() {
   const wpisany = slupZSilami({
     wysokosc: 3.5,
     przekroj: { ksztalt: 'prostokat', b: 350, h: 350 },
+    zbrojenie: NIEZALEZNE_OD_DOMYSLNEGO,
     l0: 3,
     sily: [
       { nazwa: 'A', N: 1400, M: [90, -40], Mbok: [10, 5] },
