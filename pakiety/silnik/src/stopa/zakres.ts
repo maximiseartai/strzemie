@@ -154,7 +154,7 @@ export function ocenyStopy(stopa: DaneStopy) {
 
 export const zakresStopy = (dane: Pick<DaneStopy, 'grunt'>, zOsiadaniem = false): CzegoNieObejmuje => [zOsiadaniem ? ROZNICA_OSIADAN : OSIADANIE, ...slabszaWarstwa(dane), POLACZENIE_ZE_SLUPEM];
 
-const NOSNOSC_GRUNTU: ReadonlySet<RodzajSprawdzeniaStopy> = new Set(['naprezeniePodStopa', 'nosnoscZOdplywem', 'nosnoscBezOdplywu', 'nosnoscWarstwy', 'wyparcieDna']);
+const NOSNOSC_GRUNTU: ReadonlySet<RodzajSprawdzeniaStopy> = new Set(['naprezeniePodStopa', 'nosnoscZOdplywem', 'nosnoscBezOdplywu', 'wyparcieDna']);
 
 const zdania = (sprawdzenia: readonly SprawdzenieStopy[], ktore: (rodzaj: RodzajSprawdzeniaStopy) => boolean): string => bezPowtorzen(sprawdzenia.flatMap(({ id, nieObejmuje }) => (ktore(rodzajSprawdzenia(id)) ? nieObejmuje : []))).map(({ tresc }) => tresc).join(' ');
 

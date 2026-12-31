@@ -138,6 +138,9 @@ test('profil gruntu: dwie słabsze warstwy, woda pod ciśnieniem i granica w rę
   await profil.getByRole('button', { name: /^Osiadanie \d+,\d\s*mm$/ }).click();
   await expect(profil.locator('[data-osiadanie]')).toContainText(/s = \d+,\d\s*mm, do \d,\d+\s*m/);
   await otworzWidok(page, 'Obliczenia');
+  await page.getByRole('main').getByRole('button', { name: /^Głębsze warstwy/ }).click();
+  await expect(page.getByRole('region', { name: 'Zestawienie warstw' }).getByRole('row')).toHaveCount(3);
+  await expect(page.getByRole('main').locator('[data-rozdzial="warstwy"] h4')).toHaveText([/^Glina piaszczysta na/, /^Piasek średni na 3,6 m/]);
   await page.getByRole('main').getByRole('button', { name: /^Osiadanie/ }).click();
   await expect(page.getByRole('region', { name: 'Warstewki' }).getByRole('row').last()).toHaveText(/^Razem\d+,\d\d$/);
   await otworzWidok(page, 'Wykresy');

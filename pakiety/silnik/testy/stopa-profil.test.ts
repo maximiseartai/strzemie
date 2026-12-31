@@ -75,7 +75,30 @@ describe('profil gruntu', () => {
 
     expect(sprawdzenia.filter(({ id }) => id.startsWith('nosnoscWarstwy')).map(({ nazwa }) => nazwa)).toEqual(['Glina na 2,0 m', 'Piasek średni na 3,0 m', 'Glina na 4,0 m']);
     expect(krokiStopy(dane, policzStope(dane)).find(({ id }) => id === 'grunt')!.uwaga).toContain('Warstw głębiej niż dwie szerokości');
-    expect(krokiStopy(dane, policzStope(dane)).find(({ id }) => id === 'grunt')!.czesci.map(({ nazwa }) => nazwa.replace(/, .*/, ''))).toEqual(['Z odpływem', 'Glina na 2,0 m', 'Piasek średni na 3,0 m', 'Glina na 4,0 m']);
+    expect(krokiStopy(dane, policzStope(dane)).find(({ id }) => id === 'warstwy')!.czesci.map(({ nazwa }) => nazwa.replace(/, .*/, ''))).toEqual(['Glina na 2,0 m', 'Piasek średni na 3,0 m', 'Glina na 4,0 m']);
+  });
+
+  it('kroki każdej warstwy prowadzą od siły pod stopą do jej wykorzystania i zgadzają się z wynikiem', () => {
+    const dane = zadanie(profil([PIASEK, GLINA, { ...PIASEK, strop: 3 }], 1.6), { zestawy: [zestaw(sily(420, { HB: 30, ML: 40 }), sily(180, { HL: -20 }))] });
+    const policzone = policzStope(dane);
+    const { czesci } = krokiStopy(dane, policzone).find(({ id }) => id === 'warstwy')!;
+
+    expect(czesci).toHaveLength(policzone.grunt.warstwy.length);
+
+    for (const [nr, { kroki }] of czesci.entries()) {
+      const { zastepczy, Rd, Vd, wytezenie, kombinacja } = policzone.grunt.warstwy[nr]!;
+      const krok = (symbol: string) => kroki.find((k) => k.symbol === symbol)!.wynik;
+      const { slup, efektywne } = policzone.kombinacje[kombinacja]!.charakterystyczne;
+
+      expect(krok('V_z')).toBeCloseTo(efektywne.V + zastepczy.ciezarBryly - zastepczy.wyporBryly, 6);
+      expect(krok('M_{z,B}')).toBeCloseTo(efektywne.M.B + slup.H.B * zastepczy.h, 6);
+      expect(krok('M_{z,L}')).toBeCloseTo(efektywne.M.L + slup.H.L * zastepczy.h, 6);
+      expect(krok('e_{z,B}')).toBeCloseTo(krok('M_{z,B}') / krok('V_z'), 9);
+      expect(krok("B'")).toBeCloseTo(zastepczy.rzut.B - 2 * Math.abs(krok('e_{z,B}')), 9);
+      expect(krok('R_d')).toBeCloseTo(Rd, 9);
+      expect(kroki.at(-1)!.wynik).toBeCloseTo(100 * wytezenie, 9);
+      expect(Vd / Rd).toBeCloseTo(wytezenie, 9);
+    }
   });
 
   it('przez glinę nacisk rozchodzi się mniej niż przez piasek', () => {

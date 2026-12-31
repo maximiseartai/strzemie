@@ -197,7 +197,8 @@ export function Profil({ u, wynik, kierunek, szer, wys }: { u: Uklad; wynik: Wyn
   const { X, Y } = uklad;
   const decyduje = najgorsza(lista);
   const osiadanie = useStopa((stan) => stan.wGruncie) === 'osiadanie' ? wynik.osiadanie : null;
-  const doRysunku = wynik.grunt.slabsza;
+  const wybrana = useStopa((stan) => stan.warstwa);
+  const doRysunku = wynik.grunt.warstwy.find(({ warstwa }) => warstwa === wybrana) ?? wynik.grunt.slabsza;
 
   return (
     <svg className={cssRysunku.plaski} width={szer} height={wys} role="group" aria-label={opisProfilu(podloze, lista)}>

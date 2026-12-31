@@ -59,8 +59,7 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     grid-auto-rows: 24rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    height: auto;
   }
   .wykresy > :first-child,
   .wykresy[data-grunt] > [aria-label='Grunt'] {

@@ -93,6 +93,23 @@ function krokiZastepczego({ strop, h, poszerzenie, rzut, ciezarBryly }: Fundamen
   ];
 }
 
+const znakiem = (v: number): string => `${v < 0 ? '-' : '+'} ${tex(Math.abs(v), 1)}`;
+
+function krokiSil({ h, ciezarBryly, wyporBryly }: FundamentZastepczy, { charakterystyczne }: KombinacjaStopy, przeniesiona: KombinacjaStopy, warunki: Warunki, lawa: boolean): Krok[] {
+  const ktore = warunki === 'zOdplywem' ? 'efektywne' : 'calkowite';
+  const [przed, po] = [charakterystyczne[ktore], przeniesiona.charakterystyczne[ktore]];
+  const woda = ktore === 'efektywne' ? wyporBryly : 0;
+  const kierunki = lawa ? (['B'] as const) : (['L', 'B'] as const);
+
+  return [
+    krok('V_z', 'Siła na stropie warstwy', 'Siła spod stopy razem z ciężarem bryły, wartości charakterystyczne.', po.V, 'kN', woda === 0 ? 'V_z = V_k + G_{bg}' : 'V_z = V_k + G_{bg} - U', `${tex(przed.V, 1)} + ${tex(ciezarBryly, 1)}${woda === 0 ? '' : ` ${znakiem(-woda)}`}`),
+    ...kierunki.flatMap((q) => (po.M[q] === 0 ? [] : [
+      krok(`M_{z,${q}}`, `Moment na stropie warstwy, kierunek ${q}`, 'Siła pozioma działa teraz na dłuższym ramieniu.', po.M[q], 'kNm', String.raw`M_{z,${q}} = M_{k,${q}} + H_{k,${q}} \cdot h`, String.raw`${tex(przed.M[q], 1)} ${znakiem(charakterystyczne.slup.H[q])} \cdot ${t(h)}`),
+      krok(`e_{z,${q}}`, `Mimośród na stropie warstwy, kierunek ${q}`, 'Ciężar bryły zmniejsza mimośród, a siła pozioma go zwiększa.', po.e[q], 'm', String.raw`e_{z,${q}} = \frac{M_{z,${q}}}{V_z}`, String.raw`\frac{${tex(po.M[q], 1)}}{${tex(po.V, 1)}}`),
+    ])),
+  ];
+}
+
 export function nosnoscWarstwy(dane: DaneStopy, podloze: Podloze, warstwa: number, kombinacja: KombinacjaStopy, warunki: Warunki, slad?: Krok[]): NosnoscWarstwy {
   const zastepczy = fundamentZastepczy(dane, podloze, warstwa);
 
@@ -102,7 +119,7 @@ export function nosnoscWarstwy(dane: DaneStopy, podloze: Podloze, warstwa: numbe
     obliczeniowe: naStropieWarstwy(zastepczy, kombinacja.obliczeniowe, kombinacja.gammaCiezaru, false),
   };
 
-  slad?.push(...krokiZastepczego(zastepczy, dane));
+  slad?.push(...krokiZastepczego(zastepczy, dane), ...krokiSil(zastepczy, kombinacja, przeniesiona, warunki, dane.stopa.rodzaj === 'lawa'));
 
   return { ...nosnoscGruntu(zastepczy.stopa, podloze, przeniesiona, warunki, slad), warstwa, nazwa: podloze.warstwy[warstwa]!.nazwa, zastepczy };
 }

@@ -48,8 +48,8 @@
     "naprawiony": "2026-12-31"
   },
   {
-    "tytul": "Na telefonie wykresy stopy były ucięte",
-    "skutek": "Do przekroju i przebicia nie dało się przewinąć, a otwarte dane nachodziły na rysunek.",
+    "tytul": "Wykresy i obliczenia stopy były ucięte",
+    "skutek": "Obliczenia nie dawały się przewinąć na żadnym ekranie, a wykresy na telefonie. Wszystko poniżej pierwszego ekranu było nie do odczytania.",
     "znaleziony": "2026-12-31",
     "naprawiony": "2026-12-31"
   },

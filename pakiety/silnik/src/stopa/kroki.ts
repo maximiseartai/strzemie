@@ -55,9 +55,13 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
       ? [kroki(w('Podany opór', g.opor!.kombinacja), (slad) => podanyOpor(dane, grunt as Extract<typeof grunt, { rodzaj: 'opor' }>, kombinacje[g.opor!.kombinacja]!, slad))]
       : [
         ...nosnosci.map((n) => kroki(w(n.warunki === 'zOdplywem' ? 'Z odpływem' : 'Bez odpływu', n.kombinacja), (slad) => nosnoscGruntu(dane, podloze, kombinacje[n.kombinacja]!, n.warunki, slad))),
-        ...g.warstwy.map((n) => kroki(w(nazwaWarstwy(n), n.kombinacja), (slad) => nosnoscWarstwy(dane, podloze, n.warstwa, kombinacje[n.kombinacja]!, n.warunki, slad))),
         ...(g.wyparcie ? [kroki('Wyparcie dna wykopu', (slad) => wyparcieDna(dane, podloze, slad))] : []),
       ], czegoNieObejmujeNosnosc(wynik.sprawdzenia)),
+    ...(g.warstwy.length > 0 && podloze ? [rozdzial(
+      'warstwy', 'Głębsze warstwy, fundament zastępczy',
+      g.warstwy.map((n) => kroki(w(nazwaWarstwy(n), n.kombinacja), (slad) => nosnoscWarstwy(dane, podloze, n.warstwa, kombinacje[n.kombinacja]!, n.warunki, slad))),
+      czegoNieObejmuje(wynik.sprawdzenia, 'nosnoscWarstwy'),
+    )] : []),
     ...(wynik.osiadanie && podloze ? [rozdzial('osiadanie', 'Osiadanie', [{ nazwa: w('Metoda naprężeń', wynik.osiadanie.kombinacja), kroki: krokiOsiadania(dane, podloze, wynik.osiadanie) }], czegoNieObejmuje(wynik.sprawdzenia, 'osiadanieStopy'))] : []),
     rozdzial('przesuw', 'Przesuw i obrót', [
       ...(g.przesuw ? [kroki(w('Przesuw', g.przesuw.kombinacja), (slad) => przesuw(dane, kombinacje[g.przesuw!.kombinacja]!, g.przesuw!.warunki, slad))] : []),
