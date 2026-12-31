@@ -7,6 +7,7 @@ import { PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.
 import { Arkusz, type Policzona, type PropsMetody } from './Arkusz.tsx';
 import { KrokiLiter } from './KrokiLiter.tsx';
 import { KrokiUgiecia } from './KrokiUgiecia.tsx';
+import { krokFikcyjnej } from './KrokFikcyjnej.tsx';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { Plotno } from './Plotno.tsx';
@@ -107,6 +108,8 @@ function NaLiczbach({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   const rachunek = useMemo(() => odPrzyczyn(wynik, podstawa.przyczyny), [wynik, podstawa.przyczyny]);
   const policzone = useMemo(() => rownanieClebscha(rachunek), [rachunek]);
   const wskazane = usePrzemieszczenia((s) => s.ugiecie.miejsce);
+  const { sztywnosc } = useSymbole();
+  const poprzeczna = usePrzemieszczenia((s) => s.oznaczenia.poprzeczna);
 
   if (!policzone.ok) return <Odmowa podstawa={podstawa} gora={gora} powod={policzone.powod} />;
 
@@ -119,7 +122,7 @@ function NaLiczbach({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   return (
     <Arkusz podstawa={podstawa} uwagi={[]} gora={gora} odpowiedz={<Odpowiedz rownanie={rownanie} najdalsze={najdalsze} x={x} />}>
       <RysunekUgiecia podstawa={podstawa} wynik={wynik} rachunek={rachunek} miejsce={miejsce} najwyzej={najwyzej} />
-      <KrokiUgiecia rownanie={rownanie} wynik={wynik} x={x} />
+      <KrokiUgiecia rownanie={rownanie} wynik={wynik} x={x} innaDroga={krokFikcyjnej(podstawa, miejsce, sztywnosc, poprzeczna)} />
     </Arkusz>
   );
 }

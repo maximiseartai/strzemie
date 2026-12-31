@@ -374,8 +374,8 @@ test('moment statyczny z całki dla wybranej figury, a w punkcie pełzanie i rel
   const karta = page.getByRole('region', { name: 'Pełzanie i relaksacja' });
   await expect(karta.getByRole('heading')).toHaveText('Pełzanie');
   await expect(karta.getByRole('img', { name: /^Naprężenie zostaje/ })).toBeVisible();
-  await karta.getByRole('button', { name: 'Długość stoi' }).click();
+  await karta.getByRole('button', { name: 'Stała długość' }).click();
   await expect(karta.getByRole('heading')).toHaveText('Relaksacja');
   await expect(karta.getByRole('img', { name: /^Odkształcenie zostaje/ })).toBeVisible();
-  await expect(karta).toContainText('spadnie 3,00 razy');
+  await expect(karta).toContainText('spadnie 3 razy');
 });

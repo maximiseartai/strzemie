@@ -79,8 +79,8 @@ function zdanieObciazenia({ odcinki, silyKN }: ObciazenieZMomentow): string {
   const skala = najwiekszyModul(silyKN.map((s) => s.P));
   const srodkowe = silyKN.slice(1, -1).filter((s) => bezResztek(s.P, skala) !== 0);
   const ciagle = odcinki.filter((q) => q.ciagleKNm !== 0);
-  const sily = srodkowe.map((s) => `siła ${W4(Math.abs(s.P))} kN ${s.P > 0 ? 'w dół' : 'w górę'} w x = ${dana(s.xM, 'm')}`);
-  const rozlozone = ciagle.map((q) => `${W4(Math.abs(q.ciagleKNm))} kN/m ${q.ciagleKNm > 0 ? 'w dół' : 'w górę'} od ${dana(q.odM)} do ${dana(q.doM, 'm')}`);
+  const sily = srodkowe.map((s) => `siła ${W4(Math.abs(s.P))}\u202fkN ${s.P > 0 ? 'w dół' : 'w górę'} w x\u00a0=\u00a0${dana(s.xM, 'm')}`);
+  const rozlozone = ciagle.map((q) => `${W4(Math.abs(q.ciagleKNm))}\u202fkN/m ${q.ciagleKNm > 0 ? 'w dół' : 'w górę'} od ${dana(q.odM)} do ${dana(q.doM, 'm')}`);
   const razem = [...sily, ...rozlozone];
 
   return razem.length === 0 ? 'Między końcami nic nie działa' : `Na belce leży ${razem.join(', ')}`;

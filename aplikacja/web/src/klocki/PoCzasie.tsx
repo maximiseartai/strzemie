@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Hourglass } from 'lucide-react';
 import { stanPoCzasie, stanKoncowy, type CoStoi, type StanWCzasie } from '@strzemie/silnik';
-import { zKropka } from '@strzemie/silnik/zapis';
+import { zapisKrotko, zKropka } from '@strzemie/silnik/zapis';
 import { zapis } from '../format.ts';
 import { PoleLiczbowe, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { mpa } from './liczby.ts';
 import { useKlocki } from './stan.ts';
 import css from './klocki.module.css';
 
-const OPCJE = [{ wartosc: 'naprezenie', etykieta: 'Obciążenie stoi' }, { wartosc: 'odksztalcenie', etykieta: 'Długość stoi' }] as const;
+const OPCJE = [{ wartosc: 'naprezenie', etykieta: 'Stałe obciążenie' }, { wartosc: 'odksztalcenie', etykieta: 'Stała długość' }] as const;
 
 const OPIS: Record<CoStoi, { nazwa: string; tresc: string }> = {
   naprezenie: { nazwa: 'Pełzanie', tresc: 'Naprężenie jest cały czas takie samo, a odkształcenie rośnie. Tak ugina się z latami strop, na którym nic nie przybyło.' },
@@ -21,10 +21,10 @@ const STALYCH_NA_OSI = 4;
 
 const PUNKTOW = 48;
 
-const [SZER, WYS, LEWY, PRAWY, GORA, DOL] = [260, 140, 40, 14, 18, 22];
+const [SZER, WYS, LEWY, PRAWY, GORA, DOL] = [400, 170, 48, 14, 22, 24];
 
 export function PoCzasie({ sigma, litera }: { sigma: number; litera: string }) {
-  const E = useKlocki((s) => s.przekroj.material.E);
+  const { E, rodzaj } = useKlocki((s) => s.przekroj.material);
   const [otwarte, otworz] = useState(false);
   const [coStoi, wybierz] = useState<CoStoi>('naprezenie');
   const [pelzanieKoncowe, ustawPelzanie] = useState(NA_POCZATEK_JAK_BETON);
@@ -48,7 +48,7 @@ export function PoCzasie({ sigma, litera }: { sigma: number; litera: string }) {
             <Przebieg litera="σ" jednostka="MPa" wartosci={przebieg.map((s) => s.sigmaMPa)} opis={zdanie('Naprężenie', mpa(sigma), mpa(koniec.sigmaMPa), 'MPa')} podpis={mpa} />
             <Przebieg litera="ε" jednostka="10⁻⁶" wartosci={przebieg.map((s) => mikro(s))} opis={zdanie('Odkształcenie', zapis(mikro(przebieg[0]!), 1), zapis(mikro(koniec), 1), 'milionowych')} podpis={(v) => zapis(v, 1)} />
           </div>
-          <p>{coStoi === 'naprezenie' ? `Odkształcenie w punkcie ${litera} wzrośnie ${zapis(1 + pelzanieKoncowe, 2)} razy, czyli 1 + φ razy.` : `Naprężenie w punkcie ${litera} spadnie ${zapis(1 + pelzanieKoncowe, 2)} razy, czyli 1 + φ razy.`} φ to około 2 dla betonu, 0,6 dla drewna i prawie zero dla zwykłej stali. Końce krzywych są policzone, a ich kształt jest umowny: materiał się tu nie starzeje.</p>
+          <p>{coStoi === 'naprezenie' ? `Odkształcenie w punkcie ${litera} wzrośnie ${zapisKrotko(1 + pelzanieKoncowe, 2)} razy, czyli 1 + φ razy.` : `Naprężenie w punkcie ${litera} spadnie ${zapisKrotko(1 + pelzanieKoncowe, 2)} razy, czyli 1 + φ razy.`} φ to około 2 dla betonu, 0,6 dla drewna i prawie zero dla zwykłej stali. Końce krzywych są policzone, a ich kształt jest umowny: materiał się tu nie starzeje.{rodzaj === 'stal' && pelzanieKoncowe > 0 ? ' Zwykła stal tak się nie zachowa, więc to obraz materiału, który pełza, na przykład betonu.' : ''}</p>
         </section>
       ) : null}
     </>

@@ -105,3 +105,11 @@ test('z wykresu momentów: siła w załamaniu, a wygięty odcinek to obciążeni
   await page.keyboard.press('Enter');
   await expect(odpowiedz(page).getByRole('heading')).toContainText('8 kN/m w dół od 0 do 2 m');
 });
+
+test('belka fikcyjna daje w punkcie to samo ugięcie co równanie linii ugięcia', async ({ page }) => {
+  await otworz(page, PRZYKLADY.belkaZWysiegnikiem.nazwa);
+  const fikcyjna = krok(page, 'fikcyjna');
+  await fikcyjna.locator('h3 button').click();
+  await expect(fikcyjna).toContainText('Wychodzi to samo co z równania linii ugięcia.');
+  await expect(fikcyjna.getByRole('group', { name: 'Belka fikcyjna obciążona wykresem momentów' })).toBeVisible();
+});
