@@ -22,7 +22,7 @@ interface Badany {
   readonly najkrotszeKandydata: Map<string, number>;
 }
 
-const RUND_NARAZ = 4;
+const RUND_NARAZ = Number(process.env.RUND_NARAZ ?? 4);
 
 const NAJDLUZSZA_RUNDA_MS = 300_000;
 
