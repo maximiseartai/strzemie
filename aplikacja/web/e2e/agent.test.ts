@@ -55,7 +55,7 @@ async function stropOdAgenta(page: Page, serwer: Serwer) {
   return { a, nowy };
 }
 
-test('od rozmowy do ekranu: agent tworzy strop, zmienia go i dobiera pręty, a notka mówi, co zmienił', async ({ page, serwer }) => {
+test('od rozmowy do ekranu: agent tworzy strop, zmienia go i dobiera pręty', async ({ page, serwer }) => {
   const { a, nowy } = await stropOdAgenta(page, serwer);
   const po = await a.wolaj('zmien', { wersja: nowy.wersja, dzialania: [{ co: 'ustaw', gdzie: 'obciazenieZmienne', wartosc: 3 }] });
   const propozycja = await a.wolaj('dobierz', { czego: 'wymiary' });
@@ -63,7 +63,12 @@ test('od rozmowy do ekranu: agent tworzy strop, zmienia go i dobiera pręty, a n
   expect(dobrany.po.spelnione).toBe(true);
   await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
   await expect.poll(async () => zTeczka.safeParse(await serwer.projekt()).data?.elementy.find((e) => e.id === 'slup')).toHaveProperty('slup.zbrojenie');
+  await a.zamknij();
+});
 
+test('notka stropu mówi, co zmienił agent', async ({ page, serwer }) => {
+  const { a, nowy } = await stropOdAgenta(page, serwer);
+  await a.wolaj('zmien', { wersja: nowy.wersja, dzialania: [{ co: 'ustaw', gdzie: 'obciazenieZmienne', wartosc: 3 }] });
   await a.wolaj('oddaj', { format: 'notka' });
   await expect(page.getByRole('region', { name: 'Podgląd opisu' }).getByText(/Z pomocą agenta AI \(Claude Code\).*obciążenie zmienne 5 → 3 kN\/m²/)).toBeVisible();
   await a.zamknij();
