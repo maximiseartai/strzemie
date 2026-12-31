@@ -1302,3 +1302,6 @@ figure > figcaption {
     gap: var(--o-1);
   }
 }
+.maleNiewiadome {
+  width: min(100%, 26rem);
+}

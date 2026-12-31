@@ -25,3 +25,7 @@ export * from './czestosc.ts';
 export * from './postacie.ts';
 
 export * from './naprezeniaDrgan.ts';
+
+export * from './pretSciskany.ts';
+
+export * from './statecznosc.ts';

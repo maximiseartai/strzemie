@@ -7,7 +7,7 @@ import type { IdPrzykladu, Zadanie } from './zadania.ts';
 
 export type Zrodlo = 'moja' | IdPrzykladu;
 /** Kolejne metody z zajęć dopisuje się tutaj i w `METODY`. */
-export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania';
+export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania' | 'statecznosc';
 export type Przyczyny = Przyczyna | 'razem';
 
 interface StanEkranu {
@@ -60,6 +60,7 @@ interface StanEkranu {
   postac: number | null;
   strefa: IdStrefy;
   skalaPostaci: SkalaPostaci;
+  udzialKrytycznej: number;
 
   /** Więź do kontroli kinematycznej. null = pierwsza, która się nadaje. */
   kontrola: string | null;
@@ -71,7 +72,7 @@ interface StanEkranu {
   otwarte: string[];
 }
 
-const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
+const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,

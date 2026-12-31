@@ -21,11 +21,12 @@ import { OdpowiedzPunktu, OdpowiedzSil, WyborPrzyczyny } from './Odpowiedz.tsx';
 import { RysunekPunktu } from './RysunekPunktu.tsx';
 import { RysunekSil } from './RysunekSil.tsx';
 import { SilyWewnetrzne } from './SilyWewnetrzne.tsx';
+import { Statecznosc } from './Statecznosc.tsx';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
 import { ID_PRZYKLADOW, PRZYKLADY, zginaSieUkosnie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
 
-/** Każda metoda z zajęć to jedna pozycja: nazwa na liście, ekran i część wysokości okna na rysunek. Stateczność dojdzie tu jako następna. */
+/** Każda metoda z zajęć to jedna pozycja: nazwa na liście, ekran i część wysokości okna na rysunek. */
 const METODY: Record<Metoda, { nazwa: string; Ekran: (p: PropsMetody) => ReactNode; rysunek: number }> = {
   wewnetrzne: { nazwa: 'Reakcje i siły wewnętrzne', Ekran: SilyWewnetrzne, rysunek: 0.54 },
   punkt: { nazwa: 'Przemieszczenie punktu', Ekran: Punkt, rysunek: 0.5 },
@@ -35,6 +36,7 @@ const METODY: Record<Metoda, { nazwa: string; Ekran: (p: PropsMetody) => ReactNo
   macierzowa: { nazwa: 'Metoda przemieszczeń, macierzowo', Ekran: Macierzowa, rysunek: 0.46 },
   drgania: { nazwa: 'Drgania z masami', Ekran: Drgania, rysunek: 0.42 },
   nosnosc: { nazwa: 'Nośność graniczna', Ekran: Nosnosc, rysunek: 0.46 },
+  statecznosc: { nazwa: 'Stateczność ramy', Ekran: Statecznosc, rysunek: 0.46 },
 };
 const NAZWY_METOD = (Object.keys(METODY) as Metoda[]).map((id) => ({ wartosc: id, etykieta: METODY[id].nazwa }));
 const uklady = (moja: string): { wartosc: Zrodlo; etykieta: string }[] => [{ wartosc: 'moja', etykieta: moja }, ...ID_PRZYKLADOW.map((id) => ({ wartosc: id, etykieta: PRZYKLADY[id].nazwa }))];

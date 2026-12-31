@@ -3,7 +3,7 @@
  * z zajęć i Python.
  */
 import type { Locator, Page } from '@playwright/test';
-import { czteryCyfry, drgania, odpowiedz, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
+import { czteryCyfry, drgania, odpowiedz, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, statecznosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
 import type { Uklad } from '@strzemie/uklady';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
@@ -294,6 +294,39 @@ test('drgania z siłą obok masy: p w hercach, postacie z pierwszą amplitudą 1
   await page.getByRole('button', { name: /^Sztywność prętów/ }).click();
   await page.getByRole('button', { name: 'Profile', exact: true }).click();
   await expect(await otworzKrok(page, 'naprezeniaDrgan')).toContainText('MPa');
+});
+
+test('stateczność ramy: siła krytyczna, coraz większe wychylenie i kroki do równania', async ({ page }) => {
+  const wynik = statecznosc(PRZYKLADY.ramaSciskana.uklad());
+
+  if (!wynik.ok) throw new Error(wynik.powod);
+
+  const s = wynik.statecznosc;
+
+  await otworz(page, 'Stateczność ramy', PRZYKLADY.ramaSciskana.nazwa);
+  await expect(zdanie(page)).toHaveText(`Pkr = ${tekst(s.lambda2Krytyczne)} EI`);
+  const ksztalt = page.locator('[data-wyboczenie]');
+  const klatka = await ksztalt.getAttribute('d');
+  await expect.poll(() => ksztalt.getAttribute('d')).not.toBe(klatka);
+  await page.getByRole('button', { name: 'Zatrzymaj' }).click();
+
+  const obciazenie = page.getByRole('slider', { name: 'Obciążenie' });
+  await obciazenie.press('Home');
+  await expect(obciazenie).toHaveAttribute('aria-valuetext', /, 1 razy większe wychylenie$/);
+  const bezSciskania = await ksztalt.getAttribute('d');
+  await obciazenie.press('End');
+  await expect(obciazenie).toHaveAttribute('aria-valuetext', `P = ${tekst(s.lambda2Krytyczne)} EI, rama wyboczona`);
+  await expect(ksztalt).not.toHaveAttribute('d', bezSciskania!);
+
+  await expect((await otworzKrok(page, 'normalne')).getByRole('row')).toHaveCount(4);
+  await expect((await otworzKrok(page, 'wspolczynnikiStatecznosci')).getByRole('region')).toHaveCount(6);
+  await expect((await otworzKrok(page, 'wyznacznik')).getByRole('row', { name: `${tekst(s.lambda2Krytyczne)} 0`, exact: true })).toBeVisible();
+  await expect(await otworzKrok(page, 'dlugosci')).toContainText(tekst(s.prety[0]!.dlugoscWyboczeniowa!));
+
+  await wybierz(page, 'Układ', 'Belka na trzech podporach');
+  await expect(zdanie(page)).toHaveText('Tego się tu nie policzy');
+  await page.getByRole('button', { name: 'Pokaż na ramie z siłami na słupach' }).click();
+  await expect(zdanie(page)).toHaveText(/^Pkr = /);
 });
 
 test.describe('mniej ruchu', () => {
