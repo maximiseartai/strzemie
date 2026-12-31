@@ -15,6 +15,7 @@ const OPOWIESCI = {
   'otwierasz inną belkę, gdy agent robi kopię': ['AgentZleca kopia', 'OtwieraszInny', 'PolecenieDochodzi', 'InnySieOtwiera', 'KopiaZapisana', 'OdpowiedzDochodzi', 'AgentDoczytuje', 'OdczytDochodzi'],
   'zmieniasz belkę, gdy kopia agenta czeka na poprzedni zapis': ['AgentZleca kopia', 'ZapisujeSieSamo', 'PolecenieDochodzi', 'ZmieniaszCos', 'SamoSieZapisalo', 'OdpowiedzDochodzi'],
   'kopia się zapisała, ale odpowiedź zginęła': ['AgentZleca kopia', 'PolecenieDochodzi', 'KopiaNieZapisana dotarla', 'OdpowiedzDochodzi'],
+  'odpowiedź o gotowej kopii ginie, a okno niczego nie powtarza': ['AgentZleca kopia', 'PolecenieDochodzi', 'KopiaZapisana', 'OdpowiedzGinie', 'SerwerMaDosc'],
   'serwer nie przyjął kopii': ['AgentZleca kopia', 'PolecenieDochodzi', 'KopiaNieZapisana odmowa', 'OdpowiedzDochodzi'],
   'odświeżasz okno, zanim agent doczyta belkę, którą właśnie otworzył': ['AgentZleca otworz', 'PolecenieDochodzi', 'PoprzedniZapisany', 'NoweGotowe', 'OdpowiedzDochodzi', 'ZamykaszAlboOdswiezasz nowe', 'AgentDoczytuje'],
   'program pada, gdy nowy proces agenta otworzył belkę': ['AgentZleca otworz', 'PolecenieDochodzi', 'PoprzedniZapisany', 'NoweGotowe', 'ProgramPada'],
@@ -91,7 +92,7 @@ const zDopiskiem = (akcja, po, przed) => {
   return akcja;
 };
 
-const klasaPolecenia = (akcja, z, d) => [akcja, d.rozmowa.co, z.okno.krok, d.okno.krok, d.okno.niesie.co, d.rozmowa.slyszy].join(' ');
+const klasaPolecenia = (akcja, z, d) => [akcja, d.rozmowa.co, z.okno.krok, z.okno.niesie.co, d.okno.krok, d.okno.niesie.co, d.rozmowa.slyszy].join(' ');
 
 const klasaPrzenoszenia = (akcja, z, d) => [akcja, d.pamiec.przeniesione, ...new Set(d.pamiec.rozmowy.map((r) => r.slyszy).toSorted()), Math.max(...d.pamiec.otwarte)].join(' ');
 

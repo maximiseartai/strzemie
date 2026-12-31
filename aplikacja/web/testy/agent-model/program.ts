@@ -103,7 +103,7 @@ export class Program {
   private wykonuje = false;
   private znana = '';
   private agent = 'mysli';
-  private twoichZmian = 1;
+  private twoichZmian = 0;
   private zmianyAgenta = 0;
   private zmienioneZadanie = false;
   private oknoNieWieOKopii = false;
@@ -233,7 +233,9 @@ export class Program {
 
     this.sprzataj.push(() => powiadom.mockRestore(), () => zapytaj.mockRestore());
     useZapis.setState({ konflikt: null, brak: null, lista: null, okno: null });
-    otworzProjekt(belka('Moja', 'moja', 'c-1'), null, true);
+    otworzProjekt(belka('Moja', 'moja'), null, true);
+    this.dopisz(null);
+    zakonczGest();
     zmienProjekt((p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 300, h: 620 } }), gest ? 'przesun:start' : null);
     useZadania.setState({ tryb: 'start', ukladane: null, rozwiazywane: null });
 
@@ -500,7 +502,9 @@ export class Program {
 
     if (this.odpowiedzi.length > 0) return 'odpowiada';
 
-    if (!this.wykonuje) return 'brak';
+    const tylkoCzlowiekPyta = this.zapytania.every((z) => z.metoda === 'GET' && z.adres.endsWith(this.inna.id));
+
+    if (!this.wykonuje) return tylkoCzlowiekPyta ? 'brak' : 'robi coś, choć już odpowiedziało';
 
     if (this.pytanie) return 'pyta';
 
