@@ -7,8 +7,9 @@ const KOMPUTER = { viewport: { width: 1440, height: 900 } };
 
 export default defineConfig({
   testDir: 'aplikacja/web/e2e',
-  globalSetup: './aplikacja/web/e2e/zbuduj.ts',
+  globalSetup: ['./narzedzia/przegladarki/jeden-projekt-naraz.ts', './aplikacja/web/e2e/zbuduj.ts'],
   fullyParallel: true,
+  workers: 2,
   forbidOnly: CI,
   timeout: CI ? 150_000 : 30_000,
   expect: { timeout: CI ? 20_000 : 7_000 },
