@@ -135,12 +135,12 @@ test('powiadomienie o zmianie agenta cofa ją przyciskiem, a po zmianie człowie
   const powiadomienia = page.getByRole('region', { name: 'Powiadomienia' });
   const cofnij = powiadomienia.getByRole('button', { name: 'Cofnij', exact: true });
   const naWysokosc = async (h: number) => a.wolaj('zmien', { wersja: (await a.wolaj('stan')).wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: h }] });
-  await naWysokosc(620);
-  await expect(ksztalt).toContainText('620');
+  await a.wolaj('ekran', { wersja: (await a.wolaj('stan')).wersja, strona: 'dokument', widok: '3d' });
+  await expect(ksztalt).toContainText('300 × 500');
   await naWysokosc(640);
   await expect(ksztalt).toContainText('640');
   await cofnij.click();
-  await expect(ksztalt).toContainText('620');
+  await expect(ksztalt).toContainText('300 × 500');
   await naWysokosc(660);
   await expect(cofnij).toBeVisible();
   await otworzGrupe(page, 'Kształt');
