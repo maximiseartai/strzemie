@@ -1,4 +1,3 @@
-/** Warunki konstrukcyjne słupa: 9.5, odstępy prętów z 8.2 i otulina z 4.4.1. Załącznik krajowy zostawia wartości zalecane. */
 import { minOdstepPretow } from '../przekroj/prety.ts';
 import { otulinaSlupa } from '../otulina.ts';
 import { pl, sprawdzenie, tex, texKrotko as t, wGore, zeroJedynkowe } from '../sgn/wspolne.ts';
@@ -6,7 +5,10 @@ import type { Krok, Sprawdzenie } from '../wyniki.ts';
 import type { DaneSlupa } from './dane.ts';
 import type { GeometriaSlupa, PretSlupa } from './przekroj.ts';
 
-const FI_MIN = 8;
+const FI_MIN = 6;
+
+const SKAD_FI_MIN = 'Tyle podaje załącznik krajowy (NA.2.7 w Ap3:2018), a sama norma zaleca 8 mm.';
+
 /** (9.12N) i 9.5.2(3). */
 const [Z_SILY, RHO_MIN, RHO_MAX, RHO_MAX_ZAKLAD] = [0.1, 0.002, 0.04, 0.08];
 /** 9.5.3(3), (4) i (6). */
@@ -82,8 +84,8 @@ export function warunkiKonstrukcyjne(dane: DaneSlupa, g: GeometriaSlupa, NEd: nu
       zle: `Prętów jest o ${wGore(cm2(g.As - w.AsMax), 1)} cm² za dużo. Powiększ przekrój.`,
     },
   }), zeroJedynkowe({
-    ...wspolne, id: 'srednicaPretowSlupa', nazwa: 'Średnica prętów', punkt: '9.5.2(1)', warunek: 'min', jednostka: 'mm', wartosc: najcienszy, granica: FI_MIN,
-    opis: { dobrze: 'Pręty nie są za cienkie.', zle: `Najcieńszy pręt słupa ma mieć co najmniej ${FI_MIN} mm.` },
+    ...wspolne, id: 'srednicaPretowSlupa', nazwa: 'Średnica prętów', punkt: '9.5.2(1), NA.2.7', warunek: 'min', jednostka: 'mm', wartosc: najcienszy, granica: FI_MIN,
+    opis: { dobrze: `Pręty nie są za cienkie, bo mają co najmniej ${FI_MIN} mm. ${SKAD_FI_MIN}`, zle: `Najcieńszy pręt słupa ma mieć co najmniej ${FI_MIN} mm. ${SKAD_FI_MIN}` },
   }));
   if (prety.uklad === 'okrag') {
     wynik.push(zeroJedynkowe({

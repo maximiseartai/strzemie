@@ -937,7 +937,7 @@
   "pakiety/silnik/src/slup/dane.ts": {"anti-slop/require-readable-spacing":3,"repo/bez-komentarzy":25},
   "pakiety/silnik/src/slup/dobor.ts": {"anti-slop/require-readable-spacing":21,"repo/bez-komentarzy":8,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":2},
   "pakiety/silnik/src/slup/index.ts": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":1},
-  "pakiety/silnik/src/slup/konstrukcja.ts": {"anti-slop/require-readable-spacing":6,"repo/bez-komentarzy":6,"repo/krok-ze-zrodlami":7,"repo/punkt-bez-testu":3,"unicorn/consistent-function-scoping":1},
+  "pakiety/silnik/src/slup/konstrukcja.ts": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":5,"repo/krok-ze-zrodlami":7,"repo/punkt-bez-testu":2,"unicorn/consistent-function-scoping":1},
   "pakiety/silnik/src/slup/kroki.ts": {"anti-slop/require-readable-spacing":14,"repo/bez-komentarzy":3,"repo/krok-ze-zrodlami":12,"repo/punkt-bez-testu":6,"unicorn/consistent-function-scoping":2},
   "pakiety/silnik/src/slup/momenty.ts": {"anti-slop/require-readable-spacing":20,"repo/bez-komentarzy":30,"repo/krok-ze-zrodlami":29},
   "pakiety/silnik/src/slup/nosnosc.ts": {"anti-slop/require-readable-spacing":25,"no-shadow":1,"repo/bez-komentarzy":17,"repo/krok-ze-zrodlami":6,"repo/punkt-bez-testu":3,"unicorn/no-array-reverse":1,"unicorn/no-array-sort":1},
