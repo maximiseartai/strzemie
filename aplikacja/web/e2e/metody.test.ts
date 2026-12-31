@@ -3,7 +3,7 @@
  * z zajęć i Python.
  */
 import type { Locator, Page } from '@playwright/test';
-import { czteryCyfry, drgania, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
+import { czteryCyfry, drgania, odpowiedz, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
 import type { Uklad } from '@strzemie/uklady';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
@@ -22,6 +22,9 @@ async function otworz(page: Page, metoda: string, uklad: string): Promise<void> 
   await wybierz(page, 'Metoda', metoda);
 }
 const zdanie = (page: Page) => page.getByRole('region', { name: 'Odpowiedź' }).getByRole('heading');
+
+const odpowiedzMetody = (page: Page) => page.getByRole('region', { name: 'Odpowiedź' });
+
 const krok = (page: Page, id: string) => page.locator(`[data-krok-metody="${id}"]`);
 async function otworzKrok(page: Page, id: string): Promise<Locator> {
   const naglowek = krok(page, id).locator('h3 button');
@@ -234,21 +237,63 @@ test('drgania ramy: częstość siły dochodzi do rezonansu, a kroki to liczą',
   await obroty.fill('1100');
   await obroty.press('Enter');
   await expect(zdanie(page)).toHaveText('Rezonans');
-  await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('p/ω1 = 0,986, a strefa rezonansu sięga od 0,75 do 1,25');
+  await expect(odpowiedzMetody(page)).toContainText('p/ω1 = 0,986, a strefa rezonansu sięga od 0,75 do 1,25');
   await expect(await otworzKrok(page, 'rezonans')).toContainText('w strefie');
   await obroty.fill('1366');
   await obroty.press('Enter');
+  await expect(zdanie(page)).toHaveText('Rezonans');
+  await expect(odpowiedzMetody(page)).toContainText('p/ω1 = 1,22');
+  await wybierz(page, 'Strefa rezonansu', 'p/ω od 0,8 do 1,2');
   await expect(zdanie(page)).toHaveText('Blisko rezonansu');
-  await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('p/ω1 = 1,22');
+  await expect(odpowiedzMetody(page)).toContainText('Szersza, p/ω od 0,75 do 1,25, już tę siłę obejmuje.');
+  await wybierz(page, 'Strefa rezonansu', 'ω/p od 0,8 do 1,2');
+  await expect(odpowiedzMetody(page)).toContainText('ω1/p = 0,817, a strefa rezonansu sięga od 0,8 do 1,2');
   await obroty.fill('1600');
   await obroty.press('Enter');
   await expect(zdanie(page)).toHaveText(/^Masa 1 wychyla się o/);
-  await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('p/ω1 = 1,43, a strefa rezonansu sięga od 0,75 do 1,25');
   await expect((await otworzKrok(page, 'amplitudy')).getByRole('columnheader', { name: 'A, mm' })).toBeVisible();
   await expect((await otworzKrok(page, 'momenty')).getByRole('group', { name: 'Obwiednia momentów dynamicznych' })).toBeVisible();
   await page.getByRole('button', { name: /^Masy/ }).click();
   await page.getByRole('button', { name: 'Dodaj: Masa' }).click();
   await expect(krok(page, 'stopnie')).toContainText('masa 3');
+});
+
+test('drgania z siłą obok masy: p w hercach, postacie z pierwszą amplitudą 1, naprężenia z profilu', async ({ page }) => {
+  const uklad = PRZYKLADY.rama.uklad();
+  const masy = [{ punkt: { pret: 'AB', x: 2 }, m: 200 }, { punkt: { pret: 'BC', x: 2.5 }, m: 200 }];
+  const wynik = drgania(uklad, masy, { pret: 'BC', x: 1.25 });
+
+  if (!wynik.ok) throw new Error(wynik.powod);
+
+  const d = wynik.drgania;
+  const wymuszenie = { masa: 'obok', kierunek: 'y', P: 2, p: 2 * Math.PI * 8 } as const;
+  const o = odpowiedz(d, wymuszenie)!;
+
+  await otworz(page, 'Drgania z masami', 'Rama ze słupem i ryglem');
+  await page.getByRole('button', { name: /^Siła wymuszająca/ }).click();
+  await wybierz(page, 'Gdzie działa siła', 'Obok masy, w pionie');
+  await page.getByRole('button', { name: 'Hz', exact: true }).click();
+  const czestosc = page.getByRole('textbox', { name: 'Częstość siły, Hz' });
+  await czestosc.fill('8');
+  await czestosc.press('Enter');
+  await expect(zdanie(page)).toContainText(`${tekst(1000 * Math.max(...o.A.map(Math.abs)))}${W}mm`);
+  await expect(await otworzKrok(page, 'podatnosci')).toContainText(`${tekst(d.podSila!.y[0]!.razem * d.EI)} przez EI`);
+
+  const postacie = await otworzKrok(page, 'postacie');
+  await expect(postacie.getByRole('group', { name: 'Postacie drgań' }).getByRole('button').first()).toContainText('1 : ');
+  await postacie.getByRole('button', { name: 'Największa = 1' }).click();
+  await expect(postacie.getByRole('group', { name: 'Postacie drgań' }).getByRole('button').first()).toContainText(' : 1 : ');
+  await expect((await otworzKrok(page, 'ortogonalnosc')).getByRole('region')).toHaveCount(3);
+  await expect(krok(page, 'naprezeniaDrgan')).toContainText('Moment do naprężeń');
+
+  const sila = page.getByRole('slider', { name: 'Miejsce siły' });
+  const przed = await wartosc(sila);
+  await sila.press('ArrowRight');
+  expect(await wartosc(sila)).toBeCloseTo(przed + 0.1, 6);
+
+  await page.getByRole('button', { name: /^Sztywność prętów/ }).click();
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await expect(await otworzKrok(page, 'naprezeniaDrgan')).toContainText('MPa');
 });
 
 test.describe('mniej ruchu', () => {

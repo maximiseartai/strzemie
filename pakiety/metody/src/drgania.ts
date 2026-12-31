@@ -14,8 +14,14 @@ export interface Masa {
   /** kg. */
   m: number;
 }
-/** Siła P₀·cos(pt) na wybranej masie, w kierunku, w którym ta masa się rusza. */
-export interface Wymuszenie { masa: number; kierunek: 'x' | 'y'; P: number; p: number }
+export type GdzieSila = number | 'obok';
+
+export interface Wymuszenie {
+  masa: GdzieSila;
+  kierunek: 'x' | 'y';
+  P: number;
+  p: number;
+}
 
 /** Jedna współrzędna: przesunięcie masy w prawo albo w dół. */
 export interface StopienSwobody {
@@ -41,6 +47,9 @@ export interface Drgania extends ZUwagami {
   masy: { wezel: string; nr: number; m: number }[];
   stopnie: StopienSwobody[];
   delta: Praca[][];
+  podSila: Record<'x' | 'y', Praca[]> | null;
+  wezelSily: number | null;
+  zPreta: string[];
   /** Macierz mas przy współrzędnych, t. Poza przekątną jest coś tylko wtedy, gdy jedna masa rusza się razem z kilkoma współrzędnymi. */
   M: number[][];
   postacie: Postac[];
@@ -53,10 +62,10 @@ export type WynikDrgan = { ok: true; drgania: Drgania } | { ok: false; powod: st
 /** m/s², tyle przyjmuje się na zajęciach. */
 export const G = 10;
 const KIERUNKI = ['x', 'y'] as const;
-const stan = (i: number, kierunek: 'x' | 'y'): string => `d${i}${kierunek}`;
+const stan = (i: GdzieSila, kierunek: 'x' | 'y'): string => `d${i}${kierunek}`;
 export const STAN_CIEZARU = 'ciezar';
 
-export function drgania(zadany: Uklad, zadane: readonly Masa[]): WynikDrgan {
+export function drgania(zadany: Uklad, zadane: readonly Masa[], punktSily: Punkt | null = null): WynikDrgan {
   if (!jestPlaski(zadany)) return { ok: false, powod: 'Drgania liczą się tu dla układów płaskich.' };
   if (zadane.length === 0) return { ok: false, powod: 'Bez masy nie ma co drgać. Postaw masę na konstrukcji.' };
   // Masy stają w węzłach, więc każda dzieli pręt, na którym leży. Dalsze liczą miejsce już na podzielonym pręcie.
@@ -69,12 +78,18 @@ export function drgania(zadany: Uklad, zadane: readonly Masa[]): WynikDrgan {
     if (ta) ta.m += m / 1000;
     else masy.push({ wezel: p.wezel, nr: 0, m: m / 1000 });
   }
+
+  const sila = punktSily && postawNaCalym(zadany, uklad, punktSily);
+
+  if (sila) uklad = sila.uklad;
+
   for (const q of masy) q.nr = uklad.wezly.findIndex((w) => w.id === q.wezel);
   const jedynki = masy.flatMap((q, i) => KIERUNKI.map((kierunek) => ({ id: stan(i, kierunek), q, i, kierunek })));
+  const jedynkiSily = sila ? KIERUNKI.map((kierunek) => ({ id: stan('obok', kierunek), q: { wezel: sila.wezel }, kierunek })) : [];
   const podstawowy = policzUklad({
-    ...uklad, przypadki: [...jedynki.map((j) => ({ id: j.id, nazwa: j.id, dzialanie: 'G' as const })), { id: STAN_CIEZARU, nazwa: 'Ciężar mas', dzialanie: 'G' as const }],
+    ...uklad, przypadki: [...[...jedynki, ...jedynkiSily].map((j) => ({ id: j.id, nazwa: j.id, dzialanie: 'G' as const })), { id: STAN_CIEZARU, nazwa: 'Ciężar mas', dzialanie: 'G' as const }],
     obciazenia: [
-      ...jedynki.map((j): ObciazenieUkladu => ({ id: `${j.id}-1`, przypadek: j.id, rodzaj: 'silaWezla', wezel: j.q.wezel, P: 1, ...(j.kierunek === 'x' && { pochylenie: 90 }) })),
+      ...[...jedynki, ...jedynkiSily].map((j): ObciazenieUkladu => ({ id: `${j.id}-1`, przypadek: j.id, rodzaj: 'silaWezla', wezel: j.q.wezel, P: 1, ...(j.kierunek === 'x' && { pochylenie: 90 }) })),
       ...masy.map((q, i): ObciazenieUkladu => ({ id: `ciezar-${i}`, przypadek: STAN_CIEZARU, rodzaj: 'silaWezla', wezel: q.wezel, P: q.m * G })),
     ],
   });
@@ -103,9 +118,40 @@ export function drgania(zadany: Uklad, zadane: readonly Masa[]): WynikDrgan {
   const M = wybrane.map((_, a) => wybrane.map((_q, b) => jedynki.reduce((s, j, k) => s + j.q.m * zalezne[k]![a]! * zalezne[k]![b]!, 0)));
   const stopnie = wybrane.map((k): StopienSwobody => { const j = jedynki[k]!; return { masa: j.i, wezel: j.q.wezel, nr: j.q.nr, kierunek: j.kierunek }; });
   const delta = wybrane.map((a) => wybrane.map((k) => prace[a]![k]!));
+  const odSily = (kierunek: 'x' | 'y'): Praca[] => {
+    const rzeczywisty = odPrzypadku(podstawowy, stan('obok', kierunek));
+
+    return wybrane.map((a) => bezResztek(rozpiszPrace(wszystkie[a]!, rzeczywisty), naj));
+  };
+
+  const podSila = sila && { x: odSily('x'), y: odSily('y') };
+  const wezelSily = sila && uklad.wezly.findIndex((w) => w.id === sila.wezel);
   const EI = sztywnoscPorownawcza(zadany);
   const m0 = zadane[0]!.m / 1000;
-  return { ok: true, drgania: { uklad, uwagi: ostrzezenia(podstawowy), podstawowy, masy, stopnie, delta, M, m0, EI, postacie: problemWlasny(wybrane.map((a) => wybrane.map((k) => F[a]![k]!)), M).map(({ omega2, A }) => ({ omega: Math.sqrt(omega2), lambda: (m0 * omega2) / EI, A })) } };
+  return { ok: true, drgania: { uklad, uwagi: ostrzezenia(podstawowy), podstawowy, masy, stopnie, delta, podSila, wezelSily, zPreta: pretyMacierzyste(zadany, podstawowy), M, m0, EI, postacie: problemWlasny(wybrane.map((a) => wybrane.map((k) => F[a]![k]!)), M).map(({ omega2, A }) => ({ omega: Math.sqrt(omega2), lambda: (m0 * omega2) / EI, A })) } };
+}
+
+const bezResztek = (praca: Praca, najwiekszaPodatnosc: number): Praca => (Math.abs(praca.razem) < 1e-9 * najwiekszaPodatnosc ? { ...praca, razem: 0 } : praca);
+
+export const silaRuszaMasy = (d: Drgania, w: Pick<Wymuszenie, 'masa' | 'kierunek'>): boolean => (podatnoscSily(d, w) ?? []).some((praca) => praca.razem !== 0);
+
+function pretyMacierzyste({ prety, wezly }: Uklad, { model }: Policzony): string[] {
+  const miejsce = new Map(wezly.map((w) => [w.id, w]));
+
+  return model.prety.map((czesc) => {
+    const [od, dokad] = [model.wezly[czesc.od]!, model.wezly[czesc.do]!];
+
+    const calosc = prety.find((p) => {
+      const [a, b] = [miejsce.get(p.od)!, miejsce.get(p.do)!];
+      const L = Math.hypot(b.x - a.x, b.y - a.y);
+      const odProstej = (q: { x: number; y: number }) => Math.abs((q.x - a.x) * (b.y - a.y) - (q.y - a.y) * (b.x - a.x)) / L;
+      const wzdluz = (q: { x: number; y: number }) => ((q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y)) / L;
+
+      return [od, dokad].every((q) => odProstej(q) < 1e-6 && wzdluz(q) > -1e-6 && wzdluz(q) < L + 1e-6);
+    });
+
+    return (calosc ?? prety[0]!).id;
+  });
 }
 
 /** Punkt z zadania na układzie, w którym poprzednie masy podzieliły już pręty. */
@@ -184,15 +230,25 @@ export interface Odpowiedz {
 /** Numer współrzędnej, w której działa siła. null = ta masa się w tę stronę nie rusza. */
 export const stopienSily = (d: Drgania, w: Pick<Wymuszenie, 'masa' | 'kierunek'>): number | null => { const i = d.stopnie.findIndex((s) => s.masa === w.masa && s.kierunek === w.kierunek); return i < 0 ? null : i; };
 
+export function podatnoscSily(d: Drgania, w: Pick<Wymuszenie, 'masa' | 'kierunek'>): Praca[] | null {
+  if (w.masa === 'obok') return d.podSila?.[w.kierunek] ?? null;
+
+  const s = stopienSily(d, w);
+
+  return s === null ? null : d.delta.map((wiersz) => wiersz[s]!);
+}
+
 const podatnosc = (d: Drgania): number[][] => d.delta.map((w) => w.map((p) => p.razem));
 
 /** (1 − p²·δ·M)·A = δ·P₀. null = p trafia dokładnie w częstość własną, a bez tłumienia amplituda rośnie wtedy bez końca. */
 export function odpowiedz(d: Drgania, w: Wymuszenie): Odpowiedz | null {
-  const s = stopienSily(d, w);
-  if (s === null) return null;
+  const odSily = podatnoscSily(d, w);
+
+  if (odSily === null) return null;
+
   const delta = podatnosc(d);
   const n = delta.length;
-  const statyczne = delta.map((q) => q[s]! * w.P);
+  const statyczne = odSily.map((v) => v.razem * w.P);
   const u = ukladRownan(n);
   for (let i = 0; i < n; i++) if (!u.dodaj({ wiersz: Float64Array.from({ length: n }, (_, k) => Number(i === k) - w.p ** 2 * delta[i]!.reduce((z, v, j) => z + v * d.M[j]![k]!, 0)), prawa: statyczne[i]! })) return null;
   const A = Array.from(u.rozwiazanie());
@@ -203,20 +259,22 @@ export function odpowiedz(d: Drgania, w: Wymuszenie): Odpowiedz | null {
 
 /** Stan od sił w kierunkach współrzędnych: bezwładności, wymuszenia albo jednej postaci. @param ciezar ile ciężaru mas dołożyć */
 export const stanSil = (d: Drgania, sily: readonly number[], ciezar = 0): Rachunek =>
-  rachunek(d.podstawowy, d.podstawowy.model.uklad.przypadki.map(({ id }) => (id === STAN_CIEZARU ? ciezar : sily[d.stopnie.findIndex((s) => stan(s.masa, s.kierunek) === id)] ?? 0)));
+  rachunek(d.podstawowy, d.podstawowy.model.uklad.przypadki.map(({ id }) => (id === STAN_CIEZARU ? ciezar : sily[stanyJednostkowe(d).indexOf(id)] ?? 0)));
+
+export const stanyJednostkowe = ({ stopnie, podSila }: Pick<Drgania, 'stopnie' | 'podSila'>): string[] =>
+  [...stopnie.map((s) => stan(s.masa, s.kierunek)), ...(podSila ? KIERUNKI.map((k) => stan('obok', k)) : [])];
 
 /** Siły, które utrzymałyby konstrukcję wychyloną w tej postaci: P = ω²·M·A. Z nich bierze się jej kształt między masami. */
 export const silyPostaci = (d: Drgania, { omega, A }: Postac): number[] => d.M.map((w) => omega ** 2 * w.reduce((s, v, k) => s + v * A[k]!, 0));
 
 /** Bezwładność i wymuszenie razem, w chwili największego wychylenia. */
-export const silyDynamiczne = (d: Drgania, w: Wymuszenie, o: Odpowiedz): number[] => o.B.map((B, i) => B + (i === stopienSily(d, w) ? w.P : 0));
+export const silyDynamiczne = (d: Drgania, w: Wymuszenie, o: Odpowiedz): number[] => samaSila(d, w).map((P, i) => P + (o.B[i] ?? 0));
+
+export const samaSila = (d: Drgania, { masa, kierunek, P }: Pick<Wymuszenie, 'masa' | 'kierunek' | 'P'>): number[] =>
+  stanyJednostkowe(d).map((id) => (id === stan(masa, kierunek) ? P : 0));
 
 /** Udział każdej postaci w dowolnym wychyleniu: qₖ = Aₖᵀ·M·u / Aₖᵀ·M·Aₖ. */
 export const udzialy = (d: Drgania, u: readonly number[]): number[] => d.postacie.map(({ A }) => {
   const MA = d.M.map((w) => w.reduce((s, v, k) => s + v * A[k]!, 0));
   return MA.reduce((s, v, i) => s + v * u[i]!, 0) / MA.reduce((s, v, i) => s + v * A[i]!, 0);
 });
-
-/** Obroty na minutę maszyny na częstość kołową. */
-export const zObrotow = (n: number): number => (n * 2 * Math.PI) / 60;
-export const naObroty = (p: number): number => (p * 60) / (2 * Math.PI);

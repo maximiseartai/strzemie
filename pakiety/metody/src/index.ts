@@ -19,3 +19,9 @@ export * from './zelbet.ts';
 export * from './drgania.ts';
 
 export * from './rezonans.ts';
+
+export * from './czestosc.ts';
+
+export * from './postacie.ts';
+
+export * from './naprezeniaDrgan.ts';

@@ -743,6 +743,9 @@
 .punktKrzywej {
   fill: var(--dane-3);
 }
+.wyborStrefy {
+  width: min(100%, 18rem);
+}
 .wStrefie {
   color: var(--zle);
 }

@@ -54,7 +54,7 @@ export function krokNaprezen(podstawa: Podstawa, rachunek: Rachunek): KrokMetody
   }];
 }
 
-function wzorNaprezenia({ N, M, sigma }: NaprezenieGrupy, { profil: { A, W } }: GrupaPretow, kratownica: boolean): string {
+export function wzorNaprezenia({ N, M, sigma }: NaprezenieGrupy, { profil: { A, W } }: GrupaPretow, kratownica: boolean): string {
   const wynik = `${tex4(sigma / 10)}\\;\\tfrac{\\text{kN}}{\\text{cm}^2} = ${tex4(sigma)}\\;\\text{MPa}`;
   if (kratownica) return `\\sigma = \\frac{|N|}{A} = \\frac{${tex4(Math.abs(N))}}{${tex4(A)}} = ${wynik}`;
   return `\\sigma = \\frac{|N|}{A} + \\frac{|M|}{W} = \\frac{${tex4(Math.abs(N) < 1e-6 ? 0 : Math.abs(N))}}{${tex4(A)}} + \\frac{${tex4(Math.abs(M))} \\cdot 100}{${tex4(W)}} = ${wynik}`;
