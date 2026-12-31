@@ -146,6 +146,8 @@ it('listy numerów z podręcznika', () => {
 it('przekrój z nazwy tylko wtedy, gdy nazwa mówi, że to prostokąt z betonu', () => {
   expect(przekrojZNazwy('B 30x50', 'BETON')).toEqual({ ksztalt: 'prostokat', b: 300, h: 500 });
   expect(przekrojZNazwy('300x500', '')).toEqual({ ksztalt: 'prostokat', b: 300, h: 500 });
+  expect(przekrojZNazwy('B=0.3 H=0.7', 'C30/37', 1)).toEqual({ ksztalt: 'prostokat', b: 300, h: 700 });
+  expect(przekrojZNazwy('H=70 B=30', 'B37', 0.01)).toEqual({ ksztalt: 'prostokat', b: 300, h: 700 });
   for (const n of ['IN 240', 'CHS 660x25', 'HEB 300', 'RRHS 100x100x5']) expect(przekrojZNazwy(n, '')).toBeNull();
   expect(przekrojZNazwy('B 30x50', 'STAL')).toBeNull();
 });

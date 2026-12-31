@@ -11,7 +11,7 @@ import { KRESKA, Przycisk, Pusto, Wybor } from '../ui/index.tsx';
 import { ZnakPodpor } from '../ui/znaki.tsx';
 import { belka, otworzBelke, useRobot, wczytajPlik, type WyborDzialania } from './robot.ts';
 import { otworzRame } from './rama.ts';
-import { SamaRama, UwagiRamy } from './RamaZPliku.tsx';
+import { opisRamy, SamaRama, UwagiRamy } from './RamaZPliku.tsx';
 import { Konstrukcja } from './Konstrukcja.tsx';
 import { Niezrozumiane } from './Tabela.tsx';
 import css from './roznica.module.css';
@@ -54,18 +54,29 @@ export default function Robot() {
   const doWyboru = model.przypadki.filter((c) => c.obciazenia.length > 0);
   const niewiadome = doWyboru.filter((c) => dzialania[c.nr] === 'nieWiem' && c.obciazenia.some((o) => o.rodzaj !== 'ciezar')).length;
   const pilne = wynik?.uwagi.filter((u) => u.poziom !== 'informacja' && !u.tresc.includes('nie ma wybranego rodzaju')) ?? [];
+  const opisBelki = wynik?.ok ? `Belka ${zJednostka(wybrany.dlugosc, 'polozenie')}, ${wynik.wartosc.belka.podpory.length} ${odmiana(wynik.wartosc.belka.podpory.length, 'podpora', 'podpory', 'podpór')}` : 'Z tego ciągu nie będzie belki';
+  const przyciskBelki = <Przycisk znak={FolderOpen} wariant={cala ? 'zwykly' : 'glowny'} disabled={!wynik?.ok || niewiadome > 0} onClick={() => { if (wynik?.ok) void otworzBelke(wynik.wartosc); }}>Otwórz belkę</Przycisk>;
+
   return (
     <ZPaskami strona srodek="dokument" kolumna={(
       <>
         <section className={css.odpowiedz} aria-label="Odpowiedź">
-          <h1 className={css.zdanie}>{wynik?.ok ? `Belka ${zJednostka(wybrany.dlugosc, 'polozenie')}, ${wynik.wartosc.belka.podpory.length} ${odmiana(wynik.wartosc.belka.podpory.length, 'podpora', 'podpory', 'podpór')}` : 'Z tego ciągu nie będzie belki'}</h1>
+          <h1 className={css.zdanie}>{cala ? opisRamy(cala) : opisBelki}</h1>
           <p>{nazwa}</p>
           <div className={css.przyciski}>
             {cala ? <Przycisk znak={FolderOpen} wariant="glowny" onClick={() => void otworzRame(cala)}>Otwórz całą konstrukcję</Przycisk> : null}
-            <Przycisk znak={FolderOpen} wariant={cala ? 'zwykly' : 'glowny'} disabled={!wynik?.ok || niewiadome > 0} onClick={() => { if (wynik?.ok) void otworzBelke(wynik.wartosc); }}>Otwórz belkę</Przycisk>
+            {cala ? null : przyciskBelki}
             {wybierzPlik}
           </div>
+          {cala ? <UwagiRamy rama={cala} /> : null}
         </section>
+        {cala ? (
+          <section className={css.pytanie} aria-label="Sama belka">
+            <h2 className={css.podtytul}>Albo tylko jeden ciąg prętów</h2>
+            <p>{opisBelki}</p>
+            <div className={css.przyciski}>{przyciskBelki}</div>
+          </section>
+        ) : null}
         {doWyboru.length > 0 ? (
           <section className={css.pytanie} aria-label="Przypadki obciążenia">
             <h2 className={css.podtytul}>{niewiadome > 0 ? 'Czym są te obciążenia?' : 'Obciążenia'}</h2>
@@ -95,7 +106,6 @@ export default function Robot() {
             </ul>
           </section>
         ) : null}
-        {cala ? <UwagiRamy rama={cala} /> : null}
         {problem ? <p>{`Całej konstrukcji nie otworzę, tylko belkę. ${problem}`}</p> : null}
         {pilne.length > 0 || model.niezrozumiane.length > 0 ? (
           <section className={css.pytanie} aria-label="Uwagi do pliku">

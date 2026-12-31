@@ -5,8 +5,8 @@ import { KLASY_BETONU, zProjekt, type IdOddzialywania, type KlasaBetonu, type Ob
 import type { Uwaga } from '../wyniki.ts';
 import { zaokraglijX } from '../model.ts';
 import type { ModelStr, RuchRobota } from './str.ts';
-import { uprosc, type Wczytane } from './typy.ts';
-import { plKrotko } from '../zapis.ts';
+import { naLiczbe, uprosc, type Wczytane } from './typy.ts';
+import { doCyfr, plKrotko } from '../zapis.ts';
 
 export interface CiagPretow {
   /** Od lewej. `odwrocony` = pręt biegnie w pliku w przeciwną stronę. */
@@ -93,9 +93,21 @@ export function dzialanieZNazwy(nazwa: string): IdOddzialywania | null {
   return null;
 }
 
+export const cechyZOpisu = (opis: string): ReadonlyMap<string, number> => new Map([...opis.matchAll(/([A-Z]+)=([^\s]+)/gi)].map(([, k, v]) => [k!.toUpperCase(), naLiczbe(v!)]));
+
+export function prostokatZOpisu(opis: string, metrow: number): { b: number; h: number } | null {
+  const [b, h] = ['B', 'H'].map((k) => cechyZOpisu(opis).get(k));
+  const wMm = (v: number): number => doCyfr(v * metrow * 1000, 12);
+
+  return b && h ? { b: wMm(b), h: wMm(h) } : null;
+}
+
 /** Prostokąt z nazwy takiej jak „B 30x50”. Wymiary mniejsze niż 200 są w centymetrach. null = nazwa nie opisuje prostokąta z betonu. */
-export function przekrojZNazwy(nazwa: string, material: string): Przekroj | null {
+export function przekrojZNazwy(nazwa: string, material: string, metrow = 1): Przekroj | null {
   if (/STA|STEEL|ACIER|S\s?(?:235|275|355)/.test(uprosc(material))) return null;
+  const zWymiarow = prostokatZOpisu(nazwa, metrow);
+
+  if (zWymiarow) return { ksztalt: 'prostokat', ...zWymiarow };
   const w = /^(?:B|BR|B R|S|C|R|P|RECT|BETON)?\s*_?(\d+(?:[.,]\d+)?)\s*[X*×]\s*(\d+(?:[.,]\d+)?)$/i.exec(uprosc(nazwa).trim());
   if (!w) return null;
   const [b, h] = [w[1]!, w[2]!].map((v) => Number(v.replace(',', '.')));
@@ -242,7 +254,7 @@ export function belkaZRobota(m: ModelStr, ciag: CiagPretow, dzialania: ReadonlyM
 
   const nazwy = [...new Set(ciag.prety.map((q) => m.przekroje.findLast((r) => r.prety.includes(q.nr))).filter((r) => r !== undefined))];
   const [pierwszy] = nazwy;
-  const przekroj = pierwszy ? przekrojZNazwy(pierwszy.nazwa, pierwszy.material) : null;
+  const przekroj = pierwszy ? przekrojZNazwy(pierwszy.nazwa, pierwszy.material, m.jednostki.dlugosc) : null;
   if (przekroj) p.przekroj = przekroj;
   else uwaga('ostrzezenie', 'przekroj', `${pierwszy ? `Przekroju „${pierwszy.nazwa}” nie umiem przenieść` : 'W pliku nie ma przekroju tych prętów'}. Stoi prostokąt 300 × 500 mm, więc wpisz właściwy.`);
   if (new Set(nazwy.map((r) => r.nazwa)).size > 1) uwaga('ostrzezenie', 'przekroj', `Pręty mają w pliku różne przekroje: ${[...new Set(nazwy.map((r) => r.nazwa))].join(', ')}. Belka ma jeden, pierwszy z lewej.`);

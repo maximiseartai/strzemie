@@ -1,5 +1,5 @@
 import {
-  betonZNazwy, czytajStr, dekoduj, dzialanieZNazwy, geometriaPrzekroju, KLASY_BETONU, naLiczbe, PROFILE, przekrojKlockow, przekrojZNazwy, skrecanieKlockow, skrecanieSprezyste, type KlasaBetonu, type ModelStr,
+  betonZNazwy, cechyZOpisu, czytajStr, dekoduj, dzialanieZNazwy, geometriaPrzekroju, KLASY_BETONU, PROFILE, prostokatZOpisu, przekrojKlockow, przekrojZNazwy, skrecanieKlockow, skrecanieSprezyste, type KlasaBetonu, type ModelStr,
   type ObciazenieStr, type RuchRobota, type Wczytane,
 } from '@strzemie/silnik';
 import { doCyfr } from '@strzemie/silnik/zapis';
@@ -168,10 +168,11 @@ function zProfilu(nazwa: string): PrzekrojRobota | null {
 }
 
 function przekrojZeStr(opis: string, material: string, { dlugosc: d }: ModelStr['jednostki']): PrzekrojRobota | null {
-  const cechy = new Map([...opis.matchAll(/([A-Z]+)=([^\s]+)/gi)].map(([, k, v]) => [k!.toUpperCase(), naLiczbe(v!)]));
-  const [b, h, A, Iy] = ['B', 'H', 'AX', 'IY'].map((k) => cechy.get(k));
+  const cechy = cechyZOpisu(opis);
+  const [A, Iy] = ['AX', 'IY'].map((k) => cechy.get(k));
+  const zWymiarow = prostokatZOpisu(opis, d);
 
-  if (b && h) return zProstokata(b * d, h * d);
+  if (zWymiarow) return zProstokata(zWymiarow.b / MM_NA_M, zWymiarow.h / MM_NA_M);
 
   const pole = A ?? cechy.get('SX');
 

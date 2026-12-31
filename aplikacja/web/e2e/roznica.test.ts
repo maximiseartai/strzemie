@@ -104,8 +104,9 @@ test('rama z pliku: wybór prętów i pytanie o obciążenie, którego nazwa nic
   await page.getByRole('combobox', { name: 'Rodzaj obciążenia: przypadek trzeci' }).click();
   await page.getByRole('option', { name: 'Użytkowe B: biura' }).click();
   await expect(page.getByRole('button', { name: 'Otwórz belkę' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Otwórz całą konstrukcję' })).toBeEnabled();
   await page.getByRole('button', { name: /^Pręt 7/ }).click();
-  await expect(odpowiedz(page)).toHaveText(/^Belka 4,00\sm/);
+  await expect(page.getByRole('region', { name: 'Sama belka' })).toContainText(/Belka 4,00\sm/);
 });
 
 test('uszkodzony plik mówi, której linii nie rozumie, a plik upuszczony na bryłę otwiera tę samą stronę', async ({ page }) => {
