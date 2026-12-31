@@ -1,1 +1,2 @@
 .oxlintrc.json merge=union
+pakiety/*/src/index.ts merge=union
