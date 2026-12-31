@@ -5,6 +5,7 @@
  */
 import { TABELA_ODDZIALYWAN } from '../dane/oddzialywania.ts';
 import { GAMMA_WYJATKOWE } from '../domyslne.ts';
+import { podstaw, wpisz } from '../liczba.ts';
 import type { Model } from '../model.ts';
 import type { Parametry } from '../schemat.ts';
 import type { Przypadek } from '../statyka/belka.ts';
@@ -14,7 +15,8 @@ import type { Krok, NosnosciBok, Obwiednia, Sprawdzenie, StatusSprawdzenia, Sytu
 import { zWyrownaniem } from '../plyta/wyrownanie.ts';
 import { sprawdzeniaGraniczne, uwagiGraniczne } from './granice.ts';
 import { nosnosciWzdluz, type NosnosciWzdluz, type RodzajNosnosci } from './index.ts';
-import { pl, tex } from './wspolne.ts';
+import { pl } from './wspolne.ts';
+import { gamma } from './zrodla.ts';
 
 /** Współczynniki materiałów w danej sytuacji. Gdy użytkownik podał mniejsze niż wyjątkowe, zostają jego. */
 export const wspolczynnikiMaterialow = ({ gammaC, gammaS }: Pick<Parametry, 'gammaC' | 'gammaS'>, sytuacja: Sytuacja): Pick<Parametry, 'gammaC' | 'gammaS'> =>
@@ -139,11 +141,13 @@ function uwagaWyjatkowej(p: Parametry): Uwaga {
 }
 
 /** Pierwszy krok śladu warunku, o którym decyduje obciążenie wyjątkowe. */
-export function krokSytuacji({ projekt: { parametry: { gammaC, gammaS } } }: Model): Krok {
+export function krokSytuacji(model: Model): Krok {
+  const { gammaC, gammaS } = model.projekt.parametry;
+
   return {
     symbol: String.raw`\gamma_C`, punkt: '2.4.2.4(1), tabl. NA.2', jednostka: '', wynik: gammaC,
     opis: `Decyduje kombinacja z obciążeniem wyjątkowym (6.11b), więc współczynniki materiałów są mniejsze: dla betonu ${pl(gammaC, 2)}, dla stali ${pl(gammaS, 2)}.`,
-    wzor: String.raw`\gamma_C,\ \gamma_S`, podstawienie: String.raw`${tex(gammaC, 2)},\ ${tex(gammaS, 2)}`,
+    wzor: String.raw`\gamma_C,\ \gamma_S`, ...podstaw`${wpisz(gamma(model, 'gammaC'), 2)},\ ${wpisz(gamma(model, 'gammaS'), 2)}`,
   };
 }
 

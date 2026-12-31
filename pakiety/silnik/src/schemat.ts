@@ -9,6 +9,7 @@
  * Obciążenia i ugięcia są dodatnie w dół. Moment zginający dodatni rozciąga dół.
  * W bok dodatnia jest strona dodatniego z, czyli ku patrzącemu na belkę z boku. Wzdłuż belki dodatni jest kierunek w prawo.
  */
+import { NAJWIEKSZA_WARSTWA } from './dane/warstwy-pretow.ts';
 import { z } from 'zod';
 import { zPodpory, zPrzegub } from './podpory.ts';
 import { zPozar } from './pozar/ustawienia.ts';
@@ -135,7 +136,7 @@ export const zGrupaPretow = z.object({
   id,
   polozenie: z.enum(['dol', 'gora', 'bok']),
   /** Numer warstwy od krawędzi, 1 = najbliżej. Dla 'bok' bez znaczenia. */
-  warstwa: z.number().int().min(1).max(4),
+  warstwa: z.number().int().min(1).max(NAJWIEKSZA_WARSTWA),
   /** Liczba prętów. Dla 'bok' łącznie na obu ścianach, parzysta. */
   liczba: z.number().int().min(1).max(20),
   srednica: dodatnia,
