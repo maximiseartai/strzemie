@@ -1,18 +1,11 @@
 import {
-  ciag, czlon, dlugoscKawalka, K_MAX_PRZEBICIA, Liczba, podstaw, potrzebneAswMm2, udzialMomentuPrzebicia, wgNormy, wpisz, wpiszKrotko, type Czlon, type Dane, type Krok, type KrokRachunku, type Podstawione, type WynikPrzebicia, type ZbrojenieNaPrzebicie, type ZrodloLiczby,
+  ciag, czlon, dlugoscKawalka, K_MAX_PRZEBICIA, Liczba, podstaw, potrzebneAswMm2, udzialMomentuPrzebicia, wgNormy, wpisz, wpiszKrotko, type Czlon, type Dane, type Krok, type KrokRachunku, type WynikPrzebicia, type ZbrojenieNaPrzebicie, type ZrodloLiczby,
 } from '@strzemie/silnik';
 import { plKrotko, zapis } from '@strzemie/silnik/zapis';
+import { dopisz, NORMA, wielkosciObciazen, wykorzystane, zNormy } from './kroki-wspolne.ts';
 import { stopienKierunku, type DociskNadPodpora, type Przebicie, type PrzebicieWMiejscu } from './przebicie.ts';
 import type { Plyta } from './schemat.ts';
 import { wysokosciUzyteczne, wytrzymalosci } from './zbrojenie.ts';
-
-const NORMA = 'EC2-1-1:2008';
-
-const zNormy = (wartosc: number, punkt: string): Liczba => Liczba.zNormy(wartosc, { norma: NORMA, punkt });
-
-type Opis = Omit<KrokRachunku, 'podstawienie' | 'z' | 'nazwa'> & { readonly nazwa: string };
-
-const zapisany = (opis: Opis, zLiczbami: Podstawione): KrokRachunku => ({ ...opis, ...zLiczbami });
 
 interface Rachunek<M extends PrzebicieWMiejscu = Przebicie> {
   readonly p: Plyta;
@@ -20,15 +13,6 @@ interface Rachunek<M extends PrzebicieWMiejscu = Przebicie> {
   readonly m: M;
   readonly kroki: KrokRachunku[];
 }
-
-function dopisz({ kroki }: Pick<Rachunek, 'kroki'>, opis: Opis, zLiczbami: Podstawione): Liczba {
-  const krok = zapisany(opis, zLiczbami);
-  kroki.push(krok);
-
-  return Liczba.zKroku(krok);
-}
-
-const wielkosciObciazen = ({ obciazenia, grubosc, materialy: { ciezar } }: Dane<Plyta>): ZrodloLiczby[] => [...obciazenia.map((o) => (o.rodzaj === 'sila' ? o.P : o.q)), grubosc, ciezar];
 
 function silaPrzebijajaca(r: Rachunek<PrzebicieWMiejscu>): Liczba {
   const { p, dane, m } = r;
@@ -186,9 +170,6 @@ function betonNaObwodzie(r: Rachunek, { V, beta, d, u1 }: Naprezenia & { readonl
 
   return [naprezenie, dopisz(r, { symbol: 'v_{Rd}', nazwa: 'Nośność na bliższym obwodzie', opis: 'Im bliżej słupa, tym bardziej stromo musiałby pęknąć beton, więc tym więcej przenosi.', jednostka: 'MPa', wynik: vRd, punkt: '6.4.4(2) (6.50)', wzor: String.raw`v_{Rd} = v_{Rd,c} \cdot \frac{2 \cdot d}{a}` }, podstaw`${wpisz(przy2d, 3)} \cdot \frac{2 \cdot ${wpisz(d, 4, 1e-3)}}{${wpisz(Liczba.zRachunku('Odległość obwodu od pola', a, 'm', [d, u1]), 4)}}`)];
 }
-
-const wykorzystane = (r: Pick<Rachunek, 'kroki'>, { ile, granica, opis, punkt = '6.4.3(2)' }: { readonly ile: readonly [Liczba, Liczba]; readonly granica: string; readonly opis: string; readonly punkt?: string }): Liczba =>
-  dopisz(r, { symbol: String.raw`\frac{${ile[0].krok?.symbol ?? 'v_{Ed}'}}{${granica}}`, nazwa: 'Wykorzystanie', opis, jednostka: '%', wynik: (100 * ile[0].wartosc) / ile[1].wartosc, punkt, wzor: String.raw`\frac{${ile[0].krok?.symbol ?? 'v_{Ed}'}}{${granica}} \cdot 100` }, podstaw`\frac{${wpisz(ile[0], 3)}}{${wpisz(ile[1], 3)}} \cdot 100`);
 
 function prety(r: Rachunek, z: ZbrojenieNaPrzebicie, { V, beta, d, u1, vEd, vRdc }: Naprezenia & { readonly u1: Liczba; readonly vEd: Liczba; readonly vRdc: Liczba }): void {
   const { p, dane: { parametry: { gammaS }, materialy: { stal } } } = r;

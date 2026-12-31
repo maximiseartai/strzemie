@@ -1,7 +1,8 @@
 import { gruboscBezZbrojenia, naprezeniaPrzebicia, przebicie, type DanePrzebicia, type PoleObciazenia, type RzutPlyty, type WynikPrzebicia } from '@strzemie/silnik';
-import { odSamegoCiezaru, stanPlyty, type PoliczonaPlyta } from './plyta.ts';
+import type { PoliczonaPlyta } from './plyta.ts';
 import { odPunktuDoOdcinka, type ObciazeniePlyty, type Otwor, type Plyta, type PodporaPlyty, type Punkt } from './schemat.ts';
 import { krawedzieKsztaltu, naKrawedzi, wBetonie, zakresNaKrawedzi } from './siatka/index.ts';
+import { liniowoZPrzypadkow, naGrubosci, type NaGrubosci, type SilyNaPodporach } from './stany.ts';
 import { kombinacjeSgn, wysokosciUzyteczne, wytrzymalosci, type PretyNaMetr, type Warstwa } from './zbrojenie.ts';
 
 type Slup = Extract<PodporaPlyty, { rodzaj: 'slup' }>;
@@ -148,30 +149,9 @@ export function sladNaPlycie(p: Pick<Plyta, 'obrys' | 'otwory'>, { x, y }: Punkt
   return slad && { srodek: { L: (slad.x0 + slad.x1) / 2, B: (slad.y0 + slad.y1) / 2 }, bok: { L: slad.x1 - slad.x0, B: slad.y1 - slad.y0 }, promien: null };
 }
 
-const suma = (mnozniki: readonly number[], skladniki: readonly number[]): number => skladniki.reduce((s, v, i) => s + v * (mnozniki[i] ?? 0), 0);
-
-type Reakcja = (id: string, mnozniki: readonly number[]) => number;
-
-function reakcjePlyty(w: PoliczonaPlyta): Reakcja {
-  const { podpory, przypadki } = w.dokument;
-  const wStanie = (mnozniki: readonly number[]): ReadonlyMap<string, number> => new Map(stanPlyty(w, mnozniki).reakcje.map((r) => [r.idPodpory, r.R]));
-
-  if (podpory.some((v) => v.rodzaj !== 'slup' && v.tylkoDociska)) {
-    const zapamietane = new Map<string, ReadonlyMap<string, number>>();
-
-    return (id, mnozniki) => {
-      const klucz = mnozniki.join();
-      const stan = zapamietane.get(klucz) ?? wStanie(mnozniki);
-      zapamietane.set(klucz, stan);
-
-      return stan.get(id) ?? 0;
-    };
-  }
-
-  const osobno = przypadki.map((_, i) => wStanie(przypadki.map((__, j) => (i === j ? 1 : 0))));
-
-  return (id, mnozniki) => suma(mnozniki, osobno.map((r) => r.get(id) ?? 0));
-}
+const silyPodpor = (policzona: PoliczonaPlyta): SilyNaPodporach => ({
+  s: new Float64Array(0), wKombinacji: liniowoZPrzypadkow(policzona, ({ reakcje }) => Float64Array.from(policzona.dokument.podpory, (v) => reakcje.find((r) => r.idPodpory === v.id)?.R ?? 0)),
+});
 
 const wSlupie = ({ x, y }: Punkt, s: Slup): boolean => Math.abs(x - s.x) <= s.a / 2000 && Math.abs(y - s.y) <= s.b / 2000;
 
@@ -214,12 +194,17 @@ interface Przypadek {
   readonly mnozniki: readonly number[];
 }
 
+interface SilaNaGrubosci {
+  readonly V: (h: number) => (mnozniki: readonly number[]) => number;
+  readonly granica: number;
+}
+
 interface Miejsce {
   readonly co: CoPrzebija;
   readonly srodek: Punkt;
   readonly slad: Slad | null;
   readonly przypadki: readonly Przypadek[];
-  readonly odCiezaru: (mnozniki: readonly number[]) => number;
+  readonly naGrubosci: () => SilaNaGrubosci;
 }
 
 const KROK_SLADU_MM = 10;
@@ -265,7 +250,7 @@ function docisk(p: Plyta, { co, srodek, slad }: Miejsce & Pick<DociskNadPodpora,
   return naPolu && { rodzaj: 'docisk', co, V, mnozniki, ...naPolu, sigma: nacisk(naPolu.pole), fcd, wykorzystanie: nacisk(naPolu.pole) / fcd };
 }
 
-function wPrzypadku(p: Plyta, prety: PretyWarstw, { co, srodek, slad, przypadki, odCiezaru }: Miejsce, { V, mnozniki }: Przypadek): Przebicie | null {
+function wPrzypadku(p: Plyta, prety: PretyWarstw, { co, srodek, slad, przypadki, naGrubosci: wgGrubosci }: Miejsce, { V, mnozniki }: Przypadek): Przebicie | null {
   const rozciagane = (co.rodzaj === 'slup') === V >= 0 ? 'gora' : 'dol';
   const As = rozciagane === 'gora' ? { x: poleWarstwy(prety.goraX), y: poleWarstwy(prety.goraY) } : { x: poleWarstwy(prety.dolX), y: poleWarstwy(prety.dolY) };
   const { beton, fcd, fyk, fyd } = wytrzymalosci(p);
@@ -277,11 +262,15 @@ function wPrzypadku(p: Plyta, prety: PretyWarstw, { co, srodek, slad, przypadki,
   const wynik = przebicie(dane(naPolu.pole));
 
   const gruboscBezPretow = (): number | null => {
-    const strona = Math.sign(V);
-    const skladniki = przypadki.map((q) => ({ razem: strona * q.V, ciezar: strona * odCiezaru(q.mnozniki) }));
+    const [strona, { V: przyGrubosci, granica }] = [Math.sign(V), wgGrubosci()];
 
     return gruboscBezZbrojenia(dane(naPolu.pole), {
-      dH: (h) => ({ ...przekroj({ ...p, grubosc: h }, As), VEd: strona * skladniki.reduce((naj, q) => Math.max(naj, q.razem + (q.ciezar * (h - p.grubosc)) / p.grubosc), 0) }),
+      granica,
+      dH: (h) => {
+        const sila = przyGrubosci(h);
+
+        return { ...przekroj({ ...p, grubosc: h }, As), VEd: strona * przypadki.reduce((naj, q) => Math.max(naj, strona * sila(q.mnozniki)), 0) };
+      },
     });
   };
 
@@ -293,30 +282,39 @@ function wPrzypadku(p: Plyta, prety: PretyWarstw, { co, srodek, slad, przypadki,
 export function przebiciePlyty(w: PoliczonaPlyta, prety: PretyWarstw): PrzebicieWMiejscu[] {
   const p = w.dokument;
   const kombinacje = kombinacjeSgn(p).map(({ mnozniki }) => mnozniki);
-  const reakcja = reakcjePlyty(w);
+  const { wKombinacji } = silyPodpor(w);
   const slupy = p.podpory.filter((v): v is Slup => v.rodzaj === 'slup');
   const sily = p.obciazenia.filter((o): o is Sila => o.rodzaj === 'sila');
-  let zapamietane: Reakcja | null = null;
-
-  const odCiezaru: Reakcja = (id, mnozniki) => {
-    zapamietane ??= reakcjePlyty(odSamegoCiezaru(w));
-
-    return zapamietane(id, mnozniki);
-  };
-
+  let zapamietane: NaGrubosci | null = null;
+  const naInnej = (): NaGrubosci => (zapamietane ??= naGrubosci(w, silyPodpor));
   const wartoscSily = (o: Sila, mnozniki: readonly number[]): number => o.P * (mnozniki[p.przypadki.findIndex((q) => q.id === o.przypadek)] ?? 0);
 
   const zeSlupow = slupy.map((podpora) => {
-    const wprost = sily.filter((o) => wSlupie(o, podpora));
-    const przypadki = kombinacje.map((mnozniki) => ({ V: reakcja(podpora.id, mnozniki) - wprost.reduce((s, o) => s + wartoscSily(o, mnozniki), 0), mnozniki }));
-    const m: Miejsce = { co: { rodzaj: 'slup', podpora }, srodek: podpora, slad: podpora, przypadki, odCiezaru: (mnozniki) => odCiezaru(podpora.id, mnozniki) };
+    const [nr, wprost] = [p.podpory.indexOf(podpora), sily.filter((o) => wSlupie(o, podpora))];
+    const V = (reakcje: Float64Array, mnozniki: readonly number[]): number => (reakcje[nr] ?? 0) - wprost.reduce((s, o) => s + wartoscSily(o, mnozniki), 0);
+    const przypadki = kombinacje.map((mnozniki) => ({ V: V(wKombinacji(mnozniki), mnozniki), mnozniki }));
+
+    const wgGrubosci = (): SilaNaGrubosci => {
+      const { przy, granica } = naInnej();
+
+      return {
+        granica,
+        V: (h) => {
+          const inna = przy(h).wKombinacji;
+
+          return (mnozniki) => V(inna(mnozniki), mnozniki);
+        },
+      };
+    };
+
+    const m: Miejsce = { co: { rodzaj: 'slup', podpora }, srodek: podpora, slad: podpora, przypadki, naGrubosci: wgGrubosci };
 
     return skrajne(przypadki).map((q) => wPrzypadku(p, prety, m, q));
   });
 
   const zSil = sily.map((obciazenie) => {
     const przypadki = kombinacje.map((mnozniki) => ({ V: wartoscSily(obciazenie, mnozniki), mnozniki }));
-    const m = { co: { rodzaj: 'sila', obciazenie }, srodek: obciazenie, slad: obciazenie.slad ?? null, przypadki, odCiezaru: () => 0 } as const;
+    const m = { co: { rodzaj: 'sila', obciazenie }, srodek: obciazenie, slad: obciazenie.slad ?? null, przypadki, naGrubosci: () => ({ granica: 1, V: () => (mnozniki: readonly number[]) => wartoscSily(obciazenie, mnozniki) }) } as const;
     const naPodporze = slupy.some((s) => wSlupie(obciazenie, s)) || naLinii(p, obciazenie);
 
     return skrajne(przypadki).map((q) => (naPodporze && q.V >= 0 ? docisk(p, m, q) : wPrzypadku(p, prety, m, q)));

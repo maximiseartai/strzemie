@@ -18,7 +18,7 @@ export const ZASTRZEZENIE_BELKI = czegoNieSprawdza(ZAKRES_ELEMENTU.belka);
 export const ZASTRZEZENIE_BELKI_STALOWEJ = czegoNieSprawdza(ZAKRES_ELEMENTU.belkaStalowa);
 
 export const ZASTRZEZENIE_POWIERZCHNI = {
-  tarcza: 'Liczona bez rys. Zakotwienia ściągów program nie sprawdza.', plyta: 'Liczona bez rys. Ścinania program nie sprawdza.',
+  tarcza: 'Liczona bez rys. Zakotwienia ściągów program nie sprawdza.', plyta: 'Liczona bez rys.',
 } as const satisfies Record<Powierzchnia['praca'], string>;
 
 export const UZYTKOWALNOSC_POWIERZCHNI = {

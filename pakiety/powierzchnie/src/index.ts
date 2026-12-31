@@ -24,6 +24,10 @@ export {
 
 export { przebiciePlyty, type CoPrzebija, type DociskNadPodpora, type PretyWarstw, type Przebicie, type PrzebicieWMiejscu } from './przebicie.ts';
 
+export { scinaniePlyty, type ScinaniePrzyPodporze } from './scinanie.ts';
+
+export { krokiScinania } from './scinanie-kroki.ts';
+
 export { krokiPrzebicia } from './przebicie-kroki.ts';
 
 export { policzKratownice, policzKratowniceWKombinacjach, type PoliczonaKratownica, type PretKratownicy, type RodzajWezla, type WezelPoliczony } from './kratownica/policz.ts';

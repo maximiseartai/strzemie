@@ -110,7 +110,7 @@ function losowaPlyta(r: ReturnType<typeof losowe>): Plyta {
     obrys, grubosc: Math.round(r.z([r.miedzy(100, 400), r.miedzy(100, 400), r.miedzy(100, 400), 2800])), otwory: r.z([[], [okno(2.6, 3, r.miedzy(0.1, 1), r.miedzy(0.1, 0.6))], [{ id: 'O', ksztalt: 'kolo', x: 3, y: 3.2, r: r.miedzy(0.05, 0.4) }], [okno(2.7, 2.7, 0.3, 1), okno(3.3, 2.7, 0.3, 1), okno(3.05, 3.1, 0.2, 0.4)]]),
     materialy: { beton: r.z(['C20/25', 'C30/37', 'C50/60'] as const), stal: 'B500SP', ciezar: 25 }, zbrojenie: { otulina: r.z([20, 30]), srednica: r.z([8, 12, 16]) },
     przypadki: [{ id: 'P', nazwa: 'Stałe', dzialanie: 'G', ciezarWlasny: true }, { id: 'Q', nazwa: 'Zmienne', dzialanie: 'A' }],
-    podpory: [...wezly, slup('W', r.miedzy(2, 4), r.miedzy(2, 4), r.miedzy(150, 800), r.miedzy(150, 800))],
+    podpory: r.z([(v: PodporaPlyty): PodporaPlyty => v, (v: PodporaPlyty): PodporaPlyty => ({ ...v, ugiecie: { sztywnosc: r.miedzy(2e4, 4e5) } })].map((zmien) => [...wezly, slup('W', r.miedzy(2, 4), r.miedzy(2, 4), r.miedzy(150, 800), r.miedzy(150, 800))].map((v, i) => (i % 2 === 0 ? zmien(v) : v)))),
     obciazenia: [
       { id: 'q', rodzaj: 'powierzchniowe', przypadek: 'Q', q: r.miedzy(0, 20) }, { id: 'F', rodzaj: 'sila', przypadek: 'Q', x: r.miedzy(1, 4), y: r.miedzy(0.95, 3), P: r.miedzy(-200, 900) },
       { id: 'E', rodzaj: 'sila', przypadek: 'P', x: 1.2, y: 0.2, P: r.miedzy(40, 200), slad: { a: r.miedzy(50, 900), b: r.miedzy(50, 900) } },
@@ -189,7 +189,7 @@ describe('przebicie losowych płyt, 6.4', () => {
   it('na podanej grubości przebicie wytrzyma sam beton, a na mniejszej o 10 mm nie: 6.4.3(2)', () => {
     let sprawdzone = 0;
 
-    for (const { p, lista } of plyty.slice(0, 16)) {
+    for (const { p, lista } of plyty.slice(0, 24)) {
       const m = lista.filter(jestPrzebiciem).find((q) => q.gruboscBezPretowMm !== null && q.co.rodzaj === 'slup' && q.gruboscBezPretowMm > p.grubosc + 10);
 
       if (!m || m.gruboscBezPretowMm === null) continue;
@@ -199,7 +199,7 @@ describe('przebicie losowych płyt, 6.4', () => {
       const [starczy, zaMalo] = [przy(m.gruboscBezPretowMm), przy(m.gruboscBezPretowMm - 10)];
 
       expect(Math.max(starczy.naObwodzie, starczy.przyLicu)).toBeLessThanOrEqual(1.001);
-      expect(Math.max(zaMalo.naObwodzie, zaMalo.przyLicu)).toBeGreaterThan(0.999);
+      expect(Math.max(zaMalo.naObwodzie, zaMalo.przyLicu)).toBeGreaterThan(p.podpory.every((v) => v.ugiecie === 'zablokowany') ? 0.999 : 0.9);
       sprawdzone++;
     }
 

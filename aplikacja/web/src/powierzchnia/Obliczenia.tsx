@@ -1,15 +1,16 @@
 /** Krok po kroku od sił do prętów: w ścianie przez kratownicę, w płycie przez momenty w najgorszym miejscu. */
 import { useState, type ReactNode } from 'react';
 import { GraduationCap, Scale } from 'lucide-react';
-import { krokiPrzebicia, pretyNaMetr, WARSTWY, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
+import { krokiPrzebicia, krokiScinania, pretyNaMetr, WARSTWY, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
 import { coZPrzebiciem, idPrzebicia, nazwaPrzebicia, przyjetePole, wgWykorzystania } from '@strzemie/edycja/przebicie-plyty';
+import { coZeScinaniem, nazwaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
 import { ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { Tok } from '../obliczenia/Slad.tsx';
 import { Zwiniete } from '../obliczenia/Zwiniete.tsx';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
-import { ZnakKraty, ZnakPretow, ZnakPrzebicia } from '../ui/znaki.tsx';
+import { ZnakKraty, ZnakPretow, ZnakPrzebicia, ZnakWykresow } from '../ui/znaki.tsx';
 import { jestPoliczone, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, useWynik } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
@@ -30,7 +31,7 @@ export function ObliczeniaPowierzchni() {
         <h3 className={css.tytulGrupy}>{wynik.praca === 'tarcza' ? 'Ściana jako kratownica' : 'Pręty płyty'}</h3>
         {wynik.praca === 'tarcza' ? <Kratownica p={p} w={wynik} nauka={nauka} przycisk={krokPoKroku} /> : <Warstwy w={wynik} nauka={nauka} przycisk={krokPoKroku} />}
       </section>
-      {wynik.praca === 'plyta' ? <Przebicie w={wynik} nauka={nauka} przycisk={krokPoKroku} /> : null}
+      {wynik.praca === 'plyta' ? <><Przebicie w={wynik} nauka={nauka} przycisk={krokPoKroku} /><Scinanie w={wynik} nauka={nauka} przycisk={krokPoKroku} /></> : null}
       <section className={css.grupa}>
         <h3 className={css.tytulGrupy}>Równowaga</h3>
         <Zwiniete nazwa="Reakcje" znak={Scale}><Reakcje p={p} w={wynik} /></Zwiniete>
@@ -99,6 +100,25 @@ function Przebicie({ w: { dokument, zbrojenie }, nauka, przycisk }: PropsPrzebic
             <p>{[coZPrzebiciem(m), przyjetePole(m)].filter((s) => s !== null).join(' ')}</p>
             {przycisk}
             <Tok kroki={krokiPrzebicia(dokument, m)} nauka={nauka} />
+          </div>
+        </Zwiniete>
+      ))}
+    </section>
+  );
+}
+
+function Scinanie({ w: { dokument, zbrojenie }, nauka, przycisk }: PropsPrzebicia) {
+  if (!zbrojenie || zbrojenie.scinanie.length === 0) return null;
+
+  return (
+    <section className={css.grupa}>
+      <h3 className={css.tytulGrupy}>Ścinanie przy podporach</h3>
+      {scinanieWgWykorzystania(zbrojenie.scinanie).map((m) => (
+        <Zwiniete key={m.podpora.id} nazwa={nazwaScinania(dokument, m)} miejsce={`scinanie ${m.podpora.id}`} znak={ZnakWykresow} wynik={wykorzystanie(m.wykorzystanie)}>
+          <div className={css.tresc}>
+            <p>{coZeScinaniem(m)}</p>
+            {przycisk}
+            <Tok kroki={krokiScinania(dokument, m)} nauka={nauka} />
           </div>
         </Zwiniete>
       ))}

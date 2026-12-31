@@ -26,6 +26,7 @@ import { ustaw, useEkran, zaznacz, type Narzedzie, type Pokaz } from './stan.ts'
 import { Szczyt } from './Szczyt.tsx';
 import { wartoscObciazenia, zWartoscia } from './wpisy.ts';
 import { coZPrzebiciem, idPrzebicia, nazwaPrzebicia, nieWytrzyma, wgWykorzystania } from '@strzemie/edycja/przebicie-plyty';
+import { coZeScinaniem, nazwaScinania, nieWytrzymaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
 import { bezWspolczynnikow, pusta, WSPOLCZYNNIKI } from '@strzemie/edycja/powierzchnia-wzory';
 import { ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, pretDoRownowagi, useWynik } from './wynik.ts';
@@ -79,6 +80,7 @@ function przebitaPlyta(p: Plyta, m: PrzebicieWMiejscu): string {
 
 function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x' | 'y', strona: 'dol' | 'gora', rogow: number): Zdanie {
   const nazwa = p.praca === 'tarcza' ? 'Ściana' : 'Płyta';
+
   if (p.obrys.length === 0) return { tekst: `Narysuj ${p.praca === 'tarcza' ? 'ścianę' : 'płytę'}`, zle: false, pod: rogow === 0 ? 'Wskaż pierwszy róg.' : rogow === 1 ? 'Wskaż przeciwległy róg albo koniec krawędzi.' : 'Wskaż następny róg. Klik w pierwszy zamyka kształt.' };
   if (p.podpory.length === 0) return { tekst: 'Dodaj podpory', pod: '', zle: false };
   if (!wynik) return { tekst: 'Liczę', pod: '', zle: false };
@@ -105,7 +107,8 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
   // O szczycie pod siłą w punkcie mówi osobny blok pod narzędziami, a przy prętach to on zdecydował o rozstawie.
   const uwaga = [...wynik.uwagi, ...(wynik.zbrojenie?.uwagi.filter((u) => u.poziom === 'blad' || (pokaz === 'prety' && u.pole !== '')) ?? [])][0];
   const przebity = wgWykorzystania(wynik.zbrojenie?.przebicie.filter(nieWytrzyma) ?? [])[0];
-  const zle = uwaga?.tresc ?? (przebity && przebitaPlyta(wynik.dokument, przebity));
+  const [scieta] = scinanieWgWykorzystania(wynik.zbrojenie?.scinanie.filter(nieWytrzymaScinania) ?? []);
+  const zle = uwaga?.tresc ?? (przebity ? przebitaPlyta(wynik.dokument, przebity) : scieta && `${nazwaScinania(wynik.dokument, scieta)}: ${coZeScinaniem(scieta)}`);
   const pod = zle ?? zwyklyDopisek(p);
 
   if (pokaz === 'momenty') {
@@ -373,7 +376,7 @@ function PolaPodpory({ p, v, w }: { p: Powierzchnia; v: Podpora; w: Policzone | 
 
   if (w?.praca === 'tarcza') { const r = w.reakcje.find((q) => q.idPodpory === v.id); if (r) { reakcje.push(['Reakcja pionowa', zJednostka(r.y, 'sila')]); if (Math.abs(r.x) > 0.05) reakcje.push(['Reakcja pozioma', zJednostka(r.x, 'sila')]); } }
 
-  else if (w) { const r = w.reakcje.find((q) => q.idPodpory === v.id); if (r) reakcje.push(['Reakcja', zJednostka(r.R, 'sila')]); const m = w.zbrojenie?.przebicie.find((q) => idPrzebicia(q) === v.id); if (m) reakcje.push(['Przebicie płyty', wykorzystanie(m.wykorzystanie)]); }
+  else if (w) { const r = w.reakcje.find((q) => q.idPodpory === v.id); if (r) reakcje.push(['Reakcja', zJednostka(r.R, 'sila')]); const m = w.zbrojenie?.przebicie.find((q) => idPrzebicia(q) === v.id); if (m) reakcje.push(['Przebicie płyty', wykorzystanie(m.wykorzystanie)]); const s = w.zbrojenie?.scinanie.find((q) => q.podpora.id === v.id); if (s) reakcje.push(['Ścinanie płyty', wykorzystanie(s.wykorzystanie)]); }
 
   const l = 'krawedz' in v ? (krawedz(p, v.krawedz)?.dlugosc ?? 0) : 0;
   return (

@@ -9,6 +9,7 @@ import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN, uzytkoweDachuOsobno, wgNor
 import { stanPlyty, type PoliczonaPlyta, type StanPlyty } from './plyta.ts';
 import { wklesleNaroza, type Plyta, type Powierzchnia, type Punkt, type Tarcza } from './schemat.ts';
 import type { Siatka } from './siatka/index.ts';
+import { odrywaSie, stanyPrzypadkow } from './stany.ts';
 import { ukladySzkodliwe } from './szkodliwe.ts';
 import { stanTarczy, type PoliczonaTarcza, type StanTarczy } from './tarcza.ts';
 import { pl, plKrotko, tex as texWspolny } from '@strzemie/silnik/zapis';
@@ -156,12 +157,12 @@ function wiarygodne({ dokument: p, siatka: { wierzcholki, x, y } }: PoliczonaPly
  * Dopóki płyta wszędzie trzyma się podpór, momenty od przypadków dodają się i kombinacja nie wymaga nowych obliczeń. Tablica jest wspólna dla wszystkich.
  */
 export function* momentyWKombinacjach(w: PoliczonaPlyta, kombinacje: Iterable<readonly number[]>): Generator<Pick<StanPlyty, 'momenty'>> {
-  const { podpory, przypadki } = w.dokument;
-  if (podpory.some((v) => v.rodzaj !== 'slup' && v.tylkoDociska)) {
+  if (odrywaSie(w)) {
     for (const m of kombinacje) yield stanPlyty(w, m);
     return;
   }
-  const osobno = przypadki.map((_, i) => stanPlyty(w, przypadki.map((_, j) => (i === j ? 1 : 0))).momenty);
+
+  const osobno = stanyPrzypadkow(w).map(({ momenty }) => momenty);
   const momenty = new Float64Array(3 * w.siatka.wierzcholki);
   for (const m of kombinacje) {
     momenty.fill(0);

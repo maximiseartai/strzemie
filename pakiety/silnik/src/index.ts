@@ -249,8 +249,12 @@ export * from './plyta/index.ts';
 
 export * from './stopa/index.ts';
 
+export { element as liczbaZTablicy } from './krotki.ts';
+
+export { scinaniePasma, type PasmoScinane, type PretyNaScinanie, type WynikScinaniaPasma, type ZbrojenieNaScinanie } from './sgn/scinanie-pasma.ts';
+
 export {
-  dlugoscKawalka, gruboscBezZbrojenia, K_MAX as K_MAX_PRZEBICIA, naprezeniaPrzebicia, obwodKrytyczny, potrzebneAswMm2, przebicie, udzialMomentu as udzialMomentuPrzebicia, type BetonPrzebicia, type DanePrzebicia, type Obwod as ObwodKontrolny, type OtworWPlycie, type PoleObciazenia, type PolozeniePola, type PotrzebneZbrojenie, type RzutPlyty,
+  dlugoscKawalka, gruboscBezZbrojenia, K_MAX as K_MAX_PRZEBICIA, najcienszaWystarczajaca, naprezeniaPrzebicia, obwodKrytyczny, potrzebneAswMm2, przebicie, udzialMomentu as udzialMomentuPrzebicia, type BetonPrzebicia, type DanePrzebicia, type Obwod as ObwodKontrolny, type OtworWPlycie, type PoleObciazenia, type PolozeniePola, type PotrzebneZbrojenie, type RzutPlyty,
   type WynikPrzebicia, type ZbrojenieNaPrzebicie,
 } from './przebicie/index.ts';
 

@@ -217,40 +217,39 @@ export function przebicie(dane: DanePrzebicia): WynikPrzebicia {
 
 export interface Skalowanie {
   readonly dH: (h: number) => { readonly d: number; readonly ro: number; readonly VEd: number };
+  readonly granica?: number;
 }
 
 const KROK_GRUBOSCI_MM = 10;
 
 const NAJGRUBSZA_MM = 3000;
 
-const SKOK_GRUBOSCI = 16;
+const WZROST_GRUBOSCI = 1.4;
 
-export function gruboscBezZbrojenia(dane: DanePrzebicia, { dH }: Skalowanie): number | null {
-  const wystarcza = (h: number): boolean => {
-    const { d, ro, VEd } = dH(h);
-    const { przyLicu, naObwodzie } = naprezeniaPrzebicia({ ...dane, h, d, ro, sila: { ...dane.sila, VEd } });
+export function najcienszaWystarczajaca(odMm: number, wystarcza: (h: number) => boolean): number | null {
+  const [najmniej, najwiecej] = [Math.ceil(odMm / KROK_GRUBOSCI_MM), NAJGRUBSZA_MM / KROK_GRUBOSCI_MM];
+  const starcza = (krokow: number): boolean => wystarcza(krokow * KROK_GRUBOSCI_MM);
+  let [zaMalo, proba] = [najmniej - 1, najmniej];
 
-    return Math.max(przyLicu, naObwodzie) <= 1;
-  };
-
-  let zaMalo = Math.ceil(dane.h / KROK_GRUBOSCI_MM) - 1;
-
-  for (let i = zaMalo + 1; i * KROK_GRUBOSCI_MM <= NAJGRUBSZA_MM; i += SKOK_GRUBOSCI) {
-    if (wystarcza(i * KROK_GRUBOSCI_MM)) {
-      let starczy = i;
-
-      while (starczy - zaMalo > 1) {
-        const srodek = Math.floor((starczy + zaMalo) / 2);
-
-        if (wystarcza(srodek * KROK_GRUBOSCI_MM)) starczy = srodek;
-        else zaMalo = srodek;
-      }
-
-      return starczy * KROK_GRUBOSCI_MM;
-    }
-
-    zaMalo = i;
+  while (!starcza(proba)) {
+    if (proba >= najwiecej) return null;
+    zaMalo = proba;
+    proba = Math.min(najwiecej, Math.ceil(proba * WZROST_GRUBOSCI));
   }
 
-  return null;
+  while (proba - zaMalo > 1) {
+    const srodek = Math.floor((proba + zaMalo) / 2);
+
+    if (starcza(srodek)) proba = srodek;
+    else zaMalo = srodek;
+  }
+
+  return proba * KROK_GRUBOSCI_MM;
 }
+
+export const gruboscBezZbrojenia = (dane: DanePrzebicia, { dH, granica = 1 }: Skalowanie): number | null => najcienszaWystarczajaca(dane.h, (h) => {
+  const { d, ro, VEd } = dH(h);
+  const { przyLicu, naObwodzie } = naprezeniaPrzebicia({ ...dane, h, d, ro, sila: { ...dane.sila, VEd } });
+
+  return Math.max(przyLicu, naObwodzie) <= granica;
+});

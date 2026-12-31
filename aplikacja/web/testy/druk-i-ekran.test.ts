@@ -74,6 +74,8 @@ const plytaNaSlupach = (): Plyta => ({
   obciazenia: [...plytaKwadratowa().obciazenia, { id: 'F', rodzaj: 'sila', przypadek: 'z1', x: 1.5, y: 1.5, P: 60 }],
 });
 
+const plytaZeSciana = (): Plyta => ({ ...plytaKwadratowa(), podpory: [...plytaKwadratowa().podpory, { id: 'S', rodzaj: 'linia', a: { x: 3.7, y: 0 }, b: { x: 3.2, y: 6 }, ugiecie: 'zablokowany' }], obciazenia: [{ id: 'q1', rodzaj: 'powierzchniowe', przypadek: 'z1', q: 60 }] });
+
 const ArkuszNaKomputerze = () => createElement(ArkuszKlimatu, { telefon: false });
 
 beforeEach(() => {
@@ -205,7 +207,7 @@ describe('każda liczba z druku stoi też na ekranie', () => {
     }
   });
 
-  it.each([['płyta', plytaKwadratowa], ['płyta na słupach, z otworem i siłą', plytaNaSlupach], ['ściana z oknem', scianaZOknem]] as const)('%s', (_, wzor) => {
+  it.each([['płyta', plytaKwadratowa], ['płyta na słupach, z otworem i siłą', plytaNaSlupach], ['płyta ze ścianą w środku', plytaZeSciana], ['ściana z oknem', scianaZOknem]] as const)('%s', (_, wzor) => {
     const p = wzor();
     const wynik = licz({ powierzchnia: p, wReku: false, gestosc: 1, kratownica: true, kombinacje: null });
     otworzPowierzchnie(p);

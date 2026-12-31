@@ -1,6 +1,6 @@
 import {
-  doborPretow, kombinacjeSgn, krokiZbrojenia, mnoznikiTeraz, najmniejszaGrubosc, nitki, podpowiedzKratownice, policz, policzKratowniceWKombinacjach, przebiciePlyty, stanPlyty, stanTarczy, trajektorie, WARSTWY, zasadyZbrojeniaTarczy, zbrojeniePlyty,
-  type Kratownica, type NiePoliczona, type Nitka, type Plyta, type PoliczonaTarcza, type PretyNaMetr, type ReakcjaPlyty, type ReakcjaTarczy, type SilaWNarozu, type Siatka, type Tarcza, type Trajektorie, type Powierzchnia, type PrzebicieWMiejscu, type Warstwa, type ZbrojeniePlyty,
+  doborPretow, kombinacjeSgn, krokiZbrojenia, mnoznikiTeraz, najmniejszaGrubosc, nitki, podpowiedzKratownice, policz, policzKratowniceWKombinacjach, przebiciePlyty, scinaniePlyty, stanPlyty, stanTarczy, trajektorie, WARSTWY, zasadyZbrojeniaTarczy, zbrojeniePlyty,
+  type Kratownica, type NiePoliczona, type Nitka, type Plyta, type PoliczonaTarcza, type PretyNaMetr, type ReakcjaPlyty, type ReakcjaTarczy, type SilaWNarozu, type Siatka, type Tarcza, type Trajektorie, type Powierzchnia, type PrzebicieWMiejscu, type ScinaniePrzyPodporze, type Warstwa, type ZbrojeniePlyty,
   type ZbrojenieTarczy,
 } from '@strzemie/powierzchnie';
 import type { Krok, Uwaga } from '@strzemie/silnik';
@@ -39,7 +39,7 @@ export interface WynikPlyty {
   naroza: SilaWNarozu[];
   uniesione: number[];
   uwagi: Uwaga[];
-  zbrojenie: (Pick<ZbrojeniePlyty, 'As' | 'najwieksze' | 'minimalne' | 'rozstaw' | 'uwagi'> & { prety: Record<Warstwa, PretyNaMetr | 'zaGesto' | null>; kroki: Record<Warstwa, Krok[]>; przebicie: PrzebicieWMiejscu[] }) | null;
+  zbrojenie: (Pick<ZbrojeniePlyty, 'As' | 'najwieksze' | 'minimalne' | 'rozstaw' | 'uwagi'> & { prety: Record<Warstwa, PretyNaMetr | 'zaGesto' | null>; kroki: Record<Warstwa, Krok[]>; przebicie: PrzebicieWMiejscu[]; scinanie: ScinaniePrzyPodporze[] }) | null;
 }
 
 export type Policzone = WynikTarczy | WynikPlyty;
@@ -129,7 +129,7 @@ export function licz({ powierzchnia: p, wReku, gestosc, kratownica, kombinacje }
     const prety = doborPretow(z, p.zbrojenie.srednica);
 
     zbrojenie = {
-      As: z.As, najwieksze: z.najwieksze, minimalne: z.minimalne, rozstaw: z.rozstaw, uwagi: z.uwagi, prety, przebicie: przebiciePlyty(w, prety),
+      As: z.As, najwieksze: z.najwieksze, minimalne: z.minimalne, rozstaw: z.rozstaw, uwagi: z.uwagi, prety, przebicie: przebiciePlyty(w, prety), scinanie: scinaniePlyty(w, prety),
       kroki: Object.fromEntries(WARSTWY.map((k) => [k, krokiZbrojenia(p, z, k)])) as Record<Warstwa, Krok[]>,
     };
   }

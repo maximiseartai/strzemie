@@ -1,7 +1,8 @@
 import { UZYTKOWALNOSC_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import type { ReactNode } from 'react';
 import { coZPrzebiciem, idPrzebicia, miejscePrzebicia, nazwaPrzebicia, przyjetePole, wgWykorzystania } from '@strzemie/edycja/przebicie-plyty';
-import { krokiPrzebicia, pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
+import { coZeScinaniem, nazwaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
+import { krokiPrzebicia, krokiScinania, pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import type { WynikPlyty, WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
@@ -151,12 +152,31 @@ function przebicieNaKartce({ dokument, zbrojenie }: WynikPlyty): ReactNode[] {
   ];
 }
 
+function scinanieNaKartce({ dokument, zbrojenie }: WynikPlyty): ReactNode[] {
+  const miejsca = scinanieWgWykorzystania(zbrojenie?.scinanie ?? []);
+
+  if (miejsca.length === 0) return [];
+
+  return [
+    <TabelaNaKartki
+      key="scinanie" nazwa="Ścinanie przy podpartych krawędziach i ścianach"
+      naglowek={<tr><th scope="col">Gdzie</th><th scope="col">x; y, m</th><th scope="col">v<sub>Ed</sub>, kN/m</th><th scope="col">v<sub>Rd,c</sub>, kN/m</th><th scope="col">Wykorzystanie</th></tr>}
+      wiersze={miejsca.map((m) => (
+        <tr key={m.podpora.id} data-status={m.wykorzystanie > 1 ? 'przekroczone' : undefined}>
+          <th scope="row">{nazwaScinania(dokument, m)}</th><td>{zapis(m.miejsce.x, 2)}; {zapis(m.miejsce.y, 2)}</td><td>{liczba(Math.abs(m.wynik.dane.v), 'liniowe')}</td><td>{liczba(m.wynik.nosnoscBetonu, 'liniowe')}</td><td><b>{wykorzystanie(m.wykorzystanie)}</b></td>
+        </tr>
+      ))}
+    />,
+    <Lista key="coZeScinaniem" wiersze={miejsca.map((m) => [nazwaScinania(dokument, m), coZeScinaniem(m)])} />,
+  ];
+}
+
 function nosnoscPlyty(w: WynikPlyty): ReactNode[] {
   const z = w.zbrojenie;
 
   if (!z) return [<p key="liczy">Program jeszcze liczy.</p>];
 
-  if (potrzebne(w).length === 0) return [<p key="nic">Bez obciążenia płyta nie potrzebuje prętów.</p>, ...przebicieNaKartce(w)];
+  if (potrzebne(w).length === 0) return [<p key="nic">Bez obciążenia płyta nie potrzebuje prętów.</p>, ...przebicieNaKartce(w), ...scinanieNaKartce(w)];
 
   return [
     <TabelaNaKartki
@@ -175,7 +195,7 @@ function nosnoscPlyty(w: WynikPlyty): ReactNode[] {
       })}
       dopisek="Miejsce to x i y od lewego dolnego rogu, w metrach. Moment skręcający jest już doliczony do obu kierunków, więc decydować może naroże."
     />,
-    ...przebicieNaKartce(w),
+    ...przebicieNaKartce(w), ...scinanieNaKartce(w),
   ];
 }
 
@@ -210,6 +230,7 @@ function krokiPowierzchni(s: StanPowierzchni): ReactNode[] {
     return [
       ...potrzebne(s.w).flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, nowe(z.kroki[k]))),
       ...wgWykorzystania(z.przebicie).flatMap((m) => krokiZNaglowkiem(`przebicie-${idPrzebicia(m)}`, <h3>Przebicie, {nazwaPrzebicia(dokument, m)}</h3>, nowe(krokiPrzebicia(dokument, m)))),
+      ...scinanieWgWykorzystania(z.scinanie).flatMap((m) => krokiZNaglowkiem(`scinanie-${m.podpora.id}`, <h3>Ścinanie, {nazwaScinania(dokument, m).toLowerCase()}</h3>, nowe(krokiScinania(dokument, m)))),
     ];
   }
 
