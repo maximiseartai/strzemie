@@ -175,7 +175,7 @@
   "aplikacja/web/src/obliczenia/Studia.tsx": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":5,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":1},
   "aplikacja/web/src/obliczenia/Tekst.tsx": {"repo/bez-komentarzy":3},
   "aplikacja/web/src/obliczenia/WCzasie.tsx": {"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":6,"unicorn/no-array-reverse":1},
-  "aplikacja/web/src/obliczenia/Wymiarowanie.tsx": {"anti-slop/require-readable-spacing":22,"repo/bez-komentarzy":9,"unicorn/consistent-function-scoping":1},
+  "aplikacja/web/src/obliczenia/Wymiarowanie.tsx": {"anti-slop/require-readable-spacing":20,"repo/bez-komentarzy":8,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/src/obliczenia/WymiaryWstepne.tsx": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":1},
   "aplikacja/web/src/obliczenia/Wzor.tsx": {"anti-slop/require-readable-spacing":3,"import/no-named-as-default-member":1,"repo/bez-komentarzy":3},
   "aplikacja/web/src/obliczenia/index.tsx": {"anti-slop/require-readable-spacing":13,"repo/bez-komentarzy":8,"unicorn/no-array-sort":1},

@@ -1,5 +1,5 @@
 /** Ściana albo płyta i historia jej zmian. Program ma na ekranie jeden dokument: tę powierzchnię, konstrukcję ze `stan/uklad.ts` albo belkę ze `stan/projekt.ts`. */
-import { create } from 'zustand';
+import { create } from './magazyn.ts';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import { useProjekt, type Zrodlo } from './projekt.ts';
 

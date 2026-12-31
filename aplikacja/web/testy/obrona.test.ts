@@ -1,13 +1,14 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { analizuj, krokiStopy, sladObliczen } from '@strzemie/silnik';
+import { analizuj, krokiStopy, sladObliczen, wymiarujZginanie } from '@strzemie/silnik';
 import { krokiSlupaUkladu, policzSlupUkladu } from '@strzemie/uklady';
 import { rozdzialWarunku } from '@strzemie/edycja/kroki-warunku';
 import { rygielRamy } from '@strzemie/edycja/rygiel';
 import { zSlupem } from '@strzemie/edycja/slup';
 import { modelStopy, zeStopaRamy } from '@strzemie/edycja/stopa';
 import { uporzadkuj } from '@strzemie/edycja/uklad';
+import { DZIAL_WYMIAROWANIA, miejscaZbrojeniaRygla } from '@strzemie/edycja/wymiarowanie-rygla';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { liczbyZmiany, ocen, ulozRozmowe, wlasciwyNr, zadajPytania, type OdpowiedzStudenta, type Pytanie } from '@strzemie/obrona';
 import { losowaRama } from '../../../pakiety/uklady/testy/losowa-rama.ts';
@@ -116,7 +117,9 @@ function liczbyWDziale(u: typeof RAMA, { element, idElementu: id }: Pytanie['kro
     const r = rygielRamy(u, id);
     const w = analizuj(r.poczatek, undefined, r.sily(r.poczatek)!);
 
-    return w.ok ? [...zKrokow(sladObliczen(w, dzial)), ...w.analiza.sprawdzenia.flatMap((s) => (s.id === dzial ? [s.wartosc, s.granica] : []))] : [];
+    const zginanie = dzial === DZIAL_WYMIAROWANIA ? (miejscaZbrojeniaRygla(u, id) ?? []) : [];
+
+    return w.ok ? [...zKrokow(sladObliczen(w, dzial)), ...zginanie.flatMap((m) => zKrokow(wymiarujZginanie(w.model, w.analiza, m.strona, m, m.sily)?.kroki ?? [])), ...w.analiza.sprawdzenia.flatMap((s) => (s.id === dzial ? [s.wartosc, s.granica] : []))] : [];
   }
 
   const zE = element === 'slup' ? zSlupem(u, id) : null;

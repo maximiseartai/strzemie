@@ -1,11 +1,12 @@
 import { analizuj, krokiStopy, NORMY, sladObliczen, wymiarujZginanie, type Krok, type Sprawdzenie } from '@strzemie/silnik';
 import { miejscaDlaCyfr, zapis, zapisKrotko } from '@strzemie/silnik/zapis';
 import { klimatRamy } from '@strzemie/klimat';
-import { krokiSlupaUkladu, policzSlupUkladu, policzStopeUkladu, ramaWKombinacjach, zestawienieRygli, type KomorkaRygla, type Uklad } from '@strzemie/uklady';
+import { krokiSlupaUkladu, policzSlupUkladu, policzStopeUkladu, type Uklad } from '@strzemie/uklady';
 import { rygielRamy } from '@strzemie/edycja/rygiel';
+import { DZIAL_WYMIAROWANIA, miejscaZbrojeniaRygla, type MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
 import { zSlupem } from '@strzemie/edycja/slup';
 import { zeStopaRamy } from '@strzemie/edycja/stopa';
-import { dlugoscCiagu, nazwaPreta, pret } from '@strzemie/edycja/uklad';
+import { nazwaPreta, pret } from '@strzemie/edycja/uklad';
 
 export type RodzajElementu = 'rygiel' | 'slup' | 'stopa' | 'snieg';
 
@@ -197,18 +198,13 @@ type Policzona = Extract<ReturnType<typeof analizuj>, { ok: true }>;
 export const NAD_KONCEM = { od: 'zbrojenie/od', do: 'zbrojenie/do' } as const;
 
 function potrzebneZbrojenie(u: Uklad, id: string, { model, analiza }: Policzona): Dzial[] {
-  const r = ramaWKombinacjach(u);
-  const w = r.ok && zestawienieRygli(r).find((q) => q.prety.includes(id));
+  const [lewa, , prawa] = miejscaZbrojeniaRygla(u, id) ?? [];
 
-  if (!w) return [];
-  const L = dlugoscCiagu(u, w.prety);
-  const [poczatek, koniec] = [pret(u, w.prety[0]!).od, pret(u, w.prety.at(-1)!).do];
+  const nad = (dzial: string, m: MiejsceZSilami | undefined): Dzial[] => {
+    const wynik = m && wymiarujZginanie(model, analiza, m.strona, m, m.sily);
 
-  const nad = (dzial: string, wezel: string, k: KomorkaRygla, od: number, dokad: number): Dzial[] => {
-    const wynik = wymiarujZginanie(model, analiza, 'gora', { od, do: dokad }, { MEd: -k.wartosc, NEd: k.razem.N });
-
-    return wynik ? [{ id: dzial, wObliczeniach: null, tytul: `Potrzebne pręty górne przy węźle ${wezel}`, kroki: () => wynik.kroki, warunek: null }] : [];
+    return wynik ? [{ id: dzial, wObliczeniach: DZIAL_WYMIAROWANIA, tytul: `Potrzebne pręty górne, ${zMalej(m.nazwa)}`, kroki: () => wynik.kroki, warunek: null }] : [];
   };
 
-  return [...nad(NAD_KONCEM.od, poczatek, w.MLlico ?? w.ML, 0, L / 2), ...nad(NAD_KONCEM.do, koniec, w.MPlico ?? w.MP, L / 2, L)];
+  return [...nad(NAD_KONCEM.od, lewa), ...nad(NAD_KONCEM.do, prawa)];
 }
