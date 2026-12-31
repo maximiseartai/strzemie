@@ -5,7 +5,6 @@ import { bezPowtorzen, OSIADANIE, SLABSZA_WARSTWA, type NieObejmuje, type CzegoN
 
 import type { DaneStopy, KierunekStopy } from './dane.ts';
 import { numerWarstwyPod, podlozeStopy } from './podloze.ts';
-import { GRUNTY } from './profil.ts';
 import { warstwyGlebiej } from './slabsza.ts';
 
 type RodzajSprawdzeniaPretow = 'zginanieStopy' | 'zakotwienieStopy' | 'minimumStopy' | 'rozstawStopy' | 'odstepStopy' | 'rysyStopy';
@@ -67,10 +66,6 @@ const SASIEDNIE_STOPY: NieObejmuje = {
   id: 'sasiednieStopy', dopelniacz: 'nacisku sąsiednich stóp', punkt: 'EC7, 6.6.1(8)', tresc: 'Sąsiednie stopy i nasypy też ściskają ten grunt, a program ich nie dolicza.',
 };
 
-const PELZANIE: NieObejmuje = {
-  id: 'pelzanieGruntu', dopelniacz: 'osiadania od pełzania', punkt: 'EC7, 6.6.2(4)', tresc: 'Torf i namuł osiadają jeszcze przez lata, a tej części program nie liczy.',
-};
-
 const TARCIE_KORKA: NieObejmuje = {
   id: 'tarcieKorka', dopelniacz: 'tarcia na ścianach wykopu', punkt: 'EC7, 10.2(2)', tresc: 'Tarcia, które też trzyma dno wykopu, program nie dolicza.',
 };
@@ -105,12 +100,6 @@ function naWarstwie(dane: DaneStopy): readonly NieObejmuje[] {
   return [...wodaPodCisnieniem(dane), ...(spoistaBezCu ? [WARSTWA_BEZ_ODPLYWU] : [])];
 }
 
-function osiadania(dane: DaneStopy): readonly NieObejmuje[] {
-  const organiczne = podlozeStopy(dane)!.warstwy.some(({ rodzaj }) => rodzaj !== null && GRUNTY[rodzaj].grupa === 'organiczny');
-
-  return [ROZNICA_OSIADAN, SASIEDNIE_STOPY, ...(organiczne ? [PELZANIE] : [])];
-}
-
 const zawsze = (...lista: readonly NieObejmuje[]) => (): readonly NieObejmuje[] => lista;
 
 const ZAKRES_SPRAWDZENIA: Readonly<Record<RodzajSprawdzeniaStopy, (dane: DaneStopy) => readonly NieObejmuje[]>> = {
@@ -119,7 +108,7 @@ const ZAKRES_SPRAWDZENIA: Readonly<Record<RodzajSprawdzeniaStopy, (dane: DaneSto
   nosnoscBezOdplywu: podStopa,
   nosnoscWarstwy: naWarstwie,
   wyparcieDna: zawsze(TARCIE_KORKA),
-  osiadanieStopy: osiadania,
+  osiadanieStopy: zawsze(ROZNICA_OSIADAN, SASIEDNIE_STOPY),
   przesuwStopy: zawsze(PARCIE_NA_BOK),
   obrotStopy: zawsze(PARCIE_NA_BOK),
   odrywanieStopy: zawsze(ODPOR_LINIOWY),

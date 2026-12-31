@@ -1394,7 +1394,7 @@
   "pakiety/silnik/src/stopa/wyparcie.ts": {"repo/krok-ze-zrodlami":2},
   "pakiety/silnik/src/stopa/z-tablic.ts": {"typescript/no-non-null-assertion":9},
   "pakiety/silnik/src/stopa/zakotwienie.ts": {"anti-slop/require-readable-spacing":9,"repo/argumenty-z-nazwa":1,"repo/bez-komentarzy":9,"repo/krok-ze-zrodlami":1,"typescript/no-non-null-assertion":5,"unicorn/consistent-function-scoping":1},
-  "pakiety/silnik/src/stopa/zakres.ts": {"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":4},
+  "pakiety/silnik/src/stopa/zakres.ts": {"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":3},
   "pakiety/silnik/src/stopa/zginanie.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":30,"repo/argumenty-z-nazwa":4,"repo/bez-komentarzy":22,"repo/krok-ze-zrodlami":1,"typescript/no-non-null-assertion":14},
   "pakiety/silnik/src/strop/dane.ts": {"anti-slop/require-readable-spacing":2,"repo/argumenty-z-nazwa":1,"repo/bez-komentarzy":9,"typescript/no-non-null-assertion":1},
   "pakiety/silnik/src/strop/index.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/require-readable-spacing":20,"repo/bez-komentarzy":17,"typescript/no-non-null-assertion":1,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":1},

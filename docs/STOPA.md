@@ -154,6 +154,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 - **Kąt tarcia pod stopą** bez podanej wartości to 2/3 φ′. Parcia na bok stopy nie liczymy.
 - **Warstewki** mają najwyżej 1/8 krótszego boku, choć PN-81 pozwala na 1/2. Osiadanie wychodzi wtedy do 3% większe niż przy bardzo gęstym podziale.
 - **Odprężenie** od wykopu liczy się tak jak nacisk pod sztywną stopą, bo to daje osiadanie większe niż rozkład pod wiotkim wykopem. Oba sposoby i pominięcie przy budowie do roku są w założeniach.
+- **Torf i namuł** osiadają dalej, choć nacisk już nie rośnie (6.6.2(4)). Norma nie podaje wzoru, więc C_α to część C_c z badań Mesriego ([2006][me]), po bezpiecznej stronie 0,07 w torfie i 0,06 w namule, a C_c wynika z modułu: 2,303·σ′/M₀. Czas liczy się od 3 miesięcy do 50 lat.
 - **Ława** osiada jak nieskończone pasmo. Podstawienie długości 1 m, na którą zbiera się obciążenie, daje osiadanie od 2,5 do 4 razy za małe.
 - **Dobór** szuka najmniejszego rzutu przy najniższej stopie, która wystarcza. Nad słabszą warstwą większa stopa bywa gorsza, bo nacisk rozchodzi się wtedy mniej, więc szerokości sprawdza po kolei. Prętami nie ratuje przebicia, a przy ścinaniu próbuje najpierw zagiąć ich końce. Wynik jest zawsze płaski.
 
@@ -221,6 +222,7 @@ Każda uwaga silnika musi stanąć w rozdziale kroków. Pilnuje tego `stopa-zakr
 - Rozdziału prętów na pasma środkowe i skrajne, o który pytają Olsztyn i Wrocław.
 - Koło zamienia się przy zginaniu na kwadrat o tym samym polu.
 
+[me]: https://doi.org/10.1061/(ASCE)1090-0241(2006)132:6(817)
 [o]: http://pracownicy.uwm.edu.pl/i.dyka/fundament_pliki/stopa-2015.pdf
 [s]: https://uwm.edu.pl/edu/piotrsrokosz/stopa_EC7.pdf
 [w]: http://minch.pl/projekt/Hala%20zelbetowa.pdf

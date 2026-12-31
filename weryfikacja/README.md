@@ -48,6 +48,8 @@ cd weryfikacja && uv run slup_na_stopie.py # docisk, rozszczepienie, styk i zako
 npx tsx weryfikacja/porownaj-slup-na-stopie.ts
 cd weryfikacja && uv run rysy_stopy.py # rysy od spodu stóp płaskich i schodkowych
 npx tsx weryfikacja/porownaj-rysy-stopy.ts
+cd weryfikacja && uv run pelzanie_gruntu.py # torf i namuł pod stopą: osiadanie razem z pełzaniem
+npx tsx weryfikacja/porownaj-pelzanie-gruntu.ts
 cd weryfikacja && uv run rysy_slupa.py # rysy w słupie zginanym w dwóch kierunkach i jego skrócenie po latach
 npx tsx weryfikacja/porownaj-rysy-slupa.ts
 cd weryfikacja && uv run strop.py # stropy i płyty: siły między elementami
