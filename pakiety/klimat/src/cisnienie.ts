@@ -32,6 +32,7 @@ type Wiatr = Pick<DaneHali['wiatr'], 'strefa' | 'teren' | 'cisnienie' | 'kierunk
 export function predkoscPodstawowa(strefa: Wiatr['strefa'], A: number): { vb0: number; gestosc: number } {
   if (strefa === 2) return { vb0: 26, gestosc: 1.25 };
   const wysoko = A > 300;
+
   return {
     vb0: wysoko ? 22 * (1 + 0.0006 * (A - 300)) : 22,
     // W górach powietrze jest rzadsze. Załącznik liczy to tylko w strefie 3 i dopiero powyżej 300 m.
@@ -57,18 +58,21 @@ export function cisnienieSzczytowe({ strefa, teren, cisnienie = 'tablica', kieru
     opis: `${kierunkowy === 1 ? 'Współczynnik kierunkowy 1, bo nie wiadomo, jak hala stoi względem stron świata.' : 'Współczynnik kierunkowy podany w danych, tabl. NA.2.'} Współczynnik sezonowy to 1.`,
     wzor: String.raw`v_b = c_{dir} \cdot c_{season} \cdot v_{b,0}`, podstawienie: String.raw`${tex(kierunkowy)} \cdot 1 \cdot ${tex(vb0)}`,
   });
+
   if (rzadsze) {
     slad?.push({
       symbol: String.raw`\rho`, nazwa: 'Gęstość powietrza', wynik: gestosc, jednostka: 'kg/m³', punkt: `${NORMA}, tabl. NA.1`, opis: 'W górach powietrze jest rzadsze, więc słabiej naciska.',
       wzor: String.raw`\rho = 1{,}25 \cdot \frac{20000 - A}{20000 + A}`, podstawienie: String.raw`1{,}25 \cdot \frac{20000 - ${tex(A, 1)}}{20000 + ${tex(A, 1)}}`,
     });
   }
+
   slad?.push({
     symbol: 'q_b', nazwa: 'Bazowe ciśnienie prędkości', wynik: qb, jednostka: 'kN/m²', punkt: `${NORMA}, 4.5(1) (4.10)`,
     opis: `Napór powietrza${rzadsze ? '' : ' o gęstości 1,25 kg/m³'}, który zatrzymał się na ścianie.`,
     wzor: String.raw`q_b = \frac{\rho \cdot v_b^2}{2 \cdot 1000}`, podstawienie: String.raw`\frac{${tex(gestosc, 3)} \cdot ${tex(vb)}^2}{2000}`,
   });
   const nisko = z > ze ? ` Niżej niż ${tex(t.zMin)} m liczy się jak na ${tex(t.zMin)} m.` : '';
+
   if (cisnienie === 'tablica') {
     const ce = t.e * (z / 10) ** t.ne;
     slad?.push({
@@ -78,8 +82,10 @@ export function cisnienieSzczytowe({ strefa, teren, cisnienie = 'tablica', kieru
       symbol: 'q_p(z_e)', nazwa: 'Szczytowe ciśnienie prędkości', wynik: ce * qb, jednostka: 'kN/m²', punkt: `${NORMA}, 4.5(1) (4.9)`, opis: 'Najmocniejszy poryw na wysokości odniesienia.',
       wzor: String.raw`q_p = c_e \cdot q_b`, podstawienie: String.raw`${tex(ce, 3)} \cdot ${tex(qb, 3)}`,
     });
+
     return ce * qb;
   }
+
   const cr = t.r * (z / 10) ** t.nr;
   const vm = cr * vb;
   const Iv = 1 / Math.log(z / t.z0);
@@ -97,5 +103,6 @@ export function cisnienieSzczytowe({ strefa, teren, cisnienie = 'tablica', kieru
     symbol: 'q_p(z_e)', nazwa: 'Szczytowe ciśnienie prędkości', wynik: qp, jednostka: 'kN/m²', punkt: `${NORMA}, 4.5(1) (4.8)`, opis: 'Najmocniejszy poryw na wysokości odniesienia.',
     wzor: String.raw`q_p = [1 + 7 \cdot I_v] \cdot \frac{\rho \cdot v_m^2}{2 \cdot 1000}`, podstawienie: String.raw`[1 + 7 \cdot ${tex(Iv, 3)}] \cdot \frac{${tex(gestosc, 3)} \cdot ${tex(vm)}^2}{2000}`,
   });
+
   return qp;
 }

@@ -5,9 +5,13 @@ import { policzWiatr } from './wiatr.ts';
 import type { Czesc } from './wynik.ts';
 
 export { TERENY_SNIEGU, TERENY_WIATRU, zDach, zDaneHali, type Dach, type DaneHali, type TerenSniegu, type TerenWiatru } from './dane.ts';
+
 export type { Czesc, Grupa, Pasmo, Rozdzial, Schemat } from './wynik.ts';
+
 export { cisnienieSzczytowe } from './cisnienie.ts';
+
 export { obciazenieGruntu } from './snieg.ts';
+
 export { halaZRamy, naRame, type HalaZRamy, type KlimatRamy } from './rama.ts';
 
 export interface Klimat {

@@ -2,6 +2,7 @@
 
 /** Pismo rysunków, px. To `--t-1` z tokenów, a kod musi je znać, żeby policzyć miejsce. */
 export const PISMO = 13;
+
 /** Tło pod liczbą na rysunku. Promień to `--r`. */
 export const PLYTKA = { wysokosc: 18, promien: 6 } as const;
 
@@ -30,10 +31,12 @@ export function rozsun(podpisy: readonly Podpis[], poczatek: number, koniec: num
   const kolejnosc = podpisy.map((_, i) => i).sort((a, b) => podpisy[a]!.srodek - podpisy[b]!.srodek || a - b);
   const miejsce = (g: Grupa) => Math.max(Math.min(g.suma / g.waga, koniec - g.rozmiar), poczatek);
   const grupy: Grupa[] = [];
+
   for (const i of kolejnosc) {
     const { srodek, rozmiar, waga = 1 } = podpisy[i]!;
     let g: Grupa = { od: 0, rozmiar, waga, suma: waga * (srodek - rozmiar / 2), indeksy: [i] };
     g.od = miejsce(g);
+
     for (let p = grupy.at(-1); p && p.od + p.rozmiar + odstep > g.od; p = grupy.at(-1)) {
       grupy.pop();
       const przesuniecie = p.rozmiar + odstep;
@@ -46,17 +49,22 @@ export function rozsun(podpisy: readonly Podpis[], poczatek: number, koniec: num
       };
       g.od = miejsce(g);
     }
+
     grupy.push(g);
   }
+
   const wynik = podpisy.map((p) => p.srodek);
+
   for (const g of grupy) {
     let x = g.od;
+
     for (const i of g.indeksy) {
       const { rozmiar } = podpisy[i]!;
       wynik[i] = x + rozmiar / 2;
       x += rozmiar + odstep;
     }
   }
+
   return wynik;
 }
 
@@ -66,6 +74,7 @@ export function rozsun(podpisy: readonly Podpis[], poczatek: number, koniec: num
  */
 export function szerokoscTekstu(tekst: string, pismo: number): number {
   let em = 0;
+
   for (const z of tekst) {
     if (z >= '0' && z <= '9') em += 0.555;
     else if (z === ',' || z === '.' || z === ' ' || z === 'i' || z === 'l' || z === 'j') em += 0.24;
@@ -74,5 +83,6 @@ export function szerokoscTekstu(tekst: string, pismo: number): number {
     else if (z >= 'A' && z <= 'Z') em += 0.6;
     else em += 0.5;
   }
+
   return em * pismo;
 }

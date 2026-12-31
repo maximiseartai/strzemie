@@ -10,27 +10,41 @@ import { jestZRamy } from '../src/stan/z-ramy.ts';
 import { policzony } from './uklad-pomoc.ts';
 
 type Policzona = Extract<WynikAnalizy, { ok: true }>;
-const policz = (w: WynikAnalizy): Policzona => { if (!w.ok) throw new Error(w.uwagi.map((u) => u.tresc).join(' ')); return w; };
+
+const policz = (w: WynikAnalizy): Policzona => {
+  if (!w.ok) throw new Error(w.uwagi.map((u) => u.tresc).join(' '));
+
+  return w;
+};
+
 const p = (x: number, y: number, z = 0): Punkt => ({ x, y, z });
+
 const UT = { rodzaj: 'utwierdzenie', kat: 0, wBok: false } as const;
 
 /** Rama z zadania: 6 × 4 m, 20 kN/m na ryglu, 15 kN w bok. */
 function portal(): Uklad {
   let u = [[p(0, 0), p(0, 4)], [p(0, 4), p(6, 4)], [p(6, 4), p(6, 0)]].reduce((k, [a, b]) => dodajPret(k, a!, b!).u, pustyUklad());
   u = ustawPodpore(u, new Set(['A', 'D']), UT);
+
   return dodajSile(dodajRozlozone(u, 'BC', 20, 'dol').u, { wezel: 'B' }, 15, 'prawo').u;
 }
+
 function dach(): Uklad {
   let u = ([[p(0, 0), p(0, 4)], [p(0, 4), p(4, 6)], [p(4, 6), p(8, 4)], [p(8, 4), p(8, 0)]] as const).reduce((k, [a, b]) => dodajPret(k, a, b).u, pustyUklad());
   u = ustawPodpore(u, new Set(['A', 'E']), UT);
+
   return zCiezarem(dodajSile(dodajRozlozone(u, 'BC', 12, 'dol').u, { pret: 'CD', t: 0.3 }, 25, 'dol').u, true);
 }
+
 const przestrzenna = (): Uklad => dodajSile(dodajSile(powielWGlab(portal(), 4), { wezel: 'C' }, 12, 'glab').u, { pret: 'BC', t: 0.5 }, 7, 'przod').u;
+
 /** Schematy z uczelni po nazwaniu prętów literami, tak jak na ekranie. */
 const zeStudiow = SCHEMATY.filter((s) => !s.kratownica && s.nr !== 17).map((s) => ({ nazwa: `schemat ${s.nr}`, u: uporzadkuj({ ...ukladZe(s), wezly: ukladZe(s).wezly }) }));
+
 const KONSTRUKCJE = [{ nazwa: 'portal', u: portal() }, { nazwa: 'dach z ciężarem', u: dach() }, { nazwa: 'rama w 3D', u: przestrzenna() }, ...zeStudiow];
 
 const naj = (...t: ArrayLike<number>[]) => Math.max(1e-6, ...t.flatMap((q) => Array.from(q, Math.abs)));
+
 /** Wartość z lewej strony stacji i z prawej, bo w miejscu skoku są dwie. */
 const naKoncach = (t: ArrayLike<number>) => [t[0]!, t[t.length - 1]!];
 
@@ -42,20 +56,26 @@ describe.each(KONSTRUKCJE)('$nazwa', ({ u }) => {
     const rama = wykresPreta(wynik, stanTeraz(wynik), wynik.model.numerPreta.get(id)!, 40);
     const skalaV = naj(rama.sily.V, rama.sily.N, rama.sily.bok.V, naKoncach(rama.sily.M).map((v) => v / belka.belka.dlugosc));
     const skalaM = naj(rama.sily.M, rama.sily.bok.M, rama.sily.T, [skalaV * belka.belka.dlugosc * 0.01]);
+
     const zgodne = (s: SilyWewnetrzne, co: string, dokl: number) => {
       for (const [k, wzor, skala] of [['M', rama.sily.M, skalaM], ['V', rama.sily.V, skalaV], ['T', rama.sily.T, skalaM], ['N', rama.sily.N, skalaV]] as const) {
         const t = s[k];
+
         if (!t) { expect(naj(wzor) / skala, `${co}, ${k} pominięte`).toBeLessThan(1e-5); continue; }
+
         naKoncach(t).forEach((v, i) => expect(Math.abs(v - naKoncach(wzor)[i]!) / skala, `${co}, ${k} na końcu ${i}: ${v} zamiast ${naKoncach(wzor)[i]}`).toBeLessThan(dokl));
         expect(Math.abs(naj(t) - naj(wzor)) / skala, `${co}, ${k} największe`).toBeLessThan(2e-3);
       }
+
       if (s.bok) naKoncach(s.bok.M).forEach((v, i) => expect(Math.abs(v - naKoncach(rama.sily.bok.M)[i]!) / skalaM, `${co}, M w bok na końcu ${i}`).toBeLessThan(dokl));
       else expect(naj(rama.sily.bok.M) / skalaM).toBeLessThan(1e-5);
     };
+
     // Belka, która liczy się sama z sił na końcach, i belka z siłami podanymi z ramy.
     zgodne(policz(analizuj(belka)).analiza.stany.teraz.sily, 'belka', 1e-5);
     const zRamy = policz(analizuj(belka, undefined, otwartyPret(u, id).sily(belka)!));
     zgodne(zRamy.analiza.stany.teraz.sily, 'z ramy', 1e-5);
+
     // Podpory belki nie osiadają, więc ugięcie liczy się od nich.
     for (const q of belka.belka.podpory) expect(Math.abs(zRamy.analiza.stany.teraz.ugiecie[q.x === 0 ? 0 : zRamy.model.x.length - 1]!)).toBeLessThan(1e-6);
     expect(zapasBelki(zRamy).mnoznik).toBeGreaterThan(0);
@@ -87,7 +107,13 @@ describe('rygiel ramy z zadania', () => {
   it('inny przekrój w belce zmienia rygiel, rozkład momentów w ramie i tylko ten jeden pręt', () => {
     const wyzsza: Projekt = { ...belka, przekroj: { ksztalt: 'prostokat', b: 300, h: 800 } };
     const nowy = zUklad.parse(o.doUkladu(wyzsza));
-    const h = (id: string) => { const s = nowy.przekroje.find((q) => q.id === pret(nowy, id).przekroj)!; return s.rodzaj === 'ksztalt' && s.ksztalt.h; };
+
+    const h = (id: string) => {
+      const s = nowy.przekroje.find((q) => q.id === pret(nowy, id).przekroj)!;
+
+      return s.rodzaj === 'ksztalt' && s.ksztalt.h;
+    };
+
     expect([h('AB'), h('BC'), h('DC')]).toEqual([300, 800, 300]);
     const M = (b: Projekt) => (b.obciazenia.find((q) => q.id === 'z-ramy-Mk') as { M: number }).M;
     expect(M(o.zUkladu(nowy))).not.toBeCloseTo(M(belka), 1);
@@ -99,6 +125,7 @@ describe('rygiel ramy z zadania', () => {
       ...belka, materialy: { ...belka.materialy, beton: 'C40/50' }, zbrojenie: { ...belka.zbrojenie, prety: belka.zbrojenie.prety.map((g) => ({ ...g, srednica: 25 })) },
       obciazenia: [...belka.obciazenia.map((q) => (q.id === 'q1' ? { ...q, q1: 30, q2: 30 } : q)), { id: 'P9', nazwa: 'Ściana', dzialanie: 'G', rodzaj: 'sila', x: 2, P: 12, mimosrod: 0 }],
     };
+
     const nowy = zUklad.parse(o.doUkladu(zmieniona));
     const wraca = o.zUkladu(nowy);
     expect(wraca.zbrojenie).toEqual(zmieniona.zbrojenie);
