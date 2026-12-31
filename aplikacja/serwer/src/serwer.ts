@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
-import { utworzAgenta, type OpcjeAgenta } from './agent/index.ts';
+import type { OpcjeAgenta } from './agent/index.ts';
 import { utworzApi } from './api.ts';
 import type { Magazyn } from './baza.ts';
 import { blad } from './granica.ts';
@@ -28,7 +28,7 @@ export interface Serwer {
 /** Odrzuca obietnicę, gdy nie da się zająć portu. */
 export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token, agent: opcjeAgenta }: OpcjeSerwera): Promise<Serwer> {
   const app = new Hono();
-  const agent = opcjeAgenta && utworzAgenta(opcjeAgenta);
+  const agent = opcjeAgenta && (await import('./agent/index.ts')).utworzAgenta(opcjeAgenta);
   if (agent) app.route('/', agent.dlaAgenta);
   if (token !== undefined) {
     const spodziewany = skrot(`Bearer ${token}`);

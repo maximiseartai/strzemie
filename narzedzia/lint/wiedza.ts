@@ -5,6 +5,7 @@ const KATALOGI_Z_MAGAZYNU = ['research/', 'eksperyment/'];
 const DOZWOLONE_MD: ReadonlySet<string> = new Set([
   'AGENTS.md',
   'README.md',
+  'docs/AGENT.md',
   'docs/ARCHITEKTURA-UKLADY.md',
   'docs/ARCHITEKTURA.md',
   'docs/INTERFEJS.md',
