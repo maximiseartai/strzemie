@@ -129,6 +129,8 @@ export const PARAMETRY_LICZONE = {
   tarczaCzesc: jakZaleca(POWIERZCHNIE, '9.7(1)', 'siatka na jednej powierzchni, część przekroju', 0.001),
   tarczaNajmniej: jakZaleca(POWIERZCHNIE, '9.7(1)', 'siatka na jednej powierzchni, mm²/m', 150),
   stopaNajcienszyPret: jakZaleca(SILNIK, '9.8.2.1(1)', 'najcieńszy pręt stopy, mm', 8),
+  stopaBezStrzemion: jakZaleca(SILNIK, '9.8.4(1)', 'q_2, nacisk gruntu, do którego stopy nie trzeba zbroić na rozszczepienie, MPa', 5),
+  strzemionaWStopie: jakZaleca(SILNIK, '9.8.4(1)', 'najcieńsze zbrojenie na rozszczepienie, mm', 8),
   betonZGotowejKonstrukcji: jakZaleca(SILNIK, 'A.2.3(1)', 'η, zmniejszenie γ_C', 0.85),
   gammaCNajmniej: jakZaleca(SILNIK, 'A.2.3(1)', 'γ_C,red4, najmniejsze γ_C po zmniejszeniach', 1.3),
   klasaDoSrodowiska: jakZaleca(SILNIK, 'E.1(2)', 'najmniejsze f_ck w X0, XC1, XC2, XC3, XC4, XD1, XD2, XD3, XS1, XS2, XS3, MPa', [12, 20, 25, 30, 30, 30, 30, 35, 30, 35, 35]),
@@ -169,9 +171,9 @@ export const PARAMETRY_POMINIETE: readonly ParametryPominiete[] = [
     ['6.8.7(1)', 'N', 1e6], ['6.8.7(1)', 'k_1', 0.85], ['C.1(1)', 'β do f_yk', 0.6], ['C.1(1)', 'zakres naprężeń prętów i siatek, MPa', [150, 100]],
   ]),
   pomin('Skurcz program liczy tylko w użytkowalności, bez współczynnika.', [['2.4.2.1(1)', 'γ_SH', 1]]),
-  pomin('Program nie liczy pali, belek podwalinowych, oczepów ani stóp na skale.', [
+  pomin('Program nie liczy pali, belek podwalinowych ani oczepów.', [
     ['2.4.2.5(2)', 'k_f', 1.1], ['9.8.1(3)', 'najcieńszy pręt oczepu, mm', 8], ['9.8.3(1)', 'najcieńszy pręt belki podwalinowej, mm', 8], ['9.8.3(2)', 'q_1, kN/m', 10],
-    ['9.8.4(1)', 'q_2, MPa', 5], ['9.8.4(1)', 'najcieńszy pręt na skale, mm', 8], ['9.8.5(3)', 'pal do 0,5 m²: część przekroju', 0.005], ['9.8.5(3)', 'pal od 0,5 do 1 m², cm²', 25],
+    ['9.8.5(3)', 'pal do 0,5 m²: część przekroju', 0.005], ['9.8.5(3)', 'pal od 0,5 do 1 m², cm²', 25],
     ['9.8.5(3)', 'pal ponad 1 m²: część przekroju', 0.0025],
   ]),
   pomin('Najmocniejsza stal w programie ma f_yk = 500 MPa.', [['3.2.2(3)P', 'największe f_yk, MPa', 600]]),

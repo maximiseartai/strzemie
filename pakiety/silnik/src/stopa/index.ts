@@ -26,6 +26,11 @@ export { liniaObwodu, najdalszyObwod, przebicieNaObwodzie, type ObwodPrzebicia, 
 
 export type { Podparcie, PretyKierunku } from './przekroje.ts';
 export type { ZakotwienieStopy } from './zakotwienie.ts';
+
+export { ileStrzemion, type WynikPolaczenia } from './polaczenie.ts';
+
+export type { DociskSlupa, Rozszczepienie, SlupNaStopie, StrzemionaStartowe, StykSlupa, ZakladPretaSlupa, ZakotwieniePretaSlupa } from './slup-na-stopie.ts';
+
 export type { ScinanieStopy, Wspornik, ZginanieStopy } from './zginanie.ts';
 
 export { PRZEMARZANIE_W_MIEJSCOWOSCIACH, GLEBOKOSCI_PRZEMARZANIA, type GlebokoscPrzemarzania, type Przemarzanie } from './przemarzanie.ts';

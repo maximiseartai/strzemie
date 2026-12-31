@@ -12,6 +12,7 @@ import { podlozeStopy } from './podloze.ts';
 import { nazwaWarstwy, nosnoscWarstwy } from './slabsza.ts';
 import { wyparcieDna } from './wyparcie.ts';
 import { czegoNieObejmuje, czegoNieObejmujeNosnosc } from './zakres.ts';
+import { czesciPolaczenia } from './polaczenie-kroki.ts';
 import { przebicieStopy } from './przebicie.ts';
 import { KIERUNKI_PRACY, materialyStopy } from './przekroje.ts';
 import { zakotwienieStopy } from './zakotwienie.ts';
@@ -25,7 +26,7 @@ const kroki = (nazwa: string, zapisz: (slad: Krok[]) => void): CzescRachunku => 
 
 const NORMA_ROZDZIALU: Readonly<Record<RozdzialStopy['id'], IdNormy>> = {
   dane: 'EC2-1-1:2008', obciazenia: 'EC7-1:2008', naprezenia: 'EC7-1:2008', grunt: 'EC7-1:2008', warstwy: 'EC7-1:2008', osiadanie: 'EC7-1:2008', przesuw: 'EC7-1:2008',
-  zginanie: 'EC2-1-1:2008', zakotwienie: 'EC2-1-1:2008', przebicie: 'EC2-1-1:2008', scinanie: 'EC2-1-1:2008',
+  zginanie: 'EC2-1-1:2008', zakotwienie: 'EC2-1-1:2008', przebicie: 'EC2-1-1:2008', scinanie: 'EC2-1-1:2008', polaczenie: 'EC2-1-1:2008',
 };
 
 /** Każdy warunek opisany w kombinacji, która dla niego decyduje. Jej nazwa stoi w nazwie części. */
@@ -89,6 +90,7 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
       dane.stopa.rodzaj === 'lawa' ? 'Ściana stoi na ławie na całej długości, więc jej nie przebije.' : null),
     rozdzial('scinanie', 'Ścinanie na całej szerokości', wynik.scinanie ? [kroki(w(`Kierunek ${wynik.scinanie.kierunek}`, wynik.scinanie.kombinacja), (slad) => scinanieStopy(dane, ciezar, kombinacje[wynik.scinanie!.kombinacja]!, wynik.scinanie!.kierunek, slad))] : [],
       wynik.scinanie ? null : 'Przekrój w odległości d od słupa wypada już poza stopą.'),
+    rozdzial('polaczenie', 'Połączenie ze słupem', czesciPolaczenia(dane, wynik.polaczenie, kombinacje, w)),
   ];
 }
 
@@ -118,6 +120,7 @@ const ROZDZIAL_POLA: readonly (readonly [pole: RegExp, id: RozdzialStopy['id']])
   [/^grunt\.tarcie/, 'przesuw'],
   [/^grunt/, 'grunt'],
   [/^stopa\.zbrojenie/, 'zginanie'],
+  [/^stopa\.slup/, 'polaczenie'],
 ];
 
 export const rozdzialUwagi = (pole: string): RozdzialStopy['id'] => ROZDZIAL_POLA.find(([wzor]) => wzor.test(pole))?.[1] ?? 'naprezenia';

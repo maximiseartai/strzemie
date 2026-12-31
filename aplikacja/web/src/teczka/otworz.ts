@@ -6,10 +6,9 @@ import { useTeczka, zakonczPraceWElemencie } from '../stan/teczka.ts';
 import { wstepneStropu } from '../opis/wstepne.ts';
 import { rozdzialWstepny } from '../opis/z-pozycji.ts';
 import type { RozdzialZPozycji } from '../stan/rozdzial.ts';
-import { otworzPret, otworzZeStropu, useUklad, wrocDoStropu, type SlupNadStopa } from '../stan/uklad.ts';
+import { otworzPret, otworzZeStropu, useUklad, wrocDoStropu } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { policzona } from '../stopa/model.ts';
-import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import { poZmianachUkladu, ukladElementu, type SlupAlboStopa } from './ekrany.ts';
 import { ktoraSztuka, najgorszaSztuka, otwartyElement, wpisz } from './elementy.ts';
 import { element, nazwaSztuki } from './opisy.ts';
@@ -56,12 +55,6 @@ function rygielNadSlupem(id: string, nr: number): RygielPrzySlupie | null {
   }, null);
 }
 
-function slupNaStopie(id: string, nr: number): SlupNadStopa | null {
-  const { teczka } = useTeczka.getState();
-
-  return teczka && slupWStropie(teczka, silyStropu(teczka), id, nr);
-}
-
 function rozdzialyElementu(id: string, nr: number): readonly RozdzialZPozycji[] {
   const { teczka: t } = useTeczka.getState();
   const e = t && element(t, id);
@@ -84,7 +77,7 @@ function otworzWlasnyEkran(t0: Teczka, e0: SlupAlboStopa, nr: number, ktora: 'na
   const pod = t0.polaczenia.find((p) => p.z.element === e0.id && (p.z.nr ?? 0) === nr && element(t0, p.do.element)?.rodzaj === 'stopa')?.do;
   otworzZeStropu(poczatek, {
     element: { id: e0.id, nr },
-    rygielNadSlupem: () => rygielNadSlupem(e0.id, nr), slupNaStopie: () => slupNaStopie(e0.id, nr), rozdzialy: () => rozdzialyElementu(e0.id, nr),
+    rygielNadSlupem: () => rygielNadSlupem(e0.id, nr), rozdzialy: () => rozdzialyElementu(e0.id, nr),
     nazwa: nazwaSztuki(t0, e0.id, nr), uwaga: ktoraSztuka(e0, ktora),
     naStope: pod ? () => { wrocDoStropu(); otworzElement(pod.element, pod.nr ?? 0); } : null,
     // Słup sam wie, czy jego pręty są przykładowe. W stopie przyjmuje je każda zmiana, bo stoją w danych od początku.

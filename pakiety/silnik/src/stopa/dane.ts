@@ -13,6 +13,7 @@ import type { KrokZeZrodlem } from '../normy.ts';
 
 import { zProfilGruntu } from './profil.ts';
 import { zPrzemarzanie } from './przemarzanie.ts';
+import type { SlupNaStopie } from './slup-na-stopie.ts';
 
 const dodatnia = z.number().positive();
 const nieujemna = z.number().nonnegative();
@@ -201,6 +202,7 @@ export interface DaneStopy {
   wspolczynniki: WspolczynnikiGruntu;
   zestawy: readonly ZestawSilStopy[];
   opcje: OpcjeStopy;
+  slupNaStopie?: SlupNaStopie;
 }
 
 /** Kroki dotyczące jednej rzeczy, którą ekran podświetla. */
@@ -210,7 +212,7 @@ export interface CzescStopy {
 }
 
 export interface RozdzialStopy {
-  id: 'dane' | 'obciazenia' | 'naprezenia' | 'grunt' | 'warstwy' | 'osiadanie' | 'przesuw' | 'zginanie' | 'zakotwienie' | 'przebicie' | 'scinanie';
+  id: 'dane' | 'obciazenia' | 'naprezenia' | 'grunt' | 'warstwy' | 'osiadanie' | 'przesuw' | 'zginanie' | 'zakotwienie' | 'przebicie' | 'scinanie' | 'polaczenie';
   tytul: string;
   /** Dlaczego rozdział jest pusty albo niepełny. null = nic nie brakuje. */
   uwaga: string | null;

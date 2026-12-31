@@ -1,7 +1,7 @@
 import { nieDotyczy, sprawdzenie, zeroJedynkowe } from '../sgn/wspolne.ts';
 import { zeZrodlem, type ZeZrodlem } from '../normy.ts';
 import type { Sprawdzenie } from '../wyniki.ts';
-import { bezPowtorzen, OSIADANIE, POLACZENIE_ZE_SLUPEM, SLABSZA_WARSTWA, type NieObejmuje, type CzegoNieObejmuje } from '../zakres.ts';
+import { bezPowtorzen, OSIADANIE, SLABSZA_WARSTWA, type NieObejmuje, type CzegoNieObejmuje } from '../zakres.ts';
 
 import type { DaneStopy, KierunekStopy } from './dane.ts';
 import { numerWarstwyPod, podlozeStopy } from './podloze.ts';
@@ -10,8 +10,10 @@ import { warstwyGlebiej } from './slabsza.ts';
 
 type RodzajSprawdzeniaPretow = 'zginanieStopy' | 'zakotwienieStopy' | 'minimumStopy' | 'rozstawStopy' | 'odstepStopy';
 
+type RodzajSprawdzeniaPolaczenia = 'dociskSlupa' | 'rozszczepienieStopy' | 'stykSlupa' | 'zakotwienieSlupa' | 'zakladSlupa';
+
 type RodzajSprawdzeniaBryly = 'naprezeniePodStopa' | 'nosnoscZOdplywem' | 'nosnoscBezOdplywu' | 'wyparcieDna' | 'osiadanieStopy' | 'przesuwStopy' | 'obrotStopy' | 'odrywanieStopy' | 'rdzenStopy' | 'rdzenZeZmiennymi'
-  | 'przebicieStopy' | 'przebiciePrzyLicu' | 'scinanieStopy' | 'otulinaStopy' | 'srednicaStopy';
+  | 'przebicieStopy' | 'przebiciePrzyLicu' | 'scinanieStopy' | 'otulinaStopy' | 'srednicaStopy' | RodzajSprawdzeniaPolaczenia;
 
 export type IdSprawdzeniaStopy = RodzajSprawdzeniaBryly | `${RodzajSprawdzeniaPretow}-${KierunekStopy}` | `nosnoscWarstwy-${number}`;
 
@@ -130,13 +132,18 @@ const ZAKRES_SPRAWDZENIA: Readonly<Record<RodzajSprawdzeniaStopy, (dane: DaneSto
   zginanieStopy: zawsze(ODPOR_LINIOWY, ZARYSOWANIE),
   zakotwienieStopy: zawsze(ODPOR_LINIOWY),
   przebicieStopy: zawsze(ODPOR_LINIOWY),
-  przebiciePrzyLicu: zawsze(ODPOR_LINIOWY, POLACZENIE_ZE_SLUPEM),
+  przebiciePrzyLicu: zawsze(ODPOR_LINIOWY),
   scinanieStopy: zawsze(ODPOR_LINIOWY),
   minimumStopy: zawsze(ZARYSOWANIE),
   rozstawStopy: zawsze(ZARYSOWANIE),
   odstepStopy: zawsze(),
   otulinaStopy: zawsze(),
   srednicaStopy: zawsze(),
+  dociskSlupa: zawsze(),
+  rozszczepienieStopy: zawsze(),
+  stykSlupa: zawsze(),
+  zakotwienieSlupa: zawsze(),
+  zakladSlupa: zawsze(),
 };
 
 const KONCOWKA = /-(?:[LB]|\d+)$/;
@@ -155,7 +162,7 @@ export function ocenyStopy(stopa: DaneStopy) {
   };
 }
 
-export const zakresStopy = (dane: Pick<DaneStopy, 'grunt'>, zOsiadaniem = false): CzegoNieObejmuje => [zOsiadaniem ? ROZNICA_OSIADAN : OSIADANIE, ...slabszaWarstwa(dane), POLACZENIE_ZE_SLUPEM];
+export const zakresStopy = (dane: Pick<DaneStopy, 'grunt'>, zOsiadaniem = false): CzegoNieObejmuje => [zOsiadaniem ? ROZNICA_OSIADAN : OSIADANIE, ...slabszaWarstwa(dane)];
 
 const NOSNOSC_GRUNTU: ReadonlySet<RodzajSprawdzeniaStopy> = new Set(['naprezeniePodStopa', 'nosnoscZOdplywem', 'nosnoscBezOdplywu', 'wyparcieDna']);
 

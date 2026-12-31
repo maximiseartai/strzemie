@@ -127,3 +127,7 @@ export const KIERUNKI_PRACY = (dane: DaneStopy): readonly KierunekStopy[] => (da
 
 export const cm2 = (mm2: number): number => mm2 / 100;
 export const liczba = (v: number, miejsca = 1): string => tex(v, miejsca);
+
+export const naSiatceStopy = ({ stopa: { zbrojenie: { otulina, L, B } } }: Pick<DaneStopy, 'stopa'>): number => otulina + L.srednica + B.srednica;
+
+export const naProstoWStopie = (dane: Pick<DaneStopy, 'stopa'>): number => dane.stopa.stopnie.reduce((s, { h }) => s + h * 1000, 0) - naSiatceStopy(dane);

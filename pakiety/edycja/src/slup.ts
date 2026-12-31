@@ -1,5 +1,5 @@
 import type { Json } from './json.ts';
-import { geometriaSlupa, nowyProjekt, PARAMETRY_PL, poleKola, type PretySlupa, type PrzekrojSlupa, type ZbrojenieSlupa } from '@strzemie/silnik';
+import { geometriaSlupa, najkrotszyZaklad, nowyProjekt, PARAMETRY_PL, poleKola, strzemionaNaZakladzie, type PretySlupa, type PrzekrojSlupa, type ZbrojenieSlupa } from '@strzemie/silnik';
 import { ID_SLUPA, slupNaPodporach, type ElementSlup, type KoniecSlupa, type Material, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
 import { konce, nowyId, odleglosc, pret, rola } from './uklad.ts';
 
@@ -23,13 +23,15 @@ const wymiary = (p: PrzekrojSlupa): [h: number, b: number] => (p.ksztalt === 'ko
 
 const srednicePretow = (p: PretySlupa): number[] => (p.uklad === 'okrag' ? [p.srednica] : [p.dol, p.gora, ...(p.przod.liczba > 0 ? [p.przod] : []), ...(p.tyl.liczba > 0 ? [p.tyl] : [])].map((q) => q.srednica));
 
-const wDolDoCm = (v: number): number => Math.floor(v / 10 + 1e-9) * 10;
-
 export function strzemionaDla(przekroj: PrzekrojSlupa, prety: PretySlupa, spinki: boolean): ZbrojenieSlupa['strzemiona'] {
   const srednice = srednicePretow(prety);
   const rozstaw = Math.min(20 * Math.min(...srednice), ...wymiary(przekroj), 400);
 
-  return { srednica: STRZEMIONA.find((s) => s >= Math.max(8, Math.max(...srednice) / 4)) ?? 12, rozstaw: wDolDoCm(rozstaw), rozstawPrzyKoncach: wDolDoCm(0.6 * rozstaw), spinki };
+  const srednica = Math.max(...srednice);
+
+  const naZakladzie = strzemionaNaZakladzie({ srednica, dlugosc: najkrotszyZaklad(srednica), najcienszeStrzemie: STRZEMIONA.find((s) => s >= Math.max(8, srednica / 4)) ?? 12, rozstaw, przyKoncach: 0.6 * rozstaw });
+
+  return { ...naZakladzie, spinki };
 }
 
 const SPINKA_POTRZEBNA_OD_MM = 150;

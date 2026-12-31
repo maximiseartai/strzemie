@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
-import { bezWymiarowania, dwieDrogi, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, zakotwieniePretowSlupa, type DwieDrogi, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
+import { bezWymiarowania, dwieDrogi, ileStrzemion, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, zakotwieniePretowSlupa, type DwieDrogi, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
 import { przesla } from '@strzemie/strop';
 import { krokiSlupaUkladu, type BelkaStalowaUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
 import { ktoTrzymaSlowem, masaNaMetr } from '../stal/slowa.ts';
@@ -22,8 +22,7 @@ import { jestPlyta } from '../stan/analiza.ts';
 import { opisPretow } from '@strzemie/edycja/slup';
 import { WykresMN } from '../slup/WykresMN.tsx';
 import { najgorszyKierunek, type Kierunek } from '../slup/wynik.ts';
-import type { SlupNadStopa } from '../stan/uklad.ts';
-import { PRZYKLADOWY_SLUP } from '../stopa/slowa.ts';
+import { PRZYJETY_SLUP } from '../stopa/slowa.ts';
 import { jednakoweMomenty } from '../teczka/momenty.ts';
 import { jestSilaPodluzna, OPIS_SILY_PODLUZNEJ, pominieteZSilami, type MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
 import { tytulPozycji, type PolkaKartki, type PozycjaKartki, type WierszListy } from './kartka.ts';
@@ -380,7 +379,7 @@ export const KROKI_SLUPA = {
 } as const satisfies Record<IdRozdzialuSlupa, DzialKrokow>;
 
 export const KROKI_STOPY = {
-  dane: 'geometria', obciazenia: 'statyka', naprezenia: 'statyka', grunt: 'nosnosc', przesuw: 'nosnosc', zginanie: 'nosnosc', zakotwienie: 'nosnosc', przebicie: 'nosnosc', scinanie: 'nosnosc',
+  dane: 'geometria', obciazenia: 'statyka', naprezenia: 'statyka', grunt: 'nosnosc', przesuw: 'nosnosc', zginanie: 'nosnosc', zakotwienie: 'nosnosc', przebicie: 'nosnosc', scinanie: 'nosnosc', polaczenie: 'nosnosc',
   warstwy: 'nosnosc', osiadanie: 'uzytkowalnosc',
 } as const satisfies Record<RozdzialStopy['id'], DzialKrokow>;
 
@@ -486,7 +485,9 @@ function opisGruntu(g: Grunt): WierszListy | null {
 
 const mm = (v: number): string => zJednostka(v, 'wymiar');
 
-function zakotwienieSlupa(s: PoliczonaStopa, slup: SlupNadStopa, pelne: boolean, nowe: BezPowtorzen): ReactNode[] {
+function zakotwienieSlupa(s: PoliczonaStopa, pelne: boolean, nowe: BezPowtorzen): ReactNode[] {
+  const { slup, przyjety, strzemiona } = s.wynik.polaczenie;
+
   const wyniki = zakotwieniePretowSlupa(s.dane, slup);
 
   return [
@@ -496,7 +497,7 @@ function zakotwienieSlupa(s: PoliczonaStopa, slup: SlupNadStopa, pelne: boolean,
         <thead><tr><th scope="col">Pręty startowe</th><th scope="col">Potrzeba l<sub>bd</sub></th><th scope="col">Prosto w stopie</th><th scope="col">Zagięcie</th><th scope="col">Zakład ze słupem</th></tr></thead>
         <tbody>{wyniki.map((w) => <tr key={w.srednica}><th scope="row">⌀{liczba(w.srednica, 'wymiar')}</th><td>{mm(w.lbd)}</td><td>{mm(w.naProsto)}</td><td>{mm(w.ramie)}</td><td>{mm(w.zaklad)}</td></tr>)}</tbody>
       </table>
-      <p className={notka.dopisek}>Pręty stoją na siatce i są zakotwione tak, jakby były w pełni wykorzystane.{slup.przyklad ? ` ${PRZYKLADOWY_SLUP}` : ''}</p>
+      <p className={notka.dopisek}>Pręty stoją na siatce i są zakotwione tak, jakby były w pełni wykorzystane. Obejmują je {ileStrzemion(strzemiona)}.{przyjety ? ` ${PRZYJETY_SLUP}` : ''}</p>
     </div>,
     ...(pelne ? wyniki.flatMap((w) => krokiZNaglowkiem(`startowe-${w.srednica}`, <h3>Pręty startowe ⌀{liczba(w.srednica, 'wymiar')}</h3>, nowe(w.kroki))) : []),
   ];
@@ -539,7 +540,7 @@ function zeStopy(k: Kontekst, s: PoliczonaStopa | null): RozdzialyRachunku {
             ['Otulina od spodu', zJednostka(s.dane.stopa.zbrojenie.otulina, 'wymiar')],
           ]} />
         </div>,
-        ...(p.slupNaStopie ? zakotwienieSlupa(s, p.slupNaStopie, pelne, nowe) : []),
+        ...zakotwienieSlupa(s, pelne, nowe),
       ]),
       ...zasadyKonstrukcyjne(k),
     ] : zdanie(BEZ_PRETOW),

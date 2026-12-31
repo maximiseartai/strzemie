@@ -1,6 +1,5 @@
 import { czyPozar } from '@strzemie/silnik';
 import { opisaneWarstwy, type Element, type Teczka } from '@strzemie/strop';
-import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import type { DoDopisania } from './koniec.tsx';
 import { zakresSlowami, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
 import { wstepneStropu } from './wstepne.ts';
@@ -47,12 +46,6 @@ function elementu(t: Teczka, e: Element): string[] {
   }
 }
 
-function zPretamiWStopie({ t, sily, pozycje }: OpisStropu, { element: e, sztuka }: PozycjaOpisu): boolean {
-  const stopy = pozycje.filter((q) => q.element.rodzaj === 'stopa' && (q.element.id === e.id || t.polaczenia.some((p) => p.z.element === e.id && p.do.element === q.element.id)));
-
-  return stopy.some((q) => slupWStropie(t, sily, q.element.id, q.element.id === e.id ? sztuka : q.sztuka) !== null);
-}
-
 const doPoprawienia = (p: PozycjaOpisu): string[] => {
   if (p.stan === 'bezPretow') return ['Pręty. Nikt ich jeszcze nie dobrał, więc nośności nie ma.'];
 
@@ -69,7 +62,7 @@ export function doDopisania(o: OpisStropu, wybrane: ReadonlySet<string>): DoDopi
 
   return [
     { tytul: 'Założenia', punkty: zalozenia(o) },
-    ...pozycje.filter((p) => wybrane.has(p.element.id)).map((p) => ({ tytul: `Poz. ${p.nr}. ${p.nazwa}`, punkty: [...doPoprawienia(p), ...pytania(p), ...pozaTabela(p), ...zakresSlowami(p.rachunek, zPretamiWStopie(o, p)), ...elementu(t, p.element)] })),
+    ...pozycje.filter((p) => wybrane.has(p.element.id)).map((p) => ({ tytul: `Poz. ${p.nr}. ${p.nazwa}`, punkty: [...doPoprawienia(p), ...pytania(p), ...pozaTabela(p), ...zakresSlowami(p.rachunek), ...elementu(t, p.element)] })),
     ...nieliczone.map((q) => ({ tytul: q.nazwa, punkty: [q.powod] })),
   ];
 }

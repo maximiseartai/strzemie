@@ -1,4 +1,4 @@
-import { DOCISK_SLUPA, POLACZENIE_ZE_SLUPEM, TABELA_ODDZIALYWAN, ZAKOTWIENIE_W_STOPIE, ZAKRES_ELEMENTU, zakresSlupa, zapasSlupa, type IdOddzialywania, type NieObejmuje, type Plyta, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy } from '@strzemie/silnik';
+import { TABELA_ODDZIALYWAN, ZAKRES_ELEMENTU, zakresSlupa, zapasSlupa, type IdOddzialywania, type NieObejmuje, type Plyta, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy } from '@strzemie/silnik';
 import {
   ileSztuk, nazwaElementu, PODSTAWA, policzSily, pozycjeStropu, silySztuki, sprawdzElement, stanElementu, zbierzObciazenia,
   type Element, type PozycjaStropu, type Sily, type SilySztuki, type StanElementu, type Teczka, type WynikElementu, type ZebraneObciazenia, type ZPozycji,
@@ -113,13 +113,7 @@ export function nieObejmuje(r: Rachunek): readonly NieObejmuje[] {
   }
 }
 
-function bezPolaczenia(r: Rachunek): readonly NieObejmuje[] {
-  return nieObejmuje(r).flatMap((q) => (q.id === ZAKOTWIENIE_W_STOPIE.id ? [] : [q.id === POLACZENIE_ZE_SLUPEM.id ? DOCISK_SLUPA : q]));
-}
-
-export const zdanieZPretamiWStopie = (zdanie: string): string => zdanie.replace(POLACZENIE_ZE_SLUPEM.dopelniacz, DOCISK_SLUPA.dopelniacz);
-
-export const zakresSlowami = (r: Rachunek, zPretamiWStopie = false): string[] => (zPretamiWStopie ? bezPolaczenia(r) : nieObejmuje(r)).map(({ tresc, punkt }) => (punkt ? `${tresc} ${punkt}.` : tresc));
+export const zakresSlowami = (r: Rachunek): string[] => nieObejmuje(r).map(({ tresc, punkt }) => (punkt ? `${tresc} ${punkt}.` : tresc));
 
 export function uwagiRachunku(r: Rachunek): readonly Uwaga[] {
   const { wynik } = r;

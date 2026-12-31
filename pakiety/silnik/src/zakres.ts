@@ -19,16 +19,6 @@ export const SLABSZA_WARSTWA: NieObejmuje = {
   id: 'slabszaWarstwa', dopelniacz: 'słabszej warstwy głębiej', punkt: 'EC7, 6.5.2.2(5)', tresc: 'Sprawdzona jest tylko warstwa pod stopą. Słabsza głębiej może zdecydować o wymiarach.',
 };
 
-export const POLACZENIE_ZE_SLUPEM: NieObejmuje = {
-  id: 'polaczenieZeSlupem', dopelniacz: 'połączenia ze słupem', punkt: '6.7, 8.7', tresc: 'Docisku słupa do stopy i zakładu prętów słupa z prętami wypuszczonymi ze stopy nikt tu nie liczy.',
-};
-
-export const DOCISK_SLUPA: NieObejmuje = { id: 'dociskSlupa', dopelniacz: 'docisku słupa', punkt: '6.7', tresc: 'Docisku słupa do stopy nikt tu nie liczy.' };
-
-export const ZAKOTWIENIE_W_STOPIE: NieObejmuje = {
-  id: 'zakotwienieWStopie', dopelniacz: 'zakotwienia w stopie', punkt: '8.4, 8.7', tresc: 'Zakotwienia prętów słupa w stopie i ich zakładu z prętami wypuszczonymi ze stopy nikt tu nie liczy.',
-};
-
 const RYSY_SLUPA: NieObejmuje = { id: 'rysySlupa', dopelniacz: 'rys', punkt: '7.3', tresc: 'Szerokość rys w słupie nie jest sprawdzana.' };
 
 const POZAR_SLUPA: NieObejmuje = { id: 'pozarSlupa', dopelniacz: 'pożaru', punkt: 'PN-EN 1992-1-2', tresc: 'Nie wybrano klasy odporności ogniowej, więc pożar nie jest sprawdzony.' };
@@ -43,9 +33,8 @@ export const ZAKRES_ELEMENTU: Readonly<Record<SprawdzanyElement, CzegoNieObejmuj
   ],
   slup: [
     RYSY_SLUPA,
-    ZAKOTWIENIE_W_STOPIE,
   ],
-  stopa: [OSIADANIE, SLABSZA_WARSTWA, POLACZENIE_ZE_SLUPEM],
+  stopa: [OSIADANIE, SLABSZA_WARSTWA],
   belkaStalowa: [
     { id: 'polaczeniaStali', dopelniacz: 'połączeń', punkt: 'PN-EN 1993-1-8', tresc: 'Śrub, spoin i blach, którymi belka trzyma się podciągu albo słupa, nikt tu nie liczy.' },
     { id: 'srodnikNadPodpora', dopelniacz: 'środnika nad podporą', punkt: 'PN-EN 1993-1-5, 6', tresc: 'Nacisk podpory może zgnieść albo wybrzuszyć środnik. Tego program nie sprawdza.' },

@@ -19,6 +19,11 @@ const SKUTKI: Readonly<Record<RodzajSprawdzeniaStopy, string>> = {
   scinanieStopy: 'Stopa pęknie na całej szerokości',
   zginanieStopy: 'Za mało prętów w stopie',
   zakotwienieStopy: 'Pręty wyciągną się z betonu',
+  dociskSlupa: 'Słup zgniecie beton stopy',
+  rozszczepienieStopy: 'Słup rozepchnie stopę',
+  stykSlupa: 'Stopa nie przejmie sił ze słupa',
+  zakotwienieSlupa: 'Pręty słupa wyciągną się ze stopy',
+  zakladSlupa: 'Pręty słupa rozjadą się na zakładzie',
   przesuwStopy: 'Stopa się przesunie',
   odrywanieStopy: 'Stopa za bardzo się odrywa',
   osiadanieStopy: 'Stopa osiądzie za bardzo',
@@ -48,6 +53,8 @@ const KROTKO: Partial<Record<RodzajSprawdzeniaStopy, string>> = {
   naprezeniePodStopa: 'Nacisk na grunt', nosnoscZOdplywem: 'Nośność gruntu', nosnoscBezOdplywu: 'Nośność gruntu', scinanieStopy: 'Ścinanie', odrywanieStopy: 'Odrywanie', rdzenStopy: 'Rdzeń', rdzenZeZmiennymi: 'Rdzeń', obrotStopy: 'Obrót',
 };
 
+const OD_PRETOW_SLUPA: ReadonlySet<string> = new Set<RodzajSprawdzeniaStopy>(['stykSlupa', 'zakotwienieSlupa', 'zakladSlupa']);
+
 export interface OdpowiedzStopy {
   zdanie: string;
   pod: string;
@@ -64,7 +71,8 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
     // Silnik zaczyna czasem od tego samego zdania, które stoi już na górze.
     return { zdanie, pod: zle.opis.replace(`${zdanie}. `, ''), zle, blad: false };
   }
-  const naj = naLiscie(r.wynik.sprawdzenia).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
+  const { sprawdzenia, polaczenie } = r.wynik;
+  const naj = naLiscie(sprawdzenia).filter((s) => !polaczenie.przyjety || !OD_PRETOW_SLUPA.has(s.id)).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
   const nazwa = KROTKO[rodzajSprawdzenia(naj.id)] ?? naj.nazwa;
 
   return { zdanie: 'Stopa spełnia warunki', pod: `Najbliżej granicy jest ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}, ${wykorzystanie(naj.wytezenie)}. ${zastrzezenieStopy(r.wynik)}`, zle: null, blad: false };
@@ -72,4 +80,4 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
 
 export const jestPrzebita = ({ przebicie }: WynikStopy): boolean => (przebicie?.wytezenie ?? 0) > 1;
 
-export const PRZYKLADOWY_SLUP = 'Pręty słupa są przykładowe, bo nikt ich jeszcze nie dobrał. Po ich zmianie ten rachunek też się zmieni.';
+export const PRZYJETY_SLUP = 'Prętów słupa nikt jeszcze nie dobrał, więc program przyjął najmniejsze, które przenoszą te siły.';

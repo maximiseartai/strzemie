@@ -31,10 +31,11 @@ const ROZDZIAL: Readonly<Record<RodzajSprawdzeniaStopy, RozdzialStopy['id']>> = 
   odrywanieStopy: 'naprezenia', rdzenStopy: 'naprezenia', rdzenZeZmiennymi: 'naprezenia',
   zakotwienieStopy: 'zakotwienie', przebicieStopy: 'przebicie', przebiciePrzyLicu: 'przebicie', scinanieStopy: 'scinanie',
   zginanieStopy: 'zginanie', minimumStopy: 'zginanie', rozstawStopy: 'zginanie', odstepStopy: 'zginanie', otulinaStopy: 'zginanie', srednicaStopy: 'zginanie',
+  dociskSlupa: 'polaczenie', rozszczepienieStopy: 'polaczenie', stykSlupa: 'polaczenie', zakotwienieSlupa: 'polaczenie', zakladSlupa: 'polaczenie',
 };
 
 const ROZDZIALY = {
-  dane: true, obciazenia: true, naprezenia: true, grunt: true, warstwy: true, osiadanie: true, przesuw: true, zginanie: true, zakotwienie: true, przebicie: true, scinanie: true,
+  dane: true, obciazenia: true, naprezenia: true, grunt: true, warstwy: true, osiadanie: true, przesuw: true, zginanie: true, zakotwienie: true, przebicie: true, scinanie: true, polaczenie: true,
 } as const satisfies Record<RozdzialStopy['id'], true>;
 
 const jestRozdzialem = (id: string): id is RozdzialStopy['id'] => id in ROZDZIALY;

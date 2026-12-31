@@ -7,7 +7,7 @@
  */
 import type { ComponentType } from 'react';
 import { create } from './magazyn.ts';
-import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
+import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import type { RozdzialZPozycji } from './rozdzial.ts';
 import { teSame } from '@strzemie/edycja/slad';
@@ -64,10 +64,6 @@ export interface InnaGrupa {
   Tresc?: ComponentType;
 }
 
-export interface SlupNadStopa extends SlupNaStopie {
-  readonly przyklad: boolean;
-}
-
 /** Słup albo stopa ze stropu na swoim ekranie. Dokumentem zostaje strop, więc układ nie jest nigdzie zapisywany osobno, a każda jego zmiana od razu wraca do stropu. */
 export interface ZeStropu {
   element: ElementNaEkranie;
@@ -78,7 +74,6 @@ export interface ZeStropu {
   /** Otwiera stopę, na której stoi ten słup. null = nie stoi na żadnej. */
   naStope: (() => void) | null;
   rygielNadSlupem?: () => RygielPrzySlupie | null;
-  slupNaStopie?: () => SlupNadStopa | null;
   rozdzialy?: () => readonly RozdzialZPozycji[];
   /** Nikt nie wybrał jeszcze prętów, więc widać te na początek. */
   przyklad(uklad: Uklad): boolean;

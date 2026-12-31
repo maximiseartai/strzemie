@@ -304,6 +304,7 @@ export interface MaterialyGraniczne {
   epsCu2: number;
   n: number;
   fyd: number;
+  fydSciskania?: number;
   Es: number;
 }
 
@@ -351,7 +352,7 @@ const odksztalceniaGraniczne = ({ epsC2, epsCu2 }: MaterialyGraniczne, H: number
 /** Siły w stanie granicznym: [N, M, M_bok] względem środka ciężkości. */
 function silyGraniczne(p: PrzekrojUkosny, m: MaterialyGraniczne, { cos, sin, vMin, H }: Kierunek, t: number, wynik: Float64Array): void {
   const [skrot, k] = odksztalceniaGraniczne(m, H, t);
-  const { fcd, epsC2, n, fyd, Es } = m;
+  const { fcd, epsC2, n, fyd, fydSciskania = fyd, Es } = m;
   const e0 = -skrot - k * vMin;
   const [cy, cz] = [-cos, sin];
   let F = 0, Fv = 0, Fw = 0;
@@ -402,7 +403,7 @@ function silyGraniczne(p: PrzekrojUkosny, m: MaterialyGraniczne, { cos, sin, vMi
     let f: number;
     if (eps >= 0) f = As * Math.min(Es * eps, fyd);
     else if (!trzymany) continue;
-    else f = As * ((-eps >= epsC2 ? fcd : fcd * (1 - (1 + eps / epsC2) ** n)) - Math.min(-Es * eps, fyd));
+    else f = As * ((-eps >= epsC2 ? fcd : fcd * (1 - (1 + eps / epsC2) ** n)) - Math.min(-Es * eps, fydSciskania));
     F += f;
     Sy += f * y;
     Sz += f * z;
@@ -489,6 +490,7 @@ export interface OpisStanuGranicznego {
   /** Gdzie działają obie siły, względem środka ciężkości betonu. */
   rozciaganie: { y: number; z: number };
   sciskanie: { y: number; z: number };
+  srodekNaciskuBetonu: { y: number; z: number };
   odksztalcenia: Odksztalcenia;
 }
 
@@ -516,10 +518,19 @@ export function opiszStanGraniczny(p: PrzekrojUkosny, m: MaterialyGraniczne, { k
   // M = -ΣF·y i M_bok = ΣF·z, a ściskanie ma przeciwny znak niż rozciąganie.
   const sciskanie = Fc > 0 ? { y: (Sy + w[1]!) / Fc, z: (Sz - w[2]!) / Fc } : { y: 0, z: 0 };
   const rozciaganie = Fs > 0 ? { y: Sy / Fs, z: Sz / Fs } : { y: 0, z: 0 };
+
+  const samBeton = new Float64Array(3);
+
+  silyGraniczne({ ...p, prety: [] }, m, kierunek, t, samBeton);
+
+  const [sila = 0, moment = 0, momentBok = 0] = samBeton;
+
+  const srodekNaciskuBetonu = sila < 0 ? { y: -moment / sila, z: momentBok / sila } : { y: 0, z: 0 };
+
   return {
     x: k > 0 ? skrot / k : Infinity, d1, epsStali: k * d1 - skrot, epsBetonu: -skrot, Fs, Fc, AsRozciagane_mm2,
     // Gdy nic nie jest rozciągane, ramię mierzymy do pręta, który pierwszy zacząłby się rozciągać.
-    z: (Fs > 0 ? v(rozciaganie) : vMin + d1) - v(sciskanie), rozciaganie, sciskanie,
+    z: (Fs > 0 ? v(rozciaganie) : vMin + d1) - v(sciskanie), rozciaganie, sciskanie, srodekNaciskuBetonu,
     odksztalcenia: { e0: -skrot - k * vMin, ky: -k * cos, kz: k * sin },
   };
 }

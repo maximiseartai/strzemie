@@ -4,9 +4,10 @@
  * W osiach układu L leży wzdłuż x, a B wzdłuż z, tak jak w `silyZReakcji`.
  */
 import {
-  betonKlasy, nowyProjekt, OPCJE_STOPY, PARAMETRY_PL, policzStope, stalGatunku, WSPOLCZYNNIKI_GRUNTU_PL, zStopa, type DaneStopy, type KlasaBetonu, type Stopa, type Uwaga, type WynikStopy, type ZestawSilStopy,
+  betonKlasy, nowyProjekt, OPCJE_STOPY, PARAMETRY_PL, policzStope, stalGatunku, WSPOLCZYNNIKI_GRUNTU_PL, zStopa, type DaneStopy, type KlasaBetonu, type SlupNaStopie, type Stopa, type Uwaga, type WynikStopy, type ZestawSilStopy,
 } from '@strzemie/silnik';
 import { element } from './belka.ts';
+import { betonMaterialu } from './cechy.ts';
 import { parametryWRamie, ramaWKombinacjach, type RamaWKombinacjach } from './rama.ts';
 import { zUklad, type ElementStopa, type Pret, type PrzekrojUkladu, type Uklad } from './schemat.ts';
 import { silyNaStope } from './zestawienia.ts';
@@ -46,6 +47,30 @@ const przekrojSlupa = (id: string, slup: SlupStopy, obrot: boolean): PrzekrojUkl
   (slup.ksztalt === 'kolo' ? { id, rodzaj: 'kolo', srednica: slup.srednica }
     : { id, rodzaj: 'ksztalt', ksztalt: { ksztalt: 'prostokat', ...(obrot ? { b: slup.L, h: slup.B } : { b: slup.B, h: slup.L }) } });
 
+type PretySlupa = NonNullable<ElementStopa['pretySlupa']>;
+
+function pretySlupaNad(uklad: Uklad, { wezel, pretySlupa }: Pick<ElementStopa, 'wezel' | 'pretySlupa'>): PretySlupa | null {
+  if (pretySlupa) return pretySlupa;
+  const p = pretSlupa(uklad, wezel);
+
+  const e = uklad.elementy?.find((q) => q.rodzaj === 'slup' && p !== null && q.prety.includes(p.id));
+
+  return p && e?.rodzaj === 'slup' ? { zbrojenie: e.zbrojenie, stal: e.stalPodluzna, wzdluzL: obrocony(p) ? 'b' : 'h' } : null;
+}
+
+function slupNaStopie(uklad: Uklad, e: ElementStopa, slup: SlupStopy): SlupNaStopie | null {
+  const prety = pretySlupaNad(uklad, e);
+
+  const material = uklad.materialy.find((m) => m.id === pretSlupa(uklad, e.wezel)?.material);
+
+  if (!prety || material?.rodzaj !== 'beton') return null;
+  const { zbrojenie, stal, wzdluzL } = prety;
+
+  const przekroj: SlupNaStopie['dane']['przekroj'] = slup.ksztalt === 'kolo' ? slup : { ksztalt: 'prostokat', ...(wzdluzL === 'h' ? { h: slup.L, b: slup.B } : { h: slup.B, b: slup.L }) };
+
+  return { wzdluzL, dane: { przekroj, zbrojenie, beton: betonMaterialu(material).beton, stal: stalGatunku(stal), parametry: parametryWRamie(uklad, e.parametry) } };
+}
+
 /** Odwrotność `slupStopy`. */
 export function zmienSlupStopy(uklad: Uklad, { wezel }: Pick<ElementStopa, 'wezel'>, slup: SlupStopy): Uklad {
   const p = pretSlupa(uklad, wezel);
@@ -70,8 +95,10 @@ export function policzStopeUkladu(uklad: Uklad, idElementu: string): StopaUkladu
   if (!slup) return { ok: false, element: e, uwagi: [blad('stopa.slup', 'Słup nad stopą musi być prostokątny albo okrągły.')] };
   const stopa = zStopa.safeParse({ ...e.stopa, slup });
   if (!stopa.success) return { ok: false, element: e, uwagi: stopa.error.issues.map((i) => blad(['stopa', ...i.path].join('.'), i.message)) };
+  const nad = slupNaStopie(uklad, e, slup);
+
   const dane: DaneStopy = {
-    stopa: stopa.data, grunt: e.grunt, beton: betonKlasy(e.beton), stal: stalGatunku(e.stal), ciezar: e.ciezar, kruszywo: e.kruszywo, parametry: parametryWRamie(uklad, e.parametry),
+    ...(nad && { slupNaStopie: nad }), stopa: stopa.data, grunt: e.grunt, beton: betonKlasy(e.beton), stal: stalGatunku(e.stal), ciezar: e.ciezar, kruszywo: e.kruszywo, parametry: parametryWRamie(uklad, e.parametry),
     wspolczynniki: { ...WSPOLCZYNNIKI_GRUNTU_PL, ...e.wspolczynniki }, opcje: { ...OPCJE_STOPY, ...e.opcje }, zestawy: e.sily,
   } as DaneStopy;
   return { ok: true, element: e, dane, wynik: policzStope(dane) };

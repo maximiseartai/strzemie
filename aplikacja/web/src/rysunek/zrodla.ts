@@ -10,7 +10,6 @@ import { useWynik } from '../powierzchnia/wynik.ts';
 import { wynikSlupa, type PoliczonySlup } from '../slup/wynik.ts';
 import { nazwaStopy } from '../opis/rama/tresc.ts';
 import { policzona } from '../stopa/model.ts';
-import { slupNadStopa } from '../stopa/slup-nad-stopa.ts';
 import { gabaryt, konce, nazwaPreta, pret, rola, wWezle } from '@strzemie/edycja/uklad';
 import { useOpcjeSlupa, type OpcjeSlupa } from './opcje.ts';
 
@@ -52,7 +51,7 @@ function otoczenieWRamie(w: PoliczonySlup, nazwa: string): OtoczenieSlupa {
 
 const PRZYKLADOWE = 'Zbrojenie przykładowe, nikt go jeszcze nie dobrał.';
 
-const PRZYKLADOWY_SLUP = 'Pręty startowe są z przykładowego zbrojenia słupa, bo nikt go jeszcze nie dobrał.';
+const PRZYJETY_SLUP = 'Prętów słupa nikt jeszcze nie dobrał, więc pręty startowe są z najmniejszego zbrojenia, które przenosi te siły.';
 
 const PRZEKROCZONE = 'Co najmniej jeden warunek jest przekroczony. Najpierw popraw ten element, a potem drukuj rysunek.';
 
@@ -82,13 +81,13 @@ function zeStopy(uklad: Uklad): Zrodlo {
 
   if (!s.ok) return { powod: 'Najpierw popraw stopę.' };
   const { zeStropu, stopa } = useUklad.getState();
-  const slup = slupNadStopa({ uklad, stopa, zeStropu });
+  const { slup, przyjety, strzemiona } = s.wynik.polaczenie;
 
   const nazwa = stopa === null ? (s.element.nazwa ?? uklad.nazwa) : nazwaStopy(stopa);
 
-  const rysunek = rysunekStopy(s.dane, slup, nazwa);
+  const rysunek = rysunekStopy(s.dane, slup, nazwa, strzemiona);
 
-  return { rysunek: zOstrzezeniem({ ...rysunek, uwagi: [...(slup?.przyklad ? [PRZYKLADOWY_SLUP] : []), ...rysunek.uwagi] }, zeStropu?.przyklad(uklad) ?? false, s.wynik.sprawdzenia), opcje: null };
+  return { rysunek: zOstrzezeniem({ ...rysunek, uwagi: [...(przyjety ? [PRZYJETY_SLUP] : []), ...rysunek.uwagi] }, zeStropu?.przyklad(uklad) ?? false, s.wynik.sprawdzenia), opcje: null };
 }
 
 export function useZrodlo(): Zrodlo {

@@ -15,4 +15,7 @@ export { krokiSlupa } from './kroki.ts';
 export { ocenaZestawow, ocenSlup, policzSlup, wykorzystanieZestawu, type UkosneSlupa, type WynikKierunku, type WynikSlupa, type WynikZestawu } from './ocena.ts';
 export { scinanieSlupa, type ScinanieSlupa } from './scinanie.ts';
 export { skalujZestaw, zapasSlupa, type ZapasSlupa } from './zapas.ts';
+
+export { najkrotszyZaklad, strzemionaNaZakladzie, zakladWSlupie, type StrzemionaNaZakladzie, type ZakladWSlupie } from './zaklad.ts';
+
 export type { Plaszczyzna } from '../przekroj/kierunek.ts';

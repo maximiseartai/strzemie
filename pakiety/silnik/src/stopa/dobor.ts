@@ -94,10 +94,14 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
 /** Warunki, które zależą od prętów. Reszta mówi już, że stopa jest za niska. */
 const OD_PRETOW = /^(zginanie|zakotwienie|minimum|rozstaw|odstep)Stopy-/;
 
+const OD_POLACZENIA: ReadonlySet<string> = new Set(['stykSlupa', 'zakotwienieSlupa', 'zakladSlupa']);
+
+const winaSlupa = ({ polaczenie: { styk } }: WynikStopy, id: string): boolean => styk.samSlup > 1 && OD_POLACZENIA.has(id);
+
 /** Pręty do stopy o tych wymiarach. Przebicia nie ratujemy dodatkowymi prętami, bo pomagają mało, a wyższa stopa dużo. null = stopa jest za niska. */
 function zPretami(dane: DaneStopy, srednice: readonly number[]): { stopa: Stopa; wynik: WynikStopy } | null {
   const w = dobierzPretyStopy(dane, srednice);
-  return w && !w.wynik.sprawdzenia.some((s) => s.status === 'przekroczone') ? w : null;
+  return w && !w.wynik.sprawdzenia.some((s) => s.status === 'przekroczone' && !winaSlupa(w.wynik, s.id)) ? w : null;
 }
 
 /**

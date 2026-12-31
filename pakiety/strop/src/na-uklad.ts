@@ -130,6 +130,7 @@ export function ukladStopy(t: Teczka, s: SilySztuki): Uklad {
   return nowaStopa({
     nazwa: stopa.nazwa, slup: przekroj, betonSlupa: slup?.ustawienia?.beton ?? m.beton, stopa: ksztalt, grunt, ciezar, beton, stal, kruszywo, parametry: stopa.parametry,
     ...(wspolczynniki && { wspolczynniki: bezPustych(wspolczynniki) }), ...(opcje && { opcje: bezPustych(opcje) }), sily: silyNaStope(s, t),
+    ...(slup?.zbrojenie && { pretySlupa: { zbrojenie: slup.zbrojenie, stal: slup.ustawienia?.stalPodluzna ?? m.stalPodluzna, wzdluzL: 'b' } as const }),
   });
 }
 

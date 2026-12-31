@@ -2,6 +2,8 @@
  * Dobór prętów słupa: od najlżejszego układu w górę, aż któryś spełni wszystko. Każdy kandydat przechodzi pełne sprawdzenie, bo mocniejsze
  * zbrojenie zmienia też smukłość graniczną i drugi rząd. Program niczego nie zmienia sam, oddaje gotowe zbrojenia do wyboru.
  */
+import { zakotwieniePelne } from '../wykaz/zaklad.ts';
+import { strzemionaNaZakladzie } from './zaklad.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import type { DaneSlupa, ZbrojenieSlupa } from './dane.ts';
 import { granicePretow } from './konstrukcja.ts';
@@ -30,7 +32,6 @@ const STRZEMIONA = [6, 8, 10, 12] as const;
 const NAJWIECEJ_W_RZEDZIE = 8;
 /** Tyle razy cięższe zbrojenie jest jeszcze wyborem, gdy ma mniej prętów. */
 const ZA_CIEZKIE = 1.3;
-const wDol = (mm: number, krok: number): number => Math.floor(mm / krok + 1e-9) * krok;
 const razem = (z: ZbrojenieSlupa): number => (z.prety.uklad === 'okrag' ? z.prety.liczba : z.prety.dol.liczba + z.prety.gora.liczba + z.prety.przod.liczba + z.prety.tyl.liczba);
 
 /** @param symetria `obie` = tyle samo prętów na przeciwnych bokach, `brak` = `dol` i `gora` osobno, gdy moment ma zawsze ten sam znak */
@@ -71,12 +72,13 @@ function ukladyPretow({ przekroj }: DaneSlupa, srednica: number, symetria: 'obie
   return od(2, wRzedzie).flatMap((dol) => (symetria === 'obie' ? [dol] : od(2, wRzedzie)).flatMap((gora) => od(0, naBoku).map((bok) => ({ uklad: 'boki' as const, dol: w(dol), gora: w(gora), przod: w(bok), tyl: w(bok) }))));
 }
 
-function zeStrzemionami({ przekroj, zbrojenie }: DaneSlupa, prety: ZbrojenieSlupa['prety'], srednica: number): ZbrojenieSlupa {
+function zeStrzemionami({ przekroj, zbrojenie, beton, stal, parametry }: DaneSlupa, prety: ZbrojenieSlupa['prety'], srednica: number): ZbrojenieSlupa {
   const [h, b] = przekroj.ksztalt === 'kolo' ? [przekroj.srednica, przekroj.srednica] : [przekroj.h, przekroj.b];
   const strzemie = STRZEMIONA.find((s) => s >= Math.max(zbrojenie.strzemiona.srednica, srednica / 4)) ?? zbrojenie.strzemiona.srednica;
   const najrzadziej = Math.min(20 * srednica, h, b, 400);
   const { odcinekPrzyKoncach: _, ...strzemiona } = zbrojenie.strzemiona;
-  const bezSpinek: ZbrojenieSlupa = { ...zbrojenie, prety, strzemiona: { ...strzemiona, srednica: strzemie, rozstaw: wDol(najrzadziej, 10), rozstawPrzyKoncach: wDol(0.6 * najrzadziej, 10), spinki: false } };
+  const naZakladzie = strzemionaNaZakladzie({ srednica, dlugosc: zakotwieniePelne({ beton, stal, parametry }, srednica).zaklad, najcienszeStrzemie: strzemie, rozstaw: najrzadziej, przyKoncach: 0.6 * najrzadziej });
+  const bezSpinek: ZbrojenieSlupa = { ...zbrojenie, prety, strzemiona: { ...strzemiona, ...naZakladzie, spinki: false } };
   if (prety.uklad === 'okrag') return bezSpinek;
   const { prety: lista } = geometriaSlupa({ przekroj, zbrojenie: bezSpinek });
   const naroza = lista.filter((p) => p.narozny);

@@ -1,10 +1,12 @@
 /** Obliczenia stopy: każda kombinacja przez każdy warunek, a na liście sprawdzeń zostaje najgorsza. */
 import { pl } from '../sgn/wspolne.ts';
 import type { Uwaga } from '../wyniki.ts';
+import type { DaneSlupa } from '../slup/dane.ts';
 import { SLABSZA_WARSTWA, type CzegoNieObejmuje } from '../zakres.ts';
 import { wysokosc, type DaneStopy, type KierunekStopy } from './dane.ts';
 import { katTarcia, nosnoscGruntu, obrot, podanyOpor, przesuw, staleZObuStron, type NosnoscGruntu, type Obrot, type PodanyOpor, type Przesuw } from './grunt.ts';
 import { ciezarStopy, kombinacjeStopy, type CiezarStopy, type KombinacjaStopy } from './obciazenia.ts';
+import { ocenPolaczenie, sprawdzeniaPolaczenia, type WynikPolaczenia } from './polaczenie.ts';
 import { przebicieStopy, type PrzebicieStopy } from './przebicie.ts';
 import { uwagiPrzemarzania } from './przemarzanie.ts';
 import { cm2, KIERUNKI_PRACY, podparcia, pretyStopy, type PretyKierunku } from './przekroje.ts';
@@ -53,6 +55,7 @@ export interface WynikStopy {
   scinanie: Najgorszy<ScinanieStopy> | null;
   /** Najgorsze podparcie. null = ława albo stopa, która się przewraca. */
   przebicie: Najgorszy<PrzebicieStopy> | null;
+  polaczenie: WynikPolaczenia;
   /** Kombinacja, w której grunt jest wykorzystany najbardziej. Od niej ekran zaczyna rysunek odporu. */
   miarodajna: number;
   sprawdzenia: SprawdzenieStopy[];
@@ -66,6 +69,7 @@ function najgorszy<T>(kombinacje: readonly KombinacjaStopy[], policz: (k: Kombin
     const w = policz(k);
     if (w !== null && (!naj || miara(w) > miara(naj))) naj = { ...w, kombinacja };
   });
+
   return naj;
 }
 
@@ -128,7 +132,7 @@ export function policzStope(dane: DaneStopy): WynikStopy {
       }, wytezenie);
     }).reduce((a, b) => (!a || (b && b.wytezenie > a.wytezenie) ? b : a), null);
   const wynik = {
-    ciezar, kombinacje, prety: pretyStopy(dane), grunt, osiadanie: grunt.osiadanie, zginanie, zakotwienie, scinanie, przebicie,
+    ciezar, kombinacje, prety: pretyStopy(dane), grunt, osiadanie: grunt.osiadanie, zginanie, zakotwienie, scinanie, przebicie, polaczenie: ocenPolaczenie(dane, kombinacje),
     miarodajna: [grunt.opor, grunt.zOdplywem, grunt.bezOdplywu].filter((w) => w !== null).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a)).kombinacja,
   };
   return { ...wynik, sprawdzenia: sprawdzenia(dane, wynik), nieObejmuje: zakresStopy(dane, grunt.osiadanie !== null), uwagi: uwagiStopy(dane, wynik) };
@@ -200,7 +204,10 @@ export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu
 
 function sprawdzenia(dane: DaneStopy, w: BezListy): SprawdzenieStopy[] {
 
-  const { sprawdzenie, zeroJedynkowe, nieDotyczy } = ocenyStopy(dane);
+  const oceny = ocenyStopy(dane);
+
+  const { sprawdzenie, zeroJedynkowe, nieDotyczy } = oceny;
+
   const { stopa, stal } = dane;
   const { zbrojenie: z } = stopa;
   const najcienszy = Math.min(z.L.srednica, z.B.srednica);
@@ -255,11 +262,20 @@ function sprawdzenia(dane: DaneStopy, w: BezListy): SprawdzenieStopy[] {
           opis: { dobrze: 'Beton zmieści się między prętami.', zle: 'Pręty leżą za gęsto i beton między nie nie wejdzie. Weź grubsze i mniej.' } }),
       ];
     }),
+    ...sprawdzeniaPolaczenia(w.polaczenie, w.kombinacje, oceny),
     zeroJedynkowe({ id: 'otulinaStopy', nazwa: 'Otulina od spodu', grupa: 'konstrukcja', punkt: '4.4.1.3(4)', warunek: 'min', jednostka: 'mm', x: null, wartosc: z.otulina, granica: otulina,
       opis: { dobrze: 'Otulina chroni pręty przed wilgocią z gruntu.', zle: z.wprostNaGruncie ? 'Beton lany wprost na grunt potrzebuje 75 mm otuliny. Daj chudy beton albo grubszą otulinę.' : 'Na chudym betonie otulina ma mieć co najmniej 40 mm.' } }),
     zeroJedynkowe({ id: 'srednicaStopy', nazwa: 'Średnica prętów', grupa: 'konstrukcja', punkt: '9.8.2.1(1)', warunek: 'min', jednostka: 'mm', x: null, wartosc: najcienszy, granica: 8,
       opis: { dobrze: `Pręty ze stali ${stal.gatunek} są dość grube.`, zle: 'Pręty w stopie mają mieć co najmniej 8 mm.' } }),
   ];
+}
+
+function opisPretow(prety: DaneSlupa['zbrojenie']['prety']): string {
+  if (prety.uklad === 'okrag') return `${prety.liczba}⌀${pl(prety.srednica)}`;
+
+  const { dol, gora, przod, tyl } = prety;
+
+  return `${dol.liczba + gora.liczba + przod.liczba + tyl.liczba}⌀${pl(dol.srednica)}`;
 }
 
 function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
@@ -275,6 +291,8 @@ function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
   if (gora > 0) dodaj('informacja', 'stopa.zbrojenie', `Część stopy odrywa się od gruntu i wisi na słupie. Górę rozciąga moment ${pl(gora, 1)} kNm, a górnych prętów program nie dobiera.`);
   if (!znaGlebiej(grunt)) dodaj('informacja', 'grunt.slabsza', SLABSZA_WARSTWA.tresc);
   if (grunt.rodzaj === 'profil' && w.grunt.warstwaBezModulu !== null) dodaj('informacja', 'grunt.M0', `Osiadania nie policzono, bo ${w.grunt.warstwaBezModulu.toLocaleLowerCase('pl')} nie ma modułu M₀.`);
+  if (w.polaczenie.przyjety) dodaj('informacja', 'stopa.slup', `Nie podano prętów słupa, więc program przyjął najmniejsze, które przenoszą te siły: ${opisPretow(w.polaczenie.slup.dane.zbrojenie.prety)}.`);
+
   uwagi.push(...uwagiPrzemarzania(stopa.glebokosc, stopa.przemarzanie, jestWysadzinowy(dane)), ...uwagiProfilu(dane), ...uwagiObciazeniaTerenu(dane, w));
 
   const { wartosc } = w.grunt.rdzenZeZmiennymi;

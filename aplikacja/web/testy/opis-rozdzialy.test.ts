@@ -112,26 +112,27 @@ describe('pręty słupa w stopie', () => {
   it('opis stopy podaje te same długości, co rysunek zbrojenia', () => {
     const o = opisRamy(RAMA);
     const p = o.pozycje.find((q) => q.element.rodzaj === 'stopa')!;
-    const { slupNaStopie } = kartkaRamy(o, p, false);
 
-    if (!slupNaStopie || p.rachunek.rodzaj !== 'stopa' || !p.rachunek.wynik?.ok) throw new Error('Nad stopą nie ma słupa.');
-    const [w] = zakotwieniePretowSlupa(p.rachunek.wynik.dane, slupNaStopie);
-    const { startowe, zaklad } = wykazStopy(p.rachunek.wynik.dane, slupNaStopie);
+    if (p.rachunek.rodzaj !== 'stopa' || !p.rachunek.wynik?.ok) throw new Error('Stopa ma się policzyć.');
+    const { slup } = p.rachunek.wynik.wynik.polaczenie;
+    const [w] = zakotwieniePretowSlupa(p.rachunek.wynik.dane, slup);
+    const { startowe, zaklad } = wykazStopy(p.rachunek.wynik.dane, slup);
     expect([w!.ramie, w!.zaklad]).toEqual([startowe[0]!.ramie, zaklad]);
-    const wiersz = pozycjaRamy(o, 'stopa').split('Zakotwienie prętów słupa w stopie')[1]!.split('Pręty stoją')[0]!;
+    const wiersz = pozycjaRamy(o, 'stopa').split('Zakład ze słupem')[1]!.split('Pręty stoją')[0]!;
     expect(wiersz.replaceAll(/\D/g, '')).toBe([w!.srednica, Math.round(w!.lbd), w!.naProsto, w!.ramie, w!.zaklad].join(''));
   });
 
-  it('gdy są policzone, nic w opisie nie mówi, że nikt ich nie liczy', () => {
+  it('opis podaje docisk, zakotwienie i zakład, i nigdzie nie mówi, że nikt ich nie liczy', () => {
     const zeStopa = `${naKoncu(RAMA)} ${pozycjaRamy(opisRamy(RAMA), 'stopa')}`;
-    expect(zeStopa).not.toMatch(/zakładu prętów słupa|Zakotwienia prętów słupa|połączenia ze słupem/);
-    expect(zeStopa).toContain('Docisku słupa do stopy nikt tu nie liczy.');
-    expect(naKoncu(zeSlupem(zbudujZaczatek('projekt')))).toContain('Zakotwienia prętów słupa w stopie i ich zakładu');
+    expect(zeStopa).not.toMatch(/nikt tu nie liczy|połączenia ze słupem/);
+
+    for (const warunek of ['Docisk słupa do stopy', 'Rozszczepienie stopy pod słupem', 'Przejście sił ze słupa do stopy', 'Zakotwienie prętów słupa w stopie', 'Zakład prętów słupa z prętami ze stopy']) expect(zeStopa).toContain(warunek);
+    expect(naKoncu(zeSlupem(zbudujZaczatek('projekt')))).not.toContain('nikt tu nie liczy');
   });
 
-  it('pręty słupa, których nikt nie dobrał, są nazwane przykładowymi', () => {
-    expect(pozycjaRamy(opisRamy(zeStopaRamy(zbudujZaczatek('projekt'), 'B')), 'stopa')).toContain('Pręty słupa są przykładowe');
-    expect(pozycjaRamy(opisRamy(RAMA), 'stopa')).not.toContain('przykładowe');
+  it('opis mówi, że prętów słupa nikt nie dobrał i program przyjął je sam', () => {
+    expect(pozycjaRamy(opisRamy(zeStopaRamy(zbudujZaczatek('projekt'), 'B')), 'stopa')).toContain('program przyjął najmniejsze');
+    expect(pozycjaRamy(opisRamy(RAMA), 'stopa')).not.toContain('program przyjął najmniejsze');
   });
 });
 

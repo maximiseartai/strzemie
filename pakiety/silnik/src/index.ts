@@ -225,7 +225,7 @@ export { arkuszDxf, type CzescRysunku, type PodzialCzesci, type RodzajCzesci, ty
 
 export { rysunekSlupa, wykazSlupa, type OtoczenieSlupa, type RygielPrzySlupie, type WykazSlupa } from './wykaz/slup.ts';
 
-export { rysunekStopy, wykazStopy, zakotwieniePretowSlupa, type SlupNaStopie, type WykazStopy } from './wykaz/stopa.ts';
+export { rysunekStopy, wykazStopy, zakotwieniePretowSlupa, type WykazStopy } from './wykaz/stopa.ts';
 
 export type { ZakotwienieStartowe } from './wykaz/startowe.ts';
 
@@ -251,4 +251,4 @@ export * from './stopa/index.ts';
 
 export * from './tensor/index.ts';
 
-export { czegoNieSprawdza, DOCISK_SLUPA, POLACZENIE_ZE_SLUPEM, ZAKOTWIENIE_W_STOPIE, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';
+export { czegoNieSprawdza, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';
