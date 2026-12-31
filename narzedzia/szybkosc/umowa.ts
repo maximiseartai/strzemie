@@ -20,6 +20,7 @@ export interface WynikPomiaru {
 
 export interface WynikRundy {
   readonly opisy: readonly OpisPomiaru[];
+  readonly zniknely: readonly string[];
   readonly wyniki: readonly WynikPomiaru[];
   readonly bladDawnej: string | null;
 }

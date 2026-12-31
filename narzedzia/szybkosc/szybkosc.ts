@@ -84,6 +84,8 @@ async function wczytajListe(plik: string): Promise<void> {
     ostrzezenia.push(`${plik} nie daje się wczytać z kodem z main: ${wynik.bladDawnej}`);
   }
 
+  ostrzezenia.push(...wynik.zniknely.map((nazwa) => `„${nazwa}” jest mierzone na main, a tu zniknęło.`));
+
   for (const { nazwa, granicaMs, porownywalny } of wynik.opisy) {
     if (nazwa.includes(values.tylko)) {
       if (porownywalny === 'tak') {

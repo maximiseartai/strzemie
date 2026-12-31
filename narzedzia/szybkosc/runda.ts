@@ -42,6 +42,7 @@ const wynik: WynikRundy = {
 
     return { nazwa, granicaMs, porownywalny: definicja === undefined ? 'nowy' : definicja === przygotuj.toString() ? 'tak' : 'zmieniony' };
   }),
+  zniknely: dawne.flatMap(({ nazwa }) => (kandydaci.some((pomiar) => pomiar.nazwa === nazwa) ? [] : [nazwa])),
   wyniki: kandydaci.flatMap((pomiar) => {
     const odniesienie = dawny(pomiar.nazwa);
 
