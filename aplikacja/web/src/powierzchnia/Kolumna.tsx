@@ -128,9 +128,11 @@ export function Odpowiedz({ p, telefon }: { p: Powierzchnia; telefon: boolean })
   if (!wReku && ogloszone !== tekst) oglos(tekst);
   return (
     <section className={cssOdpowiedzi.odpowiedz} aria-label="Odpowiedź">
-      <div className={cssPaska.zdania}>
-        <h1 className={cssOdpowiedzi.zdanie} data-zle={zle || undefined}>{tekst}</h1>
-        <p className={`${cssPaska.podZdaniem} ${css.miejsceNaDopisek} ${zlePod ? css.zleZdanie : ''}`} data-miejsce-na={zwyklyDopisek(p)}><span>{pod}</span></p>
+      <div className={`${cssPaska.zdania} ${css.miejsceNaOdpowiedz}`} data-miejsce-na={zwyklyDopisek(p)}>
+        <div>
+          <h1 className={cssOdpowiedzi.zdanie} data-zle={zle || undefined}>{tekst}</h1>
+          {pod ? <p className={`${cssPaska.podZdaniem} ${zlePod ? css.zleZdanie : ''}`}>{pod}</p> : null}
+        </div>
       </div>
       <p role="status" className="tylko-czytnik">{ogloszone}</p>
     </section>

@@ -17,9 +17,8 @@ afterEach(() => {
 
 function podOdpowiedzia(p: Powierzchnia) {
   const html = renderToStaticMarkup(createElement(Odpowiedz, { p, telefon: false }));
-  const znalezione = /data-miejsce-na="(?<miejsceNa>[^"]*)"[^>]*><span>(?<dopisek>[^<]*)<\/span>/u.exec(html)?.groups;
 
-  return { miejsceNa: znalezione?.miejsceNa, dopisek: znalezione?.dopisek };
+  return { miejsceNa: /data-miejsce-na="(?<tekst>[^"]*)"/u.exec(html)?.groups?.tekst, dopisek: /<\/h1><p[^>]*>(?<tekst>[^<]*)<\/p>/u.exec(html)?.groups?.tekst };
 }
 
 describe('zdanie pod odpowiedzią przychodzi z wynikiem, a dane pod nim stoją', () => {
@@ -33,8 +32,8 @@ describe('zdanie pod odpowiedzią przychodzi z wynikiem, a dane pod nim stoją',
     Object.assign(useWynik.getInitialState(), { wynik, dobry: jestPoliczone(wynik) ? wynik : null });
     const poPoliczeniu = podOdpowiedzia(p);
 
-    expect(wTrakcie.dopisek).toBe('');
-    expect(poPoliczeniu.dopisek).not.toBe('');
+    expect(wTrakcie.dopisek).toBeUndefined();
+    expect(poPoliczeniu.dopisek).toBeDefined();
     expect(wTrakcie.miejsceNa).toBe(poPoliczeniu.dopisek);
   });
 });
