@@ -103,6 +103,7 @@ test('agent oddaje obraz bryły, a zmiana trafia na wydruk', async ({ page, serw
 test('strona Agent: polecenie dla każdego programu, ostatnie zmiany, wyłącznik i dostępność', async ({ page, serwer }) => {
   await page.goto('/');
   await zMenu(page, 'Agent');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agent jest wyłączony');
   const bezNaruszen = async () => {
     await expect(page.getByRole('menu')).toHaveCount(0);
     expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(' | ')}`)).toEqual([]);
