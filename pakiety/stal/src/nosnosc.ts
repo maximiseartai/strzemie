@@ -26,7 +26,7 @@ export interface SmukloscSrodnika {
 export const smukloscSrodnikaPrzyScinaniu = (p: PrzekrojDwuteowy, epsilon: number): SmukloscSrodnika =>
   ({ jest: wysokoscSrodnika(p) / p.tw, granica: (72 * epsilon) / ETA_SCINANIA });
 
-export const redukcjaOdScinania = (VEd: number, VplRd: number): number => (VEd <= 0.5 * VplRd ? 0 : (2 * VEd / VplRd - 1) ** 2);
+export const redukcjaOdScinania = (VEd: number, VplRd: number): number => (VEd <= 0.5 * VplRd ? 0 : Math.min(1, (2 * VEd / VplRd - 1) ** 2));
 
 export function nosnoscZeScinaniemNmm(p: PrzekrojDwuteowy, W: number, fy: number, VEd: number): number {
   const rho = redukcjaOdScinania(VEd, nosnoscScinaniaN(p, fy));

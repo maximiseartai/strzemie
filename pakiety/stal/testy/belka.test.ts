@@ -77,6 +77,7 @@ describe('granice wzorów', () => {
     const [caly, same] = [nosnoscZeScinaniemNmm(p, p.WplY, 235, 0.5 * V), nosnoscZeScinaniemNmm(p, p.WplY, 235, V)];
 
     expect(caly).toBe(p.WplY * 235);
+    expect(nosnoscZeScinaniemNmm(p, p.WplY, 235, 3 * V)).toBe(same);
     expect(same).toBeCloseTo((p.WplY - ((p.h - 2 * p.tf) ** 2 * p.tw) / 4) * 235, 0);
   });
 
