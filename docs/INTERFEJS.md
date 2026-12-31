@@ -271,6 +271,7 @@ Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: b
 - **Okno** opiera się o krawędź i ślizga po niej, zamiast się zatrzymać. Do brzegu zostaje zawsze 10 cm betonu.
 - **Kształt nie czeka.** Obrys, okno i węzeł idą za ręką w tej samej klatce, a wynik z wątku dogania je w następnej. Na wolnym komputerze siatka jest w trakcie ciągnięcia rzadsza.
 - **Płyta** zaczyna się z ukosa, wygięta, z liniami na powierzchni, bo bez nich nie widać, że się ugięła. „Naroża trzymane” pokazuje siły, które je trzymają, a „Tylko leżą” ich uniesienie. Kolor mówi, jak duży jest moment, a podpis, czy rozciąga dół, czy górę.
+- **Brzeg to łuk** pojawia się, gdy krawędzie płyty układają się w koło albo jego kawałek. Dopóki student nie wybierze, zdanie pod wynikiem mówi, ile wychodzi w prawdziwym kole.
 - **Pręty płyty** stoją w prawdziwym rozstawie, a po jednym w każdym kierunku jest pogrubiony i opisany: „⌀10 co 150”.
 - **Siła w punkcie.** Trzy wycinki prawdziwej siatki i trzy rosnące liczby pod tytułem „Szczyt pod siłą nic nie znaczy”. Przycisk stawia siłę na polu 200 × 200 mm i te same trzy liczby przestają rosnąć.
 - **Wykresy** to jedna kreska przez ścianę albo płytę, a na niej rozkład naprężenia albo momentu. **Obliczenia** prowadzą przez kratownicę albo przez momenty w najgorszym miejscu. Próby nie ma, bo silnik liczy bez rys.

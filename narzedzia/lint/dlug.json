@@ -794,7 +794,7 @@
   "pakiety/metody/testy/wlasnosci.test.ts": {"anti-slop/require-readable-spacing":19,"repo/bez-komentarzy":3},
   "pakiety/metody/testy/zadania.test.ts": {"anti-slop/require-readable-spacing":22,"repo/bez-komentarzy":18,"unicorn/consistent-function-scoping":3},
   "pakiety/metody/testy/zapis.test.ts": {"anti-slop/require-readable-spacing":11,"repo/bez-komentarzy":2},
-  "pakiety/powierzchnie/src/index.ts": {"anti-slop/require-readable-spacing":11},
+  "pakiety/powierzchnie/src/index.ts": {"anti-slop/require-readable-spacing":10},
   "pakiety/powierzchnie/src/kratownica/podpowiedz.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/no-conditional-empty-object-spread":4,"anti-slop/require-readable-spacing":148,"no-shadow":1,"no-underscore-dangle":1,"oxc/no-accumulating-spread":1,"repo/bez-komentarzy":47,"unicorn/consistent-function-scoping":2,"unicorn/no-array-sort":6},
   "pakiety/powierzchnie/src/kratownica/policz.ts": {"anti-slop/require-readable-spacing":93,"repo/bez-komentarzy":55,"unicorn/consistent-function-scoping":2,"unicorn/no-array-sort":2},
   "pakiety/powierzchnie/src/linie.ts": {"anti-slop/require-readable-spacing":60,"no-shadow":1,"repo/bez-komentarzy":20},

@@ -1,6 +1,6 @@
 /** Zmiany ściany i płyty jako czyste funkcje. Każda oddaje dokument, który dalej ma sens: podpora nie wystaje poza krawędź, a otwór zostaje w betonie. */
 import {
-  bladKsztaltu, krawedzieKsztaltu, NAJKROTSZA_KRAWEDZ, naKrawedzi, podwojnePole, wBetonie, wewnatrz, type Kratownica, type Krawedz, type Naroze, type ObciazeniePlyty, type ObciazenieTarczy, type Otwor, type Plyta, type PodporaPlyty, type PodporaTarczy,
+  bladKsztaltu, krawedzieKsztaltu, NAJKROTSZA_KRAWEDZ, naKrawedzi, podporyNaLukach, podwojnePole, trzymaSrednio, wBetonie, wewnatrz, type Kratownica, type Krawedz, type Naroze, type ObciazeniePlyty, type ObciazenieTarczy, type Otwor, type Plyta, type PodporaPlyty, type PodporaTarczy,
   type Powierzchnia, type Punkt, type Tarcza,
 } from '@strzemie/powierzchnie';
 import { TABELA_ODDZIALYWAN, type IdOddzialywania } from '@strzemie/silnik';
@@ -267,7 +267,33 @@ export function zmienRodzajPodpory(p: Powierzchnia, id: string, rodzaj: RodzajPo
 
 /** Naroża swobodnie podpartej płyty chcą się unieść. Albo coś je przytrzymuje, albo płyta tylko leży. */
 export const lezy = (p: Plyta): boolean => p.podpory.some((v) => v.rodzaj !== 'slup' && v.tylkoDociska);
-export const ustawLezenie = (p: Plyta, tak: boolean): Plyta => ({ ...p, podpory: p.podpory.map((v): PodporaPlyty => { if (v.rodzaj === 'slup') return v; const { tylkoDociska: _, ...bez } = v; return tak ? { ...bez, tylkoDociska: true } : bez; }) });
+export const ustawLezenie = (p: Plyta, tak: boolean): Plyta => ({ ...p, podpory: p.podpory.map((v): PodporaPlyty => { if (v.rodzaj === 'slup' || trzymaSrednio(v)) return v; const { tylkoDociska: _, ...bez } = v; return tak ? { ...bez, tylkoDociska: true } : bez; }) });
+
+export type Brzeg = 'luk' | 'proste' | 'niewybrany';
+
+export function brzegPlyty(p: Plyta): Brzeg | null {
+  const podpory = podporyNaLukach(p).flatMap((q) => q.podpory);
+
+  if (podpory.length === 0) return null;
+
+  if (podpory.some((v) => v.luk === undefined)) return 'niewybrany';
+
+  return podpory.every((v) => v.luk) ? 'luk' : 'proste';
+}
+
+export function ustawBrzeg(p: Plyta, luk: boolean): Plyta {
+  const naLukach = new Set(podporyNaLukach(p).flatMap((q) => q.podpory.map((v) => v.id)));
+
+  const wybrana = (v: PodporaPlyty): PodporaPlyty => {
+    if (v.rodzaj !== 'krawedz' || !naLukach.has(v.id)) return v;
+
+    const { tylkoDociska, ...bez } = v;
+
+    return luk || !tylkoDociska ? { ...bez, luk } : { ...bez, tylkoDociska, luk };
+  };
+
+  return { ...p, podpory: p.podpory.map(wybrana) };
+}
 
 /** Podpora, siła i obciążenie idą za ręką po krawędzi, a gdy ręka zbliży się do innej, przeskakują na nią. */
 export function przesunPoKrawedzi<P extends Powierzchnia>(p: P, id: string, q: Punkt): P {
