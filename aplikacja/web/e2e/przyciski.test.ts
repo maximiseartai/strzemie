@@ -48,3 +48,27 @@ test('miernik widzi tekst, który reaguje na klik, i rzecz podobną do przycisku
 
   for (const zdanie of ['wygląda jak tekst, a reaguje na klik: „Spełnione”', 'wygląda jak przycisk, a nic nie robi: „Udaje przycisk”', 'podkreślone jak odnośnik, a nic nie robi: „Udaje odnośnik”', 'ma kursor przycisku, a nic nie robi: „Ma rączkę”', 'druga rzecz o nazwie zakładki: „Wykresy”', 'przycisk mówi, jak jest, a nie co zrobi: „2 przekroczone”', 'przycisk mówi, jak jest, a nie co zrobi: „Rysunki pokazują obciążenia”']) expect(bledy).toContain(zdanie);
 });
+
+test('miernik widzi niewidoczną rzecz nad przyciskiem i element wzoru, który wystaje z wiersza i łapie klik', async ({ page }) => {
+  await page.goto('/');
+  await otworzWidok(page, 'Wykresy');
+  await expect(page.getByRole('button', { name: 'Tabela' })).toBeVisible();
+  expect(await bledyWygladu(page)).toEqual([]);
+
+  await page.getByRole('main').first().evaluate((main) => {
+    const dodaj = (html: string): void => {
+      const el = document.createElement('div');
+      el.style.cssText = 'position: relative; z-index: 9; display: inline-block';
+      el.innerHTML = html;
+      main.prepend(el);
+    };
+
+    dodaj('<button style="border: 1px solid">Zasłonięty</button><span class="szyba" style="position: absolute; inset: 0"></span>');
+    dodaj('<span class="katex"><span class="katex-html"><span class="base" style="display: inline-block; height: 20px">wzór<span style="position: relative; top: -40px; display: inline-block; width: 20px; height: 20px"></span></span></span></span>');
+  });
+
+  const bledy = (await bledyWygladu(page)).join('\n');
+
+  expect(bledy).toContain('niewidoczna rzecz zasłania przycisk: „” span.szyba nad „Zasłonięty”');
+  expect(bledy).toContain('element wzoru wystaje poza wiersz i łapie klik: wzór');
+});

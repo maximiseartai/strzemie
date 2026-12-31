@@ -75,6 +75,40 @@ function porownajWygladZDzialaniem(): string[] {
     if (wyglad.podkreslony(el)) bledy.add(`podkreślone jak odnośnik, a nic nie robi: ${gdzie(el)}`);
   }
 
+  const [LUZ_WIERSZA, ODSUNIECIE_OD_BRZEGU] = [2, 5];
+
+  for (const wzor of korzen.querySelectorAll('.katex-html')) {
+    const wiersze = [...wzor.querySelectorAll('.base')].map((b) => b.getBoundingClientRect());
+
+    if (wiersze.length === 0) continue;
+
+    const [gora, dol] = [Math.min(...wiersze.map((r) => r.top)), Math.max(...wiersze.map((r) => r.bottom))];
+
+    const wystaje = [...wzor.querySelectorAll('.base *')].find((el) => {
+      const r = el.getBoundingClientRect();
+
+      return r.width > 0 && r.height > 0 && (r.top < gora - LUZ_WIERSZA || r.bottom > dol + LUZ_WIERSZA) && getComputedStyle(el).pointerEvents !== 'none';
+    });
+
+    if (wystaje) bledy.add(`element wzoru wystaje poza wiersz i łapie klik: ${(wzor.textContent ?? '').slice(0, 40)}`);
+  }
+
+  const cosWidac = (el: Element, dokad: Element): boolean => {
+    for (let e: Element | null = el; e && !e.contains(dokad); e = e.parentElement) if (maTlo(getComputedStyle(e)) || ['fixed', 'sticky'].includes(getComputedStyle(e).position)) return true;
+
+    return false;
+  };
+
+  for (const el of klikane) {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+
+    for (const [x, y] of [[(left + right) / 2, (top + bottom) / 2], [(left + right) / 2, top + ODSUNIECIE_OD_BRZEGU], [(left + right) / 2, bottom - ODSUNIECIE_OD_BRZEGU]] as const) {
+      const trafiony = document.elementFromPoint(x, y);
+
+      if (trafiony && !el.contains(trafiony) && !trafiony.contains(el) && !cosWidac(trafiony, el)) bledy.add(`niewidoczna rzecz zasłania przycisk: ${gdzie(trafiony)} nad ${gdzie(el)}`);
+    }
+  }
+
   const zakladki = document.querySelector('nav[aria-label="Widok"]');
   const nazwyZakladek = new Set([...(zakladki?.querySelectorAll('button') ?? [])].map(wyglad.napis));
 
