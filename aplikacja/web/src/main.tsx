@@ -2,12 +2,15 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import Powloka from './powloka/index.tsx';
 import './styl/baza.css';
+import { krojeEkranuWczytane } from './styl/kroje.ts';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Powloka />
-  </StrictMode>,
-);
+void krojeEkranuWczytane().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <Powloka />
+    </StrictMode>,
+  );
+});
 
 // Wersja ze strony zapamiętuje swoje pliki, więc następnym razem otworzy się bez internetu. Bez tego też działa, tylko z siecią.
 if (import.meta.env.PROD && import.meta.env.MODE === 'strona') {

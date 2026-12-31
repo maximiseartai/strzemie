@@ -43,6 +43,7 @@
   width: 6rem;
 }
 .stol {
+  position: relative;
   overflow: auto;
   overscroll-behavior: contain;
   padding: var(--odstep-czesci);

@@ -1,25 +1,26 @@
 /** Trzy wykresy tej samej konstrukcji, każdy na własnym rysunku, tak jak oddaje się je na papierze. */
 import { useMemo, type PointerEvent } from 'react';
-import { Table2 } from 'lucide-react';
 import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
-import { Pusto, Przycisk } from '../ui/index.tsx';
+import { Pusto } from '../ui/index.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { jestKratownica } from '@strzemie/edycja/uklad';
 import { Liczby } from './Nakladka.tsx';
+import { NosnoscGranicznaRamy } from './Nosnosc.tsx';
 import { nazwyWezlow } from './nazwy.ts';
+import { PasekWykresow } from './PasekWykresow.tsx';
 import { poleTekstu } from '../ui/etykiety.ts';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
 import { ustaw as ustawRysowanie, useRysowanie } from './stan.ts';
 import { TabeleKonstrukcji } from './Tabele.tsx';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { wskaz } from './wskazywanie.ts';
+import { WyboczenieRamy } from './Wyboczenie.tsx';
 import { obwiedniaPretow, wykresPretow } from './wykres.ts';
 import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
-import cssWykresow from '../wykresy/wykresy.module.css';
 import cssRysunku from './rysunek.module.css';
 import { pl } from '@strzemie/silnik/zapis';
 
@@ -31,21 +32,23 @@ const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj po
 
 const najwiekszaRzedna = (u: Uklad, id: Wielkosc, telefon: boolean): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' && !telefon ? RZEDNA.duza : RZEDNA.mala);
 
-const Przelacznik = ({ tabela }: { tabela: boolean }) => <Przycisk znak={Table2} aria-pressed={tabela} onClick={() => ustawRysowanie({ tabela: !tabela })}>Tabela</Przycisk>;
-
 export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   const u = useUklad((s) => s.uklad)!;
   const { wynik: w } = useWidziany(u);
-  const tabela = useRysowanie((s) => s.tabela);
+  const zamiast = useRysowanie((s) => s.zamiastWykresow);
 
   if (!jestObliczona(w) || w.stan === 'bezObciazen') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan as keyof typeof POWODY]}</Pusto>;
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
 
-  if (tabela) return <TabeleKonstrukcji u={u} w={w} powrot={<Przelacznik tabela />} />;
+  if (zamiast === 'tabela') return <TabeleKonstrukcji u={u} w={w} />;
+
+  if (zamiast === 'nosnosc') return <NosnoscGranicznaRamy u={u} w={w} />;
+
+  if (zamiast === 'wyboczenie') return <WyboczenieRamy u={u} w={w} />;
 
   return (
     <div className={css.zTabela}>
-      <header className={cssWykresow.nadTabela}><Przelacznik tabela={false} /></header>
+      <PasekWykresow teraz={null} />
       <div className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
         {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
       </div>

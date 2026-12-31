@@ -17,4 +17,12 @@ export { zapiszXlsx, type Arkusz, type Komorka } from './xlsx.ts';
 
 export { liczbyDoPorownania, type LiczbyDoPorownania } from './porownanie.ts';
 
+export type { Blok, DokumentWorda, Komorka as KomorkaWorda, Napis, Rysunek as RysunekWorda, Wtret } from './docx/model.ts';
+
+export { kawalki, podzielNaWiersze, samZnak, zWartosci, type KawalekWzoru, type Wezel } from './docx/wzory.ts';
+
+export { SZEROKOSC_TRESCI_MM, szerokosciKolumn, zapiszDocx } from './docx/zapis.ts';
+
+export { rozpakuj, rozpakujBajty, type Bajty } from './zip.ts';
+
 export { zapiszSafZRazem } from './saf/razem.ts';

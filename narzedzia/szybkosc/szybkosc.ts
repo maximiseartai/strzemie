@@ -6,7 +6,7 @@ import { parseArgs, promisify } from 'node:util';
 
 import { limitCzasu } from '../../pakiety/silnik/testy/szybkosc.ts';
 import { DOKLADANE_RUNDY, mediana, NAJWIECEJ_RUND, PIERWSZE_RUNDY, PROG_SPOWOLNIENIA, rozstrzygnij, type Wyrok } from './rozstrzygnij.ts';
-import type { WynikRundy, ZlecenieRundy } from './umowa.ts';
+import { PLIKI_POMIAROW, type WynikRundy, type ZlecenieRundy } from './umowa.ts';
 import { commitOdniesienia, przygotujWersje } from './wersja-odniesienia.ts';
 
 interface Badany {
@@ -115,7 +115,7 @@ function wyrok({ spowolnienia }: Badany): Wyrok {
   return rozstrzygnij(spowolnienia);
 }
 
-await kilkaNaraz(globSync('pakiety/*/testy/pomiary.ts'), wczytajListe);
+await kilkaNaraz(globSync(PLIKI_POMIAROW), wczytajListe);
 
 for (let zrobione = 0; zrobione < NAJWIECEJ_RUND && bledy.length === 0; ) {
   const nierozstrzygniete = badane.filter((pomiar) => zrobione === 0 || wyrok(pomiar) === 'za duży szum');

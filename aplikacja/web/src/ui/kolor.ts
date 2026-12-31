@@ -17,3 +17,16 @@ export function naHex(kolor: string): string {
   }
   return hex;
 }
+
+export interface KolorIKrycie {
+  readonly kolor: string;
+  readonly krycie: number;
+}
+
+const Z_KRYCIEM = /^(\w+)\((.*?)\s*[/,]\s*([\d.]+)(%?)\)$/;
+
+export function rozdzielKrycie(kolor: string): KolorIKrycie {
+  const [, funkcja, skladowe, liczba, procent] = Z_KRYCIEM.exec(kolor) ?? [];
+
+  return funkcja === 'rgba' || (funkcja && kolor.includes('/')) ? { kolor: `${funkcja === 'rgba' ? 'rgb' : funkcja}(${skladowe})`, krycie: Number(liczba) / (procent ? 100 : 1) } : { kolor, krycie: 1 };
+}

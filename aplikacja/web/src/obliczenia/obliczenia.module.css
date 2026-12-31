@@ -1,6 +1,5 @@
 /* Szerokość wynika z tego, że nazwę i liczbę po drugiej stronie wiersza ma się dać przeczytać jednym spojrzeniem. */
 .arkusz {
-  /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wychodzą poza przewijany obszar i wydłużają całą stronę. */
   position: relative;
   container-type: inline-size;
   max-width: calc(45rem + 2 * var(--brzeg));
@@ -283,6 +282,7 @@
   }
   /* Najszerszy ułamek sięga w margines strony. Szerszy da się przewinąć. */
   .rachunek {
+    position: relative;
     margin-right: calc(-1 * var(--brzeg));
     overflow-x: auto;
     overflow-y: hidden;

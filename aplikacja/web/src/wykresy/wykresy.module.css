@@ -190,6 +190,7 @@
 /* Powrót do wykresów stoi dokładnie tam, gdzie stało wejście do tabeli. */
 .nadTabela {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--odstep-kontrolki);
@@ -198,6 +199,7 @@
   padding-right: var(--odstep-czesci);
 }
 .przewijana {
+  position: relative;
   overflow-x: auto;
   padding-right: var(--odstep-czesci);
 }

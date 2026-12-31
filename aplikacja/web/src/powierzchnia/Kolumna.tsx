@@ -32,21 +32,17 @@ import css from './powierzchnia.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
 
-export function Kolumna({ telefon }: { telefon: boolean }) {
-  const p = usePowierzchnia((s) => s.powierzchnia)!;
+export function Rysowanie({ p, telefon }: { p: Powierzchnia; telefon: boolean }) {
   const zaznaczone = useEkran((s) => s.zaznaczone !== null);
   const rysuje = useEkran((s) => s.narzedzie !== null);
   const stoi = p.obrys.length > 0;
   return (
-    <>
-      <Odpowiedz p={p} telefon={telefon} />
-      <section className={`${cssPaska.pasek} ${css.pasek}`} aria-label="Rysowanie" onKeyDown={klawiszPola}>
-        {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, a potem do zaznaczonej rzeczy. */}
-        {telefon && rysuje ? <><Narzedzia p={p} /><OpcjeNarzedzia p={p} /><Zaznaczone p={p} /><Szczyt p={p} /></>
-          : telefon && zaznaczone ? <><Zaznaczone p={p} /><Szczyt p={p} /></>
-            : <>{stoi ? <CoWidac p={p} /> : <Rodzaj p={p} />}<NastepnyKrok p={p} /><Narzedzia p={p} /><OpcjeNarzedzia p={p} /><Zaznaczone p={p} /><Szczyt p={p} />{stoi ? <Dane p={p} /> : null}</>}
-      </section>
-    </>
+    <section className={`${cssPaska.pasek} ${css.pasek}`} aria-label="Rysowanie" onKeyDown={klawiszPola}>
+      {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, a potem do zaznaczonej rzeczy. */}
+      {telefon && rysuje ? <><Narzedzia p={p} /><OpcjeNarzedzia p={p} /><Zaznaczone p={p} /><Szczyt p={p} /></>
+        : telefon && zaznaczone ? <><Zaznaczone p={p} /><Szczyt p={p} /></>
+          : <>{stoi ? <CoWidac p={p} /> : <Rodzaj p={p} />}<NastepnyKrok p={p} /><Narzedzia p={p} /><OpcjeNarzedzia p={p} /><Zaznaczone p={p} /><Szczyt p={p} />{stoi ? <Dane p={p} /> : null}</>}
+    </section>
   );
 }
 
@@ -116,7 +112,7 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
   return { tekst: `Płyta ugina się o ${zJednostka(1000 * najwiekszeUgiecie(wynik).dol, 'ugiecie')}`, pod, zle: false, zlePod: uwaga !== undefined };
 }
 
-function Odpowiedz({ p, telefon }: { p: Powierzchnia; telefon: boolean }) {
+export function Odpowiedz({ p, telefon }: { p: Powierzchnia; telefon: boolean }) {
   const { wynik } = useWynik();
   const { pokaz, kierunek, strona, pioro } = useEkran();
   const { tekst, pod, zle, zlePod } = zdanie(p, wynik, pokaz, kierunek, strona, pioro.length, telefon);

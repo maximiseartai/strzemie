@@ -122,6 +122,7 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
   return (
     <svg
       className={css.wykres} width={szer} height={wys} role="group" onPointerMove={szukaj} onPointerLeave={() => { if (najechany) ustawStan({ naKrzywej: null }); }}
+      data-tytul="Krzywa nośności"
       aria-label={`Krzywa nośności. Siła ${zJednostka(p.N, 'sila')}, moment z obciążeń ${zJednostka(Math.abs(p.M0), 'moment')}, razem z drugim rzędem ${zJednostka(Math.abs(p.MEd), 'moment')}, nośność przy tej sile ${zJednostka(Math.abs(p.MRd), 'moment')}`}
       data-zakres={JSON.stringify({ ...Z, ...M, sx, sy })}
     >

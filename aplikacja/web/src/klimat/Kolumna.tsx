@@ -35,7 +35,7 @@ function opisHali(u: Uklad, ustawienia: UstawieniaKlimatu): string {
   return `Hala ${bezZer(rozpietosc)} × ${bezZer(dlugosc)} m, okap ${bezZer(okap)} m, ${ksztalt}.`;
 }
 
-export function KolumnaKlimatu({ telefon }: { telefon: boolean }) {
+export function OdpowiedzKlimatu() {
   const u = useUklad((s) => s.uklad)!;
   const ustawienia = useUstawienia(u);
   const k = klimatRamy(u, ustawienia);
@@ -44,24 +44,27 @@ export function KolumnaKlimatu({ telefon }: { telefon: boolean }) {
   const nieaktualne = powodNieaktualnegoKlimatu(u);
 
   return (
-    <>
-      <section className={cssOdpowiedzi.odpowiedz} aria-label="Odpowiedź">
-        <div className={cssOdpowiedzi.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={zamknijKlimat}>{u.nazwa}</Przycisk></div>
-        <div className={cssPaska.zdania}>
-          <h1 className={cssOdpowiedzi.zdanie}>{tekst}</h1>
-          <p className={cssPaska.podZdaniem}>{opisHali(u, ustawienia)}{k.ok && u.klimat && !nieaktualne ? ' Leżą na ramie i zmieniają się razem z nią.' : ''}</p>
-        </div>
-        <p role="status" className="tylko-czytnik">{tekst}</p>
-        <div className={cssOdpowiedzi.krok}>
-          <Przyciski>
-            {k.ok && !u.klimat ? <Przycisk znak={CloudSnow} wariant="glowny" onClick={poloz}>{ma ? 'Zastąp śnieg i wiatr na ramie' : 'Połóż na ramie'}</Przycisk> : null}
-            {u.klimat ? <Przycisk znak={Trash2} onClick={zdejmij}>Zdejmij z ramy</Przycisk> : null}
-          </Przyciski>
-        </div>
-      </section>
-      {telefon ? null : <PolaKlimatu u={u} ustawienia={ustawienia} />}
-    </>
+    <section className={cssOdpowiedzi.odpowiedz} aria-label="Odpowiedź">
+      <div className={cssOdpowiedzi.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={zamknijKlimat}>{u.nazwa}</Przycisk></div>
+      <div className={cssPaska.zdania}>
+        <h1 className={cssOdpowiedzi.zdanie}>{tekst}</h1>
+        <p className={cssPaska.podZdaniem}>{opisHali(u, ustawienia)}{k.ok && u.klimat && !nieaktualne ? ' Leżą na ramie i zmieniają się razem z nią.' : ''}</p>
+      </div>
+      <p role="status" className="tylko-czytnik">{tekst}</p>
+      <div className={cssOdpowiedzi.krok}>
+        <Przyciski>
+          {k.ok && !u.klimat ? <Przycisk znak={CloudSnow} wariant="glowny" onClick={poloz}>{ma ? 'Zastąp śnieg i wiatr na ramie' : 'Połóż na ramie'}</Przycisk> : null}
+          {u.klimat ? <Przycisk znak={Trash2} onClick={zdejmij}>Zdejmij z ramy</Przycisk> : null}
+        </Przyciski>
+      </div>
+    </section>
   );
+}
+
+export function DaneKlimatu() {
+  const u = useUklad((s) => s.uklad)!;
+
+  return <PolaKlimatu u={u} ustawienia={useUstawienia(u)} />;
 }
 
 function PoleKlimatu({ nazwa, wartosc, onZmiana, ...reszta }: { nazwa: string; jednostka: string; wartosc: number; krok: number; miejsca: number; min: number; max: number; onZmiana: (v: number) => ReturnType<typeof zeSniegiem> }) {

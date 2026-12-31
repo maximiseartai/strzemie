@@ -6,7 +6,7 @@ export const RAMKA = 'repo/ramka-spoza-skali';
 
 export const PROMIEN = 'repo/promien-spoza-skali';
 
-const STYLE_STRONY = 'aplikacja/web/src/';
+export const STYLE_STRONY = 'aplikacja/web/src/';
 
 export const PLIK_SKALI = `${STYLE_STRONY}styl/tokeny.css`;
 
@@ -39,7 +39,7 @@ const REGULY: readonly Regula[] = [
   { nazwa: PROMIEN, dotyczy: WLASNOSC_PROMIENIA, dozwolone: [PROMIENIE], rada: 'Są dwa promienie: --r, a dla tego, co się chwyta, --r-chwyt.' },
 ];
 
-const bezKomentarzy = (tresc: string): string => tresc.replaceAll(/\/\*[\s\S]*?\*\//gu, (komentarz) => komentarz.replaceAll(/[^\n]/gu, ' '));
+export const bezKomentarzy = (tresc: string): string => tresc.replaceAll(/\/\*[\s\S]*?\*\//gu, (komentarz) => komentarz.replaceAll(/[^\n]/gu, ' '));
 
 export function sprawdzOdstepy(plik: string, wczytaj: () => string): Uwaga[] {
   if (!plik.startsWith(STYLE_STRONY) || !plik.endsWith('.css') || plik === PLIK_SKALI) return [];

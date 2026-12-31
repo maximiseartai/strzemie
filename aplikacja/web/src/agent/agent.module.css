@@ -45,6 +45,7 @@
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .dokument {
+  position: relative;
   display: grid;
   align-content: start;
   gap: var(--odstep-konca);

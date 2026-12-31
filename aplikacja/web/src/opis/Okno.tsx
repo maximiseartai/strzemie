@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
 import { Files, X } from 'lucide-react';
+import { PrzyciskWorda } from '../docx/Przycisk.tsx';
 import { A4_PION, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import notka from '../notka/notka.module.css';
 import { formatDaty, useSkala } from '../notka/skala.ts';
@@ -67,6 +68,7 @@ function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz }: Props) {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
+        <PrzyciskWorda miara={miara} sekcje={sekcje} nazwa={projekt} norma={norma} gotowy={gotowy && !liczy} />
         <PrzyciskDruku />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij opis" />} />
       </header>

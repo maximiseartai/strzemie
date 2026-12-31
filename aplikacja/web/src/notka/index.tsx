@@ -8,6 +8,7 @@ import { sekcjaAgenta } from './agent.tsx';
 import { stopkaKartki } from '../obliczenia/norma.ts';
 import { dokument } from '../stan/dokument.ts';
 import { widoczny } from '../powloka/werdykt.ts';
+import { PrzyciskWorda } from '../docx/Przycisk.tsx';
 import { A4_PION, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
 import { maBok, maSilePodluzna } from '@strzemie/edycja/kierunki';
@@ -67,6 +68,7 @@ function Zawartosc() {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
+        <PrzyciskWorda miara={miara} sekcje={sekcje} nazwa={projekt.nazwa} norma={stopkaKartki(['zelbet'])} gotowy={gotowy && jestWariant} />
         <PrzyciskDruku />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij notkę" />} />
       </header>

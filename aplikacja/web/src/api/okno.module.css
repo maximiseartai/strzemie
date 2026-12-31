@@ -84,6 +84,7 @@
 
 /* Wiersze sięgają brzegów okna, więc podświetlenie nie potrzebuje własnego kształtu. */
 .lista {
+  position: relative;
   flex: 1;
   min-height: 10rem;
   margin: 0;

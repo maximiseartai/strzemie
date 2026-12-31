@@ -8,6 +8,7 @@ import { szuflada } from '../api/przegladarka.ts';
 import { pobierzPlik } from '../api/zapis.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
+import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { noweZadanie } from '@strzemie/edycja/zadanie';
 
 export interface Ukladane {
@@ -67,17 +68,16 @@ const rozwiazywane = szuflada<Rozwiazywane>('rozwiazania', (surowe) => {
   return { klucz: d.klucz, zadanie, numer: d.numer === null ? null : numer(d.numer, 1), odpowiedzi };
 });
 
-const OPOZNIENIE = 500;
-let zegar: ReturnType<typeof setTimeout> | undefined;
+const zapisUkladanego = zapisPoCiszy<Ukladane>((u) => void ukladane.zapisz(u.klucz, u), 500);
 
 /** Puste zadanie, w którym nic się jeszcze nie zmienia, nie zajmuje miejsca na liście. */
 const jestCoZapisac = (u: Ukladane): boolean => Object.keys(u.zadanie.parametry).length > 0;
 
 useZadania.subscribe((s, przed) => {
+  if (s.ukladane?.klucz !== przed.ukladane?.klucz) zapisUkladanego.domknij();
+
   if (s.ukladane !== przed.ukladane && s.ukladane && jestCoZapisac(s.ukladane)) {
-    const u = s.ukladane;
-    clearTimeout(zegar);
-    zegar = setTimeout(() => void ukladane.zapisz(u.klucz, u), OPOZNIENIE);
+    zapisUkladanego.zaplanuj(s.ukladane);
   }
   if (s.rozwiazywane !== przed.rozwiazywane && s.rozwiazywane) void rozwiazywane.zapisz(s.rozwiazywane.klucz, s.rozwiazywane);
 });
