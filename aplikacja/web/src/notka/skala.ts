@@ -23,5 +23,3 @@ export function useSkala(): [RefObject<HTMLDivElement | null>, number] {
   }, []);
   return [ref, skala];
 }
-
-export const pomniejszenie = (skala: number) => ({ style: { zoom: skala }, 'data-pomniejszone': skala < 1 ? '' : undefined });

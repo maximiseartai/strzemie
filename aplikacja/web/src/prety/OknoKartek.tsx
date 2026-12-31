@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { Maximize2, Minimize2, Printer, X } from 'lucide-react';
+import { Maximize2, Minimize2, X } from 'lucide-react';
+import { useKrojeWczytane } from '../druk/gotowosc.ts';
+import { PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import { formatDaty } from '../notka/skala.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { KARTKA, MM, stopka, type Format } from './arkusz.ts';
@@ -53,12 +55,10 @@ export function PodgladKartek({ tytul, format, narzedzia, children }: { tytul: s
         <Dialog.Title className={css.tytul}>{tytul}</Dialog.Title>
         {dopasowana < 1 ? <Przycisk znak={naturalna ? Minimize2 : Maximize2} onClick={() => ustawNaturalna(!naturalna)}>{naturalna ? 'Cała kartka' : 'Prawdziwy rozmiar'}</Przycisk> : null}
         {narzedzia}
-        <Przycisk znak={Printer} wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
+        <PrzyciskDruku />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij podgląd" />} />
       </header>
-      <div ref={stol} className={css.stol} tabIndex={0} role="region" aria-label="Podgląd kartek">
-        <div className={css.kartki} data-rysunek="" style={{ zoom: naturalna ? 1 : dopasowana }}>{children}</div>
-      </div>
+      <PodgladDruku ref={stol} nazwa="Podgląd kartek" kartka={KARTKA[format]} skala={naturalna ? 1 : dopasowana} gotowy={useKrojeWczytane()} klasaStolu={css.stol} klasaKartek={css.kartki}>{children}</PodgladDruku>
     </>
   );
 }
@@ -74,7 +74,7 @@ interface PropsKartki {
 }
 
 export function Kartka({ nazwa, opis, skale, format, nr, ile, children }: PropsKartki) {
-  const wymiary = { '--szer': `${KARTKA[format].szerokosc}mm`, '--wys': `${KARTKA[format].wysokosc}mm`, '--stopka': `${stopka(format)}mm` } as CSSProperties;
+  const wymiary = { '--stopka': `${stopka(format)}mm` } as CSSProperties;
   const data = formatDaty.format(new Date());
 
   return (

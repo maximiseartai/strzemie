@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { kartki, pozaKartka } from './papier.ts';
+import type { Locator, Page } from '@playwright/test';
+import { kartki, pozaKartka, poUlozeniu } from './papier.ts';
 import { doDruku, expect, odpowiedz, test, zMenu } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
@@ -14,6 +14,21 @@ async function otworzOpis(page: Page, isMobile: boolean, zRysunkiem: boolean): P
   else await page.getByRole('banner').getByRole('button', { name: 'Drukuj' }).click();
 
   await expect(strony(page).first()).toBeVisible();
+}
+
+async function listaMoglabyStacWyzej(arkusze: Locator): Promise<boolean> {
+  await poUlozeniu(arkusze.page());
+
+  return arkusze.evaluateAll((artykuly) => {
+    const LUZ_PX = 8;
+    const [przedostatnia, ostatnia] = artykuly.slice(-2).map((a) => a.children[1]!) as [Element, Element];
+
+    if (ostatnia.children.length > 1) return false;
+    const skala = ostatnia.getBoundingClientRect().width / (ostatnia as HTMLElement).offsetWidth;
+    const wolne = przedostatnia.getBoundingClientRect().bottom - przedostatnia.lastElementChild!.getBoundingClientRect().bottom;
+
+    return ostatnia.firstElementChild!.getBoundingClientRect().height <= wolne + LUZ_PX * skala - 1;
+  });
 }
 
 async function pokazPelneKroki(page: Page): Promise<void> {
@@ -44,7 +59,7 @@ for (const { karta, pozycja, rysunek, tabela } of ELEMENTY) {
     await expect(strony(page).getByRole('img', { name: rysunek })).toBeAttached();
     await expect(strony(page).getByRole('table', { name: tabela }).first()).toBeAttached();
 
-    for (const razem of [/Przyjęte rozwiązanie/, /^Czego program nie sprawdził/]) await expect(strony(page).last().getByRole('heading', { level: 2, name: razem })).toBeAttached();
+    expect(await listaMoglabyStacWyzej(strony(page))).toBe(false);
     expect(await pozaKartka(strony(page))).toEqual([]);
 
     if (browserName === 'chromium') expect(new Set((await kartki(page)).map((k) => `${k.szerokosc}x${k.wysokosc}`))).toEqual(new Set(['210x297']));
