@@ -14,10 +14,13 @@ export type Warunki = 'zOdplywem' | 'bezOdplywu';
 
 const stopnie = (v: number): number => (v * Math.PI) / 180;
 
+export const staleZObuStron = ({ naziom = 0, naziomZObuStron = false }: DaneStopy['stopa']): number => (naziomZObuStron ? naziom : 0);
+
 /** Naprężenie w gruncie obok stopy na poziomie spodu i ciężar gruntu pod nią, kPa i kN/m³. `efektywne` = po odjęciu wody. */
-export function gruntObok({ stopa: { glebokosc: D, naziom = 0, stopnie: [podstawa] } }: DaneStopy, g: Parametry): { q: number; qEf: number; gammaEf: number } {
+export function gruntObok({ stopa }: DaneStopy, g: Parametry): { q: number; qEf: number; gammaEf: number } {
+  const { glebokosc: D, stopnie: [podstawa] } = stopa;
   const pod = g.ciezarPod ?? g.ciezar;
-  const q = g.ciezar * D + naziom;
+  const q = g.ciezar * D + staleZObuStron(stopa);
   if (g.woda === undefined) return { q, qEf: q, gammaEf: pod };
   // Klin wypieranego gruntu sięga mniej więcej na szerokość stopy. Woda w tej strefie odciąża go tylko w części.
   const wKlinie = Math.min(1, Math.max(0, (g.woda - D) / Math.min(podstawa!.L, podstawa!.B)));
@@ -126,8 +129,8 @@ function zOdplywem(
     );
   }
   slad?.push(
-    krok("q'", 'Nacisk gruntu obok stopy', 'Grunt leżący obok dociska i nie daje się wypchnąć. Im głębiej stopa, tym lepiej.', qEf, 'kPa', String.raw`q' = \gamma \cdot D${dane.stopa.naziom ? ' + p' : ''}${g.woda !== undefined && g.woda < dane.stopa.glebokosc ? String.raw` - \gamma_w \cdot (D - z_w)` : ''}`,
-      `${t(g.ciezar)} \\cdot ${t(dane.stopa.glebokosc)}${dane.stopa.naziom ? ` + ${t(dane.stopa.naziom)}` : ''}${g.woda !== undefined && g.woda < dane.stopa.glebokosc ? String.raw` - 9{,}81 \cdot ${t(dane.stopa.glebokosc - g.woda)}` : ''}`, 'D.2'),
+    krok("q'", 'Nacisk gruntu obok stopy', 'Grunt leżący obok dociska i nie daje się wypchnąć. Im głębiej stopa, tym lepiej.', qEf, 'kPa', String.raw`q' = \gamma \cdot D${staleZObuStron(dane.stopa) > 0 ? ' + p' : ''}${g.woda !== undefined && g.woda < dane.stopa.glebokosc ? String.raw` - \gamma_w \cdot (D - z_w)` : ''}`,
+      `${t(g.ciezar)} \\cdot ${t(dane.stopa.glebokosc)}${staleZObuStron(dane.stopa) > 0 ? ` + ${t(staleZObuStron(dane.stopa))}` : ''}${g.woda !== undefined && g.woda < dane.stopa.glebokosc ? String.raw` - 9{,}81 \cdot ${t(dane.stopa.glebokosc - g.woda)}` : ''}`, 'D.2'),
     ...(g.woda === undefined ? [] : [krok(String.raw`\gamma'`, 'Ciężar gruntu pod stopą', 'Grunt pod wodą waży mniej, bo woda go wypiera.', gammaEf, 'kN/m³', String.raw`\gamma' = \gamma - \gamma_w \cdot \left(1 - \frac{z_w - D}{B}\right)`,
       String.raw`${t(g.ciezarPod ?? g.ciezar)} - ${tex((g.ciezarPod ?? g.ciezar) - gammaEf, 2)}`, 'D.2')]),
     krok('r_k', 'Opór na metr kwadratowy', `Trzy składniki: spójność daje ${pl(rc)} kPa, nadkład ${pl(rq)} kPa, ciężar gruntu ${pl(rg)} kPa.`, rc + rq + rg, 'kPa',
@@ -151,8 +154,8 @@ function bezOdplywu(dane: DaneStopy, g: Parametry, { H, pole, stosunek }: { H: n
     krok('s_c', 'Kształt podstawy', 'Pod kwadratem grunt trzyma mocniej niż pod ławą.', sc, '', String.raw`s_c = 1 + 0{,}2 \cdot \frac{B'}{L'}`, String.raw`1 + 0{,}2 \cdot ${tex(stosunek, 3)}`, 'D.3'),
     ...(H > 0 ? [krok('i_c', 'Nachylenie siły', 'Siła pozioma osłabia grunt. Nie może przekroczyć A′·c_u.', ic, '', String.raw`i_c = \frac{1}{2} \cdot \left(1 + \sqrt{1 - \frac{H_k}{A' \cdot c_u}}\right)`,
       String.raw`\frac{1}{2} \cdot (1 + \sqrt{1 - \frac{${tex(H, 1)}}{${tex(pole.A, 3)} \cdot ${t(cu)}}})`, 'D.3')] : []),
-    krok('q', 'Nacisk gruntu obok stopy', 'Zaraz po obciążeniu woda nie zdąży odpłynąć, więc liczy się cały ciężar gruntu razem z wodą.', q, 'kPa', String.raw`q = \gamma \cdot D${dane.stopa.naziom ? ' + p' : ''}`,
-      `${t(g.ciezar)} \\cdot ${t(dane.stopa.glebokosc)}${dane.stopa.naziom ? ` + ${t(dane.stopa.naziom)}` : ''}`, 'D.3'),
+    krok('q', 'Nacisk gruntu obok stopy', 'Zaraz po obciążeniu woda nie zdąży odpłynąć, więc liczy się cały ciężar gruntu razem z wodą.', q, 'kPa', String.raw`q = \gamma \cdot D${staleZObuStron(dane.stopa) > 0 ? ' + p' : ''}`,
+      `${t(g.ciezar)} \\cdot ${t(dane.stopa.glebokosc)}${staleZObuStron(dane.stopa) > 0 ? ` + ${t(staleZObuStron(dane.stopa))}` : ''}`, 'D.3'),
     krok('r_k', 'Opór na metr kwadratowy', 'Wytrzymałość gruntu zaraz po obciążeniu i nacisk obok stopy.', r, 'kPa', String.raw`r_k = (\pi + 2) \cdot c_u \cdot s_c \cdot i_c + q`,
       String.raw`(\pi + 2) \cdot ${t(cu)} \cdot ${tex(sc, 3)} \cdot ${tex(ic, 3)} + ${tex(q, 2)}`, 'D.3 (D.1)'),
   );
@@ -199,7 +202,8 @@ export const katTarcia = (g: Grunt): number | null => g.tarcie ?? (g.rodzaj === 
 export function przesuw(dane: DaneStopy, k: KombinacjaStopy, warunki: Warunki, slad?: Krok[]): Przesuw | null {
   const { grunt: g, wspolczynniki: { gammaRh } } = dane;
   const Hd = k.obliczeniowe.H;
-  const { V, odpor } = wypadkowa(k, 'charakterystyczne', warunki);
+  const { V: zNaziomem, odpor } = wypadkowa(k, 'charakterystyczne', warunki);
+  const V = zNaziomem - k.charakterystyczne.naziomZmienny.V;
   let Rd: number;
   if (warunki === 'zOdplywem') {
     const delta = katTarcia(g);
@@ -216,7 +220,7 @@ export function przesuw(dane: DaneStopy, k: KombinacjaStopy, warunki: Warunki, s
     const { L, B } = dane.stopa.stopnie[0]!;
     const Ac = odpor ? L * B * odpor.udzial : 0;
     const zPola = (Ac * g.cu) / gammaRh;
-    const Vd = Math.max(0, k.obliczeniowe.calkowite.V);
+    const Vd = Math.max(0, k.obliczeniowe.calkowite.V - k.obliczeniowe.naziomZmienny.V);
     Rd = Math.min(zPola, 0.4 * Vd);
     slad?.push(
       krok('A_c', 'Pole, które dociska grunt', 'Oderwana część podstawy nie trzyma stopy.', Ac, 'm²', 'A_c', String.raw`${tex(odpor?.udzial ?? 0, 3)} \cdot ${t(L)} \cdot ${t(B)}`, '6.5.3(11)'),
@@ -243,18 +247,20 @@ export function obrot(dane: DaneStopy, k: KombinacjaStopy, slad?: Krok[]): Obrot
   const sily = dane.zestawy[k.zestaw]!.sily;
   const h = stopa.poziomSil ?? stopa.stopnie.reduce((s, p) => s + p.h, 0);
   const char = k.charakterystyczne;
-  const wolne = { V: char.efektywne.V - char.slup.V, M: { L: 0, B: 0 } };
+  const zmienny = char.naziomZmienny;
+  const wolne = { V: char.efektywne.V - char.slup.V - zmienny.V, M: { L: 0, B: 0 } };
   const kierunek = (q: 'L' | 'B') => {
     const doPodstawy = (s: { V: number; H: WKierunkach<number>; M: WKierunkach<number> }) => ({ V: s.V, M: s.M[q] + s.H[q] * h + s.V * stopa.przesuniecie[q] });
     const zmienne = !k.mnozniki || k.mnozniki.Q > 0;
     const grupy = sily.rodzaj === 'charakterystyczne'
       ? [{ ...doPodstawy(sily.stale), zmienna: false }, ...(zmienne ? [{ ...doPodstawy(sily.zmienne), zmienna: true }] : [])]
       : [{ ...doPodstawy(char.slup), zmienna: false }];
-    const wlasny = { V: wolne.V, M: char.efektywne.M[q] - doPodstawy(char.slup).M, zmienna: false };
+    const wlasny = { V: wolne.V, M: char.efektywne.M[q] - doPodstawy(char.slup).M - zmienny.M[q], zmienna: false };
+    const naPosadzce = { V: zmienny.V, M: zmienny.M[q], zmienna: true };
     const a = stopa.stopnie[0]![q] / 2;
     const strony = ([1, -1] as const).map((s) => {
       let [dst, stb] = [0, 0];
-      for (const g of [...grupy, wlasny]) {
+      for (const g of [...grupy, wlasny, naPosadzce]) {
         const przewraca = s * g.M - g.V * a > 0;
         const mnoznik = g.zmienna ? (przewraca ? gammaQdst : 0) : przewraca ? gammaGdst : gammaGstb;
         dst += mnoznik * (Math.max(0, s * g.M) + Math.max(0, -g.V * a));

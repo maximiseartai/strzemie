@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { obwiedniaRamy, policzUklad, ramaWKombinacjach, reakcjaWezla, wykresPreta, zbudujGotowy, zUklad, type Uklad } from '@strzemie/uklady';
+import { krokiSlupaUkladu, obwiedniaRamy, policzUklad, ramaWKombinacjach, reakcjaWezla, wykresPreta, zbudujGotowy, zUklad, type Uklad } from '@strzemie/uklady';
 import { polozKlimat } from '@strzemie/klimat';
+import { krokiStopy } from '@strzemie/silnik';
 import { losowaRama } from '../../../pakiety/uklady/testy/losowa-rama.ts';
 import { doDopisaniaRamy } from '../src/opis/rama/brakuje.ts';
 import { wartosciObciazen } from '../src/opis/podpisy.ts';
 import { spisKombinacji } from '../src/opis/rama/spis.ts';
 import { kombinacjeZestawien } from '../src/opis/rama/Tabele.tsx';
 import { opisRamy } from '../src/opis/rama/tresc.ts';
+import { KROKI_SLUPA, KROKI_STOPY } from '../src/opis/pozycja.tsx';
+import { nieObejmuje, uwagiRachunku } from '../src/opis/tresc.ts';
 import { zmienZbrojenie } from '../src/slup/model.ts';
 import { zeStopaRamy } from '../src/stopa/model.ts';
 import { PISMO, szerokoscTekstu } from '../src/ui/etykiety.ts';
@@ -128,6 +131,28 @@ describe('kombinacja wydrukowana przy liczbie', () => {
 
     expect(new Set(spis.wpisy.map((w) => w.opis)).size).toBe(spis.wpisy.length);
     expect(uzyte.every((k) => spis.symbol(k) !== '')).toBe(true);
+  });
+});
+
+describe('to, co mówi silnik, trafia do opisu', () => {
+  const [, slup, stopa] = opisRamy(zaprojektowana()).pozycje.map((p) => p.rachunek);
+
+  if (slup?.rodzaj !== 'slup' || !slup.wynik?.ok || stopa?.rodzaj !== 'stopa' || !stopa.wynik?.ok) throw new Error('Słup albo stopa się nie liczy.');
+  const { wynik: s } = slup;
+  const { dane, wynik } = stopa.wynik;
+
+  it('każdy rozdział kroków słupa i stopy ma swoje miejsce', () => {
+    expect(krokiSlupaUkladu(s).filter((r) => !(r.id in KROKI_SLUPA)).map((r) => r.id)).toEqual([]);
+    expect(krokiStopy(dane, wynik).filter((r) => !(r.id in KROKI_STOPY)).map((r) => r.id)).toEqual([]);
+  });
+
+  it('ostrzeżenie stoi przy pozycji albo na końcu, nigdy w obu miejscach i nigdy nigdzie', () => {
+    const [przyPozycji, naKoncu] = [uwagiRachunku(stopa).map((u) => u.tresc), nieObejmuje(stopa).map((u) => u.tresc)];
+
+    expect(naKoncu).toEqual(wynik.nieObejmuje.map((u) => u.tresc));
+    expect(przyPozycji.filter((t) => naKoncu.includes(t))).toEqual([]);
+    expect(wynik.uwagi.every((u) => przyPozycji.includes(u.tresc) || naKoncu.includes(u.tresc))).toBe(true);
+    expect(punkty(zaprojektowana(), 'Poz. 4. Stopa pod słupem B').join(' ')).toContain('Nie wiadomo, ile stopa osiądzie');
   });
 });
 

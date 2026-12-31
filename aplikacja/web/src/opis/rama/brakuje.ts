@@ -1,8 +1,9 @@
 import { czyPozar, TABELA_ODDZIALYWAN } from '@strzemie/silnik';
 import { jestKlimatyczne, type ElementUkladu, type Uklad } from '@strzemie/uklady';
-import { O_SLUPIE, O_STOPIE, RYSUNEK_BELKI } from '../brakuje.ts';
+import { RYSUNEK_BELKI, RYSUNEK_SLUPA, RYSUNEK_STOPY } from '../brakuje.ts';
 import { tytulPozycji } from '../kartka.ts';
 import type { DoDopisania } from '../koniec.tsx';
+import { zakresSlowami } from '../tresc.ts';
 import { NR_RAMY, type BezPretow, type OpisRamy, type PozycjaRamy } from './tresc.ts';
 
 const maObciazenie = (u: Uklad, id: string): boolean => u.obciazenia.some((o) => o.przypadek === id);
@@ -42,21 +43,21 @@ function oRamie({ u, bezPretow, zestawienia, powod }: OpisRamy): string[] {
 
 function oElemencie(e: ElementUkladu): readonly string[] {
   switch (e.rodzaj) {
-    case 'belka': return ['Połączenie ze słupem: zakotwienie prętów górnych w węźle i strzemiona w węźle.', 'Ugięcie razem z ruchem węzłów i smukłość rygla.', RYSUNEK_BELKI];
-    case 'slup': return O_SLUPIE;
-    case 'stopa': return [...(e.grunt.rodzaj === 'opor' ? ['Skąd jest opór gruntu. Podaj wynik badań podłoża.'] : []), ...O_STOPIE];
+    case 'belka': return ['Połączenie ze słupem: zakotwienie prętów górnych w węźle i strzemiona w węźle.', 'Smukłość rygla i jego ugięcie razem z ruchem węzłów.', RYSUNEK_BELKI];
+    case 'slup': return [RYSUNEK_SLUPA];
+    case 'stopa': return [...(e.grunt.rodzaj === 'opor' ? ['Skąd jest opór gruntu. Podaj wynik badań podłoża.'] : []), RYSUNEK_STOPY];
     default: return e satisfies never;
   }
 }
 
-function oPozycji({ element, przyklad, zle, sprawdzenia }: PozycjaRamy): string[] {
-  const bezPozaru = element.rodzaj !== 'stopa' && !sprawdzenia.some((s) => czyPozar(s.id));
+function oPozycji({ element, przyklad, zle, sprawdzenia, rachunek }: PozycjaRamy): string[] {
+  const bezPozaru = element.rodzaj === 'belka' && !sprawdzenia.some((s) => czyPozar(s.id));
 
   return [
     ...(przyklad ? ['Zbrojenie jest przykładowe. Nikt go jeszcze nie dobrał.'] : []),
     ...(zle ? ['Najpierw popraw ten element: co najmniej jeden warunek jest przekroczony.'] : []),
     ...(bezPozaru ? ['Odporność ogniowa. Nie wybrano klasy, więc element nie jest sprawdzony w pożarze.'] : []),
-    ...oElemencie(element),
+    ...zakresSlowami(rachunek), ...oElemencie(element),
   ];
 }
 

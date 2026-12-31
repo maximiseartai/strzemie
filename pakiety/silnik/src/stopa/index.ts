@@ -14,7 +14,15 @@ export type { CiezarStopy, KombinacjaStopy, StanPodstawy, WypadkowaPodstawy } fr
 export { policzStope, type Najgorszy, type WynikGruntu, type WynikStopy } from './ocena.ts';
 export { odporGruntu, poleEfektywne, type Odpor, type PoleEfektywne } from './odpor.ts';
 export { przytnij, wartosc as naciskW, type PunktRzutu, type RozkladNacisku } from './pole.ts';
+
 export { liniaObwodu, najdalszyObwod, przebicieNaObwodzie, type ObwodPrzebicia, type PrzebicieStopy } from './przebicie.ts';
+
 export type { Podparcie, PretyKierunku } from './przekroje.ts';
 export type { ZakotwienieStopy } from './zakotwienie.ts';
 export type { ScinanieStopy, Wspornik, ZginanieStopy } from './zginanie.ts';
+
+export { PRZEMARZANIE_W_MIEJSCOWOSCIACH, GLEBOKOSCI_PRZEMARZANIA, type GlebokoscPrzemarzania, type Przemarzanie } from './przemarzanie.ts';
+
+export type { FundamentZastepczy, NosnoscSlabszej } from './slabsza.ts';
+
+export { zakresStopy, type IdSprawdzeniaStopy, type SprawdzenieStopy } from './zakres.ts';

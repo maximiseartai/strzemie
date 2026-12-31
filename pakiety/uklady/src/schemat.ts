@@ -8,7 +8,7 @@
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
 import {
-  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type Wiez,
+  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type Wiez,
 } from '@strzemie/silnik';
 import { z } from 'zod';
 import { zUstawieniaKlimatu } from './klimat.ts';
@@ -418,6 +418,8 @@ export type ElementStopa = z.infer<typeof zElementStopa>;
 export const zElement = z.discriminatedUnion('rodzaj', [zElementBelka, zElementSlup, zElementStopa]);
 
 export type ElementUkladu = z.infer<typeof zElement>;
+
+export type RodzajElementuUkladu = KazdyMaZakres<ElementUkladu['rodzaj']>;
 
 /** Element, który leży na prętach, a nie pod węzłem. */
 export type ElementPretow = Exclude<ElementUkladu, { rodzaj: 'stopa' }>;

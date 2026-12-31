@@ -26,7 +26,7 @@ const ROZDZIALY = ['Geometria', 'Zebranie obciążeń', 'Statyka', 'Nośność',
 
 const ELEMENTY = [
   { karta: 'Słup', pozycja: 'Poz. 1. Słup', rysunek: 'Przekrój słupa', tabela: 'Siły na końcach słupa, obliczeniowe' },
-  { karta: 'Stopa', pozycja: 'Poz. 1. Stopa', rysunek: 'Przekrój stopy wzdłuż podciągu', tabela: 'Siły ze słupa' },
+  { karta: 'Stopa', pozycja: 'Poz. 1. Stopa', rysunek: 'Przekrój stopy', tabela: 'Siły ze słupa' },
   { karta: 'Ściana', pozycja: 'Poz. 1. Ściana', rysunek: 'Kratownica w ścianie', tabela: 'Ściągi' },
   { karta: 'Płyta', pozycja: 'Poz. 1. Płyta', rysunek: 'Moment wzdłuż x, kNm na metr', tabela: 'Pręty na zginanie, w miejscu największego momentu' },
 ] as const;

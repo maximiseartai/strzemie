@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
-import { bezWymiarowania, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, type Grunt, type Projekt, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
+import { bezWymiarowania, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
 import { przesla } from '@strzemie/strop';
-import { krokiSlupaUkladu, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
+import { krokiSlupaUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
 import { Dane, Przekroj } from '../notka/Podsumowanie.tsx';
@@ -22,7 +22,7 @@ import { najgorszyKierunek, type Kierunek } from '../slup/wynik.ts';
 import { jednakoweMomenty } from '../teczka/momenty.ts';
 import { tytulPozycji, type PozycjaKartki, type WierszListy } from './kartka.ts';
 import { otulinaPozycji, TabelaOtuliny } from './Otulina.tsx';
-import { bezPowtorzen, krokiRozdzialow, krokiWarunkow, krokiZNaglowkiem, type BezPowtorzen, type RozdzialKrokow } from './kroki.tsx';
+import { bezPowtorzen, krokiDzialu, krokiWarunkow, krokiZNaglowkiem, type BezPowtorzen } from './kroki.tsx';
 import { PrzekrojSlupa, PrzekrojStopy } from './Rysunki.tsx';
 import { RysunekZbrojeniaPlyty, TabelaStaliPlyty } from './ZbrojeniePlyty.tsx';
 import { uwagiRachunku, type Rachunek } from './tresc.ts';
@@ -272,6 +272,19 @@ function wyrownanie(wynik: Policzona, pelne: boolean, nowe: BezPowtorzen): React
 
 const W_KIERUNKU: Record<Kierunek, string> = { pion: 'zginanie na wysokości przekroju', bok: 'zginanie w bok', ukosnie: 'zginanie w obu kierunkach naraz' };
 
+type DzialKrokow = keyof RozdzialyRachunku;
+
+type IdRozdzialuSlupa = Extract<Rozdzial['id'], 'przechyl' | 'dlugoscWyboczeniowa' | `slup-${string}`>;
+
+export const KROKI_SLUPA = {
+  'slup-dane': 'geometria', dlugoscWyboczeniowa: 'geometria', przechyl: 'statyka', 'slup-sily': 'statyka', 'slup-smuklosc': 'statyka', 'slup-imperfekcje': 'statyka', 'slup-momenty': 'statyka',
+  'slup-zbrojenie': 'nosnosc', 'slup-nosnosc': 'nosnosc', 'slup-ukosne': 'nosnosc', 'slup-scinanie': 'nosnosc', 'slup-pozar': 'nosnosc', 'slup-konstrukcja': 'przyjete',
+} as const satisfies Record<IdRozdzialuSlupa, DzialKrokow>;
+
+export const KROKI_STOPY = {
+  dane: 'geometria', obciazenia: 'statyka', naprezenia: 'statyka', grunt: 'nosnosc', przesuw: 'nosnosc', zginanie: 'nosnosc', zakotwienie: 'nosnosc', przebicie: 'nosnosc', scinanie: 'nosnosc',
+} as const satisfies Record<RozdzialStopy['id'], DzialKrokow>;
+
 const BEZ_PRETOW = 'Nie ma jeszcze prętów, więc nie ma czego sprawdzić.';
 
 const WYSOKOSC_KRZYWEJ_PX = 340;
@@ -293,7 +306,8 @@ function KrzywaNosnosci({ s, szerokosc }: { s: SlupUkladu; szerokosc: number }) 
 function zeSlupa(k: Kontekst, s: SlupUkladu | null): RozdzialyRachunku {
   const { p, pelne, szerokosc } = k;
   const nowe = bezPowtorzen();
-  const kroki: RozdzialKrokow[] = s && pelne ? krokiSlupaUkladu(s) : [];
+  const kroki = s && pelne ? krokiSlupaUkladu(s) : [];
+  const wDziale = (dzial: DzialKrokow): ReactNode[] => krokiDzialu(kroki, KROKI_SLUPA, dzial, nowe);
   const sprawdzenia = s?.wynik.sprawdzenia ?? [];
   const z = s?.dane.zbrojenie;
 
@@ -304,10 +318,10 @@ function zeSlupa(k: Kontekst, s: SlupUkladu | null): RozdzialyRachunku {
         ...(s ? [['Długość wyboczeniowa', [...new Set((['pion', 'bok'] as const).map((q) => zJednostka(s.dane.kierunki[q].l0, 'polozenie')))].join(' i ')] as const] : []),
       ]} />,
       ...otulina(k),
-      ...krokiRozdzialow(kroki, ['slup-dane', 'dlugoscWyboczeniowa'], nowe),
+      ...wDziale('geometria'),
     ]),
-    statyka: wCzesciach('statyka', [...p.silyPrzedWykresami, ...krokiRozdzialow(kroki, ['przechyl', 'slup-sily', 'slup-smuklosc', 'slup-imperfekcje', 'slup-momenty'], nowe)]),
-    nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('krzywa', [<KrzywaNosnosci key="krzywa" s={s} szerokosc={szerokosc} />]), ...wCzesciach('kroki', krokiRozdzialow(kroki, ['slup-zbrojenie', 'slup-nosnosc', 'slup-ukosne', 'slup-scinanie', 'slup-pozar'], nowe))] : zdanie(BEZ_PRETOW),
+    statyka: wCzesciach('statyka', [...p.silyPrzedWykresami, ...wDziale('statyka')]),
+    nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('krzywa', [<KrzywaNosnosci key="krzywa" s={s} szerokosc={szerokosc} />]), ...wCzesciach('kroki', wDziale('nosnosc'))] : zdanie(BEZ_PRETOW),
     uzytkowalnosc: zdanie('Rys i skrócenia słupa program nie liczy. Słup jest ściskany, więc rys zwykle nie ma, ale przy dużym mimośrodzie trzeba je sprawdzić osobno.'),
     przyjete: s && z ? [
       ...wCzesciach('przyjete', [
@@ -320,36 +334,50 @@ function zeSlupa(k: Kontekst, s: SlupUkladu | null): RozdzialyRachunku {
           ]} />
         </div>,
       ]),
-      ...zasadyKonstrukcyjne(k), ...wCzesciach('kroki', krokiRozdzialow(kroki, ['slup-konstrukcja'], nowe)),
+      ...zasadyKonstrukcyjne(k), ...wCzesciach('kroki', wDziale('przyjete')),
     ] : zdanie(BEZ_PRETOW),
   };
 }
 
-const parametryGruntu = ({ fi, c, cu, ciezar, woda }: Extract<Grunt, { rodzaj: 'parametry' }>): string => [
-  `φ′ = ${zapisKrotko(fi, 1)}°`, `c′ = ${zapisKrotko(c, 1)} kPa`, ...(cu === undefined ? [] : [`c_u = ${zapisKrotko(cu, 1)} kPa`]), `γ = ${zapisKrotko(ciezar, 1)} kN/m³`, woda === undefined ? 'bez wody' : `woda ${zapisKrotko(woda)} m pod terenem`,
-].join(', ');
+type Parametry = Extract<Grunt, { rodzaj: 'parametry' }>;
+
+const wytrzymaloscGruntu = ({ fi, c, cu, ciezar }: Pick<Parametry, 'fi' | 'c' | 'cu' | 'ciezar'>): string =>
+  [`φ′ = ${zapisKrotko(fi, 1)}°`, `c′ = ${zapisKrotko(c, 1)} kPa`, ...(cu === undefined ? [] : [`c_u = ${zapisKrotko(cu, 1)} kPa`]), `γ = ${zapisKrotko(ciezar, 1)} kN/m³`].join(', ');
+
+function opisGruntu(g: Grunt): WierszListy {
+  switch (g.rodzaj) {
+    case 'opor': return ['Opór gruntu', `${zJednostka(g.q, 'nacisk')}, ${g.wartosc === 'obliczeniowy' ? 'obliczeniowy' : 'dopuszczalny'}`];
+    case 'parametry': {
+      const woda = g.woda === undefined ? 'Bez wody.' : `Woda ${zapisKrotko(g.woda)} m pod terenem.`;
+
+      return ['Grunt', <Tekst key="grunt">{`${wytrzymaloscGruntu(g)}. ${woda}${g.slabsza ? ` Głębiej słabsza warstwa: ${wytrzymaloscGruntu(g.slabsza)}.` : ''}`}</Tekst>];
+    }
+
+    default: return g satisfies never;
+  }
+}
 
 function zeStopy(k: Kontekst, s: Extract<StopaUkladu, { ok: true }> | null): RozdzialyRachunku {
   const { p, pelne } = k;
   const nowe = bezPowtorzen();
-  const kroki: RozdzialKrokow[] = s && pelne ? krokiStopy(s.dane, s.wynik) : [];
+  const kroki = s && pelne ? krokiStopy(s.dane, s.wynik).filter((r) => !(p.silySaWTabeli && r.id === 'obciazenia')) : [];
+  const wDziale = (dzial: DzialKrokow): ReactNode[] => krokiDzialu(kroki, KROKI_STOPY, dzial, nowe);
   const sprawdzenia = s?.wynik.sprawdzenia ?? [];
-  const grunt = s?.dane.grunt;
+  const bezOsiadania = s?.wynik.nieObejmuje.find(({ id }) => id === 'osiadanie');
 
   return {
     geometria: wCzesciach('geometria', [
       <Lista key="wymiary" wiersze={[
         ...p.geometria,
         ...(s ? [['Głębokość do spodu', zJednostka(s.dane.stopa.glebokosc, 'polozenie')] as const] : []),
-        ...(grunt?.rodzaj === 'opor' ? [['Opór gruntu', `${zJednostka(grunt.q, 'nacisk')}, ${grunt.wartosc === 'obliczeniowy' ? 'obliczeniowy' : 'dopuszczalny'}`] as const] : []),
-        ...(grunt?.rodzaj === 'parametry' ? [['Grunt', <Tekst key="grunt">{parametryGruntu(grunt)}</Tekst>] as const] : []),
+        ...(s ? [opisGruntu(s.dane.grunt)] : []),
       ]} />,
       ...otulina(k),
-      ...krokiRozdzialow(kroki, ['dane'], nowe),
+      ...wDziale('geometria'),
     ]),
-    statyka: wCzesciach('statyka', [...p.silyPrzedWykresami, ...krokiRozdzialow(kroki, p.silySaWTabeli ? ['naprezenia'] : ['obciazenia', 'naprezenia'], nowe)]),
-    nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', krokiRozdzialow(kroki, ['grunt', 'przesuw', 'zginanie', 'zakotwienie', 'przebicie', 'scinanie'], nowe))] : zdanie(BEZ_PRETOW),
-    uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...zdanie('Osiadania program nie liczy.')],
+    statyka: wCzesciach('statyka', [...p.silyPrzedWykresami, ...wDziale('statyka')]),
+    nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', wDziale('nosnosc'))] : zdanie(BEZ_PRETOW),
+    uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...wCzesciach('kroki', wDziale('uzytkowalnosc')), ...(bezOsiadania ? zdanie(bezOsiadania.tresc) : [])],
     przyjete: s ? [
       ...wCzesciach('przyjete', [
         <div key="stopa" className={css.przyjete}>

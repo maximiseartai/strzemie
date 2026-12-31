@@ -11,6 +11,8 @@ import type { Beton, Stal } from '../materialy.ts';
 import type { Parametry } from '../schemat.ts';
 import type { Krok } from '../wyniki.ts';
 
+import { zPrzemarzanie } from './przemarzanie.ts';
+
 const dodatnia = z.number().positive();
 const nieujemna = z.number().nonnegative();
 
@@ -38,8 +40,10 @@ export const zKsztaltStopy = z.object({
   glebokosc: dodatnia,
   /** Ciężar objętościowy zasypki nad stopą, kN/m³. */
   zasypka: nieujemna,
-  /** Stałe obciążenie terenu, na przykład posadzka, kPa. Leży też obok stopy. Brak = 0. */
   naziom: nieujemna.optional(),
+  naziomZObuStron: z.boolean().optional(),
+  naziomZmienny: nieujemna.optional(),
+  przemarzanie: zPrzemarzanie.optional(),
   /** Jak wysoko nad spodem podano siły, m. Od tego zależy ramię siły poziomej. Brak = na wierzchu stopy. */
   poziomSil: dodatnia.optional(),
   zbrojenie: z.object({
@@ -76,6 +80,14 @@ export const zStopa = zKsztaltStopy.superRefine((s, ctx) => {
 export type Stopa = z.infer<typeof zStopa>;
 
 const tarcie = nieujemna.max(50).optional();
+
+const zSlabszaWarstwa = z.object({
+  strop: dodatnia,
+  ciezar: dodatnia,
+  fi: dodatnia.max(50),
+  c: nieujemna,
+  cu: dodatnia.optional(),
+});
 export const zGrunt = z.discriminatedUnion('rodzaj', [
   /** Opór podany w dokumentacji geotechnicznej albo w temacie zadania. */
   z.object({
@@ -104,6 +116,7 @@ export const zGrunt = z.discriminatedUnion('rodzaj', [
     tarcie,
     /** Głębokość zwierciadła wody od terenu, m. Brak = wody nie ma. */
     woda: nieujemna.optional(),
+    slabsza: zSlabszaWarstwa.optional(),
   }),
 ]);
 export type Grunt = z.infer<typeof zGrunt>;
@@ -164,11 +177,12 @@ export const zOpcjeStopy = z.object({
   rozklad: z.enum(['liniowy', 'efektywny']),
   /** Czy od samych obciążeń stałych cała podstawa ma dociskać grunt. */
   rdzenOdStalych: z.boolean(),
+  rdzenZeZmiennymi: z.boolean(),
   /** Ramię sił w przekroju jako część d. Gdy z równowagi wychodzi mniejsze, liczy się mniejsze. */
   ramie: dodatnia.max(1),
 });
 export type OpcjeStopy = z.infer<typeof zOpcjeStopy>;
-export const OPCJE_STOPY: OpcjeStopy = { przekroj: 'wGlebi', wsporniki: 'prostokatne', rozklad: 'liniowy', rdzenOdStalych: true, ramie: 0.9 };
+export const OPCJE_STOPY: OpcjeStopy = { przekroj: 'wGlebi', wsporniki: 'prostokatne', rozklad: 'liniowy', rdzenOdStalych: true, rdzenZeZmiennymi: false, ramie: 0.9 };
 
 export interface DaneStopy {
   stopa: Stopa;

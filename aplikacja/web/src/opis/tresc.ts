@@ -1,4 +1,4 @@
-import { TABELA_ODDZIALYWAN, zapasSlupa, type IdOddzialywania, type Plyta, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy } from '@strzemie/silnik';
+import { TABELA_ODDZIALYWAN, ZAKRES_ELEMENTU, zakresSlupa, zapasSlupa, type IdOddzialywania, type NieObejmuje, type Plyta, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy } from '@strzemie/silnik';
 import {
   ileSztuk, nazwaElementu, PODSTAWA, policzSily, pozycjeStropu, silySztuki, sprawdzElement, stanElementu, zbierzObciazenia,
   type Element, type PozycjaStropu, type Sily, type SilySztuki, type StanElementu, type Teczka, type WynikElementu, type ZebraneObciazenia, type ZPozycji,
@@ -98,10 +98,25 @@ export function sprawdzeniaRachunku({ wynik }: Rachunek): readonly Sprawdzenie[]
   return 'analiza' in wynik ? wynik.analiza.sprawdzenia : wynik.wynik.sprawdzenia;
 }
 
-export function uwagiRachunku({ wynik }: Rachunek): readonly Uwaga[] {
-  if (!wynik?.ok) return [];
+export function nieObejmuje(r: Rachunek): readonly NieObejmuje[] {
+  switch (r.rodzaj) {
+    case 'plyta':
+    case 'belka': return ZAKRES_ELEMENTU[r.rodzaj];
+    case 'slup': return zakresSlupa(r.wynik?.ok === true && r.wynik.dane.odpornosc !== undefined);
+    case 'stopa': return r.wynik?.ok ? r.wynik.wynik.nieObejmuje : ZAKRES_ELEMENTU.stopa;
+    default: return r satisfies never;
+  }
+}
 
-  return 'analiza' in wynik ? wynik.analiza.uwagi : wynik.wynik.uwagi;
+export const zakresSlowami = (r: Rachunek): string[] => nieObejmuje(r).map(({ tresc, punkt }) => (punkt ? `${tresc} ${punkt}.` : tresc));
+
+export function uwagiRachunku(r: Rachunek): readonly Uwaga[] {
+  const { wynik } = r;
+
+  if (!wynik?.ok) return [];
+  const naKoncu = new Set(nieObejmuje(r).map(({ tresc }) => tresc));
+
+  return ('analiza' in wynik ? wynik.analiza.uwagi : wynik.wynik.uwagi).filter(({ tresc }) => !naKoncu.has(tresc));
 }
 
 export function zdaniePozycji(nazwa: string, r: Rachunek): { zdanie: string; zle: boolean } {
