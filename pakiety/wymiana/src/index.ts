@@ -14,3 +14,5 @@ export { wczytajStr, zapiszStr, type DoDopisania, type ZapisStr } from './robot/
 export type { JezykRobota } from './robot/slowa.ts';
 
 export { zapiszXlsx, type Arkusz, type Komorka } from './xlsx.ts';
+
+export { liczbyDoPorownania, type LiczbyDoPorownania } from './porownanie.ts';

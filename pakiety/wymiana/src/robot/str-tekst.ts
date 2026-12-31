@@ -55,16 +55,21 @@ const jestZBazy = (p: PrzekrojRobota, m: MaterialRobota): boolean => p.profil !=
 interface PrzekrojWPliku {
   material: string;
   opis: string;
+  brakuje?: string;
 }
+
+const BEZ_WYMIAROW = 'Beton jest w pliku bez kształtu, samymi liczbami: polem i momentami bezwładności. Siły będą dobre, ale zbrojenia Robot z tego nie policzy.';
+
+const ZASTEPCZY = 'Przekrój jest w pliku zastępczy: stal S235 o tej samej sztywności. Siły i przesunięcia będą dobre, ale naprężeń z Robota nie bierz.';
 
 function przekrojStr(p: PrzekrojRobota, m: MaterialRobota): PrzekrojWPliku {
   const zCech = (E: number, G: number) => [['AX', p.AX * E], ['IX', p.IX * G], ['IY', p.IY * E], ['IZ', p.IZ * E]].map(([k, v]) => `${k}=${liczbaStr(v as number)}`).join(' ');
 
-  if (jestKlasaBetonu(m.nazwa)) return { material: m.nazwa, opis: p.prostokat ? `B=${liczbaStr(p.prostokat[0]!)} H=${liczbaStr(p.prostokat[1]!)}` : zCech(1, 1) };
+  if (jestKlasaBetonu(m.nazwa)) return p.prostokat ? { material: m.nazwa, opis: `B=${liczbaStr(p.prostokat[0]!)} H=${liczbaStr(p.prostokat[1]!)}` } : { material: m.nazwa, opis: zCech(1, 1), brakuje: BEZ_WYMIAROW };
 
   if (jestZBazy(p, m)) return { material: STAL_ROBOTA.nazwa, opis: p.profil! };
 
-  return { material: STAL_ROBOTA.nazwa, opis: zCech(m.E / STAL_ROBOTA.E, m.G / STAL_ROBOTA.G) };
+  return { material: STAL_ROBOTA.nazwa, opis: zCech(m.E / STAL_ROBOTA.E, m.G / STAL_ROBOTA.G), brakuje: ZASTEPCZY };
 }
 
 const RUCHY = ['UX', 'UY', 'UZ', 'RX', 'RY', 'RZ'] as const;
@@ -197,9 +202,11 @@ const wciecie = (tekst: string): string => `  ${tekst}`;
 
 const jednaLinia = (tekst: string): string => tekst.replace(/[\r\n;"]+/g, ' ').trim();
 
-function przekrojePretow(robot: Robot, s: SlowaStr): string[] {
+function przekrojePretow(robot: Robot, s: SlowaStr, uwagi: Uwagi): string[] {
   const grupy = Map.groupBy(robot.prety, (p) => {
-    const { material, opis } = przekrojStr(robot.przekroje.find((q) => q.nazwa === p.przekroj)!, robot.materialy.find((m) => m.nazwa === p.material)!);
+    const { material, opis, brakuje } = przekrojStr(robot.przekroje.find((q) => q.nazwa === p.przekroj)!, robot.materialy.find((m) => m.nazwa === p.material)!);
+
+    if (brakuje) uwagi.dodaj('informacja', brakuje, p.przekroj ?? undefined);
 
     return `"${material}"\n${opis}`;
   });
@@ -244,6 +251,7 @@ function obciazeniaStr(robot: Robot, s: SlowaStr, uwagi: Uwagi): string[] {
 export const numerRazem = (robot: Robot): number => robot.przypadki.length + robot.kombinacje.length + 1;
 
 export interface NazwyWStrzemieniu {
+  razem: ReadonlySet<number>;
   wezly: ReadonlyMap<string, number>;
   prety: ReadonlyMap<string, number>;
 }
@@ -257,14 +265,14 @@ export function robotDoStr(robot: Robot, jezyk: JezykRobota, nasze: NazwyWStrzem
     return czesci.length > 0 ? [`${s.prety} ${nr} ${czesci.join(' ')}`] : [];
   });
 
-  const kombinacje: Robot['kombinacje'] = [...robot.kombinacje, { nr: numerRazem(robot), nazwa: s.razem, skladniki: robot.przypadki.map((c): [number, number] => [c.nr, 1]) }];
+  const kombinacje: Robot['kombinacje'] = [...robot.kombinacje, { nr: numerRazem(robot), nazwa: s.razem, skladniki: robot.przypadki.filter((c) => nasze.razem.has(c.nr)).map((c): [number, number] => [c.nr, 1]) }];
 
   return [
     `; ${jednaLinia(robot.nazwa)}`, ...[...nasze.wezly].map(([id, nr]) => `; ${s.wezly} ${nr} = ${jednaLinia(id)}`), ...[...nasze.prety].map(([id, nr]) => `; ${s.prety} ${nr} = ${jednaLinia(id)}`),
     'ROBOT97', '', robot.plaska ? s.plaska : jestKratownicaPrzestrzenna(robot) ? s.kratownicaPrzestrzenna : s.przestrzenna, '', s.numeracja, '', `${s.wezly} ${robot.wezly.length}  ${s.prety} ${robot.prety.length}`, '', s.jednostki, s.metrIKiloniuton, '',
     s.wezly, ...robot.wezly.map((w) => wciecie([w.nr, ...(robot.plaska ? [w.x, w.z] : [w.x, w.y, w.z]).map(liczbaStr)].join('  '))), '',
     s.prety, ...robot.prety.map((p) => wciecie(`${p.nr}  ${p.od}  ${p.do}`)), '',
-    s.charakterystyki, ...przekrojePretow(robot, s), '', s.podpory, ...podporyStr(robot), '', ...(zwolnienia.length > 0 ? [s.zwolnienia, ...zwolnienia, ''] : []),
+    s.charakterystyki, ...przekrojePretow(robot, s, uwagi), '', s.podpory, ...podporyStr(robot), '', ...(zwolnienia.length > 0 ? [s.zwolnienia, ...zwolnienia, ''] : []),
     s.obciazenia, ...obciazeniaStr(robot, s, uwagi), ...kombinacje.flatMap((k) => ['', `${s.kombinacja} # ${k.nr} ${jednaLinia(k.nazwa)}`, s.nosnosc, wciecie(k.skladniki.map(([nr, m]) => `${nr} ${liczbaStr(m)}`).join(' '))]), '', s.koniecPliku, '',
   ].join('\r\n');
 }

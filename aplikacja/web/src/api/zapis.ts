@@ -233,7 +233,7 @@ export function zapiszDoPliku(): void {
   pobierzPlik(JSON.stringify(tresc, null, 2), 'application/json', nazwaPliku(tresc.nazwa, 'json'));
 }
 
-export function pobierzPlik(tresc: string, typ: string, nazwa: string): void {
+export function pobierzPlik(tresc: string | Uint8Array<ArrayBuffer>, typ: string, nazwa: string): void {
   const url = URL.createObjectURL(new Blob([tresc], { type: typ }));
   const a = document.createElement('a');
   a.href = url;

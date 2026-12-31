@@ -101,6 +101,7 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
   const nazwaDokumentu = useDokument((d) => d.tresc.nazwa);
   const nazwa = nowa ? 'Nowa konstrukcja' : nazwaDokumentu;
   const konstrukcja = useDokument((d) => !jestBelka(d.tresc));
+  const zPretow = useDokument((d) => jestUkladem(d.tresc));
   const dopelniacz = useDokument((d) => (jestUkladem(d.tresc) && jestSamymSlupem(d.tresc) ? 'słupa' : slowa(d.tresc).dopelniacz));
   // „Znajdź belkę” i porównanie z innym wynikiem liczą belkę, która stoi sama, a porównanie wersji stawia obok siebie dwie takie belki. Konstrukcja z prętów jeszcze go nie ma.
   const zmieniona = useDokument((d) => d.zmieniony) && !konstrukcja;
@@ -118,6 +119,7 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
           <Pozycja znak={FolderOpen} onClick={otworzOkno}>Projekty</Pozycja>
           <Pozycja znak={LayoutGrid} onClick={otworzPrzyklady}>Przykładowe belki</Pozycja>
           <PozycjaStrony id="robot" />
+          {zPretow && !nowa ? <PozycjaStrony id="wymiana" /> : null}
           {konstrukcja || nowa ? null : <PozycjaStrony id="roznica" />}
           {zmieniona && !nowa ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
           {nowa ? null : <><Pozycja znak={Pencil} onClick={() => ustawZmiane(true)}>Zmień nazwę</Pozycja><Pozycja znak={Link} onClick={() => void skopiujLinkDoBelki()}>Skopiuj link do {dopelniacz}</Pozycja></>}

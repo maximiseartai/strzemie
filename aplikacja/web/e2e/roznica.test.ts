@@ -83,7 +83,7 @@ test('tabela z programu, w którym plus rozciąga górę, i sprawdzenie przekroj
 
 test('belka z pliku .str otwiera się z przegubem i obciążeniami', async ({ page, serwer }) => {
   await page.goto('/');
-  await zMenu(page, 'Belka z Robota');
+  await zMenu(page, 'Otwórz z Robota albo SAF');
   await page.getByLabel('Plik z Robota').setInputFiles(plik('belka-z-przegubem'));
   await expect(odpowiedz(page)).toHaveText(/^Belka 15,00\sm, 4 podpory$/);
   await page.getByRole('button', { name: 'Otwórz belkę' }).click();
@@ -96,7 +96,7 @@ test('belka z pliku .str otwiera się z przegubem i obciążeniami', async ({ pa
 
 test('rama z pliku: wybór prętów i pytanie o obciążenie, którego nazwa nic nie mówi', async ({ page }) => {
   await page.goto('/');
-  await zMenu(page, 'Belka z Robota');
+  await zMenu(page, 'Otwórz z Robota albo SAF');
   const rama = plik('rama');
   await page.getByLabel('Plik z Robota').setInputFiles({ ...rama, buffer: Buffer.from(rama.buffer.toString('utf8').replace('Q1', 'przypadek trzeci')) });
   await expect(page.getByRole('heading', { name: 'Czym są te obciążenia?' })).toBeVisible();
@@ -175,7 +175,7 @@ test('strony przechodzą axe bez poważnych naruszeń', async ({ page }) => {
   await page.getByRole('button', { name: 'Wklej tabelę' }).click();
   await pole(page, 'Tabela z siłami').fill('x;M\n0;0\n3;150\n4;abc\n6;0');
   await bezUwag(page, 'tabela');
-  await zMenu(page, 'Belka z Robota');
+  await zMenu(page, 'Otwórz z Robota albo SAF');
   await bezUwag(page, 'Robot bez pliku');
   await page.getByLabel('Plik z Robota').setInputFiles(plik('uszkodzony'));
   await bezUwag(page, 'Robot z plikiem');

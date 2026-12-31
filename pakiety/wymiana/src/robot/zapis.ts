@@ -1,6 +1,7 @@
 /** Układ Strzemienia jako plik, z którego `strzemie_robot.py` buduje model w Robocie. */
 import { PROFILE, trzyma, type Wczytane, type Wiez } from '@strzemie/silnik';
 import { kierunekSily, osMomentu, RUCHY, type KoniecPreta, type Ruch, type Uklad, type Wektor } from '@strzemie/uklady';
+import { powiedzCzegoNieMa } from '../czego-nie-ma.ts';
 import { dlugosc, naZwPionie, razy } from '../osie.ts';
 import { doZapisu, momentWPrecie, naOsie, rozlozNaPrety, silaWPrecie, wiezyWPrzestrzeni } from '../skladowe.ts';
 import { zbierajUwagi } from '../wynik.ts';
@@ -21,9 +22,7 @@ export function zapiszRobot(dokument: Uklad): Wczytane<ZapisRobota> {
   const uklad = doZapisu(dokument);
   const uwagi = zbierajUwagi();
   const plaska = uklad.ruchy !== undefined && uklad.ruchy.length === PLASKI.length && PLASKI.every((r) => uklad.ruchy!.includes(r));
-  if (uklad.laczniki?.length) uwagi.dodaj('blad', 'Belek, które leżą na sobie i mają wspólne samo ugięcie, do Robota nie zapiszemy.');
-  if (uklad.scinanie) uwagi.dodaj('informacja', 'Sprawdź w Robocie, czy ścinanie wygina pręty, bo ustawia się to w nim osobno.');
-  if (uklad.elementy?.length) uwagi.dodaj('informacja', 'Zbrojenie nie idzie do Robota, tylko sam układ i obciążenia.');
+  powiedzCzegoNieMa(dokument, 'robot', uwagi);
   const rozlozone = rozlozNaPrety(uklad);
   if (!rozlozone.ok) return { ok: false, uwagi: [...uwagi.lista(), ...rozlozone.uwagi] };
 

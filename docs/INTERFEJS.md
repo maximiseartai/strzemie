@@ -382,7 +382,9 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Sam beton albo beton i pręty | prawy, `Przekrój`: Naprężenia i Rdzeń po rozwinięciu liczb, w punkcie od razu | bez znaku, to przełącznik |
 | Porównaj ze stanem sprzed zmian | menu pod nazwą, po zmianie | `git-compare` |
 | Porównaj z innym wynikiem | menu pod nazwą belki | własny `roznica` |
-| Belka z Robota | menu pod nazwą belki albo plik upuszczony w dowolnym miejscu | `file-input` |
+| Otwórz z Robota albo SAF | menu pod nazwą albo plik upuszczony w dowolnym miejscu | `file-input` |
+| Zabierz do Robota | menu pod nazwą, gdy otwarta jest konstrukcja z prętów | `file-output` |
+| Do Excela | tabele konstrukcji | `file-spreadsheet` |
 | Żebro na podciągu | galeria, ostatnia karta, i przycisk przy powodzie „Podpora, która się ugina” | `podpory` |
 | Mechanika budowli | menu pod nazwą, „Na studiach” | własny `przemieszczenie` |
 | Zadanie dla studentów | menu pod nazwą, „Na studiach” | własny `zadanie`: dwie kartki, na wierzchniej belka |
@@ -567,7 +569,8 @@ Rysunek płaskiego układu (`przemieszczenia/rysunek/`) nie zna stanu ekranu ani
 
 `Ile jeszcze uniesie`: jedno pytanie (kto albo co, i gdzie) i jedna liczba z kilogramami, pod nią pręt, który decyduje. Obok bryły pytanie stoi nad odpowiedzią, więc nie skacze, gdy zdań pod liczbą przybywa. „Belka już stoi” odsłania dane, przy których wolno odpowiedzieć „Nie wiem”; wynik ma wtedy wariant prawdopodobny i ostrożny.
 `Porównaj z innym wynikiem` (katalog `roznica/`): cudze liczby po lewej, a na środku dwa rachunki na jednej belce. Zdanie stoi zawsze nad polami i mówi tyle, ile wiadomo: „Najpewniej: …”, „Pasuje kilka powodów” albo „Żaden znany powód nie pasuje”. Powód jest przełącznikiem. Włączony przesuwa linię Strzemienia na przerywaną w 450 ms, i to jedyny wykres, którego dane się animują: ruch jest tu odpowiedzią, bo pokazuje, że jeden rachunek przechodzi w drugi. Kilka powodów naraz to kilka przełączników, a na cudzej linii staje dopiero ostatni włączony. Da się go zawrócić w połowie, a przy `prefers-reduced-motion` zmiana jest od razu. Liczba, której program nie jest pewny, dostaje następną do sprawdzenia. Przerywana linia nigdy nie udaje cudzego wykresu: bez tabeli nosi nazwę powodu, a cudza jest tylko kropka.
-`Belka z Robota`: rysunek konstrukcji z pliku `.str`, na nim różowy ciąg prętów, który będzie belką. Program pyta tylko o obciążenia, których nazwa nic nie mówi, i wypisuje linie, których nie zrozumiał, z numerem i powodem.
+`Otwórz z Robota albo SAF`: rysunek konstrukcji z pliku. Główny przycisk otwiera ją całą, a gdy plik to jedna prosta belka, otwiera belkę. Z pliku `.str` da się wziąć też jeden ciąg prętów, na rysunku różowy, i zrobić z niego belkę. Program pyta wtedy tylko o obciążenia, których nazwa nic nie mówi, i wypisuje linie, których nie zrozumiał, z numerem i powodem.
+`Zabierz do Robota` (katalog `wymiana/`): po lewej dokąd i przycisk zapisu, na środku kartka: pięć kroków w tamtym programie i trzy liczby do porównania. Czego plik nie przeniesie, stoi obok przycisku, zanim ktoś go naciśnie, a nie w pliku. Temperatura i osiadanie nie wchodzą do pliku Robota, więc dostają tabelę wierszy do przepisania.
 `Żebro na podciągu`: jedno pytanie z sali, „Dlaczego w Robocie zniknął moment nad podciągiem?”, i suwak wysokości podciągu.
 `Rozrysowanie prętów` (katalog `prety/`): od góry belka, na tej samej osi obwiednia momentów z nośnością i poziomami opisanymi prętami („2⌀20”), a pod nią wyciągnięte pręty i wykaz stali, wskazywane w obie strony. Tak wygląda arkusz, który oddaje się na konstrukcjach betonowych. Na kartce dochodzą wymiary podpór i światła, łańcuchy wymiarowe przekroju, strzemię w skali z wymiarami i długości odgięć. Rygiel ramy ma na końcach słupy, a nie podpory. Wykaz ma osobną kolumnę na każdą średnicę, a pod nią długość, masę metra i masę. Sumy liczy się z zaokrąglonych liczb, które stoją wyżej, więc kto je doda, dostanie to samo.
 

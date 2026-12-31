@@ -3,7 +3,7 @@ import {
   type ObciazenieStr, type RuchRobota, type Wczytane,
 } from '@strzemie/silnik';
 import { doCyfr } from '@strzemie/silnik/zapis';
-import { cechyMaterialu, policzBezOstrzezen, zbudujModel, type ObciazenieUkladu, type Uklad } from '@strzemie/uklady';
+import { cechyMaterialu, mnoznikiTeraz, policzBezOstrzezen, zbudujModel, type ObciazenieUkladu, type Uklad } from '@strzemie/uklady';
 import type { UkladZPliku } from '../saf/odczyt.ts';
 import { silyUkladu, sprawdzSily } from '../sily.ts';
 import { doZapisu } from '../skladowe.ts';
@@ -105,7 +105,9 @@ export function zapiszStr(dokument: Uklad, jezyk: JezykRobota = 'pl'): Wczytane<
   }
 
   const wezly = new Map(wPliku.wezly.map((w, i) => [w.id, i + 1]));
-  const tekst = robotDoStr(robot, jezyk, { wezly, prety }, uwagi);
+  const teraz = mnoznikiTeraz(wPliku.przypadki);
+  const razem = new Set(wPliku.przypadki.flatMap((c, k) => (teraz[k] ? [przypadki.get(c.id)!] : [])));
+  const tekst = robotDoStr(robot, jezyk, { wezly, prety, razem }, uwagi);
 
   if (uwagi.saBledy()) return { ok: false, uwagi: [...uwagi.lista(), ...zapis.uwagi] };
   const roznicaSil = roznicaPoOdczycie(wPliku, tekst, prety, przypadki);
