@@ -70,7 +70,7 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
     <Zwijane.Calosc open={otwarte} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
       <h1 className={css.zdanie} data-zle={zle || undefined}><Zwijane.Naglowek>{bezLamania(tresc)}<ChevronDown size={20} aria-label="Pokaż warunki" /></Zwijane.Naglowek></h1>
       <p role="status" className="tylko-czytnik">{ogloszone}</p>
-      <div className={css.krok} data-krok="">
+      <div className={css.krok} data-krok="" data-miejsce="slup">
         {przekroczony ? <p><Tekst>{powod(przekroczony)}</Tekst></p> : null}
         <Przyciski>
           {inna ? <Przycisk znak={ZNAK_GRUPY[inna[1] === 'ksztalt' ? 'przekroj' : 'zbrojenie']} wariant="glowny" onClick={() => otworzGrupe(inna[1])}>{inna[2]}</Przycisk> : null}
