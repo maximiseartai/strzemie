@@ -10,6 +10,8 @@ import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { noweZadanie } from '@strzemie/edycja/zadanie';
+import { element } from '@strzemie/silnik/krotki';
+import { z } from 'zod';
 
 export interface Ukladane {
   klucz: string;
@@ -46,7 +48,10 @@ export const useZadania = create<Stan>(() => ({ tryb: 'start', krok: 'dane', ukl
 
 // ---------------------------------------------------------------- pamięć przeglądarki
 
-const slownik = (d: unknown): Record<string, unknown> => (typeof d === 'object' && d !== null ? d as Record<string, unknown> : {});
+const zSlownik = z.record(z.string(), z.unknown()).catch({});
+
+const zLiczby = zSlownik.transform((d) => Object.fromEntries(Object.entries(d).flatMap(([klucz, v]) => (typeof v === 'number' ? [[klucz, v]] : []))));
+
 const numer = (v: unknown, domyslnie: number): number => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= NAJWYZSZY_NUMER ? v : domyslnie);
 const zadanieAlboNull = (d: unknown): Zadanie | null => {
   const w = zadanieZDanych(d);
@@ -54,17 +59,17 @@ const zadanieAlboNull = (d: unknown): Zadanie | null => {
 };
 
 const ukladane = szuflada<Ukladane>('zadania', (surowe) => {
-  const d = slownik(surowe);
+  const d = zSlownik.parse(surowe);
   const zadanie = zadanieAlboNull(d.zadanie);
   if (!zadanie || typeof d.klucz !== 'string') return null;
   return { klucz: d.klucz, zadanie, od: numer(d.od, 1), ile: numer(d.ile, 30), rozdane: d.rozdane ? zadanieAlboNull(d.rozdane) : null, zmieniono: String(d.zmieniono) };
 });
 
 const rozwiazywane = szuflada<Rozwiazywane>('rozwiazania', (surowe) => {
-  const d = slownik(surowe);
+  const d = zSlownik.parse(surowe);
   const zadanie = zadanieAlboNull(d.zadanie);
   if (!zadanie || typeof d.klucz !== 'string') return null;
-  const odpowiedzi = Object.fromEntries(Object.entries(slownik(d.odpowiedzi)).filter((w): w is [string, number] => typeof w[1] === 'number'));
+  const odpowiedzi = zLiczby.parse(d.odpowiedzi);
   return { klucz: d.klucz, zadanie, numer: d.numer === null ? null : numer(d.numer, 1), odpowiedzi };
 });
 
@@ -101,7 +106,7 @@ const uklada = (u: Omit<Ukladane, 'zmieniono'>, krok: Krok = 'dane'): void =>
   useZadania.setState({ tryb: 'uklada', krok, ukladane: { ...u, zmieniono: new Date().toISOString() } });
 
 export function ulozZBelki(projekt: Projekt = useProjekt.getState().projekt): void {
-  uklada({ klucz: crypto.randomUUID(), zadanie: noweZadanie(projekt, crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000), od: 1, ile: 30, rozdane: null });
+  uklada({ klucz: crypto.randomUUID(), zadanie: noweZadanie(projekt, element(crypto.getRandomValues(new Uint32Array(1)), 0) % 1_000_000), od: 1, ile: 30, rozdane: null });
 }
 
 export const otworzZapisane = (u: Ukladane): void => useZadania.setState({ tryb: 'uklada', krok: 'dane', ukladane: u });
@@ -125,8 +130,8 @@ export function zmienZadanie(zmiana: (z: Zadanie) => Zadanie): void {
   });
 }
 
-export const zmienNumery = (z: Partial<Pick<Ukladane, 'od' | 'ile'>>): void =>
-  useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, ...z, zmieniono: new Date().toISOString() } } : s));
+export const zmienNumery = (numery: Partial<Pick<Ukladane, 'od' | 'ile'>>): void =>
+  useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, ...numery, zmieniono: new Date().toISOString() } } : s));
 
 /** Kartki, link albo plik poszły do ludzi. Od tej chwili numery znaczą konkretne belki. */
 export const rozdano = (): void => useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, rozdane: s.ukladane.zadanie } } : s));

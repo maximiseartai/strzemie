@@ -92,10 +92,10 @@ function odczytajZnaki(zapis: string): Znak[] | null {
 
 function rozbior(znaki: readonly Znak[]): WynikZapisu {
   let nr = 0;
-  let powod: string | null = null;
+  const powody: string[] = [];
 
   const zglos = (tresc: string): Wielomian => {
-    powod ??= tresc;
+    powody.push(tresc);
     nr = znaki.length;
 
     return [];
@@ -198,7 +198,9 @@ function rozbior(znaki: readonly Znak[]): WynikZapisu {
 
   if (nr < znaki.length) zglos('Nawias zamyka się w złym miejscu.');
 
-  return powod === null ? { ok: true, wielomian: wynik } : { ok: false, powod };
+  const [powod] = powody;
+
+  return powod === undefined ? { ok: true, wielomian: wynik } : { ok: false, powod };
 }
 
 export function odczytajWielomian(zapis: string): WynikZapisu {

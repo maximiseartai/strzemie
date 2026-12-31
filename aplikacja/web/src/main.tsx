@@ -14,7 +14,10 @@ void krojeEkranuWczytane().then(() => {
 
 // Wersja ze strony zapamiętuje swoje pliki, więc następnym razem otworzy się bez internetu. Bez tego też działa, tylko z siecią.
 if (import.meta.env.PROD && import.meta.env.MODE === 'strona') {
-  const zapamietaj = () => navigator.serviceWorker?.register('./sw.js');
+  const zapamietaj = async () => {
+    if ('serviceWorker' in navigator) await navigator.serviceWorker.register('./sw.js');
+  };
+
   window.addEventListener('load', () => void import('./scena/index.tsx').then(zapamietaj).catch(() => undefined));
 }
 

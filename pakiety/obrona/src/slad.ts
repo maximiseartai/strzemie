@@ -1,4 +1,4 @@
-import { analizuj, krokiStopy, Liczba, NORMY, sladObliczen, wymiarujZginanie, type Krok, type Sprawdzenie } from '@strzemie/silnik';
+import { krokiStopy, Liczba, NORMY, sladObliczen, wymiarujZginanie, type Krok, type Sprawdzenie, type WynikAnalizy } from '@strzemie/silnik';
 import { miejscaDlaCyfr, zapis, zapisKrotko } from '@strzemie/silnik/zapis';
 import { klimatRamy } from '@strzemie/klimat';
 import { krokiSlupaUkladu, policzSlupUkladu, policzStopeUkladu, type Uklad } from '@strzemie/uklady';
@@ -158,10 +158,7 @@ export class Slad {
   static rygla(u: Uklad, id: string): Slad | null {
     return zPamieci(u, `rygiel ${id}`, () => {
       const r = rygielRamy(u, id);
-      const sily = r.sily(r.poczatek);
-
-      if (!sily) return null;
-      const wynik = r.popraw(analizuj(r.poczatek, undefined, sily));
+      const wynik = r.policz(r.poczatek);
 
       if (!wynik.ok) return null;
 
@@ -213,7 +210,7 @@ export class Slad {
 
 const zMalej = (tekst: string): string => `${tekst.charAt(0).toLowerCase()}${tekst.slice(1)}`;
 
-type Policzona = Extract<ReturnType<typeof analizuj>, { ok: true }>;
+type Policzona = Extract<WynikAnalizy, { ok: true }>;
 
 export const NAD_KONCEM = { od: 'zbrojenie/od', do: 'zbrojenie/do' } as const;
 

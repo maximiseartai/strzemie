@@ -1,5 +1,5 @@
 /** Siły z podstawy słupa dla stopy. Bierze je z reakcji podpory, więc w ramie wchodzą do nich też siły z innych prętów tego węzła. */
-import { silyZReakcji, SILY_ZEROWE, type SilyStopy, type Stopa, type ZestawSilStopy } from '@strzemie/silnik';
+import { silyZReakcji, sumaSil, type SilyStopy, type Stopa, type ZestawSilStopy } from '@strzemie/silnik';
 import { ramaWKombinacjach, reakcjaWezla, silyNaStope as silyStopy, type SlupUkladu, type Uklad } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
 import type { SilyZeSlupa } from '../stan/na-stope.ts';
@@ -7,15 +7,11 @@ import { pret } from '@strzemie/edycja/uklad';
 import { betonSlupa, podstawa, przekrojSlupa } from '@strzemie/edycja/slup';
 import type { PoliczonySlup } from './wynik.ts';
 
-const suma = (lista: readonly { sily: SilyStopy; k: number }[]): SilyStopy => lista.reduce((s, { sily, k }) => ({
-  V: s.V + k * sily.V, H: { L: s.H.L + k * sily.H.L, B: s.H.B + k * sily.H.B }, M: { L: s.M.L + k * sily.M.L, B: s.M.B + k * sily.M.B },
-}), SILY_ZEROWE);
-
 /** Siły przypadków w podstawie, w kolejności z rachunku ramy. */
 const zPrzypadkow = ({ rama }: SlupUkladu, wezel: string): SilyStopy[] => rama.stany.map((s) => silyZReakcji(reakcjaWezla(s, rama.model.numerWezla.get(wezel)!)));
 
 /** Obliczeniowe siły na stopę w każdym zestawie słupa. */
-export const silyWPodstawie = (s: SlupUkladu, wezel: string): SilyStopy[] => { const p = zPrzypadkow(s, wezel); return s.mnozniki.map((m) => suma(p.map((sily, i) => ({ sily, k: m[i]! })))); };
+export const silyWPodstawie = (s: SlupUkladu, wezel: string): SilyStopy[] => { const p = zPrzypadkow(s, wezel); return s.mnozniki.map((m) => sumaSil(p.map((sily, i) => ({ sily, k: m[i]! })))); };
 
 /** Przekrój słupa widziany z góry. Wysokość przekroju leży wzdłuż x, chyba że pręt jest obrócony. */
 function wRzucie(u: Uklad, idPreta: string): Stopa['slup'] {
@@ -29,7 +25,7 @@ export function silyNaStope({ u, e, s }: PoliczonySlup, nazwa: string, wroc: () 
   const wezel = podstawa(u, e.prety);
   if (wezel === null) return null;
   const przypadki = zPrzypadkow(s, wezel);
-  const wpisane = () => s.dane.zestawy.map(({ id, nazwa: zestaw, sytuacja }, nr): ZestawSilStopy => ({ id, nazwa: zestaw, sytuacja, sily: { rodzaj: 'obliczeniowe', razem: suma(przypadki.map((sily, i) => ({ sily, k: s.mnozniki[nr]![i]! }))) } }));
+  const wpisane = () => s.dane.zestawy.map(({ id, nazwa: zestaw, sytuacja }, nr): ZestawSilStopy => ({ id, nazwa: zestaw, sytuacja, sily: { rodzaj: 'obliczeniowe', razem: sumaSil(przypadki.map((sily, i) => ({ sily, k: s.mnozniki[nr]![i]! }))) } }));
   return { nazwa, slup: wRzucie(u, e.prety[0]!), beton: betonSlupa(u, e.prety[0]!).beton, zestawy: e.zestawy === 'wpisane' ? wpisane() : zRamy(u, e, s, wezel), uwaga: uwagaDrugiegoRzedu(s), wroc };
 }
 

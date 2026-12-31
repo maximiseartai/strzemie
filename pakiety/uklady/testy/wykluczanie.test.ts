@@ -3,8 +3,9 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { analizuj, nowyProjekt, obwiedniaSgn, PARAMETRY_PL, zbudujModel } from '@strzemie/silnik';
 import { przegubowe } from '../../silnik/testy/pomoc.ts';
 import {
-  belkaZUkladu, policzSlupUkladu, przypadkiElementu, ramaWKombinacjach, skladKombinacji, skrajnaNaPrecie, stanTeraz, policzUklad, reakcjaWezla, wczytajDokument, zbudujGotowy, zRelacja, zUklad, type ElementBelka, type ElementSlup, type ObciazenieUkladu, type Relacja, type Uklad,
+  belkaZUkladu, policzSlupUkladu, ramaWKombinacjach, skladKombinacji, skrajnaNaPrecie, stanTeraz, policzUklad, reakcjaWezla, wczytajDokument, zbudujGotowy, zRelacja, zUklad, type ElementBelka, type ElementSlup, type ObciazenieUkladu, type Relacja, type Uklad,
 } from '../src/index.ts';
+import { silyBezOdmowy } from './pomoc.ts';
 
 const { srodowisko: { wiekObciazenia: _, ...srodowisko }, zbrojenie } = nowyProjekt();
 
@@ -167,7 +168,7 @@ it('siła podłużna rygla dochodzi z ramy do sprawdzeń, choć na ryglu nic nie
   const projekt = { ...zUkladu, belka: { ...zUkladu.belka, podpory: przegubowe([0, L], { szerokosc: 500 }, (i) => (i ? 'B1' : 'A1')) } };
   const model = zbudujModel(projekt);
   expect(model.przestrzen).toBeNull();
-  const sily = przypadkiElementu(u, 'R', model);
+  const sily = silyBezOdmowy(u, 'R', model);
   const r = policzona(u);
   const nr = r.rama.model.numerPreta.get('Rygiel')!;
   const zRamy = skrajnaNaPrecie(r, 'sgn', 'N', nr, -1).wartosc;

@@ -64,7 +64,7 @@ export function srodekScinania(
   }
   let ile = 0;
   for (let k = 0; k < numery.length; k++) if (numery[k] === 0) numery[k] = ile++;
-  const wezly = elementy.map(({ i, j }) => [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].map(([a, b]) => numery[indeks(a!, b!)]!));
+  const wezly = elementy.map(({ i, j }) => ([[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]] as const).map(([a, b]) => numery[indeks(a, b)]!));
   const pasmo = wezly.reduce((m, w) => Math.max(m, Math.max(...w) - Math.min(...w)), 0) + 1;
 
   // Macierz symetryczna, w wierszu i kolumny od i - pasmo + 1 do i.

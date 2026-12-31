@@ -68,8 +68,9 @@ export function drogaDoGruntu(teczka: Teczka, sily: Sily, punkt: { x: number; z:
         // Siła doszła do elementu, którego nie da się policzyć, więc nikt nie wie, dokąd idzie dalej.
         if (!odbiorca) return null;
         // Płyta leży na kilku żebrach w jednej linii, a siła stoi tylko nad jednym z nich.
-        const dlugosc = (odbiorca.dokument as Projekt).belka?.dlugosc;
-        if (plyta && (t < -1e-9 || t > dlugosc + 1e-9)) continue;
+        const { dokument } = odbiorca;
+
+        if (plyta && (t < -1e-9 || ('belka' in dokument && t > dokument.belka.dlugosc + 1e-9))) continue;
         poloz(klucz2, t, P);
       }
       oddane.add(o.podpora);

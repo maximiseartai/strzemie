@@ -125,7 +125,7 @@ export type Grunt = z.infer<typeof zGrunt>;
 
 const zWKierunkach = z.object({ L: z.number(), B: z.number() });
 /** Siły z jednego układu obciążeń. */
-export const zSilyStopy = z.object({ V: z.number(), H: zWKierunkach, M: zWKierunkach });
+export const zSilyStopy = z.object({ V: z.number(), H: zWKierunkach, M: zWKierunkach, T: z.number().optional() });
 export type SilyStopy = z.infer<typeof zSilyStopy>;
 export const SILY_ZEROWE: SilyStopy = { V: 0, H: { L: 0, B: 0 }, M: { L: 0, B: 0 } };
 
@@ -133,8 +133,8 @@ export const SILY_ZEROWE: SilyStopy = { V: 0, H: { L: 0, B: 0 }, M: { L: 0, B: 0
  * Siły na stopę z reakcji podpory w układzie, w którym L leży wzdłuż osi x, a B wzdłuż z. Reakcja działa na słup, a na stopę to samo
  * w przeciwną stronę. Momenty układu są prawoskrętne, a tutaj dodatni dociska dodatnią krawędź.
  */
-export const silyZReakcji = ({ sila: [x, y, z], moment: [wokolX, , wokolZ] }: { sila: readonly [number, number, number]; moment: readonly [number, number, number] }): SilyStopy =>
-  ({ V: y, H: { L: -x, B: -z }, M: { L: wokolZ, B: -wokolX } });
+export const silyZReakcji = ({ sila: [x, y, z], moment: [wokolX, wokolY, wokolZ] }: { sila: readonly [number, number, number]; moment: readonly [number, number, number] }): SilyStopy =>
+  ({ V: y, H: { L: -x, B: -z }, M: { L: wokolZ, B: -wokolX }, ...(wokolY !== 0 && { T: -wokolY }) });
 
 /**
  * Siły, które występują naraz, jak zestaw w słupie. Zmienne są już zsumowane z ψ₀ obciążeń towarzyszących. Największe V i największe M

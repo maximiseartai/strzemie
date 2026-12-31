@@ -12,6 +12,12 @@
 .sekcja {
   padding-top: var(--odstep-czesci);
 }
+.zestaw[data-ciasno] .sekcja {
+  padding-top: var(--odstep-kontrolki);
+}
+.zestaw[data-ciasno] .naglowek[data-przyciski] {
+  padding-bottom: var(--odstep-rzeczy);
+}
 .naglowek {
   position: relative;
   z-index: 1;
@@ -76,6 +82,9 @@
 }
 .przyciski[data-dwa] > .wybor {
   flex: 1 0 100%;
+}
+.przyciski[data-bez-znakow] button:not([data-ikona]) > svg {
+  display: none;
 }
 
 .wykres,

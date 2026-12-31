@@ -1,15 +1,18 @@
+import { Console } from 'node:console';
+
 import { mcpPoStdio } from './mcp.ts';
 import { oknoProgramu } from './okno-programu.ts';
 import { odczytajPlik, sciezkaPlikuAgenta } from './plik.ts';
 import { wykonawcaNaMiejscu } from './wykonawca.ts';
+import { doDziennika } from '../dziennik.ts';
 import { WERSJA_PROGRAMU } from '../wersja.ts';
 
-console.log = console.error;
+globalThis.console = new Console(process.stderr);
 
 const [katalogDanych] = process.argv.slice(2);
 
 if (katalogDanych === undefined) {
-  console.error('Podaj katalog danych Strzemienia. Całe polecenie jest na stronie Agent w programie.');
+  doDziennika('Podaj katalog danych Strzemienia. Całe polecenie jest na stronie Agent w programie.');
   process.exit(2);
 }
 

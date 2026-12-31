@@ -9,6 +9,7 @@ import type { Prowadzenie } from './prowadzenie.ts';
 import { przyMnozniku, type Przystanek } from './zdarzenia.ts';
 import css from './ugiecie.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { kolejnePary } from '@strzemie/silnik/krotki';
 
 interface Props {
   pokaz: Pokaz;
@@ -50,14 +51,15 @@ export function Ugiecie({ pokaz, przystanki, prowadzenie, szerokosc, wysokosc }:
     const r = e.currentTarget.getBoundingClientRect();
     const [mx, my] = [e.clientX - r.left, e.clientY - r.top];
     let [naj, mnoznik] = [Infinity, 0];
-    kroki.slice(1).forEach((k, i) => {
-      const [a, b] = [kroki[i]!, k];
+
+    for (const [a, b] of kolejnePary(kroki)) {
       const [ax, ay, bx, by] = [px(a.mnoznik), py(a.ugiecieMax), px(b.mnoznik), py(b.ugiecieMax)];
       const dl = (bx - ax) ** 2 + (by - ay) ** 2;
       const u = dl > 0 ? Math.min(Math.max(((mx - ax) * (bx - ax) + (my - ay) * (by - ay)) / dl, 0), 1) : 0;
       const d = Math.hypot(mx - ax - u * (bx - ax), my - ay - u * (by - ay));
       if (d < naj) [naj, mnoznik] = [d, a.mnoznik + (b.mnoznik - a.mnoznik) * u];
-    });
+    }
+
     prowadzenie.prowadz(mnoznik);
   };
   return (

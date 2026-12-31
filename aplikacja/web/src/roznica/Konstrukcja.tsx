@@ -5,6 +5,7 @@ import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { znakPodpory } from '../schemat/symbole.ts';
 import css from './roznica.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const BRZEG = 40;
 /** W ramie przestrzennej oś w głąb biegnie w górę w prawo, jak na szkicu. */
@@ -22,7 +23,7 @@ export function Konstrukcja({ model, ciagi, wybrany, onWybierz }: { model: Model
     const odcinek = (a: number, b: number) => { const [p, q] = [px(a), px(b)]; return p && q ? `M${zKropka(p.x)} ${zKropka(p.y)}L${zKropka(q.x)} ${zKropka(q.y)}` : ''; };
     return {
       wysokosc: Math.max(160, (y1 - y0) * skala + 2 * BRZEG), px, wszystkie: model.prety.map((p) => odcinek(p.poczatek, p.koniec)).join(''),
-      ciagi: ciagi.map((c) => odcinek(c.wezly[0]!.nr, c.wezly.at(-1)!.nr)),
+      ciagi: ciagi.map((c) => odcinek(wymagane(c.wezly[0], 'początek ciągu').nr, wymagane(c.wezly.at(-1), 'koniec ciągu').nr)),
     };
   }, [model, ciagi, szerokosc]);
   // W siatce z tysiącami prętów każdy z nich byłby osobnym celem na kilka pikseli.
@@ -30,7 +31,7 @@ export function Konstrukcja({ model, ciagi, wybrany, onWybierz }: { model: Model
   return (
     <div className={css.srodek}>
       <div ref={ramka} className={css.konstrukcja}>
-        <svg width={szerokosc} height={rysunek.wysokosc} role="img" aria-label={`Konstrukcja z pliku, zaznaczony ciąg prętów ${ciagi[wybrany]!.prety.map((p) => p.nr).slice(0, 8).join(', ')}`}>
+        <svg width={szerokosc} height={rysunek.wysokosc} role="img" aria-label={`Konstrukcja z pliku, zaznaczony ciąg prętów ${wymagane(ciagi[wybrany], 'wybrany ciąg').prety.map((p) => p.nr).slice(0, 8).join(', ')}`}>
           <path className={css.prety} d={rysunek.wszystkie} />
           {model.podpory.length <= 40 ? model.podpory.flatMap((p) => p.wezly.map((w) => {
             const q = rysunek.px(w);

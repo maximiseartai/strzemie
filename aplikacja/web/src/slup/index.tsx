@@ -13,7 +13,7 @@ import { Norma } from './Norma.tsx';
 import { Odpowiedz } from './Odpowiedz.tsx';
 import { Slup3D } from './Slup3D.tsx';
 import { NosnoscSlupa } from './Nosnosc.tsx';
-import { odNowa, useStanSlupa } from './stan.ts';
+import { odNowa } from './stan.ts';
 import { useSlup } from './useSlup.ts';
 import { WidokSlupa } from './Widok.tsx';
 import css from './slup.module.css';
@@ -28,7 +28,6 @@ export default function EkranSlupa() {
   const slup = useSlup();
   const widok = useWidok((s) => s.widok);
   const panel = useWidok((s) => s.panel);
-  const otwarte = useStanSlupa((s) => s.otwarte);
   const klucz = `${sesja}/${slup?.idPreta}`;
   if (slup && otwarty !== klucz) {
     otwarty = klucz;
@@ -37,8 +36,6 @@ export default function EkranSlupa() {
   useKlawisze();
   // Przekrój stoi na środku, obok krzywej, więc jego zakładki tu nie ma.
   useEffect(() => { if (panel === 'przekroj') useWidok.setState({ panel: 'widok' }); }, [panel]);
-  useEffect(() => {  }, [otwarte, false]);
-  useEffect(() => {  }, [widok, false]);
   if (!slup) return null;
   const { idPreta, wynik: w, nr, widok: wspolne } = slup;
   const Inny = widok === '3d' || widok === 'rzut' || widok === 'klimat' ? null : WIDOKI_SLUPA[widok];
