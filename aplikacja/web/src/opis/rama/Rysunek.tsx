@@ -2,7 +2,7 @@ import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 import { wartosciObciazen } from '../podpisy.ts';
 import { PISMO, rozstawPodpisy, szerokoscTekstu, type PodpisWMiejscu } from '../../ui/etykiety.ts';
 import { KIERUNKI_KAMERY, type Kamera, type Px } from '../../kamera/rzut.ts';
-import { jestPrzegubem, wWezle } from '../../uklad/model.ts';
+import { jestPrzegubem, wWezle } from '@strzemie/edycja/uklad';
 import { Obciazenia, Podpory } from '../../uklad/Nakladka.tsx';
 import { przegubyPretow } from '../../uklad/przeguby.ts';
 import { kadruj, obrysRysunku, rozmiesc, type Rozmieszczenie } from '../../uklad/rozmieszczenie.ts';

@@ -63,9 +63,9 @@ export function Plotno({ telefon, naRzucie, ...zaslonieta }: Zaslonieta & { tele
   const wReku = ciagnie !== null;
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol }, naRzucie, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol }, { rzut: naRzucie, telefon }, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, naRzucie]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, naRzucie, telefon]);
   // Po puszczeniu linii hala mieści się w kadrze od nowa, a w trakcie obraz stoi pod ręką.
   useLayoutEffect(() => odswiezObraz(wReku), [t, wReku, rozsuniecie]);
 

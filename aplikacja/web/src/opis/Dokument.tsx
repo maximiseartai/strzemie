@@ -1,6 +1,8 @@
 import { useCallback, type ReactNode } from 'react';
 import notka from '../notka/notka.module.css';
+import { sekcjaAgenta } from '../notka/agent.tsx';
 import { Kawalki, type Sekcja } from '../notka/Strony.tsx';
+import { dokument } from '../stan/dokument.ts';
 import { sekcjaDoDopisania, type DoDopisania } from './koniec.tsx';
 import { OknoOpisu, type CzescOpisu, type Wybor } from './Okno.tsx';
 
@@ -36,6 +38,7 @@ function zlozSekcje({ nazwa, zalozenia, czesci, brakuje }: DokumentOpisu, wybor:
       { klucz: ZALOZENIA.id, tytul: '0. Założenia', tresc: zalozenia },
     ] : []),
     ...czesci.flatMap((c) => (wybrane.has(c.id) ? c.sekcje(wybor) : [])),
+    ...sekcjaAgenta(dokument().tresc.agent),
     sekcjaDoDopisania(brakuje(wybrane)),
   ];
 }

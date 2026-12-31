@@ -1,6 +1,6 @@
 import type { Uklad } from '@strzemie/uklady';
 import type { Px } from '../kamera/rzut.ts';
-import { jestPrzegubem, maPrzegub } from './model.ts';
+import { jestPrzegubem, maPrzegub } from '@strzemie/edycja/uklad';
 
 const OD_WEZLA_PX = 10;
 

@@ -4,7 +4,7 @@ import { zJednostka } from '../format.ts';
 import { cofnij, useProjekt } from '../stan/projekt.ts';
 import { useUklad, zamknijPret, type InnaGrupa } from '../stan/uklad.ts';
 import { otworz, useWidok, type GrupaDanych } from '../stan/widok.ts';
-import { jestZRamy } from '../stan/z-ramy.ts';
+import { jestZRamy } from '@strzemie/edycja/z-ramy';
 import { pilnujStropow } from '../strop/edycja.ts';
 import Belka from './Belka.tsx';
 import Materialy from './Materialy.tsx';

@@ -4,12 +4,12 @@ import type { StanKombinacji } from '@strzemie/silnik';
 import type { KombinacjaRamy, Uklad } from '@strzemie/uklady';
 import type { IdWidoku } from '../scena/kadr.ts';
 import type { Wzgledem } from './kierunki.ts';
-import type { IdKierunku, Os, Punkt, Skrzyzowanie } from './model.ts';
+import type { IdKierunku, Os, Punkt, Skrzyzowanie } from '@strzemie/edycja/uklad';
 import type { OsieKonstrukcyjne } from './osie.ts';
-import type { NowaPodpora } from './podpory.ts';
-import type { IdZaczatku } from './zaczatki.ts';
+import type { NowaPodpora } from '@strzemie/edycja/podpory';
+import type { IdZaczatku } from '@strzemie/edycja/zaczatki';
 import type { Wielkosc, Wskazane } from './obwiednia.ts';
-import { przyjmujeSily } from './wymuszenia.ts';
+import { przyjmujeSily } from '@strzemie/edycja/wymuszenia';
 
 export type Narzedzie = 'pret' | 'podpora' | 'przegub' | 'sila' | 'rozlozone' | 'moment';
 

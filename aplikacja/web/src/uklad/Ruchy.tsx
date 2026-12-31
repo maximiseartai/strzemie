@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { Uklad } from '@strzemie/uklady';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { useUklad } from '../stan/uklad.ts';
-import { jestZelbetowy, pret } from './model.ts';
+import { jestZelbetowy, pret } from '@strzemie/edycja/uklad';
 import { jestDuza } from './obwiednia.ts';
 import { ruchyWezla, stanUgiec, ugieciePreta, Z_KOMBINACJI_UZYTKOWANIA } from './ruchy.ts';
 import { useWidziany } from './useWidziany.ts';

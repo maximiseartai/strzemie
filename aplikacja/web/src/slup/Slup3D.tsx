@@ -14,14 +14,14 @@ import { odwolajGest, zakonczGestUkladu, zmienUklad, useZeStropu } from '../stan
 import { pokazPanel } from '../stan/widok.ts';
 import { obrazJedzie, patrzZ, podlaczObraz, reka, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
 import { katyKamery, KIERUNKI_KAMERY, naPlaszczyznie, osieKamery, rzut, type Kamera, type Px } from '../kamera/rzut.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zakresWokol } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
 import { Przycisk } from '../ui/index.tsx';
 import { utworzBryle, type BrylaSlupa } from './bryla.ts';
-import { ogladanySlup, opis, punkt, SILA } from './kadr.ts';
-import { mozliwe, zmienSily } from './model.ts';
+import { NAD_LEGENDA_PX, ogladanySlup, opis, PODPIS_W_PODSTAWIE, punkt, SILA } from './kadr.ts';
+import { mozliwe, zmienSily } from '@strzemie/edycja/slup';
 import { zRamy } from './otworz.ts';
 import { patrz } from './patrz.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
@@ -40,8 +40,6 @@ interface Props {
 }
 
 type Gest = { co: 'obraz' } | { co: 'sila'; koniec: 'gora' | 'dol'; start: Punkt; chwyt: Punkt | null; klucz: string };
-
-const LEGENDA = 48;
 
 export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
   const [podlacz, { szer, wys }, ref] = useRozmiar();
@@ -204,7 +202,7 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
       <Siatka k={k} okno={{ szer, wys, lewo: 0, prawo: 0, dol: 0 }} zakres={zakres} poczatek={punkt(o.dol)} podloga={o.dol[1]} telefon={telefon} />
       <canvas ref={plotno} className={css.plotno} />
       {srodek && o.mimosrody ? <Sily k={k} mimosrody={o.mimosrody} wychylenie={punkt(o.przesuniecie.slice(-3))} srodek={srodek} z={z} wolno={wolno} szer={szer} waski={telefon} wGore={o.naGorze === 'blok' ? 0.3 * k.s * Math.cos(k.el) : 0} onKlawisz={strzalkami} /> : null}
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} telefon={telefon} lewo={0} dol={telefon ? 0 : LEGENDA} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} telefon={telefon} lewo={0} dol={telefon ? 0 : NAD_LEGENDA_PX} />
       {calosc ? null : <div className={css.calosc}><Przycisk znak={Maximize} onClick={wrocDoCalosci}>Cały słup</Przycisk></div>}
       {kolory && szer >= 300 ? <div className={css.legenda}><Legenda nazwa="Wytężenie" skala={{ tytul: 'Wytężenie', wielkosc: 'procent', dol: 0, gora: 100, kolory: RAMPA, slowoDol: null, slowoGora: null, ponad: 'przekroczone' }} znacznik={null} przekracza={z.wytezenie > 1} onKlik={() => pokazPanel('widok')} /></div> : null}
     </div>
@@ -212,7 +210,7 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
 }
 
 /** Strzałka na głowicy, droga siły przez słup i punkt, w którym wychodzi z podstawy. */
-function Sily({ k, mimosrody: [a, b], wychylenie, srodek, z, wolno, szer, waski, wGore, onKlawisz }: {
+export function Sily({ k, mimosrody: [a, b], wychylenie, srodek, z, wolno, szer, waski, wGore, onKlawisz }: {
   k: Kamera; mimosrody: [Punkt, Punkt]; /** O ile głowica odjechała na obrazie, m. Siła jedzie razem z nią. */ wychylenie: Punkt; srodek: { gora: Px; dol: Px }; z: WynikZestawu; wolno: { gora: boolean; dol: boolean }; szer: number; waski: boolean; wGore: number; onKlawisz: (koniec: 'gora' | 'dol') => (e: KeyboardEvent) => void;
 }) {
   const E = rzut(k);
@@ -244,7 +242,7 @@ function Sily({ k, mimosrody: [a, b], wychylenie, srodek, z, wolno, szer, waski,
           <g className={css.sila} data-chwyt={wolno.dol || undefined} {...uchwyt('dol', `Siła w podstawie, mimośród ${zapis(ed, 0)} mm.`)}>
             <circle className={css.trafienie} cx={d[0]} cy={d[1]} r={22} /><circle className={css.kropka} cx={d[0]} cy={d[1]} r={wolno.dol ? 7 : 4} />
           </g>
-          {ed >= 0.5 && !waski ? <g className={css.sila} aria-hidden {...napisUchwytu('dol')}><text className={css.mimosrod} x={d[0] + (d[0] >= srodek.dol[0] ? 14 : -14)} y={d[1] + 5} textAnchor={d[0] >= srodek.dol[0] ? 'start' : 'end'}>{napis(ed)}</text></g> : null}
+          {ed >= 0.5 && !waski ? <g className={css.sila} aria-hidden {...napisUchwytu('dol')}><text className={css.mimosrod} x={d[0] + (d[0] >= srodek.dol[0] ? 1 : -1) * PODPIS_W_PODSTAWIE.obok} y={d[1] + PODPIS_W_PODSTAWIE.nizej} textAnchor={d[0] >= srodek.dol[0] ? 'start' : 'end'}>{napis(ed)}</text></g> : null}
         </>
       ) : null}
     </svg>

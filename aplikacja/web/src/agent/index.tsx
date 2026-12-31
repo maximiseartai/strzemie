@@ -1,0 +1,126 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Bot, Check, ChevronDown, Copy, KeyRound, Power, PowerOff } from 'lucide-react';
+import { ZPaskami } from '../powloka/Paski.tsx';
+import { useDokument } from '../stan/dokument.ts';
+import { KRESKA, Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
+import { PROGRAMY, type StanAgenta } from './polecenia.ts';
+import css from './agent.module.css';
+
+const ODSWIEZ_MS = 3000;
+
+const SKOPIOWANO_MS = 2000;
+
+const WARUNKI = [
+  'Agent to sztuczna inteligencja. Działa w programie, który masz na tym komputerze, i na Twoim koncie. Strzemię nie widzi hasła ani tokenu.',
+  'Jego dostawca dostaje Twoje polecenia i dane elementów, które agent odczyta. Może przetwarzać je poza Unią i, zależnie od ustawień konta, uczyć na nich modele.',
+  'Nie podawaj danych innych osób, adresu inwestycji ani treści norm.',
+  'Liczy Strzemię, a nie agent. Agent może się mylić, a za projekt odpowiadasz Ty.',
+  'Zapytaj prowadzącego, czy wolno użyć AI. Strzemię zapisze w projekcie i na wydruku, co zrobił agent.',
+];
+
+interface Ustawienia {
+  readonly wlaczony?: boolean;
+}
+
+async function zapytaj(sciezka = '', tresc?: Ustawienia): Promise<StanAgenta | null> {
+  const odp = await fetch(`/api/agent${sciezka}`, tresc && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tresc) }).catch(() => null);
+
+  return odp?.ok ? ((await odp.json()) as StanAgenta) : null;
+}
+
+const godzina = (iso: string): string => new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+export default function Agent() {
+  const [stan, ustaw] = useState<StanAgenta | null | undefined>();
+  const [id, wybierz] = useState(PROGRAMY[0]!.id);
+  const wez = useCallback(async (sciezka?: string, tresc?: Ustawienia) => ustaw(await zapytaj(sciezka, tresc)), []);
+  useEffect(() => {
+    void wez();
+    const zegar = setInterval(() => void wez(), ODSWIEZ_MS);
+
+    return () => clearInterval(zegar);
+  }, [wez]);
+
+  const wlacz = async (wlaczony: boolean) => {
+    await wez('', { wlaczony });
+    const { polacz, rozlacz } = await import('./polaczenie.ts');
+
+    if (wlaczony) await polacz();
+    else rozlacz();
+  };
+
+  const program = PROGRAMY.find((p) => p.id === id)!;
+
+  if (stan === undefined) return <ZPaskami strona srodek="dokument" kolumna={null}>{null}</ZPaskami>;
+
+  if (stan === null) return <ZPaskami strona srodek="dokument" kolumna={<h1 className={css.zdanie}>Serwer nie odpowiada</h1>}><Pusto>Uruchom Strzemię jeszcze raz.</Pusto></ZPaskami>;
+  const { wlaczony, polaczenie } = stan;
+
+  return (
+    <ZPaskami strona srodek="dokument" kolumna={(
+      <div className={css.kolumna}>
+        <h1 className={css.zdanie}>{!wlaczony ? 'Agent jest wyłączony' : polaczenie ? `Ostatnio połączył się ${polaczenie.kto}` : 'Agent jest włączony i czeka na połączenie'}</h1>
+        {wlaczony && polaczenie ? <p className={css.kiedy}>{godzina(polaczenie.kiedy)}, {polaczenie.droga === 'stdio' ? 'poleceniem' : 'adresem'}</p> : null}
+        {wlaczony ? (
+          <>
+            <nav className={css.programy} aria-label="Program">
+              {PROGRAMY.map((p) => <button key={p.id} type="button" aria-current={p.id === id || undefined} onClick={() => wybierz(p.id)}><Bot strokeWidth={KRESKA} aria-hidden /><span>{p.nazwa}</span></button>)}
+            </nav>
+            <div className={css.dol}><Przycisk znak={PowerOff} onClick={() => void wlacz(false)}>Wyłącz agenta</Przycisk></div>
+          </>
+        ) : null}
+      </div>
+    )}
+    >
+      <div className={css.dokument}>
+        {wlaczony ? (
+          <>
+            <section aria-label={program.nazwa}>
+              <h2>{program.gdzie}</h2>
+              <DoSkopiowania key={program.id} tekst={program.tresc(stan)} />
+              {program.adresem ? <details><summary>Połącz adresem<ChevronDown size={16} aria-hidden /></summary><DoSkopiowania tekst={program.adresem(stan)} /><Przyciski><Przycisk znak={KeyRound} onClick={() => void wez('/token', {})}>Wymień token</Przycisk></Przyciski></details> : null}
+            </section>
+            <Zmiany />
+            <p className={css.kiedy}>Strzemię nie jest powiązane z twórcami tych programów.</p>
+          </>
+        ) : (
+          <section aria-label="Zanim włączysz">
+            <h2>Zanim włączysz</h2>
+            <ul className={css.warunki}>{WARUNKI.map((w) => <li key={w}>{w}</li>)}</ul>
+            <Przyciski><Przycisk znak={Power} wariant="glowny" onClick={() => void wlacz(true)}>Włącz agenta</Przycisk></Przyciski>
+          </section>
+        )}
+      </div>
+    </ZPaskami>
+  );
+}
+
+function DoSkopiowania({ tekst }: { tekst: string }) {
+  const [skopiowany, ustaw] = useState<string | null>(null);
+  useEffect(() => {
+    if (skopiowany === null) return;
+    const zegar = setTimeout(() => ustaw(null), SKOPIOWANO_MS);
+
+    return () => clearTimeout(zegar);
+  }, [skopiowany]);
+  const jest = skopiowany === tekst;
+
+  return (
+    <div className={css.polecenie}>
+      <pre tabIndex={0}>{tekst}</pre>
+      <Przycisk znak={jest ? Check : Copy} onClick={() => void navigator.clipboard.writeText(tekst).then(() => ustaw(tekst))}>{jest ? 'Skopiowano' : 'Kopiuj'}</Przycisk>
+    </div>
+  );
+}
+
+function Zmiany() {
+  const zmiany = useDokument((d) => d.tresc.agent);
+  const nazwa = useDokument((d) => d.tresc.nazwa);
+
+  return (
+    <section aria-label="Zmiany agenta">
+      <h2>Zmiany agenta w „{nazwa}”</h2>
+      {zmiany?.length ? <ol className={css.zmiany}>{zmiany.toReversed().map((z) => <li key={`${z.kiedy}${z.co}`}><time dateTime={z.kiedy}>{godzina(z.kiedy)}</time><span>{z.co}</span><span>{z.kto}</span></li>)}</ol> : <p className={css.kiedy}>Jeszcze żadnych.</p>}
+    </section>
+  );
+}

@@ -1,7 +1,8 @@
 /** Co rysuje każdy wykres. Jedyne miejsce, które wie, z których tablic analizy bierze się M, V, T i ugięcie. */
+import { NAZWA_SKUTKU } from '@strzemie/edycja/csv-belki';
 import type { Analiza, IdStanu, Obwiednia, Tablica } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
-import { maBok, maSilePodluzna, type Rzut } from '../stan/kierunki.ts';
+import { maBok, maSilePodluzna, type Rzut } from '@strzemie/edycja/kierunki';
 import type { WielkoscWykresu } from '../stan/widok.ts';
 
 export interface DaneWykresu {
@@ -58,12 +59,7 @@ const W_DWOCH_PLASZCZYZNACH: Record<Rzut, Partial<Record<WielkoscWykresu, Partia
 };
 
 /** Te same słowa co w przełączniku stanu w nagłówku strony. */
-export const NAZWA_SKUTKU: Record<IdStanu, string> = {
-  teraz: 'jak położone',
-  sgn: 'obliczeniowe',
-  charakterystyczna: 'charakterystyczne',
-  quasiStala: 'quasi-stałe',
-};
+export { NAZWA_SKUTKU };
 
 /** Wykresy tej belki od góry. Siła podłużna i skręcanie są tylko wtedy, gdy występują, a z góry widać też samo ugięcie w bok. */
 export function wielkosciWykresow(analiza: Analiza, stan: IdStanu, rzut: Rzut = 'boku'): WielkoscWykresu[] {

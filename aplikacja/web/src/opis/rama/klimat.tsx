@@ -8,7 +8,7 @@ import { Tekst } from '../../obliczenia/Tekst.tsx';
 import { Wzor } from '../../obliczenia/Wzor.tsx';
 import { zapiszWynik } from '../../obliczenia/zapis.ts';
 import { bezZer } from '../../uklad/rozmieszczenie.ts';
-import { jestPoprawiony } from '../../uklad/schematy.ts';
+import { jestPoprawiony } from '@strzemie/edycja/schematy';
 import type { WierszListy } from '../kartka.ts';
 import { krokiZNaglowkiem } from '../kroki.tsx';
 import { Lista } from '../pozycja.tsx';

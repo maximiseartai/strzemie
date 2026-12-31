@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analizuj, PRZYKLADY, type Projekt } from '@strzemie/silnik';
-import { csvBelki, type Odmiana } from '../src/notka/csv.ts';
+import { csvBelki, type Odmiana } from '@strzemie/edycja/csv-belki';
 
 /** Belka 6 m z siłą 60 kN w środku, bez ciężaru własnego i mimośrodu: M = PL/4 = 90 kNm, V = ±30 kN. */
 const zSila: Projekt = {

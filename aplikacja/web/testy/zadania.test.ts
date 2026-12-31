@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, projektStartowy, type Projekt } from '@strzemie/silnik';
 import { kolejka, sprzecznosc, zadanieZTekstu, zapiszZadanie, type Zadanie } from '@strzemie/zadania';
-import { noweZadanie, takSamoJak, zacznijZmieniac, zmienne, zmienWzor, zostawStala } from '../src/zadania/edycja.ts';
+import { noweZadanie, takSamoJak, zacznijZmieniac, zmienne, zmienWzor, zostawStala } from '@strzemie/edycja/zadanie';
 import { licz } from '../src/zadania/licz.ts';
 import { odpadajace, wynik, zakresParametru, zdanieOceny } from '../src/zadania/opis.ts';
 import { ulozRysunek } from '../src/zadania/uklad.ts';

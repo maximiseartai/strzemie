@@ -10,16 +10,16 @@ import { cofnijNaEkranie, dokument, migawka, naEkranieStrop, naEkranieUklad, pon
 import { analizaProjektu } from '../src/stan/analiza.ts';
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
 import { otworzTeczke, useTeczka, zakonczGestTeczki, zmienTeczke } from '../src/stan/teczka.ts';
-import { ustawPrzekroj, zmienElement as zmienElementSlupa, zmienZbrojenie, zSlupem } from '../src/slup/model.ts';
+import { ustawPrzekroj, zmienElement as zmienElementSlupa, zmienZbrojenie, zSlupem } from '@strzemie/edycja/slup';
 import { wynikSlupa } from '../src/slup/wynik.ts';
 import { otworzPret, useUklad, wrocDoStropu, zakonczGestUkladu, zamknijPret, zmienUklad } from '../src/stan/uklad.ts';
 import { policzona, ustawBok, ustawKsztalt } from '../src/stopa/model.ts';
 import { otwartyElement, pasmoPlyty, plytaZPasma, type PasmoPlyty } from '../src/teczka/elementy.ts';
 import { bryly, strumien } from '../src/teczka/geometria.ts';
-import { miejsceLinii, przesunLinie, ustawHale, ustawLiczbe, ustawPrzeslo } from '../src/teczka/linie.ts';
+import { miejsceLinii, przesunLinie, ustawHale, ustawLiczbe, ustawPrzeslo } from '@strzemie/edycja/linie';
 import { otworzElement } from '../src/teczka/otworz.ts';
-import { dodajElement, polacz, rozlaczPetle, usunElement, wezDobrane } from '../src/teczka/polaczenia.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { dodajElement, polacz, rozlaczPetle, usunElement, wezDobrane } from '@strzemie/edycja/polaczenia';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 let baza: Map<string, { id: string; rewizja: number; nazwa: string; zmieniono: string; projekt: { nazwa: string } }>;
 const json = (tresc: unknown) => new Response(JSON.stringify(tresc));

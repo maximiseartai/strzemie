@@ -144,3 +144,24 @@ test('belka zapisana do pliku wraca z niego taka sama, a zły plik niczego nie p
   await otworz({ name: 'belka.json', mimeType: 'application/json', buffer: await readFile(plik) });
   await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P: 12 })));
 });
+
+test('zmiana z karty zamkniętej od razu po wpisaniu trafia na listę z drugiego okna, a odświeżona karta nie zostawia drugiego wpisu', async ({ page, context, serwer }) => {
+  await page.goto('/');
+  await zmienNazwe(page, 'Zostaje otwarta');
+  const druga = await context.newPage();
+  await druga.goto('/');
+  await zMenu(druga, 'Nowa belka');
+  await zmienNazwe(druga, 'Zamknięta za szybko');
+  await druga.reload();
+  await expect.poll(async () => (await serwer.lista()).filter((w) => w.nazwa === 'Zamknięta za szybko').length).toBe(1);
+  await ustawSile(druga, 13);
+  await zmienNazwe(page, 'Nadal otwarta');
+  await druga.goto('about:blank');
+  await druga.close();
+  await expect.poll(async () => {
+    const wpis = (await serwer.lista()).find((w) => w.nazwa === 'Zamknięta za szybko');
+
+    return wpis && ((await (await fetch(`${serwer.adres}/api/projekty/${wpis.id}`)).json()) as { projekt: typeof STARTOWA }).projekt.obciazenia;
+  }).toEqual(zSila({ P: 13 }).obciazenia);
+  expect((await serwer.lista()).map((w) => w.nazwa).toSorted()).toEqual(['Nadal otwarta', 'Zamknięta za szybko']);
+});

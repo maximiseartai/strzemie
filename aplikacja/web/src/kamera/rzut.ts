@@ -1,5 +1,5 @@
 import type { IdWidoku } from '../scena/kadr.ts';
-import type { Os, Punkt } from '../uklad/model.ts';
+import type { Os, Punkt } from '@strzemie/edycja/uklad';
 import type { Katy } from './prawo.ts';
 
 type Radiany = number;

@@ -4,6 +4,7 @@
  */
 import type { SilyWewnetrzne, Tablica, Uwaga } from '@strzemie/silnik';
 import type { Model } from './model.ts';
+import type { Uklad } from './schemat.ts';
 import type { UkladZmienny, Wyznaczalnosc } from './statyka/niezmiennosc.ts';
 import type { RozlozoneObciazenia } from './statyka/obciazenia.ts';
 import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI, type Wielkosc } from './statyka/pret.ts';
@@ -41,8 +42,13 @@ export function zlozStany(stany: readonly Stan[], mnozniki: ArrayLike<number>): 
 }
 
 /** Wszystkie obciążenia tak, jak je położono. Ze schematów, które się wykluczają, działa pierwszy. */
-export const stanTeraz = ({ stany, model: { uklad: { przypadki } } }: Policzony): Stan =>
-  zlozStany(stany, stany.map((_, k) => { const grupa = przypadki[k]?.grupa; return Number(grupa === undefined || przypadki.findIndex((p) => p.grupa === grupa) === k); }));
+export const mnoznikiTeraz = (przypadki: Uklad['przypadki']): number[] => przypadki.map(({ grupa }, k) => Number(grupa === undefined || przypadki.findIndex((p) => p.grupa === grupa) === k));
+
+export const stanTeraz = ({ stany, model: { uklad: { przypadki } } }: Policzony): Stan => {
+  const mnozniki = mnoznikiTeraz(przypadki);
+
+  return zlozStany(stany, stany.map((_, k) => mnozniki[k] ?? 1));
+};
 
 export function stanKombinacji({ stany, model: { uklad } }: Policzony, idKombinacji: string): Stan {
   const { mnozniki } = uklad.kombinacje!.find((k) => k.id === idKombinacji)!;

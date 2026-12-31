@@ -2,13 +2,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { analizuj } from '@strzemie/silnik';
 import { policzUklad, ramaWKombinacjach, skladKombinacji, zestawienieRygli, zestawienieSlupow, zestawienieStop, zestawZKombinacji, zUklad, type Uklad } from '@strzemie/uklady';
-import { otwartyPret } from '../src/uklad/belka.ts';
-import { dodajRozlozone, uporzadkuj } from '../src/uklad/model.ts';
+import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
+import { dodajRozlozone, uporzadkuj } from '@strzemie/edycja/uklad';
+import { dodajSchemat, zObwiednia } from '@strzemie/edycja/schematy';
 import { najwieksze, policzObwiednie, wMiejscu } from '../src/uklad/obwiednia.ts';
-import { dodajSchemat, nazwijSchemat, opisKombinacji, powielSchemat, relacje, schematy, usunSchemat, ustawRelacje, zmienPochodzenie, zObwiednia } from '../src/uklad/schematy.ts';
+import { nazwijSchemat, opisKombinacji, powielSchemat, relacje, schematy, usunSchemat, ustawRelacje, zmienPochodzenie } from '@strzemie/edycja/schematy';
 import { coWidac } from '../src/uklad/stan.ts';
 import { naRysunku, widziany, wynikRamy, type Obliczona } from '../src/uklad/wynik.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { wynikSlupa } from '../src/slup/wynik.ts';
 import { policzona, zeStopaRamy } from '../src/stopa/model.ts';
 import { stopaNaEkranie, useUklad } from '../src/stan/uklad.ts';

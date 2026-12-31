@@ -2,12 +2,12 @@
 import { useEffect, useState } from 'react';
 import { podziel, type WariantBelki } from '@strzemie/uproszczony';
 import { kolejkaWatku } from '../stan/kolejka-watku.ts';
-import type { Ocena, Zlecenie } from './projekt.ts';
-import type { Przekroj } from './siatka.ts';
+import type { Ocena, Zlecenie } from '@strzemie/edycja/znajdz/projekt';
+import type { Przekroj } from '@strzemie/edycja/znajdz/siatka';
 import type { Kryterium, Wskazany } from './stan.ts';
 import Sprawdzacz from './sprawdzacz.ts?worker&inline';
 import Szukacz from './szukacz.ts?worker&inline';
-import { klucz, najlepsze, type Punkt } from './wybor.ts';
+import { klucz, najlepsze, type Punkt } from '@strzemie/edycja/znajdz/wybor';
 
 /** Wynik razem ze zleceniem, z którego powstał, żeby żadna liczba nie stała obok innego pytania. */
 export interface Przeglad {

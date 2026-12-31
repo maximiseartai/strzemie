@@ -1,7 +1,7 @@
 /** Zamiana ruchu na zmianę projektu. Czyste funkcje: zawsze liczą od projektu sprzed gestu, więc błąd się nie sumuje. */
 import type { Obciazenie, Podpora, Projekt } from '@strzemie/silnik';
 import { usun, ustawPodpore, ustawPrzegub, zakresPodpory, zakresPrzegubu, zmienPrety } from '../dane/edycja.ts';
-import type { Rzut } from '../stan/kierunki.ts';
+import type { Rzut } from '@strzemie/edycja/kierunki';
 
 /** Rzecz, którą można przesunąć wzdłuż belki. */
 export type Cel =
@@ -22,7 +22,7 @@ export interface Magnes {
 }
 
 /** Najkrótszy odcinek obciążenia i strefy, m. */
-const MIN_ODCINEK = 0.05;
+const MIN_ODCINEK_M = 0.05;
 /** Krótszego pręta nikt nie wkłada do belki, a na rysunku oba jego końce by się zlały, m. */
 const MIN_PRET = 0.3;
 /** Tyle pikseli ruchu w pionie zmienia wartość o jeden krok. */
@@ -63,7 +63,7 @@ export function zakresPolozenia(p: Projekt, cel: Cel): { min: number; max: numbe
   if (x === null) return { min: 0, max: L };
   if (cel.co === 'podpora') return zakresPodpory(p, cel.id);
   if (cel.co === 'przegub') return zakresPrzegubu(p, cel.id);
-  if (cel.co === 'granica') return miedzy([0, ...graniceStref(p), L], x, MIN_ODCINEK);
+  if (cel.co === 'granica') return miedzy([0, ...graniceStref(p), L], x, MIN_ODCINEK_M);
   if (cel.co === 'pret') {
     const g = p.zbrojenie.prety.find((q) => q.id === cel.id)!;
     return cel.koniec === 'odX' ? { min: 0, max: g.doX - MIN_PRET } : { min: g.odX + MIN_PRET, max: L };
@@ -71,8 +71,8 @@ export function zakresPolozenia(p: Projekt, cel: Cel): { min: number; max: numbe
   const o = p.obciazenia.find((v) => v.id === cel.id)!;
   if (o.rodzaj === 'pojazd') return { min: -Math.max(...o.osie.map((os) => os.dx)), max: L };
   if (!('x1' in o)) return { min: 0, max: L };
-  if (cel.czesc === 'poczatek') return { min: 0, max: o.x2 - MIN_ODCINEK };
-  if (cel.czesc === 'koniec') return { min: o.x1 + MIN_ODCINEK, max: L };
+  if (cel.czesc === 'poczatek') return { min: 0, max: o.x2 - MIN_ODCINEK_M };
+  if (cel.czesc === 'koniec') return { min: o.x1 + MIN_ODCINEK_M, max: L };
   return { min: 0, max: Math.max(L - (o.x2 - o.x1), 0) };
 }
 

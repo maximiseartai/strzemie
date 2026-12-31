@@ -29,9 +29,9 @@ for (const p of procesy) {
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => procesy.forEach((p) => p.kill(s)));
 
 function wymagaBudowy() {
-  const wynik = resolve(katalog, 'aplikacja/web/dist/index.html');
-  if (!existsSync(wynik)) return true;
-  const zbudowano = statSync(wynik).mtimeMs;
-  const zrodla = globSync(['aplikacja/web/{src/**/*,index.html,vite.config.ts}', 'pakiety/*/src/**/*', 'package-lock.json'], { cwd: katalog });
+  const wyniki = ['aplikacja/web/dist/index.html', 'aplikacja/serwer/dist/agent.mjs'].map((w) => resolve(katalog, w));
+  if (!wyniki.every((w) => existsSync(w))) return true;
+  const zbudowano = Math.min(...wyniki.map((w) => statSync(w).mtimeMs));
+  const zrodla = globSync(['aplikacja/web/{src/**/*,index.html,vite.config.ts}', 'aplikacja/serwer/{src/**/*,vite.config.ts}', 'pakiety/*/src/**/*', 'package-lock.json'], { cwd: katalog });
   return zrodla.some((z) => statSync(resolve(katalog, z)).mtimeMs > zbudowano);
 }

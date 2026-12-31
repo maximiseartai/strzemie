@@ -3,6 +3,7 @@ import { sztywnosc, trzyma, type IdOddzialywania, type Wczytane, type WierszSil,
 import {
   kierunekSily, osMomentu, RUCHY, wiersz as os, type Material, type PodporaWezla, type Ruch, type Uklad,
 } from '@strzemie/uklady';
+import { powiedzCzegoNieMa } from '../czego-nie-ma.ts';
 import { dlugosc, naZwPionie, razy } from '../osie.ts';
 import { doZapisu, momentWPrecie, naOsie, rozlozNaPrety, wiezyWPrzestrzeni, type NaPrecie } from '../skladowe.ts';
 import { zbierajUwagi, type Uwagi } from '../wynik.ts';
@@ -23,7 +24,7 @@ export async function zapiszSaf(dokument: Uklad, sily: readonly WierszSil[] = []
   const uklad = doZapisu(dokument);
   const uwagi = zbierajUwagi();
 
-  if (uklad.laczniki?.length) uwagi.dodaj('blad', 'SAF nie zapisze belek, które leżą na sobie i mają wspólne samo ugięcie.');
+  powiedzCzegoNieMa(dokument, 'saf', uwagi);
   const rozlozone = rozlozNaPrety(uklad);
 
   if (!rozlozone.ok) return { ok: false, uwagi: [...uwagi.lista(), ...rozlozone.uwagi] };
@@ -31,10 +32,6 @@ export async function zapiszSaf(dokument: Uklad, sily: readonly WierszSil[] = []
   for (const { poziom, tresc } of rozlozone.uwagi) uwagi.dodaj(poziom, tresc);
 
   const { model } = rozlozone.wynik;
-
-  if (uklad.scinanie) uwagi.dodaj('informacja', 'SAF nie mówi, czy ścinanie wygina pręty. Ustaw to w drugim programie, inaczej siły będą się trochę różnić.');
-
-  if (uklad.elementy?.length) uwagi.dodaj('informacja', 'SAF nie ma prętów zbrojeniowych, więc zbrojenie nie jest w tym pliku. Jest w pliku Strzemienia.');
 
   const przekroje = new Map<string, PrzekrojSaf & { nazwa: string }>();
   const materialy = new Map<string, Wiersz>();
@@ -78,7 +75,7 @@ export async function zapiszSaf(dokument: Uklad, sily: readonly WierszSil[] = []
   const nazwaPodpory = (wezel: string) => `Sn ${wezel}`;
 
   const podpory = uklad.wezly.flatMap((w): Wiersz[] => {
-    if (w.podpora && maZnaczacyObrot(w.podpora, nieruchome)) uwagi.dodaj('blad', 'SAF nie zna podpory obróconej względem osi układu.', w.id);
+    if (w.podpora && maZnaczacyObrot(w.podpora, nieruchome)) uwagi.dodaj('blad', 'SAF nie zna podpory pod kątem innym niż wielokrotność 90°.', w.id);
     const wiezy = wiezyWPrzestrzeni(uklad, w);
 
     if (!RUCHY.some((r) => trzyma(wiezy[r]))) return [];
@@ -96,7 +93,6 @@ export async function zapiszSaf(dokument: Uklad, sily: readonly WierszSil[] = []
   const [grupy, wierszePrzypadkow]: [Wiersz[], Wiersz[]] = [[], []];
 
   for (const c of uklad.przypadki) {
-    if (c.obustronny) uwagi.dodaj('ostrzezenie', 'Obciążenie działa w obie strony, a SAF zapisze tylko tę narysowaną.', c.id);
     const grupa = c.grupa === undefined ? `LG ${c.id}` : `LG jeden z ${c.grupa}`;
     const rodzaj = rodzajSaf(c.dzialanie);
 

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { kadruj } from '../src/uklad/rozmieszczenie.ts';
 import { rzut } from '../src/kamera/rzut.ts';
-import { konce } from '../src/uklad/model.ts';
+import { konce } from '@strzemie/edycja/uklad';
 import { wykresPretow } from '../src/uklad/wykres.ts';
 import { jestObliczona, wynikRamy } from '../src/uklad/wynik.ts';
-import { zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import { PISMO, szerokoscTekstu, type PodpisWMiejscu } from '../src/ui/etykiety.ts';
 
 type Punkt = readonly [number, number];

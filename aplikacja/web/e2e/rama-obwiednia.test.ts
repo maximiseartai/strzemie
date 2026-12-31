@@ -128,8 +128,8 @@ test('zmiana w ramie sama dochodzi do stopy, a w dokumencie nie ma przepisanych 
   await otworzWidok(page, '3D');
   await wiersz(page, /Użytkowe/).click();
   await page.getByRole('button', { name: /^Obciążenia/ }).click();
-  await page.getByRole('button', { name: /^Obciążenie, rygiel DE/ }).click();
-  await wpisz(page.getByRole('textbox', { name: 'Na początku, kN/m' }), '60');
+  await page.getByRole('button', { name: /^Strop, użytkowe, rygiel DE/ }).click();
+  await wpisz(page.getByRole('textbox', { name: 'Użytkowe, rygiel DE, kN/m', exact: true }), '60');
   await page.keyboard.press('Escape');
   await otworzWidok(page, 'Obliczenia');
   await tabela(page, 'Stopy').getByRole('button', { name: /^Otwórz stopę pod słupem A, N max/ }).click();

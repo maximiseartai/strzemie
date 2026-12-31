@@ -5,8 +5,9 @@ import { liczba, zJednostka } from '../format.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rzut as rzutKamery, type Kamera, type Px } from '../kamera/rzut.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { drogaSlowami, type BrylaElementu, type Bryly, type Strumien } from './geometria.ts';
+import { uchwytGrubosci } from './grubosc.ts';
 import { nazwaSztuki, oIle, silaStyku } from './opisy.ts';
 import { silyStropu, ustaw, useStrop } from './stan.ts';
 import css from './strop.module.css';
@@ -205,19 +206,15 @@ function Sila({ b, E }: { b: Bryly; E: (p: Punkt) => Px }) {
 // ---------------------------------------------------------------- grubość płyty
 
 function Grubosc({ t, b, E }: Props & { E: (p: Punkt) => Px }) {
-  const plyta = b.elementy.find((q) => q.rodzaj === 'plyta');
-  const e = t.elementy.find((q) => q.id === plyta?.element);
+  const uchwyt = uchwytGrubosci(t, b, E);
 
-  if (!plyta || e?.rodzaj !== 'plyta') return null;
-  // Naroże najbliżej patrzącego i najbardziej z lewej, bo z prawej stoją liczby.
-  const katy: Punkt[] = [{ x: plyta.od.x, y: plyta.do.y, z: plyta.do.z }, { x: plyta.od.x, y: plyta.do.y, z: plyta.od.z }, { x: plyta.do.x, y: plyta.do.y, z: plyta.do.z }, { x: plyta.do.x, y: plyta.do.y, z: plyta.od.z }];
-  const [x, y] = katy.map(E).reduce((a, c) => (c[0] < a[0] ? c : a));
-  const h = e.plyta.grubosc;
-  const zmien = (v: number) => { zmienTeczke((q) => ustawGrubosc(q, e.id, Math.min(Math.max(v, 60), 400)), 'grubosc'); zakonczGestTeczki(); };
+  if (!uchwyt) return null;
+  const { element, grubosc: h, miejsce: [x, y], podpis } = uchwyt;
+  const zmien = (v: number) => { zmienTeczke((q) => ustawGrubosc(q, element, Math.min(Math.max(v, 60), 400)), 'grubosc'); zakonczGestTeczki(); };
 
   return (
     <g
-      className={css.chwyt} data-chwyt="grubosc" data-element={e.id} data-os="pion" role="slider" tabIndex={0} aria-label="Grubość płyty, mm" aria-valuenow={h} aria-valuemin={60} aria-valuemax={400} aria-valuetext={zJednostka(h, 'wymiar')} aria-orientation="vertical"
+      className={css.chwyt} data-chwyt="grubosc" data-element={element} data-os="pion" role="slider" tabIndex={0} aria-label="Grubość płyty, mm" aria-valuenow={h} aria-valuemin={60} aria-valuemax={400} aria-valuetext={zJednostka(h, 'wymiar')} aria-orientation="vertical"
       onKeyDown={(k) => { const d = { ArrowUp: 10, ArrowRight: 10, ArrowDown: -10, ArrowLeft: -10 }[k.key];
 
  if (d) { k.preventDefault(); k.stopPropagation(); zmien(h + d); } }}
@@ -226,7 +223,7 @@ function Grubosc({ t, b, E }: Props & { E: (p: Punkt) => Px }) {
       <path className={css.strzalka} d={`M${n(x)} ${n(y - 15)}V${n(y + 15)}`} />
       <path className={css.grotChwytu} d={`M${n(x - 4)} ${n(y - 13)}h8l-4 -7zM${n(x - 4)} ${n(y + 13)}h8l-4 7z`} />
       <circle className={css.uchwyt} cx={n(x)} cy={n(y)} r={7} />
-      <text className={css.wartosc} x={n(x - 4)} y={n(y + 38)} textAnchor="middle">{zJednostka(h, 'wymiar')}</text>
+      <text className={css.wartosc} x={n(podpis.x)} y={n(podpis.y)} textAnchor={podpis.kotwica}>{podpis.tekst}</text>
     </g>
   );
 }

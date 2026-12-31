@@ -5,33 +5,45 @@ import {
 } from '@strzemie/silnik';
 import { otworzPlik } from '../api/zapis.ts';
 import { useWidok } from '../stan/widok.ts';
+import { ramaZPliku, type RamaZPliku } from './rama.ts';
 
 export type WyborDzialania = IdOddzialywania | 'pomin' | 'nieWiem';
 
 interface StanRobota {
   plik: { nazwa: string; model: ModelStr; ciagi: CiagPretow[] } | null;
+  rama: RamaZPliku | null;
   problem: string | null;
   ciag: number;
   dzialania: Record<number, WyborDzialania>;
 }
 
-const PUSTY: StanRobota = { plik: null, problem: null, ciag: 0, dzialania: {} };
+const PUSTY: StanRobota = { plik: null, rama: null, problem: null, ciag: 0, dzialania: {} };
 export const useRobot = create<StanRobota>(() => PUSTY);
 
-export async function wczytajStr(plik: File): Promise<void> {
+export async function wczytajPlik(plik: File): Promise<void> {
   useWidok.setState({ strona: 'robot' });
   if (/\.rtd$/i.test(plik.name)) {
     useRobot.setState({ ...PUSTY, problem: 'To plik .rtd, a jego nikt poza Robotem nie przeczyta. Zapisz w Robocie ten sam model jako .str.' });
     return;
   }
+
+  const odczyt = await ramaZPliku(plik);
+  const rama = odczyt.ok ? odczyt.rama : null;
+
+  if (/\.xlsx$/i.test(plik.name)) {
+    useRobot.setState({ ...PUSTY, rama, problem: odczyt.ok ? null : odczyt.powod });
+    return;
+  }
+
   const model = czytajStr(dekoduj(new Uint8Array(await plik.arrayBuffer())));
   if (!model) {
     useRobot.setState({ ...PUSTY, problem: `Plik „${plik.name}” nie jest plikiem tekstowym z Robota.` });
     return;
   }
+
   const ciagi = ciagiPretow(model);
   useRobot.setState({
-    ciag: 0, problem: ciagi.length === 0 ? `W pliku „${plik.name}” nie ma żadnego poziomego pręta, więc nie ma z czego zrobić belki.` : null,
+    ciag: 0, rama, problem: odczyt.ok ? null : odczyt.powod,
     plik: ciagi.length === 0 ? null : { nazwa: plik.name, model, ciagi },
     dzialania: Object.fromEntries(model.przypadki.map((c) => [c.nr, dzialanieZNazwy(c.nazwa) ?? 'nieWiem'])),
   });

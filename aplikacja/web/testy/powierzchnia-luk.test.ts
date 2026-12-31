@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { zPowierzchnia, type Plyta } from '@strzemie/powierzchnie';
-import { jestPoliczone, licz } from '../src/powierzchnia/licz.ts';
-import { brzegPlyty, lezy, podeprzyjZwykle, ustawBrzeg, ustawLezenie } from '../src/powierzchnia/model.ts';
-import { plytaKwadratowa } from '../src/powierzchnia/wzory.ts';
+import { jestPoliczone, licz } from '@strzemie/edycja/powierzchnia-wynik';
+import { brzegPlyty, lezy, podeprzyjZwykle, ustawBrzeg, ustawLezenie } from '@strzemie/edycja/powierzchnia';
+import { plytaKwadratowa } from '@strzemie/edycja/powierzchnia-wzory';
 
 function okragla(n: number): Plyta {
   const obrys = Array.from({ length: n }, (_, i) => ({ id: `K${i}`, x: 3 + 3 * Math.cos((2 * Math.PI * i) / n), y: 3 + 3 * Math.sin((2 * Math.PI * i) / n) }));

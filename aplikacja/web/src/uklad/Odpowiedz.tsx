@@ -2,8 +2,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CloudSnow, Lock, Pause, Play, Plus } from 'lucide-react';
 import { halaZRamy } from '@strzemie/klimat';
+import { liczonaSprezyscie } from '@strzemie/edycja/zastrzezenia';
 import { analizuj, zapasBelki, type StanKombinacji } from '@strzemie/silnik';
-import { ciagPreta, maBeton, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
+import { ciagPreta, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { zJednostka } from '../format.ts';
@@ -16,13 +17,14 @@ import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPodpory, ZnakPrzekroju, ZnakSlupa, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
 import { wynikSlupa } from '../slup/wynik.ts';
-import { daSieOtworzyc, otwartyPret } from './belka.ts';
-import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaPreta, nazwaRygla, pret, rola, uporzadkuj, wPrecie } from './model.ts';
+import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
+import { otwartyPret } from './otwarty-pret.ts';
+import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaPreta, nazwaRygla, pret, rola, uporzadkuj, wPrecie } from '@strzemie/edycja/uklad';
 import { otworzPretRamy } from './otworz.ts';
 import { naSlupach, podeprzyjNaDole } from './podparcie.ts';
-import { ustawPodpore } from './podpory.ts';
+import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { bezZer } from './rozmieszczenie.ts';
-import { schematy } from './schematy.ts';
+import { schematy } from '@strzemie/edycja/schematy';
 import { policzObwiednie } from './Schematy.tsx';
 import { odlozPioro, ustaw as ustawRysowanie, useRysowanie, type Pokaz } from './stan.ts';
 import { useWidziany } from './useWidziany.ts';
@@ -137,8 +139,8 @@ function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, telefon: b
     return `${s.symbol}, ${zMalej(s.nazwa).replace(/\.$/, '')}. Bez współczynników.`;
   }
 
-  if (w.obwiednia) return `${Z_KOMBINACJI[w.obwiednia.stan]} Liczona sprężyście${maBeton(u) ? ', bez rys w betonie' : ''}.`;
-  const sprezyscie = w.stan === 'gotowe' && u.prety.some((p) => jestZelbetowy(u, p)) ? ' Liczona sprężyście, bez rys w betonie.' : '';
+  if (w.obwiednia) return `${Z_KOMBINACJI[w.obwiednia.stan]} ${liczonaSprezyscie(u)}`;
+  const sprezyscie = w.stan === 'gotowe' && u.prety.some((p) => jestZelbetowy(u, p)) ? ` ${liczonaSprezyscie(u)}` : '';
 
   return `${stopien === 0 ? 'Statycznie wyznaczalna.' : `Statycznie niewyznaczalna, stopień ${stopien}.`}${sprezyscie}`;
 }

@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import { krawedzieKsztaltu, zakresNaKrawedzi, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
-import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN } from '@strzemie/silnik';
+import { PARAMETRY_PL, TABELA_ODDZIALYWAN } from '@strzemie/silnik';
 import { plKrotko } from '@strzemie/silnik/zapis';
 import { liczba, zapis, zJednostka } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import { Tekst } from '../../obliczenia/Tekst.tsx';
-import { obszar, type Obciazenie, type Podpora } from '../../powierzchnia/model.ts';
+import { obszar, type Obciazenie, type Podpora } from '@strzemie/edycja/powierzchnia';
 import type { WierszListy } from '../kartka.ts';
+import { opisBetonu, opisStali } from '../materialy.ts';
 import { Lista } from '../pozycja.tsx';
 
 const metry = (v: number): string => zapis(v, 2);
@@ -133,13 +134,11 @@ export function DanePowierzchni({ p }: { p: Powierzchnia }) {
 }
 
 export function MaterialyPowierzchni({ p: { materialy: m, parametry: g, praca } }: { p: Powierzchnia }) {
-  const [beton, stal] = [betonKlasy(m.beton), stalGatunku(m.stal)];
-
   return (
     <Lista
       wiersze={[
-        ['Beton', <Tekst key="b">{`${m.beton}, f_ck = ${zJednostka(beton.fck, 'sigmaBetonu')}, do obliczeń f_cd = ${zapis((g.alfaCC * beton.fck) / g.gammaC, 2)}\u202fMPa`}</Tekst>],
-        ['Stal', <Tekst key="s">{`${m.stal}, f_yk = ${zJednostka(stal.fyk, 'sigmaStali')}, do obliczeń f_yd = ${zapis(stal.fyk / g.gammaS, 1)}\u202fMPa`}</Tekst>],
+        ['Beton', <Tekst key="b">{opisBetonu(m.beton, { ...PARAMETRY_PL, ...g })}</Tekst>],
+        ['Stal', <Tekst key="s">{opisStali(m.stal, g)}</Tekst>],
         ['Metoda', `elementy skończone, sprężyście i bez rys, ν = ${zapis(m.poisson ?? 0.2, 2)}. ${praca === 'tarcza' ? 'Pręty z modelu kratownicowego, 6.5.' : 'Pręty z momentów i momentu skręcającego.'}`],
         ['Zaokrąglenia', 'dopiero w zapisie, więc iloczyn liczb z kartki może się różnić na ostatnim miejscu'],
       ]}

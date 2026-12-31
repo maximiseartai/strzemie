@@ -8,6 +8,7 @@ import { ZnakKonstrukcji } from '../ui/znaki.tsx';
 import {
   cofnijNaEkranie, jestBelka, jestUkladem, useDokument, useNaEkraniePowierzchnia, useNaEkranieStrop, useNaEkranieUklad, zakoncz, zmienNazwe,
 } from '../stan/dokument.ts';
+import { MA_AGENTA } from '../agent/wlacz.ts';
 import {
   BRAK, czekaZLinku, jestZapisany, nowaBelka, otworzOkno, otworzPrzyklady, skopiujLinkDoBelki, useZapis, zapisz,
 } from '../api/zapis.ts';
@@ -18,7 +19,7 @@ import { jestSamymSlupem, useSlupNaEkranie, useUklad as useKonstrukcja } from '.
 import { otworzZakladke, pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
 import { useJestRysunek } from '../stan/rysunek.ts';
 import { useWydruk } from '../stan/wydruk.ts';
-import { slowa } from '../stan/slowa.ts';
+import { slowa } from '@strzemie/edycja/slowa';
 import { Dymek, KRESKA, NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { LewyPasekOtwarty, LewyPasekSchowany, PrawyPasekOtwarty, PrawyPasekSchowany, ZnakPretow, type Znak } from '../ui/znaki.tsx';
 import { historia, useHistoria } from './historia.ts';
@@ -101,6 +102,7 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
   const nazwaDokumentu = useDokument((d) => d.tresc.nazwa);
   const nazwa = nowa ? 'Nowa konstrukcja' : nazwaDokumentu;
   const konstrukcja = useDokument((d) => !jestBelka(d.tresc));
+  const zPretow = useDokument((d) => jestUkladem(d.tresc));
   const dopelniacz = useDokument((d) => (jestUkladem(d.tresc) && jestSamymSlupem(d.tresc) ? 'słupa' : slowa(d.tresc).dopelniacz));
   // „Znajdź belkę” i porównanie z innym wynikiem liczą belkę, która stoi sama, a porównanie wersji stawia obok siebie dwie takie belki. Konstrukcja z prętów jeszcze go nie ma.
   const zmieniona = useDokument((d) => d.zmieniony) && !konstrukcja;
@@ -118,6 +120,7 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
           <Pozycja znak={FolderOpen} onClick={otworzOkno}>Projekty</Pozycja>
           <Pozycja znak={LayoutGrid} onClick={otworzPrzyklady}>Przykładowe belki</Pozycja>
           <PozycjaStrony id="robot" />
+          {zPretow && !nowa ? <PozycjaStrony id="wymiana" /> : null}
           {konstrukcja || nowa ? null : <PozycjaStrony id="roznica" />}
           {zmieniona && !nowa ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
           {nowa ? null : <><Pozycja znak={Pencil} onClick={() => ustawZmiane(true)}>Zmień nazwę</Pozycja><Pozycja znak={Link} onClick={() => void skopiujLinkDoBelki()}>Skopiuj link do {dopelniacz}</Pozycja></>}
@@ -130,7 +133,7 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
             <Menu.GroupLabel className={NAKLADKA.tytul}>O programie</Menu.GroupLabel>
-            <PozycjaStrony id="sprawdzenie" /><PozycjaStrony id="algorytm" />
+            {MA_AGENTA ? <PozycjaStrony id="agent" /> : null}<PozycjaStrony id="sprawdzenie" /><PozycjaStrony id="algorytm" />
           </Menu.Group>
         </Rozwiniete>
       </Menu.Root>

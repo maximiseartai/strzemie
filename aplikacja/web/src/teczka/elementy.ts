@@ -8,7 +8,7 @@ import {
 } from '@strzemie/strop';
 import { liczba, zJednostka } from '../format.ts';
 import { useTeczka, zakonczPraceWElemencie, zmienTeczke } from '../stan/teczka.ts';
-import { PRACA_W_BELCE, type InnaGrupa, type OtwartyPret } from '../stan/uklad.ts';
+import { otworzPret, PRACA_W_BELCE, type InnaGrupa, type OtwartyPret } from '../stan/uklad.ts';
 import type { GrupaDanych } from '../stan/widok.ts';
 import { nazwaSztuki } from './opisy.ts';
 import { GruboscPlyty, PretyPlyty, ZRzutu } from './Pola.tsx';
@@ -139,7 +139,13 @@ export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgo
     ...(plyta && { przekroj: { streszczenie: (p: Projekt) => zJednostka(p.przekroj.h, 'wymiar'), Tresc: GruboscPlyty }, zbrojenie: { streszczenie: opisPretowPlyty, Tresc: PretyPlyty } }),
   };
   return {
-    nazwa: nazwaSztuki(t0, id, nr), poczatek, zamknij: zakonczPraceWElemencie,
+    element: { id, nr }, nazwa: nazwaSztuki(t0, id, nr), poczatek, zamknij: zakonczPraceWElemencie,
+    otworzPonownie: () => {
+      const { teczka } = useTeczka.getState();
+      const otwarty = teczka && otwartyElement(teczka, id, nr, ktora);
+
+      if (otwarty) otworzPret(otwarty);
+    },
     przyjmij: (belka) => {
       const nowa = wpisz(t0, poZmianach(e0, poczatek, belka, zRzutu));
       const zSilami = nowa === t0 ? poczatek : belkaElementu(nowa, policzSily(nowa), id, nr);

@@ -7,7 +7,7 @@ import { Zwiniete } from '../obliczenia/Zwiniete.tsx';
 import cssObliczen from '../obliczenia/obliczenia.module.css';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { Dymek, Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
-import { jestPoprawiony, wrocDoPoliczonego } from '../uklad/schematy.ts';
+import { jestPoprawiony, wrocDoPoliczonego } from '@strzemie/edycja/schematy';
 import { PolaKlimatu } from './Kolumna.tsx';
 import { NazwaUkladu } from './NazwaUkladu.tsx';
 import { PrzekrojHali } from './Rysunek.tsx';

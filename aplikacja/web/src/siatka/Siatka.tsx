@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect } from 'react';
 import type { Okno } from '../kamera/prawo.ts';
 import type { Kamera } from '../kamera/rzut.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { poleNachodzi, poleTekstu, type PoleTekstu } from '../ui/etykiety.ts';
 import { wPolu } from '../ui/w-polu.ts';
 import { linieSiatki, plaszczyznaTla, type Plaszczyzna, type Zakres } from './linie.ts';

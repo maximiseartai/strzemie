@@ -8,6 +8,7 @@ const DOZWOLONE_MD: ReadonlySet<string> = new Set([
   '.agents/skills/project-goals/SKILL.md',
   'AGENTS.md',
   'README.md',
+  'docs/AGENT.md',
   'docs/ARCHITEKTURA-UKLADY.md',
   'docs/ARCHITEKTURA.md',
   'docs/INTERFEJS.md',

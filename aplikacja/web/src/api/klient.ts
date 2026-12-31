@@ -3,7 +3,8 @@ import { zProjekt, type Projekt } from '@strzemie/silnik';
 import { wczytajTresc } from '@strzemie/dokumenty';
 import { config, ZodError } from 'zod';
 import type { Tresc } from '../stan/dokument.ts';
-import { slowa } from '../stan/slowa.ts';
+import { jestPolami, type Json } from '@strzemie/edycja/json';
+import { nazwaPliku, slowa } from '@strzemie/edycja/slowa';
 
 // Polityka treści strony zabrania tworzenia kodu z tekstu, a zod bez tego sprawdza, czy wolno, i zostawia błąd w konsoli.
 config({ jitless: true });
@@ -36,7 +37,7 @@ export interface Magazyn {
   /** Od ostatnio zmienionej. */
   lista(): Promise<Odpowiedz<WpisListy[]>>;
   odczytaj(id: string): Promise<Odpowiedz<ZapisanyProjekt>>;
-  dodaj(projekt: Tresc): Promise<Odpowiedz<WpisListy>>;
+  dodaj(projekt: Tresc, id?: string): Promise<Odpowiedz<WpisListy>>;
   /** Zapisuje tylko wtedy, gdy nikt nie zmienił belki od `rewizja`. Inaczej oddaje nowszą wersję. */
   zapisz(id: string, rewizja: number, projekt: Tresc): Promise<Odpowiedz<WpisListy>>;
   usun(id: string): Promise<Odpowiedz<undefined>>;
@@ -69,7 +70,7 @@ const adres = (id: string) => `/projekty/${encodeURIComponent(id)}`;
 export const serwer: Magazyn = {
   lista: () => zapytaj('/projekty'),
   odczytaj: (id) => zapytaj(adres(id)),
-  dodaj: (projekt) => zapytaj('/projekty', 'POST', { projekt }),
+  dodaj: (projekt, id) => zapytaj('/projekty', 'POST', { projekt, ...(id !== undefined && { id }) }),
   zapisz: (id, rewizja, projekt) => zapytaj(adres(id), 'PUT', { rewizja, projekt }),
   usun: (id) => zapytaj(adres(id), 'DELETE'),
   przywroc: (id) => zapytaj(`${adres(id)}/przywroc`, 'POST'),
@@ -86,7 +87,7 @@ export function projektZTekstu(tekst: string): Sprawdzony {
 }
 
 /** Belka z pliku, z linku albo z pamięci przeglądarki. Błąd mówi, które pole jest złe. */
-export function sprawdzProjekt(surowe: unknown): Sprawdzony {
+export function sprawdzProjekt(surowe: Json): Sprawdzony {
   const wynik = zProjekt.safeParse(surowe);
   if (wynik.success) return { ok: true, projekt: wynik.data };
   const pola = [...new Set(wynik.error.issues.map((i) => i.path.join('.')).filter(Boolean))];
@@ -97,8 +98,8 @@ export function sprawdzProjekt(surowe: unknown): Sprawdzony {
 type SprawdzonaTresc = { ok: true; tresc: Tresc } | { ok: false; powod: string };
 
 /** Każdy zapisany dokument. Rozpoznaje je pole `rodzaj`, którego belka nigdy nie miała. */
-export function sprawdzTresc(surowe: unknown): SprawdzonaTresc {
-  if (typeof surowe !== 'object' || surowe === null || !('rodzaj' in surowe)) {
+export function sprawdzTresc(surowe: Json): SprawdzonaTresc {
+  if (!jestPolami(surowe) || surowe.rodzaj === undefined) {
     const belka = sprawdzProjekt(surowe);
     return belka.ok ? { ok: true, tresc: belka.projekt } : belka;
   }
@@ -119,6 +120,4 @@ export function trescZTekstu(tekst: string): SprawdzonaTresc {
   }
 }
 
-/** Nazwa pliku bez znaków, których nie przyjmie Windows. */
-export const nazwaPliku = (nazwa: string, rozszerzenie: 'json' | 'csv' | 'dxf' | 'pdf'): string =>
-  `${nazwa.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim() || 'belka'}.${rozszerzenie}`;
+export { nazwaPliku };

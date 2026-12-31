@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { analizuj, sladObliczen } from '@strzemie/silnik';
 import { ciagiPretow, type Uklad } from '@strzemie/uklady';
-import { daSieOtworzyc, otwartyPret } from '../src/uklad/belka.ts';
-import { pret } from '../src/uklad/model.ts';
-import { zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
+import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
+import { pret } from '@strzemie/edycja/uklad';
+import { zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 
 const RAMY = ['projekt', 'rama', 'pietra', 'rama3d'] as const satisfies readonly IdZaczatku[];
 

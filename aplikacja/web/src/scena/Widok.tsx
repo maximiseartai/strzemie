@@ -4,7 +4,7 @@ import { Check, CircleOff, Gauge, Thermometer, ZoomIn } from 'lucide-react';
 import { powiekszenieSkrecenia, type Model, type PolaStanu } from '@strzemie/silnik';
 import { stopnie } from '../przekroj/obrot.ts';
 import { useAnaliza, useDwaKierunki } from '../stan/analiza.ts';
-import { ugiecieWypadkowe } from '../stan/kierunki.ts';
+import { ugiecieWypadkowe } from '@strzemie/edycja/kierunki';
 import { naBryle, useWidok, type IdMapy } from '../stan/widok.ts';
 import { Dymek, KRESKA } from '../ui/index.tsx';
 import {

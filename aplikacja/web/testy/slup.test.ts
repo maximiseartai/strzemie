@@ -4,14 +4,14 @@ import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
 import { zUklad, type Uklad } from '@strzemie/uklady';
 import {
   boki, daSieOtworzycSlup, dodajZestaw, liczbaPretow, mozliwe, odczytajSily, opisPretow, podparcie, PODPARCIA, przekrojSlupa, slupStartowy, ustawPodparcie, ustawPrzekroj, ustawWysokosc, usunZestaw, zmienBeton, zmienSily, zmienZbrojenie,
-  zPretami, zSlupem, type IdPodparcia,
-} from '../src/slup/model.ts';
-import { podstawa, silyNaStope } from '../src/slup/na-stope.ts';
+  zPretami, zSlupem, type IdPodparcia, podstawa,
+} from '@strzemie/edycja/slup';
+import { silyNaStope } from '../src/slup/na-stope.ts';
 import { krzywa, miedzyTrzema, naWykresie, najgorszyKierunek, wynikSlupa, wytezenieNaWysokosci, type PoliczonySlup } from '../src/slup/wynik.ts';
 import { CZESCI, ksztalt, naObrazie, powiekszenie } from '../src/slup/ksztalt.ts';
 import { slupPodBelka } from '../src/slup/z-belki.ts';
-import { pret } from '../src/uklad/model.ts';
-import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { pret } from '@strzemie/edycja/uklad';
+import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 
 const policz = (u: Uklad, id = 'slup'): PoliczonySlup => {
   const w = wynikSlupa(u, id);

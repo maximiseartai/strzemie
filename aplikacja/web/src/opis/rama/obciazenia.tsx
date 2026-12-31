@@ -2,10 +2,10 @@ import { ciagPreta, type ObciazenieUkladu, type Uklad } from '@strzemie/uklady';
 import { zapis, zJednostka } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { Kawalki } from '../../notka/Strony.tsx';
-import { dlugoscCiagu, ktoryKierunek, maKierunek, wartoscObciazenia } from '../../uklad/model.ts';
+import { dlugoscCiagu, ktoryKierunek, maKierunek, wartoscObciazenia } from '@strzemie/edycja/uklad';
 import { KIERUNEK_SLOWEM } from '../../uklad/Nakladka.tsx';
 import { bezZer, jednostkaObciazenia } from '../../uklad/rozmieszczenie.ts';
-import { schematy } from '../../uklad/schematy.ts';
+import { schematy } from '@strzemie/edycja/schematy';
 import { slowemWartosc } from '../../uklad/slowem.ts';
 import type { Obliczona } from '../../uklad/wynik.ts';
 

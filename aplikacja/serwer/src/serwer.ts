@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import type { OpcjeAgenta } from './agent/index.ts';
 import { utworzApi } from './api.ts';
 import type { Magazyn } from './baza.ts';
 import { blad } from './granica.ts';
@@ -15,6 +16,7 @@ export interface OpcjeSerwera {
   strona?: string;
   /** Z tokenem serwer odpowiada tylko temu, kto go poda. Bez niego każdemu programowi na tym komputerze. */
   token?: string;
+  agent?: OpcjeAgenta;
 }
 
 export interface Serwer {
@@ -22,13 +24,21 @@ export interface Serwer {
   zamknij(): Promise<void>;
 }
 
+const BEZCZYNNE_CO_MS = 50;
+
 /** Odrzuca obietnicę, gdy nie da się zająć portu. */
-export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token }: OpcjeSerwera): Promise<Serwer> {
+export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token, agent: opcjeAgenta }: OpcjeSerwera): Promise<Serwer> {
   const app = new Hono();
+  const agent = opcjeAgenta && (await import('./agent/index.ts')).utworzAgenta(opcjeAgenta);
+
+  if (agent) app.route('/', agent.dlaAgenta);
+
   if (token !== undefined) {
     const spodziewany = skrot(`Bearer ${token}`);
     app.use(async (c, dalej) => (timingSafeEqual(skrot(c.req.header('authorization') ?? ''), spodziewany) ? dalej() : blad(c, 401, 'Brakuje tokenu tej sesji Strzemienia.')));
   }
+
+  if (agent) app.route('/api/agent', agent.dlaStrony);
   app.route('/api', utworzApi(magazyn));
   if (strona !== undefined) {
     app.use('*', serveStatic({ root: strona }));
@@ -36,9 +46,22 @@ export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token }: O
   }
   const serwer = serve({ fetch: app.fetch, port, hostname: '127.0.0.1' });
   await new Promise<void>((gotowe, odrzuc) => serwer.once('listening', gotowe).once('error', odrzuc));
+  const zajety = (serwer.address() as AddressInfo).port;
+  agent?.dziala(zajety);
+
   return {
-    port: (serwer.address() as AddressInfo).port,
-    zamknij: () => new Promise((gotowe) => serwer.close(() => gotowe())),
+    port: zajety,
+    zamknij: () => {
+      agent?.zamknij();
+
+      return new Promise((gotowe) => {
+        const zegar = setInterval(() => { if ('closeIdleConnections' in serwer) serwer.closeIdleConnections(); }, BEZCZYNNE_CO_MS);
+        serwer.close(() => {
+          clearInterval(zegar);
+          gotowe();
+        });
+      });
+    },
   };
 }
 
