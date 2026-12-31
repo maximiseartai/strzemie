@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { Fragment, type ReactElement } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { ChevronRight, Plus } from 'lucide-react';
 import {
@@ -15,7 +15,7 @@ import type { UwagaStropu } from './uwagi.ts';
 
 const NAJWIECEJ_WARSTW = 20;
 
-const naM2 = (v: number): string => `${zapis(v, 2)}\u202fkN/m²`;
+export const naM2 = (v: number): string => `${zapis(v, 2)}\u202fkN/m²`;
 
 export function ListaUwag({ uwagi }: { uwagi: readonly UwagaStropu[] }) {
   return uwagi.length > 0 ? <ul className={css.uwagi}>{uwagi.map((u) => <TrescUwagi key={u.tresc} u={u} />)}</ul> : null;
@@ -113,7 +113,14 @@ export function MniejszeUzytkowe({ strop, powierzchnia, wybierz }: { strop: Stro
 
 const INNA: Warstwa = { nazwa: 'Inna warstwa', g: 1 };
 
+const DO_WYBORU: readonly (readonly Warstwa[])[] = [MATERIALY_WARSTW, STROPY_GESTOZEBROWE, [INNA]];
+
+const DO_WYBORU_NA_PLYCIE: readonly (readonly Warstwa[])[] = [MATERIALY_WARSTW.filter(({ nazwa }) => nazwa !== 'Żelbet'), [INNA]];
+
 interface PropsWarstw {
+  nazwa?: string;
+  razem?: string;
+  naPlycie?: boolean;
   warstwy: readonly Warstwa[];
   uwagi: readonly UwagaStropu[];
   otwarte: boolean;
@@ -123,24 +130,26 @@ interface PropsWarstw {
   onKoniec: () => void;
 }
 
-function Warstwy({ warstwy, uwagi, otwarte, onOtwarte, onWpisz, onWybierz, onKoniec }: PropsWarstw) {
+export function Warstwy({ nazwa = 'Warstwy', razem, naPlycie = false, warstwy, uwagi, otwarte, onOtwarte, onWpisz, onWybierz, onKoniec }: PropsWarstw) {
   const zamien = (i: number, w: Warstwa) => warstwy.map((v, j) => (j === i ? w : v));
   const grubosc = warstwy.reduce((suma, w) => suma + ('grubosc' in w ? w.grubosc : 0), 0);
+  const listy = naPlycie ? DO_WYBORU_NA_PLYCIE : DO_WYBORU;
   const ile = `${warstwy.length} ${odmiana(warstwy.length, 'warstwa', 'warstwy', 'warstw')}`;
 
   return (
     <Zwijane.Calosc open={otwarte} onOpenChange={onOtwarte}>
       <Zwijane.Naglowek className={wlasne.warstwy}>
-        <span className={wlasne.nazwa}>Warstwy</span>
+        <span className={wlasne.nazwa}>{nazwa}</span>
         <ChevronRight size={16} />
-        <span className={wlasne.zwiniete}>{warstwy.every((w) => 'grubosc' in w) && grubosc > 0 ? zJednostka(grubosc, 'wymiar') : ile}</span>
+        <span className={wlasne.zwiniete}>{razem ?? (warstwy.every((w) => 'grubosc' in w) && grubosc > 0 ? zJednostka(grubosc, 'wymiar') : ile)}</span>
         <span className={wlasne.rozwiniete}>kN/m²</span>
       </Zwijane.Naglowek>
       <Zwijane.Tresc className={wlasne.panelWarstw}>
-        <ul className={css.lista} aria-label="Warstwy stropu">
+        <ul className={css.lista} aria-label={naPlycie ? nazwa : 'Warstwy stropu'}>
           {warstwy.map((w, i) => (
             <li key={i} className={css.wiersz}>
               <MenuWarstw
+                listy={listy}
                 przycisk={<button type="button" className={wlasne.material}>{w.nazwa}</button>}
                 onUsun={() => onWybierz(warstwy.filter((_, j) => j !== i))}
                 onWybierz={(nowa) => onWybierz(zamien(i, 'grubosc' in nowa && 'grubosc' in w ? { ...nowa, grubosc: w.grubosc } : nowa))}
@@ -161,13 +170,14 @@ function Warstwy({ warstwy, uwagi, otwarte, onOtwarte, onWpisz, onWybierz, onKon
             </li>
           ))}
         </ul>
-        {warstwy.length < NAJWIECEJ_WARSTW ? <MenuWarstw przycisk={<Przycisk znak={Plus} rozwija><Dodaj />Warstwa</Przycisk>} onWybierz={(w) => onWybierz([...warstwy, w])} /> : null}
+        {razem === undefined ? null : <p className={wlasne.razem}><span>Razem</span><span className={css.wynik}>{razem}</span></p>}
+        {warstwy.length < NAJWIECEJ_WARSTW ? <MenuWarstw listy={listy} przycisk={<Przycisk znak={Plus} rozwija><Dodaj />Warstwa</Przycisk>} onWybierz={(w) => onWybierz([...warstwy, w])} /> : null}
       </Zwijane.Tresc>
     </Zwijane.Calosc>
   );
 }
 
-function MenuWarstw({ przycisk, onWybierz, onUsun }: { przycisk: ReactElement; onWybierz: (w: Warstwa) => void; onUsun?: () => void }) {
+function MenuWarstw({ listy, przycisk, onWybierz, onUsun }: { listy: readonly (readonly Warstwa[])[]; przycisk: ReactElement; onWybierz: (w: Warstwa) => void; onUsun?: () => void }) {
   const lista = (warstwy: readonly Warstwa[]) => warstwy.map((w) => <Menu.Item key={w.nazwa} className={NAKLADKA.pozycja} onClick={() => onWybierz({ ...w })}>{w.nazwa}</Menu.Item>);
 
   return (
@@ -177,11 +187,7 @@ function MenuWarstw({ przycisk, onWybierz, onUsun }: { przycisk: ReactElement; o
         <Menu.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} sideOffset={4} align="start">
           <Menu.Popup className={`${NAKLADKA.menu} ${wlasne.menu}`}>
             {onUsun ? <><Menu.Item className={NAKLADKA.pozycja} onClick={onUsun}>Usuń warstwę</Menu.Item><div className={NAKLADKA.przerwa} /></> : null}
-            {lista(MATERIALY_WARSTW)}
-            <div className={NAKLADKA.przerwa} />
-            {lista(STROPY_GESTOZEBROWE)}
-            <div className={NAKLADKA.przerwa} />
-            {lista([INNA])}
+            {listy.map((warstwy, i) => <Fragment key={warstwy[0]!.nazwa}>{i > 0 ? <div className={NAKLADKA.przerwa} /> : null}{lista(warstwy)}</Fragment>)}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

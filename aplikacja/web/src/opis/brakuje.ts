@@ -1,5 +1,5 @@
 import { czyPozar } from '@strzemie/silnik';
-import type { Element, Teczka } from '@strzemie/strop';
+import { opisaneWarstwy, type Element, type Teczka } from '@strzemie/strop';
 import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import type { DoDopisania } from './koniec.tsx';
 import { zakresSlowami, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
@@ -10,7 +10,7 @@ export const RYSUNEK_BELKI = 'Rysunek zbrojenia i wykaz stali. Otwórz ten eleme
 export const RYSUNEK_ELEMENTU = 'Rysunek zbrojenia i wykaz stali. Otwórz ten element i wybierz Drukuj, Rysunek zbrojenia.';
 
 const warstwyJednaLiczba = ({ elementy }: Teczka): boolean =>
-  elementy.some((e) => e.rodzaj === 'plyta' && e.plyta.obciazenia.some((o) => o.dzialanie === 'G' && !(o.rodzaj === 'liniowe' && o.zeStropu)));
+  elementy.some((e) => e.rodzaj === 'plyta' && e.plyta.obciazenia.some((o) => o.dzialanie === 'G' && !(o.rodzaj === 'liniowe' && opisaneWarstwy(o))));
 
 function oWymiarach(o: OpisStropu): string[] {
   const bez = o.pozycje.filter((p) => !wstepneStropu(o, p)).map((p) => `poz. ${p.nr}`);

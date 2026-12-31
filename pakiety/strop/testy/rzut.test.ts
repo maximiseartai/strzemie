@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { nowyProjekt } from '@strzemie/silnik';
 import { zbudujGotowy, wartosciStartowe } from '@strzemie/uklady';
 import {
-  betonStropu, drogaDoGruntu, dwaWarianty, policzSily, policzWariant, przelicz, rzutTeczki, silySztuki, skrajneStyku, stanElementu, stropHali, teczkaZRzutu, wczytajDokument, zalozeniaDomyslne, zRzutem, type Teczka,
+  betonStropu, drogaDoGruntu, dwaWarianty, jednaLiczba, policzSily, policzWariant, przelicz, rzutTeczki, silySztuki, skrajneStyku, stanElementu, stropHali, teczkaZRzutu, wczytajDokument, zalozeniaDomyslne, zRzutem, type Teczka,
 } from '../src/index.ts';
 import { wroclaw, zGruboscia } from './pomoc.ts';
 
-const z = { ...zalozeniaDomyslne(), g: 1.2, q: 4 };
+const z = { ...zalozeniaDomyslne(), warstwy: jednaLiczba(1.2), q: 4 };
 const [wzdluz, wPoprzek] = dwaWarianty({ dlugosc: 27, szerokosc: 18, brzeg: 'sciany' });
 const przezZapis = (t: Teczka): Teczka => { const d = wczytajDokument(JSON.parse(JSON.stringify(t))); if (d.rodzaj !== 'teczka') throw new Error(d.rodzaj); return d.teczka; };
 
@@ -16,7 +16,7 @@ describe('rzut odczytany z teczki', () => {
     it(`podciągi ${nazwa}: te same linie i te same założenia wracają także po zapisie`, () => {
       const r = rzutTeczki(przezZapis(teczkaZRzutu(rzut, z)))!;
       expect(r.rzut).toEqual(rzut);
-      expect(r.zalozenia).toMatchObject({ g: 1.2, q: 4, dzialanie: z.dzialanie, beton: z.beton });
+      expect(r.zalozenia).toMatchObject({ warstwy: z.warstwy, q: 4, dzialanie: z.dzialanie, beton: z.beton });
       expect(r.wstepny).toBe(true);
     });
   }
