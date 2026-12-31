@@ -62,6 +62,8 @@ export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klo
 
 export { katSkrecenia, type KatSkrecenia } from './przekroj/kat-skrecenia.ts';
 
+export { stanKoncowy, stanPoCzasie, type CoStoi, type MaterialLepkosprezysty, type StanWCzasie } from './przekroj/pelzanie-i-relaksacja.ts';
+
 export { wyprowadzenieEulera, wyprowadzenieMomentuStatycznego } from './przekroj/wyprowadzenia.ts';
 
 export {

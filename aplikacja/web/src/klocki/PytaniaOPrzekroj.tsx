@@ -18,7 +18,7 @@ type Pytanie = 'momenty' | 'kat' | 'os' | 'skrecanie';
 
 const PYTANIA: readonly { wartosc: Pytanie; etykieta: string }[] = [
   { wartosc: 'momenty', etykieta: 'Kiedy oba momenty bezwładności są równe?' },
-  { wartosc: 'kat', etykieta: 'Pod jakim kątem siła zgina tak samo w pionie i w bok?' },
+  { wartosc: 'kat', etykieta: 'Przy jakim kącie siły oba σ są równe?' },
   { wartosc: 'skrecanie', etykieta: 'Czy siła w tym miejscu skręca pręt?' },
   { wartosc: 'os', etykieta: 'Ile wynosi I względem innej osi?' },
 ];
