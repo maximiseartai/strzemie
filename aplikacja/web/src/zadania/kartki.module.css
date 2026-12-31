@@ -97,7 +97,7 @@
 .podpis::after {
   flex: 1;
   max-width: 90mm;
-  border-bottom: 1px solid var(--tekst-2);
+  border-bottom: var(--linia-mocna);
   content: '';
 }
 
@@ -108,7 +108,7 @@
 .pytania :is(th, td) {
   height: 8mm;
   padding: 0 var(--o-2) 0 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
   text-align: left;
   white-space: nowrap;
 }
@@ -116,11 +116,11 @@
   height: 6mm;
 }
 .pytania tr:last-child > * {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .pytania .miejsce {
   width: 40mm;
-  border-inline: 1px solid var(--tekst-2);
+  border-inline: var(--linia-mocna);
 }
 .pytania .miejsce + td {
   padding-left: var(--o-2);

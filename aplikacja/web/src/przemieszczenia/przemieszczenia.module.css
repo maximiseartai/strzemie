@@ -118,7 +118,7 @@
   display: grid;
   gap: var(--o-2);
   padding-top: var(--o-2);
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .grupaPretow header {
   display: flex;
@@ -774,10 +774,10 @@
 }
 .krok {
   scroll-margin-top: 3.5rem;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .krok:last-child {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .naglowekKroku {
   display: grid;
@@ -889,7 +889,7 @@
   display: grid;
   gap: var(--o-2);
   padding-left: var(--o-3);
-  border-left: 1px solid var(--tekst);
+  border-left: var(--linia-mocna);
 }
 
 .blokadyRysunku path {
@@ -1047,10 +1047,10 @@ figure > figcaption {
   color: var(--tekst-2);
 }
 :is(.figury, .tabela, .skladniki) tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .figury tfoot tr {
-  border-top: 1px solid var(--tekst);
+  border-top: var(--linia-mocna);
 }
 :is(.figury, .skladniki) small {
   color: var(--tekst-2);
@@ -1117,10 +1117,10 @@ figure > figcaption {
   color: var(--tekst-2);
 }
 .macierz tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .macierz :is(th, td):nth-last-child(2) {
-  border-left: 1px solid var(--tekst);
+  border-left: var(--linia-mocna);
 }
 .macierz td small {
   display: block;

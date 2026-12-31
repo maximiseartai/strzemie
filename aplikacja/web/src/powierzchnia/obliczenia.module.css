@@ -19,7 +19,7 @@
   font-weight: 400;
 }
 .tabela tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .tabela [data-zle] {
   color: var(--zle);

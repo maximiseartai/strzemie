@@ -28,7 +28,7 @@
 .przewin :is(th, td) {
   height: var(--wiersz);
   padding: 0 var(--o-3) 0 0;
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
   font-weight: 400;
   text-align: left;
 }

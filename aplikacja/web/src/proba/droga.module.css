@@ -52,7 +52,7 @@
 }
 .doPekniecia {
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-  box-shadow: 0 0 0 2px var(--tlo);
+  box-shadow: var(--otoczka);
 }
 /* Ten sam kolor co strzałki na belce, bo to jest to samo obciążenie. */
 .przebyta {
@@ -104,7 +104,7 @@
   height: calc(2 * var(--srodek));
   border-radius: var(--r-chwyt);
   background: var(--chwyt);
-  box-shadow: 0 0 0 2px var(--tlo);
+  box-shadow: var(--otoczka);
   appearance: none;
 }
 .tor input::-moz-range-thumb {
@@ -113,7 +113,7 @@
   border: 0;
   border-radius: var(--r-chwyt);
   background: var(--chwyt);
-  box-shadow: 0 0 0 2px var(--tlo);
+  box-shadow: var(--otoczka);
 }
 .procenty {
   position: relative;

@@ -1,5 +1,8 @@
 import { afterAll, describe, it } from 'vitest';
 
+import { ODSTEP } from '../lint/odstepy.ts';
+import { REGULY_STYLU } from '../lint/podstawa.ts';
+
 import { DLUG, konfiguracja, posprzataj, probneRepo, repoZDlugiem } from './proba-repo.ts';
 
 const STARY = 'pakiety/stary.ts';
@@ -214,6 +217,26 @@ describe.concurrent('dług można założyć tylko tam, gdzie go nie było', () 
     expect((await repo.lint()).kod).toBe(0);
     await repo.zapisz({ [STARY]: '// powód\nexport const a = 1 as number; // drugi\n' });
     expect((await repo.zapiszDlug()).kod).toBe(1);
+  });
+});
+
+describe.concurrent('reguły stylu mają ten sam dług co reszta', () => {
+  const STYL = 'aplikacja/web/src/a.css';
+
+  const ZLY_STYL = '.a { margin: 3px; }\n';
+
+  it('nowe zakładają dług, a gdy są już w podstawie, ten dług nie rośnie', async ({ expect }) => {
+    const repo = await repoZDlugiem({ [STARY]: CZYSTY });
+
+    await repo.zapisz({ [REGULY_STYLU]: `export const ODSTEP = '${ODSTEP}';\n`, [STYL]: ZLY_STYL });
+    expect((await repo.zapiszDlug()).kod).toBe(0);
+    const zRegulami = await repo.commit();
+
+    expect((await repo.lint(zRegulami)).kod).toBe(0);
+    await repo.zapisz({ [STYL]: `${ZLY_STYL}${ZLY_STYL}` });
+    expect((await repo.lint(zRegulami)).wyjscie).toContain(`${ODSTEP}, jest 2, wolno 1`);
+    await repo.zapisz({ [DLUG]: JSON.stringify({ [STYL]: { [ODSTEP]: 2 } }) });
+    expect((await repo.lint(zRegulami)).wyjscie).toContain('zapisano 2, a wcześniej było 1');
   });
 });
 

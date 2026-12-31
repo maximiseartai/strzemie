@@ -1,5 +1,5 @@
 /**
- * Pilnuje jednej skali: kolory, odstępy, pismo, grubości i promienie pochodzą z `styl/tokeny.css`.
+ * Pilnuje jednej skali: kolory, pismo i grubości pochodzą z `styl/tokeny.css`. Odstępów, ramek i promieni pilnuje lint.
  * Gdy ten test zgłosi błąd, użyj najbliższego tokenu. Nową wartość dodaje się tylko w tokenach i tylko wtedy, gdy zmieści się w limicie.
  */
 import { globSync, readFileSync } from 'node:fs';
@@ -21,14 +21,6 @@ const SUROWY_KOLOR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklab|oklch|lab|lch|
 const LEGENDA = 'scena/Legenda.tsx';
 
 const bezKomentarzy = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, (k) => k.replace(/[^\n]/g, ' ')).replace(/(^|\s)\/\/.*$/gm, '$1');
-
-/** Zostaje to, czego skala nie zna. Zero, `auto`, obliczenia na tokenach i wymiary kartki w milimetrach są dozwolone. */
-function obcyOdstep(wartosc: string): string | undefined {
-  const reszta = wartosc
-    .replaceAll(/var\(--(?:o-\d|brzeg|cel|pole|znak)\)|env\([\w-]+\)|\b(?:calc|max|min)\b|!important/g, ' ')
-    .replaceAll(/\b\d+(?:\.\d+)?mm\b/g, ' ');
-  return /(?<![\w.])\d*\.?\d+(?:px|rem|em|ch|%|vw|vh)|var\(--[\w-]+\)/.exec(reszta)?.[0];
-}
 
 export function bledyStylu(plik: string, tresc: string): string[] {
   const bledy: string[] = [];
@@ -54,8 +46,6 @@ export function bledyStylu(plik: string, tresc: string): string[] {
     if (wlasciwosc === 'font-size' && !/^(?:var\(--t-[123]\)|inherit)$/.test(wartosc) && !(plik === 'styl/baza.css' && wartosc === '0.8em')) blad('pismo spoza skali');
     if (wlasciwosc === 'font' && wartosc !== 'inherit') blad('pismo spoza skali');
     if (wlasciwosc === 'font-weight' && !/^(?:400|600|inherit)$/.test(wartosc)) blad('grubość spoza skali');
-    if (/^(?:margin|padding|gap|row-gap|column-gap)/.test(wlasciwosc) && obcyOdstep(wartosc)) blad('odstęp spoza skali');
-    if (/^border(?:-[\w-]+)?-radius$/.test(wlasciwosc) && !/^var\(--r(?:-chwyt)?\)$/.test(wartosc)) blad('promień spoza skali');
   }
   return bledy;
 }
@@ -97,11 +87,8 @@ describe('skala wizualna', () => {
     ['kolor w cieniu', 'a.module.css', '.a { box-shadow: 0 1px 2px rgb(0 0 0 / 0.1); }'],
     ['odcień spoza kroków', 'a.module.css', '.a { color: color-mix(in oklab, var(--tekst) 20%, var(--tlo)); }'],
     ['odcień z obcego koloru', 'a.module.css', '.a { color: color-mix(in oklab, var(--marka) 15%, var(--tlo)); }'],
-    ['odstęp', 'a.module.css', '.a { padding: var(--o-1) 20px; }'],
-    ['odstęp w calc', 'a.module.css', '.a { margin-left: calc(var(--o-2) + 3px); }'],
     ['pismo', 'a.module.css', '.a { font-size: 14px; }'],
     ['grubość', 'a.module.css', '.a { font-weight: 550; }'],
-    ['promień', 'a.module.css', '.a { border-radius: 10px; }'],
     ['gradient', 'a.module.css', '.a { background: linear-gradient(var(--tlo), var(--tekst)); }'],
     ['kolor w kodzie', 'a.tsx', "const x = <path stroke=\"#c91190\" />;"],
     ['pismo w kodzie', 'a.tsx', 'const x = <text fontSize={9} />;'],

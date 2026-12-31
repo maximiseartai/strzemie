@@ -189,7 +189,7 @@
 .wykaz :is(th, td),
 .wykazNaKartce :is(th, td) {
   padding: 0 0 0 var(--o-3);
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
   font-weight: 400;
   text-align: right;
   white-space: nowrap;

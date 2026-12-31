@@ -285,7 +285,7 @@
   text-align: left;
 }
 .tabela tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .cichy {
   color: var(--tekst-2);

@@ -45,10 +45,10 @@
   padding-bottom: var(--o-1);
 }
 .pozycja {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .pozycja:last-child {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .naglowek {
   display: grid;
@@ -206,7 +206,7 @@
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: var(--o-1) var(--o-4);
   padding: var(--o-2) 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .objasnienie {
   text-wrap: pretty;

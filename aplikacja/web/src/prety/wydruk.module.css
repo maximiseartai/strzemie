@@ -86,7 +86,7 @@
 .tabelka :is(th, td) {
   height: 7mm;
   padding: 0 var(--o-2);
-  border: 1px solid var(--tekst-2);
+  border: var(--linia-mocna);
   color: var(--tekst);
   font-weight: 400;
   text-align: left;

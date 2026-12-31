@@ -238,7 +238,7 @@
   text-align: right;
 }
 .tekst.zapis[aria-invalid] {
-  box-shadow: inset 0 0 0 2px var(--zle);
+  box-shadow: var(--ramka-bledu);
 }
 .trescGrupy > .zapisRazem > .zapis {
   right: var(--brzeg);
@@ -267,7 +267,7 @@
   border-radius: var(--r);
   outline: 0;
   background: var(--tlo);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  box-shadow: var(--ramka-pola);
   font-family: var(--kroj);
 }
 /* Fokus pokazuje ramka pola. */
@@ -275,7 +275,7 @@
   outline: 0;
 }
 .tekst:focus {
-  box-shadow: inset 0 0 0 2px var(--tekst);
+  box-shadow: var(--ramka-wybrana);
 }
 .zaznacznik {
   display: flex;
@@ -381,7 +381,7 @@
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
   .tekst:hover:not(:focus) {
-    box-shadow: inset 0 0 0 1px var(--tekst);
+    box-shadow: var(--ramka-wskazana);
   }
 }
 

@@ -210,7 +210,7 @@
   align-items: center;
   gap: 0 var(--o-3);
   min-height: var(--wiersz);
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .wielkosc > b {
   flex-shrink: 0;
@@ -257,7 +257,7 @@
 .lista > li {
   display: flex;
   align-items: center;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .lista > .blad {
   display: grid;
@@ -340,12 +340,12 @@
   font-size: var(--t-1);
 }
 .klucz tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 /* Dane kończą się, a wyniki zaczynają: jedna wyraźna linia. */
 .klucz td:not([data-wynik]) + [data-wynik],
 .klucz th:not([data-wynik]) + [data-wynik] {
-  border-left: 1px solid color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  border-left: var(--linia-mocna);
 }
 .klucz td:has(+ [data-wynik]):not([data-wynik]),
 .klucz th:has(+ [data-wynik]):not([data-wynik]) {
@@ -396,7 +396,7 @@
   grid-template-columns: subgrid;
   column-gap: var(--o-3);
   padding: var(--o-1) 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .fakty dt {
   color: var(--tekst-2);

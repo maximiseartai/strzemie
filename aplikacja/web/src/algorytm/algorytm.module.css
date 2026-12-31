@@ -54,7 +54,7 @@
   white-space: nowrap;
 }
 .tabela tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .tabela :is(th, td):first-child {
   padding-left: 0;
@@ -95,10 +95,10 @@
 /* ---- Rozwijane części ---- */
 
 .czesc {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .czesc:last-child {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .naglowek {
   display: grid;

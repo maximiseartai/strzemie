@@ -207,7 +207,7 @@
   grid-template-columns: subgrid;
   column-gap: var(--o-3);
   padding: var(--o-1) 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .dane > div:first-child {
   border-top: 0;
@@ -271,7 +271,7 @@
   font-style: normal;
 }
 .tabela tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .tabela td {
   white-space: nowrap;
@@ -498,7 +498,7 @@ tr[data-status='przekroczone'] .miernik span {
   align-items: baseline;
   gap: var(--o-1) var(--o-4);
   padding-top: var(--o-2);
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
   font-size: var(--t-1);
 }
 .poczatekSladu {

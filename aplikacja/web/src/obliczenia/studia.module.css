@@ -50,7 +50,7 @@
   grid-template: 'przedzial wartosci' auto 'wzory wartosci' 1fr / minmax(0, 1fr) auto;
   gap: var(--o-2) var(--o-4);
   padding: var(--o-3) 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .przedzial h4 {
   grid-area: przedzial;

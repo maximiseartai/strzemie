@@ -44,7 +44,7 @@
   justify-content: space-between;
   min-height: calc(var(--cel) + var(--o-4));
   padding: 0 var(--o-3) 0 var(--brzeg);
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .wstep {
   padding: var(--o-3) var(--brzeg);
@@ -72,11 +72,11 @@
   border-radius: var(--r);
   outline: 0;
   background: var(--tlo);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  box-shadow: var(--ramka-pola);
   font-family: var(--kroj);
 }
 .pole:focus {
-  box-shadow: inset 0 0 0 2px var(--tekst);
+  box-shadow: var(--ramka-wybrana);
 }
 
 /* Wiersze sięgają brzegów okna, więc podświetlenie nie potrzebuje własnego kształtu. */
@@ -86,7 +86,7 @@
   margin: 0;
   padding: 0;
   overflow-y: auto;
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
   list-style: none;
 }
 .wiersz {
@@ -129,7 +129,7 @@
 .pusto {
   flex: 1;
   min-height: 10rem;
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 
 .porownanie {
@@ -139,7 +139,7 @@
 .porownanie th,
 .porownanie td {
   padding: var(--o-2) var(--o-2) var(--o-2) 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
   overflow-wrap: break-word;
   text-align: left;
   vertical-align: top;

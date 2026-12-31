@@ -219,7 +219,7 @@
 .tabela th,
 .tabela td {
   padding: var(--o-1) 0 var(--o-1) var(--o-3);
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
   font-weight: 400;
   text-align: right;
   white-space: nowrap;

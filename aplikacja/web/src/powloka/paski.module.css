@@ -249,7 +249,7 @@
     flex-shrink: 1;
     height: 46dvh;
     min-height: 9rem;
-    border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+    border-top: var(--linia);
     transition:
       transform var(--czas-okno) var(--ease-drawer),
       opacity var(--czas-okno) var(--ease-out);

@@ -57,6 +57,17 @@
   /* Szerokość każdego pola do wpisywania. Dwa pola w wierszu dzielą ją na pół. */
   --pole: 9rem;
 
+  --linia: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  --linia-mocna: 1px solid color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  --ramka: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  --ramka-pola: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  --ramka-wskazana: inset 0 0 0 1px var(--tekst);
+  --ramka-wybrana: inset 0 0 0 2px var(--tekst);
+  --ramka-chwytu: inset 0 0 0 2px var(--chwyt);
+  --ramka-bledu: inset 0 0 0 2px var(--zle);
+  --obrys: 2px solid var(--tekst);
+  --otoczka: 0 0 0 2px var(--tlo);
+
   --r: 6px;
   /* Okrągłe jest tylko to, co chwyta się na bryle. */
   --r-chwyt: 999px;

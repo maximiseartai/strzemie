@@ -159,7 +159,7 @@
 }
 .znakPasma {
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
-  outline: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  outline: var(--linia);
 }
 .kotwica {
   position: absolute;
@@ -214,10 +214,10 @@
   padding-bottom: var(--o-1);
 }
 .pozycja {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .pozycja:last-child {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .naglowek {
   min-height: 3rem;
@@ -350,7 +350,7 @@
 .zestawienie :is(th, td) {
   height: var(--wiersz);
   padding: 0 0 0 var(--o-3);
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
   font-weight: 400;
   text-align: right;
 }
@@ -394,7 +394,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 var(--o-3);
     padding: var(--o-2) 0;
-    border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+    border-bottom: var(--linia);
   }
   .zestawienie :is(th, td) {
     height: auto;

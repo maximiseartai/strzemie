@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 import { przekroczenia, wczytajDlug, zapiszDlug, zliczUwagi, type Dlug, type Przekroczenie } from './dlug.ts';
+import { sprawdzOdstepy } from './odstepy.ts';
 import { BLAD_OXLINTA, sprawdzOxlintem } from './oxlint.ts';
 import { plikiRepo } from './pliki.ts';
 import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
@@ -12,7 +13,7 @@ const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, NIECZYTELNY, NIEZNANY, WIEDZA];
 const NAJWYZEJ_WIERSZY = 8;
 
 function sprawdz(pliki: readonly string[]): Uwaga[] {
-  return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pliki.flatMap((plik) => sprawdzReszte(plik, () => readFileSync(plik, 'utf8')))];
+  return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pliki.flatMap((plik) => [...sprawdzReszte(plik, () => readFileSync(plik, 'utf8')), ...sprawdzOdstepy(plik, () => readFileSync(plik, 'utf8'))])];
 }
 
 function wypisz(naglowek: string, wiersze: readonly string[]): void {

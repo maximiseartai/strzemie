@@ -80,7 +80,7 @@
   overflow: hidden;
   border-radius: var(--r);
   /* Obrys leży na segmentach, więc tło wybranego go nie zakrywa. */
-  outline: 1px solid color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  outline: var(--linia-mocna);
   outline-offset: -1px;
 }
 .segment {
@@ -124,14 +124,14 @@
   border: 0;
   border-radius: var(--r);
   background: var(--tlo);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  box-shadow: var(--ramka-pola);
 }
 .wejscieRama:focus-within,
 .wybor[data-popup-open] {
-  box-shadow: inset 0 0 0 2px var(--tekst);
+  box-shadow: var(--ramka-wybrana);
 }
 .wejscieRama[data-blad] {
-  box-shadow: inset 0 0 0 2px var(--zle);
+  box-shadow: var(--ramka-bledu);
 }
 .wejscie {
   flex: 1;
@@ -306,7 +306,7 @@
   }
   .wejscieRama:hover:not(:focus-within, [data-blad]),
   .wybor:hover:not([data-popup-open]) {
-    box-shadow: inset 0 0 0 1px var(--tekst);
+    box-shadow: var(--ramka-wskazana);
   }
 }
 

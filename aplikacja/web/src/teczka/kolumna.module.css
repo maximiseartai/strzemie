@@ -99,14 +99,14 @@
   gap: var(--o-1);
   padding: var(--o-2);
   border-radius: var(--r);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  box-shadow: var(--ramka);
   cursor: pointer;
 }
 .wariant:has(:checked) {
-  box-shadow: inset 0 0 0 2px var(--tekst);
+  box-shadow: var(--ramka-wybrana);
 }
 .wariant:has(:focus-visible) {
-  outline: 2px solid var(--tekst);
+  outline: var(--obrys);
   outline-offset: 2px;
 }
 .wariant svg {
@@ -159,6 +159,6 @@
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
   .wariant:hover:not(:has(:checked)) {
-    box-shadow: inset 0 0 0 1px var(--tekst);
+    box-shadow: var(--ramka-wskazana);
   }
 }

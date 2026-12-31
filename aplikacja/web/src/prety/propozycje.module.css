@@ -60,12 +60,12 @@
   align-items: baseline;
   gap: 0 var(--o-2);
   padding: var(--o-2) 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
   line-height: 1.25;
   cursor: pointer;
 }
 .lista label:last-child {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .lista input {
   width: 1rem;
