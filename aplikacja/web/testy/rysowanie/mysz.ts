@@ -12,7 +12,7 @@ let gdzie: Px = [0, 0];
 
 function wskaznik(typ: string, element: Element | null, przyciski: Przyciski): void {
   teraz += ODSTEP_MS;
-  const dane = { pointerId: 1, pointerType: 'mouse', button: typ === 'pointermove' ? -1 : przyciski === 4 ? 1 : 0, buttons: przyciski, clientX: gdzie[0], clientY: gdzie[1], timeStamp: teraz, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
+  const dane = { pointerId: 1, isPrimary: true, pointerType: 'mouse', button: typ === 'pointermove' ? -1 : przyciski === 4 ? 1 : 0, buttons: przyciski, clientX: gdzie[0], clientY: gdzie[1], timeStamp: teraz, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
   flushSync(() => nadaj(typ, podWskaznikiem(element), dane));
 }
 

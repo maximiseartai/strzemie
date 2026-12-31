@@ -14,6 +14,7 @@ import { useUklad } from '../src/stan/uklad.ts';
 import { ciagnijDrugiUchwyt, ekranBelki, ekranPanelu, ekranStropu, ekranUchwytu } from './rysowanie/bez-narzedzi.ts';
 import type { Ekran } from './rysowanie/ekran.ts';
 import { ekranRamy } from './rysowanie/rama.ts';
+import { ekranKlockow, ekranPrzemieszczen, ekranSlupa, ekranStopy } from './rysowanie/z-uchwytami.ts';
 import { cofnij, cyfraZAltem, klawisz, mysz } from './rysowanie/mysz.ts';
 import { chwycPodpore, ekranSciany } from './rysowanie/sciana.ts';
 import { Czlowiek, type Widac, zamontuj } from './rysowanie/sterownik.ts';
@@ -70,9 +71,18 @@ it('drogi pochodzą z tego modelu, który jest w repo', () => {
 
 const DROG_W_TESCIE = 250;
 
-const PRZEJSCIA = Object.entries(EKRANY).flatMap(([nazwa, ekran]) => {
-  const swoje = drogi.filter((d) => d.ekran === nazwa);
+const WLASNE_COFANIE = 'CofaszWTrakcieGestu';
 
+const JAK_UCHWYT = { slup: ekranSlupa, stopa: ekranStopy, klocki: ekranKlockow, przemieszczenia: ekranPrzemieszczen } as const;
+
+const uchwytem = drogi.filter((d) => d.ekran === 'uchwyt');
+
+const DROGI_EKRANU = [
+  ...Object.entries(EKRANY).map(([nazwa, ekran]) => ({ nazwa, ekran, swoje: drogi.filter((d) => d.ekran === nazwa) })),
+  ...Object.entries(JAK_UCHWYT).map(([nazwa, ekran]) => ({ nazwa, ekran, swoje: ekran.coSieRusza ? uchwytem.filter((d) => d.kroki.every(([zdarzenie]) => zdarzenie !== WLASNE_COFANIE)) : uchwytem })),
+];
+
+const PRZEJSCIA = DROGI_EKRANU.flatMap(({ nazwa, ekran, swoje }) => {
   return Array.from({ length: Math.ceil(swoje.length / DROG_W_TESCIE) }, (_, i) => ({ nazwa, ekran, czesc: i + 1, czescDrog: swoje.slice(i * DROG_W_TESCIE, (i + 1) * DROG_W_TESCIE) }));
 });
 
@@ -104,6 +114,10 @@ const Z_RZECZA_W_REKU = [
   ['strop', ekranStropu, []],
   ['belka', ekranBelki, []],
   ['uchwyt', ekranUchwytu, []],
+  ['słup', ekranSlupa, []],
+  ['stopa', ekranStopy, []],
+  ['klocki', ekranKlockow, []],
+  ['przemieszczenia', ekranPrzemieszczen, []],
 ] satisfies [string, Ekran, Kroki][];
 
 const dlugosciNowychPretow = (ile: number): number[] => {
@@ -112,7 +126,9 @@ const dlugosciNowychPretow = (ile: number): number[] => {
   return uklad ? uklad.prety.slice(ile).map((p) => Number(odleglosc(...konce(uklad, p)).toFixed(2))) : [];
 };
 
-const historia = () => ({ tresc: dokument().tresc, mozna: dokument().mozna });
+const naRysunku = ({ coSieRusza }: Ekran) => (coSieRusza ? coSieRusza() : dokument().tresc);
+
+const historia = (ekran: Ekran = ekranRamy) => ({ tresc: naRysunku(ekran), mozna: dokument().mozna });
 
 describe('każde przerwanie oddaje rysunek sprzed chwytu', () => {
   const PRZERWANIA = [
@@ -125,21 +141,21 @@ describe('każde przerwanie oddaje rysunek sprzed chwytu', () => {
   it.each(Z_RZECZA_W_REKU.flatMap(([nazwa, ekran, przedtem]) => PRZERWANIA.map(([powod, zdarzenie]) => ({ nazwa, ekran, przedtem, powod, zdarzenie }))))('$nazwa: $powod', async ({ ekran, przedtem, zdarzenie }) => {
     const czlowiek = usiadz(ekran);
     await zrobKolejno(czlowiek, ...przedtem);
-    const przed = historia();
+    const przed = historia(ekran);
     expect(await zrobKolejno(czlowiek, ...CHWYTA)).toMatchObject({ zmienia: true, trzyma: true, krok: true });
     await zrobKolejno(czlowiek, [zdarzenie]);
     expect(czlowiek.widac()).toMatchObject({ trzyma: false, krok: false });
-    expect(historia()).toEqual(przed);
+    expect(historia(ekran)).toEqual(przed);
     expect(zabierzBledy()).toEqual([]);
   });
 
   it.each(Z_RZECZA_W_REKU)('%s: puszczasz przycisk poza programem, a zdarzenie nie przychodzi: rzecz zostaje, dokąd dojechała, i sama dalej nie jedzie', async (_, ekran, przedtem) => {
     const czlowiek = usiadz(ekran);
     await zrobKolejno(czlowiek, ...przedtem, ...CHWYTA);
-    const { tresc } = dokument();
+    const tresc = naRysunku(ekran);
     expect(await zrobKolejno(czlowiek, ['PuszczenieGinie'])).toMatchObject({ trzyma: false, krok: false });
     await zrobKolejno(czlowiek, ['Ruszasz']);
-    expect(dokument().tresc).toEqual(tresc);
+    expect(naRysunku(ekran)).toEqual(tresc);
   });
 
   it('suwak puszczony poza oknem kończy się przy pierwszym ruchu myszy bez wciśniętego przycisku', () => {
@@ -182,10 +198,20 @@ describe('klawisz w trakcie ciągnięcia działa tak, jakby przycisk puszczono c
   it.each(Z_RZECZA_W_REKU)('%s: zmieniasz zakładkę: rzecz zostaje tam, dokąd dojechała, i nie jedzie sama po powrocie', async (_, ekran, przedtem) => {
     const czlowiek = usiadz(ekran);
     await zrobKolejno(czlowiek, ...przedtem, ...CHWYTA);
-    const { tresc } = dokument();
+    const tresc = naRysunku(ekran);
     expect(await zrobKolejno(czlowiek, ['ZmieniaszZakladke'], ['Puszczasz'])).toMatchObject({ rysunek: false, krok: false });
     await zrobKolejno(czlowiek, ['WracaszNaRysunek'], ['Ruszasz']);
-    expect(dokument().tresc).toEqual(tresc);
+    expect(naRysunku(ekran)).toEqual(tresc);
+  });
+
+  it.each(Z_RZECZA_W_REKU)('%s: litera, która otwiera grupę danych: rzecz zostaje tam, dokąd dojechała, i dalej nie jedzie', async (_, ekran, przedtem) => {
+    const czlowiek = usiadz(ekran);
+    await zrobKolejno(czlowiek, ...przedtem, ...CHWYTA);
+    const tresc = naRysunku(ekran);
+    klawisz('k');
+    expect(czlowiek.widac()).toMatchObject({ trzyma: false, krok: false });
+    await zrobKolejno(czlowiek, ['Ruszasz'], ['Puszczasz']);
+    expect(naRysunku(ekran)).toEqual(tresc);
   });
 
   it('przeciągasz podporę po węzłach, naciskasz S i jedziesz dalej: następny węzeł nie dostaje przegubu', async () => {
@@ -282,7 +308,7 @@ describe('Delete na rzeczy, którą ktoś ciągnie, to jeden krok cofania', () =
 });
 
 describe('agent czeka, aż człowiek skończy', () => {
-  it.each(Z_RZECZA_W_REKU)('%s: chwytasz rzecz, agent chce zapisać zmianę, przesuwasz i puszczasz: agent dowiaduje się o Twojej zmianie i dokłada swoją', async (_, ekran, przedtem) => {
+  it.each(Z_RZECZA_W_REKU.filter(([, ekran]) => ekran.coSieRusza === undefined))('%s: chwytasz rzecz, agent chce zapisać zmianę, przesuwasz i puszczasz: agent dowiaduje się o Twojej zmianie i dokłada swoją', async (_, ekran, przedtem) => {
     const czlowiek = usiadz(ekran);
     await zrobKolejno(czlowiek, ...przedtem, ['Wciskasz', 'rzecz']);
     const przed = dokument().tresc;

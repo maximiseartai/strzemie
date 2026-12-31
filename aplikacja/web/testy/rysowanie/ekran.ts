@@ -1,5 +1,7 @@
 import type { Tresc } from '@strzemie/dokumenty';
+import type { PrzekrojZKlockow } from '@strzemie/silnik';
 import type { ComponentType } from 'react';
+import type { MiejsceNaPrecie } from '../../src/przemieszczenia/Przesuwka.tsx';
 import type { WidokBelki } from '../../src/stan/widok.ts';
 
 export type Px = readonly [number, number];
@@ -46,6 +48,7 @@ export interface Ekran {
   readonly wpisz: () => void;
   readonly enter: () => void;
   readonly escWPolu: () => void;
+  readonly coSieRusza?: () => Tresc | PrzekrojZKlockow | MiejsceNaPrecie;
 }
 
 export const BEZ_NARZEDZI = { narzedzie: 'brak', pioro: false, domkniety: false, wybrane: 'nic', prety: true, usunieta: false, kopia: false, powielone: false } as const;
@@ -55,6 +58,8 @@ export const NIC_NIE_STANELO: Ile = { podpory: 0, przeguby: 0, obciazenia: [] };
 export function nieMa(): never {
   throw new Error('Tego na tym ekranie nie da się zrobić.');
 }
+
+export const BEZ_POLA = { szerokoscPx: 0, otworzPole: nieMa, wpisz: nieMa, enter: nieMa, escWPolu: nieMa, wybierz: nieMa, ile: () => NIC_NIE_STANELO, coChwyci: () => 'rzecz' } satisfies Partial<Ekran>;
 
 export const poKolei = <T,>(lista: readonly T[]): (() => T) => {
   let i = 0;

@@ -206,6 +206,14 @@ export class Element extends Wezel {
     return this.parentNode instanceof Element ? this.parentNode.closest(selektory) : null;
   }
 
+  get parentElement(): Element | null {
+    return this.parentNode instanceof Element ? this.parentNode : null;
+  }
+
+  get ownerSVGElement(): Element | null {
+    return this.parentElement?.closest('svg') ?? null;
+  }
+
   querySelectorAll(selektory: string): Element[] {
     return this.childNodes.flatMap((w) => (w instanceof Element ? [...(w.matches(selektory) ? [w] : []), ...w.querySelectorAll(selektory)] : []));
   }

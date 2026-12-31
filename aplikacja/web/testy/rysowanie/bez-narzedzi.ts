@@ -21,12 +21,10 @@ import { Plotno } from '../../src/teczka/Plotno.tsx';
 import { odNowa } from '../../src/teczka/stan.ts';
 import { Uchwyt } from '../../src/uklad/Uchwyt.tsx';
 import { aktywny, Pole, znajdz, znajdzWszystkie } from './atrapa-dom.ts';
-import { BEZ_NARZEDZI, NIC_NIE_STANELO, nieMa, poKolei, type Ekran } from './ekran.ts';
+import { BEZ_NARZEDZI, BEZ_POLA, nieMa, poKolei, type Ekran } from './ekran.ts';
 import { klawisz, mysz, wpiszWPole } from './mysz.ts';
 
 const liczba = poKolei(['41', '42', '43', '44', '45', '46', '47', '48', '49']);
-
-const BEZ_POLA = { szerokoscPx: 0, otworzPole: nieMa, wpisz: nieMa, enter: nieMa, escWPolu: nieMa, wybierz: nieMa, ile: () => NIC_NIE_STANELO, coChwyci: () => 'rzecz' } satisfies Partial<Ekran>;
 
 const ZEBRO = JSON.stringify({ co: 'zebra', nr: 1 });
 

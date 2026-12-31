@@ -99,10 +99,11 @@ export class Czlowiek {
   }
 
   async zrob(zdarzenie: string, co: string): Promise<Odpowiedz['stan'] | void> {
-    const [przed, ile, { powielone }] = [dokument().tresc, this.ekran.ile(), this.ekran.widac()];
+    const coSieRusza = this.ekran.coSieRusza ?? (() => dokument().tresc);
+    const [przed, ile, { powielone }] = [coSieRusza(), this.ekran.ile(), this.ekran.widac()];
     const odpowiedz = await this.wykonaj(zdarzenie, co);
     powiedzOZnikniecu();
-    this.zmienia = zdarzenie === 'Ruszasz' && dokument().tresc !== przed;
+    this.zmienia = zdarzenie === 'Ruszasz' && coSieRusza() !== przed;
     const doszlaKopia = this.ekran.widac().powielone && !powielone;
     this.stanelo = INNY_DOKUMENT.has(zdarzenie) ? 'nic' : (doszlaKopia ? null : coStanelo(ile, this.ekran.ile(), this.staneloPrzedGestem)) ?? this.stanelo;
 

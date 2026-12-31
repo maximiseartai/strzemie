@@ -1,6 +1,16 @@
 /** Dwa układy są tą samą konstrukcją, gdy mają te same reakcje i tak samo się przemieszczają, choć ich węzły i pręty nazywają się inaczej. */
 import { powiel, wytnij } from '@strzemie/edycja/powiel';
+import { ustawPodpore } from '@strzemie/edycja/podpory';
+import { dodajPret, pustyUklad, type Punkt } from '@strzemie/edycja/uklad';
 import { policzUklad, reakcjaWezla, ruchWezla, stanTeraz, type Policzony, type Uklad } from '@strzemie/uklady';
+
+const wPlaszczyznie = ([x = 0, y = 0]: readonly number[]): Punkt => ({ x, y, z: 0 });
+
+export function portalNaUtwierdzeniach(): Uklad {
+  const u = [[[0, 0], [0, 4]], [[0, 4], [6, 4]], [[6, 4], [6, 0]]].reduce((q, [a = [], b = []]) => dodajPret(q, wPlaszczyznie(a), wPlaszczyznie(b)).u, pustyUklad());
+
+  return ustawPodpore(u, new Set(u.wezly.filter((w) => w.y === 0).map((w) => w.id)), { rodzaj: 'utwierdzenie', kat: 0, wBok: false });
+}
 
 export function zNastepnaRama(u: Uklad, odstep: number): Uklad {
   const tyl = Math.min(...u.wezly.map((w) => w.z));
