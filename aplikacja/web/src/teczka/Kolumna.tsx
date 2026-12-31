@@ -7,6 +7,7 @@ import { zastrzezenieStop } from '@strzemie/edycja/zastrzezenia';
 import { bezPretow, ileSztuk, maPierwszeZbrojenie, nazwaElementu, silySztuki, zawyzenie, zdanieDrog, zdanieZawyzenia, type CoDobrac, type Element, type Sily, type SilySztuki, type Teczka } from '@strzemie/strop';
 import { zJednostka, wykorzystanie } from '../format.ts';
 import { naGranicySlowami, nieSpelniaSlowami, odpowiedz, oPrecie } from '../powloka/werdykt.ts';
+import { przyDokumencie } from '../stan/przy-dokumencie.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { przekroczone as przekroczoneStopy, skutek as skutekStopy } from '../stopa/slowa.ts';
 import { Dodaj, Dymek, KRESKA, NAKLADKA, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
@@ -108,12 +109,24 @@ export function Odpowiedz({ t }: { t: Teczka }) {
 const wymiary = (e: Element): string => JSON.stringify(e.rodzaj === 'plyta' ? e.plyta.grubosc : e.rodzaj === 'belka' ? [e.projekt.przekroj.h, 'bw' in e.projekt.przekroj ? e.projekt.przekroj.bw : 0] : e.rodzaj === 'slup' ? e.slup.przekroj : [e.stopa.B, e.stopa.L, e.stopa.wysokosc]);
 const zmieniloWymiary = (przed: Teczka, po: Teczka): string[] => po.elementy.filter((e) => { const q = element(przed, e.id); return q && wymiary(q) !== wymiary(e); }).map((e) => zMalej(nazwaElementu(e)));
 
+const { dopisz, useDopisane } = przyDokumencie<Teczka, readonly string[]>();
+
+function wstawDobrane(przed: Teczka, po: Teczka): void {
+  zmienTeczke((q) => wezDobrane(q, przed, po));
+  zakonczGestTeczki();
+  const { teczka } = useTeczka.getState();
+
+  if (teczka) dopisz(teczka, zmieniloWymiary(przed, teczka));
+}
+
+const szukaj = (co: CoDobrac): void => dobierz(co, wstawDobrane);
+
 /** Jeden następny krok: dobrać to, od czego strop dopiero zaczyna, albo otworzyć element, który nie wytrzymuje. */
 function NastepnyKrok({ t }: { t: Teczka }) {
   const sily = useSily();
   const sprawdzanie = useSprawdzanie();
   const { dobiera, nieDobrano } = sprawdzanie;
-  const [dobrane, ustawDobrane] = useState<{ po: Teczka; zmienione: string[] } | null>(null);
+  const zmienione = useDopisane(t) ?? [];
   const w = werdykt(t, sily, sprawdzanie);
   const naStart = t.elementy.some((e) => bezPretow(e) || (e.rodzaj === 'belka' && maPierwszeZbrojenie(e.projekt)));
   const [zly, ustaw_] = useState(w?.element ?? null);
@@ -124,16 +137,9 @@ function NastepnyKrok({ t }: { t: Teczka }) {
     const [pierwszy, ostatni] = [petla[0]!, petla.at(-1)!].map((id) => zMalej(nazwaElementu(element(t, id)!)));
     return <div className={cssPaska.krok} data-krok=""><Przycisk znak={Unlink} wariant="glowny" onClick={() => { zmienTeczke((q) => rozlaczPetle(q, petla)); zakonczGestTeczki(); }}>Rozłącz: {ostatni} i {pierwszy}</Przycisk></div>;
   }
-  const zmienione = dobrane?.po === t ? dobrane.zmienione : [];
   const dopisek = nieDobrano === t ? 'Nie udało się dobrać prętów. Spróbuj jeszcze raz.' : zmienione.length > 0 ? `Nowe wymiary: ${razem(zmienione)}.` : '';
 
   if (!dobiera && !e && !naStart && dopisek === '') return null;
-  const szukaj = (co: CoDobrac) => dobierz(co, (przed, po) => {
-    zmienTeczke((q) => wezDobrane(q, przed, po));
-    zakonczGestTeczki();
-    const teraz = useTeczka.getState().teczka;
-    if (teraz) ustawDobrane({ po: teraz, zmienione: zmieniloWymiary(przed, teraz) });
-  });
   return (
     <div className={cssPaska.krok} data-krok="">
       {dobiera || e || naStart ? (

@@ -1,7 +1,5 @@
 /** Na co ktoś patrzy przy słupie. Nie należy do dokumentu i nie jest zapisywane. */
 import { create } from 'zustand';
-import type { Uklad } from '@strzemie/uklady';
-import type { PropozycjaSlupa } from '@strzemie/silnik';
 import type { IdWidoku } from '../scena/kadr.ts';
 import type { Kierunek } from './wynik.ts';
 
@@ -22,11 +20,9 @@ interface StanSlupa {
   kolory: boolean;
   /** null = ktoś obrócił słup ręką. */
   widok: IdWidoku | null;
-  /** Co zaproponował dobór i dla jakiego słupa. */
-  dobor: { po: Uklad; propozycje: readonly PropozycjaSlupa[]; wzieta: number } | { po: Uklad; uwaga: string } | null;
 }
 
-const NA_START: StanSlupa = { otwarte: null, zestaw: null, kierunek: null, naKrzywej: null, bylaKrzywa: null, kolory: true, widok: 'start', dobor: null };
+const NA_START: StanSlupa = { otwarte: null, zestaw: null, kierunek: null, naKrzywej: null, bylaKrzywa: null, kolory: true, widok: 'start' };
 export const useStanSlupa = create<StanSlupa>(() => NA_START);
 export const ustawStan = (z: Partial<StanSlupa>): void => useStanSlupa.setState(z);
 /** Zestaw, z którym ktoś otwiera słup z zestawienia ramy. */

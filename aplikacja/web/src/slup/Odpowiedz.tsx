@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ChevronDown, Lightbulb } from 'lucide-react';
 import type { PropozycjaSlupa, Sprawdzenie } from '@strzemie/silnik';
+import type { Uklad } from '@strzemie/uklady';
 import { PRETY_PRZYKLADOWE, zastrzezenieSlupa } from '@strzemie/edycja/zastrzezenia';
-import { dobierzZbrojenieSlupa } from '@strzemie/uklady';
 import { usePowrotStad } from '../api/obok.ts';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { zapasSilSlowami } from './slowa.ts';
@@ -13,14 +13,15 @@ import { krotko, odpowiedz, oPrecie, warunkiBelki, wymagaZdania } from '../powlo
 import { useKrotka } from '../stan/krotka.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
-import { jestSamymSlupem, useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
+import { jestSamymSlupem, useUklad, useZeStropu } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
 import { nazwaPreta, pret } from '@strzemie/edycja/uklad';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
-import { opisPretow, zmienZbrojenie } from '@strzemie/edycja/slup';
+import { opisPretow } from '@strzemie/edycja/slup';
+import { dobierz, useDobor, wezPropozycje } from './dobor.ts';
 import { wrocZeSlupa } from './otworz.ts';
-import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
+import { otworzGrupe, useStanSlupa, type GrupaSlupa } from './stan.ts';
 import type { PoliczonySlup, WynikEkranu } from './wynik.ts';
 import { WierszWarunku } from '../powloka/WierszWarunku.tsx';
 import css from '../powloka/odpowiedz.module.css';
@@ -76,7 +77,7 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
           {inna ? <Przycisk znak={ZNAK_GRUPY[inna[1] === 'ksztalt' ? 'przekroj' : 'zbrojenie']} wariant="glowny" onClick={() => otworzGrupe(inna[1])}>{inna[2]}</Przycisk> : null}
           <Przycisk znak={Lightbulb} wariant={zle && !inna ? 'glowny' : 'zwykly'} onClick={() => dobierz(w, idPreta)}>Dobierz pręty</Przycisk>
         </Przyciski>
-        <Dobor idPreta={idPreta} />
+        <Dobor uklad={w.u} idPreta={idPreta} />
       </div>
       <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? `${PRETY_PRZYKLADOWE} ` : ''}{zastrzezenieSlupa(w.e.odpornosc !== undefined)}</p>
       <Zwijane.Tresc><Warunki sprawdzenia={sprawdzenia} zapas={w.zapas.mnoznik} /></Zwijane.Tresc>
@@ -88,27 +89,17 @@ const bezLamania = (t: string): string => t.replace('-krotny', '\u2060-\u2060kro
 /** Pierwsze zdanie silnika mówi, co jest nie tak. Rada stoi na przycisku. */
 const powod = (s: Sprawdzenie): string => `${s.opis.split('. ')[0]!.replace(/\.$/, '')}.`;
 
-function dobierz(w: PoliczonySlup, idPreta: string): void {
-  const { propozycje, uwaga } = dobierzZbrojenieSlupa(w.s);
-  if (propozycje.length === 0) return ustawStan({ dobor: { po: useUklad.getState().uklad!, uwaga: uwaga ?? 'Nic nie pasuje.' } });
-  wez(propozycje, 0, idPreta);
-}
-function wez(propozycje: readonly PropozycjaSlupa[], ktora: number, idPreta: string): void {
-  zmienUklad((u) => zmienZbrojenie(u, idPreta, () => propozycje[ktora]!.zbrojenie));
-  ustawStan({ dobor: { po: useUklad.getState().uklad!, propozycje, wzieta: ktora } });
-}
-
 const POWOD = { najmniejStali: 'najmniej stali', najmniejPretow: 'najmniej prętów' } as const;
-/** Co dobór wstawił i co jeszcze można wziąć. Znika po pierwszej zmianie słupa, bo wtedy dotyczyłoby innego. */
-function Dobor({ idPreta }: { idPreta: string }) {
-  const dobor = useStanSlupa((s) => s.dobor);
-  const uklad = useUklad((s) => s.uklad);
-  if (!dobor || dobor.po !== uklad) return null;
+/** Co dobór wstawił i co jeszcze można wziąć. Po zmianie słupa znika, bo dotyczyłoby innego, a po cofnięciu wraca. */
+export function Dobor({ uklad, idPreta }: { uklad: Uklad; idPreta: string }) {
+  const dobor = useDobor(uklad, idPreta);
+
+  if (!dobor) return null;
   if ('uwaga' in dobor) return <p>{dobor.uwaga}</p>;
   if (dobor.propozycje.length === 1) return <p>Wstawione {opis(dobor.propozycje[0]!)}, {POWOD.najmniejStali}.</p>;
   return (
     <div className={cssSlupa.dobor} role="group" aria-label="Zbrojenie do wyboru">
-      {dobor.propozycje.map((p, i) => <button key={p.powod} type="button" aria-pressed={i === dobor.wzieta} onClick={() => wez(dobor.propozycje, i, idPreta)}><b>{opis(p)}</b><small>{POWOD[p.powod]}, {liczba(p.As / 100, 'pole')} cm²</small></button>)}
+      {dobor.propozycje.map((p, i) => <button key={p.powod} type="button" aria-pressed={i === dobor.wzieta} onClick={() => wezPropozycje(dobor.propozycje, i, idPreta)}><b>{opis(p)}</b><small>{POWOD[p.powod]}, {liczba(p.As / 100, 'pole')} cm²</small></button>)}
     </div>
   );
 }

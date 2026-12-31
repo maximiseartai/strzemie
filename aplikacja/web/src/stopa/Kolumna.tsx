@@ -7,6 +7,7 @@ import { usePowrotStad } from '../api/obok.ts';
 import { stanWykorzystania } from '../format.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
+import { przyDokumencie } from '../stan/przy-dokumencie.ts';
 import { useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
@@ -78,11 +79,13 @@ function Warunki({ sprawdzenia }: { sprawdzenia: readonly Sprawdzenie[] }) {
   );
 }
 
+const { dopisz, useDopisane } = przyDokumencie<Uklad, string>();
+
 /** Jeden następny krok. Ciemny jest wtedy, gdy stopa czegoś nie spełnia. */
 function Dobor({ u }: { u: Uklad }) {
   const r = policzona(u);
   const [szuka, ustawSzuka] = useState(false);
-  const [zdanie, ustawZdanie] = useState<{ u: Uklad; tekst: string } | null>(null);
+  const zdanie = useDopisane(u);
   const zeStropu = useZeStropu();
   if (!r.ok) return null;
   const szukaj = async () => {
@@ -91,18 +94,18 @@ function Dobor({ u }: { u: Uklad }) {
     ustawSzuka(false);
     // Kto w tym czasie coś zmienił, pyta już o inną stopę.
     if (useUklad.getState().uklad !== u) return;
-    if (!w.ok) return ustawZdanie({ u, tekst: w.powod });
+    if (!w.ok) return dopisz(u, w.powod);
     const { slup: _, ...bryla } = w.stopa;
     const nowa = { ...stopaZ(u).stopa, ...bryla };
     const taSama = JSON.stringify(nowa) === JSON.stringify(stopaZ(u).stopa);
     // Kto dobrał, ten wybrał, także wtedy, gdy wyszło dokładnie to, co stało tu na początek.
     if (!taSama || zeStropu?.przyklad(u)) zmienUklad((q) => zmienElement(q, { stopa: nowa }));
-    ustawZdanie({ u: otwartaRama(), tekst: taSama ? 'Mniejsza nie spełni warunków.' : `Było ${wymiary(stopaZ(u).stopa)}.` });
+    dopisz(otwartaRama(), taSama ? 'Mniejsza nie spełni warunków.' : `Było ${wymiary(stopaZ(u).stopa)}.`);
   };
   return (
     <div className={cssPaska.krok} data-krok="">
       <Przycisk znak={ScanSearch} wariant={przekroczone(r.wynik.sprawdzenia).length > 0 ? 'glowny' : 'zwykly'} disabled={szuka} onClick={() => void szukaj()}>Dobierz najmniejszą</Przycisk>
-      <p role="status" className={zdanie?.u === u ? cssPaska.dopisek : 'tylko-czytnik'}>{zdanie?.u === u ? zdanie.tekst : ''}</p>
+      <p role="status" className={zdanie === null ? 'tylko-czytnik' : cssPaska.dopisek}>{zdanie}</p>
     </div>
   );
 }
