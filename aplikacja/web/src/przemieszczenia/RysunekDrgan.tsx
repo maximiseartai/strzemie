@@ -4,7 +4,7 @@
  */
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
 import { osOdksztalcona, type Policzony } from '@strzemie/uklady';
-import { naObroty, odpowiedz, silyDynamiczne, silyPostaci, STREFA, udzialy, zObrotow, type Drgania, type Masa, type Punkt as PunktZadania, type Wymuszenie } from '@strzemie/metody';
+import { naObroty, ocenRezonans, odpowiedz, silyDynamiczne, silyPostaci, udzialy, zObrotow, type Drgania, type Masa, type Punkt as PunktZadania, type Wymuszenie } from '@strzemie/metody';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
@@ -261,10 +261,10 @@ export function KrzywaRezonansu({ d, wymuszenie: w }: { d: Drgania; wymuszenie: 
       <figcaption><b>Ile razy większe drgania</b> <span>przy tej częstości siły</span></figcaption>
       <div ref={ramka}>
         <svg width={szer} height={WYS} role="group" aria-label="Krzywa wzmocnienia">
-          {d.postacie.map((q, i) => (q.omega < koniec ? (
+          {ocenRezonans(d, w.p).postacie.map(({ omegaRadNaS, strefaRadNaS: strefa }, i) => (strefa.od < koniec ? (
             <g key={i} pointerEvents="none">
-              <rect className={css.strefa} x={x(STREFA[0] * q.omega)} width={x(Math.min(STREFA[1] * q.omega, koniec)) - x(STREFA[0] * q.omega)} y={GORA} height={WYS - DOL - GORA} />
-              <path className={css.graniczna} d={lamana([[x(q.omega), GORA], [x(q.omega), WYS - DOL]])} /><text className={css.kat} x={x(q.omega)} y={11} textAnchor="middle">ω{'₁₂₃₄₅₆₇₈₉'[i] ?? i + 1}</text>
+              <rect className={css.strefa} x={x(strefa.od)} width={x(Math.min(strefa.do, koniec)) - x(strefa.od)} y={GORA} height={WYS - DOL - GORA} />
+              {omegaRadNaS < koniec ? <><path className={css.graniczna} d={lamana([[x(omegaRadNaS), GORA], [x(omegaRadNaS), WYS - DOL]])} /><text className={css.kat} x={x(omegaRadNaS)} y={11} textAnchor="middle">ω{'₁₂₃₄₅₆₇₈₉'[i] ?? i + 1}</text></> : null}
             </g>
           ) : null))}
           <path className={css.osKrzywej} d={lamana([[lewy, WYS - DOL], [prawy, WYS - DOL]])} />

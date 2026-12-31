@@ -179,12 +179,7 @@ export interface Odpowiedz {
   statyczne: number[];
   /** Ile razy największe przesunięcie jest większe niż od tej samej siły bez drgań. */
   wzmocnienie: number;
-  /** Najbliższa częstość własna i czy wymuszenie leży w strefie od 0,8 do 1,2 tej częstości. */
-  najblizsza: number;
-  rezonans: boolean;
 }
-
-export const STREFA = [0.8, 1.2] as const;
 
 /** Numer współrzędnej, w której działa siła. null = ta masa się w tę stronę nie rusza. */
 export const stopienSily = (d: Drgania, w: Pick<Wymuszenie, 'masa' | 'kierunek'>): number | null => { const i = d.stopnie.findIndex((s) => s.masa === w.masa && s.kierunek === w.kierunek); return i < 0 ? null : i; };
@@ -202,9 +197,8 @@ export function odpowiedz(d: Drgania, w: Wymuszenie): Odpowiedz | null {
   for (let i = 0; i < n; i++) if (!u.dodaj({ wiersz: Float64Array.from({ length: n }, (_, k) => Number(i === k) - w.p ** 2 * delta[i]!.reduce((z, v, j) => z + v * d.M[j]![k]!, 0)), prawa: statyczne[i]! })) return null;
   const A = Array.from(u.rozwiazanie());
   const B = d.M.map((q) => w.p ** 2 * q.reduce((z, v, k) => z + v * A[k]!, 0));
-  const najblizsza = d.postacie.reduce((a, b) => (Math.abs(Math.log(b.omega / w.p)) < Math.abs(Math.log(a.omega / w.p)) ? b : a)).omega;
   const naj = (t: readonly number[]) => Math.max(...t.map(Math.abs));
-  return { A, B, statyczne, wzmocnienie: naj(statyczne) > 0 ? naj(A) / naj(statyczne) : 0, najblizsza, rezonans: d.postacie.some((q) => w.p > STREFA[0] * q.omega && w.p < STREFA[1] * q.omega) };
+  return { A, B, statyczne, wzmocnienie: naj(statyczne) > 0 ? naj(A) / naj(statyczne) : 0 };
 }
 
 /** Stan od sił w kierunkach współrzędnych: bezwładności, wymuszenia albo jednej postaci. @param ciezar ile ciężaru mas dołożyć */

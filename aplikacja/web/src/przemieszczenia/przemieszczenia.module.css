@@ -746,6 +746,11 @@
 .wStrefie {
   color: var(--zle);
 }
+.odnosnik {
+  color: inherit;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-underline-offset: 0.25em;
+}
 .wierszMasy {
   display: flex;
   align-items: center;

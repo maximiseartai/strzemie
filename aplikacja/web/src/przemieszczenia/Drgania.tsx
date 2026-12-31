@@ -1,13 +1,14 @@
 /** Drgania z masami skupionymi na ekranie: masy stawia się i szarpie, a częstość siły przesuwa się w stronę rezonansu. */
 import { useMemo, useRef } from 'react';
 import { Pause, Play, Plus, Trash2, Weight, Zap } from 'lucide-react';
-import { drgania, odpowiedz, stopienSily, zObrotow, type Drgania as Policzone, type Masa, type Wymuszenie } from '@strzemie/metody';
+import { drgania, ocenRezonans, odpowiedz, stopienSily, zObrotow, type Drgania as Policzone, type Masa, type Wymuszenie } from '@strzemie/metody';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { Dodaj, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { Arkusz, type Policzona, type PropsMetody } from './Arkusz.tsx';
 import { Grupa } from './Dane.tsx';
 import { KrokiDrgan } from './KrokiDrgan.tsx';
 import { W4, zJednostka } from './liczby.ts';
+import { naglowekRezonansu, OpisRezonansu } from './Rezonans.tsx';
 import { KrzywaRezonansu, RysunekDrgan, zwolnienie, type Szarpniecie } from './RysunekDrgan.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
@@ -54,15 +55,15 @@ function Odpowiedz({ d, w, postac, szarpnij }: { d: Policzone; w: Wymuszenie; po
   const q = postac === null ? null : d.postacie[postac]!;
   const o = q ? null : odpowiedz(d, w);
   const s = stopienSily(d, w)!;
+  const { najblizsza } = ocenRezonans(d, w.p);
+  const rezonans = naglowekRezonansu(o, najblizsza);
   return (
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
       <Segmenty nazwa="Na co patrzeć" wartosc={postac === null ? 'sila' : String(postac)} opcje={opcje} onZmiana={(v) => ustaw({ postac: v === 'sila' ? null : Number(v) })} />
       <h1 className={css.zdanie}>
-        {q ? <span className={css.liczba}>ω<sub>{postac! + 1}</sub> = {zJednostka(q.omega, 'rad/s')}</span> : !o || o.rezonans ? 'Rezonans' : <>Masa {w.masa + 1} wychyla się o <span className={css.liczba}>{zJednostka(Math.abs(1000 * o.A[s]!), 'mm')}</span></>}
+        {q ? <span className={css.liczba}>ω<sub>{postac! + 1}</sub> = {zJednostka(q.omega, 'rad/s')}</span> : rezonans ?? <>Masa {w.masa + 1} wychyla się o <span className={css.liczba}>{zJednostka(Math.abs(1000 * o!.A[s]!), 'mm')}</span></>}
       </h1>
-      <p>{q ? `To ${W4(Number((q.omega / 2 / Math.PI).toPrecision(3)))} Hz. Na ekranie ${W4(Number(zwolnienie(q.omega).toPrecision(2)))} razy wolniej.`
-        : !o ? 'Siła trafia dokładnie w częstość własną. Bez tłumienia amplituda rośnie bez końca.'
-          : o.rezonans ? `Siła jest za blisko częstości własnej ${W4(o.najblizsza)} rad/s. Drgania są ${W4(Number(o.wzmocnienie.toPrecision(3)))} razy większe niż od tej samej siły bez drgań.` : `${W4(Number(o.wzmocnienie.toPrecision(3)))} razy tyle, co od tej samej siły bez drgań.`}</p>
+      {q ? <p>To {W4(Number((q.omega / 2 / Math.PI).toPrecision(3)))} Hz. Na ekranie {W4(Number(zwolnienie(q.omega).toPrecision(2)))} razy wolniej.</p> : <OpisRezonansu o={o} ocena={najblizsza} />}
       <Przyciski>
         <Przycisk znak={Zap} wariant="glowny" onClick={szarpnij}>Szarpnij</Przycisk>
         <Przycisk znak={gra ? Pause : Play} onClick={() => useKolysanie.setState({ gra: !gra })}>{gra ? 'Zatrzymaj' : 'Porusz'}</Przycisk>
