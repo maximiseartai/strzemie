@@ -139,7 +139,7 @@ export function kawalki(wezly: readonly Wezel[], wIndeksie = false): KawalekWzor
     const slowo = wIndeksie ? wezly.slice(i, zaSlowem < 0 ? undefined : zaSlowem).map(napis).join('') : '';
 
     if (slowo.length > 1) {
-      wynik.push({ xml: znaki(slowo, 'pochyly'), znakow: slowo.length, lamliwy: false });
+      wynik.push({ xml: znaki(slowo, 'slowo'), znakow: slowo.length, lamliwy: false });
       i += slowo.length - 1;
       continue;
     }
