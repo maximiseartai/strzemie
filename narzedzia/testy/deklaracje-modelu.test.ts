@@ -85,7 +85,7 @@ describe('zmiana jednego znaku w każdym wierszu pliku, na którym stoi model, w
     const deklaracje = czytajDeklaracje(plik, wiersze.join('\n'));
     let naglowek = '';
 
-    const zmiany = wiersze.flatMap((wiersz, nr) => {
+    const doZepsucia = wiersze.flatMap((wiersz, nr) => {
       if (/^[\p{L}_$]/u.test(wiersz)) naglowek = wiersz;
       const slowo = slowaWiersza(wiersz).at(-1);
 
@@ -96,7 +96,7 @@ describe('zmiana jednego znaku w każdym wierszu pliku, na którym stoi model, w
       return [{ nr, zmieniony: `${wiersz.slice(0, koniecSlowa)}ź${wiersz.slice(koniecSlowa)}`, czyje: DEKLARACJA.test(naglowek) ? zNaglowka : [PRZY_WCZYTANIU] }];
     });
 
-    const wDeklaracjach = [...Map.groupBy(zmiany, ({ czyje }) => czyje.join(' ')).values()];
+    const wDeklaracjach = [...Map.groupBy(doZepsucia, ({ czyje }) => czyje.join(' ')).values()];
     const najdluzsza = Math.max(0, ...wDeklaracjach.map((jednej) => jednej.length));
 
     const niezauwazone = Array.from({ length: najdluzsza }, (_, ktora) => wDeklaracjach.flatMap((jednej) => jednej[ktora] ?? [])).flatMap((poJednejWKazdej) => {
