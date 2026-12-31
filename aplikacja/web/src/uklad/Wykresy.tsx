@@ -30,9 +30,9 @@ const WYKRESY: readonly { id: Wielkosc; nazwa: string; jednostka: string }[] = [
 
 const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj podpory.', nieStoi: 'Konstrukcja się nie trzyma, więc nie ma w niej sił.', bezObciazen: 'Bez obciążenia nie ma czego rysować.' } as const;
 
-const najwiekszaRzedna = (u: Uklad, id: Wielkosc, telefon: boolean): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' && !telefon ? RZEDNA.duza : RZEDNA.mala);
+const najwiekszaRzedna = (u: Uklad, id: Wielkosc): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' ? RZEDNA.duza : RZEDNA.mala);
 
-export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
+export function WykresyKonstrukcji() {
   const u = useUklad((s) => s.uklad)!;
   const { wynik: w } = useWidziany(u);
   const zamiast = useRysowanie((s) => s.zamiastWykresow);
@@ -50,7 +50,7 @@ export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
     <div className={css.zTabela}>
       <PasekWykresow teraz={null} />
       <div className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
-        {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
+        {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} {...q} />)}
       </div>
     </div>
   );
@@ -71,14 +71,14 @@ function zLiczbamiNaRysunku(wykres: WykresNaPrecie, szer: number): WykresNaPreci
   };
 }
 
-function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; telefon: boolean; id: Wielkosc; nazwa: string; jednostka: string }) {
+function Wykres({ u, w, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; id: Wielkosc; nazwa: string; jednostka: string }) {
   const [podlacz, { szer, wys }] = useRozmiar();
-  const rzedna = najwiekszaRzedna(u, id, telefon);
+  const rzedna = najwiekszaRzedna(u, id);
   // Obciążenia i wymiary stoją na rysunku obok, tutaj zostaje konstrukcja i jeden wykres.
   const bez = useMemo((): Uklad => ({ ...u, obciazenia: [] }), [u]);
   const [az, el] = [useKamera((s) => s.az), useKamera((s) => s.el)];
-  const k = useMemo(() => (szer > 0 ? kadruj(bez, { szer, wys }, { az, el }, { telefon: true, nalozone: rzedna + 24, zWymiarami: false }) : null), [bez, szer, wys, az, el, rzedna]);
-  const r = k && rozmiesc(bez, k, telefon);
+  const k = useMemo(() => (szer > 0 ? kadruj(bez, { szer, wys }, { az, el }, { waski: true, nalozone: rzedna + 24, zWymiarami: false }) : null), [bez, szer, wys, az, el, rzedna]);
+  const r = k && rozmiesc(bez, k, false);
   const miejsce = useKombinacja(u, w);
   const swoje = miejsce?.gdzie.co === id ? miejsce : null;
 

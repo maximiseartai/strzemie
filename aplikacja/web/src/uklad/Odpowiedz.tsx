@@ -120,11 +120,11 @@ function zdanie(u: Uklad, w: WynikRamy, zla: OcenaRygla | undefined): string {
 /** Skąd jest liczba w zdaniu nad spodem. */
 const Z_KOMBINACJI: Record<StanKombinacji, string> = { sgn: 'Największy ze wszystkich kombinacji.', charakterystyczna: 'Największy w kombinacji charakterystycznej.', quasiStala: 'Największy w kombinacji prawie stałej.' };
 
-function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, telefon: boolean, wPrzestrzeni: boolean): string {
+function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, wPrzestrzeni: boolean): string {
   // Kto rysuje pierwszy raz, nie wie, że po kliknięciu pręt idzie dalej.
-  if (ciag) return u.prety.length === 0 ? 'Wskaż jego koniec.' : telefon ? 'Wskaż następny koniec. Drugie dotknięcie kończy.' : 'Wskaż koniec następnego pręta. Esc albo dwuklik kończy.';
+  if (ciag) return u.prety.length === 0 ? 'Wskaż jego koniec.' : 'Wskaż koniec następnego pręta. Esc albo dwuklik kończy.';
 
-  if (w.stan === 'pusto') return wPrzestrzeni ? 'Zacznij od rzutu na podłodze albo od słupa w górę.' : telefon ? 'Dotknij początku, a potem końca.' : 'Kliknij początek, a potem koniec.';
+  if (w.stan === 'pusto') return wPrzestrzeni ? 'Zacznij od rzutu na podłodze albo od słupa w górę.' : 'Kliknij początek, a potem koniec.';
 
   if (w.stan === 'nieStoi') return w.mechanizm.chwiejny ? 'Więzi jest dość, ale źle ustawione.' : `Brakuje więzi: ${w.mechanizm.brakuje}.`;
 
@@ -145,13 +145,13 @@ function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, telefon: b
   return `${stopien === 0 ? 'Statycznie wyznaczalna.' : `Statycznie niewyznaczalna, stopień ${stopien}.`}${sprezyscie}`;
 }
 
-export function Odpowiedz({ telefon }: { telefon: boolean }) {
+export function Odpowiedz() {
   const u = useUklad((s) => s.uklad)!;
   const { co, wynik: w } = useWidziany(u);
   const oceny_ = useOceny(u);
   const zla = pierwszaZla(oceny_);
   const tekst = zdanie(u, w, zla);
-  const pod = podZdaniem(u, w, co, useRysowanie((s) => s.od !== null && s.ciagnie === null), telefon, useKamera((k) => zUkosa(k)));
+  const pod = podZdaniem(u, w, co, useRysowanie((s) => s.od !== null && s.ciagnie === null), useKamera((k) => zUkosa(k)));
   const czerwone = w.stan === 'nieStoi' || w.stan === 'blad' || (w.stan === 'gotowe' && zla !== undefined);
   const wReku = useUklad((s) => s.gest !== null);
   const [ogloszone, oglos] = useState(tekst);

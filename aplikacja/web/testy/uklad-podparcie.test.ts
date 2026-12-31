@@ -80,15 +80,15 @@ describe('postaw na słupach', () => {
   });
 });
 
-it.each([[1040, 780, false], [390, 300, true]] as const)('w oknie %i × %i liczba wymiaru nie chowa się pod znakiem podpory', (szer, wys, telefon) => {
+it.each([[1040, 780, false], [390, 300, true]] as const)('w oknie %i × %i liczba wymiaru nie chowa się pod znakiem podpory', (szer, wys, waski) => {
   const naJednymPolu = naSlupach(narysuj([[[0, 0, 0], [5, 0, 0]], [[5, 0, 0], [5, 0, 4]], [[5, 0, 4], [0, 0, 4]], [[0, 0, 4], [0, 0, 0]]]))!.postaw()!;
 
   for (const u of [naJednymPolu, naSlupach(narysuj(RZUT))!.postaw()!, zbudujZaczatek('rama3d')]) {
-    const k = kadruj(u, { szer, wys }, KIERUNKI_KAMERY.start, { telefon, nalozone: 0, zWymiarami: true });
-    const r = rozmiesc(u, k, telefon);
+    const k = kadruj(u, { szer, wys }, KIERUNKI_KAMERY.start, { waski, nalozone: 0, zWymiarami: true });
+    const r = rozmiesc(u, k, waski);
 
     for (const p of r.podpisy.filter((q) => q.cel.co === 'wymiar' && !q.ukryty)) {
-      expect(polaPodpor(u, r.wezly, telefon).some((znak) => poleNachodzi(znak, poleTekstu(p))), `${p.klucz}: ${p.tekst}`).toBe(false);
+      expect(polaPodpor(u, r.wezly, waski).some((znak) => poleNachodzi(znak, poleTekstu(p))), `${p.klucz}: ${p.tekst}`).toBe(false);
     }
   }
 });

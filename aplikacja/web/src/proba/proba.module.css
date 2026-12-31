@@ -86,8 +86,3 @@
 .proba[data-waska] .rzad {
   grid-auto-flow: row;
 }
-@media (max-width: 37.49em) {
-  .wytrzymalosci {
-    width: 100%;
-  }
-}

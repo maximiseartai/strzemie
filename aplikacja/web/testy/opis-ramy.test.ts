@@ -164,7 +164,7 @@ describe('schemat obciążeń na kartce', () => {
 
   it.each(uklad.przypadki.map((p) => p.id))('%s: każda wartość jest podpisana i żadne dwie na siebie nie wchodzą', (id) => {
     const u = { ...uklad, obciazenia: uklad.obciazenia.filter((o) => o.przypadek === id) };
-    const r = rozmiesc(u, kadruj(u, { szer: 315, wys: 236 }, KIERUNKI_KAMERY.bok, { telefon: true, nalozone: 0, zWymiarami: false }), true);
+    const r = rozmiesc(u, kadruj(u, { szer: 315, wys: 236 }, KIERUNKI_KAMERY.bok, { waski: true, nalozone: 0, zWymiarami: false }), true);
     const podpisy = wartosciObciazen(r, 5);
 
     expect(podpisy.map((p) => p.klucz).toSorted()).toEqual(r.podpisy.flatMap((p) => (p.cel.co === 'wartosc' ? [p.klucz] : [])).toSorted());

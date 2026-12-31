@@ -44,7 +44,7 @@ export function RysunekRamy({ u, warstwa, szer, najwyzej, opis }: Props) {
   const naRysunku: Uklad = warstwa.co === 'obciazenia' ? u : { ...u, obciazenia: BEZ_OBCIAZEN };
   const nalozone = warstwa.co === 'wykres' ? warstwa.rzednaPx + ZAPAS_NA_WYKRES_PX : 0;
   const zWymiarami = warstwa.co === 'plan';
-  const k = kadruj(naRysunku, { szer, wys: najwyzej }, stronaRysunku(u), { telefon: true, nalozone, zWymiarami });
+  const k = kadruj(naRysunku, { szer, wys: najwyzej }, stronaRysunku(u), { waski: true, nalozone, zWymiarami });
   const r = rozmiesc(naRysunku, k, true);
   const wykresy = warstwa.co === 'wykres' ? wykresyPretow(u, k, warstwa) : [];
   const wartosci = warstwa.co === 'obciazenia' ? wartosciObciazen(r, NAD_GROTEM_PX) : [];

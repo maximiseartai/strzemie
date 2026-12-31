@@ -9,10 +9,11 @@ import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
 import { PRZEWIJANIE, sprawdzPrzewijanie } from './przewijanie.ts';
 import { DYREKTYWA, GEST_POZA_WSPOLNYM, jestDlaOxlinta, NIECZYTELNY, NIEZNANY, sprawdzReszte, UKLAD_W_RUCHU, WIEDZA, type Uwaga } from './reszta.ts';
 import { RZAD_PRZYCISKOW, sprawdzRzedyPrzyciskow } from './rzad-przyciskow.ts';
+import { sprawdzTylkoKomputer, TYLKO_KOMPUTER } from './tylko-komputer.ts';
 import { wiedzaWRepo } from './wiedza.ts';
 import { DRUGI_RACHUNEK, pozaWlascicielem } from './wlasciciele.ts';
 
-const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, PRZEWIJANIE, RZAD_PRZYCISKOW, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK, GRANICA_MATERIALOW];
+const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, PRZEWIJANIE, RZAD_PRZYCISKOW, TYLKO_KOMPUTER, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK, GRANICA_MATERIALOW];
 
 const NAJWYZEJ_WIERSZY = 8;
 
@@ -20,7 +21,7 @@ function sprawdz(pliki: readonly string[]): Uwaga[] {
   return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pozaGranica(pliki, (plik) => readFileSync(plik, 'utf8')), ...pliki.flatMap((plik) => {
     const wczytaj = (): string => readFileSync(plik, 'utf8');
 
-    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj), ...sprawdzPrzewijanie(plik, wczytaj), ...sprawdzRzedyPrzyciskow(plik, wczytaj, (sciezka) => readFileSync(sciezka, 'utf8'))];
+    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj), ...sprawdzPrzewijanie(plik, wczytaj), ...sprawdzTylkoKomputer(plik, wczytaj), ...sprawdzRzedyPrzyciskow(plik, wczytaj, (sciezka) => readFileSync(sciezka, 'utf8'))];
   })];
 }
 

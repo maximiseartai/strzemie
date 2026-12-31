@@ -18,18 +18,18 @@ const katownik: Powierzchnia = {
   otwory: [{ id: 'kolo', ksztalt: 'kolo', x: 6, y: 1, r: 0.6 }], podpory: [], obciazenia: [],
 };
 
-const slup = (telefon: boolean) => {
+const slup = () => {
   const w = wynikSlupa(slupStartowy(), 'slup');
 
   if (!w.ok) throw new Error('Słup z testu ma się policzyć.');
 
-  return ogladanySlup(opis(w, w.s.wynik.zestawy[0]!, 0, 1, true, true), telefon);
+  return ogladanySlup(opis(w, w.s.wynik.zestawy[0]!, 0, 1, true, true));
 };
 
-const stopa = (telefon: boolean) => {
+const stopa = (waski: boolean) => {
   const o = obraz(startowaStopa(), null);
 
-  return ogladanaStopa(o, nowaSkala(o), telefon);
+  return ogladanaStopa(o, nowaSkala(o), waski);
 };
 
 const narysowanyStrop = (rozsuniecie: number): Czesc[] => {
@@ -44,11 +44,11 @@ const przesuniete = scianaZOknem();
 
 sprawdzWlasnosci({
   'pusta kartka': { utworz: () => PUSTA_KARTKA },
-  ściana: { utworz: (telefon) => ogladanaPowierzchnia(scianaZOknem(), telefon), zmieniona: (telefon) => ogladanaPowierzchnia({ ...przesuniete, obrys: przesuniete.obrys.map((n) => ({ ...n, x: 1.6 * n.x })) }, telefon) },
-  płyta: { utworz: (telefon) => ogladanaPowierzchnia(plytaKwadratowa(), telefon) },
-  'ściana w kształcie L z okrągłym oknem': { utworz: (telefon) => ogladanaPowierzchnia(katownik, telefon), zmieniona: (telefon) => ogladanaPowierzchnia({ ...katownik, otwory: [] }, telefon) },
-  'strop rozsunięty': { utworz: (telefon) => ogladanyStrop(stropHali(), false, telefon, 1)!.rzecz, narysowane: narysowanyStrop(1), zmieniona: (telefon) => ogladanyStrop(stropHali(), false, telefon, 0)!.rzecz },
-  'strop złożony': { utworz: (telefon) => ogladanyStrop(stropHali(), false, telefon, 0)!.rzecz, narysowane: narysowanyStrop(0) },
-  'rzut stropu': { utworz: (telefon) => ogladanyStrop(stropHali(), true, telefon, 0)!.rzecz },
+  ściana: { utworz: (waski) => ogladanaPowierzchnia(scianaZOknem(), waski), zmieniona: (waski) => ogladanaPowierzchnia({ ...przesuniete, obrys: przesuniete.obrys.map((n) => ({ ...n, x: 1.6 * n.x })) }, waski) },
+  płyta: { utworz: (waski) => ogladanaPowierzchnia(plytaKwadratowa(), waski) },
+  'ściana w kształcie L z okrągłym oknem': { utworz: (waski) => ogladanaPowierzchnia(katownik, waski), zmieniona: (waski) => ogladanaPowierzchnia({ ...katownik, otwory: [] }, waski) },
+  'strop rozsunięty': { utworz: (waski) => ogladanyStrop(stropHali(), false, waski, 1)!.rzecz, narysowane: narysowanyStrop(1), zmieniona: (waski) => ogladanyStrop(stropHali(), false, waski, 0)!.rzecz },
+  'strop złożony': { utworz: (waski) => ogladanyStrop(stropHali(), false, waski, 0)!.rzecz, narysowane: narysowanyStrop(0) },
+  'rzut stropu': { utworz: (waski) => ogladanyStrop(stropHali(), true, waski, 0)!.rzecz },
   stopa: { utworz: stopa }, słup: { utworz: slup },
 });

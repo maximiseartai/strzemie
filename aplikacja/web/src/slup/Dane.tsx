@@ -18,11 +18,8 @@ import {
   zmienZbrojenie, zPretami, type IdPodparcia, type SilyZestawu, podstawa,
 } from '@strzemie/edycja/slup';
 import { silyNaStope, silyWPodstawie } from './na-stope.ts';
-import { useKierunek } from './Nosnosc.tsx';
 import { nazwaSlupa } from './Odpowiedz.tsx';
-import { RysunekPrzekroju } from './Przekroj.tsx';
 import { SchematPodparcia } from './Schemat.tsx';
-import { useRozmiar } from '../ui/rozmiar.ts';
 import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
 import { skrotZestawu } from './slowa.ts';
 import type { PoliczonySlup, WynikEkranu } from './wynik.ts';
@@ -34,7 +31,6 @@ interface Props {
   w: PoliczonySlup;
   idPreta: string;
   nr: number;
-  telefon: boolean;
 }
 
 export function Dane({ w, ...reszta }: Omit<Props, 'w'> & { w: WynikEkranu }) {
@@ -43,18 +39,17 @@ export function Dane({ w, ...reszta }: Omit<Props, 'w'> & { w: WynikEkranu }) {
   const p = { w, ...reszta };
   const { u, e } = w;
   const s = w.s.dane.przekroj;
-  const wiersz = (id: Exclude<GrupaSlupa, 'warunki'>, znak: typeof ZNAK_GRUPY.belka, nazwa: string, klawisz: string, streszczenie: string, tresc: () => ReactNode) => (p.telefon && otwarte !== null && otwarte !== id ? null
-    : <Wiersz key={id} znak={znak} nazwa={nazwa} klawisz={klawisz} streszczenie={streszczenie} otwarty={otwarte === id} onZmiana={(o) => otworzGrupe(o ? id : null)}>{otwarte === id ? tresc() : null}</Wiersz>);
+  const wiersz = (id: Exclude<GrupaSlupa, 'warunki'>, znak: typeof ZNAK_GRUPY.belka, nazwa: string, klawisz: string, streszczenie: string, tresc: () => ReactNode) => (<Wiersz key={id} znak={znak} nazwa={nazwa} klawisz={klawisz} streszczenie={streszczenie} otwarty={otwarte === id} onZmiana={(o) => otworzGrupe(o ? id : null)}>{otwarte === id ? tresc() : null}</Wiersz>);
   return (
     <section className={css.pasek} aria-label="Dane słupa">
       <div>
         {wiersz('wysokosc', ZNAK_GRUPY.belka, 'Wysokość i podpory', 'D', zJednostka(wysokoscSlupa(u, e), 'polozenie'), () => <Wysokosc {...p} />)}
         {wiersz('ksztalt', ZNAK_GRUPY.przekroj, 'Kształt', 'K', s.ksztalt === 'kolo' ? `średnica ${zJednostka(s.srednica, 'wymiar')}` : `${liczba(s.b, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}`, () => <Ksztalt {...p} />)}
         {wiersz('materialy', ZNAK_GRUPY.materialy, 'Materiały', 'M', `${betonSlupa(u, p.idPreta).beton}, ${e.stalPodluzna}`, () => <Materialy {...p} />)}
-        {wiersz('zbrojenie', ZNAK_GRUPY.zbrojenie, 'Zbrojenie', 'Z', opisPretow(e.zbrojenie.prety), () => <Zbrojenie {...p} />)}
+        {wiersz('zbrojenie', ZNAK_GRUPY.zbrojenie, 'Zbrojenie', 'Z', opisPretow(e.zbrojenie.prety), () => <Zbrojenie w={p.w} idPreta={p.idPreta} />)}
         {wiersz('sily', ZNAK_GRUPY.obciazenia, 'Siły', 'O', `${zJednostka(w.s.dane.zestawy[p.nr]!.N, 'sila')}`, () => <Sily {...p} />)}
       </div>
-      {p.telefon && otwarte !== null ? null : <NaStope {...p} />}
+      <NaStope {...p} />
     </section>
   );
 }
@@ -152,18 +147,14 @@ function Materialy({ w: { u, e }, idPreta }: Props) {
 
 const fi = (lista: readonly number[], teraz: number) => [...new Set([...lista, teraz])].sort((a, b) => a - b).map((d) => ({ wartosc: String(d), etykieta: `⌀${d}` }));
 
-function Zbrojenie({ w, idPreta, nr, telefon }: Props) {
+function Zbrojenie({ w, idPreta }: Omit<Props, 'nr'>) {
   const { prety, strzemiona: s, otulina } = w.e.zbrojenie;
   const { przekroj } = w.s.dane;
-  const [ref, { szer }] = useRozmiar();
-  const kierunek = useKierunek(w, nr);
   const zPret = (u: Parameters<typeof zmienZbrojenie>[0], nowe: PretySlupa) => zmienZbrojenie(u, idPreta, (z) => zPretami(przekroj, z, nowe));
   const strzemiona = (z: Partial<typeof s>) => (u: Parameters<typeof zmienZbrojenie>[0]) => zmienZbrojenie(u, idPreta, (q) => ({ ...q, strzemiona: { ...q.strzemiona, ...z } }));
   const liczbaWRzedzie = (nazwa: string, wartosc: number, min: number, na: (v: number) => PretySlupa) => <PoleUkladu key={nazwa} nazwa={nazwa} jednostka="szt." krok={1} miejsca={0} min={min} max={min === 2 ? 20 : 60} wartosc={wartosc} zmien={(u, v) => zPret(u, na(Math.round(v)))} />;
   return (
     <>
-      {/* Na telefonie obok krzywej nie ma miejsca na przekrój, a tu widać jedno i drugie. */}
-      {telefon ? <div ref={ref} className={cssSlupa.przekroj}>{szer > 0 ? <RysunekPrzekroju w={w} idPreta={idPreta} nr={nr} kierunek={kierunek} szer={szer} wys={170} /> : null}</div> : null}
       {prety.uklad === 'okrag' ? (
         <>
           {liczbaWRzedzie('Pręty na okręgu', prety.liczba, 4, (liczba_) => ({ ...prety, liczba: liczba_ }))}

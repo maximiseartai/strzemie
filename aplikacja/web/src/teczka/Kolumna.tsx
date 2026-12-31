@@ -22,13 +22,12 @@ import css from './kolumna.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
 
-export function Elementy({ t, telefon }: { t: Teczka; telefon: boolean }) {
+export function Elementy({ t }: { t: Teczka }) {
   return (
     <section className={cssPaska.pasek} aria-label="Elementy stropu">
-      {telefon ? <Zaznaczona t={t} /> : null}
       <NastepnyKrok t={t} />
       <Lista t={t} />
-      {telefon ? null : <Zaznaczona t={t} />}
+      <Zaznaczona t={t} />
       <Przekazywanie t={t} />
       <Odpornosc t={t} />
     </section>

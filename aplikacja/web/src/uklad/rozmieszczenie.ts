@@ -70,19 +70,19 @@ function podpis(klucz: string, x: number, y: number, tekst: string, kotwica: Kot
   return { klucz, x, y, tekst, kotwica, cel, pole: { x0: x0 - POLE_PALCA.bok, x1: x0 + szer + POLE_PALCA.bok, y0: y - WYSOKOSC_CYFR - POLE_PALCA.gora, y1: y + POLE_PALCA.dol } };
 }
 
-export function rozmiesc(u: Uklad, k: Kamera, telefon: boolean, zJednostkami = true): Rozmieszczenie {
+export function rozmiesc(u: Uklad, k: Kamera, waski: boolean, zJednostkami = true): Rozmieszczenie {
   const E = rzut(k);
   const wezly = new Map(u.wezly.map((w) => [w.id, E(w)]));
   const sily = obciazenia(u, k, E, wezly, zJednostkami);
-  const wym = wymiary(u, k, E, telefon, sily.zLewej, polaPodpor(u, wezly, telefon));
+  const wym = wymiary(u, k, E, waski, sily.zLewej, polaPodpor(u, wezly, waski));
 
-  return { wezly, wymiary: wym, obciazenia: sily.rysunki, podpory: podpory(u, k, wezly, telefon), podpisy: [...wym.podpisy, ...sily.podpisy] };
+  return { wezly, wymiary: wym, obciazenia: sily.rysunki, podpory: podpory(u, k, wezly, waski), podpisy: [...wym.podpisy, ...sily.podpisy] };
 }
 
 // ---------------------------------------------------------------- podpory
 
 /** Rozmiar znaku podpory. */
-const skalaZnaku = (telefon: boolean): number => (telefon ? 1.15 : 1.35);
+const skalaZnaku = (waski: boolean): number => (waski ? 1.15 : 1.35);
 
 /** Znak wokół punktu (0, 0): ściana stoi na końcu pręta, który idzie w prawo, a pozostałe leżą pod nim. */
 export function znakWokolZera(rodzaj: Parameters<typeof znakPodpory>[0]): Znak {
@@ -91,7 +91,7 @@ export function znakWokolZera(rodzaj: Parameters<typeof znakPodpory>[0]): Znak {
   return znakPodpory(rodzaj, { x: 0, yGora: sciana ? -5 : 0, yDol: sciana ? 5 : 0, strona: sciana ? -1 : 0 });
 }
 
-function podpory(u: Uklad, k: Kamera, wezly: ReadonlyMap<string, Px>, telefon: boolean): RysunekPodpory[] {
+function podpory(u: Uklad, k: Kamera, wezly: ReadonlyMap<string, Px>, waski: boolean): RysunekPodpory[] {
   // Znak leży w płaszczyźnie ramy, więc przy patrzeniu z ukosa pochyla się razem z nią, jak na rysunku w skrypcie.
   const { prawo, gora } = osieKamery(k);
   const f = (v: number) => Math.round(v * 1e4) / 1e4;
@@ -101,7 +101,7 @@ function podpory(u: Uklad, k: Kamera, wezly: ReadonlyMap<string, Px>, telefon: b
     const [x, y] = wezly.get(w.id)!;
     const plaszczyzna = zUkosa(k) ? `matrix(${f(prawo.x)} ${f(-gora.x)} ${f(-prawo.y)} ${f(gora.y)} ${f(x)} ${f(y)})` : `translate(${f(x)} ${f(y)})`;
 
-    return [{ wezel: w.id, transform: `${plaszczyzna} rotate(${f(-katZnaku(u, w.id, w.podpora))}) scale(${skalaZnaku(telefon)})`, znak: znakWokolZera({ wiezy: wiezyZnaku(w.podpora) }) }];
+    return [{ wezel: w.id, transform: `${plaszczyzna} rotate(${f(-katZnaku(u, w.id, w.podpora))}) scale(${skalaZnaku(waski)})`, znak: znakWokolZera({ wiezy: wiezyZnaku(w.podpora) }) }];
   });
 }
 
@@ -453,13 +453,13 @@ export function miejsceNaPrecie(u: Uklad, o: Extract<ObciazenieUkladu, { prety: 
 
 // ---------------------------------------------------------------- wymiary
 
-export const polaPodpor = (u: Uklad, wezly: ReadonlyMap<string, Px>, telefon: boolean): PoleTekstu[] => u.wezly.flatMap((w) => {
+export const polaPodpor = (u: Uklad, wezly: ReadonlyMap<string, Px>, waski: boolean): PoleTekstu[] => u.wezly.flatMap((w) => {
   if (!w.podpora) return [];
 
   const [x, y] = wezly.get(w.id)!;
-  const bok = 16 * skalaZnaku(telefon);
+  const bok = 16 * skalaZnaku(waski);
 
-  return [{ x0: x - bok, x1: x + bok, y0: y - 6, y1: y + 20 * skalaZnaku(telefon) }];
+  return [{ x0: x - bok, x1: x + bok, y0: y - 6, y1: y + 20 * skalaZnaku(waski) }];
 });
 
 const WZDLUZ_WYMIARU = [0.5, 0.65, 0.35, 0.8, 0.2] as const;
@@ -470,14 +470,14 @@ function wolneNaWymiarze([ax, ay]: Px, [bx, by]: Px, tekst: string, znaki: reado
   return naLinii.find(([x, y]) => !znaki.some((p) => poleNachodzi(p, poleTekstu({ x, y: y + 17, tekst, kotwica: 'middle' })))) ?? naLinii[0]!;
 }
 
-function wymiary(u: Uklad, k: Kamera, E: Rzut, telefon: boolean, zLewej: number, znaki: readonly PoleTekstu[]): { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } {
+function wymiary(u: Uklad, k: Kamera, E: Rzut, waski: boolean, zLewej: number, znaki: readonly PoleTekstu[]): { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } {
   const wynik: { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } = { linie: [], kreski: [], podpisy: [] };
 
   if (u.prety.length === 0) return wynik;
   const l = { x: linie(u, 'x'), y: linie(u, 'y'), z: linie(u, 'z') };
   const { prawo, gora } = osieKamery(k);
   const ukosem = zUkosa(k);
-  const poza = telefon ? 34 : 46;
+  const poza = waski ? 34 : 46;
 
   for (const os of OSIE) {
     const q = l[os];
@@ -519,9 +519,9 @@ function wymiary(u: Uklad, k: Kamera, E: Rzut, telefon: boolean, zLewej: number,
 
 // ---------------------------------------------------------------- kadr
 
-const LUZ = { duzy: 40, telefon: 12 } as const;
+const LUZ = { duzy: 40, waski: 12 } as const;
 
-const NACIAGNIECIE = { duzy: 20, telefon: 10 } as const;
+const NACIAGNIECIE = { duzy: 20, waski: 10 } as const;
 
 /** Pojedynczy krótki pręt nie wypełnia całego okna, px na metr. */
 const NAJBLIZEJ = 100;
@@ -531,14 +531,13 @@ const NAJMNIEJSZY_WYCINEK_M = 1.2;
 export const NA_LEGENDE_PX = 52;
 
 export interface SposobRysowania {
-  telefon: boolean;
+  waski: boolean;
   nalozone: number;
   zWymiarami: boolean;
   zJednostkami?: boolean;
   rysuje?: boolean;
   zOsiami?: readonly Punkt[];
   zeZnacznikiem?: boolean;
-  znacznikObokLegendy?: boolean;
 }
 
 const rogiPudla = (wezly: readonly Punkt[]): Punkt[] => {
@@ -548,29 +547,29 @@ const rogiPudla = (wezly: readonly Punkt[]): Punkt[] => {
   return [0, -1].flatMap((i) => [0, -1].flatMap((j) => [0, -1].map((l) => ({ x: x.at(i)!, y: y.at(j)!, z: z.at(l)! }))));
 };
 
-export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true, rysuje = false, zOsiami = [], zeZnacznikiem = true, znacznikObokLegendy = telefon }: SposobRysowania): OgladaneRownolegle {
+export function ogladanyUklad(u: Uklad, { waski, nalozone, zWymiarami, zJednostkami = true, rysuje = false, zOsiami = [], zeZnacznikiem = true }: SposobRysowania): OgladaneRownolegle {
   const kartka = kartkaRysownika(zOsiami);
 
   if (u.wezly.length === 0) return ogladanaKartka(kartka);
 
   if (rysuje && naKartce(kartka, u.wezly)) return ogladanaKartka(kartka, u.prety.map((p) => konce(u, p)));
 
-  const ekran = telefon ? 'telefon' : 'duzy';
+  const ekran = waski ? 'waski' : 'duzy';
   const luz = LUZ[ekran];
 
   return rownolegle({
     punkty: rysuje ? [...u.wezly, ...rogiPudla([...u.wezly, ...zOsiami])] : u.wezly, czesci: u.prety.length > 0 ? u.prety.map((p) => konce(u, p)) : u.wezly.map((w): Czesc => [w, w]),
     marginesy: { lewo: luz, prawo: luz, gora: luz, dol: luz }, naciagniecie: NACIAGNIECIE[ekran], najwiecejPxNaMetr: NAJBLIZEJ, najmniejszyWycinek: NAJMNIEJSZY_WYCINEK_M,
     zmierzPodpisy(k) {
-      const { wezly: w, ...o } = obrysRysunku(u, k, telefon, nalozone, zWymiarami, zJednostkami);
+      const { wezly: w, ...o } = obrysRysunku(u, k, waski, nalozone, zWymiarami, zJednostkami);
 
       return { lewo: w.x0 - o.x0, prawo: o.x1 - w.x1, gora: w.y0 - o.y0, dol: o.y1 - w.y1 };
     },
     znacznik: zeZnacznikiem ? {
-      telefon: znacznikObokLegendy, nadDolemRysunku: znacznikObokLegendy ? -NA_LEGENDE_PX : 0,
+      maly: false, nadDolemRysunku: 0,
       napisy(k) {
-        const { wezly, podpisy } = rozmiesc(u, k, telefon, zJednostkami);
-        const liczbyWykresow = telefon && nalozone > 0 ? [...wezly.values()].map(([x, y]): PoleTekstu => ({ x0: x - nalozone, x1: x + nalozone, y0: y - WYSOKOSC_CYFR, y1: y + WYSOKOSC_CYFR })) : [];
+        const { wezly, podpisy } = rozmiesc(u, k, waski, zJednostkami);
+        const liczbyWykresow = waski && nalozone > 0 ? [...wezly.values()].map(([x, y]): PoleTekstu => ({ x0: x - nalozone, x1: x + nalozone, y0: y - WYSOKOSC_CYFR, y1: y + WYSOKOSC_CYFR })) : [];
 
         return [...podpisy.filter((p) => !p.ukryty && (zWymiarami || p.cel.co !== 'wymiar')).map(poleTekstu), ...liczbyWykresow];
       },
@@ -587,8 +586,8 @@ export function kadruj(u: Uklad, okno: Pick<Okno, 'szer' | 'wys'>, strona: Pick<
 interface Obrys { x0: number; x1: number; y0: number; y1: number }
 
 /** Prostokąt, w którym mieści się wszystko, co widać. @param nalozone miejsce na wykresy po obu stronach prętów, px */
-export function obrysRysunku(u: Uklad, k: Kamera, telefon: boolean, nalozone = 0, zWymiarami = true, zJednostkami = true): Obrys & { wezly: Obrys } {
-  const cale = rozmiesc(u, k, telefon, zJednostkami);
+export function obrysRysunku(u: Uklad, k: Kamera, waski: boolean, nalozone = 0, zWymiarami = true, zJednostkami = true): Obrys & { wezly: Obrys } {
+  const cale = rozmiesc(u, k, waski, zJednostkami);
   const r = zWymiarami ? cale : { ...cale, podpisy: cale.podpisy.filter((p) => p.cel.co !== 'wymiar'), wymiary: { linie: [], kreski: [] } };
   const wokol = (punkty: Px[]): Obrys => ({ x0: Math.min(...punkty.map((p) => p[0])), x1: Math.max(...punkty.map((p) => p[0])), y0: Math.min(...punkty.map((p) => p[1])), y1: Math.max(...punkty.map((p) => p[1])) });
   const W = [...r.wezly.values()];
@@ -597,7 +596,7 @@ export function obrysRysunku(u: Uklad, k: Kamera, telefon: boolean, nalozone = 0
 
   const podporowe = r.podpory.flatMap(({ wezel: id }): Px[] => {
     const [x, y] = r.wezly.get(id)!;
-    const z = 26 * skalaZnaku(telefon) * 0.8;
+    const z = 26 * skalaZnaku(waski) * 0.8;
 
     return [[x - z, y - z], [x + z, y + z]];
   });

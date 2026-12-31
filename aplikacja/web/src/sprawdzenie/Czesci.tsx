@@ -9,7 +9,7 @@ import css from './sprawdzenie.module.css';
 
 export interface Komorka { nazwa: string; wartosc: ReactNode }
 
-/** Nagłówki nad listą. Każda komórka ma też własną nazwę dla czytnika, a na telefonie widać ją przy liczbie. */
+/** Nagłówki nad listą. Każda komórka ma też własną nazwę dla czytnika. */
 export function Lista({ kolumny, children }: { kolumny: readonly string[]; children: ReactNode }) {
   return (
     <ListaZwijanych.Calosc multiple style={{ '--ile': kolumny.length } as CSSProperties}>

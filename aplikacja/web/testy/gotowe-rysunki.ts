@@ -1,3 +1,4 @@
+import type { MiejsceZnacznika } from '../src/kamera/miejsce-znacznika.ts';
 import { createElement, type ReactElement } from 'react';
 import { stropHali } from '@strzemie/strop';
 import { wiersz } from '@strzemie/uklady';
@@ -31,14 +32,14 @@ import { wynikRamy, type Wielkosc } from '../src/uklad/wynik.ts';
 import { zbudujZaczatek, ZACZATKI, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 
 export interface Ekran extends Okno {
-  telefon: boolean;
+  waski: boolean;
 }
 
 export interface GotowyRysunek {
   nazwa: string;
   strony: Readonly<Record<string, Katy>>;
   okno: (e: Ekran) => Ekran;
-  znacznikNadDolem: (telefon: boolean) => number;
+  znacznik: (waski: boolean) => MiejsceZnacznika;
   rzecz: (e: Ekran) => OgladaneRownolegle;
   samePodpisy: (e: Ekran) => OgladaneRownolegle['podpisy'];
   nakladka: (k: Kamera, e: Ekran) => ReactElement;
@@ -48,7 +49,7 @@ const STRONY = Object.fromEntries(Object.entries(KIERUNKI_KAMERY).map(([id, stro
 
 const zLegenda = (px: number) => (e: Ekran): Ekran => ({ ...e, dol: e.dol + px });
 
-const ZWYKLY = { strony: STRONY, okno: (e: Ekran) => e, znacznikNadDolem: () => 0, samePodpisy: () => undefined };
+const ZWYKLY = { strony: STRONY, okno: (e: Ekran) => e, znacznik: (waski: boolean): MiejsceZnacznika => ({ maly: waski, nadDolemRysunku: 0 }), samePodpisy: () => undefined };
 
 const pierwszyStan = <T extends object>(magazyn: { getInitialState: () => T }, zmiana: Partial<T>): void => void Object.assign(magazyn.getInitialState(), zmiana);
 
@@ -56,16 +57,16 @@ function rama(id: IdZaczatku, wykres: Wielkosc | null): GotowyRysunek {
   const u = zbudujZaczatek(id);
   const wynik = wynikRamy(u);
 
-  const rzecz = ({ telefon }: Ekran, zeZnacznikiem: boolean) => ogladanyUklad(u, { telefon, nalozone: wykres ? rzedna(u, telefon) + 24 : 0, zWymiarami: wykres === null, zeZnacznikiem });
+  const rzecz = ({ waski }: Ekran, zeZnacznikiem: boolean) => ogladanyUklad(u, { waski, nalozone: wykres ? rzedna(u, waski) + 24 : 0, zWymiarami: wykres === null, zeZnacznikiem });
 
   return {
     ...ZWYKLY, nazwa: `${ZACZATKI[id].nazwa}${wykres ? `, wykres ${wykres}` : ''}`,
-    okno: (e) => zLegenda(e.telefon ? NA_LEGENDE_PX : 0)(e), znacznikNadDolem: (telefon) => (telefon ? -NA_LEGENDE_PX : 0),
+    okno: (e) => zLegenda(e.waski ? NA_LEGENDE_PX : 0)(e), znacznik: () => ({ maly: false, nadDolemRysunku: 0 }),
     rzecz: (e) => rzecz(e, true), samePodpisy: (e) => rzecz(e, false).podpisy,
-    nakladka(k, { telefon, szer, wys }) {
+    nakladka(k, { waski, szer, wys }) {
       pierwszyStan(useRysowanie, { wykres });
 
-      return createElement(NakladkaUkladu, { u, k, r: rozmiesc(u, k, telefon), wynik, zObciazeniem: true, miejsce: null, telefon, szer, wys });
+      return createElement(NakladkaUkladu, { u, k, r: rozmiesc(u, k, waski), wynik, zObciazeniem: true, miejsce: null, waski, szer, wys });
     },
   };
 }
@@ -76,11 +77,11 @@ function powierzchnia(p: ReturnType<typeof scianaZOknem> | ReturnType<typeof ply
   if (!jestPoliczone(w)) throw new Error(`${p.nazwa} ma się policzyć.`);
 
   return {
-    ...ZWYKLY, nazwa: `${p.nazwa}, ${pokaz}`, okno: zLegenda(legenda), rzecz: ({ telefon }) => ogladanaPowierzchnia(p, telefon),
-    nakladka(k, { telefon, szer, wys }) {
+    ...ZWYKLY, nazwa: `${p.nazwa}, ${pokaz}`, okno: zLegenda(legenda), rzecz: ({ waski }) => ogladanaPowierzchnia(p, waski),
+    nakladka(k, { waski, szer, wys }) {
       pierwszyStan(useEkran, { pokaz });
 
-      return createElement(NakladkaPowierzchni, { p, k, E: naEkran(p, k), wysokosc: () => 0, r: rozmiescPowierzchnie(p, k, telefon, null), w, kratownica: null, stoi: true, telefon, szer, wys });
+      return createElement(NakladkaPowierzchni, { p, k, E: naEkran(p, k), wysokosc: () => 0, r: rozmiescPowierzchnie(p, k, waski, null), w, kratownica: null, stoi: true, waski, szer, wys });
     },
   };
 }
@@ -91,8 +92,8 @@ function stopa(): GotowyRysunek {
   const skala = nowaSkala(o);
 
   return {
-    ...ZWYKLY, nazwa: 'Stopa', okno: zLegenda(52), rzecz: ({ telefon }) => ogladanaStopa(o, skala, telefon),
-    nakladka: (k, { telefon, szer, wys, dol }) => createElement(NakladkaStopy, { u, o, P: przechyl(o, skala, false), k, przebicie: obwodNaRysunku(o, null), szer, wys, dol: wys - dol, telefon }),
+    ...ZWYKLY, nazwa: 'Stopa', okno: zLegenda(52), rzecz: ({ waski }) => ogladanaStopa(o, skala, waski),
+    nakladka: (k, { waski, szer, wys, dol }) => createElement(NakladkaStopy, { u, o, P: przechyl(o, skala, false), k, przebicie: obwodNaRysunku(o, null), szer, wys, dol: wys - dol, waski }),
   };
 }
 
@@ -106,8 +107,8 @@ function strop(rozsuniecie: number): GotowyRysunek {
 
   return {
     ...ZWYKLY, nazwa: rozsuniecie === 0 ? 'Strop złożony' : 'Strop rozsunięty', strony: Object.fromEntries(WIDOKI_STROPU.map((id) => [id, kierunek(id, obrot)])),
-    rzecz: (e) => ogladanyStrop(t, false, e.szer - e.lewo - e.prawo < 600, rozsuniecie, e.telefon)!.rzecz,
-    nakladka: (k, { telefon, szer, wys, lewo, prawo, dol }) => createElement('svg', null, createElement(NakladkaStropu, { t, sily, b, k, strumien: null, telefon, pole: { lewo, prawo: szer - prawo, dol: wys - dol } })),
+    rzecz: (e) => ogladanyStrop(t, false, e.szer - e.lewo - e.prawo < 600, rozsuniecie, e.waski)!.rzecz,
+    nakladka: (k, { waski, szer, wys, lewo, prawo, dol }) => createElement('svg', null, createElement(NakladkaStropu, { t, sily, b, k, strumien: null, waski, pole: { lewo, prawo: szer - prawo, dol: wys - dol } })),
   };
 }
 
@@ -123,12 +124,12 @@ export function slup(momentWPodstawie: number): GotowyRysunek {
   const glowica = { x: o.dol[0] + ex[0] * o.L, y: o.dol[1] + ex[1] * o.L, z: o.dol[2] + ex[2] * o.L };
 
   return {
-    ...ZWYKLY, nazwa: `Słup, w podstawie ${momentWPodstawie} kNm`, znacznikNadDolem: (telefon) => (telefon ? 0 : NAD_LEGENDA_PX),
+    ...ZWYKLY, nazwa: `Słup, w podstawie ${momentWPodstawie} kNm`, znacznik: () => ({ maly: false, nadDolemRysunku: NAD_LEGENDA_PX }),
     okno: (e) => ({ ...e, szer: CZESC_SLUPA * (e.szer - e.lewo - e.prawo), wys: e.wys - e.dol, lewo: 0, prawo: 0, dol: 0 }),
-    rzecz: ({ telefon }) => ogladanySlup(o, telefon),
-    nakladka: (k, { telefon, szer }) => createElement(Sily, {
+    rzecz: () => ogladanySlup(o),
+    nakladka: (k, { szer }) => createElement(Sily, {
       k, mimosrody: o.mimosrody!, wychylenie: punkt(o.przesuniecie.slice(-3)), srodek: { gora: rzut(k)(glowica), dol: rzut(k)(punkt(o.dol)) }, z,
-      wolno: { gora: true, dol: true }, szer, waski: telefon, wGore: 0, onKlawisz: () => () => undefined,
+      wolno: { gora: true, dol: true }, szer, wGore: 0, onKlawisz: () => () => undefined,
     }),
   };
 }

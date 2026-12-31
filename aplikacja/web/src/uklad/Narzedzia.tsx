@@ -10,8 +10,6 @@ import { zJednostka } from '../format.ts';
 import { nowaPowierzchnia } from '../api/zapis.ts';
 import { pusta as pustaPowierzchnia } from '@strzemie/edycja/powierzchnia-wzory';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
-import { Wiecej } from '../dane/pola.tsx';
-import { useUklad as useUkladOkna } from '../powloka/uklad.ts';
 import { KRESKA, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import {
   ZnakKlockow, ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, type Znak,
@@ -61,19 +59,13 @@ const NARZEDZIA: readonly { id: Narzedzie; nazwa: string; znak: Znak }[] = [
   { id: 'sila', nazwa: 'Siła', znak: ZNAK_OBCIAZENIA.sila }, { id: 'rozlozone', nazwa: 'Obciążenie', znak: ZNAK_OBCIAZENIA.liniowe }, { id: 'moment', nazwa: 'Moment', znak: ZNAK_OBCIAZENIA.moment },
 ];
 
-export function Rysowanie({ telefon }: { telefon: boolean }) {
-  const jestZaznaczenie = useRysowanie((s) => s.zaznaczone !== null);
-  const rysuje = useRysowanie((s) => s.narzedzie !== null);
+export function Rysowanie() {
   const u = useUklad((s) => s.uklad)!;
   const lista = u.obwiednia ? <Schematy u={u} /> : null;
   return (
     <section className={css.pasek} aria-label="Rysowanie" onKeyDown={klawiszPola}>
-      {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, więc rysunek nie zmienia wysokości, a potem do zaznaczonej rzeczy. */}
-      {telefon && rysuje ? <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone zwiezle /></>
-        : telefon && jestZaznaczenie ? <Zaznaczone />
-          // Grupy danych stoją przed długimi listami, więc widać je bez przewijania także na małym laptopie.
-            : lista && !telefon ? <><Zaznaczone /><NastepnyKrok /><DaneKonstrukcji />{lista}<Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><PowielWGlab /></>
-              : <><Narzedzia />{lista}<NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone /><DaneKonstrukcji /><PolaZaczatku /><PowielWGlab /></>}
+      {lista ? <><Zaznaczone /><NastepnyKrok /><DaneKonstrukcji />{lista}<Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><PowielWGlab /></>
+              : <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone /><DaneKonstrukcji /><PolaZaczatku /><PowielWGlab /></>}
     </section>
   );
 }
@@ -88,7 +80,6 @@ function klawiszPola(e: KeyboardEvent): void {
 
 function Narzedzia() {
   const wybrane = useRysowanie((s) => s.narzedzie);
-  const telefon = useUkladOkna() === 'telefon';
   const pusta = useUklad((s) => s.uklad!.prety.length === 0);
 
   return (
@@ -96,7 +87,7 @@ function Narzedzia() {
       {NARZEDZIA.map(({ id, nazwa, znak }) => (
         <Przycisk key={id} znak={znak} aria-pressed={wybrane === id} title={KLAWISZ[id] ? `Klawisz ${KLAWISZ[id]}` : undefined} aria-keyshortcuts={KLAWISZ[id]} onClick={() => wybierzNarzedzie(wybrane === id ? null : id)}>{nazwa}</Przycisk>
       ))}
-      {pusta && !telefon ? <ScianaAlboPlyta /> : null}
+      {pusta ? <ScianaAlboPlyta /> : null}
     </div>
   );
 }
@@ -154,19 +145,17 @@ function OpcjeNarzedzia() {
   }
 }
 
-const NIC: readonly string[] = [];
 
 const JAK_RYSUJESZ = [{ wartosc: 'plasko', etykieta: 'Na płasko' }, { wartosc: 'przestrzen', etykieta: 'W przestrzeni' }] as const;
 
 function OpcjePreta() {
-  const telefon = useUkladOkna() === 'telefon';
-  const { plaszczyzna, poziom, kratownica, od, profil, materialJakRama, osie } = useRysowanie();
+  const { plaszczyzna, poziom, kratownica, od, profil, materialJakRama } = useRysowanie();
   const ukosem = useKamera((k) => zUkosa(k));
   const u = useUklad((s) => s.uklad)!;
   const krata = u.prety.length > 0 ? jestKratownica(u) : kratownica;
   const idMaterialu = materialJakRama ? materialNowego(u, krata, profil) : undefined;
   const jakRama = u.materialy.find((m) => m.id === idMaterialu);
-  const rzadsze = <><PolaOsi telefon={telefon} /><WyborProfilu profil={profil} kratownica={krata} wlasnyMaterial={jakRama !== undefined && jestWlasny(jakRama)} onZwykly={(p) => ustaw({ profil: p, materialJakRama: false })} onProfil={(p) => ustaw({ profil: p })} /></>;
+  const rzadsze = <><PolaOsi /><WyborProfilu profil={profil} kratownica={krata} wlasnyMaterial={jakRama !== undefined && jestWlasny(jakRama)} onZwykly={(p) => ustaw({ profil: p, materialJakRama: false })} onProfil={(p) => ustaw({ profil: p })} /></>;
 
   return (
     <div className={css.pola}>
@@ -191,7 +180,7 @@ function OpcjePreta() {
         nazwa="Węzły" wartosc={krata ? 'krata' : 'sztywne'} odRazu={2} opcje={zeZnakiem([{ wartosc: 'sztywne', nazwa: 'Sztywne węzły', Znak: ZnakWezla }, { wartosc: 'krata', nazwa: 'Kratownica', Znak: ZnakKraty }])}
         onZmiana={(v) => { ustaw({ kratownica: v === 'krata', kolory: v === 'krata' ? 'N' : 'M' }); if (u.prety.length > 0) zmienUklad((q) => ustawKratownice(q, v === 'krata')); }}
       />
-      {telefon ? <Wiecej nazwa="Więcej o pręcie" pola={NIC} zmienione={osie !== null || profil !== null} obok={u.prety.length === 0 ? <ScianaAlboPlyta /> : null}>{rzadsze}</Wiecej> : rzadsze}
+      {rzadsze}
     </div>
   );
 }

@@ -1,8 +1,7 @@
-/** Góra ekranu w trzech grupach: która to belka, na co patrzę i co mogę z tym zrobić. Na telefonie widoki stoją na dole, pod kciukiem. */
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import {
-  BookmarkPlus, CircleAlert, CircleCheck, CloudOff, Eye, FileText, FolderOpen, GitCompare, LayoutGrid, Link, Pencil, Plus, Printer, Redo2, Undo2, X,
+  BookmarkPlus, CircleAlert, CircleCheck, CloudOff, FileText, FolderOpen, GitCompare, LayoutGrid, Link, Pencil, Plus, Printer, Redo2, Undo2,
 } from 'lucide-react';
 import { ZnakKonstrukcji } from '../ui/znaki.tsx';
 import {
@@ -27,7 +26,6 @@ import { historia, useHistoria } from './historia.ts';
 import { KrotkaOdpowiedz } from './Odpowiedz.tsx';
 import { LEWY, PRAWY, PRZYCISK_LEWEGO, PRZYCISK_PRAWEGO } from './Paski.tsx';
 import { przelaczLewy, SKROT } from './skroty.ts';
-import { useUklad } from './uklad.ts';
 import { STRONY, zakladkiNaEkranie } from './widoki.ts';
 import css from './naglowek.module.css';
 
@@ -45,20 +43,9 @@ interface Wydruki {
 export default function Naglowek(wydruki: Wydruki) {
   const { onNotka } = wydruki;
   const jestRysunek = useJestRysunek();
-  const telefon = useUklad() === 'telefon';
-  const { ponow: moznaPonowic, cofnij: moznaCofnac } = useHistoria();
   const wydruk = useWydruk();
   // Zanim ktoś wybierze, co policzy, nie ma czego oglądać, cofać ani drukować.
   if (useWidok((s) => s.strona === 'nowa')) return <header className={css.naglowek}><div className={css.grupa}><Belka nowa /></div><span /></header>;
-  if (telefon) {
-    return (
-      <header className={css.naglowek}>
-        <div className={css.grupa}><Belka {...(wydruk === null ? {} : { wydruki })} /><StanZapisu /></div>
-        {/* Ponów dochodzi z lewej, więc cofanie zostaje pod palcem. */}
-        <div className={css.grupa}>{moznaPonowic ? <Ponow /> : null}{moznaCofnac || moznaPonowic ? <Cofnij /> : null}<PrzelacznikPrawego telefon /></div>
-      </header>
-    );
-  }
   return (
     <header className={css.naglowek}>
       <div className={css.grupa}><PrzelacznikLewego /><Belka /><ObokNazwy /></div>
@@ -98,7 +85,6 @@ export function Zakladki() {
 
 // ---------------------------------------------------------------- która to belka
 
-/** Nazwa otwiera menu, a zmienia się w miejscu po wyborze „Zmień nazwę”. Z `wydruki` menu ma też wydruki, bo na telefonie nie mają osobnego miejsca. */
 function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean }) {
   const nazwaDokumentu = useDokument((d) => d.tresc.nazwa);
   const nazwa = nowa ? 'Nowa konstrukcja' : nazwaDokumentu;
@@ -225,13 +211,12 @@ function PrzelacznikLewego() {
 }
 
 /** Mówi, co zrobi. Miejsce na dłuższe słowo jest zarezerwowane, więc nic obok nie skacze. */
-function PrzelacznikPrawego({ telefon = false }: { telefon?: boolean }) {
-  // Na telefonie strona z menu zajmuje cały ekran, więc paska wtedy nie widać.
-  const otwarty = useWidok((s) => s.panel !== null && !(telefon && s.strona !== 'belka'));
+function PrzelacznikPrawego() {
+  const otwarty = useWidok((s) => s.panel !== null);
   const konstrukcja = useCalosc();
   const slup = useSlupNaEkranie() !== null;
   const strop = useNaEkranieStrop();
-  const znak = telefon ? (otwarty ? X : Eye) : otwarty ? PrawyPasekOtwarty : PrawyPasekSchowany;
+  const znak = otwarty ? PrawyPasekOtwarty : PrawyPasekSchowany;
   return (
     <Dymek tresc={otwarty ? 'Schowaj (])' : strop ? 'Siatka (])' : slup ? 'Kolory, siatka i norma (])' : konstrukcja ? 'Kolory, wykresy i siatka (])' : 'Kolory, kamera, przekrój i norma (])'}>
       <Przycisk id={PRZYCISK_PRAWEGO} wariant="cichy" znak={znak} aria-label={otwarty ? 'Schowaj' : 'Widok'} aria-expanded={otwarty} aria-controls={PRAWY} onClick={otwarty ? zamknijPanel : () => pokazPanel('widok')}>

@@ -82,7 +82,7 @@ function skrajnePunkty(o: ReturnType<typeof opis>): Punkt[] {
   ];
 }
 
-const MARGINESY = { szeroki: { lewo: 40, prawo: 40, gora: SILA.dlugosc + 48, dol: 56 }, waski: { lewo: 8, prawo: 8, gora: SILA.dlugosc + 30, dol: 12 } } as const;
+const MARGINESY = { lewo: 40, prawo: 40, gora: SILA.dlugosc + 48, dol: 56 } as const;
 
 const podpisyPodstawy = ([x, y]: Px): PoleTekstu[] => {
   const { obok, nizej } = PODPIS_W_PODSTAWIE;
@@ -90,7 +90,7 @@ const podpisyPodstawy = ([x, y]: Px): PoleTekstu[] => {
   return [poleTekstu({ x: x + obok, y: y + nizej, tekst: NAJDLUZSZY_MIMOSROD, kotwica: 'start' }), poleTekstu({ x: x - obok, y: y + nizej, tekst: NAJDLUZSZY_MIMOSROD, kotwica: 'end' })];
 };
 
-export function ogladanySlup(o: OpisBryly, waski: boolean): OgladaneRownolegle {
+export function ogladanySlup(o: OpisBryly): OgladaneRownolegle {
   const [ex, ey, ez] = [wiersz(o.osie, 0), wiersz(o.osie, 1), wiersz(o.osie, 2)];
   const { h, b } = o.geometria;
   const wSlupie = ({ x, y, z }: Punkt): Punkt => ({ x: o.dol[0] + ex[0] * x + ey[0] * y + ez[0] * z, y: o.dol[1] + ex[1] * x + ey[1] * y + ez[1] * z, z: o.dol[2] + ex[2] * x + ey[2] * y + ez[2] * z });
@@ -98,6 +98,6 @@ export function ogladanySlup(o: OpisBryly, waski: boolean): OgladaneRownolegle {
   return rownolegle({
     punkty: skrajnePunkty({ ...o, mimosrody: null }),
     czesci: [...trojkatyPudla({ x: 0, y: -h / 2000, z: -b / 2000 }, { x: o.L, y: h / 2000, z: b / 2000 }, wSlupie), ...o.sasiedzi.map((s): Czesc => [punkt(s.od), punkt(s.do)])],
-    marginesy: MARGINESY[waski ? 'waski' : 'szeroki'], znacznik: { telefon: waski, nadDolemRysunku: waski ? 0 : NAD_LEGENDA_PX, napisy: (k) => (waski ? [] : podpisyPodstawy(rzut(k)(punkt(o.dol)))) }, naciagniecie: waski ? 8 : 20, najwiecejPxNaMetr: 320, najmniejszyWycinek: (0.35 * Math.max(h, b)) / 1000,
+    marginesy: MARGINESY, znacznik: { maly: false, nadDolemRysunku: NAD_LEGENDA_PX, napisy: (k) => podpisyPodstawy(rzut(k)(punkt(o.dol))) }, naciagniecie: 20, najwiecejPxNaMetr: 320, najmniejszyWycinek: (0.35 * Math.max(h, b)) / 1000,
   });
 }

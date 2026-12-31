@@ -97,9 +97,6 @@ export const useWidok = create<StanWidoku>(() => ({
   notka: false,
 }));
 
-/** Na telefonie pod bryłą jest jedno miejsce, więc otwarcie jednej rzeczy zamyka drugą. */
-export const TELEFON = '(max-width: 37.49em)';
-const telefon = (): boolean => window.matchMedia(TELEFON).matches;
 
 export const wskazX = (x: number | null): void => useWidok.setState((s) => (s.x === x ? s : { x }));
 export const przypnijX = (x: number | null): void => useWidok.setState({ xPrzypiety: x });
@@ -113,7 +110,7 @@ const GRUPA_ELEMENTU: Record<Zaznaczenie['rodzaj'], GrupaDanych> = {
 export function otworz(otwarte: StanWidoku['otwarte'], zaznaczenie: Zaznaczenie | null = null): void {
   useWidok.setState((s) => ({
     otwarte, zaznaczenie,
-    ...(otwarte === null ? {} : { lewySchowany: false, panel: telefon() ? null : s.panel }),
+    ...(otwarte === null ? {} : { lewySchowany: false, panel: s.panel }),
   }));
 }
 
@@ -124,8 +121,7 @@ export const otworzGrupe = (id: IdGrupy): void => (id === 'zalozenia' ? pokazPan
 
 /** Zakładki zmienia się w otwartym pasku, więc wybrane miejsce i przecięcie belki czekają na powrót do przekroju. */
 export function pokazPanel(panel: Panel): void {
-  // Na telefonie strony z menu zajmują cały ekran, a pasek stoi tylko pod bryłą.
-  useWidok.setState({ panel, ...(telefon() ? { otwarte: null, strona: 'belka' as const } : {}) });
+  useWidok.setState({ panel });
 }
 
 export function otworzPrzekroj(x: number): void {

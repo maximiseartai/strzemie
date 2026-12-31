@@ -376,19 +376,6 @@
   }
 }
 
-/* Na telefonie otwarta grupa zajmuje całe miejsce pod bryłą, a pozostałe wracają po jej zamknięciu. */
-@media (max-width: 37.49em) {
-  .panel {
-    /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wydłużałyby całą stronę, a nie przewijany obszar. */
-    position: relative;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .panel[data-otwarte] > :not([data-open], .uwagi) {
-    display: none;
-  }
-}
-
 /* Pasek zwężony do minimum. Pola oddają wcięcie nazwom, bo inaczej te łamałyby się po kilku literach. */
 @container lewy (max-width: 19em) {
   .calaSzerokosc {
@@ -406,31 +393,6 @@
   .element[data-zaznaczony] {
     margin-left: calc(-1 * var(--odstep-czesci));
     padding-left: var(--odstep-czesci);
-  }
-}
-
-/* Pismo powiększone do 200%. */
-@media (max-width: 20em) {
-  .poleWyboru {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .przelacznikGrupy,
-  .wiersz {
-    flex-wrap: wrap;
-  }
-  .streszczenie {
-    flex-basis: auto;
-    flex-shrink: 0;
-  }
-  .nazwaElementu {
-    flex-basis: 100%;
-  }
-  .osie li {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--cel);
-  }
-  .osie .etykieta {
-    grid-column: 1 / -1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

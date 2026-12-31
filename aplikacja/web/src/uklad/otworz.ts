@@ -1,7 +1,7 @@
 /** Droga z konstrukcji do jej pręta: rygiel otwiera się jak belka, a słup we własnym widoku. */
 import { mnoznikiElementu, ramaWKombinacjach, zestawZKombinacji, type KombinacjaRamy, type KomorkaRygla, type Uklad } from '@strzemie/uklady';
 import { otworzPret, useUklad } from '../stan/uklad.ts';
-import { TELEFON, useWidok } from '../stan/widok.ts';
+import { useWidok } from '../stan/widok.ts';
 import { oceniaProgram } from '@strzemie/edycja/ocena-pretow';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { otworzSlupRamy } from '../slup/otworz.ts';
@@ -25,8 +25,7 @@ export function otworzRygielZKombinacja(u: Uklad, id: string, { xOdPoczatkuRygla
     uwaga: `Kombinacja: ${opis}. ${otwarty.uwaga}`,
     zamknij: () => { otwarty.zamknij(); useWidok.setState({ widok, stan, panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null }); },
   });
-  // Na telefonie otwarty przekrój zasłania zdanie z kombinacją.
-  useWidok.setState({ widok: '3d', stan: 'sgn', panel: window.matchMedia(TELEFON).matches ? null : 'przekroj', otwarte: null, zaznaczenie: null, x: null, xPrzypiety: Math.round(x * 100) / 100 });
+  useWidok.setState({ widok: '3d', stan: 'sgn', panel: 'przekroj', otwarte: null, zaznaczenie: null, x: null, xPrzypiety: Math.round(x * 100) / 100 });
 }
 
 /** Słup z zestawem, który jest tą komórką. Słup sprawdza wszystkie zestawy, a ten tylko pokazuje na początku. */

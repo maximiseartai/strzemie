@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import { CZAS_MAX, KROK_KLATKI, type AnalizaPozarowa, type Model, type Projekt, type Tablica } from '@strzemie/silnik';
 import { useAnaliza } from '../stan/analiza.ts';
-import { TELEFON, useWidok } from '../stan/widok.ts';
+import { useWidok } from '../stan/widok.ts';
 
 /** Minuta wybrana suwakiem. null = nikt go jeszcze nie ruszył. */
 export const useSuwak = create<{ minuta: number | null }>(() => ({ minuta: null }));
@@ -44,9 +44,8 @@ export function miejsceCiecia({ projekt: { belka: { dlugosc } }, geometria }: Mo
 /** Przecina belkę i pokazuje temperaturę w środku, od wymaganej minuty. Suwak mógł zostać po innej belce. */
 export function pokazOgien(model: Model, { x }: Pick<AnalizaPozarowa, 'x'>): void {
   useSuwak.setState({ minuta: null });
-  const telefon = window.matchMedia(TELEFON).matches;
   useWidok.setState((s) => ({
     strona: 'belka', widok: '3d', panel: 'przekroj', mapa: 'temperatura', ciecie: true, x: null, xPrzypiety: miejsceCiecia(model, x),
-    otwarte: telefon ? null : s.otwarte,
+    otwarte: s.otwarte,
   }));
 }

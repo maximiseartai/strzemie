@@ -135,16 +135,6 @@
   text-underline-offset: 3px;
   cursor: help;
 }
-@media (pointer: coarse) {
-  .pojecieWTekscie {
-    position: relative;
-  }
-  .pojecieWTekscie::before {
-    position: absolute;
-    inset: -12px -16px;
-    content: '';
-  }
-}
 .pojecieWTekscie[data-popup-open] {
   color: var(--tekst);
 }

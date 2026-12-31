@@ -453,17 +453,6 @@ svg.plansza {
   stroke: var(--tekst);
   stroke-width: 2;
 }
-
-@media (max-width: 37.49em) {
-  .slup {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .dokument {
-    height: auto;
-    overflow: visible;
-    padding: var(--odstep-grupy) var(--brzeg) 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .strzalka {
     transition: none;
