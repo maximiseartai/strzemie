@@ -6,6 +6,7 @@ import { mniejRuchu } from '../stan/zniszczenie.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import type { Rodzaj } from '@strzemie/edycja/linie';
 import type { SztukaStropu } from '@strzemie/edycja/polaczenia';
+import { wyboryDokumentu } from '../stan/wybory.ts';
 
 export type SztukaNaEkranie = SztukaStropu;
 
@@ -42,6 +43,9 @@ const NA_START: WidokStropu = {
   sila: null, postawiona: 0, zaznaczona: null, wskazana: null, ciagnie: null, przenoszona: null, linia: null, rozsuniecie: 0, kamera: 'start', otwarte: null, drugi: null, wymiar: null,
 };
 export const useStrop = create<WidokStropu>(() => NA_START);
+
+wyboryDokumentu.wraca(useStrop, ({ zaznaczona, otwarte }) => ({ zaznaczona, otwarte }));
+
 export const strop = (): WidokStropu => useStrop.getState();
 export const ustaw = (z: Partial<WidokStropu>): void => useStrop.setState(z);
 export const odNowa = (z: Partial<WidokStropu> = {}): void => useStrop.setState({ ...NA_START, ...z });

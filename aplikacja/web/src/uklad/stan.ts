@@ -9,6 +9,7 @@ import type { OsieKonstrukcyjne } from './osie.ts';
 import type { NowaPodpora } from '@strzemie/edycja/podpory';
 import type { Pokaz, Wielkosc, Wskazane } from '@strzemie/edycja/obwiednia';
 import { przyjmujeSily } from '@strzemie/edycja/wymuszenia';
+import { wyboryDokumentu } from '../stan/wybory.ts';
 
 export type Narzedzie = 'pret' | 'podpora' | 'przegub' | 'sila' | 'rozlozone' | 'moment';
 
@@ -135,6 +136,9 @@ const NA_START: Rysowanie = {
 /** Obwiednia stoi na jasnych prętach, bo kolor i krzywa mówiłyby dwa razy to samo jedno na drugim. */
 export const Z_OBWIEDNIA = { wykres: 'M', kolory: null } as const satisfies Partial<Rysowanie>;
 export const useRysowanie = create<Rysowanie>(() => NA_START);
+
+wyboryDokumentu.wraca(useRysowanie, ({ zaznaczone, pokaz, otwarte }) => ({ zaznaczone, pokaz, otwarte }));
+
 export const rysowanie = (): Rysowanie => useRysowanie.getState();
 export const ustaw = (z: Partial<Rysowanie>): void => useRysowanie.setState(z);
 /** Skala ugięcia wynika z konstrukcji, a nie z tego, co ktoś robił przed chwilą. */

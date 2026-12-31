@@ -25,6 +25,8 @@ import tabele from '../przekroj/przekroj.module.css';
 import rdzen from '../przekroj/rdzen.module.css';
 import css from './klocki.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import type { Klocek } from '@strzemie/silnik';
+import { przyDokumencie } from '../stan/przy-dokumencie.ts';
 import { wymagane } from '@strzemie/silnik/krotki';
 
 export function usePunkty(p: PrzekrojKlockow | null): PunktZNaprezeniem[] {
@@ -83,25 +85,27 @@ export function SilyIMaterial({ p, lista }: { p: PrzekrojKlockow; lista: readonl
   );
 }
 
+const { dopisz, useDopisane } = przyDokumencie<readonly Klocek[], string>();
+
 /** Jedna liczba do znalezienia z warunku σ ≤ f. Reszta przekroju zostaje, a przyklejone klocki jadą za krawędzią. */
 function DoborWymiaru() {
   const { klocki, sily, material } = useKlocki((s) => s.przekroj);
   const opcje = doWyboru(klocki);
   const [wybrana, wybierz] = useState<string | null>(null);
-  const [wynik, ustawWynik] = useState<{ dla: typeof klocki; zdanie: string } | null>(null);
+  const zdanie = useDopisane(klocki);
   const szukana = opcje.find((o) => kluczSzukanej(o.szukana) === wybrana) ?? opcje[0];
   if (!szukana) return null;
   const znajdz = () => {
     const d = dobierz(klocki, szukana.szukana, sily, material.f);
     if (d) zmien((q) => ({ ...q, klocki: d.klocki, punkty: null }));
-    ustawWynik({ dla: d?.klocki ?? klocki, zdanie: d?.zdanie ?? 'Tą jedną liczbą nie da się spełnić σ ≤ f. Wybierz inną.' });
+    dopisz(d?.klocki ?? klocki, d?.zdanie ?? 'Tą jedną liczbą nie da się spełnić σ ≤ f. Wybierz inną.');
   };
   return (
     <fieldset className={css.grupa}>
       <legend>Najmniejszy wymiar, przy którym σ ≤ f</legend>
       <Wybor nazwa="Szukany wymiar" wartosc={kluczSzukanej(szukana.szukana)} opcje={opcje.map((o) => ({ wartosc: kluczSzukanej(o.szukana), etykieta: o.nazwa }))} onZmiana={wybierz} />
       <Przyciski><Przycisk znak={Search} disabled={sily.M === 0 && sily.Mbok === 0 && sily.N === 0} onClick={znajdz}>Znajdź</Przycisk></Przyciski>
-      <p role="status">{wynik?.dla === klocki ? wynik.zdanie : null}</p>
+      <p role="status">{zdanie}</p>
     </fieldset>
   );
 }

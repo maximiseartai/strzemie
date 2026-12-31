@@ -11,6 +11,7 @@ import { krokiPowierzchni, otworzPowierzchnie, potwierdzZapisPowierzchni, usePow
 import { krokiSamejBelki, otworzProjekt, potwierdzZapis, useProjekt, zmienProjekt, type Zrodlo } from './projekt.ts';
 import { krokiTeczki, otworzTeczke, potwierdzZapisTeczki, useTeczka, zamknijTeczke, zmienTeczke } from './teczka.ts';
 import { jestSamaBelkaStalowa, krokiUkladu, otworzUklad, potwierdzZapisUkladu, stopaNaEkranie, useUklad, zamknijElement, zamknijUklad, zmienUklad } from './uklad.ts';
+import { wyboryDokumentu } from './wybory.ts';
 
 export type { Tresc };
 /** To, co da się rozwiązać jak zadanie z mechaniki. Strop, ściana ani płyta nim nie są. */
@@ -159,12 +160,25 @@ function widacElement() {
   return zeStropu && uklad ? { nazwa, widok: uklad, przyklad: zeStropu.przyklad(uklad) } : null;
 }
 
+const coOtwarte = (): string => otwartyElement()?.element.id ?? '';
+
+let naEkranie = dokument().tresc;
+
+naZmianeDokumentu(() => {
+  const { tresc } = dokument();
+
+  if (tresc === naEkranie) return;
+  wyboryDokumentu.zapamietaj(naEkranie, coOtwarte());
+  naEkranie = tresc;
+});
+
 function krok(kierunek: Kierunek): void {
   const { tresc, kroki } = dokument();
   const przed = widacElement();
   kroki[kierunek]();
 
   if (przed && dokument().tresc !== tresc && teSame(przed, widacElement())) zamknijElement();
+  wyboryDokumentu.przywroc(dokument().tresc, coOtwarte());
 }
 
 export const cofnijNaEkranie = (): void => krok('cofnij');

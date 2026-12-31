@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { Punkt } from '@strzemie/powierzchnie';
 import type { IdWidoku } from '../scena/kadr.ts';
 import type { RodzajPodparcia } from '@strzemie/edycja/powierzchnia';
+import { wyboryDokumentu } from '../stan/wybory.ts';
 
 /** `pret` jest tylko przy kratownicy. */
 export type Narzedzie = 'obrys' | 'podpora' | 'sila' | 'rozlozone' | 'pret';
@@ -64,6 +65,9 @@ const NA_START: Ekran = {
   sila: 100, rozlozone: 10, otwarte: null, wpis: null, kreska: [{ x: 0.5, y: 0 }, { x: 0.5, y: 1 }], skala: 1, przeplyw: 0, wOpisie: false,
 };
 export const useEkran = create<Ekran>(() => NA_START);
+
+wyboryDokumentu.wraca(useEkran, ({ zaznaczone, otwarte }) => ({ zaznaczone, otwarte }));
+
 export const ekran = (): Ekran => useEkran.getState();
 export const ustaw = (z: Partial<Ekran>): void => useEkran.setState(z);
 export const odNowa = (z: Partial<Ekran> = {}): void => useEkran.setState(({ przeplyw, wOpisie }) => ({ ...NA_START, przeplyw: przeplyw + 1, wOpisie, ...z }));

@@ -242,7 +242,7 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 Otwarty jest jeden dokument: `Projekt` albo `Uklad`. Zapis, nazwa, cofanie i link pytają o niego `stan/dokument.ts` i nie wiedzą, który to. Belka nie zna konstrukcji i działa tak jak przed jej dodaniem.
 
-Gotowa rama, kratownica, łuk i ruszt mają w dokumencie pole `zaczatek`: z jakiego wzoru i z jakich wymiarów powstały. Pola wymiarów widać wtedy, gdy rysunek jest dokładnie tym wzorem (`nietknietyZaczatek` w `edycja/zaczatki.ts`), więc wracają po Cofnij, z pliku i w drugim oknie. To, co ekran mówi po doborze, `stan/przy-dokumencie.ts` trzyma przy tym stanie dokumentu, z którego powstało.
+Gotowa rama, kratownica, łuk i ruszt mają w dokumencie pole `zaczatek`: z jakiego wzoru i z jakich wymiarów powstały. Pola wymiarów widać wtedy, gdy rysunek jest dokładnie tym wzorem (`nietknietyZaczatek` w `edycja/zaczatki.ts`), więc wracają po Cofnij, z pliku i w drugim oknie. To, co ekran mówi po doborze, `stan/przy-dokumencie.ts` trzyma przy tym stanie dokumentu, z którego powstało. Zaznaczenie, otwartą grupę i oglądany schemat ekran zgłasza raz przez `wyboryDokumentu.wraca`, a `stan/wybory.ts` oddaje je po Cofnij i Ponów.
 
 Kroki, gest, Esc, Cofnij i Ponów układa jedno miejsce, `stan/kroki.ts`: dokumentu, dowolnego przekroju i zadania z mechaniki. Rygiel, żebro, płyta, słup i stopa otwarte z większego dokumentu nie mają własnej historii: to okna na ten sam dokument. `oknoNa` bierze dwie funkcje, `widok` (element z dokumentu) i `wpisz` (dokument po zmianie elementu), a resztę robi na dokumencie. Pilnują tego reguła `repo/jedna-historia` i model w `.agents/skills/verify-cofanie/`.
 

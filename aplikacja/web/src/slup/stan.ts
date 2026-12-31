@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import type { IdWidoku } from '../scena/kadr.ts';
 import type { Kierunek } from './wynik.ts';
+import { wyboryDokumentu } from '../stan/wybory.ts';
 
 export interface PunktDrogi { M: number; N: number }
 
@@ -24,6 +25,9 @@ interface StanSlupa {
 
 const NA_START: StanSlupa = { otwarte: null, zestaw: null, kierunek: null, naKrzywej: null, bylaKrzywa: null, kolory: true, widok: 'start' };
 export const useStanSlupa = create<StanSlupa>(() => NA_START);
+
+wyboryDokumentu.wraca(useStanSlupa, ({ zestaw, kierunek, otwarte }) => ({ zestaw, kierunek, otwarte }));
+
 export const ustawStan = (z: Partial<StanSlupa>): void => useStanSlupa.setState(z);
 /** Zestaw, z którym ktoś otwiera słup z zestawienia ramy. */
 let poczatek: Partial<StanSlupa> = {};

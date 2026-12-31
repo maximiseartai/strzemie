@@ -4,6 +4,7 @@ import type { KierunekStopy } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { policzona } from './model.ts';
+import { wyboryDokumentu } from '../stan/wybory.ts';
 
 export type Pokaz = 'nacisk' | 'przebicie' | 'zginanie';
 export type Uchwycone = 'sila' | 'bokL' | 'bokB' | 'wysokosc' | 'glebokosc' | 'slup' | 'obwod' | 'woda' | `warstwa-${number}`;
@@ -32,6 +33,9 @@ interface StanStopy {
 
 const PIERWSZY: StanStopy = { pokaz: 'nacisk', kombinacja: null, obwod: null, kierunek: 'L', ciagnie: null, skala: 300, przechyl: true, widok: 'start', otwarte: null, warstwa: null, wGruncie: 'nosnosc' };
 export const useStopa = create<StanStopy>(() => PIERWSZY);
+
+wyboryDokumentu.wraca(useStopa, ({ kombinacja, kierunek, obwod, warstwa, otwarte }) => ({ kombinacja, kierunek, obwod, warstwa, otwarte }));
+
 export const stanStopy = useStopa.getState;
 export const ustaw = (zmiana: Partial<StanStopy>): void => useStopa.setState(zmiana);
 /** Otwarta stopa nie dziedziczy niczego po poprzedniej, oprócz sposobu patrzenia. */

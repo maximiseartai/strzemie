@@ -1,5 +1,7 @@
 import { expect, test } from './zaplecze.ts';
 
+test.use({ pierwszyRaz: true });
+
 test('w gotowej ramie zmieniasz rozpiętość i cofasz: pola zostają i pokazują, co było', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Rama', exact: true }).click();

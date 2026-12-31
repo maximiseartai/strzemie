@@ -25,6 +25,10 @@ export const ustawSzerokosc = (px: number): void => { szerokosc = px; };
 
 const zatrzymane = new WeakSet<Event>();
 
+let zmian = 0;
+
+export const ileZmianStrony = (): number => zmian;
+
 class Nadawca {
   sluchacze: readonly Zapisany[] = [];
 
@@ -44,7 +48,7 @@ class Nadawca {
   }
 }
 
-class Wezel extends Nadawca {
+export class Wezel extends Nadawca {
   readonly nodeType: number = 1;
   readonly nodeName: string = '';
   parentNode: Wezel | null = null;
@@ -84,6 +88,7 @@ class Wezel extends Nadawca {
 
   insertBefore(w: Wezel, przed: Wezel | null): Wezel {
     w.parentNode?.removeChild(w);
+    zmian += 1;
     const i = przed === null ? this.childNodes.length : this.childNodes.indexOf(przed);
     this.childNodes = this.childNodes.toSpliced(i, 0, w);
     w.parentNode = this;
@@ -92,6 +97,8 @@ class Wezel extends Nadawca {
   }
 
   removeChild(w: Wezel): Wezel {
+    zmian += 1;
+
     if (w.contains(dokument.activeElement)) dokument.activeElement = cialo;
     this.childNodes = this.childNodes.filter((q) => q !== w);
     w.parentNode = null;
@@ -111,11 +118,20 @@ class Wezel extends Nadawca {
 class Napis extends Wezel {
   override readonly nodeType = 3;
   override readonly nodeName = '#text';
-  nodeValue: string;
+  private napis: string;
 
   constructor(tekst: string) {
     super();
-    this.nodeValue = tekst;
+    this.napis = tekst;
+  }
+
+  get nodeValue(): string {
+    return this.napis;
+  }
+
+  set nodeValue(tekst: string) {
+    zmian += 1;
+    this.napis = tekst;
   }
 
   override get textContent(): string {
@@ -177,15 +193,21 @@ export class Element extends Wezel {
   }
 
   setAttribute(nazwa: string, wartosc: string | number | boolean): void {
+    zmian += 1;
     this.atrybuty.set(nazwa, String(wartosc));
   }
 
   removeAttribute(nazwa: string): void {
+    zmian += 1;
     this.atrybuty.delete(nazwa);
   }
 
   hasAttribute(nazwa: string): boolean {
     return this.atrybuty.has(nazwa);
+  }
+
+  getAttributeNames(): string[] {
+    return [...this.atrybuty.keys()];
   }
 
   matches(selektory: string): boolean {
@@ -261,6 +283,7 @@ export class Pole extends Element {
   }
 
   set value(tekst: string) {
+    zmian += 1;
     this.tekst = tekst;
   }
 
@@ -269,6 +292,7 @@ export class Pole extends Element {
   }
 
   wpisz(tekst: string): void {
+    zmian += 1;
     this.tekst = tekst;
     nadaj('input', this, {});
   }

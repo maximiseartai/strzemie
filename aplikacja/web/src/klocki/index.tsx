@@ -12,7 +12,7 @@ import { Lista } from './Lista.tsx';
 import { PlanszaNaprezen, PunktZBliska, SilyIMaterial, TabelaPunktow, usePunkty } from './Naprezenia.tsx';
 import { Plansza } from './Plansza.tsx';
 import { DrogaRdzenia, PlanszaRdzenia, SilaRdzenia, useKroki } from './Rdzen.tsx';
-import { useKlocki, type Spojrzenie } from './stan.ts';
+import { useKlocki, wybierzPunkt, type Spojrzenie } from './stan.ts';
 import { najgorszy } from './naprezenia.ts';
 import { odRogu } from '@strzemie/edycja/klocki-przekroju';
 import { SlupSciskany } from './Wyboczenie.tsx';
@@ -31,8 +31,7 @@ export default function Klocki() {
   const [uchwyt] = useState(utworzUchwyt);
   const [ramka, szerokosc] = useSzerokosc(720);
   const rysunek = useRef<SVGSVGElement>(null);
-  /** Punkt oglądany z bliska. null = najgorszy, dopóki nikt nie wybrał innego. */
-  const [wybrany, wybierz] = useState<number | null>(null);
+  const wybrany = useKlocki((s) => s.wybranyPunkt);
 
   // Rysunek trzyma położenia z planszy, a liczby liczą się od rogu przekroju, tak jak na kartce.
   const p = useMemo(() => przekrojKlockow(klocki), [klocki]);
@@ -41,7 +40,7 @@ export default function Klocki() {
   const skrecanie = useSkrecanie(spojrzenie === 'naprezenia' ? p : null);
   const { krok, onSposob, onKrok } = useKroki(spojrzenie === 'rdzen' ? p : null);
   const zly = najgorszy(lista, useKlocki((s) => s.hipoteza));
-  const nr = Math.min(wybrany ?? (zly ? lista.indexOf(zly) : 0), Math.max(lista.length - 1, 0));
+  const nr = Math.min(wybrany === 'najgorszy' ? (zly ? lista.indexOf(zly) : 0) : wybrany, Math.max(lista.length - 1, 0));
 
   const wysokosc = 440;
   const zapisz = (sposob: Sposob) => void oddajRysunek({ svg: wymagane(rysunek.current, 'rysunek'), naglowek: podpis(p), plik: PLIKI[spojrzenie] }, sposob);
@@ -50,7 +49,7 @@ export default function Klocki() {
 
   const pytanie = spojrzenie === 'klocki' || !p ? <Lista /> : spojrzenie === 'rdzen' ? <SilaRdzenia p={p} /> : <SilyIMaterial p={p} lista={lista} />;
   const obok = !p || !odRoguPrzekroju ? null
-    : spojrzenie === 'naprezenia' ? <TabelaPunktow p={p} lista={lista} wybrany={nr} onWybierz={wybierz} uchwyt={uchwyt} />
+    : spojrzenie === 'naprezenia' ? <TabelaPunktow p={p} lista={lista} wybrany={nr} onWybierz={wybierzPunkt} uchwyt={uchwyt} />
       : <Charakterystyki p={odRoguPrzekroju} uchwyt={uchwyt} />;
   const nizej = !p || !odRoguPrzekroju ? null
     : spojrzenie === 'klocki' ? <><Wklady p={odRoguPrzekroju} /><Droga p={odRoguPrzekroju} /><SlupSciskany p={odRoguPrzekroju} /><PytaniaOPrzekroj p={odRoguPrzekroju} /></>
@@ -74,7 +73,7 @@ export default function Klocki() {
           <div ref={ramka} className={css.pole}>
             {!p || spojrzenie === 'klocki' ? <Plansza {...wspolne} zlozony={p} />
               : spojrzenie === 'rdzen' ? <PlanszaRdzenia {...wspolne} p={p} uchwyt={uchwyt} krok={krok} />
-                : <PlanszaNaprezen {...wspolne} p={p} uchwyt={uchwyt} lista={lista} wybrany={nr} onWybierz={wybierz} skrecanie={skrecanie} />}
+                : <PlanszaNaprezen {...wspolne} p={p} uchwyt={uchwyt} lista={lista} wybrany={nr} onWybierz={wybierzPunkt} skrecanie={skrecanie} />}
             <div className={css.uwagi} role="status">{uwagi.map((u) => <p key={u}>{u}</p>)}</div>
           </div>
           {obok ? <div className={css.kolumna}>{obok}</div> : null}

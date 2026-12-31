@@ -4,6 +4,7 @@ import type { CzescBelki } from '@strzemie/edycja/belka';
 import type { IdStanu } from '@strzemie/silnik';
 import type { IdWidoku } from '../scena/kadr.ts';
 import type { Rzut } from '@strzemie/edycja/kierunki';
+import { wyboryDokumentu } from './wybory.ts';
 
 export type Zaznaczenie = CzescBelki;
 
@@ -83,6 +84,8 @@ export const useWidok = create<StanWidoku>(() => ({
   ciecie: false,
   notka: false,
 }));
+
+wyboryDokumentu.wraca(useWidok, ({ zaznaczenie, otwarte }) => ({ zaznaczenie, otwarte }));
 
 export const wskazX = (x: number | null): void => useWidok.setState((s) => (s.x === x ? s : { x }));
 export const przypnijX = (x: number | null): void => useWidok.setState({ xPrzypiety: x });
