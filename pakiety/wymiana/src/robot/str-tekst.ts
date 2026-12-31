@@ -1,5 +1,5 @@
 import { KLASY_BETONU } from '@strzemie/silnik';
-import { doCyfr, zKropka } from '@strzemie/silnik/zapis';
+import { miejscaDlaCyfr, zKropka } from '@strzemie/silnik/zapis';
 import type { Wektor, Wezel } from '@strzemie/uklady';
 import { plus, razy, wektorowo, zZwPionie } from '../osie.ts';
 import type { Uwagi } from '../wynik.ts';
@@ -18,7 +18,7 @@ const NAJDLUZSZA_LISTA = 100;
 
 const MIEJSC_BEZ_WYKLADNIKA = 20;
 
-export const liczbaStr = (v: number): string => zKropka(doCyfr(v, CYFR), MIEJSC_BEZ_WYKLADNIKA).replace(/\.?0+$/, '');
+export const liczbaStr = (v: number): string => zKropka(v, miejscaDlaCyfr(v, CYFR, MIEJSC_BEZ_WYKLADNIKA)).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
 
 export function listyStr(numery: readonly number[], zakres: string): string[] {
   const przedzialy: [number, number][] = [];

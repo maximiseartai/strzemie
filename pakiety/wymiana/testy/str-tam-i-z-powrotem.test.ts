@@ -3,6 +3,7 @@ import { policzUklad, type KoniecPreta, type ObciazenieUkladu, type Uklad } from
 import { describe, expect, it } from 'vitest';
 import { losowaRama } from '../../uklady/testy/losowa-rama.ts';
 import { losowyUklad } from '../../uklady/testy/losowy-uklad.ts';
+import { liczbaStr } from '../src/robot/str-tekst.ts';
 import { silyUkladu, sprawdzSily, wczytajStr, zapiszStr, type JezykRobota, type ZapisStr } from '../src/index.ts';
 
 const ILE = 25;
@@ -63,6 +64,20 @@ describe('plik .str tam i z powrotem', () => {
 
       expect(najwiekszaRoznica(u, z), u.nazwa).toBeLessThan(1e-6);
       expect(odczyt.ok && odczyt.wartosc.uklad.przypadki.map((c) => c.dzialanie.replace('E', 'A').replace('B', 'A'))).toEqual(u.przypadki.map((c) => c.dzialanie.replace('E', 'A').replace('B', 'A')));
+    }
+  });
+});
+
+describe('liczby w pliku .str', () => {
+  it.each([[0.3, '0.3'], [0.7, '0.7'], [1200, '1200'], [100, '100'], [-5.25, '-5.25'], [1 / 3, '0.333333333333'], [1.234e-7, '0.0000001234'], [2e9, '2000000000'], [0, '0']])('%d stoi jako %s: bez wykładnika i bez śmieci z zapisu dwójkowego', (v, tekst) => {
+    expect(liczbaStr(v)).toBe(tekst);
+  });
+
+  it('żadna liczba w pliku nie ma więcej niż 12 cyfr znaczących', () => {
+    for (let ziarno = 1; ziarno <= ILE; ziarno++) {
+      const liczby = zapisany(losowaRama(ziarno), 'pl').tekst.match(/\d+\.\d+/g)!;
+
+      expect(liczby.filter((l) => l.replace('.', '').replace(/^0+/, '').length > 12)).toEqual([]);
     }
   });
 });

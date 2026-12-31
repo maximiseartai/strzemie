@@ -75,7 +75,7 @@ describe('trzy liczby na kartce', () => {
     expect(liczby!.ruch).toMatchObject({ wezel: 'S', os: 'UZ' });
     expect(liczby!.ruch.mm).toBeCloseTo((-1000 * 5 * Q * L ** 4) / (384 * EI), 6);
     expect(trzyLiczby(liczby!, { prety, wezly }).map((q) => [q.nazwa, bezOdstepow(q.gdzie), bezOdstepow(q.wartosc)])).toEqual([
-      ['Suma reakcji pionowych', 'wszystkie podpory razem', '60,0 kN'], ['Największy moment', 'pręt 1, u nas AS, 3,00 m od początku', '45,0 kNm'], ['Największe przesunięcie', 'węzeł 2, u nas S, w pionie (UZ)', '8,4 mm'],
+      ['Suma reakcji pionowych', 'wszystkie podpory razem', '60,0 kN'], ['Największy moment', 'pręt 1, u nas AS, 3,00 m od początku', '45,0 kNm'], ['Największe przesunięcie', 'węzeł 2, u nas S, w pionie (UZ)', '8,44 mm'],
     ]);
   });
 
@@ -103,7 +103,7 @@ describe('trzy liczby na kartce', () => {
     const kroki = krokiRobota(u, 'pl', doRobotaPlik(u));
 
     expect([kroki.length, rusztowanie.length]).toEqual([5, 5]);
-    expect(kroki[1]).toContain('3 węzły i 2 pręty');
+    expect(kroki[1]).toContain('Węzłów ma być 3, a prętów 2.');
     expect(kroki[3]).toContain('kombinację numer 2');
     expect(krokiRobota(u, 'en', doRobotaPlik(u))[2]).toContain('„Analysis”, „Calculations”');
   });

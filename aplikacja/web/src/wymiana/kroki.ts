@@ -1,6 +1,6 @@
 import type { Uklad } from '@strzemie/uklady';
 import type { JezykRobota, LiczbyDoPorownania } from '@strzemie/wymiana';
-import { odmiana } from '../dane/opisy.ts';
+import { miejscaDlaCyfr, zapis } from '@strzemie/silnik/zapis';
 import { zJednostka } from '../format.ts';
 import type { DoRobota } from './zapis.ts';
 
@@ -19,6 +19,10 @@ interface Nazwy {
   wezel: (id: string) => string;
 }
 
+const CYFR_RUCHU = 3;
+
+const NAJDROBNIEJ = 4;
+
 const NAZWA_SILY = { M: 'Największy moment', N: 'Największa siła podłużna' } as const;
 
 const nazwyPrzezNumer = ({ prety, wezly }: Pick<DoRobota, 'prety' | 'wezly'>): Nazwy => ({
@@ -36,7 +40,7 @@ export function trzyLiczby({ sumaReakcjiKN, sila, ruch }: LiczbyDoPorownania, nu
       nazwa: NAZWA_SILY[sila.wielkosc], wartosc: zJednostka(Math.abs(sila.wartosc), sila.wielkosc === 'M' ? 'moment' : 'sila'),
       gdzie: sila.wielkosc === 'M' ? `${pret(sila.pret)}, ${zJednostka(sila.xM, 'polozenie')} od początku` : pret(sila.pret),
     },
-    { nazwa: 'Największe przesunięcie', gdzie: `${wezel(ruch.wezel)}, ${KIERUNEK[ruch.os]}`, wartosc: zJednostka(Math.abs(ruch.mm), 'ugiecie') },
+    { nazwa: 'Największe przesunięcie', gdzie: `${wezel(ruch.wezel)}, ${KIERUNEK[ruch.os]}`, wartosc: `${zapis(Math.abs(ruch.mm), miejscaDlaCyfr(ruch.mm, CYFR_RUCHU, NAJDROBNIEJ))}\u202fmm` },
   ];
 }
 
@@ -67,11 +71,10 @@ export const MENU_ROBOTA: Readonly<Record<JezykRobota, SlowaRobota>> = {
 
 export function krokiRobota(u: Uklad, jezyk: JezykRobota, { razem }: Pick<DoRobota, 'razem'>): string[] {
   const m = MENU_ROBOTA[jezyk];
-  const [wezlow, pretow] = [u.wezly.length, u.prety.length];
 
   return [
     `Wybierz „${m.plik}”, „${m.otworz}”, a na liście rodzajów plików „.str”. Wskaż zapisany plik.`,
-    `Sprawdź, czy jest ${wezlow} ${odmiana(wezlow, 'węzeł', 'węzły', 'węzłów')} i ${pretow} ${odmiana(pretow, 'pręt', 'pręty', 'prętów')} i czy rysunek jest taki sam.`,
+    `Sprawdź, czy rysunek jest taki sam. Węzłów ma być ${u.wezly.length}, a prętów ${u.prety.length}.`,
     `Policz: „${m.analiza}”, „${m.obliczenia}”.`,
     `Otwórz „${m.widok}”, „${m.tabele}”: ${m.reakcje}, ${m.sily} i ${m.przemieszczenia}. Wybierz kombinację numer ${razem}.`,
     'Porównaj trzy liczby z tabeli niżej. Znaku nie porównuj, bo każdy program ma swój.',
