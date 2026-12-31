@@ -28,7 +28,7 @@ function wierszGitHuba(znak: string, nazwa: string, czas = ' (8.3s)'): string {
   return `Przeglądarka, część 5\tRun npm run bramka\t2026-12-31T04:40:00.0000000Z   ${znak}   10 [chromium] › aplikacja/web/e2e/rama.test.ts:245:1 › ${nazwa}${czas}`;
 }
 
-const TEST = '[chromium] › rama.test.ts › schematy palcem';
+const TEST = '[chromium] › rama.test.ts › schematy z wiatrem';
 
 function przebieg(id: number, head_branch: string, conclusion = 'failure'): Przebieg {
   return { id, head_branch, conclusion, event: 'push', status: 'completed', head_sha: `${id}`.repeat(40).slice(0, 40), html_url: '', path: '', run_started_at: '', updated_at: '' };
@@ -37,14 +37,14 @@ function przebieg(id: number, head_branch: string, conclusion = 'failure'): Prze
 describe('dziennik e2e', () => {
   it('czyta znak, projekt, nazwę i czas z wiersza GitHuba i z wiersza na tym komputerze', () => {
     const dziennik = [
-      wierszGitHuba('✘', 'schematy palcem'),
+      wierszGitHuba('✘', 'schematy z wiatrem'),
       wierszGitHuba('-', 'tylko mysz', ''),
       '  ✓  3 [drugi] › aplikacja/web/e2e/kamera.test.ts:9:1 › grupa › gest (1.2m)',
       'zwykły wiersz',
     ].join('\n');
 
     expect(testyZDziennika(dziennik)).toEqual([
-      { znak: '✘', projekt: 'chromium', nazwa: 'rama.test.ts › schematy palcem', czasS: 8.3 },
+      { znak: '✘', projekt: 'chromium', nazwa: 'rama.test.ts › schematy z wiatrem', czasS: 8.3 },
       { znak: '-', projekt: 'chromium', nazwa: 'rama.test.ts › tylko mysz', czasS: 0 },
       { znak: '✓', projekt: 'drugi', nazwa: 'kamera.test.ts › grupa › gest', czasS: 72 },
     ]);
@@ -70,10 +70,10 @@ describe('historia porażki', () => {
     const pobrane: number[] = [];
 
     const dzienniki = new Map([
-      [1, wierszGitHuba('✘', 'schematy palcem')],
-      [2, wierszGitHuba('✓', 'schematy palcem')],
-      [3, wierszGitHuba('✘', 'schematy palcem')],
-      [4, wierszGitHuba('✘', 'schematy palcem')],
+      [1, wierszGitHuba('✘', 'schematy z wiatrem')],
+      [2, wierszGitHuba('✓', 'schematy z wiatrem')],
+      [3, wierszGitHuba('✘', 'schematy z wiatrem')],
+      [4, wierszGitHuba('✘', 'schematy z wiatrem')],
       [5, 'padły typy, e2e nie ruszyło'],
     ]);
 
@@ -102,7 +102,7 @@ describe('historia porażki', () => {
     expect(await historiaZGitHuba(github, przebieg(1, 'main'), pustyKatalog())).toEqual([expect.stringContaining('nie udało się pobrać')]);
   });
 
-  it('WebKit na tym komputerze porównuje się z wcześniejszymi bramkami stąd', () => {
+  it('e2e na tym komputerze porównuje się z wcześniejszymi bramkami stąd', () => {
     const katalog = pustyKatalog();
 
     for (const [sha, znak] of [
