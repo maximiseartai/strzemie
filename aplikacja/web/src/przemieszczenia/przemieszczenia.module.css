@@ -1367,6 +1367,30 @@ figure > figcaption {
 .maleNiewiadome {
   width: min(100%, 26rem);
 }
+.danePreta {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+  width: min(100%, 24rem);
+}
+.punktWykresu {
+  display: grid;
+  gap: var(--odstep-rzeczy);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.punktWykresu legend {
+  padding: 0;
+  font-weight: 600;
+}
+.odczytanaSila {
+  fill: var(--tekst);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.odczytanaSila path {
+  stroke: var(--tekst);
+}
 .znaczenie {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

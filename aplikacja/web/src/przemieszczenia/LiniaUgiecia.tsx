@@ -3,7 +3,7 @@ import { Link2 } from 'lucide-react';
 import { belkaNaLiterach, MIARY, najwiekszeUgiecie, naLiterach, naLiterachTex, odPrzyczyn, rownanieClebscha, ulamekZLiczby, wielokrotnoscTex, zRownania, type RownanieClebscha } from '@strzemie/metody';
 import type { Rachunek } from '@strzemie/uklady';
 import { Wzor } from '../obliczenia/Wzor.tsx';
-import { PoleLiczbowe, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
+import { PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { Arkusz, type Policzona, type PropsMetody } from './Arkusz.tsx';
 import { KrokiLiter } from './KrokiLiter.tsx';
 import { KrokiUgiecia } from './KrokiUgiecia.tsx';
@@ -17,12 +17,12 @@ import css from './przemieszczenia.module.css';
 
 const NAJDALEJ_PX = 46;
 
-const ZNAM = [{ wartosc: 'obciazenie', etykieta: 'Znam obciążenie' }, { wartosc: 'linia', etykieta: 'Znam linię ugięcia' }] as const;
+const ZNAM = [{ wartosc: 'obciazenie', etykieta: 'Znam obciążenie' }, { wartosc: 'linia', etykieta: 'Znam linię ugięcia' }, { wartosc: 'momenty', etykieta: 'Znam wykres M' }] as const;
 
 export function CoZnam() {
   const znam = usePrzemieszczenia((s) => s.ugiecie.znam);
 
-  return <Segmenty nazwa="Co jest dane" wartosc={znam} opcje={ZNAM} onZmiana={(wybrane) => ustaw((s) => ({ ugiecie: { ...s.ugiecie, znam: wybrane } }))} />;
+  return <Wybor nazwa="Co jest dane" wartosc={znam} opcje={ZNAM} onZmiana={(wybrane) => ustaw((s) => ({ ugiecie: { ...s.ugiecie, znam: wybrane } }))} />;
 }
 
 const drogaPrzed = (wynik: Policzona, pret: string): number => wynik.model.prety.slice(0, wynik.model.numerPreta.get(pret)).reduce((suma, p) => suma + p.L, 0);

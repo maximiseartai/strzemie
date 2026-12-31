@@ -60,7 +60,8 @@ test('rama i zmienna sztywność: ekran mówi dlaczego, a przycisk pokazuje belk
 
 test('z podanej linii ugięcia: obciążenie, siła poprzeczna w punkcie i zły zapis', async ({ page }) => {
   await otworz(page, PRZYKLADY.belkaZWysiegnikiem.nazwa);
-  await page.getByRole('button', { name: 'Znam linię ugięcia' }).click();
+  await page.getByRole('combobox', { name: 'Co jest dane' }).click();
+  await page.getByRole('option', { name: 'Znam linię ugięcia' }).click();
 
   const wzor = page.getByRole('textbox', { name: /w\(x\)/ });
   await wzor.fill('3x^4 - 5x^3 + x^2');
@@ -87,4 +88,20 @@ test('wynik na literach: dokładne ułamki, a po zmianie L te same ugięcia inac
   await expect.poll(() => wzor('stale')).toContain(String.raw`\frac{8\,qL^{3}}{243}`);
   await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('od lewego końca');
   await bezUwag(page, 'linia ugięcia na literach');
+});
+
+test('z wykresu momentów: siła w załamaniu, a wygięty odcinek to obciążenie rozłożone', async ({ page }) => {
+  await otworz(page, PRZYKLADY.belkaZWysiegnikiem.nazwa);
+  await page.getByRole('combobox', { name: 'Co jest dane' }).click();
+  await page.getByRole('option', { name: 'Znam wykres M' }).click();
+
+  for (const [pole, wartosc] of [['Moment w punkcie 1, kNm', '3'], ['Moment w punkcie 2, kNm', '6'], ['Miejsce punktu 3, m', '3,5']] as const) {
+    await page.getByRole('textbox', { name: pole }).fill(wartosc);
+    await page.keyboard.press('Enter');
+  }
+
+  await expect(odpowiedz(page).getByRole('heading')).toHaveText('Na belce leży siła 5,5 kN w dół w x = 2 m');
+  await page.getByRole('textbox', { name: 'Wygięcie za punktem 1, kNm' }).fill('4');
+  await page.keyboard.press('Enter');
+  await expect(odpowiedz(page).getByRole('heading')).toContainText('8 kN/m w dół od 0 do 2 m');
 });

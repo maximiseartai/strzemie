@@ -5,6 +5,7 @@ import { kluczWiezi, STREFA_DOMYSLNA, symbole, type Ciecie, type Czestosc, type 
 import type { Tresc } from '../stan/dokument.ts';
 import { zapamietajOznaczenia, zapamietaneOznaczenia } from './pamiec-oznaczen.ts';
 import type { IdPrzykladu, Zadanie } from './zadania.ts';
+import type { WykresMomentow } from './ZMomentow.tsx';
 
 export type Zrodlo = 'moja' | IdPrzykladu;
 /** Kolejne metody z zajęć dopisuje się tutaj i w `METODY`. */
@@ -70,7 +71,7 @@ interface StanEkranu {
   wzajemnosc: { dzialania: readonly [string | null, string | null]; punkty: readonly [{ pret: string; x: number } | null, { pret: string; x: number } | null] };
   linia: { szukana: string | null; przekroj: { pret: string; x: number } | null; tor: readonly string[] | null; sila: { pret: string; x: number } | null };
 
-  ugiecie: { znam: 'obciazenie' | 'linia'; zapis: 'liczby' | 'litery'; metrowWL: number | null; miejsce: { pret: string; x: number } | null; wzor: string; L: number; x: number };
+  ugiecie: { wykresM: WykresMomentow; znam: 'obciazenie' | 'linia' | 'momenty'; zapis: 'liczby' | 'litery'; metrowWL: number | null; miejsce: { pret: string; x: number } | null; wzor: string; L: number; x: number };
 
   /** Więź do kontroli kinematycznej. null = pierwsza, która się nadaje. */
   kontrola: string | null;
@@ -82,7 +83,7 @@ interface StanEkranu {
   otwarte: string[];
 }
 
-const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, ugiecie: { znam: 'obciazenie', zapis: 'liczby', metrowWL: null, miejsce: null, wzor: '2x^4 - 12x^3 + 54x', L: 3, x: 1 }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
+const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, ugiecie: { wykresM: { punkty: [{ xM: 0, MkNm: 4 }, { xM: 2, MkNm: 10 }, { xM: 5, MkNm: 0 }], wygieciaKNm: [0, 0] }, znam: 'obciazenie', zapis: 'liczby', metrowWL: null, miejsce: null, wzor: '2x^4 - 12x^3 + 54x', L: 3, x: 1 }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,

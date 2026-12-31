@@ -17,6 +17,16 @@ function porownajWygladZDzialaniem(): string[] {
 
       return width > 2 && height > 2 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && !el.closest('.tylko-czytnik, .katex, [inert]');
     },
+    przyciety(el: Element, x: number, y: number): boolean {
+      for (let e = el.parentElement; e; e = e.parentElement) {
+        if (getComputedStyle(e).overflow === 'visible') continue;
+        const { left, right, top, bottom } = e.getBoundingClientRect();
+
+        if (x < left || x > right || y < top || y > bottom) return true;
+      }
+
+      return false;
+    },
     podkreslony: (el: Element): boolean => getComputedStyle(el).textDecorationLine.includes('underline'),
     maTekst: (el: Element): boolean => [...el.childNodes].some((w) => w.nodeType === Node.TEXT_NODE && (w.textContent ?? '').trim() !== ''),
     napis: (el: Element): string => (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 40),
@@ -105,7 +115,7 @@ function porownajWygladZDzialaniem(): string[] {
     for (const [x, y] of [[(left + right) / 2, (top + bottom) / 2], [(left + right) / 2, top + ODSUNIECIE_OD_BRZEGU], [(left + right) / 2, bottom - ODSUNIECIE_OD_BRZEGU]] as const) {
       const trafiony = document.elementFromPoint(x, y);
 
-      if (trafiony && !el.contains(trafiony) && !trafiony.contains(el) && !cosWidac(trafiony, el)) bledy.add(`niewidoczna rzecz zasłania przycisk: ${gdzie(trafiony)} nad ${gdzie(el)}`);
+      if (trafiony && !el.contains(trafiony) && !trafiony.contains(el) && !wyglad.przyciety(el, x, y) && !cosWidac(trafiony, el)) bledy.add(`niewidoczna rzecz zasłania przycisk: ${gdzie(trafiony)} nad ${gdzie(el)}`);
     }
   }
 

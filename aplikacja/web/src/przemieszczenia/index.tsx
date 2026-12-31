@@ -27,6 +27,7 @@ import { Statecznosc } from './Statecznosc.tsx';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
 import { TwierdzeniaOWzajemnosci } from './Wzajemnosc.tsx';
 import { ZLinii } from './ZLinii.tsx';
+import { ZMomentow } from './ZMomentow.tsx';
 import { ID_PRZYKLADOW, PRZYKLADY, zginaSieUkosnie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
 
@@ -63,7 +64,11 @@ export default function Przemieszczenia() {
     </section>
   );
 
-  if (metoda === 'ugiecie' && ugiecie.znam === 'linia') return <ZLinii gora={<section className={css.pytanie} aria-label="Zadanie"><Wybor nazwa="Metoda" wartosc={metoda} opcje={NAZWY_METOD} onZmiana={wybierzMetode} /></section>} />;
+  if (metoda === 'ugiecie' && ugiecie.znam !== 'obciazenie') {
+    const Odwrotnie = ugiecie.znam === 'linia' ? ZLinii : ZMomentow;
+
+    return <Odwrotnie gora={<section className={css.pytanie} aria-label="Zadanie"><Wybor nazwa="Metoda" wartosc={metoda} opcje={NAZWY_METOD} onZmiana={wybierzMetode} /></section>} />;
+  }
 
   const powod = !podstawa.wynik.ok ? podstawa.wynik.uwagi[0]?.tresc ?? 'Tego układu nie da się policzyć.'
     : !jestPlaski(podstawa.uklad) ? 'Ta konstrukcja jest przestrzenna, a zadania na tym ekranie są płaskie.' : zginaSieUkosnie(podstawa.uklad) ? 'Ta belka jest obrócona i zgina się w dwóch płaszczyznach naraz, a zadania na tym ekranie są płaskie.' : null;

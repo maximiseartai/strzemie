@@ -55,17 +55,17 @@ test('miernik widzi niewidoczną rzecz nad przyciskiem i element wzoru, który w
   await expect(page.getByRole('button', { name: 'Tabela' })).toBeVisible();
   expect(await bledyWygladu(page)).toEqual([]);
 
-  await page.getByRole('main').first().evaluate((main) => {
-    const dodaj = (html: string): void => {
+  await page.evaluate((podlozone) => {
+    for (const [i, html] of podlozone.entries()) {
       const el = document.createElement('div');
-      el.style.cssText = 'position: relative; z-index: 9; display: inline-block';
+      el.style.cssText = `position: fixed; left: 50%; top: ${40 + 20 * i}%; z-index: 9999`;
       el.innerHTML = html;
-      main.prepend(el);
-    };
-
-    dodaj('<button style="border: 1px solid">Zasłonięty</button><span class="szyba" style="position: absolute; inset: 0"></span>');
-    dodaj('<span class="katex"><span class="katex-html"><span class="base" style="display: inline-block; height: 20px">wzór<span style="position: relative; top: -40px; display: inline-block; width: 20px; height: 20px"></span></span></span></span>');
-  });
+      document.body.append(el);
+    }
+  }, [
+    '<button style="border: 1px solid">Zasłonięty</button><span class="szyba" style="position: absolute; inset: 0"></span>',
+    '<span class="katex"><span class="katex-html"><span class="base" style="display: inline-block; height: 20px">wzór<span style="position: relative; top: -40px; display: inline-block; width: 20px; height: 20px"></span></span></span></span>',
+  ]);
 
   const bledy = (await bledyWygladu(page)).join('\n');
 
