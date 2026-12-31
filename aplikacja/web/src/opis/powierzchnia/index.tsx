@@ -26,6 +26,7 @@ function dokumentPowierzchni(o: OpisPowierzchni): DokumentOpisu {
 
   return {
     nazwa: o.p.nazwa,
+    liczy: o.s.stan === 'bezWyniku' ? o.s.liczy : o.s.stan === 'sciana' && o.s.kratownica === 'szuka',
     zalozenia: <Kawalki><MaterialyPowierzchni p={o.p} /></Kawalki>,
     czesci: [{ id: naglowek.id, nazwa: tytulPozycji(naglowek), sekcje: ({ pelne }) => sekcjeKartki(naglowek, rozdzialyPowierzchni(o, pelne, SZER_TRESCI), false) }],
     brakuje: (wybrane) => [ZALOZENIA, ...(wybrane.has(naglowek.id) ? [{ tytul: tytulPozycji(naglowek), punkty: [...NIE_SPRAWDZA[o.p.praca]] }] : [])],

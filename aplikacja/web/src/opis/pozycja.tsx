@@ -289,7 +289,7 @@ export const KROKI_STOPY = {
 
 const BEZ_PRETOW = 'Nie ma jeszcze prętów, więc nie ma czego sprawdzić.';
 
-const WYSOKOSC_KRZYWEJ_PX = 250;
+const WYSOKOSC_KRZYWEJ_PX = 226;
 
 function KrzywaNosnosci({ s, szerokosc }: { s: SlupUkladu; szerokosc: number }) {
   const nr = s.wynik.miarodajny;

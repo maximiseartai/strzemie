@@ -89,8 +89,8 @@
   display: grid;
   grid-template: 8mm var(--wys-tresci) 8mm / minmax(0, 1fr);
   align-content: space-between;
-  width: 210mm;
-  height: 297mm;
+  width: var(--szer);
+  height: var(--wys);
   padding: 11mm 18mm 9mm;
   overflow: hidden;
   background: var(--tlo);
@@ -275,22 +275,6 @@
 }
 .tabela td {
   white-space: nowrap;
-}
-@media screen {
-  .kartki[data-pomniejszone] .tabela tbody tr {
-    border-top: 0;
-  }
-  .kartki[data-pomniejszone] .tabela tbody :is(th, td) {
-    position: relative;
-  }
-  .kartki[data-pomniejszone] .tabela tbody :is(th, td)::before {
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    border-top: var(--linia);
-    content: '';
-  }
 }
 .tabela[data-warunki] {
   table-layout: fixed;
@@ -589,9 +573,6 @@ tr[data-status='przekroczone'] .miernik span {
     display: block;
     overflow: visible;
     padding: 0;
-  }
-  .kartki {
-    zoom: 1 !important;
   }
   .strona {
     break-after: page;

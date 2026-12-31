@@ -162,9 +162,6 @@
     overflow: visible;
     padding: 0;
   }
-  .kartki {
-    zoom: 1 !important;
-  }
   .kartka {
     page: kartka-a4;
     break-after: page;
