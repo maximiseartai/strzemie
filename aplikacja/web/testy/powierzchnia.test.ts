@@ -8,7 +8,7 @@ import { cofnijNaEkranie, dokument, naEkraniePowierzchnia, otworzTresc, ponowNaE
 import { odwolajGestPowierzchni, usePowierzchnia, zakonczGestPowierzchni, zmienPowierzchnie } from '../src/stan/powierzchnia.ts';
 import { otworzProjekt } from '../src/stan/projekt.ts';
 import { useUklad } from '../src/stan/uklad.ts';
-import { ILE_NITEK, jestPoliczone, licz, podpowiedz, wPodporze, type WynikPlyty, type WynikTarczy } from '../src/powierzchnia/licz.ts';
+import { ILE_NITEK, jestPoliczone, licz, podpowiedz, wPodporze, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import {
   dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, NAJWEZEJ, obszar, obszarOtworu, podeprzyjZwykle, przesunNaroze, przesunOtwor, przesunPoKrawedzi, przesunWezel, rozsun, uporzadkuj, ustawLezenie, ustawOtwor, ustawPochodzenie, usun, usunZKratownicy, wytnijDrzwi, zCiezarem,
 } from '@strzemie/edycja/powierzchnia';

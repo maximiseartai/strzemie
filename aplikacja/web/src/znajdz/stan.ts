@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { IdOddzialywania } from '@strzemie/silnik';
 import type { Ceny } from '@strzemie/uproszczony';
 import { useProjekt } from '../stan/projekt.ts';
-import { NAJSZERSZA, NAJWYZSZA } from './siatka.ts';
+import { NAJSZERSZA, NAJWYZSZA } from '@strzemie/edycja/znajdz/siatka';
 
 /** Przykładowe ceny robót, nie z cennika. Te same, którymi mierzono przegląd w `eksperyment/wersja-2`. */
 export const CENY: Ceny = { beton: { 20: 415, 25: 430, 30: 450, 35: 475, 40: 500, 45: 525, 50: 550 }, stal: 6, deskowanie: 90 };

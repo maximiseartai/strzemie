@@ -8,7 +8,7 @@ import { Tok } from '../obliczenia/Slad.tsx';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { KRESKA, Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import { ZnakKraty, ZnakPretow, type Znak } from '../ui/znaki.tsx';
-import { jestPoliczone, type WynikPlyty, type WynikTarczy } from './licz.ts';
+import { jestPoliczone, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, useWynik } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
 import cssTabeli from './obliczenia.module.css';

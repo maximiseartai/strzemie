@@ -14,8 +14,8 @@ import { Narzucone, Pytanie } from './Pytanie.tsx';
 import { CENY, useZnajdz, type Kryterium, type Ograniczenia } from './stan.ts';
 import { miesciSie, najlepsze, punkty, type Punkt } from './wybor.ts';
 import Wykres from './Wykres.tsx';
-import { zBelki } from './z-belki.ts';
-import { betonyDla, szukane, zloz } from './zlecenie.ts';
+import { zBelki } from '@strzemie/edycja/znajdz/z-belki';
+import { betonyDla, szukane, zloz } from '@strzemie/edycja/znajdz/zlecenie';
 import css from './znajdz.module.css';
 
 const KRYTERIA: readonly { wartosc: Kryterium; etykieta: string }[] = [

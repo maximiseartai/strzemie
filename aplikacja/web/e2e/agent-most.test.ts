@@ -121,7 +121,7 @@ test('odświeżenie w trakcie polecenia od razu kończy czekanie i niczego nie p
   await expect.poll(async () => (await serwer.lista()).length).toBe(1);
   const { migawka, zlec } = zlecenia(serwer);
   const m = await migawka();
-  const [{ id }] = (await serwer.lista()) as [{ id: string }];
+  const { id } = (await serwer.lista())[0]!;
   const czeka = zlec({ co: 'usunZapisany', wersja: m.wersja, id });
   await expect(page.getByText(/^Agent chce usunąć/)).toBeVisible();
   const start = Date.now();

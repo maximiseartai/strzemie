@@ -3,16 +3,15 @@
  * Siły są wtedy te same co w ramie, więc cały widok belki działa bez zmian. Kombinacje biorą je z ramy przypadek po przypadku, przez `sily`.
  */
 import {
-  geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Tablica,
+  geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Tablica, type WynikAnalizy,
 } from '@strzemie/silnik';
 import {
   katyKierunku, kierunekSily, osiePreta, policzUklad, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
 } from '@strzemie/uklady';
-import { PRACA_W_BELCE, zakonczPraceWBelce, zmienUklad, type OtwartyPret } from '../stan/uklad.ts';
-import { idZRamy, jestZRamy } from '../stan/z-ramy.ts';
+import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
   czesciObciazenia, dlugosc, gabaryt, jestPionowy, jestZelbetowy, konce, nazwaPreta, nowyId, pret, rola, uporzadkuj, ustawBeton, ustawKsztalt, wezel, wWezle, zCiezarem, zPrzypadkiem,
-} from '@strzemie/edycja/uklad';
+} from './uklad.ts';
 
 export const daSieOtworzyc = (u: Uklad, p: Pret): boolean => jestZelbetowy(u, p) && rola(u, p) === 'rygiel';
 
@@ -257,13 +256,19 @@ function silyZRamy(u: Uklad, id: string, belka: Projekt): Przypadek[] | null {
 
 // ---------------------------------------------------------------- dla widoków belki
 
-/** Oprócz tego, co widzą widoki belki, umie zamienić belkę na konstrukcję i z powrotem, bez zmiany tego, co jest na ekranie. */
-export interface PretRamy extends OtwartyPret {
+export interface Rygiel {
+  nazwa: string;
+  poczatek: Projekt;
   doUkladu(belka: Projekt): Uklad;
   zUkladu(uklad: Uklad): Projekt;
+  sily(belka: Projekt): Przypadek[] | null;
+  doProby(belka: Projekt): Projekt;
+  popraw(wynik: WynikAnalizy): WynikAnalizy;
+  slupy: ReadonlyMap<string, { dol: boolean; gora: boolean }>;
+  uwaga: string;
 }
 
-export function otwartyPret(u0: Uklad, id: string): PretRamy {
+export function rygielRamy(u0: Uklad, id: string): Rygiel {
   const poczatek = belkaZPreta(u0, id);
   const uklady = new WeakMap<Projekt, Uklad>();
   const proby = new WeakMap<Projekt, Projekt>();
@@ -279,14 +284,7 @@ export function otwartyPret(u0: Uklad, id: string): PretRamy {
   const N = (belka: Projekt) => belka.obciazenia.find((o) => o.id === idZRamy('N'));
   const zUkladu = (u: Uklad): Projekt => (u === u0 ? poczatek : belkaZPreta(u, id));
   return {
-    element: { id, nr: 0 }, nazwa, poczatek, doUkladu, zUkladu, zamknij: zakonczPraceWBelce,
-    przyjmij: (belka) => {
-      const nowy = doUkladu(belka);
-      zmienUklad(() => nowy, PRACA_W_BELCE);
-      // Inny przekrój to inna sztywność, więc rama oddaje teraz prętowi inne siły.
-      const zSilami = zUkladu(nowy);
-      return JSON.stringify(zSilami.obciazenia) === JSON.stringify(belka.obciazenia) ? belka : zSilami;
-    },
+    nazwa, poczatek, doUkladu, zUkladu,
     sily: (belka) => silyZRamy(doUkladu(belka), id, belka),
     doProby: (belka) => {
       const sila = N(belka);
@@ -296,7 +294,7 @@ export function otwartyPret(u0: Uklad, id: string): PretRamy {
       return bez;
     },
     popraw: (w) => (w.ok && zespolony ? { ...w, analiza: { ...w.analiza, sprawdzenia: w.analiza.sprawdzenia.filter((s) => s.id !== 'odrywanie' && s.id !== 'docisk') } } : w),
-    slupy, przyklad: maPrzykladoweZbrojenie,
+    slupy,
     uwaga: 'Siły są z ramy liczonej sprężyście. Jej ugięcia z rysami i smukłości rygla program jeszcze nie sprawdza.',
   };
 }

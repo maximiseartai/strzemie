@@ -7,11 +7,11 @@ import { OPCJE_POCHODZENIA } from '../dane/opisy.ts';
 import { Pole, PoleWyboru } from '../dane/pola.tsx';
 import { zJednostka } from '../format.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
-import { NAJSZERSZA, NAJWYZSZA, SZEROKOSCI, WYSOKOSCI } from './siatka.ts';
+import { NAJSZERSZA, NAJWYZSZA, SZEROKOSCI, WYSOKOSCI } from '@strzemie/edycja/znajdz/siatka';
 import { klasa } from './slowa.ts';
 import { CENY, ogranicz, useZnajdz, type Ograniczenia } from './stan.ts';
-import { ROZPIETOSC, wymien, type ZBelki } from './z-belki.ts';
-import type { Szukane } from './zlecenie.ts';
+import { ROZPIETOSC, wymien, type ZBelki } from '@strzemie/edycja/znajdz/z-belki';
+import type { Szukane } from '@strzemie/edycja/znajdz/zlecenie';
 import css from './znajdz.module.css';
 
 const zmien = useZnajdz.setState;

@@ -7,7 +7,7 @@ import { kierunekObciazenia, maKierunek } from '../stan/kierunki.ts';
 import { CIEZAR_BEZ_PLYTY, zeStropu } from '@strzemie/strop';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { useJestPlyta, useUklad } from '../stan/uklad.ts';
-import { jestZRamy } from '../stan/z-ramy.ts';
+import { jestZRamy } from '@strzemie/edycja/z-ramy';
 import { useWidok } from '../stan/widok.ts';
 import { DodajStrop, WierszStropu } from '../strop/index.tsx';
 import { Dodaj, Dymek, KRESKA, NAKLADKA, Przycisk, Przyciski } from '../ui/index.tsx';

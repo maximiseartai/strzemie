@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { analizuj, proba, zapasBelki, zProjekt, type Projekt, type SilyWewnetrzne, type WynikAnalizy } from '@strzemie/silnik';
 import { stanTeraz, wykresPreta, zUklad, type Uklad } from '@strzemie/uklady';
 import { punkt, SCHEMATY, ukladZe } from '../e2e/schematy.ts';
-import { belkaZPreta, daSieOtworzyc, maPrzykladoweZbrojenie, otwartyPret } from '../src/uklad/belka.ts';
+import { belkaZPreta, daSieOtworzyc, maPrzykladoweZbrojenie } from '@strzemie/edycja/rygiel';
+import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
 import { dodajPret, dodajRozlozone, dodajSile, powielWGlab, pret, pustyUklad, uporzadkuj, zCiezarem, type Punkt } from '@strzemie/edycja/uklad';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
-import { jestZRamy } from '../src/stan/z-ramy.ts';
+import { jestZRamy } from '@strzemie/edycja/z-ramy';
 import { policzony } from './uklad-pomoc.ts';
 
 type Policzona = Extract<WynikAnalizy, { ok: true }>;

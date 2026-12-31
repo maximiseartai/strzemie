@@ -1,7 +1,7 @@
 /** Z przejrzanych przekrojów: te, które mieszczą się w ograniczeniach, brzeg chmury i lista najlepszych. */
 import type { WariantBelki } from '@strzemie/uproszczony';
-import type { Ocena } from './projekt.ts';
-import type { Przekroj } from './siatka.ts';
+import type { Ocena } from '@strzemie/edycja/znajdz/projekt';
+import type { Przekroj } from '@strzemie/edycja/znajdz/siatka';
 import type { Kryterium, Ograniczenia, Wskazany } from './stan.ts';
 
 /** Tyle najlepszych stoi na liście. */

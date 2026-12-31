@@ -5,7 +5,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ladnaLiczba, podzialki, type Zakres } from '../wykresy/skala.ts';
 import { zapis } from '../format.ts';
-import { NAJWYZSZA, SZEROKOSCI, WYSOKOSCI } from './siatka.ts';
+import { NAJWYZSZA, SZEROKOSCI, WYSOKOSCI } from '@strzemie/edycja/znajdz/siatka';
 import { ocenaWariantu } from './praca.ts';
 import { RysunekPrzekroju } from './RysunekPrzekroju.tsx';
 import { klasa, wartosc, wymiary } from './slowa.ts';

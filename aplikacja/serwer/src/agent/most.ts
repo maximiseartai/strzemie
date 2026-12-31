@@ -120,7 +120,7 @@ export function nowyMost(adres: () => string): MostOkien {
     },
     ile: () => podlaczone().length,
     zamknij: () => {
-      for (const o of [...okna.values()]) {
+      for (const o of okna.values()) {
         o.nadaj?.({ co: 'koniec' });
         usun(o);
       }

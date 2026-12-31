@@ -8,7 +8,7 @@ import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Pusto } from '../ui/index.tsx';
 import type { Px } from '../uklad/kamera.ts';
 import { naroza } from './bryla.ts';
-import { jestPoliczone, type Policzone } from './licz.ts';
+import { jestPoliczone, type Policzone } from '@strzemie/edycja/powierzchnia-wynik';
 import { doCm, obszar } from '@strzemie/edycja/powierzchnia';
 import { ekran, ustaw, useEkran } from './stan.ts';
 import { useWynik, znajdz } from './wynik.ts';

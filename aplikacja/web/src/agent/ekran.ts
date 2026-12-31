@@ -1,4 +1,6 @@
 import type { Ekran, ZmianaEkranu } from '@strzemie/narzedzia/okno';
+import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
+import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { dokument, jestBelka, jestPowierzchnia, jestStopa, jestTeczka, naEkranieUklad, type Tresc } from '../stan/dokument.ts';
 import { jestSamymSlupem, otworzPret, pokazSlup, useUklad } from '../stan/uklad.ts';
 import { otworzElement as zaznaczICzesc, useWidok, type Zaznaczenie } from '../stan/widok.ts';
@@ -25,9 +27,8 @@ export async function otworzNaEkranie(id: string, nr = 0): Promise<boolean> {
   const { uklad } = useUklad.getState();
   const pret = uklad?.prety.find((p) => p.id === id);
   if (!uklad || !pret) return false;
-  const [{ daSieOtworzyc, otwartyPret }, { daSieOtworzycSlup }] = await Promise.all([import('../uklad/belka.ts'), import('@strzemie/edycja/slup')]);
   if (daSieOtworzycSlup(uklad, pret)) pokazSlup(id);
-  else if (daSieOtworzyc(uklad, pret)) otworzPret(otwartyPret(uklad, id));
+  else if (daSieOtworzyc(uklad, pret)) otworzPret((await import('../uklad/otwarty-pret.ts')).otwartyPret(uklad, id));
   else return false;
   return true;
 }
@@ -76,7 +77,7 @@ export async function zrobZrzut(): Promise<{ typ: string; base64: string } | nul
   [kopia.width, kopia.height] = [Math.round(obraz.width * skala), Math.round(obraz.height * skala)];
   const rysuj = kopia.getContext('2d');
   if (!rysuj) return null;
-  rysuj.fillStyle = '#fff';
+  rysuj.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--tlo');
   rysuj.fillRect(0, 0, kopia.width, kopia.height);
   rysuj.drawImage(obraz, 0, 0, kopia.width, kopia.height);
   return { typ: 'image/png', base64: kopia.toDataURL('image/png').slice('data:image/png;base64,'.length) };

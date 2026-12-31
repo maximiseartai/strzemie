@@ -15,6 +15,8 @@
     "@strzemie/silnik": "*",
     "@strzemie/strop": "*",
     "@strzemie/uklady": "*",
-    "@strzemie/zadania": "*"
+    "@strzemie/uproszczony": "*",
+    "@strzemie/zadania": "*",
+    "@strzemie/zestaw": "*"
   }
 }

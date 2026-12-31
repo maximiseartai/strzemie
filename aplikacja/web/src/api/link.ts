@@ -1,5 +1,5 @@
 /** Rzecz w linku: część adresu po znaku #, której przeglądarka nie wysyła na serwer. */
-import { koduj, odkoduj } from './kod.ts';
+import { koduj, odkoduj } from '@strzemie/edycja/kod';
 import { powiadom } from './powiadomienia.tsx';
 
 /** `rodzaj` mówi, co jest w środku, na przykład `belka`: same małe litery. */

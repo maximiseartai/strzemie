@@ -7,10 +7,10 @@ import { zastosuj } from '../prety/zastosuj.ts';
 import { useWidok } from '../stan/widok.ts';
 import { KRESKA, Przycisk } from '../ui/index.tsx';
 import { ocenaWariantu, type Ustalone } from './praca.ts';
-import { naProjekt } from './projekt.ts';
+import { naProjekt } from '@strzemie/edycja/znajdz/projekt';
 import { klasa, wymiary, zbrojenie } from './slowa.ts';
 import { BEZ_OGRANICZEN, useZnajdz, type Kryterium } from './stan.ts';
-import { wymien } from './z-belki.ts';
+import { wymien } from '@strzemie/edycja/znajdz/z-belki';
 import type { Punkt } from './wybor.ts';
 import css from './znajdz.module.css';
 

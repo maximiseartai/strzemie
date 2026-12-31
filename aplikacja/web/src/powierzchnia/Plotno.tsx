@@ -11,7 +11,7 @@ import { Przycisk } from '../ui/index.tsx';
 import { przybliz, useKamera, zUkosa } from '../uklad/kamera.ts';
 import { BETON, brylaKsztaltu, brylaPodpor, brylaSiatki, mieszaj, rampa, utworzRysunek, type Rysunek3D } from './bryla.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
-import { jestPoliczone, type Policzone } from './licz.ts';
+import { jestPoliczone, type Policzone } from '@strzemie/edycja/powierzchnia-wynik';
 import { wymiar } from '@strzemie/edycja/powierzchnia';
 import { Nakladka } from './Nakladka.tsx';
 import { jestWygieta, najwiekszeUgiecie, powiekszenie, ugiecieNaObrazie } from './obraz.ts';

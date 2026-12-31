@@ -2,13 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { analizuj, nowyProjekt, projektStartowy, PRZEKROJE_DOMYSLNE, RODZAJE_PODPOR, type Obciazenie, type Projekt } from '@strzemie/silnik';
 import { podziel, polacz, przeszukaj, type WariantBelki, type Zadanie } from '@strzemie/uproszczony';
-import { naProjekt, ocen, type Ocena, type Zlecenie } from '../src/znajdz/projekt.ts';
-import { ilePrzekrojow, przejrzyj, type Przekroj } from '../src/znajdz/siatka.ts';
+import { naProjekt, ocen, type Ocena, type Zlecenie } from '@strzemie/edycja/znajdz/projekt';
+import { ilePrzekrojow, przejrzyj, type Przekroj } from '@strzemie/edycja/znajdz/siatka';
 import { BEZ_OGRANICZEN, CENY, type Kryterium } from '../src/znajdz/stan.ts';
 import { ILE, klucz, miesciSie, najlepsze, punkty, type Punkt } from '../src/znajdz/wybor.ts';
 import { osWartosci } from '../src/znajdz/Wykres.tsx';
-import { zBelki, type ZBelki } from '../src/znajdz/z-belki.ts';
-import { betonyDla, szukane, zloz } from '../src/znajdz/zlecenie.ts';
+import { zBelki, type ZBelki } from '@strzemie/edycja/znajdz/z-belki';
+import { betonyDla, szukane, zloz } from '@strzemie/edycja/znajdz/zlecenie';
 
 const START = projektStartowy();
 const NOWY = nowyProjekt();

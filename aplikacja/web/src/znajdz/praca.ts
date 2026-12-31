@@ -1,8 +1,8 @@
 /** Przegląd i sprawdzanie poza wątkiem ekranu. Trwający przegląd dobiega do końca, a potem rusza najnowszy, więc przy ciąganiu wynik zmienia się na żywo. */
 import { useEffect, useState } from 'react';
 import { podziel, type WariantBelki } from '@strzemie/uproszczony';
-import type { Ocena, Zlecenie } from './projekt.ts';
-import type { Przekroj } from './siatka.ts';
+import type { Ocena, Zlecenie } from '@strzemie/edycja/znajdz/projekt';
+import type { Przekroj } from '@strzemie/edycja/znajdz/siatka';
 import type { Kryterium, Wskazany } from './stan.ts';
 import Sprawdzacz from './sprawdzacz.ts?worker&inline';
 import Szukacz from './szukacz.ts?worker&inline';

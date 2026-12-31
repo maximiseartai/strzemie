@@ -15,7 +15,7 @@ import { ZnakKraty, ZnakNitek, ZnakObrysu, ZnakPlyty, ZnakPodpory, ZnakPreta, Zn
 import { PoleNarzedzia, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { KLAWISZ, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
-import { jestPoliczone, type Policzone, type Wynik, type WynikTarczy } from './licz.ts';
+import { jestPoliczone, type Policzone, type Wynik, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import {
   bezKratownicy, dodajRozlozone, krawedz, lezy, linie, maCiezar, obszar, obszarOtworu, pochodzenie, podeprzyjZwykle, przesunNaroze, przesunWezel, rodzajPodpory, ustawLezenie, ustawOtwor, ustawPochodzenie, wPodkladce, zCiezarem, zmienObciazenie, zmienPodpore,
   zmienPromien, zmienRodzajPodpory, type Obciazenie, type Podpora, type RodzajPodparcia,

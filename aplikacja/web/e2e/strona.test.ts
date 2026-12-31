@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, resolve } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
-import { koduj } from '../src/api/kod.ts';
+import { koduj } from '@strzemie/edycja/kod';
 import { STARTOWA, wytrzyma, zSila } from './silnik.ts';
 import {
   doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzWidok, test as podstawa, ustawSile, zMenu, zmienNazwe,

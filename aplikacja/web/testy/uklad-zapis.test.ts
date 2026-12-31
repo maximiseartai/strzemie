@@ -6,7 +6,7 @@ import { nowaBelka, nowaKonstrukcja, otworzZapisany, zapisz } from '../src/api/z
 import { cofnijNaEkranie, dokument, naEkranieUklad, zmienNazwe } from '../src/stan/dokument.ts';
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
 import { cofnijUklad, otworzPret, otworzUklad, useUklad, zamknijPret, zmienUklad } from '../src/stan/uklad.ts';
-import { otwartyPret } from '../src/uklad/belka.ts';
+import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
 import { dodajPret, pustyUklad, rola } from '@strzemie/edycja/uklad';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 

@@ -9,7 +9,7 @@ import {
 } from '@strzemie/powierzchnie';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useWidok } from '../stan/widok.ts';
-import { jestPoliczone, maDuzoPrzypadkow, type Podpowiedz, type Policzone, type Wynik, type WynikTarczy, type Zlecenie } from './licz.ts';
+import { jestPoliczone, maDuzoPrzypadkow, type Podpowiedz, type Policzone, type Wynik, type WynikTarczy, type Zlecenie } from '@strzemie/edycja/powierzchnia-wynik';
 import { dodajPretKratownicy } from '@strzemie/edycja/powierzchnia';
 import type { Oddane, Praca } from './pracownik.ts';
 import Pracownik from './pracownik.ts?worker&inline';
