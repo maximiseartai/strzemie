@@ -325,4 +325,11 @@ test('skręcana skrzynka: obok dokładnych naprężeń stoi wzór Bredta z zaję
 
   const najcienszaScianka = 4e6 / (2 * 94 * 152 * 6);
   await expect(page.getByRole('region', { name: 'Skręcanie ze wzoru dla cienkich ścianek' })).toContainText(`tak jak na zajęciach: ${najcienszaScianka.toFixed(2).replace('.', ',')} MPa`);
+
+  const kat = page.getByRole('region', { name: 'Kąt skręcenia' });
+  const naMetr = await kat.getByRole('heading').textContent();
+  await kat.getByRole('textbox', { name: 'Długość pręta, m' }).fill('3');
+  await page.keyboard.press('Enter');
+  await expect(kat.getByRole('heading')).not.toHaveText(naMetr!);
+  await expect(kat.getByRole('heading')).toHaveText(/^Koniec pręta obróci się o 0,\d+\srad$/);
 });

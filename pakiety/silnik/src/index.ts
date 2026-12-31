@@ -60,6 +60,8 @@ export { najwiekszeCienkoscienneMPa, wSciancePodMomentemMPa, wzorCienkoscienny, 
 
 export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klockow.ts';
 
+export { katSkrecenia, type KatSkrecenia } from './przekroj/kat-skrecenia.ts';
+
 export { krokiWyboczenia, naprezenieKrytyczne, smukloscGraniczna, wyboczenieKlockow, type PretSciskany, type Wyboczenie } from './przekroj/wyboczenie-klockow.ts';
 
 export {

@@ -1,6 +1,6 @@
 /** Mechanika budowli: cała droga na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
 import type { Locator, Page } from '@playwright/test';
-import { czteryCyfry, metodaSil, odPrzyczyn, przygotujPrzemieszczenie, rownania, ruchPunktu, wedlugPrzyczyn, wPunkcie, wspolczynnik } from '@strzemie/metody';
+import { czteryCyfry, metodaSil, odPrzyczyn, pracaUkladu, przygotujPrzemieszczenie, rownania, ruchPunktu, wedlugPrzyczyn, wPunkcie, wspolczynnik } from '@strzemie/metody';
 import { policzUklad, type Uklad } from '@strzemie/uklady';
 import { koduj } from '@strzemie/edycja/kod';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
@@ -78,6 +78,10 @@ test('rama: tabela z formularza, podział na figury bez zmiany sumy i wskazana f
   await otworzKrok(page, 'wynik');
   await krok(page, 'wynik').getByRole('button', { name: `${tekst(1000 * ruchPunktu(z, ['sily'], 'pionowo'))}\u202fmm` }).click();
   await expect(odpowiedz(page).getByRole('heading')).toHaveText(/w dół$/);
+
+  await otworzKrok(page, 'praca');
+  await expect(krok(page, 'praca')).toContainText(tekst(pracaUkladu(z.wynik).zewnetrznaKJ));
+  await expect(krok(page, 'praca')).toContainText('To twierdzenie Clapeyrona.');
 });
 
 test('trzy przyczyny osobno i razem', async ({ page }) => {

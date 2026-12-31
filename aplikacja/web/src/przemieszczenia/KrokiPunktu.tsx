@@ -12,6 +12,7 @@ import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
+import { krokPracy } from './KrokPracy.tsx';
 import { wKolorze } from './kolory-stanow.ts';
 import { jednostkaRuchu, literaTex, nazwaKierunku, ruch, W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
@@ -102,6 +103,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
         </>
       ),
     },
+    ...(samaPrzyczyna === 'sily' ? krokPracy(zadanie.wynik, kratownica, litery) : []),
   ];
   return <Kroki kroki={kroki} />;
 }
