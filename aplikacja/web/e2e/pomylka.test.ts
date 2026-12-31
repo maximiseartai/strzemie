@@ -3,6 +3,7 @@ import { NAZWY_POMYLEK, POMYLKI } from '@strzemie/silnik';
 import { policzPomylki, type MozliwaPomylka } from '../src/pomylka/licz.ts';
 import { zdanieWyboru } from '../src/pomylka/slowa.ts';
 import { bezUwag } from './axe.ts';
+import { jestObok } from './lista.ts';
 import { STARTOWA } from './silnik.ts';
 import { expect, odpowiedz, test, zamknijGrupe } from './zaplecze.ts';
 
@@ -37,7 +38,7 @@ const NAJMNIEJSZE_OKNO = { width: 1280, height: 640 };
 async function przejdzDoPomylki(page: Page): Promise<void> {
   const wejscie = page.getByRole('button', { name: 'Błąd na budowie' });
 
-  if (!(await wejscie.isVisible())) await zamknijGrupe(page);
+  if (!(await jestObok(odpowiedz(page), wejscie))) await zamknijGrupe(page);
 
   await wejscie.click();
   await expect(page.getByRole('heading', { name: 'Co, jeśli na budowie ktoś się pomyli?' })).toBeVisible();
@@ -134,7 +135,7 @@ test.describe('mniej ruchu', () => {
     const dalej = page.getByRole('button', { name: 'Następna chwila' });
     await expect(dalej).toBeVisible();
 
-    while (await dalej.isVisible()) await dalej.click();
+    while (await jestObok(page.getByRole('heading', { name: 'Co, jeśli na budowie ktoś się pomyli?' }), dalej)) await dalej.click();
 
     await expect(page.getByRole('button', { name: 'Od nowa' })).toBeVisible();
     await expect(page.getByText(mozliwa('coDrugieStrzemie').skutek)).toBeVisible();

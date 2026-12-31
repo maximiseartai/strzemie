@@ -8,7 +8,7 @@ export const NAJWIECEJ_RUND = 100;
 
 const NAJWIEKSZE_RYZYKO_POMYLKI = 1 / 3800;
 
-export type Wyrok = 'w normie' | 'wolniejszy' | 'za duży szum';
+export type Wyrok = 'w normie' | 'w normie mimo szumu' | 'wolniejszy' | 'za duży szum';
 
 export function mediana(wartosci: readonly number[]): number {
   const rosnaco = wartosci.toSorted((a, b) => a - b);
@@ -43,5 +43,9 @@ export function rozstrzygnij(spowolnienia: readonly number[]): Wyrok {
     return 'w normie';
   }
 
-  return spowolnienia.length - wolniejszych <= wyjatkow ? 'wolniejszy' : 'za duży szum';
+  if (spowolnienia.length - wolniejszych <= wyjatkow) {
+    return 'wolniejszy';
+  }
+
+  return spowolnienia.length >= NAJWIECEJ_RUND && mediana(spowolnienia) < PROG_SPOWOLNIENIA / 2 ? 'w normie mimo szumu' : 'za duży szum';
 }

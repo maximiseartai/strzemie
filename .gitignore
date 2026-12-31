@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-strona/
+dist-testy/
 *.db
 *.db-*
 .venv/

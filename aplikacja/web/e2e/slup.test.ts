@@ -220,15 +220,20 @@ test('stopa pod słupem dostaje jego siły, a powrót oddaje ten sam słup', asy
   await expect(page.getByRole('button', { name: 'Policz stopę' })).toBeVisible();
 });
 
-test('bez uwag o dostępności na każdym widoku słupa', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
+for (const nazwy of [['Wysokość i podpory', 'Kształt'], ['Materiały', 'Zbrojenie', 'Siły']]) {
+  test(`dostępność: ${nazwy.join(', ')}`, async ({ page }) => {
+    await nowySlup(page);
+
+    for (const nazwa of nazwy) {
+      await grupa(page, nazwa);
+      await bezUwag(page, nazwa);
+    }
+  });
+}
+
+test('dostępność: słup, warunki, wykresy, próba i obliczenia', async ({ page }) => {
   await nowySlup(page);
   await bezUwag(page);
-  for (const nazwa of ['Wysokość i podpory', 'Kształt', 'Materiały', 'Zbrojenie', 'Siły']) {
-    await grupa(page, nazwa);
-    await bezUwag(page);
-  }
-  await page.locator('[aria-keyshortcuts][aria-expanded="true"]').click();
   await odpowiedz(page).getByRole('button').click();
   await bezUwag(page);
   for (const widok of ['Wykresy', 'Próba', 'Obliczenia'] as const) {

@@ -16,14 +16,19 @@ export const rysunek = (page: Page): Locator => page.getByRole('group', { name: 
 export const narzedzie = (page: Page, nazwa: 'Pręt' | 'Podpora' | 'Przegub' | 'Siła' | 'Obciążenie' | 'Moment'): Locator => page.getByRole('group', { name: 'Narzędzia' }).getByRole('button', { name: nazwa });
 
 /** Gdzie na ekranie jest punkt konstrukcji, z tej samej kamery, którą widać. */
-export async function naEkranie(page: Page, p: Punkt): Promise<Px> {
-  await ustoi(page, async () => await rysunek(page).getAttribute('data-kamera'));
+export async function naRysunku(gdzie: Locator, p: Punkt): Promise<Px> {
+  await ustoi(gdzie.page(), () => gdzie.getAttribute('data-kamera'));
 
-  const [k, r] = await rysunek(page).evaluate((el) => [JSON.parse(el.getAttribute('data-kamera')!), el.getBoundingClientRect().toJSON()] as [Kamera, { x: number; y: number }]);
+  const [k, r] = await gdzie.evaluate((el) => [JSON.parse(el.getAttribute('data-kamera')!), el.getBoundingClientRect().toJSON()] as [Kamera, { x: number; y: number }]);
   const [sa, ca, se, ce] = [Math.sin(k.az), Math.cos(k.az), Math.sin(k.el), Math.cos(k.el)];
   const [dx, dy, dz] = [p.x - k.srodek.x, p.y - k.srodek.y, p.z - k.srodek.z];
   return [r.x + k.cx + k.s * (ca * dx - sa * dz), r.y + k.cy - k.s * (-sa * se * dx + ce * dy - ca * se * dz)];
 }
+
+export const naEkranie = (page: Page, p: Punkt): Promise<Px> => naRysunku(rysunek(page), p);
+
+export const obrazStoi = (gdzie: Locator): Promise<string> => ustoi(gdzie.page(), () => gdzie.innerHTML());
+
 async function skala(page: Page): Promise<number> {
   return (JSON.parse((await rysunek(page).getAttribute('data-kamera'))!) as Kamera).s;
 }
@@ -142,7 +147,6 @@ export async function narysuj(r: Reka, s: Schemat): Promise<void> {
   if (przestrzen) {
     r.mysl();
     await r.przycisk(page.getByRole('button', { name: 'Z ukosa' }));
-    await page.waitForTimeout(300);
   }
 
   // Pręty leżące na sobie rysuje się każdy osobno, od końca do końca.
@@ -172,7 +176,6 @@ export async function narysuj(r: Reka, s: Schemat): Promise<void> {
       }
       if (i === c.length - 1 && !stoi.has(c[i]!)) await r.klawisz('Escape');
       stoi.add(c[i]!);
-      await page.waitForTimeout(300);
     }
     c.forEach((w) => stoi.add(w));
   }

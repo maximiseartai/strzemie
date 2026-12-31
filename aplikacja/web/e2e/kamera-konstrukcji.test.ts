@@ -54,19 +54,22 @@ const EKRANY = [
 
 const azymut = (kamera: string): number => (JSON.parse(kamera) as { az: number }).az;
 
-for (const { karta, calosc, obokUchwytow } of EKRANY) {
-  test(`${karta}: z bliska da się wrócić jednym ruchem, a 0 daje ten sam obraz`, async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: karta, exact: true }).click();
+async function zWzorem(page: Page, { karta, calosc }: (typeof EKRANY)[number]) {
+  await page.goto('/');
+  await page.getByRole('button', { name: karta, exact: true }).click();
 
-    if (karta === 'Strop') await otworzWidok(page, '3D');
-    const rysunek = page.locator('[data-kamera]');
-    const obraz = async () => (await rysunek.getAttribute('data-kamera'))!;
-    const przycisk = page.getByRole('button', { name: calosc });
-    await expect(rysunek).toBeVisible();
-    await page.keyboard.press('0');
-    const wzor = await ustoi(page, obraz);
-    const { przybliz, obroc } = await reka(page, rysunek);
+  if (karta === 'Strop') await otworzWidok(page, '3D');
+  const rysunek = page.locator('[data-kamera]');
+  const obraz = async () => (await rysunek.getAttribute('data-kamera'))!;
+  await expect(rysunek).toBeVisible();
+  await page.keyboard.press('0');
+
+  return { obraz, wzor: await ustoi(page, obraz), przycisk: page.getByRole('button', { name: calosc }), ...(await reka(page, rysunek)) };
+}
+
+for (const ekran of EKRANY) {
+  test(`${ekran.karta}: z bliska wraca się jednym ruchem, przyciskiem albo klawiszem`, async ({ page }) => {
+    const { przycisk, przybliz } = await zWzorem(page, ekran);
     await przybliz(PUSTY_ROG);
     await expect(przycisk).toBeVisible();
     await przycisk.click();
@@ -75,8 +78,11 @@ for (const { karta, calosc, obokUchwytow } of EKRANY) {
     await expect(przycisk).toBeVisible();
     await page.keyboard.press('0');
     await expect(przycisk, 'klawisz działa także wtedy, gdy ta strona jest już wybrana').toBeHidden();
-    await ustoi(page, obraz);
-    await obroc(obokUchwytow, [0.6, 0.4]);
+  });
+
+  test(`${ekran.karta}: po obrocie i przybliżeniu 0 daje ten sam obraz co na początku`, async ({ page }) => {
+    const { obraz, wzor, przycisk, przybliz, obroc } = await zWzorem(page, ekran);
+    await obroc(ekran.obokUchwytow, [0.6, 0.4]);
     await expect.poll(async () => azymut(await obraz()), 'ręka obróciła obraz, a nie chwyciła siły ani węzła').not.toBeCloseTo(azymut(wzor), 2);
     await przybliz(PUSTY_ROG);
     await expect(przycisk).toBeVisible();

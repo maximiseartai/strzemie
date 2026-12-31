@@ -82,6 +82,7 @@
     "repo/jedna-kolejka": "error",
     "repo/jeden-pomiar": "error",
     "repo/zapis-po-ciszy": "error",
+    "repo/sztywne-czekanie": "error",
     "repo/lista-gotowa": "error",
     "repo/jeden-zamek-przegladarek": "error",
     "import/default": "off",

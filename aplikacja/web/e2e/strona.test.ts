@@ -210,7 +210,7 @@ test.describe('belka w linku', () => {
 test.describe('bez sieci', () => {
   test.use({ spodziewane: /ERR_CONNECTION_REFUSED|Could not connect to the server|Failed to load resource/ });
 
-  test('po pierwszym otwarciu działa każdy widok, zapis i ponowne otwarcie', async ({ page, context, hosting }) => {
+  test('po pierwszym otwarciu działa każdy widok', async ({ page, hosting }) => {
     await page.goto('./');
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await hosting.wylacz();
@@ -225,8 +225,12 @@ test.describe('bez sieci', () => {
     await expect(odpowiedz(page)).toHaveText(/^Uniesie jeszcze \d/);
     await doDruku(page, 'Notka z obliczeniami');
     await expect(page.getByRole('article')).toHaveCount(1);
-    await page.keyboard.press('Escape');
-    await otworzWidok(page, '3D');
+  });
+
+  test('po pierwszym otwarciu działa zapis i ponowne otwarcie', async ({ page, context, hosting }) => {
+    await page.goto('./');
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await hosting.wylacz();
     await ustawSile(page, 12);
     await zapisano(page);
 
