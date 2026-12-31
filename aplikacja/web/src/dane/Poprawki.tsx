@@ -6,9 +6,9 @@ import { liczba, zJednostka } from '../format.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { zaznacz } from '../stan/widok.ts';
-import { mniejRuchu } from '../stan/zniszczenie.ts';
 import { Dodaj, Przycisk, Przyciski } from '../ui/index.tsx';
 import type { Znak } from '../ui/znaki.tsx';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { popraw, zmienRaz } from './edycja.ts';
 import css from './podpora.module.css';
 
@@ -43,7 +43,7 @@ export function PoprawkiWGrupie({ mechanizm }: { mechanizm: UkladZmienny }) {
   useEffect(() => {
     if (document.activeElement instanceof HTMLInputElement) return;
     // Nowy przegub sam przewija się na widok, więc czekamy, aż to zrobi.
-    const klatka = requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'nearest', behavior: mniejRuchu() ? 'auto' : 'smooth' }));
+    const klatka = requestAnimationFrame(() => void przewinPoRozwinieciu(() => ref.current, { block: 'nearest', plynnie: true }));
     return () => cancelAnimationFrame(klatka);
   }, []);
   return <div ref={ref} className={css.wGrupie}><Poprawki mechanizm={mechanizm} /></div>;
