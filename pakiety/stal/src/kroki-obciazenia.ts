@@ -26,6 +26,8 @@ interface Skladnik {
   mnoznik: number;
 }
 
+const krotko = (liczba: Liczba): Czlon => wpiszKrotko(liczba, 4);
+
 function zNormy(parametry: ParametryKombinacji, { dzialanie, mnoznik }: Skladnik): Czlon {
   const [pierwszy, ...reszta] = (zCzegoMnoznik(parametry, dzialanie, mnoznik) ?? []).map(({ parametr, wartosc }) => wpiszKrotko(Liczba.zNormy(wartosc, { norma: 'EC0:2004', punkt: parametr ? 'tabl. A1.2(B)' : 'tabl. A1.1' }), 4));
 
@@ -37,21 +39,21 @@ const razem = (czlony: readonly Czlon[]): Czlon => czlony.reduce((a, b) => czlon
 export function krokiObciazenia({ o, pas, parametry }: ZebraneObciazenie, { krok }: Slad): ObciazeniaWKrokach {
   const dane = Liczba.dane(o);
   const zPasa = pas && Liczba.dane(pas);
-  const rozstaw = zPasa && wpiszKrotko(zPasa.rozstawM, 3);
-  const ciezar = znaczaco(dane.ciezarBelkiKNm, 3);
-  const nr = o.skladniki.map((s, i) => ({ ...s, zapis: dane.skladniki.slice(i, i + 1).map((d) => znaczaco(d.kNm, 2)) }));
+  const rozstaw = zPasa && krotko(zPasa.rozstawM);
+  const ciezar = krotko(dane.ciezarBelkiKNm);
+  const nr = o.skladniki.map((s, i) => ({ ...s, zapis: dane.skladniki.slice(i, i + 1).map((d) => krotko(d.kNm)) }));
   const [wlasny, ...inne] = nr;
   const [stale, zmienne] = [inne.filter((s) => s.dzialanie === 'G'), inne.filter((s) => s.dzialanie !== 'G')];
 
   const gk = krok({
     symbol: 'g_k', nazwa: 'Obciążenie stałe', punkt: 'EC0, 4.1.2', jednostka: 'kN/m', wynik: o.staleKNm, opis: pas ? 'Belka zbiera strop z pasa o szerokości równej rozstawowi belek i niesie jeszcze siebie.' : 'Wszystko, co leży na belce na stałe, razem z nią samą.',
     wzor: pas ? S`g_k = g_{stropu} \cdot a + g_{belki}` : S`g_k = \sum g + g_{belki}`,
-    ...podstaw`${zPasa && rozstaw ? czlon`${znaczaco(zPasa.staleKNm2, 2)} \cdot ${rozstaw} + ${ciezar}` : razem([...stale.flatMap((s) => s.zapis), ciezar])}`,
+    ...podstaw`${zPasa && rozstaw ? czlon`${krotko(zPasa.staleKNm2)} \cdot ${rozstaw} + ${ciezar}` : razem([...stale.flatMap((s) => s.zapis), ciezar])}`,
   });
 
   const qk = zmienne.length === 0 ? null : krok({
     symbol: 'q_k', nazwa: 'Obciążenie zmienne', punkt: 'EC0, 4.1.2', jednostka: 'kN/m', wynik: o.zmienneKNm, opis: pas ? 'Obciążenie użytkowe z tego samego pasa stropu.' : 'Obciążenia, które przychodzą i odchodzą.',
-    wzor: pas ? S`q_k = q_{stropu} \cdot a` : S`q_k = \sum q`, ...podstaw`${zPasa && rozstaw ? czlon`${znaczaco(zPasa.zmienneKNm2, 2)} \cdot ${rozstaw}` : razem(zmienne.flatMap((s) => s.zapis))}`,
+    wzor: pas ? S`q_k = q_{stropu} \cdot a` : S`q_k = \sum q`, ...podstaw`${zPasa && rozstaw ? czlon`${krotko(zPasa.zmienneKNm2)} \cdot ${rozstaw}` : razem(zmienne.flatMap((s) => s.zapis))}`,
   });
 
   const jednakoweStale = stale.every((s) => s.mnoznik === wlasny?.mnoznik);

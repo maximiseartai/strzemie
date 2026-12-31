@@ -6,13 +6,15 @@ import { zaznaczeniePola } from '../dane/uwagi.ts';
 import type { Zaznaczenie } from '../stan/widok.ts';
 import { daneRamy, jestRama } from './dane-ramy.ts';
 import { poleDanej } from './pole-danej.ts';
+import { zWielkiej } from './wielka-litera.ts';
 
 export interface Dokumenty {
-  readonly projekt: Projekt;
+  readonly projekt: Projekt | null;
   readonly teczka: Teczka | null;
   readonly element: string | null;
   readonly skad: SkadDana;
   readonly zRamy: boolean;
+  readonly otworzWRamie: ((pole: string) => (() => void) | null) | null;
 }
 
 export interface WierszDrogi {
@@ -28,8 +30,6 @@ export interface WierszDrogi {
 }
 
 type Sciezka = readonly string[];
-
-const zWielkiej = (tekst: string): string => tekst.replace(/^[a-ząćęłńóśźż]/u, (litera) => litera.toUpperCase());
 
 const CYFR_ZNACZACYCH = 4;
 
@@ -141,11 +141,13 @@ function zRozpietosci(d: Dokumenty, sciezka: Sciezka, doc: Ugieta): WierszDrogi 
   return { klucz: `rozpietosci/${element?.id ?? ''}`, symbol: null, nazwa: zWielkiej([...(element && element.id !== d.element ? [nazwaElementu(element)] : []), 'rozpiętości'].join(', ')), wartosc: rozpietosci(doc), liczba: null, dalej: false, pole: wProjekcie(d, sciezka), cel: null, najwieksza: false };
 }
 
+const celPola = ({ projekt }: Dokumenty, pole: string | null): Zaznaczenie | null => (projekt && pole ? zaznaczeniePola(projekt, pole) : null);
+
 function celLiczby(d: Dokumenty, zrodla: readonly ZrodloLiczby[]): Zaznaczenie | null {
   const cele = zrodla.flatMap((z) => {
     const sciezka = sciezkaZrodla(z);
     const pole = sciezka && wProjekcie(d, sciezka);
-    const cel = pole ? zaznaczeniePola(d.projekt, pole) : null;
+    const cel = celPola(d, pole);
 
     return cel && cel.rodzaj !== 'podpora' ? [cel] : [];
   });
@@ -161,7 +163,7 @@ function zDanej(d: Dokumenty, z: ZrodloLiczby, sciezka: Sciezka, jednaWartosc: b
 
   return {
     klucz: sciezka.join('.'), symbol: null, nazwa, wartosc: z instanceof Liczba ? zapiszLiczbe(z.wartosc, jednostka) : z.wartosc,
-    liczba: null, dalej: false, pole, cel: pole ? zaznaczeniePola(d.projekt, pole) : null, najwieksza: false,
+    liczba: null, dalej: false, pole, cel: celPola(d, pole), najwieksza: false,
   };
 }
 
@@ -237,7 +239,7 @@ export function wierszeDrogi(d: Dokumenty, liczba: Liczba): readonly WierszDrogi
     if (!dane.has(ten)) dane.set(ten, wiersz);
   }
 
-  const ramy = [...zRamy].flatMap(([rama, dalsze]) => daneRamy(rama, dalsze)).map((dana): WierszDrogi => ({ klucz: `rama/${dana.nazwa}`, symbol: null, ...dana, liczba: null, dalej: false, pole: null, cel: null, najwieksza: false }));
+  const ramy = [...zRamy].flatMap(([rama, dalsze]) => daneRamy(rama, dalsze)).map((dana): WierszDrogi => ({ klucz: `rama/${dana.nazwa}`, symbol: null, ...dana, liczba: null, dalej: false, pole: d.otworzWRamie?.(dana.pole) ? dana.pole : null, cel: null, najwieksza: false }));
 
   return [...policzone.values(), ...dane.values(), ...ramy];
 }

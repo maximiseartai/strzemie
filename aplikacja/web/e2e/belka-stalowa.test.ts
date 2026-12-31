@@ -5,6 +5,7 @@ import { policzBelkeStalowa, type Uklad } from '@strzemie/uklady';
 import { rzutKierunku, type Kamera, type Px } from '../src/kamera/rzut.ts';
 import { odpowiedzStali } from '../src/stal/slowa.ts';
 import { bezUwag } from './axe.ts';
+import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { dane, expect, odpowiedz, otworzSzczegoly, otworzWidok, poRuchu, test, ustoi } from './zaplecze.ts';
 
 const START = belkaStalowaNaStart();
@@ -71,6 +72,39 @@ test('z listy warunków przechodzi się do rachunku, a metoda z zakładki Norma 
   await page.getByRole('button', { name: /^W uproszczeniu, 6\.3\.2\.4/ }).click();
   await expect(rozdzial(page, 'zwichrzenie-uproszczone')).toHaveAttribute('aria-expanded', 'true');
   await bezUwag(page);
+});
+
+const skadLiczba = (page: Page): Locator => page.getByRole('region', { name: 'Skąd ta liczba' });
+
+test('kliknięta nośność na zwichrzenie prowadzi do profilu, a kliknięty profil do pola, w którym się go zmienia', async ({ page }) => {
+  await otworz(page);
+  await otworzWidok(page, 'Obliczenia');
+  await rozdzial(page, 'stal-zwichrzenie').click();
+  const kroki = page.locator('[data-rozdzial="stal-zwichrzenie"]').getByRole('listitem');
+  await kroki.last().getByRole('button', { name: /skąd ta liczba$/ }).click();
+  await expect(kroki.last()).toHaveAttribute('data-droga', 'wybrany');
+  await expect(dane(page)).toHaveCount(0);
+  await bezUwag(page, 'droga liczby belki stalowej');
+  expect(await bledyOdstepow(page)).toEqual([]);
+
+  await skadLiczba(page).getByRole('list').getByRole('button', { name: /147,7/ }).click();
+  await skadLiczba(page).getByRole('button', { name: /^Profil/ }).click();
+  await expect(skadLiczba(page)).toHaveCount(0);
+  await expect(dane(page).getByRole('combobox', { name: 'Profil' })).toBeVisible();
+});
+
+test('Escape cofa drogę o jeden poziom, a klawisz grupy wraca do danych', async ({ page }) => {
+  await otworz(page);
+  await otworzWidok(page, 'Obliczenia');
+  await rozdzial(page, 'stal-zginanie').click();
+  await page.locator('[data-rozdzial="stal-zginanie"]').getByRole('button', { name: /skąd ta liczba$/ }).first().click();
+  await skadLiczba(page).getByRole('list').getByRole('button', { name: /23,35/ }).click();
+  await expect(skadLiczba(page).getByRole('list').getByRole('button', { name: /10,55/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(skadLiczba(page).getByRole('button', { name: 'Wróć do danych' })).toBeVisible();
+  await page.keyboard.press('d');
+  await expect(skadLiczba(page)).toHaveCount(0);
+  await expect(dane(page).getByRole('button', { name: /^Rozpiętość/ })).toHaveAttribute('aria-expanded', 'true');
 });
 
 const uchwyt = (page: Page): Locator => page.getByRole('slider', { name: 'Belka poprzeczna 1' });

@@ -2,12 +2,14 @@ import { useEffect } from 'react';
 import { BookOpen, Eye } from 'lucide-react';
 import { wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import type { BelkaStalowaUkladu, Uklad } from '@strzemie/uklady';
+import { useDroga, zamknijDroge } from '../droga/stan.ts';
 import { Granica } from '../powloka/Granica.tsx';
 import { ZPaskami, type ZakladkaPaska } from '../powloka/Paski.tsx';
 import { useZasloniete } from '../powloka/uklad.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Pusto } from '../ui/index.tsx';
+import { DrogaStali } from './Droga.tsx';
 import { Dane, Odpowiedz } from './Kolumna.tsx';
 import { useKlawisze } from './klawisze.ts';
 import NormaStali from './Norma.tsx';
@@ -25,6 +27,7 @@ export default function EkranStali() {
   const { sesja, uklad } = useUklad();
   const widok = useWidok((s) => s.widok);
   const panel = useWidok((s) => s.panel);
+  const droga = useDroga((s) => s.otwarta !== null);
   useKlawisze();
   useEffect(() => { if (panel === 'przekroj') useWidok.setState({ panel: 'widok' }); }, [panel]);
   useEffect(() => { if (widok !== '3d' && widok !== 'obliczenia') useWidok.setState({ widok: '3d' }); }, [widok]);
@@ -33,6 +36,7 @@ export default function EkranStali() {
     if (otwarta === sesja) return;
     otwarta = sesja;
     odNowa();
+    zamknijDroge();
   }, [sesja]);
 
   if (!uklad?.elementy?.some((e) => e.rodzaj === 'belkaStalowa')) return null;
@@ -40,7 +44,7 @@ export default function EkranStali() {
   const dokument = widok === 'obliczenia';
 
   return (
-    <ZPaskami srodek={dokument ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} odpowiedz={<Odpowiedz u={uklad} w={w} />} dane={<Dane u={uklad} w={w} />}>
+    <ZPaskami srodek={dokument ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} odpowiedz={<Odpowiedz u={uklad} w={w} />} dane={droga && w.ok ? <DrogaStali u={uklad} b={w} /> : <Dane u={uklad} w={w} />}>
       <Granica>{w.ok ? <Srodek u={uklad} b={w} dokument={dokument} /> : <Pusto>{w.uwagi.map((q) => q.tresc).join(' ')}</Pusto>}</Granica>
     </ZPaskami>
   );

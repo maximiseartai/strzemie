@@ -113,7 +113,9 @@ function odmowa({ odmowy, pominiete }: Odmowy): Extract<WynikBelkiStropowej, { o
 
 export const bezCiezaruBelki = ({ skladniki }: ObciazenieBelki): SkladnikObciazenia[] => skladniki.slice(1).map(({ dzialanie, kNm }) => ({ dzialanie, kNm }));
 
-export function policzBelkeStropowa(u: Uklad, idElementu: string): WynikBelkiStropowej {
+export type ZebranaBelka = Pick<BelkaStalowaUkladu, 'element' | 'belka' | 'obciazenie' | 'pas' | 'parametry'>;
+
+export function zbierzBelkeStropowa(u: Uklad, idElementu: string): WynikElementu<ZebranaBelka> {
   const element = u.elementy?.find((e) => e.id === idElementu);
 
   if (element?.rodzaj !== 'belkaStalowa') throw new Error(`Element ${idElementu} nie jest belką stalową.`);
@@ -141,11 +143,18 @@ export function policzBelkeStropowa(u: Uklad, idElementu: string): WynikBelkiStr
     oparcie: oparcieBelki(element, szerokosci.length > 0 ? Math.min(...szerokosci) : undefined), ...(strop && { strop }), rozpietoscM: L, przekroj, gatunek: element.gatunek, obliczenioweKNm: obciazenie.obliczenioweKNm, charakterystyczneKNm: obciazenie.charakterystyczneKNm, ktoTrzyma: ktoTrzyma(element.gornyPas, L), ...zalozeniaBelki(element),
   };
 
+  return { ok: true, sily, element, belka, obciazenie, pas: pasStropu(u, element.prety, L), parametry: r.parametry };
+}
+
+export function policzBelkeStropowa(u: Uklad, idElementu: string): WynikBelkiStropowej {
+  const zebrana = zbierzBelkeStropowa(u, idElementu);
+
+  if (!zebrana.ok) return zebrana;
+  const { belka, obciazenie: o, pas, parametry, sily } = zebrana;
   const policzona = policzBelke(belka);
 
   if (!policzona.ok) return nieDaSie(policzona.powod);
   const { wynik } = policzona;
-  const pas = pasStropu(u, element.prety, L);
 
-  return { ok: true, rodzaj: 'rownomierna', sily, element, belka, obciazenie, pas, parametry: r.parametry, pominiete: sily.pominiete, wynik, sprawdzenia: sprawdzeniaBelki(belka, wynik), kroki: krokiBelki(belka, wynik, { o: obciazenie, pas, parametry: r.parametry }) };
+  return { ...zebrana, rodzaj: 'rownomierna', pominiete: sily.pominiete, wynik, sprawdzenia: sprawdzeniaBelki(belka, wynik), kroki: krokiBelki(belka, wynik, { o, pas, parametry }) };
 }

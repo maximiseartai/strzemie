@@ -1,8 +1,9 @@
 import type { Dokument, ZrodloLiczby } from '@strzemie/silnik';
-import { Liczba } from '@strzemie/silnik';
+import { Liczba, OPIS_UZYTKOWANIA } from '@strzemie/silnik';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 import type { Uklad } from '@strzemie/uklady';
 import { poleDanej } from './pole-danej.ts';
+import { zWielkiej } from './wielka-litera.ts';
 
 interface DanaRamy {
   readonly nazwa: string;
@@ -10,9 +11,15 @@ interface DanaRamy {
   readonly prety?: readonly string[];
 }
 
+interface DanaZPolem extends DanaRamy {
+  readonly pole: string;
+}
+
 type Sciezka = readonly string[];
 
 const WYMIENIAMY = 3;
+
+const jestJednaBelka = ({ prety }: Uklad): boolean => prety.length === 1;
 
 export const jestRama = (dokument: Dokument): dokument is Uklad => 'rodzaj' in dokument && dokument.rodzaj === 'uklad';
 
@@ -59,11 +66,45 @@ const zPola = (sciezka: Sciezka, z: ZrodloLiczby): DanaRamy => {
   return { nazwa: pole?.nazwa ?? sciezka.join('.'), wartosc: z instanceof Liczba ? zJednostka(z.wartosc, pole?.jednostka ?? '') : z.wartosc };
 };
 
+const jestUzytkowaniem = (napis: string): napis is keyof typeof OPIS_UZYTKOWANIA => Object.hasOwn(OPIS_UZYTKOWANIA, napis);
+
+function danaStropu(u: Uklad, sciezka: Sciezka, z: ZrodloLiczby): DanaRamy | null {
+  const [, nr, zeStropu, , pole, i] = sciezka;
+  const o = u.obciazenia[Number(nr)];
+
+  if (zeStropu !== 'zeStropu' || o?.rodzaj !== 'liniowe' || !o.zeStropu) return null;
+  const { nazwa, wartosc } = zPola(sciezka, z);
+
+  if (pole === 'warstwy') return { nazwa: `Warstwa „${o.zeStropu.strop.warstwy[Number(i)]?.nazwa ?? ''}”, ${nazwa}`, wartosc };
+
+  if (pole === 'uzytkowanie') return { nazwa: 'Sposób użytkowania', wartosc: jestUzytkowaniem(wartosc) ? OPIS_UZYTKOWANIA[wartosc].nazwa : wartosc };
+
+  return { nazwa: pole === 'rozklad' && jestJednaBelka(u) ? 'Rozstaw belek' : zWielkiej(nazwa), wartosc };
+}
+
+const SLOWAMI = new Map([['nikt', 'nic'], ['plyta', 'płyta'], ['gornyPas', 'górny pas'], ['os', 'oś belki'], ['walcowane', 'dla walcowanych'], ['ogolna', 'ogólna']]);
+
+function danaElementu(u: Uklad, sciezka: Sciezka, z: ZrodloLiczby): DanaRamy {
+  const [, nr, pole, lista, i] = sciezka;
+  const { nazwa, wartosc } = zPola(sciezka, z);
+
+  if (pole === 'oparcie') return { nazwa: 'Szerokość oparcia', wartosc: z instanceof Liczba ? zJednostka(z.wartosc, 'mm') : wartosc };
+
+  if (lista !== 'czescDlugosci' || !(z instanceof Liczba)) return { nazwa: zWielkiej(nazwa), wartosc: SLOWAMI.get(wartosc) ?? wartosc };
+  const element = u.elementy?.[Number(nr)];
+  const dlugosc = element && 'prety' in element ? element.prety.reduce((suma, id) => suma + dlugoscPreta(u, id), 0) : Number.NaN;
+
+  return { nazwa: `Belka poprzeczna ${Number(i) + 1}`, wartosc: zJednostka(z.wartosc * dlugosc, 'm') };
+}
+
 function daneObciazenia(u: Uklad, sciezka: Sciezka, z: ZrodloLiczby): DanaRamy | null {
   const [, nr, pole] = sciezka;
   const o = u.obciazenia[Number(nr)];
 
   if (!o) return null;
+  const zeStropu = danaStropu(u, sciezka, z);
+
+  if (zeStropu) return zeStropu;
   const { nazwa, wartosc } = zPola(sciezka, z);
   const gdzie = 'prety' in o ? ktorePrety(u, o.prety, NA_PRETACH) : 'wezel' in o ? `w węźle ${o.wezel}` : '';
   const nazwaObciazenia = `„${o.nazwa ?? u.przypadki.find((p) => p.id === o.przypadek)?.nazwa ?? o.przypadek}”`;
@@ -80,22 +121,26 @@ function danaRamy(u: Uklad, sciezka: Sciezka, z: ZrodloLiczby): DanaRamy | null 
   const [grupa, nr, pole] = sciezka;
   const { nazwa, wartosc } = zPola(sciezka, z);
 
-  if (grupa === 'wezly') return pole === 'x' || pole === 'y' || pole === 'z' ? { nazwa: 'Wymiary ramy', wartosc: wymiaryRamy(u) } : { nazwa: `Węzeł ${u.wezly[Number(nr)]?.id ?? ''}, ${nazwa}`, wartosc };
+  if (grupa === 'wezly') return pole === 'x' || pole === 'y' || pole === 'z' ? { nazwa: jestJednaBelka(u) ? 'Rozpiętość' : 'Wymiary ramy', wartosc: wymiaryRamy(u) } : { nazwa: `Węzeł ${u.wezly[Number(nr)]?.id ?? ''}, ${nazwa}`, wartosc };
 
   if (grupa === 'obciazenia') return daneObciazenia(u, sciezka, z);
 
-  if (grupa === 'materialy') return { nazwa: `Materiał ramy, ${nazwa}`, wartosc };
+  if (grupa === 'materialy') return { nazwa: `${jestJednaBelka(u) ? 'Materiał belki' : 'Materiał ramy'}, ${nazwa}`, wartosc };
+
+  if (grupa === 'elementy') return danaElementu(u, sciezka, z);
 
   if (grupa !== 'przekroje') return { nazwa: `Rama, ${nazwa}`, wartosc };
   const przekroj = u.przekroje[Number(nr)];
   const prety = ktorePrety(u, u.prety.flatMap((p) => (p.przekroj === przekroj?.id ? [p.id] : [])), PRETOW);
 
+  if (przekroj?.rodzaj === 'wlasny' && przekroj.nazwa !== undefined) return { nazwa: jestJednaBelka(u) ? 'Profil' : `Profil ${prety}`, wartosc: przekroj.nazwa };
+
   return przekroj?.rodzaj === 'ksztalt' && przekroj.ksztalt.ksztalt === 'prostokat'
     ? { nazwa: `Przekrój ${prety}`, wartosc: `${zapisKrotko(przekroj.ksztalt.b, 0)} × ${zapisKrotko(przekroj.ksztalt.h, 0)}\u202fmm` } : { nazwa: `Przekrój ${prety}, ${nazwa}`, wartosc };
 }
 
-export function daneRamy(u: Uklad, zrodla: readonly (readonly [Sciezka, ZrodloLiczby])[]): readonly DanaRamy[] {
-  const dane = new Map<string, DanaRamy>();
+export function daneRamy(u: Uklad, zrodla: readonly (readonly [Sciezka, ZrodloLiczby])[]): readonly DanaZPolem[] {
+  const dane = new Map<string, DanaZPolem>();
 
   for (const [sciezka, z] of zrodla) {
     const nowa = danaRamy(u, sciezka, z);
@@ -103,8 +148,8 @@ export function daneRamy(u: Uklad, zrodla: readonly (readonly [Sciezka, ZrodloLi
     if (!nowa) continue;
     const klucz = `${nowa.nazwa}/${nowa.wartosc}`;
     const prety = [...new Set([...(dane.get(klucz)?.prety ?? []), ...(nowa.prety ?? [])])];
-    dane.set(klucz, prety.length > 0 ? { ...nowa, prety } : nowa);
+    dane.set(klucz, { ...nowa, pole: sciezka.join('.'), ...(prety.length > 0 && { prety }) });
   }
 
-  return [...dane.values()].map(({ nazwa, wartosc, prety }) => ({ nazwa: prety ? `${nazwa} ${ktorePrety(u, prety, NA_PRETACH)}` : nazwa, wartosc }));
+  return [...dane.values()].map(({ nazwa, wartosc, prety, pole }) => ({ nazwa: prety && !jestJednaBelka(u) ? `${nazwa} ${ktorePrety(u, prety, NA_PRETACH)}` : nazwa, wartosc, pole }));
 }

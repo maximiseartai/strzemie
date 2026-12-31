@@ -55,10 +55,11 @@ export function TrescDrogi({ droga, zOpisem }: { droga: CzytanaDroga; zOpisem: b
   );
 }
 
-function pokazDane({ projekt }: Dokumenty, pole: string): void {
-  const element = zaznaczeniePola(projekt, pole);
-  const grupa = grupaPola(pole);
+function pokazDane({ projekt, otworzWRamie }: Dokumenty, pole: string): void {
+  const element = projekt && zaznaczeniePola(projekt, pole);
+  const grupa = projekt && grupaPola(pole);
   zamknijDroge();
+  otworzWRamie?.(pole)?.();
 
   if (grupa) pokazPole({ grupa, element, pole: element ? null : pole });
 }

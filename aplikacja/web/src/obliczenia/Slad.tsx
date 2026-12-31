@@ -15,10 +15,13 @@ import css from './obliczenia.module.css';
 
 export function Slad({ id, nauka }: { id: string; nauka: boolean }) {
   const kroki = useKroki(id);
+
+  return kroki.length === 0 ? <p className={css.pusto}>Ten warunek nie ma osobnych obliczeń.</p> : <TokZDroga id={id} kroki={kroki} nauka={nauka} />;
+}
+
+export function TokZDroga({ id, kroki, nauka }: { id: string; kroki: readonly Krok[]; nauka: boolean }) {
   const wybrany = useDroga((s) => (s.otwarta?.sprawdzenie === id ? s.otwarta.krok : null));
   const naDrodze = useNaDrodze(id, kroki);
-
-  if (kroki.length === 0) return <p className={css.pusto}>Ten warunek nie ma osobnych obliczeń.</p>;
 
   if (nauka) return <SladDoNauki kroki={kroki} />;
 

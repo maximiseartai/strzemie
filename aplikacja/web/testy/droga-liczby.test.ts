@@ -84,7 +84,7 @@ const tekst = (d: CzytanaDroga): string => html(d).replaceAll(/<(?:math|semantic
 
 const wskazane = (e: Ekran, nazwa: string, ...nazwy: readonly string[]) => zejdz(e, 'M_{Ed}', ...nazwy).wiersze.flatMap((w) => (w.nazwa === nazwa ? [celWiersza(e.dokumenty, w)] : []));
 
-const naBryle = (e: Ekran, nazwa: string, x?: number) => e.dokumenty.projekt.obciazenia.flatMap((o) => (o.nazwa === nazwa && (x === undefined || ('x' in o && o.x === x)) ? [{ rodzaj: 'obciazenie', id: o.id }] : []));
+const naBryle = (e: Ekran, nazwa: string, x?: number) => (e.dokumenty.projekt?.obciazenia ?? []).flatMap((o) => (o.nazwa === nazwa && (x === undefined || ('x' in o && o.x === x)) ? [{ rodzaj: 'obciazenie', id: o.id }] : []));
 
 describe('droga liczby na ekranie', () => {
   it('od wykorzystania podciągu do grubości jastrychu, po jednym poziomie', () => {

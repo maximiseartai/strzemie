@@ -5,7 +5,7 @@ import { zwichrzenieUproszczone, type GrupaKrokow } from '@strzemie/stal';
 import type { BelkaStalowaUkladu } from '@strzemie/uklady';
 import { wykorzystanie, zJednostka } from '../format.ts';
 import { stopkaKartki } from '../obliczenia/norma.ts';
-import { Tok } from '../obliczenia/Slad.tsx';
+import { TokZDroga } from '../obliczenia/Slad.tsx';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { relacja, zapiszPare } from '../obliczenia/zapis.ts';
 import { nazwaOceny } from '../powloka/werdykt.ts';
@@ -57,7 +57,7 @@ function Rozdzial({ g, s, sama, nauka, onNauka }: { g: GrupaKrokow; s: Sprawdzen
         <div className={css.tresc}>
           {s && s.status !== 'przekroczone' ? <p className={css.podstawa}><Tekst>{s.opis}</Tekst> <span className={css.punkt}>{s.punkt}</span></p> : null}
           <Przyciski><Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => onNauka(!nauka)}>Krok po kroku</Przycisk></Przyciski>
-          <Tok kroki={g.kroki} nauka={nauka} />
+          <TokZDroga id={g.id} kroki={g.kroki} nauka={nauka} />
         </div>
       </ListaZwijanych.Tresc>
     </ListaZwijanych.Pozycja>

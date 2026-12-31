@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useDroga, zamknijDroge } from '../droga/stan.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { useWidok } from '../stan/widok.ts';
 import { wPolu } from '../ui/w-polu.ts';
@@ -15,7 +16,10 @@ const KIERUNEK = new Map<string, IdWidoku>([['Digit0', 'start'], ['Digit1', 'bok
 export function otworzGrupe(otwarte: Grupa | null): void {
   ustaw({ otwarte });
 
-  if (otwarte !== null) useWidok.setState({ lewySchowany: false });
+  if (otwarte === null) return;
+  useWidok.setState({ lewySchowany: false });
+
+  if (useDroga.getState().otwarta) zamknijDroge();
 }
 
 function zrob(e: KeyboardEvent): boolean {
@@ -25,7 +29,7 @@ function zrob(e: KeyboardEvent): boolean {
   if (e.key === 'Escape') {
     if (odwolajRuch()) return true;
 
-    if (panel !== null || otwarte === null) return false;
+    if (panel !== null || otwarte === null || useDroga.getState().otwarta) return false;
     ustaw({ otwarte: null });
 
     return true;

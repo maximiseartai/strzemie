@@ -31,10 +31,10 @@ const NIC_WYZEJ = () => null;
 export function dokumentyDrogi(wynik: Policzona, teczka: Teczka | null, element: OtwartyElement | null): Dokumenty {
   const { projekt } = wynik.model;
 
-  if (!teczka || !element) return { projekt, teczka: null, element: null, skad: NIC_WYZEJ, zRamy: 'zUkladu' in wynik };
+  if (!teczka || !element) return { projekt, teczka: null, element: null, skad: NIC_WYZEJ, zRamy: 'zUkladu' in wynik, otworzWRamie: null };
   const { skad } = new DrogaStropu(teczka, policzSily(teczka)).zna({ element: element.id, nr: element.nr }, projekt, ...(jestPlyta(wynik) ? [wynik.plyta] : []));
 
-  return { projekt, teczka, element: element.id, skad, zRamy: false };
+  return { projekt, teczka, element: element.id, skad, zRamy: false, otworzWRamie: null };
 }
 
 export function czytajDroge(kroki: readonly Krok[], { krok: nr, wglab }: Pick<OtwartaDroga, 'krok' | 'wglab'>, dokumenty: Dokumenty): CzytanaDroga | null {
