@@ -11,6 +11,7 @@ import { zWersjaArgumentu } from '../okno.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 
 const NAJWIECEJ_TEKSTU = 6000;
+
 export const ADRES_DOMYSLNY = 'http://localhost:4310';
 
 interface Plik {
@@ -19,18 +20,25 @@ interface Plik {
   bajty: Uint8Array;
   uwagi: string[];
 }
+
 const tekstowy = (nazwa: string, typ: string, tekst: string, uwagi: string[] = []): Plik => ({ nazwa, typ, bajty: new TextEncoder().encode(tekst), uwagi });
 
 async function plik(format: 'json' | 'csv' | 'dxf' | 'saf', { tresc, cel: c }: Awaited<ReturnType<typeof czytaj>>): Promise<Plik> {
   if (format === 'json') return tekstowy(nazwaPliku(tresc.nazwa, 'json'), 'application/json', JSON.stringify(tresc, null, 2));
+
   if (format === 'saf') {
     if (!jestBelka(tresc) && !jestUkladem(tresc)) throw new BladNarzedzia('Do SAF idzie belka albo konstrukcja z prętów.');
     const w = await zapiszSaf(jestBelka(tresc) ? ukladZBelki(tresc) : tresc);
+
     if (!w.ok) throw new BladNarzedzia(w.uwagi.map((u) => u.tresc).join(' '));
+
     return { nazwa: nazwaPliku(tresc.nazwa, 'xlsx'), typ: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bajty: w.wartosc.bajty, uwagi: w.uwagi.map((u) => u.tresc) };
   }
+
   const { projekt, wynik } = c.belka();
+
   if (!wynik.ok) throw new BladNarzedzia('Tej belki nie da się policzyć, więc nie ma czego zapisać.');
+
   return format === 'csv' ? tekstowy(nazwaPliku(projekt.nazwa, 'csv'), 'text/csv', csvBelki(projekt, wynik.analiza, 'teraz', 'excel')) : tekstowy(nazwaPliku(projekt.nazwa, 'dxf'), 'application/dxf', rysunekDxf(projekt, wynik));
 }
 
@@ -46,20 +54,29 @@ export const oddaj = narzedzie({
   wynik: z.object({ wersja: z.string(), link: z.string().optional(), plik: z.string().optional().describe('nazwa pobranego pliku'), tresc: z.string().optional(), uwagi: z.array(z.string()) }),
   wykonaj: async ({ wersja, format, element }, otoczenie) => {
     const m = await czytaj(otoczenie, { wersja, element });
+
     if (format === 'link') {
       const { agent: _, ...tresc } = m.tresc;
+
       return { wersja: m.wersja, link: `${m.adres ?? m.bezOkna?.adres ?? ADRES_DOMYSLNY}/#${slowa(tresc).link}=${await koduj(m.tresc)}`, uwagi: [m.bezOkna?.adres === null ? 'Link otworzy się na tym komputerze po uruchomieniu Strzemienia (npm start).' : 'Link otwiera się na tym komputerze, bo program działa tu lokalnie. Cały projekt jest w linku.'] };
     }
+
     if (format === 'notka') {
       zrobione(await otoczenie.okno.wykonaj({ co: 'notka', wersja: m.wersja }, otoczenie));
+
       return { wersja: m.wersja, uwagi: ['Podgląd do druku jest otwarty w oknie. Drukuje użytkownik.'] };
     }
+
     const p = await plik(format, m);
+
     if (m.bezOkna) {
       if (p.bajty.length > NAJWIECEJ_TEKSTU || format === 'saf') throw new BladNarzedzia('Bez okna Strzemienia nie ma gdzie pobrać pliku. Oddaj link: jest w nim cały projekt.');
+
       return { wersja: m.wersja, tresc: new TextDecoder().decode(p.bajty), uwagi: p.uwagi };
     }
+
     zrobione(await otoczenie.okno.wykonaj({ co: 'pobierz', wersja: m.wersja, plik: { nazwa: p.nazwa, typ: p.typ, base64: Buffer.from(p.bajty).toString('base64') } }, otoczenie));
+
     return { wersja: m.wersja, plik: p.nazwa, uwagi: p.uwagi };
   },
 });

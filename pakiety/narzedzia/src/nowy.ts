@@ -19,7 +19,9 @@ interface Zaczatek {
 
 const liczbaZ = (w: Wymiary, klucz: string, domyslnie: number, od: number, dokad: number): number => {
   const v = w[klucz] ?? domyslnie;
+
   if (typeof v !== 'number' || v < od || v > dokad) throw new BladNarzedzia(`„${klucz}” to liczba od ${od} do ${dokad}.`);
+
   return v;
 };
 
@@ -27,7 +29,9 @@ const zPrzesuwania = (id: IdZaczatku): Zaczatek => ({
   parametry: ZACZATKI[id].parametry.map((p) => ({ klucz: p.klucz, opis: 'opcje' in p ? `${p.nazwa}: ${Object.keys(p.opcje as object).join('|')}` : `${p.nazwa}, ${p.jednostka || 'sztuki'}, od ${p.min} do ${p.max}` })),
   zbuduj: (w) => {
     const wartosci: WartosciParametrow = { ...ZACZATKI[id].start };
+
     for (const p of ZACZATKI[id].parametry) if (w[p.klucz] !== undefined) wartosci[p.klucz] = 'min' in p ? liczbaZ(w, p.klucz, 0, p.min, p.max) : w[p.klucz]!;
+
     return zbudujZaczatek(id, wartosci);
   },
 });
@@ -35,9 +39,11 @@ const zPrzesuwania = (id: IdZaczatku): Zaczatek => ({
 function strop(w: Wymiary): Tresc {
   const [a, b] = [liczbaZ(w, 'dlugosc', 18, 3, 60), liczbaZ(w, 'szerokosc', 12, 3, 60)];
   const brzeg = w.brzeg ?? 'sciany';
+
   if (brzeg !== 'sciany' && brzeg !== 'slupy') throw new BladNarzedzia('„brzeg” to sciany albo slupy.');
   const [wzdluz, wPoprzek] = dwaWarianty({ dlugosc: Math.max(a, b), szerokosc: Math.min(a, b), brzeg });
   const z = zalozeniaDomyslne();
+
   return teczkaZRzutu(w.podciagi === 'szerokosc' ? wPoprzek : wzdluz, { ...z, g: liczbaZ(w, 'obciazenieStale', z.g, 0, 50), q: liczbaZ(w, 'obciazenieZmienne', z.q, 0, 50), oporGruntu: liczbaZ(w, 'oporGruntu', z.oporGruntu, 20, 2000), wysokoscSlupa: liczbaZ(w, 'wysokoscSlupa', z.wysokoscSlupa, 2, 12) });
 }
 
@@ -61,14 +67,18 @@ export const ZACZATKI_NOWEGO = {
   sciana: { parametry: [], zbuduj: () => scianaZOknem() },
   plyta: { parametry: [], zbuduj: () => plytaKwadratowa() },
 } as const satisfies Record<string, Zaczatek>;
+
 export type RodzajNowego = keyof typeof ZACZATKI_NOWEGO;
+
 export const RODZAJE_NOWEGO = Object.keys(ZACZATKI_NOWEGO) as [RodzajNowego, ...RodzajNowego[]];
 
 export function nowyDokument(rodzaj: RodzajNowego, wymiary: Wymiary, nazwa: string | undefined): Tresc {
   const wzor: Zaczatek = ZACZATKI_NOWEGO[rodzaj];
   const obce = Object.keys(wymiary).filter((k) => !wzor.parametry.some((p) => p.klucz === k));
+
   if (obce.length > 0) throw new BladNarzedzia(`${rodzaj} nie ma wymiarów: ${obce.join(', ')}. ${wzor.parametry.length > 0 ? `Są: ${wzor.parametry.map((p) => p.klucz).join(', ')}.` : 'Zmień je po otwarciu przez zmien.'}`);
   const tresc = wzor.zbuduj(wymiary);
+
   return poprawnaTresc(nazwa === undefined ? tresc : { ...tresc, nazwa });
 }
 

@@ -24,6 +24,7 @@ export function zloz(s: Szukane, z: ZBelki, projekt: Projekt, ceny: Ceny): Zlece
   const { psi0, psi2 } = TABELA_ODDZIALYWAN[s.kategoria].psi!;
   const { parametry, belka, obciazenia, nazwa, srodowisko } = projekt;
   const jakWBelce = s.L === z.L && s.g === z.g && s.q === z.q && s.kategoria === z.kategoria;
+
   return {
     zadanie: {
       L: Math.round(s.L * 1000), g: s.g, q: s.q, psi0, psi2, betony: betonyDla(z), otulina: s.otulina, szerokosci: SZEROKOSCI, wysokosci: WYSOKOSCI,

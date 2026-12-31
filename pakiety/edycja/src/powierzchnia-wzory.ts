@@ -3,7 +3,9 @@ import { PARAMETRY_PL } from '@strzemie/silnik';
 import type { Naroze, Plyta, Powierzchnia, Tarcza } from '@strzemie/powierzchnie';
 
 const { gammaC, gammaS, alfaCC, kombinacja, gammaGsup, gammaGinf, gammaQ, ksi } = PARAMETRY_PL;
+
 export const WSPOLCZYNNIKI: Powierzchnia['parametry'] = { gammaC, gammaS, alfaCC, kombinacja, gammaGsup, gammaGinf, gammaQ, ksi };
+
 /** Obciążenia wpisane już ze współczynnikami. Beton i stal zachowują swoje. */
 export const bezWspolczynnikow = (p: Powierzchnia['parametry']): Powierzchnia['parametry'] => ({ ...p, gammaGsup: 1, gammaGinf: 1, gammaQ: 1, ksi: 1 });
 
@@ -41,5 +43,6 @@ export const plytaKwadratowa = (): Plyta => ({
 /** Kartka, na której nic jeszcze nie stoi. */
 export function pusta(praca: Powierzchnia['praca']): Powierzchnia {
   const wzor = praca === 'tarcza' ? scianaZOknem() : plytaKwadratowa();
+
   return { ...wzor, nazwa: praca === 'tarcza' ? 'Ściana' : 'Płyta', obrys: [], otwory: [], podpory: [], obciazenia: [], parametry: WSPOLCZYNNIKI, materialy: { beton: 'C25/30', stal: 'B500SP', ciezar: 25 } };
 }

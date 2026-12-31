@@ -5,7 +5,9 @@ import { PROGRAMY, type StanAgenta } from '../src/agent/polecenia.ts';
 const stan = (katalog: string, windows = false): StanAgenta => ({
   wlaczony: true, polaczenie: null, polecenie: ['/opt/node', `${katalog}/agent.mjs`, katalog], plikTokenu: `${katalog}/agent-token.txt`, windows, adres: 'http://localhost:4310/mcp',
 });
+
 const program = (id: string) => PROGRAMY.find((p) => p.id === id)!;
+
 const TRUDNE = ["/home/Jan Kowalski/Strzemię", "/tmp/O'Neil/$HOME `id`", '/zwykly/katalog'];
 
 describe.each(TRUDNE)('polecenie do wklejenia, katalog %s', (katalog) => {

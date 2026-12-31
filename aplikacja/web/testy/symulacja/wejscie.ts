@@ -4,5 +4,7 @@ import { cofnijNaEkranie, dokument, ponowNaEkranie } from '../../src/stan/dokume
 import { useProjekt, zakonczGest, zmienProjekt } from '../../src/stan/projekt.ts';
 
 export const strona = { polacz, uruchomZapis, useZapis, jestZapisany, rozwiazKonflikt, cofnijNaEkranie, ponowNaEkranie, dokument, useProjekt, zakonczGest, zmienProjekt };
+
 export type Strona = typeof strona;
+
 Object.assign(globalThis, { strona });

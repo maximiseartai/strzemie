@@ -28,13 +28,17 @@ const liczba = (klucz: string, nazwa: string, jednostka: string, min: number, ma
 function luk({ rozpietosc, strzalka, prety, obciazenie }: Record<string, number>): Uklad {
   const [l, f, n] = [rozpietosc!, strzalka!, prety!];
   const r = (l * l) / (8 * f) + f / 2;
+
   const punkty = Array.from({ length: n + 1 }, (_, i): Punkt => {
     const x = (i * l) / n;
+
     return { x, y: Math.sqrt(Math.max(r * r - (x - l / 2) ** 2, 0)) - (r - f), z: 0 };
   });
+
   let u = punkty.slice(1).reduce((k, b, i) => dodajPret(k, punkty[i]!, b).u, pustyUklad());
   const [a, b] = [u.wezly[0]!.id, u.wezly.at(-1)!.id];
   u = ustawPodpore(u, new Set([a, b]), { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false });
+
   return u.prety.reduce((k, p) => dodajRozlozone(k, p.id, obciazenie!, 'dol').u, u);
 }
 
@@ -57,6 +61,7 @@ function nazwijLiterami(u: Uklad): Uklad {
   const kolejno = u.wezly.toSorted((a, b) => b.z - a.z || a.y - b.y || a.x - b.x);
   const nazwy = new Map(kolejno.map((w, i) => [w.id, `${String.fromCharCode(65 + (i % 26))}${i < 26 ? '' : Math.floor(i / 26)}`]));
   const po = (id: string) => nazwy.get(id)!;
+
   return {
     ...u, wezly: u.wezly.map((w) => ({ ...w, id: po(w.id) })), prety: u.prety.map((p) => ({ ...p, od: po(p.od), do: po(p.do) })),
     obciazenia: u.obciazenia.map((o) => ('wezel' in o ? { ...o, wezel: po(o.wezel) } : o)), ...(u.laczniki && { laczniki: u.laczniki.map((l) => ({ ...l, a: po(l.a), b: po(l.b) })) }),

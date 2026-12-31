@@ -18,6 +18,7 @@ export interface Ograniczenia {
   /** f_ck jedynego dopuszczonego betonu. null = dowolny. */
   beton: number | null;
 }
+
 export const BEZ_OGRANICZEN: Ograniczenia = { h: NAJWYZSZA, b: NAJSZERSZA, beton: null };
 
 /** Tyle najlepszych stoi na liście. */
@@ -37,6 +38,7 @@ export interface Punkt extends Przekroj {
 export function punkty(przekroje: readonly Przekroj[], kryterium: Kryterium): Punkt[] {
   return przekroje.flatMap((p) => {
     const wariant = kryterium === 'stal' ? p.najmniejStali : p.najtansza;
+
     return wariant ? [{ ...p, wariant, y: kryterium === 'stal' ? wariant.stal : wariant.koszt }] : [];
   });
 }
@@ -57,22 +59,32 @@ export interface Najlepsze {
 export function najlepsze(widoczne: readonly Punkt[], kryterium: Kryterium, ocena: (w: WariantBelki) => Ocena | undefined): Najlepsze {
   const nieznane = new Set<Punkt>();
   const odrzucone = new Set<Punkt>();
+
   const przechodzi = (p: Punkt): boolean => {
     const o = ocena(p.wariant);
+
     if (!o) nieznane.add(p);
     else if (o.przekroczone.length > 0) odrzucone.add(p);
+
     return !o || o.przekroczone.length === 0;
   };
+
   const kolejno = [...widoczne].sort((a, b) => (kryterium === 'wysokosc' ? a.h - b.h : 0) || a.y - b.y);
   const lista: Punkt[] = [];
+
   for (const p of kolejno) {
     if (lista.length === ILE) break;
+
     if (!lista.some((q) => q.b === p.b && q.h === p.h) && przechodzi(p)) lista.push(p);
   }
+
   const brzeg: Punkt[] = [];
+
   for (const p of [...widoczne].sort((a, b) => a.h - b.h || a.y - b.y)) {
     const ostatni = brzeg.at(-1);
+
     if ((!ostatni || (p.h > ostatni.h && p.y < ostatni.y)) && przechodzi(p)) brzeg.push(p);
   }
+
   return { brzeg, lista, odrzucone: [...odrzucone], nieznane: [...nieznane] };
 }

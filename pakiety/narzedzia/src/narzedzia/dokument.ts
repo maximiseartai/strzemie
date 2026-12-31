@@ -10,30 +10,47 @@ import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { werdykt, zWerdykt } from '../wspolne.ts';
 
 const LINK = /#([a-z]+)(?:=|%3D)([\w-]+)/i;
+
 const PRZYKLAD = z.enum(PRZYKLADY.map((p) => p.id) as [string, ...string[]]);
+
 const nazwa = z.string().trim().min(1).max(120);
 
 function zRobota(tekst: string): { tresc: Tresc; uwagi: string[] } | null {
   const model = czytajStr(tekst);
   const [ciag] = model ? ciagiPretow(model) : [];
+
   if (!model || !ciag) return null;
-  const dzialania = new Map(model.przypadki.flatMap((c) => { const d = dzialanieZNazwy(c.nazwa); return d ? [[c.nr, d] as const] : []; }));
+
+  const dzialania = new Map(model.przypadki.flatMap((c) => {
+    const d = dzialanieZNazwy(c.nazwa);
+
+    return d ? [[c.nr, d] as const] : [];
+  }));
+
   const w = belkaZRobota(model, ciag, dzialania, 'Belka z Robota');
+
   if (!w.ok) throw new BladNarzedzia(w.uwagi.map((u) => u.tresc).join(' '));
   const pominiete = model.przypadki.filter((c) => !dzialania.has(c.nr)).map((c) => `Przypadku „${c.nazwa}” nie rozpoznano i pominięto.`);
+
   return { tresc: w.wartosc, uwagi: [...w.uwagi.map((u) => u.tresc), ...pominiete] };
 }
 
 async function zTresci(tekst: string): Promise<{ tresc: Tresc; uwagi: string[] }> {
   const [, rodzaj, kod] = LINK.exec(tekst) ?? [];
+
   if (kod !== undefined) {
     if (rodzaj?.toLowerCase() === 'zadanie') throw new BladNarzedzia('To link do zadania od prowadzącego. Agent go nie otwiera ani nie rozwiązuje. Otworzy go sam użytkownik.');
+
     return { tresc: poprawnaTresc(await odkoduj(kod).catch(() => { throw new BladNarzedzia('Link jest niepełny albo uszkodzony.'); })), uwagi: [] };
   }
+
   const json = ((): unknown => { try { return JSON.parse(tekst); } catch { return undefined; } })();
+
   if (json !== undefined) return { tresc: poprawnaTresc(json), uwagi: [] };
   const robot = zRobota(tekst);
+
   if (!robot) throw new BladNarzedzia('To nie jest link Strzemienia, jego JSON ani plik .str z Robota.');
+
   return robot;
 }
 
@@ -61,19 +78,28 @@ export const dokument = narzedzie({
     const { okno } = otoczenie;
     const otworz = async (tresc: Tresc, opis: string): Promise<Polecenie & { co: 'otworz' }> => ({ co: 'otworz', wersja, tresc, opis });
     const uwagi: string[] = [];
+
     const polecenie = await (async (): Promise<Extract<Polecenie, { co: 'otworz' | 'otworzZapisany' | 'zapiszKopie' | 'usunZapisany' }>> => {
       switch (zrob.co) {
         case 'nowy': return otworz(nowyDokument(zrob.rodzaj, zrob.wymiary ?? {}, zrob.nazwa), `utworzono: ${zrob.rodzaj}`);
         case 'przyklad': return otworz(PRZYKLADY.find((p) => p.id === zrob.id)!.projekt, `otwarto przykład ${zrob.id}`);
-        case 'z_tresci': { const w = await zTresci(zrob.tresc); uwagi.push(...w.uwagi); return otworz(w.tresc, 'otwarto z podanej treści'); }
+        case 'z_tresci': {
+          const w = await zTresci(zrob.tresc);
+          uwagi.push(...w.uwagi);
+
+          return otworz(w.tresc, 'otwarto z podanej treści');
+        }
+
         case 'zapisany': return { co: 'otworzZapisany', wersja, id: zrob.id };
         case 'usun': return { co: 'usunZapisany', wersja, id: zrob.id };
         case 'kopia': return { co: 'zapiszKopie', wersja, nazwa: zrob.nazwa };
         default: return zrob satisfies never;
       }
     })();
+
     zrobione(await okno.wykonaj(polecenie, otoczenie));
     const m = await czytaj(otoczenie, { wersja });
+
     return { wersja: m.wersja, rodzaj: m.cel.rodzaj, nazwa: m.tresc.nazwa, werdykt: werdykt(cel(m.tresc).rachunek()), uwagi };
   },
 });

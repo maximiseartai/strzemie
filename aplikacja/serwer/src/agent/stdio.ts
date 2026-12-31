@@ -7,9 +7,12 @@ import { WERSJA_PROGRAMU } from '../wersja.ts';
 console.log = console.error;
 
 const [katalogDanych] = process.argv.slice(2);
+
 if (katalogDanych === undefined) {
   console.error('Podaj katalog danych Strzemienia. Całe polecenie jest na stronie Agent w programie.');
   process.exit(2);
 }
+
 const okno = oknoProgramu(sciezkaPlikuAgenta(katalogDanych), WERSJA_PROGRAMU);
+
 mcpPoStdio({ wykonawca: wykonawcaNaMiejscu(okno), wersja: WERSJA_PROGRAMU, polaczono: (kto) => void okno.przedstaw(kto).catch(() => undefined) });

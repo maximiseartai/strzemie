@@ -53,8 +53,14 @@ export interface OpisPola {
 
 export function pole(rodzic: string, klucz: string): OpisPola | null {
   const p = [`${rodzic}.${klucz}`, klucz].map((k) => (Object.hasOwn(POLA, k) ? POLA[k] : undefined)).find((v) => v !== undefined);
+
   if (p === undefined) return null;
+
   return typeof p === 'string' ? { nazwa: p } : { nazwa: p[0], jednostka: p[1] };
 }
 
-export const poleSciezki = (gdzie: string): OpisPola | null => { const k = gdzie.split('.').filter((v) => !v.startsWith('<')); return pole(k.at(-2) ?? '', k.at(-1)!); };
+export const poleSciezki = (gdzie: string): OpisPola | null => {
+  const k = gdzie.split('.').filter((v) => !v.startsWith('<'));
+
+  return pole(k.at(-2) ?? '', k.at(-1)!);
+};

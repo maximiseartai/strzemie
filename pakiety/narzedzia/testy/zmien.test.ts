@@ -35,8 +35,10 @@ describe('lista działań', () => {
     const p = k.okno.tresc() as Projekt;
     expect(p).toMatchObject({ przekroj: { h: 450 }, materialy: { beton: 'C35/45' } });
     const wprost = analizuj(p);
+
     if (!wprost.ok) throw new Error('nie policzono');
     const { warunki } = await k.wolaj('policz', { pytanie: { o: 'warunki' } });
+
     for (const s of wprost.analiza.sprawdzenia.filter((q) => q.grupa === 'nosnosc' && q.wytezenie > 0.3)) expect(warunki.find((q: { zrodlo: string }) => q.zrodlo === s.id)?.wytezenie, s.id).toBeCloseTo(s.wytezenie, 3);
   });
   it('jedno złe działanie zatrzymuje całą listę i nazywa to, co jest dozwolone', async () => {
@@ -107,6 +109,7 @@ describe('dobór i zadanie', () => {
     expect((await k.wolaj('stan')).rodzaj).toBe('konstrukcja');
     const obie = await Promise.all(['stopa-A', 'stopa-B'].map(async (element) => ({ co: 'przyjmij', propozycja: (await k.wolaj('dobierz', { czego: 'wymiary', element })).propozycje[0].propozycja as string })));
     await k.zmien(...obie);
+
     for (const element of ['stopa-A', 'stopa-B']) expect((await k.wolaj('stan', { element })).werdykt.spelnione, element).toBe(true);
     expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'dodaj', element: 'stopa-A', rodzaj: 'zestaw', dane: {} }] })).toMatch(/przychodzą z ramy/);
     expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'dodaj', rodzaj: 'stopa', dane: { wezel: 'C' } }] })).toMatch(/Takie są: A, B/);

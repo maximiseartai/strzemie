@@ -21,8 +21,11 @@ const SLOWA = {
 /** Bierze też dane prosto z pliku, których nikt jeszcze nie sprawdził. Nieznany rodzaj to konstrukcja z nowszego programu. */
 export function slowa(tresc: unknown): SlowaDokumentu {
   if (typeof tresc !== 'object' || tresc === null || !('rodzaj' in tresc)) return SLOWA.belka;
+
   if (tresc.rodzaj === 'teczka') return SLOWA.teczka;
+
   if (tresc.rodzaj !== 'powierzchnia') return SLOWA.uklad;
+
   return 'praca' in tresc && tresc.praca === 'plyta' ? SLOWA.plyta : SLOWA.tarcza;
 }
 

@@ -7,6 +7,7 @@ import { PROGRAMY, type StanAgenta } from './polecenia.ts';
 import css from './agent.module.css';
 
 const ODSWIEZ_MS = 3000;
+
 const SKOPIOWANO_MS = 2000;
 
 const WARUNKI = [
@@ -19,6 +20,7 @@ const WARUNKI = [
 
 async function zapytaj(sciezka = '', tresc?: object): Promise<StanAgenta | null> {
   const odp = await fetch(`/api/agent${sciezka}`, tresc && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tresc) }).catch(() => null);
+
   return odp?.ok ? ((await odp.json()) as StanAgenta) : null;
 }
 
@@ -31,18 +33,25 @@ export default function Agent() {
   useEffect(() => {
     void wez();
     const zegar = setInterval(() => void wez(), ODSWIEZ_MS);
+
     return () => clearInterval(zegar);
   }, [wez]);
+
   const wlacz = async (wlaczony: boolean) => {
     await wez('', { wlaczony });
     const { polacz, rozlacz } = await import('./polaczenie.ts');
+
     if (wlaczony) await polacz();
     else rozlacz();
   };
+
   const program = PROGRAMY.find((p) => p.id === id)!;
+
   if (stan === undefined) return <ZPaskami strona srodek="dokument" kolumna={null}>{null}</ZPaskami>;
+
   if (stan === null) return <ZPaskami strona srodek="dokument" kolumna={<h1 className={css.zdanie}>Serwer nie odpowiada</h1>}><Pusto>Uruchom Strzemię jeszcze raz.</Pusto></ZPaskami>;
   const { wlaczony, polaczenie } = stan;
+
   return (
     <ZPaskami strona srodek="dokument" kolumna={(
       <div className={css.kolumna}>
@@ -87,9 +96,11 @@ function DoSkopiowania({ tekst }: { tekst: string }) {
   useEffect(() => {
     if (skopiowany === null) return;
     const zegar = setTimeout(() => ustaw(null), SKOPIOWANO_MS);
+
     return () => clearTimeout(zegar);
   }, [skopiowany]);
   const jest = skopiowany === tekst;
+
   return (
     <div className={css.polecenie}>
       <pre tabIndex={0}>{tekst}</pre>
@@ -101,6 +112,7 @@ function DoSkopiowania({ tekst }: { tekst: string }) {
 function Zmiany() {
   const zmiany = useDokument((d) => d.tresc.agent);
   const nazwa = useDokument((d) => d.tresc.nazwa);
+
   return (
     <section aria-label="Zmiany agenta">
       <h2>Zmiany agenta w „{nazwa}”</h2>

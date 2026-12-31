@@ -7,18 +7,29 @@ import { zElementSlup, zElementStopa, zUklad } from '@strzemie/uklady';
 import { z } from 'zod';
 
 const klucze = <T extends string>(o: Record<T, unknown>): [T, ...T[]] => Object.keys(o) as [T, ...T[]];
+
 const PODPORY = klucze<IdRodzajuPodpory>(RODZAJE_PODPOR);
+
 const m = (co?: string) => (co === undefined ? z.number() : z.number().describe(co));
+
 const dzialanie = z.enum(ODDZIALYWANIA).optional().describe('bez tego użytkowe A');
+
 const kierunek = z.enum(klucze<IdKierunku>(KIERUNKI)).optional().describe('bez tego w dół');
+
 const bezId = { id: true } as const;
+
 const punkt = z.strictObject({ x: m(), y: m(), z: m().optional() });
+
 const koniecPreta = z.union([z.string(), punkt]).describe('id węzła albo punkt');
+
 const wezelAlboPret = { wezel: z.string().optional(), pret: z.string().optional(), x: m('od początku pręta; bez tego w połowie').optional() };
+
 const sztuka = { element: z.string(), nr: z.number().int().nonnegative().optional().describe('która sztuka, od 0') };
 
 const [sila, liniowe, moment, skrecajacy, skrecajaceLiniowe, pojazd, temperatura] = zObciazenie.options;
+
 const czesciowe = <S extends z.ZodRawShape>(o: z.ZodObject<S>) => o.omit(bezId as never).partial().required({ rodzaj: true } as never).strict();
+
 const zObciazenieBelki = z.union([czesciowe(sila), czesciowe(liniowe), czesciowe(moment), czesciowe(skrecajacy), czesciowe(skrecajaceLiniowe), czesciowe(pojazd), czesciowe(temperatura)]);
 
 const dodawaneDoBelki = {
@@ -28,17 +39,21 @@ const dodawaneDoBelki = {
   podpora: zPodpora.omit({ id: true, wiezy: true }).partial().extend({ rodzaj: z.enum(PODPORY).optional() }).strict(),
   przegub: z.strictObject({ x: m('od lewego końca').optional(), rodzaj: z.enum(klucze<IdRodzajuPrzegubu>(RODZAJE_PRZEGUBOW)).optional() }),
 };
+
 const silyZestawu = {
   N: z.number().optional().describe('ściskanie dodatnie'), H: z.number().optional().describe('na głowicy'), Hbok: z.number().optional(),
   gora: z.number().optional(), dol: z.number().optional(), goraBok: z.number().optional(), dolBok: z.number().optional(),
 };
+
 const otwor = z.strictObject({ x: m('lewy dolny róg'), y: m('lewy dolny róg'), b: m(), h: m() });
+
 const obciazeniePowierzchni = z.union([
   z.strictObject({ P: z.number().describe('w dół'), x: m(), y: m('w ścianie na krawędzi'), dzialanie }),
   z.strictObject({ q: z.number().describe('kN/m na krawędzi ściany, kN/m² na płycie'), x: m('na krawędzi albo w płycie'), y: m(), obszar: z.array(z.strictObject({ x: z.number(), y: z.number() })).min(3).optional().describe('część płyty'), dzialanie }),
 ]);
 
 export const RODZAJE_OPISU = ['belka', 'konstrukcja', 'słup', 'stopa', 'strop', 'ściana', 'płyta'] as const;
+
 export type RodzajOpisu = (typeof RODZAJE_OPISU)[number];
 
 interface OpisRodzaju {

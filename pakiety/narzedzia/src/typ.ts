@@ -15,17 +15,22 @@ const DOZWOLONE = {
 interface OknoZ<Co extends Polecenie['co']> {
   wykonaj(polecenie: Extract<Polecenie, { co: Co }>, zlecajacy: Zlecajacy): Promise<Odpowiedz>;
 }
+
 export interface OknoOdczytu {
   wykonaj(polecenie: Extract<Polecenie, { co: (typeof DOZWOLONE)['odczyt'][number] }>, zlecajacy: Zlecajacy): Promise<Odpowiedz>;
 }
+
 type OknoDla<D extends Dostep> = OknoZ<(typeof DOZWOLONE)[D][number]>;
 
 function oknoDla<D extends Dostep>(okno: Okno, dostep: D): OknoDla<D> {
   const dozwolone: readonly Polecenie['co'][] = DOZWOLONE[dostep];
+
   const ograniczone: Okno = { wykonaj: async (p, z) => {
     if (!dozwolone.includes(p.co)) throw new Error(`Narzędzie z dostępem ${dostep} wysłało ${p.co}.`);
+
     return okno.wykonaj(p, z);
   } };
+
   return ograniczone as OknoDla<D>;
 }
 
@@ -44,12 +49,14 @@ export interface Zrzut {
 }
 
 type MaZrodlo = z.core.$brand<'silnik'> | z.core.$brand<'dokument'>;
+
 type GolaLiczba<T> = T extends MaZrodlo ? false
   : unknown extends T ? true
     : [T] extends [number] ? true
       : T extends readonly (infer E)[] ? GolaLiczba<E>
         : T extends object ? { [K in keyof T]-?: GolaLiczba<T[K]> }[keyof T]
           : false;
+
 export type LiczbyZeZrodlem<Wy extends z.ZodObject> = true extends GolaLiczba<z.output<Wy>> ? { readonly liczbaBezZrodla: 'Liczbę w wyniku tworzy zmierzona albo zDokumentu z wspolne.ts.' } : unknown;
 
 interface Definicja<D extends Dostep, We extends z.ZodObject, Wy extends z.ZodObject> {
@@ -78,27 +85,34 @@ export function narzedzie<const D extends Dostep, We extends z.ZodObject, Wy ext
     ...d,
     wykonaj: async (argumenty, otoczenie) => {
       const wejscie = d.wejscie.safeParse(argumenty);
+
       if (!wejscie.success) throw new BladNarzedzia(opisBledow(wejscie.error));
       const w = await d.wykonaj(wejscie.data, { ...otoczenie, okno: oknoDla(otoczenie.okno, d.dostep) });
+
       return maZrzut(w) ? { wynik: d.wynik.parse(w.wynik), zrzut: w.zrzut } : { wynik: d.wynik.parse(w) };
     },
   };
 }
 
 const NAJWIECEJ_BLEDOW = 6;
+
 export function opisBledow({ issues }: z.ZodError): string {
   const zdania = [...new Set(issues.map((i) => `${i.path.join('.') || 'argumenty'}: ${i.message}`))];
+
   return `${zdania.slice(0, NAJWIECEJ_BLEDOW).join(' ')}${zdania.length > NAJWIECEJ_BLEDOW ? ` I ${zdania.length - NAJWIECEJ_BLEDOW} więcej.` : ''}`;
 }
 
 export function nowePropozycje(ile = 8): Propozycje {
   const pamiec = new Map<string, unknown>();
+
   return {
     daj: <T>(klucz: string, policz: () => T): T => {
       if (!pamiec.has(klucz)) pamiec.set(klucz, policz());
       const w = pamiec.get(klucz) as T;
       const [najdawniejsza] = pamiec.keys();
+
       if (pamiec.size > ile && najdawniejsza !== undefined) pamiec.delete(najdawniejsza);
+
       return w;
     },
   };

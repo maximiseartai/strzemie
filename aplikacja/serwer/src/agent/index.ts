@@ -30,9 +30,13 @@ export interface Agent {
 }
 
 const LIMIT_ODPOWIEDZI_OKNA = 8 * LIMIT_TRESCI;
+
 const zNazwa = z.string().max(200);
+
 const zUstawienia = z.strictObject({ wlaczony: z.boolean() });
+
 const zOkno = z.strictObject({ nazwa: zNazwa });
+
 const zZlecenieStdio = z.strictObject({ kto: z.string().min(1).max(80), polecenie: zPolecenie.nullable() });
 
 export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta): Agent {
@@ -43,22 +47,27 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
   const most = nowyMost(() => adres);
   const zapisz = (): void => (token === null ? usunPliki(katalogDanych) : zapiszPliki(katalogDanych, { token, adres: adres || null, wersja }));
   const polaczono = (kto: string, droga: Polaczenie['droga']): void => { polaczenie = { kto, droga, kiedy: new Date().toISOString() }; };
+
   const stan = () => ({ wlaczony: token !== null, polaczenie, polecenie, plikTokenu: sciezkaTokenu(katalogDanych), windows: process.platform === 'win32', adres: `${adres}/mcp`, okna: most.ile() });
 
   const dlaStrony = new Hono().use(odmowaPoCalejTresci, tylkoWlasnaStrona);
   dlaStrony.get('/', (c) => c.json(stan()));
   dlaStrony.post('/', async (c) => {
     const { wlaczony } = zUstawienia.parse(await c.req.json());
+
     if (wlaczony !== (token !== null)) {
       token = wlaczony ? nowyToken() : null;
+
       if (!wlaczony) most.zamknij();
       zapisz();
     }
+
     return c.json(stan());
   });
   dlaStrony.post('/token', (c) => {
     if (token !== null) token = nowyToken();
     zapisz();
+
     return c.json(stan());
   });
   dlaStrony.post('/okna', async (c) => (token === null ? c.json({ wlaczony: false }) : c.json({ wlaczony: true, ...most.zglos(zOkno.parse(await c.req.json()).nazwa) })));
@@ -67,13 +76,20 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
     c.res.headers.set('Connection', 'close');
   }, (c) => streamSSE(c, async (strumien) => {
     let zakoncz = () => {};
+
     const koniec = new Promise<void>((ok) => { zakoncz = ok; });
+
     const nadaj = (z: ZdarzenieOkna) => {
       void strumien.writeSSE({ data: JSON.stringify(z) }).then(() => { if (z.co !== 'polecenie') zakoncz(); });
     };
+
     const odlacz = most.podlacz(c.req.param('klucz'), nadaj);
+
     if (!odlacz) return nadaj({ co: 'koniec' });
-    strumien.onAbort(() => { odlacz(); zakoncz(); });
+    strumien.onAbort(() => {
+      odlacz();
+      zakoncz();
+    });
     await koniec;
   }));
   dlaStrony.post('/okna/:klucz/odpowiedzi/:nr', bodyLimit({ maxSize: LIMIT_ODPOWIEDZI_OKNA }), async (c) => c.json({ przyjeto: most.odpowiedz(c.req.param('klucz'), Number(c.req.param('nr')), await c.req.json()) }));
@@ -84,15 +100,18 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
   const mcp = mcpPoHttp({ wykonawca, wersja, polaczono: (kto) => polaczono(kto, 'HTTP') });
   const drzwi = drzwiAgenta(() => token);
   const dlaAgenta = new Hono();
+
   for (const adres of ['/mcp', '/okno']) dlaAgenta.use(adres, odmowaPoCalejTresci);
   dlaAgenta.use('/mcp', drzwi);
   dlaAgenta.all('/mcp', (c) => mcp(c.req.raw));
   dlaAgenta.use('/okno', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
   dlaAgenta.post('/okno', async (c) => {
     const zlecenie = zZlecenieStdio.safeParse(await c.req.json().catch(() => null));
+
     if (!zlecenie.success) return c.text('Złe zapytanie.', 400);
     const { kto, polecenie: p } = zlecenie.data;
     polaczono(kto, 'stdio');
+
     return c.json({ wersja, odpowiedz: p && (await most.wykonaj(p, { kto, przerwij: c.req.raw.signal })) });
   });
 
@@ -101,11 +120,13 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
     dlaAgenta,
     dziala: (nowy) => {
       adres = nowy;
+
       if (token !== null) zapisz();
     },
     zamknij: () => {
       most.zamknij();
       wykonawca.zamknij();
+
       if (token !== null && odczytajPlik(plik)?.adres === adres) zapiszPliki(katalogDanych, { token, adres: null, wersja });
     },
   };

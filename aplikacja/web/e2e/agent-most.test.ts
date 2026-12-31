@@ -6,6 +6,7 @@ import { STARTOWA, wytrzyma, zSila } from './silnik.ts';
 import { expect, menuBelki, odpowiedz, poRuchu, test, ustawSile, zMenu, type Serwer } from './zaplecze.ts';
 
 type Bez<T, K extends string> = T extends unknown ? Omit<T, K> : never;
+
 type Migawka = Extract<Odpowiedz, { stan: 'migawka' }> & { tresc: Projekt };
 
 async function wlacz(page: Page): Promise<void> {
@@ -17,19 +18,26 @@ async function wlacz(page: Page): Promise<void> {
 
 function zlecenia(serwer: Serwer) {
   const { token, adres } = JSON.parse(readFileSync(serwer.plikAgenta, 'utf8')) as { token: string; adres: string };
+
   const zlec = async (polecenie: Polecenie): Promise<Odpowiedz> => {
     const odp = await fetch(`${adres}/okno`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ kto: 'Próba', polecenie }) });
     expect(odp.status).toBe(200);
+
     return ((await odp.json()) as { odpowiedz: Odpowiedz }).odpowiedz;
   };
+
   const migawka = async (okno?: string): Promise<Migawka> => {
     const m = await zlec({ co: 'migawka', ...(okno && { okno }) });
     expect(m.stan).toBe('migawka');
+
     return m as Migawka;
   };
+
   const zapisz = (m: Migawka, zmiana: Partial<Projekt>, opis = 'wysokość 700 mm') => zlec({ co: 'zapisz', wersja: m.wersja, tresc: { ...m.tresc, ...zmiana }, opis });
+
   return { zlec, migawka, zapisz };
 }
+
 const wyzsza = (p: Projekt): Bez<Projekt, never> => ({ ...p, przekroj: { ...p.przekroj, h: 700 } });
 
 test('dopóki nikt go nie włączy, agenta nie ma: ani adresu, ani pliku, ani jego kodu na stronie', async ({ page, serwer }) => {
@@ -37,6 +45,7 @@ test('dopóki nikt go nie włączy, agenta nie ma: ani adresu, ani pliku, ani je
   page.on('request', (r) => pobrane.push(r.url()));
   await page.goto('/');
   await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
+
   for (const adres of ['/mcp', '/okno']) expect((await fetch(`${serwer.adres}${adres}`, { method: 'POST' })).status).toBe(404);
   expect(existsSync(serwer.plikAgenta)).toBe(false);
   expect(pobrane.filter((u) => /polaczenie|\/okna/.test(u))).toEqual([]);
@@ -91,6 +100,7 @@ test('agent czeka na koniec gestu, a ruch człowieka zostaje jednym krokiem', as
   await page.mouse.up();
   expect(['zrobiono', 'konflikt']).toContain((await czeka).stan);
   const cofnij = page.getByRole('banner').getByRole('button', { name: /^Cofnij/ });
+
   while (await cofnij.isEnabled()) await cofnij.click();
   expect((await migawka()).tresc).toEqual(STARTOWA);
 });
@@ -104,7 +114,11 @@ test('dwa okna: polecenie idzie do okna ze swojej wersji, a bez wersji do ostatn
   await drugie.goto('/');
   await zMenu(drugie, 'Nowa belka');
   await expect.poll(async () => (await migawka()).inneOkna?.length).toBe(1);
-  await expect.poll(async () => { await drugie.evaluate(() => window.dispatchEvent(new Event('focus'))); return (await migawka()).wersja.split('.')[0]; }).not.toBe(pierwsza.wersja.split('.')[0]);
+  await expect.poll(async () => {
+    await drugie.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+    return (await migawka()).wersja.split('.')[0];
+  }).not.toBe(pierwsza.wersja.split('.')[0]);
   expect((await zapisz(await migawka(pierwsza.wersja.split('.')[0]!), wyzsza(pierwsza.tresc))).stan).toBe('zrobiono');
   await expect(odpowiedz(page)).toHaveText(wytrzyma({ ...STARTOWA, przekroj: { ...STARTOWA.przekroj, h: 700 } } as Projekt));
   await expect(odpowiedz(drugie)).toHaveText(wytrzyma(STARTOWA));
@@ -119,11 +133,18 @@ test('czwarte okno odkłada najdawniej używane, a ono wraca, gdy człowiek do n
   await wlacz(page);
   const { migawka } = zlecenia(serwer);
   const pierwsze = (await migawka()).wersja.split('.')[0]!;
+
   for (let i = 1; i < 4; i++) {
     await (await context.newPage()).goto('/');
     await expect.poll(async () => (await migawka()).inneOkna?.length).toBe(Math.min(i, 2));
   }
-  const otwarte = async () => { const m = await migawka(); return [m.wersja.split('.')[0], ...(m.inneOkna ?? []).map((o) => o.okno)]; };
+
+  const otwarte = async () => {
+    const m = await migawka();
+
+    return [m.wersja.split('.')[0], ...(m.inneOkna ?? []).map((o) => o.okno)];
+  };
+
   await expect.poll(otwarte).not.toContain(pierwsze);
   const przed = await otwarte();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));

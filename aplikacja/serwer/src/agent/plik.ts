@@ -4,10 +4,13 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 
 const zPlikAgenta = z.object({ token: z.string().regex(/^[\w-]{40,100}$/), adres: z.url().nullable(), wersja: z.string() });
+
 export type PlikAgenta = z.infer<typeof zPlikAgenta>;
 
 export const sciezkaPlikuAgenta = (katalog: string): string => resolve(katalog, 'agent.json');
+
 export const sciezkaTokenu = (katalog: string): string => resolve(katalog, 'agent-token.txt');
+
 export const nowyToken = (): string => randomBytes(32).toString('base64url');
 
 export function odczytajPlik(sciezka: string): PlikAgenta | null {

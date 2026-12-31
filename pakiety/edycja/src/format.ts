@@ -24,18 +24,22 @@ const REGULY: Record<Wielkosc, { miejsca: number; jednostka: string }> = {
 };
 
 const BRAK = '–';
+
 const formaty = new Map<number, Intl.NumberFormat>();
 
 /** Liczba z podaną liczbą miejsc po przecinku. Używaj, gdy jednostka przychodzi z silnika jako tekst, poza tym `liczba`. */
 export function zapis(wartosc: number, miejsca: number): string {
   if (!Number.isFinite(wartosc)) return BRAK;
   let f = formaty.get(miejsca);
+
   if (!f) {
     f = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: miejsca, maximumFractionDigits: miejsca, useGrouping: 'always' });
     formaty.set(miejsca, f);
   }
+
   // Zaokrąglone zero nie może mieć minusa, a minus ma być znakiem minus, nie łącznikiem.
   const tekst = f.format(wartosc).replace(/^-(?=[0,\s]*$)/, '');
+
   return tekst.replace('-', '\u2212').replace(/\s/g, '\u202f');
 }
 
@@ -48,7 +52,9 @@ export const liczba = (wartosc: number, w: Wielkosc): string =>
 /** Liczba z jednostką. Procent stoi bez odstępu, promil i jednostki z wąskim odstępem. */
 export function zJednostka(wartosc: number, w: Wielkosc): string {
   const { jednostka: j } = REGULY[w];
+
   if (!Number.isFinite(wartosc)) return BRAK;
+
   return `${liczba(wartosc, w)}${j === '' || j === '%' ? j : `\u202f${j}`}`;
 }
 
@@ -56,6 +62,7 @@ export function zJednostka(wartosc: number, w: Wielkosc): string {
 export function wykorzystanie(stosunek: number): string {
   if (!Number.isFinite(stosunek)) return BRAK;
   const procent = stosunek * 100;
+
   return `${zapis(procent, procent > 99.5 && procent < 100.5 ? 1 : 0)}%`;
 }
 

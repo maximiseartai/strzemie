@@ -48,11 +48,14 @@ export interface WynikPlyty {
 }
 
 export type Policzone = WynikTarczy | WynikPlyty;
+
 export type Wynik = Policzone | NiePoliczona;
+
 export const jestPoliczone = (w: Wynik | null): w is Policzone => w !== null && 'praca' in w;
 
 /** Każdy przypadek zmienny podwaja liczbę kombinacji. Powyżej tylu przypadków obraz nie czeka na pręty, a nowa zmiana przerywa ich liczenie. */
 const DUZO = 4;
+
 export const maDuzoPrzypadkow = (p: Powierzchnia): boolean => p.przypadki.length > DUZO;
 
 /** Tyle nitek ma cała siła, więc każda niesie jej dwudziestą część, a obie połowy symetrycznej ściany dostają po tyle samo. */
@@ -62,43 +65,59 @@ export const ILE_NITEK = 20;
 export function odNajwiekszej(p: Tarcza): number[][] {
   const razem = (m: readonly number[]) => p.przypadki.reduce((s, v, i) => s + m[i]! * p.obciazenia.reduce((q, o) => (o.przypadek !== v.id ? q : q + Math.abs(o.rodzaj === 'sila' ? o.P : o.q)), v.ciezarWlasny ? 1 : 0), 0);
   const [pierwsza, ...reszta] = kombinacjeSgn(p).map((k) => k.mnozniki);
+
   if (!pierwsza) return [mnoznikiTeraz(p)];
   const najwieksza = reszta.reduce((naj, m) => (razem(m) > razem(naj) + 1e-9 ? m : naj), pierwsza);
+
   return [najwieksza, ...[pierwsza, ...reszta].filter((m) => m !== najwieksza)];
 }
+
 const naOsobno = (w: PoliczonaTarcza): Float64Array[] => w.dokument.przypadki.map((_, i, lista) => stanTarczy(w, lista.map((_, j) => (i === j ? 1 : 0))).naprezenia);
 
 /** Kratownica na początek i jej stal, kg. Trwa kilkaset milisekund, więc ma własny wątek. `null` = nie da się jej ułożyć. */
 export type Podpowiedz = { kratownica: Kratownica; masa: number } | null;
+
 export function podpowiedz(p: Tarcza): Podpowiedz {
   const w = policz(p);
+
   if (!w.ok) return null;
   const kombinacje = odNajwiekszej(p);
   const k = podpowiedzKratownice(w, stanTarczy(w, kombinacje[0]!), kombinacje[0]!);
+
   return k && { kratownica: k, masa: policzKratowniceWKombinacjach(p, kombinacje, k).masaSciagow };
 }
 
 /** Nitka płynie w poziomie, gdy jej obciążenie jest bardziej poziome niż pionowe. */
-export const jestPozioma = (p: Tarcza, idObciazenia: string): boolean => { const kat = ((p.obciazenia.find((o) => o.id === idObciazenia)?.pochylenie ?? 0) * Math.PI) / 180; return Math.abs(Math.sin(kat)) > Math.abs(Math.cos(kat)); };
+export const jestPozioma = (p: Tarcza, idObciazenia: string): boolean => {
+  const kat = ((p.obciazenia.find((o) => o.id === idObciazenia)?.pochylenie ?? 0) * Math.PI) / 180;
+
+  return Math.abs(Math.sin(kat)) > Math.abs(Math.cos(kat));
+};
+
 export interface WPodporze { kierunek: 'pion' | 'poziom'; /** kN, bez znaku. */ sila: number; ile: number }
+
 /** Reakcja podpory osobno w pionie i w poziomie, a przy każdej tyle nitek, ile ją daje. Kierunek, w którym nic nie płynie, nie ma wiersza. */
 export function wPodporze({ dokument: p, nitki: lista, reakcje }: Pick<WynikTarczy, 'dokument' | 'nitki' | 'reakcje'>, id: string): WPodporze[] {
   const r = reakcje.find((q) => q.idPodpory === id);
+
   if (!r) return [];
   const swoje = lista.filter((q) => q.idPodpory === id);
   const poziomych = swoje.filter((q) => jestPozioma(p, q.idObciazenia)).length;
+
   return ([{ kierunek: 'pion', sila: Math.abs(r.y), ile: swoje.length - poziomych }, { kierunek: 'poziom', sila: Math.abs(r.x), ile: poziomych }] as const).filter((q, i) => q.ile > 0 || (i === 0 && poziomych === 0));
 }
 
 export function licz({ powierzchnia: p, wReku, gestosc, kratownica, kombinacje }: Zlecenie): Wynik {
   if (p.praca === 'tarcza') {
     const w = policz(p, { gestosc });
+
     if (!w.ok) return w;
     const teraz = mnoznikiTeraz(p);
     const stan = stanTarczy(w, teraz);
     const linie = nitki(w, stan, teraz, ILE_NITEK);
     // Z siatki przy powierzchniach ekran pokazuje tylko minimum, a ono nie zależy od obciążeń. Resztę niosą ściągi.
     const zbrojenie = wReku ? null : zbrojenieTarczy(w, []);
+
     return {
       praca: 'tarcza', dokument: p, siatka: w.siatka, naprezenia: stan.naprezenia, reakcje: stan.reakcje, nitki: linie, naNitke: [Math.min(...linie.map((q) => q.sila)), Math.max(...linie.map((q) => q.sila))],
       trajektorie: kratownica && !wReku ? trajektorie(w, stan) : null,
@@ -106,10 +125,13 @@ export function licz({ powierzchnia: p, wReku, gestosc, kratownica, kombinacje }
       zbrojenie: zbrojenie && { minimalne: zbrojenie.minimalne, rozstaw: zbrojenie.rozstaw, uwagi: zbrojenie.uwagi },
     };
   }
+
   const w = policz(p, { gestosc });
+
   if (!w.ok) return w;
   const s = stanPlyty(w, mnoznikiTeraz(p));
   let zbrojenie: WynikPlyty['zbrojenie'] = null;
+
   if (!wReku) {
     const z = zbrojeniePlyty(w, momentyWKombinacjach(w, kombinacjeSgn(p).map((k) => k.mnozniki)));
     zbrojenie = {
@@ -117,5 +139,6 @@ export function licz({ powierzchnia: p, wReku, gestosc, kratownica, kombinacje }
       kroki: Object.fromEntries(WARSTWY.map((k) => [k, krokiZbrojenia(p, z, k)])) as Record<Warstwa, Krok[]>,
     };
   }
+
   return { praca: 'plyta', dokument: p, siatka: w.siatka, ruch: s.ruch, momenty: s.momenty, reakcje: s.reakcje, naroza: s.naroza, uniesione: s.uniesione, uwagi: w.uwagi, zbrojenie };
 }

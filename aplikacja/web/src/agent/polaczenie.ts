@@ -7,15 +7,21 @@ type Zdarzenie = { co: 'polecenie'; zlecenie: { nr: number; kto: string; wazneDo
 const PRZERWY_MS = [1000, 2000, 5000, 15_000, 30_000];
 
 let otwarte: { klucz: string; zdarzenia: EventSource } | null = null;
+
 let laczy = false;
+
 let proba = 0;
+
 let zegar: ReturnType<typeof setTimeout> | undefined;
+
 let kolejka: Promise<unknown> = Promise.resolve();
 
 const wyslij = async <T>(sciezka: string, tresc: unknown): Promise<T | null> => {
   const odp = await fetch(`/api/agent${sciezka}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tresc) }).catch(() => null);
+
   return odp?.ok ? ((await odp.json()) as T) : null;
 };
+
 const nazwa = () => ({ nazwa: dokument().tresc.nazwa });
 
 function sprobujPozniej(): void {
@@ -30,20 +36,29 @@ export function rozlacz(): void {
 
 export async function polacz(): Promise<void> {
   if (otwarte) return void wyslij(`/okna/${otwarte.klucz}/uzyte`, nazwa());
+
   if (laczy) return;
   laczy = true;
   clearTimeout(zegar);
   const okno = await wyslij<{ wlaczony: false } | { wlaczony: true; id: string; klucz: string }>('/okna', nazwa());
   laczy = false;
+
   if (okno === null) return sprobujPozniej();
+
   if (!okno.wlaczony) return;
   ustawIdOkna(okno.id);
   const zdarzenia = new EventSource(`/api/agent/okna/${okno.klucz}/zdarzenia`);
   otwarte = { klucz: okno.klucz, zdarzenia };
   zdarzenia.onopen = () => { proba = 0; };
-  zdarzenia.onerror = () => { rozlacz(); sprobujPozniej(); };
+
+  zdarzenia.onerror = () => {
+    rozlacz();
+    sprobujPozniej();
+  };
+
   zdarzenia.onmessage = ({ data }: MessageEvent<string>) => {
     const z = JSON.parse(data) as Zdarzenie;
+
     if (z.co !== 'polecenie') return rozlacz();
     kolejka = kolejka.then(() => obsluz(okno.klucz, z.zlecenie));
   };
@@ -52,7 +67,9 @@ export async function polacz(): Promise<void> {
 async function obsluz(klucz: string, { nr, ...zlecenie }: Extract<Zdarzenie, { co: 'polecenie' }>['zlecenie']): Promise<void> {
   const odpowiedz = await wykonaj(zlecenie).catch((e: unknown): Odpowiedz => {
     console.error(e);
+
     return { stan: 'odmowa', powod: 'Strzemię nie wykonało polecenia z własnej winy. Szczegóły są w konsoli przeglądarki.' };
   });
+
   await wyslij(`/okna/${klucz}/odpowiedzi/${nr}`, odpowiedz);
 }

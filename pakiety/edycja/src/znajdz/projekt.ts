@@ -35,9 +35,11 @@ const GLOWNE = ['zginanie', 'scinanie', 'docisk', 'sgu-rysa', 'sgu-ugiecie-1'];
 export function ocen(z: Zlecenie, wariant: WariantBelki): Ocena {
   const projekt = naProjekt(z, wariant);
   const wynik = analizuj(projekt);
+
   if (!wynik.ok) return { przekroczone: wynik.uwagi.map((u) => u.tresc), najblizej: { nazwa: '', wytezenie: Infinity }, stal: wariant.stal, koszt: wariant.koszt };
   const { sprawdzenia } = wynik.analiza;
   const stal = wykazStali(projekt, wynik).masa;
   const { nazwa, wytezenie } = sprawdzenia.filter((s) => GLOWNE.includes(s.id)).reduce((a, s) => (s.wytezenie > a.wytezenie ? s : a));
+
   return { przekroczone: sprawdzenia.filter((s) => s.status === 'przekroczone').map((s) => s.nazwa), najblizej: { nazwa, wytezenie }, stal, koszt: kosztBelki(projekt, stal, z.zadanie.ceny) };
 }

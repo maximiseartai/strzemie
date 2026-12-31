@@ -9,6 +9,7 @@ import { BladNarzedzia, narzedzie, type Propozycje } from '../typ.ts';
 import { werdykt, zWerdykt } from '../wspolne.ts';
 
 const element = z.string().optional().describe('rygiel, słup albo stopa ramy, element stropu');
+
 const zDzialanie = z.discriminatedUnion('co', [
   z.object({ co: z.literal('ustaw'), element, gdzie: z.string().describe('ścieżka, na listach po id: przekroj.h, zbrojenie.prety.dol-1.srednica'), wartosc: z.unknown().describe('liczba, tekst, true, obiekt; null usuwa pole') }),
   z.object({ co: z.literal('dodaj'), element, rodzaj: z.string().describe('obciazenie, prety, podpora…'), dane: z.record(z.string(), z.unknown()).describe('pola podaje opis, pominięte dostają zwykłe wartości') }),
@@ -17,6 +18,7 @@ const zDzialanie = z.discriminatedUnion('co', [
   z.object({ co: z.literal('przyjmij'), propozycja: z.string().describe('z dobierz') }),
   z.object({ co: z.enum(['cofnij', 'ponow']) }),
 ]);
+
 type Dzialanie = z.output<typeof zDzialanie>;
 
 interface Praca {
@@ -29,25 +31,35 @@ function wykonajJedno(przed: Tresc, { tresc, opisy, dodane }: Praca, d: Dzialani
   switch (d.co) {
     case 'ustaw': {
       const c = cel(tresc, d.element);
+
       return { tresc: c.ustaw(d.gdzie, d.wartosc), opisy: [...opisy, ustawiono(c, d.element, d.gdzie, d.wartosc)], dodane };
     }
+
     case 'dodaj': {
       const c = cel(tresc, d.element);
       const s = c.dodaj(d.rodzaj, d.dane);
+
       return { tresc: s.tresc, opisy: [...opisy, dodano(c, d.element, d.rodzaj, s.id, d.dane)], dodane: [...dodane, s.id] };
     }
+
     case 'usun': {
       const c = cel(tresc, d.element);
+
       return { tresc: c.usun(d.id), opisy: [...opisy, usunieto(c, d.element, d.id)], dodane };
     }
+
     case 'popraw': return { tresc: cel(tresc).popraw(d.nr), opisy: [...opisy, 'poprawiono podparcie'], dodane };
     case 'przyjmij': {
       const p = odczytajIdPropozycji(d.propozycja);
       const wybrana = propozycje.daj(kluczPropozycji(wersja, p.element, p.czego, p.granice), () => policzPropozycje(przed, p.element, p.czego, p.granice))[p.nr];
+
       if (!wybrana) throw new BladNarzedzia(`Nie ma propozycji „${d.propozycja}”. Wywołaj dobierz jeszcze raz.`);
+
       if (nr > 0 && !wybrana.doInnej) throw new BladNarzedzia('przyjmij musi być tu pierwszym działaniem na liście, bo ta propozycja zmienia cały dokument sprzed zmian.');
+
       return { tresc: nr > 0 ? poprawnaTresc(wybrana.doInnej!(tresc)) : wybrana.tresc, opisy: [...opisy, `${p.element === undefined ? '' : `${p.element}: `}propozycja silnika: ${krotko(wybrana.opis)}`], dodane };
     }
+
     case 'cofnij':
     case 'ponow': throw new BladNarzedzia(`${d.co} musi być jedynym działaniem na liście.`);
     default: return d satisfies never;
@@ -70,21 +82,27 @@ export const zmien = narzedzie({
   wykonaj: async ({ wersja, dzialania, naProbe }, otoczenie) => {
     const { okno, przerwij, propozycje } = otoczenie;
     const m = await czytaj(otoczenie, { wersja });
+
     if (m.wersja !== wersja) zrobione({ stan: 'konflikt', wersja: m.wersja, zmieniono: 'zmienił się po tamtym odczycie' });
     const przed = werdykt(m.cel.rachunek());
     const [pierwsze] = dzialania;
+
     if (dzialania.length === 1 && (pierwsze!.co === 'cofnij' || pierwsze!.co === 'ponow')) {
       if (naProbe) throw new BladNarzedzia('Cofania nie pokazuje się na próbę.');
       zrobione(await okno.wykonaj({ co: pierwsze!.co, wersja }, otoczenie));
       const po = await czytaj(otoczenie, { wersja });
+
       return { wersja: po.wersja, zmieniono: true, zmiany: [pierwsze!.co === 'cofnij' ? 'cofnięto ostatnią zmianę' : 'ponowiono zmianę'], dodane: [], przed, po: werdykt(po.cel.rachunek()) };
     }
+
     const praca = dzialania.reduce<Praca>((p, d, nr) => wykonajJedno(m.tresc, p, d, wersja, propozycje, nr), { tresc: m.tresc, opisy: [], dodane: [] });
     const tresc = poprawnaTresc(praca.tresc);
     const po = werdykt(cel(tresc).rachunek());
     przerwij.throwIfAborted();
     const skutek = { zmiany: praca.opisy, dodane: praca.dodane, przed, po };
+
     if (naProbe) return { wersja, zmieniono: false, ...skutek };
+
     return { wersja: zrobione(await okno.wykonaj({ co: 'zapisz', wersja, tresc, opis: praca.opisy.join('; ').slice(0, NAJDLUZSZY_OPIS) }, otoczenie)), zmieniono: true, ...skutek };
   },
 });

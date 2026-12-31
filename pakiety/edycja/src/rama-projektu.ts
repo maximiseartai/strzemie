@@ -4,12 +4,14 @@ import { zUklad, type ObciazenieUkladu, type ParametrUkladu, type Uklad } from '
 import { pustyUklad } from './uklad.ts';
 
 const pole = (klucz: string, nazwa: string, jednostka: string, min: number, max: number, krok: number, start: number): ParametrUkladu => ({ klucz, nazwa, jednostka, min, max, krok, start });
+
 export const PARAMETRY_RAMY: readonly ParametrUkladu[] = [
   pole('lewa', 'Lewa nawa', 'm', 3, 15, 0.1, 7.2), pole('prawa', 'Prawa nawa', 'm', 3, 15, 0.1, 4.8), pole('wysokosc', 'Kondygnacja', 'm', 2.5, 8, 0.1, 3.6),
   pole('stale', 'Stałe', 'kN/m', 0, 100, 1, 24), pole('uzytkowe', 'Użytkowe', 'kN/m', 0, 100, 1, 15), pole('snieg', 'Śnieg', 'kN/m', 0, 30, 0.1, 4.8), pole('wiatr', 'Wiatr', 'kN/m', 0, 20, 0.1, 3.5),
 ];
 
 const UTWIERDZENIE = { x: 'zablokowany', y: 'zablokowany', z: 'zablokowany', wokolX: 'zablokowany', wokolY: 'zablokowany', wokolZ: 'zablokowany' } as const;
+
 const prostokat = (id: string, b: number, h: number): Uklad['przekroje'][number] => ({ id, rodzaj: 'ksztalt', ksztalt: { ksztalt: 'prostokat', b, h } satisfies Przekroj });
 
 export function ramaProjektu({ lewa, prawa, wysokosc, stale, uzytkowe, snieg, wiatr }: Record<string, number>): Uklad {
@@ -19,6 +21,7 @@ export function ramaProjektu({ lewa, prawa, wysokosc, stale, uzytkowe, snieg, wi
   const kladz = (przypadek: string, pret: string, L: number, q: number, reszta: object = {}) => obciazenia.push({ id: `q${obciazenia.length + 1}`, przypadek, rodzaj: 'liniowe', prety: [pret], x1: 0, x2: L, q1: q, q2: q, ...reszta });
   const wLewo = { pochylenie: -90 };
   const wPrawo = { pochylenie: 90 };
+
   for (const [i, L] of [[0, lewa!], [1, prawa!]] as const) {
     const [strop, dach] = [`strop${i}`, `dach${i}`];
     kladz('stale', strop, L, stale!);
@@ -32,12 +35,14 @@ export function ramaProjektu({ lewa, prawa, wysokosc, stale, uzytkowe, snieg, wi
     kladz('wiatr1', dach, L, (i === 0 ? 1 : 0.6) * wiatr!, { kat: 180 });
     kladz('wiatr2', dach, L, (i === 0 ? 0.6 : 1) * wiatr!, { kat: 180 });
   }
+
   for (const j of [0, 1]) {
     for (const [i, nawietrzny, zawietrzny] of [[0, 'wiatr1', 'wiatr2'], [2, 'wiatr2', 'wiatr1']] as const) {
       kladz(nawietrzny, `slup${i}/${j}`, wysokosc!, wiatr!, i === 0 ? wPrawo : wLewo);
       kladz(zawietrzny, `slup${i}/${j}`, wysokosc!, wiatr! / 2, i === 0 ? wLewo : wPrawo);
     }
   }
+
   return zUklad.parse({
     ...pustyUklad('Rama z projektu'),
     wezly: y.flatMap((v, j) => x.map((q, i) => ({ id: w(i, j), x: q, y: v, z: 0, ...(j === 0 && { podpora: { wiezy: UTWIERDZENIE } }) }))),

@@ -21,5 +21,7 @@ export const INSTRUKCJA = [
 ].join(' ');
 
 export { oknoWPamieci, type OknoWPamieci } from './pamiec.ts';
+
 export { BladNarzedzia, nowePropozycje, type Dostep, type Narzedzie, type Propozycje, type WynikNarzedzia, type Zrzut } from './typ.ts';
+
 export * from './okno.ts';

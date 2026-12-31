@@ -19,8 +19,21 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
   let przeszlosc: Tresc[] = [];
   let przyszlosc: Tresc[] = [];
   const wersja = (): string => `${id}.${licznik}`;
-  const wstaw = (t: Tresc, co: string): Odpowiedz => { teraz = t; ostatnio = co; licznik++; return { stan: 'zrobiono', wersja: wersja() }; };
-  const zmien = (t: Tresc, co: string): Odpowiedz => { przeszlosc = [...przeszlosc, teraz]; przyszlosc = []; return wstaw(t, co); };
+
+  const wstaw = (t: Tresc, co: string): Odpowiedz => {
+    teraz = t;
+    ostatnio = co;
+    licznik++;
+
+    return { stan: 'zrobiono', wersja: wersja() };
+  };
+
+  const zmien = (t: Tresc, co: string): Odpowiedz => {
+    przeszlosc = [...przeszlosc, teraz];
+    przyszlosc = [];
+
+    return wstaw(t, co);
+  };
 
   const wykonaj = (p: Polecenie, kto: string): Odpowiedz => {
     if (p.co === 'migawka') {
@@ -29,29 +42,42 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
         ...(bezOkna && { bezOkna: { adres: null } }),
       };
     }
+
     if (p.co === 'zapisane') return odmowa(BRAK_OKNA);
+
     if (p.wersja !== wersja()) return { stan: 'konflikt', wersja: wersja(), zmieniono: ostatnio };
     const kiedy = new Date().toISOString();
+
     switch (p.co) {
       case 'zapisz': {
         const po = poprawnaTresc(p.tresc);
+
         if (zachowajWspolne(teraz, { ...po, agent: teraz.agent }) === teraz) return { stan: 'nic' };
+
         return zmien(zeSladem(teraz, po, { kto, kiedy, co: p.opis }), `agent: ${p.opis}`);
       }
+
       case 'cofnij': {
         const poprzedni = przeszlosc.at(-1);
+
         if (!poprzedni) return { stan: 'nic' };
         [przeszlosc, przyszlosc] = [przeszlosc.slice(0, -1), [teraz, ...przyszlosc]];
+
         return wstaw(poprzedni, 'cofnięto zmianę');
       }
+
       case 'ponow': {
         const [nastepny, ...reszta] = przyszlosc;
+
         if (!nastepny) return { stan: 'nic' };
         [przeszlosc, przyszlosc] = [[...przeszlosc, teraz], reszta];
+
         return wstaw(nastepny, 'ponowiono zmianę');
       }
+
       case 'otworz':
         [przeszlosc, przyszlosc] = [[], []];
+
         return wstaw(zeSladem(null, poprawnaTresc(p.tresc), { kto, kiedy, co: p.opis }), p.opis);
       case 'otworzZapisany':
       case 'zapiszKopie':

@@ -7,6 +7,7 @@ export async function sprawdzAgenta(): Promise<void> {
   if (!MA_AGENTA) return;
   const odp = await fetch('/api/agent').catch(() => null);
   const stan = odp?.ok ? ((await odp.json()) as { wlaczony: boolean }) : null;
+
   if (stan?.wlaczony) await (await import('./polaczenie.ts')).polacz();
 }
 
@@ -14,5 +15,6 @@ export function sluchajAgenta(): () => void {
   const sprawdz = () => void sprawdzAgenta();
   sprawdz();
   window.addEventListener('focus', sprawdz);
+
   return () => window.removeEventListener('focus', sprawdz);
 }

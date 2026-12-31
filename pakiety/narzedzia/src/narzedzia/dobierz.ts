@@ -27,6 +27,7 @@ export const dobierz = narzedzie({
     const m = await czytaj(otoczenie, { wersja });
     const granice = { najwyzej, kryterium };
     const lista = otoczenie.propozycje.daj(kluczPropozycji(m.wersja, element, czego, granice), () => policzPropozycje(m.tresc, element, czego, granice));
+
     return { wersja: m.wersja, propozycje: lista.map((p, nr) => ({ propozycja: idPropozycji(element, czego, granice, nr), opis: p.opis, zmiany: p.zmiany, liczby: p.liczby, werdykt: werdykt(cel(p.tresc, element).rachunek()) })) };
   },
 });

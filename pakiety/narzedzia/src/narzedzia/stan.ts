@@ -39,13 +39,17 @@ export const stan = narzedzie({
     const m = await czytaj(otoczenie, { element, idOkna });
     const { cel: c, ekran } = m;
     let lista: { id: string; nazwa: string; zmieniono: string }[] | undefined;
+
     if (zapisane) {
       const o = await otoczenie.okno.wykonaj({ co: 'zapisane', ...(idOkna !== undefined && { okno: idOkna }) }, otoczenie);
+
       if (o.stan !== 'zapisane') throw new BladNarzedzia(o.stan === 'odmowa' ? o.powod : 'Lista zapisanych projektów jest teraz niedostępna.');
       lista = o.lista.slice(0, NAJWIECEJ_CZESCI);
     }
+
     const czesci = c.czesci();
     const { agent: _, ...tresc } = m.tresc;
+
     return {
       wersja: m.wersja, rodzaj: c.rodzaj === c.co || element === undefined ? c.rodzaj : `${c.co} w dokumencie: ${c.rodzaj}`, gdzie: ekran.strona === 'nowa' ? 'ekran startowy: użytkownik nic jeszcze nie wybrał, otwórz coś przez dokument' : zSkadZmiany(m),
       ekran: { strona: ekran.strona, widok: ekran.widok, otwartyElement: ekran.otwartyElement && `${ekran.otwartyElement.id} (${ekran.otwartyElement.nazwa})`, zaznaczone: ekran.zaznaczone },

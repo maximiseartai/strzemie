@@ -12,9 +12,11 @@ const NAJWIECEJ_WARIANTOW = 40;
 function zZakresami(z0: Zadanie, zakresy: readonly { pole: string; od: number; do: number; co: number }[]): Zadanie {
   return zakresy.reduce((q, r) => {
     const pole = zmienne(q).pola.find((p) => p.id === r.pole);
+
     if (!pole) throw new BladNarzedzia(`Nie ma liczby „${r.pole}”. Są: ${zmienne(q).pola.map((p) => p.id).join(', ')}.`);
     const zmieniane = zmienne(q).wybor[pole.id] === undefined ? zacznijZmieniac(q, pole) : q;
     const symbol = zmienne(zmieniane).wybor[pole.id]!;
+
     return zmienParametr(symbol, { od: r.od, do: r.do, co: r.co })(zmieniane);
   }, z0);
 }
@@ -30,10 +32,19 @@ function policzKlucz(zadanie: Zadanie, mozliwe: ReturnType<typeof wielkosciZadan
   k.doNumeru(ile);
   const { warianty } = k;
   const { pola, wybor } = zmienne(zadanie);
+
   return {
     numerow: warianty.length < ile ? `${warianty.length}, bo tyle jest różnych. Poszerz zakresy albo zmniejsz krok` : String(ile),
-    dane: zDokumentu(Object.fromEntries(pola.flatMap((p) => { const symbol = wybor[p.id]; return symbol === undefined ? [] : [[[p.nazwa, p.jednostka].filter(Boolean).join(', '), warianty.map((w) => w.parametry[symbol])]]; }))),
-    wyniki: zadanie.pytania.flatMap(({ wielkosc }) => { const w = mozliwe.find((q) => q.id === wielkosc); return w ? [kolejneLiczby(w.nazwa, warianty.map((v) => v.wyniki[wielkosc]!), w.jednostka, 'klucz zadania')] : []; }),
+    dane: zDokumentu(Object.fromEntries(pola.flatMap((p) => {
+      const symbol = wybor[p.id];
+
+      return symbol === undefined ? [] : [[[p.nazwa, p.jednostka].filter(Boolean).join(', '), warianty.map((w) => w.parametry[symbol])]];
+    }))),
+    wyniki: zadanie.pytania.flatMap(({ wielkosc }) => {
+      const w = mozliwe.find((q) => q.id === wielkosc);
+
+      return w ? [kolejneLiczby(w.nazwa, warianty.map((v) => v.wyniki[wielkosc]!), w.jednostka, 'klucz zadania')] : [];
+    }),
   };
 }
 
@@ -55,22 +66,27 @@ export const zadanie = narzedzie({
   wynik: z.object({ wersja: z.string(), ulozono: z.boolean(), liczbyDoZmiany: z.array(zDaneDokumentu), pytania: z.array(z.string()), mozliwePytania: z.array(z.string()), klucz: zKlucz.optional() }),
   wykonaj: async ({ wersja, tytul, zakresy, pytania, klucz }, otoczenie) => {
     const m = await czytaj(otoczenie, { wersja });
+
     if (!jestBelka(m.tresc)) throw new BladNarzedzia('Zadanie układa się z belki. Otwórz belkę.');
     const { agent: _, ...wzor } = m.tresc;
     const otwarte = m.zadanie === undefined ? null : zadanieZDanych(m.zadanie);
     const start = otwarte?.ok ? otwarte.zadanie : noweZadanie(wzor, Math.floor(Date.now() / 1000) % 1_000_000);
     const mozliwe = wielkosciZadania(start);
     const obce = pytania?.filter((p) => !mozliwe.some((w) => w.id === p)) ?? [];
+
     if (obce.length > 0) throw new BladNarzedzia(`Nie ma pytań: ${obce.join(', ')}. Są: ${mozliwe.map((w) => w.id).join(', ')}.`);
     const zPytaniami: Zadanie = { ...start, ...(tytul !== undefined && { tytul }), ...(pytania && { pytania: mozliwe.filter((w) => pytania.includes(w.id)).map(nowePytanie) }) };
     const nowe = zZakresami(zPytaniami, zakresy ?? []);
     const ulozono = tytul !== undefined || zakresy !== undefined || pytania !== undefined;
     let nowaWersja = m.wersja;
+
     if (ulozono) {
       const w = zadanieZDanych(nowe);
+
       if (!w.ok) throw new BladNarzedzia(w.powod);
       nowaWersja = zrobione(await otoczenie.okno.wykonaj({ co: 'uloz', wersja, zadanie: nowe }, otoczenie));
     }
+
     return {
       wersja: nowaWersja, ulozono, liczbyDoZmiany: zmienne(nowe).pola.map((p) => zDokumentu({ pole: p.id, nazwa: p.nazwa, jednostka: p.jednostka, wartosc: p.wartosc, zmieniaSie: zmienne(nowe).wybor[p.id] !== undefined })),
       pytania: nowe.pytania.map((p) => p.wielkosc), mozliwePytania: mozliwe.map((w) => `${w.id}: ${w.nazwa}`),

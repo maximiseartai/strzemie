@@ -9,6 +9,7 @@ import { pole, POLA } from '../src/pola.ts';
 import { rozmowa } from './pomoc.ts';
 
 const BUDZET_ZNAKOW = 12_000;
+
 const NAJDLUZSZY_WYNIK = 8 * 1024;
 
 describe('umowa z agentem', () => {
@@ -26,8 +27,10 @@ describe('umowa z agentem', () => {
     for (const s of [n.wejscie, n.wynik]) {
       const j = z.toJSONSchema(s, { io: 'input' });
       expect(j.type).toBe('object');
+
       for (const k of Object.keys(j.properties ?? {})) expect(k).toMatch(/^[A-Za-z][A-Za-z0-9_]*$/);
     }
+
     expect(n.nazwa).toMatch(/^[a-z]+$/);
     expect(n.opis).toMatch(/\b[Nn]ie(czego)? /);
     expect(n.opis.length).toBeLessThan(700);
@@ -42,6 +45,7 @@ describe('umowa z agentem', () => {
   });
   it('narzędzie do odczytu nie ma w typach polecenia zapisu', () => {
     type Co = Parameters<OknoOdczytu['wykonaj']>[0]['co'];
+
     expectTypeOf<Co>().toEqualTypeOf<'migawka' | 'zapisane'>();
   });
 });
@@ -58,6 +62,7 @@ describe.each(RODZAJE_OPISU)('opis: %s', (czego) => {
   it('mieści się w 8 KB, także dla każdej dodawanej części', async () => {
     const k = rozmowa();
     const opisy = [await k.wolaj('opis', { czego }), ...(await Promise.all(Object.keys(OPISY[czego].dodawane).map((dodaj) => k.wolaj('opis', { czego, dodaj }))))];
+
     for (const o of opisy) expect(JSON.stringify(o).length, JSON.stringify(o).slice(0, 120)).toBeLessThanOrEqual(NAJDLUZSZY_WYNIK);
   });
 });
@@ -69,10 +74,12 @@ interface Lisc {
   liczba: boolean;
   opis: string;
 }
+
 type Json = { [k: string]: unknown; properties?: Record<string, Json>; items?: Json; oneOf?: Json[]; anyOf?: Json[]; type?: string | string[]; description?: string };
 
 function pola(s: Json, gdzie: string, rodzic: string): Lisc[] {
   const w = [...(s.oneOf ?? []), ...(s.anyOf ?? [])];
+
   return [
     ...w.flatMap((v) => pola(v, gdzie, rodzic)),
     ...(s.items ? pola(s.items, gdzie, rodzic) : []),
@@ -81,24 +88,42 @@ function pola(s: Json, gdzie: string, rodzic: string): Lisc[] {
       const klucz = kroki.at(-1)!;
       const nad = kroki.at(-2) ?? rodzic;
       const liczba = [p, ...(p.anyOf ?? []), ...(p.oneOf ?? [])].some((v) => [v.type].flat().some((t) => t === 'number' || t === 'integer'));
+
       return [{ gdzie: `${gdzie}.${n}`, rodzic: nad, klucz, liczba, opis: p.description ?? '' }, ...pola(p, `${gdzie}.${n}`, klucz)];
     }),
   ];
 }
+
 const wszystkiePola = RODZAJE_OPISU.flatMap((r) => {
   const o = OPISY[r];
   const js = (s: z.ZodType) => z.toJSONSchema(s, { unrepresentable: 'any', io: 'input' }) as Json;
+
   return [...pola(js(o.schemat), r, ''), ...pola(js(o.wlasnePola), r, ''), ...Object.entries(o.dodawane).flatMap(([k, s]) => pola(js(s), `${r}+${k}`, k))];
 });
 
 describe('nazwy pól', () => {
   it('każde pole ma polską nazwę, a każda liczba jednostkę', () => {
-    const zle = wszystkiePola.filter((l) => { const p = pole(l.rodzic, l.klucz); return p === null ? l.klucz !== '<pole>' : l.liczba && p.jednostka === undefined && !/^k?N/.test(l.opis); });
+    const zle = wszystkiePola.filter((l) => {
+      const p = pole(l.rodzic, l.klucz);
+
+      return p === null ? l.klucz !== '<pole>' : l.liczba && p.jednostka === undefined && !/^k?N/.test(l.opis);
+    });
+
     expect(zle.map((l) => l.gdzie)).toEqual([]);
   });
   it('ta sama nazwa z inną jednostką w innym miejscu ma osobny wpis dla każdego miejsca', () => {
-    const jednostka = (k: string) => { const v = POLA[k]!; return typeof v === 'string' ? null : v[1]; };
-    const zle = Object.keys(POLA).filter((k) => k.includes('.')).filter((k) => { const sama = k.split('.')[1]!; return Object.hasOwn(POLA, sama) && jednostka(sama) !== null && jednostka(k) !== null && jednostka(sama) !== jednostka(k); });
+    const jednostka = (k: string) => {
+      const v = POLA[k]!;
+
+      return typeof v === 'string' ? null : v[1];
+    };
+
+    const zle = Object.keys(POLA).filter((k) => k.includes('.')).filter((k) => {
+      const sama = k.split('.')[1]!;
+
+      return Object.hasOwn(POLA, sama) && jednostka(sama) !== null && jednostka(k) !== null && jednostka(sama) !== jednostka(k);
+    });
+
     expect(zle).toEqual([]);
   });
   it('w słowniku nie ma nazw, których nikt nie używa', () => {

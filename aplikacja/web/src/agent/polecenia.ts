@@ -8,14 +8,19 @@ export interface StanAgenta {
 }
 
 const NAZWA = 'strzemie';
+
 const BEZPIECZNY = /^[\w@%+=:,./-]+$/;
 
 const slowo = (s: string, windows: boolean): string => {
   if (BEZPIECZNY.test(s)) return s;
+
   return windows ? `"${s}"` : `'${s.replaceAll("'", `'\\''`)}'`;
 };
+
 const wTerminalu = ({ polecenie, windows }: StanAgenta): string => polecenie.map((s) => slowo(s, windows)).join(' ');
+
 const wPliku = ({ polecenie: [command, ...args] }: StanAgenta): string => JSON.stringify({ mcpServers: { [NAZWA]: { command, args } } }, null, 2);
+
 const naglowek = ({ plikTokenu, windows }: StanAgenta): string => `"Authorization: Bearer $(${windows ? `Get-Content '${plikTokenu.replaceAll("'", "''")}'` : `cat ${slowo(plikTokenu, false)}`})"`;
 
 export interface Program {

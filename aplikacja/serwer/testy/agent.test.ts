@@ -11,13 +11,21 @@ const BUDZET_LISTY = 12_500;
 
 beforeAll(() => { execFileSync(process.execPath, [resolve(import.meta.dirname, '../../../node_modules/vite/bin/vite.js'), 'build', '--logLevel', 'error'], { cwd: resolve(import.meta.dirname, '..') }); }, 60_000);
 
-const wlaczony = async (): Promise<Program> => { const p = await program(); await p.strona('/', { wlaczony: true }); return p; };
+const wlaczony = async (): Promise<Program> => {
+  const p = await program();
+  await p.strona('/', { wlaczony: true });
+
+  return p;
+};
 
 describe.each(Object.entries(KLIENCI))('%s', (_nazwa, polacz) => {
   describe.each(['HTTP', 'stdio'] as const)('po %s', (droga) => {
     let p: Program;
     beforeAll(async () => { p = await wlaczony(); });
-    afterAll(async () => { await p.zamknij(); posprzataj(p); });
+    afterAll(async () => {
+      await p.zamknij();
+      posprzataj(p);
+    });
 
     it('zmienia i cofa to, co jest w oknie, a liczby są z silnika', async () => {
       const { okno } = await udawaneOkno(p);
@@ -97,6 +105,7 @@ describe('włącznik i token', () => {
     expect([await zToken('x'.repeat(43)), await zToken('x'.repeat(43), '/mcp')]).toEqual([404, 404]);
     await p.strona('/', { wlaczony: true });
     const stary = p.plik().token;
+
     if (process.platform !== 'win32') expect(statSync(sciezka).mode & 0o777).toBe(0o600);
     expect(JSON.stringify(await p.strona('/'))).not.toContain(stary);
     expect(await zToken(stary)).toBe(200);
@@ -121,14 +130,24 @@ describe('włącznik i token', () => {
 
 describe('ataki', () => {
   let p: Program;
-  beforeAll(async () => { p = await wlaczony(); await udawaneOkno(p); });
-  afterAll(async () => { await p.zamknij(); posprzataj(p); });
+  beforeAll(async () => {
+    p = await wlaczony();
+    await udawaneOkno(p);
+  });
+  afterAll(async () => {
+    await p.zamknij();
+    posprzataj(p);
+  });
   const LISTA = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientCapabilities': {} } } });
+
   const wyslij = (zmiany: Record<string, string | undefined> = {}, tresc = LISTA, sciezka = '/mcp', method = 'POST') => {
     const h = new Headers({ 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${p.plik().token}`, 'MCP-Protocol-Version': '2026-07-28', 'Mcp-Method': 'tools/list' });
+
     for (const [n, w] of Object.entries(zmiany)) if (w === undefined) h.delete(n); else h.set(n, w);
+
     return fetch(`${p.adres}${sciezka}`, { method, headers: h, ...(method === 'POST' && { body: tresc }) });
   };
+
   it.each(['https://zla-strona.example', 'http://localhost:3000', 'null'])('Origin %s odpada na obu adresach, także bez tokenu', async (Origin) => {
     for (const sciezka of ['/mcp', '/okno']) expect((await wyslij({ Origin, Authorization: undefined }, LISTA, sciezka)).status).toBe(403);
   });
@@ -152,6 +171,7 @@ describe('ataki', () => {
       for (const [sciezka, tresc] of [['/okna', '{"nazwa":"x"}'], ['', '{"wlaczony":false}'], ['/token', '{}']] as const) {
         expect((await fetch(`${p.adres}/api/agent${sciezka}`, { method: 'POST', headers: { 'content-type': 'application/json', ...naglowek }, body: tresc })).status).toBe(403);
       }
+
       expect((await fetch(`${p.adres}/api/agent`, { headers: naglowek })).status).toBe(403);
     }
   });
@@ -165,6 +185,7 @@ describe('ataki', () => {
   });
   it('po 120 wywołaniach w minucie jest 429', async () => {
     const statusy: number[] = [];
+
     for (let i = 0; i < 121; i++) statusy.push((await wyslij({}, '{"kto":"x","polecenie":null}', '/okno')).status);
     expect(statusy.at(-1)).toBe(429);
   });

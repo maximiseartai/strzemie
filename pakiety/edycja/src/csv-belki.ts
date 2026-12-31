@@ -20,6 +20,7 @@ export function csvBelki(projekt: Projekt, analiza: Analiza, stan: IdStanu, odmi
   const { sily, ugiecie, rysa, sigmaPretow, sigmaStrzemion } = stany[stan];
   const w = NAZWA_SKUTKU[stan];
   const grupa = (g: GrupaPretow) => `${STRONA[g.polozenie]} ${g.liczba}⌀${g.srednica} x ${liczba(g.odX, 'polozenie')} do ${liczba(g.doX, 'polozenie')}`;
+
   const kolumny: [string, Tablica][] = [
     ['M_Ed max [kNm]', sgn.Mmax], ['M_Ed min [kNm]', sgn.Mmin],
     ['V_Ed max [kN]', sgn.Vmax], ['V_Ed min [kN]', sgn.Vmin], ['V_Ed porównywane z V_Rd [kN]', analiza.VEdMiarodajne],
@@ -39,18 +40,25 @@ export function csvBelki(projekt: Projekt, analiza: Analiza, stan: IdStanu, odmi
     ] as [string, Tablica][] : []),
     ...(maSilePodluzna(analiza) && sgn.N && sily.N ? [['N_Ed max [kN]', sgn.N.max], ['N_Ed min [kN]', sgn.N.min], [`N ${w} [kN]`, sily.N]] as [string, Tablica][] : []),
   ];
+
   const separator = odmiana === 'excel' ? ';' : ',';
   const pole = (t: string) => (/[;,"\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t);
+
   const wartosc = (v: number) => {
     if (!Number.isFinite(v)) return '';
     const t = String(Number(v.toFixed(6)));
+
     return odmiana === 'excel' ? t.replace('.', ',') : t;
   };
+
   const wiersze = Array.from(x, (v, i) => {
     // W miejscu skoku siły ta sama współrzędna występuje dwa razy: tuż przed nim i tuż za nim.
     const strona = x[i + 1] === v ? 'z lewej' : x[i - 1] === v ? 'z prawej' : '';
+
     return [wartosc(v), strona, ...kolumny.map(([, t]) => wartosc(t[i]!))];
   });
+
   const tekst = [['x [m]', 'miejsce skoku', ...kolumny.map(([nazwa]) => pole(nazwa))], ...wiersze].map((r) => `${r.join(separator)}\r\n`).join('');
+
   return odmiana === 'excel' ? `\ufeff${tekst}` : tekst;
 }

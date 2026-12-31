@@ -33,10 +33,14 @@ export const nieDodaje = (co: string, umie: readonly string[]) => (rodzaj: strin
 
 export const jakoLiczba = (v: unknown, gdzie: string): number => {
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new BladNarzedzia(`„${gdzie}” musi być liczbą.`);
+
   return v;
 };
+
 export const jakoTekst = <T extends string>(v: unknown, gdzie: string, dozwolone: readonly T[]): T => {
   const t = dozwolone.find((d) => d === v);
+
   if (t === undefined) throw new BladNarzedzia(`„${gdzie}” musi być jednym z: ${dozwolone.join(', ')}.`);
+
   return t;
 };

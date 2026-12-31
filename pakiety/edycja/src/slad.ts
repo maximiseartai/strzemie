@@ -2,10 +2,12 @@ import type { Tresc } from '@strzemie/dokumenty';
 import type { ZmianaAgenta } from '@strzemie/silnik';
 
 const NAJWIECEJ_ZMIAN = 60;
+
 const NAJWIECEJ_W_ZDANIU = 12;
 
 export function zeSladem<T extends Tresc>(przed: Pick<Tresc, 'agent'> | null, po: T, zmiana: ZmianaAgenta): T {
   const { agent: _, ...tresc } = po;
+
   return { ...tresc, agent: [...(przed?.agent ?? []), zmiana].slice(-NAJWIECEJ_ZMIAN) } as T;
 }
 
@@ -13,14 +15,18 @@ const jestObiektem = (v: unknown): v is Record<string, unknown> => typeof v === 
 
 export function zachowajWspolne<T>(stare: unknown, nowe: T): T {
   if (Object.is(stare, nowe)) return nowe;
+
   if (Array.isArray(stare) && Array.isArray(nowe)) {
     const poId = new Map(stare.flatMap((v) => (jestObiektem(v) && typeof v.id === 'string' ? [[v.id, v] as const] : [])));
     const lista = nowe.map((v: unknown, i) => zachowajWspolne(jestObiektem(v) && typeof v.id === 'string' ? poId.get(v.id) : stare[i], v));
+
     return (lista.length === stare.length && lista.every((v, i) => v === stare[i]) ? stare : lista) as T;
   }
+
   if (!jestObiektem(stare) || !jestObiektem(nowe)) return nowe;
   const klucze = Object.keys(nowe).filter((k) => nowe[k] !== undefined);
   const zlaczone = Object.fromEntries(klucze.map((k) => [k, zachowajWspolne(stare[k], nowe[k])]));
+
   return (klucze.length === Object.keys(stare).filter((k) => stare[k] !== undefined).length && klucze.every((k) => zlaczone[k] === stare[k]) ? stare : zlaczone) as T;
 }
 
@@ -33,5 +39,6 @@ export function zdanieAgenta(zmiany: readonly ZmianaAgenta[] | undefined): strin
   const wszystkie = [...new Set(zmiany.map((z) => z.co))];
   const pominiete = Math.max(wszystkie.length - NAJWIECEJ_W_ZDANIU, 0);
   const co = wszystkie.slice(-NAJWIECEJ_W_ZDANIU);
+
   return `Z pomocą agenta AI (${kto}) ${od === dokad ? od : `od ${od} do ${dokad}`} zmieniono: ${co.join('; ')}${pominiete > 0 ? ` i wcześniej ${pominiete} innych rzeczy` : ''}. Obliczenia wykonało Strzemię.`;
 }
