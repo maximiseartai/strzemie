@@ -16,6 +16,8 @@ export interface PrzekrojDwuteowy {
   Iz: number;
   WelY: number;
   WplY: number;
+  WelZ: number;
+  WplZ: number;
   It: number;
   Iw: number;
 }
@@ -34,13 +36,19 @@ export function skrecanieZWyokragleniami({ h, b, tw, tf, r }: Wymiary): number {
 
 export const wycinkowyZPasow = ({ h, b, tf }: Pick<Wymiary, 'h' | 'b' | 'tf'>): number => ((tf * b ** 3) / 24) * (h - tf) ** 2;
 
+export function plastycznyWBok({ h, b, tw, tf, r }: Wymiary): number {
+  const [poleNaroza, srodekNaroza] = [((4 - Math.PI) * r ** 2) / 4, (r * (10 - 3 * Math.PI)) / (12 - 3 * Math.PI)];
+
+  return (tf * b ** 2) / 2 + ((h - 2 * tf) * tw ** 2) / 4 + 4 * poleNaroza * (tw / 2 + srodekNaroza);
+}
+
 function policz(nazwa: string, wymiary: Wymiary): PrzekrojDwuteowy {
-  const { h } = wymiary;
+  const { h, b } = wymiary;
   const [caly, gora] = [zlozKlocki([klocek(nazwa, false)])!, zlozKlocki([klocek(nazwa, true)])!];
   const statycznyPolowy = gora.A * (gora.y + h / 4);
 
   return {
-    nazwa, ...wymiary, A: caly.A, Iy: caly.Ix, Iz: caly.Iy, WelY: caly.Ix / (h / 2), WplY: 2 * statycznyPolowy,
+    nazwa, ...wymiary, A: caly.A, Iy: caly.Ix, Iz: caly.Iy, WelY: caly.Ix / (h / 2), WplY: 2 * statycznyPolowy, WelZ: caly.Iy / (b / 2), WplZ: plastycznyWBok(wymiary),
     It: skrecanieZWyokragleniami(wymiary), Iw: wycinkowyZPasow(wymiary),
   };
 }

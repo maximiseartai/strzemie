@@ -75,7 +75,9 @@ export {
 
 export { ID_STOPY, nowaStopa, policzStopeUkladu, silyZRamy, slupStopy, zmienSlupStopy, type StopaUkladu, type StopaZSilami } from './stopa.ts';
 
-export { bezCiezaruBelki, policzBelkeStalowa, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type WynikBelkiStalowej } from './belka-stalowa.ts';
+export { bezCiezaruBelki, policzBelkeStropowa, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type WynikBelkiStropowej } from './belka-stalowa.ts';
+
+export { opisPretaStalowego, policzBelkeStalowa, policzPretStalowy, type OpisPretaStalowego, type PretStalowyUkladu, type WynikBelkiStalowej } from './pret-stalowy.ts';
 
 export * from './gotowe.ts';
 

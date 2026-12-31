@@ -1,7 +1,7 @@
 import { ID_CIEZARU_WLASNEGO, MATERIALY_WARSTW, OPIS_UZYTKOWANIA, type Strop, type Warstwa } from '@strzemie/silnik';
 import { dobierzProfil, przekrojDwuteowy, SERIE_BELEK, type Dobor } from '@strzemie/stal';
 import {
-  bezCiezaruBelki, OGRANICZENIA, policzBelkeStalowa, STAL, type BelkaStalowaUkladu, type ElementBelkaStalowa, type KtoTrzymaPasUkladu, type Uklad, type WiezyWezla, type WynikBelkiStalowej,
+  bezCiezaruBelki, OGRANICZENIA, policzBelkeStalowa, policzBelkeStropowa, STAL, type BelkaStalowaUkladu, type ElementBelkaStalowa, type KtoTrzymaPasUkladu, type Uklad, type WiezyWezla, type WynikBelkiStalowej, type WynikBelkiStropowej,
 } from '@strzemie/uklady';
 import { przekrojProfilu } from './profil-stalowy.ts';
 import { ustawProfil } from './uklad.ts';
@@ -134,15 +134,23 @@ export function rozstawStezeniaRowno(u: Uklad, ile: number): Uklad {
   return zMiejscami(u, Array.from({ length: Math.min(ile, NAJWIECEJ_STEZEN) }, (_, i) => (i + 1) / (Math.min(ile, NAJWIECEJ_STEZEN) + 1)));
 }
 
-const policzone = new WeakMap<Uklad, Map<string, WynikBelkiStalowej>>();
+function razNaDokument<T>(policz: (u: Uklad, id: string) => T): (u: Uklad, id: string) => T {
+  const policzone = new WeakMap<Uklad, Map<string, T>>();
 
-export function wynikBelkiStalowej(u: Uklad, id = elementStalowy(u).id): WynikBelkiStalowej {
-  const wDokumencie = policzone.get(u) ?? new Map<string, WynikBelkiStalowej>();
-  const wynik = wDokumencie.get(id) ?? policzBelkeStalowa(u, id);
-  policzone.set(u, wDokumencie.set(id, wynik));
+  return (u, id) => {
+    const wDokumencie = policzone.get(u) ?? new Map<string, T>();
+    const wynik = wDokumencie.get(id) ?? policz(u, id);
+    policzone.set(u, wDokumencie.set(id, wynik));
 
-  return wynik;
+    return wynik;
+  };
 }
+
+const stropowa = razNaDokument(policzBelkeStropowa);
+
+export const wynikBelkiStalowej = (u: Uklad, id = elementStalowy(u).id): WynikBelkiStropowej => stropowa(u, id);
+
+export const wynikPretaStalowego: (u: Uklad, id: string) => WynikBelkiStalowej = razNaDokument(policzBelkeStalowa);
 
 const dobrane = new WeakMap<BelkaStalowaUkladu, Dobor>();
 

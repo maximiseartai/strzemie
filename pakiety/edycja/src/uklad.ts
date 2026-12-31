@@ -965,4 +965,6 @@ export const nazwaPreta = (u: Uklad, p: Pret): string => `${NAZWA_ROLI[rola(u, p
 
 export const nazwaRygla = (u: Uklad, p: Pret): string => `${NAZWA_ROLI[rola(u, p)]} ${wezlyRygla(u, p)}`;
 
+export const nazwaPoRoli = (u: Uklad, p: Pret): string => (rola(u, p) === 'slup' ? nazwaPreta(u, p) : nazwaRygla(u, p));
+
 export const wPrecie = (u: Uklad, p: Pret): string => `w ${{ slup: 'słupie', rygiel: 'ryglu', pret: 'pręcie' }[rola(u, p)]} ${wezlyRygla(u, p)}`;

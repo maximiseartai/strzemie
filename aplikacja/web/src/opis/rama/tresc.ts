@@ -1,12 +1,13 @@
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { ciagiPretow, policzBelkeStalowa, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
+import { ciagiPretow, policzSlupUkladu, policzStopeUkladu, slupStopy, wezlyStop, type ElementUkladu, type Uklad } from '@strzemie/uklady';
+import { wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import { daSieOtworzycSlup, zSlupem } from '@strzemie/edycja/slup';
 import { jestSamaBelkaStalowa, jestSamaStopa, jestSamymSlupem } from '../../stan/uklad.ts';
 import { ksztalt } from '../../stopa/model.ts';
 import { metry } from '../../stopa/opis.ts';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { otwartyPret } from '../../uklad/otwarty-pret.ts';
-import { jestKratownica, nazwaPreta, nazwaRygla, pret } from '@strzemie/edycja/uklad';
+import { jestKratownica, nazwaPoRoli, nazwaPreta, nazwaRygla, pret } from '@strzemie/edycja/uklad';
 import { obwiednie } from '../../uklad/obwiednia.ts';
 import { jestObliczona, widziany, wynikRamy, type Obliczona } from '../../uklad/wynik.ts';
 import { zestawienia, type Zestawienia } from '../../uklad/zestawienia.ts';
@@ -55,7 +56,7 @@ function nazwaElementu(u: Uklad, e: ElementUkladu): string {
   const sam = jestSamodzielny(u);
 
   switch (e.rodzaj) {
-    case 'belkaStalowa': return sam ? 'Belka stalowa' : nazwaRygla(u, pret(u, e.prety[0]!));
+    case 'belkaStalowa': return sam ? 'Belka stalowa' : nazwaPoRoli(u, pret(u, e.prety[0]!));
     case 'belka': return nazwaRygla(u, pret(u, e.prety[0]!));
     case 'slup': return sam ? 'Słup' : nazwaPreta(u, pret(u, e.prety[0]!));
     case 'stopa': return sam ? (ksztalt(e.stopa) === 'lawa' ? 'Ława' : 'Stopa') : nazwaStopy(e.wezel);
@@ -74,7 +75,7 @@ function rachunekElementu(u: Uklad, e: ElementUkladu): Pick<PozycjaRamy, 'rachun
 
     case 'slup': return { rachunek: { rodzaj: 'slup', wynik: policzSlupUkladu(u, e.id) }, przyklad: zSlupem(u, e.prety[0]!).przyklad };
     case 'stopa': return { rachunek: { rodzaj: 'stopa', wynik: policzStopeUkladu(u, e.id) }, przyklad: false };
-    case 'belkaStalowa': return { rachunek: { rodzaj: 'belkaStalowa', wynik: policzBelkeStalowa(u, e.id) }, przyklad: false };
+    case 'belkaStalowa': return { rachunek: { rodzaj: 'belkaStalowa', wynik: wynikPretaStalowego(u, e.id) }, przyklad: false };
     default: return e satisfies never;
   }
 }

@@ -105,7 +105,7 @@ it('SX007: siła w środku, w miejscu, które coś trzyma z boku. C1 ze źródł
   const MEd = moment(Lmm / 2);
 
   const { mnoznik } = zwichrzenieZEnergii({
-    L: Lmm, sztywnosci: { EIz: E_MPA * p.Iz, GIt: G_MPA * p.It, EIw: E_MPA * p.Iw }, moment, obciazenie: { q: wlasny, wysokosc: 0 }, sily: [], trzymanie: { wysokosc: p.h / 2, gdzie: [Lmm / 2] },
+    L: Lmm, sztywnosci: { EIz: E_MPA * p.Iz, GIt: G_MPA * p.It, EIw: E_MPA * p.Iw }, moment, obciazenie: { q: () => wlasny, wysokosc: 0 }, sily: [], trzymanie: { wysokosc: p.h / 2, gdzie: [Lmm / 2] },
   }, 100, p.h / 2)!;
 
   const { Mcr = 0, ...reszta } = wynik;
@@ -130,7 +130,7 @@ describe('SN003: moment krytyczny z energii daje współczynniki z tablic, choć
   const [EIz, GIt] = [1.65e12, 2.27e10];
   const euler = (Math.PI ** 2 * EIz) / L ** 2;
   const staly = (Math.PI / L) * Math.sqrt(EIz * GIt);
-  const mnoznik = (moment: (x: number) => number, q: number, sily: readonly SilaSkupiona[], wysokosc: number) => zwichrzenieZEnergii({ L, sztywnosci: { EIz, GIt, EIw: 0 }, moment, obciazenie: { q, wysokosc }, sily, trzymanie: null }, 1e9, 165)!.mnoznik;
+  const mnoznik = (moment: (x: number) => number, q: number, sily: readonly SilaSkupiona[], wysokosc: number) => zwichrzenieZEnergii({ L, sztywnosci: { EIz, GIt, EIw: 0 }, moment, obciazenie: { q: () => q, wysokosc }, sily, trzymanie: null }, 1e9, 165)!.mnoznik;
 
   it.each(zrodla.SN003.momentyNaKoncach)('momenty na końcach, ψ = %f, C1 = %f', (psi, C1) => {
     expect(Math.abs((mnoznik((x) => KNM * (1 + ((psi - 1) * x) / L), 0, [], 0) * KNM) / staly - C1)).toBeLessThan(0.006);

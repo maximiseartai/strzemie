@@ -8,7 +8,7 @@ export {
 
 export {
   bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby,
-  type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
+  type BrakZrodel, type Czlon, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
 export { coZmienia, liczbyW } from './co-zmienia.ts';
@@ -29,7 +29,7 @@ export { naprezenieHubera } from './przekroj/wytezenie.ts';
 
 export type { IdOddzialywania } from './schemat.ts';
 
-export { nieDotyczy, sprawdzenie, zeroJedynkowe } from './sprawdzenie.ts';
+export { nieDotyczy, sprawdzenie, stosunek, zeroJedynkowe } from './sprawdzenie.ts';
 
 export { najgorszyUkladStanu, wyszukiwarka, type NajgorszyUklad, type StanKombinacji, type WarunkiKombinacji, type Wyszukiwarka, type Zakres } from './statyka/kombinacje.ts';
 

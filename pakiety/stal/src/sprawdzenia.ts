@@ -1,7 +1,10 @@
-import { nieDotyczy, pl, sprawdzenie, wgNormy, zeroJedynkowe, type Sprawdzenie, type SprawdzenieRachunku } from '@strzemie/silnik/wspolne';
+import { nieDotyczy, pl, sprawdzenie, wgNormy, type Sprawdzenie, type SprawdzenieRachunku } from '@strzemie/silnik/wspolne';
 import type { BelkaStalowa, WynikBelki } from './belka.ts';
+import { sprawdzenieSrodnikaBelki } from './srodnik-belki.ts';
 
-export type IdSprawdzeniaStali = 'stal-zginanie' | 'stal-scinanie' | 'stal-srodnik' | 'stal-zginanie-scinanie' | 'stal-zwichrzenie' | 'stal-ugiecie';
+export type IdSprawdzeniaStali =
+  | 'stal-zginanie' | 'stal-scinanie' | 'stal-srodnik' | 'stal-zginanie-scinanie' | 'stal-zwichrzenie' | 'stal-ugiecie'
+  | 'stal-sila' | 'stal-zginanie-bok' | 'stal-scinanie-bok' | 'stal-skrecanie' | 'stal-przekroj' | 'stal-wyboczenie' | 'stal-interakcja';
 
 type Policzone = SprawdzenieRachunku & { id: IdSprawdzeniaStali };
 
@@ -57,12 +60,7 @@ export function sprawdzeniaBelki(belka: BelkaStalowa, w: WynikBelki): (Sprawdzen
       }), id: 'stal-scinanie',
     },
     zeScinaniem(w),
-    {
-      ...zeroJedynkowe({
-        id: 'stal-srodnik', nazwa: 'Smukłość środnika', grupa: 'konstrukcja', punkt: '6.2.6(6) (6.22)', wartosc: w.srodnik.jest, granica: w.srodnik.granica, warunek: 'max', jednostka: '', x: null,
-        opis: { dobrze: 'Środnik jest na tyle gruby, że nie pofałduje się od ścinania.', zle: 'Środnik jest tak cienki, że może się pofałdować od ścinania. Tego program jeszcze nie liczy, więc weź profil z grubszym środnikiem.' },
-      }), id: 'stal-srodnik',
-    },
+    ...sprawdzenieSrodnikaBelki(belka, w),
     {
       ...sprawdzenie({
         id: 'stal-ugiecie', nazwa: 'Ugięcie', grupa: 'uzytkowalnosc', punkt: 'NA.22', wartosc: w.ugiecieMm, granica: w.ugiecieGraniczneMm, warunek: 'max', jednostka: 'mm', x: L / 2,
