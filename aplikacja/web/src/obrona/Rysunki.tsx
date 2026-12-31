@@ -4,12 +4,10 @@ import type { Uklad } from '@strzemie/uklady';
 import { RysunekRamy, type Warstwa, type Wskazany } from '../opis/rama/Rysunek.tsx';
 import { useRozmiar, type Rozmiar } from '../ui/rozmiar.ts';
 import { RysunekFigury } from './Figura.tsx';
-import { figury, rozlozFigury } from './figury.ts';
+import { figury, PODPIS_PX, rozlozFigury } from './figury.ts';
 import css from './obrona.module.css';
 
 const NAJWYZSZA_RAMA_PX = 420;
-
-const PODPIS_PX = 28;
 
 const ODSTEP_PX = 16;
 
@@ -32,7 +30,7 @@ function plan(p: Pytanie): Warstwa {
 function Podpisany({ nazwa, liczba, children }: { nazwa: string; liczba: string | null; children: ReactNode }) {
   return (
     <figure className={css.podpisany}>
-      <figcaption><span>{nazwa}</span>{liczba === null ? null : <strong>{liczba}</strong>}</figcaption>
+      <figcaption style={{ height: PODPIS_PX }}><span>{nazwa}</span>{liczba === null ? null : <strong>{liczba}</strong>}</figcaption>
       {children}
     </figure>
   );
@@ -53,7 +51,7 @@ function PrzedIPo({ p, zmiana, odkryte, rozmiar }: { p: Pytanie; zmiana: Zmiana;
   }
 
   if (narysowane.length === 0) return null;
-  const { kolumny, skala } = rozlozFigury(narysowane, rozmiar, PODPIS_PX, ODSTEP_PX);
+  const { kolumny, skala } = rozlozFigury(narysowane, rozmiar, ODSTEP_PX);
 
   return (
     <div className={css.obok} style={{ gridTemplateColumns: `repeat(${kolumny}, minmax(0, 1fr))` }}>

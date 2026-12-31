@@ -9,10 +9,10 @@ import { zSlupem } from '@strzemie/edycja/slup';
 import { modelStopy, zeStopaRamy } from '@strzemie/edycja/stopa';
 import { uporzadkuj } from '@strzemie/edycja/uklad';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
-import { liczbyZmiany, ulozRozmowe, wlasciwyNr, zadajPytania, type OdpowiedzStudenta, type Pytanie } from '@strzemie/obrona';
+import { liczbyZmiany, ocen, ulozRozmowe, wlasciwyNr, zadajPytania, type OdpowiedzStudenta, type Pytanie } from '@strzemie/obrona';
 import { losowaRama } from '../../../pakiety/uklady/testy/losowa-rama.ts';
 import { RysunekFigury } from '../src/obrona/Figura.tsx';
-import { figury, MARGINES_FIGURY, rozlozFigury, type Figura } from '../src/obrona/figury.ts';
+import { figury, MARGINES_FIGURY, PODPIS_PX, rozlozFigury, type Figura } from '../src/obrona/figury.ts';
 import { dalej, doPowtorki, kolejna, NIEZACZETA, odpowiedz, udzielona, wrocDo, zadane, type Rozmowa } from '../src/obrona/rozmowa.ts';
 
 const RAMA = zbudujZaczatek('projekt');
@@ -75,11 +75,9 @@ const ZE_ZMIANA = RAMY.flatMap((u, nr) => zadajPytania(u).flatMap((p) => (p.zmia
 
 const OKNA = [{ szer: 385, wys: 590 }, { szer: 420, wys: 640 }] as const;
 
-const PODPIS = 28;
-
 const ODSTEP = 16;
 
-const zajmuje = (f: Figura, skala: number) => ({ szer: MARGINES_FIGURY.lewo + f.szer * skala + MARGINES_FIGURY.brzeg, wys: MARGINES_FIGURY.brzeg + f.wys * skala + MARGINES_FIGURY.dol + PODPIS });
+const zajmuje = (f: Figura, skala: number) => ({ szer: MARGINES_FIGURY.lewo + f.szer * skala + MARGINES_FIGURY.brzeg, wys: MARGINES_FIGURY.brzeg + f.wys * skala + MARGINES_FIGURY.dol + PODPIS_PX });
 
 describe('rysunek przed i po', () => {
   it.each(ZE_ZMIANA)('$nazwa: zmianę widać, liczb jest tyle co rysunków i wszystko mieści się w oknie laptopa', ({ p, zmiana, widok }) => {
@@ -90,7 +88,7 @@ describe('rysunek przed i po', () => {
     expect(po.filter((f) => JSON.stringify(f) === JSON.stringify(przed)).length).toBeLessThanOrEqual(zmiana.warianty.filter((q) => q.nazwa.tekst.startsWith('beton')).length);
 
     for (const okno of OKNA) {
-      const { kolumny, wiersze, skala } = rozlozFigury([przed!, ...po], okno, PODPIS, ODSTEP);
+      const { kolumny, wiersze, skala } = rozlozFigury([przed!, ...po], okno, ODSTEP);
       const pola = [przed!, ...po].map((f) => zajmuje(f, skala));
 
       expect(skala).toBeGreaterThan(0);
@@ -135,13 +133,13 @@ const liczbaSprzedZmiany = ({ odpowiedz: o, zmiana, krok }: Pytanie): number | n
 
 describe('„Pokaż w obliczeniach”', () => {
   it.each(RAMY.map((u, nr) => ({ nr, u })))('rama $nr: w otwartym dziale stoi ta sama liczba, a gdzie jej nie ma, tam nie ma przycisku', ({ u }) => {
-    const pytania = zadajPytania(u).filter((p) => p.krok.miejsce.wObliczeniach !== null);
+    const pytania = zadajPytania(u).map((p) => ({ p, miejsce: ocen(p, NIE_WIEM).miejsce })).filter((q) => q.miejsce.wObliczeniach !== null);
 
     expect(pytania.length).toBeGreaterThan(8);
 
-    for (const p of pytania) {
+    for (const { p, miejsce } of pytania) {
       const liczba = liczbaSprzedZmiany(p);
-      const liczby = liczbyWDziale(u, p.krok.miejsce, p.krok.miejsce.wObliczeniach!);
+      const liczby = liczbyWDziale(u, miejsce, miejsce.wObliczeniach!);
 
       expect(liczby.length, p.id).toBeGreaterThan(0);
 
