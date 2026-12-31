@@ -195,7 +195,7 @@ describe('rysy', () => {
   });
   describe('spirala przy utwierdzeniu', () => {
     const { model, proba } = zniszcz((p) => { Object.assign(p, structuredClone(PRZYKLADY.find((q) => q.id === 'B3')!.projekt)); });
-    const spirale = rysyBelki(model, proba.rysy, proba.kroki.at(-1)!.pola.sily).filter((r) => r.rodzaj === 'spiralna');
+    const spirale = rysyBelki(model, proba.rysy, proba.kroki.at(-1)!.pola).filter((r) => r.rodzaj === 'spiralna');
     it('jest bardziej stroma tam, gdzie zginanie rozciąga beton', () => {
       // Ręcznie, w x = 0,32 m: M = -37,1 kNm, T = 43,1 kNm. Góra: σ = 37,1·0,25/0,003125 = 2,97 MPa, τ = 43,1/15,71 = 2,74 MPa,
       // więc rysa stoi pod 90° - atan(2·2,74/2,97)/2 = 59°. W połowie wysokości zginanie nie działa i zostaje 45°.
@@ -230,7 +230,7 @@ describe('rysy', () => {
     const { model, proba } = zniszcz(() => {});
 
     expect(rysyZProby(model, null)).toEqual(rysyBelki(model, null));
-    expect(rysyZProby(model, proba)).toEqual(rysyBelki(model, proba.rysy, proba.kroki.at(-1)?.pola.sily));
+    expect(rysyZProby(model, proba)).toEqual(rysyBelki(model, proba.rysy, proba.kroki.at(-1)?.pola));
   });
 
   it('dopóki nowa próba się liczy, zostają rysy z poprzedniej belki, ale nie poza jej końcem', () => {

@@ -16,10 +16,10 @@ export function trafienie(model: Model, proba: Proba, x: number): Trafienie {
   const [a, b] = z.rodzaj === 'rysaUkosna' ? [z.x1, z.x2] : z.rodzaj === 'rysaSpiralna' ? [z.odX, z.doX] : [xp, xp];
   if (x >= Math.min(a, b) && x <= Math.max(a, b)) return 'tutaj';
 
-  const { M, V, T } = proba.kroki.at(-1)!.pola.sily;
+  const { x: stacje, sily: { M, V, T } } = proba.kroki.at(-1)!.pola;
   /** Siła w miejscu `v`. Na skoku ta większa, bo to ona decyduje. */
   const w = (t: Tablica, v: number) => {
-    const [l, p] = [wartosc(model.x, t, v, 'lewa'), wartosc(model.x, t, v, 'prawa')];
+    const [l, p] = [wartosc(stacje, t, v, 'lewa'), wartosc(stacje, t, v, 'prawa')];
     return Math.abs(l) > Math.abs(p) ? l : p;
   };
   const prawieTyle = (t: Tablica, znak: boolean) =>

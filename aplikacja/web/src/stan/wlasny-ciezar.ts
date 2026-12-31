@@ -14,6 +14,5 @@ export function probaPodCiezarem(model: Model, materialy: Proba['materialy']): {
     obciazenia: [...projekt.obciazenia, { id: 'ciezar-jako-obciazenie', nazwa: 'Ciężar własny', dzialanie: 'G', rodzaj: 'liniowe', x1: 0, x2: projekt.belka.dlugosc, q1: q, q2: q, mimosrod: 0 }],
   });
   const w = probaModelu(zastepczy, { materialy });
-  // Obraz czyta pola w stacjach prawdziwej belki.
-  return w.ok && w.proba.mnoznikGraniczny <= 1 && zastepczy.x.length === model.x.length ? { model: zastepczy, proba: w.proba } : null;
+  return w.ok && w.proba.mnoznikGraniczny <= 1 ? { model: zastepczy, proba: w.proba } : null;
 }

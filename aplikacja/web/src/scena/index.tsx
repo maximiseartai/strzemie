@@ -71,7 +71,7 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
   const pola = useMemo(() => {
     // W pytaniu belka stoi w ostatniej chwili, w której jeszcze niesie.
     if (pytanie && proba) return wymagane(proba.kroki.at(-1), 'krok próby').pola;
-    return wynik.ok ? wynik.analiza.stany[stan] : polaZerowe(projekt, model.x.length);
+    return wynik.ok ? wynik.analiza.stany[stan] : polaZerowe(projekt, model.x);
   }, [pytanie !== null, proba, wynik, stan, projekt, model]);
   // Próba bada belkę zginaną w pionie. Gdy silnik jej tu nie robi, rysy stoją co tyle, co wychodzi z normy, a ich miejsca i tak są schematyczne.
   const przestrzenna = wynik.ok && model.przestrzen !== null;
@@ -81,7 +81,7 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
   const { belka, przekroj: ksztalt, zbrojenie, materialy } = projekt;
   const rodzaje = przestrzenna ? rodzajeRys(pola) : '';
   const rysy = useMemo(
-    () => (przestrzenna ? rysyBelki(model, rysySchematyczne(model, pola), pola.sily) : rysyZProby(model, proba)),
+    () => (przestrzenna ? rysyBelki(model, rysySchematyczne(model, pola), pola) : rysyZProby(model, proba)),
     przestrzenna ? [belka, ksztalt, zbrojenie, materialy, rodzaje] : [model, proba, null, null, ''],
   );
   const reakcje = useMemo(() => (wynik.ok ? reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan)) : []), [wynik, projekt, stan]);
@@ -113,7 +113,7 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
 
   return (
     <Bryla
-      model={model} pola={pola} mapa={wynik.ok ? mapa : 'brak'} ogien={ogien} wytezenie={wynik.ok ? wynik.analiza.wytezenia.miarodajne : null}
+      model={model} pola={pola} mapa={wynik.ok ? mapa : 'brak'} ogien={ogien} wytezenie={wynik.ok ? wynik.analiza : null}
       skalaUgiecia={skala} skalaSkretu={skalaSkretu} rysy={rysy} pelny={zPaskiem} pokaz={pokaz} podloga={podloga}
       x={pytanie ? (pytanie.x ?? projekt.belka.dlugosc / 2) : (film?.wybor ?? xPrzekroju)} zRamka={wynik.ok && film?.wybor !== null}
       przeciety={ciecie} przekroj={przekroj} wytrzymalosci={wytrzymalosci}
