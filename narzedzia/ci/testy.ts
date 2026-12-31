@@ -3,11 +3,11 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
-import { CZASY, wierszCzasu } from './czasy.ts';
+import { CZASY } from './czasy.ts';
 import { mojaCzesc, wczytajCzesc, zCzasem } from './podzial.ts';
 
 interface Raport {
-  readonly testResults: readonly { readonly name: string; readonly startTime: number; readonly endTime: number }[];
+  readonly testResults: readonly { readonly name: string }[];
 }
 
 export const PROCESOW_VITESTA = 3;
@@ -43,17 +43,13 @@ if (import.meta.main) {
 
   const { status } = spawnSync(
     VITEST,
-    ['run', ...moje, '--allowOnly=false', `--maxWorkers=${Math.min(PROCESOW_VITESTA, availableParallelism())}`, '--reporter=default', '--reporter=json', `--outputFile.json=${raport}`],
+    ['run', ...moje, '--allowOnly=false', `--maxWorkers=${Math.min(PROCESOW_VITESTA, availableParallelism())}`, '--reporter=default', '--reporter=json', `--reporter=${join(import.meta.dirname, 'reporter-czasu.ts')}`, `--outputFile.json=${raport}`],
     { cwd: KORZEN, stdio: 'inherit' },
   );
 
   const { testResults: wyniki }: Raport = JSON.parse(readFileSync(raport, 'utf8'));
 
   const inne = rozne(wyniki.map(({ name }) => relative(KORZEN, name)), moje);
-
-  for (const { name, startTime: od, endTime: do_ } of wyniki) {
-    console.log(wierszCzasu('testy', relative(KORZEN, name), (do_ - od) / 1000));
-  }
 
   if (inne.length > 0) {
     console.error(`Vitest puścił inne pliki, niż przypadły na tę część: ${inne.join(', ')}.`);
