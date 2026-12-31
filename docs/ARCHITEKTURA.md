@@ -30,6 +30,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `pakiety/uproszczony` | `szybki.ts`: szybki algorytm, wersja 2. `szukaj.ts`: przegląd setek tysięcy belek tym algorytmem. `algorytmy.ts`: zamrożone kody A, B i C z pierwszego eksperymentu | nic, także nie silnik |
 | `pakiety/zestaw` | zestaw przykładów i ich format, ocena algorytmów, `potwierdz.ts`: silnik potwierdza belkę znalezioną przez przegląd | silnik, uproszczony |
 | `pakiety/zadania` | plik zadania, warianty z numeru na liście, klucz i sprawdzanie liczb studenta, opis w [ZADANIA.md](ZADANIA.md). Bez ekranu | silnik, zod |
+| `pakiety/obrona` | pytania z obrony o policzoną ramę: rygiel, słup, stopa i śnieg. Liczba w odpowiedzi powstaje tylko ze śladu obliczeń, a „co się zmieni, gdy…” liczy całą ramę od nowa. Bez ekranu | silnik, uklady, klimat, edycja |
 | `aplikacja/serwer` | zapis projektów (SQLite) po `npm start`, API, generator zestawu przykładów, eksport, serwer MCP i most do okna (`src/agent`). Wersja ze strony go nie ma | silnik, uklady, strop, uproszczony, narzedzia |
 | `aplikacja/web` | interfejs, zapis w przeglądarce, belka w linku | silnik, uklady, strop, uproszczony, zadania, zestaw |
 | `aplikacja/pulpit` | aplikacja na komputer: okno, menu, pliki i linki z systemu, paczki. Ten sam interfejs i serwer. Opis: [PULPIT.md](PULPIT.md) | serwer, a z web tylko umowa w `api/pulpit-umowa.ts` |

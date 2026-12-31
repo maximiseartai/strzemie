@@ -1,3 +1,11 @@
+.rysunek [data-wskazany] {
+  stroke-width: 6;
+}
+.wskazanyWezel {
+  fill: color-mix(in oklab, var(--tekst) 15%, transparent);
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
 svg.rysunek {
   --chwyt: var(--tekst);
   position: static;

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { Uklad } from '@strzemie/uklady';
 import { migawka } from '../stan/dokument.ts';
 import { jestSamymSlupem, otworzUklad, pokazSlup, useUklad } from '../stan/uklad.ts';
-import { useWidok, type WidokBelki } from '../stan/widok.ts';
+import { useWidok, type SkadPrzyszedl } from '../stan/widok.ts';
 import { zacznijOd } from './stan.ts';
 
 interface Powrot {
@@ -28,20 +28,21 @@ export function otworzSlup(uklad: Uklad, idElementu: string, powrot?: Powrot): v
 }
 
 /** Widok konstrukcji, z którego otwarto słup. Powrót prowadzi do niego, a nie do tego, na którym ktoś skończył. */
-let skad: WidokBelki = '3d';
+let skad: SkadPrzyszedl = { strona: 'belka', widok: '3d' };
 
 /** Słup z konstrukcji na ekranie. Dokument zostaje ten sam. @param zestaw numer zestawu sił, z którym się otwiera. Brak = ten, który decyduje */
 export function otworzSlupRamy(idPreta: string, zestaw: number | null = null): void {
-  skad = useWidok.getState().widok;
+  const { strona, widok } = useWidok.getState();
+  skad = { strona, widok };
   // Obraz podjeżdża tylko z rysunku. W zestawieniu nie widać miejsca, z którego mógłby ruszyć.
-  zRamy.jest = skad === '3d';
+  zRamy.jest = strona === 'belka' && widok === '3d';
   zacznijOd({ zestaw });
   pokazSlup(idPreta);
   naSlup();
 }
 export function wrocDoRamy(): void {
   pokazSlup(null);
-  useWidok.setState({ widok: skad });
+  useWidok.setState(skad);
 }
 
 /** Słup pod belką jest osobnym dokumentem, a „Wróć” oddaje belkę razem z jej historią. */

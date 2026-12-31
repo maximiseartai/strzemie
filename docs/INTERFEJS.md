@@ -418,6 +418,8 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Porównaj z innym wynikiem | menu pod nazwą belki | własny `roznica` |
 | Otwórz z Robota albo SAF | menu pod nazwą albo plik upuszczony w dowolnym miejscu | `file-input` |
 | Zabierz do Robota | menu pod nazwą, gdy otwarta jest konstrukcja z prętów | `file-output` |
+| Przed obroną | menu pod nazwą, gdy konstrukcja ma rygiel albo słup żelbetowy | `message-circle-question-mark` |
+| Dalej, Nie wiem, Sprawdź, Pokaż w obliczeniach, Jeszcze raz | Przed obroną, pod pytaniem | `arrow-right`, `circle-question-mark`, `check`, `calculator`, `rotate-ccw` |
 | Do Excela | tabele konstrukcji | `file-spreadsheet` |
 | Siły, Wyboczenie, Nośność graniczna | wykresy konstrukcji, na górze z lewej | bez znaku, to przełącznik |
 | Żebro na podciągu | galeria, ostatnia karta, i przycisk przy powodzie „Podpora, która się ugina” | `podpory` |
@@ -629,6 +631,7 @@ Tego, czego brakuje, nie da się zobaczyć, więc wypadające zbrojenie najpierw
 `Wyboczenie` ramy: po lewej postać wyboczenia w ruchu, po prawej jedno zdanie o tym, ile razy mogą wzrosnąć obciążenia, drugie o tym, czy trzeba liczyć drugi rząd, i słupy z długością wyboczeniową. Rama z obwiednią bierze najgorszą kombinację i ją nazywa. Długość, która nie opisuje słupa, bo wyboczenie zaczyna się w innym, stoi w nawiasie.
 `Nośność graniczna` ramy: po lewej mechanizm w ruchu z kółkami w przegubach, po prawej ile razy mogą wzrosnąć obciążenia, nazwa mechanizmu (belkowy, przechyłowy, złożony) i miejsca przegubów. Niżej stoi moment, który przenosi każdy przekrój, i skąd jest: z profilu, ze zbrojenia rygla albo przyjęty. Wpisany ręcznie wygrywa i nie zapisuje się w dokumencie.
 `Zabierz do Robota` (katalog `wymiana/`): po lewej dokąd i przycisk zapisu, na środku kartka: pięć kroków w tamtym programie i trzy liczby do porównania. Czego plik nie przeniesie, stoi obok przycisku, zanim ktoś go naciśnie, a nie w pliku. Temperatura i osiadanie nie wchodzą do pliku Robota, więc dostają tabelę wierszy do przepisania.
+`Przed obroną` (katalog `obrona/`, pytania w `pakiety/obrona`): po lewej rygiel, słup i stopa, o które program pyta, na środku jedno pytanie, a obok rysunek. Rozmowa ma dziewięć pytań w kolejności z obrony. Zła odpowiedź i „Nie wiem” pokazują to samo wyjaśnienie: liczbę, powód i krok z obliczeń. Gdy coś się zmienia, najpierw widać rysunek przed i po w jednej skali, a liczby dochodzą po odpowiedzi. Nie ma punktów ani zegara. Na końcu stoi lista pytań do powtórki. Pytanie, przyciski i rysunek mieszczą się w 1280 × 629 bez przewijania.
 `Żebro na podciągu`: jedno pytanie z sali, „Dlaczego w Robocie zniknął moment nad podciągiem?”, i suwak wysokości podciągu.
 `Rozrysowanie prętów` (katalog `prety/`): od góry belka, na tej samej osi obwiednia momentów z nośnością i poziomami opisanymi prętami („2⌀20”), a pod nią wyciągnięte pręty i wykaz stali, wskazywane w obie strony. Tak wygląda arkusz, który oddaje się na konstrukcjach betonowych. Na kartce dochodzą wymiary podpór i światła, łańcuchy wymiarowe przekroju, strzemię w skali z wymiarami i długości odgięć. Rygiel ramy ma na końcach słupy, a nie podpory. Wykaz ma osobną kolumnę na każdą średnicę, a pod nią długość, masę metra i masę. Sumy liczy się z zaokrąglonych liczb, które stoją wyżej, więc kto je doda, dostanie to samo.
 

@@ -4,7 +4,7 @@ import { nowaKonstrukcja, zapisz } from '../api/zapis.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import type { SilyZeSlupa } from '../stan/na-stope.ts';
 import { pokazStope, useUklad, zmienUklad } from '../stan/uklad.ts';
-import { useWidok, type WidokBelki } from '../stan/widok.ts';
+import { useWidok, type SkadPrzyszedl } from '../stan/widok.ts';
 import { policzona, stopaPodSlup, zeStopaRamy } from './model.ts';
 import { odNowa, stanStopy } from './stan.ts';
 
@@ -22,12 +22,13 @@ export async function otworzZeSlupa({ nazwa, slup, beton, zestawy, uwaga, wroc }
 }
 
 /** Widok ramy, z którego otwarto stopę. */
-let skad: WidokBelki = '3d';
+let skad: SkadPrzyszedl = { strona: 'belka', widok: '3d' };
 
 /** Stopa pod słupem ramy na ekranie. Dokument zostaje ten sam, a stopa bierze siły z jego obwiedni. @param sily zestaw, od którego zaczynają rysunki */
 export function otworzStopeRamy(wezel: string, sily?: SilyStopy): void {
   // Ze słupa wraca się do zestawienia, w którym stoją siły tej stopy.
-  skad = useUklad.getState().slup === null ? useWidok.getState().widok : 'obliczenia';
+  const { strona, widok } = useWidok.getState();
+  skad = useUklad.getState().slup === null ? { strona, widok } : { strona: 'belka', widok: 'obliczenia' };
   pokazStope(wezel);
   zmienUklad((u) => zeStopaRamy(u, wezel));
   const r = policzona(useUklad.getState().uklad!);
@@ -40,7 +41,7 @@ export function otworzStopeRamy(wezel: string, sily?: SilyStopy): void {
 export async function wroc(): Promise<void> {
   if (useUklad.getState().stopa !== null) {
     pokazStope(null);
-    useWidok.setState({ ...NA_BRYLE, widok: skad });
+    useWidok.setState({ ...NA_BRYLE, ...skad });
     return;
   }
   const { powrot } = stanStopy();
