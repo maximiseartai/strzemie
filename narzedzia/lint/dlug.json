@@ -784,7 +784,7 @@
   "pakiety/metody/src/stopien.ts": {"anti-slop/require-readable-spacing":11,"repo/bez-komentarzy":7},
   "pakiety/metody/src/wiezi.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":23,"repo/bez-komentarzy":11,"unicorn/consistent-function-scoping":1},
   "pakiety/metody/src/zadanie.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/no-known-value-widening":7,"anti-slop/require-readable-spacing":26,"repo/bez-komentarzy":19},
-  "pakiety/metody/src/zapis.ts": {"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":10},
+  "pakiety/metody/src/zapis.ts": {"anti-slop/require-readable-spacing":6,"repo/bez-komentarzy":8},
   "pakiety/metody/src/zelbet.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":4},
   "pakiety/metody/testy/drgania.test.ts": {"anti-slop/require-readable-spacing":15,"repo/bez-komentarzy":13,"unicorn/consistent-function-scoping":1},
   "pakiety/metody/testy/linia.test.ts": {"anti-slop/require-readable-spacing":3,"unicorn/no-array-sort":1},

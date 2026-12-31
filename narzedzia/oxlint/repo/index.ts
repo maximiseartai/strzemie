@@ -159,6 +159,39 @@ const jednoZero = defineRule({
   },
 });
 
+const EKRANY_METOD = /\/aplikacja\/web\/src\/przemieszczenia\/(?!.*(?:[dD]rgan|[sS]tatecznos|[wW]plyw))/;
+
+const LITERA_Z_UCZELNI = /(?<![A-Za-z])(?:EI|EJ|SKN|SGN|SSN)(?![A-Za-z])|(?<![A-Za-z])t_0|t₀/;
+
+const symboleZeSlownika = defineRule({
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Każda uczelnia pisze sztywność, stopień i ogrzanie inną literą, więc ekran bierze je ze słownika symboli.',
+    },
+    messages: {
+      naStale: 'Ta litera zależy od uczelni. Weź ją ze słownika: useSymbole() albo symbole(oznaczenia) z @strzemie/metody.',
+    },
+  },
+  createOnce(context) {
+    const sprawdz = (node: ESTree.Node, tekst: string): void => {
+      if (EKRANY_METOD.test(context.filename) && LITERA_Z_UCZELNI.test(tekst)) context.report({ node, messageId: 'naStale' });
+    };
+
+    return {
+      Literal(node) {
+        sprawdz(node, String(node.value));
+      },
+      TemplateElement(node) {
+        sprawdz(node, node.value.raw);
+      },
+      JSXText(node) {
+        sprawdz(node, node.value);
+      },
+    };
+  },
+});
+
 export default eslintCompatPlugin({
   meta: { name: 'repo' },
   rules: {
@@ -166,5 +199,6 @@ export default eslintCompatPlugin({
     'jeden-limit-czasu': jedenLimitCzasu,
     'ostrzezenia-rachunku': ostrzezeniaRachunku,
     'jedno-zero': jednoZero,
+    'symbole-ze-slownika': symboleZeSlownika,
   },
 });

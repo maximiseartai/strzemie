@@ -96,7 +96,7 @@ export function OdpowiedzSil({ podstawa, wynik, metoda, mechanizm, X, indeks }: 
             <Wzor tex={podstawione(metoda, r, X, i, zamkniete ? 0 : luki[i]!)} />
           </div>
         ))}
-        {podstawa.litery === 'EI' ? <p>Liczby pomnożone przez EI.</p> : <p>Liczby pomnożone przez EA.</p>}
+        <p>Liczby pomnożone przez {podstawa.litery}.</p>
       </div>
       {brakuje > 0 ? <p>Zdejmij jeszcze {wiezi(brakuje)}.</p> : null}
       <Przyciski>

@@ -6,7 +6,7 @@ import { useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNod
 import { flushSync } from 'react-dom';
 import { Scissors } from 'lucide-react';
 import { wartosc, type Policzony, type Rachunek, type Uklad } from '@strzemie/uklady';
-import { doCyfr, type Ciecie, type Figura, type Mnozenie as Iloczyn, type Odcinek, type Praca } from '@strzemie/metody';
+import { doCyfr, type Ciecie, type Figura, type Mnozenie as Iloczyn, type Odcinek, type Praca, type LiterySztywnosci } from '@strzemie/metody';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
@@ -23,7 +23,7 @@ interface Props {
   jednostkowy: Rachunek;
   praca: Praca;
   EI: number;
-  litery: 'EI' | 'EA';
+  litery: LiterySztywnosci;
   /** LaTeX: wykres od obciążenia, wykres jednostkowy i wielkość, która z nich wychodzi. */
   nazwy: { rzeczywisty: string; jednostkowy: string; wynik: string };
   /** Rysowane na wykresie jednostkowym, na przykład siła 1. */
@@ -77,7 +77,7 @@ const NAJWYZSZA_RZEDNA = 40;
 // ---------------------------------------------------------------- kratownica
 
 /** W kratownicy siła jest na całym pręcie ta sama, więc zamiast figur jest tabela prętów: N razy N̄ razy długość. */
-function MnozenieSil({ rzeczywisty, jednostkowy, iloczyn, EI, nazwy, jednostki, naJednostkowym, zakryte }: Pick<Props, 'rzeczywisty' | 'jednostkowy' | 'EI' | 'nazwy' | 'jednostki' | 'naJednostkowym'> & { iloczyn: Iloczyn | undefined; zakryte: boolean }) {
+function MnozenieSil({ rzeczywisty, jednostkowy, iloczyn, EI, nazwy, jednostki, naJednostkowym, zakryte }: Omit<Props, 'praca' | 'litery' | 'podzial' | 'zakryte'> & { iloczyn: Iloczyn | undefined; zakryte: boolean }) {
   const [czynny, wskaz] = useState<number | null>(null);
   const { uklad } = rzeczywisty.wynik.model;
   const rysunek = (r: Rachunek, opis: string, nad?: Props['naJednostkowym']) => (
@@ -267,7 +267,7 @@ function Podzial({ iloczyn, ciecia, onZmiana }: { iloczyn: Iloczyn } & NonNullab
 // ---------------------------------------------------------------- iloczyny
 
 function TabelaFigur({ iloczyn, EI, litery, nazwy, czynna, onWskaz, prety, zakryte }: {
-  iloczyn: Iloczyn; EI: number; litery: 'EI' | 'EA'; nazwy: Props['nazwy']; czynna: number | null; onWskaz: (nr: number | null) => void; prety: (o: Odcinek) => string; zakryte: boolean;
+  iloczyn: Iloczyn; EI: number; litery: LiterySztywnosci; nazwy: Props['nazwy']; czynna: number | null; onWskaz: (nr: number | null) => void; prety: (o: Odcinek) => string; zakryte: boolean;
 }) {
   const krotnosci = iloczyn.odcinki.some((o) => Math.abs(o.sztywnosc / EI - 1) > 1e-6);
   const ulamek = (f: Figura) => (f.rodzaj === 'prostokat' ? '' : f.rodzaj === 'trojkat' ? '½ · ' : f.rodzaj === 'parabola' ? '⅔ · ' : '¼ · ');
@@ -295,7 +295,7 @@ function TabelaFigur({ iloczyn, EI, litery, nazwy, czynna, onWskaz, prety, zakry
           );
         })}
       </tbody>
-      <tfoot><tr><th scope="row" colSpan={krotnosci ? 4 : 3}><span className="tylko-czytnik">Razem </span><Wzor tex={`${nazwy.wynik}${litery === 'EA' ? '\\cdot EA' : '\\cdot EI'}`} /></th><td><b>{W4(iloczyn.suma * EI)}</b></td></tr></tfoot>
+      <tfoot><tr><th scope="row" colSpan={krotnosci ? 4 : 3}><span className="tylko-czytnik">Razem </span><Wzor tex={`${nazwy.wynik}\\cdot ${litery}`} /></th><td><b>{W4(iloczyn.suma * EI)}</b></td></tr></tfoot>
     </table>
   );
 }

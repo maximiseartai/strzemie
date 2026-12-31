@@ -1,9 +1,9 @@
 /** Stopień statycznej niewyznaczalności w zapisie z trzech uczelni. Liczba jest zawsze ta sama, inne jest to, co się liczy na rysunku. */
 import { jestKratownica, przegubNaKoncu, RUCHY, type Policzony } from '@strzemie/uklady';
-import type { Uczelnia } from './zapis.ts';
+import { OZNACZENIA, type Symbole, type Uczelnia } from './zapis.ts';
 
 export interface Stopien {
-  symbol: string;
+  symbol: Symbole['stopien'];
   wzor: string;
   podstawienie: string;
   wynik: number;
@@ -57,7 +57,7 @@ export function stopienNiewyznaczalnosci(wynik: Policzony, uczelnia: Uczelnia): 
 
 function zapisz(q: Liczby, uczelnia: Uczelnia): Stopien {
   const { utwierdzenia: u, nieprzesuwne: n, przesuwne: p, reakcje: r, przeguby: g, obwody: o, prety, wezly: w } = q;
-  const symbol = { poznan: 'SSN', wroclaw: 'n_h', szczecin: 'n_s' }[uczelnia];
+  const symbol = OZNACZENIA[uczelnia].stopien;
   if (q.kratownica) {
     const e = uczelnia === 'wroclaw';
     return {
@@ -74,11 +74,13 @@ function zapisz(q: Liczby, uczelnia: Uczelnia): Stopien {
       symbol, wynik: r - g - 3 + 3 * o, wzor: `3u + 2n + p - g - 3${o > 0 ? ' + 3o' : ''}`, podstawienie: `${razy(3, u)} + ${razy(2, n)} + ${p} - ${g} - 3${o > 0 ? ` + ${razy(3, o)}` : ''}`,
       litery: [{ litera: 'u', znaczenie: 'utwierdzenia', ile: u }, { litera: 'n', znaczenie: 'podpory z dwiema reakcjami', ile: n }, { litera: 'p', znaczenie: 'podpory z jedną reakcją', ile: p }, { litera: 'g', znaczenie: 'przeguby', ile: g }, ...zamkniete],
     };
+    case 'poznanTarcze':
     case 'wroclaw': {
       const [e, t] = [r + 2 * g + 3 * o, 1 + g];
+      const wiezi = uczelnia === 'wroclaw' ? 'e' : 'p';
       return {
-        symbol, wynik: e - 3 * t, wzor: 'e - 3t', podstawienie: `${e} - ${razy(3, t)}`,
-        litery: [{ litera: 'e', znaczenie: `więzi: reakcje${g > 0 ? ' i po dwie w każdym przegubie' : ''}${o > 0 ? ', po trzy w każdym zamkniętym obwodzie' : ''}`, ile: e }, { litera: 't', znaczenie: 'tarcze, czyli części między przegubami', ile: t }],
+        symbol, wynik: e - 3 * t, wzor: `${wiezi} - 3t`, podstawienie: `${e} - ${razy(3, t)}`,
+        litery: [{ litera: wiezi, znaczenie: `więzi: reakcje${g > 0 ? ' i po dwie w każdym przegubie' : ''}${o > 0 ? ', po trzy w każdym zamkniętym obwodzie' : ''}`, ile: e }, { litera: 't', znaczenie: 'tarcze, czyli części między przegubami', ile: t }],
       };
     }
     case 'szczecin': return {

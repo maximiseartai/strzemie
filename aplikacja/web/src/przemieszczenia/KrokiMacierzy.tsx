@@ -124,8 +124,8 @@ function MacierzElementu({ m, e, przyczyny, litery }: Wspolne & { e: Element }) 
   return (
     <>
       <WyborElementu m={m} e={e} />
-      <p>Pręt {e.id}{m.rodzaj === 'kratownica' ? '' : ` jest ${NAZWA[e.typ]}`}, l = {W4(e.L)} m, {m.rodzaj === 'kratownica' ? `EA = ${W4(e.EA / m.porownawcza)} EA` : `EI = ${W4(e.EI / m.porownawcza)} EI`}{m.rodzaj === 'rama' ? `, EA = ${W4(e.EA / m.porownawcza)} EI : m²` : ''}.</p>
-      {m.przyjeteEA !== null ? <p>Zadanie nie podaje EA, a w macierzy ramy musi być. Przyjęte EA = {m.przyjeteEA} EI : m² ma dwuteownik 240. Prawdziwe wstawi „Dobierz profil” w sztywnościach.</p> : null}
+      <p>Pręt {e.id}{m.rodzaj === 'kratownica' ? '' : ` jest ${NAZWA[e.typ]}`}, l = {W4(e.L)} m, {m.rodzaj === 'kratownica' ? `EA = ${W4(e.EA / m.porownawcza)} EA` : `${litery} = ${W4(e.EI / m.porownawcza)} ${litery}`}{m.rodzaj === 'rama' ? `, EA = ${W4(e.EA / m.porownawcza)} ${litery} : m²` : ''}.</p>
+      {m.przyjeteEA !== null ? <p>Zadanie nie podaje EA, a w macierzy ramy musi być. Przyjęte EA = {m.przyjeteEA} {litery} : m² ma dwuteownik 240. Prawdziwe wstawi „Dobierz profil” w sztywnościach.</p> : null}
       <Szeroki opis={`Macierz elementu ${nr} na literach`} tex={`${obrocony ? '\\mathbf k' : '\\mathbf K'}_{${nr}} = \\begin{bmatrix}${e.wzory.map((w) => w.map(wyrazTex).join(' & ')).join(' \\\\[4pt] ')}\\end{bmatrix}`} />
       <Szeroki opis={`Macierz elementu ${nr} w liczbach`} tex={`${obrocony ? '\\mathbf k' : '\\mathbf K'}_{${nr}} = ${litery}\\,${macierzTex(e.lokalna, m.porownawcza)}`} />
       {obrocony ? (

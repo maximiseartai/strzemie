@@ -1,8 +1,9 @@
 /** Na co patrzy ktoś na tym ekranie i co w zadaniu zmienił. Belka z programu zostaje nietknięta: pierwsza zmiana robi jej kopię tutaj. */
 import { create } from 'zustand';
 import type { WiezUkladu } from '@strzemie/uklady';
-import { kluczWiezi, OZNACZENIA, type Ciecie, type Kierunek, type Masa, type Miejsce, type Oznaczenia, type Przyczyna, type Punkt } from '@strzemie/metody';
+import { kluczWiezi, symbole, type Ciecie, type Kierunek, type Masa, type Miejsce, type Oznaczenia, type Przyczyna, type Punkt, type Symbole } from '@strzemie/metody';
 import type { Tresc } from '../stan/dokument.ts';
+import { zapamietajOznaczenia, zapamietaneOznaczenia } from './pamiec-oznaczen.ts';
 import type { IdPrzykladu, Zadanie } from './zadania.ts';
 
 export type Zrodlo = 'moja' | IdPrzykladu;
@@ -73,10 +74,17 @@ const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], prz
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,
-  metoda: 'punkt', przyczyny: 'razem', oznaczenia: { uczelnia: 'poznan', poprzeczna: OZNACZENIA.poznan.poprzeczna }, nauka: false, otwarte: ['mnozenie', 'podstawowy', 'skn', 'powiazania', 'mechanizmy', 'stopnie', 'przedzialy', 'metodaWezlow'],
+  metoda: 'punkt', przyczyny: 'razem', oznaczenia: zapamietaneOznaczenia(), nauka: false, otwarte: ['mnozenie', 'podstawowy', 'skn', 'powiazania', 'mechanizmy', 'stopnie', 'przedzialy', 'metodaWezlow'],
   ...NA_START,
 }));
 export const ustaw = usePrzemieszczenia.setState;
+
+export const useSymbole = (): Symbole => symbole(usePrzemieszczenia((s) => s.oznaczenia));
+
+export function wybierzOznaczenia(oznaczenia: Oznaczenia): void {
+  ustaw({ oznaczenia });
+  zapamietajOznaczenia(oznaczenia);
+}
 
 export const otworzZadanie = (zrodlo: Zrodlo): void => ustaw({ zrodlo, kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null, przyczyny: 'razem', ...NA_START });
 export const wybierzMetode = (metoda: Metoda): void => ustaw({ metoda, odsloniete: 0, ciecia: [], kontrola: null, para: '1,1' });

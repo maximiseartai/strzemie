@@ -4,8 +4,8 @@ import { memo, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Policzony, WiezUkladu } from '@strzemie/uklady';
 import {
-  doCyfr, doKontroli, indeksPrzyczyny, kluczWiezi, kontrola, nalozenie, odPrzyczyn, odPrzypadku, rownania, stopienNiewyznaczalnosci, symbolWiezi, teSame, tex4,
-  ukladyPodstawowe, wspolczynnik, wykresJednostkowy, wykresPrzyczyny, wyrazWolny, type MetodaSil, type Oznaczenia, type Przyczyna, type Rownania,
+  doCyfr, doKontroli, indeksPrzyczyny, kluczWiezi, kontrola, nalozenie, odPrzyczyn, odPrzypadku, rownania, stopienNiewyznaczalnosci, symbolStopnia, symbolWiezi, teSame, tex4,
+  ukladyPodstawowe, wspolczynnik, wykresJednostkowy, wykresPrzyczyny, wyrazWolny, type MetodaSil, type MetodaZapisu, type Oznaczenia, type Przyczyna, type Rownania,
 } from '@strzemie/metody';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
@@ -23,7 +23,7 @@ import { ustaw, usePrzemieszczenia, wybierzPodstawowy } from './stan.ts';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
 
-export const razem = (o: Oznaczenia, przyczyny: readonly Przyczyna[]): string => (przyczyny.length === 1 ? indeksPrzyczyny(o, przyczyny[0]!) : indeksPrzyczyny(o, 'sily'));
+export const razem = (o: Oznaczenia, przyczyny: readonly Przyczyna[], metoda: MetodaZapisu = 'sily'): string => indeksPrzyczyny(o, przyczyny.length === 1 ? przyczyny[0]! : 'sily', metoda);
 export const zPlusem = (czlony: readonly string[]): string => czlony.map((c, i) => (i > 0 && !c.startsWith('-') ? `+ ${c}` : c)).join(' ');
 
 /** Równanie z literami albo z liczbami. */
@@ -73,7 +73,7 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
         <>
           <div className={css.uklad}>{m.zdjete.map((_, i) => <Wzor key={i} tex={rownanieTex(m, r, i, 'litery', indeks)} />)}</div>
           <div className={css.uklad}>{m.zdjete.map((_, i) => <Wzor key={i} tex={rownanieTex(m, r, i, 'liczby', indeks)} />)}</div>
-          {litery === 'EI' ? <p>Oba boki pomnożone przez EI.</p> : null}
+          {litery === 'EA' ? null : <p>Oba boki pomnożone przez {litery}.</p>}
           <table className={css.skladniki}>
             <thead><tr><th scope="col">Niewiadoma</th><th scope="col">Dokładnie</th><th scope="col"><Pojecie tytul="Rachunek na kartce" tresc="Tyle wychodzi, gdy każdy współczynnik zaokrągli się do czterech cyfr. Taka różnica to nie błąd.">Z δ do 4 cyfr</Pojecie></th></tr></thead>
             <tbody>{m.zdjete.map((w, i) => <tr key={kluczWiezi(w)}><th scope="row"><Wzor tex={`X_{${i + 1}} = ${symbolWiezi(w, wezelWiezi(m))}`} /></th><td><b>{W4(r.X[i]!)}</b>{'\u202f'}{jednostkaX(w)}</td><td>{W4(naKartce.X[i]!)}</td></tr>)}</tbody>
@@ -97,7 +97,7 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
 export function krokStopnia(wynik: Policzony, o: Oznaczenia): KrokMetody {
   const n = wynik.wyznaczalnosc.stopien;
   const stopien = stopienNiewyznaczalnosci(wynik, o.uczelnia);
-  const symbol = !stopien ? 'n' : stopien.symbol === 'SSN' ? '\\text{SSN}' : stopien.symbol;
+  const symbol = stopien ? symbolStopnia(stopien.symbol) : 'n';
   return {
     id: 'stopien', tytul: 'Stopień statycznej niewyznaczalności', wynik: `${symbol} = ${n}`, pytanie: { co: symbol, wartosc: n, jednostka: '' },
     tresc: stopien ? (

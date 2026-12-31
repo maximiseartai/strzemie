@@ -222,6 +222,22 @@ test('zapis z innej uczelni zmienia litery, a nie liczby', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'V', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('drugi zapis z Poznania: litery w obu metodach i wybór, który zostaje po powrocie', async ({ page }) => {
+  await otworz(page, 'Belka na trzech podporach', 'Metoda sił');
+  await wybierz(page, 'Oznaczenia z uczelni', 'Poznań, z tarczami');
+  await otworzKrok(page, 'stopien');
+  await expect(krok(page, 'stopien')).toContainText('tarcze, czyli części między przegubami');
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
+  await expect(krok(page, 'skn')).toContainText('SGN');
+  await otworzKrok(page, 'rownania');
+  await expect(krok(page, 'rownania')).toContainText('Razy EJ');
+  await expect(krok(page, 'rownania')).not.toContainText('EI');
+
+  await page.reload();
+  await zMenu(page, 'Mechanika budowli');
+  await expect(page.getByRole('combobox', { name: 'Oznaczenia z uczelni', exact: true })).toContainText('z tarczami');
+});
+
 test('temperatura po obu stronach jednego pręta, a potem znowu jak przy reszcie', async ({ page }) => {
   await otworz(page, 'Rama z ukośnym słupem');
   const dane = page.getByRole('region', { name: 'Dane zadania' });
