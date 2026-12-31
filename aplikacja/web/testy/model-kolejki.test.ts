@@ -45,7 +45,6 @@ it('suwak: wspólna kolejka i jej hak chodzą tymi samymi drogami co model', asy
         strona = nowaStrona();
       },
       PrzychodziCalosc: () => naEkranie(() => watki.liczacy().oddaj((q) => q)),
-      WatekMilknie: () => undefined,
       LiczenieSieWywraca: () => naEkranie(() => watki.liczacy().wywrocSie()),
       KodSieNiePobiera: () => naEkranie(() => watki.ostatni().niePobierzKodu()),
       widac: () => opisStanu(pytanie, ekran(), watki.czekaja().join(', ')),

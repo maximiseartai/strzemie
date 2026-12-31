@@ -2,13 +2,16 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import { odczytajJson } from '@strzemie/silnik/granica';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { z } from 'zod';
+
+import { NAJDLUZSZA_CISZA_MS } from '../src/stan/wykonawcy.ts';
+import { naEkranie } from './zamontowany-hak.ts';
 
 const MODEL = new URL('../../../.agents/skills/verify-obliczenia/model/', import.meta.url);
 
 const AKCJE = [
-  'Zmieniasz', 'Odchodzisz', 'PrzychodziKawalek', 'WatekUstepuje', 'PrzychodziCalosc', 'PrzychodziPorcja', 'WatekMilknie', 'LiczenieSieWywraca', 'KodSieNiePobiera', 'MijaCzas',
+  'Zmieniasz', 'Odchodzisz', 'PrzychodziKawalek', 'WatekUstepuje', 'PrzychodziCalosc', 'PrzychodziPorcja', 'WatekMilknie', 'LiczenieSieWywraca', 'KodSieNiePobiera', 'MijaCisza', 'MijaCzas',
 ] as const;
 
 const zDrogi = z.strictObject({ model: z.string(), akcje: z.array(z.tuple([z.enum(AKCJE), z.number()])), stany: z.array(z.string()), miejsca: z.record(z.string(), z.array(z.string())) });
@@ -32,14 +35,20 @@ export type Swiat = Partial<Record<(typeof AKCJE)[number], (numer: number) => Pr
   readonly posprzataj: () => Promise<void> | void;
 };
 
+const CISZA = {
+  WatekMilknie: () => undefined,
+  MijaCisza: () => naEkranie(() => void vi.advanceTimersByTime(NAJDLUZSZA_CISZA_MS)),
+};
+
 export async function przejdzDrogi(miejsce: string, nowySwiat: () => Promise<Swiat> | Swiat): Promise<void> {
   const { akcje, stany, miejsca } = wczytaj();
   const drogi = miejsca[miejsce] ?? [];
 
   expect(drogi.length).toBeGreaterThan(0);
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
   for (const droga of drogi) {
-    const swiat = await nowySwiat();
+    const swiat: Swiat = { ...CISZA, ...await nowySwiat() };
     const przeszlo: string[] = [];
 
     for (const krok of droga.split(' ')) {
@@ -53,6 +62,7 @@ export async function przejdzDrogi(miejsce: string, nowySwiat: () => Promise<Swi
     }
 
     await swiat.posprzataj();
+    vi.clearAllTimers();
   }
 }
 

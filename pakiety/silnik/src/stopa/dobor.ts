@@ -27,7 +27,7 @@ export type DoborStopy = { ok: true; stopa: Stopa; wynik: WynikStopy } | { ok: f
 const wGoreDo = (v: number, modul: number): number => Math.ceil(v / modul - 1e-9);
 const zaokraglij = (v: number): number => Math.round(v * 1e6) / 1e6;
 
-export function dobierzStope(dane: DaneStopy, opcje: OpcjeDoboruStopy = OPCJE_DOBORU_STOPY): DoborStopy {
+export function dobierzStope(dane: DaneStopy, opcje: OpcjeDoboruStopy = OPCJE_DOBORU_STOPY, poKroku: () => void = () => undefined): DoborStopy {
   const { stopa } = dane;
   const zWymiarami = (L: number, B: number, h: number): DaneStopy => {
     const { poziomSil, ...reszta } = stopa;
@@ -36,7 +36,7 @@ export function dobierzStope(dane: DaneStopy, opcje: OpcjeDoboruStopy = OPCJE_DO
   let powod = 'Grunt nie przeniesie tych sił nawet pod największą dozwoloną stopą. Posadów ją głębiej albo na palach.';
   for (let i = wGoreDo(opcje.najmniejszaWysokosc, opcje.modulWysokosci); i * opcje.modulWysokosci <= stopa.glebokosc + 1e-9; i++) {
     const h = zaokraglij(i * opcje.modulWysokosci);
-    const rzut = najmniejszyRzut((L, B) => zWymiarami(L, B, h), dane, opcje);
+    const rzut = najmniejszyRzut((L, B) => zWymiarami(L, B, h), dane, opcje, poKroku);
     if (!rzut) return { ok: false, powod };
     powod = 'Beton nie wystarcza nawet w stopie wysokiej na całą głębokość posadowienia. Posadów ją głębiej, powiększ słup albo weź mocniejszy beton.';
     const gotowa = zPretami(zWymiarami(rzut.L, rzut.B, h), opcje.srednice);
@@ -49,7 +49,7 @@ export function dobierzStope(dane: DaneStopy, opcje: OpcjeDoboruStopy = OPCJE_DO
  * Dla gruntu tuż pod spodem większa stopa nie jest gorsza, więc najmniejszą szerokość znajduje połowienie. Głębsza warstwa bywa gorsza pod większą
  * stopą, bo nacisk rozchodzi się wtedy mniej, dlatego od tej szerokości w górę sprawdzamy każdą po kolei.
  */
-function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: DaneStopy, { modul, proporcja, najwiekszyBok }: OpcjeDoboruStopy): { L: number; B: number } | null {
+function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: DaneStopy, { modul, proporcja, najwiekszyBok }: OpcjeDoboruStopy, poKroku: () => void): { L: number; B: number } | null {
   const { stopa: { rodzaj, slup, przesuniecie } } = dane;
   const c = wymiarySlupa(slup);
   const najmniej = (k: KierunekStopy) => wGoreDo(c[k] + 2 * Math.abs(przesuniecie[k]), modul);
@@ -67,6 +67,7 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
   let naj: { nL: number; nB: number } | null = null;
   const lepsza = (nL: number, nB: number) => !naj || nL * nB < naj.nL * naj.nB || (nL * nB === naj.nL * naj.nB && Math.abs(nL - nB) < Math.abs(naj.nL - naj.nB));
   for (let nL = rodzaj === 'lawa' ? 1 : najmniej('L'); nL <= (rodzaj === 'lawa' ? 1 : najwiecej); nL++) {
+    poKroku();
     let od = najmniej('B');
     let kon = najwiecej;
     if (rodzaj === 'stopa') {

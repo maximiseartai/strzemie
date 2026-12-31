@@ -70,7 +70,9 @@ const NAJWIECEJ_OCEN = { zwykla: 250, dluga: 100 } as const;
 
 type Droga = 'stal' | 'wysokosc' | 'sztuki';
 
-export function dobierzZbrojenie(projekt: Projekt): Dobor {
+const NIC = (): void => undefined;
+
+export function dobierzZbrojenie(projekt: Projekt, poKroku: () => void = NIC): Dobor {
   const dzis = analizuj(projekt);
   if (!dzis.ok) return { przekroczone: [], propozycje: [] };
   const zle = dzis.analiza.sprawdzenia.filter(przekroczone);
@@ -82,11 +84,11 @@ export function dobierzZbrojenie(projekt: Projekt): Dobor {
   const przed = { sprawdzenia: dzis.analiza.sprawdzenia, stal: wykazStali(projekt, dzis).masa, beton: objetosc(dzis.model.geometria.A, projekt) };
   const projekty = new Map<string, Projekt>();
   for (const droga of ['stal', 'wysokosc', 'sztuki'] as const) {
-    const p = bezZbednych(projekt, napraw(start, droga));
+    const p = bezZbednych(projekt, napraw(start, droga, poKroku), poKroku);
     // Wyższa belka jest wyborem tylko wtedy, gdy naprawdę jest wyższa.
     if (p !== projekt && (droga !== 'wysokosc' || wysokosc(p) !== wysokosc(projekt))) projekty.set(JSON.stringify(p), p);
   }
-  const wszystkie = [...projekty.values()].flatMap((p) => opisz(projekt, p, przed) ?? []);
+  const wszystkie = [...projekty.values()].flatMap((p) => opisz(projekt, p, przed, poKroku) ?? []);
   // Propozycja, która naprawia mniej niż inna, nie jest wyborem.
   const najmniejZostaje = Math.min(...wszystkie.map((p) => p.pozostale.length));
   const propozycje = wszystkie.filter((p) => p.pozostale.length === najmniejZostaje)
@@ -111,7 +113,7 @@ function stan(projekt: Projekt): Stan | null {
 const kolejnosc = (s: Sprawdzenie): number =>
   (s.id === 'otulina' || s.id === 'klasaBetonu' ? 0 : s.grupa === 'nosnosc' ? 1 : s.grupa === 'uzytkowalnosc' ? 2 : 3);
 
-function napraw(start: Stan, droga: Droga): Projekt {
+function napraw(start: Stan, droga: Droga, poKroku: () => void): Projekt {
   let s = start;
   const { przestrzen, projekt } = start.model;
   const budzet = { zostalo: NAJWIECEJ_OCEN[przestrzen || projekt.pozar ? 'dluga' : 'zwykla'] };
@@ -121,7 +123,7 @@ function napraw(start: Stan, droga: Droga): Projekt {
     const zle = s.sprawdzenia.filter(przekroczone).sort((a, b) => kolejnosc(a) - kolejnosc(b) || b.wytezenie - a.wytezenie);
     const cel = zle.find((q) => !nieudane.has(q.id)) ?? zle.find((q) => nieudane.get(q.id) !== s);
     if (!cel || budzet.zostalo <= 0) break;
-    const lepszy = najmniejszaZmiana(s, cel, droga, budzet);
+    const lepszy = najmniejszaZmiana(s, cel, droga, budzet, poKroku);
     if (lepszy) s = lepszy;
     else nieudane.set(cel.id, s);
   }
@@ -195,13 +197,14 @@ interface Kandydat {
   ciasno?: { klucz: string; liczba: number };
 }
 
-function najmniejszaZmiana(s: Stan, cel: Sprawdzenie, droga: Droga, budzet: { zostalo: number }): Stan | null {
+function najmniejszaZmiana(s: Stan, cel: Sprawdzenie, droga: Droga, budzet: { zostalo: number }, poKroku: () => void): Stan | null {
   for (const d of dzwignie(s, cel, droga)) {
     const zaDuzo = new Map<string, number>();
     let sprawdzonych = 0;
     for (const { projekt, ciasno } of kandydaci(s, cel, d, droga).sort((a, b) => a.koszt - b.koszt)) {
       if (ciasno && ciasno.liczba >= (zaDuzo.get(ciasno.klucz) ?? Infinity)) continue;
       if (++sprawdzonych > NAJWIECEJ_KANDYDATOW || budzet.zostalo-- <= 0) break;
+      poKroku();
       const po = stan(projekt);
       if (!po) continue;
       const noweZle = po.sprawdzenia.filter((q) => przekroczone(q) && !przekroczone(s.sprawdzenia.find((p) => p.id === q.id) ?? q));
@@ -486,10 +489,11 @@ const wysokosc = (p: Projekt): number => p.przekroj.h;
 const idPrzekroczonych = (s: Stan | null): string[] => s?.sprawdzenia.filter(przekroczone).map((q) => q.id) ?? [];
 
 /** Cofa zmiany, bez których belka jest tak samo dobra. */
-function bezZbednych(start: Projekt, projekt: Projekt): Projekt {
+function bezZbednych(start: Projekt, projekt: Projekt, poKroku: () => void): Projekt {
   let p = projekt;
   const zostaje = new Set(idPrzekroczonych(stan(p)));
   for (const r of roznice(start, projekt)) {
+    poKroku();
     const bez = r.cofnij(p);
     if (idPrzekroczonych(stan(bez)).every((id) => zostaje.has(id))) p = bez;
   }
@@ -498,14 +502,18 @@ function bezZbednych(start: Projekt, projekt: Projekt): Projekt {
 
 // --- Opis propozycji ---
 
-function opisz(start: Projekt, projekt: Projekt, przed: { sprawdzenia: Sprawdzenie[]; stal: number; beton: number }): Propozycja | null {
+function opisz(start: Projekt, projekt: Projekt, przed: { sprawdzenia: Sprawdzenie[]; stal: number; beton: number }, poKroku: () => void): Propozycja | null {
+  poKroku();
   const wynik = analizuj(projekt);
   if (!wynik.ok) return null;
   const { sprawdzenia } = wynik.analiza;
   const pozostale = sprawdzenia.filter(przekroczone);
   const zostaje = new Set(pozostale.map((s) => s.id));
-  const zmiany = roznice(start, projekt).map(({ cofnij, ...z }): Zmiana =>
-    ({ ...z, naprawia: idPrzekroczonych(stan(cofnij(projekt))).filter((id) => !zostaje.has(id)) }));
+  const zmiany = roznice(start, projekt).map(({ cofnij, ...z }): Zmiana => {
+    poKroku();
+
+    return { ...z, naprawia: idPrzekroczonych(stan(cofnij(projekt))).filter((id) => !zostaje.has(id)) };
+  });
   const stal = { przed: przed.stal, po: wykazStali(projekt, wynik).masa };
   const beton = { przed: przed.beton, po: objetosc(wynik.model.geometria.A, projekt) };
   return {

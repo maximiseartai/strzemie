@@ -32,7 +32,7 @@ type ZeStrona = SilaSkrajna & { znak: 1 | -1 };
 
 const wieksza = (a: ZeStrona, b: ZeStrona): ZeStrona => (Math.abs(b.wartosc) > Math.abs(a.wartosc) * (1 + 1e-9) ? b : a);
 
-export function policzObwiednie(u: Uklad, stan: StanKombinacji): Obwiednie | null {
+export function policzObwiednie(u: Uklad, stan: StanKombinacji, poKroku: () => void = () => undefined): Obwiednie | null {
   const r = ramaWKombinacjach(u);
 
   if (!r.ok) return null;
@@ -41,12 +41,14 @@ export function policzObwiednie(u: Uklad, stan: StanKombinacji): Obwiednie | nul
   const { model } = r.rama;
 
   const zakresy = model.prety.map(({ nr }) => {
+    poKroku();
     const na = (co: Wielkosc, znak: 1 | -1): ZeStrona => ({ ...skrajnaNaPrecie(r, stan, co, nr, znak), znak });
 
     return { M: [na('M', -1), na('M', 1)], V: [na('V', -1), na('V', 1)], N: [na('N', -1), na('N', 1)] } as const satisfies Record<Wielkosc, readonly [ZeStrona, ZeStrona]>;
   });
 
   for (const ciag of new Set(ciagiPretow(u).values())) {
+    poKroku();
     const prety = ciag.map((id) => model.prety[model.numerPreta.get(id)!]!);
     const [pierwszy, ostatni] = [prety[0]!, prety.at(-1)!];
 

@@ -175,21 +175,16 @@
       "konfiguracja": "Obliczenia-dwoje.cfg"
     },
     {
-      "nazwa": "przegląd nie zauważa ostatniej porcji",
-      "gdzie": "wykonawcy.ts, pulaWatkow: koniec po ostatniej porcji",
+      "nazwa": "nikt nie mierzy, jak długo wątek milczy",
+      "gdzie": "wykonawcy.ts, jedenWatek: mierzCisze",
       "zamien": [
-        "IF Len(zebrane) = IlePorcji THEN",
-        "IF Len(zebrane) > IlePorcji THEN"
+        "  /\\ milczy # ZADEN\n  /\\ ~(Ma(\"limitPoKawalku\")",
+        "  /\\ FALSE\n  /\\ ~(Ma(\"limitPoKawalku\")"
       ],
       "lamie": "LiczenieMaKoniec",
       "konfiguracja": "Obliczenia-dwoje.cfg"
     }
   ],
-  "znane": {
-    "LiczenieMaKoniec": {
-      "konfiguracja": "Obliczenia-dwoje.cfg",
-      "co": "wątek, który nigdy nie odpowiada, zostawia ekran przy „liczę” na zawsze"
-    }
-  },
+  "znane": {},
   "potwierdzono": "3aa8a6e44c31"
 }

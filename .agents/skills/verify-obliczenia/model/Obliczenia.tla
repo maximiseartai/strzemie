@@ -213,6 +213,13 @@ KodSieNiePobiera ==
        /\ UNCHANGED <<liczone, czeka, ekran, porcje, pamiec, milczy>>
   /\ UNCHANGED <<miejsce, pytanie, zmian>>
 
+MijaCisza ==
+  /\ liczone # NIC
+  /\ milczy # ZADEN
+  /\ ~(Ma("limitPoKawalku") /\ liczone.kawalek)
+  /\ PoAwarii
+  /\ UNCHANGED <<miejsce, pytanie, zmian, awarii>>
+
 MijaCzas ==
   /\ Ma("limitPoKawalku")
   /\ liczone # NIC
@@ -256,6 +263,8 @@ WatekIdzieDalej ==
   \/ WatekUstepuje
   \/ PrzychodziCalosc
   \/ \E w \in Watki : PrzychodziPorcja(w)
+  \/ MijaCisza
+  \/ MijaCzas
   \/ \E k \in Pytajacy : SerwerOddaje(k)
   \/ SerwerOdrzucaWszystko
 
@@ -269,6 +278,7 @@ Next ==
   \/ \E w \in Watki : WatekMilknie(w)
   \/ LiczenieSieWywraca
   \/ KodSieNiePobiera
+  \/ MijaCisza
   \/ MijaCzas
   \/ \E k \in Pytajacy, q \in Pytania : AgentZleca(k, q)
   \/ \E k \in Pytajacy : SerwerOddaje(k)

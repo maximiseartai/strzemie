@@ -47,7 +47,6 @@ it('obwiednia: duża rama w tle chodzi tymi samymi drogami co model', async () =
         strona.zmien(pytanieNr(ramy, q));
       },
       PrzychodziCalosc: () => naEkranie(oddaj),
-      WatekMilknie: () => undefined,
       LiczenieSieWywraca: () => naEkranie(() => watki.liczacy().wywrocSie()),
       widac: () => opisStanu(pytanie, ekran(), watki.czekaja().map(({ u }) => numerPytania(ramy, u)).join(', ')),
       posprzataj: () => {

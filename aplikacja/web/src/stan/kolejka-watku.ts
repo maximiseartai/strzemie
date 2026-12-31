@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { Umowa, UmowaKawalkow, ZWatku } from './pracownik.ts';
-import { jedenWatek, pulaWatkow, type Podzial, type Watek, type Wykonawca } from './wykonawcy.ts';
+import type { Umowa, UmowaKawalkow } from './pracownik.ts';
+import { jedenWatek, pulaWatkow, type Podzial, type PowodPorazki, type Watek, type Wiesc, type Wykonawca } from './wykonawcy.ts';
 
 type Pytajacy = symbol;
 
 export type Udana<W> = { readonly stan: 'gotowe' | 'zaDlugo'; readonly wynik: W; readonly ms: number };
 
-export type Odpowiedz<W> = Udana<W> | { readonly stan: 'liczy'; readonly wynik: W } | { readonly stan: 'nieudane'; readonly wynik: W | null };
+export type Odpowiedz<W> = Udana<W> | { readonly stan: 'liczy'; readonly wynik: W } | { readonly stan: 'nieudane'; readonly wynik: W | null; readonly powod: PowodPorazki };
 
 type Odbior<W> = (odpowiedz: Odpowiedz<W>) => void;
 
@@ -95,18 +95,18 @@ function zbudujKolejke<P, W, K>(wykonawca: Wykonawca<P, K>, dolacz: (dotad: W | 
     }
   }
 
-  function poAwarii(to: Liczone<P, W>): void {
+  function poAwarii(to: Liczone<P, W>, powod: PowodPorazki): void {
     if (!czekaNaTo(to)) zakoncz(to, null);
     else if (to.ponowione) {
       for (const kto of czekaja.keys()) to.odbiorcy.delete(kto);
-      zakoncz(to, { stan: 'nieudane', wynik: to.dotad });
+      zakoncz(to, { stan: 'nieudane', wynik: to.dotad, powod });
     } else {
       clearTimeout(zegar);
       zacznij(to.pytanie, to.odbiorcy, true);
     }
   }
 
-  function odWatku(to: Liczone<P, W>, w: ZWatku<K>): void {
+  function odWatku(to: Liczone<P, W>, w: Wiesc<K>): void {
     if (liczone !== to) return;
 
     switch (w.co) {
@@ -122,8 +122,8 @@ function zbudujKolejke<P, W, K>(wykonawca: Wykonawca<P, K>, dolacz: (dotad: W | 
       case 'koniec':
         if (to.przerywane) return zakoncz(to, null);
 
-        return to.dotad === null ? poAwarii(to) : zakoncz(to, udana(to, 'gotowe', to.dotad));
-      case 'blad': return poAwarii(to);
+        return to.dotad === null ? poAwarii(to, 'awaria') : zakoncz(to, udana(to, 'gotowe', to.dotad));
+      case 'blad': return poAwarii(to, w.powod);
       default: return w satisfies never;
     }
   }

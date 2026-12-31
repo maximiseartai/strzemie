@@ -34,6 +34,10 @@ export class RecznyWatek<Pytanie, Kawalek> extends EventTarget {
     this.wyslij({ co: 'calosc', wynik: policz(this.wez()) });
   }
 
+  dajZnak(): void {
+    this.wyslij({ co: 'liczyDalej' });
+  }
+
   skonczPoKawalku(): void {
     this.wez();
     this.wyslij({ co: 'koniec' });
