@@ -15,10 +15,24 @@ interface SprawdzonaPartia {
   readonly dlugPo: string;
 }
 
+const DOWOLNA_NAZWA = /now[ey](?=[^/]*$)/i;
+
+function powtorzoneDowolneNazwyZNumerem(pliki: readonly ZlyPlik[]): ZlyPlik[] {
+  const ile = new Map<string, number>();
+
+  return pliki.map((zly) => {
+    const numer = (ile.get(zly.plik) ?? 0) + 1;
+
+    ile.set(zly.plik, numer);
+
+    return numer === 1 ? zly : { ...zly, plik: zly.plik.replace(DOWOLNA_NAZWA, (nazwa) => `${nazwa}-${numer}`) };
+  });
+}
+
 export function partieBezPowtorzonychPlikow(zlePliki: readonly ZlyPlik[]): ZlyPlik[][] {
   const partie: ZlyPlik[][] = [];
 
-  for (const zly of zlePliki) {
+  for (const zly of powtorzoneDowolneNazwyZNumerem(zlePliki)) {
     const wolna = partie.find((partia) => partia.every(({ plik }) => plik !== zly.plik));
 
     if (wolna) {
