@@ -64,11 +64,17 @@ async function stropOdAgenta(page: Page, serwer: Serwer) {
   return { a, nowy };
 }
 
-test('od rozmowy do ekranu: agent tworzy strop, zmienia go i dobiera pręty', async ({ page, serwer }) => {
+test('od rozmowy do ekranu: agent tworzy strop i zmienia go, a zmiana jest w zapisie', async ({ page, serwer }) => {
   const { a, nowy } = await stropOdAgenta(page, serwer);
-  const po = await a.wolaj('zmien', { wersja: nowy.wersja, dzialania: [{ co: 'ustaw', gdzie: 'obciazenieZmienne', wartosc: 3 }] });
+  await a.wolaj('zmien', { wersja: nowy.wersja, dzialania: [{ co: 'ustaw', gdzie: 'obciazenieZmienne', wartosc: 3 }] });
+  await expect.poll(async () => zTeczka.safeParse(await serwer.projekt()).data?.agent?.at(-1)?.co).toContain('obciążenie zmienne 5 → 3');
+  await a.zamknij();
+});
+
+test('agent dobiera wymiary i pręty, a ekran mówi, że cały strop spełnia warunki', async ({ page, serwer }) => {
+  const { a, nowy } = await stropOdAgenta(page, serwer);
   const propozycja = await a.wolaj('dobierz', { czego: 'wymiary' });
-  const dobrany = await a.wolaj('zmien', { wersja: po.wersja, dzialania: [{ co: 'przyjmij', propozycja: propozycja.propozycje[0]!.propozycja }] });
+  const dobrany = await a.wolaj('zmien', { wersja: nowy.wersja, dzialania: [{ co: 'przyjmij', propozycja: propozycja.propozycje[0]!.propozycja }] });
   expect(dobrany.po.spelnione).toBe(true);
   await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
   await expect.poll(async () => zTeczka.safeParse(await serwer.projekt()).data?.elementy.find((e) => e.id === 'slup')).toHaveProperty('slup.zbrojenie');
