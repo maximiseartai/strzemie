@@ -4,11 +4,12 @@ import { streamSSE } from 'hono/streaming';
 import { LIMIT_TRESCI, zPolecenie } from '@strzemie/narzedzia';
 import { z } from 'zod';
 import { odmowaPoCalejTresci } from '../granica.ts';
-import { drzwiAgenta, tylkoWlasnaStrona } from './drzwi.ts';
+import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from './dowod.ts';
+import { tylkoProgramNaTymKomputerze, tylkoWlasnaStrona, tylkoZTokenem } from './drzwi.ts';
 import { mcpPoHttp } from './mcp.ts';
 import { nowyMost, type ZdarzenieOkna } from './most.ts';
 import { wykonawcaWWatku } from './wykonawca-w-watku.ts';
-import { nowyToken, odczytajPlik, sciezkaPlikuAgenta, sciezkaTokenu, usunPliki, zapiszPliki } from './plik.ts';
+import { nowyToken, odczytajPlik, ostatniPort, sciezkaPlikuAgenta, sciezkaTokenu, usunPliki, zapiszPliki } from './plik.ts';
 
 export interface OpcjeAgenta {
   katalogDanych: string;
@@ -36,6 +37,8 @@ export const HOST = '127.0.0.1';
 const PULS = ':\n\n';
 
 export const PULS_CO_MS = 60_000;
+
+const LIMIT_PYTANIA_O_DOWOD = 1024;
 
 const LIMIT_ODPOWIEDZI_OKNA = 8 * LIMIT_TRESCI;
 
@@ -109,13 +112,20 @@ export function utworzAgenta({ katalogDanych, polecenie, srodowisko = {}, wersja
 
   const wykonawca = wykonawcaWWatku(most);
   const mcp = mcpPoHttp({ wykonawca, wersja, polaczono: (kto) => polaczono(kto, 'HTTP') });
-  const drzwi = drzwiAgenta(() => token);
+  const zTokenem = tylkoZTokenem(() => token);
   const dlaAgenta = new Hono();
 
-  for (const sciezka of ['/mcp', '/okno']) dlaAgenta.use(sciezka, odmowaPoCalejTresci);
-  dlaAgenta.use('/mcp', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI }));
+  for (const sciezka of ['/mcp', '/okno', SCIEZKA_DOWODU]) dlaAgenta.use(sciezka, odmowaPoCalejTresci, tylkoProgramNaTymKomputerze(() => token));
+  dlaAgenta.post(SCIEZKA_DOWODU, bodyLimit({ maxSize: LIMIT_PYTANIA_O_DOWOD }), async (c) => {
+    const pytanie = zPytanieODowod.safeParse(await c.req.json().catch(() => null));
+
+    if (!pytanie.success || token === null || port === null) return c.text('Złe zapytanie.', 400);
+
+    return c.json({ dowod: dowodZnajomosciTokenu({ token, port, liczba: pytanie.data.liczba }) });
+  });
+  dlaAgenta.use('/mcp', zTokenem, bodyLimit({ maxSize: LIMIT_TRESCI }));
   dlaAgenta.all('/mcp', (c) => mcp(c.req.raw));
-  dlaAgenta.use('/okno', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
+  dlaAgenta.use('/okno', zTokenem, bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
   dlaAgenta.post('/okno', async (c) => {
     const zlecenie = zZlecenieStdio.safeParse(await c.req.json().catch(() => null));
 
@@ -130,9 +140,13 @@ export function utworzAgenta({ katalogDanych, polecenie, srodowisko = {}, wersja
     dlaStrony,
     dlaAgenta,
     dziala: (nowy) => {
+      const poprzedni = ostatniPort(katalogDanych);
       port = nowy;
 
-      if (token !== null) zapisz();
+      if (token === null) return;
+
+      if (poprzedni !== null && poprzedni !== nowy) token = nowyToken();
+      zapisz();
     },
     zamknij: () => {
       most.zamknij();
