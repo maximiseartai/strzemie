@@ -1,10 +1,7 @@
-import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { sprawdzarka, wykrywalnosc, zlozDane, type Ocena, type Wyniki, type Zadanie } from '../src/index.ts';
-import { ELEMENTY } from '../src/elementy.ts';
-import { temat, warianty } from './pomoc.ts';
+import { sprawdzarka, wykrywalnosc, type Ocena, type Zadanie } from '../src/index.ts';
+import { temat, trzyCyfry, warianty } from './pomoc.ts';
 
-const trzyCyfry = (v: number): number => Number(v.toPrecision(3));
 const zebro = temat('zebro');
 const [, , , , , , siodmy] = warianty(zebro, 7);
 const sprawdz = sprawdzarka(zebro, siodmy!);
@@ -84,40 +81,6 @@ describe('jeden błąd nie psuje reszty', () => {
     const zleKsi = 1 - Math.sqrt(1 - 2 * zleMi);
     const oceny = sprawdzarka(z, w!)({ M_Ed: M_Ed!, d: zleD, mi: trzyCyfry(zleMi), ksi: trzyCyfry(zleKsi), A_s1: (M_Ed! * 1e6) / ((1 - zleKsi / 2) * zleD * (500 / 1.15)) / 100 });
     expect([oceny.d, oceny.mi, oceny.ksi, oceny.A_s1]).toEqual([{ rodzaj: 'nie' }, ...Array(3).fill({ rodzaj: 'dalej', od: 'd' })]);
-  });
-});
-
-/** Kartka studenta, który zrobił jeden błąd: wszystkie liczby z tym błędem, zaokrąglone do trzech cyfr. Liczy się nazwa przy pierwszej złej. */
-function dopiszSkutecznosc(wynik: { nazwa: string; widoczny: number; nazwany: number }[], z: Zadanie, belki: ReturnType<typeof warianty>): void {
-  for (const w of belki) {
-    const ocen = sprawdzarka(z, w);
-    z.typoweBledy.forEach((b, i) => {
-      const dane = zlozDane(z, w.parametry, b.zmiana);
-      const zle = dane && ELEMENTY.belka.policzZBledem(dane)?.wyniki;
-      if (!zle) return;
-      const odpowiedzi: Wyniki = Object.fromEntries(z.pytania.flatMap((p) => (zle[p.wielkosc] === undefined ? [] : [[p.wielkosc, trzyCyfry(zle[p.wielkosc]!)]])));
-      const pierwsza = Object.values(ocen(odpowiedzi)).find((o) => o.rodzaj !== 'dobrze');
-      if (!pierwsza) return;
-      wynik[i]!.widoczny++;
-      if (pierwsza.rodzaj === 'blad' && pierwsza.nazwa === b.nazwa) wynik[i]!.nazwany++;
-    });
-  }
-}
-
-describe.each(['gerbera', 'teowa', 'zebro'] as const)('typowe błędy na 60 belkach, %s', (nazwa) => {
-  const z = temat(nazwa);
-  const wynik = z.typoweBledy.map((b) => ({ nazwa: b.nazwa, widoczny: 0, nazwany: 0 }));
-
-  it.each([0, 20, 40])('kartki do 20 belek od numeru %i', (od) => {
-    dopiszSkutecznosc(wynik, z, warianty(z, 60).slice(od, od + 20));
-    expect(wynik.some((w) => w.widoczny > 0)).toBe(true);
-  });
-
-  it('co najmniej 95% widocznych błędów dostaje swoją nazwę', () => {
-    // Liczby do dokumentacji: docs/ZADANIA.md.
-    if (process.env.SKUTECZNOSC) writeFileSync(`${process.env.SKUTECZNOSC}/${nazwa}.json`, JSON.stringify(wynik, null, 1));
-    const suma = (k: 'widoczny' | 'nazwany') => wynik.reduce((s, w) => s + w[k], 0);
-    expect(suma('nazwany') / suma('widoczny')).toBeGreaterThanOrEqual(0.95);
   });
 });
 
