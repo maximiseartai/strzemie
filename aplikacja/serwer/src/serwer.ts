@@ -24,6 +24,8 @@ export interface Serwer {
   zamknij(): Promise<void>;
 }
 
+const BEZCZYNNE_CO_MS = 50;
+
 /** Odrzuca obietnicę, gdy nie da się zająć portu. */
 export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token, agent: opcjeAgenta }: OpcjeSerwera): Promise<Serwer> {
   const app = new Hono();
@@ -52,7 +54,13 @@ export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token, age
     zamknij: () => {
       agent?.zamknij();
 
-      return new Promise((gotowe) => serwer.close(() => gotowe()));
+      return new Promise((gotowe) => {
+        const zegar = setInterval(() => { if ('closeIdleConnections' in serwer) serwer.closeIdleConnections(); }, BEZCZYNNE_CO_MS);
+        serwer.close(() => {
+          clearInterval(zegar);
+          gotowe();
+        });
+      });
     },
   };
 }
