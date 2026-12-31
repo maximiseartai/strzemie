@@ -32,19 +32,24 @@ agent -- HTTP ---> /mcp (liczy wątek serwera) ----------^
 | Most, token, oba wejścia MCP | `aplikacja/serwer/src/agent` |
 | Wykonanie w oknie i strona „Agent” | `aplikacja/web/src/agent` |
 
-Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową treść razem z `wersja`. Okno przyjmuje ją tylko wtedy, gdy nic się w nim nie zmieniło. Bez otwartego okna proces stdio liczy w pamięci i oddaje link, a po otwarciu programu przenosi projekt do okna.
+Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową treść razem z `wersja`. Okno przyjmuje ją tylko wtedy, gdy nic się w nim nie zmieniło. Bez otwartego okna proces stdio liczy w pamięci i oddaje link, a po otwarciu programu przenosi do okna każdy dokument z tej pracy, razem ze śladem. Gdy agent widział już okno, a program zniknął, proces odmawia: w pamięci ma tylko belkę startową.
 
 ## Reguły i co ich pilnuje
 
 | Reguła | Pilnuje |
 | --- | --- |
 | Liczba w wyniku pochodzi z silnika albo z dokumentu | typ `LiczbyZeZrodlem` w `typ.ts`: narzędzie z gołą liczbą się nie skompiluje |
+| `spelnione` to prawda tylko wtedy, gdy sprawdzono każdą część | wymagane `niesprawdzone` i `nieObejmuje` w `Rachunek`, `werdykt.test.ts` |
+| Ekran i agent mówią to samo o tym, czego program nie sprawdza | jeden plik `pakiety/edycja/src/zastrzezenia.ts`, lint `repo/jeden-wlasciciel`, e2e `agent.test.ts` |
+| Liczba z nagłówka ramy stoi w wyniku `stan` | `aplikacja/web/testy/agent-ekran.test.ts` |
+| Opis zmiany czyta wartości z dokumentu po zmianie, nigdy z prośby | `slowami.ts`, `losowe.test.ts` |
+| Tekst z dokumentu wchodzi do zdania błędu tylko jako cytat | typ `Zdanie` w `zdanie.ts` |
 | Narzędzie do odczytu nie zmienia dokumentu | typ i lista `DOZWOLONE` w `typ.ts` |
 | Jedno wywołanie to jeden krok cofania | `umowa.test.ts`, `zmien.test.ts` |
 | Każde pole ma polską nazwę, a liczba jednostkę | `umowa.test.ts` |
 | Opisy mieszczą się w 12 000 znaków, a wynik w 8 KB | `umowa.test.ts` |
 | Dowolne wartości kończą się zmianą albo zdaniem, co poprawić | `losowe.test.ts`, więcej ziaren: `STRZEMIE_ZIAREN=60` |
-| Nic nie ginie przy dwóch oknach, spóźnionych odpowiedziach, odświeżeniu i ruchu człowieka | `aplikacja/web/testy/agent-symulacja.test.ts` |
+| Nic nie ginie przy dwóch oknach, spóźnionych odpowiedziach, zamkniętej karcie, restarcie programu i ruchu człowieka | `aplikacja/web/testy/agent-symulacja.test.ts` |
 | Tylko ten komputer, z tokenem, bez obcych stron | `aplikacja/serwer/testy/agent.test.ts` |
 | Wyłączony agent nie ma adresu, pliku ani kodu na stronie | `aplikacja/web/e2e/agent-most.test.ts` |
 
