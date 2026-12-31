@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { odczytajJson } from '../../pakiety/silnik/src/granica.ts';
 import { wymagane } from '../../pakiety/silnik/src/wspolne.ts';
-import { policzPret, przekrojDwuteowy, type KtoTrzymaPas, type PretStalowy } from '../../pakiety/stal/src/index.ts';
+import { policzPret, przekrojStalowy, type KtoTrzymaPas, type PretStalowy } from '../../pakiety/stal/src/index.ts';
 
 const TOLERANCJE = { bimoment: 0.005, przekroj: 0.005, Ncrz: 0.005, NbRd: 0.005, Mcr: 0.005, chiLT: 0.005, interakcja: 0.005 } as const;
 
@@ -18,15 +18,19 @@ const zPliku = z.object({
   prety: z.array(z.object({
     id: z.string(), profil: z.string(), gatunek: z.enum(['S235', 'S275', 'S355', 'S420', 'S460']), L: z.number(), N: z.number(), q: z.number(), M1: z.number(), M2: z.number(), Mz1: z.number(), Mz2: z.number(), T: z.number(),
     trzyma: z.union([z.literal('plyta'), z.array(z.number())]), naPasie: z.boolean(), metoda: z.enum(['walcowane', 'ogolna']),
-    wynik: z.object({ klasa: z.number(), bimoment: liczba, przekroj: liczba, Ncrz: liczba, NbRd: liczba, Mcr: liczba, chiLT: liczba, interakcja: liczba }),
+    wynik: z.object({ klasa: z.number(), bimoment: liczba.optional(), przekroj: liczba, Ncrz: liczba.optional(), NbRd: liczba, Mcr: liczba.optional(), chiLT: liczba, interakcja: liczba }),
   })),
 });
 
 type Pret = z.infer<typeof zPliku>['prety'][number];
 
-const odczytane = odczytajJson(zPliku, readFileSync(new URL('prety.json', import.meta.url), 'utf8'));
+function wczytaj(plik: string): Pret[] {
+  const odczytane = odczytajJson(zPliku, readFileSync(new URL(plik, import.meta.url), 'utf8'));
 
-if (!odczytane.ok) throw new Error(odczytane.powod);
+  if (!odczytane.ok) throw new Error(odczytane.powod);
+
+  return odczytane.dane.prety;
+}
 
 const ktoTrzyma = (trzyma: Pret['trzyma']): KtoTrzymaPas => (trzyma === 'plyta' ? { rodzaj: 'plyta' } : trzyma.length === 0 ? { rodzaj: 'nikt' } : { rodzaj: 'belki', gdzieM: trzyma });
 
@@ -34,7 +38,7 @@ function zDanych({ profil, gatunek, L, N, q, M1, M2, Mz1, Mz2, T, trzyma, naPasi
   const [spadek, wBok] = [(M2 - M1) / L, (Mz2 - Mz1) / L];
 
   return {
-    przekroj: wymagane(przekrojDwuteowy(profil) ?? undefined, profil), gatunek, dlugoscM: L, ktoTrzyma: ktoTrzyma(trzyma), obciazenieNa: naPasie ? 'gornyPas' : 'os', metoda, wyboczenieWPionie: { dlugoscM: L, przechylowe: false }, konce: ['widelki', 'widelki'],
+    przekroj: wymagane(przekrojStalowy(profil) ?? undefined, profil), gatunek, dlugoscM: L, ktoTrzyma: ktoTrzyma(trzyma), obciazenieNa: naPasie ? 'gornyPas' : 'os', metoda, wyboczenieWPionie: { dlugoscM: L, przechylowe: false }, konce: ['widelki', 'widelki'],
     zestawy: [{
       nazwa: 'Z', przedzialy: [0, L / 2].map((a, i) => ({
         odM: a, dlugoscM: L / 2,
@@ -44,7 +48,7 @@ function zDanych({ profil, gatunek, L, N, q, M1, M2, Mz1, Mz2, T, trzyma, naPasi
   };
 }
 
-const odchylki = odczytane.dane.prety.flatMap((d) => {
+const odchylki = [...wczytaj('prety.json'), ...wczytaj('rury.json')].flatMap((d) => {
   const { statecznosc: s, przekroje } = policzPret(zDanych(d));
 
   const zProgramu: Record<(typeof WIELKOSCI)[number], number | null> = {
@@ -56,6 +60,8 @@ const odchylki = odczytane.dane.prety.flatMap((d) => {
 
   return [...klasa, ...WIELKOSCI.flatMap((wielkosc) => {
     const [silnik, odniesienie] = [zProgramu[wielkosc], d.wynik[wielkosc]];
+
+    if (odniesienie === undefined) return [];
 
     if (silnik === null || odniesienie === null) return silnik === odniesienie || wielkosc === 'Mcr' ? [] : [{ wielkosc, id: d.id, silnik: silnik ?? NaN, odniesienie: odniesienie ?? NaN, odchylka: Infinity }];
 

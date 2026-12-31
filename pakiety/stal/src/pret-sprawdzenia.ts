@@ -2,6 +2,7 @@ import { pl, sprawdzenie, wgNormy, zeroJedynkowe, type Sprawdzenie, type Sprawdz
 import type { PretStalowy, PrzekrojPreta, RodzajPrzekroju, WynikPreta } from './pret.ts';
 import { KN, KNM } from './sily-preta.ts';
 import type { IdSprawdzeniaStali } from './sprawdzenia.ts';
+import type { WyboczenieSrodnika } from './srodnik.ts';
 
 export interface UgieciePreta {
   mm: number;
@@ -64,7 +65,7 @@ function punktPrzekroju({ klasa: { klasa } }: PrzekrojPreta['wynik']): string {
   return klasa === 3 ? '6.2.9.2 (6.42)' : '6.2.9.1 (6.41)';
 }
 
-export function sprawdzenieSrodnika({ smuklosc, granica }: Pick<WynikPreta['srodnik'], 'smuklosc' | 'granica'>, { wytezenie, xM, scinany }: { wytezenie: number; xM: number; scinany: boolean }): (SprawdzenieRachunku & { id: IdSprawdzeniaStali })[] {
+export function sprawdzenieSrodnika({ smuklosc, granica }: Pick<WyboczenieSrodnika, 'smuklosc' | 'granica'>, { wytezenie, xM, scinany }: { wytezenie: number; xM: number; scinany: boolean }): (SprawdzenieRachunku & { id: IdSprawdzeniaStali })[] {
   if (smuklosc <= granica) return [zId('stal-srodnik', { nazwa: 'Smukłość środnika', grupa: 'konstrukcja', punkt: '6.2.6(6) (6.22)', jednostka: '', wartosc: smuklosc, granica, x: null, opis: { dobrze: 'Środnik jest na tyle gruby, że nie pofałduje się od ścinania.', zle: '' }, zeroJedynkowe: true })];
 
   return scinany ? [zId('stal-srodnik', {
@@ -104,7 +105,7 @@ export function sprawdzeniaPreta({ dlugoscM }: PretStalowy, { przekroje, srodnik
       nazwa: 'Wyboczenie i zwichrzenie razem', grupa: 'nosnosc', punkt: bimoment > ZNIKOME ? 'EN 1993-6, załącznik A' : '6.3.3 (6.61), (6.62)', jednostka: '', wartosc: s.metodaDruga.wytezenie + s.spaczenie.wytezenie, granica: 1, x: null,
       opis: { dobrze: 'Siły, które wypychają pręt w bok, razem też się mieszczą.', zle: 'Ściskanie i zginanie razem wypchną pręt w bok. Stęż go, skróć albo weź większy profil.' },
     })] : []),
-    ...sprawdzenieSrodnika(srodnik, { wytezenie: przekroje.srodnik.wytezenie, xM: przekroje.srodnik.xM, scinany: Math.abs(przekroje.srodnik.sily.Vz) > ZNIKOME }),
+    ...(srodnik ? sprawdzenieSrodnika(srodnik, { wytezenie: przekroje.srodnik.wytezenie, xM: przekroje.srodnik.xM, scinany: Math.abs(przekroje.srodnik.sily.Vz) > ZNIKOME }) : []),
     zId('stal-ugiecie', {
       nazwa: 'Ugięcie', grupa: 'uzytkowalnosc', punkt: 'NA.22', jednostka: 'mm', wartosc: ugiecie.mm, granica: ugiecie.graniczneMm, x: Math.min(ugiecie.xM, dlugoscM),
       opis: { dobrze: `Pręt ugnie się o ${pl(ugiecie.mm, 1)} mm, a wolno mu o L/${ugiecie.mianownik}.`, zle: 'Pręt ugina się za bardzo. Tu nie pomoże mocniejsza stal, tylko wyższy profil.' },

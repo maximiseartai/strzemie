@@ -62,7 +62,7 @@ const momentKNm = (q: number, L: number, x: number): number => (q * x * (L - x))
 
 const scinanieKN = (q: number, L: number, x: number): number => Math.abs(q * (L / 2 - x));
 
-export function trzymanieZBoku(kto: KtoTrzymaPas, { h }: PrzekrojDwuteowy): TrzymanieZBoku | null {
+export function trzymanieZBoku(kto: KtoTrzymaPas, { h }: Pick<PrzekrojDwuteowy, 'h'>): TrzymanieZBoku | null {
   switch (kto.rodzaj) {
     case 'nikt': return null;
     case 'belki': return { wysokosc: h / 2, gdzie: kto.gdzieM.map((x) => x * MM) };

@@ -17,7 +17,9 @@ export { charakterystyki, type Charakterystyki } from './przekroj/charakterystyk
 
 export { sinCos } from './przekroj/kat.ts';
 
-export { zlozKlocki, type Klocek, type PrzekrojZKlockow, type Zlozony } from './przekroj/klocki.ts';
+export { konturyKlocka, zlozKlocki, type Klocek, type PrzekrojZKlockow, type Zlozony } from './przekroj/klocki.ts';
+
+export { naLuku, type Kontur, type XY } from './przekroj/kontur.ts';
 
 export { poleKlockow, przekrojKlockow, sigmaKlockow, tauPoWysokosci, type PrzekrojKlockow, type SilyKlockow, type StanKlocka } from './przekroj/naprezenia-klockow.ts';
 

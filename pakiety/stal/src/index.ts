@@ -28,4 +28,6 @@ export { sprawdzeniaPreta, type UgieciePreta } from './pret-sprawdzenia.ts';
 
 export type { NazwaSily, PrzedzialSil, ZestawSilPreta } from './sily-preta.ts';
 
+export { pelneKolo, pelnyProstokat, przekrojPodany, przekrojStalowy, type PrzekrojStalowy } from './przekroj-stalowy.ts';
+
 export { krokiPreta } from './pret-kroki.ts';
