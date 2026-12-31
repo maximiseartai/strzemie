@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 
-import { analizuj, nosnoscProby, proba, sladObliczen, type Obciazenie, type Projekt, type Sprawdzenie } from '../src/index.ts';
+import { analizuj, nosnoscProby, POZAR_PO_WLACZENIU, proba, sladObliczen, wymiarujZginanie, type Obciazenie, type Projekt, type Sprawdzenie } from '../src/index.ts';
 import { zbudujModel } from '../src/model.ts';
 import { ramieTarczy } from '../src/tarcza/ramie.ts';
 import { tarczeBelki } from '../src/tarcza/tarcze.ts';
@@ -111,6 +111,30 @@ describe('belka krótsza niż trzy wysokości, jedno przęsło pod obciążeniem
 });
 
 const uwagi = (p: Projekt): string => policz(p).w.analiza.uwagi.map((u) => u.tresc).join(' ');
+
+describe('to samo ramię tarczy wszędzie, gdzie liczy się zginanie', () => {
+  const z = 0.3 * H * (3 - H / (1000 * L));
+  const M = (1.35 * G * L ** 2) / 8;
+
+  it('tabela wymiarowania proponuje pręty na siłę ze ściągu, 6.5.3(1)', () => {
+    const { w } = policz(swobodna(L, g(G, L), wysoka));
+    expect(wymiarujZginanie(w.model, w.analiza, 'dol')?.As1).toBeCloseTo((1e6 * M) / (z * FYD), 6);
+  });
+
+  it('mała siła wzdłuż belki prawie niczego nie zmienia, choć przekrój sprawdza się wtedy inną drogą', () => {
+    const wzdluz: Obciazenie = { id: 'N', nazwa: 'N', dzialanie: 'G', rodzaj: 'sila', x: L, P: 1, mimosrod: 0, kat: 90 };
+    const zSila = policz(swobodna(L, [...g(G, L), wzdluz], wysoka));
+    const bez = policz(swobodna(L, g(G, L), wysoka));
+    expect(zSila.w.model.przestrzen).not.toBeNull();
+    expect(zSila.krok('zginanie', 'k_t')).toBeGreaterThan(1);
+    expect(Math.abs(zSila.jeden('zginanie').wytezenie / bez.jeden('zginanie').wytezenie - 1)).toBeLessThan(0.02);
+  });
+
+  it('w pożarze ściąg też ma krótsze ramię, więc nośność jest mniejsza tyle samo razy', () => {
+    const { krok } = policz({ ...swobodna(L, g(G, L), wysoka), pozar: { ...POZAR_PO_WLACZENIU, wymagana: 120 } });
+    expect(krok('pozar-zginanie', 'M_{Rd,fi}') / krok('pozar-zginanie', 'M_{Rd,fi,t}')).toBeCloseTo(krok('pozar-zginanie', 'k_t'), 9);
+  });
+});
 
 describe('co mówią uwagi', () => {
   it('siła na krótkiej belce: na jakiej długości ma naciskać, 6.5.4(4) (6.60)', () => {

@@ -1,7 +1,9 @@
 import { element } from '../krotki.ts';
 import { Liczba, podstaw, wpisz } from '../liczba.ts';
 import type { Model } from '../model.ts';
-import { polePretow, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
+import { fyd, polePretow, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
+import { nosnoscZginania } from '../sgn/zginanie.ts';
+import { zeSladu } from '../sgn/zrodla.ts';
 import { alfaPrawa, odpowiedz } from '../sgu/odpowiedz.ts';
 import { odksztalcenie } from '../sgu/rownowaga.ts';
 import type { PrawoMaterialu } from '../sgu/stan-przekroju.ts';
@@ -10,7 +12,7 @@ import type { Krok, Obwiednia, Tablica } from '../wyniki.ts';
 import { krokProporcji, krokRamienia } from './kroki.ts';
 import { miejsceRamienia, PracaTarcz } from './tarcze.ts';
 
-const RAMIE_PRZEKROJU = 0.9;
+const BEZ_SCIAGU = 1e6;
 
 type Mnoznik = (i: number, strona: Strona) => number;
 
@@ -24,7 +26,38 @@ const sekcjaStacji = (model: Model, i: number) => {
   return sekcja;
 };
 
-export const mnoznikNosnosci = (model: Model, praca: PracaTarcz): Mnoznik => (i, strona) => Math.max(1, (RAMIE_PRZEKROJU * wysokoscUzyteczna(model, sekcjaStacji(model, i), strona)) / praca.ramie(i, strona));
+const pretyStrony = (model: Model, strona: Strona): Liczba[] => Liczba.dane(model.projekt).zbrojenie.prety.flatMap((g, k) => (model.projekt.zbrojenie.prety[k]?.polozenie === strona ? [g.liczba, g.srednica] : []));
+
+interface NosnosciPrzekroju {
+  readonly przekroju: number;
+  readonly sila: number;
+}
+
+function nosnosciPrzekrojow(model: Model): (i: number, strona: Strona) => NosnosciPrzekroju {
+  const gotowe = new Map<string, NosnosciPrzekroju>();
+
+  return (i, strona) => {
+    const klucz = `${element(model.sekcjaStacji, i)}/${strona}`;
+    const sekcja = sekcjaStacji(model, i);
+    const wynik = gotowe.get(klucz) ?? { przekroju: nosnoscZginania(model, sekcja, strona).MRd, sila: (polePretow(model, sekcja, strona) * fyd(model)) / 1000 };
+    gotowe.set(klucz, wynik);
+
+    return wynik;
+  };
+}
+
+export function mnoznikNosnosci(model: Model, praca: PracaTarcz): Mnoznik {
+  const nosnosci = nosnosciPrzekrojow(model);
+
+  return (i, strona) => {
+    const { przekroju, sila } = nosnosci(i, strona);
+    const wTarczy = praca.wStacji(i);
+
+    if (!wTarczy || przekroju === 0) return 1;
+
+    return sila > 0 ? Math.max(1, (1000 * przekroju) / (sila * praca.ramie(i, strona))) : BEZ_SCIAGU;
+  };
+}
 
 export const mnoznikPonadRozpietosc = (model: Model, praca: PracaTarcz): Mnoznik => (i, strona) => Math.max(1, wysokoscUzyteczna(model, sekcjaStacji(model, i), strona) / (praca.wStacji(i)?.czesc.naPrzeslo ?? Infinity));
 
@@ -38,8 +71,9 @@ export function zastepczeSily(model: Model, sily: ObwiedniaZPrzypadkami): Obwied
 
   if (!praca) return sily;
   const mnoznik = mnoznikNosnosci(model, praca);
-  const wiekszy: Mnoznik = (i) => Math.max(mnoznik(i, 'dol'), mnoznik(i, 'gora'));
   const { Mmin, Mmax } = praca.sciagi(sily.obwiednia, sily.obwiednia);
+  const skala = Math.max(...Mmax, ...Mmin.map(Math.abs)) * 1e-9;
+  const wiekszy: Mnoznik = (i) => Math.max(1, element(Mmax, i) > skala ? mnoznik(i, 'dol') : 1, element(Mmin, i) < -skala ? mnoznik(i, 'gora') : 1);
 
   return {
     obwiednia: { ...sily.obwiednia, Mmin: pomnozony(Mmin, mnoznik), Mmax: pomnozony(Mmax, mnoznik) },
@@ -65,10 +99,15 @@ export function opiszZastepczy(model: Model, i: number, slad: Krok[], podana?: S
   if (!praca || !tarcza) return;
   const strona: Strona = podana ?? (praca.ramie(i, 'dol') < praca.ramie(i, 'gora') ? 'dol' : 'gora');
   const ramie = krokRamienia(model, miejsceRamienia(tarcza, i, strona));
-  const d = wysokoscUzyteczna(model, sekcjaStacji(model, i), strona);
+  const sekcja = sekcjaStacji(model, i);
+  const As = polePretow(model, sekcja, strona);
+  const { zbrojenie, przekroj } = Liczba.dane(model.projekt);
+  fyd(model, slad);
+
   slad.push(krokProporcji(model, tarcza), ramie, {
-    symbol: 'k_t', punkt: '5.3.1(3), 6.5.3(1)', jednostka: '', wynik: mnoznikNosnosci(model, praca)(i, strona), opis: 'Tyle razy mocniej ciągną pręty w tarczy niż w belce, więc przez tyle mnoży się moment przed sprawdzeniem przekroju.',
-    wzor: String.raw`k_t = \max(1; \frac{0{,}9 \cdot d}{z_t})`, ...podstaw`\max(1; \frac{${wpisz(Liczba.zNormy(RAMIE_PRZEKROJU, { norma: 'EC2-1-1:2008', punkt: '6.2.3(1)' }), 1)} \cdot ${wpisz(Liczba.zRachunku('Wysokość użyteczna', d, 'mm', [Liczba.dane(model.projekt).przekroj.h, Liczba.dane(model.projekt).zbrojenie.otulina]))}}{${wpisz(Liczba.zKroku(ramie))}})`,
+    symbol: 'k_t', punkt: '5.3.1(3), 6.5.3(1)', jednostka: '', wynik: mnoznikNosnosci(model, praca)(i, strona), opis: 'Tyle razy więcej przeniósłby zwykły przekrój z tymi prętami niż ściąg tarczy, więc przez tyle mnoży się moment przed sprawdzeniem przekroju.',
+    wzor: String.raw`k_t = \max(1; \frac{M_{Rd,przekroju}}{A_{s1} \cdot f_{yd} \cdot z_t})`,
+    ...podstaw`\max(1; \frac{${wpisz(Liczba.zRachunku('Nośność zwykłego przekroju', nosnoscZginania(model, sekcja, strona).MRd, 'kNm', [przekroj.h, zbrojenie.otulina]), 2)} \cdot 10^{6}}{${wpisz(Liczba.zRachunku('Pole prętów ściągu', As, 'mm²', pretyStrony(model, strona)), 0)} \cdot ${wpisz(zeSladu(slad, 'f_{yd}'))} \cdot ${wpisz(Liczba.zKroku(ramie))}})`,
   });
 }
 
@@ -117,11 +156,10 @@ export function opiszZastepczyUzytkowy(model: Model, { i, M, pelny }: { readonly
   const strona: Strona = M < 0 ? 'gora' : 'dol';
   const ramie = krokRamienia(model, miejsceRamienia(tarcza, i, strona));
   const As = polePretow(model, sekcjaStacji(model, i), strona);
-  const { prety } = Liczba.dane(model.projekt).zbrojenie;
 
   const naprezenie: Krok = {
     symbol: String.raw`\sigma_t`, punkt: '6.5.3(1)', jednostka: 'MPa', wynik: As > 0 ? (1e6 * Math.abs(pelny.wynik)) / (ramie.wynik * As) : 0, opis: 'Naprężenie w prętach ściągu, który przenosi ten moment na ramieniu tarczy.',
-    wzor: String.raw`\sigma_t = \frac{|M|}{z_t \cdot A_{s1}}`, ...podstaw`\frac{${wpisz(Liczba.zKroku(pelny), 2)} \cdot 10^{6}}{${wpisz(Liczba.zKroku(ramie))} \cdot ${wpisz(Liczba.zRachunku('Pole prętów ściągu', As, 'mm²', prety.flatMap((g, k) => (model.projekt.zbrojenie.prety[k]?.polozenie === strona ? [g.liczba, g.srednica] : []))), 0)}}`,
+    wzor: String.raw`\sigma_t = \frac{|M|}{z_t \cdot A_{s1}}`, ...podstaw`\frac{${wpisz(Liczba.zKroku(pelny), 2)} \cdot 10^{6}}{${wpisz(Liczba.zKroku(ramie))} \cdot ${wpisz(Liczba.zRachunku('Pole prętów ściągu', As, 'mm²', pretyStrony(model, strona)), 0)}}`,
   };
 
   slad.push(krokProporcji(model, tarcza), ramie, naprezenie, {
