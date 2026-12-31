@@ -4,8 +4,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 export interface Prostokat { x: number; y: number; width: number; height: number }
 export interface StanOkna { ramka: Prostokat; powiekszone: boolean }
 
-export const NAJMNIEJSZE = { width: 480, height: 480 };
+export const NAJMNIEJSZE = { width: 616, height: 520 };
+
 const DOMYSLNE = { width: 1440, height: 900 };
+
+const PO_ZMNIEJSZENIU = 0.8;
 /** Tyle okna musi zostać na ekranie, żeby dało się je złapać za pasek. */
 const UCHWYT = { width: 120, height: 40 };
 
@@ -16,11 +19,16 @@ export function ustawOkno(zapisany: StanOkna | null, ekrany: readonly Prostokat[
   // Ekran, na którym stało okno, mógł zostać w pracy.
   const ekran = ramka && ekrany.find((e) => zachodzi(ramka, e));
   if (!ramka || !ekran) {
-    const rozmiar = zmniejsz(ramka ?? DOMYSLNE, glowny);
-    return { ramka: { ...rozmiar, x: glowny.x + Math.round((glowny.width - rozmiar.width) / 2), y: glowny.y + Math.round((glowny.height - rozmiar.height) / 2) }, powiekszone: zapisany?.powiekszone ?? false };
+    const domyslneSieNieMiesci = !ramka && (glowny.width < DOMYSLNE.width || glowny.height < DOMYSLNE.height);
+    const rozmiar = domyslneSieNieMiesci ? czescEkranu(glowny) : zmniejsz(ramka ?? DOMYSLNE, glowny);
+
+    return { ramka: { ...rozmiar, x: glowny.x + Math.round((glowny.width - rozmiar.width) / 2), y: glowny.y + Math.round((glowny.height - rozmiar.height) / 2) }, powiekszone: zapisany?.powiekszone ?? domyslneSieNieMiesci };
   }
+
   return { ramka: { ...ramka, ...zmniejsz(ramka, ekran), y: Math.max(ramka.y, ekran.y) }, powiekszone: zapisany.powiekszone };
 }
+
+const czescEkranu = (e: Prostokat) => ({ width: Math.max(Math.round(e.width * PO_ZMNIEJSZENIU), NAJMNIEJSZE.width), height: Math.max(Math.round(e.height * PO_ZMNIEJSZENIU), NAJMNIEJSZE.height) });
 
 const zmniejsz = (r: { width: number; height: number }, e: Prostokat) => ({ width: Math.min(r.width, e.width), height: Math.min(r.height, e.height) });
 

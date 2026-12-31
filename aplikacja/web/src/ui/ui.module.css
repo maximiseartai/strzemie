@@ -99,6 +99,13 @@
 .segment:focus-visible {
   outline-offset: -3px;
 }
+@container lewy (max-width: 19em) {
+  .segment {
+    padding: 0 var(--odstep-rzeczy);
+    line-height: 1.25;
+    white-space: normal;
+  }
+}
 .segment[data-pressed] {
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   color: var(--tekst);
@@ -188,6 +195,13 @@
   transition:
     transform var(--czas-lista) var(--ease-out),
     opacity var(--czas-lista) var(--ease-out);
+}
+.lista::-webkit-scrollbar {
+  width: 8px;
+}
+.lista::-webkit-scrollbar-thumb {
+  border-radius: var(--r-chwyt);
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .lista[data-starting-style],
 .lista[data-ending-style] {

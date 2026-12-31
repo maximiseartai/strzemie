@@ -234,7 +234,7 @@ function PrzelacznikPrawego({ telefon = false }: { telefon?: boolean }) {
   const znak = telefon ? (otwarty ? X : Eye) : otwarty ? PrawyPasekOtwarty : PrawyPasekSchowany;
   return (
     <Dymek tresc={otwarty ? 'Schowaj (])' : strop ? 'Siatka (])' : slup ? 'Kolory, siatka i norma (])' : konstrukcja ? 'Kolory, wykresy i siatka (])' : 'Kolory, kamera, przekrój i norma (])'}>
-      <Przycisk id={PRZYCISK_PRAWEGO} wariant="cichy" znak={znak} aria-expanded={otwarty} aria-controls={PRAWY} onClick={otwarty ? zamknijPanel : () => pokazPanel('widok')}>
+      <Przycisk id={PRZYCISK_PRAWEGO} wariant="cichy" znak={znak} aria-label={otwarty ? 'Schowaj' : 'Widok'} aria-expanded={otwarty} aria-controls={PRAWY} onClick={otwarty ? zamknijPanel : () => pokazPanel('widok')}>
         <span className={css.przelacznik}>{otwarty ? 'Schowaj' : 'Widok'}</span>
       </Przycisk>
     </Dymek>

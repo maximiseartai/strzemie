@@ -146,6 +146,15 @@ export function useWymiaryPaskow(): Wymiary {
   }, [wybrane, okno]);
 }
 
+const WASKI_RYSUNEK = 34;
+
+export function useWaskiRysunek(): boolean {
+  const { szerokosc } = useOknoPaskow();
+  const { zaslonieteLewo, zaslonietePrawo } = useZasloniete();
+
+  return szerokosc - zaslonieteLewo - zaslonietePrawo < WASKI_RYSUNEK * REM;
+}
+
 /** Ile środka ekranu zasłaniają teraz paski, px, i czy ktoś ciągnie krawędź. Bierze to kamera i każdy widok, który ustępuje im miejsca. */
 export function useZasloniete(): { zaslonieteLewo: number; zaslonietePrawo: number; zaslonietyDol: number; krawedzWReku: boolean } {
   const { lewy, prawy, dol } = useWymiaryPaskow();

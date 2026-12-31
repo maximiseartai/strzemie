@@ -535,7 +535,7 @@ tr[data-status='przekroczone'] .miernik span {
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .pasek {
     gap: var(--odstep-kontrolki);
     padding: var(--odstep-rzeczy) var(--odstep-rzeczy) var(--odstep-rzeczy) var(--odstep-grupy);

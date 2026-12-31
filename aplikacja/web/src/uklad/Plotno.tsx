@@ -18,10 +18,11 @@ import { Nakladka, rzedna } from './Nakladka.tsx';
 import type { Obwiednie } from './obwiednia.ts';
 import { naroznikiOsi } from './osie.ts';
 import { OsieNaRysunku } from './Osie.tsx';
+import { poleZnacznika } from '../kamera/miejsce-znacznika.ts';
 import { kartkaRysownika, naKartce } from '../kamera/rownolegla.ts';
 import { wymiar } from '@strzemie/edycja/podpory';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
-import { POD_RYSUNKIEM_NA_TELEFONIE, rozmiesc } from './rozmieszczenie.ts';
+import { NA_LEGENDE_PX, rozmiesc } from './rozmieszczenie.ts';
 import { rysowanie, useRysowanie, ustaw, type Wpis } from './stan.ts';
 import { Tlo, useRysowana } from './Tlo.tsx';
 import { odswiezObraz, patrz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
@@ -34,6 +35,7 @@ import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
 import { jestObliczona, naRysunku, powiekszenie, WYCHYLENIE, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
 import { otworzPretRamy } from './otworz.ts';
+import { useUklad as useUkladOkna } from '../powloka/uklad.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
@@ -44,6 +46,8 @@ export interface Zaslonieta {
   zaslonietyDol: number;
   krawedzWReku: boolean;
 }
+
+const LEGENDA_OBOK_ZNACZNIKA_PX = 640;
 
 export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boolean }) {
   const dokument = useUklad((s) => s.uklad)!;
@@ -69,16 +73,18 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
     };
   }, [telefon]);
 
-  const dolRysunku = zaslonietyDol + (telefon ? POD_RYSUNKIEM_NA_TELEFONIE : 0);
+  const naTelefonie = useUkladOkna() === 'telefon';
+  const legendaPodZnacznikiem = szer - zaslonieteLewo - zaslonietePrawo < LEGENDA_OBOK_ZNACZNIKA_PX;
+  const dolRysunku = zaslonietyDol + (naTelefonie || legendaPodZnacznikiem ? NA_LEGENDE_PX : 0);
   const widok = useRysowanie((s) => s.widok);
   const rysowana = useRysowana(u, k);
   // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
   const gotowy = useRef(false);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, telefon, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, { waski: telefon, znacznikObokLegendy: naTelefonie }, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, dolRysunku]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, naTelefonie, dolRysunku]);
 
   const osie = useRysowanie((s) => s.osie);
   const miesciSie = useMemo(() => naKartce(kartkaRysownika(naroznikiOsi(osie)), u.wezly), [osie, u.wezly]);
@@ -90,7 +96,12 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   useLayoutEffect(() => { if (!wReku) ustaw({ skala: powiekszenie(u, wynik) }); }, [u, wynik, wReku]);
 
   const r = useMemo(() => rozmiesc(u, k, telefon), [u, k, telefon]);
-  const wymiary = useMemo(() => r.podpisy.map((p) => p.pole), [r]);
+
+  const zajete = useMemo(
+    () => [...r.podpisy.map((p) => p.pole), poleZnacznika({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, { telefon: naTelefonie, nadDolemRysunku: naTelefonie ? -NA_LEGENDE_PX : 0 })],
+    [r, szer, wys, zaslonieteLewo, zaslonietePrawo, dolRysunku, naTelefonie],
+  );
+
   const calosc = wReku || szer === 0 || !k.czesc;
   // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt konstrukcji.
   return (
@@ -106,15 +117,15 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
         else if (wezelPod(u, k, gdzie, promien(telefon)) === null) pokazCalosc();
       }}
     >
-      <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} telefon={telefon} rysowana={rysowana} zajete={wymiary} />
+      <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} telefon={telefon} rysowana={rysowana} zajete={zajete} />
       <OsieNaRysunku u={u} k={k} telefon={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} />
       {szer > 0 ? <Bryly u={u} wynik={wynik} szer={szer} wys={wys} /> : null}
       <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} telefon={telefon} szer={szer} wys={wys} />
       <Wskazowka k={k} />
       <PoleWpisu />
-      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} telefon={telefon} lewo={zaslonieteLewo} dol={telefon ? zaslonietyDol : dolRysunku} />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} telefon={naTelefonie} lewo={zaslonieteLewo} dol={naTelefonie ? zaslonietyDol : dolRysunku} />
       {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, telefon)} uGory={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
-      <Wspolrzedne lewo={zaslonieteLewo} dol={telefon ? zaslonietyDol : dolRysunku} telefon={telefon} />
+      <Wspolrzedne lewo={zaslonieteLewo} dol={naTelefonie ? zaslonietyDol : dolRysunku} telefon={naTelefonie} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cała konstrukcja</Przycisk></div>}
       {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} telefon={telefon} /></div> : null}
     </div>

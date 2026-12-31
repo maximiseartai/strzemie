@@ -142,12 +142,12 @@ Klik w belkę otwiera przekrój, klik w pręt przekrój i edycję pręta. Na tel
 - Bryła leży pod paskami na całym oknie, więc jej płótno nigdy nie zmienia rozmiaru. Paski mówią kamerze tylko, ile zasłaniają (`useZasloniete` w `powloka/uklad.ts`). Dokumenty, czyli Wykresy, Próba, Obliczenia i strony z menu, stoją między paskami.
 - Krawędź to linia 1 px z różowym uchwytem w połowie. Trafia się w nią w 9 px, na dotyku w 25. Pod kursorem, w fokusie i w ręku cała linia jest różowa.
 - Pasek idzie za ręką bez opóźnienia, trzyma się swojego minimum, a znika dopiero poniżej jego połowy i wraca w tym samym ruchu. Dwuklik przywraca szerokość domyślną. Z klawiatury: strzałki 16 px, z Shift 64 px, Home, End, a Enter chowa pasek i oddaje fokus przyciskowi na górze.
-- Belka dostaje zawsze co najmniej 480 px. Gdy brakuje miejsca, najpierw zwęża się prawy pasek, potem lewy. Zapamiętana jest szerokość wybrana, a nie ta, na którą pozwoliło ciasne okno, więc po jego poszerzeniu wraca.
+- Belka dostaje co najmniej 480 px, a w oknie węższym niż 760 px tyle, ile zostaje obok najwęższego lewego paska. Gdy brakuje miejsca, najpierw zwęża się prawy pasek, potem lewy. Zapamiętana jest szerokość wybrana, a nie ta, na którą pozwoliło ciasne okno, więc po jego poszerzeniu wraca.
 - Szerokości i schowany lewy pasek pamięta przeglądarka. Uszkodzony zapis i brak dostępu do pamięci dają wartości domyślne.
 - Schowany lewy pasek zostawia na górze krótką odpowiedź. Klik w nią przywraca pasek.
 - Pasek wjeżdża w `--czas-okno`, a chowa się w 200 ms, po krzywej `--ease-drawer`, i kamera rusza się razem z nim. Dokument między paskami zmienia miejsce od razu, bo dane się nie animują.
 
-Od 1100 px prawy pasek stoi z prawej, od 768 px pod bryłą, z poziomą krawędzią. W tym zakresie podpis widoku schodzi pod jego znak.
+Od 1100 px prawy pasek stoi z prawej, od 600 px pod bryłą, z poziomą krawędzią. W tym zakresie podpis widoku schodzi pod jego znak. Próg 600 px jest zmierzony: tam układ komputera jeszcze się mieści, a pół ekranu najmniejszego laptopa ma 638 px. Rysunek, na który zostaje mniej niż 544 px, ma mniejsze marginesy i niższe wykresy na prętach.
 Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod bryłą jest jedno miejsce: dane, otwarta grupa albo szczegóły (46% wysokości). Krawędzi się tam nie ciągnie. Gdy grupa albo szczegóły są otwarte, następny krok ustępuje im miejsca, a zdanie zostaje.
 
 ### Podpory i przeguby
