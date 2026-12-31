@@ -29,7 +29,7 @@ describe('momenty po wyrównaniu', () => {
     expect(w.przesla[1]!.Mmin).toBeCloseTo(((w.g + w.q / 4) * 2.2 ** 2) / 8 - (w.podpory[0]!.M + w.podpory[1]!.M) / 2, 9);
     expect([w.przesla[0]!.Mmin, w.przesla[4]!.Mmin]).toEqual([null, null]);
   });
-  it('w równowadze: przy pełnym obciążeniu statyka nigdzie nie żąda więcej', () => {
+  it('w równowadze, 5.6.1: przy pełnym obciążeniu statyka nigdzie nie żąda więcej', () => {
     for (const przesla of [[2.4, 2.4], piec, [2.4, 2.1, 2.5, 2.2]]) {
       const { analiza: { x, sgn }, model } = policz(plyta(przesla));
       const m = momentyWyrownane(model)!;
@@ -91,6 +91,50 @@ describe('warunki stosowania', () => {
     expect(s.opis).toContain('Program policzył więc momenty sprężyście.');
     expect(policz(p).analiza.sgn).toEqual(policz({ ...p, metoda: 'sprezysta' }).analiza.sgn);
     expect(sladPlyty(policz(p), 'plyta-wyrownanie')).toEqual([]);
+  });
+});
+
+describe('kiedy nie trzeba liczyć obrotu przekroju, 5.6.2(2)', () => {
+  const FI = 12;
+
+  const rozstawPrzyStrefie = ({ strefa, fcd, otulina }: Readonly<Record<'strefa' | 'fcd' | 'otulina', number>>): number => {
+    const d = 120 - otulina - FI / 2;
+
+    const stalNaMilimetr = (strefa * 0.8 * d * fcd) / (500 / 1.15);
+
+    return (Math.PI * FI ** 2) / 4 / stalNaMilimetr;
+  };
+
+  const zPretamiCo = (rozstaw: number, beton: Plyta['materialy']['beton'] = 'C30/37') => metoda(plyta(piec, {
+    materialy: { ...nowaPlyta().materialy, beton }, zbrojenie: { ...plyta(piec).zbrojenie, prety: plyta(piec).zbrojenie.prety.map((g) => ({ ...g, srednica: FI, rozstaw })) },
+  }));
+
+  const { otulina } = nowaPlyta().zbrojenie;
+
+  it('strefa ściskana do 0,25 wysokości użytecznej', () => {
+    const rozstaw = rozstawPrzyStrefie({ strefa: 0.25, fcd: 30 / 1.4, otulina });
+
+    expect(zPretamiCo(rozstaw * 1.001).status).not.toBe('przekroczone');
+    expect(zPretamiCo(rozstaw * 0.999)).toMatchObject({ status: 'przekroczone', granica: 0.25 });
+  });
+
+  it('a w betonie od C55/67 tylko do 0,15', () => {
+    const [eta, lambda] = [1 - (55 - 50) / 200, 0.8 - (55 - 50) / 400];
+
+    const rozstaw = rozstawPrzyStrefie({ strefa: 0.15, fcd: (55 / 1.4) * eta * (lambda / 0.8), otulina });
+
+    expect(zPretamiCo(rozstaw * 1.001, 'C55/67').status).not.toBe('przekroczone');
+    expect(zPretamiCo(rozstaw * 0.999, 'C55/67')).toMatchObject({ status: 'przekroczone', granica: 0.15 });
+  });
+
+  it('moment nad podporą i w przęśle obok różnią się najwyżej dwa razy', () => {
+    const wSwietle = 2.2;
+
+    const zDrugim = (stosunek: number) => metoda(plyta([wSwietle + 0.2, wSwietle / Math.sqrt((stosunek * 11) / 16) + 0.2, wSwietle + 0.2]));
+
+    expect(zDrugim(1.99).status).not.toBe('przekroczone');
+    expect(zDrugim(2.01)).toMatchObject({ status: 'przekroczone', granica: 2 });
+    expect(zDrugim(2.01).wartosc).toBeCloseTo(2.01, 6);
   });
 });
 

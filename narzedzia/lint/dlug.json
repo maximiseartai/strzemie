@@ -1154,7 +1154,7 @@
   "pakiety/silnik/src/plyta/warunki.ts": {"anti-slop/require-readable-spacing":60,"repo/bez-komentarzy":21,"repo/krok-ze-zrodlami":10,"repo/punkt-bez-testu":1,"typescript/no-non-null-assertion":18,"unicorn/no-array-sort":2},
   "pakiety/silnik/src/plyta/wykaz.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":11,"typescript/no-non-null-assertion":2,"unicorn/no-array-sort":1},
   "pakiety/silnik/src/plyta/wymiarowanie.ts": {"anti-slop/require-readable-spacing":14,"repo/argumenty-z-nazwa":2,"repo/bez-komentarzy":8,"repo/krok-ze-zrodlami":1,"typescript/no-non-null-assertion":8},
-  "pakiety/silnik/src/plyta/wyrownanie.ts": {"anti-slop/require-readable-spacing":39,"repo/krok-ze-zrodlami":5,"repo/punkt-bez-testu":6,"typescript/no-non-null-assertion":12,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":2},
+  "pakiety/silnik/src/plyta/wyrownanie.ts": {"anti-slop/require-readable-spacing":39,"repo/krok-ze-zrodlami":5,"typescript/no-non-null-assertion":12,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":2},
   "pakiety/silnik/src/podpory.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/no-unknown-parameters":1,"anti-slop/no-unknown-returns":1,"anti-slop/require-readable-spacing":14,"no-shadow":2,"repo/bez-komentarzy":35,"typescript/consistent-type-assertions":2,"typescript/no-non-null-assertion":1},
   "pakiety/silnik/src/pomylka/pomylki.ts": {"typescript/no-non-null-assertion":6},
   "pakiety/silnik/src/pomylka/rozklad.ts": {"typescript/no-non-null-assertion":3},
