@@ -217,12 +217,12 @@ describe('włącznik i token', () => {
     await p.zamknij();
     posprzataj(p);
   });
-  it('po ponownym uruchomieniu programu token jest ten sam', async () => {
+  it('po ponownym uruchomieniu na tym samym porcie token jest ten sam', async () => {
     const p = await wlaczony();
     const { token } = p.plik();
     await p.zamknij();
-    const drugi = await program(undefined, p.katalog);
-    expect(drugi.plik()).toMatchObject({ token, adres: drugi.adres });
+    const drugi = await program(undefined, p.katalog, undefined, Number(new URL(p.adres).port));
+    expect(drugi.plik()).toMatchObject({ token, adres: p.adres });
     await drugi.zamknij();
     posprzataj(drugi);
   });

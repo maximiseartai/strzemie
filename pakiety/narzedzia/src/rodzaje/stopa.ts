@@ -8,7 +8,7 @@ import { policzStopeUkladu, zElementStopa, type Uklad } from '@strzemie/uklady';
 import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { nieLiczy, wTekscie, zdania, type Rachunek } from '../wspolne.ts';
-import { jakoLiczba, jakoNapis, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
+import { dodana, jakoLiczba, jakoNapis, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
 import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const KSZTALTY = ['plaska', 'schodkowa', 'lawa'] as const satisfies readonly Ksztalt[];
@@ -138,7 +138,7 @@ export function edytorStopy(wezel: string | null): Edytor<Uklad> {
       if (rodzaj === 'warstwa') {
         const grunt = dodanaWarstwa(stopaZ(u).grunt, dane);
 
-        return { d: zmienElement(u, { grunt }), id: idWarstwy(grunt.warstwy.findIndex((w) => w.strop === dane.strop)) };
+        return dodana(zmienElement(u, { grunt }), idWarstwy(grunt.warstwy.findIndex((w) => w.strop === dane.strop)));
       }
 
       if (rodzaj !== 'zestaw') return nieDodaje('Stopa', ['zestaw', 'warstwa'])(rodzaj);
@@ -148,7 +148,7 @@ export function edytorStopy(wezel: string | null): Edytor<Uklad> {
       const nowy = silyZ(po).at(-1)!;
       const { id: _, ...pola } = dane;
 
-      return { d: zmienElement(po, { sily: silyZ(po).map((z) => (z === nowy ? { ...z, ...pola } : z)) }), id: nowy.id };
+      return dodana(zmienElement(po, { sily: silyZ(po).map((z) => (z === nowy ? { ...z, ...pola } : z)) }), nowy.id);
     },
     usun: (u, id) => {
       const nr = WARSTWA.exec(id)?.[1];
