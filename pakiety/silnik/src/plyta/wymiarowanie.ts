@@ -4,7 +4,11 @@ import { minimumPodluzne } from '../sgn/konstrukcja.ts';
 import { fcd, fyd, pl, polePretow, tex, type Strona } from '../sgn/wspolne.ts';
 import { miejscaWymiarowania, type Wymiarowanie } from '../sgn/wymiarowanie.ts';
 import type { Krok } from '../wyniki.ts';
+import { liczbyW } from '../co-zmienia.ts';
+import { Liczba, podstaw, wpisz } from '../liczba.ts';
+import { zeSladu } from '../sgn/zrodla.ts';
 import { potrzebnePole, type WynikPlyty } from './analizuj.ts';
+import { ramieSciagu } from './krotkie-warunki.ts';
 import { PASMO, poleNaMetr } from './model.ts';
 import { rozstawNaPole } from './warunki.ts';
 import { momentyWyrownane } from './wyrownanie.ts';
@@ -68,7 +72,7 @@ export function pretyGorneWPrzesle(w: Policzona): WierszPlyty[] {
   });
 }
 
-function wierszPlyty({ model, plyta }: Policzona, { nazwa, rodzaj, strona, i, MEd }: Miejsce): WierszPlyty {
+function wierszPlyty({ model, plyta, analiza: { sgn } }: Policzona, { nazwa, rodzaj, strona, i, MEd }: Miejsce): WierszPlyty {
   const { beton, stal, projekt } = model;
   const epsY = fyd(model) / stal.Es;
   const xiLim = (beton.lambda * beton.epsCu3) / (beton.epsCu3 + epsY);
@@ -81,7 +85,11 @@ function wierszPlyty({ model, plyta }: Policzona, { nazwa, rodzaj, strona, i, ME
   const xiEff = muEff <= 0.5 ? 1 - Math.sqrt(1 - 2 * muEff) : null;
   const zaCienka = xiEff === null || xiEff > xiLim;
   const zetaEff = 1 - (xiEff ?? xiLim) / 2;
-  const As1 = potrzebnePole(fc, fy, d, MEd) ?? Infinity;
+  const x = model.x[i]!;
+  const zeZginania = potrzebnePole(fc, fy, d, MEd) ?? Infinity;
+  const ramie = ramieSciagu({ plyta, model, obwiednia: sgn }, strona, x);
+  const naSciag = ramie === null ? 0 : (MEd * 1e6) / (ramie * fy);
+  const As1 = Math.max(zeZginania, naSciag);
   const minimum = minimumPodluzne(model, sekcja, strona);
   const AsMin = (minimum.min / minimum.d) * d;
   const As = Math.max(As1, AsMin);
@@ -99,9 +107,16 @@ function wierszPlyty({ model, plyta }: Policzona, { nazwa, rodzaj, strona, i, ME
     String.raw`\mu_{eff} = \frac{M_{Ed}}{f_{cd} \cdot b \cdot d^2}`, String.raw`\frac{${tex(MEd, 2)} \cdot 10^6}{${eta}${tex(fcd(model), 2)} \cdot 1000 \cdot ${tex(d)}^2}`);
   if (xiEff !== null) {
     dodaj(String.raw`\xi_{eff}`, 'Ksi, względna wysokość strefy ściskanej', `Jaka część wysokości użytecznej jest ściskana. Granica to ${pl(xiLim, 3)}.`, xiEff, '', String.raw`\xi_{eff} = 1 - \sqrt{1 - 2 \cdot \mu_{eff}}`, String.raw`1 - \sqrt{1 - 2 \cdot ${tex(muEff, 4)}}`);
-    dodaj('A_{s1}', 'Potrzebne pręty na metr', 'Siła ze ściskanego betonu podzielona przez granicę plastyczności stali.', As1 / 100, 'cm²/m', String.raw`A_{s1} = \frac{\xi_{eff} \cdot b \cdot d \cdot f_{cd}}{f_{yd}}`,
+    dodaj('A_{s1}', 'Potrzebne pręty na metr', 'Siła ze ściskanego betonu podzielona przez granicę plastyczności stali.', zeZginania / 100, 'cm²/m', String.raw`A_{s1} = \frac{\xi_{eff} \cdot b \cdot d \cdot f_{cd}}{f_{yd}}`,
       String.raw`\frac{${tex(xiEff, 4)} \cdot 1000 \cdot ${tex(d)} \cdot ${eta}${tex(fcd(model), 2)}}{${tex(fy)}} \cdot 10^{-2}`);
   }
+  if (ramie !== null && naSciag > zeZginania) {
+    kroki.push({
+      symbol: 'A_{s,t}', nazwa: 'Pręty ściągu na metr', punkt: '5.3.1(3), 6.5.3(1)', jednostka: 'cm²/m', wynik: naSciag / 100, opis: 'Przęsło jest krótsze niż trzy grubości, więc działa jak tarcza i ma krótsze ramię sił. Potrzeba więc więcej prętów.',
+      wzor: String.raw`A_{s,t} = \frac{M_{Ed}}{z \cdot f_{yd}}`, ...podstaw`\frac{${wpisz(Liczba.zRachunku('Moment', MEd, 'kNm/m', liczbyW(Liczba.dane(plyta).obciazenia)), 2)} \cdot 10^{4}}{${wpisz(Liczba.zRachunku('Ramię sił', ramie, 'mm', [Liczba.dane(plyta).grubosc]))} \cdot ${wpisz(zeSladu(kroki, 'f_{yd}'))}}`,
+    });
+  }
+
   dodaj('A_{s,min}', 'Zbrojenie minimalne', AsMin > As1 ? 'Większe od potrzebnego na moment, więc to ono decyduje.' : 'Mniejsze od potrzebnego na moment, więc nie decyduje.', AsMin / 100, 'cm²/m',
     String.raw`A_{s,min} = \max(0{,}26 \cdot \frac{f_{ctm}}{f_{yk}}; 0{,}0013) \cdot b \cdot d`,
     String.raw`\max(0{,}26 \cdot \frac{${tex(model.beton28.fctm, 2)}}{${tex(stal.fyk, 0)}}; 0{,}0013) \cdot 1000 \cdot ${tex(d)} \cdot 10^{-2}`, '9.3.1.1(1), 9.2.1.1(1) (9.1N)');
@@ -111,5 +126,5 @@ function wierszPlyty({ model, plyta }: Policzona, { nazwa, rodzaj, strona, i, ME
       String.raw`s = \min(\frac{\pi \cdot \phi^2}{4 \cdot A_s} \cdot 1000; 2 \cdot h; 250)`,
       String.raw`\min(\frac{\pi \cdot ${tex(p.srednica, 0)}^2}{4 \cdot ${tex(As)}} \cdot 1000; 2 \cdot ${tex(plyta.grubosc, 0)}; 250)`, '9.3.1.1(3)');
   }
-  return { nazwa, rodzaj, strona, MEd, x: model.x[i]!, muEff, xiEff, zetaEff, As1, AsMin, AsWBelce: polePretow(model, sekcja, strona), zaCienka, propozycje, kroki: wgNormy('EC2-1-1:2008', kroki) };
+  return { nazwa, rodzaj, strona, MEd, x, muEff, xiEff, zetaEff, As1, AsMin, AsWBelce: polePretow(model, sekcja, strona), zaCienka, propozycje, kroki: wgNormy('EC2-1-1:2008', kroki) };
 }

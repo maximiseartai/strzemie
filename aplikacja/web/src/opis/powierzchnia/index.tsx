@@ -9,18 +9,18 @@ import { usePowierzchnia } from '../../stan/powierzchnia.ts';
 import { OpisDokumentu, type DokumentOpisu } from '../Dokument.tsx';
 import { tytulPozycji } from '../kartka.ts';
 import { RYSUNEK_ELEMENTU } from '../brakuje.ts';
-import type { DoDopisania } from '../koniec.tsx';
+import { autor, czytelnik, type Luka, type LukiPozycji } from '../koniec.tsx';
 import { sekcjeKartki, type NaglowekKartki } from '../pozycja.tsx';
 import { MaterialyPowierzchni } from './dane.tsx';
 import { rozdzialyPowierzchni } from './rozdzialy.tsx';
 import { opisPowierzchni, type OpisPowierzchni } from './tresc.ts';
 
 const NIE_SPRAWDZA = {
-  tarcza: ['Zakotwienie ściągów za węzłami, 8.4.', 'Rysy i ugięcie ściany.', 'Rysunek zbrojenia ściany i wykaz stali.'],
-  plyta: ['Przebicie nad słupami i ścinanie, 6.4 i 6.2.', 'Rysy oraz ugięcie z rysami i pełzaniem, 7.3 i 7.4.', 'Pręty w narożach i przy swobodnych krawędziach, 9.3.1.3 i 9.3.1.4.', RYSUNEK_ELEMENTU],
-} as const satisfies Record<Powierzchnia['praca'], readonly string[]>;
+  tarcza: [czytelnik('Nie sprawdzono: zakotwienia ściągów za węzłami (8.4); rys i ugięcia ściany.'), autor('Rysunek zbrojenia ściany i wykaz stali. Program ich jeszcze nie robi.')],
+  plyta: [czytelnik('Nie sprawdzono: przebicia nad słupami i ścinania (6.4 i 6.2); rys oraz ugięcia z rysami i pełzaniem (7.3 i 7.4); prętów w narożach i przy swobodnych krawędziach (9.3.1.3 i 9.3.1.4).'), RYSUNEK_ELEMENTU],
+} as const satisfies Record<Powierzchnia['praca'], readonly Luka[]>;
 
-const ZALOZENIA: DoDopisania = { tytul: 'Założenia', punkty: ['Opis obiektu i miejsca tego elementu.', 'Skąd są obciążenia. Pokaż warstwy, ich ciężary i to, co przychodzi z wyższych pięter.', 'Skąd wzięła się grubość, zanim policzono nośność.'] };
+const ZALOZENIA: LukiPozycji = { tytul: 'Założenia', luki: ['Opis obiektu i miejsca tego elementu.', 'Skąd są obciążenia. Pokaż warstwy, ich ciężary i to, co przychodzi z wyższych pięter.', 'Skąd wzięła się grubość, zanim policzono nośność.'].map(autor) };
 
 export function dokumentPowierzchni(o: OpisPowierzchni): DokumentOpisu {
   const naglowek: NaglowekKartki = { id: 'powierzchnia', nr: 1, nazwa: o.nazwa, zdanie: o.zdanie, zle: o.zle, dopisek: '', uwagi: o.uwagi };
@@ -31,7 +31,7 @@ export function dokumentPowierzchni(o: OpisPowierzchni): DokumentOpisu {
     liczy: o.s.stan === 'bezWyniku' ? o.s.liczy : o.s.stan === 'sciana' && o.s.kratownica === 'szuka',
     zalozenia: <Kawalki><MaterialyPowierzchni p={o.p} /></Kawalki>,
     czesci: [{ id: naglowek.id, nazwa: tytulPozycji(naglowek), sekcje: ({ pelne }) => sekcjeKartki(naglowek, rozdzialyPowierzchni(o, pelne, SZER_TRESCI), false) }],
-    brakuje: (wybrane) => [ZALOZENIA, ...(wybrane.has(naglowek.id) ? [{ tytul: tytulPozycji(naglowek), punkty: [...NIE_SPRAWDZA[o.p.praca]] }] : [])],
+    luki: (wybrane) => [ZALOZENIA, ...(wybrane.has(naglowek.id) ? [{ tytul: tytulPozycji(naglowek), luki: NIE_SPRAWDZA[o.p.praca] }] : [])],
   };
 }
 

@@ -1,4 +1,5 @@
 /** Lewy pasek: jedno zdanie, na co patrzę, czym rysuję, zaznaczona rzecz i dane całości. */
+import { zGranic } from '@strzemie/silnik';
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Circle, Lock, Pause, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
 import type { IdOddzialywania } from '@strzemie/silnik';
@@ -391,10 +392,10 @@ function PolaPodpory({ p, v, w }: { p: Powierzchnia; v: Podpora; w: Policzone | 
   return (
     <Grupa nazwa={rodzaj === 'krawedz' || (p.praca === 'plyta' && rodzaj !== 'slup') ? 'Podparta krawędź' : 'Słup'}>
       {rodzaj === 'slup' ? null : <WyborPodparcia p={p} wartosc={rodzaj} bezSlupa onZmiana={(r) => zmienPowierzchnie((q) => zmienRodzajPodpory(q, v.id, r))} />}
-      {'szerokosc' in v ? <Pole nazwa="Szerokość" jednostka="mm" krok={50} miejsca={0} min={50} max={5000} wartosc={v.szerokosc} zmien={(q, s) => zmienPodpore(q, v.id, (u) => ('szerokosc' in u ? { ...u, szerokosc: s, s: wPodkladce(u.s, l, s) } : u))} /> : null}
+      {'szerokosc' in v ? <Pole nazwa="Szerokość" jednostka="mm" krok={50} miejsca={0} {...zGranic('wymiar')} wartosc={v.szerokosc} zmien={(q, s) => zmienPodpore(q, v.id, (u) => ('szerokosc' in u ? { ...u, szerokosc: s, s: wPodkladce(u.s, l, s) } : u))} /> : null}
       {'s' in v ? <Pole nazwa="Miejsce" jednostka="m" wartosc={v.s} min={0} max={l} zmien={(q, s) => zmienPodpore(q, v.id, (u) => ('szerokosc' in u ? { ...u, s: wPodkladce(s, l, u.szerokosc) } : u))} /> : null}
       {v.rodzaj === 'slup' && 'a' in v ? (
-        <><Pole nazwa="Wymiar wzdłuż x" jednostka="mm" krok={50} miejsca={0} min={100} max={3000} wartosc={v.a} zmien={(q, a) => zmienPodpore(q, v.id, (u) => ({ ...u, a }) as Podpora)} /><Pole nazwa="Wymiar wzdłuż y" jednostka="mm" krok={50} miejsca={0} min={100} max={3000} wartosc={v.b} zmien={(q, b) => zmienPodpore(q, v.id, (u) => ({ ...u, b }) as Podpora)} /></>
+        <><Pole nazwa="Wymiar wzdłuż x" jednostka="mm" krok={50} miejsca={0} {...zGranic('wymiar')} wartosc={v.a} zmien={(q, a) => zmienPodpore(q, v.id, (u) => ({ ...u, a }) as Podpora)} /><Pole nazwa="Wymiar wzdłuż y" jednostka="mm" krok={50} miejsca={0} {...zGranic('wymiar')} wartosc={v.b} zmien={(q, b) => zmienPodpore(q, v.id, (u) => ({ ...u, b }) as Podpora)} /></>
       ) : null}
       {reakcje.length > 0 ? <Liczby wiersze={reakcje} /> : null}
       <Usun nazwa="Usuń podporę" />
@@ -416,13 +417,13 @@ function PolaObciazenia({ p, o }: { p: Powierzchnia; o: Obciazenie }) {
     <Grupa nazwa={o.rodzaj === 'sila' ? 'Siła' : 'Obciążenie'}>
       <Pole nazwa="Wartość" jednostka={jednostka} krok={o.rodzaj === 'sila' ? 10 : 1} wartosc={v} zmien={(q, n) => zmien((u) => zWartoscia(u, n))(q)} />
       {o.rodzaj === 'krawedziowe' ? <Pole nazwa="Na końcu" jednostka={jednostka} krok={1} wartosc={o.q2 ?? o.q} zmien={(q, n) => zmien((u) => ({ ...u, q2: n }) as Obciazenie)(q)} /> : null}
-      {'szerokosc' in o ? <Pole nazwa="Szerokość" jednostka="mm" krok={50} miejsca={0} min={20} max={5000} wartosc={o.szerokosc} zmien={(q, n) => zmien((u) => ({ ...u, szerokosc: n }) as Obciazenie)(q)} /> : null}
+      {'szerokosc' in o ? <Pole nazwa="Szerokość" jednostka="mm" krok={50} miejsca={0} {...zGranic('wymiar')} wartosc={o.szerokosc} zmien={(q, n) => zmien((u) => ({ ...u, szerokosc: n }) as Obciazenie)(q)} /> : null}
       {'s' in o ? <Pole nazwa="Miejsce" jednostka="m" wartosc={o.s} min={0} max={l} zmien={(q, n) => zmien((u) => ('szerokosc' in u ? { ...u, s: wPodkladce(n, l, u.szerokosc) } : u))(q)} /> : null}
       {'krawedz' in o ? <WyborZRysunku nazwa="Kierunek" wartosc={String(o.pochylenie ?? 0)} odRazu={4} opcje={STRONY.map(({ wartosc, nazwa, Znak: Z }) => ({ wartosc, nazwa, podpis: nazwa, rysunek: <Z className={cssPaska.kafelek} strokeWidth={KRESKA} aria-hidden /> }))} onZmiana={(k) => zmienPowierzchnie(zmien((u) => ({ ...u, pochylenie: Number(k) }) as Obciazenie))} /> : null}
       {slad === undefined ? null : (
         <>
           <ZaznacznikUkladu nazwa="Stoi na polu" wartosc={slad !== null} onZmiana={(tak) => zmienPowierzchnie(ustawSlad(tak ? { a: SLAD, b: SLAD } : null))} />
-          {slad ? <><Pole nazwa="Pole wzdłuż x" jednostka="mm" krok={50} miejsca={0} min={20} max={5000} wartosc={slad.a} zmien={(q, a) => ustawSlad({ ...slad, a })(q)} /><Pole nazwa="Pole wzdłuż y" jednostka="mm" krok={50} miejsca={0} min={20} max={5000} wartosc={slad.b} zmien={(q, b) => ustawSlad({ ...slad, b })(q)} /></> : null}
+          {slad ? <><Pole nazwa="Pole wzdłuż x" jednostka="mm" krok={50} miejsca={0} {...zGranic('wymiar')} wartosc={slad.a} zmien={(q, a) => ustawSlad({ ...slad, a })(q)} /><Pole nazwa="Pole wzdłuż y" jednostka="mm" krok={50} miejsca={0} {...zGranic('wymiar')} wartosc={slad.b} zmien={(q, b) => ustawSlad({ ...slad, b })(q)} /></> : null}
         </>
       )}
       <PoleWyboruUkladu<IdOddzialywania> nazwa="Pochodzenie" wartosc={pochodzenie(p, o)} opcje={OPCJE_POCHODZENIA} onZmiana={(d) => zmienPowierzchnie((q) => ustawPochodzenie(q, o.id, d))} />
@@ -466,9 +467,17 @@ function CzescKratownicy({ p, w, co, id }: { p: Tarcza; w: Extract<Policzone, { 
 
 // ---------------------------------------------------------------- dane całości
 
-const NAJCIENSZA_MM = 50;
+function granicaGrubosci(p: Powierzchnia): ReturnType<typeof zGranic> {
+  const zwykla = zGranic('grubosc');
 
-const NAJGRUBSZA_OTULINA_MM = 200;
+  return p.praca === 'plyta' ? { ...zwykla, min: Math.max(zwykla.min, najmniejszaGrubosc(p.zbrojenie)) } : zwykla;
+}
+
+function granicaOtuliny(p: Powierzchnia): ReturnType<typeof zGranic> {
+  const zwykla = zGranic('otulina');
+
+  return p.praca === 'plyta' ? { ...zwykla, max: Math.min(zwykla.max, p.grubosc / 2 - p.zbrojenie.srednica) } : zwykla;
+}
 
 const SREDNICE = [6, 8, 10, 12, 14, 16, 20, 25, 32].map((s) => ({ wartosc: String(s), etykieta: `⌀${s}` }));
 
@@ -478,7 +487,7 @@ function Srodowisko({ p }: { readonly p: Plyta }) {
   return (
     <>
       <PoleWyboruUkladu nazwa="Ekspozycja" wartosc={srodowisko.ekspozycja} opcje={OPCJE_EKSPOZYCJI} onZmiana={(ekspozycja) => zmienPowierzchnie((q) => ({ ...q, srodowisko: { ...srodowiskoPlyty(q), ekspozycja } }))} />
-      <Pole nazwa="Wilgotność powietrza" jednostka="%" krok={5} miejsca={0} min={20} max={100} wartosc={srodowisko.wilgotnosc} zmien={(q, wilgotnosc) => ({ ...q, srodowisko: { ...srodowiskoPlyty(q), wilgotnosc } })} />
+      <Pole nazwa="Wilgotność powietrza" jednostka="%" krok={5} miejsca={0} {...zGranic('wilgotnosc')} wartosc={srodowisko.wilgotnosc} zmien={(q, wilgotnosc) => ({ ...q, srodowisko: { ...srodowiskoPlyty(q), wilgotnosc } })} />
     </>
   );
 }
@@ -496,18 +505,18 @@ function Dane({ p }: { p: Powierzchnia }) {
     <div>
       <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={`${bezZer(c.x1 - c.x0)} × ${bezZer(c.y1 - c.y0)}\u202fm, ${zJednostka(p.grubosc, 'wymiar')}`} klawisz="K" otwarty={otwarte === 'ksztalt'} onZmiana={otworz('ksztalt')}>
         {prostokat ? (
-          <><Pole nazwa="Długość" jednostka="m" wartosc={c.x1 - c.x0} min={0.3} max={100} zmien={(q, v) => { const [, b] = [q.obrys[0]!, q.obrys.find((n) => n.x > c.x0 + 1e-6)!]; return przesunNaroze(q, b.id, { x: c.x0 + v, y: b.y }); }} />
-          <Pole nazwa={p.praca === 'tarcza' ? 'Wysokość' : 'Szerokość'} jednostka="m" wartosc={c.y1 - c.y0} min={0.3} max={100} zmien={(q, v) => { const b = q.obrys.find((n) => n.y > c.y0 + 1e-6)!; return przesunNaroze(q, b.id, { x: b.x, y: c.y0 + v }); }} /></>
+          <><Pole nazwa="Długość" jednostka="m" wartosc={c.x1 - c.x0} {...zGranic('bokPowierzchni')} zmien={(q, v) => { const [, b] = [q.obrys[0]!, q.obrys.find((n) => n.x > c.x0 + 1e-6)!]; return przesunNaroze(q, b.id, { x: c.x0 + v, y: b.y }); }} />
+          <Pole nazwa={p.praca === 'tarcza' ? 'Wysokość' : 'Szerokość'} jednostka="m" wartosc={c.y1 - c.y0} {...zGranic('bokPowierzchni')} zmien={(q, v) => { const b = q.obrys.find((n) => n.y > c.y0 + 1e-6)!; return przesunNaroze(q, b.id, { x: b.x, y: c.y0 + v }); }} /></>
         ) : null}
-        <Pole nazwa="Grubość" jednostka="mm" krok={10} miejsca={0} min={p.praca === 'plyta' ? Math.max(NAJCIENSZA_MM, najmniejszaGrubosc(p.zbrojenie)) : NAJCIENSZA_MM} max={3000} wartosc={p.grubosc} zmien={(q, grubosc) => ({ ...q, grubosc })} />
+        <Pole nazwa="Grubość" jednostka="mm" krok={10} miejsca={0} {...granicaGrubosci(p)} wartosc={p.grubosc} zmien={(q, grubosc) => ({ ...q, grubosc })} />
       </Wiersz>
       <Wiersz znak={ZNAK_GRUPY.materialy} nazwa="Materiały" streszczenie={`${p.materialy.beton}, ⌀${liczba(p.zbrojenie.srednica, 'wymiar')}`} klawisz="M" otwarty={otwarte === 'materialy'} onZmiana={otworz('materialy')}>
         <PoleWyboruUkladu nazwa="Beton" wartosc={p.materialy.beton} opcje={OPCJE_BETONU} onZmiana={(beton) => zmienPowierzchnie((q) => ({ ...q, materialy: { ...q.materialy, beton } }))} />
         <PoleWyboruUkladu nazwa="Stal" wartosc={p.materialy.stal} opcje={OPCJE_STALI} onZmiana={(stal) => zmienPowierzchnie((q) => ({ ...q, materialy: { ...q.materialy, stal } }))} />
         <PoleWyboruUkladu nazwa="Pręty" wartosc={String(p.zbrojenie.srednica)} opcje={srednice.some((s) => s.wartosc === String(p.zbrojenie.srednica)) ? srednice : [...srednice, { wartosc: String(p.zbrojenie.srednica), etykieta: `⌀${p.zbrojenie.srednica}` }]} onZmiana={(s) => zmienPowierzchnie((q) => ({ ...q, zbrojenie: { ...q.zbrojenie, srednica: Number(s) } }))} />
-        <Pole nazwa="Otulina" jednostka="mm" krok={5} miejsca={0} min={10} max={p.praca === 'plyta' ? Math.min(NAJGRUBSZA_OTULINA_MM, p.grubosc / 2 - p.zbrojenie.srednica) : NAJGRUBSZA_OTULINA_MM} wartosc={p.zbrojenie.otulina} zmien={(q, otulina) => ({ ...q, zbrojenie: { ...q.zbrojenie, otulina } })} />
+        <Pole nazwa="Otulina" jednostka="mm" krok={5} miejsca={0} {...granicaOtuliny(p)} wartosc={p.zbrojenie.otulina} zmien={(q, otulina) => ({ ...q, zbrojenie: { ...q.zbrojenie, otulina } })} />
         {p.praca === 'plyta' ? <Srodowisko p={p} /> : null}
-        <Pole nazwa="Współczynnik Poissona" jednostka="" krok={0.05} miejsca={3} min={0} max={0.45} wartosc={p.materialy.poisson ?? 0.2} zmien={(q, poisson) => ({ ...q, materialy: { ...q.materialy, poisson } })} />
+        <Pole nazwa="Współczynnik Poissona" jednostka="" krok={0.05} miejsca={3} {...zGranic('poisson')} wartosc={p.materialy.poisson ?? 0.2} zmien={(q, poisson) => ({ ...q, materialy: { ...q.materialy, poisson } })} />
         {siatka && siatka.rozstaw > 0 ? <p className={cssPaska.dopisek}>Poza ściągami ściana potrzebuje z każdej strony siatki ⌀{liczba(siatka.srednica, 'wymiar')} co {zJednostka(siatka.rozstaw, 'wymiar')}.</p> : null}
       </Wiersz>
       <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Obciążenia" streszczenie={`${p.obciazenia.length}${maCiezar(p) ? ' i ciężar własny' : ''}`} klawisz="O" otwarty={otwarte === 'obciazenia'} onZmiana={otworz('obciazenia')}>

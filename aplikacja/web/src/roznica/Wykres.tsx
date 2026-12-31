@@ -10,6 +10,7 @@ import { linia, pole } from '../wykresy/sciezki.ts';
 import { jednostkaWyniku, zapisWyniku } from './slowa.ts';
 import { useMorf } from './useMorf.ts';
 import css from './roznica.module.css';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 const TYTUL: Record<WielkoscWyniku, string> = {
   M: 'Moment zginający', V: 'Siła poprzeczna', R: 'Siła poprzeczna', As: 'Potrzebne pręty', MRd: 'Nośność na zginanie', ugiecie: 'Ugięcie', rysa: 'Szerokość rys',
@@ -90,8 +91,8 @@ export default function Wykres({ rachunek, wielkosc, strzemie: swoja, przesuniet
       <figcaption>
         <b>{TYTUL[wielkosc]}</b> <span>{jednostkaWyniku(wielkosc)}</span>
         <span className={css.legenda}>
-          <span><Probka styl={css.linia!} />{nazwaStrzemienia}</span>
-          {zTabeli ? <span><Probka styl={css.cudza!} />Twoja tabela</span> : cudza ? <span><Probka styl={css.cudza!} />{nazwaPowodu}</span> : null}
+          <span><Probka styl={css.linia} />{nazwaStrzemienia}</span>
+          {zTabeli ? <span><Probka styl={css.cudza} />Twoja tabela</span> : cudza ? <span><Probka styl={css.cudza} />{nazwaPowodu}</span> : null}
           {punkty.length > 0 && !zTabeli ? <span><svg width="12" height="12" aria-hidden><circle className={css.punkt} cx="6" cy="6" r="4.5" /></svg>Twój wynik</span> : null}
         </span>
       </figcaption>
@@ -113,12 +114,14 @@ export default function Wykres({ rachunek, wielkosc, strzemie: swoja, przesuniet
           {punkty.map((p) => <Porownanie key={`${p.liczba.wielkosc}${p.liczba.miejsce.rodzaj}${p.liczba.miejsce.nr}${p.liczba.miejsce.x ?? ''}`} p={p} rachunek={rachunek} px={px} y={(v) => y(przytnij(v))} szerokosc={szerokosc} waski={waski} wlaczony={wlaczony} biezaca={(m) => wartoscPrzy(x, m.gora ? gora : dol, m.x)} />)}
           {podpisy.map((p) => {
             // Moment, który prawie zniknął, i jego wzorzec stoją przy swoich szczytach, a gdy są blisko, rozsuwają się.
-            const [a, b] = rozsun([{ srodek: y(p.wartosc), rozmiar: 18 }, { srodek: y(p.wzor ?? -1e6), rozmiar: 18 }], -1e7, 1e7, 0);
-            const naSzczycie = p.wzor === null;
+            const { wzor } = p;
+            const [a, b] = rozsun([{ srodek: y(p.wartosc), rozmiar: 18 }, { srodek: y(wzor ?? -1e6), rozmiar: 18 }], -1e7, 1e7, 0).map((srodek) => srodek + 4);
+            const naSzczycie = wzor === null;
+
             return (
               <g key={p.x}>
-                <text className={css.wlasnaLiczba} data-gruba x={px(p.x) + (naSzczycie ? 0 : 12)} y={naSzczycie ? y(p.wartosc) + 22 : a! + 4} textAnchor={naSzczycie ? 'middle' : 'start'}>{zapisWyniku(Math.abs(p.wartosc), wielkosc)}</text>
-                {naSzczycie ? null : <text className={css.cudzaLiczba} data-cienka x={px(p.x) + 12} y={b! + 4}>{zapisWyniku(Math.abs(p.wzor!), wielkosc)}</text>}
+                <text className={css.wlasnaLiczba} data-gruba x={px(p.x) + (naSzczycie ? 0 : 12)} y={naSzczycie ? y(p.wartosc) + 22 : a} textAnchor={naSzczycie ? 'middle' : 'start'}>{zapisWyniku(Math.abs(p.wartosc), wielkosc)}</text>
+                {naSzczycie ? null : <text className={css.cudzaLiczba} data-cienka x={px(p.x) + 12} y={b}>{zapisWyniku(Math.abs(wzor), wielkosc)}</text>}
               </g>
             );
           })}
@@ -135,7 +138,7 @@ export default function Wykres({ rachunek, wielkosc, strzemie: swoja, przesuniet
  */
 const poStronach = ({ dol, gora }: Krzywa): Krzywa => (gora ? { dol: dol.map((v) => Math.max(v, 0)), gora: gora.map((v) => Math.min(v, 0)) } : { dol, gora });
 
-const Probka = ({ styl }: { styl: string }) => <svg width="20" height="8" aria-hidden><line x1="0" x2="20" y1="4" y2="4" className={styl} /></svg>;
+const Probka = ({ styl }: { styl: string | undefined }) => <svg width="20" height="8" aria-hidden><line x1="0" x2="20" y1="4" y2="4" className={styl} /></svg>;
 
 const opisPunktow = (punkty: readonly Punkt[]): string =>
   (punkty.length === 0 ? 'wykres Strzemienia' : punkty.map((p) => `twój wynik ${zapisWyniku(p.cudza, p.liczba.wielkosc)}, Strzemię ${zapisWyniku(p.wlasna, p.liczba.wielkosc)}`).join('; '));
@@ -145,7 +148,9 @@ const jakWpisano = (v: number, { wielkosc, dokladnosc }: CudzaLiczba): string =>
 
 function wartoscPrzy(x: Float64Array, t: readonly number[], w: number): number {
   let i = 0;
-  while (i < x.length - 1 && x[i]! < w) i++;
+
+  while (i < x.length - 1 && element(x, i) < w) i++;
+
   return t[i] ?? 0;
 }
 
@@ -153,12 +158,13 @@ function wartoscPrzy(x: Float64Array, t: readonly number[], w: number): number {
 export function miejsceLiczby(l: CudzaLiczba, r: Rachunek): number {
   const { miejsce } = l;
   if (miejsce.x !== undefined) return miejsce.x;
-  if (miejsce.rodzaj === 'podpora') return r.podpory[miejsce.nr]!.x;
-  const { od, do: doo } = r.podzial.przesla[miejsce.nr]!;
-  const M = r.obwiednia({})!.Mmax;
+  if (miejsce.rodzaj === 'podpora') return wymagane(r.podpory[miejsce.nr], 'podpora').x;
+  const { od, do: doo } = wymagane(r.podzial.przesla[miejsce.nr], 'przęsło');
+  const M = wymagane(r.obwiednia({}), 'obwiednia momentów').Mmax;
   let i = od;
-  for (let k = od; k <= doo; k++) if (M[k]! > M[i]! * (1 + 1e-9)) i = k;
-  return r.x[i]!;
+  for (let k = od; k <= doo; k++) if (element(M, k) > element(M, i) * (1 + 1e-9)) i = k;
+
+  return element(r.x, i);
 }
 
 /** Kropka z cudzą liczbą i wartość Strzemienia w tym samym miejscu. W wąskim oknie podpisy sąsiednich przęseł zachodziłyby na siebie, więc zostają same liczby, w kolorach z legendy. */

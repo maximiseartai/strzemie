@@ -10,6 +10,9 @@ import { dokument } from '../stan/dokument.ts';
 import { widoczny } from '../powloka/werdykt.ts';
 import { PrzyciskWorda } from '../docx/Przycisk.tsx';
 import { Rysunki } from '../druk/Rysunki.tsx';
+import { PolaTytulowej } from '../druk/PolaTytulowej.tsx';
+import { zeStronaTytulowa } from '../druk/StronaTytulowa.tsx';
+import { useTytulowa } from '../druk/tytulowa.ts';
 import { A4_PION, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
 import { maBok, maSilePodluzna } from '@strzemie/edycja/kierunki';
@@ -46,12 +49,15 @@ function Zawartosc() {
   const projekt = useProjekt((s) => s.projekt);
   const wynik = useAnaliza();
   // Jedyna rzecz w notce, która nie wynika z projektu: dzień, w którym ją otwarto.
-  const [data] = useState(() => formatDaty.format(new Date()));
+  const [dzisiaj] = useState(() => formatDaty.format(new Date()));
+  const { dane, data } = useTytulowa(projekt.nazwa, dzisiaj);
   const [zakres, ustawZakres] = useState<Zakres>('podsumowanie');
   const [wybrane, ustawWybrane] = useState<readonly string[]>(() => (wynik.ok ? miarodajne(wynik.analiza.sprawdzenia) : []));
   const warianty = useMemo(() => ZWIEZLOSC.map((z, i) => <Podsumowanie key={i} projekt={projekt} wynik={wynik} szerokosc={SZER_TRESCI} zwiezlosc={z} />), [projekt, wynik]);
   const { miara: miaraWariantow, wybrany, gotowy: jestWariant } = usePierwszyPasujacy(warianty);
-  const sekcje = useMemo(() => zlozSekcje(projekt, wynik, zakres, wybrane, warianty[wybrany]), [projekt, wynik, zakres, wybrane, warianty, wybrany]);
+  const tresc = useMemo(() => zlozSekcje(projekt, wynik, zakres, wybrane, warianty[wybrany]), [projekt, wynik, zakres, wybrane, warianty, wybrany]);
+  const jednaStrona = zakres === 'podsumowanie';
+  const sekcje = useMemo(() => (jednaStrona ? tresc : zeStronaTytulowa(tresc, projekt.nazwa, dane, data)), [jednaStrona, tresc, projekt.nazwa, dane, data]);
   const { miara, strony, gotowy } = usePodzial(sekcje);
   const [stol, skala] = useSkala();
   return (
@@ -69,9 +75,10 @@ function Zawartosc() {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
+        {jednaStrona ? null : <PolaTytulowej nazwa="Strona tytułowa" projekt={projekt.nazwa} dane={dane} data={data} />}
         <PrzyciskWorda miara={miara} sekcje={sekcje} nazwa={projekt.nazwa} norma={stopkaKartki(['zelbet'])} gotowy={gotowy && jestWariant} />
         <Rysunki zrodlo={() => miara.current} nazwa={projekt.nazwa} />
-        <PrzyciskDruku />
+        <PrzyciskDruku nazwa={projekt.nazwa} />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij notkę" />} />
       </header>
       <PodgladDruku ref={stol} nazwa="Podgląd notki" kartka={A4_PION} skala={skala} gotowy={gotowy && jestWariant} klasaStolu={css.stol} klasaKartek={css.kartki}>
@@ -83,7 +90,7 @@ function Zawartosc() {
   );
 }
 
-function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalaczniki: readonly string[], pierwszaStrona: ReactNode): Sekcja[] {
+export function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalaczniki: readonly string[], pierwszaStrona: ReactNode): Sekcja[] {
   const podsumowanie: Sekcja[] = [{ klucz: 'podsumowanie', tytul: null, tresc: pierwszaStrona }, ...sekcjaAgenta(dokument().tresc.agent)];
   if (zakres === 'podsumowanie') return podsumowanie;
   const zalozenia: Sekcja[] = [

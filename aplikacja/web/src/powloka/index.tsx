@@ -21,6 +21,7 @@ import { DostawcaDymkow } from '../ui/index.tsx';
 import { WierszPrzejscia } from '../ui/przejscia.tsx';
 import { Granica } from './Granica.tsx';
 import Naglowek from './Naglowek.tsx';
+import { useDroga } from '../droga/stan.ts';
 import Odpowiedz from './Odpowiedz.tsx';
 import { ZPaskami } from './Paski.tsx';
 import { useSkroty } from './skroty.ts';
@@ -32,6 +33,7 @@ import { CZESCI_KONSTRUKCJI } from '../uklad/opisy.ts';
 import { EkranKonstrukcji, EkranPowierzchni, EkranSlupa, EkranStali, EkranStartowy, EkranStopy, EkranStropu, STRONY, WIDOKI } from './widoki.ts';
 import css from './uklad.module.css';
 
+const PanelDrogi = lazy(() => import('../droga/Panel.tsx'));
 const Scena = lazy(() => import('../scena/index.tsx'));
 const Notka = lazy(() => import('../notka/index.tsx'));
 const OpisStropu = lazy(() => import('../opis/index.tsx'));
@@ -41,6 +43,10 @@ const OpisRamy = lazy(() => import('../opis/rama/index.tsx'));
 const OpisPowierzchni = lazy(() => import('../opis/powierzchnia/index.tsx'));
 
 const OknoRysunku = lazy(() => import('../rysunek/index.tsx'));
+
+const OknoKompletu = lazy(() => import('../rysunek/OknoKompletu.tsx'));
+
+const RYSUNKI = { jeden: OknoRysunku, komplet: OknoKompletu } as const;
 
 const KARTKI = { notka: Notka, strop: OpisStropu, rama: OpisRamy, powierzchnia: OpisPowierzchni } as const satisfies Record<Wydruk, ComponentType<{ onZamknij: () => void }>>;
 
@@ -60,7 +66,8 @@ export default function Powloka() {
   const strop = useNaEkranieStrop();
   const powierzchnia = useNaEkraniePowierzchnia();
   const notka = useWidok((s) => s.notka);
-  const [rysunek, ustawRysunek] = useState(false);
+  const [rysunek, ustawRysunek] = useState<keyof typeof RYSUNKI | null>(null);
+  const OknoZRysunkiem = rysunek && RYSUNKI[rysunek];
 
   const DoWydruku = KARTKI[useWydruk() ?? 'notka'];
 
@@ -76,10 +83,10 @@ export default function Powloka() {
   return (
     <DostawcaDymkow delay={500}>
       <div className={css.aplikacja} data-krawedz={krawedz ?? undefined}>
-        <Naglowek onNotka={() => useWidok.setState({ notka: true })} onRysunek={() => ustawRysunek(true)} />
+        <Naglowek onNotka={() => useWidok.setState({ notka: true })} onRysunek={() => ustawRysunek('jeden')} onKomplet={() => ustawRysunek('komplet')} />
         {Dodatkowa ? <Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica> : <Belka />}
       </div>
-      {rysunek ? <Granica><Suspense fallback={null}><OknoRysunku onZamknij={() => ustawRysunek(false)} /></Suspense></Granica> : null}
+      {OknoZRysunkiem ? <Granica><Suspense fallback={null}><OknoZRysunkiem onZamknij={() => ustawRysunek(null)} /></Suspense></Granica> : null}
       {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => useWidok.setState({ notka: false })} /></Suspense></Granica> : null}
       <Projekty />
       <Konflikt cechy={CECHY} />
@@ -92,9 +99,11 @@ export default function Powloka() {
 function Belka() {
   const widok = useWidok((s) => s.widok);
   const zRamy = useDokument((d) => !jestBelka(d.tresc));
+  const droga = useDroga((s) => s.otwarta !== null);
   const Widok = WIDOKI.find((w) => w.id === widok)?.Widok;
+
   return (
-    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} odpowiedz={<Odpowiedz />} dane={<>{zRamy ? null : <ZnajdzBelke />}<Dane /></>}>
+    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} odpowiedz={<Odpowiedz />} dane={droga ? <Suspense fallback={null}><PanelDrogi /></Suspense> : <>{zRamy ? null : <ZnajdzBelke />}<Dane /></>}>
       <Granica><Suspense fallback={<Wczytywanie />}>{Widok ? <div className={css.widok}><Widok /></div> : <Bryla />}</Suspense></Granica>
     </ZPaskami>
   );

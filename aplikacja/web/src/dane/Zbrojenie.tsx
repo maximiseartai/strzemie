@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react';
-import { DOMYSLNE, type GrupaPretow, type StrefaStrzemion } from '@strzemie/silnik';
+import { DOMYSLNE, type GrupaPretow, type StrefaStrzemion, zGranic } from '@strzemie/silnik';
 import { Plus } from 'lucide-react';
 import { liczba, zJednostka } from '../format.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -42,14 +42,14 @@ export default function Zbrojenie() {
         <Przycisk znak={Plus} onClick={() => dodaj('strzemiona', dodajStrzemiona)}><Dodaj />Strefa strzemion</Przycisk>
       ) : null}
       <Pole
-        nazwa={<Dymek tresc="Warstwa betonu od krawędzi do strzemienia. Chroni stal przed korozją i ogniem."><span>Otulina</span></Dymek>} jednostka="mm" wartosc={otulina} miejsca={0} krok={5} min={5} max={150} uwagi="zbrojenie.otulina"
+        nazwa={<Dymek tresc="Warstwa betonu od krawędzi do strzemienia. Chroni stal przed korozją i ogniem."><span>Otulina</span></Dymek>} jednostka="mm" wartosc={otulina} miejsca={0} krok={5} {...zGranic('otulina')} uwagi="zbrojenie.otulina"
         onZmiana={(v) => edytuj('otulina', zmienZbrojenie({ otulina: v }))}
       />
       <Wiecej nazwa="Odchyłka otuliny" pola={['zbrojenie.odchylkaOtuliny']}>
         <ZPowrotem zmienione={odchylkaOtuliny !== undefined} domyslna={zJednostka(DOMYSLNE.odchylkaOtuliny, 'wymiar')} onPowrot={() => zmienRaz((p) => ({ ...p, zbrojenie: bez(p.zbrojenie, 'odchylkaOtuliny') }))}>
           <Pole
             nazwa={<Dymek tresc="O tyle otulina na budowie może wyjść mniejsza od podanej."><span>Odchyłka otuliny</span></Dymek>} jednostka="mm" uwagi="zbrojenie.odchylkaOtuliny"
-            wartosc={odchylkaOtuliny ?? DOMYSLNE.odchylkaOtuliny} miejsca={0} krok={1} krokDuzy={5} min={0} max={50}
+            wartosc={odchylkaOtuliny ?? DOMYSLNE.odchylkaOtuliny} miejsca={0} krok={1} krokDuzy={5} {...zGranic('odchylka')}
             onZmiana={(v) => edytuj('odchylkaOtuliny', zmienZbrojenie({ odchylkaOtuliny: v }))}
           />
         </ZPowrotem>
@@ -103,7 +103,7 @@ const WierszPretow = memo(function WierszPretow({ g, nr, L, zaznaczony }: { g: G
         onZmiana={(polozenie) => zmienRaz(zmienPrety(g.id, { polozenie, liczba: polozenie === 'bok' ? Math.min(Math.ceil(g.liczba / 2) * 2, 20) : g.liczba }))}
       />
       {g.polozenie === 'bok' ? null : (
-        <Pole nazwa="Warstwa od krawędzi" jednostka="" wartosc={g.warstwa} miejsca={0} krok={1} krokDuzy={1} min={1} max={4} onZmiana={(warstwaNowa) => zmien('warstwa', { warstwa: warstwaNowa })} />
+        <Pole nazwa="Warstwa od krawędzi" jednostka="" wartosc={g.warstwa} miejsca={0} krok={1} krokDuzy={1} {...zGranic('warstwaPretow')} onZmiana={(warstwaNowa) => zmien('warstwa', { warstwa: warstwaNowa })} />
       )}
       <div className={css.wartosc}><span className={css.etykieta}>Pole</span><span className={css.wynik}>{zJednostka(poleGrupy(g), 'pole')}</span></div>
       <Pole nazwa="Początek" jednostka="m" wartosc={g.odX} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={g.doX - MIN_ODCINEK_M} onZmiana={(odX) => zmien('odX', { odX })} />
@@ -126,13 +126,13 @@ const WierszStrefy = memo(function WierszStrefy({ s, nr, L, zaznaczony }: { s: S
         <ZapisRazem nazwa={`Strzemiona ${zasieg}, średnica i rozstaw`} znaki={ZNAKI.strzemiona} czytaj={czytajStrzemiona} zmiana={(z) => zmienStrzemiona(s.id, z)}>
           <Srednica nazwa={`Strzemiona ${zasieg}, średnica w mm`} wartosc={s.srednica} onZmiana={(srednica) => zmienRaz(zmienStrzemiona(s.id, { srednica }))} />
           <Podpowiedz tresc={nr === 0 ? 'Średnica i rozstaw naraz: 6co200' : null}>
-            <Liczba nazwa={`Strzemiona ${zasieg}, rozstaw`} jednostka="mm" bezJednostki wartosc={s.rozstaw} miejsca={0} krok={10} krokDuzy={50} min={30} max={1000} onZmiana={(rozstaw) => zmien('rozstaw', { rozstaw })} />
+            <Liczba nazwa={`Strzemiona ${zasieg}, rozstaw`} jednostka="mm" bezJednostki wartosc={s.rozstaw} miejsca={0} krok={10} krokDuzy={50} {...zGranic('rozstaw')} onZmiana={(rozstaw) => zmien('rozstaw', { rozstaw })} />
           </Podpowiedz>
         </ZapisRazem>
       )}
       usunNazwa="Usuń strefę"
     >
-      <Pole nazwa="Liczba ramion" jednostka="" wartosc={s.ramiona} miejsca={0} krok={1} krokDuzy={1} min={2} max={6} onZmiana={(ramiona) => zmien('ramiona', { ramiona })} />
+      <Pole nazwa="Liczba ramion" jednostka="" wartosc={s.ramiona} miejsca={0} krok={1} krokDuzy={1} {...zGranic('ramiona')} onZmiana={(ramiona) => zmien('ramiona', { ramiona })} />
       <Pole nazwa="Początek" jednostka="m" wartosc={s.odX} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={s.doX - MIN_ODCINEK_M} onZmiana={(odX) => zmien('odX', { odX })} />
       <Pole nazwa="Koniec" jednostka="m" wartosc={s.doX} miejsca={2} krok={0.05} krokDuzy={0.5} min={s.odX + MIN_ODCINEK_M} max={L} onZmiana={(doX) => zmien('doX', { doX })} />
     </Element>

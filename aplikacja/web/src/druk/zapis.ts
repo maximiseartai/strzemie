@@ -1,4 +1,4 @@
-import { spakuj, zGestoscia, type Bajty } from '@strzemie/wymiana';
+import type { Bajty } from '@strzemie/wymiana';
 import { nazwaPliku } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import { pobierzPlik } from '../api/zapis.ts';
@@ -28,10 +28,15 @@ const jakoSvg = ({ svg, os = null, naglowek }: RysunekDoZapisu, pamiec?: PamiecK
 
 const bajty = async (plik: Blob): Promise<Bajty> => new Uint8Array(await plik.arrayBuffer());
 
+const wczytajPliki = () => import('@strzemie/wymiana');
+
 async function trescPliku(rysunek: RysunekDoZapisu, format: Format, pamiec?: PamiecKrojow): Promise<Bajty> {
   const svg = await jakoSvg(rysunek, pamiec);
 
-  return format === 'svg' ? bajty(svg) : zGestoscia(await bajty(await naPng(svg)), PIKSELI_NA_METR);
+  if (format === 'svg') return bajty(svg);
+  const { zGestoscia } = await wczytajPliki();
+
+  return zGestoscia(await bajty(await naPng(svg)), PIKSELI_NA_METR);
 }
 
 async function kopiuj(rysunek: RysunekDoZapisu): Promise<void> {
@@ -63,6 +68,7 @@ export async function pobierzWszystkie(rysunki: readonly RysunekDoZapisu[], form
 
   try {
     for (const r of rysunki) pliki.push([nazwaPliku(r.plik, format), await trescPliku(r, format, pamiec)]);
+    const { spakuj } = await wczytajPliki();
     pobierzPlik(await spakuj(pliki), 'application/zip', nazwaPliku(`${nazwa}, rysunki`, 'zip'));
   } catch {
     powiadom({ tytul: NIE_POWSTAL, opis: 'Spróbuj zapisać rysunki pojedynczo.' });

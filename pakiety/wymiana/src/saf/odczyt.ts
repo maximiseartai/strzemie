@@ -29,6 +29,8 @@ const POMINIETE: Record<string, string> = {
 /** Węzeł leży na pręcie, gdy jest od niego bliżej niż tyle, m. */
 const NA_PRECIE = 1e-4;
 
+const BEZ_PRZYPADKU = '';
+
 export async function wczytajSaf(bajty: Uint8Array<ArrayBuffer>): Promise<Wczytane<UkladZPliku>> {
   let arkusze: Arkusz[];
   try {
@@ -287,7 +289,7 @@ function wczytajObciazenia(wiersze: Wiersze, { wezly, prety, czesci, wezelPodpor
   const n = nazwy();
   const wynik: ObciazenieUkladu[] = [];
   const poId = new Map([...wezly.values()].map((w) => [w.id, w]));
-  const wspolne = (w: WierszSaf) => ({ id: n.nowa(w.tekst('Name')), przypadek: idPrzypadku.get(w.tekst('Load case'))! });
+  const wspolne = (w: WierszSaf) => ({ id: n.nowa(w.tekst('Name')), przypadek: idPrzypadku.get(w.tekst('Load case')) ?? BEZ_PRZYPADKU });
   const pomin = (w: WierszSaf) => uwagi.dodaj('ostrzezenie', 'Obciążenie leży na czymś, czego nie wczytaliśmy, więc go nie ma.', w.tekst('Name'));
   const czlon = (nazwa: string) => {
     const ciag = czesci.get(nazwa);
@@ -404,7 +406,7 @@ function wczytajObciazenia(wiersze: Wiersze, { wezly, prety, czesci, wezelPodpor
     wynik.push({ ...wspolne(w), rodzaj: 'osiadanie', wezel, ruch: Object.fromEntries(ruchy.flatMap((r, i) => (v[i as 0] !== 0 ? [[r, v[i as 0]]] : []))) });
   }
   return wynik.filter((o) => {
-    if (o.przypadek !== undefined) return true;
+    if (o.przypadek !== BEZ_PRZYPADKU) return true;
     uwagi.dodaj('ostrzezenie', 'Obciążenie należy do przypadku, którego nie ma w pliku, więc go nie ma.', o.id);
     return false;
   });

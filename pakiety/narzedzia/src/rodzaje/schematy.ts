@@ -131,7 +131,7 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
       przegub: z.union([z.strictObject({ wezel: z.string() }), z.strictObject({ pret: z.string(), koniec: z.enum(['od', 'do']) })]),
       stopa: z.strictObject({ wezel: z.string().describe('dół słupa; rama dostaje wtedy obwiednię') }),
       obciazenie: z.union([
-        z.strictObject({ pret: z.string(), q: z.number().describe('kN/m, na całej długości, chyba że podasz x1 i x2'), kierunek, dzialanie, schemat, x1: m().optional(), x2: m().optional(), nazwa: z.string().max(80).optional() }),
+        z.strictObject({ pret: z.string(), q: z.number().describe('kN/m, na całej długości, chyba że podasz x1 i x2; w dół i w górę na pręcie skośnym to kN na metr rzutu poziomego'), kierunek, dzialanie, schemat, x1: m().optional(), x2: m().optional(), nazwa: z.string().max(80).optional() }),
         z.strictObject({ ...wezelAlboPret, P: z.number(), kierunek, dzialanie, schemat }),
         z.strictObject({ ...wezelAlboPret, M: z.number().describe('zgodnie z zegarem'), dzialanie, schemat }),
         z.strictObject({ prety: z.array(z.string()).min(1).describe('ogrzane albo oziębione'), rownomierna, roznica: roznica.optional(), roznicaBok, schemat }),

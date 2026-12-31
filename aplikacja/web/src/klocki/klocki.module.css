@@ -461,3 +461,23 @@ svg.plansza {
     transition: none;
   }
 }
+
+.rysunekStref {
+  width: min(100%, 30rem);
+  height: auto;
+}
+.rdzenSciskana {
+  fill: color-mix(in oklab, var(--sciskanie) 15%, var(--tlo));
+}
+.rdzenRozciagana {
+  fill: color-mix(in oklab, var(--rozciaganie) 15%, var(--tlo));
+}
+.suwakMomentu {
+  display: grid;
+  gap: var(--odstep-rzeczy);
+}
+.suwakMomentu input {
+  width: 100%;
+  min-height: var(--cel);
+  accent-color: var(--chwyt);
+}

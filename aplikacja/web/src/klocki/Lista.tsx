@@ -4,7 +4,7 @@ import { NumberField } from '@base-ui/react/number-field';
 import { ChevronRight, Copy, Eraser, FlipHorizontal2, LayoutGrid, RotateCw, Trash2, X } from 'lucide-react';
 import {
   jestDwuteownikiem, konturyKlocka, profil, profileSerii, ramkaCalosci, SERIE, wymiaryKlocka,
-  type IdSerii, type Klocek, type KsztaltKlocka,
+  type Klocek, type KsztaltKlocka,
 } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
 import { POLE, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
@@ -18,6 +18,7 @@ import { najblizszyWSerii } from '@strzemie/edycja/profil-stalowy';
 import { bezWierzcholka, odleglosci, wierzcholki, zWierzcholkiem } from './wymiary.ts';
 import kafelki from '../przekroj/wymiary.module.css';
 import css from './klocki.module.css';
+import { klucze } from '@strzemie/silnik/krotki';
 
 const IKONA = { szer: 44, wys: 32 } as const;
 
@@ -130,7 +131,7 @@ function Element({ k, nr, klocki, swiezy }: { k: Klocek; nr: number; klocki: rea
   useLayoutEffect(() => {
     if (!wybrany) return;
     void przewinPoRozwinieciu(() => ref.current, { block: 'nearest' });
-    if (swiezy) ref.current!.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
+    if (swiezy) ref.current?.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
   }, [wybrany, swiezy]);
   return (
     <li ref={ref} className={css.element} data-zaznaczony={wybrany || undefined}>
@@ -190,7 +191,7 @@ function Polozenie({ k, klocki, podmien }: { k: Klocek; klocki: readonly Klocek[
   );
 }
 
-const SERIE_OPCJE = (Object.keys(SERIE) as IdSerii[]).map((id) => ({ wartosc: id, etykieta: SERIE[id].nazwa }));
+const SERIE_OPCJE = klucze(SERIE).map((id) => ({ wartosc: id, etykieta: SERIE[id].nazwa }));
 
 function WyborProfilu({ ksztalt, onZmiana }: { ksztalt: Extract<KsztaltKlocka, { rodzaj: 'profil' }>; onZmiana: (k: KsztaltKlocka) => void }) {
   const wybrany = profil(ksztalt.nazwa);

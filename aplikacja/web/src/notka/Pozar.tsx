@@ -2,7 +2,7 @@
 import type { AnalizaPozarowa, NosnoscWCzasie, PostacWPozarze, Projekt } from '@strzemie/silnik';
 import { zapis, zJednostka } from '../format.ts';
 import { NORMA_POZARU } from '../obliczenia/norma.ts';
-import { Tekst } from '../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from './TekstNaKartce.tsx';
 import { KRUSZYWO, NAZWA_POSTACI, nazwaKlasy, okolo, poMinucie, STRONY } from '../pozar/slowa.ts';
 import { poczatkowaMinuta, wChwili } from '../pozar/stan.ts';
 import { Kawalki } from './Strony.tsx';
@@ -15,7 +15,7 @@ export function Pozar({ projekt, pozar }: { projekt: Projekt; pozar: AnalizaPoza
   const postacie = (Object.entries(przebieg) as [PostacWPozarze, NosnoscWCzasie | null][]).flatMap(([id, p]) => (p ? [{ id, p }] : []));
   return (
     <Kawalki>
-      <p><Tekst>{pozar.zdanie}</Tekst></p>
+      <p><TekstNaKartce>{pozar.zdanie}</TekstNaKartce></p>
       <table className={css.tabela}>
         <thead><tr><th scope="col">Nośność</th><th scope="col">{poMinucie(minuta)}</th><th scope="col">Skutek obciążenia</th><th scope="col">x</th><th scope="col">Wystarcza na</th></tr></thead>
         <tbody>

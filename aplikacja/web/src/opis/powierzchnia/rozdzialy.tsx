@@ -4,10 +4,11 @@ import { coZPrzebiciem, idPrzebicia, miejscePrzebicia, nazwaPrzebicia, przyjeteP
 import { coZRysa, NAZWA_RYSY, rysyWgWykorzystania } from '@strzemie/edycja/rysy-plyty';
 import { coZeScinaniem, nazwaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
 import { krokiPrzebicia, krokiRysy, krokiScinania, pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
+import type { Krok } from '@strzemie/silnik';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import type { WynikPlyty, WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
-import { bezPowtorzen, krokiZNaglowkiem } from '../kroki.tsx';
+import { bezPowtorzen, krokiZNaglowkiem, zMalej } from '../kroki.tsx';
 import { Lista, wCzesciach, zdanie, type Rozdzialy } from '../pozycja.tsx';
 import { DanePowierzchni, obciazeniaPowierzchni, tabelaPodpor } from './dane.tsx';
 import { RysunekPowierzchni, skrajne, type WielkoscPlyty } from './Rysunek.tsx';
@@ -240,19 +241,37 @@ function przyjetePlyty(p: Powierzchnia, w: WynikPlyty, szerokosc: number): React
   ];
 }
 
-function krokiPowierzchni(s: StanPowierzchni): ReactNode[] {
+const najmocniejsza = ({ zbrojenie: z }: WynikPlyty, warstwy: readonly Warstwa[]): Warstwa[] => (z ? warstwy.toSorted((a, b) => z.najwieksze[b].As - z.najwieksze[a].As).slice(0, 1) : []);
+
+interface SprawdzoneMiejsce {
+  readonly klucz: string;
+  readonly nazwa: string;
+  readonly wykorzystanie: number;
+  readonly kroki: () => readonly Krok[];
+}
+
+const sprawdzoneWPlycie = (p: WynikPlyty['dokument'], { przebicie, scinanie, rysy }: NonNullable<WynikPlyty['zbrojenie']>): SprawdzoneMiejsce[] => [
+  ...wgWykorzystania(przebicie).map((m) => ({ klucz: `przebicie-${idPrzebicia(m)}`, nazwa: `Przebicie, ${nazwaPrzebicia(p, m)}`, wykorzystanie: m.wykorzystanie, kroki: () => krokiPrzebicia(p, m) })),
+  ...scinanieWgWykorzystania(scinanie).map((m) => ({ klucz: `scinanie-${m.podpora.id}`, nazwa: `Ścinanie, ${zMalej(nazwaScinania(p, m))}`, wykorzystanie: m.wykorzystanie, kroki: () => krokiScinania(p, m) })),
+  ...rysyWgWykorzystania(rysy).map((m) => ({ klucz: `rysa-${m.warstwa}`, nazwa: `Rysy ${zMalej(NAZWA_RYSY[m.warstwa])}`, wykorzystanie: m.wykorzystanie, kroki: () => krokiRysy(p, m) })),
+];
+
+function krokiPowierzchni(s: StanPowierzchni, pelne: boolean): ReactNode[] {
   const nowe = bezPowtorzen();
 
   if (s.stan === 'plyta') {
     const { zbrojenie: z, dokument } = s.w;
 
     if (!z) return [];
+    const warstwy = potrzebne(s.w);
+    const kroki = (k: Warstwa): readonly Krok[] => nowe(z.kroki[k]);
+    const sprawdzone = sprawdzoneWPlycie(dokument, z);
+
+    if (pelne) return [...warstwy.flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, kroki(k))), ...sprawdzone.flatMap((q) => krokiZNaglowkiem(q.klucz, <h3>{q.nazwa}</h3>, nowe(q.kroki())))];
 
     return [
-      ...potrzebne(s.w).flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, nowe(z.kroki[k]))),
-      ...wgWykorzystania(z.przebicie).flatMap((m) => krokiZNaglowkiem(`przebicie-${idPrzebicia(m)}`, <h3>Przebicie, {nazwaPrzebicia(dokument, m)}</h3>, nowe(krokiPrzebicia(dokument, m)))),
-      ...scinanieWgWykorzystania(z.scinanie).flatMap((m) => krokiZNaglowkiem(`scinanie-${m.podpora.id}`, <h3>Ścinanie, {nazwaScinania(dokument, m).toLowerCase()}</h3>, nowe(krokiScinania(dokument, m)))),
-      ...rysyWgWykorzystania(z.rysy).flatMap((m) => krokiZNaglowkiem(`rysa-${m.warstwa}`, <h3>Rysy {NAZWA_RYSY[m.warstwa].toLowerCase()}</h3>, nowe(krokiRysy(dokument, m)))),
+      ...najmocniejsza(s.w, warstwy).flatMap((k) => krokiZNaglowkiem(k, <h3>Decyduje: {zMalej(NAZWA_WARSTWY[k])}</h3>, kroki(k))),
+      ...sprawdzone.toSorted((a, b) => b.wykorzystanie - a.wykorzystanie).slice(0, 1).flatMap((q) => krokiZNaglowkiem(q.klucz, <h3>Decyduje: {zMalej(q.nazwa)}</h3>, nowe(q.kroki()))),
     ];
   }
 
@@ -288,6 +307,6 @@ export function rozdzialyPowierzchni(o: OpisPowierzchni, pelne: boolean, szeroko
     geometria: wCzesciach('geometria', [<RysunekPowierzchni key="ksztalt" p={p} warstwa={{ co: 'ksztalt' }} szer={szerokosc} najwyzej={NAJWYZEJ_PX.ksztalt} opis={`${o.nazwa} z wymiarami i obciążeniem`} />, <DanePowierzchni key="dane" p={p} />, ...tabelaPodpor(p)]),
     obciazenia: wCzesciach('obciazenia', obciazeniaPowierzchni(p)),
     ...zWynikiem,
-    nosnosc: [...zWynikiem.nosnosc, ...(pelne ? wCzesciach('kroki', krokiPowierzchni(o.s)) : [])],
+    nosnosc: [...zWynikiem.nosnosc, ...wCzesciach('kroki', krokiPowierzchni(o.s, pelne))],
   };
 }

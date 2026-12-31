@@ -39,7 +39,7 @@ import { Obliczenia as ObliczeniaStopy } from '../src/stopa/Obliczenia.tsx';
 import { otworzElement } from '../src/teczka/otworz.ts';
 import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
 
-const KROK = /encoding="application\/x-tex">([^<]*?) =<\/annotation>.*?<(?:b|strong)[^>]*>(?:<span[^>]*>)?([^<]*)/gsu;
+const KROK = /encoding="application\/x-tex">([^<]*?) =<\/annotation>.*?<(?:b|strong)\b[^>]*>(?:<span[^>]*>)?([^<]*)/gsu;
 
 const liczby = (html: string): ReadonlySet<string> => new Set([...html.matchAll(KROK)].map(([, symbol, wynik]) => `${symbol} = ${wynik}`));
 
@@ -66,7 +66,7 @@ function narysuj(Ekran: ComponentType): string {
 }
 
 const wydrukuj = ({ czesci }: DokumentOpisu): ReadonlyMap<string, string> => new Map(czesci.map(({ id, sekcje }) =>
-  [id, renderToStaticMarkup(createElement(Fragment, null, sekcje({ pelne: true, zapisLiter: 'mi', wybrane: new Set([id]) }).map((s) => createElement(Fragment, { key: s.klucz }, s.tresc))))]));
+  [id, [true, false].map((pelne) => renderToStaticMarkup(createElement(Fragment, null, sekcje({ pelne, zapisLiter: 'mi', wybrane: new Set([id]) }).map((s) => createElement(Fragment, { key: s.klucz }, s.tresc))))).join('')]));
 
 const plytaNaSlupach = (): Plyta => ({
   ...plytaKwadratowa(), grubosc: 220, podpory: ([[0.2, 0.2], [5.8, 0.2], [5.8, 5.8], [0.2, 5.8], [3, 3]] as const).map(([x, y], i) => ({ id: `P${i + 1}`, rodzaj: 'slup', x, y, a: 300, b: 300, ugiecie: 'zablokowany' })),
@@ -126,7 +126,7 @@ function ekranBelki(id: string | null): ReadonlySet<string> {
 function ekranElementu(u: Uklad, e: ElementUkladu): ReadonlySet<string> {
   switch (e.rodzaj) {
     case 'stopa':
-      pokazStope(e.wezel ?? null);
+      pokazStope(e.wezel);
 
       return liczby(narysuj(ObliczeniaStopy));
     case 'slup':

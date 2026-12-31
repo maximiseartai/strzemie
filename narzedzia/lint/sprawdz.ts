@@ -6,7 +6,7 @@ import { GRANICA_MATERIALOW, pozaGranica } from './granica-materialow.ts';
 import { NAGLOWEK_UMIEJETNOSCI, sprawdzNaglowekUmiejetnosci } from './naglowek-umiejetnosci.ts';
 import { sprawdzOdstepy } from './odstepy.ts';
 import { BLAD_OXLINTA, sprawdzOxlintem } from './oxlint.ts';
-import { plikiRepo } from './pliki.ts';
+import { plikiRepo, umiejetnosciPozaOxlintem } from './pliki.ts';
 import { punktyBezTestu } from './punkty-norm.ts';
 import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
 import { PRZEWIJANIE, sprawdzPrzewijanie } from './przewijanie.ts';
@@ -16,17 +16,22 @@ import { sprawdzTylkoKomputer, TYLKO_KOMPUTER } from './tylko-komputer.ts';
 import { ustapEkranowi } from '../ustap-ekranowi.ts';
 import { wiedzaWRepo } from './wiedza.ts';
 import { DRUGI_RACHUNEK, pozaWlascicielem } from './wlasciciele.ts';
+import { zZaleznymi } from './zalezne.ts';
 import { OD_MAIN, zmienionePliki } from './zmienione.ts';
 
-const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, PRZEWIJANIE, RZAD_PRZYCISKOW, TYLKO_KOMPUTER, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK, GRANICA_MATERIALOW, BLIZNIACZE_NAZWY, NAGLOWEK_UMIEJETNOSCI, 'typescript/no-explicit-any'];
+const ZAWSZE_ZERO = [
+  'typescript/no-explicit-any', 'typescript/switch-exhaustiveness-check', 'typescript/no-unnecessary-condition', 'typescript/no-unnecessary-type-assertion', 'repo/straznik-sprawdza', 'no-console',
+];
+
+const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, PRZEWIJANIE, RZAD_PRZYCISKOW, TYLKO_KOMPUTER, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK, GRANICA_MATERIALOW, BLIZNIACZE_NAZWY, NAGLOWEK_UMIEJETNOSCI, ...ZAWSZE_ZERO];
 
 const NAJWYZEJ_WIERSZY = 8;
 
 function sprawdz(pliki: readonly string[], doOxlinta: readonly string[]): Uwaga[] {
-  return [...sprawdzOxlintem(doOxlinta), ...wiedzaWRepo(pliki), ...pozaGranica(pliki, (plik) => readFileSync(plik, 'utf8')), ...punktyBezTestu(pliki, (plik) => readFileSync(plik, 'utf8')), ...blizniaczeNazwy(pliki, (plik) => readFileSync(plik, 'utf8')), ...pliki.flatMap((plik) => {
+  return [...sprawdzOxlintem(doOxlinta), ...umiejetnosciPozaOxlintem().flatMap((plik) => sprawdzNaglowekUmiejetnosci(plik, readFileSync(plik, 'utf8'))), ...wiedzaWRepo(pliki), ...pozaGranica(pliki, (plik) => readFileSync(plik, 'utf8')), ...punktyBezTestu(pliki, (plik) => readFileSync(plik, 'utf8')), ...blizniaczeNazwy(pliki, (plik) => readFileSync(plik, 'utf8')), ...pliki.flatMap((plik) => {
     const wczytaj = (): string => readFileSync(plik, 'utf8');
 
-    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj), ...sprawdzPrzewijanie(plik, wczytaj), ...sprawdzTylkoKomputer(plik, wczytaj), ...sprawdzNaglowekUmiejetnosci(plik, wczytaj), ...sprawdzRzedyPrzyciskow(plik, wczytaj, (sciezka) => readFileSync(sciezka, 'utf8'))];
+    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj), ...sprawdzPrzewijanie(plik, wczytaj), ...sprawdzTylkoKomputer(plik, wczytaj), ...sprawdzRzedyPrzyciskow(plik, wczytaj, (sciezka) => readFileSync(sciezka, 'utf8'))];
   })];
 }
 
@@ -69,7 +74,9 @@ ustapEkranowi();
 
 const pliki = plikiRepo();
 
-const zmienione = process.argv.includes('--zmienione') ? zmienionePliki('HEAD') : process.argv.includes('--zmienione-od-main') ? zmienionePliki(...OD_MAIN) : null;
+const ruszone = process.argv.includes('--zmienione') ? zmienionePliki('HEAD') : process.argv.includes('--zmienione-od-main') ? zmienionePliki(...OD_MAIN) : null;
+
+const zmienione = ruszone && zZaleznymi(ruszone, pliki);
 
 const doOxlinta = pliki.filter((plik) => jestDlaOxlinta(plik) && (zmienione === null || zmienione.has(plik)));
 

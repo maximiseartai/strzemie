@@ -2,7 +2,7 @@
  * Metoda sił krok po kroku: układ podstawowy, stany jednostkowe, współczynniki δ, układ równań, nałożenie i kontrola kinematyczna.
  * Wszystkie liczby wychodzą z rozpisanego mnożenia wykresów, więc to, co widać na ekranie, jest tym, z czego powstał wynik.
  */
-import { obciazenieWiezi, ostrzezenia, policzUklad, rachunek, RUCHY, RUCHY_PRETA, zbudujModel, zdejmijWiez, type Policzony, type Rachunek, type Uklad, type WiezUkladu, type ZUwagami } from '@strzemie/uklady';
+import { bezResztek, bezResztekRazem, najwiekszyModul, obciazenieWiezi, ostrzezenia, policzUklad, rachunek, RUCHY, RUCHY_PRETA, zbudujModel, zdejmijWiez, type Policzony, type Rachunek, type Uklad, type WiezUkladu, type ZUwagami } from '@strzemie/uklady';
 
 import { rozpiszPrace, ruchPodpory, type Praca } from './praca.ts';
 import { kluczWiezi, ocenPodstawowy, sztywnoscWiezi, ukladyPodstawowe, wiezi } from './wiezi.ts';
@@ -97,7 +97,9 @@ export function rownania(m: MetodaSil, przyczyny: readonly Przyczyna[], cyfry?: 
   const wolne = m.zdjete.map((_, i) => z(wyrazWolny(m, i, przyczyny) * EI) / EI);
   const prawa = m.zdjete.map((_, i) => prawaStrona(m, i, przyczyny));
   const X = rozwiaz(delta, wolne.map((v, i) => prawa[i]! - v)).map(z);
-  return { delta, wolne, prawa, X };
+  const skalaDelty = najwiekszyModul(delta.flat());
+
+  return { delta: delta.map((w) => w.map((v) => bezResztek(v, skalaDelty))), wolne: bezResztekRazem(wolne), prawa, X: bezResztekRazem(X) };
 }
 
 /** Przemieszczenie w miejscu zdjętej więzi przy tych X. Zero = szczelina się zamknęła. */

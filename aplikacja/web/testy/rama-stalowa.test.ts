@@ -5,7 +5,8 @@ import type { Material, Uklad } from '@strzemie/uklady';
 import { sekcjeRamy } from '../src/opis/rama/Rama.tsx';
 import { opisRamy } from '../src/opis/rama/tresc.ts';
 import { ZalozeniaRamy } from '../src/opis/rama/Zalozenia.tsx';
-import { doDopisaniaRamy } from '../src/opis/rama/brakuje.ts';
+import { lukiRamy } from '../src/opis/rama/brakuje.ts';
+import { doDopisania } from '../src/opis/koniec.tsx';
 import { PARAMETRY_RAMY, ramaProjektu } from '@strzemie/edycja/rama-projektu';
 
 const RAMA = ramaProjektu(Object.fromEntries(PARAMETRY_RAMY.map((p) => [p.klucz, Number(p.start)])));
@@ -19,7 +20,7 @@ const tekst = (tresc: ReactNode): string => renderToStaticMarkup(createElement(F
 function kartka(u: Uklad): string {
   const o = opisRamy({ ...u, obwiednia: { ...u.obwiednia, przechyl: 'norma' } });
 
-  return [tekst(createElement(ZalozeniaRamy, { o, szerokosc: 600 })), ...sekcjeRamy(o, { pelne: true, zapisLiter: 'mi' }, 600).map((s) => tekst(s.tresc)), ...doDopisaniaRamy(o, new Set(['rama'])).flatMap((d) => d.punkty)].join(' ');
+  return [tekst(createElement(ZalozeniaRamy, { o, szerokosc: 600 })), ...sekcjeRamy(o, { pelne: true, zapisLiter: 'mi' }, 600).map((s) => tekst(s.tresc)), ...doDopisania(lukiRamy(o, new Set(['rama']))).flatMap((d) => d.punkty)].join(' ');
 }
 
 describe('kartka ramy', () => {

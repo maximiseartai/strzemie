@@ -1,6 +1,8 @@
 /** Gdzie stoi numer klocka: na jego materiale, nie w wycięciu i nie na innym numerze. Bez Reacta. */
-import { jestDwuteownikiem, konturyKlocka, PROFILE, ramkaKlocka, type Klocek, type Krawedz, type XY } from '@strzemie/silnik';
+import { jestDwuteownikiem, konturyKlocka, ramkaKlocka, type Klocek, type Krawedz, type XY } from '@strzemie/silnik';
 import type { Rzut } from './rzut.ts';
+import { paryWKolo } from '@strzemie/silnik/krotki';
+import { profilZTablic } from './uklad.ts';
 
 /** Cięciwy łuku do sprawdzenia, po której stronie brzegu leży punkt. Numer i tak stoi kilka pikseli od brzegu. */
 const CIECIW = 12;
@@ -11,11 +13,9 @@ const lamana = ({ a, luk }: Krawedz): XY[] => (luk
 function wKlocku(k: Klocek, { x, y }: XY): boolean {
   let wewnatrz = false;
   for (const kontur of konturyKlocka(k)) {
-    const p = kontur.flatMap(lamana);
-    p.forEach((a, i) => {
-      const b = p[(i + 1) % p.length]!;
+    for (const [a, b] of paryWKolo(kontur.flatMap(lamana))) {
       if (a.y > y !== b.y > y && x < a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y)) wewnatrz = !wewnatrz;
-    });
+    }
   }
   return wewnatrz;
 }
@@ -34,7 +34,7 @@ export function numery(klocki: readonly Klocek[], r: Rzut): { nr: number; x: num
     const srodek = { x: (lewo + prawo) / 2, y: (gora + dol) / 2 };
     if (k.ksztalt.rodzaj === 'profil') {
       // Środek ceownika, kątownika i rury jest pusty, a w dwuteowniku biegnie tamtędy środnik.
-      const obok = jestDwuteownikiem(PROFILE.get(k.ksztalt.nazwa)!) ? 14 : 0;
+      const obok = jestDwuteownikiem(profilZTablic(k.ksztalt.nazwa)) ? 14 : 0;
       const lezy = Math.abs(k.obrot % 180) === 90;
       wynik.push({ nr: i + 1, x: srodek.x + (lezy ? 0 : obok), y: srodek.y + (lezy ? obok : 0) });
       return;

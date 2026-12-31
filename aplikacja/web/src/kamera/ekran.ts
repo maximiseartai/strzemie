@@ -151,7 +151,7 @@ export const obrazUstawionyRecznie = (): boolean => ruch.ustawionyRecznie || ruc
 
 export const obrazJedzie = (): boolean => !ruch.prawieNaMiejscu;
 
-export const caloscSieMiesci = (): boolean => ruch.miesciSie;
+export const caloscSieMiesci = (): boolean => ruch.miesciSie();
 
 interface PoleRysunku {
   x0: number;

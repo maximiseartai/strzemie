@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
-import { Printer } from 'lucide-react';
+import { FileDown, Printer } from 'lucide-react';
+import { zapiszPdf } from '../api/pulpit.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { drukuj, useCzekaNaKartki, useGotowosc } from './gotowosc.ts';
 import css from './podglad.module.css';
@@ -35,8 +36,13 @@ export function PodgladDruku({ ref, nazwa, kartka, skala, gotowy, klasaStolu, kl
   );
 }
 
-export function PrzyciskDruku({ children = 'Drukuj' }: { children?: ReactNode }) {
+export function PrzyciskDruku({ nazwa, children = 'Drukuj' }: { nazwa?: string; children?: ReactNode }) {
   const czeka = useCzekaNaKartki();
 
-  return <Przycisk znak={Printer} wariant="glowny" aria-busy={czeka} onClick={drukuj}>{czeka ? 'Układam kartki' : children}</Przycisk>;
+  return (
+    <>
+      {nazwa !== undefined && zapiszPdf ? <Przycisk znak={FileDown} onClick={() => zapiszPdf?.(nazwa)}>Zapisz PDF</Przycisk> : null}
+      <Przycisk znak={Printer} wariant="glowny" aria-busy={czeka} onClick={drukuj}>{czeka ? 'Układam kartki' : children}</Przycisk>
+    </>
+  );
 }

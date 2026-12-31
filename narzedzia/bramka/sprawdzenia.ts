@@ -61,6 +61,13 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     github: TYPY_LINT_BUDOWA,
   },
   {
+    id: 'modele',
+    polecenie: 'npm run modele',
+    dowod: { wzor: /^Modele: (\d+) obszarów/gmu, licz: 'liczba', najmniej: globSync('.agents/skills/verify-*/model/opis.json').length, czego: 'obszarów' },
+    rdzenie: 2,
+    github: TYPY_LINT_BUDOWA,
+  },
+  {
     id: 'testy',
     polecenie: 'node narzedzia/ci/testy.ts',
     ...TESTY_VITEST,
@@ -97,7 +104,7 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
   },
 ];
 
-export const WYMAGANE: readonly string[] = ['typy', 'lint', 'budowa', 'testy', 'szybkosc', 'weryfikacja', 'e2e', 'pulpit-windows', 'pulpit-linux'];
+export const WYMAGANE: readonly string[] = ['typy', 'lint', 'budowa', 'modele', 'testy', 'szybkosc', 'weryfikacja', 'e2e', 'pulpit-windows', 'pulpit-linux'];
 
 export function zadaniaNaGitHubie({ github }: Sprawdzenie): string[] {
   if ('dlaczegoNie' in github) {

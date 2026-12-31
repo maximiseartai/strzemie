@@ -188,7 +188,7 @@ export function belkaZRobota(m: ModelStr, ciag: CiagPretow, dzialania: ReadonlyM
   const [ex, ey] = ciag.kierunek;
   p.obciazenia = [];
   p.ciezarWlasny = false;
-  let pominieteKierunki = false;
+  const pominieteKierunki = new Set<number>();
   for (const c of m.przypadki) {
     const dzialanie = dzialania.get(c.nr);
     const dotyczy = c.obciazenia.some((o) => ('wezly' in o ? o.wezly.some((w) => ciag.wezly.some((v) => v.nr === w)) : o.prety.length === 0 || o.prety.some((q) => moje.has(q))));
@@ -196,7 +196,7 @@ export function belkaZRobota(m: ModelStr, ciag: CiagPretow, dzialania: ReadonlyM
     if (!dzialanie && c.obciazenia.some((o) => o.rodzaj !== 'ciezar')) { uwaga('ostrzezenie', 'obciazenia', `Przypadek ${c.nr} „${c.nazwa}” nie ma wybranego rodzaju obciążenia, więc go pominąłem.`); continue; }
     const wspolne = { nazwa: (c.nazwa || `Przypadek ${c.nr}`).slice(0, 80), dzialanie: dzialanie ?? ('G' as const) };
     const zPlanu = (sily: Partial<Record<string, number>>) => {
-      if (['FX', 'FY', 'PX', 'PY'].some((k) => sily[k]) || Math.abs((sily.MX ?? 0) * ex + (sily.MY ?? 0) * ey) > 1e-9 || sily.MZ) pominieteKierunki = true;
+      if (['FX', 'FY', 'PX', 'PY'].some((k) => sily[k]) || Math.abs((sily.MX ?? 0) * ex + (sily.MY ?? 0) * ey) > 1e-9 || sily.MZ) pominieteKierunki.add(c.nr);
       // Dodatni moment kręci zgodnie z zegarem, gdy patrzy się na belkę z boku, a oś X idzie w prawo.
       return { P: -(sily.FZ ?? 0), q: -(sily.PZ ?? 0), M: (sily.MY ?? 0) * ex - (sily.MX ?? 0) * ey };
     };
@@ -247,7 +247,7 @@ export function belkaZRobota(m: ModelStr, ciag: CiagPretow, dzialania: ReadonlyM
   }
   if (p.obciazenia.length > 40) return nie(`Ta belka ma w pliku ${p.obciazenia.length} obciążeń, a mieści się najwyżej 40.`);
   p.obciazenia.forEach((o, i) => { o.id = `R${i + 1}`; });
-  if (pominieteKierunki) uwaga('ostrzezenie', 'obciazenia', 'Siły w bok i wzdłuż belki pominąłem. Przeniosłem tylko to, co zgina ją w pionie.');
+  if (pominieteKierunki.size > 0) uwaga('ostrzezenie', 'obciazenia', 'Siły w bok i wzdłuż belki pominąłem. Przeniosłem tylko to, co zgina ją w pionie.');
   if (!p.ciezarWlasny) uwaga('informacja', 'ciezarWlasny', 'W pliku nie ma ciężaru własnego, więc tu też jest wyłączony.');
 
   // ---------------------------------------------------------------- przekrój i pręty

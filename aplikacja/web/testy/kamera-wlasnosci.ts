@@ -204,7 +204,7 @@ export function sprawdzWlasnosci(konstrukcje: Konstrukcje): void {
             slad.push('zmiana konstrukcji');
             r.ustaw(r.okno, r.obiekt === inna ? rzecz : inna, { obrazStoi: true });
 
-            if (!r.miesciSie || los() < 0.5) r.wroc();
+            if (!r.miesciSie() || los() < 0.5) r.wroc();
             podjezdza = true;
           }
 

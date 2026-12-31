@@ -1,9 +1,10 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { otworzObciazenia, wpiszSile, zacznijOdBelki } from '../aplikacja.ts';
+import { sciezkaPlikuAgenta, sciezkaTokenu } from '../../../serwer/src/agent/plik.ts';
+import { nazwaBelki, otworzObciazenia, wpiszSile, zacznijOdBelki } from '../aplikacja.ts';
 import { srodowiskoJakPoDwukliku, uruchomProgram, type Uruchomiony } from '../uruchom.ts';
 import { katalogDanych, odinstalujPoCichu, plikInstalatora, plikZainstalowanego, powershell, sladyInstalacji, zainstalowanaWersja, zainstalujPoCichu } from './windows.ts';
 
@@ -49,6 +50,15 @@ const zapisane = async (okno: Page): Promise<void> => {
   await expect(okno.getByText('Zapisano', { exact: true })).toBeAttached();
 };
 
+const plikiAgenta = () => ({ polaczenie: sciezkaPlikuAgenta(katalogDanych()), token: sciezkaTokenu(katalogDanych()) });
+
+async function wlaczAgenta(okno: Page): Promise<void> {
+  await nazwaBelki(okno).click();
+  await okno.getByRole('menuitem', { name: 'Agent', exact: true }).click();
+  await okno.getByRole('button', { name: 'Włącz agenta' }).click();
+  await expect(okno.getByRole('heading', { level: 1 })).toHaveText('Agent jest włączony i czeka na połączenie');
+}
+
 function megabajty(sciezka: string): number {
   const wpis = statSync(sciezka);
 
@@ -76,13 +86,17 @@ test('pierwsza belka zapisuje się i czeka po zamknięciu programu', async () =>
   await drugi.zamknij();
 });
 
-test('nowsza wersja zakłada się na starszą przy otwartym programie, a belka zostaje', async () => {
+test('nowsza wersja zakłada się na starszą przy otwartym programie, a belka i włączony agent zostają', async () => {
   const przed = await zainstalowanaWersja();
 
   const { okno } = await otworzJakStudent(widacBelke, 'Uruchomienie starszej wersji');
 
   await wpiszSile(okno, '42');
   await zapisane(okno);
+  await wlaczAgenta(okno);
+
+  const token = readFileSync(plikiAgenta().token, 'utf8');
+
   await zmierz('Aktualizacja przy otwartym programie', () => zainstalujPoCichu('obecne'));
   expect(await zainstalowanaWersja()).not.toBe(przed);
 
@@ -90,6 +104,8 @@ test('nowsza wersja zakłada się na starszą przy otwartym programie, a belka z
 
   await expect(await otworzObciazenia(nowsza.okno)).toHaveValue(/^42/u);
   await nowsza.zamknij();
+  expect(readFileSync(plikiAgenta().token, 'utf8')).toBe(token);
+  expect(existsSync(plikiAgenta().polaczenie)).toBe(true);
 });
 
 test('link strzemie:// otwiera zainstalowany program', async () => {
@@ -104,6 +120,7 @@ test('odinstalowanie zabiera program i jego ślady, a belki zostają i wracają 
   await zmierz('Odinstalowanie', odinstalujPoCichu);
   expect(Object.values(await sladyInstalacji())).not.toContain(true);
   expect(existsSync(join(katalogDanych(), 'strzemie.db'))).toBe(true);
+  expect(Object.values(plikiAgenta()).filter((plik) => existsSync(plik))).toEqual([]);
 
   await zmierz('Instalacja od zera', () => zainstalujPoCichu('obecne'));
 

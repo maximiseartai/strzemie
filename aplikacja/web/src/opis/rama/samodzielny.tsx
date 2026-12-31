@@ -2,7 +2,7 @@ import type { SilyStopy } from '@strzemie/silnik';
 import type { ElementSlup, ElementStopa, StopaUkladu, Uklad } from '@strzemie/uklady';
 import { liczba, zJednostka } from '../../format.ts';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
-import { Tekst } from '../../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from '../../notka/TekstNaKartce.tsx';
 import { odczytajSily, podparcie, PODPARCIA, wysokoscSlupa, type SilyZestawu } from '@strzemie/edycja/slup';
 import type { WierszListy } from '../kartka.ts';
 import { opisBetonu, opisStali } from '../materialy.ts';
@@ -63,4 +63,4 @@ export function PodaneSilyStopy({ s }: { s: PoliczonaStopa }) {
   );
 }
 
-export const materialyStopy = ({ beton, stal, parametry }: ElementStopa): WierszListy[] => [['Beton', <Tekst key="b">{opisBetonu(beton, parametry)}</Tekst>], ['Stal', <Tekst key="s">{opisStali(stal, parametry)}</Tekst>]];
+export const materialyStopy = ({ beton, stal, parametry }: ElementStopa): WierszListy[] => [['Beton', <TekstNaKartce key="b">{opisBetonu(beton, parametry)}</TekstNaKartce>], ['Stal', <TekstNaKartce key="s">{opisStali(stal, parametry)}</TekstNaKartce>]];
