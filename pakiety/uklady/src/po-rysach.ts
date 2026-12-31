@@ -158,14 +158,12 @@ export function ramaPoRysach(wynik: Policzony, prety: ReadonlyMap<number, PretPo
 
     const ruchy = new Map((rozwiaz?.(wolne.map((i) => wymagane(P[i], 'siła'))) ?? []).map((u, k) => [wolne[k], u]));
 
-    return new Map(elementy.flatMap((e, nr) => {
-      if (!e.rysy) return [];
-
+    return new Map(elementy.map((e, nr) => {
       const u = e.stopnie.map((i) => ruchy.get(i) ?? 0);
       const reszta = e.A.map((wiersz, i) => iloczynSkalarny(wiersz, u) - wymagane(v[nr]?.[i], 'niezgodność'));
       const [, M1 = 0, M2 = 0] = macierzRazyWektor(e.sztywnosc, reszta);
 
-      return [[e.pret.nr, { poczatekKNm: e.strona * M1, koniecKNm: e.strona * M2 }] as const];
+      return [e.pret.nr, { poczatekKNm: e.strona * M1, koniecKNm: e.strona * M2 }] as const;
     }));
   };
 

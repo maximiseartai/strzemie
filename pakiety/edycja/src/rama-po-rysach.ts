@@ -1,6 +1,6 @@
 import { mnoznikiOdniesienia, poleKola, przygotujPrzekrojePoRysach, zbudujModel, type Model, type PoprawkaPrzypadku, type Projekt, type Przekroj, type Przypadek, type PrzekrojePoRysach, type PrzygotowanePrzekroje, type StanPoRysach, type Tablica } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
-import { ciagPreta, ramaPoRysach, ramaWKombinacjach, wPlaszczyznie, zlozStany, type ElementBelka, type ElementSlup, type MomentyKoncow, type Pret, type PretPoRysach, type RamaPoRysach, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
+import { ciagPreta, ramaPoRysach, ramaWKombinacjach, wPlaszczyznie, zlozStany, type ElementBelka, type ElementSlup, type MomentyKoncow, type Policzony, type Pret, type PretPoRysach, type RamaPoRysach, type RamaWKombinacjach, type Stan, type Uklad } from '@strzemie/uklady';
 import { razNaDokument } from './policzony-raz.ts';
 import { belkaZPreta, daSieOtworzyc, elementPreta, silyNaModelu } from './rygiel.ts';
 import { betonSlupa, daSieOtworzycSlup, przekrojSlupa, zSlupem } from './slup.ts';
@@ -149,7 +149,14 @@ const naStacjach = ({ kawalki }: Pick<Czlon, 'kawalki'>, momenty: ReadonlyMap<nu
   return poczatekKNm + ((koniecKNm - poczatekKNm) * (x - kawalek.odM)) / (kawalek.doM - kawalek.odM);
 });
 
+export interface MomentyWStanie {
+  readonly wynik: Policzony;
+  readonly sprezysty: Stan;
+  readonly zmiana: ReadonlyMap<number, MomentyKoncow>;
+}
+
 interface Uzgodniona {
+  readonly odniesienie: MomentyWStanie;
   readonly odObciazen: readonly ReadonlyMap<number, MomentyKoncow>[];
   readonly odSkurczu: ReadonlyMap<number, MomentyKoncow>;
 }
@@ -202,20 +209,26 @@ function uzgodnij({ rama: { stany }, rama: policzona, opis, przypadki }: RamaWKo
 
   const gotowa = wymagane(rama, 'rama po zarysowaniu');
 
-  return { odSkurczu: gotowa.odSkurczu(), odObciazen: opis.map(({ zwrot }, k) => razyZwrot(gotowa.odObciazenia(wymagane(stany[k], 'stan przypadku')), zwrot ?? 1)) };
+  return { odniesienie: { wynik: policzona, sprezysty: odniesienie, zmiana: wymagane(poprawka, 'zmiana momentów') }, odSkurczu: gotowa.odSkurczu(), odObciazen: opis.map(({ zwrot }, k) => razyZwrot(gotowa.odObciazenia(wymagane(stany[k], 'stan przypadku')), zwrot ?? 1)) };
 }
 
-function policz(u: Uklad): ReadonlyMap<string, (xM: Tablica) => PoprawkiPreta> {
+interface PoprawkiRamy {
+  readonly naPretach: ReadonlyMap<string, (xM: Tablica) => PoprawkiPreta>;
+  readonly poLatach: MomentyWStanie | null;
+}
+
+function policz(u: Uklad): PoprawkiRamy {
   const r = ramaWKombinacjach(u);
   const poprawki = new Map<string, (xM: Tablica) => PoprawkiPreta>();
+  const bezPoprawek = { naPretach: poprawki, poLatach: null };
 
-  if (!r.ok || !wPlaszczyznie(r.rama.model)) return poprawki;
+  if (!r.ok || !wPlaszczyznie(r.rama.model)) return bezPoprawek;
 
   const pierwsze = u.prety.filter((p) => (daSieOtworzyc(u, p) ? ciagPreta(u, p.id)[0] === p.id : daSieOtworzycSlup(u, p)));
   const czlony = pierwsze.flatMap((p) => czlon(u, p, r) ?? []);
   const [poLatach, zaraz] = STANY.map((stan) => uzgodnij(r, czlony, stan));
 
-  if (!poLatach || !zaraz) return poprawki;
+  if (!poLatach || !zaraz) return bezPoprawek;
 
   for (const c of czlony) {
     const wPrecie = (xM: Tablica): PoprawkiPreta => ({
@@ -226,7 +239,11 @@ function policz(u: Uklad): ReadonlyMap<string, (xM: Tablica) => PoprawkiPreta> {
     for (const { nr } of c.kawalki) poprawki.set(wymagane(u.prety[nr], 'pręt').id, wPrecie);
   }
 
-  return poprawki;
+  return { naPretach: poprawki, poLatach: poLatach.odniesienie };
 }
 
-export const poprawkiRamy = razNaDokument(policz);
+const policzone = razNaDokument(policz);
+
+export const poprawkiRamy = (u: Uklad): PoprawkiRamy['naPretach'] => policzone(u).naPretach;
+
+export const momentyPoLatach = (u: Uklad): MomentyWStanie | null => policzone(u).poLatach;
