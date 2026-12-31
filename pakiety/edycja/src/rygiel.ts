@@ -1,10 +1,11 @@
 import {
-  analizuj, geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Sprawdzenie, type Tablica, type WynikAnalizy,
+  analizuj, geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zapamietajRame, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Sprawdzenie, type Tablica, type WynikAnalizy,
 } from '@strzemie/silnik';
 import {
   ciagPreta, katyKierunku, kierunekSily, osiePreta, parametryWRamie, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type SilyBelkiUkladu, type Uklad, type Wektor,
 } from '@strzemie/uklady';
 import { zdaniePasma } from './pasmo-ugiecia.ts';
+import { zrodlaRygla, type RygielZSilami } from './zrodla-rygla.ts';
 import { SILY_RYGLA_Z_RAMY } from './zastrzezenia.ts';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
@@ -328,6 +329,13 @@ function wzgledemPodpor({ x, projekt: { belka: { podpory } } }: Model, w: Tablic
   return w.map((v, k) => v - w[0]! - ((w[n - 1]! - w[0]!) * x[k]!) / x[n - 1]!);
 }
 
+function rygielZSilami(u: Uklad, id: string): RygielZSilami | null {
+  const projekt = belkaZPreta(u, id);
+  const sily = silyZRamy(u, id, projekt);
+
+  return sily.ok ? { projekt, przypadki: sily.przypadki } : null;
+}
+
 export function silyZRamy(u: Uklad, id: string, belka: Projekt): SilyBelkiUkladu {
   const model = zbudujModel(belka);
   const e = elementPreta(u, id);
@@ -354,7 +362,10 @@ export function silyZRamy(u: Uklad, id: string, belka: Projekt): SilyBelkiUkladu
 
   const bezCiezaru: Przypadek[] = przypadki.some((p) => p.idObciazenia === ID_CIEZARU_WLASNEGO) ? [] : [{ ...przypadki[0]!, ...zlozStan([przypadki[0]!], [0]), idObciazenia: ID_CIEZARU_WLASNEGO, dzialanie: 'G', przeslo: null }];
 
-  return { ...policzone, przypadki: [...bezCiezaru, ...przypadki] };
+  const wszystkie = [...bezCiezaru, ...przypadki];
+  zapamietajRame(wszystkie, zrodlaRygla(u, (inny) => rygielZSilami(inny, id)));
+
+  return { ...policzone, przypadki: wszystkie };
 }
 
 const bezPodluznej = (p: Przypadek): Przypadek => ({ ...p, sily: { ...p.sily, N: null } });

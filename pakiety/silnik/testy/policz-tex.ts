@@ -42,9 +42,9 @@ const ZAPIS: readonly (readonly [string, string])[] = [
 ];
 
 export function policzTex(tex: string): number {
-  const js = doJs(ZAPIS.reduce((s, [z, na]) => s.replaceAll(z, na), tex)).replaceAll('^', '**').replaceAll(/([\d)])\s*(?=\(|Math)/g, '$1*');
+  const js = doJs(ZAPIS.reduce((s, [z, na]) => s.replaceAll(z, na), tex).replaceAll(/\|([^|]*)\|/g, 'Math.abs($1)')).replaceAll('^', '**').replaceAll(/([\d)])\s*(?=\(|Math)/g, '$1*');
 
-  if (!/^[\d\s.,+\-*/()]*$/.test(js.replaceAll(/Math\.(?:sqrt|max|min|PI)/g, ''))) throw new Error(`Nieznany zapis: ${js}`);
+  if (!/^[\d\s.,+\-*/()]*$/.test(js.replaceAll(/Math\.(?:sqrt|abs|max|min|PI)/g, ''))) throw new Error(`Nieznany zapis: ${js}`);
 
   return Number(runInNewContext(js, { Math }));
 }
