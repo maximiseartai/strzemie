@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-import { gdzieSzybciej, plikiZPolecenia } from '../vitest/gdzie-szybciej.ts';
+import { gdzieSzybciej, ileTrwaNaGitHubie, plikiZPolecenia, type OstatniePrzebiegi } from '../vitest/gdzie-szybciej.ts';
 import { coPadlo, nieznane, przebiegNaZadanie } from '../zdalnie/przebieg.ts';
 
 const SPRAWDZ = readFileSync('.github/workflows/sprawdz.yml', 'utf8');
@@ -48,17 +48,25 @@ it.each([
 });
 
 it.each([
-  ['cały zestaw na bardzo zajętym komputerze', { pracaS: 1776, rdzenie: 16, obciazenie: 55, zajeteMaszyny: 20 }, 'GitHub'],
-  ['kilka plików na bardzo zajętym komputerze', { pracaS: 60, rdzenie: 16, obciazenie: 55, zajeteMaszyny: 0 }, 'tutaj'],
-  ['średni zestaw na wolnym komputerze', { pracaS: 400, rdzenie: 16, obciazenie: 3, zajeteMaszyny: 0 }, 'tutaj'],
-  ['średni zestaw, gdy na GitHubie trzeba czekać', { pracaS: 400, rdzenie: 16, obciazenie: 55, zajeteMaszyny: 120 }, 'tutaj'],
-  ['cały zestaw bez internetu', { pracaS: 1776, rdzenie: 16, obciazenie: 55, zajeteMaszyny: null }, 'tutaj'],
+  ['cały zestaw na bardzo zajętym komputerze', { pracaS: 1776, rdzenie: 16, obciazenie: 55, naGitHubieS: 120 }, 'GitHub'],
+  ['kilka plików na bardzo zajętym komputerze', { pracaS: 60, rdzenie: 16, obciazenie: 55, naGitHubieS: 120 }, 'tutaj'],
+  ['średni zestaw na wolnym komputerze', { pracaS: 400, rdzenie: 16, obciazenie: 3, naGitHubieS: 120 }, 'tutaj'],
+  ['średni zestaw, gdy na GitHubie ostatnio trzeba było czekać', { pracaS: 400, rdzenie: 16, obciazenie: 55, naGitHubieS: 300 }, 'tutaj'],
+  ['cały zestaw bez internetu', { pracaS: 1776, rdzenie: 16, obciazenie: 55, naGitHubieS: null }, 'tutaj'],
 ] as const)('%s', (_, warunki, gdzie) => {
   expect(gdzieSzybciej(warunki).gdzie).toBe(gdzie);
 });
 
 it('szacunek zgadza się z pomiarem: ósma część zestawu trwała tutaj 97 s przy obciążeniu 52', () => {
-  const { tutajS } = gdzieSzybciej({ pracaS: 1776 / 8, rdzenie: 16, obciazenie: 52, zajeteMaszyny: 0 });
+  const { tutajS } = gdzieSzybciej({ pracaS: 1776 / 8, rdzenie: 16, obciazenie: 52, naGitHubieS: null });
   expect(tutajS).toBeGreaterThan(97 * 0.75);
   expect(tutajS).toBeLessThan(97 * 1.25);
+});
+
+const przebieg = (display_title: string, minuta: number, conclusion = 'success'): OstatniePrzebiegi[number] => ({ display_title, conclusion, created_at: '2026-12-31T10:00:00Z', updated_at: `2026-12-31T10:0${minuta}:00Z` });
+
+it('czas na GitHubie to środkowy z pięciu ostatnich dobrych prób z samymi testami, razem z kolejką', () => {
+  const testy = [1, 2, 3, 2, 4, 9].map((minuta) => przebieg('zdalnie: testy statyczne', minuta));
+  expect(ileTrwaNaGitHubie([przebieg('zdalnie: testy przegladarka', 9), przebieg('zdalnie: testy', 9, 'cancelled'), ...testy])).toBe(120);
+  expect(ileTrwaNaGitHubie([])).toBeNull();
 });
