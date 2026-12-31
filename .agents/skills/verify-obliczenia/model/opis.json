@@ -169,7 +169,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "0a024ebc88be",
+  "potwierdzono": "3aa8a6e44c31",
   "skroty": {
     "aplikacja/web/src/stan/kolejka-watku.ts#zbudujKolejke": "ab9c100998129a19",
     "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaWatku": "4470e772d87a663a",
@@ -196,7 +196,7 @@
     "aplikacja/web/src/znajdz/praca.ts#useUstalone": "352dd5d8cbc04871",
     "aplikacja/web/src/uklad/useWidziany.ts#liczenie": "a24fa4bc787bd8bd",
     "aplikacja/web/src/uklad/useWidziany.ts#useObwiednie": "daa8c036ce857cc4",
-    "aplikacja/web/src/uklad/wynik.ts#widziany": "67a452f3b7cc88f2",
+    "aplikacja/web/src/uklad/wynik.ts#widziany": "4ac6600f677323f6",
     "aplikacja/web/src/teczka/sprawdzanie.ts#liczenie": "aa19c2244a92c6e7",
     "aplikacja/web/src/teczka/sprawdzanie.ts#nieUdaloSie": "9ad831d45dd8d925",
     "aplikacja/web/src/teczka/sprawdzanie.ts#przyjmij": "c7e129caa76bf952",
