@@ -1,8 +1,8 @@
 /** Pola liczbowe, do których można wpisać kilka wartości naraz. Pierwszy znak spoza liczby zamienia pole w zwykły tekst. */
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Projekt } from '@strzemie/silnik';
-import { useProjekt } from '../stan/projekt.ts';
-import { odwolajGest, zmienRaz } from './edycja.ts';
+import { powrotSprzedGestu } from '../stan/projekt.ts';
+import { zmienRaz } from './edycja.ts';
 import { TrescUwagi } from './pola.tsx';
 import type { Odczyt } from './zapis-razem.ts';
 import css from './dane.module.css';
@@ -35,9 +35,9 @@ export function ZapisRazem<T>({ nazwa, znaki, czytaj, zmiana, children }: Props<
     e.stopPropagation();
     const { value, selectionStart, selectionEnd } = pole;
     // Pierwsza liczba trafiła już do belki sama. Wychodząc z pola, zapisze się jeszcze raz, więc wycofujemy ją dopiero potem.
-    const wpisana = useProjekt.getState().gest !== null;
+    const wycofaj = powrotSprzedGestu();
     pole.blur();
-    if (wpisana) odwolajGest();
+    wycofaj?.();
     ustaw({ tekst: value.slice(0, selectionStart ?? 0) + e.key + value.slice(selectionEnd ?? 0), pole, blad: null });
   };
 

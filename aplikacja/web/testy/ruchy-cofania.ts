@@ -12,25 +12,25 @@ import { otworzNaEkranie } from '../src/agent/ekran.ts';
 import { wykonaj } from '../src/agent/okno.ts';
 import * as powiadomienia from '../src/api/powiadomienia.tsx';
 import { otworzPrzyklad } from '../src/api/zapis.ts';
-import { cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, otworzTresc, ponowNaEkranie, zakoncz, zmienNazwe } from '../src/stan/dokument.ts';
-import { odwolajGestPowierzchni, usePowierzchnia, zakonczGestPowierzchni, zmienPowierzchnie } from '../src/stan/powierzchnia.ts';
-import { cofnij, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
-import { odwolajGestTeczki, useTeczka, zakonczGestTeczki, zmienTeczke } from '../src/stan/teczka.ts';
-import { odwolajGest, useUklad, wrocDoStropu, zakonczGestUkladu, zamknijPret, zmienUklad } from '../src/stan/uklad.ts';
-import { moznaPodElementem, type Kierunek } from '../src/stan/w-elemencie.ts';
-import { migawka as migawkaRysunku, type Migawka } from '../src/schemat/useGesty.ts';
+import { cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, otworzTresc, ponowNaEkranie, przerwijNaEkranie, zakoncz, zmienNazwe } from '../src/stan/dokument.ts';
+import { usePowierzchnia, zakonczGestPowierzchni, zmienPowierzchnie } from '../src/stan/powierzchnia.ts';
+import { odwolajGestBelki, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
+import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../src/stan/teczka.ts';
+import { useUklad, zakonczGestUkladu, zamknijElement, zmienUklad } from '../src/stan/uklad.ts';
 
 export type RodzajDokumentu = 'belka' | 'plyta' | 'rama' | 'strop';
 
 export type KtoryElement = 'pierwszy' | 'drugi';
 
+const nowaRama = (): Uklad => zbudujZaczatek('pietra', { przesla: 2, rozpietosc: 6, pietra: 1, wysokosc: 3.5, ramy: 1, rozstaw: 5, uzytkowe: 10, wiatr: 2 });
+
 function ramaZeZbrojeniemRygli(): Uklad {
-  const rama = zbudujZaczatek('pietra', { przesla: 2, rozpietosc: 6, pietra: 1, wysokosc: 3.5, ramy: 1, rozstaw: 5, uzytkowe: 10, wiatr: 2 });
+  const rama = nowaRama();
 
   return ['DE', 'EF'].reduce((u, id) => {
     const { doUkladu, poczatek } = rygielRamy(u, id);
 
-    return doUkladu({ ...poczatek });
+    return doUkladu({ ...poczatek, zbrojenie: { ...poczatek.zbrojenie, otulina: 30 } });
   }, rama);
 }
 
@@ -91,11 +91,10 @@ export class Ekran {
   dymek = false;
   private readonly wysokosciNaPoczatku = new Map<string, number>();
   private klik: (() => void) | undefined;
-  private sprzedRuchu: Migawka | undefined;
 
-  constructor(rodzaj: RodzajDokumentu) {
+  constructor(rodzaj: RodzajDokumentu, { nietkniety }: { readonly nietkniety: boolean } = { nietkniety: false }) {
     this.rodzaj = rodzaj;
-    otworzTresc(rysunekZ(NOWY[rodzaj](), 0), null);
+    otworzTresc(nietkniety && rodzaj === 'rama' ? nowaRama() : rysunekZ(NOWY[rodzaj](), 0), null);
 
     vi.spyOn(powiadomienia, 'powiadom').mockImplementation(({ tytul, onPrzycisk }) => {
       const odAgenta = tytul.startsWith('Agent:');
@@ -122,24 +121,14 @@ export class Ekran {
   }
 
   ciagnij(v: number): void {
-    if (!this.trwaRuch()) this.sprzedRuchu = migawkaRysunku();
-
     this.zmien(v, GEST);
   }
 
   pusc(): void {
-    this.sprzedRuchu = undefined;
-
     if (this.wBelce()) zakonczGest();
     else if (this.rodzaj === 'plyta') zakonczGestPowierzchni();
     else if (useUklad.getState().zeStropu || this.rodzaj === 'rama') zakonczGestUkladu();
     else zakonczGestTeczki();
-  }
-
-  private trwaRuch(): boolean {
-    const store = this.wBelce() ? useProjekt : this.rodzaj === 'plyta' ? usePowierzchnia : useUklad.getState().zeStropu || this.rodzaj === 'rama' ? useUklad : useTeczka;
-
-    return store.getState().gest === GEST;
   }
 
   private wBelce(): boolean {
@@ -147,15 +136,12 @@ export class Ekran {
   }
 
   przerwij(): void {
-    if (this.wBelce()) useProjekt.setState(this.sprzedRuchu ?? migawkaRysunku());
-    else if (this.rodzaj === 'plyta') odwolajGestPowierzchni();
-    else if (useUklad.getState().zeStropu || this.rodzaj === 'rama') odwolajGest(GEST);
-    else odwolajGestTeczki();
+    przerwijNaEkranie(GEST);
     this.pusc();
   }
 
   porzucWpis(): void {
-    if (useProjekt.getState().gest !== null) cofnij();
+    odwolajGestBelki();
     this.pusc();
   }
 
@@ -168,7 +154,7 @@ export class Ekran {
   }
 
   porzucNazwe(): void {
-    cofnijNaEkranie();
+    przerwijNaEkranie('nazwa');
     zakoncz();
   }
 
@@ -181,10 +167,7 @@ export class Ekran {
     if (!this.wysokosciNaPoczatku.has(id)) this.wysokosciNaPoczatku.set(id, wysokoscNaEkranie());
   }
 
-  wroc(): void {
-    if (useUklad.getState().pret) zamknijPret();
-    else wrocDoStropu();
-  }
+  readonly wroc = zamknijElement;
 
   async agentZmienia(v: number): Promise<void> {
     const { tresc } = dokument();
@@ -214,9 +197,11 @@ export class Ekran {
 
 const poId = (a: { readonly id: string }, b: { readonly id: string }): number => a.id.localeCompare(b.id);
 
-const bezCzasu = (t: Tresc): string => JSON.stringify({ ...t, agent: t.agent?.map(({ co }) => co), ...(jestUkladem(t) && { elementy: t.elementy?.toSorted(poId) }) });
+function bezCzasu(t: Tresc): string {
+  const tresc = { ...t, agent: t.agent?.map(({ co }) => co), ...(jestUkladem(t) && { elementy: t.elementy?.toSorted(poId) }) };
 
-const NIE_MA: readonly Tresc[] = [];
+  return JSON.stringify(Object.entries(tresc).toSorted(([a], [b]) => a.localeCompare(b)));
+}
 
 interface Stos {
   readonly teraz: Tresc;
@@ -247,16 +232,8 @@ export interface Widac {
 
 export function widac(): Widac {
   const { teraz, przeszlosc, przyszlosc } = stos();
-  const { pret } = useUklad.getState();
-  const element = otwarty();
-  const wElemencie = (kierunek: Kierunek): readonly Tresc[] => (element ? (pret ? useProjekt : useUklad).getState()[kierunek] : NIE_MA);
-  const swieci = (kierunek: Kierunek): boolean => moznaPodElementem(kierunek) || (element ? wElemencie(kierunek) : { przeszlosc, przyszlosc }[kierunek]).length > 0;
 
-  return {
-    dok: bezCzasu(teraz), przed: przeszlosc.map(bezCzasu), po: przyszlosc.map(bezCzasu),
-    element: element ? `${element.element.id} ${wElemencie('przeszlosc').length} ${wElemencie('przyszlosc').length}` : '',
-    cofnij: swieci('przeszlosc'), ponow: swieci('przyszlosc'),
-  };
+  return { dok: bezCzasu(teraz), przed: przeszlosc.map(bezCzasu), po: przyszlosc.map(bezCzasu), element: otwarty()?.element.id ?? '', ...dokument().mozna };
 }
 
 export const idElementu = (rodzaj: RodzajDokumentu, ktory: string): string => ((rodzaj === 'rama' || rodzaj === 'strop') && (ktory === 'pierwszy' || ktory === 'drugi') ? ID[rodzaj][ktory] : ktory);

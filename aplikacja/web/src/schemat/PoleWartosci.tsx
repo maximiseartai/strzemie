@@ -1,14 +1,15 @@
 /** Pole do wpisania liczby w miejscu etykiety. Belka zmienia się już podczas pisania, Esc przywraca poprzednią wartość. */
-import { useRef } from 'react';
 import { NumberField } from '@base-ui/react/number-field';
 import type { Obciazenie, Projekt } from '@strzemie/silnik';
-import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
+import { odwolajGestBelki, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { ustawWartosc, wartosc } from './gest.ts';
 import { nazwaObciazenia } from './Obciazenia.tsx';
 import type { PodpisObciazenia } from './uklad.ts';
-import { migawka, type AdresWartosci } from './useGesty.ts';
+import type { AdresWartosci } from './useGesty.ts';
 import css from './schemat.module.css';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
+
+const GEST = 'wpisywanie';
 
 interface Props {
   o: Obciazenie;
@@ -21,7 +22,6 @@ interface Props {
 }
 
 export function PoleWartosci({ o, adres, podpis, szerokosc, calosc, onKoniec }: Props) {
-  const start = useRef(migawka());
   const szer = 96;
   const jednostka = podpis.wartosc.split('\u202f').at(-1);
   return (
@@ -29,7 +29,7 @@ export function PoleWartosci({ o, adres, podpis, szerokosc, calosc, onKoniec }: 
       className={css.edytor}
       style={{ left: Math.min(Math.max(podpis.x - szer / 2, 2), szerokosc - szer - 2), top: Math.max(podpis.y - 14, 1), width: szer }}
       value={wartosc(o, adres.ktora)}
-      onValueChange={(v) => v !== null && zmienProjekt((p) => ustawWartosc(p, adres.id, adres.ktora, calosc(p, adres.id, v)), 'wpisywanie')}
+      onValueChange={(v) => v !== null && zmienProjekt((p) => ustawWartosc(p, adres.id, adres.ktora, calosc(p, adres.id, v)), GEST)}
       step={1}
       smallStep={0.1}
       largeStep={10}
@@ -46,7 +46,7 @@ export function PoleWartosci({ o, adres, podpis, szerokosc, calosc, onKoniec }: 
           onKoniec(false);
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') useProjekt.setState(start.current);
+          if (e.key === 'Escape') odwolajGestBelki(GEST);
           if (e.key !== 'Escape' && e.key !== 'Enter') return;
           e.preventDefault();
           e.stopPropagation();

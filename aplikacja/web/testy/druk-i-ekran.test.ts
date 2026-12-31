@@ -32,11 +32,11 @@ import { analizaProjektu, jestPlyta } from '../src/stan/analiza.ts';
 import { otworzPowierzchnie } from '../src/stan/powierzchnia.ts';
 import { useProjekt } from '../src/stan/projekt.ts';
 import { otworzTeczke } from '../src/stan/teczka.ts';
-import { otworzPret, otworzUklad, pokazSlup, pokazStope, useUklad, wrocDoStropu, zamknijPret, zamknijUklad } from '../src/stan/uklad.ts';
+import { otworzUklad, pokazSlup, pokazStope, useUklad, zamknijElement, zamknijUklad } from '../src/stan/uklad.ts';
 import { useWidok } from '../src/stan/widok.ts';
 import { Obliczenia as ObliczeniaStopy } from '../src/stopa/Obliczenia.tsx';
 import { otworzElement } from '../src/teczka/otworz.ts';
-import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
+import { otwartyPret, otworzRygiel } from '../src/uklad/otwarty-pret.ts';
 
 const KROK = /encoding="application\/x-tex">([^<]*?) =<\/annotation>.*?<(?:b|strong)\b[^>]*>(?:<span[^>]*>)?([^<]*)/gsu;
 
@@ -125,9 +125,9 @@ function ekranElementu(u: Uklad, e: ElementUkladu): ReadonlySet<string> {
 
       return liczby(narysuj(ObliczeniaSlupa));
     case 'belka': {
-      otworzPret(otwartyPret(u, e.prety[0]!));
+      otworzRygiel(e.prety[0]!);
       const ekran = ekranBelki(e.prety[0]!);
-      zamknijPret();
+      zamknijElement();
 
       return ekran;
     }
@@ -192,7 +192,7 @@ describe('każda liczba z druku stoi też na ekranie', () => {
     for (const { id, rodzaj } of t.elementy) {
       otworzElement(id);
       const ekran = rodzaj === 'stopa' ? liczby(narysuj(ObliczeniaStopy)) : rodzaj === 'slup' ? liczby(narysuj(ObliczeniaSlupa)) : ekranBelki(null);
-      wrocDoStropu();
+      zamknijElement();
       expect(liczby(druk.get(id)!).size, id).toBeGreaterThan(50);
       expect.soft(brakuje(druk.get(id), ekran), id).toEqual([]);
     }

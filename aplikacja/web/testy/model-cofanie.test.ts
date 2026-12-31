@@ -42,14 +42,14 @@ const RUCHY = new Map<string, Ruch>(Object.entries({
   WracaszNaMiejsce: (e, po) => { e.ciagnij(wartosc(po)); },
   Puszczasz: (e) => { e.pusc(); },
   Przerywasz: (e) => { e.przerwij(); },
-  PorzucaszWpis: (e) => { e.porzucWpis(); },
   PiszeszNazwe: (e, { nazwa }) => { e.piszNazwe(nazwa); },
   ZatwierdzaszNazwe: (e) => { e.zatwierdzNazwe(); },
   PorzucaszNazwe: (e) => { e.porzucNazwe(); },
   OtwieraszElement: (e) => e.otworz(),
+  OtwieraszDrugi: (e) => e.otworz('drugi'),
   WracaszZElementu: (e) => { e.wroc(); },
   AgentZmienia: (e, { rysunek }) => e.agentZmienia(rysunek),
-  AgentOtwieraInny: (e) => e.otworz('drugi'),
+  AgentOtwieraInny: (e) => e.otworz(widac().element === idElementu(e.rodzaj, 'pierwszy') ? 'drugi' : 'pierwszy'),
   AgentCofa: (e) => e.agent('cofnij'),
   AgentPonawia: (e) => e.agent('ponow'),
   Cofasz: (e) => { e.cofnij(); },
@@ -59,7 +59,7 @@ const RUCHY = new Map<string, Ruch>(Object.entries({
 } satisfies { readonly [akcja: string]: Ruch }));
 
 const wartosc = ({ rysunek, pierwszy, drugi }: Zmiany): number => {
-  const element = widac().element.split(' ')[0];
+  const { element } = widac();
 
   if (element === '') return rysunek;
 
@@ -119,7 +119,6 @@ describe('program robi krok w krok to, co model', () => {
         await ruch(ekran, naLiczby(dok));
         slad.push(akcja);
         const w = widac();
-        const [ktory = '', ...ile] = naCzesci(element);
         const [wPrzed, wPo] = [naCzesci(przed), naCzesci(po)];
 
         expect({
@@ -128,7 +127,7 @@ describe('program robi krok w krok to, co model', () => {
           po: w.po.map((d, i) => slownik.nazwij(d, wPo[i])),
           element: w.element,
           przyciski: [w.cofnij && 'cofnij', w.ponow && 'ponow', ekran.dymek && 'dymek'].filter(Boolean).join(' '),
-        }, slad.join(' > ')).toEqual({ dok, przed: wPrzed, po: wPo, element: [idElementu(rodzaj, ktory), ...ile].filter(Boolean).join(' '), przyciski });
+        }, slad.join(' > ')).toEqual({ dok, przed: wPrzed, po: wPo, element: idElementu(rodzaj, element), przyciski });
       }
     }
   });

@@ -3,6 +3,7 @@
  */
 import { create } from 'zustand';
 import { zPrzekrojZKlockow, type Klocek, type PrzekrojZKlockow as Przekroj, type SilyKlockow } from '@strzemie/silnik';
+import { BEZ_HISTORII, historiaZ, krokiW, samaHistoria, type PolaHistorii } from '../stan/kroki.ts';
 import { doPamieci, jsonZPamieci } from '../stan/pamiec-przegladarki.ts';
 import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { GOTOWE } from './uklad.ts';
@@ -28,20 +29,16 @@ export interface PretWPrzekroju {
   wMiejscu: (xM: number | null) => void;
 }
 
-interface StanKlockow {
+interface StanKlockow extends PolaHistorii<Przekroj> {
   przekroj: Przekroj;
-  przeszlosc: Przekroj[];
-  przyszlosc: Przekroj[];
-  gest: string | null;
   /** To, na co się patrzy. Nie cofa się. */
   zaznaczony: string | null;
   spojrzenie: Spojrzenie;
   hipoteza: Hipoteza;
   pret: PretWPrzekroju | null;
-  odlozone: Pick<StanKlockow, 'przekroj' | 'przeszlosc' | 'przyszlosc' | 'spojrzenie' | 'zaznaczony'> | null;
+  odlozone: Pick<StanKlockow, 'przekroj' | 'spojrzenie' | 'zaznaczony' | keyof PolaHistorii<Przekroj>> | null;
 }
 
-const LIMIT_HISTORII = 200;
 const KLUCZ = 'strzemie-przekroj';
 
 const poczatkowy = (): Przekroj => ({
@@ -50,7 +47,7 @@ const poczatkowy = (): Przekroj => ({
 
 
 export const useKlocki = create<StanKlockow>(() => ({
-  przekroj: jsonZPamieci(KLUCZ, zPrzekrojZKlockow) ?? poczatkowy(), przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber', pret: null, odlozone: null,
+  przekroj: jsonZPamieci(KLUCZ, zPrzekrojZKlockow) ?? poczatkowy(), ...BEZ_HISTORII, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber', pret: null, odlozone: null,
 }));
 
 const zapis = zapisPoCiszy<Przekroj>((przekroj) => void doPamieci(KLUCZ, JSON.stringify(przekroj)), 300);
@@ -59,33 +56,17 @@ useKlocki.subscribe((s, poprzedni) => {
   if (s.przekroj !== poprzedni.przekroj && !s.pret && !poprzedni.pret) zapis.zaplanuj(s.przekroj);
 });
 
+const krokiPrzekroju = krokiW(useKlocki, (s) => historiaZ(s.przekroj, s), ({ teraz, ...h }, s) => ({ przekroj: teraz, ...h, zaznaczony: teraz.klocki.some((k) => k.id === s.zaznaczony) ? s.zaznaczony : null }));
+
 /** Zmiany z tym samym `gest` tworzą jeden krok cofania. */
-export function zmien(zmiana: (p: Przekroj) => Przekroj, gest: string | null = null): void {
-  useKlocki.setState((s) => {
-    const przekroj = zmiana(s.przekroj);
-    if (przekroj === s.przekroj) return s;
-    const dalej = gest !== null && gest === s.gest;
-    return { przekroj, gest, przyszlosc: [], przeszlosc: dalej ? s.przeszlosc : [...s.przeszlosc, s.przekroj].slice(-LIMIT_HISTORII) };
-  });
-}
+export const { zmien, cofnij, ponow } = krokiPrzekroju;
 export const zmienKlocki = (zmiana: (k: Klocek[]) => Klocek[], gest: string | null = null): void =>
   zmien((p) => {
     const klocki = zmiana(p.klocki);
     // Punkty wybrane ręcznie należą do starego kształtu. Zostają, bo i tak rysują się na najbliższym materiale.
     return klocki === p.klocki ? p : { ...p, klocki };
   }, gest);
-export const zakonczGest = (): void => useKlocki.setState((s) => (s.gest === null ? s : { gest: null }));
-
-const poCofnieciu = (przekroj: Przekroj, zaznaczony: string | null) => ({ przekroj, gest: null, zaznaczony: przekroj.klocki.some((k) => k.id === zaznaczony) ? zaznaczony : null });
-
-export const cofnij = (): void => useKlocki.setState((s) => {
-  const poprzedni = s.przeszlosc.at(-1);
-  return poprzedni ? { ...poCofnieciu(poprzedni, s.zaznaczony), przeszlosc: s.przeszlosc.slice(0, -1), przyszlosc: [s.przekroj, ...s.przyszlosc] } : s;
-});
-export const ponow = (): void => useKlocki.setState((s) => {
-  const [nastepny, ...reszta] = s.przyszlosc;
-  return nastepny ? { ...poCofnieciu(nastepny, s.zaznaczony), przeszlosc: [...s.przeszlosc, s.przekroj], przyszlosc: reszta } : s;
-});
+export const zakonczGest = (): void => krokiPrzekroju.zakoncz();
 
 export const zaznacz = (zaznaczony: string | null): void => useKlocki.setState({ zaznaczony });
 export function usun(id: string): void {
@@ -94,8 +75,8 @@ export function usun(id: string): void {
 }
 
 export const pokazPret = (pret: PretWPrzekroju, przekroj: Przekroj): void => useKlocki.setState((s) => ({
-  odlozone: s.odlozone ?? { przekroj: s.przekroj, przeszlosc: s.przeszlosc, przyszlosc: s.przyszlosc, spojrzenie: s.spojrzenie, zaznaczony: s.zaznaczony },
-  pret, przekroj, przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'naprezenia',
+  odlozone: s.odlozone ?? { ...samaHistoria(s), przekroj: s.przekroj, spojrzenie: s.spojrzenie, zaznaczony: s.zaznaczony },
+  ...BEZ_HISTORII, pret, przekroj, zaznaczony: null, spojrzenie: 'naprezenia',
 }));
 
 export function przestawPret(pret: PretWPrzekroju): void {
@@ -103,7 +84,7 @@ export function przestawPret(pret: PretWPrzekroju): void {
   useKlocki.setState((s) => ({ pret: { ...pret, nieznanaWytrzymalosc: s.pret?.nieznanaWytrzymalosc ?? pret.nieznanaWytrzymalosc } }));
 }
 
-export const schowajPret = (): void => useKlocki.setState((s) => (s.odlozone ? { ...s.odlozone, pret: null, odlozone: null, gest: null } : { pret: null }));
+export const schowajPret = (): void => useKlocki.setState((s) => (s.odlozone ? { ...s.odlozone, pret: null, odlozone: null } : { pret: null }));
 
 export function zmienMaterial(zmiana: (m: Material) => Material, gest: string | null = null): void {
   const { f } = useKlocki.getState().przekroj.material;
