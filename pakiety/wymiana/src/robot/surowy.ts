@@ -33,6 +33,7 @@ export const zRobot = z.object({
     prostokat: z.array(z.number()).length(2).optional(),
     /** b, h, bf, hf. */
     teowy: z.array(z.number()).length(4).optional(),
+    profil: nazwa.optional(),
   })),
   zwolnienia: z.array(z.object({ nazwa, od: zKoniec, do: zKoniec })),
   przypadki: z.array(z.object({ nr, nazwa: z.string(), natura: z.string().nullable(), rekordy: z.array(z.object({ typ: z.string(), obiekty: z.array(nr), wartosci: z.record(z.string(), z.number()) })) })),

@@ -1,8 +1,10 @@
 import { useMemo, useRef, type ReactNode } from 'react';
+import { FileSpreadsheet } from 'lucide-react';
 import type { Uklad } from '@strzemie/uklady';
 import { liczba } from '../format.ts';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { useWidok } from '../stan/widok.ts';
+import { Przycisk } from '../ui/index.tsx';
 import { Odnosnik } from '../ui/przejscia.tsx';
 import { Kopiuj } from '../wykresy/Kopiuj.tsx';
 import { rysowanie, ustaw } from './stan.ts';
@@ -60,6 +62,7 @@ export function TabeleKonstrukcji({ u, w, powrot }: { u: Uklad; w: Obliczona; po
     <div className={`${cssWykresow.tabela} ${css.tabele}`}>
       <header className={cssWykresow.nadTabela}>
         <Kopiuj tabela={ramka} tekst={() => tabeleDoSchowka(tabele)} />
+        <Przycisk znak={FileSpreadsheet} onClick={() => void import('../wymiana/zapis.ts').then((m) => m.pobierzXlsx(tabele, u.nazwa))}>Do Excela</Przycisk>
         {powrot}
       </header>
       <div ref={ramka} className={`${cssWykresow.przewijana} ${css.przewijane}`} tabIndex={0} role="region" aria-label="Tabele wyników">

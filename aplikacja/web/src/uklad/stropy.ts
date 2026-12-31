@@ -10,18 +10,22 @@ export interface StropRamy {
   readonly obciazenia: readonly ZeStropu[];
 }
 
+type BelkaStropu = Parameters<typeof zbierzStrop>[1];
+
 const RESZTA = 1e-6;
 
 const naKoncu = (id: string, x: number): Podpora => ({ id, x, wiezy: RODZAJE_PODPOR.przegubowaPrzesuwna.wiezy, blokujeSkrecanie: true, szerokosc: 0, osiadanie: 0 });
 
-export function zebraneZeStropu(u: Uklad, idPreta: string, strop: Strop): ZebranyStrop {
-  const dlugosc = dlugoscCiagu(u, [idPreta]);
+export function belkaNaCiagu(u: Uklad, prety: readonly string[]): BelkaStropu {
+  const dlugosc = dlugoscCiagu(u, prety);
 
-  return zbierzStrop(strop, { dlugosc, podpory: [naKoncu('A', 0), naKoncu('B', dlugosc)] });
+  return { dlugosc, podpory: [naKoncu('A', 0), naKoncu('B', dlugosc)] };
 }
 
+export const zebraneZeStropu = (u: Uklad, prety: readonly string[], strop: Strop): ZebranyStrop => zbierzStrop(strop, belkaNaCiagu(u, prety));
+
 function zgodneZWarstwami(u: Uklad, strop: Strop, obciazenia: readonly ZeStropu[]): ZeStropu[] {
-  const takieSame = (o: ZeStropu, q: number): boolean => Math.abs(q - zebraneZeStropu(u, o.prety[0]!, strop)[o.zeStropu!.czesc]) < RESZTA;
+  const takieSame = (o: ZeStropu, q: number): boolean => Math.abs(q - zebraneZeStropu(u, o.prety, strop)[o.zeStropu!.czesc]) < RESZTA;
 
   if (strop.rozklad.rodzaj === 'pasmo') return obciazenia.filter((o) => takieSame(o, o.q1) && takieSame(o, o.q2));
 
@@ -39,7 +43,7 @@ export function stropyRamy(u: Uklad): StropRamy[] {
   const wedlugTresci = Map.groupBy(zeStropu, (o) => {
     const { id: _, ...tresc } = o.zeStropu!.strop;
 
-    return JSON.stringify([tresc, zebraneZeStropu(u, o.prety[0]!, o.zeStropu!.strop)]);
+    return JSON.stringify([tresc, zebraneZeStropu(u, o.prety, o.zeStropu!.strop)]);
   });
 
   return [...wedlugTresci.values()].flatMap((lista) => {

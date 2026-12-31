@@ -1,0 +1,47 @@
+.wybor {
+  width: 100%;
+}
+.kartka {
+  display: grid;
+  align-content: start;
+  gap: var(--odstep-czesci);
+  max-width: 44rem;
+  padding: var(--odstep-czesci) var(--brzeg);
+}
+.kartka h2 {
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+.kartka section {
+  display: grid;
+  gap: var(--odstep-grupy);
+}
+.kartka ol {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+  margin: 0;
+  padding-left: var(--odstep-czesci);
+}
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tabela th,
+.tabela td {
+  padding: var(--odstep-kontrolki) var(--odstep-rzeczy) var(--odstep-kontrolki) 0;
+  border-bottom: var(--linia);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+}
+.tabela thead th {
+  color: var(--tekst-2);
+}
+.wartosc,
+.wpis {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wartosc {
+  font-weight: 600;
+}

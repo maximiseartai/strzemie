@@ -9,6 +9,7 @@ import type { ComponentType } from 'react';
 import { create } from 'zustand';
 import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
+import { przeliczStropyRamy } from '../uklad/warstwy.ts';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
 import type { GrupaDanych } from './widok.ts';
 
@@ -101,7 +102,7 @@ export const useUklad = create<StanUkladu>(() => PUSTY);
 export function zmienUklad(zmiana: (u: Uklad) => Uklad, gest: string | null = null): void {
   useUklad.setState((s) => {
     if (!s.uklad) return s;
-    const uklad = zmiana(s.uklad);
+    const uklad = przeliczStropyRamy(zmiana(s.uklad), s.uklad);
     if (uklad === s.uklad) return s;
     const kontynuacja = gest !== null && gest === s.gest;
     return { uklad, gest, przeszlosc: kontynuacja ? s.przeszlosc : [...s.przeszlosc, s.uklad].slice(-LIMIT_HISTORII), przyszlosc: [] };
