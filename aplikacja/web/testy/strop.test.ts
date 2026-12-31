@@ -4,7 +4,7 @@ import { MATERIALY_WARSTW, nowyProjekt, projektStartowy, zProjekt, type Obciazen
 import { dodajObciazenie, usun, zmienDlugosc } from '../src/dane/edycja.ts';
 import { STRESZCZENIE } from '../src/dane/opisy.ts';
 import { cofnij, otworzProjekt, useProjekt, zmienProjekt } from '../src/stan/projekt.ts';
-import { dodajStrop, obciazeniaZeStropu, pilnujStropow, zeStropem } from '../src/strop/edycja.ts';
+import { dodajStrop, obciazeniaZeStropu, zeStropem } from '../src/strop/edycja.ts';
 import { rachunek } from '../src/strop/rachunek.ts';
 import { uwagiStropu } from '../src/strop/uwagi.ts';
 
@@ -43,7 +43,6 @@ describe('dodanie stropu', () => {
 });
 
 describe('zmiana belki', () => {
-  pilnujStropow();
   beforeEach(() => otworzProjekt(zPlyta(dodajStrop(projektStartowy()).projekt), null));
   const projekt = () => useProjekt.getState().projekt;
 

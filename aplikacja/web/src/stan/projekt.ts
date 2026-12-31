@@ -1,6 +1,8 @@
 /** Projekt i historia zmian. Jedyny właściciel tego, co użytkownik zbudował. */
+import { BEZ_HISTORII, historiaZ, krokiW, type Edycja, type Okno, type PolaHistorii, type Zmien } from './kroki.ts';
 import { create } from './magazyn.ts';
 import { projektStartowy, type Projekt } from '@strzemie/silnik';
+import { przeliczStropy } from '../strop/edycja.ts';
 
 /** Zapis na serwerze, z którego pochodzi projekt. `rewizja` chroni przed nadpisaniem zmian z innego okna. */
 export interface Zrodlo {
@@ -8,78 +10,47 @@ export interface Zrodlo {
   rewizja: number;
 }
 
-interface StanProjektu {
+interface StanProjektu extends PolaHistorii<Projekt> {
   projekt: Projekt;
   /** Ostatnia wersja, której nie trzeba zapisywać: z serwera albo gotowa belka, zanim ktoś ją zmieni. Ta sama referencja co `projekt` = nic do zapisania. */
   zapisany: Projekt | null;
   zrodlo: Zrodlo | null;
   /** Rośnie przy każdym otwarciu innego projektu. Zapis, który skończył się po zmianie projektu, poznaje po niej, że już go nie dotyczy. */
   sesja: number;
-  przeszlosc: Projekt[];
-  przyszlosc: Projekt[];
-  /** Klucz trwającego gestu. Zmiany z tym samym kluczem tworzą jeden krok cofania. */
-  gest: string | null;
+  okno: Okno<Projekt> | null;
 }
-
-const LIMIT_HISTORII = 200;
 
 const startowy = projektStartowy();
 
-export const useProjekt = create<StanProjektu>(() => ({
-  projekt: startowy,
-  zapisany: startowy,
-  zrodlo: null,
-  sesja: 0,
-  przeszlosc: [],
-  przyszlosc: [],
-  gest: null,
-}));
+export const useProjekt = create<StanProjektu>(() => ({ ...BEZ_HISTORII, projekt: startowy, zapisany: startowy, zrodlo: null, sesja: 0, okno: null }));
+
+export const krokiSamejBelki = krokiW(useProjekt, (s) => historiaZ(s.projekt, s), ({ teraz, ...h }) => ({ projekt: teraz, ...h }));
+
+const edycja = (): Edycja<Projekt> => useProjekt.getState().okno ?? krokiSamejBelki;
 
 /**
  * Zmienia projekt. Podczas przeciągania podaj `gest`, na przykład `przesun:q-1`: całe przeciągnięcie cofa się jednym krokiem.
  * Gest kończy `zakonczGest`.
  */
-export function zmienProjekt(zmiana: (p: Projekt) => Projekt, gest: string | null = null): void {
-  useProjekt.setState((s) => {
-    const projekt = zmiana(s.projekt);
-    if (projekt === s.projekt) return s;
-    const kontynuacja = gest !== null && gest === s.gest;
-    return {
-      projekt,
-      gest,
-      przeszlosc: kontynuacja ? s.przeszlosc : [...s.przeszlosc, s.projekt].slice(-LIMIT_HISTORII),
-      przyszlosc: [],
-    };
-  });
-}
+export const zmienProjekt: Zmien<Projekt> = (zmiana, gest, od) => edycja().zmien((p) => przeliczStropy(zmiana(p), p), gest, od);
 
-export const zakonczGest = (): void => useProjekt.setState({ gest: null });
+export const zakonczGest = (): void => edycja().zakoncz();
 
-export function cofnij(): void {
-  useProjekt.setState((s) => {
-    const projekt = s.przeszlosc.at(-1);
-    if (!projekt) return s;
-    return { projekt, gest: null, przeszlosc: s.przeszlosc.slice(0, -1), przyszlosc: [s.projekt, ...s.przyszlosc] };
-  });
-}
+export const odwolajGestBelki = (gest?: string): void => edycja().przerwij(gest);
 
-export function ponow(): void {
-  useProjekt.setState((s) => {
-    const [projekt, ...reszta] = s.przyszlosc;
-    if (!projekt) return s;
-    return { projekt, gest: null, przeszlosc: [...s.przeszlosc, s.projekt], przyszlosc: reszta };
-  });
-}
+export const powrotSprzedGestu = (): (() => void) | null => edycja().powrotSprzedGestu();
+
+export const cofnij = (): void => edycja().cofnij();
+
+export const ponow = (): void => edycja().ponow();
 
 // Osobny licznik, bo powrót do poprzedniego projektu przywraca też jego numer.
 let ostatniaSesja = 0;
 
 /** Otwiera inny projekt i czyści historię. `doZapisania`, gdy tej wersji nie ma jeszcze na serwerze, a jest czyjąś pracą. */
-export function otworzProjekt(projekt: Projekt, zrodlo: Zrodlo | null, doZapisania = false): void {
+export function otworzProjekt(projekt: Projekt, zrodlo: Zrodlo | null, doZapisania = false, okno: Okno<Projekt> | null = null): void {
   ostatniaSesja++;
-  useProjekt.setState({
-    projekt, zrodlo, zapisany: doZapisania ? null : projekt, sesja: ostatniaSesja, przeszlosc: [], przyszlosc: [], gest: null,
-  });
+  useProjekt.setState({ ...BEZ_HISTORII, projekt, zrodlo, zapisany: doZapisania ? null : projekt, sesja: ostatniaSesja, okno });
 }
 
 /** Serwer potwierdził zapis tej konkretnej wersji. Zmiany zrobione w trakcie zapisu zostają niezapisane. */

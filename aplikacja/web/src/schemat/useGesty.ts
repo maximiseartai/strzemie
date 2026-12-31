@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent, type RefObject } from '
 import type { Projekt } from '@strzemie/silnik';
 import type { OsX } from '../os-x.ts';
 import { rzutBelki, wRzucie, type Rzut } from '@strzemie/edycja/kierunki';
-import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
+import { odwolajGestBelki, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { wskazX } from '../stan/widok.ts';
 import { PROG_RUCHU } from '../ui/kursor.tsx';
 import { gestWBok } from '../ui/gest.ts';
@@ -35,24 +35,18 @@ interface Trwajacy {
   y0: number;
   prog: number;
   tryb: Ruch['rodzaj'] | null;
-  migawka: Migawka;
+  start: Projekt;
   zdarzenie: { x: number; y: number; shift: boolean; alt: boolean; dotyk: boolean } | null;
   klatka: number;
 }
-
-export type Migawka = ReturnType<typeof migawka>;
-
-/** Stan, do którego wraca Esc, razem z historią cofania i ponawiania. */
-export const migawka = () => {
-  const { projekt, przeszlosc, przyszlosc } = useProjekt.getState();
-  return { projekt, przeszlosc, przyszlosc, gest: null };
-};
 
 /** Magnes silniejszy od siatki, m. Na arkuszu prętów siatka ma 5 cm, a miejsca, które coś znaczą, są trzy. */
 export interface WlasneMagnesy {
   magnesy: (p: Projekt, cel: Cel) => Magnes[];
   zasiegPx: number;
 }
+
+const GEST = 'przeciaganie';
 
 export function useGesty(os: Pick<OsX, 'doPx'>, svg: RefObject<SVGSVGElement | null>, rzut: Rzut, wlasne?: WlasneMagnesy) {
   const [ruch, ustawRuch] = useState<Ruch | null>(null);
@@ -69,7 +63,7 @@ export function useGesty(os: Pick<OsX, 'doPx'>, svg: RefObject<SVGSVGElement | n
       t.tryb = cel && (!adres || Math.abs(dx) > Math.abs(dy)) ? 'polozenie' : 'wartosc';
       wskazX(null);
     }
-    const start = t.migawka.projekt;
+    const { start } = t;
     if (t.tryb === 'polozenie' && cel) {
       const pxNaMetr = os.doPx(1) - os.doPx(0);
       const x0 = polozenie(start, cel);
@@ -78,7 +72,7 @@ export function useGesty(os: Pick<OsX, 'doPx'>, svg: RefObject<SVGSVGElement | n
       if (wlasne && !z.alt) przyciaganie.zasieg = wlasne.zasiegPx / pxNaMetr;
       const { x, magnes } = przyciagnij(x0 + dx / pxNaMetr, punktyZaczepienia(start, cel), (wlasne?.magnesy ?? magnesy)(start, cel), przyciaganie);
       const nowy = ustawPolozenie(start, cel, x);
-      if (polozenie(nowy, cel) !== polozenie(useProjekt.getState().projekt, cel)) zmienProjekt(() => nowy, 'przeciaganie');
+      if (polozenie(nowy, cel) !== polozenie(useProjekt.getState().projekt, cel)) zmienProjekt(() => nowy, GEST, 'sprzedGestu');
       ustawRuch((r) => (r?.rodzaj === 'polozenie' && r.magnes?.opis === magnes?.opis ? r : { rodzaj: 'polozenie', cel, magnes }));
     } else if (adres) {
       const o = rzutBelki(start, rzut).obciazenia.find((v) => v.id === adres.id);
@@ -86,12 +80,15 @@ export function useGesty(os: Pick<OsX, 'doPx'>, svg: RefObject<SVGSVGElement | n
       if (!o || !cale) return;
       // Na rysunku widać składową, a zmienia się cała siła, w tej samej proporcji.
       const { czesc } = wRzucie(cale, start, rzut);
-      zmienProjekt((p) => {
-        const nowy = ustawWartosc(start, adres.id, adres.ktora, wartoscZRuchu(wartosc(o, adres.ktora), dy, z.shift, z.alt) / czesc);
-        const teraz = p.obciazenia.find((v) => v.id === adres.id);
-        const potem = nowy.obciazenia.find((v) => v.id === adres.id);
-        return teraz && potem && wartosc(teraz, adres.ktora) === wartosc(potem, adres.ktora) ? p : nowy;
-      }, 'przeciaganie');
+      const nowy = ustawWartosc(start, adres.id, adres.ktora, wartoscZRuchu(wartosc(o, adres.ktora), dy, z.shift, z.alt) / czesc);
+
+      const wartoscW = (p: Projekt) => {
+        const v = p.obciazenia.find((q) => q.id === adres.id);
+
+        return v && wartosc(v, adres.ktora);
+      };
+
+      if (wartoscW(nowy) !== wartoscW(useProjekt.getState().projekt)) zmienProjekt(() => nowy, GEST, 'sprzedGestu');
       ustawRuch((r) => (r?.rodzaj === 'wartosc' ? r : { rodzaj: 'wartosc', adres }));
     }
   };
@@ -103,8 +100,7 @@ export function useGesty(os: Pick<OsX, 'doPx'>, svg: RefObject<SVGSVGElement | n
     cancelAnimationFrame(t.klatka);
     if (svg.current?.hasPointerCapture(t.wskaznik)) svg.current.releasePointerCapture(t.wskaznik);
     ustawRuch(null);
-    // Powrót dokładnie w miejsce startu nie zostawia pustego kroku cofania.
-    if (przywroc || useProjekt.getState().projekt === t.migawka.projekt) useProjekt.setState(t.migawka);
+    if (przywroc) odwolajGestBelki(GEST);
     else zakonczGest();
   };
 
@@ -128,7 +124,7 @@ export function useGesty(os: Pick<OsX, 'doPx'>, svg: RefObject<SVGSVGElement | n
     svg.current!.setPointerCapture(e.pointerId);
     trwajacy.current = {
       wskaznik: e.pointerId, chwyt, x0: e.clientX, y0: e.clientY, prog: e.pointerType === 'touch' ? 6 : PROG_RUCHU,
-      tryb: null, migawka: migawka(), zdarzenie: null, klatka: 0,
+      tryb: null, start: useProjekt.getState().projekt, zdarzenie: null, klatka: 0,
     };
   };
 

@@ -214,7 +214,7 @@ Podstawa: badanie, jak rysuje się konstrukcje w innych programach. Katalog `ukl
 - **Kolor pokazuje moment**, a w kratownicy siłę podłużną, rozciąganie i ściskanie tymi samymi dwoma kolorami co w belce. Nie pokazuje wytężenia, bo rama prosto z kartki nie ma jeszcze zbrojenia. Czerwony ma tylko pręt, który ktoś otworzył, uzbroił i który nie wytrzymał.
 - **Wykres** jest po stronie rozciąganej, jeden naraz, a przy przeciąganiu węzła zmienia się w tej samej klatce.
 - **Konstrukcja, która nie stoi**, rusza się tak, jak pozwalają jej podpory, a pod zdaniem stoją zmiany, z których każda sama wystarcza.
-- **Rygiel jak belka.** „Otwórz rygiel BC” albo dwuklik: kamera podjeżdża, reszta ramy blednie i zostają wszystkie widoki belki. Belka bierze siły z ramy, a nowy przekrój od razu wraca do ramy i zmienia jej siły. Zbrojenie na początku jest przykładowe i ekran to mówi, dopóki ktoś go nie zmieni. Cała praca w belce to po powrocie jeden krok cofania.
+- **Rygiel jak belka.** „Otwórz rygiel BC” albo dwuklik: kamera podjeżdża, reszta ramy blednie i zostają wszystkie widoki belki. Belka bierze siły z ramy, a nowy przekrój od razu wraca do ramy i zmienia jej siły. Zbrojenie na początku jest przykładowe i ekran to mówi, dopóki ktoś go nie zmieni. Każda zmiana w belce to osobny krok cofania ramy, także po powrocie.
 - **Czego nie sprawdzamy**, mówi jedno zdanie obok odpowiedzi: przy ramie, że liczy się jak sprężysta, przy ryglu, że siły są bez rys w betonie, a ugięcie już z nimi, przy słupie, że bez rys, pożaru i zakotwienia w stopie. O pręcie, którego nośności program nie liczy, nigdy nie mówimy „wytrzyma”.
 - **Ugięcie rygla żelbetowego** ma jedną liczbę w panelu ramy, w tabeli, w opisie i po otwarciu jak belka: po latach, z rysami i pełzaniem, obok granicy L/250, a pod nią przyrost po ściankach wobec L/500. Sprężyste jest typowo 5 razy mniejsze, więc zostaje tylko tam, gdzie prawdziwego jeszcze nie liczymy, i nazywa się „bez rys”. Obok stoi pasmo z badań: 30% w obie strony, a przy L/h poniżej 10 do dwóch razy więcej. Pilnuje tego `ugiecie-rygla.test.ts`.
 
@@ -303,7 +303,7 @@ Podstawa: [STROP.md](STROP.md) i projekty z zajęć z konstrukcji betonowych. Ka
 - **Zmiana schodzi w dół.** Siły liczą się w tej samej klatce, a obok każdej stoi, o ile się zmieniła. Sprawdzenia idą w tle, od płyty w dół. Element, który na nie czeka, ma klepsydrę.
 - **Znak stanu:** ptaszek to policzony i spełniony, czerwony wykrzyknik przekroczony, klepsydra nieaktualny. Słup i stopa, w których nikt nie dobrał prętów, mają zamiast liczby napis „dobierz pręty”. Ptaszek znaczyłby tam, że wytrzymają. Odpowiedź na górze obejmuje cały łańcuch: „Cały strop spełnia warunki” dopiero wtedy, gdy sprawdzono każdy element. O stopie nie mówimy „wytrzyma”, tak jak na jej ekranie.
 - **Płyta, żebro i podciąg otwierają się jak belka**, tą samą drogą co rygiel ramy: te same cztery widoki i strzałka powrotu. Obciążenia z góry są w nich do oglądania, a długość i podpory zmienia się na rzucie. Otwiera się sztuka, która niesie najwięcej. Płyta ma zamiast sztuk rozstaw, „⌀8 co 190”, z suwakiem.
-- **Słup i stopa otwierają się na swoich ekranach**, tą samą strzałką w obie strony. Nie powstaje osobny projekt: dokumentem zostaje strop, każda zmiana od razu się w nim zapisuje, a po powrocie to jeden krok cofania. Siły należą do stropu, więc są szare i nie da się ich chwycić. Znika też to, co w stropie nie ma sensu: wspornik, ława i przekrój słupa na ekranie stopy. „Policz stopę” otwiera stopę spod tego słupa, a nie nową.
+- **Słup i stopa otwierają się na swoich ekranach**, tą samą strzałką w obie strony. Nie powstaje osobny projekt: dokumentem zostaje strop, a każda zmiana od razu się w nim zapisuje i jest osobnym krokiem cofania, także po powrocie. Siły należą do stropu, więc są szare i nie da się ich chwycić. Znika też to, co w stropie nie ma sensu: wspornik, ława i przekrój słupa na ekranie stopy. „Policz stopę” otwiera stopę spod tego słupa, a nie nową.
 - **Dobierz** idzie od płyty po stopę i zmienia wymiary tylko tam, gdzie pręty nie wystarczą. Potem jedno zdanie mówi, które wymiary są nowe. „Same pręty” żadnego nie ruszają. Oba to jeden krok cofania.
 - **Dwie metody w płycie.** Nad prętami płyty stoi wybór „Sprężyście” albo „Po wyrównaniu”, a pod nim oba momenty obok siebie, w najbardziej obciążonym przęśle i nad podporą. Komplet miejsc jest w opisie obliczeń.
 - **Odporność ogniowa** to jeden wiersz pod listą, dla całego stropu. Każdy element pokazuje potem to samo, co pokazałby otwarty osobno. Gdy tablica nie obejmuje słupa, zdanie na górze mówi „Bez pożaru strop spełnia warunki” i dlaczego.
@@ -341,7 +341,7 @@ Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: b
 ### Agent
 
 - **Strona z menu**, w grupie „O programie”. Po lewej jedno zdanie o stanie, po prawej to, co trzeba zrobić: przed włączeniem pięć zdań, po włączeniu gotowe polecenie z przyciskiem. Połączenie adresem i wymiana tokenu są zwinięte.
-- **Zmiana agenta** daje dymek „Agent: wysokość przekroju 500 → 550 mm” z przyciskiem `Cofnij`. Nic nie pyta i nie zasłania bryły. Pyta tylko usunięcie projektu.
+- **Zmiana agenta** daje dymek „Agent: wysokość przekroju 500 → 550 mm” z przyciskiem `Cofnij`. Przycisk znika po następnej zmianie, tak samo jak po „Wstawiono belkę” i „Strop zastąpił”. Nic nie pyta i nie zasłania bryły. Pyta tylko usunięcie projektu.
 - **Ostatnie zmiany** otwartego dokumentu stoją na tej stronie, a na wydruku jest zdanie, co zmieniono z pomocą AI i że liczyło Strzemię.
 - **Rozmowy tu nie ma.** Człowiek pisze w swoim programie, a w oknie widzi skutek.
 
@@ -359,7 +359,7 @@ Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: b
 | D, K, M, Z, O | grupa danych. B i P, od dawnych nazw, dalej działają |
 | L | na Wykresach: linia wpływu, a drugi raz wykresy |
 | Esc | cofa po jednym poziomie: prawy pasek, strona z menu, zaznaczenie, grupa |
-| ⌘Z, ⇧⌘Z | cofnij, ponów |
+| ⌘Z, ⇧⌘Z | cofnij, ponów. Gdy krok nie dotyczył otwartej belki, słupa albo stopy, ekran wraca na rysunek, żeby było widać, co się zmieniło |
 
 Na rysunku konstrukcji litery grup należą do niej, a reszta działa tak samo.
 

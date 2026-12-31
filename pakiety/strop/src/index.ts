@@ -7,7 +7,7 @@ export {
   type Oddana, type Pole, type Sila, type SilaStyku, type Sily, type SilySztuki, type Skladniki, type SkrajneStyku,
 } from './sily.ts';
 export { NAZWY_ZESTAWOW, zawyzenie, zdanieZawyzenia, zestawySil, type IdZestawu, type Zawyzenie, type ZestawSil } from './slup.ts';
-export { materialyStropu, slupZUkladu, stopaZUkladu, ukladSlupa, ukladStopy, zSilamiStropu } from './na-uklad.ts';
+export { materialyStropu, slupZUkladu, stopaZUkladu, ukladSlupa, ukladStopy } from './na-uklad.ts';
 export {
   bezPretow, czyZeStyku, zeStropu, doSprawdzenia, naGranicyElementu, projektZSilami, przelicz, sprawdzElement, stanElementu,
   type PoliczonyStrop, type SkrotWyniku, type Sprawdzone, type StanElementu, type WynikElementu, type WynikSztuk,

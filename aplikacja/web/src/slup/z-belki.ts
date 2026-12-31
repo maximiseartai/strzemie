@@ -2,7 +2,7 @@
 import type { Podpora, Projekt, ZakresReakcji } from '@strzemie/silnik';
 import { slupNaPodporach, type Uklad } from '@strzemie/uklady';
 import { useProjekt } from '../stan/projekt.ts';
-import { useUklad, zamknijPret } from '../stan/uklad.ts';
+import { useUklad, zamknijElement } from '../stan/uklad.ts';
 import { jestPionowy, konce, wWezle, wezel } from '@strzemie/edycja/uklad';
 import { przykladoweZbrojenie } from '@strzemie/edycja/slup';
 import { otworzSlupPodBelka, otworzSlupRamy } from './otworz.ts';
@@ -43,6 +43,6 @@ export async function otworzSlupPodpory(podpora: Podpora, reakcje: ZakresReakcji
   const slupy = wWezle(uklad, podpora.id).filter((p) => jestPionowy(...konce(uklad, p)));
   const pod = slupy.find((p) => konce(uklad, p).some((w) => w.y < y - 1e-6)) ?? slupy[0];
   if (!pod) return;
-  zamknijPret();
+  zamknijElement();
   otworzSlupRamy(pod.id);
 }

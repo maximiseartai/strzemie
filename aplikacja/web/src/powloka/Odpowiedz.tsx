@@ -13,7 +13,7 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza, useZapas } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useDokument } from '../stan/dokument.ts';
-import { useUklad, wrocDoStropu, zamknijPret } from '../stan/uklad.ts';
+import { useUklad, zamknijElement } from '../stan/uklad.ts';
 import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { otworz, pokazObliczenia, pokazPanel, useWidok, wskazX } from '../stan/widok.ts';
 import { daSieZbadac, odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
@@ -41,8 +41,8 @@ export default function Odpowiedz() {
 /** Pręt albo element stropu otwarty na własnym ekranie: skąd jest i jak tam wrócić. Esc robi to samo. */
 export function PowrotDoKonstrukcji() {
   const nazwa = useDokument((d) => d.tresc.nazwa);
-  const [pret, zeStropu] = [useUklad((s) => s.pret !== null), useUklad((s) => s.zeStropu !== null)];
-  return !pret && !zeStropu ? null : <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={pret ? zamknijPret : wrocDoStropu}>{nazwa}</Przycisk></div>;
+  const otwarty = useUklad((s) => s.pret !== null || s.zeStropu !== null);
+  return otwarty ? <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={zamknijElement}>{nazwa}</Przycisk></div> : null;
 }
 /** O pręcie konstrukcji mówimy jego nazwą z rysunku. */
 const useNazwanyPret = (): ((zdanie: string) => string) => {

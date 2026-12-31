@@ -4,7 +4,7 @@ import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { dokument, jestBelka, jestPowierzchnia, jestTeczka, naEkranieUklad, type Tresc } from '../stan/dokument.ts';
 import { narysujOdNowa } from '../scena/plotna.ts';
-import { jestSamaBelkaStalowa, jestSamymSlupem, otworzPret, pokazSlup, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
+import { jestSamaBelkaStalowa, jestSamymSlupem, pokazSlup, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import { otworzElement as zaznaczICzesc, useWidok, type Zaznaczenie } from '../stan/widok.ts';
 
 const ZRZUT_PX = 1000;
@@ -49,7 +49,7 @@ export async function otworzNaEkranie(id: string, nr = 0): Promise<boolean> {
   if (!uklad || !pret) return false;
 
   if (daSieOtworzycSlup(uklad, pret)) pokazSlup(id);
-  else if (daSieOtworzyc(uklad, pret)) otworzPret((await import('../uklad/otwarty-pret.ts')).otwartyPret(uklad, id));
+  else if (daSieOtworzyc(uklad, pret)) (await import('../uklad/otwarty-pret.ts')).otworzRygiel(id);
   else return false;
 
   return true;
