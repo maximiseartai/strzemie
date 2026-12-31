@@ -10,7 +10,7 @@ import { dokladnie, uproszczenie } from '../src/obliczenia/drogi.ts';
 import { sekcjePozycji } from '../src/opis/pozycja.tsx';
 import { doDopisaniaRamy } from '../src/opis/rama/brakuje.ts';
 import { kartkaRamy } from '../src/opis/rama/pozycje.tsx';
-import { obciazeniaZeStropow, stropyRamy } from '../src/opis/rama/stropy.tsx';
+import { obciazeniaZeStropow } from '../src/opis/rama/stropy.tsx';
 import { opisRamy, type OpisRamy } from '../src/opis/rama/tresc.ts';
 import { wstepneRygle, wymiaryWstepneRamy } from '../src/opis/rama/wstepne.tsx';
 import { kartkaStropu } from '../src/opis/strop.tsx';
@@ -20,6 +20,7 @@ import { zmienZbrojenie } from '../src/slup/model.ts';
 import { zeStopaRamy } from '../src/stopa/model.ts';
 import { otwartyPret } from '../src/uklad/belka.ts';
 import { zmienObciazenie, zWartoscia } from '../src/uklad/model.ts';
+import { stropyRamy } from '../src/uklad/stropy.ts';
 import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
 
 const SZEROKOSC = 700;

@@ -2,11 +2,11 @@ import { czyPozar, TABELA_ODDZIALYWAN } from '@strzemie/silnik';
 import { jestKlimatyczne, maBeton, type ElementUkladu, type Uklad } from '@strzemie/uklady';
 import { slupNaWezle } from '../../stopa/slup-nad-stopa.ts';
 import { pret } from '../../uklad/model.ts';
+import { stropyRamy } from '../../uklad/stropy.ts';
 import { RYSUNEK_BELKI, RYSUNEK_ELEMENTU } from '../brakuje.ts';
 import { tytulPozycji } from '../kartka.ts';
 import type { DoDopisania } from '../koniec.tsx';
 import { zakresSlowami } from '../tresc.ts';
-import { stropyRamy } from './stropy.tsx';
 import { wstepneRygle } from './wstepne.tsx';
 import { NR_RAMY, type BezPretow, type OpisRamy, type PozycjaRamy } from './tresc.ts';
 
