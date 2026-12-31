@@ -18,6 +18,8 @@ import { czySkreca, minimumStrzemion } from './konstrukcja.ts';
 import { silaPrzyPodporach } from './przypodporze.ts';
 import { najwiekszyCot, nosnoscScinania } from './scinanie.ts';
 import { wSytuacji } from './sytuacje.ts';
+import { element } from '../krotki.ts';
+import { PracaTarcz } from '../tarcza/tarcze.ts';
 import { miejscaWymiarowania, wymiarujZginanie, type DanaWymiarowania } from './wymiarowanie.ts';
 import { najmniejszeD, pl, tex, texKrotko as t, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { poleZaPrzekrojem, zakotwieniaGrup } from './zakotwienie.ts';
@@ -176,6 +178,8 @@ function obciazeniePo({ odOsi, V }: Wykres, dokad: number): number | null {
   return q > 0 && proste && nastepna > 0 && Math.abs(V[0]! - q * odOsi[nastepna]! - V[nastepna]!) < 1e-6 * Math.abs(V[0]!) ? q : null;
 }
 
+const stacjaPrzy = ({ x: stacje }: Model, x: number): number => stacje.reduce((naj, v, i) => (Math.abs(v - x) < Math.abs(element(stacje, naj) - x) ? i : naj), 0);
+
 const sekcjaPrzy = (model: Model, x: number): Sekcja => model.sekcje.find((s) => x >= s.odX - 1e-9 && x <= s.doX + 1e-9)!;
 
 const NAZWY: Record<string, string> = {
@@ -291,8 +295,10 @@ function zaprojektujMiejsce({ model, analiza, lbd, strzemiona, zasady, konstrukc
   const sekcja = sekcjaPrzy(model, wMiejscu(xD));
   const Asl = poleZaPrzekrojem(model, sekcja, strona, lbd, d, wMiejscu(xD));
 
+  const zTarczy = PracaTarcz.belki(model)?.krokRamienia(stacjaPrzy(model, wMiejscu(xD)), strona);
+
   const nosnosc = (rozstaw: number, cotTheta: number, slad?: Krok[]) =>
-    nosnoscScinania(model, { ...sekcja, strzemiona: strzemiona(rozstaw) }, { VEd: VEdD, MEd: strona === 'dol' ? 1 : -1, TEd: 0, Asl, cotTheta }, slad);
+    nosnoscScinania(model, { ...sekcja, strzemiona: strzemiona(rozstaw) }, { VEd: VEdD, MEd: strona === 'dol' ? 1 : -1, TEd: 0, Asl, cotTheta, zTarczy }, slad);
 
   const { Asw, srednica, ramiona } = strzemiona(1);
   const pod45 = nosnosc(ROZSTAWY_STRZEMION[0], 1);

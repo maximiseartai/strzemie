@@ -16,6 +16,7 @@ import { przypadkiPodstawowe } from '../statyka/belka.ts';
 import { ROZSTAWY_STRZEMION } from '../strzemiona.ts';
 import type { SprawdzenieZeZrodlem as Sprawdzenie } from '../normy.ts';
 import { wykazStali } from '../wykaz/pozycje.ts';
+import { nachodzacePodpory, oparcieWProjekcie } from '../oparcie.ts';
 import { wymaganieSiatki } from '../tarcza/siatka.ts';
 import { elementSprawdzenia, opisGrupy, opisStrefy, stacjaSprawdzenia } from './elementy.ts';
 import { ocenBelke, przekroczone, type Ocena } from './ocena.ts';
@@ -75,7 +76,8 @@ export function dobierzZbrojenie(projekt: Projekt): Dobor {
   const dzis = analizuj(projekt);
   if (!dzis.ok) return { przekroczone: [], propozycje: [] };
   const zle = dzis.analiza.sprawdzenia.filter(przekroczone);
-  const start = zle.length > 0 ? stan(projekt) : null;
+  const nachodza = nachodzacePodpory(projekt.belka.podpory, (s) => oparcieWProjekcie(projekt, s)) !== null;
+  const start = zle.length > 0 && !nachodza ? stan(projekt) : null;
   if (!start) return { przekroczone: zle, propozycje: [] };
 
   const przed = { sprawdzenia: dzis.analiza.sprawdzenia, stal: wykazStali(projekt, dzis).masa, beton: objetosc(dzis.model.geometria.A, projekt) };

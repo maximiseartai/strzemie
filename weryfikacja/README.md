@@ -242,6 +242,8 @@ Wykorzystanie różni się najbardziej, bo silnik szuka najgorszego miejsca co k
 
 ## Moment nad podporą
 
+`timoszenko.py` dokłada do prętów PyNite odkształcenie od siły poprzecznej, którego biblioteka nie ma. `podpory.py` i `studia.py` liczą belki, które mogą być krótkie jak tarcza, na oba sposoby, a porównanie bierze ten, który wynika z 5.3.1(3).
+
 `tarcze.py` losuje 120 belek krótszych niż trzy wysokości (ziarno 20261231). Siły liczy z elementów Timoszenki, a ściąg, krzyżulec, zakotwienie i siatkę od nowa z 5.3.1(3), 6.5 i 9.7 i z ramienia sił w zeszycie 240 DAfStb. Porównuje też kombinacje: każde obciążenie stałe raz z większym, raz z mniejszym współczynnikiem.
 
 `lico.py` losuje 100 belek ciągłych (ziarno 20261230) z 230 podporami pośrednimi: część zespolona z belką, część ze słupem, który hamuje obrót, część zwykła. Siły liczy metodą przemieszczeń z węzłami w licach i przegląda po kolei wszystkie kombinacje 6.10a i 6.10b. Moment pełnego utwierdzenia bierze z osobnej belki o rozpiętości w świetle, a silnik z pola wykresu momentów.

@@ -679,8 +679,7 @@ function radaNaZginanie(belka: Belka, wytezenia: Tablica, przesuniete: Analiza['
 }
 
 /** Największy rozstaw istniejących strzemion, który przeniesie siłę, mm. null = nie wytrzyma już beton. */
-function potrzebnyRozstaw(model: Model, d: number, Asw: number, { naStrzemiona, naBeton }: SilaNaKratownice): number | null {
-  const z = 0.9 * d;
+function potrzebnyRozstaw(model: Model, z: number, Asw: number, { naStrzemiona, naBeton }: SilaNaKratownice): number | null {
   const cot = najwiekszyCot(model, naBeton, (model.geometria.bw * z * ni(model) * fcd(model)) / 2e3);
 
   return cot === null ? null : (Asw * z * fywd(model) * cot) / (naStrzemiona * 1e3);
@@ -700,7 +699,7 @@ function sprawdzScinanie(belka: Belka, wytezenia: Tablica, scinania: ScinanieSta
   const rada = (): string => {
     if (v.d === 0) return `W ${wx} brakuje prętów podłużnych po stronie rozciąganej, a bez nich strzemiona nie mają się o co oprzeć. Dodaj pręty ${NAZWA[v.strona]}.`;
     const Asw = s?.Asw ?? 2 * model.geometria.srodniki.length * poleKola(8);
-    const rozstaw = potrzebnyRozstaw(model, v.d, Asw, { naStrzemiona: v.udzialSily * sila.wOdleglosciD[i]!, naBeton: sila.pelna[i]! });
+    const rozstaw = potrzebnyRozstaw(model, Math.min(0.9 * v.d, belka.tarcze?.ramie(i, v.strona) ?? Infinity), Asw, { naStrzemiona: v.udzialSily * sila.wOdleglosciD[i]!, naBeton: sila.pelna[i]! });
 
     if (decyduje === 'zmiazdzenie' || rozstaw === null) {
       return `W ${wx} miażdży się beton, więc gęstsze strzemiona nie pomogą. Zwiększ szerokość lub wysokość środnika albo klasę betonu.`;

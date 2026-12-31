@@ -5,6 +5,7 @@
  * wewnętrzne, więc V przy podporze skrajnej to reakcja, a nie zero.
  */
 import { ID_CIEZARU_WLASNEGO, ID_OSIADANIA } from '../dane/oddzialywania.ts';
+import { element } from '../krotki.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { sinCos } from '../przekroj/kat.ts';
 import { obrotBelki, skladowe, type Plaszczyzna } from '../przekroj/kierunek.ts';
@@ -240,6 +241,12 @@ const POPRAWKI = 4;
 /** Kończymy, gdy poprawka jest mniejsza niż ta część największego momentu. */
 const DOKLADNOSC_POPRAWKI = 2e-3;
 
+const wzrostPodatnosci = ({ beton: { Ecm }, geometria: { I } }: Model, podatnosc: Tablica): number => {
+  const najsztywniej = podatnosc.reduce((naj, f) => (f > 0 ? Math.min(naj, f) : naj), Infinity);
+
+  return Number.isFinite(najsztywniej) ? Math.max(1, najsztywniej * Ecm * I * 1e-9) : 1;
+};
+
 /**
  * Ugięcie belki zarysowanej, mm. Momenty `M` policzono dla stałej sztywności, a zarysowane odcinki są bardziej podatne, więc krzywizna od nich
  * nie pasuje do podpór. W belce ciągłej momenty nad podporami zmieniają się wtedy o tyle, żeby belka znów leżała na wszystkich, a
@@ -253,12 +260,31 @@ export function przygotujUgiecie(
   const n = x.length;
   const zera = new Float64Array(n);
   const naScinanie = podatnoscNaScinanie(model, plaszczyzna);
-  const wyznaczalna = naScinanie === 0 && przygotujZgodnosc(podzial, { x, podatnosc: new Float64Array(n).fill(1), naScinanie }).nadliczbowe === 0;
+  const wyznaczalna = przygotujZgodnosc(podzial, { x, podatnosc: new Float64Array(n).fill(1), naScinanie }).nadliczbowe === 0;
+
+  const samoSciecie = (M: Tablica, zPelzaniem: number): Tablica => {
+    const w = new Float64Array(n);
+    uzgodnij(przygotujZgodnosc(usztywnij(podzial), { x, podatnosc: zera, naScinanie: zPelzaniem }), {
+      M: M.slice(), V: new Float64Array(n), qa: zera, qb: zera, wymuszona: 0, momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania: new Float64Array(podzial.wezly.length),
+    }, w);
+
+    return naMilimetry(w);
+  };
+
   return (M, { krzywizna, podatnosc }, prawo, podatne) => {
-    if (wyznaczalna) return calkujKrzywizne(model, krzywizna, 1, plaszczyzna, podatne);
+    const zPelzaniem = naScinanie * wzrostPodatnosci(model, podatnosc);
+
+    if (wyznaczalna) {
+      const zgiecie = calkujKrzywizne(model, krzywizna, 1, plaszczyzna, podatne);
+
+      if (naScinanie === 0) return zgiecie;
+      const sciecie = samoSciecie(M, zPelzaniem);
+
+      return zgiecie.map((v, i) => v + element(sciecie, i));
+    }
+
     const { osiadania, obroty } = ruchWezlow(model, podzial, 1, plaszczyzna, podatne);
     const w = new Float64Array(n);
-    const zPelzaniem = naScinanie * podatnosc.reduce((naj, f) => Math.min(naj, f), Infinity) * model.beton.Ecm * model.geometria.I * 1e-9;
     const moment = M.slice();
     const prog = DOKLADNOSC_POPRAWKI * M.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
     let krok = 1;

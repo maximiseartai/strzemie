@@ -295,7 +295,7 @@ function policzScinanie(o: PrzekrojWOgniu, sily: Obwiednia, zimna: BelkaNaZimno,
 
     return nosnoscScinania(model, { ...sekcja, strzemiona }, {
       VEd: naZimno.pelna[i]!, VEdNaStrzemiona: naZimno.wOdleglosciD[i]!,
-      MEd: strona === 'dol' ? Math.max(0, Mmax[i]!) : Math.min(-1e-9, Mmin[i]!), TEd: Math.max(Math.abs(Tmin[i]!), Math.abs(Tmax[i]!)),
+      MEd: strona === 'dol' ? Math.max(0, Mmax[i]!) : Math.min(-1e-9, Mmin[i]!), TEd: Math.max(Math.abs(Tmin[i]!), Math.abs(Tmax[i]!)), zTarczy: PracaTarcz.belki(model)?.krokRamienia(i, strona),
     }).cotTheta;
   };
 
