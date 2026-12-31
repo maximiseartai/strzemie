@@ -154,7 +154,12 @@
   gap: var(--o-2);
   padding: var(--o-3) var(--brzeg);
 }
-.zapis h2 {
+.zapisMacierzy {
+  display: grid;
+  gap: var(--o-2);
+  padding: var(--o-3) var(--brzeg);
+}
+:is(.zapis, .zapisMacierzy) h2 {
   grid-column: 1 / -1;
   color: var(--tekst-2);
   font-weight: 400;

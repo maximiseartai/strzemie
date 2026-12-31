@@ -4,7 +4,7 @@
  *
  * Znaki jak na zajęciach: u w prawo, v w dół, φ i moment zgodnie z zegarem. Belka ma w węźle v i φ, rama także u, a kratownica u i v.
  */
-import { jestKratownica, obrotWPlaszczyznie, ostrzezenia, policzBezOstrzezen, policzUklad, przegubNaKoncu, rachunek, zbudujModel, type Policzony, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
+import { jestKratownica, obrotWPlaszczyznie, ostrzezenia, policzBezOstrzezen, policzUklad, przegubNaKoncu, rachunek, zbudujModel, type Policzony, type PretModelu, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { iloczyn2, kierunekPodpory, osiePretaKartki, RUCHY_KARTKI, silyUtwierdzonego, silyWezla, wypadkowePreta, ZNAK_RUCHU, type Plaski, type RuchKartki } from './kartka.ts';
 import { ukladRownan } from './lancuch.ts';
 import { postawBlokady, samaSztywnosc, stanBlokady, type SilyKoncowe, type SilyPreta } from './metodaPrzemieszczen.ts';
@@ -13,6 +13,15 @@ import { ruchPodpory } from './praca.ts';
 import { mnoznikiPrzyczyn, odPrzyczyn, PRZYCZYNY, type Przyczyna } from './zadanie.ts';
 
 export type CoPrzemieszczenie = 'u' | 'v' | 'fi';
+
+export interface KoniecElementu {
+  pret: string;
+  koniec: 'od' | 'do';
+}
+
+export interface OpcjeMacierzy {
+  redukcja?: boolean;
+}
 
 export interface Przemieszczenie {
   wezel: string;
@@ -24,6 +33,7 @@ export interface Przemieszczenie {
   podpora: 'zablokowane' | number | null;
   /** O ile podpora sama się ruszyła. */
   oIle: number;
+  wPrzegubie: KoniecElementu | null;
 }
 
 /** Element ma tyle rodzajów, ile miejsc na przegub. Obrót w przegubie znika z macierzy, czyli robi się redukcję statyczną. */
@@ -111,7 +121,7 @@ export function wzoryElementu(typ: TypElementu, zEA: boolean): Pick<Element, 'sw
   };
 }
 
-export function metodaMacierzowa(zadany: Uklad): WynikMacierzowej {
+export function metodaMacierzowa(zadany: Uklad, { redukcja = true }: OpcjeMacierzy = {}): WynikMacierzowej {
   const kratownica = (() => { const w = policzBezOstrzezen(zadany); return w.ok && jestKratownica(w); })();
   const { prety: zadane } = zbudujModel(zadany);
   const bezEA = zadany.prety.some((p) => { const s = zadany.przekroje.find((q) => q.id === p.przekroj)!; return s.rodzaj === 'sztywnosc' && s.EA === undefined; });
@@ -139,13 +149,19 @@ export function metodaMacierzowa(zadany: Uklad): WynikMacierzowej {
     const jedno = (co: CoPrzemieszczenie): Przemieszczenie => {
       const ruch: RuchKartki = co === 'u' ? 'x' : co === 'v' ? 'y' : 'wokolZ';
       const v = podpora?.wiezy[ruch] ?? 'wolny';
-      return { wezel: id, nr, co, kierunek: ruch === 'wokolZ' ? null : kierunekPodpory(uklad, nr, ruch), podpora: v === 'wolny' ? null : v === 'zablokowany' ? 'zablokowane' : v.sztywnosc, oIle: ZNAK_RUCHU[ruch] * ruchPodpory(osiadanie, id, ruch) };
+      return { wezel: id, nr, co, kierunek: ruch === 'wokolZ' ? null : kierunekPodpory(uklad, nr, ruch), podpora: v === 'wolny' ? null : v === 'zablokowany' ? 'zablokowane' : v.sztywnosc, oIle: ZNAK_RUCHU[ruch] * ruchPodpory(osiadanie, id, ruch), wPrzegubie: null };
     };
-    return [...(rodzaj === 'belka' ? [] : [jedno('u')]), jedno('v'), ...(rodzaj !== 'kratownica' && obracaSie(nr) ? [jedno('fi')] : [])];
+    const wPrzegubach = redukcja || rodzaj === 'kratownica' ? [] : model.prety.flatMap((p) => (['od', 'do'] as const).flatMap((koniec): Przemieszczenie[] =>
+      (p[koniec] === nr && przegub(p.nr, koniec) ? [{ wezel: id, nr, co: 'fi', kierunek: null, podpora: null, oIle: 0, wPrzegubie: { pret: p.dane.id, koniec } }] : [])));
+    return [...(rodzaj === 'belka' ? [] : [jedno('u')]), jedno('v'), ...(rodzaj !== 'kratownica' && obracaSie(nr) ? [jedno('fi')] : []), ...wPrzegubach];
   });
-  const numer = (w: number, co: CoPrzemieszczenie) => przemieszczenia.findIndex((q) => q.nr === w && q.co === co);
+  const numer = (p: PretModelu, { co, koniec }: Element['swoje'][number]) => {
+    const wlasny = co === 'fi' && przegub(p.nr, koniec);
+
+    return przemieszczenia.findIndex((q) => (wlasny ? q.wPrzegubie?.pret === p.dane.id && q.wPrzegubie.koniec === koniec : q.wPrzegubie === null && q.nr === p[koniec] && q.co === co));
+  };
   const elementy = model.prety.map((p): Element => {
-    const typ: TypElementu = przegub(p.nr, 'od') ? (przegub(p.nr, 'do') ? 'przegubowy' : 'przegubOd') : przegub(p.nr, 'do') ? 'przegubDo' : 'sztywny';
+    const typ: TypElementu = !redukcja && rodzaj !== 'kratownica' ? 'sztywny' : przegub(p.nr, 'od') ? (przegub(p.nr, 'do') ? 'przegubowy' : 'przegubOd') : przegub(p.nr, 'do') ? 'przegubDo' : 'sztywny';
     const { swoje, wzory } = wzoryElementu(typ, rodzaj !== 'belka');
     const [EI, EA] = [obrotWPlaszczyznie(p.osie) === 'obrot' ? p.cechy.E * p.cechy.I : p.cechy.E * p.cechy.Ibok, p.cechy.EA];
     const lokalna = wzory.map((w) => w.map((q) => (q ? (q.k * (q.czego === 'EA' ? EA : EI)) / p.L ** q.potega : 0)));
@@ -172,7 +188,7 @@ export function metodaMacierzowa(zadany: Uklad): WynikMacierzowej {
       });
     };
     return {
-      nr: p.nr, id: p.dane.id, konce: [p.dane.od, p.dane.do], L: p.L, EI, EA, typ, swoje, wzory, lokalna, T, K, numery: swoje.map((q) => numer(p[q.koniec], q.co)),
+      nr: p.nr, id: p.dane.id, konce: [p.dane.od, p.dane.do], L: p.L, EI, EA, typ, swoje, wzory, lokalna, T, K, numery: swoje.map((q) => numer(p, q)),
       kat: (Math.atan2(osie.wzdluz[1], osie.wzdluz[0]) * 180) / Math.PI, R0: { sily: R0('sily'), temperatura: R0('temperatura'), osiadanie: R0('osiadanie') },
     };
   });
@@ -183,13 +199,13 @@ export function metodaMacierzowa(zadany: Uklad): WynikMacierzowej {
   przemieszczenia.forEach((q, i) => { if (typeof q.podpora === 'number') K[i]![i]! += q.podpora; });
   const zloz = (prz: Przyczyna) => { const t = przemieszczenia.map(() => 0); for (const e of elementy) e.numery.forEach((i, a) => { t[i]! += e.R0[prz][a]!; }); return t; };
 
-  const podstawowy = policzUklad(postawBlokady(uklad, przemieszczenia.map(({ wezel, co }) => ({ wezel, ruch: co === 'u' ? 'x' : co === 'v' ? 'y' : 'wokolZ' }))));
+  const podstawowy = policzUklad(postawBlokady(uklad, przemieszczenia.filter((q) => q.wPrzegubie === null).map(({ wezel, co }) => ({ wezel, ruch: co === 'u' ? 'x' : co === 'v' ? 'y' : 'wokolZ' }))));
   if (!podstawowy.ok) return { ok: false, powod: podstawowy.uwagi[0]!.tresc };
   return {
     ok: true,
     metoda: {
       uklad, wprost, uwagi: ostrzezenia(wprost, podstawowy), rodzaj, przemieszczenia, elementy, K, R0: { sily: zloz('sily'), temperatura: zloz('temperatura'), osiadanie: zloz('osiadanie') },
-      P: przemieszczenia.map((q) => { const F = silyWezla(wprost, 0, q.nr); return q.kierunek ? iloczyn2([F[0], F[1]], q.kierunek) : F[2]; }),
+      P: przemieszczenia.map((q) => { if (q.wPrzegubie) return 0; const F = silyWezla(wprost, 0, q.nr); return q.kierunek ? iloczyn2([F[0], F[1]], q.kierunek) : F[2]; }),
       wolne: przemieszczenia.flatMap((q, i) => (q.podpora === 'zablokowane' ? [] : [i])), podstawowy,
       porownawcza: kratownica ? Math.min(...elementy.map((e) => e.EA)) : sztywnoscPorownawcza(zadany), przyjeteEA: bezEA && rodzaj === 'rama' ? EA_DO_EI : null,
     },
@@ -250,5 +266,8 @@ export function silyMacierzowe(m: MetodaMacierzowa, przyczyny: readonly Przyczyn
 }
 
 /** Stan układu przy tych przemieszczeniach, do wykresów i odkształcenia. Z samych zer i jednej jedynki robi się kolumnę macierzy K. */
-export const stanPrzyQ = (m: MetodaMacierzowa, przyczyny: readonly Przyczyna[], q: readonly number[]): Rachunek =>
-  stanBlokady(m.uklad, m.podstawowy, rachunek(m.podstawowy, mnoznikiPrzyczyn(m.podstawowy, przyczyny).map((v, i) => (i < PRZYCZYNY.length ? v : q[i - PRZYCZYNY.length]!))));
+export function stanPrzyQ(m: MetodaMacierzowa, przyczyny: readonly Przyczyna[], q: readonly number[]): Rachunek {
+  const wezlowe = q.filter((_, i) => m.przemieszczenia[i]!.wPrzegubie === null);
+
+  return stanBlokady(m.uklad, m.podstawowy, rachunek(m.podstawowy, mnoznikiPrzyczyn(m.podstawowy, przyczyny).map((v, i) => (i < PRZYCZYNY.length ? v : wezlowe[i - PRZYCZYNY.length]!))));
+}

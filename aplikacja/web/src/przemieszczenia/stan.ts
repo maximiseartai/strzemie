@@ -11,6 +11,8 @@ export type Zrodlo = 'moja' | IdPrzykladu;
 export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania';
 export type Przyczyny = Przyczyna | 'razem';
 
+export type LiczbyMacierzy = 'przezSztywnosc' | 'wprost';
+
 interface StanEkranu {
   zrodlo: Zrodlo;
   /** Zmieniona kopia. null = zadanie prosto ze źródła. */
@@ -51,6 +53,8 @@ interface StanEkranu {
   element: number | null;
   pole: readonly [number, number] | null;
   etap: 'calosc' | 'skreslona' | 'rozwiazana';
+  redukcjaStatyczna: boolean;
+  liczbyMacierzy: LiczbyMacierzy;
 
   /** Nośność graniczna: przeguby plastyczne i moment M_pl każdego pręta, kNm. Pręt bez wpisu ma `MPL`. */
   przeguby: Miejsce[];
@@ -71,7 +75,7 @@ interface StanEkranu {
   otwarte: string[];
 }
 
-const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, kierunek: 'y', P: 2, obroty: 300 }, postac: 0, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
+const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, kierunek: 'y', P: 2, obroty: 300 }, postac: 0, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,

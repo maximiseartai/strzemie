@@ -141,6 +141,21 @@ test('macierzowo na ramie: wskazane pole mówi, z których prętów jest suma', 
   await expect(await otworzKrok(page, 'reakcje')).toContainText('zgodnie z zegarem');
 });
 
+test('macierz w kN i metrach, a obrót w przegubie jako niewiadoma, bez zmiany sił', async ({ page }) => {
+  await otworz(page, 'Metoda przemieszczeń, macierzowo', 'Rama z przegubem');
+  await otworzKrok(page, 'silyElementow');
+  const sily = krok(page, 'silyElementow').getByRole('region', { name: 'Siły na końcach elementów' }).getByRole('table');
+  const [przed, rozmiar] = [await sily.innerText(), await zdanie(page).innerText()];
+  await page.getByRole('button', { name: 'W kN i m' }).click();
+  await otworzKrok(page, 'agregacja');
+  await expect(krok(page, 'agregacja')).toContainText('w kN/m, kN i kNm');
+  await page.getByRole('button', { name: 'Z obrotem' }).click();
+  await expect(zdanie(page)).not.toHaveText(rozmiar);
+  await otworzKrok(page, 'numeracja');
+  await expect(krok(page, 'numeracja')).toContainText('jego obrót ma własny numer');
+  expect(await sily.innerText()).toBe(przed);
+});
+
 test('nośność graniczna belki: przeguby z ręki, przesuwany przegub i dwa oszacowania, które się spotykają', async ({ page }) => {
   await otworz(page, 'Nośność graniczna', 'Belka na trzech podporach');
   await expect(zdanie(page)).toHaveText('Gdzie się złamie?');
