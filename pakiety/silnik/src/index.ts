@@ -72,7 +72,7 @@ export { obrotBelki, podporaWBok, podporyWzdluz, przestrzenBelki, skladowe, trzy
 
 export { NAZWY_POMYLEK, POMYLKI, zPomylka, type BelkaZPomylka, type IdPomylki } from './pomylka/pomylki.ts';
 
-export { skutekPomylki, type SkutekPomylki, type StanBelkiZPomylka, type Werdykt, type WynikPomylki } from './pomylka/skutek.ts';
+export { skutekPomylki, skutkiPomylek, type SkutekPomylki, type StanBelkiZPomylka, type Werdykt, type WynikPomylki } from './pomylka/skutek.ts';
 
 export { zdanieLiczby, zdanieSkutku } from './pomylka/slowa.ts';
 

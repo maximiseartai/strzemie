@@ -1,6 +1,6 @@
 /** Spis widoków. Zakładki powstają z tej listy, więc nowy widok dopisuje się tylko tutaj, a stronę także w menu nagłówka. */
 import { createElement, lazy, useState, type ComponentType } from 'react';
-import { Box, Calculator, FileInput, FileOutput, Rotate3d, Search, Target, Weight, Zap } from 'lucide-react';
+import { Box, Calculator, FileInput, FileOutput, HardHat, Rotate3d, Search, Target, Weight, Zap } from 'lucide-react';
 import { slupNaEkranie, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
 import { ZnakGruntu, ZnakKlockow, ZnakPodpor, ZnakPretow, ZnakProby, ZnakPrzemieszczenia, ZnakRoznicy, ZnakRzutu, ZnakWykresow, ZnakZadania, type Znak } from '../ui/znaki.tsx';
@@ -96,6 +96,7 @@ export const WIDOKI_SLUPA: Readonly<Record<Exclude<WidokBelki, '3d' | 'rzut' | '
 /** Strony, które otwiera przycisk albo menu. Nazwa i powrót do belki stoją na początku lewego paska. */
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka' | 'nowa'>>[] = [
   { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', znak: Weight, Widok: widok(() => import('../uniesie/index.tsx')) },
+  { id: 'pomylka', nazwa: 'Błąd na budowie', znak: HardHat, Widok: widok(() => import('../pomylka/index.tsx')) },
   { id: 'znajdz', nazwa: 'Znajdź belkę', znak: Search, Widok: widok(() => import('../znajdz/index.tsx')) },
   { id: 'prety', nazwa: 'Rozrysowanie prętów', znak: ZnakPretow, Widok: widok(() => import('../prety/index.tsx')) },
   { id: 'klocki', nazwa: 'Dowolny przekrój', znak: ZnakKlockow, Widok: widok(() => import('../klocki/index.tsx')) },

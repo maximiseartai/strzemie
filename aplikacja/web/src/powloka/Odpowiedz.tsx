@@ -1,6 +1,6 @@
 /** Jedno zdanie: czy belka wytrzyma, a pod nim jeden następny krok. Po kliknięciu w zdanie lista warunków. */
 import { useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, BookOpen, ChevronDown, Pencil, Play, SkipForward, Weight } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChevronDown, HardHat, Pencil, Play, SkipForward, Weight } from 'lucide-react';
 import type { Analiza, Projekt, Sprawdzenie, UkladZmienny, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
 import { pokazPole, poprawBlad } from '../dane/cel.ts';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
@@ -16,7 +16,7 @@ import { useDokument } from '../stan/dokument.ts';
 import { useUklad, wrocDoStropu, zamknijPret } from '../stan/uklad.ts';
 import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { otworz, pokazObliczenia, pokazPanel, useWidok, wskazX } from '../stan/widok.ts';
-import { odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
+import { daSieZbadac, odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Odnosnik } from '../ui/przejscia.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
@@ -103,7 +103,12 @@ function Wynik({ wynik }: { wynik: Policzone }) {
         {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
         <Przyciski>
           {przekroczony ? <><Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" />{pret?.analizuj ? null : <PrzyciskPropozycji />}</>
-            : pekniecie || pret ? null : <Przycisk znak={Weight} onClick={() => useWidok.setState({ strona: 'uniesie' })}>Ile jeszcze uniesie</Przycisk>}
+            : pekniecie || pret ? null : (
+              <>
+                <Przycisk znak={Weight} onClick={() => useWidok.setState({ strona: 'uniesie' })}>Ile jeszcze uniesie</Przycisk>
+                {daSieZbadac(projekt) ? <Przycisk znak={HardHat} onClick={() => useWidok.setState({ strona: 'pomylka' })}>Błąd na budowie</Przycisk> : null}
+              </>
+            )}
           {/* Wynik dotyczy zbrojenia, którego nikt jeszcze nie wybrał, więc to jest następny krok. */}
           {pret?.przyklad(projekt) ? <Przycisk znak={ZNAK_GRUPY.zbrojenie} onClick={() => otworz('zbrojenie')}>Zmień przykładowe zbrojenie</Przycisk> : null}
           {pekniecie?.odtworz && !naBryle ? <Przycisk znak={Play} onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}

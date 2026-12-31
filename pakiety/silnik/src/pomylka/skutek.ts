@@ -3,7 +3,7 @@ import { fazyBelki, mnoznikZawalenia, type FazaBelki } from '../nieliniowa/po-pe
 import type { Projekt } from '../schemat.ts';
 import type { KrokProby, Tablica } from '../wyniki.ts';
 import { miarkaBelki, type Miarka } from './miarka.ts';
-import { zPomylka, type IdPomylki } from './pomylki.ts';
+import { POMYLKI, zPomylka, type IdPomylki } from './pomylki.ts';
 import { rozkladZawalenia, type Rozklad } from './rozklad.ts';
 
 export interface PodSwoimObciazeniem {
@@ -104,9 +104,7 @@ export function ocenSkutek({ rozklad: przed, podSwoim: rysyPrzed }: StanBelkiZPo
   return rysyPrzed && rysyPo && rysyPo.rysaMm >= WIDOCZNA_RYSA_MM && rysyPo.rysaMm > RAZY_SZERSZE_RYSY * rysyPrzed.rysaMm ? 'szerszeRysy' : 'prawieNic';
 }
 
-export function skutekPomylki(projekt: Projekt, pomylka: IdPomylki): WynikPomylki {
-  const przed = zbadanaBelka(projekt);
-
+function zPomylkaNa(projekt: Projekt, pomylka: IdPomylki, przed: ReturnType<typeof zbadanaBelka>): WynikPomylki {
   if (!przed.ok) return przed;
 
   if (przed.stan.rozklad.podSwoimObciazeniem > 1 - NIEMAL_NA_PEWNO) return { ok: false, powod: 'Ta belka już bez pomyłki może nie unieść tego, co na niej leży. Najpierw popraw projekt.' };
@@ -118,4 +116,12 @@ export function skutekPomylki(projekt: Projekt, pomylka: IdPomylki): WynikPomylk
   const po = zbadanaBelka(belka.projekt);
 
   return po.ok ? { ok: true, skutek: { pomylka, projekt: belka.projekt, zmiana: belka.zmiana, przed: przed.stan, po: po.stan, werdykt: ocenSkutek(przed.stan, po.stan) } } : po;
+}
+
+export const skutekPomylki = (projekt: Projekt, pomylka: IdPomylki): WynikPomylki => zPomylkaNa(projekt, pomylka, zbadanaBelka(projekt));
+
+export function skutkiPomylek(projekt: Projekt): { pomylka: IdPomylki; wynik: WynikPomylki }[] {
+  const przed = zbadanaBelka(projekt);
+
+  return POMYLKI.map((pomylka) => ({ pomylka, wynik: zPomylkaNa(projekt, pomylka, przed) }));
 }

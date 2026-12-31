@@ -7,7 +7,7 @@ import { stacjaPrzy } from '../przekroj/w-miejscu.ts';
 import type { NosnoscZginania } from '../nieliniowa/osobno.ts';
 import { zapisKrotko } from '../zapis.ts';
 
-export const POMYLKI = ['gorneNaDole', 'coDrugieStrzemie', 'zgubionyPret', 'pretyOsiadly', 'slabszyBeton'] as const;
+export const POMYLKI = ['coDrugieStrzemie', 'gorneNaDole', 'zgubionyPret', 'pretyOsiadly', 'slabszyBeton'] as const;
 
 export type IdPomylki = (typeof POMYLKI)[number];
 

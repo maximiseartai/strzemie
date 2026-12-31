@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import type { Dobor, Projekt, UgiecieWCzasie } from '@strzemie/silnik';
 import { kolejkaWatku, rozgrzejPoBryle, useWynikZWatku } from '../stan/kolejka-watku.ts';
+import type { PoliczonaPomylka } from '../pomylka/licz.ts';
 import type { WynikUniesie, ZadanieUniesie } from './licz.ts';
 
 interface Prace {
@@ -9,6 +10,7 @@ interface Prace {
   dobor: { zadanie: Projekt; wynik: Dobor };
   /** null = belki nie da się policzyć. */
   wCzasie: { zadanie: Projekt; wynik: UgiecieWCzasie | null };
+  pomylki: { zadanie: Projekt; wynik: PoliczonaPomylka[] };
 }
 type Rodzaj = keyof Prace;
 
