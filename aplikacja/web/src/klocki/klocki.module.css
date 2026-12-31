@@ -454,7 +454,7 @@ svg.plansza {
   stroke-width: 2;
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .slup {
     grid-template-columns: minmax(0, 1fr);
   }

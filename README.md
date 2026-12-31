@@ -52,7 +52,7 @@ Zmęczenie, sprężenie, otwory i podcięcia belki nie są liczone. W obliczenia
 | ponad 1000 belek policzonych osobnym programem, napisanym od zera bez czytania silnika | [weryfikacja/od-zera](weryfikacja/od-zera/README.md) |
 | 1238 belek zniszczonych w laboratoriach | `npx tsx weryfikacja/laboratorium/licz.ts` |
 | czas obliczeń wobec main, na przemian na tym samym komputerze | `npm run szybkosc` |
-| droga użytkownika po ekranach | `npm run test:e2e`, za pierwszym razem po `npx playwright install chromium` |
+| droga użytkownika po ekranach | `npm run test:e2e -- --project=chromium`, za pierwszym razem po `npx playwright install chromium` |
 | gotowy program na komputer | `npm run pulpit:test`, najpierw `npm run spakuj --prefix aplikacja/pulpit` |
 | wszystko naraz, na jednym zapisanym commicie | `npm run bramka` |
 

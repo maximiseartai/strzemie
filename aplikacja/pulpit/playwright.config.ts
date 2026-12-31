@@ -8,7 +8,7 @@ export default defineConfig({
   globalSetup: ['../../narzedzia/przegladarki/pulpit.ts', './e2e/przygotuj.ts'],
   fullyParallel: true,
   forbidOnly: CI,
-  workers: 2,
+  workers: CI ? 3 : 2,
   timeout: CI ? 120_000 : 30_000,
   expect: { timeout: CI ? 30_000 : 7_000 },
   reporter: CI ? [['github'], ['list']] : 'list',

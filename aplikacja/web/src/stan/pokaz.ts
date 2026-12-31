@@ -142,12 +142,19 @@ export interface Pokaz extends Zniszczona {
   stoj(): void;
   /** Przesuwa czas o `dt` sekund na ekranie. */
   krok(dt: number): void;
+  posun(dt: number): void;
   sluchaj(f: () => void): () => void;
 }
 
 const lagodnie = (u: number) => 1 - (1 - u) ** 2;
 
-export function utworzPokaz({ proba, przebieg, siatki }: Zniszczona, dojscie: Dojscie = KROTKIE_DOJSCIE, podWlasnymCiezarem = false): Pokaz {
+export interface WspolneSterowanie {
+  gra: () => boolean;
+  graj: () => void;
+  stoj: () => void;
+}
+
+export function utworzPokaz({ proba, przebieg, siatki }: Zniszczona, dojscie: Dojscie = KROTKIE_DOJSCIE, podWlasnymCiezarem = false, wspolne: WspolneSterowanie | null = null): Pokaz {
   const os = osCzasu(przebieg);
   const { czas } = przebieg;
   const sluchacze = new Set<() => void>();
@@ -166,10 +173,23 @@ export function utworzPokaz({ proba, przebieg, siatki }: Zniszczona, dojscie: Do
   };
   const naSuwaku = (v: number) => (v < 0 ? dojscie.naSuwaku * (1 + v / dojscie.czas) : dojscie.naSuwaku + (1 - dojscie.naSuwaku) * (v >= czas ? 1 : os.wyswietlany(v) / os.dlugosc));
 
+  const posun = (dt: number): void => {
+    if (t < 0) {
+      // Pęknięcie zaczyna się zawsze od chwili zero, także gdy klatka przyszła za późno.
+      t = Math.min(t + dt * tempoDojscia(udzial(), dojscie.przystanki), 0);
+      pokazane = 0;
+    } else {
+      pokazane += dt;
+      t = os.prawdziwy(pokazane);
+      if (t >= czas) gra = false;
+    }
+    powiadom();
+  };
+
   return {
     proba, przebieg, siatki, podWlasnymCiezarem, dojscie, naSuwaku, zwolnienie: os.zwolnienie,
     get t() { return t; },
-    get gra() { return gra; },
+    get gra() { return wspolne ? wspolne.gra() : gra; },
     get udzial() { return udzial(); },
     get mnoznik() { return udzial() * proba.mnoznikGraniczny; },
     chwilaObciazenia(udzial) {
@@ -189,6 +209,12 @@ export function utworzPokaz({ proba, przebieg, siatki }: Zniszczona, dojscie: Do
       powiadom();
     },
     graj() {
+      if (wspolne) {
+        wspolne.graj();
+
+        return;
+      }
+
       if (t >= czas) ustawT(-dojscie.czas);
       gra = true;
       powiadom();
@@ -199,23 +225,20 @@ export function utworzPokaz({ proba, przebieg, siatki }: Zniszczona, dojscie: Do
       powiadom();
     },
     stoj() {
+      if (wspolne) {
+        wspolne.stoj();
+
+        return;
+      }
+
       if (!gra) return;
       gra = false;
       powiadom();
     },
     krok(dt) {
-      if (!gra) return;
-      if (t < 0) {
-        // Pęknięcie zaczyna się zawsze od chwili zero, także gdy klatka przyszła za późno.
-        t = Math.min(t + dt * tempoDojscia(udzial(), dojscie.przystanki), 0);
-        pokazane = 0;
-      } else {
-        pokazane += dt;
-        t = os.prawdziwy(pokazane);
-        if (t >= czas) gra = false;
-      }
-      powiadom();
+      if (gra) posun(dt);
     },
+    posun,
     sluchaj(f) {
       sluchacze.add(f);
       return () => void sluchacze.delete(f);

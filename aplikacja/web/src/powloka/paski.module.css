@@ -200,7 +200,7 @@
 }
 
 /* Na telefonie: odpowiedź, bryła, a pod nią jedno miejsce na dane albo na szczegóły. */
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .uklad {
     display: flex;
     flex-direction: column;

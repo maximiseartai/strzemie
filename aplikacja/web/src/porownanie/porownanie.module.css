@@ -259,7 +259,7 @@
   background: var(--tlo);
 }
 
-@media (min-width: 48em) {
+@media (min-width: 37.5em) {
   .okno {
     border-radius: var(--r);
   }
@@ -269,7 +269,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .okno {
     --brzeg: var(--odstep-grupy);
     top: 0;
@@ -294,7 +294,7 @@
     transform: translateX(-50%);
   }
 }
-@media (prefers-reduced-motion: reduce) and (max-width: 47.99em) {
+@media (prefers-reduced-motion: reduce) and (max-width: 37.49em) {
   .okno[data-starting-style],
   .okno[data-ending-style] {
     transform: none;

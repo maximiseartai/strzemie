@@ -183,6 +183,8 @@ export function poleSciskane(p: PrzekrojScinany, V: number, M: number): PoleScis
   return { Vc: beta * Math.sqrt(fcm) * bw * dv, Vs, Vmax: 0.25 * fcm * bw * dv, cotTheta };
 }
 
+const razyNosnosc = ({ Vc, Vs, Vmax, cotTheta }: PoleSciskane, razy: number): PoleSciskane => ({ Vc: razy * Vc, Vs: razy * Vs, Vmax: razy * Vmax, cotTheta });
+
 /**
  * Sztywność belki na odkształcenie postaciowe, N. Po rysie ukośnej zostaje z niej tyle, ile dają strzemiona i pasma betonu:
  * Simplified Evaluation of Shear Stiffness Degradation of Diagonally Cracked Reinforced Concrete Beams, Materials 16 (2023),
@@ -254,7 +256,7 @@ function odScinaniaZPrzegubami({ x }: Model, gamma: Tablica, podzial: Podzial): 
  * Stan ścinania i skręcania wzdłuż belki. Interfejs jest ten sam co w `sgu/kratownica.ts`, więc próba nie wie, który model liczy.
  * @param skrecanie prawo skręcania sekcji. Wołane tylko tam, gdzie belka się skręca.
  */
-export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => PrawoSkrecania) {
+export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => PrawoSkrecania, nosnoscRazy = 1) {
   const { x, sekcje, sekcjaStacji, geometria: { bw, h, otwor }, beton: { fcm, Ecm }, stal, stalStrzemion } = model;
   const n = x.length;
   const gotowe = sekcje.map((s) => przygotujSekcje(model, s));
@@ -291,8 +293,8 @@ export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => P
       const p = s.przekroj[strona]!;
       const Mk = Math.abs(M[k]!) * 1e6;
       const Vk = Math.abs(V[k]!) * 1e3;
-      const Vbeton = nosnoscBetonu(p, Vk, Mk);
-      const pole = poleSciskane(p, Vrysujaca, Mk);
+      const Vbeton = nosnoscRazy * nosnoscBetonu(p, Vk, Mk);
+      const pole = razyNosnosc(poleSciskane(p, Vrysujaca, Mk), nosnoscRazy);
       // Rzadkie strzemiona, które rysa omija, nie osłabiają belki: niesie wtedy tyle, co bez nich.
       const przekroju = pole.Vs === 0 ? Vbeton : Math.max(Vbeton, Math.min(pole.Vc + pole.Vs, pole.Vmax));
       // Siła blisko podpory: rysa powstaje od pełnej siły, a przekrój niszczy dopiero ta, której nie przejął krzyżulec.
@@ -302,9 +304,9 @@ export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => P
       for (const luk of luki) {
         if (i < luk.od || i > luk.do) continue;
         const udzial = udzialKrzyzulca(luk.a, p.d);
-        const krzyzulca = udzial * Math.min(nosnoscKrzyzulca(p, luk.a, luk.szerokosc) + strzemionaPrzyKrzyzulcu(p, luk.a, luk.szerokosc), pole.Vmax) + (1 - udzial) * przekroju;
+        const krzyzulca = udzial * Math.min(nosnoscRazy * (nosnoscKrzyzulca(p, luk.a, luk.szerokosc) + strzemionaPrzyKrzyzulcu(p, luk.a, luk.szerokosc)), pole.Vmax) + (1 - udzial) * przekroju;
         Vi = Math.max(0, Vi - (1 - przekroju / Math.max(przekroju, krzyzulca)) * silaLuku(luk, V));
-        Vrysy = Math.max(Vrysy, rysaPrzyPodporze(p, luk.a));
+        Vrysy = Math.max(Vrysy, nosnoscRazy * rysaPrzyPodporze(p, luk.a));
       }
 
       const prawo = Ti > 0 ? skrecanie(sekcjaStacji[i]!) : null;

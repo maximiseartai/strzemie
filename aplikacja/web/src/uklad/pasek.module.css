@@ -151,7 +151,7 @@
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   /* Zdanie pod nagłówkiem ma tu zawsze miejsce na dwa wiersze, bo inaczej rysunek podskakuje pod palcem. */
   .zdania {
     min-height: calc(1.15 * var(--t-3) + 2.5 * var(--t-2));

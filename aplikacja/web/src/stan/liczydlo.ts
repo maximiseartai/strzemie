@@ -85,18 +85,18 @@ const pamiec = new Map<string, Badanie>();
 const numery = new WeakMap<Projekt, number>();
 let ostatniNumer = 0;
 
-function klucz(projekt: Projekt, materialy: Materialy): string {
+function klucz(projekt: Projekt, materialy: Materialy, nosnoscScinaniaRazy: number): string {
   let nr = numery.get(projekt);
   if (nr === undefined) numery.set(projekt, (nr = ++ostatniNumer));
-  return `${nr} ${materialy}`;
+  return `${nr} ${materialy} ${nosnoscScinaniaRazy}`;
 }
 
 /**
  * Bada belkę. `gotowe` woła od razu, gdy wynik jest w pamięci, a dwa razy, gdy po próbie przychodzi jeszcze ruch.
  * `kto` rozdziela pytających: nowe pytanie zastępuje tylko poprzednie od tej samej części programu.
  */
-export function zbadaj(kto: string, projekt: Projekt, materialy: Materialy, ruch: 'zawsze' | 'gdyPeka', gotowe: (b: Badanie) => void): void {
-  const k = klucz(projekt, materialy);
+export function zbadaj(kto: string, projekt: Projekt, materialy: Materialy, ruch: 'zawsze' | 'gdyPeka', gotowe: (b: Badanie) => void, nosnoscScinaniaRazy = 1): void {
+  const k = klucz(projekt, materialy, nosnoscScinaniaRazy);
   const zPamieci = (): boolean => {
     const b = pamiec.get(k);
     const brakRuchu = b?.proba && !b.ruch && (ruch === 'zawsze' || b.proba.mnoznikGraniczny <= 1);
@@ -116,7 +116,7 @@ export function zbadaj(kto: string, projekt: Projekt, materialy: Materialy, ruch
   };
   let [proba, powod]: [Proba | null, string | null] = [null, null];
   zlec(kto, {
-    zPamieci, zlecenie: { co: 'proba', projekt, materialy, ruch },
+    zPamieci, zlecenie: { co: 'proba', projekt, materialy, ruch, nosnoscScinaniaRazy },
     odbior(w) {
       if (!w) zapamietaj({ proba, powod, ruch: 'przerwany' });
       else if (w.co === 'proba') {

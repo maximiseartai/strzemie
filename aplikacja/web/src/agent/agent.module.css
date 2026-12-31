@@ -124,7 +124,7 @@
   font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .polecenie {
     flex-direction: column;
     align-items: stretch;

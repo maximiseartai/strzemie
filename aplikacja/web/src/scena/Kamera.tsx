@@ -36,14 +36,14 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
   const plotno = useThree((s) => s.gl.domElement);
   const { width: szer, height: wys } = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
-  const { lewo = 0, prawo, dol, pasek = false, wReku = false } = zaslonieta;
+  const { lewo = 0, prawo, dol, pasek = false, wReku = false, ciasno = false } = zaslonieta;
   const { dlugosc } = model.projekt.belka;
   const podpisy = model.projekt.obciazenia.some((o) => o.rodzaj === 'liniowe');
   // `x` zmienia się przy każdym ruchu kursora i nie może ruszać kamery. Bierzemy je dopiero przy zmianie widoku.
   const ciecie = useRef<number | null>(null);
   useLayoutEffect(() => { ciecie.current = przeciety ? x : null; });
 
-  const okno = useMemo<Okno>(() => ({ szer, wys, lewo, prawo, dol, pasek, podpisy }), [szer, wys, lewo, prawo, dol, pasek, podpisy]);
+  const okno = useMemo<Okno>(() => ({ szer, wys, lewo, prawo, dol, pasek, podpisy, ciasno }), [szer, wys, lewo, prawo, dol, pasek, podpisy, ciasno]);
   const obiekt = useMemo(
     () => obiektZBelki(model, podloga, dwaKierunki, (p) => przyciagnij(model, most.obraz, ciecie.current ?? dlugosc)(p)),
     [model, podloga, dwaKierunki, most, dlugosc],

@@ -12,8 +12,10 @@ import cssRysunku from '../../uklad/rysunek.module.css';
 import cssWykresow from '../../uklad/wykresy.module.css';
 import css from './rama.module.css';
 
+export type Wskazany = { readonly pret: string } | { readonly wezel: string };
+
 export type Warstwa =
-  | { readonly co: 'plan'; readonly nazwyPretow: ReadonlyMap<string, string> }
+  | { readonly co: 'plan'; readonly nazwyPretow: ReadonlyMap<string, string>; readonly wskazany?: Wskazany }
   | { readonly co: 'obciazenia' }
   | { readonly co: 'silyPretow'; readonly wartosci: ReadonlyMap<string, string> }
   | { readonly co: 'wykres'; readonly wielkosc: Wielkosc; readonly w: Obliczona; readonly rzednaPx: number; readonly liczby: 'najwieksza' | 'wszystkie' };
@@ -51,7 +53,7 @@ export function RysunekRamy({ u, warstwa, szer, najwyzej, opis }: Props) {
 
   return (
     <svg className={`${cssRysunku.nakladka} ${css.rysunek}`} width={szer} height={wys} viewBox={`0 ${Math.floor(y0) - BRZEG_PX} ${szer} ${wys}`} role="img" aria-label={opis} {...(warstwa.co === 'wykres' ? { 'data-naglowek': opis } : {})}>
-      {warstwa.co === 'wykres' ? <Wykresy u={u} r={r} wykresy={wykresy} /> : <Prety u={u} r={r} />}
+      {warstwa.co === 'wykres' ? <Wykresy u={u} r={r} wykresy={wykresy} /> : <Prety u={u} r={r} wskazany={warstwa.co === 'plan' ? warstwa.wskazany : undefined} />}
       <Podpory r={r} />
       <Wezly u={u} r={r} />
       {warstwa.co === 'obciazenia' ? <Obciazenia r={r} zaznaczone={null} /> : null}
@@ -62,12 +64,22 @@ export function RysunekRamy({ u, warstwa, szer, najwyzej, opis }: Props) {
   );
 }
 
-function Prety({ u, r }: { u: Uklad; r: Rozmieszczenie }) {
-  return u.prety.map((p) => {
-    const [a, b] = [r.wezly.get(p.od)!, r.wezly.get(p.do)!];
+const PROMIEN_WSKAZANIA_PX = 15;
 
-    return <line key={p.id} className={cssWykresow.pret} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />;
-  });
+function Prety({ u, r, wskazany }: { u: Uklad; r: Rozmieszczenie; wskazany?: Wskazany | undefined }) {
+  const wezel = wskazany && 'wezel' in wskazany ? r.wezly.get(wskazany.wezel) : undefined;
+
+  return (
+    <>
+      {u.prety.map((p) => {
+        const [a, b] = [r.wezly.get(p.od)!, r.wezly.get(p.do)!];
+        const jest = wskazany && 'pret' in wskazany && wskazany.pret === p.id;
+
+        return <line key={p.id} className={cssWykresow.pret} data-wskazany={jest || undefined} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />;
+      })}
+      {wezel ? <circle className={css.wskazanyWezel} cx={wezel[0]} cy={wezel[1]} r={PROMIEN_WSKAZANIA_PX} /> : null}
+    </>
+  );
 }
 
 function Wezly({ u, r }: { u: Uklad; r: Rozmieszczenie }) {

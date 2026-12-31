@@ -1,26 +1,14 @@
-/** Słup i stopa w stropie: te same liczby co na ich ekranach, zapis bez zmian w starych plikach i dobór od płyty po stopę. */
+/** Słup i stopa w stropie: te same liczby co na ich ekranach, zapis bez zmian w starych plikach. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { analizuj, analizujPlyte, policzStope, RODZAJE_PODPOR, silyZReakcji, wymiarujPlyte, type ZbrojenieSlupa } from '@strzemie/silnik';
+import { analizuj, analizujPlyte, policzStope, silyZReakcji, wymiarujPlyte, type ZbrojenieSlupa } from '@strzemie/silnik';
 import { ID_SLUPA, policzSlupUkladu, policzStopeUkladu, ID_STOPY, reakcjaWezla, type ElementSlup, type ElementStopa, type Uklad } from '@strzemie/uklady';
 import {
-  bilans, dobierzStrop, doSprawdzenia, policzSily, projektZSilami, przelicz, rowneOsie, rozniceDrog, rzutTeczki, silySztuki, slupZUkladu, stanElementu, stopaZUkladu, stropHali, teczkaZRzutu, ukladSlupa, ukladStopy, wczytajDokument, zdanieDrog, zestawySil, zTeczka,
-  type Element, type Slup, type Stopa, type Teczka,
+  bilans, dobierzStrop, doSprawdzenia, policzSily, projektZSilami, rozniceDrog, silySztuki, slupZUkladu, stopaZUkladu, stropHali, ukladSlupa, ukladStopy, wczytajDokument, zdanieDrog, zestawySil, zTeczka,
+  type Teczka,
 } from '../src/index.ts';
-import { belka, wroclaw, zmienElement } from './pomoc.ts';
-
-const jaki = <R extends Element['rodzaj']>(t: Teczka, id: string, _rodzaj: R) => t.elementy.find((e): e is Extract<Element, { rodzaj: R }> => e.id === id)!;
-const zeSlupem = (t: Teczka, z: Partial<Slup>): Teczka => zmienElement(t, 'slup', (e) => (e.rodzaj === 'slup' ? { ...e, slup: { ...e.slup, ...z } } : e));
-const zeStopa = (t: Teczka, z: Partial<Stopa>): Teczka => zmienElement(t, 'stopa', (e) => (e.rodzaj === 'stopa' ? { ...e, stopa: { ...e.stopa, ...z } } : e));
-/** Podciąg o nierównych przęsłach, sztywno połączony ze słupem, więc w głowicy jest moment. */
-const zMomentem = zmienElement(wroclaw(), 'podciag', (e) => {
-  if (e.rodzaj !== 'belka') return e;
-  const p = belka('Podciąg', [4.5, 9], { ksztalt: 'prostokat', b: 350, h: 650 });
-  return { ...e, projekt: { ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === 'B' ? { ...q, wiezy: { ...RODZAJE_PODPOR.utwierdzenieSprezyste.wiezy } } : q)) } } };
-});
-const sztuka = (t: Teczka, id: 'slup' | 'stopa', nr = 0) => silySztuki(policzSily(t), id, nr)!;
-const stany = (t: Teczka) => { const p = przelicz(t); return Object.fromEntries(t.elementy.map((e) => [e.id, stanElementu(t, p.sily, p.sprawdzone, e.id).stan])); };
-const wytezenie = (t: Teczka, id: string) => { const w = przelicz(t).sprawdzone.get(id)!; return w.wersje[w.miarodajny]!.wytezenie; };
+import { wroclaw, zmienElement } from './pomoc.ts';
+import { jaki, przeliczony, stany, sztuka, wytezenie, zeSlupem, zeStopa, zMomentem } from './slup-i-stopa-pomoc.ts';
 
 describe('strop zapisany, zanim słup i stopa miały pręty', () => {
   const plik = readFileSync(new URL('./strop-sprzed-pretow-slupa.json', import.meta.url), 'utf8');
@@ -32,7 +20,7 @@ describe('strop zapisany, zanim słup i stopa miały pręty', () => {
     // Podciąg ma w nim strzemiona bez podwieszenia żeber, którego program wtedy nie sprawdzał.
     expect(stany(w.teczka)).toEqual({ plyta: 'policzony', zebro: 'policzony', podciag: 'przekroczony', slup: 'bezPretow', stopa: 'bezPretow' });
     // Bez prętów pierwsza jest sztuka z największą siłą, bo to ją ktoś otworzy.
-    for (const v of przelicz(w.teczka).sprawdzone.get('slup')!.wersje) expect(v).toMatchObject({ wytezenie: 0, decyduje: null, wynik: null });
+    for (const v of przeliczony(w.teczka).sprawdzone.get('slup')!.wersje) expect(v).toMatchObject({ wytezenie: 0, decyduje: null, wynik: null });
   });
 });
 
@@ -71,7 +59,7 @@ describe('siły ze stropu na ekranach słupa i stopy', () => {
 
   it('kwadratowa stopa 2 × 2 m bez momentu: naprężenie policzone na kartce', () => {
     const t = zeStopa(wroclaw(), { zbrojenie: { otulina: 50, dolem: 'B', L: { liczba: 14, srednica: 16 }, B: { liczba: 14, srednica: 16 } }, ustawienia: { glebokosc: 1.2, zasypka: 18, naziom: 2 } });
-    const { sily } = przelicz(t);
+    const { sily } = przeliczony(t);
     const N = zestawySil(silySztuki(sily, 'slup')!.przekroje!, 'zajecia', jaki(t, 'slup', 'slup').slup.parametry)[0]!.Ndol;
     // Beton 2·2·0,5·25, zasypka i posadzka obok słupa 35 × 35 cm.
     const ciezar = 50 + (4 - 0.1225) * (0.7 * 18 + 2);
@@ -79,7 +67,7 @@ describe('siły ze stropu na ekranach słupa i stopy', () => {
     if (!w.ok) throw new Error('stopa');
     // Magazyn ma ψ₀ = 1, więc decyduje (6.10a) z 1,35.
     expect(w.wynik.grunt.opor!.sigma).toBeCloseTo((N + 1.35 * ciezar) / 4, 6);
-    const oStopie = przelicz(t).sprawdzone.get('stopa')!;
+    const oStopie = przeliczony(t).sprawdzone.get('stopa')!;
     expect(oStopie.wersje[0]!.wytezenie).toBeCloseTo((N + 1.35 * ciezar) / 4 / 250, 6);
     expect(stany(t)).toMatchObject({ stopa: 'przekroczony' });
   });
@@ -91,13 +79,13 @@ describe('siły ze stropu na ekranach słupa i stopy', () => {
     expect(stany(zeSlupem(stropHali(), { przekroj: { ksztalt: 'prostokat', b: 200, h: 200 }, zbrojenie: prety(2) }))).toMatchObject({ slup: 'przekroczony' });
     expect(stany(stropHali())).toMatchObject({ slup: 'policzony', stopa: 'policzony' });
     // Dwa słupy tej hali niosą tyle samo, więc pokazuje się pierwszy, a nie ten, który wygrał zaokrągleniem.
-    const w = przelicz(stropHali()).sprawdzone.get('slup')!;
+    const w = przeliczony(stropHali()).sprawdzone.get('slup')!;
     expect(w.wersje[w.miarodajny]!.nry[0]).toBe(0);
   });
 
   it('beton stropu i słup nad stopą też unieważniają wynik, choć żadna siła się od nich nie zmienia', () => {
     const t = stropHali();
-    const { sprawdzone } = przelicz(t);
+    const { sprawdzone } = przeliczony(t);
     const mocniejszy = zmienElement(t, 'plyta', (e) => (e.rodzaj === 'plyta' ? { ...e, plyta: { ...e.plyta, materialy: { ...e.plyta.materialy, beton: 'C40/50' } } } : e));
     expect(doSprawdzenia(mocniejszy, policzSily(mocniejszy), sprawdzone)).toEqual(expect.arrayContaining(['slup', 'stopa']));
     const okragly = zeSlupem(t, { przekroj: { ksztalt: 'kolo', srednica: 2 * Math.sqrt((350 * 350) / Math.PI) } });
@@ -151,37 +139,6 @@ describe('słup i stopa po zmianach na ich ekranie', () => {
   });
 });
 
-describe('dobór od płyty po stopę', () => {
-  const wymiary = (t: Teczka) => t.elementy.map((e) => (e.rodzaj === 'plyta' ? e.plyta.grubosc : e.rodzaj === 'belka' ? e.projekt.przekroj : e.rodzaj === 'slup' ? e.slup.przekroj : [e.stopa.B, e.stopa.L, e.stopa.wysokosc]));
-  const WSZYSTKO = { plyta: 'policzony', zebro: 'policzony', podciag: 'policzony', slup: 'policzony', stopa: 'policzony' };
-
-  it('same pręty nie ruszają żadnego wymiaru, a stopa, której grunt nie uniesie, zostaje przekroczona', () => {
-    const t = dobierzStrop(zMomentem, 'prety');
-    expect(wymiary(t)).toEqual(wymiary(zMomentem));
-    expect(stany(t)).toMatchObject({ slup: 'policzony', stopa: 'przekroczony' });
-  });
-
-  it('z wymiarami spełnione jest wszystko, a strop bez momentu dostaje kwadratową stopę', () => {
-    const t = dobierzStrop(wroclaw(), 'wymiaryIPrety');
-    expect(stany(t)).toEqual(WSZYSTKO);
-    // Żebro, podciąg i słup dało się uratować prętami, więc ich wymiary zostały.
-    expect(wymiary(t).slice(0, 4)).toEqual(wymiary(wroclaw()).slice(0, 4));
-    const { B, L } = jaki(t, 'stopa', 'stopa').stopa;
-    expect(B).toBe(L);
-    expect(zTeczka.parse(JSON.parse(JSON.stringify(t)))).toEqual(t);
-  });
-
-  it('za cienki słup rośnie, a stopa liczy się już z jego nowym przekrojem', () => {
-    const t = dobierzStrop(zeSlupem(stropHali(), { przekroj: { ksztalt: 'prostokat', b: 200, h: 200 } }), 'wymiaryIPrety');
-    const { przekroj } = jaki(t, 'slup', 'slup').slup;
-    expect(przekroj).toMatchObject({ ksztalt: 'prostokat', b: 250, h: 250 });
-    expect(stany(t)).toEqual(WSZYSTKO);
-    const zaCienki = dobierzStrop(zeSlupem(stropHali(), { przekroj: { ksztalt: 'prostokat', b: 200, h: 200 } }), 'prety');
-    // Nie da się go uratować prętami, więc strop mówi, że nie wytrzyma, a nie że znowu trzeba je dobrać.
-    expect(stany(zaCienki)).toMatchObject({ slup: 'przekroczony' });
-  });
-});
-
 describe('pasmo i reakcja', () => {
   it('łańcuch z Wrocławia: podciąg dostaje z pasma 154,6 kN zamiast 210,1 kN, a w słupie różnica jest jeszcze większa', () => {
     const drogi = rozniceDrog(wroclaw());
@@ -197,76 +154,6 @@ describe('pasmo i reakcja', () => {
   it('belki swobodnie podparte oddają obiema drogami to samo, więc zdania nie ma', () => {
     const swobodne = { ...wroclaw(), polaczenia: wroclaw().polaczenia.filter((p) => p.z.element === 'slup') };
     expect(zdanieDrog(swobodne)).toBeNull();
-  });
-});
-
-describe('żebro dochodzi do podciągu z boku, 9.2.5', () => {
-  const podciag = (t: Teczka) => {
-    const w = przelicz(t).sprawdzone.get('podciag')!;
-    if (w.rodzaj !== 'belka') throw new Error('to nie podciąg');
-    const { projekt, wynik } = w.wersje[w.miarodajny]!;
-    return { projekt, podwieszenie: wynik.ok ? wynik.analiza.sprawdzenia.find((s) => s.id === 'podwieszenie')! : null, wytezenie: w.wersje[w.miarodajny]!.wytezenie };
-  };
-
-  it('strzemiona podnoszą całą reakcję, a żebro nad słupem oddaje ją wprost jemu', () => {
-    const { projekt, podwieszenie } = podciag(wroclaw());
-    const odDolu = projekt.obciazenia.flatMap((o) => (o.rodzaj === 'sila' && o.poziom === 'dolna_polka' ? [o.x] : []));
-    expect([...new Set(odDolu)]).toEqual([2.25, 4.5, 9, 11.25]);
-    // Na kartce: 1,35 · 80,84 + 1,5 · 129,24 = 303 kN przez f_ywd = 435 MPa. Żebro ma 250 mm, więc odcinek to 2 · min(125 + 650/3; 650/2) = 650 mm.
-    const R = 1.35 * 80.84 + 1.5 * 129.24;
-    const samoPodwieszenie = (R * 1e3) / 650 / (500 / 1.15);
-    expect(samoPodwieszenie * 10).toBeCloseTo(10.72, 1);
-    // Do tego dochodzi część, którą zajmuje ścinanie, więc trzeba więcej, a ⌀8 co 150 to 6,7 cm²/m.
-    expect(podwieszenie!.wartosc).toBeGreaterThan(samoPodwieszenie * 10);
-    expect(podwieszenie).toMatchObject({ status: 'przekroczone', granica: expect.closeTo(6.7, 1) });
-  });
-
-  it('dobór zagęszcza strzemiona tylko przy żebrach, a drugi raz nic już nie zmienia', () => {
-    const t = dobierzStrop(wroclaw(), 'prety');
-    const { projekt, podwieszenie } = podciag(t);
-    const strefy = jaki(t, 'podciag', 'belka').projekt.zbrojenie.strzemiona;
-    expect(strefy.filter((s) => s.id.startsWith('zebro-')).map((s) => [s.odX, s.doX])).toEqual([2.25, 4.5, 9, 11.25].map((x) => [expect.closeTo(x - 0.35, 9), expect.closeTo(x + 0.35, 9)]));
-    // Odcinki stykają się i pokrywają całą belkę.
-    expect([strefy[0]!.odX, strefy.at(-1)!.doX]).toEqual([0, projekt.belka.dlugosc]);
-    strefy.slice(1).forEach((s, i) => expect(s.odX).toBeCloseTo(strefy[i]!.doX, 9));
-    expect(podwieszenie!.status).not.toBe('przekroczone');
-    expect(jaki(dobierzStrop(t, 'prety'), 'podciag', 'belka').projekt.zbrojenie.strzemiona).toEqual(strefy);
-  });
-
-  it('podciąg z wieloma żebrami dalej da się zapisać, bo najbliższe odcinki łączą się w jeden', () => {
-    const { rzut, zalozenia } = rzutTeczki(stropHali())!;
-    // Jeden podciąg wzdłuż hali: osiem żeber, z tego sześć między słupami.
-    const t = dobierzStrop(teczkaZRzutu({ ...rzut, podciagi: 'dlugosc', osiePodciagow: [6.75], osieSlupow: [6.75, 13.5], osieZeber: rowneOsie(20.25, 9) }, zalozenia), 'wymiaryIPrety');
-    const strefy = jaki(t, 'podciag', 'belka').projekt.zbrojenie.strzemiona;
-    expect(strefy.length).toBeLessThanOrEqual(12);
-    expect(zTeczka.parse(JSON.parse(JSON.stringify(t)))).toEqual(t);
-    strefy.slice(1).forEach((s, i) => expect(s.odX).toBeCloseTo(strefy[i]!.doX, 9));
-    expect(podciag(t).podwieszenie!.status).not.toBe('przekroczone');
-    expect(stany(t)).toMatchObject({ podciag: 'policzony', slup: 'policzony', stopa: 'policzony' });
-  });
-
-  it('żebra tak ciężkie, że żadne strzemiona ich nie podniosą: podciąg zostaje przekroczony, a strop dalej da się zapisać', () => {
-    const ciezkie = zmienElement(wroclaw(), 'plyta', (e) => (e.rodzaj === 'plyta' ? { ...e, plyta: { ...e.plyta, obciazenia: e.plyta.obciazenia.map((o) => (o.rodzaj === 'liniowe' && o.dzialanie !== 'G' ? { ...o, q1: 60, q2: 60 } : o)) as typeof e.plyta.obciazenia } } : e));
-    const t = dobierzStrop(ciezkie, 'prety');
-    expect(jaki(t, 'podciag', 'belka').projekt.zbrojenie.strzemiona.every((s) => s.rozstaw >= 50)).toBe(true);
-    expect(stany(t)).toMatchObject({ podciag: 'przekroczony' });
-    expect(zTeczka.safeParse(JSON.parse(JSON.stringify(t))).success).toBe(true);
-  });
-
-  it('żebro tuż przy podporze: odcinek zaczyna się na początku belki i po następnym doborze nie zostaje po nim dziura', () => {
-    const zeZebremW = (x: number): Teczka => ({ ...wroclaw(), polaczenia: wroclaw().polaczenia.map((p) => (p.do.x === 2.25 ? { ...p, do: { ...p.do, x } } : p)) });
-    const t = dobierzStrop(zeZebremW(0.2), 'prety');
-    expect(jaki(t, 'podciag', 'belka').projekt.zbrojenie.strzemiona[0]).toMatchObject({ id: 'zebro-1', odX: 0 });
-    const zPowrotem = dobierzStrop({ ...t, polaczenia: wroclaw().polaczenia }, 'prety');
-    const strefy = jaki(zPowrotem, 'podciag', 'belka').projekt.zbrojenie.strzemiona;
-    expect([strefy[0]!.id, strefy[0]!.odX, strefy.at(-1)!.doX]).toEqual(['s-1', 0, 13.5]);
-  });
-
-  it('po przesunięciu żebra zagęszczenie idzie za nim, a po poprzednim nie zostaje ślad', () => {
-    const t = dobierzStrop(wroclaw(), 'prety');
-    const przesuniete = { ...t, polaczenia: t.polaczenia.map((p) => (p.do.x === 2.25 ? { ...p, do: { ...p.do, x: 1.5 } } : p)) };
-    const strefy = jaki(dobierzStrop(przesuniete, 'prety'), 'podciag', 'belka').projekt.zbrojenie.strzemiona;
-    expect(strefy.filter((s) => s.id.startsWith('zebro-')).map((s) => (s.odX + s.doX) / 2)).toEqual([1.5, 4.5, 9, 11.25].map((x) => expect.closeTo(x, 9)));
   });
 });
 
@@ -295,7 +182,7 @@ describe('górne pręty płyty nad żebrem, 6.2.4(5)', () => {
   it('w zapisanym żebrze tej liczby nie ma, także po doborze, a cieńsza płyta każe sprawdzić żebro od nowa', () => {
     const t = dobierzStrop(stropHali(), 'wymiaryIPrety');
     for (const id of ['zebro', 'podciag']) expect(jaki(t, id, 'belka').projekt.zbrojenie.polki).not.toHaveProperty('zginaniePlyty');
-    const { sprawdzone } = przelicz(t);
+    const { sprawdzone } = przeliczony(t);
     // Większa otulina zmienia same pręty płyty, a siły i ciężar zostają.
     const nizej = zmienElement(t, 'plyta', (e) => (e.rodzaj === 'plyta' ? { ...e, plyta: { ...e.plyta, zbrojenie: { ...e.plyta.zbrojenie, otulina: 35 } } } : e));
     expect(doSprawdzenia(nizej, policzSily(nizej), sprawdzone)).toEqual(['plyta', 'zebro']);

@@ -1,5 +1,8 @@
 /** Szerokości pasków: co wybrał użytkownik, co się mieści i co zostaje z uszkodzonego zapisu. */
+import { globSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TELEFON } from '../src/stan/widok.ts';
 import { najwiecej, odczytaj, zmiesc, znika, type Okno } from '../src/powloka/uklad.ts';
 
 const REM = 16;
@@ -48,5 +51,23 @@ describe('zapamiętany układ', () => {
   });
   it('dobre wartości zostają, a te spoza zakresu trafiają na jego koniec', () => {
     expect(odczytaj('{"lewy":25,"prawy":900,"dol":-3,"lewySchowany":true}')).toEqual({ lewy: 25, prawy: 35, dol: 12.5, lewySchowany: true });
+  });
+});
+
+describe('progi układu', () => {
+  const UKLADU = ['37.49em', '37.5em', '68.74em', '71.99em'];
+  const JEDNEJ_RZECZY = ['20em', '24em', '30em', '47.99em', '61.99em', '68em'];
+  const PROGI = new Set([...UKLADU, ...JEDNEJ_RZECZY]);
+  const zrodla = resolve(import.meta.dirname, '../src');
+
+  it('układ telefonu zaczyna się tam, gdzie układ komputera przestaje się mieścić: poniżej 600 px', () => {
+    expect(TELEFON).toBe('(max-width: 37.49em)');
+  });
+
+  it('style nie wprowadzają nowego progu szerokości okna', () => {
+    const obce = globSync('**/*.css', { cwd: zrodla }).flatMap((plik) => [...readFileSync(resolve(zrodla, plik), 'utf8').matchAll(/@media[^{]*/gu)]
+      .flatMap(([zapytanie]) => [...zapytanie.matchAll(/(?:min|max)-width:\s*([\d.]+\w+)/gu)].flatMap(([, prog = '']) => (PROGI.has(prog) ? [] : [`${plik}: ${prog}`]))));
+
+    expect(obce).toEqual([]);
   });
 });

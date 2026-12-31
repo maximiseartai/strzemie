@@ -71,6 +71,14 @@ describe('tabela obciążeń pozycji', () => {
     expect(zbierzObciazenia(t, policzSily(t), 'plyta')!.pozaTabela).toEqual(['Słońce']);
   });
 
+  it.each([[2, 1, 1], [1, 4, 1], [0.4, 0.9, 3], [6, 5, 5]])('stropodach z H = %d, śniegiem %d i wiatrem %d: gorsza z pary to suma z mnożników w wierszach', (dachu, snieg, wiatr) => {
+    const [t] = tabele(zPlyta(stropHali(), (p) => ({ ...p, obciazenia: [...p.obciazenia, ...([['H', dachu], ['snieg', snieg], ['wiatr', wiatr]] as const).map(([d, q]) => rowne(d, d, q, p.belka.dlugosc))] as Plyta['obciazenia'] })), 'plyta');
+    const dziala = new Set(t!.wiersze.flatMap((w) => (w.gamma > 0 ? [w.dzialanie] : [])));
+
+    expect(t!.razem.obliczeniowe).toBeCloseTo(Math.max(...Object.values(t!.kombinacje!)), 9);
+    expect(dziala.has('H') && (dziala.has('snieg') || dziala.has('wiatr'))).toBe(false);
+  });
+
   it('przy (6.10) jest jedna kombinacja, a przy parze tabela pokazuje gorszą', () => {
     const [para] = tabele(stropHali(), 'plyta');
     expect(para!.razem.obliczeniowe).toBeCloseTo(Math.max(...Object.values(para!.kombinacje!)), 9);

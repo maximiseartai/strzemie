@@ -5,7 +5,7 @@
 import { osiePreta, wiersz, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
 import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
-import { PISMO, poleNachodzi, poleTekstu, szerokoscTekstu, type PoleTekstu } from '../ui/etykiety.ts';
+import { PISMO, poleNachodzi, poleTekstu, type PoleTekstu, szerokoscTekstu } from '../ui/etykiety.ts';
 import { kadrCalosci, type Okno } from '../kamera/prawo.ts';
 import { kameraKadru, kartkaRysownika, naKartce, ogladanaKartka, rownolegle, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
 import { katyKamery, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from '../kamera/rzut.ts';
@@ -412,7 +412,20 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
 
   for (const o of ogrzane) podpisy.push(...temperaturyPrzyPretach(u, k, E, o, podpisy));
 
-  return { rysunki, podpisy, zLewej: Math.min(zLewej, ...podpisy.map((q) => q.pole.x0)) };
+  return { rysunki, podpisy: bezPowtorekNaSobie(podpisy), zLewej: Math.min(zLewej, ...podpisy.map((q) => q.pole.x0)) };
+}
+
+function bezPowtorekNaSobie(podpisy: readonly Podpis[]): Podpis[] {
+  const widoczne: Podpis[] = [];
+
+  return podpisy.map((p) => {
+    if (p.ukryty) return p;
+
+    if (widoczne.some((q) => q.tekst === p.tekst && poleNachodzi(poleTekstu(q), poleTekstu(p)))) return { ...p, ukryty: true };
+    widoczne.push(p);
+
+    return p;
+  });
 }
 
 const n = (v: number): number => Math.round(v * 10) / 10 + 0;
@@ -512,9 +525,10 @@ const NACIAGNIECIE = { duzy: 20, telefon: 10 } as const;
 
 /** Pojedynczy krótki pręt nie wypełnia całego okna, px na metr. */
 const NAJBLIZEJ = 100;
+
 const NAJMNIEJSZY_WYCINEK_M = 1.2;
 
-export const POD_RYSUNKIEM_NA_TELEFONIE = 52;
+export const NA_LEGENDE_PX = 52;
 
 export interface SposobRysowania {
   telefon: boolean;
@@ -524,6 +538,7 @@ export interface SposobRysowania {
   rysuje?: boolean;
   zOsiami?: readonly Punkt[];
   zeZnacznikiem?: boolean;
+  znacznikObokLegendy?: boolean;
 }
 
 const rogiPudla = (wezly: readonly Punkt[]): Punkt[] => {
@@ -533,7 +548,7 @@ const rogiPudla = (wezly: readonly Punkt[]): Punkt[] => {
   return [0, -1].flatMap((i) => [0, -1].flatMap((j) => [0, -1].map((l) => ({ x: x.at(i)!, y: y.at(j)!, z: z.at(l)! }))));
 };
 
-export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true, rysuje = false, zOsiami = [], zeZnacznikiem = true }: SposobRysowania): OgladaneRownolegle {
+export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true, rysuje = false, zOsiami = [], zeZnacznikiem = true, znacznikObokLegendy = telefon }: SposobRysowania): OgladaneRownolegle {
   const kartka = kartkaRysownika(zOsiami);
 
   if (u.wezly.length === 0) return ogladanaKartka(kartka);
@@ -552,14 +567,20 @@ export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednos
       return { lewo: w.x0 - o.x0, prawo: o.x1 - w.x1, gora: w.y0 - o.y0, dol: o.y1 - w.y1 };
     },
     znacznik: zeZnacznikiem ? {
-      telefon, nadDolemRysunku: telefon ? -POD_RYSUNKIEM_NA_TELEFONIE : 0,
-      napisy: (k) => rozmiesc(u, k, telefon, zJednostkami).podpisy.filter((p) => !p.ukryty && (zWymiarami || p.cel.co !== 'wymiar')).map(poleTekstu),
+      telefon: znacznikObokLegendy, nadDolemRysunku: znacznikObokLegendy ? -NA_LEGENDE_PX : 0,
+      napisy(k) {
+        const { wezly, podpisy } = rozmiesc(u, k, telefon, zJednostkami);
+        const liczbyWykresow = telefon && nalozone > 0 ? [...wezly.values()].map(([x, y]): PoleTekstu => ({ x0: x - nalozone, x1: x + nalozone, y0: y - WYSOKOSC_CYFR, y1: y + WYSOKOSC_CYFR })) : [];
+
+        return [...podpisy.filter((p) => !p.ukryty && (zWymiarami || p.cel.co !== 'wymiar')).map(poleTekstu), ...liczbyWykresow];
+      },
     } : null,
   });
 }
 
 export function kadruj(u: Uklad, okno: Pick<Okno, 'szer' | 'wys'>, strona: Pick<Kamera, 'az' | 'el'>, sposob: SposobRysowania): Kamera {
   const [rzecz, pole, katy] = [ogladanyUklad(u, { ...sposob, zeZnacznikiem: false }), { ...okno, lewo: 0, prawo: 0, dol: 0 }, katyKamery(strona)];
+
   return kameraKadru(katy, kadrCalosci(rzecz, pole, katy, rzecz.podpisy?.(pole, katy) ?? null));
 }
 

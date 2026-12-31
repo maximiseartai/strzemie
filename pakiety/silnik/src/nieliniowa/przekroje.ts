@@ -22,6 +22,7 @@ export interface Przekroj {
   /** Największy moment, jaki przekrój uniesie: w rysie albo, gdy jest kruchy, tuż przed nią. */
   nosnosc: number;
   krucha: boolean;
+  zbrojonyPoRozciaganej: boolean;
   /** Łamana rosnąca z momentem. Między węzłami interpolujemy liniowo. */
   wezly: Wezel[];
   /** Węzeł w chwili płynięcia. Przyrost krzywizny ponad niego to część plastyczna. */
@@ -35,7 +36,8 @@ const WZROST_ZA_SZCZYTEM = 1e-4;
 
 function przygotujPrzekroj(o: Odpowiedz, d: number): Przekroj {
   const Mcr = o.Mcr / 1e6;
-  const krucha = o.Mu < o.Mcr;
+  const zbrojonyPoRozciaganej = o.przekroj.prety.some(({ y }) => y <= o.przekroj.h / 2);
+  const krucha = !zbrojonyPoRozciaganej || o.Mu < o.Mcr;
   const kappaCr = o.Mcr / (o.Ec * o.fazaI.I);
   const wezly: Wezel[] = [{ M: 0, srednia: 0, wRysie: 0 }, { M: Mcr, srednia: kappaCr * 1000, wRysie: kappaCr }];
   let plyniecie: Wezel | null = null;
@@ -54,7 +56,7 @@ function przygotujPrzekroj(o: Odpowiedz, d: number): Przekroj {
   // Przegub plastyczny ma długość 0,5·d + 0,05·z z każdej strony (Mattock 1967, dla obciążenia, które tylko rośnie). Drugi składnik
   // to odcinek, na którym moment przekracza My, i ten wynika już z wykresu momentów. Zestawienie wzorów:
   // Y. Sümer, Acta Physica Polonica A 135 (2019), https://przyrbwn.icm.edu.pl/APP/PDF/135/app135z5p27.pdf
-  return { o, Mcr, nosnosc: ostatni.M, krucha, wezly, plyniecie, My: plyniecie?.M ?? Infinity, zasieg: (0.5 * d) / 1000 };
+  return { o, Mcr, nosnosc: ostatni.M, krucha, zbrojonyPoRozciaganej, wezly, plyniecie, My: plyniecie?.M ?? Infinity, zasieg: (0.5 * d) / 1000 };
 }
 
 /** Odcinek łamanej, na którym leży `M`. */

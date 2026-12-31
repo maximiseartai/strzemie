@@ -73,6 +73,14 @@ export { strefaSciskana, strefaWStacji, type StrefaSciskana } from './przekroj/s
 
 export { obrotBelki, podporaWBok, podporyWzdluz, przestrzenBelki, skladowe, trzymanaZBoku, trzymaWBok, type Przestrzen, type Skladowe } from './przekroj/kierunek.ts';
 
+export { NAZWY_POMYLEK, POMYLKI, zPomylka, type BelkaZPomylka, type IdPomylki } from './pomylka/pomylki.ts';
+
+export { skutekPomylki, skutkiPomylek, type SkutekPomylki, type StanBelkiZPomylka, type Werdykt, type WynikPomylki } from './pomylka/skutek.ts';
+
+export { zdanieLiczby, zdanieSkutku } from './pomylka/slowa.ts';
+
+export type { OdcinekDrogi } from './nieliniowa/po-peknieciu.ts';
+
 export * from './domyslne.ts';
 
 export * from './statyka/belka.ts';

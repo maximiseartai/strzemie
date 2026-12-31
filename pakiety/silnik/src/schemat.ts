@@ -146,6 +146,7 @@ export const zGrupaPretow = z.object({
    * W skrzynce `srodnik` to obie ścianki, a `polka` to cała płyta. Dla 'bok' bez znaczenia.
    */
   zasieg: z.enum(['srodnik', 'polka']).optional(),
+  glebiejMm: nieujemna.optional(),
 });
 
 export const zStrefaStrzemion = z.object({
