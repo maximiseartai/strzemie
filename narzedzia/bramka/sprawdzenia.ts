@@ -13,6 +13,7 @@ export interface Sprawdzenie {
   readonly dowod: { readonly wzor: RegExp; readonly licz: 'trafienia' | 'liczba'; readonly najmniej: number; readonly czego: string };
   readonly pominiete?: RegExp;
   readonly ostrzezenia?: RegExp;
+  readonly maHistorie?: boolean;
   readonly rdzenie: number;
   readonly github: NaGitHubie | { readonly dlaczegoNie: string };
 }
@@ -23,6 +24,7 @@ const TESTY_VITEST = {
 } as const;
 
 const TESTY_PLAYWRIGHT = {
+  maHistorie: true,
   dowod: { wzor: /^\s*(\d+) passed/gmu, licz: 'liczba', najmniej: 1, czego: 'testów' },
   pominiete: /^\s*(\d+) skipped/mu,
 } as const;

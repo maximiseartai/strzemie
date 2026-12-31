@@ -30,6 +30,7 @@ export interface Przebieg {
 export interface GitHub {
   readonly przebiegi: (filtr: string) => Promise<readonly Przebieg[]>;
   readonly zadania: (idPrzebiegu: number) => Promise<readonly Zadanie[]>;
+  readonly dziennik: (idPrzebiegu: number) => Promise<string>;
 }
 
 async function gh(sciezka: string): Promise<string> {
@@ -51,4 +52,5 @@ export const GITHUB: GitHub = {
 
     return jobs;
   },
+  dziennik: async (idPrzebiegu) => (await promisify(execFile)('gh', ['run', 'view', String(idPrzebiegu), '--log'], { maxBuffer: 2 ** 28 })).stdout,
 };

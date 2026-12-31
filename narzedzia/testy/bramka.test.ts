@@ -165,7 +165,7 @@ describe('część na GitHubie', () => {
 
     return bramka(czysteRepo(), [DOBRE, ZDALNE], {
       wymagane: ['testy', 'lint'],
-      zdalnie: (sha, zdalne) => sprawdzNaGitHubie({ przebiegi: () => Promise.resolve(przebiegi(sha)), zadania: () => Promise.resolve(zadania) }, sha, zdalne, zegar),
+      zdalnie: (sha, zdalne) => sprawdzNaGitHubie({ przebiegi: () => Promise.resolve(przebiegi(sha)), zadania: () => Promise.resolve(zadania), dziennik: () => Promise.resolve('') }, sha, zdalne, zegar),
     });
   }
 
@@ -212,7 +212,7 @@ describe('część na GitHubie', () => {
     const czerwone = await bramka(katalog, [tutejsze, ZDALNE], {
       wymagane: ['testy', 'lint'],
       zdalnie: (sha, zdalne) =>
-        sprawdzNaGitHubie({ przebiegi: () => Promise.resolve([przebieg(sha)]), zadania: () => Promise.resolve([zadanie('Lint, część 1', 'failure')]) }, sha, zdalne),
+        sprawdzNaGitHubie({ przebiegi: () => Promise.resolve([przebieg(sha)]), zadania: () => Promise.resolve([zadanie('Lint, część 1', 'failure')]), dziennik: () => Promise.resolve('') }, sha, zdalne),
     });
 
     expect(czerwone.wynik).toBe('FAIL');

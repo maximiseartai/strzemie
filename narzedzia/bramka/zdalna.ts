@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 
 import { zmierzCzas } from '../ci/czas-ci.ts';
 import type { GitHub, Przebieg, Zadanie } from '../ci/github.ts';
+import { historiaZGitHuba } from '../ci/historia-e2e.ts';
 import type { WynikSprawdzenia } from './bramka.ts';
 import { zadaniaNaGitHubie, type Sprawdzenie } from './sprawdzenia.ts';
 
@@ -89,9 +90,13 @@ export async function sprawdzNaGitHubie(github: GitHub, sha: string, sprawdzenia
 
   const { opis, ostrzezenia, blokuje } = await zmierzCzas(github, przebieg);
 
+  const wyniki = sprawdzenia.map((sprawdzenie) => wynikSprawdzenia(sprawdzenie, zadania, przebieg));
+
+  const padlyTestyZHistoria = sprawdzenia.some(({ id, maHistorie = false }) => maHistorie && wyniki.some((wynik) => wynik.id === id && wynik.wynik === 'FAIL'));
+
   return {
-    sprawdzenia: sprawdzenia.map((sprawdzenie) => wynikSprawdzenia(sprawdzenie, zadania, przebieg)),
-    powody: blokuje === undefined ? [] : [blokuje],
+    sprawdzenia: wyniki,
+    powody: [...(blokuje === undefined ? [] : [blokuje]), ...(padlyTestyZHistoria ? await historiaZGitHuba(github, przebieg) : [])],
     ostrzezenia: [opis, ...ostrzezenia],
   };
 }
