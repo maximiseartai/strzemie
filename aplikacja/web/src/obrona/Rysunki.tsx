@@ -5,6 +5,7 @@ import { RysunekRamy, type Warstwa, type Wskazany } from '../opis/rama/Rysunek.t
 import { useRozmiar, type Rozmiar } from '../ui/rozmiar.ts';
 import { RysunekFigury } from './Figura.tsx';
 import { figury, PODPIS_PX, rozlozFigury } from './figury.ts';
+import { zWielkiej } from './slowa.ts';
 import css from './obrona.module.css';
 
 const NAJWYZSZA_RAMA_PX = 420;
@@ -12,8 +13,6 @@ const NAJWYZSZA_RAMA_PX = 420;
 const ODSTEP_PX = 16;
 
 const BEZ_NAZW: ReadonlyMap<string, string> = new Map();
-
-const zWielkiej = (tekst: string): string => `${tekst.charAt(0).toUpperCase()}${tekst.slice(1)}`;
 
 function wskazany({ element, idElementu }: Pytanie['krok']['miejsce']): Wskazany | undefined {
   if (element === 'snieg') return undefined;

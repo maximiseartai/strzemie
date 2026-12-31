@@ -69,6 +69,8 @@ interface Teczka {
 
 Podłoga płyty to jedno obciążenie stałe. Jej warstwy zapisuje to samo pole `zeStropu`, którego używa belka i rygiel ramy, z pasmem 1 m, więc suma w kN/m² jest wprost obciążeniem płyty. Sama liczba, bez warstw, zapisuje się tak jak dawniej, a lista pokazuje ją jako jedną warstwę. Podłogę zmienia tylko `zPodloga`, z ekranu i od agenta: w stropie wstępnym dobiera od nowa wymiary, a w stropie z wybranymi wymiarami rusza samo obciążenie.
 
+`DrogaStropu` prowadzi od liczby w kroku podciągu, żebra albo płyty do pól teczki. Projekt, który liczy silnik, powstaje z teczki, więc jego siła ze styku nie jest daną, tylko reakcją elementu wyżej: sumą udziałów jego obciążeń. Udziały liczy silnik, a gdy ich suma nie daje dokładnie tej reakcji, droga się urywa i mówi o tym.
+
 `analizujPlyte(plyta)` oddaje ten sam typ co `analizuj(projekt)`, więc wykresy, przekrój, ślad obliczeń i zapas działają bez zmian. Różnice:
 
 - pręty „φ8 co 190” mają w pasmie dokładnie 1000/190 pręta. Pole, średnica i rozstaw są prawdziwe, niczego nie zaokrąglamy do sztuk,

@@ -102,7 +102,7 @@ export function zWyrownaniem(model: Model, sprezysta: Obwiednia): Obwiednia {
     const k = s.nr - 1;
     const [t, lewa, prawa] = [x - s.od, w.podpory[k - 1]?.M ?? 0, w.podpory[k]?.M ?? 0];
     Mmax[i] = pelne(s, x);
-    Mmin[i] = Math.min(Mmax[i]!, (w.zastepcze * t * (s.l - t)) / 2 - lewa - ((prawa - lewa) * t) / s.l);
+    Mmin[i] = Math.min(Mmax[i], (w.zastepcze * t * (s.l - t)) / 2 - lewa - ((prawa - lewa) * t) / s.l);
   });
   const { nadPodporami: _, ...reszta } = sprezysta;
   return { ...reszta, Mmin, Mmax };

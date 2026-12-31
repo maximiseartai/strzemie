@@ -319,7 +319,7 @@ test('płyta ma pręty „⌀8 co 190”, a rozstaw zmienia nośność i tabelę
   await zbrojenie.click();
   await otworzWidok(page, 'Obliczenia');
   await page.getByRole('button', { name: /^Wymiarowanie/ }).click();
-  await expect(page.getByRole('row', { name: /^Przęsło 1/ })).toContainText('⌀8 co 150');
+  await expect(page.getByRole('row', { name: /^Przęsło 1 / })).toContainText('⌀8 co 150');
   await expect.poll(async () => { const e = (await zapisany(page, serwer)).elementy[0]!; return e.rodzaj === 'plyta' ? e.plyta.zbrojenie.prety.map((g) => g.rozstaw) : []; }).toEqual([150, 190]);
 });
 

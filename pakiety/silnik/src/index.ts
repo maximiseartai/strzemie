@@ -14,8 +14,8 @@ export {
 } from './normy.ts';
 
 export {
-  bezZrodel, ciag, czlon, droga, Liczba, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby,
-  type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type ZrodlaLiczby, type ZrodloLiczby,
+  bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby,
+  type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
 export { coZmienia, liczbyW } from './co-zmienia.ts';
@@ -107,6 +107,8 @@ export * from './statyka/kombinacje.ts';
 export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trwanie.ts';
 
 export * from './dane/oddzialywania.ts';
+
+export { PARAMETRY_LICZONE, type LiczoneW, type ParametrLiczony, type WartoscKrajowa } from './dane/parametry-krajowe.ts';
 
 export { GATUNKI_KONSTRUKCYJNE, NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
 

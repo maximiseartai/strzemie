@@ -63,7 +63,7 @@ function silaZWyrazow(u: Uklad, wyrazy: readonly Wyraz[], pret: string, x: numbe
     const j = Math.max(i - 1, 0);
     const t = i === j ? 0 : (x - stacje[j]!) / (stacje[i]! - stacje[j]!);
 
-    return suma + w.mnoznik * (sily[co]![j]! + t * (sily[co]![i]! - sily[co]![j]!));
+    return suma + w.mnoznik * (sily[co][j]! + t * (sily[co][i]! - sily[co][j]!));
   }, 0);
 }
 
@@ -177,7 +177,7 @@ describe('schemat obciążeń na kartce', () => {
     });
 
     for (const [i, a] of pola.entries()) {
-      for (const b of pola.slice(i + 1)) expect(Math.abs(a.y - b.y) >= PISMO || a.prawy <= b.lewy || b.prawy <= a.lewy, `${podpisy[i]!.tekst}`).toBe(true);
+      for (const b of pola.slice(i + 1)) expect(Math.abs(a.y - b.y) >= PISMO || a.prawy <= b.lewy || b.prawy <= a.lewy, (podpisy[i]!.tekst)).toBe(true);
     }
   });
 });

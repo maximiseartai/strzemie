@@ -50,7 +50,7 @@ test('przeciągana siła zmienia rzędną, wynik i wykres momentów w tej samej 
     el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientX: q.x + q.width / 2 + 25, clientY: q.y }));
     return [przedtem, stan()];
   });
-  for (const co of ['x', 'wynik', 'liczby', 'sciezki'] as const) expect(b![co], co).not.toBe(a![co]);
+  for (const co of ['x', 'wynik', 'liczby', 'sciezki'] as const) expect(b[co], co).not.toBe(a[co]);
   await page.mouse.up();
 });
 

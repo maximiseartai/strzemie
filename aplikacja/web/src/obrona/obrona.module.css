@@ -99,6 +99,33 @@
 .wzor {
   color: var(--tekst-2);
 }
+.porownanie {
+  display: grid;
+  gap: var(--odstep-rzeczy);
+  margin: 0;
+}
+.porownanie dt {
+  color: var(--tekst-2);
+}
+.porownanie dd {
+  margin: 0;
+}
+.porownanie strong,
+.skladniki td {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.skladniki {
+  border-collapse: collapse;
+}
+.skladniki th,
+.skladniki td {
+  padding: var(--odstep-rzeczy) var(--odstep-grupy) var(--odstep-rzeczy) 0;
+  border-bottom: var(--linia);
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
 .wynikKroku {
   white-space: nowrap;
 }

@@ -1,7 +1,7 @@
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import type { Odpowiedz, Pytanie } from '../src/pytanie.ts';
-import type { Liczba, Slad } from '../src/slad.ts';
+import type { Odpowiedz, Pytanie, Zmiana } from '../src/pytanie.ts';
+import type { LiczbaZMiejscem, Slad } from '../src/slad.ts';
 import { Zadana, Zdanie, type BezCyfr } from '../src/zdanie.ts';
 
 type DaSieUtworzyc = abstract new (...args: never[]) => object;
@@ -12,12 +12,17 @@ describe('odpowiedzi nie da się wpisać ręką', () => {
   it('liczba w odpowiedzi to tylko Liczba ze śladu, a podobny obiekt nią nie jest', () => {
     const podrobiona = { wartosc: 5, jednostka: 'kN', tekst: '5 kN', nazwa: 'Siła', opis: '', krok: {}, miejsce: {}, zrodlo: '', zMiejscami: String };
 
-    expectTypeOf(podrobiona).not.toExtend<Liczba>();
-    expectTypeOf<typeof Liczba>().not.toExtend<DaSieUtworzyc>();
+    expectTypeOf(podrobiona).not.toExtend<LiczbaZMiejscem>();
+    expectTypeOf<typeof LiczbaZMiejscem>().not.toExtend<DaSieUtworzyc>();
     expectTypeOf<typeof Slad>().not.toExtend<DaSieUtworzyc>();
-    expectTypeOf<Extract<Odpowiedz, { rodzaj: 'liczba' }>['wlasciwa']>().toEqualTypeOf<Liczba>();
-    expectTypeOf<Pytanie['krok']>().toEqualTypeOf<Liczba>();
+    expectTypeOf<Extract<Odpowiedz, { rodzaj: 'liczba' }>['wlasciwa']>().toEqualTypeOf<LiczbaZMiejscem>();
+    expectTypeOf<Pytanie['krok']>().toEqualTypeOf<LiczbaZMiejscem>();
     expectTypeOf<Pytanie['tresc']>().toEqualTypeOf<Zdanie>();
+  });
+
+  it('pytanie „co się stanie, gdy” nie powstanie bez zdania, dlaczego tak się stanie', () => {
+    expectTypeOf<Zmiana['powod']>().toEqualTypeOf<Zdanie>();
+    expectTypeOf<Omit<Zmiana, 'powod'>>().not.toExtend<Zmiana>();
   });
 
   it('tekst pytania nie przyjmie cyfry ani tekstu złożonego w biegu', () => {

@@ -185,7 +185,7 @@ describe('ruch zgodny ze wzorami', () => {
   });
 
   it('sprężyna przed pęknięciem ma ugięcie R/k, potem oddaje, a na końcu niesie tyle, ile wynika z równowagi leżącej części', () => {
-    const { p, proba, model } = zniszcz(BELKI_Z_POLACZENIAMI['sprężyna pod jednym końcem']!());
+    const { p, proba, model } = zniszcz(BELKI_Z_POLACZENIAMI['sprężyna pod jednym końcem']());
     const k = 20_000_000;
     const { opadla } = p.podpory[0]!;
     const R = -proba.kroki.at(-1)!.pola.sily.V.at(-1)! * 1000;

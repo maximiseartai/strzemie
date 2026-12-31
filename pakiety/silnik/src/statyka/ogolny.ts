@@ -142,7 +142,7 @@ export function uzgodnijOgolnie(z: UkladOgolny, p: Krzywizny, w: Tablica): void 
   odcinki.forEach((o, k) => {
     calkujOdcinek(os, o, M, qa, qb, wymuszona, w, koniec);
     obrotLewy[k] = -(koniec[1]! + (p.przesuniecia?.[k] ?? 0)) / o.dlugosc;
-    obrotPrawy[k] = obrotLewy[k]! + koniec[0]!;
+    obrotPrawy[k] = obrotLewy[k] + koniec[0]!;
   });
 
   const uklad = rownania(z);

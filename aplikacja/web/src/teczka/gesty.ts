@@ -130,7 +130,11 @@ function rusz(e: PointerEvent): void {
     if (reka.ruszyla && strop().ciagnie !== 'obraz') ustaw({ ciagnie: 'obraz' });
     return;
   }
-  if (!wReku) return void (e.pointerType === 'mouse' && wskaz(gdzie));
+  if (!wReku) {
+    if (e.pointerType === 'mouse') wskaz(gdzie);
+
+    return;
+  }
   if (!wReku.ruszyl && Math.hypot(gdzie[0] - wReku.od[0], gdzie[1] - wReku.od[1]) < wReku.prog) return;
   const pierwszy = !wReku.ruszyl;
   wReku.ruszyl = true;
@@ -171,7 +175,7 @@ function celReakcji(z: SztukaNaEkranie & { podpora: string }, gdzie: Px): (Sztuk
   if (!w) return null;
   const { element, nr, os, od, do: d } = w.bryla;
   const naBelce = dawca.rodzaj !== 'plyta' && os !== 'y';
-  const x = naBelce ? Math.round(Math.min(Math.max(w.punkt[os as 'x' | 'z'] - od[os as 'x' | 'z'], 0), d[os as 'x' | 'z'] - od[os as 'x' | 'z']) * 20) / 20 : undefined;
+  const x = naBelce ? Math.round(Math.min(Math.max(w.punkt[os] - od[os], 0), d[os] - od[os]) * 20) / 20 : undefined;
   const cel = { element, nr, ...(x !== undefined && { x }) };
   return polacz(t, z, cel) ? cel : null;
 }

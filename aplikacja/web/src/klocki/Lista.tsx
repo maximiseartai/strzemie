@@ -9,6 +9,7 @@ import {
 import { useProjekt } from '../stan/projekt.ts';
 import { POLE, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { ZnakPrzekroju } from '../ui/znaki.tsx';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { usun, useKlocki, zakonczGest, zaznacz, zmien, zmienKlocki } from './stan.ts';
 import { rzut, sciezka } from './rzut.ts';
 import { doloz, GOTOWE, lustrzany, nazwaKlocka, nazwaProfilu, obrocony, wymiar, wymiaryDoZmiany, zmienKsztalt, zWymiarem } from './uklad.ts';
@@ -127,7 +128,7 @@ function Element({ k, nr, klocki, swiezy }: { k: Klocek; nr: number; klocki: rea
   const ref = useRef<HTMLLIElement>(null);
   useLayoutEffect(() => {
     if (!wybrany) return;
-    ref.current!.scrollIntoView({ block: 'nearest' });
+    void przewinPoRozwinieciu(() => ref.current, { block: 'nearest' });
     if (swiezy) ref.current!.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
   }, [wybrany, swiezy]);
   return (

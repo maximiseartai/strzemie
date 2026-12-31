@@ -6,7 +6,7 @@ import { przekrojUkosny } from '../src/sgn/ukosnie.ts';
 import { stalLiniowa } from '../src/sgu/rownowaga.ts';
 import { katOsi } from '../src/sgu/stan-ukosny.ts';
 import { liniowe, policz, sila, swobodna } from './pomoc.ts';
-import { max, modelZ, przyklad, wKierunku, zgodne } from './przestrzen-pomoc.ts';
+import { max, modelZ, przyklad, wKierunku, zgodne, zPunktyZNazwa } from './przestrzen-pomoc.ts';
 
 const RAD = Math.PI / 180;
 
@@ -53,7 +53,7 @@ describe('naprężenia w narożach przekroju bez rys', () => {
   it('kątowniki: AGH, Hearn 1.2, P1.3 i P1.4 oraz trzy z Strength of Materials', () => {
     const agh = przyklad('UK-AGH-katownik');
     const a = katownik(120, 120, 10, agh.d('M'));
-    for (const [punkt, [y, z]] of Object.entries(agh.d<Record<string, [number, number]>>('punkty'))) zgodne(a.sigma(y, z), agh.w[`sigma_${punkt}`]!, 0.1, punkt);
+    for (const [punkt, [y, z]] of Object.entries(agh.zlozone('punkty', zPunktyZNazwa))) zgodne(a.sigma(y, z), agh.w[`sigma_${punkt}`]!, 0.1, punkt);
 
     const { w } = przyklad('NU-HE-1.2');
     const b = katownik(127, 76, 13, -12);
@@ -76,7 +76,7 @@ describe('naprężenia w narożach przekroju bez rys', () => {
 
     for (const id of ['NU-SM-6x6', 'NU-SM-8x6', 'NU-SM-7x4']) {
       const { d, w: q } = przyklad(id);
-      const [h, bf, t] = [d('h_cal'), d('b_cal'), d('t_cal')].map((v) => (v as number) * 25.4) as [number, number, number];
+      const [h, bf, t] = [d('h_cal'), d('b_cal'), d('t_cal')].map((v) => (v) * 25.4) as [number, number, number];
       const r = katownik(h, bf, t, (d('M_funt_cal') * 112.985) / 1e6);
       zgodne(r.sigma(0, 0), q['sigma_koniec']!, 1, id);
       zgodne(r.sigma(h, 0), q['sigma_naroze']!, 1, id);

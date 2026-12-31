@@ -10,6 +10,7 @@ import { liczba, zJednostka } from '../format.ts';
 import { useTeczka, zakonczPraceWElemencie, zmienTeczke } from '../stan/teczka.ts';
 import { otworzPret, PRACA_W_BELCE, type InnaGrupa, type OtwartyPret } from '../stan/uklad.ts';
 import type { GrupaDanych } from '../stan/widok.ts';
+import { rozdzialyBelkiStropu } from '../opis/z-pozycji.ts';
 import { nazwaSztuki } from './opisy.ts';
 import { GruboscPlyty, PretyPlyty, ZRzutu } from './Pola.tsx';
 
@@ -34,7 +35,7 @@ export function plytaZPasma(pasmo: Projekt): Plyta {
     ...wspolne, rodzaj: 'plyta', grubosc: przekroj.h, belka, obciazenia: wspolne.obciazenia.filter((o) => !NIE_NA_PLYCIE.includes(o.rodzaj)) as Plyta['obciazenia'],
     zbrojenie: {
       otulina, ...(odchylkaOtuliny !== undefined && { odchylkaOtuliny }), rozdzielcze,
-      prety: prety.map(({ id, polozenie, srednica, odX, doX, rozstaw = ROZSTAW }) => ({ id, polozenie: polozenie === 'gora' ? 'gora' : 'dol', srednica, rozstaw, odX, doX })),
+      prety: prety.map((g) => ({ id: g.id, polozenie: g.polozenie === 'gora' ? 'gora' : 'dol', srednica: g.srednica, rozstaw: 'rozstaw' in g ? g.rozstaw : ROZSTAW, odX: g.odX, doX: g.doX })),
     },
   };
 }
@@ -155,6 +156,7 @@ export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgo
     przyklad: (p) => !plyta && maPierwszeZbrojenie(p),
     zPretamiPlyty: e0.rodzaj === 'belka' && poczatek.zbrojenie.polki?.zginaniePlyty !== e0.projekt.zbrojenie.polki?.zginaniePlyty,
     uwaga: [ktoraSztuka(e0, ktora), skad].filter(Boolean).join(' '),
+    rozdzialy: (wynik) => rozdzialyBelkiStropu(useTeczka.getState().teczka ?? t0, id, nr, wynik),
     ...(plyta && { szerokoscPlyty: () => szerokoscPasma(id, nr) }),
   };
 }

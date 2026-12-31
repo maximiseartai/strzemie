@@ -14,7 +14,7 @@ import { BladNarzedzia } from '../typ.ts';
 import { informacja, liczba, nieLiczy, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { silyWPretach } from './sily-ramy.ts';
 import { statecznoscSlupa } from './statecznosc.ts';
-import { jakoLiczba, jakoTekst, nieDodaje, type Edytor, type Statecznosc } from './typ.ts';
+import { dodana, jakoLiczba, jakoNapis, jakoTekst, nieDodaje, type Edytor, type Statecznosc } from './typ.ts';
 import { cudze, zdanie, zUwag } from '../zdanie.ts';
 
 const SILY = ['N', 'H', 'Hbok', 'gora', 'dol', 'goraBok', 'dolBok'] as const satisfies readonly (keyof SilyZestawu)[];
@@ -87,7 +87,7 @@ export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
   ustaw: (u, kroki, wartosc, gdzie) => {
     const [a, b, c] = kroki;
 
-    if (a === 'nazwa' && sam) return { ...u, nazwa: String(wartosc) };
+    if (a === 'nazwa' && sam) return { ...u, nazwa: jakoNapis(wartosc, gdzie) };
 
     if (a === 'przekroj') {
       const stary = przekrojSlupa(u, pret(u, idPreta))!;
@@ -116,7 +116,7 @@ export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
 
       if (!u.przypadki[nr]) throw new BladNarzedzia(zdanie`Nie ma zestawu ${cudze(b)}. Są od 0 do ${u.przypadki.length - 1}.`);
 
-      if (c === 'nazwa') return { ...u, przypadki: u.przypadki.map((p, i) => (i === nr ? { ...p, nazwa: String(wartosc) } : p)) };
+      if (c === 'nazwa') return { ...u, przypadki: u.przypadki.map((p, i) => (i === nr ? { ...p, nazwa: jakoNapis(wartosc, gdzie) } : p)) };
 
       return zmienSily(u, nr, { [jakoTekst(c, gdzie, SILY)]: jakoLiczba(wartosc, gdzie) });
     }
@@ -130,7 +130,7 @@ export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
     const zNazwa = dodajZestaw(u, 0);
     const po = zmienSily(zNazwa, nr, Object.fromEntries(SILY.map((s) => [s, sily[s] === undefined ? 0 : jakoLiczba(sily[s], s)])));
 
-    return { d: nazwa === undefined ? po : { ...po, przypadki: po.przypadki.map((p, i) => (i === nr ? { ...p, nazwa: String(nazwa) } : p)) }, id: String(nr) };
+    return dodana(nazwa === undefined ? po : { ...po, przypadki: po.przypadki.map((p, i) => (i === nr ? { ...p, nazwa: jakoNapis(nazwa, 'nazwa') } : p)) }, String(nr));
   },
   usun: (u, id) => {
     const nr = Number(id);

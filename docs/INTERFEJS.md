@@ -40,6 +40,7 @@ Osoba, która otwiera program pierwszy raz, ma zobaczyć belkę, obciążenie i 
 - Element, bez którego początkujący nadal rozumie ekran, nie należy do poziomu 0.
 - Nic nie ginie: każda funkcja zostaje, ale schowana ma widoczne, przewidywalne wejście.
 - Przekroczony warunek zawsze przebija się na poziom 0: z nazwą, miejscem i przyciskiem, który otwiera rzecz do zmiany.
+- Druk nie wie więcej niż ekran. Każda liczba z opisu i z notki stoi też w Obliczeniach tego elementu, a `testy/druk-i-ekran.test.ts` porównuje je wszystkie. Dział obliczeń otwiera się po nazwie (`sprawdzenie` w `stan/widok.ts`), więc każdy przycisk może do niego zaprowadzić.
 - To, co belki nie dotyczy, nie istnieje na ekranie. Skręcanie pojawia się dopiero wtedy, gdy coś ją skręca, drugi kierunek dopiero wtedy, gdy coś działa w bok, a nowe grupy warunków (pożar, zmęczenie) dopiero po włączeniu.
 - Ta sama liczba stoi na ekranie w jednym miejscu.
 - Miejsce, w którym nie ma czego pokazać, to `Pusto` z `ui/`: jedno zdanie i to, co można zrobić.

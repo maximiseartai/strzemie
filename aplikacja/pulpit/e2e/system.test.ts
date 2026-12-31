@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { otworzMagazyn } from '../../serwer/src/baza.ts';
 import { expect, nazwaBelki, otworzObciazenia, projekt, test, wpiszSile, zacznijOdBelki, zMenu } from './aplikacja.ts';
 import { katalogProgramu, plikAsar, plikProgramu } from './paczka.ts';
+import { BEZ_AWARII, uruchomDoKonca } from './uruchom.ts';
 
 test('menu jest po polsku i robi to samo co strona', async ({ odSrodka }) => {
   const { app, okno } = await odSrodka();
@@ -34,7 +35,7 @@ test('PDF ma prawdziwe kartki A4, a zapis do pliku pyta o miejsce', async ({ odS
   await zacznijOdBelki(okno);
   const pdf = join(miejsce.dom, 'notka.pdf');
   await app.evaluate(({ dialog, session }, filePath) => {
-    dialog.showSaveDialog = (async () => ({ canceled: false, filePath })) as typeof dialog.showSaveDialog;
+    dialog.showSaveDialog = (async () => ({ canceled: false, filePath }));
     session.defaultSession.on('will-download', (_e, plik) => {
       Object.assign(globalThis, { zapis: plik.getSaveDialogOptions() });
       plik.setSavePath(filePath.replace('notka.pdf', 'belka.json'));
@@ -96,8 +97,9 @@ test('uszkodzona baza to jedno zdanie, a plik zostaje obok', async ({ otworz, mi
   await writeFile(join(miejsce.dane, 'strzemie.db'), 'to nie jest baza danych '.repeat(20));
 
   // Kto zrezygnuje, zamyka program i niczego nie traci.
-  const { stderr } = await promisify(execFile)(plikProgramu(katalogProgramu()), [], { env: miejsce.env });
-  expect(stderr).toContain(ZDANIE);
+  const { kod, wyjscie } = await uruchomDoKonca(plikProgramu(katalogProgramu()), miejsce.env);
+  expect(wyjscie).toContain(ZDANIE);
+  expect(kod).toBe(BEZ_AWARII);
   expect(await uszkodzone()).toEqual([]);
 
   const { okno, pytania, zamknij } = await otworz([], 'Zacznij od pustej listy');
@@ -112,8 +114,9 @@ test('uszkodzona baza to jedno zdanie, a plik zostaje obok', async ({ otworz, mi
 test('zajęty port to jedno zdanie i koniec programu', async ({ miejsce }) => {
   const zajety = createServer().listen(0, '127.0.0.1');
   await once(zajety, 'listening');
-  const { stderr } = await promisify(execFile)(plikProgramu(katalogProgramu()), [], { env: { ...miejsce.env, STRZEMIE_PORT: String((zajety.address() as AddressInfo).port) } });
-  expect(stderr).toContain('Strzemię nie wystartowało, bo ten komputer nie pozwala mu otworzyć portu do zapisu projektów.');
+  const { kod, wyjscie } = await uruchomDoKonca(plikProgramu(katalogProgramu()), { ...miejsce.env, STRZEMIE_PORT: String((zajety.address() as AddressInfo).port) });
+  expect(wyjscie).toContain('Strzemię nie wystartowało, bo ten komputer nie pozwala mu otworzyć portu do zapisu projektów.');
+  expect(kod).toBe(BEZ_AWARII);
   zajety.close();
 });
 
@@ -171,7 +174,7 @@ test('strona nie wychodzi poza program', async ({ odSrodka }) => {
   });
   expect(wynik).toEqual({ adres: 'strzemie://app/', node: ['undefined', 'undefined'], most: ['sluchaj', 'zapiszPdf', 'zapisane'], poza: 404, obca: false, powiadomienia: 'denied' });
   expect(await app.evaluate(() => (globalThis as unknown as { otwarte: string[] }).otwarte)).toEqual(['https://example.com/a']);
-  expect(await app.windows()).toHaveLength(1);
+  expect(app.windows()).toHaveLength(1);
 });
 
 test('inny program dostaje adres i token po stdio, a bez tokenu nic', async ({ otworz, miejsce }) => {

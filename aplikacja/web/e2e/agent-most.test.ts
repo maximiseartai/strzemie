@@ -4,7 +4,7 @@ import type { Odpowiedz, Polecenie } from '@strzemie/narzedzia/okno';
 import type { Projekt } from '@strzemie/silnik';
 import { STARTOWA, wytrzyma, zSila } from './silnik.ts';
 import { przykryte } from './przykryte.ts';
-import { expect, menuBelki, odpowiedz, poRuchu, test, ustawSile, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, menuBelki, odpowiedz, poKlatkach, poRuchu, test, ustawSile, zMenu, type Serwer } from './zaplecze.ts';
 
 type Bez<T, K extends string> = T extends unknown ? Omit<T, K> : never;
 
@@ -61,7 +61,7 @@ test('zmiana agenta od razu jest na ekranie, a cofa ją jeden krok', async ({ pa
   expect(m.tresc).toEqual(STARTOWA);
   const po = await zapisz(m, wyzsza(m.tresc));
   expect(po).toMatchObject({ stan: 'zrobiono' });
-  await expect(odpowiedz(page)).toHaveText(wytrzyma({ ...STARTOWA, przekroj: { ...STARTOWA.przekroj, h: 700 } } as Projekt));
+  await expect(odpowiedz(page)).toHaveText(wytrzyma({ ...STARTOWA, przekroj: { ...STARTOWA.przekroj, h: 700 } }));
   await expect(page.getByText('Agent: wysokość 700 mm')).toBeVisible();
   expect((await migawka()).tresc.agent).toMatchObject([{ kto: 'Próba', co: 'wysokość 700 mm' }]);
   await page.getByRole('banner').getByRole('button', { name: /^Cofnij/ }).click();
@@ -96,7 +96,7 @@ test('agent czeka na koniec gestu, a ruch człowieka zostaje jednym krokiem', as
   expect(wRece.wersja).not.toBe(przed.wersja);
   expect((await zapisz(wRece, wyzsza(wRece.tresc))).stan).toBe('zajete');
   const czeka = zapisz(wRece, wyzsza(wRece.tresc));
-  await page.waitForTimeout(300);
+  await poKlatkach(page, 18);
   await page.mouse.up();
   expect(['zrobiono', 'konflikt']).toContain((await czeka).stan);
   const cofnij = page.getByRole('banner').getByRole('button', { name: /^Cofnij/ });
@@ -119,8 +119,8 @@ test('dwa okna: polecenie idzie do okna ze swojej wersji, a bez wersji do ostatn
 
     return (await migawka()).wersja.split('.')[0];
   }).not.toBe(pierwsza.wersja.split('.')[0]);
-  expect((await zapisz(await migawka(pierwsza.wersja.split('.')[0]!), wyzsza(pierwsza.tresc))).stan).toBe('zrobiono');
-  await expect(odpowiedz(page)).toHaveText(wytrzyma({ ...STARTOWA, przekroj: { ...STARTOWA.przekroj, h: 700 } } as Projekt));
+  expect((await zapisz(await migawka(pierwsza.wersja.split('.')[0]), wyzsza(pierwsza.tresc))).stan).toBe('zrobiono');
+  await expect(odpowiedz(page)).toHaveText(wytrzyma({ ...STARTOWA, przekroj: { ...STARTOWA.przekroj, h: 700 } }));
   await expect(odpowiedz(drugie)).toHaveText(wytrzyma(STARTOWA));
   await page.close();
   await expect.poll(async () => (await zlec({ co: 'cofnij', wersja: pierwsza.wersja })).stan).toBe('odmowa');

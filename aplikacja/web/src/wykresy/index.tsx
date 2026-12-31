@@ -153,8 +153,8 @@ function CoPokazujemy({ analiza, stan, rzut, wielkosc }: { analiza: Analiza; sta
       <Segmenty
         nazwa="Co pokazują wykresy" wartosc={stan} onZmiana={(s) => useWidok.setState({ stan: s })}
         opcje={[
-          { wartosc: 'teraz' as IdStanu, etykieta: <>To obciążenie <b>{teraz}</b></>, dymek: 'Tak, jak stoi na rysunku, bez współczynników.' },
-          { wartosc: 'sgn' as IdStanu, etykieta: <>Obwiednia <b>{obwiednia}</b></>, dymek: 'Największe wartości ze wszystkich układów obciążeń, ze współczynnikami. Te liczby są w Obliczeniach i z nimi porównuje się nośność.' },
+          { wartosc: 'teraz', etykieta: <>To obciążenie <b>{teraz}</b></>, dymek: 'Tak, jak stoi na rysunku, bez współczynników.' },
+          { wartosc: 'sgn', etykieta: <>Obwiednia <b>{obwiednia}</b></>, dymek: 'Największe wartości ze wszystkich układów obciążeń, ze współczynnikami. Te liczby są w Obliczeniach i z nimi porównuje się nośność.' },
         ]}
       />
     </div>

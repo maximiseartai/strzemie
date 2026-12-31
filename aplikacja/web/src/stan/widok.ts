@@ -1,5 +1,5 @@
 /** To, na co użytkownik patrzy. Nie wpływa na obliczenia i nie jest zapisywane w projekcie. */
-import { create } from 'zustand';
+import { create } from './magazyn.ts';
 import type { CzescBelki } from '@strzemie/edycja/belka';
 import type { IdStanu } from '@strzemie/silnik';
 import type { IdWidoku } from '../scena/kadr.ts';

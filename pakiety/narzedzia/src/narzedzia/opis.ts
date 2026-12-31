@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ZACZATKI_NOWEGO } from '../nowy.ts';
 import { pole, poleSciezki, type OpisPola } from '../pola.ts';
 import { polaSlownika } from '../slownik-pol.ts';
-import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from '../rodzaje/schematy.ts';
+import { OPISY, RODZAJE_OPISU } from '../rodzaje/schematy.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { cudze, idy, zdanie } from '../zdanie.ts';
 
@@ -84,7 +84,7 @@ export const opis = narzedzie({
   wynik: z.object({ sciezki: z.array(z.string()), pola: z.array(z.string()), dodaj: z.record(z.string(), z.array(z.string())), przyklady: z.array(z.string()) }),
   wykonaj: async ({ czego, dodaj }) => {
     if (czego === 'nowy') return { sciezki: [], pola: Object.entries(ZACZATKI_NOWEGO).map(([k, v]) => `${k}: ${v.parametry.map((p) => `${p.klucz} (${p.opis})`).join(', ') || 'bez wymiarów'}`), dodaj: {}, przyklady: ['{"co":"nowy","rodzaj":"strop","wymiary":{"dlugosc":20,"szerokosc":13}}'] };
-    const o = OPISY[czego as RodzajOpisu];
+    const o = OPISY[czego];
 
     if (dodaj !== undefined) {
       const s = o.dodawane[dodaj];

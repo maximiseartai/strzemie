@@ -179,7 +179,7 @@ function Pioro({ u, k }: { u: Uklad; k: Kamera }) {
     <>
       {s.ramka ? <rect className={css.ramka} x={s.ramka[0]} y={s.ramka[1]} width={s.ramka[2] - s.ramka[0]} height={s.ramka[3] - s.ramka[1]} /> : null}
       {wskazany ? <line className={css.duch} {...od(E(konce(u, wskazany)[0]), E(konce(u, wskazany)[1]))} /> : null}
-      {wskazany && s.narzedzie === 'przegub' ? <circle className={css.przegub} {...srodekKola(u, wskazany.id, naPrecie!.t, E)} r={4.5} /> : null}
+      {wskazany && s.narzedzie === 'przegub' ? <circle className={css.przegub} {...srodekKola(u, wskazany.id, naPrecie.t, E)} r={4.5} /> : null}
       {s.strzalka && s.kursor ? <Strzalka k={k} gdzie={s.kursor} kierunek={s.strzalka} /> : null}
       {start && zUkosa(k) ? OSIE.map((os) => <line key={os} className={css.prowadnica} data-czynna={cel?.os === os || undefined} {...od(E({ ...start, [os]: start[os] - 30 }), E({ ...start, [os]: start[os] + 30 }))} />) : null}
       {cel && c && s.narzedzie === 'pret' && zUkosa(k) ? <NadPodloga u={u} cel={cel} E={E} /> : null}

@@ -217,7 +217,7 @@ function wPunkcie({ q0, q1, dol, gora }: Element, s: number, t: number) {
     const k = 3 * i + j;
     N[k] = Ns[i]! * Nt[j]!;
     poP[k] = (Ns[i]! * dt[j]!) / dlugosc;
-    poQ[k] = (ds[i]! * Nt[j]! - poP[k]! * pochylenie) / dq;
+    poQ[k] = (ds[i]! * Nt[j]! - poP[k] * pochylenie) / dq;
   }
   return { N, poQ, poP, pole: dq * dlugosc };
 }

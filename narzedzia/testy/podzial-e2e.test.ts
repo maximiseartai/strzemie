@@ -50,7 +50,7 @@ describe('podział e2e na części', () => {
   it('nowy test bez czasu liczy się jak typowy, a nie jak darmowy', () => {
     const czesci = podzielE2e(testy('a', 'b', 'c', 'nowy1', 'nowy2', 'nowy3', 'nowy4'), { chromium: { a: 10, b: 10, c: 10 } }, 2);
 
-    expect(czesci.map((czesc) => czesc.length).toSorted()).toEqual([3, 4]);
+    expect(czesci.map((czesc) => czesc.length).toSorted((a, b) => a - b)).toEqual([3, 4]);
   });
 
   it('części w workflow są ponumerowane od 1 bez dziur, bo numer mówi, co część puszcza', () => {

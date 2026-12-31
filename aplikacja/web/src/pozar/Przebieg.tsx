@@ -1,5 +1,5 @@
 /** Suwak minut i wykres pod nim na tej samej osi: nośność spada, obciążenie stoi, a przecięcie to czas, na który belki wystarcza. */
-import { useId, useMemo, type CSSProperties } from 'react';
+import { useId, useMemo } from 'react';
 import { CZAS_MAX, KROK_KLATKI, type AnalizaPozarowa, type UstawieniaPozaru } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { zapasSlowami } from '../powloka/werdykt.ts';
@@ -56,7 +56,7 @@ export function Przebieg({ pozar, wymagana, minuta, szerokosc }: Props) {
   return (
     <div className={css.przebieg}>
       <p data-zle={teraz < 1 || undefined}>{poMinucie(minuta)}: {zdanie}</p>
-      <div className={suwakCss.suwak} style={{ marginLeft: LEWY - GALKA, marginRight: PRAWY - GALKA } as CSSProperties}>
+      <div className={suwakCss.suwak} style={{ marginLeft: LEWY - GALKA, marginRight: PRAWY - GALKA }}>
         <input
           type="range" min={0} max={CZAS_MAX} step={1} value={minuta} aria-label="Minuta pożaru" aria-valuetext={`${poMinucie(minuta)}: ${zdanie}`}
           onChange={(e) => useSuwak.setState({ minuta: Number(e.target.value) })}

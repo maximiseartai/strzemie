@@ -11,6 +11,7 @@ import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { przekroczone as przekroczoneStopy, skutek as skutekStopy } from '../stopa/slowa.ts';
 import { Dodaj, Dymek, KRESKA, NAKLADKA, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { ZnakSil, ZnakStrzemienia, type Znak } from '../ui/znaki.tsx';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { Wiersz } from '../uklad/Pola.tsx';
 import { naGrunt } from './grunt.ts';
 import { element, nazwaSztuki, silaSkladnikow, ZNAK_ELEMENTU } from './opisy.ts';
@@ -212,7 +213,7 @@ function Zaznaczona({ t }: { t: Teczka }) {
   const sily = useSily();
   const ref = useRef<HTMLElement>(null);
   // Zaznaczona na rysunku rzecz bywa poza widoczną częścią paska.
-  useEffect(() => { if (zaznaczona) ref.current?.scrollIntoView({ block: 'nearest' }); }, [zaznaczona]);
+  useEffect(() => { if (zaznaczona) void przewinPoRozwinieciu(() => ref.current, { block: 'nearest' }); }, [zaznaczona]);
   const e = zaznaczona && element(t, zaznaczona.element);
   if (!zaznaczona || !e) return null;
   const s = silySztuki(sily, e.id, zaznaczona.nr);

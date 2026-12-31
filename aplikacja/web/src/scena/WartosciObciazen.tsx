@@ -6,7 +6,7 @@ import { rozstawPodpisy, WYSOKOSC } from './etykiety.ts';
 import type { Most } from './most.ts';
 import type { RosnaceObciazenie, Wyposazenie } from './obciazenia.ts';
 import css from './scena.module.css';
-import { naBelce, naEkran, type Cel } from './wskazanie.ts';
+import { naBelce, punktNaObrazie, type Cel } from './wskazanie.ts';
 import { zKropka } from '@strzemie/silnik/zapis';
 
 const WASKI = 560;
@@ -33,7 +33,7 @@ export function ustawWartosci(cel: Cel, pelne: Wyposazenie, teraz: Wyposazenie, 
   const pismo = szer < WASKI ? PISMO : PISMO_TRESCI;
   const szerokosc = (tekst: string) => Math.ceil(szerokoscTekstu(tekst, pismo)) + 8;
   const { rozpad } = cel.obraz;
-  const naObrazie = (w: Wyposazenie) => w.etykiety.map(({ element, miejsca }) => miejsca.map(({ punkt, strona }) => ({ ...naEkran(naBelce(cel, w.elementy[element]!, punkt), kamera, szer, wys), strona })));
+  const naObrazie = (w: Wyposazenie) => w.etykiety.map(({ element, miejsca }) => miejsca.map(({ punkt, strona }) => ({ ...punktNaObrazie(naBelce(cel, w.elementy[element]!, punkt), kamera, szer, wys), strona })));
   const [najdalej, obecnie] = [naObrazie(pelne), naObrazie(teraz)];
   const pola = rozstawPodpisy(pelne.etykiety.map(({ element, tekst, miejsca }, i) => {
     const lezy = rozpad?.trzymaSie(pelne.elementy[element]!.kx ?? miejsca[0]!.punkt.x) ?? true;

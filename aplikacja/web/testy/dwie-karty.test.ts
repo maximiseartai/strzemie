@@ -1,5 +1,4 @@
 import type vm from 'node:vm';
-import type { Projekt } from '@strzemie/silnik';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Pochodzenie } from './symulacja/pochodzenie.ts';
 import { Swiat, zbudujStrone, type Okno, type Siec } from './symulacja/swiat.ts';
@@ -100,7 +99,7 @@ it('ta sama nowa belka zmieniona w obu kartach to pytanie, a nie cicha strata an
   const [zapisana] = naLiscie(s);
   const pyta = s.okna.find((o) => o.strona.useZapis.getState().konflikt !== null);
   expect([naLiscie(s).length, pytania(s)]).toEqual([1, 1]);
-  expect([zapisana, pyta?.strona.dokument().tresc.nazwa].toSorted()).toEqual(['Garaż w drugiej', 'Garaż w pierwszej']);
+  expect(new Set([zapisana, pyta?.strona.dokument().tresc.nazwa])).toEqual(new Set(['Garaż w drugiej', 'Garaż w pierwszej']));
 });
 
 it('dwie karty otwarte na belce, której nikt nie ruszył, to dwie osobne prace', async () => {
@@ -114,7 +113,7 @@ it('dwie karty otwarte na belce, której nikt nie ruszył, to dwie osobne prace'
 });
 
 const naWysokosc = ({ strona }: Okno, h: number): void => {
-  strona.zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h } as Projekt['przekroj'] }));
+  strona.zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h } }));
   strona.zakonczGest();
 };
 

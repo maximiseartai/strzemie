@@ -1,5 +1,6 @@
-import { jestLiczba, type Json, type PolaJson } from '@strzemie/edycja/json';
+import { jestLiczba, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { Krok, Projekt, WynikAnalizy } from '@strzemie/silnik';
+import { z } from 'zod';
 import type { Liczba, Rachunek } from '../wspolne.ts';
 import type { Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
@@ -15,10 +16,16 @@ export interface Belka {
   wynik: WynikAnalizy;
 }
 
+const zIdCzesci = z.string().min(1).brand<'część'>();
+
+export type IdCzesci = z.output<typeof zIdCzesci>;
+
 export interface Dodane<D> {
   readonly d: D;
-  readonly id: string;
+  readonly id: IdCzesci;
 }
+
+export const dodana = <D>(d: D, id: string): Dodane<D> => ({ d, id: zIdCzesci.parse(id) });
 
 export interface Statecznosc {
   readonly liczby: Liczba[];
@@ -50,6 +57,13 @@ export const jakoLiczba = (v: Json, gdzie: string): number => {
   if (!jestLiczba(v)) throw new BladNarzedzia(zdanie`${cudze(gdzie)} musi być liczbą.`);
 
   return v;
+};
+
+export const jakoNapis = (v: Json, gdzie: string): string => {
+  if (jestTekstem(v)) return v;
+
+  if (jestLiczba(v)) return String(v);
+  throw new BladNarzedzia(zdanie`${cudze(gdzie)} musi być tekstem.`);
 };
 
 export const jakoTekst = <T extends string>(v: Json, gdzie: string, dozwolone: readonly T[]): T => {

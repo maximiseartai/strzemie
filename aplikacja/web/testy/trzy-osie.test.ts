@@ -171,7 +171,7 @@ describe('bryła', () => {
   });
   it('blachy po bokach ma tylko podpora, która trzyma belkę w bok, i tylko w belce, która się w bok wygina', () => {
     // Belka ma 300 mm szerokości, więc blacha stoi dalej niż 0,15 m od jej osi. W macierzy `z` środka ma numer 14.
-    const blachy = (p: Projekt) => rozstawWyposazenie(policz(p).model).pudla.filter((q) => !q.neutralny && Math.abs(q.macierz.elements[14]!) > 0.15).map((q) => q.kx);
+    const blachy = (p: Projekt) => rozstawWyposazenie(policz(p).model).pudla.filter((q) => !q.neutralny && Math.abs(q.macierz.elements[14]) > 0.15).map((q) => q.kx);
     const wBok = belka([sila({ kat: 90 })]);
     expect(blachy(belka([sila({})]))).toEqual([]);
     expect(blachy(wBok)).toEqual([0, 0, 6, 6]);

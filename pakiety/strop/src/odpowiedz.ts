@@ -60,7 +60,7 @@ const bezPlyty = new WeakMap<Projekt, Projekt>();
  * idzie po połowie z każdej strony. Wspornik zostaje połączony z sąsiednim przęsłem, bo sam by nie stał.
  * Belka na jednej podporze i belka z własnymi przegubami zostają bez zmian: dalsze cięcie zrobiłoby z nich mechanizm.
  */
-function osobnePrzesla(projekt: Projekt): Projekt {
+export function osobnePrzesla(projekt: Projekt): Projekt {
   const { belka } = projekt;
   const osie = niosace(belka.podpory).map((p) => p.x).sort((a, b) => a - b);
   if (osie.length < 2 || (belka.przeguby?.length ?? 0) > 0) return projekt;

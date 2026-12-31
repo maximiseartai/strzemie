@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
-import { bezWymiarowania, dwieDrogi, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, zakotwieniePretowSlupa, zginaWBok, type DwieDrogi, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
+import { bezWymiarowania, dwieDrogi, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, zakotwieniePretowSlupa, type DwieDrogi, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
 import { przesla } from '@strzemie/strop';
 import { krokiSlupaUkladu, type BelkaStalowaUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
 import { ktoTrzymaSlowem, masaNaMetr } from '../stal/slowa.ts';
@@ -23,8 +23,10 @@ import { opisPretow } from '@strzemie/edycja/slup';
 import { WykresMN } from '../slup/WykresMN.tsx';
 import { najgorszyKierunek, type Kierunek } from '../slup/wynik.ts';
 import type { SlupNadStopa } from '../stan/uklad.ts';
+import { PRZYKLADOWY_SLUP } from '../stopa/slowa.ts';
 import { jednakoweMomenty } from '../teczka/momenty.ts';
-import { tytulPozycji, type MiejsceZSilami, type PolkaKartki, type PozycjaKartki, type WierszListy } from './kartka.ts';
+import { jestSilaPodluzna, OPIS_SILY_PODLUZNEJ, pominieteZSilami, type MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
+import { tytulPozycji, type PolkaKartki, type PozycjaKartki, type WierszListy } from './kartka.ts';
 import { otulinaPozycji, TabelaOtuliny } from './Otulina.tsx';
 import { bezPowtorzen, krokiDzialu, krokiWarunkow, krokiZNaglowkiem, type BezPowtorzen } from './kroki.tsx';
 import { PrzekrojSlupa, PrzekrojStopy } from './Rysunki.tsx';
@@ -278,8 +280,8 @@ interface MiejsceZbrojenia {
 
 const TYLE_SAMO = 5e-3;
 
-function bezTabeli({ model, analiza: { sgn } }: Policzona): ReactNode[] {
-  const powod = bezWymiarowania(model, { N: true, bok: !zginaWBok(sgn) });
+function bezTabeli(wynik: Policzona): ReactNode[] {
+  const powod = bezWymiarowania(wynik.model, pominieteZSilami(wynik));
 
   return powod ? [<div key="tabela"><h3>Pręty na zginanie</h3><p>{powod}</p></div>] : [];
 }
@@ -290,7 +292,7 @@ const zPodanychSil = ({ model, analiza }: Policzona, miejsca: readonly MiejsceZS
   return w ? [{ nazwy: [m.nazwa], w: { ...w, rodzaj: m.rodzaj } }] : [];
 });
 
-function wymiarowanie(wynik: Policzona, zSilami: readonly MiejsceZSilami[] | undefined): MiejsceZbrojenia[] {
+function wymiarowanie(wynik: Policzona, zSilami: readonly MiejsceZSilami[] | null | undefined): MiejsceZbrojenia[] {
   const { model, analiza } = wynik;
 
   if (zSilami) return zPodanychSil(wynik, zSilami);
@@ -326,7 +328,7 @@ const wspolnaNazwa = ([pierwsza, ...reszta]: readonly string[]): string => {
 
 function TabelaWymiarowania({ miejsca, plyta, zapisLiter }: { miejsca: readonly MiejsceZbrojenia[]; plyta: boolean; zapisLiter: Zapis }) {
   const pole = plyta ? 'cm²/m' : 'cm²';
-  const zSila = miejsca.some(({ w }) => Math.abs(w.NEd ?? 0) > 0.05);
+  const zSila = jestSilaPodluzna(miejsca.map(({ w }) => w));
 
   return (
     <div>
@@ -339,7 +341,7 @@ function TabelaWymiarowania({ miejsca, plyta, zapisLiter }: { miejsca: readonly 
           ))}
         </tbody>
       </table>
-      {zSila ? <p className={notka.dopisek}>Siła podłużna jest z tej samej kombinacji co moment. Dodatnia rozciąga i dokłada prętów, ujemna ściska i ich ujmuje.</p> : null}
+      {zSila ? <p className={notka.dopisek}>{OPIS_SILY_PODLUZNEJ}</p> : null}
     </div>
   );
 }
@@ -481,8 +483,6 @@ function opisGruntu(g: Grunt): WierszListy | null {
     default: return g satisfies never;
   }
 }
-
-const PRZYKLADOWY_SLUP = 'Pręty słupa są przykładowe, bo nikt ich jeszcze nie dobrał. Po ich zmianie ten rachunek też się zmieni.';
 
 const mm = (v: number): string => zJednostka(v, 'wymiar');
 

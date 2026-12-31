@@ -44,15 +44,16 @@ Tauri wygrywa tylko rozmiarem. Kosztowałoby to drugą wersję zapisu i sprawdza
 ```
 okno (Chromium, piaskownica)          proces główny                       proces serwera
 strzemie://app/        ── pliki ──►   czyta z paczki
-strzemie://app/api/…   ── zapis ──►   dokłada token        ── HTTP ──►    127.0.0.1:losowy port, SQLite
+strzemie://app/api/…   ── zapis ──►   dokłada token        ── HTTP ──►    127.0.0.1:port, SQLite
 ```
 
-- **Stały adres strony.** Port serwera jest nowy przy każdym starcie, a pamięć strony (kopia robocza, szerokość pasków) należy do adresu. Dlatego okno ma własny adres `strzemie://app/`.
+- **Stały adres strony.** Port serwera bywa inny przy następnym starcie, a pamięć strony (kopia robocza, szerokość pasków) należy do adresu. Dlatego okno ma własny adres `strzemie://app/`.
 - **Token** ma 32 losowe bajty, żyje do zamknięcia programu i nie trafia do strony ani na listę procesów. Kto pyta bez niego, dostaje 401.
 - **Serwer w osobnym procesie.** Długie liczenie nie zatrzymuje okna. Gdy serwer padnie, program uruchamia go sam, najwyżej trzy razy w minucie.
 - **Rozmiar okna.** Za pierwszym razem ma 1440 × 900, a gdy tyle się nie mieści, zajmuje cały ekran. Najmniejsze ma 616 × 520: na Windowsie zostaje wtedy 600 px na treść, czyli tyle, ile potrzebuje układ komputera, i mieści się ono na połowie laptopa ze skalowaniem 150%.
 - **Okno pokazuje się dopiero wtedy, gdy strona i serwer są gotowe.** Gdy baza albo port zawiodą, zamiast okna jest jedno zdanie i przyciski. Uszkodzonej bazy program nie kasuje, tylko odkłada ją obok.
 - **Zamknięcie czeka na zapis**, zwykle kilka milisekund, najwyżej 2 s.
+- **Zamknięcie czeka też, aż strona się wyśle** (`wysylanie.ts`). Inaczej Electron 45 czyta z pamięci, której już nie ma, i na Windowsie program kończy się kodem `0xC0000005` ([electron#56484](https://github.com/electron/electron/issues/56484)). Gdy to naprawią, można tę część usunąć. Kod wyjścia sprawdza każdy test w `e2e`.
 - **Strona wie o aplikacji w jednym pliku**, `aplikacja/web/src/api/pulpit.ts`. Stamtąd idą polecenia z menu, pliki i linki. Zapis do pliku robi tak jak w przeglądarce, a program zamienia go na okno systemu.
 
 ### Gdzie są dane
@@ -136,34 +137,24 @@ Program nie pyta o nowe wersje, a kod, który to robi, nie trafia do paczki. Że
 
 Nowa wersja pobiera się wtedy w tle i zakłada przy zamknięciu programu (`aktualizacje.ts`). Wersja przenośna sama się nie zaktualizuje.
 
-## Miejsce na agenta
+## Agent
 
-Port i token są nowe przy każdym starcie, więc nie da się ich wpisać na stałe do innego programu. Otwarte Strzemię zapisuje je w `polaczenie.json` w katalogu danych, tylko dla właściciela konta, i usuwa przy zamknięciu.
-
-Program w trybie Node uruchamia polecenia ze środka paczki, ze zwykłym wejściem i wyjściem, bez okna. Tak działa `polaczenie`, które wypisuje adres i token:
+Strona „Agent” działa tak jak po `npm start` ([AGENT.md](AGENT.md)): w menu pod nazwą belki albo **Pomoc, Agent**. Polecenie do skopiowania uruchamia sam program w trybie Node, więc nikt nie instaluje Node:
 
 ```sh
 # macOS
 ELECTRON_RUN_AS_NODE=1 /Applications/Strzemie.app/Contents/MacOS/Strzemie \
-  /Applications/Strzemie.app/Contents/Resources/app.asar/dist/polaczenie.cjs
+  /Applications/Strzemie.app/Contents/Resources/app.asar/dist/agent.cjs "$HOME/Library/Application Support/Strzemie"
 ```
 
-```powershell
-# Windows
-$env:ELECTRON_RUN_AS_NODE = 1
-& "$env:LOCALAPPDATA\Programs\strzemie\Strzemie.exe" "$env:LOCALAPPDATA\Programs\strzemie\resources\app.asar\dist\polaczenie.cjs"
-```
+- **Polecenie nie zmienia się po aktualizacji ani po ponownym starcie.** Adres i token agent czyta z `agent.json` w katalogu danych. To inny token niż ten, którym okno rozmawia z serwerem.
+- **Port zostaje ten sam**, dopóki agent jest włączony, więc działa też połączenie adresem. Gdy ktoś zajmie port, program bierze inny i robi nowy token, bo stary mógł trafić do tego, kto zajął port.
+- **Agent najpierw sprawdza, kto odpowiada.** Wysyła losową liczbę, a Strzemię odsyła jej skrót HMAC z tokenem i portem (`dowod.ts`). Dopiero wtedy idzie token i polecenie. Klient, który łączy się samym adresem, tego nie potrafi, dlatego na wspólnym komputerze lepsze jest polecenie.
+- **Wersja przenośna, AppImage i Mac przed przeniesieniem do Programów** nie mają stałej ścieżki, więc strona pokazuje tylko połączenie adresem (`agent.ts`).
+- **Link od agenta** zaczyna się od `strzemie://app/` i sam uruchamia program.
+- Strona rozmawia z serwerem przez `fetch` i strumień zdarzeń pod `/api`, ale nie przez WebSocket, bo własny adres go nie zna. Serwer co minutę wysyła do strumienia pusty wiersz, bo Node po pięciu minutach ciszy zrywa połączenie.
 
-Serwer MCP jest w `aplikacja/serwer/src/agent` ([AGENT.md](AGENT.md)), ale działa na razie tylko po `npm start`, a w aplikacji nie ma pozycji `Agent` w menu. Żeby ją dodać:
-
-1. W `zbuduj.mjs` dopisz `aplikacja/serwer/src/agent/stdio.ts` obok `polaczenie`, a `watek.ts` obok `robotnik`.
-2. W `proces-serwera.ts` podaj `uruchomSerwer` pole `agent`: katalog danych, polecenie w trybie Node i wersję. `/mcp` i `/okno` mają własny token, trwały i zapisany w `agent.json`, więc polecenie u użytkownika nie zmienia się przy każdym starcie.
-3. W `agent/polecenia.ts` dopisz zmienną `ELECTRON_RUN_AS_NODE`: `claude mcp add` i `codex mcp add` przyjmują ją jako opcję.
-4. Link z `oddaj` musi zaczynać się od `strzemie://`, bo aplikacja nie wystawia strony pod adresem serwera.
-5. Zmień `MA_AGENTA` w `agent/wlacz.ts`.
-
- Strona rozmawia z serwerem przez `fetch` pod `/api`, także strumieniem, ale nie przez WebSocket, bo własny adres go nie zna.
-W wersji przenośnej i w AppImage ścieżka do środka programu zmienia się przy każdym starcie, więc tam zostaje adres z `polaczenie.json`.
+Skrypt, który nie jest agentem, dostaje adres i token otwartego programu poleceniem `dist/polaczenie.cjs`, uruchomionym tak samo. Program zapisuje je w `polaczenie.json` i usuwa przy zamknięciu.
 
 ## Pomiary
 

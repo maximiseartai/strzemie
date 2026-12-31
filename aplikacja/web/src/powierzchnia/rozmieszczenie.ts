@@ -2,7 +2,7 @@
  * Co i gdzie stoi na rysunku: podpory, obciążenia, wymiary i ich podpisy, w pikselach. Z jednego rozmieszczenia korzysta rysunek i chwytanie,
  * więc trafia się zawsze w to, co widać.
  */
-import { krawedzieKsztaltu, kierunek, naKrawedzi, zakresNaKrawedzi, type Krawedz, type Otwor, type PodporaTarczy, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
+import { krawedzieKsztaltu, kierunek, naKrawedzi, zakresNaKrawedzi, type Krawedz, type Otwor, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
 import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, poleTekstu, szerokoscTekstu, type PodpisWMiejscu, type PoleTekstu } from '../ui/etykiety.ts';
@@ -101,8 +101,8 @@ function podpora(p: Powierzchnia, k: Kamera, E: NaEkran, v: Podpora, waski: bool
   if (!('krawedz' in v)) {
     if (v.rodzaj === 'linia') { const q = [E(v.a), E(v.b)]; return [{ id: v.id, kreski: M(q[0]!) + L(q[1]!), cienkie: '', znak: null, podpis: q[1]!, pole: wokol(q, 8) }]; }
     // Słup pod płytą: jego przekrój z przekątnymi, tak jak na rzucie stropu.
-    const [a, b] = ['a' in v ? (v.a as number) / 2000 : 0.2, 'b' in v ? (v.b as number) / 2000 : 0.2];
-    const [x, y] = [v.x as number, v.y as number];
+    const [a, b] = ['a' in v ? v.a / 2000 : 0.2, 'b' in v ? v.b / 2000 : 0.2];
+    const [x, y] = [v.x, v.y];
     const q = [E({ x: x - a, y: y - b }), E({ x: x + a, y: y - b }), E({ x: x + a, y: y + b }), E({ x: x - a, y: y + b })] as const;
     return [{ id: v.id, kreski: `${M(q[0])}${L(q[1])}${L(q[2])}${L(q[3])}Z`, cienkie: M(q[0]) + L(q[2]) + M(q[1]) + L(q[3]), znak: null, podpis: [Math.max(...q.map((r) => r[0])) + 8, q[0][1] + 4], pole: wokol(q, 8) }];
   }
@@ -127,7 +127,7 @@ function podpora(p: Powierzchnia, k: Kamera, E: NaEkran, v: Podpora, waski: bool
     else for (let t = 0; t < dl - 3; t += 14) { const [c, d] = [Math.min(t, dl), Math.min(t + 8, dl)]; cienkie += M(odsun([a[0] + ux * c, a[1] + uy * c], 6)) + L(odsun([a[0] + ux * d, a[1] + uy * d], 6)); }
     return [{ id: v.id, kreski: utwierdzona ? M(a1) + L(b1) : '', cienkie, znak: null, podpis: odsun(s, 26), pole: wokol([a1, b1, odsun(a, 14), odsun(b, 14)], 4) }];
   }
-  const slup = v as Extract<PodporaTarczy, { rodzaj: 'slup' }>;
+  const slup = v;
   // Znak stoi pod krawędzią, więc na boku ściany obraca się razem z nią. Więzi są w osiach ściany, a nie krawędzi.
   const poziomo = Math.abs(z.x) > Math.abs(z.y);
   const znak = znakPodpory({ wiezy: { pion: poziomo ? slup.x : slup.y, wzdluz: poziomo ? slup.y : slup.x, obrot: 'wolny' } }, { x: 0, yGora: 0, yDol: 0, strona: 0 });
