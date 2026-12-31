@@ -127,10 +127,10 @@ it('kod wątku się nie wczytał: belka zostaje bez próby, a następna dostaje 
 
 it('„Filmu nie ma” nie stoi, gdy film tej belki właśnie liczy się drugi raz', () => {
   zacznijOdNowa('slaba');
-  const wrocDoPierwszej = migawka();
-  otworz('mocna');
-  wrocDoPierwszej();
-  obliczeniaSieWykladaja();
+  przychodzi('proba');
+  zmien('mocna');
+  zmien('slaba');
+  mija5Sekund();
   przychodzi('proba');
   expect(ekran()).toMatchObject({ belka: 'slaba', stan: 'czekaNaFilm', liczy: { co: 'ruch', belka: 'slaba' } });
   przychodzi('ruch');
