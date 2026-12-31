@@ -199,19 +199,20 @@ test.describe('wolny komputer', () => {
 
   test('miejsce na bryle czyta się z kadru, który pasuje już do okna', async ({ page }) => {
     await page.addInitScript(() => {
-      const [zwykly, pomiarPlotna, zwloka] = [window.setTimeout, 50, 900];
+      const [zwykly, pomiarPlotna, zwloka] = [window.setTimeout, 50, 1500];
       window.setTimeout = ((f: () => void, ms?: number) => zwykly(f, ms === pomiarPlotna ? zwloka : ms)) as typeof window.setTimeout;
     });
 
     await page.goto('/');
     const uchwyt = page.getByRole('slider', { name: 'Miejsce przekroju' });
+    const plotnoNiePasuje = () => page.locator('canvas').first().evaluate((o) => Math.abs(o.clientHeight - o.parentElement!.clientHeight) > 1);
     await expect(uchwyt).toBeVisible();
     await otworzGrupe(page, 'Długość i podpory');
-    await ustoi(page, async () => (await uchwyt.boundingBox())!.y);
+    await expect.poll(plotnoNiePasuje).toBe(false);
     await zamknijGrupe(page);
-    await ustoi(page, async () => (await uchwyt.boundingBox())!.y);
+    expect(await plotnoNiePasuje(), 'zaraz po zamknięciu grupy kadr jest jeszcze stary').toBe(true);
 
-    const [plotno, pole] = await page.locator('canvas').first().evaluate((o) => [o.clientHeight, o.parentElement!.clientHeight]);
-    expect(Math.abs(plotno! - pole!)).toBeLessThan(2);
+    await ustoi(page, async () => (await uchwyt.boundingBox())!.y);
+    expect(await plotnoNiePasuje()).toBe(false);
   });
 });
