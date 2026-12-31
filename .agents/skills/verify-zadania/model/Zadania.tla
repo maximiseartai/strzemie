@@ -220,7 +220,7 @@ PokazujeZadanie(o) ==
              /\ klopot' = [klopot EXCEPT ![o] = [zapis |-> TRUE, odczyt |-> ~czyta[o].udany]]
              /\ UNCHANGED <<naglowek, pamiec>>
   /\ zginelo' = IF zginelo # "nic" THEN zginelo
-                ELSE IF ZginelaZPola THEN "z pola"
+                ELSE IF ZginelaZPola \/ ~(pole \subseteq ekran'[o].liczby) THEN "z pola"
                 ELSE IF ~(ekran[o].liczby \subseteq ekran'[o].liczby) THEN "ponowne otwarcie"
                 ELSE IF Zginely THEN (IF czyta[o].udany THEN "ponowne otwarcie" ELSE "zly odczyt")
                 ELSE IF ~(Najnowsze(Najnowsze(czyta[o].liczby, niezapisane[o].liczby), ekran[o].liczby) \subseteq ekran'[o].liczby) THEN "zwykla praca"

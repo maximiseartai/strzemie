@@ -29,7 +29,7 @@ export function InnaWersja({ u }: { readonly u: Ukladane }) {
     <OknoPytania otwarte={druga !== null}>
       {druga ? (
         <PytanieOWersje
-          slowa={{ wstep: `To zadanie zmieniono też w drugim oknie (${kiedy(druga.zmieniono)}).`, czesc: 'Część zadania', druga: 'Z drugiego okna', wezDruga: 'Weź z drugiego okna' }}
+          slowa={{ wstep: `To zadanie zmieniono też w drugim oknie (${kiedy(druga.zmieniono)}).`, czesc: 'Część zadania', druga: 'Z drugiego okna', wezDruga: 'Weź drugą' }}
           rozne={roznice(u, druga)} onMoja={() => void wybierzWersje('moja')} onDruga={() => void wybierzWersje('z innego okna')} onObie={() => void wybierzWersje('obie')}
         />
       ) : null}

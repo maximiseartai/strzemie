@@ -69,7 +69,7 @@ test('zostaje moja: na liście stoi jedna i następnym razem nikt nie pyta', asy
 
 test('zostaje ta z drugiego okna, a „Wróć do mojej” oddaje moją', async ({ page }) => {
   const drugie = await zmienioneWObu(page);
-  await pytanie(drugie).getByRole('button', { name: 'Weź z drugiego okna' }).click();
+  await pytanie(drugie).getByRole('button', { name: 'Weź drugą' }).click();
   await expect(tytul(drugie)).toHaveValue('Kolokwium, grupa 1');
   await drugie.getByRole('button', { name: 'Wróć do mojej' }).click();
   await expect(tytul(drugie)).toHaveValue('Kolokwium, grupa 2');

@@ -254,7 +254,7 @@ obietnica('ZmianaZDrugiegoOknaNieGinie', 'drugie okno pyta, a w pierwszym prowad
   return { jest: pytaO(drugie), powinno: 'Grupa 1, poprawiona' };
 });
 
-it('„Weź z drugiego okna” bierze to, co w nim jest teraz, a nie to, co stało w pytaniu', async () => {
+it('„Weź drugą” bierze to, co w nim jest teraz, a nie to, co stało w pytaniu', async () => {
   const [pierwsze, drugie] = await wDwochOknach();
   await zTytulem(pierwsze, 'Grupa 1');
   await zTytulem(drugie, 'Grupa 2');
