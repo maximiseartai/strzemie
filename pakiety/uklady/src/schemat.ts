@@ -8,7 +8,7 @@
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
 import {
-  GATUNKI_KONSTRUKCYJNE, GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zSladAgenta, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type RodzajMaterialu, type Wiez,
+  GATUNKI_KONSTRUKCYJNE, GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, wGranicach, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zSladAgenta, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type RodzajMaterialu, type Wiez,
 } from '@strzemie/silnik';
 import { przekrojDwuteowy } from '@strzemie/stal';
 import { z } from 'zod';
@@ -17,9 +17,7 @@ import { rodzajMaterialuPreta } from './material-preta.ts';
 
 const id = z.string().min(1).max(40);
 
-const dodatnia = z.number().positive();
 
-const nieujemna = z.number().nonnegative();
 
 const nazwa = z.string().max(80).optional();
 
@@ -42,7 +40,7 @@ export const OGRANICZENIA = {
 } as const satisfies Record<string, readonly Ruch[]>;
 
 /** Ten sam zapis co w `podpory.ts` silnika. */
-export const zWiez: z.ZodType<Wiez> = z.union([z.enum(['wolny', 'zablokowany']), z.object({ sztywnosc: dodatnia })]);
+export const zWiez: z.ZodType<Wiez> = z.union([z.enum(['wolny', 'zablokowany']), z.object({ sztywnosc: wGranicach('sztywnosc') })]);
 
 export const zWiezyWezla = z.object({ x: zWiez, y: zWiez, z: zWiez, wokolX: zWiez, wokolY: zWiez, wokolZ: zWiez });
 
@@ -52,16 +50,16 @@ export const zPodporaWezla = z.object({
   /** Sprężyna: kN/m przy przesunięciu, kNm/rad przy obrocie. */
   wiezy: zWiezyWezla,
   /** Podpora obrócona, na przykład wałek na pochyłej ścianie: stopnie wokół osi z, potem y, potem x. Brak = osie globalne. */
-  obrot: z.object({ x: z.number().optional(), y: z.number().optional(), z: z.number().optional() }).optional(),
+  obrot: z.object({ x: wGranicach('kat').optional(), y: wGranicach('kat').optional(), z: wGranicach('kat').optional() }).optional(),
   /** To, czego statyka nie czyta, a potrzebuje element żelbetowy oparty w tym węźle. Znaczenie jak w podporze belki. */
-  szerokosc: nieujemna.optional(),
-  zakotwienie: nieujemna.optional(),
-  kotwa: nieujemna.optional(),
+  szerokosc: wGranicach('oparcie').optional(),
+  zakotwienie: wGranicach('zakotwienie').optional(),
+  kotwa: wGranicach('kotwa').optional(),
 });
 
 export type PodporaWezla = z.infer<typeof zPodporaWezla>;
 
-export const zWezel = z.object({ id, x: z.number(), y: z.number(), z: z.number(), podpora: zPodporaWezla.optional() });
+export const zWezel = z.object({ id, x: wGranicach('wUkladzie'), y: wGranicach('wUkladzie'), z: wGranicach('wUkladzie'), podpora: zPodporaWezla.optional() });
 
 export type Wezel = z.infer<typeof zWezel>;
 
@@ -72,26 +70,26 @@ export const zMaterial = z.discriminatedUnion('rodzaj', [
     beton: z.enum(KLASY_BETONU),
     betonZBadan: zProjekt.shape.materialy.shape.betonZBadan,
     /** Największy wymiar kruszywa, mm. */
-    kruszywo: dodatnia,
+    kruszywo: wGranicach('kruszywo'),
     rodzajKruszywa: z.enum(RODZAJE_KRUSZYWA).optional(),
     /** kN/m³. */
-    ciezar: dodatnia,
+    ciezar: wGranicach('ciezar'),
     cement: z.enum(KLASY_CEMENTU).optional(),
     /** Wiek w chwili obciążenia, dni. Młodszy beton jest bardziej podatny. Brak = 28. */
-    wiek: dodatnia.optional(),
+    wiek: wGranicach('wiek').optional(),
   }),
   z.object({
     id,
     rodzaj: z.literal('wlasny'),
     nazwa,
     /** Moduł sprężystości, MPa. */
-    E: dodatnia,
+    E: wGranicach('modul'),
     /** Moduł ścinania, MPa. Brak = E/2,6, jak dla stali. */
-    G: dodatnia.optional(),
+    G: wGranicach('modul').optional(),
     /** Wydłużenie na stopień, 1/°C. Brak = 1,2·10⁻⁵, jak dla stali. */
-    alfaT: nieujemna.optional(),
+    alfaT: wGranicach('rozszerzalnosc').optional(),
     /** kN/m³. Brak = nieważki. */
-    ciezar: nieujemna.optional(),
+    ciezar: wGranicach('ciezarWlasny').optional(),
   }),
 ]);
 
@@ -100,24 +98,24 @@ export type Material = z.infer<typeof zMaterial>;
 export const zPrzekrojUkladu = z.discriminatedUnion('rodzaj', [
   z.object({ id, rodzaj: z.literal('ksztalt'), ksztalt: zPrzekroj }),
   /** Pełne koło, na razie tylko dla słupa: belka ma kształty z silnika. mm. */
-  z.object({ id, rodzaj: z.literal('kolo'), srednica: dodatnia }),
+  z.object({ id, rodzaj: z.literal('kolo'), srednica: wGranicach('wymiar') }),
   z.object({
     id,
     rodzaj: z.literal('wlasny'),
     nazwa,
     /** Pole, cm². */
-    A: dodatnia,
+    A: wGranicach('cechaPrzekroju'),
     /** Moment bezwładności przy zginaniu w wysokości przekroju i w bok, cm⁴. Bez drugiego pręt zgina się w bok tak samo. */
-    I: dodatnia,
-    Ibok: dodatnia.optional(),
+    I: wGranicach('cechaPrzekroju'),
+    Ibok: wGranicach('cechaPrzekroju').optional(),
     /** Moment bezwładności na skręcanie, cm⁴. Brak = suma obu poprzednich, jak w rurze okrągłej. */
-    J: dodatnia.optional(),
+    J: wGranicach('cechaPrzekroju').optional(),
     /** Pole ścinane przy sile w wysokości przekroju i w bok, cm². Brak = ścinanie pręta nie wygina. */
-    Av: dodatnia.optional(),
-    AvBok: dodatnia.optional(),
+    Av: wGranicach('cechaPrzekroju').optional(),
+    AvBok: wGranicach('cechaPrzekroju').optional(),
     /** Wymiary, mm. Potrzebne tylko do nierównego ogrzania i do rysunku. */
-    h: dodatnia.optional(),
-    b: dodatnia.optional(),
+    h: wGranicach('wymiar').optional(),
+    b: wGranicach('wymiar').optional(),
   }),
   /** Sztywność podana wprost, jak w zadaniach: typ 1 ma EI, a typ 2 na przykład 1,351 EI. Taki pręt nie potrzebuje materiału. */
   z.object({
@@ -125,18 +123,18 @@ export const zPrzekrojUkladu = z.discriminatedUnion('rodzaj', [
     rodzaj: z.literal('sztywnosc'),
     nazwa,
     /** kNm², w wysokości przekroju i w bok. Bez pierwszej pręt może być tylko prętem kratownicy, bez drugiej obie są równe. */
-    EI: dodatnia.optional(),
-    EIbok: dodatnia.optional(),
+    EI: wGranicach('sztywnosc').optional(),
+    EIbok: wGranicach('sztywnosc').optional(),
     /** kN. Brak = pręt nierozciągliwy. */
-    EA: dodatnia.optional(),
+    EA: wGranicach('sztywnosc').optional(),
     /** kNm². Brak = EI. */
-    GJ: dodatnia.optional(),
+    GJ: wGranicach('sztywnosc').optional(),
     /** 1/°C. Brak = 1,2·10⁻⁵. */
-    alfaT: nieujemna.optional(),
+    alfaT: wGranicach('rozszerzalnosc').optional(),
     /** kN na metr pręta. Brak = nieważki. */
-    ciezar: nieujemna.optional(),
-    h: dodatnia.optional(),
-    b: dodatnia.optional(),
+    ciezar: wGranicach('ciezarPreta').optional(),
+    h: wGranicach('wymiar').optional(),
+    b: wGranicach('wymiar').optional(),
   }),
 ]);
 
@@ -258,12 +256,16 @@ const wzgledem = z.enum(['pionu', 'preta']).optional();
 
 const kierunekWezla = {
   /** Stopnie od pionu w dół ku patrzącemu, jak w belce. 180 = w górę. */
-  kat: z.number().min(-180).max(180).optional(),
+  kat: wGranicach('katObciazenia').optional(),
   /** Stopnie w stronę dodatniego x. 90 = poziomo w prawo, -90 = w lewo. */
-  pochylenie: z.number().min(-90).max(90).optional(),
+  pochylenie: wGranicach('pochylenie').optional(),
 };
 
 const [zSila, zLiniowe, zMoment, zSkrecajacy, zSkrecajaceLiniowe, zPojazd, zTemperatura] = zObciazenie.options;
+
+const naPrecie = wGranicach('naPrecie');
+
+const odDo = { x1: naPrecie, x2: naPrecie };
 
 const bezBelki = { nazwa: true, dzialanie: true } as const;
 
@@ -271,24 +273,24 @@ const zKierunkiem = { ...bezBelki, obustronne: true } as const;
 
 /** Obciążenia prętów mają te same pola i znaki co obciążenia belki. */
 export const zObciazenieUkladu = z.discriminatedUnion('rodzaj', [
-  zSila.omit(zKierunkiem).extend({ ...naPretach, mimosrod: z.number().optional(), wzgledem }),
+  zSila.omit(zKierunkiem).extend({ ...naPretach, x: naPrecie, mimosrod: wGranicach('mimosrod').optional(), wzgledem }),
   zLiniowe.omit(zKierunkiem).extend({
-    ...naPretach, mimosrod: z.number().optional(), wzgledem,
+    ...naPretach, ...odDo, mimosrod: wGranicach('mimosrod').optional(), wzgledem,
     /** Wartość na metr rzutu na płaszczyznę prostopadłą do obciążenia, jak śnieg na połaci. Brak = na metr pręta. */
     naRzut: z.boolean().optional(),
   }),
-  zMoment.omit(bezBelki).extend({ ...naPretach, wzgledem }),
-  zSkrecajacy.omit(bezBelki).extend(naPretach),
-  zSkrecajaceLiniowe.omit(bezBelki).extend(naPretach),
+  zMoment.omit(bezBelki).extend({ ...naPretach, x: naPrecie, wzgledem }),
+  zSkrecajacy.omit(bezBelki).extend({ ...naPretach, x: naPrecie }),
+  zSkrecajaceLiniowe.omit(bezBelki).extend({ ...naPretach, ...odDo }),
   zPojazd.omit(bezBelki).extend(naPretach),
   zTemperatura.omit(bezBelki).extend(naPretach),
-  z.object({ ...zeWspolnych, rodzaj: z.literal('silaWezla'), wezel: id, /** kN. */ P: z.number(), ...kierunekWezla }),
+  z.object({ ...zeWspolnych, rodzaj: z.literal('silaWezla'), wezel: id, /** kN. */ P: wGranicach('sila'), ...kierunekWezla }),
   z.object({
     ...zeWspolnych,
     rodzaj: z.literal('momentWezla'),
     wezel: id,
     /** kNm, dodatni zgodnie z ruchem wskazówek zegara. */
-    M: z.number(),
+    M: wGranicach('moment'),
     /** Płaszczyzna momentu, jak w belce: 0 = zgina w płaszczyźnie rysunku, 90 = w bok, a `pochylenie` 90 = wokół osi x. */
     ...kierunekWezla,
   }),
@@ -297,7 +299,7 @@ export const zObciazenieUkladu = z.discriminatedUnion('rodzaj', [
     rodzaj: z.literal('osiadanie'),
     wezel: id,
     /** O ile podpora przesuwa i obraca się sama, mm i mrad, w kierunkach, w których trzyma. W dół to ujemne `y`. */
-    ruch: z.partialRecord(z.enum(RUCHY), z.number()),
+    ruch: z.partialRecord(z.enum(RUCHY), wGranicach('ruchPodpory')),
   }),
 ]);
 
@@ -305,7 +307,7 @@ export type ObciazenieUkladu = z.infer<typeof zObciazenieUkladu>;
 
 export type RodzajObciazeniaUkladu = ObciazenieUkladu['rodzaj'];
 
-export const zKombinacja = z.object({ id, nazwa: z.string().max(80), mnozniki: z.record(id, z.number()) });
+export const zKombinacja = z.object({ id, nazwa: z.string().max(80), mnozniki: z.record(id, wGranicach('mnoznik')) });
 
 export type Kombinacja = z.infer<typeof zKombinacja>;
 
@@ -347,7 +349,7 @@ const zDlugoscSlupa = z.object({
   /** `tablica` = rys. 5.7, `wezly` = wzory (5.15) i (5.16) z podatności węzłów, `silaKrytyczna` = (5.17). Brak = `wezly`. */
   droga: z.enum(['tablica', 'wezly', 'silaKrytyczna']).optional(),
   /** Długość podana wprost, m. Wygrywa z drogą. */
-  l0: dodatnia.optional(),
+  l0: wGranicach('dlugoscWyboczeniowa').optional(),
   /** Czy coś poza słupem trzyma jego górę przed przesunięciem. Brak = program poznaje to z układu. */
   stezony: z.boolean().optional(),
 });
@@ -371,9 +373,9 @@ export const zElementSlup = z.object({
   /** Osobno na wysokości przekroju i w bok. Brak = domyślne w obu. */
   wyboczenie: z.object({ pion: zDlugoscSlupa.optional(), bok: zDlugoscSlupa.optional() }).optional(),
   /** Jaka część sztywności zostaje zarysowanym ryglom, gdy trzymają słup, 5.8.3.2(5). Brak = 0,5. */
-  sztywnoscRygli: dodatnia.max(1).optional(),
+  sztywnoscRygli: wGranicach('sztywnoscRygli').optional(),
   /** Wysokość w świetle rygli, m, l we wzorach (5.15) i (5.16). Brak = między węzłami. */
-  wSwietle: dodatnia.optional(),
+  wSwietle: wGranicach('dlugoscWyboczeniowa').optional(),
   metoda: z.enum(['krzywizna', 'sztywnosc']).optional(),
   /**
    * `mimosrod` = e_i ze wzoru (5.2), `uproszczona` = l₀/400, `przechyl` = siły poziome na całą ramę, 5.2(8).
@@ -383,8 +385,8 @@ export const zElementSlup = z.object({
   /** A = 0,7 i B = 1,1 w smukłości granicznej, jak wtedy, gdy zbrojenia jeszcze nie ma. */
   przyblizoneAB: z.boolean().optional(),
   /** φ(∞,t₀) i udział obciążeń długotrwałych podane wprost. Brak = z załącznika B i z kombinacji prawie stałej. */
-  pelzanie: nieujemna.optional(),
-  udzialDlugotrwaly: nieujemna.max(1).optional(),
+  pelzanie: wGranicach('pelzanie').optional(),
+  udzialDlugotrwaly: z.number().min(0).max(1).optional(),
   odpornosc: z.literal(KLASY_TABLIC).optional(),
 });
 
@@ -406,9 +408,9 @@ export const zElementStopa = z.object({
   beton: z.enum(KLASY_BETONU),
   stal: z.enum(GATUNKI_STALI),
   /** Żelbet, kN/m³. */
-  ciezar: dodatnia,
+  ciezar: wGranicach('ciezar'),
   /** Największy wymiar kruszywa, mm. */
-  kruszywo: dodatnia,
+  kruszywo: wGranicach('kruszywo'),
   parametry,
   /** Tylko te, które ktoś zmienił. Brak = załącznik krajowy do EC7. */
   wspolczynniki: zWspolczynnikiGruntu.partial().optional(),
@@ -486,7 +488,7 @@ const zKsztaltUkladu = z.object({
    * Ile metrów ma l i ile kNm² ma EI, gdy zadanie jest na literach. Dokument trzyma zawsze metry i kNm², a ekran pisze 1,5 l i 2 EI.
    * Zmienia je `zmienMiare`, razem ze wszystkim, co jest ich wielokrotnością.
    */
-  zapis: z.object({ l: dodatnia.optional(), EI: dodatnia.optional() }).optional(),
+  zapis: z.object({ l: wGranicach('miara').optional(), EI: wGranicach('miara').optional() }).optional(),
   wezly: z.array(zWezel).min(2).max(2000),
   materialy: z.array(zMaterial).max(50),
   przekroje: z.array(zPrzekrojUkladu).min(1).max(200),

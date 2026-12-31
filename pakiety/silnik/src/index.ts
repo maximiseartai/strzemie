@@ -106,6 +106,8 @@ export * from './statyka/kombinacje.ts';
 
 export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trwanie.ts';
 
+export { GRANICE, wGranicach, zdanieGranicy, zGranic, type RodzajGranicy, type Zakres as ZakresPola } from './dane/granice.ts';
+
 export * from './dane/oddzialywania.ts';
 
 export { PARAMETRY_LICZONE, type LiczoneW, type ParametrLiczony, type WartoscKrajowa } from './dane/parametry-krajowe.ts';

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { PARAMETRY_PL, type Parametry } from '@strzemie/silnik';
+import { PARAMETRY_PL, type Parametry, zGranic } from '@strzemie/silnik';
 import { RotateCcw } from 'lucide-react';
 import { zapasSlowami } from '../powloka/werdykt.ts';
 import { analizaProjektu, dokladnyZapas } from '../stan/analiza.ts';
@@ -15,21 +15,21 @@ type Liczbowy = { [K in keyof Parametry]: Parametry[K] extends number ? K : neve
 
 interface Opis { klucz: Liczbowy; nazwa: ReactNode; jednostka?: string; miejsca?: number; krok?: number; min?: number; max?: number }
 
-const GAMMA_C: readonly Opis[] = [{ klucz: 'gammaC', nazwa: <>Beton γ<sub>C</sub></>, min: 1, max: 3 }];
+const GAMMA_C: readonly Opis[] = [{ klucz: 'gammaC', nazwa: <>Beton γ<sub>C</sub></>, ...zGranic('gammaC') }];
 const MATERIALY: readonly Opis[] = [
-  { klucz: 'gammaS', nazwa: <>Stal γ<sub>S</sub></>, min: 1, max: 3 },
-  { klucz: 'alfaCC', nazwa: <>Ściskanie α<sub>cc</sub></>, min: 0.5, max: 1 },
-  { klucz: 'alfaCT', nazwa: <>Rozciąganie α<sub>ct</sub></>, min: 0.5, max: 1 },
+  { klucz: 'gammaS', nazwa: <>Stal γ<sub>S</sub></>, ...zGranic('gammaS') },
+  { klucz: 'alfaCC', nazwa: <>Ściskanie α<sub>cc</sub></>, ...zGranic('alfaCC') },
+  { klucz: 'alfaCT', nazwa: <>Rozciąganie α<sub>ct</sub></>, ...zGranic('alfaCT') },
 ];
 const KOMBINACJE: readonly Opis[] = [
-  { klucz: 'gammaGsup', nazwa: <>Stałe γ<sub>G,sup</sub></>, min: 1, max: 3 },
-  { klucz: 'gammaGinf', nazwa: <>Stałe odciążające γ<sub>G,inf</sub></>, min: 0.5, max: 1.5 },
-  { klucz: 'gammaQ', nazwa: <>Zmienne γ<sub>Q</sub></>, min: 0, max: 3 },
-  { klucz: 'ksi', nazwa: 'Redukcja ξ', min: 0.5, max: 1 },
+  { klucz: 'gammaGsup', nazwa: <>Stałe γ<sub>G,sup</sub></>, ...zGranic('gammaGsup') },
+  { klucz: 'gammaGinf', nazwa: <>Stałe odciążające γ<sub>G,inf</sub></>, ...zGranic('gammaGinf') },
+  { klucz: 'gammaQ', nazwa: <>Zmienne γ<sub>Q</sub></>, ...zGranic('gammaQ') },
+  { klucz: 'ksi', nazwa: 'Redukcja ξ', ...zGranic('ksi') },
 ];
 const UZYTKOWALNOSC: readonly Opis[] = [
-  { klucz: 'wMax', nazwa: 'Rysa do', jednostka: 'mm', min: 0.05, max: 1 },
-  { klucz: 'ugiecieGraniczne', nazwa: <>Ugięcie do <i>L</i> /</>, miejsca: 0, krok: 10, min: 50, max: 2000 },
+  { klucz: 'wMax', nazwa: 'Rysa do', jednostka: 'mm', ...zGranic('rysa') },
+  { klucz: 'ugiecieGraniczne', nazwa: <>Ugięcie do <i>L</i> /</>, miejsca: 0, krok: 10, ...zGranic('ugiecie') },
 ];
 
 const zmien = (z: Partial<Parametry>) => zmienRaz((p) => ({ ...p, parametry: { ...p.parametry, ...z } }));
@@ -66,12 +66,12 @@ export default function Zalozenia() {
       ))}
       {p.cotTheta === null ? (
         <>
-          {liczbowe([{ klucz: 'cotThetaMin', nazwa: 'Najmniejszy cot θ', min: 1, max: p.cotThetaMax }])}
-          {liczbowe([{ klucz: 'cotThetaMax', nazwa: 'Największy cot θ', min: p.cotThetaMin, max: 2.5 }])}
+          {liczbowe([{ klucz: 'cotThetaMin', nazwa: 'Najmniejszy cot θ', ...zGranic('cotTheta'), max: p.cotThetaMax }])}
+          {liczbowe([{ klucz: 'cotThetaMax', nazwa: 'Największy cot θ', ...zGranic('cotTheta'), min: p.cotThetaMin }])}
         </>
       ) : (
         <Pole
-          nazwa="cot θ" jednostka="" wartosc={p.cotTheta} miejsca={2} krok={0.05} min={1} max={2.5} uwagi="parametry.cotTheta"
+          nazwa="cot θ" jednostka="" wartosc={p.cotTheta} miejsca={2} krok={0.05} {...zGranic('cotTheta')} uwagi="parametry.cotTheta"
           onZmiana={(v) => edytuj('parametry:cotTheta', (pr) => ({ ...pr, parametry: { ...pr.parametry, cotTheta: v } }))}
         />
       )}
