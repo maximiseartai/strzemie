@@ -135,6 +135,9 @@ function krokHipotez(t: Tensor, granicaMPa: number): KrokMetody {
         <h4>Treska i Guest</h4>
         <Wzor tex={`\\sigma_{red}^T = \\sigma_1 - \\sigma_3 = ${tex4(a)} - ${liczbaTex(c)} = ${ocena(treska)}`} />
         <p>Tutaj decyduje największe naprężenie styczne. Treska nigdy nie daje mniej niż Huber, najwyżej o 15% więcej.</p>
+        <h4>Samo ścinanie</h4>
+        <Wzor tex={`\\tau_{pl}^H = \\frac{f}{\\sqrt3} = ${tex4(granicaMPa / Math.sqrt(3))}${MPA}, \\qquad \\tau_{pl}^T = \\frac{f}{2} = ${tex4(granicaMPa / 2)}${MPA}`} />
+        <p>Tyle τ wystarcza, żeby materiał się uplastycznił, gdy innych naprężeń nie ma. Wychodzi to z obu wzorów po wstawieniu samego τ.</p>
       </>
     ),
   };
