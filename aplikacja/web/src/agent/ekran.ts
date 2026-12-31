@@ -1,4 +1,4 @@
-import { idStopy, type Ekran, type ZmianaEkranu } from '@strzemie/narzedzia/okno';
+import { idStopy, KOMUNIKATY, type Ekran, type ZmianaEkranu } from '@strzemie/narzedzia/okno';
 import { cudze, zdanie, type Zdanie } from '@strzemie/narzedzia/zdanie';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
@@ -85,8 +85,10 @@ const kameraDla = async (t: Tresc): Promise<((k: 'start' | 'bok' | 'przod' | 'go
   return stopaNaEkranie(useUklad.getState()) !== null ? (await import('../stopa/kadr.ts')).patrz : (await import('../uklad/widok.ts')).patrz;
 };
 
-export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu): Promise<Zdanie | null> {
+export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu, otwartoZadanie: () => boolean): Promise<Zdanie | null> {
   if (otworz !== undefined && !(await otworzNaEkranie(otworz))) return zdanie`Elementu ${cudze(otworz)} nie da się otworzyć. Otwiera się rygiel albo słup żelbetowej ramy i element stropu, po id z narzędzia stan.`;
+
+  if (otwartoZadanie()) return KOMUNIKATY.zadanieWTrakcie;
   const czesc = zaznacz === undefined ? null : czescBelki(zaznacz);
 
   if (zaznacz !== undefined && !czesc) return zdanie`Na belce nie ma części ${cudze(zaznacz)}. Id podaje stan.`;

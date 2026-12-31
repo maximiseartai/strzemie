@@ -97,7 +97,7 @@ interface OpisRodzaju {
 
 export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
   belka: {
-    schemat: zProjekt.omit({ wersja: true, agent: true, przekroj: true, obciazenia: true }),
+    schemat: zProjekt.omit({ wersja: true, agent: true, zadanieOdProwadzacego: true, przekroj: true, obciazenia: true }),
     wlasnePola: z.object({ dlugosc: m('przenosi też podpory, obciążenia i strefy prętów'), 'belka.podpory.<id>.x': m('między sąsiednimi'), 'belka.podpory.<id>.rodzaj': z.enum(PODPORY), przekroj: zPrzekroj.describe('cały kształt jako obiekt'), 'obciazenia.<id>.<pole>': z.unknown().describe('pola jak w dodaj: obciazenie') }),
     dodawane: dodawaneDoBelki,
     przyklady: [
@@ -171,7 +171,7 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
   },
   płyta: {
     schemat: z.unknown(),
-    wlasnePola: z.object({ grubosc: z.number(), narozaMogaSieUniesc: z.boolean(), ciezarWlasny: z.boolean(), 'obciazenia.<id>.q': z.number().describe('kN/m²'), 'obciazenia.<id>.dzialanie': z.enum(ODDZIALYWANIA), 'obrys.<naroże>.x': m(), 'obrys.<naroże>.y': m(), 'materialy.beton': z.string(), 'zbrojenie.srednica': z.number() }),
+    wlasnePola: z.object({ grubosc: z.number(), narozaMogaSieUniesc: z.boolean(), ciezarWlasny: z.boolean(), 'obciazenia.<id>.q': z.number().describe('kN/m²'), 'obciazenia.<id>.dzialanie': z.enum(ODDZIALYWANIA), 'obrys.<naroże>.x': m(), 'obrys.<naroże>.y': m(), 'materialy.beton': z.string(), 'zbrojenie.srednica': z.number(), 'srodowisko.ekspozycja': z.string().describe('klasa ekspozycji, od niej zależy dopuszczalna rysa'), 'srodowisko.wilgotnosc': z.number().describe('%') }),
     dodawane: { otwor, podpora: z.strictObject({ x: m(), y: m(), rodzaj: z.enum(['podparta', 'utwierdzona', 'slup']) }), obciazenie: obciazeniePowierzchni },
     przyklady: [{ co: 'ustaw', gdzie: 'grubosc', wartosc: 200 }, { co: 'dodaj', rodzaj: 'podpora', dane: { x: 3, y: 3, rodzaj: 'slup' } }],
   },

@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { zJednostka } from '../format.ts';
 import { podwazaReszte } from '../powloka/werdykt.ts';
 import { analizaProjektu } from './analiza.ts';
-import { zapytajONosnosc, zbadaj, type Badanie } from './liczydlo.ts';
+import { jestRuchem, zapytajONosnosc, zbadaj, type Badanie } from './liczydlo.ts';
 import { zPamieci } from './pamiec-przegladarki.ts';
 import { KROTKIE_DOJSCIE, trzyChwile, utworzPokaz, type Pokaz } from './pokaz.ts';
 import { useProjekt } from './projekt.ts';
@@ -99,7 +99,7 @@ function przyjmijRuch(projekt: Projekt, { proba, powod, ruch }: Badanie): void {
   if (!czekaNaRuch || !proba || !ruch || useProjekt.getState().projekt !== projekt) return;
   const { od } = czekaNaRuch;
   czekaNaRuch = null;
-  if (ruch === 'przerwany') {
+  if (!jestRuchem(ruch)) {
     useWidok.setState({ pekniecie: { zdanie: ZA_CIENKA, odtworz: null } });
     return;
   }

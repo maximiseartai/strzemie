@@ -9,10 +9,12 @@ import { ELEMENTY, IDY_ELEMENTOW, type DaneElementu } from './elementy.ts';
 import { bezpieczna, odczytaj, wstaw } from './sciezki.ts';
 import { BladWzoru, MIEJSCA, NAJDLUZSZY_WZOR, symbole, wartoscPola, zaokraglij, type Wartosc, type Wartosci } from './wzor.ts';
 
-export const WERSJA = 1;
+export const WERSJA = 2;
+
+const WERSJA_BEZ_ROZDANYCH = 1;
 /** Za ostatnim numerem kolejka i tak idzie dalej, ale każdy numer wymaga policzenia wszystkich przed nim. */
 export const NAJWYZSZY_NUMER = 2000;
-export const LIMITY = { znakow: 512 * 1024, parametrow: 12, wartosci: 200, kombinacji: 1e9, pytan: 40, bledow: 24, pol: 400 } as const;
+export const LIMITY = { znakow: 512 * 1024, parametrow: 12, wartosci: 200, kombinacji: 1e9, pytan: 40, bledow: 24, pol: 400, rozdan: 20 } as const;
 
 const tekst = (ile: number) => z.string().trim().min(1).max(ile);
 const liczba = z.number().min(-1e6).max(1e6).refine((v) => Math.abs(v - zaokraglij(v)) < 1e-9, `Najwyżej ${MIEJSCA} miejsca po przecinku.`);
@@ -46,7 +48,7 @@ const zBlad = z.strictObject({ nazwa: tekst(120), zmiana: z.record(zSciezka, war
 
 const zPlik = z.strictObject({
   format: z.literal('strzemie-zadanie'),
-  wersja: z.literal(WERSJA),
+  wersja: z.literal([WERSJA_BEZ_ROZDANYCH, WERSJA]),
   tytul: tekst(120),
   element: z.enum(IDY_ELEMENTOW),
   /** Zwykły projekt Strzemienia. */
@@ -68,11 +70,12 @@ const zPlik = z.strictObject({
   ziarno: z.number().int().min(0).max(0xffffffff),
   /** Brak = plik wykładowcy, otwiera układanie. Jest = plik dla studenta, otwiera belkę o tym numerze albo pyta o numer. */
   student: z.strictObject({ numer: z.number().int().min(1).max(NAJWYZSZY_NUMER).optional() }).optional(),
+  rozdane: z.array(z.unknown()).max(LIMITY.rozdan).optional(),
 });
 
 export type Parametr = z.infer<typeof zParametr>;
 export type Pytanie = z.infer<typeof zPytanie>;
-export type Zadanie = Omit<z.infer<typeof zPlik>, 'wzor'> & { wzor: DaneElementu };
+export type Zadanie = Omit<z.infer<typeof zPlik>, 'wzor' | 'rozdane'> & { wzor: DaneElementu };
 
 export const wielkosciZadania = (z: Pick<Zadanie, 'element' | 'wzor'>): Wielkosc[] => ELEMENTY[z.element].wielkosci(z.wzor);
 
@@ -83,7 +86,7 @@ export function wartosciParametru(p: Parametr): Wartosc[] {
 
 export const ileKombinacji = (parametry: Readonly<Record<string, Parametr>>): number => Object.values(parametry).reduce((s, p) => s * wartosciParametru(p).length, 1);
 
-export type Wczytane = { ok: true; zadanie: Zadanie } | { ok: false; powod: string };
+export type Wczytane = { ok: true; zadanie: Zadanie; rozdane: readonly Zadanie[] } | { ok: false; powod: string };
 
 /** Odczyt pliku. Powód to jedno zdanie, które mówi, co jest nie tak i gdzie. */
 export function zadanieZTekstu(tresc: string): Wczytane {
@@ -102,12 +105,24 @@ export function zadanieZDanych(surowe: unknown): Wczytane {
   if (!plik.success) return { ok: false, powod: opiszBlad(plik.error.issues[0]!, surowe) };
   const wzor = ELEMENTY[plik.data.element].zDane.safeParse(plik.data.wzor);
   if (!wzor.success) return { ok: false, powod: `Belka w zadaniu jest zapisana z błędem, pole ${wzor.error.issues[0]!.path.join('.') || 'wzor'}.` };
-  const zadanie: Zadanie = { ...plik.data, wzor: wzor.data };
+  const { rozdane: surowieRozdane = [], ...reszta } = plik.data;
+  const zadanie: Zadanie = { ...reszta, wersja: WERSJA_BEZ_ROZDANYCH, wzor: wzor.data };
   const powod = sprzecznosc(zadanie);
-  return powod ? { ok: false, powod } : { ok: true, zadanie };
+
+  if (powod) return { ok: false, powod };
+  const rozdane: Zadanie[] = [];
+
+  for (const surowieRozdany of surowieRozdane) {
+    const w = zadanieZDanych(surowieRozdany);
+
+    if (!w.ok) return { ok: false, powod: `Rozdane wcześniej dane są zapisane z błędem. ${w.powod}` };
+    rozdane.push(w.zadanie);
+  }
+
+  return { ok: true, zadanie, rozdane };
 }
 
-export const zapiszZadanie = (zadanie: Zadanie): string => JSON.stringify(zadanie, null, 2);
+export const zapiszZadanie = (zadanie: Zadanie, rozdane: readonly Zadanie[] = []): string => JSON.stringify(rozdane.length === 0 ? zadanie : { ...zadanie, wersja: WERSJA, rozdane }, null, 2);
 
 function opiszBlad({ path, code, message }: z.core.$ZodIssue, surowe: unknown): string {
   const miejsce = path.join('.') || 'plik';

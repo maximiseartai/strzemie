@@ -14,7 +14,9 @@ const PYTANIA: readonly PolaJson[] = [
 
 let slup: Uklad;
 
-const zWiatremDo = (x2: number): Uklad => ({ ...slup, obciazenia: slup.obciazenia.map((o) => (o.rodzaj === 'liniowe' ? { ...o, x1: 0, x2 } : o)) });
+const zDrugaOsiaNa = (x: number): Uklad => ({
+  ...slup, obciazenia: slup.obciazenia.map((o) => (o.rodzaj === 'liniowe' ? { id: o.id, przypadek: o.przypadek, rodzaj: 'pojazd', przejazd: false, prety: o.prety, x: 1, osie: [{ dx: 0, P: 5 }, { dx: x - 1, P: 5 }] } : o)),
+});
 
 beforeAll(async () => {
   const k = rozmowa(pustyUklad());
@@ -29,12 +31,12 @@ beforeAll(async () => {
 
 describe('obciążenie, którego silnik nie policzył', () => {
   it.each(PYTANIA)('%o: odpowiedź to mówi', async (pytanie) => {
-    const { zdania } = await rozmowa(zWiatremDo(WYSOKOSC + 2)).wolaj('policz', { pytanie });
+    const { zdania } = await rozmowa(zDrugaOsiaNa(WYSOKOSC + 2)).wolaj('policz', { pytanie });
     expect(zdania?.join(' ')).toMatch(NIEPOLICZONE);
-    const calePoliczone = await rozmowa(zWiatremDo(WYSOKOSC)).wolaj('policz', { pytanie });
+    const calePoliczone = await rozmowa(zDrugaOsiaNa(WYSOKOSC)).wolaj('policz', { pytanie });
     expect(calePoliczone.zdania?.join(' ')).not.toMatch(NIEPOLICZONE);
   });
   it('stan mówi to, zanim agent o cokolwiek zapyta', async () => {
-    expect(JSON.stringify(await rozmowa(zWiatremDo(WYSOKOSC + 2)).wolaj('stan'))).toMatch(NIEPOLICZONE);
+    expect(JSON.stringify(await rozmowa(zDrugaOsiaNa(WYSOKOSC + 2)).wolaj('stan'))).toMatch(NIEPOLICZONE);
   });
 });

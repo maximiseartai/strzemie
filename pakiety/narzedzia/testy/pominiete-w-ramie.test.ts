@@ -34,11 +34,12 @@ describe.each(ELEMENTY)('rama płaska, %s', (_, id) => {
   it.each([
     ['siła w bok', { rodzaj: 'sila', prety: [SLUP.id], x: 1, P: 5000, kat: 90 }], ['skręcanie', { rodzaj: 'skrecajacy', prety: [RYGIEL.id], x: 1, T: 5000 }], ['moment w bok w węźle', { rodzaj: 'momentWezla', wezel: SLUP.do, M: 5000, kat: 90 }],
     ['strop na mimośrodzie', { rodzaj: 'liniowe', prety: [RYGIEL.id], x1: 0, x2: 3, q1: 50, q2: 50, mimosrod: 500 }],
-  ])('%s, której rama nie liczy, odbiera „spełnione” i jest nazwana', (__, obciazenie) => {
+  ])('%s dochodzi do rachunku: ocena jest podana, nic nie zostaje niepoliczone, a duża siła jej nie spełnia', (__, obciazenie) => {
     const w = ocena(dolozone(RAMA, obciazenie), id);
 
-    expect(w.spelnione).toBeNull();
-    expect(w.niePoliczono.join(' ')).toMatch(/w którym ten układ się nie rusza.*nie wie, czy (?:słup|belka) wytrzyma/);
+    expect(w.niePoliczono).toEqual([]);
+    expect(w.spelnione).not.toBeNull();
+    expect(w.decyduje).not.toEqual(ocena(RAMA, id).decyduje);
   });
 });
 

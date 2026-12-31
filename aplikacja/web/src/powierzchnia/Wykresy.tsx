@@ -27,10 +27,13 @@ function przetnij(w: Policzone, a: Punkt, b: Punkt): Przeciecie {
 
 export function WykresPowierzchni() {
   const p = usePowierzchnia((s) => s.powierzchnia)!;
-  const { wynik, dobry } = useWynik();
+  const { wynik, dobry, nieudany } = useWynik();
   if (p.obrys.length === 0) return <Pusto>Najpierw narysuj {p.praca === 'tarcza' ? 'ścianę' : 'płytę'}.</Pusto>;
   if (p.podpory.length === 0) return <Pusto>Najpierw dodaj podpory.</Pusto>;
   if (wynik && !jestPoliczone(wynik)) return <Pusto>{wynik.uwagi[0]?.tresc ?? 'Nie da się policzyć.'}</Pusto>;
+
+  if (nieudany && !wynik) return <Pusto>Nie udało się tego policzyć. Każda zmiana liczy wszystko od nowa.</Pusto>;
+
   if (dobry?.praca !== p.praca) return null;
   return <Kreska p={p} w={dobry} />;
 }

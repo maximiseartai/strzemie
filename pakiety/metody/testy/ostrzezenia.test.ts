@@ -39,9 +39,11 @@ const rama = (obciazenie: Partial<ObciazenieUkladu>): Uklad => uklad({
   obciazenia: [{ rodzaj: 'liniowe', prety: ['BC'], x1: 0, x2: 5, q1: 8, q2: 8, ...obciazenie } as never],
 });
 
+const zObciazeniemPozaPretem = (u: Uklad): Uklad => ({ ...u, obciazenia: u.obciazenia.map((o) => ('x2' in o ? { ...o, x2: 7 } : o)) });
+
 describe('ostrzeżenie z rachunku dochodzi do wyniku każdej metody', () => {
   it.each(Object.entries(METODY))('%s: część obciążenia leży poza prętem', (_, metoda) => {
-    const wynik = metoda(rama({ x1: 2, x2: 7 }));
+    const wynik = metoda(zObciazeniemPozaPretem(rama({ x1: 2 })));
 
     expect('uwagi' in wynik && wynik.uwagi.map((u) => u.tresc).join(' ')).toContain('leży poza prętem i nie jest liczona');
   });

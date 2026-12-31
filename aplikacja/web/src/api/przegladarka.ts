@@ -6,6 +6,7 @@ import { dopiszRownowazna, ocenZapis, zPochodzenieAlboBrak, polaczPochodzenie, t
 import type { Tresc } from '../stan/dokument.ts';
 import { odczytaj, pewne } from '@strzemie/silnik/granica';
 import { z } from 'zod';
+import { zKluczSzuflady } from './klucz-szuflady.ts';
 import { sprawdzTresc, zWpisListy, type Magazyn, type Odpowiedz, type WpisListy, type WpisZOdmiana, type ZapisanyProjekt } from './klient.ts';
 
 const BELKI = 'belki';
@@ -175,14 +176,22 @@ export const przegladarka: Magazyn = {
 /** `pamiec` = przeglądarka nie daje zapisywać, `miejsce` = nie ma już miejsca. */
 export type Zapisano = 'ok' | 'pamiec' | 'miejsce';
 
+export type OdczytZSzuflady<T> = { readonly stan: 'jest'; readonly wartosc: T } | { readonly stan: 'brak' } | { readonly stan: 'nieczytelne' };
+
+interface WpisWSzufladzie<T> {
+  readonly klucz: string;
+  readonly wartosc: T;
+}
+
 export interface Szuflada<T> {
-  /** null także wtedy, gdy zapis jest uszkodzony albo przeglądarka nie daje do niego dostępu. */
-  odczytaj(klucz: string): Promise<T | null>;
+  odczytaj(klucz: string): Promise<OdczytZSzuflady<T>>;
   zapisz(klucz: string, wartosc: T): Promise<Zapisano>;
   usun(klucz: string): Promise<Zapisano>;
-  /** Uszkodzone są pominięte, ale zostają w pamięci. */
-  wszystkie(): Promise<{ klucz: string; wartosc: T }[]>;
+  /** Uszkodzone są pominięte, ale zostają w pamięci. null = przeglądarka nie oddała niczego. */
+  wszystkie(poczatekKlucza?: string): Promise<WpisWSzufladzie<T>[] | null>;
 }
+
+const PO_KAZDYM_TEKSCIE = '\uffff';
 
 /**
  * Miejsce na dane inne niż belki, na przykład odpowiedzi do zadania. Działa tak samo po `npm start` i w wersji ze strony.
@@ -203,18 +212,27 @@ export function szuflada<T>(nazwa: string, sprawdz: (surowe: unknown) => T | nul
   return {
     odczytaj: async (klucz) => {
       const o = await wSzufladzie('readonly', (s) => wynik<unknown>(s.get([nazwa, klucz])));
-      return o.stan === 'ok' ? sprawdz(o.dane) : null;
+
+      if (o.stan !== 'ok') return { stan: 'nieczytelne' };
+
+      if (o.dane === undefined) return { stan: 'brak' };
+      const wartosc = sprawdz(o.dane);
+
+      return wartosc === null ? { stan: 'nieczytelne' } : { stan: 'jest', wartosc };
     },
     zapisz: (klucz, wartosc) => zmien((s) => s.put(wartosc, [nazwa, klucz])),
     usun: (klucz) => zmien((s) => s.delete([nazwa, klucz])),
-    wszystkie: async () => {
-      const zakres = IDBKeyRange.bound([nazwa], [nazwa, []]);
+    wszystkie: async (poczatekKlucza = '') => {
+      const zakres = IDBKeyRange.bound([nazwa, poczatekKlucza], [nazwa, `${poczatekKlucza}${PO_KAZDYM_TEKSCIE}`]);
       const o = await wSzufladzie('readonly', (s) => Promise.all([wynik(s.getAllKeys(zakres)), wynik<unknown[]>(s.getAll(zakres))]));
-      if (o.stan !== 'ok') return [];
+
+      if (o.stan !== 'ok') return null;
       const [klucze, wartosci] = o.dane;
-      return klucze.flatMap((k, i) => {
+
+      return klucze.flatMap((klucz, i) => {
         const wartosc = sprawdz(wartosci[i]);
-        return wartosc === null ? [] : [{ klucz: (k as [string, string])[1], wartosc }];
+
+        return wartosc === null ? [] : [{ klucz: zKluczSzuflady.parse(klucz), wartosc }];
       });
     },
   };

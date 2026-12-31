@@ -1,9 +1,10 @@
 import {
-  doborPretow, kombinacjeSgn, krokiZbrojenia, mnoznikiTeraz, nitki, podpowiedzKratownice, policz, policzKratowniceWKombinacjach, stanPlyty, stanTarczy, trajektorie, WARSTWY, zasadyZbrojeniaTarczy, zbrojeniePlyty,
-  type Kratownica, type NiePoliczona, type Nitka, type Plyta, type PoliczonaTarcza, type PretyNaMetr, type ReakcjaPlyty, type ReakcjaTarczy, type SilaWNarozu, type Siatka, type Tarcza, type Trajektorie, type Powierzchnia, type Warstwa, type ZbrojeniePlyty,
+  doborPretow, kombinacjeSgn, krokiZbrojenia, mnoznikiTeraz, najmniejszaGrubosc, nitki, podpowiedzKratownice, policz, policzKratowniceWKombinacjach, przebiciePlyty, rysyPlyty, scinaniePlyty, stanPlyty, stanTarczy, trajektorie, WARSTWY, zasadyZbrojeniaTarczy, zbrojeniePlyty,
+  type Kratownica, type NiePoliczona, type Nitka, type Plyta, type PoliczonaTarcza, type PretyNaMetr, type ReakcjaPlyty, type ReakcjaTarczy, type SilaWNarozu, type Siatka, type Tarcza, type Trajektorie, type Powierzchnia, type PrzebicieWMiejscu, type RysaWarstwy, type ScinaniePrzyPodporze, type Warstwa, type ZbrojeniePlyty,
   type ZbrojenieTarczy,
 } from '@strzemie/powierzchnie';
 import type { Krok, Uwaga } from '@strzemie/silnik';
+import { zapis } from '@strzemie/silnik/zapis';
 import { razNaDokument } from './policzony-raz.ts';
 
 export interface Zlecenie {
@@ -38,7 +39,7 @@ export interface WynikPlyty {
   naroza: SilaWNarozu[];
   uniesione: number[];
   uwagi: Uwaga[];
-  zbrojenie: (Pick<ZbrojeniePlyty, 'As' | 'najwieksze' | 'minimalne' | 'rozstaw' | 'uwagi'> & { prety: Record<Warstwa, PretyNaMetr | 'zaGesto' | null>; kroki: Record<Warstwa, Krok[]> }) | null;
+  zbrojenie: (Pick<ZbrojeniePlyty, 'As' | 'najwieksze' | 'minimalne' | 'rozstaw' | 'uwagi'> & { prety: Record<Warstwa, PretyNaMetr | 'zaGesto' | null>; kroki: Record<Warstwa, Krok[]>; przebicie: PrzebicieWMiejscu[]; scinanie: ScinaniePrzyPodporze[]; rysy: RysaWarstwy[] }) | null;
 }
 
 export type Policzone = WynikTarczy | WynikPlyty;
@@ -116,6 +117,7 @@ export function licz({ powierzchnia: p, wReku, gestosc, kratownica, kombinacje }
     };
   }
 
+  if (p.grubosc < najmniejszaGrubosc(p.zbrojenie)) return { ok: false, ruch: null, uwagi: [{ poziom: 'blad', pole: 'grubosc', tresc: `Pręty w dwóch kierunkach i otulina z obu stron potrzebują płyty o grubości co najmniej ${zapis(najmniejszaGrubosc(p.zbrojenie), 0)} mm.` }] };
   const w = policz(p, { gestosc });
 
   if (!w.ok) return w;
@@ -124,8 +126,10 @@ export function licz({ powierzchnia: p, wReku, gestosc, kratownica, kombinacje }
 
   if (!wReku) {
     const z = zbrojeniePlyty(w);
+    const prety = doborPretow(z, p.zbrojenie.srednica);
+
     zbrojenie = {
-      As: z.As, najwieksze: z.najwieksze, minimalne: z.minimalne, rozstaw: z.rozstaw, uwagi: z.uwagi, prety: doborPretow(z, p.zbrojenie.srednica),
+      As: z.As, najwieksze: z.najwieksze, minimalne: z.minimalne, rozstaw: z.rozstaw, uwagi: z.uwagi, prety, przebicie: przebiciePlyty(w, prety), scinanie: scinaniePlyty(w, prety), rysy: rysyPlyty(w, prety),
       kroki: Object.fromEntries(WARSTWY.map((k) => [k, krokiZbrojenia(p, z, k)])) as Record<Warstwa, Krok[]>,
     };
   }

@@ -19,6 +19,7 @@ export interface Policzony {
   /** Numer pierwszego przedziału każdego pręta. */
   przedzialy: Int32Array;
   wyznaczalnosc: Wyznaczalnosc;
+  modelWPlaszczyznie?: Model;
   /** Największa niezrównoważona siła w węźle względem największej w układzie. */
   niedokladnosc: number;
   uwagi: Uwaga[];

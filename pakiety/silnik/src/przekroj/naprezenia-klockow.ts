@@ -33,10 +33,13 @@ export interface PrzekrojKlockow extends Zlozony {
 
 const policzObszar = (klocki: readonly Klocek[], pionowe = false): ObszarZMaterialem => wymagane(zMaterialem(obszarKlockow(klocki, pionowe)), 'materiał w przekroju z klocków');
 
+const wycieteDoKonca = (klocki: readonly Klocek[]): boolean => klocki.some((k) => k.odjety) && klocki.filter((k) => !k.odjety).length > 1 && obszarKlockow(klocki).pasma.length === 0;
+
 /** Dzielenie na pasma i otoczka liczą się dopiero, gdy ktoś o nie zapyta. null = nie ma czego liczyć. */
 export function przekrojKlockow(klocki: readonly Klocek[]): PrzekrojKlockow | null {
   const zlozony = zlozKlocki(klocki);
-  if (!zlozony) return null;
+
+  if (!zlozony || wycieteDoKonca(klocki)) return null;
   let [obszar, pionowy, sprezysty]: [ObszarZMaterialem | null, ObszarZMaterialem | null, PrzekrojSprezysty | null] = [null, null, null];
   let dozwoloneScinanie: PrzekrojKlockow['dozwoloneScinanie'] | null = null;
   return {

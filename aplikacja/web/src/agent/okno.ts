@@ -2,7 +2,7 @@ import type { Json } from '@strzemie/edycja/json';
 import {
   CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_GEST_MS, KOMUNIKATY, odmowa, type Odpowiedz, type Polecenie, type PowodKonfliktu,
 } from '@strzemie/narzedzia/okno';
-import { cudze, cytat, zdanie } from '@strzemie/narzedzia/zdanie';
+import { cudze, cytat, zdanie, type Zdanie } from '@strzemie/narzedzia/zdanie';
 import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edycja/slad';
 import { zadanieZDanych } from '@strzemie/zadania';
 import { sprawdzTresc } from '../api/klient.ts';
@@ -145,7 +145,7 @@ async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promis
 
   switch (stan) {
     case 'zamieniono': return zrobiono(wersja());
-    case 'zmienił człowiek': return konflikt();
+    case 'zmienił człowiek': return zmienilCzlowiek();
     case 'czeka konflikt': return odmowa(CZEKA_KONFLIKT);
     case 'nie zapisano poprzedniego': return odmowa(zdanie`Niczego nie otwarto. Dokumentu, który jest teraz w oknie, nie udało się zapisać, a otwarcie innego by go zgubiło. Powiedz o tym użytkownikowi.`);
     case 'nie ma czego otworzyć': return odmowa(zdanie`Nie otwarto tego projektu. Id podaje stan z zapisane.`);
@@ -198,8 +198,25 @@ function migawka(): Odpowiedz {
   };
 }
 
+function zakazZadania(): Zdanie | null {
+  if (useZadania.getState().tryb === 'rozwiazuje') return KOMUNIKATY.zadanieStudenta;
+  const { tresc } = dokument();
+
+  return jestBelka(tresc) && tresc.zadanieOdProwadzacego ? KOMUNIKATY.belkaZZadania : null;
+}
+
+const otwartoZadanie = (): boolean => zakazZadania() !== null;
+
+function zmienilCzlowiek(): Odpowiedz {
+  const zakaz = zakazZadania();
+
+  return zakaz ? odmowa(zakaz) : konflikt();
+}
+
 export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise<Odpowiedz> {
-  if (useZadania.getState().tryb === 'rozwiazuje') return odmowa(KOMUNIKATY.zadanieStudenta);
+  const naPoczatku = zakazZadania();
+
+  if (naPoczatku) return odmowa(naPoczatku);
 
   if (p.co === 'migawka') return migawka();
 
@@ -208,12 +225,15 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
   if (p.wersja !== wersja()) return konflikt();
 
   if (!(await koniecGestu())) return { stan: 'zajete' };
+  const poCzekaniu = zakazZadania();
+
+  if (poCzekaniu) return odmowa(poCzekaniu);
 
   if (p.wersja !== wersja()) return konflikt();
 
   if (Date.now() > wazneDo) return odmowa(KOMUNIKATY.nieOdpowiada);
 
-  const wolno = (): boolean => p.wersja === wersja() && !trwaGest();
+  const wolno = (): boolean => p.wersja === wersja() && !trwaGest() && !otwartoZadanie();
 
   switch (p.co) {
     case 'zapisz': return zapiszZmiane(p.tresc, p.opis, kto);
@@ -229,10 +249,12 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
 
     case 'usunZapisany': return usunZapisany(p.id, p.wersja);
     case 'ekran': {
-      const blad = await ustawEkran(p.zmiana);
+      const blad = await ustawEkran(p.zmiana, otwartoZadanie);
 
       if (blad) return odmowa(blad);
       const zrzut = p.zrzut ? await zrobZrzut() : null;
+
+      if (otwartoZadanie()) return odmowa(KOMUNIKATY.zadanieWTrakcie);
 
       return { stan: 'ekran', wersja: p.wersja, ekran: ekranTeraz(), ...(zrzut && { zrzut }) };
     }
