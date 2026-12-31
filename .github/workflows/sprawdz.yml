@@ -63,9 +63,27 @@ jobs:
       - uses: ./.github/actions/biblioteki
         with:
           pulpit: true
-      - run: npm run bramka -- typy lint budowa modele
+      - run: npm run bramka -- typy lint budowa
         env:
           DLUG_PODSTAWA: ${{ github.ref == 'refs/heads/main' && github.event.before || 'origin/main' }}
+
+  modele:
+    name: Modele, część ${{ matrix.czesc }}
+    needs: sprawdzony
+    if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        czesc: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/biblioteki
+      - run: npm run bramka -- modele --czesc=${{ matrix.czesc }}
 
   testy:
     name: Testy, część ${{ matrix.czesc }}
@@ -76,7 +94,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        czesc: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

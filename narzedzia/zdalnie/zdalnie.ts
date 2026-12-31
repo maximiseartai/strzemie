@@ -8,7 +8,7 @@ import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 
 import { commitZPlikiem, git, niezapisane } from '../proba/galaz.ts';
-import { coPadlo, DOMYSLNE, GALAZ, PLIK_PRZEBIEGU, przebiegNaZadanie } from './przebieg.ts';
+import { coPadlo, DOMYSLNE, GALAZ, PLIK_PRZEBIEGU, przebiegNaZadanie, zModelami } from './przebieg.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
@@ -75,7 +75,7 @@ function cosPrywatnego(sha: string): string[] {
 
 const { positionals, values } = parseArgs({ allowPositionals: true, options: { 'z-niezapisanymi': { type: 'boolean', default: false } } });
 
-const zadania = positionals.length === 0 ? DOMYSLNE : positionals;
+const zadania = zModelami(positionals.length === 0 ? DOMYSLNE : positionals);
 
 const brudne = values['z-niezapisanymi'] ? [] : niezapisane(KORZEN);
 
