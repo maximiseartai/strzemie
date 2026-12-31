@@ -12,7 +12,7 @@ const zNaglowek = z.object({ wersja: z.number(), numer: z.number() });
 const zKartka = zNaglowek.extend({ liczby: z.array(z.string()) }).nullable();
 
 export const zWidac = z.object({
-  dane: z.number(), rozdane: z.number(), zapisany: z.tuple([z.number(), z.number()]), okna: z.array(zKartka), czyta: z.array(z.boolean()), klopot: z.array(z.object({ zapis: z.boolean(), odczyt: z.boolean() })),
+  dane: z.number(), rozdane: z.array(z.number()), zapisany: z.object({ dane: z.number(), rozdane: z.array(z.number()) }), okna: z.array(zKartka), czyta: z.array(z.boolean()), klopot: z.array(z.object({ zapis: z.boolean(), odczyt: z.boolean() })),
   naglowek: zNaglowek.nullable(), pamiec: z.array(z.string()),
   zZadania: z.boolean().optional(), agentZna: z.boolean().optional(), zaslonil: z.boolean().optional(),
 });
@@ -24,7 +24,7 @@ const zNrOkna = z.literal([1, 2]);
 const zNrWersji = z.literal([1, 2]);
 
 export const zKrok = z.discriminatedUnion('krok', [
-  z.object({ krok: z.literal(['Rozdaje', 'WracaDoRozdanych', 'MijaCisza', 'ZamykaIWracaDoUkladu', 'OtwieraZadanieZPliku', 'DrugieOknoPokazujeListe', 'OtwieraZDawnejListy', 'OtwieraBelkeWProgramie', 'AgentCzyta', 'AgentZaczynaOtwierac', 'AgentOtwiera']) }),
+  z.object({ krok: z.literal(['Rozdaje', 'WracaDoRozdanych', 'WszyscyMajaTeDane', 'MijaCisza', 'ZamykaIWracaDoUkladu', 'OtwieraZadanieZPliku', 'DrugieOknoPokazujeListe', 'OtwieraZDawnejListy', 'OtwieraBelkeWProgramie', 'AgentCzyta', 'AgentZaczynaOtwierac', 'AgentOtwiera']) }),
   z.object({ krok: z.literal('ZmieniaDane'), wersja: zNrWersji }),
   z.object({ krok: z.literal('OtwieraLink'), okno: zNrOkna, wersja: zNrWersji, numer: z.number(), zlyOdczyt: z.boolean().optional() }),
   z.object({ krok: z.literal('WracaDoZaczetego'), okno: zNrOkna, zlyOdczyt: z.boolean().optional() }),
@@ -36,7 +36,9 @@ export const zKrok = z.discriminatedUnion('krok', [
 
 export type Krok = z.infer<typeof zKrok>;
 
-const zZapisany = z.object({ zadanie: zWersja, rozdane: zWersja.nullable(), zmieniono: z.string() });
+const zRozdane = z.array(zWersja).transform((wersje) => wersje.toSorted((a, b) => a - b));
+
+const zZapisany = z.object({ zadanie: zWersja, rozdane: zRozdane, zmieniono: z.string() });
 
 interface MiejsceStudenta {
   readonly karta: Karta;
@@ -114,11 +116,12 @@ export class Zajecia {
     await chwila();
   }
 
-  private zListy(okno: Okno): void {
+  private zListy(okno: Okno): Promise<void> {
     const [najnowsze] = okno.useZadania.getState().zapisane ?? [];
 
     if (!najnowsze) throw new Error('Na liście nie ma zadania.');
-    okno.otworzZapisane(najnowsze);
+
+    return okno.otworzZapisane(najnowsze);
   }
 
   private async zatrzymaj({ okno, zlyOdczyt = false }: { readonly okno: number; readonly zlyOdczyt?: boolean | undefined }, odczytaj: () => void): Promise<void> {
@@ -143,6 +146,7 @@ export class Zajecia {
       case 'Rozdaje': return this.prowadzacy.rozdano();
       case 'ZmieniaDane': return this.prowadzacy.zmienZadanie(() => WERSJE[k.wersja]);
       case 'WracaDoRozdanych': return this.prowadzacy.wrocDoRozdanego();
+      case 'WszyscyMajaTeDane': return this.prowadzacy.wszyscyMajaTeDane();
       case 'MijaCisza': return this.mijaCisza();
       case 'ZamykaIWracaDoUkladu':
         await this.prowadzacy.zniknij();
@@ -151,7 +155,7 @@ export class Zajecia {
 
         return this.zListy(this.prowadzacy);
       case 'OtwieraZadanieZPliku':
-        await this.prowadzacy.otworzPlikZadania(new File([zapiszZadanie(this.ukladane().zadanie)], 'zadanie.json'));
+        await this.prowadzacy.otworzPlikZadania(new File([zapiszZadanie(this.ukladane().zadanie, this.ukladane().rozdane)], 'zadanie.json'));
 
         return chwila();
       case 'DrugieOknoPokazujeListe':
@@ -267,7 +271,7 @@ export class Zajecia {
     const [najnowsze] = zadania;
 
     const widac: Widac = {
-      dane: zWersja.parse(zadanie), rozdane: rozdane ? zWersja.parse(rozdane) : 0, zapisany: [najnowsze?.zadanie ?? 0, najnowsze?.rozdane ?? 0],
+      dane: zWersja.parse(zadanie), rozdane: zRozdane.parse(rozdane), zapisany: { dane: najnowsze?.zadanie ?? 0, rozdane: najnowsze?.rozdane ?? [] },
       okna: this.studenci.map(({ okno }) => (okno ? naKartce(okno) : null)), czyta: this.studenci.map((s) => s.oddajOdczyt !== null), 
       klopot: this.studenci.map(({ okno }) => (okno ? klopot(okno) : { zapis: false, odczyt: false })), ...zapisane(pamiec),
     };

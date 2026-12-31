@@ -31,10 +31,6 @@ NicNieCzeka == [numer |-> FALSE, liczby |-> {}]
 BezKlopotu == [zapis |-> FALSE, odczyt |-> FALSE]
 BezListy == [dane |-> 0, rozdane |-> NieRozdane]
 
-PamietaKazdeRozdanie == "DrugieRozdanieOstrzega" \in Poprawki
-PlikNiesieRozdanie == "PlikPamietaRozdanie" \in Poprawki
-ListaCzytaNaNowo == "DrugieOknoPamietaRozdanie" \in Poprawki
-MowiOInnychDanych == "StudentWieOInnychDanych" \in Poprawki
 MaWyjscie == "ZadanieDaSieZamknac" \in Poprawki
 AgentPytaDrugiRaz == "AgentNieZaslaniaZadania" \in Poprawki
 DokumentWieZeZZadania == "AgentNieZnaBelkiZZadania" \in Poprawki
@@ -81,7 +77,7 @@ Rozdaje ==
   /\ zakres \in {"dwa okna", "pamiec", "agent"} \/ UkladaZadanie
   /\ dane \notin uLudzi \/ dane \notin rozdane
   /\ uLudzi' = uLudzi \cup {dane}
-  /\ rozdane' = {dane} \cup (IF PamietaKazdeRozdanie THEN rozdane ELSE {})
+  /\ rozdane' = rozdane \cup {dane}
   /\ Zapomina("drugie rozdanie")
   /\ UNCHANGED <<dane, zapisany, lista, cofnal, student, zAgentem, obok>>
 
@@ -92,9 +88,17 @@ ZmieniaDane ==
 
 WracaDoRozdanych ==
   /\ UkladaZadanie
-  /\ Ostrzega
-  /\ dane' \in rozdane \ {dane}
+  /\ dane \notin rozdane
+  /\ dane' \in rozdane
   /\ UNCHANGED <<rozdane, zapisany, lista, uLudzi, zapomnial, cofnal, student, zAgentem, obok>>
+
+WszyscyMajaTeDane ==
+  /\ UkladaZadanie
+  /\ dane \in rozdane
+  /\ Ostrzega
+  /\ rozdane' = {dane}
+  /\ uLudzi' = {dane}
+  /\ UNCHANGED <<dane, zapisany, lista, zapomnial, cofnal, student, zAgentem, obok>>
 
 MijaCisza ==
   /\ zakres = "uklad"
@@ -116,7 +120,7 @@ OtwieraZadanieZPliku ==
   /\ zakres = "uklad"
   /\ rozdane # NieRozdane
   /\ zapisany' = Teraz
-  /\ rozdane' = IF PlikNiesieRozdanie THEN rozdane ELSE NieRozdane
+  /\ rozdane' = rozdane
   /\ Zapomina("plik")
   /\ UNCHANGED <<dane, lista, uLudzi, cofnal, student, zAgentem, obok>>
 
@@ -129,7 +133,7 @@ DrugieOknoPokazujeListe ==
 OtwieraZDawnejListy ==
   /\ lista # BezListy
   /\ zapisany' = Teraz
-  /\ LET zListy == IF ListaCzytaNaNowo THEN Teraz ELSE lista
+  /\ LET zListy == Teraz
      IN /\ dane' = zListy.dane
         /\ rozdane' = zListy.rozdane
   /\ lista' = BezListy
@@ -340,6 +344,7 @@ Next ==
   \/ Rozdaje
   \/ ZmieniaDane
   \/ WracaDoRozdanych
+  \/ WszyscyMajaTeDane
   \/ MijaCisza
   \/ ZamykaIWracaDoUkladu
   \/ OtwieraZadanieZPliku
@@ -367,6 +372,8 @@ Next ==
 
 Spec == Init /\ [][Next]_vars
 
+NapisPrzyLiczbie(l, k) == IF l[3] = k.wersja THEN "Ocena" ELSE "Ta liczba jest do poprzednich danych"
+
 NapisPrzyBelce ==
   IF belka = "nie udalo sie" /\ MowiOPorazceLiczenia THEN "Nie udalo sie policzyc"
   ELSE IF belka \in {"szuka", "nie udalo sie"} THEN "Szukam belki"
@@ -387,7 +394,7 @@ AgentOdmawiaPrzyZadaniu == "zadanie" \notin agentZna
 DrugieRozdanieOstrzega == GrupaMaInneBelki /\ zapomnial = "drugie rozdanie" => Ostrzega
 PlikPamietaRozdanie == GrupaMaInneBelki /\ zapomnial = "plik" => Ostrzega
 DrugieOknoPamietaRozdanie == GrupaMaInneBelki /\ zapomnial = "drugie okno" => Ostrzega
-StudentWieOInnychDanych == \A o \in Okna : \A l \in NaEkranie(ekran[o]) : l[3] = ekran[o].wersja \/ MowiOInnychDanych
+StudentWieOInnychDanych == \A o \in Okna : \A l \in NaEkranie(ekran[o]) : l[3] # ekran[o].wersja => NapisPrzyLiczbie(l, ekran[o]) = "Ta liczba jest do poprzednich danych"
 LiczbyPrzezyjaZmianeNumeru == zginelo # "inny numer"
 LiczbyPrzezyjaPonowneOtwarcie == zginelo # "ponowne otwarcie"
 LiczbyPrzezyjaDrugieOkno == zginelo # "drugie okno"

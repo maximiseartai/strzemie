@@ -41,7 +41,7 @@ function Start() {
       <div className={css.arkusz}>
         <ul className={css.lista}>
           {zaczete.map((z) => <Wiersz key={z.klucz} tytul={z.zadanie.tytul} dopisek={`Twój numer ${z.numer}`} onOtworz={() => void wrocDoZaczetego(z)} onUsun={() => void usunZaczete(z)} />)}
-          {zapisane.map((u) => <Wiersz key={u.klucz} tytul={u.zadanie.tytul} dopisek={kiedy(u.zmieniono)} onOtworz={() => otworzZapisane(u)} onUsun={() => void usunZapisane(u)} />)}
+          {zapisane.map((u) => <Wiersz key={u.klucz} tytul={u.zadanie.tytul} dopisek={kiedy(u.zmieniono)} onOtworz={() => void otworzZapisane(u)} onUsun={() => void usunZapisane(u)} />)}
         </ul>
       </div>
     </ZPaskami>

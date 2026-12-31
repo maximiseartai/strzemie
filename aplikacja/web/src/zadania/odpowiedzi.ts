@@ -31,6 +31,10 @@ export function najnowsze(...zrodla: readonly (readonly Odpowiedz[])[]): Odpowie
   return [...wedlugKlucza.values()];
 }
 
+export const jestDoInnejBelki = (o: Odpowiedz, belka: string | null): boolean => o.belka !== null && belka !== null && o.belka !== belka;
+
 const jestWpisana = (o: Odpowiedz): o is Wpisana => o.wartosc !== null;
 
 export const wpisaneDla = (odpowiedzi: readonly Odpowiedz[], numer: number | null): Wpisana[] => odpowiedzi.filter(jestWpisana).filter((o) => o.numer === numer);
+
+export const jakoLiczby = (wpisane: readonly Wpisana[]): Record<string, number> => Object.fromEntries(wpisane.map((o) => [o.wielkosc, o.wartosc]));

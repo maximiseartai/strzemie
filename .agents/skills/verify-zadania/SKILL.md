@@ -22,6 +22,10 @@ Zadanie przechodzi przez kilka miejsc, które nic o sobie nie wiedzą: okno prow
 | `LiczbyPrzezyjaZlyOdczyt` | Nieudany odczyt niczego nie zapisuje na liczbach z pamięci. | Jedna awaria przeglądarki kasuje całą pracę. |
 | `EkranMowiZeNieZapisal` | Gdy czegoś nie da się zapisać, ekran to mówi, a program ponawia zapis. | Praca ginie bez słowa. |
 | `ZadanieWracaBezLinku` | Zaczęte zadanie stoi na liście w programie. | Po odświeżeniu student nie ma jak wrócić. |
+| `DrugieRozdanieOstrzega` | Ostrzeżenie zostaje po drugim rozdaniu, aż prowadzący powie, że wszyscy mają te same dane. | Dwie osoby z numerem 7 mają inne belki. |
+| `PlikPamietaRozdanie` | Plik prowadzącego niesie rozdane wersje. | To samo, po otwarciu z pliku za rok. |
+| `DrugieOknoPamietaRozdanie` | Otwarcie z listy czyta pamięć na nowo. | Dawna lista cofa zadanie i kasuje ostrzeżenie. |
+| `StudentWieOInnychDanych` | Przy liczbie do dawnej belki stoi, że jest do poprzednich danych. | Dobra liczba ma nagle „Nie zgadza się”. |
 
 ## Obietnice, których program jeszcze nie dotrzymuje
 
@@ -30,10 +34,6 @@ Zadanie przechodzi przez kilka miejsc, które nic o sobie nie wiedzą: okno prow
 | Nazwa w modelu | Szkoda | Poprawka, przy której w modelu trzyma |
 | --- | --- | --- |
 | `ZadanieDaSieZamknac` | Agent odmawia do zamknięcia okna, także przy własnej belce. | Zadanie z linku ma wyjście. |
-| `StudentWieOInnychDanych` | Dobre liczby mają nagle „Nie zgadza się”. | Ekran mówi, że prowadzący zmienił dane. |
-| `DrugieRozdanieOstrzega` | Dwie osoby z numerem 7 mają inne belki. | Zadanie pamięta każde rozdanie, a nie tylko ostatnie. |
-| `PlikPamietaRozdanie` | To samo, po otwarciu z pliku za rok. | Plik prowadzącego niesie rozdanie. |
-| `DrugieOknoPamietaRozdanie` | Dawna lista cofa zadanie i kasuje ostrzeżenie. | Otwarcie z listy czyta pamięć na nowo. |
 | `AgentNieZaslaniaZadania` | Zadanie znika spod ręki, a przy układaniu agent odzyskuje głos. | Agent sprawdza zakaz jeszcze raz, tuż przed zmianą ekranu. |
 | `AgentNieZnaBelkiZZadania` | Po odświeżeniu agent liczy belkę z zadania. | Dokument pamięta, że pochodzi z zadania. |
 | `PorazkeLiczeniaWidac` | „Szukam belki” stoi bez końca. | Ekran mówi, że się nie udało. |
@@ -57,9 +57,11 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 
 | Kod | Na czym opiera się model |
 | --- | --- |
-| `zadania/stan.ts` `rozdano`, `zmienionePoRozdaniu`, `wyznaczaNumery` | Zadanie pamięta jedno, ostatnie rozdanie. Ostrzeżenie porównuje z nim tylko to, od czego zależą numery. |
+| `zadania/stan.ts` `rozdano`, `rozdaneInaczej`, `wszyscyMajaTeDane` | Zadanie pamięta każdą rozdaną wersję. Porównuje tylko to, od czego zależą numery, i tylko prowadzący może powiedzieć, że dawnych wersji nikt już nie ma. |
+| `pakiety/zadania/src/format.ts`, `zapiszPlikProwadzacego` | Plik z rozdanymi wersjami ma `wersja: 2`, więc starszy program prosi o aktualizację, zamiast je zgubić. |
 | `zadania/stan.ts` `zapisUkladanego`, `stan/zapis-po-ciszy.ts` | Układanie zapisuje się po pół sekundy ciszy, a od razu przy zamknięciu okna i przejściu do innego zadania. |
-| `zadania/stan.ts` `odczytajZapisane`, `otworzZapisane` | Lista jest z chwili otwarcia strony, a wybrane z niej zadanie zapisuje się na nowszym. |
+| `zadania/stan.ts` `otworzZapisane` | Lista mówi tylko, które zadanie otworzyć. Treść przychodzi z pamięci w chwili otwarcia i nie zapisuje się, dopóki ktoś jej nie zmieni. |
+| `zadania/odpowiedzi.ts` `jestDoInnejBelki` | Odpowiedź niesie odcisk belki, dla której ją wpisano, a ekran porównuje go z belką, którą pokazuje. |
 | `zadania/stan.ts` `rozwiaz` | Najpierw odczyt, potem ekran. Otwarcie nie zapisuje żadnej odpowiedzi, tylko numer. Na ekranie zostaje to, co wpisano w trakcie odczytu. |
 | `zadania/stan.ts` `odpowiedz`, `zmienNumer`, `zadania/odpowiedzi.ts` | Każda odpowiedź to osobny wpis w pamięci, z zadaniem, numerem i wielkością w kluczu, więc okna i numery niczego sobie nie nadpisują. Zapis to jeden `put` w tej samej chwili, bo odczyt przed zapisem nie zdążyłby przy zamykaniu okna. |
 | `zadania/pamiec.ts` `zapamietaj` | Nieudany zapis czeka i idzie jeszcze raz po następnym udanym. Dopóki coś czeka, ekran o tym mówi. |
@@ -81,7 +83,7 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 ## Czego model nie obejmuje
 
 - Liczby w polu przed Enterem albo wyjściem z pola. Żyje tylko w `PustaLiczba` i zamknięcie karty skrótem może ją zgubić. Sprawdzi to dopiero przeglądarka.
-- Nowej wersji silnika, która odrzuca inne belki niż stara i przez to przesuwa numery. Pilnuje tego test „numery znaczą to samo co w dniu rozdania”.
+- Nowej wersji silnika, która odrzuca inne belki niż stara i przez to przesuwa numery. Pilnuje tego test „numery znaczą to samo co w dniu rozdania”, a student zobaczy to przy swoich liczbach dzięki odciskowi belki.
 - Usuwania zadań z listy i cofania tego usunięcia, kasowania pojedynczej odpowiedzi, pytań i tolerancji. Usuwanie i dawny format zapisu sprawdza `model-zadania-obietnice.test.ts`.
 - Dwóch linków klikniętych tak szybko, że drugi rozpakuje się przed pierwszym.
 - Połączenia z pamięcią zerwanego przez nowszą wersję programu w innej karcie.

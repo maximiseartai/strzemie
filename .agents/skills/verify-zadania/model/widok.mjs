@@ -23,6 +23,7 @@ export const state = (v) => ({ Prowadzący: prowadzacy(v), Student: student(v) }
 
 const SLOWA = {
   WracaDoRozdanych: 'wraca do rozdanych danych',
+  WszyscyMajaTeDane: 'mówi, że wszyscy mają te dane',
   OtwieraLink: 'klika link',
   WpisujeNumer: 'wpisuje swój numer',
   WpisujeLiczbe: 'wpisuje policzoną liczbę',

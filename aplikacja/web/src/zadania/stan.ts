@@ -1,6 +1,6 @@
 /** Zadanie układane przez wykładowcę i zadanie rozwiązywane przez studenta. Oba zostają w tej przeglądarce i w plikach, nic nie idzie na serwer. */
 import { create } from 'zustand';
-import { zadanieZTekstu, zapiszZadanie, type Zadanie } from '@strzemie/zadania';
+import { LIMITY, zadanieZTekstu, zapiszZadanie, type Zadanie } from '@strzemie/zadania';
 import type { Projekt } from '@strzemie/silnik';
 import { nazwaPliku } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
@@ -45,10 +45,12 @@ const zapisUkladanego = zapisPoCiszy<Ukladane>((u) => void zapamietaj(`zadanie $
 /** Puste zadanie, w którym nic się jeszcze nie zmienia, nie zajmuje miejsca na liście. */
 const jestCoZapisac = (u: Ukladane): boolean => Object.keys(u.zadanie.parametry).length > 0;
 
+let prostoZPamieci: Ukladane | null = null;
+
 useZadania.subscribe((s, przed) => {
   if (s.ukladane?.klucz !== przed.ukladane?.klucz) zapisUkladanego.domknij();
 
-  if (s.ukladane !== przed.ukladane && s.ukladane && jestCoZapisac(s.ukladane)) {
+  if (s.ukladane !== przed.ukladane && s.ukladane && s.ukladane !== prostoZPamieci && jestCoZapisac(s.ukladane)) {
     zapisUkladanego.zaplanuj(s.ukladane);
   }
 });
@@ -78,10 +80,23 @@ const uklada = (u: Omit<Ukladane, 'zmieniono'>, krok: Krok = 'dane'): void =>
   useZadania.setState({ tryb: 'uklada', krok, ukladane: { ...u, zmieniono: new Date().toISOString() } });
 
 export function ulozZBelki(projekt: Projekt = useProjekt.getState().projekt): void {
-  uklada({ klucz: crypto.randomUUID(), zadanie: noweZadanie(projekt, element(crypto.getRandomValues(new Uint32Array(1)), 0) % 1_000_000), od: 1, ile: 30, rozdane: null });
+  uklada({ klucz: crypto.randomUUID(), zadanie: noweZadanie(projekt, element(crypto.getRandomValues(new Uint32Array(1)), 0) % 1_000_000), od: 1, ile: 30, rozdane: [] });
 }
 
-export const otworzZapisane = (u: Ukladane): void => useZadania.setState({ tryb: 'uklada', krok: 'dane', ukladane: u });
+export async function otworzZapisane({ klucz }: Pick<Ukladane, 'klucz'>): Promise<void> {
+  const zapisane = await ukladaneWPamieci.odczytaj(klucz);
+  odczytano(zapisane.stan !== 'nieczytelne');
+
+  if (useZadania.getState().tryb !== 'start') return;
+
+  if (zapisane.stan === 'jest') {
+    prostoZPamieci = zapisane.wartosc;
+    useZadania.setState({ tryb: 'uklada', krok: 'dane', ukladane: zapisane.wartosc });
+  } else if (zapisane.stan === 'brak') {
+    powiadom({ tytul: 'Tego zadania już nie ma', opis: 'Usunięto je w innym oknie.' });
+    void odczytajZapisane();
+  }
+}
 
 export function pokazStart(): void {
   useZadania.setState({ tryb: 'start', ukladane: null, rozwiazywane: null });
@@ -121,32 +136,50 @@ export function zmienZadanie(zmiana: (z: Zadanie) => Zadanie): void {
 export const zmienNumery = (numery: Partial<Pick<Ukladane, 'od' | 'ile'>>): void =>
   useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, ...numery, zmieniono: new Date().toISOString() } } : s));
 
-/** Kartki, link albo plik poszły do ludzi. Od tej chwili numery znaczą konkretne belki. */
-export const rozdano = (): void => useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, rozdane: s.ukladane.zadanie } } : s));
-
 const wyznaczaNumery = ({ wzor, parametry, dane, dopuszczalne, ziarno }: Zadanie): string => JSON.stringify([wzor, parametry, dane, dopuszczalne, ziarno]);
-export const zmienionePoRozdaniu = ({ rozdane, zadanie }: Ukladane): boolean => rozdane !== null && rozdane !== zadanie && wyznaczaNumery(rozdane) !== wyznaczaNumery(zadanie);
-export const wrocDoRozdanego = (): void => useZadania.setState((s) => (s.ukladane?.rozdane ? { ukladane: { ...s.ukladane, zadanie: s.ukladane.rozdane } } : s));
+
+const zInnymiNumerami = (rozdane: readonly Zadanie[], zadanie: Zadanie): Zadanie[] => rozdane.filter((r) => r !== zadanie && wyznaczaNumery(r) !== wyznaczaNumery(zadanie));
+
+/** Kartki, link albo plik poszły do ludzi. Od tej chwili numery znaczą konkretne belki. */
+export const rozdano = (): void => useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, rozdane: [...zInnymiNumerami(s.ukladane.rozdane, s.ukladane.zadanie), s.ukladane.zadanie].slice(-LIMITY.rozdan) } } : s));
+
+export type RozdaneInaczej = 'nikt nie ma tych danych' | 'część ma inne dane';
+
+export function rozdaneInaczej({ rozdane, zadanie }: Ukladane): RozdaneInaczej | null {
+  const inne = zInnymiNumerami(rozdane, zadanie).length;
+
+  if (inne === 0) return null;
+
+  return inne === rozdane.length ? 'nikt nie ma tych danych' : 'część ma inne dane';
+}
+
+export const wrocDoRozdanego = (): void => useZadania.setState((s) => {
+  const ostatnie = s.ukladane?.rozdane.at(-1);
+
+  return s.ukladane && ostatnie ? { ukladane: { ...s.ukladane, zadanie: ostatnie } } : s;
+});
+
+export const wszyscyMajaTeDane = (): void => useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, rozdane: [s.ukladane.zadanie] } } : s));
 
 // ---------------------------------------------------------------- pliki
 
 export const dlaStudenta = (zadanie: Zadanie, nr?: number): Zadanie => ({ ...zadanie, student: nr === undefined ? {} : { numer: nr } });
 
-export function zapiszPlik(zadanie: Zadanie, dopisek = ''): void {
-  pobierzPlik(zapiszZadanie(zadanie), 'application/json', nazwaPliku(`${zadanie.tytul}${dopisek}`, 'json'));
-}
+export const zapiszPlikDlaStudentow = ({ zadanie }: Ukladane): void => pobierzPlik(zapiszZadanie(dlaStudenta(zadanie)), 'application/json', nazwaPliku(`${zadanie.tytul}, dla studentów`, 'json'));
+
+export const zapiszPlikProwadzacego = ({ zadanie, rozdane }: Ukladane): void => pobierzPlik(zapiszZadanie(zadanie, rozdane), 'application/json', nazwaPliku(zadanie.tytul, 'json'));
 
 export async function otworzPlikZadania(plik: File): Promise<void> {
   const w = zadanieZTekstu(await plik.text());
-  if (w.ok) await otworzWczytane(w.zadanie);
+  if (w.ok) await otworzWczytane(w.zadanie, w.rozdane);
   else powiadom({ tytul: `Nie można otworzyć pliku „${plik.name}”`, opis: w.powod, czas: 10_000 });
 }
 
 /** Plik i link niosą to samo. Student dostaje swoją belkę, a wykładowca wraca do układania. */
-export async function otworzWczytane(wczytane: Zadanie): Promise<void> {
+export async function otworzWczytane(wczytane: Zadanie, rozdane: readonly Zadanie[] = []): Promise<void> {
   const { student, ...zadanie } = wczytane;
   if (student) await rozwiaz(zadanie, student.numer ?? null);
-  else uklada({ klucz: crypto.randomUUID(), zadanie, od: 1, ile: 30, rozdane: null });
+  else uklada({ klucz: crypto.randomUUID(), zadanie, od: 1, ile: 30, rozdane });
   // Dopiero teraz strona, bo pusta zaczęłaby nowe zadanie z belki na ekranie.
   useWidok.setState({ strona: 'zadania' });
 }

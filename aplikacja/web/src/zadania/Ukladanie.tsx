@@ -1,6 +1,6 @@
 /** Wykładowca: ile różnych belek z tego wyjdzie, trzy części zadania i to, co się rozdaje. */
-import { useMemo, useState } from 'react';
-import { ChevronRight, FileDown, Link, ListChecks, Plus, Printer, RefreshCw, Save, TriangleAlert, Undo2 } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Check, ChevronRight, FileDown, Link, ListChecks, Plus, Printer, RefreshCw, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import type { Zadanie } from '@strzemie/zadania';
 import { powiadom } from '../api/powiadomienia.tsx';
 import { skopiujLink } from '../api/link.ts';
@@ -16,7 +16,7 @@ import { KlopotZPamiecia, KLOPOT_PROWADZACEGO } from './KlopotZPamiecia.tsx';
 import type { Postep } from './licz.ts';
 import { ileBelek, ileZmiennych, odpadajace } from './opis.ts';
 import { Pytania } from './Pytania.tsx';
-import { dlaStudenta, pokazStart, rozdano, useZadania, wrocDoRozdanego, zapiszPlik, zmienionePoRozdaniu, zmienZadanie, type Krok, type Ukladane } from './stan.ts';
+import { dlaStudenta, pokazStart, rozdaneInaczej, rozdano, useZadania, wrocDoRozdanego, wszyscyMajaTeDane, zapiszPlikDlaStudentow, zapiszPlikProwadzacego, zmienZadanie, type Krok, type RozdaneInaczej, type Ukladane } from './stan.ts';
 import { useWarianty } from './useWarianty.ts';
 import css from './zadania.module.css';
 
@@ -41,25 +41,20 @@ export function Ukladanie({ u }: { u: Ukladane }) {
   const rozdawanie = (
     <>
       <KlopotZPamiecia slowa={KLOPOT_PROWADZACEGO} />
-      {zmienionePoRozdaniu(u) ? (
-        <div className={css.uwaga}>
-          <p><TriangleAlert size={16} aria-hidden />Rozdane numery mają teraz inne dane.</p>
-          <Przyciski><Przycisk znak={Undo2} onClick={wrocDoRozdanego}>Wróć do rozdanych</Przycisk></Przyciski>
-        </div>
-      ) : null}
+      <Rozdane u={u} />
       <Przyciski>
         <Przycisk znak={Printer} wariant="glowny" disabled={wszystkie === 0 || postep?.roznych.ile === 0} onClick={() => { rozdano(); ustawDruk(true); }}>Drukuj kartki i klucz</Przycisk>
         <Dymek tresc="Jeden dla całej grupy. Każdy wpisuje w nim swój numer z listy.">
           <Przycisk znak={Link} disabled={wszystkie === 0} onClick={() => { void skopiujLink('zadanie', dlaStudenta(zadanie)); rozdano(); }}>Skopiuj link</Przycisk>
         </Dymek>
         <Dymek tresc="To samo co link, w pliku dla studentów.">
-          <Przycisk znak={FileDown} disabled={wszystkie === 0} onClick={() => { zapiszPlik(dlaStudenta(zadanie), ', dla studentów'); rozdano(); }}>Pobierz plik</Przycisk>
+          <Przycisk znak={FileDown} disabled={wszystkie === 0} onClick={() => { zapiszPlikDlaStudentow(u); rozdano(); }}>Pobierz plik</Przycisk>
         </Dymek>
       </Przyciski>
       <p>Kto ma program, ten ma też wynik. Ocenę rozstrzyga rozmowa.</p>
       <Przyciski>
         <BelkaZEkranu zadanie={zadanie} />
-        <Dymek tresc="Plik dla Ciebie, z całym układem zadania. Za rok otworzysz go i rozdasz dalsze numery."><Przycisk znak={Save} onClick={() => zapiszPlik(zadanie)}>Zapisz zadanie</Przycisk></Dymek>
+        <Dymek tresc="Plik dla Ciebie, z całym układem zadania. Za rok otworzysz go i rozdasz dalsze numery."><Przycisk znak={Save} onClick={() => zapiszPlikProwadzacego(u)}>Zapisz zadanie</Przycisk></Dymek>
         <Przycisk znak={ZnakZadania} onClick={pokazStart}>Inne zadania</Przycisk>
       </Przyciski>
     </>
@@ -82,6 +77,25 @@ export function Ukladanie({ u }: { u: Ukladane }) {
       </div>
       {druk && klucz?.length ? <Kartki zadanie={zadanie} warianty={klucz} onZamknij={() => ustawDruk(false)} /> : null}
     </ZPaskami>
+  );
+}
+
+const OSTRZEZENIE: Record<RozdaneInaczej, { readonly zdanie: string; readonly przycisk: ReactNode }> = {
+  'nikt nie ma tych danych': { zdanie: 'Rozdane numery mają teraz inne dane.', przycisk: <Przycisk znak={Undo2} onClick={wrocDoRozdanego}>Wróć do rozdanych</Przycisk> },
+  'część ma inne dane': { zdanie: 'Część osób może mieć pod tymi numerami inne dane.', przycisk: <Przycisk znak={Check} onClick={wszyscyMajaTeDane}>Wszyscy mają te dane</Przycisk> },
+};
+
+export function Rozdane({ u }: { readonly u: Ukladane }) {
+  const ktore = useMemo(() => rozdaneInaczej(u), [u]);
+
+  if (ktore === null) return null;
+  const { zdanie, przycisk } = OSTRZEZENIE[ktore];
+
+  return (
+    <div className={css.uwaga}>
+      <p><TriangleAlert size={16} aria-hidden />{zdanie}</p>
+      <Przyciski>{przycisk}</Przyciski>
+    </div>
   );
 }
 

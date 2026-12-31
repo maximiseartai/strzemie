@@ -12,7 +12,7 @@ import { faktyBelki } from './karta.ts';
 import { Kartki } from './Kartki.tsx';
 import { symbolWielkosci, wielkoscZ, zdanieOceny } from './opis.ts';
 import { KlopotZPamiecia, KLOPOT_STUDENTA } from './KlopotZPamiecia.tsx';
-import { wpisaneDla } from './odpowiedzi.ts';
+import { jakoLiczby, jestDoInnejBelki, wpisaneDla } from './odpowiedzi.ts';
 import { Podpis, PustaLiczba, szerokoscNapisu } from './pola.tsx';
 import { Rysunek } from './Rysunek.tsx';
 import { odpowiedz, useZadania, wrocDoUkladania, zmienNumer, type Rozwiazywane } from './stan.ts';
@@ -27,14 +27,15 @@ export function Rozwiazywanie({ r }: { r: Rozwiazywane }) {
   const wariant = klucz?.[0] ?? null;
   const nieMa = numer !== null && klucz !== undefined && klucz !== null && wariant === null;
   const ocen = useMemo(() => wariant && sprawdzarka(zadanie, wariant), [zadanie, wariant]);
-  const odpowiedzi = useMemo(() => Object.fromEntries(wpisaneDla(r.odpowiedzi, numer).map((o) => [o.wielkosc, o.wartosc])), [r.odpowiedzi, numer]);
-  const oceny = useMemo(() => ocen?.(odpowiedzi) ?? {}, [ocen, odpowiedzi]);
   const belka = useMemo(() => wariant && odciskBelki(wariant.dane), [wariant]);
+  const wpisane = useMemo(() => wpisaneDla(r.odpowiedzi, numer), [r.odpowiedzi, numer]);
+  const doPoprzednich = useMemo(() => new Set(wpisane.filter((o) => jestDoInnejBelki(o, belka)).map((o) => o.wielkosc)), [wpisane, belka]);
+  const oceny = useMemo(() => ocen?.(jakoLiczby(wpisane.filter((o) => !doPoprzednich.has(o.wielkosc)))) ?? {}, [ocen, wpisane, doPoprzednich]);
   const zUkladania = useZadania((s) => s.ukladane !== null);
   const [druk, ustawDruk] = useState(false);
   const wyniki = wariant ? (
     <>
-      <Odpowiedzi zadanie={zadanie} odpowiedzi={odpowiedzi} oceny={oceny} onWpisz={(wielkosc, wartosc) => odpowiedz({ wielkosc, wartosc, belka })} />
+      <Odpowiedzi zadanie={zadanie} odpowiedzi={jakoLiczby(wpisane)} oceny={oceny} doPoprzednich={doPoprzednich} onWpisz={(wielkosc, wartosc) => odpowiedz({ wielkosc, wartosc, belka })} />
       <Przyciski>
         <Przycisk znak={Printer} onClick={() => ustawDruk(true)}>Drukuj kartkę</Przycisk>
         <Przycisk znak={Box} onClick={() => void otworzPrzyklad({ ...wariant.dane, nazwa: `${zadanie.tytul.slice(0, 100)}, numer ${numer}` })}>Pokaż w programie, z wynikami</Przycisk>
@@ -44,7 +45,7 @@ export function Rozwiazywanie({ r }: { r: Rozwiazywane }) {
   return (
     <ZPaskami strona srodek="dokument" kolumna={(
       <div className={css.kolumna}>
-        <div className={css.odpowiedz} role="status"><h1 className={css.zdanie}><Symbol>{naglowek(zadanie, numer, oceny)}</Symbol></h1></div>
+        <div className={css.odpowiedz} role="status"><h1 className={css.zdanie}><Symbol>{doPoprzednich.size > 0 ? 'Twoja belka ma teraz inne dane' : naglowek(zadanie, numer, oceny)}</Symbol></h1></div>
         <div className={css.wierszZapisu}><span>Numer na liście</span><PustaLiczba nazwa="Numer na liście" calkowita wartosc={numer} min={1} max={NAJWYZSZY_NUMER} onZmiana={zmienNumer} /></div>
         <KlopotZPamiecia slowa={KLOPOT_STUDENTA} />
         {wyniki}
@@ -77,10 +78,11 @@ interface PropsOdpowiedzi {
   readonly zadanie: Zadanie;
   readonly odpowiedzi: Readonly<Record<string, number>>;
   readonly oceny: Readonly<Record<string, Ocena>>;
+  readonly doPoprzednich: ReadonlySet<string>;
   readonly onWpisz: (wielkosc: string, wartosc: number | null) => void;
 }
 
-function Odpowiedzi({ zadanie, odpowiedzi, oceny, onWpisz }: PropsOdpowiedzi) {
+function Odpowiedzi({ zadanie, odpowiedzi, oceny, doPoprzednich, onWpisz }: PropsOdpowiedzi) {
   const wielkosci = useMemo(() => wielkoscZ(zadanie), [zadanie]);
   const symbol = (id: string) => symbolWielkosci(wielkosci(id), zadanie);
   return (
@@ -96,7 +98,8 @@ function Odpowiedzi({ zadanie, odpowiedzi, oceny, onWpisz }: PropsOdpowiedzi) {
               <PustaLiczba nazwa={w.nazwa} jednostka={w.jednostka} wartosc={odpowiedzi[wielkosc] ?? null} opisujeJe={id} onZmiana={(v) => onWpisz(wielkosc, v)} />
             </div>
             <p className={css.opisWielkosci}>{w.nazwa}</p>
-            <p id={id} className={css.ocena} role="status" data-zla={zla(ocena) || undefined}>
+            <p id={id} className={css.ocena} role="status" data-zla={doPoprzednich.has(wielkosc) || zla(ocena) || undefined}>
+              {doPoprzednich.has(wielkosc) ? <><CircleAlert size={16} aria-hidden /><span>Ta liczba jest do poprzednich danych.</span></> : null}
               {ocena ? <>{zla(ocena) ? <CircleAlert size={16} aria-hidden /> : <Check size={16} aria-hidden />}<span><Tekst>{zdanieOceny(ocena, symbol)}</Tekst></span></> : null}
             </p>
           </li>

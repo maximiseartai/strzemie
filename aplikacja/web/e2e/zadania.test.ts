@@ -202,6 +202,11 @@ test('poprawiona belka, rozdane kartki i zły plik', async ({ page }) => {
   await expect(page.getByText('Rozdane numery mają teraz inne dane.')).toBeVisible();
   await page.getByRole('button', { name: 'Wróć do rozdanych' }).click();
   await expect(liczba(page, 'Wysokość')).toHaveText('500\u202fmm');
+  await zmieniaj(page, 'Beton');
+  await pobierz(page, 'Pobierz plik');
+  await expect(page.getByText('Część osób może mieć pod tymi numerami inne dane.')).toBeVisible();
+  await page.getByRole('button', { name: 'Wszyscy mają te dane' }).click();
+  await expect(page.getByText('Część osób może mieć pod tymi numerami inne dane.')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Wróć do belki' }).click();
   await otworzGrupe(page, 'Kształt');

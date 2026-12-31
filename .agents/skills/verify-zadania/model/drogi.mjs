@@ -47,7 +47,7 @@ function widac(s) {
     case 'liczenie': return { belka: s.belka };
     case 'obrona': return { rama: s.rama, rozmowa: s.rozmowa };
     default: return {
-      dane: s.dane, rozdane: s.rozdane[0] ?? 0, zapisany: [s.zapisany.dane, s.zapisany.rozdane[0] ?? 0],
+      dane: s.dane, rozdane: s.rozdane.toSorted(), zapisany: { dane: s.zapisany.dane, rozdane: s.zapisany.rozdane.toSorted() },
       okna: s.tryb.slice(0, s.zakres === 'dwa okna' ? 2 : 1).map((tryb, o) => (tryb === 'zadanie' ? { ...naglowek(s.ekran[o]), liczby: liczby(s.ekran[o].liczby) } : null)),
       czyta: s.czyta.map((c) => c.wersja > 0).slice(0, s.zakres === 'dwa okna' ? 2 : 1), klopot: s.klopot.slice(0, s.zakres === 'dwa okna' ? 2 : 1), naglowek: naglowek(s.naglowek), pamiec: liczby(s.pamiec),
       ...(s.zakres === 'agent' && { zZadania: s.dokument[0] === 'z zadania', agentZna: s.agentZna.length > 0, zaslonil: s.zaslonil }),

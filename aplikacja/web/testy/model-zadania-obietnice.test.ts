@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { nowyProjekt } from '@strzemie/silnik';
 import { odczytajJson } from '@strzemie/silnik/granica';
-import { odciskBelki, sprawdzarka, zapiszZadanie, type Wariant } from '@strzemie/zadania';
+import { odciskBelki, zapiszZadanie, type Wariant } from '@strzemie/zadania';
 import type { Uklad } from '@strzemie/uklady';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -12,6 +12,7 @@ import { doPowtorki, NIEZACZETA, zadane } from '../src/obrona/rozmowa.ts';
 import { useObrona, usePytania } from '../src/obrona/stan.ts';
 import { Rozwiazywanie } from '../src/zadania/Rozwiazywanie.tsx';
 import { KLOPOT_STUDENTA } from '../src/zadania/KlopotZPamiecia.tsx';
+import { Rozdane } from '../src/zadania/Ukladanie.tsx';
 import { najwazniejszyKlopot } from '../src/zadania/pamiec.ts';
 import type { Rozwiazywane } from '../src/zadania/stan.ts';
 import * as warianty from '../src/zadania/useWarianty.ts';
@@ -98,7 +99,7 @@ async function prowadzacyUklada(): Promise<Okno> {
 function ostrzega(okno: Okno): boolean {
   const { ukladane } = okno.useZadania.getState();
 
-  return ukladane !== null && okno.zmienionePoRozdaniu(ukladane);
+  return ukladane !== null && okno.rozdaneInaczej(ukladane) !== null;
 }
 
 function ekranStudenta(postep: warianty.Liczone['postep'], r: Partial<Rozwiazywane> = {}): string {
@@ -113,26 +114,40 @@ it('ten sam numer w obu wersjach zadania to dwie różne belki', () => {
   expect(belkaNumeru(1, 7).parametry).not.toEqual(belkaNumeru(2, 7).parametry);
 });
 
-naruszenie('DrugieRozdanieOstrzega', 'prowadzący rozdaje link, zmienia dane, widzi ostrzeżenie i rozdaje drugi raz', async () => {
+const ostrzezenie = (okno: Okno): string | null => {
+  const { ukladane } = okno.useZadania.getState();
+
+  return ukladane && (/<\/svg>([^<]+)<\/p>/u.exec(renderToStaticMarkup(createElement(Rozdane, { u: ukladane })))?.[1] ?? null);
+};
+
+obietnica('DrugieRozdanieOstrzega', 'prowadzący rozdaje link, zmienia dane i rozdaje drugi raz, a potem mówi, że wszyscy mają nowe', async () => {
   const okno = await prowadzacyUklada();
   okno.rozdano();
+  const poPierwszym = ostrzezenie(okno);
   okno.zmienZadanie(() => WERSJE[2]);
-  const przedDrugim = ostrzega(okno);
+  const poZmianie = ostrzezenie(okno);
   okno.rozdano();
+  const poDrugim = ostrzezenie(okno);
+  okno.wszyscyMajaTeDane();
 
-  return { jest: { przedDrugim, poDrugim: ostrzega(okno) }, dzis: { przedDrugim: true, poDrugim: false }, powinno: { przedDrugim: true, poDrugim: true } };
+  return {
+    jest: { poPierwszym, poZmianie, poDrugim, naKoniec: ostrzezenie(okno) },
+    powinno: { poPierwszym: null, poZmianie: 'Rozdane numery mają teraz inne dane.', poDrugim: 'Część osób może mieć pod tymi numerami inne dane.', naKoniec: null },
+  };
 });
 
-naruszenie('PlikPamietaRozdanie', 'prowadzący rozdaje link, zapisuje zadanie do pliku, otwiera plik i zmienia dane', async () => {
+obietnica('PlikPamietaRozdanie', 'prowadzący rozdaje link, zapisuje zadanie do pliku, otwiera plik i zmienia dane', async () => {
   const okno = await prowadzacyUklada();
   okno.rozdano();
-  await okno.otworzPlikZadania(new File([zapiszZadanie(WERSJE[1])], 'zadanie.json'));
+  const { ukladane } = okno.useZadania.getState();
+  await okno.otworzPlikZadania(new File([zapiszZadanie(WERSJE[1], ukladane?.rozdane)], 'zadanie.json'));
+  const poOtwarciu = ostrzega(okno);
   okno.zmienZadanie(() => WERSJE[2]);
 
-  return { jest: ostrzega(okno), dzis: false, powinno: true };
+  return { jest: { poOtwarciu, poZmianie: ostrzega(okno) }, powinno: { poOtwarciu: false, poZmianie: true } };
 });
 
-naruszenie('DrugieOknoPamietaRozdanie', 'w drugim oknie stoi lista sprzed rozdania, prowadzący otwiera z niej zadanie i zmienia dane', async () => {
+obietnica('DrugieOknoPamietaRozdanie', 'w drugim oknie stoi lista sprzed rozdania, prowadzący otwiera z niej zadanie i zmienia dane', async () => {
   const pierwsze = await prowadzacyUklada();
   const drugie = await noweOkno();
   await drugie.wejdz();
@@ -140,24 +155,53 @@ naruszenie('DrugieOknoPamietaRozdanie', 'w drugim oknie stoi lista sprzed rozdan
   await pierwsze.zniknij();
   const [zListy] = drugie.useZadania.getState().zapisane ?? [];
 
-  if (zListy) drugie.otworzZapisane(zListy);
+  if (zListy) await drugie.otworzZapisane(zListy);
   drugie.zmienZadanie(() => WERSJE[2]);
 
-  return { jest: ostrzega(drugie), dzis: false, powinno: true };
+  return { jest: ostrzega(drugie), powinno: true };
 });
 
-naruszenie('StudentWieOInnychDanych', 'student ma dobrą liczbę, prowadzący poprawia dane, student otwiera nowy link', async () => {
+const bezZnacznikow = (html = ''): string => html.replaceAll(/<[^>]+>/gu, '');
+
+obietnica('StudentWieOInnychDanych', 'student ma dobrą liczbę, prowadzący poprawia dane, student otwiera nowy link i liczy od nowa', async () => {
   const okno = await noweOkno();
-  const { M_Ed } = belkaNumeru(1, 7).wyniki;
   await otworzLink(okno);
   okno.zmienNumer(7);
+  const wpisz = (wersja: 1 | 2): void => okno.odpowiedz({ wielkosc: 'M_Ed', wartosc: belkaNumeru(wersja, 7).wyniki['M_Ed'] ?? null, belka: odciskBelki(belkaNumeru(wersja, 7).dane) });
 
-  if (M_Ed !== undefined) okno.odpowiedz({ wielkosc: 'M_Ed', wartosc: M_Ed, belka: odciskBelki(belkaNumeru(1, 7).dane) });
-  const ocena = (wersja: 1 | 2) => sprawdzarka(WERSJE[wersja], belkaNumeru(wersja, 7))(Object.fromEntries((okno.useZadania.getState().rozwiazywane?.odpowiedzi ?? []).map((o) => [o.wielkosc, o.wartosc ?? Number.NaN])))['M_Ed']?.rodzaj;
-  const przed = ocena(1);
+  const ekran = (wersja: 1 | 2) => {
+    const html = ekranStudenta(policzone(belkaNumeru(wersja, 7)), { zadanie: WERSJE[wersja], odpowiedzi: okno.useZadania.getState().rozwiazywane?.odpowiedzi ?? [] });
+
+    return { zdanie: bezZnacznikow(/<h1[^>]*>(.*?)<\/h1>/u.exec(html)?.[1]), przyLiczbie: bezZnacznikow(/id="ocena-M_Ed"[^>]*>(.*?)<\/p>/u.exec(html)?.[1]) };
+  };
+
+  wpisz(1);
+  const przed = ekran(1);
   await otworzLink(okno, 2);
+  const po = ekran(2);
+  wpisz(2);
 
-  return { jest: { przed, po: ocena(2), powiedziano: okno.powiedziano.mock.calls.length > 0 }, dzis: { przed: 'dobrze', po: 'nie', powiedziano: false }, powinno: { przed: 'dobrze', po: 'nie', powiedziano: true } };
+  return {
+    jest: { przed, po, policzone: ekran(2) },
+    powinno: {
+      przed: { zdanie: 'Na razie dobrze: 1 z 3', przyLiczbie: 'Zgadza się.' },
+      po: { zdanie: 'Twoja belka ma teraz inne dane', przyLiczbie: 'Ta liczba jest do poprzednich danych.' },
+      policzone: { zdanie: 'Na razie dobrze: 1 z 3', przyLiczbie: 'Zgadza się.' },
+    },
+  };
+});
+
+it('zadanie zapisane, gdy pamiętało tylko jedno rozdanie, dalej ostrzega', async () => {
+  const okno = await noweOkno();
+  pamiec.wloz(['zadania', 'a'], { klucz: 'a', zadanie: WERSJE[2], od: 1, ile: 30, rozdane: WERSJE[1], zmieniono: '2026-12-30T10:00:00.000Z' });
+  await okno.otworzZapisane({ klucz: 'a' });
+  expect(ostrzezenie(okno)).toBe('Rozdane numery mają teraz inne dane.');
+});
+
+it('zadanie usunięte w innym oknie nie otwiera się z dawnej listy', async () => {
+  const okno = await noweOkno();
+  await okno.otworzZapisane({ klucz: 'nie ma go' });
+  expect([okno.useZadania.getState().tryb, okno.powiedziano.mock.lastCall?.[0].tytul]).toEqual(['start', 'Tego zadania już nie ma']);
 });
 
 obietnica('LiczbyPrzezyjaZmianeNumeru', 'student wpisuje liczbę przy numerze 7, myli numer i wraca do 7', async () => {

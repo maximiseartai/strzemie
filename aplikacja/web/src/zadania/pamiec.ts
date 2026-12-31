@@ -9,7 +9,7 @@ export interface Ukladane {
   readonly zadanie: Zadanie;
   readonly od: number;
   readonly ile: number;
-  readonly rozdane: Zadanie | null;
+  readonly rozdane: readonly Zadanie[];
   readonly zmieniono: string;
 }
 
@@ -32,9 +32,11 @@ const zZadanie = z.unknown().transform((surowe): Zadanie | null => {
   return w.ok ? w.zadanie : null;
 });
 
+const zRozdane = z.union([z.array(zZadanie), zZadanie.transform((jedyne) => [jedyne])]).transform((wszystkie) => wszystkie.flatMap((zadanie) => zadanie ?? []));
+
 const zNumer = z.number().int().min(1).max(NAJWYZSZY_NUMER);
 
-const zUkladane = z.object({ klucz: z.string(), zadanie: zZadanie, od: zNumer.catch(1), ile: zNumer.catch(30), rozdane: zZadanie, zmieniono: z.string().catch('') });
+const zUkladane = z.object({ klucz: z.string(), zadanie: zZadanie, od: zNumer.catch(1), ile: zNumer.catch(30), rozdane: zRozdane, zmieniono: z.string().catch('') });
 
 const zLiczby = z.record(z.string(), z.number().nullable().catch(null)).catch({}).transform((d) => Object.fromEntries(Object.entries(d).flatMap(([wielkosc, v]) => (v === null ? [] : [[wielkosc, v]]))));
 
