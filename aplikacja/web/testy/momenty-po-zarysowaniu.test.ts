@@ -2,6 +2,7 @@ import { policzPoprawki } from '@strzemie/edycja/rama-po-rysach';
 import type { Uklad } from '@strzemie/uklady';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useUklad } from '../src/stan/uklad.ts';
+import { NAJDLUZSZA_CISZA_MS } from '../src/stan/wykonawcy.ts';
 import { MomentyPoZarysowaniu } from '../src/uklad/MomentyPoZarysowaniu.tsx';
 import type { UmowaPoprawek } from '../src/uklad/poprawki.ts';
 import { ramaZelbetowa } from './ramy-zelbetowe.ts';
@@ -63,6 +64,20 @@ it('gdy wątek padł dwa razy, mówi to zdaniem, a nie udaje, że momenty się n
 
   for (let raz = 0; raz < 2; raz++) naEkranie(() => watki.liczacy().wywrocSie());
 
-  expect(ekran.tekst()).toContain('Nie udało się policzyć ramy po zarysowaniu.');
+  expect(ekran.tekst()).toContain('Nie udało się policzyć ramy po zarysowaniu. Każda zmiana ramy liczy ją od nowa.');
   ekran.zamknij();
+});
+
+it.each([
+  ['z samymi obciążeniami', duza(22), 'Zmniejsz liczbę prętów albo obciążeń.'],
+  ['z przejazdem pojazdu', { ...duza(23), obciazenia: [...duza(23).obciazenia, { id: 'wozek', przypadek: 'uzytkowe', rodzaj: 'pojazd', prety: ['R1.1'], x: 1, przejazd: true, osie: [{ dx: 0, P: 10 }] }] } satisfies Uklad, 'Zmniejsz liczbę prętów albo wyłącz przejazd pojazdu.'],
+])('gdy wątek milczy za długo przy ramie %s, mówi, co zmniejszyć', (_, u, rada) => {
+  vi.useFakeTimers();
+  const ekran = pokaz(u);
+
+  for (let raz = 0; raz < 2; raz++) naEkranie(() => vi.advanceTimersByTime(NAJDLUZSZA_CISZA_MS));
+
+  expect(ekran.tekst()).toContain(`Liczenie trwało za długo, więc program je przerwał. ${rada}`);
+  ekran.zamknij();
+  vi.useRealTimers();
 });

@@ -7,7 +7,7 @@ import { jestZelbetowy, pret } from '@strzemie/edycja/uklad';
 import { opisUgieciaRygla, ugiecieRygla, wierszeUgieciaRygla, type UgiecieRygla } from '@strzemie/edycja/ugiecie-rygla';
 import { PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
 import { jestDuza } from './obwiednia.ts';
-import { useCzekaNaPoprawki } from './poprawki.ts';
+import { coPoPorazce, useCzekaNaPoprawki } from './poprawki.ts';
 import { ruchyWezla, stanUgiec, ugieciePreta, Z_KOMBINACJI_UZYTKOWANIA } from './ruchy.ts';
 import { useWidziany } from './useWidziany.ts';
 import { jestObliczona, type Obliczona } from './wynik.ts';
@@ -22,10 +22,11 @@ function useGotowy(u: Uklad): Obliczona | null {
   return jestObliczona(wynik) && wynik.stan === 'gotowe' && !(czeka && wynik.obwiednia) ? wynik : null;
 }
 
-function UgiecieZRysami({ w, liczySie }: { w: UgiecieRygla; liczySie: boolean }) {
+function UgiecieZRysami({ w, liczySie, poPorazce }: { w: UgiecieRygla; liczySie: boolean; poPorazce: string | null }) {
   return (
     <>
       {liczySie ? <p role="status" className={css.dopisek}>Liczy się nowe ugięcie. Niżej jest jeszcze poprzednie.</p> : null}
+      {poPorazce ? <p role="status" className={css.dopisek}>Nie udało się policzyć ramy po zarysowaniu. {poPorazce}</p> : null}
       <dl className={css.sily} aria-label="Ugięcie rygla">
         {wierszeUgieciaRygla(w).map((q) => <div key={q.nazwa} data-zle={q.przekroczona || undefined}><dt>{q.nazwa}</dt><dd>{q.wartosc}</dd></div>)}
       </dl>
@@ -64,7 +65,7 @@ export function UgieciePreta({ u, id }: { u: Uklad; id: string }) {
 
   if (!w) return null;
 
-  if (rygla.w) return <UgiecieZRysami w={rygla.w} liczySie={rygla.liczySie} />;
+  if (rygla.w) return <UgiecieZRysami w={rygla.w} liczySie={rygla.liczySie} poPorazce={coPoPorazce(u)} />;
 
   if (rygla.liczySie) return <p role="status" className={css.dopisek}>Liczy się ugięcie po latach.</p>;
 

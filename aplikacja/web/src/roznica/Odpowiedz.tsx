@@ -6,6 +6,8 @@ import { useWidok } from '../stan/widok.ts';
 import { Dodaj, KRESKA, Przycisk } from '../ui/index.tsx';
 import type { Znak } from '../ui/znaki.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
+import { poPorazce } from '../stan/porazka.ts';
+import type { PowodPorazki } from '../stan/wykonawcy.ts';
 import type { PowodZListy } from './licz.ts';
 import { dodajWiersz } from './Pytanie.tsx';
 import { kluczPowodu, konkrety, mozliwe, nazwaPowodow, nazwaPytania, tytul, wyjasnienie, zapisWyniku, zapisZmiany, ZNAK_POWODU } from './slowa.ts';
@@ -23,12 +25,13 @@ interface Props {
 }
 
 /** Stoi zawsze w tym samym miejscu, nad liczbami. @param aktualne podczas liczenia stare zdanie zostaje, a czytnik go nie powtarza */
-export function Zdanie({ rozpoznanie: r, aktualne, nieudane }: { rozpoznanie: Rozpoznanie | null; aktualne: boolean; nieudane: boolean }) {
+export function Zdanie({ rozpoznanie: r, aktualne, nieudane }: { rozpoznanie: Rozpoznanie | null; aktualne: boolean; nieudane: PowodPorazki | null }) {
   const tekst = nieudane ? 'Nie udało się porównać tych liczb' : r ? tytul(r) : 'Wpisz wynik z innego programu albo z kartki';
   return (
     <section className={css.naGorze} aria-label="Odpowiedź">
       <Ogloszenie tekst={aktualne && (r || nieudane) ? tekst : null} />
       <h1 className={css.zdanie}>{tekst}</h1>
+      {nieudane ? <p>{poPorazce(nieudane, 'Zmień którąś liczbę, a program porówna je od nowa.')}</p> : null}
     </section>
   );
 }

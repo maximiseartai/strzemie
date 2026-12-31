@@ -134,6 +134,7 @@ describe('rama po zarysowaniu w tle', () => {
 
     expect(liczySieWTle(u)).toBe(false);
     expect(ugiecie(analizaProjektu(belka)).nazwa).not.toContain(NAPISY.nowa);
+    expect(ugiecie(analizaProjektu(belka)).opis).toContain('nie udało się dokończyć, więc momenty są z ramy bez rys');
   });
 });
 
@@ -166,6 +167,7 @@ describe('ugięcie zaznaczonego rygla', () => {
     wywrocDwaRazy();
 
     expect(ekran.tekst()).toContain('Momenty są z ramy bez rys.');
+    expect(ekran.tekst()).toContain('Nie udało się policzyć ramy po zarysowaniu. Każda zmiana ramy liczy ją od nowa.');
     ekran.zamknij();
   });
 });

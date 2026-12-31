@@ -3,21 +3,40 @@ import { zNaszegoWatku } from './watek.ts';
 
 export type Watek = Pick<Worker, 'postMessage' | 'addEventListener' | 'terminate'>;
 
+export type PowodPorazki = 'awaria' | 'zaDlugo';
+
+export type Wiesc<Kawalek> = { readonly co: 'kawalek' | 'calosc'; readonly wynik: Kawalek } | { readonly co: 'koniec' } | { readonly co: 'blad'; readonly powod: PowodPorazki };
+
+export const NAJDLUZSZA_CISZA_MS = 30_000;
+
 export interface Wykonawca<Pytanie, Kawalek> {
   readonly rozgrzej: () => void;
-  readonly policz: (pytanie: Pytanie, odbierz: (w: ZWatku<Kawalek>) => void) => void;
+  readonly policz: (pytanie: Pytanie, odbierz: (w: Wiesc<Kawalek>) => void) => void;
   readonly przerwijPoKawalku: () => void;
   readonly zatrzymaj: () => void;
 }
 
 export function jedenWatek<Pytanie, Kawalek>(nowyWatek: () => Watek): Wykonawca<Pytanie, Kawalek> {
   let watek: Watek | null = null;
-  let odbiorca: ((w: ZWatku<Kawalek>) => void) | null = null;
+  let odbiorca: ((w: Wiesc<Kawalek>) => void) | null = null;
+  let cisza: ReturnType<typeof setTimeout> | undefined;
 
   const zatrzymaj = (): void => {
+    clearTimeout(cisza);
     watek?.terminate();
     watek = null;
     odbiorca = null;
+  };
+
+  const przerwane = (powod: PowodPorazki): void => {
+    const pytajacy = odbiorca;
+    zatrzymaj();
+    pytajacy?.({ co: 'blad', powod });
+  };
+
+  const mierzCisze = (): void => {
+    clearTimeout(cisza);
+    cisza = setTimeout(() => przerwane('zaDlugo'), NAJDLUZSZA_CISZA_MS);
   };
 
   const dajWatek = (): Watek => {
@@ -26,10 +45,30 @@ export function jedenWatek<Pytanie, Kawalek>(nowyWatek: () => Watek): Wykonawca<
 
     const odWatku = (w: ZWatku<Kawalek>): void => {
       if (watek !== nowy) return;
-      const pytajacy = odbiorca;
 
-      if (w.co === 'blad') zatrzymaj();
-      pytajacy?.(w);
+      switch (w.co) {
+        case 'liczyDalej': return mierzCisze();
+        case 'blad': return przerwane('awaria');
+        case 'kawalek': {
+          mierzCisze();
+
+          return odbiorca?.(w);
+        }
+
+        case 'calosc': {
+          clearTimeout(cisza);
+
+          return odbiorca?.(w);
+        }
+
+        case 'koniec': {
+          clearTimeout(cisza);
+
+          return odbiorca?.({ co: 'koniec' });
+        }
+
+        default: return w satisfies never;
+      }
     };
 
     nowy.addEventListener('message', zNaszegoWatku<ZWatku<Kawalek>>(odWatku));
@@ -46,6 +85,7 @@ export function jedenWatek<Pytanie, Kawalek>(nowyWatek: () => Watek): Wykonawca<
     rozgrzej: () => void dajWatek(),
     policz(pytanie, odbierz) {
       odbiorca = odbierz;
+      mierzCisze();
       wyslij({ co: 'policz', pytanie });
     },
     przerwijPoKawalku: () => wyslij({ co: 'przerwij' }),
@@ -82,7 +122,7 @@ export function pulaWatkow<Pytanie, Porcja, Wynik>(nowyWatek: () => Watek, { ile
         watek.policz(porcja, (w) => {
           if (w.co !== 'calosc') {
             zatrzymaj();
-            odbierz({ co: 'blad' });
+            odbierz({ co: 'blad', powod: w.co === 'blad' ? w.powod : 'awaria' });
 
             return;
           }

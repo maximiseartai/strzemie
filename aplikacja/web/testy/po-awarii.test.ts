@@ -29,17 +29,36 @@ import { policzObwiednie } from '../src/uklad/obwiednia.ts';
 import { Odpowiedz as OdpowiedzRamy } from '../src/uklad/Odpowiedz.tsx';
 import type { UmowaObwiedni } from '../src/uklad/useWidziany.ts';
 import type { Postep, Zlecenie as ZlecenieZadania } from '../src/zadania/licz.ts';
+import { NAJDLUZSZA_CISZA_MS } from '../src/stan/wykonawcy.ts';
 import OdpowiedzZnajdz from '../src/znajdz/Odpowiedz.tsx';
 import { usePrzeglad, useUstalone, type UmowaPrzegladu, type UmowaSprawdzenia } from '../src/znajdz/praca.ts';
 import { pracownikWTescie, reczneWatki, type ReczneWatki } from './reczny-watek.ts';
 import { naEkranie, strona } from './strona-w-pamieci.ts';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 function wywrocDwaRazy<P, K>(watki: ReczneWatki<P, K>): void {
   naEkranie(() => watki.liczacy().wywrocSie());
   naEkranie(() => watki.liczacy().wywrocSie());
 }
+
+const mierzCisze = (): void => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+function zamilczDwaRazy(): void {
+  for (let i = 0; i < 2; i++) naEkranie(() => void vi.advanceTimersByTime(NAJDLUZSZA_CISZA_MS));
+}
+
+function zamilczPrzyKazdym(watki: Pick<ReczneWatki<unknown, unknown>, 'czekaja'>): void {
+  for (let i = 0; watki.czekaja().length > 0; i++) {
+    if (i > 50) expect.fail('program pyta w kółko o to samo');
+    zamilczDwaRazy();
+  }
+}
+
+const TRWALO = 'Liczenie trwało za długo, więc program je przerwał.';
 
 describe('obwiednia dużej ramy', () => {
   const mala = zbudujZaczatek('projekt');
@@ -71,17 +90,27 @@ describe('obwiednia dużej ramy', () => {
     const ekran = otworzRame();
     wywrocDwaRazy(watki);
 
-    expect(ekran.tekst()).toContain('Nie udało się policzyć obwiedni');
+    expect(ekran.tekst()).toContain('Nie udało się policzyć obwiedniKażda zmiana ramy liczy ją od nowa. Pojedyncze schematy widać dalej.');
+    expect(ekran.tekst()).not.toContain('kNm');
+    ekran.zamknij();
+  });
+
+  it('gdy wątek dwa razy zamilkł, ekran mówi, że trwało to za długo i co zmniejszyć', () => {
+    mierzCisze();
+    const ekran = otworzRame();
+    zamilczDwaRazy();
+
+    expect(ekran.tekst()).toContain(`Nie udało się policzyć obwiedni${TRWALO} Zmniejsz liczbę prętów albo obciążeń. Pojedyncze schematy widać dalej.`);
     expect(ekran.tekst()).not.toContain('kNm');
     ekran.zamknij();
   });
 });
 
 function Znajdz({ zlecenie }: { readonly zlecenie: Zlecenie }) {
-  const przeglad = usePrzeglad(zlecenie);
-  const { ustalone, nieudany } = useUstalone(useMemo(() => (przeglad ? { przeglad, widoczne: punkty(przeglad.przekroje, 'koszt'), kryterium: 'koszt', wskazany: null } : null), [przeglad]));
+  const { przeglad, porazka } = usePrzeglad(zlecenie);
+  const { ustalone, porazka: nieSprawdzono } = useUstalone(useMemo(() => (przeglad ? { przeglad, widoczne: punkty(przeglad.przekroje, 'koszt'), kryterium: 'koszt', wskazany: null } : null), [przeglad]));
 
-  return createElement(OdpowiedzZnajdz, { ustalone, nieudane: przeglad === null ? 'przeglad' : nieudany ? 'silnik' : null, aktualna: true, najnizsza: null });
+  return createElement(OdpowiedzZnajdz, { ustalone, nieudane: porazka ? { co: 'przeglad', powod: porazka } : nieSprawdzono ? { co: 'silnik', powod: nieSprawdzono } : null, aktualna: true, najnizsza: null });
 }
 
 describe('znajdź belkę', () => {
@@ -128,6 +157,19 @@ describe('znajdź belkę', () => {
     oddaj();
 
     expect(ekran.tekst()).toMatch(/Najtańsza belka 400\s×\s800/u);
+    ekran.zamknij();
+  });
+
+  it.each<[string, () => void, string]>([
+    ['przegląd', () => undefined, 'Przegląd belek się nie udał.'],
+    ['silnik', oddaj, 'Silnik nie sprawdził tych belek.'],
+  ])('gdy dla nowej rozpiętości zamilknie %s, ekran mówi, że trwało to za długo', (_, najpierw, zdanie) => {
+    mierzCisze();
+    const ekran = poZnalezieniuNaCzteryMetry();
+    najpierw();
+    zamilczDwaRazy();
+
+    expect(ekran.tekst()).toContain(`Nie udało się znaleźć belki${zdanie} ${TRWALO} Zmień którąś wartość, a program spróbuje jeszcze raz.`);
     ekran.zamknij();
   });
 });
@@ -177,6 +219,15 @@ describe('ściana i płyta', () => {
     oddaj();
 
     expect(ekran.tekst()).toContain('Płyta ugina się o');
+    ekran.zamknij();
+  });
+
+  it('gdy wątek dwa razy zamilkł, zamiast „Liczę” stoi, co zmniejszyć', () => {
+    mierzCisze();
+    const ekran = otworzNaEkranie(stara);
+    zamilczDwaRazy();
+
+    expect(ekran.tekst()).toContain(`Nie udało się policzyć płyty${TRWALO} Uprość kształt albo zmniejsz liczbę przypadków obciążenia.`);
     ekran.zamknij();
   });
 
@@ -277,6 +328,12 @@ describe('strop', () => {
 
   beforeEach(watki.podstaw);
 
+  afterEach(() => {
+    zamknijTeczke();
+
+    while (watki.czekaja().length > 0) watki.liczacy().zglosBlad();
+  });
+
   it('gdy sprawdzenie jednego elementu dwa razy się wywróci, program sprawdza pozostałe i mówi, którego nie sprawdził', () => {
     const ekran = otworzStropHali();
     const pytania = new Set<string>();
@@ -294,6 +351,28 @@ describe('strop', () => {
 
     expect(ekran.tekst()).toContain('Sprawdzam strop');
     expect(ekran.tekst()).not.toContain('Nie udało się');
+    ekran.zamknij();
+  });
+
+  it('gdy wątek milczy przy każdym elemencie, sprawdzanie i tak się kończy, a ekran mówi, co zmniejszyć', () => {
+    mierzCisze();
+    const ekran = otworzStropHali();
+
+    zamilczPrzyKazdym(watki);
+
+    expect(ekran.tekst()).toContain(`${TRWALO} Zmniejsz liczbę przęseł albo obciążeń tego elementu.`);
+    ekran.zamknij();
+  });
+
+  it('gdy zamilknie dobór prętów, przestaje się kręcić i zostaje po nim powód', () => {
+    mierzCisze();
+    const ekran = otworzStropHali();
+    naEkranie(() => dobierz('prety', () => expect.fail('dobór się nie udał')));
+
+    zamilczPrzyKazdym(watki);
+    const { dobiera, nieDobrano } = useSprawdzanie.getState();
+
+    expect([dobiera, nieDobrano?.powod]).toEqual([false, 'zaDlugo']);
     ekran.zamknij();
   });
 

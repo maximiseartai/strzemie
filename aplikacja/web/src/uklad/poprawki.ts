@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
-import { BEZ_POPRAWEK, liczySieWTle, odRazu, zapamietajPoprawki, type PoprawkiRamy, type ZrodloPoprawek } from '@strzemie/edycja/rama-po-rysach';
+import { BEZ_POPRAWEK, jedziePojazd, liczySieWTle, odRazu, zapamietajPoprawki, zapamietajPorazke, type PoprawkiRamy, type ZrodloPoprawek } from '@strzemie/edycja/rama-po-rysach';
 import type { Uklad } from '@strzemie/uklady';
 import { kolejkaWatku } from '../stan/kolejka-watku.ts';
+import { poPorazce } from '../stan/porazka.ts';
 import { ramaPoliczona, useRamaWTle } from '../stan/rama-w-tle.ts';
 import { useUklad } from '../stan/uklad.ts';
+import type { PowodPorazki } from '../stan/wykonawcy.ts';
 import Pracownik from './poprawki.worker.ts?worker&inline';
 
 interface PytanieOPoprawki {
@@ -48,13 +50,22 @@ export const naEkranie: ZrodloPoprawek = (u) => {
   return poprzednie ? { poprawki: poprzednie.poprawki, stan: 'poprzednie' } : { poprawki: BEZ_POPRAWEK, stan: 'brak' };
 };
 
+const powodyPorazek = new WeakMap<Uklad, PowodPorazki>();
+
+export function coPoPorazce(u: Uklad): string | null {
+  const powod = powodyPorazek.get(u);
+
+  return powod === undefined ? null : poPorazce(powod, 'Każda zmiana ramy liczy ją od nowa.', `Zmniejsz liczbę prętów albo ${jedziePojazd(u) ? 'wyłącz przejazd pojazdu' : 'obciążeń'}.`);
+}
+
 export function doliczPoprawki(u: Uklad): (() => void) | undefined {
   if (!liczySieWTle(u)) return undefined;
   const kto = Symbol('poprawki ramy');
 
-  liczenie.zapytaj(kto, { u, sesja: useUklad.getState().sesja }, ({ stan }) => {
-    if (stan !== 'nieudane') return;
-    zapamietajPoprawki(u, BEZ_POPRAWEK);
+  liczenie.zapytaj(kto, { u, sesja: useUklad.getState().sesja }, (odpowiedz) => {
+    if (odpowiedz.stan !== 'nieudane') return;
+    powodyPorazek.set(u, odpowiedz.powod);
+    zapamietajPorazke(u);
     ramaPoliczona();
   });
 

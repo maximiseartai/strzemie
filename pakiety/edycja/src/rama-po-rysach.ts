@@ -304,28 +304,31 @@ export const poprawkiNaStacjach = (c: PoprawkiCzlonu, xM: Tablica): PoprawkiPret
   zCalejRamy: { odSkurczuKNm: naStacjach(c, c.odSkurczu)(xM), rysowanie: miedzyStacjami(c.stacjeM, c.rysowanie)(xM) },
 });
 
-const gotowe = new WeakMap<Uklad, PoprawkiRamy>();
-
-export const zapamietajPoprawki = (u: Uklad, poprawki: PoprawkiRamy): void => void gotowe.set(u, poprawki);
 
 export interface DostepnePoprawki {
   readonly poprawki: PoprawkiRamy;
-  readonly stan: 'aktualne' | 'poprzednie' | 'brak';
+  readonly stan: 'aktualne' | 'nieudane' | 'poprzednie' | 'brak';
 }
+
+const gotowe = new WeakMap<Uklad, DostepnePoprawki>();
+
+export const zapamietajPoprawki = (u: Uklad, poprawki: PoprawkiRamy): void => void gotowe.set(u, { poprawki, stan: 'aktualne' });
+
+export const zapamietajPorazke = (u: Uklad): void => void gotowe.set(u, { poprawki: BEZ_POPRAWEK, stan: 'nieudane' });
 
 export type ZrodloPoprawek = (u: Uklad) => DostepnePoprawki;
 
 export const odRazu: ZrodloPoprawek = (u) => {
   if (!gotowe.has(u)) zapamietajPoprawki(u, policzPoprawki(u));
 
-  return { poprawki: gotowe.get(u) ?? BEZ_POPRAWEK, stan: 'aktualne' };
+  return wymagane(gotowe.get(u), 'poprawki ramy');
 };
 
 const ZELBETOWYCH_NA_EKRANIE = 15;
 
 const PRZY_PRZEJEZDZIE = 3;
 
-const jedziePojazd = (u: Uklad): boolean => u.obciazenia.some((o) => o.rodzaj === 'pojazd' && o.przejazd);
+export const jedziePojazd = (u: Uklad): boolean => u.obciazenia.some((o) => o.rodzaj === 'pojazd' && o.przejazd);
 
 export const liczySieWTle = (u: Uklad): boolean => !gotowe.has(u) && u.prety.filter((p) => jestZelbetowy(u, p)).length > (jedziePojazd(u) ? PRZY_PRZEJEZDZIE : ZELBETOWYCH_NA_EKRANIE);
 

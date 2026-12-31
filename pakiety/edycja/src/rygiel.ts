@@ -451,23 +451,24 @@ const zPasmem = ({ model, analiza: { sprawdzenia } }: Extract<WynikAnalizy, { ok
   return { ...s, opis: `${s.opis} ${zdaniePasma(polozenie)}` };
 });
 
-const NA_RAZIE = {
+const SKAD_MOMENTY = {
   poprzednie: 'To jest jeszcze poprzednia liczba, bo rama po zmianie liczy się od nowa.',
   brak: 'Rama po zarysowaniu dopiero się liczy, więc na razie momenty są z ramy bez rys.',
+  nieudane: 'Rachunku ramy po zarysowaniu nie udało się dokończyć, więc momenty są z ramy bez rys.',
 } as const satisfies Record<Exclude<DostepnePoprawki['stan'], 'aktualne'>, string>;
 
 const naRazie = new WeakSet<WynikAnalizy>();
 
 const zRamyPoRysach = (s: Sprawdzenie): boolean => s.id.startsWith('sgu-ugiecie-') || s.id.startsWith('sgu-przyrost-');
 
-function zPodpisemLiczenia(w: WynikAnalizy, stan: keyof typeof NA_RAZIE): WynikAnalizy {
+function zPodpisemMomentow(w: WynikAnalizy, stan: keyof typeof SKAD_MOMENTY): WynikAnalizy {
   if (!w.ok) return w;
 
   const podpisany = {
-    ...w, analiza: { ...w.analiza, sprawdzenia: w.analiza.sprawdzenia.map((s) => (zRamyPoRysach(s) ? { ...s, nazwa: `${s.nazwa}, liczy się nowa`, opis: `${NA_RAZIE[stan]} ${s.opis}` } : s)) },
+    ...w, analiza: { ...w.analiza, sprawdzenia: w.analiza.sprawdzenia.map((s) => (zRamyPoRysach(s) ? { ...s, nazwa: stan === 'nieudane' ? s.nazwa : `${s.nazwa}, liczy się nowa`, opis: `${SKAD_MOMENTY[stan]} ${s.opis}` } : s)) },
   };
 
-  naRazie.add(podpisany);
+  if (stan !== 'nieudane') naRazie.add(podpisany);
 
   return podpisany;
 }
@@ -506,7 +507,7 @@ export function rygielRamy(u0: Uklad, id: string, poczatek: Projekt = belkaZPret
       const { pominiete } = policzone.sily;
       const zPominietymi = wynik.ok && pominiete.length > 0 ? { ...wynik, pominiete } : wynik;
 
-      return dostepne.stan === 'aktualne' ? zPominietymi : zPodpisemLiczenia(zPominietymi, dostepne.stan);
+      return dostepne.stan === 'aktualne' ? zPominietymi : zPodpisemMomentow(zPominietymi, dostepne.stan);
     },
     doProby: (belka) => {
       if (doZbadania.has(belka)) return belka;

@@ -10,6 +10,7 @@ import { zastosuj } from '../prety/zastosuj.ts';
 import { useWidok, zaznacz } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
+import { poPorazce } from '../stan/porazka.ts';
 import type { WynikUniesie, ZadanieUniesie } from './licz.ts';
 import { doProjektu, NAZWA_OBCIAZENIA } from './wstaw.ts';
 import { useUniesie } from './stan.ts';
@@ -31,7 +32,7 @@ export default function Odpowiedz({ projekt, zadanie, gotowe }: Props) {
       {!zadanie ? <h1 className={css.zdanie}>Jak szeroki pas stropu niesie ta belka?</h1>
         : !gotowe ? null
           : gotowe.wynik ? <Wynik projekt={projekt} zadanie={gotowe.zadanie} wynik={gotowe.wynik} aktualny={gotowe.zadanie === zadanie} />
-            : <h1 className={css.zdanie} data-zle>Nie udało się tego policzyć</h1>}
+            : <><h1 className={css.zdanie} data-zle>Nie udało się tego policzyć</h1>{gotowe.nieudane ? <p>{poPorazce(gotowe.nieudane, 'Każda zmiana belki albo pytania liczy to od nowa.')}</p> : null}</>}
     </section>
   );
 }

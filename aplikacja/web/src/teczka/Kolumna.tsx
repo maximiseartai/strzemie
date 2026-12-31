@@ -13,6 +13,7 @@ import { Dodaj, Dymek, KRESKA, NAKLADKA, PoleLiczbowe, Przycisk, Przyciski, Segm
 import { ZnakSil, ZnakStrzemienia, type Znak } from '../ui/znaki.tsx';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { Wiersz } from '../uklad/Pola.tsx';
+import { poPorazce } from '../stan/porazka.ts';
 import { naGrunt } from './grunt.ts';
 import { element, nazwaSztuki, silaSkladnikow, ZNAK_ELEMENTU } from './opisy.ts';
 import { otworzElement } from './otworz.ts';
@@ -71,7 +72,7 @@ function werdykt(t: Teczka, sily: Sily, sprawdzanie: Parameters<typeof stanNaLis
   if (zly) return { ...oZlym(zly), zle: true, element: zly.e.id };
   const nieudany = stany.find((s) => s.stan === 'nieudany');
 
-  if (nieudany) return { zdanie: `Nie udało się sprawdzić: ${zMalej(nazwaElementu(nieudany.e))}`, pod: 'Każda zmiana tego elementu sprawdza go od nowa.', zle: true, element: nieudany.e.id, nieudany: true };
+  if (nieudany) return { zdanie: `Nie udało się sprawdzić: ${zMalej(nazwaElementu(nieudany.e))}`, pod: poPorazce(nieudany.porazka ?? 'awaria', 'Każda zmiana tego elementu sprawdza go od nowa.', 'Zmniejsz liczbę przęseł albo obciążeń tego elementu.'), zle: true, element: nieudany.e.id, nieudany: true };
   const nazwy = (lista: readonly { e: Element }[]) => razem(lista.map(({ e }, i) => (i === 0 ? nazwaElementu(e) : zMalej(nazwaElementu(e)))));
   const bez = stany.filter((s) => s.stan === 'bezPretow');
   if (bez.length > 0) return dobrze(`${nazwy(bez)} nie ${bez.length > 1 ? 'mają' : 'ma'} jeszcze prętów`, 'Bez nich program podaje tylko siły.');
@@ -125,7 +126,7 @@ function NastepnyKrok({ t }: { t: Teczka }) {
     return <div className={cssPaska.krok} data-krok=""><Przycisk znak={Unlink} wariant="glowny" onClick={() => { zmienTeczke((q) => rozlaczPetle(q, petla)); zakonczGestTeczki(); }}>Rozłącz: {ostatni} i {pierwszy}</Przycisk></div>;
   }
   const zmienione = dobrane?.po === t ? dobrane.zmienione : [];
-  const dopisek = nieDobrano === t ? 'Nie udało się dobrać prętów. Spróbuj jeszcze raz.' : zmienione.length > 0 ? `Nowe wymiary: ${razem(zmienione)}.` : '';
+  const dopisek = nieDobrano?.teczka === t ? `Nie udało się dobrać prętów. ${poPorazce(nieDobrano.powod, 'Spróbuj jeszcze raz.', 'Podziel strop na mniejsze albo dobierz pręty w każdym elemencie osobno.')}` : zmienione.length > 0 ? `Nowe wymiary: ${razem(zmienione)}.` : '';
 
   if (!dobiera && !e && !naStart && dopisek === '') return null;
   const szukaj = (co: CoDobrac) => dobierz(co, (przed, po) => {

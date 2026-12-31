@@ -7,6 +7,7 @@ import { coZRysa, NAZWA_RYSY, rysyWgWykorzystania, zaSzeroka } from '@strzemie/e
 import { coZeScinaniem, nazwaScinania, nieWytrzymaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
 import { najwiekszeUgiecie } from '../../powierzchnia/obraz.ts';
 import { kratownicaNaEkranie, kratownicyNieZnaleziono, podpowiedzDla, policzonaKratownica, useWynik } from '../../powierzchnia/wynik.ts';
+import { poPorazce } from '../../stan/porazka.ts';
 
 export interface ZKratownica {
   readonly k: Kratownica;
@@ -34,7 +35,9 @@ export const jestKratownica = (k: Extract<StanPowierzchni, { stan: 'sciana' }>['
 function stanPowierzchni(p: Powierzchnia, wynik: Wynik | null): StanPowierzchni {
   if (p.podpory.length === 0) return { stan: 'bezWyniku', powod: `${NAZWA[p.praca]} nie ma podpór, więc nie ma w niej sił.`, liczy: false };
 
-  if (!wynik) return useWynik.getState().nieudany ? { stan: 'bezWyniku', powod: 'Nie udało się tego policzyć.', liczy: false } : { stan: 'bezWyniku', powod: 'Program jeszcze liczy.', liczy: true };
+  const { nieudany } = useWynik.getState();
+
+  if (!wynik) return nieudany ? { stan: 'bezWyniku', powod: `Nie udało się tego policzyć. ${poPorazce(nieudany, 'Każda zmiana liczy wszystko od nowa.', 'Uprość kształt albo zmniejsz liczbę przypadków obciążenia.')}`, liczy: false } : { stan: 'bezWyniku', powod: 'Program jeszcze liczy.', liczy: true };
 
   if (!jestPoliczone(wynik)) return { stan: 'bezWyniku', powod: `${NAZWA[p.praca]} się nie trzyma. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`, liczy: false };
 

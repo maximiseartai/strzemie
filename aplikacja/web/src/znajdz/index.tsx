@@ -4,6 +4,7 @@ import { zapis } from '../format.ts';
 import { ZPaskami } from '../powloka/Paski.tsx';
 import { analizaProjektu } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
+import { poPorazce } from '../stan/porazka.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Pusto, Segmenty } from '../ui/index.tsx';
 import { Odnosnik } from '../ui/przejscia.tsx';
@@ -28,17 +29,17 @@ export default function Znajdz() {
   const biezaca = useMemo(() => zBelki(projekt, analizaProjektu(projekt)), [projekt]);
   const czego = useMemo(() => szukane({ L, g, q, kategoria, otulina }, biezaca), [L, g, q, kategoria, otulina, biezaca]);
   const zlecenie = useMemo(() => zloz(czego, biezaca, projekt, ceny), [czego, biezaca, projekt, ceny]);
-  const przeglad = usePrzeglad(zlecenie);
+  const { przeglad, porazka } = usePrzeglad(zlecenie);
 
   const wszystkie = useMemo(() => (przeglad ? punkty(przeglad.przekroje, kryterium) : []), [przeglad, kryterium]);
   const widoczne = useMemo(() => wszystkie.filter((p) => miesciSie(p, ograniczenia)), [wszystkie, ograniczenia]);
-  const { ustalone, nieudany } = useUstalone(useMemo(() => (przeglad ? { przeglad, widoczne, kryterium, wskazany } : null), [przeglad, widoczne, kryterium, wskazany]));
+  const { ustalone, porazka: nieSprawdzono } = useUstalone(useMemo(() => (przeglad ? { przeglad, widoczne, kryterium, wskazany } : null), [przeglad, widoczne, kryterium, wskazany]));
   // Brzeg idzie za ograniczeniem w tej samej klatce. Belka odrzucona przez silnik znika z niego, gdy tylko silnik ją sprawdzi.
   const brzeg = useMemo(() => najlepsze(widoczne, kryterium, ocenaWariantu).brzeg, [widoczne, kryterium, ustalone]);
   // Oceny przybywają razem z ustalonym wyborem, więc po nim trzeba spojrzeć na punkty jeszcze raz.
   const dostepna = useCallback((p: Punkt) => miesciSie(p, ograniczenia) && !odrzucona(p), [ograniczenia, ustalone]);
 
-  const odpowiedz = <Odpowiedz key="odpowiedz" ustalone={ustalone} nieudane={przeglad === null ? 'przeglad' : nieudany ? 'silnik' : null} aktualna={przeglad?.zlecenie === zlecenie && ustalone?.widoczne === widoczne && ustalone.wskazany === wskazany} najnizsza={wszystkie.length > 0 ? Math.min(...wszystkie.map((p) => p.h)) : null} />;
+  const odpowiedz = <Odpowiedz key="odpowiedz" ustalone={ustalone} nieudane={porazka ? { co: 'przeglad', powod: porazka } : nieSprawdzono ? { co: 'silnik', powod: nieSprawdzono } : null} aktualna={przeglad?.zlecenie === zlecenie && ustalone?.widoczne === widoczne && ustalone.wskazany === wskazany} najnizsza={wszystkie.length > 0 ? Math.min(...wszystkie.map((p) => p.h)) : null} />;
   const pytanie = <Pytanie key="pytanie" szukane={czego} zBelki={biezaca} />;
   const narzucone = <Narzucone key="narzucone" szukane={czego} betony={betonyDla(biezaca)} ograniczenia={ograniczenia} />;
   return (
@@ -48,8 +49,8 @@ export default function Znajdz() {
           <Segmenty nazwa="Która najlepsza" wartosc={kryterium} opcje={KRYTERIA} onZmiana={(k) => useZnajdz.setState({ kryterium: k, wskazany: null })} />
           {przeglad ? <Licznik przeglad={przeglad} ograniczenia={ograniczenia} /> : null}
         </div>
-        {przeglad === null ? <Pusto>Przegląd się nie udał. Zmień którąś wartość, żeby spróbować jeszcze raz.</Pusto>
-          : przeglad === undefined ? <p className={css.szukam}>Przeglądam belki</p>
+        {porazka ? <Pusto>Przegląd się nie udał. {poPorazce(porazka, 'Zmień którąś wartość, żeby spróbować jeszcze raz.')}</Pusto>
+          : !przeglad ? <p className={css.szukam}>Przeglądam belki</p>
           : <Wykres punkty={wszystkie} dostepna={dostepna} kryterium={kryterium} ograniczenia={ograniczenia} przykladowe={ceny === CENY_PRZYKLADOWE} brzeg={brzeg} wybrany={ustalone?.wybrana ?? null} />}
         <div className={css.podChmura}>{ustalone && ustalone.lista.length > 0 ? <Najlepsze ustalone={ustalone} /> : null}</div>
       </div>

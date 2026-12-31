@@ -9,7 +9,7 @@ import { Pusto } from '../ui/index.tsx';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import { nazwyWezlow } from './nazwy.ts';
 import { PasekWykresow } from './PasekWykresow.tsx';
-import { useCzekaNaPoprawki } from './poprawki.ts';
+import { coPoPorazce, useCzekaNaPoprawki } from './poprawki.ts';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
 import css from './ruch.module.css';
 import cssRysunku from './rysunek.module.css';
@@ -112,7 +112,7 @@ export function MomentyPoZarysowaniu({ u }: { u: Uklad }) {
   return (
     <div className={css.strona}>
       <PasekWykresow teraz="poRysach" />
-      {naEkranie ? <Wynik u={naEkranie.u} m={naEkranie.m} liczySie={liczySie} /> : <Pusto>{liczySie ? 'Liczy się rama po zarysowaniu.' : 'Nie udało się policzyć ramy po zarysowaniu.'}</Pusto>}
+      {naEkranie ? <Wynik u={naEkranie.u} m={naEkranie.m} liczySie={liczySie} /> : <Pusto>{liczySie ? 'Liczy się rama po zarysowaniu.' : ['Nie udało się policzyć ramy po zarysowaniu.', coPoPorazce(u)].filter(Boolean).join(' ')}</Pusto>}
     </div>
   );
 }

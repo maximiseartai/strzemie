@@ -299,7 +299,7 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 Polityka treści stoi w `vite.config.ts` i obowiązuje w obu wersjach, więc pilnują jej wszystkie testy e2e. Strona korzysta tylko z własnych plików i nie tworzy kodu z tekstu. Adresy plików są względne, bo strona może stać w podkatalogu.
 Publikację opisuje [PUBLIKACJA.md](PUBLIKACJA.md).
 
-Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s. Awaria oddaje to, co już policzono, nie zostaje w pamięci, a następna belka dostaje nowy wątek.
+Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s. Wszystkie wątki idą przez `stan/kolejka-watku.ts`. Wątek, który przez 30 s nie da znaku życia, jest zatrzymywany, program próbuje raz jeszcze, a potem mówi zdaniem, co zmienić. Granica mierzy ciszę, a nie całe liczenie, więc dobór dużego stropu może trwać minuty, jeśli po każdym kroku woła `liczyDalej`.
 `zadania/useWarianty.ts` liczy warianty kawałkami i porzuca pracę, gdy zadanie się zmieni.
 `roznica/useLicz.ts` szuka powodu różnicy, `uniesie/usePraca.ts` liczy, ile belka uniesie, propozycje zmian i ugięcie w czasie. Wszystkie robią jedną rzecz naraz, a z czekających zostaje najnowsza.
 
