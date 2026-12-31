@@ -21,6 +21,7 @@
     "test": "vitest run",
     "szybkosc": "vitest run --config vitest.szybkosc.config.ts",
     "test:e2e": "playwright test",
+    "czasy:e2e": "node narzedzia/ci/pobierz-czasy-e2e.ts",
     "sprawdz": "npm run typy && npm run lint && npm run test && npm run szybkosc && npm run weryfikacja",
     "weryfikacja": "node weryfikacja/wszystkie.mjs"
   },
