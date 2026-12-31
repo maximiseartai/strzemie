@@ -1,0 +1,66 @@
+import type { Tresc } from '@strzemie/dokumenty';
+import type { ComponentType } from 'react';
+import type { WidokBelki } from '../../src/stan/widok.ts';
+
+export type Px = readonly [number, number];
+
+export type Trzyma = 'nic' | 'tlo' | 'rzecz' | 'pret' | 'maluje' | 'stawia';
+
+export interface NaRysunku {
+  readonly narzedzie: string;
+  readonly pioro: boolean;
+  readonly domkniety: boolean;
+  readonly wybrane: string;
+  readonly krok: boolean;
+  readonly pole: string;
+  readonly prety: boolean;
+}
+
+export interface Ile {
+  readonly podpory: number;
+  readonly przeguby: number;
+  readonly obciazenia: readonly { readonly id: string; readonly rodzaj: string; readonly wartosc: number }[];
+}
+
+export interface Ekran {
+  readonly Rysunek: ComponentType;
+  readonly slucha: string;
+  readonly szerokoscPx: 0 | 1200;
+  readonly useKlawisze: () => void;
+  readonly wZakladce: WidokBelki;
+  readonly innaZakladka: string;
+  readonly tensamRysunek: string;
+  readonly nowy: (nazwa: string) => Tresc;
+  readonly poOtwarciu: (pierwszy: boolean) => void;
+  readonly widac: () => NaRysunku;
+  readonly ile: () => Ile;
+  readonly wybierz: (narzedzie: string) => void;
+  readonly coChwyci: (cel: string) => Trzyma;
+  readonly wcisnij: (trzyma: Trzyma, najpierwNajedz: boolean) => void;
+  readonly rusz: (trzyma: Trzyma) => void;
+  readonly pusc: (cel: string, trzyma: Trzyma) => void;
+  readonly otworzPole: () => void;
+  readonly wpisz: (trzyma: Trzyma) => void;
+  readonly enter: () => void;
+  readonly escWPolu: () => void;
+}
+
+export const BEZ_NARZEDZI = { narzedzie: 'brak', pioro: false, domkniety: false, wybrane: 'nic', prety: true } as const;
+
+export const NIC_NIE_STANELO: Ile = { podpory: 0, przeguby: 0, obciazenia: [] };
+
+export function nieMa(): never {
+  throw new Error('Tego na tym ekranie nie da się zrobić.');
+}
+
+export const poKolei = <T,>(lista: readonly T[]): (() => T) => {
+  let i = 0;
+
+  return () => {
+    const nastepny = lista[i++ % lista.length];
+
+    if (nastepny === undefined) throw new Error('Pusta lista.');
+
+    return nastepny;
+  };
+};
