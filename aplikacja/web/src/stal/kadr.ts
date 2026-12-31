@@ -14,7 +14,7 @@ import { wynikBelki } from './wynik.ts';
 
 let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
 
-const MARGINESY = { lewo: 40, prawo: 64, gora: 24, dol: 32 } as const;
+const MARGINESY = { lewo: 40, prawo: 64, gora: 56, dol: 32 } as const;
 
 function narysowane({ ksztalt: k, polowaRozstawu, gruboscStropu }: ObrazBelki): Czesc[] {
   const spod = -k.h / 2;

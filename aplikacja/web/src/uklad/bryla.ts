@@ -159,7 +159,9 @@ export function wstaw(m: Mesh, b: Bufor): void {
   m.geometry = new BufferGeometry();
   m.geometry.setAttribute('position', new BufferAttribute(Float32Array.from(b.miejsca), 3));
   m.geometry.setAttribute('color', new BufferAttribute(Float32Array.from(b.kolory), 3));
-  m.geometry.computeVertexNormals();
+
+  if (b.normalne) m.geometry.setAttribute('normal', new BufferAttribute(Float32Array.from(b.normalne), 3));
+  else m.geometry.computeVertexNormals();
 }
 
 export function wstawLinie(l: LineSegments, { miejsca, kolory }: Bufor): void {
@@ -174,6 +176,7 @@ export const wypelnij = (brzeg: readonly (readonly [number, number])[]): Trojka[
 export interface Bufor {
   miejsca: number[];
   kolory: number[];
+  normalne?: number[];
 }
 export const nowyBufor = (): Bufor => ({ miejsca: [], kolory: [] });
 export type Trojka = [number, number, number];

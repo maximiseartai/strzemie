@@ -14,7 +14,9 @@ export interface GrupaKrokow {
   kroki: Krok[];
 }
 
-const [CM3, CM4, CM6] = [1e3, 1e4, 1e6];
+const [CM, CM2, CM3, CM4, CM6] = [10, 1e2, 1e3, 1e4, 1e6];
+
+const [MM, KN] = [1000, 1000];
 
 const S = String.raw;
 
@@ -131,18 +133,34 @@ function krokiMomentuKrytycznego({ przekroj: p, rozpietoscM: L, ktoTrzyma, obcia
   const zEnergii: KrokRachunku = {
     symbol: 'M_{cr}', nazwa: 'Moment krytyczny', punkt: '6.3.2.2(2)', jednostka: 'kNm', wynik: McrKNm,
     opis: `Moment, przy którym idealnie prosta belka ucieka w bok. Program szuka obciążenia, przy którym wygięcie w bok razem ze skręceniem nie kosztuje już żadnej energii. Wychodzi ${t(mnoznik, 3).replace('{,}', ',')} razy większe niż to na belce.`,
-    wzor: S`\tfrac{1}{2}\int_0^L \left(E I_z u''^2 + E I_w \varphi''^2 + G I_t \varphi'^2\right) dx = -\alpha_{cr} \int_0^L \left(M_{Ed}\, u'' \varphi - \tfrac{1}{2} q_{Ed}\, z_g \varphi^2\right) dx, \quad M_{cr} = \alpha_{cr} M_{Ed}`,
-    podstawienie: S`I_z = ${t(p.Iz / CM4, 1)}\,\text{cm}^4,\ I_w = ${t(p.Iw / CM6, 0)}\,\text{cm}^6,\ I_t = ${t(p.It / CM4)}\,\text{cm}^4,\ z_g = ${t(zg)}\,\text{mm}: \quad ${t(mnoznik, 3)} \cdot ${t(MEdKNm, 1)}`,
+    wzor: S`\tfrac{1}{2}\int_0^L \left(E I_z u''^2 + E I_w \varphi''^2 + G I_t \varphi'^2\right) dx = \alpha_{cr} \int_0^L \left(\tfrac{1}{2} q_{Ed}\, z_g \varphi^2 - M_{Ed}\, u'' \varphi\right) dx`,
+    podstawienie: [
+      S`{I_z = ${t(p.Iz / CM4, 1)}\,\text{cm}^4}`, S`{I_w = ${t(p.Iw / CM6, 0)}\,\text{cm}^6}`, S`{I_t = ${t(p.It / CM4)}\,\text{cm}^4}`, S`{z_g = ${t(zg)}\,\text{mm}}`, S`{\alpha_{cr} \cdot M_{Ed} = ${t(mnoznik, 3)} \cdot ${t(MEdKNm, 1)}}`,
+    ].join(S`,\;\allowbreak `),
   };
 
   if (ktoTrzyma.rodzaj !== 'nikt') return [zEnergii];
+  const Ncr = (Math.PI ** 2 * E_MPA * p.Iz) / (L * MM) ** 2;
+  const [zeSpaczenia, zeSkrecania, zObciazenia] = [p.Iw / p.Iz, (G_MPA * p.It) / Ncr, C2 * zg];
+  const ramie = Math.sqrt(zeSpaczenia + zeSkrecania + zObciazenia ** 2);
+  const zTablic = 'NCCI SN003a, wzór (2)';
 
-  return [zEnergii, {
-    symbol: 'M_{cr}', nazwa: 'Ten sam moment ze wzoru z tablic', punkt: 'NCCI SN003a, wzór (2)', jednostka: 'kNm', wynik: momentKrytycznyZeWzoru(p, L * 1000, { E: E_MPA, G: G_MPA }, { C1, C2, zg }) / 1e6,
-    opis: `Kontrola drugą drogą. C1 = 1,127 i C2 = 0,454 są dla belki swobodnie podpartej z równomiernym obciążeniem. Do dalszych obliczeń idzie moment z energii.`,
-    wzor: S`M_{cr} = C_1 \frac{\pi^2 E I_z}{L^2} \left(\sqrt{\frac{I_w}{I_z} + \frac{L^2 G I_t}{\pi^2 E I_z} + (C_2 z_g)^2} - C_2 z_g\right)`,
-    podstawienie: S`${t(C1, 3)} \cdot \frac{\pi^2 \cdot 210000 \cdot ${t(p.Iz / CM4, 1)} \cdot 10^4}{(${t(L * 1000, 0)})^2} \left(\sqrt{\frac{${t(p.Iw / CM6, 0)} \cdot 10^6}{${t(p.Iz / CM4, 1)} \cdot 10^4} + \frac{${t(L * 1000, 0)}^2 \cdot 81000 \cdot ${t(p.It / CM4)}}{\pi^2 \cdot 210000 \cdot ${t(p.Iz / CM4, 1)}} + (${t(C2, 3)} \cdot ${t(zg)})^2} - ${t(C2, 3)} \cdot ${t(zg)}\right) \cdot 10^{-6}`,
-  }];
+  return [
+    zEnergii,
+    {
+      symbol: 'N_{cr,z}', nazwa: 'Siła, która wygięłaby belkę w bok', punkt: zTablic, jednostka: 'kN', wynik: Ncr / KN, opis: 'Tyle wytrzymałby ten sam profil jako smukły słup. Od tego zaczyna się kontrola drugą drogą, ze wzoru z tablic.',
+      wzor: S`N_{cr,z} = \frac{\pi^2 E I_z}{L^2}`, podstawienie: S`\frac{\pi^2 \cdot 210000 \cdot ${t(p.Iz / CM4, 1)} \cdot 10^4}{${t(L * MM, 0)}^2} \cdot 10^{-3}`,
+    },
+    {
+      symbol: 'R', nazwa: 'Ramię oporu przy skręcaniu', punkt: zTablic, jednostka: 'cm', wynik: ramie / CM, opis: 'Pasy zginane w przeciwne strony, skręcany przekrój i miejsce, w którym leży obciążenie.',
+      wzor: S`R = \sqrt{\frac{I_w}{I_z} + \frac{G I_t}{N_{cr,z}} + (C_2 z_g)^2}`, podstawienie: S`\sqrt{${t(zeSpaczenia / CM2, 1)} + ${t(zeSkrecania / CM2, 1)} + ${t(zObciazenia / CM)}^2}`,
+    },
+    {
+      symbol: 'M_{cr}', nazwa: 'Ten sam moment ze wzoru z tablic', punkt: zTablic, jednostka: 'kNm', wynik: momentKrytycznyZeWzoru(p, L * MM, { E: E_MPA, G: G_MPA }, { C1, C2, zg }) / 1e6,
+      opis: 'C1 = 1,127 i C2 = 0,454 są dla belki swobodnie podpartej z równomiernym obciążeniem. Do dalszych obliczeń idzie moment z energii.',
+      wzor: S`M_{cr} = C_1 N_{cr,z} \left(R - C_2 z_g\right)`, podstawienie: S`${t(C1, 3)} \cdot ${t(Ncr / KN, 1)} \cdot (${t(ramie / CM)} - ${t(zObciazenia / CM)}) \cdot 10^{-2}`,
+    },
+  ];
 }
 
 function krokiWspolczynnika(p: PrzekrojDwuteowy, z: WynikZwichrzenia): KrokRachunku[] {

@@ -162,7 +162,7 @@ function Warstwy({ warstwy, uwagi, otwarte, onOtwarte, onWpisz, onWybierz, onKon
               />
               {'grubosc' in w ? (
                 <>
-                  <div className={css.polowa}>
+                  <div className={wlasne.grubosc}>
                     <Liczba nazwa={`${w.nazwa}, grubość`} jednostka="mm" wartosc={w.grubosc} miejsca={0} krok={5} krokDuzy={10} min={1} max={2000} onZmiana={(v) => onWpisz(i, zamien(i, { ...w, grubosc: v }))} onKoniec={onKoniec} />
                   </div>
                   <span className={`${css.wynik} ${wlasne.ciezar}`}>{zapis(ciezarWarstwy(w), 2)}</span>

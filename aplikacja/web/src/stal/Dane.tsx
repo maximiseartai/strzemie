@@ -40,7 +40,7 @@ export function DaneBelki({ u }: { u: Uklad }) {
 
   return (
     <div>
-      <WierszStali grupa="rozpietosc" znak={ZNAK_GRUPY.belka} nazwa={strop ? 'Rozpiętość i rozstaw' : 'Rozpiętość'} streszczenie={strop ? `${zJednostka(L, 'polozenie')} co ${zJednostka(strop.rozklad.szerokosc, 'polozenie')}` : zJednostka(L, 'polozenie')}>
+      <WierszStali grupa="rozpietosc" znak={ZNAK_GRUPY.belka} nazwa="Rozpiętość" streszczenie={strop ? `${zJednostka(L, 'polozenie')} co ${zJednostka(strop.rozklad.szerokosc, 'polozenie')}` : zJednostka(L, 'polozenie')}>
         <PoleUkladu nazwa="Rozpiętość" jednostka="m" wartosc={L} miejsca={2} min={1} max={30} zmien={ustawRozpietoscBelki} />
         {strop ? <PoleUkladu nazwa="Rozstaw belek" jednostka="m" wartosc={strop.rozklad.szerokosc} miejsca={2} min={0.3} max={15} zmien={(q, a) => ustawRozstawBelek(q, strop, a)} /> : null}
       </WierszStali>

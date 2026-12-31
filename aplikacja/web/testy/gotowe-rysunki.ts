@@ -108,7 +108,7 @@ function belkaStalowa(nazwa: string, u: Uklad): GotowyRysunek {
   if (!w.ok) throw new Error(`${nazwa} ma się policzyć.`);
   const o = obrazBelki(u, w, true);
 
-  return { ...ZWYKLY, nazwa, okno: zLegenda(52), rzecz: () => ogladanaBelka(o), nakladka: (k, { szer, wys }) => createElement(NakladkaStali, { o, k, szer, wys }) };
+  return { ...ZWYKLY, nazwa, okno: zLegenda(52), rzecz: () => ogladanaBelka(o), nakladka: (k, { szer, wys }) => createElement(NakladkaStali, { u, o, k, szer, wys }) };
 }
 
 function strop(rozsuniecie: number): GotowyRysunek {

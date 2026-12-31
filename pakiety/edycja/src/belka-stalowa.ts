@@ -75,10 +75,10 @@ export function ustawKtoTrzyma(u: Uklad, trzyma: KtoTrzymaPasUkladu['trzyma']): 
   }
 }
 
-const KROK_M = 0.05;
+export const KROK_STEZENIA_M = { zwykly: 0.05, drobny: 0.01 } as const;
 
-export function czescDlugosciZMetrow(xM: number, rozpietoscM: number): number {
-  const wMetrach = Math.min(Math.max(Math.round(xM / KROK_M) * KROK_M, KROK_M), rozpietoscM - KROK_M);
+export function czescDlugosciZMetrow(xM: number, rozpietoscM: number, krok: number = KROK_STEZENIA_M.zwykly): number {
+  const wMetrach = Math.min(Math.max(Math.round(xM / krok) * krok, krok), rozpietoscM - krok);
 
   return wMetrach / rozpietoscM;
 }
@@ -86,12 +86,34 @@ export function czescDlugosciZMetrow(xM: number, rozpietoscM: number): number {
 function miejsca(u: Uklad): readonly number[] {
   const { gornyPas } = elementStalowy(u);
 
-  return gornyPas.trzyma === 'belki' ? gornyPas.czescDlugosci : [];
+  return gornyPas.trzyma === 'belki' ? gornyPas.czescDlugosci.toSorted((a, b) => a - b) : [];
 }
 
 const zMiejscami = (u: Uklad, czescDlugosci: number[]): Uklad => zmienElementStalowy(u, { gornyPas: czescDlugosci.length > 0 ? { trzyma: 'belki', czescDlugosci } : { trzyma: 'nikt' } });
 
-export const przesunStezenie = (u: Uklad, nr: number, czesc: number): Uklad => zMiejscami(u, miejsca(u).map((t, i) => (i === nr ? czesc : t)));
+const MIEDZY_STEZENIAMI_M = 0.2;
+
+export interface ZakresStezenia {
+  od: number;
+  do: number;
+}
+
+export function zakresStezenia(u: Uklad, nr: number): ZakresStezenia {
+  const [wszystkie, L] = [miejsca(u), rozpietoscBelki(u)];
+  const [przed, za] = [wszystkie[nr - 1], wszystkie[nr + 1]];
+
+  return { od: przed === undefined ? KROK_STEZENIA_M.zwykly : przed * L + MIEDZY_STEZENIAMI_M, do: za === undefined ? L - KROK_STEZENIA_M.zwykly : za * L - MIEDZY_STEZENIAMI_M };
+}
+
+export const gdzieStezenieM = (u: Uklad, nr: number): number => miejsca(u)[nr]! * rozpietoscBelki(u);
+
+export function przesunStezenie(u: Uklad, nr: number, czesc: number): Uklad {
+  const L = rozpietoscBelki(u);
+  const { od, do: najdalej } = zakresStezenia(u, nr);
+  const t = Math.min(Math.max(czesc * L, od), Math.max(najdalej, od)) / L;
+
+  return zMiejscami(u, miejsca(u).map((stare, i) => (i === nr ? t : stare)));
+}
 
 export const usunStezenie = (u: Uklad, nr: number): Uklad => zMiejscami(u, miejsca(u).filter((_, i) => i !== nr));
 

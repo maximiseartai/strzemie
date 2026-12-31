@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Maximize } from 'lucide-react';
+import { Maximize, RotateCcw } from 'lucide-react';
 import type { BelkaStalowaUkladu, Uklad } from '@strzemie/uklady';
 import { podlaczObraz, useKamera } from '../kamera/ekran.ts';
 import { OBRACANIE } from '../kamera/obracanie.ts';
@@ -11,9 +11,13 @@ import { zakresWokol } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
 import { Przycisk } from '../ui/index.tsx';
 import { useRozmiar } from '../ui/rozmiar.ts';
+import { useUklad } from '../stan/uklad.ts';
+import { mniejRuchu } from '../stan/zniszczenie.ts';
 import { utworzBryleBelki, type BrylaBelki } from './bryla.ts';
 import { patrz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce } from './kadr.ts';
+import { pokazKsztalt, pokazOdPoczatku, useKlatka, zatrzymajKlatki } from './klatki.ts';
 import { Nakladka } from './Nakladka.tsx';
+import type { KsztaltBelki } from './ksztalt.ts';
 import { obrazBelki, PODPORA, type ObrazBelki } from './obraz.ts';
 import { coWidac } from './slowa.ts';
 import { ustaw, useStal } from './stan.ts';
@@ -28,20 +32,30 @@ interface Zaslonieta {
 
 const LEGENDA = 52;
 
+const STRZALKAMI = 'strzalki:';
+
 const SIATKA_NAJMNIEJ_M = 1;
 
 export function Rysunek({ u, b, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku }: Zaslonieta & { u: Uklad; b: BelkaStalowaUkladu }) {
   const { zeStropem, widok } = useStal();
   const k = useKamera();
   const [podlacz, { szer, wys }, ref] = useRozmiar();
-  const o = useMemo(() => obrazBelki(u, b, zeStropem), [u, b, zeStropem]);
+  const sesja = useUklad((s) => s.sesja);
+  const wReku = useUklad((s) => s.gest !== null && !s.gest.startsWith(STRZALKAMI));
+  const o = useMemo(() => obrazBelki(u, b, zeStropem, wReku), [u, b, zeStropem, wReku]);
+  const przekroje = useKlatka((s) => s.przekroje) ?? o.ksztalt.przekroje;
+  const wKlatce = useMemo(() => ({ ...o, ksztalt: { ...o.ksztalt, przekroje } }), [o, przekroje]);
   const okno = { szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + LEGENDA };
   const zmierzone = szer > 0 && wys > 0;
   const gotowy = useRef(false);
 
   useLayoutEffect(() => podlaczObraz(ref.current!, { poObrocie: () => ustaw({ widok: null }) }), []);
 
-  useLayoutEffect(() => { if (zmierzone && gotowy.current) podjedzGdyTrzeba(); }, [o, zmierzone]);
+  useLayoutEffect(() => { if (zmierzone && gotowy.current && !wReku) podjedzGdyTrzeba(); }, [o, zmierzone, wReku]);
+
+  useLayoutEffect(() => pokazKsztalt(o.ksztalt, { sesja, wReku }), [o, sesja, wReku]);
+
+  useLayoutEffect(() => zatrzymajKlatki, []);
 
   useLayoutEffect(() => {
     if (!zmierzone) return;
@@ -56,10 +70,11 @@ export function Rysunek({ u, b, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, 
   return (
     <div ref={podlacz} className={css.rysunek} role="group" aria-label="Rysunek belki stalowej" data-rysunek="" data-kamera={JSON.stringify(k)} {...OBRACANIE} onDoubleClick={pokazCalosc}>
       <Siatka k={k} okno={okno} zakres={zakres} podloga={podloga} telefon={false} />
-      {zmierzone ? <><Plotno o={o} szer={szer} wys={wys} /><Nakladka o={o} k={k} szer={szer} wys={wys} /></> : null}
+      {zmierzone ? <><Plotno o={wKlatce} szer={szer} wys={wys} /><Nakladka u={u} o={wKlatce} k={k} szer={szer} wys={wys} /></> : null}
       <ZnacznikOsi k={k} widok={widok} patrz={patrz} telefon={false} lewo={zaslonieteLewo} dol={zaslonietyDol + LEGENDA} />
-      {zmierzone && k.czesc ? <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={pokazCalosc}>Cała belka</Przycisk></div> : null}
-      <div className={cssSceny.dol} data-pasek="" style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><Podpis o={o} b={b} /></div>
+      {zmierzone && k.czesc && !wReku ? <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={pokazCalosc}>Cała belka</Przycisk></div> : null}
+      <div className={css.coWidac} style={{ left: zaslonieteLewo, right: zaslonietePrawo }}><CoWidac ksztalt={o.ksztalt} ugiecieMm={b.wynik.ugiecieMm} /></div>
+      <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaStali fy={b.wynik.fy} /></div>
     </div>
   );
 }
@@ -89,11 +104,15 @@ function Plotno({ o, szer, wys }: { o: ObrazBelki; szer: number; wys: number }) 
   return <canvas ref={plotno} className={css.plotno} />;
 }
 
-function Podpis({ o, b: { wynik: { fy, ugiecieMm } } }: { o: ObrazBelki; b: BelkaStalowaUkladu }) {
+function CoWidac({ ksztalt, ugiecieMm }: { ksztalt: KsztaltBelki; ugiecieMm: number }) {
   return (
-    <div className={css.podpis}>
-      <p>{coWidac(o.ksztalt, ugiecieMm)}</p>
-      <Legenda nazwa="Stal" skala={{ tytul: 'Stal', wielkosc: 'sigmaStali', dol: -fy, gora: fy, kolory: NAPREZENIA, slowoDol: 'ściskanie', slowoGora: 'rozciąganie', ponad: 'stal płynie' }} znacznik={null} przekracza={false} />
-    </div>
+    <>
+      <p>{coWidac(ksztalt, ugiecieMm)}</p>
+      {ksztalt.pas?.rodzaj === 'ucieka' && !mniejRuchu() ? <Przycisk znak={RotateCcw} wariant="cichy" onClick={() => pokazOdPoczatku(ksztalt)}>Jeszcze raz</Przycisk> : null}
+    </>
   );
 }
+
+const LegendaStali = ({ fy }: { fy: number }) => (
+  <Legenda nazwa="Stal" skala={{ tytul: 'Stal', wielkosc: 'sigmaStali', dol: -fy, gora: fy, kolory: NAPREZENIA, slowoDol: 'ściskanie', slowoGora: 'rozciąganie', ponad: 'stal płynie' }} znacznik={null} przekracza={false} />
+);

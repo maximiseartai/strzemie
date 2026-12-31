@@ -46,8 +46,11 @@ export function dobierzProfil(dane: BelkaBezProfilu, serie: readonly SeriaBelek[
   const odNajlzejszego = serie.flatMap(przekrojeSerii).toSorted((a, b) => a.A - b.A);
   const zaLekkie: ProbaProfilu[] = [];
 
+  const zTrzymanymPasem: BelkaBezProfilu = { ...dane, ktoTrzyma: { rodzaj: 'plyta' } };
+
   for (const przekroj of odNajlzejszego) {
-    const proba = probaProfilu(dane, przekroj);
+    const najlepsza = probaProfilu(zTrzymanymPasem, przekroj);
+    const proba = najlepsza.spelnia ? probaProfilu(dane, przekroj) : najlepsza;
 
     if (proba.spelnia) return { wybrany: proba, zaLekkie };
     zaLekkie.push(proba);

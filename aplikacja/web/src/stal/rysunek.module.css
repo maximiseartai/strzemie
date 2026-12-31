@@ -34,11 +34,34 @@
   stroke-width: 4;
   stroke-linejoin: round;
 }
-.podpis {
+.poleBelki {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+}
+.miejsce {
+  fill: var(--chwyt);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--tlo);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+g:not(:hover, :focus-visible, [data-chwycony]) > .miejsce[data-ciasno] {
+  visibility: hidden;
+}
+.coWidac {
+  position: absolute;
+  top: 0;
   display: flex;
-  flex: 1;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--odstep-grupy);
+  gap: 0 var(--odstep-kontrolki);
+  padding: var(--odstep-kontrolki) var(--brzeg);
   color: var(--tekst-2);
+  font-size: var(--t-1);
+  pointer-events: none;
+}
+.coWidac button {
+  pointer-events: auto;
 }

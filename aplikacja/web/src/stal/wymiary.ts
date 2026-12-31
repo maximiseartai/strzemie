@@ -21,6 +21,8 @@ const OD_LINII_PX = 8;
 
 const LICZBA_POD_LINIA_PX = 18;
 
+const NA_BLIZSZEJ_POLOWIE = 0.75;
+
 type Widziane = Pick<ObrazBelki, 'ksztalt' | 'polowaRozstawu'>;
 
 type Linia = readonly [Punkt, Punkt];
@@ -56,7 +58,8 @@ export function wymiaryBelki(o: Widziane, k: Kamera): WymiarBelki[] {
     const tekst = zJednostka(metry, 'polozenie');
 
     if (Math.hypot(z[0] - a[0], z[1] - a[1]) < szerokoscTekstu(tekst, PISMO) + 2 * OD_LINII_PX) return [];
-    const [x, y] = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2];
+    const gdzie = klucz === 'rozpietosc' ? 0.5 : NA_BLIZSZEJ_POLOWIE;
+    const [x, y] = [a[0] + (z[0] - a[0]) * gdzie, a[1] + (z[1] - a[1]) * gdzie];
     const wPoziomie = klucz === 'rozpietosc' || Math.abs(z[1] - a[1]) < PISMO;
 
     return [{ klucz, od: a, dokad: z, podpis: wPoziomie ? { x, y: y + LICZBA_POD_LINIA_PX, tekst, kotwica: 'middle' } : { x: x + OD_LINII_PX, y, tekst, kotwica: 'start' } }];

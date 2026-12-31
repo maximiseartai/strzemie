@@ -9,6 +9,7 @@ export interface BrylaBelki extends Pick<Scena3d, 'rysuj' | 'rozmiar' | 'zwolnij
 }
 
 interface Siatki {
+  belka: Required<Bufor>;
   pelne: Bufor;
   strop: Bufor;
   krawedzie: Bufor;
@@ -66,21 +67,30 @@ function kolorNaprezenia(doFy: number): Trojka {
   return pomiedzy(barwa(KOLOR.stal), barwa(doFy > 0 ? KOLOR.sciskanie : KOLOR.rozciaganie), Math.min(Math.abs(doFy), 1));
 }
 
-function dwuteownik(b: Bufor, { przekroje, h }: KsztaltBelki, profil: Obrys): void {
-  const { obrys, denko } = doRysowania(profil);
-  const pierscienie = przekroje.map((p) => obrys.map(([z, y]) => [w3(wPrzekroju(p, z, y)), kolorNaprezenia((p.naprezenieDoFy * y) / (h / 2))] as const));
+function dwuteownik(b: Required<Bufor>, { przekroje, h }: KsztaltBelki, profil: Obrys): void {
+  const { obrys } = doRysowania(profil);
+
+  const naZewnatrz = obrys.map(([z, y], j) => {
+    const [z2, y2] = obrys[(j + 1) % obrys.length]!;
+    const dlugosc = Math.hypot(z2 - z, y2 - y);
+
+    return [(y - y2) / dlugosc, (z2 - z) / dlugosc] as const;
+  });
+
+  const pierscienie = przekroje.map((p) => ({ p, rogi: obrys.map(([z, y]) => ({ miejsce: w3(wPrzekroju(p, z, y)), kolor: kolorNaprezenia((p.naprezenieDoFy * y) / (h / 2)) })) }));
 
   for (let i = 1; i < pierscienie.length; i++) {
     const [r, q] = [pierscienie[i - 1]!, pierscienie[i]!];
 
-    for (let j = 0; j < obrys.length; j++) {
+    naZewnatrz.forEach(([wBok, wGore], j) => {
       const n = (j + 1) % obrys.length;
-      trojkat(b, r[j]![0], r[n]![0], q[n]![0], r[j]![1], r[n]![1], q[n]![1]);
-      trojkat(b, r[j]![0], q[n]![0], q[j]![0], r[j]![1], q[n]![1], q[j]![1]);
-    }
+      const [nr, nq] = [r.p, q.p].map(({ obrot }): Trojka => [0, wGore * Math.cos(obrot) - wBok * Math.sin(obrot), wBok * Math.cos(obrot) + wGore * Math.sin(obrot)]) as [Trojka, Trojka];
+      const [a, d, e, f] = [r.rogi[j]!, r.rogi[n]!, q.rogi[n]!, q.rogi[j]!];
+      trojkat(b, a.miejsce, d.miejsce, e.miejsce, a.kolor, d.kolor, e.kolor);
+      trojkat(b, a.miejsce, e.miejsce, f.miejsce, a.kolor, e.kolor, f.kolor);
+      b.normalne.push(...nr, ...nr, ...nq, ...nr, ...nq, ...nq);
+    });
   }
-
-  for (const p of [pierscienie[0]!, pierscienie.at(-1)!]) for (const [x, y, z] of denko) trojkat(b, p[x]![0], p[y]![0], p[z]![0], p[x]![1], p[y]![1], p[z]![1]);
 }
 
 type Czworokat = readonly [Trojka, Trojka, Trojka, Trojka];
@@ -194,8 +204,8 @@ function stropNadBelka({ strop, krawedzie }: Siatki, { ksztalt: k, polowaRozstaw
 }
 
 export function siatkiBelki(o: ObrazBelki): Siatki {
-  const s: Siatki = { pelne: nowyBufor(), strop: nowyBufor(), krawedzie: nowyBufor() };
-  dwuteownik(s.pelne, o.ksztalt, o.profil);
+  const s: Siatki = { belka: { ...nowyBufor(), normalne: [] }, pelne: nowyBufor(), strop: nowyBufor(), krawedzie: nowyBufor() };
+  dwuteownik(s.belka, o.ksztalt, o.profil);
   podpory(s.pelne, o.ksztalt);
 
   if (o.stezenia === 'plyta') sworznie(s.pelne, o.ksztalt);
@@ -221,7 +231,7 @@ export function utworzBryleBelki(plotno: HTMLCanvasElement): BrylaBelki | null {
     return m;
   };
 
-  const [pelne, strop] = [siatka(1), siatka(KRYCIE_STROPU)];
+  const [belka, pelne, strop] = [siatka(1), siatka(1), siatka(KRYCIE_STROPU)];
   const krawedzie = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ vertexColors: true }));
   krawedzie.frustumCulled = false;
   rysunek.scena.add(krawedzie);
@@ -229,6 +239,7 @@ export function utworzBryleBelki(plotno: HTMLCanvasElement): BrylaBelki | null {
   return {
     zbuduj(o) {
       const s = siatkiBelki(o);
+      wstaw(belka, s.belka);
       wstaw(pelne, s.pelne);
       wstaw(strop, s.strop);
       wstawLinie(krawedzie, s.krawedzie);
@@ -236,7 +247,7 @@ export function utworzBryleBelki(plotno: HTMLCanvasElement): BrylaBelki | null {
     rysuj: rysunek.rysuj,
     rozmiar: rysunek.rozmiar,
     zwolnij() {
-      for (const m of [pelne, strop, krawedzie]) {
+      for (const m of [belka, pelne, strop, krawedzie]) {
         m.geometry.dispose();
         m.material.dispose();
       }

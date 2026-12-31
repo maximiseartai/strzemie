@@ -116,7 +116,7 @@ describe('pasek belki stalowej', () => {
   it('zaczyna od odpowiedzi i pytania, a obok profilu stoi lżejszy albo mocniejszy do wzięcia', () => {
     const tekst = pasek(START);
 
-    expect(tekst).toMatch(/IPE 300 nie wytrzyma, ucieknie w bok.*Kto trzyma górny pas\?.*Nic.*Belki.*Płyta.*Weź IPE 360.*57 zamiast 42 kg\/m.*Rozpiętość i rozstaw.*6,00 m co 2,50 m.*Strop.*4,05 kN\/m².*Użytkowe.*3,00 kN\/m².*Profil.*IPE 300.*Stal.*S235/);
+    expect(tekst).toMatch(/IPE 300 nie wytrzyma, ucieknie w bok.*Kto trzyma górny pas\?.*Nic.*Belki.*Płyta.*Weź IPE 360.*57 zamiast 42 kg\/m.*Rozpiętość.*6,00 m co 2,50 m.*Strop.*4,05 kN\/m².*Użytkowe.*3,00 kN\/m².*Profil.*IPE 300.*Stal.*S235/);
     expect(pasek(PRZYPADKI.płyta)).toMatch(/IPE 300 wytrzyma, zapas .*Lżejszy profil nie wystarczy/);
     expect(pasek(PRZYPADKI['trzy belki'])).toContain('Ile belek');
   });
@@ -139,7 +139,7 @@ describe('pasek belki stalowej', () => {
     expect(b.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !b.kroki.some((g) => g.id === s.id))).toEqual([]);
 
     Object.assign(useUklad.getInitialState(), { uklad: zmienElementStalowy(START, { metoda: 'ogolna' }) });
-    expect(html(createElement(NormaStali))).toMatch(/Metoda.*Ogólna.*Strop leży na.*Górny pas.*Najwyżej L podzielone przez/);
+    expect(html(createElement(NormaStali))).toMatch(/Metoda.*Ogólna.*Strop leży na.*Górny pas.*Ugięcie do L \//);
     expect(html(createElement(WidokStali))).toContain('Strop');
   });
 

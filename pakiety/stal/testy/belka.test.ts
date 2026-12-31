@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KOMBINACJA_PL } from '@strzemie/silnik/wspolne';
-import { belkaZProfilem, dobierzProfil, krokiBelki, policzBelke, przekrojDwuteowy, przekrojeSerii, SERIE_BELEK, sprawdzeniaBelki, type BelkaBezProfilu, type KtoTrzymaPas, type WynikBelki } from '../src/index.ts';
+import { belkaZProfilem, dobierzProfil, krokiBelki, policzBelke, probaProfilu, przekrojDwuteowy, przekrojeSerii, SERIE_BELEK, sprawdzeniaBelki, type BelkaBezProfilu, type KtoTrzymaPas, type WynikBelki } from '../src/index.ts';
 import { klasaPrzyZginaniu } from '../src/klasa.ts';
 import { nosnoscZeScinaniemNmm, nosnoscScinaniaN } from '../src/nosnosc.ts';
 import { rownowaznyMoment, wspolczynnikZwichrzenia } from '../src/zwichrzenie.ts';
@@ -135,5 +135,18 @@ describe('ślad obliczeń', () => {
     const kroki = new Map(krokiBelki(belka, policzona.wynik).map((g) => [g.id, g.kroki.at(-1)!.wynik]));
 
     for (const s of sprawdzeniaBelki(belka, policzona.wynik)) if (s.status !== 'nieDotyczy') expect(kroki.get(s.id), s.id).toBe(s.granica);
+  });
+});
+
+describe('dobór w każdej klatce przeciągania', () => {
+  it('profil, który nie wystarcza nawet z trzymanym pasem, odpada bez liczenia zwichrzenia, a wybór jest ten sam', () => {
+    const odNajlzejszego = SERIE_BELEK.flatMap(przekrojeSerii).toSorted((a, b) => a.A - b.A);
+
+    for (const [rozpietoscM, ktoTrzyma] of [[4, trzyma(2)], [6, { rodzaj: 'nikt' }], [6, trzyma(1.5)], [9, { rodzaj: 'nikt' }], [12, trzyma(4, 8)]] as const) {
+      const dane = { ...STROP, rozpietoscM, ktoTrzyma };
+      const wprost = odNajlzejszego.find((p) => probaProfilu(dane, p).spelnia);
+
+      expect(dobierzProfil(dane, SERIE_BELEK).wybrany?.przekroj.nazwa).toBe(wprost?.nazwa);
+    }
   });
 });

@@ -1,10 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
-import { belkaStalowaNaStart, ID_BELKI_STALOWEJ, ustawKtoTrzyma, ustawProfilBelki, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
+import { belkaStalowaNaStart, ID_BELKI_STALOWEJ, przesunStezenie, ustawKtoTrzyma, ustawProfilBelki, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
 import { koduj } from '@strzemie/edycja/kod';
 import { policzBelkeStalowa, type Uklad } from '@strzemie/uklady';
+import { rzutKierunku, type Kamera, type Px } from '../src/kamera/rzut.ts';
 import { odpowiedzStali } from '../src/stal/slowa.ts';
 import { bezUwag } from './axe.ts';
-import { dane, expect, odpowiedz, otworzSzczegoly, otworzWidok, test } from './zaplecze.ts';
+import { dane, expect, odpowiedz, otworzSzczegoly, otworzWidok, poRuchu, test, ustoi } from './zaplecze.ts';
 
 const START = belkaStalowaNaStart();
 
@@ -67,6 +68,64 @@ test('z listy warunków przechodzi się do rachunku, a metoda z zakładki Norma 
   await page.getByRole('option', { name: /^Ogólna/ }).click();
   await expect(odpowiedz(page)).toHaveText(zdanie(zmienElementStalowy(ustawKtoTrzyma(START, 'belki'), { metoda: 'ogolna' })));
   await bezUwag(page);
+});
+
+const uchwyt = (page: Page): Locator => page.getByRole('slider', { name: 'Belka poprzeczna 1' });
+
+const Z_BELKA = ustawKtoTrzyma(START, 'belki');
+
+async function naMetr(page: Page): Promise<Px> {
+  const kamera = await ustoi(page, async () => await rysunek(page).getAttribute('data-kamera'));
+
+  return rzutKierunku(JSON.parse(kamera!) as Kamera, { x: 1, y: 0, z: 0 });
+}
+
+test('belka poprzeczna idzie za ręką, odpowiedź zmienia się w trakcie, Esc oddaje stare miejsce, a całe przeciągnięcie to jedno cofnięcie', async ({ page }) => {
+  await otworz(page);
+  await ktoTrzyma(page, 'Belki').click();
+  await expect(uchwyt(page)).toHaveAttribute('aria-valuetext', '3,00\u202fm od lewej podpory');
+  await bezUwag(page);
+
+  const [dx, dy] = await naMetr(page);
+  const kolko = await poRuchu(page, uchwyt(page).locator('[class*="_pole_"]'));
+  const [x, y] = [kolko.x + kolko.width / 2, kolko.y + kolko.height / 2];
+  const naDystans = (m: number) => page.mouse.move(x + m * dx, y + m * dy, { steps: 6 });
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await naDystans(-2.8);
+  await expect(uchwyt(page)).toHaveAttribute('aria-valuetext', '0,20\u202fm od lewej podpory');
+  await expect(odpowiedz(page)).toHaveText(zdanie(przesunStezenie(Z_BELKA, 0, 0.2 / 6)));
+  await page.keyboard.press('Escape');
+  await expect(odpowiedz(page)).toHaveText(zdanie(Z_BELKA));
+  await page.mouse.up();
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await naDystans(-1.5);
+  await page.mouse.up();
+  await expect(uchwyt(page)).toHaveAttribute('aria-valuetext', '1,50\u202fm od lewej podpory');
+  await expect(odpowiedz(page)).toHaveText(zdanie(przesunStezenie(Z_BELKA, 0, 0.25)));
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(uchwyt(page)).toHaveAttribute('aria-valuetext', '3,00\u202fm od lewej podpory');
+
+  await uchwyt(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(uchwyt(page)).toHaveAttribute('aria-valuetext', '3,05\u202fm od lewej podpory');
+  await page.keyboard.press('Delete');
+  await expect(ktoTrzyma(page, 'Nic')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('kto prosi o mniej ruchu, widzi od razu gotowy kształt i nie ma czego powtarzać', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await otworz(page);
+  await expect(rysunek(page)).toContainText('to już tylko pokaz');
+  await expect(page.getByRole('button', { name: 'Jeszcze raz' })).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await ktoTrzyma(page, 'Belki').click();
+  await ktoTrzyma(page, 'Nic').click();
+  await expect(page.getByRole('button', { name: 'Jeszcze raz' })).toBeVisible();
 });
 
 for (const [width, height] of [[1366, 690], [1280, 640]] as const) {

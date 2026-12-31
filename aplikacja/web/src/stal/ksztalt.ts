@@ -40,9 +40,11 @@ export function najdalejNaRysunku(postac: readonly PunktPostaci[], h: number): n
   return Math.min(NAJDALEJ_WYSOKOSCI * h, NAJWIEKSZY_OBROT / najwiekszyObrot);
 }
 
-export function amplitudaNaRysunku(pas: WychyleniePasa, najdalej: number): number {
-  if (pas.rodzaj === 'ucieka') return najdalej;
-  const [wprost, granica] = [(POWIEKSZENIE_UGIECIA * pas.wBokMm) / MM, STOI_NAJWYZEJ * najdalej];
+export function amplitudaNaRysunku(pas: WychyleniePasa, najdalej: number, wReku: boolean): number {
+  const granica = STOI_NAJWYZEJ * najdalej;
+
+  if (pas.rodzaj === 'ucieka') return wReku ? granica : najdalej;
+  const wprost = (POWIEKSZENIE_UGIECIA * pas.wBokMm) / MM;
 
   return wprost / (1 + wprost / granica);
 }
@@ -55,13 +57,13 @@ function doPatrzacego(postac: readonly PunktPostaci[], h: number): readonly Punk
   return najwiekszy >= 0 ? postac : postac.map(({ x, u, fi }) => ({ x, u: -u, fi: -fi }));
 }
 
-export function ksztaltBelki({ belka, wynik }: Pick<BelkaStalowaUkladu, 'belka' | 'wynik'>): KsztaltBelki {
+export function ksztaltBelki({ belka, wynik }: Pick<BelkaStalowaUkladu, 'belka' | 'wynik'>, wReku = false): KsztaltBelki {
   const { rozpietoscM: L, przekroj } = belka;
   const [h, b] = [przekroj.h / MM, przekroj.b / MM];
   const { zwichrzenie } = wynik;
   const pas = zwichrzenie && wychyleniePasa(belka, zwichrzenie);
   const postac = zwichrzenie ? doPatrzacego(zwichrzenie.postac, h) : null;
-  const amplituda = pas && postac ? amplitudaNaRysunku(pas, najdalejNaRysunku(postac, h)) : 0;
+  const amplituda = pas && postac ? amplitudaNaRysunku(pas, najdalejNaRysunku(postac, h), wReku) : 0;
   const ugiecie = (POWIEKSZENIE_UGIECIA * wynik.ugiecieMm) / MM;
   const wSrodku = (wynik.MEdKNm * 1e6) / przekroj.WelY / wynik.fy;
   const ile = postac ? postac.length - 1 : PRZEKROJOW;
@@ -76,6 +78,8 @@ export function ksztaltBelki({ belka, wynik }: Pick<BelkaStalowaUkladu, 'belka' 
 
   return { L, h, b, przekroje, pas };
 }
+
+export const bezObciazenia = ({ przekroje }: Pick<KsztaltBelki, 'przekroje'>): PrzekrojBelki[] => przekroje.map(({ x }) => ({ x, wDol: 0, wBok: 0, obrot: 0, naprezenieDoFy: 0 }));
 
 export const wPrzekroju = ({ x, wDol, wBok, obrot }: PrzekrojBelki, wBokOdOsi: number, nadOsia: number): Punkt => ({
   x, y: nadOsia * Math.cos(obrot) - wBokOdOsi * Math.sin(obrot) - wDol, z: wBok + wBokOdOsi * Math.cos(obrot) + nadOsia * Math.sin(obrot),

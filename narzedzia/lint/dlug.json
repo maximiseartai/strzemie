@@ -496,7 +496,7 @@
   "aplikacja/web/src/stopa/Przekroj.tsx": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":14,"repo/bez-komentarzy":8},
   "aplikacja/web/src/stopa/Rysunek.tsx": {"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":4},
   "aplikacja/web/src/stopa/Rzut.tsx": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":19,"repo/bez-komentarzy":6,"unicorn/consistent-function-scoping":1},
-  "aplikacja/web/src/stopa/Uchwyt.tsx": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":17,"repo/bez-komentarzy":12},
+  "aplikacja/web/src/stopa/Uchwyt.tsx": {"repo/bez-komentarzy":5},
   "aplikacja/web/src/stopa/Widok.tsx": {"anti-slop/no-array-filter-map":1,"anti-slop/require-readable-spacing":3,"repo/bez-komentarzy":1},
   "aplikacja/web/src/stopa/Wykresy.tsx": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":2},
   "aplikacja/web/src/stopa/bryla.ts": {"anti-slop/no-shape-in-symbol-names":3,"anti-slop/require-readable-spacing":40,"repo/bez-komentarzy":7},
