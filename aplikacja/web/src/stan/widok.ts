@@ -15,7 +15,7 @@ export type Zaznaczenie =
 export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy' | 'temperatura';
 
 export type Strona =
-  | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'roznica' | 'robot' | 'podciag';
+  | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'tensor' | 'roznica' | 'robot' | 'podciag';
 /** `rzut` ma tylko strop. */
 export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia' | 'rzut';
 export type WielkoscWykresu = 'M' | 'V' | 'N' | 'T' | 'ugiecie';

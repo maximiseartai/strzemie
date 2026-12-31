@@ -93,3 +93,5 @@ export * from './import/index.ts';
 export * from './slup/index.ts';
 export * from './plyta/index.ts';
 export * from './stopa/index.ts';
+
+export * from './tensor/index.ts';
