@@ -8,6 +8,7 @@ import { ID_SLUPA } from '@strzemie/uklady';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ekranTeraz, otworzNaEkranie } from '../src/agent/ekran.ts';
 import { wykonaj } from '../src/agent/okno.ts';
+import * as powiadomienia from '../src/api/powiadomienia.tsx';
 import { nowaBelka, otworzZapisany, useZapis, zapisz } from '../src/api/zapis.ts';
 import { cofnijNaEkranie, dokument, ponowNaEkranie } from '../src/stan/dokument.ts';
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
@@ -153,6 +154,13 @@ function doPoczatku(): number {
   return ile;
 }
 
+function podgladPowiadomien() {
+  const bezPrzycisku = vi.fn<() => void>();
+  const powiadom = vi.spyOn(powiadomienia, 'powiadom').mockReturnValue({ bezPrzycisku });
+
+  return { bezPrzycisku, kliknij: () => powiadom.mock.lastCall![0].onPrzycisk!() };
+}
+
 describe.each(Object.entries(ELEMENTY))('%s otwarty na ekranie', (_, e) => {
   beforeEach(async () => {
     e.tresc();
@@ -204,5 +212,22 @@ describe.each(Object.entries(ELEMENTY))('%s otwarty na ekranie', (_, e) => {
     await agent({ co: 'cofnij' });
     await agent({ co: 'cofnij' });
     expect(e.naEkranie().h).toBe(640);
+  });
+});
+
+describe('przycisk Cofnij w powiadomieniu agenta', () => {
+  it('cofa zmianę agenta', async () => {
+    const { kliknij, bezPrzycisku } = podgladPowiadomien();
+    wysokosc(500);
+    await agent({ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 640 });
+    expect(bezPrzycisku).not.toHaveBeenCalled();
+    kliknij();
+    expect(dokument().tresc).toMatchObject({ przekroj: { h: 500 } });
+  });
+  it('znika, gdy człowiek zmieni coś później, więc nie zabierze jego pracy', async () => {
+    const { bezPrzycisku } = podgladPowiadomien();
+    await agent({ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 640 });
+    wysokosc(550);
+    expect(bezPrzycisku).toHaveBeenCalledOnce();
   });
 });

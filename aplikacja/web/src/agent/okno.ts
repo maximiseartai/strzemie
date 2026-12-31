@@ -102,6 +102,17 @@ function jakoAgent(opis: string, zmiana: () => void): Odpowiedz {
   return zrobiono(wersja());
 }
 
+function powiedzOZmianie(opis: string): void {
+  const { tresc: po } = dokument();
+  const { bezPrzycisku } = powiadom({ tytul: `Agent: ${opis}`, przycisk: 'Cofnij', onPrzycisk: cofnijNaEkranie, onZamknij: () => przestan() });
+
+  const przestan = naZmianeDokumentu(() => {
+    if (dokument().tresc === po) return;
+    przestan();
+    bezPrzycisku();
+  });
+}
+
 function zapiszZmiane(surowa: Json, opis: string, kto: string): Odpowiedz {
   const nowa = sprawdzTresc(surowa);
 
@@ -116,7 +127,7 @@ function zapiszZmiane(surowa: Json, opis: string, kto: string): Odpowiedz {
   const wynik = jakoAgent(`agent: ${opis}`, () => zmienPodElementem(() => wstaw(zeSladem(przed, po, { kto, kiedy: new Date().toISOString(), co: opis }))));
 
   if (useWidok.getState().strona === 'nowa') useWidok.setState({ strona: 'belka' });
-  powiadom({ tytul: `Agent: ${opis}`, przycisk: 'Cofnij', onPrzycisk: cofnijNaEkranie });
+  powiedzOZmianie(opis);
 
   return wynik;
 }

@@ -182,7 +182,7 @@ const naLiscie = (d: Dokument): boolean => jestZapisany(d) && !czekaZLinku(d);
 /** Belka od kogoś innego niczego nie zastępuje: poprzednia zostaje na liście, a ta trafia na nią dopiero po zmianie albo na życzenie. */
 async function otworzZLinku(dane: Json): Promise<void> {
   const wynik = sprawdzTresc(dane);
-  if (!wynik.ok) return powiadom({ tytul: 'Nie można otworzyć belki z linku', opis: wynik.powod, czas: 10_000 });
+  if (!wynik.ok) return void powiadom({ tytul: 'Nie można otworzyć belki z linku', opis: wynik.powod, czas: 10_000 });
   zamknijOkno();
   const otworz = () => zamienPoZapisie(() => zWolnaNazwa(wynik.tresc), (kopia) => {
     // Kto wszedł prosto z linku, nie ma do czego wracać: belki, od której zaczyna program, nawet nie widział.

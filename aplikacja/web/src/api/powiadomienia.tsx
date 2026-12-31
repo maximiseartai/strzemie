@@ -15,7 +15,11 @@ interface Powiadomienie {
   onZamknij?: () => void;
 }
 
-export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk, onZamknij }: Powiadomienie): void {
+interface Pokazane {
+  bezPrzycisku(): void;
+}
+
+export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk, onZamknij }: Powiadomienie): Pokazane {
   const id = menedzer.add({
     title: tytul,
     description: opis,
@@ -31,6 +35,8 @@ export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk, onZam
       },
     } : {}),
   });
+
+  return { bezPrzycisku: () => menedzer.update(id, { actionProps: undefined }) };
 }
 
 export function Powiadomienia() {
