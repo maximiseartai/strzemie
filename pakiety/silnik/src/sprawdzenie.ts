@@ -17,7 +17,7 @@ export function sprawdzenie({ opis, ...dane }: Dane): Sprawdzenie {
   const wytezenie = dane.wytezenie ?? (warunek === 'max' ? stosunek(wartosc, granica) : stosunek(granica, wartosc));
   const status = statusWytezenia(wytezenie);
 
-  return { rosnieZObciazeniem: true, ...dane, wytezenie, status, opis: status === 'przekroczone' ? opis.zle : opis.dobrze };
+  return { ...dane, rosnieZObciazeniem: dane.rosnieZObciazeniem ?? true, wytezenie, status, opis: status === 'przekroczone' ? opis.zle : opis.dobrze };
 }
 
 export function zeroJedynkowe(dane: Dane): Sprawdzenie {
@@ -27,4 +27,4 @@ export function zeroJedynkowe(dane: Dane): Sprawdzenie {
 }
 
 export const nieDotyczy = (dane: Pick<Sprawdzenie, 'id' | 'nazwa' | 'grupa' | 'punkt' | 'warunek' | 'jednostka' | 'opis'>): Sprawdzenie =>
-  ({ rosnieZObciazeniem: true, ...dane, wartosc: 0, granica: 0, wytezenie: 0, x: null, status: 'nieDotyczy' });
+  ({ ...dane, rosnieZObciazeniem: true, wartosc: 0, granica: 0, wytezenie: 0, x: null, status: 'nieDotyczy' });

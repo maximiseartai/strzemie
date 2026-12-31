@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -8,6 +8,7 @@ import { ustapEkranowi } from '../ustap-ekranowi.ts';
 import { regulyKonfiguracji, wczytajModele, zostawReguly, type Model } from './opis.ts';
 import { policzSkroty, zmienione } from './skroty.ts';
 import { sprawdzModel, znajdzNarzedzia, type Narzedzia, type Werdykt } from './tlc.ts';
+import { brakiUmiejetnosci } from './umiejetnosc.ts';
 
 const KATALOG = join(import.meta.dirname, '../..');
 
@@ -56,15 +57,31 @@ async function przeprowadz(narzedzia: Narzedzia, kolejka: readonly Proba[]): Pro
   return zle;
 }
 
-function potwierdz({ plikOpisu, opis }: Model): void {
+const zDysku = (plik: string): string => readFileSync(join(KATALOG, plik), 'utf8');
+
+function zCommita(commit: string): (plik: string) => string {
+  return (plik) => execFileSync('git', ['show', `${commit}:${plik}`], { cwd: KATALOG, encoding: 'utf8', maxBuffer: 2 ** 28 });
+}
+
+function potwierdz({ obszar, plikOpisu, opis }: Model): void {
+  const niezapisane = execFileSync('git', ['status', '--porcelain', '--', ...Object.keys(opis.kod)], { cwd: KATALOG, encoding: 'utf8' }).trim();
+
+  if (niezapisane !== '') throw new Error(`${obszar}: potwierdza się commit, a ten kod nie jest jeszcze zapisany:\n${niezapisane}`);
   const commit = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { cwd: KATALOG, encoding: 'utf8' }).trim();
-  writeFileSync(join(KATALOG, plikOpisu), `${JSON.stringify({ ...opis, potwierdzono: commit, skroty: policzSkroty(KATALOG, opis.kod) }, null, 2)}\n`);
+  writeFileSync(join(KATALOG, plikOpisu), `${JSON.stringify({ ...opis, potwierdzono: commit, skroty: policzSkroty(opis.kod, zDysku) }, null, 2)}\n`);
 }
 
 function rozjazdy({ obszar, opis }: Model): string[] {
-  const miejsca = zmienione(opis.skroty, policzSkroty(KATALOG, opis.kod));
+  const miejsca = zmienione(opis.skroty, policzSkroty(opis.kod, zDysku));
 
   return miejsca.length === 0 ? [] : [`${obszar}: od ${opis.potwierdzono} zmienił się kod, na którym stoi model:\n  ${miejsca.join('\n  ')}\n  Przeczytaj zmianę i .agents/skills/verify-${obszar}/SKILL.md. Popraw model albo potwierdź, że nadal opisuje kod: npm run modele -- ${obszar} --potwierdz`];
+}
+
+function potwierdzonyCommitKlamie({ obszar, opis }: Model): string[] {
+  if (spawnSync('git', ['cat-file', '-e', `${opis.potwierdzono}^{commit}`], { cwd: KATALOG }).status !== 0) return [`${obszar}: potwierdzonego commita ${opis.potwierdzono || '(brak)'} nie ma w historii. Potwierdź model na zapisanym kodzie.`];
+  const inne = zmienione(opis.skroty, policzSkroty(opis.kod, zCommita(opis.potwierdzono)));
+
+  return inne.length === 0 ? [] : [`${obszar}: w commicie ${opis.potwierdzono} ten kod wyglądał inaczej niż w potwierdzonych skrótach:\n  ${inne.join('\n  ')}\n  Potwierdź jeszcze raz na zapisanym kodzie.`];
 }
 
 ustapEkranowi();
@@ -78,7 +95,7 @@ if (values.potwierdz) {
   modele.forEach(potwierdz);
 }
 
-const stareModele = values.potwierdz ? [] : modele.flatMap(rozjazdy);
+const stareModele = values.potwierdz ? [] : modele.flatMap((m) => [...rozjazdy(m), ...potwierdzonyCommitKlamie(m), ...brakiUmiejetnosci({ tresc: m.umiejetnosc, wszystkiePliki: m.wszystkiePliki, opis: m.opis }).map((brak) => `${m.obszar}: SKILL.md. ${brak}`)]);
 
 const kolejka = modele.flatMap(proby);
 
