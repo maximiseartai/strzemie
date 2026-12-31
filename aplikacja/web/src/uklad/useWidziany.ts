@@ -6,7 +6,7 @@ import { useUklad } from '../stan/uklad.ts';
 import { gotowa, jestDuza, najwieksze, obwiednie, wMiejscu, zapamietaj, type Obwiednie, type WMiejscu } from './obwiednia.ts';
 import { obwiedniaWTle, type PytanieOObwiednie } from './obwiednia-w-tle.ts';
 import { coWidac, useRysowanie, type Pokaz } from './stan.ts';
-import { jestObliczona, widziany, wynikRamy, type WynikRamy } from './wynik.ts';
+import { jestObliczona, widziany, wynikRamy, type Widziany } from './wynik.ts';
 import Pracownik from './obwiednia.worker.ts?worker&inline';
 
 /** Ostatnia obwiednia. Gdy duża rama liczy się w tle, stoi na ekranie, aż przyjdzie nowa. */
@@ -24,15 +24,14 @@ const wTle = obwiedniaWTle(
   },
 );
 
-/** null = rama nie ma obwiedni albo pierwsza jeszcze się liczy. */
-export function useObwiednie(u: Uklad, potrzebna: boolean): Obwiednie | null {
+export function useObwiednie(u: Uklad, potrzebna: boolean): Obwiednie | 'liczy' | null {
   const stan = useRysowanie((s) => s.stanObwiedni);
   const sesja = useUklad((s) => s.sesja);
   useSyncExternalStore(wTle.sluchaj, wTle.numerWyniku);
   const czeka = potrzebna && jestDuza(u) && gotowa(u, stan) === undefined;
   useEffect(() => { if (czeka) wTle.zapytaj({ u, stan, sesja }); }, [czeka, u, stan, sesja]);
   if (!potrzebna) return null;
-  if (czeka) return ostatnia?.sesja === sesja && ostatnia.o?.stan === stan && ostatnia.o.skrajne.length === u.prety.length ? ostatnia.o : null;
+  if (czeka) return ostatnia?.sesja === sesja && ostatnia.o?.stan === stan && ostatnia.o.skrajne.length === u.prety.length ? ostatnia.o : 'liczy';
   const o = obwiednie(u, stan);
   ostatnia = { sesja, o };
   return o;
@@ -43,7 +42,7 @@ export function usePokaz(u: Uklad): Pokaz {
   return useMemo(() => coWidac(u, pokaz), [u, pokaz]);
 }
 
-export function useWidziany(u: Uklad): { co: Pokaz; wynik: WynikRamy } {
+export function useWidziany(u: Uklad): { co: Pokaz; wynik: Widziany } {
   const co = usePokaz(u);
   const calosc = wynikRamy(u);
   const o = useObwiednie(u, co === 'obwiednia' && jestObliczona(calosc) && calosc.stan === 'gotowe');
@@ -51,7 +50,7 @@ export function useWidziany(u: Uklad): { co: Pokaz; wynik: WynikRamy } {
 }
 
 /** Kombinacja wskazanego miejsca, a gdy nikt niczego nie wskazuje, tego z największą wartością. */
-export function useKombinacja(u: Uklad, wynik: WynikRamy): WMiejscu | null {
+export function useKombinacja(u: Uklad, wynik: Widziany): WMiejscu | null {
   const wskazane = useRysowanie((s) => s.wskazane);
   const wykres = useRysowanie((s) => s.wykres ?? s.kolory ?? 'M');
   const o = jestObliczona(wynik) ? wynik.obwiednia : undefined;
@@ -63,7 +62,7 @@ export function useKombinacja(u: Uklad, wynik: WynikRamy): WMiejscu | null {
 }
 
 /** Schematy z mnożnikami, które ma pokazać lista: z komórki zestawienia albo z miejsca na wykresie. */
-export function useSklad(u: Uklad, wynik: WynikRamy): SkladnikKombinacji[] | null {
+export function useSklad(u: Uklad, wynik: Widziany): SkladnikKombinacji[] | null {
   const zTabeli = useRysowanie((s) => s.zTabeli);
   const miejsce = useKombinacja(u, wynik);
   return useMemo(() => {

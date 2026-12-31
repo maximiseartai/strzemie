@@ -4,7 +4,7 @@ import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { useUklad } from '../src/stan/uklad.ts';
-import { gotowa, policzObwiednie, type Obwiednie } from '../src/uklad/obwiednia.ts';
+import { policzObwiednie, type Obwiednie } from '../src/uklad/obwiednia.ts';
 import { useObwiednie } from '../src/uklad/useWidziany.ts';
 import { numerPytania, opisStanu, ponumerowane, przejdzDrogi, pytanieNr, type Swiat } from './drogi-modelu.ts';
 import { reczneWatki } from './reczny-watek.ts';
@@ -34,9 +34,9 @@ it('obwiednia: duża rama w tle chodzi tymi samymi drogami co model', async () =
     const ekran = (): string => {
       const o = strona.widac();
 
-      if (o) return `liczba ${numerPytania(obwiednie, o)}`;
+      if (o === null) return `nieudane ${pytanie}`;
 
-      return pytanie !== null && gotowa(pytanieNr(ramy, pytanie), stan) === null ? `innyWidok ${pytanie}` : 'liczy';
+      return o === undefined || o === 'liczy' ? 'liczy' : `liczba ${numerPytania(obwiednie, o)}`;
     };
 
     const oddaj = (): void => watki.liczacy().oddaj(({ u }) => pytanieNr(obwiednie, numerPytania(ramy, u)));

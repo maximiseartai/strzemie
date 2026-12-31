@@ -20,7 +20,7 @@ Są dwie szkody: liczba stoi przy innym pytaniu niż to, z którego powstała, a
 | `AgentMaOdpowiedz` | Każde polecenie agenta kończy się wynikiem albo powodem. | Agent wisi i nikt nie wie dlaczego. | trzyma |
 | `PrzegladMaOdpowiedz` | „Znajdź belkę” kończy przegląd dla obecnych liczb. | „Przeglądam belki” bez końca. | trzyma |
 | `PrzegladZJednegoPytania` | Przegląd nie miesza pytań i nie pomija wywróconej porcji. | Najtańsza belka wybrana z niepełnej listy. | trzyma |
-| `ObwiedniaMaOdpowiedz` | Pod nazwą obwiedni stoi obwiednia. | Moment mniejszy od prawdziwego. | złamana |
+| `ObwiedniaMaOdpowiedz` | Pod nazwą obwiedni stoi obwiednia. | Moment mniejszy od prawdziwego. | trzyma |
 | `ProbaMaOdpowiedz` | Wiadomo, czy belka pęka. | Ekran mówi o poprzedniej belce. | złamana |
 | `ProbaPoAwariiLiczyOdNowa` | Awaria nie jest odpowiedzią. | Dobra belka zostaje „nie do zbadania”. | złamana |
 | `ZnalezionaBelkaMaOdpowiedz` | Znaleziona belka pasuje do liczb obok. | Belka na 4 m stoi przy pytaniu o 5 m. | złamana |
@@ -53,7 +53,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Obliczenia.tla`
 | Miejsce w `Dzis` | Kod | Na czym opiera się model |
 | --- | --- | --- |
 | `wspolna` | `stan/kolejka-watku.ts`, a przez nią `uniesie/usePraca.ts`, `roznica/useLicz.ts`, `stopa/dobor.ts` | Jedno zlecenie w wątku, po jednym czekającym od każdego pytającego. Awaria oddaje `null` i zwalnia wątek. Odejście ze strony odbiera wynik, ale wątek liczy do końca. |
-| `obwiednia` | `uklad/obwiednia-w-tle.ts`, `uklad/useWidziany.ts` | Druga kolejka przed wspólną. Wynik idzie do pamięci ramy, także `null` po awarii, a wtedy `widziany` oddaje wszystkie obciążenia naraz. |
+| `obwiednia` | `uklad/obwiednia-w-tle.ts`, `uklad/useWidziany.ts` | Druga kolejka przed wspólną. Wynik idzie do pamięci ramy, także `null` po awarii, a wtedy `widziany` mówi, że obwiedni nie udało się policzyć. |
 | `proby` | `stan/liczydlo.ts`, `stan/zniszczenie.worker.ts` | Dwie odpowiedzi na pytanie: próba i ruch. Limit czasu biegnie dopiero od próby. `onerror` nie wymienia wątku i zapamiętuje awarię. |
 | `przeglad` | `znajdz/praca.ts` `zamow` | Kilka wątków bierze kolejne porcje jednego pytania. Następne pytanie rusza, gdy wróci ostatnia porcja. |
 | `wybor` | `znajdz/praca.ts` `useUstalone`, `ustalajKolejne` | Oceny są w pamięci, ale bierze się je dopiero w swojej kolejności. Nieudane sprawdzenie przepada bez słowa, tak samo wybór po nieudanym przeglądzie. |

@@ -169,11 +169,11 @@
       "konfiguracja": "Obliczenia-szeroko.cfg"
     },
     {
-      "nazwa": "obwiednia nie mówi o awarii",
-      "gdzie": "useWidziany.ts wTle, zapamietaj",
+      "nazwa": "po awarii obwiednia ustępuje wszystkim obciążeniom naraz",
+      "gdzie": "uklad/wynik.ts widziany, stan obwiedniaNieudana",
       "zamien": [
-        "\"pomijaToSamo\", \"pamieta\", \"mowiONieudanym\"",
-        "\"pomijaToSamo\", \"pamieta\", \"zastepujeInnymWidokiem\""
+        "\"pamieta\", \"mowiONieudanym\", \"gasiNieudane\"}",
+        "\"pamieta\", \"zastepujeInnymWidokiem\"}"
       ],
       "lamie": "ObwiedniaMaOdpowiedz",
       "konfiguracja": "Obliczenia-po-naprawie.cfg"
@@ -280,10 +280,6 @@
     }
   ],
   "znane": {
-    "ObwiedniaMaOdpowiedz": {
-      "konfiguracja": "Obliczenia-szeroko.cfg",
-      "co": "Gdy liczenie obwiedni dużej ramy się wywróci, program zapamiętuje, że rama nie ma obwiedni, i pod nazwą obwiedni pokazuje liczby ze wszystkich obciążeń naraz. Są mniejsze."
-    },
     "ProbaMaOdpowiedz": {
       "konfiguracja": "Obliczenia-szeroko.cfg",
       "co": "Gdy kod próby się nie pobierze, liczydło trzyma martwy wątek. Pierwsza belka dostaje „nie da się zbadać”, a następne nie dostają nic, aż do ponownego otwarcia programu."
@@ -321,7 +317,7 @@
       "co": "Gdy jedna z trzech siatek się wywróci, przy ostatniej zostaje „liczę” bez końca."
     }
   },
-  "potwierdzono": "56c23c4457cc",
+  "potwierdzono": "4c25c398c234",
   "skroty": {
     "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaWatku": "412ee4d890d21237",
     "aplikacja/web/src/stan/kolejka-watku.ts#useWynikZWatku": "99eaae1c79fa2879",
@@ -330,8 +326,8 @@
     "aplikacja/web/src/uklad/obwiednia-w-tle.ts#toSamo": "bd949b5fd4c66d88",
     "aplikacja/web/src/uklad/obwiednia-w-tle.ts#obwiedniaWTle": "e3394da0dfd8ff05",
     "aplikacja/web/src/uklad/useWidziany.ts#wTle": "e2b4bda017142615",
-    "aplikacja/web/src/uklad/useWidziany.ts#useObwiednie": "060ccbffd83bd171",
-    "aplikacja/web/src/uklad/wynik.ts#widziany": "40c786796a95e9d5",
+    "aplikacja/web/src/uklad/useWidziany.ts#useObwiednie": "ac05dcd34e965b86",
+    "aplikacja/web/src/uklad/wynik.ts#widziany": "67a452f3b7cc88f2",
     "aplikacja/web/src/stan/liczydlo.ts#odbierz": "b6da99bb4ec7e3f8",
     "aplikacja/web/src/stan/liczydlo.ts#przerwij": "a2d6e14a4121bc88",
     "aplikacja/web/src/stan/liczydlo.ts#uruchom": "cf6003f96ef00673",

@@ -9,7 +9,7 @@ vars == <<miejsce, pytanie, zmian, awarii, watek, wToku, liczone, czeka, ekran, 
 
 Dzis == [
   wspolna |-> {"kodZSieci", "rozgrzewa", "nowyWatekPoAwarii", "mowiONieudanym", "bierzeNastepne", "odwoluje"},
-  obwiednia |-> {"nowyWatekPoAwarii", "bierzeNastepne", "pomijaToSamo", "pamieta", "zastepujeInnymWidokiem"},
+  obwiednia |-> {"nowyWatekPoAwarii", "bierzeNastepne", "pomijaToSamo", "pamieta", "pamietaAwarie", "mowiONieudanym", "gasiNieudane"},
   proby |-> {"kodZSieci", "mowiONieudanym", "bierzeNastepne", "pamieta", "pamietaAwarie", "tylkoBiezace", "kawalki", "przerywaKawalek"},
   przeglad |-> {"mowiONieudanym", "bierzeNastepne", "dzieliNaWatki"},
   wybor |-> {"bierzeNastepne", "pamieta", "pamiecPoKolei"},
@@ -21,7 +21,7 @@ Dzis == [
 ]
 
 PoNaprawie == [Dzis EXCEPT
-  !.obwiednia = {"nowyWatekPoAwarii", "bierzeNastepne", "pomijaToSamo", "pamieta", "mowiONieudanym"},
+  !.obwiednia = {"nowyWatekPoAwarii", "bierzeNastepne", "pomijaToSamo", "pamieta", "mowiONieudanym", "gasiNieudane"},
   !.proby = {"kodZSieci", "nowyWatekPoAwarii", "mowiONieudanym", "bierzeNastepne", "pamieta", "tylkoBiezace", "kawalki", "przerywaKawalek"},
   !.wybor = {"bierzeNastepne", "pamieta", "pamiecPoKolei", "mowiONieudanym"},
   !.strop = {"pytaOStan", "pamietaOstatni", "tylkoBiezace", "dobiera", "nowyWatekPoAwarii", "bierzeNastepne", "mowiONieudanym", "pamietaAwarie"},
@@ -35,6 +35,8 @@ Umie(co) == co \in Obsluga[miejsce]
 PUSTY == [co |-> "liczy", z |-> NIC, podpis |-> NIC, reszta |-> FALSE]
 
 Pokaz(co, z, podpis, reszta) == [co |-> co, z |-> z, podpis |-> podpis, reszta |-> reszta]
+
+Ustepuje(co) == co = "innyWidok" \/ (Umie("gasiNieudane") /\ co \in {"nieudane", "nieudaneZPamieci"})
 
 Zlecenie(co, kto, z) == [co |-> co, kto |-> kto, z |-> z]
 
@@ -124,7 +126,7 @@ Zmieniasz(k, q) ==
        /\ czeka' = [czeka EXCEPT ![k] = NIC]
        /\ UNCHANGED <<watek, wToku, liczone, kawalek, porcje>>
      ELSE
-       /\ ekran' = [ekran EXCEPT ![k] = IF Umie("gasiStara") \/ (Umie("gasiPrzyDokumencie") /\ InnyDokument(pytanie[k], q)) \/ ekran[k].co = "innyWidok" THEN PUSTY ELSE @]
+       /\ ekran' = [ekran EXCEPT ![k] = IF Umie("gasiStara") \/ (Umie("gasiPrzyDokumencie") /\ InnyDokument(pytanie[k], q)) \/ Ustepuje(ekran[k].co) THEN PUSTY ELSE @]
        /\ Zapytaj(k, q)
 
 Odchodzisz(k) ==
@@ -179,7 +181,7 @@ NaEkranie(z, co, reszta) ==
   LET kto == IF Umie("wysylaOdRazu") THEN z.kto ELSE IF liczone = NIC THEN NIC ELSE liczone.kto
       podpis == IF Umie("wysylaOdRazu") THEN z.z ELSE IF liczone = NIC THEN NIC ELSE liczone.z
   IN IF kto = NIC \/ (Umie("tylkoBiezace") /\ podpis # pytanie[kto]) \/ (Umie("pamieta") /\ pytanie[kto] # NIC /\ pamiec[pytanie[kto]] # NIC) THEN ekran
-     ELSE [ekran EXCEPT ![kto] = IF co = "innyWidok" /\ podpis # pytanie[kto] THEN PUSTY ELSE Pokaz(co, z.z, podpis, reszta)]
+     ELSE [ekran EXCEPT ![kto] = IF Ustepuje(co) /\ podpis # pytanie[kto] THEN PUSTY ELSE Pokaz(co, z.z, podpis, reszta)]
 
 Zapamietane(co) ==
   IF liczone = NIC THEN pamiec

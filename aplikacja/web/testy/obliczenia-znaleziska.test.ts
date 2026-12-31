@@ -9,10 +9,11 @@ import { CENY_PRZYKLADOWE, punkty } from '@strzemie/edycja/znajdz/wybor';
 import { zBelki } from '@strzemie/edycja/znajdz/z-belki';
 import { szukane, zloz } from '@strzemie/edycja/znajdz/zlecenie';
 import { mnoznikiTeraz, wartoscNaSiatce, type Plyta } from '@strzemie/powierzchnie';
-import { analizuj, nowyProjekt, projektStartowy } from '@strzemie/silnik';
+import { analizuj, nowyProjekt, projektStartowy, type StanKombinacji } from '@strzemie/silnik';
 import { stropHali, type Teczka } from '@strzemie/strop';
 import type { Porcja, WariantBelki, Zadanie as Szukanie } from '@strzemie/uproszczony';
 import type { Zadanie } from '@strzemie/zadania';
+import type { Uklad } from '@strzemie/uklady';
 import { useMemo } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -22,9 +23,11 @@ import { SIATKI, useLiczenie, useSzczyt, useWynik } from '../src/powierzchnia/wy
 import type { Badanie } from '../src/stan/liczydlo.ts';
 import { otworzPowierzchnie, zamknijPowierzchnie, zmienPowierzchnie } from '../src/stan/powierzchnia.ts';
 import { otworzTeczke, useTeczka, zakonczGestTeczki, zamknijTeczke, zmienTeczke } from '../src/stan/teczka.ts';
+import { useUklad } from '../src/stan/uklad.ts';
 import type { Wiadomosc, Zlecenie as Proba } from '../src/stan/zniszczenie.worker.ts';
 import { dobierz, useSprawdzajStrop, useSprawdzanie, type OdpowiedzPracownika, type ZlecenieStropu } from '../src/teczka/sprawdzanie.ts';
-import { widziany, wynikRamy } from '../src/uklad/wynik.ts';
+import { policzObwiednie, type Obwiednie } from '../src/uklad/obwiednia.ts';
+import { Odpowiedz as OdpowiedzRamy } from '../src/uklad/Odpowiedz.tsx';
 import { usePrzeglad, useUstalone, type DoUstalenia } from '../src/znajdz/praca.ts';
 import type { Postep, Zlecenie as ZlecenieZadania } from '../src/zadania/licz.ts';
 import { reczneWatki } from './reczny-watek.ts';
@@ -84,11 +87,40 @@ describe('próba do zniszczenia', () => {
   });
 });
 
-dzisZlamana('obwiednia, która się nie policzyła, nie ustępuje po cichu wszystkim obciążeniom naraz', () => {
-  const rama = zbudujZaczatek('projekt');
-  const calosc = wynikRamy(rama);
+describe('obwiednia dużej ramy', () => {
+  const mala = zbudujZaczatek('projekt');
+  const duza: Uklad = { ...mala, obciazenia: Array.from({ length: 4 }, (_, i) => mala.obciazenia.map((o) => ({ ...o, id: `${o.id}-${i}` }))).flat() };
+  const watki = reczneWatki<{ u: Uklad; stan: StanKombinacji }, Obwiednie | null>();
 
-  return widziany(rama, calosc, 'obwiednia', null) !== calosc;
+  const otworzRame = () => {
+    useUklad.setState({ uklad: { ...duza } });
+    const ekran = strona(OdpowiedzRamy);
+    ekran.pokaz({});
+
+    return ekran;
+  };
+
+  beforeEach(watki.podstaw);
+
+  it('dopóki się liczy, na ekranie nie stoi mniejszy moment ze wszystkich obciążeń naraz', () => {
+    const ekran = otworzRame();
+
+    expect(ekran.tekst()).toContain('Liczę obwiednię');
+    expect(ekran.tekst()).not.toContain('kNm');
+    naEkranie(() => watki.liczacy().oddaj(({ u, stan }) => policzObwiednie(u, stan)));
+
+    expect(ekran.tekst()).toContain('Moment do');
+    ekran.zamknij();
+  });
+
+  it('gdy się nie policzyła, ekran mówi to zdaniem i nie podaje innej liczby', () => {
+    const ekran = otworzRame();
+    naEkranie(() => watki.liczacy().wywrocSie());
+
+    expect(ekran.tekst()).toContain('Nie udało się policzyć obwiedni');
+    expect(ekran.tekst()).not.toContain('kNm');
+    ekran.zamknij();
+  });
 });
 
 describe('znajdź belkę', () => {

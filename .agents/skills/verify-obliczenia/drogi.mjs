@@ -55,7 +55,7 @@ const stanZEtykiety = (etykieta) => Object.fromEntries(etykieta.replaceAll(Strin
 
 function widac({ miejsce, pytanie, ekran, watek, wToku, porcje }) {
   const e = ekran.ty;
-  const naEkranie = miejsce === 'szczyt' ? `siatki ${porcje.zebrane.map((z) => (z.co === 'liczba' ? z.nr : 0)).join('')}` : e.co === 'liczy' ? 'liczy' : `${e.co} ${e.z}${e.reszta ? ' i liczy' : ''}`;
+  const naEkranie = miejsce === 'szczyt' ? `siatki ${porcje.zebrane.map((z) => (z.co === 'liczba' ? z.nr : 0)).join('')}` : e.co === 'liczy' ? 'liczy' : `${miejsce === 'proby' ? e.co : e.co.replace('ZPamieci', '')} ${e.z}${e.reszta ? ' i liczy' : ''}`;
   const zadania = miejsce === 'przeglad' ? porcje.watki.map((p) => (p === null ? '-' : `${p.nr}/${p.z}`)) : watek === 'martwy' ? [] : wToku.map((z) => `${z.co === 'porzucony' ? 'liczba' : z.co} ${z.z}`);
 
   return `${pytanie.ty ?? '-'} | ${naEkranie} | ${zadania.join(', ')}`;
