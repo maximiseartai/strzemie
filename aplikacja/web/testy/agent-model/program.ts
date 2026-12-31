@@ -1,10 +1,10 @@
-import { CZEKAJ_NA_GEST_MS, NARZEDZIA, nowePropozycje, zOdpowiedz, zPolecenie } from '@strzemie/narzedzia';
+import { CZEKAJ_NA_GEST_MS, NARZEDZIA, nowePropozycje, zOdpowiedz, zPolecenie, type ZdarzenieOkna } from '@strzemie/narzedzia';
 import type { Json, PolaJson } from '@strzemie/edycja/json';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
 import { vi } from 'vitest';
 import { z as zod } from 'zod';
 import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from '../../../serwer/src/agent/dowod.ts';
-import { nowyMost, type ZdarzenieOkna } from '../../../serwer/src/agent/most.ts';
+import { nowyMost } from '../../../serwer/src/agent/most.ts';
 import { oknoProgramu } from '../../../serwer/src/agent/okno-programu.ts';
 import { utworzApi } from '../../../serwer/src/api.ts';
 import { otworzMagazyn } from '../../../serwer/src/baza.ts';
@@ -424,7 +424,7 @@ export class Program {
     if (co === 'odpowiedzi' && klucz !== undefined) {
       return new Promise((ok, zle) => {
         const zJsona = jsonZ(tresc ?? 'null');
-        this.odpowiedzi.push({ nr: Number(nr), tresc: zJsona, dorecz: () => ok(Response.json({ przyjeto: this.most.odpowiedz(klucz, Number(nr), zJsona) })), zgub: () => zle(zerwane('ECONNRESET')) });
+        this.odpowiedzi.push({ nr: Number(nr), tresc: zJsona, dorecz: () => ok(Response.json({ przyjeto: this.most.odpowiedz(klucz, Number(nr), zOdpowiedz.parse(zJsona)) })), zgub: () => zle(zerwane('ECONNRESET')) });
       });
     }
 

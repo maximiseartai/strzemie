@@ -184,7 +184,7 @@ function maZnaczacyObrot({ obrot, wiezy }: PodporaWezla, nieruchome: readonly Ru
 }
 
 function wiezySaf(ruchy: readonly Ruch[], wiez: (r: Ruch) => Wiez): Wiersz {
-  return Object.fromEntries(ruchy.flatMap((r) => {
+  return Object.fromEntries(ruchy.flatMap((r): [string, string | number][] => {
     const [ruch, sztywnoscSaf] = WIEZI_SAF[r];
     const w = wiez(r);
 

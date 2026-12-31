@@ -121,7 +121,7 @@ describe('ślad obliczeń', () => {
       const kroki = krokiBelki(belka, policzona.wynik, { pas: { rozstawM: 2.5, staleKNm2: 4, zmienneKNm2: 3 }, o: obciazenie }).flatMap((g) => g.kroki);
 
 
-      for (const k of [...kroki, ...sprawdzeniaBelki(belka, policzona.wynik)]) expect(k.norma ?? k.skad, k.punkt).toMatch(/^(?:EC3-1-1:2006|EC0:2004|mechanika|literatura)$/);
+      for (const k of [...kroki, ...sprawdzeniaBelki(belka, policzona.wynik)]) expect(k.norma ?? k.skad, k.punkt).toMatch(/^(?:EC3-1-1:2006|EC3-1-5:2008|EC0:2004|mechanika|literatura)$/);
 
       for (const k of kroki) expect(`${k.podstawienie}${k.wzor}${k.opis}`, k.symbol).not.toMatch(/NaN|undefined|Infinity/);
       expect(kroki.every((k) => Number.isFinite(k.wynik))).toBe(true);

@@ -1,5 +1,7 @@
 /** Rozmiar i miejsce okna z poprzedniego razu. */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { z } from 'zod';
+import { odczytajPlikJson } from '../../serwer/src/plik-json.ts';
 
 export interface Prostokat { x: number; y: number; width: number; height: number }
 export interface StanOkna { ramka: Prostokat; powiekszone: boolean }
@@ -38,16 +40,12 @@ function zachodzi(a: Prostokat, b: Prostokat): boolean {
   return w >= UCHWYT.width && h >= UCHWYT.height;
 }
 
-export function odczytajStan(plik: string): StanOkna | null {
-  try {
-    const s = JSON.parse(readFileSync(plik, 'utf8')) as Partial<StanOkna> | null;
-    const r = s?.ramka;
-    if (!r || ![r.x, r.y, r.width, r.height].every(Number.isFinite) || r.width < NAJMNIEJSZE.width || r.height < NAJMNIEJSZE.height) return null;
-    return { ramka: { x: r.x, y: r.y, width: r.width, height: r.height }, powiekszone: s.powiekszone === true };
-  } catch {
-    return null;
-  }
-}
+const zStanOkna = z.object({
+  ramka: z.object({ x: z.number(), y: z.number(), width: z.number().min(NAJMNIEJSZE.width), height: z.number().min(NAJMNIEJSZE.height) }),
+  powiekszone: z.boolean().catch(false),
+});
+
+export const odczytajStan = (plik: string): StanOkna | null => odczytajPlikJson(zStanOkna, plik);
 
 export function zapiszStan(plik: string, stan: StanOkna): void {
   try {

@@ -74,7 +74,7 @@ export function widziany(u: Uklad, w: WynikRamy, co: Pokaz, o: Obwiednie | null)
     return z;
   }
   let wedlug = zeSchematu.get(w);
-  if (!wedlug) zeSchematu.set(w, (wedlug = new Map()));
+  if (!wedlug) zeSchematu.set(w, (wedlug = new Map<string, Obliczona>()));
   let z = wedlug.get(co.schemat);
   if (!z) {
     const nr = u.przypadki.findIndex((p) => p.id === co.schemat);
@@ -90,7 +90,7 @@ export function naRysunku(u: Uklad, co: Pokaz): Uklad {
   // Obwiednia ma w sobie wszystkie schematy, a narysowane naraz niczego by nie mówiły.
   const schemat = co === 'obwiednia' ? '' : co.schemat;
   let wedlug = rysunki.get(u);
-  if (!wedlug) rysunki.set(u, (wedlug = new Map()));
+  if (!wedlug) rysunki.set(u, (wedlug = new Map<string, Uklad>()));
   let r = wedlug.get(schemat);
   if (!r) wedlug.set(schemat, (r = { ...u, obciazenia: u.obciazenia.filter((o) => o.przypadek === schemat) }));
   return r;

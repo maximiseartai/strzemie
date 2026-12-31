@@ -116,7 +116,7 @@ function policzZwichrzenie(belka: BelkaStalowa, W: number, fy: number, MEdKNm: n
 
   const zEnergii = zwichrzenieZEnergii({
     L, sztywnosci: { EIz: E_MPA * przekroj.Iz, GIt: G_MPA * przekroj.It, EIw: E_MPA * przekroj.Iw },
-    moment: (x) => (q * x * (L - x)) / 2, obciazenie: { q, wysokosc: obciazenieNa === 'gornyPas' ? przekroj.h / 2 : 0 }, sily: [], trzymanie: trzymanieZBoku(ktoTrzyma, przekroj),
+    moment: (x) => (q * x * (L - x)) / 2, obciazenie: { q: () => q, wysokosc: obciazenieNa === 'gornyPas' ? przekroj.h / 2 : 0 }, sily: [], trzymanie: trzymanieZBoku(ktoTrzyma, przekroj),
   }, (BEZ_ZWICHRZENIA_OD_MCR * W * fy) / (MEdKNm * KNM), przekroj.h / 2);
 
   if (!zEnergii) return null;

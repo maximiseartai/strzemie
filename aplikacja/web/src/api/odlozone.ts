@@ -1,7 +1,8 @@
 import { zPochodzenie } from '@strzemie/dokumenty';
-import { jestLiczba, jestPolami, jestTekstem, type Json } from '@strzemie/edycja/json';
+import { zJson, type Json } from '@strzemie/edycja/json';
+import { odczytaj, odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
-import type { Zrodlo } from '../stan/projekt.ts';
+import { zZrodlo, type Zrodlo } from '../stan/projekt.ts';
 import type { Praca } from './praca.ts';
 
 const PRZEDROSTEK = 'strzemie.czeka.';
@@ -18,6 +19,8 @@ export interface Odlozone {
   praca: Praca | null;
 }
 
+const zKluczCzekajacej = z.string().startsWith(PRZEDROSTEK);
+
 export const zPraca = zPochodzenie.extend({ id: z.string() });
 
 function wPamieci<T>(f: () => T, bezPamieci: T): T {
@@ -32,10 +35,10 @@ const klucze = (): string[] => Array.from({ length: localStorage.length }, (_, i
 
 export function zabierzSwoje(): void {
   wPamieci(() => {
-    const moje = sessionStorage.getItem(MOJE);
+    const moje = odczytaj(zKluczCzekajacej, sessionStorage.getItem(MOJE));
 
-    if (moje === null) return;
-    localStorage.removeItem(moje);
+    if (!moje.ok) return;
+    localStorage.removeItem(moje.dane);
     sessionStorage.removeItem(MOJE);
   }, undefined);
 }
@@ -54,18 +57,18 @@ export function odlozDoPowrotuKarty(o: Odlozone): void {
 
 export const odlozPrzyZmianieBelki = (o: Odlozone): void => wPamieci(() => void dopiszDoCzekajacych(o), undefined);
 
-const jestZrodlem = (v: Json): v is Json & Zrodlo => jestPolami(v) && jestTekstem(v.id) && jestLiczba(v.rewizja);
+const zZapisaneOdlozone = z.object({ projekt: zJson, zrodlo: zZrodlo.nullable().catch(null), praca: zPraca.nullable().catch(null), kiedy: z.number() });
 
-function odczytaj(klucz: string): (Odlozone & { kiedy: number }) | null {
-  const w = wPamieci<Json>(() => JSON.parse(localStorage.getItem(klucz) ?? 'null') as Json, null);
+function czekajaca(klucz: string): z.infer<typeof zZapisaneOdlozone> | null {
+  const w = odczytajJson(zZapisaneOdlozone, wPamieci(() => localStorage.getItem(klucz), null) ?? 'null');
 
-  return jestPolami(w) && jestLiczba(w.kiedy) ? { projekt: w.projekt, zrodlo: jestZrodlem(w.zrodlo) ? w.zrodlo : null, praca: zPraca.safeParse(w.praca).data ?? null, kiedy: w.kiedy } : null;
+  return w.ok ? w.dane : null;
 }
 
 export async function zapiszOdlozone(zapisz: (o: Odlozone) => Promise<boolean>): Promise<void> {
   const kolejno = async (): Promise<void> => {
     for (const klucz of wPamieci(klucze, [])) {
-      const o = odczytaj(klucz);
+      const o = czekajaca(klucz);
 
       if (o && Date.now() - o.kiedy < NA_POWROT_KARTY_MS) continue;
 

@@ -116,7 +116,7 @@ const edytorRygla = (id: string): Edytor<Uklad> => {
   };
 };
 
-const jestOpisany = (v: string): v is RodzajOpisu => (RODZAJE_OPISU as readonly string[]).includes(v);
+const jestOpisany = (v: string): v is RodzajOpisu => RODZAJE_OPISU.some((r) => r === v);
 
 const opisDla = (rodzaj: RodzajDokumentu, co: string): RodzajOpisu => (jestOpisany(co) ? co : co === 'rygiel ramy' || co === 'element stropu' ? 'belka' : rodzaj);
 

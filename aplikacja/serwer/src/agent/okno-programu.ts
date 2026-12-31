@@ -1,6 +1,7 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { KOMUNIKATY, NIE_POWTARZAJ, niepewna, odmowa, oknoPolecenia, oknoWPamieci, tylkoCzyta, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie, type Zlecajacy } from '@strzemie/narzedzia';
 import { cytat, idy, nic, nieWiadomo, zdanie, type NicSieNieStalo, type Zdanie } from '@strzemie/narzedzia/zdanie';
+import { odczytaj, odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { dowodZnajomosciTokenu, nowaLiczba, SCIEZKA_DOWODU, takieSame, zDowod } from './dowod.ts';
@@ -69,13 +70,13 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
 
     const odp = await zapytaj(`${adres}${SCIEZKA_DOWODU}`, {
       method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ liczba }), signal: przerwij ? AbortSignal.any([przerwij, zaDlugo]) : zaDlugo,
-    }).then(async (o) => ({ status: o.status, tresc: o.ok ? zDowod.safeParse(await o.json()).data : undefined })).catch((cause: unknown) => {
+    }).then(async (o) => ({ status: o.status, dowod: o.ok ? odczytaj(zDowod, await o.json()) : null })).catch((cause: unknown) => {
       if (przerwij?.aborted) throw cause;
 
       return null;
     });
 
-    if (odp?.tresc && takieSame(odp.tresc.dowod, dowodZnajomosciTokenu({ token, port: Number(new URL(adres).port), liczba }))) return 'Strzemię';
+    if (odp?.dowod?.ok && takieSame(odp.dowod.dane.dowod, dowodZnajomosciTokenu({ token, port: Number(new URL(adres).port), liczba }))) return 'Strzemię';
 
     return odp?.status === 404 && zPliku !== wersja ? 'inna wersja' : 'ktoś inny';
   };
@@ -107,11 +108,11 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
     if (odp.status >= BLAD_SERWERA) return { stan: 'odpowiedz', odpowiedz: polecenie && !tylkoCzyta(polecenie) ? niepewna(nieWiadomo(zdanie`Strzemię przerwało polecenie. ${NIE_POWTARZAJ}`)) : odmowa(nic`Strzemię nie odpowiedziało na pytanie.`) };
 
     if (!odp.ok) return { stan: 'odpowiedz', odpowiedz: odmowa(nic`Strzemię nie przyjęło polecenia: ${cytat(odp.tresc)}`) };
-    const w = zOdProgramu.safeParse(JSON.parse(odp.tresc));
+    const w = odczytajJson(zOdProgramu, odp.tresc);
 
-    if (!w.success || w.data.wersja !== wersja) return { stan: 'odpowiedz', odpowiedz: niepewna(nieWiadomo(inneWersjePoWyslaniu(w.success ? w.data.wersja : 'inną', wersja))) };
+    if (!w.ok || w.dane.wersja !== wersja) return { stan: 'odpowiedz', odpowiedz: niepewna(nieWiadomo(inneWersjePoWyslaniu(w.ok ? w.dane.wersja : 'inną', wersja))) };
 
-    return { stan: 'odpowiedz', odpowiedz: w.data.odpowiedz ?? { stan: 'nic' } };
+    return { stan: 'odpowiedz', odpowiedz: w.dane.odpowiedz ?? { stan: 'nic' } };
   };
 
   const oknoJuzJest = (): boolean => byloOkno;

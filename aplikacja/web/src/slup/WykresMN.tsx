@@ -8,7 +8,7 @@ import { PUNKTY_KRZYWEJ } from '@strzemie/silnik';
 import { liczba, wykorzystanie, zJednostka } from '../format.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { gest } from '../ui/gest.ts';
-import { ustawStan, useStanSlupa } from './stan.ts';
+import { ustawStan, useStanSlupa, type PunktDrogi } from './stan.ts';
 import { krzywa, naWykresie, type Kierunek, type PoliczonySlup } from './wynik.ts';
 import css from './wykres.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
@@ -28,7 +28,6 @@ interface Props {
   /** Droga punktu przy rosnącym obciążeniu: z samych sił i razem z drugim rzędem. Punkty stoją wtedy tam, dokąd obciążenie doszło. */
   droga?: { bezDrugiego: readonly PunktDrogi[]; zDrugim: readonly PunktDrogi[]; teraz: { M0: number; MEd: number; N: number; zle: boolean; /** Punkt wyszedł daleko poza rysunek. */ poza: boolean } } | undefined;
 }
-interface PunktDrogi { M: number; N: number }
 
 /** Okrągła podziałka z szeregu 1, 2, 5. */
 function podzialka(zakres: number, ile: number): number {
@@ -136,7 +135,7 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
         <text x={0} y={12}>N, kN</text>
         <text x={szer - 2} y={wys - M.dol - 6} textAnchor="end">M, kNm</text>
       </g>
-      {byla ? <path className={css.byla} d={linia(JSON.parse(byla) as PunktDrogi[])} /> : null}
+      {byla ? <path className={css.byla} d={linia(byla)} /> : null}
       <path className={css.pole} d={d} />
       <path className={css.krzywa} d={d} data-krzywa="" />
 
