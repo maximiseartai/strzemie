@@ -43,7 +43,7 @@ const NAZWANE: readonly (readonly [RegExp, Zrodlo])[] = [
   [/^(?:EC5|(?:PN-)?EN 1995-1-1)\b/u, { norma: 'EC5-1-1:2010' }],
   [/^EC7\b/u, { norma: 'EC7-1:2008' }],
   [/^PN-81\/B-03020\b/u, { norma: 'PN-B-03020:1981' }],
-  [/^(?:P\. Mark|Wood|ENV 1992-1-1)\b/u, { norma: null, skad: 'literatura' }],
+  [/^(?:P\. Mark|Wood|ENV 1992-1-1|NCCI SN003a)\b/u, { norma: null, skad: 'literatura' }],
   [/^(?:przyjęcie własne|zasada z zajęć|metoda fundamentu zastępczego)/u, { norma: null, skad: 'wlasne' }],
 ];
 

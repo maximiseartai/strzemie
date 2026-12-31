@@ -1,0 +1,36 @@
+{
+  "SX001": {
+    "zrodlo": "Access Steel SX001a, belka swobodnie podparta bez stężeń bocznych, https://www.piks.com.pl/wp-content/uploads/2015/05/SX001a-PL-EU.pdf",
+    "profil": "IPE 330", "gatunek": "S235", "L": 5.7, "rozstaw": 2.5, "stale": 3.63, "zmienne": 2.5, "kc": 0.94,
+    "wynik": { "A": 62.6, "Iy": 11770, "Iz": 788.1, "It": 28.15, "Iw": 199100, "WelY": 713.1, "WplY": 804.3, "MEd": 90.48, "VEd": 63.5, "smuklosc_pasa": 5.07, "smuklosc_srodnika": 36.1, "McRd": 189.01, "Mcr": 113.9, "lambda": 1.288, "chi": 0.48, "f": 0.984, "MbRd": 92.24, "Av": 30.8, "VplRd": 417.9 }
+  },
+  "SX003": {
+    "zrodlo": "Access Steel SX003a, belka wolnopodparta z pośrednimi stężeniami bocznymi, https://www.piks.com.pl/wp-content/uploads/2015/05/SX003a-EN-PL.pdf",
+    "profil": "IPE 400", "gatunek": "S235", "L": 15, "obliczeniowe": 8.71, "stezenia": [2.5, 5, 7.5, 10, 12.5],
+    "wynik": { "A": 84.46, "Iy": 23130, "Iz": 1318, "It": 51.08, "Iw": 490000, "WelY": 1156, "WplY": 1307, "MEd": 244.97, "VEd": 65.33, "smuklosc_pasa": 4.79, "smuklosc_srodnika": 38.49, "McRd": 307.15 }
+  },
+  "SX007": {
+    "zrodlo": "Access Steel SX007a, belka z bocznym stężeniem w punkcie przyłożenia obciążenia, https://www.piks.com.pl/wp-content/uploads/2015/05/SX007a-EN-PL.pdf",
+    "przekroj": { "nazwa": "IPE A 600", "h": 597, "b": 220, "tw": 9.8, "tf": 17.5, "r": 24, "A": 13700, "Iy": 829200000, "Iz": 31160000, "It": 1188000, "Iw": 2607000000000, "WelY": 2778000, "WplY": 3141000 },
+    "fy": 355, "L": 10, "wlasny": 1.43, "sila": 329.7, "kc": 0.752,
+    "wynik": { "MEd": 842.13, "McRd": 1115, "Mcr": 1590, "lambda": 0.837, "chi": 0.74, "f": 0.876, "MbRd": 942.22 }
+  },
+  "JRC": {
+    "zrodlo": "Veljkovic i in., Eurocodes: Background & Applications. Design of Steel Buildings, JRC96658, 2015, s. 73 do 77 pliku, https://orbi.uliege.be/handle/2268/194798",
+    "przyklady": [
+      { "nazwa": "4a, IPE 400 trzymana na podporach", "WplY": 1307000, "fy": 355, "Mcr": 164.7, "krzywa": "b", "wynik": { "lambda": 1.68, "chi": 0.28, "MbRd": 129.9 }, "odchylka": 0.016 },
+      { "nazwa": "4b, IPE 400 trzymana też w środku", "WplY": 1307000, "fy": 355, "Mcr": 1778.8, "krzywa": "b", "wynik": { "lambda": 0.51, "chi": 0.89, "MbRd": 412.9 }, "odchylka": 0.013 },
+      { "nazwa": "5, IPE 450", "WplY": 1702000, "fy": 275, "Mcr": 133.4, "krzywa": "b", "wynik": { "lambda": 1.87, "MbRd": 112.3 }, "odchylka": 0.021 }
+    ]
+  },
+  "SN003": {
+    "zrodlo": "Access Steel SN003a, sprężysty moment krytyczny przy zwichrzeniu, tablice 3.1 i 3.2, bez spaczenia, https://www.piks.com.pl/access-steel/do-pobrania/",
+    "momentyNaKoncach": [[1, 1], [0.75, 1.14], [0.5, 1.31], [0.25, 1.52], [0, 1.77], [-0.25, 2.05], [-0.5, 2.33], [-0.75, 2.57], [-1, 2.55]],
+    "poprzeczne": [
+      { "nazwa": "równomierne, przeguby", "obciazenie": "rownomierne", "utwierdzona": false, "C1": 1.127, "C2": 0.454 },
+      { "nazwa": "równomierne, utwierdzenia", "obciazenie": "rownomierne", "utwierdzona": true, "C1": 2.578, "C2": 1.554 },
+      { "nazwa": "siła w środku, przeguby", "obciazenie": "sila", "utwierdzona": false, "C1": 1.348, "C2": 0.63 },
+      { "nazwa": "siła w środku, utwierdzenia", "obciazenie": "sila", "utwierdzona": true, "C1": 1.683, "C2": 1.645 }
+    ]
+  }
+}
