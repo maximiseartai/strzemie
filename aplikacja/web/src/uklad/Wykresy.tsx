@@ -8,9 +8,10 @@ import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { jestKratownica } from './model.ts';
 import { Liczby } from './Nakladka.tsx';
+import { NosnoscGranicznaRamy } from './Nosnosc.tsx';
 import { nazwyWezlow } from './nazwy.ts';
 import { poleTekstu } from '../ui/etykiety.ts';
-import { ZnakSlupa, type Znak } from '../ui/znaki.tsx';
+import { ZnakPrzegubu, ZnakSlupa, type Znak } from '../ui/znaki.tsx';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
 import { ustaw as ustawRysowanie, useRysowanie, type ZamiastWykresow } from './stan.ts';
 import { TabeleKonstrukcji } from './Tabele.tsx';
@@ -33,7 +34,7 @@ const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj po
 
 const najwiekszaRzedna = (u: Uklad, id: Wielkosc, telefon: boolean): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' && !telefon ? RZEDNA.duza : RZEDNA.mala);
 
-const ZAMIAST = [{ id: 'tabela', nazwa: 'Tabela', znak: Table2 }, { id: 'wyboczenie', nazwa: 'Wyboczenie', znak: ZnakSlupa }] as const satisfies readonly { id: ZamiastWykresow; nazwa: string; znak: Znak }[];
+const ZAMIAST = [{ id: 'tabela', nazwa: 'Tabela', znak: Table2 }, { id: 'wyboczenie', nazwa: 'Wyboczenie', znak: ZnakSlupa }, { id: 'nosnosc', nazwa: 'Nośność graniczna', znak: ZnakPrzegubu }] as const satisfies readonly { id: ZamiastWykresow; nazwa: string; znak: Znak }[];
 
 function Przelaczniki({ teraz }: { teraz: ZamiastWykresow | null }) {
   return ZAMIAST.map(({ id, nazwa, znak }) => <Przycisk key={id} znak={znak} aria-pressed={teraz === id} onClick={() => ustawRysowanie({ zamiastWykresow: teraz === id ? null : id })}>{nazwa}</Przycisk>);
@@ -48,6 +49,8 @@ export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
 
   if (zamiast === 'tabela') return <TabeleKonstrukcji u={u} w={w} powrot={<Przelaczniki teraz={zamiast} />} />;
+
+  if (zamiast === 'nosnosc') return <NosnoscGranicznaRamy u={u} w={w} powrot={<Przelaczniki teraz={zamiast} />} />;
 
   if (zamiast === 'wyboczenie') return <WyboczenieRamy u={u} w={w} powrot={<Przelaczniki teraz={zamiast} />} />;
 

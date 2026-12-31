@@ -10,9 +10,9 @@ import { wyboczenie, type Wyboczenie } from './statyka/wyboczenie.ts';
 import { mnoznikiTeraz, osOdksztalcona, przedzialyPreta, type Policzony } from './wyniki.ts';
 
 export const PROGI_DRUGIEGO_RZEDU = {
-  stal: { mnoznik: 10, punkt: 'PN-EN 1993-1-1, 5.2.1(3)' },
-  zwiekszenie: { mnoznik: 3, punkt: 'PN-EN 1993-1-1, 5.2.2(5)B' },
-  zelbet: { przyrost: 0.1, punkt: 'PN-EN 1992-1-1, 5.8.2(6)' },
+  stal: { mnoznik: 10, norma: 'EC3-1-1:2006', punkt: '5.2.1(3)' },
+  zwiekszenie: { mnoznik: 3, norma: 'EC3-1-1:2006', punkt: '5.2.2(5)B' },
+  zelbet: { przyrost: 0.1, norma: 'EC2-1-1:2008', punkt: '5.8.2(6)' },
 } as const;
 
 export type PotrzebaDrugiegoRzedu = 'pomijalny' | 'zwiekszenie' | 'dokladny' | 'wyboczona';

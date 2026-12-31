@@ -6,7 +6,7 @@ import { ciagPreta, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type 
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
 import { odmiana } from '../dane/opisy.ts';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
-import { liczba, zJednostka } from '../format.ts';
+import { zJednostka } from '../format.ts';
 import { nowaPowierzchnia } from '../api/zapis.ts';
 import { pusta as pustaPowierzchnia } from '../powierzchnia/wzory.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
@@ -29,6 +29,7 @@ import {
   przesunWezel, rola, RYGIEL, SLUP, jestRura, typyPretow, ustawDlugosc, ustawKratownice, ustawProfil, ustawKsztalt, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
 } from './model.ts';
 import { maNaprezenia, otworzNaprezenia } from './naprezenia.ts';
+import { nazwaKsztaltuPreta } from './nazwy-przekrojow.ts';
 import { dodajOsiadanie, trzymaneRuchy } from './osiadanie.ts';
 import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx';
 import { maWlasnyWidok, otworzPretRamy } from './otworz.ts';
@@ -321,9 +322,6 @@ function Wezly({ u, ids, zwiezle }: { u: Uklad; ids: readonly string[]; zwiezle:
 }
 
 const CZESTE: readonly Przekroj[] = [SLUP, RYGIEL, ...([[250, 400], [300, 400], [300, 600], [400, 400], [400, 700]] as const).map(([b, h]): Przekroj => ({ ksztalt: 'prostokat', b, h }))];
-const nazwaKsztaltuPreta = (s: PrzekrojUkladu): string => (s.rodzaj === 'kolo' ? `średnica ${zJednostka(s.srednica, 'wymiar')}` : s.rodzaj !== 'ksztalt' ? (s.nazwa ?? 'Własny')
-  : s.ksztalt.ksztalt === 'prostokat' ? `${liczba(s.ksztalt.b, 'wymiar')} × ${zJednostka(s.ksztalt.h, 'wymiar')}` : `${s.ksztalt.ksztalt}, ${zJednostka(s.ksztalt.h, 'wymiar')}`);
-
 /** Dlaczego przy tym pręcie nie ma odpowiedzi, czy wytrzyma. */
 function bezOdpowiedzi(u: Uklad, p: Pret): string | null {
   if (p.praca === 'osiowa' || maWlasnyWidok(u, p)) return null;

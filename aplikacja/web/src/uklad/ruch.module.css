@@ -20,6 +20,10 @@
   gap: var(--odstep-grupy);
   overflow: auto;
 }
+.przekroje {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+}
 .opis h2 {
   font-size: var(--t-2);
   font-weight: 600;
@@ -46,6 +50,11 @@
 .cien {
   stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   stroke-width: 1.5;
+}
+.przegub {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 2;
 }
 .ruch,
 .drugi {

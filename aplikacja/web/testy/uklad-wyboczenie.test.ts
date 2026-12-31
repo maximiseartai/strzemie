@@ -5,7 +5,7 @@ import { p, policz, uklad, UTWIERDZENIE, w } from '../../../pakiety/uklady/testy
 import { PIERWSZA } from '../src/kamera/rzut.ts';
 import { uporzadkuj } from '../src/uklad/model.ts';
 import { obwiednie } from '../src/uklad/obwiednia.ts';
-import { CZESCI_RUCHU, sciezkaRuchu } from '../src/uklad/RuchRamy.tsx';
+import { CZESCI_RUCHU, rownomiernie, sciezkaRuchu } from '../src/uklad/RuchRamy.tsx';
 import { policzWyboczenie, razySlownie, wierszeWyboczenia, zalozeniaWyboczenia, zdanieDrugiegoRzedu, zdanieKratownicy, zdanieWyboczenia } from '../src/uklad/wyboczenie.ts';
 import { jestObliczona, widziany, wynikRamy } from '../src/uklad/wynik.ts';
 import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
@@ -53,8 +53,8 @@ describe('zdania o wyboczeniu', () => {
   it('żelbet ma inną granicę niż stal i mówi o rysach, a stal nie', () => {
     const [stal, zelbet] = [stoi(wspornik(EULER_WSPORNIKA / 20)), { ...stoi(wspornik(EULER_WSPORNIKA / 20)), zelbet: true }];
 
-    expect(zdanieDrugiegoRzedu(stal)).toContain('PN-EN 1993-1-1, 5.2.1(3)');
-    expect(zdanieDrugiegoRzedu(zelbet)).toContain('PN-EN 1992-1-1, 5.8.2(6)');
+    expect(zdanieDrugiegoRzedu(stal)).toContain('PN-EN 1993-1-1:2006, 5.2.1(3)');
+    expect(zdanieDrugiegoRzedu(zelbet)).toContain('PN-EN 1992-1-1:2008, 5.8.2(6)');
     expect(zalozeniaWyboczenia(wspornik(1), stal).join(' ')).not.toContain('zarysowane');
     expect(zalozeniaWyboczenia(wspornik(1), zelbet).join(' ')).toContain('zarysowane');
   });
@@ -97,7 +97,7 @@ describe('wyboczenie na ekranie ramy', () => {
   it('postać na rysunku: utwierdzony dół stoi, a góra wspornika wychyla się najdalej', () => {
     const u = wspornik(10);
     const { postac } = stoi(u);
-    const ksztalt = [osOdksztalcona(postac.wynik, postac.stan, 0, CZESCI_RUCHU).map((v) => v / 1000)];
+    const ksztalt = [rownomiernie(osOdksztalcona(postac.wynik, postac.stan, 0, CZESCI_RUCHU).map((v) => v / 1000))];
     const punkty = sciezkaRuchu(u, { ...PIERWSZA, s: 100, srodek: { x: 0, y: 0, z: 0 }, cx: 0, cy: 0 }, ksztalt, 0.5).slice(1).split('L').map((q) => q.split(' ').map(Number));
 
     expect(punkty).toHaveLength(CZESCI_RUCHU + 1);

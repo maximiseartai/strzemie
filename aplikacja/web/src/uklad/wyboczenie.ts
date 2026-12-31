@@ -1,3 +1,4 @@
+import { NORMY, type IdNormy } from '@strzemie/silnik';
 import { zapis, zapisKrotko } from '@strzemie/silnik/zapis';
 import { PROGI_DRUGIEGO_RZEDU, ramaWKombinacjach, skladKombinacji, statecznoscRamy, type StatecznoscRamy, type Uklad, type WynikStatecznosci } from '@strzemie/uklady';
 import { jestKratownica, nazwaPreta, pret } from './model.ts';
@@ -16,6 +17,8 @@ export function policzWyboczenie(u: Uklad, w: Obliczona): WyboczenieNaEkranie {
 
   return { wynik, kombinacja: r?.ok && kombinacja ? opisKombinacji(u, skladKombinacji(r, kombinacja)) : null };
 }
+
+export const punktNormy = ({ norma, punkt }: { norma: IdNormy; punkt: string }): string => `${NORMY[norma].znak}, ${punkt}`;
 
 const NA_PROCENTY = 100;
 
@@ -48,12 +51,12 @@ function przyrostSlownie(powiekszenie: number | null): string {
 export function zdanieDrugiegoRzedu({ potrzeba, powiekszenie, zelbet }: Pick<StatecznoscRamy, 'potrzeba' | 'powiekszenie' | 'zelbet'>): string {
   const { stal, zwiekszenie, zelbet: beton } = PROGI_DRUGIEGO_RZEDU;
   const przyrost = przyrostSlownie(powiekszenie);
-  const granica = zelbet ? `Norma pozwala pominąć mniej niż ${zapis(beton.przyrost * NA_PROCENTY, 0)}% (${beton.punkt}).` : `Norma pozwala go pominąć, gdy mnożnik ma co najmniej ${stal.mnoznik} (${stal.punkt}).`;
+  const granica = zelbet ? `Norma pozwala pominąć mniej niż ${zapis(beton.przyrost * NA_PROCENTY, 0)}% (${punktNormy(beton)}).` : `Norma pozwala go pominąć, gdy mnożnik ma co najmniej ${stal.mnoznik} (${punktNormy(stal)}).`;
 
   switch (potrzeba) {
     case 'pomijalny': return `Drugiego rzędu nie trzeba liczyć. Momenty od przechyłu wzrosłyby o ${przyrost}. ${granica}`;
     case 'zwiekszenie': return `Trzeba uwzględnić drugi rząd. Momenty od przechyłu rosną o ${przyrost}, bo mnoży się je przez 1/(1 − 1/α). ${granica}`;
-    case 'dokladny': return `Drugi rząd trzeba policzyć dokładnie, bo poniżej mnożnika ${zwiekszenie.mnoznik} sam współczynnik nie wystarcza (${zwiekszenie.punkt}). Pomogą grubsze słupy albo stężenie.`;
+    case 'dokladny': return `Drugi rząd trzeba policzyć dokładnie, bo poniżej mnożnika ${zwiekszenie.mnoznik} sam współczynnik nie wystarcza (${punktNormy(zwiekszenie)}). Pomogą grubsze słupy albo stężenie.`;
     case 'wyboczona': return 'Pogrub najbardziej ściskane słupy albo dodaj stężenie.';
     default: return potrzeba satisfies never;
   }

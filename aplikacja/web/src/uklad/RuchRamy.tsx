@@ -23,15 +23,52 @@ const KOLYSAN_NA_SEKUNDE = 0.45;
 
 const lamana = (punkty: readonly Px[]): string => punkty.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${zKropka(x)} ${zKropka(y)}`).join('');
 
-export function sciezkaRuchu(u: Uklad, k: Kamera, ksztalt: readonly Float32Array[], metrow: number): string {
+export interface KsztaltPreta {
+  t: readonly number[];
+  d: ArrayLike<number>;
+}
+
+export interface PrzegubNaRysunku {
+  nr: number;
+  t: number;
+}
+
+const ROWNO = Array.from({ length: CZESCI_RUCHU + 1 }, (_, i) => i / CZESCI_RUCHU);
+
+export const rownomiernie = (d: ArrayLike<number>): KsztaltPreta => ({ t: ROWNO, d });
+
+const PROMIEN_PRZEGUBU_PX = 5;
+
+const OD_KONCA = 0.03;
+
+export function kolkaPrzegubow(u: Uklad, k: Kamera, ksztalt: readonly KsztaltPreta[], przeguby: readonly PrzegubNaRysunku[], metrow: number): string {
+  const E = rzut(k);
+  const r = PROMIEN_PRZEGUBU_PX;
+
+  return przeguby.map(({ nr, t: gdzie }) => {
+    const p = u.prety[nr]!;
+    const [a, b] = konce(u, p);
+    const { t, d } = ksztalt[nr]!;
+    const przy = Math.min(Math.max(gdzie, OD_KONCA), 1 - OD_KONCA);
+    const i = Math.max(0, t.findLastIndex((v, j) => j < t.length - 1 && v <= przy));
+    const czesc = (przy - t[i]!) / (t[i + 1]! - t[i]!);
+    const ruch = (os: number): number => metrow * (d[3 * i + os]! + (d[3 * (i + 1) + os]! - d[3 * i + os]!) * czesc);
+    const { x, y, z } = miedzy(a, b, przy);
+    const [ex, ey] = E({ x: x + ruch(0), y: y + ruch(1), z: z + ruch(2) });
+
+    return `M${zKropka(ex - r)} ${zKropka(ey)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  }).join('');
+}
+
+export function sciezkaRuchu(u: Uklad, k: Kamera, ksztalt: readonly KsztaltPreta[], metrow: number): string {
   const E = rzut(k);
 
   return u.prety.map((p, nr) => {
     const [a, b] = konce(u, p);
-    const d = ksztalt[nr]!;
+    const { t, d } = ksztalt[nr]!;
 
-    return lamana(Array.from({ length: CZESCI_RUCHU + 1 }, (_, i) => {
-      const { x, y, z } = miedzy(a, b, i / CZESCI_RUCHU);
+    return lamana(t.map((gdzie, i) => {
+      const { x, y, z } = miedzy(a, b, gdzie);
 
       return E({ x: x + metrow * d[3 * i]!, y: y + metrow * d[3 * i + 1]!, z: z + metrow * d[3 * i + 2]! });
     }));
@@ -40,15 +77,19 @@ export function sciezkaRuchu(u: Uklad, k: Kamera, ksztalt: readonly Float32Array
 
 interface PropsRuchu {
   u: Uklad;
-  ksztalt: readonly Float32Array[];
+  ksztalt: readonly KsztaltPreta[];
   opis: string;
   wObieStrony: boolean;
+  przeguby?: readonly PrzegubNaRysunku[];
 }
 
-function Ruch({ u, k, ksztalt, wObieStrony }: Omit<PropsRuchu, 'opis'> & { k: Kamera }) {
+const BEZ_PRZEGUBOW: readonly PrzegubNaRysunku[] = [];
+
+function Ruch({ u, k, ksztalt, wObieStrony, przeguby = BEZ_PRZEGUBOW }: Omit<PropsRuchu, 'opis'> & { k: Kamera }) {
   const gra = useKolysanie((s) => s.gra);
   const linia = useRef<SVGPathElement>(null);
   const druga = useRef<SVGPathElement>(null);
+  const kolka = useRef<SVGPathElement>(null);
   const faza = useRef(0);
 
   useEffect(() => {
@@ -56,6 +97,7 @@ function Ruch({ u, k, ksztalt, wObieStrony }: Omit<PropsRuchu, 'opis'> & { k: Ka
 
     const rysuj = (ile: number, naDrugiej: number | null) => {
       linia.current?.setAttribute('d', sciezkaRuchu(u, k, ksztalt, ile * najdalej));
+      kolka.current?.setAttribute('d', kolkaPrzegubow(u, k, ksztalt, przeguby, ile * najdalej));
       druga.current?.setAttribute('d', naDrugiej === null ? '' : sciezkaRuchu(u, k, ksztalt, naDrugiej * najdalej));
     };
 
@@ -79,17 +121,18 @@ function Ruch({ u, k, ksztalt, wObieStrony }: Omit<PropsRuchu, 'opis'> & { k: Ka
     id = requestAnimationFrame(klatka);
 
     return () => cancelAnimationFrame(id);
-  }, [u, k, ksztalt, gra, wObieStrony]);
+  }, [u, k, ksztalt, gra, wObieStrony, przeguby]);
 
   return (
     <g pointerEvents="none">
       <path ref={druga} className={css.drugi} />
       <path ref={linia} className={css.ruch} data-ruch="" />
+      <path ref={kolka} className={css.przegub} data-przeguby="" />
     </g>
   );
 }
 
-export function RysunekRuchu({ u, ksztalt, opis, wObieStrony }: PropsRuchu) {
+export function RysunekRuchu({ u, ksztalt, opis, wObieStrony, przeguby }: PropsRuchu) {
   const [podlacz, { szer, wys }] = useRozmiar();
   const bez = useMemo((): Uklad => ({ ...u, obciazenia: [] }), [u]);
   const [az, el] = [useKamera((s) => s.az), useKamera((s) => s.el)];
@@ -103,7 +146,7 @@ export function RysunekRuchu({ u, ksztalt, opis, wObieStrony }: PropsRuchu) {
         <svg width={szer} height={wys} role="img" aria-label={opis} className={cssRysunku.nakladka}>
           <path className={css.cien} d={u.prety.map((p) => lamana([r.wezly.get(p.od)!, r.wezly.get(p.do)!])).join('')} />
           {r.podpory.map((p) => <g key={p.wezel} className={cssWykresow.podpora} transform={p.transform}><path className={cssWykresow.podloze} d={p.znak.podloze} /><path d={p.znak.kreski + p.znak.naBelce} /></g>)}
-          <Ruch u={u} k={k} ksztalt={ksztalt} wObieStrony={wObieStrony} />
+          <Ruch u={u} k={k} ksztalt={ksztalt} wObieStrony={wObieStrony} {...(przeguby && { przeguby })} />
           {nazwy.map(({ wezel, x, y }) => <text key={wezel} className={cssRysunku.litera} data-nazwa={wezel} x={x} y={y}>{wezel}</text>)}
         </svg>
       ) : null}

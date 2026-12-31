@@ -6,14 +6,14 @@ import { useKolysanie } from '../stan/kolysanie.ts';
 import { Przycisk, Pusto } from '../ui/index.tsx';
 import cssWykresow from '../wykresy/wykresy.module.css';
 import { jestKratownica } from './model.ts';
-import { CZESCI_RUCHU, RysunekRuchu } from './RuchRamy.tsx';
+import { CZESCI_RUCHU, rownomiernie, RysunekRuchu, type KsztaltPreta } from './RuchRamy.tsx';
 import css from './ruch.module.css';
 import { policzWyboczenie, wierszeWyboczenia, zalozeniaWyboczenia, zdanieDrugiegoRzedu, zdanieKratownicy, zdanieWyboczenia } from './wyboczenie.ts';
 import type { Obliczona } from './wynik.ts';
 
 const MM_NA_M = 1000;
 
-const ksztaltPostaci = (u: Uklad, { postac }: StatecznoscRamy): Float32Array[] => u.prety.map((_, nr) => osOdksztalcona(postac.wynik, postac.stan, nr, CZESCI_RUCHU).map((v) => v / MM_NA_M));
+const ksztaltPostaci = (u: Uklad, { postac }: StatecznoscRamy): KsztaltPreta[] => u.prety.map((_, nr) => rownomiernie(osOdksztalcona(postac.wynik, postac.stan, nr, CZESCI_RUCHU).map((v) => v / MM_NA_M)));
 
 function Slupy({ u, s }: { u: Uklad; s: StatecznoscRamy }) {
   const wiersze = wierszeWyboczenia(u, s);

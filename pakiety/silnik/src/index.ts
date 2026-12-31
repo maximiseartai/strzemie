@@ -44,6 +44,9 @@ export { obrysObszaru, obszarKlockow, type Obszar } from './przekroj/pasma-klock
 
 export { jestDwuteownikiem, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
 
+export { wskaznikPlastyczny } from './przekroj/wskaznik-plastyczny.ts';
+
+
 export {
   najwiekszaSigma, poleKlockow, przekrojKlockow, punktyDoSprawdzenia, sigmaKlockow, skrajneSigma, tauPoWysokosci, wMaterial, wypadkoweTau, znajdzWymiar,
   type PrzekrojKlockow, type PunktWykresu, type SilyKlockow, type StanKlocka,
