@@ -1,0 +1,149 @@
+import { ID_CIEZARU_WLASNEGO, MATERIALY_WARSTW, OPIS_UZYTKOWANIA, type Strop, type Warstwa } from '@strzemie/silnik';
+import { dobierzProfil, przekrojDwuteowy, SERIE_BELEK, type Dobor } from '@strzemie/stal';
+import {
+  bezCiezaruBelki, OGRANICZENIA, policzBelkeStalowa, STAL, type BelkaStalowaUkladu, type ElementBelkaStalowa, type KtoTrzymaPasUkladu, type Uklad, type WiezyWezla, type WynikBelkiStalowej,
+} from '@strzemie/uklady';
+import { przekrojProfilu } from './profil-stalowy.ts';
+import { ustawProfil } from './uklad.ts';
+import { stropyWUkladzie, ulozStrop } from './warstwy-rygla.ts';
+
+export const ID_BELKI_STALOWEJ = 'belka';
+
+const PRET = 'AB';
+
+const [NIE, TAK] = ['wolny', 'zablokowany'] as const;
+
+const PRZEGUB: WiezyWezla = { x: TAK, y: TAK, z: TAK, wokolX: NIE, wokolY: NIE, wokolZ: NIE };
+
+const PRZESUWNA: WiezyWezla = { ...PRZEGUB, x: NIE };
+
+const warstwa = (nazwa: (typeof MATERIALY_WARSTW)[number]['nazwa'], grubosc: number): Warstwa => ({ ...MATERIALY_WARSTW.find((m) => m.nazwa === nazwa)!, grubosc });
+
+const STROP_NA_START: Strop = {
+  id: 'strop', nazwa: 'Strop', warstwy: [warstwa('Jastrych', 50), warstwa('Żelbet', 120)], uzytkowanie: 'B', q: OPIS_UZYTKOWANIA.B.q, scianki: 0, rozklad: { rodzaj: 'pasmo', szerokosc: 2.5 },
+};
+
+export function belkaStalowaNaStart(): Uklad {
+  const przekroj = przekrojProfilu('IPE 300');
+
+  const goly: Uklad = {
+    rodzaj: 'uklad', wersja: 2, nazwa: 'Belka stalowa', ruchy: [...OGRANICZENIA.plaski], materialy: [STAL], przekroje: [przekroj],
+    wezly: [{ id: 'A', x: 0, y: 0, z: 0, podpora: { wiezy: PRZEGUB } }, { id: 'B', x: 6, y: 0, z: 0, podpora: { wiezy: PRZESUWNA } }],
+    prety: [{ id: PRET, od: 'A', do: 'B', przekroj: przekroj.id, material: STAL.id }],
+    przypadki: [{ id: ID_CIEZARU_WLASNEGO, nazwa: 'Ciężar własny', dzialanie: 'G', ciezarWlasny: true }], obciazenia: [], obwiednia: {},
+    elementy: [{ id: ID_BELKI_STALOWEJ, rodzaj: 'belkaStalowa', prety: [PRET], gatunek: 'S235', gornyPas: { trzyma: 'nikt' } }],
+  };
+
+  return ulozStrop(goly, STROP_NA_START, [[PRET]]);
+}
+
+export const jestBelkaStalowa = (e: NonNullable<Uklad['elementy']>[number]): e is ElementBelkaStalowa => e.rodzaj === 'belkaStalowa';
+
+export const elementStalowy = (u: Uklad): ElementBelkaStalowa => u.elementy!.find(jestBelkaStalowa)!;
+
+export function zmienElementStalowy(u: Uklad, zmiana: Partial<Omit<ElementBelkaStalowa, 'id' | 'rodzaj' | 'prety'>>): Uklad {
+  return { ...u, elementy: u.elementy!.map((e) => (jestBelkaStalowa(e) ? { ...e, ...zmiana } : e)) };
+}
+
+export const rozpietoscBelki = ({ wezly }: Uklad): number => Math.max(...wezly.map((w) => w.x)) - Math.min(...wezly.map((w) => w.x));
+
+export function ustawRozpietoscBelki(u: Uklad, L: number): Uklad {
+  const [poczatek, ile] = [Math.min(...u.wezly.map((w) => w.x)), L / rozpietoscBelki(u)];
+
+  return {
+    ...u, wezly: u.wezly.map((w) => ({ ...w, x: poczatek + (w.x - poczatek) * ile })),
+    obciazenia: u.obciazenia.map((o) => (o.rodzaj === 'liniowe' ? { ...o, x1: o.x1 * ile, x2: o.x2 * ile } : o)),
+  };
+}
+
+export const profilBelki = (u: Uklad): string => u.przekroje.flatMap((p) => (p.rodzaj === 'wlasny' && p.nazwa !== undefined && przekrojDwuteowy(p.nazwa) ? [p.nazwa] : []))[0]!;
+
+export const ustawProfilBelki = (u: Uklad, nazwa: string): Uklad => ustawProfil(u, new Set(elementStalowy(u).prety), nazwa);
+
+export const stropBelki = (u: Uklad): Strop | null => stropyWUkladzie(u)[0] ?? null;
+
+export const rozstawBelek = (strop: Strop): number => strop.rozklad.szerokosc;
+
+export const ustawRozstawBelek = (u: Uklad, strop: Strop, szerokosc: number): Uklad => ulozStrop(u, { ...strop, rozklad: { ...strop.rozklad, szerokosc } });
+
+const SRODEK = 0.5;
+
+export function ustawKtoTrzyma(u: Uklad, trzyma: KtoTrzymaPasUkladu['trzyma']): Uklad {
+  switch (trzyma) {
+    case 'nikt':
+    case 'plyta': return zmienElementStalowy(u, { gornyPas: { trzyma } });
+    case 'belki': return zmienElementStalowy(u, { gornyPas: { trzyma, czescDlugosci: [SRODEK] } });
+    default: return trzyma satisfies never;
+  }
+}
+
+export const KROK_STEZENIA_M = { zwykly: 0.05, drobny: 0.01 } as const;
+
+export function czescDlugosciZMetrow(xM: number, rozpietoscM: number, krok: number = KROK_STEZENIA_M.zwykly): number {
+  const wMetrach = Math.min(Math.max(Math.round(xM / krok) * krok, krok), rozpietoscM - krok);
+
+  return wMetrach / rozpietoscM;
+}
+
+function miejsca(u: Uklad): readonly number[] {
+  const { gornyPas } = elementStalowy(u);
+
+  return gornyPas.trzyma === 'belki' ? gornyPas.czescDlugosci.toSorted((a, b) => a - b) : [];
+}
+
+const zMiejscami = (u: Uklad, czescDlugosci: number[]): Uklad => zmienElementStalowy(u, { gornyPas: czescDlugosci.length > 0 ? { trzyma: 'belki', czescDlugosci } : { trzyma: 'nikt' } });
+
+const MIEDZY_STEZENIAMI_M = 0.2;
+
+export interface ZakresStezenia {
+  od: number;
+  do: number;
+}
+
+export function zakresStezenia(u: Uklad, nr: number): ZakresStezenia {
+  const [wszystkie, L] = [miejsca(u), rozpietoscBelki(u)];
+  const [przed, za] = [wszystkie[nr - 1], wszystkie[nr + 1]];
+
+  return { od: przed === undefined ? KROK_STEZENIA_M.zwykly : przed * L + MIEDZY_STEZENIAMI_M, do: za === undefined ? L - KROK_STEZENIA_M.zwykly : za * L - MIEDZY_STEZENIAMI_M };
+}
+
+export const gdzieStezenieM = (u: Uklad, nr: number): number => miejsca(u)[nr]! * rozpietoscBelki(u);
+
+export function przesunStezenie(u: Uklad, nr: number, czesc: number): Uklad {
+  const L = rozpietoscBelki(u);
+  const { od, do: najdalej } = zakresStezenia(u, nr);
+  const t = Math.min(Math.max(czesc * L, od), Math.max(najdalej, od)) / L;
+
+  return zMiejscami(u, miejsca(u).map((stare, i) => (i === nr ? t : stare)));
+}
+
+export const usunStezenie = (u: Uklad, nr: number): Uklad => zMiejscami(u, miejsca(u).filter((_, i) => i !== nr));
+
+export const NAJWIECEJ_STEZEN = 7;
+
+export function rozstawStezeniaRowno(u: Uklad, ile: number): Uklad {
+  return zMiejscami(u, Array.from({ length: Math.min(ile, NAJWIECEJ_STEZEN) }, (_, i) => (i + 1) / (Math.min(ile, NAJWIECEJ_STEZEN) + 1)));
+}
+
+const policzone = new WeakMap<Uklad, Map<string, WynikBelkiStalowej>>();
+
+export function wynikBelkiStalowej(u: Uklad, id = elementStalowy(u).id): WynikBelkiStalowej {
+  const wDokumencie = policzone.get(u) ?? new Map<string, WynikBelkiStalowej>();
+  const wynik = wDokumencie.get(id) ?? policzBelkeStalowa(u, id);
+  policzone.set(u, wDokumencie.set(id, wynik));
+
+  return wynik;
+}
+
+const dobrane = new WeakMap<BelkaStalowaUkladu, Dobor>();
+
+export function najlzejszyProfil(b: BelkaStalowaUkladu): Dobor {
+  const jest = dobrane.get(b);
+
+  if (jest) return jest;
+  const { rozpietoscM, gatunek, ktoTrzyma, obciazenieNa, metoda, ugiecieGraniczne } = b.belka;
+  const nowy = dobierzProfil({ rozpietoscM, gatunek, ktoTrzyma, obciazenieNa, metoda, ugiecieGraniczne, skladniki: bezCiezaruBelki(b.obciazenie), parametry: b.parametry }, SERIE_BELEK);
+  dobrane.set(b, nowy);
+
+  return nowy;
+}

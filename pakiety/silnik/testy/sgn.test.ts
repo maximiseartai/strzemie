@@ -8,6 +8,7 @@ import {
   dlugoscZakotwienia, nosnosciWzdluz, nosnoscScinania, nosnoscSkrecania, nosnoscZginania, podzialPretow, sladSprawdzenia,
   type IdSprawdzeniaSgn, type Strona,
 } from '../src/sgn/index.ts';
+import { policzTex } from './policz-tex.ts';
 
 // --- Narzędzia ---
 
@@ -549,20 +550,6 @@ describe('warunki konstrukcyjne', () => {
 });
 
 // --- Ślad ---
-
-/** Liczy wartość podstawienia zapisanego w LaTeX-u. Zna tylko te polecenia, których używa silnik. */
-function policzTex(tex: string): number {
-  let s = tex.replaceAll('{,}', '.');
-  const ulamek = /\\frac\{([^{}]*)\}\{([^{}]*)\}/;
-  while (/\\frac|\\sqrt|\^\{/.test(s)) {
-    const przed = s;
-    s = s.replace(ulamek, '(($1)/($2))').replace(/\\sqrt\{([^{}]*)\}/, 'Math.sqrt($1)').replace(/\^\{([^{}]*)\}/, '**($1)');
-    if (s === przed) throw new Error(`Nieznany zapis: ${s}`);
-  }
-  s = s.replaceAll(String.raw`\cdot`, '*').replaceAll('^', '**').replaceAll(String.raw`\max`, 'Math.max').replaceAll(String.raw`\min`, 'Math.min').replaceAll(';', ',');
-  if (!/^[\d\s.,+\-*/()]*$/.test(s.replaceAll(/Math\.(sqrt|max|min)/g, ''))) throw new Error(`Nieznany zapis: ${s}`);
-  return new Function(`return ${s}`)() as number;
-}
 
 describe('ślad obliczeń', () => {
   const PRZYPADKI: [nazwa: string, p: Projekt, q: number, T: number][] = [

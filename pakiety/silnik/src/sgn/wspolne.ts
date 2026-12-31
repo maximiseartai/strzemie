@@ -7,7 +7,7 @@ import type { Strona } from '../przekroj/geometria.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
 import type { ZwezonaPolka } from '../przekroj/wspolpraca.ts';
 import type { GrupaPretow, Parametry } from '../schemat.ts';
-import type { Krok, Sprawdzenie, Tablica } from '../wyniki.ts';
+import type { Krok, Tablica } from '../wyniki.ts';
 import { pl, tex, texKrotko } from '../zapis.ts';
 
 export type { Strona } from '../przekroj/geometria.ts';
@@ -160,35 +160,7 @@ export function najmniejszeD(model: Model, sekcja: Sekcja): number {
 
 // --- Sprawdzenia ---
 
-/** Skutek przez nośność. Zerowy skutek nie wymaga żadnej nośności, a niezerowy przy jej braku daje nieskończoność. */
-export const stosunek = (skutek: number, nosnosc: number): number => (skutek <= 0 ? 0 : skutek / nosnosc);
-
-/** Progi z research/04: do 90% spełnione, do 100% blisko granicy. Wynik, którego nie da się policzyć (NaN), nigdy nie jest spełniony. */
-export const statusWytezenia = (wytezenie: number): Sprawdzenie['status'] =>
-  wytezenie <= 0.9 ? 'spelnione' : wytezenie <= 1 ? 'blisko' : 'przekroczone';
-
-type Dane = Omit<Sprawdzenie, 'wytezenie' | 'status' | 'opis'> & {
-  opis: { dobrze: string; zle: string };
-  /** Gdy podane, zastępuje stosunek wartości do granicy. */
-  wytezenie?: number;
-};
-
-export function sprawdzenie({ opis, ...dane }: Dane): Sprawdzenie {
-  const { wartosc, granica, warunek } = dane;
-  const wytezenie = dane.wytezenie ?? (warunek === 'max' ? stosunek(wartosc, granica) : stosunek(granica, wartosc));
-  const status = statusWytezenia(wytezenie);
-  return { ...dane, wytezenie, status, opis: status === 'przekroczone' ? opis.zle : opis.dobrze };
-}
-
-/** Warunek spełniony albo nie, np. klasa betonu lub liczba prętów w narożu. Trafienie dokładnie w granicę nie jest „blisko”. */
-export function zeroJedynkowe(dane: Dane): Sprawdzenie {
-  const wynik = sprawdzenie(dane);
-  return wynik.status === 'blisko' ? { ...wynik, status: 'spelnione' } : wynik;
-}
-
-export const nieDotyczy = (
-  dane: Pick<Sprawdzenie, 'id' | 'nazwa' | 'grupa' | 'punkt' | 'warunek' | 'jednostka' | 'opis'>,
-): Sprawdzenie => ({ ...dane, wartosc: 0, granica: 0, wytezenie: 0, x: null, status: 'nieDotyczy' });
+export { nieDotyczy, sprawdzenie, statusWytezenia, stosunek, zeroJedynkowe } from '../sprawdzenie.ts';
 
 /** @param remis rozstrzyga między równymi, np. na płaskim wierzchołku przesuniętego wykresu momentów */
 export function indeksNajwiekszego(t: Tablica, remis: (i: number) => number = () => 0): number {

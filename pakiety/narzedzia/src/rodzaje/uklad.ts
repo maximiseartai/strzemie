@@ -1,7 +1,7 @@
 import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { analizuj, ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
-import { czemuBezOceny, maWybraneZbrojenie, oceniaProgram } from '@strzemie/edycja/ocena-pretow';
+import { czemuBezOceny, maWybraneZbrojenie, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { liczonaSprezyscie, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
 import { maPrzykladoweZbrojenie, rygielRamy } from '@strzemie/edycja/rygiel';
 import { KLIMAT_NA_POCZATEK, czegoKlimatNieDal, wMiejscowosci } from '@strzemie/edycja/klimat';
@@ -64,7 +64,7 @@ export function rachunekPreta(u: Uklad, id: string): Rachunek {
   return { ...r, nieObejmuje: [rygiel.uwaga, ...r.nieObejmuje], uwagi: [...(maPrzykladoweZbrojenie(rygiel.poczatek) ? [informacja(PRETY_PRZYKLADOWE)] : []), ...ostrzezeniaRamy(u), ...r.uwagi] };
 }
 
-export const zZelbetu = (u: Uklad): Pret[] => u.prety.filter((p) => oceniaProgram(u, p));
+export const zZelbetu = (u: Uklad): Pret[] => u.prety.filter((p) => otwieraSieJakZelbet(u, p));
 
 function niesprawdzonePrety(u: Uklad): string[] {
   const bezZbrojenia = zZelbetu(u).filter((p) => !maWybraneZbrojenie(u, p)).map((p) => p.id);

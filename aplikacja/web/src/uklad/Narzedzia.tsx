@@ -33,7 +33,7 @@ import { nazwaKsztaltuPreta } from './nazwy-przekrojow.ts';
 import { dodajOsiadanie, trzymaneRuchy } from '@strzemie/edycja/osiadanie';
 import { NastepnyKrok, pierwszaZla, useOceny } from './Odpowiedz.tsx';
 import { otworzPretRamy } from './otworz.ts';
-import { czemuBezOceny, oceniaProgram } from '@strzemie/edycja/ocena-pretow';
+import { czemuBezOceny, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
 import { PolaOsi } from './Osie.tsx';
 import { jestProfilem } from '@strzemie/edycja/profil-stalowy';
@@ -353,7 +353,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
       {sily && !p.praca ? <UgieciePreta u={u} id={p.id} /> : null}
       {dlaczego && sily ? <p className={css.dopisek}>{dlaczego}</p> : null}
       <Przyciski>
-        {jeden && sily && oceniaProgram(u, p) ? <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(p.id)}>{rola(u, p) === 'slup' ? 'Otwórz jak słup' : rygiel.length > 1 ? `Otwórz ${nazwaRygla(u, p).toLowerCase().replace(/ .*/, '')} ${nazwaRygla(u, p).replace(/^\S+ /, '')} jak belkę` : 'Otwórz jak belkę'}</Przycisk> : null}
+        {jeden && sily && otwieraSieJakZelbet(u, p) ? <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(p.id)}>{rola(u, p) === 'slup' ? 'Otwórz jak słup' : rygiel.length > 1 ? `Otwórz ${nazwaRygla(u, p).toLowerCase().replace(/ .*/, '')} ${nazwaRygla(u, p).replace(/^\S+ /, '')} jak belkę` : 'Otwórz jak belkę'}</Przycisk> : null}
         {jeden && sily && jestObliczona(wynik) && maNaprezenia(u, p) ? <Przycisk znak={ZnakKlockow} onClick={() => otworzNaprezenia({ u, w: wynik, co }, p.id)}>Naprężenia</Przycisk> : null}
         {p.praca ? null : <Przycisk znak={ZNAK_OBCIAZENIA.liniowe} onClick={() => polozObciazenie(prety.reduce((r, q) => dodajRozlozone(r.u, q.id, rysowanie().rozlozone.q, 'dol', schemat), { u, id: '' }))}>Obciążenie</Przycisk>}
         {prety.every((q) => rola(u, q) === 'rygiel') ? <DodajStropRamie u={u} rygle={prety.map((q) => q.id)} /> : null}

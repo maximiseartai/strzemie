@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import { wczytajTresc } from '@strzemie/dokumenty';
+import {
+  belkaStalowaNaStart, czescDlugosciZMetrow, elementStalowy, ID_BELKI_STALOWEJ, profilBelki, przesunStezenie, rozstawStezeniaRowno, rozstawBelek, rozpietoscBelki, stropBelki, ustawKtoTrzyma, ustawProfilBelki, ustawRozpietoscBelki, ustawRozstawBelek,
+  usunStezenie, zmienElementStalowy,
+} from '@strzemie/edycja/belka-stalowa';
+import { czemuBezOceny, oceniaProgram, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
+import { dodajRozlozone, uporzadkuj } from '@strzemie/edycja/uklad';
+import { PRET_POZA_PROGRAMEM } from '@strzemie/edycja/zastrzezenia';
+import { belkaZProfilem, dobierzProfil, przekrojDwuteowy } from '@strzemie/stal';
+import { bezCiezaruBelki, policzBelkeStalowa, zbudujGotowy, type BelkaStalowaUkladu, type Uklad } from '@strzemie/uklady';
+import { opisRamy } from '../src/opis/rama/tresc.ts';
+import { odpowiedzStali } from '../src/stal/slowa.ts';
+import { jestSamaBelkaStalowa } from '../src/stan/uklad.ts';
+
+const START = belkaStalowaNaStart();
+
+function policz(u: Uklad): BelkaStalowaUkladu {
+  const w = policzBelkeStalowa(u, ID_BELKI_STALOWEJ);
+
+  if (!w.ok) throw new Error(w.uwagi[0]!.tresc);
+
+  return w;
+}
+
+describe('belka stalowa jako rama z jednym prętem', () => {
+  it('zapisuje się, wraca taka sama i sprzątanie dokumentu jej nie gubi', () => {
+    expect(wczytajTresc(JSON.parse(JSON.stringify(START)))).toEqual(START);
+    expect(uporzadkuj(START).elementy).toEqual(START.elementy);
+    expect(jestSamaBelkaStalowa(START)).toBe(true);
+  });
+
+  it('siły z ramy i z rachunku samej belki to te same liczby, więc dobór i sprawdzenie nie mogą się rozejść', () => {
+    for (const u of [START, ustawRozpietoscBelki(ustawProfilBelki(START, 'HEB 220'), 7.35), ustawRozstawBelek(START, stropBelki(START)!, 3.1)]) {
+      const w = policz(u);
+      const { obciazenie } = belkaZProfilem({ ...w.belka, skladniki: bezCiezaruBelki(w.obciazenie), parametry: w.parametry }, przekrojDwuteowy(profilBelki(u))!);
+
+      for (const k of ['ciezarBelkiKNm', 'staleKNm', 'zmienneKNm', 'obliczenioweKNm', 'charakterystyczneKNm'] as const) expect(w.obciazenie[k], k).toBeCloseTo(obciazenie[k], 9);
+    }
+  });
+
+  it('kroki zaczynają się od kN na metr kwadratowy, gdy obciążenie jest ze stropu', () => {
+    const { pas, kroki } = policz(START);
+
+    expect(pas).toMatchObject({ rozstawM: 2.5, zmienneKNm2: 3 });
+    expect(pas!.staleKNm2).toBeCloseTo(1.05 + 3, 9);
+    expect(kroki.find((g) => g.id === 'obciazenie')!.kroki[0]!.podstawienie).toContain('4{,}05 \\cdot 2{,}5');
+    expect(policz(dodajRozlozone(START, 'AB', 2, 'dol').u).pas).toBeNull();
+  });
+
+  it('gdy ktoś zmieni schemat, program mówi, że takiej belki jeszcze nie liczy, zamiast policzyć inną', () => {
+    const utwierdzona = { ...START, wezly: START.wezly.map((w) => ({ ...w, podpora: { wiezy: { ...w.podpora!.wiezy, wokolZ: 'zablokowany' as const } } })) };
+    const poPolowie = { ...START, obciazenia: START.obciazenia.map((o) => (o.rodzaj === 'liniowe' ? { ...o, x2: 3 } : o)) };
+
+    for (const u of [utwierdzona, poPolowie]) expect(policzBelkeStalowa(u, ID_BELKI_STALOWEJ)).toMatchObject({ ok: false, uwagi: [{ tresc: expect.stringContaining('swobodnie podpartą') }] });
+  });
+
+  it('profilu spoza tablic ani betonu nie da się zapisać jako belki stalowej', () => {
+    const zMiana = (zmiana: Partial<Uklad>) => () => wczytajTresc(JSON.parse(JSON.stringify({ ...START, ...zmiana })));
+    const [profil] = START.przekroje;
+
+    expect(zMiana({ przekroje: [{ ...profil!, nazwa: 'IPE 301' } as typeof profil & object] })).toThrow('profilu');
+    expect(zMiana({ przekroje: [{ ...profil!, A: 60 } as typeof profil & object] })).toThrow('profilu');
+    expect(zMiana({ materialy: [{ id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 70_000 }] })).toThrow('stalowa');
+    expect(() => zbudujGotowy('ramaPortalowa')).not.toThrow();
+  });
+});
+
+describe('zmiany belki', () => {
+  it('dłuższa belka zachowuje strop na całej długości i stężenie w tej samej części', () => {
+    const u = ustawRozpietoscBelki(ustawKtoTrzyma(START, 'belki'), 8);
+
+    expect(rozpietoscBelki(u)).toBe(8);
+    expect(policz(u).belka.ktoTrzyma).toEqual({ rodzaj: 'belki', gdzieM: [4] });
+    expect(rozstawBelek(stropBelki(u)!)).toBe(2.5);
+  });
+
+  it('stężenie da się przesunąć, dostawić i zabrać, a zabrane ostatnie zostawia pas wolny', () => {
+    const wCwiartce = przesunStezenie(ustawKtoTrzyma(START, 'belki'), 0, czescDlugosciZMetrow(1.52, 6));
+
+    expect(policz(wCwiartce).belka.ktoTrzyma).toMatchObject({ gdzieM: [1.5] });
+    expect(elementStalowy(rozstawStezeniaRowno(START, 2)).gornyPas).toEqual({ trzyma: 'belki', czescDlugosci: [1 / 3, 2 / 3] });
+    expect(elementStalowy(usunStezenie(wCwiartce, 0)).gornyPas).toEqual({ trzyma: 'nikt' });
+    expect([czescDlugosciZMetrow(-1, 6), czescDlugosciZMetrow(9, 6)].map((t) => t * 6)).toEqual([0.05, 5.95]);
+  });
+});
+
+const zdanie = (u: Uklad) => odpowiedzStali(policz(u)).zdanie;
+
+describe('odpowiedź', () => {
+  it('ta sama belka: nic nie trzyma, trzyma belka, trzyma płyta', () => {
+    expect(zdanie(START)).toBe('IPE 300 nie wytrzyma, ucieknie w bok');
+    expect(zdanie(ustawKtoTrzyma(START, 'belki'))).toMatch(/^IPE 300 wytrzyma, zapas \d+%$/);
+    expect(zdanie(ustawKtoTrzyma(START, 'plyta'))).toMatch(/^IPE 300 wytrzyma, zapas \d+%$/);
+    expect(zdanie(ustawRozpietoscBelki(ustawKtoTrzyma(START, 'plyta'), 7.5))).toBe('IPE 300 nie wytrzyma zginania');
+    expect(zdanie(zmienElementStalowy(ustawRozpietoscBelki(ustawKtoTrzyma(START, 'plyta'), 7.5), { gatunek: 'S355' }))).toBe('IPE 300 wytrzyma, ale za bardzo się ugnie');
+  });
+
+  it('dobrany profil naprawdę wystarcza po wstawieniu do dokumentu', () => {
+    const w = policz(START);
+    const { wybrany } = dobierzProfil({ ...w.belka, skladniki: bezCiezaruBelki(w.obciazenie), parametry: w.parametry }, ['IPE', 'HEB']);
+    const po = policz(ustawProfilBelki(START, wybrany!.przekroj.nazwa));
+
+    expect(wybrany!.przekroj.nazwa).toBe('IPE 360');
+    expect(odpowiedzStali(po).przekroczony).toBeNull();
+    expect(Math.max(...po.sprawdzenia.map((s) => (s.grupa === 'konstrukcja' ? 0 : s.wytezenie)))).toBeCloseTo(wybrany!.decyduje!.wytezenie, 9);
+  });
+
+  it('kartka do oddania ma jedną pozycję, tę belkę, i mówi to samo co ekran', () => {
+    const { pozycje, samodzielny } = opisRamy(START);
+
+    expect(samodzielny).toBe(true);
+    expect(pozycje.map((p) => [p.nazwa, p.zle, p.wymiary])).toEqual([['Belka stalowa', true, 'IPE 300']]);
+    expect(pozycje[0]!.zdanie).toContain(zdanie(START));
+  });
+});
+
+function ocena(u: Uklad) {
+  const [p] = u.prety as [Uklad['prety'][number]];
+
+  return { ocenia: oceniaProgram(u, p), jakZelbet: otwieraSieJakZelbet(u, p), czemuNie: czemuBezOceny(u, p) };
+}
+
+describe('kto ocenia pręt', () => {
+  it('belkę stalową ocenia program, ale nie otwiera się ona jak belka żelbetowa', () => {
+    expect(ocena(START)).toEqual({ ocenia: true, jakZelbet: false, czemuNie: null });
+  });
+
+  it('gdy belki stalowej nie da się policzyć, powód jest ten sam, który widać na ekranie', () => {
+    const utwierdzona = { ...START, wezly: START.wezly.map((w) => ({ ...w, podpora: { wiezy: { ...w.podpora!.wiezy, wokolZ: 'zablokowany' as const } } })) };
+
+    expect(ocena(utwierdzona)).toEqual({ ocenia: false, jakZelbet: false, czemuNie: expect.stringContaining('swobodnie podpartą') });
+  });
+
+  it('sam profil stalowy, o którym nikt nie powiedział, kto trzyma pas, dalej nie ma oceny', () => {
+    expect(ocena({ ...START, elementy: [] })).toEqual({ ocenia: false, jakZelbet: false, czemuNie: PRET_POZA_PROGRAMEM });
+  });
+});

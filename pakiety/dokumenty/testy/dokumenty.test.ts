@@ -33,8 +33,8 @@ describe('wczytywanie dokumentu', () => {
 
   it.each([
     ['materiał pręta', { ...rama, materialy: rama.materialy.map((m) => ({ ...m, rodzaj: 'stal', gatunek: 'S235' })) }],
-    ['element ramy', { ...rama, elementy: [{ id: 'R', rodzaj: 'belkaStalowa' }] }],
-    ['element stropu', { ...strop, elementy: strop.elementy.map((e) => ({ ...e, rodzaj: 'belkaStalowa' })) }],
+    ['element ramy', { ...rama, elementy: [{ id: 'R', rodzaj: 'element z przyszłości' }] }],
+    ['element stropu', { ...strop, elementy: strop.elementy.map((e) => ({ ...e, rodzaj: 'element z przyszłości' })) }],
     ['kształt przekroju', { ...projektStartowy(), przekroj: { ksztalt: 'szesciokat' } }],
   ])('nieznany %s każe zaktualizować program', (_, t) => {
     expect(() => wczytajTresc(zPliku(t))).toThrow('nowszej wersji');
