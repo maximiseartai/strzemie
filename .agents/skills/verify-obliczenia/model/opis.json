@@ -67,6 +67,10 @@
       "doliczPoprawki",
       "useCzekaNaPoprawki"
     ],
+    "aplikacja/web/src/uklad/stal-w-tle.ts": [
+      "liczenie",
+      "useStalWTle"
+    ],
     "aplikacja/web/src/teczka/sprawdzanie.ts": [
       "liczenie",
       "nieUdaloSie",
@@ -192,5 +196,5 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "bd842928da61"
+  "potwierdzono": "c428935234ed"
 }

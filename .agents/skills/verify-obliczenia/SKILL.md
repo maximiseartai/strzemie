@@ -52,6 +52,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Obliczenia.tla`
 | `znajdz/praca.ts` | Miejsca `przeglad` (pula) i `wybor`: ocena belki zostaje w pamięci, także gdy nikt już na nią nie czekał. |
 | `uklad/useWidziany.ts`, `uklad/wynik.ts` | Miejsce `obwiednia`: wynik zostaje przy ramie. Liczenie i porażka to osobne stany bez żadnych liczb. |
 | `uklad/poprawki.ts` | Miejsce `rama`: rama po zarysowaniu zostaje przy dokumencie, a po drugiej awarii zostaje przy nim liczba z momentów bez rys. Poprzednia liczba stoi z podpisem i tylko w tej samej ramie, a że nowo otwarta jej nie dostaje, sprawdza `rama-w-tle.test.ts`. |
+| `uklad/stal-w-tle.ts` | Pręty stalowe dużej ramy. Zasady kolejki takie jak w miejscu `zadania`: postęp w kawałkach, a między nimi wątek może przerwać. Oddane pręty zostają w pamięci ramy, także po przerwie, a po drugiej awarii ocenia je sam ekran. Sprawdza to `stal-w-tle.test.ts`. |
 | `teczka/sprawdzanie.ts`, `teczka/Kolumna.tsx` | Miejsce `strop`: każdy element pyta osobno, a program pamięta tylko ostatnią ocenę i ostatnią porażkę elementu. Dobór to jeszcze jeden pytający. Nagłówek trzyma ostatnie zdanie, ale nie zdanie o porażce. |
 | `proba/index.tsx` | Zdanie o porażce znika, gdy zmieni się belka. |
 | `serwer/src/agent/wykonawca-w-watku.ts`, `watek.ts` | Miejsce `serwer`: wiele poleceń naraz, każde z numerem. Awaria i limit czasu odrzucają wszystkie i wymieniają wątek. |
