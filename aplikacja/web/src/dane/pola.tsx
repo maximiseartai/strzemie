@@ -18,6 +18,7 @@ import { doSkrocenia, Skrot } from './skrot.tsx';
 import { grupaPola, rozdzielUwagi } from './uwagi.ts';
 import css from './dane.module.css';
 import type { Znak } from '../ui/znaki.tsx';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
 
 const UwagiKontekst = createContext<ReadonlyMap<string, Uwaga[]>>(new Map());
@@ -190,9 +191,6 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, u
 export const useZaznaczony = (rodzaj: Zaznaczenie['rodzaj']): string | null =>
   useWidok((s) => (s.zaznaczenie?.rodzaj === rodzaj ? s.zaznaczenie.id : null));
 
-/** Tyle rozwijają się grupa i „Więcej”. Dopiero potem pole ma swoje miejsce i można do niego przewinąć. */
-const ROZWIJANIE_MS = 240;
-
 /** Ustawia fokus w polu, do którego poprowadził wynik. */
 function usePoleCelu<T extends HTMLElement>(sciezka: string | undefined): RefObject<T | null> {
   const ref = useRef<T>(null);
@@ -201,7 +199,7 @@ function usePoleCelu<T extends HTMLElement>(sciezka: string | undefined): RefObj
     if (!cel) return;
     ref.current!.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
     useCel.setState({ pole: null });
-    setTimeout(() => ref.current?.scrollIntoView({ block: 'center' }), ROZWIJANIE_MS);
+    void przewinPoRozwinieciu(() => ref.current, { block: 'center' });
   }, [cel]);
   return ref;
 }

@@ -2,14 +2,12 @@
 import { useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { otworz, useWidok, type GrupaDanych } from '../stan/widok.ts';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 
 /** W tej kolejności stoją w panelu i tak prowadzi przez nie Enter. */
 export const KOLEJNOSC: readonly GrupaDanych[] = ['belka', 'przekroj', 'materialy', 'zbrojenie', 'obciazenia'];
 /** Pierwszą literę pokazuje dymek. Druga to dawna nazwa grupy i dalej działa. */
 export const KLAWISZE_GRUPY: Record<GrupaDanych, readonly [string, string?]> = { belka: ['D', 'B'], przekroj: ['K', 'P'], materialy: ['M'], zbrojenie: ['Z'], obciazenia: ['O'] };
-
-/** Dopiero po rozwinięciu grupy pole ma swoje miejsce i można do niego przewinąć. */
-const ROZWIJANIE_MS = 240;
 
 /** Pola, przez które prowadzi Enter. Średnicę wpisuje się razem z liczbą prętów albo rozstawem, więc jej lista ma tylko Tab. */
 const pola = (grupa: Element): HTMLElement[] =>
@@ -26,7 +24,7 @@ export function przejdzDoGrupy(id: GrupaDanych): void {
   const grupa = grupaNaStronie(id);
   const cel = grupa && (pola(grupa)[0] ?? grupa.querySelector<HTMLElement>('[data-tresc] button'));
   cel?.focus({ preventScroll: true });
-  setTimeout(() => cel?.scrollIntoView({ block: 'nearest' }), ROZWIJANIE_MS);
+  void przewinPoRozwinieciu(() => cel, { block: 'nearest' });
 }
 
 /** Następne pole w grupie, potem pierwsze w następnej grupie. Za ostatnim polem kursor znika. */

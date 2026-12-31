@@ -9,6 +9,7 @@ import { NumberField } from '@base-ui/react/number-field';
 import { ChevronDown, Eye, GraduationCap, RotateCcw } from 'lucide-react';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { POLE, Przycisk } from '../ui/index.tsx';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { zJednostka } from './liczby.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
@@ -28,9 +29,7 @@ export interface KrokMetody {
 /** Otwiera krok i przewija do niego. W trybie zgadywania odsłania wszystkie wcześniejsze. */
 export function otworzKrok(id: string): void {
   ustaw((s) => ({ nauka: false, otwarte: s.otwarte.includes(id) ? s.otwarte : [...s.otwarte.filter((k) => k !== 'podstawowy'), id] }));
-  const spokojnie = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Panel rozwija się od następnej klatki, więc wcześniej nie byłoby dokąd przewinąć.
-  requestAnimationFrame(() => setTimeout(() => document.querySelector(`[data-krok-metody="${id}"]`)?.scrollIntoView({ block: 'start', behavior: spokojnie ? 'auto' : 'smooth' }), 220));
+  void przewinPoRozwinieciu(() => document.querySelector(`[data-krok-metody="${id}"]`), { block: 'start', plynnie: true });
 }
 
 export function Kroki({ kroki }: { kroki: readonly KrokMetody[] }) {
