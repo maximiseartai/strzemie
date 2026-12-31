@@ -1,11 +1,17 @@
-import { beforeEach, expect, it, vi } from 'vitest';
 import { projektStartowy, type Projekt } from '@strzemie/silnik';
+import { stropHali } from '@strzemie/strop';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, expect, it, vi } from 'vitest';
 
-import { kopiaZ, otworzZadanie, przywrocZadanie, usePrzemieszczenia, zakonczZmiane, zmienZadanie } from '../src/przemieszczenia/stan.ts';
+import { kopiaZ, otworzZadanie, przywrocZadanie, ustaw, usePrzemieszczenia, wybierzMetode, zakonczZmiane, zmienZadanie } from '../src/przemieszczenia/stan.ts';
 import { zadanieZ, type Zadanie } from '../src/przemieszczenia/zadania.ts';
-import { cofnijNaEkranie } from '../src/stan/dokument.ts';
+import { historia, useHistoria } from '../src/powloka/historia.ts';
+import { otworzTresc } from '../src/stan/dokument.ts';
 import { useHistoriaZadania } from '../src/stan/historia-zadania.ts';
 import { otworzProjekt, useProjekt, zmienProjekt } from '../src/stan/projekt.ts';
+import { useTeczka, zmienTeczke } from '../src/stan/teczka.ts';
+import { useWidok } from '../src/stan/widok.ts';
 
 const { krok, mozna, naZmiane } = useHistoriaZadania.getState();
 
@@ -22,11 +28,13 @@ const wpisujesz = (...stopnie: readonly number[]): void => {
   zakonczZmiane();
 };
 
-function cofasz(): void {
-  if (!krok('cofnij')) cofnijNaEkranie();
-}
+const cofasz = (): void => historia().cofnij();
+
+const przyciskCofnijSwieci = (): boolean => /aria-label="tak"/u.test(renderToStaticMarkup(createElement(() => createElement('i', { 'aria-label': useHistoria().cofnij ? 'tak' : 'nie' }))));
 
 beforeEach(() => {
+  useWidok.setState({ strona: 'przemieszczenia' });
+  wybierzMetode('punkt');
   otworzProjekt(projektStartowy(), null);
   otworzZadanie('moja');
 });
@@ -106,4 +114,28 @@ it('zmieniasz zadanie, belkę i znów zadanie, a potem cofasz: na ekranie nie st
 
   expect(naEkranie().uklad.nazwa).toBe('Inna');
   expect(naZewnatrz()).toBeNull();
+});
+
+it.each([
+  ['gotowy przykład', () => otworzZadanie('belka')],
+  ['łuk z własnymi danymi', () => wybierzMetode('luk')],
+  ['linia ugięcia ze wzoru', () => { wybierzMetode('ugiecie'); ustaw(({ ugiecie }) => ({ ugiecie: { ...ugiecie, znam: 'linia' } })); }],
+])('na ekranie jest %s, a nie belka: Cofnij jest wyszarzone i jej nie rusza', (_, przejdz) => {
+  zmienProjekt((p) => ({ ...p, nazwa: 'Inna' }));
+  wpisujesz(-5);
+  expect(przyciskCofnijSwieci()).toBe(true);
+
+  przejdz();
+  expect(przyciskCofnijSwieci()).toBe(false);
+  cofasz();
+  expect(moja().nazwa).toBe('Inna');
+});
+
+it('otwarty jest strop, którego Mechanika nie pokazuje: Cofnij go nie rusza', () => {
+  otworzTresc(stropHali(), null);
+  zmienTeczke((t) => ({ ...t, nazwa: 'Inny' }));
+
+  expect(przyciskCofnijSwieci()).toBe(false);
+  cofasz();
+  expect(useTeczka.getState().teczka?.nazwa).toBe('Inny');
 });

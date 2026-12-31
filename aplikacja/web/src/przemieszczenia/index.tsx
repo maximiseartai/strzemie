@@ -27,7 +27,7 @@ import { LukKolowy } from './LukKolowy.tsx';
 import { SilyWewnetrzne } from './SilyWewnetrzne.tsx';
 import { Statecznosc } from './Statecznosc.tsx';
 import type { Podstawa } from './obliczenia.ts';
-import { otworzZadanie, usePrzemieszczenia, wybierzMetode, type Metoda } from './stan.ts';
+import { otworzZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type MetodaBezUkladu } from './stan.ts';
 import { WypadkowaUkladu } from './WypadkowaUkladu.tsx';
 import { MasaPretow } from './MasaPretow.tsx';
 import { PlytaKolowaEkran } from './PlytaKolowaEkran.tsx';
@@ -40,9 +40,11 @@ import css from './przemieszczenia.module.css';
 import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
 /** Każda metoda z zajęć to jedna pozycja: nazwa na liście, ekran i część wysokości okna na rysunek. */
-type OpisMetody = { nazwa: string } & ({ Ekran: (p: PropsMetody) => ReactNode; rysunek: number } | { WlasneDane: (p: PropsWlasnychDanych) => ReactNode });
+type MetodaZUkladem = { nazwa: string; Ekran: (p: PropsMetody) => ReactNode; rysunek: number };
 
-const METODY: Record<Metoda, OpisMetody> = {
+type MetodaZWlasnymiDanymi = { nazwa: string; WlasneDane: (p: PropsWlasnychDanych) => ReactNode };
+
+const METODY = {
   wypadkowa: { nazwa: 'Wypadkowa układu sił', WlasneDane: WypadkowaUkladu },
   tarcze: { nazwa: 'Układ tarcz', WlasneDane: UkladTarczSztywnych },
   wewnetrzne: { nazwa: 'Reakcje i siły wewnętrzne', Ekran: SilyWewnetrzne, rysunek: 0.54 },
@@ -60,7 +62,7 @@ const METODY: Record<Metoda, OpisMetody> = {
   plytaKolowa: { nazwa: 'Płyta kołowa', WlasneDane: PlytaKolowaEkran },
   linie: { nazwa: 'Linie wpływu', Ekran: LinieWplywu, rysunek: 0.5 },
   wzajemnosc: { nazwa: 'Twierdzenia o wzajemności', Ekran: TwierdzeniaOWzajemnosci, rysunek: 0.4 },
-};
+} satisfies { readonly [M in Metoda]: M extends MetodaBezUkladu ? MetodaZWlasnymiDanymi : MetodaZUkladem };
 const NAZWY_METOD = klucze(METODY).map((id) => ({ wartosc: id, etykieta: METODY[id].nazwa }));
 const uklady = (moja: string): { wartosc: Zrodlo; etykieta: string }[] => [{ wartosc: 'moja', etykieta: moja }, ...ID_PRZYKLADOW.map((id) => ({ wartosc: id, etykieta: PRZYKLADY[id].nazwa }))];
 
@@ -78,7 +80,7 @@ export default function Przemieszczenia() {
   return 'Ekran' in opis ? <MetodaUkladu metoda={metoda} {...opis} /> : null;
 }
 
-function MetodaUkladu({ metoda, Ekran, rysunek }: { metoda: Metoda } & Extract<OpisMetody, { rysunek: number }>) {
+function MetodaUkladu({ metoda, Ekran, rysunek }: { metoda: Metoda } & MetodaZUkladem) {
   const podstawa = usePodstawa();
   const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
   const konstrukcja = jestUkladem(useMoje());

@@ -3,7 +3,7 @@ import { teSame } from '@strzemie/edycja/slad';
 import { create } from 'zustand';
 import type { WiezUkladu } from '@strzemie/uklady';
 import { kluczWiezi, STREFA_DOMYSLNA, symbole, type Ciecie, type Czestosc, type GdzieSila, type IdStrefy, type Kierunek, type KierunekNaLuku, type Luk, type Masa, type Miejsce, type Oznaczenia, type PlytaKolowa, type Przyczyna, type Punkt, type SkalaPostaci, type Symbole } from '@strzemie/metody';
-import { naZmianeDokumentu, type BelkaAlboUklad } from '../stan/dokument.ts';
+import { naEkraniePowierzchnia, naEkranieStrop, naZmianeDokumentu, type BelkaAlboUklad } from '../stan/dokument.ts';
 import { useHistoriaZadania, type HistoriaZadania } from '../stan/historia-zadania.ts';
 import { BEZ_HISTORII, historiaZ, krokiW, type PolaHistorii } from '../stan/kroki.ts';
 import { moje } from './moje.ts';
@@ -17,6 +17,10 @@ import type { WykresMomentow } from './ZMomentow.tsx';
 /** Kolejne metody z zajęć dopisuje się tutaj i w `METODY`. */
 export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania' | 'statecznosc' | 'linie' | 'wzajemnosc' | 'ugiecie' | 'luk' | 'wypadkowa' | 'tarcze' | 'plytaKolowa' | 'masaPretow';
 export type Przyczyny = Przyczyna | 'razem';
+
+const BEZ_UKLADU = ['wypadkowa', 'tarcze', 'luk', 'plytaKolowa'] as const satisfies readonly Metoda[];
+
+export type MetodaBezUkladu = (typeof BEZ_UKLADU)[number];
 
 export type LiczbyMacierzy = 'przezSztywnosc' | 'wprost';
 
@@ -148,14 +152,23 @@ export const zakonczZmiane = (): void => kroki.zakoncz();
 
 const STOS = { cofnij: 'przeszlosc', ponow: 'przyszlosc' } as const;
 
+const metodyBezUkladu = new Set<Metoda>(BEZ_UKLADU);
+
+const widacUklad = ({ metoda, ugiecie }: Pick<StanEkranu, 'metoda' | 'ugiecie'>): boolean => !metodyBezUkladu.has(metoda) && (metoda !== 'ugiecie' || ugiecie.znam === 'obciazenie');
+
 const mozna: HistoriaZadania['mozna'] = (kierunek) => {
   const s = usePrzemieszczenia.getState();
 
-  return zTejBelki(s, moje()) && s[STOS[kierunek]].length > 0;
+  return widacUklad(s) && zTejBelki(s, moje()) && s[STOS[kierunek]].length > 0;
 };
 
 useHistoriaZadania.setState({
   mozna,
+  widacDokument: () => {
+    const s = usePrzemieszczenia.getState();
+
+    return s.zrodlo === 'moja' && widacUklad(s) && !naEkranieStrop() && !naEkraniePowierzchnia();
+  },
   krok: (kierunek) => {
     const jest = mozna(kierunek);
 
