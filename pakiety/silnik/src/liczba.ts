@@ -1,6 +1,10 @@
+import { string as tekstowy } from 'zod';
+
 import type { IdNormy } from './normy.ts';
 import type { Krok } from './wyniki.ts';
 import { tex, texKrotko } from './zapis.ts';
+
+const TEKST = tekstowy();
 
 type Sciezka = readonly string[];
 
@@ -102,7 +106,9 @@ export class Liczba {
 
     if (Number.isFinite(wartosc)) return new Liczba(Number(wartosc), '', { rodzaj: 'dane', ...miejsce });
 
-    return wartosc === undefined || Object(wartosc) === wartosc ? null : Wybor.zMiejsca(miejsce, String(wartosc));
+    const tekst = TEKST.safeParse(wartosc);
+
+    return tekst.success ? Wybor.zMiejsca(miejsce, tekst.data) : null;
   }
 
   static zNormy(wartosc: number, { norma, punkt, jednostka = '' }: { norma: IdNormy; punkt: string; jednostka?: string }, ...z: readonly ZrodloLiczby[]): Liczba {
