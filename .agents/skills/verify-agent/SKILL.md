@@ -27,6 +27,8 @@ Agent wysyła polecenie, a odpowiedź wraca po chwili. W tej chwili człowiek pr
 | `TwojeZadanieZostaje` | Zmiana w układanym zadaniu nie znika, gdy agent układa to samo zadanie. | Wykładowca rozdaje zadanie bez swojej poprawki. |
 | `KazdaPracaRaz` | Praca bez okna przechodzi do okna raz, także gdy odpowiedź zginie albo agent woła dwa narzędzia naraz. | Ta sama belka dwa razy na liście. |
 | `PracaZPamieciNieGinie` | Praca znika z pamięci agenta dopiero, gdy jest w oknie. | Ginie praca, o której agent mówił, że jest gotowa. |
+| `PoprawionaZastepujeDawna` | Praca poprawiona bez okna po zgubionej odpowiedzi zajmuje miejsce swojej dawnej wersji. Obie stoją tylko wtedy, gdy człowiek też ją zmienił. | Dwie prawie takie same belki i zgadywanie, która jest dobra. |
+| `TwojaZmianaWPracyZostaje` | Zmiana człowieka w przeniesionej pracy nie znika, gdy agent przenosi jej nowszą wersję. | Ginie praca człowieka. |
 | `NicNiePrzeniesiono` | Po „nic nie zmieniono” przy przenoszeniu żadna praca nie weszła na ekran. | Na ekranie jest belka, o której agent nie wie. |
 
 `NicNieZmieniono`, `NicNieUsunieto`, `KopiiNieMa`, `PoZmianieNieMowiNic` i `PoUrwaniuNieMowiNic` razem znaczą: „nic” to zawsze „nic”. Są osobno, żeby znane naruszenie jednej nie zasłoniło nowego błędu w drugiej.

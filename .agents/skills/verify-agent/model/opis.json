@@ -16,6 +16,8 @@
     "TwojeZadanieZostaje": "Zmiana, którą robisz w układanym zadaniu, nie znika, gdy agent układa to samo zadanie.",
     "KazdaPracaRaz": "Praca zrobiona bez okna przechodzi do okna dokładnie raz, także gdy odpowiedź zginie albo agent woła dwa narzędzia naraz.",
     "PracaZPamieciNieGinie": "Praca zrobiona bez okna znika z pamięci agenta dopiero wtedy, gdy jest w oknie.",
+    "PoprawionaZastepujeDawna": "Praca, którą agent poprawił bez okna po zgubionej odpowiedzi, zajmuje na liście miejsce swojej dawnej wersji. Obie stoją tylko wtedy, gdy człowiek też ją zmienił.",
+    "TwojaZmianaWPracyZostaje": "Zmiana, którą człowiek zrobił w pracy przeniesionej z pamięci agenta, nie znika, gdy agent przenosi jej nowszą wersję.",
     "NicNiePrzeniesiono": "Gdy przenoszenie kończy się słowami „nic nie zmieniono”, żadna praca nie weszła na ekran."
   },
   "kod": {
@@ -285,8 +287,8 @@
       "nazwa": "okno nie rozpoznaje pracy po numerze",
       "gdzie": "zapis.ts otworzPraceAgentaRaz",
       "zamien": [
-        "!.otwarte[praca] = IF @ = 0 THEN 1 ELSE @,",
-        "!.otwarte[praca] = @ + 1,"
+        "![wersja] = IF @ = 0 THEN 1 ELSE @]",
+        "![wersja] = @ + 1]"
       ],
       "lamie": "KazdaPracaRaz",
       "konfiguracja": "Agent-pamiec.cfg"
@@ -312,6 +314,26 @@
       "konfiguracja": "Agent-pamiec.cfg"
     },
     {
+      "nazwa": "poprawka bez okna zakłada drugi wpis",
+      "gdzie": "pamiec.ts wstaw, rodowód",
+      "zamien": [
+        "  /\\ pamiec' = [pamiec EXCEPT !.wersje[Prace] = 2]",
+        "  /\\ pamiec' = [pamiec EXCEPT !.wersje[Prace] = 2, !.otwarte[Prace] = [v \\in 1..2 |-> 1]]"
+      ],
+      "lamie": "PoprawionaZastepujeDawna",
+      "konfiguracja": "Agent-pamiec.cfg"
+    },
+    {
+      "nazwa": "nowsza wersja agenta zajmuje miejsce także po zmianie człowieka",
+      "gdzie": "zapis.ts miejsceDlaPracy, konflikt",
+      "zamien": [
+        "![wersja] = IF @ = 0 THEN 1 ELSE @]",
+        "![wersja] = IF @ = 0 THEN 1 ELSE @, ![3 - wersja] = 0]"
+      ],
+      "lamie": "TwojaZmianaWPracyZostaje",
+      "konfiguracja": "Agent-pamiec.cfg"
+    },
+    {
       "nazwa": "po części prac dalej „nic nie zmieniono”",
       "gdzie": "okno-programu.ts przenies, czescPrzeniesiona",
       "zamien": [
@@ -322,7 +344,12 @@
       "konfiguracja": "Agent-pamiec.cfg"
     }
   ],
-  "znane": {},
+  "znane": {
+    "PoprawionaZastepujeDawna": {
+      "konfiguracja": "Agent-pamiec.cfg",
+      "co": "Zginęła odpowiedź o przeniesieniu pracy. Agent poprawia ją bez okna i przenosi jeszcze raz, a na liście stoją dawna i poprawiona."
+    }
+  },
   "potwierdzono": "18b062b3bca6",
   "skroty": {
     "aplikacja/serwer/src/agent/most.ts#nowyMost": "1da09aa0fe669024",

@@ -1,7 +1,7 @@
 ---- MODULE Agent ----
 EXTENDS Naturals
 
-CONSTANTS Polecenia, Ruchy, Awarie, GestNaStarcie, ZnaOkno, Prace, Rozmowy, Wywolania, Proby
+CONSTANTS Polecenia, Ruchy, Awarie, GestNaStarcie, ZnaOkno, Prace, Rozmowy, Wywolania, Proby, Poprawki
 
 VARIABLES rozmowa, okno, ekran, ty, pamiec
 
@@ -22,7 +22,7 @@ Init ==
   /\ okno = [polaczenie |-> "jest", krok |-> "brak", niesie |-> Pusto, minelo |-> FALSE, skutek |-> 0, obce |-> FALSE, podReka |-> FALSE, poCzasie |-> FALSE, wziete |-> [co |-> "nic", twoje |-> 0, kopia |-> FALSE]]
   /\ \E g \in GestNaStarcie: ekran = [co |-> "moja", twoje |-> 1, kopia |-> FALSE, wersja |-> 1, gest |-> g]
   /\ ty = [ruchy |-> 0, awarie |-> 0, otwierasz |-> FALSE, przy |-> 0, moje |-> 1, zapisane |-> 0, zapisuje |-> 0, zadanie |-> "wspolne"]
-  /\ pamiec = [przeniesione |-> 0, naEkranie |-> 0, otwarte |-> [p \in 1..Prace |-> 0], rozmowy |-> [r \in Rozmowy |-> [krok |-> "wolna", wersja |-> 0, praca |-> 0, ile |-> 0, proby |-> 0, slyszy |-> "nic", wywolania |-> 0]]]
+  /\ pamiec = [przeniesione |-> 0, naEkranie |-> [praca |-> 0, wersja |-> 0], wersje |-> [p \in 1..Prace |-> 1], otwarte |-> [p \in 1..Prace |-> [v \in 1..2 |-> 0]], twoje |-> [p \in 1..Prace |-> [v \in 1..2 |-> FALSE]], rozmowy |-> [r \in Rozmowy |-> [krok |-> "wolna", wersja |-> 0, praca |-> 0, ile |-> 0, proby |-> 0, slyszy |-> "nic", wywolania |-> 0]]]
 
 Trwa == rozmowa.stan # "wie" \/ okno.krok # "brak"
 
@@ -310,14 +310,17 @@ StanWrocil(r) ==
   /\ WPamieci(r, [pamiec.rozmowy[r] EXCEPT !.krok = "otwiera", !.praca = pamiec.przeniesione + 1])
   /\ UNCHANGED <<rozmowa, okno, ekran, ty>>
 
+NaLiscie(praca, wersja) == [pamiec.otwarte[praca] EXCEPT ![wersja] = IF @ = 0 THEN 1 ELSE @]
+
 OknoOtwieraPrace(r) ==
   /\ pamiec.rozmowy[r].krok = "otwiera"
   /\ LET praca == pamiec.rozmowy[r].praca
-         jest == praca = pamiec.naEkranie
+         wersja == pamiec.wersje[praca]
+         jest == pamiec.naEkranie = [praca |-> praca, wersja |-> wersja]
      IN IF pamiec.rozmowy[r].wersja # ekran.wersja
         THEN ekran' = ekran /\ WPamieci(r, [pamiec.rozmowy[r] EXCEPT !.krok = "konflikt"])
         ELSE /\ ekran' = IF jest THEN ekran ELSE [ekran EXCEPT !.wersja = @ + 1]
-             /\ pamiec' = [pamiec EXCEPT !.otwarte[praca] = IF @ = 0 THEN 1 ELSE @, !.naEkranie = praca, !.rozmowy[r].krok = "otwarte", !.rozmowy[r].wersja = ekran'.wersja, !.rozmowy[r].ile = @ + 1]
+             /\ pamiec' = [pamiec EXCEPT !.otwarte[praca] = NaLiscie(praca, wersja), !.naEkranie = [praca |-> praca, wersja |-> wersja], !.rozmowy[r].krok = "otwarte", !.rozmowy[r].wersja = ekran'.wersja, !.rozmowy[r].ile = @ + 1]
   /\ UNCHANGED <<rozmowa, okno, ty>>
 
 OtwarcieWrocilo(r) ==
@@ -350,7 +353,17 @@ ZmieniaszWCzasiePrzenoszenia ==
   /\ \E r \in Rozmowy: Przenosi(r)
   /\ ekran' = [ekran EXCEPT !.wersja = @ + 1]
   /\ ty' = [ty EXCEPT !.ruchy = @ + 1]
-  /\ UNCHANGED <<rozmowa, okno, pamiec>>
+  /\ pamiec' = IF pamiec.naEkranie.praca = 0 THEN pamiec ELSE [pamiec EXCEPT !.twoje[pamiec.naEkranie.praca][pamiec.naEkranie.wersja] = TRUE]
+  /\ UNCHANGED <<rozmowa, okno>>
+
+AgentPoprawiaBezOkna ==
+  /\ Poprawki > 0
+  /\ pamiec.przeniesione < Prace
+  /\ pamiec.wersje[Prace] = 1
+  /\ \A r \in Rozmowy: pamiec.rozmowy[r].krok \in {"wolna", "wie"}
+  /\ \E r \in Rozmowy: pamiec.rozmowy[r].slyszy = "nieWiadomo"
+  /\ pamiec' = [pamiec EXCEPT !.wersje[Prace] = 2]
+  /\ UNCHANGED <<rozmowa, okno, ekran, ty>>
 
 Koniec ==
   /\ IF Prace = 0 THEN ~Trwa ELSE \A r \in Rozmowy: pamiec.rozmowy[r].krok \in {"wolna", "wie"}
@@ -364,7 +377,7 @@ Next ==
   \/ PolaczenieSieZrywa \/ OknoLaczySieOdNowa \/ ProgramPada \/ ZamykaszAlboOdswiezasz
   \/ ZmieniaszCos \/ Przesuwasz \/ Puszczasz \/ OtwieraszInny \/ InnySieOtwiera \/ ZmieniaszZadanie
   \/ \E r \in Rozmowy: \/ AgentWola(r) \/ OknoPodajeStan(r) \/ StanWrocil(r) \/ OknoOtwieraPrace(r) \/ OtwarcieWrocilo(r) \/ KonfliktWrocil(r) \/ PrzenoszenieBezOdpowiedzi(r)
-  \/ ZmieniaszWCzasiePrzenoszenia
+  \/ ZmieniaszWCzasiePrzenoszenia \/ AgentPoprawiaBezOkna
   \/ Koniec
 
 Spec == Init /\ [][Next]_vars
@@ -403,9 +416,13 @@ TwojaPracaZostaje == ekran.co = "moja" \/ ty.zapisane = ty.moje
 
 TwojeZadanieZostaje == ty.zadanie # "bezTwojejZmiany"
 
-KazdaPracaRaz == \A p \in 1..Prace: pamiec.otwarte[p] <= 1
+KazdaPracaRaz == \A p \in 1..Prace, v \in 1..2: pamiec.otwarte[p][v] <= 1
 
-PracaZPamieciNieGinie == \A p \in 1..Prace: p <= pamiec.przeniesione => pamiec.otwarte[p] >= 1
+PracaZPamieciNieGinie == \A p \in 1..Prace: p <= pamiec.przeniesione => pamiec.otwarte[p][pamiec.wersje[p]] >= 1
+
+PoprawionaZastepujeDawna == \A p \in 1..Prace: pamiec.otwarte[p][1] > 0 /\ pamiec.otwarte[p][2] > 0 => pamiec.twoje[p][1]
+
+TwojaZmianaWPracyZostaje == \A p \in 1..Prace, v \in 1..2: pamiec.twoje[p][v] => pamiec.otwarte[p][v] >= 1
 
 NicNiePrzeniesiono == \A r \in Rozmowy: pamiec.rozmowy[r].krok = "wie" /\ pamiec.rozmowy[r].slyszy = "konflikt" => pamiec.rozmowy[r].ile = 0
 ====

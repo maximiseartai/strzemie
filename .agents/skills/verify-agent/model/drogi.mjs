@@ -25,6 +25,8 @@ const OPOWIESCI = {
 const PRZENOSZENIE = {
   'przeniesiona praca bez odpowiedzi nie otwiera się drugi raz': ['AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'PrzenoszenieBezOdpowiedzi 1', 'AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1'],
   'druga praca wchodzi bez odpowiedzi, a powtórka zaczyna od niej i otwiera ją z listy': ['AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'OknoOtwieraPrace 1', 'PrzenoszenieBezOdpowiedzi 1', 'AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1'],
+  'odpowiedź ginie, agent poprawia pracę bez okna i przenosi ją jeszcze raz': ['AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'OknoOtwieraPrace 1', 'PrzenoszenieBezOdpowiedzi 1', 'AgentPoprawiaBezOkna', 'AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1'],
+  'odpowiedź ginie, tę samą pracę zmieniasz Ty i agent, więc zostają obie': ['AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'OknoOtwieraPrace 1', 'ZmieniaszWCzasiePrzenoszenia', 'PrzenoszenieBezOdpowiedzi 1', 'AgentPoprawiaBezOkna', 'AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1'],
   'dwa równoczesne wywołania: drugie czeka i niczego nie przenosi': ['AgentWola 1', 'OknoPodajeStan 1', 'AgentWola 2', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1'],
   'zmieniasz rysunek między pierwszą a drugą pracą i obie przechodzą': ['AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'ZmieniaszWCzasiePrzenoszenia', 'OknoOtwieraPrace 1', 'KonfliktWrocil 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1'],
 };
@@ -79,7 +81,7 @@ async function graf(konfiguracja) {
 }
 
 const zDopiskiem = (akcja, po, przed) => {
-  const rozmowa = przed.pamiec.rozmowy.findIndex((r, i) => JSON.stringify(r) !== JSON.stringify(po.pamiec.rozmowy[i]));
+  const rozmowa = przed.pamiec.rozmowy.findIndex((r, i) => r.krok !== 'czekaNaKolej' && JSON.stringify(r) !== JSON.stringify(po.pamiec.rozmowy[i]));
   if (rozmowa !== -1) return `${akcja} ${rozmowa + 1}`;
   if (akcja === 'AgentZleca') return `${akcja} ${po.rozmowa.co}`;
   if (akcja === 'ZamykaszAlboOdswiezasz') return `${akcja} ${po.okno.polaczenie}`;
@@ -94,7 +96,7 @@ const zDopiskiem = (akcja, po, przed) => {
 
 const klasaPolecenia = (akcja, z, d) => [akcja, d.rozmowa.co, z.okno.krok, z.okno.niesie.co, d.okno.krok, d.okno.niesie.co, d.rozmowa.slyszy].join(' ');
 
-const klasaPrzenoszenia = (akcja, z, d) => [akcja, d.pamiec.przeniesione, ...new Set(d.pamiec.rozmowy.map((r) => r.slyszy).toSorted()), Math.max(...d.pamiec.otwarte)].join(' ');
+const klasaPrzenoszenia = (akcja, z, d) => [akcja, d.pamiec.przeniesione, ...new Set(d.pamiec.rozmowy.map((r) => r.slyszy).toSorted()), JSON.stringify([d.pamiec.otwarte, d.pamiec.twoje])].join(' ');
 
 const obrazPolecenia = ({ rozmowa: r, okno: o, ekran: e, ty }) => [
   `agent ${r.stan === 'wie' ? r.slyszy : r.stan}`, `okno ${o.krok}`, `weszło ${o.skutek}`,
@@ -102,7 +104,9 @@ const obrazPolecenia = ({ rozmowa: r, okno: o, ekran: e, ty }) => [
   ...(r.co === 'uloz' ? [`zadanie ${ty.zadanie}`] : []),
 ].join(', ');
 
-const obrazPrzenoszenia = ({ pamiec: p }) => [...p.rozmowy.map((r, i) => `rozmowa ${i + 1} ${r.krok === 'wie' ? r.slyszy : r.krok}`), `w pamięci ${Math.max(0, p.otwarte.length - p.przeniesione)}`, `otwarte ${p.otwarte.join(' i ')}`].join(', ');
+const wpisy = (ile, twoje) => ['dawna', 'poprawiona'].flatMap((slowo, v) => (ile[v] === 0 ? [] : [`${slowo}${twoje[v] ? ' z Twoją zmianą' : ''}${ile[v] > 1 ? ` razy ${ile[v]}` : ''}`])).join(' i ') || 'brak';
+
+const obrazPrzenoszenia = ({ pamiec: p }) => [...p.rozmowy.map((r, i) => `rozmowa ${i + 1} ${r.krok === 'wie' ? r.slyszy : r.krok}`), `w pamięci ${Math.max(0, p.otwarte.length - p.przeniesione)}`, ...p.otwarte.map((ile, i) => `praca ${i + 1} ${wpisy(ile, p.twoje[i])}`)].join(', ');
 
 function pokrycie({ stany, kroki, poczatki }, klasa) {
   const skad = new Map(poczatki.map((id) => [id, null]));

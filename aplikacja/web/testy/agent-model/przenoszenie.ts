@@ -1,5 +1,7 @@
-import { KOMUNIKATY, niepewna, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
-import { nowyProjekt, type Projekt } from '@strzemie/silnik';
+import { KOMUNIKATY, niepewna, zPolecenie, type Odpowiedz, type Polecenie, type Zlecajacy } from '@strzemie/narzedzia';
+import type { Tresc } from '@strzemie/dokumenty';
+import type { Json } from '@strzemie/edycja/json';
+import { nowyProjekt, zProjekt, type Projekt } from '@strzemie/silnik';
 import { vi } from 'vitest';
 import { z } from 'zod';
 import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from '../../../serwer/src/agent/dowod.ts';
@@ -9,7 +11,7 @@ import { otworzMagazyn } from '../../../serwer/src/baza.ts';
 import { wykonaj } from '../../src/agent/okno.ts';
 import { nowyNumerPoKazdejZmianie } from '../../src/api/praca.ts';
 import { useZapis } from '../../src/api/zapis.ts';
-import { dokument } from '../../src/stan/dokument.ts';
+import { dokument, jestBelka } from '../../src/stan/dokument.ts';
 import { otworzProjekt, zakonczGest, zmienProjekt } from '../../src/stan/projekt.ts';
 import { useZadania } from '../../src/zadania/stan.ts';
 import { trescZapytania } from '../tresc-zapytania.ts';
@@ -39,7 +41,13 @@ interface Kroki {
 
 const nowa = (): Rozmowa => ({ wola: false, pytanie: null, wDrodze: null, wynik: null });
 
+const POPRAWKA = 'poprawka-agenta';
+
+const zlecajacy = (): Zlecajacy => ({ kto: 'Agent', przerwij: new AbortController().signal });
+
 const zeZmiana = (p: Projekt, id: string): Projekt => ({ ...p, obciazenia: [...p.obciazenia, { id, nazwa: id, dzialanie: 'A', rodzaj: 'sila', x: 1, P: 1, mimosrod: 0 }] });
+
+const zPoprawka = (surowa: Json): Json => zeZmiana(zProjekt.parse(surowa), POPRAWKA);
 
 export class Przenoszenie {
   private readonly magazyn = otworzMagazyn(':memory:');
@@ -69,6 +77,14 @@ export class Przenoszenie {
       zmienProjekt((p) => zeZmiana(p, `c-${++this.zmian}`));
       zakonczGest();
     },
+    AgentPoprawiaBezOkna: async () => {
+      this.dziala = false;
+      const m = await this.stdio.wykonaj({ co: 'migawka' }, zlecajacy());
+
+      if (m.stan !== 'migawka') throw new Error('Agent nie widzi swojej pracy.');
+      await this.stdio.wykonaj({ co: 'zapisz', wersja: m.wersja, tresc: zPoprawka(m.tresc), opis: 'poprawka bez okna' }, zlecajacy());
+      this.dziala = true;
+    },
   };
 
   async otworz(): Promise<void> {
@@ -77,13 +93,12 @@ export class Przenoszenie {
     useZapis.setState({ konflikt: null, brak: null, lista: null, okno: null });
     useZadania.setState({ tryb: 'start', ukladane: null, rozwiazywane: null });
     otworzProjekt({ ...nowyProjekt(), nazwa: 'Moja' }, null);
-    const zlecajacy = { kto: 'Agent', przerwij: new AbortController().signal };
 
     for (const nazwa of PRACE) {
-      const m = await this.stdio.wykonaj({ co: 'migawka' }, zlecajacy);
+      const m = await this.stdio.wykonaj({ co: 'migawka' }, zlecajacy());
 
       if (m.stan !== 'migawka') throw new Error('Praca bez okna nie ruszyła.');
-      await this.stdio.wykonaj({ co: 'otworz', wersja: m.wersja, tresc: { ...nowyProjekt(), nazwa }, opis: 'praca bez okna' }, zlecajacy);
+      await this.stdio.wykonaj({ co: 'otworz', wersja: m.wersja, tresc: { ...nowyProjekt(), nazwa }, opis: 'praca bez okna' }, zlecajacy());
     }
 
     this.dziala = true;
@@ -104,11 +119,23 @@ export class Przenoszenie {
     }
   }
 
-  otwarte(nazwa: string): number {
+  private wpisy(nazwa: string): string {
     const { tresc, zrodlo } = dokument();
-    const naLiscie = this.magazyn.lista().flatMap((w) => (w.nazwa.startsWith(nazwa) ? [w.id] : []));
 
-    return new Set([...naLiscie, ...(tresc.nazwa.startsWith(nazwa) ? [zrodlo?.id ?? nowyNumerPoKazdejZmianie().id] : [])]).size;
+    const naLiscie = this.magazyn.lista().flatMap(({ id }) => {
+      const wpis = this.magazyn.odczytaj(id);
+
+      return wpis ? [[id, wpis.projekt] as const] : [];
+    });
+
+    const wszystkie = new Map<string, Tresc>([...naLiscie, [zrodlo?.id ?? nowyNumerPoKazdejZmianie().id, tresc]]);
+    const znaki = [...wszystkie.values()].flatMap((t) => (jestBelka(t) && t.nazwa.startsWith(nazwa) ? [t.obciazenia.map((o) => o.id)] : []));
+
+    return ([['dawna', false], ['poprawiona', true]] as const).flatMap(([slowo, poprawiona]) => {
+      const takie = znaki.filter((ids) => ids.includes(POPRAWKA) === poprawiona);
+
+      return takie.length === 0 ? [] : [`${slowo}${takie.some((ids) => ids.some((id) => id.startsWith('c-'))) ? ' z Twoją zmianą' : ''}${takie.length > 1 ? ` razy ${takie.length}` : ''}`];
+    }).join(' i ') || 'brak';
   }
 
   zamknij(): void {
@@ -116,7 +143,7 @@ export class Przenoszenie {
   }
 
   obraz(): string {
-    return [...[...this.rozmowy].map(([nr, r]) => `rozmowa ${nr} ${Przenoszenie.krokRozmowy(r)}`), `w pamięci ${this.stdio.wPamieci().length}`, `otwarte ${PRACE.map((p) => this.otwarte(p)).join(' i ')}`].join(', ');
+    return [...[...this.rozmowy].map(([nr, r]) => `rozmowa ${nr} ${Przenoszenie.krokRozmowy(r)}`), `w pamięci ${this.stdio.wPamieci().length}`, ...PRACE.map((p, i) => `praca ${i + 1} ${this.wpisy(p)}`)].join(', ');
   }
 
   private static krokRozmowy({ wola, pytanie, wDrodze, wynik }: Rozmowa): string {
