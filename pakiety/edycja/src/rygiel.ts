@@ -332,7 +332,7 @@ function wzgledemPodpor({ x, projekt: { belka: { podpory } } }: Model, w: Tablic
 
 function rygielZSilami(u: Uklad, id: string): RygielZSilami | null {
   const projekt = belkaZPreta(u, id);
-  const sily = silyZRamy(u, id, projekt);
+  const sily = silyNaModelu({ u, e: elementPreta(u, id), model: zbudujModel(projekt) });
 
   return sily.ok ? { projekt, przypadki: sily.przypadki } : null;
 }
