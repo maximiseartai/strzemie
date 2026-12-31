@@ -99,7 +99,7 @@ export const zOdpowiedz = z.discriminatedUnion('stan', [
     historia: z.object({ cofnij: z.boolean(), ponow: z.boolean() }),
     zadanie: zJson.optional(),
     adres: z.string().optional(),
-    bezOkna: z.object({ adres: z.string().nullable(), nietkniete: z.boolean() }).optional(),
+    bezOkna: z.object({ adres: z.string().nullable(), nietkniete: z.boolean(), strona: z.string().optional() }).optional(),
     inneOkna: z.array(z.object({ okno: z.string(), nazwa: z.string() })).optional(),
   }),
   z.object({ stan: z.literal('zrobiono'), wersja: zWersja }),

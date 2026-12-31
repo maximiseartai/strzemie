@@ -65,7 +65,7 @@ export function ustawMenu(d: Dzialania): void {
   const pomoc: MenuItemConstructorOptions = {
     role: 'help',
     label: 'Pomo&c',
-    submenu: [doStrony('Dokładność programu', 'dokladnosc'), { id: 'pokazDane', label: 'Pokaż folder z danymi', click: d.pokazDane }, ...(mac ? [] : [kreska, oProgramie])],
+    submenu: [doStrony('Agent', 'agent'), doStrony('Dokładność programu', 'dokladnosc'), { id: 'pokazDane', label: 'Pokaż folder z danymi', click: d.pokazDane }, ...(mac ? [] : [kreska, oProgramie])],
   };
   Menu.setApplicationMenu(Menu.buildFromTemplate([...(mac ? [program] : []), plik, edycja, widok, ...(mac ? [okno] : []), pomoc]));
 }

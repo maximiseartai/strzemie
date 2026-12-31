@@ -2,7 +2,9 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { otworzMagazyn, type Magazyn } from '../../serwer/src/baza.ts';
-import { uruchomSerwer, type Serwer } from '../../serwer/src/serwer.ts';
+import { ostatniPort } from '../../serwer/src/agent/plik.ts';
+import { uruchomSerwer, type OpcjeSerwera, type Serwer } from '../../serwer/src/serwer.ts';
+import { WERSJA_PROGRAMU } from '../../serwer/src/wersja.ts';
 import type { DoSerwera, OdSerwera, PowodAwarii } from './umowa-serwera.ts';
 
 const okno = process.parentPort;
@@ -12,13 +14,21 @@ const trescBledu = (e: unknown): string => (e instanceof Error ? e.message : Str
 let magazyn: Magazyn | null = null;
 let serwer: Serwer | null = null;
 
-async function start({ plikBazy, port, token }: Extract<DoSerwera, { typ: 'start' }>): Promise<void> {
+async function naPorcieZPoprzedniegoRazu(z: Magazyn, katalogDanych: string, opcje: OpcjeSerwera): Promise<Serwer> {
+  const poprzedni = opcje.port === 0 ? ostatniPort(katalogDanych) : null;
+
+  return poprzedni === null ? uruchomSerwer(z, opcje) : uruchomSerwer(z, { ...opcje, port: poprzedni }).catch(() => uruchomSerwer(z, opcje));
+}
+
+async function start({ plikBazy, port, token, agent }: Extract<DoSerwera, { typ: 'start' }>): Promise<void> {
   let powod: PowodAwarii = 'baza';
+  const katalogDanych = dirname(plikBazy);
+
   try {
-    mkdirSync(dirname(plikBazy), { recursive: true });
+    mkdirSync(katalogDanych, { recursive: true });
     magazyn = otworzMagazyn(plikBazy);
     powod = 'port';
-    serwer = await uruchomSerwer(magazyn, { port, token });
+    serwer = await naPorcieZPoprzedniegoRazu(magazyn, katalogDanych, { port, token, agent: { ...agent, katalogDanych, wersja: WERSJA_PROGRAMU } });
     wyslij({ typ: 'gotowy', port: serwer.port });
   } catch (e) {
     magazyn?.zamknij();
@@ -42,6 +52,7 @@ okno.on('message', ({ data }: { data: DoSerwera }) => {
       return;
     case 'zamknij':
       // Bez czekania na otwarte połączenia, bo okna już nie ma, a zapis w bazie jest natychmiastowy.
+      void serwer?.zamknij();
       magazyn?.zamknij();
       process.exit(0);
     // process.exit nie wraca.

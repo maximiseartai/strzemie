@@ -1,6 +1,8 @@
+import type { AgentPulpitu } from './agent.ts';
+
 /** Wiadomości między oknem a procesem serwera. */
 export type DoSerwera =
-  | { typ: 'start'; plikBazy: string; port: number; token: string }
+  | { typ: 'start'; plikBazy: string; port: number; token: string; agent: AgentPulpitu }
   | { typ: 'ileNowych' | 'przenies'; nr: number; sciezka: string }
   | { typ: 'zamknij' };
 

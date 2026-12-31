@@ -1,7 +1,6 @@
-import { W_PULPICIE } from '../api/pulpit.ts';
 import { W_PRZEGLADARCE } from '../api/zapis.ts';
 
-export const MA_AGENTA = !W_PRZEGLADARCE && !W_PULPICIE;
+export const MA_AGENTA = !W_PRZEGLADARCE;
 
 export async function sprawdzAgenta(): Promise<void> {
   if (!MA_AGENTA) return;
